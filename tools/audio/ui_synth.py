@@ -1,5 +1,6 @@
-"""The menus' modern sounds: soft, clean, rounded ticks and pops, made from sine tones, a touch of filtered noise and
-short envelopes, so they carry no recording and no licence. They are the source layer of the tools/audio/foley/ui/
+"""The menus' sounds: clean and modern, but holy -- small bell glints, a harp's pluck and a temple bowl, tuned to the
+temple music's D minor, made from sine partials, a plucked string and a touch of filtered noise, so they carry no
+recording and no licence. They are the source layer of the tools/audio/foley/ui/
 recipes (hover, click, focus, back, buzz), which set their loudness.
 
 Usage:
@@ -68,24 +69,51 @@ def mix(seconds: float, *parts: tuple) -> np.ndarray:
     return out
 
 
-def thud(f: float) -> np.ndarray:
-    """A low rounded thud, softly saturated so it reads on small speakers."""
-    x = tone(0.11, f, f * 0.92, 0.002, 0.03, 0.35)
-    return np.tanh(1.6 * x) / np.tanh(1.6)
+def bell(seconds: float, f: float, decay: float, bright: float = 1.0) -> np.ndarray:
+    """A small bell: inharmonic partials (a hand-bell's), the high ones dying first, with a soft strike."""
+    t = t_of(seconds)
+    out = np.zeros(t.size)
+    for ratio, gain, life in ((1.0, 1.0, 1.0), (2.0, 0.35, 0.6), (2.76, 0.28 * bright, 0.4), (5.4, 0.12 * bright, 0.2)):
+        out += gain * np.sin(2 * np.pi * f * ratio * t) * env(t, 0.0015, decay * life)
+    return out
+
+
+def harp(seconds: float, f: float, decay: float, seed: int) -> np.ndarray:
+    """A plucked string (Karplus-Strong), soft and round."""
+    rng = np.random.default_rng(seed)
+    n = int(SR * seconds)
+    period = int(round(SR / f))
+    buf = signal.lfilter([0.5, 0.5], [1.0], rng.uniform(-1, 1, period))
+    out = np.zeros(n)
+    loss = np.exp(-1.0 / (decay * f))
+    for i in range(n):
+        j = i % period
+        out[i] = buf[j]
+        buf[j] = loss * 0.5 * (buf[j] + buf[(j + 1) % period])
+    return out * env(t_of(seconds), 0.001, decay)
+
+
+def bowl(f: float) -> np.ndarray:
+    """A temple bowl struck softly: a low round tone with a slow beat, for "not now"."""
+    t = t_of(0.2)
+    x = np.sin(2 * np.pi * f * t) + 0.5 * np.sin(2 * np.pi * f * 1.004 * t) + 0.25 * np.sin(2 * np.pi * f * 2.71 * t)
+    return np.tanh(1.3 * x * env(t, 0.003, 0.05)) / np.tanh(1.3)
+
+
+D5, E5, F5, A5, D6, A6, D7 = 587.33, 659.25, 698.46, 880.0, 1174.66, 1760.0, 2349.32
 
 
 def main() -> None:
-    # Hover: the lightest tick, high and very short.
-    write("ui_hover", mix(0.06, (tone(0.05, 2600, 2400, 0.0008, 0.010), 1.0, 0.0), (air(0.02, 3000, 9000, 0.004, 1), 0.15, 0.0)))
-    # Focus: a touch lower and rounder than the hover.
-    write("ui_focus", mix(0.08, (tone(0.07, 1900, 1750, 0.001, 0.016, 0.1), 1.0, 0.0), (air(0.02, 2500, 8000, 0.005, 2), 0.12, 0.0)))
-    # Click: a rounded pop, a quick downward glide with a soft low body under it.
-    write("ui_click", mix(0.1, (tone(0.09, 1500, 950, 0.0008, 0.022, 0.15), 1.0, 0.0), (tone(0.06, 420, 360, 0.001, 0.014), 0.45, 0.0),
-                          (air(0.015, 2000, 7000, 0.003, 3), 0.18, 0.0)))
-    # Back: two soft notes stepping down (a fifth), the second softer.
-    write("ui_back", mix(0.2, (tone(0.08, 1320, 1240, 0.001, 0.020, 0.1), 1.0, 0.0), (tone(0.1, 880, 830, 0.001, 0.028, 0.1), 0.7, 0.065)))
-    # Buzz: a gentle "no" - two low rounded thuds, the second a step lower; soft, never harsh.
-    write("ui_buzz", mix(0.24, (thud(260), 1.0, 0.0), (thud(220), 0.85, 0.095)))
+    # Hover: the faintest glint of a high bell, a breath of air on it.
+    write("ui_hover", mix(0.09, (bell(0.09, D7, 0.018, 0.5), 1.0, 0.0), (air(0.03, 5000, 12000, 0.006, 1), 0.08, 0.0)))
+    # Focus: a little bell, a fifth lower and a touch longer.
+    write("ui_focus", mix(0.12, (bell(0.12, A6, 0.03, 0.6), 1.0, 0.0)))
+    # Click: a harp's pluck with a bell an octave over it -- the god's touch, round, never sharp.
+    write("ui_click", mix(0.2, (harp(0.2, D6, 0.07, 3), 1.0, 0.0), (bell(0.15, D7, 0.03, 0.5), 0.35, 0.0)))
+    # Back: two bells stepping down, A to D, the second softer.
+    write("ui_back", mix(0.3, (bell(0.12, A5, 0.035), 1.0, 0.0), (bell(0.22, D5, 0.06), 0.75, 0.08)))
+    # Buzz: a temple bowl struck twice, the second a half step lower (F to E): soft, but plainly "no".
+    write("ui_buzz", mix(0.32, (bowl(F5 / 2), 1.0, 0.0), (bowl(E5 / 2), 0.85, 0.11)))
 
 
 if __name__ == "__main__":

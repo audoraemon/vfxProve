@@ -34,3 +34,11 @@ Branch feat/tier1-groundwork, off Develop-Main 84b153ff. Not pushed.
 - G6 gate: `god_gate tier=1 pass=6/6 none_lost=1/1 PASS` (every god 3/3; ruin 20s, death 50s, veil 21s, passage 42s, decree 54s, dominion 34s idle).
 - G6 refs: `refs ok=59 bad=0`.
 - Whole suite (8 parts, at the G6 tree): `checks=26587 failures=1`. The one failure is test_decree_cage "level 5 with 220 inside, its own frame stays under 2 ms" (p99.5 1793 us, max 2767 us). Rerun alone on a busy machine (another session's landing gate ran): same check, p99.5 1829 us, max 2158 us; frame-time noise, unrelated to any file touched here. Part 6 produced no result in the 8-way run, its log ends mid-suite (test_legend warnings, no result line; the 1800 s part timeout is the likely cause). A solo rerun of part 6 was queued behind another session's landing gate for over an hour and was cancelled by me: PART 6 IS UNCONFIRMED and should be run by the reviewer (`run_part.gd -- --part=6 --of=8`).
+
+## Fix round
+1. `QuietRings.teardown()` now nulls `_d`, `held_by`, `is_mine`, `watcher_at` and clears `_spots`, `_held_once`, `_freed`; `step()` and `move_spot()` are no-ops afterwards (test added).
+2. `gate_checkers` defaults to false; `StarfallDirector._open_rings()` sets it true (Warning unchanged).
+3. `move_spot(i, at)` first releases every man and citizen held for spot i through the normal release path (`_release_spot`, shared with `_release_posts`), then moves; the next `step()` clears the new place. Doc-commented and tested.
+4. `send_off_watchers` latches one attempt per watcher (`_watcher_tried`); `watcher_gone` doc now says it fires at send_off (use `left_the_map` for leaving the map). Test added.
+5. groundwork.md has a note that BURN_BANNER, DREAMT and watcher_gone are MissionDirector members: branches must not redeclare them.
+Focused: test_quiet_rings 21, test_director_helpers 20, test_warning_quiet 88, test_starfall 135 all green.

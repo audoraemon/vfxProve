@@ -710,10 +710,10 @@ static func _chant(s: Dictionary, rite: BanishingRite) -> Array[Person]:
 ## Each of this group's lines, its countdown filled with the widest number, still fits the plate.
 static func _fits(t) -> void:
 	var long := PackedStringArray()
-	for key: String in MissionHints.LINES:
+	for key: String in MissionHints.all():
 		var id := key.get_slice(".", 0)
 		if not id in IDS:
 			continue
-		if UiTheme.wrap(MissionHints.filled(String(MissionHints.LINES[key]), 999.0), Hud.HINT_W, UiTheme.TEXT_S).size() > Hud.HINT_LINES:
+		if UiTheme.wrap(MissionHints.filled(String(MissionHints.all()[key]), 999.0), Hud.HINT_W, UiTheme.TEXT_S).size() > Hud.HINT_LINES:
 			long.append(key)
 	t.check(long.is_empty(), "every raze line fits %d lines with its countdown filled with 999 (%s)" % [Hud.HINT_LINES, ", ".join(long)])

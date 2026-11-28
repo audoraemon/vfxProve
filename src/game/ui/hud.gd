@@ -534,7 +534,7 @@ func hint_key() -> String:
 		return MissionHints.wishes_line(first_how()) if _open_wishes() else MissionHints.ASCEND_LINE
 	if _rules.director == null:
 		return MissionHints.line(_rules.mission.id)
-	return MissionHints.line(_rules.mission.id, _rules.director.hint_phase())
+	return MissionHints.line(_rules.mission.id, _rules.director.hint_phase(), _rules.mission.tier_floor >= 0)
 
 
 ## The mission's director is in a phase with a line of its own (not its default one), and the night's main objective is not done (C17).
@@ -542,7 +542,7 @@ func _director_line_up() -> bool:
 	if _rules.main_done or _rules.director == null:
 		return false
 	var phase := _rules.director.hint_phase()
-	return phase != "" and MissionHints.LINES.has(_rules.mission.id + "." + phase)
+	return phase != "" and MissionHints.has_line(_rules.mission.id, phase)
 
 
 ## A wish of the night is still open (v0.11 M1).

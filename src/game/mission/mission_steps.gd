@@ -273,7 +273,18 @@ static var _count_re: RegEx = null
 
 ## The steps of mission or act `id` (a composite `<id>@<city>` is its base's); empty for an unknown one.
 static func steps(id: String) -> Array:
-	return STEPS.get(MissionBook.split_city(id)[0], [])
+	return all().get(MissionBook.split_city(id)[0], [])
+
+
+static var _all: Dictionary = {}
+
+
+## STEPS plus the per-mission text files' (MissionText); the lookup and the tests read this, never STEPS alone.
+static func all() -> Dictionary:
+	if _all.is_empty():
+		_all = STEPS.duplicate()
+		_all.merge(MissionText.steps())
+	return _all
 
 
 ## Whether `step` names `phase` (a step with no `ph` is the default, taken when no step names it: index_for()).

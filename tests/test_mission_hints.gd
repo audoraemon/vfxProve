@@ -225,8 +225,8 @@ static func _run(t) -> void:
 	t.check(missing.is_empty(), "every mission and act played has a line (missing: %s)" % ", ".join(missing))
 
 	var long := PackedStringArray()
-	for key: String in MissionHints.LINES:
-		if UiTheme.wrap(String(MissionHints.LINES[key]), Hud.HINT_W, UiTheme.TEXT_S).size() > Hud.HINT_LINES:
+	for key: String in MissionHints.all():
+		if UiTheme.wrap(String(MissionHints.all()[key]), Hud.HINT_W, UiTheme.TEXT_S).size() > Hud.HINT_LINES:
 			long.append(key)
 	t.check(long.is_empty(), "every line fits %d lines of %d px (too long: %s)" % [Hud.HINT_LINES, int(Hud.HINT_W),
 		", ".join(long)])

@@ -17,9 +17,11 @@ class HookStub extends MissionDirector:
 static func run(t) -> void:
 	_banners(t)
 	_hook(t)
+	_decided(t)
 	_campaign(t)
 	_with_unseen(t)
 	_play(t)
+	_settings(t)
 
 
 static func _lose(s: Dictionary) -> void:
@@ -45,10 +47,12 @@ static func _banners(t) -> void:
 	t.check(_count(banners, "UNSEEN") == 1 and _count(banners, SEEN) == 0, "kept at the win: one UNSEEN banner (%s)" % ", ".join(banners))
 	var r := rules.result()
 	t.check(r.bonuses == [{"label": "Unseen", "earned": false}], "the results row is the one Unseen mark (earned only on a win: %s)" % str(r.bonuses))
-	_lose(s)
-	_lose(s)
-	t.check(unseen.check(rules) == Objective.Status.FAILED and _count(banners, SEEN) == 1, "lost at Local Emergency: the SEEN banner once (%s)" % ", ".join(banners))
 	Kit._done(s)
+	var w := Kit._world()
+	_lose(w)
+	_lose(w)
+	t.check((w.rules as Rules).bonuses[0].check(w.rules) == Objective.Status.FAILED and _count(w.banners, SEEN) == 1, "lost at Local Emergency before the win: the SEEN banner once (%s)" % ", ".join(w.banners))
+	Kit._done(w)
 	var u := Kit._world()
 	_lose(u)
 	(u.rules as Rules).main_won.emit()
@@ -109,3 +113,41 @@ static func _play(t) -> void:
 	t.check(Game.play_id("festival", "") == "" and Game.play_id("nonsense", "") == "" and Game.play_id("", "") == "", "anything but a Tier 1 board id starts nothing")
 	for id in TierBook.missions(1):
 		t.check(Game.play_id(id, "") == id, "--play=%s starts" % id)
+
+
+## The verdict is decided at the main win: after UNSEEN, Local Emergency in the wish-hold says nothing and flips nothing; a loss before the win stands.
+static func _decided(t) -> void:
+	var s := Kit._world()
+	var rules: Rules = s.rules
+	var unseen := rules.bonuses[0]
+	rules.main_won.emit()
+	_lose(s)
+	t.check(unseen.check(rules) == Objective.Status.PENDING and _count(s.banners, SEEN) == 0 and _count(s.banners, "UNSEEN") == 1,
+		"kept at the win: Local Emergency in the wish-hold flips nothing and says nothing (%s)" % ", ".join(s.banners))
+	Kit._done(s)
+	var u := Kit._world()
+	var hook := HookStub.new()
+	(u.rules as Rules).director = hook
+	(u.rules as Rules).main_won.emit()
+	hook.lost = true
+	t.check((u.rules as Rules).bonuses[0].check(u.rules) == Objective.Status.PENDING and _count(u.banners, SEEN) == 0, "a hook that turns yes after the win changes nothing")
+	(u.rules as Rules).director = u.d
+	Kit._done(u)
+	var v := Kit._world()
+	_lose(v)
+	(v.rules as Rules).main_won.emit()
+	t.check((v.rules as Rules).bonuses[0].check(v.rules) == Objective.Status.FAILED and _count(v.banners, SEEN) == 1, "lost before the win: still lost, one banner")
+	Kit._done(v)
+
+
+## A --play run's settings go to its own file; --play beside --show or --mission stays on test files; --flow-test beats it.
+static func _settings(t) -> void:
+	var f := Game.play_files(PackedStringArray(["--play=warning"]))
+	t.check(f.settings == Game.PLAY_SETTINGS and f.settings != Settings.PATH and String(f.settings).begins_with("user://test_"), "a play run writes settings to its own test file, never kak_settings.cfg")
+	t.check(Game.file_branch(PackedStringArray(["--play=warning", "--show=hub"])) == "play", "--play with --show stays on the play files")
+	t.check(Game.file_branch(PackedStringArray(["--play=warning", "--mission=lost_lamb"])) == "play", "--play with --mission stays on the play files")
+	t.check(Game.file_branch(PackedStringArray(["--play=warning", "--flow-test"])) == "flow" and Game.file_branch(PackedStringArray(["--show=hub"])) == "show"
+		and Game.file_branch(PackedStringArray()) == "", "the branch order is flow, play, show")
+	for args in [["--play=warning"], ["--play=warning", "--show=hub"], ["--play=warning", "--mission=lost_lamb"], ["--flow-test", "--play=warning"]]:
+		var b := Game.file_branch(PackedStringArray(args))
+		t.check(b != "", "every combination picks a test-file branch (%s)" % b)

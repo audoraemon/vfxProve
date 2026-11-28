@@ -16,6 +16,8 @@ var secured := 0
 var _src: Dictionary = {}  # id -> {"cap": int, "units": int, "at": Vector2}
 var _order: Array = []  # source ids in the order added
 var _carried: Dictionary = {}  # who -> int
+var _won := false  # latched: once the quota is out of reach, or secured, it stays so (a later fill() cannot undo it)
+var _lost := false
 
 
 func _init(p_quota := 0) -> void:
@@ -31,6 +33,7 @@ func add_source(id: Variant, p_cap: int, p_units := -1, p_at := _NO_AT) -> void:
 
 ## Raise a source by `n`, never past its cap; returns how many went in.
 func fill(id: Variant, n: int) -> int:
+	_latch()  # a verdict already reached stays (before this change can undo it)
 	if not _src.has(id):
 		return 0
 	var s: Dictionary = _src[id]
@@ -41,6 +44,7 @@ func fill(id: Variant, n: int) -> int:
 
 ## `who` takes up to `n` units from the source; returns how many he took.
 func carry(id: Variant, who: Variant, n: int) -> int:
+	_latch()  # a verdict already reached stays (before this change can undo it)
 	if not _src.has(id):
 		return 0
 	var s: Dictionary = _src[id]
@@ -53,6 +57,7 @@ func carry(id: Variant, who: Variant, n: int) -> int:
 
 ## `who`'s load is delivered: it is secured. Returns the units banked.
 func secure(who: Variant) -> int:
+	_latch()  # a verdict already reached stays (before this change can undo it)
 	var n := int(_carried.get(who, 0))
 	_carried.erase(who)
 	secured += n
@@ -61,6 +66,7 @@ func secure(who: Variant) -> int:
 
 ## A source's remaining units are destroyed. Returns the units lost.
 func lose_source(id: Variant) -> int:
+	_latch()  # a verdict already reached stays (before this change can undo it)
 	if not _src.has(id):
 		return 0
 	var s: Dictionary = _src[id]
@@ -72,6 +78,7 @@ func lose_source(id: Variant) -> int:
 
 ## `who`'s load is destroyed (he died, he dropped it). Returns the units lost.
 func lose_carried(who: Variant) -> int:
+	_latch()  # a verdict already reached stays (before this change can undo it)
 	var n := int(_carried.get(who, 0))
 	_carried.erase(who)
 	return n
@@ -84,12 +91,21 @@ func attainable() -> int:
 
 ## The god has won: the quota can no longer be reached.
 func won() -> bool:
-	return quota > 0 and attainable() < quota
+	_latch()
+	return _won
 
 
 ## The god has lost: the quota is secured.
 func lost() -> bool:
-	return quota > 0 and secured >= quota
+	_latch()
+	return _lost
+
+
+func _latch() -> void:
+	if quota > 0 and attainable() < quota:
+		_won = true
+	if quota > 0 and secured >= quota:
+		_lost = true
 
 
 ## --- read-only accessors (the why-nots, the bots, the tags) ---

@@ -14,6 +14,7 @@ class LedgerStub extends MissionDirector:
 static func run(t) -> void:
 	_ledger(t)
 	_win_and_loss(t)
+	_latched(t)
 	_objective(t)
 	_looks(t)
 
@@ -117,3 +118,33 @@ static func _looks(t) -> void:
 	t.check(is_equal_approx(l.ring_tags(Color.GOLD)[0].ring, 0.25), "refilled to a quarter")
 	l.lose_source("h2")
 	t.check(l.ring_tags(Color.GOLD).size() == 1, "a destroyed granary shows no ring")
+
+
+## A verdict, once reached, stays: a later fill() cannot undo a win, nor a loss of a carrier a secured loss.
+static func _latched(t) -> void:
+	var l := QuotaLedger.new(60)
+	l.add_source("a", 40)
+	l.add_source("b", 30, 0)
+	l.add_source("c", 30)
+	l.lose_source("c")
+	l.lose_source("a")  # 0 + 0 + 0 left: out of reach
+	t.check(l.won(), "the quota is out of reach: won")
+	l.add_source("d", 100)  # a new source would lift attainable again
+	t.check(l.attainable() >= 60 and l.won(), "a new source does not undo the win")
+	var m := QuotaLedger.new(30)
+	m.add_source("a", 40, 0)
+	m.lose_source("a")
+	m.add_source("b", 50)
+	t.check(m.won() and m.fill("b", 10) == 0 and m.won(), "won stays won after a fill")
+	var k := QuotaLedger.new(20)
+	k.add_source("a", 40)
+	k.carry("a", "x", 25)
+	k.secure("x")
+	t.check(k.lost(), "secured at the quota: lost")
+	k.lose_carried("x")
+	k.lose_source("a")
+	t.check(k.lost(), "lost stays lost")
+	var g := QuotaLedger.new(20)
+	g.add_source("m", 30, 0)  # grain not yet in: 0 attainable, but the verdict is reached only when asked or changed
+	g.lose_source("m")
+	t.check(g.won() and g.fill("m", 5) == 0 and g.won(), "a destroyed source stays destroyed and the win stays")

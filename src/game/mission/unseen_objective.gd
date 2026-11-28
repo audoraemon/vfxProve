@@ -14,6 +14,9 @@ const LOST_BANNER := "SEEN - THE UNSEEN MARK IS LOST"
 var _rules: Rules = null
 var _lost_said := false
 var _win_said := false
+## The verdict at the main win (board nights): once it is set, the wish-hold phase cannot flip the mark either way and says nothing more.
+var _decided := false
+var _decided_lost := false
 
 
 func _init() -> void:
@@ -33,6 +36,8 @@ func begin(rules: Rules) -> void:
 
 
 func check(rules: Rules) -> Status:
+	if _decided:
+		return Status.FAILED if _decided_lost else Status.PENDING
 	if _lost(rules):
 		_say_lost()
 		return Status.FAILED
@@ -48,14 +53,18 @@ func _lost(rules: Rules) -> bool:
 
 
 func _on_stage(stage: AlarmManager.Stage, _why: String) -> void:
+	if _decided:
+		return
 	if stage >= AlarmManager.Stage.LOCAL_EMERGENCY:
 		_say_lost()
 
 
 func _on_main_won() -> void:
-	if _rules == null or _win_said or _lost_said:
+	if _rules == null or _decided:
 		return
-	if _lost(_rules):
+	_decided = true
+	_decided_lost = _lost(_rules)
+	if _decided_lost:
 		_say_lost()
 		return
 	_win_said = true

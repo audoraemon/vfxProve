@@ -101,6 +101,8 @@ const FLOW_TEST_GOD := "user://test_flow_god_"
 ## Where a --play run keeps its save and its gods (Tier 1 rework G7): never kak_save.cfg, never the player's god slots.
 const PLAY_SAVE := "user://test_play.cfg"
 const PLAY_GOD := "user://test_play_god_"
+## A --play run's settings: the player's are copied here once at start, and every later write (Options) lands here, never in kak_settings.cfg.
+const PLAY_SETTINGS := "user://test_play_settings.cfg"
 ## Where a --show photograph keeps its god slots: the player's `user://kak_god_<n>.cfg` is neither read nor written by a photograph.
 const SHOW_GOD := "user://test_show_god_"
 
@@ -414,7 +416,19 @@ static func bank_god_night(slot: GodSlot, id: String, kept: PackedStringArray, o
 static func play_files(args: PackedStringArray) -> Dictionary:
 	if Battlefield.arg_value(args, "--play") == "":
 		return {}
-	return {"save": PLAY_SAVE, "god": PLAY_GOD}
+	return {"save": PLAY_SAVE, "god": PLAY_GOD, "settings": PLAY_SETTINGS}
+
+
+## Which test-file branch _ready() takes, in its order: "flow" (--flow-test), else "play" (--play), else "show" (--show), else "". A static so a suite can
+## prove --play with --show or --mission stays on test files.
+static func file_branch(args: PackedStringArray) -> String:
+	if "--flow-test" in args:
+		return "flow"
+	if not play_files(args).is_empty():
+		return "play"
+	if Battlefield.arg_value(args, "--show") != "":
+		return "show"
+	return ""
 
 
 ## The mission id a `--play=<id> [--city=<city>]` starts: a Tier 1 board id, put in its city when given; "" for anything else.
@@ -433,20 +447,25 @@ func _ready() -> void:
 	ChamberLife.moving = GodChamber.transitions  # the room's life and sound (step 7) are off where its zoom is
 	ChamberSound.enabled = GodChamber.transitions
 	GodNight.draft = "--god-draft" in args  # the old Endless Night draft, hidden (Ruling R10)
-	if "--flow-test" in args:
+	var branch := file_branch(args)
+	if branch == "flow":
 		save_path = FLOW_TEST_SAVE
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
 		settings_path = FLOW_TEST_SETTINGS
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(settings_path))
 		god_base = FLOW_TEST_GOD
 		_remove_gods()
-	elif not play_files(args).is_empty():
+	elif branch == "play":
 		var play := play_files(args)  # --play=<board id>: a fresh test save, so nothing of the player's is read or written
 		save_path = String(play.save)
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
 		god_base = String(play.god)
 		_remove_gods()
-	elif Battlefield.arg_value(args, "--show") != "":
+		# The player's settings are read once into the play file; writes then go there, never to kak_settings.cfg.
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(PLAY_SETTINGS))
+		DirAccess.copy_absolute(Settings.PATH, PLAY_SETTINGS)
+		settings_path = PLAY_SETTINGS
+	elif branch == "show":
 		settings_path = SHOW_SETTINGS
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(settings_path))
 		god_base = SHOW_GOD

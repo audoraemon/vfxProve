@@ -247,6 +247,7 @@ const SUITES := [
 	"res://tests/test_descend_hud.gd",
 	"res://tests/test_descend_screens.gd",
 	"res://tests/test_tier1_gw_markers.gd",
+	"res://tests/test_unseen_play.gd",
 	"res://tests/test_tax_collector.gd",
 	"res://tests/test_spoiled_harvest.gd",
 	"res://tests/test_capital_harvest.gd",

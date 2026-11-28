@@ -98,6 +98,9 @@ const SHOW_SAVE := "user://test_show.cfg"
 ## Where --flow-test keeps its three god slots (god P1, Endless Night): `PATH_BASE`'s twin, so a scripted run never touches the player's gods.
 ## Its files are removed at the start and the end of the run.
 const FLOW_TEST_GOD := "user://test_flow_god_"
+## Where a --play run keeps its save and its gods (Tier 1 rework G7): never kak_save.cfg, never the player's god slots.
+const PLAY_SAVE := "user://test_play.cfg"
+const PLAY_GOD := "user://test_play_god_"
 ## Where a --show photograph keeps its god slots: the player's `user://kak_god_<n>.cfg` is neither read nor written by a photograph.
 const SHOW_GOD := "user://test_show_god_"
 
@@ -282,6 +285,9 @@ var dev := false
 var god: GodSlot = null
 ## Which of the three slots (1-3) `god` is, and where the slots' files live: GodSlot.PATH_BASE, FLOW_TEST_GOD under --flow-test, SHOW_GOD under --show.
 var god_slot := 0
+## A --play run (Tier 1 rework G7): the board id it starts ("" outside it) and the god type whose two starters it plays.
+var _play_id := ""
+var _play_type := ""
 var god_base := GodSlot.PATH_BASE
 ## True from the slot select to the hub and its nights (god P1); false at the title and the board, as `_in_campaign` is. Prepare, the
 ## pause menu, the interlude and Results read it: a night is the god's, banked to its file and never to the board's save (C7).
@@ -403,6 +409,21 @@ static func bank_god_night(slot: GodSlot, id: String, kept: PackedStringArray, o
 	outcome["best"] = false
 
 
+## The files a `--play=<id>` run uses (Tier 1 rework G7, P14): {"save", "god"}, or {} without --play. A static so a suite can prove a play run never reaches
+## kak_save.cfg.
+static func play_files(args: PackedStringArray) -> Dictionary:
+	if Battlefield.arg_value(args, "--play") == "":
+		return {}
+	return {"save": PLAY_SAVE, "god": PLAY_GOD}
+
+
+## The mission id a `--play=<id> [--city=<city>]` starts: a Tier 1 board id, put in its city when given; "" for anything else.
+static func play_id(id: String, city: String) -> String:
+	if id == "" or TierBook.tier_of(id) != 1:
+		return ""
+	return MissionBook.city_id(id, StringName(city)) if city != "" else id
+
+
 func _ready() -> void:
 	UiScale.install(get_tree())
 	RenderingServer.set_default_clear_color(CLEAR)
@@ -418,6 +439,12 @@ func _ready() -> void:
 		settings_path = FLOW_TEST_SETTINGS
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(settings_path))
 		god_base = FLOW_TEST_GOD
+		_remove_gods()
+	elif not play_files(args).is_empty():
+		var play := play_files(args)  # --play=<board id>: a fresh test save, so nothing of the player's is read or written
+		save_path = String(play.save)
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
+		god_base = String(play.god)
 		_remove_gods()
 	elif Battlefield.arg_value(args, "--show") != "":
 		settings_path = SHOW_SETTINGS
@@ -614,7 +641,10 @@ func _ready() -> void:
 			mission_id = MissionBook.LAST_JUDGEMENT
 			go_to(Screen.BOARD)
 		_:
-			go_to(Screen.TITLE)
+			if Battlefield.arg_value(args, "--play") != "":
+				_play_begin(args)  # --play=<board id>: straight into that board night (Tier 1 rework G7)
+			else:
+				go_to(Screen.TITLE)
 	if show in ["legend", "legend-2"] and is_instance_valid(_mission):
 		await _until(func() -> bool: return _mission.started(), 10.0)
 		_mission.skip_intro()
@@ -803,6 +833,8 @@ func go_to(to: int) -> void:
 		_in_campaign = false
 		_in_endless = false
 		god = null
+		_play_id = ""  # a --play run ends at the title or the board (G7)
+		_play_type = ""
 	elif to == Screen.CAMPAIGN:
 		_in_campaign = true
 	elif to in [Screen.SLOTS, Screen.GOD_SELECT, Screen.HUB, Screen.TREE, Screen.FAITH, Screen.WORLD]:
@@ -1154,6 +1186,8 @@ func _build_mission() -> Mission:
 	mission.levels = {} if _in_campaign else levels.duplicate()
 	mission.wish_seed = Descent.seed_for(save.descend.night, mission_id)
 	mission.bell_rang = _in_campaign and save.campaign != null and save.campaign.bell_rang
+	if _play_type != "" and not _in_campaign and not _in_endless:
+		mission.might_tier = 1  # a --play night plays one god's Tier 1 gauge, as the gates' bots do (behaviour_check --god)
 	if _in_endless and god != null:
 		# Endless Night's night (god P1, spec §9.1): the god's version of the drawn mission, its learned levels, wishes seeded by the
 		# god and its night (the same after a quit and a return), no restart, and the clock's start is written to the god's file (P9).
@@ -1181,6 +1215,44 @@ func _build_mission() -> Mission:
 	else:
 		mission.prewarmed.connect(func() -> void: mission.start(loadout, seed_value), CONNECT_ONE_SHOT)
 	return mission
+
+
+## --play=<board id> [--god=<type>] [--city=<id>] (Tier 1 rework G7, P14): the board night of that Tier 1 mission at once, on user://test_play.cfg
+## (never kak_save.cfg). With --god the night opens with that god's two Tier 1 starters at level 1; without it the god select shows first and its
+## pick starts the night. An id that is not a Tier 1 board mission is refused with an error and the title opens.
+func _play_begin(args: PackedStringArray) -> void:
+	var city := Battlefield.arg_value(args, "--city")
+	_play_id = play_id(Battlefield.arg_value(args, "--play"), city)
+	if _play_id == "":
+		push_error("KAK --play=%s is not a Tier 1 board mission (one of %s)" % [Battlefield.arg_value(args, "--play"), ", ".join(TierBook.missions(1))])
+		go_to(Screen.TITLE)
+		return
+	if city != "":
+		dev = true  # Tier 1 in the Capital is dev-only
+	var type := Battlefield.arg_value(args, "--god")
+	if type == "":
+		god_slot = 1
+		go_to(Screen.GOD_SELECT)
+		return
+	if not type in GodTree.RING:
+		push_error("KAK --god=%s is not a god type (one of %s)" % [type, ", ".join(GodTree.RING)])
+		_play_id = ""
+		go_to(Screen.TITLE)
+		return
+	_play_start(type)
+
+
+## The play night itself: the god's real tree at level 1, its two Tier 1 starters only, no Prepare.
+func _play_start(type: String) -> void:
+	_play_type = type
+	mission_id = _play_id
+	levels = {}
+	loadout = GodTree.keys_for(type, 1)
+	_in_endless = false
+	_in_campaign = false
+	god = null
+	Music.play(&"battle")
+	go_to(Screen.MISSION)
 
 
 ## Remembrance's mission (Skill Tree wheel, Task 5): the Capital, one power at one level, free. No night_def, no clock_started or decided
@@ -1359,11 +1431,17 @@ func _on_slots_action(what: String, slots: SlotScreen) -> void:
 func _on_god_select_action(what: String, pick: GodSelectScreen) -> void:
 	match what:
 		"chosen":
+			if _play_id != "":
+				_play_start(pick.chosen_type)  # a --play run with no --god: the pick starts the night, nothing is written
+				return
 			god = GodSlot.make(god_slot, pick.chosen_type, GodSlot.fresh_seed())
 			_hub_line = ""
 			_write_god()
 			on_action("god:chosen")
 		"back":
+			if _play_id != "":
+				go_to(Screen.TITLE)  # a --play run has no slot select to go back to
+				return
 			on_action("god:back")
 
 

@@ -134,7 +134,7 @@ static func believers(base: int, tier: int) -> int:
 ## - Its readiness as a floor.
 ## - The base slots and DP plus `state`'s upgrades (MAX_SLOTS at most).
 ## - Its event times stretched to the longer clock.
-## - No bonuses: the wishes take their place (The Warning alone gets its Unseen back from _warning(), W-R6).
+## - No bonuses: the wishes take their place (the Tier 1 missions get the shared Unseen back through with_unseen(), W-R6 and G7).
 ## - Its mission tags, and at GAZE_TIER the Gaze objective.
 ## Null for an id not on the board. MissionBook's own missions are fresh copies each call, so nothing here reaches them.
 ## `at_tier` (god P2, spec §10.2, Ruling P2-5): a board mission played at the god's tier (P2's Lantern stand-ins; the Hunts replaced them in P5, so no god code passes it now) -- 1-5 builds it at that tier's
@@ -258,9 +258,22 @@ static func _warning(m: MissionDef) -> void:
 	m.make_objectives = func() -> Array[Objective]:
 		var out: Array[Objective] = [StarsObjective.new(), HeraldObjective.new(), ClockObjective.new(false, "Dawn", "dawn")]
 		return out
-	# (the Warning rework, W-R6) Unseen stays a bonus here: board() clears every board mission's bonuses, and this one reports as it always did.
+	# (the Warning rework, W-R6) Unseen stays a bonus here: board() clears every board mission's bonuses; the shared reward (G7) puts it back.
+	with_unseen(m)
+
+
+## The shared Unseen reward (Tier 1 rework G7, P13): `m` keeps its own bonuses and gains one UnseenObjective after them, once however often this
+## is called. board() clears every board mission's bonuses, so the Warning's _warning() and each Tier 1 mission's <m>_board.gd call this.
+static func with_unseen(m: MissionDef) -> void:
+	var inner := m.make_bonuses
 	m.make_bonuses = func() -> Array[Objective]:
-		var out: Array[Objective] = [UnseenObjective.new()]
+		var out: Array[Objective] = []
+		if inner.is_valid():
+			out.assign(inner.call())
+		for o in out:
+			if o is UnseenObjective:
+				return out
+		out.append(UnseenObjective.new())
 		return out
 
 

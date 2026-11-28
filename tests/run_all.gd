@@ -229,6 +229,7 @@ const SUITES := [
 	"res://tests/test_mission_hints.gd",
 	"res://tests/test_mission_steps.gd",
 	"res://tests/test_mission_text.gd",
+	"res://tests/test_quota.gd",
 	"res://tests/test_tier1_groundwork.gd",
 	"res://tests/test_intro_tour.gd",
 	"res://tests/test_tiers.gd",

@@ -12,6 +12,8 @@ static func run(t) -> void:
 	_setup_and_release(t)
 	_mine_and_teardown(t)
 	_move_spot(t)
+	_move_gives_back(t)
+	_after_teardown(t)
 	Person.frame_no = -1
 
 
@@ -161,3 +163,37 @@ static func _move_spot(t) -> void:
 
 static func _free(s: Dictionary) -> void:
 	(s.node as Node2D).free()
+
+
+## move_spot first gives back every man held for that spot (post restored, post_held off).
+static func _move_gives_back(t) -> void:
+	var s := _world()
+	var crowd: Crowd = s.crowd
+	var at := _soldier_spot(crowd)
+	var q := _rings(s, [at] as Array[Vector2])
+	var held: Array[Person] = []
+	for v: Variant in crowd.soldiers:
+		if MissionDirector._alive(v) and q.busy(v):
+			held.append(v)
+	t.check(not held.is_empty(), "the ring holds some men before the move (%d)" % held.size())
+	q.move_spot(0, q.spot(0) + Vector2(12.0, 0.0))
+	var still := 0
+	for p in held:
+		still += 1 if q.busy(p) or p.post_held else 0
+	t.check(still == 0, "move_spot gives back every man held for the old place (%d still held)" % still)
+	q.teardown()
+	_free(s)
+
+
+## After teardown the rings let go of the director and the callables, and step() does nothing.
+static func _after_teardown(t) -> void:
+	var s := _world()
+	var at := _soldier_spot(s.crowd)
+	var q := _rings(s, [at] as Array[Vector2])
+	q.teardown()
+	t.check(q._d == null and not q.held_by.is_valid() and not q.is_mine.is_valid() and q._spots.is_empty(), "teardown breaks the cycle and clears the spots")
+	q.step(1.0)
+	t.check(q.keepout().is_empty() and not q.busy(null), "step() after teardown is a no-op")
+	var plain := QuietRings.new()
+	t.check(not plain.gate_checkers, "gate_checkers is off by default")
+	_free(s)

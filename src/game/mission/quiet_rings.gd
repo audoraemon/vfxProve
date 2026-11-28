@@ -7,7 +7,7 @@ extends RefCounted
 ## - `held_by` -- Callable() -> Array[int]: the spots held now, by index.
 ## - `is_mine` -- Callable(p: Person) -> bool: never moved or turned away (the watchmen, the carriers, the candidates).
 ## - `watcher_at` -- Callable(i: int) -> Vector2 (optional): where the one waiting at spot `i` stands, so a man moved in play is no witness to him.
-## - `gate_checkers` -- the gate's checkers (GateCheck) at a held spot are held where they stand (the Warning's posts lie just inside the gates).
+## - `gate_checkers` (off by default; StarfallDirector turns it on) -- the gate's checkers (GateCheck) at a held spot are held where they stand (the Warning's posts lie just inside the gates).
 
 ## No one else may stand within QUIET_R of a held spot (first guess). The men moved out of a ring are put QUIET_R + QUIET_MARGIN from every spot.
 const QUIET_R := 3.0
@@ -25,7 +25,7 @@ enum Gap { HERE, HERE_OR_POSTED, ANCHORED }
 var held_by: Callable
 var is_mine: Callable
 var watcher_at: Callable
-var gate_checkers := true
+var gate_checkers := false
 ## The ring's radius (setup's `ring`).
 var r := QUIET_R
 
@@ -113,15 +113,18 @@ func setup(d: MissionDirector, spots: Array[Vector2], ring := QUIET_R) -> void:
 
 ## Every frame: a spot that stopped being held gives its men back, then anyone near a held spot is turned away.
 func step(delta: float) -> void:
+	if _d == null:
+		return
 	_release_posts()
 	_hush_step(delta)
 
 
-## Moves spot `i` to `at` (walkable ground near it): a moving doorstep ring. The ring is read from the new place from the next step on; a man already held
-## stays held, and anyone now inside the ring is turned out by the hush like the rest.
+## Moves spot `i` to `at` (walkable ground near it): a moving doorstep ring (the Tribute's). First every man and citizen held for spot `i` is given back by the
+## normal release path (his post and anchor restored, `post_held` off), then the spot moves; whoever now stands in the new ring is cleared by the next step()'s hush.
 func move_spot(i: int, at: Vector2) -> void:
-	if i < 0 or i >= _spots.size():
+	if _d == null or i < 0 or i >= _spots.size():
 		return
+	_release_spot(i)
 	_spots[i] = _d._walkable(at)
 
 
@@ -152,6 +155,14 @@ func teardown() -> void:
 			(p as Person).anchor = (_folk[p] as Dictionary).was
 	_folk.clear()
 	_turned.clear()
+	# Break the cycle (director <-> rings through the callables): after this, step() does nothing.
+	_d = null
+	held_by = Callable()
+	is_mine = Callable()
+	watcher_at = Callable()
+	_spots.clear()
+	_held_once.clear()
+	_freed.clear()
 
 
 func _held() -> Array[int]:
@@ -371,22 +382,27 @@ func _release_posts() -> void:
 		if _freed[i] or not _held_once[i] or _held().has(i):
 			continue
 		_freed[i] = true
-		var held := _held()
-		for p: Variant in _men.keys():
-			if int((_men[p] as Dictionary).post) == i:
-				var rec := _men[p] as Dictionary
-				var home := _home_ring(p, held)
-				if home >= 0:
-					rec.post = home  # his own post lies in a ring still held: he is let go with that one, never walked into it
-					continue
-				_give_back(p, rec)
-				_let_go(p, rec)
-				_men.erase(p)
-		for p: Variant in _folk.keys():
-			if int((_folk[p] as Dictionary).post) == i:
-				if MissionDirector._alive(p):
-					(p as Person).anchor = (_folk[p] as Dictionary).was
-				_folk.erase(p)
+		_release_spot(i)
+
+
+## Gives back every man and citizen held for spot `i`: each moved soldier's `post` restored (unless his own post lies in a ring still held, then he is let go with that one).
+func _release_spot(i: int) -> void:
+	var held := _held()
+	for p: Variant in _men.keys():
+		if int((_men[p] as Dictionary).post) == i:
+			var rec := _men[p] as Dictionary
+			var home := _home_ring(p, held)
+			if home >= 0 and home != i:
+				rec.post = home  # his own post lies in a ring still held: he is let go with that one, never walked into it
+				continue
+			_give_back(p, rec)
+			_let_go(p, rec)
+			_men.erase(p)
+	for p: Variant in _folk.keys():
+		if int((_folk[p] as Dictionary).post) == i:
+			if MissionDirector._alive(p):
+				(p as Person).anchor = (_folk[p] as Dictionary).was
+			_folk.erase(p)
 
 
 ## The held spot whose ring (with its margin) holds the town post of soldier `p`, or the straight way home to it, else -1.

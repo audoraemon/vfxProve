@@ -122,6 +122,7 @@ func _open_rings() -> void:
 	_rings.held_by = posts_held
 	_rings.is_mine = _is_watchman
 	_rings.watcher_at = func(k: int) -> Vector2: return stars[k].watchman.ground_pos
+	_rings.gate_checkers = true
 	_rings.setup(self, raw)
 
 

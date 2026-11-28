@@ -76,6 +76,9 @@ static func _watchers(t) -> void:
 	t.check(_gone.size() == 1, "and not again while he walks off")
 	d.send_off_watchers([null, out])
 	t.check(_gone.size() == 1, "a freed man in the list is skipped")
+	d.leaving.clear()
+	d.send_off_watchers([out])
+	t.check(_gone.size() == 1 and not d.is_leaving(out), "one attempt per watcher: he is not tried again")
 	(s.node as Node2D).free()
 
 

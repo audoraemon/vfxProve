@@ -355,6 +355,9 @@ static func texts(id: String, phase: String) -> PackedStringArray:
 	if i >= 0:
 		out.append(String(list[i]["t"]))
 	out.append(MissionHints.line(id, phase))
+	var board_line := MissionHints.line(id, phase, true)  # a board night's own line (T1-R12) is read too
+	if board_line != out[out.size() - 1]:
+		out.append(board_line)
 	return out
 
 

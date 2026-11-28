@@ -662,8 +662,8 @@ static func _args(src: String, from: int) -> PackedStringArray:
 ## With the wider spaces (always on), every how-to-win line still fits the plate's lines.
 static func _spaced_hints(t) -> void:
 	var long := PackedStringArray()
-	for key: String in MissionHints.LINES:
-		if UiTheme.wrap(String(MissionHints.LINES[key]), Hud.HINT_W, UiTheme.TEXT_S).size() > Hud.HINT_LINES:
+	for key: String in MissionHints.all():
+		if UiTheme.wrap(String(MissionHints.all()[key]), Hud.HINT_W, UiTheme.TEXT_S).size() > Hud.HINT_LINES:
 			long.append(key)
 	for phase: String in MissionHints.LANTERN:
 		if UiTheme.wrap(String(MissionHints.LANTERN[phase]), Hud.HINT_W, UiTheme.TEXT_S).size() > Hud.HINT_LINES:
@@ -674,8 +674,8 @@ static func _spaced_hints(t) -> void:
 	# The strip never starts left of EVENTS_LEFT_MIN, so no hint plate (2 + its width) runs under it.
 	var under := PackedStringArray()
 	var every: Array[String] = [MissionHints.WISHES_LINE, MissionHints.ASCEND_LINE]
-	for key: String in MissionHints.LINES:
-		every.append(String(MissionHints.LINES[key]))
+	for key: String in MissionHints.all():
+		every.append(String(MissionHints.all()[key]))
 	for phase: String in MissionHints.LANTERN:
 		every.append(String(MissionHints.LANTERN[phase]))
 	for line in every:

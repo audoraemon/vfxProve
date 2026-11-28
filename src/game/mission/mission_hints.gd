@@ -213,6 +213,13 @@ const LANTERN := {
 }
 
 
+## The Warning's board-night lines for the phases whose shared line names only "kill" (T1-R12): board only, so the single-star Warning and
+## The Omen keep WARNING_RELAY and WARNING_BELL. Three playstyles each (kill, lead or banish, confuse).
+const BOARD_LINES := {
+	"warning.relay": "Someone saw: a witness (gold) carries the warning on. Kill him unseen (red), lead or banish him out of the walls, or confuse him.",
+	"warning.bell": "The bell is called. Kill its ringer (gold) unseen, lead or banish him, or confuse him, or he runs for the Temple.",
+}
+
 ## Where a line counts down (v0.11 M4, the controller's ruling for The Heretic Hunt's captain): the HUD puts the director's
 ## hint_seconds() in its place, rounded up (filled()).
 const SECONDS := "{n}"
@@ -224,10 +231,30 @@ static func filled(text: String, seconds: float) -> String:
 
 
 ## The line for the mission or act `id` in `phase`: the phase's own if it has one, else the mission's, else "".
-static func line(id: String, phase := "") -> String:
-	if phase != "" and LINES.has(id + "." + phase):
-		return String(LINES[id + "." + phase])
-	return String(LINES.get(id, ""))
+## `board`: a board night (Tier 1 rework T1-R12): BOARD_LINES' own line for the phase wins over the shared one.
+static func line(id: String, phase := "", board := false) -> String:
+	if board and phase != "" and BOARD_LINES.has(id + "." + phase):
+		return String(BOARD_LINES[id + "." + phase])
+	var all_lines := all()
+	if phase != "" and all_lines.has(id + "." + phase):
+		return String(all_lines[id + "." + phase])
+	return String(all_lines.get(id, ""))
+
+
+static var _all: Dictionary = {}
+
+
+## LINES plus the per-mission text files' (MissionText); the lookup and the tests read this, never LINES alone.
+static func all() -> Dictionary:
+	if _all.is_empty():
+		_all = LINES.duplicate()
+		_all.merge(MissionText.lines())
+	return _all
+
+
+## Whether the mission has a line of its own for `phase` (Hud._director_line_up).
+static func has_line(id: String, phase: String) -> bool:
+	return all().has(id + "." + phase)
 
 
 ## The Lantern's line for `phase` (LanternWatch.hint_phase()); "" for none or an unknown one.

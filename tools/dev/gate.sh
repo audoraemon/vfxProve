@@ -7,6 +7,7 @@
 #        [--with-none]   (v0.12, D23: with --route=b also runs the three none cases and judges none_lost 3/3, FAIL otherwise; route a always does)
 #        [--god=<type>:<tier>]   (god T1R, spec 9: the per-type gate -- every run plays that god type's own policy with its Tier 1 powers
 #                         (behaviour_check --god=, no --route); cases play, plus none with --with-none; the verdict line reads `route=god:<type>`)
+#        [--wins=N]      (Tier 1 rework G3: the wins a --god gate needs, default 2; a board mission's per-type gate passes 3, the W-R5 bar)
 #        [--idle-max=N]  (god T1R: the longest idle stretch a play run may have, default 45; Prayers x Death's per-type gate passes 60, D34,
 #                         and so does Prayers x Passage, D40, and Lamb x Death, D46; Harvest x Decree's D12 allowance is gone, 2026-11-13)
 #   (from the project root; G= overrides the Godot path)
@@ -22,12 +23,13 @@
 # D33); no idle stretch over 45 s in a play run. A play run whose result line has no idle= makes idle_max ? and the gate FAIL.
 set -u
 G=${G:-/c/BURIN_NITRO/Godot/Godot_v4.7.2-stable_win64_console.exe}
-S=""; ROUTE=a; BOARD=""; EXTRA=""; JOBS=6; RARG=""; ONLYCASE=""; CITY=""; CARG=""; WITHNONE=0; GOD=""; GARG=""; IDLE_MAX_OK=45; ROUTE_A=0
+S=""; ROUTE=a; BOARD=""; EXTRA=""; JOBS=6; RARG=""; ONLYCASE=""; CITY=""; CARG=""; WITHNONE=0; GOD=""; GARG=""; IDLE_MAX_OK=45; ROUTE_A=0; WINS_NEED=2
 for a in "$@"; do case "$a" in
   --route=b) ROUTE=b; RARG="--route=b";;
   --route=a) ROUTE=a; ROUTE_A=1;;
   --god=*) GOD="${a#--god=}"; GARG="--god=$GOD";;
   --idle-max=*) IDLE_MAX_OK="${a#--idle-max=}";;
+  --wins=*) WINS_NEED="${a#--wins=}";;
   --board) BOARD="--board";;
   --extra=*) EXTRA="${a#--extra=}";;
   --jobs=*) JOBS="${a#--jobs=}";;
@@ -37,7 +39,7 @@ for a in "$@"; do case "$a" in
   -*) echo "gate.sh: unknown option $a" >&2; exit 2;;
   *) S="$a";;
 esac; done
-[ -z "$S" ] && { echo "usage: gate.sh <scenario> [--route=b] [--board] [--case=toll] [--city=<id>] [--with-none] [--god=<type>:<tier>] [--idle-max=N] [--extra='...'] [--jobs=N]" >&2; exit 2; }
+[ -z "$S" ] && { echo "usage: gate.sh <scenario> [--route=b] [--board] [--case=toll] [--city=<id>] [--with-none] [--god=<type>:<tier>] [--idle-max=N] [--wins=N] [--extra='...'] [--jobs=N]" >&2; exit 2; }
 GODTYPE=""
 if [ -n "$GOD" ] && [ -z "$RARG" ] && [ "$ROUTE_A" = 0 ]; then ROUTE=god; GODTYPE="${GOD%%:*}"; fi  # the per-type gate (no route given)
 T=$(mktemp -d)
@@ -87,7 +89,7 @@ if [ "$wins" -gt 0 ]; then
   median=$(echo $times | tr ' ' '\n' | sort -g | awk '{v[NR]=$1} END{ if (NR%2) printf "%.0f", v[(NR+1)/2]; else printf "%.0f", (v[NR/2]+v[NR/2+1])/2 }')
 fi
 verdict=PASS
-[ "$wins" -lt 2 ] && verdict=FAIL
+[ "$wins" -lt "$WINS_NEED" ] && verdict=FAIL
 [ "$refused" = 1 ] && verdict=FAIL
 if [ "$ROUTE" = a ] || [ "$WITHNONE" = 1 ]; then
   [ "$lost" -ne 3 ] && verdict=FAIL

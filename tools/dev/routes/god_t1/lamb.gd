@@ -8,6 +8,11 @@ extends RefCounted
 ## 2.5) must be cleared from it or kept off it: two patrols, the watch at the gate (an inner and an outer post, each judged on sight
 ## before the way out) and, from 2:30, the searchers. A player works the soldiers ahead of him in the order he meets them.
 
+## God gate marker (Tier 1 rework G3): `const BOARD := true` makes god_gate.sh play this mission's board version, judged at wins 3/3. A branch flips it.
+const BOARD := false
+## The idle allowance (seconds) a per-type pair may have, read by god_gate.sh off the board only (Lamb x Death, D46).
+const IDLE_MAX := {"death": 60}
+
 ## The types whose policy is written.
 const FILLED := ["ruin", "death", "veil", "passage", "decree", "dominion"]
 

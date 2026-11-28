@@ -727,9 +727,9 @@ static func _texts(t) -> void:
 		for step: Dictionary in MissionSteps.steps(id):
 			if not words.has(String(step["t"]).get_slice(" ", 0)):
 				bad.append("%s: %s" % [id, step["t"]])
-		for key: String in MissionHints.LINES:
+		for key: String in MissionHints.all():
 			if key == id or key.begins_with(id + "."):
-				var line := MissionHints.filled(String(MissionHints.LINES[key]), 999.0)
+				var line := MissionHints.filled(String(MissionHints.all()[key]), 999.0)
 				if Hud.hint_lines(line).size() > Hud.HINT_LINES:
 					long.append(key)
 	t.check(bad.is_empty(), "every escort step opens with a verb of the vocabulary (%s)" % ["; ".join(bad)])

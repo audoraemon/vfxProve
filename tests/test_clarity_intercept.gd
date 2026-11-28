@@ -29,6 +29,7 @@ static func run(t) -> void:
 	_rows = []
 	_warning(t)
 	_starfall(t)
+	_board_carriers(t)
 	_two_targets(t)
 	_bell_ringers(t)
 	_bell_mates(t)
@@ -1113,3 +1114,67 @@ static func _real_powers(t) -> void:
 	_run(s, 0.3)
 	t.check(held and wr.warning_dead, "real Oath: the witness's mates held (%s), the word dies with him" % held)
 	_done(s)
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# The board Warning's own relay and bell lines (T1-R12, MissionHints.BOARD_LINES): kill, banish, lead, confuse a witness or a ringer.
+
+## A board world with star 0 running and its messenger killed seen (a witness beside him), so the warning is on the witness (relay); or told to the
+## keeper (bell). Returns {"s": world, "w": the star's WarningDirector}.
+static func _carrier_world(t, phase: String) -> Dictionary:
+	var s := _star_world(0, false)
+	var d: StarfallDirector = s.d
+	var w: WarningDirector = d.stars[0]
+	var crowd: Crowd = s.crowd
+	var m := w.messenger
+	if phase == "relay":
+		var witness: Person = null
+		for p in crowd.citizens:
+			if p != m and p != crowd.bell.keeper and not p.inside and not p.is_child() and p.profile != null:
+				witness = p
+				break
+		if witness == null:
+			t.check(false, "board relay: no citizen found to be the witness")
+			return {"s": s, "w": w}
+		_isolate(s, m.ground_pos, [m, witness])
+		Kit.arrive(witness, m.ground_pos + Vector2(1.0, 0.0))
+		ClarityKit.apply(s, "kill", m)
+		_run(s, 0.3)
+	else:
+		var keeper: Person = crowd.bell.keeper
+		m.ground_pos = keeper.ground_pos + Vector2(0.3, 0.0)
+		_run(s, 0.7)
+	return {"s": s, "w": w}
+
+
+static func _board_carriers(t) -> void:
+	for phase in ["relay", "bell"]:
+		var made := _carrier_world(t, phase)
+		var s: Dictionary = made.s
+		var w: WarningDirector = made.w
+		t.check((s.d as StarfallDirector).hint_phase() == phase and w.messenger != null and not w.warning_dead, "board %s: the warning is on its carrier (%s)" % [phase, (s.d as StarfallDirector).hint_phase()])
+		ClarityKit.done(s)
+		made = _carrier_world(t, phase)
+		s = made.s
+		w = made.w
+		ClarityKit.apply(s, "banish", w.messenger)
+		_run(s, 0.2)
+		_proved(t, w.warning_dead and w.stopped_how == "out", "board %s: set down outside the walls, it stops (%s)" % [phase, w.stopped_how], ["warning"], [phase], "banish")
+		ClarityKit.done(s)
+		made = _carrier_world(t, phase)
+		s = made.s
+		w = made.w
+		s["to"] = ClarityKit.outside_point(w.messenger.ground_pos)
+		ClarityKit.apply(s, "lead", w.messenger)
+		var took: bool = s.took
+		_walk(s, 90.0)
+		_proved(t, took and w.warning_dead and w.stopped_how == "out", "board %s: whispered out of the walls (%s), it stops (%s)" % [phase, took, w.stopped_how], ["warning"], [phase], "lead")
+		ClarityKit.done(s)
+		made = _carrier_world(t, phase)
+		s = made.s
+		w = made.w
+		var carrier := w.messenger
+		ClarityKit.apply(s, "confuse", carrier)
+		_run(s, 0.3)
+		_proved(t, carrier.mind != Person.Mind.DUTY, "board %s: confused, he stops carrying it for now (mind %s, dead %s)" % [phase, carrier.mind, w.warning_dead], ["warning"], [phase], "confuse")
+		ClarityKit.done(s)

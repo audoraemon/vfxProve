@@ -6,8 +6,11 @@
 #   --board            every pair plays the board version (gate.sh --board); The Warning always does
 #   --only=<scenario>  one mission only (its six pairs: pass=6/6 none_lost=1/1 on a clean run); a full run is 5 calls of this, each under 10 minutes
 #   --jobs=N           passed to gate.sh (its default is 6 runs at once; use 2 when another session runs Godot)
-# Binding in Aldermere (D5, D10): wins >= 2/3 and idle <= 45 s on every pair; the median is printed, never judged. The Capital (--city=capital)
+# Binding in Aldermere (D5, D10): wins >= 2/3 (3/3 on the board) and idle <= 45 s on every pair; the median is printed, never judged. The Capital (--city=capital)
 # is reported: its table and line print, and the verdict is informational (Tier 1 in the Capital is dev-only), but PASS/FAIL is still honest.
+# Markers (Tier 1 rework G3): each policy file tools/dev/routes/god_t1/<s>.gd may say `const BOARD := true` (that mission's pairs play the
+# board version, judged at wins 3/3, the W-R5 bar, and the idle limit is the default 45) and `const IDLE_MAX := {"death": 60}` (a per-type
+# idle allowance in seconds, read only off the board). The Warning always plays its board.
 # The none check (doing nothing must lose 3/3) runs once per mission, on the first god type's pair (--with-none), since a none run casts nothing.
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -29,21 +32,23 @@ fi
 FIRST=${TYPES%% *}
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
+POL="$HERE/routes/god_t1"
+# marker_board <scenario>: the policy file says `const BOARD := true`. idle_of <scenario> <type>: its IDLE_MAX seconds for the type, or "".
+marker_board() { grep -q '^const BOARD := true' "$POL/$1.gd" 2>/dev/null; }
+idle_of() { grep -a '^const IDLE_MAX :=' "$POL/$1.gd" 2>/dev/null | grep -a -o "\"$2\": *[0-9]*" | grep -a -o '[0-9]*$' | head -1; }
 pass=0; total=0; none_ok=0; none_total=0; allok=1
 for s in $SCENARIOS; do
   for type in $TYPES; do
     args=("$s" "--god=$type:1")
-    { [ "$s" = warning ] || [ -n "$BOARD" ]; } && args+=("--board")
+    onboard=""
+    { [ "$s" = warning ] || [ -n "$BOARD" ] || marker_board "$s"; } && onboard=1
+    [ -n "$onboard" ] && args+=("--board" "--wins=3")
     [ -n "$CITY" ] && args+=("--city=$CITY")
     [ -n "$JOBS" ] && args+=("--jobs=$JOBS")
     [ "$type" = "$FIRST" ] && args+=("--with-none")
-    # Three pairs may idle up to 60 s, the user's no-wait limit: Prayers x Death (ruling D34, the poor hurry in once no Faithful is left),
-    # Prayers x Passage (ruling D40, walkers come ~55 s apart and the walls need one cast each) and Lamb x Death (ruling D46, the user's of
-    # 2026-11-14: the faster zombies clear his way and his walk out is left to wait). Every other pair keeps the default 45 s.
-    # (Harvest x Decree's D12 allowance was for The Bell Lies' cooldown; the amber cell plays it within 45 s, 2026-11-13.)
-    { [ "$s" = prayers ] && [ "$type" = death ]; } && args+=("--idle-max=60")
-    { [ "$s" = prayers ] && [ "$type" = passage ]; } && args+=("--idle-max=60")
-    { [ "$s" = lamb ] && [ "$type" = death ]; } && args+=("--idle-max=60")
+    # A per-type idle allowance (the user's no-wait limit, 60 s at most) is the policy file's IDLE_MAX, off the board only: Prayers x Death (D34),
+    # Prayers x Passage (D40) and Lamb x Death (D46). Every other pair, and every board pair, keeps the default 45 s.
+    if [ -z "$onboard" ]; then idle=$(idle_of "$s" "$type"); [ -n "$idle" ] && args+=("--idle-max=$idle"); fi
     bash "$HERE/gate.sh" "${args[@]}" > "$T/out" 2> "$T/err"
     cat "$T/out"; cat "$T/err" >&2
     line=$(grep -a "^gate " "$T/out" | tail -1)

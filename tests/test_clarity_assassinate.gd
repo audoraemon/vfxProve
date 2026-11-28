@@ -71,11 +71,11 @@ static func _coverage(t) -> void:
 ## M11: every hint of the group fits the plate filled with its longest countdown, and a step with no counter names no seconds.
 static func _lines(t) -> void:
 	var long := PackedStringArray()
-	for key: String in MissionHints.LINES:
+	for key: String in MissionHints.all():
 		var id := key.get_slice(".", 0)
 		if not IDS.has(id):
 			continue
-		var text := MissionHints.filled(String(MissionHints.LINES[key]), 999.0)
+		var text := MissionHints.filled(String(MissionHints.all()[key]), 999.0)
 		if UiTheme.wrap(text, Hud.HINT_W, UiTheme.TEXT_S).size() > Hud.HINT_LINES:
 			long.append(key)
 	t.check(long.is_empty(), "every hint of the group fits the plate filled with 999 (too long: %s)" % ", ".join(long))

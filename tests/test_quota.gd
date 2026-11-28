@@ -131,6 +131,12 @@ static func _latched(t) -> void:
 	t.check(l.won(), "the quota is out of reach: won")
 	l.add_source("d", 100)  # a new source would lift attainable again
 	t.check(l.attainable() >= 60 and l.won(), "a new source does not undo the win")
+	var r := QuotaLedger.new(60)
+	r.add_source("a", 40)
+	r.add_source("b", 30)
+	r.lose_source("a")
+	r.add_source("c", 100)
+	t.check(r.won(), "quota 60: a(40), b(30), a lost, c(100) added: won stays")
 	var m := QuotaLedger.new(30)
 	m.add_source("a", 40, 0)
 	m.lose_source("a")

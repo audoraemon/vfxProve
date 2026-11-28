@@ -419,6 +419,16 @@ static func play_files(args: PackedStringArray) -> Dictionary:
 	return {"save": PLAY_SAVE, "god": PLAY_GOD, "settings": PLAY_SETTINGS}
 
 
+## Copies the player's settings once into PLAY_SETTINGS (the old copy removed first); OK, or the copy's error (pushed). A static so a suite can prove it.
+static func seed_play_settings() -> Error:
+	var to := ProjectSettings.globalize_path(PLAY_SETTINGS)
+	DirAccess.remove_absolute(to)
+	var err := DirAccess.copy_absolute(ProjectSettings.globalize_path(Settings.PATH), to)
+	if err != OK and FileAccess.file_exists(Settings.PATH):  # no settings file yet is not an error
+		push_error("KAK --play could not copy the settings to %s (error %d); using fresh ones there" % [PLAY_SETTINGS, err])
+	return err
+
+
 ## Which test-file branch _ready() takes, in its order: "flow" (--flow-test), else "play" (--play), else "show" (--show), else "". A static so a suite can
 ## prove --play with --show or --mission stays on test files.
 static func file_branch(args: PackedStringArray) -> String:
@@ -462,9 +472,8 @@ func _ready() -> void:
 		god_base = String(play.god)
 		_remove_gods()
 		# The player's settings are read once into the play file; writes then go there, never to kak_settings.cfg.
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(PLAY_SETTINGS))
-		DirAccess.copy_absolute(Settings.PATH, PLAY_SETTINGS)
-		settings_path = PLAY_SETTINGS
+		seed_play_settings()
+		settings_path = PLAY_SETTINGS  # on a failed copy too: the player's file is still never written
 	elif branch == "show":
 		settings_path = SHOW_SETTINGS
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(settings_path))

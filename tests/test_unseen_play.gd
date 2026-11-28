@@ -144,6 +144,15 @@ static func _decided(t) -> void:
 static func _settings(t) -> void:
 	var f := Game.play_files(PackedStringArray(["--play=warning"]))
 	t.check(f.settings == Game.PLAY_SETTINGS and f.settings != Settings.PATH and String(f.settings).begins_with("user://test_"), "a play run writes settings to its own test file, never kak_settings.cfg")
+	# The isolation itself: seed the play file, save a change through it, and the player's file is untouched.
+	var before := FileAccess.get_file_as_bytes(Settings.PATH)
+	t.check(Game.seed_play_settings() == OK or not FileAccess.file_exists(Settings.PATH), "the player's settings are copied once into the play file")
+	var live := Settings.new().load_from(Game.PLAY_SETTINGS)
+	live.music = 0.123
+	live.save_to(Game.PLAY_SETTINGS)
+	t.check(is_equal_approx(Settings.new().load_from(Game.PLAY_SETTINGS).music, 0.123), "a change saved through the play path lands in the play file")
+	t.check(FileAccess.get_file_as_bytes(Settings.PATH) == before, "and the bytes of kak_settings.cfg are unchanged")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Game.PLAY_SETTINGS))
 	t.check(Game.file_branch(PackedStringArray(["--play=warning", "--show=hub"])) == "play", "--play with --show stays on the play files")
 	t.check(Game.file_branch(PackedStringArray(["--play=warning", "--mission=lost_lamb"])) == "play", "--play with --mission stays on the play files")
 	t.check(Game.file_branch(PackedStringArray(["--play=warning", "--flow-test"])) == "flow" and Game.file_branch(PackedStringArray(["--show=hub"])) == "show"

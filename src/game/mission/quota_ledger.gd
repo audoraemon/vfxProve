@@ -18,6 +18,7 @@ var _order: Array = []  # source ids in the order added
 var _carried: Dictionary = {}  # who -> int
 var _won := false  # latched: once the quota is out of reach, or secured, it stays so (a later fill() cannot undo it)
 var _lost := false
+var _live := false  # the night has begun (a unit moved or was lost): before it, a ledger still being set up is judged by nothing
 
 
 func _init(p_quota := 0) -> void:
@@ -26,6 +27,7 @@ func _init(p_quota := 0) -> void:
 
 ## A source with a cap, holding `units` (cap by default) at a ground point (for the tags).
 func add_source(id: Variant, p_cap: int, p_units := -1, p_at := _NO_AT) -> void:
+	_latch()  # a verdict already reached stays, whatever this source adds
 	_src[id] = {"cap": maxi(p_cap, 0), "units": clampi(p_cap if p_units < 0 else p_units, 0, maxi(p_cap, 0)), "at": p_at}
 	if not _order.has(id):
 		_order.append(id)
@@ -45,6 +47,7 @@ func fill(id: Variant, n: int) -> int:
 ## `who` takes up to `n` units from the source; returns how many he took.
 func carry(id: Variant, who: Variant, n: int) -> int:
 	_latch()  # a verdict already reached stays (before this change can undo it)
+	_live = true
 	if not _src.has(id):
 		return 0
 	var s: Dictionary = _src[id]
@@ -58,6 +61,7 @@ func carry(id: Variant, who: Variant, n: int) -> int:
 ## `who`'s load is delivered: it is secured. Returns the units banked.
 func secure(who: Variant) -> int:
 	_latch()  # a verdict already reached stays (before this change can undo it)
+	_live = true
 	var n := int(_carried.get(who, 0))
 	_carried.erase(who)
 	secured += n
@@ -67,6 +71,7 @@ func secure(who: Variant) -> int:
 ## A source's remaining units are destroyed. Returns the units lost.
 func lose_source(id: Variant) -> int:
 	_latch()  # a verdict already reached stays (before this change can undo it)
+	_live = true
 	if not _src.has(id):
 		return 0
 	var s: Dictionary = _src[id]
@@ -79,6 +84,7 @@ func lose_source(id: Variant) -> int:
 ## `who`'s load is destroyed (he died, he dropped it). Returns the units lost.
 func lose_carried(who: Variant) -> int:
 	_latch()  # a verdict already reached stays (before this change can undo it)
+	_live = true
 	var n := int(_carried.get(who, 0))
 	_carried.erase(who)
 	return n
@@ -102,6 +108,8 @@ func lost() -> bool:
 
 
 func _latch() -> void:
+	if not _live:
+		return
 	if quota > 0 and attainable() < quota:
 		_won = true
 	if quota > 0 and secured >= quota:

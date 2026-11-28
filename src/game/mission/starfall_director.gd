@@ -297,8 +297,8 @@ func why_not(key: String, at: Vector2) -> String:
 	if bell != "":
 		return bell
 	for w in stars:  # a spark that only lights a watchman: he runs burning (no cast that could stop a warning got here)
-		if w.rules != null and w.burn_why(key, at) != "":
-			return WarningDirector.BURN_BANNER
+		if w.rules != null and w.carrier_burn_why(key, at) != "":
+			return BURN_BANNER
 	return text
 
 

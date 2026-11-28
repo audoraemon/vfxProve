@@ -163,6 +163,15 @@ static func board(id: String, state: DescendState = null, at_tier := 0) -> Missi
 	match id:
 		"warning":
 			_warning(m)
+		# The four reworked Tier 1 missions (Tier 1 rework, G3): each branch fills only its own <m>_board.gd (a no-op until then).
+		"tax_collector":
+			TributeBoard.apply(m)
+		"spoiled_harvest":
+			HarvestBoard.apply(m)
+		"lost_lamb":
+			LambBoard.apply(m)
+		"first_prayers":
+			PrayersBoard.apply(m)
 		"festival":
 			_festival(m)
 		"procession":

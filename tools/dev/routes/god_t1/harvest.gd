@@ -9,6 +9,9 @@ extends RefCounted
 ## the carter out beyond the wall (H1); Decree holds the carter in Leaving Is Prohibited's amber cell for his time (H6, the user's ruling
 ## 2026-11-13); Dominion whispers him out of the gate a step at a time (H1).
 
+## God gate marker (Tier 1 rework G3): `const BOARD := true` makes god_gate.sh play this mission's board version, judged at wins 3/3. A branch flips it.
+const BOARD := false
+
 ## The types whose policy is written.
 const FILLED := ["ruin", "death", "veil", "passage", "decree", "dominion"]
 

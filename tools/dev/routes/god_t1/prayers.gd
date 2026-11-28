@@ -10,6 +10,11 @@ extends RefCounted
 
 const GodT1 := preload("res://tools/dev/routes/god_t1.gd")
 
+## God gate marker (Tier 1 rework G3): `const BOARD := true` makes god_gate.sh play this mission's board version, judged at wins 3/3. A branch flips it.
+const BOARD := false
+## The idle allowance (seconds) a per-type pair may have, read by god_gate.sh off the board only (Prayers x Death D34, Prayers x Passage D40).
+const IDLE_MAX := {"death": 60, "passage": 60}
+
 ## The types whose policy is written.
 const FILLED := ["ruin", "death", "veil", "passage", "decree", "dominion"]
 

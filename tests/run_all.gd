@@ -207,6 +207,7 @@ const SUITES := [
 	"res://tests/test_warning_quiet.gd",
 	"res://tests/test_quiet_rings.gd",
 	"res://tests/test_director_helpers.gd",
+	"res://tests/test_god_t1_helpers.gd",
 	"res://tests/test_night.gd",
 	"res://tests/test_raise.gd",
 	"res://tests/test_events.gd",

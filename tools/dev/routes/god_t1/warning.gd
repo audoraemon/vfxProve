@@ -124,26 +124,18 @@ static func _tower() -> Vector2:
 	return City.current().landmark(&"bell_tower").get_center()
 
 
-## The watchmen still at their posts, the soonest set-off first: [{"w": the warning, "i": its star, "eta": mission seconds until he sets off}].
+## The watchmen still at their posts, the soonest set-off first: [{"w": the warning, "i": its star, "eta": mission seconds until he sets off}] (GodT1.posted).
 static func _posted(ctx: Dictionary) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
 	var d := ctx.d as StarfallDirector
 	if d == null:
-		return out
-	for w: WarningDirector in _carriers(ctx, true):
-		var i := d.stars.find(w)
-		out.append({"w": w, "i": i, "eta": d.sets_off_in(i)})
-	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.eta) < float(b.eta))
-	return out
+		var none: Array[Dictionary] = []
+		return none
+	return GodT1.posted(_carriers(ctx, true), d.stars.find, d.sets_off_in)
 
 
-## One look for every type but those that hold the carrier: the first warning a move serves. `posted` works the watchmen at their posts, else the runners.
+## One look for every type but those that hold the carrier: the first warning a move serves (GodT1.each). `posted` works the watchmen at their posts, else the runners.
 static func _each(ctx: Dictionary, move: Callable, posted := false) -> String:
-	for w in _carriers(ctx, posted):
-		var did := String(move.call(w))
-		if did != "":
-			return "%s [%s, phase %d]" % [did, w.post_name.to_lower(), w.phase]
-	return ""
+	return GodT1.each(_carriers(ctx, posted), move, func(w: WarningDirector) -> String: return "%s, phase %d" % [w.post_name.to_lower(), w.phase])
 
 
 # --- Ruin: Smite, Ember ---
@@ -453,21 +445,16 @@ static func act_passage(bc, ctx: Dictionary) -> String:
 	var rules: Rules = ctx.rules
 	var crowd: Crowd = ctx.crowd
 	# A watchman at his post, the soonest set-off first: the lift (its beam takes only him: the quiet ring is wider than its reach) sets him down beyond the wall.
-	if bc._slot_ready(rules, ctx.slots, "skylift"):
-		for row: Dictionary in _posted(ctx):
-			var pm: Person = (row.w as WarningDirector).messenger
-			var out := _beyond(bc, crowd, pm.ground_pos)
-			if out != Vector2.INF:
-				rules.cast(ctx.slots.skylift, pm.ground_pos, {"to": out})
-				return "skylift the watchman at his post out (%s, sets off in %.0f s)" % [(row.w as WarningDirector).post_name.to_lower(), float(row.eta)]
+	var beyond := func(from: Vector2) -> Vector2: return _beyond(bc, crowd, from)
+	for row: Dictionary in _posted(ctx):
+		var pm: Person = (row.w as WarningDirector).messenger
+		if GodT1.lift_out(bc, ctx, pm, beyond, false) != "":
+			return "skylift the watchman at his post out (%s, sets off in %.0f s)" % [(row.w as WarningDirector).post_name.to_lower(), float(row.eta)]
 	return _each(ctx, func(w: WarningDirector) -> String:
 		var m := w.messenger
-		if bc._slot_ready(rules, ctx.slots, "skylift"):
-			var from := GodT1.road_ahead(m, SkyliftFx.T_TAKE) if m.has_goal() else m.ground_pos
-			var to := _beyond(bc, crowd, from)
-			if to != Vector2.INF:
-				rules.cast(ctx.slots.skylift, from, {"to": to})
-				return "skylift the carrier out, from (%.1f, %.1f) to (%.1f, %.1f)" % [from.x, from.y, to.x, to.y]
+		var lifted := GodT1.lift_out(bc, ctx, m, beyond)
+		if lifted != "":
+			return "skylift the carrier out, " + lifted
 		var road := _road(ctx, m)
 		var wkey := "windfall_for_%d" % m.get_instance_id()
 		if road.size() < 2 or ctx.memo.has(wkey) or w.phase == WarningDirector.Phase.DELIVERED or not bc._slot_ready(rules, ctx.slots, "windfall"):

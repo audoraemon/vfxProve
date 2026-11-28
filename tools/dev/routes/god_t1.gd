@@ -92,6 +92,42 @@ static func outside_spot(_bc, ctx: Dictionary, from: Vector2, reach: float) -> V
 	return best
 
 
+## The targets a mission's policy works at their posts (before their set-off), the soonest first, as rows {"w": the target, "i": its index, "eta": the seconds until
+## it sets off}. `index_of` and `eta_of` are Callable(target) -> int and Callable(index) -> float.
+static func posted(targets: Array, index_of: Callable, eta_of: Callable) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for w: Variant in targets:
+		var i := int(index_of.call(w))
+		out.append({"w": w, "i": i, "eta": eta_of.call(i)})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.eta) < float(b.eta))
+	return out
+
+
+## The first of `targets` a `move` (Callable(target) -> String, "" for nothing done) serves: what it did, tagged "[tag]" when `tag` (Callable(target) -> String) is given;
+## "" when it served none.
+static func each(targets: Array, move: Callable, tag := Callable()) -> String:
+	for w: Variant in targets:
+		var did := String(move.call(w))
+		if did != "":
+			return did if not tag.is_valid() else "%s [%s]" % [did, tag.call(w)]
+	return ""
+
+
+## Skylift `who` out of the walls: the beam is cast where he will stand as it takes (his road ahead, SkyliftFx.T_TAKE on; `ahead` off: where he stands now) and sets
+## him down at `beyond.call(from)` (Callable(from) -> the ground outside the walls near it; outside_spot-like, Vector2.INF for none). "" when the lift is not ready or
+## there is no ground beyond, else "from (x, y) to (x, y)".
+static func lift_out(bc, ctx: Dictionary, who: Person, beyond: Callable, ahead := true) -> String:
+	var rules: Rules = ctx.rules
+	if not bc._slot_ready(rules, ctx.slots, "skylift"):
+		return ""
+	var from := road_ahead(who, SkyliftFx.T_TAKE) if ahead and who.has_goal() else who.ground_pos
+	var to: Vector2 = beyond.call(from)
+	if to == Vector2.INF:
+		return ""
+	rules.cast(ctx.slots.skylift, from, {"to": to})
+	return "from (%.1f, %.1f) to (%.1f, %.1f)" % [from.x, from.y, to.x, to.y]
+
+
 ## The reach a Silent Doom cast at `at` gets (the law of the Veil, ruling VE1): the dark size where the ground under the click is dark
 ## (Crowd.in_dark(), the same question Rules.cast() stamps), the light size otherwise. Only reads.
 static func doom_r(crowd: Crowd, at: Vector2) -> float:

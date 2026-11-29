@@ -10,7 +10,7 @@ extends RefCounted
 
 const GodT1 := preload("res://tools/dev/routes/god_t1.gd")
 ## The board night's six policies (the Tier 1 rework): used when the director is the board's (PrayersBoardDirector), so the off-board rows never move.
-const PrayersBoard := preload("res://tools/dev/routes/god_t1/prayers_board.gd")
+const PrayersBoardPolicy := preload("res://tools/dev/routes/god_t1/prayers_board.gd")
 
 ## God gate marker (Tier 1 rework G3): `const BOARD := true` makes god_gate.sh play this mission's board version, judged at wins 3/3. A branch flips it.
 const BOARD := true
@@ -146,7 +146,7 @@ static func _kindling(ctx: Dictionary, far: float) -> Structure:
 
 static func act_ruin(bc, ctx: Dictionary) -> String:
 	if ctx.d is PrayersBoardDirector:
-		return PrayersBoard.act_ruin(bc, ctx)
+		return PrayersBoardPolicy.act_ruin(bc, ctx)
 	var d := ctx.d as FirstPrayersDirector
 	# A report on the run: a bolt on the runner (alone, or when it is nearly at the Temple's door).
 	if _ready(bc, ctx, "smite"):
@@ -193,7 +193,7 @@ static func _alone(d: FirstPrayersDirector, p: Person, reach: float) -> bool:
 ## where none of the poor stands in its reach.
 static func act_death(bc, ctx: Dictionary) -> String:
 	if ctx.d is PrayersBoardDirector:
-		return PrayersBoard.act_death(bc, ctx)
+		return PrayersBoardPolicy.act_death(bc, ctx)
 	var d := ctx.d as FirstPrayersDirector
 	var spirit_free: bool = _ready(bc, ctx, "raise") and (ctx.rules as Rules).live_fx("raise") == null
 	for c in _runners(d):
@@ -352,7 +352,7 @@ static func _blight_blocker(ctx: Dictionary) -> Person:
 
 static func act_veil(bc, ctx: Dictionary) -> String:
 	if ctx.d is PrayersBoardDirector:
-		return PrayersBoard.act_veil(bc, ctx)
+		return PrayersBoardPolicy.act_veil(bc, ctx)
 	var d := ctx.d as FirstPrayersDirector
 	var said := _veil_doom(bc, ctx, d)
 	if said != "" or not _ready(bc, ctx, "doom") or not _ready(bc, ctx, "blight"):
@@ -423,7 +423,7 @@ const WALL_SPARE := 0.4
 
 static func act_passage(bc, ctx: Dictionary) -> String:
 	if ctx.d is PrayersBoardDirector:
-		return PrayersBoard.act_passage(bc, ctx)
+		return PrayersBoardPolicy.act_passage(bc, ctx)
 	var d := ctx.d as FirstPrayersDirector
 	var lift_ready := _ready(bc, ctx, "skylift")
 	# A report on the run (the door was seen): the beam sets the runner down where his way to the Temple is longest; cooling, a Windfall crushes him.
@@ -696,7 +696,7 @@ static func _way_near(way: PackedVector2Array, at: Vector2, reach: float) -> boo
 ## cell's dead (a crowd may walk into the breath) could only cost the Gaze.
 static func act_decree(bc, ctx: Dictionary) -> String:
 	if ctx.d is PrayersBoardDirector:
-		return PrayersBoard.act_decree(bc, ctx)
+		return PrayersBoardPolicy.act_decree(bc, ctx)
 	var d := ctx.d as FirstPrayersDirector
 	var follow := GodT1.amber_breath(bc, ctx)
 	if follow != "":
@@ -830,7 +830,7 @@ const CELL_IN := 0.4
 
 static func act_dominion(bc, ctx: Dictionary) -> String:
 	if ctx.d is PrayersBoardDirector:
-		return PrayersBoard.act_dominion(bc, ctx)
+		return PrayersBoardPolicy.act_dominion(bc, ctx)
 	var d := ctx.d as FirstPrayersDirector
 	var tl := d.timeline.elapsed()
 	var walker := d.walker if MissionDirector._alive(d.walker) else null
@@ -906,7 +906,7 @@ const DOMINION_LEAD := 12.0
 ## The numbers a report line prints (route B's, with the walker).
 static func state(bc, ctx: Dictionary) -> String:
 	if ctx.d is PrayersBoardDirector:
-		return PrayersBoard.state(bc, ctx)
+		return PrayersBoardPolicy.state(bc, ctx)
 	var d := ctx.d as FirstPrayersDirector
 	var walker := "-"
 	if d != null and MissionDirector._alive(d.walker):

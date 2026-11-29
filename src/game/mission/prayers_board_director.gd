@@ -364,6 +364,26 @@ func unseen_lost() -> bool:
 	return _delivered
 
 
+## Whether the brother of afraid `i` still keeps him in his eye (read-only, for the scripted player).
+func brother_watching(i: int) -> bool:
+	return _brother_watching(i)
+
+
+## Whether guard `g` forgot the watch for the night (confused at his post). Read-only.
+func dreamt(g: Variant) -> bool:
+	return _dreamt.has(g)
+
+
+## Whether a cast of `key` at `at` reaches the ground `pos` (the sign's own test). Read-only.
+func reaches(key: String, at: Vector2, pos: Vector2) -> bool:
+	return _cast_reaches(key, at, pos)
+
+
+## The walkable ground nearest `at`. Read-only.
+func walkable(at: Vector2) -> Vector2:
+	return _walkable(at)
+
+
 # --- the step ---
 
 func step(delta: float) -> void:
@@ -458,9 +478,9 @@ func _guards_step() -> void:
 		var g := guards[i]
 		if not _alive(g):
 			continue
-		g.stay_left = NightRules.HOLD_STAY
 		if _dreamt.has(g):
-			continue
+			continue  # one who forgot the watch is let go (his stay was freed when he did), not held at the well again
+		g.stay_left = NightRules.HOLD_STAY
 		if confused_at(g, guard_posts[i], POST_R):
 			_dreamt[g] = true
 			g.stay_left = 0.0
@@ -623,6 +643,23 @@ func _enter(p: Person) -> void:
 	_waiting.erase(p)
 	_ready_set.erase(p)
 	super(p)
+
+
+## The shrine burns or its roof falls: those inside, praying or waiting below, run out unseen (the base would leave a man below on the books, and its exit reports one a guard sees).
+func _flush() -> void:
+	_below.clear()
+	super()
+
+
+## A man comes out at the door and is never reported for it (a seen exit is not a thing on the board: he comes up only when no guard sees the door, and a fire drives him out unseen).
+func _exit(p: Person) -> void:
+	p.inside = false
+	p.visible = true
+	p.ground_pos = door
+	crowd._field.add(p)
+	p.leave_shelter(false)
+	if door_heard:
+		_sound(&"msn_door", door)
 
 
 ## Prayers: each counts PRAY down, then waits below until no guard sees the door, and comes up a Believer (nobody sees him).

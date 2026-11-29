@@ -22,6 +22,7 @@ static func run(t) -> void:
 	_shepherding(t)
 	_brother_released(t)
 	_dreams(t)
+	_return(t)
 	_lead(t)
 	_win_and_loss(t)
 	_off_board(t)
@@ -463,8 +464,42 @@ static func _dreams(t) -> void:
 	g = d.guards[0]
 	ClarityKit.apply(s, "scare", g)
 	t.check(not d.guard_watching(g), "a frightened guard does not watch")
-	_run(s, 12.0)
-	t.check(d.guard_watching(g) or g.mind != Person.Mind.DUTY or g.ground_pos.distance_to(d.post_of(g)) > 0.0, "a frightened guard is not lost for the night")
+	var spent := _until(s, 60.0, func() -> bool: return d.guard_watching(g))
+	t.check(d.guard_watching(g) and g.ground_pos.distance_to(d.post_of(g)) <= PrayersBoardDirector.POST_R, "a frightened guard is not lost for the night: back on his post and watching (%.0f s)" % spent)
+	_done(s)
+
+
+## A guard whose hold ends (a whisper, a lure) goes back to his post and watches again; so does a report's runner once his report is dropped.
+static func _return(t) -> void:
+	var s := _world()
+	var d: PrayersBoardDirector = s.d
+	var g := d.guards[1]
+	s["to"] = g.ground_pos + Vector2(4.0, 3.0)
+	ClarityKit.apply(s, "lead", g)
+	_run(s, 0.5)
+	t.check(not d.guard_watching(g), "a whispered guard is off the watch")
+	var spent := _until(s, 60.0, func() -> bool: return d.guard_watching(g))
+	t.check(d.guard_watching(g) and g.ground_pos.distance_to(d.post_of(g)) <= PrayersBoardDirector.POST_R, "the whisper over he goes back to his post and watches (%.0f s)" % spent)
+	_done(s)
+	s = _world()
+	d = s.d
+	g = d.guards[0]
+	ClarityKit.apply(s, "lure", g)
+	_run(s, 1.0)
+	t.check(not d.guard_watching(g), "a lured guard is off the watch")
+	spent = _until(s, 90.0, func() -> bool: return d.guard_watching(g))
+	t.check(d.guard_watching(g) and g.ground_pos.distance_to(d.post_of(g)) <= PrayersBoardDirector.POST_R, "the light gone he goes back to his post and watches (%.0f s)" % spent)
+	_done(s)
+	s = _world()
+	d = s.d
+	var p := d.doubters[0]
+	s["to"] = d.door
+	ClarityKit.apply(s, "lead", p)
+	_until(s, 25.0, func() -> bool: return d.reports_started > 0)
+	var runner: Person = d.reports[0].carrier
+	d.reports[0].drop()
+	spent = _until(s, 90.0, func() -> bool: return d.guard_watching(runner))
+	t.check(d.guard_watching(runner) and runner.ground_pos.distance_to(d.post_of(runner)) <= PrayersBoardDirector.POST_R, "a report dropped, his runner goes back to his post and watches (%.0f s)" % spent)
 	_done(s)
 
 

@@ -82,7 +82,7 @@ static func _unsigned(d: PrayersBoardDirector) -> Array[Person]:
 static func _kept(d: PrayersBoardDirector) -> Array[int]:
 	var out: Array[int] = []
 	for i in d.afraid.size():
-		if _alive(d.afraid[i]) and d.state_of(d.afraid[i]) == Need.NEED and i < d.brothers.size() and _alive(d.brothers[i]) and d._brother_watching(i):
+		if _alive(d.afraid[i]) and d.state_of(d.afraid[i]) == Need.NEED and i < d.brothers.size() and _alive(d.brothers[i]) and d.brother_watching(i):
 			out.append(i)
 	out.sort_custom(func(a: int, b: int) -> bool: return d.afraid[a].ground_pos.distance_to(d.door) < d.afraid[b].ground_pos.distance_to(d.door))
 	return out
@@ -130,10 +130,10 @@ static func _cover_wanted(d: PrayersBoardDirector) -> bool:
 static func _spot_score(d: PrayersBoardDirector, key: String, v: Vector2) -> float:
 	var score := 0.0
 	for p in d.grieving:
-		if _alive(p) and not p.inside and d._cast_reaches(key, v, p.ground_pos):
+		if _alive(p) and not p.inside and d.reaches(key, v, p.ground_pos):
 			return -1.0
 	for b in d.brothers:
-		if _alive(b) and d._cast_reaches(key, v, b.ground_pos) and key in ["smite", "windfall", "breath"]:
+		if _alive(b) and d.reaches(key, v, b.ground_pos) and key in ["smite", "windfall", "breath"]:
 			return -1.0
 	for p in _unsigned(d):
 		if v.distance_to(p.ground_pos) <= PrayersBoardDirector.SIGN_R - SIGN_MARGIN:
@@ -277,7 +277,7 @@ static func _spot_toward(ctx: Dictionary, p: Person, toward: Vector2, reach: flo
 	var base := (toward - p.ground_pos).normalized()
 	for k in 7:
 		var turn := (float((k + 1) / 2) * (1.0 if k % 2 == 0 else -1.0)) * TAU / 12.0
-		var v := d._walkable(p.ground_pos + base.rotated(turn) * reach)
+		var v := d.walkable(p.ground_pos + base.rotated(turn) * reach)
 		if v != Vector2.INF and v.distance_to(p.ground_pos) > reach * 0.5:
 			return v
 	return Vector2.INF
@@ -358,6 +358,9 @@ static func act_death(bc, ctx: Dictionary) -> String:
 		return ""
 	if cover and _ready(bc, ctx, "raise") and (ctx.rules as Rules).live_fx("raise") == null:
 		var body: Vector2 = GodT1.body_near(ctx.crowd, d.door, PrayersBoardDirector.LOOK_R - 1.0, true)
+		for q in d.candidates():  # a spirit frightens everyone within its reach: never a poor man
+			if body != Vector2.INF and _alive(q) and not q.inside and q.ground_pos.distance_to(body) <= RaiseTheDeadFx.FRIGHT_R + CLEAR:
+				body = Vector2.INF
 		if body != Vector2.INF:
 			return _cast(ctx, "raise", body, "raise a spirit at a body by the well: the guards run from it", {"mode": "spirit"})
 	var spaced := _t(ctx) - float(ctx.memo.get("mark_at", -99.0)) >= DEATH_SPACE
@@ -480,13 +483,14 @@ static func act_dominion(bc, ctx: Dictionary) -> String:
 	var d := _d(ctx)
 	if _ready(bc, ctx, "discord"):
 		for g in d.guards:
-			if _alive(g) and not d._dreamt.has(g) and not g.inside and not Walls.outside(g.ground_pos) and g.ground_pos.distance_to(d.post_of(g)) <= PrayersBoardDirector.POST_R:
+			if _alive(g) and not d.dreamt(g) and not g.inside and not Walls.outside(g.ground_pos) and g.ground_pos.distance_to(d.post_of(g)) <= PrayersBoardDirector.POST_R:
 				if not _spare_near(d, g.ground_pos, 1.2 + 0.4):
 					return _cast(ctx, "discord", g.ground_pos, "discord a guard at his post: he forgets the watch")
 	if _ready(bc, ctx, "whisper"):
 		for p in _unsigned(d):
-			if p.mind != Person.Mind.WHISPERED and not p.held_by_god():
-				var at := d._walkable(d.door + (p.ground_pos - d.door).normalized() * RING_SPOT)
+			# only while no guard sees the door: a man whispered by the house under a guard's eyes is reported
+			if not d.door_seen() and p.mind != Person.Mind.WHISPERED and not p.held_by_god():
+				var at := d.walkable(d.door + (p.ground_pos - d.door).normalized() * RING_SPOT)
 				if at != Vector2.INF:
 					return _cast(ctx, "whisper", p.ground_pos, "whisper a doubter to the door's ring", {"target": p, "to": at})
 		var i := _to_free(d, ctx)

@@ -43,6 +43,8 @@ const OUT_AHEAD := 6.0
 ## How long (s) he may take to reach a doorway he set out for, how far he must have walked from the fountain under the god's hand to count as afoot,
 ## and the least gap (mission s) between two HE SEES A WAY OUT banners, and between two doorway searches that found nothing.
 const DOOR_TIMEOUT := 8.0
+## How far past his stall spot he must get before a later stall counts as a new episode (the tiers start again with the other way): a jostle is not one.
+const REPLAN_MOVE := 1.5
 const GUIDE_AFOOT := 2.0
 const SAY_GAP := 10.0
 const HIDE_RETRY := 1.0
@@ -77,6 +79,9 @@ var _dismissed := {}
 var _stall := 0.0
 var _stall_at := Vector2.INF
 var _replans := 0
+## Where the current stall episode began (REPLAN_MOVE), and the seconds allowed for the walk to the chosen doorway.
+var _episode_at := Vector2.INF
+var _door_limit := DOOR_TIMEOUT
 ## The road he follows round a soldier's sight (waypoints), and where he is on it.
 var _detour := PackedVector2Array()
 var _detour_i := 0
@@ -446,9 +451,11 @@ func _goal_point(p: Person) -> Vector2:
 ## He has not moved more than 0.3 for STALL seconds while trying to leave: he re-plans (the other way, a road clear of the sights, a doorway).
 func _note_stall(c: Charge, p: Person) -> void:
 	if _stall_at == Vector2.INF or p.ground_pos.distance_to(_stall_at) > 0.3:
+		if _episode_at == Vector2.INF or p.ground_pos.distance_to(_episode_at) > REPLAN_MOVE:
+			_replans = 0  # a new stall episode (he got well away) starts again with the other way
+			_episode_at = p.ground_pos
 		_stall_at = p.ground_pos
 		_stall = 0.0
-		_replans = 0  # a new stall episode starts again with the other way
 		return
 	_stall += TICK
 	if _stall < STALL:
@@ -599,6 +606,8 @@ func _hide(c: Charge) -> void:
 	_hide_house = best
 	_door = best_door
 	_door_for = 0.0
+	# The walk there at his pace, and DOOR_TIMEOUT to spare: a far door is not given up mid-walk.
+	_door_limit = DOOR_TIMEOUT + 1.5 * p.ground_pos.distance_to(best_door) / maxf(p.walk_speed, 0.05)
 	_stall = 0.0
 	_stall_at = p.ground_pos
 	state = State.HIDDEN_IN_DOOR
@@ -627,7 +636,7 @@ func _step_to_door(c: Charge) -> void:
 		_stall = 0.0
 	else:
 		_stall += TICK
-	if _stall >= STALL or _door_for >= DOOR_TIMEOUT or _threat_close(_door):
+	if _stall >= STALL or _door_for >= _door_limit or _threat_close(_door):
 		_bad_houses.append(_hide_house)
 		_hide_house = null
 		state = State.HIDING

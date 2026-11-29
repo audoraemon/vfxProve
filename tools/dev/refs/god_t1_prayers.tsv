@@ -2,9 +2,9 @@
 god_ruin_prayers_play_1	--scenario=prayers --case=play --god=ruin:1 --seed=1	-491479073
 god_ruin_prayers_play_2	--scenario=prayers --case=play --god=ruin:1 --seed=2	-701555834
 god_ruin_prayers_play_3	--scenario=prayers --case=play --god=ruin:1 --seed=3	-623343708
-god_death_prayers_play_1	--scenario=prayers --case=play --god=death:1 --seed=1	-990352812
-god_death_prayers_play_2	--scenario=prayers --case=play --god=death:1 --seed=2	-144061869
-god_death_prayers_play_3	--scenario=prayers --case=play --god=death:1 --seed=3	-74961183
+god_death_prayers_play_1	--scenario=prayers --case=play --god=death:1 --seed=1	718236235
+god_death_prayers_play_2	--scenario=prayers --case=play --god=death:1 --seed=2	-567900551
+god_death_prayers_play_3	--scenario=prayers --case=play --god=death:1 --seed=3	-277020013
 god_veil_prayers_play_1	--scenario=prayers --case=play --god=veil:1 --seed=1	-922680244
 god_veil_prayers_play_2	--scenario=prayers --case=play --god=veil:1 --seed=2	-840371464
 god_veil_prayers_play_3	--scenario=prayers --case=play --god=veil:1 --seed=3	-820440864

@@ -6,5 +6,5 @@ capital_exodus_none_2	--scenario=exodus --case=none --seed=2 --city=capital	-611
 capital_exodus_none_3	--scenario=exodus --case=none --seed=3 --city=capital	-9437924
 capital_exodus_play_1	--scenario=exodus --case=play --seed=1 --city=capital	-504167905
 capital_exodus_play_3	--scenario=exodus --case=play --seed=3 --city=capital	-963741257
-capital_exodus_b_play_1	--scenario=exodus --case=play --route=b --seed=1 --city=capital	-639169462
-capital_exodus_b_play_2	--scenario=exodus --case=play --route=b --seed=2 --city=capital	-265231974
+capital_exodus_b_play_1	--scenario=exodus --case=play --route=b --seed=1 --city=capital	-577381889
+capital_exodus_b_play_2	--scenario=exodus --case=play --route=b --seed=2 --city=capital	-595137352

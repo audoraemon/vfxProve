@@ -7,41 +7,36 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release\n**11** in progress · **30** to do · **193** done\n**11** active branches besides Develop-Main\n\n**Since the last update** (<t:1795911557:f>)\n• Done: Tier 1 rework: shared groundwork\n• New: Tier 1 rework: the four missions",
+     "description": "**v0.12** is the latest release\n**12** in progress · **30** to do · **193** done\n**10** active branches besides Develop-Main\n\n**Since the last update** (<t:1795937948:f>)\n• New: Suspicion Calm: the town settles, size and hearing count (in progress)",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-11-29T07:19:17+07:00"
-    },
-    {
-     "title": "feat/t1-harvest",
-     "description": "14 commits not in Develop-Main · last commit yesterday · local only\n> docs: groundwork A fix round note and report\n\n_No Ledger task points at this branch._",
-     "color": 5016537
+     "timestamp": "2026-11-29T14:39:08+07:00"
     },
     {
      "title": "feat/t1-lamb",
-     "description": "14 commits not in Develop-Main · last commit yesterday · local only\n> docs: groundwork A fix round note and report\n\n_No Ledger task points at this branch._",
+     "description": "26 commits not in Develop-Main · last commit today · local only\n> tune: Lamb board patrols worked within 8 u of the first meeting\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
-     "title": "feat/t1-prayers",
-     "description": "14 commits not in Develop-Main · last commit yesterday · local only\n> docs: groundwork A fix round note and report\n\n_No Ledger task points at this branch._",
+     "title": "feat/t1-harvest",
+     "description": "25 commits not in Develop-Main · last commit today · local only\n> fix: the board why-not stays silent on a spoiled granary's orphan carter (his last sacks may still be lost), and the belllies note says why it is sil…\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/t1-tribute",
-     "description": "14 commits not in Develop-Main · last commit yesterday · local only\n> docs: groundwork A fix round note and report\n\n_No Ledger task points at this branch._",
+     "description": "24 commits not in Develop-Main · last commit today · local only\n> fix: a death in the Treasury after securing banners nothing; Capital board night test; Tribute rulings doc\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
-     "title": "feat/tier1-groundwork",
-     "description": "14 commits not in Develop-Main · last commit yesterday · local only\n> docs: groundwork A fix round note and report\n\n_No Ledger task points at this branch._",
+     "title": "feat/t1-prayers",
+     "description": "22 commits not in Develop-Main · last commit today · local only\n> fix: a poor man gawking by the well by himself is not brought, never reported (First Prayers board)\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
-     "title": "god/deathmark-adjust",
-     "description": "2 commits not in Develop-Main · last commit yesterday · local only\n> feat: Death Mark -- 2 s cooldown, 4.5 s to death, and the mark passes on (levels 2-4 leap 1-3)\n\n_No Ledger task points at this branch._",
+     "title": "feat/suspicion-calm",
+     "description": "1 commit not in Develop-Main · last commit today · local only\n> feat: Suspicion Calm: the town settles sooner, great casts count more, a cast only heard counts half\n\n**In progress** (1)\n• Suspicion Calm: the town settles, size and hearing count",
      "color": 5016537
     },
     {
@@ -58,6 +53,11 @@
      "title": "god/dominion-t3-old",
      "description": "2 commits not in Develop-Main · last commit 23 days ago · local only\n> feat: Dominion's Tier 3 -- Clear Mind and Saint or Sinner\n\n_No Ledger task points at this branch._",
      "color": 7041664
+    },
+    {
+     "title": "fix/evac-recalm",
+     "description": "1 commit not in Develop-Main · last commit 51 days ago · local only\n> fix: citizens who drop back to calm during an evacuation flee again\n\n**In progress** (1)\n• Fix: citizens who drop back to calm during an evacuation flee again — **needs you** _(quiet since 10-09)_",
+     "color": 7041664
     }
    ]
   },
@@ -66,11 +66,6 @@
     "parse": []
    },
    "embeds": [
-    {
-     "title": "fix/evac-recalm",
-     "description": "1 commit not in Develop-Main · last commit 51 days ago · local only\n> fix: citizens who drop back to calm during an evacuation flee again\n\n**In progress** (1)\n• Fix: citizens who drop back to calm during an evacuation flee again — **needs you** _(quiet since 10-09)_",
-     "color": 7041664
-    },
     {
      "title": "feat/capital-city",
      "description": "merged into Develop-Main · last commit 51 days ago\n> docs: capital summary after polish 3\n\n**In progress** (1)\n• The capital: second, larger city — **needs you** _(quiet since 10-09)_",

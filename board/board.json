@@ -1,11 +1,10 @@
 {
- "hash": "9533ffbf2c97e172",
- "updated": "2026-11-29T07:19:17+07:00",
+ "hash": "5523cd7fc97cb0a1",
+ "updated": "2026-11-29T14:39:08+07:00",
  "changes": {
-  "date": "<t:1795911557:f>",
+  "date": "<t:1795937948:f>",
   "items": [
-   "Done: Tier 1 rework: shared groundwork",
-   "New: Tier 1 rework: the four missions"
+   "New: Suspicion Calm: the town settles, size and hearing count (in progress)"
   ]
  },
  "snapshot": {
@@ -1245,6 +1244,16 @@
     "updated": "2026-11-14",
     "order": 908
    },
+   "suspicion-calm": {
+    "title": "Suspicion Calm: the town settles, size and hearing count",
+    "status": "doing",
+    "area": "Crowd",
+    "version": "v0.12",
+    "needs_you": false,
+    "branch": "feat/suspicion-calm",
+    "updated": "2026-11-29",
+    "order": 921
+   },
    "t01": {
     "title": "Profile the v0.07 worst-frame bump",
     "status": "done",
@@ -2149,51 +2158,43 @@
   },
   "branches": [
    {
-    "name": "feat/t1-harvest",
-    "ahead": 14,
-    "behind": 3,
-    "date": "2026-11-28",
-    "subject": "docs: groundwork A fix round note and report",
-    "pushed": false
-   },
-   {
     "name": "feat/t1-lamb",
-    "ahead": 14,
+    "ahead": 26,
     "behind": 3,
-    "date": "2026-11-28",
-    "subject": "docs: groundwork A fix round note and report",
+    "date": "2026-11-29",
+    "subject": "tune: Lamb board patrols worked within 8 u of the first meeting",
     "pushed": false
    },
    {
-    "name": "feat/t1-prayers",
-    "ahead": 14,
+    "name": "feat/t1-harvest",
+    "ahead": 25,
     "behind": 3,
-    "date": "2026-11-28",
-    "subject": "docs: groundwork A fix round note and report",
+    "date": "2026-11-29",
+    "subject": "fix: the board why-not stays silent on a spoiled granary's orphan carter (his last sacks may still be lost), and the belllies note says why it is silent in every mode",
     "pushed": false
    },
    {
     "name": "feat/t1-tribute",
-    "ahead": 14,
+    "ahead": 24,
     "behind": 3,
-    "date": "2026-11-28",
-    "subject": "docs: groundwork A fix round note and report",
+    "date": "2026-11-29",
+    "subject": "fix: a death in the Treasury after securing banners nothing; Capital board night test; Tribute rulings doc",
     "pushed": false
    },
    {
-    "name": "feat/tier1-groundwork",
-    "ahead": 14,
+    "name": "feat/t1-prayers",
+    "ahead": 22,
     "behind": 3,
-    "date": "2026-11-28",
-    "subject": "docs: groundwork A fix round note and report",
+    "date": "2026-11-29",
+    "subject": "fix: a poor man gawking by the well by himself is not brought, never reported (First Prayers board)",
     "pushed": false
    },
    {
-    "name": "god/deathmark-adjust",
-    "ahead": 2,
-    "behind": 8,
-    "date": "2026-11-28",
-    "subject": "feat: Death Mark -- 2 s cooldown, 4.5 s to death, and the mark passes on (levels 2-4 leap 1-3)",
+    "name": "feat/suspicion-calm",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-11-29",
+    "subject": "feat: Suspicion Calm: the town settles sooner, great casts count more, a cast only heard counts half",
     "pushed": false
    },
    {

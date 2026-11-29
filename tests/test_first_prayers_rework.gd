@@ -506,6 +506,16 @@ static func _lead(t) -> void:
 	spent = _until(s, 25.0, func() -> bool: return d.state_of(p) == Need.PRAYING)
 	t.check(d.state_of(p) == Need.PRAYING and d.reports_started == 0 and not d.unseen_lost(), "the same lead into an unseen door: he goes down, no report (%.0f s)" % spent)
 	_done(s)
+	# A poor man who stops by himself to look at something by the door (no lure of the god's) is not brought: never reported.
+	s = _world()
+	d = s.d
+	p = d.doubters[1]
+	p.ground_pos = d._walkable(d.door + Vector2(0.0, 0.4))
+	p.observe(d.door + Vector2(0.3, 0.0))
+	t.check(p.mind == Person.Mind.OBSERVE and not p.lured() and not d._brought(p), "a gawker by the door, not lured: not brought (%s)" % p.mind)
+	_run(s, 1.0)
+	t.check(d.reports_started == 0 and d.state_of(p) != Need.PRAYING, "a gawker by the door is never reported, nor taken down (%d reports)" % d.reports_started)
+	_done(s)
 
 
 ## The third Believer up wins; fewer than three that can pray loses; doing nothing loses.

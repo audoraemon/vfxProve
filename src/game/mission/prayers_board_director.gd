@@ -614,7 +614,8 @@ func _brought(p: Person) -> bool:
 		Person.Mind.WHISPERED:
 			return _near_house(p.ground_pos, DOOR_REACH)
 		Person.Mind.OBSERVE:
-			return p._threat != Vector2.INF and _near_house(p._threat, LURE_REACH) and _near_house(p.ground_pos, LURE_REACH)
+			# only the god's lure (a light by the well) brings him; one who stops by himself to look at a fire or a body is not brought
+			return p.lured() and p._threat != Vector2.INF and _near_house(p._threat, LURE_REACH) and _near_house(p.ground_pos, LURE_REACH)
 	return false
 
 

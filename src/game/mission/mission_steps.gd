@@ -378,9 +378,9 @@ static func _open_wishes(rules: Rules) -> bool:
 	return false
 
 
-# --- harvest ---
+# --- tribute ---
 
-## The steps a board night reads besides the mission's own (Tier 1 rework, The Broken Harvest): the text files' "<id>.board" list; empty for a mission with none.
+## The steps a board night reads besides the mission's own (Tier 1 rework, the King's Tribute): the text files' "<id>.board" list; empty for a mission with none.
 static func board_steps(id: String) -> Array:
 	return all().get(MissionBook.split_city(id)[0] + ".board", [])
 

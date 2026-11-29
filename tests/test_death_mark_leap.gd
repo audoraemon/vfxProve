@@ -26,6 +26,8 @@ static func run(t) -> void:
 	_one_mark(t)
 	_cap(t)
 	_text(t)
+	_freed_gawker(t)
+	_cut_short(t)
 
 
 # --- Helpers ------------------------------------------------------------------------------------------------------------------
@@ -372,3 +374,88 @@ static func _text(t) -> void:
 	var row := PowerBook.get_power("deathmark")
 	t.check(String(row.shape).contains("4.5 s") and String(row.shape).contains("passes to one who comes to look") and String(row.blurb).contains("pass"),
 		"the shape and the blurb say the new numbers and the leap")
+
+
+## Fix round 1 (C1): a gawker killed and freed by something else during the seek window is dropped, not a script error every frame:
+## the chain still leaps to the next one, or (he was the only one) ends after LEAP_WAIT.
+static func _freed_gawker(t) -> void:
+	var s := _start(2)
+	var fx: DeathMarkFx = s[1]
+	var made: Array = s[0]
+	var got: Array[Person] = []
+	for p in fx._looked:
+		if DeathMarkFx.can_take(p) and not got.has(p):
+			got.append(p)
+	var gone: Person = got[0]
+	(made[4] as EnemyField).kill(gone, &"frenzy")
+	gone.free()
+	fx._process(DT)
+	t.check(fx.leaps == 0 and fx._seek_until >= 0.0 and not fx._looked.any(func(q: Variant) -> bool: return not is_instance_valid(q)),
+		"a freed gawker is dropped from the body's gawkers; the body still waits")
+	got[1].ground_pos = fx.body_at + Vector2(0.4, 0.0)
+	fx._process(DT)
+	t.check(fx.leaps == 1 and fx.marked == got[1], "and the mark still leaps to the next gawker at the body")
+	_end(made, fx)
+	# The only gawker freed: the chain falls back after LEAP_WAIT and, with nobody in reach, ends cleanly.
+	var s2 := _start(3, 1)
+	var fx2: DeathMarkFx = s2[1]
+	var made2: Array = s2[0]
+	var only: Person = s2[3][0]
+	t.check(fx2._looked.has(only), "(the one gawker came)")
+	(made2[4] as EnemyField).kill(only, &"frenzy")
+	only.free()
+	fx2._process(DeathMarkFx.LEAP_WAIT + DT)
+	t.check(fx2.chain_over and fx2.leaps == 0 and fx2._seek_until < 0.0, "the only gawker freed: the chain ends at LEAP_WAIT, no hang")
+	_end(made2, fx2)
+	# Level 5: a freed gawker at the last body does not stop the Wake.
+	var s3 := _start(5, 8)
+	var fx3: DeathMarkFx = s3[1]
+	var offs: Array[Vector2] = [Vector2(0.5, 0.0), Vector2(0.0, 0.5), Vector2(-0.5, 0.0)]
+	for k in fx3.lv_leaps:
+		_bring(fx3, offs[k])
+		_due(fx3)
+	var alive: Array[Person] = []
+	for p in fx3._looked:
+		if DeathMarkFx.can_take(p) and not alive.has(p):
+			alive.append(p)
+	(s3[0][4] as EnemyField).kill(alive[0], &"frenzy")
+	alive[0].free()
+	alive[1].ground_pos = fx3.body_at + Vector2(0.4, 0.0)
+	fx3._process(DT)
+	t.check(fx3.chain_over and fx3.visitors != null and fx3.raised == 1, "level 5: with a freed gawker among them, the Wake still raises the last body")
+	_end(s3[0], fx3)
+
+
+## Fix round 1 (I1): a mark cut short before it comes due (end_now at an act's end, a reset freeing the effect) is lifted: the one
+## it was on is not frail, not slow, wears no skull, walks at his own pace and may be marked again. One that came due is left be.
+static func _cut_short(t) -> void:
+	var made := DM._setup()
+	DM._clear_town(made[0])
+	var spot := DM._spot(made)
+	var p := _put(made, 2, spot)
+	var pace := p._mind_speed()
+	var fx: DeathMarkFx = FxTimeline.cast(load(SCRIPT), made[2], spot, {})
+	t.check(DeathMarkFx.is_marked(p) and p.statuses.has(&"slow") and p.badge_left > 0.0, "(marked: frail, slow, the skull)")
+	fx._process(1.0)
+	fx.end_now()
+	t.check(p.is_alive() and not DeathMarkFx.is_marked(p) and not p.statuses.has(&"slow") and p.badge_left == 0.0
+		and is_equal_approx(p.walk_speed, pace) and is_equal_approx(p._mind_speed(), pace),
+		"end_now mid-fuse lifts the mark: not frail, not slow, no skull, his own pace")
+	var again: DeathMarkFx = FxTimeline.cast(load(SCRIPT), made[2], spot, {})
+	t.check(again.marked == p, "and he may be marked again")
+	# Torn down without end_now (a reset frees it inside a live tree: _exit_tree).
+	again._exit_tree()
+	again.free()
+	t.check(not DeathMarkFx.is_marked(p) and not p.statuses.has(&"slow"), "freed without end_now (_exit_tree): the mark is lifted too")
+	fx.free()
+	# A chain's carrier mid-fuse at the act's end is lifted as well; the first, already dead of the mark, is left as he lies.
+	DM._done(made)
+	var s := _start(2)
+	var fx2: DeathMarkFx = s[1]
+	var g := _bring(fx2)
+	t.check(DeathMarkFx.is_marked(g), "(the mark leapt)")
+	fx2.end_now()
+	t.check(g.is_alive() and not DeathMarkFx.is_marked(g) and not g.statuses.has(&"slow") and not (s[2] as Person).is_alive(),
+		"end_now lifts a leapt mark too, and the dead stay dead")
+	fx2.free()
+	DM._done(s[0])

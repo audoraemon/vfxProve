@@ -59,6 +59,8 @@ var chain_over := false
 var _seek_until := -1.0
 ## When the newest body's hold ends: its luring with it.
 var _hold_end := 0.0
+## True while `marked` carries this cast's mark and it has not come due (end_now or a reset then lifts it: _lift()).
+var _pending := false
 var _wisps: DominionParts.Links
 
 var _look_in := 0.0
@@ -68,7 +70,8 @@ var visitors: Visitors
 var raised := 0
 var _twist := false
 ## The people lured to the newest body (the leap's choice and the Wake's).
-var _looked: Array[Person] = []
+## Untyped: an entry may be freed by the time it is read (checked with is_instance_valid before any typed use).
+var _looked: Array = []
 var _woke := false
 var _left := 0
 var _lure_end := 0.0
@@ -97,9 +100,13 @@ static func is_marked(p: Person) -> bool:
 	return p.statuses.has(&"frail")
 
 
-## Whom the mark may pass to: alive, in the open, not guised (Death's undead spare them) and not already marked.
-static func can_take(p: Person) -> bool:
-	return is_instance_valid(p) and p.is_alive() and not p.inside and not p.guised() and not is_marked(p)
+## Whom the mark may pass to: alive, in the open, not guised (Death's undead spare them) and not already marked. Untyped, so a
+## stored reference freed since (a gawker another power killed) is refused, not a script error.
+static func can_take(p: Variant) -> bool:
+	if not is_instance_valid(p) or not p is Person:
+		return false
+	var q := p as Person
+	return q.is_alive() and not q.inside and not q.guised() and not is_marked(q)
 
 
 ## The most lures one cast makes (all its bodies together).
@@ -139,6 +146,7 @@ func _build() -> void:
 ## The mark settles on `p`: frail and slow, the skull worn for the mark's time, and its death due then. Its cue is heard at `cue_at`.
 func _lay(p: Person, cue_at: Vector2) -> void:
 	marked = p
+	_pending = true
 	p.statuses[&"frail"] = 1.0
 	p.statuses[&"slow"] = SLOW
 	p.walk_speed = p._mind_speed()
@@ -157,6 +165,7 @@ func _lay(p: Person, cue_at: Vector2) -> void:
 
 ## The mark comes due.
 func _die() -> void:
+	_pending = false
 	if marked == null or not is_instance_valid(marked):
 		_end_chain()
 		return
@@ -195,9 +204,12 @@ func _end_chain() -> void:
 func _seek() -> void:
 	var best: Person = null
 	var best_d := 0.0
-	for p in _looked:
-		if not can_take(p):
+	# A gawker freed since he was lured (another power's kill, an escape) is dropped before any typed use.
+	_looked = _looked.filter(func(q: Variant) -> bool: return is_instance_valid(q))
+	for v in _looked:
+		if not can_take(v):
 			continue
+		var p := v as Person
 		var d := p.ground_pos.distance_to(body_at)
 		if d <= STAND_R and (best == null or d < best_d or (d == best_d and p.get_instance_id() < best.get_instance_id())):
 			best = p
@@ -263,9 +275,10 @@ func _fx_process(delta: float) -> void:
 func _watch_wake() -> void:
 	var best: Person = null
 	var best_d := 0.0
-	for p in _looked:
-		if not is_instance_valid(p) or not p.is_alive() or p.inside:
+	for v in _looked:
+		if not is_instance_valid(v) or not (v as Person).is_alive() or (v as Person).inside:
 			continue
+		var p := v as Person
 		var d := p.ground_pos.distance_to(body_at)
 		if d > PICK_R:
 			continue
@@ -335,8 +348,24 @@ func _end_life() -> void:
 func _finish() -> void:
 	if visitors != null:
 		visitors.clear()
+	_lift()
 	_put_ledger_back()
 	super()
+
+
+## A mark cut short before it came due (end_now at an act's end, a reset): the marked one is himself again -- not frail, not slow,
+## no skull -- and may be marked again.
+func _lift() -> void:
+	if not _pending:
+		return
+	_pending = false
+	if not is_instance_valid(marked) or not marked.is_alive():
+		return
+	marked.statuses.erase(&"frail")
+	marked.statuses.erase(&"slow")
+	marked.walk_speed = marked._mind_speed()
+	if marked.badge_glyph == SKULL:
+		marked.clear_badge()
 
 
 ## The ledger goes back as this cast found it.
@@ -354,5 +383,6 @@ func _put_ledger_back() -> void:
 func _exit_tree() -> void:
 	if visitors != null:
 		visitors.clear(true)
+	_lift()
 	_put_ledger_back()
 	super()

@@ -9,6 +9,7 @@ extends RefCounted
 ## (a key with several verbs is judged by all of them), I12 (Seal as he comes out), M11 (hints measured filled with 999).
 
 const ClarityKit := preload("res://tests/clarity_kit.gd")
+const TributeRework := preload("res://tests/test_tribute_rework.gd")
 const Kit := preload("res://tests/test_tier2_groundwork.gd")
 const DT := 0.05
 const State := AssassinateDirector.State
@@ -23,6 +24,11 @@ const ROWS := [
 	["tax_collector", "", "kill"], ["tax_collector", "", "banish"], ["tax_collector", "ready", "kill"],
 	["tax_collector", "inside", "seal"], ["tax_collector", "hiding", "burn"], ["tax_collector", "running", "kill"],
 	["tax_collector", "safe", "kill"],
+	# The King's Tribute's board night (Tier 1 rework): each is proved in tests/test_tribute_rework.gd's verb_proofs().
+	["tax_collector", "round", "kill"], ["tax_collector", "round", "burn"], ["tax_collector", "round", "rot"], ["tax_collector", "round", "seal"],
+	["tax_collector", "round", "banish"], ["tax_collector", "knocking", "kill"], ["tax_collector", "knocking", "confuse"], ["tax_collector", "knocking", "seal"],
+	["tax_collector", "carrying", "kill"], ["tax_collector", "carrying", "scare"], ["tax_collector", "carrying", "banish"], ["tax_collector", "carrying", "lead"],
+	["tax_collector", "treasury", "kill"], ["tax_collector", "treasury", "scare"], ["tax_collector", "treasury", "banish"],
 	["bishop", "", "burn"], ["bishop", "", "kill"], ["bishop", "waiting", "kill"], ["bishop", "waiting", "hold"],
 	["bishop", "guarded", "kill"], ["bishop", "guarded", "hold"], ["bishop", "open", "burn"], ["bishop", "square", "kill"],
 	["bishop", "running", "kill"],
@@ -43,6 +49,7 @@ static func run(t) -> void:
 	_proved = PackedStringArray()
 	_informer(t)
 	_tax(t)
+	TributeRework.verb_proofs(t, func(ok: bool, phase: String, verb: String, msg: String) -> void: _prove(t, ok, "tax_collector", phase, verb, msg))
 	_bishop(t)
 	_expel(t)
 	_coverage(t)

@@ -1,0 +1,671 @@
+class_name TributeDirector
+extends TaxCollectorDirector
+## The King's Tribute on the Tier 1 board (Tier 1 rework, Task 1; design kings-tribute.md Revision 1, rulings TR-1..TR-9): three collectors walk their rounds
+## from 0:00, each from his own quarter, with no hideout, no escort and no counting-house. At each debtor's door he stands out of doors and knocks for COLLECT
+## seconds (a doorstep hush keeps the door quiet: a QuietRings ring that moves with him), and the house's coin moves into his satchel; after his last door he
+## takes the satchel to the Treasury (the Citadel's gate), where it is secured and he is done for the night. A QuotaLedger counts the coin: the crown needs QUOTA
+## of the hundred, so the god wins the moment the most that can still be secured falls under it, and loses the moment it is secured (QuotaObjective).
+##
+## Every way to stop him is one event the ledger shows once (design §3.4): removed (killed, out of the walls, sent home sick, body gone) his satchel is lost and
+## his unvisited houses pass to the nearest collector still on his round, or are all lost with the last; confused at a door the house is lost; frightened with
+## coin his satchel is dropped; a house burning, fallen or rotted loses its coin; a sealed door loses its house. Only the board reaches this class
+## (TributeBoard.apply); the single-star Tax Collector is TaxCollectorDirector as it was.
+##
+## The API the scripted policy reads: collectors(), on_round(q), satchel(q), houses_left(q), knocking(q), knock_left(q), next_door(q), next_eta(q), secure_eta(q),
+## house_coin(s), house_door(s), houses(), door_sealed(door), removed(q), treasury(), quota_ledger() and the ledger itself.
+
+## The coin the crown needs, how long a knock lasts (mission seconds), and the doorstep hush's radius (g; above Crowd.DOOM_WITNESS, so a doorstep kill is unseen).
+const QUOTA := 50
+const COLLECT := 6.0
+const KNOCK_R := 2.5
+## Where each collector is set down at 0:00 (g): the counting-house's door, the north block, the east block by the barracks.
+const STARTS := [Vector2(11.5, 0.4), Vector2(3.5, -8.0), Vector2(6.2, 5.4)]
+## Each collector's round: the dwelling nearest each spot whose door the street reaches, in his order (design §3.1).
+const TRIBUTE_ROUNDS := [
+	[Vector2(6.5, 11.5), Vector2(-3.5, 12.5), Vector2(-8.0, 11.5)],
+	[Vector2(6.0, -10.4), Vector2(-3.4, -10.4), Vector2(-10.0, 2.5)],
+	[Vector2(6.2, 5.4), Vector2(-1.0, 8.0), Vector2(-7.6, 5.4)],
+]
+## The coin each round's houses hold, in order (a town with a longer round than this table gives DEFAULT_COIN a house).
+const COINS := [[15, 15, 10], [10, 10, 10], [10, 10, 10]]
+const DEFAULT_COIN := 10
+## The names a town's overrides may set besides the base's (Overrides: a subclass names its own list).
+const TRIBUTE_TOWN_VARS := ["starts", "coins"]
+const TREASURY_LABEL := "TREASURY"
+const WHY_STOPS := "HE STOPS, BUT KEEPS THE SATCHEL"
+const WHY_EMPTY := "NOTHING TO TAKE YET"
+const WHY_PAID := "THE DOOR IS ALREADY PAID"
+const WHY_PASS := "HIS DOORS PASS ON"
+const B_TAKEN := "A DEPUTY TAKES UP HIS ROUND"
+const B_LAST := "THE LAST COLLECTOR FALLS"
+const B_SHUT := "THE DEBTOR SHUTS HIS DOOR"
+const B_DROP := "THE COLLECTOR DROPS HIS SATCHEL"
+const B_LOST := "THE DEBTOR'S COIN IS LOST"
+const B_SEALED := "NO ONE COMES TO THE DOOR"
+const B_IN := "THE TRIBUTE IS IN"
+const B_EMPTY := "HE REACHES THE TREASURY EMPTY-HANDED"
+const B_SICK := "A COLLECTOR GOES HOME SICK"
+
+var starts: Array = STARTS
+var coins: Array = COINS
+## The coin ledger (quota QUOTA): one source per house, carriers keyed by the collector's index.
+var ledger := QuotaLedger.new(QUOTA)
+## The doorstep rings: one per collector, held while he knocks.
+var _rings := QuietRings.new()
+## Per house: its source id by instance id, the house by id, its door by id; per `_plan()`: the coin by house instance id.
+var _id_of := {}
+var _house_of := {}
+var _door_of := {}
+var _coin_of := {}
+## Quarry indices already removed, and the ones whose doorstep ring is held now.
+var _removed := {}
+var _ringed := {}
+## Where each collector last stood alive (a body freed since still has a place to hand his doors on from).
+var _where := {}
+var _start_pts: Array[Vector2] = []
+## Counters for the report.
+var dropped := 0
+var lost_houses := 0
+
+
+func _init() -> void:
+	super()
+	visit_outdoors = true
+	no_hide = true
+	walls_stop = true
+	smoke_out = false
+	visit_seconds = COLLECT
+	rounds = TRIBUTE_ROUNDS
+	guards = [0, 0, 0]
+
+
+## No hideout: three collectors, each from his own start, set out at 0:00 (the hand-over and the ledger are set up in _begin()).
+func _plan() -> void:
+	hideout = null
+	safe_at = Places.point(&"citadel_gate")
+	stop_label = "DEBTOR"
+	safe_label = TREASURY_LABEL
+	_start_pts.clear()
+	var taken: Array = []
+	for i in rounds.size():
+		var start := _walkable(_raw_start(i))
+		_start_pts.append(start)
+		var stops: Array[Structure] = []
+		var j := 0
+		for spot: Vector2 in rounds[i]:
+			var h := _house_reached(spot, start, taken)
+			if h != null:
+				stops.append(h)
+				taken.append(h)
+				_coin_of[h.get_instance_id()] = _coin_for(i, j)
+			j += 1
+		var q := _add_quarry("COLLECTOR", 0.0, stops, 0)
+		q.scheduled = false
+
+
+## Where collector `i` starts, before the grid's snap: his `starts` entry; a town whose rounds are its own and whose starts are not (the Capital) starts him at his first house.
+func _raw_start(i: int) -> Vector2:
+	if starts == STARTS and rounds != TRIBUTE_ROUNDS and not (rounds[i] as Array).is_empty():
+		return (rounds[i] as Array)[0]
+	return starts[i] if i < starts.size() else (rounds[i] as Array)[0]
+
+
+func _coin_for(i: int, j: int) -> int:
+	if i < coins.size() and j < (coins[i] as Array).size():
+		return int(coins[i][j])
+	return DEFAULT_COIN
+
+
+func _start_at(q: Quarry) -> Vector2:
+	return _start_pts[q.index] if q.index < _start_pts.size() else hide_door
+
+
+## The resident nearest his own start, made a noble for the night.
+func _appoint_target(q: Quarry) -> Person:
+	var p := _citizen_near(_start_at(q), CitizenProfile.Role.RESIDENT, _appointed())
+	if p != null:
+		p.profile.role = CitizenProfile.Role.NOBLE
+	return p
+
+
+func _begin() -> void:
+	super()
+	_build_ledger()
+	_open_rings()
+	for q in quarries:
+		if q.state == State.WAITING and _alive(q.target):
+			_set_out(q)  # everyone is out at 0:00
+	for q in quarries:
+		if _alive(q.target):
+			_where[q.index] = q.target.ground_pos
+
+
+func _build_ledger() -> void:
+	ledger = QuotaLedger.new(QUOTA)
+	var n := 0
+	for q in quarries:
+		for j in q.stops.size():
+			var s := q.stops[j]
+			var id := "h%d" % n
+			n += 1
+			var coin := int(_coin_of.get(s.get_instance_id(), DEFAULT_COIN))
+			_id_of[s.get_instance_id()] = id
+			_house_of[id] = s
+			_door_of[id] = q.stop_doors[j]
+			ledger.add_source(id, coin, coin, s.center())
+
+
+func _open_rings() -> void:
+	var spots: Array[Vector2] = []
+	for i in quarries.size():
+		spots.append(_start_pts[i] if i < _start_pts.size() else Vector2.ZERO)
+	_rings.held_by = _knocking_indices
+	_rings.is_mine = _is_collector
+	_rings.setup(self, spots, KNOCK_R)
+
+
+func _knocking_indices() -> Array[int]:
+	var out: Array[int] = []
+	for q in quarries:
+		if knocking(q):
+			out.append(q.index)
+	return out
+
+
+func _is_collector(p: Person) -> bool:
+	for q in quarries:
+		var t: Variant = q.target
+		if t == p:
+			return true
+	return false
+
+
+func _safe_banner() -> String:
+	return B_IN
+
+
+# ---------------------------------------------------------------- the policy's reads
+
+## The ledger the objective, the HUD and the bots read.
+func quota_ledger() -> QuotaLedger:
+	return ledger
+
+
+## `q` is out on his round: alive, not removed, not in the Treasury.
+func on_round(q: Quarry) -> bool:
+	return not _removed.has(q.index) and not q.dead and q.state in [State.WALKING, State.VISITING, State.WAITING, State.FLEEING] and _alive(q.target)
+
+
+## Every collector on his round, in order.
+func collectors() -> Array[Quarry]:
+	var out: Array[Quarry] = []
+	for q in quarries:
+		if on_round(q):
+			out.append(q)
+	return out
+
+
+func removed(q: Quarry) -> bool:
+	return _removed.has(q.index)
+
+
+func satchel(q: Quarry) -> int:
+	return ledger.carried_by(q.index)
+
+
+func knocking(q: Quarry) -> bool:
+	return q.state == State.VISITING and not _removed.has(q.index) and q.leg < q.stops.size()
+
+
+## Mission seconds left of his knock (0 when he is not knocking).
+func knock_left(q: Quarry) -> float:
+	return maxf(q.indoors_left, 0.0) if knocking(q) else 0.0
+
+
+## His unvisited houses still holding coin, in his order (the one he knocks at included).
+func houses_left(q: Quarry) -> Array[Structure]:
+	var out: Array[Structure] = []
+	for i in range(q.leg, q.stops.size()):
+		var s := q.stops[i]
+		if is_instance_valid(s) and house_coin(s) > 0:
+			out.append(s)
+	return out
+
+
+## The door he walks to now: his next debtor's, the Treasury once his round is done.
+func next_door(q: Quarry) -> Vector2:
+	return _leg_goal(q)
+
+
+## Mission seconds until he reaches that door (the walk at his pace now); 0 while he knocks.
+func next_eta(q: Quarry) -> float:
+	if knocking(q):
+		return 0.0
+	return walk_left(q.target, _leg_goal(q)) * mission_delta(1.0) if _alive(q.target) else INF
+
+
+## Mission seconds until he would have secured all he will take: the walk to each remaining door, COLLECT at each, then the walk to the Treasury.
+func secure_eta(q: Quarry) -> float:
+	if not on_round(q):
+		return INF
+	var pace := maxf(q.target.walk_speed, 0.05)
+	var at := q.target.ground_pos
+	var total := 0.0
+	var i := q.leg
+	if knocking(q):
+		total += knock_left(q)
+		at = q.stop_doors[q.leg]
+		i += 1
+	elif i < q.stops.size():
+		total += walk_left(q.target, q.stop_doors[i]) * mission_delta(1.0) + COLLECT
+		at = q.stop_doors[i]
+		i += 1
+	else:
+		return walk_left(q.target, safe_at) * mission_delta(1.0)
+	while i < q.stops.size():
+		total += road_len(at, q.stop_doors[i]) / pace * mission_delta(1.0) + COLLECT
+		at = q.stop_doors[i]
+		i += 1
+	return total + road_len(at, safe_at) / pace * mission_delta(1.0)
+
+
+## The coin a house still holds (0 for a house of no round).
+func house_coin(s: Structure) -> int:
+	var id: Variant = _id_of.get(s.get_instance_id() if is_instance_valid(s) else 0)
+	return ledger.units(id) if id != null else 0
+
+
+func house_door(s: Structure) -> Vector2:
+	var id: Variant = _id_of.get(s.get_instance_id() if is_instance_valid(s) else 0)
+	return _door_of.get(id, Vector2.INF) if id != null else Vector2.INF
+
+
+## Every house still holding coin.
+func houses() -> Array[Structure]:
+	var out: Array[Structure] = []
+	for id in ledger.sources():
+		if ledger.units(id) > 0 and is_instance_valid(_house_of[id]):
+			out.append(_house_of[id])
+	return out
+
+
+func treasury() -> Vector2:
+	return safe_at
+
+
+## A door lies within the circle of a live, sealed Leaving Is Prohibited (TR-7).
+func door_sealed(door: Vector2) -> bool:
+	for v: Variant in _noleave:
+		if is_instance_valid(v) and (v as NoLeaveFx).sealed and not (v as NoLeaveFx).finished \
+				and door.distance_to((v as NoLeaveFx).origin) <= (v as NoLeaveFx).lv_radius:
+			return true
+	return false
+
+
+# ---------------------------------------------------------------- the knock
+
+func _knock_begin(q: Quarry) -> bool:
+	var s := q.stops[q.leg]
+	var id: Variant = _id_of.get(s.get_instance_id())
+	if id == null or ledger.units(id) <= 0:
+		return false  # nothing to take: the door is paid or lost already
+	var door: Vector2 = q.stop_doors[q.leg]
+	if door_sealed(door):
+		_lose_house(id, B_SEALED)
+		return false
+	_rings.move_spot(q.index, door)
+	_ringed[q.index] = true
+	return true
+
+
+func _knock_done(q: Quarry) -> void:
+	var id: Variant = _id_of.get(q.stops[q.leg].get_instance_id())
+	if id != null:
+		ledger.carry(id, q.index, ledger.units(id))
+
+
+## A house's coin is lost (once): the ledger, the count and the banner.
+func _lose_house(id: Variant, banner: String) -> void:
+	if ledger.lose_source(id) > 0:
+		lost_houses += 1
+		rules.banner.emit(banner)
+
+
+func _reach_safe(q: Quarry) -> void:
+	q.state = State.SAFE
+	q.inside_of = null
+	_sound(&"msn_door", q.target.ground_pos)
+	_take_inside(q.target, null)
+	var n := ledger.secure(q.index)
+	rules.banner.emit(B_IN if n > 0 else B_EMPTY)
+
+
+## The body is gone (Crowd.escape(), a freed body): removed like a death (TR-5).
+func _lost(q: Quarry) -> void:
+	q.state = State.OUT
+	q.died_at = _clock
+	q.inside_of = null
+	_remove(q)
+
+
+# ---------------------------------------------------------------- the step
+
+func step(delta: float) -> void:
+	_check_removals()
+	_house_losses()
+	_watch_knocks()
+	_watch_walkers()
+	super(delta)
+	_sync_rings()
+	_rings.step(delta)
+	for q in quarries:
+		if not _removed.has(q.index) and _alive(q.target):
+			_where[q.index] = q.target.ground_pos
+
+
+## Whoever fell, was stopped out of the walls or lies sick abed is removed, once (TR-5).
+func _check_removals() -> void:
+	for q in quarries:
+		if _removed.has(q.index):
+			continue
+		if q.dead or q.state == State.OUT:
+			_remove(q)
+		elif q.state != State.SAFE and _alive(q.target) and q.target.home_sick:
+			q.state = State.OUT
+			q.died_at = _clock
+			q.inside_of = null
+			if timeline != null and q.index + 1 < quarries.size():
+				timeline.expect("out_%d" % (q.index + 1), out_at(q.index + 1))
+			_remove(q, true)
+
+
+## `q` is out of the night: his satchel is lost; his unvisited houses pass to the nearest collector still on his round, or all coin is lost with the last (TR-3, TR-4).
+func _remove(q: Quarry, sick := false) -> void:
+	_removed[q.index] = true
+	ledger.lose_carried(q.index)
+	var from: Vector2 = q.target.ground_pos if is_instance_valid(q.target) else _where.get(q.index, safe_at)
+	var passed: Array[Array] = []
+	for i in range(q.leg, q.stops.size()):
+		var s := q.stops[i]
+		if is_instance_valid(s) and house_coin(s) > 0:
+			passed.append([s, q.stop_doors[i]])
+	var taker: Quarry = null
+	var best := INF
+	for o in quarries:
+		if o == q or _removed.has(o.index) or not on_round(o):
+			continue
+		var d := from.distance_to(o.target.ground_pos)
+		if d < best:
+			best = d
+			taker = o
+	if taker == null:
+		for id in ledger.sources():
+			ledger.lose_source(id)
+		rules.banner.emit(B_LAST)
+		return
+	for row in passed:
+		taker.stops.append(row[0] as Structure)
+		taker.stop_doors.append(row[1] as Vector2)
+	if not passed.is_empty():
+		rules.banner.emit(B_TAKEN)
+	elif sick:
+		rules.banner.emit(B_SICK)
+
+
+## A house with coin that burns, falls or rots before it is collected loses its coin (any house, any time).
+func _house_losses() -> void:
+	for id in ledger.sources():
+		if ledger.units(id) <= 0:
+			continue
+		var s: Variant = _house_of[id]
+		if not is_instance_valid(s) or (s as Structure).destroyed or _burning(s as Structure) or (s as Structure).blighted:
+			_lose_house(id, B_LOST)
+
+
+## A collector knocking at a door: confused, the debtor shuts it; frightened, his satchel falls and the knock is off; a sealed law over the door closes it.
+func _watch_knocks() -> void:
+	for q in quarries:
+		if not knocking(q) or not _alive(q.target):
+			continue
+		var id: Variant = _id_of.get(q.stops[q.leg].get_instance_id())
+		if q.target.mind == Person.Mind.CONFUSED:
+			if id != null:
+				_lose_house(id, B_SHUT)
+			q.leg += 1
+			q.state = State.WALKING
+		elif q.target.mind in FRIGHT:
+			_drop(q)
+			q.state = State.WALKING  # the door is still due: he comes back to it when the fright is over
+		elif door_sealed(q.stop_doors[q.leg]):
+			if id != null:
+				_lose_house(id, B_SEALED)
+			q.leg += 1
+			q.state = State.WALKING
+			q.target.go_duty(_leg_goal(q))
+
+
+## A collector in a fright (PANIC, FLEE, SHELTER) drops what he carries (TR-9).
+func _watch_walkers() -> void:
+	for q in quarries:
+		if q.state == State.WALKING and not _removed.has(q.index) and _alive(q.target) and q.target.mind in FRIGHT:
+			_drop(q)
+
+
+func _drop(q: Quarry) -> void:
+	if ledger.lose_carried(q.index) > 0:
+		dropped += 1
+		rules.banner.emit(B_DROP)
+
+
+## The hush is let go the moment a knock is over, however it ended.
+func _sync_rings() -> void:
+	for q in quarries:
+		if _ringed.get(q.index, false) and not knocking(q):
+			_ringed[q.index] = false
+			_rings.move_spot(q.index, _rings.spot(q.index))
+
+
+func busy(p: Person) -> bool:
+	return super(p) or _rings.busy(p)
+
+
+func teardown() -> void:
+	_rings.teardown()
+	super()
+
+
+## Blight sends a board collector home sick, which removes him (TR-5): he is no quarry that is only ill.
+func quarry(_p: Person) -> bool:
+	return false
+
+
+# ---------------------------------------------------------------- tags and phases
+
+## The night's done once the ledger has a verdict.
+func _decided() -> bool:
+	return ledger.won() or ledger.lost()
+
+
+func current() -> Quarry:
+	for q in quarries:
+		if on_round(q):
+			return q
+	return null
+
+
+func tags() -> Array[MapTag]:
+	var out: Array[MapTag] = []
+	if _decided():
+		return out
+	var live := collectors()
+	for q in live:
+		out.append(_collector_tag(q))
+	for id in ledger.sources():
+		var s: Variant = _house_of[id]
+		if ledger.units(id) > 0 and is_instance_valid(s):
+			out.append(MapTag.place((s as Structure).center(), MARK_PLACE, "DEBTOR - %d" % ledger.units(id), (s as Structure).height, false))
+	out.append(MapTag.place(safe_at, MARK_WATCHED, TREASURY_LABEL, 0.0, false))
+	for q in live:
+		if q.target.inside:
+			continue
+		for p in witnesses(q):
+			out.append(MapTag.person(p, MARK_WATCHED))
+	return out
+
+
+func _collector_tag(q: Quarry) -> MapTag:
+	var words := "%s - SATCHEL %d - " % [q.label, satchel(q)]
+	if knocking(q):
+		words += "KNOCKS " + UiTheme.clock(knock_left(q))
+	elif q.leg >= q.stops.size():
+		words += "TREASURY " + UiTheme.clock(minf(next_eta(q), 5999.0))
+	else:
+		words += "NEXT DOOR " + UiTheme.clock(minf(next_eta(q), 5999.0))
+	return MapTag.person(q.target, MARK_TARGET, words, true)
+
+
+func hint_phase() -> String:
+	if _decided():
+		return ""
+	var live := collectors()
+	if live.is_empty():
+		return ""
+	var carrying := false
+	var bound := false
+	for q in live:
+		if knocking(q):
+			return "knocking"
+		bound = bound or q.leg >= q.stops.size()
+		carrying = carrying or satchel(q) > 0
+	if bound:
+		return "treasury"
+	return "carrying" if carrying else "round"
+
+
+func hint_phases() -> PackedStringArray:
+	return PackedStringArray(["", "round", "knocking", "carrying", "treasury"])
+
+
+## The soonest knock left (mission seconds) in "knocking"; 0 otherwise.
+func hint_seconds() -> float:
+	if hint_phase() != "knocking":
+		return 0.0
+	var best := INF
+	for q in quarries:
+		if knocking(q):
+			best = minf(best, knock_left(q))
+	return best if best < INF else 0.0
+
+
+func safe_threats() -> Array[Dictionary]:
+	var none: Array[Dictionary] = []
+	return none  # the objective decides the night, not a collector's arrival
+
+
+# ---------------------------------------------------------------- why-not banners
+
+## What a cast of `key` at `at` does to the board night, honestly (Mission clarity): "" when it counts, a banner when it reaches a collector or a house and will not.
+## Only reads.
+func why_not(key: String, at: Vector2) -> String:
+	if _decided():
+		return ""
+	var verbs := MissionVerbs.verbs_of(key)
+	var reached: Array[Quarry] = []
+	for q in collectors():
+		if not q.target.inside and _cast_reaches(key, at, q.target.ground_pos):
+			reached.append(q)
+	var open_house := false
+	var paid_house := false
+	for id in ledger.sources():
+		var s: Variant = _house_of[id]
+		if not is_instance_valid(s) or not _cast_hits_house(key, at, id, verbs):
+			continue
+		if ledger.units(id) > 0:
+			open_house = true
+		else:
+			paid_house = true
+	var house_verb := "burn" in verbs or "rot" in verbs or "strike" in verbs or "seal" in verbs
+	if open_house and house_verb:
+		return ""
+	var killed: Array[Quarry] = []
+	var stops := false
+	var empty := false
+	for q in reached:
+		if "kill" in verbs and _may_kill(key, at, q.target.ground_pos):
+			killed.append(q)
+			continue
+		if "banish" in verbs or "rot" in verbs:
+			return ""  # outside the walls, or sent home sick: he is removed
+		match _effect_on(q, verbs, at):
+			"counts":
+				return ""
+			"stops":
+				stops = true
+			"empty":
+				empty = true
+	if "burn" in verbs and not reached.is_empty():
+		var bodies: Array = []
+		for q in reached:
+			bodies.append(q.target)
+		var burn := burn_why(key, at, bodies, func() -> bool: return not killed.is_empty())
+		if burn != "":
+			return burn
+	if not killed.is_empty():
+		for q in collectors():
+			if not killed.has(q):
+				return WHY_PASS
+		return ""
+	if stops:
+		return WHY_STOPS
+	if empty:
+		return WHY_EMPTY
+	if reached.is_empty() and paid_house and house_verb and not open_house:
+		return WHY_PAID
+	return ""
+
+
+## Whether a cast of `key` at `at` reaches house `id`: its walls for a fire, a bolt or a rot, its door for a seal.
+func _cast_hits_house(key: String, at: Vector2, id: Variant, verbs: PackedStringArray) -> bool:
+	var s := _house_of[id] as Structure
+	if "seal" in verbs:
+		return _cast_reaches(key, at, _door_of[id])
+	return _cast_reaches(key, at, s.center()) or s.distance_to(at) <= Crowd._cast_radius(key) + WHY_MARGIN
+
+
+## What a cast that does not kill does to collector `q`: "counts", "stops" (he is held a while and keeps what he carries), "empty" (nothing to take) or "".
+func _effect_on(q: Quarry, verbs: PackedStringArray, at: Vector2) -> String:
+	if "confuse" in verbs:
+		return "counts" if knocking(q) else ("stops" if satchel(q) > 0 else "")
+	if "scare" in verbs:
+		return "counts" if satchel(q) > 0 else "empty"
+	if "lead" in verbs:
+		var led := _whispered_at(at)
+		if led != null and led == q.target and led.goal() != Vector2.INF and Walls.outside(led.goal()):
+			return "counts"
+		return "stops" if satchel(q) > 0 else ""
+	if "hold" in verbs or "lure" in verbs:
+		return "stops" if satchel(q) > 0 else ""
+	return ""
+
+
+## The results' report: the base's keys (the target word says how the ledger stands), and the ledger's own.
+func report() -> Dictionary:
+	var out := super()
+	out["target"] = "secured" if ledger.lost() else ("stopped" if ledger.won() else "open")
+	out["secured"] = ledger.secured
+	out["attainable"] = ledger.attainable()
+	out["lost_houses"] = lost_houses
+	out["dropped"] = dropped
+	out["removed"] = _removed.size()
+	return out
+
+
+## The tour: the three starts and the Treasury.
+func tour() -> Array:
+	var out := []
+	for i in _start_pts.size():
+		out.append([_start_pts[i], "A collector sets out from here at the start and walks his round of three debtors." if i == 0
+			else "Another collector walks his own round from here."])
+	if safe_at != Vector2.INF:
+		out.append([safe_at, "The Treasury. A collector whose round is done secures his satchel here."])
+	return out

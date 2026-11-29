@@ -17,3 +17,24 @@ god_decree_prayers_play_3	--scenario=prayers --case=play --god=decree:1 --seed=3
 god_dominion_prayers_play_1	--scenario=prayers --case=play --god=dominion:1 --seed=1	261653481
 god_dominion_prayers_play_2	--scenario=prayers --case=play --god=dominion:1 --seed=2	-123404778
 god_dominion_prayers_play_3	--scenario=prayers --case=play --god=dominion:1 --seed=3	-522436415
+god_ruin_prayers_board_play_1	--scenario=prayers --case=play --board --god=ruin:1 --seed=1	-965995749
+god_ruin_prayers_board_play_2	--scenario=prayers --case=play --board --god=ruin:1 --seed=2	112155310
+god_ruin_prayers_board_play_3	--scenario=prayers --case=play --board --god=ruin:1 --seed=3	-548263991
+god_death_prayers_board_play_1	--scenario=prayers --case=play --board --god=death:1 --seed=1	-73397605
+god_death_prayers_board_play_2	--scenario=prayers --case=play --board --god=death:1 --seed=2	621001246
+god_death_prayers_board_play_3	--scenario=prayers --case=play --board --god=death:1 --seed=3	-153569941
+god_veil_prayers_board_play_1	--scenario=prayers --case=play --board --god=veil:1 --seed=1	-719822718
+god_veil_prayers_board_play_2	--scenario=prayers --case=play --board --god=veil:1 --seed=2	-432268403
+god_veil_prayers_board_play_3	--scenario=prayers --case=play --board --god=veil:1 --seed=3	-877245766
+god_passage_prayers_board_play_1	--scenario=prayers --case=play --board --god=passage:1 --seed=1	-365997088
+god_passage_prayers_board_play_2	--scenario=prayers --case=play --board --god=passage:1 --seed=2	-790458309
+god_passage_prayers_board_play_3	--scenario=prayers --case=play --board --god=passage:1 --seed=3	-793523083
+god_decree_prayers_board_play_1	--scenario=prayers --case=play --board --god=decree:1 --seed=1	-596029565
+god_decree_prayers_board_play_2	--scenario=prayers --case=play --board --god=decree:1 --seed=2	-68581578
+god_decree_prayers_board_play_3	--scenario=prayers --case=play --board --god=decree:1 --seed=3	576042248
+god_dominion_prayers_board_play_1	--scenario=prayers --case=play --board --god=dominion:1 --seed=1	-516096536
+god_dominion_prayers_board_play_2	--scenario=prayers --case=play --board --god=dominion:1 --seed=2	309930958
+god_dominion_prayers_board_play_3	--scenario=prayers --case=play --board --god=dominion:1 --seed=3	-482774245
+god_ruin_prayers_board_none_1	--scenario=prayers --case=none --board --god=ruin:1 --seed=1	-87355937
+god_ruin_prayers_board_none_2	--scenario=prayers --case=none --board --god=ruin:1 --seed=2	-536046713
+god_ruin_prayers_board_none_3	--scenario=prayers --case=none --board --god=ruin:1 --seed=3	-33001729

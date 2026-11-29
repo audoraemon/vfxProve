@@ -672,6 +672,12 @@ const B_LEAD := 8.0
 const B_DOOMED_MOST := 1
 const B_DOOMED_LATE := 3
 const B_WAIT_CROWD := 8.0
+## Decree: after the breath scatters a crowd about the warden, the seal waits this long for him rather than going to a patrol.
+const B_SCATTER_WAIT := 3.0
+## Decree: the seal waits for the warden this long at most before it goes to a patrol.
+const B_WARDEN_WAIT := 20.0
+## Decree: a patrol whose beat meets his road within this many units of road of him is taken before the warden while no way is clear, if it may be.
+const B_NEAR_ALONG := 10.0
 ## A patrol is worked when its beat passes this near his road (his halt looks SIGHT + 1 = 3.5 ahead, and a patrol walks a ring about its beat).
 const B_BEAT_NEAR := 4.6
 ## Dominion: the investigator is whispered off when he is within this of the acolyte (or the acolyte is afoot and he is within B_INV_AFOOT).
@@ -952,7 +958,29 @@ static func _board_decree(bc, ctx: Dictionary) -> String:
 	var road := _b_road(ctx, d)
 	var speed := maxf(lamb.walk_speed, 0.3)
 	var walk := _prefix(road, (NoLeaveFx.T_SEAL + NoLeaveFx.HOLD_TIME) * speed)
-	for sq: Dictionary in _b_order(d, road):
+	# The warden is worked before any patrol while no way is clear (the way opens first, so the patrols fall while he walks): a skip on him waits,
+	# up to B_WARDEN_WAIT s, then the patrols are taken after all.
+	# (the wait is counted from when the seal is ready for him)
+	var sealable := _ready(bc, ctx, "noleave")
+	var warden_first := d.clear_ways().is_empty() and d._clock - float(ctx.memo.get("b_warden_from", d._clock)) < B_WARDEN_WAIT
+	# (a patrol walking beside the start of his road is taken before the warden when it may be: a 15 s cell cannot be laid beside him once he walks)
+	var order := _b_order(d, road)
+	if d.clear_ways().is_empty():
+		var near := []
+		var rest := []
+		for sq: Dictionary in order:
+			if sq.kind == "patrol" and float(sq.along) <= B_NEAR_ALONG:
+				near.append(sq)
+			else:
+				rest.append(sq)
+		if not near.is_empty() and not rest.is_empty() and rest[0].kind == "investigator":
+			order = [rest[0]] + near + rest.slice(1)
+		else:
+			order = near + rest
+	for sq: Dictionary in order:
+		if sq.kind == "warden" and sealable and not ctx.memo.has("b_warden_from"):
+			ctx.memo.b_warden_from = d._clock
+		var blocks: bool = sq.kind == "investigator" or (sq.kind == "warden" and warden_first)
 		var pts: Array[Vector2] = []
 		var mid := Vector2.ZERO
 		for m: Person in sq.members:
@@ -963,10 +991,12 @@ static func _board_decree(bc, ctx: Dictionary) -> String:
 		for g in pts:
 			tight = tight and g.distance_to(mid) <= NoLeaveFx.RADIUS - LIP_IN
 		if not tight or _probe(walk, mid).x < NoLeaveFx.RADIUS + LIP_MARGIN:
-			if sq.kind == "investigator":
+			if blocks:
 				return ""  # he is worked first: no soldier is skipped past him
 			continue
 		if sq.kind != "investigator" and not _b_quiet(d, mid, NoLeaveFx.RADIUS):
+			if blocks:
+				return ""
 			continue
 		# The cell where it dooms the fewest bystanders (as the Warning's and the Tribute's policies); a crowd at the gate is waited out.
 		var aim: Dictionary = _pieces().amber_aim(ctx.crowd, mid, sq.members)
@@ -977,12 +1007,23 @@ static func _board_decree(bc, ctx: Dictionary) -> String:
 		if int(aim.doomed) > B_DOOMED_MOST + (B_DOOMED_LATE if waited >= B_WAIT_CROWD else 0):
 			if sq.kind == "investigator":
 				return ""
+			if sq.kind == "warden" and blocks:
+				# A crowd at the gate is scattered by the breath alone (each runs out of it well inside CHOKE), and the seal waits for him: the way
+				# opens before the patrols, so they are worked while he walks.
+				if d._clock - float(ctx.memo.get("b_scatter", -INF)) < B_SCATTER_WAIT:
+					return ""
+				if sealable and _ready(bc, ctx, "breath"):
+					_cast(ctx, "breath", (sq.members[0] as Person).ground_pos)
+					ctx.memo.b_scatter = d._clock
+					ctx.memo.last_cast = d._clock
+					return "breathing is prohibited at the gate: the crowd about the warden runs off"
+				return ""
 			continue
 		var all_in := true
 		for g in pts:
 			all_in = all_in and g.distance_to(aim.at) <= NoLeaveFx.RADIUS - LIP_IN
 		if not all_in or _probe(walk, aim.at).x < NoLeaveFx.RADIUS + LIP_MARGIN:
-			if sq.kind == "investigator":
+			if blocks:
 				return ""
 			continue
 		mid = aim.at

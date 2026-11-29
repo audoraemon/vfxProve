@@ -43,6 +43,9 @@ const BURN_DOWN_BANNER := "THE GRANARY BURNS"
 const SACKS_BANNER := "THE SACKS ARE GONE"
 const SEAL_BANNER := "THE LAW SEALS THE GRANARY"
 const LOAD_LOST_BANNER := "THE LOAD IS LOST"
+## Powers that make a man sick (C8 spoils the granary) and the ones that act on the staged sacks (why_not).
+const SICKENING := ["pestilence", "pale", "walker", "windfall"]
+const SACK_KEYS := ["skylift", "windfall", "mirror"]
 ## The tag's gold for the sacks' pip, drawn smaller than a place.
 const SACKS_SIZE := 3.0
 
@@ -598,6 +601,8 @@ func hint_seconds() -> float:
 ## is left alone (I6: the kill may have counted). Rot says nothing: BlightFx puts its own words up. Only reads, draws no RNG.
 func why_not(key: String, at: Vector2) -> String:
 	var verbs := MissionVerbs.verbs_of(key)
+	if "hold" in verbs and key == "belllies":
+		return ""  # a key with modes is judged by the mode it took (I6); in guard mode it seizes the cart (H4)
 	for i in targets.size():
 		var s := targets[i]
 		if not is_instance_valid(s):
@@ -607,16 +612,18 @@ func why_not(key: String, at: Vector2) -> String:
 			return "" if _kills_near(key, at, men) else "THEIR WATCH BEATS IT OUT"
 		if ("banish" in verbs or "lure" in verbs or "strike" in verbs) and sacks_stand(s) and _cast_reaches(key, at, sacks_at(s)):
 			return ""  # a lift, a Windfall or a stone takes the staged sacks: it counts
+		# A cast that also reaches the granary and counts (a fire nobody beats out, a blow, rot) says nothing about its carter.
+		var hits_granary := _reached(key, at, s) and (("burn" in verbs and not guarding(s)) or "strike" in verbs or "rot" in verbs)
 		var near_carter := false
 		for c: Variant in carters.get(s, []):
-			if not _alive(c) or (c as Person).inside:
-				continue
+			if razed(s) or not _alive(c) or (c as Person).inside:
+				continue  # (a spoiled granary's orphan carter: nothing here is his granary's)
 			var p := c as Person
 			if not _cast_reaches(key, at, p.ground_pos):
 				continue
 			near_carter = true
-			if "banish" in verbs or "seal" in verbs:
-				return ""  # out of the walls, or held by the law: it counts
+			if hits_granary or "banish" in verbs or "seal" in verbs or key in SICKENING or p.sick_left > 0.0 or p.home_sick:
+				return ""  # it counts: the granary, out of the walls, the law's six seconds, or sickness (C8)
 			var watch := men.filter(func(m: Variant) -> bool: return m != c and _kills_near(key, at, [m]))
 			if not watch.is_empty():
 				return ""
@@ -630,7 +637,7 @@ func why_not(key: String, at: Vector2) -> String:
 			for v in ["lead", "confuse", "hold"]:
 				if v in verbs:
 					return "HE STOPS, BUT TAKES IT ON"
-		if not near_carter and ("banish" in verbs or "lure" in verbs) and ledger.units(sacks_key(i)) <= 0 and not sacks_stand(s) 				and _cast_reaches(key, at, sacks_at(s)):
+		if not near_carter and key in SACK_KEYS and ledger.units(sacks_key(i)) <= 0 and not sacks_stand(s) and _cast_reaches(key, at, sacks_at(s)) 				and not _kills_near(key, at, men):
 			return "THE SACKS ARE ALREADY GONE"
 	return ""
 

@@ -412,6 +412,10 @@ static func _why_harvest_board(t) -> void:
 	t.check(d.why_not("skylift", at) == "", "a banish on a loaded carter counts")
 	var said := ClarityKit.apply_asked(s, "kill", carter)
 	t.check(said == "THE LOAD IS LOST, NOT THE GRANARY", "asked as the cast is made (%s)" % said)
+	t.check(d.why_not("pestilence", at) == "" and d.why_not("belllies", at) == "", "a plague or The Bell Lies on a loaded carter: no banner (%s)" % d.why_not("pestilence", at))
+	t.check(d.why_not("smite", at) == "" and d.why_not("smite", FAR) == "", "a bolt beside the granary says nothing about its carter (%s)" % d.why_not("smite", at))
+	carter.sick_left = 5.0
+	t.check(d.why_not("doom", at) == "", "a sick carter: the plague spoils the granary, no banner")
 	ClarityKit.done(s)
 	# The sacks gone: nothing is staged to lift.
 	s = _board_world()

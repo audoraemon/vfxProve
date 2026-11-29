@@ -5,6 +5,15 @@ extends RefCounted
 ## schedule); the single-star MissionBook.spoiled_harvest() and its HarvestDirector are untouched.
 
 
+## The reserve's objective: a win ends the night "spoiled", a loss (the reserve secured) "fed" (THE CROWN IS FED), so a lost night does not wear the
+## win's title. Rules reads `reason` right after check().
+class Reserve extends QuotaObjective:
+	func check(rules: Rules) -> Status:
+		var st := super(rules)
+		reason = "fed" if st == Status.FAILED else "spoiled"
+		return st
+
+
 static func apply(m: MissionDef) -> void:
 	m.director = HarvestBoardDirector
 	m.stretch = 1.0
@@ -13,6 +22,6 @@ static func apply(m: MissionDef) -> void:
 	m.goal_label = "The reserve is spoiled"
 	m.lose = "%d of the grain reaches the Citadel, or dawn comes" % HarvestBoardDirector.QUOTA
 	m.make_objectives = func() -> Array[Objective]:
-		var out: Array[Objective] = [QuotaObjective.new("Spoil the reserve", "spoiled", "Reserve"), ClockObjective.new(false, "Dawn", "dawn")]
+		var out: Array[Objective] = [Reserve.new("Spoil the reserve", "spoiled", "Reserve"), ClockObjective.new(false, "Dawn", "dawn")]
 		return out
 	TierBook.with_unseen(m)

@@ -30,6 +30,9 @@ const QUOTA := 60
 ## Seconds a granary's grain takes to rot once Blight has landed on it; seconds a carter loads at the door.
 const ROT := 8.0
 const LOAD_TIME := 10.0
+## The share of his pace a carter keeps while he hauls a load (H-B8: the sacks are heavy); empty-handed he walks at his own. Held through
+## Person.hold_pace() under this director's id, lifted when he unloads, drops, dies or goes home.
+const HAUL_PACE := 0.6
 ## The staged stack's pieces (Decor goods) and where they lie from the granary's door.
 const SACK_KINDS: Array[Decor.Kind] = [Decor.Kind.CRATES, Decor.Kind.BARREL]
 const SACK_OFFS := [Vector2(-0.3, 0.55), Vector2(0.3, 0.55)]
@@ -55,6 +58,8 @@ var _loading := {}
 var _haul_by := {}
 ## Structure -> true while a spoiled granary's carter is still to finish a load (or take the last staged one) before he goes home.
 var _orphan := {}
+## Instance id of an orphan carter held by a NO LEAVING law -> seconds held (the clock of C5 for a load the granary no longer owns).
+var _orphan_held := {}
 
 
 func _begin() -> void:
@@ -139,7 +144,7 @@ func _spawn_sacks(s: Structure) -> void:
 
 ## The staged stack is taken away: its pieces leave the town (a piece Skylift already took is skipped).
 func _clear_sacks(s: Structure) -> void:
-	var env: EnvironmentField = town._env if town != null else null
+	var env: EnvironmentField = town._env if is_instance_valid(town) else null
 	for d: Variant in _staged.get(s, []):
 		if env != null and is_instance_valid(d) and env.decor().has(d):
 			env.remove_decor(d as Decor)
@@ -228,6 +233,7 @@ func _load_look(s: Structure, delta: float) -> void:
 	_clear_sacks(s)
 	_haul_by[s] = c
 	_hauling[c.get_instance_id()] = true
+	c.hold_pace(get_instance_id(), HAUL_PACE)
 	_sound(&"msn_grain", doors[s])
 	if not razed(s):
 		_restage(s)
@@ -246,19 +252,65 @@ func _haul_look(s: Structure) -> void:
 			_haul_by.erase(s)
 			rules.banner.emit(LOAD_LOST_BANNER)
 			_sound(&"msn_rot", citadel_door)
-		elif (c as Person).ground_pos.distance_to(citadel_door) <= TAKE_REACH and not (c as Person).inside:
+		elif (c as Person).ground_pos.distance_to(citadel_door) <= TAKE_REACH and not (c as Person).inside and _may_deliver(c as Person):
 			_hauling.erase((c as Person).get_instance_id())
+			(c as Person).free_pace(get_instance_id())
 			ledger.secure(key)
 			_haul_by.erase(s)
 			_sound(&"msn_cart", citadel_door)
-	if _orphan.has(s) and not hauling_for(s) and (ledger.units(sacks_key(i)) <= 0 or not sacks_stand(s)):
+	if _orphan.has(s) and not hauling_for(s) and ledger.units(sacks_key(i)) <= 0:
 		_dismiss(s)
+
+
+## Ruling (confused carter at the gate): a carter the god holds blind (confused, whispered) or compelled at the Citadel's gate does not hand his load in
+## until he is himself again, as the single-star carter takes and leaves nothing while he is held; a frightened one delivers it (the fright is judged
+## by _dropped_look(), which clears it at the gate).
+func _may_deliver(p: Person) -> bool:
+	return not (p.mind in BLIND or p.mind == Person.Mind.COMPELLED)
+
+
+## The load of granary `s` is lost with the road under it (a spoiled granary's carter frightened or held by the law): the carter goes home.
+func _drop_load(s: Structure, words: String) -> void:
+	var i := targets.find(s)
+	var c: Variant = _haul_by.get(s)
+	rules.banner.emit(words)
+	ledger.lose_carried(cart_key(i))
+	_haul_by.erase(s)
+	if _alive(c):
+		_hauling.erase((c as Person).get_instance_id())
+		(c as Person).free_pace(get_instance_id())
+		if (c as Person).mind == Person.Mind.DUTY:
+			crowd.off_duty(c as Person)
+
+
+## A load the spoiled granary no longer owns is still the carter's to lose to a fright, Blight's ill or the law, like any (the base's drop and hold
+## looks skip spoiled granaries). Not at the Citadel's gate: he has delivered.
+func _orphan_look(delta: float) -> void:
+	var now := {}
+	for s: Variant in _orphan.keys():
+		var c: Variant = _haul_by.get(s)
+		if not hauling_for(s as Structure) or not _alive(c) or (c as Person).inside:
+			continue
+		var p := c as Person
+		if p.ground_pos.distance_to(citadel_door) <= TAKE_REACH:
+			continue
+		if _frightened(p) or p.home_sick:
+			_drop_load(s as Structure, DROP_BANNER)
+		elif not crowd.laws.is_empty() and crowd.in_law(p, LawZone.NO_LEAVING):
+			var id := p.get_instance_id()
+			now[id] = float(_orphan_held.get(id, 0.0)) + delta
+			if float(now[id]) >= HELD_SPOIL - HELD_SLACK:
+				now.erase(id)
+				_drop_load(s as Structure, SEAL_BANNER)
+	_orphan_held = now
 
 
 ## A spoiled granary's carter has nothing left to carry: he goes home.
 func _dismiss(s: Structure) -> void:
 	_orphan.erase(s)
 	for c: Variant in carters.get(s, []):
+		if _alive(c):
+			(c as Person).free_pace(get_instance_id())
 		if _alive(c) and (c as Person).mind == Person.Mind.DUTY:
 			crowd.off_duty(c as Person)
 	carters[s] = []
@@ -268,11 +320,18 @@ func _dismiss(s: Structure) -> void:
 ## spoiled granary's carter with no load has no errand.
 func _orders(s: Structure) -> void:
 	var c := carter_of(s)
-	if c == null or not _working(c) or (_orphan.has(s) and not hauling_for(s)):
+	if c == null or not _working(c):
+		return
+	if _orphan.has(s) and not hauling_for(s) and not _sacks_left(s):
 		return
 	var goal: Vector2 = citadel_door if hauling_for(s) else (doors[s] as Vector2)
 	if _needs_orders(c, goal):
 		c.go_duty(goal)
+
+
+## Whether granary `s` still has a staged load a carter can take.
+func _sacks_left(s: Structure) -> bool:
+	return ledger.units(sacks_key(targets.find(s))) > 0 and sacks_stand(s)
 
 
 ## One step: the night's judging, the leavers, the holds, the rot, then each granary's carter and watch.
@@ -287,16 +346,20 @@ func step(delta: float) -> void:
 	_held_look(delta)
 	_dropped_look()
 	_rot_look(delta)
+	_orphan_look(delta)
 	for s in targets:
 		_haul_look(s)
 		if razed(s):
-			if _orphan.has(s):  # (a fallen granary's staged sacks may still be taken, or lifted)
-				_sacks_look(s)
-				_load_look(s, delta)
-			continue
-		_watch(s, delta, looking)
-		_sacks_look(s)
-		_load_look(s, delta)
+			if not _orphan.has(s):
+				continue
+			_sacks_look(s)  # (a fallen granary's staged sacks may still be taken, or lifted)
+			_load_look(s, delta)
+			if not _sacks_left(s):
+				continue
+		else:
+			_watch(s, delta, looking)
+			_sacks_look(s)
+			_load_look(s, delta)
 		if carter_of(s) != null:
 			_carter_fallen[s] = 0.0
 		else:
@@ -408,6 +471,7 @@ func _on_razed(s: Structure) -> void:
 		if _alive(c):
 			var p := c as Person
 			if not _orphan.has(s):
+				p.free_pace(get_instance_id())
 				_hauling.erase(p.get_instance_id())
 				if p.mind == Person.Mind.DUTY:
 					crowd.off_duty(p)
@@ -540,4 +604,4 @@ func tour() -> Array:
 
 
 func report() -> Dictionary:
-	return {"spoiled": razed_count(), "secured": ledger.secured, "attainable": ledger.attainable()}
+	return {"spoiled": razed_count(), "emptied": false, "secured": ledger.secured, "attainable": ledger.attainable()}

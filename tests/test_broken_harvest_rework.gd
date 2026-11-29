@@ -28,6 +28,17 @@ static func run(t) -> void:
 	_no_dip(t)
 	_win_latch(t)
 	_nothing(t)
+	_fed(t)
+	_fall_frightened(t)
+	_fall_hauling(t)
+	_orphan_drop(t)
+	_orphan_dead(t)
+	_combos(t)
+	_relief_loads(t)
+	_sick_loaded(t)
+	_real_lift(t)
+	_pace(t)
+	_gate_confused(t)
 
 
 ## A board night's world: the board def, its director set up by hand.
@@ -228,7 +239,7 @@ static func _fall(t) -> void:
 	t.check(d.razed(g) and d.spoiled_by.get(g) == "fall" and _units(d, 0) == [0, 20] and d.ledger.attainable() == 80 and _banner(s, "THE GRANARY FALLS"),
 		"it falls: the store's 20 are lost, the sacks' 20 stand, the banner")
 	t.check(d.sacks_stand(g) and d.carter_of(g) != null, "the staged stack stands and his carter is not sent home")
-	d.carter_of(g).mind = Person.Mind.DUTY  # (the fall frightened him; he is back at his errand)
+	_run(s, 25.0, true)  # (the fall frightens him; he calms and walks back to his errand)
 	_load_now(s, g)
 	t.check(d.hauling_for(g) and _units(d, 0) == [0, 0] and d.ledger.carried_by(d.cart_key(0)) == 20, "he still takes the last load, and no new one is staged")
 	_arrive(d.carter_of(g), d.citadel_door)
@@ -467,7 +478,7 @@ static func _win_latch(t) -> void:
 	_done(s)
 
 
-## Doing nothing loses 3/3: 60 secured. The carters walk about 1 u/s, so it is at about 1:20 (the design's 2:20 reckoned 0.6 u/s; tuned at the gate).
+## Doing nothing loses 3/3: 60 secured. A hauling carter keeps HAUL_PACE of his pace (H-B8), so it is at about 2:00-2:20.
 static func _nothing(t) -> void:
 	var s := _world()
 	var d: HarvestBoardDirector = s.d
@@ -480,6 +491,254 @@ static func _nothing(t) -> void:
 		if rules.finished:
 			at = float(i) * DT
 			break
-	t.check(rules.finished and not rules.won and d.ledger.secured >= 60 and at > 60.0 and at < 190.0,
+	t.check(rules.finished and not rules.won and d.ledger.secured >= 60 and at > 90.0 and at < 150.0,
 		"doing nothing: the reserve is secured at %.0f s (secured %d), the night is lost" % [at, d.ledger.secured])
+	_done(s)
+
+
+## H1 / H-B9: a lost reserve ends "fed" (THE CROWN IS FED), a win "spoiled".
+static func _fed(t) -> void:
+	var s := _world()
+	var d: HarvestBoardDirector = s.d
+	var rules: Rules = s.rules
+	d.ledger.carry(d.store_key(0), "x", 20)
+	d.ledger.carry(d.sacks_key(0), "x", 20)
+	d.ledger.carry(d.store_key(1), "x", 15)
+	d.ledger.carry(d.sacks_key(1), "x", 15)
+	d.ledger.secure("x")
+	_run(s, DT * 2.0)
+	t.check(rules.finished and not rules.won and rules.over_reason == "fed" and ResultsScreen.title_for(false, rules.over_reason) == "THE CROWN IS FED",
+		"a lost reserve ends fed (%s)" % rules.over_reason)
+	_done(s)
+	s = _world()
+	d = s.d
+	d._spoil(d.targets[0], "blight")
+	d._spoil(d.targets[1], "blight")
+	_run(s, DT * 2.0)
+	t.check(s.rules.won and s.rules.over_reason == "spoiled", "a win keeps spoiled")
+	_done(s)
+
+
+## M1: the fall frightens the carter (left PANIC, not forced to duty): once calm he takes the staged sacks, delivers, goes home.
+static func _fall_frightened(t) -> void:
+	var s := _world()
+	var d: HarvestBoardDirector = s.d
+	var g := d.targets[0]
+	var c := d.carter_of(g)
+	g.destroy(g.center(), &"smite")
+	c.mind = Person.Mind.PANIC
+	_run(s, 40.0, true)
+	t.check(d.razed(g) and d.carter_of(g) != null and (d.hauling_for(g) or d.ledger.secured >= 20),
+		"a fallen granary's frightened carter goes back for the staged sacks (hauling %s, secured %d)" % [d.hauling_for(g), d.ledger.secured])
+	_run(s, 70.0, true)
+	t.check(d.ledger.secured >= 20 and _units(d, 0) == [0, 0] and d.carters[g].is_empty(), "he delivers them and goes home")
+	_done(s)
+
+
+## M1: the granary falls while the carter hauls: he goes on, secures, and (the staged sacks standing) comes back for them.
+static func _fall_hauling(t) -> void:
+	var s := _world()
+	var d: HarvestBoardDirector = s.d
+	var g := d.targets[0]
+	_load_now(s, g)
+	g.destroy(g.center(), &"smite")
+	d.carter_of(g).mind = Person.Mind.DUTY
+	_run(s, DT * 3.0)
+	t.check(d.razed(g) and d.hauling_for(g) and d.ledger.carried_by(d.cart_key(0)) == 20, "he still carries the 20 he had taken")
+	_arrive(d.carter_of(g), d.citadel_door)
+	_run(s, 1.0)
+	t.check(d.ledger.secured == 20 and d.carter_of(g) != null, "he secures it and is not sent home: the staged sacks stand")
+	_run(s, 120.0, true)
+	t.check(_units(d, 0) == [0, 0] and not d.hauling_for(g) and d.carters[g].is_empty(), "he walks back, takes the last 20, delivers them and goes home")
+	_done(s)
+
+
+## L2: a spoiled granary's carter on the road loses the load he still holds to a fright, or to 6 s in a NO LEAVING law.
+static func _orphan_drop(t) -> void:
+	var s := _world()
+	var d: HarvestBoardDirector = s.d
+	var g := d.targets[0]
+	_load_now(s, g)
+	d._spoil(g, "blight")
+	_run(s, DT)
+	t.check(d.hauling_for(g) and d.ledger.attainable() == 80, "(rotted after he took the load: 20 on the road are his)")
+	var c := d.carter_of(g)
+	c.mind = Person.Mind.PANIC
+	_run(s, DT * 2.0)
+	t.check(not d.hauling_for(g) and d.ledger.attainable() == 60 and _banner(s, HarvestDirector.DROP_BANNER), "frightened with it, he drops it: lost")
+	_done(s)
+	s = _world()
+	d = s.d
+	g = d.targets[0]
+	_load_now(s, g)
+	d._spoil(g, "fire")
+	_law(s, d.carter_of(g).ground_pos)
+	_run(s, 5.5)
+	t.check(d.hauling_for(g), "held 5.5 s: still his")
+	_run(s, 1.0)
+	t.check(not d.hauling_for(g) and d.ledger.attainable() == 60 and _banner(s, "THE LAW SEALS THE GRANARY"), "held 6 s: the load is lost")
+	_done(s)
+
+
+## M1: an orphan carter who dies: a relief comes for staged sacks still standing; with a load only, it is lost and the granary closes.
+static func _orphan_dead(t) -> void:
+	var s := _world()
+	var d: HarvestBoardDirector = s.d
+	var g := d.targets[0]
+	g.destroy(g.center(), &"smite")
+	_run(s, DT * 3.0)
+	var dead := d.carter_of(g)
+	_kill_people(s, [dead])
+	_run(s, DT * 3.0)
+	t.check(d.carter_of(g) == null and d.sacks_stand(g), "the fallen granary's carter is killed; the sacks stand")
+	_run(s, HarvestBoardDirector.RELIEF_AFTER + 2.0)
+	var next := d.carter_of(g)
+	t.check(next != null and next != dead, "a relief carter is sent for them")
+	_done(s)
+	s = _world()
+	d = s.d
+	g = d.targets[0]
+	_load_now(s, g)
+	d._spoil(g, "blight")
+	_kill_people(s, [d.carter_of(g)])
+	_run(s, DT * 3.0)
+	t.check(d.ledger.attainable() == 60 and not d._orphan.has(g) and d.carters[g].is_empty() and _banner(s, "THE LOAD IS LOST"),
+		"rot, then the carter killed with his load: that 20 lost, nothing staged, the granary is closed")
+	_done(s)
+
+
+## The combinations: a kill and a fright in one frame, a rot and a fire on one granary, a spill on a fallen granary's sacks.
+static func _combos(t) -> void:
+	var s := _world()
+	var d: HarvestBoardDirector = s.d
+	var g := d.targets[0]
+	_load_now(s, g)
+	var c := d.carter_of(g)
+	c.mind = Person.Mind.PANIC
+	_kill_people(s, [c])
+	_run(s, DT * 3.0)
+	var n := 0
+	for b: String in s.banners:
+		if b == "THE LOAD IS LOST" or b == HarvestDirector.DROP_BANNER:
+			n += 1
+	t.check(n == 1 and d.ledger.carried_by(d.cart_key(0)) == 0, "kill and fright in one frame: one loss, one banner (%d, attainable %d)" % [n, d.ledger.attainable()])
+	_done(s)
+	s = _world()
+	d = s.d
+	g = d.targets[0]
+	_kill_people(s, d.watchmen(g))
+	(s.crowd as Crowd).fires.ignite(g, 0.5)
+	d.blighted(g.center())
+	_run(s, 11.0)
+	var gone := 0
+	for b: String in s.banners:
+		if b == "THE GRAIN ROTS" or b == "THE GRANARY BURNS":
+			gone += 1
+	t.check(d.razed(g) and gone == 1 and d.ledger.attainable() == 60 and _units(d, 0) == [0, 0], "rot and fire on one granary: the first wins, one banner, 40 lost once (%d)" % gone)
+	_done(s)
+	s = _world()
+	d = s.d
+	g = d.targets[0]
+	g.destroy(g.center(), &"smite")
+	_run(s, DT * 3.0)
+	(s.env as EnvironmentField).remove_decor(d._staged[g][0])
+	_run(s, DT * 3.0)
+	t.check(d.ledger.attainable() == 60 and _units(d, 0) == [0, 0] and not d.sacks_stand(g) and d.carters[g].is_empty(),
+		"the fallen granary's sacks lifted: spilled, nothing restaged, the carter goes home")
+	_done(s)
+	s = _world()
+	d = s.d
+	g = d.targets[0]
+	d._loading[g] = HarvestBoardDirector.LOAD_TIME - DT * 0.5
+	var low := 1000
+	for i in 6:
+		(s.crowd as Crowd).advance(DT)
+		(s.rules as Rules).advance(DT)
+		low = mini(low, d.ledger.attainable())
+	t.check(d.hauling_for(g) and low == 100, "the step the sacks are taken and the next staged: attainable stays 100")
+	_done(s)
+
+
+## A relief carter loads and secures like the first.
+static func _relief_loads(t) -> void:
+	var s := _world()
+	var d: HarvestBoardDirector = s.d
+	var g := d.targets[0]
+	_kill_people(s, [d.carter_of(g)])
+	_run(s, HarvestBoardDirector.RELIEF_AFTER + 1.0)
+	var c := d.carter_of(g)
+	t.check(c != null, "(a relief is out)")
+	_arrive(c, d.doors[g])
+	_run(s, 11.0)
+	t.check(d.hauling_for(g), "the relief carter takes the load at the door")
+	_arrive(c, d.citadel_door)
+	_run(s, 1.0)
+	t.check(d.ledger.secured == 20, "and secures it")
+	_done(s)
+
+
+## C8 with a load on the road: Blight's ill, the granary's grain and the load are lost.
+static func _sick_loaded(t) -> void:
+	var s := _world()
+	var d: HarvestBoardDirector = s.d
+	var g := d.targets[0]
+	_load_now(s, g)
+	d.carter_of(g).home_sick = true
+	_run(s, DT * 3.0)
+	t.check(d.razed(g) and d.ledger.carried_by(d.cart_key(0)) == 0 and d.ledger.attainable() == 60, "sent home sick with a load: the granary's grain and the load are lost")
+	_done(s)
+
+
+## A real lift: what Skylift's take would carry at the door includes the staged stack, and taking it is the C4 loss.
+static func _real_lift(t) -> void:
+	var s := _world()
+	var d: HarvestBoardDirector = s.d
+	var g := d.targets[2]
+	var env: EnvironmentField = s.env
+	var things := SkyliftFx.goods_at(env, d.sacks_at(g), SkyliftFx.RADIUS)
+	var all := true
+	for p in d._staged[g]:
+		all = all and things.has(p)
+	t.check(all, "Skylift's goods at the door include every piece of the stack")
+	for thing in things:
+		if thing is Decor:
+			env.remove_decor(thing)
+	_run(s, DT * 3.0)
+	t.check(_banner(s, "THE SACKS ARE GONE") and d.ledger.attainable() == 85 and not d.razed(g), "the lift takes the staged 15: lost, the next staged")
+	_done(s)
+
+
+## H-B8: a hauling carter keeps HAUL_PACE of his pace, and has it back unloaded.
+static func _pace(t) -> void:
+	var s := _world()
+	var d: HarvestBoardDirector = s.d
+	var g := d.targets[0]
+	var c := d.carter_of(g)
+	t.check(is_equal_approx(HarvestBoardDirector.HAUL_PACE, 0.6), "HAUL_PACE is 0.6")
+	t.check(c.pace_hold() == 1.0, "empty-handed: his own pace")
+	_load_now(s, g)
+	c = d.carter_of(g)
+	t.check(is_equal_approx(c.pace_hold(), 0.6) and is_equal_approx(c.walk_speed, c._mind_speed()), "hauling: 0.6 of his pace is held (%.2f)" % c.walk_speed)
+	_arrive(c, d.citadel_door)
+	_run(s, 1.0)
+	t.check(c.pace_holds.is_empty() and is_equal_approx(c.walk_speed, c._mind_speed()), "unloaded at the gate: his own pace again")
+	_done(s)
+
+
+## Ruling: a confused carter at the gate does not hand the load in until he is himself again.
+static func _gate_confused(t) -> void:
+	var s := _world()
+	var d: HarvestBoardDirector = s.d
+	var g := d.targets[0]
+	_load_now(s, g)
+	var c := d.carter_of(g)
+	_arrive(c, d.citadel_door)
+	for i in roundi(2.0 / DT):
+		c.mind = Person.Mind.CONFUSED
+		(s.crowd as Crowd).advance(DT)
+		(s.rules as Rules).advance(DT)
+	t.check(d.hauling_for(g) and d.ledger.secured == 0, "confused at the gate: the load is not handed in")
+	c.mind = Person.Mind.DUTY
+	_run(s, 1.0)
+	t.check(d.ledger.secured == 20, "himself again, he hands it in")
 	_done(s)

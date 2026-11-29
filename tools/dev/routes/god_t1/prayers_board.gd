@@ -37,6 +37,8 @@ const BEAR_GAZE := 60.0
 const OUT_REACH := 25.0
 ## Breathing Is Prohibited laid as a wonder keeps this far from every living soul (its circle and a margin; a held crowd by Leaving Is Prohibited harms none).
 const LAW_KEEP := 3.0
+## A held circle (Leaving Is Prohibited) is laid this far from every living soul at least (it harms none).
+const LAW_HELD_KEEP := 0.5
 ## The whisper that sends a brother off takes him this far from his afraid (BROTHER_R is 6).
 const BROTHER_AWAY := 8.0
 ## The spot a whispered doubter stands at: this far from the door, inside the ring.
@@ -446,6 +448,29 @@ static func _heap_spot(ctx: Dictionary) -> Vector2:
 
 # --- Decree: Leaving and Breathing Is Prohibited ---
 
+## The spots a law of `key` may be laid on: Breathing Is Prohibited (it can kill) only where nobody stands within LAW_KEEP; Leaving Is Prohibited (a circle that holds, harms none) within a
+## step of anyone but the poor (the street round the door is full), widened with the middle of the guards and each guard's own ground so some spot always reaches both.
+static func _law_spots(ctx: Dictionary, key: String) -> Array[Vector2]:
+	if key == "breath":
+		return _open_ground(ctx, LAW_KEEP)
+	var d := _d(ctx)
+	var out := _open_ground(ctx, LAW_HELD_KEEP)
+	var grid: WalkGrid = ctx.crowd._grid
+	var mid := Vector2.ZERO
+	var n := 0
+	for g in d.guards:
+		if _alive(g):
+			mid += g.ground_pos
+			n += 1
+			if grid == null or grid.walkable(g.ground_pos):
+				out.append(g.ground_pos)
+	if n > 0:
+		mid /= float(n)
+		if grid == null or grid.walkable(mid):
+			out.append(mid)
+	return out
+
+
 ## Decree plays its two laws as wonders on empty ground by the well, where nobody stands within a circle of them (a held or choked crowd is the Gaze's: the street round the door is
 ## full, and a seen death costs it). Leaving Is Prohibited (a circle that rises) is the sign for the doubters and turns the guards' heads; Breathing Is Prohibited on the brother of
 ## an afraid man (laid with no seal: he runs from the air, alive) frees him. Each time a poor man waits or comes up under the guards' eyes, the law that is ready is laid again on empty
@@ -465,7 +490,7 @@ static func act_decree(bc, ctx: Dictionary) -> String:
 	for key: String in ["noleave", "breath"]:
 		if not _ready(bc, ctx, key) or (key == "breath" and i >= 0):
 			continue
-		var empty := _open_ground(ctx, LAW_KEEP if key == "breath" else OPEN_KEEP)
+		var empty := _law_spots(ctx, key)
 		var at := _best_spot(d, key, empty, true)
 		if at == Vector2.INF:
 			at = _best_spot(d, key, empty, false)
@@ -477,6 +502,18 @@ static func act_decree(bc, ctx: Dictionary) -> String:
 
 # --- Dominion: Discord and Mind Whisper ---
 
+## A walkable spot inside the door's ring (RING_R) for doubter `p`: on his side of the door first, then turned either way, nearer the door in steps; INF for none.
+static func _ring_spot(d: PrayersBoardDirector, p: Person) -> Vector2:
+	var base := (p.ground_pos - d.door).normalized()
+	for r in [RING_SPOT, 1.9, 2.5]:
+		for k in 9:
+			var turn := (float((k + 1) / 2) * (1.0 if k % 2 == 0 else -1.0)) * TAU / 16.0
+			var v := d.walkable(d.door + base.rotated(turn) * r)
+			if v != Vector2.INF and v.distance_to(d.door) <= PrayersBoardDirector.RING_R - 0.1:
+				return v
+	return Vector2.INF
+
+
 ## Discord a guard at his post (confused there he forgets the watch for the night); Mind Whisper a doubter into the door's ring (a sign by hand), a brother away from his afraid
 ## (he is free); Discord the second guard, and the door stands clear.
 static func act_dominion(bc, ctx: Dictionary) -> String:
@@ -487,17 +524,16 @@ static func act_dominion(bc, ctx: Dictionary) -> String:
 				if not _spare_near(d, g.ground_pos, 1.2 + 0.4):
 					return _cast(ctx, "discord", g.ground_pos, "discord a guard at his post: he forgets the watch")
 	if _ready(bc, ctx, "whisper"):
-		for p in _unsigned(d):
-			# only while no guard sees the door: a man whispered by the house under a guard's eyes is reported
-			if not d.door_seen() and p.mind != Person.Mind.WHISPERED and not p.held_by_god():
-				var at := d.walkable(d.door + (p.ground_pos - d.door).normalized() * RING_SPOT)
-				if at != Vector2.INF:
-					return _cast(ctx, "whisper", p.ground_pos, "whisper a doubter to the door's ring", {"target": p, "to": at})
-		var i := _to_free(d, ctx)
-		if i >= 0:
+		# the brothers first, while a guard still watches (each whispered off, his afraid walks to the door's edge and waits); a doubter only while no guard sees the door
+		for i in _kept(d):
 			var b := d.brothers[i]
 			var to := _spot_toward(ctx, b, b.ground_pos + (b.ground_pos - d.afraid[i].ground_pos), BROTHER_AWAY)
-			if to != Vector2.INF and not b.shaken():
-				_freeing(ctx, 3.0)
+			if to != Vector2.INF and not b.shaken() and not b.held_by_god():
 				return _cast(ctx, "whisper", b.ground_pos, "whisper the brother of afraid %d away from him" % i, {"target": b, "to": to})
+		if not d.door_seen():
+			for p in _unsigned(d):
+				if p.mind != Person.Mind.WHISPERED and not p.held_by_god():
+					var at := _ring_spot(d, p)
+					if at != Vector2.INF:
+						return _cast(ctx, "whisper", p.ground_pos, "whisper a doubter into the door's ring (%.1f off the door)" % at.distance_to(d.door), {"target": p, "to": at})
 	return ""

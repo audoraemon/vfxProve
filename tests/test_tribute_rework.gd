@@ -14,6 +14,11 @@ static var _verb_cache: Dictionary = {}
 
 
 static func run(t) -> void:
+	# No camera: a view an earlier suite's battlefield left (test_mission_conquest) puts collectors off screen, and off screen a person
+	# steps only on his own frames, which a headless loop that never advances a frame never reaches (he would stand still).
+	var views := [Person.view, Structure.view]
+	Person.view = Rect2()
+	Structure.view = Rect2()
 	_flags_default_off(t)
 	_board_def(t)
 	_setup(t)
@@ -36,6 +41,8 @@ static func run(t) -> void:
 	_nothing_loses(t)
 	_proofs(t)
 	_capital(t)
+	Person.view = views[0]
+	Structure.view = views[1]
 
 
 # ---------------------------------------------------------------- helpers

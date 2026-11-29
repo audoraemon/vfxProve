@@ -17,3 +17,25 @@ god_decree_tax_play_3	--scenario=tax --case=play --seed=3 --god=decree:1	-737414
 god_dominion_tax_play_1	--scenario=tax --case=play --seed=1 --god=dominion:1	-681661771
 god_dominion_tax_play_2	--scenario=tax --case=play --seed=2 --god=dominion:1	-858401282
 god_dominion_tax_play_3	--scenario=tax --case=play --seed=3 --god=dominion:1	445600255
+# --- The King's Tribute board (Tier 1 rework, recorded at e8791f21): --board rows, ruin's none run and each type's play, seeds 1-3
+god_death_tax_board_play_1	--scenario=tax --case=play --board --god=death:1 --seed=1	-440794505
+god_death_tax_board_play_2	--scenario=tax --case=play --board --god=death:1 --seed=2	-997387190
+god_death_tax_board_play_3	--scenario=tax --case=play --board --god=death:1 --seed=3	-866774133
+god_decree_tax_board_play_1	--scenario=tax --case=play --board --god=decree:1 --seed=1	-18732861
+god_decree_tax_board_play_2	--scenario=tax --case=play --board --god=decree:1 --seed=2	-673710895
+god_decree_tax_board_play_3	--scenario=tax --case=play --board --god=decree:1 --seed=3	-268321208
+god_dominion_tax_board_play_1	--scenario=tax --case=play --board --god=dominion:1 --seed=1	-535763332
+god_dominion_tax_board_play_2	--scenario=tax --case=play --board --god=dominion:1 --seed=2	-976125688
+god_dominion_tax_board_play_3	--scenario=tax --case=play --board --god=dominion:1 --seed=3	302177201
+god_passage_tax_board_play_1	--scenario=tax --case=play --board --god=passage:1 --seed=1	-960853121
+god_passage_tax_board_play_2	--scenario=tax --case=play --board --god=passage:1 --seed=2	-579113089
+god_passage_tax_board_play_3	--scenario=tax --case=play --board --god=passage:1 --seed=3	-1677280
+god_ruin_tax_board_none_1	--scenario=tax --case=none --board --god=ruin:1 --seed=1	-338300468
+god_ruin_tax_board_none_2	--scenario=tax --case=none --board --god=ruin:1 --seed=2	-276436470
+god_ruin_tax_board_none_3	--scenario=tax --case=none --board --god=ruin:1 --seed=3	392772180
+god_ruin_tax_board_play_1	--scenario=tax --case=play --board --god=ruin:1 --seed=1	467251729
+god_ruin_tax_board_play_2	--scenario=tax --case=play --board --god=ruin:1 --seed=2	-186158739
+god_ruin_tax_board_play_3	--scenario=tax --case=play --board --god=ruin:1 --seed=3	-49429131
+god_veil_tax_board_play_1	--scenario=tax --case=play --board --god=veil:1 --seed=1	-736262315
+god_veil_tax_board_play_2	--scenario=tax --case=play --board --god=veil:1 --seed=2	-208774007
+god_veil_tax_board_play_3	--scenario=tax --case=play --board --god=veil:1 --seed=3	-29683856

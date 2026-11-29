@@ -35,6 +35,7 @@ static func run(t) -> void:
 	_text(t)
 	_nothing_loses(t)
 	_proofs(t)
+	_capital(t)
 
 
 # ---------------------------------------------------------------- helpers
@@ -464,6 +465,11 @@ static func _treasury(t) -> void:
 	t.check(a.state == State.SAFE and a.target.inside and d.ledger.secured == 40 and d.satchel(a) == 0 and _banners(s, "THE TRIBUTE IS IN") == 1,
 		"at the Treasury he secures the 40 and is done for the night")
 	t.check(not rules.finished and d.ledger.attainable() == 100 and not d.ledger.lost(), "no instant loss: 40 is under the quota")
+	# (final review) One already in the Treasury who dies there later is removed of nothing: no banner, the ledger unchanged.
+	a.dead = true
+	_run(s, DT * 2.0, false)
+	t.check(_banners(s, "THE LAST COLLECTOR FALLS") == 0 and _banners(s, "A DEPUTY TAKES UP HIS ROUND") == 0 and d.ledger.secured == 40
+		and d.ledger.attainable() == 100, "a death in the Treasury after securing banners nothing and loses nothing")
 	# A removal now hands nothing to the collector already safe.
 	var b := d.quarries[1]
 	_clear_round(s.crowd, b.target)
@@ -854,3 +860,30 @@ static func _prove_one(phase: String, verb: String) -> Array:
 			msg = "a whisper that leads him out of the walls stops him (%s)" % State.keys()[q.state]
 	ClarityKit.done(s)
 	return [ok, msg]
+
+
+# ---------------------------------------------------------------- the Capital (dev-only, final review)
+
+## The board night played in the Capital (Mission.def_for: the board def moved into the town): three collectors walk from 0:00, every house of the
+## town's rounds is a distinct source, and a short night runs without error.
+static func _capital(t) -> void:
+	City.use(&"capital")
+	var def := MissionBook.in_city(TierBook.board("tax_collector", null), &"capital")
+	var s := ClarityKit.world(def)
+	var d := s.d as TributeDirector
+	t.check(d != null, "the Capital's board night has the Tribute's director")
+	if d != null:
+		var houses := {}
+		var walking := 0
+		for q in d.quarries:
+			walking += 1 if q.state == State.WALKING else 0
+			for h in q.stops:
+				houses[h.get_instance_id()] = true
+		_run(s, 1.0)
+		t.check(d.quarries.size() == 3 and houses.size() == d.ledger.sources().size() and houses.size() >= 6
+			and d.ledger.attainable() >= TributeDirector.QUOTA, "Capital: three collectors, %d distinct houses, %d coin" % [houses.size(), d.ledger.attainable()])
+		_run(s, 20.0)
+		t.check(not (s.rules as Rules).finished or d.ledger.lost(), "Capital: twenty seconds of the night run")
+	ClarityKit.done(s)
+	City.use(&"aldermere")
+	t.check(City.current().id() == &"aldermere", "the Capital Tribute test leaves Aldermere the active city")

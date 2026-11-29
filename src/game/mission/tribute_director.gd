@@ -59,6 +59,8 @@ var _door_of := {}
 var _coin_of := {}
 ## Quarry indices already removed, and the ones whose doorstep ring is held now.
 var _removed := {}
+## The collectors who reached the Treasury (TR-3), by index: done for the night.
+var _done := {}
 var _ringed := {}
 ## Where each collector last stood alive (a body freed since still has a place to hand his doors on from).
 var _where := {}
@@ -341,6 +343,7 @@ func _reach_safe(q: Quarry) -> void:
 	q.inside_of = null
 	_sound(&"msn_door", q.target.ground_pos)
 	_take_inside(q.target, null)
+	_done[q.index] = true
 	var n := ledger.secure(q.index)
 	rules.banner.emit(B_IN if n > 0 else B_EMPTY)
 
@@ -371,8 +374,8 @@ func step(delta: float) -> void:
 ## Whoever fell, was stopped out of the walls or lies sick abed is removed, once (TR-5).
 func _check_removals() -> void:
 	for q in quarries:
-		if _removed.has(q.index):
-			continue
+		if _removed.has(q.index) or _done.has(q.index):
+			continue  # (final review) one already in the Treasury is done for the night: a later death there removes nothing and banners nothing
 		if q.dead or q.state == State.OUT:
 			_remove(q)
 		elif q.state != State.SAFE and _alive(q.target) and q.target.home_sick:

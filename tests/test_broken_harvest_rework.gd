@@ -1,0 +1,485 @@
+extends RefCounted
+## The Broken Harvest rework, Tier 1 board (design Revision 1; rulings H-B1..H-B6): HarvestBoardDirector on HarvestBoard.apply. The board def, the 0:00
+## state (a full ledger, staged sacks, carters at the doors), counters C1-C9 each with its exact loss and banner, restaging without a dip,
+## the win latch, and that doing nothing loses. The single-star def and its HarvestDirector are checked unchanged. (The text, why-nots and
+## hints are Task 2's.)
+
+const DT := 0.05
+const OUTSIDE := Vector2(18.5, 0.0)
+
+
+static func run(t) -> void:
+	_def(t)
+	_start(t)
+	_load_and_secure(t)
+	_rot(t)
+	_rot_load_taken(t)
+	_fall(t)
+	_burn(t)
+	_burn_watched(t)
+	_sacks_lifted(t)
+	_sacks_crushed(t)
+	_seal(t)
+	_out(t)
+	_fright(t)
+	_sick(t)
+	_kill(t)
+	_confused(t)
+	_no_dip(t)
+	_win_latch(t)
+	_nothing(t)
+
+
+## A board night's world: the board def, its director set up by hand.
+static func _world() -> Dictionary:
+	var def := TierBook.board("spoiled_harvest")
+	var env := EnvironmentField.new()
+	var town := Town.new()
+	town.build(env)
+	var grid := WalkGrid.new().setup(env, town)
+	var field := EnemyField.new()
+	field.env = env
+	field.bounds = TownLayout.MAP
+	var world := Node2D.new()
+	var crowd := Crowd.new().setup(field, env, town, grid, world, 5)
+	crowd.profile = def.response_profile(ResponseProfile.DEFAULT)
+	crowd.spawn()
+	var rules := Rules.new().setup(def.default_loadout, null, env, field, crowd, town, def)
+	rules.caster = func(_s: GDScript, _g: Vector2, _e: Dictionary) -> FxTimeline: return null
+	var banners: Array[String] = []
+	rules.banner.connect(func(text: String) -> void: banners.append(text))
+	var director := def.make_director()
+	director.setup(rules, crowd, town, null)
+	rules.director = director
+	return {"def": def, "env": env, "town": town, "field": field, "world": world, "crowd": crowd, "rules": rules, "d": director, "banners": banners}
+
+
+static func _done(s: Dictionary) -> void:
+	var rules: Rules = s.rules
+	rules.teardown()
+	rules.free()
+	(s.crowd as Crowd).clear()
+	(s.field as EnemyField).clear()
+	(s.field as EnemyField).free()
+	(s.env as EnvironmentField).clear()
+	(s.env as EnvironmentField).free()
+	(s.town as Town).free()
+	(s.crowd as Crowd).free()
+	(s.world as Node).free()
+
+
+## The night's seconds; `walk` lets the people walk too.
+static func _run(s: Dictionary, seconds: float, walk := false) -> void:
+	for i in roundi(seconds / DT):
+		(s.crowd as Crowd).advance(DT)
+		if walk:
+			(s.crowd as Crowd).step_people(DT)
+		(s.rules as Rules).advance(DT)
+
+
+static func _arrive(p: Person, at: Vector2) -> void:
+	p.ground_pos = at
+	p._goal = Vector2.INF
+	p._path = PackedVector2Array()
+
+
+static func _kill_people(s: Dictionary, people: Array) -> void:
+	for p in people:
+		(s.crowd as Crowd)._field.kill(p, &"doom")
+
+
+static func _banner(s: Dictionary, text: String) -> bool:
+	return (s.banners as Array).has(text)
+
+
+## The ledger's two sources of granary `i`, as a pair.
+static func _units(d: HarvestBoardDirector, i: int) -> Array:
+	return [d.ledger.units(d.store_key(i)), d.ledger.units(d.sacks_key(i))]
+
+
+## The carter of granary `g` has taken his load and walks (the clock is run out in one go).
+static func _load_now(s: Dictionary, g: Structure) -> void:
+	var d: HarvestBoardDirector = s.d
+	d._loading[g] = HarvestBoardDirector.LOAD_TIME - DT
+	_run(s, DT * 3.0)
+
+
+static func _def(t) -> void:
+	var m := TierBook.board("spoiled_harvest")
+	t.check(m.director == HarvestBoardDirector and is_equal_approx(m.stretch, 1.0), "the board def runs on HarvestBoardDirector, stretch 1")
+	var os := m.make_objectives.call() as Array
+	t.check(os.size() == 2 and os[0] is QuotaObjective and os[1] is ClockObjective and (os[0] as QuotaObjective).count_text == "Reserve",
+		"its objectives: the Reserve quota row, then the dawn clock")
+	var bonus := m.make_bonuses.call() as Array
+	t.check(bonus.size() == 1 and bonus[0] is UnseenObjective, "the shared Unseen mark is the board's one bonus")
+	t.check(m.goal.contains("Spoil") and m.goal.contains("60") and m.brief.size() == 2, "a goal and a two-line brief")
+	var old := MissionBook.spoiled_harvest()
+	var old_os := old.make_objectives.call() as Array
+	t.check(old.director == HarvestDirector and old_os[0] is RazeObjective, "the single-star def is unchanged: HarvestDirector, RazeObjective")
+	t.check(HarvestDirector.GRAIN_AT == [60.0, 120.0, 180.0] and HarvestDirector.LOADS == 5, "and so are the base's grain times and loads")
+	t.check(HarvestBoardDirector.STOCK == [40, 30, 30] and HarvestBoardDirector.LOAD == [20, 15, 15] and HarvestBoardDirector.QUOTA == 60,
+		"the board's stock, loads and quota")
+
+
+static func _start(t) -> void:
+	var s := _world()
+	var d: HarvestBoardDirector = s.d
+	var l := d.ledger
+	t.check(d.targets.size() == 3 and d.timeline == null, "three granaries, no grain timeline")
+	t.check(l.quota == 60 and l.attainable() == 100 and l.secured == 0 and l.carried() == 0 and l.sources().size() == 6,
+		"the ledger: quota 60, 100 attainable, six sources (store and sacks for each granary)")
+	t.check(_units(d, 0) == [20, 20] and _units(d, 1) == [15, 15] and _units(d, 2) == [15, 15], "the stores and the staged sacks at 0:00")
+	t.check(l.at(d.sacks_key(0)) == Vector2.INF and l.at(d.store_key(0)).is_finite(), "sacks have no ledger point, the store has")
+	var ok := true
+	for i in 3:
+		var g := d.targets[i]
+		var c := d.carter_of(g)
+		ok = ok and d.has_grain(g) and d._spoilable(g) and d.sacks_stand(g) and c != null and c.ground_pos.distance_to(d.doors[g]) < 1.0
+		ok = ok and d.guards(g).size() == 2 and d.doors[g] != Vector2.INF
+	t.check(ok, "each granary is full and spoilable, its sacks stand at the door, its carter and two watchmen are there")
+	t.check(d.lost_reason() == "" and d.emptied == null and d.hint_phase() == "stores" and d.hint_phases().size() == 4, "no emptied loss; the phase is stores")
+	t.check((d.report() as Dictionary).get("secured") == 0 and (d.report() as Dictionary).get("attainable") == 100, "the report: spoiled, secured, attainable")
+	var rings := 0
+	var pips := 0
+	for tag in d.tags():
+		if tag.ring >= 0.0:
+			rings += 1
+			t.check(is_equal_approx(tag.ring, 1.0), "a full granary's ring is full")
+		if tag.label.begins_with("SACKS"):
+			pips += 1
+	t.check(rings == 3 and pips == 3, "three granary rings and three sack tags")
+	var qo := ((s.def as MissionDef).make_objectives.call() as Array)[0] as QuotaObjective
+	t.check(qo.hud_text(s.rules) == "Reserve 0/60 (100 left)", "the HUD row at 0:00 (%s)" % qo.hud_text(s.rules))
+	# Fire on a full granary counts from 0:00: the watchmen gone, it burns toward its spoiling at once.
+	_kill_people(s, d.watchmen(d.targets[0]))
+	(s.crowd as Crowd).fires.ignite(d.targets[0], 0.5)
+	_run(s, 2.0)
+	t.check(d.burned(d.targets[0]) > 1.0, "fire counts from 0:00 (%.1f s)" % d.burned(d.targets[0]))
+	_done(s)
+
+
+## The carter loads LOAD_TIME at the door, hauls to the gate, secures; the next load is staged the moment he took the first.
+static func _load_and_secure(t) -> void:
+	var s := _world()
+	var d: HarvestBoardDirector = s.d
+	var g := d.targets[0]
+	_run(s, HarvestBoardDirector.LOAD_TIME - 1.0)
+	t.check(_units(d, 0) == [20, 20] and not d.hauling_for(g), "9 s in: still loading, nothing taken")
+	_run(s, 1.5)
+	t.check(d.hauling_for(g) and d.ledger.carried_by(d.cart_key(0)) == 20 and d.ledger.attainable() == 100, "10 s: he has the 20, attainable unchanged")
+	t.check(_units(d, 0) == [0, 20] and d.sacks_stand(g), "the next load is staged at once: the store moved to the sacks, a new stack stands")
+	var c := d.carter_of(g)
+	_arrive(c, d.citadel_door)
+	_run(s, 1.0)
+	t.check(d.ledger.secured == 20 and d.ledger.carried_by(d.cart_key(0)) == 0 and d.ledger.attainable() == 100 and not d.hauling_for(g), "at the gate his load is secured")
+	var qo := ((s.def as MissionDef).make_objectives.call() as Array)[0] as QuotaObjective
+	t.check(qo.hud_text(s.rules).begins_with("Reserve 20/60"), "the row follows (%s)" % qo.hud_text(s.rules))
+	_done(s)
+
+
+## C1: Blight rots a granary, guarded or not; ROT seconds later its store and sacks are gone; the watch cannot stop it.
+static func _rot(t) -> void:
+	var s := _world()
+	var d: HarvestBoardDirector = s.d
+	var g := d.targets[0]
+	var aim: Vector2 = g.center()
+	t.check(d.guarding(g) and d.blight_takes(aim) and d.blight_target(aim) == g.center(), "a guarded granary is a mark and Blight takes (T1-R7)")
+	t.check(d.blighted(aim) and d.blight_words(aim) == "BLIGHT - THE GRAIN ROTS", "Blight lands, the words say so")
+	t.check(not d.blight_takes(aim) and not d.blighted(aim), "a second Blight on the rotting granary does not take")
+	_run(s, 4.0)
+	var half := 1.0
+	for tag in d.tags():
+		if tag.label.begins_with("GRANARY - ROTS") and tag.at == g.center():
+			half = tag.ring
+	t.check(not d.razed(g) and half < 0.6 and half > 0.3 and d.ledger.units(d.store_key(0)) == 20, "halfway, the bar has drained to about half and nothing is lost yet (%.2f)" % half)
+	_run(s, 4.5)
+	t.check(d.razed(g) and d.spoiled_by.get(g) == "blight" and _units(d, 0) == [0, 0] and d.ledger.attainable() == 60, "after 8 s: store and sacks lost, 40 gone")
+	t.check(_banner(s, "THE GRAIN ROTS") and not d.sacks_stand(g), "the banner; the stack leaves the town")
+	t.check(_units(d, 1) == [15, 15] and not d.razed(d.targets[1]), "the others stand")
+	_done(s)
+
+
+## H-B3: a load the carter takes while the grain rots is his.
+static func _rot_load_taken(t) -> void:
+	var s := _world()
+	var d: HarvestBoardDirector = s.d
+	var g := d.targets[0]
+	d._loading[g] = HarvestBoardDirector.LOAD_TIME - 1.0
+	d.blighted(g.center())
+	_run(s, 1.5)
+	t.check(d.hauling_for(g) and _units(d, 0) == [0, 20], "he takes the load and the next is staged, while it rots")
+	_run(s, 7.0)
+	t.check(d.razed(g) and _units(d, 0) == [0, 0] and d.ledger.carried_by(d.cart_key(0)) == 20 and d.ledger.attainable() == 80,
+		"the rot takes the store and the staged sacks; his 20 on the road are his")
+	var c := d.carter_of(g)
+	_arrive(c, d.citadel_door)
+	_run(s, 1.0)
+	t.check(d.ledger.secured == 20 and d.carters[g].is_empty(), "he delivers it and goes home")
+	_done(s)
+
+
+## C2: the granary falls; the store is lost, the staged sacks stay, and the carter may still take them.
+static func _fall(t) -> void:
+	var s := _world()
+	var d: HarvestBoardDirector = s.d
+	var g := d.targets[0]
+	g.destroy(g.center(), &"smite")
+	_run(s, DT * 3.0)
+	t.check(d.razed(g) and d.spoiled_by.get(g) == "fall" and _units(d, 0) == [0, 20] and d.ledger.attainable() == 80 and _banner(s, "THE GRANARY FALLS"),
+		"it falls: the store's 20 are lost, the sacks' 20 stand, the banner")
+	t.check(d.sacks_stand(g) and d.carter_of(g) != null, "the staged stack stands and his carter is not sent home")
+	d.carter_of(g).mind = Person.Mind.DUTY  # (the fall frightened him; he is back at his errand)
+	_load_now(s, g)
+	t.check(d.hauling_for(g) and _units(d, 0) == [0, 0] and d.ledger.carried_by(d.cart_key(0)) == 20, "he still takes the last load, and no new one is staged")
+	_arrive(d.carter_of(g), d.citadel_door)
+	_run(s, 1.0)
+	t.check(d.ledger.secured == 20 and d.carters[g].is_empty(), "and delivers it, then goes home")
+	_done(s)
+
+
+## C3: burned 10 s in all with no watchman by: store and sacks are lost.
+static func _burn(t) -> void:
+	var s := _world()
+	var d: HarvestBoardDirector = s.d
+	var g := d.targets[0]
+	_kill_people(s, d.watchmen(g))
+	(s.crowd as Crowd).fires.ignite(g, 0.5)
+	_run(s, 9.0)
+	t.check(not d.razed(g) and d.hint_phase() == "burning" and d.step_seconds() > 0.0, "burning, not yet spoiled (phase burning)")
+	_run(s, 2.0)
+	t.check(d.razed(g) and d.spoiled_by.get(g) == "fire" and _units(d, 0) == [0, 0] and d.ledger.attainable() == 60 and _banner(s, "THE GRANARY BURNS"),
+		"10 s alight: store and sacks lost, the banner")
+	_done(s)
+
+
+## The watchmen beat out a fire, as ever: nothing is lost.
+static func _burn_watched(t) -> void:
+	var s := _world()
+	var d: HarvestBoardDirector = s.d
+	var g := d.targets[0]
+	(s.crowd as Crowd).fires.ignite(g, 0.5)
+	_run(s, 2.0)
+	t.check(d.hint_phase() == "watched", "a fire under a watchman's eye is phase watched")
+	_run(s, 3.0)
+	t.check(not d.razed(g) and not (s.crowd as Crowd).fires.is_burning(g) and d.ledger.attainable() == 100 and d.burned(g) == 0.0,
+		"the watchmen beat it out after SMOTHER_AFTER: nothing lost, the burn forgotten")
+	_done(s)
+
+
+## C4: a piece of the staged stack lifted away (Skylift's take): that load only is lost; the next is staged at once.
+static func _sacks_lifted(t) -> void:
+	var s := _world()
+	var d: HarvestBoardDirector = s.d
+	var g := d.targets[0]
+	var piece: Decor = d._staged[g][0]
+	(s.env as EnvironmentField).remove_decor(piece)
+	_run(s, DT * 3.0)
+	t.check(_banner(s, "THE SACKS ARE GONE") and d.ledger.attainable() == 80 and _units(d, 0) == [0, 20] and d.sacks_stand(g) and not d.razed(g),
+		"one piece lifted: that load's 20 are lost, the banner, the next 20 staged from the store, the granary goes on")
+	var again: Decor = d._staged[g][1]
+	(s.env as EnvironmentField).remove_decor(again)
+	_run(s, DT * 3.0)
+	t.check(d.ledger.attainable() == 60 and _units(d, 0) == [0, 0] and not d.sacks_stand(g) and not d.razed(g),
+		"the second load lifted too: nothing left to stage, the granary still stands")
+	_done(s)
+
+
+## C4: a stack crushed (a Windfall lands on it: its pieces go down).
+static func _sacks_crushed(t) -> void:
+	var s := _world()
+	var d: HarvestBoardDirector = s.d
+	var g := d.targets[1]
+	(s.env as EnvironmentField).damage_radius(d.sacks_at(g), 1.5, 40.0, &"stone")
+	_run(s, DT * 3.0)
+	t.check(_banner(s, "THE SACKS ARE GONE") and d.ledger.attainable() == 85 and _units(d, 1) == [0, 15] and not d.razed(g),
+		"a stone on the stack: its 15 are lost, the next 15 staged")
+	_done(s)
+
+
+static func _law(s: Dictionary, at: Vector2) -> LawZone:
+	var z := LawZone.circle(at, 3.0, [LawZone.NO_LEAVING], 30.0)
+	(s.crowd as Crowd).add_law(z)
+	return z
+
+
+## C5: a carter held 6 s in a NO LEAVING law, loading or hauling: the granary's grain is lost.
+static func _seal(t) -> void:
+	var s := _world()
+	var d: HarvestBoardDirector = s.d
+	var g := d.targets[0]
+	var c := d.carter_of(g)
+	_law(s, c.ground_pos)
+	_run(s, 5.5)
+	t.check(not d.razed(g), "held 5.5 s: not yet")
+	_run(s, 1.0)
+	t.check(d.razed(g) and d.spoiled_by.get(g) == "held" and _units(d, 0) == [0, 0] and d.ledger.attainable() == 60 and _banner(s, "THE LAW SEALS THE GRANARY"),
+		"held 6 s at the door: store and sacks lost, the banner")
+	_done(s)
+	# With a load on the road: it is lost with the rest.
+	s = _world()
+	d = s.d
+	g = d.targets[0]
+	_load_now(s, g)
+	t.check(d.hauling_for(g), "(he has the load)")
+	_law(s, d.carter_of(g).ground_pos)
+	_run(s, 6.5)
+	t.check(d.razed(g) and d.ledger.carried_by(d.cart_key(0)) == 0 and d.ledger.attainable() == 60 and d.ledger.units(d.store_key(0)) == 0,
+		"held on the road: the load goes with the granary's grain (60 left)")
+	_done(s)
+
+
+## C6: a carter out of the walls: the granary's grain is lost.
+static func _out(t) -> void:
+	var s := _world()
+	var d: HarvestBoardDirector = s.d
+	var g := d.targets[1]
+	_arrive(d.carter_of(g), OUTSIDE)
+	_run(s, 1.5)
+	t.check(d.razed(g) and d.spoiled_by.get(g) == "out" and _units(d, 1) == [0, 0] and d.ledger.attainable() == 70 and _banner(s, "THE CARTER LEAVES TOWN - THE GRAIN ROTS"),
+		"out of the walls: store and sacks lost (30), today's banner")
+	_done(s)
+
+
+## C7: frightened with a load: the granary's grain, load included, is lost.
+static func _fright(t) -> void:
+	var s := _world()
+	var d: HarvestBoardDirector = s.d
+	var g := d.targets[0]
+	_load_now(s, g)
+	var c := d.carter_of(g)
+	t.check(d.hauling_for(g), "(he has the load)")
+	c.mind = Person.Mind.PANIC
+	_run(s, DT * 2.0)
+	t.check(d.razed(g) and d.spoiled_by.get(g) == "dropped" and d.ledger.carried_by(d.cart_key(0)) == 0 and d.ledger.attainable() == 60 and _banner(s, HarvestDirector.DROP_BANNER),
+		"frightened with a load: it is dropped, the whole granary's 40 lost, today's banner")
+	_done(s)
+	# Frightened with no load only loses time.
+	s = _world()
+	d = s.d
+	g = d.targets[0]
+	d.carter_of(g).mind = Person.Mind.PANIC
+	_run(s, DT * 4.0)
+	t.check(not d.razed(g) and d.ledger.attainable() == 100, "frightened with no load: nothing is lost")
+	_done(s)
+
+
+## C8: a sick carter, or one sent home sick (Blight's ill), with no watchman on guard.
+static func _sick(t) -> void:
+	var s := _world()
+	var d: HarvestBoardDirector = s.d
+	var g := d.targets[0]
+	_kill_people(s, d.watchmen(g))
+	_run(s, 1.0)
+	d.carter_of(g).infect(PlagueManager.PLAGUE_LIFE)
+	_run(s, 1.5)
+	t.check(d.razed(g) and d.spoiled_by.get(g) == "plague" and d.ledger.attainable() == 60, "sick with no watchman on guard: the granary's grain is lost")
+	_done(s)
+	s = _world()
+	d = s.d
+	g = d.targets[0]
+	_kill_people(s, d.watchmen(g))
+	_run(s, 1.0)
+	d.carter_of(g).home_sick = true
+	_run(s, 1.5)
+	t.check(d.razed(g) and d.spoiled_by.get(g) == "plague" and d.ledger.attainable() == 60, "sent home sick (Blight's ill), unwatched: the same")
+	_done(s)
+	s = _world()
+	d = s.d
+	g = d.targets[0]
+	d.carter_of(g).infect(PlagueManager.PLAGUE_LIFE)
+	_run(s, 1.5)
+	t.check(not d.razed(g) and _banner(s, "THE WATCH TURNS THE SICK CART AWAY"), "with a watchman on guard, the watch turns the sick cart away")
+	_done(s)
+
+
+## C9: the carter dies with a load: his load only; a new carter sets out RELIEF_AFTER later.
+static func _kill(t) -> void:
+	var s := _world()
+	var d: HarvestBoardDirector = s.d
+	var g := d.targets[0]
+	_load_now(s, g)
+	var dead := d.carter_of(g)
+	_kill_people(s, [dead])
+	_run(s, DT * 3.0)
+	t.check(not d.razed(g) and d.ledger.carried_by(d.cart_key(0)) == 0 and d.ledger.attainable() == 80 and _units(d, 0) == [0, 20] and _banner(s, "THE LOAD IS LOST"),
+		"a kill on the road: his 20 are lost, the granary's store and staged load are kept, the banner")
+	_run(s, HarvestBoardDirector.RELIEF_AFTER - 1.0)
+	t.check(d.carter_of(g) == null, "no new carter before RELIEF_AFTER")
+	_run(s, 2.5)
+	var next := d.carter_of(g)
+	t.check(next != null and next != dead and _banner(s, "A NEW CARTER SETS OUT"), "30 s after, a new carter sets out")
+	_done(s)
+	# A kill while he loads loses no grain at all.
+	s = _world()
+	d = s.d
+	g = d.targets[0]
+	_kill_people(s, [d.carter_of(g)])
+	_run(s, DT * 3.0)
+	t.check(d.ledger.attainable() == 100 and _units(d, 0) == [20, 20], "killed at the door, loading: nothing is lost, only time")
+	_done(s)
+
+
+## A carter confused or whispered at the door only loses time: the clock waits, and runs on when he is calm again.
+static func _confused(t) -> void:
+	var s := _world()
+	var d: HarvestBoardDirector = s.d
+	var g := d.targets[0]
+	var c := d.carter_of(g)
+	for i in roundi(6.0 / DT):
+		c.mind = Person.Mind.CONFUSED
+		(s.crowd as Crowd).advance(DT)
+		(s.rules as Rules).advance(DT)
+	_run(s, 3.0)
+	t.check(not d.hauling_for(g) and d.ledger.attainable() == 100 and not d.razed(g), "confused for 6 s: no load, nothing lost")
+	c.mind = Person.Mind.CALM
+	_run(s, 11.0)
+	t.check(d.hauling_for(g), "calm again, he finishes the loading (the clock kept its progress)")
+	_done(s)
+
+
+## Restaging never lets attainable dip: 100 the whole way through a quiet minute.
+static func _no_dip(t) -> void:
+	var s := _world()
+	var d: HarvestBoardDirector = s.d
+	var low := 1000
+	for i in roundi(60.0 / DT):
+		(s.crowd as Crowd).advance(DT)
+		(s.crowd as Crowd).step_people(DT)
+		(s.rules as Rules).advance(DT)
+		low = mini(low, d.ledger.attainable())
+	t.check(low == 100 and d.ledger.carried() + d.ledger.left() + d.ledger.secured == 100, "a quiet minute: attainable never dips below 100 (low %d)" % low)
+	_done(s)
+
+
+## The win latches the moment attainable < 60 and a later fill cannot undo it.
+static func _win_latch(t) -> void:
+	var s := _world()
+	var d: HarvestBoardDirector = s.d
+	var rules: Rules = s.rules
+	d._spoil(d.targets[0], "blight")
+	t.check(d.ledger.attainable() == 60 and not d.ledger.won(), "40 gone: 60 are still attainable, not yet won")
+	d._spoil(d.targets[1], "blight")
+	t.check(d.ledger.attainable() == 30 and d.ledger.won(), "70 gone: won")
+	_run(s, DT * 2.0)
+	t.check(rules.finished and rules.won and rules.over_reason == "spoiled", "the night is won (reason spoiled)")
+	d.ledger.fill(d.sacks_key(2), 5)
+	t.check(d.ledger.won(), "the win stays latched")
+	_done(s)
+
+
+## Doing nothing loses 3/3: 60 secured. The carters walk about 1 u/s, so it is at about 1:20 (the design's 2:20 reckoned 0.6 u/s; tuned at the gate).
+static func _nothing(t) -> void:
+	var s := _world()
+	var d: HarvestBoardDirector = s.d
+	var rules: Rules = s.rules
+	var at := -1.0
+	for i in roundi(220.0 / DT):
+		(s.crowd as Crowd).advance(DT)
+		(s.crowd as Crowd).step_people(DT)
+		rules.advance(DT)
+		if rules.finished:
+			at = float(i) * DT
+			break
+	t.check(rules.finished and not rules.won and d.ledger.secured >= 60 and at > 60.0 and at < 190.0,
+		"doing nothing: the reserve is secured at %.0f s (secured %d), the night is lost" % [at, d.ledger.secured])
+	_done(s)

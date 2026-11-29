@@ -14,9 +14,9 @@ static func run(t) -> void:
 	_markers(t)
 
 
-## Each stub leaves the def as TierBook built it (a second apply changes nothing: the arm is a no-op).
+## (The Harvest's board is filled: tests/test_broken_harvest_rework.gd covers it.) Each stub leaves the def as TierBook built it (a second apply changes nothing: the arm is a no-op).
 static func _stubs(t) -> void:
-	var calls := {"tax_collector": TributeBoard, "spoiled_harvest": HarvestBoard, "lost_lamb": LambBoard, "first_prayers": PrayersBoard}
+	var calls := {"tax_collector": TributeBoard, "lost_lamb": LambBoard, "first_prayers": PrayersBoard}
 	for id: String in calls:
 		var m := TierBook.board(id)
 		var before := [m.goal, m.goal_label, m.lose, m.director, m.make_objectives, m.make_bonuses, m.mission_tags, m.stretch, m.clock]

@@ -58,8 +58,6 @@ var _ready_set := {}
 var _waiting := {}
 var _below := {}
 var _lost := {}
-## Person -> true: moved to the door by the god (whispered, lured or set down): reported if the door is watched.
-var _led := {}
 ## Person -> {at, since}: where a walker last moved from and the night second he came to rest there.
 var _still := {}
 ## Guard -> the night second (_t) his look ends; guards who forgot the watch for the night (dreamt).
@@ -93,7 +91,7 @@ func teardown() -> void:
 		rules.cast_made.disconnect(_on_cast)
 	_door_ring.teardown()
 	_pair_rings.teardown()
-	if crowd != null:
+	if is_instance_valid(crowd):
 		crowd.wish_keepout = [] as Array[Vector3]
 	super()
 
@@ -322,9 +320,9 @@ func door_seen() -> bool:
 	return faithful_seeing(door, SIGHT) != null
 
 
-## A guard sees by his watch (the base's rules for a Faithful, and the watch); any other Faithful sees by the base's.
+## Only the guards see the door, and only while they keep the watch (P-T1-8): a brother never counts for it.
 func _sees(f: Variant, at: Vector2, reach: float, exclude: Variant) -> bool:
-	if _alive(f) and guards.has(f) and not guard_watching(f):
+	if not _alive(f) or not guards.has(f) or not guard_watching(f):
 		return false
 	return super(f, at, reach, exclude)
 
@@ -468,7 +466,7 @@ func _guards_step() -> void:
 			g.stay_left = 0.0
 			rules.banner.emit(DREAMT % "GUARD")
 			continue
-		if not is_leaving(g) and not _carrying(g) and not g.home_sick and not g.held_by_god():
+		if not is_leaving(g) and not _carrying(g) and not g.home_sick and not g.held_by_god() and g.mind != Person.Mind.OBSERVE:
 			_recall_to(g, guard_posts[i], evacuating)
 
 
@@ -482,10 +480,14 @@ func _afraid_step(delta: float) -> void:
 		if not _alive(a) or _lost.has(a):
 			continue
 		if state_of(a) != Need.NEED:
+			if _shepherded.has(i) and i < brothers.size() and _alive(brothers[i]) and brothers[i].mind == Person.Mind.DUTY:
+				brothers[i].leave_shelter(false)  # his afraid is answered: he stops leading and goes back to his day
 			_shepherded.erase(i)
 			continue
 		if i >= brothers.size() or not _brother_watching(i):
 			_ready_set[a] = true
+			if _shepherded.has(i) and i < brothers.size() and _alive(brothers[i]) and brothers[i].mind == Person.Mind.DUTY:
+				brothers[i].leave_shelter(false)
 			_shepherded.erase(i)
 			continue
 		a.stay_left = NightRules.HOLD_STAY
@@ -541,11 +543,10 @@ func _candidates_step() -> void:
 		if st == Need.NEED:
 			if p.ground_pos.distance_to(door) <= RING_R and not _shepherded.has(afraid.find(p)):
 				_ready_set[p] = true  # lead or banish: set down in the ring (a poor man led past it by his brother is not)
-				_led[p] = true
 			else:
 				continue
 		if p.mind == Person.Mind.WHISPERED:
-			_led[p] = true
+			_waiting.erase(p)
 			continue
 		_walk_to_door(p)
 
@@ -579,7 +580,7 @@ func _stalled(p: Person) -> bool:
 
 # --- the door ---
 
-## An answered poor man at the door goes down if no guard sees it; a poor man LED or lured to it under a guard's eyes is turned away and reported (a walker just waits).
+## An answered poor man at the door goes down if no guard sees it; a poor man whispered or lured to it under a guard's eyes is turned away and reported (a walker just waits).
 func _doors() -> void:
 	if burning or roof_fallen:
 		return
@@ -590,10 +591,12 @@ func _doors() -> void:
 			_turned.erase(p)
 			continue
 		if _turned.has(p):
-			continue
+			if p.mind != Person.Mind.DUTY:
+				continue  # still held by the whisper or the light that brought him: turned away
+			_turned.erase(p)  # the hold over, he is a walker like any other: waits while watched, goes down when not
 		var seer := faithful_seeing(door, SIGHT, null, p)
 		if seer != null:
-			if p.mind != Person.Mind.DUTY or _led.has(p):
+			if p.mind != Person.Mind.DUTY:  # led or lured in by the god (a walker is never reported: he waits)
 				_turned[p] = true
 				_ready_set[p] = true
 				_report(seer, temple_door)
@@ -618,7 +621,6 @@ func _brought(p: Person) -> bool:
 func _enter(p: Person) -> void:
 	_waiting.erase(p)
 	_ready_set.erase(p)
-	_led.erase(p)
 	super(p)
 
 
@@ -729,7 +731,7 @@ func _poor_label(p: Person) -> String:
 		Need.WAITING:
 			return "WAITING"
 		Need.BELIEVER:
-			return ""
+			return "BELIEVER"
 	return ""
 
 

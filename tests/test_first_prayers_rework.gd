@@ -20,6 +20,7 @@ static func run(t) -> void:
 	_flow(t)
 	_afraid_verbs(t)
 	_shepherding(t)
+	_brother_released(t)
 	_dreams(t)
 	_lead(t)
 	_win_and_loss(t)
@@ -210,6 +211,7 @@ static func _wonders(t) -> void:
 		if not d.candidates().has(p) and not d.guards.has(p) and not d.brothers.has(p) and p.ground_pos.distance_to(d.doubters[0].ground_pos) < PrayersBoardDirector.SIGN_R and p.ground_pos.distance_to(d.doubters[0].ground_pos) > 1.5:
 			other = p
 			break
+	t.check(other != null, "a bystander stands within sight of the first doubter")
 	if other != null:
 		_cast(s, "whisper", other.ground_pos, {"to": other.ground_pos + Vector2(2.0, 0.0), "target": other})
 		_run(s, 1.0)
@@ -277,15 +279,24 @@ static func _looks(t) -> void:
 		ClarityKit.apply(s, "burn", house)
 		_run(s, 1.0)
 		t.check((s.crowd as Crowd).fires.fires.has(house) and not d.guard_watching(d.guards[0]) and not d.door_seen(), "a fire by the door: the guards are drawn, nobody watches")
-		(s.crowd as Crowd).fires.fires.clear()
-		_run(s, PrayersBoardDirector.LOOK + 1.0)  # (the spark is a wonder too: his look runs LOOK seconds from the cast)
-		t.check(not d.guard_distracted(d.guards[0]) and d._burning_near_door() == null, "the fire out and his look over, nothing holds him")
+		_run(s, PrayersBoardDirector.LOOK + 1.0)  # (the spark is a wonder too: his look has run out by now, the fire alone holds him)
+		t.check(d.look_left(d.guards[0]) <= 0.0 and d._burning_near_door() != null and d.guard_distracted(d.guards[0]) and not d.door_seen(),
+			"his look over, the burning house by the door still holds him")
+	_done(s)
+	# A brother never sees the door: with both guards looking away, one standing at the door does not make it seen.
+	s = _world()
+	d = s.d
+	_cast(s, "smite", spot)
+	Kit.arrive(d.brothers[0], d.door + Vector2(1.0, 1.0))
+	_run(s, 0.6)
+	t.check(not d.door_seen() and d.brothers[0].ground_pos.distance_to(d.door) < 3.0, "a brother at the door sees nothing of it: only the guards count")
 	_done(s)
 	# A guard drawn to a light (OBSERVE) is not watching.
 	s = _world()
 	d = s.d
 	var g := d.guards[0]
 	ClarityKit.apply(s, "lure", g)
+	_run(s, 1.0)
 	t.check(g.mind == Person.Mind.OBSERVE and not d.guard_watching(g) and d.guard_watching(d.guards[1]) and d.door_seen(),
 		"a guard in OBSERVE is not watching; the other still sees the door")
 	_done(s)
@@ -359,6 +370,14 @@ static func _afraid_verbs(t) -> void:
 			var gap := d.afraid[0].ground_pos.distance_to(d.door)
 			t.check(gap < start - 3.0, "%s: he walks to the well and keeps going (%.1f -> %.1f)" % [verb, start, gap])
 		_done(s)
+	# Skylift (the real cast): the brother is set down outside the walls, his afraid is answered.
+	var sk := _world()
+	var dk: PrayersBoardDirector = sk.d
+	var from := dk.brothers[0].ground_pos
+	_cast(sk, "skylift", from, {"to": ClarityKit.outside_point(from)})
+	_run(sk, 3.0)
+	t.check(dk.state_of(dk.afraid[0]) in [Need.READY, Need.WAITING] and dk.state_of(dk.afraid[1]) == Need.NEED, "Skylift the brother out of the walls: his afraid is answered (%s)" % [_states(dk)])
+	_done(sk)
 	# Blight: the brother falls ill and is sent home to bed.
 	var s := _world()
 	var d: PrayersBoardDirector = s.d
@@ -394,6 +413,17 @@ static func _shepherding(t) -> void:
 	t.check(d.state_of(d.afraid[0]) in [Need.READY, Need.WAITING] and not d.is_shepherded(0), "the brother killed on the way: he is answered where he stands")
 	_run(s, 40.0)
 	t.check(d.state_of(d.afraid[0]) in [Need.WAITING, Need.READY, Need.PRAYING, Need.BELOW], "and he walks to the well, not the Temple (%s)" % [_states(d)])
+	_done(s)
+
+
+static func _brother_released(t) -> void:
+	var s := _world()
+	var d: PrayersBoardDirector = s.d
+	_run(s, 70.0)
+	t.check(d.is_shepherded(0) and d.brothers[0].mind == Person.Mind.DUTY, "ten seconds into the walk the brother leads on duty")
+	d._ready_set[d.afraid[0]] = true  # (answered by any cause: the state is what the brother reads)
+	_run(s, 1.0)
+	t.check(not d.is_shepherded(0) and d.brothers[0].mind != Person.Mind.DUTY, "his afraid answered, the brother stops leading and goes back to his day")
 	_done(s)
 
 
@@ -450,6 +480,22 @@ static func _lead(t) -> void:
 	t.check(d.hint_phase() == "report" and not d.unseen_lost(), "the report phase; Unseen is not lost until it is delivered")
 	_until(s, 60.0, func() -> bool: return d.unseen_lost())
 	t.check(d.unseen_lost() and d.gaze.is_full() and GazeObjective.new().check(s.rules) == Objective.Status.FAILED, "delivered: the Gaze is full, the Lantern looks (the night is lost), Unseen is lost")
+	_done(s)
+	# A man reported is not stuck: turned back, the report stopped and the door cleared, he goes down later.
+	s = _world()
+	d = s.d
+	p = d.doubters[0]
+	s["to"] = d.door
+	ClarityKit.apply(s, "lead", p)
+	_until(s, 25.0, func() -> bool: return d.reports_started > 0)
+	var runner: Person = d.reports[0].carrier
+	d.reports[0].drop()
+	for g in d.guards:
+		if g != runner:
+			ClarityKit.apply(s, "confuse", g)
+	d._dreamt[runner] = true  # (the reporter forgets the watch too: nobody sees the door)
+	_until(s, 40.0, func() -> bool: return d.state_of(p) == Need.PRAYING)
+	t.check(d.state_of(p) == Need.PRAYING and d.reports_started == 1, "reported once, then with the door unseen he goes down (%s, %d reports)" % [d.state_of(p), d.reports_started])
 	_done(s)
 	s = _world()
 	d = s.d

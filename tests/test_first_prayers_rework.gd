@@ -176,7 +176,7 @@ static func _setup(t) -> void:
 	var states := _states(d)
 	t.check(states == [Need.NEED, Need.NEED, Need.NEED, Need.NEED] and d.believers.is_empty(), "all four begin in need")
 	t.check(_labels(d).has("WATCHING") and _labels(d).has("WANTS A SIGN") and _labels(d).has("DOOR - WATCHED"), "tags: the guards WATCHING, the doubters WANTS A SIGN, the door watched (%s)" % [_labels(d)])
-	t.check(d.hint_phases() == PackedStringArray(["needs", "watched", "waiting", "praying", "below", "report"]) and d.hint_phase() == "needs", "hint phases listed; the night begins in needs")
+	t.check(d.hint_phases() == PackedStringArray(["needs", "guarded", "waiting", "praying", "below", "report"]) and d.hint_phase() == "needs", "hint phases listed; the night begins in needs")
 	_done(s)
 
 
@@ -314,7 +314,7 @@ static func _flow(t) -> void:
 	phases[d.hint_phase()] = true
 	var tag := _tag(d, "GOES TO THE WELL")
 	t.check(d.state_of(d.doubters[0]) == Need.READY and tag != null and tag.edge, "answered, he goes to the well: tagged and pointed at from the edge")
-	t.check(d.hint_phase() == "watched", "ready and walking in under the guards' eyes: the phase is watched (%s)" % d.hint_phase())
+	t.check(d.hint_phase() == "guarded", "ready and walking in under the guards' eyes: the phase is guarded (%s)" % d.hint_phase())
 	_until(s, 20.0, func() -> bool: return d.state_of(d.doubters[0]) == Need.WAITING and d.state_of(d.doubters[1]) == Need.WAITING)
 	phases[d.hint_phase()] = true
 	t.check(d.state_of(d.doubters[0]) == Need.WAITING and d.state_of(d.doubters[1]) == Need.WAITING, "both wait at the ring's edge while a guard watches (%s)" % [_states(d)])
@@ -343,9 +343,9 @@ static func _flow(t) -> void:
 	t.check(d.believers.size() == 2 and d.state_of(d.doubters[0]) == Need.BELIEVER and d.state_of(d.doubters[1]) == Need.BELIEVER and s.banners.has("2 BELIEVE"),
 		"the guards look away: they come up Believers (%s)" % [_states(d)])
 	t.check(d.reports_started == 0 and d.hint_phase() == "needs", "nobody saw them go in or come up: no report; the phase falls back to needs")
-	t.check(phases.has("watched") and phases.has("waiting") and phases.has("praying") and phases.has("below"), "the phases ran watched, waiting, praying, below (%s)" % [phases.keys()])
+	t.check(phases.has("guarded") and phases.has("waiting") and phases.has("praying") and phases.has("below"), "the phases ran guarded, waiting, praying, below (%s)" % [phases.keys()])
 	_done(s)
-	# A report outranks everything (hint priority report > below > praying > waiting > watched > needs).
+	# A report outranks everything (hint priority report > below > praying > waiting > guarded > needs).
 	s = _world()
 	d = s.d
 	d._report(d.guards[0], d.temple_door)

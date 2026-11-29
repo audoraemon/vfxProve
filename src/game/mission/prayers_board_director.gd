@@ -736,7 +736,8 @@ func _poor_label(p: Person) -> String:
 	return ""
 
 
-## The hint's phase, the most urgent first: report, below, praying, waiting, watched (answered and walking in under a guard's eyes), else needs.
+## The hint's phase, the most urgent first: report, below, praying, waiting, guarded (answered and walking in under a guard's eyes), else needs.
+## ("guarded", not "watched": the single-star night's "first_prayers.watched" line is a shared key a text file may not reuse.)
 func hint_phase() -> String:
 	for r in reports:
 		if r.is_open() and _alive(r.carrier):
@@ -753,12 +754,12 @@ func hint_phase() -> String:
 			Need.READY:
 				ready = true
 	if ready and door_seen():
-		return "watched"
+		return "guarded"
 	return "needs"
 
 
 func hint_phases() -> PackedStringArray:
-	return PackedStringArray(["needs", "watched", "waiting", "praying", "below", "report"])
+	return PackedStringArray(["needs", "guarded", "waiting", "praying", "below", "report"])
 
 
 ## The seconds the phase's line counts down: the prayer's, else the next brother's set-off (mission seconds).
@@ -774,5 +775,98 @@ func hint_seconds() -> float:
 	return best if best < INF else 0.0
 
 
-func why_not(_key: String, _at: Vector2) -> String:
+## The why-not banners (design §6; only words, they never act). A cast the town will not read as the player means it:
+## a quiet cast near a doubter is no wonder; a distraction ends before the poor man can cross; a seal does not blind a guard the wonder cannot reach;
+## a kill that takes one of the poor; a lead into a watched door.
+const WHY_NO_SIGN := "NO ONE SEES IT"
+const WHY_LOOK_BACK := "THEY LOOK BACK IN %d"
+const WHY_STILL_WATCHES := "HE STILL WATCHES"
+const WHY_POOR_IN_IT := "THE POOR ARE IN IT"
+const WHY_SEE_THEM := "HE WILL SEE THEM GO IN"
+
+
+## Mission clarity (T3): the banner for a cast of `key` at `at`, or "" when nothing is wrong or it is not sure. Only reads (no RNG, nothing written).
+func why_not(key: String, at: Vector2) -> String:
+	if crowd == null or guards.is_empty() or door == Vector2.INF:
+		return ""
+	var verbs := MissionVerbs.verbs_of(key)
+	var text := _why_poor_in_it(key, at, verbs)
+	if text == "":
+		text = _why_see_them(at, verbs)
+	if text == "":
+		text = _why_still_watches(key, at, verbs)
+	if text == "":
+		text = _why_look_back(key, at)
+	return text if text != "" else _why_no_sign(key, at, verbs)
+
+
+## A kill that reaches one of the poor who can still pray (not one already below the floor).
+func _why_poor_in_it(key: String, at: Vector2, verbs: PackedStringArray) -> String:
+	if not "kill" in verbs:
+		return ""
+	for p in candidates():
+		if _alive(p) and not p.inside and not believers.has(p) and not _lost.has(p) and _may_kill(key, at, p.ground_pos):
+			return WHY_POOR_IN_IT
 	return ""
+
+
+## A lead (a Mind Whisper just sent) that brings one of the poor to the door while a guard keeps the watch. A set-down is only answered and waits, so it says nothing.
+func _why_see_them(at: Vector2, verbs: PackedStringArray) -> String:
+	if not "lead" in verbs:
+		return ""
+	var w := _whispered_at(at)
+	if w == null or not candidates().has(w) or believers.has(w) or not door_seen():
+		return ""
+	return WHY_SEE_THEM if _near_house(w.goal() if w.has_goal() else w.ground_pos, DOOR_REACH) else ""
+
+
+## A seal whose reach takes a guard that keeps the watch while the wonder it makes cannot turn him (he stands beyond LOOK_R of it: only a widened cast does).
+## A seal that does turn him is a wonder and says nothing; a hold takes his post away (held_by_god), so only the seal can still leave him watching.
+func _why_still_watches(key: String, at: Vector2, verbs: PackedStringArray) -> String:
+	if not "seal" in verbs:
+		return ""
+	for g in guards:
+		if guard_watching(g) and _cast_reaches(key, at, g.ground_pos) and g.ground_pos.distance_to(at) > LOOK_R:
+			return WHY_STILL_WATCHES
+	return ""
+
+
+## A wonder that turns every guard who sees the door (each stands within LOOK_R of it) but whose look ends before the nearest poor man ready to go in can reach the door.
+## Asked at the cast, a wonder that lands at once has already turned them (look_left is LOOK): such a guard counts as the one it just turned.
+func _why_look_back(key: String, at: Vector2) -> String:
+	if not WONDERS.has(key):
+		return ""
+	var back := INF
+	for g in guards:
+		if not _alive(g):
+			continue
+		var near := g.ground_pos.distance_to(at) <= LOOK_R
+		if guard_watching(g):
+			if not near:
+				return ""  # one still watches: the door stays seen whatever the look
+			back = minf(back, float(WONDERS[key]) + LOOK)
+		elif look_left(g) > 0.0:
+			back = minf(back, maxf(look_left(g), float(WONDERS[key]) + LOOK) if near else look_left(g))
+	if back == INF:
+		return ""
+	var cross := INF
+	for p in candidates():
+		if _alive(p) and not p.inside and state_of(p) in [Need.READY, Need.WAITING]:
+			cross = minf(cross, maxf(p.ground_pos.distance_to(door) - DOOR_REACH, 0.0) / maxf(p.walk_speed, 0.2))
+	return WHY_LOOK_BACK % roundi(back) if cross < INF and cross > back else ""
+
+
+## A quiet cast meant as a sign: no wonder (not a death, not a wonder's power), aimed within SIGN_R of a doubter who still wants one, and reaching no one of the night.
+func _why_no_sign(key: String, at: Vector2, verbs: PackedStringArray) -> String:
+	if WONDERS.has(key) or "kill" in verbs or not PowerBook.is_quiet(key):
+		return ""
+	var near := false
+	for d in doubters:
+		if state_of(d) == Need.NEED and not d.inside and d.ground_pos.distance_to(at) <= SIGN_R:
+			near = true
+	if not near:
+		return ""
+	for p in candidates() + guards + brothers:
+		if _alive(p) and _cast_reaches(key, at, p.ground_pos):
+			return ""
+	return WHY_NO_SIGN

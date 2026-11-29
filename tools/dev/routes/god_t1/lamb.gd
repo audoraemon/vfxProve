@@ -667,7 +667,7 @@ const B_SIDE := 0
 ## A kill or a loud blow is made this much farther than BOLT_REACH (plus its own reach) from him while he would bolt into a watched way.
 const B_BOLT_MARGIN := 0.8
 ## Once a way is clear, a patrol is worked when its meeting with his road lies within this many units of road of him.
-const B_LEAD := 12.0
+const B_LEAD := 8.0
 ## A patrol is worked when its beat passes this near his road (his halt looks SIGHT + 1 = 3.5 ahead, and a patrol walks a ring about its beat).
 const B_BEAT_NEAR := 4.6
 ## Dominion: the investigator is whispered off when he is within this of the acolyte (or the acolyte is afoot and he is within B_INV_AFOOT).

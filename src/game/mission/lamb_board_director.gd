@@ -814,7 +814,7 @@ func tags() -> Array[MapTag]:
 	if held and _alive(seizer):
 		out.append(MapTag.person((seizer as Person), MARK_WATCHED, "TAKING HIM BACK", true))
 		out.append(MapTag.place(return_to, MARK_WATCHED, return_label))
-	if _alive(investigator) and investigator != seizer and not investigator.inside:
+	if _inv_after_him() and investigator != seizer and not investigator.inside:
 		var eta := catch_eta() if _inv_pursuing else find_eta()
 		var words := "CATCHES HIM IN " if _inv_pursuing else "FINDS HIM IN "
 		out.append(MapTag.person(investigator, MARK_WATCHED, "INVESTIGATOR" if eta == INF else "INVESTIGATOR - %s%s" % [words, UiTheme.clock(eta)], true))
@@ -830,13 +830,18 @@ func tags() -> Array[MapTag]:
 	return out
 
 
+## Whether the investigator is still after him: alive and not sent off the map (a banished one is no pursuer).
+func _inv_after_him() -> bool:
+	return _alive(investigator) and not is_leaving(investigator)
+
+
 ## The hint's phase: seized, pursued by the investigator, guided by the god, fleeing for a way, or hidden.
 func hint_phase() -> String:
 	if escaped or taken or not _alive(charge):
 		return ""
 	if held:
 		return "seized"
-	if _inv_pursuing and _alive(investigator):
+	if _inv_pursuing and _inv_after_him():
 		return "pursued"
 	if state == State.GUIDED:
 		return "guided"
@@ -856,7 +861,7 @@ func hint_seconds() -> float:
 			var e := find_eta()
 			return e if e < INF else 0.0
 		"pursued":
-			var e := catch_eta()
+			var e := catch_eta() if _inv_after_him() else INF
 			return e if e < INF else 0.0
 	return 0.0
 

@@ -1,13 +1,23 @@
 class_name LambText
 extends RefCounted
-## The Lost Lamb's board-night text (Tier 1 rework, groundwork G2). Keys are new ones ("lost_lamb.hidden", ...), so the single-star lines in
-## MissionHints.LINES and MissionSteps.STEPS never move. Read through MissionText only. L1's minimal lines; task L2 does the clarity work.
+## The Lost Lamb's board-night text (Tier 1 rework, groundwork G2; design §6, plan L-R2, L-R14). Keys are new ones ("lost_lamb.hidden", ...), so the single-star
+## lines in MissionHints.LINES and MissionSteps.STEPS never move. Read through MissionText only. Verbs only, never a power's name; every hint names verbs of
+## at least three playstyles. The board's five steps are under "lost_lamb.board": MissionSteps.board_steps() reads them on a board night only (the
+## phases hidden, fleeing, pursued, guided, seized: never the single-star ones), so the single-star mission keeps its six steps.
 
-const STEPS := {}
+const STEPS := {
+	"lost_lamb.board": [
+		{"t": "Clear a gate for him", "ph": ["hidden"], "c": "s"},
+		{"t": "Keep his road clear (red)", "ph": ["fleeing"]},
+		{"t": "Stop the investigator (red)", "ph": ["pursued"], "c": "s"},
+		{"t": "Lead or banish him out (blue)", "ph": ["guided"]},
+		{"t": "Kill or hold his captor (red)", "ph": ["seized"]},
+	],
+}
 const LINES := {
-	"lost_lamb.hidden": "He (blue) leaves by a gate no soldier (red) watches. Kill, banish or confuse a warden; seal or kill the searcher. Found in {n} s.",
+	"lost_lamb.hidden": "He (blue) leaves by a gate no warden (red) watches. Kill, banish or confuse a warden; seal or kill the searcher. Found in {n} s.",
 	"lost_lamb.fleeing": "He runs for the gate. Kill, hold, banish or lure the soldiers (red) on his road.",
 	"lost_lamb.pursued": "The investigator (red) catches him in {n} s. Kill, seal or banish him, or lead him away.",
 	"lost_lamb.guided": "He waits where you left him. Lead or banish him to a clear gate (green), or kill or hold the soldiers (red) near.",
-	"lost_lamb.seized": "He is caught. Kill, hold or banish the soldier taking him (red), or lead him off, before the Temple.",
+	"lost_lamb.seized": "He is caught. Kill, hold or confuse the soldier taking him (red) before the Temple.",
 }

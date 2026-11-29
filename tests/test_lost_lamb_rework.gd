@@ -38,6 +38,9 @@ static func run(t) -> void:
 	_investigator_doing_nothing(t)
 	_investigator_pursues(t)
 	_text(t)
+	_steps(t)
+	_why_nots(t)
+	verb_proofs(t, func(ok: bool, phase: String, verb: String, msg: String) -> void: t.check(ok, "%s/%s: %s" % [phase, verb, msg]))
 	_read_only(t)
 	_report(t)
 	Person.frame_no = -1
@@ -562,6 +565,220 @@ static func _text(t) -> void:
 		elif MissionPlaystyles.in_text(MissionHints.line("lost_lamb", ph)).size() < MissionPlaystyles.MIN_STYLES:
 			thin.append(ph)
 	t.check(missing.is_empty() and thin.is_empty(), "every board phase has a line of three playstyles (missing %s, thin %s)" % [missing, thin])
+
+
+# --- the verbs the board's steps and hints name (ClarityKit coverage; tests/test_clarity_escort.gd reads them) -------------------------------
+
+## The world with the Side Gate CLEAR and the acolyte set out, a soldier on his road in sight: he is HALTED ("waits: patrol ahead"). Returns the soldier.
+## The law a Seal lays (NoLeaveFx._seal(): a LawZone NO_LEAVING of RADIUS on the crowd), laid at `at`.
+static func _seal_at(s: Dictionary, at: Vector2) -> LawZone:
+	var law := LawZone.circle(at, NoLeaveFx.RADIUS, [LawZone.NO_LEAVING], 60.0)
+	(s.crowd as Crowd).add_law(law)
+	return law
+
+
+static func _halted_world(s: Dictionary) -> Person:
+	var d: LambBoardDirector = s.d
+	_set_out(s)
+	var blocker := (d.patrols[0] as Array)[0] as Person
+	d._forgot.erase(blocker.get_instance_id())
+	Kit.arrive(blocker, _along(s, d.charge.ground_pos, d.ways[SIDE].out, 4.5))
+	blocker.stay_left = 1000.0
+	_run(s, 1.0, false)
+	return blocker
+
+
+## Every verb a board step or hint names, landed on the very target the copy names through the game's own entry points (ClarityKit.apply / cast_real), and
+## the rule that counts it: `prove.call(ok, phase, verb, message)` for each. Phases: hidden, fleeing, pursued, guided, seized.
+static func verb_proofs(t, prove: Callable) -> void:
+	var S := LambBoardDirector.State
+	# hidden: a way is made CLEAR for him: kill, banish or confuse a warden; seal or kill the searcher.
+	var s := _world()
+	var d: LambBoardDirector = s.d
+	var w := _warden(d, SIDE)
+	ClarityKit.apply(s, "kill", w)
+	_run(s, 0.6)
+	prove.call(not w.is_alive() and d.way_clear(SIDE), "hidden", "kill", "the Side warden dead: the Side Gate is CLEAR")
+	ClarityKit.done(s)
+	s = _world()
+	d = s.d
+	w = _warden(d, SIDE)
+	ClarityKit.apply(s, "banish", w)
+	Kit.arrive(w, Vector2(20.0, 9.0))  # past the east wall, off the road
+	_run(s, 0.3)
+	prove.call(d.is_leaving(w) and d.way_clear(SIDE), "hidden", "banish", "the warden set down outside the walls is sent off: the Side Gate is CLEAR")
+	ClarityKit.done(s)
+	s = _world()
+	d = s.d
+	w = _warden(d, SIDE)
+	ClarityKit.apply(s, "confuse", w)
+	_run(s, 0.3)
+	prove.call(d._forgotten(w) and d.way_clear(SIDE), "hidden", "confuse", "the warden confused at his post forgets the watch: the Side Gate is CLEAR")
+	ClarityKit.done(s)
+	s = _world()
+	d = s.d
+	var inv := d.investigator
+	var home := inv.ground_pos
+	var law := _seal_at(s, home)
+	_run(s, 0.5)
+	var held_in := law.members.has(inv)
+	_run(s, 12.0)
+	prove.call(held_in and inv.ground_pos.distance_to(home) <= NoLeaveFx.RADIUS + 0.5 and not d.held, "hidden", "seal",
+		"a seal on the searcher: he cannot leave the circle (bound %s, %.1f from where he stood)" % [held_in, inv.ground_pos.distance_to(home)])
+	ClarityKit.done(s)
+	s = _world()
+	d = s.d
+	inv = d.investigator
+	var eta := d.find_eta()
+	ClarityKit.apply(s, "kill", inv)
+	_run(s, 0.6)
+	prove.call(eta < INF and not inv.is_alive() and d.find_eta() == INF and d.hint_seconds() == 0.0, "hidden", "kill", "the searcher dead: there is nothing left to find him")
+	ClarityKit.done(s)
+	# fleeing: a soldier on his road halts him; kill, hold, banish or lure the soldier and he goes on.
+	for verb: String in ["kill", "hold", "banish", "lure"]:
+		s = _world()
+		d = s.d
+		var blocker := _halted_world(s)
+		var was_halted: bool = d.state == S.HALTED
+		s["light"] = blocker.ground_pos + (blocker.ground_pos - d.charge.ground_pos).normalized() * 2.0  # the light on his far side: he is not drawn
+		ClarityKit.apply(s, verb, blocker)
+		if verb == "banish":
+			Kit.arrive(blocker, Vector2(20.0, 9.0))
+		_run(s, 1.0, false)
+		prove.call(was_halted and bool(s.get("took", true)) and d.state in [S.SETTING_OUT, S.BOLTING] and not d.held, "fleeing", verb,
+			"%s lands on the soldier on his road: halted before, on his way after (%s)" % [verb, S.keys()[d.state]])
+		ClarityKit.done(s)
+	# pursued: the investigator after him: kill, seal or banish him; or lead the acolyte away.
+	for verb: String in ["kill", "banish"]:
+		s = _world()
+		d = s.d
+		ClarityKit.apply(s, "kill", _warden(d, SIDE))
+		_run(s, 2.0)
+		inv = d.investigator
+		_blind_but(d, [inv])
+		var pursued: bool = d.hint_phase() == "pursued" and d.catch_eta() < INF
+		ClarityKit.apply(s, verb, inv)
+		if verb == "banish":
+			Kit.arrive(inv, Vector2(20.0, 9.0))
+		_run(s, 0.6)
+		var gone: bool = (not inv.is_alive()) if verb == "kill" else d.is_leaving(inv)
+		prove.call(pursued and gone and d.hint_phase() != "pursued", "pursued", verb,
+			"%s on the investigator: no more pursuit (phase %s)" % [verb, d.hint_phase()])
+		ClarityKit.done(s)
+	s = _world()
+	d = s.d
+	ClarityKit.apply(s, "kill", _warden(d, SIDE))
+	_run(s, 2.0)
+	inv = d.investigator
+	var spot := inv.ground_pos
+	var pursued_now: bool = d.hint_phase() == "pursued"
+	_blind_but(d, [inv])
+	law = _seal_at(s, spot)
+	_run(s, 0.5)
+	var bound_in := law.members.has(inv)
+	_run(s, 10.0)
+	prove.call(pursued_now and bound_in and inv.ground_pos.distance_to(spot) <= NoLeaveFx.RADIUS + 0.5 and not d.held, "pursued", "seal",
+		"a seal on the investigator: he cannot follow (bound %s, %.1f from the circle's heart, seized %s)" % [bound_in, inv.ground_pos.distance_to(spot), d.held])
+	ClarityKit.done(s)
+	s = _world()
+	d = s.d
+	ClarityKit.apply(s, "kill", _warden(d, SIDE))
+	_run(s, 2.0)
+	var p := d.charge
+	s["to"] = p.ground_pos + Vector2(0.5, 0.0)
+	ClarityKit.apply(s, "lead", p)
+	_run(s, 0.6)
+	prove.call(bool(s.took) and d.state == S.GUIDED and p.mind == Person.Mind.WHISPERED, "pursued", "lead", "a whisper on him leads him away: guided (%s)" % S.keys()[d.state])
+	ClarityKit.done(s)
+	# guided: he waits where the god left him: lead or banish him to a clear gate; kill or hold the soldiers near.
+	s = _world()
+	d = s.d
+	ClarityKit.apply(s, "kill", _warden(d, SIDE))
+	_blind_but(d)
+	p = d.charge
+	s["to"] = p.ground_pos + Vector2(0.5, 0.0)
+	ClarityKit.apply(s, "lead", p)
+	_run(s, 0.6)
+	prove.call(bool(s.took) and d.state == S.GUIDED and d.way_clear(SIDE), "guided", "lead", "a whisper on him: he waits where it leaves him (%s), a gate CLEAR" % S.keys()[d.state])
+	ClarityKit.done(s)
+	s = _world()
+	d = s.d
+	ClarityKit.apply(s, "kill", _warden(d, SIDE))
+	_blind_but(d)
+	_run(s, 0.3, false)
+	ClarityKit.apply(s, "banish", d.charge)
+	Kit.arrive(d.charge, d.ways[SIDE].out + Vector2(-1.0, 0.0))
+	_run(s, 0.6, false)
+	prove.call(d.escaped and (s.rules as Rules).won, "guided", "banish", "set down within reach of a CLEAR gate's way out he is out")
+	ClarityKit.done(s)
+	for verb: String in ["kill", "hold"]:
+		s = _world()
+		d = s.d
+		_blind_but(d)
+		p = d.charge
+		s["to"] = p.ground_pos + Vector2(0.5, 0.0)
+		ClarityKit.apply(s, "lead", p)
+		_run(s, 0.3, false)
+		var near := (d.patrols[0] as Array)[0] as Person
+		d._forgot.erase(near.get_instance_id())
+		Kit.arrive(near, p.ground_pos + Vector2(1.0, 0.0))
+		near.inside = false
+		near.stay_left = 1000.0
+		var before := d._seen_by(d.charges[0]) == near
+		ClarityKit.apply(s, verb, near)
+		var after := d._seen_by(d.charges[0]) != near
+		prove.call(before and after and bool(s.get("took", true)), "guided", verb, "%s lands on the soldier beside him: seen before %s, after %s" % [verb, before, not after])
+		ClarityKit.done(s)
+	# seized: kill, hold or confuse the soldier taking him (a banished captor keeps marching him: not named; a whisper on a held man is refused: FREE HIM FIRST).
+	for verb: String in ["kill", "hold", "confuse"]:
+		s = _world()
+		d = s.d
+		var by := (d.patrols[1] as Array)[0] as Person
+		d._seize(d.charges[0], by)
+		var held_before: bool = d.held and d.seizer == by and d.hint_phase() == "seized"
+		ClarityKit.apply(s, verb, by)
+		_run(s, 2.0 * EscortDirector.TICK + 0.5, false)
+		prove.call(held_before and not d.held, "seized", verb, "%s lands on his captor: held %s, then free %s" % [verb, held_before, not d.held])
+		ClarityKit.done(s)
+
+
+## The board's five steps: one per phase, each at most MAX_LABEL characters; read on a board night only (the single-star mission keeps its six).
+static func _steps(t) -> void:
+	var board := MissionSteps.board_steps("lost_lamb")
+	var d := LambBoardDirector.new()
+	var every := true
+	var long := PackedStringArray()
+	for ph in d.hint_phases():
+		var i := MissionSteps.index_for(board, ph)
+		every = every and i >= 0 and MissionSteps._claims(board[i], ph)
+	for step: Dictionary in board:
+		if String(step["t"]).length() > MissionSteps.MAX_LABEL:
+			long.append(step["t"])
+	t.check(board.size() == 5 and every and long.is_empty(), "five board steps, one for each phase, each short enough (%s)" % [long])
+	var old := MissionBook.lost_lamb()
+	var board_def := TierBook.board("lost_lamb")
+	t.check(MissionSteps.night_steps(board_def) == board and MissionSteps.night_steps(old) == MissionSteps.steps("lost_lamb") and MissionSteps.steps("lost_lamb").size() == 6,
+		"the board night reads the board's steps; the single-star Lost Lamb keeps its six")
+	var plate := true
+	for ph in d.hint_phases():
+		plate = plate and Hud.hint_lines(MissionHints.filled(MissionHints.line("lost_lamb", ph), 999.0)).size() <= Hud.HINT_LINES
+	t.check(plate, "every board hint fits the plate with its seconds at 999")
+
+
+## The why-not banners (read-only, no RNG): a seal on a watcher, a spark on one, a kill reaching him, a lead on him while he is held.
+static func _why_nots(t) -> void:
+	var s := _world()
+	var d: LambBoardDirector = s.d
+	var w := _warden(d, SIDE)
+	t.check(d.why_not("noleave", w.ground_pos) == "HE STILL SEES", "a seal on a warden on watch: HE STILL SEES (%s)" % d.why_not("noleave", w.ground_pos))
+	t.check(d.why_not("ember", w.ground_pos) == MissionDirector.BURN_BANNER, "a spark on a warden: the burn banner (%s)" % d.why_not("ember", w.ground_pos))
+	t.check(d.why_not("doom", d.charge.ground_pos) == "DO NOT KILL", "a kill reaching him: DO NOT KILL (%s)" % d.why_not("doom", d.charge.ground_pos))
+	t.check(d.why_not("doom", w.ground_pos) == "", "a kill on a warden says nothing")
+	var by := (d.patrols[1] as Array)[0] as Person
+	d._seize(d.charges[0], by)
+	t.check(d.why_not("whisper", d.charge.ground_pos) == "HE IS HELD - FREE HIM FIRST", "a lead on him while he is held: FREE HIM FIRST (%s)" % d.why_not("whisper", d.charge.ground_pos))
+	ClarityKit.assert_read_only(t, s, "lost_lamb board (held)")
+	ClarityKit.done(s)
 
 
 static func _read_only(t) -> void:

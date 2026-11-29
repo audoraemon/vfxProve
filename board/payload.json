@@ -7,16 +7,36 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release\n**12** in progress · **30** to do · **192** done\n**7** active branches besides Develop-Main\n\n**Since the last update** (<t:1795907627:f>)\n• New: Menu sounds: modern and god-themed",
+     "description": "**v0.12** is the latest release\n**11** in progress · **30** to do · **193** done\n**11** active branches besides Develop-Main\n\n**Since the last update** (<t:1795911557:f>)\n• Done: Tier 1 rework: shared groundwork\n• New: Tier 1 rework: the four missions",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-11-29T06:13:47+07:00"
+     "timestamp": "2026-11-29T07:19:17+07:00"
+    },
+    {
+     "title": "feat/t1-harvest",
+     "description": "14 commits not in Develop-Main · last commit yesterday · local only\n> docs: groundwork A fix round note and report\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "feat/t1-lamb",
+     "description": "14 commits not in Develop-Main · last commit yesterday · local only\n> docs: groundwork A fix round note and report\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "feat/t1-prayers",
+     "description": "14 commits not in Develop-Main · last commit yesterday · local only\n> docs: groundwork A fix round note and report\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "feat/t1-tribute",
+     "description": "14 commits not in Develop-Main · last commit yesterday · local only\n> docs: groundwork A fix round note and report\n\n_No Ledger task points at this branch._",
+     "color": 5016537
     },
     {
      "title": "feat/tier1-groundwork",
-     "description": "14 commits not in Develop-Main · last commit yesterday · local only\n> docs: groundwork A fix round note and report\n\n**In progress** (1)\n• Tier 1 rework: shared groundwork",
+     "description": "14 commits not in Develop-Main · last commit yesterday · local only\n> docs: groundwork A fix round note and report\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
@@ -38,7 +58,14 @@
      "title": "god/dominion-t3-old",
      "description": "2 commits not in Develop-Main · last commit 23 days ago · local only\n> feat: Dominion's Tier 3 -- Clear Mind and Saint or Sinner\n\n_No Ledger task points at this branch._",
      "color": 7041664
-    },
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
     {
      "title": "fix/evac-recalm",
      "description": "1 commit not in Develop-Main · last commit 51 days ago · local only\n> fix: citizens who drop back to calm during an evacuation flee again\n\n**In progress** (1)\n• Fix: citizens who drop back to calm during an evacuation flee again — **needs you** _(quiet since 10-09)_",
@@ -56,7 +83,7 @@
     },
     {
      "title": "Recently done",
-     "description": "• Menu sounds: modern and god-themed _(11-29)_\n• Tier 1 rework: designs for the other four missions _(11-28)_\n• Play test The Warning rework _(11-28)_\n• Mission rework: The Warning _(11-28)_\n• Wish clarity: how to grant each wish _(11-28)_\n• Skill Tree panel fixes (Discord bug: level text out of place) _(11-28)_\n• Veil frame-rate bench on a quiet machine _(11-28)_\n• God's Chamber (hub replacement) _(11-28)_",
+     "description": "• Tier 1 rework: shared groundwork _(11-29)_\n• Menu sounds: modern and god-themed _(11-29)_\n• Tier 1 rework: designs for the other four missions _(11-28)_\n• Play test The Warning rework _(11-28)_\n• Mission rework: The Warning _(11-28)_\n• Wish clarity: how to grant each wish _(11-28)_\n• Skill Tree panel fixes (Discord bug: level text out of place) _(11-28)_\n• Veil frame-rate bench on a quiet machine _(11-28)_",
      "color": 10185686
     }
    ]

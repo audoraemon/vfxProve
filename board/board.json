@@ -1,10 +1,11 @@
 {
- "hash": "5e9a8562c1f0b6bb",
- "updated": "2026-11-29T06:13:47+07:00",
+ "hash": "9533ffbf2c97e172",
+ "updated": "2026-11-29T07:19:17+07:00",
  "changes": {
-  "date": "<t:1795907627:f>",
+  "date": "<t:1795911557:f>",
   "items": [
-   "New: Menu sounds: modern and god-themed"
+   "Done: Tier 1 rework: shared groundwork",
+   "New: Tier 1 rework: the four missions"
   ]
  },
  "snapshot": {
@@ -1347,13 +1348,23 @@
    },
    "tier1-groundwork": {
     "title": "Tier 1 rework: shared groundwork",
-    "status": "doing",
+    "status": "done",
     "area": "Design",
     "version": "v0.12",
     "needs_you": false,
     "branch": "feat/tier1-groundwork",
-    "updated": "2026-11-28",
+    "updated": "2026-11-29",
     "order": 923
+   },
+   "tier1-missions": {
+    "title": "Tier 1 rework: the four missions",
+    "status": "planned",
+    "area": "Missions",
+    "version": "v0.12",
+    "needs_you": true,
+    "branch": "feat/t1-harvest, feat/t1-tribute, feat/t1-lamb, feat/t1-prayers",
+    "updated": "2026-11-29",
+    "order": 924
    },
    "tier1-rework-designs": {
     "title": "Tier 1 rework: designs for the other four missions",
@@ -2137,6 +2148,38 @@
    }
   },
   "branches": [
+   {
+    "name": "feat/t1-harvest",
+    "ahead": 14,
+    "behind": 3,
+    "date": "2026-11-28",
+    "subject": "docs: groundwork A fix round note and report",
+    "pushed": false
+   },
+   {
+    "name": "feat/t1-lamb",
+    "ahead": 14,
+    "behind": 3,
+    "date": "2026-11-28",
+    "subject": "docs: groundwork A fix round note and report",
+    "pushed": false
+   },
+   {
+    "name": "feat/t1-prayers",
+    "ahead": 14,
+    "behind": 3,
+    "date": "2026-11-28",
+    "subject": "docs: groundwork A fix round note and report",
+    "pushed": false
+   },
+   {
+    "name": "feat/t1-tribute",
+    "ahead": 14,
+    "behind": 3,
+    "date": "2026-11-28",
+    "subject": "docs: groundwork A fix round note and report",
+    "pushed": false
+   },
    {
     "name": "feat/tier1-groundwork",
     "ahead": 14,

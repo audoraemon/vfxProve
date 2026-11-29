@@ -6,9 +6,9 @@ god_ruin_warning_none_3	--scenario=warning --case=none --board --god=ruin:1 --se
 god_ruin_warning_play_1	--scenario=warning --case=play --board --god=ruin:1 --seed=1	-556361629
 god_ruin_warning_play_2	--scenario=warning --case=play --board --god=ruin:1 --seed=2	-967412228
 god_ruin_warning_play_3	--scenario=warning --case=play --board --god=ruin:1 --seed=3	-743762826
-god_death_warning_play_1	--scenario=warning --case=play --board --god=death:1 --seed=1	849743447
-god_death_warning_play_2	--scenario=warning --case=play --board --god=death:1 --seed=2	-388904764
-god_death_warning_play_3	--scenario=warning --case=play --board --god=death:1 --seed=3	-656948787
+god_death_warning_play_1	--scenario=warning --case=play --board --god=death:1 --seed=1	-641665668
+god_death_warning_play_2	--scenario=warning --case=play --board --god=death:1 --seed=2	-352500617
+god_death_warning_play_3	--scenario=warning --case=play --board --god=death:1 --seed=3	-781859729
 god_veil_warning_play_1	--scenario=warning --case=play --board --god=veil:1 --seed=1	-814671579
 god_veil_warning_play_2	--scenario=warning --case=play --board --god=veil:1 --seed=2	-183633330
 god_veil_warning_play_3	--scenario=warning --case=play --board --god=veil:1 --seed=3	-246291723

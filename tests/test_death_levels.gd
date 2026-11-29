@@ -10,8 +10,9 @@ const KEYS := ["deathmark", "raise", "pestilence", "gravecall", "guise", "walker
 
 ## DS's tables: key -> stat -> the five levels (index 0 = level 1). "cooldown" is the row field; the Tier 5 pair has none (once a descent).
 const DS := {
-	"deathmark": {"MARK_TIME": [10.0, 9.5, 9.0, 8.5, 8.0], "GAWKERS": [8, 9, 10, 11, 12], "LOOK_R": [4.0, 4.25, 4.5, 4.75, 5.0],
-		"cooldown": [20.0, 19.0, 18.0, 17.0, 16.0]},
+	# The Death Mark adjustment (2026-11-28): 4.5 s to death and a 2 s cooldown at every level; levels 2-4 pass the mark on.
+	"deathmark": {"MARK_TIME": [4.5, 4.5, 4.5, 4.5, 4.5], "LEAPS": [0, 1, 2, 3, 3], "GAWKERS": [8, 9, 10, 11, 12],
+		"LOOK_R": [4.0, 4.25, 4.5, 4.75, 5.0], "cooldown": [2.0, 2.0, 2.0, 2.0, 2.0]},
 	"raise": {"ZOMBIE_LIFE": [30.0, 32.0, 34.0, 36.0, 38.0], "CHAIN": [3, 3, 4, 4, 5], "SPIRIT_LIFE": [20.0, 21.0, 22.0, 23.0, 24.0],
 		"cooldown": [25.0, 24.0, 23.0, 22.0, 21.0]},
 	"pestilence": {"INFECT_MAX": [3, 3, 4, 4, 5], "INFECT_R": [1.2, 1.3, 1.4, 1.5, 1.6], "cooldown": [48.0, 46.0, 44.0, 42.0, 40.0]},
@@ -38,7 +39,7 @@ const DS_MIGHT := {
 }
 ## The twist texts: the tree's level column words them, so they must fit its detail line.
 const TWISTS := {
-	"deathmark": "The Wake: the body rises as a zombie", "raise": "Body and Soul: each half brings the other",
+	"deathmark": "The Wake: the last body rises as a zombie", "raise": "Body and Soul: each half brings the other",
 	"pestilence": "Foul Dead: its dead breathe plague 15 s", "gravecall": "Swelling Host: those who die there haunt too",
 	"guise": "Deathless: a hidden one falls, then rises", "walker": "Borrowed Life: victims leave no body",
 	"gatebelow": "Graves Answer: graves drag the living down", "pale": "The Pall Grows: each death widens the grey",
@@ -46,7 +47,7 @@ const TWISTS := {
 }
 ## The consts a table's level 1 must equal, with their type: key -> stat -> the effect's own number.
 const BASE := {
-	"deathmark": {"MARK_TIME": DeathMarkFx.MARK_TIME, "GAWKERS": DeathMarkFx.GAWKERS, "LOOK_R": DeathMarkFx.LOOK_R},
+	"deathmark": {"MARK_TIME": DeathMarkFx.MARK_TIME, "LEAPS": DeathMarkFx.LEAPS, "GAWKERS": DeathMarkFx.GAWKERS, "LOOK_R": DeathMarkFx.LOOK_R},
 	"raise": {"ZOMBIE_LIFE": RaiseTheDeadFx.ZOMBIE_LIFE, "CHAIN": RaiseTheDeadFx.CHAIN, "SPIRIT_LIFE": RaiseTheDeadFx.SPIRIT_LIFE},
 	"pestilence": {"INFECT_MAX": PestilenceFx.INFECT_MAX, "INFECT_R": PestilenceFx.INFECT_R},
 	"gravecall": {"SPIRITS": GravecallFx.SPIRITS, "HAUNT": GravecallFx.HAUNT, "FREEZE": GravecallFx.FREEZE},
@@ -59,7 +60,7 @@ const BASE := {
 	"gravetide": {"GIANT_LIFE": GraveTideFx.GIANT_LIFE, "GIANT_BLOWS": GraveTideFx.GIANT_BLOWS, "SLAM_R": GraveTideFx.SLAM_R,
 		"SLAM_WRECK": GraveTideFx.SLAM_WRECK},
 }
-const INT_STATS := ["MOST", "CHAIN", "INFECT_MAX", "SPIRITS", "KILLS_MOST", "GAWKERS", "HORDE_KILLS", "GIANT_BLOWS", "WRAITH_TOUCHES"]
+const INT_STATS := ["MOST", "LEAPS", "CHAIN", "INFECT_MAX", "SPIRITS", "KILLS_MOST", "GAWKERS", "HORDE_KILLS", "GIANT_BLOWS", "WRAITH_TOUCHES"]
 
 
 static func run(t) -> void:
@@ -173,8 +174,8 @@ static func _cooldown_at_level(t) -> void:
 		return null
 	rules.levels = {"deathmark": 3, "pestilence": 5}
 	rules.cast(0, Vector2(10, 10), {})
-	t.check(is_equal_approx(rules.cooldown_left(0), 18.0) and is_equal_approx(rules.cooldown_of(0), 18.0),
-		"levels {deathmark 3}: a Death Mark casts into 18 s (%s)" % rules.cooldown_left(0))
+	t.check(is_equal_approx(rules.cooldown_left(0), 2.0) and is_equal_approx(rules.cooldown_of(0), 2.0),
+		"levels {deathmark 3}: a Death Mark casts into its 2 s (%s)" % rules.cooldown_left(0))
 	rules.cast(1, Vector2(10, 10), {})
 	t.check(is_equal_approx(rules.cooldown_of(1), 40.0) and is_equal_approx(rules.cooldown_left(1), 40.0),
 		"levels {pestilence 5}: a Pestilence cast waits 40 s (%s)" % rules.cooldown_left(1))
@@ -191,13 +192,13 @@ static func _cast_reads_level3(t) -> void:
 	var at := _spot(made, 0)
 	var next := 0
 
-	# Death Mark: 9 s to death, ten gawkers from 4.5 away (8, 4 at level 1).
+	# Death Mark: 4.5 s to death, two leaps, ten gawkers from 4.5 away (no leap, 8, 4 at level 1).
 	var victim := _put(made, next, at)
 	next += 1
 	var mark: DeathMarkFx = FxTimeline.cast(DeathMarkFx, ctx, at, {"level": 3}) as DeathMarkFx
-	t.check(mark.marked == victim and is_equal_approx(mark.lv_mark_time, 9.0) and mark.lv_gawkers == 10 and is_equal_approx(mark.lv_look_r, 4.5)
-		and is_equal_approx(mark.duration, 9.0 + DummyEnemy.BODY_HOLD),
-		"Death Mark level 3: 9 s, 10 gawkers, drawn from 4.5 (%s, %s, %s)" % [mark.lv_mark_time, mark.lv_gawkers, mark.lv_look_r])
+	t.check(mark.marked == victim and is_equal_approx(mark.lv_mark_time, 4.5) and mark.lv_leaps == 2 and mark.lv_gawkers == 10
+		and is_equal_approx(mark.lv_look_r, 4.5) and is_equal_approx(mark.duration, 4.5 + DummyEnemy.BODY_HOLD),
+		"Death Mark level 3: 4.5 s, 2 leaps, 10 gawkers, drawn from 4.5 (%s, %s, %s, %s)" % [mark.lv_mark_time, mark.lv_leaps, mark.lv_gawkers, mark.lv_look_r])
 	mark.free()
 	victim.statuses.erase(&"frail")
 	victim.statuses.erase(&"slow")
@@ -205,7 +206,7 @@ static func _cast_reads_level3(t) -> void:
 	var one := _put(made, next, at1)
 	next += 1
 	var mark1: DeathMarkFx = FxTimeline.cast(DeathMarkFx, ctx, at1, {}) as DeathMarkFx
-	t.check(mark1.marked == one and mark1.lv_mark_time == DeathMarkFx.MARK_TIME and mark1.lv_gawkers == DeathMarkFx.GAWKERS
+	t.check(mark1.marked == one and mark1.lv_mark_time == DeathMarkFx.MARK_TIME and mark1.lv_leaps == DeathMarkFx.LEAPS and mark1.lv_gawkers == DeathMarkFx.GAWKERS
 		and mark1.lv_look_r == DeathMarkFx.LOOK_R, "and level 1 reads the consts")
 	mark1.free()
 	one.statuses.erase(&"frail")

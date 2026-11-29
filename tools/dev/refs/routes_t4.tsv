@@ -1,16 +1,16 @@
 # KAK Tier 4 second routes (v0.11.1 Task 11, fix round R6): the scripted player's loadout-B runs, seeds 1-3. name<TAB>how<TAB>expected (a checksum). Re-recorded for v0.11.2 awareness (Task 5).
-procession_b_play_1	--scenario=feast --path=procession --board --case=play --route=b --seed=1	95038658
-procession_b_play_2	--scenario=feast --path=procession --board --case=play --route=b --seed=2	-836724555
-procession_b_play_3	--scenario=feast --path=procession --board --case=play --route=b --seed=3	-968468763
+procession_b_play_1	--scenario=feast --path=procession --board --case=play --route=b --seed=1	-392859871
+procession_b_play_2	--scenario=feast --path=procession --board --case=play --route=b --seed=2	-522561303
+procession_b_play_3	--scenario=feast --path=procession --board --case=play --route=b --seed=3	-616030370
 bishop_b_play_1	--scenario=bishop --case=play --route=b --seed=1	982551841
 bishop_b_play_2	--scenario=bishop --case=play --route=b --seed=2	170279452
 bishop_b_play_3	--scenario=bishop --case=play --route=b --seed=3	530845182
 armoury_b_play_1	--scenario=armoury --case=play --route=b --seed=1	-262033670
 armoury_b_play_2	--scenario=armoury --case=play --route=b --seed=2	-355506518
 armoury_b_play_3	--scenario=armoury --case=play --route=b --seed=3	-621706836
-sermon_b_play_1	--scenario=sermon --case=play --route=b --seed=1	-598924480
-sermon_b_play_2	--scenario=sermon --case=play --route=b --seed=2	-98670814
-sermon_b_play_3	--scenario=sermon --case=play --route=b --seed=3	-333488406
+sermon_b_play_1	--scenario=sermon --case=play --route=b --seed=1	-980380241
+sermon_b_play_2	--scenario=sermon --case=play --route=b --seed=2	-285689018
+sermon_b_play_3	--scenario=sermon --case=play --route=b --seed=3	-251149859
 relic_b_play_1	--scenario=relic --case=play --route=b --seed=1	-830280057
-relic_b_play_2	--scenario=relic --case=play --route=b --seed=2	-349746345
-relic_b_play_3	--scenario=relic --case=play --route=b --seed=3	-656952239
+relic_b_play_2	--scenario=relic --case=play --route=b --seed=2	-708155142
+relic_b_play_3	--scenario=relic --case=play --route=b --seed=3	-322988118

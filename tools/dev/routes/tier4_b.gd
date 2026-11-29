@@ -350,7 +350,9 @@ static func act_sermon(bc, ctx: Dictionary) -> String:
 		if not crowd.is_bell_lying() and bc._slot_ready(rules, slots, "belllies"):
 			rules.cast(slots.belllies, Places.at(&"bell_tower"), {"mode": "well"})
 			return "the bell lies"
-		if bc._slot_ready(rules, slots, "deathmark"):
+		# (Not twice: a marked man falls within DeathMarkFx.MARK_TIME, and a second mark on him takes the one beside him -- the
+		# 2 s cooldown of the Death Mark adjustment would otherwise recast it every look.)
+		if bc._slot_ready(rules, slots, "deathmark") and not keeper.statuses.has(&"frail"):
 			rules.cast(slots.deathmark, keeper.ground_pos)
 			return "death mark the bellkeeper"
 	for r in d.reports:
@@ -370,12 +372,14 @@ static func act_sermon(bc, ctx: Dictionary) -> String:
 		var pick: Person = null
 		var pick_n := 0
 		for p in unhandled:
+			if p.statuses.has(&"frail"):
+				continue  # marked already: he falls within DeathMarkFx.MARK_TIME (a second mark would take the one beside him)
 			var n := _near_count(crowd, p, SERMON_MARK_ALONE)
 			var sentry := d.sentries_on_guard().has(p)
 			if pick == null or (sentry and not d.sentries_on_guard().has(pick)) or (sentry == d.sentries_on_guard().has(pick) and n < pick_n):
 				pick = p
 				pick_n = n
-		if bc._slot_ready(rules, slots, "deathmark"):
+		if pick != null and bc._slot_ready(rules, slots, "deathmark"):
 			# One with no one by him dies unseen. Until the Death Mark has been ready SERMON_PATIENCE seconds, a player waits for such a moment;
 			# then the one with the fewest by him dies, seen (the Gaze rises).
 			if not memo.has("ready_since"):

@@ -602,7 +602,7 @@ func hint_seconds() -> float:
 func why_not(key: String, at: Vector2) -> String:
 	var verbs := MissionVerbs.verbs_of(key)
 	if "hold" in verbs and key == "belllies":
-		return ""  # a key with modes is judged by the mode it took (I6); in guard mode it seizes the cart (H4)
+		return ""  # silent in every mode: in guard mode it may seize the cart (H4), and why_not() cannot see the mode
 	for i in targets.size():
 		var s := targets[i]
 		if not is_instance_valid(s):
@@ -616,12 +616,14 @@ func why_not(key: String, at: Vector2) -> String:
 		var hits_granary := _reached(key, at, s) and (("burn" in verbs and not guarding(s)) or "strike" in verbs or "rot" in verbs)
 		var near_carter := false
 		for c: Variant in carters.get(s, []):
-			if razed(s) or not _alive(c) or (c as Person).inside:
-				continue  # (a spoiled granary's orphan carter: nothing here is his granary's)
+			if not _alive(c) or (c as Person).inside:
+				continue
 			var p := c as Person
 			if not _cast_reaches(key, at, p.ground_pos):
 				continue
 			near_carter = true
+			if razed(s):
+				return ""  # a spoiled granary's orphan carter: his last sacks may still be lost to it, so say nothing
 			if hits_granary or "banish" in verbs or "seal" in verbs or key in SICKENING or p.sick_left > 0.0 or p.home_sick:
 				return ""  # it counts: the granary, out of the walls, the law's six seconds, or sickness (C8)
 			var watch := men.filter(func(m: Variant) -> bool: return m != c and _kills_near(key, at, [m]))

@@ -9,9 +9,9 @@ festival_b_play_3	--scenario=feast --path=festival --board --case=play --route=b
 bread_b_play_1	--scenario=bread --case=play --route=b --seed=1	-493132847
 bread_b_play_2	--scenario=bread --case=play --route=b --seed=2	-572642515
 bread_b_play_3	--scenario=bread --case=play --route=b --seed=3	-895611874
-prisoner_b_play_1	--scenario=prisoner --case=play --route=b --seed=1	-847053237
-prisoner_b_play_2	--scenario=prisoner --case=play --route=b --seed=2	-226711513
-prisoner_b_play_3	--scenario=prisoner --case=play --route=b --seed=3	-883373227
-hunt_b_play_1	--scenario=hunt --case=play --route=b --seed=1	-381896100
-hunt_b_play_2	--scenario=hunt --case=play --route=b --seed=2	-217765472
-hunt_b_play_3	--scenario=hunt --case=play --route=b --seed=3	513725916
+prisoner_b_play_1	--scenario=prisoner --case=play --route=b --seed=1	-620220805
+prisoner_b_play_2	--scenario=prisoner --case=play --route=b --seed=2	-916176986
+prisoner_b_play_3	--scenario=prisoner --case=play --route=b --seed=3	-85112787
+hunt_b_play_1	--scenario=hunt --case=play --route=b --seed=1	-822291123
+hunt_b_play_2	--scenario=hunt --case=play --route=b --seed=2	-864329975
+hunt_b_play_3	--scenario=hunt --case=play --route=b --seed=3	-92314116

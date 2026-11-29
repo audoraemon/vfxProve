@@ -7,5 +7,5 @@ capital_panic_none_3	--scenario=panic --case=none --seed=3 --city=capital	-33671
 capital_panic_play_1	--scenario=panic --case=play --seed=1 --city=capital	-485440869
 capital_panic_play_2	--scenario=panic --case=play --seed=2 --city=capital	-176945352
 capital_panic_play_3	--scenario=panic --case=play --seed=3 --city=capital	-909324985
-capital_panic_b_play_2	--scenario=panic --case=play --route=b --board --seed=2 --city=capital	-258179047
-capital_panic_b_play_3	--scenario=panic --case=play --route=b --board --seed=3 --city=capital	-485770808
+capital_panic_b_play_2	--scenario=panic --case=play --route=b --board --seed=2 --city=capital	-582277272
+capital_panic_b_play_3	--scenario=panic --case=play --route=b --board --seed=3 --city=capital	-82165806

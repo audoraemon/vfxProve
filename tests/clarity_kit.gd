@@ -13,7 +13,7 @@ const DEFAULT_KEY := {"kill": "doom", "scare": "smite", "lead": "whisper", "lure
 
 ## The tag colours the copy names (LegendPanel's), and how far a tag's colour may be from one (0-255 per channel, Euclidean) to be it.
 const COLOURS := {"gold": LegendPanel.TARGET, "orange": LegendPanel.PLACE, "red": LegendPanel.DANGER, "blue": LegendPanel.CHARGE,
-	"grey": LegendPanel.NOT_YET}
+	"grey": LegendPanel.NOT_YET, "green": LegendPanel.CLEAR}
 const COLOUR_TOLERANCE := 40.0
 
 static var _colour_re: RegEx = null
@@ -409,7 +409,7 @@ static func colour_name(c: Color) -> String:
 ## Each "(gold)", "(orange)", "(red)", "(blue)" or "(grey)" in `text` is the colour of some tag `d` draws now.
 static func colours_ok(t, d: MissionDirector, text: String, label: String) -> void:
 	if _colour_re == null:
-		_colour_re = RegEx.create_from_string("\\((gold|orange|red|blue|grey)\\)")
+		_colour_re = RegEx.create_from_string("\\((gold|orange|red|blue|grey|green)\\)")
 	var drawn := PackedStringArray()
 	for m in d.tags():
 		var n := colour_name(m.color)

@@ -29,6 +29,7 @@ static func run(t) -> void:
 	_stall_detour(t)
 	_stall_hide(t)
 	_fix_round(t)
+	_final_wave(t)
 	_detour_road(t)
 	_bolt(t)
 	_no_clock_bolt(t)
@@ -117,7 +118,7 @@ static func _def(t) -> void:
 		"the single-star Lost Lamb is untouched: its director, its goal, no bonus")
 	t.check(board.goal == "Get the acolyte out by a clear gate" and board.lose.contains("Temple") and board.make_bonuses.is_valid() and not board.bonuses().is_empty(),
 		"the board's words and its shared Unseen reward")
-	t.check(LambBoardDirector.new().hint_phases() == PackedStringArray(["hidden", "fleeing", "pursued", "guided", "seized"])
+	t.check(LambBoardDirector.new().hint_phases() == PackedStringArray(["hidden", "hidden_safe", "fleeing", "pursued", "guided", "seized"])
 		and not LambBoardDirector.new().hint_phases().has("gate"), "the board's phases are its own: no gate, clear, caught or empty")
 
 
@@ -232,9 +233,7 @@ static func _out_of_walls(t) -> void:
 	var sent := [false, false]
 	d.watcher_gone.connect(func(_p: Person) -> void: sent[0] = true)
 	d.left_the_map.connect(func(_p: Person) -> void: sent[1] = true)
-	ClarityKit.apply(s, "banish", w)
-	Kit.arrive(w, Vector2(20.0, 9.0))  # just past the east wall, away from the road off the map
-	_run(s, 0.3)
+	_lift(s, w.ground_pos, Vector2(20.0, 9.0))  # a real Skylift: just past the east wall, away from the road off the map
 	t.check(Walls.outside(w.ground_pos) and d.is_leaving(w) and sent[0] and d.way_clear(SIDE), "set down outside the walls he is sent off the map: the Side Gate is CLEAR")
 	var gone := _until(s, 60.0, func() -> bool: return sent[1])
 	t.check(gone >= 0.0, "he walks off the map (%.0f s)" % gone)
@@ -250,7 +249,7 @@ static func _set_down_inside(t) -> void:
 	Kit.arrive(w, Vector2(9.75, 1.0))
 	_run(s, 0.3)
 	t.check(not d.is_leaving(w) and d.way_clear(SIDE), "set down inside the walls he is no stray, and for now the way is CLEAR")
-	t.check(d.why_not("skylift", w.ground_pos) == "HE WILL FIND HIS WAY BACK", "a banish that leaves him inside the walls: HE WILL FIND HIS WAY BACK (%s)" % d.why_not("skylift", w.ground_pos))
+	t.check(d.why_not("skylift", w.ground_pos) == "", "the cast's why-not says nothing about the warden (the take point lies inside the walls whatever the lift does)")
 	var back := _until(s, 90.0, func() -> bool: return not d.way_clear(SIDE))
 	t.check(back >= 0.0 and w.ground_pos.distance_to(post) <= SIGHT_PLUS, "he walks back to his post and the way is WATCHED again (%.0f s)" % back)
 	ClarityKit.done(s)
@@ -514,6 +513,161 @@ static func _fix_round(t) -> void:
 	ClarityKit.done(s)
 
 
+## A real Skylift: the beam is cast at `from` and sets down at `to` (its own offset kept); stepped to the end, then the night runs a moment so the director sees it.
+## Returns the banners the HUD showed as the cast was made.
+static func _lift(s: Dictionary, from: Vector2, to: Vector2) -> PackedStringArray:
+	var hud := ClarityKit.attach_hud(s) if s.get("hud") == null else (s.hud as Hud)
+	var before := hud.banners().size()
+	var fx := ClarityKit.cast_real(s, "skylift", from, {"to": to})
+	var shown := PackedStringArray()
+	for i in range(before, hud.banners().size()):
+		shown.append(hud.banners()[i])
+	for i in 30:
+		fx._process(0.1)
+	_run(s, 0.6, false)
+	return shown
+
+
+## The final-review wave: a way is out only while it is CLEAR, the banners where they can be seen, the phases while a patrol halts him, the colour of the
+## hint, a bolt that stalls, no doorway to hide in, an indoor wait that has an end, and the Capital's own Side Gate.
+static func _final_wave(t) -> void:
+	var S := LambBoardDirector.State
+	# BLOCKER: a real Skylift onto a WATCHED Side Gate's way out (the warden stands 3.2 from it, his sight is 2.5): not out; seized; the gate is watched.
+	var s := _world()
+	var d: LambBoardDirector = s.d
+	var fountain := d.charge.ground_pos
+	var shown := _lift(s, fountain, d.ways[SIDE].out)
+	_run(s, 0.6, false)
+	t.check(d.held and not d.escaped and (s.banners as Array).has("THE GATE IS WATCHED"), "a watched way's out is no way out: seized, THE GATE IS WATCHED (held %s, banners %s)" % [d.held, shown])
+	t.check(shown.has("THE GATE IS WATCHED"), "and the HUD said it as the cast was made (%s)" % [shown])
+	ClarityKit.done(s)
+	# The same lift once the Side warden is dead: out at once (a CLEAR way).
+	s = _world()
+	d = s.d
+	ClarityKit.apply(s, "kill", _warden(d, SIDE))
+	_blind_but(d)
+	_run(s, 0.3, false)
+	shown = _lift(s, d.charge.ground_pos, d.ways[SIDE].out)
+	t.check(d.escaped and (s.rules as Rules).won and not shown.has("THE GATE IS WATCHED"), "a real lift onto a CLEAR way's out: out (%s)" % [shown])
+	ClarityKit.done(s)
+	# A real lift of the warden out of the walls: sent off, no HE WILL FIND HIS WAY BACK at the cast (the HUD asks at the take point, inside the walls).
+	s = _world()
+	d = s.d
+	var w := _warden(d, SIDE)
+	shown = _lift(s, w.ground_pos, Vector2(20.0, 9.0))
+	t.check(d.is_leaving(w) and d.way_clear(SIDE) and not shown.has("HE WILL FIND HIS WAY BACK") and not (s.banners as Array).has("HE WILL FIND HIS WAY BACK"),
+		"a real lift out of the walls: he is sent off and nothing says he comes back (%s)" % [shown])
+	ClarityKit.done(s)
+	# ... and one that sets him down inside the walls says so, once, from the step.
+	s = _world()
+	d = s.d
+	w = _warden(d, SIDE)
+	shown = _lift(s, w.ground_pos, Vector2(9.75, 1.0))
+	var said := (s.banners as Array).filter(func(b: String) -> bool: return b == "HE WILL FIND HIS WAY BACK").size()
+	t.check(not shown.has("HE WILL FIND HIS WAY BACK") and said == 1 and not d.is_leaving(w), "a real lift inside the walls: HE WILL FIND HIS WAY BACK, once (%d), not at the cast" % said)
+	_run(s, 2.0, false)
+	said = (s.banners as Array).filter(func(b: String) -> bool: return b == "HE WILL FIND HIS WAY BACK").size()
+	t.check(said == 1, "and not again while he stands there (%d)" % said)
+	ClarityKit.done(s)
+	# Phases: halted by a patrol on the way to a clear gate: "fleeing", not the opening text.
+	s = _world()
+	d = s.d
+	var blocker := _halted_world(s)
+	d._inv_pursuing = false  # (the investigator not yet after him: the phase is his road's)
+	t.check(d.state == S.HALTED and d.hint_phase() == "fleeing", "halted on his way to a clear gate: the phase is fleeing (%s, %s)" % [S.keys()[d.state], d.hint_phase()])
+	ClarityKit.done(s)
+	# No investigator left: no count, and a line without one.
+	s = _world()
+	d = s.d
+	ClarityKit.apply(s, "kill", d.investigator as Person)
+	_run(s, 0.6)
+	var line := MissionHints.line("lost_lamb", d.hint_phase(), true)
+	t.check(d.hint_phase() == "hidden_safe" and not line.contains("{n}") and d.find_eta() == INF, "the investigator dead: a hidden line with no seconds (%s)" % d.hint_phase())
+	ClarityKit.done(s)
+	s = _world()
+	d = s.d
+	var inv_gone := d.investigator as Person
+	_lift(s, inv_gone.ground_pos, Vector2(20.0, 9.0))
+	t.check(d.is_leaving(inv_gone) and d.hint_phase() == "hidden_safe" and d.find_eta() == INF, "the investigator sent off the map: no count either (%s)" % d.hint_phase())
+	ClarityKit.done(s)
+	# Green: no hint names it, and the colour check knows the word; a CLEAR way draws green, a watched world draws none.
+	var greens := PackedStringArray()
+	for ph in d.hint_phases():
+		for text in ClarityKit.texts("lost_lamb", ph):
+			if text.contains("(green)"):
+				greens.append(ph)
+	t.check(greens.is_empty(), "no board text names a green tag (%s)" % [greens])
+	s = _world()
+	d = s.d
+	var drawn := false
+	for m in d.tags():
+		drawn = drawn or ClarityKit.colour_name(m.color) == "green"
+	t.check(not drawn, "both ways watched at 0:00: no green tag is drawn")
+	ClarityKit.apply(s, "kill", _warden(d, SIDE))
+	_run(s, 0.3, false)
+	for m in d.tags():
+		drawn = drawn or ClarityKit.colour_name(m.color) == "green"
+	t.check(drawn, "a CLEAR way draws green")
+	ClarityKit.done(s)
+	# A bolt that cannot move is over after STALL.
+	s = _world()
+	d = s.d
+	_blind_but(d)
+	d._start_bolt(false)
+	_run(s, 0.6, false)
+	t.check(d.bolting, "he bolts")
+	_run(s, LambBoardDirector.STALL + 1.0, false)  # (nobody walks: his road is shut)
+	t.check(not d.bolting, "a bolt that gets nowhere for STALL seconds is over (%s)" % S.keys()[d.state])
+	ClarityKit.done(s)
+	# No doorway in reach and a soldier walking up: he steps back, away from him.
+	s = _world()
+	d = s.d
+	_set_out(s)
+	var p := d.charge
+	blocker = (d.patrols[0] as Array)[0] as Person
+	d._forgot.erase(blocker.get_instance_id())
+	d.reserved.append(blocker)
+	Kit.arrive(blocker, _along(s, p.ground_pos, d.ways[SIDE].out, 3.2))
+	d._hide_after = 1.0e9  # (no doorway)
+	var gap := p.ground_pos.distance_to(blocker.ground_pos)
+	_run(s, 1.0)
+	t.check(p.ground_pos.distance_to(blocker.ground_pos) > gap and d.seizures == 0, "no doorway, a soldier close: he backs away (%.1f -> %.1f)" % [gap, p.ground_pos.distance_to(blocker.ground_pos)])
+	ClarityKit.done(s)
+	# Indoors with a watcher standing near the road: the other clear way if there is one; else not for ever.
+	s = _world()
+	d = s.d
+	_set_out(s, true)
+	p = d.charge
+	d._hide_house = d._house_near(p.ground_pos)
+	d._door = d._open_door(d._hide_house, p.ground_pos)
+	d.state = S.HIDDEN_IN_DOOR
+	d._take_inside(p, d._hide_house)
+	blocker = (d.patrols[0] as Array)[0] as Person
+	d._forgot.erase(blocker.get_instance_id())
+	d.reserved.append(blocker)
+	Kit.arrive(blocker, d._walkable(d._door + Vector2(2.0, 0.0)))
+	var held_off := d._blocked_ahead(d._door, d.ways[SIDE].out, LambBoardDirector.OUT_AHEAD) and d._blocked_ahead(d._door, d.ways[WEST].out, LambBoardDirector.OUT_AHEAD)
+	_run(s, LambBoardDirector.HIDE_MIN + LambBoardDirector.INDOOR_MAX * 0.5, false)
+	t.check(not held_off or p.inside, "with a watcher by every road he stays in a while")
+	_run(s, LambBoardDirector.INDOOR_MAX + 1.0, false)
+	t.check(not p.inside, "but not for ever (%.0f s)" % LambBoardDirector.INDOOR_MAX)
+	ClarityKit.done(s)
+	# The Capital: the Side Gate and the east patrol are the town's own (Exodus's harbour gate), never Aldermere's points.
+	City.use(&"capital")
+	var def := MissionBook.in_city(TierBook.board("lost_lamb"), &"capital")
+	var cs := ClarityKit.world(def)
+	var cd: LambBoardDirector = cs.d
+	var cap: Dictionary = LambBoardDirector.BOARD_TOWNS[&"capital"]
+	t.check(cd.ways.size() == 2 and cd.ways[SIDE].mouth.distance_to(cap.side_mouth) <= 1.5 and cd.ways[SIDE].out.distance_to(cap.side_out) <= 1.5
+		and cd.ways[SIDE].out.distance_to(LambBoardDirector.SIDE_OUT) > 10.0 and cd.watch.size() == 3,
+		"in the Capital the Side Gate is the town's (mouth %s, out %s)" % [cd.ways[SIDE].mouth, cd.ways[SIDE].out])
+	var east: PackedVector2Array = cd.beats[2]
+	t.check(cd.patrols.size() == 3 and east[0].distance_to(cap.east_beat[0]) <= 1.5 and east[1].distance_to(cap.east_beat[1]) <= 1.5, "and so is the east patrol's beat (%s)" % [east])
+	t.check(Overrides.town_vars(cd).has("side_out") and Overrides.town_vars(cd).has("east_beat"), "a town may override them (LAMB_BOARD_TOWN_VARS)")
+	ClarityKit.done(cs)
+	City.use(&"aldermere")
+
+
 ## The road round a soldier's sight keeps out of it where there is room, is empty where the street is sealed by it, and leaves the grid as it found it.
 static func _detour_road(t) -> void:
 	var s := _world()
@@ -634,7 +788,6 @@ static func _banish_watched(t) -> void:
 	var s := _world()
 	var d: LambBoardDirector = s.d
 	Kit.arrive(d.charge, d.ways[SIDE].out + Vector2(-2.0, 0.0))
-	t.check(d.why_not("skylift", d.charge.ground_pos) == "THE GATE IS WATCHED", "a banish onto a watched way: THE GATE IS WATCHED (%s)" % d.why_not("skylift", d.charge.ground_pos))
 	_run(s, 0.6, false)
 	t.check(d.held and not d.escaped, "and the warden seizes him")
 	ClarityKit.done(s)
@@ -738,14 +891,14 @@ static func verb_proofs(t, prove: Callable) -> void:
 	ClarityKit.apply(s, "kill", w)
 	_run(s, 0.6)
 	prove.call(not w.is_alive() and d.way_clear(SIDE), "hidden", "kill", "the Side warden dead: the Side Gate is CLEAR")
+	prove.call(not w.is_alive() and d.way_clear(SIDE), "hidden_safe", "kill", "the Side warden dead: the Side Gate is CLEAR")
 	ClarityKit.done(s)
 	s = _world()
 	d = s.d
 	w = _warden(d, SIDE)
-	ClarityKit.apply(s, "banish", w)
-	Kit.arrive(w, Vector2(20.0, 9.0))  # past the east wall, off the road
-	_run(s, 0.3)
+	_lift(s, w.ground_pos, Vector2(20.0, 9.0))  # a real Skylift, past the east wall, off the road
 	prove.call(d.is_leaving(w) and d.way_clear(SIDE), "hidden", "banish", "the warden set down outside the walls is sent off: the Side Gate is CLEAR")
+	prove.call(d.is_leaving(w) and d.way_clear(SIDE), "hidden_safe", "banish", "the warden set down outside the walls is sent off: the Side Gate is CLEAR")
 	ClarityKit.done(s)
 	s = _world()
 	d = s.d
@@ -753,6 +906,7 @@ static func verb_proofs(t, prove: Callable) -> void:
 	ClarityKit.apply(s, "confuse", w)
 	_run(s, 0.3)
 	prove.call(d._forgotten(w) and d.way_clear(SIDE), "hidden", "confuse", "the warden confused at his post forgets the watch: the Side Gate is CLEAR")
+	prove.call(d._forgotten(w) and d.way_clear(SIDE), "hidden_safe", "confuse", "the warden confused at his post forgets the watch: the Side Gate is CLEAR")
 	ClarityKit.done(s)
 	s = _world()
 	d = s.d
@@ -893,7 +1047,7 @@ static func _steps(t) -> void:
 	for step: Dictionary in board:
 		if String(step["t"]).length() > MissionSteps.MAX_LABEL:
 			long.append(step["t"])
-	t.check(board.size() == 5 and every and long.is_empty(), "five board steps, one for each phase, each short enough (%s)" % [long])
+	t.check(board.size() == 6 and every and long.is_empty(), "six board steps, one for each phase, each short enough (%s)" % [long])
 	var old := MissionBook.lost_lamb()
 	var board_def := TierBook.board("lost_lamb")
 	t.check(MissionSteps.night_steps(board_def) == board and MissionSteps.night_steps(old) == MissionSteps.steps("lost_lamb") and MissionSteps.steps("lost_lamb").size() == 6,

@@ -355,6 +355,10 @@ static func texts(id: String, phase: String) -> PackedStringArray:
 	if i >= 0:
 		out.append(String(list[i]["t"]))
 	out.append(MissionHints.line(id, phase))
+	var board_list := MissionSteps.board_steps(id)  # a board night's own steps (the King's Tribute)
+	var bi := MissionSteps.index_for(board_list, phase)
+	if bi >= 0 and MissionSteps._claims(board_list[bi], phase):
+		out.append(String(board_list[bi]["t"]))
 	var board_line := MissionHints.line(id, phase, true)  # a board night's own line (T1-R12) is read too
 	if board_line != out[out.size() - 1]:
 		out.append(board_line)
@@ -367,7 +371,7 @@ static func check_coverage(t, ids: PackedStringArray, cases: Array) -> void:
 	var long := PackedStringArray()
 	var checked := 0
 	for id in ids:
-		for step: Dictionary in MissionSteps.steps(id):
+		for step: Dictionary in MissionSteps.steps(id) + MissionSteps.board_steps(id):
 			if String(step["t"]).length() > MissionSteps.MAX_LABEL:
 				long.append("%s: %s" % [id, step["t"]])
 		for phase in phases_of(id):

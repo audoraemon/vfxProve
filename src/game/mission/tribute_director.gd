@@ -16,7 +16,7 @@ extends TaxCollectorDirector
 
 ## The coin the crown needs, how long a knock lasts (mission seconds), and the doorstep hush's radius (g; above Crowd.DOOM_WITNESS, so a doorstep kill is unseen).
 const QUOTA := 50
-const COLLECT := 6.0
+const COLLECT := 8.0
 const KNOCK_R := 2.5
 ## Where each collector is set down at 0:00 (g): the counting-house's door, the north block, the east block by the barracks.
 const STARTS := [Vector2(11.5, 0.4), Vector2(3.5, -8.0), Vector2(6.2, 5.4)]
@@ -248,7 +248,6 @@ func next_eta(q: Quarry) -> float:
 func secure_eta(q: Quarry) -> float:
 	if not on_round(q):
 		return INF
-	var pace := maxf(q.target.walk_speed, 0.05)
 	var at := q.target.ground_pos
 	var total := 0.0
 	var i := q.leg
@@ -263,10 +262,16 @@ func secure_eta(q: Quarry) -> float:
 	else:
 		return walk_left(q.target, safe_at) * mission_delta(1.0)
 	while i < q.stops.size():
-		total += road_len(at, q.stop_doors[i]) / pace * mission_delta(1.0) + COLLECT
+		total += _walk_secs(q.target, road_len(at, q.stop_doors[i])) * mission_delta(1.0) + COLLECT
 		at = q.stop_doors[i]
 		i += 1
-	return total + road_len(at, safe_at) / pace * mission_delta(1.0)
+	return total + _walk_secs(q.target, road_len(at, safe_at)) * mission_delta(1.0)
+
+
+## Real seconds to walk `dist` at `p`'s pace now: walk_left()'s own maths (TempleReport.walk_seconds), so every ETA shares one scale.
+func _walk_secs(p: Person, dist: float) -> float:
+	var slow := p.walk_speed / maxf(Person.PANIC_SPEED * p.pace, 0.0001)
+	return dist / maxf(Person.PANIC_SPEED * p.pace * slow, 0.05)
 
 
 ## The coin a house still holds (0 for a house of no round).
@@ -400,7 +405,8 @@ func _remove(q: Quarry, sick := false) -> void:
 			taker = o
 	if taker == null:
 		for id in ledger.sources():
-			ledger.lose_source(id)
+			if ledger.lose_source(id) > 0:
+				lost_houses += 1
 		rules.banner.emit(B_LAST)
 		return
 	for row in passed:
@@ -611,6 +617,9 @@ func why_not(key: String, at: Vector2) -> String:
 		if burn != "":
 			return burn
 	if not killed.is_empty():
+		for q in killed:
+			if satchel(q) > 0:
+				return ""  # his satchel is lost with him: it counts
 		for q in collectors():
 			if not killed.has(q):
 				return WHY_PASS

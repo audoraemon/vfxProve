@@ -482,6 +482,7 @@ static func _treasury(t) -> void:
 		_clear_round(s.crowd, d.quarries[i].target)
 	_kill(s, d.quarries[1])
 	_kill(s, d.quarries[2])
+	t.check(d.lost_houses == 6, "the last fall counts the six houses lost (%d)" % d.lost_houses)
 	t.check(d.ledger.attainable() == 40 and d.ledger.won() and _banners(s, "THE LAST COLLECTOR FALLS") == 1, "with one safe and the others removed, the houses are lost: won with 40 secured")
 	ClarityKit.done(s)
 
@@ -612,7 +613,16 @@ static func _why_not(t) -> void:
 	t.check(said == MissionDirector.BURN_BANNER, "a spark on a collector: %s" % said)
 	# A kill on a collector who is not the last: his doors pass on.
 	said = ClarityKit.apply_asked(s, "kill", b.target)
-	t.check(said == "HIS DOORS PASS ON", "a kill while others walk: %s" % said)
+	t.check(said == "HIS DOORS PASS ON", "a kill on an empty-satchelled collector while others walk: %s" % said)
+	ClarityKit.done(s)
+	# A kill on a collector with coin in his satchel counts (the satchel is lost): no banner.
+	s = _world()
+	d = s.d
+	a = d.quarries[0]
+	_carrying(s, a, 1)
+	_clear_round(s.crowd, a.target)
+	said = ClarityKit.apply_asked(s, "kill", a.target)
+	t.check(said == "", "a kill on a loaded satchel counts: %s" % said)
 	ClarityKit.done(s)
 	# A paid door: burn, rot or seal reaching only a house already collected.
 	s = _world()

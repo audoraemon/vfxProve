@@ -668,6 +668,8 @@ const B_SIDE := 0
 const B_BOLT_MARGIN := 0.8
 ## Once a way is clear, a patrol is worked when its meeting with his road lies within this many units of road of him.
 const B_LEAD := 12.0
+## A patrol is worked when its beat passes this near his road (his halt looks SIGHT + 1 = 3.5 ahead, and a patrol walks a ring about its beat).
+const B_BEAT_NEAR := 4.6
 ## Dominion: the investigator is whispered off when he is within this of the acolyte (or the acolyte is afoot and he is within B_INV_AFOOT).
 const B_INV_NEAR := 14.0
 const B_INV_AFOOT := 22.0
@@ -695,6 +697,22 @@ static func _b_road(ctx: Dictionary, d: LambBoardDirector) -> PackedVector2Array
 	return road
 
 
+## How far along his road (units from him) it first comes within B_BEAT_NEAR of a patrol's beat; INF when it never does.
+static func _b_meets(road: PackedVector2Array, beat: PackedVector2Array) -> float:
+	var run := 0.0
+	for i in range(1, road.size()):
+		var a := road[i - 1]
+		var b := road[i]
+		var seg := a.distance_to(b)
+		var steps := int(seg / 0.5) + 1
+		for j in steps + 1:
+			var pt := a.lerp(b, float(j) / float(steps))
+			if pt.distance_to(Geometry2D.get_closest_point_to_segment(pt, beat[0], beat[1])) <= B_BEAT_NEAR:
+				return run + a.distance_to(pt)
+		run += seg
+	return INF if road.size() > 1 else (0.0 if _probe(road, Geometry2D.get_closest_point_to_segment(road[0], beat[0], beat[1])).x <= B_BEAT_NEAR else INF)
+
+
 ## The threats in the order a player works them: the investigator, the Side Gate's warden (the way opens, he sets out), then each patrol whose beat
 ## meets the Side road (in the order he meets them) -- once a way is clear, a patrol only when he is within `lead` units of road of where it meets
 ## it, as a player meets it. [{members, along, kind}].
@@ -716,14 +734,9 @@ static func _b_order(d: LambBoardDirector, road: PackedVector2Array, lead := B_L
 		if live.is_empty():
 			continue
 		var beat: PackedVector2Array = d.beats[k]
-		var best := Vector2(INF, 0.0)
-		var steps := int(beat[0].distance_to(beat[1]) / 0.5) + 1
-		for i in steps + 1:
-			var g := _probe(road, beat[0].lerp(beat[1], float(i) / float(steps)))
-			if g.x < best.x:
-				best = g
-		if best.x <= BEAT_NEAR and (not open or best.y <= lead):
-			patrols.append({"members": live, "along": best.y, "kind": "patrol"})
+		var meets := _b_meets(road, beat)
+		if meets < INF and (not open or meets <= lead):
+			patrols.append({"members": live, "along": meets, "kind": "patrol"})
 	patrols.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.along) < float(b.along))
 	out.append_array(patrols)
 	return out
@@ -858,7 +871,7 @@ static func _board_death(bc, ctx: Dictionary) -> String:
 		var m := _b_mark(d, ctx)
 		if m != null:
 			_cast(ctx, "deathmark", m.ground_pos)
-			return "death mark %s" % ("the investigator" if m == d.investigator else "a soldier")
+			return "death mark %s at (%.1f, %.1f)" % ["the investigator" if m == d.investigator else "a soldier", m.ground_pos.x, m.ground_pos.y]
 	return ""
 
 
@@ -1013,6 +1026,6 @@ static func _board_state(ctx: Dictionary) -> String:
 	var seen := ""
 	for k in d.patrols.size():
 		for p in _living(d.patrols[k]):
-			seen += " p%d(%.0f,%.0f)" % [k + 1, p.ground_pos.x, p.ground_pos.y]
+			seen += " p%d(%.0f,%.0f)%s%s" % [k + 1, p.ground_pos.x, p.ground_pos.y, "f" if p.statuses.has(&"frail") else "", "i" if p.inside else ""]
 	return "he=(%.1f,%.1f) st=%d target=%d clear=%s held=%s seizures=%d%s%s" % [d.charge.ground_pos.x, d.charge.ground_pos.y, int(d.state),
 		d.target, str(d.clear_ways()), d.held, d.seizures, inv, seen]

@@ -2364,13 +2364,28 @@ func _quit_cleanly() -> void:
 	get_tree().quit()
 
 
-## Wait until `cond` holds or `seconds` of real time pass; true when it held.
+## Longest real time one frame counts towards an _until() wait (FLOW, 2026-11-29).
+const FLOW_FRAME_CAP_MS := 250
+
+
+## Wait until `cond` holds or `seconds` of real time pass; true when it held. A frame counts at most FLOW_FRAME_CAP_MS: on a
+## machine short of memory one frame can freeze for 6-13 s (paging, measured 2026-11-29: the fade before The Warning took 12.7 s
+## in one frame, the first effect shader 6.6 s). Counted in full, that one frame used up the 10 s wait for the mission, and every
+## later step failed after it. A stall is time the game could not play, so it does not count against the wait.
 func _until(cond: Callable, seconds: float) -> bool:
-	var end := Time.get_ticks_msec() + int(seconds * 1000.0)
+	var budget := int(seconds * 1000.0)
+	var spent := 0
+	var last := Time.get_ticks_msec()
 	while not cond.call():
-		if Time.get_ticks_msec() > end:
+		if spent > budget:
 			return false
 		await get_tree().process_frame
+		var now := Time.get_ticks_msec()
+		var frame := now - last
+		last = now
+		spent += mini(frame, FLOW_FRAME_CAP_MS)
+		if frame > FLOW_FRAME_CAP_MS:
+			print("FLOW note: one frame stalled %d ms (machine short of memory?); not counted against the wait" % frame)
 	return true
 
 

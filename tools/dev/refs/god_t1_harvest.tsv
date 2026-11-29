@@ -18,3 +18,24 @@ god_decree_harvest_play_3	--scenario=harvest --case=play --seed=3 --god=decree:1
 god_dominion_harvest_play_1	--scenario=harvest --case=play --seed=1 --god=dominion:1	835649034
 god_dominion_harvest_play_2	--scenario=harvest --case=play --seed=2 --god=dominion:1	-288013332
 god_dominion_harvest_play_3	--scenario=harvest --case=play --seed=3 --god=dominion:1	-480923251
+god_death_harvest_board_play_1	--scenario=harvest --case=play --board --god=death:1 --seed=1	-316035202
+god_death_harvest_board_play_2	--scenario=harvest --case=play --board --god=death:1 --seed=2	-894976446
+god_death_harvest_board_play_3	--scenario=harvest --case=play --board --god=death:1 --seed=3	-15952130
+god_decree_harvest_board_play_1	--scenario=harvest --case=play --board --god=decree:1 --seed=1	-472080188
+god_decree_harvest_board_play_2	--scenario=harvest --case=play --board --god=decree:1 --seed=2	-246516850
+god_decree_harvest_board_play_3	--scenario=harvest --case=play --board --god=decree:1 --seed=3	-179553982
+god_dominion_harvest_board_play_1	--scenario=harvest --case=play --board --god=dominion:1 --seed=1	-751317419
+god_dominion_harvest_board_play_2	--scenario=harvest --case=play --board --god=dominion:1 --seed=2	-538130241
+god_dominion_harvest_board_play_3	--scenario=harvest --case=play --board --god=dominion:1 --seed=3	-31568448
+god_passage_harvest_board_play_1	--scenario=harvest --case=play --board --god=passage:1 --seed=1	-515477329
+god_passage_harvest_board_play_2	--scenario=harvest --case=play --board --god=passage:1 --seed=2	-319116527
+god_passage_harvest_board_play_3	--scenario=harvest --case=play --board --god=passage:1 --seed=3	-68045551
+god_ruin_harvest_board_play_1	--scenario=harvest --case=play --board --god=ruin:1 --seed=1	-400856496
+god_ruin_harvest_board_play_2	--scenario=harvest --case=play --board --god=ruin:1 --seed=2	-382844260
+god_ruin_harvest_board_play_3	--scenario=harvest --case=play --board --god=ruin:1 --seed=3	-683208600
+god_veil_harvest_board_play_1	--scenario=harvest --case=play --board --god=veil:1 --seed=1	-519937249
+god_veil_harvest_board_play_2	--scenario=harvest --case=play --board --god=veil:1 --seed=2	-994767765
+god_veil_harvest_board_play_3	--scenario=harvest --case=play --board --god=veil:1 --seed=3	-422271769
+harvest_board_none_1	--scenario=harvest --case=none --board --seed=1	-515668647
+harvest_board_none_2	--scenario=harvest --case=none --board --seed=2	-849331830
+harvest_board_none_3	--scenario=harvest --case=none --board --seed=3	-689994054

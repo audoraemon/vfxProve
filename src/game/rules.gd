@@ -550,6 +550,14 @@ func cast(slot: int, ground: Vector2, extra := {}) -> FxTimeline:
 		if not_heard != "":
 			cast_refused.emit(slot, not_heard)
 			return null
+	if String(p.key) == "deathmark":
+		# Death Mark on one already marked (the user's ruling, 2026-11-29): refused as Mind Whisper's recast is -- no Might, no cooldown, and
+		# no one else marked. refused_who names him.
+		var why_mark := DeathMarkFx.refusal(_field, ground)
+		if why_mark != "":
+			refused_who = DeathMarkFx.target_at(_field, ground)
+			cast_refused.emit(slot, why_mark)
+			return null
 	if String(p.key) == "bound":
 		# Bound in Law: a person at each click, within its REACH of each other -- else refused, and no cooldown starts.
 		var why := BoundFx.refusal(_field, ground, extra.get("to", Vector2.INF),

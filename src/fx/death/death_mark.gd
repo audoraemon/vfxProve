@@ -1,7 +1,6 @@
 class_name DeathMarkFx
 extends FxTimeline
-## Death Mark (Death, Tier I): one person is marked. The one nearest the click (PICK_R) -- any role, not one already marked --
-## grows frail and slow for MARK_TIME (Person.statuses: "frail", any blow kills it; "slow", SLOW of its pace), wearing the
+## Death Mark (Death, Tier I): one person is marked. The one nearest the click (PICK_R) -- any role -- grows frail and slow for MARK_TIME (Person.statuses: "frail", any blow kills it; "slow", SLOW of its pace), wearing the
 ## mark, and then dies where it stands (damage kind deathmark), unless it is inside somewhere by then. The body lies where it
 ## fell for DummyEnemy.BODY_HOLD, and the town finds it: the death is an ordinary one -- it counts, the alarm hears of it,
 ## soldiers come to look -- and every LOOK_EVERY up to GAWKERS people going about their day within LOOK_R walk over and stand
@@ -13,7 +12,9 @@ extends FxTimeline
 ## one is marked as the first was and his body draws gawkers in its turn (only the newest body lures). A leap never takes
 ## someone inside, guised or already marked; a marked one who goes inside or dies of something else ends the chain (no leap
 ## from him). One cast lures at most GAWKERS x LURE_ROUNDS times, all its bodies together. The leap is drawn (a pale wisp
-## from the body to the next), draw only. Several casts run at once, each its own chain; a person carries one mark.
+## from the body to the next), draw only. Several casts run at once, each its own chain; a person carries one mark: a cast whose
+## nearest is already marked is refused at no cost (refusal(), asked by Rules.cast() as Mind Whisper's recast is), and the aim rings
+## him red.
 ## Level 5, The Wake: the first of the gawkers to stand within PICK_R of the chain's last body sees it get up as a Raise the
 ## Dead zombie (at Raise's level-1 numbers; the body is used up) in the middle of the crowd it drew. Its kills raise at most
 ## CHAIN - 1 more. Quiet as the rest of the power: no fright, alarm or danger of the rising's own.
@@ -87,12 +88,17 @@ var lv_look_r := LOOK_R
 var lv_leaps := LEAPS
 
 
-## Whom a click at `at` would mark: the nearest within PICK_R not already marked, or null.
+## Whom a click at `at` would mark: the nearest within PICK_R, or null.
 static func target_at(field: EnemyField, at: Vector2) -> Person:
-	for p in DominionParts.near(field, at, PICK_R):
-		if not is_marked(p):
-			return p
-	return null
+	var near := DominionParts.near(field, at, PICK_R, 1)
+	return near[0] if not near.is_empty() else null
+
+
+## Why a cast at `at` is refused, else "": "marked" when the one it would mark already carries a mark (the user's ruling, 2026-11-29:
+## refused at no cost -- no Might, no cooldown, no one else marked). Rules.cast() asks it before anything is spent.
+static func refusal(field: EnemyField, at: Vector2) -> String:
+	var who := target_at(field, at)
+	return "marked" if who != null and is_marked(who) else ""
 
 
 ## Whether `p` carries a Death Mark now (any cast's: the mark's frail status). A person carries one mark.
@@ -123,6 +129,8 @@ func _build() -> void:
 	busy = 0.8
 	_lure_end = duration
 	marked = target_at(ctx.field, origin)
+	if marked != null and is_marked(marked):
+		marked = null  # (Rules.cast() refuses this cast; one cast directly, as a test does, marks no one either)
 	if marked == null:
 		duration = 1.0
 		return

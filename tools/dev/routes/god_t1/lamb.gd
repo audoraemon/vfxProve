@@ -670,6 +670,8 @@ const B_BOLT_MARGIN := 0.8
 const B_LEAD := 8.0
 ## Decree: a cell and breath dooming more than this many bystanders is waited out.
 const B_DOOMED_MOST := 1
+const B_DOOMED_LATE := 3
+const B_WAIT_CROWD := 8.0
 ## A patrol is worked when its beat passes this near his road (his halt looks SIGHT + 1 = 3.5 ahead, and a patrol walks a ring about its beat).
 const B_BEAT_NEAR := 4.6
 ## Dominion: the investigator is whispered off when he is within this of the acolyte (or the acolyte is afoot and he is within B_INV_AFOOT).
@@ -961,20 +963,31 @@ static func _board_decree(bc, ctx: Dictionary) -> String:
 		for g in pts:
 			tight = tight and g.distance_to(mid) <= NoLeaveFx.RADIUS - LIP_IN
 		if not tight or _probe(walk, mid).x < NoLeaveFx.RADIUS + LIP_MARGIN:
+			if sq.kind == "investigator":
+				return ""  # he is worked first: no soldier is skipped past him
 			continue
 		if sq.kind != "investigator" and not _b_quiet(d, mid, NoLeaveFx.RADIUS):
 			continue
 		# The cell where it dooms the fewest bystanders (as the Warning's and the Tribute's policies); a crowd at the gate is waited out.
 		var aim: Dictionary = _pieces().amber_aim(ctx.crowd, mid, sq.members)
-		if int(aim.doomed) > B_DOOMED_MOST:
+		# (a crowd that does not pass in B_WAIT_CROWD s is taken at the larger count: the night has a clock)
+		var waited: float = d._clock - float(ctx.memo.get("b_wait", d._clock))
+		if not ctx.memo.has("b_wait"):
+			ctx.memo.b_wait = d._clock
+		if int(aim.doomed) > B_DOOMED_MOST + (B_DOOMED_LATE if waited >= B_WAIT_CROWD else 0):
+			if sq.kind == "investigator":
+				return ""
 			continue
 		var all_in := true
 		for g in pts:
 			all_in = all_in and g.distance_to(aim.at) <= NoLeaveFx.RADIUS - LIP_IN
 		if not all_in or _probe(walk, aim.at).x < NoLeaveFx.RADIUS + LIP_MARGIN:
+			if sq.kind == "investigator":
+				return ""
 			continue
 		mid = aim.at
 		if _pieces().cast_amber(bc, ctx, mid, sq.members):
+			ctx.memo.erase("b_wait")
 			ctx.memo.last_cast = d._clock
 			return "leaving is prohibited on the %s (%d): the breath follows" % [sq.kind, (sq.members as Array).size()]
 	return ""

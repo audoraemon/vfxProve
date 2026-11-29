@@ -106,7 +106,7 @@ func _place_charge(c: Charge) -> void:
 	fountain = _fountain_near(charge_start)
 	# Mission seconds, not stretched: a wait past a minute is never the player's (the board's longer clocks stretch the others). A charge bound
 	# to his spot (a subclass's) never bolts.
-	if bound_by == null:
+	if bound_by == null and _bolt_timed():
 		timeline.add(bolt_at / maxf(stretch, 0.001), "bolt", _bolt_label(), func() -> void: _start_bolt(false),
 			func() -> bool: return not led and not bolting and not escaped and not taken and _alive(charge))
 	if not crowd.danger_landed.is_connected(_on_danger):
@@ -115,6 +115,11 @@ func _place_charge(c: Charge) -> void:
 		crowd._field.enemy_killed.connect(_on_killed)
 	if not crowd._env.structure_blighted.is_connected(_on_blighted):
 		crowd._env.structure_blighted.connect(_on_blighted)
+
+
+## Virtual (Tier 1 rework): whether the minute's bolt is on the timeline. True here; the board's Lost Lamb (LambBoardDirector) sets out on its own and never bolts by the clock.
+func _bolt_timed() -> bool:
+	return true
 
 
 ## The fountain nearest `at`, or null (god T1R): the one his hiding place is.

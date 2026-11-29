@@ -1,0 +1,923 @@
+class_name LambBoardDirector
+extends LostLambDirector
+## The Lost Lamb on the Tier 1 board (Tier 1 rework, spec lost-lamb.md Revision 1; plan L-R1..L-R5). A board-only subclass: LambBoard.apply() sets it
+## as the def's director, so the single-star Lost Lamb, The Prisoner and Exodus (which share the Escort and Lost Lamb bases) play as ever.
+##
+## Two ways out, each with a state: the Side Gate (one warden at its mouth, crossed by an east patrol) and the West Gate (its two posts, crossed by the
+## south and market patrols). A way is CLEAR when none of its watchers is on watch, WATCHED otherwise. The acolyte guides himself: he hides at the
+## fountain and, the moment a way is CLEAR, sets out for it (the nearer first); he halts rather than walk into a soldier's sight; stalled, he tries the
+## other way, then a road clear of every sight, then the nearest doorway; startled, or with the investigator within BOLT_REACH, he bolts (no timer). The
+## god clears a way, guides him (a whisper or a light: GUIDED, then he re-plans) or carries him out (a banish within ESCAPE_REACH of a CLEAR way's out).
+## A watcher confused at his post forgets the watch for the night (T1-R2); a watcher found outside the walls, away from his post, is sent off the map (P4).
+## The Church investigator (T1-R9) leaves the Temple door at 0:00, searches doorways while the acolyte hides, then walks to him; once the acolyte is on the
+## move he pursues, faster than the acolyte walks. Seized, the acolyte is marched to the Temple as ever; win at either way's out; no 1:00 bolt, no watch
+## change, no 2:30 searchers (L-R4).
+
+## The Side Gate (Exodus's: ExodusDirector.GATE_MOUTHS[1], GATE_EXITS[1], L-R3); the east patrol's beat (verified walkable by the tests).
+const SIDE_MOUTH := Vector2(14.4, 9.0)
+const SIDE_OUT := Vector2(17.6, 9.0)
+const EAST_BEAT := [Vector2(13.5, -4.0), Vector2(13.5, 7.0)]
+## How far ahead along his road the acolyte looks for a soldier who would see him (units of road), and how long (s) he may stand still while trying to
+## leave before he re-plans.
+const HALT_AHEAD := 1.5
+const STALL := 4.0
+## How near a soldier's own post a warden is "at" it (a confused one there forgets the watch); how far from it a watcher outside the walls is a stray
+## to send off the map (the West Gate's outer post lies outside the walls and is not a stray).
+const DREAM_R := 2.0
+const POST_STAY := 3.0
+## The investigator: doorways he searches on his way to the fountain, seconds he searches each, how many times the acolyte's walking pace his own is,
+## how often he is re-aimed at the acolyte, and how near a doorway he is to be searching it.
+const SEARCH_DOORS := 3
+const SEARCH_EACH := 8.0
+const INVESTIGATOR_RATIO := 1.5
+const RETARGET := 0.5
+const SEARCH_REACH := 1.0
+## No patrol man starts nearer the fountain than this (SIGHT + 4): the acolyte is unseen at 0:00.
+const START_CLEAR := 6.5
+## Seconds he stays where a whisper or a light left him before he looks for a way again; how far from him a doorway to hide in may be.
+const GUIDE_LINGER := 3.0
+const HIDE_REACH := 8.0
+## The least he stays in a doorway (s), and how much road he checks for sight before he comes out of one (units).
+const HIDE_MIN := 2.0
+const OUT_AHEAD := 6.0
+## Where the acolyte is, for the tags and the hint.
+enum State { HIDING, SETTING_OUT, HALTED, HIDDEN_IN_DOOR, BOLTING, GUIDED, SEIZED }
+
+## One way out (L-R3): where it opens inside the walls, the point past it that counts as out, its name, who watches it (Variants: any may be freed)
+## and the post of each.
+class Way:
+	extends RefCounted
+	var mouth := Vector2.INF
+	var out := Vector2.INF
+	var label := ""
+	var watchers: Array = []
+	var posts: Array[Vector2] = []
+
+## [SIDE, WEST], in that order.
+var ways: Array[Way] = []
+var side_mouth := SIDE_MOUTH
+var side_out := SIDE_OUT
+var east_beat: Array = EAST_BEAT
+var state := State.HIDING
+## The Church investigator (a soldier; a body that may be freed).
+var investigator: Person = null
+## The way he sets out for, or runs for (index into `ways`), -1 for none.
+var target := -1
+## Who has forgotten the watch (by instance id), and who has been told to go home since.
+var _forgot := {}
+var _dismissed := {}
+## Seconds he has not moved while trying to leave; where he stood when it began; how many re-plans since he last got going.
+var _stall := 0.0
+var _stall_at := Vector2.INF
+var _replans := 0
+## The road he follows round a soldier's sight (waypoints), and where he is on it.
+var _detour := PackedVector2Array()
+var _detour_i := 0
+## Seconds more that he stays where the god left him; the way he bolts for.
+var _guided_left := 0.0
+var _bolt_way := -1
+## The house he hides in and its door.
+var _hide_house: Structure = null
+var _door := Vector2.INF
+var _hid_for := 0.0
+## The investigator's search: [{"at": door, "s": house}], the one he is at, seconds left there, the roads between them (units), and whether he pursues.
+var _search: Array[Dictionary] = []
+var _search_i := 0
+var _search_left := SEARCH_EACH
+var _legs: Array[float] = []
+var _inv_pursuing := false
+var _inv_retarget := 0.0
+
+
+## The Lamb's places, with the board's: no timers (L-R4), the Side Gate's warden, the east patrol.
+func _plan() -> void:
+	super()
+	watch_changes = false
+	hunt_at = -1.0
+	if watch_posts.size() < 3:
+		watch_posts.append(side_mouth)
+	var line := PackedVector2Array()
+	for at: Vector2 in east_beat:
+		line.append(_walkable(at))
+	beats.append(line)
+
+
+## The board's acolyte never bolts by the clock (L-R4): LostLambDirector's event is left off.
+func _bolt_timed() -> bool:
+	return false
+
+
+## The setup, and then the two ways, the investigator's search and the wardens standing at their posts at 0:00.
+func _begin() -> void:
+	super()
+	if charges.is_empty():
+		return
+	var west := Way.new()
+	west.mouth = gate_at
+	west.out = exit_at
+	west.label = "WEST GATE"
+	var side := Way.new()
+	side.mouth = _walkable(side_mouth)
+	side.out = side_out
+	side.label = "SIDE GATE"
+	for i in watch.size():
+		var post := _walkable(watch_posts[i])
+		var w := side if i == 2 else west
+		w.watchers.append(watch[i])
+		w.posts.append(post)
+		_set_at_post(watch[i], post)
+	ways = [side, west]
+	_plan_search()
+
+
+## `p` stands at his post at once (a soldier set down, not walking there), as the 0:00 state of the board wants the ways' states to read.
+func _set_at_post(p: Person, at: Vector2) -> void:
+	_set_down(p, at)
+	p.send_to_post(at, false, false)
+
+
+## The investigator first (the soldier nearest the Temple's door, set down there), then the gate watch: the West Gate's two and the Side Gate's one.
+func _appoint_watch(c: Person, n: int) -> Array[Person]:
+	var inv := _free_soldiers(return_to, 1, _in_use(c))
+	if not inv.is_empty():
+		investigator = inv[0]
+		_set_down(investigator, return_to)
+		investigator.send_to_post(return_to, false, false)
+		investigator.pace = c.pace * INVESTIGATOR_RATIO
+	var out: Array[Person] = []
+	var west := _free_soldiers(gate_at, maxi(n - 1, 0), _in_use(c))
+	out.append_array(west)
+	var skip := _in_use(c)
+	skip.append_array(west)
+	out.append_array(_free_soldiers(_walkable(side_mouth), 1, skip))
+	return out
+
+
+## A patrol's men: the free soldiers nearest its first point who do not stand within START_CLEAR of the fountain (one who does would seize him at 0:00).
+func _appoint_patrol(c: Person, beat: PackedVector2Array, n: int) -> Array[Person]:
+	var skip := _in_use(c)
+	for s in crowd.soldiers:
+		if is_instance_valid(s) and s.ground_pos.distance_to(charge_start) <= START_CLEAR:
+			skip.append(s)
+	return _free_soldiers(beat[0], n, skip)
+
+
+## Everyone at the night's work: the base's, and the investigator.
+func _in_use(c: Person) -> Array:
+	var out := super(c)
+	out.append(investigator)
+	return out
+
+
+## Every soldier who would seize him: the watch, the patrols and the investigator -- not one who has forgotten the watch or been sent off the map.
+func _watchers() -> Array:
+	var out: Array = []
+	for v: Variant in super():
+		if not _forgotten(v) and not is_leaving(v):
+			out.append(v)
+	if investigator != null and not is_leaving(investigator) and not _forgotten(investigator):
+		out.append(investigator)
+	return out
+
+
+## `v` has forgotten the watch (T1-R2).
+func _forgotten(v: Variant) -> bool:
+	return is_instance_valid(v) and _forgot.has((v as Object).get_instance_id())
+
+
+## `v` is on watch for him: on the errand and looking (_watching()), not a soldier turned blind by the Veil, not one who has forgotten it or is walking off.
+func _looking(v: Variant) -> bool:
+	return _watching(v) and not _forgotten(v) and not is_leaving(v) and not _blind_veil(v)
+
+
+## Whether way `i` is CLEAR: none of its watchers is on watch, standing within SIGHT + 1 of his post. A sealed man still sees (he is not blind), a
+## confused or whispered one does not.
+func way_clear(i: int) -> bool:
+	var w := ways[i]
+	for k in w.watchers.size():
+		var v: Variant = w.watchers[k]
+		if _looking(v) and (v as Person).ground_pos.distance_to(w.posts[k]) <= SIGHT + 1.0:
+			return false
+	return true
+
+
+## The ways that are CLEAR now, by index.
+func clear_ways() -> Array[int]:
+	var out: Array[int] = []
+	for i in ways.size():
+		if way_clear(i):
+			out.append(i)
+	return out
+
+
+## A way's index by its out, or -1.
+func _way_near(at: Vector2) -> int:
+	for i in ways.size():
+		if at.distance_to(ways[i].out) <= ESCAPE_REACH:
+			return i
+	return -1
+
+
+## He is within reach of any way's out.
+func _exit_reached(c: Charge) -> bool:
+	return _way_near((c.man as Person).ground_pos) >= 0
+
+
+# --- the step ---------------------------------------------------------------------------------------------------------------------------
+
+## Every frame: strays off the map, the dreaming, the investigator; then the Lamb's and the Escort's step.
+func step(delta: float) -> void:
+	if not charges.is_empty() and not _all_resolved():
+		send_off_watchers(_strays())
+		_note_dreams()
+		_step_investigator(delta)
+	_step_leaving()
+	super(delta)
+
+
+## The watchers who have strayed: a warden away from his post, a patrol or the investigator, to be sent off the map if they stand outside the walls.
+func _strays() -> Array:
+	var out: Array = []
+	for w in ways:
+		for k in w.watchers.size():
+			var v: Variant = w.watchers[k]
+			if _alive(v) and (v as Person).ground_pos.distance_to(w.posts[k]) > POST_STAY:
+				out.append(v)
+	for squad: Array in patrols:
+		out.append_array(squad)
+	out.append(investigator)
+	return out
+
+
+## A warden confused at his post forgets the watch for the night (T1-R2): the banner, and when the confusion has worn off he goes home.
+func _note_dreams() -> void:
+	for wi in ways.size():
+		var w := ways[wi]
+		for k in w.watchers.size():
+			var v: Variant = w.watchers[k]
+			if not _alive(v):
+				continue
+			var id := (v as Object).get_instance_id()
+			if not _forgot.has(id) and confused_at(v, w.posts[k], DREAM_R):
+				_forgot[id] = true
+				rules.banner.emit(DREAMT % ("WARDEN" if wi == 0 else "WATCHMAN"))
+			elif _forgot.has(id) and not _dismissed.has(id) and not (v as Person).held_by_god():
+				_dismissed[id] = true
+				var p := v as Person
+				p.stay_left = 0.0
+				p.send_to_post(p.post if p.post != Vector2.INF else p.ground_pos)
+
+
+## The wardens at their posts (the forgetful left be, a stray not called back).
+func _step_watch_posts() -> void:
+	for i in watch.size():
+		var v: Variant = watch[i]
+		if not _alive(v) or reserved.has(v) or _forgotten(v) or is_leaving(v):
+			continue
+		var w := v as Person
+		if not _takes_post(w):
+			continue
+		var spot := _walkable(watch_posts[i])
+		# (a warden set down away from his post with no walk left -- a banish, a drag -- finds his way back, though his post never changed)
+		if w.anchor.distance_to(spot) > MOVE or (w.ground_pos.distance_to(spot) > POST_STAY and not w.has_goal()):
+			_post_to(w, spot, false)
+
+
+## He is seized: the run is over, the road and the doorway forgotten.
+func _seize(c: Charge, by: Person) -> void:
+	bolting = false
+	state = State.SEIZED
+	_detour = PackedVector2Array()
+	_guided_left = 0.0
+	super(c, by)
+
+
+## Freed of his seizer: he looks for a way again at once.
+func _release(c: Charge) -> void:
+	super(c)
+	state = State.HIDING
+	_stall = 0.0
+	_replans = 0
+	_stall_at = Vector2.INF
+	target = -1
+
+
+## The god's hand is on him (a whisper or a light): he stays where it leaves him a while, then looks for a way again (GUIDED; not a bolt for good).
+func _lead() -> void:
+	bolting = false
+	_guided_left = GUIDE_LINGER
+	_detour = PackedVector2Array()
+
+
+## Whether the god's hand is on him now or only just left.
+func _guided() -> bool:
+	return _guided_left > 0.0 or (_alive(charge) and charge.held_by_god())
+
+
+## Free: his own look. Inside a doorway or sheltering he is unseen; at a way's out he escapes unless a watcher sees him; seen, he is seized; else he decides.
+func _step_free(c: Charge) -> void:
+	var p := c.man as Person
+	if p.inside:
+		_step_inside(c)
+		return
+	if _exit_reached(c):
+		var at_exit := _seen_by(c)
+		if at_exit != null:
+			_seize(c, at_exit)
+		else:
+			_escape(c)
+		return
+	var by := _seen_by(c)
+	if by != null:
+		_seize(c, by)
+		return
+	if p.answers_lure and p.mind == Person.Mind.OBSERVE:
+		p.anchor = p.ground_pos
+		c.hold_at = p.ground_pos
+	_burning_near()
+	if _guided():
+		_step_guided(c)
+		return
+	if bolting:
+		state = State.BOLTING
+		_run_for_it(c)
+		return
+	if _looking(investigator) and p.ground_pos.distance_to(investigator.ground_pos) <= BOLT_REACH and not p.shaken():
+		_start_bolt(true)
+		return
+	_step_free_eval(c)
+
+
+## Where the god left him: he holds, then (after the linger) looks for a way again.
+func _step_guided(c: Charge) -> void:
+	var p := c.man as Person
+	state = State.GUIDED
+	if p.mind in HOLD_FROM:
+		c.hold_at = p.ground_pos
+		p.go_duty(c.hold_at)
+	if not p.held_by_god():
+		_guided_left = maxf(_guided_left - TICK, 0.0)
+	if _guided_left <= 0.0 and not p.held_by_god():
+		state = State.HIDING
+		target = -1
+		_stall = 0.0
+		_replans = 0
+		_stall_at = Vector2.INF
+
+
+## His own decision: a CLEAR way sets him out for it (the nearer first), a halt keeps him out of sight, a stall re-plans.
+func _step_free_eval(c: Charge) -> void:
+	var p := c.man as Person
+	if state == State.HIDDEN_IN_DOOR:
+		_step_to_door(c)
+		return
+	var clear := clear_ways()
+	if clear.is_empty():
+		target = -1
+		_detour = PackedVector2Array()
+		state = State.HIDING
+		_wait_here(c)
+		if _threat_close(p.ground_pos):
+			_hide(c)
+		return
+	if target < 0 or not clear.has(target):
+		var was := state
+		target = _nearest_way(p.ground_pos, clear)
+		_detour = PackedVector2Array()
+		_stall = 0.0
+		_stall_at = p.ground_pos
+		_replans = 0
+		if was != State.SETTING_OUT and was != State.HALTED:
+			rules.banner.emit("HE SEES A WAY OUT")
+	var goal := _goal_point(p)
+	if _blocked_ahead(p.ground_pos, goal):
+		if state != State.HALTED:
+			_wait_here(c)
+		state = State.HALTED
+	else:
+		state = State.SETTING_OUT
+		c.hold_at = goal
+		if p.mind != Person.Mind.DUTY or p.anchor.distance_to(goal) > MOVE:
+			p.go_duty(goal)
+	_note_stall(c, p)
+
+
+## The point he walks to now: the next waypoint of his road round the sights, else the way's out.
+func _goal_point(p: Person) -> Vector2:
+	while _detour_i < _detour.size() and p.ground_pos.distance_to(_detour[_detour_i]) <= 1.0:
+		_detour_i += 1
+	if _detour_i < _detour.size():
+		var j := _detour_i
+		while j + 1 < _detour.size() and _detour[j].distance_to(p.ground_pos) < 2.0:
+			j += 1
+		return _detour[j]
+	return ways[target].out
+
+
+## He has not moved more than 0.3 for STALL seconds while trying to leave: he re-plans (the other way, a road clear of the sights, a doorway).
+func _note_stall(c: Charge, p: Person) -> void:
+	if _stall_at == Vector2.INF or p.ground_pos.distance_to(_stall_at) > 0.3:
+		_stall_at = p.ground_pos
+		_stall = 0.0
+		return
+	_stall += TICK
+	if _stall < STALL:
+		return
+	_stall = 0.0
+	_replans += 1
+	var other := 1 - target
+	if _replans == 1 and other >= 0 and other < ways.size() and way_clear(other):
+		target = other
+		_detour = PackedVector2Array()
+		return
+	if _replans <= 2:
+		var road := _road_round_sights(p.ground_pos, ways[target].out)
+		if road.size() > 1:
+			_detour = road
+			_detour_i = 0
+			return
+	_hide(c)
+
+
+## He holds where he stands.
+func _wait_here(c: Charge) -> void:
+	var p := c.man as Person
+	if p.mind in HOLD_FROM or (p.mind == Person.Mind.DUTY and p.anchor.distance_to(p.ground_pos) > MOVE):
+		c.hold_at = p.ground_pos
+		p.go_duty(c.hold_at)
+
+
+## The clear way nearest to `at` by the road (the first of `among` when no road is found).
+func _nearest_way(at: Vector2, among: Array[int]) -> int:
+	var best := among[0]
+	var best_len := INF
+	for i in among:
+		var d := _road_length(at, ways[i].out)
+		if d < best_len:
+			best_len = d
+			best = i
+	return best
+
+
+## The length of the grid's road from `a` to `b` (straight where there is none), uncached: the acolyte moves.
+func _road_length(a: Vector2, b: Vector2) -> float:
+	if crowd._grid == null:
+		return a.distance_to(b)
+	var total := 0.0
+	var at := a
+	for pt in crowd._grid.path(a, b):
+		total += at.distance_to(pt)
+		at = pt
+	return total + at.distance_to(b)
+
+
+## The points along his next `ahead` units of road from `from` to `to`, every half unit.
+func _road_ahead(from: Vector2, to: Vector2, ahead := HALT_AHEAD) -> Array[Vector2]:
+	var pts: Array[Vector2] = [from]
+	var left := ahead
+	var at := from
+	var path: PackedVector2Array = crowd._grid.path(from, to) if crowd._grid != null else PackedVector2Array([to])
+	for pt in path:
+		var seg := at.distance_to(pt)
+		while seg > 0.001 and left > 0.0:
+			var step := minf(0.5, left)
+			if step >= seg:
+				break
+			at = at.move_toward(pt, step)
+			pts.append(at)
+			seg -= step
+			left -= step
+		if left <= 0.0:
+			break
+		left -= seg
+		at = pt
+		pts.append(at)
+	return pts
+
+
+## A soldier on watch would see him on his next few steps: one stands within SIGHT + 1 of a point of the road ahead.
+func _blocked_ahead(from: Vector2, to: Vector2, ahead := HALT_AHEAD) -> bool:
+	var pts := _road_ahead(from, to, ahead)
+	for v: Variant in _watchers():
+		if not _looking(v):
+			continue
+		for pt in pts:
+			if (v as Person).ground_pos.distance_to(pt) <= SIGHT + 1.0:
+				return true
+	return false
+
+
+## A soldier on watch is about to see him where he stands (within SIGHT + 1.5).
+func _threat_close(at: Vector2) -> bool:
+	for v: Variant in _watchers():
+		if _looking(v) and (v as Person).ground_pos.distance_to(at) <= SIGHT + 1.5:
+			return true
+	return false
+
+
+## A road from `from` to `to` that stays out of every soldier's sight (their circles are shut on the grid for one search), or empty.
+func _road_round_sights(from: Vector2, to: Vector2) -> PackedVector2Array:
+	var wg: WalkGrid = crowd._grid
+	if wg == null:
+		return PackedVector2Array()
+	var shut: Array[Vector2i] = []
+	var r := SIGHT + 0.5
+	for v: Variant in _watchers():
+		if not _looking(v):
+			continue
+		var centre := (v as Person).ground_pos
+		var lo := wg.world_to_id(centre - Vector2(r, r))
+		var hi := wg.world_to_id(centre + Vector2(r, r))
+		for x in range(lo.x, hi.x + 1):
+			for y in range(lo.y, hi.y + 1):
+				var id := Vector2i(x, y)
+				if wg.grid.is_in_boundsv(id) and not wg.grid.is_point_solid(id) and wg.id_to_world(id).distance_to(centre) <= r \
+						and wg.id_to_world(id).distance_to(from) > 1.0 and wg.id_to_world(id).distance_to(to) > 1.0:
+					wg.grid.set_point_solid(id, true)
+					shut.append(id)
+	var road := wg.path(from, to)
+	for id in shut:
+		wg.grid.set_point_solid(id, false)
+	return road
+
+
+# --- hiding in a doorway ----------------------------------------------------------------------------------------------------------------
+
+## He goes for the nearest doorway out of sight and hides there.
+func _hide(c: Charge) -> void:
+	var p := c.man as Person
+	var best: Structure = null
+	var best_door := Vector2.INF
+	var best_d := HIDE_REACH
+	for s: Structure in town._built:
+		if not is_instance_valid(s) or s.destroyed or not RuinWish.fits(s, "house") or reserved_places.has(s):
+			continue
+		var d := s.center().distance_to(p.ground_pos)
+		if d >= best_d:
+			continue
+		var door := _open_door(s, p.ground_pos)
+		if door == Vector2.INF or _threat_close(door):
+			continue
+		best = s
+		best_door = door
+		best_d = d
+	if best == null:
+		return
+	_hide_house = best
+	_door = best_door
+	state = State.HIDDEN_IN_DOOR
+	_detour = PackedVector2Array()
+	c.hold_at = _door
+	p.go_duty(_door)
+
+
+## On his way to the doorway: at it, he goes in.
+func _step_to_door(c: Charge) -> void:
+	var p := c.man as Person
+	if _hide_house == null or not is_instance_valid(_hide_house) or _hide_house.destroyed:
+		_hide_house = null
+		state = State.HIDING
+		return
+	if p.ground_pos.distance_to(_door) <= 0.9:
+		_take_inside(p, _hide_house)
+		_hid_for = 0.0
+		return
+	if p.mind != Person.Mind.DUTY or p.anchor.distance_to(_door) > MOVE:
+		p.go_duty(_door)
+
+
+## Indoors: found if the investigator stands at the door; he comes out as soon as a way is CLEAR and the road from the door is out of sight.
+func _step_inside(c: Charge) -> void:
+	var p := c.man as Person
+	if _hide_house == null:
+		return  # sheltering from a fright, as the base: nothing to do until he comes out
+	if _alive(investigator) and investigator.ground_pos.distance_to(_door) <= SIGHT:
+		_bring_out(p, _door)
+		_hide_house = null
+		_seize(c, investigator)
+		return
+	_hid_for += TICK
+	var clear := clear_ways()
+	if _hid_for < HIDE_MIN or clear.is_empty() or _threat_close(_door):
+		return
+	var way := _nearest_way(_door, clear)
+	if _blocked_ahead(_door, ways[way].out, OUT_AHEAD):
+		return
+	_bring_out(p, _door)
+	_hide_house = null
+	state = State.HIDING
+	target = -1
+	_stall = 0.0
+	_stall_at = Vector2.INF
+	_replans = 0
+	c.hold_at = _door
+	p.go_duty(_door)
+
+
+# --- the bolt ---------------------------------------------------------------------------------------------------------------------------
+
+## A startle within BOLT_REACH: he bolts unless the god's hand is on him (no led-for-ever: GUIDED lasts the linger).
+func _startle(gap: float) -> void:
+	if bolting or escaped or taken or held or bound_by != null or not _alive(charge) or charge.inside or _guided():
+		return
+	if gap <= BOLT_REACH:
+		_start_bolt(true)
+
+
+## He runs, past fear, for the nearest CLEAR way, else the nearer way (a seen man is still seized).
+func _start_bolt(say: bool) -> void:
+	if bolting or held or not _alive(charge) or _guided():
+		return
+	var all: Array[int] = []
+	for i in ways.size():
+		all.append(i)
+	var clear := clear_ways()
+	_bolt_way = _nearest_way(charge.ground_pos, clear if not clear.is_empty() else all)
+	target = _bolt_way
+	bolting = true
+	state = State.BOLTING
+	_detour = PackedVector2Array()
+	_sound(&"msn_bolt", charge.ground_pos)
+	if say:
+		rules.banner.emit("HE BOLTS FOR THE %s" % ways[_bolt_way].label)
+	_run_for_it(_first())
+
+
+## While he bolts: on duty for the way's out, a fright not sending him indoors or off his run.
+func _run_for_it(c: Charge) -> void:
+	var p := c.man as Person
+	var at := ways[_bolt_way].out if _bolt_way >= 0 else exit_at
+	p.fearless_left = maxf(p.fearless_left, BOUND_HOLD)
+	if p.inside or p.held_by_god() or c.held:
+		return
+	c.hold_at = at
+	if p.mind != Person.Mind.DUTY or p.anchor.distance_to(at) > MOVE:
+		p.go_duty(at)
+
+
+# --- the investigator ---------------------------------------------------------------------------------------------------------------------
+
+## The three doorways he searches (the houses with the least detour between the Temple's door and the fountain, none within BOLT_REACH + 1 of the fountain
+## -- he would bolt at the door itself -- nearest the Temple first).
+func _plan_search() -> void:
+	_search.clear()
+	_legs.clear()
+	var picks: Array[Dictionary] = []
+	var base := return_to.distance_to(charge_start)
+	for s: Structure in town._built:
+		if not is_instance_valid(s) or s.destroyed or not RuinWish.fits(s, "house") or reserved_places.has(s):
+			continue
+		var door := _open_door(s, return_to)
+		if door == Vector2.INF or door.distance_to(charge_start) <= BOLT_REACH + 1.0:
+			continue
+		picks.append({"at": door, "s": s, "cost": return_to.distance_to(door) + door.distance_to(charge_start) - base})
+	picks.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.cost) < float(b.cost))
+	var chosen: Array[Dictionary] = []
+	for pk in picks:
+		var apart := true
+		for o in chosen:
+			apart = apart and (o.at as Vector2).distance_to(pk.at) > 3.0
+		if apart:
+			chosen.append(pk)
+		if chosen.size() >= SEARCH_DOORS:
+			break
+	chosen.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return return_to.distance_to(a.at) < return_to.distance_to(b.at))
+	var from := return_to
+	for pk in chosen:
+		_search.append({"at": pk.at, "s": pk.s})
+		_legs.append(road_len(from, pk.at))
+		from = pk.at
+	_legs.append(road_len(from, charge_start))
+	_search_i = 0
+	_search_left = SEARCH_EACH
+
+
+## He is on the move or out of his hiding place: he goes after the acolyte for good.
+func _acolyte_afoot() -> bool:
+	return state == State.SETTING_OUT or state == State.BOLTING or state == State.GUIDED
+
+
+## One frame of the investigator: search the doorways, then walk to the acolyte; pursue once he is afoot. Held by the god, seizing or taken by the
+## town, he is let be.
+func _step_investigator(delta: float) -> void:
+	var inv := investigator
+	if not _alive(inv) or _resolved(charges[0]) or charges[0].held:
+		return
+	if inv.held_by_god() or inv.inside or not (inv.mind == Person.Mind.DUTY or inv.mind in POST_MINDS) or inv.corps != Person.Corps.NONE:
+		return
+	if not _inv_pursuing and _acolyte_afoot():
+		_inv_pursuing = true
+	_inv_retarget -= delta
+	if _inv_pursuing:
+		if _inv_retarget <= 0.0:
+			_inv_retarget = RETARGET
+			_inv_go(inv, _acolyte_spot())
+		return
+	if _search_i < _search.size():
+		var spot: Vector2 = _search[_search_i].at
+		if inv.ground_pos.distance_to(spot) > SEARCH_REACH:
+			_inv_go(inv, spot)
+		else:
+			_search_left -= delta
+			if _search_left <= 0.0:
+				_search_i += 1
+				_search_left = SEARCH_EACH
+		return
+	if _inv_retarget <= 0.0:
+		_inv_retarget = RETARGET
+		_inv_go(inv, _acolyte_spot())
+
+
+## Where the investigator aims: the acolyte, or the door he is hiding behind.
+func _acolyte_spot() -> Vector2:
+	return _door if _hide_house != null and charge.inside else charge.ground_pos
+
+
+## `p` is on duty for `at`, set again only when it has moved.
+func _inv_go(p: Person, at: Vector2) -> void:
+	if p.mind != Person.Mind.DUTY or p.anchor.distance_to(at) > MOVE:
+		p.go_duty(at)
+
+
+## The investigator's speed now (units per second).
+func _inv_speed() -> float:
+	return maxf(investigator.walk_speed, 0.05) if _alive(investigator) else 0.05
+
+
+## Mission seconds until he finds the acolyte hiding -- comes within BOLT_REACH of him, when he bolts and is seized a moment on: the walk to the doorway he
+## is at, the searching still to do, the walks between and the last one to the fountain; INF once he pursues, is gone or the acolyte is held. Only reads.
+func find_eta() -> float:
+	if not _alive(investigator) or _inv_pursuing or charges.is_empty() or _resolved(charges[0]) or charges[0].held:
+		return INF
+	var v := _inv_speed()
+	var t := 0.0
+	var i := _search_i
+	if i < _search.size():
+		var spot: Vector2 = _search[i].at
+		var near := investigator.ground_pos.distance_to(spot) <= SEARCH_REACH
+		t += (_search_left if near else walk_left(investigator, spot) + SEARCH_EACH)
+		for k in range(i + 1, _search.size()):
+			t += _legs[k] / v + SEARCH_EACH
+		t += _legs[_legs.size() - 1] / v
+	else:
+		t += walk_left(investigator, charge.ground_pos)
+	return maxf(t - BOLT_REACH / v, 0.0) * mission_delta(1.0)
+
+
+## Mission seconds until he catches the acolyte afoot: the road between them, less his sight, over how much faster he walks; INF when he gains
+## nothing. Only reads.
+func catch_eta() -> float:
+	if not _alive(investigator) or not _alive(charge) or charges.is_empty() or _resolved(charges[0]):
+		return INF
+	var vi := _inv_speed()
+	var gap := maxf(walk_left(investigator, charge.ground_pos) * vi - SIGHT, 0.0)
+	var va := charge.walk_speed if (charge.has_goal() and not charges[0].held and not charge.inside) else 0.0
+	var closing := vi - va
+	if closing <= 0.05:
+		return INF
+	return gap / closing * mission_delta(1.0)
+
+
+# --- the board's face -------------------------------------------------------------------------------------------------------------------
+
+## What the acolyte's tag says he is doing.
+func _status() -> String:
+	match state:
+		State.SETTING_OUT, State.BOLTING:
+			var w := target if target >= 0 else _bolt_way
+			return "RUNS FOR THE %s" % ways[w].label if w >= 0 and w < ways.size() else "RUNS"
+		State.HALTED:
+			return "WAITS: PATROL AHEAD"
+		State.HIDDEN_IN_DOOR:
+			return "HIDES"
+		State.GUIDED:
+			return "WAITS WHERE YOU LEFT HIM"
+		State.SEIZED:
+			return "CAUGHT"
+	return "WAITS: BOTH GATES WATCHED"
+
+
+## The map tags: the acolyte, each way with its state, the investigator with his count, and every soldier who would seize him.
+func tags() -> Array[MapTag]:
+	var out: Array[MapTag] = []
+	if escaped or taken or not _alive(charge) or ways.is_empty():
+		return out
+	if held:
+		out.append(MapTag.person(charge, MARK_WATCHED, charge_label + " - CAUGHT", true))
+	elif charge.inside and _hide_house != null:
+		out.append(MapTag.place(_door, MARK_CHARGE, charge_label + " - HIDES", 0.0, true))
+	else:
+		out.append(MapTag.person(charge, MARK_CHARGE, "%s - %s" % [charge_label, _status()], true))
+	for i in ways.size():
+		var clear := way_clear(i)
+		out.append(MapTag.place(ways[i].out, MARK_CLEAR if clear else MARK_WATCHED, ways[i].label + (" - CLEAR" if clear else " - WATCHED"), 0.0, true))
+	if held and _alive(seizer):
+		out.append(MapTag.person((seizer as Person), MARK_WATCHED, "TAKING HIM BACK", true))
+		out.append(MapTag.place(return_to, MARK_WATCHED, return_label))
+	if _alive(investigator) and investigator != seizer and not investigator.inside:
+		var eta := catch_eta() if _inv_pursuing else find_eta()
+		var words := "CATCHES HIM IN " if _inv_pursuing else "FINDS HIM IN "
+		out.append(MapTag.person(investigator, MARK_WATCHED, "INVESTIGATOR" if eta == INF else "INVESTIGATOR - %s%s" % [words, UiTheme.clock(eta)], true))
+	for squad: Array in patrols:
+		var named := false
+		for v: Variant in squad:
+			if _alive(v) and v != seizer and not (v as Person).inside:
+				out.append(MapTag.person((v as Person), MARK_WATCHED, "" if named else "PATROL"))
+				named = true
+	for v: Variant in watch:
+		if _alive(v) and v != seizer and not (v as Person).inside and not _forgotten(v):
+			out.append(MapTag.person((v as Person), MARK_WATCHED))
+	return out
+
+
+## The hint's phase: seized, pursued by the investigator, guided by the god, fleeing for a way, or hidden.
+func hint_phase() -> String:
+	if escaped or taken or not _alive(charge):
+		return ""
+	if held:
+		return "seized"
+	if _inv_pursuing and _alive(investigator):
+		return "pursued"
+	if state == State.GUIDED:
+		return "guided"
+	if state == State.SETTING_OUT or state == State.BOLTING:
+		return "fleeing"
+	return "hidden"
+
+
+func hint_phases() -> PackedStringArray:
+	return PackedStringArray(["hidden", "fleeing", "pursued", "guided", "seized"])
+
+
+## The seconds the hint counts down: to the find while he hides, to the catch while he is pursued.
+func hint_seconds() -> float:
+	match hint_phase():
+		"hidden":
+			var e := find_eta()
+			return e if e < INF else 0.0
+		"pursued":
+			var e := catch_eta()
+			return e if e < INF else 0.0
+	return 0.0
+
+
+## Why a cast that reached one of his helpers or foes did not count (read-only). A seal on a watcher leaves him seeing, a banished warden set down inside the
+## walls walks back, a banish on the acolyte onto a watched way is seen; a kill reaching him is never wanted; a spark on a watcher runs him burning.
+func why_not(key: String, at: Vector2) -> String:
+	if escaped or taken or not _alive(charge) or ways.is_empty():
+		return ""
+	if charge.inside:
+		return ""
+	var verbs := MissionVerbs.verbs_of(key)
+	if held:
+		return super(key, at)
+	if "kill" in verbs and _may_kill(key, at, charge.ground_pos):
+		return "DO NOT KILL"
+	var seers: Array = []
+	for v: Variant in _watchers():
+		if _looking(v):
+			seers.append(v)
+	var burn := burn_why(key, at, seers)
+	if burn != "":
+		return burn
+	if "banish" in verbs:
+		if _cast_reaches(key, at, charge.ground_pos) and _seen_by(charges[0]) != null and not _exit_reached(charges[0]):
+			return "THE GATE IS WATCHED"
+		for w in ways:
+			for v: Variant in w.watchers:
+				if _alive(v) and _cast_reaches(key, at, (v as Person).ground_pos) and not Walls.outside((v as Person).ground_pos) and not is_leaving(v):
+					return "HE WILL FIND HIS WAY BACK"
+	if "seal" in verbs:
+		for v: Variant in seers:
+			if _cast_reaches(key, at, (v as Person).ground_pos):
+				return "HE STILL SEES"
+	return super(key, at)
+
+
+## The tour: him, the two gates, the Temple.
+func tour() -> Array:
+	var out := []
+	if _alive(charge):
+		out.append([charge.ground_pos, "The runaway acolyte hides by %s." % hideout_name])
+	for w in ways:
+		out.append([w.mouth, "The %s. A soldier on watch there sees him." % w.label.capitalize()])
+	out.append([return_to, "The Temple. Its investigator leaves for him at once."])
+	return out
+
+
+func _opening_banner() -> String:
+	return "GET THE LOST LAMB OUT"
+
+
+## The chase while he runs or the investigator pursues.
+func music_mood() -> StringName:
+	return &"chase" if bolting or (_inv_pursuing and _alive(investigator)) else &""
+
+
+## What the director adds to the results: the Escort's, and the board's state.
+func report() -> Dictionary:
+	var out := super()
+	out["ways_clear"] = clear_ways().size()
+	out["investigator_alive"] = _alive(investigator)
+	out["state"] = State.keys()[state]
+	return out

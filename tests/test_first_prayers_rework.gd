@@ -1,0 +1,512 @@
+extends RefCounted
+## First Prayers on the Tier 1 board (Tier 1 rework, task 1): PrayersBoardDirector -- two guards at the well's door, two doubters who want a sign, two afraid kept by
+## their brothers; a ready poor man waits at the ring's edge while a guard watches, goes down when none does, prays, waits below and comes up unseen; only a lead into a
+## watched door is reported. Real casts through ClarityKit (the effects stepped by hand: the kit's world has no tree), the people walking (Crowd.step_people).
+
+const Kit := preload("res://tests/test_tier2_groundwork.gd")
+const ClarityKit := preload("res://tests/clarity_kit.gd")
+const Need := PrayersBoardDirector.Need
+const DT := 0.05
+
+static var _frame := 0
+static var _fxs: Array = []
+
+
+static func run(t) -> void:
+	_setup(t)
+	_still(t)
+	_wonders(t)
+	_looks(t)
+	_flow(t)
+	_afraid_verbs(t)
+	_shepherding(t)
+	_dreams(t)
+	_lead(t)
+	_win_and_loss(t)
+	_off_board(t)
+
+
+static func _world() -> Dictionary:
+	_fxs = []
+	return ClarityKit.world(TierBook.board("first_prayers"))
+
+
+static func _done(s: Dictionary) -> void:
+	_fxs = []
+	Person.frame_no = -1
+	ClarityKit.done(s)
+
+
+## The night's seconds with the people walking and every live effect stepped.
+static func _run(s: Dictionary, seconds: float) -> void:
+	for i in roundi(seconds / DT):
+		_frame += 1
+		Person.frame_no = _frame
+		for fx: Variant in _fxs:
+			if is_instance_valid(fx) and not (fx as FxTimeline).finished:
+				(fx as FxTimeline)._process(DT)
+		(s.crowd as Crowd).advance(DT)
+		(s.crowd as Crowd).step_people(DT)
+		(s.rules as Rules).advance(DT)
+
+
+## Runs until `until` is true or `limit` seconds pass; the seconds it took.
+static func _until(s: Dictionary, limit: float, until: Callable) -> float:
+	var spent := 0.0
+	while spent < limit and not bool(until.call()):
+		_run(s, 0.5)
+		spent += 0.5
+	return spent
+
+
+static func _cast(s: Dictionary, key: String, at: Vector2, extra := {}) -> void:
+	var fx := ClarityKit.cast_real(s, key, at, extra)
+	if fx != null:
+		_fxs.append(fx)
+
+
+static func _labels(d: MissionDirector) -> Array:
+	var out := []
+	for m in d.tags():
+		if m.label != "":
+			out.append(m.label)
+	return out
+
+
+static func _tag(d: MissionDirector, label_start: String) -> MapTag:
+	for m in d.tags():
+		if m.label.begins_with(label_start):
+			return m
+	return null
+
+
+static func _states(d: PrayersBoardDirector) -> Array:
+	var out := []
+	for p in d.candidates():
+		out.append(d.state_of(p))
+	return out
+
+
+## Every living person but `skip` is at least `gap` from `at`.
+static func _free(s: Dictionary, at: Vector2, gap: float) -> bool:
+	for p in (s.crowd as Crowd).citizens:
+		if is_instance_valid(p) and p.ground_pos.distance_to(at) < gap:
+			return false
+	return true
+
+
+## A point to cast a sign at: seen by both doubters (within SIGN_R - 0.5) yet outside the cast's reach of them, and out of both guards' LOOK_R, with nobody near.
+static func _sign_spot(s: Dictionary) -> Vector2:
+	var d: PrayersBoardDirector = s.d
+	for ring in range(2, 14):
+		for a in 24:
+			var at := d.door + Vector2.RIGHT.rotated(TAU * float(a) / 24.0) * float(ring) * 0.5 * 2.0
+			var ok := true
+			for p in d.doubters:
+				ok = ok and p.ground_pos.distance_to(at) <= PrayersBoardDirector.SIGN_R - 0.5 and not d._cast_reaches("smite", at, p.ground_pos)
+			for g in d.guards:
+				ok = ok and g.ground_pos.distance_to(at) > PrayersBoardDirector.LOOK_R + 0.5
+			if ok and _free(s, at, 2.5):
+				return at
+	return Vector2.INF
+
+
+## A point to cast a look at: within LOOK_R - 0.5 of both guards and clear of everybody (and of the doubters' sign: farther than SIGN_R from both, or beyond reach).
+static func _look_spot(s: Dictionary) -> Vector2:
+	var d: PrayersBoardDirector = s.d
+	for r in range(1, 12):
+		for a in 24:
+			var at := d.door + Vector2.RIGHT.rotated(TAU * float(a) / 24.0) * float(r) * 0.5
+			var ok := true
+			for g in d.guards:
+				ok = ok and g.ground_pos.distance_to(at) <= PrayersBoardDirector.LOOK_R - 0.5
+			for p in d.doubters:
+				ok = ok and p.ground_pos.distance_to(at) > PrayersBoardDirector.SIGN_R + 0.5
+			if ok and _free(s, at, 2.5) and (s.crowd as Crowd)._grid.walkable(at):
+				return at
+	return Vector2.INF
+
+
+## Both guards forget the watch for the night (a real Discord on each at his post): nobody sees the door.
+static func _clear_door(s: Dictionary) -> void:
+	var d: PrayersBoardDirector = s.d
+	for g in d.guards:
+		ClarityKit.apply(s, "confuse", g)
+	_run(s, DT * 3.0)
+
+
+static func _setup(t) -> void:
+	var s := _world()
+	var d: PrayersBoardDirector = s.d
+	t.check(d is PrayersBoardDirector and d.need == 3 and not d.one_at_a_time, "the board's director is PrayersBoardDirector, three must pray together")
+	t.check(d.guards.size() == 2 and d.doubters.size() == 2 and d.afraid.size() == 2 and d.brothers.size() == 2, "two guards, two doubters, two afraid, two brothers")
+	t.check(is_equal_approx(d.guards[0].ground_pos.distance_to(d.guards[1].ground_pos), PrayersBoardDirector.GUARD_GAP)
+		and d.guards[0].ground_pos.distance_to(d.door) <= PrayersBoardDirector.GUARD_GAP, "the guards are posted GUARD_GAP apart by the door (%.2f)" % d.guards[0].ground_pos.distance_to(d.guards[1].ground_pos))
+	var guards_ok := true
+	for g in d.guards:
+		guards_ok = guards_ok and g.mind == Person.Mind.DUTY and g.profile.faith == CitizenProfile.Faith.FAITHFUL and d.guard_watching(g) and g.answers_lure
+	t.check(guards_ok and d.door_seen(), "the guards stand on duty from 0:00, Faithful, watching (the door is seen)")
+	var doubters_ok := true
+	for p in d.doubters:
+		var gap := p.ground_pos.distance_to(d.door)
+		doubters_ok = doubters_ok and gap >= PrayersBoardDirector.DOUBTER_NEAR.x and gap <= PrayersBoardDirector.DOUBTER_NEAR.y and p.profile.faith == CitizenProfile.Faith.GRIEVING
+		for post in d.guard_posts:
+			doubters_ok = doubters_ok and p.ground_pos.distance_to(post) >= PrayersBoardDirector.RING_R
+	t.check(doubters_ok, "the doubters stand 3.5-5 from the door, outside every 3.0 ring")
+	var pairs_ok := true
+	for i in 2:
+		pairs_ok = pairs_ok and absf(d.afraid[i].ground_pos.distance_to(d.brothers[i].ground_pos) - PrayersBoardDirector.PAIR_GAP) < 0.2 \
+			and d.brothers[i].profile.faith == CitizenProfile.Faith.FAITHFUL and d.afraid[i].ground_pos.distance_to(d.poor_spot) < 12.0
+	t.check(pairs_ok and d.afraid[0].ground_pos.distance_to(d.afraid[1].ground_pos) >= 6.0, "each afraid has his brother 3.0 away, in the south-west quarter, the pairs apart")
+	var faithful := d.faithful.duplicate()
+	var want: Array[Person] = []
+	want.append_array(d.guards)
+	want.append_array(d.brothers)
+	var same := faithful.size() == want.size()
+	for p in want:
+		same = same and faithful.has(p)
+	var poor: Array[Person] = []
+	poor.append_array(d.doubters)
+	poor.append_array(d.afraid)
+	var same_poor := d.grieving.size() == poor.size()
+	for p in poor:
+		same_poor = same_poor and d.grieving.has(p)
+	t.check(same and same_poor and d.venn == null, "faithful is the guards and the brothers; grieving is the doubters and the afraid; no Inquisitor")
+	var states := _states(d)
+	t.check(states == [Need.NEED, Need.NEED, Need.NEED, Need.NEED] and d.believers.is_empty(), "all four begin in need")
+	t.check(_labels(d).has("WATCHING") and _labels(d).has("WANTS A SIGN") and _labels(d).has("DOOR - WATCHED"), "tags: the guards WATCHING, the doubters WANTS A SIGN, the door watched (%s)" % [_labels(d)])
+	t.check(d.hint_phases() == PackedStringArray(["needs", "watched", "waiting", "praying", "below", "report"]) and d.hint_phase() == "needs", "hint phases listed; the night begins in needs")
+	_done(s)
+
+
+## No walker schedule: with no cast nobody sets out for the well on his own for 58 s.
+static func _still(t) -> void:
+	var s := _world()
+	var d: PrayersBoardDirector = s.d
+	var before: Array[Vector2] = []
+	for p in d.candidates():
+		before.append(p.ground_pos)
+	_run(s, 58.0)
+	var moved := 0.0
+	for i in 4:
+		moved = maxf(moved, d.candidates()[i].ground_pos.distance_to(before[i]))
+	t.check(_states(d) == [Need.NEED, Need.NEED, Need.NEED, Need.NEED] and moved < 1.5 and d.believers.is_empty() and d.inside().is_empty() and d.walker == null,
+		"no walker schedule: 58 s with no cast and nobody stirs (moved at most %.2f)" % moved)
+	t.check(d.reports_started == 0 and s.banners == ["THE POOR WAIT FOR A SIGN"], "and nothing is said but the opening line (%s)" % [s.banners])
+	_done(s)
+
+
+## A wonder within SIGN_R of a doubter, not touching him, answers him; a discord or a whisper on someone else does not; one that reaches him does not count for him.
+static func _wonders(t) -> void:
+	var s := _world()
+	var d: PrayersBoardDirector = s.d
+	var spot := _sign_spot(s)
+	t.check(spot != Vector2.INF, "a sign spot exists (both doubters within sight, out of reach, out of the guards' look)")
+	_cast(s, "discord", d.doubters[0].ground_pos + Vector2(0.0, -3.0))
+	_run(s, 1.0)
+	t.check(_states(d) == [Need.NEED, Need.NEED, Need.NEED, Need.NEED], "a Discord near him is no wonder")
+	var other: Person = null
+	for p in (s.crowd as Crowd).citizens:
+		if not d.candidates().has(p) and not d.guards.has(p) and not d.brothers.has(p) and p.ground_pos.distance_to(d.doubters[0].ground_pos) < PrayersBoardDirector.SIGN_R and p.ground_pos.distance_to(d.doubters[0].ground_pos) > 1.5:
+			other = p
+			break
+	if other != null:
+		_cast(s, "whisper", other.ground_pos, {"to": other.ground_pos + Vector2(2.0, 0.0), "target": other})
+		_run(s, 1.0)
+		t.check(d.state_of(d.doubters[0]) == Need.NEED, "a whisper on someone else is no wonder")
+	_cast(s, "smite", spot)
+	_run(s, 0.2)
+	t.check(d.state_of(d.doubters[0]) == Need.NEED, "a bolt has not fallen yet: the wonder lands after its delay")
+	_run(s, 0.4)
+	t.check(d.state_of(d.doubters[0]) != Need.NEED and d.state_of(d.doubters[1]) != Need.NEED and s.banners.has(PrayersBoardDirector.SIGN_BANNER),
+		"a Smite on a house within sight of both doubters answers both (%s)" % [_states(d)])
+	t.check(d.look_left(d.guards[0]) <= 0.0 and d.look_left(d.guards[1]) <= 0.0, "a sign beyond the guards' LOOK_R makes them look at nothing")
+	_done(s)
+	# A wonder that reaches the doubter himself does not count for him (the other one, a few steps off, sees it).
+	s = _world()
+	d = s.d
+	var near := d.doubters[0].ground_pos
+	_cast(s, "blight", near)
+	_run(s, 1.2)
+	t.check(d.state_of(d.doubters[0]) == Need.NEED and d.state_of(d.doubters[1]) == Need.READY,
+		"Blight on the doubter himself is no sign for him (the other doubter, 3 away, sees it): %s" % [_states(d)])
+	_done(s)
+	# A death is a wonder at the body.
+	s = _world()
+	d = s.d
+	var victim: Person = null
+	for p in (s.crowd as Crowd).citizens:
+		if not d.candidates().has(p) and not d.guards.has(p) and not d.brothers.has(p) and p.ground_pos.distance_to(d.doubters[1].ground_pos) < 5.0 \
+				and p.ground_pos.distance_to(d.doubters[1].ground_pos) > 1.0:
+			victim = p
+			break
+	if victim != null:
+		ClarityKit.apply(s, "kill", victim)
+		_run(s, 0.3)
+		t.check(d.state_of(d.doubters[1]) == Need.READY, "a death within sight is a sign for the doubter")
+	_done(s)
+
+
+## A wonder near a guard turns him away for LOOK seconds; a fire by the door keeps him turned while it burns; a gawker is not watching.
+static func _looks(t) -> void:
+	var s := _world()
+	var d: PrayersBoardDirector = s.d
+	var spot := _look_spot(s)
+	t.check(spot != Vector2.INF, "a look spot exists (both guards within LOOK_R)")
+	_cast(s, "smite", spot)
+	_run(s, 0.5)
+	t.check(not d.guard_watching(d.guards[0]) and not d.guard_watching(d.guards[1]) and not d.door_seen(), "a wonder near the guards: neither watches, the door is unseen")
+	var left := d.look_left(d.guards[0])
+	t.check(left > PrayersBoardDirector.LOOK - 1.0 and left <= PrayersBoardDirector.LOOK, "he looks LOOK seconds (%.1f left)" % left)
+	t.check(_tag(d, "LOOKS AWAY 0:") != null and _tag(d, "DOOR - CLEAR") != null, "the tags say LOOKS AWAY 0:0x and the door clear (%s)" % [_labels(d)])
+	_run(s, 4.0)
+	t.check(d.look_left(d.guards[0]) < left - 3.5, "the look counts down")
+	_run(s, 7.0)
+	t.check(d.guard_watching(d.guards[0]) and d.guard_watching(d.guards[1]) and d.door_seen() and _labels(d).has("WATCHING"), "after LOOK seconds they watch again")
+	_done(s)
+	# A fire within FIRE_PULL of the door keeps him distracted while it burns.
+	s = _world()
+	d = s.d
+	var house: Structure = null
+	for st: Structure in (s.town as Town)._built:
+		if st.kind == Structure.Kind.HOUSE and not st.destroyed and st != d.house and st.center().distance_to(d.door) <= FirstPrayersDirector.FIRE_PULL - 1.0 \
+				and st.center().distance_to(d.door) > 3.0 and (house == null or st.center().distance_to(d.door) < house.center().distance_to(d.door)):
+			house = st
+	t.check(house != null, "a house stands within the fire's pull of the door")
+	if house != null:
+		ClarityKit.apply(s, "burn", house)
+		_run(s, 1.0)
+		t.check((s.crowd as Crowd).fires.fires.has(house) and not d.guard_watching(d.guards[0]) and not d.door_seen(), "a fire by the door: the guards are drawn, nobody watches")
+		(s.crowd as Crowd).fires.fires.clear()
+		_run(s, PrayersBoardDirector.LOOK + 1.0)  # (the spark is a wonder too: his look runs LOOK seconds from the cast)
+		t.check(not d.guard_distracted(d.guards[0]) and d._burning_near_door() == null, "the fire out and his look over, nothing holds him")
+	_done(s)
+	# A guard drawn to a light (OBSERVE) is not watching.
+	s = _world()
+	d = s.d
+	var g := d.guards[0]
+	ClarityKit.apply(s, "lure", g)
+	t.check(g.mind == Person.Mind.OBSERVE and not d.guard_watching(g) and d.guard_watching(d.guards[1]) and d.door_seen(),
+		"a guard in OBSERVE is not watching; the other still sees the door")
+	_done(s)
+
+
+## The ready poor man: waits at the ring's edge while watched, goes down when no guard sees, prays PRAY s, waits below while one watches, comes up a Believer. No report.
+static func _flow(t) -> void:
+	var s := _world()
+	var d: PrayersBoardDirector = s.d
+	var sign_at := _sign_spot(s)
+	var look_at := _look_spot(s)
+	var phases := {}
+	_cast(s, "smite", sign_at)
+	_run(s, 0.6)
+	phases[d.hint_phase()] = true
+	var tag := _tag(d, "GOES TO THE WELL")
+	t.check(d.state_of(d.doubters[0]) == Need.READY and tag != null and tag.edge, "answered, he goes to the well: tagged and pointed at from the edge")
+	t.check(d.hint_phase() == "watched", "ready and walking in under the guards' eyes: the phase is watched (%s)" % d.hint_phase())
+	_until(s, 20.0, func() -> bool: return d.state_of(d.doubters[0]) == Need.WAITING and d.state_of(d.doubters[1]) == Need.WAITING)
+	phases[d.hint_phase()] = true
+	t.check(d.state_of(d.doubters[0]) == Need.WAITING and d.state_of(d.doubters[1]) == Need.WAITING, "both wait at the ring's edge while a guard watches (%s)" % [_states(d)])
+	for p in d.doubters:
+		t.check(p.ground_pos.distance_to(d.door) <= PrayersBoardDirector.WAIT_R + 0.4 and p.ground_pos.distance_to(d.door) > MirasHouseDirector.DOOR_REACH + 1.0, "he stands at the ring's edge (%.2f)" % p.ground_pos.distance_to(d.door))
+	t.check(_labels(d).has("WAITING") and d.hint_phase() == "waiting", "tagged WAITING; the phase is waiting")
+	_run(s, 6.0)
+	t.check(d.inside().is_empty() and d.reports_started == 0, "watched for 6 s more and still nobody goes in, nobody is reported")
+	_cast(s, "smite", look_at)
+	_until(s, 8.0, func() -> bool: return d.state_of(d.doubters[0]) == Need.PRAYING and d.state_of(d.doubters[1]) == Need.PRAYING)
+	t.check(d.state_of(d.doubters[0]) == Need.PRAYING and d.state_of(d.doubters[1]) == Need.PRAYING, "the guards look away: both go down together (%s)" % [_states(d)])
+	phases[d.hint_phase()] = true
+	t.check(_tag(d, "PRAYING ") != null and d.hint_phase() == "praying", "the well says PRAYING n; the phase is praying")
+	var secs := d.hint_seconds()
+	t.check(secs > PrayersBoardDirector.PRAY - 3.0 and secs <= PrayersBoardDirector.PRAY, "hint_seconds gives the praying seconds (%.1f)" % secs)
+	t.check(d.reports_started == 0 and d.believers.is_empty(), "nobody reported for any of it, none a Believer yet")
+	_until(s, 30.0, func() -> bool: return d.state_of(d.doubters[0]) == Need.BELOW and d.state_of(d.doubters[1]) == Need.BELOW)
+	phases[d.hint_phase()] = true
+	t.check(d.state_of(d.doubters[0]) == Need.BELOW and d.state_of(d.doubters[1]) == Need.BELOW and d.believers.is_empty(),
+		"PRAY seconds done and the guards watching again: they wait below (%s)" % [_states(d)])
+	t.check(_tag(d, "PRAYED - WAITS BELOW") != null and d.hint_phase() == "below", "tagged PRAYED - WAITS BELOW; the phase is below")
+	_run(s, 5.0)
+	t.check(d.believers.is_empty() and d.inside().size() == 2 and d.reports_started == 0, "watched, they stay below")
+	_cast(s, "smite", look_at)
+	_run(s, 1.5)
+	t.check(d.believers.size() == 2 and d.state_of(d.doubters[0]) == Need.BELIEVER and d.state_of(d.doubters[1]) == Need.BELIEVER and s.banners.has("2 BELIEVE"),
+		"the guards look away: they come up Believers (%s)" % [_states(d)])
+	t.check(d.reports_started == 0 and d.hint_phase() == "needs", "nobody saw them go in or come up: no report; the phase falls back to needs")
+	t.check(phases.has("watched") and phases.has("waiting") and phases.has("praying") and phases.has("below"), "the phases ran watched, waiting, praying, below (%s)" % [phases.keys()])
+	_done(s)
+	# A report outranks everything (hint priority report > below > praying > waiting > watched > needs).
+	s = _world()
+	d = s.d
+	d._report(d.guards[0], d.temple_door)
+	t.check(d.hint_phase() == "report" and _tag(d, "TO THE TEMPLE") != null, "a report running is the report phase, its runner tagged")
+	_done(s)
+
+
+## Each way of stopping the brother's watch answers his afraid; he walks to the well and keeps going.
+static func _afraid_verbs(t) -> void:
+	for verb: String in ["kill", "confuse", "lead", "banish", "scare"]:
+		var s := _world()
+		var d: PrayersBoardDirector = s.d
+		var b := d.brothers[0]
+		var start := d.afraid[0].ground_pos.distance_to(d.door)
+		if verb == "lead":
+			s["to"] = b.ground_pos + Vector2(-9.0, 0.0)
+		ClarityKit.apply(s, verb, b)
+		_run(s, 1.5)
+		t.check(d.state_of(d.afraid[0]) in [Need.READY, Need.WAITING] and d.state_of(d.afraid[1]) == Need.NEED, "%s the brother: his afraid is answered, the other is not (%s)" % [verb, _states(d)])
+		if verb == "kill" or verb == "banish":
+			_run(s, 8.0)
+			var gap := d.afraid[0].ground_pos.distance_to(d.door)
+			t.check(gap < start - 3.0, "%s: he walks to the well and keeps going (%.1f -> %.1f)" % [verb, start, gap])
+		_done(s)
+	# Blight: the brother falls ill and is sent home to bed.
+	var s := _world()
+	var d: PrayersBoardDirector = s.d
+	_cast(s, "blight", d.brothers[0].ground_pos)
+	_run(s, 1.5)
+	t.check(d.brothers[0].home_sick and d.state_of(d.afraid[0]) == Need.READY and d.state_of(d.afraid[1]) == Need.NEED, "Blight the brother: sick and sent home, his afraid is answered")
+	_done(s)
+
+
+## The brothers take their afraid to the Temple at SHEPHERD_AT; a watched afraid is taken in (LOST); breaking the watch mid-walk frees him.
+static func _shepherding(t) -> void:
+	var s := _world()
+	var d: PrayersBoardDirector = s.d
+	_run(s, 59.0)
+	var tag := _tag(d, "AFRAID - SHEPHERDED IN 0:0")
+	t.check(tag != null and d.hint_seconds() > 0.0 and d.hint_seconds() <= 1.1, "the tag counts down to the set-off (%s, %.1f)" % [_labels(d), d.hint_seconds()])
+	_run(s, 2.0)
+	t.check(d.is_shepherded(0) and not d.is_shepherded(1) and _tag(d, "AFRAID - TAKEN TO THE TEMPLE") != null and s.banners.has("A BROTHER TAKES HIS OWN TO THE TEMPLE"),
+		"at SHEPHERD_AT[0] the first brother leads his afraid off (%s)" % [_labels(d)])
+	var spent := _until(s, 60.0, func() -> bool: return d.state_of(d.afraid[0]) == Need.LOST)
+	t.check(d.state_of(d.afraid[0]) == Need.LOST and s.banners.has(PrayersBoardDirector.TAKEN_BANNER) and d.lost_reason() == "",
+		"a still-watched afraid is taken to the Temple (LOST) after %.0f s; three can still pray" % spent)
+	_until(s, 60.0, func() -> bool: return d.state_of(d.afraid[1]) == Need.LOST)
+	t.check(d.state_of(d.afraid[1]) == Need.LOST and d.lost_reason() == PrayersBoardDirector.FEW_REASON,
+		"the second goes at SHEPHERD_AT[1]: fewer than three remain (%s)" % d.lost_reason())
+	_done(s)
+	s = _world()
+	d = s.d
+	_run(s, 70.0)
+	t.check(d.is_shepherded(0) and d.state_of(d.afraid[0]) == Need.NEED, "ten seconds into the walk he is still led")
+	ClarityKit.apply(s, "kill", d.brothers[0])
+	_run(s, 1.0)
+	t.check(d.state_of(d.afraid[0]) in [Need.READY, Need.WAITING] and not d.is_shepherded(0), "the brother killed on the way: he is answered where he stands")
+	_run(s, 40.0)
+	t.check(d.state_of(d.afraid[0]) in [Need.WAITING, Need.READY, Need.PRAYING, Need.BELOW], "and he walks to the well, not the Temple (%s)" % [_states(d)])
+	_done(s)
+
+
+## Confused at his post a guard forgets the watch for the night (T1-R2); out of the walls he is sent off; a Faithful held by a whisper is not on the watch.
+static func _dreams(t) -> void:
+	var s := _world()
+	var d: PrayersBoardDirector = s.d
+	var g := d.guards[0]
+	ClarityKit.apply(s, "confuse", g)
+	_run(s, 0.3)
+	t.check(not d.guard_watching(g) and d._dreamt.has(g) and s.banners.has(MissionDirector.DREAMT % "GUARD") and d.guard_watching(d.guards[1]), "confused at his post: he thinks he dreamt it (the banner), the other still watches")
+	_run(s, 25.0)
+	var said := 0
+	for b: String in s.banners:
+		said += 1 if b == MissionDirector.DREAMT % "GUARD" else 0
+	t.check(not d.guard_watching(g) and said == 1, "the confusion over he does not watch again, the banner said once (%d)" % said)
+	_done(s)
+	s = _world()
+	d = s.d
+	g = d.guards[1]
+	var gone := []
+	d.watcher_gone.connect(func(p: Person) -> void: gone.append(p))
+	ClarityKit.apply(s, "banish", g)
+	_run(s, 0.3)
+	t.check(not d.guard_watching(g) and gone == [g] and d.guard_watching(d.guards[0]), "out of the walls a guard is sent off for the night (watcher_gone), the other still watches")
+	_done(s)
+	s = _world()
+	d = s.d
+	g = d.guards[1]
+	s["to"] = g.ground_pos + Vector2(4.0, 3.0)
+	ClarityKit.apply(s, "lead", g)
+	_run(s, 0.5)
+	t.check(not d.guard_watching(g) and d.guard_watching(d.guards[0]), "a guard led off his post (a whisper) does not watch")
+	_done(s)
+	s = _world()
+	d = s.d
+	g = d.guards[0]
+	ClarityKit.apply(s, "scare", g)
+	t.check(not d.guard_watching(g), "a frightened guard does not watch")
+	_run(s, 12.0)
+	t.check(d.guard_watching(g) or g.mind != Person.Mind.DUTY or g.ground_pos.distance_to(d.post_of(g)) > 0.0, "a frightened guard is not lost for the night")
+	_done(s)
+
+
+## A lead (a whisper) of a poor man into a watched door: a report runs; delivered, the Gaze fills and Unseen is lost. Into an unseen door: he goes down, no report.
+static func _lead(t) -> void:
+	var s := _world()
+	var d: PrayersBoardDirector = s.d
+	var p := d.doubters[0]
+	s["to"] = d.door
+	ClarityKit.apply(s, "lead", p)
+	var spent := _until(s, 25.0, func() -> bool: return d.reports_started > 0)
+	t.check(d.reports_started == 1 and d.state_of(p) != Need.PRAYING and d.inside().is_empty(), "a lead into a watched door: he is turned away and a Faithful runs to the Temple (%.0f s)" % spent)
+	t.check(d.hint_phase() == "report" and not d.unseen_lost(), "the report phase; Unseen is not lost until it is delivered")
+	_until(s, 60.0, func() -> bool: return d.unseen_lost())
+	t.check(d.unseen_lost() and d.gaze.is_full() and GazeObjective.new().check(s.rules) == Objective.Status.FAILED, "delivered: the Gaze is full, the Lantern looks (the night is lost), Unseen is lost")
+	_done(s)
+	s = _world()
+	d = s.d
+	_clear_door(s)
+	p = d.doubters[1]
+	s["to"] = d.door
+	ClarityKit.apply(s, "lead", p)
+	spent = _until(s, 25.0, func() -> bool: return d.state_of(p) == Need.PRAYING)
+	t.check(d.state_of(p) == Need.PRAYING and d.reports_started == 0 and not d.unseen_lost(), "the same lead into an unseen door: he goes down, no report (%.0f s)" % spent)
+	_done(s)
+
+
+## The third Believer up wins; fewer than three that can pray loses; doing nothing loses.
+static func _win_and_loss(t) -> void:
+	var s := _world()
+	var d: PrayersBoardDirector = s.d
+	var obj := BelieversObjective.new()
+	var sign_at := _sign_spot(s)
+	_clear_door(s)
+	_cast(s, "smite", sign_at)
+	ClarityKit.apply(s, "kill", d.brothers[0])
+	var spent := _until(s, 90.0, func() -> bool: return obj.check(s.rules) == Objective.Status.DONE)
+	t.check(obj.check(s.rules) == Objective.Status.DONE and d.believers_outside() == 3 and s.banners.has("3 BELIEVE"), "the third Believer up wins the night (%.0f s, %s)" % [spent, _states(d)])
+	t.check(d.reports_started == 0 and not d.unseen_lost(), "and nobody was ever reported")
+	_done(s)
+	s = _world()
+	d = s.d
+	obj = BelieversObjective.new()
+	ClarityKit.apply(s, "kill", d.doubters[0])
+	t.check(d.state_of(d.doubters[0]) == Need.LOST and d.lost_reason() == "" and obj.check(s.rules) == Objective.Status.PENDING, "three can still pray")
+	ClarityKit.apply(s, "kill", d.doubters[1])
+	t.check(d.lost_reason() == PrayersBoardDirector.FEW_REASON and obj.check(s.rules) == Objective.Status.FAILED and obj.reason == PrayersBoardDirector.FEW_REASON,
+		"fewer than three can still pray: the night is lost with TOO FEW OF THE POOR REMAIN")
+	_done(s)
+	s = _world()
+	d = s.d
+	obj = BelieversObjective.new()
+	var spent_nothing := _until(s, 200.0, func() -> bool: return obj.check(s.rules) != Objective.Status.PENDING)
+	t.check(obj.check(s.rules) == Objective.Status.FAILED and spent_nothing > 80.0 and spent_nothing < 130.0,
+		"doing nothing loses once the brothers have taken two (%.0f s)" % spent_nothing)
+	_done(s)
+
+
+## The off-board night is unchanged; the board builds the new director, one stretch, the texts, the Unseen reward.
+static func _off_board(t) -> void:
+	t.check(MissionBook.first_prayers().director == FirstPrayersDirector, "MissionBook.first_prayers() still builds FirstPrayersDirector")
+	var m := TierBook.board("first_prayers")
+	t.check(m.director == PrayersBoardDirector and is_equal_approx(m.stretch, 1.0) and m.make_director() is PrayersBoardDirector, "TierBook.board(first_prayers) builds PrayersBoardDirector at stretch 1.0")
+	t.check(m.lantern == LanternWatch.KIND_GAZE and m.goal.begins_with("Answer three of the poor"), "the Gaze Lantern, the goal in verbs (%s)" % m.goal)
+	var objs := m.make_objectives.call() as Array
+	var kinds := []
+	for o in objs:
+		kinds.append(o.get_script())
+	t.check(kinds == [GazeObjective, BelieversObjective], "the objectives are the Gaze and the Believers")
+	var bonuses := m.bonuses()
+	t.check(bonuses.size() == 1 and bonuses[0] is UnseenObjective, "the one bonus is the shared Unseen")
+	for word in ["smite", "ember", "blight", "doom", "whisper", "discord", "skylift", "windfall", "breath", "noleave", "deathmark", "raise"]:
+		t.check(not (m.goal + " " + m.lose + " " + " ".join(m.brief)).to_lower().contains(word), "the texts name no power (%s)" % word)
+	var capital := TierBook.board("first_prayers@capital")
+	t.check(capital == null or capital.director != null, "board() of the capital id: %s" % ("not served (null)" if capital == null else str(capital.director)))

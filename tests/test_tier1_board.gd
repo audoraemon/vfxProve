@@ -141,11 +141,16 @@ static func _keys(s: Dictionary, actors: Dictionary) -> Dictionary:
 	return {"people": people, "places": places, "lost": lost}
 
 
+## The shared Unseen is the one bonus the reworked First Prayers gives back (TierBook.with_unseen(), G7).
+static func _only_unseen(m: MissionDef) -> bool:
+	return m.id == "first_prayers" and m.bonuses().size() == 1 and m.bonuses()[0] is UnseenObjective
+
+
 static func _board(t) -> void:
 	for id: String in NEW:
 		var m := TierBook.board(id)
 		t.check(m != null and m.id == id and m.tier == 1 and is_equal_approx(m.clock, 300.0) and m.slots == 3 and m.dp_capacity == 6
-			and m.tier_floor == 1 and m.mission_tags.has(TierBook.UNAWARE_TAG) and m.bonuses().is_empty()
+			and m.tier_floor == 1 and m.mission_tags.has(TierBook.UNAWARE_TAG) and (m.bonuses().is_empty() or _only_unseen(m))
 			and m.response_profile(ResponseProfile.DEFAULT).title == "Unaware" and is_equal_approx(m.stretch, 1.0),
 			"%s on the board: Tier 1, 5:00, 3 / 6, Unaware, unaware_town, no bonuses, no stretch" % id)
 	t.check(TierBook.board("tax_collector").mission_tags.has("hunts_tax_collector"),

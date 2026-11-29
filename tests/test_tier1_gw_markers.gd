@@ -16,7 +16,7 @@ static func run(t) -> void:
 
 ## Each stub leaves the def as TierBook built it (a second apply changes nothing: the arm is a no-op).
 static func _stubs(t) -> void:
-	var calls := {"tax_collector": TributeBoard, "spoiled_harvest": HarvestBoard, "lost_lamb": LambBoard, "first_prayers": PrayersBoard}
+	var calls := {"tax_collector": TributeBoard, "spoiled_harvest": HarvestBoard, "lost_lamb": LambBoard}  # first_prayers is built (PrayersBoard, test_first_prayers_rework)
 	for id: String in calls:
 		var m := TierBook.board(id)
 		var before := [m.goal, m.goal_label, m.lose, m.director, m.make_objectives, m.make_bonuses, m.mission_tags, m.stretch, m.clock]

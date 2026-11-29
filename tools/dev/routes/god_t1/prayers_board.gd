@@ -244,17 +244,17 @@ static func _scare_spot(d: PrayersBoardDirector, i: int) -> Vector2:
 	return b.ground_pos + away * SCARE_GAP
 
 
-## The person to take for a death in the sight of the guards and the doubters: alive, out of doors, none of the night's own, standing within BYSTANDER_R of the unsigned doubters
+## The person to take for a death in the sight of the doubters and the guards: alive, out of doors, none of the night's own, standing within BYSTANDER_R of the unsigned doubters
 ## and the guards (his body lies where he slows to a stop, so near them); the one who stands among most of them, then nearest the door. Null for none.
 static func _bystander(ctx: Dictionary) -> Person:
 	var d := _d(ctx)
 	var best: Person = null
 	var best_score := 0.0
-	var watchers: Array[Person] = []
-	watchers.append_array(_unsigned(d))
+	var unsigned := _unsigned(d)
+	var guards: Array[Person] = []
 	for g in d.guards:
 		if _alive(g):
-			watchers.append(g)
+			guards.append(g)
 	for group: Array[Person] in [ctx.crowd.citizens, ctx.crowd.soldiers]:
 		for p in group:
 			if not is_instance_valid(p) or not p.is_alive() or p.inside or d.guards.has(p) or d.brothers.has(p) or d.grieving.has(p) or p.statuses.has(&"frail"):
@@ -264,8 +264,11 @@ static func _bystander(ctx: Dictionary) -> Person:
 				near_poor = near_poor or (_alive(q) and not q.inside and q.ground_pos.distance_to(p.ground_pos) < 1.2)
 			if near_poor:
 				continue
+			# an unsigned doubter who sees the death counts far above a guard (a death no doubter sees is only a look)
 			var score := 0.0
-			for w in watchers:
+			for w in unsigned:
+				score += 10.0 if w.ground_pos.distance_to(p.ground_pos) <= BYSTANDER_R else 0.0
+			for w in guards:
 				score += 1.0 if w.ground_pos.distance_to(p.ground_pos) <= BYSTANDER_R else 0.0
 			if score > best_score or (score == best_score and best != null and score > 0.0 and p.ground_pos.distance_to(d.door) < best.ground_pos.distance_to(d.door)):
 				best = p
@@ -356,7 +359,7 @@ static func act_death(bc, ctx: Dictionary) -> String:
 		return _cast(ctx, "deathmark", d.brothers[i].ground_pos, "death mark the brother of afraid %d: he dies, the afraid is free" % i)
 	var sign := not _unsigned(d).is_empty()
 	var cover := _cover_wanted(d)
-	if not (sign or cover):
+	if not (sign or cover or _walk_watched(d)):
 		return ""
 	if cover and _ready(bc, ctx, "raise") and (ctx.rules as Rules).live_fx("raise") == null:
 		var body: Vector2 = GodT1.body_near(ctx.crowd, d.door, PrayersBoardDirector.LOOK_R - 1.0, true)
@@ -373,6 +376,16 @@ static func act_death(bc, ctx: Dictionary) -> String:
 			ctx.memo["mark_at"] = _t(ctx)
 			return _cast(ctx, "deathmark", who.ground_pos, "death mark a bystander among the doubters and the guards (%.1f off the door): his death is the sign and the look" % who.ground_pos.distance_to(d.door))
 	return ""
+
+
+## A poor man is on his way (READY, out of doors) and a guard sees the door: a death by the guards now turns them before he gets there (a mark takes seconds).
+static func _walk_watched(d: PrayersBoardDirector) -> bool:
+	if not d.door_seen():
+		return false
+	for p in d.candidates():
+		if _alive(p) and not p.inside and d.state_of(p) == Need.READY:
+			return true
+	return false
 
 
 # --- Passage: Windfall and Skylift ---

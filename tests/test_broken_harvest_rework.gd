@@ -39,6 +39,12 @@ static func run(t) -> void:
 	_real_lift(t)
 	_pace(t)
 	_gate_confused(t)
+	_teardown(t)
+	_left_banner(t)
+	_orphan_banish(t)
+	_sick_turned(t)
+	_phases_and_tag(t)
+	_capital(t)
 	_text(t)
 
 
@@ -492,7 +498,7 @@ static func _nothing(t) -> void:
 		if rules.finished:
 			at = float(i) * DT
 			break
-	t.check(rules.finished and not rules.won and d.ledger.secured >= 60 and at > 90.0 and at < 150.0,
+	t.check(rules.finished and not rules.won and d.ledger.secured >= 60 and at > 115.0 and at < 150.0,
 		"doing nothing: the reserve is secured at %.0f s (secured %d), the night is lost" % [at, d.ledger.secured])
 	_done(s)
 
@@ -715,11 +721,11 @@ static func _pace(t) -> void:
 	var d: HarvestBoardDirector = s.d
 	var g := d.targets[0]
 	var c := d.carter_of(g)
-	t.check(is_equal_approx(HarvestBoardDirector.HAUL_PACE, 0.6), "HAUL_PACE is 0.6")
+	t.check(is_equal_approx(HarvestBoardDirector.HAUL_PACE, 0.4), "HAUL_PACE is 0.4")
 	t.check(c.pace_hold() == 1.0, "empty-handed: his own pace")
 	_load_now(s, g)
 	c = d.carter_of(g)
-	t.check(is_equal_approx(c.pace_hold(), 0.6) and is_equal_approx(c.walk_speed, c._mind_speed()), "hauling: 0.6 of his pace is held (%.2f)" % c.walk_speed)
+	t.check(is_equal_approx(c.pace_hold(), HarvestBoardDirector.HAUL_PACE) and is_equal_approx(c.walk_speed, c._mind_speed()), "hauling: HAUL_PACE of his pace is held (%.2f)" % c.walk_speed)
 	_arrive(c, d.citadel_door)
 	_run(s, 1.0)
 	t.check(c.pace_holds.is_empty() and is_equal_approx(c.walk_speed, c._mind_speed()), "unloaded at the gate: his own pace again")
@@ -777,3 +783,135 @@ static func _text(t) -> void:
 	_run(s, 1.0)
 	t.check(MissionSteps.line(s.rules) != "" and MissionSteps.line(s.rules).begins_with("Spoil the crown's grain (gold)"), "the task line reads the board's step (%s)" % MissionSteps.line(s.rules))
 	_done(s)
+
+
+## M6: a night's end gives a hauling carter his own pace and the town its sacks back.
+static func _teardown(t) -> void:
+	var s := _world()
+	var d: HarvestBoardDirector = s.d
+	var env: EnvironmentField = s.env
+	var before := env.decor().size()
+	var g := d.targets[0]
+	_load_now(s, g)
+	var c := d.carter_of(g)
+	t.check(c.pace_holds.size() == 1 and env.decor().size() == before, "(a carter hauls; the stacks stand)")
+	d.teardown()
+	t.check(c.pace_holds.is_empty(), "teardown: his pace is his own again")
+	t.check(env.decor().size() <= before - 6, "teardown: the staged sacks are out of the town (%d of %d left)" % [env.decor().size(), before])
+	_done(s)
+
+
+## M2: a carter taken off the map by any way is bannered, and spoils his granary.
+static func _left_banner(t) -> void:
+	var s := _world()
+	var d: HarvestBoardDirector = s.d
+	var g := d.targets[1]
+	d.left_the_map.emit(d.carter_of(g))
+	t.check(d.razed(g) and d.spoiled_by.get(g) == "out" and _banner(s, "THE CARTER LEAVES TOWN - THE GRAIN ROTS") and d.ledger.attainable() == 70,
+		"taken off the map by another way: bannered, his granary's 30 lost")
+	_done(s)
+
+
+## M1: an orphan carter banished out of the walls loses his load, bannered, and is sent off.
+static func _orphan_banish(t) -> void:
+	var s := _world()
+	var d: HarvestBoardDirector = s.d
+	var g := d.targets[0]
+	_load_now(s, g)
+	d._spoil(g, "blight")
+	var c := d.carter_of(g)
+	_arrive(c, OUTSIDE)
+	_run(s, DT * 3.0)
+	t.check(not d.hauling_for(g) and d.ledger.attainable() == 60 and _banner(s, "THE CARTER LEAVES TOWN - THE GRAIN ROTS") and d.is_leaving(c),
+		"an orphan banished out of the walls: his load is lost, bannered, he is sent off")
+	_done(s)
+	s = _world()
+	d = s.d
+	g = d.targets[0]
+	_load_now(s, g)
+	d._spoil(g, "fire")
+	d.carter_of(g).infect(PlagueManager.PLAGUE_LIFE)
+	_run(s, DT * 3.0)
+	t.check(not d.hauling_for(g) and d.ledger.attainable() == 60, "an orphan sick on the road loses his load")
+	_done(s)
+
+
+## M3 (H-B11): a sick carter turned away by the watch goes home, his load lost like a kill, a relief later.
+static func _sick_turned(t) -> void:
+	var s := _world()
+	var d: HarvestBoardDirector = s.d
+	var g := d.targets[0]
+	_load_now(s, g)
+	var c := d.carter_of(g)
+	c.infect(PlagueManager.PLAGUE_LIFE)
+	_run(s, 1.5)
+	t.check(not d.razed(g) and _banner(s, "THE WATCH TURNS THE SICK CART AWAY") and _banner(s, "THE LOAD IS LOST") and not d.hauling_for(g)
+		and d.ledger.attainable() == 80 and d.carter_of(g) == null and c.pace_holds.is_empty(), "turned away on the road: the 20 are lost, he is gone, his pace is free")
+	_run(s, HarvestBoardDirector.RELIEF_AFTER + 2.0)
+	t.check(d.carter_of(g) != null and d.carter_of(g) != c, "a relief carter comes")
+	_done(s)
+
+
+## M4 / M5 (H-B10, H-B12): the hint says stores on a quiet road and carrying only when it decides the night; the loading carter's tag counts down.
+static func _phases_and_tag(t) -> void:
+	var s := _world()
+	var d: HarvestBoardDirector = s.d
+	_run(s, 5.0)
+	var label := ""
+	for tag in d.tags():
+		if tag.label.begins_with("LOADING"):
+			label = tag.label
+	t.check(label == "LOADING 5" or label == "LOADING 6", "5 s in, the carters' tags count down (%s)" % label)
+	_run(s, 6.0)
+	t.check(d.ledger.carried() > 0 and d.hint_phase() == "stores", "loads on the road that cannot reach the quota: still stores")
+	d.ledger.secured = 45
+	t.check(d.hint_phase() == "carrying", "secured + carried at the quota: carrying")
+	d.ledger.secured = 0
+	_done(s)
+
+
+## M7: the Capital's board night sets up (three granaries, sacks, carters), steps, and a quiet night is lost "fed"; Aldermere is active again after.
+static func _capital(t) -> void:
+	City.use(&"capital")
+	var def := MissionBook.in_city(TierBook.board("spoiled_harvest"), &"capital")
+	var s := _capital_world(def)
+	var d: HarvestBoardDirector = s.d
+	var ok := d.targets.size() == 3
+	for i in d.targets.size():
+		ok = ok and d.sacks_stand(d.targets[i]) and d.carter_of(d.targets[i]) != null
+	t.check(ok and d.ledger.attainable() == 100, "the Capital's board night: three granaries, their sacks and carters")
+	_run(s, 2.0)
+	t.check(d.ledger.attainable() == 100, "and it steps")
+	var rules: Rules = s.rules
+	for i in roundi(200.0 / DT):
+		(s.crowd as Crowd).advance(DT)
+		(s.crowd as Crowd).step_people(DT)
+		rules.advance(DT)
+		if rules.finished:
+			break
+	t.check(rules.finished and not rules.won and rules.over_reason == "fed", "a quiet Capital night is lost fed (%s)" % rules.over_reason)
+	_done(s)
+	City.use(&"aldermere")
+	t.check(City.current().id() == &"aldermere", "Aldermere is active again")
+
+
+static func _capital_world(def: MissionDef) -> Dictionary:
+	var env := EnvironmentField.new()
+	var town := Town.new()
+	town.build(env)
+	var grid := WalkGrid.new().setup(env, town)
+	var field := EnemyField.new()
+	field.env = env
+	field.bounds = City.current().map()
+	var world := Node2D.new()
+	var crowd := Crowd.new().setup(field, env, town, grid, world, 5)
+	crowd.profile = def.response_profile(ResponseProfile.DEFAULT)
+	crowd.spawn()
+	var rules := Rules.new().setup(def.default_loadout, null, env, field, crowd, town, def)
+	rules.caster = func(_s: GDScript, _g: Vector2, _e: Dictionary) -> FxTimeline: return null
+	var banners: Array[String] = []
+	rules.banner.connect(func(text: String) -> void: banners.append(text))
+	var director := def.make_director()
+	director.setup(rules, crowd, town, null)
+	rules.director = director
+	return {"def": def, "env": env, "town": town, "field": field, "world": world, "crowd": crowd, "rules": rules, "d": director, "banners": banners}

@@ -352,7 +352,9 @@ static func _harvest_board(t, cases: Array) -> void:
 	s = _board_world()
 	d = s.d
 	_board_load(s)
-	t.check(d.hint_phase() == "carrying" and d.hint_seconds() == 0.0, "a load on the road: carrying (%s)" % d.hint_phase())
+	t.check(d.hint_phase() == "stores", "a load on the road that cannot make the reserve: still stores (%s)" % d.hint_phase())
+	d.ledger.secured = 45  # (H-B10: the road decides the night once secured + carried reaches the quota)
+	t.check(d.hint_phase() == "carrying" and d.hint_seconds() == 0.0, "a load that would make the reserve: carrying (%s)" % d.hint_phase())
 	_colours(t, id, "carrying", d)
 	ClarityKit.assert_read_only(t, s, "harvest board (carrying)")
 	ClarityKit.done(s)

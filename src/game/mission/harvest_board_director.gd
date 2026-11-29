@@ -32,7 +32,7 @@ const ROT := 8.0
 const LOAD_TIME := 10.0
 ## The share of his pace a carter keeps while he hauls a load (H-B8: the sacks are heavy); empty-handed he walks at his own. Held through
 ## Person.hold_pace() under this director's id, lifted when he unloads, drops, dies or goes home.
-const HAUL_PACE := 0.6
+const HAUL_PACE := 0.4
 ## The staged stack's pieces (Decor goods) and where they lie from the granary's door.
 const SACK_KINDS: Array[Decor.Kind] = [Decor.Kind.CRATES, Decor.Kind.BARREL]
 const SACK_OFFS := [Vector2(-0.3, 0.55), Vector2(0.3, 0.55)]
@@ -59,6 +59,8 @@ var _rot := {}
 var _loading := {}
 ## Structure -> the carter who took the load now on the road (the ledger's `cart_<i>`).
 var _haul_by := {}
+## Structure -> the instance id the load's carter had when he took it (his `_hauling` entry, kept if his body is freed).
+var _haul_id := {}
 ## Structure -> true while a spoiled granary's carter is still to finish a load (or take the last staged one) before he goes home.
 var _orphan := {}
 ## Instance id of an orphan carter held by a NO LEAVING law -> seconds held (the clock of C5 for a load the granary no longer owns).
@@ -119,6 +121,12 @@ func _place_carter(s: Structure) -> void:
 func teardown() -> void:
 	for s in targets:
 		_clear_sacks(s)
+		for c: Variant in carters.get(s, []):
+			if _alive(c):
+				(c as Person).free_pace(get_instance_id())  # (the town outlives the night: a hauling carter has his own pace back)
+		var h: Variant = _haul_by.get(s)
+		if _alive(h):
+			(h as Person).free_pace(get_instance_id())
 	_staged.clear()
 	super()
 
@@ -235,6 +243,7 @@ func _load_look(s: Structure, delta: float) -> void:
 	ledger.carry(sacks_key(i), cart_key(i), ledger.units(sacks_key(i)))
 	_clear_sacks(s)
 	_haul_by[s] = c
+	_haul_id[s] = c.get_instance_id()
 	_hauling[c.get_instance_id()] = true
 	c.hold_pace(get_instance_id(), HAUL_PACE)
 	_sound(&"msn_grain", doors[s])
@@ -250,7 +259,7 @@ func _haul_look(s: Structure) -> void:
 	if ledger.carried_by(key) > 0:
 		var c: Variant = _haul_by.get(s)
 		if not _alive(c):
-			_hauling.erase(c.get_instance_id() if is_instance_valid(c) else 0)
+			_hauling.erase(_haul_id.get(s, 0))
 			ledger.lose_carried(key)
 			_haul_by.erase(s)
 			rules.banner.emit(LOAD_LOST_BANNER)
@@ -297,7 +306,12 @@ func _orphan_look(delta: float) -> void:
 		var p := c as Person
 		if p.ground_pos.distance_to(citadel_door) <= TAKE_REACH:
 			continue
-		if _frightened(p) or p.home_sick:
+		if Walls.outside(p.ground_pos):
+			_drop_load(s as Structure, "THE CARTER LEAVES TOWN - THE GRAIN ROTS")
+			send_off(p)
+		elif p.sick_left > 0.0:
+			_drop_load(s as Structure, "THE PLAGUE SPOILS THE GRAIN")
+		elif _frightened(p) or p.home_sick:
 			_drop_load(s as Structure, DROP_BANNER)
 		elif not crowd.laws.is_empty() and crowd.in_law(p, LawZone.NO_LEAVING):
 			var id := p.get_instance_id()
@@ -384,23 +398,55 @@ func step(delta: float) -> void:
 		_orders(s)
 
 
-## C8: a sick carter -- sick (Pestilence) or sent home sick (Blight's ill) -- with no watchman of his granary on guard spoils it; with one on
-## guard the watch turns the cart away, once for each carter.
+## C8: a sick carter -- sick (Pestilence) or sent home sick (Blight's ill) -- with no watchman of his granary on guard spoils it. With one on
+## guard (H-B11) the watch turns the cart away: he goes home, any load he carries is lost like a kill (C9), and a relief comes RELIEF_AFTER later.
 func _sick_look(s: Structure) -> void:
 	for c: Variant in carters.get(s, []):
 		if not _alive(c) or (c as Person).inside or ((c as Person).sick_left <= 0.0 and not (c as Person).home_sick):
 			continue
 		if guarding(s):
-			var id := (c as Person).get_instance_id()
-			if not _turned.has(id):
-				_turned[id] = true
-				rules.banner.emit("THE WATCH TURNS THE SICK CART AWAY")
-				_sound(&"msn_cart", (c as Person).ground_pos)
+			var p := c as Person
+			rules.banner.emit("THE WATCH TURNS THE SICK CART AWAY")
+			_sound(&"msn_cart", p.ground_pos)
+			if hauling_for(s):
+				_hauling.erase(_haul_id.get(s, 0))
+				ledger.lose_carried(cart_key(targets.find(s)))
+				_haul_by.erase(s)
+				rules.banner.emit(LOAD_LOST_BANNER)
+			p.free_pace(get_instance_id())
+			if p.mind == Person.Mind.DUTY:
+				crowd.off_duty(p)
+			carters[s] = []
+			_loading[s] = 0.0
 			continue
 		rules.banner.emit("THE PLAGUE SPOILS THE GRAIN")
 		_sound(&"msn_rot", s.center())
 		_spoil(s, "plague")
 		return
+
+
+## M2: a carter taken off the map by any way spoils his granary (the base) and the player is told; an orphan's load goes with him.
+func _on_left(p: Person) -> void:
+	for s in targets:
+		for c: Variant in carters.get(s, []):
+			if c != p:
+				continue
+			if razed(s):
+				if hauling_for(s) and _haul_by.get(s) == p:
+					_drop_load(s, "THE CARTER LEAVES TOWN - THE GRAIN ROTS")
+			else:
+				rules.banner.emit("THE CARTER LEAVES TOWN - THE GRAIN ROTS")
+				_spoil(s, "out")
+			return
+
+
+## Ruling (sheltering carter): the base clears a frightened carter's load at the gate as delivered; one who is indoors then (sheltering in the
+## Citadel) has not secured it, so his haul stays under C7 (the fright rule) until he does.
+func _dropped_look() -> void:
+	for s in targets:
+		if hauling_for(s) and _haul_id.has(s):
+			_hauling[_haul_id[s]] = true
+	super()
 
 
 ## C5's words.
@@ -534,6 +580,8 @@ func tags() -> Array[MapTag]:
 			continue
 		var carried := ledger.carried_by(cart_key(i))
 		var label := "CARTER - %d" % carried if carried > 0 else "CARTER"
+		if carried <= 0 and float(_loading.get(s, 0.0)) > 0.0 and ledger.units(sacks_key(i)) > 0:
+			label = "LOADING %d" % ceili(maxf(LOAD_TIME - float(_loading[s]), 0.0))  # (H-B12: the clock the Skylift and the seal race)
 		for c: Variant in carters.get(s, []):
 			if _alive(c) and not (c as Person).inside:
 				out.append(MapTag.person((c as Person), MARK_CARTER, label, true))
@@ -570,7 +618,14 @@ func hint_phase() -> String:
 		phase = "watched"
 	if phase != "":
 		return phase
-	return "carrying" if ledger.carried() > 0 else "stores"
+	return "carrying" if _road_decides() else "stores"
+
+
+## H-B10: the road decides the night: a load on it would make the reserve (as threats() reads it), or no granary is left to act on.
+func _road_decides() -> bool:
+	if ledger.carried() <= 0:
+		return false
+	return ledger.secured + ledger.carried() >= ledger.quota or razed_count() >= targets.size()
 
 
 func hint_phases() -> PackedStringArray:

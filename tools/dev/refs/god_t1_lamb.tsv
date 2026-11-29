@@ -24,3 +24,25 @@ god_ruin_lamb_startle_play_3	--scenario=lamb --case=play --seed=3 --god=ruin:1 -
 god_veil_lamb_startle_play_1	--scenario=lamb --case=play --seed=1 --god=veil:1 --startle-only	outcome:won=false
 god_veil_lamb_startle_play_2	--scenario=lamb --case=play --seed=2 --god=veil:1 --startle-only	outcome:won=false
 god_veil_lamb_startle_play_3	--scenario=lamb --case=play --seed=3 --god=veil:1 --startle-only	outcome:won=false
+# Board rows (Tier 1 rework, the Lost Lamb board night, LambBoardDirector): each god type plays the board version (--board) through tools/dev/routes/god_t1/lamb.gd; the none rows prove doing nothing loses. Recorded at the commit that adds them.
+god_ruin_lamb_board_none_1	--scenario=lamb --case=none --board --god=ruin:1 --seed=1	-258835046
+god_ruin_lamb_board_none_2	--scenario=lamb --case=none --board --god=ruin:1 --seed=2	-472502775
+god_ruin_lamb_board_none_3	--scenario=lamb --case=none --board --god=ruin:1 --seed=3	-751737481
+god_ruin_lamb_board_play_1	--scenario=lamb --case=play --board --god=ruin:1 --seed=1	-401311507
+god_ruin_lamb_board_play_2	--scenario=lamb --case=play --board --god=ruin:1 --seed=2	-411026807
+god_ruin_lamb_board_play_3	--scenario=lamb --case=play --board --god=ruin:1 --seed=3	611288456
+god_death_lamb_board_play_1	--scenario=lamb --case=play --board --god=death:1 --seed=1	-889720305
+god_death_lamb_board_play_2	--scenario=lamb --case=play --board --god=death:1 --seed=2	-477347511
+god_death_lamb_board_play_3	--scenario=lamb --case=play --board --god=death:1 --seed=3	-900814356
+god_veil_lamb_board_play_1	--scenario=lamb --case=play --board --god=veil:1 --seed=1	-423861474
+god_veil_lamb_board_play_2	--scenario=lamb --case=play --board --god=veil:1 --seed=2	-296852736
+god_veil_lamb_board_play_3	--scenario=lamb --case=play --board --god=veil:1 --seed=3	-927145634
+god_passage_lamb_board_play_1	--scenario=lamb --case=play --board --god=passage:1 --seed=1	-443171741
+god_passage_lamb_board_play_2	--scenario=lamb --case=play --board --god=passage:1 --seed=2	-92700073
+god_passage_lamb_board_play_3	--scenario=lamb --case=play --board --god=passage:1 --seed=3	-502145273
+god_decree_lamb_board_play_1	--scenario=lamb --case=play --board --god=decree:1 --seed=1	-95217452
+god_decree_lamb_board_play_2	--scenario=lamb --case=play --board --god=decree:1 --seed=2	-133414621
+god_decree_lamb_board_play_3	--scenario=lamb --case=play --board --god=decree:1 --seed=3	-99822255
+god_dominion_lamb_board_play_1	--scenario=lamb --case=play --board --god=dominion:1 --seed=1	-681753152
+god_dominion_lamb_board_play_2	--scenario=lamb --case=play --board --god=dominion:1 --seed=2	-900959012
+god_dominion_lamb_board_play_3	--scenario=lamb --case=play --board --god=dominion:1 --seed=3	-465337453

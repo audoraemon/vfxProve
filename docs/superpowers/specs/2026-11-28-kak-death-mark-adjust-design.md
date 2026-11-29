@@ -64,4 +64,4 @@ once every 10 s. Death Mark reads as useless next to it.
     speeds the clock and the next witness comes on the night's own schedule; any cast in the gap would be filler.
   - Ringers B (median 144 s), Capital Ringers (148 s) and Panic B (80 s, was 213 s): under route B's 150 s median floor. "The power
     is meant to be stronger now."
-- **Open:** Relic B 1/3 (2/3 at the base) is with the user.
+- **Accepted (the user, 2026-11-30):** Relic B 1/3 (2/3 at the base). The losing seed's marked Faithful falls 5.5 s sooner and the second halt's watch never clears; two honest bot tactics changed nothing. Relic B gets its own look later.

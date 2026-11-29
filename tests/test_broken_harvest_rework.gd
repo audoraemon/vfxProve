@@ -39,6 +39,7 @@ static func run(t) -> void:
 	_real_lift(t)
 	_pace(t)
 	_gate_confused(t)
+	_text(t)
 
 
 ## A board night's world: the board def, its director set up by hand.
@@ -256,7 +257,7 @@ static func _burn(t) -> void:
 	_kill_people(s, d.watchmen(g))
 	(s.crowd as Crowd).fires.ignite(g, 0.5)
 	_run(s, 9.0)
-	t.check(not d.razed(g) and d.hint_phase() == "burning" and d.step_seconds() > 0.0, "burning, not yet spoiled (phase burning)")
+	t.check(not d.razed(g) and d.hint_phase() == "alight" and d.step_seconds() > 0.0, "burning, not yet spoiled (phase alight)")
 	_run(s, 2.0)
 	t.check(d.razed(g) and d.spoiled_by.get(g) == "fire" and _units(d, 0) == [0, 0] and d.ledger.attainable() == 60 and _banner(s, "THE GRANARY BURNS"),
 		"10 s alight: store and sacks lost, the banner")
@@ -741,4 +742,38 @@ static func _gate_confused(t) -> void:
 	c.mind = Person.Mind.DUTY
 	_run(s, 1.0)
 	t.check(d.ledger.secured == 20, "himself again, he hands it in")
+	_done(s)
+
+
+## The board's text (Task 2): steps and lines under the "spoiled_harvest.<phase>" keys, three playstyles each, read on the board only; the single-star
+## night keeps its own.
+static func _text(t) -> void:
+	var board := TierBook.board("spoiled_harvest")
+	var single := MissionBook.spoiled_harvest()
+	var list := MissionSteps.night_steps(board)
+	t.check(list == MissionSteps.board_steps("spoiled_harvest") and list.size() == 4 and MissionSteps.night_steps(single) == MissionSteps.STEPS["spoiled_harvest"],
+		"the board reads its four steps, the single-star night its own")
+	var d := board.make_director()
+	var ok := true
+	var long := PackedStringArray()
+	for ph in d.hint_phases():
+		var line := MissionHints.line("spoiled_harvest", ph, true)
+		ok = ok and MissionHints.has_line("spoiled_harvest", ph) and MissionPlaystyles.in_text(line).size() >= MissionPlaystyles.MIN_STYLES and MissionHints.line("spoiled_harvest", ph) == line
+		var i := MissionSteps.index_for(list, ph)
+		ok = ok and i >= 0
+		if i >= 0 and String(list[i]["t"]).length() > MissionSteps.MAX_LABEL:
+			long.append(String(list[i]["t"]))
+	t.check(ok and long.is_empty(), "each board phase has its own line (three playstyles) and a step of at most %d characters (%s)" % [MissionSteps.MAX_LABEL, ", ".join(long)])
+	t.check(MissionHints.line("spoiled_harvest", "burning") == MissionHints.LINES["spoiled_harvest.burning"] and MissionHints.line("spoiled_harvest") == MissionHints.LINES["spoiled_harvest"],
+		"the single-star lines are as they were")
+	var s := _world()
+	var dd: HarvestBoardDirector = s.d
+	var g := dd.targets[0]
+	t.check(dd.why_not("ember", g.center()) == "THEIR WATCH BEATS IT OUT" and dd.hint_seconds() == 0.0, "a burn on a guarded granary: their watch beats it out")
+	var a := dd.ledger.attainable()
+	dd.why_not("doom", dd.carter_of(g).ground_pos)
+	dd.why_not("skylift", dd.sacks_at(g))
+	t.check(dd.ledger.attainable() == a and dd.ledger.secured == 0, "why_not only reads")
+	_run(s, 1.0)
+	t.check(MissionSteps.line(s.rules) != "" and MissionSteps.line(s.rules).begins_with("Spoil the crown's grain (gold)"), "the task line reads the board's step (%s)" % MissionSteps.line(s.rules))
 	_done(s)

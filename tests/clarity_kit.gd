@@ -347,9 +347,33 @@ static func phases_of(id: String) -> PackedStringArray:
 	return out
 
 
-## The step label and the how-to-win line a player reads in `phase` of `id`.
+## The phases only the board night's director returns (a mission with a "<id>.board" step list): those no other def of `id` has. Empty for a mission with
+## no board list.
+static func board_only_phases(id: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	if MissionSteps.board_steps(id).is_empty():
+		return out
+	var board := TierBook.board(MissionBook.split_city(id)[0])
+	if board == null or board.director == null:
+		return out
+	var own := PackedStringArray()
+	for def in defs_for(MissionBook.split_city(id)[0]):
+		if def.director == board.director:
+			continue
+		var d := def.make_director()
+		if d != null:
+			own.append_array(d.hint_phases())
+	for ph in board.make_director().hint_phases():
+		if not own.has(ph):
+			out.append(ph)
+	return out
+
+
+## The step label and the how-to-win line a player reads in `phase` of `id`. A mission with a board step list (MissionSteps.board_steps()) reads that
+## list in the phases only its board night has, and its own list in the others.
 static func texts(id: String, phase: String) -> PackedStringArray:
-	var list := MissionSteps.steps(id)
+	var board := MissionSteps.board_steps(id)
+	var list := board if (not board.is_empty() and board_only_phases(id).has(phase)) else MissionSteps.steps(id)
 	var out := PackedStringArray()
 	var i := MissionSteps.index_for(list, phase)
 	if i >= 0:
@@ -367,7 +391,7 @@ static func check_coverage(t, ids: PackedStringArray, cases: Array) -> void:
 	var long := PackedStringArray()
 	var checked := 0
 	for id in ids:
-		for step: Dictionary in MissionSteps.steps(id):
+		for step: Dictionary in MissionSteps.steps(id) + MissionSteps.board_steps(id):
 			if String(step["t"]).length() > MissionSteps.MAX_LABEL:
 				long.append("%s: %s" % [id, step["t"]])
 		for phase in phases_of(id):

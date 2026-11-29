@@ -15,11 +15,13 @@ const FAR := Vector2(300.0, 300.0)
 static func run(t) -> void:
 	var cases := []
 	_harvest(t, cases)
+	_harvest_board(t, cases)
 	_bread(t, cases)
 	_armoury(t, cases)
 	_heart(t, cases)
 	_judgement(t, cases)
 	_why_harvest(t)
+	_why_harvest_board(t)
 	_why_bread(t)
 	_why_armoury(t)
 	_why_heart(t)
@@ -231,6 +233,201 @@ static func _why_harvest(t) -> void:
 	for i in 20:
 		fx._process(0.1)
 	t.check(not carter.is_alive() and not d.razed(g0), "and then the bolt takes him and spoils nothing")
+	ClarityKit.done(s)
+
+
+# --- The Broken Harvest, the board night (Tier 1 rework) ---------------------------------------------------------------
+
+## A board night's world for The Broken Harvest.
+static func _board_world() -> Dictionary:
+	return ClarityKit.world(TierBook.board("spoiled_harvest"))
+
+
+## The carter of the first granary has taken his load and walks.
+static func _board_load(s: Dictionary) -> void:
+	var d: HarvestBoardDirector = s.d
+	d._loading[d.targets[0]] = HarvestBoardDirector.LOAD_TIME - 0.05
+	Kit.run_for(s, 0.15)
+
+
+## A NO LEAVING law over `c` (what a sealed cell is to the director), then `seconds` of the night.
+static func _board_law(s: Dictionary, c: Person, seconds: float) -> void:
+	ClarityKit.apply(s, "seal", c)
+	(s.crowd as Crowd).add_law(LawZone.circle(c.ground_pos, 3.0, [LawZone.NO_LEAVING], 30.0))
+	Kit.run_for(s, seconds)
+
+
+## Burns the first granary with its watchmen dead: the "alight" phase.
+static func _board_alight(s: Dictionary) -> Structure:
+	var d: HarvestBoardDirector = s.d
+	var g := d.targets[0]
+	for p in d.guards(g):
+		ClarityKit.apply(s, "kill", p)
+	ClarityKit.apply(s, "burn", g)
+	Kit.run_for(s, 0.2)
+	return g
+
+
+static func _harvest_board(t, cases: Array) -> void:
+	var id := "spoiled_harvest"
+	# "stores": every granary full, a watch and a carter at each door.
+	var s := _board_world()
+	var d: HarvestBoardDirector = s.d
+	t.check(d.hint_phase() == "stores" and d.hint_seconds() == 0.0, "the board night starts in stores (%s)" % d.hint_phase())
+	_colours(t, id, "stores", d)
+	var a: Array[Person] = d.guards(d.targets[0])
+	t.check(a.size() == 2, "two watchmen stand at the first granary (%d)" % a.size())
+	if a.size() == 2:
+		_drop(t, cases, s, id, ["stores"], "kill", a[0], func() -> Array: return d.guards(d.targets[0]))
+		_drop(t, cases, s, id, ["stores"], "lead", a[1], func() -> Array: return d.guards(d.targets[0]))
+	ClarityKit.assert_read_only(t, s, "harvest board (stores)")
+	ClarityKit.done(s)
+	s = _board_world()
+	d = s.d
+	var g1 := d.targets[1]
+	for p in d.guards(g1):
+		ClarityKit.apply(s, "kill", p)
+	ClarityKit.apply(s, "burn", g1)
+	_until(s, HarvestDirector.SPOIL_SECONDS + 2.0, func() -> bool: return d.razed(g1))
+	_prove(t, cases, id, ["stores"], "burn", d.razed(g1) and d.spoiled_by.get(g1) == "fire", "the watch gone, a granary burns 10 s and is spoiled (%s)" % d.spoiled_by.get(g1))
+	ClarityKit.done(s)
+	for ph: String in ["stores", "watched", "alight"]:
+		s = _board_world()
+		d = s.d
+		var g := d.targets[0]
+		if ph == "watched":
+			ClarityKit.apply(s, "burn", g)
+			Kit.run_for(s, 0.2)
+			t.check(d.hint_phase() == "watched", "alight under a watchman's eye: watched (%s)" % d.hint_phase())
+			_colours(t, id, "watched", d)
+		elif ph == "alight":
+			_board_alight(s)
+			t.check(d.hint_phase() == "alight" and d.hint_seconds() > 0.0 and is_equal_approx(d.hint_seconds(), d.step_seconds()),
+				"alight with no one to put it out: the hint counts the burn down (%s, %.1f)" % [d.hint_phase(), d.hint_seconds()])
+			_colours(t, id, "alight", d)
+		ClarityKit.apply(s, "rot", g)
+		Kit.run_for(s, HarvestBoardDirector.ROT + 1.0)
+		_prove(t, cases, id, [ph], "rot", d.razed(g) and d.spoiled_by.get(g) == "blight", "Blight rots it whatever its watch (%s)" % d.spoiled_by.get(g))
+		ClarityKit.done(s)
+		s = _board_world()
+		d = s.d
+		g = d.targets[0]
+		if ph == "watched":
+			ClarityKit.apply(s, "burn", g)
+		elif ph == "alight":
+			_board_alight(s)
+		var fell := _fell(s, g)
+		Kit.run_for(s, 0.5)
+		_prove(t, cases, id, [ph], "strike", fell and d.razed(g) and d.spoiled_by.get(g) == "fall", "blows bring it down (%s)" % d.spoiled_by.get(g))
+		ClarityKit.done(s)
+		if ph == "watched":
+			continue
+		s = _board_world()
+		d = s.d
+		g = d.targets[0]
+		if ph == "alight":
+			_board_alight(s)
+		_board_law(s, d.carter_of(g), 7.0)
+		_prove(t, cases, id, [ph], "seal", d.razed(g) and d.spoiled_by.get(g) == "held", "the law holds his carter 6 s and spoils it (%s)" % d.spoiled_by.get(g))
+		ClarityKit.done(s)
+	# "stores": banish the carter out of the walls.
+	s = _board_world()
+	d = s.d
+	var g0 := d.targets[0]
+	ClarityKit.apply(s, "banish", d.carter_of(g0))
+	Kit.run_for(s, 2.0)
+	_prove(t, cases, id, ["stores"], "banish", d.razed(g0) and d.spoiled_by.get(g0) == "out", "his carter set down outside the walls spoils it (%s)" % d.spoiled_by.get(g0))
+	ClarityKit.done(s)
+	# "watched": a fire under a watchman's eye, the three ways to take a watchman off.
+	s = _board_world()
+	d = s.d
+	for k in 2:
+		ClarityKit.apply(s, "burn", d.targets[k])
+	Kit.run_for(s, 0.2)
+	t.check(d.hint_phase() == "watched", "two granaries burn under their watch (%s)" % d.hint_phase())
+	_harvest_men(t, cases, s, ["watched"], false)
+	ClarityKit.assert_read_only(t, s, "harvest board (watched)")
+	ClarityKit.done(s)
+	# "carrying": a load on the road.
+	s = _board_world()
+	d = s.d
+	_board_load(s)
+	t.check(d.hint_phase() == "carrying" and d.hint_seconds() == 0.0, "a load on the road: carrying (%s)" % d.hint_phase())
+	_colours(t, id, "carrying", d)
+	ClarityKit.assert_read_only(t, s, "harvest board (carrying)")
+	ClarityKit.done(s)
+	for verb: String in ["scare", "banish", "seal", "kill"]:
+		s = _board_world()
+		d = s.d
+		g0 = d.targets[0]
+		_board_load(s)
+		var c := d.carter_of(g0)
+		var before := d.ledger.attainable()
+		match verb:
+			"scare":
+				ClarityKit.apply(s, "scare", c)
+				Kit.run_for(s, 1.0)
+				_prove(t, cases, id, ["carrying"], verb, d.razed(g0) and d.spoiled_by.get(g0) == "dropped", "a frightened carter drops his load and the granary's grain is lost (%s)" % d.spoiled_by.get(g0))
+			"banish":
+				ClarityKit.apply(s, "banish", c)
+				Kit.run_for(s, 2.0)
+				_prove(t, cases, id, ["carrying"], verb, d.razed(g0) and d.spoiled_by.get(g0) == "out", "a carter set down outside the walls loses the grain (%s)" % d.spoiled_by.get(g0))
+			"seal":
+				_board_law(s, c, 7.0)
+				_prove(t, cases, id, ["carrying"], verb, d.razed(g0) and d.spoiled_by.get(g0) == "held", "held 6 s by the law on the road loses the grain (%s)" % d.spoiled_by.get(g0))
+			"kill":
+				ClarityKit.apply(s, "kill", c)
+				Kit.run_for(s, 1.0)
+				_prove(t, cases, id, ["carrying"], verb, not c.is_alive() and not d.razed(g0) and d.ledger.carried_by(d.cart_key(0)) == 0 and d.ledger.attainable() == before - 20,
+					"a dead carter loses his load only (%d -> %d)" % [before, d.ledger.attainable()])
+		ClarityKit.done(s)
+
+
+static func _why_harvest_board(t) -> void:
+	var s := _board_world()
+	var d: HarvestBoardDirector = s.d
+	var g0 := d.targets[0]
+	var g1 := d.targets[1]
+	t.check(d.why_not("ember", g0.center()) == "THEIR WATCH BEATS IT OUT" and d.why_not("ember", FAR) == "", "burn on a guarded granary: their watch beats it out (%s)" % d.why_not("ember", g0.center()))
+	t.check(d.why_not("blight", g0.center()) == "", "rot says nothing: Blight's own words are the banner")
+	var carter := d.carter_of(g0)
+	Kit.arrive(carter, d.doors[g0] + Vector2(6.0, 6.0))
+	var at := carter.ground_pos
+	t.check(d.why_not("doom", at) == "HE CARRIES NOTHING YET" and d.why_not("doom", FAR) == "", "a kill on a carter with no load: he carries nothing yet (%s)" % d.why_not("doom", at))
+	t.check(d.why_not("whisper", at) == "HE STOPS, BUT TAKES IT ON" and d.why_not("discord", at) == "HE STOPS, BUT TAKES IT ON" and d.why_not("whisper", FAR) == "",
+		"a whisper or a Discord on a carter: he stops, but takes it on (%s)" % d.why_not("whisper", at))
+	t.check(d.why_not("skylift", at) == "" and d.why_not("noleave", at) == "", "banishing or sealing a carter counts: no banner")
+	var man: Person = d.guards(g1)[0]
+	t.check(d.why_not("doom", man.ground_pos) == "", "a kill on a watchman counts: no banner")
+	ClarityKit.assert_read_only(t, s, "harvest board (why-not)")
+	ClarityKit.done(s)
+	# A load on the road: a kill takes the load, not the granary.
+	s = _board_world()
+	d = s.d
+	g0 = d.targets[0]
+	_board_load(s)
+	carter = d.carter_of(g0)
+	at = carter.ground_pos
+	t.check(d.why_not("doom", at) == "THE LOAD IS LOST, NOT THE GRANARY" and d.why_not("doom", FAR) == "", "a kill on a loaded carter: the load is lost, not the granary (%s)" % d.why_not("doom", at))
+	t.check(d.why_not("skylift", at) == "", "a banish on a loaded carter counts")
+	var said := ClarityKit.apply_asked(s, "kill", carter)
+	t.check(said == "THE LOAD IS LOST, NOT THE GRANARY", "asked as the cast is made (%s)" % said)
+	ClarityKit.done(s)
+	# The sacks gone: nothing is staged to lift.
+	s = _board_world()
+	d = s.d
+	g0 = d.targets[0]
+	t.check(d.why_not("skylift", d.sacks_at(g0)) == "" and d.why_not("windfall", d.sacks_at(g0)) == "", "while the sacks stand, a lift or a Windfall at them counts")
+	for k in 2:
+		for piece: Variant in d._staged.get(g0, []).duplicate():
+			if is_instance_valid(piece):
+				(s.env as EnvironmentField).remove_decor(piece as Decor)
+		Kit.run_for(s, 0.2)
+	Kit.arrive(d.carter_of(g0), d.doors[g0] + Vector2(10.0, 10.0))
+	var spot := d.sacks_at(g0)
+	t.check(d.ledger.units(d.sacks_key(0)) <= 0 and d.why_not("skylift", spot) == "THE SACKS ARE ALREADY GONE" and d.why_not("windfall", spot) == "THE SACKS ARE ALREADY GONE"
+		and d.why_not("skylift", FAR) == "", "a lift or a Windfall where the sacks are gone: the sacks are already gone (%s)" % d.why_not("skylift", spot))
+	ClarityKit.assert_read_only(t, s, "harvest board (sacks)")
 	ClarityKit.done(s)
 
 

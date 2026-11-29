@@ -555,15 +555,15 @@ func lost_reason() -> String:
 	return ""
 
 
-## The hint's phase: "burning" while a granary burns with no watchman on guard, "watched" while one burns under a watchman's eye, "carrying"
-## while a load is on the road, else "stores". (The text is Task 2's.)
+## The hint's phase: "alight" while a granary burns with no watchman on guard, "watched" while one burns under a watchman's eye, "carrying" while a
+## load is on the road, else "stores". ("alight", not the single-star "burning": the text files may not reuse a single-star key, H-B7.) Only reads.
 func hint_phase() -> String:
 	var phase := ""
 	for s in targets:
 		if razed(s) or not burning(s):
 			continue
 		if not guarding(s):
-			return "burning"
+			return "alight"
 		phase = "watched"
 	if phase != "":
 		return phase
@@ -571,16 +571,16 @@ func hint_phase() -> String:
 
 
 func hint_phases() -> PackedStringArray:
-	return PackedStringArray(["stores", "watched", "burning", "carrying"])
+	return PackedStringArray(["stores", "watched", "alight", "carrying"])
 
 
-## The task line's and the hint's counts: the seconds a burning granary has left (the `{s}`), else 0. Only reads.
+## The task line's and the hint's count: in "alight", the seconds the soonest burning granary has left (the `{n}` and the "s" counter), else 0. Only reads.
 func step_seconds() -> float:
-	if hint_phase() not in ["burning", "watched"]:
+	if hint_phase() != "alight":
 		return 0.0
 	var left := INF
 	for s in targets:
-		if not razed(s) and burning(s):
+		if not razed(s) and burning(s) and not guarding(s):
 			left = minf(left, maxf(spoil_seconds - burned(s), 0.0))
 	return left if left != INF else 0.0
 
@@ -589,17 +589,59 @@ func hint_seconds() -> float:
 	return step_seconds()
 
 
-## No why-not banners yet (Task 2): the single-star ones read the grain schedule.
-func why_not(_key: String, _at: Vector2) -> String:
+## Mission clarity (design §6): why a cast that reaches a granary, its sacks or its carter does not count; "" when it counts or reaches none.
+##  - Burn on a granary a watchman guards: `THEIR WATCH BEATS IT OUT`.
+##  - Kill on a carter with a load on the road: `THE LOAD IS LOST, NOT THE GRANARY`; kill or fright on one with no load yet: `HE CARRIES NOTHING YET`.
+##  - Lead, confuse or hold on a carter: `HE STOPS, BUT TAKES IT ON` (time only).
+##  - Skylift or Windfall at a door whose sacks are not there: `THE SACKS ARE ALREADY GONE`.
+## A power that banishes or seals counts on a carter (out of the walls, the law's six seconds), and a cast that may kill a man of the granary's watch
+## is left alone (I6: the kill may have counted). Rot says nothing: BlightFx puts its own words up. Only reads, draws no RNG.
+func why_not(key: String, at: Vector2) -> String:
+	var verbs := MissionVerbs.verbs_of(key)
+	for i in targets.size():
+		var s := targets[i]
+		if not is_instance_valid(s):
+			continue
+		var men := _men_of(s)
+		if "burn" in verbs and _reached(key, at, s) and guarding(s):
+			return "" if _kills_near(key, at, men) else "THEIR WATCH BEATS IT OUT"
+		if ("banish" in verbs or "lure" in verbs or "strike" in verbs) and sacks_stand(s) and _cast_reaches(key, at, sacks_at(s)):
+			return ""  # a lift, a Windfall or a stone takes the staged sacks: it counts
+		var near_carter := false
+		for c: Variant in carters.get(s, []):
+			if not _alive(c) or (c as Person).inside:
+				continue
+			var p := c as Person
+			if not _cast_reaches(key, at, p.ground_pos):
+				continue
+			near_carter = true
+			if "banish" in verbs or "seal" in verbs:
+				return ""  # out of the walls, or held by the law: it counts
+			var watch := men.filter(func(m: Variant) -> bool: return m != c and _kills_near(key, at, [m]))
+			if not watch.is_empty():
+				return ""
+			var loaded := ledger.carried_by(cart_key(i)) > 0
+			if "kill" in verbs and _may_kill(key, at, p.ground_pos):
+				return "THE LOAD IS LOST, NOT THE GRANARY" if loaded else "HE CARRIES NOTHING YET"
+			if "scare" in verbs and not loaded:
+				return "HE CARRIES NOTHING YET"
+			if loaded and "scare" in verbs:
+				return ""  # a frightened carter drops his load: the granary's grain is lost
+			for v in ["lead", "confuse", "hold"]:
+				if v in verbs:
+					return "HE STOPS, BUT TAKES IT ON"
+		if not near_carter and ("banish" in verbs or "lure" in verbs) and ledger.units(sacks_key(i)) <= 0 and not sacks_stand(s) 				and _cast_reaches(key, at, sacks_at(s)):
+			return "THE SACKS ARE ALREADY GONE"
 	return ""
 
 
 func tour() -> Array:
 	var out := []
 	for i in targets.size():
-		out.append([doors[targets[i]], "The %s granary. It holds %d of the crown's grain. Its watchmen put out fires." % [store_names[i], stock_of(i)]])
+		out.append([doors[targets[i]], "The %s granary. It holds %d of the crown's grain; its carter takes %d at a time. Its watchmen put out fires, never the rot." % [
+			store_names[i], stock_of(i), load_of(i)]])
 	if citadel_door != Vector2.INF:
-		out.append([citadel_door, "The Citadel. Carts bring the grain here; the crown needs %d of it." % QUOTA])
+		out.append([citadel_door, "The Citadel. Carts bring the grain here, and the crown needs %d of it secured. Spoil enough of it first." % QUOTA])
 	return out
 
 

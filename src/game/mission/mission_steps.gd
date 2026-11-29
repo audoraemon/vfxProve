@@ -313,7 +313,7 @@ static func _phase(rules: Rules) -> String:
 static func current(rules: Rules) -> Dictionary:
 	if rules == null or rules.mission == null or rules.free_play:
 		return {}
-	var list := steps(rules.mission.id)
+	var list := night_steps(rules.mission)
 	if list.is_empty():
 		return {}
 	var step: Dictionary
@@ -376,3 +376,19 @@ static func _open_wishes(rules: Rules) -> bool:
 		if w.status == Objective.Status.PENDING:
 			return true
 	return false
+
+
+# --- harvest ---
+
+## The steps a board night reads besides the mission's own (Tier 1 rework, The Broken Harvest): the text files' "<id>.board" list; empty for a mission with none.
+static func board_steps(id: String) -> Array:
+	return all().get(MissionBook.split_city(id)[0] + ".board", [])
+
+
+## The list the task line reads for `mission`: on a board night (tier_floor >= 0) with a board list, that list; else the mission's own steps, as ever.
+static func night_steps(mission: MissionDef) -> Array:
+	if mission.tier_floor >= 0:
+		var board := board_steps(mission.id)
+		if not board.is_empty():
+			return board
+	return steps(mission.id)

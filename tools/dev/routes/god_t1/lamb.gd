@@ -9,7 +9,7 @@ extends RefCounted
 ## before the way out) and, from 2:30, the searchers. A player works the soldiers ahead of him in the order he meets them.
 
 ## God gate marker (Tier 1 rework G3): `const BOARD := true` makes god_gate.sh play this mission's board version, judged at wins 3/3. A branch flips it.
-const BOARD := false
+const BOARD := true
 ## The idle allowance (seconds) a per-type pair may have, read by god_gate.sh off the board only (Lamb x Death, D46).
 const IDLE_MAX := {"death": 60}
 
@@ -196,6 +196,8 @@ static func _house_near(ctx: Dictionary, from: Vector2, reach: float) -> Structu
 ## Ember a house beside him starts his run at once; Smite takes each patrol pair at its middle (both within 0.6), each watchman and each
 ## searcher in the order he meets them, and his seizer. Loud: the kills raise the town's alarm, and the rally takes the rest.
 static func act_ruin(bc, ctx: Dictionary) -> String:
+	if ctx.d is LambBoardDirector:
+		return _board_ruin(bc, ctx)
 	var d := _lamb(ctx, bc)
 	if d == null or d.charge.inside:
 		return ""
@@ -226,6 +228,8 @@ static func act_ruin(bc, ctx: Dictionary) -> String:
 ## Blight his fountain starts his run at once; Silent Doom takes each patrol pair at its middle, each watchman and each searcher in the order he
 ## meets them, and his seizer once he trails it clear of the Doom.
 static func act_veil(bc, ctx: Dictionary) -> String:
+	if ctx.d is LambBoardDirector:
+		return _board_veil(bc, ctx)
 	var d := _lamb(ctx, bc)
 	if d == null or d.charge.inside:
 		return ""
@@ -266,6 +270,8 @@ static func _citizen_beside(d: LostLambDirector, crowd: Crowd) -> Person:
 ## sight (ZOMBIE_CLEAR): it hunts the nearest, the soldiers at their posts are drawn to it, and whoever it kills gets up too. His run is started
 ## by a citizen marked beside him once the patrols are thinned (RUN_PATROLS), or at RUN_AT.
 static func act_death(bc, ctx: Dictionary) -> String:
+	if ctx.d is LambBoardDirector:
+		return _board_death(bc, ctx)
 	var d := _lamb(ctx, bc)
 	if d == null or d.charge.inside:
 		return ""
@@ -336,6 +342,8 @@ static func _ring_clear(d: LostLambDirector, crowd: Crowd, at: Vector2) -> bool:
 ## before he comes to the gate (blind while he walks to his spot and lingers, and a long walk back). He is never led: he bolts at 1:00. Before it,
 ## a Discord on patrol 1 is the work there is.
 static func act_dominion(bc, ctx: Dictionary) -> String:
+	if ctx.d is LambBoardDirector:
+		return _board_dominion(bc, ctx)
 	var d := _lamb(ctx, bc)
 	if d == null or d.charge.inside:
 		return ""
@@ -450,6 +458,8 @@ static func _far_corner(d: LostLambDirector) -> Vector2:
 ## way back to the streets, D25); with the way out clear, the beam takes him where he stands and sets him down on it, and he is out. Seized, his
 ## seizer is crushed by a Windfall of stone laid across the seizer's way, clear of him: he is free again, and the beam takes him on.
 static func act_passage(bc, ctx: Dictionary) -> String:
+	if ctx.d is LambBoardDirector:
+		return _board_passage(bc, ctx)
 	var d := _lamb(ctx, bc)
 	if d == null or d.charge.inside:
 		return ""
@@ -522,6 +532,8 @@ const FLING_TO := Vector2(-12.0, -12.0)
 ## seizer and leaves the boy out of it (_breath_seizer()): a soldier choking is off his errand, and lets him go. First, the breath on empty
 ## ground beside him (_startle_at()) starts his run at once, as Ruin's Ember does: a loud power's danger near him.
 static func act_decree(bc, ctx: Dictionary) -> String:
+	if ctx.d is LambBoardDirector:
+		return _board_decree(bc, ctx)
 	var d := _lamb(ctx, bc)
 	if d == null or d.charge.inside:
 		return ""
@@ -625,6 +637,8 @@ const BOY_CLEAR := 0.3
 
 ## The numbers a report line prints: where he is, who holds him, where the soldiers of each patrol and the watch stand.
 static func state(bc, ctx: Dictionary) -> String:
+	if ctx.d is LambBoardDirector:
+		return _board_state(ctx)
 	var d := ctx.d as LostLambDirector
 	if d == null or not WarningDirector._alive(d.charge):
 		return ""
@@ -640,3 +654,365 @@ static func state(bc, ctx: Dictionary) -> String:
 		seen += " w(%.0f,%.0f)" % [p.ground_pos.x, p.ground_pos.y]
 	return "he=(%.1f,%.1f) held=%s%s seizures=%d gate=%.1f watch_away=%s bolting=%s led=%s%s" % [d.charge.ground_pos.x, d.charge.ground_pos.y,
 		d.held, who, d.seizures, gap, d.watch_away, d.bolting, d.led, seen]
+
+
+# --- The board (Tier 1 rework L3): two ways out, an acolyte who guides himself, the Church investigator ---
+##
+## The acolyte sets out by himself the moment a way is CLEAR, so the god's work is to open the Side Gate LAST: the investigator (who finds him at the
+## fountain, or seizes him on the road if he is afoot) first, then the east patrol where its beat meets his road, then the Side Gate's warden. A
+## death or a loud blow within BOLT_REACH of him sends him running (seen, to the nearer way) while no way is clear, so those are made farther off.
+
+## The Side Gate's index in LambBoardDirector.ways.
+const B_SIDE := 0
+## A kill or a loud blow is made this much farther than BOLT_REACH (plus its own reach) from him while he would bolt into a watched way.
+const B_BOLT_MARGIN := 0.8
+## Once a way is clear, a patrol is worked when its meeting with his road lies within this many units of road of him.
+const B_LEAD := 12.0
+## Dominion: the investigator is whispered off when he is within this of the acolyte (or the acolyte is afoot and he is within B_INV_AFOOT).
+const B_INV_NEAR := 14.0
+const B_INV_AFOOT := 22.0
+## Whisper: a spot to send a man to lies at least this far from the acolyte, and as far as it may from his road.
+const B_SPOT_FAR := 11.0
+
+
+## The director when the night is on (alive, not out), as _lamb() reads it.
+static func _bd(bc, ctx: Dictionary) -> LambBoardDirector:
+	var d := _lamb(ctx, bc)
+	return d as LambBoardDirector
+
+
+## His road to the Side Gate's way out (kept a second).
+static func _b_road(ctx: Dictionary, d: LambBoardDirector) -> PackedVector2Array:
+	var memo: Dictionary = ctx.memo
+	var at: Vector2 = d.charge.ground_pos
+	if memo.has("b_road") and d._clock - float(memo.b_road_at) < 1.0 and at.distance_to(memo.b_road_from) < 1.0:
+		return memo.b_road
+	var road := PackedVector2Array([at])
+	road.append_array((ctx.crowd as Crowd)._grid.path(at, d.ways[B_SIDE].out))
+	memo.b_road = road
+	memo.b_road_at = d._clock
+	memo.b_road_from = at
+	return road
+
+
+## The threats in the order a player works them: the investigator, the Side Gate's warden (the way opens, he sets out), then each patrol whose beat
+## meets the Side road (in the order he meets them) -- once a way is clear, a patrol only when he is within `lead` units of road of where it meets
+## it, as a player meets it. [{members, along, kind}].
+static func _b_order(d: LambBoardDirector, road: PackedVector2Array, lead := B_LEAD) -> Array:
+	var out := []
+	if WarningDirector._alive(d.investigator) and not d.is_leaving(d.investigator):
+		var one: Array[Person] = [d.investigator as Person]
+		out.append({"members": one, "along": -1.0, "kind": "investigator"})
+	var wardens: Array[Person] = []
+	for v: Variant in (d.ways[B_SIDE] as LambBoardDirector.Way).watchers:
+		if WarningDirector._alive(v) and d._looking(v):
+			wardens.append(v as Person)
+	if not wardens.is_empty():
+		out.append({"members": wardens, "along": INF, "kind": "warden"})
+	var patrols := []
+	var open := d.way_clear(B_SIDE)
+	for k in d.patrols.size():
+		var live := _living(d.patrols[k])
+		if live.is_empty():
+			continue
+		var beat: PackedVector2Array = d.beats[k]
+		var best := Vector2(INF, 0.0)
+		var steps := int(beat[0].distance_to(beat[1]) / 0.5) + 1
+		for i in steps + 1:
+			var g := _probe(road, beat[0].lerp(beat[1], float(i) / float(steps)))
+			if g.x < best.x:
+				best = g
+		if best.x <= BEAT_NEAR and (not open or best.y <= lead):
+			patrols.append({"members": live, "along": best.y, "kind": "patrol"})
+	patrols.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.along) < float(b.along))
+	out.append_array(patrols)
+	return out
+
+
+## A death or a loud blow at `at` (reaching `reach` about it) would not send him running into a watched way: a way is clear, he runs already, or it
+## falls beyond BOLT_REACH and the margin.
+static func _b_quiet(d: LambBoardDirector, at: Vector2, reach := 0.0) -> bool:
+	return d.bolting or not d.clear_ways().is_empty() \
+		or d.charge.ground_pos.distance_to(at) > LostLambDirector.BOLT_REACH + reach + B_BOLT_MARGIN
+
+
+## The first threat (in order) a blow of radius `r`, landing `delay` s on, takes without taking him or sending him running: {"at", "squad"}, or {}.
+static func _b_blow(d: LambBoardDirector, ctx: Dictionary, r: float, delay: float) -> Dictionary:
+	for sq: Dictionary in _b_order(d, _b_road(ctx, d)):
+		var at: Vector2 = _blow_at(sq, r, delay).at
+		if at == Vector2.INF or d.charge.ground_pos.distance_to(at) <= r + BLOW_GAP:
+			continue
+		if sq.kind != "investigator" and not _b_quiet(d, at, r):
+			continue
+		return {"at": at, "squad": sq}
+	return {}
+
+
+## The first man (in order) who is not marked and may be marked without his death sending him running.
+static func _b_mark(d: LambBoardDirector, ctx: Dictionary) -> Person:
+	for sq: Dictionary in _b_order(d, _b_road(ctx, d)):
+		for m: Person in sq.members:
+			if m.statuses.has(&"frail") or m.ground_pos.distance_to(d.charge.ground_pos) < 2.0:
+				continue
+			if sq.kind == "investigator" or _b_quiet(d, m.ground_pos):
+				return m
+	return null
+
+
+## A walkable spot within `reach` of `from`, at least B_SPOT_FAR from the acolyte, as far from his Side road as any of a ring of candidates.
+static func _b_spot(d: LambBoardDirector, road: PackedVector2Array, from: Vector2, reach: float) -> Vector2:
+	var best := Vector2.INF
+	var far := -1.0
+	for rad: float in [reach, reach * 0.7, reach * 0.45]:
+		for k in 16:
+			var g := d._walkable(from + Vector2.from_angle(TAU * float(k) / 16.0) * rad)
+			if g.distance_to(from) > reach + 0.5 or g.distance_to(d.charge.ground_pos) < B_SPOT_FAR:
+				continue
+			var off := _probe(road, g).x
+			if off > far:
+				far = off
+				best = g
+	return best
+
+
+## Walkable ground out of the walls at least `gap` from `from` (the nearest such): where a banished soldier is set down so that he is sent off the map
+## (P4) and not left standing at his post, within POST_STAY of it. Vector2.INF for none.
+static func _b_outside(ctx: Dictionary, from: Vector2, gap: float) -> Vector2:
+	var grid: WalkGrid = ctx.crowd._grid
+	var dist := gap
+	while dist <= 40.0:
+		var best := Vector2.INF
+		for i in 24:
+			var g := from + Vector2.from_angle(TAU * float(i) / 24.0) * dist
+			if Walls.outside(g) and (grid == null or grid.walkable(g)):
+				if best == Vector2.INF or g.distance_squared_to(from) < best.distance_squared_to(from):
+					best = g
+		if best != Vector2.INF:
+			return best
+		dist += 0.5
+	return Vector2.INF
+
+
+# --- Ruin ---
+
+## Smite, in order: the investigator, the east patrol, the warden (opening the way last). Loud, so each blow falls beyond his bolt reach.
+static func _board_ruin(bc, ctx: Dictionary) -> String:
+	var d := _bd(bc, ctx)
+	if d == null:
+		return ""
+	if d.held and WarningDirector._alive(d.seizer):
+		if _ready(bc, ctx, "smite") and _seizer_clear(d, SmiteFx.KILL_R):
+			_cast(ctx, "smite", _pieces().road_ahead(d.seizer as Person, SmiteFx.T_STRIKE))
+			return "smite his seizer"
+		return ""
+	if _ready(bc, ctx, "smite"):
+		var blow := _b_blow(d, ctx, SmiteFx.KILL_R, SmiteFx.T_STRIKE)
+		if not blow.is_empty():
+			_cast(ctx, "smite", blow.at)
+			return "smite %s (%d)" % [blow.squad.kind, (blow.squad.members as Array).size()]
+	return ""
+
+
+# --- Veil ---
+
+## Silent Doom, in order: the investigator, the east patrol; Blight (else Doom) on the warden, who falls ill and goes home.
+static func _board_veil(bc, ctx: Dictionary) -> String:
+	var d := _bd(bc, ctx)
+	if d == null:
+		return ""
+	if d.held and WarningDirector._alive(d.seizer):
+		if _ready(bc, ctx, "doom") and _seizer_clear(d, SilentDoom.RADIUS):
+			_cast(ctx, "doom", _pieces().road_ahead(d.seizer as Person, SilentDoom.T_STRIKE))
+			return "doom his seizer"
+		return ""
+	var order := _b_order(d, _b_road(ctx, d))
+	if _ready(bc, ctx, "blight"):
+		for sq: Dictionary in order:
+			if sq.kind == "warden":
+				_cast(ctx, "blight", ((sq.members as Array)[0] as Person).ground_pos)
+				return "blight the warden"
+			if sq.kind == "investigator":
+				break
+	if _ready(bc, ctx, "doom"):
+		var blow := _b_blow(d, ctx, SilentDoom.RADIUS, SilentDoom.T_STRIKE)
+		if not blow.is_empty():
+			_cast(ctx, "doom", blow.at)
+			return "doom %s (%d)" % [blow.squad.kind, (blow.squad.members as Array).size()]
+	return ""
+
+
+# --- Death ---
+
+## Death Mark (2 s cooldown, 4.5 s to death, no leap at level 1): one man at a time in order -- the investigator at once (frail and slow, he cannot
+## catch him, and dies where he stands), each patrolman, the warden last, once the rest are dead.
+static func _board_death(bc, ctx: Dictionary) -> String:
+	var d := _bd(bc, ctx)
+	if d == null:
+		return ""
+	if d.held and WarningDirector._alive(d.seizer):
+		if _ready(bc, ctx, "deathmark") and not (d.seizer as Person).statuses.has(&"frail"):
+			_cast(ctx, "deathmark", (d.seizer as Person).ground_pos)
+			return "death mark his seizer"
+		return ""
+	if _ready(bc, ctx, "deathmark"):
+		var m := _b_mark(d, ctx)
+		if m != null:
+			_cast(ctx, "deathmark", m.ground_pos)
+			return "death mark %s" % ("the investigator" if m == d.investigator else "a soldier")
+	return ""
+
+
+# --- Passage ---
+
+## Skylift, in order: the investigator out of the walls (gone for good, P4), the warden out of the walls (the way is clear and he sets out), then
+## the acolyte himself to the Side Gate's way out (a set-down on a clear way counts out at once). A seizer is crushed by a Windfall as before.
+static func _board_passage(bc, ctx: Dictionary) -> String:
+	var d := _bd(bc, ctx)
+	if d == null:
+		return ""
+	var lamb := d.charge
+	if d.held and WarningDirector._alive(d.seizer):
+		var s := d.seizer as Person
+		if _ready(bc, ctx, "windfall"):
+			var at: Vector2 = _pieces().road_ahead(s, WindfallFx.T_DROP)
+			var his: Vector2 = _pieces().road_ahead(lamb, WindfallFx.T_DROP)
+			var way := (at - his).normalized() if at.distance_to(his) > 0.05 else Vector2.RIGHT
+			var clear := true
+			for r in WindfallFx.rects(at, way.orthogonal()):
+				clear = clear and r.get_center().distance_to(his) > WindfallFx.HIT_R + CRUSH_ROOM
+			if clear:
+				_cast(ctx, "windfall", at, {"dir": way.orthogonal(), "mode": "stone"})
+				return "windfall on his seizer at (%.1f, %.1f)" % [at.x, at.y]
+		return ""
+	if not _ready(bc, ctx, "skylift"):
+		return ""
+	var road := _b_road(ctx, d)
+	var inv: Variant = d.investigator
+	var aim_man: Person = null
+	if WarningDirector._alive(inv) and not d.is_leaving(inv):
+		aim_man = inv as Person
+	else:
+		for sq: Dictionary in _b_order(d, road):
+			if sq.kind == "warden":
+				aim_man = (sq.members as Array)[0]
+	if aim_man != null:
+		var at: Vector2 = _pieces().road_ahead(aim_man, SkyliftFx.T_TAKE)
+		var to := _b_outside(ctx, at, LambBoardDirector.POST_STAY + 1.5)
+		if to == Vector2.INF:
+			return ""
+		_cast(ctx, "skylift", at, {"to": to})
+		return "skylift %s out of the walls to (%.1f, %.1f)" % ["the investigator" if aim_man == inv else "the warden", to.x, to.y]
+	if d.way_clear(B_SIDE) and not lamb.inside:
+		var from: Vector2 = _pieces().road_ahead(lamb, SkyliftFx.T_TAKE) if lamb.has_goal() else lamb.ground_pos
+		_cast(ctx, "skylift", from, {"to": d.ways[B_SIDE].out})
+		return "skylift him from (%.1f, %.1f) to the Side Gate's way out" % [from.x, from.y]
+	return ""
+
+
+# --- Decree ---
+
+## Leaving Is Prohibited with Breathing Is Prohibited in its amber, on each threat in order (the investigator, the east patrol pair together, the warden);
+## the cell lies off the ground he walks while it lasts, and its breath's circle beyond his bolt reach while a watched way would take him. Seized, the
+## breath on his seizer, laid beyond him.
+static func _board_decree(bc, ctx: Dictionary) -> String:
+	var d := _bd(bc, ctx)
+	if d == null:
+		return ""
+	var follow: String = _pieces().amber_breath(bc, ctx)
+	if follow != "":
+		ctx.memo.last_cast = d._clock
+		return follow
+	if _pieces().amber_pending(ctx):
+		return ""
+	var lamb := d.charge
+	if d.held and WarningDirector._alive(d.seizer):
+		if _ready(bc, ctx, "breath"):
+			var at := _breath_seizer(d)
+			if at != Vector2.INF:
+				_cast(ctx, "breath", at)
+				return "breathing is prohibited on his seizer, beyond him: he chokes and lets go"
+		return ""
+	var road := _b_road(ctx, d)
+	var speed := maxf(lamb.walk_speed, 0.3)
+	var walk := _prefix(road, (NoLeaveFx.T_SEAL + NoLeaveFx.HOLD_TIME) * speed)
+	for sq: Dictionary in _b_order(d, road):
+		var pts: Array[Vector2] = []
+		var mid := Vector2.ZERO
+		for m: Person in sq.members:
+			pts.append(_pieces().road_ahead(m, NoLeaveFx.T_SEAL))
+			mid += pts.back()
+		mid /= float(pts.size())
+		var tight := true
+		for g in pts:
+			tight = tight and g.distance_to(mid) <= NoLeaveFx.RADIUS - LIP_IN
+		if not tight or _probe(walk, mid).x < NoLeaveFx.RADIUS + LIP_MARGIN:
+			continue
+		if sq.kind != "investigator" and not _b_quiet(d, mid, NoLeaveFx.RADIUS):
+			continue
+		if _pieces().cast_amber(bc, ctx, mid, sq.members):
+			ctx.memo.last_cast = d._clock
+			return "leaving is prohibited on the %s (%d): the breath follows" % [sq.kind, (sq.members as Array).size()]
+	return ""
+
+
+# --- Dominion ---
+
+## Mind Whisper sends the investigator (and each patrolman on his road) off to a far spot, blind while he walks and lingers; Discord on the warden at
+## his post makes him forget the watch for the night, once the rest are off his road.
+static func _board_dominion(bc, ctx: Dictionary) -> String:
+	var d := _bd(bc, ctx)
+	if d == null:
+		return ""
+	var lamb := d.charge
+	if d.held and WarningDirector._alive(d.seizer):
+		if _ready(bc, ctx, "discord"):
+			_cast(ctx, "discord", (d.seizer as Person).ground_pos)
+			return "discord his seizer"
+		return ""
+	var road := _b_road(ctx, d)
+	var order := _b_order(d, road)
+	if _ready(bc, ctx, "whisper"):
+		for sq: Dictionary in order:
+			if sq.kind == "warden":
+				continue
+			for m: Person in sq.members:
+				if m.shaken() or m.held_by_god() or m.mind == Person.Mind.WHISPERED:
+					continue
+				var near := m.ground_pos.distance_to(lamb.ground_pos)
+				if sq.kind == "investigator" and not (near <= B_INV_NEAR or (d.state != LambBoardDirector.State.HIDING and near <= B_INV_AFOOT)):
+					continue
+				var spot := _b_spot(d, road, m.ground_pos, MindWhisperFx.REACH - 0.5)
+				if spot == Vector2.INF:
+					continue
+				_cast(ctx, "whisper", m.ground_pos, {"target": m, "to": spot})
+				return "whisper %s to (%.1f, %.1f)" % ["the investigator" if sq.kind == "investigator" else "a patrolman", spot.x, spot.y]
+	if _ready(bc, ctx, "discord"):
+		var open := true
+		for sq: Dictionary in order:
+			if sq.kind == "warden":
+				continue
+			for m: Person in sq.members:
+				open = open and (m.held_by_god() or m.mind == Person.Mind.WHISPERED)
+		if open:
+			for v: Variant in (d.ways[B_SIDE] as LambBoardDirector.Way).watchers:
+				if WarningDirector._alive(v) and d._looking(v):
+					_cast(ctx, "discord", (v as Person).ground_pos)
+					return "discord the warden at his post"
+	return ""
+
+
+## The numbers a report line prints on the board: him, his state and way, who is clear, the investigator and the east patrol.
+static func _board_state(ctx: Dictionary) -> String:
+	var d := ctx.d as LambBoardDirector
+	if d == null or not WarningDirector._alive(d.charge):
+		return ""
+	var inv := ""
+	if WarningDirector._alive(d.investigator):
+		var ip := (d.investigator as Person).ground_pos
+		inv = " inv=(%.0f,%.0f) find=%.0f catch=%.0f" % [ip.x, ip.y, d.find_eta(), minf(d.catch_eta(), 999.0)]
+	var seen := ""
+	for k in d.patrols.size():
+		for p in _living(d.patrols[k]):
+			seen += " p%d(%.0f,%.0f)" % [k + 1, p.ground_pos.x, p.ground_pos.y]
+	return "he=(%.1f,%.1f) st=%d target=%d clear=%s held=%s seizures=%d%s%s" % [d.charge.ground_pos.x, d.charge.ground_pos.y, int(d.state),
+		d.target, str(d.clear_ways()), d.held, d.seizures, inv, seen]

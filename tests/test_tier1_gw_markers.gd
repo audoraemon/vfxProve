@@ -35,7 +35,9 @@ static func _markers(t) -> void:
 		if id == "warning":
 			t.check(not c.has("IDLE_MAX"), "the Warning plays its board always and needs no idle allowance")
 			continue
-		t.check(c.get("BOARD") is bool and c["BOARD"] == false, "%s: the policy says const BOARD := false until its branch lands" % id)
+		# (the Lost Lamb's branch has landed its board: its marker is true)
+		var board_on: bool = id == "lost_lamb"
+		t.check(c.get("BOARD") is bool and c["BOARD"] == board_on, "%s: the policy says const BOARD := %s until its branch lands" % [id, str(board_on).to_lower()])
 		var idle: Dictionary = c.get("IDLE_MAX", {})
 		var ok := true
 		for type: String in idle:

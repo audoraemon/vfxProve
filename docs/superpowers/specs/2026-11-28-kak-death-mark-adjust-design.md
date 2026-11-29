@@ -54,3 +54,14 @@ once every 10 s. Death Mark reads as useless next to it.
   kak-tools/heavy.sh), re-gate the moved nights (wins at least 2/3, idle at most 45 s), and re-record with reasons. No filler
   casts, no src/ change to make a night pass.
 - The full gate (through heavy.sh), and crowd_check prints `-535548941` (it casts no Death Mark).
+
+## Decisions after review (the user, 2026-11-29)
+
+- **A cast on one already marked is refused at no cost** (no Might, no cooldown, nobody else marked), the way Mind Whisper's recast
+  is refused: `DeathMarkFx.refusal()` ("marked"), asked by `Rules.cast()`; the HUD says ALREADY MARKED and the aim rings him red.
+- **Known gate exceptions, accepted:**
+  - Silence the Witness (Death): idle 50 s (> 45). The faster mark stops each witness before the bell tolls, so the Lantern never
+    speeds the clock and the next witness comes on the night's own schedule; any cast in the gap would be filler.
+  - Ringers B (median 144 s), Capital Ringers (148 s) and Panic B (80 s, was 213 s): under route B's 150 s median floor. "The power
+    is meant to be stronger now."
+- **Open:** Relic B 1/3 (2/3 at the base) is with the user.

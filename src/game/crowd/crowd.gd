@@ -148,7 +148,7 @@ var suspicion := Suspicion.new()
 const THOUGHT_SECONDS := 2.5
 ## What a calm witness says of each natural look (Town Suspicion); the state after the sign overrides it once the town is uneasy or knows.
 const THOUGHT_CALM := {&"lightning": "JUST A STORM", &"storm": "JUST A STORM", &"fire": "FIRE!", &"quake": "EARTHQUAKE!",
-	&"flood": "THE RIVER!", &"miasma": "BAD AIR"}
+	&"flood": "THE RIVER!", &"miasma": "BAD AIR", Suspicion.NOISE: "WHAT WAS THAT?"}
 ## The newest sign's witness, its words and colour, and the seconds left to show them.
 var _thought_who: Person = null
 var _thought_text := ""
@@ -1673,6 +1673,7 @@ func on_cast(ground: Vector2, dir := Vector2.ZERO, length := 0.0, key := "", lev
 	if is_veiled(ground):
 		return  # cast where nothing is seen (Unseen Hour): no look, no danger, no unease
 	suspicion.excuse(PowerBook.look(key))  # a natural-looking cast excuses its kinds of death, seen or not
+	var size := Suspicion.size_of(level, scale)  # how much the town makes of it (Suspicion Calm)
 	if PowerBook.is_quiet(key):
 		# Nothing for the town to see (v0.05): Silent Doom and Blight report their own effects. A quiet power may still
 		# unsettle it a little (its book entry's "alarm": a congregation forming, a bloom of madness).
@@ -1681,19 +1682,19 @@ func on_cast(ground: Vector2, dir := Vector2.ZERO, length := 0.0, key := "", lev
 			add_alarm(unease)
 		var quiet_look := PowerBook.look(key)
 		if quiet_look != Suspicion.NONE:
-			_sign([ground] as Array[Vector2], Suspicion.QUIET_SIGN_SIGHT, quiet_look, 1.0)
+			_sign([ground] as Array[Vector2], Suspicion.QUIET_SIGN_SIGHT, quiet_look, 1.0, size)
 		return
 	var reach: Array = PowerBook.REACH.get(key, PowerBook.REACH_DEFAULT)
 	var radius := _cast_radius(key, level) * scale
 	var points := cast_points(ground, dir, length, radius)
 	var impact := PowerBook.impact(key)
 	if impact <= 0.0:
-		_land(key, points, radius, reach, ground)  # a key with no impact (a scripted test's "", the sandbox) lands at once
+		_land(key, points, radius, reach, ground, size)  # a key with no impact (a scripted test's "", the sandbox) lands at once
 		return
 	# (v0.11.2, spec §3.2) A loud power's danger counts from its first impact: the cast only holds it, and the calm people
 	# who can see the build-up stop and look at it.
 	_held_dangers.append({"at": _clock + impact, "points": points, "radius": radius, "reach": reach, "key": key,
-		"ground": ground})
+		"ground": ground, "size": size})
 	_look(points, float(reach[0]))
 
 
@@ -1718,15 +1719,15 @@ func _land_held() -> void:
 		(due if float(h.at) <= _clock else later).append(h)
 	_held_dangers = later
 	for h in due:
-		_land(String(h.key), h.points, float(h.radius), h.reach, h.ground)
+		_land(String(h.key), h.points, float(h.radius), h.reach, h.ground, float(h.size))
 
 
 ## A loud danger lands: it is registered and everyone it reaches reacts, as on_cast() always did (v0.04), then
 ## `danger_landed` tells the directors.
-func _land(key: String, points: Array[Vector2], radius: float, reach: Array, ground: Vector2) -> void:
+func _land(key: String, points: Array[Vector2], radius: float, reach: Array, ground: Vector2, size := 1.0) -> void:
 	var look := PowerBook.look(key)
 	if look != Suspicion.NONE:
-		_sign(points, float(reach[0]), look, minf(radius, float(reach[0]) * 0.5))
+		_sign(points, float(reach[0]), look, minf(radius, float(reach[0]) * 0.5), size, float(reach[1]))
 	for point in points:
 		threats.register(point, radius, float(reach[2]), float(reach[3]), float(reach[0]), float(reach[1]),
 			StringName(key))
@@ -1736,12 +1737,12 @@ func _land(key: String, points: Array[Vector2], radius: float, reach: Array, gro
 
 ## The nearest living person, citizen or soldier, not inside and not asleep, within `sight` x sight_scale of any of `points`:
 ## who saw a cast (Town Suspicion). Anyone within `clear` of a point is inside the cast's own danger, its victim and no witness.
-## Null when nobody saw, and in a hushed town.
-func sign_witness(points: Array[Vector2], sight: float, clear := 0.0) -> Person:
+## Null when nobody saw, and in a hushed town. `scaled` false (an earshot): the night does not shorten it.
+func sign_witness(points: Array[Vector2], sight: float, clear := 0.0, scaled := true) -> Person:
 	if is_hushed():
 		return null
 	var best: Person = null
-	var best_d := sight * sight_scale
+	var best_d := sight * (sight_scale if scaled else 1.0)
 	for group: Array[Person] in [citizens, soldiers]:
 		for p in group:
 			if not is_instance_valid(p) or not p.is_alive() or p.inside or p.is_asleep():
@@ -1755,13 +1756,23 @@ func sign_witness(points: Array[Vector2], sight: float, clear := 0.0) -> Person:
 	return best
 
 
-## One cast of `look` over `points`, if someone saw it: the town counts one sign, however many points the cast has.
-func _sign(points: Array[Vector2], sight: float, look: StringName, clear := 0.0) -> void:
+## One cast of `look` over `points`, if someone saw it: the town counts one sign of `size` (Suspicion.size_of()), however many points
+## the cast has. Seen by nobody, a loud cast heard within `sound` counts Suspicion.HEARD of that, and an unnatural one heard is only a
+## strange noise (Suspicion.NOISE), not proof (Suspicion Calm).
+func _sign(points: Array[Vector2], sight: float, look: StringName, clear := 0.0, size := 1.0, sound := 0.0) -> void:
 	var witness := sign_witness(points, sight, clear)
+	var heard := false
+	if witness == null and sound > 0.0:
+		witness = sign_witness(points, sound, clear, false)
+		heard = true
 	if witness == null:
 		return
 	var before := suspicion.state()
-	suspicion.sign(look)
+	if heard:
+		look = Suspicion.NOISE if look == Suspicion.UNNATURAL else look
+		suspicion.sign(look, size * Suspicion.HEARD)
+	else:
+		suspicion.sign(look, size)
 	sign_seen.emit(witness, look, before, suspicion.state())
 
 

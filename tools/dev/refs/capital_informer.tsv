@@ -6,9 +6,9 @@ capital_informer_none_3	--scenario=informer --case=none --seed=3 --city=capital	
 capital_informer_play_1	--scenario=informer --case=play --seed=1 --city=capital	-441308545
 capital_informer_play_2	--scenario=informer --case=play --seed=2 --city=capital	-92414570
 capital_informer_play_3	--scenario=informer --case=play --seed=3 --city=capital	-275879715
-capital_informer_b_play_1	--scenario=informer --case=play --route=b --board --seed=1 --city=capital	-501166030
-capital_informer_b_play_2	--scenario=informer --case=play --route=b --board --seed=2 --city=capital	-904119
-capital_informer_b_play_3	--scenario=informer --case=play --route=b --board --seed=3 --city=capital	-965446927
+capital_informer_b_play_1	--scenario=informer --case=play --route=b --board --seed=1 --city=capital	-284143185
+capital_informer_b_play_2	--scenario=informer --case=play --route=b --board --seed=2 --city=capital	-235409979
+capital_informer_b_play_3	--scenario=informer --case=play --route=b --board --seed=3 --city=capital	-532009562
 capital_informer_toll_1	--scenario=informer --case=toll --seed=1 --city=capital	-740664229
 capital_informer_toll_2	--scenario=informer --case=toll --seed=2 --city=capital	-852303693
 capital_informer_toll_3	--scenario=informer --case=toll --seed=3 --city=capital	-655597459

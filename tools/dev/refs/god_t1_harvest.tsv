@@ -3,9 +3,9 @@
 god_ruin_harvest_play_1	--scenario=harvest --case=play --seed=1 --god=ruin:1	-735076633
 god_ruin_harvest_play_2	--scenario=harvest --case=play --seed=2 --god=ruin:1	-931580584
 god_ruin_harvest_play_3	--scenario=harvest --case=play --seed=3 --god=ruin:1	690207461
-god_death_harvest_play_1	--scenario=harvest --case=play --seed=1 --god=death:1	-558491889
-god_death_harvest_play_2	--scenario=harvest --case=play --seed=2 --god=death:1	-670175027
-god_death_harvest_play_3	--scenario=harvest --case=play --seed=3 --god=death:1	816268932
+god_death_harvest_play_1	--scenario=harvest --case=play --seed=1 --god=death:1	-729781609
+god_death_harvest_play_2	--scenario=harvest --case=play --seed=2 --god=death:1	-814155803
+god_death_harvest_play_3	--scenario=harvest --case=play --seed=3 --god=death:1	-446512662
 god_veil_harvest_play_1	--scenario=harvest --case=play --seed=1 --god=veil:1	-594268691
 god_veil_harvest_play_2	--scenario=harvest --case=play --seed=2 --god=veil:1	333784003
 god_veil_harvest_play_3	--scenario=harvest --case=play --seed=3 --god=veil:1	-517821867

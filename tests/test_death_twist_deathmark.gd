@@ -1,10 +1,16 @@
 extends RefCounted
 ## Death Mark level 5, The Wake (Death and Decree ability levels, Task 2): the first gawker to stand at the body sees it get up as a
 ## Raise the Dead zombie (level-1 numbers, the body used up, CHAIN 3 for this cast alone). Levels 1-4 raise nothing; the rising is
-## quiet; a body another power took first raises nothing and breaks nothing.
+## quiet; a body another power took first raises nothing and breaks nothing. Since the Death Mark adjustment (2026-11-28) the mark
+## passes on first (three leaps at level 5): _cast runs the chain to its last body with three of its own (FUEL), and the Wake is
+## that body's.
 
 const DT := 0.05
 const SCRIPT := "res://src/fx/death/death_mark.gd"
+## The citizens a chain's leaps take in _cast (FUEL, FUEL + 1, ...), and where they wait, off the click (each is lured to every body).
+const FUEL := 70
+## Where each leap's one is set down from the body before (the bodies stay apart, and 1.3 or more from the lookers 2.0 out).
+const LEAP_OFF: Array[Vector2] = [Vector2(0.5, 0.0), Vector2(0.0, 0.5), Vector2(-0.5, 0.0)]
 
 
 static func _setup() -> Array:
@@ -71,7 +77,27 @@ static func _cast(made: Array, level: int, n: int, spot: Vector2, looks := 2) ->
 	var fx: DeathMarkFx = FxTimeline.cast(load(SCRIPT), ctx, spot, {"level": level})
 	fx._process(fx.lv_mark_time + 0.05)
 	fx._process(0.6)  # the first look: the people about are drawn over
+	_run_chain(made, fx, spot, FUEL)
 	return [fx, marked, lookers]
+
+
+## The mark passes on `fx.lv_leaps` times, each to a FUEL citizen from `first` on (waiting off `spot`, lured to each body and set
+## down at it): each leap's one dies of the mark and is looked at. Afterwards the newest body is the chain's last.
+static func _run_chain(made: Array, fx: DeathMarkFx, spot: Vector2, first: int) -> void:
+	var fuel: Array[Person] = []
+	for k in fx.lv_leaps:
+		var f: Person = (made[0] as Crowd).citizens[first + k]
+		f.ground_pos = (made[1] as WalkGrid).nearest_walkable(spot + Vector2(-1.8, -0.5 - 0.4 * float(k)))
+		f.mind = Person.Mind.CALM
+		fuel.append(f)
+	if not fuel.is_empty():
+		fx._look_in = 0.0  # they are drawn now, as the people about were
+		fx._process(DT)
+	for k in fuel.size():
+		fuel[k].ground_pos = fx.body_at + LEAP_OFF[k]
+		fx._process(DT)
+		fx._process(fx.lv_mark_time + 0.05)
+		fx._process(0.6)
 
 
 ## `who` stands `near_by` from the body; one step of the effect.
@@ -101,9 +127,10 @@ static func _raises(t) -> void:
 	var fx: DeathMarkFx = c[0]
 	var marked: Person = c[1]
 	var lookers: Array[Person] = c[2]
-	t.check(fx._twist and fx.lv_mark_time == 8.0 and not marked.is_alive() and fx.body_at != Vector2.INF, "the Wake: a level 5 mark is cast and comes due")
-	t.check(fx.visitors == null and crowd.remains.pick(fx.body_at) != null, "no gawker stands at the body yet: nothing has risen")
-	t.check(fx.gawked == 2 and lookers.size() == 2, "the crowd is drawn as before (%d)" % fx.gawked)
+	t.check(fx._twist and fx.lv_mark_time == 4.5 and not marked.is_alive() and fx.leaps == 3 and fx.chain_over and fx.bodies.size() == 4,
+		"the Wake: a level 5 mark is cast, comes due and passes on three times")
+	t.check(fx.visitors == null and crowd.remains.pick(fx.body_at) != null, "no gawker stands at the last body yet: nothing has risen")
+	t.check(fx._looked.has(lookers[0]) and fx._looked.has(lookers[1]) and lookers.size() == 2, "the crowd is drawn to it as before (%d)" % fx.gawked)
 	lookers[0].ground_pos = fx.body_at + Vector2(1.8, 0.0)
 	fx._process(DT)
 	t.check(fx.visitors == null, "a gawker 1.8 away is not at the body")
@@ -112,7 +139,8 @@ static func _raises(t) -> void:
 	t.check(fx.visitors != null and fx.visitors.living().size() == 1 and fx.raised == 1, "the first gawker within 1.0 sees it get up: one zombie")
 	var z: Animal = fx.visitors.living()[0]
 	t.check(z.ground_pos.distance_to(fx.body_at) < 0.3 and z.breed == Animal.Breed.ZOMBIE, "it stands at the body, a zombie")
-	t.check(crowd.remains.pick(fx.body_at) == null, "the remain is taken")
+	t.check(crowd.remains.pick(fx.body_at, false, false, DeathMarkFx.WAKE_R) == null and crowd.remains.pick(fx.bodies[2], false, false, DeathMarkFx.WAKE_R) != null,
+		"the last body's remain is taken (the chain's others still lie)")
 	t.check(fx.duration >= fx.t + RaiseTheDeadFx.ZOMBIE_LIFE and fx.duration > before_dur, "the effect lasts the zombie's 30 s")
 	fx.end_now()
 	t.check(fx.visitors.living().is_empty() and crowd.visitors.is_empty(), "the zombie goes with the effect")
@@ -192,6 +220,7 @@ static func _overlap(t) -> void:
 	t.check(crowd.remains.enabled, "overlap: the first ends and the ledger stays on")
 	fb._process(fb.lv_mark_time + 0.05)
 	fb._process(0.6)
+	_run_chain(made, fb, spot2, FUEL + 5)
 	t.check(crowd.remains.pick(fb.body_at) != null, "overlap: the second's body is still written down")
 	_arrive(fb, gaw, 0.4)
 	t.check(fb.visitors != null and fb.raised == 1, "overlap: and its Wake still comes")
@@ -290,7 +319,7 @@ static func _quiet(t) -> void:
 	_done(made4)
 
 
-## DL3: a sick body's zombie carries the plague.
+## DL3: a sick body's zombie carries the plague (the last body's: the chain's last FUEL one).
 static func _sick(t) -> void:
 	for sick in [true, false]:
 		var made := _setup()
@@ -300,6 +329,8 @@ static func _sick(t) -> void:
 		var spot := _spot(made)
 		var marked: Person = crowd.citizens[2]
 		marked.infect(60.0) if sick else null
+		var last: Person = crowd.citizens[FUEL + LEAP_OFF.size() - 1]
+		last.infect(60.0) if sick else null
 		var c := _cast(made, 5, 2, spot)
 		var fx: DeathMarkFx = c[0]
 		_arrive(fx, (c[2] as Array)[0], 0.5)

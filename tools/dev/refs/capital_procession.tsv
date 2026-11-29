@@ -6,6 +6,6 @@ capital_procession_none_3	--scenario=feast --board --path=procession --case=none
 capital_procession_play_1	--scenario=feast --board --path=procession --case=play --seed=1 --city=capital	-464977522
 capital_procession_play_2	--scenario=feast --board --path=procession --case=play --seed=2 --city=capital	-348633193
 capital_procession_play_3	--scenario=feast --board --path=procession --case=play --seed=3 --city=capital	-346673767
-capital_procession_b_play_1	--scenario=feast --board --path=procession --case=play --route=b --seed=1 --city=capital	-752306703
-capital_procession_b_play_2	--scenario=feast --board --path=procession --case=play --route=b --seed=2 --city=capital	-231753480
-capital_procession_b_play_3	--scenario=feast --board --path=procession --case=play --route=b --seed=3 --city=capital	-135745555
+capital_procession_b_play_1	--scenario=feast --board --path=procession --case=play --route=b --seed=1 --city=capital	-676261319
+capital_procession_b_play_2	--scenario=feast --board --path=procession --case=play --route=b --seed=2 --city=capital	-363459969
+capital_procession_b_play_3	--scenario=feast --board --path=procession --case=play --route=b --seed=3 --city=capital	-49654964

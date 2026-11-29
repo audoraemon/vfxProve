@@ -266,11 +266,11 @@ q_madness_hit	res://assets/audio/ability/quiet/q_madness_hit_1.wav	-15.22	-1.98
 q_madness_hit	res://assets/audio/ability/quiet/q_madness_hit_2.wav	-15.75	-1.99
 q_madness_hit	res://assets/audio/ability/quiet/q_madness_hit_3.wav	-15.38	-1.99
 q_madness_hit	res://assets/audio/ability/quiet/q_madness_hit_4.wav	-15.32	-0.74
-ui_hover	res://assets/audio/ui/ui_hover.wav	-19.16	-3.43
-ui_click	res://assets/audio/ui/ui_click.wav	-15.49	-0.29
-ui_focus	res://assets/audio/ui/ui_focus.wav	-14.58	0.00
-ui_back	res://assets/audio/ui/ui_back.wav	-21.31	-0.29
-ui_buzz	res://assets/audio/ui/ui_buzz.wav	-16.34	-1.91
+ui_hover	res://assets/audio/ui/ui_hover.wav	-21.83	-8.57
+ui_click	res://assets/audio/ui/ui_click.wav	-18.06	-0.22
+ui_focus	res://assets/audio/ui/ui_focus.wav	-19.19	-5.31
+ui_back	res://assets/audio/ui/ui_back.wav	-15.94	-2.84
+ui_buzz	res://assets/audio/ui/ui_buzz.wav	-16.21	-4.10
 ui_pause	res://assets/audio/ui/ui_pause.wav	-19.15	-0.10
 ui_resume	res://assets/audio/ui/ui_resume.wav	-18.72	-0.29
 ui_mode	res://assets/audio/ui/ui_mode.wav	-15.89	-0.29

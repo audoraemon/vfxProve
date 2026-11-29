@@ -50,6 +50,7 @@ static func run(t) -> void:
 
 ## A board night's world: the board def, its director set up by hand.
 static func _world() -> Dictionary:
+	Person.view = Rect2()  # everyone seen: a suite run before this one (a real Battlefield) leaves its camera's rect, and the off-screen LOD would stall the carters
 	var def := TierBook.board("spoiled_harvest")
 	var env := EnvironmentField.new()
 	var town := Town.new()

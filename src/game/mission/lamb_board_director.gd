@@ -40,6 +40,13 @@ const HIDE_REACH := 8.0
 ## The least he stays in a doorway (s), and how much road he checks for sight before he comes out of one (units).
 const HIDE_MIN := 2.0
 const OUT_AHEAD := 6.0
+## How long (s) he may take to reach a doorway he set out for, how far he must have walked from the fountain under the god's hand to count as afoot,
+## and the least gap (mission s) between two HE SEES A WAY OUT banners, and between two doorway searches that found nothing.
+const DOOR_TIMEOUT := 8.0
+const GUIDE_AFOOT := 2.0
+const SAY_GAP := 10.0
+const HIDE_RETRY := 1.0
+const SEIZER_LOST := 6.0
 ## Where the acolyte is, for the tags and the hint.
 enum State { HIDING, SETTING_OUT, HALTED, HIDDEN_IN_DOOR, BOLTING, GUIDED, SEIZED }
 
@@ -59,8 +66,8 @@ var side_mouth := SIDE_MOUTH
 var side_out := SIDE_OUT
 var east_beat: Array = EAST_BEAT
 var state := State.HIDING
-## The Church investigator (a soldier; a body that may be freed).
-var investigator: Person = null
+## The Church investigator (a soldier; a Variant: the body may be freed, so it is read only through _alive()).
+var investigator: Variant = null
 ## The way he sets out for, or runs for (index into `ways`), -1 for none.
 var target := -1
 ## Who has forgotten the watch (by instance id), and who has been told to go home since.
@@ -80,6 +87,11 @@ var _bolt_way := -1
 var _hide_house: Structure = null
 var _door := Vector2.INF
 var _hid_for := 0.0
+## Seconds spent walking to the doorway; houses that could not be reached (never chosen again); when HE SEES A WAY OUT was last said, and when a doorway may be looked for again.
+var _door_for := 0.0
+var _bad_houses: Array[Structure] = []
+var _said_at := -100.0
+var _hide_after := 0.0
 ## The investigator's search: [{"at": door, "s": house}], the one he is at, seconds left there, the roads between them (units), and whether he pursues.
 var _search: Array[Dictionary] = []
 var _search_i := 0
@@ -118,7 +130,7 @@ func _begin() -> void:
 	west.label = "WEST GATE"
 	var side := Way.new()
 	side.mouth = _walkable(side_mouth)
-	side.out = side_out
+	side.out = _walkable(side_out)
 	side.label = "SIDE GATE"
 	for i in watch.size():
 		var post := _walkable(watch_posts[i])
@@ -286,15 +298,27 @@ func _step_watch_posts() -> void:
 ## He is seized: the run is over, the road and the doorway forgotten.
 func _seize(c: Charge, by: Person) -> void:
 	bolting = false
+	_hide_house = null
 	state = State.SEIZED
 	_detour = PackedVector2Array()
 	_guided_left = 0.0
 	super(c, by)
 
 
+## Held: a seizer sent off the map (set down outside the walls, P4) or set down more than SEIZER_LOST from him (a banish inside the walls) has lost him:
+## he is freed where he stands (design 3.3: a banished seizer frees him). The seizer is not called back on duty: he is let go as he is.
+func _step_held(c: Charge) -> void:
+	if _alive(c.seizer) and (is_leaving(c.seizer) or (c.seizer as Person).ground_pos.distance_to((c.man as Person).ground_pos) > SEIZER_LOST):
+		c.seizer = null
+		_release(c)
+		return
+	super(c)
+
+
 ## Freed of his seizer: he looks for a way again at once.
 func _release(c: Charge) -> void:
 	super(c)
+	_hide_house = null
 	state = State.HIDING
 	_stall = 0.0
 	_replans = 0
@@ -387,13 +411,18 @@ func _step_free_eval(c: Charge) -> void:
 		_stall = 0.0
 		_stall_at = p.ground_pos
 		_replans = 0
-		if was != State.SETTING_OUT and was != State.HALTED:
+		if was != State.SETTING_OUT and was != State.HALTED and _clock - _said_at >= SAY_GAP:
+			_said_at = _clock
 			rules.banner.emit("HE SEES A WAY OUT")
 	var goal := _goal_point(p)
 	if _blocked_ahead(p.ground_pos, goal):
 		if state != State.HALTED:
 			_wait_here(c)
 		state = State.HALTED
+		if _threat_close(p.ground_pos):
+			_hide(c)  # a soldier walking up to him: he never stands in sight waiting (design 3.2)
+			if state == State.HIDDEN_IN_DOOR:
+				return
 	else:
 		state = State.SETTING_OUT
 		c.hold_at = goal
@@ -419,6 +448,7 @@ func _note_stall(c: Charge, p: Person) -> void:
 	if _stall_at == Vector2.INF or p.ground_pos.distance_to(_stall_at) > 0.3:
 		_stall_at = p.ground_pos
 		_stall = 0.0
+		_replans = 0  # a new stall episode starts again with the other way
 		return
 	_stall += TICK
 	if _stall < STALL:
@@ -545,12 +575,14 @@ func _road_round_sights(from: Vector2, to: Vector2) -> PackedVector2Array:
 
 ## He goes for the nearest doorway out of sight and hides there.
 func _hide(c: Charge) -> void:
+	if _clock < _hide_after:
+		return
 	var p := c.man as Person
 	var best: Structure = null
 	var best_door := Vector2.INF
 	var best_d := HIDE_REACH
 	for s: Structure in town._built:
-		if not is_instance_valid(s) or s.destroyed or not RuinWish.fits(s, "house") or reserved_places.has(s):
+		if not is_instance_valid(s) or s.destroyed or not RuinWish.fits(s, "house") or reserved_places.has(s) or _bad_houses.has(s):
 			continue
 		var d := s.center().distance_to(p.ground_pos)
 		if d >= best_d:
@@ -562,9 +594,13 @@ func _hide(c: Charge) -> void:
 		best_door = door
 		best_d = d
 	if best == null:
+		_hide_after = _clock + HIDE_RETRY
 		return
 	_hide_house = best
 	_door = best_door
+	_door_for = 0.0
+	_stall = 0.0
+	_stall_at = p.ground_pos
 	state = State.HIDDEN_IN_DOOR
 	_detour = PackedVector2Array()
 	c.hold_at = _door
@@ -584,6 +620,21 @@ func _step_to_door(c: Charge) -> void:
 		return
 	if p.mind != Person.Mind.DUTY or p.anchor.distance_to(_door) > MOVE:
 		p.go_duty(_door)
+	# A door he cannot reach (a crowd, a fire, rubble, a fright): no stall, no timeout, no standing in sight -- he gives the house up and the tiers run again.
+	_door_for += TICK
+	if p.ground_pos.distance_to(_stall_at) > 0.3:
+		_stall_at = p.ground_pos
+		_stall = 0.0
+	else:
+		_stall += TICK
+	if _stall >= STALL or _door_for >= DOOR_TIMEOUT or _threat_close(_door):
+		_bad_houses.append(_hide_house)
+		_hide_house = null
+		state = State.HIDING
+		_replans = 3
+		_stall = 0.0
+		_stall_at = p.ground_pos
+		_wait_here(c)
 
 
 ## Indoors: found if the investigator stands at the door; he comes out as soon as a way is CLEAR and the road from the door is out of sight.
@@ -591,12 +642,14 @@ func _step_inside(c: Charge) -> void:
 	var p := c.man as Person
 	if _hide_house == null:
 		return  # sheltering from a fright, as the base: nothing to do until he comes out
-	if _alive(investigator) and investigator.ground_pos.distance_to(_door) <= SIGHT:
+	if _looking(investigator) and investigator.ground_pos.distance_to(_door) <= SIGHT:
 		_bring_out(p, _door)
 		_hide_house = null
 		_seize(c, investigator)
 		return
 	_hid_for += TICK
+	if _hid_for >= HIDE_MIN:
+		_inv_pursuing = false  # he is out of sight again: the investigator searches (spec: while the acolyte hides)
 	var clear := clear_ways()
 	if _hid_for < HIDE_MIN or clear.is_empty() or _threat_close(_door):
 		return
@@ -694,15 +747,18 @@ func _plan_search() -> void:
 
 ## He is on the move or out of his hiding place: he goes after the acolyte for good.
 func _acolyte_afoot() -> bool:
-	return state == State.SETTING_OUT or state == State.BOLTING or state == State.GUIDED
+	if state == State.GUIDED:
+		return _alive(charge) and charge.ground_pos.distance_to(charge_start) > GUIDE_AFOOT  # led a step is not leaving: he must have walked
+	return state == State.SETTING_OUT or state == State.BOLTING
 
 
 ## One frame of the investigator: search the doorways, then walk to the acolyte; pursue once he is afoot. Held by the god, seizing or taken by the
 ## town, he is let be.
 func _step_investigator(delta: float) -> void:
-	var inv := investigator
-	if not _alive(inv) or _resolved(charges[0]) or charges[0].held:
+	var who: Variant = investigator
+	if not _alive(who) or _resolved(charges[0]) or charges[0].held:
 		return
+	var inv := who as Person
 	if inv.held_by_god() or inv.inside or not (inv.mind == Person.Mind.DUTY or inv.mind in POST_MINDS) or inv.corps != Person.Corps.NONE:
 		return
 	if not _inv_pursuing and _acolyte_afoot():
@@ -754,13 +810,17 @@ func find_eta() -> float:
 	var i := _search_i
 	if i < _search.size():
 		var spot: Vector2 = _search[i].at
-		var near := investigator.ground_pos.distance_to(spot) <= SEARCH_REACH
-		t += (_search_left if near else walk_left(investigator, spot) + SEARCH_EACH)
+		var near: bool = investigator.ground_pos.distance_to(spot) <= SEARCH_REACH
+		var walk := 0.0
+		if not near:
+			walk = walk_left(investigator, spot) if investigator.has_goal() else _road_length(investigator.ground_pos, spot) / v
+		t += (_search_left if near else walk + SEARCH_EACH)
 		for k in range(i + 1, _search.size()):
 			t += _legs[k] / v + SEARCH_EACH
 		t += _legs[_legs.size() - 1] / v
 	else:
-		t += walk_left(investigator, charge.ground_pos)
+		var at := _acolyte_spot()
+		t += walk_left(investigator, at) if investigator.has_goal() else _road_length(investigator.ground_pos, at) / v
 	return maxf(t - BOLT_REACH / v, 0.0) * mission_delta(1.0)
 
 
@@ -841,7 +901,7 @@ func hint_phase() -> String:
 		return ""
 	if held:
 		return "seized"
-	if _inv_pursuing and _inv_after_him():
+	if _inv_pursuing and _inv_after_him() and catch_eta() < INF:
 		return "pursued"
 	if state == State.GUIDED:
 		return "guided"

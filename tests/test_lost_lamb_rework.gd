@@ -28,6 +28,7 @@ static func run(t) -> void:
 	_stall_other_way(t)
 	_stall_detour(t)
 	_stall_hide(t)
+	_fix_round(t)
 	_detour_road(t)
 	_bolt(t)
 	_no_clock_bolt(t)
@@ -279,13 +280,14 @@ static func _halt(t) -> void:
 	d._forgot.erase(blocker.get_instance_id())
 	Kit.arrive(blocker, _along(s, p.ground_pos, d.ways[SIDE].out, 4.5))
 	blocker.stay_left = 1000.0
+	d.reserved.append(blocker)  # the director leaves him where he stands (a soldier standing in the road)
 	_run(s, 1.0, false)
 	var tag := ""
 	for m in d.tags():
 		if m.label.begins_with("ACOLYTE"):
 			tag = m.label
 	t.check(d.state == LambBoardDirector.State.HALTED and tag == "ACOLYTE - WAITS: PATROL AHEAD", "a soldier ahead: he halts (%s, %s)" % [LambBoardDirector.State.keys()[d.state], tag])
-	_run(s, 3.0, false)
+	_run(s, 3.0)  # (the people walk: he really stands, and the soldier does not come)
 	t.check(not d.held and d.seizures == 0 and d.state in [LambBoardDirector.State.HALTED, LambBoardDirector.State.SETTING_OUT], "and is never seized while he waits")
 	# The soldier gone, he goes on.
 	d._forgot[blocker.get_instance_id()] = true
@@ -322,6 +324,7 @@ static func _stall_detour(t) -> void:
 	blocker.stay_left = 1000.0
 	for v: Variant in d.ways[WEST].watchers:
 		d._forgot.erase((v as Object).get_instance_id())  # the West Gate stays WATCHED
+	d._hide_after = 1.0e9  # (no doorway: this stall goes the road round)
 	_run(s, LambBoardDirector.STALL + 1.5, false)
 	t.check(not d.way_clear(WEST) and d._replans >= 1 and d._detour.size() > 1 and d.target == SIDE and not d.held,
 		"stalled behind a sight with no other way, he takes a road round it (replans %d, road of %d points)" % [d._replans, d._detour.size()])
@@ -372,6 +375,142 @@ static func _stall_hide(t) -> void:
 	Kit.arrive(d.investigator, d._door + Vector2(1.0, 0.0))
 	_run(s, 1.0, false)
 	t.check(d.held and d.seizer == d.investigator and not p.inside, "the investigator at his door finds him: seized")
+	ClarityKit.done(s)
+
+
+## The L1 review's fix round: a freed investigator, a doorway never reached, a stall episode that starts again, a patrol that walks up to a halted man, the
+## order of the tiers proved by a run, a banished captor, the whisper that does not skip the search, the banner said once.
+static func _fix_round(t) -> void:
+	var S := LambBoardDirector.State
+	# 1. The investigator's body is freed (killed and faded): no runtime error, no pursuer, no ETA, and the night goes on.
+	var s := _world()
+	var d: LambBoardDirector = s.d
+	ClarityKit.apply(s, "kill", _warden(d, SIDE))
+	_run(s, 1.0)
+	Kit.free_body(s, d.investigator as Person)
+	_run(s, 2.0)  # (a runtime error here fails the suite: the runner counts them)
+	var labels := []
+	for m in d.tags():
+		labels.append(m.label)
+	t.check(not d._inv_after_him() and d.find_eta() == INF and d.catch_eta() == INF and d.hint_phase() != "pursued" and d.report().investigator_alive == false
+		and not labels.any(func(l: String) -> bool: return l.begins_with("INVESTIGATOR")) and not d.held,
+		"a freed investigator: no pursuer, no count, no tag, the night goes on")
+	ClarityKit.done(s)
+	# 2. A doorway he cannot reach (nobody walks) is given up after DOOR_TIMEOUT; the house is never chosen again, and the tiers run again.
+	s = _world()
+	d = s.d
+	_set_out(s)
+	d._hide(d.charges[0])
+	var house := d._hide_house
+	t.check(d.state == S.HIDDEN_IN_DOOR and house != null, "he sets out for a doorway")
+	_run(s, LambBoardDirector.STALL + 1.0, false)
+	t.check(d._bad_houses.has(house) and d._hide_house != house and not d.charge.inside,
+		"a doorway never reached is given up (%s)" % S.keys()[d.state])
+	d._hide_after = 0.0
+	d._hide(d.charges[0])
+	t.check(d._hide_house != house, "and not chosen again")
+	ClarityKit.done(s)
+	# 3. A new stall episode starts again with the other way: once he has moved, the count is back to 0.
+	s = _world()
+	d = s.d
+	_set_out(s, true)
+	var blocker := (d.patrols[0] as Array)[0] as Person
+	d._forgot.erase(blocker.get_instance_id())
+	Kit.arrive(blocker, _along(s, d.charge.ground_pos, d.ways[SIDE].out, 4.5))
+	d.reserved.append(blocker)
+	_run(s, LambBoardDirector.STALL + 0.5, false)
+	t.check(d._replans == 1 and d.target == WEST, "the first stall: the other way (replans %d)" % d._replans)
+	Kit.arrive(d.charge, d.charge.ground_pos + Vector2(0.0, -1.0))
+	_run(s, 0.6, false)
+	t.check(d._replans == 0, "he moved: the next stall is a new episode (replans %d)" % d._replans)
+	ClarityKit.done(s)
+	# 4. The tiers in order, by a run: stalled in the street behind a soldier with both ways CLEAR -- the other way at the first stall, then a doorway.
+	s = _world()
+	d = s.d
+	_set_out(s, true)
+	blocker = (d.patrols[0] as Array)[0] as Person
+	d._forgot.erase(blocker.get_instance_id())
+	Kit.arrive(blocker, _along(s, d.charge.ground_pos, d.ways[SIDE].out, 4.5))
+	d.reserved.append(blocker)
+	var seen := []
+	for i in 60:
+		_run(s, 0.25, false)
+		var mark := "%d:%s" % [d.target, S.keys()[d.state]]
+		if seen.is_empty() or seen.back() != mark:
+			seen.append(mark)
+	t.check(seen.has("0:HALTED") and seen.has("1:HALTED") and seen.has("1:HIDDEN_IN_DOOR") and seen.find("1:HALTED") < seen.find("1:HIDDEN_IN_DOOR"),
+		"the stall order, run: the Side Gate halted, the other way, then a doorway (%s)" % [seen])
+	ClarityKit.done(s)
+	# 5. A patrolman walks up to a halted man: he never stands in sight -- he hides, and is not seized.
+	s = _world()
+	d = s.d
+	_set_out(s)
+	blocker = (d.patrols[0] as Array)[0] as Person
+	d._forgot.erase(blocker.get_instance_id())
+	d.reserved.append(blocker)
+	Kit.arrive(blocker, _along(s, d.charge.ground_pos, d.ways[SIDE].out, 9.0))
+	blocker.send_to_post(d.charge.ground_pos)
+	var hid := false
+	for i in 120:
+		_run(s, 0.25)
+		hid = hid or d.charge.inside or d.state == S.HIDDEN_IN_DOOR
+	t.check(hid and d.seizures == 0, "a soldier walking up to him: he hides rather than stand in sight (hid %s, seizures %d)" % [hid, d.seizures])
+	ClarityKit.done(s)
+	# 6. A banished captor frees him: sent off the map (set down outside the walls), or set down far from him inside them.
+	s = _world()
+	d = s.d
+	_blind_but(d)
+	var by := (d.patrols[1] as Array)[0] as Person
+	Kit.arrive(d.charge, Vector2(19.0, 6.0))
+	d._forgot.erase(by.get_instance_id())
+	d._seize(d.charges[0], by)
+	Kit.arrive(by, Vector2(20.0, 9.0))
+	_run(s, 1.0, false)
+	t.check(not d.held and d.state != S.SEIZED and d.is_leaving(by), "a captor set down outside the walls is sent off and frees him")
+	ClarityKit.done(s)
+	s = _world()
+	d = s.d
+	_blind_but(d)
+	by = (d.patrols[1] as Array)[0] as Person
+	d._forgot.erase(by.get_instance_id())
+	d._seize(d.charges[0], by)
+	Kit.arrive(by, d.charge.ground_pos + Vector2(0.0, LambBoardDirector.SEIZER_LOST + 3.0))
+	_run(s, 1.0, false)
+	t.check(not d.held and not d.is_leaving(by), "a captor set down far from him inside the walls frees him too")
+	ClarityKit.done(s)
+	# 7. A whisper does not skip the search: led a step he is not afoot; walked past GUIDE_AFOOT he is. A confused investigator at the door does not find him.
+	s = _world()
+	d = s.d
+	s["to"] = d.charge.ground_pos + Vector2(0.5, 0.0)
+	ClarityKit.apply(s, "lead", d.charge)
+	_run(s, 1.0)
+	t.check(d.state == S.GUIDED and not d._inv_pursuing, "led a step, he is not afoot: the investigator keeps searching")
+	d.charge.ground_pos = d.charge_start + Vector2(0.0, LambBoardDirector.GUIDE_AFOOT + 1.0)
+	t.check(d._acolyte_afoot(), "walked on under the god's hand, he is afoot")
+	ClarityKit.done(s)
+	s = _world()
+	d = s.d
+	_set_out(s)
+	var p := d.charge
+	d._hide_house = d._house_near(p.ground_pos)
+	d._door = d._open_door(d._hide_house, p.ground_pos)
+	d.state = S.HIDDEN_IN_DOOR
+	d._take_inside(p, d._hide_house)
+	d._forgot.erase(d.investigator.get_instance_id())
+	Kit.arrive(d.investigator, d._door + Vector2(1.0, 0.0))
+	(d.investigator as Person).confuse(5.0)
+	_run(s, 1.0, false)
+	t.check(not d.held and p.inside, "an investigator the god holds does not find him")
+	ClarityKit.done(s)
+	# 8. HE SEES A WAY OUT is said once, not again at once when the state falls back and a way is CLEAR again.
+	s = _world()
+	d = s.d
+	_set_out(s)
+	d.state = S.HIDING
+	d.target = -1
+	_run(s, 1.0, false)
+	var said := (s.banners as Array).filter(func(b: String) -> bool: return b == "HE SEES A WAY OUT").size()
+	t.check(said == 1, "HE SEES A WAY OUT is said once (%d)" % said)
 	ClarityKit.done(s)
 
 
@@ -547,7 +686,7 @@ static func _investigator_pursues(t) -> void:
 	for m in d.tags():
 		labels.append(m.label)
 	t.check(labels.any(func(l: String) -> bool: return l.begins_with("INVESTIGATOR - CATCHES HIM IN ")), "his tag says when (%s)" % [labels])
-	var before := d.charge.ground_pos.distance_to(d.investigator.ground_pos)
+	var before: float = d.charge.ground_pos.distance_to(d.investigator.ground_pos)
 	_run(s, 4.0)
 	t.check(d.charge.ground_pos.distance_to(d.investigator.ground_pos) < before or d.held, "he closes on him")
 	ClarityKit.done(s)
@@ -617,7 +756,7 @@ static func verb_proofs(t, prove: Callable) -> void:
 	ClarityKit.done(s)
 	s = _world()
 	d = s.d
-	var inv := d.investigator
+	var inv: Person = d.investigator
 	var home := inv.ground_pos
 	var law := _seal_at(s, home)
 	_run(s, 0.5)

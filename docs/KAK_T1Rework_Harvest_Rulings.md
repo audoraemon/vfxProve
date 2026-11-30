@@ -37,6 +37,7 @@ MissionBook and its HarvestDirector play as before.
   - Fair: tests/test_broken_harvest_rework.gd `_variety` walks every rich x crew choice and every spot with `NightVariety.fixed()`.
     Each layout keeps the store, road and sacks routes open from 0:00. Doing nothing still loses in 115-150 s on each rich granary,
     on each spot and with four carters. Twenty seeds reach every choice, and the gate's seeds 1-3 give three layouts.
+    On the gate's seeds 1-3 the scripted none run loses at 105-115 s, earlier than H-B13's 2:00-2:20. This is open (report Q8).
   - Today's layout ([0, 0, 0, 0, 0]: SW rich, one carter each, sacks before the doors) is what the counter tests force.
 
 ## Implementer rulings

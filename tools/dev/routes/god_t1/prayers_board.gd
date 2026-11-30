@@ -39,6 +39,14 @@ const OUT_REACH := 25.0
 const LAW_KEEP := 3.0
 ## A held circle (Leaving Is Prohibited) is laid this far from every living soul at least (it harms none).
 const LAW_HELD_KEEP := 0.5
+## Decree's amber on the two guards (Leaving Is Prohibited's cell, then Breathing Is Prohibited's air on the same place): its middle may lie this far off the guards' middle; every guard stands at
+## least AMBER_INSIDE inside the air's edge. A poor man or brother is kept AMBER_POOR off the cell's edge, a bystander AMBER_ROOM off the air's (none is ever choked); at most AMBER_HELD
+## bystanders are held (not choked) in the cell's margin.
+const AMBER_SHIFT := 0.8
+const AMBER_INSIDE := 0.5
+const AMBER_POOR := 0.3
+const AMBER_ROOM := 0.4
+const AMBER_HELD := 2
 ## The whisper that sends a brother off takes him this far from his afraid (BROTHER_R is 6).
 const BROTHER_AWAY := 8.0
 ## The spot a whispered doubter stands at: this far from the door, inside the ring.
@@ -299,8 +307,8 @@ static func state(_bc, ctx: Dictionary) -> String:
 	var guards := PackedStringArray()
 	for g in d.guards:
 		guards.append("%s%s" % ["w" if d.guard_watching(g) else "-", "%.0f" % d.look_left(g) if d.look_left(g) > 0.0 else ""] if _alive(g) else "x")
-	return "poor=[%s] guards=[%s] door=%s believers=%d gaze=%d reports=%d" % [",".join(poor), ",".join(guards), "seen" if d.door_seen() else "clear",
-		d.believers.size(), roundi(d.gaze.value), d.reports_started]
+	return "layout=[%s|%s|%d doubters] poor=[%s] guards=[%s] door=%s believers=%d gaze=%d reports=%d" % [d.post_layout, d.poor_quarter, d.doubter_count, ",".join(poor),
+		",".join(guards), "seen" if d.door_seen() else "clear", d.believers.size(), roundi(d.gaze.value), d.reports_started]
 
 
 # --- Ruin: Ember and Smite ---
@@ -484,33 +492,138 @@ static func _law_spots(ctx: Dictionary, key: String) -> Array[Vector2]:
 	return out
 
 
-## Decree plays its two laws as wonders on empty ground by the well, where nobody stands within a circle of them (a held or choked crowd is the Gaze's: the street round the door is
-## full, and a seen death costs it). Leaving Is Prohibited (a circle that rises) is the sign for the doubters and turns the guards' heads; Breathing Is Prohibited on the brother of
-## an afraid man (laid with no seal: he runs from the air, alive) frees him. Each time a poor man waits or comes up under the guards' eyes, the law that is ready is laid again on empty
-## ground within both guards' sight.
+## Decree's route needs a death (T1-R11, P-T6-D). Leaving Is Prohibited laid over both guards where they stand, then Breathing Is Prohibited on the same place: held where they cannot run, they
+## choke in CHOKE seconds and both die. The deaths are the sign (each doubter within SIGN_R of the bodies is answered) and the look, and the door is unseen for good, so the doubters (who wait
+## outside the air until it lifts) go in, pray, and come up unseen. The amber is laid only where no poor man, brother or bystander stands in it (_amber_spot): the door's quiet ring has cleared the
+## street there by the first seconds. The afraid are freed only while the doubters and the afraid already free cannot make three: Breathing Is Prohibited laid beside a brother, away from his
+## afraid, frightens him off (he runs from the air, alive). A doubter the deaths did not reach is answered by a law on empty ground.
 static func act_decree(bc, ctx: Dictionary) -> String:
 	var d := _d(ctx)
+	var follow := _amber_follow(bc, ctx)
+	if follow != "" or ctx.memo.has("amber1"):
+		return follow
+	var posted := _posted_guards(d)
+	if not posted.is_empty():
+		var spot := _amber_spot(ctx, posted)
+		if spot == Vector2.INF or not _ready(bc, ctx, "noleave") or float(bc._slot_wait(ctx.rules, ctx.slots, "breath")) > NoLeaveFx.T_SEAL:
+			return ""
+		var fx := (ctx.rules as Rules).cast(int(ctx.slots.noleave), spot) as NoLeaveFx
+		if fx == null:
+			return ""
+		ctx.memo["amber1"] = {"fx": fx, "who": posted.duplicate(), "at": spot}
+		ctx.memo["plast"] = _t(ctx)
+		return "leaving is prohibited over the %d guards at the door (%.1f off its middle): the breath follows" % [posted.size(), spot.distance_to(d.door)]
 	var sign := not _unsigned(d).is_empty()
-	var cover := _cover_wanted(d)
-	var i := _to_free(d, ctx)
+	var i := _to_free_more(d, ctx)
 	if i >= 0 and _ready(bc, ctx, "breath"):
 		var b := d.brothers[i]
 		var away := (b.ground_pos - d.afraid[i].ground_pos).normalized()
 		_freeing(ctx, 4.0)
 		return _cast(ctx, "breath", b.ground_pos + away * 0.8, "breathing is prohibited on the brother of afraid %d, away from his afraid: he runs from the air" % i)
-	if not (sign or cover):
+	if not sign:
 		return ""
 	for key: String in ["noleave", "breath"]:
 		if not _ready(bc, ctx, key) or (key == "breath" and i >= 0):
 			continue
-		var empty := _law_spots(ctx, key)
-		var at := _best_spot(d, key, empty, true)
-		if at == Vector2.INF:
-			at = _best_spot(d, key, empty, false)
+		var at := _best_spot(d, key, _law_spots(ctx, key), false)
 		if at != Vector2.INF:
-			var words := "leaving is prohibited on empty ground (%.1f off the door): a sign, and the guards look" if key == "noleave" else "breathing is prohibited on empty ground (%.1f off the door): a sign, and the guards look"
+			var words := "leaving is prohibited on empty ground (%.1f off the door): a sign for the doubter the deaths did not reach" if key == "noleave" else "breathing is prohibited on empty ground (%.1f off the door): a sign for the doubter the deaths did not reach"
 			return _cast(ctx, key, at, words % at.distance_to(d.door))
 	return ""
+
+
+## The breath that follows the cell laid over the guards (ctx.memo.amber1): once it has sealed and holds one of them, Breathing Is Prohibited on its place. What was cast ("" for nothing); the cell is
+## forgotten once the breath is cast, or when it has lifted or holds none AMBER_JOIN after its seal.
+static func _amber_follow(bc, ctx: Dictionary) -> String:
+	var amber: Dictionary = ctx.memo.get("amber1", {})
+	if amber.is_empty():
+		return ""
+	var fx: NoLeaveFx = null
+	if is_instance_valid(amber.fx):
+		fx = amber.fx as NoLeaveFx
+	if fx == null or fx.finished or (fx.t >= NoLeaveFx.T_SEAL and not fx.sealed):
+		ctx.memo.erase("amber1")
+		return ""
+	if not fx.sealed:
+		return ""
+	var held := 0
+	for g: Variant in amber.who:
+		held += 1 if _alive(g) and fx.bound.has(g) else 0
+	if held == 0:
+		if fx.t - NoLeaveFx.T_SEAL < GodT1.AMBER_JOIN:
+			return ""
+		ctx.memo.erase("amber1")
+		return ""
+	if not _ready(bc, ctx, "breath"):
+		return ""
+	var at: Vector2 = amber.at
+	ctx.memo.erase("amber1")
+	return _cast(ctx, "breath", at, "breathing is prohibited in the amber, on %d guards held there" % held)
+
+
+## The guards still at the door: alive, out of doors, inside the walls.
+static func _posted_guards(d: PrayersBoardDirector) -> Array[Person]:
+	var out: Array[Person] = []
+	for g in d.guards:
+		if _alive(g) and not g.inside and not Walls.outside(g.ground_pos) and not d.is_leaving(g):
+			out.append(g)
+	return out
+
+
+## The afraid to free for Decree: while the doubters not lost and the afraid already free (walking, praying, up) cannot make three, the afraid kept nearest the door; -1 for none, or while a free
+## just cast is still taking hold.
+static func _to_free_more(d: PrayersBoardDirector, ctx: Dictionary) -> int:
+	if _t(ctx) < float(ctx.memo.get("free_until", -1.0)):
+		return -1
+	var able := 0
+	for p in d.doubters:
+		able += 0 if d.state_of(p) == Need.LOST else 1
+	for a in d.afraid:
+		able += 1 if _alive(a) and d.state_of(a) in [Need.READY, Need.WAITING, Need.PRAYING, Need.BELOW, Need.BELIEVER] else 0
+	if able >= d.need:
+		return -1
+	var kept := _kept(d)
+	return kept[0] if not kept.is_empty() else -1
+
+
+## Where the amber is laid over `who` (the guards): their middle or a step off it (AMBER_SHIFT), where every guard stands well inside the air and the cell, no poor man or brother stands in
+## either, no bystander is in the air and at most AMBER_HELD are held in the cell's margin. Fewest held, then nearest their middle; INF for none. Only reads.
+static func _amber_spot(ctx: Dictionary, who: Array[Person]) -> Vector2:
+	var d := _d(ctx)
+	var crowd: Crowd = ctx.crowd
+	var mid := Vector2.ZERO
+	for g in who:
+		mid += g.ground_pos
+	mid /= float(who.size())
+	var best := Vector2.INF
+	var best_key := Vector2(INF, INF)
+	var tries: Array[Vector2] = [mid]
+	for r: float in [AMBER_SHIFT * 0.5, AMBER_SHIFT]:
+		for k in 12:
+			tries.append(mid + Vector2.from_angle(TAU * float(k) / 12.0) * r)
+	for c in tries:
+		var ok := true
+		for g in who:
+			ok = ok and g.ground_pos.distance_to(c) <= BreathFx.RADIUS - AMBER_INSIDE
+		if not ok:
+			continue
+		var held := 0
+		for group: Array[Person] in [crowd.citizens, crowd.soldiers]:
+			for o in group:
+				if not is_instance_valid(o) or not o.is_alive() or o.inside or who.has(o):
+					continue
+				var mine := d.grieving.has(o) or d.brothers.has(o) or d.guards.has(o)
+				var gap := o.ground_pos.distance_to(c)
+				if gap <= NoLeaveFx.RADIUS + (AMBER_POOR if mine else AMBER_ROOM):
+					held += 1
+					ok = ok and not mine
+				if gap <= BreathFx.RADIUS + (AMBER_POOR if mine else AMBER_ROOM):
+					ok = false
+		var key := Vector2(float(held), c.distance_to(mid))
+		if ok and held <= AMBER_HELD and (key.x < best_key.x or (key.x == best_key.x and key.y < best_key.y)):
+			best = c
+			best_key = key
+	return best
 
 
 # --- Dominion: Discord and Mind Whisper ---

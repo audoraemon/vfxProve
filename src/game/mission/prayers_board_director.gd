@@ -1,7 +1,7 @@
 class_name PrayersBoardDirector
 extends FirstPrayersDirector
 ## First Prayers on the Tier 1 board (Tier 1 rework, design first-prayers.md Revision 1; plan P-R1..P-R4): the poor are answered, not waited for.
-## Four of the poor have a need and nobody walks to the well on his own. Two doubters want a sign (any wonder within SIGN_R that does not touch them); two afraid
+## Four or five of the poor have a need and nobody walks to the well on his own. Two or three doubters want a sign (any wonder within SIGN_R that does not touch them); two afraid
 ## are kept by a zealous brother (anything that stops the brother's watch frees them, and at SHEPHERD_AT the brother takes them to the Temple). Two guards stand
 ## at the well's door from 0:00 and see the door only while they are on watch: a wonder near a guard turns him away for LOOK seconds, a fire near the door keeps him
 ## turned while it burns, a gawker at a body or a light is not watching, and one confused at his post forgets the watch for the night. A ready poor man waits at the
@@ -11,6 +11,23 @@ extends FirstPrayersDirector
 
 ## What each of the four candidates is doing (state_of()).
 enum Need { NEED, READY, WAITING, PRAYING, BELOW, BELIEVER, LOST }
+
+## Night-to-night variety (T1-R14, rulings P-V1..P-V4), drawn once at _begin from NightVariety.of(crowd, "first_prayers"), in this order, each by pick() so a test can walk
+## every choice with NightVariety.fixed(). Every choice is fair: each keeps the three routes open from 0:00 and each god's proven route (tests/test_first_prayers_rework.gd, _variety; the gate's seeds 1-3).
+## 1. Where the guards stand: both posts GUARD_GAP apart and centred on the door (so one Skylift beam at the door's middle takes both), along `dir` (Aldermere only).
+const POST_LAYOUTS := [
+	{"name": "either side of the door", "dir": Vector2(1.0, 0.0)},
+	{"name": "before and behind the door", "dir": Vector2(0.0, 1.0)},
+	{"name": "slanted across the door", "dir": Vector2(-0.5, 0.8660254)},
+]
+## 2. Where the poor wait (Aldermere only: a town whose overrides name their own poor_spot keeps it, and its own name): the afraid pairs are found nearest `spot`.
+const QUARTERS := [
+	{"name": "south-west quarter", "spot": Vector2(-11.0, 12.0)},
+	{"name": "south-east quarter", "spot": Vector2(10.0, 13.5)},
+	{"name": "north-west quarter", "spot": Vector2(-9.0, -8.0)},
+]
+## 3. How many doubters want a sign (the afraid are two; three must pray whichever is drawn).
+const DOUBTER_CHOICES := [2, 3]
 
 ## The well guards: two Faithful posted GUARD_GAP apart at the door, and how far from his post a guard may stand and still keep the watch (g).
 const GUARDS := 2
@@ -40,11 +57,20 @@ const TEMPLE_REACH := 1.5
 const FOLLOW_EVERY := 0.5
 ## A wonder lands some seconds after its cast (g): a bolt falls, a load drops, a wall rises.
 const WONDERS := {"smite": 0.35, "ember": 0.0, "blight": 0.0, "windfall": 0.8, "breath": 0.0, "noleave": 0.6, "raise": 0.0}
+## Nobody walks into the air Breathing Is Prohibited has taken, nor comes up into it (P-T6-D): an air laid within this of the door (past its own radius) holds the poor where they stand until it lifts.
+const AIR_KEEP := 1.5
 ## The word a death is filed under (it is a wonder at the body).
 const DEATH := "death"
 const SIGN_BANNER := "A SIGN - THE POOR HAVE SEEN IT"
 const TAKEN_BANNER := "ONE OF THE POOR IS TAKEN TO THE TEMPLE"
 const FEW_REASON := "TOO FEW OF THE POOR REMAIN"
+
+## The night's variety stream (P-V1). Null until _begin draws from NightVariety.of(); a test sets it before setup() to force a layout.
+var variety: NightVariety
+## What was drawn: the posts' layout name and its axis, and how many doubters.
+var post_layout := ""
+var post_dir := Vector2.RIGHT
+var doubter_count := 2
 
 ## The two guards, where each stands, and the first-step ring set-up flag.
 var guards: Array[Person] = []
@@ -68,6 +94,8 @@ var _shepherded := {}
 var _follow_in := 0.0
 ## Wonders cast and not yet landed: {key, at, due}.
 var _pending: Array[Dictionary] = []
+## Breathing Is Prohibited casts whose air still holds near the door: {at, until} (the night second it lifts).
+var _airs: Array[Dictionary] = []
 ## A delivered report (Unseen is lost: unseen_lost()).
 var _delivered := false
 var _set_up := false
@@ -81,6 +109,7 @@ func _init() -> void:
 
 
 func _begin() -> void:
+	_draw_variety()
 	super()
 	one_at_a_time = false  # FirstPrayers' shrine took one at a time: the board's takes them together
 	rules.cast_made.connect(_on_cast)
@@ -96,6 +125,23 @@ func teardown() -> void:
 	super()
 
 
+## Draws the night's three varied things, once, in the fixed order (never during the night): the guards' posts, the poor's quarter, the number of doubters.
+func _draw_variety() -> void:
+	if variety == null:
+		variety = NightVariety.of(crowd, "first_prayers")
+	var layout: Dictionary = variety.pick(POST_LAYOUTS)
+	var quarter: Dictionary = variety.pick(QUARTERS)
+	var own_town := poor_spot != POOR_SPOT or poor_quarter != POOR_QUARTER  # a town that set its own poor keeps its streets: the plain posts, its own quarter
+	if own_town:
+		layout = POST_LAYOUTS[0]
+	else:
+		poor_spot = quarter.spot as Vector2
+		poor_quarter = String(quarter.name)
+	post_layout = String(layout.name)
+	post_dir = layout.dir as Vector2
+	doubter_count = int(variety.pick(DOUBTER_CHOICES))
+
+
 ## The night's opening banner: nobody walks in; the poor wait to be answered.
 func _opening_banner() -> String:
 	return "THE POOR WAIT FOR A SIGN"
@@ -108,7 +154,7 @@ func wish_keepout() -> Array[Vector3]:
 
 # --- the people ---
 
-## Two guards at the door, two doubters in the market, two afraid in the south-west quarter each with his brother, all chosen nearest-first with no RNG.
+## Two guards at the door, the drawn number of doubters in the market, two afraid in the drawn quarter each with his brother, all chosen nearest-first with no RNG.
 func _choose_people() -> void:
 	var lay: Array[Person] = []
 	var clergy: Array[Person] = []
@@ -120,7 +166,7 @@ func _choose_people() -> void:
 	var taken: Array = []
 	var posts: Array[Vector2] = []
 	for k in GUARDS:
-		posts.append(_walkable(door + Vector2((float(k) - 0.5) * GUARD_GAP, 0.0)))
+		posts.append(_walkable(door + post_dir * ((float(k) - 0.5) * GUARD_GAP)))
 	for k in mini(GUARDS, all.size()):
 		var g := all[k]
 		taken.append(g)
@@ -132,7 +178,7 @@ func _choose_people() -> void:
 		g.answers_lure = true  # a Death Mark's body or a light draws him off his post, and he goes back when it ends
 	var spots: Array[Vector2] = []
 	for p in all:
-		if doubters.size() >= 2:
+		if doubters.size() >= doubter_count:
 			break
 		if taken.has(p) or clergy.has(p):
 			continue
@@ -379,6 +425,14 @@ func reaches(key: String, at: Vector2, pos: Vector2) -> bool:
 	return _cast_reaches(key, at, pos)
 
 
+## Whether the air of a Breathing Is Prohibited lies over the door now (or will within moments): a cast within its radius + AIR_KEEP of the door, from the cast until the air lifts. Read-only.
+func airless_door() -> bool:
+	for a in _airs:
+		if _t < float(a.until) and (a.at as Vector2).distance_to(door) <= BreathFx.RADIUS + AIR_KEEP:
+			return true
+	return false
+
+
 ## The walkable ground nearest `at`. Read-only.
 func walkable(at: Vector2) -> Vector2:
 	return _walkable(at)
@@ -424,6 +478,8 @@ func _step_reports(delta: float) -> void:
 # --- wonders ---
 
 func _on_cast(_slot: int, key: String, at: Vector2) -> void:
+	if key == "breath":
+		_airs.append({"at": at, "until": _t + BreathFx.T_LAND + BreathFx.HOLD_TIME + 0.5})
 	if not WONDERS.has(key):
 		return
 	var delay := float(WONDERS[key])
@@ -572,6 +628,11 @@ func _candidates_step() -> void:
 
 
 func _walk_to_door(p: Person) -> void:
+	if airless_door():
+		_waiting[p] = true  # he waits where he stands until the air lifts
+		if p.mind == Person.Mind.DUTY and p.has_goal():
+			p.go_duty(p.ground_pos)
+		return
 	var near := p.ground_pos.distance_to(door) <= WAIT_R or _stalled(p)
 	if near and door_seen():
 		if not _waiting.has(p):
@@ -674,7 +735,7 @@ func _read(delta: float) -> void:
 			if float(_reading[p]) > 0.0:
 				continue
 			_below[p] = true
-		if not door_seen():
+		if not door_seen() and not airless_door():
 			_come_up(p)
 
 

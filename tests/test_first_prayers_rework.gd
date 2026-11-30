@@ -8,6 +8,9 @@ const ClarityKit := preload("res://tests/clarity_kit.gd")
 const Need := PrayersBoardDirector.Need
 const DT := 0.05
 
+## The plain night every check but _variety plays: the guards either side of the door, the poor in the south-west quarter, two doubters (NightVariety.fixed picks).
+const PLAIN := [0, 0, 0]
+
 static var _frame := 0
 static var _fxs: Array = []
 
@@ -25,12 +28,14 @@ static func run(t) -> void:
 	_return(t)
 	_lead(t)
 	_win_and_loss(t)
+	_variety(t)
+	_airless(t)
 	_off_board(t)
 
 
-static func _world() -> Dictionary:
+static func _world(picks: Array = PLAIN) -> Dictionary:
 	_fxs = []
-	return ClarityKit.world(TierBook.board("first_prayers"))
+	return ClarityKit.world(TierBook.board("first_prayers"), null, func(d: MissionDirector, _r: Rules) -> void: (d as PrayersBoardDirector).variety = NightVariety.fixed(picks))
 
 
 static func _done(s: Dictionary) -> void:
@@ -581,6 +586,200 @@ static func _win_and_loss(t) -> void:
 	var spent_nothing := _until(s, 200.0, func() -> bool: return obj.check(s.rules) != Objective.Status.PENDING)
 	t.check(obj.check(s.rules) == Objective.Status.FAILED and spent_nothing > 80.0 and spent_nothing < 130.0,
 		"doing nothing loses once the brothers have taken two (%.0f s)" % spent_nothing)
+	_done(s)
+
+
+## T1-R14 / P-V1..P-V4, night-to-night variety: every drawn choice is fair. Each posts layout, each quarter and each doubter count is walked with NightVariety.fixed():
+## the posts stand on walkable ground GUARD_GAP apart and centred on the door; the doubters stand 3.5-5 from the door outside the rings; the afraid and their brothers
+## are placed, the pairs apart, their rings clear of the door ring; the quarter's name reaches the tour and no line of text names a fixed place.
+## Doing nothing still loses on the quarter the gate's seeds do not draw; the draws reach every choice, the gate's seeds give three layouts, and the stream never moves the crowd.
+static func _variety(t) -> void:
+	for p in PrayersBoardDirector.POST_LAYOUTS.size():
+		for q in PrayersBoardDirector.QUARTERS.size():
+			for n in PrayersBoardDirector.DOUBTER_CHOICES.size():
+				_variety_layout(t, [p, q, n])
+	_variety_nothing(t, [1, 1, 1])  # (the south-east quarter, three doubters: the one the gate's seeds 1-3 do not draw; the plain night's loss is in _win_and_loss)
+	_variety_text(t)
+	_variety_draws(t)
+	_variety_stream(t)
+
+
+static func _variety_layout(t, picks: Array) -> void:
+	var s := _world(picks)
+	var d: PrayersBoardDirector = s.d
+	var grid: WalkGrid = (s.crowd as Crowd)._grid
+	var layout: Dictionary = PrayersBoardDirector.POST_LAYOUTS[picks[0]]
+	var quarter: Dictionary = PrayersBoardDirector.QUARTERS[picks[1]]
+	var count: int = PrayersBoardDirector.DOUBTER_CHOICES[picks[2]]
+	var tag := "layout %s" % [picks]
+	t.check(d.post_layout == layout.name and d.poor_quarter == quarter.name and d.doubter_count == count and d.poor_spot == (quarter.spot as Vector2),
+		"%s: drawn %s | %s | %d doubters" % [tag, d.post_layout, d.poor_quarter, d.doubter_count])
+	var posts_ok := d.guards.size() == 2 and d.guard_posts.size() == 2
+	for k in d.guard_posts.size():
+		var want: Vector2 = d.door + (layout.dir as Vector2) * ((float(k) - 0.5) * PrayersBoardDirector.GUARD_GAP)
+		posts_ok = posts_ok and grid.walkable(d.guard_posts[k]) and d.guard_posts[k].distance_to(want) < 0.01
+	posts_ok = posts_ok and absf(d.guard_posts[0].distance_to(d.guard_posts[1]) - PrayersBoardDirector.GUARD_GAP) < 0.01 \
+		and ((d.guard_posts[0] + d.guard_posts[1]) * 0.5).distance_to(d.door) < 0.01
+	for g in d.guards:
+		posts_ok = posts_ok and g.ground_pos.distance_to(d.post_of(g)) < 0.5 and d.guard_watching(g)
+	t.check(posts_ok and d.door_seen(), "%s: the posts are walkable, GUARD_GAP apart, centred on the door; both guards watch" % tag)
+	var spots_ok := d.doubters.size() == count
+	for i in d.doubters.size():
+		var p := d.doubters[i]
+		var gap := p.ground_pos.distance_to(d.door)
+		spots_ok = spots_ok and gap >= PrayersBoardDirector.DOUBTER_NEAR.x and gap <= PrayersBoardDirector.DOUBTER_NEAR.y and p.profile.faith == CitizenProfile.Faith.GRIEVING
+		for post in d.guard_posts:
+			spots_ok = spots_ok and p.ground_pos.distance_to(post) >= PrayersBoardDirector.RING_R
+		for j in i:
+			spots_ok = spots_ok and p.ground_pos.distance_to(d.doubters[j].ground_pos) >= 2.0
+	t.check(spots_ok, "%s: %d doubters stand 3.5-5 from the door, outside the rings, apart" % [tag, count])
+	var pairs_ok := d.afraid.size() == 2 and d.brothers.size() == 2 and d.afraid[0].ground_pos.distance_to(d.afraid[1].ground_pos) >= 6.9
+	for i in mini(d.afraid.size(), d.brothers.size()):
+		var a := d.afraid[i].ground_pos
+		var b := d.brothers[i].ground_pos
+		pairs_ok = pairs_ok and absf(a.distance_to(b) - PrayersBoardDirector.PAIR_GAP) < 0.3 and d.brothers[i].profile.faith == CitizenProfile.Faith.FAITHFUL
+		pairs_ok = pairs_ok and ((a + b) * 0.5).distance_to(d.door) >= PrayersBoardDirector.RING_R + PrayersBoardDirector.PAIR_RING_R
+		for post in d.guard_posts:
+			pairs_ok = pairs_ok and ((a + b) * 0.5).distance_to(post) >= PrayersBoardDirector.RING_R
+	pairs_ok = pairs_ok and d.afraid.size() > 0 and d.afraid[0].ground_pos.distance_to(d.poor_spot) < 8.0
+	t.check(pairs_ok, "%s: two afraid with their brothers 3.0 off, the pairs 7 apart, the pair rings clear of the door ring" % tag)
+	t.check(d.grieving.size() == count + 2 and d.faithful.size() == 4 and d.candidates().size() == count + 2 and d.lost_reason() == "", "%s: the poor and the Faithful add up" % tag)
+	var line := ""
+	for stop in d.tour():
+		line += str(stop[1]) + " "
+	t.check(line.contains(String(quarter.name)), "%s: the tour names the drawn quarter (%s)" % [tag, line.strip_edges()])
+	_done(s)
+
+
+## Doing nothing still loses on this night (dawn, or when the brothers have taken two of too few).
+static func _variety_nothing(t, picks: Array) -> void:
+	var s := _world(picks)
+	var d: PrayersBoardDirector = s.d
+	var obj := BelieversObjective.new()
+	var spent := _until(s, 320.0, func() -> bool: return obj.check(s.rules) != Objective.Status.PENDING or (s.rules as Rules).finished)
+	t.check(obj.check(s.rules) == Objective.Status.FAILED and d.believers.is_empty() and d.reports_started == 0,
+		"layout %s: doing nothing loses (%.0f s, %s)" % [picks, spent, d.lost_reason()])
+	_done(s)
+
+
+## No step or hint line names a fixed place (quarter, compass point) for what varies: only verbs, or the tour reads the drawn name.
+static func _variety_text(t) -> void:
+	var words := ["quarter", "south", "north", "west", "east", "either side", "behind"]
+	var bad := []
+	for key: String in PrayersText.LINES:
+		for w in words:
+			if String(PrayersText.LINES[key]).to_lower().contains(w):
+				bad.append("%s:%s" % [key, w])
+	for key: String in PrayersText.STEPS:
+		for row: Dictionary in PrayersText.STEPS[key]:
+			for w in words:
+				if String(row.t).to_lower().contains(w):
+					bad.append("%s:%s" % [row.t, w])
+	var m := TierBook.board("first_prayers")
+	for text in [m.goal, m.lose, " ".join(m.brief)]:
+		for w in ["four", "two doubters"]:
+			if String(text).to_lower().contains(w):
+				bad.append("%s:%s" % [text, w])
+	t.check(bad.is_empty(), "no step, hint, brief or goal line names a fixed place or number for what varies (%s)" % [bad])
+
+
+## Thirty seeds reach every posts layout, quarter and doubter count; one seed draws one layout; the gate's seeds 1-3 give more than one layout.
+static func _variety_draws(t) -> void:
+	var seen := {"posts": {}, "quarter": {}, "n": {}}
+	var gate := {}
+	for seed_value in range(1, 31):
+		var a := _draw(seed_value)
+		t.check(a == _draw(seed_value), "seed %d draws the same layout twice" % seed_value)
+		(seen.posts as Dictionary)[a[0]] = true
+		(seen.quarter as Dictionary)[a[1]] = true
+		(seen.n as Dictionary)[a[2]] = true
+		if seed_value <= 3:
+			gate[str(a)] = true
+	t.check((seen.posts as Dictionary).size() == PrayersBoardDirector.POST_LAYOUTS.size() and (seen.quarter as Dictionary).size() == PrayersBoardDirector.QUARTERS.size() \
+		and (seen.n as Dictionary).size() == PrayersBoardDirector.DOUBTER_CHOICES.size(), "thirty seeds reach every posts layout, quarter and doubter count")
+	t.check(gate.size() >= 2, "the gate's seeds 1-3 give %d different layouts" % gate.size())
+
+
+static func _draw(seed_value: int) -> Array:
+	var v := NightVariety.seeded(seed_value, "first_prayers")
+	return [(v.pick(PrayersBoardDirector.POST_LAYOUTS) as Dictionary).name, (v.pick(PrayersBoardDirector.QUARTERS) as Dictionary).name, v.pick(PrayersBoardDirector.DOUBTER_CHOICES)]
+
+
+## The variety stream never moves the crowd's rng (drawn on its own); a town that set its own poor keeps its quarter and its plain posts; the single-star night
+## (FirstPrayersDirector) has none of this and its poor stay in the south-west quarter.
+static func _variety_stream(t) -> void:
+	var s := _world(PLAIN)
+	var d: PrayersBoardDirector = s.d
+	var crowd: Crowd = s.crowd
+	var before := crowd._rng.state
+	d.variety = null
+	d._draw_variety()
+	t.check(crowd._rng.state == before and d.variety != null, "drawing the night's variety never moves the crowd's rng")
+	_done(s)
+	s = _world([1, 2, 1])
+	d = s.d
+	var mine: PrayersBoardDirector = TierBook.board("first_prayers").make_director()
+	mine.poor_spot = Vector2(-19.75, -2.25)
+	mine.poor_quarter = "west market's back lanes"
+	mine.variety = NightVariety.fixed([1, 2, 1])
+	mine.crowd = s.crowd
+	mine._draw_variety()
+	t.check(mine.poor_spot == Vector2(-19.75, -2.25) and mine.poor_quarter == "west market's back lanes" and mine.post_layout == PrayersBoardDirector.POST_LAYOUTS[0].name and mine.doubter_count == 3,
+		"a town's own poor keep their quarter and the plain posts (the doubters still vary)")
+	t.check(d.post_layout == PrayersBoardDirector.POST_LAYOUTS[1].name, "(the fixed picks drew the second layout on Aldermere)")
+	_done(s)
+	var single: FirstPrayersDirector = MissionBook.first_prayers().make_director()
+	t.check(single.poor_spot == FirstPrayersDirector.POOR_SPOT and single.poor_quarter == FirstPrayersDirector.POOR_QUARTER and not ("variety" in single),
+		"the single-star night keeps its south-west quarter and draws nothing")
+
+
+## P-T6-D, the air Breathing Is Prohibited takes: nobody walks into it and nobody comes up into it. An answered poor man waits where he stands while the air is over the door (he is alive and
+## outside it), a man who has prayed waits below until it lifts; both go on once it has.
+static func _airless(t) -> void:
+	var s := _world()
+	var d: PrayersBoardDirector = s.d
+	var sign_at := _sign_spot(s)
+	_clear_door(s)
+	t.check(not d.airless_door() and sign_at != Vector2.INF, "no air over the door at first")
+	_cast(s, "smite", sign_at)
+	_run(s, 0.8)
+	t.check(d.state_of(d.doubters[0]) == Need.READY and d.state_of(d.doubters[1]) == Need.READY, "both doubters are answered and set out (%s)" % [_states(d)])
+	_cast(s, "breath", d.door)
+	_run(s, 0.3)
+	t.check(d.airless_door(), "the breath is cast over the door: the air is over it (from the cast)")
+	_run(s, 6.0)
+	var held_ok := true
+	for p in d.doubters:
+		held_ok = held_ok and d.state_of(p) == Need.WAITING and p.is_alive() and p.ground_pos.distance_to(d.door) > BreathFx.RADIUS
+	t.check(held_ok and d.inside().is_empty(), "they wait outside the air where they stood, alive (%s, %.1f and %.1f off the door)" % [_states(d), d.doubters[0].ground_pos.distance_to(d.door), d.doubters[1].ground_pos.distance_to(d.door)])
+	_until(s, 8.0, func() -> bool: return not d.airless_door())
+	t.check(not d.airless_door(), "the air lifts, and so does the hold")
+	_until(s, 20.0, func() -> bool: return d.state_of(d.doubters[0]) == Need.PRAYING and d.state_of(d.doubters[1]) == Need.PRAYING)
+	t.check(d.state_of(d.doubters[0]) == Need.PRAYING and d.state_of(d.doubters[1]) == Need.PRAYING and d.reports_started == 0, "then they go down and pray (%s)" % [_states(d)])
+	_done(s)
+	# A far breath (past the door's reach) holds nobody.
+	s = _world()
+	d = s.d
+	_clear_door(s)
+	_cast(s, "breath", d.door + Vector2(0.0, 12.0))
+	_run(s, 0.3)
+	t.check(not d.airless_door(), "an air well away from the door holds nobody")
+	_done(s)
+	# Those who have prayed wait below while the air is over the door, then come up Believers.
+	s = _world()
+	d = s.d
+	sign_at = _sign_spot(s)
+	_clear_door(s)
+	_cast(s, "smite", sign_at)
+	_until(s, 20.0, func() -> bool: return d.state_of(d.doubters[0]) == Need.PRAYING and d.state_of(d.doubters[1]) == Need.PRAYING)
+	t.check(d.state_of(d.doubters[0]) == Need.PRAYING and d.state_of(d.doubters[1]) == Need.PRAYING, "both pray below")
+	_run(s, d.praying_left() - 1.5)
+	_cast(s, "breath", d.door + Vector2(0.0, 1.0))
+	_run(s, 4.0)
+	t.check(Need.BELOW in [d.state_of(d.doubters[0]), d.state_of(d.doubters[1])] and d.believers.is_empty() and d.airless_door() and d.reports_started == 0 and not d.door_seen(),
+		"prayed, the door unseen but the air over it: the first waits below, nobody comes up (%s)" % [_states(d)])
+	_until(s, 12.0, func() -> bool: return d.believers.size() == 2)
+	t.check(d.believers.size() == 2 and d.doubters[0].is_alive() and d.doubters[1].is_alive() and not d.airless_door(), "the air lifted, they come up Believers, alive (%s)" % [_states(d)])
 	_done(s)
 
 

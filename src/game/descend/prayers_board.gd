@@ -9,7 +9,7 @@ extends RefCounted
 static func apply(m: MissionDef) -> void:
 	m.director = PrayersBoardDirector
 	m.stretch = 1.0
-	m.brief = PackedStringArray(["Four of the poor wait to be answered.", "Let three pray unseen at the old well."])
+	m.brief = PackedStringArray(["The poor wait to be answered.", "Let three pray unseen at the old well."])
 	m.goal = "Answer three of the poor so they pray unseen at the old well"
 	m.goal_label = "Three believe"
 	m.lose = "The Lantern looks, fewer than three of the poor remain, or dawn comes"

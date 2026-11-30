@@ -30,6 +30,8 @@ hand-over), T1-R4 (tag COLLECTOR) and T1-R13 (Death Mark 2.0 s cooldown, 4.5 s t
   Fair by construction: a reordered round is only longer than the design's, which gives the god more time. tests/test_tribute_rework.gd walks every quota and
   every order, with the town's hardest quota of 55: the same houses and coin, all three on their rounds at 0:00 to the drawn first door, and doing nothing
   still loses before dawn. The goal, lose and brief name no number; they say "its quota".
+  Each round always makes the same two draws, so a town with shorter rounds never shifts the next round's picks. A collector is still set down
+  at his start (in the Capital, his round's first house as found) and walks to the drawn first door from there.
 
 ## Implementer rulings (director)
 - B starts at (3.5, -8.0), not the design's (7, -8): that point snaps into a walled pocket with no path to any door in Aldermere. The nine houses are distinct and reached from the starts.

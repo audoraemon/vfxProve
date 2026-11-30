@@ -3,8 +3,8 @@ extends TaxCollectorDirector
 ## The King's Tribute on the Tier 1 board (Tier 1 rework, Task 1; design kings-tribute.md Revision 1, rulings TR-1..TR-9): three collectors walk their rounds
 ## from 0:00, each from his own quarter, with no hideout, no escort and no counting-house. At each debtor's door he stands out of doors and knocks for COLLECT
 ## seconds (a doorstep hush keeps the door quiet: a QuietRings ring that moves with him), and the house's coin moves into his satchel; after his last door he
-## takes the satchel to the Treasury (the Citadel's gate), where it is secured and he is done for the night. A QuotaLedger counts the coin: the crown needs QUOTA
-## of the hundred, so the god wins the moment the most that can still be secured falls under it, and loses the moment it is secured (QuotaObjective).
+## takes the satchel to the Treasury (the Citadel's gate), where it is secured and he is done for the night. A QuotaLedger counts the coin: the crown needs `quota`
+## of the hundred (drawn each night from QUOTAS, T1-R14), so the god wins the moment the most that can still be secured falls under it, and loses the moment it is secured (QuotaObjective).
 ##
 ## Every way to stop him is one event the ledger shows once (design §3.4): removed (killed, out of the walls, sent home sick, body gone) his satchel is lost and
 ## his unvisited houses pass to the nearest collector still on his round, or are all lost with the last; confused at a door the house is lost; frightened with
@@ -17,9 +17,10 @@ extends TaxCollectorDirector
 ## The coin the crown needs, how long a knock lasts (mission seconds), and the doorstep hush's radius (g; above Crowd.DOOM_WITNESS, so a doorstep kill is unseen).
 const QUOTA := 50
 ## Night-to-night variety (T1-R14, TR-14): the quotas a night may draw (the crown's need, give or take a little: the HUD shows the drawn one),
-## and, per collector, the house he knocks first (any of his round's) and the order of the rest. Every choice is fair: a longer walk only gives
+## and, per collector, the house he knocks first (FIRSTS: the index into his round as found) and the order of the rest (as found, or reversed). Every choice is fair: a longer walk only gives
 ## the god more time, and doing nothing still loses well before dawn (tests/test_tribute_rework.gd walks every choice).
 const QUOTAS := [45, 50, 55]
+const FIRSTS := [0, 1, 2]
 const REST_ORDERS := [[0, 1], [1, 0]]
 const COLLECT := 8.0
 const KNOCK_R := 2.5
@@ -120,16 +121,19 @@ func _plan() -> void:
 		q.scheduled = false
 
 
-## `stops` in tonight's order (T1-R14): the drawn first house, then the rest in the drawn order. Each house keeps its own coin. The draws are made
-## for a round of any length, so the stream's order never depends on the town.
+## `stops` in tonight's order (T1-R14): the drawn first house, then the rest in the drawn order (as found, or reversed). Each house keeps its own coin.
+## Every round makes the same two draws whatever its length (FIRSTS, then REST_ORDERS), so one round's size never shifts the next round's picks;
+## a round with fewer houses than the drawn first takes it modulo its size.
 func _drawn_order(stops: Array[Structure]) -> Array[Structure]:
-	var idx: Array = range(stops.size())
-	var first := int(variety.pick(idx)) if not idx.is_empty() else -1
-	var rest: Array = idx.filter(func(k: int) -> bool: return k != first)
+	var pick := int(variety.pick(FIRSTS))
 	var flip: Array = variety.pick(REST_ORDERS)
-	if rest.size() == 2 and flip == REST_ORDERS[1]:
-		rest.reverse()
-	var order: Array = ([first] if first >= 0 else []) + rest
+	var order: Array = []
+	if not stops.is_empty():
+		var first := pick % stops.size()
+		var rest: Array = range(stops.size()).filter(func(k: int) -> bool: return k != first)
+		if flip == REST_ORDERS[1]:
+			rest.reverse()
+		order = [first] + rest
 	round_orders.append(order)
 	var out: Array[Structure] = []
 	for k: int in order:

@@ -801,7 +801,10 @@ static func _variety(t) -> void:
 	var hard := TributeDirector.QUOTAS.find(TributeDirector.QUOTAS.max())
 	for first in 3:
 		for flip in 2:
-			var picks := [hard, first, flip, first, flip, first, flip]
+			# Each collector draws a different first house, and the flips alternate, so every collector meets every choice and mixed nights are built.
+			var firsts := [first, (first + 1) % 3, (first + 2) % 3]
+			var flips := [flip, 1 - flip, flip]
+			var picks := [hard, firsts[0], flips[0], firsts[1], flips[1], firsts[2], flips[2]]
 			s = _world(picks)
 			d = s.d
 			var rules: Rules = s.rules
@@ -809,23 +812,31 @@ static func _variety(t) -> void:
 			var same := true
 			var coin_ok := d.ledger.attainable() == 100
 			for i in 3:
-				var a: Array = got[i].duplicate()
-				var b: Array = base[i].duplicate()
-				a.sort()
-				b.sort()
-				same = same and a == b and got[i][0] == base[i][first]
+				var rest: Array = [0, 1, 2].filter(func(k: int) -> bool: return k != firsts[i])
+				if flips[i] == 1:
+					rest.reverse()
+				var want := []
+				for k: int in [firsts[i]] + rest:
+					want.append(base[i][k])
+				same = same and got[i] == want and d.round_orders[i] == [firsts[i]] + rest
 				for h in d.quarries[i].stops:
 					coin_ok = coin_ok and d.house_coin(h) == int(coin_of.get(_key(h), -1))
-			t.check(same and coin_ok, "order %d/%d: each round keeps its houses and their coin, and starts at the drawn house" % [first, flip])
+			t.check(same and coin_ok, "picks %s: each round walks its houses in the drawn order, each with its own coin" % [picks])
 			_run(s, 1.0)
 			var out := true
 			for q in d.quarries:
 				out = out and q.state == State.WALKING and d.on_round(q) and q.target.goal().distance_to(q.stop_doors[0]) < 0.6
-			t.check(out, "order %d/%d: all three are on their rounds at 0:00, each to his drawn first door" % [first, flip])
+			t.check(out, "picks %s: all three are on their rounds at 0:00, each to his drawn first door" % [picks])
 			_run(s, 199.0)
 			t.check(rules.finished and not rules.won and d.ledger.lost(),
-				"order %d/%d, quota %d: doing nothing loses before dawn (%d secured, %.0f s left)" % [first, flip, d.ledger.quota, d.ledger.secured, rules.time_left])
+				"picks %s, quota %d: doing nothing loses before dawn (%d secured, %.0f s left)" % [picks, d.ledger.quota, d.ledger.secured, rules.time_left])
 			ClarityKit.done(s)
+	# The live path: with no stream set, the director draws its own from the crowd's night seed.
+	s = ClarityKit.world(TierBook.board("tax_collector"))
+	d = s.d
+	t.check(d.variety != null and d.quota in TributeDirector.QUOTAS and d.ledger.quota == d.quota and d.round_orders.size() == 3,
+		"with no stream set, the night draws its own (quota %d, orders %s)" % [d.quota, d.round_orders])
+	ClarityKit.done(s)
 	# The stream: a seed always gives the same night, and seeds spread over the choices.
 	var seen := {}
 	var quotas := {}
@@ -992,7 +1003,7 @@ static func _capital(t) -> void:
 				houses[h.get_instance_id()] = true
 		_run(s, 1.0)
 		t.check(d.quarries.size() == 3 and houses.size() == d.ledger.sources().size() and houses.size() >= 6
-			and d.ledger.attainable() >= TributeDirector.QUOTA, "Capital: three collectors, %d distinct houses, %d coin" % [houses.size(), d.ledger.attainable()])
+			and d.ledger.attainable() >= TributeDirector.QUOTAS.max(), "Capital: three collectors, %d distinct houses, %d coin" % [houses.size(), d.ledger.attainable()])
 		_run(s, 20.0)
 		t.check(not (s.rules as Rules).finished or d.ledger.lost(), "Capital: twenty seconds of the night run")
 	ClarityKit.done(s)

@@ -2,9 +2,9 @@
 god_ruin_tax_play_1	--scenario=tax --case=play --seed=1 --god=ruin:1	-842622649
 god_ruin_tax_play_2	--scenario=tax --case=play --seed=2 --god=ruin:1	-384719268
 god_ruin_tax_play_3	--scenario=tax --case=play --seed=3 --god=ruin:1	-422506276
-god_death_tax_play_1	--scenario=tax --case=play --seed=1 --god=death:1	-522379974
-god_death_tax_play_2	--scenario=tax --case=play --seed=2 --god=death:1	-292680487
-god_death_tax_play_3	--scenario=tax --case=play --seed=3 --god=death:1	-347531183
+god_death_tax_play_1	--scenario=tax --case=play --seed=1 --god=death:1	-89275339
+god_death_tax_play_2	--scenario=tax --case=play --seed=2 --god=death:1	-541653165
+god_death_tax_play_3	--scenario=tax --case=play --seed=3 --god=death:1	347789413
 god_veil_tax_play_1	--scenario=tax --case=play --seed=1 --god=veil:1	-970048835
 god_veil_tax_play_2	--scenario=tax --case=play --seed=2 --god=veil:1	-233449154
 god_veil_tax_play_3	--scenario=tax --case=play --seed=3 --god=veil:1	-177645829

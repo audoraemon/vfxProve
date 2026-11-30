@@ -1497,6 +1497,8 @@ func _on_cast_refused(slot: int, reason: String) -> void:
 		push_banner("NO ONE THERE TO BIND", true)
 	elif reason == "far":
 		push_banner("TOO FAR APART TO BIND", true)
+	elif reason == "marked":
+		push_banner("ALREADY MARKED", true)
 	elif reason == "no_dead":
 		push_banner("NO DEAD THERE", true)
 	elif reason == "soul_gone":

@@ -1,10 +1,11 @@
 extends RefCounted
 ## The scripted player's six policies for the board's First Prayers (Tier 1 rework, design first-prayers.md section 4; PrayersBoardDirector): one act_<type>(bc, ctx) for
 ## each god type, playing only that type's two Tier 1 powers (GodT1.loadout) at level 1; prayers.gd hands the board night here (`ctx.d is PrayersBoardDirector`).
-## The night is four of the poor with needs (two doubters want a sign, two afraid are kept by a brother) and two guards at the well's door, so every policy does
+## The night is four or five of the poor with needs (two or three doubters want a sign, two afraid are kept by a brother; the posts, the poor's quarter and the doubter count vary each night) and two guards at the well's door, so every policy does
 ## the same three jobs with its own powers, in the order a player would: a SIGN for the doubters that the guards also look at (a wonder near both), the brother of ONE
 ## afraid taken off him, and a COVER (the guards turned away, or gone) whenever a poor man waits at the door's edge or below. It reads only the director's own
 ## read-only API (state_of, guard_watching, door_seen, look_left, shepherd_left, guards, doubters, afraid, brothers) and never writes the director.
+## Decree's route kills (T1-R11): it reads NoLeaveFx (bound, sealed) to follow its cell with the breath, and takes both guards. state() prints killed=guards/poor.
 ## A cast never lands on a doubter or on an afraid man (their own wishes), and every policy casts for real at least every 45 s while a need is open.
 
 const GodT1 := preload("res://tools/dev/routes/god_t1.gd")
@@ -47,6 +48,8 @@ const AMBER_INSIDE := 0.5
 const AMBER_POOR := 0.3
 const AMBER_ROOM := 0.4
 const AMBER_HELD := 2
+## After this many seconds without a clear spot the amber accepts bystanders in the air (never a poor man or a brother): Decree is never kill-free while a guard stands.
+const AMBER_PATIENCE := 6.0
 ## The whisper that sends a brother off takes him this far from his afraid (BROTHER_R is 6).
 const BROTHER_AWAY := 8.0
 ## The spot a whispered doubter stands at: this far from the door, inside the ring.
@@ -307,7 +310,13 @@ static func state(_bc, ctx: Dictionary) -> String:
 	var guards := PackedStringArray()
 	for g in d.guards:
 		guards.append("%s%s" % ["w" if d.guard_watching(g) else "-", "%.0f" % d.look_left(g) if d.look_left(g) > 0.0 else ""] if _alive(g) else "x")
-	return "layout=[%s|%s|%d doubters] poor=[%s] guards=[%s] door=%s believers=%d gaze=%d reports=%d" % [d.post_layout, d.poor_quarter, d.doubter_count, ",".join(poor),
+	var killed_g := 0
+	for g in d.guards:
+		killed_g += 0 if _alive(g) else 1
+	var killed_p := 0
+	for p in d.grieving + d.brothers:
+		killed_p += 0 if _alive(p) else 1
+	return "killed=%d/%d layout=[%s|%s|%d doubters] poor=[%s] guards=[%s] door=%s believers=%d gaze=%d reports=%d" % [killed_g, killed_p, d.post_layout, d.poor_quarter, d.doubter_count, ",".join(poor),
 		",".join(guards), "seen" if d.door_seen() else "clear", d.believers.size(), roundi(d.gaze.value), d.reports_started]
 
 
@@ -504,7 +513,9 @@ static func act_decree(bc, ctx: Dictionary) -> String:
 		return follow
 	var posted := _posted_guards(d)
 	if not posted.is_empty():
-		var spot := _amber_spot(ctx, posted)
+		if not ctx.memo.has("amber_wait"):
+			ctx.memo["amber_wait"] = _t(ctx)
+		var spot := _amber_spot(ctx, posted, _t(ctx) - float(ctx.memo.amber_wait) >= AMBER_PATIENCE)
 		if spot == Vector2.INF or not _ready(bc, ctx, "noleave") or float(bc._slot_wait(ctx.rules, ctx.slots, "breath")) > NoLeaveFx.T_SEAL:
 			return ""
 		var fx := (ctx.rules as Rules).cast(int(ctx.slots.noleave), spot) as NoLeaveFx
@@ -588,7 +599,7 @@ static func _to_free_more(d: PrayersBoardDirector, ctx: Dictionary) -> int:
 
 ## Where the amber is laid over `who` (the guards): their middle or a step off it (AMBER_SHIFT), where every guard stands well inside the air and the cell, no poor man or brother stands in
 ## either, no bystander is in the air and at most AMBER_HELD are held in the cell's margin. Fewest held, then nearest their middle; INF for none. Only reads.
-static func _amber_spot(ctx: Dictionary, who: Array[Person]) -> Vector2:
+static func _amber_spot(ctx: Dictionary, who: Array[Person], loose := false) -> Vector2:
 	var d := _d(ctx)
 	var crowd: Crowd = ctx.crowd
 	var mid := Vector2.ZERO
@@ -617,10 +628,10 @@ static func _amber_spot(ctx: Dictionary, who: Array[Person]) -> Vector2:
 				if gap <= NoLeaveFx.RADIUS + (AMBER_POOR if mine else AMBER_ROOM):
 					held += 1
 					ok = ok and not mine
-				if gap <= BreathFx.RADIUS + (AMBER_POOR if mine else AMBER_ROOM):
+				if gap <= BreathFx.RADIUS + (AMBER_POOR if mine else AMBER_ROOM) and (mine or not loose):
 					ok = false
 		var key := Vector2(float(held), c.distance_to(mid))
-		if ok and held <= AMBER_HELD and (key.x < best_key.x or (key.x == best_key.x and key.y < best_key.y)):
+		if ok and (held <= AMBER_HELD or loose) and (key.x < best_key.x or (key.x == best_key.x and key.y < best_key.y)):
 			best = c
 			best_key = key
 	return best

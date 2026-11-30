@@ -71,6 +71,9 @@ var variety: NightVariety
 var post_layout := ""
 var post_dir := Vector2.RIGHT
 var doubter_count := 2
+## The poor's spot and name as the town set them, before the first draw.
+var _town_poor_spot := Vector2.INF
+var _town_poor_name := ""
 
 ## The two guards, where each stands, and the first-step ring set-up flag.
 var guards: Array[Person] = []
@@ -127,13 +130,18 @@ func teardown() -> void:
 
 ## Draws the night's three varied things, once, in the fixed order (never during the night): the guards' posts, the poor's quarter, the number of doubters.
 func _draw_variety() -> void:
+	if _town_poor_name == "":  # the town's own poor, noted once before any draw overwrites them
+		_town_poor_spot = poor_spot
+		_town_poor_name = poor_quarter
 	if variety == null:
 		variety = NightVariety.of(crowd, "first_prayers")
 	var layout: Dictionary = variety.pick(POST_LAYOUTS)
 	var quarter: Dictionary = variety.pick(QUARTERS)
-	var own_town := poor_spot != POOR_SPOT or poor_quarter != POOR_QUARTER  # a town that set its own poor keeps its streets: the plain posts, its own quarter
+	var own_town := _town_poor_spot != POOR_SPOT or _town_poor_name != POOR_QUARTER  # a town that set its own poor keeps its streets: the plain posts, its own quarter
 	if own_town:
 		layout = POST_LAYOUTS[0]
+		poor_spot = _town_poor_spot
+		poor_quarter = _town_poor_name
 	else:
 		poor_spot = quarter.spot as Vector2
 		poor_quarter = String(quarter.name)
@@ -427,6 +435,7 @@ func reaches(key: String, at: Vector2, pos: Vector2) -> bool:
 
 ## Whether the air of a Breathing Is Prohibited lies over the door now (or will within moments): a cast within its radius + AIR_KEEP of the door, from the cast until the air lifts. Read-only.
 func airless_door() -> bool:
+	_airs = _airs.filter(func(a: Dictionary) -> bool: return _t < float(a.until))
 	for a in _airs:
 		if _t < float(a.until) and (a.at as Vector2).distance_to(door) <= BreathFx.RADIUS + AIR_KEEP:
 			return true

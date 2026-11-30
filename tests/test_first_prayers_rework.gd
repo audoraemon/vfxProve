@@ -592,13 +592,14 @@ static func _win_and_loss(t) -> void:
 ## T1-R14 / P-V1..P-V4, night-to-night variety: every drawn choice is fair. Each posts layout, each quarter and each doubter count is walked with NightVariety.fixed():
 ## the posts stand on walkable ground GUARD_GAP apart and centred on the door; the doubters stand 3.5-5 from the door outside the rings; the afraid and their brothers
 ## are placed, the pairs apart, their rings clear of the door ring; the quarter's name reaches the tour and no line of text names a fixed place.
-## Doing nothing still loses on the quarter the gate's seeds do not draw; the draws reach every choice, the gate's seeds give three layouts, and the stream never moves the crowd.
+## Doing nothing still loses on every quarter at three doubters; the draws reach every choice, the gate's seeds give three layouts, and the stream never moves the crowd.
 static func _variety(t) -> void:
 	for p in PrayersBoardDirector.POST_LAYOUTS.size():
 		for q in PrayersBoardDirector.QUARTERS.size():
 			for n in PrayersBoardDirector.DOUBTER_CHOICES.size():
 				_variety_layout(t, [p, q, n])
-	_variety_nothing(t, [1, 1, 1])  # (the south-east quarter, three doubters: the one the gate's seeds 1-3 do not draw; the plain night's loss is in _win_and_loss)
+	for q in PrayersBoardDirector.QUARTERS.size():
+		_variety_nothing(t, [q, q, 1])  # (every quarter at three doubters, the posts turning with it; the plain night's loss is in _win_and_loss)
 	_variety_text(t)
 	_variety_draws(t)
 	_variety_stream(t)
@@ -700,22 +701,32 @@ static func _variety_draws(t) -> void:
 	t.check(gate.size() >= 2, "the gate's seeds 1-3 give %d different layouts" % gate.size())
 
 
+## What the director's own draw gives for `seed_value` (its _draw_variety on a stream seeded as NightVariety.of() seeds it).
 static func _draw(seed_value: int) -> Array:
-	var v := NightVariety.seeded(seed_value, "first_prayers")
-	return [(v.pick(PrayersBoardDirector.POST_LAYOUTS) as Dictionary).name, (v.pick(PrayersBoardDirector.QUARTERS) as Dictionary).name, v.pick(PrayersBoardDirector.DOUBTER_CHOICES)]
+	var d: PrayersBoardDirector = TierBook.board("first_prayers").make_director()
+	d.variety = NightVariety.seeded(seed_value, "first_prayers")
+	d._draw_variety()
+	return [d.post_layout, d.poor_quarter, d.doubter_count]
 
 
 ## The variety stream never moves the crowd's rng (drawn on its own); a town that set its own poor keeps its quarter and its plain posts; the single-star night
 ## (FirstPrayersDirector) has none of this and its poor stay in the south-west quarter.
 static func _variety_stream(t) -> void:
-	var s := _world(PLAIN)
+	var s := _world([0, 1, 0])  # (drew the south-east quarter)
 	var d: PrayersBoardDirector = s.d
 	var crowd: Crowd = s.crowd
-	var before := crowd._rng.state
-	d.variety = null
-	d._draw_variety()
-	t.check(crowd._rng.state == before and d.variety != null, "drawing the night's variety never moves the crowd's rng")
+	var after_forced: int = crowd._rng.state
+	d.variety = NightVariety.fixed([0, 0, 0])
+	d._draw_variety()  # (a second draw on a built night: the town's own poor were noted before the first, so it picks again, not off its own earlier pick)
+	t.check(d.poor_quarter == PrayersBoardDirector.QUARTERS[0].name and crowd._rng.state == after_forced, "a second draw reads the town's own poor, not its earlier pick, and leaves the crowd's rng alone")
 	_done(s)
+	# A full _begin with the stream the crowd's own seed gives leaves the crowd's rng where a forced layout does.
+	var natural := ClarityKit.world(TierBook.board("first_prayers"))
+	var forced := _world([2, 1, 1])
+	t.check((natural.d as PrayersBoardDirector).variety != null and (natural.crowd as Crowd)._rng.state == (forced.crowd as Crowd)._rng.state,
+		"after a full _begin the crowd's rng is the same with the seeded stream as with a forced layout")
+	_done(natural)
+	_done(forced)
 	s = _world([1, 2, 1])
 	d = s.d
 	var mine: PrayersBoardDirector = TierBook.board("first_prayers").make_director()

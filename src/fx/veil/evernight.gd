@@ -2,9 +2,9 @@ class_name EvernightFx
 extends FxTimeline
 ## Evernight (Veil, Tier 5; spec 5.10): a doomsday. Night runs out from the click over WAVE seconds (a dark front at map-width / WAVE)
 ## and every lamp dies; it holds for 60 s (90 s cast in a NIGHT mission), then dawn returns over DAWN seconds. Four parts:
-## 1. The night is the god's: everywhere is dark (Dusk.everywhere: every Veil power is full size anywhere), people see 0.6 as far (once,
-##    never 0.36), the whole town is under Unseen Hour's rule (Crowd.veil_all()) and the Veil's cooldown clocks run twice as fast
-##    (Rules.haste; never a once-a-descent power's).
+## 1. The night is the god's: everywhere is dark (Dusk.everywhere: every Veil power is full size anywhere), people see as far as at
+##    night (NightRules.NIGHT_SCALE; once, never twice), the whole town is under Unseen Hour's rule (Crowd.veil_all()) and the Veil's
+##    cooldown clocks run twice as fast (Rules.haste; never a once-a-descent power's).
 ## 2. The dark takes the lone (Veil review 2): every 2 s (1.5 in a NIGHT mission) a group is taken, TAKE_FIRST at the first take rising
 ##    evenly to TAKE_LAST at the last (take_count()). Each group is claimed one take ahead (at the fall, then after every take but the
 ##    last): the loneliest_n() living out of doors, outside every torch's light, not spared (Crowd.spared()), takeable and not already
@@ -667,7 +667,7 @@ func _join_night() -> void:
 		_crowd.set_meta(NIGHT_KEY, g)
 		if _crowd.dusk != null:
 			_crowd.dusk.everywhere = true
-		_crowd.sight_scale = minf(_crowd.sight_scale, NightRules.NIGHT_SIGHT)
+		_crowd.sight_scale = minf(_crowd.sight_scale, NightRules.NIGHT_SCALE)
 		if rules != null:
 			rules.haste["veil"] = HASTE
 	(g.owners as Dictionary)[get_instance_id()] = true

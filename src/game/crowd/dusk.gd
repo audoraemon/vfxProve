@@ -4,7 +4,7 @@ extends Node2D
 ## that lasts a while (VeilRules.DUSK_TIME) or until it is ended (a blighted building's lasting foothold). Off by default: with the
 ## ledger off nothing is laid, and an empty ledger changes nothing -- Crowd.in_dark() and Crowd.sight_scale_at() read it, and both
 ## answer as before with no patch. Dusk is quiet: no danger, no alarm, nobody frightened; it only shortens sight (to
-## NightRules.NIGHT_SIGHT) and sizes Veil's powers. Drawn as soft violet-black discs on the ground, under the people.
+## NightRules.NIGHT_SCALE) and sizes Veil's powers. Drawn as soft violet-black discs on the ground, under the people.
 
 ## A patch was laid at `at` with radius `r`.
 signal laid(at: Vector2, r: float)

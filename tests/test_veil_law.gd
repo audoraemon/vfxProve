@@ -155,35 +155,37 @@ static func _sight(t, made: Array) -> void:
 	var in_dusk2 := p + Vector2(1.0, 0.0)
 	var lit := p + Vector2(10.0, 0.0)
 	var lit2 := p + Vector2(11.0, 0.0)
-	t.check(is_equal_approx(crowd.sight_scale_at(in_dusk, lit), 1.0), "an empty ledger: the day's sight")
-	crowd.sight_scale = 0.6
+	var day := NightRules.DAY_SIGHT
+	var dark := NightRules.NIGHT_SCALE
+	t.check(is_equal_approx(crowd.sight_scale_at(in_dusk, lit), day), "an empty ledger: the day's sight (0.75)")
+	crowd.sight_scale = dark
 	t.check(crowd.sight_scale_at(in_dusk, lit) == crowd.sight_scale, "an empty ledger: exactly sight_scale")
-	crowd.sight_scale = 1.0
+	crowd.sight_scale = day
 	var id := crowd.lay_dusk(p, 3.0, 20.0)
-	t.check(is_equal_approx(crowd.sight_scale_at(in_dusk, in_dusk2), 0.6), "0.6 once")
-	t.check(is_equal_approx(crowd.sight_scale_at(lit, in_dusk), 0.6) and is_equal_approx(crowd.sight_scale_at(in_dusk, lit), 0.6),
+	t.check(is_equal_approx(crowd.sight_scale_at(in_dusk, in_dusk2), dark), "the night's 0.45 once")
+	t.check(is_equal_approx(crowd.sight_scale_at(lit, in_dusk), dark) and is_equal_approx(crowd.sight_scale_at(in_dusk, lit), dark),
 		"either end in dusk shortens the line")
-	t.check(is_equal_approx(crowd.sight_scale_at(Vector2.INF, in_dusk), 0.6) and is_equal_approx(crowd.sight_scale_at(Vector2.INF, lit), 1.0),
+	t.check(is_equal_approx(crowd.sight_scale_at(Vector2.INF, in_dusk), dark) and is_equal_approx(crowd.sight_scale_at(Vector2.INF, lit), day),
 		"INF is no point: only the other end counts")
-	crowd.sight_scale = 0.6
-	t.check(is_equal_approx(crowd.sight_scale_at(in_dusk, lit), 0.6), "night: not 0.36")
-	crowd.sight_scale = 1.0
-	t.check(is_equal_approx(crowd.sight_scale_at(lit, lit2), 1.0), "lit: 1.0")
-	# The witness reach follows: one standing in dusk sees a death only from 0.6 of DOOM_WITNESS.
+	crowd.sight_scale = dark
+	t.check(is_equal_approx(crowd.sight_scale_at(in_dusk, lit), dark), "night: 0.45, not 0.45 x 0.6")
+	crowd.sight_scale = day
+	t.check(is_equal_approx(crowd.sight_scale_at(lit, lit2), day), "lit: the day's 0.75")
+	# The witness reach follows: one standing in dusk sees a death only from the night's share of DOOM_WITNESS.
 	var w: Person = crowd.citizens[0]
 	for o in crowd.citizens + crowd.soldiers:
 		o.ground_pos = p + Vector2(-27.0, -27.0)
 	var death := lit
-	w.ground_pos = death + Vector2(Crowd.DOOM_WITNESS * 0.8, 0.0)
-	t.check(crowd.nearest_witness(death) == w, "a lit witness at 0.8 of the reach sees it")
+	w.ground_pos = death + Vector2(Crowd.DOOM_WITNESS * 0.7, 0.0)
+	t.check(crowd.nearest_witness(death) == w, "a lit witness at 0.7 of DOOM_WITNESS (inside the day's 0.75) sees it")
 	var id2 := crowd.lay_dusk(death, 3.0, 20.0)
-	t.check(crowd.nearest_witness(death) == null and is_equal_approx(crowd.doom_witness(death), Crowd.DOOM_WITNESS * 0.6),
+	t.check(crowd.nearest_witness(death) == null and is_equal_approx(crowd.doom_witness(death), Crowd.DOOM_WITNESS * dark),
 		"in dusk the same witness does not (reach %f)" % crowd.doom_witness(death))
-	w.ground_pos = death + Vector2(Crowd.DOOM_WITNESS * 0.5, 0.0)
-	t.check(crowd.nearest_witness(death) == w, "but one at half the reach still does")
+	w.ground_pos = death + Vector2(Crowd.DOOM_WITNESS * 0.4, 0.0)
+	t.check(crowd.nearest_witness(death) == w, "but one at 0.4 of it still does")
 	crowd.dusk.end(id)
 	crowd.dusk.end(id2)
-	t.check(is_equal_approx(crowd.doom_witness(death), Crowd.DOOM_WITNESS) and crowd.doom_witness() == Crowd.DOOM_WITNESS,
+	t.check(is_equal_approx(crowd.doom_witness(death), Crowd.DOOM_WITNESS * day) and crowd.doom_witness() == Crowd.DOOM_WITNESS * day,
 		"no dusk: the day's reach")
 
 

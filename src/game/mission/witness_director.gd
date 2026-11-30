@@ -6,7 +6,7 @@ extends RingerDirector
 ## (`_take_rope()` and `_give_back()` do nothing: C3) and loses the night by his own check each step -- alive, out of doors, within
 ## TempleReport.REACH of the door (`in_temple`).
 ##
-## The Hunt's rule: only his own mates carry the word on. His death seen by one of them (alive, out of doors, within Crowd.DOOM_WITNESS, not held
+## The Hunt's rule: only his own mates carry the word on. His death seen by one of them (alive, out of doors, within Crowd.day_witness(), not held
 ## by the god) sends that mate on as the witness (`THE MATE RUNS ON`); seen by anyone else, the word dies with him (`_relay_witness()` picks only
 ## from `mates`). The numbers come from SilenceWitnessDirector's SW_ consts, set on the vars below before setup() (C2: no const is redeclared).
 
@@ -39,7 +39,7 @@ var _quick_ids := {}
 var _warned_for: Variant = null
 ## The Temple's door, found once (it does not move in a night).
 var _temple := Vector2.INF
-## His mates who could carry the word on, as the witness fell (alive, out of doors, within Crowd.DOOM_WITNESS, not held by the god): taken at the death,
+## His mates who could carry the word on, as the witness fell (alive, out of doors, within Crowd.day_witness(), not held by the god): taken at the death,
 ## before the town's fright can lift a hold, and kept until _judge() picks from them.
 var _saw: Array = []
 ## Seconds to the next look at the distance to the Temple.
@@ -217,11 +217,11 @@ func _on_killed(e: DummyEnemy, kind: StringName) -> void:
 			_saw.append(v)
 
 
-## `p`, one of his mates, could carry the word on from a death at `at`: out of doors, within Crowd.DOOM_WITNESS, not held by the god (Whispered,
+## `p`, one of his mates, could carry the word on from a death at `at`: out of doors, within Crowd.day_witness(), not held by the god (Whispered,
 ## Confused, compelled or staring at a lure), not fleeing the town.
 func _could_carry(p: Person, at: Vector2) -> bool:
 	return not p.inside and not p.held_by_god() and p.mind != Person.Mind.FLEE and not reserved.has(p) \
-		and p.ground_pos.distance_to(at) <= Crowd.DOOM_WITNESS
+		and p.ground_pos.distance_to(at) <= Crowd.day_witness()
 
 
 ## The nearest of his own mates who saw him fall at `at` (_saw, taken at the death) and still stand out of doors; null for none, and the word dies.
@@ -240,7 +240,7 @@ func _relay_witness(at: Vector2) -> Person:
 	return best
 
 
-## The mates who would carry the word on from his death where he stands: his own, able (_could_carry()'s rule) and within Crowd.DOOM_WITNESS of him.
+## The mates who would carry the word on from his death where he stands: his own, able (_could_carry()'s rule) and within Crowd.day_witness() of him.
 ## Only reads.
 func witnesses() -> Array[Person]:
 	var out: Array[Person] = []

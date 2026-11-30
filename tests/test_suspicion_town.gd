@@ -351,7 +351,7 @@ static func _keeper(t) -> void:
 
 	s = _world()
 	crowd = s.crowd
-	_stand(crowd.citizens[8], at + Vector2(2.0, 0.0))
+	_stand(crowd.citizens[8], at + Vector2(1.4, 0.0))
 	_deaths(s, &"doom", 4, at)
 	crowd._settle_doom()
 	t.check(crowd.alarms.stage >= AlarmManager.Stage.LOCAL_EMERGENCY and crowd.bell.state != BellNetwork.State.IDLE,

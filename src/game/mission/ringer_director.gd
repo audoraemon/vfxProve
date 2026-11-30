@@ -12,7 +12,7 @@ extends WarningDirector
 ## How many mates run with the ringer (v0.11 M3, Decision 6).
 const MATES := 2
 ## How far behind the carrier the mates run (v0.11 M3, Decision 6): with MATE_SIDE, about 1.4 off him -- beyond one Silent Doom of
-## him, within Crowd.DOOM_WITNESS.
+## him, within Crowd.day_witness().
 const MATE_GAP := 1.2
 ## How far to either side of the carrier's way the mates run (v0.11 M3, Decision 6): two mates run 2 x MATE_SIDE apart, so one Doom
 ## between them takes both.
@@ -148,7 +148,7 @@ func _others() -> Array:
 
 
 ## Who carries the warning on from a death seen at `at` (v0.11 M3, controller ruling): the nearest living witness out of doors
-## within Crowd.DOOM_WITNESS (Crowd.nearest_witness()'s rule) who is none of the other warnings' people -- so one kill never
+## within Crowd.day_witness() (Crowd.nearest_witness()'s rule) who is none of the other warnings' people -- so one kill never
 ## stops two warnings, and no man takes orders from two directors -- nor (the final review, _passed_over()) one fleeing the town
 ## or reserved; null for none, and the warning dies.
 func _relay_witness(at: Vector2) -> Person:

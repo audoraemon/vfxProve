@@ -76,7 +76,7 @@ const DOOM_WITNESS := 2.0
 const BLIGHT_ALARM := 1.0
 const GATE_JAM := 30.0
 ## A Thornwall (v0.06) growing out of the street: this much alarm for a wall (its segments within THORN_WALL seconds
-## of each other count once), and calm citizens within THORN_LOOK stop to look at it.
+## of each other count once), and calm citizens within THORN_LOOK (times sight_scale_at()) stop to look at it.
 const THORN_ALARM := 1.0
 const THORN_WALL := 1.0
 const THORN_LOOK := 3.0
@@ -190,9 +190,10 @@ var profile := ResponseProfile.for_tier(ResponseProfile.DEFAULT)
 ## climb, and every reference, as it was. The stand-in's ESCORT_CLIMB stacks on top; the Herald's descent is not a climb and never reads it.
 var climb_scale := 1.0
 ## How far the town sees (NightRules): every sight reach -- the calm turning to look at a cast's build-up, a collapse's sight, the
-## witness of a quiet death -- is this many times what it is by day. Mission sets NightRules.NIGHT_SIGHT at NIGHT; exactly 1.0 otherwise,
-## so `x * 1.0` leaves every CURRENT reach, and every reference, as it was. Hearing never reads it.
-var sight_scale := 1.0
+## witness of a quiet death, a guard spotting a body or the god's work -- is this many times its constant. NightRules.DAY_SIGHT by day
+## (and on a CURRENT look, and wherever no mission set it); Mission sets NightRules.NIGHT_SCALE at NIGHT (NightRules.apply()), and
+## Evernight darkens it to that for as long as it holds. Hearing never reads it.
+var sight_scale := NightRules.DAY_SIGHT
 ## Sturdy buildings people take cover in (v0.04 P2); made by spawn().
 var shelters: ShelterManager
 var _stage_in := 0.0
@@ -2109,14 +2110,14 @@ func lay_dusk(at: Vector2, r: float, seconds: float) -> int:
 	return dusk.lay(at, r, seconds) if dusk != null else 0
 
 
-## The sight scale of a line from `viewer` to `seen`: sight_scale, shortened to NightRules.NIGHT_SIGHT when either end lies in a dusk
-## patch -- once, never twice (a NIGHT mission's 0.6 stays 0.6). Vector2.INF for an end means no such point. An empty ledger returns
+## The sight scale of a line from `viewer` to `seen`: sight_scale, shortened to NightRules.NIGHT_SCALE when either end lies in a dusk
+## patch -- once, never twice (a NIGHT mission's NIGHT_SCALE stays NIGHT_SCALE). Vector2.INF for an end means no such point. An empty ledger returns
 ## sight_scale exactly.
 func sight_scale_at(viewer: Vector2, seen: Vector2) -> float:
 	if dusk == null or dusk.count() == 0:
 		return sight_scale
 	if (viewer != Vector2.INF and dusk.covers(viewer)) or (seen != Vector2.INF and dusk.covers(seen)):
-		return minf(sight_scale, NightRules.NIGHT_SIGHT)
+		return minf(sight_scale, NightRules.NIGHT_SCALE)
 	return sight_scale
 
 
@@ -2937,20 +2938,25 @@ func _on_killed(e: DummyEnemy, kind: StringName) -> void:
 	_send_keeper()
 
 
-## How near a death must be seen from (NightRules): DOOM_WITNESS by day, a share of it at night or (the law of the Veil) when the death
-## at `at` lies in dusk (sight_scale_at(); INF: no place, the town's own scale). The directors that read Crowd.DOOM_WITNESS directly keep
-## the day's distance.
+## How near a death must be seen from (NightRules): DOOM_WITNESS times sight_scale (NightRules.DAY_SIGHT by day), less at night or
+## (the law of the Veil) when the death at `at` lies in dusk (sight_scale_at(); INF: no place, the town's own scale).
 func doom_witness(at := Vector2.INF) -> float:
 	return DOOM_WITNESS * sight_scale_at(Vector2.INF, at)
 
 
+## How near a death must be seen from by day, whatever the night: DOOM_WITNESS x NightRules.DAY_SIGHT. The directors that judge their own
+## witnesses of a death (and place the men who are to see one) read this, as witness_reach(p, true) does.
+static func day_witness() -> float:
+	return DOOM_WITNESS * NightRules.DAY_SIGHT
+
+
 ## How far `p` sees a death or a power: a sweep man (`watch_far`) WATCH_SIGHT, scaled at night; anyone else DOOM_WITNESS, scaled at
-## night (`day` true: the day's distance, as the directors that read Crowd.DOOM_WITNESS directly keep it). The one rule every witness
+## night (`day` true: the day's distance, DOOM_WITNESS x NightRules.DAY_SIGHT, whatever the night). The one rule every witness
 ## search asks; for a man who is not `watch_far` it is the reach the search had before. `at` (the law of the Veil): the death's place, so
 ## dusk at the witness or at it shortens the line (sight_scale_at()); INF, the town's own scale.
 func witness_reach(p: Person, day := false, at := Vector2.INF) -> float:
 	var scale := sight_scale if at == Vector2.INF else sight_scale_at(p.ground_pos, at)
-	var plain := DOOM_WITNESS if day else DOOM_WITNESS * scale
+	var plain := DOOM_WITNESS * (NightRules.DAY_SIGHT if day else scale)
 	return maxf(WATCH_SIGHT * scale, plain) if p.watch_far else plain
 
 
@@ -3128,7 +3134,7 @@ func _on_structure_added(s: Structure) -> void:
 		_thorn_alarm_at = _clock
 		add_alarm(THORN_ALARM)
 	for p in citizens:
-		if is_instance_valid(p) and p.is_alive() and not p.night_indoors and p.ground_pos.distance_to(s.center()) <= THORN_LOOK:
+		if is_instance_valid(p) and p.is_alive() and not p.night_indoors 				and p.ground_pos.distance_to(s.center()) <= THORN_LOOK * sight_scale_at(p.ground_pos, s.center()):
 			p.observe(s.center())
 
 

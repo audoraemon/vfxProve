@@ -34,7 +34,7 @@ static func run(t) -> void:
 	_bolt(t)
 	_no_clock_bolt(t)
 	_lifted_out(t)
-	_starts(t)
+	_layouts(t)
 	_march(t)
 	_guidance(t)
 	_banish_out(t)
@@ -53,8 +53,15 @@ static func run(t) -> void:
 
 # --- worlds -------------------------------------------------------------------------------------------------------------------------------
 
-static func _world() -> Dictionary:
+## The board's world. Unless a test set its own (or `pin` is off), the night's layout is the first of each list (T1-R14): the places the older
+## checks name.
+static func _world(pin := true) -> Dictionary:
+	var own := LambBoardDirector.variety != null
+	if pin and not own:
+		LambBoardDirector.variety = NightVariety.fixed([0, 0, 0])
 	var s := ClarityKit.world(TierBook.board("lost_lamb"))
+	if pin and not own:
+		LambBoardDirector.variety = null
 	Kit.run_for(s, 0.3)
 	return s
 
@@ -757,22 +764,51 @@ static func _lifted_out(t) -> void:
 	ClarityKit.done(s)
 
 
-## His start (L-R25): each of STARTS, pinned, sets him there unseen with both gates WATCHED at 0:00; unpinned, the night's seed picks one of them.
-static func _starts(t) -> void:
-	for k in LambBoardDirector.STARTS.size():
-		LambBoardDirector.start_pick = k
+## The night's layout (T1-R14, L-R25): every hiding place, investigator start and beat set, each walked with NightVariety.fixed(): he hides there unseen,
+## both gates WATCHED, the investigator sets out from his spot and searches, the patrols walk the drawn beats clear of him; a spread of seeds varies it,
+## and drawing never moves the crowd's rng.
+static func _layouts(t) -> void:
+	for k in 3:
+		LambBoardDirector.variety = NightVariety.fixed([k, k, k])
 		var s := _world()
 		var d: LambBoardDirector = s.d
 		var at: Vector2 = LambBoardDirector.STARTS[k]
-		t.check(d.charge_start == at and d.hideout_name == LambBoardDirector.START_NAMES[k] and d.charge.ground_pos.distance_to(at) < 1.5,
-			"start %d: he hides at %s (%s)" % [k, at, d.charge.ground_pos])
+		t.check(d.layout == [k, k, k] and d.charge_start == at and d.hideout_name == LambBoardDirector.START_NAMES[k] and d.charge.ground_pos.distance_to(at) < 1.5,
+			"layout %d: he hides at %s (%s)" % [k, at, d.charge.ground_pos])
 		t.check(d._seen_by(d.charges[0]) == null and d.clear_ways().is_empty() and d.hint_phase() == "hidden",
-			"start %d: unseen, both gates WATCHED, hidden at 0:00" % k)
+			"layout %d: unseen, both gates WATCHED, hidden at 0:00" % k)
+		var inv := d.investigator as Person
+		t.check(inv != null and inv.ground_pos.distance_to(LambBoardDirector.INV_STARTS[k]) < 1.5 and d.inv_start_name == LambBoardDirector.INV_NAMES[k]
+			and d._search.size() > 0 and d.find_eta() < INF, "layout %d: the investigator sets out from %s and searches (find in %.0f s)" % [k, d.inv_start_name, d.find_eta()])
+		var set_: Array = LambBoardDirector.BEAT_SETS[k]
+		var clear := true
+		for sq: Array in d.patrols:
+			for v: Variant in sq:
+				clear = clear and (v as Person).ground_pos.distance_to(d.charge_start) > LambBoardDirector.START_CLEAR
+		t.check(d.beats.size() == 3 and d.beats[2][0].distance_to(d._walkable(set_[2][0])) < 0.01 and d.beats[0][0].distance_to(d._walkable(set_[0][0])) < 0.01 and clear,
+			"layout %d: the patrols walk the drawn beats, none within START_CLEAR of him" % k)
+		var tour := ""
+		for row: Array in d.tour():
+			tour += String(row[1]) + " "
+		t.check(tour.contains(LambBoardDirector.START_NAMES[k]) and tour.contains(LambBoardDirector.INV_NAMES[k]), "layout %d: the tour names the drawn places" % k)
 		ClarityKit.done(s)
-	LambBoardDirector.start_pick = -1
-	var s2 := _world()
+	# Mixed picks: a start with another set's investigator and beats.
+	LambBoardDirector.variety = NightVariety.fixed([2, 0, 1])
+	var sm := _world()
+	var dm: LambBoardDirector = sm.d
+	t.check(dm.layout == [2, 0, 1] and dm._seen_by(dm.charges[0]) == null and dm.hint_phase() == "hidden", "a mixed layout [2, 0, 1]: unseen and hidden at 0:00")
+	ClarityKit.done(sm)
+	LambBoardDirector.variety = null
+	var seen := {}
+	for seed_value in range(1, 31):
+		var v := NightVariety.seeded(seed_value, "lost_lamb")
+		seen[[int(v.pick([0, 1, 2])), int(v.pick([0, 1, 2])), int(v.pick([0, 1, 2]))]] = true
+	t.check(seen.size() >= 6, "thirty nights give many layouts (%d)" % seen.size())
+	var s2 := _world(false)
 	var d2: LambBoardDirector = s2.d
-	t.check(LambBoardDirector.STARTS.has(d2.charge_start), "unpinned, the night's seed picks one of the starts (%s)" % d2.charge_start)
+	var crowd_seed: int = (s2.crowd as Crowd)._rng.seed
+	t.check(d2.layout.size() == 3 and LambBoardDirector.STARTS.has(d2.charge_start), "unpinned, the night's seed draws a layout (%s)" % [d2.layout])
+	t.check((s2.crowd as Crowd)._rng.seed == crowd_seed, "drawing it never moves the crowd's rng")
 	ClarityKit.done(s2)
 
 

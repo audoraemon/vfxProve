@@ -60,13 +60,22 @@ const SEIZER_LOST := 6.0
 const BACK_OFF := 3.0
 const SET_DOWN := 3.0
 const INDOOR_MAX := 20.0
-## Where he may hide at 0:00 in Aldermere (L-R25), each with its words for the tour: picked by the night's own seed, so it varies between nights and
-## a scripted night (a fixed seed) stays exact. Each is as far from the Side Gate and the Temple as the old fountain and keeps START_CLEAR of every patrol.
+## Night-to-night variety in Aldermere (T1-R14, L-R25), drawn at setup from NightVariety.of(crowd, "lost_lamb") in this order: where he hides, where
+## the investigator sets out, and the patrols' beats. Every choice is vetted fair: each start lies 23-30 u of road from the Side Gate and 8-18 u from
+## the Temple, with START_CLEAR of every beat; each investigator start lies 5-23 u of road from every hiding place; every beat walks clear of every start
+## (11 u and more) and one of each set crosses the Side road. The tests walk every choice.
 const STARTS := [Vector2(11.4, -10.0), Vector2(5.75, -11.25), Vector2(14.0, -12.0)]
 const START_NAMES := ["the north-east fountain", "the lane north of the Temple", "the north-east corner"]
-const START_SALT := 0x1A3B
-## A test may pin the start (an index into STARTS); -1 lets the night's seed pick it.
-static var start_pick := -1
+const INV_STARTS := [Vector2(0.8, -5.0), Vector2(3.75, -2.25), Vector2(-3.25, -6.25)]
+const INV_NAMES := ["the Temple's door", "the market lane", "the Temple's west side"]
+## Each set: the south beat, the market beat, the east beat.
+const BEAT_SETS := [
+	[[Vector2(-6.0, 9.0), Vector2(10.0, 9.0)], [Vector2(2.7, 0.0), Vector2(2.7, 8.0)], [Vector2(13.5, -4.0), Vector2(13.5, 7.0)]],
+	[[Vector2(-6.0, 7.0), Vector2(10.0, 7.0)], [Vector2(0.5, 0.0), Vector2(0.5, 8.0)], [Vector2(15.0, -3.0), Vector2(15.0, 6.0)]],
+	[[Vector2(-8.0, 11.0), Vector2(8.0, 11.0)], [Vector2(5.5, -1.0), Vector2(5.5, 7.0)], [Vector2(13.5, -4.0), Vector2(13.5, 7.0)]],
+]
+## A test sets the night's stream (NightVariety.fixed()); null draws from the crowd's night seed.
+static var variety: NightVariety = null
 ## Where the acolyte is, for the tags and the hint.
 enum State { HIDING, SETTING_OUT, HALTED, HIDDEN_IN_DOOR, BOLTING, GUIDED, SEIZED }
 
@@ -126,21 +135,21 @@ var _inv_pursuing := false
 var _inv_retarget := 0.0
 ## The seizer whose pace is held to the acolyte's on the march back (L-R27), so the two walk together and the march's count is what the player sees.
 var _paced: Person = null
+## The night's drawn layout (indices into STARTS, INV_STARTS, BEAT_SETS; [] where nothing was drawn, as in the Capital) and where the investigator sets
+## out (Vector2.INF: the Temple's door).
+var layout: Array = []
+var inv_start := Vector2.INF
+var inv_start_name := ""
 
 
 ## The Lamb's places, with the board's: no timers (L-R4), the Side Gate's warden, the east patrol.
 func _plan() -> void:
+	var own: Dictionary = BOARD_TOWNS.get(City.current().id(), {})
+	if charge_start == LostLambDirector.START and own.is_empty():
+		_draw_layout()  # (Aldermere's; a town whose overrides set its own start keeps its places)
 	super()
 	watch_changes = false
 	hunt_at = -1.0
-	var own: Dictionary = BOARD_TOWNS.get(City.current().id(), {})
-	if charge_start == LostLambDirector.START and own.is_empty():
-		# (Aldermere's hiding places, L-R25; a town whose overrides set its own start keeps it)
-		var k := _start_pin()
-		if k < 0:
-			k = posmod(hash(crowd._rng.seed) ^ START_SALT, STARTS.size())
-		charge_start = STARTS[k]
-		hideout_name = START_NAMES[k]
 	if not own.is_empty() and side_mouth == SIDE_MOUTH:
 		# (a town's own Side Gate, unless its overrides already set one: the names are LAMB_BOARD_TOWN_VARS)
 		side_mouth = own["side_mouth"]
@@ -155,14 +164,39 @@ func _plan() -> void:
 	beats.append(line)
 
 
-## The pinned start (an index into STARTS), else -1: `start_pick`, or a dev run's `--lamb-start=N` (default off: never on a player's command line).
-static func _start_pin() -> int:
-	if start_pick >= 0:
-		return mini(start_pick, STARTS.size() - 1)
-	for a: String in OS.get_cmdline_user_args():
-		if a.begins_with("--lamb-start="):
-			return clampi(int(a.trim_prefix("--lamb-start=")), 0, STARTS.size() - 1)
-	return -1
+## The night's layout (T1-R14): one stream, three draws in a fixed order, all at setup.
+func _draw_layout() -> void:
+	var v := _variety()
+	var a := int(v.pick([0, 1, 2]))
+	var i := int(v.pick([0, 1, 2]))
+	var b := int(v.pick([0, 1, 2]))
+	layout = [a, i, b]
+	charge_start = STARTS[a]
+	hideout_name = START_NAMES[a]
+	inv_start = INV_STARTS[i]
+	inv_start_name = INV_NAMES[i]
+	var set_: Array = BEAT_SETS[b]
+	beat_spots = [(set_[0] as Array).duplicate(), (set_[1] as Array).duplicate()]
+	east_beat = (set_[2] as Array).duplicate()
+
+
+## The night's variety stream: a test's `variety`, a dev run's `--lamb-variety=a,b,c` (forced picks; default off, never on a player's command line), else
+## the crowd's night seed.
+func _variety() -> NightVariety:
+	if variety != null:
+		return variety
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--lamb-variety="):
+			var picks: Array = []
+			for x in arg.trim_prefix("--lamb-variety=").split(","):
+				picks.append(int(x))
+			return NightVariety.fixed(picks, crowd._seed, "lost_lamb")
+	return NightVariety.of(crowd, "lost_lamb")
+
+
+## Where the investigator sets out: the drawn spot, else the Temple's door.
+func _inv_from() -> Vector2:
+	return return_to if inv_start == Vector2.INF else _walkable(inv_start)
 
 
 ## The board's acolyte never bolts by the clock (L-R4): LostLambDirector's event is left off.
@@ -201,11 +235,11 @@ func _set_at_post(p: Person, at: Vector2) -> void:
 
 ## The investigator first (the soldier nearest the Temple's door, set down there), then the gate watch: the West Gate's two and the Side Gate's one.
 func _appoint_watch(c: Person, n: int) -> Array[Person]:
-	var inv := _free_soldiers(return_to, 1, _in_use(c))
+	var inv := _free_soldiers(_inv_from(), 1, _in_use(c))
 	if not inv.is_empty():
 		investigator = inv[0]
-		_set_down(investigator, return_to)
-		investigator.send_to_post(return_to, false, false)
+		_set_down(investigator, _inv_from())
+		investigator.send_to_post(_inv_from(), false, false)
 		investigator.pace = c.pace * INVESTIGATOR_RATIO
 	var out: Array[Person] = []
 	var west := _free_soldiers(gate_at, maxi(n - 1, 0), _in_use(c))
@@ -889,14 +923,15 @@ func _plan_search() -> void:
 	_search.clear()
 	_legs.clear()
 	var picks: Array[Dictionary] = []
-	var base := return_to.distance_to(charge_start)
+	var home := _inv_from()
+	var base := home.distance_to(charge_start)
 	for s: Structure in town._built:
 		if not is_instance_valid(s) or s.destroyed or not RuinWish.fits(s, "house") or reserved_places.has(s):
 			continue
-		var door := _open_door(s, return_to)
+		var door := _open_door(s, home)
 		if door == Vector2.INF or door.distance_to(charge_start) <= BOLT_REACH + 1.0:
 			continue
-		picks.append({"at": door, "s": s, "cost": return_to.distance_to(door) + door.distance_to(charge_start) - base})
+		picks.append({"at": door, "s": s, "cost": home.distance_to(door) + door.distance_to(charge_start) - base})
 	picks.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.cost) < float(b.cost))
 	var chosen: Array[Dictionary] = []
 	for pk in picks:
@@ -907,8 +942,8 @@ func _plan_search() -> void:
 			chosen.append(pk)
 		if chosen.size() >= SEARCH_DOORS:
 			break
-	chosen.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return return_to.distance_to(a.at) < return_to.distance_to(b.at))
-	var from := return_to
+	chosen.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return home.distance_to(a.at) < home.distance_to(b.at))
+	var from := home
 	for pk in chosen:
 		_search.append({"at": pk.at, "s": pk.s})
 		_legs.append(road_len(from, pk.at))
@@ -1146,7 +1181,9 @@ func tour() -> Array:
 		out.append([charge.ground_pos, "The runaway acolyte hides by %s." % hideout_name])
 	for w in ways:
 		out.append([w.mouth, "The %s. A soldier on watch there sees him." % w.label.capitalize()])
-	out.append([return_to, "The Temple. Its investigator leaves for him at once."])
+	if _alive(investigator):
+		out.append([investigator.ground_pos, "The investigator sets out from %s at once." % (inv_start_name if inv_start_name != "" else "the Temple's door")])
+	out.append([return_to, "The Temple, where a soldier takes him back."])
 	return out
 
 

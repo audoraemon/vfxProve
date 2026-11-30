@@ -46,10 +46,16 @@ static func run(t) -> void:
 	_phases_and_tag(t)
 	_capital(t)
 	_text(t)
+	_variety(t)
 
 
-## A board night's world: the board def, its director set up by hand.
-static func _world() -> Dictionary:
+## Today's layout (H-B14's first choice of each): the first granary rich, one carter a granary, the sacks before each door. The counters' checks
+## run on it.
+const PLAIN := [0, 0, 0, 0, 0]
+
+
+## A board night's world: the board def, its director set up by hand, on the layout `picks` forces (NightVariety.fixed).
+static func _world(picks: Array = PLAIN) -> Dictionary:
 	Person.view = Rect2()  # everyone seen: a suite run before this one (a real Battlefield) leaves its camera's rect, and the off-screen LOD would stall the carters
 	var def := TierBook.board("spoiled_harvest")
 	var env := EnvironmentField.new()
@@ -68,9 +74,11 @@ static func _world() -> Dictionary:
 	var banners: Array[String] = []
 	rules.banner.connect(func(text: String) -> void: banners.append(text))
 	var director := def.make_director()
+	(director as HarvestBoardDirector).variety = NightVariety.fixed(picks)
 	director.setup(rules, crowd, town, null)
 	rules.director = director
-	return {"def": def, "env": env, "town": town, "field": field, "world": world, "crowd": crowd, "rules": rules, "d": director, "banners": banners}
+	return {"def": def, "env": env, "town": town, "field": field, "world": world, "crowd": crowd, "rules": rules, "d": director, "banners": banners,
+		"grid": grid}
 
 
 static func _done(s: Dictionary) -> void:
@@ -913,6 +921,152 @@ static func _capital_world(def: MissionDef) -> Dictionary:
 	var banners: Array[String] = []
 	rules.banner.connect(func(text: String) -> void: banners.append(text))
 	var director := def.make_director()
+	(director as HarvestBoardDirector).variety = NightVariety.fixed(PLAIN)
 	director.setup(rules, crowd, town, null)
 	rules.director = director
 	return {"def": def, "env": env, "town": town, "field": field, "world": world, "crowd": crowd, "rules": rules, "d": director, "banners": banners}
+
+
+## T1-R14 / H-B14, night-to-night variety: every drawn choice is fair. Each rich granary, each crew and each sack spot is walked with
+## NightVariety.fixed(): the grain adds up to 100 and the rich store holds 40; every carter stands at his door and every staged piece by it, off
+## its step; the three routes are open from 0:00 (spoil the stores, take a load off the road, crush the sacks) and doing nothing still
+## loses in 2:00-2:20. A spare carter takes over at once. Seeds reach every choice, the gate's seeds 1-3 give three layouts, a seed one layout.
+static func _variety(t) -> void:
+	for r in HarvestBoardDirector.RICH_CHOICES.size():
+		for k in HarvestBoardDirector.CREW_CHOICES.size():
+			_variety_layout(t, [r, k, r, (r + 1) % 3, (r + 2) % 3])
+	for spot in HarvestBoardDirector.SACK_SPOTS.size():
+		_variety_layout(t, [0, 0, spot, spot, spot])
+	for r in HarvestBoardDirector.RICH_CHOICES.size():
+		_variety_nothing(t, [r, 0, r, r, r])
+	_variety_nothing(t, [0, 3, 1, 2, 0])
+	_variety_spare(t)
+	_variety_draws(t)
+
+
+## One layout: its numbers, people and pieces, then one route of each family from 0:00 (each on its own fresh night).
+static func _variety_layout(t, picks: Array) -> void:
+	var s := _world(picks)
+	var d: HarvestBoardDirector = s.d
+	var rich: int = HarvestBoardDirector.RICH_CHOICES[picks[0]]
+	var crew: Array = HarvestBoardDirector.CREW_CHOICES[picks[1]]
+	var sum := 0
+	var ok := true
+	var men := 0
+	for i in 3:
+		var g := d.targets[i]
+		sum += d.stock_of(i)
+		ok = ok and d.stock_of(i) == (40 if i == rich else 30) and d.load_of(i) == (20 if i == rich else 15)
+		ok = ok and _units(d, i) == [d.stock_of(i) - d.load_of(i), d.load_of(i)] and d.sacks_stand(g)
+		ok = ok and (d.carters[g] as Array).size() == int(crew[i])
+		for c: Variant in d.carters[g]:
+			ok = ok and c != null and (c as Person).ground_pos.distance_to(d.doors[g]) < 1.0
+			men += 1
+		for piece: Variant in d._staged[g]:
+			var at: Vector2 = (piece as Decor).at
+			ok = ok and at.distance_to(d.doors[g]) < 1.5 and at.distance_to(d.doors[g]) > 0.4  # (by the door, off its step: the doing-nothing runs prove the carters still reach it)
+		ok = ok and d.sacks_at(g).distance_to(d.doors[g]) < 1.5
+	t.check(ok and sum == 100 and d.ledger.attainable() == 100 and men >= 3 and men <= 4,
+		"layout %s: 100 grain, the rich store 40, %d carters at their doors, the sacks on open ground by each" % [picks, men])
+	var tour := d.tour()
+	t.check(tour.size() == 4 and str(tour[0][1]).contains(d.sack_spot_name(d.targets[0])), "layout %s: the tour names the drawn spot (%s)" % [picks, tour[0][1]])
+	_done(s)
+	# The stores: the rich granary and one other spoiled from 0:00 win the night.
+	s = _world(picks)
+	d = s.d
+	d._spoil(d.targets[rich], "blight")
+	d._spoil(d.targets[(rich + 1) % 3], "blight")
+	_run(s, DT * 2.0)
+	t.check((s.rules as Rules).won, "layout %s: spoiling two granaries (the rich one among them) wins" % [picks])
+	_done(s)
+	# The road: a load killed on the road is lost from the reserve at once.
+	s = _world(picks)
+	d = s.d
+	var g := d.targets[rich]
+	_load_now(s, g)
+	var before := d.ledger.attainable()
+	_kill_people(s, [d.carter_of(g)])
+	_run(s, DT * 3.0)
+	t.check(d.ledger.attainable() == before - d.load_of(rich) and _banner(s, "THE LOAD IS LOST"),
+		"layout %s: a load killed on the road is lost (%d -> %d)" % [picks, before, d.ledger.attainable()])
+	_done(s)
+	# The sacks: a staged stack knocked down loses that load at once.
+	s = _world(picks)
+	d = s.d
+	var j := (rich + 2) % 3
+	g = d.targets[j]
+	for piece: Variant in d._staged[g]:
+		(piece as Decor).down = true
+	_run(s, DT * 3.0)
+	t.check(d.ledger.attainable() == 100 - d.load_of(j) and _banner(s, "THE SACKS ARE GONE"), "layout %s: knocked-down sacks lose their load" % [picks])
+	_done(s)
+
+
+## Doing nothing still loses, at 2:00-2:20 (H-B13), on this layout.
+static func _variety_nothing(t, picks: Array) -> void:
+	var s := _world(picks)
+	var d: HarvestBoardDirector = s.d
+	var rules: Rules = s.rules
+	var at := -1.0
+	for i in roundi(220.0 / DT):
+		(s.crowd as Crowd).advance(DT)
+		(s.crowd as Crowd).step_people(DT)
+		rules.advance(DT)
+		if rules.finished:
+			at = float(i) * DT
+			break
+	t.check(rules.finished and not rules.won and d.ledger.secured >= 60 and at > 115.0 and at < 150.0,
+		"layout %s: doing nothing loses at %.0f s (secured %d)" % [picks, at, d.ledger.secured])
+	_done(s)
+
+
+## A granary with two carters: the second waits by the door; when the first falls with his load the second is its carter at once, and once calm
+## (the death frightens him) he loads; no relief is sent.
+static func _variety_spare(t) -> void:
+	var s := _world([0, 1, 0, 0, 0])
+	var d: HarvestBoardDirector = s.d
+	var g := d.targets[0]
+	var crew: Array = (d.carters[g] as Array).duplicate()
+	t.check(crew.size() == 2, "the first granary has two carters")
+	var first := d.carter_of(g)
+	_load_now(s, g)
+	_run(s, 4.0, true)
+	var spare: Person = crew[1] if crew[0] == first else crew[0]
+	t.check(d.hauling_for(g) and spare.ground_pos.distance_to(d.doors[g]) < 1.5 and spare.mind == Person.Mind.DUTY,
+		"the first hauls, the second waits by the door")
+	_kill_people(s, [first])
+	_run(s, DT * 3.0)
+	t.check(d.carter_of(g) == spare and not d.hauling_for(g) and _banner(s, "THE LOAD IS LOST"), "the first falls with his load: the second is the carter at once")
+	_run(s, 40.0, true)  # (the death by him frightens him; once calm he walks back to the door)
+	t.check((d._haul_by.get(g) == spare or d.ledger.secured >= 20) and not _banner(s, "A NEW CARTER SETS OUT"),
+		"once calm he takes the next load, with no relief to wait for (hauling %s, secured %d)" % [d.hauling_for(g), d.ledger.secured])
+	_done(s)
+
+
+## The draws: twenty seeds reach every choice; the gate's seeds 1-3 give three different layouts; one seed gives one layout.
+static func _variety_draws(t) -> void:
+	var rich := {}
+	var crews := {}
+	var spots := {}
+	var gate := {}
+	for seed_value in range(1, 21):
+		var a := _draw(seed_value)
+		t.check(a == _draw(seed_value), "seed %d draws the same layout twice" % seed_value)
+		rich[a[0]] = true
+		crews[str(a[1])] = true
+		for i in 3:
+			spots[a[2 + i]] = true
+		if seed_value <= 3:
+			gate[str(a)] = true
+	t.check(rich.size() == 3 and crews.size() == 4 and spots.size() == 3,
+		"twenty seeds reach every rich granary, crew and spot (%d, %d, %d)" % [rich.size(), crews.size(), spots.size()])
+	t.check(gate.size() == 3, "the gate's seeds 1-3 give three layouts")
+
+
+static func _draw(seed_value: int) -> Array:
+	var v := NightVariety.seeded(seed_value, "spoiled_harvest")
+	var a := [v.pick(HarvestBoardDirector.RICH_CHOICES), v.pick(HarvestBoardDirector.CREW_CHOICES)]
+	for i in 3:
+		a.append((v.pick(HarvestBoardDirector.SACK_SPOTS) as Dictionary)["name"])
+	return a
+

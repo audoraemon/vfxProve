@@ -33,9 +33,23 @@ const LOAD_TIME := 10.0
 ## The share of his pace a carter keeps while he hauls a load (H-B8: the sacks are heavy); empty-handed he walks at his own. Held through
 ## Person.hold_pace() under this director's id, lifted when he unloads, drops, dies or goes home.
 const HAUL_PACE := 0.4
-## The staged stack's pieces (Decor goods) and where they lie from the granary's door.
+## The staged stack's pieces (Decor goods) and where they lie from the granary's door (the first of SACK_SPOTS, a night's default).
 const SACK_KINDS: Array[Decor.Kind] = [Decor.Kind.CRATES, Decor.Kind.BARREL]
 const SACK_OFFS := [Vector2(-0.3, 0.55), Vector2(0.3, 0.55)]
+## Night-to-night variety (T1-R14, ruling H-B14), drawn once at _begin from NightVariety.of(crowd, "spoiled_harvest"), in this order, each
+## by pick() so a test can walk every choice with NightVariety.fixed(). Every choice is fair: each keeps the three routes open from 0:00
+## and each god's proven route (tests/test_broken_harvest_rework.gd, _variety; the gate's seeds 1-3).
+##  1. RICH_CHOICES: which granary holds the big store (STOCK[0] / LOAD[0]); the others hold the rest of STOCK / LOAD in turn.
+##  2. CREW_CHOICES: how many carters each granary has, 3 or 4 in all. A second carter waits at the door and takes over at once when the first
+##     falls or is turned away; he is the granary's carter for every counter too.
+##  3. SACK_SPOTS, once for each granary: where by its door the next load is staged (its name is the tour's word for it).
+const RICH_CHOICES := [0, 1, 2]
+const CREW_CHOICES := [[1, 1, 1], [2, 1, 1], [1, 2, 1], [1, 1, 2]]
+const SACK_SPOTS := [
+	{"name": "before the door", "offs": [Vector2(-0.3, 0.55), Vector2(0.3, 0.55)]},
+	{"name": "left of the door", "offs": [Vector2(-1.1, 0.45), Vector2(-0.7, 0.75)]},
+	{"name": "right of the door", "offs": [Vector2(0.7, 0.75), Vector2(1.1, 0.45)]},
+]
 ## The words of the counters (the single-star ones are the base's).
 const ROT_BANNER := "THE GRAIN ROTS"
 const FALL_BANNER := "THE GRANARY FALLS"
@@ -65,11 +79,23 @@ var _haul_id := {}
 var _orphan := {}
 ## Instance id of an orphan carter held by a NO LEAVING law -> seconds held (the clock of C5 for a load the granary no longer owns).
 var _orphan_held := {}
+## The night's variety stream (H-B14). Null until _begin draws from NightVariety.of(); a test sets it before setup() to force a layout.
+var variety: NightVariety
+## What the night drew (H-B14): the rich granary's index, each granary's carters, each granary's sack spot (Structure -> SACK_SPOTS entry).
+var rich := 0
+var crew_sizes: Array = [1, 1, 1]
+var sack_spot := {}
 
 
 func _begin() -> void:
 	super()
 	timeline = null  # no grain schedule: every granary is full from 0:00
+	if variety == null:
+		variety = NightVariety.of(crowd, "spoiled_harvest")
+	rich = int(variety.pick(RICH_CHOICES))
+	crew_sizes = variety.pick(CREW_CHOICES)
+	for s in targets:
+		sack_spot[s] = variety.pick(SACK_SPOTS)
 	for i in targets.size():
 		var s := targets[i]
 		grain[s] = true
@@ -83,13 +109,28 @@ func _begin() -> void:
 		_place_carter(s)
 
 
-## The grain granary `i` holds at 0:00, and the load its carter takes (a town with more granaries repeats the list).
+## The grain granary `i` holds at 0:00, and the load its carter takes (a town with more granaries repeats the list); the drawn rich granary
+## takes the first entry (H-B14).
 func stock_of(i: int) -> int:
-	return int(STOCK[i % STOCK.size()])
+	return int(STOCK[posmod(i - rich, STOCK.size())])
 
 
 func load_of(i: int) -> int:
-	return int(LOAD[i % LOAD.size()])
+	return int(LOAD[posmod(i - rich, LOAD.size())])
+
+
+## How many carters granary `i` has (H-B14).
+func crew_of(i: int) -> int:
+	return int(crew_sizes[i % crew_sizes.size()]) if not crew_sizes.is_empty() else CARTERS
+
+
+## Where granary `s`'s staged pieces lie from its door, and the spot's name (H-B14).
+func sack_offs(s: Structure) -> Array:
+	return (sack_spot.get(s, SACK_SPOTS[0]) as Dictionary)["offs"]
+
+
+func sack_spot_name(s: Structure) -> String:
+	return (sack_spot.get(s, SACK_SPOTS[0]) as Dictionary)["name"]
 
 
 func store_key(i: int) -> String:
@@ -112,7 +153,7 @@ func quota_ledger() -> QuotaLedger:
 func _place_carter(s: Structure) -> void:
 	_out_at[s] = 0.0
 	_carter_fallen[s] = 0.0
-	var crew := _lay_near(doors[s], CARTERS, _busy())
+	var crew := _lay_near(doors[s], crew_of(targets.find(s)), _busy())
 	carters[s] = crew
 	for c in crew:
 		_set_down(c, _walkable(doors[s]))
@@ -135,7 +176,8 @@ func teardown() -> void:
 
 ## Where the staged stack lies for granary `s`.
 func sacks_at(s: Structure) -> Vector2:
-	return (doors[s] as Vector2) + (SACK_OFFS[0] as Vector2).lerp(SACK_OFFS[1], 0.5)
+	var offs := sack_offs(s)
+	return (doors[s] as Vector2) + (offs[0] as Vector2).lerp(offs[1], 0.5)
 
 
 ## The stack of sacks for granary `s`'s next load stands at its door (Decor goods through the environment, as the town's own are).
@@ -143,8 +185,9 @@ func _spawn_sacks(s: Structure) -> void:
 	_clear_sacks(s)
 	var env: EnvironmentField = town._env
 	var pieces := []
+	var offs := sack_offs(s)
 	for k in SACK_KINDS.size():
-		var d := Decor.new().setup(SACK_KINDS[k], (doors[s] as Vector2) + (SACK_OFFS[k] as Vector2), Vector2.ZERO, 11 + k)
+		var d := Decor.new().setup(SACK_KINDS[k], (doors[s] as Vector2) + (offs[k] as Vector2), Vector2.ZERO, 11 + k)
 		env.add_decor(d)
 		town._decor.append(d)
 		if town._decor_layer != null:
@@ -337,6 +380,7 @@ func _dismiss(s: Structure) -> void:
 ## spoiled granary's carter with no load has no errand.
 func _orders(s: Structure) -> void:
 	var c := carter_of(s)
+	_spare_orders(s, c)
 	if c == null or not _working(c):
 		return
 	if _orphan.has(s) and not hauling_for(s) and not _sacks_left(s):
@@ -344,6 +388,17 @@ func _orders(s: Structure) -> void:
 	var goal: Vector2 = citadel_door if hauling_for(s) else (doors[s] as Vector2)
 	if _needs_orders(c, goal):
 		c.go_duty(goal)
+
+
+## A granary's second carter (H-B14) waits at its door while the first works, to take over at once; with nothing left to take he has no errand.
+func _spare_orders(s: Structure, first: Person) -> void:
+	if _orphan.has(s) and not _sacks_left(s):
+		return
+	for c: Variant in carters.get(s, []):
+		if c == first or not _alive(c) or not _working(c as Person):
+			continue
+		if _needs_orders(c as Person, doors[s]):
+			(c as Person).go_duty(doors[s])
 
 
 ## Whether granary `s` still has a staged load a carter can take.
@@ -702,8 +757,9 @@ func why_not(key: String, at: Vector2) -> String:
 func tour() -> Array:
 	var out := []
 	for i in targets.size():
-		out.append([doors[targets[i]], "The %s granary. It holds %d of the crown's grain; its carter takes %d at a time. Its watchmen put out fires, never the rot." % [
-			store_names[i], stock_of(i), load_of(i)]])
+		var two := crew_of(i) > 1
+		out.append([doors[targets[i]], "The %s granary. It holds %d of the crown's grain; %s %d at a time, from the sacks %s. Its watchmen put out fires, never the rot." % [
+			store_names[i], stock_of(i), "its carter (a second waits by the door) takes" if two else "its carter takes", load_of(i), sack_spot_name(targets[i])]])
 	if citadel_door != Vector2.INF:
 		out.append([citadel_door, "The Citadel. Carts bring the grain here, and the crown needs %d of it secured. Spoil enough of it first." % QUOTA])
 	return out

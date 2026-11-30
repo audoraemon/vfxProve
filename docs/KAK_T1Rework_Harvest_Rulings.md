@@ -25,6 +25,19 @@ MissionBook and its HarvestDirector play as before.
 - H-B11: A sick carter turned away by the watch goes home; any load he carries is lost like a kill (C9, THE LOAD IS LOST), and a relief
   carter comes RELIEF_AFTER later. He never secures a sick load.
 - H-B12: A loading carter's tag counts down his LOAD_TIME ("LOADING 7").
+- H-B14 (T1-R14, night-to-night variety; Mission Rework's ruling for the user, 2026-11-30): the board draws three things once at setup from
+  `NightVariety.of(crowd, "spoiled_harvest")`, in this order, each by `pick()` from a vetted list. The single-star night draws nothing.
+  - Which store is rich: RICH_CHOICES [0, 1, 2]. The drawn granary holds STOCK[0] / LOAD[0] (40 / 20); the others take 30 / 15 in turn.
+    The total stays 100 and QUOTA 60.
+  - How many carters: CREW_CHOICES [[1,1,1], [2,1,1], [1,2,1], [1,1,2]], so 3 or 4 in all. A second carter waits at his granary's
+    door and takes over at once when the first falls or is turned away, so no relief is sent. He counts as the granary's carter for
+    every counter (out of the walls, sick, held, seized).
+  - Where the sacks are staged: SACK_SPOTS (before the door, left of the door, right of the door), drawn once for each granary. The
+    tour names the drawn spot; no step or hint names a fixed place.
+  - Fair: tests/test_broken_harvest_rework.gd `_variety` walks every rich x crew choice and every spot with `NightVariety.fixed()`.
+    Each layout keeps the store, road and sacks routes open from 0:00. Doing nothing still loses in 115-150 s on each rich granary,
+    on each spot and with four carters. Twenty seeds reach every choice, and the gate's seeds 1-3 give three layouts.
+  - Today's layout ([0, 0, 0, 0, 0]: SW rich, one carter each, sacks before the doors) is what the counter tests force.
 
 ## Implementer rulings
 - Blight on a granary already rotting does not take ("IT IS ROTTING ALREADY"). THE GRAIN ROTS shows when the rot ends; BLIGHT - THE

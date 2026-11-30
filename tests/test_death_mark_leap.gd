@@ -6,6 +6,7 @@ extends RefCounted
 ## apart; one cast's lures are capped.
 
 const DM := preload("res://tests/test_death_twist_deathmark.gd")
+const RD := preload("res://tests/test_raise_dead.gd")
 const DT := 0.05
 const SCRIPT := "res://src/fx/death/death_mark.gd"
 
@@ -331,21 +332,64 @@ static func _two_casts(t) -> void:
 	DM._done(made)
 
 
-## A person carries one mark: a second cast on the marked takes the next one at the click, or no one.
+## A person carries one mark (the user's ruling, 2026-11-29): a cast whose nearest is already marked is refused -- the effect cast
+## directly marks no one, and the one beside him is not taken in his place.
 static func _one_mark(t) -> void:
 	var made := DM._setup()
 	DM._clear_town(made[0])
 	var spot := DM._spot(made)
 	var p := _put(made, 2, spot)
 	var fa: DeathMarkFx = FxTimeline.cast(load(SCRIPT), made[2], spot, {})
-	var fb: DeathMarkFx = FxTimeline.cast(load(SCRIPT), made[2], spot, {})
-	t.check(fa.marked == p and fb.marked == null and is_equal_approx(fb.duration, 1.0), "a second mark on the marked finds no one")
-	t.check(DeathMarkFx.target_at(made[4], spot) == null, "and the aim rings no one")
 	var q := _put(made, 3, spot + Vector2(0.5, 0.0))
-	t.check(DeathMarkFx.target_at(made[4], spot) == q, "with another at the click, the aim takes him")
+	t.check(fa.marked == p and DeathMarkFx.target_at(made[4], spot) == p and DeathMarkFx.refusal(made[4], spot) == "marked",
+		"the aim still names the marked one, and the cast is refused (%s)" % DeathMarkFx.refusal(made[4], spot))
+	var fb: DeathMarkFx = FxTimeline.cast(load(SCRIPT), made[2], spot, {})
+	t.check(fb.marked == null and is_equal_approx(fb.duration, 1.0) and not DeathMarkFx.is_marked(q), "cast anyway, it marks no one: not the one beside him")
+	t.check(DeathMarkFx.refusal(made[4], q.ground_pos + Vector2(0.3, 0.0)) == "", "a click nearest someone unmarked is not refused")
 	fa.free()
 	fb.free()
 	DM._done(made)
+	_refused(t)
+
+
+## Through Rules.cast(), as Mind Whisper's recast: a Death Mark on the marked spends no Might, starts no cooldown, casts nothing and
+## marks nobody; cast_refused says "marked" and refused_who names him.
+static func _refused(t) -> void:
+	var made := RD._setup()
+	RD._clear_all(made)
+	var crowd: Crowd = made[0]
+	var ctx: FxContext = made[5]
+	var spot := (made[2] as WalkGrid).nearest_walkable(TownLayout.MARKET_SQUARE.get_center())
+	var p: Person = crowd.citizens[2]
+	p.ground_pos = spot
+	p.mind = Person.Mind.CALM
+	var q: Person = crowd.citizens[3]
+	q.ground_pos = spot + Vector2(0.5, 0.0)
+	q.mind = Person.Mind.CALM
+	var rules := Rules.new().setup(PackedStringArray(["deathmark"]), null, made[1], made[3], made[0], made[6], MissionBook.last_judgement())
+	var made_fx: Array = []
+	rules.caster = func(sc: GDScript, g: Vector2, e: Dictionary) -> FxTimeline:
+		var fx := FxTimeline.cast(sc, ctx, g, e)
+		made_fx.append(fx)
+		return fx
+	rules.might = MightPool.make(6)
+	var refused: Array = []
+	rules.cast_refused.connect(func(slot: int, reason: String): refused.append([slot, reason]))
+	var first := rules.cast(0, spot, {})
+	var paid := rules.might.value
+	t.check(first != null and DeathMarkFx.is_marked(p) and is_equal_approx(rules.cooldown_left(0), 2.0) and paid < 6.0,
+		"(the first cast marks him, pays Might, and waits its 2 s)")
+	rules._cooldowns.fill(0.0)
+	first._process(1.0)  # past the cast's 0.8 s lock on the slots, still 3.5 s from its due
+	var again := rules.cast(0, spot, {})
+	t.check(again == null and refused == [[0, "marked"]] and rules.refused_who == p, "a recast on the marked is refused: \"marked\" (%s)" % [refused])
+	t.check(rules.cooldown_left(0) == 0.0 and is_equal_approx(rules.might.value, paid) and made_fx.size() == 1,
+		"no cooldown starts, no Might is spent, nothing is cast")
+	t.check(not DeathMarkFx.is_marked(q), "and the one beside him is not marked")
+	for fx in made_fx:
+		(fx as Node).free()
+	rules.free()
+	RD._done(made)
 
 
 ## One cast lures at most GAWKERS x LURE_ROUNDS times, all its bodies together.

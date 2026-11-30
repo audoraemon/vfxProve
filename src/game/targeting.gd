@@ -1433,7 +1433,8 @@ func _draw() -> void:
 		"deathmark":
 			var marked := DeathMarkFx.target_at(_crowd._field, _press)
 			if marked != null:
-				_ring(marked.ground_pos, 0.25, COL_MAD)
+				# One already marked is rung red: the cast would be refused (DeathMarkFx.refusal()).
+				_ring(marked.ground_pos, 0.25, COL_BAD if DeathMarkFx.is_marked(marked) else COL_MAD)
 		"guise":
 			# Who it would guise, each with Death's skull.
 			for p in CorpseGuiseFx.marked_at(_crowd._field, _press, float(_lv("guise", "MARK_R", CorpseGuiseFx.MARK_R)),

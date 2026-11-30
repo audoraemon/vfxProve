@@ -25,8 +25,9 @@ const B := preload("res://tools/dev/routes/tier1_b.gd")
 const RUIN_PATIENCE := 5.0
 ## Ruin: the seconds a visit has left when the bolt is cast at the door (SmiteFx.T_STRIKE 0.35 and a look's tenth over).
 const RUIN_DOOR := 0.45
-## Death: the street seconds a Death Mark needs (MARK_TIME 10 and a second over), and the pace a marked man walks at (DeathMarkFx.SLOW).
-const DEATH_STREET := 11.0
+## Death: the street seconds a Death Mark needs (its MARK_TIME and a second over: 5.5 since the Death Mark adjustment), and the pace a marked
+## man walks at (DeathMarkFx.SLOW).
+const DEATH_STREET := DeathMarkFx.MARK_TIME + 1.0
 ## Seconds with no cast after which a cast at the counting-house's door smokes the next collector out (the A policy's TAX_SMOKE_AFTER).
 const SMOKE_AFTER := 30.0
 ## Passage: how far beyond the wall's margin Skylift sets a collector down.

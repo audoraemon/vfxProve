@@ -23,6 +23,13 @@ hand-over), T1-R4 (tag COLLECTOR) and T1-R13 (Death Mark 2.0 s cooldown, 4.5 s t
   and Decree's margin grows from about 3 s to about 9 s.
 - TR-13 A collector already in the Treasury who dies there later is removed of nothing (no banner, no ledger change).
 - TR-12 The Tier 1 FLOW check (`game.gd:_flow_tier1`) accepts the board Tribute's unguarded collectors; that is one condition in this mission's own FLOW step.
+- TR-14 Night-to-night variety (T1-R14). `TributeDirector._plan()` makes one `NightVariety.of(crowd, "tax_collector")` stream (a test sets `variety` first).
+  It draws in this order: the quota from QUOTAS [45, 50, 55]; then, for each collector, the house he knocks first (any of his round's three) and the order of
+  the other two (REST_ORDERS). Each house keeps its own coin, and the hundred coin stay the same. The ledger takes the drawn quota, and the HUD row shows it.
+  Starts, houses and the Treasury do not vary. "The order of their rounds" is read as the order of each round's houses, since all three collectors set out at 0:00.
+  Fair by construction: a reordered round is only longer than the design's, which gives the god more time. tests/test_tribute_rework.gd walks every quota and
+  every order, with the town's hardest quota of 55: the same houses and coin, all three on their rounds at 0:00 to the drawn first door, and doing nothing
+  still loses before dawn. The goal, lose and brief name no number; they say "its quota".
 
 ## Implementer rulings (director)
 - B starts at (3.5, -8.0), not the design's (7, -8): that point snaps into a walled pocket with no path to any door in Aldermere. The nine houses are distinct and reached from the starts.

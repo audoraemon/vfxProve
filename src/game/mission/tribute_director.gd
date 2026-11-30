@@ -16,6 +16,11 @@ extends TaxCollectorDirector
 
 ## The coin the crown needs, how long a knock lasts (mission seconds), and the doorstep hush's radius (g; above Crowd.DOOM_WITNESS, so a doorstep kill is unseen).
 const QUOTA := 50
+## Night-to-night variety (T1-R14, TR-14): the quotas a night may draw (the crown's need, give or take a little: the HUD shows the drawn one),
+## and, per collector, the house he knocks first (any of his round's) and the order of the rest. Every choice is fair: a longer walk only gives
+## the god more time, and doing nothing still loses well before dawn (tests/test_tribute_rework.gd walks every choice).
+const QUOTAS := [45, 50, 55]
+const REST_ORDERS := [[0, 1], [1, 0]]
 const COLLECT := 8.0
 const KNOCK_R := 2.5
 ## Where each collector is set down at 0:00 (g): the counting-house's door, the north block, the east block by the barracks.
@@ -48,7 +53,12 @@ const B_SICK := "A COLLECTOR GOES HOME SICK"
 
 var starts: Array = STARTS
 var coins: Array = COINS
-## The coin ledger (quota QUOTA): one source per house, carriers keyed by the collector's index.
+## The night's variety stream (T1-R14): set before setup by a test (NightVariety.fixed), else drawn from the crowd's night seed in _plan().
+var variety: NightVariety = null
+## The quota tonight drew (QUOTAS), and each collector's drawn order as indices into his round as _plan() found it.
+var quota := QUOTA
+var round_orders: Array = []
+## The coin ledger (quota `quota`): one source per house, carriers keyed by the collector's index.
 var ledger := QuotaLedger.new(QUOTA)
 ## The doorstep rings: one per collector, held while he knocks.
 var _rings := QuietRings.new()
@@ -88,6 +98,10 @@ func _plan() -> void:
 	stop_label = "DEBTOR"
 	safe_label = TREASURY_LABEL
 	_start_pts.clear()
+	if variety == null:
+		variety = NightVariety.of(crowd, "tax_collector")
+	quota = int(variety.pick(QUOTAS))  # (draw order: the quota, then each collector's first house and the order of the rest)
+	round_orders.clear()
 	var taken: Array = []
 	for i in rounds.size():
 		var start := _walkable(_raw_start(i))
@@ -101,8 +115,26 @@ func _plan() -> void:
 				taken.append(h)
 				_coin_of[h.get_instance_id()] = _coin_for(i, j)
 			j += 1
+		stops = _drawn_order(stops)
 		var q := _add_quarry("COLLECTOR", 0.0, stops, 0)
 		q.scheduled = false
+
+
+## `stops` in tonight's order (T1-R14): the drawn first house, then the rest in the drawn order. Each house keeps its own coin. The draws are made
+## for a round of any length, so the stream's order never depends on the town.
+func _drawn_order(stops: Array[Structure]) -> Array[Structure]:
+	var idx: Array = range(stops.size())
+	var first := int(variety.pick(idx)) if not idx.is_empty() else -1
+	var rest: Array = idx.filter(func(k: int) -> bool: return k != first)
+	var flip: Array = variety.pick(REST_ORDERS)
+	if rest.size() == 2 and flip == REST_ORDERS[1]:
+		rest.reverse()
+	var order: Array = ([first] if first >= 0 else []) + rest
+	round_orders.append(order)
+	var out: Array[Structure] = []
+	for k: int in order:
+		out.append(stops[k])
+	return out
 
 
 ## Where collector `i` starts, before the grid's snap: his `starts` entry; a town whose rounds are its own and whose starts are not (the Capital) starts him at his first house.
@@ -143,7 +175,7 @@ func _begin() -> void:
 
 
 func _build_ledger() -> void:
-	ledger = QuotaLedger.new(QUOTA)
+	ledger = QuotaLedger.new(quota)
 	var n := 0
 	for q in quarries:
 		for j in q.stops.size():

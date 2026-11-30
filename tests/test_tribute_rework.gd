@@ -39,6 +39,7 @@ static func run(t) -> void:
 	_why_not(t)
 	_text(t)
 	_nothing_loses(t)
+	_variety(t)
 	_proofs(t)
 	_capital(t)
 	Person.view = views[0]
@@ -47,8 +48,14 @@ static func run(t) -> void:
 
 # ---------------------------------------------------------------- helpers
 
-static func _world() -> Dictionary:
-	return ClarityKit.world(TierBook.board("tax_collector"))
+## The identity layout (T1-R14 picks: quota 50, each round as the design orders it): the tests below that name a house or a number use it.
+const IDENTITY := [1, 0, 0, 0, 0, 0, 0]
+
+
+static func _world(picks: Array = IDENTITY) -> Dictionary:
+	var d := TributeDirector.new()
+	d.variety = NightVariety.fixed(picks, 0, "tax_collector")
+	return ClarityKit.world(TierBook.board("tax_collector"), d)
 
 
 static func _run(s: Dictionary, seconds: float, walk := true) -> void:
@@ -739,6 +746,103 @@ static func _nothing_loses(t) -> void:
 	t.check(rules.finished and not rules.won and d.ledger.lost() and d.ledger.secured >= 50 and rules.time_left > 0.0,
 		"doing nothing loses before dawn: %d coin secured with %.0f s left" % [d.ledger.secured, rules.time_left])
 	ClarityKit.done(s)
+
+
+# ---------------------------------------------------------------- night-to-night variety (T1-R14, TR-14)
+
+## The houses of each round, by where they stand (each world builds its own town), in the order the night walks them.
+static func _rounds_of(d: TributeDirector) -> Array:
+	var out := []
+	for q in d.quarries:
+		var ids := []
+		for h in q.stops:
+			ids.append(_key(h))
+		out.append(ids)
+	return out
+
+
+static func _key(h: Structure) -> String:
+	return str(h.center().snapped(Vector2(0.01, 0.01)))
+
+
+static func _variety(t) -> void:
+	# The text names no number: the quota is drawn, and the HUD shows the drawn one.
+	var m := TierBook.board("tax_collector")
+	var words := m.goal + " " + m.lose + " " + " ".join(m.brief)
+	var digits := false
+	for ch in words:
+		digits = digits or (ch >= "0" and ch <= "9")
+	t.check(not digits, "the goal, lose and brief name no number (%s)" % m.goal)
+	# The identity layout: the design's rounds in order, quota 50.
+	var s := _world()
+	var d: TributeDirector = s.d
+	var base := _rounds_of(d)
+	var coin_of := {}
+	for q in d.quarries:
+		for h in q.stops:
+			coin_of[_key(h)] = d.house_coin(h)
+	t.check(d.quota == 50 and d.ledger.quota == 50 and d.round_orders == [[0, 1, 2], [0, 1, 2], [0, 1, 2]], "the identity picks give quota 50 and the design's order")
+	ClarityKit.done(s)
+	# Every quota: the ledger and the HUD carry it.
+	for qi in TributeDirector.QUOTAS.size():
+		var picks := IDENTITY.duplicate()
+		picks[0] = qi
+		s = _world(picks)
+		d = s.d
+		var want: int = TributeDirector.QUOTAS[qi]
+		var hud := (s.rules as Rules).objectives[0].hud_text(s.rules)
+		t.check(d.ledger.quota == want and d.ledger.attainable() == 100 and hud.contains("/%d " % want), "quota %d drawn: the ledger and the HUD carry it (%s)" % [want, hud])
+		_run(s, 200.0)
+		t.check((s.rules as Rules).finished and not (s.rules as Rules).won and d.ledger.secured >= want,
+			"quota %d: doing nothing loses before dawn (%d secured, %.0f s left)" % [want, d.ledger.secured, (s.rules as Rules).time_left])
+		ClarityKit.done(s)
+	# Every round order (each collector's first house, then the rest either way), with the quota hardest for the town to meet: the same houses and coin, all three
+	# on their way at 0:00 to the drawn first door, and doing nothing still loses before dawn.
+	var hard := TributeDirector.QUOTAS.find(TributeDirector.QUOTAS.max())
+	for first in 3:
+		for flip in 2:
+			var picks := [hard, first, flip, first, flip, first, flip]
+			s = _world(picks)
+			d = s.d
+			var rules: Rules = s.rules
+			var got := _rounds_of(d)
+			var same := true
+			var coin_ok := d.ledger.attainable() == 100
+			for i in 3:
+				var a: Array = got[i].duplicate()
+				var b: Array = base[i].duplicate()
+				a.sort()
+				b.sort()
+				same = same and a == b and got[i][0] == base[i][first]
+				for h in d.quarries[i].stops:
+					coin_ok = coin_ok and d.house_coin(h) == int(coin_of.get(_key(h), -1))
+			t.check(same and coin_ok, "order %d/%d: each round keeps its houses and their coin, and starts at the drawn house" % [first, flip])
+			_run(s, 1.0)
+			var out := true
+			for q in d.quarries:
+				out = out and q.state == State.WALKING and d.on_round(q) and q.target.goal().distance_to(q.stop_doors[0]) < 0.6
+			t.check(out, "order %d/%d: all three are on their rounds at 0:00, each to his drawn first door" % [first, flip])
+			_run(s, 199.0)
+			t.check(rules.finished and not rules.won and d.ledger.lost(),
+				"order %d/%d, quota %d: doing nothing loses before dawn (%d secured, %.0f s left)" % [first, flip, d.ledger.quota, d.ledger.secured, rules.time_left])
+			ClarityKit.done(s)
+	# The stream: a seed always gives the same night, and seeds spread over the choices.
+	var seen := {}
+	var quotas := {}
+	for n in [1, 2, 3, 4, 5, 6]:
+		var a := TributeDirector.new()
+		a.variety = NightVariety.seeded(n, "tax_collector")
+		s = ClarityKit.world(TierBook.board("tax_collector"), a)
+		var key := "%d %s" % [a.quota, a.round_orders]
+		ClarityKit.done(s)
+		var b := TributeDirector.new()
+		b.variety = NightVariety.seeded(n, "tax_collector")
+		s = ClarityKit.world(TierBook.board("tax_collector"), b)
+		t.check("%d %s" % [b.quota, b.round_orders] == key, "seed %d gives the same night twice (%s)" % [n, key])
+		ClarityKit.done(s)
+		seen[key] = true
+		quotas[a.quota] = true
+	t.check(seen.size() >= 4 and quotas.size() >= 2, "six seeds give %d layouts and %d quotas" % [seen.size(), quotas.size()])
 
 
 # ---------------------------------------------------------------- the verbs each board line names (ClarityKit)

@@ -7,56 +7,56 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release\n**12** in progress · **30** to do · **193** done\n**10** active branches besides Develop-Main\n\n**Since the last update** (<t:1795937948:f>)\n• New: Suspicion Calm: the town settles, size and hearing count (in progress)",
+     "description": "**v0.12** is the latest release\n**12** in progress · **30** to do · **194** done\n**11** active branches besides Develop-Main\n\n**Since the last update** (<t:1796013052:f>)\n• New: Death Mark: 2 s cooldown, 4.5 s death, the mark passes on",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-11-29T14:39:08+07:00"
+     "timestamp": "2026-11-30T11:30:52+07:00"
     },
     {
      "title": "feat/t1-lamb",
-     "description": "26 commits not in Develop-Main · last commit today · local only\n> tune: Lamb board patrols worked within 8 u of the first meeting\n\n_No Ledger task points at this branch._",
+     "description": "27 commits not in Develop-Main · last commit today · local only\n> dev: Lost Lamb board refs (21 rows) and the rework's rulings doc (L-R1..L-R24)\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/t1-harvest",
-     "description": "25 commits not in Develop-Main · last commit today · local only\n> fix: the board why-not stays silent on a spoiled granary's orphan carter (his last sacks may still be lost), and the belllies note says why it is sil…\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
-    {
-     "title": "feat/t1-tribute",
-     "description": "24 commits not in Develop-Main · last commit today · local only\n> fix: a death in the Treasury after securing banners nothing; Capital board night test; Tribute rulings doc\n\n_No Ledger task points at this branch._",
+     "description": "26 commits not in Develop-Main · last commit today · local only\n> test: the Harvest rework's world clears Person.view (a Battlefield suite before it left its camera rect, stalling off-screen carters); docs: the Harv…\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/t1-prayers",
-     "description": "22 commits not in Develop-Main · last commit today · local only\n> fix: a poor man gawking by the well by himself is not brought, never reported (First Prayers board)\n\n_No Ledger task points at this branch._",
+     "description": "25 commits not in Develop-Main · last commit today · local only\n> test: First Prayers board rows recorded (21) and the rework's rulings doc (Tier 1 rework)\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "feat/t1-tribute",
+     "description": "22 commits not in Develop-Main · last commit today · local only\n> chore: test_god_t1_helpers.gd.uid\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/suspicion-calm",
-     "description": "1 commit not in Develop-Main · last commit today · local only\n> feat: Suspicion Calm: the town settles sooner, great casts count more, a cast only heard counts half\n\n**In progress** (1)\n• Suspicion Calm: the town settles, size and hearing count",
+     "description": "3 commits not in Develop-Main · last commit today\n> test: re-record the 26 references Suspicion Calm moves\n\n**In progress** (1)\n• Suspicion Calm: the town settles, size and hearing count",
+     "color": 5016537
+    },
+    {
+     "title": "fix/flow-warning-prepare",
+     "description": "1 commit not in Develop-Main · last commit yesterday · local only\n> fix: FLOW's waits do not count a frame the machine froze\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/wish-clarity",
-     "description": "3 commits not in Develop-Main · last commit 2 days ago · local only\n> test: re-record the 70 references the fair-life merge moves on the Veil landing\n\n_No Ledger task points at this branch._",
+     "description": "3 commits not in Develop-Main · last commit 3 days ago · local only\n> test: re-record the 70 references the fair-life merge moves on the Veil landing\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/god-progression",
-     "description": "merged into Develop-Main · last commit 12 days ago\n> test: the walker also credits Borrowed Life's kills\n\n**To do** (5)\n• First Prayers x Passage and x Decree idle over the bar — **needs you**\n• Play the new Tier 1 routes by hand — **needs you**\n• Short Tier 1 wins reported: are these too quick? — **needs you**\n• Capital per-type Tier 1 rows: 22 of 30 pass — **needs you**\n• Level tables, batch 1: five levels and the level-5 twist — **needs you**",
+     "description": "merged into Develop-Main · last commit 13 days ago\n> test: the walker also credits Borrowed Life's kills\n\n**To do** (5)\n• First Prayers x Passage and x Decree idle over the bar — **needs you**\n• Play the new Tier 1 routes by hand — **needs you**\n• Short Tier 1 wins reported: are these too quick? — **needs you**\n• Capital per-type Tier 1 rows: 22 of 30 pass — **needs you**\n• Level tables, batch 1: five levels and the level-5 twist — **needs you**",
      "color": 7041664
     },
     {
      "title": "god/dominion-t3-old",
-     "description": "2 commits not in Develop-Main · last commit 23 days ago · local only\n> feat: Dominion's Tier 3 -- Clear Mind and Saint or Sinner\n\n_No Ledger task points at this branch._",
-     "color": 7041664
-    },
-    {
-     "title": "fix/evac-recalm",
-     "description": "1 commit not in Develop-Main · last commit 51 days ago · local only\n> fix: citizens who drop back to calm during an evacuation flee again\n\n**In progress** (1)\n• Fix: citizens who drop back to calm during an evacuation flee again — **needs you** _(quiet since 10-09)_",
+     "description": "2 commits not in Develop-Main · last commit 24 days ago · local only\n> feat: Dominion's Tier 3 -- Clear Mind and Saint or Sinner\n\n_No Ledger task points at this branch._",
      "color": 7041664
     }
    ]
@@ -67,18 +67,23 @@
    },
    "embeds": [
     {
+     "title": "fix/evac-recalm",
+     "description": "1 commit not in Develop-Main · last commit 52 days ago · local only\n> fix: citizens who drop back to calm during an evacuation flee again\n\n**In progress** (1)\n• Fix: citizens who drop back to calm during an evacuation flee again — **needs you** _(quiet since 10-09)_",
+     "color": 7041664
+    },
+    {
      "title": "feat/capital-city",
-     "description": "merged into Develop-Main · last commit 51 days ago\n> docs: capital summary after polish 3\n\n**In progress** (1)\n• The capital: second, larger city — **needs you** _(quiet since 10-09)_",
+     "description": "merged into Develop-Main · last commit 52 days ago\n> docs: capital summary after polish 3\n\n**In progress** (1)\n• The capital: second, larger city — **needs you** _(quiet since 10-09)_",
      "color": 7041664
     },
     {
      "title": "feat/Develop-Main",
-     "description": "Main line · last commit 2026-11-28\n> feat: menu sounds take the god theme (bell glints, harp pluck, temple bowl in D minor)\n\n**In progress** (9)\n• Walkers stuck in alleys (hounds, pets, people) — **needs you** _(quiet since 11-10)_\n• Dominion Tier III and IV (seven powers) — **needs you** _(quiet since 10-04)_\n• Voice of God and Divine Schism (Tier 5 Dominion) — **needs you** _(quiet since 10-03)_\n• Madness Bloom (new power) — **needs you** _(quiet since 10-03)_\n• Divine Congregation (new power) — **needs you** _(quiet since 10-03)_\n• Mirrorfold Passage (new power) — **needs you** _(quiet since 10-03)_\n• Light of Solaris (new power) — **needs you** _(quiet since 10-03)_\n• Move work to the new laptop (BURIN_NITRO) — **needs you** _(quiet since 10-03)_\n• Death's Path: winnable Tier 1 (Spoiled Harvest, The Warning) + Death Mark tune\n\n**To do** (25)\n• Playtest v0.12: Tier 1 in the Capital — **needs you**\n• Playtest v0.11.2 (and listen) — **needs you**\n• Playtest v0.11.1 — **needs you**\n• Natural sound: listen, and the steps only you can do — **needs you**\n• v0.10 decisions for you (a)-(i) — **needs you**\n• Judge the ComfyUI cottage drafts; decide local drafts vs PixelLab generate — **needs you**\n• Playtest v0.07.1: Pestilence and Silent Doom — **needs you**\n• VFX branch conflicts with Develop-Main (person.gd) — **needs you**\n• Playtest the v0.08 loadout model (M2) — **needs you**\n• Playtest v0.08: The Warning and the loadout — **needs you**\n• Playtest v0.09: The Long Night — **needs you**\n• Decide: v0.09.1 follow-ups — **needs you**\n• Gaze banner understates rise from multi-death strikes\n• Soldier duties: frame-rate bench on a quiet machine\n• Fix Sermon B (Capital) at 0/3 scripted wins\n• Covered-outline: win back the 12-17% fps\n• Bake the whole UI font into one bitmap atlas (win back ~3-6% fps)\n• Re-roll people clips (after PixelLab refill)\n• Enemy heroes and defenses that fight back\n• Elemental combos and building materials\n• More maps and civilization ages\n• World map, progression and upgrades\n• More town responses\n• More abilities: Dread, Mire, Veil of Silence, False Omen, Gorgon's Gaze, Soul Harvest\n• Profile and cache the HUD keepout (v0.11 frame cost)",
+     "description": "Main line · last commit 2026-11-30\n> docs: Death Mark adjustment -- Relic B 1/3 accepted by the user\n\n**In progress** (9)\n• Walkers stuck in alleys (hounds, pets, people) — **needs you** _(quiet since 11-10)_\n• Dominion Tier III and IV (seven powers) — **needs you** _(quiet since 10-04)_\n• Voice of God and Divine Schism (Tier 5 Dominion) — **needs you** _(quiet since 10-03)_\n• Madness Bloom (new power) — **needs you** _(quiet since 10-03)_\n• Divine Congregation (new power) — **needs you** _(quiet since 10-03)_\n• Mirrorfold Passage (new power) — **needs you** _(quiet since 10-03)_\n• Light of Solaris (new power) — **needs you** _(quiet since 10-03)_\n• Move work to the new laptop (BURIN_NITRO) — **needs you** _(quiet since 10-03)_\n• Death's Path: winnable Tier 1 (Spoiled Harvest, The Warning) + Death Mark tune\n\n**To do** (25)\n• Playtest v0.12: Tier 1 in the Capital — **needs you**\n• Playtest v0.11.2 (and listen) — **needs you**\n• Playtest v0.11.1 — **needs you**\n• Natural sound: listen, and the steps only you can do — **needs you**\n• v0.10 decisions for you (a)-(i) — **needs you**\n• Judge the ComfyUI cottage drafts; decide local drafts vs PixelLab generate — **needs you**\n• Playtest v0.07.1: Pestilence and Silent Doom — **needs you**\n• VFX branch conflicts with Develop-Main (person.gd) — **needs you**\n• Playtest the v0.08 loadout model (M2) — **needs you**\n• Playtest v0.08: The Warning and the loadout — **needs you**\n• Playtest v0.09: The Long Night — **needs you**\n• Decide: v0.09.1 follow-ups — **needs you**\n• Gaze banner understates rise from multi-death strikes\n• Soldier duties: frame-rate bench on a quiet machine\n• Fix Sermon B (Capital) at 0/3 scripted wins\n• Covered-outline: win back the 12-17% fps\n• Bake the whole UI font into one bitmap atlas (win back ~3-6% fps)\n• Re-roll people clips (after PixelLab refill)\n• Enemy heroes and defenses that fight back\n• Elemental combos and building materials\n• More maps and civilization ages\n• World map, progression and upgrades\n• More town responses\n• More abilities: Dread, Mire, Veil of Silence, False Omen, Gorgon's Gaze, Soul Harvest\n• Profile and cache the HUD keepout (v0.11 frame cost)",
      "color": 3908956
     },
     {
      "title": "Recently done",
-     "description": "• Tier 1 rework: shared groundwork _(11-29)_\n• Menu sounds: modern and god-themed _(11-29)_\n• Tier 1 rework: designs for the other four missions _(11-28)_\n• Play test The Warning rework _(11-28)_\n• Mission rework: The Warning _(11-28)_\n• Wish clarity: how to grant each wish _(11-28)_\n• Skill Tree panel fixes (Discord bug: level text out of place) _(11-28)_\n• Veil frame-rate bench on a quiet machine _(11-28)_",
+     "description": "• Death Mark: 2 s cooldown, 4.5 s death, the mark passes on _(11-30)_\n• Tier 1 rework: shared groundwork _(11-29)_\n• Menu sounds: modern and god-themed _(11-29)_\n• Tier 1 rework: designs for the other four missions _(11-28)_\n• Play test The Warning rework _(11-28)_\n• Mission rework: The Warning _(11-28)_\n• Wish clarity: how to grant each wish _(11-28)_\n• Skill Tree panel fixes (Discord bug: level text out of place) _(11-28)_",
      "color": 10185686
     }
    ]

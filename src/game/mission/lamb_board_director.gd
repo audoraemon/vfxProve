@@ -60,6 +60,13 @@ const SEIZER_LOST := 6.0
 const BACK_OFF := 3.0
 const SET_DOWN := 3.0
 const INDOOR_MAX := 20.0
+## Where he may hide at 0:00 in Aldermere (L-R25), each with its words for the tour: picked by the night's own seed, so it varies between nights and
+## a scripted night (a fixed seed) stays exact. Each is as far from the Side Gate and the Temple as the old fountain and keeps START_CLEAR of every patrol.
+const STARTS := [Vector2(11.4, -10.0), Vector2(5.75, -11.25), Vector2(14.0, -12.0)]
+const START_NAMES := ["the north-east fountain", "the lane north of the Temple", "the north-east corner"]
+const START_SALT := 0x1A3B
+## A test may pin the start (an index into STARTS); -1 lets the night's seed pick it.
+static var start_pick := -1
 ## Where the acolyte is, for the tags and the hint.
 enum State { HIDING, SETTING_OUT, HALTED, HIDDEN_IN_DOOR, BOLTING, GUIDED, SEIZED }
 
@@ -117,6 +124,8 @@ var _search_left := SEARCH_EACH
 var _legs: Array[float] = []
 var _inv_pursuing := false
 var _inv_retarget := 0.0
+## The seizer whose pace is held to the acolyte's on the march back (L-R27), so the two walk together and the march's count is what the player sees.
+var _paced: Person = null
 
 
 ## The Lamb's places, with the board's: no timers (L-R4), the Side Gate's warden, the east patrol.
@@ -125,6 +134,13 @@ func _plan() -> void:
 	watch_changes = false
 	hunt_at = -1.0
 	var own: Dictionary = BOARD_TOWNS.get(City.current().id(), {})
+	if charge_start == LostLambDirector.START and own.is_empty():
+		# (Aldermere's hiding places, L-R25; a town whose overrides set its own start keeps it)
+		var k := _start_pin()
+		if k < 0:
+			k = posmod(hash(crowd._rng.seed) ^ START_SALT, STARTS.size())
+		charge_start = STARTS[k]
+		hideout_name = START_NAMES[k]
 	if not own.is_empty() and side_mouth == SIDE_MOUTH:
 		# (a town's own Side Gate, unless its overrides already set one: the names are LAMB_BOARD_TOWN_VARS)
 		side_mouth = own["side_mouth"]
@@ -137,6 +153,16 @@ func _plan() -> void:
 	for at: Vector2 in east_beat:
 		line.append(_walkable(at))
 	beats.append(line)
+
+
+## The pinned start (an index into STARTS), else -1: `start_pick`, or a dev run's `--lamb-start=N` (default off: never on a player's command line).
+static func _start_pin() -> int:
+	if start_pick >= 0:
+		return mini(start_pick, STARTS.size() - 1)
+	for a: String in OS.get_cmdline_user_args():
+		if a.begins_with("--lamb-start="):
+			return clampi(int(a.trim_prefix("--lamb-start=")), 0, STARTS.size() - 1)
+	return -1
 
 
 ## The board's acolyte never bolts by the clock (L-R4): LostLambDirector's event is left off.
@@ -273,6 +299,8 @@ func _exit_reached(c: Charge) -> bool:
 
 ## Every frame: strays off the map, the dreaming, the investigator; then the Lamb's and the Escort's step.
 func step(delta: float) -> void:
+	if _paced != null and (not held or seizer != _paced):
+		_unpace_march()
 	if not charges.is_empty() and not _all_resolved():
 		send_off_watchers(_strays())
 		_note_dreams()
@@ -355,6 +383,24 @@ func _seize(c: Charge, by: Person) -> void:
 	_detour = PackedVector2Array()
 	_guided_left = 0.0
 	super(c, by)
+	_pace_march()
+
+
+## The seizer walks the acolyte back at the acolyte's own pace (L-R27): the march is no faster than he walks, and its count reads true.
+func _pace_march() -> void:
+	_unpace_march()
+	if not _alive(seizer) or not _alive(charge):
+		return
+	var s := seizer as Person
+	var full := maxf(s.walk_speed / maxf(s.pace_hold(), 0.05), 0.05)
+	_paced = s
+	s.hold_pace(get_instance_id(), clampf(charge.walk_speed / full, 0.05, 1.0))
+
+
+func _unpace_march() -> void:
+	if _paced != null and is_instance_valid(_paced):
+		_paced.free_pace(get_instance_id())
+	_paced = null
 
 
 ## Held: a seizer sent off the map (set down outside the walls, P4) or set down more than SEIZER_LOST from him (a banish inside the walls) has lost him:
@@ -395,6 +441,10 @@ func _step_free(c: Charge) -> void:
 	var p := c.man as Person
 	if p.inside:
 		_step_inside(c)
+		return
+	if Walls.outside(p.ground_pos) and _way_near(p.ground_pos) < 0 and _seen_by(c) == null:
+		# Set down outside the walls away from every way (only a lift puts him there): he is out of the town, and the night is won at once (L-R26).
+		_escape(c)
 		return
 	if _exit_reached(c):
 		# At a way's out: out only while that way is CLEAR. At a WATCHED way a soldier who sees him there seizes him, and so does its nearest watcher
@@ -794,6 +844,18 @@ func _start_bolt(say: bool) -> void:
 	for i in ways.size():
 		all.append(i)
 	var clear := clear_ways()
+	if clear.is_empty() and not charge.inside:
+		# Both gates watched: a run would end in a soldier's hands at the gate, so he makes for a doorway near him instead, as the player sees him do;
+		# the investigator must find that door (L-R27). With none in reach he runs as before.
+		if state == State.HIDDEN_IN_DOOR:
+			return  # on his way to a doorway already
+		var was := state
+		_hide(_first())
+		if state == State.HIDDEN_IN_DOOR:
+			if say:
+				rules.banner.emit("HE RUNS TO HIDE")
+			return
+		state = was
 	_bolt_way = _nearest_way(charge.ground_pos, clear if not clear.is_empty() else all)
 	target = _bolt_way
 	bolting = true
@@ -983,7 +1045,8 @@ func tags() -> Array[MapTag]:
 		var clear := way_clear(i)
 		out.append(MapTag.place(ways[i].out, MARK_CLEAR if clear else MARK_WATCHED, ways[i].label + (" - CLEAR" if clear else " - WATCHED"), 0.0, true))
 	if held and _alive(seizer):
-		out.append(MapTag.person((seizer as Person), MARK_WATCHED, "TAKING HIM BACK", true))
+		var back := march_eta(charges[0])
+		out.append(MapTag.person((seizer as Person), MARK_WATCHED, "TAKING HIM BACK" if back == INF else "TAKING HIM BACK - AT THE TEMPLE IN %s" % UiTheme.clock(back), true))
 		out.append(MapTag.place(return_to, MARK_WATCHED, return_label))
 	if _inv_after_him() and investigator != seizer and not investigator.inside:
 		var eta := catch_eta() if _inv_pursuing else find_eta()
@@ -1036,6 +1099,9 @@ func hint_seconds() -> float:
 			return e if e < INF else 0.0
 		"pursued":
 			var e := catch_eta() if _inv_after_him() else INF
+			return e if e < INF else 0.0
+		"seized":
+			var e := march_eta(charges[0])
 			return e if e < INF else 0.0
 	return 0.0
 

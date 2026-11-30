@@ -21,5 +21,5 @@ const LINES := {
 	"lost_lamb.fleeing": "He runs for the gate. Kill, hold, banish or lure the soldiers (red) on his road.",
 	"lost_lamb.pursued": "The investigator (red) catches him in {n} s. Kill, seal or banish him, or lead him away.",
 	"lost_lamb.guided": "He waits where you left him. Lead or banish him to a clear gate, or kill or hold the soldiers (red) near.",
-	"lost_lamb.seized": "He is caught. Kill, hold or confuse the soldier taking him (red) before the Temple.",
+	"lost_lamb.seized": "He is caught: at the Temple in {n} s. Kill, hold or confuse the soldier taking him (red).",
 }

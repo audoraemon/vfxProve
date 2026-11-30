@@ -33,6 +33,9 @@ static func run(t) -> void:
 	_detour_road(t)
 	_bolt(t)
 	_no_clock_bolt(t)
+	_lifted_out(t)
+	_starts(t)
+	_march(t)
 	_guidance(t)
 	_banish_out(t)
 	_banish_watched(t)
@@ -698,7 +701,8 @@ static func _detour_road(t) -> void:
 
 # --- the bolt ----------------------------------------------------------------------------------------------------------------------------
 
-## A death within BOLT_REACH makes him bolt for the nearest CLEAR way, else the nearer way, said in his tag; no timer.
+## A death within BOLT_REACH makes him bolt for the nearest CLEAR way, said in his tag; no timer. With both ways watched he runs to a doorway near him
+## instead (L-R27): a run would end in a soldier's hands at the gate.
 static func _bolt(t) -> void:
 	var s := _world()
 	var d: LambBoardDirector = s.d
@@ -709,14 +713,15 @@ static func _bolt(t) -> void:
 			break
 	Kit.arrive(victim, d.charge.ground_pos + Vector2(3.0, 0.0))
 	ClarityKit.apply(s, "kill", victim)
-	t.check(d.bolting and d.state == LambBoardDirector.State.BOLTING and (s.banners as Array).any(func(b: String) -> bool: return b.begins_with("HE BOLTS FOR THE")),
-		"a death within 6 makes him bolt (%s)" % [(s.banners as Array)])
+	t.check(not d.bolting and d.state == LambBoardDirector.State.HIDDEN_IN_DOOR and d._hide_house != null and "HE RUNS TO HIDE" in (s.banners as Array),
+		"a death within 6 with both ways watched: he runs to hide, not for a watched gate (%s)" % [(s.banners as Array)])
 	var tag := ""
 	for m in d.tags():
 		if m.label.begins_with("ACOLYTE"):
 			tag = m.label
-	t.check(tag.begins_with("ACOLYTE - RUNS FOR THE ") and d.target == d._bolt_way and d._bolt_way == d._nearest_way(d.charge.ground_pos, [0, 1]),
-		"with both ways watched he runs for the nearer (%s)" % tag)
+	t.check(tag == "ACOLYTE - HIDES", "and his tag says so (%s)" % tag)
+	d._start_bolt(true)
+	t.check(d.state == LambBoardDirector.State.HIDDEN_IN_DOOR and d._door_for == 0.0 or d._door_for > 0.0, "a second fright on his way there keeps the same doorway")
 	ClarityKit.done(s)
 	# A clear way beats a nearer watched one.
 	s = _world()
@@ -727,6 +732,69 @@ static func _bolt(t) -> void:
 	_run(s, 0.3)
 	d._start_bolt(true)
 	t.check(d.bolting and d._bolt_way in d.clear_ways(), "he bolts for a CLEAR way")
+	ClarityKit.done(s)
+
+
+## Set down outside the walls, away from every way's out (only a lift puts him there), he is out and the night is won at once (L-R26).
+static func _lifted_out(t) -> void:
+	var s := _world()
+	var d: LambBoardDirector = s.d
+	_blind_but(d)
+	var grid: WalkGrid = (s.crowd as Crowd)._grid
+	var spot := Vector2.INF
+	for r: float in [3.0, 4.0, 5.0, 6.0]:
+		for i in 24:
+			var g: Vector2 = d.ways[SIDE].out + Vector2.from_angle(TAU * float(i) / 24.0) * r
+			if Walls.outside(g) and grid.walkable(g) and d._way_near(g) < 0:
+				spot = g
+				break
+		if spot != Vector2.INF:
+			break
+	t.check(spot != Vector2.INF, "a walkable spot outside the walls, away from both outs")
+	Kit.arrive(d.charge, spot)
+	_run(s, 0.6, false)
+	t.check(d.escaped and (s.rules as Rules).finished and (s.rules as Rules).won, "lifted outside the walls (both gates watched) he is out at once")
+	ClarityKit.done(s)
+
+
+## His start (L-R25): each of STARTS, pinned, sets him there unseen with both gates WATCHED at 0:00; unpinned, the night's seed picks one of them.
+static func _starts(t) -> void:
+	for k in LambBoardDirector.STARTS.size():
+		LambBoardDirector.start_pick = k
+		var s := _world()
+		var d: LambBoardDirector = s.d
+		var at: Vector2 = LambBoardDirector.STARTS[k]
+		t.check(d.charge_start == at and d.hideout_name == LambBoardDirector.START_NAMES[k] and d.charge.ground_pos.distance_to(at) < 1.5,
+			"start %d: he hides at %s (%s)" % [k, at, d.charge.ground_pos])
+		t.check(d._seen_by(d.charges[0]) == null and d.clear_ways().is_empty() and d.hint_phase() == "hidden",
+			"start %d: unseen, both gates WATCHED, hidden at 0:00" % k)
+		ClarityKit.done(s)
+	LambBoardDirector.start_pick = -1
+	var s2 := _world()
+	var d2: LambBoardDirector = s2.d
+	t.check(LambBoardDirector.STARTS.has(d2.charge_start), "unpinned, the night's seed picks one of the starts (%s)" % d2.charge_start)
+	ClarityKit.done(s2)
+
+
+## Seized, he is marched back at his own pace, with the count on the seizer's tag and in the hint (L-R27).
+static func _march(t) -> void:
+	var s := _world()
+	var d: LambBoardDirector = s.d
+	var by := d.investigator as Person
+	Kit.arrive(by, d.charge.ground_pos + Vector2(1.0, 0.0))
+	d._seize(d.charges[0], by)
+	_run(s, 0.5)
+	t.check(d._paced == by and absf(by.walk_speed - d.charge.walk_speed) < 0.05,
+		"the seizer walks at the acolyte's pace (%.2f vs %.2f)" % [by.walk_speed, d.charge.walk_speed])
+	var label := ""
+	for m in d.tags():
+		if m.label.begins_with("TAKING HIM BACK"):
+			label = m.label
+	t.check(label.begins_with("TAKING HIM BACK - AT THE TEMPLE IN ") and d.hint_phase() == "seized" and d.hint_seconds() > 0.0,
+		"the march has its count: the tag (%s) and the hint (%.0f s)" % [label, d.hint_seconds()])
+	ClarityKit.apply(s, "kill", by)
+	_run(s, 0.5)
+	t.check(d._paced == null and not d.held, "the seizer killed, nobody's pace is held")
 	ClarityKit.done(s)
 
 

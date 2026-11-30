@@ -83,3 +83,13 @@ and 3 lose at dawn (300 s), with too few believers: only one afraid is taken, be
 | Passage | 3/3 | 53 s | 29 s |
 | Decree | 3/3 | 44 s | 23 s |
 | Dominion | 3/3 | 71 s | 30 s |
+
+## The old well shrine's sprite (the user's play-test request, 2026-11-30)
+- P-A1 The shrine draws `gpt_well_shrine`: a sealed stone well house with a slate hip roof and a barred plank door. The user chose it from
+  two Codex CLI paintings (`concepts/GPT/well_shrine_sheet_v1.png`, blockout `13_well_shrine`). It was converted by `gpt_convert.py`,
+  with grow 0.8333 to fit its plinth to the shrine's 0.4 footprint (41 x 56 px, outline 0.070, 37 colours).
+- P-A2 It is visual only. `SpriteArt._prayers_shrine` serves it for role `well_shrine` alone (the Capital's First Prayers too), and
+  Broken Lanterns' posts keep their drawn post. The structure's footprint, height and the door spot are unchanged, so the guards' sight
+  of the door ("only guards see the door") is the same. The painted door faces the lit left side, where the DOOR tag stands.
+- P-A3 The set is in `CapitalPlots.SETS` (its blockout footprint and height) and `UNUSED` (never a plot), with a `BuildingTypes` row
+  (SHRINE, 40 hp, like the wayside cross).

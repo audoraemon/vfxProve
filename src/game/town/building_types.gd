@@ -104,6 +104,7 @@ const TYPES := {
 	&"gpt_washhouse": [K.HOUSE, 50.0, false, false, true, false],
 	&"gpt_watchtower": [K.KEEP, 140.0, false, false, false, false],
 	&"gpt_waysidecross": [K.SHRINE, 40.0, false, false, false, false],
+	&"gpt_well_shrine": [K.SHRINE, 40.0, false, false, false, false],
 	&"gpt_weavers": [K.HOUSE, 60.0, false, false, true, true],
 	&"gpt_weighhouse": [K.HOUSE, 70.0, false, false, true, true],
 }

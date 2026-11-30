@@ -144,5 +144,6 @@
 	"gpt_districtgate": {"size": [138, 128], "footprint": [1.6, 2.1], "anchor": [61, 117], "height": 51, "seed": 149, "kind": "HOUSE", "role": "showcase", "tag": ""},
 	"gpt_milestone": {"size": [24, 34], "footprint": [0.224, 0.179], "anchor": [12, 23], "height": 12, "seed": 150, "kind": "HOUSE", "role": "showcase", "tag": ""},
 	"gpt_waysidecross": {"size": [38, 74], "footprint": [0.448, 0.448], "anchor": [19, 63], "height": 48, "seed": 151, "kind": "HOUSE", "role": "showcase", "tag": ""},
-	"gpt_alleysteps": {"size": [77, 81], "footprint": [0.9, 1.0], "anchor": [37, 70], "height": 32, "seed": 152, "kind": "HOUSE", "role": "showcase", "tag": ""}
+	"gpt_alleysteps": {"size": [77, 81], "footprint": [0.9, 1.0], "anchor": [37, 70], "height": 32, "seed": 152, "kind": "HOUSE", "role": "showcase", "tag": ""},
+	"gpt_well_shrine": {"size": [41, 56], "footprint": [0.4, 0.4], "anchor": [20, 45], "height": 34, "seed": 153, "kind": "HOUSE", "role": "showcase", "tag": ""}
 }

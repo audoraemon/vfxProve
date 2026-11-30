@@ -67,7 +67,7 @@ sessions in their own worktrees and merge back without conflicts.
   - `func step(dt: float) -> void`: polls at 4 Hz (`HZ := 4.0`) and records deaths and escapes. Escapes come from `crowd.escaped`; deaths from `is_alive()` or invalid refs. A person who died in this mission is recorded on their house.
 - `class_name HouseLife extends Node2D`
   - `static var on := true`, `static var rest_indoors := true`, `static var moving := true`
-  - Constants used by later tasks: `REST_INSIDE := 0.6`, `FEAR_REACH := 6.0`, `FEAR_DARK := Vector2(1.5, 3.0)`, `FEAR_CANDLE := 2.0`, `FEAR_RETURN_STEP := 0.5`, `DOOR_OPEN := 0.6`, `DAY_WINDOW := 0.35`, `CATHEDRAL_FULL := 0.75`, `SHADOW_EVERY := Vector2(6.0, 12.0)`, `DUST_EVERY := Vector2(1.5, 2.5)`
+  - Constants used by later tasks: `REST_INSIDE := 0.6`, `FEAR_REACH := 6.0`, `FEAR_DARK := Vector2(1.5, 3.0)`, `FEAR_CANDLE := 2.0`, `FEAR_RETURN_STEP := 0.5`, `DOOR_OPEN := 0.6`, `DAY_WINDOW := 0.35`, `CATHEDRAL_FULL := 0.75`, `SHADOW_EVERY := Vector2(6.0, 12.0)`, `DUST_EVERY := Vector2(1.5, 2.5)`, `REST_COLLAPSE_KILLS := true`
   - `var registry: HouseRegistry`
 - `Structure` fields (spec 6). The default `-1` means "as today", and CURRENT never sets them:
   - `var house_lit := -1`: windows lit, by slot.
@@ -140,7 +140,7 @@ alarm and collapse only, if the existing shelter paths cannot be reused), `tests
 **Interfaces:**
 - Consumes `HouseLife.rest_indoors`, `HouseLife.REST_INSIDE`, `crowd.houses.house_of(p)`, `crowd.houses.door_point(s)` and `NightRules.eligible(p, reserved, director)`.
 - Produces `Person.rest_indoors` true while resting inside. This sets `inside = true`, `visible = false` and removes the person from the field. It never sets `night_indoors`.
-- Add `const REST_COLLAPSE_KILLS := true` in `house_life.gd`. That file belongs to Task 1, so add the constant in this track's own file instead, if needed, and report it.
+- Reads `HouseLife.REST_COLLAPSE_KILLS` (Task 1) for the collapse rule.
 
 - [ ] **Step 1: Write `test_rest_indoors.gd`.** In DAY, with a fixed seed:
   - a calm eligible resident who reaches home goes in on a hashed 60% of stays. The same seed gives the same result twice.
@@ -180,12 +180,12 @@ alarm and collapse only, if the existing shelter paths cannot be reused), `tests
     - by day the same timeline thins the smoke one level instead.
   - **Restore:** a destroyed and restored house returns to its live state; a DEAD house stays DEAD.
   - **Pools:** a pool's alpha is 0 for an empty house and scales with `lit / slots`.
+  - **Day windows:** `house_day` is true in DAY and false at NIGHT.
   - **CURRENT:** no field is ever set.
 - [ ] **Step 2:** Run; it fails.
 - [ ] **Step 3: Implement.** Draw the door wedge (night: a light wedge on the street; day: a dark gap) and the dust puffs in this node, in ArtKit palette colours. Timers are hashed per house.
 - [ ] **Step 4: Check.**
   - `--only=test_house_life,test_town,test_chimney` pass (use the existing suite names).
-  - `"$G" --path . --script res://tests/bench...` is not needed here; the final landing benches.
 - [ ] **Step 5:** Commit. Push `house/life`.
 
 ## Task 5 (Track D): day life, house dogs and hover

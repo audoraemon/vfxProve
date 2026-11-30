@@ -69,6 +69,12 @@ var _bf: Battlefield
 var _look_nodes: Array[Node] = []
 ## The look's extra lights (TownLookDecor; DAY and NIGHT only, null in CURRENT).
 var look_decor: TownLookDecor
+## House Life (DAY and NIGHT while HouseLife.on; null in CURRENT): who lives where and who is inside (also the crowd's `houses`),
+## and the node that steps it. attach_houses() makes them once the crowd has spawned; teardown() lets them go.
+var houses: HouseRegistry
+var house_life: HouseLife
+## The crowd attach_houses() handed the registry to, so teardown() can take it back.
+var _houses_crowd: Crowd
 ## The instance id of the town whose look currently owns the statics (Structure.cast_shadows, TownLook.active): a
 ## town freed or torn down puts them back only while it is still the owner, so an older town never undoes a newer one's.
 static var _look_owner := 0
@@ -270,6 +276,56 @@ func _build_look(ground: Node2D) -> void:
 	_add_look_node(TownBloom.new().setup(look))
 
 
+## House Life (docs/superpowers/specs/2026-12-01-kak-house-life-design.md): in the DAY and NIGHT looks while HouseLife.on, builds
+## the HouseRegistry over `crowd` (just spawned: Crowd.spawn() calls this last), hands it to the crowd (Crowd.houses), and adds
+## the house nodes as look nodes, each set up with the registry and this town: HouseLife, HouseDayLife, HouseDogs and HouseHover
+## in the y-sorted world (under the town headless), HouseSounds under the town. In CURRENT, or with HouseLife.on off, the crowd
+## gets no registry and nothing is added. A second call (a respawn) replaces the first.
+func attach_houses(crowd: Crowd) -> void:
+	_detach_houses()
+	if look == Look.CURRENT or not HouseLife.on or crowd == null:
+		return
+	houses = HouseRegistry.new().setup(_env, crowd)
+	crowd.houses = houses
+	_houses_crowd = crowd
+	var world: Node = _env.world_parent
+	house_life = HouseLife.new().setup(houses, self)
+	house_life.name = "HouseLife"
+	_add_look_node(house_life, world)
+	var day := HouseDayLife.new().setup(houses, self)
+	day.name = "HouseDayLife"
+	_add_look_node(day, world)
+	var dogs := HouseDogs.new().setup(houses, self)
+	dogs.name = "HouseDogs"
+	_add_look_node(dogs, world)
+	var hover := HouseHover.new().setup(houses, self)
+	hover.name = "HouseHover"
+	_add_look_node(hover, world)
+	var sounds := HouseSounds.new().setup(houses, self)
+	sounds.name = "HouseSounds"
+	_add_look_node(sounds)
+
+
+## Takes the House Life registry back from the crowd and frees the house nodes (attach_houses(), teardown()).
+func _detach_houses() -> void:
+	if is_instance_valid(_houses_crowd) and _houses_crowd.houses == houses:
+		_houses_crowd.houses = null
+	_houses_crowd = null
+	if houses != null:
+		houses.release()
+	houses = null
+	house_life = null
+	for n in _look_nodes.duplicate():
+		if n is HouseLife or n is HouseDayLife or n is HouseDogs or n is HouseHover or n is HouseSounds:
+			_look_nodes.erase(n)
+			_free(n)
+
+
+## The Battlefield the town was built under, or null (headless): the house hover reads its mouse_ground().
+func battlefield() -> Battlefield:
+	return _bf
+
+
 ## Adds a look node under `parent` (the town itself if null) and remembers it, so teardown() frees exactly these.
 func _add_look_node(n: Node, parent: Node = null) -> void:
 	n.add_to_group(TownLook.GROUP)
@@ -356,6 +412,7 @@ func teardown() -> void:
 		_env.lights.tint = Color.WHITE
 		if look != Look.CURRENT:
 			_env.lights.ambient = 1.0
+	_detach_houses()
 	for n in _look_nodes:
 		_free(n)
 	_look_nodes.clear()

@@ -344,6 +344,9 @@ var inside := false
 ## the crowd's sweeps (regroup, evacuation, households, the spread of fright, fire recruiting) and the routine, so it stays CALM with no goal.
 ## Never use a plain `inside` guard for that: rubble and ferry people are inside too, and CURRENT must not change.
 var night_indoors := false
+## Resting indoors at home for a routine stay (House Life spec 3a; RoutineManager sets it in DAY and NIGHT while
+## HouseLife.rest_indoors): hidden and `inside` like night_indoors, but never night_indoors itself. HouseRegistry counts it.
+var rest_indoors := false
 var route_since := -INF
 var rerouting := 0.0
 var grid: WalkGrid

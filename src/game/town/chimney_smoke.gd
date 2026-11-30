@@ -20,6 +20,9 @@ const TALL_CYCLE := 4.2
 const TALL_RISE := 34.0
 const TALL_DRIFT := 11.0
 const TALL_PUFFS := 7
+## House Life (DAY and NIGHT): each house's smoke level from HouseLife, Structure -> int: 0 no smoke, 1 thin, 2 normal, 3 thick.
+## A house with no entry (every house in CURRENT, where the map stays empty) smokes as today.
+var levels := {}
 var _houses: Array[Structure] = []
 var _time := 0.0
 var _next := 0.0
@@ -41,6 +44,11 @@ func wisp_count() -> int:
 
 func _smokes(h: Structure) -> bool:
 	return is_instance_valid(h) and not h.destroyed and h._collapse < 0.0 and tip_of(h) != Vector2.INF
+
+
+## A house's smoke level (levels): 0-3, or -1 for none set (today's plume).
+func level_of(h: Structure) -> int:
+	return int(levels.get(h, -1))
 
 
 ## Where a house's smoke leaves its chimney (px from its front corner; INF for none): its sprite's chimney when it is

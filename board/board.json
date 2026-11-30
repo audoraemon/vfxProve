@@ -1,10 +1,10 @@
 {
- "hash": "7afb60a9eb29ef3b",
- "updated": "2026-11-30T11:30:52+07:00",
+ "hash": "82ba201c47163e01",
+ "updated": "2026-12-01T01:44:02+07:00",
  "changes": {
-  "date": "<t:1796013052:f>",
+  "date": "<t:1796064242:f>",
   "items": [
-   "New: Death Mark: 2 s cooldown, 4.5 s death, the mark passes on"
+   "New: House Life: show who is inside (Discord idea \"People in the house\") (in progress)"
   ]
  },
  "snapshot": {
@@ -703,6 +703,16 @@
     "needs_you": false,
     "updated": "2026-10-23",
     "order": 0
+   },
+   "house-life": {
+    "title": "House Life: show who is inside (Discord idea \"People in the house\")",
+    "status": "doing",
+    "area": "Town",
+    "version": "Develop-Main",
+    "needs_you": true,
+    "branch": "feat/house-life",
+    "updated": "2026-12-01",
+    "order": 901
    },
    "kak-milestone-skill": {
     "title": "Faster milestone workflow: kak-milestone skill + fast gates",
@@ -2168,41 +2178,57 @@
   },
   "branches": [
    {
-    "name": "feat/t1-lamb",
-    "ahead": 27,
-    "behind": 8,
-    "date": "2026-11-30",
-    "subject": "dev: Lost Lamb board refs (21 rows) and the rework's rulings doc (L-R1..L-R24)",
-    "pushed": false
+    "name": "feat/house-life",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-01",
+    "subject": "docs: House Life design (show who is inside: windows, smoke, doors, story states, day life, dog, hover)",
+    "pushed": true
    },
    {
-    "name": "feat/t1-harvest",
-    "ahead": 26,
-    "behind": 8,
+    "name": "feat/t1-lamb",
+    "ahead": 32,
+    "behind": 0,
     "date": "2026-11-30",
-    "subject": "test: the Harvest rework's world clears Person.view (a Battlefield suite before it left its camera rect, stalling off-screen carters); docs: the Harvest rework rulings",
-    "pushed": false
+    "subject": "feat: Lamb board night-to-night variety with NightVariety (T1-R14): hiding place, investigator's start, patrol beats",
+    "pushed": true
    },
    {
     "name": "feat/t1-prayers",
-    "ahead": 25,
-    "behind": 8,
+    "ahead": 31,
+    "behind": 0,
     "date": "2026-11-30",
-    "subject": "test: First Prayers board rows recorded (21) and the rework's rulings doc (Tier 1 rework)",
+    "subject": "fix: First Prayers variety review round (town's own poor noted once, tests drive the director's draw, Decree amber never kill-free, killed= in the state line, airs pruned)",
+    "pushed": true
+   },
+   {
+    "name": "feat/t1-harvest-variety",
+    "ahead": 30,
+    "behind": 0,
+    "date": "2026-11-30",
+    "subject": "feat: the Broken Harvest board varies night to night (T1-R14, H-B14): the rich store, 3-4 carters, where each granary's sacks are staged",
     "pushed": false
    },
    {
     "name": "feat/t1-tribute",
-    "ahead": 22,
+    "ahead": 27,
     "behind": 0,
     "date": "2026-11-30",
-    "subject": "chore: test_god_t1_helpers.gd.uid",
-    "pushed": false
+    "subject": "fix: Tribute variety review: two draws per round whatever its size, exact order and mixed nights in the test, live-path check",
+    "pushed": true
+   },
+   {
+    "name": "feat/sight-skylift-scroll",
+    "ahead": 7,
+    "behind": 0,
+    "date": "2026-11-30",
+    "subject": "feat: the mouse wheel sizes a Decree circle while it is aimed",
+    "pushed": true
    },
    {
     "name": "feat/suspicion-calm",
-    "ahead": 3,
-    "behind": 9,
+    "ahead": 4,
+    "behind": 0,
     "date": "2026-11-30",
     "subject": "test: re-record the 26 references Suspicion Calm moves",
     "pushed": true
@@ -2210,8 +2236,8 @@
    {
     "name": "fix/flow-warning-prepare",
     "ahead": 1,
-    "behind": 9,
-    "date": "2026-11-29",
+    "behind": 0,
+    "date": "2026-11-30",
     "subject": "fix: FLOW's waits do not count a frame the machine froze",
     "pushed": false
    },

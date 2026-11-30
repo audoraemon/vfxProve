@@ -7,36 +7,46 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release\n**12** in progress · **30** to do · **194** done\n**11** active branches besides Develop-Main\n\n**Since the last update** (<t:1796013052:f>)\n• New: Death Mark: 2 s cooldown, 4.5 s death, the mark passes on",
+     "description": "**v0.12** is the latest release\n**13** in progress · **30** to do · **194** done\n**13** active branches besides Develop-Main\n\n**Since the last update** (<t:1796064242:f>)\n• New: House Life: show who is inside (Discord idea \"People in the house\") (in progress)",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-11-30T11:30:52+07:00"
+     "timestamp": "2026-12-01T01:44:02+07:00"
     },
     {
-     "title": "feat/t1-lamb",
-     "description": "27 commits not in Develop-Main · last commit today · local only\n> dev: Lost Lamb board refs (21 rows) and the rework's rulings doc (L-R1..L-R24)\n\n_No Ledger task points at this branch._",
+     "title": "feat/house-life",
+     "description": "1 commit not in Develop-Main · last commit today\n> docs: House Life design (show who is inside: windows, smoke, doors, story states, day life, dog, hover)\n\n**In progress** (1)\n• House Life: show who is inside (Discord idea \"People in the house\") — **needs you**",
      "color": 5016537
     },
     {
-     "title": "feat/t1-harvest",
-     "description": "26 commits not in Develop-Main · last commit today · local only\n> test: the Harvest rework's world clears Person.view (a Battlefield suite before it left its camera rect, stalling off-screen carters); docs: the Harv…\n\n_No Ledger task points at this branch._",
+     "title": "feat/t1-lamb",
+     "description": "32 commits not in Develop-Main · last commit yesterday\n> feat: Lamb board night-to-night variety with NightVariety (T1-R14): hiding place, investigator's start, patrol beats\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/t1-prayers",
-     "description": "25 commits not in Develop-Main · last commit today · local only\n> test: First Prayers board rows recorded (21) and the rework's rulings doc (Tier 1 rework)\n\n_No Ledger task points at this branch._",
+     "description": "31 commits not in Develop-Main · last commit yesterday\n> fix: First Prayers variety review round (town's own poor noted once, tests drive the director's draw, Decree amber never kill-free, killed= in the st…\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "feat/t1-harvest-variety",
+     "description": "30 commits not in Develop-Main · last commit yesterday · local only\n> feat: the Broken Harvest board varies night to night (T1-R14, H-B14): the rich store, 3-4 carters, where each granary's sacks are staged\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/t1-tribute",
-     "description": "22 commits not in Develop-Main · last commit today · local only\n> chore: test_god_t1_helpers.gd.uid\n\n_No Ledger task points at this branch._",
+     "description": "27 commits not in Develop-Main · last commit yesterday\n> fix: Tribute variety review: two draws per round whatever its size, exact order and mixed nights in the test, live-path check\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "feat/sight-skylift-scroll",
+     "description": "7 commits not in Develop-Main · last commit yesterday\n> feat: the mouse wheel sizes a Decree circle while it is aimed\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/suspicion-calm",
-     "description": "3 commits not in Develop-Main · last commit today\n> test: re-record the 26 references Suspicion Calm moves\n\n**In progress** (1)\n• Suspicion Calm: the town settles, size and hearing count",
+     "description": "4 commits not in Develop-Main · last commit yesterday\n> test: re-record the 26 references Suspicion Calm moves\n\n**In progress** (1)\n• Suspicion Calm: the town settles, size and hearing count",
      "color": 5016537
     },
     {
@@ -46,18 +56,8 @@
     },
     {
      "title": "feat/wish-clarity",
-     "description": "3 commits not in Develop-Main · last commit 3 days ago · local only\n> test: re-record the 70 references the fair-life merge moves on the Veil landing\n\n_No Ledger task points at this branch._",
+     "description": "3 commits not in Develop-Main · last commit 4 days ago · local only\n> test: re-record the 70 references the fair-life merge moves on the Veil landing\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    },
-    {
-     "title": "feat/god-progression",
-     "description": "merged into Develop-Main · last commit 13 days ago\n> test: the walker also credits Borrowed Life's kills\n\n**To do** (5)\n• First Prayers x Passage and x Decree idle over the bar — **needs you**\n• Play the new Tier 1 routes by hand — **needs you**\n• Short Tier 1 wins reported: are these too quick? — **needs you**\n• Capital per-type Tier 1 rows: 22 of 30 pass — **needs you**\n• Level tables, batch 1: five levels and the level-5 twist — **needs you**",
-     "color": 7041664
-    },
-    {
-     "title": "god/dominion-t3-old",
-     "description": "2 commits not in Develop-Main · last commit 24 days ago · local only\n> feat: Dominion's Tier 3 -- Clear Mind and Saint or Sinner\n\n_No Ledger task points at this branch._",
-     "color": 7041664
     }
    ]
   },
@@ -67,13 +67,23 @@
    },
    "embeds": [
     {
+     "title": "feat/god-progression",
+     "description": "merged into Develop-Main · last commit 14 days ago\n> test: the walker also credits Borrowed Life's kills\n\n**To do** (5)\n• First Prayers x Passage and x Decree idle over the bar — **needs you**\n• Play the new Tier 1 routes by hand — **needs you**\n• Short Tier 1 wins reported: are these too quick? — **needs you**\n• Capital per-type Tier 1 rows: 22 of 30 pass — **needs you**\n• Level tables, batch 1: five levels and the level-5 twist — **needs you**",
+     "color": 7041664
+    },
+    {
+     "title": "god/dominion-t3-old",
+     "description": "2 commits not in Develop-Main · last commit 25 days ago · local only\n> feat: Dominion's Tier 3 -- Clear Mind and Saint or Sinner\n\n_No Ledger task points at this branch._",
+     "color": 7041664
+    },
+    {
      "title": "fix/evac-recalm",
-     "description": "1 commit not in Develop-Main · last commit 52 days ago · local only\n> fix: citizens who drop back to calm during an evacuation flee again\n\n**In progress** (1)\n• Fix: citizens who drop back to calm during an evacuation flee again — **needs you** _(quiet since 10-09)_",
+     "description": "1 commit not in Develop-Main · last commit 53 days ago · local only\n> fix: citizens who drop back to calm during an evacuation flee again\n\n**In progress** (1)\n• Fix: citizens who drop back to calm during an evacuation flee again — **needs you** _(quiet since 10-09)_",
      "color": 7041664
     },
     {
      "title": "feat/capital-city",
-     "description": "merged into Develop-Main · last commit 52 days ago\n> docs: capital summary after polish 3\n\n**In progress** (1)\n• The capital: second, larger city — **needs you** _(quiet since 10-09)_",
+     "description": "merged into Develop-Main · last commit 53 days ago\n> docs: capital summary after polish 3\n\n**In progress** (1)\n• The capital: second, larger city — **needs you** _(quiet since 10-09)_",
      "color": 7041664
     },
     {

@@ -183,14 +183,14 @@ static func _witness_rules(t) -> void:
 	t.check(crowd.power_witness(pts, 1.0) == null, "nor one inside a house")
 	var far: Person = crowd.citizens[4]
 	_put(far, at + Vector2(3.0, 0.0))
-	t.check(crowd.power_witness(pts, 1.0) == null, "3.0 away with radius 1.0: out of reach (2.0)")
+	t.check(crowd.power_witness(pts, 1.0) == null, "3.0 away with radius 1.0: out of reach (1.5: DOOM_WITNESS by day)")
 	var in_people: Array[Person] = []
 	var in_points: Array[Vector2] = []
 	t.check(crowd.power_witness(pts, 3.5, [], in_people, in_points) == null and in_people.has(far) and in_points.has(at) and in_people.size() == in_points.size(),
 		"R21: inside the radius at 3.0: the cast's own victim, no witness, remembered as inside")
 	var near: Person = crowd.citizens[5]
-	_put(near, at + Vector2(1.9, 0.0))
-	t.check(crowd.power_witness(pts, 1.0) == near, "1.9 away: within DOOM_WITNESS")
+	_put(near, at + Vector2(1.4, 0.0))
+	t.check(crowd.power_witness(pts, 1.0) == near, "1.4 away: within the day's DOOM_WITNESS x 0.75")
 	_put(near, at + Vector2(1.9, 0.0))
 	near.inside = true
 	far.watch_far = true
@@ -433,11 +433,11 @@ static func _watch_sight(t) -> void:
 	C._hide_others(crowd, job.crew)
 	var lead: Person = job.crew[0]
 	t.check(lead.watch_far, "(the crew is watch_far)")
-	t.check(crowd.nearest_witness(lead.ground_pos + Vector2(3.5, 0.0)) == lead, "3.5 off: the sweep man is the witness")
+	t.check(crowd.nearest_witness(lead.ground_pos + Vector2(2.8, 0.0)) == lead, "2.8 off (WATCH_SIGHT x 0.75 by day): the sweep man is the witness")
 	t.check(crowd.nearest_witness(lead.ground_pos + Vector2(4.5, 0.0)) == null, "4.5 off: nobody")
 	crowd.sight_scale = 0.5
 	t.check(crowd.nearest_witness(lead.ground_pos + Vector2(3.5, 0.0)) == null and crowd.nearest_witness(lead.ground_pos + Vector2(1.9, 0.0)) == lead, "at night his sight is 2.0")
-	crowd.sight_scale = 1.0
+	crowd.sight_scale = NightRules.DAY_SIGHT
 	C._done(made)
 
 
@@ -457,7 +457,7 @@ static func _watch_sight_report(t) -> void:
 	var lead: Person = job.crew[0]
 	var report := TempleReport.new(crowd.citizens[0], Vector2.ZERO)
 	report.skip = func(_p: Person) -> bool: return false
-	t.check(report._witness(crowd, lead.ground_pos + Vector2(3.5, 0.0)) == lead, "the report finds the sweep man at 3.5")
+	t.check(report._witness(crowd, lead.ground_pos + Vector2(2.8, 0.0)) == lead, "the report finds the sweep man at 2.8")
 	t.check(report._witness(crowd, lead.ground_pos + Vector2(4.5, 0.0)) == null, "not at 4.5")
 	C._done(made)
 
@@ -795,7 +795,7 @@ static func _lane_swept_where_seen(t) -> void:
 	C._done(made)
 
 
-## A director's own witness search gives a sweep man 3.5; anyone else keeps the day's 2.0.
+## A director's own witness search gives a sweep man WATCH_SIGHT x the sight scale; anyone else keeps the day's 1.5.
 static func _director_copy_reach(t) -> void:
 	var s: Dictionary = Warning._setup()
 	var crowd: Crowd = s.crowd
@@ -805,17 +805,17 @@ static func _director_copy_reach(t) -> void:
 	var man: Person = crowd.soldiers[0]
 	man.inside = false
 	var at := Vector2(0.0, 0.0)
-	man.ground_pos = at + Vector2(3.5, 0.0)
-	t.check(d._relay_witness(at) == null, "an ordinary man 3.5 off carries nothing")
+	man.ground_pos = at + Vector2(2.8, 0.0)
+	t.check(d._relay_witness(at) == null, "an ordinary man 2.8 off carries nothing")
 	man.watch_far = true
-	t.check(d._relay_witness(at) == man, "a sweep man 3.5 off is the witness")
+	t.check(d._relay_witness(at) == man, "a sweep man 2.8 off is the witness")
 	man.ground_pos = at + Vector2(4.5, 0.0)
 	t.check(d._relay_witness(at) == null, "not at 4.5")
 	crowd.sight_scale = 0.5
 	man.watch_far = false
-	man.ground_pos = at + Vector2(1.5, 0.0)
-	t.check(d._relay_witness(at) == man, "an ordinary man keeps the day's 2.0 even at night")
-	crowd.sight_scale = 1.0
+	man.ground_pos = at + Vector2(1.4, 0.0)
+	t.check(d._relay_witness(at) == man, "an ordinary man keeps the day's 1.5 even at night")
+	crowd.sight_scale = NightRules.DAY_SIGHT
 	Warning._done(s)
 
 
@@ -1059,5 +1059,5 @@ static func _no_witness_of_own_cast(t) -> void:
 	crowd.sweep.request(at)
 	_board(crowd, 3)
 	t.check(not five[0].watch_far, "R22: not taken, no far sight")
-	t.near(crowd.witness_reach(five[0], true), Crowd.DOOM_WITNESS, 0.001, "R22: his reach is the ordinary one")
+	t.near(crowd.witness_reach(five[0], true), Crowd.day_witness(), 0.001, "R22: his reach is the ordinary one")
 	C._done(made)

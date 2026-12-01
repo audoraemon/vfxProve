@@ -39,7 +39,8 @@ var shards: Array = []
 var _cell: Cell
 
 
-## This cast's numbers at its ability level (the consts at level 1).
+## This cast's numbers at its ability level (the consts at level 1). The circle is the level's RADIUS times the share of it the aim's
+## mouse wheel sized it to (extra "area", Targeting.wheel_area(); whole when not given).
 var lv_radius := RADIUS
 var lv_hold_time := HOLD_TIME
 ## Level 5 twist (Held for Trial): the people the cell frees at its end are named criminal for TRIAL_TIME.
@@ -55,7 +56,7 @@ var _next_turn := 0.0
 
 
 func _build() -> void:
-	lv_radius = float(PowerBook.stat(extra, "noleave", "RADIUS", RADIUS))
+	lv_radius = float(PowerBook.stat(extra, "noleave", "RADIUS", RADIUS)) * float(extra.get("area", 1.0))
 	lv_hold_time = float(PowerBook.stat(extra, "noleave", "HOLD_TIME", HOLD_TIME))
 	_twist = PowerBook.twist_at(extra, "noleave")
 	duration = T_SEAL + lv_hold_time + CRACK_TIME + FALL_TIME

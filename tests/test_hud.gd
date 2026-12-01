@@ -718,6 +718,9 @@ static func _suspicion(t, hud: Hud, crowd: Crowd, rules: Rules) -> void:
 	t.check(hud.suspicion_shown() and hud.suspicion_word() == "Calm", "value 20: the gauge shows, Calm (%s)" % hud.suspicion_word())
 	s.value = 54.0
 	t.check(hud.suspicion_word() == "Uneasy", "value 54: Uneasy (%s)" % hud.suspicion_word())
+	s._idle = Suspicion.CALM_DELAY + 1.0
+	t.check(hud.suspicion_word() == "Settling", "left alone past CALM_DELAY: Settling while it falls (%s)" % hud.suspicion_word())
+	s._idle = 0.0
 	var calm_sig := hud._signature()
 	s.value = 55.0
 	t.check(hud._signature() != calm_sig, "a value one more redraws the HUD")

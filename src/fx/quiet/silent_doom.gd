@@ -4,7 +4,9 @@ extends FxTimeline
 ## the nearest three), and they fall without a sound past a whisper and with no danger for the town to see -- no threat
 ## is registered and no alarm raised (Crowd.on_cast() skips quiet powers). The victims are fixed at the cast and fall
 ## T_STRIKE later, except anyone who has gone inside by then (a boat, a shelter). Whether anyone saw it, Crowd decides
-## once they have all fallen (Crowd.DOOM_WITNESS): a witness panics, and then each death counts like any other.
+## once they have all fallen (Crowd.DOOM_WITNESS): a witness panics, and then each death counts like any other. The dusk the doom
+## leaves where it struck does not shorten its own deaths' witnesses (user ruling 2026-12-01, Crowd.own_dusk()): by day they are
+## seen from DOOM_WITNESS x 0.75 = 1.5, past the doom's own circle; at NIGHT or under Evernight the town's 0.45 leaves 0.9, inside it.
 ## Level 5, No Witness (Veil ability levels, A1): each victim's nearest witness, named by Crowd._settle_doom() through answer_doom() (VL8),
 ## is eyed (the Pale Eye, "doom") and silenced too (killed &"doom", so his own death is judged at the next settle: one hop), unless the
 ## god's believers or the mission's keeps spare him (eyed only). A sleeper or a shadow who counts as a witness today is answerable (R4).
@@ -40,6 +42,7 @@ func _build() -> void:
 		_wisp(Iso.ground_to_screen(origin))
 	at(T_STRIKE, func() -> void:
 		var struck := 0
+		var fallen: Array = []
 		for v in victims:
 			if not is_instance_valid(v):
 				continue
@@ -51,12 +54,16 @@ func _build() -> void:
 					_answer_cb = _answer
 				ctx.crowd.answer_doom(person, _answer_cb)
 			ctx.field.kill(v, &"doom", origin)
+			fallen.append(v)
 			struck += 1
 		if struck > 0:
 			ctx.play(&"q_doom_hit", origin)
 		else:
 			ctx.play(&"veil_fizzle", origin)  # nobody to take: the dark puff dies
-		VeilParts.land(self, origin))
+		# Its dusk falls where it struck; the deaths under it are judged as though it had not (Crowd.own_dusk(); user ruling 2026-12-01).
+		var patch := VeilParts.land(self, origin)
+		if ctx.crowd != null:
+			ctx.crowd.own_dusk(fallen, patch))
 
 
 ## A dark wisp: smoke that curls down onto the spot, then a faint puff as it takes them.

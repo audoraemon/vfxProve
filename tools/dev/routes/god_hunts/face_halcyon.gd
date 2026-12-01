@@ -185,7 +185,7 @@ static func _within(crowd: Crowd, at: Vector2, radius: float, witness := false) 
 	return out
 
 
-## How many living people out of doors, `victims` bar, stand where they would see a death at `at` (Crowd.DOOM_WITNESS and a hair; the file's places are FH_APART, 2.2, apart): the believer too.
+## How many living people out of doors, `victims` bar, stand where they would see a death at `at` (Crowd.witness_reach(p, true), the day's 1.5, and a hair; the file's places are FH_APART, 2.2, apart): the believer too.
 static func _seers(crowd: Crowd, at: Vector2, victims: Array) -> int:
 	var n := 0
 	for p in _within(crowd, at, 0.1, true):

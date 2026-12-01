@@ -1,16 +1,16 @@
 # KAK Tier 4 second routes (v0.11.1 Task 11, fix round R6): the scripted player's loadout-B runs, seeds 1-3. name<TAB>how<TAB>expected (a checksum). Re-recorded for v0.11.2 awareness (Task 5).
-procession_b_play_1	--scenario=feast --path=procession --board --case=play --route=b --seed=1	-392859871
-procession_b_play_2	--scenario=feast --path=procession --board --case=play --route=b --seed=2	-522561303
-procession_b_play_3	--scenario=feast --path=procession --board --case=play --route=b --seed=3	-616030370
-bishop_b_play_1	--scenario=bishop --case=play --route=b --seed=1	982551841
-bishop_b_play_2	--scenario=bishop --case=play --route=b --seed=2	170279452
-bishop_b_play_3	--scenario=bishop --case=play --route=b --seed=3	530845182
-armoury_b_play_1	--scenario=armoury --case=play --route=b --seed=1	-262033670
-armoury_b_play_2	--scenario=armoury --case=play --route=b --seed=2	-355506518
-armoury_b_play_3	--scenario=armoury --case=play --route=b --seed=3	-621706836
-sermon_b_play_1	--scenario=sermon --case=play --route=b --seed=1	-980380241
-sermon_b_play_2	--scenario=sermon --case=play --route=b --seed=2	-285689018
-sermon_b_play_3	--scenario=sermon --case=play --route=b --seed=3	-251149859
-relic_b_play_1	--scenario=relic --case=play --route=b --seed=1	-830280057
-relic_b_play_2	--scenario=relic --case=play --route=b --seed=2	-708155142
-relic_b_play_3	--scenario=relic --case=play --route=b --seed=3	-322988118
+procession_b_play_1	--scenario=feast --path=procession --board --case=play --route=b --seed=1	-392859871	won=true reason=prince
+procession_b_play_2	--scenario=feast --path=procession --board --case=play --route=b --seed=2	-522561303	won=true reason=prince
+procession_b_play_3	--scenario=feast --path=procession --board --case=play --route=b --seed=3	-616030370	won=true reason=prince
+bishop_b_play_1	--scenario=bishop --case=play --route=b --seed=1	281241336	won=true reason=bishop
+bishop_b_play_2	--scenario=bishop --case=play --route=b --seed=2	165064458	won=true reason=bishop
+bishop_b_play_3	--scenario=bishop --case=play --route=b --seed=3	47729213	won=true reason=bishop
+armoury_b_play_1	--scenario=armoury --case=play --route=b --seed=1	-300179043	won=true reason=garrison
+armoury_b_play_2	--scenario=armoury --case=play --route=b --seed=2	-297157703	won=true reason=garrison
+armoury_b_play_3	--scenario=armoury --case=play --route=b --seed=3	-141607945	won=true reason=garrison
+sermon_b_play_1	--scenario=sermon --case=play --route=b --seed=1	-413304420	won=true reason=sermon
+sermon_b_play_2	--scenario=sermon --case=play --route=b --seed=2	-192451922	won=false reason=sermon_over
+sermon_b_play_3	--scenario=sermon --case=play --route=b --seed=3	-360733983	won=true reason=sermon
+relic_b_play_1	--scenario=relic --case=play --route=b --seed=1	-830280057	won=true reason=relic
+relic_b_play_2	--scenario=relic --case=play --route=b --seed=2	795430328	won=false reason=relic_kept
+relic_b_play_3	--scenario=relic --case=play --route=b --seed=3	-308788997	won=false reason=relic_kept

@@ -64,7 +64,7 @@ bread_none_1	--scenario=bread --case=none --seed=1	-348994746
 bread_none_2	--scenario=bread --case=none --seed=2	-304373012
 bread_none_3	--scenario=bread --case=none --seed=3	-638776967
 bread_play_1	--scenario=bread --case=play --seed=1	-294046708
-bread_play_2	--scenario=bread --case=play --seed=2	417987342
+bread_play_2	--scenario=bread --case=play --seed=2	359822684
 bread_play_3	--scenario=bread --case=play --seed=3	-378596280
 prisoner_none_1	--scenario=prisoner --case=none --seed=1	-734071133
 prisoner_none_2	--scenario=prisoner --case=none --seed=2	-858942550
@@ -119,7 +119,7 @@ heart_none_2	--scenario=heart --case=none --seed=2	-889512547
 heart_none_3	--scenario=heart --case=none --seed=3	-327994568
 heart_play_1	--scenario=heart --case=play --seed=1	-832763931
 heart_play_2	--scenario=heart --case=play --seed=2	-139261543
-heart_play_3	--scenario=heart --case=play --seed=3	270762084
+heart_play_3	--scenario=heart --case=play --seed=3	-169049922
 procession_none_1	--scenario=feast --path=procession --board --case=none --seed=1	-371668778
 procession_none_2	--scenario=feast --path=procession --board --case=none --seed=2	-45060129
 procession_none_3	--scenario=feast --path=procession --board --case=none --seed=3	642969968
@@ -153,19 +153,19 @@ first_taste_dominion_play_3	--scenario=first_taste --case=play --seed=3 --god=do
 hide_faithful_none_1	--scenario=hide_faithful --case=none --seed=1	-59381316
 hide_faithful_none_2	--scenario=hide_faithful --case=none --seed=2	-611173579
 hide_faithful_none_3	--scenario=hide_faithful --case=none --seed=3	-423381909
-hide_faithful_ruin_play_1	--scenario=hide_faithful --case=play --seed=1 --god=ruin:1 --dev-tree	-826270191
+hide_faithful_ruin_play_1	--scenario=hide_faithful --case=play --seed=1 --god=ruin:1 --dev-tree	-272679015
 hide_faithful_ruin_play_2	--scenario=hide_faithful --case=play --seed=2 --god=ruin:1 --dev-tree	-793436154
-hide_faithful_ruin_play_3	--scenario=hide_faithful --case=play --seed=3 --god=ruin:1 --dev-tree	-819577989
-hide_faithful_death_play_1	--scenario=hide_faithful --case=play --seed=1 --god=death:1 --dev-tree	-395462349
-hide_faithful_death_play_2	--scenario=hide_faithful --case=play --seed=2 --god=death:1 --dev-tree	-750161465
-hide_faithful_death_play_3	--scenario=hide_faithful --case=play --seed=3 --god=death:1 --dev-tree	-855110409
+hide_faithful_ruin_play_3	--scenario=hide_faithful --case=play --seed=3 --god=ruin:1 --dev-tree	-878666787
+hide_faithful_death_play_1	--scenario=hide_faithful --case=play --seed=1 --god=death:1 --dev-tree	93822818
+hide_faithful_death_play_2	--scenario=hide_faithful --case=play --seed=2 --god=death:1 --dev-tree	-639633557
+hide_faithful_death_play_3	--scenario=hide_faithful --case=play --seed=3 --god=death:1 --dev-tree	-779556403
 hide_faithful_veil_play_1	--scenario=hide_faithful --case=play --seed=1 --god=veil:1 --dev-tree	403521351
 hide_faithful_veil_play_2	--scenario=hide_faithful --case=play --seed=2 --god=veil:1 --dev-tree	-666717903
 hide_faithful_veil_play_3	--scenario=hide_faithful --case=play --seed=3 --god=veil:1 --dev-tree	-268614203
 hide_faithful_passage_play_1	--scenario=hide_faithful --case=play --seed=1 --god=passage:1 --dev-tree	-434793253
 hide_faithful_passage_play_2	--scenario=hide_faithful --case=play --seed=2 --god=passage:1 --dev-tree	-226430296
 hide_faithful_passage_play_3	--scenario=hide_faithful --case=play --seed=3 --god=passage:1 --dev-tree	-424318447
-hide_faithful_decree_play_1	--scenario=hide_faithful --case=play --seed=1 --god=decree:1 --dev-tree	295634546
+hide_faithful_decree_play_1	--scenario=hide_faithful --case=play --seed=1 --god=decree:1 --dev-tree	564940416
 hide_faithful_decree_play_2	--scenario=hide_faithful --case=play --seed=2 --god=decree:1 --dev-tree	-543931323
 hide_faithful_decree_play_3	--scenario=hide_faithful --case=play --seed=3 --god=decree:1 --dev-tree	-975942015
 hide_faithful_dominion_play_1	--scenario=hide_faithful --case=play --seed=1 --god=dominion:1 --dev-tree	-502462232
@@ -175,7 +175,7 @@ silence_witness_none_1	--scenario=silence_witness --case=none --seed=1	-78467835
 silence_witness_none_2	--scenario=silence_witness --case=none --seed=2	-816840668
 silence_witness_none_3	--scenario=silence_witness --case=none --seed=3	-829983934
 silence_witness_ruin_play_1	--scenario=silence_witness --case=play --seed=1 --god=ruin:2 --dev-tree	-824308452
-silence_witness_ruin_play_2	--scenario=silence_witness --case=play --seed=2 --god=ruin:2 --dev-tree	-563116290
+silence_witness_ruin_play_2	--scenario=silence_witness --case=play --seed=2 --god=ruin:2 --dev-tree	-337867790
 silence_witness_ruin_play_3	--scenario=silence_witness --case=play --seed=3 --god=ruin:2 --dev-tree	839608232
 silence_witness_death_play_1	--scenario=silence_witness --case=play --seed=1 --god=death:2 --dev-tree	-869627165
 silence_witness_death_play_2	--scenario=silence_witness --case=play --seed=2 --god=death:2 --dev-tree	-347923951
@@ -195,8 +195,8 @@ silence_witness_dominion_play_3	--scenario=silence_witness --case=play --seed=3 
 expel_inquisitor_none_1	--scenario=expel_inquisitor --case=none --seed=1	-855070043
 expel_inquisitor_none_2	--scenario=expel_inquisitor --case=none --seed=2	209821114
 expel_inquisitor_none_3	--scenario=expel_inquisitor --case=none --seed=3	-169891180
-expel_inquisitor_ruin_play_1	--scenario=expel_inquisitor --case=play --seed=1 --god=ruin:3 --dev-tree	-946274770
-expel_inquisitor_ruin_play_2	--scenario=expel_inquisitor --case=play --seed=2 --god=ruin:3 --dev-tree	-49441272
+expel_inquisitor_ruin_play_1	--scenario=expel_inquisitor --case=play --seed=1 --god=ruin:3 --dev-tree	-253258002
+expel_inquisitor_ruin_play_2	--scenario=expel_inquisitor --case=play --seed=2 --god=ruin:3 --dev-tree	-882491043
 expel_inquisitor_ruin_play_3	--scenario=expel_inquisitor --case=play --seed=3 --god=ruin:3 --dev-tree	-502716405
 expel_inquisitor_death_play_1	--scenario=expel_inquisitor --case=play --seed=1 --god=death:3 --dev-tree	-735575250
 expel_inquisitor_death_play_2	--scenario=expel_inquisitor --case=play --seed=2 --god=death:3 --dev-tree	-7512571
@@ -228,9 +228,9 @@ break_hunt_veil_play_3	--scenario=break_hunt --case=play --seed=3 --god=veil:4 -
 break_hunt_passage_play_1	--scenario=break_hunt --case=play --seed=1 --god=passage:4 --dev-tree	-929503770
 break_hunt_passage_play_2	--scenario=break_hunt --case=play --seed=2 --god=passage:4 --dev-tree	-719990170
 break_hunt_passage_play_3	--scenario=break_hunt --case=play --seed=3 --god=passage:4 --dev-tree	-615552613
-break_hunt_decree_play_1	--scenario=break_hunt --case=play --seed=1 --god=decree:4 --dev-tree	-632038306
-break_hunt_decree_play_2	--scenario=break_hunt --case=play --seed=2 --god=decree:4 --dev-tree	-323576918
-break_hunt_decree_play_3	--scenario=break_hunt --case=play --seed=3 --god=decree:4 --dev-tree	-630987064
+break_hunt_decree_play_1	--scenario=break_hunt --case=play --seed=1 --god=decree:4 --dev-tree	-359054184
+break_hunt_decree_play_2	--scenario=break_hunt --case=play --seed=2 --god=decree:4 --dev-tree	-276099988
+break_hunt_decree_play_3	--scenario=break_hunt --case=play --seed=3 --god=decree:4 --dev-tree	83324563
 break_hunt_dominion_play_1	--scenario=break_hunt --case=play --seed=1 --god=dominion:4 --dev-tree	-690034255
 break_hunt_dominion_play_2	--scenario=break_hunt --case=play --seed=2 --god=dominion:4 --dev-tree	235590079
 break_hunt_dominion_play_3	--scenario=break_hunt --case=play --seed=3 --god=dominion:4 --dev-tree	-907891893
@@ -238,7 +238,7 @@ face_halcyon_none_1	--scenario=face_halcyon --case=none --seed=1	-406028785
 face_halcyon_none_2	--scenario=face_halcyon --case=none --seed=2	-546563149
 face_halcyon_none_3	--scenario=face_halcyon --case=none --seed=3	97551473
 face_halcyon_ruin_play_1	--scenario=face_halcyon --case=play --seed=1 --god=ruin:5 --dev-tree	-985184784
-face_halcyon_ruin_play_2	--scenario=face_halcyon --case=play --seed=2 --god=ruin:5 --dev-tree	751131706
+face_halcyon_ruin_play_2	--scenario=face_halcyon --case=play --seed=2 --god=ruin:5 --dev-tree	-299216277
 face_halcyon_ruin_play_3	--scenario=face_halcyon --case=play --seed=3 --god=ruin:5 --dev-tree	-893830698
 face_halcyon_death_play_1	--scenario=face_halcyon --case=play --seed=1 --god=death:5 --dev-tree	-24318217
 face_halcyon_death_play_2	--scenario=face_halcyon --case=play --seed=2 --god=death:5 --dev-tree	-732850840

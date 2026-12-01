@@ -2,10 +2,10 @@
 # The Warning is the board's (three stars, --board). A row that moves on purpose is re-recorded here in the same commit, with the reason in the commit body.
 warning_b_play_1	--scenario=warning --case=play --route=b --board --seed=1	654508239
 warning_b_play_2	--scenario=warning --case=play --route=b --board --seed=2	-905743650
-warning_b_play_3	--scenario=warning --case=play --route=b --board --seed=3	-934036630
-tax_b_play_1	--scenario=tax --case=play --route=b --seed=1	-687685318
+warning_b_play_3	--scenario=warning --case=play --route=b --board --seed=3	-347157486
+tax_b_play_1	--scenario=tax --case=play --route=b --seed=1	-380732776
 tax_b_play_2	--scenario=tax --case=play --route=b --seed=2	-754074164
-tax_b_play_3	--scenario=tax --case=play --route=b --seed=3	847853683
+tax_b_play_3	--scenario=tax --case=play --route=b --seed=3	186224479
 harvest_b_play_1	--scenario=harvest --case=play --route=b --seed=1	707406123
 harvest_b_play_2	--scenario=harvest --case=play --route=b --seed=2	325832211
 harvest_b_play_3	--scenario=harvest --case=play --route=b --seed=3	825512106

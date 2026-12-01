@@ -106,7 +106,8 @@ static func radius_at(time: float, start := RADIUS, close_time := CLOSE_TIME) ->
 	return lerpf(start, END_R, clampf((time - T_LAND) / close_time, 0.0, 1.0))
 
 
-## This cast's numbers at its ability level (the consts at level 1).
+## This cast's numbers at its ability level (the consts at level 1). The circle is the level's RADIUS times the share of it the aim's
+## mouse wheel sized it to (extra "area", Targeting.wheel_area(); whole when not given).
 var lv_radius := RADIUS
 var lv_close_time := CLOSE_TIME
 
@@ -114,7 +115,7 @@ var lv_close_time := CLOSE_TIME
 func _build() -> void:
 	_twist = PowerBook.twist_at(extra, "cage")
 	_c = origin
-	lv_radius = float(PowerBook.stat(extra, "cage", "RADIUS", RADIUS))
+	lv_radius = float(PowerBook.stat(extra, "cage", "RADIUS", RADIUS)) * float(extra.get("area", 1.0))
 	lv_close_time = float(PowerBook.stat(extra, "cage", "CLOSE_TIME", CLOSE_TIME))
 	radius = lv_radius
 	duration = T_LAND + lv_close_time + FADE

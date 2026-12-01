@@ -1,11 +1,17 @@
 class_name NightRules
 extends RefCounted
 ## Endless Night's look and what a NIGHT costs the town. Every Endless Night mission is rolled DAY or NIGHT (GodNight.look_for()); only
-## NIGHT (never CURRENT, never DAY) applies these: people see less far (Crowd.sight_scale), some of the ordinary citizens stay indoors for
+## NIGHT (never CURRENT, never DAY) applies these: people see less far (Crowd.sight_scale; by day they see DAY_SIGHT), some of the ordinary citizens stay indoors for
 ## the whole mission, and the rest walk less (RoutineManager.night). Hearing is untouched. Every constant of the rules lives here.
 
-## Sight at NIGHT as a share of the day's (Crowd.sight_scale).
+## How far the town sees by day, as a share of every sight reach's constant (Crowd.sight_scale on a DAY or CURRENT look; Discord
+## idea "Adjust Some ability and some feature": people see three quarters as far as they once did).
+const DAY_SIGHT := 0.75
+## Sight at NIGHT as a share of the day's.
 const NIGHT_SIGHT := 0.6
+## Crowd.sight_scale at NIGHT, and the floor the dark puts on it (Evernight, a dusk patch: Crowd.sight_scale_at()): the night's
+## share of the day's sight.
+const NIGHT_SCALE := DAY_SIGHT * NIGHT_SIGHT
 ## The share of the eligible citizens kept indoors all mission.
 const NIGHT_INDOORS := 0.4
 ## The routine's night: the home weight is this many times, and a stay at home this many times as long.
@@ -21,7 +27,7 @@ static func is_night(look: int) -> bool:
 
 ## Crowd.sight_scale for a look.
 static func sight_scale(look: int) -> float:
-	return NIGHT_SIGHT if is_night(look) else 1.0
+	return NIGHT_SCALE if is_night(look) else DAY_SIGHT
 
 
 ## `p` may be sent indoors for the night: an ordinary citizen, standing calm and unoccupied, with no faith, no role a mission or the town

@@ -21,6 +21,7 @@ static func run(t) -> void:
 	_rf5_doom_mixed(t, made)
 	_inside_a_veil(t, made)
 	_level_four(t, made)
+	_own_dusk(t, made)
 	_teardown(t, made)
 	_bare(t)
 	ctx.lights.free()
@@ -66,6 +67,43 @@ static func _alone(t, made: Array) -> void:
 	t.check(crowd.alarm == alarm and crowd.threats.active_count() == threats, "nobody left to see it: no alarm, no doom threat (V unseen)")
 	crowd._settle_doom()
 	t.check(crowd.alarm == alarm, "and the witness's own death is seen by nobody")
+	fx.end_now()
+
+
+## The ruling (user, 2026-12-01): a doom's deaths are judged as though its own dusk were not laid -- by day a witness 1.4 off (past the
+## level-5 circle, inside DOOM_WITNESS x 0.75) is the twist's; at NIGHT sight (0.45: 0.9) he is beyond sight and the twist does not
+## fire; another dusk patch on the spot (Shadow Play's, another doom's) still shortens the line.
+static func _own_dusk(t, made: Array) -> void:
+	var crowd: Crowd = made[0]
+	var ctx: FxContext = made[5]
+	var at := _fresh(made)
+	var v := EV._put(crowd, at)
+	var w := EV._put(crowd, at + Vector2(1.4, 0.0))
+	var fx := _strike(ctx, at)
+	t.check(crowd.dusk.covers(at), "(the doom's own dusk lies where it struck)")
+	crowd._settle_doom()
+	t.check(not v.is_alive() and not w.is_alive() and _eyed(crowd, w), "by day a witness 1.4 off sees it through the doom's own dusk: he falls too")
+	crowd._settle_doom()  # (his own death, judged)
+	fx.end_now()
+	at = _fresh(made)
+	crowd.sight_scale = NightRules.NIGHT_SCALE
+	v = EV._put(crowd, at)
+	w = EV._put(crowd, at + Vector2(1.0, 0.0))
+	var alarm := crowd.alarm
+	fx = _strike(ctx, at)
+	crowd._settle_doom()
+	t.check(not v.is_alive() and w.is_alive() and not _eyed(crowd, w) and crowd.alarm == alarm,
+		"at NIGHT sight a witness 1.0 off (beyond the circle) is beyond sight: unseen, the twist does not fire (%s %s %s %.2f)" % [v.is_alive(),
+		w.is_alive(), _eyed(crowd, w), crowd.alarm - alarm])
+	fx.end_now()
+	at = _fresh(made)
+	crowd.lay_dusk(at, 3.0, 30.0)  # another Veil cast's dusk, laid before
+	v = EV._put(crowd, at)
+	w = EV._put(crowd, at + Vector2(1.0, 0.0))
+	fx = _strike(ctx, at)
+	crowd._settle_doom()
+	t.check(not v.is_alive() and w.is_alive() and not _eyed(crowd, w),
+		"another patch of dusk on the spot still shortens the line (0.9): the witness 1.0 off sees nothing")
 	fx.end_now()
 
 

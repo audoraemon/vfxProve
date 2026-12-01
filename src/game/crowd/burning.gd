@@ -221,8 +221,8 @@ func _spread(p: Person, level: float) -> void:
 		_crowd.fires.ignite(best, level)
 
 
-## The citizens within SEE_R who can see him run from him (a few cry out): out in the open, awake, with the ground between
-## clear (WalkGrid.clear_line) and his place not veiled or past their sight (Crowd.sight()). Those running already are left
+## The citizens within SEE_R (times the sight scale of the line, Crowd.sight_scale_at()) who can see him run from him (a few cry out):
+## out in the open, awake, with the ground between clear (WalkGrid.clear_line) and his place not veiled or past their sight (Crowd.sight()). Those running already are left
 ## to their flight. Soldiers stand fast, as they do at the town's other dangers (Crowd._react()).
 func _frighten(p: Person) -> void:
 	if _crowd == null:
@@ -238,7 +238,7 @@ func _frighten(p: Person) -> void:
 			continue
 		if q.mind == Person.Mind.PANIC or q.mind == Person.Mind.FLEE or q.mind == Person.Mind.ASLEEP:
 			continue
-		if q.ground_pos.distance_to(at) > _crowd.sight(q, at, SEE_R):
+		if q.ground_pos.distance_to(at) > _crowd.sight(q, at, SEE_R * _crowd.sight_scale_at(q.ground_pos, at)):
 			continue
 		if _crowd._grid != null and not _crowd._grid.clear_line(q.ground_pos, at):
 			continue

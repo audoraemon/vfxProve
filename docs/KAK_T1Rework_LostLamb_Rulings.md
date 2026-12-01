@@ -38,3 +38,32 @@ Branch feat/t1-lamb (from the groundwork tip 0f78c252, with god/deathmark-adjust
 - **L-R24. Decree opens the gate before the far patrols.** While no way is clear, a patrol that meets the start of his road (within 10 u) is sealed first, if it can be sealed then. The warden comes next, and the seal waits for him for up to 20 s. A crowd about the warden is scattered first with Breathing alone. Each bystander runs out of its circle well inside the 3 s choke, so none die (probed). The far patrols are sealed while he walks.
   - Reason: the final gate missed on Decree seed 1 (idle 46 > 45). The warden stood in a crowd of 5-9, so the seal went to the patrols and the way opened last, and his whole walk home counted as idle.
   - Sealing the east patrol once he walks is not possible: the amber's 15 s cell, radius 3, would lie on his road.
+
+## Play-test round (the user's review, 2026-11-30)
+- **L-R25. Night-to-night variety (T1-R14, with the user's start ask folded in).**
+  - One stream, `NightVariety.of(crowd, "lost_lamb")`, makes three draws at setup in this order. It never moves the crowd's rng.
+  - Where he hides (`STARTS`):
+    - the north-east fountain (11.4, -10.0);
+    - the lane north of the Temple (5.75, -11.25);
+    - the north-east corner (14.0, -12.0).
+    - Each lies 23-30 u of road from the Side Gate and 8-18 u from the Temple. He is unseen at 0:00 with both gates WATCHED.
+  - Where the investigator sets out (`INV_STARTS`):
+    - the Temple's door (0.8, -5.0);
+    - the market lane (3.75, -2.25);
+    - the Temple's west side (-3.25, -6.25).
+    - Each lies 5-23 u of road from every hiding place. He plans his three-doorway search from there.
+  - The patrol beats (`BEAT_SETS`, three sets of south, market and east lines): every line walks 11 u or more clear of every hiding place, and an east line crosses the Side road.
+  - Only Aldermere draws. A town with its own places (the Capital) keeps them. The single-star Lamb is untouched.
+  - Text names the drawn places: the tour gives the hiding place and the investigator's start by name. Steps and hints use verbs only.
+  - Proof:
+    - `tests/test_lost_lamb_rework.gd` walks every choice with `NightVariety.fixed()`, plus a mixed layout and thirty seeds. It also checks that the crowd's rng is untouched.
+    - A sweep ran every god and doing nothing on each layout [k,k,k], seeds 1-2.
+    - The gate's seeds 1-3 give three layouts per god.
+  - Dev runs pin a layout with `--lamb-variety=a,b,c` (default off). The earlier own-seed pick and `--lamb-start` are gone.
+- **L-R26. Lifted out of the walls is out.** Set down outside the walls, away from every way's out, and unseen, he escapes, and the night is won at once. Only a lift puts him there.
+  - A lift onto a WATCHED way's out still ends in the warden's hands (L-R19). The cast's why-not says THE GATE IS WATCHED.
+- **L-R27. No lost-by-himself.** The user saw him "run so fast and get lost by himself". The cause: with both gates watched, a fright or the investigator within BOLT_REACH sent him running for a watched gate. He was seized there and marched off with no count on screen.
+  - Now, with no way CLEAR, he runs to a doorway near him instead (banner HE RUNS TO HIDE, tag HIDES), and the investigator must find that door. With no doorway in reach he runs as before. A CLEAR way still gets his bolt.
+  - Seized, he is marched back at his own pace: the seizer's pace is held to the acolyte's.
+  - The count shows on the seizer's tag (TAKING HIM BACK - AT THE TEMPLE IN m:ss) and in the hint: "He is caught: at the Temple in {n} s. Kill, hold or confuse the soldier taking him (red)."
+  - Doing nothing still loses: the investigator finds the door, seizes him and marches him back.

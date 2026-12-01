@@ -1,17 +1,17 @@
 # KAK second-route references, Tier 1 (v0.11.1 Task 8): loadout B played by tools/dev/routes/tier1_b.gd. name<TAB>how<TAB>expected Re-recorded for v0.11.2 awareness (Task 5).
 # The Warning is the board's (three stars, --board). A row that moves on purpose is re-recorded here in the same commit, with the reason in the commit body.
-warning_b_play_1	--scenario=warning --case=play --route=b --board --seed=1	654508239
-warning_b_play_2	--scenario=warning --case=play --route=b --board --seed=2	-905743650
-warning_b_play_3	--scenario=warning --case=play --route=b --board --seed=3	-347157486
-tax_b_play_1	--scenario=tax --case=play --route=b --seed=1	-380732776
-tax_b_play_2	--scenario=tax --case=play --route=b --seed=2	-754074164
-tax_b_play_3	--scenario=tax --case=play --route=b --seed=3	186224479
-harvest_b_play_1	--scenario=harvest --case=play --route=b --seed=1	707406123
-harvest_b_play_2	--scenario=harvest --case=play --route=b --seed=2	325832211
-harvest_b_play_3	--scenario=harvest --case=play --route=b --seed=3	825512106
-lamb_b_play_1	--scenario=lamb --case=play --route=b --seed=1	-982935649
-lamb_b_play_2	--scenario=lamb --case=play --route=b --seed=2	-783434559
-lamb_b_play_3	--scenario=lamb --case=play --route=b --seed=3	-254673638
-prayers_b_play_1	--scenario=prayers --case=play --route=b --seed=1	157504016
-prayers_b_play_2	--scenario=prayers --case=play --route=b --seed=2	-288022877
-prayers_b_play_3	--scenario=prayers --case=play --route=b --seed=3	402563701
+warning_b_play_1	--scenario=warning --case=play --route=b --board --seed=1	654508239	won=true reason=warning
+warning_b_play_2	--scenario=warning --case=play --route=b --board --seed=2	-905743650	won=true reason=warning
+warning_b_play_3	--scenario=warning --case=play --route=b --board --seed=3	-934036630	won=true reason=warning
+tax_b_play_1	--scenario=tax --case=play --route=b --seed=1	-940127639	won=true reason=collector
+tax_b_play_2	--scenario=tax --case=play --route=b --seed=2	464398253	won=true reason=collector
+tax_b_play_3	--scenario=tax --case=play --route=b --seed=3	-867015534	won=true reason=collector
+harvest_b_play_1	--scenario=harvest --case=play --route=b --seed=1	888605316	won=true reason=spoiled
+harvest_b_play_2	--scenario=harvest --case=play --route=b --seed=2	40064016	won=true reason=spoiled
+harvest_b_play_3	--scenario=harvest --case=play --route=b --seed=3	865053363	won=true reason=spoiled
+lamb_b_play_1	--scenario=lamb --case=play --route=b --seed=1	-157459198	won=true reason=lamb_out
+lamb_b_play_2	--scenario=lamb --case=play --route=b --seed=2	-777284018	won=true reason=lamb_out
+lamb_b_play_3	--scenario=lamb --case=play --route=b --seed=3	-478611837	won=true reason=lamb_out
+prayers_b_play_1	--scenario=prayers --case=play --route=b --seed=1	576910147	won=true reason=believers
+prayers_b_play_2	--scenario=prayers --case=play --route=b --seed=2	-268239577	won=true reason=believers
+prayers_b_play_3	--scenario=prayers --case=play --route=b --seed=3	-535727607	won=false reason=gaze

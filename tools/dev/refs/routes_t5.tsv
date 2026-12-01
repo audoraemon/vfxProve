@@ -1,16 +1,16 @@
 # KAK exact references: Tier 5 second routes (v0.11.1 Task 12). name<TAB>how<TAB>expected. B rows: --route=b plays the mission's loadout B (tools/dev/routes/tier5_b.gd); the stars (Last Judgement, The Long Night) on their board version (--board). Re-recorded for v0.11.2 awareness (Task 5).
-eye_b_play_1	--scenario=eye --case=play --route=b --seed=1	482925979
-eye_b_play_2	--scenario=eye --case=play --route=b --seed=2	-526663080
-eye_b_play_3	--scenario=eye --case=play --route=b --seed=3	-997125718
-exodus_b_play_1	--scenario=exodus --case=play --route=b --seed=1	-977064167
-exodus_b_play_2	--scenario=exodus --case=play --route=b --seed=2	-73338448
-exodus_b_play_3	--scenario=exodus --case=play --route=b --seed=3	-648679728
-heart_b_play_1	--scenario=heart --case=play --route=b --seed=1	714961475
-heart_b_play_2	--scenario=heart --case=play --route=b --seed=2	-997599703
-heart_b_play_3	--scenario=heart --case=play --route=b --seed=3	-506311224
-judgement_b_play_1	--scenario=judgement --case=play --route=b --board --seed=1	68217804
-judgement_b_play_2	--scenario=judgement --case=play --route=b --board --seed=2	244230985
-judgement_b_play_3	--scenario=judgement --case=play --route=b --board --seed=3	-246280772
-night_b_play_1	--scenario=night --case=play --route=b --board --seed=1	-634287028
-night_b_play_2	--scenario=night --case=play --route=b --board --seed=2	729730162
-night_b_play_3	--scenario=night --case=play --route=b --board --seed=3	184893876
+eye_b_play_1	--scenario=eye --case=play --route=b --seed=1	-292979319	won=true reason=eye_blind
+eye_b_play_2	--scenario=eye --case=play --route=b --seed=2	-371182318	won=true reason=eye_blind
+eye_b_play_3	--scenario=eye --case=play --route=b --seed=3	-55046754	won=true reason=eye_blind
+exodus_b_play_1	--scenario=exodus --case=play --route=b --seed=1	-659468070	won=false reason=gaze
+exodus_b_play_2	--scenario=exodus --case=play --route=b --seed=2	-490441539	won=false reason=gaze
+exodus_b_play_3	--scenario=exodus --case=play --route=b --seed=3	-832737556	won=true reason=exodus
+heart_b_play_1	--scenario=heart --case=play --route=b --seed=1	-301110072	won=true reason=heart
+heart_b_play_2	--scenario=heart --case=play --route=b --seed=2	676442092	won=true reason=heart
+heart_b_play_3	--scenario=heart --case=play --route=b --seed=3	-46466288	won=true reason=heart
+judgement_b_play_1	--scenario=judgement --case=play --route=b --board --seed=1	-347364874	won=false reason=escapes
+judgement_b_play_2	--scenario=judgement --case=play --route=b --board --seed=2	-231008472	won=false reason=escapes
+judgement_b_play_3	--scenario=judgement --case=play --route=b --board --seed=3	640684387	won=false reason=escapes
+night_b_play_1	--scenario=night --case=play --route=b --board --seed=1	910830395	won=false reason=timeout
+night_b_play_2	--scenario=night --case=play --route=b --board --seed=2	-779394985	won=false reason=timeout
+night_b_play_3	--scenario=night --case=play --route=b --board --seed=3	-879188299	won=false reason=timeout

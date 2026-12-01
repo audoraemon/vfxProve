@@ -44,9 +44,9 @@ Branch feat/t1-lamb (from the groundwork tip 0f78c252, with god/deathmark-adjust
   - One stream, `NightVariety.of(crowd, "lost_lamb")`, makes three draws at setup in this order. It never moves the crowd's rng.
   - Where he hides (`STARTS`):
     - the north-east fountain (11.4, -10.0);
-    - the lane north of the Temple (5.75, -11.25);
+    - the north lane (9.0, -12.0);
     - the north-east corner (14.0, -12.0).
-    - Each lies 23-30 u of road from the Side Gate and 8-18 u from the Temple. He is unseen at 0:00 with both gates WATCHED.
+    - Each lies 23-30 u of road from the Side Gate and 8-18 u from the Temple. He is unseen at 0:00 with both gates WATCHED, and a road joins him to every way out and to the Temple. The first draft's second place, (5.75, -11.25), lay in a walled pocket with no road out: every god but Passage lost there, and the test now checks the road.
   - Where the investigator sets out (`INV_STARTS`):
     - the Temple's door (0.8, -5.0);
     - the market lane (3.75, -2.25);

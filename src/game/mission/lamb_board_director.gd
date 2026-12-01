@@ -64,8 +64,8 @@ const INDOOR_MAX := 20.0
 ## the investigator sets out, and the patrols' beats. Every choice is vetted fair: each start lies 23-30 u of road from the Side Gate and 8-18 u from
 ## the Temple, with START_CLEAR of every beat; each investigator start lies 5-23 u of road from every hiding place; every beat walks clear of every start
 ## (11 u and more) and one of each set crosses the Side road. The tests walk every choice.
-const STARTS := [Vector2(11.4, -10.0), Vector2(5.75, -11.25), Vector2(14.0, -12.0)]
-const START_NAMES := ["the north-east fountain", "the lane north of the Temple", "the north-east corner"]
+const STARTS := [Vector2(11.4, -10.0), Vector2(9.0, -12.0), Vector2(14.0, -12.0)]
+const START_NAMES := ["the north-east fountain", "the north lane", "the north-east corner"]
 const INV_STARTS := [Vector2(0.8, -5.0), Vector2(3.75, -2.25), Vector2(-3.25, -6.25)]
 const INV_NAMES := ["the Temple's door", "the market lane", "the Temple's west side"]
 ## Each set: the south beat, the market beat, the east beat.

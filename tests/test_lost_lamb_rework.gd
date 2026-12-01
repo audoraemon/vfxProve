@@ -780,6 +780,11 @@ static func _layouts(t) -> void:
 		var inv := d.investigator as Person
 		t.check(inv != null and inv.ground_pos.distance_to(LambBoardDirector.INV_STARTS[k]) < 1.5 and d.inv_start_name == LambBoardDirector.INV_NAMES[k]
 			and d._search.size() > 0 and d.find_eta() < INF, "layout %d: the investigator sets out from %s and searches (find in %.0f s)" % [k, d.inv_start_name, d.find_eta()])
+		var grid = d.crowd._grid
+		var reach: bool = not grid.path(d.charge.ground_pos, d.return_to).is_empty() and not grid.path(inv.ground_pos, d.charge.ground_pos).is_empty()
+		for w in d.ways:
+			reach = reach and not grid.path(d.charge.ground_pos, w.out).is_empty()
+		t.check(reach, "layout %d: a road joins his hiding place to every way out, the Temple and the investigator" % k)
 		var set_: Array = LambBoardDirector.BEAT_SETS[k]
 		var clear := true
 		for sq: Array in d.patrols:

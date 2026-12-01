@@ -27,7 +27,7 @@ const SW_OUT_AT := [20.0, 75.0, 130.0, 185.0]
 ## Seconds after a witness is stopped by which the next is sent (the chain rule, MS §0).
 const SW_CHAIN := 45.0
 ## How near a waiting house a loud power must be cast to send its witness at once (equal to the base's POST_SIGHT).
-const SW_POST_SIGHT := 6.0
+const SW_POST_SIGHT := BellRingersDirector.POST_SIGHT
 ## Seconds the witness and his mates stand at the door before he walks.
 const SW_OUT_PAUSE := 3.0
 ## How many mates walk with a witness.

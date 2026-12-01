@@ -1,5 +1,5 @@
 extends RefCounted
-## Evernight (Veil, Tier 5; spec 5.10): night over the whole town for 60 s (90 in a NIGHT mission). Everywhere dark, sight 0.6, the
+## Evernight (Veil, Tier 5; spec 5.10): night over the whole town for 60 s (90 in a NIGHT mission). Everywhere dark, sight 0.45, the
 ## town veiled, the Veil's cooldowns at twice the pace; the lone taken every 2 s (1.5), 5 at a time rising to 10, each group claimed one
 ## take ahead (the dark eats them where they stand; each taken leaves his shadow on the ground); soldiers' torches keep the living and can
 ## be put out; at dawn who shelters in a blighted building or sleeps in dusk never wakes. Silent; all undone at dawn, by end_now() and
@@ -45,7 +45,7 @@ static func _fresh(made: Array) -> Vector2:
 	crowd.dusk.clear()
 	crowd.dusk.enabled = true
 	crowd.night_mission = false
-	crowd.sight_scale = 1.0
+	crowd.sight_scale = NightRules.DAY_SIGHT
 	crowd.dreads.clear()
 	crowd._veils.clear()
 	crowd.footholds.clear()
@@ -135,7 +135,7 @@ static func _book(t) -> void:
 	t.check(Crowd.SILENT_KINDS.has(E.KIND) and E.KIND == &"night", "its takes are silent (&\"night\")")
 
 
-## Part 1: after the wave everywhere is dark and veiled, the Veil's clocks run at 2x, sight is 0.6, the lamps are dead and the light is
+## Part 1: after the wave everywhere is dark and veiled, the Veil's clocks run at 2x, sight is 0.45, the lamps are dead and the light is
 ## the night's; it lasts 60 s and after the dawn all is as it was, lights included.
 static func _night(t, made: Array) -> void:
 	var crowd: Crowd = made[0]
@@ -147,7 +147,7 @@ static func _night(t, made: Array) -> void:
 	var spots := [at, Vector2(-28.0, -28.0), Vector2(28.0, 28.0), at + Vector2(9.0, -6.0)]
 	var dark_any := func() -> bool: return spots.all(func(g: Vector2) -> bool: return crowd.in_dark(g))
 	var veiled_any := func() -> bool: return spots.all(func(g: Vector2) -> bool: return crowd.is_veiled(g))
-	t.check(not dark_any.call() and not veiled_any.call() and rules.haste.is_empty() and crowd.sight_scale == 1.0,
+	t.check(not dark_any.call() and not veiled_any.call() and rules.haste.is_empty() and crowd.sight_scale == NightRules.DAY_SIGHT,
 		"control: before the cast nothing is dark or veiled, no haste, full sight")
 	var fx := _cast(ctx, at)
 	t.check(fx.duration == E.WAVE + 60.0 + E.DAWN and fx.busy == E.WAVE, "it lasts the wave, 60 s and the dawn; busy only for the wave")
@@ -157,18 +157,18 @@ static func _night(t, made: Array) -> void:
 	_until(fx, E.WAVE + DT)
 	t.check(dark_any.call() and veiled_any.call(), "after the wave everywhere is dark and veiled")
 	t.check(float(rules.haste.get("veil", 0.0)) == 2.0, "the Veil's cooldown clocks run at 2x")
-	t.check(is_equal_approx(crowd.sight_scale, 0.6), "sight is 0.6 (%.2f)" % crowd.sight_scale)
+	t.check(is_equal_approx(crowd.sight_scale, NightRules.NIGHT_SCALE), "sight is the night's 0.45 (%.2f)" % crowd.sight_scale)
 	crowd.lay_dusk(at + Vector2(-6.0, 0.0), 1.0, 30.0)
-	t.check(is_equal_approx(crowd.sight_scale_at(at + Vector2(-6.0, 0.0), at), 0.6), "and 0.6 inside dusk too, never 0.36")
+	t.check(is_equal_approx(crowd.sight_scale_at(at + Vector2(-6.0, 0.0), at), NightRules.NIGHT_SCALE), "and 0.45 inside dusk too, never 0.45 x 0.6")
 	t.check(is_equal_approx(ctx.lights.ambient, TownLook.ambient(Town.Look.NIGHT)) and ctx.lights.tint.is_equal_approx(TownLook.light_tint(Town.Look.NIGHT)),
 		"the light is the night's (ambient %.2f)" % ctx.lights.ambient)
 	t.check(float(_light(ctx.lights, lamp).intensity) == 0.0, "every lamp has died")
 	_until(fx, fx.t_dawn - DT)
-	t.check(dark_any.call() and crowd.sight_scale < 1.0 and rules.haste.has("veil"), "60 s on it is still night")
+	t.check(dark_any.call() and crowd.sight_scale < NightRules.DAY_SIGHT and rules.haste.has("veil"), "60 s on it is still night")
 	_until(fx, fx.t_dawn + E.DAWN + DT)
 	t.check(fx.finished, "after the dawn the cast is over")
 	t.check(not crowd.dusk.everywhere and not crowd.in_dark(Vector2(28.0, 28.0)) and not veiled_any.call(), "the dark and the veil are gone")
-	t.check(rules.haste.is_empty() and crowd.sight_scale == 1.0, "no haste, full sight")
+	t.check(rules.haste.is_empty() and crowd.sight_scale == NightRules.DAY_SIGHT, "no haste, full sight")
 	t.check(ctx.lights.ambient == 1.0 and ctx.lights.tint == Color.WHITE and is_equal_approx(float(_light(ctx.lights, lamp).intensity), 1.0)
 		and ctx.lights._mute_below == -1 and not ctx.lights.has_meta(E.LOOK_KEY) and not crowd.has_meta(E.NIGHT_KEY),
 		"the light is as it was, the lamp lit again")
@@ -191,12 +191,12 @@ static func _night_mission(t, made: Array, kinds: Dictionary) -> void:
 	var ctx: FxContext = made[5]
 	var at := _fresh(made)
 	crowd.night_mission = true
-	crowd.sight_scale = NightRules.NIGHT_SIGHT
+	crowd.sight_scale = NightRules.NIGHT_SCALE
 	var l := _layout(crowd, at)
 	var fx := _cast(ctx, at, {"dark": true})
 	t.check(fx.night_time == 90.0 and fx.take_every == 1.5 and fx.duration == E.WAVE + 90.0 + E.DAWN, "NIGHT: 90 s, a take every 1.5 s")
 	_until(fx, E.WAVE + DT)
-	t.check(is_equal_approx(crowd.sight_scale, 0.6), "NIGHT: sight 0.6, not 0.36 (%.2f)" % crowd.sight_scale)
+	t.check(is_equal_approx(crowd.sight_scale, NightRules.NIGHT_SCALE), "NIGHT: sight 0.45, not 0.45 x 0.6 (%.2f)" % crowd.sight_scale)
 	t.check(fx.claimed.size() == 5 and fx.claimed[0] == (l.lone as Person).get_instance_id(), "NIGHT: the night falls: 5 claimed, the lone first")
 	_until(fx, E.WAVE + 1.5 - DT)
 	t.check(fx.taken.is_empty(), "NIGHT: nobody taken before WAVE + 1.5")
@@ -208,7 +208,7 @@ static func _night_mission(t, made: Array, kinds: Dictionary) -> void:
 	_until(fx, E.WAVE + 3.0 + DT)
 	t.check(fx.taken.size() == 10, "NIGHT: the second take at WAVE + 3.0, the last five (%d)" % fx.taken.size())
 	fx.end_now()
-	t.check(is_equal_approx(crowd.sight_scale, NightRules.NIGHT_SIGHT) and crowd.night_mission, "NIGHT: ended, the night's own sight stays")
+	t.check(is_equal_approx(crowd.sight_scale, NightRules.NIGHT_SCALE) and crowd.night_mission, "NIGHT: ended, the night's own sight stays")
 	crowd.night_mission = false
 
 
@@ -891,7 +891,7 @@ static func _teardown(t, made: Array) -> void:
 			dread._process(DT)
 			cloak._process(DT)
 		var took := fx.taken.size()
-		t.check(crowd.dusk.everywhere and rules.haste.has("veil") and crowd.sight_scale < 1.0 and ctx.lights.ambient < 1.0
+		t.check(crowd.dusk.everywhere and rules.haste.has("veil") and crowd.sight_scale < NightRules.DAY_SIGHT and ctx.lights.ambient < 1.0
 			and fx.torches.size() == 1 and took >= 3, "%s: control: at 10 s the night holds, one torch, %d taken" % [mode, took])
 		var torch := int(fx.torches[0].light)
 		var alive := (crowd.citizens + crowd.soldiers).filter(func(p: Person) -> bool: return p.is_alive()).size()
@@ -901,7 +901,7 @@ static func _teardown(t, made: Array) -> void:
 			fx.free()
 		t.check(not crowd.dusk.everywhere and not crowd.is_veiled(at + Vector2(20.0, 20.0)) and not crowd.in_dark(at + Vector2(20.0, 20.0)),
 			"%s: the dark and the town-wide veil are gone" % mode)
-		t.check(rules.haste.is_empty() and crowd.sight_scale == 1.0, "%s: no haste, full sight" % mode)
+		t.check(rules.haste.is_empty() and crowd.sight_scale == NightRules.DAY_SIGHT, "%s: no haste, full sight" % mode)
 		t.check(ctx.lights.ambient == 1.0 and ctx.lights.tint == Color.WHITE and float(_light(ctx.lights, lamp).intensity) == 1.0
 			and ctx.lights._mute_below == -1 and _light(ctx.lights, torch).is_empty(), "%s: the light as it was, the lamp lit, the torch gone" % mode)
 		t.check(s.anchor == post, "%s: the bearer goes back to his post" % mode)
@@ -932,14 +932,14 @@ static func _two(t, made: Array) -> void:
 	for i in roundi((E.WAVE + DT) / DT):
 		a._process(DT)
 		b._process(DT)
-	t.check(crowd.dusk.everywhere and rules.haste.has("veil") and crowd.sight_scale < 1.0, "two nights fall")
+	t.check(crowd.dusk.everywhere and rules.haste.has("veil") and crowd.sight_scale < NightRules.DAY_SIGHT, "two nights fall")
 	a.free()
-	t.check(crowd.dusk.everywhere and float(rules.haste.get("veil", 0.0)) == 2.0 and crowd.sight_scale < 1.0 and crowd.is_veiled(at)
+	t.check(crowd.dusk.everywhere and float(rules.haste.get("veil", 0.0)) == 2.0 and crowd.sight_scale < NightRules.DAY_SIGHT and crowd.is_veiled(at)
 		and ctx.lights.ambient < 1.0, "the first freed: the second's night holds")
 	b._process(DT)
 	t.check(is_equal_approx(ctx.lights.ambient, TownLook.ambient(Town.Look.NIGHT)), "and its look goes on")
 	b.end_now()
-	t.check(not crowd.dusk.everywhere and rules.haste.is_empty() and crowd.sight_scale == 1.0 and not crowd.is_veiled(at)
+	t.check(not crowd.dusk.everywhere and rules.haste.is_empty() and crowd.sight_scale == NightRules.DAY_SIGHT and not crowd.is_veiled(at)
 		and ctx.lights.ambient == 1.0 and ctx.lights._mute_below == -1, "the second ended: the town as it was")
 	ctx.rules = null
 	rules.free()

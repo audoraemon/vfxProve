@@ -194,6 +194,9 @@ var _crowd: Crowd
 var _showcase: GptShowcase
 var _showcase_page := 1
 var _selected := 0
+## The share of its radius a picked Decree circle is cast at (Targeting.AREA_KEYS): the wheel sizes it, as a mission's aim does; 1.0
+## at every pick.
+var _area := 1.0
 var _pressing := false
 var _press_ground := Vector2.ZERO
 var _hud: Label
@@ -316,6 +319,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		var i := POWER_KEYS.find(event.physical_keycode)
 		if i >= 0:
 			_selected = i
+			_area = 1.0
 		elif event.physical_keycode == KEY_R:
 			_rebuild(Time.get_ticks_usec())
 		elif event.physical_keycode == KEY_L:
@@ -329,6 +333,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			_bf.quit()
 	elif event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_MIDDLE:
 		_pan(-event.relative / _bf.camera.zoom.x)
+	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN] 			and Targeting.AREA_KEYS.has(String(PowerBook.POWERS[_selected].key)):
+		# A Decree circle is picked: the wheel sizes it (Targeting.wheel_area()'s steps and bounds), and the camera stays.
+		var step := Targeting.AREA_STEP if event.button_index == MOUSE_BUTTON_WHEEL_UP else -Targeting.AREA_STEP
+		_area = clampf(snappedf(_area + step, 0.01), Targeting.AREA_MIN, 1.0)
 	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		# About the screen's centre, as a mission's wheel (Mission.wheel_zoom()): an edge's clamp gives the kept centre back on the way in.
 		if _bf.camera.position != _wheel_at:
@@ -352,6 +360,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			if power.aim == "drag":
 				var drag := _bf.mouse_ground() - _press_ground
 				extra["dir"] = drag.normalized() if drag.length() >= DRAG_MIN else Vector2(1, 0)
+			if _area < 1.0 and Targeting.AREA_KEYS.has(String(power.key)):
+				extra["area"] = _area
 			_cast(power, _press_ground, extra)
 
 
@@ -394,6 +404,9 @@ func _update_hud() -> void:
 	var text := "KAK town debug   [%s] %s  (%s, %d DP)\nCitadel %d%%   parts %d/9   buildings down %d\nCitizens %d   soldiers %d   escaped %d   alarm %d%%\n1-9 0 - pick   LMB cast (drag: line powers)   WASD / middle-drag pan   wheel zoom   R rebuild   Esc quit" % [
 		KEY_LABELS[_selected], power.name, power.aim, power.dp, roundi(cit.fraction() * 100.0), cit.standing_parts(),
 		_destroyed, _crowd.alive_citizens(), _crowd.alive_soldiers(), _crowd.escaped_count, roundi(_crowd.alarm)]
+	if Targeting.AREA_KEYS.has(String(power.key)):
+		text += "
+wheel: circle %d%%" % roundi(_area * 100.0)
 	if _hud.text != text:
 		_hud.text = text
 

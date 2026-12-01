@@ -68,8 +68,8 @@ static func _missions(t) -> void:
 		if p.night_indoors or NightRules.eligible(p, kept_out, m._director):
 			eligible += 1
 	var inside := _inside(m)
-	t.check(m._town.look == Town.Look.NIGHT and c.sight_scale == NightRules.NIGHT_SIGHT and c.sight_scale == 0.6,
-		"a NIGHT run: the town is NIGHT and the crowd sees at 0.6")
+	t.check(m._town.look == Town.Look.NIGHT and c.sight_scale == NightRules.NIGHT_SCALE and is_equal_approx(c.sight_scale, 0.45),
+		"a NIGHT run: the town is NIGHT and the crowd sees at 0.45 (the day's 0.75 x the night's 0.6)")
 	t.check(c.routine.night, "a NIGHT run: the routine's night flag is on")
 	t.check(not inside.is_empty() and absi(inside.size() - roundi(0.4 * eligible)) <= 1,
 		"about 40%% of the eligible citizens are indoors (%d of %d eligible)" % [inside.size(), eligible])
@@ -91,14 +91,14 @@ static func _missions(t) -> void:
 	await t.process_frame
 
 	var d: Mission = await _start(t, Town.Look.DAY)
-	t.check(d._town.look == Town.Look.DAY and d._crowd.sight_scale == 1.0 and _inside(d).is_empty() and not d._crowd.routine.night,
-		"a DAY run: DAY, sight 1.0, nobody indoors, no night flag")
+	t.check(d._town.look == Town.Look.DAY and d._crowd.sight_scale == NightRules.DAY_SIGHT and _inside(d).is_empty() and not d._crowd.routine.night,
+		"a DAY run: DAY, sight 0.75 (DAY_SIGHT), nobody indoors, no night flag")
 	d.queue_free()
 	await t.process_frame
 
 	var cur: Mission = await _start(t, -1)
-	t.check(cur._town.look == Town.Look.CURRENT and cur._crowd.sight_scale == 1.0 and _inside(cur).is_empty()
-		and not cur._crowd.routine.night, "no override: CURRENT and nothing changed")
+	t.check(cur._town.look == Town.Look.CURRENT and cur._crowd.sight_scale == NightRules.DAY_SIGHT and _inside(cur).is_empty()
+		and not cur._crowd.routine.night, "no override: CURRENT, the day's sight (0.75) and nothing else changed")
 	cur.queue_free()
 	await t.process_frame
 
@@ -188,6 +188,12 @@ static func _crowd() -> Crowd:
 
 static func _sight(t) -> void:
 	var crowd := _crowd()
+	t.check(NightRules.DAY_SIGHT == 0.75 and is_equal_approx(NightRules.NIGHT_SCALE, 0.45) and crowd.sight_scale == NightRules.DAY_SIGHT
+		and NightRules.sight_scale(Town.Look.DAY) == 0.75 and NightRules.sight_scale(Town.Look.CURRENT) == 0.75
+		and NightRules.sight_scale(Town.Look.NIGHT) == NightRules.NIGHT_SCALE,
+		"people see 0.75 as far by day, 0.45 at night; a fresh crowd sees at the day's")
+	t.near(crowd.doom_witness(), Crowd.DOOM_WITNESS * 0.75, 0.0001, "a fresh crowd's death witness distance is 0.75 x DOOM_WITNESS")
+	t.near(Crowd.day_witness(), 1.5, 0.0001, "and the directors' day witness 1.5")
 	var p: Person = crowd.citizens[0]
 	var sight := float(PowerBook.REACH["heaven"][0])
 	t.check(sight > 0.0, "a real power with a sight reach: heaven (%.1f)" % sight)

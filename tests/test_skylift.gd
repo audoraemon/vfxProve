@@ -1,5 +1,5 @@
 extends RefCounted
-## Skylift (Passage, Tier I): a beam takes whatever stands in one place -- people, goods, a stall -- and drops it in
+## Skylift (Passage, Tier I): a beam takes whatever stands in one place -- people, animals, goods, a stall -- and drops it in
 ## another; the goods land as a heap that crushes and bars the way.
 
 
@@ -180,5 +180,39 @@ static func run(t) -> void:
 		t.check(fourth.heap != null and fourth.heap.center().distance_to(landing) < 0.01, "and lands there")
 		fourth.end_now()
 		fourth.free()
+
+	# --- Animals: one in the circle is set down at the second place, as it stood; one beside it stays
+	if crowd.animals == null:
+		crowd.animals = AnimalPack.new().setup(crowd, grid, made[4], 5)
+		(made[4] as Node).add_child(crowd.animals)
+		crowd.animals.spawn(2)
+	var pets := crowd.animals.living()
+	t.check(pets.size() >= 2, "two animals")
+	var spot := _bare(env, grid, at + Vector2(-6.0, 0.0))
+	var spot_to := grid.nearest_walkable(spot + Vector2(0.0, 8.0))
+	var pet_in: Animal = pets[0]
+	var pet_out: Animal = pets[1]
+	pet_in.state = Animal.State.WANDER
+	pet_in.ground_pos = grid.nearest_walkable(spot + Vector2(0.5, 0.3), 1)
+	pet_in.home = pet_in.ground_pos
+	pet_in.goal = pet_in.ground_pos + Vector2(0.4, 0.0)
+	pet_out.ground_pos = spot + Vector2(SkyliftFx.RADIUS + 1.5, 0.0)
+	var pet_off := pet_in.ground_pos - spot
+	var out_was := pet_out.ground_pos
+	t.check(SkyliftFx.animals_at(crowd, spot).has(pet_in) and not SkyliftFx.animals_at(crowd, spot).has(pet_out),
+		"Skylift would take the animal in its circle, not the one beside it")
+	var fifth: SkyliftFx = FxTimeline.cast(load("res://src/fx/control/skylift.gd"), ctx, spot, {"to": spot_to})
+	fifth._process(SkyliftFx.T_TAKE + 0.1)
+	t.check(fifth.taken_animals == 1 and pet_in.ground_pos.distance_to(spot_to + pet_off) < 0.6 and pet_in.is_alive(),
+		"the animal in the circle stands at the second place, as it stood, unhurt (%.2f off)" % pet_in.ground_pos.distance_to(spot_to + pet_off))
+	t.check(pet_out.ground_pos == out_was, "the one beside it is where it was")
+	t.check(pet_in.home == pet_in.ground_pos and pet_in.goal == pet_in.ground_pos and pet_in.position == Iso.ground_to_screen(pet_in.ground_pos),
+		"a wandering animal makes the second place its home: it roams there, it does not walk back")
+	for _step in 20:
+		crowd.animals.step(0.1)
+	t.check(pet_in.ground_pos.distance_to(spot_to) < SkyliftFx.RADIUS + 1.0,
+		"and two seconds on it is still about the second place (%.2f from it)" % pet_in.ground_pos.distance_to(spot_to))
+	fifth._process(5.0)
+	fifth.free()
 
 	_done(made)

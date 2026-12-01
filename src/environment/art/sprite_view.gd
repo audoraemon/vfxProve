@@ -54,6 +54,18 @@ static var window_boost := 0.0
 ## windows' hot core and halo, the rim light): {uniform name: value}. Empty in CURRENT, so no parameter is ever set and
 ## the shader runs its defaults (off).
 static var look_params := {}
+## House Life (docs/superpowers/specs/2026-12-01-kak-house-life-design.md section 6): every view with a window mask
+## standing on a Structure (registered on its first still, dropped when freed). In the DAY and NIGHT looks sync_houses() hands each one's shader its
+## Structure's house_* fields (who is inside: lit_slots, fear_dark, shadow_t, the cathedral's boost, fast_flicker,
+## day_strength), a uniform only when its value changed. A Structure whose house_lit is -1 (HouseLife never set it, and
+## always in CURRENT) gets none of them, so its shader runs today's path.
+static var _houses := {}
+var _registered := false
+## The house fields last handed over: [lit, fear, shadow, boost, fast, day]; empty while none is.
+var _house := []
+## The look's window boost and hot core this view was made with (setup()): the cathedral's boost adds to them.
+var _base_boost := 0.0
+var _base_hot := 0.0
 
 
 ## `left` and `right`: the footprint's left and right corners relative to its front corner, in the structure's space
@@ -75,6 +87,8 @@ func setup(sprite_set: Dictionary, left: Vector2, right: Vector2) -> SpriteView:
 	_mat.set_shader_parameter("frame_size", sprite.size)
 	if window_boost > 0.0:
 		_mat.set_shader_parameter("window_boost", window_boost)
+	_base_boost = window_boost
+	_base_hot = float(look_params.get("window_hot", 0.0))
 	for k: String in look_params:
 		_mat.set_shader_parameter(k, look_params[k])
 	if look_params.has("rim_amt"):
@@ -98,6 +112,64 @@ static func tick_clock(field: Object, delta: float) -> void:
 		_clock_owner = field
 	if _clock_owner == field:
 		advance(delta)
+		sync_houses()
+
+
+## House Life: hand every house's fields to its views' shaders and redraw the procedural houses whose windows changed
+## (HouseArt.sync_all()). Nothing in CURRENT.
+static func sync_houses() -> void:
+	if TownLook.active == Town.Look.CURRENT:
+		return
+	for v in _houses.keys():
+		if not is_instance_valid(v):
+			_houses.erase(v)
+			continue
+		(v as SpriteView)._sync_house()
+	HouseArt.sync_all()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and _registered:
+		_houses.erase(self)
+
+
+## This view's shader takes its Structure's house_* fields (see _houses).
+func _sync_house() -> void:
+	var host := get_parent() as Structure
+	if host == null:
+		return
+	if host.house_lit < 0:
+		if not _house.is_empty():
+			# HouseLife let go: today's path again.
+			_house = []
+			_mat.set_shader_parameter("lit_slots", -1)
+			_mat.set_shader_parameter("fear_dark", 0.0)
+			_mat.set_shader_parameter("shadow_t", -1.0)
+			_mat.set_shader_parameter("fast_flicker", false)
+			_mat.set_shader_parameter("day_strength", 0.0)
+			_mat.set_shader_parameter("window_boost", _base_boost)
+			_mat.set_shader_parameter("window_hot", _base_hot)
+		return
+	var now := [host.house_lit, host.house_fear, host.house_shadow, host.house_boost, host.house_fast, host.house_day]
+	if now == _house:
+		return
+	var was := _house if not _house.is_empty() else [-2, NAN, NAN, NAN, null, null]
+	_house = now
+	if now[0] != was[0]:
+		_mat.set_shader_parameter("lit_slots", now[0])
+	if now[1] != was[1]:
+		_mat.set_shader_parameter("fear_dark", now[1])
+	if now[2] != was[2]:
+		_mat.set_shader_parameter("shadow_t", now[2])
+	if now[3] != was[3]:
+		# The full cathedral (spec 5.3): its windows pushed all the way to the hot lamp colour, with the hot core and halo.
+		var b: float = now[3]
+		_mat.set_shader_parameter("window_boost", clampf(_base_boost + b, 0.0, 1.0))
+		_mat.set_shader_parameter("window_hot", maxf(_base_hot, b))
+	if now[4] != was[4]:
+		_mat.set_shader_parameter("fast_flicker", now[4])
+	if now[5] != was[5]:
+		_mat.set_shader_parameter("day_strength", HouseLife.DAY_WINDOW if now[5] else 0.0)
 
 
 ## `field` gives up the clock (it left the tree): the next field to tick takes it.
@@ -161,6 +233,10 @@ func _stop() -> void:
 
 
 func _show(st: StringName, frame_index: int) -> void:
+	# Only a view with a window mask can show its windows by slot: walls, trees and stalls never join the sync.
+	if not _registered and get_parent() is Structure and SpriteArt.window_mask(sprite) != null:
+		_registered = true
+		_houses[self] = true
 	_set_flicker(st == &"intact" and SpriteArt.window_mask(sprite) != null)
 	var n := frame_count(st)
 	var f := 0

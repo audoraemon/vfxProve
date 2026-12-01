@@ -41,6 +41,10 @@ static var _manifest := {}
 static var _loaded := false
 ## Built sprite sets by name ({} for one whose stills are missing).
 static var _sets := {}
+## A window mask's slot count by mask texture (slot_count()).
+static var _slot_counts := {}
+## The most window slots a mask holds (window_glow.py MAX_SLOTS).
+const MAX_SLOTS := 15
 ## Variant numbers found in the manifest per prefix ("stall" -> [1, 2, ...], ascending), built on first use.
 static var _variants_cache := {}
 
@@ -75,6 +79,7 @@ static func reload() -> void:
 	_loaded = false
 	_sets.clear()
 	_variants_cache.clear()
+	_slot_counts.clear()
 
 
 ## The design numbers n of manifest entries "<prefix>_<n>" (digits only, so "stall_1_red" is not a design), ascending.
@@ -353,6 +358,45 @@ static func window_mask(sprite) -> Texture2D:
 
 
 static func set_for(s: Structure) -> Dictionary:
+	var out := _set_for(s)
+	# House Life (spec section 6): its window slot count, from the sprite's slotted mask, else the windows its procedural art
+	# draws (HouseArt). HouseLife lights house_lit of them. CURRENT leaves every house field at its default.
+	if TownLook.active != Town.Look.CURRENT:
+		s.house_slots = slot_count(out) if not out.is_empty() else HouseArt.window_slots(s)
+	return out
+
+
+## The window slot an opaque mask pixel of red `r` (0-1) holds: window_glow.py --slots writes slot k as (k + 1) * 16. A mask
+## from before the slots (white, red 255) is one slot over all its windows.
+static func slot_of_red(r: float) -> int:
+	var k := roundi(r * 255.0 / 16.0) - 1
+	return 0 if k >= MAX_SLOTS or k < 0 else k
+
+
+## The number of window slots in the mask `sprite` shows in the town's look now (window_mask()): its highest slot plus one;
+## 0 without a mask. Read once per mask.
+static func slot_count(sprite) -> int:
+	var m := window_mask(sprite)
+	if m == null:
+		return 0
+	if _slot_counts.has(m):
+		return _slot_counts[m]
+	var img := m.get_image()
+	var n := 0
+	if img != null:
+		if img.is_compressed():
+			img.decompress()
+		if img.get_format() != Image.FORMAT_RGBA8:
+			img.convert(Image.FORMAT_RGBA8)
+		var data := img.get_data()
+		for i in range(0, data.size(), 4):
+			if data[i + 3] > 127:
+				n = maxi(n, slot_of_red(data[i] / 255.0) + 1)
+	_slot_counts[m] = n
+	return n
+
+
+static func _set_for(s: Structure) -> Dictionary:
 	if not on():
 		return {}
 	var n := name_for(s)

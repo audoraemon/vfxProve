@@ -21,8 +21,9 @@ const POST_NAMES := ["north-east", "south-west", "east"]
 const SET_OUT_AT := [40.0, 110.0, 180.0]
 ## Seconds after a warning is stopped by which the next post sends its ringer (v0.11 M3, the chain rule; Decision 8).
 const CHAIN_WAIT := 45.0
-## How near a waiting post a loud power must be cast to send its ringer at once (v0.11 M3, Decision 9).
-const POST_SIGHT := 6.0
+## How near a waiting post a loud power must be cast to send its ringer at once (v0.11 M3, Decision 9): its 6.0 seen by day
+## (NightRules.DAY_SIGHT; the post sees as far by night).
+const POST_SIGHT := 6.0 * NightRules.DAY_SIGHT
 ## How many of the towers nearest a spot are tried for one whose door the bell's foot reaches (v0.11 M3, Decision 4).
 const TOWER_TRIES := 6
 ## How hard a blow shakes the posts and the bell tower (v0.11 M3, Decision 5).

@@ -1,17 +1,17 @@
 # KAK per-type references, First Prayers (god T1R Task 6): the scripted policy of each god type (tools/dev/routes/god_t1/prayers.gd), playing only its two Tier 1 powers (behaviour_check --god=<type>:1). name<TAB>how<TAB>expected
 god_ruin_prayers_play_1	--scenario=prayers --case=play --god=ruin:1 --seed=1	-491479073
-god_ruin_prayers_play_2	--scenario=prayers --case=play --god=ruin:1 --seed=2	-701555834
-god_ruin_prayers_play_3	--scenario=prayers --case=play --god=ruin:1 --seed=3	-623343708
-god_death_prayers_play_1	--scenario=prayers --case=play --god=death:1 --seed=1	718236235
-god_death_prayers_play_2	--scenario=prayers --case=play --god=death:1 --seed=2	-567900551
-god_death_prayers_play_3	--scenario=prayers --case=play --god=death:1 --seed=3	-277020013
+god_ruin_prayers_play_2	--scenario=prayers --case=play --god=ruin:1 --seed=2	-326555479
+god_ruin_prayers_play_3	--scenario=prayers --case=play --god=ruin:1 --seed=3	579563398
+god_death_prayers_play_1	--scenario=prayers --case=play --god=death:1 --seed=1	-990352812
+god_death_prayers_play_2	--scenario=prayers --case=play --god=death:1 --seed=2	-144061869
+god_death_prayers_play_3	--scenario=prayers --case=play --god=death:1 --seed=3	-74961183
 god_veil_prayers_play_1	--scenario=prayers --case=play --god=veil:1 --seed=1	-922680244
 god_veil_prayers_play_2	--scenario=prayers --case=play --god=veil:1 --seed=2	-840371464
 god_veil_prayers_play_3	--scenario=prayers --case=play --god=veil:1 --seed=3	-820440864
 god_passage_prayers_play_1	--scenario=prayers --case=play --god=passage:1 --seed=1	-136199806
 god_passage_prayers_play_2	--scenario=prayers --case=play --god=passage:1 --seed=2	-922870819
 god_passage_prayers_play_3	--scenario=prayers --case=play --god=passage:1 --seed=3	324141268
-god_decree_prayers_play_1	--scenario=prayers --case=play --god=decree:1 --seed=1	-223517269
+god_decree_prayers_play_1	--scenario=prayers --case=play --god=decree:1 --seed=1	-846135708
 god_decree_prayers_play_2	--scenario=prayers --case=play --god=decree:1 --seed=2	-593925301
 god_decree_prayers_play_3	--scenario=prayers --case=play --god=decree:1 --seed=3	-471114938
 god_dominion_prayers_play_1	--scenario=prayers --case=play --god=dominion:1 --seed=1	261653481

@@ -248,9 +248,17 @@ const AREA_STATS := {
 ## What a power's level-5 twist changes in its area, laid over AREA_STATS' (area_at()): Heaven's Door's Twin Doors pull the whole
 ## circle, not the half before one door. Smite's Gathered Storm ("grow") is a circle that widens with the drag (SmiteFx.grow_of(), preview_r()).
 const AREA_TWIST := {"heavendoor": {"arc": TAU}, "smite": {"grow": true}}
+## The Decree circles the mouse wheel sizes while they are aimed (Discord idea "Adjust Some ability and some feature"): from AREA_MIN
+## to all of the level's radius, AREA_STEP a notch (wheel_area()). The cast is told the share as extra "area" (left out when whole),
+## and each of the six reads it into its circle (lv_radius *= area), so whom it catches and what it draws follow the ring.
+const AREA_KEYS := ["noleave", "breath", "disorder", "fenced", "cage", "sealed"]
+const AREA_MIN := 0.5
+const AREA_STEP := 0.1
 
 ## The focused slot, or -1 when nothing is: the area is only drawn while a power is focused.
 var slot := -1
+## The share of its level's radius the focused Decree circle is aimed at (AREA_KEYS, wheel_area()): 1.0 at every new focus.
+var area_scale := 1.0
 ## A left press is in progress on a focused power; the release casts it unless something called it off.
 var armed := false
 ## A drag power has the button down and is being aimed.
@@ -323,6 +331,7 @@ func pick(new_slot: int) -> void:
 	placed = false
 	_fresh = false
 	_press_level = 0
+	area_scale = 1.0
 	_end_wheel()
 	picked.emit(slot)
 	queue_redraw()
@@ -335,9 +344,31 @@ func unfocus() -> void:
 	placed = false
 	_fresh = false
 	_press_level = 0
+	area_scale = 1.0
 	_end_wheel()
 	picked.emit(slot)
 	queue_redraw()
+
+
+## Whether the focused power is a Decree circle the wheel sizes (AREA_KEYS), aimed as its own cast (not a live power's follow-up).
+func sizes_area() -> bool:
+	return slot >= 0 and AREA_KEYS.has(_rules.key(slot)) and not _rules.can_recast(slot)
+
+
+## One notch of the mouse wheel while a Decree circle is aimed: up a size bigger, down a size smaller, AREA_STEP a notch, kept within
+## AREA_MIN..1.0 of the level's radius. True when it took the notch (Mission then leaves the camera be); false with any other power
+## focused, or none.
+func wheel_area(up: bool) -> bool:
+	if not sizes_area():
+		return false
+	area_scale = clampf(snappedf(area_scale + (AREA_STEP if up else -AREA_STEP), 0.01), AREA_MIN, 1.0)
+	queue_redraw()
+	return true
+
+
+## The ring's label for a sized Decree circle ("80%"), "" for any other power.
+func area_label() -> String:
+	return "%d%%" % roundi(area_scale * 100.0) if sizes_area() else ""
 
 
 ## The focused power's modes (Voice of God's commands, Divine Schism's ways to divide), or none.
@@ -572,6 +603,8 @@ func _release(ground: Vector2) -> void:
 	_at = ground
 	armed = false
 	var extra := {}
+	if sizes_area() and area_scale < 1.0:
+		extra["area"] = area_scale  # the wheel's size (a whole circle says nothing: its cast is told what it always was)
 	if _press_level > 0 and _press_level != _rules.level_of(slot):
 		extra["level"] = _press_level  # the level changed while the button was held: the cast is the press's (Rules.cast() keeps it)
 	if not modes().is_empty():
@@ -742,6 +775,9 @@ func area() -> Dictionary:
 		var key := _rules.key(slot)
 		a = a.duplicate()
 		a["r"] = VeilRules.size(key, String(VeilRules.RING[key]), veil == "DARK", _aim_level())
+	if sizes_area() and area_scale < 1.0:
+		a = a.duplicate()
+		a["r"] = float(a.r) * area_scale  # the wheel's size (wheel_area())
 	var own: Dictionary = mode().get("area", {})
 	if own.is_empty():
 		return a
@@ -1209,6 +1245,10 @@ func _draw() -> void:
 				# Which size this cast would get here, by the ring's lower edge.
 				_label(_press + Vector2(1.0, 1.0).normalized() * (preview_r() + 0.45), tag,
 					VeilParts.VEIL if tag == "DARK" else COL_EDGE)
+			var share := area_label()
+			if share != "":
+				# A Decree circle the wheel sizes: how much of its level's radius it is aimed at, by the ring's lower edge.
+				_label(_press + Vector2(1.0, 1.0).normalized() * (preview_r() + 0.45), share, edge)
 			if a.has("inner"):
 				_ring(_press, float(a.inner), COL_INNER)
 			if float(a.get("roam", 0.0)) > 0.0:

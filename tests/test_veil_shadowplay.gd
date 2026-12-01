@@ -215,7 +215,7 @@ static func _witness(t, made: Array, at: Vector2, c: Array) -> void:
 	g.send_to_post(at)
 	var fx := _cast(ctx_of(made), at, false)
 	fx._process(ShadowPlayFx.T_RISE + 0.05)
-	v.ground_pos = at + Vector2(1.0, 0.0)  # the victim stepped in after the rise: not a shadow
+	v.ground_pos = at + Vector2(0.8, 0.0)  # the victim stepped in after the rise: not a shadow
 	t.check(g.is_shadow() and not v.is_shadow(), "(the guard is a shadow; the victim is not)")
 	var alarm := crowd.alarm
 	var dangers := crowd.threats.active_count()
@@ -223,13 +223,13 @@ static func _witness(t, made: Array, at: Vector2, c: Array) -> void:
 	field.kill(v, &"doom")
 	crowd._settle_doom()
 	t.check(not v.is_alive() and crowd.alarm == alarm and crowd.threats.active_count() == dangers,
-		"a Silent Doom death 1.0 from a shadow guard settles unseen: no alarm, no danger")
+		"a Silent Doom death 0.8 from a shadow guard settles unseen: no alarm, no danger")
 	fx.end_now()
 	fx.free()
 	# Control: the same guard, himself, at the same distance, sees it.
 	_away(crowd, [g, v2])
 	g.ground_pos = at
-	v2.ground_pos = at + Vector2(1.0, 0.0)
+	v2.ground_pos = at + Vector2(0.8, 0.0)
 	t.check(not g.is_shadow() and crowd.nearest_witness(v2.ground_pos, v2) == g, "(control: the ordinary guard is the witness)")
 	alarm = crowd.alarm
 	field.kill(v2, &"doom")

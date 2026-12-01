@@ -6,7 +6,10 @@
 # The digest, crowd_check and the global behaviour rows run one at a time, rendered, as they were recorded (casts there
 # use hit-stop, which is wall-clock). Board-mission scenario rows (<scenario>_<none|play|toll>_<seed>; v0.11.2: the toll case of a
 # Lantern night) run in parallel, headless.
-# Prints one line per reference with OK or MISMATCH(want ...); last line "refs ok=K bad=B"; exits 1 if any is bad.
+# Prints one line per reference with OK or MISMATCH(want ...); last line "refs ok=K bad=B flips=F"; exits 1 if any is bad.
+# A row's optional 4th column is the outcome it was recorded with ("won=true reason=believers", 2026-12-01). When a run ends the
+# other way (won flips) its line also says FLIP(was ...) and the lines before the last list every flip, so a landing sees which
+# runs went from lost to won or back without re-running the base. tools/dev/refs_record.sh writes checksums and outcomes.
 set -u
 G=${G:-/c/BURIN_NITRO/Godot/Godot_v4.7.2-stable_win64_console.exe}
 ONLY=""; JOBS=6
@@ -16,8 +19,8 @@ for f in tools/dev/refs/*.tsv; do cat "$f"; echo; done | tr -d '\r' | grep -v '^
 dups=$(cut -f1 "$T/rows" | sort | uniq -d)
 [ -n "$dups" ] && { echo "refs_check.sh: duplicate reference names across tools/dev/refs/*.tsv: $dups" >&2; rm -rf "$T"; exit 2; }
 [ -n "$ONLY" ] && { awk -F'	' -v re="$ONLY" '$1 ~ re' "$T/rows" > "$T/r2"; mv "$T/r2" "$T/rows"; }
-run_row() { # name how expected outfile mode
-  local name="$1" how="$2" want="$3" out="$4" mode="$5" o got
+run_row() { # name how expected outfile mode [recorded outcome]
+  local name="$1" how="$2" want="$3" out="$4" mode="$5" was="${6:-}" o got
   case "$how" in
     state_digest) o=$(timeout 600 "$G" --headless --path . -s tools/dev/state_digest.gd 2>&1); got=$(echo "$o" | grep -a '^digest=' | tail -1 | cut -d= -f2);;
     crowd_check) o=$(timeout 600 "$G" --headless --path . --fixed-fps 60 -s tools/dev/crowd_check.gd 2>&1); got=$(echo "$o" | grep -a -o 'checksum=-\?[0-9]*' | tail -1 | cut -d= -f2);;
@@ -29,19 +32,29 @@ run_row() { # name how expected outfile mode
   local st=OK
   if [ "${want#outcome:}" != "$want" ]; then echo "$o" | grep -a -q -- "${want#outcome:}" || st="MISMATCH(want ${want#outcome:})"
   elif [ "$got" != "$want" ]; then st="MISMATCH(want $want)"; fi
-  echo "$name: ${got:-?} $res $st" > "$out"
+  local flip="" w0 w1
+  if [ -n "$was" ] && [ -n "$res" ]; then
+    w0=$(echo "$was" | grep -o 'won=[a-z]*'); w1=$(echo "$res" | grep -o 'won=[a-z]*')
+    [ -n "$w0" ] && [ "$w0" != "$w1" ] && flip=" FLIP(was $was)"
+  fi
+  echo "$name: ${got:-?} $res $st$flip" > "$out"
 }
 export -f run_row; export G
 i=0
-while IFS=$'\t' read -r name how want; do
-  i=$((i+1)); if echo "$name" | grep -q -E '_(none|play|toll)_[0-9]+$'; then echo "$i	$name	$how	$want" >> "$T/par"; else run_row "$name" "$how" "$want" "$T/$i.out" seq; fi
+while IFS=$'\t' read -r name how want was; do
+  i=$((i+1)); if echo "$name" | grep -q -E '_(none|play|toll)_[0-9]+$'; then printf '%s\t%s\t%s\t%s\t%s\n' "$i" "$name" "$how" "$want" "$was" >> "$T/par"; else run_row "$name" "$how" "$want" "$T/$i.out" seq "$was"; fi
 done < "$T/rows"
 if [ -f "$T/par" ]; then
-  awk -F'\t' -v d="$T" '{printf "%s\t%s\t%s\t%s/%s.out\n", $2, $3, $4, d, $1}' "$T/par" | \
-    xargs -P "$JOBS" -d '\n' -n 1 bash -c 'IFS=$'"'"'\t'"'"' read -r n h w f <<< "$0"; run_row "$n" "$h" "$w" "$f" par'
+  awk -F'\t' -v d="$T" '{printf "%s\t%s\t%s\t%s/%s.out\t%s\n", $2, $3, $4, d, $1, $5}' "$T/par" | \
+    xargs -P "$JOBS" -d '\n' -n 1 bash -c 'IFS=$'"'"'\t'"'"' read -r n h w f was <<< "$0"; run_row "$n" "$h" "$w" "$f" par "$was"'
 fi
-ok=0; bad=0
-for f in $(ls -v "$T"/*.out 2>/dev/null); do cat "$f"; if grep -q ' OK$' "$f"; then ok=$((ok+1)); else bad=$((bad+1)); fi; done
-echo "refs ok=$ok bad=$bad"
+ok=0; bad=0; flips=0
+for f in $(ls -v "$T"/*.out 2>/dev/null); do
+  cat "$f"
+  if grep -q ' MISMATCH(' "$f"; then bad=$((bad+1)); else ok=$((ok+1)); fi
+  grep -q ' FLIP(' "$f" && flips=$((flips+1))
+done
+if [ "$flips" -gt 0 ]; then echo "outcome flips ($flips):"; for f in $(ls -v "$T"/*.out); do grep ' FLIP(' "$f" | sed 's/^/  /'; done; fi
+echo "refs ok=$ok bad=$bad flips=$flips"
 rm -rf "$T"
 [ "$bad" -eq 0 ]

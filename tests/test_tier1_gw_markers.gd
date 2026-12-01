@@ -16,8 +16,8 @@ static func run(t) -> void:
 
 ## Each stub leaves the def as TierBook built it (a second apply changes nothing: the arm is a no-op).
 static func _stubs(t) -> void:
-	# (the Lost Lamb's, First Prayers' and the Broken Harvest's are no stubs: their test_<m>_rework.gd files cover them)
-	var calls := {"tax_collector": TributeBoard}
+	# (all four reworked boards are built, none is a stub: their test_<m>_rework.gd files cover them)
+	var calls := {}
 	for id: String in calls:
 		var m := TierBook.board(id)
 		var before := [m.goal, m.goal_label, m.lose, m.director, m.make_objectives, m.make_bonuses, m.mission_tags, m.stretch, m.clock]
@@ -35,8 +35,8 @@ static func _markers(t) -> void:
 		if id == "warning":
 			t.check(not c.has("IDLE_MAX"), "the Warning plays its board always and needs no idle allowance")
 			continue
-		# (a branch that has landed its board has its marker true)
-		var board_on: bool = id in ["lost_lamb", "first_prayers", "spoiled_harvest"]
+		# (every reworked board has landed: its marker is true)
+		var board_on: bool = id in ["lost_lamb", "first_prayers", "spoiled_harvest", "tax_collector"]
 		t.check(c.get("BOARD") is bool and c["BOARD"] == board_on, "%s: the policy says const BOARD := %s until its branch lands" % [id, str(board_on).to_lower()])
 		var idle: Dictionary = c.get("IDLE_MAX", {})
 		var ok := true

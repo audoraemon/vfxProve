@@ -2926,13 +2926,13 @@ func _flow_tier1(step: Callable) -> void:
 			for p in w.people():
 				for q in d.quarries:
 					clash = clash or p == q.target or q.guards.has(p)
-	var up := d != null and targets == TaxCollectorDirector.ROUNDS.size() and guards > 0 and not clash \
+	var up := d != null and targets == TaxCollectorDirector.ROUNDS.size() and (guards > 0 or d is TributeDirector) and not clash \
 		and dp == TierBook.dp(1) and _mission.rules().mission.tier == 1
 	_open_pause()
 	on_action("pause:missions")
 	await _until(func() -> bool: return screen == Screen.BOARD, 5.0)
 	step.call(up and screen == Screen.BOARD and save.descend.night == nights,
-		"The Tax Collector from the board: its three collectors up with guards, no wish's person a collector or a guard; abandoned, uncounted")
+		"The Tax Collector from the board: its three collectors up (the reworked board walks them without guards, T1 rework), no wish's person a collector or a guard; abandoned, uncounted")
 
 
 ## v0.11 M3: a Tier 2 mission from the board -- The Bell-Ringers (Omen is open: the board is a test mode). Its Prepare has Tier 2's

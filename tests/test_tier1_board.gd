@@ -142,9 +142,9 @@ static func _keys(s: Dictionary, actors: Dictionary) -> Dictionary:
 
 
 ## A board mission keeps no bonus of its own; the reworked ones carry the shared Unseen reward only (Tier 1 rework G7: the Lost Lamb's, from L1;
-## First Prayers' and the Broken Harvest's, TierBook.with_unseen()).
+## First Prayers', the Broken Harvest's and the King's Tribute's, TierBook.with_unseen()).
 static func _bonuses_ok(id: String, m: MissionDef) -> bool:
-	if id in ["lost_lamb", "first_prayers", "spoiled_harvest"]:
+	if id in ["lost_lamb", "first_prayers", "spoiled_harvest", "tax_collector"]:
 		var list := m.bonuses()
 		return list.size() == 1 and list[0] is UnseenObjective
 	return m.bonuses().is_empty()

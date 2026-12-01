@@ -6,6 +6,11 @@ extends FxTimeline
 ##  - the people -- any role; those inside a building are not reached -- stand at the second place, each as far from
 ##    its middle as they stood from the first's (DummyEnemy.fold(): a person keeps what it meant to do, and walks on
 ##    toward it from where it was set down), unhurt;
+##  - the animals -- the town's dogs and cats, and a visitor's beasts (AnimalPack, Visitors) -- stand there too, by the
+##    same rule (each as far from the second place's middle as it stood from the first's; ground that cannot be walked
+##    on takes the nearest open cell), unhurt (animals_at(); Animal.wrap_to(): its way planned again from there, the
+##    stuck check started over); one that was only wandering takes the second place as its home, so it roams there and
+##    does not walk back -- a running, hunting, following or charmed one runs on to what it was after;
 ##  - the goods -- the barrels, crates, tables, carts, logs, stone, benches and piles standing there (Decor, GOODS),
 ##    and the small things built there: a market stall, a stack of crates, a tree (Structure, TAKES; never a wall, a
 ##    gate or a tower) -- are lifted whole (not broken: no rubble, no fire) and come down at the second place as ONE
@@ -20,7 +25,8 @@ extends FxTimeline
 ## (lv_radius, lv_t_take; the consts at level 1). Level 5's twist, Stay Put: everyone the beam sets down stands rooted
 ## where they landed for STAY -- no step of their own (Person.statuses "slow" 0: their pace is nothing), soldiers too;
 ## they can still be struck, bitten or moved by another power -- and then walks on to what they meant, their own pace
-## back as it was (also when the beam is cut short). The heap lands as before.
+## back as it was (also when the beam is cut short). Animals are not rooted (an animal has no pace to hold): they are set
+## down and go on. The heap lands as before.
 
 const RADIUS := 2.5
 const T_TAKE := 1.4
@@ -70,6 +76,8 @@ var rooted_until := -1.0
 ## were no goods, where it could not land, or once it is gone).
 var to := Vector2.ZERO
 var taken := 0
+## How many animals it took.
+var taken_animals := 0
 var goods: Array = []
 var crushed := 0
 var heap: Structure = null
@@ -91,6 +99,22 @@ static func lifted_at(field: EnemyField, at: Vector2, r := RADIUS) -> Array:
 		if p != null and p.inside:
 			continue
 		out.append(e)
+	return out
+
+
+## Which animals a lift at `at` would take (within `r`): the town's pack and every visitor's beasts, living.
+static func animals_at(crowd: Crowd, at: Vector2, r := RADIUS) -> Array[Animal]:
+	var out: Array[Animal] = []
+	if crowd == null:
+		return out
+	if crowd.animals != null:
+		out.append_array(crowd.animals.in_radius(at, r))
+	for v in crowd.visitors:
+		if not is_instance_valid(v):
+			continue
+		for a in v.living():
+			if a.ground_pos.distance_to(at) <= r:
+				out.append(a)
 	return out
 
 
@@ -216,6 +240,9 @@ func _take() -> void:
 		if e.fold(to + (e.ground_pos - origin)):
 			taken += 1
 			set_down.append(e)
+	for a in animals_at(ctx.crowd, origin, lv_radius):
+		if _set_animal(a, to + (a.ground_pos - origin)):
+			taken_animals += 1
 	var things := goods_at(ctx.env, origin, lv_radius)
 	var lifted := _pieces_of(things, origin)
 	for thing in things:
@@ -290,6 +317,26 @@ func _take() -> void:
 		load.z_index = 6
 		track(load, ctx.overhead)
 		at(t + FALL + STAGGER * float(goods.size()), _show_landed)
+
+
+## An animal is set down at `want` (or the nearest open cell to it within four; none, and it stays where it was): its
+## way is planned again from there; one only wandering or sitting (no prey, no run) makes `want` its home and its goal,
+## so it roams there instead of walking back. False when it could not be set down.
+func _set_animal(a: Animal, want: Vector2) -> bool:
+	var grid: WalkGrid = ctx.crowd._grid if ctx.crowd != null else null
+	if grid != null and not grid.walkable(want):
+		want = grid.nearest_walkable(want, 4)
+		if want == Vector2.INF:
+			return false
+	var moved := want - a.ground_pos
+	if not a.wrap_to(want):
+		return false
+	if a.state == Animal.State.WANDER or a.state == Animal.State.SIT:
+		a.home = want
+		a.goal = want
+	else:
+		a.home += moved
+	return true
 
 
 ## The heap lands at `_land`: the blows, then the pile that bars the way. Those the beam set down are not crushed by

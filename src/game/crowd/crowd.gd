@@ -76,7 +76,7 @@ const DOOM_WITNESS := 2.0
 const BLIGHT_ALARM := 1.0
 const GATE_JAM := 30.0
 ## A Thornwall (v0.06) growing out of the street: this much alarm for a wall (its segments within THORN_WALL seconds
-## of each other count once), and calm citizens within THORN_LOOK stop to look at it.
+## of each other count once), and calm citizens within THORN_LOOK (times sight_scale_at()) stop to look at it.
 const THORN_ALARM := 1.0
 const THORN_WALL := 1.0
 const THORN_LOOK := 3.0
@@ -148,7 +148,7 @@ var suspicion := Suspicion.new()
 const THOUGHT_SECONDS := 2.5
 ## What a calm witness says of each natural look (Town Suspicion); the state after the sign overrides it once the town is uneasy or knows.
 const THOUGHT_CALM := {&"lightning": "JUST A STORM", &"storm": "JUST A STORM", &"fire": "FIRE!", &"quake": "EARTHQUAKE!",
-	&"flood": "THE RIVER!", &"miasma": "BAD AIR"}
+	&"flood": "THE RIVER!", &"miasma": "BAD AIR", Suspicion.NOISE: "WHAT WAS THAT?"}
 ## The newest sign's witness, its words and colour, and the seconds left to show them.
 var _thought_who: Person = null
 var _thought_text := ""
@@ -190,9 +190,10 @@ var profile := ResponseProfile.for_tier(ResponseProfile.DEFAULT)
 ## climb, and every reference, as it was. The stand-in's ESCORT_CLIMB stacks on top; the Herald's descent is not a climb and never reads it.
 var climb_scale := 1.0
 ## How far the town sees (NightRules): every sight reach -- the calm turning to look at a cast's build-up, a collapse's sight, the
-## witness of a quiet death -- is this many times what it is by day. Mission sets NightRules.NIGHT_SIGHT at NIGHT; exactly 1.0 otherwise,
-## so `x * 1.0` leaves every CURRENT reach, and every reference, as it was. Hearing never reads it.
-var sight_scale := 1.0
+## witness of a quiet death, a guard spotting a body or the god's work -- is this many times its constant. NightRules.DAY_SIGHT by day
+## (and on a CURRENT look, and wherever no mission set it); Mission sets NightRules.NIGHT_SCALE at NIGHT (NightRules.apply()), and
+## Evernight darkens it to that for as long as it holds. Hearing never reads it.
+var sight_scale := NightRules.DAY_SIGHT
 ## Sturdy buildings people take cover in (v0.04 P2); made by spawn().
 var shelters: ShelterManager
 var _stage_in := 0.0
@@ -245,6 +246,8 @@ var _ground_drawer: Node2D
 ## Households waiting to leave together: family -> clock the evacuation found them.
 var _households := {}
 ## Silent Doom's dead, judged for witnesses once all of a cast's victims have fallen (_settle_doom()).
+## Each victim's own doom's dusk patch (own_dusk()), by the victim's instance id: passed over when his death is judged (_doom_witness()).
+var _doom_dusk := {}
 var _doomed: Array[Person] = []
 ## Blighted gates -> the clock they free themselves at.
 var _jams := {}
@@ -1673,6 +1676,7 @@ func on_cast(ground: Vector2, dir := Vector2.ZERO, length := 0.0, key := "", lev
 	if is_veiled(ground):
 		return  # cast where nothing is seen (Unseen Hour): no look, no danger, no unease
 	suspicion.excuse(PowerBook.look(key))  # a natural-looking cast excuses its kinds of death, seen or not
+	var size := Suspicion.size_of(level, scale)  # how much the town makes of it (Suspicion Calm)
 	if PowerBook.is_quiet(key):
 		# Nothing for the town to see (v0.05): Silent Doom and Blight report their own effects. A quiet power may still
 		# unsettle it a little (its book entry's "alarm": a congregation forming, a bloom of madness).
@@ -1681,19 +1685,19 @@ func on_cast(ground: Vector2, dir := Vector2.ZERO, length := 0.0, key := "", lev
 			add_alarm(unease)
 		var quiet_look := PowerBook.look(key)
 		if quiet_look != Suspicion.NONE:
-			_sign([ground] as Array[Vector2], Suspicion.QUIET_SIGN_SIGHT, quiet_look, 1.0)
+			_sign([ground] as Array[Vector2], Suspicion.QUIET_SIGN_SIGHT, quiet_look, 1.0, size)
 		return
 	var reach: Array = PowerBook.REACH.get(key, PowerBook.REACH_DEFAULT)
 	var radius := _cast_radius(key, level) * scale
 	var points := cast_points(ground, dir, length, radius)
 	var impact := PowerBook.impact(key)
 	if impact <= 0.0:
-		_land(key, points, radius, reach, ground)  # a key with no impact (a scripted test's "", the sandbox) lands at once
+		_land(key, points, radius, reach, ground, size)  # a key with no impact (a scripted test's "", the sandbox) lands at once
 		return
 	# (v0.11.2, spec §3.2) A loud power's danger counts from its first impact: the cast only holds it, and the calm people
 	# who can see the build-up stop and look at it.
 	_held_dangers.append({"at": _clock + impact, "points": points, "radius": radius, "reach": reach, "key": key,
-		"ground": ground})
+		"ground": ground, "size": size})
 	_look(points, float(reach[0]))
 
 
@@ -1718,15 +1722,15 @@ func _land_held() -> void:
 		(due if float(h.at) <= _clock else later).append(h)
 	_held_dangers = later
 	for h in due:
-		_land(String(h.key), h.points, float(h.radius), h.reach, h.ground)
+		_land(String(h.key), h.points, float(h.radius), h.reach, h.ground, float(h.size))
 
 
 ## A loud danger lands: it is registered and everyone it reaches reacts, as on_cast() always did (v0.04), then
 ## `danger_landed` tells the directors.
-func _land(key: String, points: Array[Vector2], radius: float, reach: Array, ground: Vector2) -> void:
+func _land(key: String, points: Array[Vector2], radius: float, reach: Array, ground: Vector2, size := 1.0) -> void:
 	var look := PowerBook.look(key)
 	if look != Suspicion.NONE:
-		_sign(points, float(reach[0]), look, minf(radius, float(reach[0]) * 0.5))
+		_sign(points, float(reach[0]), look, minf(radius, float(reach[0]) * 0.5), size, float(reach[1]))
 	for point in points:
 		threats.register(point, radius, float(reach[2]), float(reach[3]), float(reach[0]), float(reach[1]),
 			StringName(key))
@@ -1736,12 +1740,12 @@ func _land(key: String, points: Array[Vector2], radius: float, reach: Array, gro
 
 ## The nearest living person, citizen or soldier, not inside and not asleep, within `sight` x sight_scale of any of `points`:
 ## who saw a cast (Town Suspicion). Anyone within `clear` of a point is inside the cast's own danger, its victim and no witness.
-## Null when nobody saw, and in a hushed town.
-func sign_witness(points: Array[Vector2], sight: float, clear := 0.0) -> Person:
+## Null when nobody saw, and in a hushed town. `scaled` false (an earshot): the night does not shorten it.
+func sign_witness(points: Array[Vector2], sight: float, clear := 0.0, scaled := true) -> Person:
 	if is_hushed():
 		return null
 	var best: Person = null
-	var best_d := sight * sight_scale
+	var best_d := sight * (sight_scale if scaled else 1.0)
 	for group: Array[Person] in [citizens, soldiers]:
 		for p in group:
 			if not is_instance_valid(p) or not p.is_alive() or p.inside or p.is_asleep():
@@ -1755,13 +1759,23 @@ func sign_witness(points: Array[Vector2], sight: float, clear := 0.0) -> Person:
 	return best
 
 
-## One cast of `look` over `points`, if someone saw it: the town counts one sign, however many points the cast has.
-func _sign(points: Array[Vector2], sight: float, look: StringName, clear := 0.0) -> void:
+## One cast of `look` over `points`, if someone saw it: the town counts one sign of `size` (Suspicion.size_of()), however many points
+## the cast has. Seen by nobody, a loud cast heard within `sound` counts Suspicion.HEARD of that, and an unnatural one heard is only a
+## strange noise (Suspicion.NOISE), not proof (Suspicion Calm).
+func _sign(points: Array[Vector2], sight: float, look: StringName, clear := 0.0, size := 1.0, sound := 0.0) -> void:
 	var witness := sign_witness(points, sight, clear)
+	var heard := false
+	if witness == null and sound > 0.0:
+		witness = sign_witness(points, sound, clear, false)
+		heard = true
 	if witness == null:
 		return
 	var before := suspicion.state()
-	suspicion.sign(look)
+	if heard:
+		look = Suspicion.NOISE if look == Suspicion.UNNATURAL else look
+		suspicion.sign(look, size * Suspicion.HEARD)
+	else:
+		suspicion.sign(look, size)
 	sign_seen.emit(witness, look, before, suspicion.state())
 
 
@@ -2098,14 +2112,14 @@ func lay_dusk(at: Vector2, r: float, seconds: float) -> int:
 	return dusk.lay(at, r, seconds) if dusk != null else 0
 
 
-## The sight scale of a line from `viewer` to `seen`: sight_scale, shortened to NightRules.NIGHT_SIGHT when either end lies in a dusk
-## patch -- once, never twice (a NIGHT mission's 0.6 stays 0.6). Vector2.INF for an end means no such point. An empty ledger returns
+## The sight scale of a line from `viewer` to `seen`: sight_scale, shortened to NightRules.NIGHT_SCALE when either end lies in a dusk
+## patch -- once, never twice (a NIGHT mission's NIGHT_SCALE stays NIGHT_SCALE). Vector2.INF for an end means no such point. An empty ledger returns
 ## sight_scale exactly.
 func sight_scale_at(viewer: Vector2, seen: Vector2) -> float:
 	if dusk == null or dusk.count() == 0:
 		return sight_scale
 	if (viewer != Vector2.INF and dusk.covers(viewer)) or (seen != Vector2.INF and dusk.covers(seen)):
-		return minf(sight_scale, NightRules.NIGHT_SIGHT)
+		return minf(sight_scale, NightRules.NIGHT_SCALE)
 	return sight_scale
 
 
@@ -2741,6 +2755,7 @@ func clear() -> void:
 		shelters.clear()
 	_households.clear()
 	_doomed.clear()
+	_doom_dusk.clear()
 	_doom_answers.clear()
 	if pale_eye != null and is_instance_valid(pale_eye):
 		pale_eye.queue_free()
@@ -2926,20 +2941,25 @@ func _on_killed(e: DummyEnemy, kind: StringName) -> void:
 	_send_keeper()
 
 
-## How near a death must be seen from (NightRules): DOOM_WITNESS by day, a share of it at night or (the law of the Veil) when the death
-## at `at` lies in dusk (sight_scale_at(); INF: no place, the town's own scale). The directors that read Crowd.DOOM_WITNESS directly keep
-## the day's distance.
+## How near a death must be seen from (NightRules): DOOM_WITNESS times sight_scale (NightRules.DAY_SIGHT by day), less at night or
+## (the law of the Veil) when the death at `at` lies in dusk (sight_scale_at(); INF: no place, the town's own scale).
 func doom_witness(at := Vector2.INF) -> float:
 	return DOOM_WITNESS * sight_scale_at(Vector2.INF, at)
 
 
+## How near a death must be seen from by day, whatever the night: DOOM_WITNESS x NightRules.DAY_SIGHT. The directors that judge their own
+## witnesses of a death (and place the men who are to see one) read this, as witness_reach(p, true) does.
+static func day_witness() -> float:
+	return DOOM_WITNESS * NightRules.DAY_SIGHT
+
+
 ## How far `p` sees a death or a power: a sweep man (`watch_far`) WATCH_SIGHT, scaled at night; anyone else DOOM_WITNESS, scaled at
-## night (`day` true: the day's distance, as the directors that read Crowd.DOOM_WITNESS directly keep it). The one rule every witness
+## night (`day` true: the day's distance, DOOM_WITNESS x NightRules.DAY_SIGHT, whatever the night). The one rule every witness
 ## search asks; for a man who is not `watch_far` it is the reach the search had before. `at` (the law of the Veil): the death's place, so
 ## dusk at the witness or at it shortens the line (sight_scale_at()); INF, the town's own scale.
 func witness_reach(p: Person, day := false, at := Vector2.INF) -> float:
 	var scale := sight_scale if at == Vector2.INF else sight_scale_at(p.ground_pos, at)
-	var plain := DOOM_WITNESS if day else DOOM_WITNESS * scale
+	var plain := DOOM_WITNESS * (NightRules.DAY_SIGHT if day else scale)
 	return maxf(WATCH_SIGHT * scale, plain) if p.watch_far else plain
 
 
@@ -3040,12 +3060,14 @@ func _settle_doom() -> void:
 	_doomed = []
 	if not _doom_answers.is_empty():
 		_answer_doomed(dead)
+	var own := _doom_dusk
+	_doom_dusk = {}
 	var seen_at: Array[Vector2] = []
 	for v in dead:
 		if not is_instance_valid(v):
 			continue
 		var at := v.ground_pos
-		var seen := nearest_witness(at) != null
+		var seen := _doom_witness(v, own) != null
 		if not seen:
 			continue
 		var body := remains.of_body(v) if remains != null else null
@@ -3092,12 +3114,36 @@ func _answered_witnesses(dead: Array[Person]) -> Array:
 			if v != null:
 				rest.append(e)  # not dead (spared by a Deathless): keeps its place until its cast takes it back
 			continue
-		var w := nearest_witness(v.ground_pos)
+		var w := _doom_witness(v, _doom_dusk)
 		if w != null and not seen.has(w.get_instance_id()):
 			seen[w.get_instance_id()] = true
 			named.append([w, e[1]])
 	_doom_answers = rest
 	return named
+
+
+## A Silent Doom lays its dusk patch `id` where it struck `victims` (SilentDoom, VeilParts.land()): their deaths are judged as if that
+## patch were not laid (_doom_witness()).
+func own_dusk(victims: Array, id: int) -> void:
+	if id <= 0:
+		return
+	for v in victims:
+		if is_instance_valid(v):
+			_doom_dusk[v.get_instance_id()] = id
+
+
+## The nearest witness of doomed `v`'s death (nearest_witness() where he lies), `own` the victims' own dusk patches (_doom_dusk). Ruling (user, 2026-12-01): a Silent Doom's deaths are
+## judged as though that doom's own dusk patch were not laid -- the town's sight there is sight_scale_at() without it (by day
+## DOOM_WITNESS x 0.75 = 1.5, wider than the doom's own circle); any other dusk (another doom's patch, Shadow Play's, a blighted
+## foothold) still shortens the line, and at NIGHT or under Evernight the town's own 0.45 holds (0.9: nobody beyond the circle sees).
+func _doom_witness(v: Person, own: Dictionary) -> Person:
+	if dusk == null:
+		return nearest_witness(v.ground_pos)
+	var was := dusk.passed_over
+	dusk.passed_over = int(own.get(v.get_instance_id(), 0))
+	var w := nearest_witness(v.ground_pos)
+	dusk.passed_over = was
+	return w
 
 
 func _answer_doomed(dead: Array[Person]) -> void:
@@ -3117,7 +3163,7 @@ func _on_structure_added(s: Structure) -> void:
 		_thorn_alarm_at = _clock
 		add_alarm(THORN_ALARM)
 	for p in citizens:
-		if is_instance_valid(p) and p.is_alive() and not p.night_indoors and p.ground_pos.distance_to(s.center()) <= THORN_LOOK:
+		if is_instance_valid(p) and p.is_alive() and not p.night_indoors 				and p.ground_pos.distance_to(s.center()) <= THORN_LOOK * sight_scale_at(p.ground_pos, s.center()):
 			p.observe(s.center())
 
 

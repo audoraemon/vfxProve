@@ -15,8 +15,11 @@ signal became_known(reason: String)
 const UNNATURAL := &"unnatural"
 ## A power with no look at all: it proves nothing.
 const NONE := &""
+## An unnatural power heard but not seen: a strange noise, no proof (Suspicion Calm, 2026-11-29).
+const NOISE := &"noise"
 ## What a first sign of each natural look adds (wary 1.0, nothing else in memory).
-const BASE := {&"lightning": 20.0, &"fire": 20.0, &"storm": 25.0, &"quake": 30.0, &"flood": 30.0, &"miasma": 30.0}
+const BASE := {&"lightning": 20.0, &"fire": 20.0, &"storm": 25.0, &"quake": 30.0, &"flood": 30.0, &"miasma": 30.0,
+	NOISE: 30.0}
 ## The kinds of death each natural look excuses (a cast of that look; every natural look also excuses a collapse).
 const EXCUSES := {&"lightning": [&"lightning"], &"fire": [&"fire"], &"storm": [&"wind", &"lightning"], &"quake": [&"pit"],
 	&"flood": [&"water"], &"miasma": [&"choke"]}
@@ -28,10 +31,17 @@ const UNEASY_AT := 40.0
 const KNOWN_AT := 100.0
 ## Seconds a sign stays in memory (it counts for "again" and "different").
 const MEMORY := 60.0
-## Seconds after the last sign before the value starts to fall.
-const CALM_DELAY := 15.0
-## How fast the value falls, per second.
-const FADE := 0.4
+## Seconds after the last sign before the value starts to fall (Suspicion Calm: 15 -> 10, nights are about 5 minutes).
+const CALM_DELAY := 10.0
+## How fast the value falls, per second (Suspicion Calm: 0.4 -> 1.0; 40 to 0 in 40 s).
+const FADE := 1.0
+## What a sign only heard counts, against one seen.
+const HEARD := 0.5
+## A cast's size (size_of()) is held to this range.
+const SIZE_MIN := 0.5
+const SIZE_MAX := 1.5
+## A cast's size by its level, 1 to 5: a small power is noticed less, a great one more.
+const LEVEL_SIZE := [0.75, 0.875, 1.0, 1.25, 1.5]
 ## Extra weight of each distinct other look in memory.
 const OTHER_LOOKS := 0.5
 ## What a watched target's death by an explained kind adds (AssassinateDirector).
@@ -62,9 +72,15 @@ var _is_uneasy := false
 var _excused: Dictionary = {}
 
 
-## One witnessed cast of `look`. Returns what it added to the value (0 for NONE; UNNATURAL knows at once and returns
-## the rise to 100).
-func sign(look: StringName) -> float:
+## How big a cast of `level` (1..5) and `scale` (a charged cast's growth, Smite's Gathered Storm) is to the town: what its sign
+## is multiplied by, within SIZE_MIN..SIZE_MAX.
+static func size_of(level: int, scale := 1.0) -> float:
+	return clampf(float(LEVEL_SIZE[clampi(level, 1, LEVEL_SIZE.size()) - 1]) * scale, SIZE_MIN, SIZE_MAX)
+
+
+## One witnessed cast of `look`, `size` (size_of(); HEARD x that for a sign only heard) times its weight. Returns what it added
+## to the value (0 for NONE; UNNATURAL knows at once, whatever its size, and returns the rise to 100).
+func sign(look: StringName, size := 1.0) -> float:
 	if known or look == NONE:
 		return 0.0
 	if look == UNNATURAL:
@@ -80,7 +96,7 @@ func sign(look: StringName) -> float:
 			same += 1
 		else:
 			others[e[0]] = true
-	var added: float = BASE[look] * (1 + same) * (1.0 + OTHER_LOOKS * others.size()) * wary
+	var added: float = BASE[look] * (1 + same) * (1.0 + OTHER_LOOKS * others.size()) * wary * clampf(size, SIZE_MIN * HEARD, SIZE_MAX)
 	_memory.append([look, _clock])
 	_rise(added)
 	return added
@@ -123,6 +139,11 @@ func advance(delta: float) -> void:
 		_is_uneasy = false
 	if int(value) != was:
 		changed.emit()
+
+
+## True while the value is falling: the town does not know, the value is above 0 and it has been left alone for CALM_DELAY.
+func falling() -> bool:
+	return not known and value > 0.0 and _idle > CALM_DELAY
 
 
 ## &"calm", &"uneasy" (value at UNEASY_AT or more), or &"known".

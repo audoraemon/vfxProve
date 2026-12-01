@@ -4,7 +4,7 @@ extends Node2D
 ## that lasts a while (VeilRules.DUSK_TIME) or until it is ended (a blighted building's lasting foothold). Off by default: with the
 ## ledger off nothing is laid, and an empty ledger changes nothing -- Crowd.in_dark() and Crowd.sight_scale_at() read it, and both
 ## answer as before with no patch. Dusk is quiet: no danger, no alarm, nobody frightened; it only shortens sight (to
-## NightRules.NIGHT_SIGHT) and sizes Veil's powers. Drawn as soft violet-black discs on the ground, under the people.
+## NightRules.NIGHT_SCALE) and sizes Veil's powers. Drawn as soft violet-black discs on the ground, under the people.
 
 ## A patch was laid at `at` with radius `r`.
 signal laid(at: Vector2, r: float)
@@ -24,6 +24,8 @@ var everywhere := false
 ## The live patches: {"id", "at", "r", "left" (INF = until end()), "age"}.
 var _patches: Array[Dictionary] = []
 var _next_id := 1
+## A patch covers() passes over while set (0: none): a Silent Doom's own dusk while its deaths are judged (Crowd._doom_witness()).
+var passed_over := 0
 
 
 func _init() -> void:
@@ -60,7 +62,7 @@ func count() -> int:
 ## True when a live patch covers `at` (the everywhere flag is not a patch).
 func covers(at: Vector2) -> bool:
 	for p in _patches:
-		if (p.at as Vector2).distance_to(at) <= float(p.r):
+		if int(p.id) != passed_over and (p.at as Vector2).distance_to(at) <= float(p.r):
 			return true
 	return false
 

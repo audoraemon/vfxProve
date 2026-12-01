@@ -246,6 +246,8 @@ var _ground_drawer: Node2D
 ## Households waiting to leave together: family -> clock the evacuation found them.
 var _households := {}
 ## Silent Doom's dead, judged for witnesses once all of a cast's victims have fallen (_settle_doom()).
+## Each victim's own doom's dusk patch (own_dusk()), by the victim's instance id: passed over when his death is judged (_doom_witness()).
+var _doom_dusk := {}
 var _doomed: Array[Person] = []
 ## Blighted gates -> the clock they free themselves at.
 var _jams := {}
@@ -2753,6 +2755,7 @@ func clear() -> void:
 		shelters.clear()
 	_households.clear()
 	_doomed.clear()
+	_doom_dusk.clear()
 	_doom_answers.clear()
 	if pale_eye != null and is_instance_valid(pale_eye):
 		pale_eye.queue_free()
@@ -3057,12 +3060,14 @@ func _settle_doom() -> void:
 	_doomed = []
 	if not _doom_answers.is_empty():
 		_answer_doomed(dead)
+	var own := _doom_dusk
+	_doom_dusk = {}
 	var seen_at: Array[Vector2] = []
 	for v in dead:
 		if not is_instance_valid(v):
 			continue
 		var at := v.ground_pos
-		var seen := nearest_witness(at) != null
+		var seen := _doom_witness(v, own) != null
 		if not seen:
 			continue
 		var body := remains.of_body(v) if remains != null else null
@@ -3109,12 +3114,36 @@ func _answered_witnesses(dead: Array[Person]) -> Array:
 			if v != null:
 				rest.append(e)  # not dead (spared by a Deathless): keeps its place until its cast takes it back
 			continue
-		var w := nearest_witness(v.ground_pos)
+		var w := _doom_witness(v, _doom_dusk)
 		if w != null and not seen.has(w.get_instance_id()):
 			seen[w.get_instance_id()] = true
 			named.append([w, e[1]])
 	_doom_answers = rest
 	return named
+
+
+## A Silent Doom lays its dusk patch `id` where it struck `victims` (SilentDoom, VeilParts.land()): their deaths are judged as if that
+## patch were not laid (_doom_witness()).
+func own_dusk(victims: Array, id: int) -> void:
+	if id <= 0:
+		return
+	for v in victims:
+		if is_instance_valid(v):
+			_doom_dusk[v.get_instance_id()] = id
+
+
+## The nearest witness of doomed `v`'s death (nearest_witness() where he lies), `own` the victims' own dusk patches (_doom_dusk). Ruling (user, 2026-12-01): a Silent Doom's deaths are
+## judged as though that doom's own dusk patch were not laid -- the town's sight there is sight_scale_at() without it (by day
+## DOOM_WITNESS x 0.75 = 1.5, wider than the doom's own circle); any other dusk (another doom's patch, Shadow Play's, a blighted
+## foothold) still shortens the line, and at NIGHT or under Evernight the town's own 0.45 holds (0.9: nobody beyond the circle sees).
+func _doom_witness(v: Person, own: Dictionary) -> Person:
+	if dusk == null:
+		return nearest_witness(v.ground_pos)
+	var was := dusk.passed_over
+	dusk.passed_over = int(own.get(v.get_instance_id(), 0))
+	var w := nearest_witness(v.ground_pos)
+	dusk.passed_over = was
+	return w
 
 
 func _answer_doomed(dead: Array[Person]) -> void:

@@ -24,6 +24,8 @@ var everywhere := false
 ## The live patches: {"id", "at", "r", "left" (INF = until end()), "age"}.
 var _patches: Array[Dictionary] = []
 var _next_id := 1
+## A patch covers() passes over while set (0: none): a Silent Doom's own dusk while its deaths are judged (Crowd._doom_witness()).
+var passed_over := 0
 
 
 func _init() -> void:
@@ -60,7 +62,7 @@ func count() -> int:
 ## True when a live patch covers `at` (the everywhere flag is not a patch).
 func covers(at: Vector2) -> bool:
 	for p in _patches:
-		if (p.at as Vector2).distance_to(at) <= float(p.r):
+		if int(p.id) != passed_over and (p.at as Vector2).distance_to(at) <= float(p.r):
 			return true
 	return false
 

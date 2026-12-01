@@ -56,6 +56,22 @@ uniform float rim_amt = 0.0;
 uniform vec3 rim_col = vec3(1.0);
 uniform vec2 rim_dir = vec2(-1.0, -1.0);
 
+// House Life (DAY and NIGHT, SpriteView.sync_houses(), spec section 6): the mask's red numbers its windows (window_glow.py
+// --slots: slot k is red (k + 1) * 16), and lit_slots of them are lit, the lowest slots (the ground floor) first. A window of
+// a higher slot is a dark pane, lit like the wall. -1 (CURRENT, or a house HouseLife leaves alone): the path is unchanged
+// and every mask pixel is lit as today. fear_dark (0-1) dims the lit windows (fear at night); shadow_t (0-1, -1 off) sweeps
+// a shadow across them (someone walking past inside a full house); fast_flicker wavers them faster and further (frightened
+// people in a shelter, never past 3 changes a second); day_strength (DAY: HouseLife.DAY_WINDOW) shows a lit window at that
+// share of its night strength over the dark pane. The full cathedral's boost comes in through window_boost and window_hot.
+uniform int lit_slots = -1;
+uniform float fear_dark = 0.0;
+uniform float shadow_t = -1.0;
+uniform bool fast_flicker = false;
+uniform float day_strength = 0.0;
+const vec3 WINDOW_DARK = vec3(0.165, 0.133, 0.125);
+// A shadow's width (px) as it crosses the frame.
+const float SHADOW_W = 3.0;
+
 // Round 7 (NIGHT, SpriteView.look_params): a glowing pixel with at most one glowing neighbour (4-way) on a still (no idle
 // strip: a forge's or a tower's flames play one) is the art's warm highlight (an eave's orange pixel), not a light: it is
 // dimmed with the rest, so the night grade does not save it as a bright speck on the dark roof. Window pixels of the mask
@@ -88,6 +104,21 @@ bool glows(vec3 c) {
 // 1 if a texel is opaque and glows (the importer bleeds colour into clear texels: those never count).
 float lit_at(vec4 t) {
 	return t.a > 0.5 && glows(t.rgb) ? 1.0 : 0.0;
+}
+
+// The window slot a mask texel holds (window_glow.py --slots); a mask from before the slots (white) is slot 0.
+int slot_of(vec4 m) {
+	int k = int(floor(m.r * 255.0 / 16.0 + 0.5)) - 1;
+	return (k < 0 || k >= 15) ? 0 : k;
+}
+
+// 1 if the mask texel at `local` (px in the frame) is a window that is lit now: every window while lit_slots is -1.
+float mask_lit(vec2 local) {
+	vec4 m = texture(glow_mask, (local + 0.5) / frame_size);
+	if (m.a <= 0.5) {
+		return 0.0;
+	}
+	return (lit_slots < 0 || slot_of(m) < lit_slots) ? 1.0 : 0.0;
 }
 
 // The draw's modulate (the blight's tint, a fade) alone: the fragment's COLOR comes in already multiplied by the
@@ -129,21 +160,50 @@ void fragment() {
 		// strip draws frame 0's rect (frame_origin 0), so the unshifted UV is already inside frame 0, the same pixel
 		// every frame shows.
 		vec2 local = floor(UV / TEXTURE_PIXEL_SIZE) - frame_origin;
-		float m = texture(glow_mask, (local + 0.5) / frame_size).a;
-		if (m > 0.5) {
+		vec4 mt = texture(glow_mask, (local + 0.5) / frame_size);
+		float m = mt.a;
+		if (m > 0.5 && lit_slots >= 0 && slot_of(mt) >= lit_slots) {
+			// House Life: a window nobody inside lights, a dark pane lit like the wall.
+			c = WINDOW_DARK;
+			glow = false;
+		} else if (m > 0.5) {
 			vec2 cell = floor(local / 3.0);
 			float ph = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453) * 6.2831;
 			float f = 0.6 * sin(idle_time * 7.0 + ph) + 0.4 * sin(idle_time * 13.0 + ph * 1.7);
+			float amp = window_amp;
+			if (fast_flicker) {
+				// Frightened people inside: faster (17 rad/s, 2.7 Hz: under 3 changes a second) and twice as far.
+				f = 0.6 * sin(idle_time * 11.0 + ph) + 0.4 * sin(idle_time * 17.0 + ph * 1.7);
+				amp = window_amp * 2.0;
+			}
 			f -= step(0.97, fract(sin(floor(idle_time * 3.0) + ph) * 9871.0)) * 0.8;
 			// Never above the pixel's brightest channel x (1 + window_amp), nor past white.
-			float cap = min(max(px.r, max(px.g, px.b)) * (1.0 + window_amp), 1.0);
-			c = min(c * (1.0 + window_amp * f), vec3(cap));
+			float cap = min(max(px.r, max(px.g, px.b)) * (1.0 + amp), 1.0);
+			c = min(c * (1.0 + amp * f), vec3(cap));
 			if (window_boost > 0.0) {
 				c = mix(c, max(c, WINDOW_HOT * (0.9 + 0.1 * f)), window_boost);
 				glow = true;
 			}
 			if (window_hot > 0.0) {
 				c = mix(c, min(max(c, WINDOW_CORE) * (1.0 + 0.3 * f), vec3(1.0)), window_hot);
+			}
+			if (lit_slots >= 0) {
+				c = mix(c, c * 0.35, clamp(fear_dark, 0.0, 1.0));
+				if (shadow_t >= 0.0) {
+					float sx = mix(-SHADOW_W, frame_size.x + SHADOW_W, shadow_t);
+					c = mix(c, c * 0.3, step(abs(local.x + 0.5 - sx), SHADOW_W * 0.5));
+				}
+				if (day_strength > 0.0) {
+					c = mix(WINDOW_DARK * ambient * tint, c, day_strength);
+				}
+			}
+		} else if (window_hot > 0.0 && lit_slots >= 0) {
+			// House Life: the halo rings only the lit windows.
+			float n = mask_lit(local + vec2(1.0, 0.0)) + mask_lit(local + vec2(-1.0, 0.0))
+				+ mask_lit(local + vec2(0.0, 1.0)) + mask_lit(local + vec2(0.0, -1.0));
+			if (n > 0.5) {
+				c = mix(c, WINDOW_HALO, min(window_hot, 1.0));
+				glow = true;
 			}
 		} else if (window_hot > 0.0) {
 			float n = texture(glow_mask, (local + vec2(1.5, 0.5)) / frame_size).a

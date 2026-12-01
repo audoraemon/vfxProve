@@ -26,11 +26,24 @@ are not listed; nor are the pale gable infill and the sunlit plaster corner.
 Strip sets (manifest "strip": the town wall and postern) are refused: a piece draws a region wider than one frame, so
 their mask lookup would stretch.
 
+Window slots (House Life, docs/superpowers/specs/2026-12-01-kak-house-life-design.md section 6; --slots): each window of
+a written mask is a numbered slot, so the DAY and NIGHT looks can light as many windows as there are people inside
+(structure_sprite.gdshader's lit_slots). slot_mask() reads the mask's opaque pixels (alpha > 127: the shader reads
+alpha > 0.5), groups them 8-connected, merges groups whose nearest pixels are at most MERGE_GAP px apart (one clear
+pixel between: panes split by a mullion are one window), and numbers the groups bottom-up (the lowest bottom row
+first), then left to right, so the ground floor lights first and the order never changes. At most MAX_SLOTS: a group
+past the last joins the nearest slot. Slot k is written as red (k + 1) * 16; alpha, green, blue and every clear pixel
+stay byte for byte as they were, so CURRENT (which reads only alpha) sees no change.
+
 Usage (from the project root):
   python tools/dev/ref_convert/window_glow.py <set> [<set> ...]          writes the masks, prints pixels and clusters
   python tools/dev/ref_convert/window_glow.py <set> [<set> ...] --dry    prints only
   python tools/dev/ref_convert/window_glow.py <set> [<set> ...] --look   writes glow_mask_look.png: a mask SpriteArt
                                                                          uses only when TownLook.active is DAY or NIGHT
+  python tools/dev/ref_convert/window_glow.py <set> [<set> ...] --slots  numbers the windows of the set's existing
+                                                                         glow_mask.png and glow_mask_look.png (after
+                                                                         writing them, with --look or neither); with
+                                                                         --dry, prints the slot counts only
 """
 import argparse
 import json
@@ -58,6 +71,8 @@ PANE_W, PANE_H = 6, 8   # a pane's largest bounds
 WHITE_L, WHITE_SAT = 200, 0.15   # a lamp's pale heart ((249,228,181), the keep slits' (249,239,203)) is a pane tone
 SEED_R, SEED_L = 220, 160   # a coreless pane's seed: this red and this bright (the tavern's (223,162,79))
 RARE = 40           # a pane tone is on this many px or fewer; plaster, beams, roof and stone are on hundreds
+MERGE_GAP = 2       # --slots: groups whose nearest pixels are this many px apart or closer are one window
+MAX_SLOTS = 15      # --slots: red (k + 1) * 16 stays under 256
 GLASS_L = 100       # a HAND_PANES pane's glass: its bars and mullions ((134,67,39) 84, (148,86,29) 98 and darker) sit below
 # Hand-placed lit panes, (x0, y0, x1, y1) inclusive, sprite px of the intact still: each window's glass inside its frame.
 HAND_PANES = {
@@ -204,12 +219,70 @@ def lit(fr):
     return out, n
 
 
+def _gap(a, b):
+    """The Chebyshev distance between the nearest pixels of two groups (lists of (y, x))."""
+    pa = np.array(a)
+    pb = np.array(b)
+    d = np.abs(pa[:, None, :] - pb[None, :, :]).max(axis=2)
+    return int(d.min())
+
+
+def slot_groups(lit_px):
+    """The windows of a bool mask, as lists of (y, x), in slot order (see the module notes): 8-connected groups merged
+    when at most MERGE_GAP px apart, ordered bottom-up, then left to right, and capped at MAX_SLOTS (a group past the
+    last joins the nearest slot, the lower slot on a tie)."""
+    groups = [list(map(tuple, g)) for g in _components(lit_px)]
+    # Merge by union-find over the groups' gaps.
+    parent = list(range(len(groups)))
+
+    def root(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    for i in range(len(groups)):
+        for j in range(i + 1, len(groups)):
+            if root(i) != root(j) and _gap(groups[i], groups[j]) <= MERGE_GAP:
+                parent[root(j)] = root(i)
+    merged = {}
+    for i, g in enumerate(groups):
+        merged.setdefault(root(i), []).extend(g)
+    out = sorted(merged.values(), key=lambda g: (-max(p[0] for p in g), min(p[1] for p in g)))
+    for g in out[MAX_SLOTS:]:
+        k = min(range(MAX_SLOTS), key=lambda i: (_gap(out[i], g), i))
+        out[k] = out[k] + g
+    return out[:MAX_SLOTS]
+
+
+def slot_mask(a):
+    """(RGBA uint8 array with each opaque pixel's red set to its slot's (k + 1) * 16, slot count) of mask `a`; alpha,
+    green, blue and the clear pixels unchanged."""
+    out = a.copy()
+    groups = slot_groups(a[..., 3] > 127)
+    for k, g in enumerate(groups):
+        ys, xs = zip(*g)
+        out[list(ys), list(xs), 0] = (k + 1) * 16
+    return out, len(groups)
+
+
+def slot_file(path, dry=False):
+    """Numbers the windows of the mask at `path` in place (unless `dry`); returns its slot count."""
+    a = np.array(Image.open(path).convert("RGBA"))
+    out, n = slot_mask(a)
+    if not dry:
+        Image.fromarray(out, "RGBA").save(path)
+    return n
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("sets", nargs="+")
     ap.add_argument("--dry", action="store_true")
     ap.add_argument("--look", action="store_true",
                     help="write glow_mask_look.png (used only in the DAY and NIGHT looks) instead of glow_mask.png")
+    ap.add_argument("--slots", action="store_true",
+                    help="number the windows of the set's glow_mask.png and glow_mask_look.png (House Life)")
     args = ap.parse_args()
     man = json.loads((B / "manifest.json").read_text())
     for s in args.sets:             # every name is checked before any file is written
@@ -217,6 +290,11 @@ def main():
             sys.exit("%s is not a building set" % s)
         if man[s].get("strip"):
             sys.exit("%s is a strip set: its pieces draw regions wider than one frame, so a mask would stretch" % s)
+    if args.slots and not args.look:
+        # Slots alone: number the windows of the masks already written; nothing is found again.
+        for s in args.sets:
+            _slot_set(s, args.dry)
+        return
     for s in args.sets:
         m, n, nf = mask_of(s, man)
         h, w = m.shape
@@ -228,6 +306,15 @@ def main():
         o = np.zeros((h, w, 4), np.uint8)
         o[m] = (255, 255, 255, 255)
         Image.fromarray(o, "RGBA").save(B / s / ("glow_mask_look.png" if args.look else "glow_mask.png"))
+        if args.slots:
+            _slot_set(s, False)
+
+
+def _slot_set(s, dry):
+    for name in ("glow_mask.png", "glow_mask_look.png"):
+        p = B / s / name
+        if p.exists():
+            print("%-16s %-18s %2d slots" % (s, name, slot_file(p, dry)))
 
 
 if __name__ == "__main__":

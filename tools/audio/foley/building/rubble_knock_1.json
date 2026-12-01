@@ -1,0 +1,5 @@
+{"length": 1.3, "peak_db": -14.0, "reverb": {"rt60": 0.7, "mix": 0.12, "predelay_ms": 10, "damp": 3000}, "layers": [
+  {"src": "lib:kenney/impact-sounds/Audio/impactWood_medium_000.ogg", "at": 0.0, "onset": true, "pitch": -6.0, "lp": 1100, "hp": 60, "gain_db": 0, "fade_out": 90},
+  {"src": "lib:kenney/impact-sounds/Audio/impactWood_medium_001.ogg", "at": 0.34, "onset": true, "pitch": -6.5, "lp": 1000, "hp": 60, "gain_db": -2, "fade_out": 90},
+  {"src": "lib:kenney/impact-sounds/Audio/impactWood_medium_002.ogg", "at": 0.62, "onset": true, "pitch": -7.0, "lp": 950, "hp": 60, "gain_db": -4, "fade_out": 90}
+]}

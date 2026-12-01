@@ -340,6 +340,13 @@ TRANSPORT_SMOKE = [(745, 335, 812, 418, "sky"), (853, 383, 925, 472, "sky"), (13
                    (75, 490, 335, 600, "sky")]
 DEFENCE_B_SMOKE = [(1285, 190, 1425, 395, "sky")]
 SMALL_SMOKE = []
+# First Prayers' old well shrine (Codex CLI painting, 2026-11-30): the sealed well house (cell 0) was chosen; the domed shrine (cell 1) is not
+# converted. grow 0.8333 fits its 0.48 plinth to the shrine's own 0.4 footprint (FirstPrayersDirector: BrokenLanternsDirector.SHRINE_SIZE).
+WELL_SHRINE_SETS = {
+    "gpt_well_shrine": dict(cell=0, L=(291, 644), F=(466, 731), R=(641, 644), k=1.0, fp=[0.48, 0.48], grow=0.8333,
+                            height=34, seed=153, chimney=None, ruins=BROKEN(0.6), **SHOW),
+}
+WELL_SHRINE_SMOKE = []
 # The props laid a second time, mirrored (the showcase's MIRRORS).
 MIRRORS = ["gpt_wagon"]
 
@@ -392,6 +399,7 @@ SHEETS = {
     "transport": dict(src="transport_sheet_v1.png", grid=None, smoke=TRANSPORT_SMOKE, sets=TRANSPORT_SETS),
     "defence_b": dict(src="defence_b_sheet_v1.png", grid=None, smoke=DEFENCE_B_SMOKE, sets=DEFENCE_B_SETS, n=4),
     "small": dict(src="small_sheet_v1.png", grid=None, smoke=SMALL_SMOKE, sets=SMALL_SETS, n=3),
+    "well_shrine": dict(src="well_shrine_sheet_v1.png", grid=None, smoke=WELL_SHRINE_SMOKE, sets=WELL_SHRINE_SETS, n=2),
 }
 # name -> its set's spec, "sheet" (its SHEETS key) added
 SETS = {n: dict(v, sheet=k) for k, sh in SHEETS.items() for n, v in sh["sets"].items()}

@@ -359,6 +359,10 @@ static func texts(id: String, phase: String) -> PackedStringArray:
 	if i >= 0 and not (own and not MissionSteps._claims(list[i], phase)):
 		out.append(String(list[i]["t"]))
 	out.append(MissionHints.line(id, phase))
+	var board_list := MissionSteps.board_steps(id)  # a board night's own steps (the King's Tribute)
+	var bi := MissionSteps.index_for(board_list, phase)
+	if bi >= 0 and MissionSteps._claims(board_list[bi], phase):
+		out.append(String(board_list[bi]["t"]))
 	var board_line := MissionHints.line(id, phase, true)  # a board night's own line (T1-R12) is read too
 	if board_line != out[out.size() - 1]:
 		out.append(board_line)

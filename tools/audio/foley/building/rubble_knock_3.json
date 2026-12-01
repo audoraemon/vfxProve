@@ -1,0 +1,6 @@
+{"length": 1.5, "peak_db": -14.0, "reverb": {"rt60": 0.8, "mix": 0.14, "predelay_ms": 12, "damp": 3000}, "layers": [
+  {"src": "lib:kenney/impact-sounds/Audio/impactPlank_medium_001.ogg", "at": 0.0, "onset": true, "pitch": -7.0, "lp": 1000, "hp": 60, "gain_db": 0, "fade_out": 100},
+  {"src": "lib:kenney/impact-sounds/Audio/impactPlank_medium_002.ogg", "at": 0.30, "onset": true, "pitch": -7.5, "lp": 950, "hp": 60, "gain_db": -2, "fade_out": 100},
+  {"src": "lib:kenney/impact-sounds/Audio/impactPlank_medium_003.ogg", "at": 0.58, "onset": true, "pitch": -8.0, "lp": 900, "hp": 60, "gain_db": -3, "fade_out": 100},
+  {"src": "lib:kenney/impact-sounds/Audio/impactPlank_medium_004.ogg", "at": 0.95, "onset": true, "pitch": -7.0, "lp": 900, "hp": 60, "gain_db": -5, "fade_out": 100}
+]}

@@ -385,6 +385,9 @@ const CATALOG := {
 	&"fire_catch": {"path": "res://assets/audio/building/fire_catch_%d.wav", "variants": 3, "db": -2.7, "voices": 2, "jitter": 0.05},
 	&"fire_crack": {"path": "res://assets/audio/building/fire_crack_%d.wav", "variants": 5, "db": 0.7, "voices": 2, "jitter": 0.06},
 	&"fire_douse": {"path": "res://assets/audio/building/fire_douse_%d.wav", "variants": 3, "db": -10.1, "voices": 2, "jitter": 0.06},
+	# House Life (HouseSounds): muffled voices and a soft hearth from a lived-in house, and a faint knock from under a ruin.
+	&"house_voices": {"path": "res://assets/audio/building/house_voices_%d.wav", "variants": 2, "db": 3.0, "loop": true},
+	&"rubble_knock": {"path": "res://assets/audio/building/rubble_knock_%d.wav", "variants": 3, "db": 0.0, "voices": 2, "jitter": 0.05},
 	# The Lantern (v0.11.2, LanternWatch plays them at the Temple): the toll's flare, the burn, and the Bearer's fall.
 	&"lantern_flare": {"path": "res://assets/audio/building/lantern_flare.wav", "db": 0.7},
 	&"lantern_burn": {"path": "res://assets/audio/building/lantern_burn.wav", "db": 1.3},

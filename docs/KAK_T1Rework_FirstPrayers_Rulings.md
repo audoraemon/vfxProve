@@ -17,7 +17,7 @@ god/deathmark-adjust, e3fd3a53). Design: `first-prayers.md` Revision 1.
   duty guard never gawks at a Death Mark body by himself: only the death, as a wonder, turns him (LOOK).
 - P-T1-8 Only the two guards see the well's door. The brothers never count for it. A brother whose afraid is answered while he
   shepherds him gives up the walk and goes back to his day.
-- P-T2-D Decree's gate route is kill-free. Leaving Is Prohibited on open ground and Breathing Is Prohibited are wonders (the design's
+- P-T2-D (REPLACED by P-T6-D1, T1-R11) Decree's gate route was kill-free. Leaving Is Prohibited on open ground and Breathing Is Prohibited are wonders (the design's
   §3.1 lists the amber cell and the miasma), so they turn the guards. The breath near the brother frightens him off. No special
   seal rule was added, so T1-R11 holds as written. A kill variant (seal and breath on the guards) was tried and dropped: the crowd
   round the door died with them, the Gaze filled, and a doubter walking in was killed. **Open question P-Q4 below.**
@@ -65,8 +65,7 @@ Doing nothing always loses, but not always early. Seed 2 loses at 107.6 s, when 
 and 3 lose at dawn (300 s), with too few believers: only one afraid is taken, because the other's brother does not get him to the Temple.
 
 ## Open questions for the user
-- **P-Q4.** Decree's gate route kills nobody (P-T2-D): laws cast on open ground count as signs. Keep that (a kill-free Decree, so all
-  six gods have one), or make the seal and the miasma no sign so Decree must kill (T1-R11's expectation)?
+- ~~P-Q4~~ Answered by T1-R11: Decree must kill (P-T6-D1).
 - **P-Q5.** On the board, the Unseen mark is lost only through the shared rule (Local Emergency). A delivered report loses the night
   outright, so the report hook never decides the mark on a won night. Is that the intent?
 - **P-Q6.** Doing nothing loses at 1:48 on seed 2, and only at dawn on seeds 1 and 3 (one afraid is never taken in), not at the design's
@@ -74,15 +73,47 @@ and 3 lose at dawn (300 s), with too few believers: only one afraid is taken, be
 - **P-Q7.** HE STILL WATCHES never fires in ordinary play (P-T3-4). Drop it?
 - **P-Q8.** The Capital (`first_prayers@capital`) keeps the single-star night: `TierBook.board()` does not serve the composite id.
 
-## Gate (god_gate --only=prayers, 452cd9d2): 6/6, none lost 3/3
+## Night variety (T1-R14, task 6: ca761cb8 + review fixes a6d615b7)
+- P-V1 The board draws its variety once at `_begin()` from `NightVariety.of(crowd, "first_prayers")`, in the order: posts layout,
+  quarter, doubter count, each by `pick()` (the count by `pick([2, 3])`, so `fixed()` can force it). `variety` is public; a test sets it
+  before setup. The town's own poor are noted once before the draw, so a second draw never reads its own pick as a town override.
+- P-V2 Posts layouts: "either side of the door", "before and behind the door", "slanted across the door" (120 degrees; a 45 degree
+  slant put a post on unwalkable ground). Each keeps both posts walkable, GUARD_GAP (2.8) apart and centred on the door, so one Skylift
+  beam at the door's middle still takes both.
+- P-V3 Where the poor wait: "south-west quarter" (-11, 12, the old spot), "south-east quarter" (10, 13.5), "north-west quarter"
+  (-9, -8). `poor_spot` and `poor_quarter` come from the choice, so the tour names the drawn one. "West lanes" was dropped (a pair stood
+  2 off a doubter). A town that sets its own poor (the Capital) keeps its spot, its name and the plain posts; the picks are still drawn.
+- P-V4 Doubters: 2 or 3. Believers needed stays 3. No step, hint, brief or goal line names a place or a count (the brief now says "The
+  poor wait to be answered."). Doing nothing loses on every quarter (tested at 3 doubters).
+- P-V5 The gate's seeds 1-3 draw the plain posts ("either side") three times; they vary the quarter (south-west, north-west,
+  north-west) and the doubters (2, 3, 2). The other posts layouts and the south-east quarter are proven by the tests (all 18 layouts
+  walked with `NightVariety.fixed`) and by light runs on seeds 5, 7, 9 (all six gods won).
+- P-V6 The stream never moves the crowd's rng (tested after a full `_begin`). The single-star night draws nothing; its refs did not move.
+
+## Decree kills (T1-R11, task 6)
+- P-T6-D1 Decree's route: Leaving Is Prohibited over both guards where they stand, then Breathing Is Prohibited on the same place. Both
+  guards choke; the deaths are the sign and the look, and the door is unseen for good. The amber is laid only where no poor man, brother
+  or bystander is in the air; after AMBER_PATIENCE (6 s) it accepts bystanders, never a poor man or a brother. An afraid is freed (the
+  breath beside his brother) only while the doubters cannot make three. Gate: every Decree seed kills both guards, no poor man, Gaze 0.
+- P-T6-D2 `airless_door()`: while the air of Breathing Is Prohibited lies over the door (within its radius + 1.5), answered poor men wait
+  where they stand and men who have prayed wait below; both go on when it lifts (about 9 s). Without it a doubter stood on the air's rim
+  and choked on one night in three. Board director only.
+- P-T6-3 The policy state line prints `killed=<guards>/<poor+brothers>` and `layout=[posts|quarter|n doubters]`. Death's route kills
+  one poor man or brother on every seed (`killed=0/1`, unchanged from 452cd9d2: a bystander mark); Passage kills guards (1-2).
+
+## Gate (god_gate --only=prayers, a6d615b7): 6/6, none lost 3/3
 | God | Wins | Median | Idle max |
 |---|---|---|---|
-| Ruin | 3/3 | 47 s | 25 s |
-| Death | 3/3 | 43 s | 35 s |
-| Veil | 3/3 | 72 s | 36 s |
-| Passage | 3/3 | 53 s | 29 s |
-| Decree | 3/3 | 44 s | 23 s |
-| Dominion | 3/3 | 71 s | 30 s |
+| Ruin | 3/3 | 47 s | 29 s |
+| Death | 3/3 | 42 s | 26 s |
+| Veil | 3/3 | 108 s | 36 s |
+| Passage | 3/3 | 68 s | 28 s |
+| Decree | 3/3 | 65 s | 40 s |
+| Dominion | 3/3 | 70 s | 29 s |
+
+Refs: 15 of the 21 board rows re-recorded (seeds 2 and 3 draw new layouts; Decree's seed 1 now kills). The six seed-1 rows other than
+Decree's kept their checksums (seed 1 draws the old layout). Guard (single-star prayers, miras, warning, digest, crowd_check, calm):
+ok=96, bad=0. Previous gate (452cd9d2): Ruin 47/25, Death 43/35, Veil 72/36, Passage 53/29, Decree 44/23, Dominion 71/30.
 
 ## The old well shrine's sprite (the user's play-test request, 2026-11-30)
 - P-A1 The shrine draws `gpt_well_shrine`: a sealed stone well house with a slate hip roof and a barred plank door. The user chose it from

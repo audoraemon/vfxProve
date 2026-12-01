@@ -1441,6 +1441,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_MIDDLE:
 		_pan(-event.relative / _bf.camera.zoom.x)
 	elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		# While a Decree circle is aimed the wheel sizes it (Targeting.wheel_area()), and the camera stays.
+		if _aim.wheel_area(event.button_index == MOUSE_BUTTON_WHEEL_UP):
+			return
 		wheel_zoom(event.button_index == MOUSE_BUTTON_WHEEL_UP)
 		if is_instance_valid(_zoom_readout):
 			_zoom_readout.show_zoom(_bf.camera.logical_zoom())

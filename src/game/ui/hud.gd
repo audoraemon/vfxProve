@@ -149,7 +149,7 @@ const STATUS_MARGIN := 6.0
 ## Town Suspicion's gauge (spec 5.6): the bar (design units), the words it can say (the plate is as wide as the widest, so it does not shift
 ## as the word changes), and the room the badge of a Lantern night's clock needs right of its plate.
 const SUSPICION_BAR := Vector2(48.0, 5.0)
-const SUSPICION_WORDS := ["Calm", "Uneasy", "A GOD!"]
+const SUSPICION_WORDS := ["Calm", "Uneasy", "A GOD!", "Settling"]
 const CLOCK_BADGE_ROOM := 34.0
 
 ## The viewport the world is drawn in (the mission's battlefield's). Hosted, the HUD lives in the root and the world in a SubViewport, so
@@ -1497,6 +1497,8 @@ func _on_cast_refused(slot: int, reason: String) -> void:
 		push_banner("NO ONE THERE TO BIND", true)
 	elif reason == "far":
 		push_banner("TOO FAR APART TO BIND", true)
+	elif reason == "marked":
+		push_banner("ALREADY MARKED", true)
 	elif reason == "no_dead":
 		push_banner("NO DEAD THERE", true)
 	elif reason == "soul_gone":
@@ -2024,8 +2026,10 @@ func suspicion_shown() -> bool:
 	return _crowd != null and _crowd.suspicion != null and (_crowd.suspicion.value > 0.0 or _crowd.suspicion.known)
 
 
-## What the gauge says: Calm, Uneasy (from UNEASY_AT) or A GOD! (the town knows).
+## What the gauge says: Calm, Uneasy (from UNEASY_AT), A GOD! (the town knows), or Settling while the value falls (Suspicion Calm).
 func suspicion_word() -> String:
+	if _crowd.suspicion.falling():
+		return SUSPICION_WORDS[3]
 	match _crowd.suspicion.state():
 		&"known":
 			return SUSPICION_WORDS[2]
@@ -2082,6 +2086,10 @@ func _draw_suspicion() -> void:
 	draw_rect(Rect2(bar.position, Vector2(roundf(bar.size.x * clampf(s.value / Suspicion.KNOWN_AT, 0.0, 1.0)), bar.size.y)), col)
 	var tick := bar.position.x + roundf(bar.size.x * Suspicion.UNEASY_AT / Suspicion.KNOWN_AT)
 	draw_line(Vector2(tick, bar.position.y - 1.0), Vector2(tick, bar.end.y + 1.0), UiTheme.COL_TEXT, 1.0)
+	if s.falling():  # Suspicion Calm: a small down arrow at the fill's end while the town settles
+		var x := bar.position.x + roundf(bar.size.x * clampf(s.value / Suspicion.KNOWN_AT, 0.0, 1.0))
+		draw_colored_polygon(PackedVector2Array([Vector2(x - 2.0, bar.position.y - 3.0), Vector2(x + 2.0, bar.position.y - 3.0),
+			Vector2(x, bar.position.y - 0.5)]), UiTheme.COL_TEXT)
 	UiTheme.text(self, Vector2(bar.end.x + 4.0, plate.position.y + PLATE_H - 3.0), suspicion_word(), UiTheme.TEXT_S,
 		UiTheme.COL_BAD_TEXT if s.known else col)
 

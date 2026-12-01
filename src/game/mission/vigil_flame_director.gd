@@ -7,7 +7,7 @@ extends MissionDirector
 ##   dead the lantern lies where the last one fell.
 ## - Wren: at 0:50 a street urchin comes to watch the silver lantern. Whispered within SWAP_REACH of it, he takes hold
 ##   and swaps the real flame for a false one in SWAP_SECONDS. A Faithful other than the bearer (the one robbed) within
-##   Crowd.DOOM_WITNESS of him as it is done, not held by the god, sees it (Silent Doom's witness rule) and runs to the
+##   Crowd.day_witness() of him as it is done, not held by the god, sees it (Silent Doom's witness rule) and runs to the
 ##   Temple to report it (TempleReport); a report reaching the Temple fills Halcyon's Gaze. Left WREN_OWN_AFTER seconds
 ##   without a whisper, Wren tries the swap himself.
 ## - 1:30: a suspicious priest sends the Vigil straight back to the Temple -- but only while the flame is still in its
@@ -284,7 +284,7 @@ func _swap_step(delta: float) -> void:
 func _swap() -> void:
 	swapping = false
 	swapped = true
-	var seer := faithful_seeing(wren.ground_pos, Crowd.DOOM_WITNESS, vigil.bearer if vigil != null else null, wren)
+	var seer := faithful_seeing(wren.ground_pos, Crowd.day_witness(), vigil.bearer if vigil != null else null, wren)
 	if seer != null:
 		swap_seen = true
 		if _walk_pace.has(seer):
@@ -404,7 +404,7 @@ func tags() -> Array[MapTag]:
 	if going_home():
 		out.append(MapTag.place(temple_door, MARK_WATCHED, "TEMPLE"))
 	if with_us and not swapped:
-		for f in watchers(wren.ground_pos, Crowd.DOOM_WITNESS, vigil.bearer if vigil != null else null, wren):
+		for f in watchers(wren.ground_pos, Crowd.day_witness(), vigil.bearer if vigil != null else null, wren):
 			out.append(MapTag.person(f, MARK_WATCHED))
 	return out
 
@@ -545,7 +545,7 @@ func why_not(key: String, at: Vector2) -> String:
 		return ""
 	if w != wren:
 		return WHY_ONLY_WREN
-	var seer := faithful_seeing(_lantern, Crowd.DOOM_WITNESS, vigil.bearer if vigil != null else null, wren)
+	var seer := faithful_seeing(_lantern, Crowd.day_witness(), vigil.bearer if vigil != null else null, wren)
 	return WHY_SEEN if seer != null else ""
 
 

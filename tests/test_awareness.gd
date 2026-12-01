@@ -95,7 +95,7 @@ static func _held(t) -> void:
 	var q: Person = crowd.citizens[1]
 	var far: Person = crowd.citizens[2]
 	_calm(p, at)
-	_calm(q, at + Vector2(4.0, 0.0))  # inside Smite's sight (5.0), outside its radius
+	_calm(q, at + Vector2(3.5, 0.0))  # inside Smite's sight (5.0 x the day's 0.75 = 3.75), outside its radius
 	_calm(far, at + Vector2(0.0, 30.0))
 	var landed := []
 	crowd.danger_landed.connect(func(key: String, points: Array[Vector2], _radius: float) -> void: landed.append([key, points]))

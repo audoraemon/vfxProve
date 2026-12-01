@@ -8,6 +8,7 @@ static func run(t) -> void:
 	_arithmetic(t)
 	_flat_and_none(t)
 	_fade(t)
+	_size_and_noise(t)
 	_latch(t)
 	_excuses(t)
 	_looks(t)
@@ -53,23 +54,23 @@ static func _arithmetic(t) -> void:
 	s.sign(&"lightning")
 	_wait(s, 30.0)
 	s.sign(&"lightning")
-	t.near(s.value, 54.0, 0.01, "lightning at 0 and 30 s: 20 - 6 + 40 = 54")
-	t.check(s.state() == &"uneasy" and ups[0] == 1, "54 is uneasy, and the signal came once")
+	t.near(s.value, 40.0, 0.01, "lightning at 0 and 30 s: 20 has faded to 0 by then, + 40 (again) = 40")
+	t.check(s.state() == &"uneasy" and ups[0] == 1, "40 is uneasy, and the signal came once")
 
 	s = Suspicion.new()
 	var knew := []
 	s.became_known.connect(func(why: String) -> void: knew.append(why))
 	s.sign(&"lightning")
-	_wait(s, 30.0)
+	_wait(s, 10.0)
 	s.sign(&"lightning")
-	_wait(s, 29.0)
+	_wait(s, 10.0)
 	var third := s.sign(&"lightning")
 	t.near(third, 60.0, 0.01, "the third lightning inside the minute adds 60")
-	t.check(s.known and is_equal_approx(s.value, 100.0), "lightning at 0, 30, 59 s: the town knows, value 100")
+	t.check(s.known and is_equal_approx(s.value, 100.0), "lightning at 0, 10, 20 s: the town knows, value 100")
 	t.check(knew.size() == 1 and knew[0] != "" and s.reason != "", "became_known came once, with a reason")
 
 	s = Suspicion.new()
-	var want := [20.0, 21.6, 23.2, 24.8, 26.4]
+	var want := [20.0, 20.0, 20.0, 20.0, 20.0]
 	var ok := true
 	var calm := true
 	for i in 5:
@@ -78,7 +79,7 @@ static func _arithmetic(t) -> void:
 		s.sign(&"lightning")
 		ok = ok and absf(s.value - want[i]) < 0.01
 		calm = calm and s.state() == &"calm"
-	t.check(ok, "lightning every 61 s: 20, 21.6, 23.2, 24.8, 26.4")
+	t.check(ok, "lightning every 61 s: 20 each time (the last has faded and been forgotten)")
 	t.check(calm, "a bolt every 61 s never makes the town uneasy")
 
 	s = Suspicion.new()
@@ -107,12 +108,12 @@ static func _arithmetic(t) -> void:
 static func _flat_and_none(t) -> void:
 	var s := Suspicion.new()
 	s.sign(&"lightning")
-	_wait(s, 14.0)
+	_wait(s, 9.0)
 	var none_added := s.sign(Suspicion.NONE)
 	t.check(none_added == 0.0 and is_equal_approx(s.value, 20.0) and s.recent().size() == 1,
 		"a sign with no look adds nothing and enters no memory")
 	_wait(s, 2.0)
-	t.check(s.value < 20.0, "and does not restart the fade's wait (it began 15 s after the lightning)")
+	t.check(s.value < 20.0, "and does not restart the fade's wait (it began 10 s after the lightning)")
 
 	s = Suspicion.new()
 	s.sign(&"lightning")
@@ -132,15 +133,42 @@ static func _fade(t) -> void:
 	s.sign(&"lightning")
 	var ups := [0]
 	s.uneasy.connect(func() -> void: ups[0] += 1)
-	_wait(s, 15.0)
-	t.near(s.value, 54.0, 0.01, "no fade for 15 s")
+	t.check(not s.falling(), "not falling just after a sign")
 	_wait(s, 10.0)
-	t.near(s.value, 50.0, 0.01, "then 0.4 a second")
+	t.near(s.value, 40.0, 0.01, "no fade for 10 s")
+	_wait(s, 10.0)
+	t.near(s.value, 30.0, 0.01, "then 1 a second")
+	t.check(s.falling(), "falling() while it fades")
 	_wait(s, 200.0)
 	t.near(s.value, 0.0, 0.001, "the value never falls below 0")
-	t.check(s.state() == &"calm", "calm again")
+	t.check(s.state() == &"calm" and not s.falling(), "calm again, and no longer falling at 0")
 	s.add(50.0)
 	t.check(ups[0] == 1, "uneasy fires again after falling under 40 and rising past it")
+
+
+## Suspicion Calm (2026-11-29): a cast's size by its level and charge, a sign only heard, a strange noise.
+static func _size_and_noise(t) -> void:
+	t.near(Suspicion.size_of(1), 0.75, 0.001, "level 1 is 0.75")
+	t.near(Suspicion.size_of(3), 1.0, 0.001, "level 3 is 1.0")
+	t.near(Suspicion.size_of(5), 1.5, 0.001, "level 5 is 1.5")
+	t.near(Suspicion.size_of(5, 2.0), 1.5, 0.001, "a charged level 5 is held to 1.5")
+	t.near(Suspicion.size_of(1, 0.5), 0.5, 0.001, "a small charge at level 1 is held to 0.5")
+	t.near(Suspicion.size_of(9), 1.5, 0.001, "a level past 5 counts as 5")
+	var s := Suspicion.new()
+	t.near(s.sign(&"lightning", Suspicion.size_of(1)), 15.0, 0.01, "a level 1 lightning adds 15")
+	s = Suspicion.new()
+	t.near(s.sign(&"lightning", Suspicion.size_of(5)), 30.0, 0.01, "a level 5 lightning adds 30")
+	s = Suspicion.new()
+	t.near(s.sign(&"lightning", Suspicion.size_of(1) * Suspicion.HEARD), 7.5, 0.01, "a level 1 lightning only heard adds 7.5")
+	s = Suspicion.new()
+	t.near(s.sign(Suspicion.NOISE, Suspicion.HEARD), 15.0, 0.01, "a strange noise (an unnatural power heard) adds 15 at size 1")
+	t.check(not s.known, "and the town does not know")
+	s = Suspicion.new()
+	s.sign(Suspicion.UNNATURAL, 0.5)
+	t.check(s.known, "an unnatural power seen: known at once, whatever its size")
+	s = Suspicion.new()
+	s.excuse(Suspicion.NOISE)
+	t.check(not s.explains(&"collapse"), "a strange noise excuses nothing")
 
 
 static func _latch(t) -> void:

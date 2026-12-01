@@ -256,6 +256,7 @@ const SUITES := [
 	"res://tests/test_spoiled_harvest.gd",
 	"res://tests/test_capital_harvest.gd",
 	"res://tests/test_lost_lamb.gd",
+	"res://tests/test_lost_lamb_rework.gd",
 	"res://tests/test_duty_release.gd",
 	"res://tests/test_capital_lamb.gd",
 	"res://tests/test_capital_miras.gd",

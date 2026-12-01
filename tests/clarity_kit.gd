@@ -13,7 +13,7 @@ const DEFAULT_KEY := {"kill": "doom", "scare": "smite", "lead": "whisper", "lure
 
 ## The tag colours the copy names (LegendPanel's), and how far a tag's colour may be from one (0-255 per channel, Euclidean) to be it.
 const COLOURS := {"gold": LegendPanel.TARGET, "orange": LegendPanel.PLACE, "red": LegendPanel.DANGER, "blue": LegendPanel.CHARGE,
-	"grey": LegendPanel.NOT_YET}
+	"grey": LegendPanel.NOT_YET, "green": LegendPanel.CLEAR}
 const COLOUR_TOLERANCE := 40.0
 
 static var _colour_re: RegEx = null
@@ -351,13 +351,19 @@ static func phases_of(id: String) -> PackedStringArray:
 static func texts(id: String, phase: String) -> PackedStringArray:
 	var list := MissionSteps.steps(id)
 	var out := PackedStringArray()
+	var board_list := MissionSteps.board_steps(id)  # a board night's own steps (the King's Tribute, the Lost Lamb)
+	var bi := MissionSteps.index_for(board_list, phase)
+	var own := bi >= 0 and MissionSteps._claims(board_list[bi], phase)
 	var i := MissionSteps.index_for(list, phase)
-	if i >= 0:
+	# A phase the board's steps name is never read through the single-star default step (the board night shows the board's list only).
+	if i >= 0 and not (own and not MissionSteps._claims(list[i], phase)):
 		out.append(String(list[i]["t"]))
 	out.append(MissionHints.line(id, phase))
 	var board_line := MissionHints.line(id, phase, true)  # a board night's own line (T1-R12) is read too
 	if board_line != out[out.size() - 1]:
 		out.append(board_line)
+	if own:
+		out.append(String(board_list[bi]["t"]))
 	return out
 
 
@@ -367,7 +373,7 @@ static func check_coverage(t, ids: PackedStringArray, cases: Array) -> void:
 	var long := PackedStringArray()
 	var checked := 0
 	for id in ids:
-		for step: Dictionary in MissionSteps.steps(id):
+		for step: Dictionary in MissionSteps.steps(id) + MissionSteps.board_steps(id):
 			if String(step["t"]).length() > MissionSteps.MAX_LABEL:
 				long.append("%s: %s" % [id, step["t"]])
 		for phase in phases_of(id):
@@ -403,7 +409,7 @@ static func colour_name(c: Color) -> String:
 ## Each "(gold)", "(orange)", "(red)", "(blue)" or "(grey)" in `text` is the colour of some tag `d` draws now.
 static func colours_ok(t, d: MissionDirector, text: String, label: String) -> void:
 	if _colour_re == null:
-		_colour_re = RegEx.create_from_string("\\((gold|orange|red|blue|grey)\\)")
+		_colour_re = RegEx.create_from_string("\\((gold|orange|red|blue|grey|green)\\)")
 	var drawn := PackedStringArray()
 	for m in d.tags():
 		var n := colour_name(m.color)

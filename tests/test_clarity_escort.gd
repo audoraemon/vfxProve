@@ -8,6 +8,7 @@ extends RefCounted
 
 const ClarityKit := preload("res://tests/clarity_kit.gd")
 const Kit := preload("res://tests/test_tier2_groundwork.gd")
+const LambRework := preload("res://tests/test_lost_lamb_rework.gd")
 
 const DT := 0.05
 const IDS := ["lost_lamb", "prisoner", "exodus", "hide_faithful", "face_halcyon"]
@@ -21,6 +22,7 @@ static func run(t) -> void:
 	_cases = []
 	_lamb(t)
 	_lamb_why(t)
+	LambRework.verb_proofs(t, func(ok: bool, phase: String, verb: String, msg: String) -> void: _case(t, "lost_lamb", phase, verb, ok, msg))
 	_prisoner(t)
 	_prisoner_why(t)
 	_exodus(t)
@@ -698,6 +700,10 @@ static func _colours_of(t, id: String, d: MissionDirector, phases: Array, label:
 static func _colours(t) -> void:
 	var s := _lamb_world()
 	_colours_of(t, "lost_lamb", s.d, ["", "running", "led", "caught", "gate", "clear"], "lost_lamb")
+	ClarityKit.done(s)
+	s = _world(TierBook.board("lost_lamb"))
+	Kit.run_for(s, 0.3)
+	_colours_of(t, "lost_lamb", s.d, ["hidden", "fleeing", "pursued", "guided", "seized"], "lost_lamb (board)")
 	ClarityKit.done(s)
 	s = _prisoner_world()
 	_colours_of(t, "prisoner", s.d, ["bound"], "prisoner")

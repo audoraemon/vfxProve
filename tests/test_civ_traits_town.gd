@@ -641,6 +641,28 @@ static func _curfew_day(t) -> void:
 		fair = fair and p.post_group == CurfewTrait.PATROL_GROUP and p.on_beat() and not reserved.has(p) and not crowd.held_by_mission(p)
 	t.check(own > 0 and walking == roundi(own * CurfewTrait.CURFEW_PATROL) and fair,
 		"the beats are walked by %d, twice their own %d, the rest yard soldiers no one holds" % [walking, own])
+	# Corpse duty takes each pair of a doubled beat as its own (review fix): every beat the trait joined has two pairs there, the trait's
+	# pair free to take a body, and the beat's own pair too wherever its men are ordinary guards.
+	var duty: CorpseDuty = crowd.guard_jobs.duties[GuardJobs.Kind.CORPSE]
+	var groups := duty.beat_pairs()
+	var doubled := {}
+	for p: Person in c.patrols:
+		doubled[p.beat_index] = true
+	var both := not doubled.is_empty()
+	var both_free := 0
+	for k: int in doubled:
+		var on_k := groups.filter(func(men: Array) -> bool: return (men[0] as Person).beat_index == k)
+		both = both and on_k.size() == 2
+		var free := 0
+		for men: Array in on_k:
+			var ordinary := men.size() == 2 and (men[0] as Person).corps == Person.Corps.NONE and (men[1] as Person).corps == Person.Corps.NONE
+			var taken := ordinary and crowd.guard_jobs.is_free(men[0]) and crowd.guard_jobs.is_free(men[1])
+			both = both and (taken or not ordinary)
+			free += 1 if taken else 0
+		both = both and free >= 1
+		both_free += 1 if free == 2 else 0
+	t.check(both and both_free > 0, "every doubled beat (%d) gives corpse duty two pairs, each free to take a body (both on %d)"
+		% [doubled.size(), both_free])
 	if held.is_empty():
 		await _free(t, m)
 		return

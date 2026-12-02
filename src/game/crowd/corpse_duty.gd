@@ -63,14 +63,7 @@ func post_jobs() -> void:
 	var ledger := crowd.remains
 	if ledger == null or not ledger.enabled:
 		return
-	var pairs := {}
-	for e in crowd._beats:
-		if is_instance_valid(e[0]):
-			var men: Array = pairs.get(e[3], [])
-			men.append(e[0])
-			pairs[e[3]] = men
-	for k in pairs:
-		var men: Array = pairs[k]
+	for men: Array in beat_pairs():
 		if men.size() != 2 or not board.is_free(men[0]) or not board.is_free(men[1]) or _named(men[0]) or _named(men[1]):
 			continue
 		var r := _seen_by(men)
@@ -79,6 +72,22 @@ func post_jobs() -> void:
 		board.post(GuardJobs.Kind.CORPSE, r.pos, 2, INF, {"remain": r, "pair": men, "phase": WALK, "carrying": false,
 				"begun": false, "over": false, "left": INSPECT, "walk_left": WALK_LIMIT, "taken_left": 0.0, "fade_left": 0.0,
 				"inspector": null, "watcher": null, "shown": 1000000, "spot": Vector2.INF, "to": Vector2.INF, "carry_spots": []})
+
+
+## The street beats' pairs, each the men of one linked pair (Crowd._beats' mate link, [7]) whose bodies are still there, in the order
+## their first man walks the list; a man with no mate is a pair of one. A beat walks one pair, or two when a Curfew doubles it (Civilization
+## Traits §5.2, Crowd.join_beat()): each pair is its own, so a doubled beat still takes bodies. With one pair a beat, these are the beats'
+## own men in the beats' order, as the grouping by beat always gave.
+func beat_pairs() -> Array:
+	var pairs := {}
+	for i in crowd._beats.size():
+		var e: Array = crowd._beats[i]
+		if is_instance_valid(e[0]):
+			var key: int = mini(i, int(e[7])) if int(e[7]) >= 0 else i
+			var men: Array = pairs.get(key, [])
+			men.append(e[0])
+			pairs[key] = men
+	return pairs.values()
 
 
 func may_take(job: GuardJobs.Job, p: Person) -> bool:

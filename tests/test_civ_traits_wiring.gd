@@ -329,10 +329,14 @@ static func _results(t) -> void:
 	r.ascended = false
 	r.over_reason = "dawn"
 	t.check(d.earned(r) == base and d.lost_text(r) != "", "not ascended: the bonus is lost like a wish's believers (%d, '%s')" % [d.earned(r), d.lost_text(r)])
-	var res := {"descend": {"traits": rows, "earned": 1, "bank": {"believers": 1, "total": 1, "night": 1}}}
+	t.check(not is_equal_approx(TierBook.multiplier(3), 1.0), "the tier's multiplier is not 1.0, so a bonus rounds to something else (%s)" % TierBook.multiplier(3))
+	var res := {"descend": {"ascended": true, "traits": rows, "earned": 1, "bank": {"believers": 1, "total": 1, "night": 1}}}
 	var lines := ResultsScreen.trait_lines(res)
 	t.check(Array(lines) == ["Counter: gain · cost (+3 believers)", "Other: gain · no cost (+5 believers)"], "the lines (%s)" % [lines])
-	t.check(Array(ResultsScreen.trait_lines({"descend": {"traits": [{"name": "X", "gain": "g", "cost": "c", "bonus": 0}]}})) == ["X: g · c"], "no '(+N believers)' at bonus 0")
+	t.check(Array(ResultsScreen.trait_lines({"descend": {"ascended": true, "traits": [{"name": "X", "gain": "g", "cost": "c", "bonus": 0}]}})) == ["X: g · c"], "no '(+N believers)' at bonus 0")
+	t.check(Array(ResultsScreen.trait_lines({"descend": {"ascended": false, "traits": rows}})) == ["Counter: gain · cost", "Other: gain · no cost"],
+		"a night not ascended: name, gain and cost, no '(+N believers)' (that bonus is lost)")
 	t.check(ResultsScreen.trait_lines({"descend": {}}).is_empty(), "no traits, no lines")
-	t.check(Array(ResultsScreen.summary_lines(res)).slice(0, 3) == ["Believers +1, 1 now", "Counter: gain · cost (+3 believers)", "Other: gain · no cost (+5 believers)"] or Array(ResultsScreen.summary_lines(res)).has("Other: gain · no cost (+5 believers)"), "summary lines carry the trait lines")
+	t.check(Array(ResultsScreen.summary_lines(res)).slice(0, 3) == ["Believers +1, 1 now", "Counter: gain · cost (+3 believers)", "Other: gain · no cost (+5 believers)"],
+		"summary lines carry the trait lines right under the believers line (%s)" % [ResultsScreen.summary_lines(res)])
 	await _free(t, m)

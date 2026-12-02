@@ -60,6 +60,12 @@ const DEV_ROW2_TOP := CARD_TOP + 230.0 + 6.0
 const DEV_ROW2_H := 36.0
 const HUNT_PAD := 4.0
 const DEV_HINT_Y := 344.0
+## Civilization Traits on a Tier 3+ tab (§6.1): each card's trait names under its frame (first baseline TRAIT_BAND_Y below it, at most
+## TRAIT_BAND_ROWS lines), the hint moved down to TRAIT_HINT_Y, and the selected card's details (one line a trait) under it from TRAIT_DETAIL_Y.
+const TRAIT_BAND_Y := 12.0
+const TRAIT_BAND_ROWS := 2
+const TRAIT_HINT_Y := 330.0
+const TRAIT_DETAIL_Y := 342.0
 ## The most lines a Hunt card's label may wrap to (god P5, MS §1).
 const HUNT_LINES := 2
 
@@ -80,6 +86,8 @@ var _ui: Control
 var _hover := ""
 ## Each board mission's def, for its card's words (built once).
 var _defs := {}
+## trait_defs() by "night|id".
+var _trait_cache := {}
 
 
 func setup(save: SaveFile, current: String) -> MissionBoard:
@@ -305,6 +313,52 @@ func brief_lines(id: String, room: float, size := UiTheme.SIZE_BODY) -> PackedSt
 	if def != null and MissionBook.split_city(id)[1] == &"" and not RiteBook.has(id) and not HuntBook.has(id):  # a rite's card, like a town's, has no brief (god P3)
 		for brief in def.brief:
 			out.append_array(UiTheme.wrap(brief, room, size))
+	return out
+
+
+## The Civilization Traits a Tier 3+ card's night will carry (Civilization Traits §6.1): the same TraitBook.draw() the night makes, fed the
+## night's seed (Descent.seed_for) and the board def's tier, tags and town. None below Tier 3, on a town's, rite's or Hunt's card, or
+## on the DEV tab. Cached per night and card (the draw is cheap, a card is drawn every redraw).
+func trait_defs(id: String) -> Array[TraitDef]:
+	var night := _state().night
+	var key := "%d|%s" % [night, id]
+	if _trait_cache.has(key):
+		return _trait_cache[key]
+	var out: Array[TraitDef] = []
+	var def: MissionDef = _defs.get(id)
+	if def != null and tier != DEV_TIER and MissionBook.split_city(id)[1] == &"" and not RiteBook.has(id) and not HuntBook.has(id):
+		out = TraitBook.draw(Descent.seed_for(night, id), maxi(def.tier, 1), TierBook.mission_tags(id), City.by_id(def.city))
+	_trait_cache[key] = out
+	return out
+
+
+## A card's traits by name, " · " between ("Festival Night · Thunderstorm"); "" with none (Tier 1-2).
+func trait_line(id: String) -> String:
+	var names := PackedStringArray()
+	for d in trait_defs(id):
+		names.append(d.name)
+	return " · ".join(names)
+
+
+## One "<name>: <gain> / <cost>" line a trait, for the selected card's detail under the hint.
+func trait_details(id: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for d in trait_defs(id):
+		out.append("%s: %s / %s" % [d.name, d.gain, d.cost])
+	return out
+
+
+## The trait line wrapped to a card's `room`, small type.
+func trait_rows(id: String, room: float) -> PackedStringArray:
+	var line := trait_line(id)
+	return UiTheme.wrap(line, room, UiTheme.SIZE_SMALL) if line != "" else PackedStringArray()
+
+
+## The selected card's detail lines wrapped to the board's width, drawn under the hint (TRAIT_DETAIL_Y).
+func trait_detail_rows(id: String) -> PackedStringArray:
+	var out := PackedStringArray()
+	for line in trait_details(id):
+		out.append_array(UiTheme.wrap(line, 640.0 - BOARD_MARGIN * 2.0, UiTheme.SIZE_SMALL))
 	return out
 
 
@@ -630,10 +684,14 @@ func _draw_ui() -> void:
 			var hunts := dev_hunts()
 			for i in hunts.size():
 				_draw_hunt_card(hunt_rect(i, hunts.size()), hunts[i], i == selected and row2)
-	var hint_y := DEV_HINT_Y if dev and tier == DEV_TIER else 322.0
+	var hint_y := DEV_HINT_Y if dev and tier == DEV_TIER else (TRAIT_HINT_Y if tier >= TraitBook.TIER else 322.0)
 	var hint := hint_text()
 	UiTheme.text(_ui, Vector2(roundf(320.0 - UiTheme.width(hint, UiTheme.SIZE_SMALL) * 0.5), hint_y), hint,
 		UiTheme.SIZE_SMALL, UiTheme.COL_DIM)
+	if _is_open(tier) and not row2 and selected >= 0 and selected < missions().size():
+		var detail := trait_detail_rows(missions()[selected])
+		for i in detail.size():
+			UiTheme.text(_ui, Vector2(BOARD_MARGIN, TRAIT_DETAIL_Y + UiTheme.LINE_SMALL * float(i)), detail[i], UiTheme.SIZE_SMALL, UiTheme.COL_TEXT)
 
 
 ## One compact Hunt card on the DEV tab's second row (god P5): its label (hunt_label()) in small gold type, centred, one or two lines.
@@ -717,3 +775,9 @@ func _draw_card(r: Rect2, id: String, on: bool, rows: int) -> void:
 	for i in best.size():
 		UiTheme.text(_ui, Vector2(x, rule + 4.0 + UiTheme.LINE_SMALL * float(i + 1)), best[i], UiTheme.SIZE_SMALL,
 			UiTheme.COL_GOLD if on else UiTheme.COL_DIM)
+	# The night's Civilization Traits (§6.1) under the card, outside its frame: the card's own height rules (a wide best, a long brief) leave
+	# no room for a line inside it.
+	var traits := trait_rows(id, room)
+	for i in traits.size():
+		UiTheme.text(_ui, Vector2(x, r.end.y + TRAIT_BAND_Y + UiTheme.LINE_SMALL * float(i)), traits[i], UiTheme.SIZE_SMALL,
+			UiTheme.COL_GOLD if on else UiTheme.COL_GOLD_MID)

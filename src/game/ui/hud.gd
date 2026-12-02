@@ -113,6 +113,12 @@ const ASCEND_KEY := "F"
 ## The town prays (spec §5.1): the plate over the wishes heard during the night's first intro, its top and its title.
 const PRAYERS_TOP := 176.0
 const PRAYERS_TITLE := "THE TOWN PRAYS..."
+## The Civilization Traits plate (Civilization Traits §6.2): at night start it shows each trait's name, gain and cost for TRAITS_PLATE_SECONDS
+## (counted from play_began(), when the intro has landed), centred just above the ASCEND plate's row, TRAITS_WRAP wide at the most. TAB shows the
+## same list all night in a column at the right, under the status plate, the gauge and the strip.
+const TRAITS_PLATE_SECONDS := 8.0
+const TRAITS_WRAP := 300.0
+const TRAITS_PANEL_WRAP := 220.0
 ## v0.11.1 §1: the HUD collapses to one objective line, and TAB opens the rest (`details`). The how-to-win line flashes for HINT_FLASH
 ## seconds when play begins and whenever its (unfilled) words change; the cue on the objective row says what TAB does.
 const HINT_FLASH := 8.0
@@ -241,6 +247,8 @@ static var details := false
 ## The how-to-win flash: the unfilled line last seen, the seconds of flash left, and whether play has begun (play_began()).
 var _hint_key := ""
 var _hint_left := 0.0
+## Seconds left on the night's traits plate (play_began() sets it to TRAITS_PLATE_SECONDS).
+var _traits_left := 0.0
 var _played := false
 
 
@@ -456,11 +464,13 @@ func play_began() -> void:
 	_played = true
 	_hint_key = hint_key()
 	_hint_left = HINT_FLASH if _hint_key != "" else 0.0
+	_traits_left = TRAITS_PLATE_SECONDS if not _trait_list().is_empty() else 0.0
 
 
 ## Ages the flash and restarts it when the unfilled words have changed (after play_began() only). A ticking `{n}` does not change them.
 func _step_hint_flash(delta: float) -> void:
 	_hint_left = maxf(0.0, _hint_left - delta)
+	_traits_left = maxf(0.0, _traits_left - delta)
 	if not _played:
 		return
 	var key := hint_key()
@@ -1551,6 +1561,7 @@ func _signature() -> String:
 	out += "|%s" % intro
 	out += "|%s|%s|%s|%d" % [str(wish_rows()), ascend_shown(), praying, roundi(gaze_of(_rules) * 100.0)]
 	out += "|%s|%s" % [details, wish_summary()]
+	out += "|%s|%s" % [traits_plate_up(), traits_panel_rect()]  # Civilization Traits §6.2: the night plate's life and the TAB list's place
 	out += "|%d|%s" % [int(_crowd.suspicion.value), _crowd.suspicion.state()]  # the town's suspicion gauge
 	out += "|%s|%d" % [_view(), UiScale.k()]  # a resize or a new scale lays everything out again
 	if chain_shown():
@@ -1898,6 +1909,100 @@ func _draw_play_plates(w: float) -> void:
 	_draw_wishes()
 	_draw_status(w)
 	_draw_suspicion()
+	_draw_traits()
+
+
+## The night's Civilization Traits (Civilization Traits §6.2), in draw order; none off the board or below Tier 3.
+func _trait_list() -> Array[CivTrait]:
+	if _rules == null or _rules.descent == null:
+		return []
+	return _rules.descent.traits
+
+
+## One "<name>: <gain> / <cost>" line a trait: the traits plate's and the TAB list's words, as the mission card's detail reads.
+func traits_plate_lines() -> PackedStringArray:
+	var out := PackedStringArray()
+	for tr in _trait_list():
+		out.append("%s: %s / %s" % [tr.def.name, tr.def.gain, tr.def.cost])
+	return out
+
+
+## The night-start plate is up: play has begun, TRAITS_PLATE_SECONDS have not run out, and the night has traits.
+func traits_plate_up() -> bool:
+	return _played and _traits_left > 0.0 and not _trait_list().is_empty() and not intro and not rite_plate_up()
+
+
+## The rows a trait list is drawn in, [text, colour]: each trait's name in gold, then its gain and cost wrapped to `room` (the same
+## words as traits_plate_lines()).
+func _trait_rows(room: float) -> Array:
+	var rows := []
+	for tr in _trait_list():
+		rows.append([tr.def.name, UiTheme.COL_GOLD])
+		for line in UiTheme.wrap("%s / %s" % [tr.def.gain, tr.def.cost], room, UiTheme.TEXT_S):
+			rows.append([line, UiTheme.COL_TEXT])
+	return rows
+
+
+func _trait_rows_wide(rows: Array) -> float:
+	var wide := 0.0
+	for row: Array in rows:
+		wide = maxf(wide, UiTheme.width(String(row[0]), UiTheme.TEXT_S))
+	return wide
+
+
+## The night plate as drawn: centred over the screen's middle column just above the ASCEND row, nudged right of the left stack when
+## it would touch it; Rect2() while it is not up.
+func traits_plate_rect() -> Rect2:
+	if not traits_plate_up():
+		return Rect2()
+	var rows := _trait_rows(TRAITS_WRAP)
+	var size := Vector2(_trait_rows_wide(rows) + 16.0, 8.0 + UiTheme.LINE_S * float(rows.size()))
+	var view := _view()
+	var top := _bottom(ASCEND_TOP, ASCEND_SIZE.y) - 4.0 - size.y
+	var r := Rect2(roundf((view.x - size.x) * 0.5), top, size.x, size.y)
+	var stack := stack_rect()
+	if stack.has_area() and r.intersects(stack):
+		r.position.x = stack.end.x + 4.0
+	return r
+
+
+## The TAB list's rectangle (details on, the night has traits): right-aligned, under the status plate, the gauge and the strip.
+func traits_panel_rect() -> Rect2:
+	if not details or _trait_list().is_empty() or _rules == null or _rules.mission == null or intro or rite_plate_up():
+		return Rect2()
+	var rows := _trait_rows(TRAITS_PANEL_WRAP)
+	var size := Vector2(_trait_rows_wide(rows) + 12.0, 8.0 + UiTheme.LINE_S * float(rows.size()))
+	var view := _view()
+	var top := status_rect().end.y + 4.0
+	var gauge := suspicion_plate()
+	if gauge.has_area():
+		top = maxf(top, gauge.end.y + 4.0)
+	var r := Rect2(view.x - 2.0 - size.x, top, size.x, size.y)
+	var strip := events_rect(view.x)
+	if strip.has_area() and r.intersects(strip):
+		r.position.y = strip.end.y + 4.0
+	return r
+
+
+func _draw_trait_rows(r: Rect2, rows: Array) -> void:
+	draw_rect(r, UiTheme.COL_PANEL)
+	var y := r.position.y + 12.0
+	for row: Array in rows:
+		UiTheme.text(self, Vector2(r.position.x + 6.0, y), String(row[0]), UiTheme.TEXT_S, row[1])
+		y += UiTheme.LINE_S
+
+
+func _draw_traits() -> void:
+	var plate := traits_plate_rect()
+	if plate.has_area():
+		draw_rect(plate, Color(0.03, 0.03, 0.05, 0.78))
+		var y := plate.position.y + 12.0
+		for row: Array in _trait_rows(TRAITS_WRAP):
+			UiTheme.text(self, Vector2(plate.position.x + 8.0, y), String(row[0]), UiTheme.TEXT_S, row[1])
+			y += UiTheme.LINE_S
+	var panel := traits_panel_rect()
+	if panel.has_area():
+		_draw_trait_rows(panel, _trait_rows(TRAITS_PANEL_WRAP))
 
 
 ## The town prays (v0.11 M1, spec §5.1): during the night's first intro, a plate in the middle of the screen with

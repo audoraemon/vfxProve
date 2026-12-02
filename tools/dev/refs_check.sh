@@ -3,6 +3,7 @@
 # usage: bash tools/dev/refs_check.sh [--only=REGEX] [--jobs=N]     (from the project root; G= overrides the Godot path)
 #   --only=REGEX   check only references whose name matches (e.g. --only='^(bread|hunt)_' for the missions a task touched)
 #   --jobs=N       parallel headless scenario runs (default 6; fixed-fps headless runs are deterministic under load)
+#   --shard=K/N    only every Nth scenario row from the Kth (K=1..N) and none of the rendered rows (CI: .github/workflows/kak-checks.yml)
 # The digest, crowd_check and the global behaviour rows run one at a time, rendered, as they were recorded (casts there
 # use hit-stop, which is wall-clock). Board-mission scenario rows (<scenario>_<none|play|toll>_<seed>; v0.11.2: the toll case of a
 # Lantern night) run in parallel, headless.
@@ -12,8 +13,9 @@
 # runs went from lost to won or back without re-running the base. tools/dev/refs_record.sh writes checksums and outcomes.
 set -u
 G=${G:-/c/BURIN_NITRO/Godot/Godot_v4.7.2-stable_win64_console.exe}
-ONLY=""; JOBS=6
-for a in "$@"; do case "$a" in --only=*) ONLY="${a#--only=}";; --jobs=*) JOBS="${a#--jobs=}";; esac; done
+ONLY=""; JOBS=6; SHARD_K=0; SHARD_N=0
+for a in "$@"; do case "$a" in --only=*) ONLY="${a#--only=}";; --jobs=*) JOBS="${a#--jobs=}";;
+  --shard=*/*) SHARD_K="${a#--shard=}"; SHARD_K="${SHARD_K%/*}"; SHARD_N="${a##*/}";; esac; done
 T=$(mktemp -d)
 for f in tools/dev/refs/*.tsv; do cat "$f"; echo; done | tr -d '\r' | grep -v '^#' | awk -F'\t' 'NF>=3' > "$T/rows"
 dups=$(cut -f1 "$T/rows" | sort | uniq -d)
@@ -40,9 +42,12 @@ run_row() { # name how expected outfile mode [recorded outcome]
   echo "$name: ${got:-?} $res $st$flip" > "$out"
 }
 export -f run_row; export G
-i=0
+i=0; s=0
 while IFS=$'\t' read -r name how want was; do
-  i=$((i+1)); if echo "$name" | grep -q -E '_(none|play|toll)_[0-9]+$'; then printf '%s\t%s\t%s\t%s\t%s\n' "$i" "$name" "$how" "$want" "$was" >> "$T/par"; else run_row "$name" "$how" "$want" "$T/$i.out" seq "$was"; fi
+  i=$((i+1)); if echo "$name" | grep -q -E '_(none|play|toll)_[0-9]+$'; then
+    s=$((s+1)); [ "$SHARD_N" -gt 0 ] && [ $(( (s-1) % SHARD_N )) -ne $((SHARD_K-1)) ] && continue
+    printf '%s\t%s\t%s\t%s\t%s\n' "$i" "$name" "$how" "$want" "$was" >> "$T/par"
+  elif [ "$SHARD_N" -gt 0 ]; then continue; else run_row "$name" "$how" "$want" "$T/$i.out" seq "$was"; fi
 done < "$T/rows"
 if [ -f "$T/par" ]; then
   awk -F'\t' -v d="$T" '{printf "%s\t%s\t%s\t%s/%s.out\t%s\n", $2, $3, $4, d, $1, $5}' "$T/par" | \

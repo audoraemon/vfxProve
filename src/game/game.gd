@@ -2479,13 +2479,28 @@ func _quit_cleanly() -> void:
 	get_tree().quit()
 
 
-## Wait until `cond` holds or `seconds` of real time pass; true when it held.
+## Longest real time one frame counts towards an _until() wait (FLOW, 2026-11-29).
+const FLOW_FRAME_CAP_MS := 250
+
+
+## Wait until `cond` holds or `seconds` of real time pass; true when it held. A frame counts at most FLOW_FRAME_CAP_MS: on a
+## machine short of memory one frame can freeze for 6-13 s (paging, measured 2026-11-29: the fade before The Warning took 12.7 s
+## in one frame, the first effect shader 6.6 s). Counted in full, that one frame used up the 10 s wait for the mission, and every
+## later step failed after it. A stall is time the game could not play, so it does not count against the wait.
 func _until(cond: Callable, seconds: float) -> bool:
-	var end := Time.get_ticks_msec() + int(seconds * 1000.0)
+	var budget := int(seconds * 1000.0)
+	var spent := 0
+	var last := Time.get_ticks_msec()
 	while not cond.call():
-		if Time.get_ticks_msec() > end:
+		if spent > budget:
 			return false
 		await get_tree().process_frame
+		var now := Time.get_ticks_msec()
+		var frame := now - last
+		last = now
+		spent += mini(frame, FLOW_FRAME_CAP_MS)
+		if frame > FLOW_FRAME_CAP_MS:
+			print("FLOW note: one frame stalled %d ms (machine short of memory?); not counted against the wait" % frame)
 	return true
 
 
@@ -2920,13 +2935,13 @@ func _flow_tier1(step: Callable) -> void:
 			for p in w.people():
 				for q in d.quarries:
 					clash = clash or p == q.target or q.guards.has(p)
-	var up := d != null and targets == TaxCollectorDirector.ROUNDS.size() and guards > 0 and not clash \
+	var up := d != null and targets == TaxCollectorDirector.ROUNDS.size() and (guards > 0 or d is TributeDirector) and not clash \
 		and dp == TierBook.dp(1) and _mission.rules().mission.tier == 1
 	_open_pause()
 	on_action("pause:missions")
 	await _until(func() -> bool: return screen == Screen.BOARD, 5.0)
 	step.call(up and screen == Screen.BOARD and save.descend.night == nights,
-		"The Tax Collector from the board: its three collectors up with guards, no wish's person a collector or a guard; abandoned, uncounted")
+		"The Tax Collector from the board: its three collectors up (the reworked board walks them without guards, T1 rework), no wish's person a collector or a guard; abandoned, uncounted")
 
 
 ## v0.11 M3: a Tier 2 mission from the board -- The Bell-Ringers (Omen is open: the board is a test mode). Its Prepare has Tier 2's

@@ -141,13 +141,22 @@ static func _keys(s: Dictionary, actors: Dictionary) -> Dictionary:
 	return {"people": people, "places": places, "lost": lost}
 
 
+## A board mission keeps no bonus of its own; the reworked ones carry the shared Unseen reward only (Tier 1 rework G7: the Lost Lamb's, from L1;
+## First Prayers', the Broken Harvest's and the King's Tribute's, TierBook.with_unseen()).
+static func _bonuses_ok(id: String, m: MissionDef) -> bool:
+	if id in ["lost_lamb", "first_prayers", "spoiled_harvest", "tax_collector"]:
+		var list := m.bonuses()
+		return list.size() == 1 and list[0] is UnseenObjective
+	return m.bonuses().is_empty()
+
+
 static func _board(t) -> void:
 	for id: String in NEW:
 		var m := TierBook.board(id)
 		t.check(m != null and m.id == id and m.tier == 1 and is_equal_approx(m.clock, 300.0) and m.slots == 3 and m.dp_capacity == 6
-			and m.tier_floor == 1 and m.mission_tags.has(TierBook.UNAWARE_TAG) and m.bonuses().is_empty()
+			and m.tier_floor == 1 and m.mission_tags.has(TierBook.UNAWARE_TAG) and _bonuses_ok(id, m)
 			and m.response_profile(ResponseProfile.DEFAULT).title == "Unaware" and is_equal_approx(m.stretch, 1.0),
-			"%s on the board: Tier 1, 5:00, 3 / 6, Unaware, unaware_town, no bonuses, no stretch" % id)
+			"%s on the board: Tier 1, 5:00, 3 / 6, Unaware, unaware_town, no bonuses (a reworked board: Unseen only), no stretch" % id)
 	t.check(TierBook.board("tax_collector").mission_tags.has("hunts_tax_collector"),
 		"The Tax Collector keeps the tax collector wish away")
 	t.check(Array(TierBook.missions(1)) == ["warning"] + NEW and TierBook.need(1) == 3 and DescendState.lock_text(2) == "Clear 3 Whisper missions",

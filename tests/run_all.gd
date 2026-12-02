@@ -253,9 +253,12 @@ const SUITES := [
 	"res://tests/test_tier1_gw_markers.gd",
 	"res://tests/test_unseen_play.gd",
 	"res://tests/test_tax_collector.gd",
+	"res://tests/test_tribute_rework.gd",
 	"res://tests/test_spoiled_harvest.gd",
 	"res://tests/test_capital_harvest.gd",
+	"res://tests/test_broken_harvest_rework.gd",
 	"res://tests/test_lost_lamb.gd",
+	"res://tests/test_lost_lamb_rework.gd",
 	"res://tests/test_duty_release.gd",
 	"res://tests/test_capital_lamb.gd",
 	"res://tests/test_capital_miras.gd",
@@ -281,6 +284,7 @@ const SUITES := [
 	"res://tests/test_capital_gate_towers.gd",
 	"res://tests/test_town_vars_t2_5.gd",
 	"res://tests/test_first_prayers.gd",
+	"res://tests/test_first_prayers_rework.gd",
 	"res://tests/test_tier1_wishes.gd",
 	"res://tests/test_tier1_board.gd",
 	"res://tests/test_tier2_groundwork.gd",
@@ -321,6 +325,7 @@ const SUITES := [
 	"res://tests/test_why_not.gd",
 	"res://tests/test_clarity_assassinate.gd",
 	"res://tests/test_clarity_convert.gd",
+	"res://tests/test_clarity_prayers_board.gd",
 	"res://tests/test_clarity_intercept.gd",
 	"res://tests/test_clarity_hunt.gd",
 	"res://tests/test_clarity_escort.gd",
@@ -445,6 +450,8 @@ const SUITES := [
 	"res://tests/test_omens_ledger.gd",
 	"res://tests/test_lantern_omen.gd",
 	"res://tests/test_three_omens.gd",
+	# --- prayers ---
+	"res://tests/test_first_prayers_variety.gd",
 ]
 
 var failures := 0

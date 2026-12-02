@@ -19,7 +19,7 @@ const TURNS := [&"gpt_wagon"]
 ## drawbridge (no gate of the capital faces open water: its river gates land the stone bridges), and the barbican and
 ## both alley steps (polish 3: the Keep's gate at the avenue's head read as a gatehouse in a lawn; their passages,
 ## BuildingTypes.PASSAGE, stay for a later use).
-const UNUSED := [&"gpt_footbridge", &"gpt_drawbridge", &"gpt_barbican", &"gpt_alleysteps"]
+const UNUSED := [&"gpt_footbridge", &"gpt_drawbridge", &"gpt_barbican", &"gpt_alleysteps", &"gpt_well_shrine"]
 
 const SETS := {
 	&"gpt_alleysteps": [Vector2(0.9, 1.0), 32.0],
@@ -95,6 +95,7 @@ const SETS := {
 	&"gpt_waysidecross": [Vector2(0.448, 0.448), 48.0],
 	&"gpt_weavers": [Vector2(2.2, 1.24), 30.0],
 	&"gpt_weighhouse": [Vector2(1.7, 1.49), 24.0],
+	&"gpt_well_shrine": [Vector2(0.4, 0.4), 34.0],  # First Prayers' shrine only (SpriteArt._prayers_shrine), never a plot
 }
 ## The sets people live in (their fronts are homes, CapitalCity.anchors()).
 const HOMES := [&"gpt_manor", &"gpt_patrician", &"gpt_rowhouses", &"gpt_tenement", &"gpt_shacks", &"gpt_hut",

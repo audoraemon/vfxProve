@@ -13,6 +13,8 @@ static func run(t) -> void:
 	_dry_wind(t)
 	await _dry_wind_night(t)
 	await _reserved(t)
+	_storm(t)
+	await _storm_night(t)
 
 
 static func _def(id: String) -> Array[TraitDef]:
@@ -227,11 +229,13 @@ static func _sources(s: Dictionary, lo: float, hi: float, most: int) -> Array[St
 
 ## One fire on each of up to `most` source buildings of a town (each burns once, with its own seed): the seconds until it catches a
 ## neighbour, CATCH_CAP when it burns down first. Empty when no house has a nearest neighbour `lo` to `hi` away.
-static func _catch_times(most: int, with_trait: bool, lo: float, hi: float) -> Array[float]:
+static func _catch_times(most: int, with_trait: bool, lo: float, hi: float, extra: CivTrait = null, cap := CATCH_CAP) -> Array[float]:
 	var s := _world()
 	var crowd: Crowd = s.crowd
 	if with_trait:
 		crowd.traits = [DryWindTrait.new()]
+	elif extra != null:
+		crowd.traits = [extra]
 	var out: Array[float] = []
 	var fm: FireManager = crowd.fires
 	var i := 0
@@ -241,13 +245,13 @@ static func _catch_times(most: int, with_trait: bool, lo: float, hi: float) -> A
 		fm.ignite(src, 0.5)
 		var elapsed := 0.0
 		var caught := false
-		while elapsed < CATCH_CAP and fm.fires.has(src):
+		while elapsed < cap and fm.fires.has(src):
 			fm._burn(0.25)
 			elapsed += 0.25
 			if fm.fires.size() > 1:
 				caught = true
 				break
-		out.append(elapsed if caught else CATCH_CAP)
+		out.append(elapsed if caught else cap)
 		fm.fires.clear()
 	_done(s)
 	return out
@@ -371,3 +375,102 @@ static func _reserved(t) -> void:
 				picked = picked or lay.has(w) or clergy.has(w)
 			t.check(not picked, "%s act %d: a director's sort never offers a worker" % [id, act + 1])
 		await _free(t, m)
+
+
+## The suspicion one seen (or only heard) cast of `look` adds in a bare town, with `tr` forced on or not.
+static func _rise(tr: CivTrait, look: StringName, heard: bool) -> float:
+	var s := _world(12)
+	var crowd: Crowd = s.crowd
+	crowd.sight_scale = 1.0
+	if tr != null:
+		crowd.traits = [tr]
+	var w: Person = null
+	for p in crowd.citizens:
+		if not p.inside and w == null:
+			w = p
+		else:
+			p.inside = true
+	for p in crowd.soldiers:
+		p.inside = true
+	w.ground_pos = Vector2(20, 20)
+	var pts: Array[Vector2] = [w.ground_pos + Vector2(3.0, 0.0)]
+	var before := crowd.suspicion.value
+	if heard:
+		crowd._sign(pts, 0.5, look, 0.0, 1.0, 12.0)
+	else:
+		crowd._sign(pts, 8.0, look)
+	var rise := crowd.suspicion.value - before
+	_done(s)
+	return rise
+
+
+## Thunderstorm (spec §5.4): half the suspicion of a seen lightning or storm look, nothing for a heard one, fire that drowns.
+static func _storm(t) -> void:
+	var tr := ThunderstormTrait.new()
+	var fs := tr.fire_scale()
+	t.check(fs == {"spread": 0.25, "grow": 0.5, "reach": 1.0, "patch": 0.0}, "Thunderstorm's fire_scale is spread 0.25, grow 0.5, reach 1, patch 0 (%s)" % [fs])
+	t.check(tr.gain_text() == "0 signs passed as weather" and tr.cost_text() == "0 fires drowned", "the texts read their counters")
+	tr.on_fire(&"spread", null)
+	tr.on_fire(&"doused", null)
+	t.check(tr.cost == 0 and tr.gain == 0, "spread and doused count nothing (%d, %d)" % [tr.cost, tr.gain])
+	tr.on_fire(&"died_alone", null)
+	t.check(tr.cost == 1, "died_alone counts a drowned fire (%d)" % tr.cost)
+
+	var plain := _rise(null, &"lightning", false)
+	var stormy_tr := ThunderstormTrait.new()
+	var stormy := _rise(stormy_tr, &"lightning", false)
+	t.check(plain > 0.0 and absf(stormy - plain * 0.5) < 0.0001 and stormy_tr.gain == 1,
+		"a seen Smite (lightning) adds half with the storm (%.2f against %.2f, gain %d)" % [stormy, plain, stormy_tr.gain])
+	var storm_look := _rise(ThunderstormTrait.new(), &"storm", false)
+	t.check(absf(storm_look - _rise(null, &"storm", false) * 0.5) < 0.0001, "and a storm look too (%.2f)" % storm_look)
+	var quake_tr := ThunderstormTrait.new()
+	var quake := _rise(quake_tr, &"quake", false)
+	t.check(quake > 0.0 and absf(quake - _rise(null, &"quake", false)) < 0.0001 and quake_tr.gain == 0, "a quake adds the same (%.2f, gain %d)" % [quake, quake_tr.gain])
+	var noise_plain := _rise(null, Suspicion.UNNATURAL, true)
+	var noise_tr := ThunderstormTrait.new()
+	var noise := _rise(noise_tr, Suspicion.UNNATURAL, true)
+	t.check(noise_plain > 0.0 and noise == 0.0 and noise_tr.gain == 1, "a heard-only unnatural noise adds nothing in the rain (%.2f against %.2f)" % [noise, noise_plain])
+	var heard := _rise(ThunderstormTrait.new(), &"lightning", true)
+	t.check(heard == 0.0, "a heard-only lightning adds nothing either (%.2f)" % heard)
+
+	# A fixed fire (same source, same seed) that catches a neighbour within 60 s without the storm does not in the rain; over 30
+	# fires the rain lets a quarter of them through at most.
+	var dry := _catch_times(30, false, 0.0, 1.4, null, 60.0)
+	var wet := _catch_times(30, false, 0.0, 1.4, ThunderstormTrait.new(), 60.0)
+	var held := 0
+	for i in mini(dry.size(), wet.size()):
+		held += 1 if dry[i] < 60.0 and wet[i] >= 60.0 else 0
+	t.check(held > 0 and _caught_in(wet, 60.0) * 4 <= _caught_in(dry, 60.0),
+		"in the rain a fire that spreads without the storm within 60 s does not (%d held; %d of %d spread in rain, %d without)"
+		% [held, _caught_in(wet, 60.0), wet.size(), _caught_in(dry, 60.0)])
+
+
+static func _caught_in(xs: Array[float], cap: float) -> int:
+	var n := 0
+	for x in xs:
+		n += 1 if x < cap else 0
+	return n
+
+
+## A night under the storm: nobody shelters, the flash comes every 20 s and kills no one.
+static func _storm_night(t) -> void:
+	var m := await _start(t, "prisoner", _def("thunderstorm"))
+	var c: ThunderstormTrait = null
+	if m._descent != null and not m._descent.traits.is_empty():
+		c = m._descent.traits[0] as ThunderstormTrait
+	t.check(c != null, "a Tier 3 night carries Thunderstorm")
+	if c != null:
+		var alive := 0
+		for p in m._crowd.citizens + m._crowd.soldiers:
+			alive += 1 if p.is_alive() else 0
+		var sign_before := m._crowd.suspicion.value
+		for i in 168:
+			m._rules.advance(0.25)
+			m._crowd.advance(0.25)
+		var after := 0
+		for p in m._crowd.citizens + m._crowd.soldiers:
+			after += 1 if p.is_alive() else 0
+		t.check(c.flashes == 2, "42 s of the night brings two flashes (%d)" % c.flashes)
+		t.check(m._crowd.shelters.total_inside() == 0, "the crowd does not shelter from the rain (%d)" % m._crowd.shelters.total_inside())
+		t.check(after == alive and m._crowd.suspicion.value <= sign_before, "the flash kills no one and raises no suspicion (%d of %d alive, %.2f from %.2f)" % [after, alive, m._crowd.suspicion.value, sign_before])
+	await _free(t, m)

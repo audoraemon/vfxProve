@@ -7,6 +7,7 @@ const Wiring := preload("res://tests/test_civ_traits_wiring.gd")
 
 static func run(t) -> void:
 	_card(t)
+	await _game(t)
 	await _night(t)
 
 
@@ -20,7 +21,7 @@ static func _card(t) -> void:
 		board.open_tab(tier)
 		for id in board.missions():
 			var def: MissionDef = TierBook.board(id)
-			var want := TraitBook.draw(Descent.seed_for(save.descend.night, id), tier, TierBook.mission_tags(id), City.by_id(def.city))
+			var want := TraitBook.draw(Descent.seed_for(save.descend.night, id), tier, def.mission_tags, City.by_id(def.city))
 			var names := PackedStringArray()
 			for d in want:
 				names.append(d.name)
@@ -41,7 +42,7 @@ static func _card(t) -> void:
 		save.descend.night += 1
 		var def: MissionDef = TierBook.board(id)
 		var names := PackedStringArray()
-		for d in TraitBook.draw(Descent.seed_for(save.descend.night, id), 4, TierBook.mission_tags(id), City.by_id(def.city)):
+		for d in TraitBook.draw(Descent.seed_for(save.descend.night, id), 4, def.mission_tags, City.by_id(def.city)):
 			names.append(d.name)
 		t.check(board.trait_line(id) == " · ".join(names), "night +1: %s's line is the new draw (%s)" % [id, board.trait_line(id)])
 		if board.trait_line(id) != before:
@@ -128,3 +129,30 @@ static func _night(t) -> void:
 	plain._hud.play_began()
 	t.check(plain._hud.traits_plate_lines().is_empty() and not plain._hud.traits_plate_up() and not plain._hud.traits_panel_rect().has_area(), "no traits: no plate, no list")
 	await Wiring._free(t, plain)
+
+
+## The card against the game: a Mission started in "draw" mode as Game starts a board night (night 0's seed) carries exactly the traits
+## the card names, for every Tier 3-5 mission. No Tier 3+ board def carries unaware_town today (15 compared, 0 differ from
+## TierBook.mission_tags), so the card takes the board def's own tags, as Mission does, and any that did would be compared too.
+static func _game(t) -> void:
+	var board := MissionBoard.new().setup(SaveFile.new(), "warning")
+	var differing := 0
+	var same := 0
+	for tier in [3, 4, 5]:
+		board.open_tab(tier)
+		for id in board.missions():
+			var def: MissionDef = TierBook.board(id)
+			if def.mission_tags != TierBook.mission_tags(id):
+				differing += 1
+			var m: Mission = await Wiring._start(t, id, "draw")
+			var ids := PackedStringArray()
+			for tr in m._descent.traits:
+				ids.append(tr.def.id)
+			var card := PackedStringArray()
+			for d in board.trait_defs(id):
+				card.append(d.id)
+			t.check(ids == card, "%s: the game's traits (%s) are the card's (%s)" % [id, ids, card])
+			same += 1
+			await Wiring._free(t, m)
+	t.check(same > 0, "%d missions compared, %d with tags that differ from the bare mission tags (unaware_town)" % [same, differing])
+	board.free()

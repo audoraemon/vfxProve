@@ -327,7 +327,7 @@ func trait_defs(id: String) -> Array[TraitDef]:
 	var out: Array[TraitDef] = []
 	var def: MissionDef = _defs.get(id)
 	if def != null and tier != DEV_TIER and MissionBook.split_city(id)[1] == &"" and not RiteBook.has(id) and not HuntBook.has(id):
-		out = TraitBook.draw(Descent.seed_for(night, id), maxi(def.tier, 1), TierBook.mission_tags(id), City.by_id(def.city))
+		out = TraitBook.draw(Descent.seed_for(night, id), maxi(def.tier, 1), def.mission_tags, City.by_id(def.city))
 	_trait_cache[key] = out
 	return out
 

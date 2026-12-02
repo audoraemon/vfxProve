@@ -55,12 +55,9 @@ func offer(e: Dictionary, priest_free: Array[bool]) -> Array[Dictionary]:
 	return out
 
 
-## The priest explained the pending sign: it counts for nothing. A natural sign that would have opened or closed a pair cancels it.
+## The priest explained the pending sign: it counts for nothing and leaves no opener of its own. An earlier, unexplained opener stays.
 func explained(crowd: int) -> void:
-	var p: Dictionary = _pending[crowd]
 	_pending[crowd] = {}
-	if not p.is_empty() and SignKinds.natural(p.get("kind", &"")):
-		_opener[crowd] = {}
 
 
 ## The priest stopped being free before the 5 s ran out: the pending sign counts as if he were away.

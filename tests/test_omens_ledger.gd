@@ -100,7 +100,22 @@ static func run(t) -> void:
 	t.check(s._res(r, 0) == &"pending", "a natural closing sign with the priest free: pending")
 	l.explained(0)
 	r = l.offer(s._ev(&"fire", 8.0, {0: 5}), s._away())
-	t.check(s._res(r, 0) == &"opened" and l.kind_of(0) == &"", "explained() cancels an open pair")
+	t.check(s._res(r, 0) == &"believe" and l.kind_of(0) == &"fire", "explained() drops only the pending sign: the earlier opener still closes")
+
+	l = s._make()
+	l.offer(s._ev(&"sky", 1.0, {0: 5}), s._free())
+	l.explained(0)
+	r = l.offer(s._ev(&"earth", 5.0, {0: 5}), s._away())
+	t.check(s._res(r, 0) == &"opened" and l.kind_of(0) == &"", "an explained pending natural opener leaves the next natural sign only opening")
+
+	l = s._make()
+	l.offer(s._ev(&"sky", 1.0, {0: 5}), s._away())
+	r = l.offer(s._ev(&"earth", 31.0, {0: 5}), s._away())
+	t.check(s._res(r, 0) == &"believe", "a pair at exactly 30.0 s counts")
+	l = s._make()
+	l.offer(s._ev(&"sky", 1.0, {0: 5}), s._away())
+	r = l.offer(s._ev(&"earth", 31.5, {0: 5}), s._away())
+	t.check(s._res(r, 0) == &"opened", "a pair at 30.5 s does not")
 
 	# held kinds as closing sign, and unnatural held openers
 	l = s._make()

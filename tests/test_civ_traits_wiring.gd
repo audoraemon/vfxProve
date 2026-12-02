@@ -16,6 +16,8 @@ class Counter extends CivTrait:
 	var kills := 0
 	var fires: Array[StringName] = []
 	var scale := 1.0
+	var g_text := "gain"
+	var c_text := "cost"
 	var mood := &""
 	var fire := {"spread": 1.0, "grow": 1.0, "reach": 1.0, "patch": 1.0}
 
@@ -47,6 +49,12 @@ class Counter extends CivTrait:
 	func music_mood() -> StringName:
 		return mood
 
+	func gain_text() -> String:
+		return g_text
+
+	func cost_text() -> String:
+		return c_text
+
 
 static func _def() -> TraitDef:
 	return TraitDef.make("counter", "Counter", &"crowd", Counter, "", "")
@@ -59,6 +67,7 @@ static func run(t) -> void:
 	_sign_scale(t)
 	_fire_hooks(t)
 	await _mood(t)
+	await _results(t)
 
 
 ## A board night of `id` in Aldermere, started as Game starts one; `mode` is traits_mode, `forced` the defs to carry.
@@ -292,4 +301,38 @@ static func _mood(t) -> void:
 	var director_mood: StringName = m._rules.director.music_mood() if m._rules.director != null else &""
 	t.check(m._mood() == (director_mood if director_mood != &"" else &"storm"),
 		"the mood is the director's when it names one, else the trait's (%s)" % str(m._mood()))
+	await _free(t, m)
+
+
+## Task 3: the results lines and the believer bonus, banked like a granted wish's believers.
+static func _results(t) -> void:
+	var other := TraitDef.make("other", "Other", &"crowd", Counter, "", "")
+	var m := await _start(t, "prisoner", "none", [_def(), other])
+	var a := m._descent.traits[0] as Counter
+	var b := m._descent.traits[1] as Counter
+	a.gain = 3
+	a.cost = 1
+	b.gain = 7
+	b.cost = 0
+	b.c_text = "no cost"
+	var d: Descent = m._descent
+	var r: Rules = m._rules
+	r.main_done = true
+	r.ascended = false
+	var base := d.earned(r)
+	r.ascended = true
+	var tier_bonus := d.reward(3) + d.reward(5)
+	t.check(d.earned(r) == base + tier_bonus, "ascended: earned grows by the traits' bonuses (3 + 5, capped) at the multiplier (%d -> %d, +%d)" % [base, d.earned(r), tier_bonus])
+	var rows: Array = d.report(r)["descend"]["traits"]
+	t.check(rows.size() == 2 and rows[0].name == "Counter" and rows[1].name == "Other", "the report lists both in draw order (%s)" % [rows])
+	t.check(rows[0].bonus == 3 and rows[1].bonus == 5 and rows[0].gain == "gain" and rows[0].cost == "cost", "bonuses 3 and 5 (cap), the texts carried (%s)" % [rows])
+	r.ascended = false
+	r.over_reason = "dawn"
+	t.check(d.earned(r) == base and d.lost_text(r) != "", "not ascended: the bonus is lost like a wish's believers (%d, '%s')" % [d.earned(r), d.lost_text(r)])
+	var res := {"descend": {"traits": rows, "earned": 1, "bank": {"believers": 1, "total": 1, "night": 1}}}
+	var lines := ResultsScreen.trait_lines(res)
+	t.check(Array(lines) == ["Counter: gain · cost (+3 believers)", "Other: gain · no cost (+5 believers)"], "the lines (%s)" % [lines])
+	t.check(Array(ResultsScreen.trait_lines({"descend": {"traits": [{"name": "X", "gain": "g", "cost": "c", "bonus": 0}]}})) == ["X: g · c"], "no '(+N believers)' at bonus 0")
+	t.check(ResultsScreen.trait_lines({"descend": {}}).is_empty(), "no traits, no lines")
+	t.check(Array(ResultsScreen.summary_lines(res)).slice(0, 3) == ["Believers +1, 1 now", "Counter: gain · cost (+3 believers)", "Other: gain · no cost (+5 believers)"] or Array(ResultsScreen.summary_lines(res)).has("Other: gain · no cost (+5 believers)"), "summary lines carry the trait lines")
 	await _free(t, m)

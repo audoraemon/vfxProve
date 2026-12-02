@@ -196,7 +196,7 @@ func main_reward() -> int:
 
 
 ## What the night banks (spec §6): nothing before the main objective; its believers once it is done; and, ascended, every
-## granted wish's too.
+## granted wish's too, and each trait's bonus (Civilization Traits §6) at the same multiplier.
 func earned(rules: Rules) -> int:
 	if not rules.main_done:
 		return 0
@@ -204,6 +204,8 @@ func earned(rules: Rules) -> int:
 	if rules.ascended:
 		for w in wishes:
 			total += w.reward if w.status == Objective.Status.DONE else 0
+		for tr in traits:
+			total += reward(tr.bonus())
 	return total
 
 
@@ -218,7 +220,7 @@ func lost_text(rules: Rules) -> String:
 
 
 ## The night's report for the results and the save (spec §6), merged into the result by Mission: {"descend": {tier, main,
-## main_time, main_reward, ascended, caught, wishes, lost_text, earned, kept}}. Each wish is {text, reward, state, lost}.
+## main_time, main_reward, ascended, caught, wishes, lost_text, earned, kept, traits}}. Each wish is {text, reward, state, lost}.
 ## `lost` marks a granted wish not banked; `kept` counts the banked ones.
 func report(rules: Rules) -> Dictionary:
 	var lost := lost_text(rules)
@@ -229,6 +231,9 @@ func report(rules: Rules) -> Dictionary:
 		var gone := state == "granted" and lost != ""
 		kept += 1 if state == "granted" and not gone else 0
 		rows.append({"text": w.def.text, "reward": w.reward, "state": state, "lost": gone})
+	var trait_rows := []
+	for tr in traits:
+		trait_rows.append({"name": tr.def.name, "gain": tr.gain_text(), "cost": tr.cost_text(), "bonus": tr.bonus()})
 	return {"descend": {"tier": tier, "main": rules.main_done, "main_time": _before + rules.main_time if rules.main_done else 0.0,
 		"main_reward": main_reward(), "ascended": rules.ascended, "caught": rules.caught, "wishes": rows, "lost_text": lost,
-		"earned": earned(rules), "kept": kept}}
+		"earned": earned(rules), "kept": kept, "traits": trait_rows}}

@@ -406,8 +406,8 @@ func _bearer_tags() -> Array[MapTag]:
 ## The strip's rows, in mission seconds: before he sets out the wait, while he walks his real walk times the clock's rate (D21).
 func _bearer_rows() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	if not tolled or stage == Stage.BLIND:
-		return out
+	if not tolled or stage == Stage.BLIND or kind == KIND_OMEN:
+		return out  # (an omen night sends no Bearer, so there is nothing to count down to)
 	if bearer != null and bearer.state == LanternBearer.State.WAITING:
 		out.append({"in": INF, "clock": NO_CLOCK, "label": "The Lantern seeks a Bearer"})  # nobody free to carry it: no countdown (C18)
 	elif bearer == null and herald_running():

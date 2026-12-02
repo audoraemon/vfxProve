@@ -73,6 +73,7 @@ static func _never_turns(t) -> void:
 		"an omen toll leaves the Lantern's stage and clock rate alone")
 	t.check(not lw.light.on and lw.bearer == null and lw._bearer_due == INF
 		and is_equal_approx((s.d as MissionDirector).gaze.value, gaze), "no beam, no Bearer scheduled or sent, no Gaze added")
+	t.check(lw.strip_rows().is_empty() and lw.tags().is_empty(), "and the strip advertises no Bearer")
 	Kit.done(s)
 
 

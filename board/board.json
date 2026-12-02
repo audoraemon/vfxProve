@@ -1,10 +1,10 @@
 {
- "hash": "cf974d6d617165a5",
- "updated": "2026-12-03T01:44:39+07:00",
+ "hash": "79d589d037aeddfc",
+ "updated": "2026-12-03T06:54:19+07:00",
  "changes": {
-  "date": "<t:1796237079:f>",
+  "date": "<t:1796255659:f>",
   "items": [
-   "Started: Tier 1 rework: the four missions"
+   "New: Tier 2 plan 1: groundwork + The Three Omens (in progress)"
   ]
  },
  "snapshot": {
@@ -1424,6 +1424,16 @@
     "updated": "2026-11-28",
     "order": 922
    },
+   "tier2-omens": {
+    "title": "Tier 2 plan 1: groundwork + The Three Omens",
+    "status": "doing",
+    "area": "Missions",
+    "version": "v0.13",
+    "needs_you": "Play test The Three Omens (Desktop\\KAK Test Builds\\Play - The Three Omens.bat). Two decisions: (1) pace - god bots win in 9-49 s vs the 180-240 s target; pick chain pacing (crowds 2/3 gather later), a low starting gauge, longer sign build, or accept fast + lower the bar. (2) S24 - Doom's 1.6 kill radius is past night death sight 0.9, so Veil's Doom route can't be seen at night: raise death sight or make Omens DAY-only. Also: the four Tier 1 play .bat files lack '--' before --play and open the title screen.",
+    "branch": "feat/tier2-omens 5f56df85 (local, not pushed)",
+    "updated": "2026-12-03",
+    "order": 925
+   },
    "town-animals": {
     "title": "Town dogs and cats (Discord idea Animals)",
     "status": "done",
@@ -2197,19 +2207,11 @@
   },
   "branches": [
    {
-    "name": "feat/staging",
-    "ahead": 104,
+    "name": "feat/tier2-omens",
+    "ahead": 128,
     "behind": 0,
     "date": "2026-12-03",
-    "subject": "test: track test_first_prayers_variety.gd.uid",
-    "pushed": true
-   },
-   {
-    "name": "land/tier1-batch",
-    "ahead": 104,
-    "behind": 0,
-    "date": "2026-12-03",
-    "subject": "test: track test_first_prayers_variety.gd.uid",
+    "subject": "fix: Omens _in_sight checks a member is alive before any cast or read",
     "pushed": false
    },
    {
@@ -2219,14 +2221,6 @@
     "date": "2026-12-03",
     "subject": "fix: Civilization Traits -- a sign the Thunderstorm silences is its own gain (R18a)",
     "pushed": true
-   },
-   {
-    "name": "feat/tier2-omens",
-    "ahead": 35,
-    "behind": 0,
-    "date": "2026-12-02",
-    "subject": "test: The Three Omens -- gate reference rows (god_t2_omens.tsv, S20)",
-    "pushed": false
    },
    {
     "name": "feat/house-life",

@@ -38,6 +38,7 @@ static func _all_ids() -> PackedStringArray:
 	defs.append_array(MissionBook.dev_missions())
 	defs.append_array(MissionBook.rite_missions())
 	defs.append_array(MissionBook.hunt_missions())
+	defs.append_array(MissionBook.tier2_new_missions())  # Tier 2 plan 1 (pre-flight B5)
 	defs.append(MissionBook.remembrance())
 	defs.append(MissionBook.feast("festival"))
 	defs.append(MissionBook.feast("procession"))

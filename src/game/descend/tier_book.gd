@@ -38,7 +38,7 @@ const TYPES := {"warning": "Intercept", "miras_house": "Cult", "broken_lanterns"
 	"tax_collector": "Kill", "spoiled_harvest": "Destroy", "lost_lamb": "Protect", "first_prayers": "Cult",
 	"bell_ringers": "Intercept", "market_panic": "Break", "informer": "Kill", "crowns_bread": "Destroy", "prisoner": "Protect",
 	"heretic_hunt": "Protect", "bishop": "Kill", "armoury": "Destroy", "sermon": "Cult", "relic_run": "Cult",
-	"lantern_eye": "Anchors", "exodus": "Protect", "heart_of_faith": "Kill"}
+	"lantern_eye": "Anchors", "exodus": "Protect", "heart_of_faith": "Kill", "three_omens": "Omens"}
 ## The tags a mission declares for the wishes to filter on (spec §5.1): a wish listing one of them is never drawn there.
 ## unaware_town is not declared: board() derives it from the town's readiness (v0.11 M2).
 const MISSION_TAGS := {"miras_house": ["spares_houses"], "tax_collector": ["hunts_tax_collector"], "informer": ["hunts_informer"],

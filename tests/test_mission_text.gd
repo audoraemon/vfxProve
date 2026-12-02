@@ -14,7 +14,8 @@ static func _registry(t) -> void:
 	var names := PackedStringArray()
 	for f in MissionText.each_file():
 		names.append(String(f.name))
-	t.check(names == PackedStringArray(["tribute_text.gd", "harvest_text.gd", "lamb_text.gd", "prayers_text.gd"]), "the registry lists the four text files, in order (%s)" % ", ".join(names))
+	t.check(names == PackedStringArray(["tribute_text.gd", "harvest_text.gd", "lamb_text.gd", "prayers_text.gd", "omens_text.gd", "feud_text.gd",
+		"mask_text.gd", "usurper_text.gd", "trial_text.gd"]), "the registry lists the four Tier 1 and five Tier 2 text files, in order (%s)" % ", ".join(names))
 
 
 ## The merged tables are the base tables plus the files', and a file never overrides a base key (board phases use new keys).

@@ -48,6 +48,10 @@ const CITY_SEP := "@"
 const CAPITAL_SANDBOX := "capital_sandbox"
 ## The Skill Tree's Remembrance (god progression): a free, endless memory of the capital for one power. Never on the board.
 const REMEMBRANCE := "remembrance"
+## Tier 2's new missions (spec 2026-12-01, plan 1 Task 5): The Three Omens, built in plan 1, the other four in plan 2. Until the board switch
+## (plan 2) they are reached by id (tier2_new_missions()) and from the board's DEV tab; the play launcher and behaviour_check read this list.
+const THREE_OMENS := "three_omens"
+const TIER2_NEW := ["three_omens"]
 ## Where the sandbox's intro sweep starts: the new town's street south of the eastern stone bridge.
 const CAPITAL_INTRO_FROM := Vector2(4.0, 16.0)
 ## Seconds a completed Banishing Rite takes off the clock in The Long Night's acts (v0.09.1); every other mission keeps
@@ -96,6 +100,9 @@ static func get_mission(id: String) -> MissionDef:
 	for m in hunt_missions():  # god P5 (MS §1)
 		if m.id == id:
 			return m
+	for m in tier2_new_missions():  # Tier 2 plan 1 (pre-flight B5)
+		if m.id == id:
+			return m
 	return last_judgement()
 
 
@@ -113,6 +120,8 @@ static func is_dev(id: String) -> bool:
 	for m in dev_missions():
 		if m.id == id:
 			return true
+	if TIER2_NEW.has(id):
+		return true  # Tier 2 plan 1 (pre-flight B5): a new Tier 2 mission is dev-only until the board switch
 	return RiteBook.has(id) or HuntBook.has(id)  # god P3 (Ruling P3-6): a rite on the board is dev-only too; god P5 (MS §1): so is a Hunt
 
 
@@ -268,6 +277,13 @@ static func rite_missions() -> Array[MissionDef]:
 ## the board, in the campaign, in dev_missions() or in tier_missions(). Each is on its tier's frame with its own director and objectives (its function below sets them).
 static func hunt_missions() -> Array[MissionDef]:
 	var out: Array[MissionDef] = [hide_faithful(), silence_witness(), expel_inquisitor(), break_hunt(), face_halcyon()]
+	return out
+
+
+## Tier 2's new missions (pre-flight B5, the rites' precedent P3-7), one def per id of TIER2_NEW, in its order: reached by id and from the
+## board's DEV tab (after the rites), never in dev_missions(), tier_missions(), the campaign or a tier's tab until the board switch.
+static func tier2_new_missions() -> Array[MissionDef]:
+	var out: Array[MissionDef] = [three_omens()]
 	return out
 
 
@@ -510,6 +526,29 @@ static func informer() -> MissionDef:
 			ClockObjective.new(false, "Dawn", "dawn")]
 		return out
 	m.lantern = LanternWatch.KIND_WATCH  # v0.11.2: a toll turns the Lantern instead of losing the night
+	return m
+
+
+## The Three Omens (Tier 2, spec 2026-12-01 section 5.1; plan 1 Task 5): show three crowds three different signs before the priests' sermon
+## ends (OmensDirector). Four slots (pre-flight S19: a Tier 2 god plays its four powers). The bell tolls the omen Lantern: a second priest to
+## every crowd not yet believing, and the Lantern never turns. No Unseen mark: Omens wants to be seen. The win is checked before the
+## sermon's end by the objectives' order (S3).
+static func three_omens() -> MissionDef:
+	var m := _tier2(THREE_OMENS, "The Three Omens", PackedStringArray(["Three crowds gather tonight, each with a priest.",
+		"Show each a different sign before the sermon ends."]))
+	m.slots = 4
+	m.goal = "Show three crowds three different signs, before the priests' sermon ends"
+	m.goal_label = "Three crowds believe"
+	m.lose = "The sermon ends with a crowd unconvinced, or dawn comes"
+	m.camera_at = OmensDirector.CAMERA_AT
+	m.intro_from = m.camera_at + Vector2(0.0, 6.0)
+	m.default_loadout = PackedStringArray(["doom", "slumber", "wisp", "smite"])
+	m.director = OmensDirector
+	m.lantern = LanternWatch.KIND_OMEN
+	m.make_objectives = func() -> Array[Objective]:
+		var out: Array[Objective] = [StarsObjective.new("Three crowds believe", "omens", "Crowds believing"),
+			EventObjective.new("sermon", "Sermon ends", "sermon"), ClockObjective.new(false, "Dawn", "dawn")]
+		return out
 	return m
 
 

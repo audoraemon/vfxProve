@@ -57,6 +57,24 @@ static func _citizens(s: Dictionary, n: int) -> Array[Person]:
 	return out
 
 
+## Walkable ground with nobody but `but` within 3.5 of it (a lone victim and his chosen witnesses).
+static func _clear_ground(s: Dictionary, but: Array[Person]) -> Vector2:
+	var crowd: Crowd = s.crowd
+	for ix in range(-12, 13):
+		for iy in range(-12, 13):
+			var at := Vector2(ix, iy) * 1.0
+			if not crowd._grid.walkable(at) or not crowd._grid.walkable(at + Vector2(1.2, 0.0)) or not crowd._grid.walkable(at + Vector2(-1.7, 0.0)):
+				continue
+			var clear := true
+			for list: Array[Person] in [crowd.citizens, crowd.soldiers]:
+				for p in list:
+					if clear and is_instance_valid(p) and not but.has(p) and not p.inside and p.ground_pos.distance_to(at) <= 3.5:
+						clear = false
+			if clear:
+				return at
+	return Vector2.ZERO
+
+
 static func _of_kind(events: Array[Dictionary], kind: StringName) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for e in events:
@@ -93,13 +111,22 @@ static func _smite(t) -> void:
 
 static func _doom(t) -> void:
 	var s := _world()
-	var v := _citizens(s, 1)[0]
-	Kit.arrive(v, v.ground_pos)
+	var people := _citizens(s, 3)
+	var v := people[0]
+	Kit.arrive(v, _clear_ground(s, people))
+	# The user's ruling of 2026-12-01 (Crowd._doom_witness()): the doom's own dusk does not shorten its deaths' witnesses -- by day one 1.2 off
+	# sees it (inside 1.5, outside the dusk's 0.9); one 1.7 off does not.
+	Kit.arrive(people[1], v.ground_pos + Vector2(1.2, 0.0))
+	Kit.arrive(people[2], v.ground_pos + Vector2(-1.7, 0.0))
 	Tier2Kit.cast(s, "doom", v.ground_pos)
 	_run(s, 2.0)
 	var events := (s.log as WitnessLog).events()
 	t.check(events.size() == 1 and events[0].kind == &"death" and events[0].key == "doom" and events[0].victims.has(v),
 		"a Silent Doom kill logs DEATH (%d events)" % events.size())
+	var dusk := (s.crowd as Crowd).dusk
+	t.check(events.size() == 1 and (events[0].victims as Array).size() == 1 and (events[0].witnesses as Array).has(people[1]) and not (events[0].witnesses as Array).has(people[2])
+		and dusk != null and dusk.count() > 0 and dusk.passed_over == 0,
+		"its own dusk is passed over: seen from 1.2 by day, not from 1.7, and the ledger's pass is put back")
 	_done(s)
 
 

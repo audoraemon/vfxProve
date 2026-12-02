@@ -21,6 +21,8 @@ extends RefCounted
 ## - A death: EnemyField.enemy_killed, its cause Rules.credited_key() of the kill. A death no settling loud event claims is logged at the next
 ##   step() as a death event of its key's kind, seen by each man's own witness_reach() (Crowd.WITNESS_REACH); deaths of the same step and key
 ##   are one event with every body among its victims. So Silent Doom, Death Mark and Bound in Law (KILL_QUIET) log only at the death.
+##   A Silent Doom's deaths are seen as though its own dusk were not laid (OWN_DUSK; the user's ruling of 2026-12-01, Crowd._doom_witness()):
+##   by day from DOOM_WITNESS x 0.75 = 1.5, past the doom's own circle; any other dusk still shortens the line.
 
 signal event_logged(e: Dictionary)
 
@@ -28,6 +30,8 @@ signal event_logged(e: Dictionary)
 const SETTLE := 0.5
 ## Quiet powers whose sign is the death itself: nothing is logged at the cast (pre-flight B3a).
 const KILL_QUIET := ["doom", "deathmark", "bound"]
+## Kill powers whose deaths are judged without the dusk patch the cast itself laid at its cast point (Crowd.own_dusk()'s ruling).
+const OWN_DUSK := ["doom"]
 
 var _rules: Rules
 var _crowd: Crowd
@@ -119,7 +123,11 @@ func _on_killed(enemy: DummyEnemy, kind: StringName) -> void:
 			_victim(_settling[i], body)
 			return
 	var loud := key != "" and not PowerBook.is_quiet(key)
-	_deaths.append({"body": body, "key": key, "at": body.ground_pos, "time": _time, "due": _time + (SETTLE if loud else 0.0)})
+	var cast_at := Vector2.INF
+	if OWN_DUSK.has(key) and is_instance_valid(_rules):
+		cast_at = _rules._credit(kind).get("at", Vector2.INF)
+	_deaths.append({"body": body, "key": key, "at": body.ground_pos, "time": _time, "due": _time + (SETTLE if loud else 0.0),
+		"cast_at": cast_at})
 
 
 ## The deaths due now, one event per key (in the order their first death came).
@@ -137,6 +145,7 @@ func _log_deaths() -> void:
 		if not due.has(key):
 			due[key] = _event(key, d.at, float(d.time), [], [])
 			due[key]["points"] = [] as Array[Vector2]
+			due[key]["cast_at"] = d.get("cast_at", Vector2.INF)
 			order.append(key)
 		(due[key].victims as Array[Person]).append(d.body)
 		(due[key].points as Array[Vector2]).append(d.at)
@@ -144,8 +153,17 @@ func _log_deaths() -> void:
 	for key in order:
 		var e: Dictionary = due[key]
 		var points: Array[Vector2] = e.points
+		var cast_at: Vector2 = e.cast_at
 		e.erase("points")
+		e.erase("cast_at")
+		# A Silent Doom's own dusk is passed over while its deaths' witnesses are taken, then put back (Crowd._doom_witness()'s way).
+		var dusk := _crowd.dusk
+		var was := dusk.passed_over if dusk != null else 0
+		if dusk != null and cast_at != Vector2.INF:
+			dusk.passed_over = dusk.patch_at(cast_at)
 		e.witnesses = _crowd.witnesses_of(points, Crowd.WITNESS_REACH, e.victims as Array[Person])
+		if dusk != null:
+			dusk.passed_over = was
 		_log(e)
 
 

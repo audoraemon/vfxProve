@@ -198,7 +198,9 @@ static func _dev_town(t) -> void:
 	want.append_array(["tax_collector@fixture"])
 	# God P3 (preflight B4, Ruling P3-7): the Awaken rites come last, after the towns' missions.
 	want.append_array([MissionBook.FIRST_TASTE])
-	t.check(Array(board._missions_of(MissionBoard.DEV_TIER)) == want, "the DEV tab lists the sandbox, the Capital's missions, the fixture town's, then the rites (%s)" % [board._missions_of(MissionBoard.DEV_TIER)])
+	# Tier 2 plan 1 (pre-flight B5): the new Tier 2 missions come after the rites.
+	want.append_array(MissionBook.TIER2_NEW)
+	t.check(Array(board._missions_of(MissionBoard.DEV_TIER)) == want, "the DEV tab lists the sandbox, the Capital's missions, the fixture town's, the rites, then Tier 2's new missions (%s)" % [board._missions_of(MissionBoard.DEV_TIER)])
 	t.check(not Array(board._missions_of(MissionBoard.DEV_TIER)).any(func(id: String) -> bool: return id.ends_with("@aldermere")),
 		"Aldermere lists nothing of its own on the DEV tab")
 	# God P5 (plan Ruling C6): the Hunts are a second row, not row 1 -- row 1's list above is exact -- and on no tier tab.

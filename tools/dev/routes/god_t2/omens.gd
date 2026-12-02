@@ -383,7 +383,7 @@ static func _ruin_aim(ctx: Dictionary, d: OmensDirector, i: int, key: String) ->
 
 ## Skylift on the priests takes them (and the people round them) up and away out of the walls (VANISHING: what they saw taken). A Windfall's
 ## line laid through the priests (between the talking groups) crushes them (SKY, an opening sign that takes them), and Hellspark beside the
-## crowd closes the pair (FIRE). The Hound Gate is kept for the last crowd, once its priests are down (UNDERWORLD): its hounds hunt the town.
+## crowd closes the pair (FIRE). The Hound Gate waits until FIRE is held or only one crowd is left, its priests down (UNDERWORLD): its hounds hunt the town.
 static func act_passage(bc, ctx: Dictionary) -> String:
 	var d := _begin(ctx)
 	if d == null:

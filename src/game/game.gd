@@ -1252,9 +1252,9 @@ func _build_mission() -> Mission:
 	return mission
 
 
-## --play=<board id> [--god=<type>] [--city=<id>] (Tier 1 rework G7, P14): the board night of that Tier 1 mission at once, on user://test_play.cfg
-## (never kak_save.cfg). With --god the night opens with that god's two Tier 1 starters at level 1; without it the god select shows first and its
-## pick starts the night. An id that is not a Tier 1 board mission is refused with an error and the title opens.
+## --play=<id> [--god=<type>] [--city=<id>] (Tier 1 rework G7, P14; Tier 2 plan 1, S19): the night of that Tier 1 board mission or new Tier 2
+## mission at once, on user://test_play.cfg (never kak_save.cfg). With --god the night opens with that god's keys of the mission's tier at level 1
+## (play_tier()); without it the god select shows first and its pick starts the night. Any other id is refused with an error and the title opens.
 func _play_begin(args: PackedStringArray) -> void:
 	var city := Battlefield.arg_value(args, "--city")
 	_play_id = play_id(Battlefield.arg_value(args, "--play"), city)

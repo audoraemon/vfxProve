@@ -110,7 +110,7 @@ static func _play(t) -> void:
 	t.check(f.save == Game.PLAY_SAVE and f.save != SaveFile.PATH and f.save.begins_with("user://test_"), "a play run saves to its own test file, never kak_save.cfg")
 	t.check(f.god != GodSlot.PATH_BASE and String(f.god).begins_with("user://test_"), "and keeps its gods apart too")
 	t.check(Game.play_id("tax_collector", "") == "tax_collector" and Game.play_id("warning", "capital") == "warning@capital", "a Tier 1 board id, in a city when given")
-	t.check(Game.play_id("festival", "") == "" and Game.play_id("nonsense", "") == "" and Game.play_id("", "") == "", "anything but a Tier 1 board id starts nothing")
+	t.check(Game.play_id("festival", "") == "" and Game.play_id("nonsense", "") == "" and Game.play_id("", "") == "", "anything but a Tier 1 board id or a new Tier 2 id starts nothing")
 	for id in TierBook.missions(1):
 		t.check(Game.play_id(id, "") == id, "--play=%s starts" % id)
 		t.check(Game.play_tier(id) == 1, "--play=%s plays the Tier 1 keys and gauge" % id)

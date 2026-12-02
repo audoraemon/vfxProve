@@ -1,0 +1,71 @@
+class_name CivTrait
+extends RefCounted
+## One Civilization Trait at work on a night (spec §5-§6): the base every trait extends. Every hook is a no-op that changes
+## nothing, so a trait overrides only what it touches.
+
+## The most believers a night's trait gain may add.
+const BONUS_CAP := 5
+
+var def: TraitDef
+## What the night's gain earned, and what its cost tallied (each trait counts what its own text promises).
+var gain := 0
+var cost := 0
+
+
+## Adjust the night's ResponseProfile before the crowd is built.
+func apply_profile(_profile: ResponseProfile) -> void:
+	pass
+
+
+## The night's world is built: the trait gets what it needs and its own RNG.
+func setup(_crowd: Crowd, _town: Town, _director: MissionDirector, _rng: RandomNumberGenerator) -> void:
+	pass
+
+
+## One frame of the night, from Rules.advance().
+func step(_rules: Rules, _delta: float) -> void:
+	pass
+
+
+## A power was cast at `at`.
+func on_cast(_key: String, _at: Vector2) -> void:
+	pass
+
+
+## An enemy died: `kind` is how.
+func on_killed(_e: DummyEnemy, _kind: StringName) -> void:
+	pass
+
+
+## A fire event: &"spread", &"doused" or &"died_alone".
+func on_fire(_event: StringName, _s: Structure) -> void:
+	pass
+
+
+## The factor a witness's sign rise is multiplied by, after Suspicion's size clamp (1.0 changes nothing, 0 adds nothing).
+func sign_scale(_witness: Person, _points: Array[Vector2], _look: StringName, _heard: bool) -> float:
+	return 1.0
+
+
+## The factors a fire's spreading, growth, reach and patching are scaled by.
+func fire_scale() -> Dictionary:
+	return {"spread": 1.0, "grow": 1.0, "reach": 1.0, "patch": 1.0}
+
+
+## The mood the night's music takes from this trait, &"" for none.
+func music_mood() -> StringName:
+	return &""
+
+
+## The results' lines for the gain and the cost.
+func gain_text() -> String:
+	return ""
+
+
+func cost_text() -> String:
+	return ""
+
+
+## The believers the gain adds, capped.
+func bonus() -> int:
+	return mini(gain, BONUS_CAP)

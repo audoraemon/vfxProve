@@ -43,7 +43,7 @@ const TYPES := {"warning": "Intercept", "miras_house": "Cult", "broken_lanterns"
 ## unaware_town is not declared: board() derives it from the town's readiness (v0.11 M2).
 const MISSION_TAGS := {"miras_house": ["spares_houses"], "tax_collector": ["hunts_tax_collector"], "informer": ["hunts_informer"],
 	"crowns_bread": ["razes_bread"], "bishop": ["burns_temple"], "armoury": ["razes_barracks"], "exodus": ["shuts_gates"],
-	"heart_of_faith": ["burns_temple"]}
+	"heart_of_faith": ["burns_temple"], "festival": ["gathers_square", "crowd_needed"]}
 ## The tag every board mission in an Unaware town carries (v0.11 M2), and that readiness on ResponseProfile.level()'s scale.
 const UNAWARE_TAG := "unaware_town"
 const UNAWARE_LEVEL := 1

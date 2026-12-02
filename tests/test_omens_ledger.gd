@@ -170,3 +170,36 @@ static func run(t) -> void:
 	var ev := s._ev(&"death", 1.0, {0: 3})
 	ev.witnesses.append(s._crowds[0][8])
 	t.check(s._res(l.offer(ev, s._away()), 0) == &"believe", "the member arrays are held by reference")
+
+	s._peek_matches_apply(t)
+
+
+## peek() says what offer() then does (priest away): natural and unnatural kinds, an opener inside, at and outside the 30 s window, a same-kind
+## opener, and a held kind.
+func _peek_matches_apply(t) -> void:
+	var cases := [
+		["unnatural", &"death", [], null],
+		["natural, no opener", &"sky", [], null],
+		["natural, opener 10 s", &"fire", [[&"sky", 1.0]], null],
+		["natural, opener exactly 30 s", &"fire", [[&"sky", 1.0]], 31.0],
+		["natural, opener past 30 s", &"fire", [[&"sky", 1.0]], 31.5],
+		["natural, same-kind opener", &"sky", [[&"sky", 1.0]], null],
+		["natural held, no opener", &"sky", [], null, &"sky"],
+		["natural held, closing opener", &"fire", [[&"sky", 1.0]], null, &"fire"],
+		["unnatural held", &"death", [], null, &"death"],
+	]
+	var bad := PackedStringArray()
+	for c: Array in cases:
+		var l := _make()
+		if c.size() > 4:
+			if SignKinds.natural(c[4]):  # a natural kind is held only after a pair
+				l.offer(_ev(&"fire" if c[4] == &"sky" else &"sky", 0.2, {1: 5}), _away())
+			l.offer(_ev(c[4], 0.5, {1: 5}), _away())  # crowd 1 holds it
+		for o: Array in c[2]:
+			l.offer(_ev(o[0], o[1], {0: 5}), _away())
+		var at: float = 11.0 if c[3] == null else c[3]
+		var asked := l.peek(0, c[1], at)
+		var did := _res(l.offer(_ev(c[1], at, {0: 5}), _away()), 0)
+		if asked != did:
+			bad.append("%s: %s vs %s" % [c[0], asked, did])
+	t.check(bad.is_empty(), "peek() answers what offer() then does (%s)" % "; ".join(bad))

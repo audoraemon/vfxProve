@@ -94,10 +94,10 @@ func _count(e: Dictionary, crowd: int) -> int:
 	return n
 
 
-## What a sign of `kind` at `time` would do for `crowd` with its priest away (what _apply() decides), changing nothing: &"believe", &"held_kind"
-## or &"opened". The why-not banners ask it (OmensDirector.why_not).
+## What a sign of `kind` at `time` does for `crowd` with its priest away -- the one rule (_apply() acts on it; the why-not banners ask it,
+## OmensDirector.why_not): &"opened" (a natural sign with no pair to close), &"held_kind" (another crowd holds the kind) or &"believe". Changes nothing.
 func peek(crowd: int, kind: StringName, time: float) -> StringName:
-	var closes := true
+	var closes := true  # an unnatural sign needs no pair
 	if SignKinds.natural(kind):
 		var op: Dictionary = _opener[crowd]
 		closes = not op.is_empty() and op.kind != kind and time - float(op.time) <= PAIR_SECONDS
@@ -106,6 +106,7 @@ func peek(crowd: int, kind: StringName, time: float) -> StringName:
 	return &"held_kind" if _held(kind, crowd) else &"believe"
 
 
+## Whether another crowd than `except` believes `kind`.
 func _held(kind: StringName, except: int) -> bool:
 	for i in _kind.size():
 		if i != except and _kind[i] == kind:
@@ -117,16 +118,10 @@ func _held(kind: StringName, except: int) -> bool:
 func _apply(crowd: int, e: Dictionary) -> Dictionary:
 	var kind: StringName = e.get("kind", &"")
 	var time: float = e.get("time", 0.0)
-	var closes := true  # an unnatural sign needs no pair
-	if SignKinds.natural(kind):
-		var op: Dictionary = _opener[crowd]
-		closes = not op.is_empty() and op.kind != kind and time - float(op.time) <= PAIR_SECONDS
-	if not closes:
-		_opener[crowd] = {"kind": kind, "time": time}
-		return {"crowd": crowd, "result": &"opened"}
-	if _held(kind, crowd):
+	var how := peek(crowd, kind, time)
+	if how != &"believe":
 		_opener[crowd] = {"kind": kind, "time": time}  # it did not convince them, so it still counts as a sign for 30 s
-		return {"crowd": crowd, "result": &"held_kind"}
+		return {"crowd": crowd, "result": how}
 	_kind[crowd] = kind
 	_opener[crowd] = {}
 	_pending[crowd] = {}

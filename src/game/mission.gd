@@ -625,8 +625,11 @@ func set_memory_level(level: int) -> void:
 
 
 ## The look's rules (NightRules) once the director has appointed its people: nothing but at NIGHT. The wishes' people are kept out too.
+## Then the night's traits settle the town (Civilization Traits §5.2: a Curfew takes its people from those NightRules left out).
 func _apply_night_rules(seed_value: int) -> void:
 	NightRules.apply(_crowd, _town.look, _reserved(), seed_value, _director)
+	if _descent != null:
+		_descent.settle(_reserved(), _director)
 
 
 ## The people no night rule and no believer mark may take: the director's reserved and every wish's people.

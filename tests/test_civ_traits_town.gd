@@ -1,5 +1,6 @@
 extends RefCounted
-## Civilization Traits step 1, Task 5: Bell Under Repair and Dry Wind (spec §5.5-§5.6) on built towns, with the trait on and off.
+## Civilization Traits step 1: Bell Under Repair, Dry Wind, Thunderstorm, Festival Night and Curfew (spec §5) on built towns, with the
+## trait on and off.
 
 const LOADOUT := ["heaven", "tsunami", "cinder", "nova"]
 const AT := Vector2(0.8, 2.0)
@@ -17,6 +18,10 @@ static func run(t) -> void:
 	await _storm_night(t)
 	_festival(t)
 	await _festival_night(t)
+	_curfew(t)
+	await _curfew_day(t)
+	await _curfew_night(t)
+	await _curfew_endless(t)
 
 
 static func _def(id: String) -> Array[TraitDef]:
@@ -24,8 +29,8 @@ static func _def(id: String) -> Array[TraitDef]:
 	return out
 
 
-## A board night of `id` in Aldermere carrying the forced trait defs.
-static func _start(t, id: String, defs: Array[TraitDef]) -> Mission:
+## A board night of `id` in Aldermere carrying the forced trait defs: on `look` (-1, the town's own), an Endless night when `god`.
+static func _start(t, id: String, defs: Array[TraitDef], look := -1, god := false) -> Mission:
 	City.use(&"aldermere")
 	var m: Mission = load("res://scenes/mission.tscn").instantiate()
 	m.autostart = false
@@ -34,6 +39,8 @@ static func _start(t, id: String, defs: Array[TraitDef]) -> Mission:
 	m.wish_seed = Descent.seed_for(0, id)
 	m.traits_mode = "none"
 	m.forced_trait_defs = defs
+	m.look_override = look
+	m.god_night = god
 	t.root.add_child(m)
 	if not m.is_prewarmed:
 		await m.prewarmed
@@ -545,4 +552,224 @@ static func _festival_night(t) -> void:
 		t.check(alive > 0 and float(in_square) >= 0.55 * float(alive),
 			"after 30 s at least 0.55 of the goers stand in the square (%d of %d)" % [in_square, alive])
 	await _free(t, m)
+
+
+## The first trait a Mission's night carries, or null.
+static func _trait_of(m: Mission) -> CivTrait:
+	return m._descent.traits[0] if m._descent != null and not m._descent.traits.is_empty() else null
+
+
+## The eligible citizens (NightRules.eligible()) left out of doors in `m`.
+static func _eligible_left(m: Mission) -> int:
+	var n := 0
+	var kept := m._reserved()
+	for p in m._crowd.citizens:
+		n += 1 if NightRules.eligible(p, kept, m._director) else 0
+	return n
+
+
+## Curfew (spec §5.2): the counts on a bare town. A death no one saw gains; a sign a patrol soldier witnessed costs.
+static func _curfew(t) -> void:
+	var tr := CurfewTrait.new()
+	t.check(CurfewTrait.CURFEW_INDOORS == 0.5 and CurfewTrait.CURFEW_PATROL == 2.0, "Curfew keeps 0.5 at home and doubles the patrols")
+	t.check(tr.people().is_empty() and tr.gain_text() == "0 deaths unseen" and tr.cost_text() == "0 signs seen by the patrols",
+		"Curfew reserves nobody and its texts read their counters")
+	var s := _world(0)
+	var crowd: Crowd = s.crowd
+	tr._crowd = crowd
+	var far := Vector2(20.0, 20.0)
+	var dead: Person = crowd.citizens[0]
+	dead.ground_pos = far
+	tr.on_killed(dead, &"collapse")
+	tr.step(null, 0.25)
+	t.check(tr.gain == 1, "a death no one sees gains 1 (%d)" % tr.gain)
+	var eye: Person = crowd.citizens[1]
+	eye.inside = false
+	eye.ground_pos = far + Vector2(1.0, 0.0)
+	tr.on_killed(dead, &"collapse")
+	tr.step(null, 0.25)
+	t.check(tr.gain == 1, "a death someone sees gains nothing (%d)" % tr.gain)
+	var patrol: Person = null
+	var yard: Person = null
+	for p in crowd.soldiers:
+		if p.post_group == CurfewTrait.PATROL_GROUP and patrol == null:
+			patrol = p
+		elif p.post_group == CurfewTrait.YARD_GROUP and yard == null:
+			yard = p
+	var pts: Array[Vector2] = [far]
+	var scale := tr.sign_scale(patrol, pts, &"lightning", false)
+	t.check(scale == 1.0 and tr.cost == 1, "a sign a patrol soldier witnessed costs 1 and scales nothing (%.1f, %d)" % [scale, tr.cost])
+	tr.sign_scale(yard, pts, &"lightning", false)
+	tr.sign_scale(eye, pts, &"lightning", false)
+	t.check(tr.cost == 1, "one a yard soldier or a citizen witnessed costs nothing (%d)" % tr.cost)
+	_done(s)
+
+
+## A Curfew night by day (spec §5.2): half the eligible kept at home, hidden, out of the field and out of a Smite's reach, no witness; the
+## patrols doubled from the yard's spare soldiers; a house on fire sends its people out, a fallen one kills them by how it fell, and the
+## evacuation calls the rest out.
+static func _curfew_day(t) -> void:
+	var m := await _start(t, "prisoner", _def("curfew"), Town.Look.DAY)
+	var c := _trait_of(m) as CurfewTrait
+	t.check(c != null, "a Tier 3 night carries Curfew")
+	if c == null:
+		await _free(t, m)
+		return
+	var crowd := m._crowd
+	var reserved := m._reserved()
+	var held := c.held()
+	var left := _eligible_left(m)
+	var share := float(held.size()) / maxf(float(held.size() + left), 1.0)
+	t.check(not held.is_empty() and absf(share - CurfewTrait.CURFEW_INDOORS) <= 0.02,
+		"by day %.3f of the eligible are kept at home (%d of %d)" % [share, held.size(), held.size() + left])
+	var hidden := not held.is_empty()
+	for p in held:
+		hidden = hidden and p.curfewed and p.inside and p.night_indoors and not p.visible and not crowd._field.alive().has(p) \
+			and not p.soldier and not reserved.has(p) and p.ground_pos == p.profile.home and p.mind == Person.Mind.CALM
+	t.check(hidden, "each is a hidden lay citizen out of the field at his house's point, and none a director or a wish holds")
+
+	# Twice the patrols: the yard's spare soldiers walk the street beats beside the beat's own.
+	var own := 0
+	var walking := 0
+	for e: Array in crowd._beats:
+		var b: Person = e[0]
+		if b.on_beat():
+			walking += 1
+			own += 0 if c.patrols.has(b) else 1
+	var fair := not c.patrols.is_empty()
+	for p: Person in c.patrols:
+		fair = fair and p.post_group == CurfewTrait.PATROL_GROUP and p.on_beat() and not reserved.has(p) and not crowd.held_by_mission(p)
+	t.check(own > 0 and walking == roundi(own * CurfewTrait.CURFEW_PATROL) and fair,
+		"the beats are walked by %d, twice their own %d, the rest yard soldiers no one holds" % [walking, own])
+	if held.is_empty():
+		await _free(t, m)
+		return
+
+	# Witnesses nothing, and a Smite on his doorstep does not touch him (the street man beside him dies).
+	var w: Person = held[0]
+	var at := w.ground_pos
+	var pts: Array[Vector2] = [at]
+	t.check(crowd.nearest_witness(at) != w and crowd.sign_witness(pts, 8.0) != w and crowd.power_witness(pts, 0.0) != w,
+		"a curfewed person witnesses nothing, even at his own door")
+	var q: Person = null
+	for p in crowd.citizens:
+		if p.is_alive() and not p.inside and not reserved.has(p) and p.mind == Person.Mind.CALM:
+			q = p
+			break
+	q.ground_pos = at
+	q._goal = Vector2.INF
+	q._path = PackedVector2Array()
+	var smite: SmiteFx = FxTimeline.cast(load("res://src/fx/ruin/smite.gd"), m._bf.ctx, at)
+	for k in 12:
+		smite._process(0.05)
+	t.check(not q.is_alive() and w.is_alive() and w.curfewed and w.inside,
+		"a Smite at his door strikes the man in the street (dead %s) and not him (alive %s)" % [not q.is_alive(), w.is_alive()])
+	if is_instance_valid(smite):
+		smite.queue_free()
+
+	# Houses with people in them, none his.
+	var homes: Array[Structure] = []
+	for s: Structure in c.kept.keys():
+		if s != c.home_of(w) and not (c.kept[s] as Array).is_empty() and homes.size() < 4:
+			homes.append(s)
+	if homes.size() < 4:
+		t.check(false, "four houses with people kept in them (%d)" % homes.size())
+		await _free(t, m)
+		return
+	# A house on fire: its people run out of the door, frightened, ordinary citizens; the other houses keep theirs.
+	var burning: Array = (c.kept[homes[0]] as Array).duplicate()
+	crowd.fires.ignite(homes[0], 0.5)
+	m._rules.advance(0.25)
+	var ran := not burning.is_empty()
+	for p: Person in burning:
+		ran = ran and p.is_alive() and not p.curfewed and not p.inside and not p.night_indoors and p.visible \
+			and crowd._field.alive().has(p) and p.mind in [Person.Mind.PANIC, Person.Mind.SHELTER, Person.Mind.FLEE]
+	t.check(ran and not c.kept.has(homes[0]) and w.curfewed, "a house on fire sends its %d out running; the others stay in" % burning.size())
+
+	# A fallen house kills those inside, each death of the fall's kind: a collapse, burned down (fire), a quake (pit).
+	var kinds := {}
+	var note := func(e: DummyEnemy, kind: StringName) -> void: kinds[e.get_instance_id()] = kind
+	crowd._field.enemy_killed.connect(note)
+	var cases := [[homes[1], &"stone", 999.0, &"collapse"], [homes[2], &"fire", 999.0, &"fire"],
+		[homes[3], &"shatter", EarthshatterFx.WALL_DAMAGE, &"pit"]]
+	for case: Array in cases:
+		var s: Structure = case[0]
+		var inside: Array = (c.kept[s] as Array).duplicate()
+		s.damage(float(case[2]), s.center(), case[1])
+		m._rules.advance(0.25)
+		var died := s.destroyed and not inside.is_empty()
+		for p: Person in inside:
+			died = died and not p.is_alive() and kinds.get(p.get_instance_id(), &"") == case[3] and p.ground_pos == p.profile.home
+		t.check(died and not c.kept.has(s), "a house brought down by %s kills its %d inside, each a death of %s" % [case[1], inside.size(), case[3]])
+	crowd._field.enemy_killed.disconnect(note)
+
+	# The evacuation calls the rest out, to the gates.
+	var rest := c.held()
+	crowd.alarms.stage = AlarmManager.Stage.EVACUATION
+	crowd._on_stage(AlarmManager.Stage.EVACUATION, "test")
+	m._rules.advance(0.25)
+	var out := not rest.is_empty()
+	for p: Person in rest:
+		out = out and p.is_alive() and not p.curfewed and not p.inside and p.visible and crowd._field.alive().has(p) and p.mind == Person.Mind.FLEE
+	t.check(out and c.held().is_empty(), "the evacuation brings the %d still at home out, fleeing" % rest.size())
+	await _free(t, m)
+
+
+## On a NIGHT look the curfew comes on top of NightRules (spec §5.2): NightRules' 40% are the same people as on the night without the
+## trait, and the curfew takes half of the eligible left.
+static func _curfew_night(t) -> void:
+	var plain := await _start(t, "prisoner", [] as Array[TraitDef], Town.Look.NIGHT)
+	var before := {}
+	for i in plain._crowd.citizens.size():
+		if plain._crowd.citizens[i].night_indoors:
+			before[i] = true
+	await _free(t, plain)
+	var m := await _start(t, "prisoner", _def("curfew"), Town.Look.NIGHT)
+	var c := _trait_of(m) as CurfewTrait
+	t.check(c != null, "a NIGHT Tier 3 night carries Curfew")
+	if c != null:
+		var same := not before.is_empty()
+		var by_night := 0
+		var curfewed := 0
+		for i in m._crowd.citizens.size():
+			var p: Person = m._crowd.citizens[i]
+			if p.curfewed:
+				curfewed += 1
+				same = same and not before.has(i)
+			elif p.night_indoors:
+				by_night += 1
+				same = same and before.has(i)
+		t.check(same and by_night == before.size(), "NightRules keeps the same %d indoors as without the trait (%d)" % [before.size(), by_night])
+		var left := _eligible_left(m)
+		var share := float(curfewed) / maxf(float(curfewed + left), 1.0)
+		t.check(curfewed > 0 and absf(share - CurfewTrait.CURFEW_INDOORS) <= 0.02,
+			"and the curfew keeps %.3f of the rest at home (%d of %d)" % [share, curfewed, curfewed + left])
+	await _free(t, m)
+
+
+## A digest of the town's people in `m`: each one's indoors, hidden and curfew state, where he stands, his mind and his post.
+static func _people_digest(m: Mission) -> String:
+	var rows := PackedStringArray()
+	for p in m._crowd.citizens + m._crowd.soldiers:
+		rows.append("%d%d%d%d/%.4f,%.4f/%d/%d/%d/%d" % [int(p.inside), int(p.night_indoors), int(p.visible), int(p.curfewed), p.ground_pos.x,
+			p.ground_pos.y, int(p.mind), int(p.is_alive()), p.post_group, p.beat_index])
+	rows.append("beats %d" % m._crowd._beats.size())
+	return str(hash("\n".join(rows)))
+
+
+## An Endless night (a God Night) never carries a trait: forced or not, NightRules' night plays the same, digest for digest.
+static func _curfew_endless(t) -> void:
+	var digests: Array[String] = []
+	for defs: Array[TraitDef] in [[] as Array[TraitDef], _def("curfew")]:
+		var m := await _start(t, "prisoner", defs, Town.Look.NIGHT, true)
+		t.check(m._descent == null or m._descent.traits.is_empty(), "an Endless night carries no trait (%d forced)" % defs.size())
+		var d := _people_digest(m)
+		Person.frame_base = Engine.get_process_frames()  # each run steps its people from the same frame count
+		for i in 40:
+			m._rules.advance(0.25)
+			m._crowd.advance(0.25)
+			m._crowd.step_people(0.25)
+		digests.append(d + "/" + _people_digest(m))
+		await _free(t, m)
+	t.check(digests.size() == 2 and digests[0] == digests[1], "an Endless NIGHT night is the same with Curfew forced as without (%s)" % [digests])
 

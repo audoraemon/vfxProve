@@ -22,6 +22,12 @@ func setup(_crowd: Crowd, _town: Town, _director: MissionDirector, _rng: RandomN
 	pass
 
 
+## The town is set for the night (Mission.start(), once every director has appointed its people and NightRules has kept its share
+## indoors): `reserved` holds the directors' and the wishes' people. A trait that moves people indoors takes them from those left now.
+func settle(_reserved: Array, _director: MissionDirector) -> void:
+	pass
+
+
 ## One frame of the night, from Rules.advance().
 func step(_rules: Rules, _delta: float) -> void:
 	pass

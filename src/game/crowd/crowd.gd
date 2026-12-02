@@ -48,6 +48,8 @@ const BEAT_LEG_LIMIT := 20.0
 ## How near his post a beat man counts as arrived though his goal is still set (a post on ground's edge is a jitter, not a reach).
 const BEAT_ARRIVED := 0.3
 const BEAT_FIRST_PAUSE := 0.35
+## How far either side of a street's centre line the two men of a pair that joins a beat walk (join_beat()).
+const BEAT_SIDE := 0.35
 const LOOP_PAUSE := 2.0
 ## How many waypoints ahead a city's faced gate (CityDef.gate_outward()) looks for itself on a waiting person's path.
 const GATE_AHEAD := 24
@@ -957,24 +959,59 @@ func _start_loops() -> void:
 		for m in 2:
 			if i < soldiers.size():
 				var off: Vector2 = soldiers[i].post - (beats[k].post as Vector2)
-				var points: Array[Vector2] = []
-				var raw := Rect2(beats[k].points[0], Vector2.ZERO)
-				for g: Vector2 in beats[k].points:
-					raw = raw.expand(g)
-				for g: Vector2 in beats[k].points:
-					var at := g + off
-					if raw.size.y >= raw.size.x:
-						at.y = clampf(at.y, raw.position.y, raw.end.y)
-					else:
-						at.x = clampf(at.x, raw.position.x, raw.end.x)
-					var w := _grid.nearest_walkable(at)
-					points.append(w if w != Vector2.INF else at)
+				var points := _beat_points(beats[k], off)
 				soldiers[i].beat_index = k
 				_beats.append([soldiers[i], points, int(beats[k].start), k, -1.0, _clock, BEAT_FIRST_PAUSE * k, -1])
 				i += 1
 		if _beats.size() - first == 2:
 			_beats[first][7] = first + 1
 			_beats[first + 1][7] = first
+
+
+## One man's points on street beat `beat` (a CityDef.street_beats() entry): the beat's own, moved by `off` and kept between the beat's
+## ends along its street, each snapped to open ground.
+func _beat_points(beat: Dictionary, off: Vector2) -> Array[Vector2]:
+	var points: Array[Vector2] = []
+	var raw := Rect2(beat.points[0], Vector2.ZERO)
+	for g: Vector2 in beat.points:
+		raw = raw.expand(g)
+	for g: Vector2 in beat.points:
+		var at := g + off
+		if raw.size.y >= raw.size.x:
+			at.y = clampf(at.y, raw.position.y, raw.end.y)
+		else:
+			at.x = clampf(at.x, raw.position.x, raw.end.x)
+		var w := _grid.nearest_walkable(at)
+		points.append(w if w != Vector2.INF else at)
+	return points
+
+
+## A pair more on street beat `k` (CityDef.street_beats()), from point `start` of its loop, one man either side of the street (BEAT_SIDE):
+## a town that doubles its patrols (Civilization Traits §5.2, Curfew) sends them from the barracks yard. They join the patrol group (post
+## group 3), are posted at `start` and walk on as the beat's own pair does (_walk_loops()), each waiting for the other. Nothing for a beat
+## the city lacks.
+func join_beat(pair: Array[Person], k: int, start: int) -> void:
+	var beats := City.current().street_beats()
+	if k < 0 or k >= beats.size():
+		return
+	var raw := Rect2(beats[k].points[0], Vector2.ZERO)
+	for g: Vector2 in beats[k].points:
+		raw = raw.expand(g)
+	var across := Vector2(BEAT_SIDE, 0.0) if raw.size.y >= raw.size.x else Vector2(0.0, BEAT_SIDE)
+	var first := _beats.size()
+	for m in pair.size():
+		var p := pair[m]
+		var points := _beat_points(beats[k], across * (-1.0 if m % 2 == 0 else 1.0))
+		var at := posmod(start, points.size())
+		p.post_group = 3
+		p.beat_index = k
+		p.post = points[at]
+		p.town_post = p.post
+		p.send_to_post(p.post)
+		_beats.append([p, points, at, k, -1.0, _clock, BEAT_FIRST_PAUSE * k, -1])
+	if _beats.size() - first == 2:
+		_beats[first][7] = first + 1
+		_beats[first + 1][7] = first
 
 
 ## Which street beat `p` walks (its index in CityDef.street_beats()), or -1.

@@ -121,6 +121,13 @@ func attach(rules: Rules, director: MissionDirector) -> void:
 		_crowd._field.enemy_killed.connect(_on_killed)
 
 
+## The night's town is set (Mission._apply_night_rules(), once, after NightRules): each trait settles it (CivTrait.settle()), so one that
+## keeps people indoors (Curfew) takes them from those NightRules left out, and NightRules picks as it would without it.
+func settle(reserved: Array, director: MissionDirector) -> void:
+	for tr in traits:
+		tr.settle(reserved, director)
+
+
 ## The town prays (spec §5.1): TierBook.wishes(tier) wishes drawn with the night's seed, filtered by the mission's tags and by
 ## what the town can give, each paying its believers at the tier's multiplier. v0.11 M3: from the wishes its tier can hear
 ## (WishBook.pool_for()).

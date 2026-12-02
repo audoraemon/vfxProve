@@ -25,6 +25,7 @@ static func run(t) -> void:
 	_why_not(t)
 	_why_not_band(t)
 	_toll_banners(t)
+	_why_not_freed(t)
 	_read_only(t)
 	Person.frame_no = -1
 
@@ -569,6 +570,21 @@ static func _toll_banners(t) -> void:
 	lw.on_toll()
 	var priest_said := got.has(OmensDirector.PRIEST_BANNER)
 	t.check(got.size() <= 1 and not priest_said, "a toll queues at most one banner, not one per priest (%s)" % ", ".join(got))
+	ClarityKit.done(s)
+
+
+## A dead member freed but still listed in crowds[i]: the banner's reads skip him without touching the freed object.
+static func _why_not_freed(t) -> void:
+	var s := _world(0)
+	var d := _d(s)
+	var gone := 0
+	for v: Variant in d.crowds[0]:
+		if gone < 3 and is_instance_valid(v) and not d.priests[0].has(v):
+			(v as Node).free()
+			gone += 1
+	var said := d.why_not("madness", d.spots[0])
+	t.check(gone == 3 and d.crowds[0].size() == OmensDirector.CROWD_SIZE, "three members freed, still listed (%d)" % gone)
+	t.check(said is String, "why_not near a crowd with freed members does not error (%s)" % said)
 	ClarityKit.done(s)
 
 

@@ -646,16 +646,19 @@ static func _sign_sight(key: String) -> float:
 
 ## Whether living, out-of-doors `p` is within sight of a sign at `at`: for a sign with a sight, the way WitnessLog counts it (the sight scaled by
 ## the town's sight_scale_at: day, night, dusk); for a death (`sight` < 0) within `look`.
-func _in_sight(p: Person, at: Vector2, look: float, sight: float) -> bool:
+func _in_sight(v: Variant, at: Vector2, look: float, sight: float) -> bool:
+	if not _alive(v):
+		return false  # a dead member may be freed yet still listed: touch nothing before this
+	var p := v as Person
 	var reach := look if sight < 0.0 else sight * crowd.sight_scale_at(p.ground_pos, at)
-	return _alive(p) and not p.inside and p.ground_pos.distance_to(at) <= reach
+	return not p.inside and p.ground_pos.distance_to(at) <= reach
 
 
 ## Crowd `i`'s living people out of doors within sight of `at`.
 func _saw(i: int, at: Vector2, look: float, sight: float) -> int:
 	var n := 0
 	for v: Variant in crowds[i]:
-		if _in_sight(v as Person, at, look, sight):
+		if _in_sight(v, at, look, sight):
 			n += 1
 	return n
 
@@ -682,7 +685,7 @@ func _priest_explains(i: int, key: String, at: Vector2, look: float, sight: floa
 		var g := (v as Person).ground_pos
 		var n := 0
 		for w: Variant in crowds[i]:
-			if _in_sight(w as Person, at, look, sight) and (w as Person).ground_pos.distance_to(g) <= CIRCLE:
+			if _in_sight(w, at, look, sight) and (w as Person).ground_pos.distance_to(g) <= CIRCLE:
 				n += 1
 		if n < OmensLedger.NEED_WITNESSES or _may_kill(key, at, g) or (takes and _cast_reaches(key, at, g)):
 			continue

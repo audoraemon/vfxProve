@@ -258,8 +258,9 @@ static func _sign_scale(t) -> void:
 
 
 ## Ruling R18: Crowd._sign() tells every trait's on_sign() what a sign really added, after the traits' product and Suspicion's own rules.
-## A sign that added nothing -- one a trait scaled to 0, or one the town already knows of -- reaches no trait, so it counts for no gain
-## and no cost. sign_scale() is only asked.
+## A sign that added nothing reaches no other trait, so it counts for no gain and no cost; only a trait whose own 0 silenced a sign the town
+## would have counted is told, with 0 added (ruling R18a: Thunderstorm's silenced sign is its gain). A town that already knows tells
+## nobody. sign_scale() is only asked.
 static func _sign_hook(t) -> void:
 	var s := _world()
 	var crowd: Crowd = s.crowd
@@ -275,13 +276,29 @@ static func _sign_hook(t) -> void:
 		"a sign that added something reaches every trait once, with the rise after the product (20 x 2) (%s, %s)" % [a.signs, b.signs])
 	a.scale = 0.0
 	crowd._sign([AT] as Array[Vector2], 6.0, &"fire", 0.0, 1.0)
-	t.check(a.signs.size() == 1 and b.signs.size() == 1, "a sign one trait scales to 0 reaches neither trait (%s, %s)" % [a.signs, b.signs])
-	a.scale = 1.0
+	t.check(a.signs.size() == 2 and a.signs[1] == 0.0 and b.signs.size() == 1,
+		"a sign one trait scales to 0 reaches that trait alone, with nothing added (its own silence); the other hears nothing (%s, %s)" % [a.signs, b.signs])
 	crowd.suspicion.know("a test")
 	crowd._sign([AT] as Array[Vector2], 6.0, &"fire", 0.0, 1.0)
+	t.check(a.signs.size() == 2 and b.signs.size() == 1, "once the town knows, a sign a trait scales to 0 silenced nothing: it reaches nobody (%s, %s)" % [a.signs, b.signs])
+	a.scale = 1.0
+	crowd._sign([AT] as Array[Vector2], 6.0, &"fire", 0.0, 1.0)
 	crowd._sign([AT] as Array[Vector2], 6.0, Suspicion.UNNATURAL, 0.0, 1.0)
-	t.check(a.signs.size() == 1 and b.signs.size() == 1, "a sign in a town that already knows reaches no trait (%s, %s)" % [a.signs, b.signs])
+	t.check(a.signs.size() == 2 and b.signs.size() == 1, "a sign in a town that already knows reaches no trait (%s, %s)" % [a.signs, b.signs])
 	_done(s)
+	# Another trait's 0 counts for nobody else (ruling R18a): the storm only halved this seen lightning, so it gains nothing.
+	var mixed := _world()
+	var storm := ThunderstormTrait.new()
+	var hush := Counter.new()
+	hush.scale = 0.0
+	(mixed.crowd as Crowd).traits = [storm, hush]
+	var m: Person = (mixed.crowd as Crowd).citizens[0]
+	m.inside = false
+	m.ground_pos = AT + Vector2(3.0, 0.0)
+	(mixed.crowd as Crowd)._sign([AT] as Array[Vector2], 6.0, &"lightning", 0.0, 1.0)
+	t.check(storm.gain == 0 and hush.signs.size() == 1 and hush.signs[0] == 0.0 and (mixed.crowd as Crowd).suspicion.value == 0.0,
+		"a lightning another trait silenced adds nothing and gains the storm nothing (gain %d, %s)" % [storm.gain, hush.signs])
+	_done(mixed)
 	var unnatural := _world()
 	var c := Counter.new()
 	(unnatural.crowd as Crowd).traits = [c]

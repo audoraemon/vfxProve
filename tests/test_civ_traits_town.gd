@@ -454,14 +454,21 @@ static func _storm(t) -> void:
 	var noise_plain := _rise(null, Suspicion.UNNATURAL, true)
 	var noise_tr := ThunderstormTrait.new()
 	var noise := _rise(noise_tr, Suspicion.UNNATURAL, true)
-	t.check(noise_plain > 0.0 and noise == 0.0 and noise_tr.gain == 0,
-		"a heard-only unnatural noise adds nothing in the rain, and a sign that added nothing gains nothing (ruling R18) (%.2f against %.2f, gain %d)"
+	t.check(noise_plain > 0.0 and noise == 0.0 and noise_tr.gain == 1,
+		"a heard-only unnatural noise adds nothing in the rain, and the storm gains the sign it silenced (ruling R18a) (%.2f against %.2f, gain %d)"
 		% [noise, noise_plain, noise_tr.gain])
 	var known_tr := ThunderstormTrait.new()
 	var known := _rise(known_tr, &"lightning", false, true)
 	t.check(known == 0.0 and known_tr.gain == 0, "a seen lightning once the town already knows adds nothing and gains nothing (%.2f, gain %d)" % [known, known_tr.gain])
-	var heard := _rise(ThunderstormTrait.new(), &"lightning", true)
-	t.check(heard == 0.0, "a heard-only lightning adds nothing either (%.2f)" % heard)
+	var hushed_known_tr := ThunderstormTrait.new()
+	_rise(hushed_known_tr, Suspicion.UNNATURAL, true, true)
+	t.check(hushed_known_tr.gain == 0, "a heard sign once the town already knows was silenced by nothing: no gain (%d)" % hushed_known_tr.gain)
+	var heard_tr := ThunderstormTrait.new()
+	var heard := _rise(heard_tr, &"lightning", true)
+	t.check(heard == 0.0 and heard_tr.gain == 1, "a heard-only lightning adds nothing either, and is gained (%.2f, gain %d)" % [heard, heard_tr.gain])
+	var blank_tr := ThunderstormTrait.new()
+	_rise(blank_tr, Suspicion.NONE, true)
+	t.check(blank_tr.gain == 0, "a heard cast with no look would have added nothing: no sign silenced, no gain (%d)" % blank_tr.gain)
 
 	# A fixed fire (same source, same seed) that catches a neighbour within 60 s without the storm does not in the rain; over 30
 	# fires the rain lets a quarter of them through at most.
@@ -1089,7 +1096,8 @@ static func _ear_rise(dist: float, on: bool) -> Array:
 
 
 ## One sign of `look` (seen, or only heard) whose witness stands 2.5 from a preacher, through Crowd._sign() with Religious Night and the
-## Thunderstorm each on or off, in a town that already knows when `known`: [the rise, the storm's gain, Religious Night's cost].
+## Thunderstorm each on or off, in a town that already knows when `known`: [the rise, the storm's gain, Religious Night's cost, Religious
+## Night's gain].
 static func _pair_sign(look: StringName, heard: bool, preachers: bool, storm: bool, known := false) -> Array:
 	var s := _church(1)
 	var crowd: Crowd = s.crowd
@@ -1120,16 +1128,16 @@ static func _pair_sign(look: StringName, heard: bool, preachers: bool, storm: bo
 		crowd._sign(pts, 0.5, look, 0.0, 1.0, 12.0)
 	else:
 		crowd._sign(pts, 8.0, look)
-	var out := [crowd.suspicion.value - before, rain.gain, rn.cost]
+	var out := [crowd.suspicion.value - before, rain.gain, rn.cost, rn.gain]
 	rn.release()
 	_done(s)
 	return out
 
 
-## Thunderstorm and Religious Night drawn together (a Tier 4-5 pair) through Crowd._sign()'s one counting hook (rulings R18, R20). A sign
-## the rain silenced added nothing and counts for neither trait; a sign the preacher's ear doubled counts once, for Religious Night alone;
-## a lightning the rain halved and the ear doubled counts once for each; a town that already knows counts for neither; and a seen
-## unnatural sign, which takes no trait's scale, is no doubled sign.
+## Thunderstorm and Religious Night drawn together (a Tier 4-5 pair) through Crowd._sign()'s one counting hook (rulings R18, R18a, R20).
+## A sign the rain silenced added nothing: it is the storm's gain, and counts for neither Religious Night's gain nor its cost. A sign the
+## preacher's ear doubled counts once, for Religious Night alone; a lightning the rain halved and the ear doubled counts once for each; a
+## town that already knows counts for neither, heard or seen; and a seen unnatural sign, which takes no trait's scale, is no doubled sign.
 static func _storm_preachers(t) -> void:
 	var fire := float(_pair_sign(&"fire", false, false, false)[0])
 	var lightning := float(_pair_sign(&"lightning", false, false, false)[0])
@@ -1137,8 +1145,12 @@ static func _storm_preachers(t) -> void:
 	var preached := _pair_sign(&"fire", true, true, false)
 	t.check(float(preached[0]) > 0.0 and int(preached[2]) == 1, "without the rain a heard sign by a preacher adds and costs Religious Night 1 (%s)" % [preached])
 	var hushed := _pair_sign(&"fire", true, true, true)
-	t.check(float(hushed[0]) == 0.0 and int(hushed[1]) == 0 and int(hushed[2]) == 0,
-		"in the rain the same heard sign adds nothing and counts for neither trait (rise, gain, cost: %s)" % [hushed])
+	t.check(float(hushed[0]) == 0.0 and int(hushed[1]) == 1 and int(hushed[2]) == 0 and int(hushed[3]) == 0,
+		"in the rain the same heard sign adds nothing: the storm gains it, Religious Night neither gains nor pays for it (rise, storm gain, cost, gain: %s)"
+		% [hushed])
+	var hushed_known := _pair_sign(&"fire", true, true, true, true)
+	t.check(float(hushed_known[0]) == 0.0 and int(hushed_known[1]) == 0 and int(hushed_known[2]) == 0 and int(hushed_known[3]) == 0,
+		"once the town knows, a heard sign in the rain counts for neither (%s)" % [hushed_known])
 	var doubled := _pair_sign(&"fire", false, true, true)
 	t.check(absf(float(doubled[0]) - fire * 2.0) < 0.0001 and int(doubled[1]) == 0 and int(doubled[2]) == 1,
 		"a seen fire by a preacher in the rain adds twice (%.2f against %.2f) and counts once, for Religious Night only (%s)" % [doubled[0], fire, doubled])

@@ -3,8 +3,8 @@ extends CivTrait
 ## Thunderstorm (Civilization Traits §5.4): rain all night, with a distant flash now and then (light and sound only: no strike, no
 ## death, no sign). A lightning or storm look seen in the rain counts half (use it); a sign only heard counts nothing (use it); fires
 ## drown (lose to it: spread x0.25, growth x0.5, ground patches never spread). The crowd does not run for shelter (the Tempest's
-## shelter call is not used). Gain: seen signs the storm softened that still added suspicion; one it silenced added nothing and counts
-## nothing (ruling R18). Cost: fires that went out unspread with their building standing (&"died_alone", rulings R7 and R20).
+## shelter call is not used). Gain: signs the storm softened or silenced, while the town did not already know (rulings R18, R18a). Cost:
+## fires that went out unspread with their building standing (&"died_alone", rulings R7 and R20).
 
 ## What a seen lightning or storm look is multiplied by.
 const STORM_LOOK := 0.5
@@ -43,8 +43,8 @@ func sign_scale(_witness: Person, _points: Array[Vector2], look: StringName, hea
 	return 1.0
 
 
-## A sign that added suspicion and that the rain softened gains one. A sign the rain silenced added nothing, so it never reaches this hook
-## and gains nothing (ruling R18).
+## A sign the rain softened (it still added suspicion) or silenced (`added` 0, told to this trait alone when the town would have counted it,
+## ruling R18a) gains one. A sign another trait silenced, or one the town already knew of, never reaches here.
 func on_sign(witness: Person, points: Array[Vector2], look: StringName, heard: bool, _added: float) -> void:
 	if sign_scale(witness, points, look, heard) < 1.0:
 		gain += 1

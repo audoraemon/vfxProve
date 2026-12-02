@@ -1816,7 +1816,13 @@ func _sign(points: Array[Vector2], sight: float, look: StringName, clear := 0.0,
 	for tr in traits:
 		scale *= tr.sign_scale(witness, points, look, heard)
 	if scale == 0.0:
-		return  # a trait lets this sign pass: nothing added, nothing remembered, nothing said, nothing counted
+		# A trait lets this sign pass: nothing added, nothing remembered, nothing said. Only a trait whose own 0 silenced a sign the town
+		# would have counted is told, with 0 added: that is its own act (ruling R18a, Thunderstorm's gain). No other trait counts it.
+		if suspicion.counts(Suspicion.NOISE if heard and look == Suspicion.UNNATURAL else look):
+			for tr in traits:
+				if tr.sign_scale(witness, points, look, heard) == 0.0:
+					tr.on_sign(witness, points, look, heard, 0.0)
+		return
 	var before := suspicion.state()
 	var cast_look := look
 	var added := 0.0
@@ -1826,7 +1832,7 @@ func _sign(points: Array[Vector2], sight: float, look: StringName, clear := 0.0,
 	else:
 		added = suspicion.sign(look, size, scale)
 	if added > 0.0:
-		# Each trait counts what this sign did (CivTrait.on_sign(), ruling R18); one that added nothing counts for none.
+		# Each trait counts what this sign did (CivTrait.on_sign(), ruling R18); a sign that added nothing here counts for none.
 		for tr in traits:
 			tr.on_sign(witness, points, cast_look, heard, added)
 	sign_seen.emit(witness, look, before, suspicion.state())

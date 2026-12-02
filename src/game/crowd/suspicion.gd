@@ -103,6 +103,12 @@ func sign(look: StringName, size := 1.0, scale := 1.0) -> float:
 	return added
 
 
+## Whether a sign of `look` would add to the value now, before any trait's scale (sign()'s own rules): the town does not know yet, and
+## the look is UNNATURAL or a natural look it weighs. Only reads.
+func counts(look: StringName) -> bool:
+	return not known and (look == UNNATURAL or (BASE.has(look) and wary > 0.0))
+
+
 ## A flat rise of `points` (x wary), with no memory entry. The town knows at KNOWN_AT.
 func add(points: float) -> void:
 	if known:

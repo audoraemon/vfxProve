@@ -55,9 +55,11 @@ func sign_scale(_witness: Person, _points: Array[Vector2], _look: StringName, _h
 
 
 ## A sign took effect (Crowd._sign(), after every trait's sign_scale() and Suspicion's own rules): `added` is the suspicion it really
-## added, always above 0; `look` and `heard` are as sign_scale() saw them. A sign that added nothing -- a trait's 0, or a town that
-## already knows -- never reaches this hook, so it counts for no trait's gain or cost (Civilization Traits §6.3: a gain event is a discrete
-## act; ruling R18). Every trait counts what its signs did here, never in sign_scale().
+## added, above 0; `look` and `heard` are as sign_scale() saw them. A sign that added nothing counts for no trait's gain or cost
+## (Civilization Traits §6.3: a gain event is a discrete act; ruling R18), with one exception: a trait whose own sign_scale() of 0
+## silenced a sign the town would have counted is told alone, with `added` 0, because that silence is its own act (ruling R18a,
+## Thunderstorm). A sign another trait silenced, or one the town already knows of, reaches nobody. Every trait counts what its signs
+## did here, never in sign_scale().
 func on_sign(_witness: Person, _points: Array[Vector2], _look: StringName, _heard: bool, _added: float) -> void:
 	pass
 

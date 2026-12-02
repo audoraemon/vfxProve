@@ -806,6 +806,7 @@ static func _religious(t) -> void:
 	_religious_town(t)
 	_religious_walk(t)
 	_religious_turn(t)
+	_religious_held(t)
 	_religious_ear(t)
 	_religious_rite(t)
 	_religious_killed(t)
@@ -964,7 +965,8 @@ static func _religious_turn(t) -> void:
 		c.profile.faith = CitizenProfile.Faith.NONE
 		c.ground_pos = stop + (offs[i] if i < offs.size() else Vector2(30.0 + i, 30.0))
 	# (Task 10 audit) A calm citizen a director holds in place -- the Festival's goers, the Procession's Prince and attendants, a stay of
-	# 1000 s (NightRules.HOLD_STAY's marker) -- stands within reach too: he is the director's, never a listener.
+	# 1000 s, over ReligiousNightTrait.HELD_STAY (_religious_held lets the routine count it down first) -- stands within reach too: he
+	# is the director's, never a listener.
 	lay[6].ground_pos = stop + Vector2(-1.5, -1.5)
 	lay[6].stay_left = 1000.0
 	var held_at := lay[6].anchor
@@ -1037,6 +1039,66 @@ static func _ear_rise(dist: float, on: bool) -> Array:
 	tr.release()
 	_done(s)
 	return out
+
+
+## A director's hold outlasts the routine (Task 10, fix round 1). A calm citizen held in place -- the 1000 s stay FestivalDirector.send_to
+## and ProcessionDirector._place give the Festival's goers and the Procession's Prince -- is no listener even after 30 s of the routine
+## counting it down, past NightRules' 999 s marker; a calm citizen on an ordinary stay beside him is. The hold stays over HELD_STAY for
+## longer than any Tier 3-5 board night lasts.
+static func _religious_held(t) -> void:
+	const HOLD := 1000.0
+	var s := _church(8)
+	var crowd: Crowd = s.crowd
+	var tr := _sermons(s)
+	var pr: ReligiousNightTrait.Preacher = tr.preachers[0]
+	var stop := pr.route.goal()
+	var lay: Array[Person] = []
+	for c in crowd.citizens:
+		if not c.inside and not CitizenProfile.is_clergy(c.profile.role):
+			lay.append(c)
+	# Two calm citizens arrived near his plaza (no goal), the held one as a director leaves him; the rest far off.
+	for i in lay.size():
+		var c := lay[i]
+		c.mind = Person.Mind.CALM
+		c.profile.faith = CitizenProfile.Faith.NONE
+		c.ground_pos = stop + (Vector2(1.5, 0.0) if i == 0 else (Vector2(-1.5, 0.0) if i == 1 else Vector2(30.0 + i, 30.0)))
+		c.anchor = c.ground_pos
+		c._goal = Vector2.INF
+		c._path = PackedVector2Array()
+	lay[0].stay_left = HOLD
+	lay[1].stay_left = 45.0
+	for i in 30:
+		crowd.routine.step(1.0)
+	var held_at := lay[0].anchor
+	var held_stay := lay[0].stay_left
+	t.check(lay.size() == 8 and held_stay < NightRules.HOLD_STAY and held_stay > ReligiousNightTrait.HELD_STAY and lay[1].stay_left > 0.0
+		and not lay[0].has_goal() and not lay[1].has_goal(),
+		"30 s of the routine count both stays down and send neither on (held %.0f, past the 999 s marker; ordinary %.0f)" % [held_stay,
+			lay[1].stay_left])
+	(pr.man as Person).ground_pos = stop
+	tr.step(null, 0.05)
+	var heard: Array[Person] = []
+	for l: ReligiousNightTrait.Listener in pr.listeners:
+		heard.append(l.man)
+	t.check(pr.left > 0.0 and heard.has(lay[1]) and not heard.has(lay[0]),
+		"the preacher's stop takes the one on an ordinary stay and never the one a director holds (%d listen)" % heard.size())
+	t.check(lay[0].anchor == held_at and is_equal_approx(lay[0].stay_left, held_stay), "and the hold is left as it was")
+	var longest := 0.0
+	for id in TierBook.all():
+		if TierBook.tier_of(id) < TraitBook.TIER:
+			continue
+		var def := TierBook.board(id)
+		var night := def.clock
+		if def.has_acts():
+			night = 0.0
+			for a: ActDef in def.acts:
+				night += a.clock
+		longest = maxf(longest, night)
+	t.check(longest > 0.0 and longest < HOLD - ReligiousNightTrait.HELD_STAY,
+		"a hold stays over HELD_STAY for %.0f s, longer than the longest Tier 3-5 board night (%.0f s, every act counted)" % [
+			HOLD - ReligiousNightTrait.HELD_STAY, longest])
+	tr.release()
+	_done(s)
 
 
 ## A sign whose witness stands within PREACH_EAR of a preacher counts twice (spec §5.3); one beyond it counts once.

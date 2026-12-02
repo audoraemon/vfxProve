@@ -11,7 +11,8 @@ Task 10 of the step 1 plan. The spec (`docs/superpowers/specs/2026-12-02-kak-civ
 Short answer:
 
 - **One new tag pair:** The Long Night declares `gathers_square` and `crowd_needed`, the Festival's two tags.
-- **One trait fix, not a tag:** Religious Night no longer takes, as listeners, people a director holds in place.
+- **One trait fix, not a tag:** Religious Night no longer takes, as listeners, people a director holds in place: a calm citizen whose
+  stay is over 200 s, which a director's 1000 s hold stays above for longer than any board night (§3.2).
 - **Nothing else clashes.** Every other trait-mission pair changes how hard the night is, but leaves its setup and objective as they
   were.
 
@@ -104,8 +105,16 @@ the probe's.
 
 ### 3.2 Religious Night never takes a held person as a listener
 
-- **Ruling:** `ReligiousNightTrait._may_listen()` refuses a person with `stay_left >= NightRules.HOLD_STAY`. That is the marker
-  NightRules and Curfew already respect.
+- **Ruling:** `ReligiousNightTrait._may_listen()` refuses a calm citizen whose stay is over `HELD_STAY` (200 s).
+  - A director holds a calm person in place with a stay of 1000 s (`MissionDirector._set_down`, `FestivalDirector.send_to`,
+    `ProcessionDirector._place`).
+  - The routine counts every calm citizen's stay down one second each second (`RoutineManager.visit`). So the hold stays over 200 s for
+    800 s of play, longer than any Tier 3-5 board night. The longest is The Long Night, 720 s even with every act counted.
+  - The routine's own stays are 90 s at the most (`RoutineManager.STAY`, a home stay at NIGHT 1.5 times as long). So 200 s separates
+    the two cleanly.
+  - Fix round 1: the first version keyed on NightRules' 999 s marker (`stay_left >= NightRules.HOLD_STAY`). That marker holds only for
+    the first second of the routine. It serves NightRules and Curfew, which read it once at setup, but not a preacher who stops tens of
+    seconds in (review, Important 1).
 - **Why:** The audit found the gap. A preacher pulled every calm lay citizen within 4.0 who was not `reserved` and not `busy()`.
   Directors keep their own appointed people out of `reserved`: most put them on duty (no longer calm), but the ones they keep calm
   they mark held instead, with a stay of 1000 s. That left open:
@@ -118,10 +127,18 @@ the probe's.
   off. Both read from the code; neither was seen in a run.
 - **Why a fix, not a tag:** The clash is in the trait's filter, not in one mission. Any director that holds a calm person in place
   would meet it. The Global Constraint ("traits never touch a director's people") is what the fix restores.
-- **What it costs:** It is one condition. The test is `test_civ_traits_town` `_religious_turn`: a held citizen 2.1 from the preaching
-  preacher is not a listener, and his anchor and stay are unchanged.
-- **Cost if wrong:** If the user wants preachers to draw a director's held people, remove the condition. The Prince and the goers then
-  need a tag instead.
+- **What it costs:** It is one condition and one constant. Nothing changes on a night without Religious Night. Nobody is reserved or
+  moved.
+- **The tests** are in `test_civ_traits_town`:
+  - `_religious_turn`: a held citizen 2.1 from the preaching preacher is not a listener.
+  - `_religious_held`: 30 s of the routine bring a held citizen's stay to 970 s, past the 999 s marker. The preacher's stop then takes
+    the citizen beside him, who is on an ordinary stay, and never the held one, whose anchor and stay are untouched. Every Tier 3-5
+    board night is shorter than the 800 s a hold stays over `HELD_STAY`.
+- **Cost if wrong:**
+  - A night longer than 800 s, or a director that holds a calm person with a stay under 200 s, would let its people be pulled again.
+    The test's last check fails on the first.
+  - If the user wants preachers to draw a director's held people, remove the condition. The Prince and the goers then need a tag
+    instead.
 
 ### 3.3 The audit leads (controller's ruling R16)
 

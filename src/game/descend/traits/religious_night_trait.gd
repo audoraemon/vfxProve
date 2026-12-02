@@ -36,6 +36,11 @@ const LISTEN_NEAR := 1.2
 const LISTEN_FAR := 2.2
 ## A listener's stay is held this long past the stop's end, so his routine never sends him on before the stop lets him go.
 const LINGER := 1.0
+## A calm citizen whose stay is longer than this is one a director holds in place, never a listener (the traits' mission audit, Task 10).
+## A director's hold is a 1000 s stay (MissionDirector._set_down, FestivalDirector.send_to, ProcessionDirector._place) and the routine
+## counts it down a second a second (RoutineManager.visit), so it stays above this for 800 s of play, longer than any board night; the
+## routine's own stays are 90 s at the most (RoutineManager.STAY, a home stay at NIGHT HOME_STAY_X times as long).
+const HELD_STAY := 200.0
 
 
 ## One preacher on his loop.
@@ -225,8 +230,9 @@ func _pull(pr: Preacher) -> void:
 		p.set_goal(l.spot)
 
 
-## Whether `p` may stop to listen: a calm lay citizen out of doors (no cleric, child, engineer or bellkeeper), not listening already, and
-## none of the act director's people or the wishes' (its reserved list) nor busy with its work.
+## Whether `p` may stop to listen: a calm lay citizen out of doors (no cleric, child, engineer or bellkeeper), not listening already, not
+## held in place by a director (a stay over HELD_STAY), and none of the act director's people or the wishes' (its reserved list) nor busy
+## with its work.
 func _may_listen(p: Person) -> bool:
 	if not p.is_alive() or p.soldier or p.inside or p.night_indoors or p.mind != Person.Mind.CALM or p.profile == null or p.engineer_duty:
 		return false
@@ -235,10 +241,8 @@ func _may_listen(p: Person) -> bool:
 		return false
 	if _listening.has(p.get_instance_id()):
 		return false
-	if p.stay_left >= NightRules.HOLD_STAY:
-		# A director holds him in place (the Festival's goers, the Procession's Prince and attendants, MissionDirector._set_down), as
-		# NightRules reads it: he is the director's, never a listener (the traits' mission audit, Task 10).
-		return false
+	if p.stay_left > HELD_STAY:
+		return false  # a director holds him in place (the Festival's goers, the Procession's Prince and attendants): he is the director's
 	return _director == null or not (_director.reserved.has(p) or _director.busy(p))
 
 

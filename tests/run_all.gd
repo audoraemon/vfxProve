@@ -442,6 +442,7 @@ const SUITES := [
 	"res://tests/test_night_variety.gd",
 	"res://tests/test_sign_kinds.gd",
 	"res://tests/test_witness_log.gd",
+	"res://tests/test_lantern_omen.gd",
 ]
 
 var failures := 0

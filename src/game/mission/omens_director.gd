@@ -61,7 +61,10 @@ const JUDGED_SHOW := 4.0
 ## How many of the lay citizens nearest a spot are weighed for the regathering.
 const GATHER_PICKS := 40
 
-## Banners (Task 6 owns the steps, hints and why-not words; these are the director's own after-the-fact outcomes, S9).
+## Banners: the director's own after-the-fact outcomes (S9), and the why-not words a cast is told as it is made (spec 5.1).
+const HELD_BANNER := "THEY HAVE SEEN THAT - SHOW THEM SOMETHING NEW"
+const WEATHER_BANNER := "ONCE IS WEATHER - SHOW THEM ANOTHER SIGN"
+const FEW_BANNER := "TOO FEW SAW IT"
 const BELIEVE_BANNER := "THEY BELIEVE: %s"
 const EXPLAINED_BANNER := "THE PRIEST EXPLAINS IT AWAY"
 const GATHER_BANNER := "MORE COME TO SEE"
@@ -576,7 +579,7 @@ func stars_total() -> int:
 	return 3
 
 
-## "" with no crowd believing, "one" and "two" as they come (Task 6 writes their lines).
+## "" with no crowd believing, "one" and "two" as they come (OmensText has their lines).
 func hint_phase() -> String:
 	var n := stars_stopped()
 	return "one" if n == 1 else "two" if n == 2 else ""
@@ -584,6 +587,91 @@ func hint_phase() -> String:
 
 func hint_phases() -> PackedStringArray:
 	return PackedStringArray(["", "one", "two"])
+
+
+## The verbs that take a priest out of his crowd's hands (a kill is judged by _may_kill() on its own).
+const DISABLING := ["hold", "lure", "confuse", "lead", "banish"]
+
+
+## The why-not banner (Mission clarity, spec 5.1; pre-flight S9): a cast made now, judged from its key, its point and the state of the crowds
+## alone -- it runs before the witnesses and the ledger have heard of the sign, so it predicts. For each crowd not yet believing that could see
+## it: "TOO FEW SAW IT" with fewer than NEED_WITNESSES within its sight; else, by the ledger's own rule (OmensLedger.peek) with the priest away,
+## "THEY HAVE SEEN THAT" for a held kind (a free priest too: no plate shows for it), and for a sign that would believe or only open, "THE PRIEST
+## EXPLAINS IT AWAY" when a free priest in reach stays free through the cast (a cast that kills or takes him from his crowd leaves him no say),
+## else "ONCE IS WEATHER" for an opener (and "" for a belief). "" if the cast could count for any crowd, or reaches none. A cast whose sign is
+## the death itself (a mark, a doom) has no sight to count and is never "too few". Only reads.
+func why_not(key: String, at: Vector2) -> String:
+	var kind := SignKinds.of(key)
+	if kind == &"" or ledger == null:
+		return ""
+	var sight := _sign_sight(key)
+	var look := maxf(sight, Crowd._cast_radius(key) + (Crowd.DOOM_WITNESS if sight < 0.0 else 0.0))  # a death is seen from near its body
+	var text := ""
+	for i in crowds.size():
+		if ledger.kind_of(i) != &"":
+			continue
+		var saw := _saw(i, at, look)
+		if saw == 0:
+			continue  # none of its people could see it: the ledger would hear nothing
+		var said := ""
+		if sight >= 0.0 and saw < OmensLedger.NEED_WITNESSES:
+			said = FEW_BANNER
+		else:
+			said = _verdict(i, key, kind, at, look)
+		if said == "":
+			return ""
+		if text == "":
+			text = said
+	return text
+
+
+## How far a sign of `key` is seen from (spec 4.1: the power's reach for a loud one, the quiet sign's sight for a quiet one); -1 for a sign that
+## is the death itself.
+static func _sign_sight(key: String) -> float:
+	if WitnessLog.KILL_QUIET.has(key):
+		return -1.0
+	if PowerBook.is_quiet(key):
+		return Suspicion.QUIET_SIGN_SIGHT
+	return float((PowerBook.REACH.get(key, PowerBook.REACH_DEFAULT) as Array)[0])
+
+
+## Crowd `i`'s living people out of doors within `look` of `at`.
+func _saw(i: int, at: Vector2, look: float) -> int:
+	var n := 0
+	for v: Variant in crowds[i]:
+		if _alive(v) and not (v as Person).inside and (v as Person).ground_pos.distance_to(at) <= look:
+			n += 1
+	return n
+
+
+## What the ledger would do with the sign for crowd `i` (4 or more saw it, or it cannot be told), as banner words.
+func _verdict(i: int, key: String, kind: StringName, at: Vector2, look: float) -> String:
+	var how := ledger.peek(i, kind, _clock)
+	if how == &"held_kind":
+		return HELD_BANNER
+	if _priest_explains(i, key, at, look):
+		return EXPLAINED_BANNER
+	return WEATHER_BANNER if how == &"opened" else ""
+
+
+## A priest of crowd `i` is free to explain a sign of `key` at `at` (S5, from the state now) and the cast leaves him free.
+func _priest_explains(i: int, key: String, at: Vector2, look: float) -> bool:
+	var verbs := MissionVerbs.verbs_of(key)
+	var takes := false
+	for v: String in DISABLING:
+		takes = takes or v in verbs
+	for v: Variant in priests[i]:
+		if not _on_guard(v, i):
+			continue
+		var g := (v as Person).ground_pos
+		var n := 0
+		for w: Variant in crowds[i]:
+			if _alive(w) and not (w as Person).inside and (w as Person).ground_pos.distance_to(at) <= look 					and (w as Person).ground_pos.distance_to(g) <= CIRCLE:
+				n += 1
+		if n < OmensLedger.NEED_WITNESSES or _may_kill(key, at, g) or (takes and _cast_reaches(key, at, g)):
+			continue
+		return true
+	return false
 
 
 ## The map's marks (spec 5.1, F5): each crowd's spot -- "?" while it is unconvinced ("?!" for a while after it saw the guard turn on an

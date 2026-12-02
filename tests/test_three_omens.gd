@@ -21,6 +21,8 @@ static func run(t) -> void:
 	_regather(t)
 	_win_first(t)
 	_do_nothing(t)
+	_words(t)
+	_why_not(t)
 	_read_only(t)
 	Person.frame_no = -1
 
@@ -423,6 +425,101 @@ static func _do_nothing(t) -> void:
 
 ## The Global Constraint "Read-only" (Task 2's carried check): why_not() and every read of the director change nothing, with its WitnessLog
 ## attached and an explanation, a coming priest and a regathering under way.
+## The Omens' steps and hint lines: a step for every phase the director can be in, each label inside the plate, every line naming no power
+## (verbs only) and fitting the three-line plate (the three-playstyles rule is test_mission_text's); and the four why-not banners fit too.
+static func _words(t) -> void:
+	var d := OmensDirector.new()
+	var steps := MissionSteps.steps("three_omens")
+	var phases := d.hint_phases()
+	var long := PackedStringArray()
+	for st: Dictionary in steps:
+		if String(st.t).length() > MissionSteps.MAX_LABEL:
+			long.append(String(st.t))
+	t.check(steps.size() == phases.size() and long.is_empty(), "a step for each of the %d phases, labels short (%s)" % [phases.size(), ", ".join(long)])
+	var named := PackedStringArray()
+	var wide := PackedStringArray()
+	var texts: Array[String] = []
+	for ph in phases:
+		var line := MissionHints.line("three_omens", ph)
+		texts.append(line)
+		if line == "" or UiTheme.wrap(line, Hud.HINT_W, UiTheme.TEXT_S).size() > Hud.HINT_LINES:
+			wide.append("'%s'" % ph)
+		for p: Dictionary in PowerBook.POWERS:
+			if line.to_lower().contains(String(p.name).to_lower()):
+				named.append(String(p.name))
+	for st: Dictionary in steps:
+		for p: Dictionary in PowerBook.POWERS:
+			if String(st.t).to_lower().contains(String(p.name).to_lower()):
+				named.append(String(p.name))
+	t.check(wide.is_empty(), "every phase has a hint line that fits the plate (%s)" % ", ".join(wide))
+	t.check(named.is_empty() and MissionVerbs.named_in(texts[0]).size() >= 3, "the lines name verbs and no power (%s)" % ", ".join(named))
+	var banners := [OmensDirector.HELD_BANNER, OmensDirector.EXPLAINED_BANNER, OmensDirector.WEATHER_BANNER, OmensDirector.FEW_BANNER]
+	var fat := PackedStringArray()
+	for b: String in banners:
+		if UiTheme.wrap(b, Hud.HINT_W, UiTheme.TEXT_S).size() > Hud.HINT_LINES:
+			fat.append(b)
+	t.check(fat.is_empty() and OmensDirector.HELD_BANNER == "THEY HAVE SEEN THAT - SHOW THEM SOMETHING NEW"
+		and OmensDirector.WEATHER_BANNER == "ONCE IS WEATHER - SHOW THEM ANOTHER SIGN", "the banners are the spec's and fit the 3-line plate (%s)" % ", ".join(fat))
+
+
+## The why-not banners, each by a real cast heard through the HUD (cast_made, before any witness or ledger result: S9).
+static func _why_not(t) -> void:
+	var all := [OmensDirector.HELD_BANNER, OmensDirector.EXPLAINED_BANNER, OmensDirector.WEATHER_BANNER, OmensDirector.FEW_BANNER]
+	# A free priest in reach: a sign that kills nothing of his and leaves him be is explained away.
+	var s := _world(0)
+	var d := _d(s)
+	var hud := ClarityKit.attach_hud(s)
+	Tier2Kit.cast(s, "madness", d.spots[0])
+	t.check(hud.banners().has(OmensDirector.EXPLAINED_BANNER), "a free priest in reach: THE PRIEST EXPLAINS IT AWAY (%s)" % ", ".join(hud.banners()))
+	ClarityKit.done(s)
+	# A cast that kills the priest counts: nothing is said.
+	s = _world(0)
+	d = _d(s)
+	hud = ClarityKit.attach_hud(s)
+	Tier2Kit.cast(s, "doom", (d.priests[0][0] as Person).ground_pos)
+	var said := false
+	for b: String in all:
+		said = said or hud.banners().has(b)
+	t.check(not said, "a cast that kills his priest could count: no banner (%s)" % ", ".join(hud.banners()))
+	ClarityKit.done(s)
+	# A held kind: another crowd holds it (a free priest too).
+	s = _world(0)
+	d = _d(s)
+	hud = ClarityKit.attach_hud(s)
+	_believe(d, 2, &"death")
+	Tier2Kit.cast(s, "doom", d.spots[0] + Vector2(0.0, -2.0))
+	t.check(hud.banners().has(OmensDirector.HELD_BANNER), "a held kind: THEY HAVE SEEN THAT (%s)" % ", ".join(hud.banners()))
+	ClarityKit.done(s)
+	# No priest free: a natural sign with no opener opens (ONCE IS WEATHER); an unnatural one counts (nothing said).
+	s = _world(0)
+	d = _d(s)
+	hud = ClarityKit.attach_hud(s)
+	(s.crowd as Crowd)._field.kill(d.priests[0][0] as Person, &"doom")
+	Tier2Kit.cast(s, "ember", d.spots[0])
+	t.check(hud.banners().has(OmensDirector.WEATHER_BANNER), "a natural sign alone: ONCE IS WEATHER (%s)" % ", ".join(hud.banners()))
+	var n_before := hud.banners().size()
+	Tier2Kit.cast(s, "madness", d.spots[0])
+	said = false
+	for b: String in all:
+		said = said or hud.banners().slice(n_before).has(b)
+	t.check(not said, "an unnatural sign with no priest free could count: no banner (%s)" % ", ".join(hud.banners()))
+	ClarityKit.done(s)
+	# Too few: a crowd cut to three.
+	s = _world(0)
+	d = _d(s)
+	hud = ClarityKit.attach_hud(s)
+	var crowd: Crowd = s.crowd
+	var k := 0
+	for v: Variant in (d.crowds[0] as Array).duplicate():
+		if _alive(v) and k < OmensDirector.CROWD_SIZE - 3:
+			crowd._field.kill(v as Person, &"doom")
+			k += 1
+	Tier2Kit.cast(s, "madness", d.spots[0])
+	t.check(hud.banners().has(OmensDirector.FEW_BANNER), "three left in sight: TOO FEW SAW IT (%s)" % ", ".join(hud.banners()))
+	t.check(d.why_not("madness", Vector2(40.0, 40.0)) == "", "a cast far from every crowd says nothing")
+	ClarityKit.done(s)
+
+
 static func _read_only(t) -> void:
 	var s := _world(0)
 	var d := _d(s)

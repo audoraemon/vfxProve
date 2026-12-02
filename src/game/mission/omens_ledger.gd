@@ -94,6 +94,18 @@ func _count(e: Dictionary, crowd: int) -> int:
 	return n
 
 
+## What a sign of `kind` at `time` would do for `crowd` with its priest away (what _apply() decides), changing nothing: &"believe", &"held_kind"
+## or &"opened". The why-not banners ask it (OmensDirector.why_not).
+func peek(crowd: int, kind: StringName, time: float) -> StringName:
+	var closes := true
+	if SignKinds.natural(kind):
+		var op: Dictionary = _opener[crowd]
+		closes = not op.is_empty() and op.kind != kind and time - float(op.time) <= PAIR_SECONDS
+	if not closes:
+		return &"opened"
+	return &"held_kind" if _held(kind, crowd) else &"believe"
+
+
 func _held(kind: StringName, except: int) -> bool:
 	for i in _kind.size():
 		if i != except and _kind[i] == kind:

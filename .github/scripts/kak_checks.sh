@@ -5,7 +5,7 @@
 #   kak_checks.sh report DIR   sum every out/*.txt under DIR into the run's summary; exits 1 on a blocking failure
 # G is the Godot binary. Each .txt is "key=value" lines the report reads.
 # Blocking: a suite FAIL that is not a frame-time check, a parse or compile error, a part that printed no result line.
-# Report only: frame-time FAILs (load-sensitive on shared runners) and, while REFS_BLOCK != 1, reference MISMATCH/FLIP.
+# Report only: frame-time FAILs (load-sensitive on shared runners) and outcome FLIPs; reference MISMATCH too unless REFS_BLOCK=1.
 set -u
 G=${G:?G must name the Godot binary}
 mkdir -p out
@@ -108,6 +108,10 @@ report)
   fi
   if [ "$fl" -gt 0 ]; then
     { echo; echo "FLIP lines ($fl):"; echo '```'; grep -h '^flip: ' "$dir"/*/refs_*.txt | cut -d' ' -f2- | head -100; echo '```'; } >> "$S"
+  fi
+  want_s=${SUITE_PARTS:-0}; want_r=${REFS_SHARDS:-0}; n_refs=$(ls "$dir"/*/refs_*.txt 2>/dev/null | grep -v refs_rows | wc -l)
+  if [ "$n_suite" -ne "$want_s" ] || [ "$n_refs" -ne "$want_r" ]; then
+    echo >> "$S"; echo "**Missing results: $n_suite of $want_s suite parts, $n_refs of $want_r reference shards reported (a job timed out, crashed or was cancelled).**" >> "$S"; bad=1
   fi
   exit $bad
   ;;

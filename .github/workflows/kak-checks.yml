@@ -1,0 +1,135 @@
+# Runs KAK's test suite and the headless reference scenarios on GitHub's free Linux runners (the repo is public).
+#   push to feat/staging  -> every landing is checked in the cloud, not on the laptop
+#   push to ci/**         -> for work on this workflow
+#   run by hand           -> any branch
+# Needs no secrets. Helpers: .github/scripts/kak_checks.sh. The run's Summary page has the tables.
+# Blocking: suite FAILs (other than frame-time checks), parse/compile errors, a part or shard that printed no result.
+# Report only: frame-time FAILs and reference MISMATCH/FLIP lines (set REFS_BLOCK to "1" below to make mismatches block).
+name: KAK checks
+
+on:
+  push:
+    branches: [feat/staging, "ci/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kak-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: 4.7.2-stable
+  GODOT_ZIP: Godot_v4.7.2-stable_linux.x86_64.zip
+  # sha512 from the release's SHA512-SUMS.txt (github.com/godotengine/godot/releases/tag/4.7.2-stable)
+  GODOT_SHA512: 9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65
+  G: ${{ github.workspace }}/../godot/godot
+  REFS_BLOCK: "0"
+  SUITE_PARTS: "12"
+  REFS_SHARDS: "8"
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      key: ${{ steps.key.outputs.key }}
+    steps:
+      - uses: actions/checkout@v4
+      - &godot
+        name: Godot ${{ env.GODOT_VERSION }}
+        run: |
+          mkdir -p ../godot && cd ../godot
+          curl -fsSL -o godot.zip "https://github.com/godotengine/godot/releases/download/$GODOT_VERSION/$GODOT_ZIP"
+          echo "$GODOT_SHA512  godot.zip" | sha512sum -c -
+          unzip -q godot.zip && mv Godot_v*_linux.x86_64 godot && chmod +x godot && rm godot.zip
+          ./godot --headless --version
+      - id: key
+        run: echo "key=kak-import-${GODOT_VERSION}-$(git rev-parse HEAD^{tree})" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        id: cache
+        with:
+          path: .godot
+          key: ${{ steps.key.outputs.key }}
+          restore-keys: kak-import-${{ env.GODOT_VERSION }}-
+      - name: Import
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          start=$(date +%s)
+          timeout 1500 "$G" --headless --path . --import > import.log 2>&1 || true
+          echo "import took $(( $(date +%s) - start )) s"; tail -20 import.log
+          grep -a -E 'Parse Error|Compile Error' import.log | head -20 || true
+          test -f .godot/global_script_class_cache.cfg
+      - uses: actions/cache/save@v4
+        if: steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: .godot
+          key: ${{ steps.key.outputs.key }}
+
+  suite:
+    needs: import
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+    steps:
+      - uses: actions/checkout@v4
+      - *godot
+      - uses: actions/cache/restore@v4
+        with:
+          path: .godot
+          key: ${{ needs.import.outputs.key }}
+          fail-on-cache-miss: true
+      - name: Suite part ${{ matrix.part }}/${{ env.SUITE_PARTS }}
+        run: bash .github/scripts/kak_checks.sh suite ${{ matrix.part }} "$SUITE_PARTS"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: suite-${{ matrix.part }}
+          path: out/
+          retention-days: 14
+
+  refs:
+    needs: import
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@v4
+      - *godot
+      - uses: actions/cache/restore@v4
+        with:
+          path: .godot
+          key: ${{ needs.import.outputs.key }}
+          fail-on-cache-miss: true
+      - name: References shard ${{ matrix.shard }}/${{ env.REFS_SHARDS }}
+        run: bash .github/scripts/kak_checks.sh refs ${{ matrix.shard }} "$REFS_SHARDS"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: refs-${{ matrix.shard }}
+          path: out/
+          retention-days: 14
+
+  report:
+    needs: [suite, refs]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github
+      - uses: actions/download-artifact@v4
+        with:
+          path: results
+      - name: Summary
+        env:
+          G: unused
+        run: bash .github/scripts/kak_checks.sh report results

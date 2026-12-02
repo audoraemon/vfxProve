@@ -714,10 +714,10 @@ func _on_killed(e: DummyEnemy, kind: StringName) -> void:
 	_falls.append(e.ground_pos)
 
 
-## The deaths judged (v0.11 M5, plan decision 195): at each fall a Faithful not held within Crowd.DOOM_WITNESS runs to the Temple.
+## The deaths judged (v0.11 M5, plan decision 195): at each fall a Faithful not held within Crowd.day_witness() runs to the Temple.
 func _judge_falls() -> void:
 	for at in _falls:
-		var seer := faithful_seeing(at, Crowd.DOOM_WITNESS)
+		var seer := faithful_seeing(at, Crowd.day_witness())
 		if seer != null:
 			_report(seer, temple_door)
 	_falls.clear()

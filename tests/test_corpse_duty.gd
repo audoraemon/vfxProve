@@ -209,9 +209,9 @@ static func _pale_keeps_ledger(t) -> void:
 	DM._done(dm)
 
 
-## A body 3.5 off a standing beat pair is noticed after one tick; one 4.5 off is not.
+## A body 2.6 off a standing beat pair is noticed after one tick (CORPSE_NOTICE x the day's 0.75 is 3.0); one 4.5 off is not.
 static func _notice(t) -> void:
-	t.check(_noticed(3.5) == 1, "a mob kill 3.5 from a beat pair: one corpse job")
+	t.check(_noticed(2.6) == 1, "a mob kill 2.6 from a beat pair: one corpse job")
 	t.check(_noticed(4.5) == 0, "one 4.5 away: none")
 
 
@@ -258,7 +258,7 @@ static func _crew_pair_only(t) -> void:
 	var other := _pair(crowd, 1)
 	for i in other.size():
 		other[i].ground_pos = pair[0].ground_pos + Vector2(0.4 + 0.2 * float(i), 0.3)
-	_kill(made, _far(pair, 3.5))
+	_kill(made, _far(pair, 2.6))
 	_run_for(crowd, 1.2)
 	var jobs := _live(crowd)
 	t.check(jobs.size() == 1 and jobs[0].crew.size() == 2, "one body, two pairs in sight: one job with two men")
@@ -290,7 +290,7 @@ static func _keep_one(t) -> void:
 			third = _pair(crowd, 1)[0]
 		crowd.mission_holds.append(func(p: Person) -> bool:
 			return p.soldier and p != pair[0] and p != pair[1] and p != third)
-		_kill(made, _far(pair, 3.5))
+		_kill(made, _far(pair, 2.6))
 		_run_for(crowd, 1.2)
 		var jobs := _live(crowd)
 		var crew := jobs[0].crew.size() if not jobs.is_empty() else -1
@@ -307,7 +307,7 @@ static func _mission_man_never(t) -> void:
 	var crowd: Crowd = made[0]
 	var pair := _pair(crowd)
 	crowd.mission_holds.append(func(p: Person) -> bool: return p == pair[1])
-	_kill(made, _far(pair, 3.5))
+	_kill(made, _far(pair, 2.6))
 	_run_for(crowd, 1.2)
 	t.check(_live(crowd).is_empty() and not crowd.guard_jobs.on_job(pair[0]), "one of the pair held by a hook: no job")
 	_done(made)
@@ -318,7 +318,7 @@ static func _inspect_four(t) -> void:
 	var made := _world()
 	var crowd: Crowd = made[0]
 	var pair := _pair(crowd)
-	var rem := _kill(made, _far(pair, 3.5))
+	var rem := _kill(made, _far(pair, 2.6))
 	var banners := _banners(crowd)
 	var job := _until_job(crowd)
 	t.check(job != null and job.data.phase == CorpseDuty.WALK, "the pair is sent: phase WALK")
@@ -351,7 +351,7 @@ static func _found_tag(t) -> void:
 	var made := _world()
 	var crowd: Crowd = made[0]
 	var pair := _pair(crowd)
-	_kill(made, _far(pair, 3.5))
+	_kill(made, _far(pair, 2.6))
 	var banners := _banners(crowd)
 	var job := _until_job(crowd)
 	if job == null:
@@ -383,7 +383,7 @@ static func _incident_and_alarm(t) -> void:
 	var crowd: Crowd = made[0]
 	var pair := _pair(crowd)
 	crowd.hush(0.3)
-	var rem := _kill(made, _far(pair, 3.5))
+	var rem := _kill(made, _far(pair, 2.6))
 	t.check(rem != null and not rem.counted, "(a hushed kill is not counted)")
 	var banners := _banners(crowd)
 	var job := _until_job(crowd)
@@ -412,7 +412,7 @@ static func _counted_no_alarm(t) -> void:
 	var made := _world()
 	var crowd: Crowd = made[0]
 	var pair := _pair(crowd)
-	var rem := _kill(made, _far(pair, 3.5))
+	var rem := _kill(made, _far(pair, 2.6))
 	t.check(rem != null and rem.counted, "(a seen mob kill is counted)")
 	var banners := _banners(crowd)
 	var job := _until_job(crowd)
@@ -476,7 +476,7 @@ static func _lift_takes(t) -> void:
 	var made := _world()
 	var crowd: Crowd = made[0]
 	var pair := _pair(crowd)
-	var rem := _kill(made, _far(pair, 3.5))
+	var rem := _kill(made, _far(pair, 2.6))
 	var at := rem.pos
 	var banners := _banners(crowd)
 	var job := _until_job(crowd)
@@ -515,7 +515,7 @@ static func _held_inspector_drops(t) -> void:
 	var made := _world()
 	var crowd: Crowd = made[0]
 	var pair := _pair(crowd)
-	var rem := _kill(made, _far(pair, 3.5))
+	var rem := _kill(made, _far(pair, 2.6))
 	var banners := _banners(crowd)
 	var job := _until_job(crowd)
 	if job == null:
@@ -540,7 +540,7 @@ static func _held_carrier_drops_body(t) -> void:
 	var made := _world()
 	var crowd: Crowd = made[0]
 	var pair := _pair(crowd)
-	var rem := _kill(made, _far(pair, 3.5))
+	var rem := _kill(made, _far(pair, 2.6))
 	var banners := _banners(crowd)
 	var job := _until_job(crowd)
 	if job == null:
@@ -567,7 +567,7 @@ static func _pulled_by_guard(t) -> void:
 	var made := _world()
 	var crowd: Crowd = made[0]
 	var pair := _pair(crowd)
-	_kill(made, _far(pair, 3.5))
+	_kill(made, _far(pair, 2.6))
 	var banners := _banners(crowd)
 	var job := _until_job(crowd)
 	if job == null:
@@ -587,7 +587,7 @@ static func _pulled_by_guard(t) -> void:
 	var made2 := _world()
 	var crowd2: Crowd = made2[0]
 	var pair2 := _pair(crowd2)
-	_kill(made2, _far(pair2, 3.5))
+	_kill(made2, _far(pair2, 2.6))
 	var banners2 := _banners(crowd2)
 	var job2 := _until_job(crowd2)
 	if job2 == null:
@@ -606,7 +606,7 @@ static func _lapse_ends(t) -> void:
 	var made := _world()
 	var crowd: Crowd = made[0]
 	var pair := _pair(crowd)
-	_kill(made, _far(pair, 3.5))
+	_kill(made, _far(pair, 2.6))
 	var banners := _banners(crowd)
 	var job := _until_job(crowd)
 	if job == null:
@@ -631,9 +631,9 @@ static func _capital_corpse(t) -> void:
 	var pair := _pair(crowd)
 	var banners := _banners(crowd)
 	var made := [crowd, b.env, b.world, b.field]
-	var rem := _kill(made, _far(pair, 3.5))
+	var rem := _kill(made, _far(pair, 2.6))
 	var job := _until_job(crowd)
-	t.check(rem != null and job != null, "Capital: a body 3.5 from a beat pair is noticed")
+	t.check(rem != null and job != null, "Capital: a body 2.6 from a beat pair is noticed")
 	if job != null:
 		_arrive_now(job)
 		var frames := 0
@@ -661,7 +661,7 @@ static func _reported_once(t) -> void:
 	var made := _world()
 	var crowd: Crowd = made[0]
 	var pair := _pair(crowd)
-	var rem := _kill(made, _far(pair, 3.5))
+	var rem := _kill(made, _far(pair, 2.6))
 	var banners := _banners(crowd)
 	var job := _until_job(crowd)
 	if job == null:
@@ -695,7 +695,7 @@ static func _silent_find(t) -> void:
 		var made := _world()
 		var crowd: Crowd = made[0]
 		var pair := _pair(crowd)
-		var rem := _kill(made, _far(pair, 3.5))
+		var rem := _kill(made, _far(pair, 2.6))
 		var banners := _banners(crowd)
 		var job := _until_job(crowd)
 		if job == null:
@@ -722,7 +722,7 @@ static func _open_job_lets_go(t) -> void:
 	var crowd: Crowd = made[0]
 	var pair := _pair(crowd)
 	crowd.mission_holds.append(func(p: Person) -> bool: return p.soldier and p != pair[0] and p != pair[1])
-	_kill(made, _far(pair, 3.5))
+	_kill(made, _far(pair, 2.6))
 	_run_for(crowd, 1.2)
 	t.check(_live(crowd).size() == 1 and _live(crowd)[0].crew.is_empty(), "(the job waits open: the pair is the group's only free men)")
 	var gone := pair[1]
@@ -737,7 +737,7 @@ static func _taken_before_lift(t) -> void:
 	var made := _world()
 	var crowd: Crowd = made[0]
 	var pair := _pair(crowd)
-	var rem := _kill(made, _far(pair, 3.5))
+	var rem := _kill(made, _far(pair, 2.6))
 	var banners := _banners(crowd)
 	var job := _until_job(crowd)
 	if job == null:
@@ -755,7 +755,7 @@ static func _countdown_walk(t) -> void:
 	var made := _world()
 	var crowd: Crowd = made[0]
 	var pair := _pair(crowd)
-	_kill(made, _far(pair, 3.5))
+	_kill(made, _far(pair, 2.6))
 	var job := _until_job(crowd)
 	if job == null:
 		t.check(false, "a job")
@@ -781,7 +781,7 @@ static func _corps_pair_none(t) -> void:
 	var crowd: Crowd = made[0]
 	var pair := _pair(crowd)
 	pair[1].corps = Person.Corps.ESCORT
-	_kill(made, _far(pair, 3.5))
+	_kill(made, _far(pair, 2.6))
 	_run_for(crowd, 1.2)
 	t.check(_live(crowd).is_empty(), "a beat with a corps man in it: no corpse job")
 	_done(made)

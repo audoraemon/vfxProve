@@ -82,13 +82,14 @@ func left() -> float:
 	return maxf(lv_countdown - t, 0.0)
 
 
-## This cast's numbers at its ability level (the consts at level 1).
+## This cast's numbers at its ability level (the consts at level 1). The circle is the level's RADIUS times the share of it the aim's
+## mouse wheel sized it to (extra "area", Targeting.wheel_area(); whole when not given).
 var lv_radius := RADIUS
 var lv_countdown := COUNTDOWN
 
 
 func _build() -> void:
-	lv_radius = float(PowerBook.stat(extra, "sealed", "RADIUS", RADIUS))
+	lv_radius = float(PowerBook.stat(extra, "sealed", "RADIUS", RADIUS)) * float(extra.get("area", 1.0))
 	lv_countdown = float(PowerBook.stat(extra, "sealed", "COUNTDOWN", COUNTDOWN))
 	_twist = PowerBook.twist_at(extra, "sealed")
 	duration = lv_countdown + BURN

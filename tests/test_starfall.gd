@@ -571,7 +571,7 @@ static func _out_relay(t) -> void:
 			break
 	m.ground_pos = at
 	_clear_round(s, at, [m, witness])
-	witness.ground_pos = Vector2(2.7, 17.0)
+	witness.ground_pos = Vector2(2.7, 16.85)
 	t.check(Walls.outside(witness.ground_pos) and not Walls.outside(m.ground_pos), "the messenger is inside, his only witness outside")
 	(s.field as EnemyField).kill(m, &"doom", at)
 	_run(s, DT * 2.0)

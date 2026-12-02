@@ -686,9 +686,11 @@ static func _released_hook(t) -> void:
 	if marshal == null:
 		C._done(made)
 		return
-	C._place(marshal, _mouth(gate) + Vector2(0.4, 0.0))
-	marshal.mind = Person.Mind.POST
 	var spots := crowd.queue_spots(gate)
+	# He stands by the gate's mouth on the side of the queue's first spot: the front of the fan lies within his sight (WATCH_SIGHT x
+	# the day's 0.75), wherever the fan's edge reaches.
+	C._place(marshal, _mouth(gate) + (spots[0] - _mouth(gate)).normalized() * 0.4)
+	marshal.mind = Person.Mind.POST
 	var p: Person = crowd.citizens[1]
 	p.inside = false
 	p.mind = Person.Mind.FLEE
@@ -696,7 +698,7 @@ static func _released_hook(t) -> void:
 	p.statuses[&"guise"] = 60.0
 	crowd._gate_next.erase(gate)
 	crowd._gates()
-	t.check(p.passing_gate == gate and not p.guised(), "released at a checked gate, the guised one is seen through")
+	t.check(p.passing_gate == gate and not p.guised(), "released at a checked gate, the guised one is seen through (%.2f from the marshal)" % p.ground_pos.distance_to(marshal.ground_pos))
 	t.near(float(crowd._gate_next[gate]) - crowd._clock, Crowd.GATE_INTERVAL / crowd.marshals.speed_at(_mouth(gate)), 0.001, "and the gate's clock is its own")
 	C._done(made)
 

@@ -1339,7 +1339,7 @@ static func _blows(t) -> void:
 	Kit.arrive(bystander, rear.ground_pos + Vector2(0.4, 0.0))
 	var crowded := HUNT._blow(d, crowd, 0, rear.ground_pos, SilentDoom.RADIUS)
 	t.check(int(crowded.other) == 1, "a bystander in the blow's reach is counted (others %d)" % int(crowded.other))
-	Kit.arrive(bystander, rear.ground_pos + Vector2(1.6, 0.0))
+	Kit.arrive(bystander, rear.ground_pos + Vector2(1.3, 0.0))
 	var watched := HUNT._blow(d, crowd, 0, rear.ground_pos, SilentDoom.RADIUS)
 	t.check(int(watched.other) == 0 and int(watched.seen) == 1, "and one beyond it but within sight sees the fall (seen %d)" % int(watched.seen))
 	Kit.done(s)

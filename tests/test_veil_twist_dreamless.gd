@@ -146,10 +146,14 @@ static func _one_finder(t, made: Array) -> void:
 	var ctx: FxContext = made[5]
 	var at := _fresh(made)
 	var fx := _sat(crowd, ctx, at, [Vector2(0.3, 0.0), Vector2(0.0, 0.4)])
-	var w := EV._put(crowd, at + Vector2(1.2, 0.4))
+	# W between the two where they sat (against a wall, maybe): within the day's witness reach (1.5) of both.
+	var s0: Person = fx._sat[0]
+	var s1: Person = fx._sat[1]
+	var w := EV._put(crowd, (s0.ground_pos + s1.ground_pos) * 0.5 + Vector2(0.0, 0.15))
 	_find(crowd, fx)
 	t.check(fx.finders == 1 and fx.taken == 2 and w.is_deep_asleep() and PaleEye.of(crowd).record.size() == 1,
-		"two sitters, one W: W rests once (%d finders), both sitters taken" % fx.finders)
+		"two sitters, one W: W rests once (%d finders), both sitters taken (W %.2f and %.2f from them)" % [fx.finders,
+		w.ground_pos.distance_to(s0.ground_pos), w.ground_pos.distance_to(s1.ground_pos)])
 	fx.end_now()
 	fx.free()
 

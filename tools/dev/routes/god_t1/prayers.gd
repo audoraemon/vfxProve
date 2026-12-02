@@ -720,7 +720,7 @@ static func act_decree(bc, ctx: Dictionary) -> String:
 			if GodT1.road_ahead(o, NoLeaveFx.T_SEAL).distance_to(at) <= NoLeaveFx.RADIUS - CELL_IN * 2.0:
 				group.append(o)
 		var cell := _cell_on(ctx, group)
-		if cell.is_empty() or int(cell.doomed) > DOOMED_OK or group.size() + int(cell.doomed) > GodT1.deaths_left(ctx.crowd, cell.at) \
+		if cell.is_empty() or int(cell.doomed) > DOOMED_OK or group.size() + int(cell.doomed) > _deaths_left(ctx.crowd, cell.at) \
 				or not _town_bears(ctx.crowd):
 			continue
 		if best.is_empty() or group.size() - int(cell.doomed) > (best.group as Array).size() - int(best.doomed):
@@ -729,6 +729,17 @@ static func act_decree(bc, ctx: Dictionary) -> String:
 		ctx.memo["plast"] = _t(ctx)
 		return "leaving is prohibited round %d Faithful (%d others by them): the breath follows" % [(best.group as Array).size(), int(best.doomed)]
 	return ""
+
+
+## GodT1.deaths_left(), and past Local Emergency none in a district not yet in emergency: two districts in emergency are a City
+## Emergency, a town in one knows (Crowd._on_stage()) and its bellkeeper runs, and one cast's deaths and the falls of those fleeing them
+## can fill a district's events at once (seven from one Faithful taken, seed 2). Only reads.
+static func _deaths_left(crowd: Crowd, at: Vector2) -> int:
+	var alarms: AlarmManager = crowd.alarms
+	if alarms.stage < AlarmManager.Stage.LOCAL_EMERGENCY:
+		return GodT1.deaths_left(crowd, at)
+	var here := int(alarms._events.get(AlarmManager.district_of(at), 0))
+	return 1 << 20 if here >= AlarmManager.LOCAL_EVENTS else 0
 
 
 ## The cell and the breath are kept for a report while a crit with a line at the door (or one by it) is this near: their cooldown and a few seconds.

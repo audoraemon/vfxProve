@@ -8,6 +8,7 @@ const AT := Vector2(0.8, 2.0)
 
 static func run(t) -> void:
 	_signs(t)
+	_calm_rules(t)
 	_sight(t)
 	_once_per_cast(t)
 	_ways_to_know(t)
@@ -83,17 +84,45 @@ static func _value_after(key: String, d: float, scale := 1.0) -> float:
 	return v
 
 
+## Suspicion Calm (2026-11-29): the level sizes the sign; an unnatural power only heard is a strange noise, not proof.
+static func _calm_rules(t) -> void:
+	var s := _world()
+	var crowd: Crowd = s.crowd
+	_stand(crowd.citizens[0], AT + Vector2(3.0, 0.0))
+	crowd.on_cast(AT, Vector2.ZERO, 0.0, "smite", 5)
+	_run(crowd, PowerBook.impact("smite") + 0.2)
+	t.near(crowd.suspicion.value, 30.0, 0.01, "a level 5 Smite seen adds 30 (size 1.5)")
+	_done(s)
+
+	s = _world()
+	crowd = s.crowd
+	_stand(crowd.citizens[0], AT + Vector2(7.5, 0.0))
+	var seen := _cast(crowd, "heaven")
+	t.check(not crowd.suspicion.known, "Heaven Splitter heard at 7.5 (sight 6, earshot 9): the town does not know")
+	t.near(crowd.suspicion.value, 11.25, 0.01, "a strange noise: 30 x 0.75 x 0.5 = 11.25")
+	t.check(seen.size() == 1 and seen[0][1] == Suspicion.NOISE, "the witness heard a noise")
+	_done(s)
+
+	s = _world()
+	crowd = s.crowd
+	_stand(crowd.citizens[0], AT + Vector2(4.0, 0.0))
+	_cast(crowd, "heaven")
+	t.check(crowd.suspicion.known, "Heaven Splitter seen at 4: the town knows at once, as before")
+	_done(s)
+
+
 static func _signs(t) -> void:
 	var s := _world()
 	var crowd: Crowd = s.crowd
 	var c := _stand(crowd.citizens[0], AT + Vector2(3.0, 0.0))
 	var seen := _cast(crowd, "smite")
-	t.near(crowd.suspicion.value, 20.0, 0.01, "a Smite seen 3 units away adds 20")
+	t.near(crowd.suspicion.value, 15.0, 0.01, "a Smite (level 1, size 0.75) seen 3 units away adds 15")
 	t.check(seen.size() == 1 and seen[0][0] == c and seen[0][1] == &"lightning" and seen[0][2] == &"calm" and seen[0][3] == &"calm",
 		"sign_seen once, with the witness, calm before and after (%d)" % seen.size())
 	_done(s)
 
-	t.near(_value_after("smite", 6.0), 0.0, 0.01, "nobody within 5 units: no sign")
+	t.near(_value_after("smite", 6.0), 7.5, 0.01, "nobody within 5 units sees it, but a man at 6 hears it (earshot 9): half, 7.5")
+	t.near(_value_after("smite", 10.0), 0.0, 0.01, "nobody within earshot (9 units): no sign")
 	t.near(_value_after("smite", 0.0), 0.0, 0.01, "a lone man on the point is the victim, no witness")
 
 	s = _world()
@@ -101,7 +130,7 @@ static func _signs(t) -> void:
 	_stand(crowd.citizens[0], AT)
 	_stand(crowd.citizens[1], AT + Vector2(3.0, 0.0))
 	_cast(crowd, "smite")
-	t.near(crowd.suspicion.value, 20.0, 0.01, "a second man 3 units away saw the strike on the first")
+	t.near(crowd.suspicion.value, 15.0, 0.01, "a second man 3 units away saw the strike on the first")
 	_done(s)
 
 	s = _world()
@@ -124,7 +153,7 @@ static func _signs(t) -> void:
 	crowd = s.crowd
 	_stand(crowd.soldiers[0], AT + Vector2(3.0, 0.0))
 	_cast(crowd, "smite")
-	t.near(crowd.suspicion.value, 20.0, 0.01, "a soldier at 3 units is a witness")
+	t.near(crowd.suspicion.value, 15.0, 0.01, "a soldier at 3 units is a witness")
 	_done(s)
 
 	s = _world()
@@ -156,14 +185,14 @@ static func _signs(t) -> void:
 	t.check(not crowd.suspicion.known, "Dragonfire unwitnessed: it does not")
 	_done(s)
 
-	t.near(_value_after("ember", 4.0), 20.0, 0.01, "Ember seen at 4 units adds 20")
+	t.near(_value_after("ember", 4.0), 15.0, 0.01, "Ember (level 1) seen at 4 units adds 15")
 	t.near(_value_after("ember", 6.0), 0.0, 0.01, "Ember seen from 6 units is not seen")
 	t.near(_value_after("whisper", 2.0), 0.0, 0.01, "a quiet power with no look proves nothing")
 
 
 static func _sight(t) -> void:
-	t.near(_value_after("smite", 4.0, 0.6), 0.0, 0.01, "at night (sight 0.6) 4 units is too far")
-	t.near(_value_after("smite", 2.5, 0.6), 20.0, 0.01, "at night (sight 0.6) 2.5 units is seen")
+	t.near(_value_after("smite", 4.0, 0.6), 7.5, 0.01, "at night (sight 0.6) 4 units is too far to see, but it is heard (the night does not shorten earshot)")
+	t.near(_value_after("smite", 2.5, 0.6), 15.0, 0.01, "at night (sight 0.6) 2.5 units is seen")
 
 
 static func _once_per_cast(t) -> void:
@@ -177,7 +206,7 @@ static func _once_per_cast(t) -> void:
 	crowd.on_cast(AT, Vector2(1.0, 0.0), float(Targeting.AREAS.tsunami.length), "tsunami")
 	_run(crowd, PowerBook.impact("tsunami") + 0.2)
 	t.check(seen.size() == 1, "a Tsunami along a lane past three witnesses is one sign (%d)" % seen.size())
-	t.near(crowd.suspicion.value, 30.0, 0.01, "worth the flood's 30")
+	t.near(crowd.suspicion.value, 22.5, 0.01, "worth the flood's 30 at level 1 (x 0.75)")
 	_done(s)
 
 	s = _world()
@@ -188,7 +217,7 @@ static func _once_per_cast(t) -> void:
 	t.near(crowd.suspicion.value, 0.0, 0.01, "Crowd.fright() of kind lightning (Wrath of the Sky's bolts) is no sign")
 	_done(s)
 
-	t.near(_value_after("smite", 3.0), 20.0, 0.01, "a cast is one sign; a follow-up click (Rules.recast) never reaches on_cast()")
+	t.near(_value_after("smite", 3.0), 15.0, 0.01, "a cast is one sign; a follow-up click (Rules.recast) never reaches on_cast()")
 
 
 static func _ways_to_know(t) -> void:
@@ -322,7 +351,7 @@ static func _keeper(t) -> void:
 
 	s = _world()
 	crowd = s.crowd
-	_stand(crowd.citizens[8], at + Vector2(2.0, 0.0))
+	_stand(crowd.citizens[8], at + Vector2(1.4, 0.0))
 	_deaths(s, &"doom", 4, at)
 	crowd._settle_doom()
 	t.check(crowd.alarms.stage >= AlarmManager.Stage.LOCAL_EMERGENCY and crowd.bell.state != BellNetwork.State.IDLE,

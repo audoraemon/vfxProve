@@ -63,6 +63,12 @@ func tags() -> Array[MapTag]:
 	return out
 
 
+## The people this trait set apart (a worker, a preacher): every act's director reserves them, so none gathers or appoints them.
+func people() -> Array[Person]:
+	var out: Array[Person] = []
+	return out
+
+
 ## The night is over or restarted: the trait lets go of what it added to the world (a sound, a particle node).
 func release() -> void:
 	pass

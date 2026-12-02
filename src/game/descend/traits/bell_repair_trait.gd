@@ -149,6 +149,14 @@ func sign_scale(witness: Person, _points: Array[Vector2], _look: StringName, _he
 	return 1.0
 
 
+func people() -> Array[Person]:
+	var out: Array[Person] = []
+	for v: Variant in _workers:
+		if is_instance_valid(v) and (v as Person).is_alive():
+			out.append(v)
+	return out
+
+
 func tags() -> Array[MapTag]:
 	var out: Array[MapTag] = []
 	if _tower.size != Vector2.ZERO:

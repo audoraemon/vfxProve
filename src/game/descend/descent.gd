@@ -97,6 +97,12 @@ func reserve(rules: Rules, director: MissionDirector) -> void:
 			var rng := RandomNumberGenerator.new()
 			rng.seed = wish_seed ^ TraitBook.SALT ^ hash(tr.def.id)
 			tr.setup(rules.crowd(), rules.town(), director, rng)
+	if director != null:
+		# Every act's director (ruling R13): the traits' people are no one's to gather or appoint.
+		for tr in traits:
+			for p in tr.people():
+				if not director.reserved.has(p):
+					director.reserved.append(p)
 
 
 ## An act begins (Mission._build_act(), once its director is set up): its Rules step this night and pass its casts to the

@@ -12,6 +12,7 @@ static func run(t) -> void:
 	_bell_witness(t)
 	_dry_wind(t)
 	await _dry_wind_night(t)
+	await _reserved(t)
 
 
 static func _def(id: String) -> Array[TraitDef]:
@@ -100,12 +101,11 @@ static func _bell(t) -> void:
 	var bell: BellNetwork = m._crowd.bell
 	t.near(bell.climb, base * 3.0 * m._crowd.climb_scale, 0.0001, "in the night the bell's climb is x3 (%.1f from %.1f)" % [bell.climb, base])
 	t.check(c._workers.size() == BellRepairTrait.WORKERS, "two workers stand at the tower (%d)" % c._workers.size())
-	var reserved: Array[Person] = m._rules.director.reserved if m._rules.director != null else []
 	var clean := true
 	for w: Person in c._workers:
-		clean = clean and not reserved.has(w) and w.watch_far and is_equal_approx(w.watch_sight, BellRepairTrait.SCAFFOLD_SIGHT) \
+		clean = clean and w.watch_far and is_equal_approx(w.watch_sight, BellRepairTrait.SCAFFOLD_SIGHT) \
 			and w.profile != null and not CitizenProfile.is_clergy(w.profile.role) and w != bell.keeper
-	t.check(clean, "each is an unreserved lay citizen, not the keeper, and a far watcher of 6.0")
+	t.check(clean, "each is a lay citizen, not the keeper, and a far watcher of 6.0")
 	var labels := PackedStringArray()
 	for tag in c.tags():
 		labels.append(tag.label)
@@ -340,3 +340,34 @@ static func _dry_wind_night(t) -> void:
 		t.check(fm.fires.is_empty() and fm.patches.is_empty() and fm.doused_out == 0 and fm.burned_down == 0 and c.gain == 0 and c.cost == 0,
 			"120 s with no cast lights nothing (%d fires, %d patches)" % [fm.fires.size(), fm.patches.size()])
 	await _free(t, m)
+
+
+## The workers are reserved in every act's director, so none picks one (ruling R13).
+static func _reserved(t) -> void:
+	for id in ["prisoner", "long_night"]:
+		var m := await _start(t, id, _def("bell_repair"))
+		var c: BellRepairTrait = null
+		if m._descent != null and not m._descent.traits.is_empty():
+			c = m._descent.traits[0] as BellRepairTrait
+		if c == null:
+			t.check(false, "%s carries Bell Under Repair" % id)
+			await _free(t, m)
+			continue
+		var acts := 3 if id == "long_night" else 1
+		for act in acts:
+			if act > 0:
+				m.next_act(PackedStringArray(LOADOUT))
+			var d: MissionDirector = m._rules.director
+			var held := d != null and c.people().size() == 2
+			for w in c.people():
+				held = held and d.reserved.has(w)
+			t.check(held, "%s act %d: both workers are in the director's reserved list" % [id, act + 1])
+			var picked := false
+			var lay: Array[Person] = []
+			var clergy: Array[Person] = []
+			if d != null:
+				d._sort_citizens(clergy, lay)
+			for w in c.people():
+				picked = picked or lay.has(w) or clergy.has(w)
+			t.check(not picked, "%s act %d: a director's sort never offers a worker" % [id, act + 1])
+		await _free(t, m)

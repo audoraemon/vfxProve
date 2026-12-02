@@ -160,6 +160,8 @@ var _keeper_sent := false
 var evac: EvacuationManager
 ## Fires and the citizens fighting them (v0.04 P1); made by setup().
 var fires: FireManager
+## The night's Civilization Traits (Mission sets it; Descent owns them): they scale a sign, a fire, and hear its events.
+var traits: Array[CivTrait] = []
 ## The street piles a fallen building drops (soldier jobs).
 var piles: PileManager
 ## Which ordinary guards are away on a job (fires; piles later), and the hooks by which a mission's director claims soldiers.
@@ -1770,12 +1772,17 @@ func _sign(points: Array[Vector2], sight: float, look: StringName, clear := 0.0,
 		heard = true
 	if witness == null:
 		return
+	var scale := 1.0
+	for tr in traits:
+		scale *= tr.sign_scale(witness, points, look, heard)
+	if scale == 0.0:
+		return  # a trait lets this sign pass: nothing added, nothing remembered, nothing said
 	var before := suspicion.state()
 	if heard:
 		look = Suspicion.NOISE if look == Suspicion.UNNATURAL else look
-		suspicion.sign(look, size * Suspicion.HEARD)
+		suspicion.sign(look, size * Suspicion.HEARD, scale)
 	else:
-		suspicion.sign(look, size)
+		suspicion.sign(look, size, scale)
 	sign_seen.emit(witness, look, before, suspicion.state())
 
 

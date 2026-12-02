@@ -39,6 +39,10 @@ var _heard := false
 ## Seconds the night's earlier acts took (The Long Night), for the time to the main objective.
 var _before := 0.0
 var _crowd: Crowd
+## The Civilization Traits the night carries (spec §5; set_traits()): none below Tier 3, none on a God Night.
+var traits: Array[CivTrait] = []
+## The traits' setup() has run: once a night, in its first reserve().
+var _traits_set := false
 
 
 ## The seed a board night's wishes are drawn from (spec §5.1): the nights played and the mission, so a restart -- or a night
@@ -52,6 +56,15 @@ func setup(p_def: MissionDef, p_seed: int) -> Descent:
 	tier = maxi(p_def.tier, 1)
 	wish_seed = p_seed
 	return self
+
+
+## The night's traits, made fresh from `defs` (Civilization Traits §4): only at Tier 3 and up, whatever is asked.
+func set_traits(defs: Array[TraitDef]) -> void:
+	traits.clear()
+	if tier < TraitBook.TIER:
+		return
+	for d in defs:
+		traits.append(d.make_trait())
 
 
 ## `m` -- the mission, or the act being played -- holds the win (spec §6): a single mission does; a night only in its last act.
@@ -69,6 +82,13 @@ func reserve(rules: Rules, director: MissionDirector) -> void:
 		if director != null:
 			rules.crowd().wish_keepout = director.wish_keepout()
 		hear(rules.crowd(), rules.town(), rules.loadout)
+	if not _traits_set:
+		# Once a night, after the wishes are heard, so every reserved person is known; each trait on its own RNG.
+		_traits_set = true
+		for tr in traits:
+			var rng := RandomNumberGenerator.new()
+			rng.seed = wish_seed ^ TraitBook.SALT ^ hash(tr.def.id)
+			tr.setup(rules.crowd(), rules.town(), director, rng)
 	if director != null:
 		for w in wishes:
 			for p in w.people():
@@ -90,8 +110,9 @@ func attach(rules: Rules, director: MissionDirector) -> void:
 	if tier >= TierBook.GAZE_TIER and director != null and (director.gaze == null or director.gaze == gaze):
 		if gaze == null:
 			gaze = TierGaze.new()
-			_crowd._field.enemy_killed.connect(_on_killed)
 		director.gaze = gaze
+	if (gaze != null or not traits.is_empty()) and not _crowd._field.enemy_killed.is_connected(_on_killed):
+		_crowd._field.enemy_killed.connect(_on_killed)
 
 
 ## The town prays (spec §5.1): TierBook.wishes(tier) wishes drawn with the night's seed, filtered by the mission's tags and by
@@ -115,6 +136,8 @@ func next_act(rules: Rules) -> void:
 func step(rules: Rules, delta: float) -> void:
 	if gaze is TierGaze and _crowd != null:
 		gaze.judge_deaths(_crowd)
+	for tr in traits:
+		tr.step(rules, delta)
 	for w in wishes:
 		if w.status != Objective.Status.PENDING:
 			continue
@@ -127,12 +150,16 @@ func step(rules: Rules, delta: float) -> void:
 				rules.banner.emit(FAILED_BANNER)
 
 
-func _on_killed(e: DummyEnemy, _kind: StringName) -> void:
+func _on_killed(e: DummyEnemy, kind: StringName) -> void:
 	if gaze != null:
 		gaze.note_death(e.ground_pos)
+	for tr in traits:
+		tr.on_killed(e, kind)
 
 
 func _on_cast(_slot: int, key: String, at: Vector2) -> void:
+	for tr in traits:
+		tr.on_cast(key, at)
 	for w in wishes:
 		if w.status == Objective.Status.PENDING:
 			w.on_cast(key, at)

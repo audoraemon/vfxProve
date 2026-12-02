@@ -260,6 +260,7 @@ extends SceneTree
 ##          escapes, and the Procession's end line counts the looks with no soldier, and nobody, within the witness
 ##          distance.
 ## --difficulty=<tier> plays any scenario at that tier (default Organized; rite, engineers and boats: Prepared).
+## --traits=<id>[,<id>] (Civilization Traits) forces those traits on a Tier 3+ board night; it needs --board (else it prints an error and quits).
 ## --route=b (v0.11.1, spec §7) plays a board mission's second route: it drafts RouteBook.loadout_b() and plays the scenario's B policy
 ##   (tools/dev/routes/tier<N>_b.gd: act_<scenario>(bc, ctx) and state_<scenario>(bc, ctx) through _scripted(); hit-stop is off for every
 ##   scenario; --board plays the board version, as for the ★ missions. `--scenario=feast --path=festival|procession --board` plays the
@@ -703,6 +704,14 @@ func _run() -> void:
 		mission.levels = at
 	if god_type != "":
 		mission.might_tier = god_tier  # the Might gauge's bots pay: the tier's Divine Power as the gauge, only with --god
+	var traits_arg := Battlefield.arg_value(args, "--traits")
+	if traits_arg != "":
+		# Civilization Traits (step 1): force these trait ids on the board night; only a board night (Tier 3+) carries any.
+		if not "--board" in args:
+			print("BEHAVIOUR refused --traits=%s needs --board (traits are for board nights)" % traits_arg)
+			quit(1)
+			return
+		mission.traits_mode = traits_arg
 	mission.start(powers, int(seed_arg) if seed_arg != "" else SEED)
 	if mission.refused != "":
 		# v0.12 C6: a mission the town cannot host is not run; gate.sh reads this line as a FAIL.

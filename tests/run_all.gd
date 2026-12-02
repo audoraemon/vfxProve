@@ -371,6 +371,7 @@ const SUITES := [
 	"res://tests/test_might_night.gd",
 	"res://tests/test_might_route.gd",
 	"res://tests/test_civ_traits.gd",
+	"res://tests/test_civ_traits_wiring.gd",
 	"res://tests/test_god_draft_switch.gd",
 	"res://tests/test_ability_bar.gd",
 	"res://tests/test_god_night.gd",

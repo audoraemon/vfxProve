@@ -1,0 +1,295 @@
+extends RefCounted
+## Civilization Traits step 1, Task 2: the hooks through Descent, Mission, Crowd, Suspicion and FireManager. A counting trait
+## stands in for the real ones. "No traits changes nothing" is proved by the refs rows digest | crowd_check | calm (recorded
+## checksums), which this task's change must leave where they were.
+
+const AT := Vector2(0.8, 2.0)
+const LOADOUT := ["heaven", "tsunami", "cinder", "nova"]
+
+
+## Counts every hook it is called through, and bends the profile's bell climb.
+class Counter extends CivTrait:
+	var applied := 0
+	var set_up := 0
+	var steps := 0
+	var casts := 0
+	var kills := 0
+	var fires: Array[StringName] = []
+	var scale := 1.0
+	var mood := &""
+	var fire := {"spread": 1.0, "grow": 1.0, "reach": 1.0, "patch": 1.0}
+
+	func apply_profile(profile: ResponseProfile) -> void:
+		applied += 1
+		profile.bell_climb = 99.0
+
+	func setup(_c: Crowd, _t: Town, _d: MissionDirector, _r: RandomNumberGenerator) -> void:
+		set_up += 1
+
+	func step(_rules: Rules, _delta: float) -> void:
+		steps += 1
+
+	func on_cast(_key: String, _at: Vector2) -> void:
+		casts += 1
+
+	func on_killed(_e: DummyEnemy, _kind: StringName) -> void:
+		kills += 1
+
+	func on_fire(event: StringName, _s: Structure) -> void:
+		fires.append(event)
+
+	func sign_scale(_w: Person, _p: Array[Vector2], _l: StringName, _h: bool) -> float:
+		return scale
+
+	func fire_scale() -> Dictionary:
+		return fire
+
+	func music_mood() -> StringName:
+		return mood
+
+
+static func _def() -> TraitDef:
+	return TraitDef.make("counter", "Counter", &"crowd", Counter, "", "")
+
+
+static func run(t) -> void:
+	await _hooks_called(t)
+	await _long_night(t)
+	await _off_tiers(t)
+	_sign_scale(t)
+	_fire_hooks(t)
+	await _mood(t)
+
+
+## A board night of `id` in Aldermere, started as Game starts one; `mode` is traits_mode, `forced` the defs to carry.
+static func _start(t, id: String, mode := "none", forced: Array[TraitDef] = [], god_night := false) -> Mission:
+	City.use(&"aldermere")
+	var m: Mission = load("res://scenes/mission.tscn").instantiate()
+	m.autostart = false
+	m.mission_id = id
+	m.board = true
+	m.wish_seed = Descent.seed_for(0, id)
+	m.traits_mode = mode
+	m.forced_trait_defs = forced
+	m.god_night = god_night
+	t.root.add_child(m)
+	if not m.is_prewarmed:
+		await m.prewarmed
+	m.start(PackedStringArray(LOADOUT), 7)
+	return m
+
+
+static func _free(t, m: Mission) -> void:
+	m.queue_free()
+	await t.process_frame
+
+
+static func _counter(m: Mission) -> Counter:
+	if m._descent == null or m._descent.traits.is_empty():
+		return null
+	return m._descent.traits[0] as Counter
+
+
+static func _hooks_called(t) -> void:
+	var m := await _start(t, "prisoner", "none", [_def()])
+	var c := _counter(m)
+	t.check(c != null, "a Tier 3 board night carries the forced trait (tier %d)" % (m._descent.tier if m._descent != null else 0))
+	if c == null:
+		await _free(t, m)
+		return
+	t.check(m._crowd.traits == m._descent.traits, "the crowd holds the descent's traits")
+	t.check(c.applied == 1, "apply_profile ran once (%d)" % c.applied)
+	t.check(is_equal_approx(m._crowd.profile.bell_climb, 99.0), "the trait's profile change reached the crowd (%.1f)" % m._crowd.profile.bell_climb)
+	t.check(m._crowd.bell == null or is_equal_approx(m._crowd.bell.climb, 99.0 * m._crowd.climb_scale), "and the bell reads it")
+	t.check(c.set_up == 1, "setup ran once (%d)" % c.set_up)
+	var before := c.steps
+	var r: Rules = m._rules
+	for i in 5:
+		r.advance(0.05)
+	t.check(c.steps == before + 5, "step ran every frame (%d -> %d)" % [before, c.steps])
+	r.cast_made.emit(0, "smite", AT)
+	r.cast_made.emit(1, "heaven", AT)
+	t.check(c.casts == 2, "on_cast ran per cast (%d)" % c.casts)
+	var e := DummyEnemy.new()
+	m._bf.ctx.field.enemy_killed.emit(e, &"smite")
+	m._bf.ctx.field.enemy_killed.emit(e, &"fire")
+	t.check(c.kills == 2, "on_killed ran per death (%d)" % c.kills)
+	e.free()
+	t.check(c.set_up == 1, "setup stays once (%d)" % c.set_up)
+	await _free(t, m)
+
+
+static func _long_night(t) -> void:
+	var m := await _start(t, "long_night", "none", [_def()])
+	var c := _counter(m)
+	t.check(c != null, "The Long Night (Tier 5) carries the forced trait")
+	if c == null:
+		await _free(t, m)
+		return
+	t.check(c.set_up == 1 and c.applied == 1, "act 1: setup %d, apply_profile %d" % [c.set_up, c.applied])
+	m._rules.advance(0.05)
+	var n1 := c.steps
+	m.next_act(PackedStringArray(LOADOUT))
+	t.check(_counter(m) == c, "act 2 keeps the same trait")
+	m._rules.advance(0.05)
+	var n2 := c.steps
+	if not m._act.is_last():
+		m.next_act(PackedStringArray(LOADOUT))
+	m._rules.advance(0.05)
+	m._rules.advance(0.05)
+	t.check(c.steps == n2 + 2 and n2 > n1 and n1 > 0, "step keeps counting through act 3 (%d, %d, %d)" % [n1, n2, c.steps])
+	t.check(c.set_up == 1 and c.applied == 1, "setup and apply_profile ran once across all three acts (%d, %d)" % [c.set_up, c.applied])
+	await _free(t, m)
+
+
+static func _off_tiers(t) -> void:
+	for id in ["warning", "broken_lanterns"]:
+		var m := await _start(t, id, "draw")
+		t.check(m._descent != null and m._descent.traits.is_empty() and m._crowd.traits.is_empty(),
+			"%s (tier %d) gets no traits with traits_mode draw" % [id, m._descent.tier if m._descent != null else 0])
+		await _free(t, m)
+	var g := await _start(t, "prisoner", "draw", [], true)
+	t.check(g._descent == null or g._descent.traits.is_empty(), "a God Night gets no traits with traits_mode draw")
+	await _free(t, g)
+	var n := await _start(t, "prisoner", "none")
+	t.check(n._descent != null and n._descent.traits.is_empty(), "traits_mode none: no traits on a Tier 3 night")
+	await _free(t, n)
+	var d := await _start(t, "prisoner", "draw")
+	t.check(d._descent != null and d._descent.traits.size() == TraitBook.count(d._descent.tier),
+		"draw on Tier 3 carries the tier's count (%d)" % d._descent.traits.size())
+	await _free(t, d)
+	var f := await _start(t, "prisoner", "curfew")
+	t.check(f._descent != null and f._descent.traits.size() == 1 and f._descent.traits[0].def.id == "curfew", "an id forces that trait")
+	await _free(t, f)
+
+
+static func _world() -> Dictionary:
+	var env := EnvironmentField.new()
+	var town := Town.new()
+	town.build(env)
+	var grid := WalkGrid.new().setup(env, town)
+	var field := EnemyField.new()
+	field.env = env
+	field.bounds = TownLayout.MAP
+	var world := Node2D.new()
+	var crowd := Crowd.new().setup(field, env, town, grid, world, 5)
+	crowd.spawn()
+	for p in crowd.citizens + crowd.soldiers:
+		p.inside = true
+	return {"env": env, "town": town, "grid": grid, "field": field, "world": world, "crowd": crowd}
+
+
+static func _done(s: Dictionary) -> void:
+	(s.crowd as Crowd).clear()
+	(s.field as EnemyField).clear()
+	(s.field as EnemyField).free()
+	(s.env as EnvironmentField).clear()
+	(s.env as EnvironmentField).free()
+	(s.town as Town).free()
+	(s.crowd as Crowd).free()
+	(s.world as Node).free()
+
+
+## One fire sign of `size` seen by a citizen in the open, through Crowd._sign() with a trait of `scale`; the town's value after.
+static func _fire_sign(scale: float, size: float) -> float:
+	var s := _world()
+	var crowd: Crowd = s.crowd
+	var c := Counter.new()
+	c.scale = scale
+	crowd.traits = [c]
+	var w: Person = crowd.citizens[0]
+	w.inside = false
+	w.ground_pos = AT + Vector2(3.0, 0.0)
+	crowd._sign([AT] as Array[Vector2], 6.0, &"fire", 0.0, size)
+	var v := crowd.suspicion.value
+	_done(s)
+	return v
+
+
+static func _sign_scale(t) -> void:
+	var base := _fire_sign(1.0, 1.0)
+	t.near(base, 20.0, 0.01, "a fire sign at size 1 adds 20 with no scaling (%.2f)" % base)
+	t.near(_fire_sign(2.0, 1.0), base * 2.0, 0.01, "a trait x2 doubles it")
+	var big := _fire_sign(1.0, 1.5)
+	t.near(big, 30.0, 0.01, "size 1.5 adds 30 (%.2f)" % big)
+	t.near(_fire_sign(2.0, 1.5), big * 2.0, 0.01, "x2 at size 1.5 adds twice 30: the scale applies after the clamp")
+	t.near(_fire_sign(0.0, 1.0), 0.0, 0.01, "a trait x0 adds nothing")
+	# No memory entry for a sign the trait let pass: the next one (scale back to 1) is the first of its look.
+	var s := _world()
+	var crowd: Crowd = s.crowd
+	var c := Counter.new()
+	crowd.traits = [c]
+	var w: Person = crowd.citizens[0]
+	w.inside = false
+	w.ground_pos = AT + Vector2(3.0, 0.0)
+	c.scale = 0.0
+	var seen := []
+	crowd.sign_seen.connect(func(_w: Person, _l: StringName, _b: StringName, _a: StringName) -> void: seen.append(1))
+	crowd._sign([AT] as Array[Vector2], 6.0, &"fire", 0.0, 1.0)
+	t.check(seen.is_empty(), "a sign x0 raises no sign_seen")
+	c.scale = 1.0
+	crowd._sign([AT] as Array[Vector2], 6.0, &"fire", 0.0, 1.0)
+	t.near(crowd.suspicion.value, 20.0, 0.01, "the x0 sign left no memory: the next fire sign is the first (%.2f)" % crowd.suspicion.value)
+	_done(s)
+	var sus := Suspicion.new()
+	t.near(sus.sign(&"fire", 3.0, 2.0), 60.0, 0.01, "Suspicion.sign: size 3 clamps to 1.5, then x2")
+
+
+static func _fire_hooks(t) -> void:
+	var s := _world()
+	var crowd: Crowd = s.crowd
+	var c := Counter.new()
+	crowd.traits = [c]
+	var fm: FireManager = crowd.fires
+	t.near(fm.trait_scale("spread"), 1.0, 0.0001, "trait_scale is 1 for a neutral trait")
+	c.fire = {"spread": 2.0, "grow": 3.0, "reach": 1.0, "patch": 1.0}
+	var c2 := Counter.new()
+	c2.fire = {"spread": 1.5, "grow": 1.0, "reach": 1.0, "patch": 1.0}
+	crowd.traits = [c, c2]
+	t.near(fm.trait_scale("spread"), 3.0, 0.0001, "trait_scale is the product of the traits' factors")
+	t.near(fm.trait_scale("grow"), 3.0, 0.0001, "and per key")
+	crowd.traits = [c]
+	c.fire = {"spread": 1.0, "grow": 1.0, "reach": 1.0, "patch": 1.0}
+	var houses: Array[Structure] = []
+	for st in s.env.structures():
+		if FireManager.burns(st) and st.kind == Structure.Kind.HOUSE:
+			houses.append(st)
+	t.check(houses.size() >= 2, "the town has houses to burn")
+	if houses.size() >= 2:
+		fm.ignite(houses[0], 0.5)
+		for i in 4:
+			fm.douse(houses[0])
+		t.check(c.fires == [&"doused", &"died_alone"], "a doused fire that caught nothing: doused, died_alone (%s)" % str(c.fires))
+		c.fires.clear()
+		fm.ignite(houses[1], 0.5)
+		fm._put_out(houses[1], false)
+		t.check(c.fires == [&"died_alone"], "a building falling alone: died_alone (%s)" % str(c.fires))
+		# A neighbour catching: a huge spread and reach make the roll sure, so the first fire catches one building.
+		c.fires.clear()
+		c.fire = {"spread": 1000.0, "grow": 1.0, "reach": 50.0, "patch": 1.0}
+		fm.ignite(houses[0], 1.0)
+		fm._burn(0.25)
+		t.check(c.fires == [&"spread"] and fm.fires.size() == 2 and int(fm.fires[houses[0]].caught) == 1,
+			"a neighbour caught: spread told once, the source counts one (%s, %d fires)" % [str(c.fires), fm.fires.size()])
+		var caught: Structure = null
+		for st: Structure in fm.fires.keys():
+			if st != houses[0]:
+				caught = st
+		fm._put_out(houses[0], true)
+		t.check(c.fires == [&"spread", &"doused"], "the source doused after catching one: doused, not died_alone (%s)" % str(c.fires))
+		if caught != null:
+			fm._put_out(caught, true)
+	_done(s)
+
+
+static func _mood(t) -> void:
+	var m := await _start(t, "prisoner", "none", [_def()])
+	var c := _counter(m)
+	if c == null:
+		await _free(t, m)
+		return
+	c.mood = &"storm"
+	var director_mood: StringName = m._rules.director.music_mood() if m._rules.director != null else &""
+	t.check(m._mood() == (director_mood if director_mood != &"" else &"storm"),
+		"the mood is the director's when it names one, else the trait's (%s)" % str(m._mood()))
+	await _free(t, m)

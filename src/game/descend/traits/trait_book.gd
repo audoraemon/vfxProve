@@ -5,6 +5,8 @@ extends RefCounted
 
 ## Traits per tier, tiers counted from 1: none below Tier 3.
 const COUNTS := [0, 0, 1, 2, 2]
+## The first tier that carries traits (ruling R4: Descent.tier, not the card's).
+const TIER := 3
 const FAMILIES := [&"crowd", &"faith", &"weather", &"watch"]
 ## Pairs of trait ids a night never holds together.
 const NEVER_TOGETHER := [["curfew", "religious_night"]]

@@ -1153,6 +1153,7 @@ func _build_mission() -> Mission:
 	mission.descend = null  # no upgrades on the board (god P1, ruling C3); the wishes' seed below still counts the nights
 	mission.levels = {} if _in_campaign else levels.duplicate()
 	mission.wish_seed = Descent.seed_for(save.descend.night, mission_id)
+	mission.traits_mode = "draw"  # Tier 3+ board nights only (Mission._trait_defs()); a God Night below sets none, and a campaign night has no Descent
 	mission.bell_rang = _in_campaign and save.campaign != null and save.campaign.bell_rang
 	if _in_endless and god != null:
 		# Endless Night's night (god P1, spec §9.1): the god's version of the drawn mission, its learned levels, wishes seeded by the
@@ -1162,6 +1163,7 @@ func _build_mission() -> Mission:
 		mission.wish_seed = GodNight.wish_seed(god, mission_id)
 		mission.look_override = GodNight.look_for(god, mission_id)  # the night's roll: DAY or NIGHT (NightRules)
 		mission.god_night = true
+		mission.traits_mode = "none"  # no Civilization Traits on a God Night
 		mission.conquest = not GodNight.is_rite(mission_id) and not GodNight.is_hunt(mission_id)
 		mission.carried = Conquest.count_of(god, night_town)
 		mission.believer_seed = GodNight.believer_seed(god, mission_id)

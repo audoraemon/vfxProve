@@ -17,24 +17,24 @@ god_decree_prayers_play_3	--scenario=prayers --case=play --god=decree:1 --seed=3
 god_dominion_prayers_play_1	--scenario=prayers --case=play --god=dominion:1 --seed=1	261653481	won=true reason=believers
 god_dominion_prayers_play_2	--scenario=prayers --case=play --god=dominion:1 --seed=2	-123404778	won=true reason=believers
 god_dominion_prayers_play_3	--scenario=prayers --case=play --god=dominion:1 --seed=3	-522436415	won=true reason=believers
-god_ruin_prayers_board_play_1	--scenario=prayers --case=play --board --god=ruin:1 --seed=1	-965995749
-god_ruin_prayers_board_play_2	--scenario=prayers --case=play --board --god=ruin:1 --seed=2	-109216502
-god_ruin_prayers_board_play_3	--scenario=prayers --case=play --board --god=ruin:1 --seed=3	537269247
-god_death_prayers_board_play_1	--scenario=prayers --case=play --board --god=death:1 --seed=1	-73397605
-god_death_prayers_board_play_2	--scenario=prayers --case=play --board --god=death:1 --seed=2	-71480126
-god_death_prayers_board_play_3	--scenario=prayers --case=play --board --god=death:1 --seed=3	-458179357
-god_veil_prayers_board_play_1	--scenario=prayers --case=play --board --god=veil:1 --seed=1	-719822718
-god_veil_prayers_board_play_2	--scenario=prayers --case=play --board --god=veil:1 --seed=2	-753237723
-god_veil_prayers_board_play_3	--scenario=prayers --case=play --board --god=veil:1 --seed=3	-340323866
-god_passage_prayers_board_play_1	--scenario=prayers --case=play --board --god=passage:1 --seed=1	-365997088
-god_passage_prayers_board_play_2	--scenario=prayers --case=play --board --god=passage:1 --seed=2	-178866740
-god_passage_prayers_board_play_3	--scenario=prayers --case=play --board --god=passage:1 --seed=3	-515434097
-god_decree_prayers_board_play_1	--scenario=prayers --case=play --board --god=decree:1 --seed=1	194248118
-god_decree_prayers_board_play_2	--scenario=prayers --case=play --board --god=decree:1 --seed=2	499857699
-god_decree_prayers_board_play_3	--scenario=prayers --case=play --board --god=decree:1 --seed=3	-160259172
-god_dominion_prayers_board_play_1	--scenario=prayers --case=play --board --god=dominion:1 --seed=1	-516096536
-god_dominion_prayers_board_play_2	--scenario=prayers --case=play --board --god=dominion:1 --seed=2	-81740517
-god_dominion_prayers_board_play_3	--scenario=prayers --case=play --board --god=dominion:1 --seed=3	-462050328
-god_ruin_prayers_board_none_1	--scenario=prayers --case=none --board --god=ruin:1 --seed=1	-87355937
-god_ruin_prayers_board_none_2	--scenario=prayers --case=none --board --god=ruin:1 --seed=2	-749418002
-god_ruin_prayers_board_none_3	--scenario=prayers --case=none --board --god=ruin:1 --seed=3	-879358998
+god_ruin_prayers_board_play_1	--scenario=prayers --case=play --board --god=ruin:1 --seed=1	-962386098	won=true reason=believers
+god_ruin_prayers_board_play_2	--scenario=prayers --case=play --board --god=ruin:1 --seed=2	-828748470	won=true reason=believers
+god_ruin_prayers_board_play_3	--scenario=prayers --case=play --board --god=ruin:1 --seed=3	484108010	won=true reason=believers
+god_death_prayers_board_play_1	--scenario=prayers --case=play --board --god=death:1 --seed=1	-238817299	won=true reason=believers
+god_death_prayers_board_play_2	--scenario=prayers --case=play --board --god=death:1 --seed=2	-575565786	won=true reason=believers
+god_death_prayers_board_play_3	--scenario=prayers --case=play --board --god=death:1 --seed=3	-765784089	won=true reason=believers
+god_veil_prayers_board_play_1	--scenario=prayers --case=play --board --god=veil:1 --seed=1	-719822718	won=true reason=believers
+god_veil_prayers_board_play_2	--scenario=prayers --case=play --board --god=veil:1 --seed=2	-753237723	won=true reason=believers
+god_veil_prayers_board_play_3	--scenario=prayers --case=play --board --god=veil:1 --seed=3	-340323866	won=true reason=believers
+god_passage_prayers_board_play_1	--scenario=prayers --case=play --board --god=passage:1 --seed=1	-944389524	won=true reason=believers
+god_passage_prayers_board_play_2	--scenario=prayers --case=play --board --god=passage:1 --seed=2	-877671086	won=true reason=believers
+god_passage_prayers_board_play_3	--scenario=prayers --case=play --board --god=passage:1 --seed=3	-230619854	won=true reason=believers
+god_decree_prayers_board_play_1	--scenario=prayers --case=play --board --god=decree:1 --seed=1	759353256	won=true reason=believers
+god_decree_prayers_board_play_2	--scenario=prayers --case=play --board --god=decree:1 --seed=2	435782541	won=true reason=believers
+god_decree_prayers_board_play_3	--scenario=prayers --case=play --board --god=decree:1 --seed=3	-513265668	won=true reason=believers
+god_dominion_prayers_board_play_1	--scenario=prayers --case=play --board --god=dominion:1 --seed=1	-516096536	won=true reason=believers
+god_dominion_prayers_board_play_2	--scenario=prayers --case=play --board --god=dominion:1 --seed=2	-81740517	won=true reason=believers
+god_dominion_prayers_board_play_3	--scenario=prayers --case=play --board --god=dominion:1 --seed=3	-462050328	won=true reason=believers
+god_ruin_prayers_board_none_1	--scenario=prayers --case=none --board --god=ruin:1 --seed=1	-87355937	won=false reason=few
+god_ruin_prayers_board_none_2	--scenario=prayers --case=none --board --god=ruin:1 --seed=2	-749418002	won=false reason=few
+god_ruin_prayers_board_none_3	--scenario=prayers --case=none --board --god=ruin:1 --seed=3	-879358998	won=false reason=few

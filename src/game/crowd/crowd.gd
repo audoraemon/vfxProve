@@ -1747,7 +1747,8 @@ func sign_witness(points: Array[Vector2], sight: float, clear := 0.0, scaled := 
 	if is_hushed():
 		return null
 	var best: Person = null
-	var best_d := sight * (sight_scale if scaled else 1.0)
+	var base := sight * (sight_scale if scaled else 1.0)
+	var best_d := INF
 	for group: Array[Person] in [citizens, soldiers]:
 		for p in group:
 			if not is_instance_valid(p) or not p.is_alive() or p.inside or p.is_asleep():
@@ -1755,7 +1756,9 @@ func sign_witness(points: Array[Vector2], sight: float, clear := 0.0, scaled := 
 			var near := INF
 			for point in points:
 				near = minf(near, p.ground_pos.distance_to(point))
-			if near >= clear and near <= best_d:
+			# A trait's far watcher (Person.watch_sight) sees a cast, never a mere noise, from his own reach when that is farther.
+			var reach := maxf(base, p.watch_sight * sight_scale) if scaled and p.watch_far and p.watch_sight > 0.0 else base
+			if near >= clear and near <= reach and near <= best_d:
 				best = p
 				best_d = near
 	return best
@@ -2967,7 +2970,8 @@ static func day_witness() -> float:
 func witness_reach(p: Person, day := false, at := Vector2.INF) -> float:
 	var scale := sight_scale if at == Vector2.INF else sight_scale_at(p.ground_pos, at)
 	var plain := DOOM_WITNESS * (NightRules.DAY_SIGHT if day else scale)
-	return maxf(WATCH_SIGHT * scale, plain) if p.watch_far else plain
+	var far := p.watch_sight if p.watch_sight > 0.0 else WATCH_SIGHT  # (a trait's worker looks farther than a sweep man)
+	return maxf(far * scale, plain) if p.watch_far else plain
 
 
 ## Whether the segment `a`-`b` crosses a live cordon's rope (false at once with none live): a lure through it fails.

@@ -57,6 +57,17 @@ func music_mood() -> StringName:
 	return &""
 
 
+## What the HUD points out on the map for this trait (a worker, a scaffold); none by default. Only reads.
+func tags() -> Array[MapTag]:
+	var out: Array[MapTag] = []
+	return out
+
+
+## The night is over or restarted: the trait lets go of what it added to the world (a sound, a particle node).
+func release() -> void:
+	pass
+
+
 ## The results' lines for the gain and the cost.
 func gain_text() -> String:
 	return ""

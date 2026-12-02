@@ -82,13 +82,6 @@ func reserve(rules: Rules, director: MissionDirector) -> void:
 		if director != null:
 			rules.crowd().wish_keepout = director.wish_keepout()
 		hear(rules.crowd(), rules.town(), rules.loadout)
-	if not _traits_set:
-		# Once a night, after the wishes are heard, so every reserved person is known; each trait on its own RNG.
-		_traits_set = true
-		for tr in traits:
-			var rng := RandomNumberGenerator.new()
-			rng.seed = wish_seed ^ TraitBook.SALT ^ hash(tr.def.id)
-			tr.setup(rules.crowd(), rules.town(), director, rng)
 	if director != null:
 		for w in wishes:
 			for p in w.people():
@@ -97,6 +90,13 @@ func reserve(rules: Rules, director: MissionDirector) -> void:
 			for s in w.places():
 				if not director.reserved_places.has(s):
 					director.reserved_places.append(s)
+	if not _traits_set:
+		# Once a night, after the wishes are heard and their people reserved, so every reserved person is known; each trait on its own RNG.
+		_traits_set = true
+		for tr in traits:
+			var rng := RandomNumberGenerator.new()
+			rng.seed = wish_seed ^ TraitBook.SALT ^ hash(tr.def.id)
+			tr.setup(rules.crowd(), rules.town(), director, rng)
 
 
 ## An act begins (Mission._build_act(), once its director is set up): its Rules step this night and pass its casts to the
@@ -175,6 +175,8 @@ func tags() -> Array[MapTag]:
 	var out: Array[MapTag] = []
 	for w in wishes:
 		out.append_array(w.tags())
+	for tr in traits:
+		out.append_array(tr.tags())
 	return out
 
 
@@ -182,6 +184,8 @@ func tags() -> Array[MapTag]:
 func release() -> void:
 	for w in wishes:
 		w.release()
+	for tr in traits:
+		tr.release()
 	if is_instance_valid(_crowd) and _crowd._field != null and _crowd._field.enemy_killed.is_connected(_on_killed):
 		_crowd._field.enemy_killed.disconnect(_on_killed)
 

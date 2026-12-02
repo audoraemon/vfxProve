@@ -441,11 +441,18 @@ static func file_branch(args: PackedStringArray) -> String:
 	return ""
 
 
-## The mission id a `--play=<id> [--city=<city>]` starts: a Tier 1 board id, put in its city when given; "" for anything else.
+## The mission id a `--play=<id> [--city=<city>]` starts: a Tier 1 board id or a new Tier 2 mission (MissionBook.TIER2_NEW, Tier 2 plan 1,
+## pre-flight S19), put in its city when given; "" for anything else.
 static func play_id(id: String, city: String) -> String:
-	if id == "" or TierBook.tier_of(id) != 1:
+	if id == "" or (TierBook.tier_of(id) != 1 and not MissionBook.TIER2_NEW.has(id)):
 		return ""
 	return MissionBook.city_id(id, StringName(city)) if city != "" else id
+
+
+## The tier a --play night of `id` (one play_id() starts) is played at: its def's tier. The god's keys of that tier and below are drafted
+## (GodTree.keys_for) and the Might gauge is that tier's, as the gates' bots play it (behaviour_check --god=<type>:<tier>, pre-flight S19).
+static func play_tier(id: String) -> int:
+	return MissionBook.get_mission(id).tier
 
 
 func _ready() -> void:
@@ -1215,7 +1222,7 @@ func _build_mission() -> Mission:
 	mission.wish_seed = Descent.seed_for(save.descend.night, mission_id)
 	mission.bell_rang = _in_campaign and save.campaign != null and save.campaign.bell_rang
 	if _play_type != "" and not _in_campaign and not _in_endless:
-		mission.might_tier = 1  # a --play night plays one god's Tier 1 gauge, as the gates' bots do (behaviour_check --god)
+		mission.might_tier = play_tier(_play_id)  # a --play night plays one god's gauge of the mission's tier, as the gates' bots do (behaviour_check --god)
 	if _in_endless and god != null:
 		# Endless Night's night (god P1, spec §9.1): the god's version of the drawn mission, its learned levels, wishes seeded by the
 		# god and its night (the same after a quit and a return), no restart, and the clock's start is written to the god's file (P9).
@@ -1252,7 +1259,8 @@ func _play_begin(args: PackedStringArray) -> void:
 	var city := Battlefield.arg_value(args, "--city")
 	_play_id = play_id(Battlefield.arg_value(args, "--play"), city)
 	if _play_id == "":
-		push_error("KAK --play=%s is not a Tier 1 board mission (one of %s)" % [Battlefield.arg_value(args, "--play"), ", ".join(TierBook.missions(1))])
+		push_error("KAK --play=%s is not a Tier 1 board mission or a new Tier 2 mission (one of %s)" % [Battlefield.arg_value(args, "--play"),
+			", ".join(TierBook.missions(1) + PackedStringArray(MissionBook.TIER2_NEW))])
 		go_to(Screen.TITLE)
 		return
 	if city != "":
@@ -1270,12 +1278,13 @@ func _play_begin(args: PackedStringArray) -> void:
 	_play_start(type)
 
 
-## The play night itself: the god's real tree at level 1, its two Tier 1 starters only, no Prepare.
+## The play night itself: the god's real tree at level 1, its keys of the mission's tier and below only (a Tier 1 night: its two Tier 1
+## starters; a Tier 2 night: its four Tier 1 + 2 powers, pre-flight S19), no Prepare.
 func _play_start(type: String) -> void:
 	_play_type = type
 	mission_id = _play_id
 	levels = {}
-	loadout = GodTree.keys_for(type, 1)
+	loadout = GodTree.keys_for(type, play_tier(_play_id))
 	_in_endless = false
 	_in_campaign = false
 	god = null

@@ -113,6 +113,13 @@ static func _play(t) -> void:
 	t.check(Game.play_id("festival", "") == "" and Game.play_id("nonsense", "") == "" and Game.play_id("", "") == "", "anything but a Tier 1 board id starts nothing")
 	for id in TierBook.missions(1):
 		t.check(Game.play_id(id, "") == id, "--play=%s starts" % id)
+		t.check(Game.play_tier(id) == 1, "--play=%s plays the Tier 1 keys and gauge" % id)
+	# Tier 2 plan 1 (pre-flight S19): a new Tier 2 mission plays too, with its tier's keys and gauge, as the Tier 2 gate's bots do.
+	for id in MissionBook.TIER2_NEW:
+		t.check(Game.play_id(id, "") == id, "--play=%s (a new Tier 2 mission) starts" % id)
+		t.check(Game.play_tier(id) == 2, "--play=%s plays the Tier 1 + 2 keys and the tier-2 gauge" % id)
+	t.check(MissionBook.three_omens().slots == 4 and GodTree.keys_for("ruin", Game.play_tier(MissionBook.THREE_OMENS)).size() == 4,
+		"The Three Omens' play night drafts a type's four powers into its four slots")
 
 
 ## The verdict is decided at the main win: after UNSEEN, Local Emergency in the wish-hold says nothing and flips nothing; a loss before the win stands.

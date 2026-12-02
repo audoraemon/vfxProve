@@ -1826,6 +1826,15 @@ func _sign(points: Array[Vector2], sight: float, look: StringName, clear := 0.0,
 	sign_seen.emit(witness, look, before, suspicion.state())
 
 
+## Whether a trait's person on his own duty answers the Banishing Rite's call as a calm cleric would (CivTrait.answers_rite(): Religious
+## Night's preachers, Civilization Traits §5.3). False with no traits.
+func answers_rite(p: Person) -> bool:
+	for tr in traits:
+		if tr.answers_rite(p):
+			return true
+	return false
+
+
 ## The witness of a sign says what the town thinks: a tag over his head for THOUGHT_SECONDS (the newest replaces the last), and a
 ## shout the first time the town turns uneasy. The shout spends a voice token: tokens gate only the sound and voices_played, never
 ## behaviour or a random draw, so no simulation state moves.

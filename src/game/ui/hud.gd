@@ -1919,12 +1919,19 @@ func _trait_list() -> Array[CivTrait]:
 	return _rules.descent.traits
 
 
-## One "<name>: <gain> / <cost>" line a trait: the traits plate's and the TAB list's words, as the mission card's detail reads.
+## One "<name>: <gain> / <cost>" line a trait: the traits plate's and the TAB list's words, as the mission card's detail reads. A trait
+## with a note (CivTrait.plate_note(): a Religious Night with no preacher) reads "<name>: <note>".
 func traits_plate_lines() -> PackedStringArray:
 	var out := PackedStringArray()
 	for tr in _trait_list():
-		out.append("%s: %s / %s" % [tr.def.name, tr.def.gain, tr.def.cost])
+		out.append("%s: %s" % [tr.def.name, _trait_words(tr)])
 	return out
+
+
+## What a trait's plate line says after its name: its note, else its gain and cost.
+func _trait_words(tr: CivTrait) -> String:
+	var note := tr.plate_note()
+	return note if note != "" else "%s / %s" % [tr.def.gain, tr.def.cost]
 
 
 ## The night-start plate is up: play has begun, TRAITS_PLATE_SECONDS have not run out, and the night has traits.
@@ -1932,13 +1939,13 @@ func traits_plate_up() -> bool:
 	return _played and _traits_left > 0.0 and not _trait_list().is_empty() and not intro and not rite_plate_up()
 
 
-## The rows a trait list is drawn in, [text, colour]: each trait's name in gold, then its gain and cost wrapped to `room` (the same
-## words as traits_plate_lines()).
+## The rows a trait list is drawn in, [text, colour]: each trait's name in gold, then its gain and cost (or its note) wrapped to `room`
+## (the same words as traits_plate_lines()).
 func _trait_rows(room: float) -> Array:
 	var rows := []
 	for tr in _trait_list():
 		rows.append([tr.def.name, UiTheme.COL_GOLD])
-		for line in UiTheme.wrap("%s / %s" % [tr.def.gain, tr.def.cost], room, UiTheme.TEXT_S):
+		for line in UiTheme.wrap(_trait_words(tr), room, UiTheme.TEXT_S):
 			rows.append([line, UiTheme.COL_TEXT])
 	return rows
 

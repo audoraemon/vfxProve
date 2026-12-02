@@ -75,6 +75,18 @@ func people() -> Array[Person]:
 	return out
 
 
+## Whether `p`, one of this trait's people on its duty, answers the Banishing Rite's call as a calm cleric would (Civilization Traits
+## §5.3: a preacher; the rite is never weakened by a trait). None by default.
+func answers_rite(_p: Person) -> bool:
+	return false
+
+
+## What the night plate and the TAB list say after the trait's name in place of its gain and cost, "" for those (Civilization Traits
+## §5.3: a Religious Night with no preacher found is not heard, and the plate says so).
+func plate_note() -> String:
+	return ""
+
+
 ## The night is over or restarted: the trait lets go of what it added to the world (a sound, a particle node).
 func release() -> void:
 	pass

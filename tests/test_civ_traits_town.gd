@@ -1,11 +1,14 @@
 extends RefCounted
-## Civilization Traits step 1: Bell Under Repair, Dry Wind, Thunderstorm, Festival Night and Curfew (spec §5) on built towns, with the
-## trait on and off.
+## Civilization Traits step 1: Bell Under Repair, Dry Wind, Thunderstorm, Festival Night, Curfew and Religious Night (spec §5) on built
+## towns, with the trait on and off.
 
 const LOADOUT := ["heaven", "tsunami", "cinder", "nova"]
 const AT := Vector2(0.8, 2.0)
 ## The longest a fire is given to catch a neighbour.
 const CATCH_CAP := 120.0
+## A frame of a preacher's walk: short enough that a step past a waypoint lands within DummyEnemy.ARRIVE of it (Aldermere's walkers have
+## no long-step rule, so a quarter-second step rocks about a waypoint for ever).
+const WALK_DT := 1.0 / 30.0
 
 
 static func run(t) -> void:
@@ -22,6 +25,7 @@ static func run(t) -> void:
 	await _curfew_day(t)
 	await _curfew_night(t)
 	await _curfew_endless(t)
+	await _religious(t)
 
 
 static func _def(id: String) -> Array[TraitDef]:
@@ -794,4 +798,401 @@ static func _curfew_endless(t) -> void:
 		digests.append(d + "/" + _people_digest(m))
 		await _free(t, m)
 	t.check(digests.size() == 2 and digests[0] == digests[1], "an Endless NIGHT night is the same with Curfew forced as without (%s)" % [digests])
+
+
+## Religious Night (spec §5.3): the preachers, their stops and listeners, the turn, the ear, the rite, a preacher's death, the four
+## Aldermere nights of clergy (ruling R3) and the plate when none could be found.
+static func _religious(t) -> void:
+	_religious_town(t)
+	_religious_walk(t)
+	_religious_turn(t)
+	_religious_ear(t)
+	_religious_rite(t)
+	_religious_killed(t)
+	await _religious_missions(t)
+	await _religious_plate(t)
+
+
+## A bare Aldermere (_world()) with up to `clergy` of its clergy out of doors besides the `free` lay citizens.
+static func _church(free := 0, clergy := 99) -> Dictionary:
+	var s := _world(free)
+	var n := 0
+	for p in (s.crowd as Crowd).citizens:
+		if n < clergy and p.profile != null and CitizenProfile.is_clergy(p.profile.role):
+			p.inside = false
+			n += 1
+	return s
+
+
+## A Religious Night set up on the bare town `s`, with no director.
+static func _sermons(s: Dictionary) -> ReligiousNightTrait:
+	var tr := TraitBook.by_id("religious_night").make_trait() as ReligiousNightTrait
+	(s.crowd as Crowd).traits = [tr]
+	tr.setup(s.crowd, s.town, null, RandomNumberGenerator.new())
+	return tr
+
+
+## Three of the town's clergy preach, each alone on a loop of every plaza from a plaza of his own, tagged PREACHER; fewer free, fewer; none
+## free, the trait is not heard.
+static func _religious_town(t) -> void:
+	t.check(ReligiousNightTrait.PREACHERS == 3 and ReligiousNightTrait.PREACH_STOP == 20.0 and ReligiousNightTrait.PREACH_PULL == 4.0
+		and ReligiousNightTrait.PREACH_TURN == 3 and ReligiousNightTrait.PREACH_EAR == 3.0, "Religious Night's numbers are the spec's")
+	var s := _church()
+	var tr := _sermons(s)
+	t.check(tr.gain_text() == "0 listeners turned" and tr.cost_text() == "0 signs heard by preachers" and tr.plate_note() == "",
+		"the texts read their counters, and the plate needs no note")
+	t.check(tr.stops.size() >= 3, "the preachers loop through the town's plazas (%d stops)" % tr.stops.size())
+	var men := tr.people()
+	var fair := men.size() == ReligiousNightTrait.PREACHERS
+	var firsts := {}
+	for pr: ReligiousNightTrait.Preacher in tr.preachers:
+		var p: Person = pr.man
+		fair = fair and CitizenProfile.is_clergy(p.profile.role) and p.mind == Person.Mind.DUTY and pr.route.active and pr.route.loop \
+			and pr.route.acolytes.is_empty() and pr.route.route.size() == tr.stops.size() and p.anchor == pr.route.goal()
+		firsts[pr.route.route[0]] = true
+	t.check(fair, "three clergy walk a loop of every plaza, alone, on duty to the first (%d)" % men.size())
+	t.check(firsts.size() == men.size(), "each starts from a plaza of his own (%d)" % firsts.size())
+	var labels := PackedStringArray()
+	for tag in tr.tags():
+		labels.append(tag.label)
+	t.check(labels.size() == 3 and labels.count("PREACHER") == 3, "each is tagged PREACHER (%s)" % [labels])
+	t.check(tr.music_mood() == &"", "no mood while nobody preaches")
+	tr.release()
+	_done(s)
+	var two := _church(0, 2)
+	var tr2 := _sermons(two)
+	t.check(tr2.people().size() == 2 and tr2.plate_note() == "", "with two clergy free, two preach (%d)" % tr2.people().size())
+	tr2.release()
+	_done(two)
+	var none := _church(1, 0)
+	var tr3 := _sermons(none)
+	t.check(tr3.people().is_empty() and tr3.tags().is_empty() and tr3.plate_note() == "no preacher could be found",
+		"with none free nobody preaches and the plate says so (%s)" % tr3.plate_note())
+	var out: Person = null
+	for p in (none.crowd as Crowd).citizens:
+		if not p.inside:
+			out = p
+	var pts: Array[Vector2] = [out.ground_pos]
+	tr3.on_cast("heaven", out.ground_pos)
+	t.check(tr3.sign_scale(out, pts, &"fire", false) == 1.0 and tr3.cost == 0 and tr3.gain == 0 and tr3.music_mood() == &"",
+		"and the trait is not heard: no sign doubled, no one turned, no mood")
+	tr3.release()
+	_done(none)
+
+
+## One frame of a bare town's Religious Night at WALK_DT: the trait, then each preacher's own frame (his walking).
+static func _walk_frame(tr: ReligiousNightTrait) -> void:
+	tr.step(null, WALK_DT)
+	for pr: ReligiousNightTrait.Preacher in tr.preachers:
+		if is_instance_valid(pr.man):
+			(pr.man as Person).frame(WALK_DT)
+
+
+## The preachers walk to their plazas (their own walking, frame by frame) and each preaches PREACH_STOP there, standing, in the rite's mood
+## while he is in view; then he walks on to the next plaza.
+static func _religious_walk(t) -> void:
+	var s := _church()
+	var tr := _sermons(s)
+	var was_view := Person.view
+	Person.view = Rect2()  # no camera: everyone is in view
+	var begun := {}
+	var at_stop := true
+	var mood := false
+	var elapsed := 0.0
+	while elapsed < 120.0 and begun.size() < tr.preachers.size():
+		_walk_frame(tr)
+		elapsed += WALK_DT
+		for i in tr.preachers.size():
+			var pr: ReligiousNightTrait.Preacher = tr.preachers[i]
+			if pr.left > 0.0 and not begun.has(i):
+				begun[i] = true
+				at_stop = at_stop and (pr.man as Person).ground_pos.distance_to(pr.route.goal()) <= VigilRoute.ARRIVE
+				mood = mood or tr.music_mood() == ReligiousNightTrait.MOOD
+	t.check(begun.size() == tr.preachers.size() and at_stop, "each preacher walks to his plaza and preaches there (%d of %d within %.0f s)"
+		% [begun.size(), tr.preachers.size(), elapsed])
+	t.check(mood and ReligiousNightTrait.MOOD == &"rite", "the rite's mood plays while one preaches in view")
+	Person.view = Rect2(Vector2(100000.0, 100000.0), Vector2(10.0, 10.0))
+	t.check(tr.music_mood() == &"", "and not while none preaching is in view")
+	Person.view = Rect2()
+	# One stop from its start: PREACH_STOP seconds, standing on duty; then on to the next plaza.
+	var pr0: ReligiousNightTrait.Preacher = tr.preachers[0]
+	var p0: Person = pr0.man
+	var guard := 0
+	while pr0.left > 0.0 and guard < 1200:
+		_walk_frame(tr)
+		guard += 1
+	guard = 0
+	while pr0.left <= 0.0 and guard < 3600:
+		_walk_frame(tr)
+		guard += 1
+	var stop := pr0.route.goal()
+	var steady := true
+	var seconds := 0.0
+	while pr0.left > 0.0 and seconds < 30.0:
+		_walk_frame(tr)
+		seconds += WALK_DT
+		steady = steady and p0.mind == Person.Mind.DUTY and p0.ground_pos.distance_to(stop) <= VigilRoute.ARRIVE
+	t.near(seconds, ReligiousNightTrait.PREACH_STOP, 0.1, "a stop lasts PREACH_STOP (%.2f s)" % seconds)
+	t.check(steady, "he stands at his plaza the whole stop")
+	t.check(pr0.route.goal() != stop and p0.anchor == pr0.route.goal(), "then he walks on to the next plaza")
+	for i in 180:
+		_walk_frame(tr)
+	t.check(p0.ground_pos.distance_to(stop) > VigilRoute.ARRIVE, "and leaves the last one behind (%.1f away)" % p0.ground_pos.distance_to(stop))
+	Person.view = was_view
+	tr.release()
+	_done(s)
+
+
+## A power cast in sight of a preaching crowd turns PREACH_TURN of its listeners into Believers, once a stop (spec §5.3).
+static func _religious_turn(t) -> void:
+	var s := _church(8)
+	var crowd: Crowd = s.crowd
+	crowd.sight_scale = 1.0
+	var tr := _sermons(s)
+	var pr: ReligiousNightTrait.Preacher = tr.preachers[0]
+	var p: Person = pr.man
+	var stop := pr.route.goal()
+	var lay: Array[Person] = []
+	for c in crowd.citizens:
+		if not c.inside and not CitizenProfile.is_clergy(c.profile.role):
+			lay.append(c)
+	# Five calm citizens within PREACH_PULL of his plaza, one just beyond it, the others far off.
+	var offs: Array[Vector2] = [Vector2(1.5, 0.0), Vector2(0.0, 2.5), Vector2(-3.0, 0.0), Vector2(0.0, -3.5), Vector2(2.5, 2.5), Vector2(4.5, 0.0)]
+	for i in lay.size():
+		var c := lay[i]
+		c.mind = Person.Mind.CALM
+		c.profile.faith = CitizenProfile.Faith.NONE
+		c.ground_pos = stop + (offs[i] if i < offs.size() else Vector2(30.0 + i, 30.0))
+	var day := [lay[0].anchor, lay[0].last_place, lay[0].stay_left]
+	tr.on_cast("heaven", stop)
+	t.check(tr.gain == 0, "a cast before a preacher who is not preaching turns no one")
+	p.ground_pos = stop
+	tr.step(null, 0.05)
+	t.check(pr.left > 0.0, "a preacher at his plaza preaches (%.1f s left)" % pr.left)
+	var heard: Array[Person] = []
+	for l: ReligiousNightTrait.Listener in pr.listeners:
+		heard.append(l.man)
+	t.check(lay.size() == 8 and heard.size() == 5 and not heard.has(lay[5]),
+		"the five calm citizens within 4.0 stop and listen, the one 4.5 away does not (%d)" % heard.size())
+	var gathered := not heard.is_empty()
+	for c in heard:
+		gathered = gathered and c.mind == Person.Mind.CALM and c.last_place == RoutineManager.Place.LEISURE \
+			and c.anchor.distance_to(stop) <= ReligiousNightTrait.LISTEN_FAR + 0.5
+	t.check(gathered, "each stays calm and stands near him to listen")
+	tr.on_cast("heaven", stop + Vector2(40.0, 0.0))
+	t.check(tr.gain == 0, "a cast out of the crowd's sight turns no one (%d)" % tr.gain)
+	tr.on_cast("heaven", stop + Vector2(1.0, 1.0))
+	t.check(tr.gain == 3 and _believers(heard) == 3,
+		"a cast before the five turns exactly three (gain %d, %d believe)" % [tr.gain, _believers(heard)])
+	tr.on_cast("heaven", stop + Vector2(1.0, 1.0))
+	t.check(tr.gain == 3 and _believers(heard) == 3, "a second cast at the same stop turns none (gain %d)" % tr.gain)
+	t.check(tr.gain_text() == "3 listeners turned" and tr.bonus() == 3, "the gain text, and the bonus it pays")
+	# The stop ends: the listeners go back to their day, the preacher on to the next plaza.
+	var guard := 0
+	while pr.left > 0.0 and guard < 500:
+		tr.step(null, 0.05)
+		guard += 1
+	t.check(pr.left <= 0.0 and pr.listeners.is_empty() and lay[0].anchor == day[0] and lay[0].last_place == day[1]
+		and is_equal_approx(lay[0].stay_left, day[2]), "after the stop his listeners take their day up where they left it")
+	t.check(pr.route.goal() != stop and p.anchor == pr.route.goal(), "and he walks on")
+	tr.release()
+	_done(s)
+
+
+static func _believers(people: Array[Person]) -> int:
+	var n := 0
+	for p in people:
+		n += 1 if p.profile.faith == CitizenProfile.Faith.BELIEVER else 0
+	return n
+
+
+## The suspicion one seen sign adds when its witness stands `dist` from a preacher, with Religious Night on or off: [rise, the trait's cost].
+static func _ear_rise(dist: float, on: bool) -> Array:
+	var s := _church(1)
+	var crowd: Crowd = s.crowd
+	crowd.sight_scale = 1.0
+	var tr := _sermons(s)
+	if not on:
+		crowd.traits = []
+	var preacher: Person = tr.preachers[0].man
+	var w: Person = null
+	for p in crowd.citizens:
+		if not p.inside and not CitizenProfile.is_clergy(p.profile.role):
+			w = p
+	for p in crowd.citizens:
+		if p != preacher and p != w:
+			p.inside = true
+	preacher.ground_pos = Vector2(20.0, 20.0)
+	w.ground_pos = preacher.ground_pos + Vector2(dist, 0.0)
+	var pts: Array[Vector2] = [w.ground_pos + Vector2(2.0, 0.0)]
+	var before := crowd.suspicion.value
+	crowd._sign(pts, 8.0, &"fire")
+	var out := [crowd.suspicion.value - before, tr.cost]
+	tr.release()
+	_done(s)
+	return out
+
+
+## A sign whose witness stands within PREACH_EAR of a preacher counts twice (spec §5.3); one beyond it counts once.
+static func _religious_ear(t) -> void:
+	var base: float = _ear_rise(2.5, false)[0]
+	var near := _ear_rise(2.5, true)
+	var far := _ear_rise(3.5, true)
+	t.check(base > 0.0 and absf(float(near[0]) - base * 2.0) < 0.0001 and int(near[1]) == 1,
+		"a sign seen 2.5 from a preacher adds twice the base (%.2f against %.2f), cost %d" % [near[0], base, near[1]])
+	t.check(absf(float(far[0]) - base) < 0.0001 and int(far[1]) == 0, "one seen 3.5 away adds the base (%.2f), cost %d" % [far[0], far[1]])
+
+
+## The Banishing Rite calls a preacher like any cleric (spec §5.3): he answers, his route ends, and he goes to the ring.
+static func _religious_rite(t) -> void:
+	var s := _church()
+	var crowd: Crowd = s.crowd
+	crowd.profile = ResponseProfile.for_tier(ResponseProfile.Tier.PREPARED)
+	crowd.rite = BanishingRite.new().setup(crowd, s.env, s.grid)
+	var tr := _sermons(s)
+	t.check(crowd.rite.state == BanishingRite.State.IDLE, "a Prepared town holds a rite")
+	var men := tr.people()
+	for p in crowd.citizens:
+		if CitizenProfile.is_clergy(p.profile.role) and not men.has(p):
+			p.inside = true  # the other clergy are indoors: only the preachers can answer
+	var pr: ReligiousNightTrait.Preacher = tr.preachers[0]
+	var p: Person = pr.man
+	var frightened: Person = tr.preachers[2].man
+	frightened.mind = Person.Mind.PANIC
+	t.check(crowd.answers_rite(p) and not crowd.answers_rite(frightened), "a preacher on his route answers the rite; a frightened one does not")
+	frightened.go_duty(tr.preachers[2].route.goal())
+	crowd.rite.begin()
+	var place := Vector2.INF
+	for e: Array in crowd.rite.circle:
+		if e[0] == p:
+			place = e[1]
+	t.check(place != Vector2.INF and p.mind == Person.Mind.DUTY and p.anchor == place and crowd.rite.circle.size() == men.size(),
+		"the rite calls him to the ring, as it calls every preacher (%d called)" % crowd.rite.circle.size())
+	tr.step(null, 0.25)
+	t.check(not pr.route.active and not tr.people().has(p) and p.anchor == place and tr.tags().is_empty(),
+		"his route ends, his tag goes, and his duty is the rite's")
+	var elapsed := 0.0
+	while elapsed < 60.0 and p.ground_pos.distance_to(place) > BanishingRite.RING_REACH:
+		tr.step(null, WALK_DT)
+		crowd.rite.step(WALK_DT)
+		p.frame(WALK_DT)
+		elapsed += WALK_DT
+	t.check(p.ground_pos.distance_to(place) <= BanishingRite.RING_REACH and p.mind == Person.Mind.DUTY and p.anchor == place,
+		"he goes to his place in the ring (%.1f s)" % elapsed)
+	tr.release()
+	_done(s)
+
+
+## A preacher killed mid-sermon (spec §5.3, ruling R2): his listeners go back to their day, the other two preach on, and nothing reads his
+## body once it is freed.
+static func _religious_killed(t) -> void:
+	var s := _church(3)
+	var crowd: Crowd = s.crowd
+	var tr := _sermons(s)
+	var pr: ReligiousNightTrait.Preacher = tr.preachers[0]
+	var p: Person = pr.man
+	var stop := pr.route.goal()
+	var lay: Array[Person] = []
+	for c in crowd.citizens:
+		if not c.inside and not CitizenProfile.is_clergy(c.profile.role):
+			c.mind = Person.Mind.CALM
+			c.ground_pos = stop + Vector2(1.0 + 0.5 * lay.size(), 0.5)
+			lay.append(c)
+	var day: Array[Vector2] = []
+	for c in lay:
+		day.append(c.anchor)
+	p.ground_pos = stop
+	tr.step(null, 0.05)
+	t.check(pr.left > 0.0 and pr.listeners.size() == 3, "he preaches to three (%d)" % pr.listeners.size())
+	crowd._field.kill(p, &"smite")
+	tr.on_killed(p, &"smite")
+	tr.step(null, 0.05)
+	var others := tr.people()
+	var labels := PackedStringArray()
+	for tag in tr.tags():
+		labels.append(tag.label)
+	t.check(others.size() == 2 and not others.has(p) and labels.count("PREACHER") == 2, "the trait runs on with two preachers (%d)" % others.size())
+	var back := true
+	for i in lay.size():
+		back = back and lay[i].anchor == day[i] and lay[i].mind == Person.Mind.CALM
+	t.check(back and pr.listeners.is_empty(), "his listeners go back to their day")
+	var pts: Array[Vector2] = [stop]
+	p.free()
+	for i in 20:
+		tr.step(null, 0.25)
+	tr.on_cast("heaven", stop)
+	tr.on_killed(lay[0], &"smite")
+	var scale := tr.sign_scale(lay[1], pts, &"fire", false)
+	t.check(tr.people().size() == 2 and tr.tags().size() == 2 and tr.gain == 0 and scale == 1.0 and tr.music_mood() == &"",
+		"with his body freed the trait reads on, with no error")
+	tr.release()
+	_done(s)
+
+
+## Religious Night on Aldermere's Tier 3-4 nights of clergy (spec §5.3, ruling R3): three free clergy preach on each, none a wish's or the
+## director's own; every act's director holds them (R13), is never offered one and keeps its own clergy. On The Sermon a preacher killed
+## in the night leaves the trait running with two.
+static func _religious_missions(t) -> void:
+	for id in ["bishop", "sermon", "vigil_flame", "heretic_hunt"]:
+		var m := await _start(t, id, _def("religious_night"))
+		var c := _trait_of(m) as ReligiousNightTrait
+		if c == null:
+			t.check(false, "%s carries Religious Night" % id)
+			await _free(t, m)
+			continue
+		var d: MissionDirector = m._rules.director
+		var men := c.people()
+		var wished: Array = []
+		for w in m._descent.wishes:
+			wished.append_array(w.people())
+		var fair := d != null and men.size() == ReligiousNightTrait.PREACHERS
+		for p in men:
+			fair = fair and CitizenProfile.is_clergy(p.profile.role) and p.mind == Person.Mind.DUTY and not wished.has(p) \
+				and d.reserved.has(p) and not d.busy(p)
+		t.check(fair, "%s: %d preachers, clergy on their loops, none a wish's, each in the director's reserved list" % [id, men.size()])
+		var lay: Array[Person] = []
+		var clergy: Array[Person] = []
+		d._sort_citizens(clergy, lay)
+		var offered := false
+		for p in men:
+			offered = offered or clergy.has(p) or lay.has(p)
+		var own: Array = []
+		if d is SermonDirector:
+			own.append((d as SermonDirector).preacher)
+			own.append_array((d as SermonDirector).acolytes)
+		elif d is VigilFlameDirector and (d as VigilFlameDirector).vigil != null:
+			own.append_array((d as VigilFlameDirector).vigil.walkers())
+		var apart := true
+		for p: Variant in own:
+			apart = apart and p != null and not men.has(p)
+		t.check(not offered and apart, "%s: the director is never offered a preacher and keeps its own clergy (%d)" % [id, own.size()])
+		if id == "sermon" and not men.is_empty():
+			var p: Person = men[0]
+			m._crowd._field.kill(p, &"smite")
+			for i in 8:
+				m._rules.advance(0.25)
+				m._crowd.advance(0.25)
+			t.check(c.people().size() == 2 and not c.people().has(p), "%s: a preacher killed in the night leaves two preaching" % id)
+		await _free(t, m)
+
+
+## With no cleric free the trait is not heard, and the night's plate says so (spec §5.3): the line is the brief's, word for word.
+static func _religious_plate(t) -> void:
+	var m := await _start(t, "prisoner", _def("religious_night"))
+	var c := _trait_of(m) as ReligiousNightTrait
+	t.check(c != null and m._hud.traits_plate_lines() == PackedStringArray(["Religious Night: %s / %s" % [c.def.gain, c.def.cost]]),
+		"with preachers the plate reads the trait's gain and cost")
+	if c != null:
+		c.release()
+		for p in m._crowd.citizens:
+			if p.profile != null and CitizenProfile.is_clergy(p.profile.role):
+				p.inside = true
+		var none := TraitBook.by_id("religious_night").make_trait() as ReligiousNightTrait
+		none.setup(m._crowd, m._town, m._rules.director, RandomNumberGenerator.new())
+		m._descent.traits[0] = none
+		t.check(none.people().is_empty() and m._hud.traits_plate_lines() == PackedStringArray(["Religious Night: no preacher could be found"]),
+			"with none the plate says: %s" % [m._hud.traits_plate_lines()])
+		var rows: Array = m._hud._trait_rows(Hud.TRAITS_WRAP)
+		t.check(rows.size() == 2 and String(rows[1][0]) == "no preacher could be found", "the plate's rows: the name, then the note")
+	await _free(t, m)
 

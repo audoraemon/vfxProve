@@ -266,7 +266,11 @@ static func _dev_tab_rite(t) -> void:
 	board.setup(save, "warning")
 	board.open_tab(MissionBoard.DEV_TIER)
 	var ids := board.missions()
-	t.check(ids.size() >= 2 and ids[ids.size() - 1] == MissionBook.FIRST_TASTE, "first_taste is last on the DEV tab (%s)" % [ids])
+	# Tier 2 plan 1 (pre-flight B5): the new Tier 2 missions follow the rites, so the rite is the last card before that tail.
+	var tail: Array = MissionBook.TIER2_NEW
+	var before_tail := ids.size() - 1 - tail.size()
+	t.check(ids.size() >= 2 + tail.size() and before_tail >= 0 and ids[before_tail] == MissionBook.FIRST_TASTE
+		and Array(ids).slice(before_tail + 1) == tail, "first_taste is last on the DEV tab before the Tier 2 tail (%s)" % [ids])
 	var capital := Array(MissionBook.town_missions(&"capital"))
 	t.check(Array(ids).slice(0, 1 + capital.size()) == [MissionBook.CAPITAL_SANDBOX] + capital,
 		"the sandbox and the Capital's ids still come first (%s)" % [ids])

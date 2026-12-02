@@ -76,6 +76,8 @@ const MARK_PRIEST := LegendPanel.DANGER
 
 ## The night's layout stream (S15): a test sets it in Kit.world()'s `before`; else NightVariety.of(crowd, THREE_OMENS) at setup.
 var variety: NightVariety = null
+## A tool's override (behaviour_check --layout=<i>, preflight S16): the LAYOUTS index to play whatever the seed draws; -1 = the draw stands.
+static var forced_layout := -1
 ## The LAYOUTS index drawn, and its three spots (crowd i stands at spots[i]).
 var layout := -1
 var spots: Array[Vector2] = []
@@ -115,6 +117,8 @@ func _begin() -> void:
 	witness_log.event_logged.connect(_on_event)
 	if variety == null:
 		variety = NightVariety.of(crowd, MissionBook.THREE_OMENS)
+		if forced_layout >= 0:
+			variety = NightVariety.fixed([forced_layout], crowd._seed if crowd != null else 0, MissionBook.THREE_OMENS)
 	var picked: Array = variety.pick(LAYOUTS)
 	layout = LAYOUTS.find(picked)
 	for k: int in picked:

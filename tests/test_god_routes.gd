@@ -3,6 +3,7 @@ extends RefCounted
 ## Rules.last_fx(), and the policy pieces the mission tasks share.
 
 const GodT1 := preload("res://tools/dev/routes/god_t1.gd")
+const GodT2 := preload("res://tools/dev/routes/god_t2.gd")
 
 ## The user's Tier 1 picks (D2).
 const PAIRS := {"ruin": ["smite", "ember"], "death": ["deathmark", "raise"], "veil": ["doom", "blight"],
@@ -33,6 +34,7 @@ static func run(t) -> void:
 	_dispatch(t)
 	_all_filled(t)
 	_god_draft(t)
+	_tier2_routes(t)
 	_last_fx(t)
 	_outside_spot(t)
 	_road_ahead(t)
@@ -114,6 +116,34 @@ static func _god_draft(t) -> void:
 		ok = ok and Array(GodT1.loadout(type)) == PAIRS[type]
 	t.check(ok, "every god type drafts its own two Tier 1 keys")
 	t.check(GodT1.loadout("decree") == PackedStringArray(["noleave", "breath"]), "decree: noleave, breath")
+
+
+## The Tier 2 gate's index (god_t2.gd; preflight S18): every god type has a policy for each Tier 2 scenario, drafts exactly its Tier 1 + Tier 2 keys
+## (behaviour_check's `--god=<type>:2`: GodTree.outside() refuses nothing), and a stub casts nothing on an empty ctx. Only keys of the type's own
+## Tier 1-2 set can be played: the one-power bot's loadout is [key] for key in that set (24 pairs).
+static func _tier2_routes(t) -> void:
+	t.check(GodT2.SCENARIOS == ["omens"], "the Tier 2 missions with a policy: omens")
+	var drafts := true
+	var stubs := true
+	var all_have := true
+	var pairs := 0
+	for scenario: String in GodT2.SCENARIOS:
+		var filled := GodT2.filled(scenario)
+		for type: String in GodTree.RING:
+			all_have = all_have and GodT2.has_policy(scenario, type)
+			if not type in filled:
+				stubs = stubs and GodT2.act(scenario, type, null, {}) == ""
+	for type: String in GodTree.RING:
+		var keys := GodT2.loadout(type)
+		drafts = drafts and keys == GodTree.keys_for(type, 2) and GodTree.outside(type, 2, keys).is_empty()
+		pairs += keys.size()
+	t.check(all_have, "all six types have an omens policy")
+	t.check(drafts, "every god type drafts its Tier 1 + Tier 2 keys, none outside the type")
+	t.check(pairs == 24, "24 one-power pairs (%d)" % pairs)
+	t.check(stubs, "a stub casts nothing on an empty ctx")
+	t.check(not GodT2.has_policy("tax", "ruin") and not GodT2.has_policy("omens", "nobody"), "an unknown scenario or type has none")
+	t.check(GodT2.filled("nowhere").is_empty() and GodT2.state("nowhere", null, {}) == "", "an unknown scenario has nothing filled")
+	t.check(GodT2.act_only("smite", null, {"rules": null, "d": null, "slots": {}}) == "", "the one-power bot needs a director")
 
 
 ## Rules.last_fx(): null before a cast, then the effect the cast returned; null again once that effect is freed.

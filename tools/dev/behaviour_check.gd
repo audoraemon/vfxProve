@@ -9,6 +9,8 @@ extends SceneTree
 ##          `BEHAVIOUR refused scenario=<s> god=<type>:<tier> outside=<k1,k2>` and quits 1 (gate.sh reads that as a FAIL), else the run
 ##          prints `BEHAVIOUR god=<type>:<tier>` and `BEHAVIOUR might=<capacity>/<refill>` (the tier's gauge the bots pay from; neither in a checksum); --level=1..5 plays every drafted key at that level (Mission.levels).
 ##          No flag: the run is exactly as before.
+##          Tier 2 gate: `--scenario=omens` (The Three Omens) plays `--god=<type>:2` through tools/dev/routes/god_t2.gd (the type's Tier 1 + 2 keys);
+##          `--only-power=<key>` drafts that one key and plays god_t2's act_only(); `--layout=<i>` plays OmensDirector.LAYOUTS[i] (default: the seed's draw).
 ##          God T1R: `--god=<type>:1` with NO --route on a scenario of tools/dev/routes/god_t1.gd (warning, tax, harvest, lamb, prayers) plays
 ##          that type's own policy for the mission (god_t1/<scenario>.gd act_<type>) with the real tree's two Tier 1 keys, hit-stop off, printing
 ##          `BEHAVIOUR god=<type>:1 route=god` and the gate's result line (`--board` for warning, as route b needs it). `--god` with
@@ -495,6 +497,8 @@ const TIER_B := [preload("res://tools/dev/routes/tier1_b.gd"), preload("res://to
 const GOD_T1 := preload("res://tools/dev/routes/god_t1.gd")
 ## The per-type policies of the five Lantern Hunts (god P5, MS §7): any Hunt's id as `--scenario`, with or without `--god=<type>:<tier>`.
 const GOD_HUNTS := preload("res://tools/dev/routes/god_hunts.gd")
+## The per-type policies of the Tier 2 missions (Tier 2 gate): `--god=<type>:2` with no --route on one of GOD_T2.SCENARIOS; `--only-power=<key>` plays its one-power bot.
+const GOD_T2 := preload("res://tools/dev/routes/god_t2.gd")
 
 ## The capital's evacuation (capital_evac): how long it runs after the alarm, and when the east stone bridge falls.
 const CAPITAL_EVAC_SECONDS := 180.0
@@ -617,6 +621,8 @@ func _run() -> void:
 	elif scenario == "heart":
 		powers = PackedStringArray(["doom", "smite", "ember", "whisper", "heaven"])
 		mission.mission_id = MissionBook.HEART_OF_FAITH
+	elif scenario == "omens":
+		mission.mission_id = MissionBook.THREE_OMENS  # the default loadout, or the type's below (--god=<type>:2)
 	elif scenario == "first_taste":
 		# God P3 (plan Task 4, pre-flight G4): the rite's loadout is the def's own, or with --god=<type> the type's two Tier 1 keys (the real TABLE's;
 		# --dev-tree is only for a tree edited elsewhere). The --god parse below is not touched (R3): it reads the type itself.
@@ -649,6 +655,10 @@ func _run() -> void:
 	if "--dev-tree" in args:
 		GodTree.dev_fill = true
 	var god_arg := Battlefield.arg_value(args, "--god")
+	var only_power := Battlefield.arg_value(args, "--only-power")
+	var layout_arg := Battlefield.arg_value(args, "--layout")
+	if layout_arg != "":
+		OmensDirector.forced_layout = int(layout_arg)  # Tier 2 gate (preflight S16): The Three Omens plays this LAYOUTS index, not the seed's draw
 	var god_type := ""
 	var god_tier := 1
 	var level_arg := Battlefield.arg_value(args, "--level")
@@ -669,6 +679,17 @@ func _run() -> void:
 	var god_route := god_type != "" and god_tier == 1 and route == "" and scenario in GOD_T1.SCENARIOS
 	if god_route:
 		powers = GOD_T1.loadout(god_type)
+	# Tier 2 gate: --god=<type>:2 on a Tier 2 mission of GOD_T2 plays that type's policy with its Tier 1 + Tier 2 keys; --only-power=<key> limits the
+	# loadout to that key (the one-power bot: the Rules refuse any other), which must be one of them (GodTree.outside() below refuses another).
+	if god_type != "" and god_tier == 2 and route == "" and scenario in GOD_T2.SCENARIOS:
+		god_route = true
+		powers = GOD_T2.loadout(god_type)
+		if only_power != "":
+			powers = PackedStringArray([only_power])
+	elif only_power != "":
+		print("BEHAVIOUR refused scenario=%s only_power=%s (needs --god=<type>:2 on a Tier 2 mission)" % [scenario, only_power])
+		quit(1)
+		return
 	# God P5: --god on a Lantern Hunt plays that type's policy (GOD_HUNTS) at the Hunt's own tier with the file's checked loadout. Another tier,
 	# or a loadout the tree at that tier cannot draft, is refused (gate.sh reads either as a FAIL).
 	var hunt_route := god_type != "" and route == "" and scenario in GOD_HUNTS.SCENARIOS
@@ -723,7 +744,7 @@ func _run() -> void:
 		_toll_caller.call_deferred(TOLL_CALLED[scenario])
 	match scenario:
 		_ when god_route:
-			await _god_route(scenario, god_type, Battlefield.arg_value(args, "--case"))
+			await _god_route(scenario, god_type, Battlefield.arg_value(args, "--case"), only_power)
 		_ when scenario in GOD_HUNTS.SCENARIOS:
 			await _god_hunt(scenario, god_type if hunt_route else "", Battlefield.arg_value(args, "--case"))
 		_ when route == "b":
@@ -812,6 +833,8 @@ func _run() -> void:
 			await _exodus(Battlefield.arg_value(args, "--case"))
 		"heart":
 			await _heart(Battlefield.arg_value(args, "--case"))
+		"omens":
+			await _god_route(scenario, "", Battlefield.arg_value(args, "--case"), "")
 		"first_taste":
 			await _first_taste(Battlefield.arg_value(args, "--case"))
 		"warning":
@@ -854,11 +877,15 @@ func _route_b(scenario: String, case_arg: String) -> void:
 
 ## `--god=<type>:1` (god T1R, spec 9): the scenario's Tier 1 mission played with `type`'s own two powers, by GOD_T1's act(scenario, type, ...)
 ## through _scripted() (the label is the scenario's; the star is the board's under --board, as for route b). ctx as _route_ctx() builds it.
-func _god_route(scenario: String, type: String, case_arg: String) -> void:
+func _god_route(scenario: String, type: String, case_arg: String, only_power := "") -> void:
 	var memo := {}
+	var tier2 := scenario in GOD_T2.SCENARIOS  # a Tier 2 mission's policies are GOD_T2's (--only-power: its one-power bot)
 	await _scripted(scenario, case_arg if case_arg != "" else "play",
-		func() -> String: return GOD_T1.act(scenario, type, self, _route_ctx(memo)),
-		func() -> String: return GOD_T1.state(scenario, self, _route_ctx(memo)))
+		func() -> String:
+			if tier2:
+				return GOD_T2.act_only(only_power, self, _route_ctx(memo)) if only_power != "" else GOD_T2.act(scenario, type, self, _route_ctx(memo))
+			return GOD_T1.act(scenario, type, self, _route_ctx(memo)),
+		func() -> String: return (GOD_T2 if tier2 else GOD_T1).state(scenario, self, _route_ctx(memo)))
 
 
 ## A Lantern Hunt (god P5, MS §7, R37-R38) played through _scripted(): GOD_HUNTS' act(scenario, type, ...) with `type` "" for the shared plan

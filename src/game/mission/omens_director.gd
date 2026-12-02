@@ -84,6 +84,8 @@ var spots: Array[Vector2] = []
 ## Each crowd's people (index = crowd). Mutated in place only -- the ledger holds these arrays by reference (S7): the dead are dropped and
 ## the townsfolk who regather appended. A body may be freed: read each through MissionDirector._alive().
 var crowds: Array = []
+## True while on_toll runs: the priests it calls come without their own banner.
+var _tolling := false
 ## Each crowd's priests (S4: index = crowd, at most MAX_PRIESTS each, a coming one among them). The lost are dropped.
 var priests: Array = []
 var ledger: OmensLedger
@@ -465,13 +467,15 @@ func _call_priest(i: int, arrive_in: float) -> void:
 	_coming[id] = {"crowd": i, "out": _clock + maxf(0.0, arrive_in - walk), "walk": walk}
 	_set_down(p, door)
 	_ride_in(p)
-	rules.banner.emit(PRIEST_BANNER)
+	if not _tolling:
+		rules.banner.emit(PRIEST_BANNER)
 
 
 ## The bell tolls (the user's ruling; LanternWatch.KIND_OMEN calls it, and the Lantern never turns): for every crowd not yet believing, a
 ## priest still coming stands at his post at once, a lost one is replaced at once, and a second priest walks out of the Temple. Never more
 ## than MAX_PRIESTS a crowd (Review Focus 4).
 func on_toll() -> void:
+	_tolling = true  # the Lantern's OMEN_BANNER says it once: no banner per priest
 	_step_priests()
 	for i in crowds.size():
 		if ledger.kind_of(i) != &"":
@@ -486,6 +490,7 @@ func on_toll() -> void:
 				_arrive_now(v as Person)
 		_call_priest(i, 0.0)
 		_step_priests()
+	_tolling = false
 
 
 ## A coming priest stands at his post now.
@@ -614,14 +619,14 @@ func why_not(key: String, at: Vector2) -> String:
 	for i in crowds.size():
 		if ledger.kind_of(i) != &"":
 			continue
-		var saw := _saw(i, at, look)
+		var saw := _saw(i, at, look, sight)
 		if saw == 0:
 			continue  # none of its people could see it: the ledger would hear nothing
 		var said := ""
 		if sight >= 0.0 and saw < OmensLedger.NEED_WITNESSES:
 			said = FEW_BANNER
 		else:
-			said = _verdict(i, key, kind, at, look)
+			said = _verdict(i, key, kind, at, look, sight)
 		if said == "":
 			return ""
 		if text == "":
@@ -639,27 +644,34 @@ static func _sign_sight(key: String) -> float:
 	return float((PowerBook.REACH.get(key, PowerBook.REACH_DEFAULT) as Array)[0])
 
 
-## Crowd `i`'s living people out of doors within `look` of `at`.
-func _saw(i: int, at: Vector2, look: float) -> int:
+## Whether living, out-of-doors `p` is within sight of a sign at `at`: for a sign with a sight, the way WitnessLog counts it (the sight scaled by
+## the town's sight_scale_at: day, night, dusk); for a death (`sight` < 0) within `look`.
+func _in_sight(p: Person, at: Vector2, look: float, sight: float) -> bool:
+	var reach := look if sight < 0.0 else sight * crowd.sight_scale_at(p.ground_pos, at)
+	return _alive(p) and not p.inside and p.ground_pos.distance_to(at) <= reach
+
+
+## Crowd `i`'s living people out of doors within sight of `at`.
+func _saw(i: int, at: Vector2, look: float, sight: float) -> int:
 	var n := 0
 	for v: Variant in crowds[i]:
-		if _alive(v) and not (v as Person).inside and (v as Person).ground_pos.distance_to(at) <= look:
+		if _in_sight(v as Person, at, look, sight):
 			n += 1
 	return n
 
 
 ## What the ledger would do with the sign for crowd `i` (4 or more saw it, or it cannot be told), as banner words.
-func _verdict(i: int, key: String, kind: StringName, at: Vector2, look: float) -> String:
+func _verdict(i: int, key: String, kind: StringName, at: Vector2, look: float, sight: float) -> String:
 	var how := ledger.peek(i, kind, _clock)
 	if how == &"held_kind":
 		return HELD_BANNER
-	if _priest_explains(i, key, at, look):
+	if _priest_explains(i, key, at, look, sight):
 		return EXPLAINED_BANNER
 	return WEATHER_BANNER if how == &"opened" else ""
 
 
 ## A priest of crowd `i` is free to explain a sign of `key` at `at` (S5, from the state now) and the cast leaves him free.
-func _priest_explains(i: int, key: String, at: Vector2, look: float) -> bool:
+func _priest_explains(i: int, key: String, at: Vector2, look: float, sight: float) -> bool:
 	var verbs := MissionVerbs.verbs_of(key)
 	var takes := false
 	for v: String in DISABLING:
@@ -670,7 +682,7 @@ func _priest_explains(i: int, key: String, at: Vector2, look: float) -> bool:
 		var g := (v as Person).ground_pos
 		var n := 0
 		for w: Variant in crowds[i]:
-			if _alive(w) and not (w as Person).inside and (w as Person).ground_pos.distance_to(at) <= look 					and (w as Person).ground_pos.distance_to(g) <= CIRCLE:
+			if _in_sight(w as Person, at, look, sight) and (w as Person).ground_pos.distance_to(g) <= CIRCLE:
 				n += 1
 		if n < OmensLedger.NEED_WITNESSES or _may_kill(key, at, g) or (takes and _cast_reaches(key, at, g)):
 			continue

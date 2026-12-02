@@ -23,6 +23,8 @@ static func run(t) -> void:
 	_do_nothing(t)
 	_words(t)
 	_why_not(t)
+	_why_not_band(t)
+	_toll_banners(t)
 	_read_only(t)
 	Person.frame_no = -1
 
@@ -517,6 +519,56 @@ static func _why_not(t) -> void:
 	Tier2Kit.cast(s, "madness", d.spots[0])
 	t.check(hud.banners().has(OmensDirector.FEW_BANNER), "three left in sight: TOO FEW SAW IT (%s)" % ", ".join(hud.banners()))
 	t.check(d.why_not("madness", Vector2(40.0, 40.0)) == "", "a cast far from every crowd says nothing")
+	ClarityKit.done(s)
+
+
+## I1: the banner counts a sign's witnesses the way WitnessLog does (Crowd.witnesses_of, the sight scaled by day, night or dusk): a sign cast
+## about 4.5 u from a crowd's people, where the day's band (0.75) and the night's (0.45) cut a reach short, is judged as the ledger would.
+static func _why_not_band(t) -> void:
+	var mism := 0
+	var seen_few := 0
+	var seen_count := 0
+	for scale: float in [NightRules.DAY_SIGHT, NightRules.NIGHT_SCALE]:
+		for key: String in ["madness", "smite", "ember"]:
+			var s := _world(0)
+			var d := _d(s)
+			var crowd: Crowd = s.crowd
+			crowd.sight_scale = scale
+			var sight := OmensDirector._sign_sight(key)
+			for step in 12:
+				var at: Vector2 = d.spots[0] + Vector2.from_angle(TAU * step / 12.0) * (4.0 + 0.1 * step)
+				var seen := crowd.witnesses_of([at], sight, [], PowerBook.is_quiet(key))
+				var n := 0
+				for v: Variant in d.crowds[0]:
+					n += 1 if seen.has(v) else 0
+				if n == 0:
+					continue
+				var said := d.why_not(key, at)
+				if n < OmensLedger.NEED_WITNESSES:
+					seen_few += 1
+					if said != OmensDirector.FEW_BANNER:
+						mism += 1
+				else:
+					seen_count += 1
+					if said == OmensDirector.FEW_BANNER:
+						mism += 1
+			ClarityKit.done(s)
+	t.check(mism == 0, "the why-not banner counts witnesses as WitnessLog does, by day and at night (%d off)" % mism)
+	t.check(seen_few > 0 and seen_count > 0, "the sweep crosses the edge of sight (%d few, %d counted)" % [seen_few, seen_count])
+
+
+## I2: one bell toll queues at most one banner from the Omens director and the Lantern together.
+static func _toll_banners(t) -> void:
+	var s := _world(0)
+	var d := _d(s)
+	var rules: Rules = s.rules
+	var lw := LanternWatch.new().setup(rules, s.crowd, s.town, null, LanternWatch.KIND_OMEN)
+	rules.lantern = lw
+	var got: Array[String] = []
+	rules.banner.connect(func(b: String) -> void: got.append(b))
+	lw.on_toll()
+	var priest_said := got.has(OmensDirector.PRIEST_BANNER)
+	t.check(got.size() <= 1 and not priest_said, "a toll queues at most one banner, not one per priest (%s)" % ", ".join(got))
 	ClarityKit.done(s)
 
 

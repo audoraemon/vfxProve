@@ -15,6 +15,8 @@ static func run(t) -> void:
 	await _reserved(t)
 	_storm(t)
 	await _storm_night(t)
+	_festival(t)
+	await _festival_night(t)
 
 
 static func _def(id: String) -> Array[TraitDef]:
@@ -474,3 +476,73 @@ static func _storm_night(t) -> void:
 		t.check(m._crowd.shelters.total_inside() == 0, "the crowd does not shelter from the rain (%d)" % m._crowd.shelters.total_inside())
 		t.check(after == alive and m._crowd.suspicion.value <= sign_before, "the flash kills no one and raises no suspicion (%d of %d alive, %.2f from %.2f)" % [after, alive, m._crowd.suspicion.value, sign_before])
 	await _free(t, m)
+
+## Festival Night (spec §5.1): the counts. A death outside the square that no one saw gains, a sign seen from the square costs.
+static func _festival(t) -> void:
+	var tr := FestivalNightTrait.new()
+	t.check(tr.music_mood() == &"festival" and tr.people().is_empty(), "Festival Night sets the festival mood and reserves nobody")
+	t.check(tr.gain_text() == "0 deaths unseen in the empty streets" and tr.cost_text() == "0 signs seen in the square", "the texts read their counters")
+	var s := _world(0)
+	var crowd: Crowd = s.crowd
+	var square := City.current().landmark(&"market_square")
+	tr._crowd = crowd
+	tr._square = square
+	var far := square.position - Vector2(30.0, 30.0)
+	var dead: Person = crowd.citizens[0]
+	dead.ground_pos = far
+	tr.on_killed(dead, &"cast")
+	tr.step(null, 0.1)
+	t.check(tr.gain == 1, "a death in an empty outskirt that no one sees gains 1 (%d)" % tr.gain)
+	dead.ground_pos = square.get_center()
+	tr.on_killed(dead, &"cast")
+	tr.step(null, 0.1)
+	t.check(tr.gain == 1, "a death inside the square gains nothing (%d)" % tr.gain)
+	var eye: Person = crowd.citizens[1]
+	eye.inside = false
+	eye.ground_pos = far + Vector2(1.0, 0.0)
+	dead.ground_pos = far
+	tr.on_killed(dead, &"cast")
+	tr.step(null, 0.1)
+	t.check(tr.gain == 1, "a death someone sees gains nothing (%d)" % tr.gain)
+	var pts: Array[Vector2] = [square.get_center()]
+	eye.ground_pos = square.get_center()
+	var scale := tr.sign_scale(eye, pts, &"lightning", false)
+	t.check(scale == 1.0 and tr.cost == 1, "a sign seen from the square costs 1 and scales nothing (%.1f, %d)" % [scale, tr.cost])
+	eye.ground_pos = far
+	tr.sign_scale(eye, pts, &"lightning", false)
+	t.check(tr.cost == 1, "a sign seen from the outskirts costs nothing (%d)" % tr.cost)
+	_done(s)
+
+
+## A night of Festival Night: 0.6 of the eligible go to the square and are there after 30 s; no one a director holds is taken.
+static func _festival_night(t) -> void:
+	var m := await _start(t, "prisoner", _def("festival_night"))
+	var c: FestivalNightTrait = null
+	if m._descent != null and not m._descent.traits.is_empty():
+		c = m._descent.traits[0] as FestivalNightTrait
+	t.check(c != null, "a Tier 3 night carries Festival Night")
+	if c != null:
+		var d: MissionDirector = m._rules.director
+		t.check(not c.goers.is_empty(), "citizens are sent to the square (%d)" % c.goers.size())
+		var held := false
+		for p in c.goers:
+			held = held or (d != null and d.reserved.has(p))
+		t.check(not held and c.people().is_empty(), "no one a director holds is sent, and the trait reserves nobody")
+		# Real frames (the crowd's own ticker walks the people through the square's gate), sped up and put back.
+		var was := Engine.time_scale
+		Engine.time_scale = 3.0
+		var at := m._crowd.clock()
+		var frames := 0
+		while m._crowd.clock() - at < 30.0 and frames < 3000:
+			await t.process_frame
+			frames += 1
+		Engine.time_scale = was
+		var in_square := 0
+		var alive := 0
+		for p: Person in c.goers.filter(func(g) -> bool: return is_instance_valid(g) and g.is_alive()):
+			alive += 1
+			in_square += 1 if c._square.has_point(p.ground_pos) else 0
+		t.check(alive > 0 and float(in_square) >= 0.55 * float(alive),
+			"after 30 s at least 0.55 of the goers stand in the square (%d of %d)" % [in_square, alive])
+	await _free(t, m)
+

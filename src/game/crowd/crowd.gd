@@ -1816,13 +1816,19 @@ func _sign(points: Array[Vector2], sight: float, look: StringName, clear := 0.0,
 	for tr in traits:
 		scale *= tr.sign_scale(witness, points, look, heard)
 	if scale == 0.0:
-		return  # a trait lets this sign pass: nothing added, nothing remembered, nothing said
+		return  # a trait lets this sign pass: nothing added, nothing remembered, nothing said, nothing counted
 	var before := suspicion.state()
+	var cast_look := look
+	var added := 0.0
 	if heard:
 		look = Suspicion.NOISE if look == Suspicion.UNNATURAL else look
-		suspicion.sign(look, size * Suspicion.HEARD, scale)
+		added = suspicion.sign(look, size * Suspicion.HEARD, scale)
 	else:
-		suspicion.sign(look, size, scale)
+		added = suspicion.sign(look, size, scale)
+	if added > 0.0:
+		# Each trait counts what this sign did (CivTrait.on_sign(), ruling R18); one that added nothing counts for none.
+		for tr in traits:
+			tr.on_sign(witness, points, cast_look, heard, added)
 	sign_seen.emit(witness, look, before, suspicion.state())
 
 

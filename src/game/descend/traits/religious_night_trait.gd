@@ -8,7 +8,7 @@ extends CivTrait
 ## A preacher answers the Banishing Rite's call like any calm cleric (answers_rite(): the rite is never weakened by the trait), and his
 ## route ends; so does it when the town evacuates (he flees with the rest) or he dies. The preachers are the trait's own people
 ## (ruling R13: every act's director reserves them). With no cleric free the trait is not heard and the plate says so (plate_note()).
-## Gain: a listener turned. Cost: a sign doubled.
+## Gain: a listener turned. Cost: a sign doubled that added suspicion.
 
 ## Clergy who preach, at the most (fewer when fewer are free).
 const PREACHERS := 3
@@ -327,13 +327,26 @@ func on_killed(e: DummyEnemy, _kind: StringName) -> void:
 
 
 func sign_scale(witness: Person, _points: Array[Vector2], _look: StringName, _heard: bool) -> float:
+	return EAR_SCALE if _in_ear(witness) else 1.0
+
+
+## A sign that added suspicion and that the ear doubled costs one (ruling R14). A seen unnatural look takes no trait's scale (the town
+## knows at once, Suspicion.sign()), so the ear doubled nothing.
+func on_sign(witness: Person, _points: Array[Vector2], look: StringName, heard: bool, _added: float) -> void:
+	if look == Suspicion.UNNATURAL and not heard:
+		return
+	if _in_ear(witness):
+		cost += 1
+
+
+## The living `witness` stands within PREACH_EAR of a preacher on his route.
+func _in_ear(witness: Person) -> bool:
 	if not is_instance_valid(witness) or not witness.is_alive():
-		return 1.0
+		return false
 	for pr in preachers:
 		if pr.route.active and _alive(pr.man) and witness.ground_pos.distance_to((pr.man as Person).ground_pos) <= PREACH_EAR:
-			cost += 1
-			return EAR_SCALE
-	return 1.0
+			return true
+	return false
 
 
 ## A preacher on his route answers the rite as a calm cleric would (BanishingRite._recruit(), through Crowd.answers_rite()); one

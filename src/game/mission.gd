@@ -578,10 +578,12 @@ func start(powers: PackedStringArray, seed_value: int) -> void:
 	_show_held_banners()
 
 
-## The night's trait defs (Civilization Traits §4) by `traits_mode`: none, the draw, or the ids forced. Never below Tier 3.
+## The night's trait defs (Civilization Traits §4) by `traits_mode`: none, the draw, or the ids forced. Never below Tier 3, and never on a
+## Lantern Hunt (the DEV tab's Hunt row keeps a Descent), whose card shows none either (MissionBoard.trait_defs(), ruling R19).
 func _trait_defs() -> Array[TraitDef]:
 	var out: Array[TraitDef] = []
-	if _descent == null or god_night or _descent.tier < TraitBook.TIER or (traits_mode == "none" and forced_trait_defs.is_empty()):
+	if _descent == null or god_night or _descent.tier < TraitBook.TIER or HuntBook.has(_def.id) \
+			or (traits_mode == "none" and forced_trait_defs.is_empty()):
 		return out
 	if not forced_trait_defs.is_empty():
 		return forced_trait_defs

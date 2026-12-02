@@ -15,6 +15,8 @@ class Counter extends CivTrait:
 	var casts := 0
 	var kills := 0
 	var fires: Array[StringName] = []
+	## What each sign that reached on_sign() added.
+	var signs: Array[float] = []
 	var scale := 1.0
 	var g_text := "gain"
 	var c_text := "cost"
@@ -43,6 +45,9 @@ class Counter extends CivTrait:
 	func sign_scale(_w: Person, _p: Array[Vector2], _l: StringName, _h: bool) -> float:
 		return scale
 
+	func on_sign(_w: Person, _p: Array[Vector2], _l: StringName, _h: bool, added: float) -> void:
+		signs.append(added)
+
 	func fire_scale() -> Dictionary:
 		return fire
 
@@ -65,6 +70,7 @@ static func run(t) -> void:
 	await _long_night(t)
 	await _off_tiers(t)
 	_sign_scale(t)
+	_sign_hook(t)
 	_fire_hooks(t)
 	await _mood(t)
 	await _results(t)
@@ -160,6 +166,13 @@ static func _off_tiers(t) -> void:
 	var g := await _start(t, "prisoner", "draw", [], true)
 	t.check(g._descent == null or g._descent.traits.is_empty(), "a God Night gets no traits with traits_mode draw")
 	await _free(t, g)
+	# A Lantern Hunt played as a board night (the DEV tab's Hunt row) keeps its Descent and tier, but no trait: its card shows none
+	# (MissionBoard.trait_defs), and the game draws the same (ruling R19).
+	var h := await _start(t, MissionBook.EXPEL_INQUISITOR, "draw")
+	t.check(h._descent != null and h._descent.tier >= TraitBook.TIER and h._descent.traits.is_empty() and h._crowd.traits.is_empty(),
+		"a Tier %d Hunt (%s) gets no traits with traits_mode draw (%d)" % [h._descent.tier if h._descent != null else 0, MissionBook.EXPEL_INQUISITOR,
+		h._descent.traits.size() if h._descent != null else -1])
+	await _free(t, h)
 	var n := await _start(t, "prisoner", "none")
 	t.check(n._descent != null and n._descent.traits.is_empty(), "traits_mode none: no traits on a Tier 3 night")
 	await _free(t, n)
@@ -244,6 +257,45 @@ static func _sign_scale(t) -> void:
 	t.near(sus.sign(&"fire", 3.0, 2.0), 60.0, 0.01, "Suspicion.sign: size 3 clamps to 1.5, then x2")
 
 
+## Ruling R18: Crowd._sign() tells every trait's on_sign() what a sign really added, after the traits' product and Suspicion's own rules.
+## A sign that added nothing -- one a trait scaled to 0, or one the town already knows of -- reaches no trait, so it counts for no gain
+## and no cost. sign_scale() is only asked.
+static func _sign_hook(t) -> void:
+	var s := _world()
+	var crowd: Crowd = s.crowd
+	var a := Counter.new()
+	var b := Counter.new()
+	crowd.traits = [a, b]
+	var w: Person = crowd.citizens[0]
+	w.inside = false
+	w.ground_pos = AT + Vector2(3.0, 0.0)
+	b.scale = 2.0
+	crowd._sign([AT] as Array[Vector2], 6.0, &"fire", 0.0, 1.0)
+	t.check(a.signs.size() == 1 and b.signs.size() == 1 and is_equal_approx(a.signs[0], 40.0) and is_equal_approx(b.signs[0], 40.0),
+		"a sign that added something reaches every trait once, with the rise after the product (20 x 2) (%s, %s)" % [a.signs, b.signs])
+	a.scale = 0.0
+	crowd._sign([AT] as Array[Vector2], 6.0, &"fire", 0.0, 1.0)
+	t.check(a.signs.size() == 1 and b.signs.size() == 1, "a sign one trait scales to 0 reaches neither trait (%s, %s)" % [a.signs, b.signs])
+	a.scale = 1.0
+	crowd.suspicion.know("a test")
+	crowd._sign([AT] as Array[Vector2], 6.0, &"fire", 0.0, 1.0)
+	crowd._sign([AT] as Array[Vector2], 6.0, Suspicion.UNNATURAL, 0.0, 1.0)
+	t.check(a.signs.size() == 1 and b.signs.size() == 1, "a sign in a town that already knows reaches no trait (%s, %s)" % [a.signs, b.signs])
+	_done(s)
+	var unnatural := _world()
+	var c := Counter.new()
+	(unnatural.crowd as Crowd).traits = [c]
+	var u: Person = (unnatural.crowd as Crowd).citizens[0]
+	u.inside = false
+	u.ground_pos = AT + Vector2(3.0, 0.0)
+	(unnatural.crowd as Crowd)._sign([AT] as Array[Vector2], 6.0, Suspicion.UNNATURAL, 0.0, 1.0)
+	t.check(c.signs.size() == 1 and is_equal_approx(c.signs[0], Suspicion.KNOWN_AT), "a seen unnatural sign reaches the trait with the whole rise to 100 (%s)" % [c.signs])
+	_done(unnatural)
+	var base := CivTrait.new()
+	base.on_sign(null, [] as Array[Vector2], &"fire", false, 20.0)
+	t.check(base.gain == 0 and base.cost == 0, "the base trait's on_sign() counts nothing")
+
+
 static func _fire_hooks(t) -> void:
 	var s := _world()
 	var crowd: Crowd = s.crowd
@@ -325,18 +377,23 @@ static func _results(t) -> void:
 	t.check(d.earned(r) == base + tier_bonus, "ascended: earned grows by the traits' bonuses (3 + 5, capped) at the multiplier (%d -> %d, +%d)" % [base, d.earned(r), tier_bonus])
 	var rows: Array = d.report(r)["descend"]["traits"]
 	t.check(rows.size() == 2 and rows[0].name == "Counter" and rows[1].name == "Other", "the report lists both in draw order (%s)" % [rows])
-	t.check(rows[0].bonus == 3 and rows[1].bonus == 5 and rows[0].gain == "gain" and rows[0].cost == "cost", "bonuses 3 and 5 (cap), the texts carried (%s)" % [rows])
+	# Ruling R17: the row's bonus is what the night banks, the gain (capped) at the tier's multiplier, as earned() adds it.
+	t.check(d.reward(3) != 3 and d.reward(5) != 5, "the tier's multiplier moves a bonus (3 -> %d, 5 -> %d)" % [d.reward(3), d.reward(5)])
+	t.check(rows[0].bonus == d.reward(3) and rows[1].bonus == d.reward(5) and rows[0].gain == "gain" and rows[0].cost == "cost",
+		"bonuses 3 and 5 (cap) at the multiplier, %d and %d, the texts carried (%s)" % [d.reward(3), d.reward(5), rows])
+	t.check(int(rows[0].bonus) + int(rows[1].bonus) == tier_bonus, "the rows' bonuses add up to what earned() banks for them (%d)" % tier_bonus)
 	r.ascended = false
 	r.over_reason = "dawn"
 	t.check(d.earned(r) == base and d.lost_text(r) != "", "not ascended: the bonus is lost like a wish's believers (%d, '%s')" % [d.earned(r), d.lost_text(r)])
 	t.check(not is_equal_approx(TierBook.multiplier(3), 1.0), "the tier's multiplier is not 1.0, so a bonus rounds to something else (%s)" % TierBook.multiplier(3))
 	var res := {"descend": {"ascended": true, "traits": rows, "earned": 1, "bank": {"believers": 1, "total": 1, "night": 1}}}
 	var lines := ResultsScreen.trait_lines(res)
-	t.check(Array(lines) == ["Counter: gain · cost (+3 believers)", "Other: gain · no cost (+5 believers)"], "the lines (%s)" % [lines])
+	var want := ["Counter: gain · cost (+%d believers)" % d.reward(3), "Other: gain · no cost (+%d believers)" % d.reward(5)]
+	t.check(Array(lines) == want, "the lines show the believers banked (%s)" % [lines])
 	t.check(Array(ResultsScreen.trait_lines({"descend": {"ascended": true, "traits": [{"name": "X", "gain": "g", "cost": "c", "bonus": 0}]}})) == ["X: g · c"], "no '(+N believers)' at bonus 0")
 	t.check(Array(ResultsScreen.trait_lines({"descend": {"ascended": false, "traits": rows}})) == ["Counter: gain · cost", "Other: gain · no cost"],
 		"a night not ascended: name, gain and cost, no '(+N believers)' (that bonus is lost)")
 	t.check(ResultsScreen.trait_lines({"descend": {}}).is_empty(), "no traits, no lines")
-	t.check(Array(ResultsScreen.summary_lines(res)).slice(0, 3) == ["Believers +1, 1 now", "Counter: gain · cost (+3 believers)", "Other: gain · no cost (+5 believers)"],
+	t.check(Array(ResultsScreen.summary_lines(res)).slice(0, 3) == ["Believers +1, 1 now"] + want,
 		"summary lines carry the trait lines right under the believers line (%s)" % [ResultsScreen.summary_lines(res)])
 	await _free(t, m)

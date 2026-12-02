@@ -242,6 +242,11 @@ The table comes from `bash tools/dev/civ_traits_table.sh --out=<dir> --jobs=4`, 
   36 rows take 21 twins: 57 runs in all.
 - It writes `<dir>/table.md` and `<dir>/summary.txt`.
 - "Gain" and "cost" are the trait's own counters at the end of the run (`BEHAVIOUR trait=<id> gain=<n> cost=<n>`).
+  - A sign counts toward a trait's gain or cost only when it added suspicion (`CivTrait.on_sign()`, ruling R18). A sign that added
+    nothing counts for no trait: one a trait scaled to 0, such as a sign only heard in the rain, and every sign once the town knows.
+    Thunderstorm's gain is therefore the seen lightning and storm signs it halved.
+  - Thunderstorm's "fires drowned" are fires that went out without catching a neighbour while their building still stood. A building
+    that burned to the ground is not counted (ruling R20).
 - "Change" is how the outcome moved with the trait against its twin.
 
 *To be filled from the batch.*

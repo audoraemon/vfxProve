@@ -10,7 +10,7 @@ extends CivTrait
 ## director or a wish holds, nor keeps anyone in a building a director or a wish reserved.
 ## Use it: few witnesses in the streets, houses full of people. Lose to it: twice the patrols; people indoors are out of reach of what hits
 ## out of doors.
-## Gain: a death no witness saw (GazeMeter's rule, as Festival Night's). Cost: a sign whose witness is a patrol soldier.
+## Gain: a death no witness saw (GazeMeter's rule, as Festival Night's). Cost: a sign that added suspicion whose witness is a patrol soldier.
 
 ## The share of the eligible citizens kept at home.
 const CURFEW_INDOORS := 0.5
@@ -232,10 +232,9 @@ func on_killed(e: DummyEnemy, _kind: StringName) -> void:
 	_deaths.append(e.ground_pos)
 
 
-func sign_scale(witness: Person, _points: Array[Vector2], _look: StringName, _heard: bool) -> float:
+func on_sign(witness: Person, _points: Array[Vector2], _look: StringName, _heard: bool, _added: float) -> void:
 	if is_instance_valid(witness) and witness.soldier and witness.post_group == PATROL_GROUP:
 		cost += 1
-	return 1.0
 
 
 func release() -> void:

@@ -2,7 +2,7 @@ class_name BellRepairTrait
 extends CivTrait
 ## Bell Under Repair (Civilization Traits §5.6): a scaffold on the bell tower. The bellkeeper takes three times as long to climb
 ## (use it), and two workers on the scaffold see across the town (lose to it).
-## Gain: a keeper's climb still unfinished BELL_LATE seconds after it would have rung. Cost: a sign a worker witnessed.
+## Gain: a keeper's climb still unfinished BELL_LATE seconds after it would have rung. Cost: a sign a worker witnessed that added suspicion.
 
 ## The climb takes this many times as long (8 s -> 24 s; God-Resistant 5 s -> 15 s).
 const BELL_CLIMB := 3.0
@@ -143,10 +143,9 @@ func on_killed(e: DummyEnemy, _kind: StringName) -> void:
 		_workers.erase(p)  # a dead worker is no witness, and his tag goes
 
 
-func sign_scale(witness: Person, _points: Array[Vector2], _look: StringName, _heard: bool) -> float:
+func on_sign(witness: Person, _points: Array[Vector2], _look: StringName, _heard: bool, _added: float) -> void:
 	if is_instance_valid(witness) and witness.is_alive() and _workers.has(witness):
 		cost += 1
-	return 1.0
 
 
 func people() -> Array[Person]:

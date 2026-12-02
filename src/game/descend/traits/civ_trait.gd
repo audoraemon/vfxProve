@@ -48,9 +48,18 @@ func on_fire(_event: StringName, _s: Structure) -> void:
 	pass
 
 
-## The factor a witness's sign rise is multiplied by, after Suspicion's size clamp (1.0 changes nothing, 0 adds nothing).
+## The factor a witness's sign rise is multiplied by, after Suspicion's size clamp (1.0 changes nothing, 0 adds nothing). Only asked:
+## it counts nothing (ruling R18), because the product and Suspicion's own rules are not known yet. A trait counts in on_sign().
 func sign_scale(_witness: Person, _points: Array[Vector2], _look: StringName, _heard: bool) -> float:
 	return 1.0
+
+
+## A sign took effect (Crowd._sign(), after every trait's sign_scale() and Suspicion's own rules): `added` is the suspicion it really
+## added, always above 0; `look` and `heard` are as sign_scale() saw them. A sign that added nothing -- a trait's 0, or a town that
+## already knows -- never reaches this hook, so it counts for no trait's gain or cost (Civilization Traits §6.3: a gain event is a discrete
+## act; ruling R18). Every trait counts what its signs did here, never in sign_scale().
+func on_sign(_witness: Person, _points: Array[Vector2], _look: StringName, _heard: bool, _added: float) -> void:
+	pass
 
 
 ## The factors a fire's spreading, growth, reach and patching are scaled by.

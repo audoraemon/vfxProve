@@ -26,6 +26,7 @@ static func run(t) -> void:
 	await _curfew_night(t)
 	await _curfew_endless(t)
 	await _religious(t)
+	_storm_preachers(t)
 
 
 static func _def(id: String) -> Array[TraitDef]:
@@ -162,14 +163,16 @@ static func _bell(t) -> void:
 				break
 		var pts: Array[Vector2] = [AT]
 		t.near(tr2.sign_scale(w1, pts, &"fire", false), 1.0, 0.0, "a worker's sign changes nothing about its size")
-		t.check(tr2.cost == 1, "and counts one for the scaffold (%d)" % tr2.cost)
-		tr2.sign_scale(other, pts, &"fire", false)
+		t.check(tr2.cost == 0, "and sign_scale() counts nothing (ruling R18) (%d)" % tr2.cost)
+		tr2.on_sign(w1, pts, &"fire", false, 20.0)
+		t.check(tr2.cost == 1, "a sign a worker saw that added suspicion counts one for the scaffold (%d)" % tr2.cost)
+		tr2.on_sign(other, pts, &"fire", false, 20.0)
 		t.check(tr2.cost == 1, "an ordinary witness does not count (%d)" % tr2.cost)
 		var before := tr2.tags().size()
 		tr2.on_killed(w1, &"smite")
 		w1.die(&"smite")
 		t.check(tr2.tags().size() == before - 1, "a killed worker loses his tag, with no error")
-		tr2.sign_scale(w1, pts, &"fire", false)
+		tr2.on_sign(w1, pts, &"fire", false, 20.0)
 		t.check(tr2.cost == 1, "a dead worker's witness check is skipped (%d)" % tr2.cost)
 		w2.free()
 		tr2._tend_in = 0.0
@@ -216,6 +219,9 @@ static func _bell_witness(t) -> void:
 	var cost := tr.cost
 	crowd._sign(at_death, Suspicion.QUIET_SIGN_SIGHT, &"fire")
 	t.check(tr.cost == cost + 1, "a sign seen from the scaffold counts (%d)" % tr.cost)
+	crowd.suspicion.know("a test")
+	crowd._sign(at_death, Suspicion.QUIET_SIGN_SIGHT, &"fire")
+	t.check(tr.cost == cost + 1, "one seen once the town already knows added nothing and counts nothing (ruling R18) (%d)" % tr.cost)
 	tr.release()
 	t.check(not w.watch_far and w.watch_sight == 0.0, "release gives the worker his ordinary sight back")
 	_done(s)
@@ -390,8 +396,9 @@ static func _reserved(t) -> void:
 		await _free(t, m)
 
 
-## The suspicion one seen (or only heard) cast of `look` adds in a bare town, with `tr` forced on or not.
-static func _rise(tr: CivTrait, look: StringName, heard: bool) -> float:
+## The suspicion one seen (or only heard) cast of `look` adds in a bare town, with `tr` forced on or not, in a town that already knows when
+## `known`.
+static func _rise(tr: CivTrait, look: StringName, heard: bool, known := false) -> float:
 	var s := _world(12)
 	var crowd: Crowd = s.crowd
 	crowd.sight_scale = 1.0
@@ -407,6 +414,8 @@ static func _rise(tr: CivTrait, look: StringName, heard: bool) -> float:
 		p.inside = true
 	w.ground_pos = Vector2(20, 20)
 	var pts: Array[Vector2] = [w.ground_pos + Vector2(3.0, 0.0)]
+	if known:
+		crowd.suspicion.know("a test")
 	var before := crowd.suspicion.value
 	if heard:
 		crowd._sign(pts, 0.5, look, 0.0, 1.0, 12.0)
@@ -426,8 +435,11 @@ static func _storm(t) -> void:
 	tr.on_fire(&"spread", null)
 	tr.on_fire(&"doused", null)
 	t.check(tr.cost == 0 and tr.gain == 0, "spread and doused count nothing (%d, %d)" % [tr.cost, tr.gain])
-	tr.on_fire(&"died_alone", null)
-	t.check(tr.cost == 1, "died_alone counts a drowned fire (%d)" % tr.cost)
+	for i in 3:
+		t.check(tr.sign_scale(null, [] as Array[Vector2], &"lightning", false) == ThunderstormTrait.STORM_LOOK
+			and tr.sign_scale(null, [] as Array[Vector2], &"fire", true) == 0.0, "sign_scale() halves a seen lightning and hushes a heard sign")
+	t.check(tr.gain == 0, "and counts nothing however often it is asked (ruling R18) (%d)" % tr.gain)
+	_drowned(t)
 
 	var plain := _rise(null, &"lightning", false)
 	var stormy_tr := ThunderstormTrait.new()
@@ -442,7 +454,12 @@ static func _storm(t) -> void:
 	var noise_plain := _rise(null, Suspicion.UNNATURAL, true)
 	var noise_tr := ThunderstormTrait.new()
 	var noise := _rise(noise_tr, Suspicion.UNNATURAL, true)
-	t.check(noise_plain > 0.0 and noise == 0.0 and noise_tr.gain == 1, "a heard-only unnatural noise adds nothing in the rain (%.2f against %.2f)" % [noise, noise_plain])
+	t.check(noise_plain > 0.0 and noise == 0.0 and noise_tr.gain == 0,
+		"a heard-only unnatural noise adds nothing in the rain, and a sign that added nothing gains nothing (ruling R18) (%.2f against %.2f, gain %d)"
+		% [noise, noise_plain, noise_tr.gain])
+	var known_tr := ThunderstormTrait.new()
+	var known := _rise(known_tr, &"lightning", false, true)
+	t.check(known == 0.0 and known_tr.gain == 0, "a seen lightning once the town already knows adds nothing and gains nothing (%.2f, gain %d)" % [known, known_tr.gain])
 	var heard := _rise(ThunderstormTrait.new(), &"lightning", true)
 	t.check(heard == 0.0, "a heard-only lightning adds nothing either (%.2f)" % heard)
 
@@ -463,6 +480,32 @@ static func _caught_in(xs: Array[float], cap: float) -> int:
 	for x in xs:
 		n += 1 if x < cap else 0
 	return n
+
+
+## Thunderstorm's cost (spec §5.4, rulings R7 and R20) through a real FireManager: a fire put out before it spread drowned; one whose building
+## burned to the ground did not (no fire goes out by itself, so without this every fire that ended unspread would count).
+static func _drowned(t) -> void:
+	var s := _world()
+	var crowd: Crowd = s.crowd
+	var tr := ThunderstormTrait.new()
+	crowd.traits = [tr]
+	var fm: FireManager = crowd.fires
+	var houses: Array[Structure] = []
+	for st in s.env.structures():
+		if FireManager.burns(st) and st.kind == Structure.Kind.HOUSE:
+			houses.append(st)
+	t.check(houses.size() >= 2, "the town has houses to burn")
+	if houses.size() >= 2:
+		fm.ignite(houses[0], 0.5)
+		for i in 4:
+			fm.douse(houses[0])
+		t.check(not fm.fires.has(houses[0]) and tr.cost == 1, "a fire doused before it caught a neighbour drowned (%d)" % tr.cost)
+		fm.ignite(houses[1], 0.5)
+		houses[1].destroy(houses[1].center(), &"fire")
+		fm._burn(0.25)
+		t.check(not fm.fires.has(houses[1]) and fm.burned_down == 1 and tr.cost == 1,
+			"a building that burned to the ground drowned nothing (%d burned down, cost %d)" % [fm.burned_down, tr.cost])
+	_done(s)
 
 
 ## A night under the storm: nobody shelters, the flash comes every 20 s and kills no one.
@@ -518,9 +561,11 @@ static func _festival(t) -> void:
 	var pts: Array[Vector2] = [square.get_center()]
 	eye.ground_pos = square.get_center()
 	var scale := tr.sign_scale(eye, pts, &"lightning", false)
-	t.check(scale == 1.0 and tr.cost == 1, "a sign seen from the square costs 1 and scales nothing (%.1f, %d)" % [scale, tr.cost])
+	t.check(scale == 1.0 and tr.cost == 0, "a sign seen from the square scales nothing, and sign_scale() counts nothing (ruling R18) (%.1f, %d)" % [scale, tr.cost])
+	tr.on_sign(eye, pts, &"lightning", false, 20.0)
+	t.check(tr.cost == 1, "a sign seen from the square that added suspicion costs 1 (%d)" % tr.cost)
 	eye.ground_pos = far
-	tr.sign_scale(eye, pts, &"lightning", false)
+	tr.on_sign(eye, pts, &"lightning", false, 20.0)
 	t.check(tr.cost == 1, "a sign seen from the outskirts costs nothing (%d)" % tr.cost)
 	_done(s)
 
@@ -602,9 +647,11 @@ static func _curfew(t) -> void:
 			yard = p
 	var pts: Array[Vector2] = [far]
 	var scale := tr.sign_scale(patrol, pts, &"lightning", false)
-	t.check(scale == 1.0 and tr.cost == 1, "a sign a patrol soldier witnessed costs 1 and scales nothing (%.1f, %d)" % [scale, tr.cost])
-	tr.sign_scale(yard, pts, &"lightning", false)
-	tr.sign_scale(eye, pts, &"lightning", false)
+	t.check(scale == 1.0 and tr.cost == 0, "a patrol soldier's sign scales nothing, and sign_scale() counts nothing (ruling R18) (%.1f, %d)" % [scale, tr.cost])
+	tr.on_sign(patrol, pts, &"lightning", false, 20.0)
+	t.check(tr.cost == 1, "a sign a patrol soldier witnessed that added suspicion costs 1 (%d)" % tr.cost)
+	tr.on_sign(yard, pts, &"lightning", false, 20.0)
+	tr.on_sign(eye, pts, &"lightning", false, 20.0)
 	t.check(tr.cost == 1, "one a yard soldier or a citizen witnessed costs nothing (%d)" % tr.cost)
 	_done(s)
 
@@ -1039,6 +1086,70 @@ static func _ear_rise(dist: float, on: bool) -> Array:
 	tr.release()
 	_done(s)
 	return out
+
+
+## One sign of `look` (seen, or only heard) whose witness stands 2.5 from a preacher, through Crowd._sign() with Religious Night and the
+## Thunderstorm each on or off, in a town that already knows when `known`: [the rise, the storm's gain, Religious Night's cost].
+static func _pair_sign(look: StringName, heard: bool, preachers: bool, storm: bool, known := false) -> Array:
+	var s := _church(1)
+	var crowd: Crowd = s.crowd
+	crowd.sight_scale = 1.0
+	var rn := _sermons(s)
+	var rain := ThunderstormTrait.new()
+	var on: Array[CivTrait] = []
+	if preachers:
+		on.append(rn)
+	if storm:
+		on.append(rain)
+	crowd.traits = on
+	var preacher: Person = rn.preachers[0].man
+	var w: Person = null
+	for p in crowd.citizens:
+		if not p.inside and not CitizenProfile.is_clergy(p.profile.role):
+			w = p
+	for p in crowd.citizens:
+		if p != preacher and p != w:
+			p.inside = true
+	preacher.ground_pos = Vector2(20.0, 20.0)
+	w.ground_pos = preacher.ground_pos + Vector2(2.5, 0.0)
+	var pts: Array[Vector2] = [w.ground_pos + Vector2(2.0, 0.0)]
+	if known:
+		crowd.suspicion.know("a test")
+	var before := crowd.suspicion.value
+	if heard:
+		crowd._sign(pts, 0.5, look, 0.0, 1.0, 12.0)
+	else:
+		crowd._sign(pts, 8.0, look)
+	var out := [crowd.suspicion.value - before, rain.gain, rn.cost]
+	rn.release()
+	_done(s)
+	return out
+
+
+## Thunderstorm and Religious Night drawn together (a Tier 4-5 pair) through Crowd._sign()'s one counting hook (rulings R18, R20). A sign
+## the rain silenced added nothing and counts for neither trait; a sign the preacher's ear doubled counts once, for Religious Night alone;
+## a lightning the rain halved and the ear doubled counts once for each; a town that already knows counts for neither; and a seen
+## unnatural sign, which takes no trait's scale, is no doubled sign.
+static func _storm_preachers(t) -> void:
+	var fire := float(_pair_sign(&"fire", false, false, false)[0])
+	var lightning := float(_pair_sign(&"lightning", false, false, false)[0])
+	t.check(fire > 0.0 and lightning > 0.0, "with no trait a seen fire and a seen lightning add (%.2f, %.2f)" % [fire, lightning])
+	var preached := _pair_sign(&"fire", true, true, false)
+	t.check(float(preached[0]) > 0.0 and int(preached[2]) == 1, "without the rain a heard sign by a preacher adds and costs Religious Night 1 (%s)" % [preached])
+	var hushed := _pair_sign(&"fire", true, true, true)
+	t.check(float(hushed[0]) == 0.0 and int(hushed[1]) == 0 and int(hushed[2]) == 0,
+		"in the rain the same heard sign adds nothing and counts for neither trait (rise, gain, cost: %s)" % [hushed])
+	var doubled := _pair_sign(&"fire", false, true, true)
+	t.check(absf(float(doubled[0]) - fire * 2.0) < 0.0001 and int(doubled[1]) == 0 and int(doubled[2]) == 1,
+		"a seen fire by a preacher in the rain adds twice (%.2f against %.2f) and counts once, for Religious Night only (%s)" % [doubled[0], fire, doubled])
+	var both := _pair_sign(&"lightning", false, true, true)
+	t.check(absf(float(both[0]) - lightning) < 0.0001 and int(both[1]) == 1 and int(both[2]) == 1,
+		"a seen lightning there, halved and doubled, adds the plain rise (%.2f against %.2f) and counts once for each (%s)" % [both[0], lightning, both])
+	var known := _pair_sign(&"lightning", false, true, true, true)
+	t.check(float(known[0]) == 0.0 and int(known[1]) == 0 and int(known[2]) == 0, "once the town knows it counts for neither (%s)" % [known])
+	var unnatural := _pair_sign(Suspicion.UNNATURAL, false, true, true)
+	t.check(float(unnatural[0]) > 0.0 and int(unnatural[1]) == 0 and int(unnatural[2]) == 0,
+		"a seen unnatural sign makes the town know, but no trait scaled it: it counts for neither (%s)" % [unnatural])
 
 
 ## A director's hold outlasts the routine (Task 10, fix round 1). A calm citizen held in place -- the 1000 s stay FestivalDirector.send_to

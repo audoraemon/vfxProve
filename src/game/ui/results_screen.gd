@@ -385,8 +385,8 @@ static func caught_line(result: Dictionary) -> String:
 
 
 ## One line per Civilization Trait the night carried (Civilization Traits §6), from `result.descend.traits`: "Name: gain · cost
-## (+N believers)", the believers left out when the bonus is 0 or the night was not ascended (that bonus is lost). Empty for a night
-## with none.
+## (+N believers)", N the believers banked (the tier's multiplier applied, as a wish row's reward), left out when the bonus is 0 or the
+## night was not ascended (that bonus is lost). Empty for a night with none.
 static func trait_lines(result: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
 	var d: Dictionary = result.get("descend", {})

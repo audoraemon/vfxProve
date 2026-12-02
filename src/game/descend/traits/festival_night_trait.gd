@@ -4,7 +4,7 @@ extends CivTrait
 ## square and stay, so the outskirts are nearly empty (use it: a death out there goes unseen, one strike in the packed square hits
 ## many) and the square holds hundreds of eyes (lose to it: anything cast there is seen). The gathering is the Festival mission's own
 ## (FestivalDirector.gather_pool() and send_to()). It reserves no one (ruling R13): the people it moves stay free for directors.
-## Gain: a death outside the square that no witness saw. Cost: a sign whose witness stands in the square.
+## Gain: a death outside the square that no witness saw. Cost: a sign that added suspicion whose witness stands in the square.
 
 ## The share of the eligible citizens who go to the square.
 const FESTIVAL_SHARE := 0.6
@@ -54,10 +54,9 @@ func step(_rules: Rules, _delta: float) -> void:
 	_deaths.clear()
 
 
-func sign_scale(witness: Person, _points: Array[Vector2], _look: StringName, _heard: bool) -> float:
+func on_sign(witness: Person, _points: Array[Vector2], _look: StringName, _heard: bool, _added: float) -> void:
 	if _square.has_area() and is_instance_valid(witness) and _square.has_point(witness.ground_pos):
 		cost += 1
-	return 1.0
 
 
 func music_mood() -> StringName:

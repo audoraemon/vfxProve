@@ -372,25 +372,23 @@ static func board_only_phases(id: String) -> PackedStringArray:
 ## The step label and the how-to-win line a player reads in `phase` of `id`. A mission with a board step list (MissionSteps.board_steps()) reads that
 ## list in the phases only its board night has, and its own list in the others.
 static func texts(id: String, phase: String) -> PackedStringArray:
-	var board := MissionSteps.board_steps(id)
-	var list := board if (not board.is_empty() and board_only_phases(id).has(phase)) else MissionSteps.steps(id)
+	# Tier 1 batch: one version of the four missions' edits. A board night's own steps (MissionSteps.board_steps) are read where they claim the
+	# phase; a phase only the board director plays reads the board list in place of the single-star one (the Broken Harvest); a phase the board's
+	# steps name is never read through the single-star default step (the Lost Lamb); the board's step is read too (the King's Tribute, First Prayers).
+	var board_list := MissionSteps.board_steps(id)
+	var on_board := not board_list.is_empty() and board_only_phases(id).has(phase)
+	var list := board_list if on_board else MissionSteps.steps(id)
 	var out := PackedStringArray()
-	var board_list := MissionSteps.board_steps(id)  # a board night's own steps (the King's Tribute, the Lost Lamb)
 	var bi := MissionSteps.index_for(board_list, phase)
 	var own := bi >= 0 and MissionSteps._claims(board_list[bi], phase)
 	var i := MissionSteps.index_for(list, phase)
-	# A phase the board's steps name is never read through the single-star default step (the board night shows the board's list only).
-	if i >= 0 and not (own and not MissionSteps._claims(list[i], phase)):
+	if i >= 0 and (on_board or not (own and not MissionSteps._claims(list[i], phase))):
 		out.append(String(list[i]["t"]))
 	out.append(MissionHints.line(id, phase))
-	var board_list := MissionSteps.board_steps(id)  # a board night's own steps (the King's Tribute)
-	var bi := MissionSteps.index_for(board_list, phase)
-	if bi >= 0 and MissionSteps._claims(board_list[bi], phase):
-		out.append(String(board_list[bi]["t"]))
 	var board_line := MissionHints.line(id, phase, true)  # a board night's own line (T1-R12) is read too
 	if board_line != out[out.size() - 1]:
 		out.append(board_line)
-	if own:
+	if own and not (on_board and i == bi):
 		out.append(String(board_list[bi]["t"]))
 	return out
 

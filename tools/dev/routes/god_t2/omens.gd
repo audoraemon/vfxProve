@@ -41,4 +41,5 @@ static func state(_bc, ctx: Dictionary) -> String:
 	var kinds := PackedStringArray()
 	for k in r.believe:
 		kinds.append(String(k) if String(k) != "" else "-")
-	return "believe=%s layout=%d sermon=%.0f" % [",".join(kinds), int(r.layout), d.sermon_left()]
+	var casts := " casts=%d" % int(ctx.memo.casts) if ctx.has("memo") and ctx.memo.has("casts") else ""  # the one-power bot's successful casts
+	return "believe=%s layout=%d sermon=%.0f%s" % [",".join(kinds), int(r.layout), d.sermon_left(), casts]

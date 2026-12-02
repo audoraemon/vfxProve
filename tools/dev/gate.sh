@@ -71,11 +71,12 @@ for c in $CASES; do for n in 1 2 3; do
   reason=$(echo "$line" | grep -a -o 'reason=[a-z_]*' | head -1 | cut -d= -f2)
   tm=$(echo "$line" | grep -a -o 'time=[0-9.]*' | head -1 | cut -d= -f2)
   idle=$(echo "$line" | grep -a -o 'idle=[0-9.]*' | tail -1 | cut -d= -f2)
+  casts=$(echo "$line" | grep -a -o 'casts=[0-9]*' | tail -1)
   if [ -z "$line" ]; then  # no result line: a crash or a parse error, not a lost run; show where it stopped
     echo "gate.sh: $c seed=$n printed no result line; the log's last lines:" >&2
     tail -n 8 "$T/$c.$n.log" >&2
   fi
-  echo "$S $c seed=$n won=${won:-?} reason=${reason:-?} time=${tm:-?} idle=${idle:-?} ${sum:-checksum=?}"
+  echo "$S $c seed=$n won=${won:-?} reason=${reason:-?} time=${tm:-?} idle=${idle:-?} ${casts:+$casts }${sum:-checksum=?}"
   if [ "$c" = none ]; then
     [ "$won" = false ] && lost=$((lost+1))
   else

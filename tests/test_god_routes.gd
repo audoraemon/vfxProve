@@ -143,6 +143,12 @@ static func _tier2_routes(t) -> void:
 	t.check(stubs, "a stub casts nothing on an empty ctx")
 	t.check(not GodT2.has_policy("tax", "ruin") and not GodT2.has_policy("omens", "nobody"), "an unknown scenario or type has none")
 	t.check(GodT2.filled("nowhere").is_empty() and GodT2.state("nowhere", null, {}) == "", "an unknown scenario has nothing filled")
+	var covered := true
+	for type: String in GodTree.RING:
+		for key in GodT2.loadout(type):
+			covered = covered and (key in GodT2.NEEDS_DEAD or key in GodT2.EXTRAS_KEYS or key in GodT2.PLAIN_KEYS)
+	t.check(covered, "every Tier 1-2 key is NEEDS_DEAD, has an extras entry, or needs none")
+	t.check(GodT2.NEEDS_DEAD == ["raise", "gravecall"], "raise and gravecall are the uncastable-alone keys")
 	t.check(GodT2.act_only("smite", null, {"rules": null, "d": null, "slots": {}}) == "", "the one-power bot needs a director")
 
 

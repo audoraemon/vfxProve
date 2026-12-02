@@ -49,7 +49,8 @@ idle_of() { grep -a '^const IDLE_MAX :=' "$POL/$1.gd" 2>/dev/null | grep -a -o "
 if [ -n "$ONEPOWER" ]; then
   G=${G:-/c/BURIN_NITRO/Godot/Godot_v4.7.2-stable_win64_console.exe}
   ( cd "$HERE/../.." && "$G" --headless --path . -s tools/dev/god_keys.gd -- --tier=2 2>&1 | grep -a '^GODKEYS ' ) > "$T/keys"
-  lost=0; total=0
+  lost=0; total=0; dead=""
+  NEEDS_DEAD=$(grep -a '^const NEEDS_DEAD' "$HERE/routes/god_t2.gd" | grep -a -o '"[a-z]*"' | tr -d '"' | tr '\n' ' ')
   for s in $SCENARIOS; do
     while read -r _ type keys; do
       for key in $keys; do
@@ -60,14 +61,17 @@ if [ -n "$ONEPOWER" ]; then
         cat "$T/out"; cat "$T/err" >&2
         # Lost = three play lines, every one with a printed result: won=false (a missing line prints won=?, a refusal prints none: both FAIL).
         nl=$(grep -a -c "^$s play seed=[0-9]* won=false " "$T/out")
+        # Review I1: a bot that never cast loses trivially. Every key but the NEEDS_DEAD ones (no body to work on alone) must show casts>=1 in each run.
+        nc=$(grep -a "^$s play seed=[0-9]* won=false " "$T/out" | grep -a -c ' casts=[1-9]')
         total=$((total + 1))
-        if [ "$nl" = 3 ] && ! grep -a -q "refused" "$T/err"; then lost=$((lost + 1)); echo "one_power $type $key lost 3/3"
-        else echo "one_power $type $key NOT LOST ($nl/3 lost lines)"; fi
+        case " $NEEDS_DEAD " in *" $key "*) nc=3; dead="$dead $key";; esac
+        if [ "$nl" = 3 ] && [ "$nc" = 3 ] && ! grep -a -q "refused" "$T/err"; then lost=$((lost + 1)); echo "one_power $type $key lost 3/3"
+        else echo "one_power $type $key NOT LOST ($nl/3 lost lines, $nc/3 with a cast)"; fi
       done
     done < "$T/keys"
   done
   verdict=PASS; { [ "$lost" = "$total" ] && [ "$total" = 24 ]; } || verdict=FAIL
-  echo "god_gate tier=2 one_power_lost=$lost/$total $verdict"
+  echo "god_gate tier=2 one_power_lost=$lost/$total${dead:+ uncastable_alone=$(echo $dead | tr ' ' ',')} $verdict"
   [ "$verdict" = PASS ]
   exit
 fi

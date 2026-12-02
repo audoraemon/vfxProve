@@ -1,10 +1,10 @@
 {
- "hash": "e5fae12bfe00c978",
- "updated": "2026-12-02T14:47:55+07:00",
+ "hash": "cf974d6d617165a5",
+ "updated": "2026-12-03T01:44:39+07:00",
  "changes": {
-  "date": "<t:1796197675:f>",
+  "date": "<t:1796237079:f>",
   "items": [
-   "New: Civilization Traits step 1: trait system + first six traits (in progress)"
+   "Started: Tier 1 rework: the four missions"
   ]
  },
  "snapshot": {
@@ -1406,12 +1406,12 @@
    },
    "tier1-missions": {
     "title": "Tier 1 rework: the four missions",
-    "status": "planned",
+    "status": "doing",
     "area": "Missions",
     "version": "v0.12",
-    "needs_you": true,
-    "branch": "feat/t1-harvest, feat/t1-tribute, feat/t1-lamb, feat/t1-prayers",
-    "updated": "2026-11-29",
+    "needs_you": "Play test the four boards (Broken Harvest, King's Tribute, Lost Lamb, First Prayers), each a few nights to see the night-to-night variety. Harvest: some gods win fast (Ruin 10 s) and doing nothing loses at 105-115 s (design 2:00-2:20) - keep or slow?",
+    "branch": "feat/staging d2d424b4 (land/tier1-batch)",
+    "updated": "2026-12-03",
     "order": 924
    },
    "tier1-rework-designs": {
@@ -2197,12 +2197,28 @@
   },
   "branches": [
    {
-    "name": "land/tier1-batch",
-    "ahead": 96,
+    "name": "feat/staging",
+    "ahead": 104,
     "behind": 0,
-    "date": "2026-12-02",
-    "subject": "refs: re-record the 84 Tier 1 board rows on the batch tree, with outcomes",
+    "date": "2026-12-03",
+    "subject": "test: track test_first_prayers_variety.gd.uid",
+    "pushed": true
+   },
+   {
+    "name": "land/tier1-batch",
+    "ahead": 104,
+    "behind": 0,
+    "date": "2026-12-03",
+    "subject": "test: track test_first_prayers_variety.gd.uid",
     "pushed": false
+   },
+   {
+    "name": "feat/civ-traits",
+    "ahead": 22,
+    "behind": 0,
+    "date": "2026-12-03",
+    "subject": "fix: Civilization Traits -- a sign the Thunderstorm silences is its own gain (R18a)",
+    "pushed": true
    },
    {
     "name": "feat/tier2-omens",
@@ -2218,14 +2234,6 @@
     "behind": 0,
     "date": "2026-12-02",
     "subject": "test: re-record the 401 references Suspicion Calm and day sight 0.75 move, and record every row's outcome",
-    "pushed": true
-   },
-   {
-    "name": "feat/civ-traits",
-    "ahead": 6,
-    "behind": 0,
-    "date": "2026-12-02",
-    "subject": "docs: Civilization Traits plan -- the landing command takes no gate",
     "pushed": true
    },
    {

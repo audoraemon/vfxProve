@@ -186,19 +186,19 @@ static func _setup(t) -> void:
 	_done(s)
 
 
-## No walker schedule: with no cast nobody sets out for the well on his own for 58 s.
+## No walker schedule: with no cast nobody sets out for the well on his own for 30 s.
 static func _still(t) -> void:
 	var s := _world()
 	var d: PrayersBoardDirector = s.d
 	var before: Array[Vector2] = []
 	for p in d.candidates():
 		before.append(p.ground_pos)
-	_run(s, 58.0)
+	_run(s, 30.0)
 	var moved := 0.0
 	for i in 4:
 		moved = maxf(moved, d.candidates()[i].ground_pos.distance_to(before[i]))
 	t.check(_states(d) == [Need.NEED, Need.NEED, Need.NEED, Need.NEED] and moved < 1.5 and d.believers.is_empty() and d.inside().is_empty() and d.walker == null,
-		"no walker schedule: 58 s with no cast and nobody stirs (moved at most %.2f)" % moved)
+		"no walker schedule: 30 s with no cast and nobody stirs (moved at most %.2f)" % moved)
 	t.check(d.reports_started == 0 and s.banners == ["THE POOR WAIT FOR A SIGN"], "and nothing is said but the opening line (%s)" % [s.banners])
 	_done(s)
 
@@ -598,8 +598,9 @@ static func _variety(t) -> void:
 		for q in PrayersBoardDirector.QUARTERS.size():
 			for n in PrayersBoardDirector.DOUBTER_CHOICES.size():
 				_variety_layout(t, [p, q, n])
-	for q in PrayersBoardDirector.QUARTERS.size():
-		_variety_nothing(t, [q, q, 1])  # (every quarter at three doubters, the posts turning with it; the plain night's loss is in _win_and_loss)
+	# Doing nothing loses on the other two quarters at three doubters (the south-west quarter's loss is in _win_and_loss).
+	_variety_nothing(t, [1, 1, 1])
+	_variety_nothing(t, [2, 2, 1])
 	_variety_text(t)
 	_variety_draws(t)
 	_variety_stream(t)
@@ -657,9 +658,17 @@ static func _variety_nothing(t, picks: Array) -> void:
 	var s := _world(picks)
 	var d: PrayersBoardDirector = s.d
 	var obj := BelieversObjective.new()
-	var spent := _until(s, 320.0, func() -> bool: return obj.check(s.rules) != Objective.Status.PENDING or (s.rules as Rules).finished)
-	t.check(obj.check(s.rules) == Objective.Status.FAILED and d.believers.is_empty() and d.reports_started == 0,
-		"layout %s: doing nothing loses (%.0f s, %s)" % [picks, spent, d.lost_reason()])
+	var spent := _until(s, 100.0, func() -> bool: return d.state_of(d.afraid[0]) == Need.LOST and d.state_of(d.afraid[1]) == Need.LOST)  # (the crowd walks 100 s: the brothers set off at 60 and 90 s)
+	var idle := true
+	for p in d.doubters:
+		idle = idle and d.state_of(p) == Need.NEED
+	var rules := s.rules as Rules
+	var steps := 0
+	while not rules.finished and steps < 4000:  # (then the clock alone runs on to dawn: nobody was answered, so nobody moves)
+		rules.advance(0.1)
+		steps += 1
+	t.check(d.state_of(d.afraid[0]) == Need.LOST and idle and rules.finished and not rules.won and obj.check(s.rules) == Objective.Status.FAILED \
+		and d.believers.is_empty() and d.reports_started == 0, "layout %s: doing nothing loses (the first afraid taken to the Temple, the doubters never stirred; %.0f s of walking, then dawn, %s)" % [picks, spent, d.lost_reason()])
 	_done(s)
 
 

@@ -235,6 +235,10 @@ func _may_listen(p: Person) -> bool:
 		return false
 	if _listening.has(p.get_instance_id()):
 		return false
+	if p.stay_left >= NightRules.HOLD_STAY:
+		# A director holds him in place (the Festival's goers, the Procession's Prince and attendants, MissionDirector._set_down), as
+		# NightRules reads it: he is the director's, never a listener (the traits' mission audit, Task 10).
+		return false
 	return _director == null or not (_director.reserved.has(p) or _director.busy(p))
 
 

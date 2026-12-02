@@ -963,6 +963,11 @@ static func _religious_turn(t) -> void:
 		c.mind = Person.Mind.CALM
 		c.profile.faith = CitizenProfile.Faith.NONE
 		c.ground_pos = stop + (offs[i] if i < offs.size() else Vector2(30.0 + i, 30.0))
+	# (Task 10 audit) A calm citizen a director holds in place -- the Festival's goers, the Procession's Prince and attendants, a stay of
+	# 1000 s (NightRules.HOLD_STAY's marker) -- stands within reach too: he is the director's, never a listener.
+	lay[6].ground_pos = stop + Vector2(-1.5, -1.5)
+	lay[6].stay_left = 1000.0
+	var held_at := lay[6].anchor
 	var day := [lay[0].anchor, lay[0].last_place, lay[0].stay_left]
 	tr.on_cast("heaven", stop)
 	t.check(tr.gain == 0, "a cast before a preacher who is not preaching turns no one")
@@ -972,8 +977,9 @@ static func _religious_turn(t) -> void:
 	var heard: Array[Person] = []
 	for l: ReligiousNightTrait.Listener in pr.listeners:
 		heard.append(l.man)
-	t.check(lay.size() == 8 and heard.size() == 5 and not heard.has(lay[5]),
-		"the five calm citizens within 4.0 stop and listen, the one 4.5 away does not (%d)" % heard.size())
+	t.check(lay.size() == 8 and heard.size() == 5 and not heard.has(lay[5]) and not heard.has(lay[6]),
+		"the five calm citizens within 4.0 stop and listen; the one 4.5 away and the one a director holds in place do not (%d)" % heard.size())
+	t.check(lay[6].anchor == held_at and is_equal_approx(lay[6].stay_left, 1000.0), "and his hold is left as it was")
 	var gathered := not heard.is_empty()
 	for c in heard:
 		gathered = gathered and c.mind == Person.Mind.CALM and c.last_place == RoutineManager.Place.LEISURE \

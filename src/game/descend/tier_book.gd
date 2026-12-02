@@ -40,10 +40,14 @@ const TYPES := {"warning": "Intercept", "miras_house": "Cult", "broken_lanterns"
 	"heretic_hunt": "Protect", "bishop": "Kill", "armoury": "Destroy", "sermon": "Cult", "relic_run": "Cult",
 	"lantern_eye": "Anchors", "exodus": "Protect", "heart_of_faith": "Kill"}
 ## The tags a mission declares for the wishes to filter on (spec §5.1): a wish listing one of them is never drawn there.
-## unaware_town is not declared: board() derives it from the town's readiness (v0.11 M2).
+## unaware_town is not declared: board() derives it from the town's readiness (v0.11 M2). The Civilization Traits filter on them
+## too (TraitDef.tags): the Festival's director gathers the square itself (gathers_square, no Festival Night) and its objective
+## needs the crowd (crowd_needed, no Curfew); The Long Night's Act II may be that Festival, and its traits are drawn before the act
+## is chosen, so it declares both (the traits' mission audit, docs/KAK_Civilization_Traits_Rulings.md). No wish clashes with them.
 const MISSION_TAGS := {"miras_house": ["spares_houses"], "tax_collector": ["hunts_tax_collector"], "informer": ["hunts_informer"],
 	"crowns_bread": ["razes_bread"], "bishop": ["burns_temple"], "armoury": ["razes_barracks"], "exodus": ["shuts_gates"],
-	"heart_of_faith": ["burns_temple"], "festival": ["gathers_square", "crowd_needed"]}
+	"heart_of_faith": ["burns_temple"], "festival": ["gathers_square", "crowd_needed"],
+	"long_night": ["gathers_square", "crowd_needed"]}
 ## The tag every board mission in an Unaware town carries (v0.11 M2), and that readiness on ResponseProfile.level()'s scale.
 const UNAWARE_TAG := "unaware_town"
 const UNAWARE_LEVEL := 1

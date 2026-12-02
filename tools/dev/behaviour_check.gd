@@ -830,6 +830,10 @@ func _run() -> void:
 			else:
 				print("BEHAVIOUR warning no case=%s (cases: %s; Thornwall is not in The Warning's pool since v0.08.1)"
 					% [case_arg, ", ".join(WARNING_CASES.keys())])
+	if mission._descent != null:
+		for tr in mission._descent.traits:
+			# Civilization Traits (step 1): what each trait did, for the win table (tools/dev/civ_traits_table.sh); not in any checksum.
+			print("BEHAVIOUR trait=%s gain=%d cost=%d" % [tr.def.id, tr.gain, tr.cost])
 	print("BEHAVIOUR checksum=%d" % _checksum())
 	quit()
 

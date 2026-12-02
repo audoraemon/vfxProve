@@ -1,0 +1,41 @@
+# KAK exact references: the Civilization Traits rows (step 1, Task 10; spec §7). name<TAB>how<TAB>expected<TAB>outcome.
+# Each trait forced (--traits, which needs --board) on the two Tier 3-5 missions it touches most, seeds 1-3, played by the scenario's own
+# policy on the board. Why those missions: docs/KAK_Civilization_Traits_Rulings.md. Their twins without the trait (the same rows minus
+# --traits) and the win table come from tools/dev/civ_traits_table.sh. "unrecorded" until tools/dev/refs_record.sh --checksums writes the
+# checksum and the outcome a run saw.
+civ_traits_festival_night_relic_play_1	--scenario=relic --case=play --board --traits=festival_night --seed=1	unrecorded
+civ_traits_festival_night_relic_play_2	--scenario=relic --case=play --board --traits=festival_night --seed=2	unrecorded
+civ_traits_festival_night_relic_play_3	--scenario=relic --case=play --board --traits=festival_night --seed=3	unrecorded
+civ_traits_festival_night_heart_play_1	--scenario=heart --case=play --board --traits=festival_night --seed=1	unrecorded
+civ_traits_festival_night_heart_play_2	--scenario=heart --case=play --board --traits=festival_night --seed=2	unrecorded
+civ_traits_festival_night_heart_play_3	--scenario=heart --case=play --board --traits=festival_night --seed=3	unrecorded
+civ_traits_curfew_prisoner_play_1	--scenario=prisoner --case=play --board --traits=curfew --seed=1	unrecorded
+civ_traits_curfew_prisoner_play_2	--scenario=prisoner --case=play --board --traits=curfew --seed=2	unrecorded
+civ_traits_curfew_prisoner_play_3	--scenario=prisoner --case=play --board --traits=curfew --seed=3	unrecorded
+civ_traits_curfew_exodus_play_1	--scenario=exodus --case=play --board --traits=curfew --seed=1	unrecorded
+civ_traits_curfew_exodus_play_2	--scenario=exodus --case=play --board --traits=curfew --seed=2	unrecorded
+civ_traits_curfew_exodus_play_3	--scenario=exodus --case=play --board --traits=curfew --seed=3	unrecorded
+civ_traits_religious_night_sermon_play_1	--scenario=sermon --case=play --board --traits=religious_night --seed=1	unrecorded
+civ_traits_religious_night_sermon_play_2	--scenario=sermon --case=play --board --traits=religious_night --seed=2	unrecorded
+civ_traits_religious_night_sermon_play_3	--scenario=sermon --case=play --board --traits=religious_night --seed=3	unrecorded
+civ_traits_religious_night_relic_play_1	--scenario=relic --case=play --board --traits=religious_night --seed=1	unrecorded
+civ_traits_religious_night_relic_play_2	--scenario=relic --case=play --board --traits=religious_night --seed=2	unrecorded
+civ_traits_religious_night_relic_play_3	--scenario=relic --case=play --board --traits=religious_night --seed=3	unrecorded
+civ_traits_thunderstorm_bishop_play_1	--scenario=bishop --case=play --board --traits=thunderstorm --seed=1	unrecorded
+civ_traits_thunderstorm_bishop_play_2	--scenario=bishop --case=play --board --traits=thunderstorm --seed=2	unrecorded
+civ_traits_thunderstorm_bishop_play_3	--scenario=bishop --case=play --board --traits=thunderstorm --seed=3	unrecorded
+civ_traits_thunderstorm_heart_play_1	--scenario=heart --case=play --board --traits=thunderstorm --seed=1	unrecorded
+civ_traits_thunderstorm_heart_play_2	--scenario=heart --case=play --board --traits=thunderstorm --seed=2	unrecorded
+civ_traits_thunderstorm_heart_play_3	--scenario=heart --case=play --board --traits=thunderstorm --seed=3	unrecorded
+civ_traits_dry_wind_prisoner_play_1	--scenario=prisoner --case=play --board --traits=dry_wind --seed=1	unrecorded
+civ_traits_dry_wind_prisoner_play_2	--scenario=prisoner --case=play --board --traits=dry_wind --seed=2	unrecorded
+civ_traits_dry_wind_prisoner_play_3	--scenario=prisoner --case=play --board --traits=dry_wind --seed=3	unrecorded
+civ_traits_dry_wind_bread_play_1	--scenario=bread --case=play --board --traits=dry_wind --seed=1	unrecorded
+civ_traits_dry_wind_bread_play_2	--scenario=bread --case=play --board --traits=dry_wind --seed=2	unrecorded
+civ_traits_dry_wind_bread_play_3	--scenario=bread --case=play --board --traits=dry_wind --seed=3	unrecorded
+civ_traits_bell_repair_relic_play_1	--scenario=relic --case=play --board --traits=bell_repair --seed=1	unrecorded
+civ_traits_bell_repair_relic_play_2	--scenario=relic --case=play --board --traits=bell_repair --seed=2	unrecorded
+civ_traits_bell_repair_relic_play_3	--scenario=relic --case=play --board --traits=bell_repair --seed=3	unrecorded
+civ_traits_bell_repair_exodus_play_1	--scenario=exodus --case=play --board --traits=bell_repair --seed=1	unrecorded
+civ_traits_bell_repair_exodus_play_2	--scenario=exodus --case=play --board --traits=bell_repair --seed=2	unrecorded
+civ_traits_bell_repair_exodus_play_3	--scenario=exodus --case=play --board --traits=bell_repair --seed=3	unrecorded

@@ -4,7 +4,7 @@
 #   run by hand           -> any branch
 # Needs no secrets. Helpers: .github/scripts/kak_checks.sh. The run's Summary page has the tables.
 # Blocking: suite FAILs (other than frame-time checks), parse/compile errors, a part or shard that printed no result.
-# Blocking too: a reference scenario row whose checksum differs (REFS_BLOCK). Report only: frame-time FAILs, outcome FLIPs.
+# Report only: frame-time FAILs, outcome FLIPs and reference MISMATCHes (REFS_BLOCK "0"; set "1" to make a mismatch fail the run).
 name: KAK checks
 
 on:
@@ -25,7 +25,7 @@ env:
   # sha512 from the release's SHA512-SUMS.txt (github.com/godotengine/godot/releases/tag/4.7.2-stable)
   GODOT_SHA512: 9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65
   G: ${{ github.workspace }}/../godot/godot
-  REFS_BLOCK: "1"  # Linux checksums matched every Windows-recorded scenario row (2026-12-02)
+  REFS_BLOCK: "0"  # Linux checksums match Windows (672/672, 2026-12-02); report only: a landing moves rows on purpose and the nightly promote.sh re-records them, so a mismatch is news, not a failure
   SUITE_PARTS: "24"  # 6 jobs x 4 parts at once (a runner has 4 cores)
   SUITE_JOBS: "6"
   REFS_SHARDS: "14"

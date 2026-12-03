@@ -152,9 +152,10 @@ the probe's.
   Pip, carter, escorts and four wardens. The objectives are untouched too.
 - The town watches the god's house door and the cart a little less (the gain side). The preachers' x2 ear sits at the plazas (the
   cost side).
-- The proof is the rows `civ_traits_religious_night_sermon_*` and `civ_traits_religious_night_relic_*` against their twins.
-  - Seed 1 of the sermon is won with the trait in 211.0 s and without it in 200.2 s.
-  - Gain 0 and cost 0 on that run: the sermon's south-west quarter is far from every plaza.
+- The proof is the rows `civ_traits_religious_night_sermon_*` and `civ_traits_religious_night_relic_*` against their twins (§6).
+  - They win 6 of 6, as their twins do, with up to three clergy held as preachers.
+  - The rows prove the outcome, not the counts: 19 -> 16 and 27 -> 24 stay the probe's numbers.
+  - Gain and cost are 0 on all six rows: the scripted play never turns a listener, nor leaves a sign by a preacher.
 - "Long Night's First Taste": The First Taste is the god's Awaken rite (`MissionBook.first_taste`, Tier 1, RiteBook). It is not a
   board night, has no Descent and never draws a trait.
   - The Long Night's own clergy muster is Act III's Banishing Rite ("The clergy gather", `judgement_director.gd:36`).
@@ -231,8 +232,8 @@ Aldermere has the places it needs. `test_civ_traits` `_rows` checks this.
 | dry_wind | prisoner, crowns_bread | The DO NOT KILL target beside a burnable stall (§4). The raze-by-fire night among houses, with engineers and the brigade from Concern +2. |
 | bell_repair | relic_run, exodus | Pip's spot is 1.1 from a worker, and the east household's door 2.0. Both are Gaze nights at God-Resistant readiness: the keeper climbs in 15 s, not 5. (The Armoury's third target, 1.7 from a worker, is as close, but it is not a Gaze night.) |
 
-The rows are `unrecorded` until the batch below runs. Then
-`bash tools/dev/refs_record.sh <out>/rows.txt --checksums --only='^civ_traits_'` writes each row's checksum and outcome.
+Each row's checksum and outcome were recorded from the batch (§6) with
+`bash tools/dev/refs_record.sh <out>/rows.txt --checksums --only='^civ_traits_'`.
 
 ## 6. The win table
 
@@ -251,17 +252,74 @@ The table comes from `bash tools/dev/civ_traits_table.sh --out=<dir> --jobs=4`, 
     that burned to the ground is not counted (ruling R20).
 - "Change" is how the outcome moved with the trait against its twin.
 
-*To be filled from the batch.*
+The batch ran 57 runs on HEAD b781addc, with none unplayed. All references in the same pass gave ok=691, bad=36, flips=0: the 36 bad
+were these rows, still unrecorded then. No existing row moved.
 
 | Trait | Mission | Seed | With the trait | Without | Change | Gain | Cost |
 |---|---|---|---|---|---|---|---|
+| festival_night | relic | 1 | won=false reason=relic_kept | won=true reason=relic | won->lost | 4 | 0 |
+| festival_night | relic | 2 | won=true reason=relic | won=true reason=relic | same | 5 | 0 |
+| festival_night | relic | 3 | won=true reason=relic | won=true reason=relic | same | 5 | 0 |
+| festival_night | heart | 1 | won=true reason=heart | won=true reason=heart | same | 23 | 0 |
+| festival_night | heart | 2 | won=true reason=heart | won=true reason=heart | same | 20 | 0 |
+| festival_night | heart | 3 | won=true reason=heart | won=true reason=heart | same | 22 | 0 |
+| curfew | prisoner | 1 | won=true reason=prisoner_out | won=true reason=prisoner_out | same | 6 | 0 |
+| curfew | prisoner | 2 | won=true reason=prisoner_out | won=true reason=prisoner_out | same | 4 | 0 |
+| curfew | prisoner | 3 | won=true reason=prisoner_out | won=true reason=prisoner_out | same | 12 | 1 |
+| curfew | exodus | 1 | won=true reason=exodus | won=true reason=exodus | same | 10 | 0 |
+| curfew | exodus | 2 | won=true reason=exodus | won=true reason=exodus | same | 11 | 0 |
+| curfew | exodus | 3 | won=true reason=exodus | won=false reason=gates_shut | lost->won | 14 | 0 |
+| religious_night | sermon | 1 | won=true reason=sermon | won=true reason=sermon | same | 0 | 0 |
+| religious_night | sermon | 2 | won=true reason=sermon | won=true reason=sermon | same | 0 | 0 |
+| religious_night | sermon | 3 | won=true reason=sermon | won=true reason=sermon | same | 0 | 0 |
+| religious_night | relic | 1 | won=true reason=relic | won=true reason=relic | same | 0 | 0 |
+| religious_night | relic | 2 | won=true reason=relic | won=true reason=relic | same | 0 | 0 |
+| religious_night | relic | 3 | won=true reason=relic | won=true reason=relic | same | 0 | 0 |
+| thunderstorm | bishop | 1 | won=true reason=bishop | won=true reason=bishop | same | 2 | 1 |
+| thunderstorm | bishop | 2 | won=true reason=bishop | won=true reason=bishop | same | 1 | 2 |
+| thunderstorm | bishop | 3 | won=true reason=bishop | won=true reason=bishop | same | 2 | 1 |
+| thunderstorm | heart | 1 | won=true reason=heart | won=true reason=heart | same | 4 | 0 |
+| thunderstorm | heart | 2 | won=true reason=heart | won=true reason=heart | same | 1 | 1 |
+| thunderstorm | heart | 3 | won=true reason=heart | won=true reason=heart | same | 3 | 0 |
+| dry_wind | prisoner | 1 | won=true reason=prisoner_out | won=true reason=prisoner_out | same | 1 | 0 |
+| dry_wind | prisoner | 2 | won=true reason=prisoner_out | won=true reason=prisoner_out | same | 6 | 0 |
+| dry_wind | prisoner | 3 | won=true reason=prisoner_out | won=true reason=prisoner_out | same | 1 | 0 |
+| dry_wind | bread | 1 | won=true reason=bread | won=true reason=bread | same | 0 | 0 |
+| dry_wind | bread | 2 | won=true reason=bread | won=true reason=bread | same | 1 | 0 |
+| dry_wind | bread | 3 | won=true reason=bread | won=true reason=bread | same | 0 | 0 |
+| bell_repair | relic | 1 | won=true reason=relic | won=true reason=relic | same | 0 | 0 |
+| bell_repair | relic | 2 | won=true reason=relic | won=true reason=relic | same | 0 | 0 |
+| bell_repair | relic | 3 | won=true reason=relic | won=true reason=relic | same | 0 | 0 |
+| bell_repair | exodus | 1 | won=true reason=exodus | won=true reason=exodus | same | 0 | 0 |
+| bell_repair | exodus | 2 | won=true reason=exodus | won=true reason=exodus | same | 0 | 0 |
+| bell_repair | exodus | 3 | won=true reason=exodus | won=false reason=gates_shut | lost->won | 0 | 0 |
 
-| Trait | Mission | Wins with | Wins without |
-|---|---|---|---|
+| Trait | Rows | Wins with | Wins without | Won -> lost | Lost -> won |
+|---|---|---|---|---|---|
+| festival_night | 6 | 5 | 6 | 1 | 0 |
+| curfew | 6 | 6 | 5 | 0 | 1 |
+| religious_night | 6 | 6 | 6 | 0 | 0 |
+| thunderstorm | 6 | 6 | 6 | 0 | 0 |
+| dry_wind | 6 | 6 | 6 | 0 | 0 |
+| bell_repair | 6 | 6 | 5 | 0 | 1 |
+
+What the table shows:
+
+- **No trait turns every row it won without into a loss.** Nothing is flagged.
+- **Festival Night loses one row: relic, seed 1.** The relic reached the Citadel at 210.4 s (relic_kept, gain 4, cost 0); its twin won
+  at 180.5 s. The batch keeps only each run's result and trait line, so the cause is unexamined.
+- **Exodus seed 3 is a fragile row.** Its twin loses (gates_shut at 300.0 s). It wins with Curfew (195.0 s) and with Bell Under Repair
+  (213.9 s), and Bell Under Repair counted nothing on that run (gain 0, cost 0). A trait's presence alone moves this run enough to flip
+  it, so those two lost -> won are not proof of a gain.
+- **Religious Night and Bell Under Repair show gain 0 and cost 0 on all six rows each.** The scripted play never acts on listeners or on
+  the bell: no listener was turned, no counted sign fell by a preacher or a worker, and no keeper's climb ran late. These rows prove the
+  outcomes only (neither trait breaks these missions), not either trait's pro or con.
+- Costs are 0 on 31 of the 36 rows. The non-zero costs are Curfew's prisoner seed 3, Thunderstorm's three bishop rows and its heart
+  seed 2. Festival Night's heart rows count the most gain: 20 to 23 unseen deaths outside the square.
 
 ## 7. For the user
 
-- A trait that turns every row it won without into a loss is flagged here, as the spec asks, and not tuned away. *To be filled from
-  the batch.*
+- No trait turns every row it won without into a loss, so nothing is flagged (spec §7).
+- Festival Night loses one of its six rows (relic, seed 1), and its cause is unexamined (§6). Nothing was tuned.
 - The Long Night's two tags and Religious Night's held-person rule (§3.1, §3.2) are the audit's only changes. Either can be reversed
   in one line if the user reads the act or the preachers differently.

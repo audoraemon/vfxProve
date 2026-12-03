@@ -7,16 +7,16 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**15** in progress · **30** to do · **196** done\n**8** active branches besides Develop-Main\n\n**Since the last update** (<t:1796255659:f>)\n• New: Tier 2 plan 1: groundwork + The Three Omens (in progress)",
+     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**15** in progress · **30** to do · **196** done\n**8** active branches besides Develop-Main",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-03T06:54:19+07:00"
+     "timestamp": "2026-12-03T08:33:02+07:00"
     },
     {
      "title": "feat/tier2-omens",
-     "description": "128 commits not in Develop-Main · last commit today · local only\n> fix: Omens _in_sight checks a member is alive before any cast or read\n\n_No Ledger task points at this branch._",
+     "description": "129 commits not in Develop-Main · last commit today · local only\n> docs: Tier 2 plan 1 rulings and pre-flight findings\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {

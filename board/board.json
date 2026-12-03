@@ -1,18 +1,16 @@
 {
- "hash": "79d589d037aeddfc",
- "updated": "2026-12-03T06:54:19+07:00",
+ "hash": "bb4982792db1799f",
+ "updated": "2026-12-03T08:33:02+07:00",
  "changes": {
-  "date": "<t:1796255659:f>",
-  "items": [
-   "New: Tier 2 plan 1: groundwork + The Three Omens (in progress)"
-  ]
+  "date": "<t:1796261582:f>",
+  "items": []
  },
  "snapshot": {
   "project": {
    "version": "v0.12",
    "tag": "kak-sight-calm",
    "tests": 26424,
-   "updated": "2026-12-02"
+   "updated": "2026-12-03"
   },
   "tasks": {
    "ability-icons-pixellab": {
@@ -2208,10 +2206,10 @@
   "branches": [
    {
     "name": "feat/tier2-omens",
-    "ahead": 128,
+    "ahead": 129,
     "behind": 0,
     "date": "2026-12-03",
-    "subject": "fix: Omens _in_sight checks a member is alive before any cast or read",
+    "subject": "docs: Tier 2 plan 1 rulings and pre-flight findings",
     "pushed": false
    },
    {

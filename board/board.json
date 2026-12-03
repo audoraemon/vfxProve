@@ -1,12 +1,9 @@
 {
- "hash": "34546574e10ffc09",
- "updated": "2026-12-03T21:14:39+07:00",
+ "hash": "3bf0cc370f91b8d0",
+ "updated": "2026-12-03T23:19:45+07:00",
  "changes": {
-  "date": "<t:1796307279:f>",
-  "items": [
-   "Done: Civilization Traits step 1: trait system + first six traits",
-   "New: Civilization Traits steps 2-6: trait wishes, mid-night windows, past nights shape traits, Foresight upgrade, Tier 5 rumour"
-  ]
+  "date": "<t:1796314785:f>",
+  "items": []
  },
  "snapshot": {
   "project": {
@@ -2216,44 +2213,44 @@
   },
   "branches": [
    {
-    "name": "ci/feat-tier2-omens",
-    "ahead": 26,
-    "behind": 1,
+    "name": "feat/staging",
+    "ahead": 52,
+    "behind": 0,
     "date": "2026-12-03",
-    "subject": "tests: reset Person.view and Structure.view between suites",
+    "subject": "feat: Omens plays by day only; Tier 2 gate prints the median, never judges it",
     "pushed": true
    },
    {
     "name": "feat/tier2-omens",
+    "ahead": 52,
+    "behind": 0,
+    "date": "2026-12-03",
+    "subject": "feat: Omens plays by day only; Tier 2 gate prints the median, never judges it",
+    "pushed": true
+   },
+   {
+    "name": "feat/warning-variety",
     "ahead": 26,
-    "behind": 1,
-    "date": "2026-12-03",
-    "subject": "tests: reset Person.view and Structure.view between suites",
-    "pushed": true
-   },
-   {
-    "name": "feat/civ-traits",
-    "ahead": 24,
     "behind": 0,
     "date": "2026-12-03",
-    "subject": "docs: Civilization Traits rulings R1-R20 and the parked gaps, kept in the repo",
-    "pushed": true
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 24,
-    "behind": 0,
-    "date": "2026-12-03",
-    "subject": "docs: Civilization Traits rulings R1-R20 and the parked gaps, kept in the repo",
-    "pushed": true
+    "subject": "test: the Warning's variety, every choice measured (W-R17..W-R21)",
+    "pushed": false
    },
    {
     "name": "feat/house-life",
-    "ahead": 15,
+    "ahead": 16,
     "behind": 105,
-    "date": "2026-12-02",
-    "subject": "test: re-record the 401 references Suspicion Calm and day sight 0.75 move, and record every row's outcome",
+    "date": "2026-12-03",
+    "subject": "dev: --house-test interactive House Life tester in the town debug scene (pick a house with the mouse, keys force every state)",
     "pushed": true
+   },
+   {
+    "name": "house/cathedral",
+    "ahead": 16,
+    "behind": 105,
+    "date": "2026-12-03",
+    "subject": "dev: --house-test interactive House Life tester in the town debug scene (pick a house with the mouse, keys force every state)",
+    "pushed": false
    },
    {
     "name": "feat/wish-clarity",

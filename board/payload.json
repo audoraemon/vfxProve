@@ -7,36 +7,36 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**13** in progress · **31** to do · **198** done\n**10** active branches besides Develop-Main\n\n**Since the last update** (<t:1796307279:f>)\n• Done: Civilization Traits step 1: trait system + first six traits\n• New: Civilization Traits steps 2-6: trait wishes, mid-night windows, past nights shape traits, Foresight upgrade, Tier 5 rumour",
+     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**13** in progress · **31** to do · **198** done\n**10** active branches besides Develop-Main",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-03T21:14:39+07:00"
+     "timestamp": "2026-12-03T23:19:45+07:00"
     },
     {
-     "title": "ci/feat-tier2-omens",
-     "description": "26 commits not in Develop-Main · last commit today\n> tests: reset Person.view and Structure.view between suites\n\n_No Ledger task points at this branch._",
+     "title": "feat/staging",
+     "description": "52 commits not in Develop-Main · last commit today\n> feat: Omens plays by day only; Tier 2 gate prints the median, never judges it\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/tier2-omens",
-     "description": "26 commits not in Develop-Main · last commit today\n> tests: reset Person.view and Structure.view between suites\n\n_No Ledger task points at this branch._",
+     "description": "52 commits not in Develop-Main · last commit today\n> feat: Omens plays by day only; Tier 2 gate prints the median, never judges it\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
-     "title": "feat/civ-traits",
-     "description": "24 commits not in Develop-Main · last commit today\n> docs: Civilization Traits rulings R1-R20 and the parked gaps, kept in the repo\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
-    {
-     "title": "feat/staging",
-     "description": "24 commits not in Develop-Main · last commit today\n> docs: Civilization Traits rulings R1-R20 and the parked gaps, kept in the repo\n\n_No Ledger task points at this branch._",
+     "title": "feat/warning-variety",
+     "description": "26 commits not in Develop-Main · last commit today · local only\n> test: the Warning's variety, every choice measured (W-R17..W-R21)\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/house-life",
-     "description": "15 commits not in Develop-Main · last commit yesterday\n> test: re-record the 401 references Suspicion Calm and day sight 0.75 move, and record every row's outcome\n\n**In progress** (1)\n• House Life: show who is inside (Discord idea \"People in the house\") — **needs you**",
+     "description": "16 commits not in Develop-Main · last commit today\n> dev: --house-test interactive House Life tester in the town debug scene (pick a house with the mouse, keys force every state)\n\n**In progress** (1)\n• House Life: show who is inside (Discord idea \"People in the house\") — **needs you**",
+     "color": 5016537
+    },
+    {
+     "title": "house/cathedral",
+     "description": "16 commits not in Develop-Main · last commit today · local only\n> dev: --house-test interactive House Life tester in the town debug scene (pick a house with the mouse, keys force every state)\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {

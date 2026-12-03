@@ -1,9 +1,13 @@
 {
- "hash": "f3d9707eb814c9a9",
- "updated": "2026-12-03T23:55:28+07:00",
+ "hash": "be7428211e610141",
+ "updated": "2026-12-04T00:17:16+07:00",
  "changes": {
-  "date": "<t:1796316928:f>",
-  "items": []
+  "date": "<t:1796318236:f>",
+  "items": [
+   "Done: Tier 2 plan 1: groundwork + The Three Omens",
+   "New: Tier 2 plan 2: Feud, Mask, Usurper, Trial + board switch (in progress)",
+   "New: The Warning: night-to-night variety (in progress)"
+  ]
  },
  "snapshot": {
   "project": {
@@ -1415,7 +1419,7 @@
     "status": "done",
     "area": "Missions",
     "version": "v0.12",
-    "needs_you": "Play test the four boards (Broken Harvest, King's Tribute, Lost Lamb, First Prayers), each a few nights to see the night-to-night variety. Harvest: some gods win fast (Ruin 10 s) and doing nothing loses at 105-115 s (design 2:00-2:20) - keep or slow?",
+    "needs_you": "Play test the four boards, each a few nights (night-to-night variety). Harvest Q1/Q8 decided 2026-12-03: keep as is (fast wins, doing-nothing loss at 105-115 s).",
     "branch": "feat/Develop-Main d75a75da",
     "updated": "2026-12-03",
     "order": 924
@@ -1432,13 +1436,21 @@
    },
    "tier2-omens": {
     "title": "Tier 2 plan 1: groundwork + The Three Omens",
+    "status": "done",
+    "area": "Missions",
+    "version": "v0.13",
+    "branch": "feat/staging c4462aad (land of feat/tier2-omens)",
+    "updated": "2026-12-03",
+    "order": 925
+   },
+   "tier2-plan2": {
+    "title": "Tier 2 plan 2: Feud, Mask, Usurper, Trial + board switch",
     "status": "doing",
     "area": "Missions",
     "version": "v0.13",
-    "needs_you": "Play test The Three Omens (Desktop\\KAK Test Builds\\Play - The Three Omens.bat). Two decisions: (1) pace - god bots win in 9-49 s vs the 180-240 s target; pick chain pacing (crowds 2/3 gather later), a low starting gauge, longer sign build, or accept fast + lower the bar. (2) S24 - Doom's 1.6 kill radius is past night death sight 0.9, so Veil's Doom route can't be seen at night: raise death sight or make Omens DAY-only. Also: the four Tier 1 play .bat files lack '--' before --play and open the title screen.",
-    "branch": "feat/tier2-omens e9a956da (local; ci/feat-tier2-omens trigger branch only)",
+    "branch": "feat/tier2-plan2 f8078f58 (local, off feat/staging c4462aad)",
     "updated": "2026-12-03",
-    "order": 925
+    "order": 926
    },
    "town-animals": {
     "title": "Town dogs and cats (Discord idea Animals)",
@@ -2155,6 +2167,16 @@
     "updated": "2026-11-28",
     "order": 920
    },
+   "warning-variety": {
+    "title": "The Warning: night-to-night variety",
+    "status": "doing",
+    "area": "Missions",
+    "version": "v0.12",
+    "needs_you": "Play 'Play - The Warning (night variety).bat' a few nights. Q: Main Gate post varies only 1.3-2.3 u east - enough? Should the tour name where the bellkeeper starts?",
+    "branch": "feat/staging 47aedd08 (feat/warning-variety)",
+    "updated": "2026-12-04",
+    "order": 925
+   },
    "wish-clarity": {
     "title": "Wish clarity: how to grant each wish",
     "status": "done",
@@ -2212,6 +2234,14 @@
    }
   },
   "branches": [
+   {
+    "name": "feat/staging",
+    "ahead": 58,
+    "behind": 0,
+    "date": "2026-12-03",
+    "subject": "test: the variety suite's uid file",
+    "pushed": true
+   },
    {
     "name": "feat/warning-variety",
     "ahead": 58,

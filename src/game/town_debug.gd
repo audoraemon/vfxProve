@@ -179,6 +179,7 @@ const CROWD_CASTS := [
 	[18.0, "cinder", Vector2(0.8, 1.0)],
 ]
 const HousesCapture := preload("res://src/game/town_debug_houses.gd")
+const HouseTest := preload("res://src/game/town_debug_house_test.gd")
 const CROWD_SHOTS := [0.5, 3.0, 10.0, 16.0, 24.0, 34.0]
 const CROWD_TEST_END := 40.0
 
@@ -240,6 +241,8 @@ func _ready() -> void:
 		_capture_town(Battlefield.arg_value(args, "--only"), int(frames) if frames != "" else 1)
 	elif "--capture-houses" in args:
 		await HousesCapture.new().run(self)  # dev only: House Life review captures (--look=day|night)
+	elif "--house-test" in args:
+		HouseTest.new().start(self, "--house-test-selfcheck" in args)  # dev only: try every house state by hand
 	elif "--citadel-test" in args:
 		_citadel_test()
 	elif "--crowd-test" in args:

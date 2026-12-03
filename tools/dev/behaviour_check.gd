@@ -140,7 +140,7 @@ extends SceneTree
 ##          walks, toward a spot four units short of the gate, then, once the watch is changing or gone, through it; the
 ##          result line gives the longest idle stretch). --seed=, --board as tax.
 ##   prayers  (v0.11 M2) First Prayers, --case=none or play (as miras, whose policy it shares: a report stopped first; a Faithful by
-##          the door dealt with when it matters -- Silent Doom if unseen, else Discord, else a whisper sending him away; then Mind
+##          the door dealt with when it matters -- Discord, else a whisper sending him away (Silent Doom is kept for runners); then Mind
 ##          Whisper sends the nearest of the poor toward the shrine's door, at most REACH at a time, the last hop only when the
 ##          prayer inside is nearly over and his own would not end in a window of Faithful at the door; the result line gives
 ##          the longest idle stretch, and a line says how long the door was watched). --seed=, --board as tax.
@@ -1990,8 +1990,8 @@ func _miras(which: String) -> void:
 
 
 ## First Prayers (v0.11 M2), played as the miras policy plays Mira's House (_faith_night() with `fetch`): a report on its way
-## stopped first; then, when the door matters (_prayers_door_matters()), a Faithful by it dealt with -- Silent Doom if no one
-## would see him fall, else Discord, else a whisper sending him away; then, the door unwatched, a whisper sending the nearest of
+## stopped first; then, when the door matters (_prayers_door_matters()), a Faithful by it dealt with -- Discord, else a whisper
+## sending him away (Silent Doom is kept for runners); then, the door unwatched, a whisper sending the nearest of
 ## the poor (not praying, not a Believer, not shaking a whisper off) toward the door, at most REACH at a time: the last hop only
 ## when _prayers_ready(), and while someone prays only from PRAYERS_FAR off. `none` casts nothing.
 func _prayers(which: String) -> void:
@@ -2094,11 +2094,10 @@ func _faith_look(rules: Rules, slots: Dictionary, d: MirasHouseDirector, fetch: 
 
 
 ## A Faithful `w` by the door, dealt with (v0.11 M2): Discord on him (Mira's). With `fetch` (First Prayers, whose Faithful stay
-## few) Silent Doom first when nobody would see him fall, and a whisper sending him away when Discord is not ready. What it
-## cast, or "".
+## few) a whisper sending him away when Discord is not ready. Silent Doom is kept for the runners (House Life review,
+## 2026-12-03): with the town resting indoors a watcher at the door stood alone more often and took it, and the next report then
+## ran for the Temple with Doom cooling (8 to 10 s) and only a whisper to slow it. What it cast, or "".
 func _faith_guard(rules: Rules, slots: Dictionary, d: MirasHouseDirector, w: Person, fetch: bool) -> String:
-	if fetch and _slot_ready(rules, slots, "doom") and crowd_alone(w):
-		return "doom a Faithful by the door" if rules.cast(slots.doom, w.ground_pos) != null else ""
 	if _slot_ready(rules, slots, "discord"):
 		return "discord a Faithful by the door" if rules.cast(slots.discord, w.ground_pos) != null else ""
 	if fetch and _slot_ready(rules, slots, "whisper") and not w.shaken() and w.mind != Person.Mind.WHISPERED:

@@ -199,6 +199,7 @@ report)
   JD=$(mktemp -d); JJ=$(mktemp -d)
   for m in $GATED; do for t in $TYPES; do run_pair "$m" "$t" --from-refs="$R" > "$JD/$m.$t.txt" 2> /dev/null; done; done
   gates_table "$JD" > "$JD.md"
+  echo "== Gates judged from the references"; cat "$JD.md"  # in the log too (the summary page is not in gh run view --log)
   {
     echo
     echo "### Gates (report only: a FAIL here never fails the run; many pairs are known red)"
@@ -211,6 +212,7 @@ report)
   if ls "$dir"/*/gates/*.txt > /dev/null 2>&1; then
     cp "$dir"/*/gates/*.txt "$JJ"/
     gates_table "$JJ" > "$JJ.md"
+    echo "== Gates from the gate jobs"; cat "$JJ.md"; echo "== diff (derived vs gate jobs)"; diff "$JD.md" "$JJ.md" && echo "identical"
     if diff -q "$JD.md" "$JJ.md" > /dev/null; then
       echo >> "$S"; echo "**The gate jobs (run by hand) give the same table, row for row: yes.**" >> "$S"
     else

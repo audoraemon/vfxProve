@@ -161,32 +161,110 @@ func structure_cause(s: Structure) -> Dictionary:
 	return {}
 
 
-## The witnesses of the quiet event `e` the cast has taken (B2): asleep, in the god's hand, maddened.
-## The effects a quiet cast can show on a person (read from the existing status checks): asleep, whispered, confused, compelled,
-## lured (a Wisp's light), mad.
+## The effects a quiet cast can leave on a living person it takes without killing (B2: asleep, in the god's hand -- Person.held_by_god() --
+## or maddened), each read from the state the power's own code lays: asleep (Person.sleep(): Slumber, Curfew), dreamless (asleep with
+## statuses &"dreamless": Dreamless), shadow (statuses &"shadow": Shadow Play's sleep), dread (Person.is_dreaded(): frozen by Dread of the
+## Dark), ill (Person.home_sick: Blight sends him home to bed), whispered (Person.whisper(), and whisper_fight()'s ordered fight: Mind
+## Whisper's walk, burn and attack), confused (Person.confuse() with Discord's swirl; a maddened wander is confused without it), lured
+## (Person.lure(): a Wisp's LURE), mad (MadnessManager.STATUS), and a compulsion (Person.compel()) told apart by the look its power gives it
+## (compel_looks()): &"compelled:<key>", or &"compelled" for a look no quiet power gives. A fight a power sets (Hatred, a Verdict's judges, a
+## Saint's guards, Voice's JUDGE, a turned soldier) is no taking: the man keeps his own will in it.
 static func _effects(p: Person) -> Array[StringName]:
 	var out: Array[StringName] = []
 	if p.mind == Person.Mind.ASLEEP:
-		out.append(&"asleep")
-	if p.mind == Person.Mind.WHISPERED:
+		out.append(&"dreamless" if p.statuses.has(&"dreamless") else &"asleep")
+	if p.is_shadow():
+		out.append(&"shadow")
+	if p.is_dreaded():
+		out.append(&"dread")
+	if p.home_sick:
+		out.append(&"ill")
+	if p.mind == Person.Mind.WHISPERED or (p.mind == Person.Mind.FIGHT and p._ordered):
 		out.append(&"whispered")
-	if p.mind == Person.Mind.CONFUSED:
+	if p.mind == Person.Mind.CONFUSED and p._confused_swirl:
 		out.append(&"confused")
 	if p.mind == Person.Mind.COMPELLED:
-		out.append(&"compelled")
-	if p.mind == Person.Mind.OBSERVE and p.held_by_god():
+		out.append(_compel_effect(p))
+	if p.lured():
 		out.append(&"lured")
 	if p.statuses.has(MadnessManager.STATUS):
 		out.append(&"mad")
 	return out
 
 
-## What each quiet power's own effect looks like on a subject; a key not listed takes any effect.
-const EFFECT_OF := {"slumber": [&"asleep"], "wisp": [&"lured"], "whisper": [&"whispered"], "discord": [&"confused"], "madness": [&"mad"]}
+## Every effect _effects() can give.
+static func effects() -> Array[StringName]:
+	var out: Array[StringName] = [&"asleep", &"dreamless", &"shadow", &"dread", &"ill", &"whispered", &"confused", &"lured", &"mad", &"compelled"]
+	for look: Array in compel_looks():
+		var name := StringName("compelled:" + String(look[0]))
+		if not out.has(name):
+			out.append(name)
+	return out
+
+
+## What each quiet power leaves on those it takes (_effects()), mode by mode, read from its code; [] for a power that takes no one (it
+## kills, burns, moves, hides, walls, shuts or sets on a fight, or acts on the ground). Every quiet key that reaches the log (PowerBook.is_quiet,
+## KILL_QUIET aside) is listed: an unlisted key claims no one (test_witness_log fails on one). Two powers share an effect only when the state
+## they lay is the same (Slumber's and Curfew's sleep): only such casts keep each other's witnesses (_take_subjects()).
+const EFFECT_OF := {
+	"slumber": [&"asleep"], "curfew": [&"asleep"], "dreamless": [&"dreamless"], "shadowplay": [&"shadow"], "dread": [&"dread"],
+	"blight": [&"ill"], "whisper": [&"whispered"], "discord": [&"confused"], "madness": [&"mad"],
+	"wisp": [&"lured", &"compelled:wisp"],  # LURE, ENTHRALL
+	"congregation": [&"compelled:congregation"], "oath": [&"compelled:oath"], "echo": [&"compelled:echo"],
+	"priority": [&"compelled:priority"], "voice": [&"compelled:voice"], "clearmind": [&"compelled:clearmind"],
+	"turncoat": [&"compelled:turncoat"], "verdict": [&"compelled:verdict"], "anathema": [&"compelled:anathema"],
+	"saint": [&"compelled:saint"], "sanctuary": [&"compelled:sanctuary"], "belllies": [&"compelled:belllies"],
+	"fargate": [&"compelled:fargate"],
+	"ember": [], "pestilence": [], "walker": [], "evernight": [], "swallow": [], "sealed": [],  # they kill
+	"skylift": [], "mirror": [], "allroads": [], "yesterday": [], "foldward": [], "everydoor": [],  # they move people, who keep their minds
+	"cloak": [], "guise": [], "unseen": [], "redefine": [], "delusion": [], "hatred": [],  # hide, rename, frighten or set on a fight
+	"noleave": [], "thorns": [], "magnify": [], "abolition": [],  # bar, wall, grow what is there, void a law
+}
 
 
 static func _own_effects(key: String) -> Array:
-	return EFFECT_OF.get(key, [&"asleep", &"whispered", &"confused", &"compelled", &"lured", &"mad"])
+	return EFFECT_OF.get(key, [])
+
+
+## The look each quiet power gives the men it compels, read from its own code (Person.compel()'s mark, glyph and pose; pose null: any):
+## [key, mark, glyph, pose]. No look belongs to two keys (test_witness_log checks it), so two powers' holds are two effects.
+static var _looks: Array = []
+
+
+static func compel_looks() -> Array:
+	if _looks.is_empty():
+		var add := func(key: String, mark: Color, glyphs: Array, pose: Variant = null) -> void:
+			for g: Array in glyphs:
+				_looks.append([key, mark, g, pose])
+		add.call("wisp", WillOWisp.GLOW[1], [Person.GLYPH_DIAMOND], &"")  # ENTHRALL
+		add.call("congregation", CongregationFx.MARK, [Person.GLYPH_DIAMOND], &"pray")
+		add.call("oath", DominionParts.GOLD, [DominionParts.RINGS])
+		add.call("echo", DominionParts.GOLD, [DominionParts.WAVES])
+		add.call("priority", DominionParts.GOLD, RewritePriorityFx.GLYPHS.values())
+		add.call("voice", VoiceOfGodFx.GOLD, VoiceOfGodFx.GLYPHS.values())
+		add.call("clearmind", ClearMindFx.CALM, [ClearMindFx.TRANCE])
+		add.call("turncoat", TurncoatFx.MARK, [DominionParts.SPLIT])
+		add.call("verdict", MobVerdictFx.MARK, [DominionParts.BLADE])
+		add.call("anathema", AnathemaFx.HALLOW, [DominionParts.HALO], &"kneel")  # HALLOWED
+		add.call("anathema", AnathemaFx.CURSE, [AnathemaFx.DAMNED])  # CURSED
+		add.call("saint", SaintFx.HALO, [DominionParts.HALO], &"")
+		add.call("sanctuary", SacredSanctuaryFx.HALLOW, [SacredSanctuaryFx.SHIELD])
+		add.call("belllies", DecreeParts.GILT, [DecreeParts.BELL])  # GUARD
+		add.call("fargate", TheFarGateFx.MARK, [TheFarGateFx.STAR_GLYPH])
+	return _looks
+
+
+## Whether a man compelled with `mark`, `glyph` and `pose` wears `look`.
+static func wears(look: Array, mark: Color, glyph: Array, pose: StringName) -> bool:
+	return look[1] == mark and look[2] == glyph and (look[3] == null or look[3] == pose)
+
+
+## The compulsion on `p`, by its look: &"compelled:<key>" of the quiet power that gives it, else &"compelled".
+static func _compel_effect(p: Person) -> StringName:
+	for look: Array in compel_looks():
+		if wears(look, p.compel_mark, p.compel_glyph, p.compel_pose):
+			return StringName("compelled:" + String(look[0]))
+	return &"compelled"
 
 
 ## Who shows which effect now, kept for the next quiet cast: a person already showing its effect is not its subject (I3).
@@ -200,10 +278,12 @@ func _note_taken() -> void:
 					_taken[p.get_instance_id()] = fx
 
 
-## `o` ({"e", "skip", "own"}) claims each witness who now shows an effect of its own kind that he did not show before the cast. A person an
-## earlier open event of the same kind has in sight is that event's (he may not show its effect yet), never this one's; other kinds never
-## block each other.
+## `o` ({"e", "skip", "own"}) claims each witness who now shows an effect of its own kind (EFFECT_OF) that he did not show before the cast.
+## A person an earlier open event sharing an effect with it has in sight is that event's (he may not show its effect yet), never this one's;
+## casts with no effect in common never block each other.
 static func _take_subjects(o: Dictionary, earlier: Array) -> void:
+	if (o.own as Array).is_empty():
+		return
 	var e: Dictionary = o.e
 	var subjects: Array[Person] = e.subjects
 	var blocked := {}

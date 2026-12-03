@@ -28,6 +28,13 @@ static func run(t) -> void:
 	_hits(t)
 	_later_subjects(t, 1.0)
 	_later_subjects(t, 0.3)
+	_cross_kind(t, "slumber", "wisp", {"mode": "enthrall"})
+	_cross_kind(t, "slumber", "madness")
+	_cross_kind(t, "slumber", "whisper")
+	_cross_kind(t, "slumber", "discord")
+	_cross_kind(t, "slumber", "oath")
+	_cross_kind(t, "oath", "wisp", {"mode": "enthrall"})
+	_effect_map(t)
 	_two_dooms(t)
 	_read_only(t)
 
@@ -385,8 +392,68 @@ static func _later_subjects(t, gap: float) -> void:
 	t.check(not sleepers.is_empty() and clean,
 		"a quiet cast %.1f s after a Slumber does not take its sleepers as subjects (%d asleep)" % [gap, sleepers.size()])
 	t.check(not wisp.is_empty() and not people[2].mind == Person.Mind.ASLEEP and (wisp.subjects as Array).has(people[2]) and log_.cause_of(people[2]).kind == &"wonder",
-		"a Slumber's bystander enthralled by a Wisp %.1f s later is the Wisp's subject (mind %d)" % [gap, people[2].mind])
+		"a Slumber's bystander lured by a Wisp %.1f s later is the Wisp's subject (mind %d)" % [gap, people[2].mind])
 	_done(s)
+
+
+## Fix round 4: a quiet cast of another kind (`key`, with `extra`) 0.3 s after a `first` one claims the bystander of `first` it takes; a Wisp's
+## ENTHRALL hold is the Wisp's own (its look), and no two powers' compulsions keep each other's witnesses.
+static func _cross_kind(t, first: String, key: String, extra := {}) -> void:
+	var s := _world()
+	var people := _citizens(s, 3)
+	var at := people[0].ground_pos
+	Kit.arrive(people[0], at)
+	Kit.arrive(people[1], at + Vector2(0.8, 0.0))  # inside a Slumber's circle, bound by an Oath
+	Kit.arrive(people[2], at + Vector2(2.2, 0.0))  # outside both: a bystander, in sight
+	var b := people[2]
+	var log_ := s.log as WitnessLog
+	_run(s, 0.2)
+	Tier2Kit.cast(s, first, at)
+	var events := log_.events()
+	var before: Dictionary = events[0] if events.size() == 1 else {}
+	_run(s, 0.3)
+	var x: Dictionary = extra.duplicate()
+	if key == "whisper":
+		x["target"] = b
+	Tier2Kit.cast(s, key, b.ground_pos + (Vector2(1.2, 0.0) if key == "wisp" else Vector2.ZERO), x)
+	_run(s, 1.5)
+	events = log_.events()
+	var later: Dictionary = events[events.size() - 1] if events.size() >= 2 else {}
+	var shows := WitnessLog._effects(b)
+	var own := false
+	for k in WitnessLog._own_effects(key):
+		own = own or shows.has(k)
+	t.check(not before.is_empty() and (before.witnesses as Array).has(b) and not (before.subjects as Array).has(b) and not later.is_empty()
+			and later.key == key and own and (later.subjects as Array).has(b) and log_.cause_of(b).get("key", "") == key,
+		"%s: its bystander taken by %s%s 0.3 s later is that cast's subject (shows %s; cause %s)"
+			% [first, key, " " + String(extra.get("mode", "")) if extra.has("mode") else "", shows, log_.cause_of(b).get("key", "-")])
+	_done(s)
+
+
+## Every quiet key that reaches the log has its own effects listed (a new quiet power must be given its own, or [] for none), every effect
+## listed is one the log can read, and every compulsion's look belongs to one power only.
+static func _effect_map(t) -> void:
+	var missing: Array[String] = []
+	for key in PowerBook.keys():
+		if PowerBook.is_quiet(key) and not WitnessLog.KILL_QUIET.has(key) and not WitnessLog.EFFECT_OF.has(key):
+			missing.append(key)
+	t.check(missing.is_empty(), "every quiet key the log hears has an EFFECT_OF entry ([] for none) (missing %s)" % [missing])
+	var known := WitnessLog.effects()
+	var unknown: Array[String] = []
+	for key: String in WitnessLog.EFFECT_OF:
+		if not PowerBook.is_quiet(key) or WitnessLog.KILL_QUIET.has(key):
+			unknown.append(key)
+		for k: StringName in WitnessLog.EFFECT_OF[key]:
+			if not known.has(k) or (String(k).begins_with("compelled:") and String(k) != "compelled:" + key):
+				unknown.append("%s:%s" % [key, k])
+	var looks := WitnessLog.compel_looks()
+	for a: Array in looks:
+		if not (WitnessLog.EFFECT_OF.get(a[0], []) as Array).has(StringName("compelled:" + String(a[0]))):
+			unknown.append("look of %s" % a[0])
+		for b: Array in looks:
+			if a[0] != b[0] and a[1] == b[1] and a[2] == b[2] and (a[3] == null or b[3] == null or a[3] == b[3]):
+				unknown.append("%s/%s share a look" % [a[0], b[0]])
+	t.check(unknown.is_empty() and looks.size() >= 15, "every listed effect is read by the log, and no compulsion's look is two powers' (%s)" % [unknown])
 
 
 ## cause_of(): a victim first, then a subject, then a witness, inside the window.

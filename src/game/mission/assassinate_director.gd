@@ -122,6 +122,12 @@ var flush_gap := 0.0
 ## OUT, counted with the dead (stopped(), all_fallen()), his guards back at their posts, himself sent on to the nearest way off the map.
 ## Off by default (The Informer, The Bishop); The Tax Collector sets it.
 var walls_stop := false
+## King's Tribute rework (Tier 1, board only; both off by default, so The Informer, The Bishop, Expel the Inquisitor and the single-star Tax Collector never see them).
+## `visit_outdoors`: at a stop he does not go in: he stands at the door, State.VISITING, `indoors_left` = visit_seconds, `inside_of` null, out of doors. step() counts the
+## knock down in mission seconds and at 0 the visit is done (_knock_done(), then leg += 1 and he walks on). _knock_begin() may skip the door.
+var visit_outdoors := false
+## `no_hide`: an alarm does nothing: he never flees to hide (a fright still shows in his mind, for a subclass to read).
+var no_hide := false
 ## The targets in the order they set out (v0.11 M2; _add_quarry() in _plan()).
 var quarries: Array[Quarry] = []
 ## The hideout's door (the safe place's when there is no hideout) (v0.11 M2).
@@ -164,7 +170,7 @@ func _begin() -> void:
 			q.died_at = 0.0
 			q.state = State.DEAD
 			continue
-		_set_down(q.target, hide_door)
+		_set_down(q.target, _start_at(q))
 		if hideout != null:
 			_go_in(q, hideout)
 		if q.scheduled:
@@ -185,6 +191,22 @@ func _begin() -> void:
 ## Virtual (v0.11 M2): the mission's places and numbers (hideout, safe_at, the seconds, the tags' words), and its targets with
 ## _add_quarry().
 func _plan() -> void:
+	pass
+
+
+## Virtual (King's Tribute rework): where `q` is set down before the first frame; the hideout's door by default (every other mission).
+func _start_at(_q: Quarry) -> Vector2:
+	return hide_door
+
+
+## Virtual (King's Tribute rework, visit_outdoors): `q` has reached his stop's door and is about to knock. False: this door is skipped (leg += 1, he walks on);
+## nothing by default (true).
+func _knock_begin(_q: Quarry) -> bool:
+	return true
+
+
+## Virtual (King's Tribute rework, visit_outdoors): `q`'s knock is done, called before leg += 1. Nothing by default.
+func _knock_done(_q: Quarry) -> void:
 	pass
 
 
@@ -316,6 +338,8 @@ func step(delta: float) -> void:
 			continue
 		if q.inside_of != null:
 			_indoors(q, delta)
+		elif visit_outdoors and q.state == State.VISITING:
+			_knocking(q, delta)
 		if looking:
 			_tick(q)
 	if looking:
@@ -407,6 +431,17 @@ func _indoors(q: Quarry, delta: float) -> void:
 	q.target.go_duty(_leg_goal(q))
 
 
+## `q` knocks out of doors (visit_outdoors): his time runs down in mission seconds, and at 0 the knock is done and he walks on.
+func _knocking(q: Quarry, delta: float) -> void:
+	q.indoors_left -= mission_delta(delta)
+	if q.indoors_left > 0.0:
+		return
+	_knock_done(q)
+	q.leg += 1
+	q.state = State.WALKING
+	q.target.go_duty(_leg_goal(q))
+
+
 ## `q` waits in a hideout (v0.11.1, flush_waiting): once it is alight or fallen every target waiting there is given his turn to
 ## burst out -- the i-th (in order) i * flush_gap seconds after the first -- and when it comes he is flushed as a hiding one is:
 ## out in a fright, bound for the safe place, never sent from the building again. Once begun the flush runs on though the fire
@@ -491,6 +526,13 @@ func _arrive(q: Quarry) -> void:
 	if not is_instance_valid(s) or s.destroyed or _burning(s):
 		q.leg += 1
 		return
+	if visit_outdoors:
+		if not _knock_begin(q):
+			q.leg += 1
+			return
+		q.state = State.VISITING
+		q.indoors_left = visit_seconds
+		return
 	_go_in(q, s)
 	q.state = State.VISITING
 	q.indoors_left = visit_seconds
@@ -507,7 +549,7 @@ func _reach_safe(q: Quarry) -> void:
 
 ## `q` alarmed in the street (v0.11 M2): he makes for the hideout (or the safe place, with none standing).
 func _alarm(q: Quarry) -> void:
-	if q.state != State.WALKING:
+	if q.state != State.WALKING or no_hide:
 		return
 	q.state = State.FLEEING
 	q.alarms += 1

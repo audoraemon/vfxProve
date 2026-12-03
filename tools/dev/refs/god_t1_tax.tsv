@@ -17,3 +17,24 @@ god_decree_tax_play_3	--scenario=tax --case=play --seed=3 --god=decree:1	-145421
 god_dominion_tax_play_1	--scenario=tax --case=play --seed=1 --god=dominion:1	-681661771	won=true reason=collector
 god_dominion_tax_play_2	--scenario=tax --case=play --seed=2 --god=dominion:1	-858401282	won=true reason=collector
 god_dominion_tax_play_3	--scenario=tax --case=play --seed=3 --god=dominion:1	445600255	won=true reason=collector
+god_ruin_tax_board_none_1	--scenario=tax --case=none --board --god=ruin:1 --seed=1	-494364961	won=false reason=quota
+god_ruin_tax_board_none_2	--scenario=tax --case=none --board --god=ruin:1 --seed=2	-545387567	won=false reason=quota
+god_ruin_tax_board_none_3	--scenario=tax --case=none --board --god=ruin:1 --seed=3	-792457981	won=false reason=quota
+god_ruin_tax_board_play_2	--scenario=tax --case=play --board --god=ruin:1 --seed=2	-250947058	won=true reason=quota
+god_ruin_tax_board_play_1	--scenario=tax --case=play --board --god=ruin:1 --seed=1	-560448834	won=true reason=quota
+god_ruin_tax_board_play_3	--scenario=tax --case=play --board --god=ruin:1 --seed=3	-150938776	won=true reason=quota
+god_death_tax_board_play_1	--scenario=tax --case=play --board --god=death:1 --seed=1	-710213009	won=true reason=quota
+god_death_tax_board_play_2	--scenario=tax --case=play --board --god=death:1 --seed=2	-343062699	won=true reason=quota
+god_death_tax_board_play_3	--scenario=tax --case=play --board --god=death:1 --seed=3	-24082631	won=true reason=quota
+god_veil_tax_board_play_1	--scenario=tax --case=play --board --god=veil:1 --seed=1	-237681507	won=true reason=quota
+god_veil_tax_board_play_2	--scenario=tax --case=play --board --god=veil:1 --seed=2	-495049913	won=true reason=quota
+god_veil_tax_board_play_3	--scenario=tax --case=play --board --god=veil:1 --seed=3	-479832526	won=true reason=quota
+god_passage_tax_board_play_2	--scenario=tax --case=play --board --god=passage:1 --seed=2	-184975722	won=true reason=quota
+god_passage_tax_board_play_1	--scenario=tax --case=play --board --god=passage:1 --seed=1	-134104051	won=true reason=quota
+god_passage_tax_board_play_3	--scenario=tax --case=play --board --god=passage:1 --seed=3	-225001638	won=true reason=quota
+god_decree_tax_board_play_2	--scenario=tax --case=play --board --god=decree:1 --seed=2	904339493	won=true reason=quota
+god_decree_tax_board_play_1	--scenario=tax --case=play --board --god=decree:1 --seed=1	-475206260	won=true reason=quota
+god_decree_tax_board_play_3	--scenario=tax --case=play --board --god=decree:1 --seed=3	-970914573	won=true reason=quota
+god_dominion_tax_board_play_1	--scenario=tax --case=play --board --god=dominion:1 --seed=1	298238832	won=true reason=quota
+god_dominion_tax_board_play_2	--scenario=tax --case=play --board --god=dominion:1 --seed=2	-940667742	won=true reason=quota
+god_dominion_tax_board_play_3	--scenario=tax --case=play --board --god=dominion:1 --seed=3	-592168829	won=true reason=quota

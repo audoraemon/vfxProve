@@ -81,11 +81,14 @@ static func _profiles(t) -> void:
 	t.check(ready.at_least(3) == ready, "a town above the floor stays as it is")
 
 
-## No board mission carries bonuses (the wishes take their place), except The Warning's Unseen (the Warning rework, W-R6: it only reports).
+## No board mission carries bonuses (the wishes take their place), except the Tier 1 missions' shared Unseen (W-R6, G7: it only reports).
 static func _bonuses_ok(id: String, def: MissionDef) -> bool:
 	if id == "warning":
 		var bonuses := def.bonuses()
 		return bonuses.size() == 1 and bonuses[0] is UnseenObjective
+	if TierBook.missions(1).has(id):  # the four reworked Tier 1 missions may carry the shared Unseen (G7) and nothing else
+		var own := def.bonuses()
+		return own.is_empty() or (own.size() == 1 and own[0] is UnseenObjective)
 	return def.bonuses().is_empty()
 
 

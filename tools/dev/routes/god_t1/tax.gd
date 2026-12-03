@@ -12,6 +12,9 @@ extends RefCounted
 ##            once the cell holds him: he cannot run from it, and dies with his guards.
 ##   dominion Mind Whisper relayed: a hop of 9 toward the way off the map each time the last has been reached, until he is out of the walls.
 
+## God gate marker (Tier 1 rework G3): `const BOARD := true` makes god_gate.sh play this mission's board version, judged at wins 3/3. A branch flips it.
+const BOARD := true
+
 ## The types whose policy is written.
 const FILLED := ["ruin", "death", "veil", "passage", "decree", "dominion"]
 
@@ -91,11 +94,240 @@ static func _road_seconds(q: AssassinateDirector.Quarry, road: PackedVector2Arra
 	return len_ / maxf(pace, 0.1)
 
 
+# --- The board night (the King's Tribute) ---------------------------------------------------------------------------------------
+## Three collectors set out at 0:00 and the god wins once fewer than the quota's coin can still be secured (QuotaObjective). A policy plays
+## like a player: from 0:00, the collector who would secure soonest first, aimed where he will stand as the power lands, and a doorstep kill
+## (the hush keeps it unseen) before one in the street unless the night has no time to wait. A board policy runs only for a TributeDirector;
+## the single-star paths of every act_<type> are untouched.
+
+## Seconds of slack kept between the last needed cast and the first collector's securing before a seen kill is taken.
+const BOARD_MARGIN := 12.0
+## Seconds a player waits on a clean kill since his last cast before he takes the soonest collector seen.
+const BOARD_WAIT := 12.0
+## Extra reach added to a witness's sight when a spot is judged unseen (people walk on while the power falls).
+const BOARD_SIGHT := 0.6
+## Decree: a cell is laid on a collector when the breath will be ready within this many seconds of its seal (the cell holds him 15).
+const BOARD_CELL_EARLY := 8.0
+
+
+## Collectors still on their round, the one who would secure soonest first.
+static func _order(d: TributeDirector) -> Array[AssassinateDirector.Quarry]:
+	var out: Array[AssassinateDirector.Quarry] = d.collectors()
+	out.sort_custom(func(a: AssassinateDirector.Quarry, b: AssassinateDirector.Quarry) -> bool: return d.secure_eta(a) < d.secure_eta(b))
+	return out
+
+
+## Where `q` will stand `secs` from now along the road he is on at his pace now (a man who knocks stays at his door).
+static func _stand(d: TributeDirector, q: AssassinateDirector.Quarry, secs: float, pace := 1.0) -> Vector2:
+	var p: Person = q.target
+	if d.knocking(q) and d.knock_left(q) > secs:
+		return p.ground_pos
+	return GOD.road_ahead(p, secs * pace)
+
+
+## A power falling at `spot` (the ones within `radius` of it fall too) would be seen by nobody out of doors: no one else stands or will stand
+## within his sight of it (a soldier or watchman sees further).
+static func _unseen_at(crowd: Crowd, who: Person, spot: Vector2, radius: float) -> bool:
+	for group: Array[Person] in [crowd.citizens, crowd.soldiers]:
+		for o in group:
+			if not is_instance_valid(o) or o == who or not o.is_alive() or o.inside:
+				continue
+			var gap := o.ground_pos.distance_to(spot)
+			if gap <= radius:
+				continue
+			if gap <= crowd.witness_reach(o, true) + BOARD_SIGHT:
+				return false
+	return true
+
+
+## Seconds the night can wait for a clean kill: the first securing less the casts still to come at `cd` apart, the power's own `lead` and the margin.
+static func _slack(d: TributeDirector, order: Array[AssassinateDirector.Quarry], lead: float, cd: float) -> float:
+	if order.is_empty():
+		return 0.0
+	var soon := INF
+	for q in order:
+		soon = minf(soon, d.secure_eta(q))
+	return soon - lead - float(order.size() - 1) * cd - BOARD_MARGIN
+
+
+## One killing power (Silent Doom, Smite, Death Mark) on the collectors: the first of them (soonest to secure) whose kill would be unseen -- a
+## doorstep first -- or, when the night has no time to wait, the soonest. `fall` is where the kill lands from `lead` seconds on (a mark's
+## death: a marked man walks at DeathMarkFx.SLOW). The cast it made, as {"q", "at"}; empty for none.
+static func _pick_kill(bc, ctx: Dictionary, key: String, lead: float, cd: float, radius: float, pace := 1.0) -> Dictionary:
+	var rules: Rules = ctx.rules
+	var d := ctx.d as TributeDirector
+	if not bc._slot_ready(rules, ctx.slots, key):
+		return {}
+	var order := _order(d)
+	var slack := _slack(d, order, lead, cd)
+	var first := {}
+	for q in order:
+		var p: Person = q.target
+		var fall := _stand(d, q, lead, pace)
+		var cast_at := fall if pace >= 1.0 else p.ground_pos
+		if d.knocking(q) and d.knock_left(q) <= lead * pace:
+			continue  # he walks on before it lands
+		if key == "deathmark" and (DeathMarkFx.is_marked(p) or DeathMarkFx.target_at(ctx.crowd._field, cast_at) != p):
+			continue  # marked already, or someone nearer the click would take the mark
+		var row := {"q": q, "at": cast_at}
+		if first.is_empty():
+			first = row
+		if _unseen_at(ctx.crowd, p, fall, radius):
+			return row
+	return first if slack <= 0.0 or _since(ctx) >= BOARD_WAIT else {}
+
+
+## The house of the collector who would secure soonest, one he has not reached (not the one he knocks at), still holding coin and whole: where a spare
+## that spoils a house (Blight, Ember) is aimed; Vector2.INF for none. `door`: the house's door instead of its middle.
+static func _spare_house(d: TributeDirector, ctx: Dictionary) -> Vector2:
+	var crowd: Crowd = ctx.crowd
+	for q in _order(d):
+		var first := q.leg + (1 if d.knocking(q) else 0)
+		for i in range(first, q.stops.size()):
+			var h: Structure = q.stops[i]
+			if is_instance_valid(h) and d.house_coin(h) > 0 and not h.destroyed and not h.blighted and not crowd.fires.is_burning(h):
+				return h.center()
+	return Vector2.INF
+
+
+static func _board_ruin(bc, ctx: Dictionary) -> String:
+	var rules: Rules = ctx.rules
+	var row := _pick_kill(bc, ctx, "smite", SmiteFx.T_STRIKE, 10.0, 0.6)
+	if not row.is_empty():
+		var q: AssassinateDirector.Quarry = row.q
+		rules.cast(ctx.slots.smite, row.at)
+		return _did(ctx, "smite %s (%.0f s to secure)" % [q.label, (ctx.d as TributeDirector).secure_eta(q)])
+	if bc._slot_ready(rules, ctx.slots, "ember"):
+		var house := _spare_house(ctx.d, ctx)
+		if house != Vector2.INF:
+			rules.cast(ctx.slots.ember, house)
+			return _did(ctx, "ember a house ahead of the collector who secures soonest")
+	return ""
+
+
+static func _board_death(bc, ctx: Dictionary) -> String:
+	var rules: Rules = ctx.rules
+	var row := _pick_kill(bc, ctx, "deathmark", DeathMarkFx.MARK_TIME, 2.0, 0.0, DeathMarkFx.SLOW)
+	if not row.is_empty():
+		var q: AssassinateDirector.Quarry = row.q
+		rules.cast(ctx.slots.deathmark, row.at)
+		return _did(ctx, "death mark %s (%.0f s to secure)" % [q.label, (ctx.d as TributeDirector).secure_eta(q)])
+	return ""
+
+
+static func _board_veil(bc, ctx: Dictionary) -> String:
+	var rules: Rules = ctx.rules
+	var row := _pick_kill(bc, ctx, "doom", SilentDoom.T_STRIKE, 10.0, SilentDoom.RADIUS)
+	if not row.is_empty():
+		var q: AssassinateDirector.Quarry = row.q
+		rules.cast(ctx.slots.doom, row.at)
+		return _did(ctx, "doom %s (%.0f s to secure)" % [q.label, (ctx.d as TributeDirector).secure_eta(q)])
+	if bc._slot_ready(rules, ctx.slots, "blight"):
+		var house := _spare_house(ctx.d, ctx)
+		if house != Vector2.INF:
+			rules.cast(ctx.slots.blight, house)
+			return _did(ctx, "blight a house ahead of the collector who secures soonest")
+	return ""
+
+
+## Passage: Skylift sets a collector down beyond the walls (he is out of the night), and a Windfall of stone crushes one where he stands at a door
+## or walks (the line laid along his road, so a step either way still falls on him). The soonest to secure first; one is not taken twice.
+static func _board_passage(bc, ctx: Dictionary) -> String:
+	var rules: Rules = ctx.rules
+	var d := ctx.d as TributeDirector
+	var taken: Dictionary = ctx.memo.get("taken", {})
+	ctx.memo["taken"] = taken
+	var now := _now(ctx)
+	var order: Array[AssassinateDirector.Quarry] = []
+	for q in _order(d):
+		if now - float(taken.get(q.index, -99.0)) > 4.0:
+			order.append(q)
+	if bc._slot_ready(rules, ctx.slots, "skylift"):
+		for q in order:
+			if d.knocking(q) and d.knock_left(q) < SkyliftFx.T_TAKE + 0.2:
+				continue
+			var did := GOD.lift_out(bc, ctx, q.target, func(from: Vector2) -> Vector2: return _exit_spot(ctx, from))
+			if did != "":
+				taken[q.index] = now
+				return _did(ctx, "skylift %s out of the walls %s" % [q.label, did])
+	if bc._slot_ready(rules, ctx.slots, "windfall"):
+		for q in order:
+			if d.knocking(q) and d.knock_left(q) < WindfallFx.T_DROP + 0.2:
+				continue
+			var p: Person = q.target
+			var at := _stand(d, q, WindfallFx.T_DROP)
+			var dir := (at - p.ground_pos).normalized()
+			if dir == Vector2.ZERO:
+				dir = Vector2.RIGHT
+			rules.cast(ctx.slots.windfall, at, {"dir": dir, "mode": "stone"})
+			taken[q.index] = now
+			return _did(ctx, "windfall of stone on %s at (%.1f, %.1f)" % [q.label, at.x, at.y])
+	return ""
+
+
+## Decree: Leaving Is Prohibited on a collector (a man at a door stands still; a door inside the cell is sealed, so its house is lost) and, once it
+## holds him, Breathing Is Prohibited (GOD.amber_breath). The cell is laid when the breath will be ready before the cell lifts.
+static func _board_decree(bc, ctx: Dictionary) -> String:
+	var rules: Rules = ctx.rules
+	var d := ctx.d as TributeDirector
+	var follow: String = GOD.amber_breath(bc, ctx)
+	if follow != "":
+		return _did(ctx, follow)
+	if GOD.amber_pending(ctx) or not bc._slot_ready(rules, ctx.slots, "noleave"):
+		return ""
+	if float(bc._slot_wait(rules, ctx.slots, "breath")) > BOARD_CELL_EARLY:
+		return ""
+	for q in _order(d):
+		var p: Person = q.target
+		if d.knocking(q) and d.knock_left(q) < 0.1:
+			continue
+		var aim: Dictionary = GOD.amber_aim(ctx.crowd, _stand(d, q, NoLeaveFx.T_SEAL), [p])
+		var fx := rules.cast(int(ctx.slots.noleave), aim.at) as NoLeaveFx
+		if fx != null:
+			ctx.memo["amber"] = {"fx": fx, "who": [p]}
+			return _did(ctx, "leaving is prohibited round %s (%d others held): the breath follows" % [q.label, int(aim.others)])
+	return ""
+
+
+## Dominion: Mind Whisper in hops toward the way off the map (the walking collector who would secure soonest first), and Discord on a collector at a
+## door, so the debtor shuts it.
+static func _board_dominion(bc, ctx: Dictionary) -> String:
+	var rules: Rules = ctx.rules
+	var d := ctx.d as TributeDirector
+	var crowd: Crowd = ctx.crowd
+	if bc._slot_ready(rules, ctx.slots, "whisper"):
+		for q in _order(d):
+			var p: Person = q.target
+			if d.knocking(q) or p.inside or p.shaken() or (p.mind == Person.Mind.WHISPERED and p.has_goal()):
+				continue
+			var way := Walls.way_off(p.ground_pos)
+			if way == Vector2.INF:
+				continue
+			var hop := Vector2.INF
+			for step in crowd._grid.path(p.ground_pos, way):
+				if step.distance_to(p.ground_pos) <= WHISPER_HOP:
+					hop = step
+				else:
+					break
+			if hop == Vector2.INF or hop.distance_to(p.ground_pos) < 1.0:
+				continue
+			rules.cast(ctx.slots.whisper, p.ground_pos, {"target": p, "to": hop})
+			return _did(ctx, "whisper %s %.1f toward the way off, to (%.1f, %.1f)" % [q.label, hop.distance_to(p.ground_pos), hop.x, hop.y])
+	if bc._slot_ready(rules, ctx.slots, "discord"):
+		for q in _order(d):
+			if d.knocking(q) and d.knock_left(q) > 1.0 and d.house_coin(q.stops[q.leg]) > 0:
+				rules.cast(ctx.slots.discord, q.target.ground_pos)
+				return _did(ctx, "discord on %s at his door: the debtor shuts it" % q.label)
+	return ""
+
+
 # --- Ruin ----------------------------------------------------------------------------------------------------------------------
 
 ## B's Smite without the Wisp: a bolt aimed where he will be, when nobody would see him fall, as a last chance, or once he has been in the
 ## street RUIN_PATIENCE seconds; Ember on the counting-house for the last one hiding; a Smite at the door smokes the next one out.
 static func act_ruin(bc, ctx: Dictionary) -> String:
+	if ctx.d is TributeDirector:
+		return _board_ruin(bc, ctx)
 	var rules: Rules = ctx.rules
 	var slots: Dictionary = ctx.slots
 	var d := ctx.d as AssassinateDirector
@@ -152,6 +384,8 @@ static func act_ruin(bc, ctx: Dictionary) -> String:
 ## already marked is left to his fuse. A Death Mark at the door smokes the next one out. Raise the Dead has no work on this night: each
 ## collector's round leaves him time for the mark.
 static func act_death(bc, ctx: Dictionary) -> String:
+	if ctx.d is TributeDirector:
+		return _board_death(bc, ctx)
 	var rules: Rules = ctx.rules
 	var slots: Dictionary = ctx.slots
 	var d := ctx.d as AssassinateDirector
@@ -179,6 +413,8 @@ static func act_death(bc, ctx: Dictionary) -> String:
 ## Blight the Bell Tower first: a cracked bell is never rung, so a seen death rings nothing. Then Silent Doom on a collector in the street
 ## where nobody would see (A's check), or on any once the bell is cracked; Doom at the door smokes the next one out.
 static func act_veil(bc, ctx: Dictionary) -> String:
+	if ctx.d is TributeDirector:
+		return _board_veil(bc, ctx)
 	var rules: Rules = ctx.rules
 	var slots: Dictionary = ctx.slots
 	var d := ctx.d as AssassinateDirector
@@ -227,6 +463,8 @@ static func _exit_spot(ctx: Dictionary, from: Vector2) -> Vector2:
 ## beyond the nearest wall: out of the walls, he is stopped. Between collectors, with nothing cast for SMOKE_AFTER seconds, a Windfall of stone
 ## by the counting-house's door smokes the next one out.
 static func act_passage(bc, ctx: Dictionary) -> String:
+	if ctx.d is TributeDirector:
+		return _board_passage(bc, ctx)
 	var rules: Rules = ctx.rules
 	var slots: Dictionary = ctx.slots
 	var d := ctx.d as AssassinateDirector
@@ -260,6 +498,8 @@ static func act_passage(bc, ctx: Dictionary) -> String:
 ## and he dies three seconds on with the guards at his side (seen: the bell tolls, the Lantern stirs, nothing is lost). Between collectors,
 ## with nothing cast for SMOKE_AFTER seconds, the cell laid at the counting-house's door smokes the next one out into it.
 static func act_decree(bc, ctx: Dictionary) -> String:
+	if ctx.d is TributeDirector:
+		return _board_decree(bc, ctx)
 	var d := ctx.d as TaxCollectorDirector
 	if d == null:
 		return ""
@@ -294,6 +534,8 @@ static func act_decree(bc, ctx: Dictionary) -> String:
 ## of where he stands. A new hop when he has reached the last (or was not whispered yet), always before the linger runs out, so he is never
 ## free to be whispered again (Person.SHAKE_OFF) and never turns back. A collector in the open whose whisper is ready is relayed on.
 static func act_dominion(bc, ctx: Dictionary) -> String:
+	if ctx.d is TributeDirector:
+		return _board_dominion(bc, ctx)
 	var rules: Rules = ctx.rules
 	var slots: Dictionary = ctx.slots
 	var d := ctx.d as AssassinateDirector

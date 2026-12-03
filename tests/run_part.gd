@@ -27,6 +27,7 @@ func _reset_world() -> void:
 	Person.frame_no = -1
 	Person.frame_base = Engine.get_process_frames()  # a suite that awaited frames moved the engine's count: each suite steps its people as it does alone
 	Person.offscreen_every = Person.OFFSCREEN_EVERY
+	Person.view = Rect2()  # a suite with a real camera (a Battlefield) leaves its rect: the next suite's people would count as off-screen and step slower (nightly 2026-12-03, First Prayers variety)
 	GodTree.dev_fill = false  # god P1: the dev fill is on only inside a test that turns it on
 	GodTree.use_table({})  # Tier 1 fill: a test of an empty tree sets its own
 	SpriteView.window_boost = 0.0

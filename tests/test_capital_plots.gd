@@ -73,8 +73,8 @@ static func _sets_table(t) -> void:
 	for k: String in man:
 		if k.begins_with("gpt_"):
 			gpt.append(k)
-	t.check(gpt.size() == 73 and CapitalPlots.SETS.size() == 73,
-		"73 ChatGPT sets (manifest %d, table %d)" % [gpt.size(), CapitalPlots.SETS.size()])
+	t.check(gpt.size() == 74 and CapitalPlots.SETS.size() == 74,
+		"74 ChatGPT sets (manifest %d, table %d)" % [gpt.size(), CapitalPlots.SETS.size()])
 	for k: String in gpt:
 		var row: Array = CapitalPlots.SETS.get(StringName(k), [])
 		var fp: Array = man[k].footprint

@@ -6,6 +6,7 @@ extends RefCounted
 
 const Kit := preload("res://tests/test_tier2_groundwork.gd")
 const ClarityKit := preload("res://tests/clarity_kit.gd")
+const PrayersClarity := preload("res://tests/test_clarity_prayers_board.gd")
 const DT := 0.05
 ## Where a lamplighter is chained from to be about 1.8 from the shrine-road post (First Taste).
 const BY_POST := Vector2(-8.0, 19.4)
@@ -40,6 +41,7 @@ static func cases() -> Array:
 	var out := []
 	for r: Array in ROWS:
 		out.append({"id": r[0], "phase": r[1], "verb": r[2]})
+	out.append_array(PrayersClarity.rows())  # First Prayers' board phases are proved in tests/test_clarity_prayers_board.gd
 	return out
 
 

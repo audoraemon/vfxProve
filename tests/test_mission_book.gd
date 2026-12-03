@@ -148,7 +148,7 @@ static func _tier2_new(t) -> void:
 		and only["usurper"] == UsurperDirector.DAY_ONLY and only["trial"] == TrialDirector.DAY_ONLY and not MissionBook.day_only("warning")
 		and not MissionBook.day_only("nonsense"), "day_only: three_omens yes; feud/mask/usurper/trial follow their director's DAY_ONLY (%s)" % [only])
 	var omens := MissionBook.three_omens()
-	var plain := MissionBook.feud()
+	var plain := MissionDef.new()
 	t.check(ResultsScreen.title_for(true, "omens", omens) == "THE HERALD" and ResultsScreen.title_for(false, "sermon", omens) == "THE SERMON ENDS"
 		and ResultsScreen.title_for(false, "dawn", omens) == ResultsScreen.title_for(false, "dawn")
 		and ResultsScreen.title_for(true, "x", plain) == ResultsScreen.title_for(true, "x")

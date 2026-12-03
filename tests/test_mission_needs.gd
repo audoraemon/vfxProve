@@ -61,8 +61,8 @@ static func _tier1(t) -> void:
 ## up to MissionDirector, and reads `Places.rect/at/point(&"name")`, `landmark(&"name")`, `place(&"name")`, `citadel_origin()`
 ## and the city's lists (`taverns()[0]` needs two taverns).
 static func _reads_are_needs(t) -> void:
-	var name_re := RegEx.create_from_string("(?:Places\\.(?:rect|at|point)|\\.landmark|\\.place)\\(&\"(\\w+)\"\\)")
-	var list_re := RegEx.create_from_string("\\.(gate_towers|barns|taverns|wells|fountains|districts)\\(\\)(?:\\[(\\d+)\\])?")
+	var name_re := _name_re()
+	var list_re := _list_re()
 	var checked := 0
 	var scripts_seen := 0
 	for id: String in _all_ids():

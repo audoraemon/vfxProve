@@ -69,6 +69,13 @@ uniform float shadow_t = -1.0;
 uniform bool fast_flicker = false;
 uniform float day_strength = 0.0;
 const vec3 WINDOW_DARK = vec3(0.165, 0.133, 0.125);
+// Stained glass (window_glow.py HAND_GLASS: the cathedral): a mask texel with blue under one half is a pane of painted
+// glass, not a lamp. Lit by House Life or a look (lit_slots >= 0, window_boost or window_hot) it burns as candlelit glass,
+// GLASS_LOW to GLASS_HIGH by the mask's green (brighter low in the window) and toward GLASS_ROSE by its blue (0-0.5),
+// with no halo on the stone round it; unlit, by day and in CURRENT it keeps its painted glass, lit like the wall.
+const vec3 GLASS_LOW = vec3(0.78, 0.40, 0.16);
+const vec3 GLASS_HIGH = vec3(1.0, 0.86, 0.50);
+const vec3 GLASS_ROSE = vec3(0.92, 0.36, 0.24);
 // A shadow's width (px) as it crosses the frame.
 const float SHADOW_W = 3.0;
 
@@ -115,7 +122,7 @@ int slot_of(vec4 m) {
 // 1 if the mask texel at `local` (px in the frame) is a window that is lit now: every window while lit_slots is -1.
 float mask_lit(vec2 local) {
 	vec4 m = texture(glow_mask, (local + 0.5) / frame_size);
-	if (m.a <= 0.5) {
+	if (m.a <= 0.5 || m.b < 0.5) {
 		return 0.0;
 	}
 	return (lit_slots < 0 || slot_of(m) < lit_slots) ? 1.0 : 0.0;
@@ -162,9 +169,15 @@ void fragment() {
 		vec2 local = floor(UV / TEXTURE_PIXEL_SIZE) - frame_origin;
 		vec4 mt = texture(glow_mask, (local + 0.5) / frame_size);
 		float m = mt.a;
+		bool stained = mt.b < 0.5;
+		// By day (day_strength) the sun outshines the candles: lit or not, the glass keeps its painted colour.
+		bool glass = stained && day_strength <= 0.0 && (lit_slots >= 0 || window_boost > 0.0 || window_hot > 0.0);
+		if (stained && !glass && !glows(px.rgb)) {
+			m = 0.0;  // CURRENT and DAY: only the glass's painted sparks flicker, as before it was masked whole
+		}
 		if (m > 0.5 && lit_slots >= 0 && slot_of(mt) >= lit_slots) {
 			// House Life: a window nobody inside lights, a dark pane lit like the wall.
-			c = WINDOW_DARK;
+			c = stained ? c : WINDOW_DARK;
 			glow = false;
 		} else if (m > 0.5) {
 			vec2 cell = floor(local / 3.0);
@@ -180,11 +193,15 @@ void fragment() {
 			// Never above the pixel's brightest channel x (1 + window_amp), nor past white.
 			float cap = min(max(px.r, max(px.g, px.b)) * (1.0 + amp), 1.0);
 			c = min(c * (1.0 + amp * f), vec3(cap));
-			if (window_boost > 0.0) {
+			if (glass) {
+				c = mix(mix(GLASS_LOW, GLASS_HIGH, mt.g), GLASS_ROSE, mt.b * 2.0) * (1.0 + amp * f);
+				glow = true;
+			}
+			if (window_boost > 0.0 && !glass) {
 				c = mix(c, max(c, WINDOW_HOT * (0.9 + 0.1 * f)), window_boost);
 				glow = true;
 			}
-			if (window_hot > 0.0) {
+			if (window_hot > 0.0 && !glass) {
 				c = mix(c, min(max(c, WINDOW_CORE) * (1.0 + 0.3 * f), vec3(1.0)), window_hot);
 			}
 			if (lit_slots >= 0) {

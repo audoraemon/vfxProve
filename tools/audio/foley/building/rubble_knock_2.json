@@ -1,0 +1,4 @@
+{"length": 1.1, "peak_db": -14.0, "reverb": {"rt60": 0.7, "mix": 0.12, "predelay_ms": 10, "damp": 3000}, "layers": [
+  {"src": "lib:kenney/impact-sounds/Audio/impactMining_001.ogg", "at": 0.0, "onset": true, "pitch": -5.0, "lp": 1200, "hp": 70, "gain_db": 0, "fade_out": 90},
+  {"src": "lib:kenney/impact-sounds/Audio/impactMining_002.ogg", "at": 0.45, "onset": true, "pitch": -5.5, "lp": 1100, "hp": 70, "gain_db": -3, "fade_out": 90}
+]}

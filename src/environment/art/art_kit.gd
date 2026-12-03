@@ -464,14 +464,17 @@ static func face_line(s: Structure, face: int, u0: float, h0: float, u1: float, 
 
 
 ## A framed window centred at `u` with its sill at `h`: `w` px wide, `tall` px high, glowing when `lit`, with a
-## mullion. `frame` is the (unlit) timber colour.
-static func window(s: Structure, face: int, u: float, h: float, w: float, tall: float, lit: bool, frame: Color) -> void:
+## mullion. `frame` is the (unlit) timber colour. `strength` (0-1) takes a lit window's glow that share of the way from the
+## dark pane (House Life's DAY windows, HouseLife.DAY_WINDOW); 1 is the full glow.
+static func window(s: Structure, face: int, u: float, h: float, w: float, tall: float, lit: bool, frame: Color,
+		strength := 1.0) -> void:
 	var du := w / maxf(face_px(s, face), 1.0)
 	var fu := 1.0 / maxf(face_px(s, face), 1.0)
 	face_quad(s, face, u - du * 0.5 - fu, u + du * 0.5 + fu, h - 1.0, h + tall + 1.0, frame)
 	if lit:
-		face_quad(s, face, u - du * 0.5, u + du * 0.5, h, h + tall, GLOW_RIM, EMIT)
-		face_quad(s, face, u - du * 0.5 + fu, u + du * 0.5, h + 1.0, h + tall, GLOW, EMIT)
+		var full := strength >= 1.0
+		face_quad(s, face, u - du * 0.5, u + du * 0.5, h, h + tall, GLOW_RIM if full else WINDOW_OFF.lerp(GLOW_RIM, strength), EMIT)
+		face_quad(s, face, u - du * 0.5 + fu, u + du * 0.5, h + 1.0, h + tall, GLOW if full else WINDOW_OFF.lerp(GLOW, strength), EMIT)
 	else:
 		face_quad(s, face, u - du * 0.5, u + du * 0.5, h, h + tall, WINDOW_OFF)
 	face_line(s, face, u, h, u, h + tall, ink(0.7))

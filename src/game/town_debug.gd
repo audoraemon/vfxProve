@@ -178,6 +178,8 @@ const CROWD_CASTS := [
 	[8.0, "tornado", Vector2(3.0, 5.0)],
 	[18.0, "cinder", Vector2(0.8, 1.0)],
 ]
+const HousesCapture := preload("res://src/game/town_debug_houses.gd")
+const HouseTest := preload("res://src/game/town_debug_house_test.gd")
 const CROWD_SHOTS := [0.5, 3.0, 10.0, 16.0, 24.0, 34.0]
 const CROWD_TEST_END := 40.0
 
@@ -225,7 +227,7 @@ func _ready() -> void:
 	_bf.ground_plane.add_child(_drag_line)
 	_hud = _bf.add_debug_label()
 	var args := OS.get_cmdline_user_args()
-	var scripted := "--capture-town" in args or "--citadel-test" in args or "--crowd-test" in args or "--bench" in args
+	var scripted := "--capture-town" in args or "--capture-houses" in args or "--citadel-test" in args or "--crowd-test" in args or "--bench" in args
 	_look = Town.look_from_args(args)
 	_rebuild(7 if scripted else Time.get_ticks_usec())
 	_bf.camera.zoom_to(0.75)
@@ -237,6 +239,10 @@ func _ready() -> void:
 		if dim != "":
 			_bf.ctx.impact.dim(float(dim), 100.0)
 		_capture_town(Battlefield.arg_value(args, "--only"), int(frames) if frames != "" else 1)
+	elif "--capture-houses" in args:
+		await HousesCapture.new().run(self)  # dev only: House Life review captures (--look=day|night)
+	elif "--house-test" in args:
+		HouseTest.new().start(self, "--house-test-selfcheck" in args)  # dev only: try every house state by hand
 	elif "--citadel-test" in args:
 		_citadel_test()
 	elif "--crowd-test" in args:

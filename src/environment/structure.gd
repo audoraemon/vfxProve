@@ -227,6 +227,25 @@ const NOT_BUILDINGS := [&"gpt_handcart", &"gpt_wagon", &"gpt_noticeboard", &"gpt
 ## Whether its fallen body stays a blocked ruin (leaves_ruin()), computed once in setup().
 var _ruin_blocks := false
 
+## House Life (docs/superpowers/specs/2026-12-01-kak-house-life-design.md section 6): what a dwelling or shelter shows of who is
+## inside, set by HouseLife each step in the DAY and NIGHT looks only. The defaults mean "as today": CURRENT never sets them, so it
+## draws exactly as before. Windows lit, by slot (-1: today's windows).
+var house_lit := -1
+## Its window slot count (the sprite's slotted glow mask, or the procedural windows); 0 until one is known.
+var house_slots := 0
+## 0-1: how far its windows are darkened by fear (spec 5.6).
+var house_fear := 0.0
+## The phase 0-1 of a shadow crossing a lit window (a full house); -1 is off.
+var house_shadow := -1.0
+## The full cathedral's extra window glow (spec 5.3).
+var house_boost := 0.0
+## Frightened people sheltering inside: the windows flicker faster (spec 5.1).
+var house_fast := false
+## Its door: 0 shut, 1 ajar (a dead family), 2 wide open (a fled family), 3 opening now (someone going in or out).
+var house_door := 0
+## The DAY look's faint windows (HouseLife.DAY_WINDOW of their night strength).
+var house_day := false
+
 
 ## A building (a house, the temple, a barracks, a farm barn or mill; not a gate, wall, tower, stall, tree, bridge or
 ## Citadel piece, nor a capital prop in NOT_BUILDINGS): when it falls its ground stays closed to walkers.

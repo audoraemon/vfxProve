@@ -7,6 +7,7 @@
 #   --only=<scenario>  one mission only (its six pairs: pass=6/6 none_lost=1/1 on a clean run); a full run is 5 calls of this, each under 10 minutes
 #   --type=<type>      one god type only (CI runs the pairs side by side); the none check still rides on ruin's pair, so --type=ruin runs it and
 #                      any other type prints none_lost=0/0; the last line then reads `god_gate tier=1 type=<type> ...`
+#   --from-refs=FILE   passed to gate.sh: every run read from refs_check.sh's per-row lines, nothing run (CI derives the gates from its references)
 #   --jobs=N           passed to gate.sh (its default is 6 runs at once; use 2 when another session runs Godot)
 # Binding in Aldermere (D5, D10): wins >= 2/3 (3/3 on the board) and idle <= 45 s on every pair; the median is printed, never judged. The Capital (--city=capital)
 # is reported: its table and line print, and the verdict is informational (Tier 1 in the Capital is dev-only), but PASS/FAIL is still honest.
@@ -23,13 +24,14 @@
 # The none check (doing nothing must lose 3/3) runs once per mission, on the first god type's pair (--with-none), since a none run casts nothing.
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
-TIER=1; CITY=""; ONLY=""; JOBS=""; BOARD=""; ONEPOWER=""; TYPE=""
+TIER=1; CITY=""; ONLY=""; JOBS=""; BOARD=""; ONEPOWER=""; TYPE=""; FROM=""
 for a in "$@"; do case "$a" in
   --tier=*) TIER="${a#--tier=}";;
   --city=*) CITY="${a#--city=}";;
   --only=*) ONLY="${a#--only=}";;
   --jobs=*) JOBS="${a#--jobs=}";;
   --type=*) TYPE="${a#--type=}";;
+  --from-refs=*) FROM="${a#--from-refs=}";;
   --board) BOARD=1;;
   --one-power) ONEPOWER=1;;
   *) echo "god_gate.sh: unknown option $a" >&2; exit 2;;
@@ -91,6 +93,7 @@ for s in $SCENARIOS; do
     [ "$TIER" = 2 ] && args+=("--wins=3")
     [ -n "$CITY" ] && args+=("--city=$CITY")
     [ -n "$JOBS" ] && args+=("--jobs=$JOBS")
+    [ -n "$FROM" ] && args+=("--from-refs=$FROM")
     [ "$type" = "$FIRST" ] && args+=("--with-none")
     # A per-type idle allowance (the user's no-wait limit, 60 s at most) is the policy file's IDLE_MAX, off the board only: Prayers x Death (D34),
     # Prayers x Passage (D40) and Lamb x Death (D46). Every other pair, and every board pair, keeps the default 45 s.

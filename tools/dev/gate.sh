@@ -13,6 +13,10 @@
 #        [--wins=N]      (Tier 1 rework G3: the wins a --god gate needs, default 2; a board mission's per-type gate passes 3, the W-R5 bar)
 #        [--idle-max=N]  (god T1R: the longest idle stretch a play run may have, default 45; Prayers x Death's per-type gate passes 60, D34,
 #                         and so does Prayers x Passage, D40, and Lamb x Death, D46; Harvest x Decree's D12 allowance is gone, 2026-11-13)
+#        [--from-refs=FILE]  (CI, 2026-12-04: runs nothing; each run's result is read from the per-row lines refs_check.sh printed
+#                         (`<name>: <checksum> won=.. reason=.. time=.. idle=.. OK`, one file of them all), the row being the tools/dev/refs/*.tsv
+#                         row whose arguments are exactly this run's, in any order; a none run casts nothing, so without such a row it takes the
+#                         row with the same arguments less --god= and --dev-tree. A run with no row (or a row with no result) prints no result)
 #   (from the project root; G= overrides the Godot path)
 # Per run:   <scenario> <case> seed=N won=.. reason=.. time=.. idle=.. checksum=..
 # Last line: gate <scenario> route=<a|b|god:<type>> none_lost=K/3 wins=K/3 median=S idle_max=S PASS|FAIL      (exit 1 on FAIL)
@@ -26,7 +30,7 @@
 # D33); no idle stretch over 45 s in a play run. A play run whose result line has no idle= makes idle_max ? and the gate FAIL.
 set -u
 G=${G:-/c/BURIN_NITRO/Godot/Godot_v4.7.2-stable_win64_console.exe}
-S=""; ROUTE=a; BOARD=""; EXTRA=""; JOBS=6; RARG=""; ONLYCASE=""; CITY=""; CARG=""; WITHNONE=0; GOD=""; GARG=""; ONLYP=""; XARG=""; IDLE_MAX_OK=45; ROUTE_A=0; WINS_NEED=2
+S=""; ROUTE=a; BOARD=""; EXTRA=""; JOBS=6; RARG=""; ONLYCASE=""; CITY=""; CARG=""; WITHNONE=0; FROM=""; GOD=""; GARG=""; ONLYP=""; XARG=""; IDLE_MAX_OK=45; ROUTE_A=0; WINS_NEED=2
 for a in "$@"; do case "$a" in
   --route=b) ROUTE=b; RARG="--route=b";;
   --route=a) ROUTE=a; ROUTE_A=1;;
@@ -41,6 +45,7 @@ for a in "$@"; do case "$a" in
   --case=toll) ONLYCASE=toll;;
   --city=*) CITY="${a#--city=}"; CARG="--city=$CITY";;
   --with-none) WITHNONE=1;;
+  --from-refs=*) FROM="${a#--from-refs=}";;
   -*) echo "gate.sh: unknown option $a" >&2; exit 2;;
   *) S="$a";;
 esac; done
@@ -63,7 +68,29 @@ run_one() { # case seed
   echo "$o" | grep -a -o 'checksum=-\?[0-9]*' | tail -1 > "$T/$c.$n.sum"
 }
 export -f run_one
-xargs -P "$JOBS" -L 1 bash -c 'run_one $0 $1' < "$T/jobs"
+# norm_args: "<name><TAB><args>" lines in, "<name><TAB><args sorted>" out (a run's arguments in any order are the same run)
+norm_args() { awk -F'\t' '{ n = split($2, a, " "); for (i = 2; i <= n; i++) { v = a[i]; j = i - 1; while (j > 0 && a[j] > v) { a[j+1] = a[j]; j-- } a[j+1] = v }
+  k = ""; for (i = 1; i <= n; i++) k = k a[i] " "; print $1 "\t" k }'; }
+if [ -n "$FROM" ]; then
+  [ -f "$FROM" ] || { echo "gate.sh: --from-refs=$FROM is not a file" >&2; exit 2; }
+  cat tools/dev/refs/*.tsv | tr -d '\r' | grep -v '^#' | awk -F'\t' 'NF>=3 {print $1 "\t" $2}' | norm_args > "$T/index"
+  while read -r c n; do
+    a="--scenario=$S --case=$c --seed=$n $BOARD $RARG $GARG $XARG $CARG $EXTRA"
+    key=$(printf 'x\t%s\n' "$a" | norm_args | cut -f2)
+    name=$(awk -F'\t' -v k="$key" '$2 == k {print $1; exit}' "$T/index")
+    if [ -z "$name" ] && [ "$c" = none ]; then  # a none run casts nothing: the row without the god
+      a2=$(printf '%s\n' $a | grep -v -e '^--god=' -e '^--dev-tree$' | tr '\n' ' ')
+      key=$(printf 'x\t%s\n' "$a2" | norm_args | cut -f2)
+      name=$(awk -F'\t' -v k="$key" '$2 == k {print $1; exit}' "$T/index")
+    fi
+    line=""; [ -n "$name" ] && line=$(grep -a "^$name: " "$FROM" | tail -1)
+    echo "${name:-no reference row} (--from-refs): ${line:-no result line in $FROM}" > "$T/$c.$n.log"
+    echo "$line" | grep -a ' won=' > "$T/$c.$n.res"
+    echo "$line" | awk '{print "checksum=" $2}' | grep -a 'checksum=-\?[0-9]' > "$T/$c.$n.sum"
+  done < "$T/jobs"
+else
+  xargs -P "$JOBS" -L 1 bash -c 'run_one $0 $1' < "$T/jobs"
+fi
 wins=0; lost=0; idle_max=0; idle_ok=1; time_ok=1; times=""
 for c in $CASES; do for n in 1 2 3; do
   line=$(cat "$T/$c.$n.res" 2>/dev/null); sum=$(cat "$T/$c.$n.sum" 2>/dev/null)

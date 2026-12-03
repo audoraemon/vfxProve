@@ -7,7 +7,8 @@
 # The digest, crowd_check and the global behaviour rows run one at a time, rendered, as they were recorded (casts there
 # use hit-stop, which is wall-clock). Board-mission scenario rows (<scenario>_<none|play|toll>_<seed>; v0.11.2: the toll case of a
 # Lantern night) run in parallel, headless.
-# Prints one line per reference with OK or MISMATCH(want ...); last line "refs ok=K bad=B flips=F"; exits 1 if any is bad.
+# Prints one line per reference with OK or MISMATCH(want ...) (`<name>: <checksum> won=.. reason=.. time=.. [idle=..] OK`; idle= since
+# 2026-12-04, a behaviour run's longest idle stretch, so CI judges the mission gates from these lines: gate.sh --from-refs); last line "refs ok=K bad=B flips=F"; exits 1 if any is bad.
 # A row's optional 4th column is the outcome it was recorded with ("won=true reason=believers", 2026-12-01). When a run ends the
 # other way (won flips) its line also says FLIP(was ...) and the lines before the last list every flip, so a landing sees which
 # runs went from lost to won or back without re-running the base. tools/dev/refs_record.sh writes checksums and outcomes.
@@ -31,6 +32,9 @@ run_row() { # name how expected outfile mode [recorded outcome]
        got=$(echo "$o" | grep -a -o 'checksum=-\?[0-9]*' | tail -1 | cut -d= -f2);;
   esac
   local res; res=$(echo "$o" | grep -a -o 'won=[a-z]* reason=[a-z_]* time=[0-9.]*' | tail -1)
+  # the run's longest idle stretch, read the way gate.sh reads it (its BEHAVIOUR result line), so CI can judge the gates from these lines
+  local idle; idle=$(echo "$o" | grep -a "BEHAVIOUR" | grep -a -E " (result|end) .*won=" | tail -1 | grep -a -o 'idle=[0-9.]*' | tail -1)
+  [ -n "$res" ] && [ -n "$idle" ] && res="$res $idle"
   local st=OK
   if [ "${want#outcome:}" != "$want" ]; then echo "$o" | grep -a -q -- "${want#outcome:}" || st="MISMATCH(want ${want#outcome:})"
   elif [ "$got" != "$want" ]; then st="MISMATCH(want $want)"; fi

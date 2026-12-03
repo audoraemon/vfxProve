@@ -80,6 +80,7 @@ func reserve(rules: Rules, director: MissionDirector) -> void:
 	if not _heard:
 		_heard = true
 		if director != null:
+			director.before_wishes(rules.crowd())  # (a varied night draws its places first: the board Warning's posts)
 			rules.crowd().wish_keepout = director.wish_keepout()
 		hear(rules.crowd(), rules.town(), rules.loadout)
 	if director != null:

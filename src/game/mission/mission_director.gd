@@ -64,6 +64,12 @@ func _holds_soldier(p: Person) -> bool:
 	return reserved.has(p) or busy(p)
 
 
+## Virtual: called once before the wishes are heard (Descent.reserve(), before wish_keepout()), with the night's crowd: a director whose places vary from
+## night to night (NightVariety) draws them here, so the places the wishes keep off are the drawn ones. Its setup() still draws when this never ran.
+func before_wishes(_c: Crowd) -> void:
+	pass
+
+
 ## Virtual: the places the wishes may not pick a person from, each Vector3(x, y, radius) (the Warning's quiet posts). None by default.
 func wish_keepout() -> Array[Vector3]:
 	var out: Array[Vector3] = []

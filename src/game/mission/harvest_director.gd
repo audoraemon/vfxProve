@@ -469,11 +469,16 @@ func _held_look(delta: float) -> void:
 			var id := (c as Person).get_instance_id()
 			now[id] = float(_held.get(id, 0.0)) + delta
 			if float(now[id]) >= HELD_SPOIL - HELD_SLACK:
-				rules.banner.emit(HELD_BANNER)
+				rules.banner.emit(_held_words())
 				now.erase(id)
 				_spoil(s, "held")
 				break
 	_held = now
+
+
+## Virtual (the board's Broken Harvest): the banner when a carter held by a NO LEAVING law spoils his granary. Today's words by default.
+func _held_words() -> String:
+	return HELD_BANNER
 
 
 ## A frightened carter drops his load (H7, the user's ruling 2026-11-14): every frame, a carter alive and carrying a load (`_hauling`) who is

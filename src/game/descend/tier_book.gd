@@ -38,12 +38,16 @@ const TYPES := {"warning": "Intercept", "miras_house": "Cult", "broken_lanterns"
 	"tax_collector": "Kill", "spoiled_harvest": "Destroy", "lost_lamb": "Protect", "first_prayers": "Cult",
 	"bell_ringers": "Intercept", "market_panic": "Break", "informer": "Kill", "crowns_bread": "Destroy", "prisoner": "Protect",
 	"heretic_hunt": "Protect", "bishop": "Kill", "armoury": "Destroy", "sermon": "Cult", "relic_run": "Cult",
-	"lantern_eye": "Anchors", "exodus": "Protect", "heart_of_faith": "Kill"}
+	"lantern_eye": "Anchors", "exodus": "Protect", "heart_of_faith": "Kill", "three_omens": "Omens"}
 ## The tags a mission declares for the wishes to filter on (spec §5.1): a wish listing one of them is never drawn there.
-## unaware_town is not declared: board() derives it from the town's readiness (v0.11 M2).
+## unaware_town is not declared: board() derives it from the town's readiness (v0.11 M2). The Civilization Traits filter on them
+## too (TraitDef.tags): the Festival's director gathers the square itself (gathers_square, no Festival Night) and its objective
+## needs the crowd (crowd_needed, no Curfew); The Long Night's Act II may be that Festival, and its traits are drawn before the act
+## is chosen, so it declares both (the traits' mission audit, docs/KAK_Civilization_Traits_Rulings.md). No wish clashes with them.
 const MISSION_TAGS := {"miras_house": ["spares_houses"], "tax_collector": ["hunts_tax_collector"], "informer": ["hunts_informer"],
 	"crowns_bread": ["razes_bread"], "bishop": ["burns_temple"], "armoury": ["razes_barracks"], "exodus": ["shuts_gates"],
-	"heart_of_faith": ["burns_temple"]}
+	"heart_of_faith": ["burns_temple"], "festival": ["gathers_square", "crowd_needed"],
+	"long_night": ["gathers_square", "crowd_needed"]}
 ## The tag every board mission in an Unaware town carries (v0.11 M2), and that readiness on ResponseProfile.level()'s scale.
 const UNAWARE_TAG := "unaware_town"
 const UNAWARE_LEVEL := 1
@@ -134,7 +138,7 @@ static func believers(base: int, tier: int) -> int:
 ## - Its readiness as a floor.
 ## - The base slots and DP plus `state`'s upgrades (MAX_SLOTS at most).
 ## - Its event times stretched to the longer clock.
-## - No bonuses: the wishes take their place (The Warning alone gets its Unseen back from _warning(), W-R6).
+## - No bonuses: the wishes take their place (the Tier 1 missions get the shared Unseen back through with_unseen(), W-R6 and G7).
 ## - Its mission tags, and at GAZE_TIER the Gaze objective.
 ## Null for an id not on the board. MissionBook's own missions are fresh copies each call, so nothing here reaches them.
 ## `at_tier` (god P2, spec §10.2, Ruling P2-5): a board mission played at the god's tier (P2's Lantern stand-ins; the Hunts replaced them in P5, so no god code passes it now) -- 1-5 builds it at that tier's
@@ -163,6 +167,15 @@ static func board(id: String, state: DescendState = null, at_tier := 0) -> Missi
 	match id:
 		"warning":
 			_warning(m)
+		# The four reworked Tier 1 missions (Tier 1 rework, G3): each branch fills only its own <m>_board.gd (a no-op until then).
+		"tax_collector":
+			TributeBoard.apply(m)
+		"spoiled_harvest":
+			HarvestBoard.apply(m)
+		"lost_lamb":
+			LambBoard.apply(m)
+		"first_prayers":
+			PrayersBoard.apply(m)
 		"festival":
 			_festival(m)
 		"procession":
@@ -249,9 +262,22 @@ static func _warning(m: MissionDef) -> void:
 	m.make_objectives = func() -> Array[Objective]:
 		var out: Array[Objective] = [StarsObjective.new(), HeraldObjective.new(), ClockObjective.new(false, "Dawn", "dawn")]
 		return out
-	# (the Warning rework, W-R6) Unseen stays a bonus here: board() clears every board mission's bonuses, and this one reports as it always did.
+	# (the Warning rework, W-R6) Unseen stays a bonus here: board() clears every board mission's bonuses; the shared reward (G7) puts it back.
+	with_unseen(m)
+
+
+## The shared Unseen reward (Tier 1 rework G7, P13): `m` keeps its own bonuses and gains one UnseenObjective after them, once however often this
+## is called. board() clears every board mission's bonuses, so the Warning's _warning() and each Tier 1 mission's <m>_board.gd call this.
+static func with_unseen(m: MissionDef) -> void:
+	var inner := m.make_bonuses
 	m.make_bonuses = func() -> Array[Objective]:
-		var out: Array[Objective] = [UnseenObjective.new()]
+		var out: Array[Objective] = []
+		if inner.is_valid():
+			out.assign(inner.call())
+		for o in out:
+			if o is UnseenObjective:
+				return out
+		out.append(UnseenObjective.new())
 		return out
 
 

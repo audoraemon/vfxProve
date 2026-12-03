@@ -39,6 +39,10 @@ var _heard := false
 ## Seconds the night's earlier acts took (The Long Night), for the time to the main objective.
 var _before := 0.0
 var _crowd: Crowd
+## The Civilization Traits the night carries (spec §5; set_traits()): none below Tier 3, none on a God Night.
+var traits: Array[CivTrait] = []
+## The traits' setup() has run: once a night, in its first reserve().
+var _traits_set := false
 
 
 ## The seed a board night's wishes are drawn from (spec §5.1): the nights played and the mission, so a restart -- or a night
@@ -54,6 +58,15 @@ func setup(p_def: MissionDef, p_seed: int) -> Descent:
 	return self
 
 
+## The night's traits, made fresh from `defs` (Civilization Traits §4): only at Tier 3 and up, whatever is asked.
+func set_traits(defs: Array[TraitDef]) -> void:
+	traits.clear()
+	if tier < TraitBook.TIER:
+		return
+	for d in defs:
+		traits.append(d.make_trait())
+
+
 ## `m` -- the mission, or the act being played -- holds the win (spec §6): a single mission does; a night only in its last act.
 func holds(m: MissionDef) -> bool:
 	return not (m is ActDef) or (m as ActDef).is_last()
@@ -67,6 +80,7 @@ func reserve(rules: Rules, director: MissionDirector) -> void:
 	if not _heard:
 		_heard = true
 		if director != null:
+			director.before_wishes(rules.crowd())  # (a varied night draws its places first: the board Warning's posts)
 			rules.crowd().wish_keepout = director.wish_keepout()
 		hear(rules.crowd(), rules.town(), rules.loadout)
 	if director != null:
@@ -77,6 +91,19 @@ func reserve(rules: Rules, director: MissionDirector) -> void:
 			for s in w.places():
 				if not director.reserved_places.has(s):
 					director.reserved_places.append(s)
+	if not _traits_set:
+		# Once a night, after the wishes are heard and their people reserved, so every reserved person is known; each trait on its own RNG.
+		_traits_set = true
+		for tr in traits:
+			var rng := RandomNumberGenerator.new()
+			rng.seed = wish_seed ^ TraitBook.SALT ^ hash(tr.def.id)
+			tr.setup(rules.crowd(), rules.town(), director, rng)
+	if director != null:
+		# Every act's director (ruling R13): the traits' people are no one's to gather or appoint.
+		for tr in traits:
+			for p in tr.people():
+				if not director.reserved.has(p):
+					director.reserved.append(p)
 
 
 ## An act begins (Mission._build_act(), once its director is set up): its Rules step this night and pass its casts to the
@@ -90,8 +117,16 @@ func attach(rules: Rules, director: MissionDirector) -> void:
 	if tier >= TierBook.GAZE_TIER and director != null and (director.gaze == null or director.gaze == gaze):
 		if gaze == null:
 			gaze = TierGaze.new()
-			_crowd._field.enemy_killed.connect(_on_killed)
 		director.gaze = gaze
+	if (gaze != null or not traits.is_empty()) and not _crowd._field.enemy_killed.is_connected(_on_killed):
+		_crowd._field.enemy_killed.connect(_on_killed)
+
+
+## The night's town is set (Mission._apply_night_rules(), once, after NightRules): each trait settles it (CivTrait.settle()), so one that
+## keeps people indoors (Curfew) takes them from those NightRules left out, and NightRules picks as it would without it.
+func settle(reserved: Array, director: MissionDirector) -> void:
+	for tr in traits:
+		tr.settle(reserved, director)
 
 
 ## The town prays (spec §5.1): TierBook.wishes(tier) wishes drawn with the night's seed, filtered by the mission's tags and by
@@ -115,6 +150,8 @@ func next_act(rules: Rules) -> void:
 func step(rules: Rules, delta: float) -> void:
 	if gaze is TierGaze and _crowd != null:
 		gaze.judge_deaths(_crowd)
+	for tr in traits:
+		tr.step(rules, delta)
 	for w in wishes:
 		if w.status != Objective.Status.PENDING:
 			continue
@@ -127,12 +164,16 @@ func step(rules: Rules, delta: float) -> void:
 				rules.banner.emit(FAILED_BANNER)
 
 
-func _on_killed(e: DummyEnemy, _kind: StringName) -> void:
+func _on_killed(e: DummyEnemy, kind: StringName) -> void:
 	if gaze != null:
 		gaze.note_death(e.ground_pos)
+	for tr in traits:
+		tr.on_killed(e, kind)
 
 
 func _on_cast(_slot: int, key: String, at: Vector2) -> void:
+	for tr in traits:
+		tr.on_cast(key, at)
 	for w in wishes:
 		if w.status == Objective.Status.PENDING:
 			w.on_cast(key, at)
@@ -148,6 +189,8 @@ func tags() -> Array[MapTag]:
 	var out: Array[MapTag] = []
 	for w in wishes:
 		out.append_array(w.tags())
+	for tr in traits:
+		out.append_array(tr.tags())
 	return out
 
 
@@ -155,6 +198,8 @@ func tags() -> Array[MapTag]:
 func release() -> void:
 	for w in wishes:
 		w.release()
+	for tr in traits:
+		tr.release()
 	if is_instance_valid(_crowd) and _crowd._field != null and _crowd._field.enemy_killed.is_connected(_on_killed):
 		_crowd._field.enemy_killed.disconnect(_on_killed)
 
@@ -169,7 +214,7 @@ func main_reward() -> int:
 
 
 ## What the night banks (spec §6): nothing before the main objective; its believers once it is done; and, ascended, every
-## granted wish's too.
+## granted wish's too, and each trait's bonus (Civilization Traits §6) at the same multiplier.
 func earned(rules: Rules) -> int:
 	if not rules.main_done:
 		return 0
@@ -177,6 +222,8 @@ func earned(rules: Rules) -> int:
 	if rules.ascended:
 		for w in wishes:
 			total += w.reward if w.status == Objective.Status.DONE else 0
+		for tr in traits:
+			total += reward(tr.bonus())
 	return total
 
 
@@ -191,8 +238,9 @@ func lost_text(rules: Rules) -> String:
 
 
 ## The night's report for the results and the save (spec §6), merged into the result by Mission: {"descend": {tier, main,
-## main_time, main_reward, ascended, caught, wishes, lost_text, earned, kept}}. Each wish is {text, reward, state, lost}.
-## `lost` marks a granted wish not banked; `kept` counts the banked ones.
+## main_time, main_reward, ascended, caught, wishes, lost_text, earned, kept, traits}}. Each wish is {text, reward, state, lost}.
+## `lost` marks a granted wish not banked; `kept` counts the banked ones. Each trait is {name, gain, cost, bonus}: `bonus` the believers
+## its gain banks on an ascent, at the tier's multiplier as earned() adds them (Civilization Traits §6.3, ruling R17).
 func report(rules: Rules) -> Dictionary:
 	var lost := lost_text(rules)
 	var rows := []
@@ -202,6 +250,9 @@ func report(rules: Rules) -> Dictionary:
 		var gone := state == "granted" and lost != ""
 		kept += 1 if state == "granted" and not gone else 0
 		rows.append({"text": w.def.text, "reward": w.reward, "state": state, "lost": gone})
+	var trait_rows := []
+	for tr in traits:
+		trait_rows.append({"name": tr.def.name, "gain": tr.gain_text(), "cost": tr.cost_text(), "bonus": reward(tr.bonus())})
 	return {"descend": {"tier": tier, "main": rules.main_done, "main_time": _before + rules.main_time if rules.main_done else 0.0,
 		"main_reward": main_reward(), "ascended": rules.ascended, "caught": rules.caught, "wishes": rows, "lost_text": lost,
-		"earned": earned(rules), "kept": kept}}
+		"earned": earned(rules), "kept": kept, "traits": trait_rows}}

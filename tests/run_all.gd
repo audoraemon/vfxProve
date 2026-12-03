@@ -206,6 +206,9 @@ const SUITES := [
 	"res://tests/test_warning.gd",
 	"res://tests/test_warning_rework.gd",
 	"res://tests/test_warning_quiet.gd",
+	"res://tests/test_quiet_rings.gd",
+	"res://tests/test_director_helpers.gd",
+	"res://tests/test_god_t1_helpers.gd",
 	"res://tests/test_night.gd",
 	"res://tests/test_raise.gd",
 	"res://tests/test_events.gd",
@@ -229,6 +232,9 @@ const SUITES := [
 	"res://tests/test_board_tags.gd",
 	"res://tests/test_mission_hints.gd",
 	"res://tests/test_mission_steps.gd",
+	"res://tests/test_mission_text.gd",
+	"res://tests/test_quota.gd",
+	"res://tests/test_tier1_groundwork.gd",
 	"res://tests/test_intro_tour.gd",
 	"res://tests/test_tiers.gd",
 	"res://tests/test_board_missions.gd",
@@ -244,11 +250,15 @@ const SUITES := [
 	"res://tests/test_board_test_mode.gd",
 	"res://tests/test_descend_hud.gd",
 	"res://tests/test_descend_screens.gd",
-	"res://tests/test_tier1_groundwork.gd",
+	"res://tests/test_tier1_gw_markers.gd",
+	"res://tests/test_unseen_play.gd",
 	"res://tests/test_tax_collector.gd",
+	"res://tests/test_tribute_rework.gd",
 	"res://tests/test_spoiled_harvest.gd",
 	"res://tests/test_capital_harvest.gd",
+	"res://tests/test_broken_harvest_rework.gd",
 	"res://tests/test_lost_lamb.gd",
+	"res://tests/test_lost_lamb_rework.gd",
 	"res://tests/test_duty_release.gd",
 	"res://tests/test_capital_lamb.gd",
 	"res://tests/test_capital_miras.gd",
@@ -274,6 +284,7 @@ const SUITES := [
 	"res://tests/test_capital_gate_towers.gd",
 	"res://tests/test_town_vars_t2_5.gd",
 	"res://tests/test_first_prayers.gd",
+	"res://tests/test_first_prayers_rework.gd",
 	"res://tests/test_tier1_wishes.gd",
 	"res://tests/test_tier1_board.gd",
 	"res://tests/test_tier2_groundwork.gd",
@@ -314,6 +325,7 @@ const SUITES := [
 	"res://tests/test_why_not.gd",
 	"res://tests/test_clarity_assassinate.gd",
 	"res://tests/test_clarity_convert.gd",
+	"res://tests/test_clarity_prayers_board.gd",
 	"res://tests/test_clarity_intercept.gd",
 	"res://tests/test_clarity_hunt.gd",
 	"res://tests/test_clarity_escort.gd",
@@ -370,6 +382,10 @@ const SUITES := [
 	"res://tests/test_rules_might.gd",
 	"res://tests/test_might_night.gd",
 	"res://tests/test_might_route.gd",
+	"res://tests/test_civ_traits.gd",
+	"res://tests/test_civ_traits_wiring.gd",
+	"res://tests/test_civ_traits_town.gd",
+	"res://tests/test_civ_traits_ui.gd",
 	"res://tests/test_god_draft_switch.gd",
 	"res://tests/test_ability_bar.gd",
 	"res://tests/test_god_night.gd",
@@ -438,6 +454,15 @@ const SUITES := [
 	"res://tests/test_house_life.gd",
 	"res://tests/test_house_day_life.gd",
 	"res://tests/test_house_sounds.gd",
+	"res://tests/test_night_variety.gd",
+	"res://tests/test_warning_variety.gd",
+	"res://tests/test_sign_kinds.gd",
+	"res://tests/test_witness_log.gd",
+	"res://tests/test_omens_ledger.gd",
+	"res://tests/test_lantern_omen.gd",
+	"res://tests/test_three_omens.gd",
+	# --- prayers ---
+	"res://tests/test_first_prayers_variety.gd",
 ]
 
 var failures := 0
@@ -462,6 +487,8 @@ func _reset_world() -> void:
 	Person.frame_no = -1
 	Person.frame_base = Engine.get_process_frames()  # a suite that awaited frames moved the engine's count: each suite steps its people as it does alone
 	Person.offscreen_every = Person.OFFSCREEN_EVERY
+	Person.view = Rect2()  # a suite that ran a real Battlefield and awaited frames left the camera rect set (Battlefield._process): every later suite then had its people off screen and LOD-skipped
+	Structure.view = Rect2()
 	GodTree.dev_fill = false  # god P1: the dev fill is on only inside a test that turns it on
 	GodTree.use_table({})  # Tier 1 fill: a test of an empty tree sets its own
 	SpriteView.window_boost = 0.0

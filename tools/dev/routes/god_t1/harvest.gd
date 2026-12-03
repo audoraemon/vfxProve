@@ -9,6 +9,9 @@ extends RefCounted
 ## the carter out beyond the wall (H1); Decree holds the carter in Leaving Is Prohibited's amber cell for his time (H6, the user's ruling
 ## 2026-11-13); Dominion whispers him out of the gate a step at a time (H1).
 
+## God gate marker (Tier 1 rework G3): `const BOARD := true` makes god_gate.sh play this mission's board version, judged at wins 3/3. A branch flips it.
+const BOARD := true
+
 ## The types whose policy is written.
 const FILLED := ["ruin", "death", "veil", "passage", "decree", "dominion"]
 
@@ -151,6 +154,8 @@ static func act_death(bc, ctx: Dictionary) -> String:
 	var rules: Rules = ctx.rules
 	if d == null:
 		return ""
+	if d is HarvestBoardDirector:
+		return _death_board(bc, ctx, d as HarvestBoardDirector)
 	var tgt := _target(d)
 	if tgt.is_empty():
 		return ""
@@ -180,6 +185,60 @@ static func act_death(bc, ctx: Dictionary) -> String:
 				rules.cast(int(ctx.slots.deathmark), man.ground_pos)
 				return "death mark a watchman of the %s granary, as its carter comes for a load" % _name(d, s)
 	return ""
+
+
+## The board night's Death (H7 on a loaded carter, C7): a spirit is raised by a carter hauling a load whose road passes a body with its soul still
+## near, and he drops it (the granary's grain is spoiled). Every carter is looked at, not the first: the one hauling, with a body by him, gets the spirit;
+## otherwise the granary whose carter takes his load soonest (his walk to the door and the loading still to do) is marked on the watchman nearest
+## the door, when no body of its own waits there already, so the body is down (MARK_TIME) and its soul near (Remains.SOUL) as the load is taken.
+static func _death_board(bc, ctx: Dictionary, d: HarvestBoardDirector) -> String:
+	var rules: Rules = ctx.rules
+	var crowd: Crowd = ctx.crowd
+	if rules.live_fx("raise") != null:
+		return ""  # a spirit is up: it frightens whoever it reaches
+	if _ready(bc, ctx, "raise") and crowd.remains != null:
+		for s in _order(d):
+			var c := _carter(d, s)
+			if c == null or not d._hauling.has(c.get_instance_id()):
+				continue
+			var at: Vector2 = _god().road_ahead(c, RaiseTheDeadFx.T_RISE)
+			for r in crowd.remains.near(at, RaiseTheDeadFx.FRIGHT_R - DEATH_FRIGHT_PAD):
+				if crowd.remains.has_soul(r):
+					rules.cast(int(ctx.slots.raise), r.pos, {"mode": "spirit"})
+					return "raise a spirit by the %s granary's carter as he carries a load: he drops it (raise cools %.0f s)" % [_name(d, s), _cd(ctx, "raise")]
+	if not _ready(bc, ctx, "deathmark"):
+		return ""
+	# The spirit cools 25 s; Death Mark only 2: a carter on the road with a load is marked where he walks and falls on it (C9: his load is lost).
+	for s in _order(d):
+		var c := _carter(d, s)
+		if c != null and d._hauling.has(c.get_instance_id()) and not c.statuses.has(&"frail") and d.ledger.carried_by(d.cart_key(d.targets.find(s))) > 0:
+			rules.cast(int(ctx.slots.deathmark), c.ground_pos)
+			return "death mark the %s granary's carter on his road with his load (the load is lost when he falls)" % _name(d, s)
+	var best: Structure = null
+	var best_in := INF
+	for s in _order(d):
+		var c := _carter(d, s)
+		if c == null or d._hauling.has(c.get_instance_id()) or _marks_due(d, s) > 0 or d.watchmen(s).is_empty():
+			continue
+		if crowd.remains != null:
+			var waiting := false
+			for r in crowd.remains.near(d.doors[s], RaiseTheDeadFx.FRIGHT_R - DEATH_FRIGHT_PAD):
+				waiting = waiting or crowd.remains.has_soul(r)
+			if waiting:
+				continue
+		var load_in := maxf(HarvestBoardDirector.LOAD_TIME - float(d._loading.get(s, 0.0)), 0.0)
+		var take_in := c.ground_pos.distance_to(d.doors[s]) / maxf(c.walk_speed, 0.1) + load_in
+		if take_in <= DEATH_MARK_LEAD and take_in < best_in and _cd(ctx, "raise") <= take_in + DeathMarkFx.MARK_TIME:
+			best = s
+			best_in = take_in
+	if best == null:
+		return ""
+	var man: Person = null
+	for w in d.watchmen(best):
+		if man == null or w.ground_pos.distance_to(d.doors[best]) < man.ground_pos.distance_to(d.doors[best]):
+			man = w
+	rules.cast(int(ctx.slots.deathmark), man.ground_pos)
+	return "death mark a watchman of the %s granary, its carter takes his load in %.0f s (raise ready in %.0f s)" % [_name(d, best), best_in, _cd(ctx, "raise")]
 
 
 ## Watchmen of `s` who wear a mark now.
@@ -343,4 +402,18 @@ static func _whisper_to(ctx: Dictionary, c: Person) -> Vector2:
 
 ## The numbers a report line prints (the same as the route B's, tier1_b.gd).
 static func state(bc, ctx: Dictionary) -> String:
+	if ctx.d is HarvestBoardDirector:
+		return _board_state(ctx.d as HarvestBoardDirector)
 	return String(preload("res://tools/dev/routes/tier1_b.gd").state_harvest(bc, ctx))
+
+
+## The board night's numbers a report line prints: each granary's state (x spoiled, * burning, r rotting), its store + sacks + the carter's load,
+## and its watchmen on guard.
+static func _board_state(d: HarvestBoardDirector) -> String:
+	var parts := PackedStringArray()
+	for i in d.targets.size():
+		var s := d.targets[i]
+		var mark := "x" if d.razed(s) else ("*" if d.burning(s) else ("r" if d.rot_left(s) < HarvestBoardDirector.ROT else ""))
+		parts.append("%s%s:%d+%d+%d g%d" % [String(d.store_names[i]).substr(0, 2), mark, d.ledger.units(d.store_key(i)), d.ledger.units(d.sacks_key(i)),
+			d.ledger.carried_by(d.cart_key(i)), d.guards(s).size()])
+	return "%s secured=%d attainable=%d" % [" ".join(parts), d.ledger.secured, d.ledger.attainable()]

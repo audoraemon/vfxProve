@@ -235,6 +235,8 @@ static func name_for(s: Structure) -> String:
 			return _stall_name(s)
 		Structure.Kind.FOUNTAIN:
 			return _have("well" if s.art_tag == &"well" else "fountain")
+		Structure.Kind.SHRINE:
+			return _prayers_shrine(s)
 		Structure.Kind.TORCH:
 			return _have("lamp_post" if s.art_tag == &"lamp" else "torch_post")
 		Structure.Kind.TREE:
@@ -459,3 +461,11 @@ static func strip_piece(base: Dictionary, fp: Rect2, mirrored: bool) -> Dictiona
 	var size: Vector2 = base.size
 	var x0 := run0.x + 32.0 * u0
 	return {"anchor": run0 + Vector2(32.0, 16.0) * (u0 + length), "region": Rect2(x0, 0.0, 32.0 * length, size.y)}
+
+
+# --- prayers ---
+
+## First Prayers' old well shrine (role FirstPrayersDirector.ROLE) draws the sealed well house painted with Codex (gpt_well_shrine,
+## 2026-11-30); every other shrine (Broken Lanterns' posts) keeps its drawn stone post. Its footprint, and so its door, is unchanged.
+static func _prayers_shrine(s: Structure) -> String:
+	return _have("gpt_well_shrine") if s.role == FirstPrayersDirector.ROLE else ""

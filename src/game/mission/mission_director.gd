@@ -64,6 +64,12 @@ func _holds_soldier(p: Person) -> bool:
 	return reserved.has(p) or busy(p)
 
 
+## Virtual: called once before the wishes are heard (Descent.reserve(), before wish_keepout()), with the night's crowd: a director whose places vary from
+## night to night (NightVariety) draws them here, so the places the wishes keep off are the drawn ones. Its setup() still draws when this never ran.
+func before_wishes(_c: Crowd) -> void:
+	pass
+
+
 ## Virtual: the places the wishes may not pick a person from, each Vector3(x, y, radius) (the Warning's quiet posts). None by default.
 func wish_keepout() -> Array[Vector3]:
 	var out: Array[Vector3] = []
@@ -947,3 +953,52 @@ func _step_leaving() -> void:
 ## `p` has been sent off the map and not yet taken off it.
 func is_leaving(p: Variant) -> bool:
 	return is_instance_valid(p) and leaving.has(p)
+
+
+# --- groundwork helpers (Tier 1 rework; opt-in, a director that never calls them is unchanged) ---
+
+## What a spark on a person says (see burn_why): Ember sets him alight, so he runs burning, and whoever sees him die carries the word.
+const BURN_BANNER := "HE RUNS BURNING: WHOEVER SEES HIM DIE CARRIES IT"
+## The banner when a watcher confused at his post forgets his task for the night: "THE <WHO> THINKS HE DREAMT IT" (the Warning's own text is DREAMT % "WATCHMAN").
+const DREAMT := "THE %s THINKS HE DREAMT IT"
+## One of the people given to send_off_watchers() has been sent off (fired at send_off(), when he was found outside the walls; use left_the_map for his leaving the map).
+signal watcher_gone(person: Person)
+## The watchers send_off_watchers() has already tried, by instance id: one attempt each, so a town with no way off (Walls.way_off() == INF) is not retried every frame.
+var _watcher_tried := {}
+
+
+## `p` is confused (Discord) and stands within `r` of `at`: the rule "confused at his post, he forgets his task for the night" reads it (T1-R2). Only reads.
+func confused_at(p: Variant, at: Vector2, r: float) -> bool:
+	return _alive(p) and (p as Person).mind == Person.Mind.CONFUSED and (p as Person).ground_pos.distance_to(at) <= r
+
+
+## Every frame: anyone of `people` who stands outside the walls is sent off the map for the night (send_off(), tried once per watcher) and reported once through watcher_gone. A watcher
+## set down or led out of the walls is no watcher any more. The caller keeps calling _step_leaving() in its own step(), as for any leaver.
+func send_off_watchers(people: Array) -> void:
+	for v: Variant in people:
+		if not _alive(v) or is_leaving(v) or (v as Person).inside or not Walls.outside((v as Person).ground_pos):
+			continue
+		var id := (v as Person).get_instance_id()
+		if _watcher_tried.has(id):
+			continue
+		_watcher_tried[id] = true
+		var before := leaving.size()
+		send_off(v)
+		if leaving.size() > before:
+			watcher_gone.emit(v as Person)
+
+
+## What a spark does to `people`, honestly: Ember sets a man alight (he runs burning, and whoever sees him die carries the word), so a kill in reach of him is a
+## possible kill and says nothing, while a spark that only lights him says BURN_BANNER. "" for a key without the burn verb, when it reaches none of `people`
+## (the living, outdoors, not guised), or when `stops` (Callable() -> bool: the cast could stop him anyway) is valid and true. Only reads, no RNG.
+func burn_why(key: String, at: Vector2, people: Array, stops := Callable()) -> String:
+	if not "burn" in MissionVerbs.verbs_of(key):
+		return ""
+	var reached := false
+	for v: Variant in people:
+		if not _alive(v) or (v as Person).inside or (v as Person).guised():
+			continue
+		reached = reached or _cast_reaches(key, at, (v as Person).ground_pos)
+	if not reached:
+		return ""
+	return "" if stops.is_valid() and bool(stops.call()) else BURN_BANNER

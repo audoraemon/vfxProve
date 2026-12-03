@@ -278,6 +278,8 @@ var crouching := false
 var talk_left := 0.0
 ## A sweep man sees a power or a death from Crowd.WATCH_SIGHT, not DOOM_WITNESS. Set and cleared only by SweepDuty and GateCheck.
 var watch_far := false
+## A far watcher's own reach (Civilization Traits §5.6: a bell-tower worker); 0 for Crowd.WATCH_SIGHT. Set and cleared only by BellRepairTrait.
+var watch_sight := 0.0
 ## Held at (or out of) a watchman's post by the board Warning's StarfallDirector (it alone sets it): a wall loop does not walk him on.
 var post_held := false
 ## A soldier the god's hand has taken (v0.11.1; _hold_begin()): what he was doing (mind, anchor, hurrying), so that when the
@@ -340,13 +342,18 @@ var shelters: ShelterManager
 var shelter: Structure
 var shelter_door := Vector2.INF
 var inside := false
-## Kept indoors for the whole mission by a NIGHT (NightRules.apply, the only thing that sets it): hidden like `inside`, and also passed over by
-## the crowd's sweeps (regroup, evacuation, households, the spread of fright, fire recruiting) and the routine, so it stays CALM with no goal.
-## Never use a plain `inside` guard for that: rubble and ferry people are inside too, and CURRENT must not change.
+## Kept indoors for the whole mission by a NIGHT (NightRules.apply; Blight's sick and a Curfew's people too: `curfewed`): hidden like
+## `inside`, and also passed over by the crowd's sweeps (regroup, evacuation, households, the spread of fright, fire recruiting) and the
+## routine, so it stays CALM with no goal. Never use a plain `inside` guard for that: rubble and ferry people are inside too, and CURRENT
+## must not change.
 var night_indoors := false
 ## Resting indoors at home for a routine stay (House Life spec 3a; RoutineManager sets it in DAY and NIGHT while
 ## HouseLife.rest_indoors): hidden and `inside` like night_indoors, but never night_indoors itself. HouseRegistry counts it.
 var rest_indoors := false
+## Kept at home by a Curfew (Civilization Traits §5.2; curfew()): indoors as NightRules keeps people, but reachable -- CurfewTrait lets him
+## out of his door when his house catches fire or the evacuation calls (end_curfew()), and kills him there when it falls. NightRules' own
+## people never have it.
+var curfewed := false
 var route_since := -INF
 var rerouting := 0.0
 var grid: WalkGrid
@@ -2475,6 +2482,40 @@ func _walk_home_sick() -> void:
 	elif _path.is_empty() and ground_pos.distance_to(_target) < 0.05:
 		_target = _sick_home
 		_idle = 0.0
+
+
+## Kept at home by a Curfew (Civilization Traits §5.2; CurfewTrait): taken indoors at `home`, his house's point, as NightRules.apply() keeps
+## its people -- inside, night_indoors, hidden, out of the field, so every sweep and the routine pass him over, nothing that hits out of doors
+## finds him and he witnesses nothing -- and marked `curfewed`, so the trait can let him out again (end_curfew()). Nothing for the dead or
+## one already indoors.
+func curfew(home: Vector2) -> void:
+	if inside or state == State.DEAD:
+		return
+	curfewed = true
+	inside = true
+	night_indoors = true
+	visible = false
+	ground_pos = home
+	anchor = home
+	_target = home
+	_goal = Vector2.INF
+	_path = PackedVector2Array()
+	_leg = 0
+	if field != null:
+		field.remove(self)
+
+
+## A curfewed person comes out of his door, where he went in (CurfewTrait: his house on fire, the evacuation's call, or its fall): an
+## ordinary citizen in the street again, seen and reachable like anyone. Nothing for one not curfewed.
+func end_curfew() -> void:
+	if not curfewed:
+		return
+	curfewed = false
+	inside = false
+	night_indoors = false
+	visible = true
+	if field != null:
+		field.add(self)
 
 
 ## Blight on a mission's quarry (Veil): ill for `seconds` -- half pace (ILL_PACE, under its own pace hold), nothing dropped, nothing

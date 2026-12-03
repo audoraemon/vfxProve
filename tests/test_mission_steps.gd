@@ -38,6 +38,7 @@ static func _all_ids() -> PackedStringArray:
 	defs.append_array(MissionBook.dev_missions())
 	defs.append_array(MissionBook.rite_missions())
 	defs.append_array(MissionBook.hunt_missions())
+	defs.append_array(MissionBook.tier2_new_missions())  # Tier 2 plan 1 (pre-flight B5)
 	defs.append(MissionBook.remembrance())
 	defs.append(MissionBook.feast("festival"))
 	defs.append(MissionBook.feast("procession"))
@@ -89,7 +90,7 @@ static func _coverage(t) -> void:
 	t.check(odd.is_empty(), "the tables are well formed (%s)" % ", ".join(odd))
 	t.check(wide.is_empty(), "label and counter fit the plate (%s)" % "; ".join(wide))
 	var unhinted := PackedStringArray()
-	for key: String in MissionHints.LINES:
+	for key: String in MissionHints.all():
 		if not key.contains(".") and MissionSteps.steps(key).is_empty():
 			unhinted.append(key)
 	t.check(unhinted.is_empty(), "every mission with a how-to-win line has steps (%s)" % ", ".join(unhinted))
@@ -114,7 +115,7 @@ static func _resolve(t) -> void:
 				checked += 1
 				if not phases.has(ph):
 					bad.append("%s: step phase '%s'" % [id, ph])
-		for key: String in MissionHints.LINES:
+		for key: String in MissionHints.all():
 			if key.begins_with(id + ".") and not phases.has(key.substr(id.length() + 1)):
 				bad.append("%s: hint '%s'" % [id, key])
 		for ph in phases:

@@ -42,6 +42,9 @@ const TABLE := {
 	"feast_procession": ["temple", "citadel", "citadel_court", "market_square", "dock", "dock_wait"],
 	# The Awaken rite (god P3): Mira's shrine and the Temple's door.
 	"first_taste": ["temple"],
+	# Tier 2's new missions (plan 1, pre-flight B5). The Three Omens: the Temple (its priests come from it) and the places its five spots lie
+	# by (OmensDirector.SPOTS, F7): the market fountain, the Main Gate's square, the west tavern's yard and the south-west well's green.
+	"three_omens": ["temple", "fountain", "main_gate", "taverns:2", "wells:3"],
 	# The Capital's sandbox is a bare town.
 	"capital_sandbox": [],
 }

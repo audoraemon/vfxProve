@@ -2,9 +2,9 @@
 warning_toll_1	--scenario=warning --case=toll --seed=1	-983091974	won=true reason=warning
 warning_toll_2	--scenario=warning --case=toll --seed=2	-857930892	won=true reason=warning
 warning_toll_3	--scenario=warning --case=toll --seed=3	-230302153	won=true reason=warning
-starfall_toll_1	--scenario=warning --case=toll --route=b --board --seed=1	-929011350	won=true reason=warning
-starfall_toll_2	--scenario=warning --case=toll --route=b --board --seed=2	945161323	won=true reason=warning
-starfall_toll_3	--scenario=warning --case=toll --route=b --board --seed=3	-816276515	won=false reason=lantern
+starfall_toll_1	--scenario=warning --case=toll --route=b --board --seed=1	494557638	won=true reason=warning
+starfall_toll_2	--scenario=warning --case=toll --route=b --board --seed=2	-70690314	won=true reason=warning
+starfall_toll_3	--scenario=warning --case=toll --route=b --board --seed=3	668801810	won=false reason=lantern
 ringers_toll_1	--scenario=ringers --case=toll --seed=1	-427863014	won=true reason=ringers
 ringers_toll_2	--scenario=ringers --case=toll --seed=2	-465770950	won=true reason=ringers
 ringers_toll_3	--scenario=ringers --case=toll --seed=3	-852241902	won=true reason=ringers

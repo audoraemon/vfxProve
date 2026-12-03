@@ -61,7 +61,12 @@ static func _world() -> Dictionary:
 	crowd.spawn()
 	var rules := Rules.new().setup(def.default_loadout, null, env, field, crowd, town, def)
 	rules.caster = func(_s: GDScript, _g: Vector2, _e: Dictionary) -> FxTimeline: return null
+	var own := StarfallDirector.variety != null
+	if not own:
+		StarfallDirector.variety = NightVariety.fixed([0, 0, 0, 0])  # (the default night, W-R17: the places the older checks name)
 	var director := def.make_director().setup(rules, crowd, town, null) as StarfallDirector
+	if not own:
+		StarfallDirector.variety = null
 	rules.director = director
 	var banners: Array[String] = []
 	rules.banner.connect(func(text: String) -> void: banners.append(text))

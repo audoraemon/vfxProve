@@ -273,7 +273,18 @@ static var _count_re: RegEx = null
 
 ## The steps of mission or act `id` (a composite `<id>@<city>` is its base's); empty for an unknown one.
 static func steps(id: String) -> Array:
-	return STEPS.get(MissionBook.split_city(id)[0], [])
+	return all().get(MissionBook.split_city(id)[0], [])
+
+
+static var _all: Dictionary = {}
+
+
+## STEPS plus the per-mission text files' (MissionText); the lookup and the tests read this, never STEPS alone.
+static func all() -> Dictionary:
+	if _all.is_empty():
+		_all = STEPS.duplicate()
+		_all.merge(MissionText.steps())
+	return _all
 
 
 ## Whether `step` names `phase` (a step with no `ph` is the default, taken when no step names it: index_for()).
@@ -302,7 +313,7 @@ static func _phase(rules: Rules) -> String:
 static func current(rules: Rules) -> Dictionary:
 	if rules == null or rules.mission == null or rules.free_play:
 		return {}
-	var list := steps(rules.mission.id)
+	var list := night_steps(rules.mission)
 	if list.is_empty():
 		return {}
 	var step: Dictionary
@@ -365,3 +376,19 @@ static func _open_wishes(rules: Rules) -> bool:
 		if w.status == Objective.Status.PENDING:
 			return true
 	return false
+
+
+# --- tribute ---
+
+## The steps a board night reads besides the mission's own (Tier 1 rework, the King's Tribute): the text files' "<id>.board" list; empty for a mission with none.
+static func board_steps(id: String) -> Array:
+	return all().get(MissionBook.split_city(id)[0] + ".board", [])
+
+
+## The list the task line reads for `mission`: on a board night (tier_floor >= 0) with a board list, that list; else the mission's own steps, as ever.
+static func night_steps(mission: MissionDef) -> Array:
+	if mission.tier_floor >= 0:
+		var board := board_steps(mission.id)
+		if not board.is_empty():
+			return board
+	return steps(mission.id)

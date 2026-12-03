@@ -24,6 +24,8 @@ enum Stage { ASLEEP, STIRRING, BURNING, BLIND }
 const KIND_HERALD := "herald"
 const KIND_WATCH := "watch"
 const KIND_GAZE := "gaze"
+## An omen night (The Three Omens): the bell calls more priests and the Lantern never turns.
+const KIND_OMEN := "omen"
 
 ## The clock's rate in each stage (indexed by Stage): Asleep, Stirring, Burning, Blind.
 const RATES := [1.0, 1.5, 2.0, 1.0]
@@ -37,6 +39,7 @@ const BURN_HINT := 8.0
 const HERALD_DESCEND := 5.0
 const HERALD_SLOW := 0.4
 
+const OMEN_BANNER := "THE BELL TOLLS - MORE PRIESTS COME"
 const TOLL_BANNER := "THE BELL TOLLS - THE LANTERN TURNS"
 const BURN_BANNER := "THE LANTERN BURNS - DAWN RUSHES"
 const BLIND_BANNER := "THE LANTERN IS BLIND - DAWN SLOWS"
@@ -146,13 +149,19 @@ func blocks_win() -> bool:
 	return heard or herald_running()
 
 
-## The first toll (R23: latched). Banner, the Temple's flare, one pale beam, Stirring; a gaze night's Gaze rises GAZE_TOLL; the director
+## The first toll (R23: latched; an omen night's toll only calls the director). Banner, the Temple's flare, one pale beam, Stirring; a gaze night's Gaze rises GAZE_TOLL; the director
 ## and the Bearer's and Heralds' seams are told. Blind is final: a Lantern that has gone blind turns no more.
 func on_toll() -> void:
 	if tolled or stage == Stage.BLIND or _released:
 		return
 	tolled = true
 	tolled_at = rules.mission_time()
+	if kind == KIND_OMEN:
+		# The bell's call goes to the director alone: no beam, no Bearer, no Gaze, no change of clock (the Lantern never turns).
+		rules.banner.emit(OMEN_BANNER)
+		if rules.director != null:
+			rules.director.on_toll()
+		return
 	_set_stage(Stage.STIRRING)
 	light.beam_cap = 1
 	light.light()
@@ -397,8 +406,8 @@ func _bearer_tags() -> Array[MapTag]:
 ## The strip's rows, in mission seconds: before he sets out the wait, while he walks his real walk times the clock's rate (D21).
 func _bearer_rows() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	if not tolled or stage == Stage.BLIND:
-		return out
+	if not tolled or stage == Stage.BLIND or kind == KIND_OMEN:
+		return out  # (an omen night sends no Bearer, so there is nothing to count down to)
 	if bearer != null and bearer.state == LanternBearer.State.WAITING:
 		out.append({"in": INF, "clock": NO_CLOCK, "label": "The Lantern seeks a Bearer"})  # nobody free to carry it: no countdown (C18)
 	elif bearer == null and herald_running():

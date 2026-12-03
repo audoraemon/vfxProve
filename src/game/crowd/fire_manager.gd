@@ -97,7 +97,7 @@ func ignite(s: Structure, level: float) -> void:
 	if fires.has(s):
 		fires[s].intensity = clampf(maxf(float(fires[s].intensity), level), 0.0, 1.0)
 		return
-	fires[s] = {"intensity": clampf(level, 0.0, 1.0), "renew_in": 0.0, "responders": []}
+	fires[s] = {"intensity": clampf(level, 0.0, 1.0), "renew_in": 0.0, "responders": [], "caught": 0}
 
 
 ## One frame: fires grow, burn, spread and renew; responders are recruited and walk their rounds.
@@ -120,15 +120,32 @@ func step(delta: float) -> void:
 	_tend_beaters(delta)
 
 
+## The product of the night's traits' fire_scale()[key] (Civilization Traits §6): "spread", "grow", "reach" or "patch"; 1.0 with none.
+func trait_scale(key: String) -> float:
+	var scale := 1.0
+	for tr in _crowd.traits:
+		scale *= float(tr.fire_scale().get(key, 1.0))
+	return scale
+
+
+## A fire event for the night's traits: &"spread", &"doused" or &"died_alone".
+func _tell(event: StringName, s: Structure) -> void:
+	for tr in _crowd.traits:
+		tr.on_fire(event, s)
+
+
 func _burn(dt: float) -> void:
 	var catching: Array = []
+	var spread := trait_scale("spread")
+	var grow := trait_scale("grow")
+	var reach := SPREAD_REACH * trait_scale("reach")
 	for s: Structure in fires.keys():
 		var f: Dictionary = fires[s]
 		if not is_instance_valid(s) or s.destroyed:
 			_put_out(s, false)
 			continue
 		var windy := _windy(s.center())
-		f.intensity = minf(float(f.intensity) + GROW * (WIND_GROW if windy else 1.0) * dt, 1.0)
+		f.intensity = minf(float(f.intensity) + GROW * grow * (WIND_GROW if windy else 1.0) * dt, 1.0)
 		_burning_now = true
 		s.damage(BURN_DPS * float(f.intensity) * dt, s.center(), &"fire")
 		_burning_now = false
@@ -141,14 +158,20 @@ func _burn(dt: float) -> void:
 			s.ignite(Vector2(0, -s.height * 0.6), RENEW + 0.3)
 			var radius := s.footprint.size.length() * 0.5 + 0.8
 			_crowd.threats.register(s.center(), radius, 0.5, RENEW + 0.5, 5.0, 7.0, &"fire")
-		if _rng.randf() < float(f.intensity) * SPREAD * (WIND_GROW if windy else 1.0) * dt:
-			for n in _env.near(s.center(), SPREAD_REACH):
-				if n != s and burns(n) and not n.destroyed and not fires.has(n) \
-						and n.distance_to(s.center()) <= SPREAD_REACH:
-					catching.append(n)
+		if _rng.randf() < float(f.intensity) * SPREAD * spread * (WIND_GROW if windy else 1.0) * dt:
+			for n in _env.near(s.center(), reach):
+				if n != s and burns(n) and not n.destroyed and not fires.has(n) and n.distance_to(s.center()) <= reach:
+					catching.append([n, s])
 					break
-	for n in catching:
+	for c in catching:
+		var n: Structure = c[0]
+		if fires.has(n):
+			continue  # two fires reached it in one round: the first caught it
 		ignite(n, START)
+		if fires.has(n):
+			if fires.has(c[1]):
+				fires[c[1]].caught = int(fires[c[1]].caught) + 1
+			_tell(&"spread", n)
 
 
 ## Lay a patch of burning ground at `at`, at full strength; its danger is registered at once.
@@ -176,7 +199,7 @@ func _burn_patches(dt: float) -> void:
 		p.renew_in -= dt
 		if p.renew_in <= 0.0:
 			_renew_patch(p)
-		if _patch_rng.randf() < spread_chance(p.strength, wind and _windy(p.at), dt):
+		if _patch_rng.randf() < spread_chance(p.strength, wind and _windy(p.at), dt) * trait_scale("patch"):
 			var s := patch_catch(_env, p, fires)
 			if s != null:
 				ignite(s, START)
@@ -268,7 +291,12 @@ func _put_out(s: Structure, doused: bool) -> void:
 	for p in fires[s].responders:
 		if is_instance_valid(p) and p.mind == Person.Mind.ASSIST:
 			p.stand_down()
+	var alone: bool = int(fires[s].caught) == 0
 	fires.erase(s)
+	if doused:
+		_tell(&"doused", s)
+	if alone and is_instance_valid(s):
+		_tell(&"died_alone", s)
 	if doused and is_instance_valid(s):
 		_crowd.threats.register(s.center(), s.footprint.size.length() * 0.5, 0.2, 0.1, 3.0, 4.0, &"smoke")
 		if not s.destroyed and _crowd.cordon != null:

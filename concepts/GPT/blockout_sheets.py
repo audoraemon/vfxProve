@@ -880,6 +880,23 @@ def alley_steps(c):
     c.box(0.74, -0.01, 0.17, 1.02, 30, 2, "stone")
 
 
+# ============================================================================================ 13 well shrine (First Prayers)
+def well_house(c):
+    c.box(-0.04, -0.04, 0.48, 0.48, 0, 3, "stone")
+    c.box(0, 0, 0.4, 0.4, 3, 17, "stone")
+    c.box(-0.02, -0.02, 0.44, 0.44, 20, 2, "stone")
+    c.hip(-0.02, -0.02, 0.44, 0.44, 22, 12, "slate")
+    c.door(0.12, 0.28, 0.4, 3, 15)
+
+
+def domed_shrine(c):
+    c.cylinder(0.2, 0.2, 0.25, 0, 3, "stone")
+    c.cylinder(0.2, 0.2, 0.2, 3, 15, "stone")
+    c.cylinder(0.2, 0.2, 0.22, 18, 2, "stone")
+    c.dome(0.2, 0.2, 0.21, 0.21, 20, 10, "stone")
+    c.door(0.13, 0.27, 0.4, 3, 14)
+
+
 # ============================================================================================ metadata
 R, SL, TH = "red tile", "slate", "thatch"
 SHEETS = [
@@ -1176,6 +1193,18 @@ SHEETS = [
          "ALLEY STEPS: a short flight of stone steps between two warm grey stone wall stubs with coping, rising to a "
          "landing at the back.",
          "worn step edges, a lamp bracket on one wall, moss in the joints"),
+    ]),
+    ("13_well_shrine", [
+        (well_house, "sealed well house", "0.4 x 0.4", "20 on a 3 plinth", "12 (hip)",
+         "SEALED WELL HOUSE: a tiny, very old square shrine of weathered warm grey stone over a well, on a low worn stone "
+         "plinth; a steep slate-blue hip roof with a stone cap; one small closed plank door, iron-bound and barred, on the "
+         "lit left face; no windows.",
+         "moss and lichen on the plinth and roof edge, a faded carved sign above the door (unreadable), a cracked stone"),
+        (domed_shrine, "domed well shrine", "0.4 x 0.4", "18 on a 3 plinth", "10 (dome)",
+         "DOMED WELL SHRINE: a tiny, very old round shrine of weathered warm grey stone over a well, on a low worn stone "
+         "plinth; a low stone dome with a small finial; one small closed plank door, iron-bound and barred, on the lit "
+         "left face; no windows.",
+         "moss and lichen on the plinth and the dome, a faded carved band round the drum (unreadable), a cracked stone"),
     ]),
 ]
 

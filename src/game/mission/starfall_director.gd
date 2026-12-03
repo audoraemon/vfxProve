@@ -15,19 +15,27 @@ const STARS := [
 	[60.0, Vector2(14.5, 9.0), "THE SIDE GATE"],
 ]
 
-## The quiet posts (spec 4, G3): no one but the watchman may stand within QUIET_R of a held post (first guess), so a kill there is unseen. The men moved
-## out of a ring are put QUIET_R + QUIET_MARGIN from every post, along the line out from the post.
-const QUIET_R := 3.0
-const QUIET_MARGIN := 0.5
-## Seconds between one turning-away of the same person.
-const HUSH_EVERY := 0.5
-## An idle citizen drifts about his anchor: one anchored within this of a post (QUIET_R plus his drift) is re-anchored at setup, past ANCHOR_R + QUIET_MARGIN.
-const ANCHOR_R := 4.5
-## The minds the hush leaves alone: a fright, a fight, the god's hold, a sleeper.
-const HUSH_SKIP := [Person.Mind.PANIC, Person.Mind.FLEE, Person.Mind.SHELTER, Person.Mind.FIGHT, Person.Mind.ASLEEP, Person.Mind.WHISPERED,
-	Person.Mind.CONFUSED, Person.Mind.COMPELLED, Person.Mind.RALLY]
-## How a man's nearness to a post is read: where he stands, where he stands or is posted, or where he is anchored.
-enum Gap { HERE, HERE_OR_POSTED, ANCHORED }
+## The quiet posts (spec 4, G3): the ring code lives in QuietRings; these are its numbers, kept here by their old names.
+const QUIET_R := QuietRings.QUIET_R
+const QUIET_MARGIN := QuietRings.QUIET_MARGIN
+
+## Night-to-night variety in Aldermere (T1-R14, W-R17..W-R21), drawn once from NightVariety.of(crowd, "warning") in this order: the set-off schedule, the
+## Main Gate's post, the Side Gate's post, where the bellkeeper starts. The postern's post never moves (its watchman holds the key: KEY_REACH of the postern).
+## Every choice is vetted fair (tests/test_warning_variety.gd measures and prints it): the schedules keep the far-to-near order and the 20 s spacing; every
+## post is walkable, inside the walls, its quiet ring clear of every other post's; with every keeper start, each run (post to keeper, the grid's road) stays
+## within RUN_BAND of the default night's, and the broken bell still buys WarningDirector.BROKEN_GAIN from every post (so the Main Gate's post only moves
+## east: west of the gate the Temple is too near); each keeper start is within KEEPER_NEAR of the tower's foot. A town whose overrides set its own star_falls
+## (the Capital) draws nothing. Index 0 of each list is the default night.
+const SCHEDULES := [[20.0, 40.0, 60.0], [16.0, 36.0, 56.0], [24.0, 44.0, 64.0]]
+const MAIN_POSTS := [Vector2(2.7, 14.5), Vector2(4.0, 14.0), Vector2(5.0, 13.5)]
+const SIDE_POSTS := [Vector2(14.5, 9.0), Vector2(14.0, 7.0), Vector2(14.0, 11.0)]
+const KEEPER_STARTS := [Vector2(6.1, 1.3), Vector2(4.5, 1.0), Vector2(4.5, -1.0)]
+const KEEPER_NAMES := ["the bell tower's foot", "the market lane", "the Temple side"]
+## The vetting's bounds (the tests): each run within this share of the default night's, each keeper start this near the tower's foot.
+const RUN_BAND := 0.15
+const KEEPER_NEAR := 3.5
+## A test sets the night's stream (NightVariety.fixed()); null draws from the crowd's night seed.
+static var variety: NightVariety = null
 
 ## The mission second the one star falls over the town (first guess): each watchman looks up at it (STARE), then keeps his post.
 const OMEN_AT := 1.0
@@ -37,6 +45,17 @@ const OMEN_AT := 1.0
 ## The names a town's overrides may set (Overrides): the var above, which setup reads and never assigns.
 const TOWN_VARS := ["star_falls"]
 var star_falls: Array = STARS
+## Aldermere's own schedule, kept to tell a town's own (its overrides replace star_falls) from the board's, which varies (_draw_layout()).
+var _plain_falls: Array = STARS
+
+## The night's drawn layout (indices into SCHEDULES, MAIN_POSTS, SIDE_POSTS, KEEPER_STARTS; [] where nothing was drawn, as in the Capital), where the
+## bellkeeper starts (Vector2.INF: where the town left him) and its name.
+var layout: Array = []
+var keeper_start := Vector2.INF
+var keeper_start_name := ""
+## The layout has been drawn (once a night: before the wishes, else at setup); the bellkeeper this director holds at his start (a Variant: he may be freed).
+var _drawn := false
+var _keeper_held: Variant = null
 
 ## The three warnings, in the order they set off; each is set up on the first step (its `rules` is null until then).
 var stars: Array[WarningDirector] = []
@@ -46,21 +65,22 @@ var _clock := 0.0
 var _omen_done := false
 ## The warnings have been set up (the first step, after NightRules has made the town its own).
 var _set_up := false
-## The posts' ground (each post's walkable spot), set by _quiet_posts().
-var _spots: Array[Vector2] = []
-## The soldiers this director holds for the posts, each Person -> {"post": the post's index, "moved": whether he was moved out, "was": his own `post`}.
-var _men := {}
-## The idle citizens re-anchored out of a ring, each Person -> {"post": index, "was": his anchor}.
-var _folk := {}
-## Which posts have been held (by _quiet_posts()) and which have been let go.
-var _held_once: Array[bool] = []
-var _freed: Array[bool] = []
-## Each person turned away -> the hush clock he was turned at.
-var _turned := {}
-var _hush_clock := 0.0
+## The quiet rings round the three posts (G1), set up on the first step.
+var _rings := QuietRings.new()
+## The soldiers the rings hold (the rings' own record; the tests read it).
+var _men: Dictionary:
+	get:
+		return _rings._men
+var _folk: Dictionary:
+	get:
+		return _rings._folk
+var _turned: Dictionary:
+	get:
+		return _rings._turned
 
 
 func _begin() -> void:
+	_draw_layout(crowd)
 	for i in star_falls.size():
 		var s: Array = star_falls[i]
 		var w := WarningDirector.new()
@@ -79,17 +99,80 @@ func _begin() -> void:
 		stars.append(w)
 
 
+## Before the wishes are heard (Descent.reserve()): the night's layout, so wish_keepout() reads the drawn posts.
+func before_wishes(c: Crowd) -> void:
+	_draw_layout(c)
+
+
+## The night's layout (T1-R14): one stream, four draws in a fixed order, once a night; nothing where the town set its own stars.
+func _draw_layout(c: Crowd) -> void:
+	if _drawn:
+		return
+	_drawn = true
+	if star_falls != _plain_falls:
+		return  # (a town's own posts and times, as the Capital's)
+	var v := _variety(c)
+	var sch := int(v.pick([0, 1, 2]))
+	var m := int(v.pick([0, 1, 2]))
+	var sd := int(v.pick([0, 1, 2]))
+	var k := int(v.pick([0, 1, 2]))
+	layout = [sch, m, sd, k]
+	var times: Array = SCHEDULES[sch]
+	var plain := _plain_falls
+	star_falls = [
+		[times[0], plain[0][1], plain[0][2]],  # (the postern's post never moves)
+		[times[1], MAIN_POSTS[m], plain[1][2]],
+		[times[2], SIDE_POSTS[sd], plain[2][2]],
+	]
+	keeper_start = KEEPER_STARTS[k]
+	keeper_start_name = KEEPER_NAMES[k]
+
+
+## The night's variety stream: a test's `variety`, a dev run's `--warning-variety=a,b,c,d` (forced picks; default off, never on a player's command line),
+## else the crowd's night seed.
+func _variety(c: Crowd) -> NightVariety:
+	if variety != null:
+		return variety
+	var seed_value: int = c._seed if c != null else 0
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--warning-variety="):
+			var picks: Array = []
+			for x in arg.trim_prefix("--warning-variety=").split(","):
+				picks.append(int(x))
+			return NightVariety.fixed(picks, seed_value, "warning")
+	return NightVariety.of(c, "warning")
+
+
+## The bellkeeper is put at the drawn start before the first frame's walk and held there (as a watchman at his post) until the bell sends him; the
+## rope's foot stays the tower's. Nothing when nothing was drawn, or with no keeper standing out of doors.
+func _place_keeper() -> void:
+	var bell := crowd.bell
+	if keeper_start == Vector2.INF or bell == null or not _alive(bell.keeper) or bell.keeper.inside:
+		return
+	var k: Person = bell.keeper
+	var at := _walkable(keeper_start)
+	k.ground_pos = at
+	k.anchor = at
+	k._goal = Vector2.INF
+	k._path = PackedVector2Array()
+	k._target = at
+	k.last_place = RoutineManager.Place.WORK
+	k.stay_left = NightRules.HOLD_STAY
+	_keeper_held = k
+
+
 ## Sets the warnings up on the first step, in STARS order, each leaving the others' people alone; then the one omen at OMEN_AT and each set-off at its time
 ## (mission seconds), for each watchman still at his post.
 func step(delta: float) -> void:
 	_clock += mission_delta(delta)
 	if not _set_up:
 		_set_up = true
+		_place_keeper()
 		for w in stars:
 			if not w.warning_dead:
 				w.reserved = _reserved_for(w)
 				w.setup(rules, crowd, town, ctx, night)
-		_quiet_posts()
+		_open_rings()
 	for w in stars:
 		if w.rules != null:
 			w.step(delta)
@@ -99,22 +182,20 @@ func step(delta: float) -> void:
 		if stars[i].at_post() and _clock >= float(star_falls[i][0]):
 			stars[i].set_off()
 	_say_broken()
-	_release_posts()
-	_hush_step(delta)
+	_rings.step(delta)
 
 
 ## The places the wishes may not pick a person from (spec 4, I9): each post's ring, with its margin. Read before setup(), so the posts are the raw spots.
 func wish_keepout() -> Array[Vector3]:
-	var out: Array[Vector3] = []
+	var raw: Array[Vector2] = []
 	for st: Array in star_falls:
-		var at: Vector2 = st[1]
-		out.append(Vector3(at.x, at.y, QUIET_R + QUIET_MARGIN))
-	return out
+		raw.append(st[1])
+	return QuietRings.keepout_of(raw)
 
 
 ## `p` is one of the men this director holds for a post (the moved soldiers and the gate checkers): no town duty takes him (_holds_soldier).
 func busy(p: Person) -> bool:
-	return _men.has(p)
+	return _rings.busy(p)
 
 
 ## The posts held now, by index: the watchman is at his post (not set off, not stopped). Only reads.
@@ -126,70 +207,16 @@ func posts_held() -> Array[int]:
 	return out
 
 
-## Spec 4 (G3), once, in the first step right after the three appointments (NightRules has run): every soldier whose post anchor or position lies within
-## QUIET_R of a post is moved out and held, so is each checker of the three gates, and each idle citizen anchored in a ring is re-anchored. Deterministic:
-## nearest first, then instance order; no RNG.
-func _quiet_posts() -> void:
-	_spots.clear()
+## Spec 4 (G3), once, in the first step right after the three appointments (NightRules has run): the rings take their men (QuietRings.setup).
+func _open_rings() -> void:
+	var raw: Array[Vector2] = []
 	for st: Array in star_falls:
-		_spots.append(_walkable(st[1]))
-	_held_once.resize(stars.size())
-	_freed.resize(stars.size())
-	_held_once.fill(false)
-	_freed.fill(false)
-	var held := posts_held()
-	for i in held:
-		_held_once[i] = true
-	var used: Array[Vector2] = []
-	# The gate checkers first (GateCheck.checkers() skips a man this director holds), each held where he stands unless he is in a ring.
-	if crowd.gate_check != null and town != null:
-		for i in held:
-			var gate := _gate_of(_spots[i])
-			if gate == null:
-				continue
-			for c in crowd.gate_check.checkers(gate):
-				_hold(c, i, false, c.post)
-	var movers: Array = []
-	for v: Variant in crowd.soldiers:
-		if not _alive(v) or (v as Person).inside:
-			continue
-		var p := v as Person
-		var i := _ring_of(p, held, QUIET_R, Gap.HERE_OR_POSTED)
-		if i >= 0:
-			movers.append([p, i, _gap(p, i, Gap.HERE_OR_POSTED)])
-	for m: Array in _nearest_first(movers):
-		_move_soldier(m[0] as Person, int(m[1]), used)
-	var folk: Array = []
-	for v: Variant in crowd.citizens:
-		if not _alive(v):
-			continue
-		var p := v as Person
-		if p.inside or p.mind != Person.Mind.CALM or p.has_goal() or reserved.has(p) or _is_watchman(p):
-			continue
-		var i := _ring_of(p, held, ANCHOR_R, Gap.ANCHORED)
-		if i >= 0:
-			folk.append([p, i, _gap(p, i, Gap.ANCHORED)])
-	for m: Array in _nearest_first(folk):
-		var p := m[0] as Person
-		var at := _out_spot(p.anchor, int(m[1]), used, ANCHOR_R + QUIET_MARGIN)
-		if at == Vector2.INF:
-			continue
-		used.append(at)
-		_folk[p] = {"post": int(m[1]), "was": p.anchor}
-		if p.ground_pos.distance_to(_spots[int(m[1])]) <= ANCHOR_R:  # (before the first frame: nobody sees him set down)
-			p.ground_pos = at
-			p._path = PackedVector2Array()
-			p._target = at
-		p.anchor = at
-
-
-## [person, post, gap] rows, the nearest first, then in instance order (the same order on every run: no RNG).
-func _nearest_first(rows: Array) -> Array:
-	rows.sort_custom(func(a: Array, b: Array) -> bool:
-		if not is_equal_approx(float(a[2]), float(b[2])):
-			return float(a[2]) < float(b[2])
-		return (a[0] as Person).get_instance_id() < (b[0] as Person).get_instance_id())
-	return rows
+		raw.append(st[1])
+	_rings.held_by = posts_held
+	_rings.is_mine = _is_watchman
+	_rings.watcher_at = func(k: int) -> Vector2: return stars[k].watchman.ground_pos
+	_rings.gate_checkers = true
+	_rings.setup(self, raw)
 
 
 ## Whether `p` is one of the three watchmen, a messenger of a warning or a leaver (never moved or turned away).
@@ -198,249 +225,6 @@ func _is_watchman(p: Person) -> bool:
 		if p == w.watchman or p == w.messenger or w.leaving.has(p):
 			return true
 	return false
-
-
-## The gate nearest to `at`, or null.
-func _gate_of(at: Vector2) -> Structure:
-	var best: Structure = null
-	for g in town.gates:
-		if is_instance_valid(g) and (best == null or g.center().distance_to(at) < best.center().distance_to(at)):
-			best = g
-	return best
-
-
-## The index of the held post whose ring (`r`) holds `p`, the nearest first; -1 for none.
-func _ring_of(p: Person, held: Array[int], r: float, how: Gap) -> int:
-	var best := -1
-	var best_d := INF
-	for i in held:
-		var d := _gap(p, i, how)
-		if d <= r and d < best_d:
-			best = i
-			best_d = d
-	return best
-
-
-## How near `p` is to post `i`, read as `how`.
-func _gap(p: Person, i: int, how: Gap) -> float:
-	match how:
-		Gap.HERE:
-			return p.ground_pos.distance_to(_spots[i])
-		Gap.ANCHORED:
-			return p.anchor.distance_to(_spots[i])
-	return minf(p.ground_pos.distance_to(_spots[i]), p.anchor.distance_to(_spots[i]))
-
-
-## A soldier out of a ring (B2): his `post` saved and set to the new spot, sent there and placed, `watch_far` off; held until the post is let go.
-func _move_soldier(p: Person, i: int, used: Array[Vector2], place := true) -> void:
-	var from := p.anchor if p.anchor.distance_to(_spots[i]) < p.ground_pos.distance_to(_spots[i]) else p.ground_pos
-	var at := _out_spot(from, i, used, QUIET_R + QUIET_MARGIN, true, Vector2.INF if place else p.ground_pos)  # in play he walks out: a way that never leads in
-	if at == Vector2.INF:
-		at = _clear_spot(p.ground_pos, used, place)  # no straight way out: the nearest ground that is clear, set there (setup) or walked to (in play)
-	if at == Vector2.INF and not place:
-		at = p.ground_pos  # nothing at all in reach: he stands where he is, held
-	if at == Vector2.INF:
-		_hold(p, i, false, p.post)
-		return
-	used.append(at)
-	if _men.has(p):
-		# Already held (a gate checker held where he stood): now moved too, so his own `post` is given back with the rest.
-		(_men[p] as Dictionary).moved = true
-	else:
-		_hold(p, i, true, p.post)
-	p.post = at
-	p.send_to_post(at)
-	if place:  # only before the first frame; in play he is walked there
-		p.ground_pos = at
-		p._path = PackedVector2Array()
-		p._target = at
-
-
-## The nearest walkable ground to `from` (inside the walls, not taken, in a clear line from `from`) that is quiet: at setup at least QUIET_R + QUIET_MARGIN from
-## every post; in play more than Crowd.DOOM_WITNESS (plus a hand's breadth) from every waiting watchman, so whoever stands there is no witness. Vector2.INF for none.
-func _clear_spot(from: Vector2, used: Array[Vector2], setup: bool) -> Vector2:
-	var grid := crowd._grid
-	var watchers: Array[Vector2] = []
-	for k in posts_held():
-		watchers.append(stars[k].watchman.ground_pos)
-	for step in range(1, 17):
-		var d := 0.5 * float(step)
-		for a in 16:
-			var v := from + Vector2.RIGHT.rotated(TAU * float(a) / 16.0) * d
-			if grid != null and (not grid.walkable(v) or not grid.clear_line(from, v)):
-				continue
-			if Walls.outside(v):
-				continue
-			var fits := true
-			if setup:
-				for sp in _spots:
-					fits = fits and sp.distance_to(v) >= QUIET_R + QUIET_MARGIN - 0.01
-			else:
-				for w in watchers:
-					fits = fits and w.distance_to(v) > Crowd.DOOM_WITNESS + 0.25
-			for u in used:
-				fits = fits and u.distance_to(v) >= 0.8
-			if fits:
-				return v
-	return Vector2.INF
-
-
-## Holds `p` for post `i` (busy): `moved` says his `post` was changed and must be given back, `was` what it was.
-func _hold(p: Person, i: int, moved: bool, was: Vector2) -> void:
-	if _men.has(p):
-		return
-	_men[p] = {"post": i, "moved": moved, "was": was, "far": p.watch_far}
-	p.watch_far = false
-	p.post_held = true
-
-
-## The nearest ground to post `i` along the line out from it through `from`, at least `r` from every post and not already taken, inside the walls and
-## walkable (unless `within_walls` is off, for a walker turned back through the gate): tries each distance (nearest first) at the line's angle, then turning away from it. Vector2.INF for none. No RNG.
-func _out_spot(from: Vector2, i: int, used: Array[Vector2], r: float, within_walls := true, walk_from := Vector2.INF) -> Vector2:
-	var away := from - _spots[i]
-	var dir := away.normalized() if away.length() > 0.05 else (-_spots[i]).normalized()
-	if dir == Vector2.ZERO:
-		dir = Vector2.UP
-	var grid := crowd._grid
-	for step in 10:
-		var d := r + 0.5 * float(step)
-		for a: float in [0.0, 0.5, -0.5, 1.0, -1.0, 1.5, -1.5, 2.0, -2.0, 2.5, -2.5, PI]:
-			var v := _spots[i] + dir.rotated(a) * d
-			if grid != null and not grid.walkable(v):
-				continue
-			if within_walls and Walls.outside(v):
-				continue
-			if walk_from != Vector2.INF and grid != null and not grid.clear_line(walk_from, v):
-				continue  # a walker is sent where he can walk, in a straight line
-			if walk_from != Vector2.INF and not _walks_out(walk_from, v, i):
-				continue  # and his walk never goes in towards the post (nor into another's ring)
-			var fits := true
-			for sp in _spots:
-				fits = fits and sp.distance_to(v) >= r - 0.01
-			for u in used:
-				fits = fits and u.distance_to(v) >= 0.8
-			if fits:
-				return v
-	return Vector2.INF
-
-
-## Whether the straight walk `a` -> `b` only ever goes away from post `i` (no nearer than where it starts) and keeps clear of the other posts' rings.
-func _walks_out(a: Vector2, b: Vector2, i: int) -> bool:
-	var d0 := a.distance_to(_spots[i])
-	for k in range(1, 9):
-		var q := a.lerp(b, float(k) / 8.0)
-		if q.distance_to(_spots[i]) < d0 - 0.05:
-			return false
-		for j in _spots.size():
-			if j != i and q.distance_to(_spots[j]) < QUIET_R and q.distance_to(_spots[j]) < a.distance_to(_spots[j]):
-				return false
-	return true
-
-
-## Spec 4: while a post is held, anyone else within its ring is turned away -- not a carrier, a reserved man, one the god holds or one in flight: a goal
-## inside the ring is moved out past it, one idle inside is walked out. A far-seeing man (`watch_far`) is turned from WATCH_SIGHT. A soldier at a post of
-## the town (POST or HOLD, not on a job) who stands inside is taken as the first step took the rest. Each is turned at most every HUSH_EVERY seconds.
-func _hush_step(delta: float) -> void:
-	_hush_clock += delta
-	var held := posts_held()
-	if held.is_empty():
-		return
-	# Only the people near a held post can be turned: ask the field for each ring's patch (its widest turn radius is the far-seer's), never every soldier and citizen.
-	var reach := maxf(QUIET_R + QUIET_MARGIN, Crowd.WATCH_SIGHT + 0.5)
-	var patches: Array[Rect2] = []
-	for i in held:
-		patches.append(Rect2(_spots[i] - Vector2(reach, reach), Vector2(reach, reach) * 2.0))
-	var near := {}
-	for e in crowd._field.in_rects(patches):
-		if e is Person and (crowd.soldiers.has(e) or crowd.citizens.has(e)):  # (the people of the crowd, not the rescue's or a shelter's)
-			near[e] = true
-	# A held man who is not near still loses his far sight (as it was when everyone was scanned).
-	for v: Variant in _men.keys():
-		if _alive(v):
-			(v as Person).watch_far = false
-	var rows: Array = []
-	for v: Variant in near.keys():
-		rows.append(v)
-	rows.sort_custom(func(x: Person, y: Person) -> bool:
-		if x.soldier != y.soldier:
-			return x.soldier
-		return x.get_instance_id() < y.get_instance_id())
-	for v: Variant in rows:
-		if not _alive(v):
-			continue
-		var p := v as Person
-		# A wisher or wish target who is out walking his day is turned away too (I9): the wish is his, not the ring.
-		if p.inside or p.mind in HUSH_SKIP or (reserved.has(p) and (p.soldier or p.mind != Person.Mind.CALM)) or _is_watchman(p):
-			continue
-		if _men.has(p):
-			continue
-		var r := maxf(QUIET_R + QUIET_MARGIN, Crowd.WATCH_SIGHT + 0.5) if p.watch_far else QUIET_R + QUIET_MARGIN  # turned on the ring's margin, so he is out before he can see
-		var i := _ring_of(p, held, r, Gap.HERE)
-		if i < 0 or _hush_clock - float(_turned.get(p, -INF)) < HUSH_EVERY:
-			continue
-		_turned[p] = _hush_clock
-		var used: Array[Vector2] = []
-		if p.soldier and (p.mind == Person.Mind.POST or p.mind == Person.Mind.HOLD) and p.corps == Person.Corps.NONE:
-			_move_soldier(p, i, used, false)
-			continue
-		var at := _out_spot(p.ground_pos, i, used, r + QUIET_MARGIN, false, p.ground_pos)  # a walker is turned back the way he came, even out through the gate
-		if at != Vector2.INF:
-			p.set_goal(at)
-
-
-## A post that stops being held (its warning stopped or its watchman set off) gives its men back: each moved soldier's `post` is restored and he goes
-## back to it (B2: Crowd.off_duty() would do nothing for a man on a post), each re-anchored citizen's anchor too.
-func _release_posts() -> void:
-	for i in _freed.size():
-		if _freed[i] or not _held_once[i] or (stars[i].rules != null and stars[i].at_post()):
-			continue
-		_freed[i] = true
-		var held := posts_held()
-		for p: Variant in _men.keys():
-			if int((_men[p] as Dictionary).post) == i:
-				var rec := _men[p] as Dictionary
-				var home := _home_ring(p, held)
-				if home >= 0:
-					rec.post = home  # his own post lies in a ring still held: he is let go with that one, never walked into it
-					continue
-				_give_back(p, rec)
-				_let_go(p, rec)
-				_men.erase(p)
-		for p: Variant in _folk.keys():
-			if int((_folk[p] as Dictionary).post) == i:
-				if _alive(p):
-					(p as Person).anchor = (_folk[p] as Dictionary).was
-				_folk.erase(p)
-
-
-## The held post whose ring (with its margin) holds the town post of soldier `p`, or the straight way home to it, else -1.
-func _home_ring(p: Variant, held: Array[int]) -> int:
-	if not _alive(p) or (p as Person).town_post == Vector2.INF:
-		return -1
-	var from := (p as Person).ground_pos
-	var home := (p as Person).town_post
-	for j in held:
-		for k in range(0, 13):  # his own post, or any step of the straight way home, in the ring
-			if from.lerp(home, float(k) / 12.0).distance_to(_spots[j]) < QUIET_R + QUIET_MARGIN + 0.5:
-				return j
-	return -1
-
-
-## A released man is no longer held by the director: his sight back (as a checker had it) and the wall loop may walk him on.
-func _let_go(p: Variant, rec: Dictionary) -> void:
-	if _alive(p):
-		(p as Person).watch_far = bool(rec.get("far", false))
-		(p as Person).post_held = false
-
-
-## One soldier given back: his own `post` again (so `post == town_post`: GateCheck and GuardJobs take him as before), and back to it.
-func _give_back(p: Variant, rec: Dictionary) -> void:
-	if not _alive(p) or not bool(rec.moved):
-		return
-	var s := p as Person
-	s.post = rec.was
-	if s.mind == Person.Mind.POST or s.mind == Person.Mind.HOLD:
-		s.back_to_post()
 
 
 ## The one star over the Main Gate's post (the middle post), the banners, and each live watchman's look-up (his own `_omen()`, quiet).
@@ -607,8 +391,8 @@ func why_not(key: String, at: Vector2) -> String:
 	if bell != "":
 		return bell
 	for w in stars:  # a spark that only lights a watchman: he runs burning (no cast that could stop a warning got here)
-		if w.rules != null and w.burn_why(key, at) != "":
-			return WarningDirector.BURN_BANNER
+		if w.rules != null and w.carrier_burn_why(key, at) != "":
+			return BURN_BANNER
 	return text
 
 
@@ -696,16 +480,10 @@ func report() -> Dictionary:
 
 
 func teardown() -> void:
-	for p: Variant in _men.keys():
-		var rec := _men[p] as Dictionary
-		_give_back(p, rec)
-		_let_go(p, rec)
-	_men.clear()
-	for p: Variant in _folk.keys():
-		if _alive(p):
-			(p as Person).anchor = (_folk[p] as Dictionary).was
-	_folk.clear()
-	_turned.clear()
+	if _alive(_keeper_held):
+		(_keeper_held as Person).stay_left = 0.0  # (no 999 s stay left behind)
+	_keeper_held = null
+	_rings.teardown()
 	if crowd != null:
 		crowd.wish_keepout = [] as Array[Vector3]
 	for w in stars:

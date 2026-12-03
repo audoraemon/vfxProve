@@ -384,6 +384,21 @@ static func caught_line(result: Dictionary) -> String:
 	return "Caught: %s. The night's main win stands." % why
 
 
+## One line per Civilization Trait the night carried (Civilization Traits §6), from `result.descend.traits`: "Name: gain · cost
+## (+N believers)", N the believers banked (the tier's multiplier applied, as a wish row's reward), left out when the bonus is 0 or the
+## night was not ascended (that bonus is lost). Empty for a night with none.
+static func trait_lines(result: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	var d: Dictionary = result.get("descend", {})
+	var ascended := bool(d.get("ascended", false))
+	for row in d.get("traits", []):
+		var line := "%s: %s · %s" % [row.get("name", ""), row.get("gain", ""), row.get("cost", "")]
+		if ascended and int(row.get("bonus", 0)) > 0:
+			line += " (+%d believers)" % int(row.bonus)
+		out.append(line)
+	return out
+
+
 ## A board night's lines under its rows (v0.11 M1, spec §6): the believers banked and the new total, the night, the tier's
 ## progress, and each best beaten. A test-mode night (god P1, ruling P11: `bank.test`) banks nothing: "Test mode: nothing banked",
 ## then each best beaten.
@@ -397,6 +412,7 @@ static func summary_lines(result: Dictionary) -> PackedStringArray:
 			out.append("New best: " + String(b))
 		return out
 	out.append("Believers +%d, %d now" % [int(bank.get("believers", d.get("earned", 0))), int(bank.get("total", 0))])
+	out.append_array(trait_lines(result))
 	out.append("Night %d" % int(bank.get("night", 0)))
 	if String(bank.get("progress", "")) != "":
 		out.append(String(bank.get("progress", "")))

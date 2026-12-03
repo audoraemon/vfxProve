@@ -45,6 +45,9 @@ const BOLT := Color("9fd0ff")
 const LIGHT := Color(0.7, 0.85, 1.0)
 const STORM_DIM := Color(0.04, 0.06, 0.14, 0.26)
 const RAIN := [Color(0.75, 0.82, 0.95, 0.8), Color(0.6, 0.7, 0.9, 0.7), Color(0.5, 0.6, 0.8, 0.5), Color(0.4, 0.5, 0.7, 0.3)]
+## The rain's look and sound, shared with the Civilization Traits' Thunderstorm (rain_spec, rain_look, dim_color).
+const RAIN_RATE := 700.0
+const RAIN_CUE := &"sky_rain"
 ## Fright of one bolt: radius, severity, seconds, sight, sound.
 const BOLT_FRIGHT := [1.0, 0.6, 3.0, 6.0, 12.0]
 
@@ -140,15 +143,30 @@ func _build() -> void:
 
 func _storm() -> void:
 	ctx.play(&"sky_clap", origin, -3.0)
-	_rain_voice = ctx.play(&"sky_rain", origin)
+	_rain_voice = ctx.play(RAIN_CUE, origin)
 	if not DominionParts.staged(self):
 		return
 	var centre := Iso.ground_to_screen(ctx.field.bounds.get_center())
-	_rain = FxParts.emitter(self, ctx.overhead, centre + Vector2(0, -200), PixelParticles.Shape.STREAK, RAIN, 700.0, lv_storm_time,
-		{"radius": 1100.0, "velocity": Vector2(-50, 340), "life": Vector2(0.7, 1.1), "size": Vector2(1, 3)})
-	_rain.z_index = 11
-	_rain.iso_squash = 0.55
+	_rain = FxParts.emitter(self, ctx.overhead, centre + Vector2(0, -200), PixelParticles.Shape.STREAK, RAIN, RAIN_RATE, lv_storm_time,
+		rain_spec())
+	rain_look(_rain)
 	ctx.shake.add_trauma(0.2)
+
+
+## The rain's particle spec (spread over the town, slanting down).
+static func rain_spec() -> Dictionary:
+	return {"radius": 1100.0, "velocity": Vector2(-50, 340), "life": Vector2(0.7, 1.1), "size": Vector2(1, 3)}
+
+
+## Give a rain emitter its layer order and its squash into the isometric view.
+static func rain_look(p: PixelParticles) -> void:
+	p.z_index = 11
+	p.iso_squash = 0.55
+
+
+## The storm's cold cast over the town at strength `a` (0..1), paled by a sheet-lightning `flicker` (0..1).
+static func dim_color(a: float, flicker := 0.0) -> Color:
+	return Color(STORM_DIM, STORM_DIM.a * a * (1.0 - flicker * 0.5))
 
 
 func _break() -> void:
@@ -341,5 +359,5 @@ class Dim extends Node2D:
 		var a := fx.darkness()
 		if a <= 0.0:
 			return
-		draw_rect(Rect2(-6000, -6000, 12000, 12000), Color(STORM_DIM, STORM_DIM.a * a * (1.0 - fx._flicker * 0.5)))
+		draw_rect(Rect2(-6000, -6000, 12000, 12000), TempestFx.dim_color(a, fx._flicker))
 

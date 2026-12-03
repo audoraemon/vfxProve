@@ -156,7 +156,8 @@ func _tend() -> void:
 	circle = kept
 
 
-## Fill the empty places with the nearest available clergy.
+## Fill the empty places with the nearest available clergy: calm, or a trait's cleric on its own duty who answers like a calm one
+## (Crowd.answers_rite(): Religious Night's preachers, Civilization Traits §5.3).
 func _recruit() -> void:
 	var free: Array[Vector2] = places.duplicate()
 	for e in circle:
@@ -166,7 +167,7 @@ func _recruit() -> void:
 	var pool: Array[Person] = []
 	for p in _crowd.citizens:
 		if is_instance_valid(p) and p.is_alive() and p.profile != null and CitizenProfile.is_clergy(p.profile.role) \
-				and not p.inside and p.mind in AVAILABLE and not _called(p):
+				and not p.inside and (p.mind in AVAILABLE or _crowd.answers_rite(p)) and not _called(p):
 			pool.append(p)
 	pool.sort_custom(func(a: Person, b: Person) -> bool:
 		return a.ground_pos.distance_squared_to(centre) < b.ground_pos.distance_squared_to(centre))

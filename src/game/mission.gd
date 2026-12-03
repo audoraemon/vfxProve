@@ -145,6 +145,11 @@ var board := false
 var descend: DescendState
 ## The seed the board night's wishes are drawn from (Descent.seed_for()): Game sets it, and an R restart keeps it.
 var wish_seed := 0
+## Civilization Traits on a board night (spec §4): "none" (today's night), "draw" (TraitBook.draw() with the night's seed, Game's),
+## or comma-separated trait ids to force (a test's, behaviour_check's --traits=). Only a night with a Descent at Tier 3+ carries any.
+var traits_mode := "none"
+## Defs to carry instead of traits_mode's (a test's own counting trait): still only on a Tier 3+ board night.
+var forced_trait_defs: Array[TraitDef] = []
 ## An Endless night (World Map + Conquer Progress): Game sets these before start(). `god_night` is any Endless night; `conquest` an
 ## ordinary one (not a rite, not a Hunt), which carries `carried` believers marked with `believer_seed`. All off: today's night, untouched.
 var god_night := false
@@ -524,6 +529,8 @@ func start(powers: PackedStringArray, seed_value: int) -> void:
 		wish_seed = Descent.seed_for(descend.night if descend != null else 0, _def.id)
 	# A board night (v0.11 M1): its wishes, its Tier 5 Gaze and its ascent, handed to each act's Rules in _build_act().
 	_descent = Descent.new().setup(_def, wish_seed) if has_descent(_def, on_board, god_night) else null
+	if _descent != null:
+		_descent.set_traits(_trait_defs())
 	_night = NightState.new() if _def.has_acts() else null
 	_cast_before = PackedStringArray()
 	if _night != null:
@@ -541,6 +548,10 @@ func start(powers: PackedStringArray, seed_value: int) -> void:
 	var town_people := City.current().citizens() + City.current().soldiers()
 	var people := int(wanted) if wanted != "" else town_people
 	var citizens := roundi(float(people) * float(City.current().citizens()) / float(town_people))
+	if _descent != null:
+		_crowd.traits = _descent.traits
+		for tr in _descent.traits:
+			tr.apply_profile(_crowd.profile)  # before the crowd is built: a trait may bend the profile
 	_crowd.climb_scale = RiteBook.climb_scale(_def.gifts)  # the Watchful Bell (god P3, MS §4); 1.0 for every def but a god's later night
 	_crowd.spawn(citizens, people - citizens)
 
@@ -565,6 +576,24 @@ func start(powers: PackedStringArray, seed_value: int) -> void:
 		_intro_left += PRAYERS_SECONDS
 	_sync_intro_hud()
 	_show_held_banners()
+
+
+## The night's trait defs (Civilization Traits §4) by `traits_mode`: none, the draw, or the ids forced. Never below Tier 3, and never on a
+## Lantern Hunt (the DEV tab's Hunt row keeps a Descent), whose card shows none either (MissionBoard.trait_defs(), ruling R19).
+func _trait_defs() -> Array[TraitDef]:
+	var out: Array[TraitDef] = []
+	if _descent == null or god_night or _descent.tier < TraitBook.TIER or HuntBook.has(_def.id) \
+			or (traits_mode == "none" and forced_trait_defs.is_empty()):
+		return out
+	if not forced_trait_defs.is_empty():
+		return forced_trait_defs
+	if traits_mode == "draw":
+		return TraitBook.draw(wish_seed, _descent.tier, _def.mission_tags, City.current())
+	for id in traits_mode.split(","):
+		var d := TraitBook.by_id(id.strip_edges())
+		if d != null:
+			out.append(d)
+	return out
 
 
 ## Remembrance's overlay (start() ran): the level in force, the picker, the toggle. No overlay outside Remembrance.
@@ -598,8 +627,11 @@ func set_memory_level(level: int) -> void:
 
 
 ## The look's rules (NightRules) once the director has appointed its people: nothing but at NIGHT. The wishes' people are kept out too.
+## Then the night's traits settle the town (Civilization Traits §5.2: a Curfew takes its people from those NightRules left out).
 func _apply_night_rules(seed_value: int) -> void:
 	NightRules.apply(_crowd, _town.look, _reserved(), seed_value, _director)
+	if _descent != null:
+		_descent.settle(_reserved(), _director)
 
 
 ## The people no night rule and no believer mark may take: the director's reserved and every wish's people.
@@ -1612,6 +1644,17 @@ func _pick(i: int) -> void:
 	_aim.pick(i)
 
 
+## The music's mood: the director's when it names one, else the first trait's that does.
+func _mood() -> StringName:
+	var mood: StringName = _rules.director.music_mood() if _rules.director != null else &""
+	if mood == &"" and _descent != null:
+		for tr in _descent.traits:
+			mood = tr.music_mood()
+			if mood != &"":
+				break
+	return mood
+
+
 func _process(delta: float) -> void:
 	if not started():
 		return
@@ -1625,7 +1668,7 @@ func _process(delta: float) -> void:
 			var panic := _crowd.panic_level() if _crowd != null else 0.0
 			_music_heat = Music.cool(_music_heat, Music.heat(1.0 - _rules.stability.total(), stage, panic), 0.5)
 			Music.set_intensity(_music_heat)
-			Music.set_mood(_rules.director.music_mood() if _rules.director != null else &"")
+			Music.set_mood(_mood())
 	_sync_intro_hud()
 	# A limit raised in the pause Options: a camera further out than it now allows steps back in on resume.
 	if _intro_left <= 0.0 and not _ending and _bf.camera.logical_zoom() < zoom_min() - 0.0005 and not _bench_zoomed:

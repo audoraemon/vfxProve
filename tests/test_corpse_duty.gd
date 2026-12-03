@@ -40,6 +40,8 @@ static func run(t) -> void:
 	_corps_pair_none(t)
 	_near_tie(t)
 	_doom_counted(t)
+	_pairs_as_before(t)
+	_doubled_beat(t)
 
 
 ## A town with the ledger on as Rules would leave it.
@@ -797,4 +799,71 @@ static func _near_tie(t) -> void:
 	var newer := _kill(made, at + Vector2(-1.0, 0.0))
 	var got := crowd.remains.near(at, 3.0)
 	t.check(got.size() == 2 and got[0] == older and got[1] == newer, "Remains.near(): a tie in distance goes to the older body")
+	_done(made)
+
+
+## The beats' men grouped by beat, as post_jobs grouped them before a beat could walk two pairs.
+static func _by_beat(crowd: Crowd) -> Array:
+	var by := {}
+	for e in crowd._beats:
+		if is_instance_valid(e[0]):
+			var men: Array = by.get(e[3], [])
+			men.append(e[0])
+			by[e[3]] = men
+	return by.values()
+
+
+## With one pair a beat (every night without a Curfew), corpse duty's pairs are the beats' own men in the beats' order, exactly as the
+## grouping by beat gave them: Aldermere's and the Capital's.
+static func _pairs_as_before(t) -> void:
+	var made := _world()
+	var crowd: Crowd = made[0]
+	var duty: CorpseDuty = crowd.guard_jobs.duties[CORPSE]
+	t.check(crowd._beats.size() == 20 and duty.beat_pairs() == _by_beat(crowd),
+		"Aldermere: corpse duty's %d pairs are the beats' own, in order" % duty.beat_pairs().size())
+	_done(made)
+	var b: Dictionary = CapPeople._build()
+	var cap: Crowd = b.crowd
+	var cap_duty: CorpseDuty = cap.guard_jobs.duties[CORPSE]
+	t.check(not cap._beats.is_empty() and cap_duty.beat_pairs() == _by_beat(cap),
+		"Capital: corpse duty's %d pairs are the beats' own, in order" % cap_duty.beat_pairs().size())
+	cap.clear()
+	(b.world as Node).free()
+	(b.town as Node).free()
+	City.use(&"aldermere")
+
+
+## A beat a Curfew doubles (Crowd.join_beat(): a second pair from the yard on the same beat) still takes bodies: each pair is its own,
+## and a body by each pair gives each pair its own job.
+static func _doubled_beat(t) -> void:
+	var made := _world()
+	var crowd: Crowd = made[0]
+	var first := _pair(crowd)
+	var k := first[0].beat_index
+	var second: Array[Person] = []
+	for s in crowd.soldiers:
+		if s.post_group == 0 and s.corps == Person.Corps.NONE and s.drill_face == Vector2.INF and second.size() < 2:
+			second.append(s)
+	var beat: Dictionary = City.current().street_beats()[k]
+	crowd.join_beat(second, k, int(beat.start) + (beat.points as Array).size() / 2)
+	for p in second:
+		p.ground_pos = p.post
+		p._goal = Vector2.INF
+		p._path = PackedVector2Array()
+		p._target = p.ground_pos
+	var duty: CorpseDuty = crowd.guard_jobs.duties[CORPSE]
+	var on_k := duty.beat_pairs().filter(func(men: Array) -> bool: return (men[0] as Person).beat_index == k)
+	t.check(on_k.size() == 2 and (on_k[0] as Array).size() == 2 and (on_k[0] as Array).has(first[0]) and (on_k[0] as Array).has(first[1])
+		and (on_k[1] as Array).size() == 2 and (on_k[1] as Array).has(second[0]) and (on_k[1] as Array).has(second[1]),
+		"a doubled beat gives corpse duty its two pairs")
+	var apart := first[0].ground_pos.distance_to(second[0].ground_pos)
+	var away := (first[0].ground_pos - second[0].ground_pos).normalized()
+	_kill(made, first[0].ground_pos + away * 2.0)
+	_kill(made, second[0].ground_pos - away * 2.0)
+	_run_for(crowd, 1.2)
+	var jobs := _live(crowd)
+	var by_first := jobs.filter(func(j: GuardJobs.Job) -> bool: return (j.data.pair as Array).has(first[0]))
+	var by_second := jobs.filter(func(j: GuardJobs.Job) -> bool: return (j.data.pair as Array).has(second[0]))
+	t.check(apart > 8.0 and jobs.size() == 2 and by_first.size() == 1 and by_second.size() == 1,
+		"a body by each pair of a doubled beat, %.1f apart: each pair takes one (%d jobs)" % [apart, jobs.size()])
 	_done(made)

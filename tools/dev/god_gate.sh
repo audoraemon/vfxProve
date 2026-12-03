@@ -2,9 +2,11 @@
 # The Tier 1 per-type gate over all 30 pairs (god T1R Task 7, rulings D5): each of the five Tier 1 missions x each of the six god types, the
 # type playing only its own two Tier 1 powers at level 1 (gate.sh --god=<type>:1). Prints every pair's gate, a 6 x 5 table of wins/median/idle,
 # and a last line `god_gate tier=1[ city=<id>] pass=K/N none_lost=M/P PASS|FAIL` (exit 1 on FAIL).
-# usage: bash tools/dev/god_gate.sh [--tier=1] [--city=<id>] [--only=<scenario>] [--board] [--jobs=N]   (from the project root; G= overrides Godot)
+# usage: bash tools/dev/god_gate.sh [--tier=1] [--city=<id>] [--only=<scenario>] [--type=<type>] [--board] [--jobs=N]   (from the project root; G= overrides Godot)
 #   --board            every pair plays the board version (gate.sh --board); The Warning always does
 #   --only=<scenario>  one mission only (its six pairs: pass=6/6 none_lost=1/1 on a clean run); a full run is 5 calls of this, each under 10 minutes
+#   --type=<type>      one god type only (CI runs the pairs side by side); the none check still rides on ruin's pair, so --type=ruin runs it and
+#                      any other type prints none_lost=0/0; the last line then reads `god_gate tier=1 type=<type> ...`
 #   --jobs=N           passed to gate.sh (its default is 6 runs at once; use 2 when another session runs Godot)
 # Binding in Aldermere (D5, D10): wins >= 2/3 (3/3 on the board) and idle <= 45 s on every pair; the median is printed, never judged. The Capital (--city=capital)
 # is reported: its table and line print, and the verdict is informational (Tier 1 in the Capital is dev-only), but PASS/FAIL is still honest.
@@ -21,12 +23,13 @@
 # The none check (doing nothing must lose 3/3) runs once per mission, on the first god type's pair (--with-none), since a none run casts nothing.
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
-TIER=1; CITY=""; ONLY=""; JOBS=""; BOARD=""; ONEPOWER=""
+TIER=1; CITY=""; ONLY=""; JOBS=""; BOARD=""; ONEPOWER=""; TYPE=""
 for a in "$@"; do case "$a" in
   --tier=*) TIER="${a#--tier=}";;
   --city=*) CITY="${a#--city=}";;
   --only=*) ONLY="${a#--only=}";;
   --jobs=*) JOBS="${a#--jobs=}";;
+  --type=*) TYPE="${a#--type=}";;
   --board) BOARD=1;;
   --one-power) ONEPOWER=1;;
   *) echo "god_gate.sh: unknown option $a" >&2; exit 2;;
@@ -40,6 +43,9 @@ if [ -n "$ONLY" ]; then
   case " $SCENARIOS " in *" $ONLY "*) SCENARIOS="$ONLY";; *) echo "god_gate.sh: --only=$ONLY is not one of: $SCENARIOS" >&2; exit 2;; esac
 fi
 FIRST=${TYPES%% *}
+if [ -n "$TYPE" ]; then
+  case " $TYPES " in *" $TYPE "*) TYPES="$TYPE";; *) echo "god_gate.sh: --type=$TYPE is not one of: $TYPES" >&2; exit 2;; esac
+fi
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
 POL="$HERE/routes/god_t$TIER"
@@ -114,5 +120,5 @@ for type in $TYPES; do
   for s in $SCENARIOS; do printf ' | %-16s' "$(cat "$T/cell.$s.$type")"; done; echo
 done
 verdict=PASS; [ "$allok" = 1 ] || verdict=FAIL
-echo "god_gate tier=$TIER${CITY:+ city=$CITY}${BOARD:+ board} pass=$pass/$total none_lost=$none_ok/$none_total $verdict"
+echo "god_gate tier=$TIER${CITY:+ city=$CITY}${TYPE:+ type=$TYPE}${BOARD:+ board} pass=$pass/$total none_lost=$none_ok/$none_total $verdict"
 [ "$verdict" = PASS ]

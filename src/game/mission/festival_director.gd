@@ -101,13 +101,7 @@ func _appoint_mayor() -> Person:
 ## The FESTIVAL_CROWD calm citizens nearest the square walk to a spot in it and stay.
 func _gather() -> void:
 	var c := Places.at(&"market_square")
-	var pool: Array[Person] = []
-	for p in crowd.citizens:
-		if WarningDirector._alive(p) and p.profile != null and not p.inside and not p.profile.role in SKIP_ROLES \
-				and p.mind in WarningDirector.RESUMABLE and not reserved.has(p):
-			pool.append(p)
-	pool.sort_custom(func(a: Person, b: Person) -> bool: return a.ground_pos.distance_squared_to(c) < b.ground_pos.distance_squared_to(c))
-	for p in pool.slice(0, crowd_size):
+	for p in gather_pool(crowd, reserved, c).slice(0, crowd_size):
 		goers.append(p)
 		_send(p, crowd._spot_near(c, Places.rect(&"market_square").size.x * 0.4))
 
@@ -133,6 +127,23 @@ func _may_break(_p: Person) -> bool:
 
 
 func _send(p: Person, at: Vector2) -> void:
+	send_to(p, at)
+
+
+## The calm lay citizens out of doors that no one holds (not in `reserved`, no responder, no Mayor, no child), nearest `c` first: who a
+## gathering at `c` may take. Shared with the Festival Night trait (Civilization Traits §5.1).
+static func gather_pool(crowd: Crowd, reserved: Array, c: Vector2) -> Array[Person]:
+	var pool: Array[Person] = []
+	for p in crowd.citizens:
+		if WarningDirector._alive(p) and p.profile != null and not p.inside and not p.profile.role in SKIP_ROLES \
+				and p.mind in WarningDirector.RESUMABLE and not reserved.has(p):
+			pool.append(p)
+	pool.sort_custom(func(a: Person, b: Person) -> bool: return a.ground_pos.distance_squared_to(c) < b.ground_pos.distance_squared_to(c))
+	return pool
+
+
+## `p` is calm, walks to `at` and stays there (the gathering's last word on him).
+static func send_to(p: Person, at: Vector2) -> void:
 	p.mind = Person.Mind.CALM
 	p.stay_left = 1000.0
 	p.last_place = RoutineManager.Place.LEISURE

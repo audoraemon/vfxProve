@@ -79,8 +79,9 @@ static func size_of(level: int, scale := 1.0) -> float:
 
 
 ## One witnessed cast of `look`, `size` (size_of(); HEARD x that for a sign only heard) times its weight. Returns what it added
-## to the value (0 for NONE; UNNATURAL knows at once, whatever its size, and returns the rise to 100).
-func sign(look: StringName, size := 1.0) -> float:
+## to the value (0 for NONE; UNNATURAL knows at once, whatever its size, and returns the rise to 100). `scale` (a Civilization
+## Trait's, Crowd._sign()) multiplies the rise after the size clamp, so x2 is never capped at SIZE_MAX; 0 adds nothing.
+func sign(look: StringName, size := 1.0, scale := 1.0) -> float:
 	if known or look == NONE:
 		return 0.0
 	if look == UNNATURAL:
@@ -96,10 +97,16 @@ func sign(look: StringName, size := 1.0) -> float:
 			same += 1
 		else:
 			others[e[0]] = true
-	var added: float = BASE[look] * (1 + same) * (1.0 + OTHER_LOOKS * others.size()) * wary * clampf(size, SIZE_MIN * HEARD, SIZE_MAX)
+	var added: float = BASE[look] * (1 + same) * (1.0 + OTHER_LOOKS * others.size()) * wary * clampf(size, SIZE_MIN * HEARD, SIZE_MAX) * scale
 	_memory.append([look, _clock])
 	_rise(added)
 	return added
+
+
+## Whether a sign of `look` would add to the value now, before any trait's scale (sign()'s own rules): the town does not know yet, and
+## the look is UNNATURAL or a natural look it weighs. Only reads.
+func counts(look: StringName) -> bool:
+	return not known and (look == UNNATURAL or (BASE.has(look) and wary > 0.0))
 
 
 ## A flat rise of `points` (x wary), with no memory entry. The town knows at KNOWN_AT.

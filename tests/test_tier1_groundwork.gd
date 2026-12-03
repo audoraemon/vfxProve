@@ -130,9 +130,9 @@ static func _tags(t) -> void:
 	t.check(Array(TierBook.board("warning").mission_tags) == [TierBook.UNAWARE_TAG],
 		"The Warning carries unaware_town, from its town's readiness")
 	var miras := TierBook.board("miras_house").mission_tags
-	t.check(not miras.has(TierBook.UNAWARE_TAG) and miras.has("spares_houses") and TierBook.board("festival").mission_tags.is_empty()
-		and TierBook.board("long_night").mission_tags.is_empty(),
-		"a raised town is not unaware: Mira's House keeps only its own tag; the Festival and The Long Night have none")
+	t.check(not miras.has(TierBook.UNAWARE_TAG) and miras.has("spares_houses") and Array(TierBook.board("festival").mission_tags) == ["gathers_square", "crowd_needed"]
+		and Array(TierBook.board("long_night").mission_tags) == ["gathers_square", "crowd_needed"],
+		"a raised town is not unaware: Mira's House keeps only its own tag; the Festival and The Long Night (its Act II may be the Festival) only the two trait tags")
 	t.check(not TierBook.MISSION_TAGS.has("warning"), "and no mission declares unaware_town itself")
 
 

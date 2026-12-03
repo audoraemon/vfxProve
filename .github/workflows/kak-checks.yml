@@ -5,6 +5,9 @@
 # Needs no secrets. Helpers: .github/scripts/kak_checks.sh. The run's Summary page has the tables.
 # Blocking: suite FAILs (other than frame-time checks), parse/compile errors, a part or shard that printed no result.
 # Report only: frame-time FAILs, outcome FLIPs and reference MISMATCHes (REFS_BLOCK "0"; set "1" to make a mismatch fail the run).
+# Gates (report only): god_gate.sh for the five Tier 1 missions and hunt_gate.sh for the five Hunts, each mission in two shards of three god
+#   types; a gate FAIL never fails the run (many pairs are known red), only a type that printed no verdict or a run that crashed / timed out.
+#   The gates queue behind the suite and references (20 jobs at once on the free runners).
 name: KAK checks
 
 on:
@@ -29,6 +32,7 @@ env:
   SUITE_PARTS: "24"  # 6 jobs x 4 parts at once (a runner has 4 cores)
   SUITE_JOBS: "6"
   REFS_SHARDS: "14"
+  GATE_SHARDS: "20"  # 10 missions x 2 halves of the six god types
 
 jobs:
   import:
@@ -124,15 +128,43 @@ jobs:
           path: out/
           retention-days: 14
 
+  gates:
+    needs: import
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        mission: [warning, tax, harvest, lamb, prayers, hide_faithful, silence_witness, expel_inquisitor, break_hunt, face_halcyon]
+        half: [a, b]
+    steps:
+      - uses: actions/checkout@v4
+      - *godot
+      - uses: actions/cache/restore@v4
+        with:
+          path: .godot
+          key: ${{ needs.import.outputs.key }}
+          fail-on-cache-miss: true
+      - name: Gate ${{ matrix.mission }} (types ${{ matrix.half == 'a' && 'ruin death veil' || 'passage decree dominion' }}, report only)
+        run: bash .github/scripts/kak_checks.sh gates ${{ matrix.mission }} ${{ matrix.half }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gate-${{ matrix.mission }}-${{ matrix.half }}
+          path: out/
+          retention-days: 14
+
   report:
-    needs: [suite, refs]
+    needs: [suite, refs, gates]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: .github
+          sparse-checkout: |
+            .github
+            tools/dev
       - uses: actions/download-artifact@v4
         with:
           path: results

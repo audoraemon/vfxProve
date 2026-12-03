@@ -48,6 +48,8 @@ const BEAT_LEG_LIMIT := 20.0
 ## How near his post a beat man counts as arrived though his goal is still set (a post on ground's edge is a jitter, not a reach).
 const BEAT_ARRIVED := 0.3
 const BEAT_FIRST_PAUSE := 0.35
+## How far either side of a street's centre line the two men of a pair that joins a beat walk (join_beat()).
+const BEAT_SIDE := 0.35
 const LOOP_PAUSE := 2.0
 ## How many waypoints ahead a city's faced gate (CityDef.gate_outward()) looks for itself on a waiting person's path.
 const GATE_AHEAD := 24
@@ -162,6 +164,8 @@ var _keeper_sent := false
 var evac: EvacuationManager
 ## Fires and the citizens fighting them (v0.04 P1); made by setup().
 var fires: FireManager
+## The night's Civilization Traits (Mission sets it; Descent owns them): they scale a sign, a fire, and hear its events.
+var traits: Array[CivTrait] = []
 ## The street piles a fallen building drops (soldier jobs).
 var piles: PileManager
 ## Which ordinary guards are away on a job (fires; piles later), and the hooks by which a mission's director claims soldiers.
@@ -957,24 +961,59 @@ func _start_loops() -> void:
 		for m in 2:
 			if i < soldiers.size():
 				var off: Vector2 = soldiers[i].post - (beats[k].post as Vector2)
-				var points: Array[Vector2] = []
-				var raw := Rect2(beats[k].points[0], Vector2.ZERO)
-				for g: Vector2 in beats[k].points:
-					raw = raw.expand(g)
-				for g: Vector2 in beats[k].points:
-					var at := g + off
-					if raw.size.y >= raw.size.x:
-						at.y = clampf(at.y, raw.position.y, raw.end.y)
-					else:
-						at.x = clampf(at.x, raw.position.x, raw.end.x)
-					var w := _grid.nearest_walkable(at)
-					points.append(w if w != Vector2.INF else at)
+				var points := _beat_points(beats[k], off)
 				soldiers[i].beat_index = k
 				_beats.append([soldiers[i], points, int(beats[k].start), k, -1.0, _clock, BEAT_FIRST_PAUSE * k, -1])
 				i += 1
 		if _beats.size() - first == 2:
 			_beats[first][7] = first + 1
 			_beats[first + 1][7] = first
+
+
+## One man's points on street beat `beat` (a CityDef.street_beats() entry): the beat's own, moved by `off` and kept between the beat's
+## ends along its street, each snapped to open ground.
+func _beat_points(beat: Dictionary, off: Vector2) -> Array[Vector2]:
+	var points: Array[Vector2] = []
+	var raw := Rect2(beat.points[0], Vector2.ZERO)
+	for g: Vector2 in beat.points:
+		raw = raw.expand(g)
+	for g: Vector2 in beat.points:
+		var at := g + off
+		if raw.size.y >= raw.size.x:
+			at.y = clampf(at.y, raw.position.y, raw.end.y)
+		else:
+			at.x = clampf(at.x, raw.position.x, raw.end.x)
+		var w := _grid.nearest_walkable(at)
+		points.append(w if w != Vector2.INF else at)
+	return points
+
+
+## A pair more on street beat `k` (CityDef.street_beats()), from point `start` of its loop, one man either side of the street (BEAT_SIDE):
+## a town that doubles its patrols (Civilization Traits §5.2, Curfew) sends them from the barracks yard. They join the patrol group (post
+## group 3), are posted at `start` and walk on as the beat's own pair does (_walk_loops()), each waiting for the other. Nothing for a beat
+## the city lacks.
+func join_beat(pair: Array[Person], k: int, start: int) -> void:
+	var beats := City.current().street_beats()
+	if k < 0 or k >= beats.size():
+		return
+	var raw := Rect2(beats[k].points[0], Vector2.ZERO)
+	for g: Vector2 in beats[k].points:
+		raw = raw.expand(g)
+	var across := Vector2(BEAT_SIDE, 0.0) if raw.size.y >= raw.size.x else Vector2(0.0, BEAT_SIDE)
+	var first := _beats.size()
+	for m in pair.size():
+		var p := pair[m]
+		var points := _beat_points(beats[k], across * (-1.0 if m % 2 == 0 else 1.0))
+		var at := posmod(start, points.size())
+		p.post_group = 3
+		p.beat_index = k
+		p.post = points[at]
+		p.town_post = p.post
+		p.send_to_post(p.post)
+		_beats.append([p, points, at, k, -1.0, _clock, BEAT_FIRST_PAUSE * k, -1])
+	if _beats.size() - first == 2:
+		_beats[first][7] = first + 1
+		_beats[first + 1][7] = first
 
 
 ## Which street beat `p` walks (its index in CityDef.street_beats()), or -1.
@@ -1747,7 +1786,8 @@ func sign_witness(points: Array[Vector2], sight: float, clear := 0.0, scaled := 
 	if is_hushed():
 		return null
 	var best: Person = null
-	var best_d := sight * (sight_scale if scaled else 1.0)
+	var base := sight * (sight_scale if scaled else 1.0)
+	var best_d := INF
 	for group: Array[Person] in [citizens, soldiers]:
 		for p in group:
 			if not is_instance_valid(p) or not p.is_alive() or p.inside or p.is_asleep():
@@ -1755,7 +1795,9 @@ func sign_witness(points: Array[Vector2], sight: float, clear := 0.0, scaled := 
 			var near := INF
 			for point in points:
 				near = minf(near, p.ground_pos.distance_to(point))
-			if near >= clear and near <= best_d:
+			# A trait's far watcher (Person.watch_sight) sees a cast, never a mere noise, from his own reach when that is farther.
+			var reach := maxf(base, p.watch_sight * sight_scale) if scaled and p.watch_far and p.watch_sight > 0.0 else base
+			if near >= clear and near <= reach and near <= best_d:
 				best = p
 				best_d = near
 	return best
@@ -1772,13 +1814,39 @@ func _sign(points: Array[Vector2], sight: float, look: StringName, clear := 0.0,
 		heard = true
 	if witness == null:
 		return
+	var scale := 1.0
+	for tr in traits:
+		scale *= tr.sign_scale(witness, points, look, heard)
+	if scale == 0.0:
+		# A trait lets this sign pass: nothing added, nothing remembered, nothing said. Only a trait whose own 0 silenced a sign the town
+		# would have counted is told, with 0 added: that is its own act (ruling R18a, Thunderstorm's gain). No other trait counts it.
+		if suspicion.counts(Suspicion.NOISE if heard and look == Suspicion.UNNATURAL else look):
+			for tr in traits:
+				if tr.sign_scale(witness, points, look, heard) == 0.0:
+					tr.on_sign(witness, points, look, heard, 0.0)
+		return
 	var before := suspicion.state()
+	var cast_look := look
+	var added := 0.0
 	if heard:
 		look = Suspicion.NOISE if look == Suspicion.UNNATURAL else look
-		suspicion.sign(look, size * Suspicion.HEARD)
+		added = suspicion.sign(look, size * Suspicion.HEARD, scale)
 	else:
-		suspicion.sign(look, size)
+		added = suspicion.sign(look, size, scale)
+	if added > 0.0:
+		# Each trait counts what this sign did (CivTrait.on_sign(), ruling R18); a sign that added nothing here counts for none.
+		for tr in traits:
+			tr.on_sign(witness, points, cast_look, heard, added)
 	sign_seen.emit(witness, look, before, suspicion.state())
+
+
+## Whether a trait's person on his own duty answers the Banishing Rite's call as a calm cleric would (CivTrait.answers_rite(): Religious
+## Night's preachers, Civilization Traits §5.3). False with no traits.
+func answers_rite(p: Person) -> bool:
+	for tr in traits:
+		if tr.answers_rite(p):
+			return true
+	return false
 
 
 ## The witness of a sign says what the town thinks: a tag over his head for THOUGHT_SECONDS (the newest replaces the last), and a
@@ -2962,7 +3030,8 @@ static func day_witness() -> float:
 func witness_reach(p: Person, day := false, at := Vector2.INF) -> float:
 	var scale := sight_scale if at == Vector2.INF else sight_scale_at(p.ground_pos, at)
 	var plain := DOOM_WITNESS * (NightRules.DAY_SIGHT if day else scale)
-	return maxf(WATCH_SIGHT * scale, plain) if p.watch_far else plain
+	var far := p.watch_sight if p.watch_sight > 0.0 else WATCH_SIGHT  # (a trait's worker looks farther than a sweep man)
+	return maxf(far * scale, plain) if p.watch_far else plain
 
 
 ## Whether the segment `a`-`b` crosses a live cordon's rope (false at once with none live): a lure through it fails.

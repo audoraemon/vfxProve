@@ -179,12 +179,26 @@ static func _scenario_files(t) -> void:
 	var forced := FeudDirector.forced_layout == 1
 	GodT2.force_layout("feud", -1)
 	t.check(forced and FeudDirector.forced_layout == -1, "force_layout sets the scenario's director's forced_layout")
-	var stubs := true
-	for scenario: String in ["feud", "mask", "usurper", "trial"]:
-		stubs = stubs and (GodT2.FILES[scenario] as GDScript).call("one_power_targets", null, {}).is_empty() 			and GodT2.state(scenario, null, {}) == "" and GodT2.filled(scenario).is_empty()
-	t.check(stubs, "the four new scenarios' stubs fill nothing and aim at nothing")
+	# Holds before and after a mission task fills its file: a stub (FILLED empty) is allowed; a filled scenario aims somewhere and its state
+	# prints casts= (R10), read off a real world with a cast on the books.
+	var filled_ok := true
+	for scenario: String in GodT2.SCENARIOS:
+		if GodT2.filled(scenario).is_empty():
+			continue
+		var defs := {"omens": MissionBook.three_omens, "feud": MissionBook.feud, "mask": MissionBook.mask, "usurper": MissionBook.usurper, "trial": MissionBook.trial}
+		var w := ClarityKit.world((defs[scenario] as Callable).call())
+		var ctx := {"d": w.d, "crowd": w.crowd, "rules": w.rules, "slots": {}, "memo": {"casts": 1}}
+		var aims: Array = (GodT2.FILES[scenario] as GDScript).call("one_power_targets", null, ctx)
+		filled_ok = filled_ok and not aims.is_empty() and GodT2.state(scenario, null, ctx).contains("casts=")
+		ClarityKit.done(w)
+	t.check(filled_ok, "every filled scenario has one_power_targets and a state() with casts= (R10)")
+	# S4: the shell's parse of SCENARIOS (wrapped lines too) must find them all.
+	var src := FileAccess.get_file_as_string("res://tools/dev/routes/god_t2.gd").replace("\r", "").replace("\n", " ")
+	var rx := RegEx.create_from_string(r"const SCENARIOS := \[([^\]]*)\]")
+	var m := rx.search(src)
+	t.check(m != null and m.get_string(1).count('"') == GodT2.SCENARIOS.size() * 2 and GodT2.SCENARIOS.size() >= 5, "the SCENARIOS line parses to every scenario")
 	var gg := FileAccess.get_file_as_string("res://tools/dev/god_gate.sh")
-	t.check(gg.contains("god_t2.gd") and gg.contains("--layout=$LAYOUT") and gg.contains("--look=night") and gg.contains("TIER=2;;"), "god_gate reads the Tier 2 scenarios (implying --tier=2, S4) and passes --layout and --look=night")
+	t.check(gg.contains("god_t2.gd") and gg.contains("--layout=$LAYOUT") and gg.contains("--look=night") and gg.contains("TIER=2;;") and gg.contains("const SCENARIOS :="), "god_gate reads the Tier 2 scenarios (implying --tier=2, S4) and passes --layout and --look=night")
 	var gate := FileAccess.get_file_as_string("res://tools/dev/gate.sh")
 	t.check(gate.contains("--look=night)"), "gate.sh passes --look=night through")
 

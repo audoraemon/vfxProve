@@ -40,8 +40,7 @@ for a in "$@"; do case "$a" in
   *) echo "god_gate.sh: unknown option $a" >&2; exit 2;;
 esac; done
 # S4: stage.sh runs `god_gate.sh --only=<s>` with no --tier. A scenario named in god_t2.gd's SCENARIOS is a Tier 2 mission: --tier=2 is implied.
-T2SCEN=$(grep -a '^const SCENARIOS' "$HERE/routes/god_t2.gd" | grep -a -o '"[a-z_]*"' | tr -d '"' | tr '
-' ' ')
+T2SCEN=$(tr '\n' ' ' < "$HERE/routes/god_t2.gd" | grep -a -o 'const SCENARIOS := \[[^]]*\]' | grep -a -o '"[a-z_]*"' | tr -d '"' | tr '\n' ' ')
 if [ -z "$TIER" ]; then
   TIER=1
   [ -n "$ONLY" ] && case " $T2SCEN " in *" $ONLY "*) TIER=2;; esac

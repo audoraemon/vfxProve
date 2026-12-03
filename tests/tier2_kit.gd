@@ -39,3 +39,15 @@ static func run(s: Dictionary, seconds: float, tick := Callable()) -> void:
 				(fx as FxTimeline)._process(DT)
 		if tick.is_valid():
 			tick.call(DT)
+
+
+## run() with the people walking too (Crowd.step_people(), as the game's ticker does): the crowds, priests and townsfolk move. The frame count
+## the people's LOD staggers by runs on as the engine's would (Person.frame_no; the test runner never advances frames, and a calm person off
+## the stagger would bank every skipped second and leap across the map the moment a duty wakes him). `tick` runs after each step, as in run().
+static func walk(s: Dictionary, seconds: float, tick := Callable()) -> void:
+	var crowd: Crowd = s.crowd
+	run(s, seconds, func(dt: float) -> void:
+		Person.frame_no = maxi(Person.frame_no, 0) + 1
+		crowd.step_people(dt)
+		if tick.is_valid():
+			tick.call(dt))

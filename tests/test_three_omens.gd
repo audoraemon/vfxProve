@@ -36,16 +36,6 @@ static func _world(layout := 0) -> Dictionary:
 	return ClarityKit.world(MissionBook.three_omens(), null, func(d: MissionDirector, _r: Rules) -> void: (d as OmensDirector).variety = v)
 
 
-## Tier2Kit.run() with the people walking too (Crowd.step_people(), as the game's ticker does): the crowds, priests and townsfolk move. The
-## frame count the people's LOD staggers by runs on as the engine's would (Person.frame_no; the test runner never advances frames, and a calm
-## person off the stagger would bank every skipped second and leap across the map the moment a duty wakes him). run() sets it back.
-static func _run(s: Dictionary, seconds: float) -> void:
-	var crowd: Crowd = s.crowd
-	Tier2Kit.run(s, seconds, func(dt: float) -> void:
-		Person.frame_no = maxi(Person.frame_no, 0) + 1
-		crowd.step_people(dt))
-
-
 static func _d(s: Dictionary) -> OmensDirector:
 	return s.d as OmensDirector
 
@@ -214,7 +204,7 @@ static func _doom_priest(t) -> void:
 	var d := _d(s)
 	var priest := d.priests[1][0] as Person
 	Tier2Kit.cast(s, "doom", priest.ground_pos)
-	_run(s, 2.0)
+	Tier2Kit.walk(s, 2.0)
 	t.check(not priest.is_alive() and d.ledger.kind_of(1) == &"death", "Doom on a crowd's priest: its crowd believes DEATH (%s)" % d.ledger.kind_of(1))
 	t.check(d.ledger.kind_of(0) == &"" and d.ledger.kind_of(2) == &"", "and only that crowd")
 	var labels := Kit.labels(d)
@@ -232,7 +222,7 @@ static func _doom_beside(t) -> void:
 		return
 	var priest := d.priests[0][0] as Person
 	Tier2Kit.cast(s, "doom", m.ground_pos)
-	_run(s, 1.0)
+	Tier2Kit.walk(s, 1.0)
 	var seen := 0
 	for e in d.witness_log.events():
 		if e.kind == &"death":
@@ -244,7 +234,7 @@ static func _doom_beside(t) -> void:
 	for g in d.tags():
 		ring = ring or (g.who == priest and g.ring >= 0.0 and g.label.begins_with("PRIEST"))
 	t.check(ring, "his tag shows the explanation's ring (F5)")
-	_run(s, OmensDirector.EXPLAIN_SECONDS)
+	Tier2Kit.walk(s, OmensDirector.EXPLAIN_SECONDS)
 	t.check(d.ledger.kind_of(0) == &"" and d.explain_left(0) == 0.0 and not d.explaining(0), "Doom beside a free priest: explained after 5 s, no belief")
 	t.check((s.banners as Array).has(OmensDirector.EXPLAINED_BANNER), "the explanation is bannered")
 	ClarityKit.done(s)
@@ -258,13 +248,13 @@ static func _slept(t) -> void:
 		var m := _doom_target(s, 0)
 		var priest := d.priests[0][0] as Person
 		Tier2Kit.cast(s, "doom", m.ground_pos)
-		_run(s, 2.0)
+		Tier2Kit.walk(s, 2.0)
 		var pending := d.explain_left(0) > 0.0
 		if real:
 			Tier2Kit.cast(s, "slumber", priest.ground_pos)
 		else:
 			priest.sleep(10.0)
-		_run(s, 1.0)
+		Tier2Kit.walk(s, 1.0)
 		if real:
 			t.check(pending and d.ledger.kind_of(0) == &"trance", "a real Slumber on the explaining priest: TRANCE replaces the pending sign (%s)" % d.ledger.kind_of(0))
 		else:
@@ -280,12 +270,12 @@ static func _held_no_plate(t) -> void:
 	_believe(d, 2, &"death")
 	var m := _doom_target(s, 0)
 	Tier2Kit.cast(s, "doom", m.ground_pos)
-	_run(s, 1.0)
+	Tier2Kit.walk(s, 1.0)
 	var ring := false
 	for g in d.tags():
 		ring = ring or g.ring >= 0.0
 	t.check(d.explain_left(0) > 0.0 and not d.explaining(0) and not ring, "a held kind: the priest's timer runs, but no plate and no ring")
-	_run(s, OmensDirector.EXPLAIN_SECONDS)
+	Tier2Kit.walk(s, OmensDirector.EXPLAIN_SECONDS)
 	t.check(d.ledger.kind_of(0) == &"" and not (s.banners as Array).has(OmensDirector.EXPLAINED_BANNER), "and no explanation banner")
 	ClarityKit.done(s)
 
@@ -304,7 +294,7 @@ static func _replaced_once(t) -> void:
 	var crowd: Crowd = s.crowd
 	var first := d.priests[0][0] as Person
 	crowd._field.kill(first, &"doom")
-	_run(s, 1.0)
+	Tier2Kit.walk(s, 1.0)
 	var rep := _coming(d, 0)
 	t.check(rep != null and (d.priests[0] as Array).size() == 1 and not (d.priests[0] as Array).has(first), "a dead priest is replaced once")
 	t.check(not d.strip_rows().is_empty(), "the strip counts down the new priest")
@@ -315,7 +305,7 @@ static func _replaced_once(t) -> void:
 	var came_out := Vector2.INF
 	var arrived := -1.0
 	for k in 900:
-		_run(s, Tier2Kit.DT)
+		Tier2Kit.walk(s, Tier2Kit.DT)
 		if came_out == Vector2.INF and not rep.inside:
 			came_out = rep.ground_pos
 		if not d.is_coming(rep):
@@ -325,7 +315,7 @@ static func _replaced_once(t) -> void:
 	t.check(arrived >= 25.0 and arrived <= 45.0 and rep.ground_pos.distance_to(d.spots[0]) <= OmensDirector.CIRCLE,
 		"and walks to the crowd in about 30-40 s (%.1f s)" % arrived)
 	crowd._field.kill(rep, &"doom")
-	_run(s, 45.0)
+	Tier2Kit.walk(s, 45.0)
 	var living := 0
 	for v: Variant in d.priests[0]:
 		living += 1 if _alive(v) else 0
@@ -345,7 +335,7 @@ static func _toll(t) -> void:
 	crowd._field.kill(d.priests[0][0] as Person, &"doom")
 	var rep: Person = null
 	for k in 900:
-		_run(s, Tier2Kit.DT)
+		Tier2Kit.walk(s, Tier2Kit.DT)
 		rep = _coming(d, 0)
 		if rep != null and not rep.inside and rep.ground_pos.distance_to(d.spots[0]) > 1.5:
 			break
@@ -359,7 +349,7 @@ static func _toll(t) -> void:
 	t.check(lw.stage == LanternWatch.Stage.ASLEEP and is_equal_approx((s.rules as Rules).clock_rate, 1.0) and not lw.light.on,
 		"the Lantern's stage is unchanged")
 	lw.on_toll()
-	_run(s, 20.0)
+	Tier2Kit.walk(s, 20.0)
 	var most := 0
 	var settled := true
 	for i in 3:
@@ -380,7 +370,7 @@ static func _regather(t) -> void:
 		if killed < 9:
 			crowd._field.kill(v as Person, &"doom")
 			killed += 1
-	_run(s, 30.0)
+	Tier2Kit.walk(s, 30.0)
 	var near := 0
 	for v: Variant in d.crowds[0]:
 		if _alive(v) and (v as Person).ground_pos.distance_to(d.spots[0]) <= 2.0:
@@ -419,9 +409,9 @@ static func _win_first(t) -> void:
 static func _do_nothing(t) -> void:
 	var s := _world(0)
 	var r: Rules = s.rules
-	_run(s, OmensDirector.SERMON_END - 1.0)
+	Tier2Kit.walk(s, OmensDirector.SERMON_END - 1.0)
 	t.check(not r.finished, "nothing ends before the sermon")
-	_run(s, 2.0)
+	Tier2Kit.walk(s, 2.0)
 	t.check(r.finished and not r.won and r.over_reason == "sermon", "doing nothing: lost at 240 s with reason sermon (%s)" % r.over_reason)
 	ClarityKit.done(s)
 
@@ -596,7 +586,7 @@ static func _read_only(t) -> void:
 	var m := _doom_target(s, 0)
 	Tier2Kit.cast(s, "doom", m.ground_pos)
 	crowd._field.kill(d.priests[1][0] as Person, &"doom")
-	_run(s, 1.0)
+	Tier2Kit.walk(s, 1.0)
 	ClarityKit.assert_read_only(t, s, "the Three Omens, WitnessLog attached")
 	var before := ClarityKit.snapshot(s)
 	var log_before := d.witness_log.events().size()

@@ -13,9 +13,12 @@
 # Markers (Tier 1 rework G3): each policy file tools/dev/routes/god_t1/<s>.gd may say `const BOARD := true` (that mission's pairs play the
 # board version, judged at wins 3/3, the W-R5 bar, and the idle limit is the default 45) and `const IDLE_MAX := {"death": 60}` (a per-type
 # idle allowance in seconds, read only off the board). The Warning always plays its board.
-# Tier 2 (--tier=2, preflight S17): the one mission is omens, each pair plays `--god=<type>:2 --wins=3` (the Tier 1 + 2 keys; policies in
+# Tier 2 (--tier=2, preflight S17): the missions are god_t2.gd's SCENARIOS (omens, feud, mask, usurper, trial), each pair plays `--god=<type>:2 --wins=3` (the Tier 1 + 2 keys; policies in
 # routes/god_t2), and a pair passes when its gate passes (wins 3/3, idle <= 45 s). The median is printed, never judged (the user 2026-12-03:
 # the fast pace is fine; the 180-240 s bar of preflight S17 is dropped). The line reads `god_gate tier=2 pass=K/N none_lost=M/P PASS|FAIL`.
+#   --layout=<i>       (Tier 2 only) every gate.sh call plays the mission's LAYOUTS[i], not the seed's draw
+#   --look=night       (Tier 2 only) every gate.sh call plays the night look; the last line then carries ` look=night`
+#   --only=<scenario>  with no --tier, a Tier 2 scenario (omens, feud, mask, usurper, trial: god_t2.gd's SCENARIOS) implies --tier=2 (S4: stage.sh)
 #   --one-power        (Tier 2 only, preflight B6) for each type and each key of GodTree.keys_for(type, 2), one gate with --only-power=<key> (the bot casts
 #                      that key alone). A pair passes only when all three play runs printed a result line with won=false (a crash, a missing line or a
 #                      refusal is a FAIL, not a loss; gate.sh's own verdict, its idle in particular, is ignored). Last line:
@@ -23,21 +26,31 @@
 # The none check (doing nothing must lose 3/3) runs once per mission, on the first god type's pair (--with-none), since a none run casts nothing.
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
-TIER=1; CITY=""; ONLY=""; JOBS=""; BOARD=""; ONEPOWER=""; TYPE=""
+TIER=""; CITY=""; ONLY=""; JOBS=""; BOARD=""; ONEPOWER=""; TYPE=""; LAYOUT=""; LOOK=""
 for a in "$@"; do case "$a" in
   --tier=*) TIER="${a#--tier=}";;
   --city=*) CITY="${a#--city=}";;
   --only=*) ONLY="${a#--only=}";;
   --jobs=*) JOBS="${a#--jobs=}";;
   --type=*) TYPE="${a#--type=}";;
+  --layout=*) LAYOUT="${a#--layout=}";;
+  --look=night) LOOK=night;;
   --board) BOARD=1;;
   --one-power) ONEPOWER=1;;
   *) echo "god_gate.sh: unknown option $a" >&2; exit 2;;
 esac; done
+# S4: stage.sh runs `god_gate.sh --only=<s>` with no --tier. A scenario named in god_t2.gd's SCENARIOS is a Tier 2 mission: --tier=2 is implied.
+T2SCEN=$(grep -a '^const SCENARIOS' "$HERE/routes/god_t2.gd" | grep -a -o '"[a-z_]*"' | tr -d '"' | tr '
+' ' ')
+if [ -z "$TIER" ]; then
+  TIER=1
+  [ -n "$ONLY" ] && case " $T2SCEN " in *" $ONLY "*) TIER=2;; esac
+fi
 case "$TIER" in 1|2) ;; *) echo "god_gate.sh: only --tier=1 and --tier=2 are built" >&2; exit 2;; esac
 [ -n "$ONEPOWER" ] && [ "$TIER" != 2 ] && { echo "god_gate.sh: --one-power is a --tier=2 mode" >&2; exit 2; }
 SCENARIOS="warning tax harvest lamb prayers"
-[ "$TIER" = 2 ] && SCENARIOS="omens"
+[ "$TIER" = 2 ] && SCENARIOS="${T2SCEN% }"
+[ "$TIER" != 2 ] && [ -n "$LAYOUT$LOOK" ] && { echo "god_gate.sh: --layout and --look=night are --tier=2 options" >&2; exit 2; }
 TYPES="ruin death veil passage decree dominion"
 if [ -n "$ONLY" ]; then
   case " $SCENARIOS " in *" $ONLY "*) SCENARIOS="$ONLY";; *) echo "god_gate.sh: --only=$ONLY is not one of: $SCENARIOS" >&2; exit 2;; esac
@@ -63,6 +76,8 @@ if [ -n "$ONEPOWER" ]; then
         args=("$s" "--god=$type:2" "--only-power=$key")
         [ -n "$CITY" ] && args+=("--city=$CITY")
         [ -n "$JOBS" ] && args+=("--jobs=$JOBS")
+        [ -n "$LAYOUT" ] && args+=("--layout=$LAYOUT")
+        [ -n "$LOOK" ] && args+=("--look=night")
         bash "$HERE/gate.sh" "${args[@]}" > "$T/out" 2> "$T/err"
         cat "$T/out"; cat "$T/err" >&2
         # Lost = three play lines, every one with a printed result: won=false (a missing line prints won=?, a refusal prints none: both FAIL).
@@ -76,8 +91,9 @@ if [ -n "$ONEPOWER" ]; then
       done
     done < "$T/keys"
   done
-  verdict=PASS; { [ "$lost" = "$total" ] && [ "$total" = 24 ]; } || verdict=FAIL
-  echo "god_gate tier=2 one_power_lost=$lost/$total${dead:+ uncastable_alone=$(echo $dead | tr ' ' ',')} $verdict"
+  verdict=PASS; want=$((24 * $(echo $SCENARIOS | wc -w)))
+  { [ "$lost" = "$total" ] && [ "$total" = "$want" ]; } || verdict=FAIL
+  echo "god_gate tier=2 one_power_lost=$lost/$total${LOOK:+ look=night}${dead:+ uncastable_alone=$(echo $dead | tr ' ' ',')} $verdict"
   [ "$verdict" = PASS ]
   exit
 fi
@@ -91,6 +107,8 @@ for s in $SCENARIOS; do
     [ "$TIER" = 2 ] && args+=("--wins=3")
     [ -n "$CITY" ] && args+=("--city=$CITY")
     [ -n "$JOBS" ] && args+=("--jobs=$JOBS")
+    [ -n "$LAYOUT" ] && args+=("--layout=$LAYOUT")
+    [ -n "$LOOK" ] && args+=("--look=night")
     [ "$type" = "$FIRST" ] && args+=("--with-none")
     # A per-type idle allowance (the user's no-wait limit, 60 s at most) is the policy file's IDLE_MAX, off the board only: Prayers x Death (D34),
     # Prayers x Passage (D40) and Lamb x Death (D46). Every other pair, and every board pair, keeps the default 45 s.
@@ -120,5 +138,5 @@ for type in $TYPES; do
   for s in $SCENARIOS; do printf ' | %-16s' "$(cat "$T/cell.$s.$type")"; done; echo
 done
 verdict=PASS; [ "$allok" = 1 ] || verdict=FAIL
-echo "god_gate tier=$TIER${CITY:+ city=$CITY}${TYPE:+ type=$TYPE}${BOARD:+ board} pass=$pass/$total none_lost=$none_ok/$none_total $verdict"
+echo "god_gate tier=$TIER${CITY:+ city=$CITY}${TYPE:+ type=$TYPE}${BOARD:+ board}${LOOK:+ look=night} pass=$pass/$total none_lost=$none_ok/$none_total $verdict"
 [ "$verdict" = PASS ]

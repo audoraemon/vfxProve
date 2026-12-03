@@ -4,6 +4,7 @@ extends RefCounted
 
 const GodT1 := preload("res://tools/dev/routes/god_t1.gd")
 const GodT2 := preload("res://tools/dev/routes/god_t2.gd")
+const ClarityKit := preload("res://tests/clarity_kit.gd")
 
 ## The user's Tier 1 picks (D2).
 const PAIRS := {"ruin": ["smite", "ember"], "death": ["deathmark", "raise"], "veil": ["doom", "blight"],
@@ -122,7 +123,8 @@ static func _god_draft(t) -> void:
 ## (behaviour_check's `--god=<type>:2`: GodTree.outside() refuses nothing), and a stub casts nothing on an empty ctx. Only keys of the type's own
 ## Tier 1-2 set can be played: the one-power bot's loadout is [key] for key in that set (24 pairs).
 static func _tier2_routes(t) -> void:
-	t.check(GodT2.SCENARIOS == ["omens"], "the Tier 2 missions with a policy: omens")
+	t.check(GodT2.SCENARIOS == ["omens", "feud", "mask", "usurper", "trial"], "the Tier 2 missions with a policy")
+	_scenario_files(t)
 	var drafts := true
 	var stubs := true
 	var all_have := true
@@ -148,8 +150,57 @@ static func _tier2_routes(t) -> void:
 		for key in GodT2.loadout(type):
 			covered = covered and (key in GodT2.NEEDS_DEAD or key in GodT2.EXTRAS_KEYS or key in GodT2.PLAIN_KEYS)
 	t.check(covered, "every Tier 1-2 key is NEEDS_DEAD, has an extras entry, or needs none")
-	t.check(GodT2.NEEDS_DEAD == ["raise", "gravecall"], "raise and gravecall are the uncastable-alone keys")
-	t.check(GodT2.act_only("smite", null, {"rules": null, "d": null, "slots": {}}) == "", "the one-power bot needs a director")
+	t.check(GodT2.NEEDS_DEAD == ["raise"], "raise is the uncastable-alone key (S5: Gravecall needs no body)")
+	t.check("gravecall" in GodT2.EXTRAS_KEYS, "Gravecall takes extras (its second click)")
+	t.check(GodT2.act_only("omens", "smite", null, {"rules": null, "d": null, "slots": {}}) == "", "the one-power bot needs a director")
+	_extras(t)
+	_omens_targets(t)
+
+
+## Every Tier 2 scenario has the file the generic bot reads.
+static func _scenario_files(t) -> void:
+	var ok := true
+	var ids := true
+	var shape := true
+	for scenario: String in GodT2.SCENARIOS:
+		ok = ok and GodT2.FILES.has(scenario)
+		ids = ids and GodT2.MISSION_IDS.has(scenario) and String(GodT2.MISSION_IDS[scenario]) in MissionBook.TIER2_NEW
+		for type: String in GodTree.RING:
+			ok = ok and GodT2.has_policy(scenario, type)
+		var names := PackedStringArray()
+		for m: Dictionary in (GodT2.FILES[scenario] as GDScript).get_script_method_list():
+			names.append(m.name)
+		shape = shape and "state" in names and "one_power_targets" in names
+	t.check(ok, "every god_t2 scenario has a FILES entry and act_<type> for all six types")
+	t.check(ids, "every god_t2 scenario has a MISSION_IDS id in TIER2_NEW")
+	t.check(shape, "every god_t2 scenario has state and one_power_targets")
+	t.check(GodT2.MISSION_IDS["omens"] == MissionBook.THREE_OMENS, "omens plays The Three Omens")
+	GodT2.force_layout("feud", 1)
+	var forced := FeudDirector.forced_layout == 1
+	GodT2.force_layout("feud", -1)
+	t.check(forced and FeudDirector.forced_layout == -1, "force_layout sets the scenario's director's forced_layout")
+	var stubs := true
+	for scenario: String in ["feud", "mask", "usurper", "trial"]:
+		stubs = stubs and (GodT2.FILES[scenario] as GDScript).call("one_power_targets", null, {}).is_empty() 			and GodT2.state(scenario, null, {}) == "" and GodT2.filled(scenario).is_empty()
+	t.check(stubs, "the four new scenarios' stubs fill nothing and aim at nothing")
+	var gg := FileAccess.get_file_as_string("res://tools/dev/god_gate.sh")
+	t.check(gg.contains("god_t2.gd") and gg.contains("--layout=$LAYOUT") and gg.contains("--look=night") and gg.contains("TIER=2;;"), "god_gate reads the Tier 2 scenarios (implying --tier=2, S4) and passes --layout and --look=night")
+	var gate := FileAccess.get_file_as_string("res://tools/dev/gate.sh")
+	t.check(gate.contains("--look=night)"), "gate.sh passes --look=night through")
+
+
+## extras_for: Gravecall's second click, Windfall's mode and direction, Bound's partner from the target's pool.
+static func _extras(t) -> void:
+	var s := _world(PackedStringArray(["gravecall", "windfall", "bound"]))
+	var ctx := {"crowd": s.crowd}
+	var at := Vector2(0.0, 0.0)
+	var g := GodT2.extras_for("gravecall", null, ctx, {"at": at, "who": null, "what": "x", "pool": [], "dir": Vector2.ZERO})
+	t.check(g.has("extra") and g.extra.to == at and g.at != at, "Gravecall rises off the target and is sent to it (S5)")
+	var w := GodT2.extras_for("windfall", null, ctx, {"at": at, "who": null, "what": "x", "pool": [], "dir": Vector2(0, 1), "mode": "goods"})
+	t.check(w.extra.mode == "goods" and w.extra.dir == Vector2(0, 1), "Windfall casts the target's mode and direction (S6)")
+	var w2 := GodT2.extras_for("windfall", null, ctx, {"at": at, "who": null, "what": "x", "pool": [], "dir": Vector2.ZERO})
+	t.check(w2.extra.mode == "stone", "Windfall defaults to stone")
+	_done(s)
 
 
 ## Rules.last_fx(): null before a cast, then the effect the cast returned; null again once that effect is freed.
@@ -352,3 +403,24 @@ static func _fill_idle(t) -> void:
 		if src.contains('"' + GodT1.FILL) or src.contains("FILL +"):
 			left.append(path.get_file())
 	t.check(left.is_empty(), "no Tier 1 policy casts a filler (%s)" % ", ".join(left))
+
+
+## omens' one_power_targets: each unbelieving crowd's priests (out of doors), then its middle -- today's order, with today's dir and pool.
+static func _omens_targets(t) -> void:
+	var s := ClarityKit.world(MissionBook.three_omens())
+	var d := s.d as OmensDirector
+	var ctx := {"d": d, "crowd": s.crowd, "rules": s.rules, "slots": {}}
+	var got: Array[Dictionary] = (GodT2.FILES["omens"] as GDScript).call("one_power_targets", null, ctx)
+	var want: Array[Dictionary] = []
+	for i in d.crowds.size():
+		var pool: Array = (d.crowds[i] as Array).duplicate()
+		pool.append_array(d.priests[i])
+		for p: Variant in d.priests[i]:
+			if MissionDirector._alive(p) and not (p as Person).inside:
+				want.append({"at": (p as Person).ground_pos, "who": p, "pool": pool, "dir": ((p as Person).ground_pos - d.spots[i]).orthogonal()})
+		want.append({"at": d.spots[i], "who": null, "pool": pool, "dir": Vector2.ZERO})
+	var ok := got.size() == want.size() and got.size() > d.crowds.size()
+	for k in mini(got.size(), want.size()):
+		ok = ok and got[k].at == want[k].at and got[k].who == want[k].who and got[k].pool == want[k].pool and got[k].dir == want[k].dir
+	t.check(ok, "omens' one_power_targets lists each unbelieving crowd's priests, then its middle")
+	ClarityKit.done(s)

@@ -644,6 +644,26 @@ static func act_dominion(bc, ctx: Dictionary) -> String:
 	return ""
 
 
+## The one-power bot's targets (god_t2.act_only): for each crowd not yet believing, its priests out of doors, then its middle. `pool` is the
+## crowd and its priests (Bound's second person); `dir` is the way a Windfall runs, across the line from the crowd's middle (none for the middle itself: the bot's default way).
+static func one_power_targets(_bc, ctx: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var d := ctx.d as OmensDirector
+	if d == null or d.ledger == null:
+		return out
+	for i in d.crowds.size():
+		if d.ledger.kind_of(i) != &"":
+			continue
+		var pool: Array = (d.crowds[i] as Array).duplicate()
+		pool.append_array(d.priests[i])
+		for p: Variant in d.priests[i]:
+			if MissionDirector._alive(p) and not (p as Person).inside:
+				var at := (p as Person).ground_pos
+				out.append({"at": at, "who": p, "pool": pool, "dir": (at - d.spots[i]).orthogonal(), "what": "the priest of crowd %d" % i})
+		out.append({"at": d.spots[i], "who": null, "pool": pool, "dir": Vector2.ZERO, "what": "the middle of crowd %d" % i})
+	return out
+
+
 ## The numbers the report lines print: the kind each crowd believes ("-" for none yet), the layout drawn and the sermon's seconds left.
 static func state(_bc, ctx: Dictionary) -> String:
 	var d := ctx.d as OmensDirector

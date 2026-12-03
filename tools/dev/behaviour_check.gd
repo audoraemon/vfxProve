@@ -9,8 +9,8 @@ extends SceneTree
 ##          `BEHAVIOUR refused scenario=<s> god=<type>:<tier> outside=<k1,k2>` and quits 1 (gate.sh reads that as a FAIL), else the run
 ##          prints `BEHAVIOUR god=<type>:<tier>` and `BEHAVIOUR might=<capacity>/<refill>` (the tier's gauge the bots pay from; neither in a checksum); --level=1..5 plays every drafted key at that level (Mission.levels).
 ##          No flag: the run is exactly as before.
-##          Tier 2 gate: `--scenario=omens` (The Three Omens) plays `--god=<type>:2` through tools/dev/routes/god_t2.gd (the type's Tier 1 + 2 keys);
-##          `--only-power=<key>` drafts that one key and plays god_t2's act_only(); `--layout=<i>` plays OmensDirector.LAYOUTS[i] (default: the seed's draw).
+##          Tier 2 gate: `--scenario=<omens|feud|mask|usurper|trial>` plays `--god=<type>:2` through tools/dev/routes/god_t2.gd (the type's Tier 1 + 2 keys);
+##          `--only-power=<key>` drafts that one key and plays god_t2's act_only(); `--layout=<i>` plays that scenario's director LAYOUTS[i] (default: the seed's draw; refused off a Tier 2 scenario).
 ##          God T1R: `--god=<type>:1` with NO --route on a scenario of tools/dev/routes/god_t1.gd (warning, tax, harvest, lamb, prayers) plays
 ##          that type's own policy for the mission (god_t1/<scenario>.gd act_<type>) with the real tree's two Tier 1 keys, hit-stop off, printing
 ##          `BEHAVIOUR god=<type>:1 route=god` and the gate's result line (`--board` for warning, as route b needs it). `--god` with
@@ -622,8 +622,8 @@ func _run() -> void:
 	elif scenario == "heart":
 		powers = PackedStringArray(["doom", "smite", "ember", "whisper", "heaven"])
 		mission.mission_id = MissionBook.HEART_OF_FAITH
-	elif scenario == "omens":
-		mission.mission_id = MissionBook.THREE_OMENS  # the default loadout, or the type's below (--god=<type>:2)
+	elif scenario in GOD_T2.SCENARIOS:
+		mission.mission_id = GOD_T2.MISSION_IDS[scenario]  # the default loadout, or the type's below (--god=<type>:2)
 	elif scenario == "first_taste":
 		# God P3 (plan Task 4, pre-flight G4): the rite's loadout is the def's own, or with --god=<type> the type's two Tier 1 keys (the real TABLE's;
 		# --dev-tree is only for a tree edited elsewhere). The --god parse below is not touched (R3): it reads the type itself.
@@ -659,7 +659,12 @@ func _run() -> void:
 	var only_power := Battlefield.arg_value(args, "--only-power")
 	var layout_arg := Battlefield.arg_value(args, "--layout")
 	if layout_arg != "":
-		OmensDirector.forced_layout = int(layout_arg)  # Tier 2 gate (preflight S16): The Three Omens plays this LAYOUTS index, not the seed's draw
+		if scenario in GOD_T2.SCENARIOS:
+			GOD_T2.force_layout(scenario, int(layout_arg))  # Tier 2 gate (preflight S16): the mission plays this LAYOUTS index, not the seed's draw
+		else:
+			print("BEHAVIOUR refused scenario=%s layout=%s (--layout is a Tier 2 scenario's)" % [scenario, layout_arg])
+			quit(1)
+			return
 	var god_type := ""
 	var god_tier := 1
 	var level_arg := Battlefield.arg_value(args, "--level")
@@ -896,7 +901,7 @@ func _god_route(scenario: String, type: String, case_arg: String, only_power := 
 	await _scripted(scenario, case_arg if case_arg != "" else "play",
 		func() -> String:
 			if tier2:
-				return GOD_T2.act_only(only_power, self, _route_ctx(memo)) if only_power != "" else GOD_T2.act(scenario, type, self, _route_ctx(memo))
+				return GOD_T2.act_only(scenario, only_power, self, _route_ctx(memo)) if only_power != "" else GOD_T2.act(scenario, type, self, _route_ctx(memo))
 			return GOD_T1.act(scenario, type, self, _route_ctx(memo)),
 		func() -> String: return (GOD_T2 if tier2 else GOD_T1).state(scenario, self, _route_ctx(memo)))
 

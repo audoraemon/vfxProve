@@ -1,8 +1,8 @@
 {
- "hash": "3bf0cc370f91b8d0",
- "updated": "2026-12-03T23:19:45+07:00",
+ "hash": "f3d9707eb814c9a9",
+ "updated": "2026-12-03T23:55:28+07:00",
  "changes": {
-  "date": "<t:1796314785:f>",
+  "date": "<t:1796316928:f>",
   "items": []
  },
  "snapshot": {
@@ -2213,44 +2213,36 @@
   },
   "branches": [
    {
-    "name": "feat/staging",
-    "ahead": 52,
-    "behind": 0,
-    "date": "2026-12-03",
-    "subject": "feat: Omens plays by day only; Tier 2 gate prints the median, never judges it",
-    "pushed": true
-   },
-   {
-    "name": "feat/tier2-omens",
-    "ahead": 52,
-    "behind": 0,
-    "date": "2026-12-03",
-    "subject": "feat: Omens plays by day only; Tier 2 gate prints the median, never judges it",
-    "pushed": true
-   },
-   {
     "name": "feat/warning-variety",
-    "ahead": 26,
+    "ahead": 58,
     "behind": 0,
     "date": "2026-12-03",
-    "subject": "test: the Warning's variety, every choice measured (W-R17..W-R21)",
+    "subject": "test: the variety suite's uid file",
+    "pushed": false
+   },
+   {
+    "name": "feat/tier2-plan2",
+    "ahead": 53,
+    "behind": 0,
+    "date": "2026-12-03",
+    "subject": "docs: Tier 2 plan 2 -- The Feud, The Mask, The Usurper, The Trial, the board switch",
     "pushed": false
    },
    {
     "name": "feat/house-life",
-    "ahead": 16,
+    "ahead": 21,
     "behind": 105,
     "date": "2026-12-03",
-    "subject": "dev: --house-test interactive House Life tester in the town debug scene (pick a house with the mouse, keys force every state)",
+    "subject": "dev: uid for town_debug_houses.gd",
     "pushed": true
    },
    {
     "name": "house/cathedral",
-    "ahead": 16,
+    "ahead": 17,
     "behind": 105,
     "date": "2026-12-03",
-    "subject": "dev: --house-test interactive House Life tester in the town debug scene (pick a house with the mouse, keys force every state)",
-    "pushed": false
+    "subject": "feat(house-life): cathedral windows lit as candlelit stained glass at night",
+    "pushed": true
    },
    {
     "name": "feat/wish-clarity",

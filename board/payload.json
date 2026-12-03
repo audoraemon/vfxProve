@@ -7,12 +7,12 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**13** in progress · **31** to do · **200** done\n**9** active branches besides Develop-Main\n\n**Since the last update** (<t:1796328459:f>)\n• Done: House Life: show who is inside (Discord idea \"People in the house\")",
+     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**13** in progress · **31** to do · **200** done\n**9** active branches besides Develop-Main",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-04T03:07:39+07:00"
+     "timestamp": "2026-12-04T03:44:27+07:00"
     },
     {
      "title": "feat/house-life",
@@ -26,12 +26,12 @@
     },
     {
      "title": "feat/tier2-plan2",
-     "description": "4 commits not in Develop-Main · last commit today · local only\n> fix: a quiet cast never claims people an earlier open quiet cast has in sight; taken noted every 0.25 s\n\n_No Ledger task points at this branch._",
+     "description": "6 commits not in Develop-Main · last commit today · local only\n> fix: WitnessLog maps every quiet power's own effects; a Wisp's ENTHRALL hold is its subject; no wildcard keys\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "ci/gates",
-     "description": "1 commit not in Develop-Main · last commit today\n> ci: judge the mission gates from the reference shards' runs (gate.sh --from-refs, refs_check.sh prints idle=); gate jobs only by hand (run_gates), Om…\n\n_No Ledger task points at this branch._",
+     "description": "2 commits not in Develop-Main · last commit today\n> ci: the report prints the Gates tables (and their diff) in its log\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {

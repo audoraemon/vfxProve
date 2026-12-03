@@ -1,18 +1,16 @@
 {
- "hash": "8aba533e26f4d109",
- "updated": "2026-12-04T03:07:39+07:00",
+ "hash": "aa97c2220af10d7d",
+ "updated": "2026-12-04T03:44:27+07:00",
  "changes": {
-  "date": "<t:1796328459:f>",
-  "items": [
-   "Done: House Life: show who is inside (Discord idea \"People in the house\")"
-  ]
+  "date": "<t:1796330667:f>",
+  "items": []
  },
  "snapshot": {
   "project": {
    "version": "v0.12",
    "tag": "kak-sight-calm",
    "tests": 26424,
-   "updated": "2026-12-03"
+   "updated": "2026-12-04"
   },
   "tasks": {
    "ability-icons-pixellab": {
@@ -2250,18 +2248,18 @@
    },
    {
     "name": "feat/tier2-plan2",
-    "ahead": 4,
+    "ahead": 6,
     "behind": 6,
     "date": "2026-12-04",
-    "subject": "fix: a quiet cast never claims people an earlier open quiet cast has in sight; taken noted every 0.25 s",
+    "subject": "fix: WitnessLog maps every quiet power's own effects; a Wisp's ENTHRALL hold is its subject; no wildcard keys",
     "pushed": false
    },
    {
     "name": "ci/gates",
-    "ahead": 1,
+    "ahead": 2,
     "behind": 0,
     "date": "2026-12-04",
-    "subject": "ci: judge the mission gates from the reference shards' runs (gate.sh --from-refs, refs_check.sh prints idle=); gate jobs only by hand (run_gates), Omens gated too",
+    "subject": "ci: the report prints the Gates tables (and their diff) in its log",
     "pushed": true
    },
    {

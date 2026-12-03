@@ -80,6 +80,10 @@ static func _middle(d: OmensDirector, i: int) -> Vector2:
 	return mid / float(near.size())
 
 
+## How long Redefine may stand ready with no soldier near its priest before the policy names him anyway, seconds.
+const WAIT_GUARD := 4.0
+
+
 static func _ready(bc, ctx: Dictionary, key: String) -> bool:
 	return bc._slot_ready(ctx.rules, ctx.slots, key)
 
@@ -525,44 +529,56 @@ static func act_decree(bc, ctx: Dictionary) -> String:
 	var follow := GodT1.amber_breath(bc, ctx)
 	if follow != "" or GodT1.amber_pending(ctx):
 		return follow
+	# A bond under way: the bondsman walled in and choked once Might allows (the priest falls with him). While it waits for Might the policy
+	# works the other crowds, keeping that Might back (T8 M2: a pending bond once idled it 52 s).
+	var bond: Dictionary = ctx.memo.get("bond", {})
+	var pending := false
+	if not bond.is_empty():
+		var x: Person = bond.x if is_instance_valid(bond.x) else null
+		if x == null or not x.is_alive() or d.clock() - float(bond.at) > BoundFx.SPAN - 2.0:
+			ctx.memo.erase("bond")
+		elif GodT1.cast_amber(bc, ctx, x.ground_pos, [x]):
+			return "leaving is prohibited round the priest's bondsman: the breath follows"
+		else:
+			pending = true
 	var open := _open(d)
 	# Shown: a crowd with no priest on guard.
 	for i in open:
 		if not _guards(d, i).is_empty():
 			continue
-		if _would_believe(d, i, &"wall") and _ready(bc, ctx, "noleave"):
+		if _would_believe(d, i, &"wall") and _ready(bc, ctx, "noleave") and _spare(ctx, "noleave", pending):
 			var at := _show_at(ctx, d, i, "noleave")
 			if at != Vector2.INF and _cast(ctx, "noleave", at):
 				return "leaving is prohibited round crowd %d, its priest gone" % i
-		if _would_believe(d, i, &"death") and _ready(bc, ctx, "breath"):
+		if _would_believe(d, i, &"death") and _ready(bc, ctx, "breath") and _spare(ctx, "breath", pending):
 			var at := _show_at(ctx, d, i, "breath", BreathFx.RADIUS + BLOW_ROOM)
 			if at != Vector2.INF and _cast(ctx, "breath", at):
 				return "breathing is prohibited beside crowd %d, its priest gone" % i
-		if _would_believe(d, i, &"judgement") and _ready(bc, ctx, "redefine"):
+		if _would_believe(d, i, &"judgement") and _ready(bc, ctx, "redefine") and _spare(ctx, "redefine", pending):
 			var m := _nearest_member(d, i, _middle(d, i))
 			if m != null and _soldier_near(crowd, m.ground_pos) and _cast(ctx, "redefine", m.ground_pos, {"mode": "criminal"}):
 				return "redefine one of crowd %d a criminal, its priest gone" % i
-	# A bond under way: the bondsman walled in and choked once Might allows (the priest falls with him).
-	var bond: Dictionary = ctx.memo.get("bond", {})
-	if not bond.is_empty():
-		var x: Person = bond.x if is_instance_valid(bond.x) else null
-		if x == null or not x.is_alive() or d.clock() - float(bond.at) > BoundFx.SPAN - 2.0:
-			ctx.memo.erase("bond")
-		else:
-			if GodT1.cast_amber(bc, ctx, x.ground_pos, [x]):
-				return "leaving is prohibited round the priest's bondsman: the breath follows"
-			return ""
 	# Taken: a priest named a criminal where a guard will see to him (JUDGEMENT, or a clearing once it is held).
-	if _ready(bc, ctx, "redefine"):
+	if not _ready(bc, ctx, "redefine"):
+		ctx.memo.erase("rd_wait")
+	if _ready(bc, ctx, "redefine") and _spare(ctx, "redefine", pending):
 		for i in open:
 			var g := _guards(d, i)
-			if g.is_empty() or not _soldier_near(crowd, g[0].ground_pos):
+			if g.is_empty():
 				continue
+			# A named man stays wanted for 25 s and every guard who comes within reach goes for him (LawMark._hunt), so with no soldier
+			# near, the policy still names the priest once Redefine has been ready for WAIT_GUARD s (T8 M2: layout 2 idled 52 s for one).
+			if not _soldier_near(crowd, g[0].ground_pos):
+				if not ctx.memo.has("rd_wait"):
+					ctx.memo["rd_wait"] = d.clock()
+				if d.clock() - float(ctx.memo.rd_wait) < WAIT_GUARD:
+					continue
 			if _would_believe(d, i, &"judgement") or g.size() == 1:
 				if _cast(ctx, "redefine", g[0].ground_pos, {"mode": "criminal"}):
+					ctx.memo.erase("rd_wait")
 					return "redefine the priest of crowd %d a criminal" % i
 	# Taken: a priest bound to a lone man, who is then walled in and choked (ONE FATE, or a clearing once it is held).
-	if _ready(bc, ctx, "bound") and _might(ctx) >= float(PowerBook.might("bound") + PowerBook.might("noleave") + PowerBook.might("breath")):
+	if not pending and _ready(bc, ctx, "bound") and _might(ctx) >= float(PowerBook.might("bound") + PowerBook.might("noleave") + PowerBook.might("breath")):
 		for i in open:
 			var g := _guards(d, i)
 			if g.size() != 1:
@@ -572,6 +588,11 @@ static func act_decree(bc, ctx: Dictionary) -> String:
 				ctx.memo["bond"] = {"x": x, "at": d.clock(), "crowd": i}
 				return "bound the priest of crowd %d to a lone man" % i
 	return ""
+
+
+## Casting `key` leaves the pending bond's Might (Leaving Is Prohibited and Breathing Is Prohibited on its man) in the pool; always true with no bond.
+static func _spare(ctx: Dictionary, key: String, pending: bool) -> bool:
+	return not pending or _might(ctx) - float(PowerBook.might(key)) >= float(PowerBook.might("noleave") + PowerBook.might("breath"))
 
 
 static func _might(ctx: Dictionary) -> float:

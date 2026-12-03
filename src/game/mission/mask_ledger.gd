@@ -1,0 +1,90 @@
+class_name MaskLedger
+extends RefCounted
+## The Mask's tells (Tier 2). Pure: no Node logic, no rng, no clock. The director (Task 3B) feeds it one test per group per event.
+## A suspect who saw a test reacts per REACT (fear, wonder). One who reacts like a PLAIN person in a test is CLEARED for good.
+## Ruling M2: a group reacts once to each sign kind; a later test of a kind it already saw is same_kind and changes nothing, so two
+## signs of one kind (Breath's air and body, both DEATH) can never unmask anyone. Unmasked = the one suspect of the group left
+## uncleared after a fear test and a wonder test (of different kinds, by the rule above).
+## Results: tested, same_kind, too_few (fewer than MIN_SEEN of the group saw it), no_kind (cloak or an unknown power).
+
+enum Role { PLAIN, TIMID, ALOOF, EYE }
+
+## What each role does at (fear, wonder). Plain folk run home and stare; the timid run for the Temple at a fear but stare;
+## the aloof run home but pass a wonder by; an Eye runs for the Temple at a fear and passes a wonder by.
+const REACT := {
+	Role.PLAIN: [&"home", &"stare"],
+	Role.TIMID: [&"temple", &"stare"],
+	Role.ALOOF: [&"home", &"pass"],
+	Role.EYE: [&"temple", &"pass"],
+}
+const MIN_SEEN := 2
+
+var _groups: Array = []
+var _roles: Dictionary = {}  # instance id -> Role
+var _cleared: Dictionary = {}  # instance id -> true
+var _kinds: Array[Dictionary] = []  # per group: sign kinds it has reacted to
+var _done: Array[Dictionary] = []  # per group: {fear, wonder} -> true once that test ran
+
+
+func setup(groups: Array, roles: Dictionary) -> MaskLedger:
+	_groups = groups
+	_roles = roles
+	_cleared.clear()
+	_kinds.clear()
+	_done.clear()
+	for _i in groups.size():
+		_kinds.append({})
+		_done.append({})
+	return self
+
+
+func test(group: int, test: StringName, kind: StringName, seen: Array[Person]) -> Dictionary:
+	var out := {"result": &"no_kind", "reactions": {}}
+	if kind == &"" or (test != &"fear" and test != &"wonder"):
+		return out
+	var mine: Array[Person] = []
+	for p in _groups[group]:
+		if seen.has(p):
+			mine.append(p)
+	if mine.size() < MIN_SEEN:
+		out.result = &"too_few"
+		return out
+	if (_kinds[group] as Dictionary).has(kind):
+		out.result = &"same_kind"
+		return out
+	_kinds[group][kind] = true
+	_done[group][test] = true
+	var idx := 0 if test == &"fear" else 1
+	var plain: StringName = REACT[Role.PLAIN][idx]
+	for p in mine:
+		var id := p.get_instance_id()
+		var r: StringName = REACT[_roles.get(id, Role.PLAIN)][idx]
+		out.reactions[id] = r
+		if r == plain:
+			_cleared[id] = true
+	out.result = &"tested"
+	return out
+
+
+func cleared(p: Person) -> bool:
+	return _cleared.has(p.get_instance_id())
+
+
+## The suspects of `group` not yet cleared, in group order.
+func candidates(group: int) -> Array[Person]:
+	var out: Array[Person] = []
+	for p in _groups[group]:
+		if not cleared(p):
+			out.append(p)
+	return out
+
+
+## True for the one suspect left in a group that has had both a fear test and a wonder test.
+func unmasked(p: Person) -> bool:
+	for g in _groups.size():
+		if (_groups[g] as Array).has(p):
+			if not (_done[g].has(&"fear") and _done[g].has(&"wonder")):
+				return false
+			var c := candidates(g)
+			return c.size() == 1 and c[0] == p
+	return false

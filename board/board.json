@@ -1,8 +1,8 @@
 {
- "hash": "bb4982792db1799f",
- "updated": "2026-12-03T08:33:02+07:00",
+ "hash": "7450105d0d64be4a",
+ "updated": "2026-12-03T19:04:02+07:00",
  "changes": {
-  "date": "<t:1796261582:f>",
+  "date": "<t:1796299442:f>",
   "items": []
  },
  "snapshot": {
@@ -2205,19 +2205,43 @@
   },
   "branches": [
    {
-    "name": "feat/tier2-omens",
-    "ahead": 129,
+    "name": "ci/feat-tier2-omens",
+    "ahead": 130,
     "behind": 0,
     "date": "2026-12-03",
-    "subject": "docs: Tier 2 plan 1 rulings and pre-flight findings",
+    "subject": "tests: reset Person.view and Structure.view between suites",
+    "pushed": true
+   },
+   {
+    "name": "feat/tier2-omens",
+    "ahead": 130,
+    "behind": 0,
+    "date": "2026-12-03",
+    "subject": "tests: reset Person.view and Structure.view between suites",
     "pushed": false
    },
    {
-    "name": "feat/civ-traits",
-    "ahead": 22,
+    "name": "ci/gates",
+    "ahead": 106,
     "behind": 0,
     "date": "2026-12-03",
-    "subject": "fix: Civilization Traits -- a sign the Thunderstorm silences is its own gain (R18a)",
+    "subject": "ci: mission gates on GitHub Actions (god_gate for the five Tier 1 missions, hunt_gate for the five Hunts; 20 shards, report only); god_gate.sh --type=",
+    "pushed": true
+   },
+   {
+    "name": "ci/feat-civ-traits",
+    "ahead": 23,
+    "behind": 0,
+    "date": "2026-12-03",
+    "subject": "test: record the 36 Civilization Traits rows and fill the win table",
+    "pushed": true
+   },
+   {
+    "name": "feat/civ-traits",
+    "ahead": 23,
+    "behind": 0,
+    "date": "2026-12-03",
+    "subject": "test: record the 36 Civilization Traits rows and fill the win table",
     "pushed": true
    },
    {

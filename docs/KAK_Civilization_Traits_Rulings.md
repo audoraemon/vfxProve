@@ -323,3 +323,63 @@ What the table shows:
 - Festival Night loses one of its six rows (relic, seed 1), and its cause is unexamined (§6). Nothing was tuned.
 - The Long Night's two tags and Religious Night's held-person rule (§3.1, §3.2) are the audit's only changes. Either can be reversed
   in one line if the user reads the act or the preachers differently.
+
+## 8. Controller rulings (the build, R1-R20 and R18a)
+
+Every ruling made while building step 1, as recorded during the build. Each one binds over the plan text.
+
+
+- R1 (all): the trait hook is `sign_scale(witness, points, look, heard)` as the plan names it; the spec's `sign_size` is the same hook. It multiplies the rise AFTER Suspicion's size clamp (Suspicion.sign's new `scale` arg), so x2 is never capped at 1.5 and 0 adds nothing.
+- R2 (T5, T9): Review Focus 4 (a trait's own people dying) is tested where those people are made: workers in Task 5, preachers in Task 9 (the plan's Review Focus line says Tasks 6 and 8 by mistake).
+- R3 (T9): if Aldermere cannot give 3 free clergy on one of the four named missions, do not force it: the trait takes fewer (spec §5.3); change that test's expectation to the count found and list the mission in your report.
+- R4 (T2): Tier comes from Descent.tier (maxi(def.tier, 1)); traits only when Descent.tier >= 3 and traits_mode != "none".
+- R5 (all, 2026-12-02 15:10): the machine lock is jammed (an old exclusive job has held it since 2026-12-01 16:56 with ~20 waiters). Per task, do NOT wait on heavy.sh for the whole suite: run the focused suite plus the related suites (light, no lock, one or two Godot at a time) and list them. The whole suite and all references run at landing (stage.sh, GitHub Actions on the staging push). Never use Monitor or background runs.
+- R6 (all): TraitDef's script field is `runner` (`script` is reserved on Object); `make_trait()` builds from it.
+- R7 (T5, T6): FireManager's on_fire events are not exclusive: a doused fire that caught nothing tells both &"doused" and &"died_alone". Dry Wind's cost counts doused only; Thunderstorm's cost counts died_alone only. Tests may use Mission.forced_trait_defs (Task 2's test seam) to force a trait instance.
+- R8 (T2): `_no_traits_same_digest` is proved by the recorded refs rows digest|crowd_check|calm (the controller's dispatch allowed it); every reference row runs at landing. Not a gap — costs a later catch if a no-trait run moves outside those rows.
+- R9 (T5): guard FireManager's `_tell(&"died_alone", s)` in `_put_out` with is_instance_valid(s) (Task 2 review Minor) while in fire_manager.gd.
+- R10 (all trait tasks): a sign_scale of 0 skips the whole sign (no thought tag, no shout) — intended for the Thunderstorm's heard-only silence.
+- R11 (T4): ResultsScreen.trait_lines() leaves the "(+N believers)" part out on a night not ascended (that bonus is lost); keep name, gain and cost. Tighten Task 3's last `_results` check to an exact slice and assert the multiplier is not 1.0 (Task 3 review Minors).
+- R12 (T4): MissionBoard's trait draw passes the board def's mission_tags (TierBook.board(id).mission_tags, which adds unaware_town), the same tags Mission/Game pass.
+- R13 (T5 fix, T9): a trait's OWN people (Bell workers, Religious Night preachers) are reserved like wish people: `CivTrait.people() -> Array[Person]` (base: empty); Descent.reserve() adds them to every act's director.reserved (after the trait's one-time setup). Crowd-moving traits (Festival, Curfew) do NOT reserve the people they move.
+- R14 (Task 9): Religious Night's cost counts signs a preacher's ear doubled, not suspicion points -- the plan's results line "%d signs heard by preachers" and every other trait counts events; each counted sign is one whose added suspicion was doubled. If wrong: one counter and its label change.
+- R15 (Task 10 split): the heavy lock is held by another session's job, so Task 10's implementer does Steps 1-3 with light runs only (at most 20 reference rows per refs_check call, no heavy.sh waits): the audit + tags, civ_traits.tsv (36 rows, outcome column empty), the rulings doc with the audit and an empty win table, and ONE runner script that, run from the project root, runs the 36 rows and their 36 without-trait twins and writes the win table data to a file. The controller runs that script, the whole suite and all references under heavy.sh, then resumes the implementer to record outcomes (refs_record.sh) and fill the table. Step 5 (landing) is the controller's, after the final review.
+- R16 (Task 10 audit leads, not verdicts): (a) Religious Night reserves up to 3 clergy (R13): The Sermon and Relic Run make every free cleric Faithful, and Long Night's First Taste musters the clergy -- each loses up to 3; decide a tag that excludes religious_night or accept, with the reason and a row as proof. (b) bishop carries burns_temple: does a burning cathedral break the preachers' loops or the plate? (c) Dry Wind: list every Tier 3-5 mission with a DO NOT KILL target or a wish house a carried fire can reach (spec §5.5). (d) Curfew vs missions whose objective needs people in the streets (procession route crowd, exodus, heretic_hunt, prisoner...). (e) Bell Under Repair vs missions built on the bell or its keeper (lantern_eye, last_judgement...). (f) Thunderstorm vs missions whose win needs heard-only signs. Tags only where a trait breaks the mission's own setup or objective -- never tune a trait to win more rows.
+- R17 (final review I1): the results line shows the believers the trait actually banks -- bonus() x the tier's multiplier, the same number earned() banks -- because spec §6.3 says the bonus is "at the tier's multiplier ... shown on the trait's line" and wish rows on the same screen show the multiplied number. The Task 3 line format stays; only the number changes; the test pins the banked value. If wrong: one number on one line.
+- R18 (final review I2): sign_scale() becomes pure (returns the multiplier, counts nothing). Crowd._sign calls one new counting hook on every trait with the suspicion the sign actually added (after the scale product and Suspicion's own rules); a sign that adds nothing (product 0, or the town already knows) counts for no trait's gain or cost. Spec §6.3: a gain event is a discrete act; a sign that added nothing is not one. If wrong: counters read higher, no outcome moves.
+- R19 (final review I3): Hunts never draw traits in the game either: Mission's trait draw excludes Hunt ids, the same rule the card uses (Global Constraint "Hunts: none"; "same draw on card and game").
+- R20 (final review triage): fix now with I1-I3: Thunderstorm's "fires drowned" must not count a building that burned to the ground (it pays or costs for nothing), and one test puts two real traits through the shared sign hook. Parked for a later step: Dry Wind's earlier brigade also sends soldiers to dig rubble (pile_manager.gd:579); trait people reserved after all traits set up (harmless today); the traits plate reappears at each Long Night act; raise_profile would drop trait profile changes on a future acted Tier 3-4 night; and every Task 1-10 deferred minor not named here.
+- R18a (corrects R18, fix wave): spec §6.3 makes "one sign it softened or silenced" Thunderstorm's own gain event, so a sign the storm's scale silenced (product 0 because of Thunderstorm, the town not already knowing) counts as Thunderstorm's gain and for no other trait's gain or cost. A sign that adds nothing for any other reason (another trait's 0, the town already knows) counts for nobody. Every other part of R18 stands. If wrong: the storm's gain reads lower or higher by the silenced signs.
+
+## 9. Parked for a later step
+
+Known small gaps, left on purpose (ruling R20). None changes a night's outcome in the rows above.
+
+- Task 4: TAB traits column clips a world tag ("GAOLER - SEIZES HER") at 640 while TAB is held
+- Task 4: _draw_traits plate/panel loops duplicated; wrapped rows recomputed per frame
+- Task 4: no RED run; plate not tested against a focused power's modes or the wish plate; hint y330 + details to y358 tight
+- Task 4: board draws with City.by_id(def.city), Mission with City.current() (same after City.use; diverges only if a Tier 3+ night is moved to another town)
+- Task 5: Bell gain counts wall time (_since), a stalled climb inflates it -- compare bell progress
+- Task 5: a stand-in keeper's slower climb counts against the trait
+- Task 5: tags() rescans every structure per HUD call
+- Task 5: test_civ_traits_town.gd:681 `late` check is conditional; no test for workers under evacuation or non-worker sign_witness unchanged
+- Task 6: fire test reads spread x0.25 as "at most a quarter", not "none in 60 s"; rain emitter repeats Tempest field list with an unseeded rng; gain counted at sign_scale time
+- Task 7: test checks 0.55 of goers not of eligible (brief figure unreachable at 0.6 share); add goer count ~0.6 of pool check; _festival_night real-frame test may flake under 8-way load -> watch at landing, move to serial part if it does
+- Task 8: _curfew_endless compares two trait-less runs (proof lives in refs rows + implementer's base digest)
+- Task 8: brief's edit sites unused -- trait polls town state every 0.25 s instead
+- Task 8: join_beat repeats _beat_points direction math; unseeded fallback rng in _keep_share; hallowed/cursed houses ignored
+- Task 8: Game._beat_pair() (dev photo helper) and tests' _pair() still group by beat index
+- Task 9: sign_scale counts cost before the product is known (Thunderstorm x0 / town already knows) -- same CROSS-TRAIT fix in Crowd._sign (fixed by R18 and R18a)
+- Task 9: a preacher whose route ended stops being reserved for later acts' directors
+- Task 9: _walkable reads private _crowd._grid; listeners from one side can stack on one line
+- Task 9: _pick skips only director.reserved -- also skip director.busy(p) / crowd.held_by_mission(p) so a future director's outdoor setup pick is never taken
+- Task 10: civ_traits_table.sh resume reuses stale runs after a source change (stamp the commit or document "delete DIR")
+- Task 10: runner FLAG fires when a trait loses its only won twin (base=1)
+- Task 10: 57 runs not 72 (de-duped twins, same data)
+- Task 10: .import/.uid editor leftovers folded into the feature commit
+- Task 10: doc §3.1 should state Long Night's draw cost (110 of 200 draws had Festival Night or Curfew)
+- Task 10: fix doc says routine stays 90 s (real 60 s) and Long Night 720 s (real path 570 s) -- both conservative
+- Final review: Dry Wind's earlier brigade also sends soldiers to dig rubble (pile_manager.gd:579).
+- Final review: trait people are reserved only after every trait has set up (harmless today).
+- Final review: the traits plate reappears at each Long Night act.
+- Final review: raise_profile would drop trait profile changes on a future acted Tier 3-4 night.

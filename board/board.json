@@ -1,12 +1,10 @@
 {
- "hash": "be7428211e610141",
- "updated": "2026-12-04T00:17:16+07:00",
+ "hash": "8aba533e26f4d109",
+ "updated": "2026-12-04T03:07:39+07:00",
  "changes": {
-  "date": "<t:1796318236:f>",
+  "date": "<t:1796328459:f>",
   "items": [
-   "Done: Tier 2 plan 1: groundwork + The Three Omens",
-   "New: Tier 2 plan 2: Feud, Mask, Usurper, Trial + board switch (in progress)",
-   "New: The Warning: night-to-night variety (in progress)"
+   "Done: House Life: show who is inside (Discord idea \"People in the house\")"
   ]
  },
  "snapshot": {
@@ -725,12 +723,12 @@
    },
    "house-life": {
     "title": "House Life: show who is inside (Discord idea \"People in the house\")",
-    "status": "doing",
+    "status": "done",
     "area": "Town",
-    "version": "Develop-Main",
-    "needs_you": true,
-    "branch": "feat/house-life",
-    "updated": "2026-12-01",
+    "version": "staging 544d1b4b",
+    "needs_you": false,
+    "branch": "feat/staging",
+    "updated": "2026-12-04",
     "order": 901
    },
    "kak-milestone-skill": {
@@ -2235,49 +2233,41 @@
   },
   "branches": [
    {
-    "name": "feat/staging",
-    "ahead": 58,
+    "name": "feat/house-life",
+    "ahead": 25,
     "behind": 0,
-    "date": "2026-12-03",
-    "subject": "test: the variety suite's uid file",
+    "date": "2026-12-04",
+    "subject": "feat(house-life): stronger day smoke: bigger, opaque, shaded puffs in the DAY look",
     "pushed": true
    },
    {
-    "name": "feat/warning-variety",
-    "ahead": 58,
+    "name": "feat/staging",
+    "ahead": 25,
     "behind": 0,
-    "date": "2026-12-03",
-    "subject": "test: the variety suite's uid file",
-    "pushed": false
+    "date": "2026-12-04",
+    "subject": "feat(house-life): stronger day smoke: bigger, opaque, shaded puffs in the DAY look",
+    "pushed": true
    },
    {
     "name": "feat/tier2-plan2",
-    "ahead": 53,
-    "behind": 0,
-    "date": "2026-12-03",
-    "subject": "docs: Tier 2 plan 2 -- The Feud, The Mask, The Usurper, The Trial, the board switch",
+    "ahead": 4,
+    "behind": 6,
+    "date": "2026-12-04",
+    "subject": "fix: a quiet cast never claims people an earlier open quiet cast has in sight; taken noted every 0.25 s",
     "pushed": false
    },
    {
-    "name": "feat/house-life",
-    "ahead": 21,
-    "behind": 105,
-    "date": "2026-12-03",
-    "subject": "dev: uid for town_debug_houses.gd",
-    "pushed": true
-   },
-   {
-    "name": "house/cathedral",
-    "ahead": 17,
-    "behind": 105,
-    "date": "2026-12-03",
-    "subject": "feat(house-life): cathedral windows lit as candlelit stained glass at night",
+    "name": "ci/gates",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-04",
+    "subject": "ci: judge the mission gates from the reference shards' runs (gate.sh --from-refs, refs_check.sh prints idle=); gate jobs only by hand (run_gates), Omens gated too",
     "pushed": true
    },
    {
     "name": "feat/wish-clarity",
     "ahead": 3,
-    "behind": 260,
+    "behind": 318,
     "date": "2026-11-27",
     "subject": "test: re-record the 70 references the fair-life merge moves on the Veil landing",
     "pushed": false
@@ -2285,7 +2275,7 @@
    {
     "name": "feat/god-progression",
     "ahead": 0,
-    "behind": 632,
+    "behind": 690,
     "date": "2026-11-17",
     "subject": "test: the walker also credits Borrowed Life's kills",
     "pushed": true
@@ -2293,7 +2283,7 @@
    {
     "name": "god/dominion-t3-old",
     "ahead": 2,
-    "behind": 1007,
+    "behind": 1065,
     "date": "2026-11-06",
     "subject": "feat: Dominion's Tier 3 -- Clear Mind and Saint or Sinner",
     "pushed": false
@@ -2301,7 +2291,7 @@
    {
     "name": "fix/evac-recalm",
     "ahead": 1,
-    "behind": 1505,
+    "behind": 1563,
     "date": "2026-10-09",
     "subject": "fix: citizens who drop back to calm during an evacuation flee again",
     "pushed": false
@@ -2309,7 +2299,7 @@
    {
     "name": "feat/capital-city",
     "ahead": 0,
-    "behind": 1463,
+    "behind": 1521,
     "date": "2026-10-09",
     "subject": "docs: capital summary after polish 3",
     "pushed": true
@@ -2318,7 +2308,7 @@
   "main": {
    "name": "feat/Develop-Main",
    "date": "2026-12-03",
-   "subject": "fix: the suite runners clear Person.view between suites (an earlier suite's camera rect stalled the First Prayers variety walkers; nightly 2026-12-03)"
+   "subject": "test: the variety suite's uid file"
   }
  }
 }

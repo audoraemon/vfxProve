@@ -38,7 +38,8 @@ const TYPES := {"warning": "Intercept", "miras_house": "Cult", "broken_lanterns"
 	"tax_collector": "Kill", "spoiled_harvest": "Destroy", "lost_lamb": "Protect", "first_prayers": "Cult",
 	"bell_ringers": "Intercept", "market_panic": "Break", "informer": "Kill", "crowns_bread": "Destroy", "prisoner": "Protect",
 	"heretic_hunt": "Protect", "bishop": "Kill", "armoury": "Destroy", "sermon": "Cult", "relic_run": "Cult",
-	"lantern_eye": "Anchors", "exodus": "Protect", "heart_of_faith": "Kill", "three_omens": "Omens"}
+	"lantern_eye": "Anchors", "exodus": "Protect", "heart_of_faith": "Kill", "three_omens": "Omens",
+	"feud": "Feud", "mask": "Mask", "usurper": "Usurper", "trial": "Trial"}
 ## The tags a mission declares for the wishes to filter on (spec §5.1): a wish listing one of them is never drawn there.
 ## unaware_town is not declared: board() derives it from the town's readiness (v0.11 M2). The Civilization Traits filter on them
 ## too (TraitDef.tags): the Festival's director gathers the square itself (gathers_square, no Festival Night) and its objective

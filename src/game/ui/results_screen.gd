@@ -47,6 +47,8 @@ const BAR_HEIGHT := 6.0
 const LINES_BOTTOM := 304.0
 
 var _result := {}
+## The def of the night's mission, for its own titles (title_for).
+var _def: MissionDef
 var _ui: Control
 var _menu: Menu
 var _hover := ""
@@ -100,7 +102,13 @@ const ACT_TITLES := {"festival": "THE FEAST IS BROKEN", "closed": "THE SQUARE IS
 	"freed": "THE PYRE STAYS COLD", "burned": "THE PYRE BURNS"}
 
 ## The line across the top for each way a mission can end.
-static func title_for(won: bool, reason: String) -> String:
+## `def` (the mission's) may carry its own titles: a won night's win_title, a lost night's lose_titles[reason].
+static func title_for(won: bool, reason: String, def: MissionDef = null) -> String:
+	if def != null:
+		if won and def.win_title != "":
+			return def.win_title
+		if not won and def.lose_titles.has(reason):
+			return String(def.lose_titles[reason])
 	if reason in ["warning", "omen"]:
 		return "THE WARNING DIES"  # (v0.08: the messenger killed unseen, or the omen faded with the bell silent; the board's: all three stars stopped)
 	if reason == "bell":
@@ -133,6 +141,8 @@ static func thousands(n: int) -> String:
 
 func setup(result: Dictionary) -> ResultsScreen:
 	_result = result
+	if String(result.get("mission", "")) != "":
+		_def = MissionBook.get_mission(String(result.mission))
 	var layer := CanvasLayer.new()
 	layer.layer = 10
 	add_child(layer)
@@ -201,7 +211,7 @@ func _draw_ui() -> void:
 	_ui.draw_rect(PANEL, Color(0.03, 0.03, 0.05, 0.9))
 	UiTheme.frame(_ui, PANEL, true)
 
-	var title := title_for(won, String(_result.get("reason", "")))
+	var title := title_for(won, String(_result.get("reason", "")), _def)
 	UiTheme.text(_ui, Vector2(roundf(320.0 - UiTheme.width(title, UiTheme.TEXT_XL) * 0.5), 60.0), title,
 		UiTheme.TEXT_XL, UiTheme.COL_GOLD if won else UiTheme.COL_BAD)
 	if descend:

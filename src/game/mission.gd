@@ -1301,7 +1301,7 @@ func _on_over(won: bool, reason: String) -> void:
 	if _rite_won():
 		_show_rite_win()
 	else:
-		_rules.banner.emit(ASCEND_BANNER if _rules.ascended else ResultsScreen.title_for(won, reason))
+		_rules.banner.emit(ASCEND_BANNER if _rules.ascended else ResultsScreen.title_for(won, reason, _def))
 	if _scripted:
 		# The scripted runs have no Results screen to show, so they keep printing what they found.
 		if _act != null:

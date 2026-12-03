@@ -39,6 +39,12 @@ static func _roll(t) -> void:
 	for n in 50:
 		omens_day = omens_day and GodNight.look_for(_slot(n), MissionBook.THREE_OMENS) == Town.Look.DAY
 	t.check(omens_day, "The Three Omens always plays by day (MissionBook.DAY_ONLY, S24)")
+	var tier2_ok := true
+	for id: String in MissionBook.TIER2_NEW:
+		if MissionBook.day_only(id):
+			for n in 20:
+				tier2_ok = tier2_ok and GodNight.look_for(_slot(n), id) == Town.Look.DAY
+	t.check(tier2_ok, "look_for: a DAY_ONLY id (by MissionBook.day_only) is always DAY")
 
 
 ## A Mission started in the tree with `look` (-1: none), seed 7; the caller frees it.

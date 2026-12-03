@@ -67,6 +67,9 @@ var mission_tags := PackedStringArray()
 ## bell's ringer runs for the Temple: Warning, Omen, Starfall, Bell-Ringers), "watch" (Tax Collector, Informer), "gaze" (the toll adds
 ## LanternWatch.GAZE_TOLL to the Gaze: Mira's House, the Vigil Flame, Broken Lanterns, the Relic Run, the Sermon). An ActDef inherits it.
 var lantern := ""
+## The results' title for a won night and, by reason, for a lost one (ResultsScreen.title_for); "" and {} change nothing.
+var win_title := ""
+var lose_titles := {}
 ## The stolen gifts the god carries into this night (god P3, MS §4): RiteBook ids. Set only by GodNight.def_for() -- the board, the campaign
 ## and the references never set it, so it stays empty and moves nothing. An ActDef inherits it.
 var gifts := PackedStringArray()

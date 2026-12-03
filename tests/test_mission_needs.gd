@@ -22,6 +22,7 @@ static func run(t) -> void:
 	_every_mission(t)
 	_tier1(t)
 	_reads_are_needs(t)
+	_rows_are_read(t)
 	_unknown_and_counts(t)
 	_camera(t)
 	_builders_keep_aldermere(t)
@@ -34,7 +35,7 @@ static func run(t) -> void:
 static func _every_mission(t) -> void:
 	var al := City.by_id(&"aldermere")
 	var ids := _all_ids()
-	t.check(ids.size() == 30, "all 30 missions are listed (%d)" % ids.size())
+	t.check(ids.size() == 34, "all 34 missions are listed (%d)" % ids.size())
 	for id: String in ids:
 		t.check(MissionNeeds.TABLE.has(id), "%s lists its needs" % id)
 		if MissionNeeds.TABLE.has(id):
@@ -91,7 +92,7 @@ static func _reads_are_needs(t) -> void:
 				missing.append("%s:%d" % [name, int(reads[name])])
 		t.check(missing.is_empty(), "%s lists every place its directors read (missing %s)" % [id, ", ".join(missing)])
 		checked += 1
-	t.check(checked == 30 and scripts_seen > 25, "the scan walks every mission's directors (%d missions, %d scripts)" % [checked, scripts_seen])
+	t.check(checked == 34 and scripts_seen > 25, "the scan walks every mission's directors (%d missions, %d scripts)" % [checked, scripts_seen])
 	# The scan sees a read: a made-up script that reads a place no row lists is caught.
 	var probe := {}
 	_collect_text("var a = Places.rect(&\"temple\")\nvar b = City.current().taverns()[1]\n# Places.rect(&\"ghost\")\n",
@@ -186,3 +187,31 @@ static func _gate_aliases(t) -> void:
 		"the Tier 1 and wish gate consts are Aldermere's citadel_gate")
 	t.check(ArmouryDirector.CITADEL_GATE == gate and BishopDirector.CITADEL_GATE == gate and HeartOfFaithDirector.CITADEL_GATE == gate
 		and PrisonerDirector.CITADEL_GATE == gate, "the Tier 2-5 CITADEL_GATE consts are Aldermere's citadel_gate")
+
+
+## T5 M6: every need a Tier 2 row lists is read by its director (the row is a subset of the reads), so no row asks a town for more than it uses.
+static func _rows_are_read(t) -> void:
+	var name_re := _name_re()
+	var list_re := _list_re()
+	var unread := PackedStringArray()
+	for id: String in MissionBook.TIER2_NEW:
+		var reads := {}
+		for s: GDScript in _director_scripts(MissionBook.get_mission(id)):
+			var base: GDScript = s
+			while base != null:
+				_collect(base.resource_path, name_re, list_re, reads)
+				base = base.get_base_script()
+		for need: String in MissionNeeds.of(id):
+			var base_name := need.get_slice(":", 0)
+			var count := int(need.get_slice(":", 1)) if ":" in need else 1
+			if int(reads.get(base_name, 0)) < count:
+				unread.append("%s:%s" % [id, need])
+	t.check(unread.is_empty(), "every need a Tier 2 row lists is read by its director (T5 M6) (unread: %s)" % ", ".join(unread))
+
+
+static func _name_re() -> RegEx:
+	return RegEx.create_from_string("(?:Places\\.(?:rect|at|point)|\\.landmark|\\.place)\\(&\"(\\w+)\"\\)")
+
+
+static func _list_re() -> RegEx:
+	return RegEx.create_from_string("\\.(gate_towers|barns|taverns|wells|fountains|districts)\\(\\)(?:\\[(\\d+)\\])?")

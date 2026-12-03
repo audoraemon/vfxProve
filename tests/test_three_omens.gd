@@ -126,7 +126,7 @@ static func _def(t) -> void:
 	var ids := PackedStringArray()
 	for d in MissionBook.tier2_new_missions():
 		ids.append(d.id)
-	t.check(ids == PackedStringArray(MissionBook.TIER2_NEW) and ids == PackedStringArray(["three_omens"]), "tier2_new_missions() is TIER2_NEW")
+	t.check(ids == PackedStringArray(MissionBook.TIER2_NEW) and ids == PackedStringArray(["three_omens", "feud", "mask", "usurper", "trial"]), "tier2_new_missions() is TIER2_NEW")
 	t.check(MissionBook.get_mission("three_omens").id == "three_omens" and MissionBook.is_dev("three_omens"), "found by id, dev-only (B5)")
 	var dev_ids := PackedStringArray()
 	for d in MissionBook.dev_missions():

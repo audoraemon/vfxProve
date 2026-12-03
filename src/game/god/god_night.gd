@@ -65,7 +65,7 @@ static func night_seed(slot: GodSlot) -> int:
 ## The look of mission `id` on this god's night (Endless Night's roll): DAY or NIGHT, even, from a generator of its own seeded by the god, its
 ## night and the mission -- stable across a quit and a return, and it consumes no other stream. Every mission rolls, Hunts and rites too.
 static func look_for(slot: GodSlot, id: String) -> Town.Look:
-	if id in MissionBook.DAY_ONLY:
+	if MissionBook.day_only(id):
 		return Town.Look.DAY
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([slot.seed, slot.night, id, "look"])

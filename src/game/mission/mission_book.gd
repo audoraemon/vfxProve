@@ -51,10 +51,25 @@ const REMEMBRANCE := "remembrance"
 ## Tier 2's new missions (spec 2026-12-01, plan 1 Task 5): The Three Omens, built in plan 1, the other four in plan 2. Until the board switch
 ## (plan 2) they are reached by id (tier2_new_missions()) and from the board's DEV tab; the play launcher and behaviour_check read this list.
 const THREE_OMENS := "three_omens"
-const TIER2_NEW := ["three_omens"]
+const FEUD := "feud"
+const MASK := "mask"
+const USURPER := "usurper"
+const TRIAL := "trial"
+const TIER2_NEW := ["three_omens", "feud", "mask", "usurper", "trial"]
 ## Missions that always play by day (GodNight.look_for). The Three Omens (S24, the user 2026-12-03): Doom's kill circle (1.6) is wider than
 ## the night's death sight (0.9), so by night no one would see a Doom death.
 const DAY_ONLY := ["three_omens"]
+
+
+## Whether mission `id` always plays by day (GodNight.look_for): listed in DAY_ONLY, or a new Tier 2 mission whose director says so.
+static func day_only(id: String) -> bool:
+	if DAY_ONLY.has(id):
+		return true
+	if TIER2_NEW.has(id):
+		var d: GDScript = get_mission(id).director
+		return d != null and bool(d.get_script_constant_map().get("DAY_ONLY", false))
+	return false
+
 ## Where the sandbox's intro sweep starts: the new town's street south of the eastern stone bridge.
 const CAPITAL_INTRO_FROM := Vector2(4.0, 16.0)
 ## Seconds a completed Banishing Rite takes off the clock in The Long Night's acts (v0.09.1); every other mission keeps
@@ -286,7 +301,7 @@ static func hunt_missions() -> Array[MissionDef]:
 ## Tier 2's new missions (pre-flight B5, the rites' precedent P3-7), one def per id of TIER2_NEW, in its order: reached by id and from the
 ## board's DEV tab (after the rites), never in dev_missions(), tier_missions(), the campaign or a tier's tab until the board switch.
 static func tier2_new_missions() -> Array[MissionDef]:
-	var out: Array[MissionDef] = [three_omens()]
+	var out: Array[MissionDef] = [three_omens(), feud(), mask(), usurper(), trial()]
 	return out
 
 
@@ -548,11 +563,30 @@ static func three_omens() -> MissionDef:
 	m.default_loadout = PackedStringArray(["doom", "slumber", "wisp", "smite"])
 	m.director = OmensDirector
 	m.lantern = LanternWatch.KIND_OMEN
+	m.win_title = "THE HERALD"
+	m.lose_titles = {"sermon": "THE SERMON ENDS"}
 	m.make_objectives = func() -> Array[Objective]:
 		var out: Array[Objective] = [StarsObjective.new("Three crowds believe", "omens", "Crowds believing"),
 			EventObjective.new("sermon", "Sermon ends", "sermon"), ClockObjective.new(false, "Dawn", "dawn")]
 		return out
 	return m
+
+
+## The Feud, The Mask, The Usurper and The Trial (Tier 2 plan 2): each director builds its own def (make_def()).
+static func feud() -> MissionDef:
+	return FeudDirector.make_def()
+
+
+static func mask() -> MissionDef:
+	return MaskDirector.make_def()
+
+
+static func usurper() -> MissionDef:
+	return UsurperDirector.make_def()
+
+
+static func trial() -> MissionDef:
+	return TrialDirector.make_def()
 
 
 ## The Crown's Bread (v0.11 M4, Tier 3, mission spec §1 and §8 row 13): raze the granary, the mill and the bridge, each while it is in

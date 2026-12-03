@@ -179,6 +179,7 @@ func build(env: EnvironmentField, ground: Node2D = null, shake: CameraShake = nu
 				houses.append(s)
 	smoke = ChimneySmoke.new().setup(houses)
 	smoke.tall = look != Look.CURRENT
+	smoke.day = look == Look.DAY
 	smoke.name = "ChimneySmoke"
 	smoke.lights = env.lights
 	if env.fx_back != null:

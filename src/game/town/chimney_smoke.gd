@@ -16,6 +16,13 @@ var lights: LightField
 ## The town's DAY and NIGHT looks (set by Town.build): taller, fuller plumes with thin wisps between the puffs (TALL_*).
 ## Off (CURRENT): the plume is drawn exactly as before.
 var tall := false
+## The DAY look (set by Town.build): the sun washes a faint plume out against bright roofs and paving, so by day each puff is
+## bigger (DAY_SIZE), near opaque by the chimney (DAY_ALPHA) and shaded: a darker edge (DAY_SHADE) under and right of it, away
+## from the upper-left sun, so it reads on any ground and a few tell from a full house at a glance. NIGHT and CURRENT as before.
+var day := false
+const DAY_ALPHA := 1.0
+const DAY_SIZE := 1.4
+const DAY_SHADE := 0.62
 const TALL_CYCLE := 4.2
 const TALL_RISE := 34.0
 const TALL_DRIFT := 11.0
@@ -137,11 +144,15 @@ func _draw_tall() -> void:
 		var phase := float(i * 37 % 100) / 100.0 * TALL_CYCLE
 		for k in puffs:
 			var t := fposmod(_time + phase + k * TALL_CYCLE / puffs, TALL_CYCLE) / TALL_CYCLE
-			var size := roundf(lerpf(2.0, 6.0, t) * m.y)
+			var size := roundf(lerpf(2.0, 6.0, t) * m.y * (DAY_SIZE if day else 1.0))
 			var p := (tip + Vector2(sin(t * 4.0 + i) * 2.0 + t * t * TALL_DRIFT, -t * TALL_RISE * m.x)).round()
 			var grey := lerpf(0.97, 0.8, t) * amb
-			var a := 0.72 * (1.0 - t * t) * m.z
-			draw_rect(Rect2(p - Vector2(size, size) * 0.5, Vector2(size, size)), Color(grey, grey, grey, a))
+			var a := (DAY_ALPHA if day else 0.72) * (1.0 - t * t) * m.z
+			var box := Rect2(p - Vector2(size, size) * 0.5, Vector2(size, size))
+			if day and size >= 3.0:
+				var sh := grey * DAY_SHADE
+				draw_rect(Rect2(box.position + Vector2(1, 1), box.size), Color(sh, sh, sh, a))
+			draw_rect(box, Color(grey, grey, grey, a))
 			# The wisp: a thin trail of single pixels down toward where this puff came from.
 			var t0 := maxf(t - 0.06, 0.0)
 			var q := (tip + Vector2(sin(t0 * 4.0 + i) * 2.0 + t0 * t0 * TALL_DRIFT, -t0 * TALL_RISE * m.x)).round()

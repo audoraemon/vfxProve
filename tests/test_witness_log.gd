@@ -26,7 +26,8 @@ static func run(t) -> void:
 	_buildings(t)
 	_causes(t)
 	_hits(t)
-	_later_subjects(t)
+	_later_subjects(t, 1.0)
+	_later_subjects(t, 0.3)
 	_two_dooms(t)
 	_read_only(t)
 
@@ -359,7 +360,7 @@ static func _hits(t) -> void:
 
 
 ## I3: those a quiet cast already took are no later cast's subjects.
-static func _later_subjects(t) -> void:
+static func _later_subjects(t, gap: float) -> void:
 	var s := _world()
 	var people := _citizens(s, 3)
 	var at := people[0].ground_pos
@@ -368,20 +369,20 @@ static func _later_subjects(t) -> void:
 	var log_ := s.log as WitnessLog
 	_run(s, 0.2)
 	Tier2Kit.cast(s, "slumber", at)
-	_run(s, 1.0)
+	_run(s, gap)
+	Tier2Kit.cast(s, "wisp", at + Vector2(1.0, 1.0))
+	_run(s, 1.5)
 	var sleepers: Array[Person] = []
 	for p in people:
 		if p.mind == Person.Mind.ASLEEP:
 			sleepers.append(p)
-	Tier2Kit.cast(s, "wisp", at + Vector2(1.0, 1.0))
-	_run(s, 1.0)
 	var events := log_.events()
 	var wisp: Dictionary = events[events.size() - 1] if events.size() >= 2 else {}
 	var clean: bool = not wisp.is_empty() and wisp.key == "wisp"
 	for p in sleepers:
 		clean = clean and not (wisp.subjects as Array).has(p) and log_.cause_of(p).kind == &"trance"
 	t.check(not sleepers.is_empty() and clean,
-		"a later quiet cast does not take the sleepers a Slumber laid as its subjects (%d asleep)" % sleepers.size())
+		"a quiet cast %.1f s after a Slumber does not take its sleepers as subjects (%d asleep)" % [gap, sleepers.size()])
 	_done(s)
 
 

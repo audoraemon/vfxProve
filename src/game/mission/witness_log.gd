@@ -39,6 +39,8 @@ const SETTLE := 0.5
 const CAUSE_WINDOW := 6.0
 ## Seconds after a quiet cast that those it takes (a Slumber falls T_FALL after the cast) are still added to its subjects.
 const SUBJECT_WINDOW := 3.0
+## How often the taken are noted (seconds): a person taken sooner than that is covered by the open events' own claims.
+const NOTE_EVERY := 0.25
 ## Quiet powers whose sign is the death itself: nothing is logged at the cast (pre-flight B3a).
 const KILL_QUIET := ["doom", "deathmark", "bound"]
 ## Kill powers whose deaths are judged without the dusk patch the cast itself laid at its cast point (Crowd.own_dusk()'s ruling).
@@ -64,6 +66,7 @@ var _next_id := 0
 var _open: Array[Dictionary] = []  # {"e": event, "skip": {instance id: true}}
 ## Who was already taken (asleep, held, maddened) at the end of the last step: no later quiet cast's subject (I3).
 var _taken: Dictionary = {}
+var _note_clock := 0.0
 
 
 func setup(rules: Rules, crowd: Crowd) -> WitnessLog:
@@ -108,12 +111,17 @@ func step(delta: float) -> void:
 	_time += delta
 	if not _open.is_empty():
 		var still: Array[Dictionary] = []
-		for o in _open:
-			_take_subjects(o.e, o.skip)
+		var seen_before := {}
+		for o in _open:  # oldest first
+			_take_subjects(o.e, o.skip, seen_before)
+			_note_seen(seen_before, o.e)
 			if _time - float(o.e.time) < SUBJECT_WINDOW:
 				still.append(o)
 		_open = still
-	_note_taken()
+	_note_clock -= delta
+	if _note_clock <= 0.0:
+		_note_clock = NOTE_EVERY
+		_note_taken()
 	if not _settling.is_empty():
 		var later: Array[Dictionary] = []
 		for e in _settling:
@@ -169,11 +177,26 @@ func _note_taken() -> void:
 				_taken[p.get_instance_id()] = true
 
 
-## `skip`: those already taken before the cast.
-static func _take_subjects(e: Dictionary, skip: Dictionary) -> void:
+## Everyone the open quiet events have in sight (instance ids): the first cast to have a person in sight is the one that takes him, so a
+## later cast never claims him, whatever his status shows yet (I3).
+func _seen_by_open() -> Dictionary:
+	var out := {}
+	for o in _open:
+		_note_seen(out, o.e)
+	return out
+
+
+static func _note_seen(into: Dictionary, e: Dictionary) -> void:
+	for p: Person in e.witnesses:
+		into[p.get_instance_id()] = true
+
+
+## `skip`: those already taken before the cast; `seen_before`: those an earlier open cast had in sight.
+static func _take_subjects(e: Dictionary, skip: Dictionary, seen_before: Dictionary) -> void:
 	var subjects: Array[Person] = e.subjects
 	for p: Person in e.witnesses:
-		if not skip.has(p.get_instance_id()) and not subjects.has(p) and _is_taken(p):
+		var id := p.get_instance_id()
+		if not skip.has(id) and not seen_before.has(id) and _is_taken(p):
 			subjects.append(p)
 
 
@@ -189,7 +212,7 @@ func _on_cast_made(slot: int, key: String, at: Vector2) -> void:
 		seen = _crowd.witnesses_of(points, Suspicion.QUIET_SIGN_SIGHT, [], true)
 	var e := _event(key, at, _time, seen, [])
 	var skip := _taken.duplicate()
-	_take_subjects(e, skip)
+	_take_subjects(e, skip, _seen_by_open())
 	_open.append({"e": e, "skip": skip})
 	_read_factions(e, Suspicion.QUIET_SIGN_SIGHT, true)
 	_log(e)

@@ -14,7 +14,10 @@ const HOLD := 0.3
 ## The glow's colour (ArtKit.GLOW) and the rings' size (screen px, half-width) and strengths.
 const RING_R := 9.0
 const OUTLINE_ALPHA := [0.12, 0.26, 0.6]
-const OUTLINE_WIDTH := [5.0, 3.0, 1.0]
+## The glow's three strokes, wide and faint to thin and strong (named, so UI tests see an explicit positive width).
+const OUTLINE_WIDE := 5.0
+const OUTLINE_MID := 3.0
+const OUTLINE_THIN := 1.0
 ## The outline pulses gently in these stepped frames while the game moves.
 const PULSE := 3.0
 const DRAW_STEP := 0.125
@@ -48,9 +51,10 @@ class Glow extends Node2D:
 
 	func _draw() -> void:
 		var pts := poly
-		for i in 3:
-			var c := Color(ArtKit.GLOW, float(HouseHover.OUTLINE_ALPHA[i]) * pulse)
-			draw_polyline(pts, c, float(HouseHover.OUTLINE_WIDTH[i]))
+		var a: Array = HouseHover.OUTLINE_ALPHA
+		draw_polyline(pts, Color(ArtKit.GLOW, float(a[0]) * pulse), HouseHover.OUTLINE_WIDE)
+		draw_polyline(pts, Color(ArtKit.GLOW, float(a[1]) * pulse), HouseHover.OUTLINE_MID)
+		draw_polyline(pts, Color(ArtKit.GLOW, float(a[2]) * pulse), HouseHover.OUTLINE_THIN)
 
 
 ## A resident's ring on the ground, in a node sorted just before them.

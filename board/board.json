@@ -1,10 +1,11 @@
 {
- "hash": "8f39740eb7030cf0",
- "updated": "2026-12-03T20:48:31+07:00",
+ "hash": "34546574e10ffc09",
+ "updated": "2026-12-03T21:14:39+07:00",
  "changes": {
-  "date": "<t:1796305711:f>",
+  "date": "<t:1796307279:f>",
   "items": [
-   "Done: Tier 1 rework: the four missions"
+   "Done: Civilization Traits step 1: trait system + first six traits",
+   "New: Civilization Traits steps 2-6: trait wishes, mid-night windows, past nights shape traits, Foresight upgrade, Tier 5 rumour"
   ]
  },
  "snapshot": {
@@ -86,13 +87,21 @@
     "updated": "2026-10-03",
     "order": 0
    },
+   "civ-traits-next": {
+    "title": "Civilization Traits steps 2-6: trait wishes, mid-night windows, past nights shape traits, Foresight upgrade, Tier 5 rumour",
+    "status": "todo",
+    "area": "Design",
+    "needs_you": "Play test step 1 first: Desktop\\KAK Test Builds\\Play - Civilization Traits.bat (Missions -> any Tier 3-5 mission).",
+    "updated": "2026-12-03",
+    "order": 2
+   },
    "civ-traits": {
     "title": "Civilization Traits step 1: trait system + first six traits",
-    "status": "doing",
+    "status": "done",
     "area": "Design",
     "needs_you": false,
-    "branch": "feat/civ-traits",
-    "updated": "2026-12-02",
+    "branch": "feat/civ-traits (landed on feat/staging 6681e20b)",
+    "updated": "2026-12-03",
     "order": 1
    },
    "clean-footprints": {
@@ -2224,26 +2233,18 @@
    },
    {
     "name": "feat/civ-traits",
-    "ahead": 21,
+    "ahead": 24,
     "behind": 0,
     "date": "2026-12-03",
-    "subject": "test: record the 36 Civilization Traits rows and fill the win table",
-    "pushed": true
-   },
-   {
-    "name": "ci/gates",
-    "ahead": 1,
-    "behind": 0,
-    "date": "2026-12-03",
-    "subject": "ci: mission gates on GitHub Actions (god_gate for the five Tier 1 missions, hunt_gate for the five Hunts; 20 shards, report only); god_gate.sh --type=",
+    "subject": "docs: Civilization Traits rulings R1-R20 and the parked gaps, kept in the repo",
     "pushed": true
    },
    {
     "name": "feat/staging",
-    "ahead": 1,
+    "ahead": 24,
     "behind": 0,
     "date": "2026-12-03",
-    "subject": "ci: mission gates on GitHub Actions (god_gate for the five Tier 1 missions, hunt_gate for the five Hunts; 20 shards, report only); god_gate.sh --type=",
+    "subject": "docs: Civilization Traits rulings R1-R20 and the parked gaps, kept in the repo",
     "pushed": true
    },
    {

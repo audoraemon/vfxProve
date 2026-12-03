@@ -25,6 +25,8 @@ static func run(t) -> void:
 	_subjects(t)
 	_buildings(t)
 	_causes(t)
+	_hits(t)
+	_later_subjects(t)
 	_two_dooms(t)
 	_read_only(t)
 
@@ -323,6 +325,63 @@ static func _buildings(t) -> void:
 	var gone := _of_kind(events, &"vanishing")
 	t.check(events.size() == 1 and gone.size() == 1 and gone[0].key == "skylift" and not (took[0] as Dictionary).is_empty() and took[0].id == gone[0].id,
 		"a lifted stall logs one VANISHING event holding it (%d events)" % events.size())
+	_done(s)
+
+
+## S8 (I4): a struck building that survives joins the event; a late hit on another is an event of its own, announced on
+## building_event_logged only; repeated hits add nothing.
+static func _hits(t) -> void:
+	var s := _world()
+	var at := _open_ground(s)
+	var env: EnvironmentField = s.env
+	var post := env.add_structure(Rect2(at - Vector2(1.0, 0.75), Vector2(2.0, 1.5)), 10.0, Structure.Kind.BARRACKS)
+	var other := env.add_structure(Rect2(at + Vector2(0.0, 12.0) - Vector2(1.0, 0.75), Vector2(2.0, 1.5)), 10.0, Structure.Kind.BARRACKS)
+	var heard := [0, 0]
+	var log_ := s.log as WitnessLog
+	log_.event_logged.connect(func(_e: Dictionary) -> void: heard[0] += 1)
+	log_.building_event_logged.connect(func(_e: Dictionary) -> void: heard[1] += 1)
+	Tier2Kit.cast(s, "smite", post.center())
+	_run(s, 1.5)
+	var events := log_.events()
+	t.check(not post.destroyed and events.size() == 1 and events[0].kind == &"sky" and (events[0].structures as Array).has(post),
+		"a struck barracks that survives joins the Smite's event (%d events, destroyed %s)" % [events.size(), str(post.destroyed)])
+	for i in 6:
+		other.damage(1.0, other.center(), &"lightning")
+		post.damage(1.0, post.center(), &"lightning")
+		_run(s, 0.1)
+	_run(s, 1.0)
+	events = log_.events()
+	var own: Dictionary = log_.structure_cause(other)
+	t.check(events.size() == 2 and not own.is_empty() and own.id != events[0].id and own.kind == &"sky" and heard == [1, 1]
+		and (events[0].structures as Array).size() == (log_.structure_cause(post).structures as Array).size(),
+		"a late hit on another post is one standalone event on building_event_logged; repeated hits add none (%d events, heard %s)" % [events.size(), str(heard)])
+	_done(s)
+
+
+## I3: those a quiet cast already took are no later cast's subjects.
+static func _later_subjects(t) -> void:
+	var s := _world()
+	var people := _citizens(s, 3)
+	var at := people[0].ground_pos
+	for i in people.size():
+		Kit.arrive(people[i], at + Vector2(float(i), 0.0))
+	var log_ := s.log as WitnessLog
+	_run(s, 0.2)
+	Tier2Kit.cast(s, "slumber", at)
+	_run(s, 1.0)
+	var sleepers: Array[Person] = []
+	for p in people:
+		if p.mind == Person.Mind.ASLEEP:
+			sleepers.append(p)
+	Tier2Kit.cast(s, "wisp", at + Vector2(1.0, 1.0))
+	_run(s, 1.0)
+	var events := log_.events()
+	var wisp: Dictionary = events[events.size() - 1] if events.size() >= 2 else {}
+	var clean: bool = not wisp.is_empty() and wisp.key == "wisp"
+	for p in sleepers:
+		clean = clean and not (wisp.subjects as Array).has(p) and log_.cause_of(p).kind == &"trance"
+	t.check(not sleepers.is_empty() and clean,
+		"a later quiet cast does not take the sleepers a Slumber laid as its subjects (%d asleep)" % sleepers.size())
 	_done(s)
 
 

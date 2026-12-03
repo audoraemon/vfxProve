@@ -61,7 +61,9 @@ var _lifts: Array[Dictionary] = []
 var _factions: Dictionary = {}
 var _next_id := 0
 ## Quiet events still gathering subjects.
-var _open: Array[Dictionary] = []
+var _open: Array[Dictionary] = []  # {"e": event, "skip": {instance id: true}}
+## Who was already taken (asleep, held, maddened) at the end of the last step: no later quiet cast's subject (I3).
+var _taken: Dictionary = {}
 
 
 func setup(rules: Rules, crowd: Crowd) -> WitnessLog:
@@ -106,11 +108,12 @@ func step(delta: float) -> void:
 	_time += delta
 	if not _open.is_empty():
 		var still: Array[Dictionary] = []
-		for e in _open:
-			_take_subjects(e)
-			if _time - float(e.time) < SUBJECT_WINDOW:
-				still.append(e)
+		for o in _open:
+			_take_subjects(o.e, o.skip)
+			if _time - float(o.e.time) < SUBJECT_WINDOW:
+				still.append(o)
 		_open = still
+	_note_taken()
 	if not _settling.is_empty():
 		var later: Array[Dictionary] = []
 		for e in _settling:
@@ -153,10 +156,24 @@ func structure_cause(s: Structure) -> Dictionary:
 
 
 ## The witnesses of the quiet event `e` the cast has taken (B2): asleep, in the god's hand, maddened.
-static func _take_subjects(e: Dictionary) -> void:
+static func _is_taken(p: Person) -> bool:
+	return p.mind == Person.Mind.ASLEEP or p.held_by_god() or p.statuses.has(MadnessManager.STATUS)
+
+
+## Who is taken now, kept for the next quiet cast to leave out (I3).
+func _note_taken() -> void:
+	_taken = {}
+	for group: Array[Person] in [_crowd.citizens, _crowd.soldiers]:
+		for p in group:
+			if is_instance_valid(p) and _is_taken(p):
+				_taken[p.get_instance_id()] = true
+
+
+## `skip`: those already taken before the cast.
+static func _take_subjects(e: Dictionary, skip: Dictionary) -> void:
 	var subjects: Array[Person] = e.subjects
 	for p: Person in e.witnesses:
-		if not subjects.has(p) and (p.mind == Person.Mind.ASLEEP or p.held_by_god() or p.statuses.has(MadnessManager.STATUS)):
+		if not skip.has(p.get_instance_id()) and not subjects.has(p) and _is_taken(p):
 			subjects.append(p)
 
 
@@ -171,8 +188,9 @@ func _on_cast_made(slot: int, key: String, at: Vector2) -> void:
 	if not _crowd.is_veiled(at):
 		seen = _crowd.witnesses_of(points, Suspicion.QUIET_SIGN_SIGHT, [], true)
 	var e := _event(key, at, _time, seen, [])
-	_take_subjects(e)
-	_open.append(e)
+	var skip := _taken.duplicate()
+	_take_subjects(e, skip)
+	_open.append({"e": e, "skip": skip})
 	_read_factions(e, Suspicion.QUIET_SIGN_SIGHT, true)
 	_log(e)
 	if key == "skylift":

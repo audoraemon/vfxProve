@@ -705,6 +705,16 @@ func credited_key(kind: StringName) -> String:
 	return String(c.get("key", "")) if not c.is_empty() else ""
 
 
+## The newest cast credited with `kind` whose point lies within `reach` of `at`; failing that, what _credit(kind) gives (Tier 2 plan 2, T5 M1:
+## a death beside the first of two Dooms is judged over that doom's own patch). Only reads.
+func credit_near(kind: StringName, at: Vector2, reach: float) -> Dictionary:
+	for i in range(_casts.size() - 1, -1, -1):
+		var c: Dictionary = _casts[i]
+		if (POWER_KINDS.get(c.key, []) as Array).has(kind) and (c.at as Vector2).distance_to(at) <= reach:
+			return c
+	return _credit(kind)
+
+
 func _credit(kind: StringName) -> Dictionary:
 	for i in range(_casts.size() - 1, -1, -1):
 		var c: Dictionary = _casts[i]

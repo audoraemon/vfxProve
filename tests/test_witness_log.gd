@@ -21,6 +21,11 @@ static func run(t) -> void:
 	t.check(_tally[0] > 0 and _tally[1] > 0 and _tally[2] == 0,
 		"no victim is a witness (%d events, %d victims, %d both)" % _tally)
 	_teardown(t)
+	_factions(t)
+	_subjects(t)
+	_buildings(t)
+	_causes(t)
+	_two_dooms(t)
 	_read_only(t)
 
 
@@ -73,6 +78,28 @@ static func _clear_ground(s: Dictionary, but: Array[Person]) -> Vector2:
 			if clear:
 				return at
 	return Vector2.ZERO
+
+
+## Walkable ground with no one within 6 and no building within 2.5 of it (a stall's own place).
+static func _open_ground(s: Dictionary) -> Vector2:
+	var env: EnvironmentField = s.env
+	var crowd: Crowd = s.crowd
+	for ix in range(-20, 21):
+		for iy in range(-20, 21):
+			var at := Vector2(ix, iy) * 1.0
+			if not crowd._grid.walkable(at):
+				continue
+			var open := true
+			for k in 8:
+				if env.blocked(at + Vector2.RIGHT.rotated(TAU * k / 8.0) * 2.5, 0.0) or env.blocked(at, 0.4):
+					open = false
+			for list: Array[Person] in [crowd.citizens, crowd.soldiers]:
+				for p in list:
+					if open and is_instance_valid(p) and not p.inside and p.ground_pos.distance_to(at) <= 6.0:
+						open = false
+			if open:
+				return at
+	return Vector2.INF
 
 
 static func _of_kind(events: Array[Dictionary], kind: StringName) -> Array[Dictionary]:
@@ -194,6 +221,163 @@ static func _teardown(t) -> void:
 	ClarityKit.done(s)
 
 
+## A stall standing on clear ground at `at`.
+static func _stall(s: Dictionary, at: Vector2) -> Structure:
+	return (s.env as EnvironmentField).add_structure(Rect2(at - Vector2(0.45, 0.35), Vector2(0.9, 0.7)), 10.0, Structure.Kind.MARKET_STALL)
+
+
+## Plan 2 groundwork: each faction's nearest living, out-of-doors member within the event's sight; the victim is neither.
+static func _factions(t) -> void:
+	var s := _world()
+	var people := _citizens(s, 6)
+	var v := people[0]
+	var at := v.ground_pos
+	Kit.arrive(v, at)
+	var side_a: Array[Person] = [v, people[1], people[2]]
+	var side_b: Array[Person] = [people[3], people[4]]
+	var far: Array[Person] = [people[5]]
+	Kit.arrive(people[1], at + Vector2(0.0, 3.0))
+	Kit.arrive(people[2], at + Vector2(0.0, 2.2))
+	Kit.arrive(people[3], at + Vector2(2.6, 0.0))
+	Kit.arrive(people[4], at + Vector2(-2.2, 0.0))
+	Kit.arrive(people[5], at + Vector2(0.0, -60.0))
+	(s.log as WitnessLog).set_factions({&"a": side_a, &"b": side_b, &"c": far, &"d": [] as Array[Person]})
+	Tier2Kit.cast(s, "smite", at)
+	_run(s, 2.0)
+	var sky := _of_kind((s.log as WitnessLog).events(), &"sky")
+	if sky.size() == 1:
+		var f: Dictionary = sky[0].factions
+		t.check(not v.is_alive() and f.get(&"a") == people[2] and f.get(&"b") == people[4] and people[2].is_alive() and people[4].is_alive(),
+			"factions: a Smite on a man of side A logs the nearest of side B and of side A; the victim is neither")
+		t.check(f.has(&"c") and f[&"c"] == null and f.has(&"d") and f[&"d"] == null,
+			"a faction with no member in the event's sight logs null")
+	else:
+		t.check(false, "factions: one sky event (%d)" % sky.size())
+		t.check(false, "a faction with no member in sight logs null")
+	_done(s)
+
+
+## B2: the people a quiet cast took without killing are its subjects.
+static func _subjects(t) -> void:
+	var s := _world()
+	var people := _citizens(s, 3)
+	var at := people[0].ground_pos
+	for i in people.size():
+		Kit.arrive(people[i], at + Vector2(float(i), 0.0))
+	Tier2Kit.cast(s, "slumber", at)
+	_run(s, 1.0)
+	var events := (s.log as WitnessLog).events()
+	var asleep: Array[Person] = []
+	for p in people:
+		if p.mind == Person.Mind.ASLEEP:
+			asleep.append(p)
+	var ok: bool = events.size() == 1 and not asleep.is_empty() and events[0].kind == &"trance"
+	if ok:
+		for p in asleep:
+			ok = ok and (events[0].subjects as Array).has(p) and (events[0].witnesses as Array).has(p)
+	for p: Person in events[0].subjects if events.size() == 1 else []:
+		ok = ok and p.mind == Person.Mind.ASLEEP
+	t.check(ok,
+		"a Slumber's sleepers are its subjects (and its witnesses, B2) (%d events, %d asleep)" % [events.size(), asleep.size()])
+	_done(s)
+
+
+## Buildings: a Smite's stall joins the SKY event; a blighted stall is one PLAGUE event; a lifted one is one VANISHING event.
+static func _buildings(t) -> void:
+	var s := _world()
+	var at := _open_ground(s)
+	var stall := _stall(s, at)
+	Tier2Kit.cast(s, "smite", stall.center())
+	_run(s, 2.0)
+	var events := (s.log as WitnessLog).events()
+	var sky := _of_kind(events, &"sky")
+	t.check(stall.destroyed and events.size() == 1 and sky.size() == 1 and (sky[0].structures as Array).has(stall),
+		"a stall destroyed by a Smite joins the SKY event's structures: one event (%d events, destroyed %s)" % [events.size(), str(stall.destroyed)])
+	t.check(not sky.is_empty() and (s.log as WitnessLog).structure_cause(stall) == sky[0],
+		"structure_cause names the event that took the stall")
+	_done(s)
+	s = _world()
+	at = _open_ground(s)
+	stall = _stall(s, at)
+	var heard := [0, 0]
+	(s.log as WitnessLog).event_logged.connect(func(_e: Dictionary) -> void: heard[0] += 1)
+	(s.log as WitnessLog).building_event_logged.connect(func(_e: Dictionary) -> void: heard[1] += 1)
+	(s.env as EnvironmentField).blight(stall)
+	_run(s, 0.5)
+	events = (s.log as WitnessLog).events()
+	t.check(heard == [0, 1], "a building-born event is announced on building_event_logged, never on event_logged (The Three Omens' ledger)")
+	t.check(events.size() == 1 and events[0].kind == &"plague" and events[0].key == "blight" and (events[0].structures as Array) == [stall],
+		"a blighted stall logs one PLAGUE event holding the stall (%d events)" % events.size())
+	_done(s)
+	s = _world()
+	at = _open_ground(s)
+	stall = _stall(s, at)
+	# The stall is freed once lifted: ask the log at the moment it is taken away.
+	var took := [{}]
+	(s.env as EnvironmentField).structure_removed.connect(func(x: Structure) -> void:
+		if x == stall:
+			took[0] = (s.log as WitnessLog).structure_cause(stall))
+	Tier2Kit.cast(s, "skylift", at, {"to": at + Vector2(0.0, 6.0)})
+	_run(s, 4.0)
+	events = (s.log as WitnessLog).events()
+	var gone := _of_kind(events, &"vanishing")
+	t.check(events.size() == 1 and gone.size() == 1 and gone[0].key == "skylift" and not (took[0] as Dictionary).is_empty() and took[0].id == gone[0].id,
+		"a lifted stall logs one VANISHING event holding it (%d events)" % events.size())
+	_done(s)
+
+
+## cause_of(): a victim first, then a subject, then a witness, inside the window.
+static func _causes(t) -> void:
+	var s := _world()
+	var people := _citizens(s, 3)
+	var at := people[0].ground_pos
+	Kit.arrive(people[0], at)
+	Kit.arrive(people[1], at + Vector2(1.0, 0.0))
+	Tier2Kit.cast(s, "slumber", at)
+	_run(s, 1.0)
+	var sleeper: Person = people[0] if people[0].mind == Person.Mind.ASLEEP else people[1]
+	var log_ := s.log as WitnessLog
+	var c := log_.cause_of(sleeper)
+	var ok_sleeper: bool = not c.is_empty() and c.kind == &"trance"
+	var far_at := at + Vector2(20.0, 0.0)
+	Kit.arrive(people[2], far_at + Vector2(3.0, 0.0))
+	Tier2Kit.cast(s, "scatter", far_at)
+	_run(s, 1.5)
+	var seen := log_.cause_of(people[2])
+	t.check(ok_sleeper and not seen.is_empty() and seen.kind == &"earth",
+		"cause_of: the sleeper -> trance; a man who saw a Scatter 3 u off -> earth (%s, %s)" % [str(c.get("kind", "")), str(seen.get("kind", ""))])
+	_run(s, 8.0)
+	t.check(log_.cause_of(people[2]).is_empty() and log_.cause_of(people[2], 20.0).kind == &"earth",
+		"nothing within 6 s -> {} (a wider window still finds it)")
+	_done(s)
+
+
+## T5 M1: of two Dooms 3 u apart, a death beside the first is judged over the first doom's own patch, not the newest cast's.
+static func _two_dooms(t) -> void:
+	var s := _world()
+	var people := _citizens(s, 4)
+	var v1: Person = people[0]
+	var at := _open_ground(s)
+	# The doom's dusk patch is 3.0 across its radius: the first man falls inside the first patch only (3.5 from the second doom's point).
+	var fall := at + Vector2(-0.5, 0.0)
+	Kit.arrive(v1, fall)
+	Kit.arrive(people[1], fall + Vector2(-1.2, 0.0))  # inside the first patch, past its kill circle
+	Kit.arrive(people[2], at + Vector2(3.0, 0.0))
+	Kit.arrive(people[3], fall + Vector2(0.0, 40.0))
+	Tier2Kit.cast(s, "doom", at)
+	Tier2Kit.cast(s, "doom", at + Vector2(3.0, 0.0))
+	_run(s, 3.0)
+	var first: Dictionary = {}
+	for e in (s.log as WitnessLog).events():
+		if (e.victims as Array).has(v1):
+			first = e
+	t.check(not first.is_empty() and (first.witnesses as Array).has(people[1]) and not (first.witnesses as Array).has(people[3]),
+		"two Dooms 3 u apart: a death beside the first is judged over the first doom's own patch (credit_near, T5 M1)")
+	t.check(not first.is_empty() and (s.rules as Rules).credit_near(&"doom", fall, Crowd._cast_radius("doom") + 0.1).get("at", Vector2.INF) == at,
+		"credit_near names the cast whose point is near, else the newest")
+	_done(s)
+
+
 ## Global Constraints, Read-only: a world with the log and one without, the same casts, the same night.
 static func _read_only(t) -> void:
 	var snaps := []
@@ -201,8 +385,12 @@ static func _read_only(t) -> void:
 		var s := _world() if with_log else ClarityKit.world(MissionBook.warning())
 		var tick: Callable = (s.log as WitnessLog).step if with_log else Callable()
 		var people := _citizens(s, 2)
+		if with_log:
+			(s.log as WitnessLog).set_factions({&"a": [people[0]] as Array[Person], &"b": [people[1]] as Array[Person]})
+		var stall := _stall(s, Vector2(6.0, 6.0))
 		Tier2Kit.cast(s, "smite", people[0].ground_pos)
 		Tier2Kit.cast(s, "doom", people[1].ground_pos)
+		Tier2Kit.cast(s, "smite", stall.center())
 		Tier2Kit.run(s, 5.0, tick)
 		snaps.append(ClarityKit.snapshot(s))
 		if with_log:

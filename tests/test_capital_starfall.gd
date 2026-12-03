@@ -47,7 +47,12 @@ static func _world(city: StringName) -> Dictionary:
 	var rules := Rules.new().setup(def.default_loadout, null, env, field, crowd, town, def)
 	rules.caster = func(_s: GDScript, _g: Vector2, _e: Dictionary) -> FxTimeline: return null
 	var director := def.make_director()
+	var own := StarfallDirector.variety != null
+	if not own:
+		StarfallDirector.variety = NightVariety.fixed([0, 0, 0, 0])  # (Aldermere's default night, W-R17: the band is measured against it)
 	director.setup(rules, crowd, town, null)
+	if not own:
+		StarfallDirector.variety = null
 	rules.director = director
 	return {"env": env, "town": town, "field": field, "world": node, "crowd": crowd, "rules": rules, "d": director, "def": def}
 

@@ -449,6 +449,7 @@ const SUITES := [
 	"res://tests/test_veil_swallow.gd",
 	"res://tests/test_veil_evernight.gd",
 	"res://tests/test_night_variety.gd",
+	"res://tests/test_warning_variety.gd",
 	# --- prayers ---
 	"res://tests/test_first_prayers_variety.gd",
 ]

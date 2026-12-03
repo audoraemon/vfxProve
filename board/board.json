@@ -1,8 +1,8 @@
 {
- "hash": "aa97c2220af10d7d",
- "updated": "2026-12-04T03:44:27+07:00",
+ "hash": "bfd050133b20e853",
+ "updated": "2026-12-04T06:41:12+07:00",
  "changes": {
-  "date": "<t:1796330667:f>",
+  "date": "<t:1796341272:f>",
   "items": []
  },
  "snapshot": {
@@ -2231,41 +2231,41 @@
   },
   "branches": [
    {
-    "name": "feat/house-life",
-    "ahead": 25,
-    "behind": 0,
+    "name": "feat/tier2-mask",
+    "ahead": 14,
+    "behind": 35,
     "date": "2026-12-04",
-    "subject": "feat(house-life): stronger day smoke: bigger, opaque, shaded puffs in the DAY look",
-    "pushed": true
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 25,
-    "behind": 0,
-    "date": "2026-12-04",
-    "subject": "feat(house-life): stronger day smoke: bigger, opaque, shaded puffs in the DAY look",
-    "pushed": true
-   },
-   {
-    "name": "feat/tier2-plan2",
-    "ahead": 6,
-    "behind": 6,
-    "date": "2026-12-04",
-    "subject": "fix: WitnessLog maps every quiet power's own effects; a Wisp's ENTHRALL hold is its subject; no wildcard keys",
+    "subject": "fix: MaskLedger.unmasked needs the suspect to have reacted in both tests",
     "pushed": false
    },
    {
-    "name": "ci/gates",
-    "ahead": 2,
-    "behind": 0,
+    "name": "feat/tier2-feud",
+    "ahead": 13,
+    "behind": 35,
     "date": "2026-12-04",
-    "subject": "ci: the report prints the Gates tables (and their diff) in its log",
-    "pushed": true
+    "subject": "feat: FeudLedger, the Feud's grudge rules (two kinds per district)",
+    "pushed": false
+   },
+   {
+    "name": "feat/tier2-trial",
+    "ahead": 13,
+    "behind": 35,
+    "date": "2026-12-04",
+    "subject": "feat: TrialLedger, the Trial's conditions (two categories, two kinds)",
+    "pushed": false
+   },
+   {
+    "name": "feat/tier2-usurper",
+    "ahead": 13,
+    "behind": 35,
+    "date": "2026-12-04",
+    "subject": "feat: UsurperLedger, command and accusation (two kinds for two rivals)",
+    "pushed": false
    },
    {
     "name": "feat/wish-clarity",
     "ahead": 3,
-    "behind": 318,
+    "behind": 347,
     "date": "2026-11-27",
     "subject": "test: re-record the 70 references the fair-life merge moves on the Veil landing",
     "pushed": false
@@ -2273,7 +2273,7 @@
    {
     "name": "feat/god-progression",
     "ahead": 0,
-    "behind": 690,
+    "behind": 719,
     "date": "2026-11-17",
     "subject": "test: the walker also credits Borrowed Life's kills",
     "pushed": true
@@ -2281,7 +2281,7 @@
    {
     "name": "god/dominion-t3-old",
     "ahead": 2,
-    "behind": 1065,
+    "behind": 1094,
     "date": "2026-11-06",
     "subject": "feat: Dominion's Tier 3 -- Clear Mind and Saint or Sinner",
     "pushed": false
@@ -2289,7 +2289,7 @@
    {
     "name": "fix/evac-recalm",
     "ahead": 1,
-    "behind": 1563,
+    "behind": 1592,
     "date": "2026-10-09",
     "subject": "fix: citizens who drop back to calm during an evacuation flee again",
     "pushed": false
@@ -2297,7 +2297,7 @@
    {
     "name": "feat/capital-city",
     "ahead": 0,
-    "behind": 1521,
+    "behind": 1550,
     "date": "2026-10-09",
     "subject": "docs: capital summary after polish 3",
     "pushed": true
@@ -2305,8 +2305,8 @@
   ],
   "main": {
    "name": "feat/Develop-Main",
-   "date": "2026-12-03",
-   "subject": "test: the variety suite's uid file"
+   "date": "2026-12-04",
+   "subject": "fix(house-life): hover outline strokes get explicit named widths (test_ui_scale)"
   }
  }
 }

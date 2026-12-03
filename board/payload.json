@@ -12,26 +12,26 @@
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-04T03:44:27+07:00"
+     "timestamp": "2026-12-04T06:41:12+07:00"
     },
     {
-     "title": "feat/house-life",
-     "description": "25 commits not in Develop-Main · last commit today\n> feat(house-life): stronger day smoke: bigger, opaque, shaded puffs in the DAY look\n\n_No Ledger task points at this branch._",
+     "title": "feat/tier2-mask",
+     "description": "14 commits not in Develop-Main · last commit today · local only\n> fix: MaskLedger.unmasked needs the suspect to have reacted in both tests\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
-     "title": "feat/staging",
-     "description": "25 commits not in Develop-Main · last commit today\n> feat(house-life): stronger day smoke: bigger, opaque, shaded puffs in the DAY look\n\n_No Ledger task points at this branch._",
+     "title": "feat/tier2-feud",
+     "description": "13 commits not in Develop-Main · last commit today · local only\n> feat: FeudLedger, the Feud's grudge rules (two kinds per district)\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
-     "title": "feat/tier2-plan2",
-     "description": "6 commits not in Develop-Main · last commit today · local only\n> fix: WitnessLog maps every quiet power's own effects; a Wisp's ENTHRALL hold is its subject; no wildcard keys\n\n_No Ledger task points at this branch._",
+     "title": "feat/tier2-trial",
+     "description": "13 commits not in Develop-Main · last commit today · local only\n> feat: TrialLedger, the Trial's conditions (two categories, two kinds)\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
-     "title": "ci/gates",
-     "description": "2 commits not in Develop-Main · last commit today\n> ci: the report prints the Gates tables (and their diff) in its log\n\n_No Ledger task points at this branch._",
+     "title": "feat/tier2-usurper",
+     "description": "13 commits not in Develop-Main · last commit today · local only\n> feat: UsurperLedger, command and accusation (two kinds for two rivals)\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
@@ -68,7 +68,7 @@
    "embeds": [
     {
      "title": "feat/Develop-Main",
-     "description": "Main line · last commit 2026-12-03\n> test: the variety suite's uid file\n\n**In progress** (11)\n• The Warning: night-to-night variety — **needs you**\n• Walkers stuck in alleys (hounds, pets, people) — **needs you** _(quiet since 11-10)_\n• Dominion Tier III and IV (seven powers) — **needs you** _(quiet since 10-04)_\n• Voice of God and Divine Schism (Tier 5 Dominion) — **needs you** _(quiet since 10-03)_\n• Madness Bloom (new power) — **needs you** _(quiet since 10-03)_\n• Divine Congregation (new power) — **needs you** _(quiet since 10-03)_\n• Mirrorfold Passage (new power) — **needs you** _(quiet since 10-03)_\n• Light of Solaris (new power) — **needs you** _(quiet since 10-03)_\n• Move work to the new laptop (BURIN_NITRO) — **needs you** _(quiet since 10-03)_\n• Tier 2 plan 2: Feud, Mask, Usurper, Trial + board switch\n• Death's Path: winnable Tier 1 (Spoiled Harvest, The Warning) + Death Mark tune\n\n**To do** (26)\n• Playtest v0.12: Tier 1 in the Capital — **needs you**\n• Playtest v0.11.2 (and listen) — **needs you**\n• Playtest v0.11.1 — **needs you**\n• Natural sound: listen, and the steps only you can do — **needs you**\n• v0.10 decisions for you (a)-(i) — **needs you**\n• Judge the ComfyUI cottage drafts; decide local drafts vs PixelLab generate — **needs you**\n• Playtest v0.07.1: Pestilence and Silent Doom — **needs you**\n• Civilization Traits steps 2-6: trait wishes, mid-night windows, past nights shape traits, Foresight upgrade,… — **needs you**\n• VFX branch conflicts with Develop-Main (person.gd) — **needs you**\n• Playtest the v0.08 loadout model (M2) — **needs you**\n• Playtest v0.08: The Warning and the loadout — **needs you**\n• Playtest v0.09: The Long Night — **needs you**\n• Decide: v0.09.1 follow-ups — **needs you**\n• Gaze banner understates rise from multi-death strikes\n• Soldier duties: frame-rate bench on a quiet machine\n• Fix Sermon B (Capital) at 0/3 scripted wins\n• Covered-outline: win back the 12-17% fps\n• Bake the whole UI font into one bitmap atlas (win back ~3-6% fps)\n• Re-roll people clips (after PixelLab refill)\n• Enemy heroes and defenses that fight back\n• Elemental combos and building materials\n• More maps and civilization ages\n• World map, progression and upgrades\n• More town responses\n• More abilities: Dread, Mire, Veil of Silence, False Omen, Gorgon's Gaze, Soul Harvest\n• Profile and cache the HUD keepout (v0.11 frame cost)",
+     "description": "Main line · last commit 2026-12-04\n> fix(house-life): hover outline strokes get explicit named widths (test_ui_scale)\n\n**In progress** (11)\n• The Warning: night-to-night variety — **needs you**\n• Walkers stuck in alleys (hounds, pets, people) — **needs you** _(quiet since 11-10)_\n• Dominion Tier III and IV (seven powers) — **needs you** _(quiet since 10-04)_\n• Voice of God and Divine Schism (Tier 5 Dominion) — **needs you** _(quiet since 10-03)_\n• Madness Bloom (new power) — **needs you** _(quiet since 10-03)_\n• Divine Congregation (new power) — **needs you** _(quiet since 10-03)_\n• Mirrorfold Passage (new power) — **needs you** _(quiet since 10-03)_\n• Light of Solaris (new power) — **needs you** _(quiet since 10-03)_\n• Move work to the new laptop (BURIN_NITRO) — **needs you** _(quiet since 10-03)_\n• Tier 2 plan 2: Feud, Mask, Usurper, Trial + board switch\n• Death's Path: winnable Tier 1 (Spoiled Harvest, The Warning) + Death Mark tune\n\n**To do** (26)\n• Playtest v0.12: Tier 1 in the Capital — **needs you**\n• Playtest v0.11.2 (and listen) — **needs you**\n• Playtest v0.11.1 — **needs you**\n• Natural sound: listen, and the steps only you can do — **needs you**\n• v0.10 decisions for you (a)-(i) — **needs you**\n• Judge the ComfyUI cottage drafts; decide local drafts vs PixelLab generate — **needs you**\n• Playtest v0.07.1: Pestilence and Silent Doom — **needs you**\n• Civilization Traits steps 2-6: trait wishes, mid-night windows, past nights shape traits, Foresight upgrade,… — **needs you**\n• VFX branch conflicts with Develop-Main (person.gd) — **needs you**\n• Playtest the v0.08 loadout model (M2) — **needs you**\n• Playtest v0.08: The Warning and the loadout — **needs you**\n• Playtest v0.09: The Long Night — **needs you**\n• Decide: v0.09.1 follow-ups — **needs you**\n• Gaze banner understates rise from multi-death strikes\n• Soldier duties: frame-rate bench on a quiet machine\n• Fix Sermon B (Capital) at 0/3 scripted wins\n• Covered-outline: win back the 12-17% fps\n• Bake the whole UI font into one bitmap atlas (win back ~3-6% fps)\n• Re-roll people clips (after PixelLab refill)\n• Enemy heroes and defenses that fight back\n• Elemental combos and building materials\n• More maps and civilization ages\n• World map, progression and upgrades\n• More town responses\n• More abilities: Dread, Mire, Veil of Silence, False Omen, Gorgon's Gaze, Soul Harvest\n• Profile and cache the HUD keepout (v0.11 frame cost)",
      "color": 3908956
     },
     {

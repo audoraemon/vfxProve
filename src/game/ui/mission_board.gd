@@ -10,7 +10,8 @@ extends Node
 ##   capital's sandbox, then each town's hostable missions as composite ids, `tax_collector@capital`: v0.12), always open;
 ##   D opens it. A town mission's card shows its name, the town (gold) and its type, no brief. Nothing of it shows without the flag.
 ## - God P3 (MS §1 R6, Ruling P3-7): with --dev the DEV tab ends with the Awaken rites (MissionBook.rite_missions()), titled "<name> (rite)", for
-##   testing and the scripted check; they are on no tier tab.
+##   testing and the scripted check; they are on no tier tab. Tier 2's new missions (MissionBook.tier2_new_missions(), plan 1 pre-flight B5)
+##   follow the rites until the board switch.
 ## - God P5 (MS §1, plan Ruling C6, P5-22): with --dev the DEV tab has a second row under the first, one compact card for each Lantern Hunt
 ##   (HuntBook), titled "<title> (Hunt)" when that fits its card in two lines, else the title alone. Row 1 and every pin on it are unchanged;
 ##   the Hunts are on no tier tab. The hint moves below row 2 on the DEV tab only. Down and Up move the selection between the rows.
@@ -256,6 +257,9 @@ func _missions_of(t: int) -> PackedStringArray:
 			# The rites come after the towns' missions, so a slice of the list that stops at the towns is unchanged (god P3, Ruling P3-7).
 			for m in MissionBook.rite_missions():
 				out.append(m.id)
+			# Tier 2's new missions (plan 1, pre-flight B5) come after the rites, so every slice above is unchanged.
+			for m in MissionBook.tier2_new_missions():
+				out.append(m.id)
 		return out
 	return TierBook.missions(t)
 
@@ -411,6 +415,8 @@ func kind_lines(id: String) -> PackedStringArray:
 		return PackedStringArray(["RITE"])
 	if HuntBook.has(id):
 		return PackedStringArray(["HUNT"])  # (a Hunt's compact card draws its label only; the kind is for the line a test reads, god P5)
+	if MissionBook.TIER2_NEW.has(id):
+		return PackedStringArray([TierBook.type_of(id).to_upper()])  # Tier 2 plan 1: a new Tier 2 mission on the DEV tab shows its type
 	return PackedStringArray([("Dev sandbox" if tier == DEV_TIER else TierBook.type_of(id)).to_upper()])
 
 

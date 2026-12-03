@@ -450,6 +450,11 @@ const SUITES := [
 	"res://tests/test_veil_evernight.gd",
 	"res://tests/test_night_variety.gd",
 	"res://tests/test_warning_variety.gd",
+	"res://tests/test_sign_kinds.gd",
+	"res://tests/test_witness_log.gd",
+	"res://tests/test_omens_ledger.gd",
+	"res://tests/test_lantern_omen.gd",
+	"res://tests/test_three_omens.gd",
 	# --- prayers ---
 	"res://tests/test_first_prayers_variety.gd",
 ]
@@ -476,7 +481,8 @@ func _reset_world() -> void:
 	Person.frame_no = -1
 	Person.frame_base = Engine.get_process_frames()  # a suite that awaited frames moved the engine's count: each suite steps its people as it does alone
 	Person.offscreen_every = Person.OFFSCREEN_EVERY
-	Person.view = Rect2()  # a suite with a real camera (a Battlefield) leaves its rect: the next suite's people would count as off-screen and step slower (nightly 2026-12-03, First Prayers variety)
+	Person.view = Rect2()  # a suite that ran a real Battlefield and awaited frames left the camera rect set (Battlefield._process): every later suite then had its people off screen and LOD-skipped
+	Structure.view = Rect2()
 	GodTree.dev_fill = false  # god P1: the dev fill is on only inside a test that turns it on
 	GodTree.use_table({})  # Tier 1 fill: a test of an empty tree sets its own
 	SpriteView.window_boost = 0.0

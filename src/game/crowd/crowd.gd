@@ -75,6 +75,8 @@ const UNWARNED_ALARM := 0.5
 ## those near it panic, and the death counts like any other. Blight jams a gate for GATE_JAM seconds; it added
 ## BLIGHT_ALARM until the Veil rework (spec 11.1: no Veil power raises alarm), which nothing adds now.
 const DOOM_WITNESS := 2.0
+## witnesses_of()'s sight for a death: each man's own witness_reach() (DOOM_WITNESS, or a sweep man's WATCH_SIGHT, scaled at night).
+const WITNESS_REACH := -1.0
 const BLIGHT_ALARM := 1.0
 const GATE_JAM := 30.0
 ## A Thornwall (v0.06) growing out of the street: this much alarm for a wall (its segments within THORN_WALL seconds
@@ -3079,9 +3081,7 @@ func power_witness(points: Array[Vector2], radius: float, seen_at: Array[Vector2
 	var in_found: Array = []
 	for group: Array[Person] in [citizens, soldiers]:
 		for p in group:
-			if not is_instance_valid(p) or not p.is_alive() or p.inside or p.mind == Person.Mind.ASLEEP or p.held_by_god():
-				continue
-			if p.guised() or LawMark.unseen_by_all(p):
+			if not can_witness(p):
 				continue
 			var far := maxf(witness_reach(p), radius)
 			var in_d := INF
@@ -3116,6 +3116,48 @@ func power_witness(points: Array[Vector2], radius: float, seen_at: Array[Vector2
 		inside.append(e[0])
 		inside_at.append(e[1])
 	return best
+
+
+## Whether `p` could witness anything now (power_witness()'s filter, and witnesses_of()'s): a living person out of doors, awake, not
+## in the god's hand, not guised and not unseen by all. Only reads.
+func can_witness(p: Variant) -> bool:
+	if not is_instance_valid(p):
+		return false
+	var q: Person = p
+	return q.is_alive() and not q.inside and q.mind != Person.Mind.ASLEEP and not q.held_by_god() and not q.guised() \
+		and not LawMark.unseen_by_all(q)
+
+
+## Everyone -- citizen or soldier -- who saw something at `points` (Tier 2 groundwork: WitnessLog): every person who can_witness(),
+## is not in `exclude`, and stands within sight of one point. `sight_reach` is the day's sight of the thing seen, shortened by dusk or
+## night on the line (sight_scale_at()); WITNESS_REACH asks each man's own witness_reach() instead (a death). A law's NO SIGHT cuts
+## either (sight()). `subjects` (a quiet cast, pre-flight B2: its subjects are its audience): the asleep and those in the god's hand count
+## too, since the cast has already taken them when it is reported (Rules.cast_made comes after the effect is built). Sorted by stagger.
+## Only reads.
+func witnesses_of(points: Array[Vector2], sight_reach: float, exclude: Array[Person] = [], subjects := false) -> Array[Person]:
+	var out: Array[Person] = []
+	if points.is_empty():
+		return out
+	for group: Array[Person] in [citizens, soldiers]:
+		for p in group:
+			if not (can_witness(p) or (subjects and _taken_witness(p))) or (not exclude.is_empty() and exclude.has(p)):
+				continue
+			for at in points:
+				var reach := witness_reach(p, false, at) if sight_reach < 0.0 else sight_reach * sight_scale_at(p.ground_pos, at)
+				if p.ground_pos.distance_to(at) <= sight(p, at, reach):
+					out.append(p)
+					break
+	out.sort_custom(func(a: Person, b: Person) -> bool:
+		return a.stagger < b.stagger or (a.stagger == b.stagger and a.get_instance_id() < b.get_instance_id()))
+	return out
+
+
+## can_witness() but for being asleep or in the god's hand (witnesses_of()'s `subjects`).
+func _taken_witness(p: Variant) -> bool:
+	if not is_instance_valid(p):
+		return false
+	var q: Person = p
+	return q.is_alive() and not q.inside and not q.guised() and not LawMark.unseen_by_all(q)
 
 
 ## Silent Doom's dead (v0.05), judged after all of a cast's victims have fallen (so they never witness each other):

@@ -13,10 +13,17 @@
 # Markers (Tier 1 rework G3): each policy file tools/dev/routes/god_t1/<s>.gd may say `const BOARD := true` (that mission's pairs play the
 # board version, judged at wins 3/3, the W-R5 bar, and the idle limit is the default 45) and `const IDLE_MAX := {"death": 60}` (a per-type
 # idle allowance in seconds, read only off the board). The Warning always plays its board.
+# Tier 2 (--tier=2, preflight S17): the one mission is omens, each pair plays `--god=<type>:2 --wins=3` (the Tier 1 + 2 keys; policies in
+# routes/god_t2), and a pair passes when its gate passes (wins 3/3, idle <= 45 s). The median is printed, never judged (the user 2026-12-03:
+# the fast pace is fine; the 180-240 s bar of preflight S17 is dropped). The line reads `god_gate tier=2 pass=K/N none_lost=M/P PASS|FAIL`.
+#   --one-power        (Tier 2 only, preflight B6) for each type and each key of GodTree.keys_for(type, 2), one gate with --only-power=<key> (the bot casts
+#                      that key alone). A pair passes only when all three play runs printed a result line with won=false (a crash, a missing line or a
+#                      refusal is a FAIL, not a loss; gate.sh's own verdict, its idle in particular, is ignored). Last line:
+#                      `god_gate tier=2 one_power_lost=K/24 PASS|FAIL`.
 # The none check (doing nothing must lose 3/3) runs once per mission, on the first god type's pair (--with-none), since a none run casts nothing.
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
-TIER=1; CITY=""; ONLY=""; JOBS=""; BOARD=""; TYPE=""
+TIER=1; CITY=""; ONLY=""; JOBS=""; BOARD=""; ONEPOWER=""; TYPE=""
 for a in "$@"; do case "$a" in
   --tier=*) TIER="${a#--tier=}";;
   --city=*) CITY="${a#--city=}";;
@@ -24,10 +31,13 @@ for a in "$@"; do case "$a" in
   --jobs=*) JOBS="${a#--jobs=}";;
   --type=*) TYPE="${a#--type=}";;
   --board) BOARD=1;;
+  --one-power) ONEPOWER=1;;
   *) echo "god_gate.sh: unknown option $a" >&2; exit 2;;
 esac; done
-[ "$TIER" = 1 ] || { echo "god_gate.sh: only --tier=1 is built" >&2; exit 2; }
+case "$TIER" in 1|2) ;; *) echo "god_gate.sh: only --tier=1 and --tier=2 are built" >&2; exit 2;; esac
+[ -n "$ONEPOWER" ] && [ "$TIER" != 2 ] && { echo "god_gate.sh: --one-power is a --tier=2 mode" >&2; exit 2; }
 SCENARIOS="warning tax harvest lamb prayers"
+[ "$TIER" = 2 ] && SCENARIOS="omens"
 TYPES="ruin death veil passage decree dominion"
 if [ -n "$ONLY" ]; then
   case " $SCENARIOS " in *" $ONLY "*) SCENARIOS="$ONLY";; *) echo "god_gate.sh: --only=$ONLY is not one of: $SCENARIOS" >&2; exit 2;; esac
@@ -38,17 +48,47 @@ if [ -n "$TYPE" ]; then
 fi
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
-POL="$HERE/routes/god_t1"
+POL="$HERE/routes/god_t$TIER"
 # marker_board <scenario>: the policy file says `const BOARD := true`. idle_of <scenario> <type>: its IDLE_MAX seconds for the type, or "".
 marker_board() { grep -q '^const BOARD := true' "$POL/$1.gd" 2>/dev/null; }
 idle_of() { grep -a '^const IDLE_MAX :=' "$POL/$1.gd" 2>/dev/null | grep -a -o "\"$2\": *[0-9]*" | grep -a -o '[0-9]*$' | head -1; }
+if [ -n "$ONEPOWER" ]; then
+  G=${G:-/c/BURIN_NITRO/Godot/Godot_v4.7.2-stable_win64_console.exe}
+  ( cd "$HERE/../.." && "$G" --headless --path . -s tools/dev/god_keys.gd -- --tier=2 2>&1 | grep -a '^GODKEYS ' ) > "$T/keys"
+  lost=0; total=0; dead=""
+  NEEDS_DEAD=$(grep -a '^const NEEDS_DEAD' "$HERE/routes/god_t2.gd" | grep -a -o '"[a-z]*"' | tr -d '"' | tr '\n' ' ')
+  for s in $SCENARIOS; do
+    while read -r _ type keys; do
+      for key in $keys; do
+        args=("$s" "--god=$type:2" "--only-power=$key")
+        [ -n "$CITY" ] && args+=("--city=$CITY")
+        [ -n "$JOBS" ] && args+=("--jobs=$JOBS")
+        bash "$HERE/gate.sh" "${args[@]}" > "$T/out" 2> "$T/err"
+        cat "$T/out"; cat "$T/err" >&2
+        # Lost = three play lines, every one with a printed result: won=false (a missing line prints won=?, a refusal prints none: both FAIL).
+        nl=$(grep -a -c "^$s play seed=[0-9]* won=false " "$T/out")
+        # Review I1: a bot that never cast loses trivially. Every key but the NEEDS_DEAD ones (no body to work on alone) must show casts>=1 in each run.
+        nc=$(grep -a "^$s play seed=[0-9]* won=false " "$T/out" | grep -a -c ' casts=[1-9]')
+        total=$((total + 1))
+        case " $NEEDS_DEAD " in *" $key "*) nc=3; dead="$dead $key";; esac
+        if [ "$nl" = 3 ] && [ "$nc" = 3 ] && ! grep -a -q "refused" "$T/err"; then lost=$((lost + 1)); echo "one_power $type $key lost 3/3"
+        else echo "one_power $type $key NOT LOST ($nl/3 lost lines, $nc/3 with a cast)"; fi
+      done
+    done < "$T/keys"
+  done
+  verdict=PASS; { [ "$lost" = "$total" ] && [ "$total" = 24 ]; } || verdict=FAIL
+  echo "god_gate tier=2 one_power_lost=$lost/$total${dead:+ uncastable_alone=$(echo $dead | tr ' ' ',')} $verdict"
+  [ "$verdict" = PASS ]
+  exit
+fi
 pass=0; total=0; none_ok=0; none_total=0; allok=1
 for s in $SCENARIOS; do
   for type in $TYPES; do
-    args=("$s" "--god=$type:1")
+    args=("$s" "--god=$type:$TIER")
     onboard=""
     { [ "$s" = warning ] || [ -n "$BOARD" ] || marker_board "$s"; } && onboard=1
     [ -n "$onboard" ] && args+=("--board" "--wins=3")
+    [ "$TIER" = 2 ] && args+=("--wins=3")
     [ -n "$CITY" ] && args+=("--city=$CITY")
     [ -n "$JOBS" ] && args+=("--jobs=$JOBS")
     [ "$type" = "$FIRST" ] && args+=("--with-none")

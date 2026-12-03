@@ -54,6 +54,15 @@ func end(id: int) -> void:
 			return
 
 
+## The id of the latest live patch laid within 0.05 of `at` (a Silent Doom's own, laid at its cast point: WitnessLog passes over it as
+## Crowd._doom_witness() does); 0 for none. Only reads.
+func patch_at(at: Vector2) -> int:
+	for i in range(_patches.size() - 1, -1, -1):
+		if (_patches[i].at as Vector2).distance_to(at) <= 0.05:
+			return int(_patches[i].id)
+	return 0
+
+
 ## How many patches are live.
 func count() -> int:
 	return _patches.size()

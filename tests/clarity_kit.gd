@@ -313,6 +313,7 @@ static func defs_for(id: String) -> Array[MissionDef]:
 		_pool.append_array(MissionBook.dev_missions())
 		_pool.append_array(MissionBook.rite_missions())
 		_pool.append_array(MissionBook.hunt_missions())
+		_pool.append_array(MissionBook.tier2_new_missions())  # Tier 2 plan 1 (pre-flight B5): a registry line, not a verb helper
 		_pool.append(MissionBook.remembrance())
 		_pool.append(MissionBook.feast("festival"))
 		_pool.append(MissionBook.feast("procession"))

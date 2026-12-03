@@ -28,7 +28,7 @@ const FEAR_RETURN_STEP := 0.5
 ## Seconds a door stands open when someone goes in or comes out.
 const DOOR_OPEN := 0.6
 ## The DAY look's windows, as a share of their night strength.
-const DAY_WINDOW := 0.35
+const DAY_WINDOW := 0.6
 ## The cathedral glows (all lit, boosted) from this share of its capacity.
 const CATHEDRAL_FULL := 0.75
 ## Seconds between shadows crossing a full house's window, and between a trapped ruin's dust puffs.
@@ -50,10 +50,13 @@ const SHADOW_SWEEP := 1.2
 ## A dust puff's life (s) and rise (px).
 const DUST_LIFE := 1.2
 const DUST_RISE := 10.0
-## The door slit: width (px) by house_door (shut, ajar, wide open, opening) and height (px); the night wedge's strength.
-const DOOR_W := [0.0, 1.0, 3.0, 2.0]
-const DOOR_H := 7.0
+## The door opening by house_door (shut, ajar, wide open, opening): width (screen px along the wall) and height (px), sized to read
+## at zoom 0.5 (a dead family's ajar slit 2 px on screen, a fled family's wide black opening 4 px); the night wedge's strength.
+const DOOR_W := [0, 4, 8, 2]
+const DOOR_H := [0, 10, 11, 7]
 const WEDGE_ALPHA := 0.35
+## A fled family's open door by day: the floor inside, seen through it, this many px from the sill (light, in the sun).
+const DOOR_FLOOR := 2
 ## The door and dust nodes redraw in stepped frames, as the smoke does.
 const DRAW_STEP := 0.125
 ## A mark node sorts just after its house (TownLookDecor.SORT_AFTER).
@@ -360,17 +363,13 @@ func _draw_mark(c: Node2D, r: Rec) -> void:
 	var o := c.position
 	if r.door != 0 and not s.destroyed:
 		var g := Vector2(s.center().x, s.footprint.end.y)
-		var base := Iso.ground_to_screen(g) - o
-		var along := (Iso.ground_to_screen(g + Vector2.RIGHT) - Iso.ground_to_screen(g)).normalized()
-		var half := along * float(DOOR_W[r.door]) * 0.5
-		var up := Vector2(0.0, -DOOR_H)
 		var lit := r.door == 3 and not _day
 		if lit:
 			var wedge := PackedVector2Array([Iso.ground_to_screen(g + Vector2(-0.1, 0.0)) - o, Iso.ground_to_screen(g + Vector2(0.1, 0.0)) - o,
 				Iso.ground_to_screen(g + Vector2(0.35, 0.8)) - o, Iso.ground_to_screen(g + Vector2(-0.35, 0.8)) - o])
 			c.draw_colored_polygon(wedge, Color(ArtKit.GLOW, WEDGE_ALPHA))
-		c.draw_colored_polygon(PackedVector2Array([base - half, base + half, base + half + up, base - half + up]),
-			ArtKit.GLOW_RIM if lit else ArtKit.VOID)
+		_draw_door(c, (Iso.ground_to_screen(g) - o).round(), r.door, ArtKit.GLOW_RIM if lit else ArtKit.VOID,
+			r.door == 2 and _day)
 	if r.dust.is_empty():
 		return
 	var amb := 1.0
@@ -383,6 +382,22 @@ func _draw_mark(c: Node2D, r: Rec) -> void:
 		var col := ArtKit.STONE_TOP.lerp(ArtKit.PLINTH[0], t) * amb
 		col.a = 0.7 * (1.0 - t)
 		c.draw_rect(Rect2(p - Vector2(size, size) * 0.5, Vector2(size, size)), col)
+
+
+## The door opening of state `door` standing on the wall line through `base` (the front wall, its ground edge 1 px down for every
+## 2 px along): one whole-pixel column per screen px, so the edges step as the art's do. `floor_in`: the bottom DOOR_FLOOR rows
+## inside the side posts show the light floor (a fled family's open door by day).
+func _draw_door(c: Node2D, base: Vector2, door: int, col: Color, floor_in: bool) -> void:
+	var w: int = DOOR_W[door]
+	var h: int = DOOR_H[door]
+	var x0 := -int(w / 2.0)
+	for i in w:
+		var x := x0 + i
+		var foot := base + Vector2(x, floorf(float(x) * 0.5))
+		c.draw_rect(Rect2(foot + Vector2(0.0, -h), Vector2(1.0, h)), col)
+		if floor_in and i > 0 and i < w - 1:
+			c.draw_rect(Rect2(foot + Vector2(0.0, -DOOR_FLOOR), Vector2(1.0, 1.0)), ArtKit.SANDSTONE[1])
+			c.draw_rect(Rect2(foot + Vector2(0.0, 1 - DOOR_FLOOR), Vector2(1.0, DOOR_FLOOR - 1)), ArtKit.SANDSTONE[0])
 
 
 func _on_moved(s: Structure, _p: Person) -> void:

@@ -179,6 +179,11 @@ static func _night(t) -> void:
 	_run(life, 0.5)
 	t.check(reg.state(fled) == HouseRegistry.State.FLED and fled.house_door == 2 and fled.house_lit == 0
 		and town.smoke.level_of(fled) == 0, "FLED: door wide open (2), no window, no smoke")
+	# Review 2026-12-03: at zoom 0.5 the ajar slit is at least 2 screen px wide and the wide-open door twice that, both taller
+	# than the 0.6 s opening's slit, so the dead and the fled can be told from an empty house and from each other.
+	t.check(HouseLife.DOOR_W[1] * 0.5 >= 2.0 and HouseLife.DOOR_W[2] >= 2 * HouseLife.DOOR_W[1]
+		and HouseLife.DOOR_H[1] > HouseLife.DOOR_H[3] and HouseLife.DOOR_H[2] > HouseLife.DOOR_H[3],
+		"doors read at zoom 0.5: ajar %d px, wide open %d px (opening %d px)" % [HouseLife.DOOR_W[1], HouseLife.DOOR_W[2], HouseLife.DOOR_W[3]])
 
 	# Trapped: dust puffs at DUST_EVERY while someone is trapped under the ruin.
 	var ruin_fam := reg.residents(ruin)

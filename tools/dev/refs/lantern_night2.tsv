@@ -8,6 +8,6 @@ lanterns_toll_3	--scenario=lanterns --case=toll --seed=3	494892225	won=true reas
 sermon_toll_1	--scenario=sermon --case=toll --seed=1	-504579516	won=true reason=sermon
 sermon_toll_2	--scenario=sermon --case=toll --seed=2	-586818033	won=true reason=sermon
 sermon_toll_3	--scenario=sermon --case=toll --seed=3	-24222206	won=true reason=sermon
-prayers_toll_1	--scenario=prayers --case=toll --seed=1	-890286538	won=true reason=believers
-prayers_toll_2	--scenario=prayers --case=toll --seed=2	-643420343	won=false reason=gaze
-prayers_toll_3	--scenario=prayers --case=toll --seed=3	-145578809	won=false reason=gaze
+prayers_toll_1	--scenario=prayers --case=toll --seed=1	-826078412	won=true reason=believers)
+prayers_toll_2	--scenario=prayers --case=toll --seed=2	-838750703	won=false reason=gaze)
+prayers_toll_3	--scenario=prayers --case=toll --seed=3	-350648635	won=false reason=gaze

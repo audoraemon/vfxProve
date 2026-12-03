@@ -61,8 +61,8 @@ uniform vec2 rim_dir = vec2(-1.0, -1.0);
 // a higher slot is a dark pane, lit like the wall. -1 (CURRENT, or a house HouseLife leaves alone): the path is unchanged
 // and every mask pixel is lit as today. fear_dark (0-1) dims the lit windows (fear at night); shadow_t (0-1, -1 off) sweeps
 // a shadow across them (someone walking past inside a full house); fast_flicker wavers them faster and further (frightened
-// people in a shelter, never past 3 changes a second); day_strength (DAY: HouseLife.DAY_WINDOW) shows a lit window at that
-// share of its night strength over the dark pane. The full cathedral's boost comes in through window_boost and window_hot.
+// people in a shelter, never past 3 changes a second); day_strength (DAY: HouseLife.DAY_WINDOW) shows a lit window, in the
+// lamp colour NIGHT's boost gives it, at that share of its night strength over the dark pane. The full cathedral's boost comes in through window_boost and window_hot.
 uniform int lit_slots = -1;
 uniform float fear_dark = 0.0;
 uniform float shadow_t = -1.0;
@@ -194,7 +194,10 @@ void fragment() {
 					c = mix(c, c * 0.3, step(abs(local.x + 0.5 - sx), SHADOW_W * 0.5));
 				}
 				if (day_strength > 0.0) {
-					c = mix(WINDOW_DARK * ambient * tint, c, day_strength);
+					// DAY has no window_boost (no lamp by day) and the day art's panes are dark: the lamp colour NIGHT's
+					// boost gives, at day_strength over the dark pane.
+					vec3 lamp = max(c, WINDOW_HOT * (0.9 + 0.1 * f));
+					c = mix(WINDOW_DARK * ambient * tint, lamp, day_strength);
 				}
 			}
 		} else if (window_hot > 0.0 && lit_slots >= 0) {

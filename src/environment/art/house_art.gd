@@ -190,7 +190,7 @@ static func draw(s: Structure) -> void:
 		ArtKit.face_line(s, gable_face, 0.5, knee, 0.22, h + 1.0, ArtKit.ink(0.75))
 		ArtKit.face_line(s, gable_face, 0.5, knee, 0.78, h + 1.0, ArtKit.ink(0.75))
 		if p.gable_window:
-			ArtKit.window(s, gable_face, 0.33, h + 3.0, 2.0, 3.0, _window_lit(s, 7, drawn, h + 3.0), gt)
+			ArtKit.window(s, gable_face, 0.33, h + 3.0, 2.0, 3.0, _window_lit(s, 7, drawn, h + 3.0), gt, _day_k(s))
 	ArtKit.flush(s)
 
 	# Front slope: tiles, a lit band under the ridge and a dark one above the eave, seams and streaks.
@@ -272,7 +272,7 @@ static func _draw_openings(s: Structure, p: Dictionary, h: float, eave_face: int
 			if p.steps and not barn:
 				_steps(s, face, door_u)
 		for u in _opening_spots(s, p, face, eave_face, barn):
-			ArtKit.window(s, face, u, sill, w, tall, _window_lit(s, n, n, sill), timber_c[face])
+			ArtKit.window(s, face, u, sill, w, tall, _window_lit(s, n, n, sill), timber_c[face], _day_k(s))
 			n += 1
 	return n
 
@@ -397,7 +397,7 @@ static func _storey_windows(s: Structure, h: float, eave_face: int, gable_face: 
 			low += 1
 		else:
 			high += 1
-		ArtKit.window(s, w[0], w[1], w[2], 4.0, 5.0, _window_lit(s, w[3], slot, w[2]), timber_c[w[0]])
+		ArtKit.window(s, w[0], w[1], w[2], 4.0, 5.0, _window_lit(s, w[3], slot, w[2]), timber_c[w[0]], _day_k(s))
 	return spots.size()
 
 
@@ -577,6 +577,11 @@ static func _window_lit(s: Structure, n: int, slot: int, sill: float) -> bool:
 	if _logging:
 		_log.append([n, slot, lit, sill])
 	return lit
+
+
+## A lit window's glow strength: HouseLife.DAY_WINDOW in the DAY look (house_day), else full.
+static func _day_k(s: Structure) -> float:
+	return HouseLife.DAY_WINDOW if s.house_day else 1.0
 
 
 ## Window n's light as today: the house's own window flags when it has them (damage puts them out), else a hashed guess.

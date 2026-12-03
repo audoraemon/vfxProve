@@ -72,7 +72,7 @@ separate windows the building has (section 6).
 | About half | `lit` windows | normal plume | night: window pools on the ground in front |
 | Full (`inside >= capacity`) | all windows | thick plume (tall puffs) | as half, plus a shadow crosses a lit window every 6-12 s |
 
-- **Day:** the windows show only faintly in sunlight, at 35% of their night strength. Smoke and the door carry the signal.
+- **Day:** the windows show only faintly in sunlight, at 60% of their night strength (35% read as no light at all in review, 2026-12-03). Smoke and the door carry the signal.
 - **Night:** the windows and their pools on the ground carry it. TownPools' pool alpha scales with `lit / slots` and is 0 when the house is empty.
 - **Door:** when someone goes in or out, the door opens for 0.6 s. At night it shows a wedge of light on the street; by day, a dark gap.
   - The door point is the house's front centre, the same point as the residents' home.
@@ -85,10 +85,12 @@ separate windows the building has (section 6).
 3. **Full cathedral.** At 75% of capacity or more, the temple's windows are all lit and boosted (`window_boost` up), so it glows. It marks the target.
 4. **A family that died.** When every resident of a dwelling is dead and at least one died in this mission, the house goes dark for good:
    - no light, no smoke, no ambient life, no dog;
-   - the door is left ajar (a narrow dark slit, never animated).
+   - the door is left ajar: a black slit 4 px wide and 10 px tall at the front centre, never animated (sized to read at zoom 0.5,
+     where it is 2 screen px; review 2026-12-03: the first 1 px slit could not be told from an empty house).
    It stays dark even if strangers shelter there; shelters are a different list.
 5. **A family that fled.** When every living resident has escaped the town (`crowd.escaped`), the house shows:
-   - the door wide open (a wide dark slit);
+   - the door wide open: a black opening 8 px wide and 11 px tall (4 screen px at zoom 0.5), and by day the light floor inside
+     shows in its bottom 2 px (sandstone colours); at night the opening is black alone;
    - no light and no smoke;
    - by day, its ambient life stays (the washing still hangs).
 6. **Fear at night.** When a power lands (`crowd.danger_landed`), every lived-in house within the danger's radius plus `FEAR_REACH = 6` units reacts:

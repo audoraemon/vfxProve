@@ -45,12 +45,19 @@ func run(dbg: Node) -> void:
 	# 1. empty / few / half / full, side by side
 	_state_row(g1, [0.0, 1.0, 0.5, 1.0])
 	await _shot(g1, "counts", 90)
-	# 2. dead family (door ajar) and fled family (door wide open), a full house and a few beside them
+	# 2. dead family (door ajar) and fled family (door wide open), a full house and a few beside them; framed on the two, then at
+	# zoom 0.5
 	_kill(g1[0])
 	_flee(g1[1])
 	_forced[g1[2]] = {"n": reg.capacity(g1[2]), "show_out": false}
 	_forced[g1[3]] = {"n": 1, "show_out": false}
-	await _shot(g1, "dead_fled", 100)
+	await _shot([g1[0], g1[1]], "dead_fled", 100, 3.2, 24.0)
+	# the same two at zoom 0.5 (the far end of play): the doors must still read there
+	_frame_cam([g1[0], g1[1]], 24.0)
+	bf.camera.zoom_to(0.5)
+	await _frames(10)
+	if not _headless:
+		await bf.save_capture("%s_dead_fled_z05.png" % prefix)
 	_release()
 	# 3. day life: the four houses with the most washing, boxes, cats and dogs (needs the DAY look)
 	var life_cands := dw.filter(func(s: Structure) -> bool: return not g1.has(s))
@@ -83,7 +90,7 @@ func run(dbg: Node) -> void:
 	await _frames(40)
 	if hov != null:
 		hov.pin(hs)
-	await _shot([hs, g2[0], g2[2]], "hover", 30, 0.8)
+	await _shot([hs], "hover", 30, 2.4)
 	if hov != null:
 		hov.clear()
 	_release()
@@ -111,11 +118,11 @@ func run(dbg: Node) -> void:
 	print("capture-houses: tavern ", tavern, " temple ", temple)
 	if tavern != null:
 		_shelter(tavern, int(ceil(ShelterManager.capacity(tavern) * 0.6)), true)
-		await _shot([tavern], "shelter_frightened", 60, 0.6)
+		await _shot([tavern], "shelter_frightened", 60, 2.4)
 		_unshelter(tavern)
 	if temple != null:
 		_shelter(temple, int(ceil(ShelterManager.capacity(temple) * 0.85)), false)
-		await _shot([temple], "cathedral", 60, 0.6)
+		await _shot([temple], "cathedral", 60, 1.6)
 		_unshelter(temple)
 	# 8. trapped dust over a ruin: a dwelling falls with two people under it and no squad to dig
 	var ruin: Structure = g3[0] if g3.size() > 0 else dw[0]
@@ -338,8 +345,8 @@ func _frame_cam(hs: Array, pad := 60.0, max_zoom := 3.2) -> float:
 	return z
 
 
-func _shot(hs: Array, name: String, settle: int, max_zoom := 3.2) -> void:
-	_frame_cam(hs, 60.0, max_zoom)
+func _shot(hs: Array, name: String, settle: int, max_zoom := 3.2, pad := 60.0) -> void:
+	_frame_cam(hs, pad, max_zoom)
 	await _frames(settle)
 	if _headless:
 		return  # a dry run: states are staged and logged, nothing is rendered

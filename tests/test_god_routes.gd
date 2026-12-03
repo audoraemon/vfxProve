@@ -155,6 +155,20 @@ static func _tier2_routes(t) -> void:
 	t.check(GodT2.act_only("omens", "smite", null, {"rules": null, "d": null, "slots": {}}) == "", "the one-power bot needs a director")
 	_extras(t)
 	_omens_targets(t)
+	_public_reads(t)
+
+
+## T8 M3: a policy reads the director, ledger and crowd through their public API only.
+static func _public_reads(t) -> void:
+	var re := RegEx.new()
+	re.compile("\\b(d|ledger|crowd)\\._[a-z]|\\._grid\\b")
+	var bad := 0
+	for scenario: String in GodT2.FILES:
+		var f := FileAccess.open((GodT2.FILES[scenario] as GDScript).resource_path, FileAccess.READ)
+		for line in f.get_as_text().split("\n"):
+			if re.search(line) != null:
+				bad += 1
+	t.check(bad == 0, "no god_t2 policy reads a private member of the director, ledger or crowd")
 
 
 ## Every Tier 2 scenario has the file the generic bot reads.

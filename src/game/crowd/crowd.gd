@@ -426,6 +426,11 @@ class Ticker extends Node:
 		crowd.step_people(delta)
 
 
+## The town walk grid (a read, for the policies).
+func walk_grid() -> WalkGrid:
+	return _grid
+
+
 func setup(field: EnemyField, env: EnvironmentField, town: Town, grid: WalkGrid, parent: Node2D,
 		seed_value: int) -> Crowd:
 	_field = field

@@ -55,7 +55,7 @@ static func _held(d: OmensDirector, kind: StringName) -> bool:
 static func _guards(d: OmensDirector, i: int) -> Array[Person]:
 	var out: Array[Person] = []
 	for v: Variant in d.priests[i]:
-		if d._on_guard(v, i):
+		if d.on_guard(v, i):
 			out.append(v as Person)
 	return out
 
@@ -95,8 +95,8 @@ static func _cast(ctx: Dictionary, key: String, at: Vector2, extra := {}) -> boo
 
 ## Crowd `i`'s open pair: the opener the ledger holds for it, {} for none (or one too old to close now).
 static func _opener(d: OmensDirector, i: int) -> Dictionary:
-	var op: Dictionary = d.ledger._opener[i]
-	if op.is_empty() or d._clock - float(op.time) > PAIR_ROOM:
+	var op: Dictionary = d.ledger.opener(i)
+	if op.is_empty() or d.clock() - float(op.time) > PAIR_ROOM:
 		return {}
 	return op
 
@@ -156,7 +156,7 @@ static func _aim_only(crowd: Crowd, who: Array[Person], radius: float, reach: fl
 ## Where a sign of `key` shown to crowd `i` lands: on open walkable ground round the crowd's middle (SHOW_RINGS out), at least `clear` from
 ## every one of its people (a blow's radius: 0 for a sign that harms nobody), seen by the most of them -- SEE_MORE at least; Vector2.INF for none.
 static func _show_at(ctx: Dictionary, d: OmensDirector, i: int, key: String, clear := 0.0) -> Vector2:
-	var grid: WalkGrid = (ctx.crowd as Crowd)._grid
+	var grid: WalkGrid = (ctx.crowd as Crowd).walk_grid()
 	var mid := _middle(d, i)
 	var best := Vector2.INF
 	var most := SEE_MORE - 1
@@ -190,8 +190,8 @@ static func _debug(ctx: Dictionary) -> void:
 				if (d.crowds[i] as Array).has(w):
 					n += 1
 			per.append(str(n))
-		print("OMENSDBG t=%.1f sign kind=%s key=%s seen=%s victims=%d" % [d._clock, e.kind, e.key, ",".join(per), (e.victims as Array).size()]))
-	(ctx.rules as Rules).banner.connect(func(text: String) -> void: print("OMENSDBG t=%.1f banner %s" % [d._clock, text]))
+		print("OMENSDBG t=%.1f sign kind=%s key=%s seen=%s victims=%d" % [d.clock(), e.kind, e.key, ",".join(per), (e.victims as Array).size()]))
+	(ctx.rules as Rules).banner.connect(func(text: String) -> void: print("OMENSDBG t=%.1f banner %s" % [d.clock(), text]))
 
 
 ## One look's common start: the director, or null when there is nothing to do.
@@ -494,7 +494,7 @@ static func _off_line(p: Vector2, at: Vector2, dir: Vector2) -> float:
 
 ## Walkable ground well out of crowd `i`'s circle, away from every crowd, for a lift's setting down when no ground past the walls is near.
 static func _away(ctx: Dictionary, d: OmensDirector, i: int, from: Vector2) -> Vector2:
-	var grid: WalkGrid = (ctx.crowd as Crowd)._grid
+	var grid: WalkGrid = (ctx.crowd as Crowd).walk_grid()
 	var best := Vector2.INF
 	var best_far := -1.0
 	for rad: float in [OmensDirector.CIRCLE + 3.0, OmensDirector.CIRCLE + 5.0]:
@@ -546,7 +546,7 @@ static func act_decree(bc, ctx: Dictionary) -> String:
 	var bond: Dictionary = ctx.memo.get("bond", {})
 	if not bond.is_empty():
 		var x: Person = bond.x if is_instance_valid(bond.x) else null
-		if x == null or not x.is_alive() or d._clock - float(bond.at) > BoundFx.SPAN - 2.0:
+		if x == null or not x.is_alive() or d.clock() - float(bond.at) > BoundFx.SPAN - 2.0:
 			ctx.memo.erase("bond")
 		else:
 			if GodT1.cast_amber(bc, ctx, x.ground_pos, [x]):
@@ -569,7 +569,7 @@ static func act_decree(bc, ctx: Dictionary) -> String:
 				continue
 			var x := _lone_man(crowd, d, g[0], BoundFx.REACH - 0.5)
 			if x != null and _cast(ctx, "bound", g[0].ground_pos, {"to": x.ground_pos}):
-				ctx.memo["bond"] = {"x": x, "at": d._clock, "crowd": i}
+				ctx.memo["bond"] = {"x": x, "at": d.clock(), "crowd": i}
 				return "bound the priest of crowd %d to a lone man" % i
 	return ""
 

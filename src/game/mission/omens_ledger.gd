@@ -56,6 +56,11 @@ func offer(e: Dictionary, priest_free: Array[bool]) -> Array[Dictionary]:
 
 
 ## The priest explained the pending sign: it counts for nothing and leaves no opener of its own. An earlier, unexplained opener stays.
+## A copy of crowd `i`'s opener: {kind, time}, or {} if none.
+func opener(crowd: int) -> Dictionary:
+	return (_opener[crowd] as Dictionary).duplicate()
+
+
 func explained(crowd: int) -> void:
 	_pending[crowd] = {}
 

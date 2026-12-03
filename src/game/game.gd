@@ -455,6 +455,13 @@ static func play_tier(id: String) -> int:
 	return MissionBook.get_mission(id).tier
 
 
+## The Might tier a --play night plays (0 = leave the default): the mission's tier for a --play run, nothing in a campaign or Endless night.
+static func play_might_tier(play_id: String, play_type: String, in_campaign: bool, in_endless: bool) -> int:
+	if play_type == "" or in_campaign or in_endless:
+		return 0
+	return play_tier(play_id)
+
+
 func _ready() -> void:
 	UiScale.install(get_tree())
 	RenderingServer.set_default_clear_color(CLEAR)
@@ -1222,8 +1229,9 @@ func _build_mission() -> Mission:
 	mission.wish_seed = Descent.seed_for(save.descend.night, mission_id)
 	mission.traits_mode = "draw"  # Tier 3+ board nights only (Mission._trait_defs()); a God Night below sets none, and a campaign night has no Descent
 	mission.bell_rang = _in_campaign and save.campaign != null and save.campaign.bell_rang
-	if _play_type != "" and not _in_campaign and not _in_endless:
-		mission.might_tier = play_tier(_play_id)  # a --play night plays one god's gauge of the mission's tier, as the gates' bots do (behaviour_check --god)
+	var play_tier_now := play_might_tier(_play_id, _play_type, _in_campaign, _in_endless)
+	if play_tier_now > 0:
+		mission.might_tier = play_tier_now  # a --play night plays one god's gauge of the mission's tier, as the gates' bots do (behaviour_check --god)
 	if _in_endless and god != null:
 		# Endless Night's night (god P1, spec §9.1): the god's version of the drawn mission, its learned levels, wishes seeded by the
 		# god and its night (the same after a quit and a return), no restart, and the clock's start is written to the god's file (P9).

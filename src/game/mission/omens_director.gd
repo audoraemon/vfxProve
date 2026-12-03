@@ -304,6 +304,21 @@ func _held_elsewhere(i: int, kind: StringName) -> bool:
 	return false
 
 
+## A copy of crowd `i`'s opener ({kind, time} of the last sign that did not convince, {} if none) -- a read for the policies.
+func opener_of(i: int) -> Dictionary:
+	return ledger.opener(i)
+
+
+## Whether priest `v` stands his ground for crowd `i` (public read of the guard test).
+func on_guard(v: Variant, i: int) -> bool:
+	return _on_guard(v, i)
+
+
+## The mission clock in seconds (a read for the policies).
+func clock() -> float:
+	return _clock
+
+
 ## Priest `v` stands his ground for crowd `i` (S5 without the witnesses): alive, out of doors, awake, his own man, inside the circle.
 func _on_guard(v: Variant, i: int) -> bool:
 	if not _alive(v):

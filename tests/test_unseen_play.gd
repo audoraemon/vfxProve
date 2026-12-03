@@ -118,6 +118,11 @@ static func _play(t) -> void:
 	for id in MissionBook.TIER2_NEW:
 		t.check(Game.play_id(id, "") == id, "--play=%s (a new Tier 2 mission) starts" % id)
 		t.check(Game.play_tier(id) == 2, "--play=%s plays the Tier 1 + 2 keys and the tier-2 gauge" % id)
+	t.check(Game.play_might_tier(MissionBook.THREE_OMENS, "ruin", false, false) == 2, "play_might_tier: three_omens as ruin -> 2")
+	t.check(Game.play_might_tier("tax_collector", "ruin", false, false) == 1, "play_might_tier: tax_collector -> 1")
+	t.check(Game.play_might_tier("tax_collector", "", false, false) == 0, "play_might_tier: no --play type -> 0")
+	t.check(Game.play_might_tier(MissionBook.THREE_OMENS, "ruin", true, false) == 0 and Game.play_might_tier(MissionBook.THREE_OMENS, "ruin", false, true) == 0,
+		"play_might_tier: a campaign or endless night -> 0")
 	t.check(MissionBook.three_omens().slots == 4 and GodTree.keys_for("ruin", Game.play_tier(MissionBook.THREE_OMENS)).size() == 4,
 		"The Three Omens' play night drafts a type's four powers into its four slots")
 

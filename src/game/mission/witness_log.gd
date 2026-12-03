@@ -63,7 +63,7 @@ var _lifts: Array[Dictionary] = []
 var _factions: Dictionary = {}
 var _next_id := 0
 ## Quiet events still gathering subjects.
-var _open: Array[Dictionary] = []  # {"e": event, "skip": {instance id: true}}
+var _open: Array[Dictionary] = []  # {"e": event, "skip": {instance id: effects shown before the cast}, "own": the effects of the cast's own kind}
 ## Who was already taken (asleep, held, maddened) at the end of the last step: no later quiet cast's subject (I3).
 var _taken: Dictionary = {}
 var _note_clock := 0.0
@@ -111,12 +111,10 @@ func step(delta: float) -> void:
 	_time += delta
 	if not _open.is_empty():
 		var still: Array[Dictionary] = []
-		var seen_before := {}
-		for o in _open:  # oldest first
-			_take_subjects(o.e, o.skip, seen_before)
-			_note_seen(seen_before, o.e)
-			if _time - float(o.e.time) < SUBJECT_WINDOW:
-				still.append(o)
+		for i in _open.size():  # oldest first
+			_take_subjects(_open[i], _open.slice(0, i))
+			if _time - float(_open[i].e.time) < SUBJECT_WINDOW:
+				still.append(_open[i])
 		_open = still
 	_note_clock -= delta
 	if _note_clock <= 0.0:
@@ -164,40 +162,66 @@ func structure_cause(s: Structure) -> Dictionary:
 
 
 ## The witnesses of the quiet event `e` the cast has taken (B2): asleep, in the god's hand, maddened.
-static func _is_taken(p: Person) -> bool:
-	return p.mind == Person.Mind.ASLEEP or p.held_by_god() or p.statuses.has(MadnessManager.STATUS)
+## The effects a quiet cast can show on a person (read from the existing status checks): asleep, whispered, confused, compelled,
+## lured (a Wisp's light), mad.
+static func _effects(p: Person) -> Array[StringName]:
+	var out: Array[StringName] = []
+	if p.mind == Person.Mind.ASLEEP:
+		out.append(&"asleep")
+	if p.mind == Person.Mind.WHISPERED:
+		out.append(&"whispered")
+	if p.mind == Person.Mind.CONFUSED:
+		out.append(&"confused")
+	if p.mind == Person.Mind.COMPELLED:
+		out.append(&"compelled")
+	if p.mind == Person.Mind.OBSERVE and p.held_by_god():
+		out.append(&"lured")
+	if p.statuses.has(MadnessManager.STATUS):
+		out.append(&"mad")
+	return out
 
 
-## Who is taken now, kept for the next quiet cast to leave out (I3).
+## What each quiet power's own effect looks like on a subject; a key not listed takes any effect.
+const EFFECT_OF := {"slumber": [&"asleep"], "wisp": [&"lured"], "whisper": [&"whispered"], "discord": [&"confused"], "madness": [&"mad"]}
+
+
+static func _own_effects(key: String) -> Array:
+	return EFFECT_OF.get(key, [&"asleep", &"whispered", &"confused", &"compelled", &"lured", &"mad"])
+
+
+## Who shows which effect now, kept for the next quiet cast: a person already showing its effect is not its subject (I3).
 func _note_taken() -> void:
 	_taken = {}
 	for group: Array[Person] in [_crowd.citizens, _crowd.soldiers]:
 		for p in group:
-			if is_instance_valid(p) and _is_taken(p):
-				_taken[p.get_instance_id()] = true
+			if is_instance_valid(p):
+				var fx := _effects(p)
+				if not fx.is_empty():
+					_taken[p.get_instance_id()] = fx
 
 
-## Everyone the open quiet events have in sight (instance ids): the first cast to have a person in sight is the one that takes him, so a
-## later cast never claims him, whatever his status shows yet (I3).
-func _seen_by_open() -> Dictionary:
-	var out := {}
-	for o in _open:
-		_note_seen(out, o.e)
-	return out
-
-
-static func _note_seen(into: Dictionary, e: Dictionary) -> void:
-	for p: Person in e.witnesses:
-		into[p.get_instance_id()] = true
-
-
-## `skip`: those already taken before the cast; `seen_before`: those an earlier open cast had in sight.
-static func _take_subjects(e: Dictionary, skip: Dictionary, seen_before: Dictionary) -> void:
+## `o` ({"e", "skip", "own"}) claims each witness who now shows an effect of its own kind that he did not show before the cast. A person an
+## earlier open event of the same kind has in sight is that event's (he may not show its effect yet), never this one's; other kinds never
+## block each other.
+static func _take_subjects(o: Dictionary, earlier: Array) -> void:
+	var e: Dictionary = o.e
 	var subjects: Array[Person] = e.subjects
+	var blocked := {}
+	for q in earlier:
+		for k in q.own:
+			if (o.own as Array).has(k):
+				for p: Person in q.e.witnesses:
+					blocked[p.get_instance_id()] = true
+				break
 	for p: Person in e.witnesses:
 		var id := p.get_instance_id()
-		if not skip.has(id) and not seen_before.has(id) and _is_taken(p):
-			subjects.append(p)
+		if blocked.has(id) or subjects.has(p):
+			continue
+		var before: Array = (o.skip as Dictionary).get(id, [])
+		for k in _effects(p):
+			if (o.own as Array).has(k) and not before.has(k):
+				subjects.append(p)
+				break
 
 
 func _on_cast_made(slot: int, key: String, at: Vector2) -> void:
@@ -211,9 +235,9 @@ func _on_cast_made(slot: int, key: String, at: Vector2) -> void:
 	if not _crowd.is_veiled(at):
 		seen = _crowd.witnesses_of(points, Suspicion.QUIET_SIGN_SIGHT, [], true)
 	var e := _event(key, at, _time, seen, [])
-	var skip := _taken.duplicate()
-	_take_subjects(e, skip, _seen_by_open())
-	_open.append({"e": e, "skip": skip})
+	var o := {"e": e, "skip": _taken.duplicate(), "own": _own_effects(key)}
+	_take_subjects(o, _open)
+	_open.append(o)
 	_read_factions(e, Suspicion.QUIET_SIGN_SIGHT, true)
 	_log(e)
 	if key == "skylift":

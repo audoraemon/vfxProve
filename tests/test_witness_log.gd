@@ -364,13 +364,14 @@ static func _later_subjects(t, gap: float) -> void:
 	var s := _world()
 	var people := _citizens(s, 3)
 	var at := people[0].ground_pos
-	for i in people.size():
-		Kit.arrive(people[i], at + Vector2(float(i), 0.0))
+	Kit.arrive(people[0], at)
+	Kit.arrive(people[1], at + Vector2(0.8, 0.0))  # inside the Slumber's circle
+	Kit.arrive(people[2], at + Vector2(2.2, 0.0))  # a bystander of the Slumber, in the Wisp's light
 	var log_ := s.log as WitnessLog
 	_run(s, 0.2)
 	Tier2Kit.cast(s, "slumber", at)
 	_run(s, gap)
-	Tier2Kit.cast(s, "wisp", at + Vector2(1.0, 1.0))
+	Tier2Kit.cast(s, "wisp", at + Vector2(3.4, 0.0))
 	_run(s, 1.5)
 	var sleepers: Array[Person] = []
 	for p in people:
@@ -383,6 +384,8 @@ static func _later_subjects(t, gap: float) -> void:
 		clean = clean and not (wisp.subjects as Array).has(p) and log_.cause_of(p).kind == &"trance"
 	t.check(not sleepers.is_empty() and clean,
 		"a quiet cast %.1f s after a Slumber does not take its sleepers as subjects (%d asleep)" % [gap, sleepers.size()])
+	t.check(not wisp.is_empty() and not people[2].mind == Person.Mind.ASLEEP and (wisp.subjects as Array).has(people[2]) and log_.cause_of(people[2]).kind == &"wonder",
+		"a Slumber's bystander enthralled by a Wisp %.1f s later is the Wisp's subject (mind %d)" % [gap, people[2].mind])
 	_done(s)
 
 

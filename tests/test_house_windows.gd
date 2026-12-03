@@ -227,6 +227,12 @@ static func _procedural(t) -> void:
 		if w[2]:
 			ground = ground and float(w[3]) < th.height * 0.5
 	t.check(ground, "townhouse: 4 lit are the ground floor's 4")
+	# DAY: a lit window glows at HouseLife.DAY_WINDOW of its night strength, as the sprite shader's day_strength.
+	th.house_day = true
+	var day_k := HouseArt._day_k(th)
+	th.house_day = false
+	t.check(is_equal_approx(day_k, HouseLife.DAY_WINDOW) and HouseArt._day_k(th) == 1.0,
+		"procedural: house_day lights its windows at DAY_WINDOW (%.2f), else full" % day_k)
 	# The live path: a change of house_lit drops the drawn art, and the next frame draws the new windows; no change keeps it.
 	await t.process_frame
 	t.check(not th._art_cache.is_empty(), "drawn: the art is cached")

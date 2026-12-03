@@ -101,4 +101,12 @@ static func run(t) -> void:
 	t.check(l.test(0, &"wonder", &"sky", both).result == &"same_kind" and l.test(1, &"wonder", &"death", both).result == &"tested",
 		"each group keeps its own kinds")
 
+	# an innocent who saw neither test is never flagged by elimination
+	l = s._make()
+	var two: Array[Person] = [s._groups[2][0], s._groups[2][1]]
+	l.test(2, &"fear", &"sky", two)
+	l.test(2, &"wonder", &"death", two)
+	t.check(l.candidates(2).size() == 1 and l.candidates(2)[0] == s._groups[2][2] and not l.unmasked(s._groups[2][2]),
+		"an unseen suspect left alone by elimination is not unmasked")
+
 	s._free_all()

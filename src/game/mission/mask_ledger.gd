@@ -4,7 +4,7 @@ extends RefCounted
 ## A suspect who saw a test reacts per REACT (fear, wonder). One who reacts like a PLAIN person in a test is CLEARED for good.
 ## Ruling M2: a group reacts once to each sign kind; a later test of a kind it already saw is same_kind and changes nothing, so two
 ## signs of one kind (Breath's air and body, both DEATH) can never unmask anyone. Unmasked = the one suspect of the group left
-## uncleared after a fear test and a wonder test (of different kinds, by the rule above).
+## uncleared after reacting in a fear test and a wonder test (of different kinds, by the rule above).
 ## Results: tested, same_kind, too_few (fewer than MIN_SEEN of the group saw it), no_kind (cloak or an unknown power).
 
 enum Role { PLAIN, TIMID, ALOOF, EYE }
@@ -23,6 +23,7 @@ var _groups: Array = []
 var _roles: Dictionary = {}  # instance id -> Role
 var _cleared: Dictionary = {}  # instance id -> true
 var _kinds: Array[Dictionary] = []  # per group: sign kinds it has reacted to
+var _reacted: Dictionary = {}  # instance id -> {fear, wonder} -> true once that suspect reacted in that test
 var _done: Array[Dictionary] = []  # per group: {fear, wonder} -> true once that test ran
 
 
@@ -30,6 +31,7 @@ func setup(groups: Array, roles: Dictionary) -> MaskLedger:
 	_groups = groups
 	_roles = roles
 	_cleared.clear()
+	_reacted.clear()
 	_kinds.clear()
 	_done.clear()
 	for _i in groups.size():
@@ -60,6 +62,7 @@ func test(group: int, test: StringName, kind: StringName, seen: Array[Person]) -
 		var id := p.get_instance_id()
 		var r: StringName = REACT[_roles.get(id, Role.PLAIN)][idx]
 		out.reactions[id] = r
+		(_reacted.get_or_add(id, {}) as Dictionary)[test] = true
 		if r == plain:
 			_cleared[id] = true
 	out.result = &"tested"
@@ -85,6 +88,9 @@ func unmasked(p: Person) -> bool:
 		if (_groups[g] as Array).has(p):
 			if not (_done[g].has(&"fear") and _done[g].has(&"wonder")):
 				return false
+			var seen: Dictionary = _reacted.get(p.get_instance_id(), {})
+			if not (seen.has(&"fear") and seen.has(&"wonder")):
+				return false  # left by elimination without seeing both tests: no proof
 			var c := candidates(g)
 			return c.size() == 1 and c[0] == p
 	return false

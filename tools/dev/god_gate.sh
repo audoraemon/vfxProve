@@ -12,8 +12,8 @@
 # board version, judged at wins 3/3, the W-R5 bar, and the idle limit is the default 45) and `const IDLE_MAX := {"death": 60}` (a per-type
 # idle allowance in seconds, read only off the board). The Warning always plays its board.
 # Tier 2 (--tier=2, preflight S17): the one mission is omens, each pair plays `--god=<type>:2 --wins=3` (the Tier 1 + 2 keys; policies in
-# routes/god_t2), and a pair passes only when its gate passes (wins 3/3, idle <= 45 s) AND 180 <= median <= 240; the median is judged here, off the
-# gate's line. The line reads `god_gate tier=2 pass=K/N none_lost=M/P PASS|FAIL`.
+# routes/god_t2), and a pair passes when its gate passes (wins 3/3, idle <= 45 s). The median is printed, never judged (the user 2026-12-03:
+# the fast pace is fine; the 180-240 s bar of preflight S17 is dropped). The line reads `god_gate tier=2 pass=K/N none_lost=M/P PASS|FAIL`.
 #   --one-power        (Tier 2 only, preflight B6) for each type and each key of GodTree.keys_for(type, 2), one gate with --only-power=<key> (the bot casts
 #                      that key alone). A pair passes only when all three play runs printed a result line with won=false (a crash, a missing line or a
 #                      refusal is a FAIL, not a loss; gate.sh's own verdict, its idle in particular, is ignored). Last line:
@@ -97,10 +97,6 @@ for s in $SCENARIOS; do
     idle=$(echo "$line" | grep -a -o 'idle_max=[^ ]*' | cut -d= -f2)
     verdict=$(echo "$line" | awk '{print $NF}')
     total=$((total + 1))
-    if [ "$TIER" = 2 ] && [ "$verdict" = PASS ]; then  # the Tier 2 median bar, judged here (S17)
-      case "$med" in ''|*[!0-9]*) verdict=FAIL;; *) { [ "$med" -ge 180 ] && [ "$med" -le 240 ]; } || verdict=FAIL;; esac
-      [ "$verdict" = FAIL ] && echo "god_gate: $s x $type median=$med is outside 180-240 s" >&2
-    fi
     if [ "$verdict" = PASS ]; then pass=$((pass + 1)); else allok=0; fi
     if [ "$type" = "$FIRST" ]; then
       none_total=$((none_total + 1))

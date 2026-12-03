@@ -31,3 +31,10 @@ S24 (Doom vs NIGHT death sight) is deferred: no change in plan 1; open question 
 - Task 8: review spec FAIL (1 Important: launcher lacks `--` before --play; game reads get_cmdline_user_args), 5 Minor. Ruling: S21's launcher line was wrong; add `--` -- cost: none. Fix round 1/5 sent to the implementer. Tier 1 launchers (other session) share the defect: tell the user, don't edit.
 - Ruling: deferred minors triaged per final-review.md -- plan 2: T5 M1, M6, T8 M3, M5; higher tiers: T5 M2; play-test watch: T5 M3; drop: T5 M5; cosmetic: T5 M7, other T6 minors; after formal gate: T8 M2 (Decree bond stall) -- cost if wrong: a small fix in plan 2.
 - Final re-review: I1, I2, tab fixed; new Important -- _in_sight casts a freed member before _alive(). Ruling: fix it now despite the one-wave rule -- it is a play-test error the fix wave itself introduced, a few lines -- cost if wrong: one extra small commit. Sent to the fixer.
+
+## The user's decisions after the play test (2026-12-03)
+
+- Pace: the fast pace is fine. The Tier 2 god gate no longer judges the 180-240 s median (tools/dev/god_gate.sh); it is printed only.
+  This binds the four plan 2 missions too.
+- S24 (night Doom): The Three Omens always plays by day (MissionBook.DAY_ONLY, read by GodNight.look_for).
+- Land The Three Omens on feat/staging now; plan 2 builds on staging.

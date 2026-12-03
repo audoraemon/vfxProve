@@ -35,6 +35,10 @@ static func _roll(t) -> void:
 		differ = differ or l != GodNight.look_for(_slot(n), "festival")
 	t.check(day + night == 200 and day > 70 and night > 70, "both looks occur, about even (day %d, night %d of 200)" % [day, night])
 	t.check(differ, "two missions on the same night can differ")
+	var omens_day := true
+	for n in 50:
+		omens_day = omens_day and GodNight.look_for(_slot(n), MissionBook.THREE_OMENS) == Town.Look.DAY
+	t.check(omens_day, "The Three Omens always plays by day (MissionBook.DAY_ONLY, S24)")
 
 
 ## A Mission started in the tree with `look` (-1: none), seed 7; the caller frees it.

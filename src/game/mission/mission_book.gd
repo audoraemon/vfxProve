@@ -52,6 +52,9 @@ const REMEMBRANCE := "remembrance"
 ## (plan 2) they are reached by id (tier2_new_missions()) and from the board's DEV tab; the play launcher and behaviour_check read this list.
 const THREE_OMENS := "three_omens"
 const TIER2_NEW := ["three_omens"]
+## Missions that always play by day (GodNight.look_for). The Three Omens (S24, the user 2026-12-03): Doom's kill circle (1.6) is wider than
+## the night's death sight (0.9), so by night no one would see a Doom death.
+const DAY_ONLY := ["three_omens"]
 ## Where the sandbox's intro sweep starts: the new town's street south of the eastern stone bridge.
 const CAPITAL_INTRO_FROM := Vector2(4.0, 16.0)
 ## Seconds a completed Banishing Rite takes off the clock in The Long Night's acts (v0.09.1); every other mission keeps

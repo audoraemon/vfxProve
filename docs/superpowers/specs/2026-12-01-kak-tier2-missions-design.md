@@ -29,7 +29,7 @@ somewhere* (Lost Lamb, First Prayers). Tier 2 uses other shapes:
 - Five Tier 2 board missions with the shapes above.
 - Each god wins every mission with **its own four powers** (Tier 1 + Tier 2 spots of its type) on seeds 1-3.
 - **No mission can be won with one power.** A bot limited to any single power of its god loses every mission, on every seed.
-- A median win of **180-240 s** on the 5:30 Tier 2 clock (Tier 1 runs 1-2 min).
+- ~~A median win of **180-240 s** on the 5:30 Tier 2 clock~~ dropped by the user 2026-12-03 after the Three Omens play test: the fast pace is fine; the median is printed, never judged.
 
 **Non-goals**
 - Reworking or scaling the Tier 1 families to Tier 2 (the GDD's "escorted witnesses" and similar). That is a later step.
@@ -131,7 +131,7 @@ Every god has at least three. A test pins this for every Tier 1-2 power.
 - **One-power bots:** for each god and each of its four powers, a bot limited to that one power, playing as well as a scripted
   policy can. It must **lose** every mission on seeds 1-3. If one wins, the mission is redesigned or retuned; the bar is never lowered.
   A one-power win **blocks the landing**: the fix goes back to the user as a design question, and the mission never ships with a note.
-- **Pacing:** median 180-240 s. Idle at most 45 s. Doing nothing loses.
+- **Pacing:** the median is printed, never judged (the user 2026-12-03). Idle at most 45 s. Doing nothing loses.
 - **Variety:** every NightVariety choice is walked once (`NightVariety.fixed`).
 
 ### 4.4 The board

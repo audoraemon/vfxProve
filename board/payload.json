@@ -7,12 +7,12 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**14** in progress · **30** to do · **201** done\n**11** active branches besides Develop-Main",
+     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**13** in progress · **30** to do · **202** done\n**13** active branches besides Develop-Main\n\n**Since the last update** (<t:1796380671:f>)\n• Done: Mission rotation variety + Night by default",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-04T16:20:21+07:00"
+     "timestamp": "2026-12-04T17:37:51+07:00"
     },
     {
      "title": "feat/tier2-mask",
@@ -36,19 +36,36 @@
     },
     {
      "title": "feat/trait-wishes",
-     "description": "7 commits not in Develop-Main · last commit today · local only\n> feat: trait wishes -- Curfew's three (the breaker, the window, the captain)\n\n**In progress** (1)\n• Civilization Traits steps 2-6: trait wishes, mid-night windows, past nights shape traits, Foresight upgrade,…",
+     "description": "9 commits not in Develop-Main · last commit today · local only\n> feat: trait wishes -- Thunderstorm's three (the bailiff, the husband, the steward)\n\n**In progress** (1)\n• Civilization Traits steps 2-6: trait wishes, mid-night windows, past nights shape traits, Foresight upgrade,…",
+     "color": 5016537
+    },
+    {
+     "title": "ci/feat-mission-rotation",
+     "description": "1 commit not in Develop-Main · last commit today\n> feat(god-night): mission rotation shuffle bag + Night by default\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "feat/staging",
+     "description": "1 commit not in Develop-Main · last commit today\n> feat(god-night): mission rotation shuffle bag + Night by default\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/mission-rotation",
-     "description": "1 commit not in Develop-Main · last commit today · local only\n> feat(god-night): mission rotation shuffle bag + Night by default\n\n**In progress** (1)\n• Mission rotation variety + Night by default",
+     "description": "1 commit not in Develop-Main · last commit today · local only\n> feat(god-night): mission rotation shuffle bag + Night by default\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/wish-clarity",
      "description": "3 commits not in Develop-Main · last commit 7 days ago · local only\n> test: re-record the 70 references the fair-life merge moves on the Veil landing\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    },
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
     {
      "title": "feat/god-progression",
      "description": "merged into Develop-Main · last commit 17 days ago\n> test: the walker also credits Borrowed Life's kills\n\n**To do** (5)\n• First Prayers x Passage and x Decree idle over the bar — **needs you**\n• Play the new Tier 1 routes by hand — **needs you**\n• Short Tier 1 wins reported: are these too quick? — **needs you**\n• Capital per-type Tier 1 rows: 22 of 30 pass — **needs you**\n• Level tables, batch 1: five levels and the level-5 twist — **needs you**",
@@ -58,14 +75,7 @@
      "title": "god/dominion-t3-old",
      "description": "2 commits not in Develop-Main · last commit 28 days ago · local only\n> feat: Dominion's Tier 3 -- Clear Mind and Saint or Sinner\n\n_No Ledger task points at this branch._",
      "color": 7041664
-    }
-   ]
-  },
-  {
-   "allowed_mentions": {
-    "parse": []
-   },
-   "embeds": [
+    },
     {
      "title": "fix/evac-recalm",
      "description": "1 commit not in Develop-Main · last commit 56 days ago · local only\n> fix: citizens who drop back to calm during an evacuation flee again\n\n**In progress** (1)\n• Fix: citizens who drop back to calm during an evacuation flee again — **needs you** _(quiet since 10-09)_",
@@ -83,7 +93,7 @@
     },
     {
      "title": "Recently done",
-     "description": "• The Warning: night-to-night variety _(12-04)_\n• Tier 1 rework: the four missions _(12-04)_\n• House Life: show who is inside (Discord idea \"People in the house\") _(12-04)_\n• Tier 2 plan 1: groundwork + The Three Omens _(12-03)_\n• Civilization Traits step 1: trait system + first six traits _(12-03)_\n• Day sight 0.75, Skylift takes animals, wheel sizes Decree circles _(12-02)_\n• Suspicion Calm: the town settles, size and hearing count _(12-02)_\n• Death Mark: 2 s cooldown, 4.5 s death, the mark passes on _(11-30)_",
+     "description": "• Mission rotation variety + Night by default _(12-04)_\n• The Warning: night-to-night variety _(12-04)_\n• Tier 1 rework: the four missions _(12-04)_\n• House Life: show who is inside (Discord idea \"People in the house\") _(12-04)_\n• Tier 2 plan 1: groundwork + The Three Omens _(12-03)_\n• Civilization Traits step 1: trait system + first six traits _(12-03)_\n• Day sight 0.75, Skylift takes animals, wheel sizes Decree circles _(12-02)_\n• Suspicion Calm: the town settles, size and hearing count _(12-02)_",
      "color": 10185686
     }
    ]

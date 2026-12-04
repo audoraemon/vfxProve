@@ -1,9 +1,11 @@
 {
- "hash": "fc5bb42f316614c1",
- "updated": "2026-12-04T16:20:21+07:00",
+ "hash": "9809d891442b0005",
+ "updated": "2026-12-04T17:37:51+07:00",
  "changes": {
-  "date": "<t:1796376021:f>",
-  "items": []
+  "date": "<t:1796380671:f>",
+  "items": [
+   "Done: Mission rotation variety + Night by default"
+  ]
  },
  "snapshot": {
   "project": {
@@ -795,10 +797,10 @@
    },
    "mission-rotation": {
     "title": "Mission rotation variety + Night by default",
-    "status": "doing",
+    "status": "done",
     "area": "Missions",
     "version": "v0.12",
-    "needs_you": false,
+    "needs_you": "Play test: Play - Mission rotation.bat. Start a new god and descend several times: every mission of the tier before any repeats, about 1 night in 3 by Day.",
     "branch": "feat/mission-rotation",
     "updated": "2026-12-04",
     "order": 940
@@ -2273,11 +2275,27 @@
    },
    {
     "name": "feat/trait-wishes",
-    "ahead": 7,
+    "ahead": 9,
     "behind": 0,
     "date": "2026-12-04",
-    "subject": "feat: trait wishes -- Curfew's three (the breaker, the window, the captain)",
+    "subject": "feat: trait wishes -- Thunderstorm's three (the bailiff, the husband, the steward)",
     "pushed": false
+   },
+   {
+    "name": "ci/feat-mission-rotation",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-04",
+    "subject": "feat(god-night): mission rotation shuffle bag + Night by default",
+    "pushed": true
+   },
+   {
+    "name": "feat/staging",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-04",
+    "subject": "feat(god-night): mission rotation shuffle bag + Night by default",
+    "pushed": true
    },
    {
     "name": "feat/mission-rotation",

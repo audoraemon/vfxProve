@@ -19,9 +19,9 @@ func _init() -> void:
 		_kinds[c] = [] as Array[StringName]
 
 
-## Result: &"broken" (the category was whole, now broken), &"durable" (a lasting break on a category that was only held),
-## &"no_kind" (an act with no sign kind, e.g. cloak: nothing counts), &"already" (the category is already durably broken;
-## a new kind is still recorded, so a second kind can pair with another category).
+## Result: &"broken" (a hold: the category is broken only while it holds; nothing is recorded and it never counts), &"durable" (the first durable
+## break of the category), &"no_kind" (an act with no sign kind, e.g. cloak: nothing counts), &"already" (the category is already durably broken;
+## a new durable kind is still recorded, so "already" can still change won(): a caller re-reads won() after every broke()).
 func broke(cat: Cat, kind: StringName, durable: bool) -> StringName:
 	if kind == &"":
 		return &"no_kind"

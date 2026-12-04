@@ -28,6 +28,7 @@ static func run(t) -> void:
 	_do_nothing(t)
 	_why_not(t)
 	_camera(t)
+	_words(t)
 	_read_only(t)
 	Person.frame_no = -1
 
@@ -516,6 +517,55 @@ static func _why_not(t) -> void:
 	Tier2Kit.run(s, 0.3)
 	d.ledger.fall(&"vey", &"death", &"earth", true)
 	t.check(d.why_not("smite", d.brask.ground_pos) == UsurperDirector.NO_ACCIDENT_BANNER, "a second natural death (sky after earth): NO ACCIDENT")
+	ClarityKit.done(s)
+
+
+## The steps and hint lines for every phase, verbs only, fitting the plate; the banners fit it too; R3's banner fires on the wardens of a same_hand
+## accusation for a kind that took a rival, and not for a third kind.
+static func _words(t) -> void:
+	var d := UsurperDirector.new()
+	var steps := MissionSteps.steps("usurper")
+	var phases := d.hint_phases()
+	var long := PackedStringArray()
+	for st: Dictionary in steps:
+		if String(st.t).length() > MissionSteps.MAX_LABEL:
+			long.append(String(st.t))
+	t.check(steps.size() == phases.size() and long.is_empty(), "a step for each of the %d phases, labels short (%s)" % [phases.size(), ", ".join(long)])
+	var named := PackedStringArray()
+	var wide := PackedStringArray()
+	var texts: Array[String] = []
+	for ph in phases:
+		var line := MissionHints.line("usurper", ph)
+		texts.append(line)
+		if line == "" or UiTheme.wrap(line, Hud.HINT_W, UiTheme.TEXT_S).size() > Hud.HINT_LINES:
+			wide.append("'%s'" % ph)
+		for p: Dictionary in PowerBook.POWERS:
+			if line.to_lower().contains(String(p.name).to_lower()):
+				named.append(String(p.name))
+	for st: Dictionary in steps:
+		for p: Dictionary in PowerBook.POWERS:
+			if String(st.t).to_lower().contains(String(p.name).to_lower()):
+				named.append(String(p.name))
+	t.check(wide.is_empty(), "every phase has a hint line that fits the plate (%s)" % ", ".join(wide))
+	t.check(named.is_empty(), "the lines name no power (%s)" % ", ".join(named))
+	var few := PackedStringArray()
+	for line in texts:
+		if MissionVerbs.named_in(line).size() < 3:
+			few.append(line)
+	t.check(few.is_empty(), "every line names verbs of 3 or more playstyles (%s)" % ", ".join(few))
+	var fat := PackedStringArray()
+	for b: String in [UsurperDirector.SAME_HAND_BANNER, UsurperDirector.NO_ACCIDENT_BANNER, UsurperDirector.NO_ALIBI_BANNER,
+			UsurperDirector.TOO_FEW_BANNER, UsurperDirector.STALE_BANNER]:
+		if UiTheme.wrap(b, Hud.HINT_W, UiTheme.TEXT_S).size() > Hud.HINT_LINES:
+			fat.append(b)
+	t.check(fat.is_empty(), "every banner fits the hint plate (%s)" % ", ".join(fat))
+	# the phases follow the night
+	var s := _same_hand_world()
+	var w := _d(s)
+	t.check(w.hint_phase() == "accused", "the phase is accused once Oren is")
+	_march_spaced(s)
+	t.check(w.why_not("slumber", w.wardens[0].ground_pos) == UsurperDirector.STALE_BANNER, "R3: the kind that took the rivals on his wardens: A NEW SIGN FREES HIM")
+	t.check(w.why_not("doom", w.wardens[0].ground_pos) == "", "...a third kind says nothing")
 	ClarityKit.done(s)
 
 

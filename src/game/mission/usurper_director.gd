@@ -95,6 +95,8 @@ const SAME_HAND_BANNER := "THE SAME HAND TWICE - THEY SUSPECT OREN"
 const NO_ACCIDENT_BANNER := "NO ACCIDENT - THEY SUSPECT OREN"
 const NO_ALIBI_BANNER := "NO ONE SAW OREN ELSEWHERE"
 const TOO_FEW_BANNER := "TOO FEW OF HIS MEN SEE IT"
+## Ruling R3: a cast on the wardens of a same_hand accusation, of a kind that took a rival, does not free Oren.
+const STALE_BANNER := "THE SAME SIGN - A NEW SIGN FREES HIM"
 const OUT_BANNER := "%s IS OUT OF COMMAND"
 const BRASK_BANNER := "BRASK TAKES COMMAND - THE YARD PATROLS DOUBLE"
 const VEY_BANNER := "VEY KEEPS TO THE WATCH HOUSE"
@@ -851,6 +853,10 @@ func why_not(key: String, at: Vector2) -> String:
 	if kind == &"" or ledger == null:
 		return ""
 	var killing := "kill" in MissionVerbs.verbs_of(key)
+	if ledger.accused() and ledger.accused_why() == &"same_hand" and (kind == ledger.kind_of(&"vey") or kind == ledger.kind_of(&"brask")):
+		for w: Variant in wardens:
+			if _able(w) and _cast_reaches(key, at, (w as Person).ground_pos):
+				return STALE_BANNER
 	var text := ""
 	for r: StringName in UsurperLedger.RIVALS:
 		var v: Variant = person_of(r)
@@ -875,6 +881,19 @@ func why_not(key: String, at: Vector2) -> String:
 		if text == "":
 			text = said
 	return text
+
+
+## "" while no rival is out, "one" with one out, "accused" while Oren stands accused (UsurperText has a step and a line for each).
+func hint_phase() -> String:
+	if ledger == null:
+		return ""
+	if ledger.accused():
+		return "accused"
+	return "one" if ledger.out(&"vey") != ledger.out(&"brask") else ""
+
+
+func hint_phases() -> PackedStringArray:
+	return PackedStringArray(["", "one", "accused"])
 
 
 func report() -> Dictionary:

@@ -53,6 +53,11 @@ const REBUILD_TOTAL := 40.0
 const REGATHER_AFTER := 3.0
 ## Seconds a break waits before its kind is read (the log settles a loud sign, and names a quiet one's subjects, in that time).
 const GRACE := 1.0
+## A loss no sign explains yet (a man walking out of a gate on a whisper that has worn off, a crowd scattered by a fright the log has let go)
+## waits this long, seconds, for a sign to name it before it is sealed unexplained: the town's answer is spent by an act, not by a gap.
+const NAME_WAIT := 10.0
+## A fright spreads from mind to mind after the sign that began it: a crowd member's cause is read this far back, seconds (the log's own window is 6).
+const CROWD_CAUSE_WINDOW := 14.0
 ## Key pieces stand at least 3 Silent Doom radii apart (spec 3.2.3).
 const MIN_APART := 2.4
 ## No crowd stand within this of Hesta's: a Doom on a crowd member (a night Doom reaches 1.6) must not take her.
@@ -618,20 +623,24 @@ func _step_slots() -> void:
 				_check_away(slot, st, &"")
 		if int(slot.stage) == 1 and not bool(slot.sealed):
 			if not bool(slot.kind_read) and c >= float(slot.lost_at) + GRACE:
-				slot.kind_read = true
-				slot.kind_a = _kind_of(slot.orig)
-				if not bool(slot.called) or float(slot.arrives) > TRIAL_AT:
-					_seal(slot, slot.kind_a, &"")
-					continue
+				var named := _kind_of(slot.orig)
+				if named != &"" or c >= float(slot.lost_at) + GRACE + NAME_WAIT:
+					slot.kind_read = true
+					slot.kind_a = named
+					if not bool(slot.called) or float(slot.arrives) > TRIAL_AT:
+						_seal(slot, slot.kind_a, &"")
+						continue
 			var st2 := _who(slot.repl, slot.stand) if bool(slot.called) else Who.GONE
 			if st2 == Who.GONE and bool(slot.called):
 				if float(slot.lost2_at) < 0.0:
 					slot.lost2_at = c
 				if c >= float(slot.lost2_at) + GRACE:
-					if not bool(slot.kind_read):
-						slot.kind_read = true
-						slot.kind_a = _kind_of(slot.orig)
-					_seal(slot, _kind_of(slot.repl), slot.kind_a)
+					var named2 := _kind_of(slot.repl)
+					if named2 != &"" or c >= float(slot.lost2_at) + GRACE + NAME_WAIT:
+						if not bool(slot.kind_read):
+							slot.kind_read = true
+							slot.kind_a = _kind_of(slot.orig)
+						_seal(slot, named2, slot.kind_a)
 			elif bool(slot.called):
 				_check_away(slot, st2, slot.kind_a)
 
@@ -670,14 +679,14 @@ func _durable(cat: TrialLedger.Cat, kind: StringName, also: StringName = &"") ->
 
 
 ## The cause WitnessLog names for `v` (a person or a structure), read now (R7); &"" when nothing it logged explains him.
-func _kind_of(v: Variant) -> StringName:
+func _kind_of(v: Variant, window := WitnessLog.CAUSE_WINDOW) -> StringName:
 	var e := {}
 	if not is_instance_valid(v):
 		return &""
 	if v is Structure:
 		e = witness_log.structure_cause(v as Structure)
 	elif v is Person:
-		e = witness_log.cause_of(v as Person)
+		e = witness_log.cause_of(v as Person, window)
 	return e.get("kind", &"")
 
 
@@ -891,6 +900,8 @@ func _step_crowd() -> void:
 	if c < _scatter_since + GRACE:
 		return
 	var kind := _crowd_kind()
+	if kind == &"" and c < _scatter_since + GRACE + NAME_WAIT:
+		return  # no sign names the fright yet: read again next step
 	if _regathered or c >= TRIAL_AT - REGATHER_AFTER:
 		_crowd_sealed = true
 		_durable(TrialLedger.Cat.CROWD, kind, _crowd_kind_a)
@@ -915,7 +926,7 @@ func _crowd_kind() -> StringName:
 	for g in gathering:
 		if is_instance_valid(g) and _alive(g) and not (g as Person).inside and (_in_square(g) or g.mind == Person.Mind.DUTY) and g.mind != Person.Mind.FLEE:
 			continue
-		var k := _kind_of(g)
+		var k := _kind_of(g, CROWD_CAUSE_WINDOW)
 		if k == &"":
 			continue
 		if not tally.has(k):
@@ -1115,6 +1126,26 @@ func stars_total() -> int:
 
 func lost_reason() -> String:
 	return ""
+
+
+## The person now standing in `role`'s post (&"accuser" or &"magistrate"): the original, or the replacement once he is out of doors; null while
+## nobody is out (the post empty, its man dead or lifted, the replacement still inside). A read for the gate's policies.
+func holder_of(role: StringName) -> Person:
+	var s := _slot(role)
+	if s.is_empty() or not _alive(s.holder) or (s.holder as Person).inside:
+		return null
+	return s.holder as Person
+
+
+## The town has called the one replacement for `role` (a read for the gate's policies).
+func answered(role: StringName) -> bool:
+	var s := _slot(role)
+	return not s.is_empty() and bool(s.called)
+
+
+## The platform stands now: not fallen, taken or rotted (the carpenters' rebuild counts once it is raised).
+func platform_up() -> bool:
+	return _standing_now()
 
 
 ## The director's actors: its people, carpenters, crowd, wardens and Hesta with her escort.

@@ -18,6 +18,7 @@ static func run(t) -> void:
 	_smite_platform(t)
 	_doom_accuser(t)
 	_deputy_late(t)
+	_named_late(t)
 	_hold_is_not_durable(t)
 	_lifted_far(t)
 	_crowd_twice(t)
@@ -301,6 +302,38 @@ static func _deputy_late(t) -> void:
 	Tier2Kit.run(s, 2.0)
 	var slot := d._slot(&"magistrate")
 	t.check(slot.repl != null and not d.ledger.durable(Cat.PEOPLE) and d.eta(Cat.PEOPLE) < INF, "the Magistrate lost early: a second magistrate comes from the Citadel")
+	ClarityKit.done(s)
+
+
+
+## The gate's reads (holder_of, answered, platform_up) and the wait for a sign: a loss nothing names yet is not sealed unexplained until
+## NAME_WAIT has passed, and a sign that names it inside the wait makes the category durable by that kind (Task 5D).
+static func _named_late(t) -> void:
+	var s := _world(0)
+	var d := _d(s)
+	t.check(d.holder_of(&"accuser") == d.accuser and d.holder_of(&"magistrate") == null and not d.answered(&"accuser") and d.platform_up(),
+		"the reads: the Accuser holds his post, the Magistrate is indoors, no answer yet, the platform stands")
+	d.timeline._elapsed = 205.0
+	Tier2Kit.run(s, 0.1)
+	Kit.arrive(d.accuser, d.accuser_stand)
+	var first := d.accuser
+	(s.crowd as Crowd)._field.kill(first, &"walk")  # a death no sign names
+	Tier2Kit.run(s, 3.0)
+	var slot := d._slot(&"accuser")
+	t.check(d.answered(&"accuser") and d.holder_of(&"accuser") == null and not bool(slot.sealed) and not d.ledger.durable(Cat.PEOPLE),
+		"a loss nothing names is not sealed at once: the wait for a sign runs")
+	_cause(d, &"sky", [first])
+	Tier2Kit.run(s, 1.0)
+	t.check(d.ledger.durable(Cat.PEOPLE) and d.ledger.kinds(Cat.PEOPLE) == [&"sky"], "a sign naming him inside the wait: durable by that kind (%s)" % [d.report()])
+	ClarityKit.done(s)
+	s = _world(0)
+	d = _d(s)
+	d.timeline._elapsed = 205.0
+	Tier2Kit.run(s, 0.1)
+	Kit.arrive(d.accuser, d.accuser_stand)
+	(s.crowd as Crowd)._field.kill(d.accuser, &"walk")
+	Tier2Kit.run(s, TrialDirector.NAME_WAIT + 3.0)
+	t.check(bool(d._slot(&"accuser").sealed) and not d.ledger.durable(Cat.PEOPLE), "no sign in the whole wait: sealed unexplained, nothing counts")
 	ClarityKit.done(s)
 
 

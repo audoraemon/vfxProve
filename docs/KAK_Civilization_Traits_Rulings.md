@@ -395,16 +395,21 @@ audit of those fallbacks (§10.1) and every ruling the build made (§10.2).
 **How it was made.** `tools/dev/trait_wish_audit.gd` (`-- --out=<file.tsv> [--city=aldermere|capital] [--only=<mission>] [--seeds=1,2,3]`)
 starts, on Aldermere, a board night of each of the 15 Tier 3-5 missions (`TierBook.MISSIONS[2..4]`) for every trait the mission's tags and
 the town allow (`TraitBook`'s own filters), every wish `WishBook.trait_options()` leaves that mission, and mission seeds 1, 2 and 3 (wish
-seed `Descent.seed_for(night, id)`, night 0 only so far, loadout heaven/tsunami/cinder/nova, the night's own look). The trait is forced, and so is its option list,
+seed `Descent.seed_for(night, id)`, nights 0 to 4, loadout heaven/tsunami/cinder/nova, the night's own look). The trait is forced, and so is its option list,
 to the one wish under test, so a wish the town cannot give shows as a fallback and not as a neighbour's pick. A row is `heard` when that
 wish is among the night's wishes. 86 mission-trait pairs, 252 mission-trait-wish options, 756 nights.
 
-**Result, night 0 (the first night of a fresh god; a counted night redraws the ordinary wishes, which can hold people and houses a trait wish needs, so nights 1-4 are a separate sweep, `--nights=1,2,3,4`, not yet run: the heavy lock was held for over 45 minutes): no first pick falls back, and no trait wish is heard nowhere.** 756 of 756 nights hear the wish that was forced; `notes` is empty on
+**Result, night 0 (the first night of a fresh god): no first pick falls back, and no trait wish is heard nowhere.** 756 of 756 nights hear the wish that was forced; `notes` is empty on
 every one (so the unheard-trait note of R11, Religious Night with no free cleric, never fired either). Every one of the 18 trait wishes is
 heard on Aldermere on night 0 on every mission that offers it, so spec §2.1 (every trait wish grantable on Aldermere) holds with nothing to report to
 the user and nothing tuned. The fallback chain (`absent` texts, R3's shadow skip, R11's note) is therefore proven by the unit tests in
 `tests/test_trait_wishes*.gd` (`_fallback`, `_shadow`, `_unheard`, `_fallback_night`), not by a town that needs it: on Aldermere it has
 never been needed on night 0.
+
+**Result, nights 1 to 4.** A counted night redraws the ordinary wishes, which can hold people and houses a trait wish needs, so nights 1-4
+ran as their own sweep (`--nights=1,2,3,4`, three shards under heavy.sh, 2026-12-04): 3,024 nights (the 756 above on each of four nights),
+3,024 heard, 0 fallbacks. Every one of the 18 trait wishes is heard on every mission that offers it on every night 0-4. (Each shard's
+`heard_nowhere` footer lists wishes outside its own shard, a known flaw of `--shard`; the combined rows hear all 18.)
 
 **What the tags leave out (not fallbacks: the wish is never offered there).** A mission's `clashes` tags remove a trait wish before the
 pick, as the card and the night both read them:
@@ -425,7 +430,13 @@ mission audits all six. Every other (mission, trait) offers all three wishes.
 share of the eligible lay citizens kept indoors, and the street beats' walkers against twice their own (the captain counted as part of the
 doubling, not of the beats' own men). Result: the share runs 0.481 to 0.503 against `CURFEW_INDOORS` 0.5 (the 0.02 tolerance of the town
 test), and the beats are walked by exactly twice their own on every one of the 114 nights, the same as on the wish-free night. **No heard
-Curfew wish breaks either count on any audited mission.** (Not audited: Curfew beside a second trait on a Tier 4-5 night, §10.3.)
+Curfew wish breaks either count on any audited mission.** That holds on night 0. On nights 1-4 (456 Curfew nights) the beats are walked by exactly twice their own on every
+night, but the indoor share sits lower: 440 nights are within the 0.02 tolerance; on 7 the wish-free night is already short too (0.478 to
+0.484, so the counted night, not the wish, is short); on 9 the wish takes a night that was just inside the tolerance just outside it
+(0.470 to 0.479 against plain 0.481 to 0.492; seven of the nine are "Show me a sign through my window"). Ruling R23: accepted as it is, not
+tuned. The shortfall is at most 0.03 below one half, the step-1 Curfew already drifts to the edge on counted nights without any wish, and
+the design asks for "about half indoors", not an exact count. If wrong: Curfew should hold its half on counted nights, which is a step-1
+change to `CurfewTrait` (count the held wishers' households), not a trait-wish change. (Not audited: Curfew beside a second trait on a Tier 4-5 night, §10.3.)
 
 **The Capital (ruling R2).** The Capital has no trait night today. A board night outside Aldermere gets a Descent only on a God Night
 (`Mission.has_descent()`, mission.gd:1228-1233, its doc at 1224-1227; the Descent is made at mission.gd:531), and God Nights carry no

@@ -1,10 +1,11 @@
 {
- "hash": "73b693f9540ff224",
- "updated": "2026-12-05T02:13:46+07:00",
+ "hash": "4f9cf6dc3c4e0f6e",
+ "updated": "2026-12-05T03:02:17+07:00",
  "changes": {
-  "date": "<t:1796411626:f>",
+  "date": "<t:1796414537:f>",
   "items": [
-   "Removed: Tier 2 plan 2: The Feud -- six god routes, gate rows, launcher"
+   "New: Tier 2 plan 2: The Feud -- six god routes, gate rows, launcher (in progress)",
+   "Back to to-do: Civilization Traits steps 2-6: trait wishes, mid-night windows, past nights shape traits, Foresight upgrade, Tier 5 rumour"
   ]
  },
  "snapshot": {
@@ -12,7 +13,7 @@
    "version": "v0.12",
    "tag": "kak-sight-calm",
    "tests": 26424,
-   "updated": "2026-12-04"
+   "updated": "2026-12-05"
   },
   "tasks": {
    "ability-icons-pixellab": {
@@ -88,11 +89,11 @@
    },
    "civ-traits-next": {
     "title": "Civilization Traits steps 2-6: trait wishes, mid-night windows, past nights shape traits, Foresight upgrade, Tier 5 rumour",
-    "status": "doing",
+    "status": "todo",
     "area": "Design",
-    "needs_you": false,
+    "needs_you": true,
     "branch": "feat/trait-wishes",
-    "updated": "2026-12-04",
+    "updated": "2026-12-05",
     "order": 2
    },
    "civ-traits": {
@@ -1395,6 +1396,15 @@
     "updated": "2026-10-03",
     "order": 19
    },
+   "t2p2-feud-gate": {
+    "title": "Tier 2 plan 2: The Feud -- six god routes, gate rows, launcher",
+    "status": "doing",
+    "area": "Design",
+    "needs_you": false,
+    "branch": "feat/tier2-feud",
+    "updated": "2026-12-05",
+    "order": 0
+   },
    "tag-on-person": {
     "title": "Map tags sit on their person; wheel zoom keeps the centre",
     "status": "done",
@@ -2251,19 +2261,35 @@
   },
   "branches": [
    {
+    "name": "feat/wish-rework",
+    "ahead": 27,
+    "behind": 1,
+    "date": "2026-12-05",
+    "subject": "docs: wish rework plan: land groundwork first, why-not lines, wish gates on GitHub (user 2026-12-05)",
+    "pushed": false
+   },
+   {
+    "name": "feat/staging",
+    "ahead": 26,
+    "behind": 0,
+    "date": "2026-12-05",
+    "subject": "refs: civ_traits_bell_repair_exodus_play_1 moves with the carter fix",
+    "pushed": true
+   },
+   {
     "name": "feat/trait-wishes",
     "ahead": 26,
     "behind": 0,
     "date": "2026-12-05",
     "subject": "refs: civ_traits_bell_repair_exodus_play_1 moves with the carter fix",
-    "pushed": false
+    "pushed": true
    },
    {
-    "name": "feat/wish-rework",
-    "ahead": 26,
-    "behind": 1,
+    "name": "feat/tier2-usurper",
+    "ahead": 21,
+    "behind": 37,
     "date": "2026-12-05",
-    "subject": "docs: wish rework spec approved (WR-Q1..Q14 accepted); landing via ci.sh + stage.sh",
+    "subject": "test: The Usurper -- Passage frees Oren with a Hellspark opened past the warden",
     "pushed": false
    },
    {
@@ -2275,19 +2301,19 @@
     "pushed": false
    },
    {
-    "name": "feat/tier2-usurper",
-    "ahead": 20,
-    "behind": 37,
-    "date": "2026-12-05",
-    "subject": "test: The Usurper -- Passage frees Oren with Hellspark clear of him (night layout 2)",
-    "pushed": false
-   },
-   {
     "name": "feat/tier2-feud",
     "ahead": 18,
     "behind": 37,
     "date": "2026-12-05",
     "subject": "fix: The Feud's Passage policy -- the Hound Gate only as a last resort, aimed among the patrol; Hellspark retries",
+    "pushed": false
+   },
+   {
+    "name": "feat/tier2-plan2",
+    "ahead": 13,
+    "behind": 37,
+    "date": "2026-12-05",
+    "subject": "docs: Tier 2 household wishes in the GDD's wish types (type, outcome, deed or protection)",
     "pushed": false
    },
    {

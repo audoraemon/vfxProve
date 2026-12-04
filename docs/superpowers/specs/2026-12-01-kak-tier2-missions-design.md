@@ -530,11 +530,16 @@ rebuild, plus Smite scattering the crowd, is SKY twice: no win.
 tuning to the gate; how retired board ids are kept for the campaign and tests.
 
 ## 9. Later (not in this design)
-- Two household wishes per mission. For example:
-  - Mask: "spare the innocent suspects";
-  - Feud: "no one dies in my street";
-  - Usurper: "Oren's family is honoured";
-  - Omens: "show my child a wonder";
-  - Trial: "Hesta's house stands".
+- Two household wishes per mission, written in the GDD's eight wish types (user decision 2026-12-05, Wish Rework on
+  feat/wish-rework, spec `2026-12-05-kak-wish-rework-design.md`). Each wish names an outcome any route can reach, never a power, and
+  is either a **deed** (granted when done) or a **protection** (must still hold at ascent). Candidates:
+  | Mission | Wish | Type | Kind |
+  |---|---|---|---|
+  | Mask | no innocent suspect is harmed tonight | Salvation | protection |
+  | Feud | no one dies in my street | Salvation | protection |
+  | Usurper | Oren walks free while his family can see him | Reunion | deed |
+  | Omens | my child sees a wonder | Devotion | deed |
+  | Trial | Hesta's house still stands | Salvation | protection |
+  The second wish per mission is left to the wish-building step.
 - The sign kinds for Tier 3-5 powers.
 - Scaling the Tier 1 families to Tier 2 (the GDD's Tier 1-to-5 tables).

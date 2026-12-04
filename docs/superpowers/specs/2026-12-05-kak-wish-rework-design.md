@@ -1,6 +1,6 @@
 # KAK Wish Rework (GDD roadmap step 3, P0 Wishes): design
 
-Status: design, written 2026-12-05 from the scope the user approved that day; waiting for the user's answers to §12.
+Status: approved 2026-12-05; the user accepted all answers in §12.
 Branch: `feat/wish-rework`, cut from the trait-wishes branch (`ci/feat-trait-wishes`, not yet landed). Plan:
 `docs/superpowers/plans/2026-12-05-kak-wish-rework.md`.
 Reads with:
@@ -426,6 +426,8 @@ reference row moves because of it.
    proven (WR-Q13).
 
 ## 12. Open questions (each with a recommendation)
+
+**Answered 2026-12-05: the user accepted every recommendation below (WR-Q1..WR-Q14).**
 
 - **WR-Q1. The Tier 1 Lantern Hunt ("Hide the faithful")** hears Tier 1 wishes today. With the ten leaving Tier 1 it hears none.
   Keep the old ten for Tier 1 nights that are not one of the five families? **Recommend: yes**, so the Hunt night is unchanged

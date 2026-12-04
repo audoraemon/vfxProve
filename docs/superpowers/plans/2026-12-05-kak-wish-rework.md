@@ -230,6 +230,6 @@ Common steps for each:
 - [ ] `wish_audit.sh` again: Tier 2-5 diff equals WR-2's (nothing new moved); Tier 1 rows list their pairs.
 - [ ] `trait_wish_audit.gd` on Aldermere: its TSV equal to the trait-wishes branch's (types do not touch the trait draw).
 - [ ] `god_gate.sh` for the five Tier 1 missions: 6/6 each.
-- [ ] `bash tools/dev/land.sh --bench=<last tag>` on a quiet machine (full suite, all refs, FLOW alone, bench). Never pushes.
+- [ ] Full suite + all refs on GitHub: `bash /c/BURIN_NITRO/Godot/GIT/kak-tools/ci.sh --seat=<seat> --wait`; then land with `kak-tools/stage.sh` on feat/staging (the promote runs FLOW + rendered rows). Never push Develop-Main.
 - [ ] A "Play - Wish Rework.bat" in `Desktop\KAK Test Builds` (memory test-bat-files), opening a Tier 1 board night with `--wishes=` choices the user names.
 - [ ] Rulings doc complete; the open questions the user has not answered listed at its end.

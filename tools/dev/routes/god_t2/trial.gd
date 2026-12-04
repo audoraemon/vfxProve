@@ -36,6 +36,8 @@ const PAD_GAP := 26.0
 const SPACE := 22.0
 ## Madness is not cast within this many seconds of Hesta's march (the frenzy outlasts the cast).
 const HESTA_LEAD := 15.0
+## The last whisper is cast this many seconds before the crowd gathers.
+const WHISPER_LEAD := 12.0
 
 
 # --- shared reads ---
@@ -307,7 +309,8 @@ static func act_dominion(bc, ctx: Dictionary) -> String:
 	if d == null:
 		return ""
 	var c := d.clock()
-	if _ready(bc, ctx, "whisper"):
+	# No whisper once the crowd is about to be worked: a whisper the crowd sees would be what names its scatter (TRANCE, not MADNESS).
+	if _ready(bc, ctx, "whisper") and c < TrialDirector.CROWD_AT - WHISPER_LEAD:
 		var man: Person = null
 		if not d.ledger.durable(TrialLedger.Cat.PLACE):
 			var oldest := INF

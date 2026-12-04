@@ -262,6 +262,7 @@ extends SceneTree
 ##          escapes, and the Procession's end line counts the looks with no soldier, and nobody, within the witness
 ##          distance.
 ## --difficulty=<tier> plays any scenario at that tier (default Organized; rite, engineers and boats: Prepared).
+## --wishes-only (WR-0) builds the night, prints its `BEHAVIOUR board tier=N wishes=...` line and quits before the first step (tools/dev/wish_audit.sh).
 ## --traits=<id>[,<id>] (Civilization Traits) forces those traits on a Tier 3+ board night; it needs --board (else it prints an error and quits).
 ## --route=b (v0.11.1, spec §7) plays a board mission's second route: it drafts RouteBook.loadout_b() and plays the scenario's B policy
 ##   (tools/dev/routes/tier<N>_b.gd: act_<scenario>(bc, ctx) and state_<scenario>(bc, ctx) through _scripted(); hit-stop is off for every
@@ -740,6 +741,14 @@ func _run() -> void:
 		quit(1)
 		return
 	print("BEHAVIOUR city=%s" % City.current().id())  # v0.12: the town this run is played in (--city=, capital_*); not in any checksum
+	if "--wishes-only" in args:
+		# WR-0: only the wishes heard (tools/dev/wish_audit.sh); a night with no Descent prints an empty list at tier 0
+		if mission.descent() == null:
+			print("BEHAVIOUR board tier=0 wishes=")
+		else:
+			_board_line()
+		quit(0)
+		return
 	if god_type != "":
 		print("BEHAVIOUR god=%s:%d%s" % [god_type, god_tier, " route=god" if god_route else (" route=hunt" if hunt_route else "")])  # god P1, C6: the type and tier the loadout was held to; not in any checksum
 		var pool: MightPool = mission._rules.might

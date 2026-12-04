@@ -74,6 +74,8 @@ const FRENZY_WINDOW := 20.0
 ## The user's ruling of 2026-12-04: a rival's fall caused by the town's panic counts as the kind of the cast that started it. Ruling R23 widens it: any fall no sign names (panic, a frenzy, any chain)
 ## is read as the newest sign logged within this many seconds before it (WitnessLog.events(), read at step time).
 const PANIC_WINDOW := 60.0
+## A sign logged this much after the fall was found still counts as at it (the log and the director look on different ticks).
+const FALL_SLACK := 0.3
 ## Seconds between looks at the people; how near his stand one counts as standing there; how near a patrol point counts as reached.
 const TICK := 0.25
 const ARRIVE := 0.6
@@ -310,7 +312,7 @@ func _find_falls() -> void:
 		elif _disgraced_state(p) and _men_seeing(r) >= DISGRACE_SEEN:
 			var kind := _cause_kind(p, true)
 			if kind == &"":
-				kind = _panic_kind()
+				kind = _panic_kind(_clock)
 			if kind != &"":
 				_pending[r] = {"how": &"disgrace", "at": p.ground_pos, "alibi": true, "t": _clock, "who": p, "kind": kind}
 
@@ -354,12 +356,14 @@ func _cause_kind(p: Person, wide := false) -> StringName:
 	return StringName(witness_log.cause_of(p, window).get("kind", &""))
 
 
-## The kind of the newest sign logged within PANIC_WINDOW: the cast that started the town's panic; &"" when there is none. Only reads.
-func _panic_kind() -> StringName:
+## The kind of the newest sign logged at or before `fell_at` (the clock the fall was found) and within PANIC_WINDOW of it: the cast that started the
+## town's panic. A sign cast after the fall never names it (the wait for the log lets later casts in). &"" when there is none. Only reads.
+func _panic_kind(fell_at: float) -> StringName:
 	var all := witness_log.events()
 	for i in range(all.size() - 1, -1, -1):
 		var e := all[i]
-		if _clock - float(e.time) <= PANIC_WINDOW and StringName(e.kind) != &"":
+		var age := fell_at - float(e.time)
+		if age >= -FALL_SLACK and age <= PANIC_WINDOW and StringName(e.kind) != &"":
 			return StringName(e.kind)
 	return &""
 
@@ -376,7 +380,7 @@ func _settle_falls() -> void:
 		if kind == &"" and _clock - float(f.t) < GRACE:
 			continue
 		if kind == &"":
-			kind = _panic_kind()  # R23: a fall no sign names (panic, frenzy, any chain) takes the newest sign's kind within PANIC_WINDOW
+			kind = _panic_kind(float(f.t))  # R23: a fall no sign names (panic, frenzy, any chain) takes the newest sign's kind within PANIC_WINDOW
 		if kind == &"":
 			kind = &"unknown"
 		_pending.erase(r)

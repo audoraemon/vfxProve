@@ -727,12 +727,19 @@ func _shield(p: Person, kind: StringName) -> bool:
 	var guards := _guards(p)
 	if guards.is_empty():
 		return false
-	var cast: Dictionary = rules.credit_near(kind, p.ground_pos, SHIELD_R + 0.2) if rules != null else {}
-	var key := String(cast.get("key", ""))
-	var at: Vector2 = cast.get("at", Vector2.INF)
-	# A cast counts only if the Eye's death lies inside its own reach (credit_near falls back to any same-kind cast, however far).
-	if key != "" and at != Vector2.INF and at.distance_to(p.ground_pos) > maxf(Crowd._cast_radius(key), SHIELD_R) + 0.2:
-		key = ""
+	# The cast that struck him: among every same-kind cast still on the Rules' books, the newest whose own reach holds his death (credit_near
+	# alone would pick the newest of the kind, however far).
+	var key := ""
+	var at := Vector2.INF
+	if rules != null:
+		for i in range(rules._casts.size() - 1, -1, -1):
+			var c: Dictionary = rules._casts[i]
+			var k := String(c.get("key", ""))
+			var where: Vector2 = c.get("at", Vector2.INF)
+			if (Rules.POWER_KINDS.get(k, []) as Array).has(kind) and where != Vector2.INF 					and where.distance_to(p.ground_pos) <= maxf(Crowd._cast_radius(k), SHIELD_R) + 0.2:
+				key = k
+				at = where
+				break
 	# Only a known single-target cast, or one that misses a guard, is turned away; a death no cast claims (fire, plague, a hound, an old
 	# cast) is no strike the shield was made for (R4a), so it goes through.
 	var spared := false

@@ -501,6 +501,20 @@ static func _area_death(t) -> void:
 	(s3.crowd as Crowd)._field.kill(eye3, &"fire", eye3.ground_pos)
 	t.check(d3.stopped(eye3) and not _alive(eye3), "an Ember cast far away does not spare an Eye who dies of fire beside his wardens")
 	ClarityKit.done(s3)
+	# Fix round 3: an older cast that reaches the Eye (beyond credit_near's own 1.2) still counts when a newer same-kind cast was laid far away:
+	# a Hellspark (reach 1.5) 1.4 from him on the side away from his warden misses that warden, so the shield holds.
+	var s4 := _world(0, 0, 0)
+	var d4 := _d(s4)
+	_escorted(s4)
+	var eye4 := d4.eyes[0]
+	var guard := d4._guards(eye4)[0]
+	var away := (eye4.ground_pos - guard.ground_pos).normalized()
+	var r4: Rules = s4.rules
+	r4._casts.append({"key": "hellspark", "at": eye4.ground_pos + away * 1.4, "fx": null, "buildings": 0, "kills": 0, "chained": false, "until": 1.0e9})
+	r4._casts.append({"key": "hellspark", "at": eye4.ground_pos + Vector2(12.0, 0.0), "fx": null, "buildings": 0, "kills": 0, "chained": false, "until": 1.0e9})
+	(s4.crowd as Crowd)._field.kill(eye4, &"fire", eye4.ground_pos)
+	t.check(_alive(eye4) and not d4.stopped(eye4), "an older cast that reaches the Eye still shields him when a newer same-kind cast was laid far away")
+	ClarityKit.done(s4)
 	var s2 := _world(0, 0, 0)
 	var d2 := _d(s2)
 	_escorted(s2)

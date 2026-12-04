@@ -38,6 +38,15 @@ func setup(crowd: Crowd, _town: Town, director: MissionDirector, rng: RandomNumb
 		FestivalDirector.send_to(p, crowd._spot_near(c, _square.size.x * 0.4, rng))
 
 
+## The living goers (Trait Wishes): the festival's own wishes reach them, no other wish does.
+func claimed() -> Array:
+	var out: Array = []
+	for p in goers:
+		if MissionDirector._alive(p):
+			out.append(p)
+	return out
+
+
 func on_killed(e: DummyEnemy, _kind: StringName) -> void:
 	if _square.has_area() and not _square.has_point(e.ground_pos):
 		_deaths.append(e.ground_pos)

@@ -11,6 +11,13 @@ const CATCH_CAP := 120.0
 const WALK_DT := 1.0 / 30.0
 
 
+## A trait wish the town never gives: step 1's tests are about the traits' own work, so the trait's wish falls back and the night hears
+## the ordinary wishes it always heard (the trait wishes' own tests are test_trait_wishes').
+class NoWish extends Wish:
+	func choose(_crowd: Crowd, _town: Town, _rng: RandomNumberGenerator, _taken: Array) -> bool:
+		return false
+
+
 static func run(t) -> void:
 	await _bell(t)
 	_bell_witness(t)
@@ -44,6 +51,9 @@ static func _start(t, id: String, defs: Array[TraitDef], look := -1, god := fals
 	m.wish_seed = Descent.seed_for(0, id)
 	m.traits_mode = "none"
 	m.forced_trait_defs = defs
+	for d in defs:
+		var none: Array[WishDef] = [WishDef.make("no_wish", "", "sign", 0, NoWish).for_trait(d.id, &"devotion", "")]
+		m.forced_trait_wishes[d.id] = none
 	m.look_override = look
 	m.god_night = god
 	t.root.add_child(m)

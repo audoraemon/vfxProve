@@ -18,6 +18,9 @@ const FAILED_BANNER := "A PRAYER GOES UNANSWERED"
 ## The reasons that are a clock's end: dawn, Last Judgement's timeout, the Vigil Flame's, Broken Lanterns', the tide, Mira's
 ## too few.
 const DAWNS := ["dawn", "timeout", "late", "relit", "tide", "few"]
+## What the night's note says when a trait's wish is not the first the card named (Trait Wishes, rule 3): filled with the first pick's
+## words (WishDef.absent), or the trait's name when the trait itself is not in town.
+const FALLBACK_NOTE := "%s: another prayer is heard"
 
 
 ## Halcyon's Gaze at Tier 5 (spec §4): a seen death adds TierBook.GAZE_SHARE of GazeMeter.SEEN_DEATH.
@@ -43,6 +46,14 @@ var _crowd: Crowd
 var traits: Array[CivTrait] = []
 ## The traits' setup() has run: once a night, in its first reserve().
 var _traits_set := false
+## What the plate says about the trait wishes that fell back (FALLBACK_NOTE), one line each, in trait order.
+var notes := PackedStringArray()
+## Trait id -> Array[WishDef]: a test's or an audit's own options for that trait, its first pick at index 0. Used in place of the pool.
+var forced_trait_wishes := {}
+## The shuffled order the ordinary wishes are drawn from, and the RNG that shuffled it: the late ordinary wish goes on where hear()
+## stopped.
+var _order: Array[WishDef] = []
+var _rng: RandomNumberGenerator
 
 
 ## The seed a board night's wishes are drawn from (spec §5.1): the nights played and the mission, so a restart -- or a night
@@ -67,6 +78,12 @@ func set_traits(defs: Array[TraitDef]) -> void:
 		traits.append(d.make_trait())
 
 
+## The seed a trait's wish is drawn from (Trait Wishes): the night's, its own salt and the trait's id, so a trait's wish never moves
+## the ordinary draw nor another trait's.
+static func trait_seed(night_seed: int, trait_id: String) -> int:
+	return night_seed ^ WishBook.TRAIT_SALT ^ hash(trait_id)
+
+
 ## `m` -- the mission, or the act being played -- holds the win (spec §6): a single mission does; a night only in its last act.
 func holds(m: MissionDef) -> bool:
 	return not (m is ActDef) or (m as ActDef).is_last()
@@ -83,14 +100,7 @@ func reserve(rules: Rules, director: MissionDirector) -> void:
 			director.before_wishes(rules.crowd())  # (a varied night draws its places first: the board Warning's posts)
 			rules.crowd().wish_keepout = director.wish_keepout()
 		hear(rules.crowd(), rules.town(), rules.loadout)
-	if director != null:
-		for w in wishes:
-			for p in w.people():
-				if not director.reserved.has(p):
-					director.reserved.append(p)
-			for s in w.places():
-				if not director.reserved_places.has(s):
-					director.reserved_places.append(s)
+	_reserve_wishes(director)  # the ordinary wishes' people, before the traits' setup() (as ever)
 	if not _traits_set:
 		# Once a night, after the wishes are heard and their people reserved, so every reserved person is known; each trait on its own RNG.
 		_traits_set = true
@@ -98,12 +108,32 @@ func reserve(rules: Rules, director: MissionDirector) -> void:
 			var rng := RandomNumberGenerator.new()
 			rng.seed = wish_seed ^ TraitBook.SALT ^ hash(tr.def.id)
 			tr.setup(rules.crowd(), rules.town(), director, rng)
+			if director != null:
+				# Straight after its own setup() (ruling R6): the next trait's people are never this one's.
+				for p in tr.people():
+					if not director.reserved.has(p):
+						director.reserved.append(p)
+		hear_traits(rules.crowd(), rules.town(), rules.loadout)
 	if director != null:
+		_reserve_wishes(director)
 		# Every act's director (ruling R13): the traits' people are no one's to gather or appoint.
 		for tr in traits:
 			for p in tr.people():
 				if not director.reserved.has(p):
 					director.reserved.append(p)
+
+
+## Every wish's people and buildings are reserved on `director`.
+func _reserve_wishes(director: MissionDirector) -> void:
+	if director == null:
+		return
+	for w in wishes:
+		for p in w.people():
+			if not director.reserved.has(p):
+				director.reserved.append(p)
+		for s in w.places():
+			if not director.reserved_places.has(s):
+				director.reserved_places.append(s)
 
 
 ## An act begins (Mission._build_act(), once its director is set up): its Rules step this night and pass its casts to the
@@ -133,11 +163,89 @@ func settle(reserved: Array, director: MissionDirector) -> void:
 ## what the town can give, each paying its believers at the tier's multiplier. v0.11 M3: from the wishes its tier can hear
 ## (WishBook.pool_for()).
 func hear(crowd: Crowd, town: Town, powers := PackedStringArray()) -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = wish_seed
-	wishes = WishBook.draw(WishBook.pool_for(tier), TierBook.wishes(tier), def.mission_tags, crowd, town, rng, powers)
+	_rng = RandomNumberGenerator.new()
+	_rng.seed = wish_seed
+	notes = PackedStringArray()
+	var skip := PackedStringArray()
+	for d in first_picks():
+		skip.append_array(d.shadows)
+	_order = WishBook.shuffled(WishBook.pool_for(tier), _rng)
+	# The traits' wishes take their places in hear_traits(): the ordinary ones are the rest, and a first pick's twin is left for later.
+	wishes = WishBook.take(_order, maxi(TierBook.wishes(tier) - traits.size(), 0), def.mission_tags, crowd, town, _rng, powers, [], skip)
 	for w in wishes:
 		w.reward = reward(w.def.reward)
+
+
+## Each trait's first pick (Trait Wishes), in trait order, from the mission's tags; a trait with none adds nothing.
+func first_picks() -> Array[WishDef]:
+	var out: Array[WishDef] = []
+	for tr in traits:
+		var d: WishDef = null
+		if forced_trait_wishes.has(tr.def.id):
+			var forced: Array = forced_trait_wishes[tr.def.id]
+			d = forced[0] if not forced.is_empty() else null
+		else:
+			d = WishBook.trait_pick(tr.def.id, trait_seed(wish_seed, tr.def.id), def.mission_tags)
+		if d != null:
+			out.append(d)
+	return out
+
+
+## The traits' wishes, then the late ordinary ones (Trait Wishes; called once the traits' setup() has run): each trait heard
+## is given its first pick or, when the town cannot give it, the next of its options that fits, and the night says so (notes); a
+## trait not in town gives none. The night then goes on down the ordinary order until it holds TierBook.wishes(tier).
+func hear_traits(crowd: Crowd, town: Town, powers := PackedStringArray()) -> void:
+	if _rng == null:
+		_rng = RandomNumberGenerator.new()
+		_rng.seed = wish_seed
+		_order = WishBook.shuffled(WishBook.pool_for(tier), _rng)
+	var ordinary := PackedStringArray()
+	for w in wishes:
+		ordinary.append(w.def.id)
+	for tr in traits:
+		if not tr.heard():
+			notes.append(FALLBACK_NOTE % tr.def.name)
+			continue
+		var options: Array[WishDef] = []
+		if forced_trait_wishes.has(tr.def.id):
+			options.assign(forced_trait_wishes[tr.def.id])
+		else:
+			options = WishBook.trait_options(tr.def.id, def.mission_tags)
+		if options.is_empty():
+			continue
+		var rng := RandomNumberGenerator.new()
+		rng.seed = trait_seed(wish_seed, tr.def.id)
+		var at := WishBook.pick_index(rng, options.size())
+		if forced_trait_wishes.has(tr.def.id):
+			at = 0
+		var first := options[at]
+		var w := WishBook.draw_trait(options, at, tr, crowd, town, rng, taken_for(tr), ordinary)
+		if w != null:
+			w.reward = reward(w.def.reward)
+			wishes.append(w)
+		if w == null or w.def != first:
+			notes.append(FALLBACK_NOTE % first.absent)
+	var skip := PackedStringArray()
+	for w in wishes:
+		skip.append_array(w.def.shadows)
+	var late := WishBook.take(_order, maxi(TierBook.wishes(tier) - wishes.size(), 0), def.mission_tags, crowd, town, _rng, powers,
+			taken_for(null), skip)
+	for w in late:
+		w.reward = reward(w.def.reward)
+		wishes.append(w)
+
+
+## Everyone and everything the night's wishes have set aside, and the people every trait claims but `tr`'s own (`tr` null: all
+## traits'): what a wish heard now must leave alone (Trait Wishes, rules R5-R6).
+func taken_for(tr: CivTrait) -> Array:
+	var out: Array = []
+	for w in wishes:
+		out.append_array(w.people())
+		out.append_array(w.places())
+	for o in traits:
+		if o != tr:
+			out.append_array(o.claimed())
+	return out
 
 
 ## An act is over and another follows (The Long Night): its seconds count toward the night's time.

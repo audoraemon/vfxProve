@@ -150,6 +150,8 @@ var wish_seed := 0
 var traits_mode := "none"
 ## Defs to carry instead of traits_mode's (a test's own counting trait): still only on a Tier 3+ board night.
 var forced_trait_defs: Array[TraitDef] = []
+## Trait id -> Array[WishDef] a test or audit forces as that trait's options, its first pick at index 0 (Descent.forced_trait_wishes).
+var forced_trait_wishes := {}
 ## An Endless night (World Map + Conquer Progress): Game sets these before start(). `god_night` is any Endless night; `conquest` an
 ## ordinary one (not a rite, not a Hunt), which carries `carried` believers marked with `believer_seed`. All off: today's night, untouched.
 var god_night := false
@@ -531,6 +533,7 @@ func start(powers: PackedStringArray, seed_value: int) -> void:
 	_descent = Descent.new().setup(_def, wish_seed) if has_descent(_def, on_board, god_night) else null
 	if _descent != null:
 		_descent.set_traits(_trait_defs())
+		_descent.forced_trait_wishes = forced_trait_wishes
 	_night = NightState.new() if _def.has_acts() else null
 	_cast_before = PackedStringArray()
 	if _night != null:

@@ -400,6 +400,10 @@ func people() -> Array[Person]:
 	return out
 
 
+func heard() -> bool:
+	return not _none
+
+
 func plate_note() -> String:
 	return NO_PREACHER if _none else ""
 

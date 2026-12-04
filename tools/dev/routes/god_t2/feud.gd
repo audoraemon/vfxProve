@@ -29,6 +29,8 @@ const HOLD_WAIT := 12.0
 const SENT_HOLD := 10.0
 const SENT_FLIGHT := 7.0
 const TIGHT := 2.5
+## A man a Hellspark missed (it burned him, the town did not blame) may be tried again after this many seconds.
+const HIT_AGAIN := 20.0
 ## The barracks yard beat (FeudDirector.BEATS[1]): four men on a loop 2.5 by 4 round the Watch House, where a burning door burns the house too.
 const YARD_BEAT := 1
 ## A move waits for the pair it is part of only so long: with no cast for this many seconds a ready blow goes on a captain, seconds.
@@ -253,9 +255,7 @@ static func _move(bc, ctx: Dictionary, d: FeudDirector, i: int, key: String, m: 
 			at = _between(d, i, m)  # Enthrall: the light holds the pair of men and the others near them, a shame before the other side
 			extra = {"mode": "enthrall"}
 		"houndgate":
-			at = _show_spot(ctx, d, i, "windfall")  # a gate opened close beside them: the hounds hunt the nearest
-			if at == Vector2.INF:
-				at = d.heart(i)
+			at = d.heart(i)  # a gate opened among them: the hounds hunt the nearest, and that is the patrol (not the street's people)
 		"whisper":
 			var foe := _foe(d, i, m, FOE_REACH)
 			if foe == null:
@@ -404,13 +404,13 @@ static func _try(bc, ctx: Dictionary, d: FeudDirector, i: int, key: String) -> S
 	if key in ["windfall", "breath", "scatter"]:
 		return _show_move(ctx, d, i, key)
 	for m in men:
-		if hit.has(m.get_instance_id()) or m.burning() or m.home_sick or m.mind == Person.Mind.ASLEEP:
+		if (hit.has(m.get_instance_id()) and not (key == "hellspark" and d.clock() - float(hit[m.get_instance_id()]) > HIT_AGAIN)) or m.burning() or m.home_sick or m.mind == Person.Mind.ASLEEP:
 			continue  # a man already worked on is spent: another act on him is the same event
 		var did := _move(bc, ctx, d, i, key, m)
 		if did != "":
 			if not ctx.memo.has("hit"):
 				ctx.memo["hit"] = {}
-			ctx.memo.hit[m.get_instance_id()] = true
+			ctx.memo.hit[m.get_instance_id()] = d.clock()
 			return did
 	if key == "hellspark" or key == "smite":
 		return _show_move(ctx, d, i, key)  # no man to strike that the town would blame: the blow falls beside them, and they run
@@ -530,6 +530,15 @@ static func _play(bc, ctx: Dictionary, moves: Array, kills := [], last := [], du
 		return ""
 	_debug(ctx, d)
 	var keys := _ordered(ctx, moves, last, as_given)
+	if OS.get_environment("KAK_FEUD_DEBUG") != "" and d.clock() - float(ctx.memo.get("st_at", -99.0)) >= 10.0 and d.clock() > 60.0:
+		ctx.memo["st_at"] = d.clock()
+		var st := PackedStringArray()
+		for k: String in keys:
+			st.append("%s:%s" % [k, (ctx.rules as Rules).refusal(int(ctx.slots[k]))])
+		var ds := PackedStringArray()
+		for i in d.patrols.size():
+			ds.append("d%d men=%d begun=%s kinds=%s" % [i, _men(d, i).size(), _begun(d, i, ctx), d.ledger.kinds(i)])
+		print("FEUDDBG t=%.1f state %s | %s" % [d.clock(), ",".join(st), " ; ".join(ds)])
 	if duty_first and not kills.is_empty():
 		var first := _duty(bc, ctx, d, kills)
 		if first != "":
@@ -596,7 +605,7 @@ static func act_veil(bc, ctx: Dictionary) -> String:
 
 ## Passage: Hellspark under a man (FIRE, a blamed harm), then a Windfall laid across another (SKY, a blamed harm) or Skylift (VANISHING).
 static func act_passage(bc, ctx: Dictionary) -> String:
-	return _play(bc, ctx, ["hellspark", "windfall", "houndgate"], ["windfall", "hellspark"], [], false, true, true)
+	return _play(bc, ctx, ["hellspark", "windfall", "houndgate"], ["windfall", "hellspark"], ["houndgate"], false, true, true)
 
 
 ## Decree: Breath on a man (DEATH, a blamed harm), then Redefine another a criminal (JUDGEMENT: the guard sets on him).

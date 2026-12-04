@@ -12,9 +12,9 @@ god_death_feud_play_3	--scenario=feud --case=play --god=death:2 --seed=3	-183722
 god_veil_feud_play_1	--scenario=feud --case=play --god=veil:2 --seed=1	-765564280	won=true reason=feud
 god_veil_feud_play_2	--scenario=feud --case=play --god=veil:2 --seed=2	-240406295	won=true reason=feud
 god_veil_feud_play_3	--scenario=feud --case=play --god=veil:2 --seed=3	-205313976	won=true reason=feud
-god_passage_feud_play_1	--scenario=feud --case=play --god=passage:2 --seed=1	-760582102	won=true reason=feud
-god_passage_feud_play_2	--scenario=feud --case=play --god=passage:2 --seed=2	-565118141	won=true reason=feud
-god_passage_feud_play_3	--scenario=feud --case=play --god=passage:2 --seed=3	-654388880	won=true reason=feud
+god_passage_feud_play_1	--scenario=feud --case=play --god=passage:2 --seed=1	-74558463	won=true reason=feud
+god_passage_feud_play_2	--scenario=feud --case=play --god=passage:2 --seed=2	261328108	won=true reason=feud
+god_passage_feud_play_3	--scenario=feud --case=play --god=passage:2 --seed=3	-727742895	won=true reason=feud
 god_decree_feud_play_1	--scenario=feud --case=play --god=decree:2 --seed=1	-878641915	won=true reason=feud
 god_decree_feud_play_2	--scenario=feud --case=play --god=decree:2 --seed=2	-659337047	won=true reason=feud
 god_decree_feud_play_3	--scenario=feud --case=play --god=decree:2 --seed=3	-332811596	won=true reason=feud

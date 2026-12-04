@@ -1,10 +1,10 @@
 {
- "hash": "18000d7555461eec",
- "updated": "2026-12-04T13:59:52+07:00",
+ "hash": "f4ba73b07fd98b99",
+ "updated": "2026-12-04T16:18:55+07:00",
  "changes": {
-  "date": "<t:1796367592:f>",
+  "date": "<t:1796375935:f>",
   "items": [
-   "Started: Civilization Traits steps 2-6: trait wishes, mid-night windows, past nights shape traits, Foresight upgrade, Tier 5 rumour"
+   "New: Mission rotation variety + Night by default (in progress)"
   ]
  },
  "snapshot": {
@@ -794,6 +794,16 @@
     "branch": "feat/Develop-Main",
     "updated": "2026-11-24",
     "order": 919
+   },
+   "mission-rotation": {
+    "title": "Mission rotation variety + Night by default",
+    "status": "doing",
+    "area": "Missions",
+    "version": "v0.12",
+    "needs_you": false,
+    "branch": "feat/mission-rotation",
+    "updated": "2026-12-04",
+    "order": 940
    },
    "music-dark-choral": {
     "title": "Music recomposed: dark and choral, orchestral samples, stereo",
@@ -2233,48 +2243,56 @@
   "branches": [
    {
     "name": "feat/tier2-mask",
-    "ahead": 22,
-    "behind": 35,
+    "ahead": 24,
+    "behind": 36,
     "date": "2026-12-04",
-    "subject": "test: The Mask -- policy tuning (predicted smite aim, wonder before fear, flee-safe fear aims)",
+    "subject": "fix: The Mask -- tighter arc (50 deg) and far bystander at 3.75 so all three see him; place 5 faces west-north-west; relax a test's sight after 40 s",
+    "pushed": false
+   },
+   {
+    "name": "feat/tier2-usurper",
+    "ahead": 18,
+    "behind": 36,
+    "date": "2026-12-04",
+    "subject": "fix: R23 -- any fall no sign names takes the kind of the newest sign within 60 s",
+    "pushed": false
+   },
+   {
+    "name": "feat/tier2-feud",
+    "ahead": 17,
+    "behind": 36,
+    "date": "2026-12-04",
+    "subject": "test: The Feud -- six god routes, gate rows, destruction proof",
     "pushed": false
    },
    {
     "name": "feat/tier2-trial",
     "ahead": 17,
-    "behind": 35,
+    "behind": 36,
     "date": "2026-12-04",
     "subject": "feat: The Trial's steps, hints and why-not banners (verbs only)",
     "pushed": false
    },
    {
-    "name": "feat/tier2-feud",
-    "ahead": 16,
-    "behind": 35,
-    "date": "2026-12-04",
-    "subject": "feat: The Feud's steps, hints and why-not banners (verbs only)",
-    "pushed": false
-   },
-   {
-    "name": "feat/tier2-usurper",
-    "ahead": 16,
-    "behind": 35,
-    "date": "2026-12-04",
-    "subject": "test: The Usurper -- six god routes and one-power targets (no gate rows: a one-power run wins)",
-    "pushed": false
-   },
-   {
     "name": "feat/trait-wishes",
-    "ahead": 2,
+    "ahead": 7,
     "behind": 0,
     "date": "2026-12-04",
-    "subject": "docs: Civilization Traits step 2 design -- trait wishes (18, three per trait, every GDD wish type)",
+    "subject": "feat: trait wishes -- Curfew's three (the breaker, the window, the captain)",
+    "pushed": false
+   },
+   {
+    "name": "feat/mission-rotation",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-04",
+    "subject": "feat(god-night): mission rotation shuffle bag + Night by default",
     "pushed": false
    },
    {
     "name": "feat/wish-clarity",
     "ahead": 3,
-    "behind": 347,
+    "behind": 348,
     "date": "2026-11-27",
     "subject": "test: re-record the 70 references the fair-life merge moves on the Veil landing",
     "pushed": false
@@ -2282,7 +2300,7 @@
    {
     "name": "feat/god-progression",
     "ahead": 0,
-    "behind": 719,
+    "behind": 720,
     "date": "2026-11-17",
     "subject": "test: the walker also credits Borrowed Life's kills",
     "pushed": true
@@ -2290,7 +2308,7 @@
    {
     "name": "god/dominion-t3-old",
     "ahead": 2,
-    "behind": 1094,
+    "behind": 1095,
     "date": "2026-11-06",
     "subject": "feat: Dominion's Tier 3 -- Clear Mind and Saint or Sinner",
     "pushed": false
@@ -2298,7 +2316,7 @@
    {
     "name": "fix/evac-recalm",
     "ahead": 1,
-    "behind": 1592,
+    "behind": 1593,
     "date": "2026-10-09",
     "subject": "fix: citizens who drop back to calm during an evacuation flee again",
     "pushed": false
@@ -2306,7 +2324,7 @@
    {
     "name": "feat/capital-city",
     "ahead": 0,
-    "behind": 1550,
+    "behind": 1551,
     "date": "2026-10-09",
     "subject": "docs: capital summary after polish 3",
     "pushed": true
@@ -2315,7 +2333,7 @@
   "main": {
    "name": "feat/Develop-Main",
    "date": "2026-12-04",
-   "subject": "fix(house-life): hover outline strokes get explicit named widths (test_ui_scale)"
+   "subject": "feat: the Warning tour names where the bellkeeper starts on a drawn night (W-R22)"
   }
  }
 }

@@ -10,6 +10,7 @@ const TW := preload("res://tests/test_trait_wishes.gd")
 static func run(t) -> void:
 	Person.view = Rect2()  # no camera: everyone is in view
 	_scaffold(t)
+	_scaffold_raised(t)
 	_scaffold_fire(t)
 	_scaffold_unhit(t)
 	_workers(t)
@@ -125,6 +126,23 @@ static func _scaffold(t) -> void:
 	y.from_trait = k.tr
 	t.check(not y.choose(k.s.crowd, k.s.town, r, [k.tr.tower()]), "a tower a wish already holds: choose() false")
 	_end(k)
+
+
+## A profile raised between acts (mission.gd's raise_profile) is unmultiplied: the drop must not divide it again.
+static func _scaffold_raised(t) -> void:
+	var w := _town()
+	var crowd: Crowd = w.s.crowd
+	var raised := ResponseProfile.for_tier(ResponseProfile.Tier.GOD_RESISTANT)
+	var own: float = raised.bell_climb * crowd.climb_scale
+	t.check(not crowd.raise_profile(raised).is_empty() or crowd.profile == raised, "the town's profile was raised")
+	t.near(crowd.bell.climb, own, 0.0001, "after the raise the climb is the raised profile's own (%.2f)" % crowd.bell.climb)
+	var wish := _hear(w, "bell_scaffold") as ScaffoldWish
+	w.tr.tower().hp -= 1.0
+	t.check(wish.check(w.s.rules) == Objective.Status.DONE, "the scaffold falls after the raise")
+	t.near(crowd.bell.climb, own, 0.0001, "the climb is the base (%.2f), not a third of it" % own)
+	crowd.bell.restore(crowd.bell.keeper)
+	t.near(crowd.bell.climb, own, 0.0001, "and restore() keeps it")
+	_end(w, wish)
 
 
 static func _scaffold_fire(t) -> void:

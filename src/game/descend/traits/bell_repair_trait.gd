@@ -30,6 +30,8 @@ var _spots: Array[Vector2] = []
 ## Where each worker stands (by instance id).
 var _stand := {}
 var _bell: BellNetwork
+## The profile the trait multiplied (apply_profile()): a raised profile replaces it.
+var _profile: ResponseProfile
 ## What a climb takes without the trait.
 var _base := 0.0
 ## Seconds the present climb has gone on, and whether it has been counted.
@@ -49,6 +51,7 @@ func apply_profile(profile: ResponseProfile) -> void:
 
 func setup(crowd: Crowd, _town: Town, director: MissionDirector, _rng: RandomNumberGenerator) -> void:
 	_crowd = crowd
+	_profile = crowd.profile
 	_tower = City.current().landmark(&"bell_tower")
 	_bell = crowd.bell
 	if _bell != null:
@@ -173,10 +176,12 @@ func drop_scaffold() -> void:
 		return
 	scaffold_down = true
 	hide_scaffold_tag = true
-	if _bell != null:
-		_bell.climb /= BELL_CLIMB  # (a stand-in keeper's own slowdown stays)
-	if _crowd.profile != null:
+	# Only what still carries the x3 is divided: a profile raised between acts (Crowd.raise_profile()) is a fresh, unmultiplied one.
+	if _crowd.profile != null and _crowd.profile == _profile:
 		_crowd.profile.bell_climb /= BELL_CLIMB  # BellNetwork.restore() rebuilds the climb from the profile
+	if _bell != null:
+		var floor_climb: float = _crowd.profile.bell_climb * _crowd.climb_scale if _crowd.profile != null else _base
+		_bell.climb = maxf(_bell.climb / BELL_CLIMB, floor_climb)  # (a stand-in keeper's own slowdown stays; never below the town's own)
 	for v: Variant in _workers.duplicate():
 		if not is_instance_valid(v):
 			continue

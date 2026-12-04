@@ -730,17 +730,28 @@ func _shield(p: Person, kind: StringName) -> bool:
 	var cast: Dictionary = rules.credit_near(kind, p.ground_pos, SHIELD_R + 0.2) if rules != null else {}
 	var key := String(cast.get("key", ""))
 	var at: Vector2 = cast.get("at", Vector2.INF)
-	var spared := key == "" or at == Vector2.INF or SINGLE.has(key)
-	if not spared:
-		for g in guards:
-			if not _may_kill(key, at, g.ground_pos):
-				spared = true
-				break
+	# Only a known single-target cast, or one that misses a guard, is turned away; a death no cast claims (fire, plague, a hound, an old
+	# cast) is no strike the shield was made for (R4a), so it goes through.
+	var spared := false
+	if key != "" and at != Vector2.INF:
+		spared = SINGLE.has(key)
+		if not spared:
+			for g in guards:
+				if not _strike_reaches(key, at, g.ground_pos):
+					spared = true
+					break
 	if spared:
 		p.statuses.erase(&"frail")
 		p.statuses.erase(&"slow")
 		rules.banner.emit(SHIELD_BANNER)
 	return spared
+
+
+## A cast of `key` at `at` takes what stands at `g`: a kill by its kill reach, any other power by its cast radius.
+func _strike_reaches(key: String, at: Vector2, g: Vector2) -> bool:
+	if "kill" in MissionVerbs.verbs_of(key):
+		return _may_kill(key, at, g)
+	return at.distance_to(g) <= Crowd._cast_radius(key)
 
 
 ## The wardens of `eye` on guard: alive, out of doors, within SHIELD_R of him, awake, his own man and on their feet.

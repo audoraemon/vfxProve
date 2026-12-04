@@ -19,6 +19,7 @@ static func run(t) -> void:
 	_slumber_shaken(t)
 	_doom_escort(t)
 	_deathmark_shield(t)
+	_area_death(t)
 	_seen(t)
 	_blast(t)
 	_seal(t)
@@ -476,3 +477,27 @@ static func _read_only(t) -> void:
 		d.stopped(eye)
 	t.check(ClarityKit.snapshot(s) == before and d.witness_log.events().size() == log_before, "the director's reads change nothing")
 	ClarityKit.done(s)
+
+
+## Fix round 1 (I1): a death no cast claims (fire, plague, a hound) that takes the Eye's warden too is no single-target kill: it is not spared.
+static func _area_death(t) -> void:
+	var s := _world(0, 0, 0)
+	var d := _d(s)
+	_escorted(s)
+	var eye := d.eyes[0]
+	var crowd: Crowd = s.crowd
+	t.check(not d._guards(eye).is_empty(), "the escort stands guard")
+	var wards := d.escort_of(eye)
+	crowd._field.kill(eye, &"fire", eye.ground_pos)  # the Eye first, his wardens alive: the area death reaches them in the same breath
+	for w in wards:
+		crowd._field.kill(w, &"fire", w.ground_pos)
+	t.check(d.stopped(eye) and not _alive(eye), "an escorted Eye dies of a fire that also reaches his wardens")
+	var s2 := _world(0, 0, 0)
+	var d2 := _d(s2)
+	_escorted(s2)
+	var eye2 := d2.eyes[0]
+	Tier2Kit.cast(s2, "deathmark", eye2.ground_pos)
+	Tier2Kit.walk(s2, DeathMarkFx.MARK_TIME + 2.0)
+	t.check(_alive(eye2) and not d2.stopped(eye2), "a single-target kill near a warden still fails")
+	ClarityKit.done(s)
+	ClarityKit.done(s2)

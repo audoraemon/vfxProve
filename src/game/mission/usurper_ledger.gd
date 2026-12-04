@@ -22,17 +22,10 @@ func fall(rival: StringName, how: StringName, kind: StringName, alibi: bool) -> 
 		return &"none"
 	if _kind.has(rival):
 		return &"already_out"
+	var why := peek(rival, how, kind, alibi)
 	_kind[rival] = kind
-	var why: StringName = &""
-	if how == &"death" or how == &"vanish":
-		if SignKinds.natural(kind):
-			_natural_deaths += 1
-			if _natural_deaths > 1:
-				why = &"no_accident"
-		elif not alibi:
-			why = &"no_alibi"
-	if _kind.size() == 2 and _kind[&"vey"] == _kind[&"brask"]:
-		why = &"same_hand"
+	if (how == &"death" or how == &"vanish") and SignKinds.natural(kind):
+		_natural_deaths += 1
 	if why != &"":
 		_accused = true
 		_why = why  # a later reason (same_hand) replaces an earlier one
@@ -40,6 +33,22 @@ func fall(rival: StringName, how: StringName, kind: StringName, alibi: bool) -> 
 	if (how == &"death" or how == &"vanish") and SignKinds.natural(kind):
 		return &"excused"
 	return &"out"
+
+
+## The accusation fall() would bring for this fall (&"same_hand", &"no_alibi", &"no_accident"), &"" for none. Records nothing: the director's
+## why-not banners ask it before a cast lands. &"" too for a fall fall() would not take (no kind, an unknown rival, one already out).
+func peek(rival: StringName, how: StringName, kind: StringName, alibi: bool) -> StringName:
+	if kind == &"" or not RIVALS.has(rival) or _kind.has(rival):
+		return &""
+	for other: StringName in RIVALS:
+		if other != rival and _kind.get(other, &"") == kind:
+			return &"same_hand"
+	if how == &"death" or how == &"vanish":
+		if SignKinds.natural(kind):
+			return &"no_accident" if _natural_deaths >= 1 else &""
+		if not alibi:
+			return &"no_alibi"
+	return &""
 
 
 func out(rival: StringName) -> bool:

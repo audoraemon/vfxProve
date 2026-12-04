@@ -69,3 +69,13 @@ static func run(t) -> void:
 	l.fall(&"vey", &"death", &"death", true)
 	l.fall(&"brask", &"death", &"plague", false)
 	t.check(l.accused_why() == &"no_alibi" and l.freed(&"death") and not l.accused(), "R3 binds only same_hand: no_alibi clears on any kind")
+
+	# peek(): what a fall would bring, recording nothing (the director's why-not banners).
+	l = UsurperLedger.new()
+	t.check(l.peek(&"vey", &"death", &"death", false) == &"no_alibi" and l.peek(&"vey", &"death", &"death", true) == &"", "peek: a death without an alibi would be no_alibi")
+	t.check(l.peek(&"vey", &"disgrace", &"trance", false) == &"" and not l.out(&"vey") and l.first_out() == &"", "peek: a disgrace brings none, and nothing was recorded")
+	l.fall(&"vey", &"death", &"sky", true)
+	t.check(l.peek(&"brask", &"disgrace", &"sky", true) == &"same_hand" and l.peek(&"brask", &"death", &"earth", true) == &"no_accident",
+		"peek: the same kind is same_hand, a second natural death no_accident")
+	t.check(l.peek(&"brask", &"disgrace", &"trance", true) == &"" and l.peek(&"vey", &"death", &"earth", false) == &"" and l.peek(&"brask", &"death", &"", false) == &"",
+		"peek: another kind none; an out rival or no kind none")

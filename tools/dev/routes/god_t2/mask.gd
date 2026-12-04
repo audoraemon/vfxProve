@@ -35,6 +35,8 @@ const ROOM := 0.45
 const QUIET_SIGHT := 5.0
 ## A body is seen this far (the death's own sight, see MaskDirector's geometry note).
 const BODY_SIGHT := 1.5
+## A body test waits until every member stands this near the bystander (back at his stand, 0.95 out: not still walking back from a reaction).
+const NEAR_BODY := 1.2
 ## A test wants every living member of the group to see it (a suspect who missed one can never be proven, R12); after waiting this long for them
 ## to be in sight the policy settles for SEEN_MIN.
 const RELAX := 40.0
@@ -215,6 +217,25 @@ static func _blight_at(ctx: Dictionary, d: MaskDirector, g: int, need := SEEN_MI
 				some = n
 	if best == Vector2.INF and some >= SEEN_MIN:
 		ctx.memo["short"] = true
+	return best
+
+
+## An aim within `r` of `who` whose circle of `r` takes him and the fewest strangers (suspects shrug a death off, R19): `who`'s own spot first.
+static func _aim_fewest(d: MaskDirector, crowd: Crowd, who: Person, r: float) -> Vector2:
+	var best := who.ground_pos
+	var fewest := INF
+	var tries: Array[Vector2] = [who.ground_pos]
+	for rad: float in [r * 0.35, r * 0.7]:
+		for k in 12:
+			tries.append(who.ground_pos + Vector2.from_angle(TAU * float(k) / 12.0) * rad)
+	for aim in tries:
+		var n := 0
+		for p in _anyone_near(crowd, aim, r + 0.05, [who]):
+			if d.group_of(p) < 0:
+				n += 1
+		if float(n) < fewest:
+			fewest = float(n)
+			best = aim
 	return best
 
 
@@ -417,14 +438,17 @@ static func _fear(bc, ctx: Dictionary, d: MaskDirector, type: String, g: int, ne
 static func _wonder(bc, ctx: Dictionary, d: MaskDirector, type: String, g: int, need: int) -> String:
 	var crowd: Crowd = ctx.crowd
 	var by := _by(d, g)
-	var near := _near(d, g, by.ground_pos, BODY_SIGHT - 0.05) if by != null else 0
+	var near := _near(d, g, by.ground_pos, NEAR_BODY) if by != null else 0
 	if by != null and near >= SEEN_MIN and near < need:
 		ctx.memo["short"] = true
 	match type:
 		"veil":
-			# The Doom takes the bystander (and any stranger beside him: a body more); the group shrugs it off (R19).
-			if by != null and near >= need and _ready(bc, ctx, "doom") and _cast(ctx, "doom", by.ground_pos):
-				return "doom the bystander"
+			# The Doom takes the bystander, aimed to take the fewest strangers with him (a crowd's deaths ring the town's bell); the group shrugs it
+			# off (R19).
+			if by != null and near >= need and _ready(bc, ctx, "doom"):
+				var r := GodT1.doom_r(crowd, by.ground_pos)
+				if _cast(ctx, "doom", _aim_fewest(d, crowd, by, r)):
+					return "doom the bystander"
 		"death":
 			if by != null and near >= need and _ready(bc, ctx, "deathmark") and _cast(ctx, "deathmark", by.ground_pos):
 				return "deathmark the bystander"

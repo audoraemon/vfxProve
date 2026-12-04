@@ -84,6 +84,11 @@ const MARK_PEOPLE := LegendPanel.DANGER
 const MARK_PLACE := LegendPanel.PLACE
 const MARK_CROWD := LegendPanel.TARGET
 const MARK_HESTA := LegendPanel.CHARGE
+## The why-not banners (spec 5.5, plan 5C): said as a cast is made, predicted from the state now.
+const SAME_BANNER := "THE SAME SIGN TWICE - BREAK IT ANOTHER WAY"
+const COMES_BANNER := "ANOTHER COMES - STOP HIM TOO"
+## The verbs that take a person out of the trial's hands (a kill is one).
+const REMOVING := ["kill", "banish", "lure", "hold", "seal", "lead", "confuse"]
 const BANNER_BEGIN := "THE TRIAL BEGINS - BREAK IT NOW"
 const BANNER_STOPPED := "THE TRIAL STOPS"
 const BANNER_HESTA := "HESTA IS DEAD"
@@ -1154,6 +1159,66 @@ func teardown() -> void:
 
 
 # --- reads (they change nothing) ---
+
+## "" with one durable part: the first phase; "one" once exactly one part is durably broken (a second of another kind is the win).
+func hint_phase() -> String:
+	return "one" if ledger != null and _durable_count() == 1 else ""
+
+
+func hint_phases() -> PackedStringArray:
+	return PackedStringArray(["", "one"])
+
+
+## The why-not banner for a cast of `key` at `at` (S9: from the state now, only reads). THE SAME SIGN TWICE: one part is already durably broken
+## and the cast's kind is the only kind it holds, and the cast reaches a part that is not broken for good -- the second break would be the same
+## sign. ANOTHER COMES: the cast reaches only people whose one replacement is unused, and takes them out (it breaks nothing for good). "" when
+## the cast reaches nothing, or any part it reaches could count.
+func why_not(key: String, at: Vector2) -> String:
+	if ledger == null:
+		return ""
+	var kind := SignKinds.of(key)
+	var verbs := MissionVerbs.verbs_of(key)
+	var removes := false
+	for v: String in REMOVING:
+		removes = removes or v in verbs
+	var counts := false  # a part it reaches that the cast could break for good
+	var other := false  # a part (of a category not broken for good) it reaches at all
+	var unused := false  # a person it reaches whose replacement is unused
+	for slot in _slots:
+		var p: Variant = slot.holder
+		if not _alive(p) or (p as Person).inside or not _cast_reaches(key, at, (p as Person).ground_pos):
+			continue
+		if ledger.durable(TrialLedger.Cat.PEOPLE):
+			continue
+		other = true
+		if int(slot.stage) == 0 and not bool(slot.sealed):
+			unused = unused or removes
+		elif removes:
+			counts = true
+	if _standing_now() and not ledger.durable(TrialLedger.Cat.PLACE) and _cast_reaches(key, at, platform.center()):
+		other = true
+		counts = counts or "strike" in verbs or "burn" in verbs or "rot" in verbs or "banish" in verbs
+	if _gathered and not ledger.durable(TrialLedger.Cat.CROWD):
+		for g in gathering:
+			if _alive(g) and _cast_reaches(key, at, g.ground_pos):
+				other = true
+				counts = counts or "scare" in verbs or "kill" in verbs or "burn" in verbs or "strike" in verbs
+				break
+	if _hesta_set and _march_started and _alive(hesta) and not ledger.durable(TrialLedger.Cat.ACCUSED) and _cast_reaches(key, at, hesta.ground_pos):
+		other = true
+		counts = counts or "banish" in verbs or "lead" in verbs or "lure" in verbs
+	if not other or kind == &"":
+		return ""
+	if _durable_count() == 1 and not ledger.won():
+		for c in TrialLedger.Cat.values():
+			if ledger.durable(c):
+				var held := ledger.kinds(c)
+				if held == [kind]:
+					return SAME_BANNER
+	if unused and not counts:
+		return COMES_BANNER
+	return ""
+
 
 ## The loss warning: the verdict running, and Hesta's march before it.
 func threats() -> Array[Dictionary]:

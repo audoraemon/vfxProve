@@ -30,6 +30,8 @@ static func run(t) -> void:
 	_town_knows(t)
 	_blight(t)
 	_tags(t)
+	_words(t)
+	_why_not(t)
 	_freed_bodies(t)
 	_read_only(t)
 	Person.frame_no = -1
@@ -572,6 +574,70 @@ static func _tags(t) -> void:
 
 
 ## Freed-body rule: a body freed after its death fade is still listed; every read and step skips it (no runtime error), whoever he was.
+## The Trial's steps and hint lines (verbs only, no power named, Hesta plainly DO NOT KILL, fitting the plate) and the two banners.
+static func _words(t) -> void:
+	var d := TrialDirector.new()
+	var phases := d.hint_phases()
+	var steps := MissionSteps.steps("trial")
+	var long := PackedStringArray()
+	for st: Dictionary in steps:
+		if String(st.t).length() > MissionSteps.MAX_LABEL:
+			long.append(String(st.t))
+	t.check(phases == PackedStringArray(["", "one"]) and steps.size() == phases.size() and long.is_empty(), "a step for each phase, labels short (%s)" % ", ".join(long))
+	var wide := PackedStringArray()
+	var named := PackedStringArray()
+	var texts: Array[String] = []
+	for ph in phases:
+		var line := MissionHints.line("trial", ph)
+		texts.append(line)
+		if line == "" or UiTheme.wrap(line, Hud.HINT_W, UiTheme.TEXT_S).size() > Hud.HINT_LINES:
+			wide.append("'%s'" % ph)
+		for pw: Dictionary in PowerBook.POWERS:
+			if line.to_lower().contains(String(pw.name).to_lower()):
+				named.append(String(pw.name))
+	t.check(wide.is_empty() and named.is_empty() and MissionVerbs.named_in(texts[0]).size() >= 3, "the lines fit the plate, name verbs and no power (%s %s)" % [", ".join(wide), ", ".join(named)])
+	t.check(texts[0].to_lower().contains("hesta") and texts[0].to_lower().contains("never kill"), "Hesta reads plainly: never kill her")
+	var fat := PackedStringArray()
+	for b: String in [TrialDirector.SAME_BANNER, TrialDirector.COMES_BANNER]:
+		if UiTheme.wrap(b, Hud.HINT_W, UiTheme.TEXT_S).size() > Hud.HINT_LINES:
+			fat.append(b)
+	t.check(fat.is_empty() and TrialDirector.SAME_BANNER == "THE SAME SIGN TWICE - BREAK IT ANOTHER WAY" and TrialDirector.COMES_BANNER == "ANOTHER COMES - STOP HIM TOO",
+		"the banners are the brief's and fit the plate (%s)" % ", ".join(fat))
+	var s := _world(0)
+	var w := _d(s)
+	t.check(w.hint_phase() == "", "no category durable: the first phase")
+	w._durable(Cat.PLACE, &"sky")
+	t.check(w.hint_phase() == "one", "one durable: phase one")
+	ClarityKit.done(s)
+
+
+## Each why-not fires for its case and says nothing when the cast would count.
+static func _why_not(t) -> void:
+	var s := _world(0)
+	var d := _d(s)
+	var acc := d.accuser.ground_pos
+	t.check(d.why_not("doom", acc) == TrialDirector.COMES_BANNER, "a kill on a person whose replacement is unused: ANOTHER COMES (%s)" % d.why_not("doom", acc))
+	t.check(d.why_not("doom", d.platform.center()) == "" or d.why_not("doom", Vector2(40.0, 40.0)) == "", "a cast far from every part says nothing")
+	t.check(d.why_not("smite", d.platform.center()) == "", "a strike on the platform could count: nothing")
+	_kill(s, [d.accuser], &"death", &"doom")
+	Tier2Kit.run(s, 22.0)
+	var dep := d._slot(&"accuser").repl as Person
+	t.check(d.why_not("doom", dep.ground_pos) == "", "his deputy is the last answer: killing him counts, nothing said")
+	ClarityKit.done(s)
+	s = _world(0)
+	d = _d(s)
+	_to(s, 130.0)
+	for g in d.gathering:
+		Kit.arrive(g, d._stand_of(g))
+	var at: Vector2 = d.gathering[0].ground_pos
+	t.check(d.why_not("smite", at) == "", "nothing durable yet: nothing said")
+	d._durable(Cat.PLACE, &"sky")
+	t.check(d.why_not("smite", at) == TrialDirector.SAME_BANNER, "the only kind of the broken category, on another category: THE SAME SIGN TWICE (%s)" % d.why_not("smite", at))
+	t.check(d.why_not("ember", at) == "" and d.why_not("scatter", at) == "", "another kind counts (a fire, an earthquake): nothing said")
+	ClarityKit.assert_read_only(t, s, "The Trial's why_not")
+	ClarityKit.done(s)
+
+
 static func _freed_bodies(t) -> void:
 	var s := _world(0)
 	var d := _d(s)

@@ -1,12 +1,9 @@
 {
- "hash": "4f9cf6dc3c4e0f6e",
- "updated": "2026-12-05T03:02:17+07:00",
+ "hash": "854a1d1992651193",
+ "updated": "2026-12-05T05:03:40+07:00",
  "changes": {
-  "date": "<t:1796414537:f>",
-  "items": [
-   "New: Tier 2 plan 2: The Feud -- six god routes, gate rows, launcher (in progress)",
-   "Back to to-do: Civilization Traits steps 2-6: trait wishes, mid-night windows, past nights shape traits, Foresight upgrade, Tier 5 rumour"
-  ]
+  "date": "<t:1796421820:f>",
+  "items": []
  },
  "snapshot": {
   "project": {
@@ -2261,41 +2258,17 @@
   },
   "branches": [
    {
-    "name": "feat/wish-rework",
-    "ahead": 27,
-    "behind": 1,
-    "date": "2026-12-05",
-    "subject": "docs: wish rework plan: land groundwork first, why-not lines, wish gates on GitHub (user 2026-12-05)",
-    "pushed": false
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 26,
-    "behind": 0,
-    "date": "2026-12-05",
-    "subject": "refs: civ_traits_bell_repair_exodus_play_1 moves with the carter fix",
-    "pushed": true
-   },
-   {
-    "name": "feat/trait-wishes",
-    "ahead": 26,
-    "behind": 0,
-    "date": "2026-12-05",
-    "subject": "refs: civ_traits_bell_repair_exodus_play_1 moves with the carter fix",
-    "pushed": true
-   },
-   {
     "name": "feat/tier2-usurper",
-    "ahead": 21,
-    "behind": 37,
+    "ahead": 22,
+    "behind": 63,
     "date": "2026-12-05",
-    "subject": "test: The Usurper -- Passage frees Oren with a Hellspark opened past the warden",
+    "subject": "fix: wardens seize Oren from 1.7, so wardens stopped 1.5 short no longer stall the march",
     "pushed": false
    },
    {
     "name": "feat/tier2-trial",
     "ahead": 20,
-    "behind": 37,
+    "behind": 63,
     "date": "2026-12-05",
     "subject": "fix: The Trial -- Dominion whispers stop before the crowd is worked, so its scatter is named MADNESS",
     "pushed": false
@@ -2303,7 +2276,7 @@
    {
     "name": "feat/tier2-feud",
     "ahead": 18,
-    "behind": 37,
+    "behind": 63,
     "date": "2026-12-05",
     "subject": "fix: The Feud's Passage policy -- the Hound Gate only as a last resort, aimed among the patrol; Hellspark retries",
     "pushed": false
@@ -2311,15 +2284,31 @@
    {
     "name": "feat/tier2-plan2",
     "ahead": 13,
-    "behind": 37,
+    "behind": 63,
     "date": "2026-12-05",
     "subject": "docs: Tier 2 household wishes in the GDD's wish types (type, outcome, deed or protection)",
     "pushed": false
    },
    {
+    "name": "feat/wish-rework",
+    "ahead": 5,
+    "behind": 3,
+    "date": "2026-12-05",
+    "subject": "docs: wish audit path is tools/dev/wish_audit_base.tsv",
+    "pushed": false
+   },
+   {
+    "name": "feat/trait-wishes",
+    "ahead": 0,
+    "behind": 0,
+    "date": "2026-12-05",
+    "subject": "refs: civ_traits_bell_repair_exodus_play_1 moves with the carter fix",
+    "pushed": true
+   },
+   {
     "name": "feat/tier2-mask",
     "ahead": 28,
-    "behind": 37,
+    "behind": 63,
     "date": "2026-12-04",
     "subject": "test: The Mask -- six god routes, gate rows, play launcher",
     "pushed": false
@@ -2327,7 +2316,7 @@
    {
     "name": "feat/wish-clarity",
     "ahead": 3,
-    "behind": 349,
+    "behind": 375,
     "date": "2026-11-27",
     "subject": "test: re-record the 70 references the fair-life merge moves on the Veil landing",
     "pushed": false
@@ -2335,7 +2324,7 @@
    {
     "name": "feat/god-progression",
     "ahead": 0,
-    "behind": 721,
+    "behind": 747,
     "date": "2026-11-17",
     "subject": "test: the walker also credits Borrowed Life's kills",
     "pushed": true
@@ -2343,7 +2332,7 @@
    {
     "name": "god/dominion-t3-old",
     "ahead": 2,
-    "behind": 1096,
+    "behind": 1122,
     "date": "2026-11-06",
     "subject": "feat: Dominion's Tier 3 -- Clear Mind and Saint or Sinner",
     "pushed": false
@@ -2351,7 +2340,7 @@
    {
     "name": "fix/evac-recalm",
     "ahead": 1,
-    "behind": 1594,
+    "behind": 1620,
     "date": "2026-10-09",
     "subject": "fix: citizens who drop back to calm during an evacuation flee again",
     "pushed": false
@@ -2359,7 +2348,7 @@
    {
     "name": "feat/capital-city",
     "ahead": 0,
-    "behind": 1552,
+    "behind": 1578,
     "date": "2026-10-09",
     "subject": "docs: capital summary after polish 3",
     "pushed": true
@@ -2367,8 +2356,8 @@
   ],
   "main": {
    "name": "feat/Develop-Main",
-   "date": "2026-12-04",
-   "subject": "feat(god-night): mission rotation shuffle bag + Night by default"
+   "date": "2026-12-05",
+   "subject": "refs: civ_traits_bell_repair_exodus_play_1 moves with the carter fix"
   }
  }
 }

@@ -738,6 +738,11 @@ func teardown() -> void:
 
 # --- reads (they change nothing) ---
 
+## The director's clock, seconds since the night began (the gate's policy times its casts by it).
+func clock() -> float:
+	return _clock
+
+
 ## Mission seconds until the Concord is signed (0 once it has been; it waits at 0 while a captain is away).
 func concord_left() -> float:
 	return timeline.seconds_to("concord") if timeline != null else 0.0

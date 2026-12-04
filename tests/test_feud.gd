@@ -20,6 +20,7 @@ static func run(t) -> void:
 	_same_kind(t)
 	_two_beats(t)
 	_post_fire(t)
+	_destruction(t)
 	_shame_and_attack(t)
 	_captains(t)
 	_known(t)
@@ -328,6 +329,36 @@ static func _post_fire(t) -> void:
 	t.check(is_equal_approx(d.ledger.grudge(0), 50.0) and d.ledger.kinds(0) == [&"fire"] and d.blamed_plate(warden) == "BLAMED",
 		"Ember the Watch House seen by its patrol, a warden nearest: blamed, +50 (fire) (%s)" % [d.ledger.grudge(0)])
 	ClarityKit.done(s)
+
+
+## Task 2D: the Destruction route works in a real world with real casts. Only the barracks yard beat lies by the Watch House (the Temple has no
+## patrol beat near it), so the yard patrol is walked to the house with a warden nearest it, and a real Hellspark (fire: the house burns) is cast on
+## it: a post burning in front of its patrol is a blamed harm, +50 (fire). (A Smite alone only dents a standing house: no event; Ember needs the house
+## to burn down first.)
+static func _destruction(t) -> void:
+	for key: String in ["hellspark"]:
+		var s := _world(0, false)
+		var d := _d(s)
+		var yard := -1
+		for i in d.patrols.size():
+			if int((d.patrols[i] as Dictionary).beat) == 1:
+				yard = i
+		var house := d._post(Structure.Kind.BARRACKS)
+		t.check(yard >= 0 and house != null, "the yard patrol and the Watch House are both in the world")
+		if yard < 0 or house == null:
+			ClarityKit.done(s)
+			continue
+		var at := house.center()
+		var col := d._column(yard)
+		var put := [Vector2(-3.0, 0.0), Vector2(0.0, 2.0), Vector2(-3.0, 2.0), Vector2(2.0, 3.0)]  # the warden (1) nearest the house
+		for k in 4:
+			Kit.arrive(col[k] as Person, at + (put[k] as Vector2))
+		Tier2Kit.cast(s, key, at)
+		Tier2Kit.walk(s, 4.0)
+		var kind := &"fire" if key == "hellspark" else &"sky"
+		t.check(is_equal_approx(d.ledger.grudge(yard), 50.0) and d.ledger.kinds(yard) == [kind],
+			"a real %s on the Watch House seen by its patrol, a warden nearest: blamed, +50 (%s) (%s, %s)" % [key, kind, d.ledger.grudge(yard), d.ledger.kinds(yard)])
+		ClarityKit.done(s)
 
 
 ## Shame (a watchman put to sleep in front of a warden) and attack (a warden whispered to fight a watchman): the other two acts.

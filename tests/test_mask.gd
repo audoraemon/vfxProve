@@ -515,6 +515,32 @@ static func _area_death(t) -> void:
 	(s4.crowd as Crowd)._field.kill(eye4, &"fire", eye4.ground_pos)
 	t.check(_alive(eye4) and not d4.stopped(eye4), "an older cast that reaches the Eye still shields him when a newer same-kind cast was laid far away")
 	ClarityKit.done(s4)
+	# Fix round 4: a cast is judged by the reach it kills with, not its level-1 area. A Gathered Storm Smite (grow 2.5: kill reach 0.6 x 2.5 =
+	# 1.5, area r 0.6) laid 1.4 from the Eye on the side away from his warden kills him and misses that warden, so the shield holds.
+	var s5 := _world(0, 0, 0)
+	var d5 := _d(s5)
+	_escorted(s5)
+	var eye5 := d5.eyes[0]
+	var guard5 := d5._guards(eye5)[0]
+	var away5 := (eye5.ground_pos - guard5.ground_pos).normalized()
+	var bolt := SmiteFx.new()
+	bolt.grow = 2.5
+	(s5.rules as Rules)._casts.append({"key": "smite", "at": eye5.ground_pos + away5 * 1.4, "fx": bolt, "buildings": 0, "kills": 0,
+		"chained": false, "until": 1.0e9})
+	(s5.crowd as Crowd)._field.kill(eye5, &"lightning", eye5.ground_pos)
+	t.check(_alive(eye5) and not d5.stopped(eye5), "a grown Smite whose kill reach (not its area) holds the Eye is judged, and his warden shields him")
+	ClarityKit.done(s5)
+	bolt.free()
+	# Fix round 4: a mark kills its man where he stands, however far he walked from where it was laid: judged by whom it marked.
+	var s6 := _world(0, 0, 0)
+	var d6 := _d(s6)
+	_escorted(s6)
+	var eye6 := d6.eyes[0]
+	Tier2Kit.cast(s6, "deathmark", eye6.ground_pos)
+	(s6.rules as Rules)._casts.back()["at"] = eye6.ground_pos + Vector2(5.0, 0.0)  # as though he had walked 5 from the spot since
+	Tier2Kit.walk(s6, DeathMarkFx.MARK_TIME + 2.0)
+	t.check(_alive(eye6) and not d6.stopped(eye6), "a Death Mark laid where the Eye stood still fails near a warden after he walked away from it")
+	ClarityKit.done(s6)
 	var s2 := _world(0, 0, 0)
 	var d2 := _d(s2)
 	_escorted(s2)

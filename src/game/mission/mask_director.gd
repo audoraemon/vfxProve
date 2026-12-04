@@ -63,6 +63,8 @@ const CLOSE := 0.4
 const ESCORT_PACE := 1.5
 const APART := 2.4
 const SHIELD_R := 1.0
+## How far a struck Eye may stand past a cast's reach and still be its man: the step he takes between the cast and his death.
+const ROAM := 0.2
 ## Seconds between looks at the people, how near the door an Eye must come to report, how near a waypoint counts as reached.
 const TICK := 0.25
 const REPORT_R := 1.0
@@ -718,8 +720,10 @@ func _release(v: Variant) -> void:
 
 
 ## The warden shield (R4a), asked by Person.die() before an Eye's death: true spares him (he falls and gets up). A warden is on guard when he
-## stands within SHIELD_R of him, awake and his own man; with none, nothing shields him. The strike must take every guard too: a mark takes only
-## its man; any other strike is judged by its reach round the cast's point (_may_kill), a fire or anything with no cast by none.
+## stands within SHIELD_R of him, awake and his own man; with none, nothing shields him. The death is judged by the cast that struck him
+## (_striking_cast); a death no cast claims (fire, plague, a hound, an old cast) is no strike the shield was made for, so it goes through.
+## A mark takes only its man, so it is turned away; any other strike is turned away only when it misses a guard (_in_reach: the same reach
+## that chose it).
 func _shield(p: Person, kind: StringName) -> bool:
 	var id := p.get_instance_id()
 	if not _run.has(id) or _stopped.has(id):
@@ -727,29 +731,15 @@ func _shield(p: Person, kind: StringName) -> bool:
 	var guards := _guards(p)
 	if guards.is_empty():
 		return false
-	# The cast that struck him: among every same-kind cast still on the Rules' books, the newest whose own reach holds his death (credit_near
-	# alone would pick the newest of the kind, however far).
-	var key := ""
-	var at := Vector2.INF
-	if rules != null:
-		for i in range(rules._casts.size() - 1, -1, -1):
-			var c: Dictionary = rules._casts[i]
-			var k := String(c.get("key", ""))
-			var where: Vector2 = c.get("at", Vector2.INF)
-			if (Rules.POWER_KINDS.get(k, []) as Array).has(kind) and where != Vector2.INF 					and where.distance_to(p.ground_pos) <= maxf(Crowd._cast_radius(k), SHIELD_R) + 0.2:
-				key = k
-				at = where
+	var c := _striking_cast(p, kind)
+	if c.is_empty():
+		return false
+	var spared := SINGLE.has(String(c.key))
+	if not spared:
+		for g in guards:
+			if not _in_reach(c, g.ground_pos):
+				spared = true
 				break
-	# Only a known single-target cast, or one that misses a guard, is turned away; a death no cast claims (fire, plague, a hound, an old
-	# cast) is no strike the shield was made for (R4a), so it goes through.
-	var spared := false
-	if key != "" and at != Vector2.INF:
-		spared = SINGLE.has(key)
-		if not spared:
-			for g in guards:
-				if not _strike_reaches(key, at, g.ground_pos):
-					spared = true
-					break
 	if spared:
 		p.statuses.erase(&"frail")
 		p.statuses.erase(&"slow")
@@ -757,11 +747,49 @@ func _shield(p: Person, kind: StringName) -> bool:
 	return spared
 
 
-## A cast of `key` at `at` takes what stands at `g`: a kill by its kill reach, any other power by its cast radius.
-func _strike_reaches(key: String, at: Vector2, g: Vector2) -> bool:
-	if "kill" in MissionVerbs.verbs_of(key):
-		return _may_kill(key, at, g)
-	return at.distance_to(g) <= Crowd._cast_radius(key)
+## The Rules cast that struck `p` with `kind`, {} for none: among every cast of that kind still on the Rules' books, newest first, the
+## first that takes him -- a mark (SINGLE) the man its effect marked, wherever he walked to (by reach only once its effect is gone); any other
+## cast when his death point lies within _in_reach() of it, ROAM wider. Rules credits a death by kind alone (credited_key, credit_near) and
+## keeps no reach, so the casts are read off rules._casts.
+func _striking_cast(p: Person, kind: StringName) -> Dictionary:
+	if rules == null:
+		return {}
+	for i in range(rules._casts.size() - 1, -1, -1):
+		var c: Dictionary = rules._casts[i]
+		if not (Rules.POWER_KINDS.get(String(c.get("key", "")), []) as Array).has(kind):
+			continue
+		var fx: Variant = c.get("fx")
+		if SINGLE.has(String(c.key)) and is_instance_valid(fx) and "marked" in fx:
+			if fx.get("marked") == p:
+				return c
+		elif _in_reach(c, p.ground_pos, ROAM):
+			return c
+	return {}
+
+
+## Whether the Rules cast `c` reaches what stands at `g`: within _strike_reach(c) of its point, `slack` wider. The shield asks both its
+## questions with it -- whether this cast struck the Eye, whether it takes a guard -- so they never judge a cast by different reaches.
+func _in_reach(c: Dictionary, g: Vector2, slack := 0.0) -> bool:
+	var at: Vector2 = c.get("at", Vector2.INF)
+	return at != Vector2.INF and at.distance_to(g) <= _strike_reach(c) + slack
+
+
+## How far round its point the Rules cast `c` takes people: its danger radius (Crowd._cast_radius) and, for a Kill power, at least its kill
+## reach as _may_kill() reckons it -- the larger of its level-1 area's r and KILL_R, its effect's own level kill radius (lv_kill_r), times a
+## Gathered Storm's growth -- read off this cast's own effect, so an older cast keeps its level and growth.
+func _strike_reach(c: Dictionary) -> float:
+	var key := String(c.get("key", ""))
+	var r := Crowd._cast_radius(key)
+	if not "kill" in MissionVerbs.verbs_of(key):
+		return r
+	var kill := maxf(float(Targeting.area_at(key, 1).get("r", 0.0)), float(PowerBook.level_stat(key, 1, "KILL_R", 0.0)))
+	var fx: Variant = c.get("fx")
+	if is_instance_valid(fx):
+		if "lv_kill_r" in fx:
+			kill = maxf(kill, float(fx.get("lv_kill_r")))
+		if "grow" in fx:
+			kill *= maxf(1.0, float(fx.get("grow")))
+	return maxf(r, kill)
 
 
 ## The wardens of `eye` on guard: alive, out of doors, within SHIELD_R of him, awake, his own man and on their feet.

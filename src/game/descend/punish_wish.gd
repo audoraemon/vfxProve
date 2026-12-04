@@ -6,6 +6,8 @@ extends Wish
 ## the town alive is beyond the god's reach: failed.
 ## v0.11 M4: "soldier" -- the target is a living soldier of no corps out of doors, not taken (soldiers()), at random; "edge" -- its tag
 ## pointed at from the screen's edge.
+## Trait Wishes (Curfew), param "patrol": the soldier is the night's curfew captain (CurfewTrait.captain), put on a street beat; the wish
+## is not heard in a town with no street beat.
 ## v0.11 M6: "clergy" -- the target is a living cleric out of doors, not taken (clergy()), at random: "Strike down the zealot,
 ## unseen". Its default, false, keeps the tax collector, the informer and the sergeant exact.
 
@@ -28,10 +30,18 @@ func choose(crowd: Crowd, town: Town, rng: RandomNumberGenerator, taken: Array) 
 		return true
 	if bool(def.params.get("soldier", false)):
 		# v0.11 M4: a soldier and a lay wisher, both checked before either is taken.
+		var patrol := bool(def.params.get("patrol", false))
+		if patrol and (not from_trait is CurfewTrait or City.current().street_beats().is_empty()):
+			return false
 		var pool := soldiers(crowd, taken)
+		if patrol:
+			# A captain is one of the yard's men or a street beat's own: no wall or Citadel guard is moved off his post.
+			pool.assign(pool.filter(func(p: Person) -> bool: return p.on_beat() or (p.post_group == CurfewTrait.YARD_GROUP and p.beat_index < 0)))
 		if pool.is_empty() or Wish.lay(crowd, taken).is_empty() or not super(crowd, town, rng, taken):
 			return false
 		target = pool[rng.randi_range(0, pool.size() - 1)]
+		if patrol:
+			(from_trait as CurfewTrait).captain = target
 		taken.append(target)
 		crowd._field.enemy_killed.connect(_on_killed)
 		return true

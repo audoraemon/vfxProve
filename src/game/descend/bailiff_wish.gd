@@ -196,7 +196,7 @@ func check(rules: Rules) -> Status:
 ## "Stop the bailiff before he reaches the door (+15)": the act, with no countdown (v0.11 M2: SECONDS is only a cap, which he
 ## never nears).
 func hud_text(_rules: Rules) -> String:
-	return "%s before he reaches the door (+%d)" % [def.text, reward]
+	return "%s before he reaches the door%s (+%d)" % [def.text, trait_tag(), reward]
 
 
 ## BAILIFF on him (edged once engaged), HOME on the door (v0.11 M2).

@@ -101,9 +101,15 @@ func grant() -> void:
 		wisher.profile.faith = CitizenProfile.Faith.BELIEVER
 
 
+## " (Festival Night)" for a trait's wish, "" for an ordinary one: put right before every HUD line's " (+N)".
+func trait_tag() -> String:
+	var n := def.trait_name() if def != null else ""
+	return "" if n == "" else " (%s)" % n
+
+
 ## "Burn the moneylender's house (+10)".
 func hud_text(_rules: Rules) -> String:
-	return "%s (+%d)" % [def.text, reward]
+	return "%s%s (+%d)" % [def.text, trait_tag(), reward]
 
 
 ## The map's tags while open (spec §5.1-§5.2): the act's targets first, then the wisher, WISH.

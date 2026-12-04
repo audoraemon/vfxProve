@@ -67,6 +67,10 @@ const TRAIT_BAND_Y := 12.0
 const TRAIT_BAND_ROWS := 2
 const TRAIT_HINT_Y := 330.0
 const TRAIT_DETAIL_Y := 342.0
+## The selected card's wish row starts with this before each trait wish ("Wish: Ruin the festival"), drawn in Wish.COLOR (Trait Wishes).
+const WISH_PREFIX := "Wish: "
+## The most rows the selected card's block (its trait details, then its wish row) may take: three 12 px rows end at the screen's foot.
+const TRAIT_BLOCK_ROWS := 3
 ## The most lines a Hunt card's label may wrap to (god P5, MS §1).
 const HUNT_LINES := 2
 
@@ -89,6 +93,8 @@ var _hover := ""
 var _defs := {}
 ## trait_defs() by "night|id".
 var _trait_cache := {}
+## trait_wish_defs() by "night|id".
+var _wish_cache := {}
 
 
 func setup(save: SaveFile, current: String) -> MissionBoard:
@@ -334,6 +340,51 @@ func trait_defs(id: String) -> Array[TraitDef]:
 		out = TraitBook.draw(Descent.seed_for(night, id), maxi(def.tier, 1), def.mission_tags, City.by_id(def.city))
 	_trait_cache[key] = out
 	return out
+
+
+## The wish each of a Tier 3+ card's traits will hear first (Trait Wishes), in trait order: the same WishBook.trait_pick() the night makes,
+## from the night's seed, the trait's salted seed and the mission's tags; a trait whose pool the tags empty adds none. Cached like
+## trait_defs(). The night itself may fall back to another of the trait's wishes when the town cannot give this one (its plate says so).
+func trait_wish_defs(id: String) -> Array[WishDef]:
+	var night := _state().night
+	var key := "%d|%s" % [night, id]
+	if _wish_cache.has(key):
+		return _wish_cache[key]
+	var out: Array[WishDef] = []
+	var def: MissionDef = _defs.get(id)
+	if def != null:
+		var seed := Descent.seed_for(night, id)
+		for tr in trait_defs(id):
+			var w := WishBook.trait_pick(tr.id, Descent.trait_seed(seed, tr.id), def.mission_tags)
+			if w != null:
+				out.append(w)
+	_wish_cache[key] = out
+	return out
+
+
+## The selected card's wish row, "Wish: A", two traits "Wish: A · Wish: B"; "" below Tier 3.
+func trait_wish_row(id: String) -> String:
+	var parts := PackedStringArray()
+	for w in trait_wish_defs(id):
+		parts.append(WISH_PREFIX + w.text)
+	return " · ".join(parts)
+
+
+## The selected card's block under the cards: its trait detail rows, then the wish row, as [text, colour], each wrapped to the board's
+## width. At most TRAIT_BLOCK_ROWS (a wish's words are short enough that the test holds every night).
+func trait_block(id: String) -> Array[Array]:
+	var out: Array[Array] = []
+	for line in trait_detail_rows(id):
+		out.append([line, UiTheme.COL_TEXT])
+	for line in UiTheme.wrap(trait_wish_row(id), 640.0 - BOARD_MARGIN * 2.0, UiTheme.SIZE_SMALL) if trait_wish_row(id) != "" else PackedStringArray():
+		out.append([line, Wish.COLOR])
+	return out
+
+
+## Where the block's first baseline sits: TRAIT_DETAIL_Y under the hint, or, when the block takes all of TRAIT_BLOCK_ROWS, TRAIT_HINT_Y
+## and no hint is drawn.
+func trait_block_top(rows: int) -> float:
+	return TRAIT_HINT_Y if rows > 2 else TRAIT_DETAIL_Y
 
 
 ## A card's traits by name, " · " between ("Festival Night · Thunderstorm"); "" with none (Tier 1-2).
@@ -691,13 +742,16 @@ func _draw_ui() -> void:
 			for i in hunts.size():
 				_draw_hunt_card(hunt_rect(i, hunts.size()), hunts[i], i == selected and row2)
 	var hint_y := DEV_HINT_Y if dev and tier == DEV_TIER else (TRAIT_HINT_Y if tier >= TraitBook.TIER else 322.0)
-	var hint := hint_text()
-	UiTheme.text(_ui, Vector2(roundf(320.0 - UiTheme.width(hint, UiTheme.SIZE_SMALL) * 0.5), hint_y), hint,
-		UiTheme.SIZE_SMALL, UiTheme.COL_DIM)
+	var block: Array[Array] = []
 	if _is_open(tier) and not row2 and selected >= 0 and selected < missions().size():
-		var detail := trait_detail_rows(missions()[selected])
-		for i in detail.size():
-			UiTheme.text(_ui, Vector2(BOARD_MARGIN, TRAIT_DETAIL_Y + UiTheme.LINE_SMALL * float(i)), detail[i], UiTheme.SIZE_SMALL, UiTheme.COL_TEXT)
+		block = trait_block(missions()[selected])
+	var hint := hint_text()
+	if block.size() <= 2:  # a full block (Tier 4-5) takes the hint's row
+		UiTheme.text(_ui, Vector2(roundf(320.0 - UiTheme.width(hint, UiTheme.SIZE_SMALL) * 0.5), hint_y), hint,
+			UiTheme.SIZE_SMALL, UiTheme.COL_DIM)
+	for i in block.size():
+		UiTheme.text(_ui, Vector2(BOARD_MARGIN, trait_block_top(block.size()) + UiTheme.LINE_SMALL * float(i)), String(block[i][0]),
+			UiTheme.SIZE_SMALL, block[i][1])
 
 
 ## One compact Hunt card on the DEV tab's second row (god P5): its label (hunt_label()) in small gold type, centred, one or two lines.

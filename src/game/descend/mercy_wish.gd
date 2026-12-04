@@ -149,7 +149,7 @@ func _act(_rules: Rules) -> Status:
 ## "Lead my family out (+15) 1 / 3" (v0.11 M5); the brother's as before.
 func hud_text(rules: Rules) -> String:
 	if count() > 1:
-		return "%s (+%d) %d / %d" % [def.text, reward, _escaped.size(), family.size()]
+		return "%s%s (+%d) %d / %d" % [def.text, trait_tag(), reward, _escaped.size(), family.size()]
 	return super(rules)
 
 

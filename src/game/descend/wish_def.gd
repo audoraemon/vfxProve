@@ -77,6 +77,20 @@ func own_people() -> WishDef:
 	return self
 
 
+## The trait's name ("Festival Night"), "" for an ordinary wish or an unknown trait.
+func trait_name() -> String:
+	if trait_id == "":
+		return ""
+	var tr := TraitBook.by_id(trait_id)
+	return tr.name if tr != null else ""
+
+
+## The wish's words with its trait named after them ("Ruin the festival (Festival Night)"); `text` for an ordinary wish.
+func label() -> String:
+	var n := trait_name()
+	return text if n == "" else "%s (%s)" % [text, n]
+
+
 ## A fresh Wish for one night, not yet given its people (Wish.choose()).
 func instance() -> Wish:
 	var w := runner.new() as Wish

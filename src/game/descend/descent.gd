@@ -366,7 +366,7 @@ func report(rules: Rules) -> Dictionary:
 		var state := Wish.state_name(w.status)
 		var gone := state == "granted" and lost != ""
 		kept += 1 if state == "granted" and not gone else 0
-		rows.append({"text": w.def.text, "reward": w.reward, "state": state, "lost": gone})
+		rows.append({"text": w.def.label(), "trait": w.def.trait_name(), "reward": w.reward, "state": state, "lost": gone})
 	var trait_rows := []
 	for tr in traits:
 		trait_rows.append({"name": tr.def.name, "gain": tr.gain_text(), "cost": tr.cost_text(), "bonus": reward(tr.bonus())})

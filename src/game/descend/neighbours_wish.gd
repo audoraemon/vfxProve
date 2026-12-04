@@ -148,7 +148,7 @@ func _act(_rules: Rules) -> Status:
 
 ## "Let my neighbours believe (+10) 1 / 3".
 func hud_text(_rules: Rules) -> String:
-	return "%s (+%d) %d / %d" % [def.text, reward, believing.size(), _count()]
+	return "%s%s (+%d) %d / %d" % [def.text, trait_tag(), reward, believing.size(), _count()]
 
 
 ## The label on each who has yet to believe (v0.11 M2: NEIGHBOUR; v0.11 M6: _label(), pointed at from the edge with "edge").

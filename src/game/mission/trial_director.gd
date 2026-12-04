@@ -28,7 +28,7 @@ const DAY_ONLY := false
 
 ## The three platform places in the square's main lane (each clear of the stalls and the fountain), the three temple-front places the
 ## Accuser sets out from, and the vetted [platform, route] pairs a night is drawn from (a test walks every one with NightVariety.fixed()).
-const PLATFORM_SPOTS: Array[Vector2] = [Vector2(2.2, -0.2), Vector2(2.2, 2.0), Vector2(2.2, 4.0)]
+const PLATFORM_SPOTS: Array[Vector2] = [Vector2(2.2, -2.35), Vector2(2.2, 0.65), Vector2(2.2, 2.15)]
 const ACCUSER_ROUTES: Array[Vector2] = [Vector2(0.8, -4.9), Vector2(1.9, -4.9), Vector2(-0.3, -4.9)]
 const LAYOUTS := [[0, 0], [1, 1], [2, 2], [0, 1], [1, 2], [2, 0]]
 ## Where the camera rests: the square, a little north of its middle.
@@ -55,6 +55,8 @@ const REGATHER_AFTER := 3.0
 const GRACE := 1.0
 ## Key pieces stand at least 3 Silent Doom radii apart (spec 3.2.3).
 const MIN_APART := 2.4
+## No crowd stand within this of Hesta's: a Doom on a crowd member (a night Doom reaches 1.6) must not take her.
+const HESTA_CLEAR := 1.7
 ## How near its stand a person stands for the trial, how far a warden may be and still hold Hesta, and how near a deputy's post counts as arrived.
 const PRESENT_R := 3.0
 const ESCORT_R := 6.0
@@ -201,10 +203,10 @@ func _begin() -> void:
 	layout = LAYOUTS.find(picked)
 	platform_at = PLATFORM_SPOTS[int(picked[0])]
 	accuser_from = _walkable(ACCUSER_ROUTES[int(picked[1])])
-	accuser_stand = _walkable(platform_at + Vector2(0.0, -1.4))
-	magistrate_stand = _walkable(platform_at + Vector2(0.0, 1.4))
-	hesta_stand = _walkable(platform_at + Vector2(0.9, -0.1))
-	_carp_stands = [_walkable(platform_at + Vector2(-0.9, -0.9)), _walkable(platform_at + Vector2(0.9, 0.9))]
+	accuser_stand = _walkable(platform_at + Vector2(0.0, -2.4))
+	magistrate_stand = _walkable(platform_at + Vector2(0.0, 2.4))
+	hesta_stand = _walkable(platform_at + Vector2(-2.4, 0.0))
+	_carp_stands = [_walkable(platform_at + Vector2(-4.9, 0.0)), _walkable(platform_at + Vector2(2.5, 0.0))]
 	cell_door = _walkable(Places.at(&"barracks") + Vector2(0.0, Places.rect(&"barracks").size.y * 0.5 + 0.6))
 	platform = _raise_platform()
 	_lay_stands()
@@ -247,7 +249,7 @@ func _lay_stands() -> void:
 				continue
 			if absf(g.x - platform_at.x) < PLATFORM_SIZE.x * 0.5 + 0.5 and absf(g.y - platform_at.y) < PLATFORM_SIZE.y * 0.5 + 0.5:
 				continue
-			var clear := true
+			var clear := g.distance_to(hesta_stand) >= HESTA_CLEAR
 			for a in apart:
 				clear = clear and g.distance_to(a) >= 0.8
 			if clear:
@@ -357,6 +359,9 @@ func _post_warden(taken: Array, apart := MIN_APART) -> void:
 
 ## `spot` is within MIN_APART of a piece already placed (a warden's post, the carpenters, the Accuser and his wardens).
 func _post_taken(spot: Vector2, apart: float) -> bool:
+	for st: Vector2 in [accuser_stand, magistrate_stand, hesta_stand]:
+		if st.distance_to(spot) < apart:
+			return true
 	for w in wardens:
 		if is_instance_valid(w) and w.anchor.distance_to(spot) < apart:
 			return true

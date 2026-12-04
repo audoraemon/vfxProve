@@ -14,6 +14,7 @@ static func run(t) -> void:
 	_def(t)
 	_setup(t)
 	_layouts(t)
+	_doom_spread(t)
 	_smite_platform(t)
 	_doom_accuser(t)
 	_deputy_late(t)
@@ -110,15 +111,20 @@ static func _def(t) -> void:
 
 ## The least distance between two actable pieces where they stand or are sent (a warden walking to his post counts at the post).
 static func _nearest(d: TrialDirector) -> float:
-	var spots: Array[Vector2] = [d.accuser.ground_pos, d.carpenters[0].ground_pos, d.carpenters[1].ground_pos]
+	var setup: Array[Vector2] = [d.accuser.ground_pos, d.platform_at, d._carp_stands[0], d._carp_stands[1]]
 	for w in d.escort_of_accuser:
-		spots.append(w.anchor)
+		setup.append(w.anchor)
 	for w in d.wardens:
-		spots.append(w.anchor)
+		setup.append(w.anchor)
+	# Spec 3.2.3 binds the whole trial: the stands every key piece takes later, with the platform and the carpenters (the Accuser's start is his stand).
+	var trial: Array[Vector2] = [d.accuser_stand, d.magistrate_stand, d.hesta_stand, d.platform_at, d._carp_stands[0], d._carp_stands[1]]
+	for w in d.wardens:
+		trial.append(w.anchor)
 	var near := 99.0
-	for i in spots.size():
-		for j in range(i + 1, spots.size()):
-			near = minf(near, spots[i].distance_to(spots[j]))
+	for list in [setup, trial]:
+		for i in list.size():
+			for j in range(i + 1, list.size()):
+				near = minf(near, list[i].distance_to(list[j]))
 	return near
 
 
@@ -134,7 +140,7 @@ static func _setup(t) -> void:
 	t.check(d.hesta != null and d.hesta.inside and d.escorts.size() == 2 and d.escorts[0].inside, "Hesta sits in the cell with her two wardens")
 	t.check(d.carpenters.size() == 2 and is_instance_valid(d.platform) and not d.platform.destroyed and d.platform.role == TrialDirector.PLATFORM_ROLE
 		and d.platform.kind == Structure.Kind.MARKET_STALL, "two carpenters and the platform")
-	t.check(d.carpenters[0].ground_pos.distance_to(d.platform_at) < 2.0 and d.carpenters[1].ground_pos.distance_to(d.platform_at) < 2.0,
+	t.check(d.carpenters[0].ground_pos.distance_to(d.platform_at) < 5.2 and d.carpenters[1].ground_pos.distance_to(d.platform_at) < 5.2,
 		"the carpenters work at the platform")
 	t.check(d.wardens.size() == TrialDirector.WARDENS_ROUND, "%d wardens stand round the square" % TrialDirector.WARDENS_ROUND)
 	var near := _nearest(d)
@@ -161,13 +167,45 @@ static func _layouts(t) -> void:
 		ok = ok and d._stands.size() >= TrialDirector.CROWD_SIZE
 		for st in d._stands.slice(0, TrialDirector.CROWD_SIZE):
 			ok = ok and g.walkable(st)
-		var apart := d.accuser_stand.distance_to(d.magistrate_stand) >= TrialDirector.MIN_APART - 0.05 and d.accuser_stand.distance_to(d.hesta_stand) >= 1.0
+		var apart := d.accuser_stand.distance_to(d.magistrate_stand) >= TrialDirector.MIN_APART - 0.05 and d.accuser_stand.distance_to(d.hesta_stand) >= TrialDirector.MIN_APART - 0.05
 		apart = apart and _nearest(d) >= TrialDirector.MIN_APART - 0.05
 		if not ok or not apart:
 			bad.append("%d%s%s" % [i, "" if ok else " way", "" if apart else " apart"])
 		count += 1
 		ClarityKit.done(s)
 	t.check(bad.is_empty() and count == TrialDirector.LAYOUTS.size(), "every LAYOUTS choice is fair (walk), pieces apart (%s)" % ", ".join(bad))
+
+
+## Spec 3.2.3 for the whole trial: a night Doom (radius 1.6) on the Accuser or a carpenter, with Hesta marched in, leaves her alive; and the
+## doing-nothing timing holds on every layout (static: each piece's arrival by its walk, the verdict at the last arrival or 210, plus 20 s).
+static func _doom_spread(t) -> void:
+	var s := _world(0)
+	var d := _d(s)
+	_ready(s)
+	var keys: Array[Vector2] = [d.accuser_stand, d.carpenters[0].ground_pos, d.carpenters[1].ground_pos, d.magistrate_stand, d.platform_at]
+	var least := 99.0
+	for g in keys:
+		least = minf(least, g.distance_to(d.hesta.ground_pos))
+	t.check(least > 1.6 + 0.3, "Hesta stands %.2f from every key piece, past a night Doom's 1.6" % least)
+	Tier2Kit.cast(s, "doom", d.accuser.ground_pos)
+	Tier2Kit.cast(s, "doom", d.carpenters[0].ground_pos)
+	Tier2Kit.cast(s, "doom", d.carpenters[1].ground_pos)
+	Tier2Kit.run(s, 3.0)
+	t.check(not _alive(d.accuser) and _alive(d.hesta) and not (s.rules as Rules).finished, "Doom on the Accuser and on each carpenter: Hesta lives")
+	ClarityKit.done(s)
+	var bad := PackedStringArray()
+	for i in TrialDirector.LAYOUTS.size():
+		s = _world(i)
+		d = _d(s)
+		var last := TrialDirector.TRIAL_AT
+		last = maxf(last, TrialDirector.MAGISTRATE_AT + d.road_len(d.hall_door, d.magistrate_stand) / TrialDirector.DUTY_SPEED)
+		last = maxf(last, TrialDirector.MARCH_AT + d.road_len(d.cell_door, d.hesta_stand) / TrialDirector.DUTY_SPEED)
+		last = maxf(last, TrialDirector.CROWD_AT + d.road_len(d.platform_at, Places.at(&"fountain")) / TrialDirector.DUTY_SPEED + 40.0)
+		var verdict := last + TrialDirector.TRIAL_RUN
+		if verdict < 229.0 or verdict > 236.0:
+			bad.append("%d:%.1f" % [i, verdict])
+		ClarityKit.done(s)
+	t.check(bad.is_empty(), "doing nothing reaches the verdict near 230 s on all six layouts (%s)" % ", ".join(bad))
 
 
 ## A Smite on the platform breaks it; the carpenters raise it again; a second Smite makes the place durable, by SKY.

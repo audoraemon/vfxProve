@@ -468,9 +468,11 @@ static func _mask_targets(t) -> void:
 		for g in got:
 			ats.append(g.at)
 		worlds.append(ats)
-		var ok := got.size() == 4 + 12
+		var ok := got.size() == 4 + 4 + 12
 		for k in mini(4, got.size()):
 			ok = ok and got[k].who == d.bystanders[k] and got[k].at == (d.bystanders[k] as Person).ground_pos
-		t.check(ok, "mask's one_power_targets lists each group's middle (its bystander), then the 12 suspects")
+		for k in range(4, mini(8, got.size())):
+			ok = ok and got[k].who == d.far_bystanders[k - 4]
+		t.check(ok, "mask's one_power_targets lists each group's middle (its bystander), then its far bystander (R20), then the 12 suspects")
 		ClarityKit.done(s)
 	t.check(worlds[0] == worlds[1], "mask's one_power_targets does not depend on who the Eyes are")

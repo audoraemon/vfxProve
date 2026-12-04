@@ -117,4 +117,12 @@ static func run(t) -> void:
 	t.check(l.candidates(0).size() == 2 and not l.unmasked(s._groups[0][0]) and l.candidates(1).size() == 3,
 		"a freed member is left out of candidates and unmasked reads without an error")
 
+	# R20, R21: a wall (WALL) is a fear of its own kind and a lift (VANISHING) a wonder of its own: Decree's and Passage's tests unmask
+	l = s._make()
+	l.test(0, &"fear", &"wall", s._seen(0))
+	r = l.test(0, &"wonder", &"vanishing", s._seen(0))
+	t.check(r.result == &"tested" and l.unmasked(s._groups[0][2]) and l.masked(s._groups[0][0]) and not l.masked(s._groups[0][2]),
+		"walled in (WALL) and shown a lift (VANISHING): the Eye is unmasked; the cleared stay masked (R19 reads masked())")
+	t.check(l.tested(0, &"fear") and l.tested(0, &"wonder") and not l.tested(1, &"fear"), "tested() reads which tests a group has had")
+
 	s._free_all()

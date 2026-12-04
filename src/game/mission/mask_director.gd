@@ -20,6 +20,15 @@ extends MissionDirector
 ##   held or down too; a strike that takes his wardens as well (a wide sleep, a Doom or a Smite on all of them, a lift) goes through.
 ## - At LEAVE_AT every suspect walks for the Temple (R4b), the innocents too, so leaving tells nothing; each arrives about WALK_SECONDS
 ##   later, an innocent going inside. An Eye who reaches the door files the report (the loss) unless a No Leaving seals it: then he waits.
+## - The mask (R19, the user 2026-12-04): a suspect the ledger has not unmasked, and who is not running, shrugs off whatever the god does to him,
+##   as if a warden stood beside him -- every suspect alike, so it tells nothing. A death is spared (_shield), a WIDE one and one no cast
+##   claims (fire, plague, a hound) too: the decision on area deaths, so that a wide strike over a group never stops its Eye by a guess and
+##   guessing never pays. A hold is shaken off, a lift sets him back where he stood, a burning is put out (_shrug); Blight and Slumber pass him
+##   over (keeps_alive). So harm (S18) can only come to an innocent by a death no shield could spare. Only an unmasked Eye can be killed or held.
+## - The tests also count No Leaving: being walled in is a FEAR test of its own kind (WALL, R21), and a Skylift is a WONDER (VANISHING, R20), seen
+##   best on each group's far bystander, who stands out of a lift's reach of its members and in their sight. Breath's air is no test of its own:
+##   its body is (R21; the body comes CHOKE s after the air lands, past the log's settling, so the air would use the DEATH kind up first).
+## - Fleeing past the walls is no harm and no stop for a masked suspect (R22): every reaction's run is kept inside the walls (_kept_in()).
 ## - Stopped = dead, taken out of the walls, or led out of a gate. Win: both stopped (the first objective, so a win beats a loss in a step).
 ## Only tags(), strip_rows(), threats(), the hint reads and the query helpers are reads; they change nothing (ClarityKit.assert_read_only).
 
@@ -44,10 +53,16 @@ const ROLE_PLANS := [[0, 1, 2], [1, 2, 0], [2, 0, 1], [0, 2, 1], [2, 1, 0], [1, 
 const CAMERA_AT := Vector2(4.0, 2.0)
 
 const GROUPS := 4
-## The ring of a group (the members stand 1.65 apart, so a Silent Doom, reach 0.8, takes one) and its turn. The bystander stands in the middle of it:
-## 0.95 from each of the three, past a Doom's reach (0.8) and inside a death's sight (1.5), so his body is seen by all three (S20).
+## The ring of a group: its three stand on an arc of it, ARC apart (1.09 between neighbours, so a Silent Doom, reach 0.8, takes one), facing
+## the far bystander. The bystander stands in the middle of it: 0.95 from each of the three, past a Doom's reach (0.8) and inside a death's
+## sight (1.5), so his body is seen by all three (S20).
 const RING := 0.95
-const TURN := 0.5
+const ARC := 1.2217305
+## Each PLACE's facing (radians): the way its arc opens and its far bystander stands, vetted open ground inside the walls.
+const FACES: Array[float] = [PI, PI * 11.0 / 12.0, PI, PI * 1.5, PI * 5.0 / 6.0, PI]
+## R20: the far bystander stands FAR from the place on its facing: 2.75 from the nearest member (out of a Skylift's 2.5) and 3.49 from the farthest
+## (inside the day's quiet-sign sight, 3.75), so a lift on him takes nobody of the group and all three see it.
+const FAR := 3.7
 
 ## Spec 5.3's numbers.
 const LEAVE_AT := 180.0
@@ -88,6 +103,9 @@ const PASS_ALL := 8.0
 const FEAR_ALL := 8.0
 const STROLL := 0.4
 const BACK := 0.6
+## R22: a reaction's run ends this far inside the walls at least; one that would not is turned toward the town TURN_STEP (radians) at a time.
+const WALL_ROOM := 1.0
+const TURN_STEP := 0.5236
 
 const INNOCENT_BANNER := "AN INNOCENT - THE EYES ARE RUNNING"
 const SEEN_BANNER := "SEEN - THE OTHER EYE RUNS"
@@ -97,9 +115,13 @@ const REPORT_BANNER := "AN EYE REACHES THE TEMPLE"
 const HELD_BANNER := "THEY HAVE SEEN THAT - TRY ANOTHER SIGN"
 const FEW_BANNER := "TOO FEW SAW IT"
 const SHIELD_BANNER := "HIS ESCORT TURNS IT AWAY - TAKE THEM TOO"
+## R19: a strike aimed at a masked suspect alone (he shrugs it off).
+const MASK_BANNER := "HE SHRUGS IT OFF - UNMASK HIM FIRST"
 
 ## Strikes that take one man: a mark takes the one it is laid on and nobody standing by him.
 const SINGLE := ["deathmark"]
+## Signs whose air is no test, only the body they leave (R21: Breath's choking kills CHOKE s after it lands).
+const BODY_ONLY := ["breath"]
 
 ## The tag colours: an unmasked or running Eye red, a suspect gold, a cleared one grey.
 const MARK_EYE := LegendPanel.DANGER
@@ -121,6 +143,10 @@ var suspects: Array = []
 var eyes: Array[Person] = []
 ## The untagged bystander of each group (a stranger: a body of his is a wonder test and warns no one).
 var bystanders: Array = []
+## R20: the far bystander of each group (index = group): a stranger out of a lift's reach of the group and in its sight.
+var far_bystanders: Array = []
+## Each group's facing (FACES of its place).
+var faces: Array[float] = []
 var ledger: MaskLedger
 ## Who saw which sign (S22: never `log`, which would shadow @GlobalScope.log()).
 var witness_log: WitnessLog
@@ -191,6 +217,7 @@ func _begin() -> void:
 	role_plan = ROLE_PLANS.find(roles_in)
 	for k: int in picked:
 		places.append(PLACES[k])
+		faces.append(FACES[k])
 	timeline = _new_timeline()
 	timeline.add(LEAVE_AT, "leave", "The suspects walk out", _leave)
 	# The report: filed when an Eye reaches the door (_file_report()); until then it is not on the strip (its guard) and never comes.
@@ -224,23 +251,33 @@ func _begin() -> void:
 			taken.append(by[0])
 			bystanders.append(by[0])
 			_set_down_person(by[0], bystander_at(g))
+		var far := _lay_near(far_bystander_at(g), 1, taken)
+		if not far.is_empty():
+			taken.append(far[0])
+			far_bystanders.append(far[0])
+			_set_down_person(far[0], far_bystander_at(g))
 	ledger = MaskLedger.new().setup(groups, roles)
 	for v: Variant in suspects:
 		_last_pos[(v as Person).get_instance_id()] = (v as Person).ground_pos
 	rules.banner.emit("TWO EYES HIDE AMONG TWELVE")
 
 
-## The three stand points of group `g`: on the ring round its place, walkable.
+## The three stand points of group `g`: on an arc of the ring round its place, ARC apart, facing its far bystander; walkable.
 func stands_of(g: int) -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	for j in 3:
-		out.append(_walkable(places[g] + Vector2.from_angle(TURN + float(j) * TAU / 3.0) * RING))
+		out.append(_walkable(places[g] + Vector2.from_angle(faces[g] + float(j - 1) * ARC) * RING))
 	return out
 
 
 ## Where group `g`'s bystander stands: in the middle of its ring.
 func bystander_at(g: int) -> Vector2:
 	return _walkable(places[g])
+
+
+## Where group `g`'s far bystander stands (R20): FAR out on its facing.
+func far_bystander_at(g: int) -> Vector2:
+	return _walkable(places[g] + Vector2.from_angle(faces[g]) * FAR)
 
 
 ## `p` is a suspect of group `g` at `stand`: set down there on duty, held, steady.
@@ -254,6 +291,7 @@ func _appoint(p: Person, g: int, stand: Vector2, role: int) -> void:
 	_hp0[id] = p.health
 	suspects.append(p)
 	_set_down_person(p, stand)
+	p.deathless = Callable(self, "_shield")  # R19: the mask spares him until he is unmasked; R4a's escort after he runs
 
 
 func _set_down_person(p: Person, at: Vector2) -> void:
@@ -269,6 +307,7 @@ func _on_event(e: Dictionary) -> void:
 ## One step: the log's clock, the signs offered to the ledger, harm and stops judged, the people looked at every TICK, the clock.
 func step(delta: float) -> void:
 	_clock += delta
+	_shrug()
 	witness_log.step(delta)
 	var q := _queue
 	_queue = []
@@ -289,8 +328,9 @@ func step(delta: float) -> void:
 
 # --- the signs ---
 
-## Which test a sign is (S19), "" for none: a body, a fire, a wonder or fallen goods is a wonder; else a loud power, madness, the underworld or
-## plague (B1) is a fear. Reads the event and the Rules' casts only.
+## Which test a sign is (S19), "" for none: a body, a fire, a wonder, a lift (R20) or fallen goods is a wonder; else a loud power, madness, the
+## underworld, plague (B1) or a wall (No Leaving, R21) is a fear -- but Breath's air alone is none (BODY_ONLY, R21: its body is the test). Reads
+## the event and the Rules' casts only.
 func test_of(e: Dictionary) -> StringName:
 	var kind: StringName = e.get("kind", &"")
 	if kind == &"":
@@ -298,10 +338,12 @@ func test_of(e: Dictionary) -> StringName:
 	var body := false
 	for v: Variant in e.get("victims", []):
 		body = body or is_instance_valid(v)
-	if body or kind == &"fire" or kind == &"wonder" or _goods(e):
+	if body or kind == &"fire" or kind == &"wonder" or kind == &"vanishing" or _goods(e):
 		return &"wonder"
 	var key := String(e.get("key", ""))
-	if kind == &"madness" or kind == &"underworld" or kind == &"plague" or (key != "" and not PowerBook.is_quiet(key)):
+	if BODY_ONLY.has(key):
+		return &""
+	if kind in [&"madness", &"underworld", &"plague", &"wall"] or (key != "" and not PowerBook.is_quiet(key)):
 		return &"fear"
 	return &""
 
@@ -325,8 +367,10 @@ func _offer(e: Dictionary) -> void:
 	if test == &"":
 		return
 	var seen: Array[Person] = []
+	# A wall tests those it walls in (R21): the witnesses inside its circle.
+	var walled := Crowd._cast_radius(String(e.get("key", ""))) if e.kind == &"wall" else INF
 	for v: Variant in e.get("witnesses", []):
-		if _alive(v):
+		if _alive(v) and (v as Person).ground_pos.distance_to(e.at) <= walled:
 			seen.append(v as Person)
 	for g in groups.size():
 		_prune(g)
@@ -377,7 +421,35 @@ func _react(p: Person, r: StringName, at: Vector2) -> void:
 	if p.held_by_god() or p.is_asleep():
 		return  # the god has him; he goes back to his stand when he is free
 	p.pace = pace
-	p.go_duty(_walkable(to))
+	p.go_duty(_walkable(_kept_in(p.ground_pos, to)))
+
+
+## R22: a run from `from` to `to` kept inside the walls: as it is when it ends inside (WALL_ROOM to spare); else the same length turned toward
+## the town (each TURN_STEP either way, nearest first); else shortened until it ends inside; else `from`.
+func _kept_in(from: Vector2, to: Vector2) -> Vector2:
+	var way := to - from
+	var len := way.length()
+	if len < 0.01 or _in_walls(from, way):
+		return to
+	var dir := way / len
+	for k in range(1, 7):
+		for side: float in [1.0, -1.0]:
+			var turned := dir.rotated(side * TURN_STEP * float(k)) * len
+			if _in_walls(from, turned):
+				return from + turned
+	for f: float in [0.75, 0.5, 0.25]:
+		if _in_walls(from, way * f):
+			return from + way * f
+	return from
+
+
+## The run `way` from `from` stays inside the walls, WALL_ROOM past its end too.
+static func _in_walls(from: Vector2, way: Vector2) -> bool:
+	var n := way.normalized() if way.length() > 0.01 else Vector2.ZERO
+	for f: float in [0.5, 1.0]:
+		if Walls.outside(from + way * f):
+			return false
+	return not Walls.outside(from + way + n * WALL_ROOM)
 
 
 ## The reaction `p` made last (&"" for none yet): home, temple, stare or pass. A read for the tests and the policies.
@@ -408,24 +480,64 @@ func _poll_harm() -> void:
 			return
 
 
+## Harm (S18) to `v`: dead, wounded, burning, ill or lifted out of his place -- but a masked suspect (every innocent: none is ever unmasked) shrugs all
+## of it off but a death no shield could spare (R19), and fleeing past the walls is no harm (R22).
 func _harmed(v: Variant) -> bool:
 	if not _alive(v):
 		return true
 	var p := v as Person
-	if p.inside:
+	if p.inside or masked(p):
 		return false
 	var id := p.get_instance_id()
 	if p.health < float(_hp0.get(id, 1.0)) - 0.001 or p.burning() or p.home_sick or p.sick_left > 0.0 or p.ill_left() > 0.0:
 		return true
-	return Walls.outside(p.ground_pos) or p.ground_pos.distance_to(_last_pos.get(id, p.ground_pos)) > JUMP
+	return p.ground_pos.distance_to(_last_pos.get(id, p.ground_pos)) > JUMP
 
 
-## `v`, an Eye, is out of the night: dead, freed, taken out of the walls or sent off the map.
+## `v`, an Eye, is out of the night: dead, freed, taken out of the walls or sent off the map. A masked one past the walls fled there (R22): he is
+## walked back, not stopped.
 func _is_stopped(v: Variant) -> bool:
 	if not _alive(v):
 		return true
 	var p := v as Person
-	return is_leaving(p) or (not p.inside and Walls.outside(p.ground_pos))
+	return is_leaving(p) or (not p.inside and not masked(p) and Walls.outside(p.ground_pos))
+
+
+## R19: whether `p` is a suspect who still wears his mask -- alive, not unmasked by the ledger and not running (a running Eye has his escort, R4a).
+## Every innocent is (none is ever unmasked). A read.
+func masked(p: Person) -> bool:
+	if not _alive(p) or not _person.has(p.get_instance_id()):
+		return false
+	var id := p.get_instance_id()
+	return not _run.has(id) and not _stopped.has(id) and (ledger == null or ledger.masked(p))
+
+
+## Blight and Slumber pass a masked suspect over (Crowd.spared()), as his mask would turn them away.
+func keeps_alive(p: Person) -> bool:
+	return masked(p)
+
+
+## R19, at the start of every step: each masked suspect shrugs off what the god has done to him since the last -- a hold is shaken off, a lift
+## (a jump past JUMP) sets him back where he stood, a burning is put out, a wound closes, and a fright the god laid on him (a burning's run) ends.
+## His death is spared in _shield(). Every suspect alike, so it tells nothing.
+func _shrug() -> void:
+	for id: int in _person:
+		var v: Variant = _person[id]
+		if not _alive(v) or (v as Person).inside or not masked(v as Person):
+			continue
+		var p := v as Person
+		_shake_off(p)
+		var last: Vector2 = _last_pos.get(id, p.ground_pos)
+		if p.ground_pos.distance_to(last) > JUMP:
+			_set_down(p, last)
+		if p.burning():
+			p.statuses.erase(Burning.STATUS)
+		p.statuses.erase(&"frail")
+		if p.health < float(_hp0.get(id, p.health)):
+			p.health = float(_hp0.get(id, p.health))
+		if p.mind == Person.Mind.PANIC or p.mind == Person.Mind.FLEE:
+			p.go_duty(p.ground_pos)  # the next look walks him back to his place
+			p.fearless_left = maxf(p.fearless_left, HarvestDirector.HOLD_POST)
 
 
 ## An Eye newly stopped: his escort let go, the cause asked (the log hears a loud sign half a second late); one stopped in sight of the other
@@ -732,6 +844,14 @@ func _release(v: Variant) -> void:
 ## that chose it).
 func _shield(p: Person, kind: StringName) -> bool:
 	var id := p.get_instance_id()
+	if masked(p):
+		# R19: the mask spares every death, wide or single, claimed by a cast or not; a strike that was his alone says why.
+		p.statuses.erase(&"frail")
+		p.statuses.erase(&"slow")
+		var c := _striking_cast(p, kind)
+		if not c.is_empty() and (SINGLE.has(String(c.key)) or _strike_reach(c) < SHIELD_R):
+			rules.banner.emit(MASK_BANNER)
+		return true
 	if not _run.has(id) or _stopped.has(id):
 		return false
 	var guards := _guards(p)
@@ -817,19 +937,23 @@ func _on_guard(w: Person, eye: Person) -> bool:
 ## A hold on a warned Eye alone does not last (R4a, M3): while a warden is on guard, anything the god holds him by -- sleep, a lure, a
 ## whisper, confusion, a compulsion -- is shaken off, and he is sent on at the next look.
 func _shake(eye: Person) -> void:
-	if _guards(eye).is_empty():
-		return
-	if eye.is_asleep():
-		eye.wake()
-	elif eye.mind == Person.Mind.WHISPERED:
-		eye.end_whisper()
-	elif eye.mind == Person.Mind.COMPELLED:
-		eye.release_compulsion()
-	elif eye.mind == Person.Mind.CONFUSED:
-		eye._come_to()
-	elif eye.lured():
-		eye._lured = false
-		eye.mind = Person.Mind.CALM
+	if not _guards(eye).is_empty():
+		_shake_off(eye)
+
+
+## Whatever the god holds `p` by -- sleep, a lure, a whisper, confusion, a compulsion -- is shaken off now (the escort's, R4a, and the mask's, R19).
+static func _shake_off(p: Person) -> void:
+	if p.is_asleep():
+		p.wake()
+	elif p.mind == Person.Mind.WHISPERED:
+		p.end_whisper()
+	elif p.mind == Person.Mind.COMPELLED:
+		p.release_compulsion()
+	elif p.mind == Person.Mind.CONFUSED:
+		p._come_to()
+	elif p.lured():
+		p._lured = false
+		p.mind = Person.Mind.CALM
 
 
 # --- every look ---
@@ -839,7 +963,8 @@ func _tick() -> void:
 	var door := lantern_door()
 	_hold_all(suspects, evacuating)
 	_hold_all(bystanders, evacuating)
-	for v: Variant in bystanders:
+	_hold_all(far_bystanders, evacuating)
+	for v: Variant in bystanders + far_bystanders:
 		if _alive(v) and not (v as Person).inside:
 			var b := v as Person
 			b.fearless_left = maxf(b.fearless_left, HarvestDirector.HOLD_POST)
@@ -884,7 +1009,10 @@ func _at_stand(p: Person, id: int) -> void:
 	var stand: Vector2 = _stand[id]
 	_back_to(p, stand)
 	var centre := places[int(_group[id])]
-	p.chat_at = centre if p.mind == Person.Mind.DUTY and p.ground_pos.distance_to(stand) <= 0.6 else Vector2.INF
+	var home := p.mind == Person.Mind.DUTY and p.ground_pos.distance_to(stand) <= 0.6
+	p.chat_at = centre if home else Vector2.INF
+	if home:
+		p.pace = float(_pace0.get(id, 1.0))  # back at his place: his own pace again
 
 
 ## At LEAVE_AT (R4b): every suspect walks for the door at the pace that brings him there in WALK_SECONDS.
@@ -938,8 +1066,8 @@ func _back_to(p: Person, at: Vector2) -> void:
 
 
 func teardown() -> void:
-	for v: Variant in eyes:
-		if is_instance_valid(v):
+	for v: Variant in suspects:
+		if is_instance_valid(v) and (v as Person).deathless == Callable(self, "_shield"):
 			(v as Person).deathless = Callable()
 	if witness_log != null:
 		if witness_log.event_logged.is_connected(_on_event):
@@ -1062,10 +1190,10 @@ func why_not(key: String, at: Vector2) -> String:
 	if kind == &"" or ledger == null:
 		return ""
 	var sight := OmensDirector._sign_sight(key)
-	if sight < 0.0:
+	if sight < 0.0 or BODY_ONLY.has(key):
 		return ""  # the sign is a body: who sees it is known only when he falls
 	var quiet := PowerBook.is_quiet(key)
-	var test := kind in [&"fire", &"wonder"] or key == "windfall" or kind in [&"madness", &"underworld", &"plague"] or not quiet
+	var test := kind in [&"fire", &"wonder", &"vanishing", &"madness", &"underworld", &"plague", &"wall"] or key == "windfall" or not quiet
 	if not test:
 		return ""
 	var text := ""
@@ -1138,7 +1266,7 @@ func threats() -> Array[Dictionary]:
 
 ## The director's actors: every suspect, every bystander and the wardens of the runs.
 func busy(p: Person) -> bool:
-	if suspects.has(p) or bystanders.has(p):
+	if suspects.has(p) or bystanders.has(p) or far_bystanders.has(p):
 		return true
 	for r: Dictionary in _run.values():
 		if (r.wardens as Array).has(p):

@@ -96,6 +96,16 @@ func unmasked(p: Person) -> bool:
 	return false
 
 
+## Whether `p` still wears his mask (R19): not unmasked. Every innocent always does; an Eye until both tests of his group unmask him.
+func masked(p: Person) -> bool:
+	return not unmasked(p)
+
+
+## Group `g` has had a `test` (&"fear" or &"wonder") of any kind (a read for the policies).
+func tested(group: int, test: StringName) -> bool:
+	return group >= 0 and group < _done.size() and (_done[group] as Dictionary).has(test)
+
+
 ## Group `g` has already reacted to a sign of `kind` (a read for the director's why-not words).
 func has_seen(group: int, kind: StringName) -> bool:
 	return group >= 0 and group < _kinds.size() and (_kinds[group] as Dictionary).has(kind)

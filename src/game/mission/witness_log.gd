@@ -290,10 +290,14 @@ static func _take_subjects(o: Dictionary, earlier: Array) -> void:
 	for q in earlier:
 		for k in q.own:
 			if (o.own as Array).has(k):
-				for p: Person in q.e.witnesses:
-					blocked[p.get_instance_id()] = true
+				for v: Variant in q.e.witnesses:
+					if is_instance_valid(v):  # a witness freed since (killed and gone) is no one
+						blocked[(v as Person).get_instance_id()] = true
 				break
-	for p: Person in e.witnesses:
+	for v: Variant in e.witnesses:
+		if not is_instance_valid(v):
+			continue  # freed since the cast (a maddened man killed, a body cleared)
+		var p := v as Person
 		var id := p.get_instance_id()
 		if blocked.has(id) or subjects.has(p):
 			continue

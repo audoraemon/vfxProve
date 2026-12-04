@@ -36,7 +36,7 @@ const FREE_KEYS := {
 	"ruin": [["ember", 0.0], ["smite", 1.4], ["scatter", 0.0]],
 	"death": [["deathmark", 0.0], ["pestilence", 0.0]],
 	"veil": [["slumber", 1.5], ["doom", 0.8], ["blight", 0.0]],
-	"passage": [["hellspark", 0.0], ["houndgate", 0.0]],
+	"passage": [["hellspark", 1.8], ["houndgate", 0.0]],
 	"decree": [["redefine", 0.0], ["breath", 1.0]],
 	"dominion": [["madness", 0.0], ["wisp", 0.0], ["whisper", 0.0]],
 }

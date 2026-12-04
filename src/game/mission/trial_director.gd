@@ -345,7 +345,7 @@ func _setup_wardens(taken: Array) -> void:
 ## A warden takes the next free post of SQUARE_POSTS (MIN_APART from every piece placed): a free soldier of the town, else a new one (the
 ## town's wardens double, they do not run short).
 func _post_warden(taken: Array, apart := MIN_APART) -> void:
-	for cand in SQUARE_POSTS:
+	for cand in _post_candidates():
 		var spot := _walkable(cand)
 		if _post_taken(spot, apart) or spot.distance_to(cand) > 0.3:
 			continue
@@ -355,6 +355,28 @@ func _post_warden(taken: Array, apart := MIN_APART) -> void:
 		wardens.append(w)
 		w.send_to_post(spot)
 		return
+	push_error("TrialDirector: no post %.1f clear of the key pieces for a warden (layout %d)" % [apart, layout])
+
+
+## The posts to try, in order: SQUARE_POSTS, then every walkable point of the square on a 0.6 grid, the farthest from the platform first
+## (the wardens round the square stand round it, not on it).
+func _post_candidates() -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	out.append_array(SQUARE_POSTS)
+	var sq := Places.rect(&"market_square")
+	var grid: Array[Vector2] = []
+	var y := sq.position.y + 0.1
+	while y < sq.end.y:
+		var x := sq.position.x + 0.1
+		while x < sq.end.x:
+			var g := Vector2(x, y)
+			if crowd._grid == null or crowd._grid.walkable(g):
+				grid.append(g)
+			x += 0.6
+		y += 0.6
+	grid.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.distance_squared_to(platform_at) > b.distance_squared_to(platform_at))
+	out.append_array(grid)
+	return out
 
 
 ## `spot` is within MIN_APART of a piece already placed (a warden's post, the carpenters, the Accuser and his wardens).

@@ -169,8 +169,17 @@ static func _layouts(t) -> void:
 			ok = ok and g.walkable(st)
 		var apart := d.accuser_stand.distance_to(d.magistrate_stand) >= TrialDirector.MIN_APART - 0.05 and d.accuser_stand.distance_to(d.hesta_stand) >= TrialDirector.MIN_APART - 0.05
 		apart = apart and _nearest(d) >= TrialDirector.MIN_APART - 0.05
-		if not ok or not apart:
-			bad.append("%d%s%s" % [i, "" if ok else " way", "" if apart else " apart"])
+		var posts := d.wardens.size() == TrialDirector.WARDENS_ROUND
+		(s.crowd as Crowd).suspicion.known = true
+		Tier2Kit.run(s, 0.5)
+		var doubled := d.wardens.size() == TrialDirector.WARDENS_ROUND * 2
+		var spread := true
+		for a in d.wardens.size():
+			for b in range(a + 1, d.wardens.size()):
+				spread = spread and d.wardens[a].anchor.distance_to(d.wardens[b].anchor) >= TrialDirector.DOUBLE_APART - 0.05
+		if not ok or not apart or not posts or not doubled or not spread:
+			bad.append("%d%s%s%s%s%s" % [i, "" if ok else " way", "" if apart else " apart", "" if posts else " posts(%d)" % d.wardens.size(),
+				"" if doubled else " doubled(%d)" % d.wardens.size(), "" if spread else " close"])
 		count += 1
 		ClarityKit.done(s)
 	t.check(bad.is_empty() and count == TrialDirector.LAYOUTS.size(), "every LAYOUTS choice is fair (walk), pieces apart (%s)" % ", ".join(bad))

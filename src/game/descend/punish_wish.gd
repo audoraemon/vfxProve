@@ -8,6 +8,8 @@ extends Wish
 ## pointed at from the screen's edge.
 ## Trait Wishes (Curfew), param "patrol": the soldier is the night's curfew captain (CurfewTrait.captain), put on a street beat; the wish
 ## is not heard in a town with no street beat.
+## Trait Wishes (Religious Night), param "preacher": the target is one of the trait's living, preaching preachers (the trait keeps running
+## with the others when he falls).
 ## v0.11 M6: "clergy" -- the target is a living cleric out of doors, not taken (clergy()), at random: "Strike down the zealot,
 ## unseen". Its default, false, keeps the tax collector, the informer and the sergeant exact.
 
@@ -19,6 +21,21 @@ var _seen := false
 
 
 func choose(crowd: Crowd, town: Town, rng: RandomNumberGenerator, taken: Array) -> bool:
+	if bool(def.params.get("preacher", false)):
+		# Trait Wishes (Religious Night): the false preacher is one of the trait's living, preaching preachers, and a lay wisher.
+		var tr := from_trait as ReligiousNightTrait
+		if tr == null or not tr.heard():
+			return false
+		var men: Array[Person] = []
+		for p in tr.people():
+			if not taken.has(p):
+				men.append(p)
+		if men.is_empty() or not super(crowd, town, rng, taken):
+			return false
+		target = men[rng.randi_range(0, men.size() - 1)]
+		taken.append(target)
+		crowd._field.enemy_killed.connect(_on_killed)
+		return true
 	if bool(def.params.get("clergy", false)):
 		# v0.11 M6: a cleric and a lay wisher, both checked before either is taken.
 		var priests := clergy(crowd, taken)

@@ -390,6 +390,7 @@ const SUITES := [
 	"res://tests/test_trait_wishes_curfew.gd",
 	"res://tests/test_trait_wishes_religious.gd",
 	"res://tests/test_trait_wishes_storm.gd",
+	"res://tests/test_trait_wishes_wind.gd",
 	"res://tests/test_trait_wishes_ui.gd",
 	"res://tests/test_civ_traits_ui.gd",
 	"res://tests/test_god_draft_switch.gd",

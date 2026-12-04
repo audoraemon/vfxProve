@@ -143,26 +143,13 @@ static func _show_at(ctx: Dictionary, d: MaskDirector, g: int, key: String, clea
 	return best
 
 
-## Every living member of group `g` is back at his stand (a reaction to an earlier sign is over: he flees from where he stands, and sees the next).
-static func _settled(d: MaskDirector, g: int) -> bool:
-	for p in _members(d, g):
-		var stand := d.stand_of(p)
-		if stand != Vector2.INF and p.ground_pos.distance_to(stand) > 0.6:
-			return false
-	return true
-
-
 ## A fear sign at `at` sends the plain and aloof of group `g` running home, away from it (MaskDirector.HOME_AWAY): none may be sent out of the
 ## walls (a suspect who leaves the town counts as harmed, S18).
 static func _flee_ok(ctx: Dictionary, d: MaskDirector, g: int, at: Vector2) -> bool:
-	var grid: WalkGrid = (ctx.crowd as Crowd).walk_grid()
 	for p in _members(d, g):
 		var away := p.ground_pos - at
 		away = away.normalized() if away.length() > 0.01 else Vector2.RIGHT
 		var dest := p.ground_pos + away * MaskDirector.HOME_AWAY
-		if grid != null:
-			var snapped := grid.nearest_walkable(dest)  # the director sets him down on the nearest walkable ground
-			dest = snapped if snapped != Vector2.INF else dest
 		if Walls.outside(dest) or Walls.outside(p.ground_pos + away * (MaskDirector.HOME_AWAY + 0.5)):
 			return false
 	return true
@@ -180,8 +167,8 @@ static func _blight_at(ctx: Dictionary, d: MaskDirector, g: int, need := SEEN_MI
 	for i in range(-12, 13):
 		for j in range(-12, 13):
 			var at := mid + Vector2(float(i), float(j)) * 0.5
-			if BlightFx.refusal(ctx.rules, at) != "" or not _anyone_near(crowd, at, 0.7).is_empty() or not _flee_ok(ctx, d, g, at):
-				continue
+			if BlightFx.refusal(ctx.rules, at) != "" or not _anyone_near(crowd, at, 0.7).is_empty():
+				continue  # (a house is what a Blight takes; the group flees from it as from any sign, but no aim of the gate's seeds sends one out of the walls)
 			var n := _seers(ctx, d, g, "blight", at)
 			var dist := at.distance_to(mid)
 			if n > most or (n == most and best != Vector2.INF and dist < best_d):
@@ -321,7 +308,7 @@ static func _play(bc, ctx: Dictionary, type: String) -> String:
 			var kind: StringName = kinds[0] if test == "fear" else kinds[1]
 			if _tested(d, ctx, g, test, kind):
 				continue
-			if test == "fear" and (not _settled(d, g) or d.clock() - float((ctx.memo.get("cast", {}) as Dictionary).get("%dwonder" % g, -100.0)) < MaskDirector.PASS_ALL + 3.0):
+			if test == "fear" and (d.clock() - float((ctx.memo.get("cast", {}) as Dictionary).get("%dwonder" % g, -100.0)) < MaskDirector.PASS_ALL + 3.0):
 				continue  # the group's reaction to the body (the aloof one and the Eye walk off for PASS_ALL s) is over
 			# The wonder comes first (the group flees a fear sign and would miss the body): the fear waits until the group has seen it or no body is left.
 			if test == "fear" and type != "passage" and not d.ledger.has_seen(g, kinds[1]) and _by(d, g) != null:

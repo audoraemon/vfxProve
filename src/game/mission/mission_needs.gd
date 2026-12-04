@@ -47,7 +47,7 @@ const TABLE := {
 	"three_omens": ["temple"],
 	# Tier 2 plan 2's four new missions: each row sits under its own comment line, so each mission's branch edits only its own.
 	# The Feud:
-	"feud": ["temple"],
+	"feud": ["temple", "market_square"],
 	# The Mask:
 	"mask": ["temple"],
 	# The Usurper:

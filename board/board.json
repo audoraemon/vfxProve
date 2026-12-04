@@ -1,9 +1,11 @@
 {
- "hash": "cbdbc557a25edc32",
- "updated": "2026-12-04T23:46:19+07:00",
+ "hash": "db1ad6bd72818b94",
+ "updated": "2026-12-05T00:31:31+07:00",
  "changes": {
-  "date": "<t:1796402779:f>",
-  "items": []
+  "date": "<t:1796405491:f>",
+  "items": [
+   "New: Wish rework (GDD P0 Wishes) (in progress)"
+  ]
  },
  "snapshot": {
   "project": {
@@ -2192,6 +2194,16 @@
     "updated": "2026-11-28",
     "order": 919
    },
+   "wish-rework": {
+    "title": "Wish rework (GDD P0 Wishes)",
+    "status": "doing",
+    "area": "Missions",
+    "version": "v0.12",
+    "needs_you": "Approve the wish rework design (scope + 3 decisions)",
+    "branch": "design (builds on trait wishes once on staging)",
+    "updated": "2026-12-05",
+    "order": 930
+   },
    "world-display-2x": {
     "title": "Fix: world drawn 2x too big after the title/board path (tags off, sliding on pan)",
     "status": "done",
@@ -2240,6 +2252,30 @@
   },
   "branches": [
    {
+    "name": "ci/feat-trait-wishes",
+    "ahead": 24,
+    "behind": 1,
+    "date": "2026-12-05",
+    "subject": "refs: civ_traits_bell_repair_exodus_play_1 moves with the carter fix",
+    "pushed": true
+   },
+   {
+    "name": "feat/trait-wishes",
+    "ahead": 24,
+    "behind": 1,
+    "date": "2026-12-05",
+    "subject": "refs: civ_traits_bell_repair_exodus_play_1 moves with the carter fix",
+    "pushed": false
+   },
+   {
+    "name": "feat/tier2-usurper",
+    "ahead": 19,
+    "behind": 37,
+    "date": "2026-12-05",
+    "subject": "test: The Usurper -- policies under R23 (Death and Decree sequence their kills, Veil leaves Slumber to the day, wardens freed late)",
+    "pushed": false
+   },
+   {
     "name": "feat/tier2-mask",
     "ahead": 28,
     "behind": 37,
@@ -2248,27 +2284,11 @@
     "pushed": false
    },
    {
-    "name": "feat/trait-wishes",
-    "ahead": 23,
-    "behind": 1,
-    "date": "2026-12-04",
-    "subject": "fix: uid sidecars for the bell wishes test and the audit tool",
-    "pushed": false
-   },
-   {
     "name": "feat/tier2-trial",
     "ahead": 19,
     "behind": 37,
     "date": "2026-12-04",
     "subject": "fix: The Trial -- the carpenters gate the platform (R24); Death, Decree and Dominion route through them",
-    "pushed": false
-   },
-   {
-    "name": "feat/tier2-usurper",
-    "ahead": 18,
-    "behind": 37,
-    "date": "2026-12-04",
-    "subject": "fix: R23 -- any fall no sign names takes the kind of the newest sign within 60 s",
     "pushed": false
    },
    {

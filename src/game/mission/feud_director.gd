@@ -84,6 +84,10 @@ const CAPTAINS_BANNER := "THE CAPTAINS GO TO CALM IT"
 const CALMED_BANNER := "THE CAPTAINS CALM THE STREET"
 const CAPTAIN_BANNER := "A NEW CAPTAIN LEAVES THE HALL"
 const CONCORD_BANNER := "THE CONCORD IS SIGNED"
+## The why-not words a cast is told as it is made (spec 5.2).
+const NO_ONE_BANNER := "NO ONE TO BLAME"
+## The strip's words while the Concord is due and a captain is not at the Hall.
+const WAITS_ROW := "The Concord waits for its captains"
 
 ## The tag colours: the watch blue, the wardens red, the captains gold, the Hall orange.
 const MARK_WATCH := LegendPanel.CHARGE
@@ -816,9 +820,58 @@ func _district_label(i: int) -> String:
 	return "GRUDGE %d" % roundi(ledger.grudge(i))
 
 
-## The strip: the Concord's countdown is the timeline's; a captain coming out of the Hall counts down too.
+## The why-not banner (Mission clarity, spec 5.2; pre-flight S9): a cast of `key` at `at`, judged from the state now. For each man of an
+## unbrawled district it reaches: a kind the district already holds cannot count ("THEY HAVE SEEN THAT TRICK"); a harm (kill, burn, rot) on
+## a man with no other-side man nearer than his partner, or a partner too far to see it, has no one to blame ("NO ONE TO BLAME"); any
+## other cast could count. "" if any man could count, or the cast reaches none. Only reads.
+func why_not(key: String, at: Vector2) -> String:
+	var kind := SignKinds.of(key)
+	if kind == &"" or ledger == null or _concord:
+		return ""
+	var verbs := MissionVerbs.verbs_of(key)
+	var harm := "kill" in verbs or "burn" in verbs or "rot" in verbs
+	var tricked := false
+	var unblamed := false
+	for v: Variant in _men():
+		if not _alive(v) or (v as Person).inside:
+			continue
+		var m := v as Person
+		var d := district_of(m)
+		if d < 0 or ledger.brawled(d) or not _cast_reaches(key, at, m.ground_pos):
+			continue
+		if ledger.kinds(d).has(kind):
+			tricked = true
+		elif harm and not _would_blame(m):
+			unblamed = true
+		else:
+			return ""
+	if tricked:
+		return TRICK_BANNER
+	return NO_ONE_BANNER if unblamed else ""
+
+
+## A harm to `m` would be blamed: a living man of the other side stands nearer than his nearest partner, and the partner is near enough to see.
+func _would_blame(m: Person) -> bool:
+	var side := side_of(m)
+	var mate := INF
+	var other := INF
+	for v: Variant in _men():
+		if v == m or not _alive(v) or (v as Person).inside:
+			continue
+		var dist := (v as Person).ground_pos.distance_to(m.ground_pos)
+		if side_of(v as Person) == side:
+			mate = minf(mate, dist)
+		else:
+			other = minf(other, dist)
+	return other < mate and mate <= PATROL_SIGHT * 0.74
+
+
+## The strip: the Concord's countdown is the timeline's; a captain coming out of the Hall counts down too, and a Concord that is due but
+## waits (a captain away, or lost for good) says so instead of sitting at 0:00.
 func strip_rows() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	if timeline != null and not _concord and timeline.pending("concord") and timeline.seconds_to("concord") <= 1.0 and not captains_at_hall():
+		out.append({"in": 0.0, "label": WAITS_ROW})
 	for k: int in _coming.keys():
 		out.append({"in": maxf(0.0, float(_coming[k].out) - _clock) * (rules.clock_rate if is_instance_valid(rules) else 1.0),
 			"label": "A new captain leaves the Hall"})

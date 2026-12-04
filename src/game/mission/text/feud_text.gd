@@ -10,6 +10,6 @@ const STEPS := {
 	],
 }
 const LINES := {
-	"feud": "Kill, scare or lead one of a patrol so the other side is blamed, then burn, strike or hold: a new sign.",
+	"feud": "Kill, scare or lead one of a patrol: the other side is blamed. Then burn or strike: a new sign. Hold the captains (gold).",
 	"feud.one": "One street brawls. Kill, scare or lead the next patrol, then burn or strike there. Hold the captains (gold).",
 }

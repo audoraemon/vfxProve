@@ -27,6 +27,7 @@ static func run(t) -> void:
 	_held_away(t)
 	_win_first(t)
 	_toll(t)
+	_why_not(t)
 	_read_only(t)
 	Person.frame_no = -1
 
@@ -466,6 +467,50 @@ static func _toll(t) -> void:
 	(s.rules as Rules).lantern = lw
 	lw.on_toll()
 	t.check(lw.tolled and lw.stage == LanternWatch.Stage.STIRRING and d.patrols.size() == 3 and d.captains_at_hall(), "a toll turns the watch Lantern as on any watch night")
+	ClarityKit.done(s)
+
+
+## Each why-not fires for its case, one real cast each (judged at the cast, before its effect lands); every banner fits the hint plate.
+static func _why_not(t) -> void:
+	var s := _world(0, false)
+	var d := _d(s)
+	var warden := _man(d, 0, 1)
+	Tier2Kit.cast(s, "doom", warden.ground_pos)
+	t.check(d.why_not("doom", warden.ground_pos) == "", "a harm a patrol would blame on the other side: no banner")
+	ClarityKit.done(s)
+	s = _world(0, false)
+	d = _d(s)
+	for k in [0, 2]:
+		Kit.arrive(_man(d, 0, k), Vector2(-12.0 + float(k), 8.0))
+	warden = _man(d, 0, 1)
+	Tier2Kit.cast(s, "doom", warden.ground_pos)
+	t.check(d.why_not("doom", warden.ground_pos) == FeudDirector.NO_ONE_BANNER, "a harm with no other-side man nearest: NO ONE TO BLAME (%s)" % d.why_not("doom", warden.ground_pos))
+	ClarityKit.done(s)
+	s = _world(0, false)
+	d = _d(s)
+	Tier2Kit.cast(s, "smite", _man(d, 0, 1).ground_pos)
+	Tier2Kit.walk(s, 2.0)
+	_settle(s)
+	var watch := _man(d, 0, 2)
+	Tier2Kit.cast(s, "smite", watch.ground_pos)
+	t.check(d.why_not("smite", watch.ground_pos) == FeudDirector.TRICK_BANNER, "a kind the district holds: THEY HAVE SEEN THAT TRICK (%s)" % d.why_not("smite", watch.ground_pos))
+	t.check(d.why_not("smite", Vector2(-30.0, -30.0)) == "", "a cast that reaches no patrol says nothing")
+	var fit := true
+	for b in [FeudDirector.TRICK_BANNER, FeudDirector.NO_ONE_BANNER, FeudDirector.HAND_BANNER, FeudDirector.BRAWL_BANNER, FeudDirector.CAPTAINS_BANNER,
+			FeudDirector.CALMED_BANNER, FeudDirector.CAPTAIN_BANNER, FeudDirector.CONCORD_BANNER, FeudDirector.WAITS_ROW]:
+		fit = fit and UiTheme.wrap(b, Hud.HINT_W, UiTheme.TEXT_S).size() <= Hud.HINT_LINES
+	t.check(fit, "every banner fits the hint plate")
+	ClarityKit.done(s)
+	# the Concord due with a captain gone for good: the strip says it waits
+	s = _world(0, false)
+	d = _d(s)
+	d.captains[0] = null
+	d.timeline._elapsed = FeudDirector.CONCORD_AT - 0.5
+	Tier2Kit.run(s, 2.0)
+	var waits := false
+	for row in d.strip_rows():
+		waits = waits or row.label == FeudDirector.WAITS_ROW
+	t.check(waits and not (s.rules as Rules).finished, "the Concord due with a captain lost for good: the strip says it waits")
 	ClarityKit.done(s)
 
 

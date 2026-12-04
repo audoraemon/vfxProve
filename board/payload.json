@@ -7,12 +7,12 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**14** in progress · **30** to do · **201** done\n**11** active branches besides Develop-Main\n\n**Since the last update** (<t:1796375935:f>)\n• New: Mission rotation variety + Night by default (in progress)",
+     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**14** in progress · **30** to do · **201** done\n**11** active branches besides Develop-Main",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-04T16:18:55+07:00"
+     "timestamp": "2026-12-04T16:20:21+07:00"
     },
     {
      "title": "feat/tier2-mask",

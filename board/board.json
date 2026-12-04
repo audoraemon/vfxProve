@@ -1,11 +1,9 @@
 {
- "hash": "f4ba73b07fd98b99",
- "updated": "2026-12-04T16:18:55+07:00",
+ "hash": "fc5bb42f316614c1",
+ "updated": "2026-12-04T16:20:21+07:00",
  "changes": {
-  "date": "<t:1796375935:f>",
-  "items": [
-   "New: Mission rotation variety + Night by default (in progress)"
-  ]
+  "date": "<t:1796376021:f>",
+  "items": []
  },
  "snapshot": {
   "project": {
@@ -2180,7 +2178,7 @@
     "status": "done",
     "area": "Missions",
     "version": "v0.12",
-    "branch": "feat/Develop-Main b0ee430b (promote 2026-12-04 06:28)",
+    "branch": "feat/Develop-Main 343330d5 (promote 2026-12-04)",
     "updated": "2026-12-04",
     "order": 925
    },

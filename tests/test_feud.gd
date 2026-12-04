@@ -14,6 +14,8 @@ static func run(t) -> void:
 	_layouts(t)
 	_doom_warden(t)
 	_unblamed(t)
+	_living_victim(t)
+	_partner_blind(t)
 	_smite_ember(t)
 	_same_kind(t)
 	_two_beats(t)
@@ -205,6 +207,36 @@ static func _unblamed(t) -> void:
 	Tier2Kit.walk(s, 2.0)
 	t.check(not victim.is_alive() and d.ledger.grudge(0) == 0.0 and d.ledger.grudge(1) == 0.0 and d.ledger.grudge(2) == 0.0,
 		"a harm with no other-side man nearest: grudge 0 (%s)" % [d.report().grudge])
+	ClarityKit.done(s)
+
+
+## A victim still alive when his event settles (burning, sick) has moved on by the time the harm is read: he is no side-mate of his own.
+static func _living_victim(t) -> void:
+	var s := _world(0, false)
+	var d := _d(s)
+	var victim := _man(d, 0, 1)
+	var e := WitnessLog._event("ember", victim.ground_pos, d.witness_log._time, [_man(d, 0, 3), _man(d, 0, 0)] as Array[Person], [] as Array[Person])
+	e["factions"] = {&"watch": _man(d, 0, 0), &"wardens": _man(d, 0, 1)}
+	d._pending["x:burn"] = {"m": victim, "token": "burn", "age": 0.0, "pos": victim.ground_pos}
+	victim.ground_pos += Vector2(0.5, 0.0)  # he ran, burning, before the event settled
+	d.witness_log._log(e)
+	e.witnesses.append(victim)
+	d._read(0.05)
+	t.check(is_equal_approx(d.ledger.grudge(0), 50.0) and d.ledger.kinds(0) == [&"fire"], "a living burning man who ran: blamed, himself not his side's nearest (%s)" % [d.ledger.grudge(0)])
+	ClarityKit.done(s)
+
+
+## The partner did not see it: nothing rises.
+static func _partner_blind(t) -> void:
+	var s := _world(0, false)
+	var d := _d(s)
+	var victim := _man(d, 0, 1)
+	var e := WitnessLog._event("smite", victim.ground_pos, d.witness_log._time, [_man(d, 0, 0)] as Array[Person], [victim] as Array[Person])
+	e["factions"] = {&"watch": _man(d, 0, 0), &"wardens": _man(d, 0, 3)}
+	(s.crowd as Crowd)._field.kill(victim, &"smite")
+	d.witness_log._log(e)
+	Tier2Kit.run(s, 0.2)
+	t.check(d.ledger.grudge(0) == 0.0, "blame does not raise when the same-side partner did not see it (%s)" % [d.ledger.grudge(0)])
 	ClarityKit.done(s)
 
 

@@ -420,8 +420,10 @@ func _try(x: Dictionary) -> Dictionary:
 		return {"district": int((_of[t.get_instance_id()] as Array)[0]), "act": &"attack", "kind": e.kind, "id": e.id}
 	var side := int(info[1])
 	if tok in ["dead", "burn", "ill", "lifted"]:
-		if _saw_by_partner(e, m, side) and _blame(e, x.pos, side) != null:
-			_mark_blamed(_blame(e, x.pos, side))
+		var at: Vector2 = x.pos if not m.is_alive() else m.ground_pos
+		var other := _blame(e, at, side, m)
+		if _saw_by_partner(e, m, side) and other != null:
+			_mark_blamed(other)
 			return {"district": int(info[0]), "act": &"blamed", "kind": e.kind, "id": e.id}
 		return {}
 	# shame: flee, sleep or held, with a man of the other side among the event's witnesses
@@ -442,14 +444,14 @@ func _saw_by_partner(e: Dictionary, m: Person, side: int) -> bool:
 
 
 ## The man of the other side who stands nearer to `pos` than any living man of `side` (F2): event `e`'s own nearest of that side, or null.
-func _blame(e: Dictionary, pos: Vector2, side: int) -> Person:
+func _blame(e: Dictionary, pos: Vector2, side: int, victim: Variant = null) -> Person:
 	var other: Variant = (e.get("factions", {}) as Dictionary).get(FACTIONS[3 - side])
 	if other == null or not _alive(other):
 		return null
 	var near := INF
 	var mine: Array[Person] = _watch_all if side == WATCH else _ward_all
 	for v: Variant in mine:
-		if _alive(v) and not (v as Person).inside and (v as Person).ground_pos.distance_to(pos) > 0.01:
+		if _alive(v) and v != victim and not (v as Person).inside and (v as Person).ground_pos.distance_to(pos) > 0.01:
 			near = minf(near, (v as Person).ground_pos.distance_to(pos))
 	return other if (other as Person).ground_pos.distance_to(pos) < near else null
 

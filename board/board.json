@@ -1,10 +1,10 @@
 {
- "hash": "dfa2a5de989f16c7",
- "updated": "2026-12-04T13:29:15+07:00",
+ "hash": "18000d7555461eec",
+ "updated": "2026-12-04T13:59:52+07:00",
  "changes": {
-  "date": "<t:1796365755:f>",
+  "date": "<t:1796367592:f>",
   "items": [
-   "Done: House Life: show who is inside (Discord idea \"People in the house\")"
+   "Started: Civilization Traits steps 2-6: trait wishes, mid-night windows, past nights shape traits, Foresight upgrade, Tier 5 rumour"
   ]
  },
  "snapshot": {
@@ -88,10 +88,11 @@
    },
    "civ-traits-next": {
     "title": "Civilization Traits steps 2-6: trait wishes, mid-night windows, past nights shape traits, Foresight upgrade, Tier 5 rumour",
-    "status": "todo",
+    "status": "doing",
     "area": "Design",
-    "needs_you": "Play test step 1 first: Desktop\\KAK Test Builds\\Play - Civilization Traits.bat (Missions -> any Tier 3-5 mission).",
-    "updated": "2026-12-03",
+    "needs_you": false,
+    "branch": "feat/trait-wishes",
+    "updated": "2026-12-04",
     "order": 2
    },
    "civ-traits": {
@@ -1417,9 +1418,8 @@
     "status": "done",
     "area": "Missions",
     "version": "v0.12",
-    "needs_you": "Play test the four boards, each a few nights (night-to-night variety). Harvest Q1/Q8 decided 2026-12-03: keep as is (fast wins, doing-nothing loss at 105-115 s).",
     "branch": "feat/Develop-Main d75a75da",
-    "updated": "2026-12-03",
+    "updated": "2026-12-04",
     "order": 924
    },
    "tier1-rework-designs": {
@@ -2170,7 +2170,6 @@
     "status": "done",
     "area": "Missions",
     "version": "v0.12",
-    "needs_you": "Play 'Play - The Warning (night variety).bat' a few nights.",
     "branch": "feat/Develop-Main b0ee430b (promote 2026-12-04 06:28)",
     "updated": "2026-12-04",
     "order": 925
@@ -2265,19 +2264,11 @@
     "pushed": false
    },
    {
-    "name": "feat/staging",
-    "ahead": 1,
+    "name": "feat/trait-wishes",
+    "ahead": 2,
     "behind": 0,
     "date": "2026-12-04",
-    "subject": "feat: the Warning tour names where the bellkeeper starts on a drawn night (W-R22)",
-    "pushed": true
-   },
-   {
-    "name": "feat/warning-tour",
-    "ahead": 1,
-    "behind": 0,
-    "date": "2026-12-04",
-    "subject": "feat: the Warning tour names where the bellkeeper starts on a drawn night (W-R22)",
+    "subject": "docs: Civilization Traits step 2 design -- trait wishes (18, three per trait, every GDD wish type)",
     "pushed": false
    },
    {

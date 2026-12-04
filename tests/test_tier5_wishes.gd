@@ -46,9 +46,9 @@ static func _pool(t) -> void:
 	t.check(all.size() == 18 and all.slice(16) == ["zealot", "priest"], "the pool: M5's sixteen, then Ascendance's two (%s)" % [all])
 	var z := _def("zealot")
 	var p := _def("priest")
-	t.check(z.text == "Strike down the zealot, unseen" and z.kind == "punish" and z.reward == 15 and z.min_tier == 5 and z.runner == PunishWish
+	t.check(z.text == "Strike down the zealot, unseen" and z.category == &"vengeance" and z.reward == 15 and z.min_tier == 5 and z.runner == PunishWish
 		and bool(z.params.clergy) and bool(z.params.unseen) and bool(z.params.edge) and String(z.params.label) == "ZEALOT" and z.clashes.is_empty()
-		and p.text == "Turn the doubting priest" and p.kind == "faith" and p.reward == 15 and p.min_tier == 5 and p.runner == NeighboursWish
+		and p.text == "Turn the doubting priest" and p.category == &"devotion" and p.reward == 15 and p.min_tier == 5 and p.runner == NeighboursWish
 		and int(p.params.count) == 1 and bool(p.params.clergy) and String(p.params.label) == "DOUBTING PRIEST" and is_equal_approx(float(p.params.route), 30.0),
 		"their words, kinds, rewards and parameters; heard from Ascendance up")
 	t.check(_ids(WishBook.pool_for(1)) == all.slice(0, 10) and _ids(WishBook.pool_for(2)) == all.slice(0, 12)

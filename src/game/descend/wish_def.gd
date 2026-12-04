@@ -1,19 +1,17 @@
 class_name WishDef
 extends RefCounted
-## One wish of the pool (v0.11 M1, spec §5.3): its words on the HUD, its kind, its believers before the tier's multiplier,
+## One wish of the pool (v0.11 M1, spec §5.3): its words on the HUD, its type, its believers before the tier's multiplier,
 ## the Wish script that runs it with that script's settings, and the mission tags it is never drawn beside.
 
 var id := ""
 ## "Burn the moneylender's house": the HUD's line, and the results'.
 var text := ""
-## "ruin", "punish", "rescue", "mercy", "sign", (v0.11 M2) "faith" or (v0.11 M3) "fright".
-var kind := ""
 var reward := 0
 ## A Wish script (RuinWish, PunishWish, ...), made fresh for each night the wish is heard.
 var runner: GDScript
 ## The script's own settings: a target's role and label, "unseen", ...
 var params := {}
-## What a wish is about, for the trait wishes' coverage (Trait Wishes spec §3): every trait wish has one, an ordinary wish none.
+## The eight types of wish (Wish Rework spec §3.1), the GDD's wish types.
 const CATEGORIES := [&"salvation", &"vengeance", &"prosperity", &"freedom", &"ambition", &"reunion", &"devotion", &"malice"]
 
 ## Mission tags (MissionDef.mission_tags) the wish is never drawn beside.
@@ -27,7 +25,7 @@ var how := ""
 ## A power key the wish cannot be granted without ("whisper": only Mind Whisper whispers); "" for none. WishBook.draw() skips
 ## the wish on a night whose loadout lacks it.
 var needs := ""
-## One of CATEGORIES for a trait wish, &"" for an ordinary one.
+## The wish's type: one of CATEGORIES, never empty (every wish has one).
 var category: StringName = &""
 ## The Civilization Trait whose night hears this wish ("" for an ordinary wish): TraitBook's id.
 var trait_id := ""
@@ -39,12 +37,12 @@ var absent := ""
 var targets_trait := false
 
 
-static func make(p_id: String, p_text: String, p_kind: String, p_reward: int, p_runner: GDScript, p_params := {},
+static func make(p_id: String, p_text: String, p_category: StringName, p_reward: int, p_runner: GDScript, p_params := {},
 		p_clashes := PackedStringArray(), p_min_tier := 1) -> WishDef:
 	var d := WishDef.new()
 	d.id = p_id
 	d.text = p_text
-	d.kind = p_kind
+	d.category = p_category
 	d.reward = p_reward
 	d.runner = p_runner
 	d.params = p_params
@@ -60,11 +58,10 @@ func with_how(p_how: String, p_needs := "") -> WishDef:
 	return self
 
 
-## This def as a trait's wish (chained onto make()): heard only from Tier 3, with its trait, its category, the plate's fallback words
+## This def as a trait's wish (chained onto make()): heard only from Tier 3, with its trait, the plate's fallback words
 ## and the ordinary wishes never heard beside it.
-func for_trait(p_trait_id: String, p_category: StringName, p_absent: String, p_shadows := PackedStringArray()) -> WishDef:
+func for_trait(p_trait_id: String, p_absent: String, p_shadows := PackedStringArray()) -> WishDef:
 	trait_id = p_trait_id
-	category = p_category
 	absent = p_absent
 	shadows = p_shadows
 	min_tier = 3
@@ -75,6 +72,11 @@ func for_trait(p_trait_id: String, p_category: StringName, p_absent: String, p_s
 func own_people() -> WishDef:
 	targets_trait = true
 	return self
+
+
+## The type's name for the screens ("Salvation", "Vengeance", ...): the category capitalised.
+func type_name() -> String:
+	return String(category).capitalize()
 
 
 ## The trait's name ("Festival Night"), "" for an ordinary wish or an unknown trait.

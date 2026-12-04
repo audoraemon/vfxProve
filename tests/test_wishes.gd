@@ -97,12 +97,12 @@ static func _clear_round(s: Dictionary, at: Vector2, reach: float, keep: Array) 
 static func _pool(t) -> void:
 	var rows := {}
 	for d in WishBook.pool():
-		rows[d.id] = [d.text, d.kind, d.reward]
-	t.check(rows.get("moneylender") == ["Burn the moneylender's house", "ruin", 10]
-		and rows.get("watchtower") == ["Bring down the watchtower", "ruin", 15]
-		and rows.get("tax_collector") == ["Strike down the cruel tax collector", "punish", 10]
-		and rows.get("informer") == ["Kill the informer, unseen", "punish", 15]
-		and rows.get("sign") == ["Show me a sign", "sign", 5], "the spec's wishes, word for word (%s)" % [rows])
+		rows[d.id] = [d.text, d.category, d.reward]
+	t.check(rows.get("moneylender") == ["Burn the moneylender's house", &"malice", 10]
+		and rows.get("watchtower") == ["Bring down the watchtower", &"malice", 15]
+		and rows.get("tax_collector") == ["Strike down the cruel tax collector", &"vengeance", 10]
+		and rows.get("informer") == ["Kill the informer, unseen", &"vengeance", 15]
+		and rows.get("sign") == ["Show me a sign", &"devotion", 5], "the spec's wishes, word for word (%s)" % [rows])
 	t.check(Array(_def("moneylender").clashes) == ["spares_houses"] and _def("watchtower").clashes.is_empty(),
 		"the moneylender's house clashes with spares_houses")
 	var w := _def("sign").instance()

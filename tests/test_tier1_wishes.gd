@@ -82,8 +82,8 @@ static func _labels(w: Wish) -> Array:
 static func _pool(t) -> void:
 	var b := _def("bailiff")
 	var n := _def("neighbours")
-	t.check(b != null and b.text == "Stop the bailiff" and b.kind == "rescue" and b.reward == 15 and b.clashes.is_empty()
-		and n != null and n.text == "Let my neighbours believe" and n.kind == "faith" and n.reward == 10 and n.clashes.is_empty(),
+	t.check(b != null and b.text == "Stop the bailiff" and b.category == &"prosperity" and b.reward == 15 and b.clashes.is_empty()
+		and n != null and n.text == "Let my neighbours believe" and n.category == &"devotion" and n.reward == 10 and n.clashes.is_empty(),
 		"the two new wishes: their words, kinds and rewards, and no clash with a sleeping town")
 	t.check(Array(_def("tax_collector").clashes) == ["hunts_tax_collector"], "the tax collector wish stays off The Tax Collector's night")
 	var s := _world()

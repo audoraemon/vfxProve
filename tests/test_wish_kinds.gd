@@ -80,7 +80,7 @@ static func _pool(t) -> void:
 	t.check(ids == ["moneylender", "watchtower", "tax_collector", "informer", "child", "brother", "sign", "family", "bailiff",
 		"neighbours", "bully", "pressed", "barn", "sergeant", "heretic", "family_out", "zealot", "priest"], "the pool: M1's eight in the spec's order, then M2's two, then M3's two, then M4's two, then M5's two, then M6's two (%s)" % [ids])
 	var child := _def("child")
-	t.check(child.text == "Save my child" and child.kind == "rescue" and child.reward == 15 and Array(child.clashes) == ["unaware_town"]
+	t.check(child.text == "Save my child" and child.category == &"salvation" and child.reward == 15 and Array(child.clashes) == ["unaware_town"]
 		and _def("brother").text == "Lead my brother out" and _def("brother").reward == 10
 		and _def("family").text == "Show yourself to my family" and _def("family").reward == 10, "their words and rewards")
 	var s := _world()

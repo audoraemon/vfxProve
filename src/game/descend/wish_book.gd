@@ -12,32 +12,32 @@ const TRAIT_SALT := 0x5A17
 ## The pool (spec §5.3): M1's eight in the spec's order, then v0.11 M2's two for Tier 1, v0.11 M3's two for Omen, v0.11 M4's two for Wrath and v0.11 M5's two for Reckoning (mission spec §6) and v0.11 M6's two for Ascendance (§5).
 static func pool() -> Array[WishDef]:
 	var out: Array[WishDef] = [
-		WishDef.make("moneylender", "Burn the moneylender's house", "ruin", 10, RuinWish,
+		WishDef.make("moneylender", "Burn the moneylender's house", &"malice", 10, RuinWish,
 			{"role": "house", "label": "MONEYLENDER"}, PackedStringArray(["spares_houses"])).with_how("Destroy the MONEYLENDER house, by any means"),
-		WishDef.make("watchtower", "Bring down the watchtower", "ruin", 15, RuinWish, {"role": "tower", "label": "WATCHTOWER"}).with_how("Destroy the WATCHTOWER, by any means"),
-		WishDef.make("tax_collector", "Strike down the cruel tax collector", "punish", 10, PunishWish,
+		WishDef.make("watchtower", "Bring down the watchtower", &"malice", 15, RuinWish, {"role": "tower", "label": "WATCHTOWER"}).with_how("Destroy the WATCHTOWER, by any means"),
+		WishDef.make("tax_collector", "Strike down the cruel tax collector", &"vengeance", 10, PunishWish,
 			{"label": "TAX COLLECTOR", "unseen": false}, PackedStringArray(["hunts_tax_collector"])).with_how("Kill the TAX COLLECTOR"),
-		WishDef.make("informer", "Kill the informer, unseen", "punish", 15, PunishWish, {"label": "INFORMER", "unseen": true},
+		WishDef.make("informer", "Kill the informer, unseen", &"vengeance", 15, PunishWish, {"label": "INFORMER", "unseen": true},
 			PackedStringArray(["hunts_informer"])).with_how("Kill the INFORMER with no one left to see it"),
-		WishDef.make("child", "Save my child", "rescue", 15, RescueWish, {}, PackedStringArray(["unaware_town"])).with_how("Kill or turn the SOLDIER before he drags THE CHILD off"),
-		WishDef.make("brother", "Lead my brother out", "mercy", 10, MercyWish, {}, PackedStringArray(["shuts_gates"])).with_how("Mind Whisper the BROTHER to a town gate", "whisper"),
-		WishDef.make("sign", "Show me a sign", "sign", 5, SignWish).with_how("Cast any power near the WISH, out of doors"),
-		WishDef.make("family", "Show yourself to my family", "sign", 10, FamilyWish).with_how("Cast a power where each FAMILY member sees it"),
-		WishDef.make("bailiff", "Stop the bailiff", "rescue", 15, BailiffWish).with_how("Kill or turn the BAILIFF before he reaches the door"),
-		WishDef.make("neighbours", "Let my neighbours believe", "faith", 10, NeighboursWish).with_how("Mind Whisper each NEIGHBOUR to the WISH", "whisper"),
-		WishDef.make("bully", "Scare off the bully, unharmed", "fright", 10, FrightWish, {}, PackedStringArray(["unaware_town"]), 2).with_how("Frighten the BULLY without hurting him"),
-		WishDef.make("pressed", "Free the pressed man", "rescue", 15, PressedWish, {},
+		WishDef.make("child", "Save my child", &"salvation", 15, RescueWish, {}, PackedStringArray(["unaware_town"])).with_how("Kill or turn the SOLDIER before he drags THE CHILD off"),
+		WishDef.make("brother", "Lead my brother out", &"freedom", 10, MercyWish, {}, PackedStringArray(["shuts_gates"])).with_how("Mind Whisper the BROTHER to a town gate", "whisper"),
+		WishDef.make("sign", "Show me a sign", &"devotion", 5, SignWish).with_how("Cast any power near the WISH, out of doors"),
+		WishDef.make("family", "Show yourself to my family", &"devotion", 10, FamilyWish).with_how("Cast a power where each FAMILY member sees it"),
+		WishDef.make("bailiff", "Stop the bailiff", &"prosperity", 15, BailiffWish).with_how("Kill or turn the BAILIFF before he reaches the door"),
+		WishDef.make("neighbours", "Let my neighbours believe", &"devotion", 10, NeighboursWish).with_how("Mind Whisper each NEIGHBOUR to the WISH", "whisper"),
+		WishDef.make("bully", "Scare off the bully, unharmed", &"freedom", 10, FrightWish, {}, PackedStringArray(["unaware_town"]), 2).with_how("Frighten the BULLY without hurting him"),
+		WishDef.make("pressed", "Free the pressed man", &"freedom", 15, PressedWish, {},
 			PackedStringArray(["unaware_town", "razes_barracks"]), 2).with_how("Kill or turn the PRESS-GANG before they take him"),
-		WishDef.make("barn", "Burn the tithe barn", "ruin", 10, RuinWish, {"role": "barn", "label": "TITHE BARN"},
+		WishDef.make("barn", "Burn the tithe barn", &"malice", 10, RuinWish, {"role": "barn", "label": "TITHE BARN"},
 			PackedStringArray(["razes_bread"]), 3).with_how("Destroy the TITHE BARN, by any means"),
-		WishDef.make("sergeant", "Strike down the cruel sergeant", "punish", 15, PunishWish,
+		WishDef.make("sergeant", "Strike down the cruel sergeant", &"vengeance", 15, PunishWish,
 			{"label": "SERGEANT", "unseen": false, "soldier": true, "edge": true}, PackedStringArray(), 3).with_how("Kill the SERGEANT"),
-		WishDef.make("heretic", "Save the heretic from the pyre", "rescue", 15, PressedWish,
+		WishDef.make("heretic", "Save the heretic from the pyre", &"salvation", 15, PressedWish,
 			{"goal": "temple", "son_label": "HERETIC", "guard_label": "TEMPLE GUARD"}, PackedStringArray(["burns_temple", "unaware_town"]), 4).with_how("Kill or turn the TEMPLE GUARD before the pyre"),
-		WishDef.make("family_out", "Lead my family out", "mercy", 15, MercyWish, {"count": 3}, PackedStringArray(["shuts_gates"]), 4).with_how("Mind Whisper each FAMILY member to a town gate", "whisper"),
-		WishDef.make("zealot", "Strike down the zealot, unseen", "punish", 15, PunishWish,
+		WishDef.make("family_out", "Lead my family out", &"salvation", 15, MercyWish, {"count": 3}, PackedStringArray(["shuts_gates"]), 4).with_how("Mind Whisper each FAMILY member to a town gate", "whisper"),
+		WishDef.make("zealot", "Strike down the zealot, unseen", &"vengeance", 15, PunishWish,
 			{"label": "ZEALOT", "unseen": true, "clergy": true, "edge": true}, PackedStringArray(), 5).with_how("Kill the ZEALOT with no one left to see it"),
-		WishDef.make("priest", "Turn the doubting priest", "faith", 15, NeighboursWish,
+		WishDef.make("priest", "Turn the doubting priest", &"devotion", 15, NeighboursWish,
 			{"count": 1, "clergy": true, "label": "DOUBTING PRIEST", "edge": true, "route": 30.0}, PackedStringArray(), 5).with_how("Mind Whisper the DOUBTING PRIEST to the WISH", "whisper"),
 	]
 	return out
@@ -100,87 +100,87 @@ static func trait_pool(trait_id: String) -> Array[WishDef]:
 	match trait_id:
 		"festival_night":
 			out = [
-				WishDef.make("festival_ruin", "Ruin the festival", "scatter", 15, CrowdScatterWish, {"label": "FESTIVAL"})
+				WishDef.make("festival_ruin", "Ruin the festival", &"malice", 15, CrowdScatterWish, {"label": "FESTIVAL"})
 					.with_how("Scatter the FESTIVAL: drive its crowd out of the square")
-					.for_trait(trait_id, &"malice", "the festival is not held tonight").own_people(),
-				WishDef.make("festival_master", "Drive the festival master out", "gone", 10, GoneWish,
+					.for_trait(trait_id, "the festival is not held tonight").own_people(),
+				WishDef.make("festival_master", "Drive the festival master out", &"ambition", 10, GoneWish,
 					{"label": "FESTIVAL MASTER", "from": "goers", "edge": true})
 					.with_how("Drive the FESTIVAL MASTER out of town")
-					.for_trait(trait_id, &"ambition", "the festival master is not in town tonight").own_people(),
-				WishDef.make("festival_lovers", "Let the lovers meet", "reunion", 15, ReunionWish, {"mode": "guarded"})
+					.for_trait(trait_id, "the festival master is not in town tonight").own_people(),
+				WishDef.make("festival_lovers", "Let the lovers meet", &"reunion", 15, ReunionWish, {"mode": "guarded"})
 					.with_how("Bring the two LOVERS together while her father is away")
-					.for_trait(trait_id, &"reunion", "the festival's lovers are not in town tonight").own_people(),
+					.for_trait(trait_id, "the festival's lovers are not in town tonight").own_people(),
 			]
 		"curfew":
 			out = [
-				WishDef.make("curfew_breaker", "Free the curfew-breaker", "rescue", 15, PressedWish,
+				WishDef.make("curfew_breaker", "Free the curfew-breaker", &"freedom", 15, PressedWish,
 					{"son_label": "CURFEW-BREAKER", "guard_label": "PATROL"}, PackedStringArray(["unaware_town", "razes_barracks"]))
 					.with_how("Kill or turn the PATROL before they take the CURFEW-BREAKER")
-					.for_trait(trait_id, &"freedom", "no one breaks the curfew tonight", PackedStringArray(["pressed"])),
-				WishDef.make("curfew_window", "Show me a sign through my window", "sign", 5, SignWish, {"at_home": true})
+					.for_trait(trait_id, "no one breaks the curfew tonight", PackedStringArray(["pressed"])),
+				WishDef.make("curfew_window", "Show me a sign through my window", &"devotion", 5, SignWish, {"at_home": true})
 					.with_how("Cast any power where the WISH can see it from her window")
-					.for_trait(trait_id, &"devotion", "no one waits at a window tonight"),
-				WishDef.make("curfew_captain", "Strike down the curfew captain", "punish", 15, PunishWish,
+					.for_trait(trait_id, "no one waits at a window tonight"),
+				WishDef.make("curfew_captain", "Strike down the curfew captain", &"vengeance", 15, PunishWish,
 					{"label": "CAPTAIN", "unseen": false, "soldier": true, "patrol": true, "edge": true})
 					.with_how("Kill the CAPTAIN of the patrol")
-					.for_trait(trait_id, &"vengeance", "the curfew captain is not in town tonight"),
+					.for_trait(trait_id, "the curfew captain is not in town tonight"),
 			]
 		"religious_night":
 			out = [
-				WishDef.make("religious_listeners", "Let them hear my god", "listen", 15, ListenersWish)
+				WishDef.make("religious_listeners", "Let them hear my god", &"devotion", 15, ListenersWish)
 					.with_how("Cast a power where the LISTENERS gather round the preacher")
-					.for_trait(trait_id, &"devotion", "no one gathers to listen tonight").own_people(),
-				WishDef.make("religious_preacher", "Silence the false preacher", "punish", 10, PunishWish,
+					.for_trait(trait_id, "no one gathers to listen tonight").own_people(),
+				WishDef.make("religious_preacher", "Silence the false preacher", &"vengeance", 10, PunishWish,
 					{"label": "FALSE PREACHER", "unseen": false, "preacher": true, "edge": true})
 					.with_how("Kill the FALSE PREACHER")
-					.for_trait(trait_id, &"vengeance", "the false preacher is not in town tonight").own_people(),
-				WishDef.make("religious_accused", "Save the accused from the mob", "rescue", 15, PressedWish,
+					.for_trait(trait_id, "the false preacher is not in town tonight").own_people(),
+				WishDef.make("religious_accused", "Save the accused from the mob", &"salvation", 15, PressedWish,
 					{"goal": "temple", "son_label": "ACCUSED", "guard_label": "TEMPLE GUARD"}, PackedStringArray(["burns_temple", "unaware_town"]))
 					.with_how("Kill or turn the TEMPLE GUARD before they take the ACCUSED")
-					.for_trait(trait_id, &"salvation", "no one stands accused tonight", PackedStringArray(["heretic"])),
+					.for_trait(trait_id, "no one stands accused tonight", PackedStringArray(["heretic"])),
 			]
 		"thunderstorm":
 			out = [
-				WishDef.make("storm_bailiff", "Stop the bailiff seizing our goods", "rescue", 15, BailiffWish)
+				WishDef.make("storm_bailiff", "Stop the bailiff seizing our goods", &"prosperity", 15, BailiffWish)
 					.with_how("Kill or turn the BAILIFF before he reaches the door")
-					.for_trait(trait_id, &"prosperity", "the bailiff is not in town tonight", PackedStringArray(["bailiff"])),
-				WishDef.make("storm_husband", "Bring my husband home through the storm", "reunion", 15, ReunionWish,
+					.for_trait(trait_id, "the bailiff is not in town tonight", PackedStringArray(["bailiff"])),
+				WishDef.make("storm_husband", "Bring my husband home through the storm", &"reunion", 15, ReunionWish,
 					{"mode": "escort", "son_label": "HUSBAND", "guard_label": "GUARD"}, PackedStringArray(["unaware_town", "razes_barracks"]))
 					.with_how("Kill or turn the GUARD before they march the HUSBAND away")
-					.for_trait(trait_id, &"reunion", "the husband is not in town tonight", PackedStringArray(["pressed"])),
-				WishDef.make("storm_steward", "Strike down the steward, unseen", "punish", 15, PunishWish,
+					.for_trait(trait_id, "the husband is not in town tonight", PackedStringArray(["pressed"])),
+				WishDef.make("storm_steward", "Strike down the steward, unseen", &"vengeance", 15, PunishWish,
 					{"label": "STEWARD", "unseen": true, "edge": true})
 					.with_how("Kill the STEWARD with no one left to see it")
-					.for_trait(trait_id, &"vengeance", "the steward is not in town tonight"),
+					.for_trait(trait_id, "the steward is not in town tonight"),
 			]
 		"dry_wind":
 			out = [
-				WishDef.make("wind_row", "Let the wind take the lord's row", "ruin", 15, RowRuinWish, {"label": "LORD'S ROW"},
+				WishDef.make("wind_row", "Let the wind take the lord's row", &"malice", 15, RowRuinWish, {"label": "LORD'S ROW"},
 					PackedStringArray(["spares_houses"]))
 					.with_how("Burn down the LORD'S ROW, by any means")
-					.for_trait(trait_id, &"malice", "the lord's row is not in town tonight"),
-				WishDef.make("wind_blamed", "Save the man blamed for the fires", "rescue", 15, PressedWish,
+					.for_trait(trait_id, "the lord's row is not in town tonight"),
+				WishDef.make("wind_blamed", "Save the man blamed for the fires", &"salvation", 15, PressedWish,
 					{"son_label": "BLAMED MAN", "guard_label": "GUARD"}, PackedStringArray(["unaware_town", "razes_barracks"]))
 					.with_how("Kill or turn the GUARD before they take the BLAMED MAN")
-					.for_trait(trait_id, &"salvation", "no one is blamed for the fires tonight", PackedStringArray(["pressed"])),
-				WishDef.make("wind_warden", "Let me be the new fire warden", "gone", 10, GoneWish,
+					.for_trait(trait_id, "no one is blamed for the fires tonight", PackedStringArray(["pressed"])),
+				WishDef.make("wind_warden", "Let me be the new fire warden", &"ambition", 10, GoneWish,
 					{"label": "FIRE WARDEN", "from": "soldier", "edge": true})
 					.with_how("Drive the FIRE WARDEN out of town")
-					.for_trait(trait_id, &"ambition", "the fire warden is not in town tonight"),
+					.for_trait(trait_id, "the fire warden is not in town tonight"),
 			]
 		"bell_repair":
 			out = [
-				WishDef.make("bell_scaffold", "Bring down the scaffold", "scaffold", 15, ScaffoldWish, {"label": "SCAFFOLD"})
+				WishDef.make("bell_scaffold", "Bring down the scaffold", &"malice", 15, ScaffoldWish, {"label": "SCAFFOLD"})
 					.with_how("Destroy the SCAFFOLD, by any means")
-					.for_trait(trait_id, &"malice", "there is no scaffold tonight"),
-				WishDef.make("bell_workers", "Free the workers from the lord's labour", "fright", 10, FrightWish,
+					.for_trait(trait_id, "there is no scaffold tonight"),
+				WishDef.make("bell_workers", "Free the workers from the lord's labour", &"freedom", 10, FrightWish,
 					{"count": 2, "label": "WORKER", "workers": true})
 					.with_how("Frighten each WORKER off the scaffold, unhurt")
-					.for_trait(trait_id, &"freedom", "the workers are not in town tonight").own_people(),
-				WishDef.make("bell_metal", "Save the bell metal", "rescue", 15, BailiffWish,
+					.for_trait(trait_id, "the workers are not in town tonight").own_people(),
+				WishDef.make("bell_metal", "Save the bell metal", &"prosperity", 15, BailiffWish,
 					{"walkers": 2, "goal": "gate", "label": "CARTER", "home_label": "GATE"}, PackedStringArray(["shuts_gates"]))
 					.with_how("Kill or turn the CARTERS before they reach the GATE")
-					.for_trait(trait_id, &"prosperity", "the carters are not in town tonight"),
+					.for_trait(trait_id, "the carters are not in town tonight"),
 			]
 	return out
 

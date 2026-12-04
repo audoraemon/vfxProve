@@ -52,7 +52,7 @@ static func _start(t, id: String, defs: Array[TraitDef], look := -1, god := fals
 	m.traits_mode = "none"
 	m.forced_trait_defs = defs
 	for d in defs:
-		var none: Array[WishDef] = [WishDef.make("no_wish", "", "sign", 0, NoWish).for_trait(d.id, &"devotion", "")]
+		var none: Array[WishDef] = [WishDef.make("no_wish", "", &"devotion", 0, NoWish).for_trait(d.id, "")]
 		m.forced_trait_wishes[d.id] = none
 	m.look_override = look
 	m.god_night = god

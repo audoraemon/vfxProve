@@ -53,16 +53,17 @@ const ROLE_PLANS := [[0, 1, 2], [1, 2, 0], [2, 0, 1], [0, 2, 1], [2, 1, 0], [1, 
 const CAMERA_AT := Vector2(4.0, 2.0)
 
 const GROUPS := 4
-## The ring of a group: its three stand on an arc of it, ARC apart (1.09 between neighbours, so a Silent Doom, reach 0.8, takes one), facing
-## the far bystander. The bystander stands in the middle of it: 0.95 from each of the three, past a Doom's reach (0.8) and inside a death's
-## sight (1.5), so his body is seen by all three (S20).
+## The ring of a group: its three stand on an arc of it, ARC (50 deg) apart, 0.80 between neighbours, facing the far bystander (R19: a strike
+## that takes two of them is shrugged off by both). The bystander stands in the middle of it: 0.95 from each of the three, past a Doom's reach
+## (0.8) and inside a death's sight (1.5), so his body is seen by all three (S20).
 const RING := 0.95
-const ARC := 1.2217305
+const ARC := 0.8726646
 ## Each PLACE's facing (radians): the way its arc opens and its far bystander stands, vetted open ground inside the walls.
-const FACES: Array[float] = [PI, PI * 11.0 / 12.0, PI, PI * 1.5, PI * 5.0 / 6.0, PI]
-## R20: the far bystander stands FAR from the place on its facing: 2.75 from the nearest member (out of a Skylift's 2.5) and 3.49 from the farthest
-## (inside the day's quiet-sign sight, 3.75), so a lift on him takes nobody of the group and all three see it.
-const FAR := 3.7
+const FACES: Array[float] = [PI, PI * 11.0 / 12.0, PI, PI * 1.5, PI * 5.0 / 6.0, PI * 5.0 / 6.0]
+## R20: the far bystander stands FAR from the place on its facing: 2.80 from the nearest member (out of a Skylift's 2.5) and 3.22 from the farthest
+## (inside the day's quiet-sign sight, 3.75, with room for the half step a member strays as he talks), so a lift on him takes nobody of the group
+## and all three see it.
+const FAR := 3.75
 
 ## Spec 5.3's numbers.
 const LEAVE_AT := 180.0

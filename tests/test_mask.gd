@@ -167,7 +167,7 @@ static func _fair(t) -> void:
 					if dist <= SilentDoom.RADIUS + 0.1 or dist > Crowd.day_witness() - 0.1:
 						bad.append("%s bystander %d: %.2f from member %d" % [tag, g, dist, j])
 					for j2 in range(j + 1, 3):
-						if stands[j].distance_to(stands[j2]) <= SilentDoom.RADIUS + 0.1:
+						if stands[j].distance_to(stands[j2]) < 0.75:  # apart (R19: a strike over two of them is shrugged off by both)
 							bad.append("%s members %d.%d/%d too close" % [tag, g, j, j2])
 				if not crowd._grid.walkable(by):
 					bad.append("%s bystander %d off the ground" % [tag, g])
@@ -177,7 +177,7 @@ static func _fair(t) -> void:
 					bad.append("%s far bystander %d off the ground" % [tag, g])
 				for j in 3:
 					var fd: float = far.distance_to(stands[j])
-					if fd <= SkyliftFx.RADIUS + 0.15 or fd > Suspicion.QUIET_SIGN_SIGHT * NightRules.DAY_SIGHT - 0.15:
+					if fd <= SkyliftFx.RADIUS + 0.2 or fd > Suspicion.QUIET_SIGN_SIGHT * NightRules.DAY_SIGHT - 0.45:
 						bad.append("%s far bystander %d: %.2f from member %d" % [tag, g, fd, j])
 					# R22: a run from a stand, whichever way, ends inside the walls.
 					for w in 8:
@@ -531,8 +531,9 @@ static func _why_not(t) -> void:
 	t.check(d.why_not("smite", at) == MaskDirector.HELD_BANNER, "each why_not fires for its case: a kind the group has seen (%s)" % d.why_not("smite", at))
 	t.check(d.why_not("scatter", at) == "", "a sign of another kind could count: no banner")
 	t.check(d.why_not("doom", at) == "" and d.why_not("smite", Vector2(-40.0, -40.0)) == "", "a kill and a cast that reaches nobody say nothing")
-	var stand := d.stands_of(1)[0]
-	var out := (stand - d.places[1]).normalized()
+	var arc := d.stands_of(1)
+	var stand := arc[0]
+	var out := (stand - (arc[1] + arc[2]) * 0.5).normalized()  # away from the other two of the arc
 	var lone: Vector2 = stand + out * 3.2
 	t.check(d.why_not("wisp", lone) == MaskDirector.FEW_BANNER, "one of a group in sight: TOO FEW SAW IT (%s)" % d.why_not("wisp", lone))
 	var first := d.why_not("smite", at) + "|" + d.why_not("wisp", lone)

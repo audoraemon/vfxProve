@@ -35,7 +35,7 @@ const QUIET_SIGHT := 5.0
 const BODY_SIGHT := 1.5
 ## A test wants every living member of the group to see it (a suspect who missed one can never be proven, R12); after waiting this long for them
 ## to be in sight the policy settles for SEEN_MIN.
-const RELAX := 20.0
+const RELAX := 40.0
 
 
 # --- shared reads ---
@@ -180,27 +180,6 @@ static func _blight_at(ctx: Dictionary, d: MaskDirector, g: int, need := SEEN_MI
 	if best == Vector2.INF and some >= SEEN_MIN:
 		ctx.memo["short"] = true
 	return best
-
-
-## An aim within `reach` of the middle of `who` whose circle of `radius` takes every one of `who` and nobody else; Vector2.INF for none.
-static func _aim_only(crowd: Crowd, who: Array[Person], radius: float, reach: float) -> Vector2:
-	if who.is_empty():
-		return Vector2.INF
-	var mid := Vector2.ZERO
-	for p in who:
-		mid += p.ground_pos
-	mid /= float(who.size())
-	var tries: Array[Vector2] = [mid]
-	for rad: float in [reach * 0.35, reach * 0.7, reach]:
-		for k in 16:
-			tries.append(mid + Vector2.from_angle(TAU * float(k) / 16.0) * rad)
-	for aim in tries:
-		var all_in := true
-		for p in who:
-			all_in = all_in and aim.distance_to(p.ground_pos) <= radius - 0.05
-		if all_in and _anyone_near(crowd, aim, radius + 0.02, who).is_empty():
-			return aim
-	return Vector2.INF
 
 
 ## Ground out of the walls near `from` for a lift's or a whisper's setting down: outside_spot, else Vector2.INF.
@@ -402,11 +381,9 @@ static func _wonder(bc, ctx: Dictionary, d: MaskDirector, type: String, g: int, 
 		ctx.memo["short"] = true
 	match type:
 		"veil":
-			if by != null and near >= need and _ready(bc, ctx, "doom"):
-				var r := GodT1.doom_r(crowd, by.ground_pos)
-				var aim := _aim_only(crowd, [by] as Array[Person], r, r - 0.1)
-				if aim != Vector2.INF and _cast(ctx, "doom", aim):
-					return "doom the bystander"
+			# The Doom takes the bystander (and any stranger beside him: a body more); the group shrugs it off (R19).
+			if by != null and near >= need and _ready(bc, ctx, "doom") and _cast(ctx, "doom", by.ground_pos):
+				return "doom the bystander"
 		"death":
 			if by != null and near >= need and _ready(bc, ctx, "deathmark") and _cast(ctx, "deathmark", by.ground_pos):
 				return "deathmark the bystander"

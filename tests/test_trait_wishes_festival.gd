@@ -248,11 +248,11 @@ static func _lovers(t) -> void:
 	var gone := _lovers_town()
 	(gone.s.crowd as Crowd)._field.kill(gone.wish.father, &"doom")
 	var escort := _def("festival_lovers")
-	var other := WishDef.make(escort.id, escort.text, escort.kind, escort.reward, ReunionWish, {"mode": "escort"}).for_trait("festival_night", &"reunion", "")
+	var other := WishDef.make(escort.id, escort.text, escort.kind, escort.reward, ReunionWish, {"mode": "unknown"}).for_trait("festival_night", &"reunion", "")
 	var e := other.instance()
 	e.from_trait = gone.tr
 	var r := RandomNumberGenerator.new()
-	t.check(not e.choose(gone.s.crowd, gone.s.town, r, []), "the escort mode is not heard until its task")
+	t.check(not e.choose(gone.s.crowd, gone.s.town, r, []), "a mode that is neither guarded nor escort is never heard")
 	var dead := _def("festival_lovers").instance()
 	dead.from_trait = gone.tr
 	t.check(not (dead.choose(gone.s.crowd, gone.s.town, r, []) and GoneWish.gone((dead as ReunionWish).father, true)),

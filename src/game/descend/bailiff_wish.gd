@@ -7,6 +7,7 @@ extends Wish
 ## the door fails it; so does the wisher dying (Wish). A town order taking him off the errand (the rally, a post) sends him back
 ## on it. Engagement is judged first, as Save my child's: the bailiff felled by the god's own cast before it was engaged engages
 ## and grants it; felled by any other hand before, it fails.
+## Trait Wishes: params "label" and "home_label", the tags' words (BAILIFF and HOME by default).
 
 ## The most time he has to reach the door once engaged (v0.11 M2): a cap, not a countdown the player is shown -- from MIN_WALK he
 ## reaches it in about 16 s (the median of sixteen seeded towns), so a bailiff left alone is at the door long before it runs out.
@@ -203,9 +204,9 @@ func hud_text(_rules: Rules) -> String:
 func _target_tags() -> Array[MapTag]:
 	var out: Array[MapTag] = []
 	if MissionDirector._alive(bailiff) and not bailiff.inside:
-		out.append(MapTag.person(bailiff, COLOR, "BAILIFF", engaged))
+		out.append(MapTag.person(bailiff, COLOR, String(def.params.get("label", "BAILIFF")), engaged))
 	if home != Vector2.INF:
-		out.append(MapTag.place(home, COLOR, "HOME", 0.0, false))
+		out.append(MapTag.place(home, COLOR, String(def.params.get("home_label", "HOME")), 0.0, false))
 	return out
 
 

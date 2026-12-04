@@ -1,10 +1,10 @@
 {
- "hash": "833f15288edaeeb0",
- "updated": "2026-12-05T02:11:47+07:00",
+ "hash": "73b693f9540ff224",
+ "updated": "2026-12-05T02:13:46+07:00",
  "changes": {
-  "date": "<t:1796411507:f>",
+  "date": "<t:1796411626:f>",
   "items": [
-   "New: Tier 2 plan 2: The Feud -- six god routes, gate rows, launcher (in progress)"
+   "Removed: Tier 2 plan 2: The Feud -- six god routes, gate rows, launcher"
   ]
  },
  "snapshot": {
@@ -12,7 +12,7 @@
    "version": "v0.12",
    "tag": "kak-sight-calm",
    "tests": 26424,
-   "updated": "2026-12-05"
+   "updated": "2026-12-04"
   },
   "tasks": {
    "ability-icons-pixellab": {
@@ -1395,15 +1395,6 @@
     "updated": "2026-10-03",
     "order": 19
    },
-   "t2p2-feud-gate": {
-    "title": "Tier 2 plan 2: The Feud -- six god routes, gate rows, launcher",
-    "status": "doing",
-    "area": "Design",
-    "needs_you": false,
-    "branch": "feat/tier2-feud",
-    "updated": "2026-12-05",
-    "order": 0
-   },
    "tag-on-person": {
     "title": "Map tags sit on their person; wheel zoom keeps the centre",
     "status": "done",
@@ -2208,8 +2199,7 @@
     "status": "doing",
     "area": "Missions",
     "version": "v0.12",
-    "needs_you": "Review spec; answer WR-Q1..Q14 (recommendations given)",
-    "branch": "feat/wish-rework ad620a53 (spec + plan; on trait wishes)",
+    "branch": "feat/wish-rework 752dd1e1 (spec approved; on trait wishes)",
     "updated": "2026-12-05",
     "order": 930
    },

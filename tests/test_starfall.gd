@@ -114,7 +114,7 @@ static func _stars(t) -> void:
 		and String(stops[1][1]) == "The Main Gate's watchman. He sets off for the bellkeeper at 0:40."
 		and String(stops[2][1]) == "The Side Gate's watchman. He sets off for the bellkeeper at 1:00.",
 		"the tour: the three posts with their set-off times (%s)" % [stops.map(func(x: Array) -> String: return x[1])])
-	t.check(String(stops[3][1]) == "The bellkeeper. Warned, he rings the bell: the Lantern turns, and he runs for the Temple."
+	t.check(String(stops[3][1]) == "The bellkeeper, at the bell tower's foot. Warned, he rings the bell: the Lantern turns, and he runs for the Temple."
 		and String(stops[4][1]) == "The Temple. A warning that reaches it loses the night.", "then the bellkeeper and the Temple's door")
 	t.check(rules.objectives[0].hud_text(rules) == "Warnings stopped 0 / 3", "the HUD counts them")
 	_run(s, DT)

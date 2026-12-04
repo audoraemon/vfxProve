@@ -417,7 +417,10 @@ func tour() -> Array:
 		out.append([_walkable(s[1]), "%s's watchman. He sets off for the bellkeeper at %s." % [String(s[2]).capitalize(), UiTheme.clock(float(s[0]))]])
 	var bell := crowd.bell
 	if bell != null and _alive(bell.keeper):
-		out.append([bell.keeper.ground_pos, "The bellkeeper. Warned, he rings the bell: the Lantern turns, and he runs for the Temple."])
+		# (W-R22) a drawn start is named, and the camera rests where he will stand (the tour may run before the first step places him)
+		var at := bell.keeper.ground_pos if keeper_start == Vector2.INF else _walkable(keeper_start)
+		var where := "" if keeper_start_name == "" else ", at %s" % keeper_start_name
+		out.append([at, "The bellkeeper%s. Warned, he rings the bell: the Lantern turns, and he runs for the Temple." % where])
 	out.append([lantern_door(), "The Temple. A warning that reaches it loses the night."])
 	return out
 

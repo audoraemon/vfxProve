@@ -169,6 +169,9 @@ static func _layout(t, picks: Array) -> void:
 	for i in mini(3, tour.size()):
 		tour_ok = tour_ok and String(tour[i][1]).contains(UiTheme.clock(float(times[i]))) and (tour[i][0] as Vector2).is_equal_approx(d._walkable(want_posts[i]))
 	t.check(tour_ok, "%s: the tour stops at the drawn posts and says the drawn times" % tag)
+	var keeper_stop: Array = tour[3] if tour.size() > 3 else []
+	t.check(not keeper_stop.is_empty() and String(keeper_stop[1]).begins_with("The bellkeeper, at %s." % d.keeper_start_name) and (keeper_stop[0] as Vector2).is_equal_approx(start),
+		"%s: the tour names where the bellkeeper starts and rests there (W-R22): %s" % [tag, keeper_stop[1] if not keeper_stop.is_empty() else "no stop"])
 	# The broken bell still buys BROKEN_GAIN from every drawn post, the keeper at his drawn start.
 	var gain_ok := true
 	var gains := ""

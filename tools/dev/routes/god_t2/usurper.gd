@@ -27,7 +27,7 @@ const PLANS := {
 	"death": {&"vey": ["pestilence", "deathmark"], &"brask": ["deathmark", "pestilence"]},
 	"veil": {&"vey": ["slumber", "blight", "doom"], &"brask": ["blight", "slumber", "doom"]},
 	"passage": {&"vey": ["windfall", "hellspark", "skylift"], &"brask": ["houndgate", "hellspark", "skylift"]},
-	"decree": {&"vey": ["redefine", "breath"], &"brask": ["breath", "redefine"]},
+	"decree": {&"vey": ["redefine"], &"brask": ["breath"]},
 	"dominion": {&"vey": ["madness", "wisp", "whisper"], &"brask": ["wisp", "madness", "whisper"]},
 }
 ## The keys that take the wardens marching Oren, per type, with the radius each takes about its aim (Oren trails 1.9 or more from the second
@@ -44,6 +44,13 @@ const FREE_KEYS := {
 ## no crowd), the rivals fall by two kinds, Oren is accused for want of one and is freed on his march, which any sign does (only "the same hand
 ## twice" needs a third kind: Ruling R3).
 const ACCEPTS_ACCUSATION := ["death", "passage", "decree"]
+## The types that cast on one rival, wait for his fall to register, then cast on the other (their kills fall with no sign naming them).
+const SEQUENTIAL := ["death", "decree"]
+## The types that take Brask first (Decree: his breath falls unnamed, which reads as the newest sign: it must come before Redefine, not after).
+const BRASK_FIRST := ["decree"]
+const SEQUENCE_WAIT := 25.0
+## With a rival still in command, the wardens are dealt with only once the march has this many seconds left.
+const FREE_AT := 22.0
 ## How far Oren must be from a blow's aim, besides its radius, for the policy to cast it.
 const OREN_ROOM := 1.0
 ## A rival cast on is left this many seconds to fall before another cast is made on him.
@@ -138,6 +145,9 @@ static func _oren_seen(ctx: Dictionary, d: UsurperDirector, soldiers_only := fal
 static func _free_oren(bc, ctx: Dictionary, type: String, d: UsurperDirector) -> String:
 	if d.wardens.is_empty() or d.oren == null or not MissionDirector._alive(d.oren):
 		return ""
+	# Freed early, Oren is accused again by the next fall: the wardens wait until both rivals are out, or the march is nearly over.
+	if not (d.ledger.out(&"vey") and d.ledger.out(&"brask")) and d.march_left() > FREE_AT:
+		return ""
 	var taken: Array[StringName] = [d.ledger.kind_of(&"vey"), d.ledger.kind_of(&"brask")]
 	for row: Array in FREE_KEYS[type]:
 		var key: String = row[0]
@@ -187,12 +197,18 @@ static func _strike(bc, ctx: Dictionary, d: UsurperDirector, key: String, r: Str
 		return ""
 	if _now(ctx) - float(ctx.memo.when.get(r, -99.0)) < SETTLE:
 		return ""
+	# Sequential types (R23): a fall no sign names reads as the newest sign cast, so the first rival's fall must land before the next sign is cast.
+	if ctx.memo.get("sequential", false) and not d.ledger.out(other) and ctx.memo.when.has(other) 			and _now(ctx) - float(ctx.memo.when[other]) < SEQUENCE_WAIT:
+		return ""
 	# A natural kill is excused once: the other rival's fall is let register before a second one is cast (it would be "no accident").
 	if SignKinds.natural(kind) and "kill" in MissionVerbs.verbs_of(key) and not d.ledger.out(other) 			and _now(ctx) - float(ctx.memo.when.get(other, -99.0)) < FALL_WAIT:
 		return ""
 	var at := target.ground_pos
+	# In the dark a Slumber's circle is 3.5, not 1.5: it sleeps his men with him, and nobody sees him disgraced. A player leaves it for the day.
+	if key == "slumber" and (ctx.crowd as Crowd).in_dark(at):
+		return ""
 	var why := d.why_not(key, at)
-	if OS.get_environment("KAK_USURPER_DEBUG") != "" and int(_now(ctx) * 4.0) % 20 == 0:
+	if OS.get_environment("KAK_USURPER_DEBUG") != "" and (int(_now(ctx) * 4.0) % 20 == 0 or (OS.get_environment("KAK_USURPER_FINE") != "" and _now(ctx) < 9.0)):
 		print("USURPERDBG t=%.1f %s on %s: why='%s' alibi=%s men_see=%d might=%.1f" % [_now(ctx), key, r, why, d.alibi_now(at), _seeing(d, r), (ctx.rules as Rules).might.value])
 	if why != "" and not (why == UsurperDirector.NO_ALIBI_BANNER and ctx.memo.get("accept", false)):
 		return ""
@@ -213,7 +229,8 @@ static func _play(bc, ctx: Dictionary, type: String) -> String:
 	var d := _begin(ctx)
 	if d == null:
 		return ""
-	ctx.memo["accept"] = type in ACCEPTS_ACCUSATION
+	ctx.memo["accept"] = type in ACCEPTS_ACCUSATION or (type == "veil" and d.vey != null and (ctx.crowd as Crowd).in_dark(d.vey.ground_pos))
+	ctx.memo["sequential"] = type in SEQUENTIAL
 	if OS.get_environment("KAK_USURPER_WATCH") != "" and MissionDirector._alive(d.oren):
 		var n := _oren_seen(ctx, d, false)
 		if n != int(ctx.memo.get("seen", -1)):
@@ -223,7 +240,8 @@ static func _play(bc, ctx: Dictionary, type: String) -> String:
 	var did := _free_oren(bc, ctx, type, d)
 	if did != "":
 		return did
-	for r: StringName in RIVALS:
+	var order: Array = [&"brask", &"vey"] if type in BRASK_FIRST else RIVALS
+	for r: StringName in order:
 		for key: String in PLANS[type][r]:
 			did = _strike(bc, ctx, d, key, r)
 			if did != "":

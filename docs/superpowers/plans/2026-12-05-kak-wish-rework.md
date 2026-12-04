@@ -165,6 +165,15 @@
 
 ---
 
+### Task WR-4b: Land the groundwork on staging (controller; user decision 2026-12-05)
+
+- [ ] After WR-0..WR-4 pass (and the trait-wishes branch is on feat/staging), rebase or merge onto origin/feat/staging, run
+  the focused suites and the touched refs, then land with `kak-tools/stage.sh "wish-rework: groundwork (types, outcome-only,
+  ledger, Tier 1 framework)"`. Tier 1 nights must still hear their old wishes at this point (no mission's five is switched on
+  until its WR-5..9 task), so no Tier 1 row moves here. Other sessions (Tier 2 plan 2, trait wishes) then build on the types.
+
+---
+
 ### Tasks WR-5 to WR-9: one per Tier 1 mission (parallel worktrees off WR-4's tip)
 
 Each mission task has the same shape. They touch disjoint files except one `match` branch each in `mission_wishes.gd` (each in its own block, marked `# --- <mission> ---`, so merges are clean) and their own policy file.
@@ -213,7 +222,7 @@ Common steps for each:
 - Modify: `src/game/ui/mission_board.gd` (Tier 1 card wish row from `MissionWishes.pick()` with the card's powers; "Wishes: Title (Type) · Title (Type)", Wish blue, wrapped like the trait wish row; cached per night like `_wish_cache`)
 - Modify: `src/game/ui/hud.gd` (prayers plate rows "Title (Type): text" or "Text (Type)", how-line dim; HELD row mark (hollow tick) and the summary "Wishes: K granted, H held of N"; `wish_rows()` states include "held")
 - Modify: `src/game/descend/descent.gd` (banner A WISH IS HELD once when a keep wish first turns held after being open)
-- Modify: `src/game/ui/results_screen.gd` (type on each row; "Unanswered" note for unanswered)
+- Modify: `src/game/ui/results_screen.gd` (type on each row; "Unanswered" note for unanswered; user decision 2026-12-05: every failed or unanswered wish shows one plain reason line, like the mission why-not banners: "The Temple burned", "Your father did not get home", "No wonder was seen". Each Wish gives it through `why_not() -> String`)
 - Modify: `tools/dev/trait_wishes_shots.gd` or create `tools/dev/wish_rework_shots.gd` (a Tier 1 card, a Tier 1 prayers plate, the HUD with a held wish, the results with every state; 1920x1080 and 1280x720)
 - Create: `tests/test_wish_rework_ui.gd`
 
@@ -225,7 +234,7 @@ Common steps for each:
 ### Task WR-11: Proof, audit, landing prep (controller)
 
 - [ ] Merge WR-5..WR-10 into `feat/wish-rework` (check-before-every-merge: trial merge with a throwaway commit, API clashes in `mission_wishes.gd`, `behaviour_check.gd`, `descent.gd`).
-- [ ] `wish_gate.sh` for all five missions, seeds 1-3 (heavy.sh). Every (candidate, god) pair listed in `routes` wins 3/3. Write the final `routes` table and every unproven or failed pair into the rulings doc and the report to the user (spec §8.6, WR-Q4/Q7/Q12).
+- [ ] `wish_gate.sh` for all five missions, seeds 1-3, on GitHub (user decision 2026-12-05): add a `run_wish_gates` workflow_dispatch input to `.github/workflows/kak-checks.yml` that shards wish_gate.sh like the mission gate jobs; run it on ci/<branch> via `kak-tools/ci.sh`. Locally only a single (wish, god) pair while debugging. Every (candidate, god) pair listed in `routes` wins 3/3. Write the final `routes` table and every unproven or failed pair into the rulings doc and the report to the user (spec §8.6, WR-Q4/Q7/Q12).
 - [ ] Test, for each mission and each of the six starter loadouts, that `pick()` gives two wishes on seeds 1-50 (no starter night hears fewer than two).
 - [ ] `wish_audit.sh` again: Tier 2-5 diff equals WR-2's (nothing new moved); Tier 1 rows list their pairs.
 - [ ] `trait_wish_audit.gd` on Aldermere: its TSV equal to the trait-wishes branch's (types do not touch the trait draw).

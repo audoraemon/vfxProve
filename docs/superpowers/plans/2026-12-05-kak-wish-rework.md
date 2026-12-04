@@ -50,7 +50,7 @@
 **Files:**
 - Modify: `tools/dev/behaviour_check.gd` (a `--wishes-only` flag: build the night, print the BEHAVIOUR board line, quit before the first step)
 - Create: `tools/dev/wish_audit.sh` (for every `--board` row of `tools/dev/refs/*.tsv`, run its args plus `--wishes-only`; write `name<TAB>tier<TAB>wishes` to a TSV)
-- Create: `tools/dev/refs/wish_audit_base.tsv` (the output on this branch's tip, committed)
+- Create: `tools/dev/wish_audit_base.tsv` (the output on this branch's tip, committed)
 
 - [ ] `--wishes-only` prints exactly today's `BEHAVIOUR board tier=%d wishes=%s` line and exits 0; on a row with no Descent it prints `wishes=` empty.
 - [ ] `wish_audit.sh [--out=<file>] [--only=<regex>]` reads the TSVs (skip `#` lines), keeps rows whose how contains `--board`, runs them (sharded, `--slots` like refs_check), sorts by name.

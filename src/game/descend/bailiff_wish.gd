@@ -46,6 +46,8 @@ var _ended := false
 var _started := {}
 ## The damage kind that felled each before the wish was engaged (by instance id), none yet for those not felled (v0.11 M2).
 var _fell := {}
+## The crew's instance ids, taken at the draw: a body freed since (a carter who left the town) can no longer be asked its id.
+var _ids: Array[int] = []
 
 
 ## A lay wisher with a home, and a free soldier at least MIN_WALK from its door who can walk there; false when the town cannot
@@ -74,6 +76,7 @@ func choose(crowd: Crowd, _town: Town, rng: RandomNumberGenerator, taken: Array)
 		home = door
 		bailiff = guard
 		crew = [guard]
+		_ids = [guard.get_instance_id()]
 		taken.append_array([wisher, bailiff])
 		crowd._field.enemy_killed.connect(_on_killed)
 		return true
@@ -106,6 +109,9 @@ func _choose_gate(crowd: Crowd, rng: RandomNumberGenerator, taken: Array) -> boo
 		home = door
 		crew = walkers
 		bailiff = walkers[0]
+		_ids.clear()
+		for w in walkers:
+			_ids.append(w.get_instance_id())
 		taken.append(wisher)
 		taken.append_array(walkers)
 		crowd._field.enemy_killed.connect(_on_killed)
@@ -242,11 +248,15 @@ func step(_rules: Rules, delta: float) -> void:
 ## Where the errand stands: granted when he is dead, turned or kept off for SECONDS; failed at the door (v0.11 M2).
 func _act(rules: Rules) -> Status:
 	if not engaged:
-		for v: Variant in crew:
+		for i in crew.size():
+			var v: Variant = crew[i]
 			if MissionDirector._alive(v):
 				continue
-			var kind: StringName = _fell.get((v as Object).get_instance_id() if is_instance_valid(v) else 0, &"")
-			if kind == &"" or rules.credited_key(kind) == "":
+			var kind: StringName = _fell.get(_ids[i] if i < _ids.size() else 0, &"")
+			# A carter who fled the town before the wish was engaged (his body freed, no kill noted) was turned and driven out: he counts as
+			# a credited kill. The soldier bailiff never leaves the town, so for him a missing body with no kill noted still fails it.
+			var left := kind == &"" and not is_instance_valid(v) and String(def.params.get("goal", "home")) == "gate"
+			if not left and (kind == &"" or rules.credited_key(kind) == ""):
 				return Status.FAILED
 			engaged = true
 		if engaged:

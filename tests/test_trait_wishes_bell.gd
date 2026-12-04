@@ -236,8 +236,21 @@ static func _workers(t) -> void:
 	var left: Person = q.targets[0]
 	(gone.s.crowd as Crowd)._field.kill(left, &"doom")
 	left.free()
-	t.check(q.check(gone.s.rules) == Objective.Status.FAILED and q.people().size() == 2, "one left the town (body freed): failed, no error")
+	t.check(q.check(gone.s.rules) == Objective.Status.FAILED and q.people().size() == 2, "freed before he was frightened: failed, no error")
 	_end(gone, q)
+
+	# A worker frightened (latched) who then leaves the town is freed, as the wish asks: only a hurt or dead one fails it (spec 5.6).
+	var out := _town()
+	var o := _hear(out, "bell_workers") as FrightWish
+	var first: Person = o.targets[0]
+	first.panic(first.ground_pos + Vector2(1.0, 0.0), 1.0)
+	t.check(o.check(out.s.rules) == Objective.Status.PENDING, "one frightened, one not: open")
+	first.free()
+	t.check(o.check(out.s.rules) == Objective.Status.PENDING, "the frightened worker left the town (body freed): still open, not failed")
+	var second: Person = o.targets[1]
+	second.panic(second.ground_pos + Vector2(1.0, 0.0), 1.0)
+	t.check(o.check(out.s.rules) == Objective.Status.DONE, "then the other frightened: granted")
+	_end(out, o)
 
 	var one := _town()
 	var tr1: BellRepairTrait = one.tr
@@ -313,6 +326,17 @@ static func _carters(t) -> void:
 		(w.s.crowd as Crowd)._field.kill(c, &"doom")
 	t.check(wish.check(w.s.rules) == Objective.Status.DONE, "engaged, both killed: granted")
 	_end(w, wish)
+
+	# A carter frightened from beyond ENGAGE_REACH (the wish not engaged) who flees and leaves the town is turned, not a loss.
+	var flee := _town()
+	var fl := _hear(flee, "bell_metal") as BailiffWish
+	var gone_carter: Person = fl.crew[0]
+	gone_carter.free()
+	t.check(fl.check(flee.s.rules) != Objective.Status.FAILED and fl.engaged, "a carter left the town before engagement: not failed, engaged (%s)" % [fl.status])
+	t.check(fl.crew[1].mind == Person.Mind.DUTY, "the other carter is sent on")
+	(flee.s.crowd as Crowd)._field.kill(fl.crew[1], &"doom")
+	t.check(fl.check(flee.s.rules) == Objective.Status.DONE, "the other one killed: granted")
+	_end(flee, fl)
 
 	var idle := _town()
 	var a := _hear(idle, "bell_metal") as BailiffWish

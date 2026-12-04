@@ -16,6 +16,8 @@ var target: Person
 var targets: Array = []
 ## The targets frightened so far (by instance id): a latch stays though the mind calms.
 var _latched := {}
+## The targets' instance ids, taken at the draw (a freed body cannot be asked its id).
+var _ids: Array[int] = []
 
 
 ## A lay wisher and the lay bully, or `count` of them (params "count"): two people or none (v0.11 M3), checked before either is taken, so a
@@ -35,6 +37,7 @@ func choose(crowd: Crowd, town: Town, rng: RandomNumberGenerator, taken: Array) 
 		targets = mine
 		taken.append_array(mine)
 		target = targets[0]
+		_take_ids()
 		return true
 	if Wish.lay(crowd, taken).size() < count + 1 or not super(crowd, town, rng, taken):
 		return false
@@ -44,7 +47,14 @@ func choose(crowd: Crowd, town: Town, rng: RandomNumberGenerator, taken: Array) 
 			return false
 		targets.append(who)
 	target = targets[0]
+	_take_ids()
 	return true
+
+
+func _take_ids() -> void:
+	_ids.clear()
+	for v: Variant in targets:
+		_ids.append((v as Person).get_instance_id())
 
 
 ## The wisher and the targets, while their bodies are there (v0.11 M3).
@@ -56,18 +66,25 @@ func people() -> Array[Person]:
 	return out
 
 
-## Granted the moment every target is frightened while he lives unhurt; failed once any is dead, gone or hurt -- judged before his
-## mind, so a blow that panics him fails it rather than grants it (v0.11 M3).
+## Granted the moment every target is frightened while he lives unhurt; failed once any is dead or hurt -- judged before his mind, so
+## a blow that panics him fails it rather than grants it (v0.11 M3). A target who was frightened and then left the town (his body
+## freed) counts as freed, which is what the wish asks for; one who left before he was frightened fails it (Trait Wishes, spec 5.6).
 func _act(_rules: Rules) -> Status:
-	for v: Variant in targets:
-		if not MissionDirector._alive(v) or (v as Person).health < Person.HEALTH_CITIZEN:
+	for i in targets.size():
+		var v: Variant = targets[i]
+		if not is_instance_valid(v):
+			if not _latched.has(_ids[i] if i < _ids.size() else 0):
+				return Status.FAILED
+		elif not MissionDirector._alive(v) or (v as Person).health < Person.HEALTH_CITIZEN:
 			return Status.FAILED
 	var all := true
-	for v: Variant in targets:
-		var p := v as Person
-		if p.mind in FestivalDirector.BROKE_MINDS:
-			_latched[p.get_instance_id()] = true
-		all = all and _latched.has(p.get_instance_id())
+	for i in targets.size():
+		var v: Variant = targets[i]
+		if is_instance_valid(v):
+			var p := v as Person
+			if p.mind in FestivalDirector.BROKE_MINDS:
+				_latched[p.get_instance_id()] = true
+			all = all and _latched.has(p.get_instance_id())
 	return Status.DONE if all and not targets.is_empty() else Status.PENDING
 
 

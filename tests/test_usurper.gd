@@ -23,6 +23,7 @@ static func run(t) -> void:
 	_same_hand_freed(t)
 	_panic_kind(t)
 	_warden_lost_unnamed(t)
+	_seize_stop(t)
 	_vey_first(t)
 	_brask_first(t)
 	_set_fight(t)
@@ -449,6 +450,26 @@ static func _warden_lost_unnamed(t) -> void:
 	Tier2Kit.walk(s, 5.0)
 	t.check(d.ledger.accused() and d.ledger.accused_why() == &"same_hand", "both wardens lost to no sign: Oren is still accused (same_hand)")
 	t.check(not (s.rules as Rules).finished, "...and the night is not won")
+	ClarityKit.done(s)
+
+
+## A warden that stops short of Oren (the people's own stopping distance, seen at about 1.5 on one night draw) still seizes him: the march must never stall
+## with the wardens standing by (it once stood at 92 s until dawn).
+static func _seize_stop(t) -> void:
+	var s := _same_hand_world()
+	var d := _d(s)
+	var tries := 0
+	while d._march != &"seize" and tries < 40:
+		Tier2Kit.walk(s, 0.25)
+		tries += 1
+	t.check(d._march == &"seize", "the wardens come for Oren")
+	# pinned 1.5 from him (a wall or a crowd between them): held there every step
+	var hold := func(_dt: float) -> void:
+		for w in d.wardens:
+			var off: Vector2 = w.ground_pos - d.oren.ground_pos
+			w.ground_pos = d.oren.ground_pos + (off.normalized() if off.length() > 0.05 else Vector2.RIGHT) * 1.5
+	Tier2Kit.walk(s, 3.0, hold)
+	t.check(d._march == &"march", "wardens pinned 1.5 from Oren (past their old 1.2 reach) seize him: the march begins")
 	ClarityKit.done(s)
 
 

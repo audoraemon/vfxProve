@@ -48,7 +48,8 @@ const ALIBI_FAR := 6.0
 const MARCH_SECONDS := 45.0
 const MARCH_PACE_MIN := 0.2
 ## How near a warden must come to seize Oren, and to hand him over at the cells (Oren within CELLS_TAKE of the leader).
-const SEIZE_REACH := 1.2
+## (1.7: the people stop short of a goal they cannot quite reach, seen 1.5 from him; a reach of 1.2 once stalled the march until dawn.)
+const SEIZE_REACH := 1.7
 ## A walker's goal is set again only when the one he has is this far off the one he should have (a goal set every look would leave him
 ## circling the centre of the cell he stands in: Person.set_goal() plans afresh from where he is).
 const REPATH_REACH := 1.5

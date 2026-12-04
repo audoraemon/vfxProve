@@ -42,6 +42,8 @@ const NEAR_BODY := 1.2
 const RELAX := 40.0
 ## A test whose aim was not found is looked for again after this long (seconds).
 const RETRY := 0.75
+## Dominion's lead: a guard not standing at a post counts as this much farther (he walks his beat away from the Eye).
+const WANDER := 12.0
 ## A windfall's lane is kept this clear of everyone, all round.
 const LANE_ROOM := 0.6
 
@@ -511,35 +513,55 @@ static func _stop(bc, ctx: Dictionary, d: MaskDirector, type: String, eye: Perso
 	return ""
 
 
-## Dominion has no kill: the unmasked Eye is walked to a guard (a whisper, MindWhisperFx.REACH at a time, along the road) and, once he stands within
-## the order's reach of him (walked only as far as that takes), whispered to strike that guard, who cuts him down. The guard is one who stands
-## where no other group can see the fight.
+## Dominion has no kill. The unmasked Eye is whispered to strike a guard within the order's reach (the guard cuts him down); else, with the walls
+## within a whisper's walk, walked out of the town (stopped); else walked toward one guard (the nearest by road who keeps a post, kept from look
+## to look) a whisper's walk at a time, until one is near. Every fight and walk is out of the other groups' sight.
 static func _lead(bc, ctx: Dictionary, d: MaskDirector, eye: Person) -> String:
 	if not _ready(bc, ctx, "whisper") or eye.shaken():
 		return ""  # shaking the last whisper off (Person.SHAKE_OFF)
 	var crowd: Crowd = ctx.crowd
 	var g := d.group_of(eye)
-	var guard: Person = null
-	var best := INF
+	# A guard already within the order's reach (and out of the other groups' sight): strike him now, even over a walk.
+	var near: Person = null
 	for sol in crowd.soldiers:
-		if not is_instance_valid(sol) or not sol.is_alive() or sol.inside or d.busy(sol) or sol.held_by_god():
-			continue
-		if _seen_by_others(ctx, d, g, "whisper", sol.ground_pos, BODY_SIGHT + 1.5) > 0:
-			continue
-		var road := d.road_len(eye.ground_pos, sol.ground_pos)
-		if road < best:
-			best = road
-			guard = sol
-	_say(ctx, d, "lead", "guard=%s road=%.1f eye=%s" % [guard, best, eye.ground_pos])
-	if guard == null:
-		return ""
-	if eye.ground_pos.distance_to(guard.ground_pos) <= MindWhisperFx.ATTACK_R - 1.0 and MindWhisperFx.foe_ok(eye, guard):
-		if _cast(ctx, "whisper", eye.ground_pos, {"target": eye, "order": "attack", "foe": guard}):
+		if is_instance_valid(sol) and sol.is_alive() and not sol.inside and not d.busy(sol) and not sol.held_by_god() 				and sol.ground_pos.distance_to(eye.ground_pos) <= MindWhisperFx.ATTACK_R - 1.0 and MindWhisperFx.foe_ok(eye, sol) 				and _seen_by_others(ctx, d, g, "whisper", sol.ground_pos, BODY_SIGHT + 1.5) == 0:
+			if near == null or sol.ground_pos.distance_to(eye.ground_pos) < near.ground_pos.distance_to(eye.ground_pos):
+				near = sol
+	if near != null:
+		if _cast(ctx, "whisper", eye.ground_pos, {"target": eye, "order": "attack", "foe": near}):
 			return "whisper the unmasked Eye onto a guard"
 		return ""
 	if eye.mind == Person.Mind.WHISPERED:
-		return ""  # on his way to the guard: the order comes when he is near (a whisper laid over the walk, before he shakes it off)
-	var to := _along(crowd, eye.ground_pos, guard.ground_pos, maxf(0.5, minf(MindWhisperFx.REACH - 1.0, best - (MindWhisperFx.ATTACK_R - 1.5))))
+		return ""  # on his way: the order comes when a guard is near
+	# The walls within one whisper's walk: led out of the town he is stopped (an unmasked Eye; R22 spares only the masked).
+	var out := _outside(bc, ctx, eye.ground_pos, MindWhisperFx.REACH - 1.0)
+	if out != Vector2.INF and d.road_len(eye.ground_pos, out) <= MindWhisperFx.REACH - 0.5 and _seen_by_others(ctx, d, g, "whisper", out) == 0:
+		if _cast(ctx, "whisper", eye.ground_pos, {"target": eye, "to": out}):
+			return "whisper the unmasked Eye out of the town"
+	# Else toward one guard (kept while he lives: a new pick every look sends the Eye back and forth), the nearest by road, one who keeps a post
+	# first (one on his beat walks off), up to a whisper's walk at a time.
+	var picks: Dictionary = ctx.memo.get_or_add("guard", {})
+	var guard: Variant = picks.get(eye.get_instance_id())
+	if not (MissionDirector._alive(guard) and not (guard as Person).inside and not d.busy(guard as Person)):
+		guard = null
+		var best := INF
+		for sol in crowd.soldiers:
+			if not is_instance_valid(sol) or not sol.is_alive() or sol.inside or d.busy(sol) or sol.held_by_god():
+				continue
+			if _seen_by_others(ctx, d, g, "whisper", sol.ground_pos, BODY_SIGHT + 1.5) > 0:
+				continue
+			var road := d.road_len(eye.ground_pos, sol.ground_pos)
+			if sol.post == Vector2.INF or sol.ground_pos.distance_to(sol.post) > 1.0:
+				road += WANDER
+			if road < best:
+				best = road
+				guard = sol
+		picks[eye.get_instance_id()] = guard
+	_say(ctx, d, "lead", "guard=%s eye=%s" % [guard, eye.ground_pos])
+	if guard == null:
+		return ""
+	var gp := (guard as Person).ground_pos
+	var to := _along(crowd, eye.ground_pos, gp, maxf(0.5, minf(MindWhisperFx.REACH - 1.0, eye.ground_pos.distance_to(gp) - 1.5)))
 	if _cast(ctx, "whisper", eye.ground_pos, {"target": eye, "to": to}):
 		return "whisper the unmasked Eye toward a guard"
 	return ""

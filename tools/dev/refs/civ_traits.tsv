@@ -36,6 +36,6 @@ civ_traits_dry_wind_bread_play_3	--scenario=bread --case=play --board --traits=d
 civ_traits_bell_repair_relic_play_1	--scenario=relic --case=play --board --traits=bell_repair --seed=1	-315571123	won=true reason=relic
 civ_traits_bell_repair_relic_play_2	--scenario=relic --case=play --board --traits=bell_repair --seed=2	-939563396	won=true reason=relic
 civ_traits_bell_repair_relic_play_3	--scenario=relic --case=play --board --traits=bell_repair --seed=3	-175562619	won=true reason=relic
-civ_traits_bell_repair_exodus_play_1	--scenario=exodus --case=play --board --traits=bell_repair --seed=1	-619882747	won=true reason=exodus
+civ_traits_bell_repair_exodus_play_1	--scenario=exodus --case=play --board --traits=bell_repair --seed=1	-418527882	won=true reason=exodus
 civ_traits_bell_repair_exodus_play_2	--scenario=exodus --case=play --board --traits=bell_repair --seed=2	-369404596	won=true reason=exodus
 civ_traits_bell_repair_exodus_play_3	--scenario=exodus --case=play --board --traits=bell_repair --seed=3	481531566	won=true reason=exodus

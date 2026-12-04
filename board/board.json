@@ -1,11 +1,10 @@
 {
- "hash": "64f6078222b5e4f6",
- "updated": "2026-12-04T13:27:56+07:00",
+ "hash": "dfa2a5de989f16c7",
+ "updated": "2026-12-04T13:29:15+07:00",
  "changes": {
-  "date": "<t:1796365676:f>",
+  "date": "<t:1796365755:f>",
   "items": [
-   "Done: The Warning: night-to-night variety",
-   "Started: House Life: show who is inside (Discord idea \"People in the house\")"
+   "Done: House Life: show who is inside (Discord idea \"People in the house\")"
   ]
  },
  "snapshot": {
@@ -13,7 +12,7 @@
    "version": "v0.12",
    "tag": "kak-sight-calm",
    "tests": 26424,
-   "updated": "2026-12-03"
+   "updated": "2026-12-04"
   },
   "tasks": {
    "ability-icons-pixellab": {
@@ -724,12 +723,12 @@
    },
    "house-life": {
     "title": "House Life: show who is inside (Discord idea \"People in the house\")",
-    "status": "doing",
+    "status": "done",
     "area": "Town",
-    "version": "Develop-Main",
-    "needs_you": true,
-    "branch": "feat/house-life",
-    "updated": "2026-12-01",
+    "version": "staging 544d1b4b",
+    "needs_you": false,
+    "branch": "feat/staging",
+    "updated": "2026-12-04",
     "order": 901
    },
    "kak-milestone-skill": {
@@ -2280,14 +2279,6 @@
     "date": "2026-12-04",
     "subject": "feat: the Warning tour names where the bellkeeper starts on a drawn night (W-R22)",
     "pushed": false
-   },
-   {
-    "name": "feat/house-life",
-    "ahead": 0,
-    "behind": 3,
-    "date": "2026-12-04",
-    "subject": "fix(house-life): hover outline strokes get explicit named widths (test_ui_scale)",
-    "pushed": true
    },
    {
     "name": "feat/wish-clarity",

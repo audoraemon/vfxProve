@@ -1,6 +1,6 @@
 extends RefCounted
 ## World Map + Conquer Progress, Task 6 (Task 25): nights in the Capital. The draw and the def are town-aware (only what the Capital
-## hosts is drawn; Aldermere's draw is today's, bit for bit). The Capital hosts all five missions of every tier, so every tier is
+## hosts is drawn; Aldermere's draw is the unfiltered one, bit for bit). The Capital hosts all five missions of every tier, so every tier is
 ## drawn there; the one empty draw is a full Notice (the Hunt is Aldermere-only). A night in the Capital has a Descent (wishes) and
 ## banks into the Capital's believers, and Game's World Map handler assigns the town only once a night was drawn.
 
@@ -34,20 +34,10 @@ static func _slot(tier := 1, seed_value := 3) -> GodSlot:
 	return s
 
 
-## The draw as it was before the Capital had nights: the oracle for Aldermere.
+## The draw with no town filter (every mission hosted): the oracle for Aldermere, which hosts every tier mission. Since the mission rotation
+## (the user, 2026-12-04) it is the shuffle bag's next (GodSlot.bag_left()), proved in test_god_night.
 static func _old_draw(slot: GodSlot) -> String:
-	var hunt := GodNight.hunt_for(slot)
-	if not hunt.is_empty():
-		return String(hunt.id)
-	var pool := PackedStringArray()
-	for id in TierBook.missions(slot.tier):
-		if id != slot.last_mission and id != slot.before_hunt:
-			pool.append(id)
-	if pool.is_empty():
-		pool = TierBook.missions(slot.tier)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = GodNight.night_seed(slot)
-	return pool[rng.randi_range(0, pool.size() - 1)]
+	return GodNight.draw_hosted(slot, func(_id: String) -> bool: return true)
 
 
 static func _hosted(tier: int) -> PackedStringArray:
@@ -75,7 +65,7 @@ static func _draw_hostable(t) -> void:
 			same = same and GodNight.draw(s, "aldermere") == _old_draw(s) and GodNight.draw(s) == _old_draw(s)
 	t.check(bad == 0, "the Capital draws only what it hosts (%d unhostable draws)" % bad)
 	t.check(drew > 0, "the Capital draws some night (%d)" % drew)
-	t.check(same, "Aldermere's draw is today's for tiers 1-5 and nights 0..20")
+	t.check(same, "Aldermere's draw is the unfiltered draw for tiers 1-5 and nights 0..20")
 	t.check(GodNight.can_host("aldermere", "bishop") and GodNight.can_host("aldermere", "warning"), "Aldermere hosts every tier mission")
 	t.check(GodNight.can_host("capital", "warning") == MissionBook.hostable("warning", City.by_id(&"capital")), "can_host asks the book for another town")
 

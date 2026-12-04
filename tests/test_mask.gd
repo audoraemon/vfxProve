@@ -25,6 +25,8 @@ static func run(t) -> void:
 	_seal(t)
 	_walk_out(t)
 	_win_first(t)
+	_words(t)
+	_why_not(t)
 	_read_only(t)
 	Person.frame_no = -1
 
@@ -436,6 +438,71 @@ static func _win_first(t) -> void:
 	t.check(r.finished and r.won and d.stars_stopped() == 2 and d.timeline.has_come("report"),
 		"both stopped and an Eye's arrival in one step: won (%s, %s)" % [r.won, r.over_reason])
 	ClarityKit.done(s)
+
+
+## The steps and lines: a step for each phase, labels short, each line fits the plate, names verbs of three playstyles and no power (R5: none names an Eye).
+static func _words(t) -> void:
+	var d := MaskDirector.new()
+	var steps := MissionSteps.steps("mask")
+	var phases := d.hint_phases()
+	var long := PackedStringArray()
+	for st: Dictionary in steps:
+		if String(st.t).length() > MissionSteps.MAX_LABEL:
+			long.append(String(st.t))
+	t.check(steps.size() == phases.size() and long.is_empty(), "a step for each of the %d phases, labels short (%s)" % [phases.size(), ", ".join(long)])
+	var named := PackedStringArray()
+	var wide := PackedStringArray()
+	var thin := PackedStringArray()
+	for ph in phases:
+		var line := MissionHints.line("mask", ph)
+		if line == "" or UiTheme.wrap(line, Hud.HINT_W, UiTheme.TEXT_S).size() > Hud.HINT_LINES:
+			wide.append("'%s'" % ph)
+		if MissionPlaystyles.in_text(line).size() < MissionPlaystyles.MIN_STYLES:
+			thin.append("'%s'" % ph)
+		for p: Dictionary in PowerBook.POWERS:
+			if line.to_lower().contains(String(p.name).to_lower()):
+				named.append(String(p.name))
+	for st: Dictionary in steps:
+		for p: Dictionary in PowerBook.POWERS:
+			if String(st.t).to_lower().contains(String(p.name).to_lower()):
+				named.append(String(p.name))
+	t.check(wide.is_empty() and thin.is_empty() and named.is_empty(), "every phase's line fits the plate, names three playstyles and no power (%s %s %s)" % [wide, thin, named])
+	t.check(MaskDirector.make_def().goal.length() > 0 and not MaskDirector.make_def().goal.to_lower().contains("watch"), "the goal is worded, and no Watch tell (R5)")
+	var fat := PackedStringArray()
+	for b: String in [MaskDirector.HELD_BANNER, MaskDirector.FEW_BANNER, MaskDirector.INNOCENT_BANNER, MaskDirector.SEEN_BANNER, MaskDirector.LEAVE_BANNER,
+			MaskDirector.REPORT_BANNER, MaskDirector.SHIELD_BANNER]:
+		if UiTheme.wrap(b, Hud.HINT_W, UiTheme.TEXT_S).size() > Hud.HINT_LINES:
+			fat.append(b)
+	t.check(fat.is_empty() and MaskDirector.HELD_BANNER == "THEY HAVE SEEN THAT - TRY ANOTHER SIGN" and MaskDirector.FEW_BANNER == "TOO FEW SAW IT",
+		"banners fit the plate (%s)" % ", ".join(fat))
+
+
+## Each why-not by a real cast, judged at the cast (before the log hears of it): the group has seen the kind; too few saw it; a different sign
+## could count; and the answer is the same whoever stands there (an Eye or not).
+static func _why_not(t) -> void:
+	var s := _world(0, 0, 0)
+	var d := _d(s)
+	var g := 0
+	var at: Vector2 = d.places[g] + Vector2.from_angle(1.545) * 1.6  # between two members: no one is struck
+	t.check(d.why_not("smite", at) == "", "a sign no group has seen: no banner")
+	Tier2Kit.cast(s, "smite", at)
+	Tier2Kit.walk(s, 2.0)
+	t.check(d.why_not("smite", at) == MaskDirector.HELD_BANNER, "each why_not fires for its case: a kind the group has seen (%s)" % d.why_not("smite", at))
+	t.check(d.why_not("scatter", at) == "", "a sign of another kind could count: no banner")
+	t.check(d.why_not("doom", at) == "" and d.why_not("smite", Vector2(-40.0, -40.0)) == "", "a kill and a cast that reaches nobody say nothing")
+	var stand := d.stands_of(1)[0]
+	var out := (stand - d.places[1]).normalized()
+	var lone: Vector2 = stand + out * 3.2
+	t.check(d.why_not("wisp", lone) == MaskDirector.FEW_BANNER, "one of a group in sight: TOO FEW SAW IT (%s)" % d.why_not("wisp", lone))
+	var first := d.why_not("smite", at) + "|" + d.why_not("wisp", lone)
+	ClarityKit.done(s)
+	# The same casts in a world whose roles sit in other slots (an Eye or a plain man stands where he stood): the same words.
+	var s2 := _world(0, 0, 3)
+	var d2 := _d(s2)
+	Tier2Kit.cast(s2, "smite", at)
+	Tier2Kit.walk(s2, 2.0)
+	t.check(first == d2.why_not("smite", at) + "|" + d2.why_not("wisp", lone) and d2.eyes[0] != null, "why_not at the same spot is the same whoever stands there")
+	ClarityKit.done(s2)
 
 
 static func _read_only(t) -> void:

@@ -94,3 +94,8 @@ func unmasked(p: Person) -> bool:
 			var c := candidates(g)
 			return c.size() == 1 and c[0] == p
 	return false
+
+
+## Group `g` has already reacted to a sign of `kind` (a read for the director's why-not words).
+func has_seen(group: int, kind: StringName) -> bool:
+	return group >= 0 and group < _kinds.size() and (_kinds[group] as Dictionary).has(kind)

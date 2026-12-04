@@ -5,9 +5,11 @@ extends RefCounted
 
 const STEPS := {
 	"mask": [
-		{"t": "Kill, lure or scare before dawn", "c": "n"},
+		{"t": "Test a group with two signs", "c": "n"},
+		{"t": "Stop the Eyes on the road", "ph": ["walk"], "c": "n"},
 	],
 }
 const LINES := {
-	"mask": "Kill, lure or scare before dawn.",
+	"mask": "Scare a group, then lure or burn before it. Who runs, then ignores it? An Eye: kill, lead or banish him unseen.",
+	"mask.walk": "They walk for the Temple. Kill, lure, lead or banish an Eye (red), or seal the door.",
 }

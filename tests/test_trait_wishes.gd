@@ -45,6 +45,7 @@ static func run(t) -> void:
 	_stable(t)
 	await _count(t)
 	await _long_night(t)
+	await _two_traits(t)
 
 
 static func _ids(defs: Array) -> Array:
@@ -448,4 +449,20 @@ static func _long_night(t) -> void:
 		for p in w.people():
 			kept = kept and m._director.reserved.has(p)
 	t.check(kept, "the steward is reserved on the new act's director")
+	await _free(t, m)
+
+
+## Festival Night then Bell Under Repair on one night (ruling R6): a goer is reserved the moment Festival has set up, so no goer is a worker.
+static func _two_traits(t) -> void:
+	var m := await _start(t, "bishop", _defs(["festival_night", "bell_repair"]))
+	var goers: Array = []
+	var workers: Array = []
+	for tr in m._descent.traits:
+		if tr is FestivalNightTrait:
+			goers = tr.goers
+		elif tr is BellRepairTrait:
+			workers = tr._workers
+	t.check(not goers.is_empty() and not workers.is_empty(), "the festival has %d goers and the bell %d workers" % [goers.size(), workers.size()])
+	var shared := workers.filter(func(p: Person) -> bool: return goers.has(p))
+	t.check(shared.is_empty(), "no festival goer is a bell worker (%d)" % shared.size())
 	await _free(t, m)

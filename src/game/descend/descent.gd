@@ -104,6 +104,7 @@ func reserve(rules: Rules, director: MissionDirector) -> void:
 	if not _traits_set:
 		# Once a night, after the wishes are heard and their people reserved, so every reserved person is known; each trait on its own RNG.
 		_traits_set = true
+		var lent: Array = []
 		for tr in traits:
 			var rng := RandomNumberGenerator.new()
 			rng.seed = wish_seed ^ TraitBook.SALT ^ hash(tr.def.id)
@@ -113,6 +114,14 @@ func reserve(rules: Rules, director: MissionDirector) -> void:
 				for p in tr.people():
 					if not director.reserved.has(p):
 						director.reserved.append(p)
+				# claimed() too, but only until the traits are set up: the festival's goers are not its people() (it reserves no one,
+				# step 1's ruling R13), yet no later trait may take them as its own.
+				for p in tr.claimed():
+					if not director.reserved.has(p):
+						director.reserved.append(p)
+						lent.append(p)
+		for p in lent:
+			director.reserved.erase(p)
 		hear_traits(rules.crowd(), rules.town(), rules.loadout)
 	if director != null:
 		_reserve_wishes(director)

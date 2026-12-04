@@ -1,16 +1,19 @@
 {
- "hash": "bfd050133b20e853",
- "updated": "2026-12-04T06:41:12+07:00",
+ "hash": "64f6078222b5e4f6",
+ "updated": "2026-12-04T13:27:56+07:00",
  "changes": {
-  "date": "<t:1796341272:f>",
-  "items": []
+  "date": "<t:1796365676:f>",
+  "items": [
+   "Done: The Warning: night-to-night variety",
+   "Started: House Life: show who is inside (Discord idea \"People in the house\")"
+  ]
  },
  "snapshot": {
   "project": {
    "version": "v0.12",
    "tag": "kak-sight-calm",
    "tests": 26424,
-   "updated": "2026-12-04"
+   "updated": "2026-12-03"
   },
   "tasks": {
    "ability-icons-pixellab": {
@@ -721,12 +724,12 @@
    },
    "house-life": {
     "title": "House Life: show who is inside (Discord idea \"People in the house\")",
-    "status": "done",
+    "status": "doing",
     "area": "Town",
-    "version": "staging 544d1b4b",
-    "needs_you": false,
-    "branch": "feat/staging",
-    "updated": "2026-12-04",
+    "version": "Develop-Main",
+    "needs_you": true,
+    "branch": "feat/house-life",
+    "updated": "2026-12-01",
     "order": 901
    },
    "kak-milestone-skill": {
@@ -2165,11 +2168,11 @@
    },
    "warning-variety": {
     "title": "The Warning: night-to-night variety",
-    "status": "doing",
+    "status": "done",
     "area": "Missions",
     "version": "v0.12",
-    "needs_you": "Play 'Play - The Warning (night variety).bat' a few nights. Q: Main Gate post varies only 1.3-2.3 u east - enough? Should the tour name where the bellkeeper starts?",
-    "branch": "feat/staging 47aedd08 (feat/warning-variety)",
+    "needs_you": "Play 'Play - The Warning (night variety).bat' a few nights.",
+    "branch": "feat/Develop-Main b0ee430b (promote 2026-12-04 06:28)",
     "updated": "2026-12-04",
     "order": 925
    },
@@ -2232,35 +2235,59 @@
   "branches": [
    {
     "name": "feat/tier2-mask",
-    "ahead": 14,
+    "ahead": 22,
     "behind": 35,
     "date": "2026-12-04",
-    "subject": "fix: MaskLedger.unmasked needs the suspect to have reacted in both tests",
-    "pushed": false
-   },
-   {
-    "name": "feat/tier2-feud",
-    "ahead": 13,
-    "behind": 35,
-    "date": "2026-12-04",
-    "subject": "feat: FeudLedger, the Feud's grudge rules (two kinds per district)",
+    "subject": "test: The Mask -- policy tuning (predicted smite aim, wonder before fear, flee-safe fear aims)",
     "pushed": false
    },
    {
     "name": "feat/tier2-trial",
-    "ahead": 13,
+    "ahead": 17,
     "behind": 35,
     "date": "2026-12-04",
-    "subject": "feat: TrialLedger, the Trial's conditions (two categories, two kinds)",
+    "subject": "feat: The Trial's steps, hints and why-not banners (verbs only)",
+    "pushed": false
+   },
+   {
+    "name": "feat/tier2-feud",
+    "ahead": 16,
+    "behind": 35,
+    "date": "2026-12-04",
+    "subject": "feat: The Feud's steps, hints and why-not banners (verbs only)",
     "pushed": false
    },
    {
     "name": "feat/tier2-usurper",
-    "ahead": 13,
+    "ahead": 16,
     "behind": 35,
     "date": "2026-12-04",
-    "subject": "feat: UsurperLedger, command and accusation (two kinds for two rivals)",
+    "subject": "test: The Usurper -- six god routes and one-power targets (no gate rows: a one-power run wins)",
     "pushed": false
+   },
+   {
+    "name": "feat/staging",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-04",
+    "subject": "feat: the Warning tour names where the bellkeeper starts on a drawn night (W-R22)",
+    "pushed": true
+   },
+   {
+    "name": "feat/warning-tour",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-04",
+    "subject": "feat: the Warning tour names where the bellkeeper starts on a drawn night (W-R22)",
+    "pushed": false
+   },
+   {
+    "name": "feat/house-life",
+    "ahead": 0,
+    "behind": 3,
+    "date": "2026-12-04",
+    "subject": "fix(house-life): hover outline strokes get explicit named widths (test_ui_scale)",
+    "pushed": true
    },
    {
     "name": "feat/wish-clarity",

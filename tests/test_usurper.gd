@@ -418,15 +418,23 @@ static func _panic_kind(t) -> void:
 	Tier2Kit.walk(s, 4.0)
 	t.check(d.ledger.accused() and d.ledger.accused_why() == &"same_hand", "a second sky act on the wardens does not free Oren (R3)")
 	ClarityKit.done(s)
-	# no panic behind the fall: it stays unnamed
+	# R23: any fall no sign names (a frenzy's death, no panic seen) takes the kind of the newest sign within 60 s
 	s = _world(3)
 	d = _d(s)
 	Tier2Kit.walk(s, 0.5)
-	_cast_at(s, "smite", d.vey)
-	Tier2Kit.walk(s, 3.0)
+	_cast_at(s, "slumber", (d.men[&"vey"] as Array)[0] as Person)
+	Tier2Kit.walk(s, 8.0)
 	d.crowd._field.kill(d.brask, &"fall")
 	Tier2Kit.walk(s, 4.0)
-	t.check(d.ledger.kind_of(&"brask") == &"unknown", "a fall with no panic before it is still unnamed (unknown)")
+	t.check(d.ledger.kind_of(&"brask") == &"trance", "R23: Brask's unnamed fall (no panic) after a Slumber 8 s before reads as trance")
+	ClarityKit.done(s)
+	# no sign in the last 60 s: it stays unnamed
+	s = _world(3)
+	d = _d(s)
+	Tier2Kit.walk(s, 0.5)
+	d.crowd._field.kill(d.brask, &"fall")
+	Tier2Kit.walk(s, 4.0)
+	t.check(d.ledger.kind_of(&"brask") == &"unknown", "a fall with no sign in the last 60 s is still unnamed (unknown)")
 	ClarityKit.done(s)
 
 

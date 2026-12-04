@@ -395,16 +395,16 @@ audit of those fallbacks (§10.1) and every ruling the build made (§10.2).
 **How it was made.** `tools/dev/trait_wish_audit.gd` (`-- --out=<file.tsv> [--city=aldermere|capital] [--only=<mission>] [--seeds=1,2,3]`)
 starts, on Aldermere, a board night of each of the 15 Tier 3-5 missions (`TierBook.MISSIONS[2..4]`) for every trait the mission's tags and
 the town allow (`TraitBook`'s own filters), every wish `WishBook.trait_options()` leaves that mission, and mission seeds 1, 2 and 3 (wish
-seed `Descent.seed_for(0, id)`, loadout heaven/tsunami/cinder/nova, the night's own look). The trait is forced, and so is its option list,
+seed `Descent.seed_for(night, id)`, night 0 only so far, loadout heaven/tsunami/cinder/nova, the night's own look). The trait is forced, and so is its option list,
 to the one wish under test, so a wish the town cannot give shows as a fallback and not as a neighbour's pick. A row is `heard` when that
 wish is among the night's wishes. 86 mission-trait pairs, 252 mission-trait-wish options, 756 nights.
 
-**Result: no first pick falls back, and no trait wish is heard nowhere.** 756 of 756 nights hear the wish that was forced; `notes` is empty on
+**Result, night 0 (the first night of a fresh god; a counted night redraws the ordinary wishes, which can hold people and houses a trait wish needs, so nights 1-4 are a separate sweep, `--nights=1,2,3,4`, not yet run: the heavy lock was held for over 45 minutes): no first pick falls back, and no trait wish is heard nowhere.** 756 of 756 nights hear the wish that was forced; `notes` is empty on
 every one (so the unheard-trait note of R11, Religious Night with no free cleric, never fired either). Every one of the 18 trait wishes is
-heard on Aldermere on every mission that offers it, so spec §2.1 (every trait wish grantable on Aldermere) holds with nothing to report to
+heard on Aldermere on night 0 on every mission that offers it, so spec §2.1 (every trait wish grantable on Aldermere) holds with nothing to report to
 the user and nothing tuned. The fallback chain (`absent` texts, R3's shadow skip, R11's note) is therefore proven by the unit tests in
 `tests/test_trait_wishes*.gd` (`_fallback`, `_shadow`, `_unheard`, `_fallback_night`), not by a town that needs it: on Aldermere it has
-never been needed.
+never been needed on night 0.
 
 **What the tags leave out (not fallbacks: the wish is never offered there).** A mission's `clashes` tags remove a trait wish before the
 pick, as the card and the night both read them:

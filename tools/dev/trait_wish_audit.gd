@@ -9,7 +9,7 @@ extends SceneTree
 ## Aldermere only (ruling R2): the Capital has no trait night today -- a non-Aldermere board night gets a Descent only on a God Night, and
 ## God Nights carry no traits (Mission.has_descent(), Mission._trait_defs()) -- so --city=capital writes no rows.
 ## Usage: godot --headless --path . -s res://tools/dev/trait_wish_audit.gd -- --out=<file.tsv> [--city=aldermere|capital]
-##        [--only=<mission id>] [--seeds=1,2,3]
+##        [--only=<mission id>] [--seeds=1,2,3] [--nights=0,1,2] [--shard=k/n] (night 0 by default: Descent.seed_for(night, id))
 
 const LOADOUT := ["heaven", "tsunami", "cinder", "nova"]
 const SHARE_SLACK := 0.02
@@ -35,6 +35,15 @@ func _run() -> void:
 		seeds.clear()
 		for s in Battlefield.arg_value(args, "--seeds").split(","):
 			seeds.append(int(s))
+	var nights: Array[int] = [0]
+	if Battlefield.arg_value(args, "--nights") != "":
+		nights.clear()
+		for n in Battlefield.arg_value(args, "--nights").split(","):
+			nights.append(int(n))
+	if city != "" and city != "aldermere" and city != "capital":
+		print("AUDIT unknown --city=%s (aldermere or capital)" % city)
+		quit(2)
+		return
 	if out == "":
 		print("AUDIT needs --out=<file.tsv>")
 		quit(2)
@@ -44,14 +53,16 @@ func _run() -> void:
 		print("AUDIT cannot write %s" % out)
 		quit(2)
 		return
-	f.store_line("city\tmission\ttrait\twish\tseed\tresult\tnote")
+	f.store_line("city\tmission\ttrait\twish\tnight\tseed\tresult\tnote")
 	if city == "capital":
 		print("AUDIT capital: no trait night today (Mission.has_descent(): a non-Aldermere board night has a Descent only on a God Night, and God Nights carry no traits) -- no rows")
 		f.close()
 		quit(0)
 		return
 	var cf := FileAccess.open(out.get_basename() + ".curfew.tsv", FileAccess.WRITE)
-	cf.store_line("mission\twish\tseed\theld\tleft\tshare\town\twalking\tpatrols\tbase_share\tbase_own\tbase_walking\tverdict")
+	cf.store_line("mission\tnight\twish\tseed\theld\tleft\tshare\town\twalking\tpatrols\tbase_share\tbase_own\tbase_walking\tverdict")
+	var shard := Battlefield.arg_value(args, "--shard").split("/")  # k/n: this run takes every n-th (mission, trait, wish)
+	var combo := 0
 	var rows := 0
 	var fell := 0
 	var curfew_breaks := 0
@@ -68,26 +79,31 @@ func _run() -> void:
 					continue
 				for wd in WishBook.trait_options(tr.id, tags):
 					known[wd.id] = true
-					for sd in seeds:
-						var m := await _start(id, tr, wd, sd)
-						var d: Descent = m._descent
-						var heard := false
-						for w in d.wishes:
-							heard = heard or w.def == wd
-						var note := "; ".join(PackedStringArray(d.notes))
-						if heard:
-							heard_somewhere[wd.id] = true
-						else:
-							fell += 1
-						if d.def.mission_tags != tags:
-							note += " [TAGS DIFFER %s vs %s]" % [d.def.mission_tags, tags]
-						f.store_line("aldermere\t%s\t%s\t%s\t%d\t%s\t%s" % [id, tr.id, wd.id, sd, "heard" if heard else "fallback", note])
-						rows += 1
-						if tr.id == "curfew":
-							var line := await _curfew_line(m, id, wd, sd)
-							cf.store_line(line.row)
-							curfew_breaks += 1 if line.verdict.begins_with("BREAK") else 0
-						await _free(m)
+					combo += 1
+					if shard.size() == 2 and (combo % int(shard[1])) != int(shard[0]):
+						continue
+					for night in nights:
+						for sd in seeds:
+							var one: Array[WishDef] = [wd]
+							var m := await _start(id, tr, one, sd, night)
+							var d: Descent = m._descent
+							var heard := false
+							for w in d.wishes:
+								heard = heard or w.def == wd
+							var note := "; ".join(PackedStringArray(d.notes))
+							if heard:
+								heard_somewhere[wd.id] = true
+							else:
+								fell += 1
+							if d.def.mission_tags != tags:
+								note += " [TAGS DIFFER %s vs %s]" % [d.def.mission_tags, tags]
+							f.store_line("aldermere\t%s\t%s\t%s\t%d\t%d\t%s\t%s" % [id, tr.id, wd.id, night, sd, "heard" if heard else "fallback", note])
+							rows += 1
+							if tr.id == "curfew":
+								var line := await _curfew_line(m, id, wd, sd, night)
+								cf.store_line(line.row)
+								curfew_breaks += 1 if line.verdict.begins_with("BREAK") else 0
+							await _free(m)
 				f.flush()
 				cf.flush()
 	var nowhere := []
@@ -102,19 +118,18 @@ func _run() -> void:
 	quit(0)
 
 
-## A board night of `id` with `tr` forced and `wd` its only wish, started on crowd seed `sd`.
-func _start(id: String, tr: TraitDef, wd: WishDef, sd: int) -> Mission:
+## Night number `night` of the board mission `id` (wish seed Descent.seed_for(night, id)) with `tr` forced and `wishes` its options, started on crowd seed `sd`.
+func _start(id: String, tr: TraitDef, wishes: Array[WishDef], sd: int, night: int) -> Mission:
 	City.use(&"aldermere")
 	var m: Mission = load("res://scenes/mission.tscn").instantiate()
 	m.autostart = false
 	m.mission_id = id
 	m.board = true
-	m.wish_seed = Descent.seed_for(0, id)
+	m.wish_seed = Descent.seed_for(night, id)
 	m.traits_mode = "none"
 	var defs: Array[TraitDef] = [tr]
 	m.forced_trait_defs = defs
-	var one: Array[WishDef] = [wd]
-	m.forced_trait_wishes = {tr.id: one}
+	m.forced_trait_wishes = {tr.id: wishes}
 	root.add_child(m)
 	if not m.is_prewarmed:
 		await m.prewarmed
@@ -129,11 +144,11 @@ func _free(m: Mission) -> void:
 
 ## The Curfew counts of `m` (spec §5.2) as the night's own tests read them: the share kept at home of the eligible, and the street beats
 ## walked by twice their own walkers. With the real wish heard, then the same night with the wish neutralised.
-func _curfew_line(m: Mission, id: String, wd: WishDef, sd: int) -> Dictionary:
+func _curfew_line(m: Mission, id: String, wd: WishDef, sd: int, night: int) -> Dictionary:
 	var real := _curfew_counts(m)
 	var tr := m._descent.traits[0]
 	var none: Array[WishDef] = [WishDef.make("no_wish", "", "sign", 0, NoWish).for_trait("curfew", &"devotion", "")]
-	var b := await _start_neutral(id, tr.def, none, sd)
+	var b := await _start(id, tr.def, none, sd, night)
 	var base := _curfew_counts(b)
 	await _free(b)
 	var ok := _holds(real)
@@ -143,27 +158,9 @@ func _curfew_line(m: Mission, id: String, wd: WishDef, sd: int) -> Dictionary:
 		verdict = "BREAK (the wish breaks a count the plain night keeps)"
 	elif not ok:
 		verdict = "short (the plain night short too)"
-	var row := "%s\t%s\t%d\t%d\t%d\t%.3f\t%d\t%d\t%d\t%.3f\t%d\t%d\t%s" % [id, wd.id, sd, real.held, real.left, real.share, real.own,
+	var row := "%s\t%d\t%s\t%d\t%d\t%d\t%.3f\t%d\t%d\t%d\t%.3f\t%d\t%d\t%s" % [id, night, wd.id, sd, real.held, real.left, real.share, real.own,
 		real.walking, real.patrols, base.share, base.own, base.walking, verdict]
 	return {"row": row, "verdict": verdict}
-
-
-func _start_neutral(id: String, tr: TraitDef, none: Array[WishDef], sd: int) -> Mission:
-	City.use(&"aldermere")
-	var m: Mission = load("res://scenes/mission.tscn").instantiate()
-	m.autostart = false
-	m.mission_id = id
-	m.board = true
-	m.wish_seed = Descent.seed_for(0, id)
-	m.traits_mode = "none"
-	var defs: Array[TraitDef] = [tr]
-	m.forced_trait_defs = defs
-	m.forced_trait_wishes = {tr.id: none}
-	root.add_child(m)
-	if not m.is_prewarmed:
-		await m.prewarmed
-	m.start(PackedStringArray(LOADOUT), sd)
-	return m
 
 
 ## Half the eligible are kept (within SHARE_SLACK, or nobody to keep) and the beats are walked by CURFEW_PATROL times their own, or the

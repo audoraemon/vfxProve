@@ -70,6 +70,9 @@ const DOOR_SHOW := 6.0
 const GRACE := 2.0
 ## How far back the sign of a frenzy is looked for (a maddened man breaks out some seconds after the cast: WitnessLog's S10).
 const FRENZY_WINDOW := 20.0
+## The user's ruling of 2026-12-04: a rival's fall caused by the town's panic counts as the kind of the cast that started it. A rival seen in flight
+## or panic whose fall no sign names is read as the newest sign logged within this many seconds before it (WitnessLog.events(), read at step time).
+const PANIC_WINDOW := 60.0
 ## Seconds between looks at the people; how near his stand one counts as standing there; how near a patrol point counts as reached.
 const TICK := 0.25
 const ARRIVE := 0.6
@@ -161,6 +164,8 @@ var _reseize_in := -1.0
 var _lost := {}
 ## Where each rival stood at the last look he was alive (a rival found freed has no body to read).
 var _last := {}
+## The rivals seen in flight or panic (their fall, if no sign names it, takes the kind of the sign that started the panic).
+var _panicked := {}
 
 
 static func make_def() -> MissionDef:
@@ -297,6 +302,8 @@ func _find_falls() -> void:
 		var p := v as Person
 		if p.is_alive():
 			_last[r] = p.ground_pos
+			if p.mind == Person.Mind.PANIC or p.mind == Person.Mind.FLEE:
+				_panicked[r] = true
 		if not p.is_alive():
 			_pending[r] = {"how": &"death", "at": p.ground_pos, "alibi": alibi_now(p.ground_pos), "t": _clock, "who": p}
 		elif not p.inside and (Walls.outside(p.ground_pos) or is_leaving(p)):
@@ -305,6 +312,8 @@ func _find_falls() -> void:
 			_pending[r] = {"how": &"unfit", "at": p.ground_pos, "alibi": true, "t": _clock, "who": p, "kind": &"plague"}
 		elif _disgraced_state(p) and _men_seeing(r) >= DISGRACE_SEEN:
 			var kind := _cause_kind(p, true)
+			if kind == &"" and _panicked.has(r):
+				kind = _panic_kind()
 			if kind != &"":
 				_pending[r] = {"how": &"disgrace", "at": p.ground_pos, "alibi": true, "t": _clock, "who": p, "kind": kind}
 
@@ -348,6 +357,16 @@ func _cause_kind(p: Person, wide := false) -> StringName:
 	return StringName(witness_log.cause_of(p, window).get("kind", &""))
 
 
+## The kind of the newest sign logged within PANIC_WINDOW: the cast that started the town's panic; &"" when there is none. Only reads.
+func _panic_kind() -> StringName:
+	var all := witness_log.events()
+	for i in range(all.size() - 1, -1, -1):
+		var e := all[i]
+		if _clock - float(e.time) <= PANIC_WINDOW and StringName(e.kind) != &"":
+			return StringName(e.kind)
+	return &""
+
+
 ## Each fall found waits for the log to name its cause (up to GRACE), then goes to the ledger. A death no sign claims is the &"unknown" kind
 ## (a fire, a fall): he is out all the same, and two unknowns are one hand.
 func _settle_falls() -> void:
@@ -359,6 +378,8 @@ func _settle_falls() -> void:
 			kind = _cause_kind(who as Person)
 		if kind == &"" and _clock - float(f.t) < GRACE:
 			continue
+		if kind == &"" and _panicked.has(r):
+			kind = _panic_kind()  # the town's panic over a sign: that sign's kind (the user, 2026-12-04)
 		if kind == &"":
 			kind = &"unknown"
 		_pending.erase(r)

@@ -21,6 +21,8 @@ static func run(t) -> void:
 	_cells(t)
 	_same_hand(t)
 	_same_hand_freed(t)
+	_panic_kind(t)
+	_warden_lost_unnamed(t)
 	_vey_first(t)
 	_brask_first(t)
 	_set_fight(t)
@@ -389,6 +391,56 @@ static func _same_hand_freed(t) -> void:
 	t.check(not d.ledger.accused(), "a same_hand accusation clears after an act of a third kind (Doom: death)")
 	Tier2Kit.walk(s, 1.0)
 	t.check(r.finished and r.won, "both rivals out and Oren free: the night is won")
+	ClarityKit.done(s)
+
+
+## The user's ruling of 2026-12-04 (the one-power win, ruin/tornado seed 2 layout 3): a rival's fall caused by the town's panic counts as the kind of
+## the cast that started the panic. A tornado kills Vey (sky, excused); the panic takes Brask, no sign names him: his fall is sky too, so both
+## rivals fell to one hand, and a second sky act on the wardens does not free Oren (R3). A fall with no panic behind it stays unnamed.
+static func _panic_kind(t) -> void:
+	var s := _world(3)
+	var d := _d(s)
+	Tier2Kit.walk(s, 0.5)
+	_cast_at(s, "smite", d.vey)
+	Tier2Kit.walk(s, 3.0)
+	t.check(d.ledger.kind_of(&"vey") == &"sky", "a sky bolt took Vey: sky (the tornado needs the full town; its kind is the same)")
+	d.brask.panic(d.brask.ground_pos + Vector2(2.0, 0.0), 10.0, &"", true, false, true)
+	Tier2Kit.walk(s, 1.0)
+	d.crowd._field.kill(d.brask, &"fall")
+	Tier2Kit.walk(s, 4.0)
+	t.check(d.ledger.kind_of(&"brask") == &"sky", "Brask's fall after the bolt's panic is read as sky (the cast that started it)")
+	t.check(d.ledger.accused() and d.ledger.accused_why() == &"same_hand", "...so it is one hand twice: Oren is accused, same_hand")
+	_march_spaced(s)
+	for w in d.wardens.duplicate():
+		if _alive(w):
+			_cast_at(s, "smite", w as Person)
+			Tier2Kit.run(s, 0.3)
+	Tier2Kit.walk(s, 4.0)
+	t.check(d.ledger.accused() and d.ledger.accused_why() == &"same_hand", "a second sky act on the wardens does not free Oren (R3)")
+	ClarityKit.done(s)
+	# no panic behind the fall: it stays unnamed
+	s = _world(3)
+	d = _d(s)
+	Tier2Kit.walk(s, 0.5)
+	_cast_at(s, "smite", d.vey)
+	Tier2Kit.walk(s, 3.0)
+	d.crowd._field.kill(d.brask, &"fall")
+	Tier2Kit.walk(s, 4.0)
+	t.check(d.ledger.kind_of(&"brask") == &"unknown", "a fall with no panic before it is still unnamed (unknown)")
+	ClarityKit.done(s)
+
+
+## The 4B review's check: a warden lost to a cause no sign names (a fall, no power) frees nobody from a same_hand accusation (the kind is &"": fails closed).
+static func _warden_lost_unnamed(t) -> void:
+	var s := _same_hand_world()
+	var d := _d(s)
+	_march_spaced(s)
+	for w in d.wardens.duplicate():
+		if _alive(w):
+			d.crowd._field.kill(w as Person, &"fall")
+	Tier2Kit.walk(s, 5.0)
+	t.check(d.ledger.accused() and d.ledger.accused_why() == &"same_hand", "both wardens lost to no sign: Oren is still accused (same_hand)")
+	t.check(not (s.rules as Rules).finished, "...and the night is not won")
 	ClarityKit.done(s)
 
 

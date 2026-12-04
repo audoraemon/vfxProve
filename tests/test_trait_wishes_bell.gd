@@ -25,6 +25,7 @@ static func _town(seed_n := 5) -> Dictionary:
 	var s := Kit.world(MissionBook.bell_ringers(), MissionDirector.new())
 	var crowd: Crowd = s.crowd
 	crowd.bell.climb *= BellRepairTrait.BELL_CLIMB
+	crowd.profile.bell_climb *= BellRepairTrait.BELL_CLIMB
 	var tr := BellRepairTrait.new()
 	crowd.traits = [tr]
 	var r := RandomNumberGenerator.new()
@@ -91,6 +92,8 @@ static func _scaffold(t) -> void:
 	tower.hp -= 1.0
 	t.check(wish.check(w.s.rules) == Objective.Status.DONE, "one point of damage to the tower grants it")
 	t.near(crowd.bell.climb, 8.0, 0.0001, "the climb is the town's own again: 8 s on Prepared")
+	crowd.bell.restore(crowd.bell.keeper)
+	t.near(crowd.bell.climb, 8.0, 0.0001, "and restore() keeps it 8 s (the profile's x3 went too)")
 	t.check(tr.scaffold_down and tr.hide_scaffold_tag and not on.is_alive(), "the worker at his spot died in the fall")
 	t.check(is_instance_valid(off) and off.is_alive() and not off.watch_far and off.watch_sight == 0.0,
 		"the worker far from his spot lives, his far watch ended")

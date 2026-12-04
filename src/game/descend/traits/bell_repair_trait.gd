@@ -135,7 +135,7 @@ func _tend() -> void:
 
 ## A climb that has gone on `seconds` counts once it is BELL_LATE past the climb it would have been.
 func _check(seconds: float) -> void:
-	if not _counted and seconds >= _base + BELL_LATE:
+	if not _counted and not scaffold_down and seconds >= _base + BELL_LATE:
 		_counted = true
 		gain += 1
 
@@ -174,7 +174,9 @@ func drop_scaffold() -> void:
 	scaffold_down = true
 	hide_scaffold_tag = true
 	if _bell != null:
-		_bell.climb = _base
+		_bell.climb /= BELL_CLIMB  # (a stand-in keeper's own slowdown stays)
+	if _crowd.profile != null:
+		_crowd.profile.bell_climb /= BELL_CLIMB  # BellNetwork.restore() rebuilds the climb from the profile
 	for v: Variant in _workers.duplicate():
 		if not is_instance_valid(v):
 			continue

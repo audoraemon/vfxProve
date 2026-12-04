@@ -46,6 +46,7 @@ static func run(t) -> void:
 	await _count(t)
 	await _long_night(t)
 	await _two_traits(t)
+	_capital(t)
 
 
 static func _ids(defs: Array) -> Array:
@@ -466,3 +467,16 @@ static func _two_traits(t) -> void:
 	var shared := workers.filter(func(p: Person) -> bool: return goers.has(p))
 	t.check(shared.is_empty(), "no festival goer is a bell worker (%d)" % shared.size())
 	await _free(t, m)
+
+
+## The Capital has no trait night today (ruling R2): a board night outside Aldermere has a Descent only on a God Night, and a God Night
+## carries no traits (Mission.has_descent(), Mission._trait_defs()), so no trait wish is heard there. Pinned so a later change that gives
+## the Capital a Descent on an ordinary board night reaches the audit (tools/dev/trait_wish_audit.gd).
+static func _capital(t) -> void:
+	for tier in [3, 4, 5]:
+		for id in TierBook.missions(tier):
+			var def := MissionBook.in_city(TierBook.board(id), &"capital")
+			t.check(def.city == &"capital", "%s is played in the Capital" % id)
+			t.check(not Mission.has_descent(def, true), "%s: the Capital's ordinary board night has no Descent, so no trait wish" % id)
+			t.check(Mission.has_descent(def, true, true) == City.by_id(&"capital").wishes(),
+				"%s: only a God Night there has one, and only when the Capital hears wishes" % id)

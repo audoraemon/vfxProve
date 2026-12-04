@@ -1,10 +1,10 @@
 {
- "hash": "db1ad6bd72818b94",
- "updated": "2026-12-05T00:31:31+07:00",
+ "hash": "833f15288edaeeb0",
+ "updated": "2026-12-05T02:11:47+07:00",
  "changes": {
-  "date": "<t:1796405491:f>",
+  "date": "<t:1796411507:f>",
   "items": [
-   "New: Wish rework (GDD P0 Wishes) (in progress)"
+   "New: Tier 2 plan 2: The Feud -- six god routes, gate rows, launcher (in progress)"
   ]
  },
  "snapshot": {
@@ -12,7 +12,7 @@
    "version": "v0.12",
    "tag": "kak-sight-calm",
    "tests": 26424,
-   "updated": "2026-12-04"
+   "updated": "2026-12-05"
   },
   "tasks": {
    "ability-icons-pixellab": {
@@ -1395,6 +1395,15 @@
     "updated": "2026-10-03",
     "order": 19
    },
+   "t2p2-feud-gate": {
+    "title": "Tier 2 plan 2: The Feud -- six god routes, gate rows, launcher",
+    "status": "doing",
+    "area": "Design",
+    "needs_you": false,
+    "branch": "feat/tier2-feud",
+    "updated": "2026-12-05",
+    "order": 0
+   },
    "tag-on-person": {
     "title": "Map tags sit on their person; wheel zoom keeps the centre",
     "status": "done",
@@ -2199,8 +2208,8 @@
     "status": "doing",
     "area": "Missions",
     "version": "v0.12",
-    "needs_you": "Approve the wish rework design (scope + 3 decisions)",
-    "branch": "design (builds on trait wishes once on staging)",
+    "needs_you": "Review spec; answer WR-Q1..Q14 (recommendations given)",
+    "branch": "feat/wish-rework ad620a53 (spec + plan; on trait wishes)",
     "updated": "2026-12-05",
     "order": 930
    },
@@ -2252,27 +2261,43 @@
   },
   "branches": [
    {
-    "name": "ci/feat-trait-wishes",
-    "ahead": 24,
-    "behind": 1,
-    "date": "2026-12-05",
-    "subject": "refs: civ_traits_bell_repair_exodus_play_1 moves with the carter fix",
-    "pushed": true
-   },
-   {
     "name": "feat/trait-wishes",
-    "ahead": 24,
-    "behind": 1,
+    "ahead": 26,
+    "behind": 0,
     "date": "2026-12-05",
     "subject": "refs: civ_traits_bell_repair_exodus_play_1 moves with the carter fix",
     "pushed": false
    },
    {
-    "name": "feat/tier2-usurper",
-    "ahead": 19,
+    "name": "feat/wish-rework",
+    "ahead": 26,
+    "behind": 1,
+    "date": "2026-12-05",
+    "subject": "docs: wish rework spec approved (WR-Q1..Q14 accepted); landing via ci.sh + stage.sh",
+    "pushed": false
+   },
+   {
+    "name": "feat/tier2-trial",
+    "ahead": 20,
     "behind": 37,
     "date": "2026-12-05",
-    "subject": "test: The Usurper -- policies under R23 (Death and Decree sequence their kills, Veil leaves Slumber to the day, wardens freed late)",
+    "subject": "fix: The Trial -- Dominion whispers stop before the crowd is worked, so its scatter is named MADNESS",
+    "pushed": false
+   },
+   {
+    "name": "feat/tier2-usurper",
+    "ahead": 20,
+    "behind": 37,
+    "date": "2026-12-05",
+    "subject": "test: The Usurper -- Passage frees Oren with Hellspark clear of him (night layout 2)",
+    "pushed": false
+   },
+   {
+    "name": "feat/tier2-feud",
+    "ahead": 18,
+    "behind": 37,
+    "date": "2026-12-05",
+    "subject": "fix: The Feud's Passage policy -- the Hound Gate only as a last resort, aimed among the patrol; Hellspark retries",
     "pushed": false
    },
    {
@@ -2282,38 +2307,6 @@
     "date": "2026-12-04",
     "subject": "test: The Mask -- six god routes, gate rows, play launcher",
     "pushed": false
-   },
-   {
-    "name": "feat/tier2-trial",
-    "ahead": 19,
-    "behind": 37,
-    "date": "2026-12-04",
-    "subject": "fix: The Trial -- the carpenters gate the platform (R24); Death, Decree and Dominion route through them",
-    "pushed": false
-   },
-   {
-    "name": "feat/tier2-feud",
-    "ahead": 17,
-    "behind": 37,
-    "date": "2026-12-04",
-    "subject": "test: The Feud -- six god routes, gate rows, destruction proof",
-    "pushed": false
-   },
-   {
-    "name": "feat/house-life",
-    "ahead": 1,
-    "behind": 0,
-    "date": "2026-12-04",
-    "subject": "feat(house-life): dead and fled doors read at night: moonlit frame, moonlit floor through a fled door",
-    "pushed": true
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 1,
-    "behind": 0,
-    "date": "2026-12-04",
-    "subject": "feat(house-life): dead and fled doors read at night: moonlit frame, moonlit floor through a fled door",
-    "pushed": true
    },
    {
     "name": "feat/wish-clarity",

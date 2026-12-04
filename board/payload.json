@@ -7,26 +7,36 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**14** in progress · **30** to do · **202** done\n**13** active branches besides Develop-Main\n\n**Since the last update** (<t:1796405491:f>)\n• New: Wish rework (GDD P0 Wishes) (in progress)",
+     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**15** in progress · **30** to do · **202** done\n**11** active branches besides Develop-Main\n\n**Since the last update** (<t:1796411507:f>)\n• New: Tier 2 plan 2: The Feud -- six god routes, gate rows, launcher (in progress)",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-05T00:31:31+07:00"
-    },
-    {
-     "title": "ci/feat-trait-wishes",
-     "description": "24 commits not in Develop-Main · last commit today\n> refs: civ_traits_bell_repair_exodus_play_1 moves with the carter fix\n\n_No Ledger task points at this branch._",
-     "color": 5016537
+     "timestamp": "2026-12-05T02:11:47+07:00"
     },
     {
      "title": "feat/trait-wishes",
-     "description": "24 commits not in Develop-Main · last commit today · local only\n> refs: civ_traits_bell_repair_exodus_play_1 moves with the carter fix\n\n**In progress** (1)\n• Civilization Traits steps 2-6: trait wishes, mid-night windows, past nights shape traits, Foresight upgrade,…",
+     "description": "26 commits not in Develop-Main · last commit today · local only\n> refs: civ_traits_bell_repair_exodus_play_1 moves with the carter fix\n\n**In progress** (1)\n• Civilization Traits steps 2-6: trait wishes, mid-night windows, past nights shape traits, Foresight upgrade,…",
+     "color": 5016537
+    },
+    {
+     "title": "feat/wish-rework",
+     "description": "26 commits not in Develop-Main · last commit today · local only\n> docs: wish rework spec approved (WR-Q1..Q14 accepted); landing via ci.sh + stage.sh\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "feat/tier2-trial",
+     "description": "20 commits not in Develop-Main · last commit today · local only\n> fix: The Trial -- Dominion whispers stop before the crowd is worked, so its scatter is named MADNESS\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/tier2-usurper",
-     "description": "19 commits not in Develop-Main · last commit today · local only\n> test: The Usurper -- policies under R23 (Death and Decree sequence their kills, Veil leaves Slumber to the day, wardens freed late)\n\n_No Ledger task points at this branch._",
+     "description": "20 commits not in Develop-Main · last commit today · local only\n> test: The Usurper -- Passage frees Oren with Hellspark clear of him (night layout 2)\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "feat/tier2-feud",
+     "description": "18 commits not in Develop-Main · last commit today · local only\n> fix: The Feud's Passage policy -- the Hound Gate only as a last resort, aimed among the patrol; Hellspark retries\n\n**In progress** (1)\n• Tier 2 plan 2: The Feud -- six god routes, gate rows, launcher",
      "color": 5016537
     },
     {
@@ -35,37 +45,10 @@
      "color": 5016537
     },
     {
-     "title": "feat/tier2-trial",
-     "description": "19 commits not in Develop-Main · last commit yesterday · local only\n> fix: The Trial -- the carpenters gate the platform (R24); Death, Decree and Dominion route through them\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
-    {
-     "title": "feat/tier2-feud",
-     "description": "17 commits not in Develop-Main · last commit yesterday · local only\n> test: The Feud -- six god routes, gate rows, destruction proof\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
-    {
-     "title": "feat/house-life",
-     "description": "1 commit not in Develop-Main · last commit yesterday\n> feat(house-life): dead and fled doors read at night: moonlit frame, moonlit floor through a fled door\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
-    {
-     "title": "feat/staging",
-     "description": "1 commit not in Develop-Main · last commit yesterday\n> feat(house-life): dead and fled doors read at night: moonlit frame, moonlit floor through a fled door\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
-    {
      "title": "feat/wish-clarity",
      "description": "3 commits not in Develop-Main · last commit 8 days ago · local only\n> test: re-record the 70 references the fair-life merge moves on the Veil landing\n\n_No Ledger task points at this branch._",
      "color": 7041664
-    }
-   ]
-  },
-  {
-   "allowed_mentions": {
-    "parse": []
-   },
-   "embeds": [
+    },
     {
      "title": "feat/god-progression",
      "description": "merged into Develop-Main · last commit 18 days ago\n> test: the walker also credits Borrowed Life's kills\n\n**To do** (5)\n• First Prayers x Passage and x Decree idle over the bar — **needs you**\n• Play the new Tier 1 routes by hand — **needs you**\n• Short Tier 1 wins reported: are these too quick? — **needs you**\n• Capital per-type Tier 1 rows: 22 of 30 pass — **needs you**\n• Level tables, batch 1: five levels and the level-5 twist — **needs you**",
@@ -75,7 +58,14 @@
      "title": "god/dominion-t3-old",
      "description": "2 commits not in Develop-Main · last commit 29 days ago · local only\n> feat: Dominion's Tier 3 -- Clear Mind and Saint or Sinner\n\n_No Ledger task points at this branch._",
      "color": 7041664
-    },
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
     {
      "title": "fix/evac-recalm",
      "description": "1 commit not in Develop-Main · last commit 57 days ago · local only\n> fix: citizens who drop back to calm during an evacuation flee again\n\n**In progress** (1)\n• Fix: citizens who drop back to calm during an evacuation flee again — **needs you** _(quiet since 10-09)_",

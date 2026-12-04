@@ -36,7 +36,7 @@ const FREE_KEYS := {
 	"ruin": [["ember", 0.0], ["smite", 1.4], ["scatter", 0.0]],
 	"death": [["deathmark", 0.0], ["pestilence", 0.0]],
 	"veil": [["slumber", 1.5], ["doom", 0.8], ["blight", 0.0]],
-	"passage": [["hellspark", 1.8], ["houndgate", 0.0]],
+	"passage": [["hellspark", 1.5, 0.8]],
 	"decree": [["redefine", 0.0], ["breath", 1.0]],
 	"dominion": [["madness", 0.0], ["wisp", 0.0], ["whisper", 0.0]],
 }
@@ -53,6 +53,8 @@ const SEQUENCE_WAIT := 25.0
 const FREE_AT := 22.0
 ## How far Oren must be from a blow's aim, besides its radius, for the policy to cast it.
 const OREN_ROOM := 1.0
+## ...and for a blow aimed past the warden, which Oren is walked clear of by the offset itself.
+const OFFSET_ROOM := 0.6
 ## A rival cast on is left this many seconds to fall before another cast is made on him.
 const SETTLE := 4.0
 ## How long the fall of a rival just cast on is awaited before a natural kill is cast on the other.
@@ -157,9 +159,16 @@ static func _free_oren(bc, ctx: Dictionary, type: String, d: UsurperDirector) ->
 		for w in d.wardens:
 			if not MissionDirector._alive(w) or w.inside:
 				continue
-			if d.oren.ground_pos.distance_to(w.ground_pos) <= float(row[1]) + OREN_ROOM:
+			# A mouth that burns round its aim (a row with an offset) is opened on the far side of the warden from Oren, a step off him.
+			var aim: Vector2 = w.ground_pos
+			var room := OREN_ROOM
+			if row.size() > 2:
+				var away := w.ground_pos - d.oren.ground_pos
+				aim += (away.normalized() if away.length() > 0.05 else Vector2.RIGHT) * float(row[2])
+				room = OFFSET_ROOM
+			if d.oren.ground_pos.distance_to(aim) <= float(row[1]) + room:
 				continue
-			if _cast(ctx, key, w.ground_pos):
+			if _cast(ctx, key, aim):
 				return "%s on a warden (frees Oren: %s)" % [key, kind]
 	return ""
 
@@ -333,5 +342,11 @@ static func state(_bc, ctx: Dictionary) -> String:
 				var p := v as Person
 				dbg += " %s[%s ill=%.0f home=%s in=%s hp=%s men=%d seen=%d]" % [r, Person.Mind.keys()[p.mind], p.ill_left(), p.home_sick, p.inside,
 					p.burning(), _men(d, r).size(), _seeing(d, r)]
+		if MissionDirector._alive(d.oren):
+			var ws := PackedStringArray()
+			for w in d.wardens:
+				if MissionDirector._alive(w):
+					ws.append("%.1f" % w.ground_pos.distance_to(d.oren.ground_pos))
+			dbg += " wardens_from_oren=[%s]" % ",".join(ws)
 		dbg += " oren_seen=%d(soldiers %d)" % [_oren_seen(ctx, d, false), _oren_seen(ctx, d, true)] if MissionDirector._alive(d.oren) else ""
 	return "out=%s accused=%s march=%s layout=%d%s%s" % [",".join(kinds), why, march, int(d.report().layout), casts, dbg]

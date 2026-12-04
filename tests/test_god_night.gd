@@ -1,5 +1,6 @@
 extends RefCounted
-## God P1 Task 5 (spec §9.1, §8, §7): an Endless Night night -- the seeded draw with no repeat, the god's def (slots, Might, pool, clock),
+## God P1 Task 5 (spec §9.1, §8, §7): an Endless Night night -- the seeded draw with no repeat (since 2026-12-04 the shuffle bag: every
+## tier mission once before any repeats, the user's mission rotation), the god's def (slots, Might, pool, clock),
 ## Divine Power and Faith banked, the lost and forfeited nights, and Mission's hooks.
 
 
@@ -8,6 +9,14 @@ static func run(t) -> void:
 	_draw_no_repeat(t)
 	_draw_seeded(t)
 	_draw_tier(t)
+	_bag_first_round(t)
+	_bag_rounds(t)
+	_bag_seeded(t)
+	_bag_hunt(t)
+	_bag_town(t)
+	_bag_tier_change(t)
+	_bag_file(t)
+	_bag_old_file(t)
 	_def(t)
 	_def_empty(t)
 	_def_acts(t)
@@ -89,6 +98,205 @@ static func _draw_tier(t) -> void:
 	s.tier = 2
 	var id := GodNight.draw(s)
 	t.check(TierBook.missions(2).has(id), "a tier 2 god draws a tier 2 mission (%s)" % id)
+
+
+## Plays the slot's drawn night and banks it as a lost one (the Notice put back to 0 so no Hunt comes); returns the id drawn.
+static func _play(s: GodSlot) -> String:
+	var id := GodNight.draw(s)
+	GodNight.bank(s, id, PackedStringArray(), _outcome(false, 0, 0))
+	s.notice = 0
+	return id
+
+
+## The mission rotation (the user, 2026-12-04, "experience all missions first"): a fresh god at any tier meets every mission of that tier
+## exactly once in its first five nights.
+static func _bag_first_round(t) -> void:
+	var bad := []
+	for tier in range(1, 6):
+		for sd in range(1, 21):
+			var s := _slot("ruin", sd)
+			s.tier = tier
+			var seen := {}
+			for i in TierBook.missions(tier).size():
+				seen[_play(s)] = true
+			var want := TierBook.missions(tier)
+			var ok := seen.size() == want.size()
+			for id in want:
+				ok = ok and seen.has(id)
+			if not ok:
+				bad.append([tier, sd, seen.keys()])
+	t.check(bad.is_empty(), "tiers 1-5, seeds 1-20: the first five nights are the tier's five missions, once each (%s)" % [bad])
+
+
+## Round after round: never the same mission twice in a row (a new round never opens with the one that closed the last), every round is the
+## whole tier once, and the rounds are shuffled anew (not one order repeated).
+static func _bag_rounds(t) -> void:
+	var repeats := 0
+	var bad_rounds := 0
+	var reshuffled := 0
+	for sd in range(1, 41):
+		var s := _slot("ruin", sd)
+		var last := ""
+		var orders := {}
+		for r in 4:
+			var order := PackedStringArray()
+			for i in 5:
+				var id := _play(s)
+				if id == last:
+					repeats += 1
+				last = id
+				order.append(id)
+			var sorted := order.duplicate()
+			sorted.sort()
+			var want := TierBook.missions(1)
+			want.sort()
+			if sorted != want:
+				bad_rounds += 1
+			orders[",".join(order)] = true
+		if orders.size() > 1:
+			reshuffled += 1
+	t.check(repeats == 0, "four rounds for seeds 1-40: no night repeats the one before (%d repeats)" % repeats)
+	t.check(bad_rounds == 0, "every round of five is the tier's five missions (%d bad rounds)" % bad_rounds)
+	t.check(reshuffled == 40, "each god's rounds are shuffled anew (%d of 40)" % reshuffled)
+
+
+## The same slot draws the same night until one counts (quit from Prepare and return); the bag's state alone decides, not the draw.
+static func _bag_seeded(t) -> void:
+	var s := _slot("ruin", 12)
+	_play(s)
+	_play(s)
+	var twin := _slot("ruin", 12)
+	_play(twin)
+	_play(twin)
+	var a := GodNight.draw(s)
+	t.check(a == GodNight.draw(s) and a == GodNight.draw(twin) and s.bag_played == twin.bag_played,
+		"two draws and a twin god agree (%s, %s)" % [a, GodNight.draw(twin)])
+	t.check(s.bag_played.size() == 2 and not s.bag_played.has(a), "drawing takes nothing from the bag (%s)" % [s.bag_played])
+	var other := _slot("ruin", 13)
+	var runs := PackedStringArray()
+	for g: GodSlot in [_slot("ruin", 12), other]:
+		var run := ""
+		for i in 5:
+			run += _play(g) + ","
+		runs.append(run)
+	t.check(runs[0] != runs[1], "two seeds shuffle differently (%s | %s)" % [runs[0], runs[1]])
+
+
+## The Hunt interrupts the bag without taking from it; the night after it is the bag's next, and not the mission played before the Hunt.
+static func _bag_hunt(t) -> void:
+	var bad := []
+	for sd in range(1, 31):
+		var s := _slot("ruin", sd)
+		for i in sd % 5 + 1:  # 1..5 nights: the fifth closes the round, so the Hunt falls at a round's end too
+			_play(s)
+		var played := s.bag_played.duplicate()
+		var round_was := s.bag_round
+		var before := s.last_mission
+		s.notice = GodSlot.NOTICE_MAX
+		var hunt := GodNight.draw(s)
+		GodNight.bank(s, hunt, PackedStringArray(), _outcome(true, 0, 0))
+		var next := GodNight.draw(s)
+		if not GodNight.is_hunt(hunt) or s.bag_played != played or s.bag_round != round_was or s.before_hunt != before \
+				or next == before or not s.bag_left().has(next):
+			bad.append([sd, hunt, next, before, s.bag_played])
+	t.check(bad.is_empty(), "seeds 1-30: the Hunt takes nothing from the bag and the next night is the bag's, not the one before the Hunt (%s)" % [bad])
+	# Only the mission before the Hunt is left in the bag: the bag wins (no other mission is in this round).
+	var s := _slot("ruin", 5)
+	var all := TierBook.missions(1)
+	s.bag_tier = 1
+	s.bag_played = PackedStringArray([all[0], all[1], all[2], all[3]])
+	s.before_hunt = all[4]
+	s.last_mission = String(GodNight.HUNTS[0].id)
+	t.check(GodNight.draw(s) == all[4], "the last of the bag is drawn even when it was played before the Hunt (%s)" % GodNight.draw(s))
+
+
+## A town that does not host the bag's next passes it over: it stays in the bag for a night elsewhere. A town that hosts none of what is
+## left draws another hostable mission (not the last) and leaves the bag as it is; a town that hosts nothing draws "".
+static func _bag_town(t) -> void:
+	var s := _slot("ruin", 8)
+	var first := GodNight.draw(s)
+	var skip := func(id: String) -> bool: return id != first
+	var here := GodNight.draw_hosted(s, skip)
+	t.check(here != first and here != "" and s.bag_left().has(here), "a town without %s draws the bag's next it hosts (%s)" % [first, here])
+	GodNight.bank(s, here, PackedStringArray(), _outcome(false, 0, 0))
+	s.notice = 0
+	t.check(s.bag_left().has(first) and GodNight.draw(s) == first, "the passed-over %s stays in the bag and comes in a town that hosts it" % first)
+	_play(s)
+	var only := s.bag_left()
+	var none_left := func(id: String) -> bool: return not only.has(id)
+	var fallback := GodNight.draw_hosted(s, none_left)
+	t.check(fallback != "" and not only.has(fallback) and fallback != s.last_mission,
+		"a town hosting none of the bag draws another hostable mission, not the last (%s)" % fallback)
+	var left_before := s.bag_left()
+	GodNight.bank(s, fallback, PackedStringArray(), _outcome(false, 0, 0))
+	s.notice = 0
+	t.check(s.bag_left() == left_before, "and that night leaves the bag as it was (%s)" % [s.bag_left()])
+	t.check(GodNight.draw_hosted(s, func(_id: String) -> bool: return false) == "", "a town hosting nothing draws \"\"")
+
+
+## A god that rises a tier starts that tier's bag: every mission of the new tier is in it, and the old tier's round is gone.
+static func _bag_tier_change(t) -> void:
+	var s := _slot("ruin", 4)
+	_play(s)
+	_play(s)
+	s.tier = 2
+	var left := s.bag_left()
+	left.sort()
+	var want := TierBook.missions(2)
+	want.sort()
+	t.check(left == want, "at tier 2 the bag holds the five Tier 2 missions (%s)" % [left])
+	var seen := {}
+	for i in 5:
+		seen[_play(s)] = true
+	t.check(seen.size() == 5 and s.bag_tier == 2 and s.bag_round == 1 and s.bag_played.is_empty(),
+		"and its first five nights are those five, once each (%s; round %d)" % [seen.keys(), s.bag_round])
+
+
+## The bag is saved with the god and read back; the read god draws what the god drew.
+static func _bag_file(t) -> void:
+	var file := "user://test_god_night_bag.cfg"
+	var s := _slot("ruin", 21)
+	for i in 7:
+		_play(s)
+	s.write(file)
+	var back := GodSlot.read(file)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
+	t.check(back != null and back.bag_tier == 1 and back.bag_round == 1 and back.bag_played == s.bag_played and s.bag_played.size() == 2,
+		"the bag round-trips (tier %d, round %d, %s)" % [back.bag_tier, back.bag_round, back.bag_played] if back != null else "no slot")
+	t.check(back != null and GodNight.draw(back) == GodNight.draw(s), "and the read god draws the same night")
+
+
+## A file from before the rotation (no bag keys) reads as a fresh bag: the whole tier, and its first draw is not the last mission. Unknown
+## or other-tier ids in a bag are dropped.
+static func _bag_old_file(t) -> void:
+	var file := "user://test_god_night_bag_old.cfg"
+	var cfg := ConfigFile.new()
+	cfg.set_value(GodSlot.SECTION, "type", "ruin")
+	cfg.set_value(GodSlot.SECTION, "seed", 33)
+	cfg.set_value(GodSlot.SECTION, "night", 9)
+	cfg.set_value(GodSlot.SECTION, "last_mission", "lost_lamb")
+	cfg.save(file)
+	var old := GodSlot.read(file)
+	t.check(old != null and old.bag_tier == 0 and old.bag_played.is_empty() and old.bag_left().size() == TierBook.missions(1).size(),
+		"an old file reads a fresh bag of the whole tier")
+	var ok := true
+	for sd in range(1, 31):
+		old.seed = sd
+		ok = ok and GodNight.draw(old) != "lost_lamb"
+	t.check(ok, "and its first draw is never the last mission played (seeds 1-30)")
+	var seen := {}
+	old.seed = 33
+	for i in 5:
+		seen[_play(old)] = true
+	t.check(seen.size() == 5, "then the five Tier 1 missions come once each (%s)" % [seen.keys()])
+	cfg.set_value(GodSlot.SECTION, "bag_tier", 1)
+	cfg.set_value(GodSlot.SECTION, "bag_round", 2)
+	cfg.set_value(GodSlot.SECTION, "bag_played", PackedStringArray(["warning", "bishop", "no_such", "warning"]))
+	cfg.save(file)
+	var junk := GodSlot.read(file)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
+	t.check(junk != null and junk.bag_round == 2 and junk.bag_played == PackedStringArray(["warning"]),
+		"other-tier, unknown and repeated ids are dropped (%s)" % [junk.bag_played if junk != null else "no slot"])
 
 
 static func _def(t) -> void:

@@ -26,18 +26,26 @@ static func _roll(t) -> void:
 	var day := 0
 	var night := 0
 	var differ := false
-	for n in 200:
-		var l := GodNight.look_for(_slot(n), "warning")
+	for n in 2000:
+		var l := GodNight.look_for(_slot(1, n), "warning")
 		if l == Town.Look.NIGHT:
 			night += 1
 		elif l == Town.Look.DAY:
 			day += 1
-		differ = differ or l != GodNight.look_for(_slot(n), "festival")
-	t.check(day + night == 200 and day > 70 and night > 70, "both looks occur, about even (day %d, night %d of 200)" % [day, night])
+		differ = differ or l != GodNight.look_for(_slot(1, n), "festival")
+	var share := float(day) / 2000.0
+	t.check(day + night == 2000 and share >= 0.32 and share <= 0.38,
+		"Night by default (the user, 2026-12-04): DAY about DAY_CHANCE 0.35 of 2000 seeds (day %d, night %d, %.3f)" % [day, night, share])
+	t.check(is_equal_approx(GodNight.DAY_CHANCE, 0.35), "GodNight.DAY_CHANCE is 0.35 (%.2f)" % GodNight.DAY_CHANCE)
+	var by_night := 0
+	for n in 2000:
+		if GodNight.look_for(_slot(n), "warning") == Town.Look.DAY:
+			by_night += 1
+	t.check(by_night >= 640 and by_night <= 760, "and over 2000 nights of one god (%d DAY)" % by_night)
 	t.check(differ, "two missions on the same night can differ")
 	var omens_day := true
-	for n in 50:
-		omens_day = omens_day and GodNight.look_for(_slot(n), MissionBook.THREE_OMENS) == Town.Look.DAY
+	for n in 500:
+		omens_day = omens_day and GodNight.look_for(_slot(n, n * 7 + 1), MissionBook.THREE_OMENS) == Town.Look.DAY
 	t.check(omens_day, "The Three Omens always plays by day (MissionBook.DAY_ONLY, S24)")
 
 

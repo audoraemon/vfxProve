@@ -84,6 +84,9 @@ static func _round_trip(t) -> void:
 	s.bests = {"warning": {"cleared": true, "fastest": 143.5, "most_wishes": 2}}
 	s.carried = {"noleave": 5, "breath": 2}
 	s.loadout = PackedStringArray(["noleave", "redefine"])
+	s.bag_tier = 2
+	s.bag_round = 3
+	s.bag_played = PackedStringArray(["informer", "miras_house"])
 	var file := _file("round")
 	t.check(s.write(file) == OK, "write() saves")
 	var r := GodSlot.read(file)
@@ -96,8 +99,9 @@ static func _round_trip(t) -> void:
 	same = same and r.notice == s.notice and r.sealed == s.sealed and r.seal_nights == s.seal_nights and r.night == s.night
 	same = same and r.last_mission == s.last_mission and r.in_night == s.in_night and r.gifts == s.gifts and r.bests == s.bests
 	same = same and r.carried == s.carried and r.loadout == s.loadout and r.seed == s.seed and r.version == s.version
+	same = same and r.bag_tier == s.bag_tier and r.bag_round == s.bag_round and r.bag_played == s.bag_played
 	t.check(same, "index, name, type, level, divine_power, tier, points, learned, faith, bought, notice, sealed, seal_nights, night, "
-		+ "last_mission, in_night, gifts, bests, carried, loadout, seed and version all round-trip (%s | %s)" % [r.learned, r.bests])
+		+ "last_mission, in_night, gifts, bests, carried, loadout, seed, version and the mission bag all round-trip (%s | %s)" % [r.learned, r.bests])
 
 
 static func _bad_file(t) -> void:

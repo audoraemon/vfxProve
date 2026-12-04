@@ -57,6 +57,10 @@ const DOOR_H := [0, 10, 11, 7]
 const WEDGE_ALPHA := 0.35
 ## A fled family's open door by day: the floor inside, seen through it, this many px from the sill (light, in the sun).
 const DOOR_FLOOR := 2
+## At NIGHT a dark gap vanishes into a dark wall, so a dead or fled family's door gets a 1 px moonlit frame (posts and lintel,
+## MOON_RIM) and a fled family's open door shows the floor inside in moonlight (MOON_FLOOR: sill, then the floor), not the sun's.
+const MOON_RIM := Color("a9b4cc")
+const MOON_FLOOR: Array[Color] = [Color("56607a"), Color("7d89a6")]
 ## The door and dust nodes redraw in stepped frames, as the smoke does.
 const DRAW_STEP := 0.125
 ## A mark node sorts just after its house (TownLookDecor.SORT_AFTER).
@@ -368,8 +372,9 @@ func _draw_mark(c: Node2D, r: Rec) -> void:
 			var wedge := PackedVector2Array([Iso.ground_to_screen(g + Vector2(-0.1, 0.0)) - o, Iso.ground_to_screen(g + Vector2(0.1, 0.0)) - o,
 				Iso.ground_to_screen(g + Vector2(0.35, 0.8)) - o, Iso.ground_to_screen(g + Vector2(-0.35, 0.8)) - o])
 			c.draw_colored_polygon(wedge, Color(ArtKit.GLOW, WEDGE_ALPHA))
+		var moon := not _day and (r.door == 1 or r.door == 2)
 		_draw_door(c, (Iso.ground_to_screen(g) - o).round(), r.door, ArtKit.GLOW_RIM if lit else ArtKit.VOID,
-			r.door == 2 and _day)
+			r.door == 2, moon)
 	if r.dust.is_empty():
 		return
 	var amb := 1.0
@@ -386,18 +391,26 @@ func _draw_mark(c: Node2D, r: Rec) -> void:
 
 ## The door opening of state `door` standing on the wall line through `base` (the front wall, its ground edge 1 px down for every
 ## 2 px along): one whole-pixel column per screen px, so the edges step as the art's do. `floor_in`: the bottom DOOR_FLOOR rows
-## inside the side posts show the light floor (a fled family's open door by day).
-func _draw_door(c: Node2D, base: Vector2, door: int, col: Color, floor_in: bool) -> void:
+## inside the side posts show the floor (a fled family's open door), lit by the sun or, with `moon`, the moon. `moon` (NIGHT, a
+## dead or fled family): a 1 px MOON_RIM frame round the opening, posts one column out and the lintel one row up.
+func _draw_door(c: Node2D, base: Vector2, door: int, col: Color, floor_in: bool, moon := false) -> void:
 	var w: int = DOOR_W[door]
 	var h: int = DOOR_H[door]
 	var x0 := -int(w / 2.0)
-	for i in w:
-		var x := x0 + i
+	var floors: Array = MOON_FLOOR if moon else [ArtKit.SANDSTONE[1], ArtKit.SANDSTONE[0]]
+	var edge := 1 if moon else 0
+	for i: int in range(-edge, w + edge):
+		var x: int = x0 + i
 		var foot := base + Vector2(x, floorf(float(x) * 0.5))
+		if i < 0 or i >= w:
+			c.draw_rect(Rect2(foot + Vector2(0.0, -h - 1), Vector2(1.0, h + 1)), MOON_RIM)  # a post
+			continue
 		c.draw_rect(Rect2(foot + Vector2(0.0, -h), Vector2(1.0, h)), col)
-		if floor_in and i > 0 and i < w - 1:
-			c.draw_rect(Rect2(foot + Vector2(0.0, -DOOR_FLOOR), Vector2(1.0, 1.0)), ArtKit.SANDSTONE[1])
-			c.draw_rect(Rect2(foot + Vector2(0.0, 1 - DOOR_FLOOR), Vector2(1.0, DOOR_FLOOR - 1)), ArtKit.SANDSTONE[0])
+		if moon:
+			c.draw_rect(Rect2(foot + Vector2(0.0, -h - 1), Vector2(1.0, 1.0)), MOON_RIM)  # the lintel
+		if floor_in and (moon or i > 0 and i < w - 1):
+			c.draw_rect(Rect2(foot + Vector2(0.0, -DOOR_FLOOR), Vector2(1.0, 1.0)), floors[0])
+			c.draw_rect(Rect2(foot + Vector2(0.0, 1 - DOOR_FLOOR), Vector2(1.0, DOOR_FLOOR - 1)), floors[1])
 
 
 func _on_moved(s: Structure, _p: Person) -> void:

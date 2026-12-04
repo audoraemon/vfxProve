@@ -475,3 +475,59 @@ no further `Ruling:` lines.
   pick it with the mission's seed.
 - The Capital (§10.1), Hunts and God Nights (no traits).
 - Windowed runs: the audit is headless only.
+
+### 10.4 The reference rows that move
+
+GitHub CI run 47345842074 on 5d312ab7 ran the full suite and every headless reference row (output kept in the SDD workspace as
+`civ_rows_ci.txt`). 33 of the 36 `civ_traits_*` rows moved checksum. No row outside `civ_traits.tsv` moved: no other row carries a trait
+(`traits_mode` defaults to `"none"`; only `--traits` rows force one). The rendered rows (`digest`, `crowd_check`, `calm`) run locally under
+heavy.sh and are checked again at landing.
+
+Why the rows move:
+- Every trait night now draws one trait wish into one of the night's wish places, so the ordinary draw and its RNG stream shift.
+- Each trait's setup reserves its own people before the wishes are drawn (R6), so ordinary wishes pick different people.
+- The six Religious Night rows also move because the first preacher starts at his first stop.
+
+Unmoved: `bell_repair_exodus_play_1`, `dry_wind_bread_play_2`, `dry_wind_bread_play_3`.
+
+One outcome flip, approved by the user on 2026-12-04: `civ_traits_festival_night_relic_play_1` went from lost (`relic_kept`) to won
+(`relic`). It was step 1's only won-to-lost row (§6). The other 32 moved rows keep their outcome.
+
+| Row | Outcome (before = after unless shown) |
+|---|---|
+| `festival_night_relic_play_1` | won=false reason=relic_kept -> won=true reason=relic |
+| `festival_night_relic_play_2` | won=true reason=relic |
+| `festival_night_relic_play_3` | won=true reason=relic |
+| `festival_night_heart_play_1` | won=true reason=heart |
+| `festival_night_heart_play_2` | won=true reason=heart |
+| `festival_night_heart_play_3` | won=true reason=heart |
+| `curfew_prisoner_play_1` | won=true reason=prisoner_out |
+| `curfew_prisoner_play_2` | won=true reason=prisoner_out |
+| `curfew_prisoner_play_3` | won=true reason=prisoner_out |
+| `curfew_exodus_play_1` | won=true reason=exodus |
+| `curfew_exodus_play_2` | won=true reason=exodus |
+| `curfew_exodus_play_3` | won=true reason=exodus |
+| `religious_night_sermon_play_1` | won=true reason=sermon |
+| `religious_night_sermon_play_2` | won=true reason=sermon |
+| `religious_night_sermon_play_3` | won=true reason=sermon |
+| `religious_night_relic_play_1` | won=true reason=relic |
+| `religious_night_relic_play_2` | won=true reason=relic |
+| `religious_night_relic_play_3` | won=true reason=relic |
+| `thunderstorm_bishop_play_1` | won=true reason=bishop |
+| `thunderstorm_bishop_play_2` | won=true reason=bishop |
+| `thunderstorm_bishop_play_3` | won=true reason=bishop |
+| `thunderstorm_heart_play_1` | won=true reason=heart |
+| `thunderstorm_heart_play_2` | won=true reason=heart |
+| `thunderstorm_heart_play_3` | won=true reason=heart |
+| `dry_wind_prisoner_play_1` | won=true reason=prisoner_out |
+| `dry_wind_prisoner_play_2` | won=true reason=prisoner_out |
+| `dry_wind_prisoner_play_3` | won=true reason=prisoner_out |
+| `dry_wind_bread_play_1` | won=true reason=bread |
+| `bell_repair_relic_play_1` | won=true reason=relic |
+| `bell_repair_relic_play_2` | won=true reason=relic |
+| `bell_repair_relic_play_3` | won=true reason=relic |
+| `bell_repair_exodus_play_2` | won=true reason=exodus |
+| `bell_repair_exodus_play_3` | won=true reason=exodus |
+
+The re-record (1ff919a7) also needed a fix to `tools/dev/refs_record.sh` (bdc81cea): on a FLIP row it wrote the old outcome back with
+a trailing ")". The same bug left the "...)" outcome in `lantern_night2.tsv` on feat/staging, which is not touched here.

@@ -1,8 +1,8 @@
 {
- "hash": "93d175b34637f55f",
- "updated": "2026-12-04T20:23:58+07:00",
+ "hash": "cbdbc557a25edc32",
+ "updated": "2026-12-04T23:46:19+07:00",
  "changes": {
-  "date": "<t:1796390638:f>",
+  "date": "<t:1796402779:f>",
   "items": []
  },
  "snapshot": {
@@ -1455,7 +1455,7 @@
     "area": "Missions",
     "version": "v0.13",
     "branch": "feat/tier2-plan2 f8078f58 (local, off feat/staging c4462aad)",
-    "updated": "2026-12-03",
+    "updated": "2026-12-04",
     "order": 926
    },
    "town-animals": {
@@ -2241,18 +2241,26 @@
   "branches": [
    {
     "name": "feat/tier2-mask",
-    "ahead": 26,
+    "ahead": 28,
     "behind": 37,
     "date": "2026-12-04",
-    "subject": "test: The Mask -- Veil's Doom takes the fewest strangers; a body test waits until the group is back at its stands",
+    "subject": "test: The Mask -- six god routes, gate rows, play launcher",
+    "pushed": false
+   },
+   {
+    "name": "feat/trait-wishes",
+    "ahead": 23,
+    "behind": 1,
+    "date": "2026-12-04",
+    "subject": "fix: uid sidecars for the bell wishes test and the audit tool",
     "pushed": false
    },
    {
     "name": "feat/tier2-trial",
-    "ahead": 18,
+    "ahead": 19,
     "behind": 37,
     "date": "2026-12-04",
-    "subject": "test: The Trial -- six god routes, gate rows, play launcher",
+    "subject": "fix: The Trial -- the carpenters gate the platform (R24); Death, Decree and Dominion route through them",
     "pushed": false
    },
    {
@@ -2272,12 +2280,20 @@
     "pushed": false
    },
    {
-    "name": "feat/trait-wishes",
-    "ahead": 14,
-    "behind": 1,
+    "name": "feat/house-life",
+    "ahead": 1,
+    "behind": 0,
     "date": "2026-12-04",
-    "subject": "docs: trait wishes -- the fallback audit on Aldermere and the Capital",
-    "pushed": false
+    "subject": "feat(house-life): dead and fled doors read at night: moonlit frame, moonlit floor through a fled door",
+    "pushed": true
+   },
+   {
+    "name": "feat/staging",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-04",
+    "subject": "feat(house-life): dead and fled doors read at night: moonlit frame, moonlit floor through a fled door",
+    "pushed": true
    },
    {
     "name": "feat/wish-clarity",

@@ -447,8 +447,8 @@ and calls for a Capital audit. Spec §4.3's Capital fallbacks (the square's edge
 
 ### 10.2 Rulings of the build
 
-Controller's rulings R1-R21 (`.superpowers/sdd/2026-12-04-kak-trait-wishes/rulings.md`), each with what was decided; the task reports made
-no further `Ruling:` lines.
+Controller's rulings R1-R22 (`.superpowers/sdd/2026-12-04-kak-trait-wishes/rulings.md`) and R23 (the Curfew indoor-share ruling, §10.1), each
+with what was decided; the task reports made no further `Ruling:` lines.
 
 - R1 Tier 4-5 card shows one "Wish: A · Wish: B" row (hint dropped); the extra ordinary wish continues the first ordinary draw; same-goal
   escort/walker ordinary wishes are skipped beside a trait wish, kill wishes are not; PressedWish picks its two men at the draw as today;
@@ -477,6 +477,8 @@ no further `Ruling:` lines.
 - R19 `_card` compares against a Descent's first picks on the same seed; `_card_equals_night` asserts at least one mission was compared.
 - R20 `draw_trait()` passes a copy of `taken` to `choose()` and keeps it only on success.
 - R21 ReunionWish re-sends the freed person only when her goal is more than AIM_SLACK 0.3 from the target.
+- R22 The audit's claim is narrowed to night 0 (§10.1); nights 1-4 were swept afterwards, and the plate note (R11) tells the player when a first pick falls back.
+- R23 Curfew's indoor share on counted nights (456 nights) is accepted as it is, not tuned (§10.1).
 
 ### 10.3 Not audited
 
@@ -496,7 +498,8 @@ heavy.sh and are checked again at landing.
 
 Why the rows move:
 - Every trait night now draws one trait wish into one of the night's wish places, so the ordinary draw and its RNG stream shift.
-- Each trait's setup reserves its own people before the wishes are drawn (R6), so ordinary wishes pick different people.
+- The first ordinary wishes are drawn before any trait's setup, but the first draw is smaller, the late ordinary wish comes after setup
+  (so it avoids the traits' people, R6) and the trait wishes reserve people of their own, so ordinary wishes pick different people.
 - The six Religious Night rows also move because the first preacher starts at his first stop.
 
 Unmoved: `bell_repair_exodus_play_1`, `dry_wind_bread_play_2`, `dry_wind_bread_play_3`.

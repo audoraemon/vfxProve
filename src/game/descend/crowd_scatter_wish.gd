@@ -74,6 +74,11 @@ func _act(_rules: Rules) -> Status:
 	return Status.DONE if not goers.is_empty() and scattered() >= needed() else Status.PENDING
 
 
+## "Ruin the festival (+10) 2 / 5".
+func hud_text(_rules: Rules) -> String:
+	return "%s%s (+%d) %d / %d" % [def.text, trait_tag(), reward, scattered(), needed()]
+
+
 ## The label on the square, pointed at from the edge.
 func _target_tags() -> Array[MapTag]:
 	var out: Array[MapTag] = []

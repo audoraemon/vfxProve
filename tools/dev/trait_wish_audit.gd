@@ -1,7 +1,7 @@
 extends SceneTree
 ## Dev (Civilization Traits step 2, Task 9): the trait wishes' fallback audit. For every Tier 3-5 board mission (TierBook.MISSIONS[2..4]), every
 ## trait the mission's tags and the town allow (TraitBook's own filters), every wish in that trait's options (WishBook.trait_options()) and the
-## mission seeds 1-3, the night is started as the tests start one (a board night, the wish seed Descent.seed_for(0, id), the trait forced, the
+## mission seeds 1-3, the night is started as the tests start one (a board night, the wish seed Descent.seed_for(night, id), night 0 by default, the trait forced, the
 ## trait's wish forced to be that one wish alone), and the TSV says whether that wish was heard or fell back to the trait's other
 ## options / an ordinary wish. Columns: city, mission, trait, wish, seed, heard|fallback, note (the Descent's notes, or the reason).
 ## Curfew nights also write <out>.curfew.tsv: the trait's counts with the real wish heard against the same night with the wish

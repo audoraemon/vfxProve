@@ -1,9 +1,11 @@
 {
- "hash": "854a1d1992651193",
- "updated": "2026-12-05T05:03:40+07:00",
+ "hash": "3566927931ddd617",
+ "updated": "2026-12-05T05:39:37+07:00",
  "changes": {
-  "date": "<t:1796421820:f>",
-  "items": []
+  "date": "<t:1796423977:f>",
+  "items": [
+   "New: Tier 2 plan 2: The Usurper -- six god routes, gate rows, launcher"
+  ]
  },
  "snapshot": {
   "project": {
@@ -1402,6 +1404,15 @@
     "updated": "2026-12-05",
     "order": 0
    },
+   "t2p2-usurper-gate": {
+    "title": "Tier 2 plan 2: The Usurper -- six god routes, gate rows, launcher",
+    "status": "done",
+    "area": "Design",
+    "needs_you": false,
+    "branch": "feat/tier2-usurper",
+    "updated": "2026-12-05",
+    "order": 0
+   },
    "tag-on-person": {
     "title": "Map tags sit on their person; wheel zoom keeps the centre",
     "status": "done",
@@ -2259,10 +2270,10 @@
   "branches": [
    {
     "name": "feat/tier2-usurper",
-    "ahead": 22,
+    "ahead": 23,
     "behind": 63,
     "date": "2026-12-05",
-    "subject": "fix: wardens seize Oren from 1.7, so wardens stopped 1.5 short no longer stall the march",
+    "subject": "test: The Usurper -- six god routes, gate rows, play launcher",
     "pushed": false
    },
    {
@@ -2291,10 +2302,10 @@
    },
    {
     "name": "feat/wish-rework",
-    "ahead": 5,
+    "ahead": 6,
     "behind": 3,
     "date": "2026-12-05",
-    "subject": "docs: wish audit path is tools/dev/wish_audit_base.tsv",
+    "subject": "feat: eight types on every wish; WishDef.kind replaced by category (WR-1)",
     "pushed": false
    },
    {

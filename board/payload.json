@@ -7,16 +7,16 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**14** in progress · **31** to do · **202** done\n**12** active branches besides Develop-Main",
+     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**14** in progress · **31** to do · **203** done\n**12** active branches besides Develop-Main\n\n**Since the last update** (<t:1796423977:f>)\n• New: Tier 2 plan 2: The Usurper -- six god routes, gate rows, launcher",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-05T05:03:40+07:00"
+     "timestamp": "2026-12-05T05:39:37+07:00"
     },
     {
      "title": "feat/tier2-usurper",
-     "description": "22 commits not in Develop-Main · last commit today · local only\n> fix: wardens seize Oren from 1.7, so wardens stopped 1.5 short no longer stall the march\n\n_No Ledger task points at this branch._",
+     "description": "23 commits not in Develop-Main · last commit today · local only\n> test: The Usurper -- six god routes, gate rows, play launcher\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
@@ -36,7 +36,7 @@
     },
     {
      "title": "feat/wish-rework",
-     "description": "5 commits not in Develop-Main · last commit today · local only\n> docs: wish audit path is tools/dev/wish_audit_base.tsv\n\n_No Ledger task points at this branch._",
+     "description": "6 commits not in Develop-Main · last commit today · local only\n> feat: eight types on every wish; WishDef.kind replaced by category (WR-1)\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
@@ -88,7 +88,7 @@
     },
     {
      "title": "Recently done",
-     "description": "• Mission rotation variety + Night by default _(12-04)_\n• The Warning: night-to-night variety _(12-04)_\n• Tier 1 rework: the four missions _(12-04)_\n• House Life: show who is inside (Discord idea \"People in the house\") _(12-04)_\n• Tier 2 plan 1: groundwork + The Three Omens _(12-03)_\n• Civilization Traits step 1: trait system + first six traits _(12-03)_\n• Day sight 0.75, Skylift takes animals, wheel sizes Decree circles _(12-02)_\n• Suspicion Calm: the town settles, size and hearing count _(12-02)_",
+     "description": "• Tier 2 plan 2: The Usurper -- six god routes, gate rows, launcher _(12-05)_\n• Mission rotation variety + Night by default _(12-04)_\n• The Warning: night-to-night variety _(12-04)_\n• Tier 1 rework: the four missions _(12-04)_\n• House Life: show who is inside (Discord idea \"People in the house\") _(12-04)_\n• Tier 2 plan 1: groundwork + The Three Omens _(12-03)_\n• Civilization Traits step 1: trait system + first six traits _(12-03)_\n• Day sight 0.75, Skylift takes animals, wheel sizes Decree circles _(12-02)_",
      "color": 10185686
     }
    ]

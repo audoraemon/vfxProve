@@ -19,6 +19,8 @@ static func run(t) -> void:
 	_doom_accuser(t)
 	_deputy_late(t)
 	_named_late(t)
+	_crowd_named(t)
+	_carpenters(t)
 	_hold_is_not_durable(t)
 	_lifted_far(t)
 	_crowd_twice(t)
@@ -70,6 +72,7 @@ static func _kill(s: Dictionary, people: Array, kind: StringName, key := &"fire"
 ## The clock jumps to `at` and the steps between run, so the schedule's callbacks fire.
 static func _to(s: Dictionary, at: float, seconds := 0.2) -> void:
 	_d(s).timeline._elapsed = at
+	_d(s)._work = maxf(_d(s)._work, minf(at, _d(s)._work_need))  # the carpenters worked through the jump (R24)
 	Tier2Kit.run(s, seconds)
 
 
@@ -240,6 +243,7 @@ static func _smite_platform(t) -> void:
 	s = _world(0)
 	d = _d(s)
 	d.timeline._elapsed = 190.0
+	d._work = minf(190.0, d._work_need)
 	d.platform.hp = 1.0
 	_cause(d, &"fire", [], [d.platform])
 	d.crowd._env.damage_radius(d.platform.center(), 0.5, 100.0, &"smite")
@@ -288,6 +292,7 @@ static func _deputy_late(t) -> void:
 	var s := _world(0)
 	var d := _d(s)
 	d.timeline._elapsed = 205.0
+	d._work = minf(205.0, d._work_need)
 	Tier2Kit.run(s, 0.1)
 	Kit.arrive(d.accuser, d.accuser_stand)
 	_kill(s, [d.accuser], &"fire")
@@ -314,6 +319,7 @@ static func _named_late(t) -> void:
 	t.check(d.holder_of(&"accuser") == d.accuser and d.holder_of(&"magistrate") == null and not d.answered(&"accuser") and d.platform_up(),
 		"the reads: the Accuser holds his post, the Magistrate is indoors, no answer yet, the platform stands")
 	d.timeline._elapsed = 205.0
+	d._work = minf(205.0, d._work_need)
 	Tier2Kit.run(s, 0.1)
 	Kit.arrive(d.accuser, d.accuser_stand)
 	var first := d.accuser
@@ -329,6 +335,7 @@ static func _named_late(t) -> void:
 	s = _world(0)
 	d = _d(s)
 	d.timeline._elapsed = 205.0
+	d._work = minf(205.0, d._work_need)
 	Tier2Kit.run(s, 0.1)
 	Kit.arrive(d.accuser, d.accuser_stand)
 	(s.crowd as Crowd)._field.kill(d.accuser, &"walk")
@@ -337,11 +344,110 @@ static func _named_late(t) -> void:
 	ClarityKit.done(s)
 
 
+
+## NAME_WAIT on the crowd path (5D review I2): a scatter no sign names waits up to NAME_WAIT for its name before the regather is set, and the
+## regather is set at once when a sign names it inside the wait, or when the wait is over; scattered again with no name past 210 the crowd is
+## sealed unexplained (nothing counts) and a sign inside the wait makes it durable.
+static func _crowd_named(t) -> void:
+	var s := _world(0)
+	var d := _d(s)
+	_to(s, 130.0)
+	for g in d.gathering:
+		Kit.arrive(g, d._stand_of(g))
+	Tier2Kit.run(s, 0.5)
+	var fall: Array[Person] = []
+	for k in 8:
+		fall.append(d.gathering[k])
+	for p in fall:
+		(s.crowd as Crowd)._field.kill(p, &"walk")  # no sign names them
+	Tier2Kit.run(s, 4.0)
+	t.check(d.broken(Cat.CROWD) and d._regather_due < 0.0 and not d._regathered and not d.ledger.durable(Cat.CROWD),
+		"a scatter no sign names: the regather waits for a name")
+	_cause(d, &"sky", fall)
+	Tier2Kit.run(s, 1.0)
+	t.check(d._regather_due >= 0.0 and d._crowd_kind_a == &"sky", "a sign naming it inside the wait: the regather is set, the first kind read (sky)")
+	ClarityKit.done(s)
+	s = _world(0)
+	d = _d(s)
+	_to(s, 130.0)
+	for g in d.gathering:
+		Kit.arrive(g, d._stand_of(g))
+	Tier2Kit.run(s, 0.5)
+	for k in 8:
+		(s.crowd as Crowd)._field.kill(d.gathering[k], &"walk")
+	Tier2Kit.run(s, TrialDirector.NAME_WAIT + 4.0)
+	t.check(d._regather_due >= 0.0 or d._regathered, "no sign in the whole wait: the regather goes ahead, unexplained")
+	ClarityKit.done(s)
+	# Late: scattered at 205 with no name, a sign inside the wait makes the crowd durable by it.
+	s = _world(0)
+	d = _d(s)
+	_to(s, 203.0)
+	d._regathered = true
+	var late: Array[Person] = d.gathering.slice(0, 9)
+	for p in late:
+		(s.crowd as Crowd)._field.kill(p, &"walk")
+	Tier2Kit.run(s, 3.0)
+	t.check(not d.ledger.durable(Cat.CROWD) and not d._crowd_sealed, "scattered late, no name yet: not sealed yet")
+	_cause(d, &"fire", late)
+	Tier2Kit.run(s, 1.5)
+	t.check(d.ledger.durable(Cat.CROWD) and d.ledger.kinds(Cat.CROWD) == [&"fire"], "named inside the wait: durable by fire (%s)" % [d.report()])
+	ClarityKit.done(s)
+
+
+## R24: the carpenters gate the platform. Their work (the build, the one rebuild) advances only while one of them is at work; all stopped, it
+## stands still and the sign that stopped them is read; a finish that can no longer come by 210 is durable by that kind; every one dead is durable
+## at once.
+static func _carpenters(t) -> void:
+	var s := _world(0)
+	var d := _d(s)
+	Tier2Kit.run(s, 5.0)
+	var w0 := d._work
+	t.check(w0 > 3.0 and d._working() == 2 and d.eta(Cat.PLACE) > 140.0, "two carpenters at work: the build advances (%.1f s)" % w0)
+	d.carpenters[0].sleep(60.0)
+	Tier2Kit.run(s, 10.0)
+	t.check(d._working() == 1 and d._work > w0 + 8.0, "one stopped, one working: the build goes on (%.1f s)" % d._work)
+	d.carpenters[1].sleep(60.0)
+	Tier2Kit.run(s, 2.0)
+	var w1 := d._work
+	_cause(d, &"trance", [], [], d.carpenters)
+	Tier2Kit.run(s, 10.0)
+	t.check(d._working() == 0 and absf(d._work - w1) < 0.6 and not d._finished(), "all stopped: no progress (%.1f then %.1f s)" % [w1, d._work])
+	t.check(d._stall_read and d._stall_kind == &"trance", "the sign that stopped the last carpenter is read (%s)" % d._stall_kind)
+	t.check(not d.ledger.durable(Cat.PLACE), "stopped early with time to spare: broken, not durable yet")
+	d.timeline._elapsed = 100.0  # 100 + 140 s of work left > 210
+	Tier2Kit.run(s, 1.0)
+	t.check(d.ledger.durable(Cat.PLACE) and d.ledger.kinds(Cat.PLACE) == [&"trance"] and d.eta(Cat.PLACE) == INF,
+		"the finish slips past 210: durable, by the kind that stopped them (%s)" % [d.report()])
+	ClarityKit.done(s)
+	# Every carpenter dead: durable at once, by the kind of the deaths.
+	s = _world(0)
+	d = _d(s)
+	Tier2Kit.run(s, 3.0)
+	_kill(s, d.carpenters.duplicate(), &"death", &"doom")
+	Tier2Kit.run(s, 4.0)
+	t.check(d.ledger.durable(Cat.PLACE) and d.ledger.kinds(Cat.PLACE) == [&"death"] and not d.ledger.won(), "both carpenters dead: the place is durable, by death (%s)" % [d.report()])
+	ClarityKit.done(s)
+	# A discord that ends is a delay, not a break: the carpenters go back and the build resumes.
+	s = _world(0)
+	d = _d(s)
+	Tier2Kit.run(s, 3.0)
+	for c in d.carpenters:
+		c.sleep(6.0)
+	Tier2Kit.run(s, 3.0)
+	t.check(d._working() == 0, "asleep: not at work")
+	for c in d.carpenters:
+		c.wake()
+	Tier2Kit.run(s, 12.0)
+	t.check(d._working() == 2 and not d.ledger.durable(Cat.PLACE), "they wake and go back to work: a delay, not durable (%d working, %s, %s)" % [d._working(), d.carpenters[0].mind, d.ledger.durable(Cat.PLACE)])
+	ClarityKit.done(s)
+
+
 ## A hold breaks a category only while it holds (the ledger never counts it); the walk back past 210 makes it durable (S21).
 static func _hold_is_not_durable(t) -> void:
 	var s := _world(0)
 	var d := _d(s)
 	d.timeline._elapsed = 100.0
+	d._work = minf(100.0, d._work_need)
 	Tier2Kit.run(s, 0.2)
 	d.accuser.sleep(20.0)
 	_cause(d, &"trance", [], [], [d.accuser])
@@ -357,6 +463,7 @@ static func _lifted_far(t) -> void:
 	var s := _world(0)
 	var d := _d(s)
 	d.timeline._elapsed = 200.0
+	d._work = minf(200.0, d._work_need)
 	Tier2Kit.run(s, 0.2)
 	var far := Vector2(-9.0, 12.0)
 	Kit.arrive(d.accuser, far)
@@ -367,6 +474,7 @@ static func _lifted_far(t) -> void:
 	s = _world(0)
 	d = _d(s)
 	d.timeline._elapsed = 60.0
+	d._work = minf(60.0, d._work_need)
 	Tier2Kit.run(s, 0.2)
 	Kit.arrive(d.accuser, far)
 	_cause(d, &"vanishing", [], [], [d.accuser])

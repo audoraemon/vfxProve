@@ -49,6 +49,8 @@ const DEPUTY_COMES := 20.0
 const SECOND_COMES := 30.0
 const REBUILD_START := 5.0
 const REBUILD_TOTAL := 40.0
+## The work seconds of the rebuild once it is raised (R24).
+const REBUILD_WORK := REBUILD_TOTAL - REBUILD_START
 ## How long the crowd waits scattered before it regathers (once), seconds after the scatter is judged.
 const REGATHER_AFTER := 3.0
 ## Seconds a break waits before its kind is read (the log settles a loud sign, and names a quiet one's subjects, in that time).
@@ -143,8 +145,15 @@ var _coming := {}
 var _accuser_left := false
 var _magistrate_out := false
 
-## The platform: the clock it is finished at, how often it has been broken, when and the kind of the first break, when its rebuild starts.
-var _plat_done_at := PLATFORM_DONE
+## The platform (R24: the carpenters build it): the seconds of carpenter work banked and needed to finish the build now standing, the work seconds
+## before the one rebuild is raised, how often it has been broken, when and the kind of the first break.
+var _work := 0.0
+var _work_need := PLATFORM_DONE
+var _rebuild_left := 0.0
+## What stopped the carpenters: they all stopped at _stall_at (-1 while one works), the kind read for it, and whether it is read yet.
+var _stall_at := -1.0
+var _stall_kind: StringName = &""
+var _stall_read := true
 var _plat_breaks := 0
 var _plat_kind_a: StringName = &""
 var _plat_broke_at := -1.0
@@ -452,7 +461,7 @@ func step(delta: float) -> void:
 		_hold(_evacuation_began())
 	_step_slots()
 	_step_replacements()
-	_step_platform()
+	_step_platform(md)
 	_step_crowd()
 	_step_hesta()
 	_step_town()
@@ -763,9 +772,10 @@ func blight_words(at: Vector2) -> String:
 
 ## The platform stands or falls: its first fall starts the rebuild (the carpenters' one), a second one is durable; the kind is read GRACE
 ## after each fall.
-func _step_platform() -> void:
+func _step_platform(md: float) -> void:
 	var c := clock()
 	var standing := _standing_now()
+	_step_work(md)
 	if _plat_was_standing and not standing:
 		_plat_was_standing = false
 		_plat_breaks += 1
@@ -774,28 +784,36 @@ func _step_platform() -> void:
 			_plat_broke_at = c
 			if _carpenter_able():
 				_rebuild_due = c + REBUILD_START
+				_rebuild_left = REBUILD_START
 	if _plat_pending >= 0.0 and c >= _plat_pending + GRACE:
 		_plat_pending = -1.0
 		var kind := _rot_kind if _rot_kind != &"" else _kind_of(platform)
 		_rot_kind = &""
 		if _plat_breaks == 1:
 			_plat_kind_a = kind
-			if _rebuild_due < 0.0 or _plat_broke_at + REBUILD_TOTAL > TRIAL_AT:
+			if _rebuild_due < 0.0 or c + _rebuild_left + REBUILD_WORK > TRIAL_AT:
 				_plat_sealed = true
 				_durable(TrialLedger.Cat.PLACE, kind)
 		elif not _plat_sealed:
 			_plat_sealed = true
 			_durable(TrialLedger.Cat.PLACE, kind, _plat_kind_a)
-	if _rebuild_due >= 0.0 and c >= _rebuild_due and not _plat_sealed:
-		_rebuild_due = -1.0
-		if _carpenter_able():
-			platform = _raise_platform()
-			_plat_done_at = _plat_broke_at + REBUILD_TOTAL
-			_plat_was_standing = true
-			rules.banner.emit(BANNER_REBUILD)
-		else:
+	if _rebuild_due >= 0.0 and not _plat_sealed and _plat_pending < 0.0:
+		if _carpenter_lost():
+			_rebuild_due = -1.0
 			_plat_sealed = true
-			_durable(TrialLedger.Cat.PLACE, _plat_kind_a if _plat_kind_a != &"" else _kind_of(platform))
+			_durable(TrialLedger.Cat.PLACE, _plat_kind_a if _plat_kind_a != &"" else _kind_of(platform), _stall_kind)
+		elif _working() > 0:
+			_rebuild_left -= md
+			if _rebuild_left <= 0.0:
+				_rebuild_due = -1.0
+				platform = _raise_platform()
+				_work = 0.0
+				_work_need = REBUILD_WORK
+				_plat_was_standing = true
+				rules.banner.emit(BANNER_REBUILD)
+		if _rebuild_due >= 0.0 and not _plat_sealed and c + _rebuild_left + REBUILD_WORK > TRIAL_AT and _stall_read and _stall_kind != &"":
+			_plat_sealed = true
+			_durable(TrialLedger.Cat.PLACE, _stall_kind, _plat_kind_a)
 
 
 func _standing_now() -> bool:
@@ -808,6 +826,91 @@ func _carpenter_able() -> bool:
 		if _alive(p) and not Walls.outside(p.ground_pos) and not is_leaving(p) and not p.held_by_god() and p.mind != Person.Mind.ASLEEP:
 			return true
 	return false
+
+
+## No carpenter is left to work the platform: every one dead, lifted or out of the walls (a hold or a sleep ends; this does not).
+func _carpenter_lost() -> bool:
+	for p in carpenters:
+		if _alive(p) and not Walls.outside(p.ground_pos) and not is_leaving(p):
+			return false
+	return true
+
+
+## Carpenter `i` is at work: alive, in the square at his own place, in his right mind and his own man (R24: discorded, maddened, held, whispered,
+## frightened, asleep, burning, ill, walled out of the walls or dead, he is not).
+func _works(i: int) -> bool:
+	var p := carpenters[i]
+	if not _alive(p) or p.inside or is_leaving(p) or Walls.outside(p.ground_pos):
+		return false
+	if p.held_by_god() or p.home_sick or p.burning() or p.is_dreaded() or p.statuses.has(MadnessManager.STATUS):
+		return false
+	if p.mind in [Person.Mind.PANIC, Person.Mind.FLEE, Person.Mind.ASLEEP, Person.Mind.FIGHT]:
+		return false
+	return p.ground_pos.distance_to(_carp_stands[i]) <= PRESENT_R
+
+
+## How many carpenters are at work now.
+func _working() -> int:
+	var n := 0
+	for i in mini(carpenters.size(), _carp_stands.size()):
+		if _works(i):
+			n += 1
+	return n
+
+
+## The platform now standing is whole (its build is done: the carpenters' work banked reached what it needs).
+func _finished() -> bool:
+	return _standing_now() and _work >= _work_need
+
+
+## The clock the carpenters would finish the platform at, working from now without a break: INF when no carpenter can.
+func _plat_finish_at() -> float:
+	if not _carpenter_able():
+		return INF
+	var left := maxf(_work_need - _work, 0.0) if _standing_now() else maxf(_rebuild_left, 0.0) + REBUILD_WORK
+	return clock() + left
+
+
+## The carpenters' work (R24): the build and the one rebuild advance only while at least one carpenter is at work. All stopped: the sign that
+## stopped the last of them is read (GRACE on, with the wait for a name); a finish that can no longer come by TRIAL_AT is durable, by that kind.
+func _step_work(md: float) -> void:
+	var c := clock()
+	var working := _working()
+	if working > 0:
+		if _stall_at >= 0.0 and not _stall_read:
+			var k := _carpenters_kind()
+			if k != &"":
+				_stall_kind = k
+			_stall_read = true
+		_stall_at = -1.0
+		if _standing_now() and _work < _work_need:
+			_work += md
+	else:
+		if _stall_at < 0.0:
+			_stall_at = c
+			_stall_read = false
+		if not _stall_read and c >= _stall_at + GRACE:
+			var k2 := _carpenters_kind()
+			if k2 != &"" or c >= _stall_at + GRACE + NAME_WAIT:
+				_stall_kind = k2 if k2 != &"" else _stall_kind
+				_stall_read = true
+	if _plat_sealed or _finished() or not _standing_now() or ledger == null:
+		return
+	if _stall_read and _stall_kind != &"" and (c + maxf(_work_need - _work, 0.0) > TRIAL_AT or _carpenter_lost()):
+		_plat_sealed = true
+		_durable(TrialLedger.Cat.PLACE, _stall_kind, _plat_kind_a)
+
+
+## The sign kind that stopped the carpenters: the newest cause among those not at work (else any).
+func _carpenters_kind() -> StringName:
+	for pass_i in 2:
+		for i in mini(carpenters.size(), _carp_stands.size()):
+			if pass_i == 0 and _works(i):
+				continue
+			var k := _kind_of(carpenters[i])
+			if k != &"":
+				return k
+	return &""
 
 
 # --- the crowd category ---
@@ -1013,7 +1116,7 @@ func holds(cat: TrialLedger.Cat) -> bool:
 					return false
 			return not _slots.is_empty()
 		TrialLedger.Cat.PLACE:
-			return _standing_now() and clock() >= _plat_done_at
+			return _finished()
 		TrialLedger.Cat.CROWD:
 			return in_square() >= CROWD_NEED
 		TrialLedger.Cat.ACCUSED:
@@ -1091,13 +1194,11 @@ func eta(cat: int) -> float:
 					worst = maxf(worst, c + walk_left(slot.holder, slot.stand))
 			return worst
 		TrialLedger.Cat.PLACE:
-			if _standing_now() and c >= _plat_done_at:
+			if _finished():
 				return c
-			if _plat_breaks == 0:
-				return maxf(_plat_done_at, c)
-			if _plat_breaks >= 2 or _plat_sealed or not _plat_was_standing and _rebuild_due < 0.0:
+			if _plat_sealed or _plat_breaks >= 2 or not _plat_was_standing and _rebuild_due < 0.0:
 				return INF
-			return _plat_broke_at + REBUILD_TOTAL
+			return _plat_finish_at()
 		TrialLedger.Cat.CROWD:
 			if _crowd_sealed:
 				return INF
@@ -1317,8 +1418,8 @@ func strip_rows() -> Array[Dictionary]:
 		var c: Dictionary = _coming[id]
 		var left := (maxf(0.0, float(c.out) - clock()) + float(c.walk)) if p.inside else walk_left(p, _slot(c.slot).stand)
 		out.append({"in": left * rate, "label": "A new accuser reaches the square" if c.slot == &"accuser" else "A second magistrate reaches the square"})
-	if _rebuild_due >= 0.0 or (_plat_breaks == 1 and not _plat_sealed and _standing_now() and clock() < _plat_done_at):
-		out.append({"in": maxf(_plat_done_at if _standing_now() else _plat_broke_at + REBUILD_TOTAL, clock()) - clock(), "label": "The platform is rebuilt"})
+	if _rebuild_due >= 0.0 or (_plat_breaks == 1 and not _plat_sealed and _standing_now() and not _finished()):
+		out.append({"in": maxf(_plat_finish_at() - clock(), 0.0), "label": "The platform is rebuilt"})
 	return out
 
 

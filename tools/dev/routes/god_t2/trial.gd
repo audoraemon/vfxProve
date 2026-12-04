@@ -32,6 +32,10 @@ const RING_R := 2.4
 const RING_WAIT := 14.0
 ## A padding act waits until the policy has been quiet this long (mission seconds): well under the 45 s idle bar.
 const PAD_GAP := 26.0
+## The least gap (mission seconds) between two of Death's and Decree's steps on the people and the carpenters.
+const SPACE := 22.0
+## Madness is not cast within this many seconds of Hesta's march (the frenzy outlasts the cast).
+const HESTA_LEAD := 15.0
 
 
 # --- shared reads ---
@@ -232,10 +236,9 @@ static func act_passage(bc, ctx: Dictionary) -> String:
 
 # --- Death: Death Mark, Raise the Dead, Pestilence, Gravecall ---
 
-## No power of Death breaks the platform, so its two categories are the people and the crowd (S22). Death Mark the Accuser, then his deputy
-## (DEATH, the people, from PEOPLE_FROM so the wait to the crowd is short); Death Mark a carpenter when the gap since the last cast is long
-## (the carpenters have the platform to rebuild); from CROWD_AT Gravecall's wraiths are loosed on the crowd, and the dead raised among it
-## (UNDERWORLD).
+## No power of Death breaks the platform by a blow, but the carpenters build it (R24): Death Mark takes the Accuser and his deputy (DEATH, the
+## people, from PEOPLE_FROM) and both carpenters, spaced SPACE s apart so every act is a real step (the build then never finishes: DEATH, the
+## place); from CROWD_AT Gravecall's wraiths are loosed on the crowd and the dead raised among it (UNDERWORLD, the crowd).
 static func act_death(bc, ctx: Dictionary) -> String:
 	var d := _begin(ctx)
 	if d == null:
@@ -245,6 +248,10 @@ static func act_death(bc, ctx: Dictionary) -> String:
 	if man != null and c >= PEOPLE_FROM and not man.statuses.has(&"frail") and _ready(bc, ctx, "deathmark") and _safe(d, man.ground_pos) \
 			and _cast(ctx, "deathmark", man.ground_pos):
 		return _did(ctx, d, "death mark the accuser's man")
+	var cp := _carpenter(d)
+	if cp != null and not d.ledger.durable(TrialLedger.Cat.PLACE) and c >= PEOPLE_FROM and _quiet_for(ctx, d) >= SPACE and _ready(bc, ctx, "deathmark") \
+			and not cp.statuses.has(&"frail") and _cast(ctx, "deathmark", cp.ground_pos):
+		return _did(ctx, d, "death mark a carpenter")
 	var mid := _crowd_mid(d)
 	if mid != Vector2.INF and c >= TrialDirector.CROWD_AT:
 		if _ready(bc, ctx, "gravecall") and _safe(d, mid, 6.0) and _cast(ctx, "gravecall", _rise(ctx, mid), {"to": mid}):
@@ -252,68 +259,78 @@ static func act_death(bc, ctx: Dictionary) -> String:
 		var body := GodT1.body_near(ctx.crowd, mid, 5.0)
 		if body != Vector2.INF and _ready(bc, ctx, "raise") and _safe(d, body, 4.0) and _cast(ctx, "raise", body, {"mode": "zombie"}):
 			return _did(ctx, d, "raise the dead among the crowd")
-	elif d.ledger.durable(TrialLedger.Cat.PEOPLE) and _quiet_for(ctx, d) >= PAD_GAP and _ready(bc, ctx, "deathmark"):
-		var cp := _carpenter(d)
-		if cp != null and _cast(ctx, "deathmark", cp.ground_pos):
-			return _did(ctx, d, "death mark a carpenter")
 	return ""
 
 
 # --- Decree: Leaving Is Prohibited, Breathing Is Prohibited, Redefine, Bound in Law ---
 
-## The platform has no Decree power against it (the carpenters' work is the town's, not a rule), so the people and the crowd: Redefine names
-## the Accuser a criminal (JUDGEMENT: the guards seize him), Breath on his deputy (DEATH); No Leaving round a carpenter when the gap since the
-## last cast is long; from CROWD_AT Breath in the crowd.
+## Redefine names the Accuser a criminal (JUDGEMENT: the guards seize him); each carpenter is walled in and the air taken from him -- a carpenter
+## runs from a breath, but with Leaving Is Prohibited laid first he cannot (DEATH: the build stops for good, the place); Breath takes the
+## deputy if he still stands; from CROWD_AT Breath in the crowd if it is still needed.
 static func act_decree(bc, ctx: Dictionary) -> String:
 	var d := _begin(ctx)
 	if d == null:
 		return ""
 	var c := d.clock()
 	var man := _man(d)
-	if man != null and c >= PEOPLE_FROM:
-		if not d.answered(&"accuser"):
-			if _ready(bc, ctx, "redefine") and _cast(ctx, "redefine", man.ground_pos, {"mode": "criminal"}):
-				return _did(ctx, d, "redefine the accuser a criminal")
-		elif _ready(bc, ctx, "breath") and _safe(d, man.ground_pos, 4.0) and _cast(ctx, "breath", man.ground_pos):
-			return _did(ctx, d, "breathing is prohibited round the deputy")
-	var mid := _crowd_mid(d)
-	if mid != Vector2.INF and c >= TrialDirector.CROWD_AT:
-		if _ready(bc, ctx, "breath") and _safe(d, mid, 6.0) and _cast(ctx, "breath", mid):
-			return _did(ctx, d, "breathing is prohibited in the crowd")
-	elif d.ledger.durable(TrialLedger.Cat.PEOPLE) and _quiet_for(ctx, d) >= PAD_GAP and _ready(bc, ctx, "noleave"):
-		var cp := _carpenter(d)
-		if cp != null and _cast(ctx, "noleave", cp.ground_pos):
+	if man != null and c >= PEOPLE_FROM and not d.answered(&"accuser"):
+		if _ready(bc, ctx, "redefine") and _cast(ctx, "redefine", man.ground_pos, {"mode": "criminal"}):
+			return _did(ctx, d, "redefine the accuser a criminal")
+	var cp := _carpenter(d)
+	if cp != null and not d.ledger.durable(TrialLedger.Cat.PLACE) and c >= PEOPLE_FROM and _safe(d, cp.ground_pos, 4.0):
+		var id := cp.get_instance_id()
+		if int(ctx.memo.get("nl_id", 0)) == id and c - float(ctx.memo.get("nl_at", -99.0)) < 12.0:
+			if _ready(bc, ctx, "breath") and _cast(ctx, "breath", cp.ground_pos):
+				ctx.memo.erase("nl_id")
+				return _did(ctx, d, "breathing is prohibited round the walled-in carpenter")
+		elif _ready(bc, ctx, "noleave") and _wait(bc, ctx, "breath") <= 3.0 and _quiet_for(ctx, d) >= 3.0 and _cast(ctx, "noleave", cp.ground_pos):
+			ctx.memo["nl_id"] = id
+			ctx.memo["nl_at"] = c
 			return _did(ctx, d, "leaving is prohibited round a carpenter")
+	if man != null and c >= PEOPLE_FROM and d.answered(&"accuser") and _ready(bc, ctx, "breath") and _safe(d, man.ground_pos, 4.0) \
+			and _quiet_for(ctx, d) >= SPACE and _cast(ctx, "breath", man.ground_pos):
+		return _did(ctx, d, "breathing is prohibited round the deputy")
+	var mid := _crowd_mid(d)
+	if mid != Vector2.INF and c >= TrialDirector.CROWD_AT and _ready(bc, ctx, "breath") and _safe(d, mid, 6.0) and _cast(ctx, "breath", mid):
+		return _did(ctx, d, "breathing is prohibited in the crowd")
 	return ""
 
 
 # --- Dominion: Mind Whisper, Discord, Madness, Will-o'-Wisp ---
 
-## Dominion has no way against the platform either: Mind Whisper sends the Accuser, then his deputy, walking out of the walls (TRANCE, the
-## people; he is whispered again while he walks, so the cause stays fresh); from CROWD_AT Madness among the crowd and the Wisp's light draw it
-## away (MADNESS, WONDER).
+## The carpenters are whispered away, one and then the other in turn (TRANCE: while either is walking out or lingering the build stands still,
+## and past the slack it can no longer be done by 210: the place; whispered again while they walk, so the cause stays fresh). Then the Accuser
+## and his deputy are whispered out of a gate (TRANCE, the people), and from CROWD_AT Madness on the densest part of the crowd (MADNESS).
+## Madness is cast only while Hesta is still in her cell (before MARCH_AT), so the frenzy never reaches her.
 static func act_dominion(bc, ctx: Dictionary) -> String:
 	var d := _begin(ctx)
 	if d == null:
 		return ""
 	var c := d.clock()
-	var man := _man(d)
-	if man != null and _ready(bc, ctx, "whisper") and not man.shaken():
-		var to := _out(bc, ctx, man.ground_pos, MindWhisperFx.REACH - 0.5)
-		if _cast(ctx, "whisper", man.ground_pos, {"target": man, "to": to}):
-			return _did(ctx, d, "whisper the accuser's man out of the walls")
+	if _ready(bc, ctx, "whisper"):
+		var man: Person = null
+		if not d.ledger.durable(TrialLedger.Cat.PLACE):
+			var oldest := INF
+			for p in d.carpenters:
+				var last := float(ctx.memo.get("w%d" % p.get_instance_id(), -99.0)) if MissionDirector._alive(p) and not p.inside else INF
+				if last < oldest:
+					oldest = last
+					man = p
+		else:
+			man = _man(d)
+		if man != null and not man.shaken():
+			var to := _out(bc, ctx, man.ground_pos, MindWhisperFx.REACH - 0.5)
+			if _cast(ctx, "whisper", man.ground_pos, {"target": man, "to": to}):
+				ctx.memo["w%d" % man.get_instance_id()] = c
+				return _did(ctx, d, "whisper a carpenter or the accuser's man out of the walls")
 	var mid := _crowd_mid(d)
-	if mid != Vector2.INF and c >= TrialDirector.CROWD_AT:
+	if mid != Vector2.INF and c >= TrialDirector.CROWD_AT and c < TrialDirector.MARCH_AT - HESTA_LEAD:
 		# Madness is shown to the crowd standing close round its middle (a night sees little farther than their ring): the policy lets them take
 		# their stands first, a few seconds at most.
 		var dense := _densest(d)
 		if _ready(bc, ctx, "madness") and dense != Vector2.INF and _safe(d, dense, 6.0) \
 				and (_ringed(d, dense) >= RING_NEED or c >= TrialDirector.CROWD_AT + RING_WAIT) and _cast(ctx, "madness", dense):
 			return _did(ctx, d, "madness in the crowd")
-	elif d.ledger.durable(TrialLedger.Cat.PEOPLE) and _quiet_for(ctx, d) >= PAD_GAP and _ready(bc, ctx, "discord"):
-		var cp := _carpenter(d)
-		if cp != null and _cast(ctx, "discord", cp.ground_pos):
-			return _did(ctx, d, "discord the carpenters")
 	return ""
 
 

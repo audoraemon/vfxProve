@@ -1,11 +1,9 @@
 {
- "hash": "9809d891442b0005",
- "updated": "2026-12-04T17:37:51+07:00",
+ "hash": "93d175b34637f55f",
+ "updated": "2026-12-04T20:23:58+07:00",
  "changes": {
-  "date": "<t:1796380671:f>",
-  "items": [
-   "Done: Mission rotation variety + Night by default"
-  ]
+  "date": "<t:1796390638:f>",
+  "items": []
  },
  "snapshot": {
   "project": {
@@ -2243,16 +2241,24 @@
   "branches": [
    {
     "name": "feat/tier2-mask",
-    "ahead": 24,
-    "behind": 36,
+    "ahead": 26,
+    "behind": 37,
     "date": "2026-12-04",
-    "subject": "fix: The Mask -- tighter arc (50 deg) and far bystander at 3.75 so all three see him; place 5 faces west-north-west; relax a test's sight after 40 s",
+    "subject": "test: The Mask -- Veil's Doom takes the fewest strangers; a body test waits until the group is back at its stands",
+    "pushed": false
+   },
+   {
+    "name": "feat/tier2-trial",
+    "ahead": 18,
+    "behind": 37,
+    "date": "2026-12-04",
+    "subject": "test: The Trial -- six god routes, gate rows, play launcher",
     "pushed": false
    },
    {
     "name": "feat/tier2-usurper",
     "ahead": 18,
-    "behind": 36,
+    "behind": 37,
     "date": "2026-12-04",
     "subject": "fix: R23 -- any fall no sign names takes the kind of the newest sign within 60 s",
     "pushed": false
@@ -2260,55 +2266,23 @@
    {
     "name": "feat/tier2-feud",
     "ahead": 17,
-    "behind": 36,
+    "behind": 37,
     "date": "2026-12-04",
     "subject": "test: The Feud -- six god routes, gate rows, destruction proof",
     "pushed": false
    },
    {
-    "name": "feat/tier2-trial",
-    "ahead": 17,
-    "behind": 36,
-    "date": "2026-12-04",
-    "subject": "feat: The Trial's steps, hints and why-not banners (verbs only)",
-    "pushed": false
-   },
-   {
     "name": "feat/trait-wishes",
-    "ahead": 9,
-    "behind": 0,
+    "ahead": 14,
+    "behind": 1,
     "date": "2026-12-04",
-    "subject": "feat: trait wishes -- Thunderstorm's three (the bailiff, the husband, the steward)",
-    "pushed": false
-   },
-   {
-    "name": "ci/feat-mission-rotation",
-    "ahead": 1,
-    "behind": 0,
-    "date": "2026-12-04",
-    "subject": "feat(god-night): mission rotation shuffle bag + Night by default",
-    "pushed": true
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 1,
-    "behind": 0,
-    "date": "2026-12-04",
-    "subject": "feat(god-night): mission rotation shuffle bag + Night by default",
-    "pushed": true
-   },
-   {
-    "name": "feat/mission-rotation",
-    "ahead": 1,
-    "behind": 0,
-    "date": "2026-12-04",
-    "subject": "feat(god-night): mission rotation shuffle bag + Night by default",
+    "subject": "docs: trait wishes -- the fallback audit on Aldermere and the Capital",
     "pushed": false
    },
    {
     "name": "feat/wish-clarity",
     "ahead": 3,
-    "behind": 348,
+    "behind": 349,
     "date": "2026-11-27",
     "subject": "test: re-record the 70 references the fair-life merge moves on the Veil landing",
     "pushed": false
@@ -2316,7 +2290,7 @@
    {
     "name": "feat/god-progression",
     "ahead": 0,
-    "behind": 720,
+    "behind": 721,
     "date": "2026-11-17",
     "subject": "test: the walker also credits Borrowed Life's kills",
     "pushed": true
@@ -2324,7 +2298,7 @@
    {
     "name": "god/dominion-t3-old",
     "ahead": 2,
-    "behind": 1095,
+    "behind": 1096,
     "date": "2026-11-06",
     "subject": "feat: Dominion's Tier 3 -- Clear Mind and Saint or Sinner",
     "pushed": false
@@ -2332,7 +2306,7 @@
    {
     "name": "fix/evac-recalm",
     "ahead": 1,
-    "behind": 1593,
+    "behind": 1594,
     "date": "2026-10-09",
     "subject": "fix: citizens who drop back to calm during an evacuation flee again",
     "pushed": false
@@ -2340,7 +2314,7 @@
    {
     "name": "feat/capital-city",
     "ahead": 0,
-    "behind": 1551,
+    "behind": 1552,
     "date": "2026-10-09",
     "subject": "docs: capital summary after polish 3",
     "pushed": true
@@ -2349,7 +2323,7 @@
   "main": {
    "name": "feat/Develop-Main",
    "date": "2026-12-04",
-   "subject": "feat: the Warning tour names where the bellkeeper starts on a drawn night (W-R22)"
+   "subject": "feat(god-night): mission rotation shuffle bag + Night by default"
   }
  }
 }

@@ -492,6 +492,15 @@ static func _area_death(t) -> void:
 	for w in wards:
 		crowd._field.kill(w, &"fire", w.ground_pos)
 	t.check(d.stopped(eye) and not _alive(eye), "an escorted Eye dies of a fire that also reaches his wardens")
+	# Fix round 2: a same-kind cast far away (an Ember across the town) spares nobody who dies of fire here.
+	var s3 := _world(0, 0, 0)
+	var d3 := _d(s3)
+	_escorted(s3)
+	var eye3 := d3.eyes[0]
+	Tier2Kit.cast(s3, "ember", eye3.ground_pos + Vector2(12.0, 0.0))
+	(s3.crowd as Crowd)._field.kill(eye3, &"fire", eye3.ground_pos)
+	t.check(d3.stopped(eye3) and not _alive(eye3), "an Ember cast far away does not spare an Eye who dies of fire beside his wardens")
+	ClarityKit.done(s3)
 	var s2 := _world(0, 0, 0)
 	var d2 := _d(s2)
 	_escorted(s2)

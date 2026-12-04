@@ -730,6 +730,9 @@ func _shield(p: Person, kind: StringName) -> bool:
 	var cast: Dictionary = rules.credit_near(kind, p.ground_pos, SHIELD_R + 0.2) if rules != null else {}
 	var key := String(cast.get("key", ""))
 	var at: Vector2 = cast.get("at", Vector2.INF)
+	# A cast counts only if the Eye's death lies inside its own reach (credit_near falls back to any same-kind cast, however far).
+	if key != "" and at != Vector2.INF and at.distance_to(p.ground_pos) > maxf(Crowd._cast_radius(key), SHIELD_R) + 0.2:
+		key = ""
 	# Only a known single-target cast, or one that misses a guard, is turned away; a death no cast claims (fire, plague, a hound, an old
 	# cast) is no strike the shield was made for (R4a), so it goes through.
 	var spared := false

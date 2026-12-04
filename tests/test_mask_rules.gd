@@ -109,4 +109,12 @@ static func run(t) -> void:
 	t.check(l.candidates(2).size() == 1 and l.candidates(2)[0] == s._groups[2][2] and not l.unmasked(s._groups[2][2]),
 		"an unseen suspect left alone by elimination is not unmasked")
 
+	# a member freed since the last test (a killed suspect's body) is nobody: reads of the group do not touch him
+	l = s._make()
+	var gone: Person = s._groups[0][1]
+	s._all.erase(gone)
+	gone.free()
+	t.check(l.candidates(0).size() == 2 and not l.unmasked(s._groups[0][0]) and l.candidates(1).size() == 3,
+		"a freed member is left out of candidates and unmasked reads without an error")
+
 	s._free_all()

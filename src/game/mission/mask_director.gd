@@ -127,6 +127,8 @@ var witness_log: WitnessLog
 
 ## A suspect's instance id -> his Person, his role, his group, his stand, his own pace and the health he began with.
 var _person := {}
+## The Eyes' instance ids (a read that outlives a freed body).
+var _eye_ids := {}
 var _role := {}
 var _group := {}
 var _stand := {}
@@ -216,6 +218,7 @@ func _begin() -> void:
 			roles[p.get_instance_id()] = role
 			if role == MaskLedger.Role.EYE:
 				eyes.append(p)
+				_eye_ids[p.get_instance_id()] = true
 		var by := _lay_near(places[g], 1, taken)
 		if not by.is_empty():
 			taken.append(by[0])
@@ -396,10 +399,10 @@ func _prune(g: int) -> void:
 func _poll_harm() -> void:
 	if _harm_seen:
 		return
-	for v: Variant in suspects:
-		if eyes.has(v):
+	for id: int in _person:  # by id: a killed Eye whose body is freed is still an Eye (eyes.has(freed) is an error and false)
+		if _eye_ids.has(id):
 			continue
-		if _harmed(v):
+		if _harmed(_person[id]):
 			_harm_seen = true
 			_warn_all(INNOCENT_BANNER)
 			return

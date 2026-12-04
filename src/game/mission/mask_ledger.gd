@@ -76,9 +76,9 @@ func cleared(p: Person) -> bool:
 ## The suspects of `group` not yet cleared, in group order.
 func candidates(group: int) -> Array[Person]:
 	var out: Array[Person] = []
-	for p in _groups[group]:
-		if not cleared(p):
-			out.append(p)
+	for p: Variant in _groups[group]:
+		if is_instance_valid(p) and not cleared(p as Person):  # a member freed since the last test is nobody (the group's array is the director's, pruned on a sign)
+			out.append(p as Person)
 	return out
 
 

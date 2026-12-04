@@ -18,6 +18,7 @@ static func run(t) -> void:
 	_doom_passer(t)
 	_slumber_shaken(t)
 	_doom_escort(t)
+	_freed_eye(t)
 	_deathmark_shield(t)
 	_area_death(t)
 	_seen(t)
@@ -617,3 +618,17 @@ static func _area_death(t) -> void:
 	t.check(_alive(eye2) and not d2.stopped(eye2), "a single-target kill near a warden still fails")
 	ClarityKit.done(s)
 	ClarityKit.done(s2)
+
+
+## A killed Eye whose body is freed is still an Eye: it is no harm to an innocent and warns nobody (found by the Mask gate's first Veil run).
+static func _freed_eye(t) -> void:
+	var s := _world(0, 0, 0)
+	var d := _d(s)
+	var eye := d.eyes[0]
+	Tier2Kit.cast(s, "doom", eye.ground_pos)
+	Tier2Kit.walk(s, 1.0)
+	t.check(not _alive(eye) and d.stopped(eye), "a Doom took the Eye (precondition)")
+	eye.free()
+	Tier2Kit.walk(s, 1.0)
+	t.check(not d.warned() and d.stars_stopped() == 1, "a killed Eye whose body is freed warns nobody")
+	ClarityKit.done(s)

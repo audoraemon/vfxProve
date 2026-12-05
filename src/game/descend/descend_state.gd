@@ -166,7 +166,7 @@ func bank(id: String, outcome: Dictionary) -> Dictionary:
 	var kept := _keep_bests(id, outcome)
 	var opened := refresh_open()
 	return {"believers": earned, "total": believers, "night": night, "cleared": kept.main, "first_clear": kept.first, "opened": opened,
-		"progress": progress_line(maxi(TierBook.tier_of(id), 1)), "bests": kept.bests}
+		"progress": progress_line(maxi(TierBook.board_tier(id), 1)), "bests": kept.bests}
 
 
 ## Banks a finished board night in the test mode (god P1, spec §3, ruling P11): the night is counted -- only to seed the
@@ -220,7 +220,7 @@ static func read(cfg: ConfigFile) -> DescendState:
 	s.believers = maxi(int(cfg.get_value(SECTION, "believers", 0)), 0)
 	s.open_tier = clampi(int(cfg.get_value(SECTION, "open_tier", 1)), 1, TierBook.NAMES.size())
 	for id in _strings(cfg.get_value(SECTION, "cleared", PackedStringArray())):
-		if TierBook.has(id) and not s.cleared.has(id):
+		if TierBook.known(id) and not s.cleared.has(id):
 			s.cleared.append(id)
 	s.dp_bought = clampi(int(cfg.get_value(SECTION, "dp_bought", 0)), 0, DP_LIMIT)
 	s.slot_bought = clampi(int(cfg.get_value(SECTION, "slot_bought", 0)), 0, SLOT_LIMIT)
@@ -230,12 +230,12 @@ static func read(cfg: ConfigFile) -> DescendState:
 	var times = cfg.get_value(SECTION, "fastest", {})
 	if times is Dictionary:
 		for id in times:
-			if TierBook.has(String(id)) and (times[id] is float or times[id] is int) and float(times[id]) > 0.0:
+			if TierBook.known(String(id)) and (times[id] is float or times[id] is int) and float(times[id]) > 0.0:
 				s.fastest[String(id)] = float(times[id])
 	var counts = cfg.get_value(SECTION, "most_wishes", {})
 	if counts is Dictionary:
 		for id in counts:
-			if TierBook.has(String(id)) and counts[id] is int:
+			if TierBook.known(String(id)) and counts[id] is int:
 				s.most_wishes[String(id)] = maxi(int(counts[id]), 0)
 	s.refresh_open()
 	return s

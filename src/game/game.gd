@@ -111,7 +111,7 @@ const DUTY_SHOWS := ["duty-guard", "duty-beat", "duty-corpse", "duty-cordon", "d
 ## The new Tier 1 missions' photographs (v0.11 M2): each its board night as the tour lands, its tags and HUD in view.
 const TIER1_SHOWS := ["tax_collector", "spoiled_harvest", "lost_lamb", "first_prayers"]
 ## The new Tier 2 missions' photographs (v0.11 M3): each its board night as the tour lands, its tags and HUD in view.
-const TIER2_SHOWS := ["bell_ringers", "market_panic", "informer"]
+const TIER2_SHOWS := ["three_omens", "feud", "mask", "usurper", "trial"]
 ## The new Tier 3 missions' photographs (v0.11 M4): each its board night as the tour lands, its tags and HUD in view;
 ## heretic_hunt-sweep has its first standard raised at once, for the district outline's photograph (Decision 79).
 const TIER3_SHOWS := ["crowns_bread", "prisoner", "heretic_hunt", "heretic_hunt-sweep"]
@@ -444,7 +444,7 @@ static func file_branch(args: PackedStringArray) -> String:
 ## The mission id a `--play=<id> [--city=<city>]` starts: a Tier 1 board id or a new Tier 2 mission (MissionBook.TIER2_NEW, Tier 2 plan 1,
 ## pre-flight S19), put in its city when given; "" for anything else.
 static func play_id(id: String, city: String) -> String:
-	if id == "" or (TierBook.tier_of(id) != 1 and not MissionBook.TIER2_NEW.has(id)):
+	if id == "" or TierBook.tier_of(id) < 1 or TierBook.tier_of(id) > 2:
 		return ""
 	return MissionBook.city_id(id, StringName(city)) if city != "" else id
 
@@ -633,7 +633,7 @@ func _ready() -> void:
 			mission_id = MissionBook.WARNING
 			loadout = MissionBook.warning().default_loadout
 			go_to(Screen.MISSION)
-		"tax_collector", "spoiled_harvest", "lost_lamb", "first_prayers", "bell_ringers", "market_panic", "informer", "crowns_bread", "prisoner", "heretic_hunt", "bishop", "armoury", "sermon", "relic_run", "lantern_eye", "exodus", "heart_of_faith":
+		"tax_collector", "spoiled_harvest", "lost_lamb", "first_prayers", "bell_ringers", "market_panic", "informer", "three_omens", "feud", "mask", "usurper", "trial", "crowns_bread", "prisoner", "heretic_hunt", "bishop", "armoury", "sermon", "relic_run", "lantern_eye", "exodus", "heart_of_faith":
 			# A new Tier 1-5 mission's board night (v0.11 M2-M6), for the photograph of its tags, its how-to-win line and its wishes.
 			mission_id = show
 			loadout = MissionBook.get_mission(show).default_loadout
@@ -1270,7 +1270,7 @@ func _play_begin(args: PackedStringArray) -> void:
 	_play_id = play_id(Battlefield.arg_value(args, "--play"), city)
 	if _play_id == "":
 		push_error("KAK --play=%s is not a Tier 1 board mission or a new Tier 2 mission (one of %s)" % [Battlefield.arg_value(args, "--play"),
-			", ".join(TierBook.missions(1) + PackedStringArray(MissionBook.TIER2_NEW))])
+			", ".join(TierBook.missions(1) + TierBook.missions(2))])
 		go_to(Screen.TITLE)
 		return
 	if city != "":

@@ -23,8 +23,21 @@ static func run(t) -> void:
 	t.check(PowerBook.FAMILY.size() == PowerBook.keys().size(), "and the family table holds no key the book lacks (%d)" % PowerBook.FAMILY.size())
 	t.check(PowerBook.family("nope") == "", "an unknown key has none")
 
-	var ids := TierBook.all()
-	t.check(ids.size() == 25 and RouteBook.ROUTES.size() == 25, "all 25 board missions have a row (%d)" % RouteBook.ROUTES.size())
+	# Tier 2 plan 2, 6A (S3): the rows are the live board's plus the retired ids'; the five new Tier 2 ids have no route B (the god gate's six
+	# routes replace it), so a live id without a row must be in TIER2_NEW.
+	var ids := PackedStringArray()
+	for id: String in RouteBook.ROUTES:
+		ids.append(id)
+	var rowless := []
+	for id in TierBook.all():
+		if not RouteBook.ROUTES.has(id) and not MissionBook.TIER2_NEW.has(id):
+			rowless.append(id)
+	t.check(ids.size() == 25 and rowless.is_empty(), "every live board id has a row or is a new Tier 2 id; 25 rows (%d; without: %s)" % [ids.size(), rowless])
+	var unknown := []
+	for id in ids:
+		if not TierBook.known(id):
+			unknown.append(id)
+	t.check(unknown.is_empty(), "every row is a live or retired id (%s)" % [unknown])
 	for id in ids:
 		var r: Dictionary = RouteBook.ROUTES.get(id, {})
 		t.check(not r.is_empty(), "%s has a second route" % id)
@@ -69,7 +82,7 @@ static func run(t) -> void:
 	t.check(tiers.size() == 5, "five tier files for the B policies")
 	for id in ids:
 		t.check(covered.has(id), "%s: --route=b has a scenario for it" % id)
-		var tier_n := TierBook.tier_of(id)
+		var tier_n := TierBook.board_tier(id)
 		if tiers.size() == 5 and covered.has(id):
 			var label: String = id if covered[id] == "feast" else String(covered[id])
 			var methods := []

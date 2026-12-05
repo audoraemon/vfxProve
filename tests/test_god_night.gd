@@ -8,6 +8,7 @@ static func run(t) -> void:
 	_draw_no_repeat(t)
 	_draw_seeded(t)
 	_draw_tier(t)
+	_retired(t)
 	_def(t)
 	_def_empty(t)
 	_def_acts(t)
@@ -89,6 +90,50 @@ static func _draw_tier(t) -> void:
 	s.tier = 2
 	var id := GodNight.draw(s)
 	t.check(TierBook.missions(2).has(id), "a tier 2 god draws a tier 2 mission (%s)" % id)
+	var seen := {}
+	for n in range(0, 40):
+		s.night = n
+		s.last_mission = ""
+		seen[GodNight.draw(s)] = true
+	var keys := seen.keys()
+	keys.sort()
+	var want := Array(TierBook.missions(2))
+	want.sort()
+	t.check(keys.size() > 1 and keys.all(func(k: String) -> bool: return want.has(k)) and want == ["feud", "mask", "three_omens", "trial", "usurper"],
+		"a Tier 2 god draws only the five new ids (%s)" % [keys])
+
+
+## Tier 2 plan 2, 6A: the five old Omen missions are off the board but a save may still name them.
+static func _retired(t) -> void:
+	var s := _slot()
+	s.tier = 2
+	s.bests = {"bell_ringers": {"cleared": true, "fastest": 200.0, "most_wishes": 1}, "feud": {"cleared": true, "fastest": 150.0, "most_wishes": 0}}
+	s.last_mission = "informer"
+	var file := "user://test_god_retired.cfg"
+	t.check(s.write(file) == OK, "the retired-ids save is written")
+	var r := GodSlot.read(file)
+	t.check(r != null and r.bests.has("bell_ringers") and r.bests.has("feud") and r.last_mission == "informer" and r.tier == 2,
+		"a save with retired Tier 2 clears and bests keeps them and Wrath open (%s)" % [r.bests if r != null else null])
+	var d := DescendState.new()
+	d.cleared = PackedStringArray(["warning", "miras_house", "broken_lanterns", "bell_ringers", "market_panic", "informer"])
+	d.open_tier = 3
+	var cfg := ConfigFile.new()
+	d.write(cfg)
+	var back := DescendState.read(cfg)
+	t.check(back.cleared.size() == 6 and back.is_open(3) and back.cleared_in(2) == 0 and back.progress_line(2) == "Omen 0 / 3 cleared: Wrath is open",
+		"the board's clears keep the retired ids and Wrath open; the progress line counts the live board only (%s)" % back.progress_line(2))
+	s.in_night = "bell_ringers"
+	t.check(s.write(file) == OK and GodSlot.read(file).in_night == "bell_ringers" and GodNight.def_for(s, "bell_ringers") != null,
+		"a god saved mid-night in bell_ringers is still in that night")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
+	t.check(Game.play_id("feud", "") == "feud" and not MissionBook.is_dev("feud") and Game.play_id("bell_ringers", "") == "" and Game.play_id("festival", "") == "",
+		"play_id accepts feud; is_dev(feud) is false")
+	var camp_ok := true
+	for id in ["miras_house", "broken_lanterns"]:
+		var c := Mission.def_for(id, false, null)
+		var b := Mission.def_for(id, true, null)
+		camp_ok = camp_ok and c != null and c.id == id and b != null and b.id == id and b.tier == 2 and TierBook.known(id)
+	t.check(camp_ok, "Mira's House and Broken Lanterns still play as campaign nights (and as board versions at tier 2)")
 
 
 static func _def(t) -> void:

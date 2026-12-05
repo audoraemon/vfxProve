@@ -117,19 +117,19 @@ static func _def(t) -> void:
 	for d in MissionBook.tier2_new_missions():
 		ids.append(d.id)
 	t.check(ids == PackedStringArray(MissionBook.TIER2_NEW) and ids == PackedStringArray(["three_omens", "feud", "mask", "usurper", "trial"]), "tier2_new_missions() is TIER2_NEW")
-	t.check(MissionBook.get_mission("three_omens").id == "three_omens" and MissionBook.is_dev("three_omens"), "found by id, dev-only (B5)")
+	t.check(MissionBook.get_mission("three_omens").id == "three_omens" and not MissionBook.is_dev("three_omens"), "found by id; a board mission since the switch, no longer dev-only")
 	var dev_ids := PackedStringArray()
 	for d in MissionBook.dev_missions():
 		dev_ids.append(d.id)
-	t.check(not dev_ids.has("three_omens") and not TierBook.has("three_omens"), "not in dev_missions() nor on a tier tab")
+	t.check(not dev_ids.has("three_omens") and TierBook.has("three_omens"), "not in dev_missions(); on the Omen tab since the switch")
 	t.check(TierBook.type_of("three_omens") == "Omens", "its card's type")
 	var board := MissionBoard.new()
 	board.dev = true
 	var dev := Array(board._missions_of(MissionBoard.DEV_TIER))
-	t.check(dev.has("three_omens") and dev.find("three_omens") > dev.find(MissionBook.FIRST_TASTE),
-		"the DEV tab lists it after the rites (B5)")
-	board.tier = MissionBoard.DEV_TIER
-	t.check(board.kind_lines("three_omens") == PackedStringArray(["OMENS"]), "its DEV card's type line (%s)" % [board.kind_lines("three_omens")])
+	t.check(not dev.has("three_omens") and Array(board._missions_of(2)).has("three_omens"),
+		"the DEV tab no longer lists it; Omen's tab does (the board switch)")
+	board.tier = 2
+	t.check(board.kind_lines("three_omens") == PackedStringArray(["OMENS"]), "its card's type line (%s)" % [board.kind_lines("three_omens")])
 	board.free()
 	t.check(MissionNeeds.TABLE.has("three_omens") and Places.can_host("three_omens", City.by_id(&"aldermere")), "Aldermere hosts it")
 	t.check(MissionSteps.steps("three_omens").size() >= 1 and MissionHints.line("three_omens") != "", "it has a step and a line (S10)")

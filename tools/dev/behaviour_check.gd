@@ -887,7 +887,7 @@ func _route_b(scenario: String, case_arg: String) -> void:
 		return
 	var label := id if scenario == "feast" else scenario
 	var memo := {}
-	var tier: GDScript = TIER_B[TierBook.tier_of(id) - 1]
+	var tier: GDScript = TIER_B[TierBook.board_tier(id) - 1]
 	await _scripted(label, case_arg if case_arg != "" else "play",
 		func() -> String: return String(tier.call("act_" + label, self, _route_ctx(memo))),
 		func() -> String: return String(tier.call("state_" + label, self, _route_ctx(memo))))

@@ -257,9 +257,6 @@ func _missions_of(t: int) -> PackedStringArray:
 			# The rites come after the towns' missions, so a slice of the list that stops at the towns is unchanged (god P3, Ruling P3-7).
 			for m in MissionBook.rite_missions():
 				out.append(m.id)
-			# Tier 2's new missions (plan 1, pre-flight B5) come after the rites, so every slice above is unchanged.
-			for m in MissionBook.tier2_new_missions():
-				out.append(m.id)
 		return out
 	return TierBook.missions(t)
 
@@ -415,8 +412,6 @@ func kind_lines(id: String) -> PackedStringArray:
 		return PackedStringArray(["RITE"])
 	if HuntBook.has(id):
 		return PackedStringArray(["HUNT"])  # (a Hunt's compact card draws its label only; the kind is for the line a test reads, god P5)
-	if MissionBook.TIER2_NEW.has(id):
-		return PackedStringArray([TierBook.type_of(id).to_upper()])  # Tier 2 plan 1: a new Tier 2 mission on the DEV tab shows its type
 	return PackedStringArray([("Dev sandbox" if tier == DEV_TIER else TierBook.type_of(id)).to_upper()])
 
 

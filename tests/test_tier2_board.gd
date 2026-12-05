@@ -6,8 +6,10 @@ extends RefCounted
 
 const DT := 0.05
 const Kit := preload("res://tests/test_tier2_groundwork.gd")
-## The three new Tier 2 missions.
+## The three Tier 2 missions of v0.11 M3, retired from the board by the Tier 2 board switch (plan 2, 6A) but still built through board_tier().
 const NEW := ["bell_ringers", "market_panic", "informer"]
+## The five Tier 2 missions on the board since the switch.
+const LIVE := ["three_omens", "feud", "mask", "usurper", "trial"]
 
 
 static func run(t) -> void:
@@ -20,36 +22,50 @@ static func run(t) -> void:
 
 
 static func _board(t) -> void:
+	for id: String in LIVE:
+		var m := TierBook.board(id)
+		t.check(m != null and m.id == id and m.tier == 2 and is_equal_approx(m.clock, 330.0) and m.dp_capacity == 8
+			and m.tier_floor == 2 and not m.mission_tags.has(TierBook.UNAWARE_TAG) and m.bonuses().is_empty()
+			and m.response_profile(ResponseProfile.DEFAULT).tier_name() == "Organized",
+			"%s: each new one on the board: tier 2, 5:30, 8 DP, Organized, no unaware_town, no bonuses" % id)
+	var gone := ["miras_house", "broken_lanterns"] + NEW
+	var kept := true
+	for id: String in gone:
+		var m := TierBook.board(id)
+		kept = kept and m != null and m.tier == 2 and TierBook.board_tier(id) == 2 and TierBook.tier_of(id) == 0 and not TierBook.has(id) and TierBook.known(id)
+	t.check(kept, "a retired id still builds its board version (board_tier 2) but is not on the board (tier_of 0)")
 	for id: String in NEW:
 		var m := TierBook.board(id)
 		t.check(m != null and m.id == id and m.tier == 2 and is_equal_approx(m.clock, 330.0) and m.slots == 3 and m.dp_capacity == 8
 			and m.tier_floor == 2 and not m.mission_tags.has(TierBook.UNAWARE_TAG) and m.bonuses().is_empty()
 			and m.response_profile(ResponseProfile.DEFAULT).tier_name() == "Organized" and is_equal_approx(m.stretch, 1.0),
 			"%s on the board: Tier 2, 5:30, 3 / 8, Organized, no unaware_town, no bonuses, no stretch" % id)
-	t.check(Array(TierBook.missions(2)) == ["miras_house", "broken_lanterns"] + NEW and TierBook.need(2) == 3
-		and DescendState.lock_text(3) == "Clear 3 Omen missions", "Omen: the ★ missions first, then the three new; three open Wrath")
-	t.check(TierBook.type_of("bell_ringers") == "Intercept" and TierBook.type_of("market_panic") == "Break"
+	t.check(Array(TierBook.missions(2)) == LIVE and TierBook.need(2) == 3
+		and DescendState.lock_text(3) == "Clear 3 Omen missions", "Omen: the five new ones; three open Wrath")
+	t.check(TierBook.type_of("three_omens") == "Omens" and TierBook.type_of("feud") == "Feud" and TierBook.type_of("trial") == "Trial"
+		and TierBook.type_of("bell_ringers") == "Intercept" and TierBook.type_of("market_panic") == "Break"
 		and TierBook.type_of("informer") == "Kill" and Array(TierBook.board("informer").mission_tags) == ["hunts_informer"],
 		"each card's type; The Informer keeps the informer wish away")
 
 
 static func _open(t) -> void:
 	var s := DescendState.new()
-	s.cleared = PackedStringArray(["warning", "tax_collector", "lost_lamb", "miras_house", "broken_lanterns"])
+	s.cleared = PackedStringArray(["warning", "tax_collector", "lost_lamb", "three_omens", "feud"])
 	s.refresh_open()
 	t.check(s.open_tier == 2 and s.progress_line(2) == "Omen 2 / 3 cleared: one more opens Wrath",
 		"two of Omen's five leave Wrath shut (%s)" % s.progress_line(2))
-	s.cleared.append("informer")
+	s.cleared.append("trial")
 	t.check(s.refresh_open() == 3 and s.open_tier == 3, "three of them open Wrath")
 	var path := "user://test_tier2_board.cfg"
 	var old := ConfigFile.new()
 	old.set_value("descend", "open_tier", 3)
-	old.set_value("descend", "cleared", ["warning", "tax_collector", "lost_lamb", "miras_house", "broken_lanterns"])
+	old.set_value("descend", "cleared", ["warning", "tax_collector", "lost_lamb", "miras_house", "broken_lanterns"])  # retired ids: kept, but they no longer count
 	old.save(path)
 	var kept := SaveFile.new().load_from(path).descend
 	kept.refresh_open()
-	t.check(kept.open_tier == 3 and kept.is_open(3) and kept.progress_line(2) == "Omen 2 / 3 cleared: Wrath is open",
-		"a save that opened Wrath on Omen's two ★ missions keeps it open: a tier never closes (Decision 2)")
+	t.check(kept.open_tier == 3 and kept.is_open(3) and kept.cleared.has("miras_house") and kept.cleared.has("broken_lanterns")
+		and kept.progress_line(2) == "Omen 0 / 3 cleared: Wrath is open",
+		"a save that opened Wrath on the retired ★ missions keeps it open and keeps their clears: a tier never closes (Decision 2) (%s)" % kept.progress_line(2))
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
 
 
@@ -176,7 +192,7 @@ static func _wishes(t) -> void:
 static func _cards(t) -> void:
 	var save := SaveFile.new()
 	save.descend.open_tier = 2
-	var board := MissionBoard.new().setup(save, "bell_ringers")
+	var board := MissionBoard.new().setup(save, "feud")
 	var room := MissionBoard.card_rect(0, 5).size.x - MissionBoard.PAD * 2.0
 	var long := {}
 	for id in board.missions():

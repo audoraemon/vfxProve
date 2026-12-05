@@ -47,7 +47,7 @@ func load_from(path := PATH) -> SaveFile:
 	difficulty = clampi(int(cfg.get_value(SECTION, "difficulty", ResponseProfile.DEFAULT)), 0,
 		ResponseProfile.NAMES.size() - 1) as ResponseProfile.Tier
 	var wanted := String(cfg.get_value(SECTION, "last_mission", MissionBook.LAST_JUDGEMENT))
-	var known := MissionBook.get_mission(wanted).id == wanted or TierBook.has(wanted)
+	var known := MissionBook.get_mission(wanted).id == wanted or TierBook.known(wanted)
 	last_mission = wanted if known else MissionBook.LAST_JUDGEMENT
 	for section in cfg.get_sections():
 		if section.begins_with(MISSION_SECTION):

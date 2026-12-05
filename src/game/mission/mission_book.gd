@@ -138,8 +138,6 @@ static func is_dev(id: String) -> bool:
 	for m in dev_missions():
 		if m.id == id:
 			return true
-	if TIER2_NEW.has(id):
-		return true  # Tier 2 plan 1 (pre-flight B5): a new Tier 2 mission is dev-only until the board switch
 	return RiteBook.has(id) or HuntBook.has(id)  # god P3 (Ruling P3-6): a rite on the board is dev-only too; god P5 (MS §1): so is a Hunt
 
 
@@ -552,8 +550,8 @@ static func informer() -> MissionDef:
 ## every crowd not yet believing, and the Lantern never turns. No Unseen mark: Omens wants to be seen. The win is checked before the
 ## sermon's end by the objectives' order (S3).
 static func three_omens() -> MissionDef:
-	var m := _tier2(THREE_OMENS, "The Three Omens", PackedStringArray(["Three crowds gather tonight, each with a priest.",
-		"Show each a different sign before the sermon ends."]))
+	var m := _tier2(THREE_OMENS, "The Three Omens", PackedStringArray(["Three crowds gather, each with a priest.",
+		"Show each a different sign."]))
 	m.slots = 4
 	m.goal = "Show three crowds three different signs, before the priests' sermon ends"
 	m.goal_label = "Three crowds believe"

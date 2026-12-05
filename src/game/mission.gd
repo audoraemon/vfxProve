@@ -1177,7 +1177,7 @@ static func def_for(id: String, on_board: bool, state: DescendState) -> MissionD
 	var parts := MissionBook.split_city(id)
 	if parts[1] != &"":
 		return MissionBook.in_city(def_for(parts[0], on_board, state), parts[1])
-	if on_board and TierBook.has(id):
+	if on_board and TierBook.board_tier(id) > 0:
 		return TierBook.board(id, state)
 	return MissionBook.get_mission(id)
 
@@ -1223,7 +1223,7 @@ static func wanted_city(args: PackedStringArray, autostart_run: bool) -> StringN
 ## the stand-ins did); a rite does not. `any_town` (a god's Endless night, World Map + Conquer Progress): a board night in another town
 ## has one too when that town hears wishes (CityDef.wishes()); the DEV tab's nights there still have none.
 static func has_descent(def: MissionDef, on_board: bool, any_town := false) -> bool:
-	if not on_board or not (TierBook.has(def.id) or HuntBook.has(def.id)):
+	if not on_board or not (TierBook.board_tier(def.id) > 0 or HuntBook.has(def.id)):
 		return false
 	if def.city == &"aldermere":
 		return true

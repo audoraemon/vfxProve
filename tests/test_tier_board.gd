@@ -54,12 +54,12 @@ static func _tabs(t) -> void:
 		"a fresh board: Whisper's five, the test header (%s)" % board.header_text())
 	board.open_tab(2)
 	t.check(board.tier == 2 and board.lock_line() == "", "Omen is open on a fresh save: no rule")
-	board.choose("miras_house")
-	t.check(picked == ["pick"] and board.chosen == "miras_house" and board.tier == 2, "and its mission can be picked (test mode: no tier is locked)")
+	board.choose("three_omens")
+	t.check(picked == ["pick"] and board.chosen == "three_omens" and board.tier == 2, "and its mission can be picked (test mode: no tier is locked)")
 	board.choose("warning")
 	t.check(picked == ["pick", "pick"] and board.chosen == "warning" and board.tier == 1, "so can a Whisper one")
-	board.choose("broken_lanterns")
-	t.check(board.chosen == "broken_lanterns" and board.lock_line() == "", "and an Omen one")
+	board.choose("feud")
+	t.check(board.chosen == "feud" and board.lock_line() == "", "and an Omen one")
 	var u := InputEventKey.new()
 	u.physical_keycode = KEY_U
 	u.pressed = true
@@ -68,7 +68,7 @@ static func _tabs(t) -> void:
 	t.check(board.hit(MissionBoard.UPGRADES_RECT.get_center()) == "" and board.hit(MissionBoard.tab_rect(2).get_center()) == "tab:3"
 		and board.hit(MissionBoard.card_rect(0, 5).get_center()) == "card:0", "what is under the mouse: no Upgrades button")
 	board.free()
-	var back := MissionBoard.new().setup(save, "broken_lanterns")
+	var back := MissionBoard.new().setup(save, "feud")
 	t.check(back.tier == 2 and back.selected == 1, "it opens on the mission last picked (its tier is open on a fresh save)")
 	back.free()
 	var shut := MissionBoard.new().setup(SaveFile.new(), "festival")
@@ -198,9 +198,7 @@ static func _dev_town(t) -> void:
 	want.append_array(["tax_collector@fixture"])
 	# God P3 (preflight B4, Ruling P3-7): the Awaken rites come last, after the towns' missions.
 	want.append_array([MissionBook.FIRST_TASTE])
-	# Tier 2 plan 1 (pre-flight B5): the new Tier 2 missions come after the rites.
-	want.append_array(MissionBook.TIER2_NEW)
-	t.check(Array(board._missions_of(MissionBoard.DEV_TIER)) == want, "the DEV tab lists the sandbox, the Capital's missions, the fixture town's, the rites, then Tier 2's new missions (%s)" % [board._missions_of(MissionBoard.DEV_TIER)])
+	t.check(Array(board._missions_of(MissionBoard.DEV_TIER)) == want, "the DEV tab lists the sandbox, the Capital's missions, the fixture town's, then the rites (%s)" % [board._missions_of(MissionBoard.DEV_TIER)])
 	t.check(not Array(board._missions_of(MissionBoard.DEV_TIER)).any(func(id: String) -> bool: return id.ends_with("@aldermere")),
 		"Aldermere lists nothing of its own on the DEV tab")
 	# God P5 (plan Ruling C6): the Hunts are a second row, not row 1 -- row 1's list above is exact -- and on no tier tab.

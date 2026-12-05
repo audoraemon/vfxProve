@@ -159,11 +159,11 @@ static func read(file: String) -> GodSlot:
 		s.sealed = ""
 		s.seal_nights = 0
 	var last := _string(cfg.get_value(SECTION, "last_mission", ""))
-	s.last_mission = last if TierBook.has(last) or HuntBook.has(last) else ""  # god P5 (MS §1, R4): the last night may have been a Hunt
+	s.last_mission = last if TierBook.known(last) or HuntBook.has(last) else ""  # god P5 (MS §1, R4): the last night may have been a Hunt
 	var before := _string(cfg.get_value(SECTION, "before_hunt", ""))
-	s.before_hunt = before if TierBook.has(before) else ""
+	s.before_hunt = before if TierBook.known(before) else ""
 	var open := _string(cfg.get_value(SECTION, "in_night", ""))
-	s.in_night = open if TierBook.has(open) or RiteBook.has(open) or HuntBook.has(open) else ""  # god P3, pre-flight B1: a closed game mid-rite is a lost rite; god P5 (R4): and mid-Hunt a lost Hunt
+	s.in_night = open if TierBook.known(open) or RiteBook.has(open) or HuntBook.has(open) else ""  # god P3, pre-flight B1: a closed game mid-rite is a lost rite; god P5 (R4): and mid-Hunt a lost Hunt
 	s.gifts = _strings(cfg.get_value(SECTION, "gifts", PackedStringArray()))
 	for key in _strings(cfg.get_value(SECTION, "loadout", PackedStringArray())):
 		if _is_power(key):
@@ -188,7 +188,7 @@ static func read(file: String) -> GodSlot:
 	var bests_in: Variant = cfg.get_value(SECTION, "bests", {})
 	if bests_in is Dictionary:
 		for id: Variant in bests_in:
-			if TierBook.has(str(id)) and bests_in[id] is Dictionary:
+			if TierBook.known(str(id)) and bests_in[id] is Dictionary:
 				s.bests[str(id)] = _best(bests_in[id])
 	var believers_in: Variant = cfg.get_value(SECTION, "believers", {})
 	if believers_in is Dictionary:

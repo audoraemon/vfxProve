@@ -9,9 +9,12 @@ const NAMES := ["Whisper", "Omen", "Wrath", "Reckoning", "Ascendance"]
 ## The board's missions on each tier, by id: spec §8's ★ missions, and from v0.11 M2 the tiers' own (MissionBook.tier_missions()):
 ## Whisper's from M2, Omen's from M3, Wrath's from M4, Reckoning's -- The Procession and M5's four -- from M5, and Ascendance's three, after the two ★ missions, from M6.
 const MISSIONS := [["warning", "tax_collector", "spoiled_harvest", "lost_lamb", "first_prayers"],
-	["miras_house", "broken_lanterns", "bell_ringers", "market_panic", "informer"],
+	["three_omens", "feud", "mask", "usurper", "trial"],
 	["vigil_flame", "festival", "crowns_bread", "prisoner", "heretic_hunt"], ["procession", "bishop", "armoury", "sermon", "relic_run"],
 	["last_judgement", "long_night", "lantern_eye", "exodus", "heart_of_faith"]]
+## The five old Omen missions, off the board since the Tier 2 board switch (Tier 2 plan 2, 6A) but kept buildable: the tools, the campaign and a
+## save that still names them (clears, bests, last night, a night in progress) keep working. Id -> the tier they were built on.
+const RETIRED := {"miras_house": 2, "broken_lanterns": 2, "bell_ringers": 2, "market_panic": 2, "informer": 2}
 ## The town's readiness on each tier, as ResponseProfile.level(): Unaware, Organized, Prepared, God-Resistant twice.
 const READINESS := [1, 2, 3, 4, 4]
 ## The base slots and Divine Power on each tier; the upgrades add to them.
@@ -113,6 +116,17 @@ static func has(id: String) -> bool:
 	return tier_of(id) > 0
 
 
+## The tier a board version of `id` is built on: the live board's, else a retired mission's, else 0 (Tier 2 plan 2, 6A).
+static func board_tier(id: String) -> int:
+	var live := tier_of(id)
+	return live if live > 0 else int(RETIRED.get(id, 0))
+
+
+## Whether `id` is a mission a save may still name: on the live board or retired (Tier 2 plan 2, 6A).
+static func known(id: String) -> bool:
+	return has(id) or RETIRED.has(id)
+
+
 ## Every board mission, tier by tier.
 static func all() -> PackedStringArray:
 	var out := PackedStringArray()
@@ -141,11 +155,11 @@ static func believers(base: int, tier: int) -> int:
 ## - Its event times stretched to the longer clock.
 ## - No bonuses: the wishes take their place (the Tier 1 missions get the shared Unseen back through with_unseen(), W-R6 and G7).
 ## - Its mission tags, and at GAZE_TIER the Gaze objective.
-## Null for an id not on the board. MissionBook's own missions are fresh copies each call, so nothing here reaches them.
+## Null for an id neither on the board nor retired (board_tier()). MissionBook's own missions are fresh copies each call, so nothing here reaches them.
 ## `at_tier` (god P2, spec §10.2, Ruling P2-5): a board mission played at the god's tier (P2's Lantern stand-ins; the Hunts replaced them in P5, so no god code passes it now) -- 1-5 builds it at that tier's
 ## readiness, budget, clock, stretch, unaware tag and Gaze; anything else (the default 0) is the mission's own tier, exactly as before.
 static func board(id: String, state: DescendState = null, at_tier := 0) -> MissionDef:
-	var tier := tier_of(id)
+	var tier := board_tier(id)
 	if tier == 0:
 		return null
 	if at_tier >= 1 and at_tier <= NAMES.size():

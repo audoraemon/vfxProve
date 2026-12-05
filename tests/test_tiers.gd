@@ -21,11 +21,11 @@ static func _table(t) -> void:
 	t.check(rows == [[1, 3, 6, 300.0, 2, 1.0], [2, 3, 8, 330.0, 2, 1.5], [3, 4, 10, 360.0, 3, 2.0], [4, 5, 13, 390.0, 3, 2.5],
 		[4, 6, 16, 420.0, 3, 3.0]], "each tier's readiness, slots, DP, clock, wishes and multiplier (spec §4) (%s)" % [rows])
 	t.check(Array(TierBook.missions(1)) == ["warning", "tax_collector", "spoiled_harvest", "lost_lamb", "first_prayers"]
-		and Array(TierBook.missions(2)) == ["miras_house", "broken_lanterns", "bell_ringers", "market_panic", "informer"]
+		and Array(TierBook.missions(2)) == ["three_omens", "feud", "mask", "usurper", "trial"]
 		and Array(TierBook.missions(3)) == ["vigil_flame", "festival", "crowns_bread", "prisoner", "heretic_hunt"]
 		and Array(TierBook.missions(4)) == ["procession", "bishop", "armoury", "sermon", "relic_run"]
 		and Array(TierBook.missions(5)) == ["last_judgement", "long_night", "lantern_eye", "exodus", "heart_of_faith"],
-		"every tier complete (v0.11 M2-M6); the ★ missions first on theirs (spec §8)")
+		"every tier complete (v0.11 M2-M6); Omen is three_omens, feud, mask, usurper, trial (the board switch)")
 	t.check(TierBook.all().size() == 25 and TierBook.tier_of("festival") == 3 and TierBook.tier_of("feast_festival") == 0
 		and not TierBook.has("feast_festival") and TierBook.has("long_night") and TierBook.tier_of("lost_lamb") == 1,
 		"found by id; the campaign's Feast is not one")
@@ -51,23 +51,23 @@ static func _unlock(t) -> void:
 	t.check(s.refresh_open() == 0 and s.open_tier == 1, "The Warning alone no longer opens Omen (v0.11 M2: Whisper has five)")
 	s.cleared.append_array(PackedStringArray(["tax_collector", "spoiled_harvest"]))
 	t.check(s.refresh_open() == 2 and s.open_tier == 2, "three of Whisper's five open it")
-	s.cleared.append("miras_house")
+	s.cleared.append("three_omens")
 	t.check(s.refresh_open() == 0 and s.open_tier == 2, "one of Omen's five does not open Wrath")
-	s.cleared.append("broken_lanterns")
+	s.cleared.append("feud")
 	t.check(s.refresh_open() == 0 and s.open_tier == 2, "nor do two (v0.11 M3: Omen has five)")
-	s.cleared.append("bell_ringers")
+	s.cleared.append("mask")
 	t.check(s.refresh_open() == 3 and s.open_tier == 3, "three open it")
 	s.cleared.clear()
 	t.check(s.refresh_open() == 0 and s.open_tier == 3, "a tier never closes again")
 	var far := DescendState.new()
-	far.cleared = PackedStringArray(["warning", "tax_collector", "lost_lamb", "miras_house", "broken_lanterns", "bell_ringers", "vigil_flame", "festival", "crowns_bread", "procession", "bishop", "armoury"])
+	far.cleared = PackedStringArray(["warning", "tax_collector", "lost_lamb", "three_omens", "feud", "mask", "vigil_flame", "festival", "crowns_bread", "procession", "bishop", "armoury"])
 	t.check(far.refresh_open() == 5 and far.open_tier == 5, "tiers open one after another, up to Ascendance")
 	t.check(far.progress_line(1) == "Whisper 3 / 3 cleared: Omen is open" and s.progress_line(3) == "Wrath 0 / 3 cleared: 3 more open Reckoning"
 		and far.progress_line(5) == "Ascendance 0 / 5 cleared", "the results' tier line (%s; %s)" % [far.progress_line(1), s.progress_line(3)])
 	var one := DescendState.new()
 	one.cleared = PackedStringArray(["warning", "tax_collector", "lost_lamb"])
 	one.refresh_open()
-	one.cleared.append("miras_house")
+	one.cleared.append("three_omens")
 	t.check(one.open_tier == 2 and one.progress_line(2) == "Omen 1 / 3 cleared: 2 more open Wrath",
 		"three of Whisper open Omen; one of its five, two more (%s)" % one.progress_line(2))
 

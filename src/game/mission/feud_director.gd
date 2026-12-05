@@ -145,8 +145,8 @@ var _march_in := 0.0
 
 ## The Tier 2 frame with the watch Lantern, objectives and numbers of the spec (the Concord is the deadline).
 static func make_def() -> MissionDef:
-	var m := MissionBook._tier2(MissionBook.FEUD, "The Feud", PackedStringArray(["Two districts of the town hate each other.",
-		"Make the Watch and the Temple's wardens come to blows before the Concord is signed."]))
+	var m := MissionBook._tier2(MissionBook.FEUD, "The Feud", PackedStringArray(["Two districts hate each other.",
+		"Bring them to blows before the Concord."]))
 	m.slots = 4
 	m.goal = "Make two districts brawl, before the captains sign the Concord"
 	m.goal_label = "Two districts brawl"

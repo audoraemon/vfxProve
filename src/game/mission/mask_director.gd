@@ -182,8 +182,8 @@ var _tick_in := 0.0
 
 
 static func make_def() -> MissionDef:
-	var m := MissionBook._tier2(MissionBook.MASK, "The Mask", PackedStringArray(["Two Eyes of the Inquisition hide among twelve people.",
-		"Find them before they reach the Temple."]))
+	var m := MissionBook._tier2(MissionBook.MASK, "The Mask", PackedStringArray(["Two Eyes hide among twelve people.",
+		"Find them before the Temple."]))
 	m.slots = 4
 	m.goal = "Find the two Eyes of the Inquisition among twelve suspects and stop them before they reach the Temple"
 	m.goal_label = "Two Eyes stopped"

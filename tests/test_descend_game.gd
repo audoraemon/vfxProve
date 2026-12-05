@@ -1,0 +1,202 @@
+extends RefCounted
+## Descend transition Task 2: Game's way into a night through the DescendTransition (forced headless with DescendTransition.test_force and a
+## hosted world, WorldView.test_host): MANIFEST builds the mission under the clouds and holds it frozen with its UI hidden while the clouds
+## wait for it -- its intro clock does not move -- through the dive, and the landing shows the UI and runs the mission with the camera at the
+## intro's start; a Restart asked for during the dive runs once, after it; Short transitions skip the vortex and the dive; the cloud
+## screen's title, line and Chamber cut; MissionPrewarm's threaded requests. Unforced, headless keeps the old Fader path, untouched.
+## Every forced flag is put back.
+
+const SAVE := "user://test_descend_game_save.cfg"
+const SETTINGS := "user://test_descend_game_settings.cfg"
+const BASE := "user://test_descend_game_god_"
+const WAIT := 30.0
+
+
+static func run(t) -> void:
+	_reset_flags()
+	_clear()
+	await _headless_unchanged(t)
+	DescendTransition.test_force = true
+	WorldView.test_host = true
+	await _manifest(t)
+	await _queued_restart(t)
+	await _short(t)
+	_reset_flags()
+	await _info(t)
+	_prewarm(t)
+	_reset_flags()
+	_clear()
+
+
+static func _reset_flags() -> void:
+	DescendTransition.test_force = false
+	WorldView.test_host = false
+	MissionPrewarm.force = false
+
+
+static func _clear() -> void:
+	for f in [SAVE, SETTINGS, BASE + "1.cfg"]:
+		if FileAccess.file_exists(f):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(f))
+
+
+## A Game on the board's Warning with its default loadout, on its own files.
+static func _game(t) -> Game:
+	var game: Game = load("res://scenes/game.tscn").instantiate()
+	game.save_path = SAVE
+	game.settings_path = SETTINGS
+	game.god_base = BASE
+	t.root.add_child(game)
+	await t.process_frame
+	game.mission_id = MissionBook.WARNING
+	game.loadout = MissionBook.warning().default_loadout
+	return game
+
+
+static func _done(t, game: Game) -> void:
+	game.queue_free()
+	await t.process_frame
+	await t.process_frame
+
+
+## Counts the transition's phases entered.
+static func _phases(game: Game) -> Dictionary:
+	var seen := {}
+	game._transition.phase_changed.connect(func(p: int) -> void: seen[p] = int(seen.get(p, 0)) + 1)
+	return seen
+
+
+static func _frozen(m: Mission) -> bool:
+	return is_instance_valid(m) and m.process_mode == Node.PROCESS_MODE_DISABLED
+
+
+static func _headless_unchanged(t) -> void:
+	var game: Game = await _game(t)
+	var seen := _phases(game)
+	game.on_action("prepare:manifest")
+	t.check(game._fading and game._transition.phase() == DescendTransition.Phase.IDLE and not game._transition.visible,
+		"unforced headless: MANIFEST fades as before, the transition stays idle and hidden")
+	var up := await game._until(func() -> bool: return not game._fading and is_instance_valid(game._mission) and game._mission.started(), WAIT)
+	t.check(up and game.screen == Game.Screen.MISSION and not _frozen(game._mission) and seen.is_empty(),
+		"and the mission comes up running through the Fader, the transition never entered (%s)" % [seen])
+	t.check(game._descend_hud.is_empty() and WorldView.of(game._mission) == null, "nothing hidden, nothing hosted")
+	await _done(t, game)
+
+
+static func _manifest(t) -> void:
+	var game: Game = await _game(t)
+	var seen := _phases(game)
+	game.on_action("prepare:manifest")
+	t.check(game._fading and game._transition.phase() == DescendTransition.Phase.PULL and game._transition.visible,
+		"forced: MANIFEST starts the pull-up")
+	await game._until(func() -> bool: return game.screen == Game.Screen.MISSION, WAIT)
+	var m := game._mission
+	t.check(is_instance_valid(m) and _frozen(m) and not game._transition.is_ready_set()
+		and game._transition.phase() == DescendTransition.Phase.SKY,
+		"under the clouds the mission is built and frozen at once, before it is ready (phase %d)" % game._transition.phase())
+	await game._until(func() -> bool: return is_instance_valid(m) and m.started(), WAIT)
+	await t.process_frame
+	var intro := m._intro_left
+	t.check(m.started() and _frozen(m) and intro > 0.0 and Game.mission_ui_shown(m).is_empty() and not game._descend_hud.is_empty(),
+		"prewarmed and started, it is still frozen, its intro waiting (%.2f s), its UI hidden (%d nodes)" % [intro, game._descend_hud.size()])
+	var hud := m._bf.hud_layer
+	t.check(is_instance_valid(hud) and not hud.visible, "the HUD's layer is among them")
+	var diving := await game._until(func() -> bool: return game._transition.phase() == DescendTransition.Phase.DIVE, WAIT)
+	t.check(diving and game._transition.is_ready_set() and _frozen(m) and not m.can_process() and m._intro_left == intro
+		and Game.mission_ui_shown(m).is_empty(),
+		"the dive: still frozen, the intro clock unmoved, no UI over the clouds")
+	var landed := await game._until(func() -> bool: return not game._fading, WAIT)
+	t.check(landed and game._transition.phase() == DescendTransition.Phase.IDLE and not game._transition.visible and not _frozen(m)
+		and hud.visible and game._descend_hud.is_empty(),
+		"after the dive the mission runs and its UI is shown again")
+	t.check(absf(m._bf.camera.logical_zoom() - Mission.INTRO_FROM_ZOOM) < 0.02,
+		"the camera ends at the intro's zoom (%.3f)" % m._bf.camera.logical_zoom())
+	t.check(m.can_process() and m._bf.ui_parent().can_process() and m._intro_left <= intro,
+		"and it processes again, the intro taking over from where it waited (its banners first)")
+	t.check(int(seen.get(DescendTransition.Phase.PULL, 0)) == 1 and int(seen.get(DescendTransition.Phase.DIVE, 0)) == 1,
+		"one pull and one dive (%s)" % [seen])
+	await _done(t, game)
+
+
+static func _queued_restart(t) -> void:
+	var game: Game = await _game(t)
+	var seen := _phases(game)
+	game.on_action("prepare:manifest")
+	await game._until(func() -> bool: return game._transition.phase() == DescendTransition.Phase.DIVE, WAIT)
+	var first := game._mission
+	var first_id := first.get_instance_id()  # not the mission in the lambda: the Restart frees it
+	game.on_action("pause:restart")
+	game.on_action("pause:restart")
+	t.check(game._mission_queued and game._mission == first and game._transition.phase() == DescendTransition.Phase.DIVE,
+		"a Restart during the dive is kept for its end, the dive goes on")
+	var second := await game._until(func() -> bool: return is_instance_valid(game._mission) and game._mission.get_instance_id() != first_id, WAIT)
+	t.check(second and int(seen.get(DescendTransition.Phase.PULL, 0)) == 2, "it runs after the landing, through a second pull")
+	var again := game._mission
+	await game._until(func() -> bool: return not game._fading, WAIT)
+	for i in 30:
+		await t.process_frame
+	t.check(game._mission == again and not game._mission_queued and not game._fading and not _frozen(again)
+		and int(seen.get(DescendTransition.Phase.PULL, 0)) == 2 and int(seen.get(DescendTransition.Phase.DIVE, 0)) == 2,
+		"once: two pulls and two dives all told, the fresh mission running (%s)" % [seen])
+	await _done(t, game)
+
+
+static func _short(t) -> void:
+	var game: Game = await _game(t)
+	game.settings.short_transitions = true
+	var seen := _phases(game)
+	game.on_action("results:replay")
+	t.check(game._transition.phase() == DescendTransition.Phase.SKY, "Short transitions: the clouds at once, no vortex")
+	var landed := await game._until(func() -> bool: return not game._fading, WAIT)
+	t.check(landed and not seen.has(DescendTransition.Phase.PULL) and seen.has(DescendTransition.Phase.DIVE)
+		and not _frozen(game._mission) and absf(game._mission._bf.camera.logical_zoom() - Mission.INTRO_FROM_ZOOM) < 0.02,
+		"and a short fade onto the intro's start, the mission running (%s)" % [seen])
+	await _done(t, game)
+
+
+static func _info(t) -> void:
+	var game: Game = await _game(t)
+	var board := game.descend_info()
+	t.check(String(board.title) == MissionBook.warning().name and not bool(board.chamber)
+		and String(board.line) == DescendTransition.info_line(Town.Look.CURRENT, MissionBook.warning().tier),
+		"a board night: its name, its tier, no Chamber cut (%s)" % [board])
+	var god := GodSlot.make(1, "ruin", 777)
+	god.name = "Ashka"
+	game.god = god
+	game._in_endless = true
+	var night := game.descend_info()
+	var look := GodNight.look_for(god, MissionBook.WARNING)
+	t.check(bool(night.chamber) and int(night.look) == look and String(night.line).ends_with("Ashka")
+		and String(night.title) == GodNight.def_for(god, MissionBook.WARNING, game.night_town).name,
+		"a God Night: the Chamber cut, the night's rolled look and the god's name (%s)" % [night])
+	game._in_endless = false
+	game.god = null
+	game._remembering = "smite"
+	game._memory_night = true
+	var memory := game.descend_info()
+	t.check(String(memory.title).begins_with("Remembrance") and int(memory.look) == Town.Look.NIGHT, "a memory names itself (%s)" % [memory])
+	game._remembering = ""
+	await _done(t, game)
+
+
+static func _prewarm(t) -> void:
+	MissionPrewarm.reset()
+	t.check(MissionPrewarm.start() == 0 and MissionPrewarm.pending() == 0, "MissionPrewarm does nothing headless")
+	MissionPrewarm.force = true
+	var paths := MissionPrewarm.paths()
+	t.check(paths.has(Game.MISSION_SCENE) and paths.has(PeopleArt.DIR + "atlas.png")
+		and paths.has(SpriteArt.DIR + String(SpriteArt.manifest().keys()[0]) + "/intact.png"),
+		"its paths: the mission scene, the people's atlas, the buildings' stills (%d paths)" % paths.size())
+	# The scene only: the headless dummy renderer cannot take textures loaded on other threads.
+	var only := PackedStringArray([Game.MISSION_SCENE])
+	var asked := MissionPrewarm.start(only)
+	t.check(asked == 1 and MissionPrewarm.is_pending(Game.MISSION_SCENE), "forced, it asks for them on other threads")
+	t.check(MissionPrewarm.start(only) == 0, "asking twice asks for nothing new")
+	var t0 := Time.get_ticks_msec()
+	while not MissionPrewarm.collect() and Time.get_ticks_msec() - t0 < 60000:
+		OS.delay_msec(5)
+	t.check(MissionPrewarm.pending() == 0 and MissionPrewarm.held(Game.MISSION_SCENE), "and holds them once loaded")
+	MissionPrewarm.release()
+	t.check(not MissionPrewarm.held(Game.MISSION_SCENE) and MissionPrewarm.start(only) == 1, "until release(); then it may be asked for again")
+	MissionPrewarm.reset()
+	MissionPrewarm.force = false

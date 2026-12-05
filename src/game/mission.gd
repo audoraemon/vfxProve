@@ -253,7 +253,6 @@ var _music_in := 0.0
 func _ready() -> void:
 	if WorldView.self_host(self):
 		return  # the main scene hosts itself: this _ready runs again inside the world viewport (WorldView.self_host)
-	RenderingServer.set_default_clear_color(CLEAR)
 	_bf = Battlefield.new()
 	_bf.name = "Battlefield"
 	add_child(_bf)
@@ -458,6 +457,10 @@ func start(powers: PackedStringArray, seed_value: int) -> void:
 		push_error("Mission.start: refused: " + refused)
 		print("BEHAVIOUR refused %s" % refused)
 		return
+	# The battlefield's clear colour (grass) once there is a town to draw over it, not from _ready(): a mission Game builds waits out its
+	# shader prewarm (~80 frames) with no town, and on a path with no Fader over it the bare green showed all that time; Game leaves the
+	# night sky up until here (descend transition, never green). A mission started from _ready() (autostart) sets it in the same frame.
+	RenderingServer.set_default_clear_color(CLEAR)
 	_close_legend()
 	chain_aim = false
 	believer_view = false

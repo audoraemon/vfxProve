@@ -259,6 +259,13 @@ var _screen_node: Node
 var _pause: PauseMenu
 ## Black over everything between screens, so a fresh mission's bare battlefield is never shown (note 6).
 var _fader: Fader
+## The way into a night (descend transition): the vortex, the cloud sky while the town builds, the dive onto it. Every entry through
+## _faded_into_mission() plays it, except headless (the suite, references and gates keep the Fader) unless a test forces it.
+var _transition: DescendTransition
+## The mission's UI nodes (under the world view's ui) hidden while the clouds and the dive are up, shown again at the landing.
+var _descend_hud: Array = []
+## How long the last mission's start() took (ms; the town's build, in the frame its shader prewarm ends), -1 before one ran.
+var _start_ms := -1
 ## True while a MANIFEST/Replay/Restart fade is under way, so a second click cannot start a second one.
 var _fading := false
 ## True once that fade has the new mission up, behind the black and then coming back in (v0.08.2): the player can
@@ -507,6 +514,9 @@ func _ready() -> void:
 	_fader = Fader.new()
 	_fader.name = "Fader"
 	add_child(_fader)
+	_transition = DescendTransition.new()
+	add_child(_transition)
+	MissionPrewarm.disabled = "--no-mission-prewarm" in args  # to measure descend_build_ms without it
 	if preview:
 		add_child(DescendPreview.from_args(args, self))  # plays the transition into real nights (descend transition, Task 1)
 		return
@@ -723,6 +733,14 @@ func _ready() -> void:
 			if not is_instance_valid(_mission._hud) or _mission._hud.banners().is_empty():
 				break
 			await get_tree().process_frame
+	var real := Battlefield.arg_value(args, "--capture-descend-real")
+	if real == "":
+		real = Battlefield.arg_value(args, "--descend-real")
+	if real != "" and show == "prepare-endless":
+		await _descend_real(real, Battlefield.arg_value(args, "--capture-descend-real") != "")
+		_remove_gods()
+		await _quit_cleanly()
+		return
 	if "--capture" in args:
 		# A second for anything behind the screen to settle, then one frame to disk. This is how each screen
 		# task shows its work: SCENE=res://scenes/game.tscn bash tools/capture.sh --show=prepare --capture
@@ -947,6 +965,7 @@ func go_to(to: int) -> void:
 			prep.action.connect(_on_prepare_action.bind(prep))
 			_screen_node = prep
 		Screen.MISSION:
+			_never_green()
 			_mission = _build_mission()
 		Screen.RESULTS:
 			if is_instance_valid(_mission):
@@ -1117,7 +1136,8 @@ func _drop_page_fade() -> void:
 	_page_fade = null
 
 
-## Into a mission behind the fade. Not awaited by the caller: the button that asked for it has done its part.
+## Into a mission behind the descend transition, or headless behind the fade. Not awaited by the caller: the button that asked for it
+## has done its part.
 func _faded_into_mission() -> void:
 	if _fading:
 		# During the fade out it is a second click on the same button: dropped. Once the mission is up it is a new
@@ -1125,6 +1145,9 @@ func _faded_into_mission() -> void:
 		# kept, and run once this fade has ended (v0.08.2; before, it was lost).
 		if _fading_in:
 			_mission_queued = true
+		return
+	if is_instance_valid(_transition) and DescendTransition.active():
+		await _descended_into_mission()
 		return
 	_fading = true
 	await _fader.fade_out(FADE_OUT)
@@ -1144,6 +1167,135 @@ func _faded_into_mission() -> void:
 	if _mission_queued:
 		_mission_queued = false
 		_faded_into_mission()
+
+
+## The descend transition's way into a night (spec "Game wiring"): the heavy art starts loading on other threads at once (MissionPrewarm),
+## the vortex pulls the screen (in the god flow, the God's Chamber) up into the cloud sky, the music starts behind it, and the town is built
+## under the clouds (descend_build_ms, one frozen cloud frame). The new mission is frozen at once and stays frozen through the shader
+## prewarm and the whole dive -- its clock, crowd and intro never run under the clouds; a frozen subtree still draws, so the prewarm's quads
+## compile as before -- and its UI is hidden. When it is prewarmed and drawn twice, the clouds may leave: the dive drives the frozen
+## mission's camera (Mission.dive_camera()) from far above down to where its intro begins, and only when the dive has ended is the UI shown
+## and the mission unfrozen, so the intro then plays exactly as it did behind the fade. A mission that never comes up (freed, refused)
+## is not waited for past the transition's own fallback, so the clouds always lift and a later click works. Short transitions: no vortex
+## and no dive, the clouds only while loading.
+func _descended_into_mission() -> void:
+	_fading = true
+	MissionPrewarm.start()
+	var short := settings != null and settings.short_transitions
+	await _transition.pull_up(descend_info(), short)
+	Music.set_mood(&"")  # the last mission's chase or rite does not carry over
+	Music.play(&"battle")  # rises behind the clouds
+	Music.sting(&"music_sting_start")  # the night begins
+	var t0 := Time.get_ticks_msec()
+	go_to(Screen.MISSION)
+	print("descend_build_ms=%d%s" % [Time.get_ticks_msec() - t0, "" if MissionPrewarm.active() else " (no prewarm)"])
+	_fading_in = true
+	var m := _mission
+	_descend_hold(m)
+	var waited := 0
+	var w0 := Time.get_ticks_msec()
+	while is_instance_valid(m) and not m.started() and _transition.phase() != DescendTransition.Phase.IDLE:
+		MissionPrewarm.collect()
+		await get_tree().process_frame
+		waited += 1
+	if is_instance_valid(m) and m.started():
+		print("descend_start_ms=%d (prewarm and start: %d frames, %d ms)" % [_start_ms, waited, Time.get_ticks_msec() - w0])
+		_descend_hold(m)  # again: start() has made the crowd (its bed paused now) and the HUD (hidden now)
+		m.dive_camera(DescendTransition.DIVE_FROM_ZOOM)
+		# Two frames for the town to be drawn once before the clouds may open.
+		await get_tree().process_frame
+		await get_tree().process_frame
+	MissionPrewarm.release()  # the town has what it used (its art caches keep it)
+	_transition.set_ready()
+	# The driver holds the mission's id, not the mission: a lambda's captured node freed under it errors every frame (_until_restarted).
+	var mid := m.get_instance_id() if is_instance_valid(m) else 0
+	var driver := func(t: float) -> void:
+		var dm := instance_from_id(mid) as Mission
+		if dm != null:
+			dm.dive_camera(DescendTransition.dive_zoom(t))
+	await _transition.dive(driver if is_instance_valid(m) and m.started() else Callable(), short)
+	_descend_release(m)
+	_fading_in = false
+	_fading = false
+	if _mission_queued:
+		_mission_queued = false
+		_faded_into_mission()
+
+
+## Under the clouds: `m` frozen (Mission.set_frozen: its subtree, its UI's subtree and the crowd's bed) and its UI hidden.
+func _descend_hold(m: Mission) -> void:
+	if not is_instance_valid(m):
+		return
+	m.set_frozen(true)
+	for n: Node in mission_ui_shown(m):
+		n.set("visible", false)
+		_descend_hud.append(n)
+
+
+## The landing: the UI hidden by _descend_hold() shown again and the mission running.
+func _descend_release(m: Mission) -> void:
+	for n: Variant in _descend_hud:
+		if is_instance_valid(n):
+			(n as Node).set("visible", true)
+	_descend_hud.clear()
+	if is_instance_valid(m):
+		m.set_frozen(false)
+
+
+## The visible UI nodes of `m` drawn over its world (the HUD's layer, the FPS meter, the zoom readout, overlays, the memory's banner):
+## the CanvasLayers and CanvasItems under the world view's ui node, looking through plain Nodes that hold them (MemoryOverlay). Hidden
+## by visibility, never by process mode: set_frozen() already disables that subtree, and the landing must not fight it. [] when not
+## hosted (headless): the UI then lives under the battlefield with the world.
+static func mission_ui_shown(m: Mission) -> Array:
+	var out := []
+	if not is_instance_valid(m) or m._bf == null or not is_instance_valid(m._bf):
+		return out
+	var ui := m._bf.ui_parent()
+	if ui == m._bf:
+		return out
+	var todo: Array[Node] = [ui]
+	while not todo.is_empty():
+		for n: Node in todo.pop_back().get_children():
+			if n is CanvasLayer or n is CanvasItem:
+				if n.get("visible"):
+					out.append(n)
+			else:
+				todo.append(n)
+	return out
+
+
+## The cloud screen's title and line for the night about to be built (DescendTransition.pull_up's info): the mission's name, its look
+## (Endless Night's roll, a memory's DAY/NIGHT, else the --look the town will read), its tier, and in the god flow the god's name and the
+## God's Chamber cut.
+func descend_info() -> Dictionary:
+	var look := int(Town.look_from_args(OS.get_cmdline_user_args()))
+	var title := ""
+	var tier := 0
+	var god_name := ""
+	if _remembering != "":
+		title = "Remembrance · " + String(PowerBook.get_power(_remembering).get("name", _remembering))
+		look = Town.Look.NIGHT if _memory_night else Town.Look.DAY
+	else:
+		var def: MissionDef
+		if _in_endless and god != null:
+			def = GodNight.def_for(god, mission_id, night_town)
+			look = GodNight.look_for(god, mission_id)
+			god_name = god.name
+		elif _in_campaign and save.campaign != null:
+			def = save.campaign.mission(mission_id)
+		else:
+			def = board_def(mission_id)
+		if def != null:
+			title = def.name
+			tier = def.tier
+	return {"title": title, "line": DescendTransition.info_line(look, tier, god_name), "look": look, "chamber": _in_endless}
+
+
+## Never green (descend transition spec): the battlefield's bare clear colour (CLEAR, a grass green) is not what shows while a night is
+## being built and prewarmed with no Fader over it (--play, Remembrance, the --show photographs, the tour): the night sky instead.
+## Mission.start() puts its own clear colour back once the town is there to draw over it (no longer Mission._ready(): ~80 green frames).
+func _never_green() -> void:
+	RenderingServer.set_default_clear_color(DescendTransition.NIGHT_SKY)
 
 
 ## On into the next act of the night, behind the same fade as a fresh mission: the same Mission node continues.
@@ -1254,10 +1406,14 @@ func _build_mission() -> Mission:
 	# Its _ready() is still compiling the effect shaders into the effect layers a frame or two after
 	# add_child(), and start() clears those layers -- starting now freed the prewarm's nodes under it.
 	var seed_value := Time.get_ticks_usec()
-	if mission.is_prewarmed:
+	var begin := func() -> void:
+		var t0 := Time.get_ticks_msec()
 		mission.start(loadout, seed_value)
+		_start_ms = Time.get_ticks_msec() - t0  # the town's build: the descend log's descend_start_ms
+	if mission.is_prewarmed:
+		begin.call()
 	else:
-		mission.prewarmed.connect(func() -> void: mission.start(loadout, seed_value), CONNECT_ONE_SHOT)
+		mission.prewarmed.connect(begin, CONNECT_ONE_SHOT)
 	return mission
 
 
@@ -1319,7 +1475,9 @@ func _build_memory() -> Mission:
 	mission.memory_level_picked.connect(func(level: int) -> void: _memory_level = level)
 	var seed_value := Time.get_ticks_usec()
 	var begin := func() -> void:
+		var t0 := Time.get_ticks_msec()
 		mission.start(PackedStringArray([_remembering]), seed_value)
+		_start_ms = Time.get_ticks_msec() - t0
 		mission.focus_slot(0)  # the overlay owns keys 1-5 (the level picker), so the one slot is focused for the player
 	if mission.is_prewarmed:
 		begin.call()
@@ -1337,6 +1495,7 @@ func _on_memory_night(night: bool) -> void:
 	_close_pause()
 	Engine.time_scale = 1.0  # a hit's dip is restored by the battlefield being freed here, which never happens (as go_to does)
 	_mission.queue_free()
+	_never_green()
 	_mission = _build_mission()
 
 
@@ -2472,6 +2631,57 @@ func _capture(file_name: String) -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	img.save_png(dir.path_join(file_name))
 	print("captured ", dir.path_join(file_name))
+
+
+## Descend transition dev hook: `--show=prepare-endless --descend-real=<night|day>` plays the REAL way into a God Night -- the fixture god's
+## Prepare (its night stepped until the roll gives that look), then DESCEND as the button sends it -- and quits a few seconds after the
+## landing; the log has descend_build_ms (add --no-mission-prewarm to build without MissionPrewarm). `--capture-descend-real=<night|day>`
+## does the same and writes the transition's frames (DescendTransition.capture_dir), a 480x270 copy of every frame (strip_*.png, to look for
+## a flash between beats) and three full frames after the landing to res://captures/descend_real/<look>/. The --show test files only.
+func _descend_real(which: String, capture: bool) -> void:
+	var want := Town.Look.DAY if which == "day" else Town.Look.NIGHT
+	for _n in 64:
+		if GodNight.look_for(god, mission_id) == want:
+			break
+		god.night += 1
+	_write_god()
+	go_to(Screen.PREPARE)
+	await get_tree().create_timer(1.0).timeout
+	var dir := ProjectSettings.globalize_path("res://captures/descend_real/%s/" % which)
+	var frames := [0]
+	var strip := func() -> void:
+		frames[0] += 1
+		var img := get_viewport().get_texture().get_image()
+		if img != null and not img.is_empty():
+			img.resize(480, 270, Image.INTERPOLATE_BILINEAR)
+			img.save_png(dir.path_join("strip_%04d.png" % frames[0]))
+	if capture:
+		DirAccess.make_dir_recursive_absolute(dir)
+		var ignore := FileAccess.open(dir.path_join("../.gdignore"), FileAccess.WRITE)  # hundreds of frames: never imported
+		if ignore != null:
+			ignore.close()
+		_transition.capture_dir = dir
+		_transition.capture_prefix = which
+		RenderingServer.frame_post_draw.connect(strip)
+	var prep := _screen_node as PrepareScreen
+	print("descend real: %s, %s (%s), night %d" % [which, mission_id, prep.mission.name if prep != null else "?", god.night])
+	if prep != null:
+		prep.action.emit("manifest")
+	await _until(func() -> bool: return _fading, 3.0)
+	await _until(func() -> bool: return not _fading, 40.0)
+	print("descend real: landed, frozen=%s, ui shown=%d" % [is_instance_valid(_mission) and _mission.process_mode == Node.PROCESS_MODE_DISABLED,
+		mission_ui_shown(_mission).size()])
+	var waited := 0.0
+	for at: float in [0.05, 1.0, 2.5]:
+		await get_tree().create_timer(at - waited).timeout
+		waited = at
+		if capture:
+			await RenderingServer.frame_post_draw
+			get_viewport().get_texture().get_image().save_png(dir.path_join("%s_landed_%04d.png" % [which, roundi(at * 100.0)]))
+	if capture:
+		RenderingServer.frame_post_draw.disconnect(strip)
+		_transition.capture_dir = ""
+		print("descend real: frames in ", dir)
 
 
 ## Stop any interface sound still ringing (the win/lose stings run past 2 seconds) and let the audio thread

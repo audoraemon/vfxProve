@@ -9,7 +9,7 @@ const MISSION_SALT := 0x7A31
 ## The Tier 1 families: mission ids.
 const FAMILIES := ["warning", "tax_collector", "spoiled_harvest", "lost_lamb", "first_prayers"]
 ## Each family's five are live (hear on a Tier 1 night): switched on by the mission's own task, never before.
-const ENABLED := {"warning": false, "tax_collector": true, "spoiled_harvest": false, "lost_lamb": true, "first_prayers": false}
+const ENABLED := {"warning": false, "tax_collector": true, "spoiled_harvest": false, "lost_lamb": true, "first_prayers": true}
 
 ## A test's own candidates, mission id -> Array[WishDef] (register_for_test()); a mission in it is live whatever ENABLED says.
 static var _test := {}
@@ -31,7 +31,48 @@ static func pool(mission_id: String) -> Array[WishDef]:
 		"lost_lamb":
 			out = _lamb()
 		"first_prayers":
-			pass
+			out.assign(_prayers())
+	return out
+
+
+# --- first_prayers ---
+
+## First Prayers' five (spec §8.5), in the GDD's order. P1 and P5 are always on offer; P3 needs a wonder (PrayersBoardDirector.WONDERS), so
+## Dominion's starters (whisper, discord) cannot show one; P4 is drawn only on a night with five candidates (bind() fails on a smaller one).
+static func _prayers() -> Array[WishDef]:
+	var p3 := WishDef.make("divine_proof", "Show us one wonder together", &"ambition", 15, CandidateWish, {"mode": "group", "label": "DOUBTER"}) \
+		.with_how("Show one wonder to two DOUBTERS at once")
+	p3.routes = _wonder_routes()
+	var out: Array[WishDef] = [
+		WishDef.make("answer_my_prayer", "Let the frightened man pray", &"salvation", 15, CandidateWish,
+			{"mode": "one", "who": "afraid", "label": "MARKED AFRAID"}).with_how("Free the marked AFRAID man so he can pray"),
+		WishDef.make("hidden_faith", "Keep our old shrine hidden", &"devotion", 10, HiddenFaithWish, {"place": "shrine", "label": "SHRINE"}) \
+			.with_how("Let no Faithful see anyone go down, and leave the SHRINE whole"),
+		p3,
+		WishDef.make("shared_devotion", "Let the poor pray together", &"devotion", 15, CandidateWish,
+			{"mode": "count", "count": 5, "label": "TO PRAY"}).with_how("Bring five of the poor to pray"),
+		WishDef.make("abandoned_soul", "Bring the lost doubter to pray", &"reunion", 15, CandidateWish,
+			{"mode": "one", "who": "lost", "label": "LOST DOUBTER"}).with_how("Bring the LOST DOUBTER to pray"),
+	]
+	out[1].keep = true
+	# P4's proven gods (the wish gate, seeds with three doubters): Ruin, Passage and Dominion win it 3/3; Death, Decree and Veil do not.
+	var p4_routes: Array[PackedStringArray] = []
+	for key: String in ["smite", "ember", "skylift", "windfall", "whisper", "discord"]:
+		p4_routes.append(PackedStringArray([key]))
+	out[3].routes = p4_routes
+	var titles := ["Answer My Prayer", "The Hidden Faith", "Divine Proof", "Shared Devotion", "The Abandoned Soul"]
+	for i in out.size():
+		out[i].title = titles[i]
+		out[i].mission_id = "first_prayers"
+	out[3].absent = "five of the poor are not in need tonight"  # P4 is heard only on a night with five candidates
+	return out
+
+
+## Every power that makes a wonder in First Prayers (PrayersBoardDirector.WONDERS): one set each, so a night with none of them (Dominion) never draws P3.
+static func _wonder_routes() -> Array[PackedStringArray]:
+	var out: Array[PackedStringArray] = []
+	for key: String in PrayersBoardDirector.WONDERS:
+		out.append(PackedStringArray([key]))
 	return out
 
 

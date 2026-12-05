@@ -90,3 +90,20 @@ granted, so both joined `routes`. Decree (Leaving Is Prohibited laid over each n
 | L5 fearless | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | all |
 
 Ruin and Decree stay off A Silent Departure's starter nights, and Decree off The Merciful God's (its seal-only kill-free policy was not written; open). Ruin and Death are N for The Merciful God by design.
+
+## WR-9: First Prayers (Answer My Prayer, The Hidden Faith, Divine Proof, Shared Devotion, The Abandoned Soul)
+
+- Switched on in `MissionWishes.ENABLED["first_prayers"]`; a Tier 1 First Prayers night hears two of the five (ids `answer_my_prayer`,
+  `hidden_faith`, `divine_proof`, `shared_devotion`, `abandoned_soul`) and none of the old ten (C8).
+- `PrayersBoardDirector` gains read-only `believed(p)`, `report_started()`, `shrine()`, `appointed()` (guards, doubters, afraid, brothers: C14)
+  and the signal `signed(people, at)`, emitted where `_wonder()` marks doubters answered. A death is a wonder (it answers doubters at its body),
+  so one death seen by two doubters at once is "one wonder" for Divine Proof.
+- `CandidateWish` modes: `one` (`who` "afraid": one of the two, drawn from the wish's RNG; "lost": the doubter farthest from the door), `group`,
+  `count` (5). Failed: the candidate dead or taken to the Temple (`Need.LOST`); fewer than two doubters still wanting a sign; fewer than five who
+  can still pray. `bind()` of Shared Devotion fails on a two-doubter night (four candidates): the next candidate is heard, the plate says
+  "five of the poor are not in need tonight: another prayer is heard". `HiddenFaithWish` is `KeepPlaceWish` (shrine, report rule) with its own
+  `why_not()`. Every wish has `why_not()` (C15).
+- Divine Proof routes: the seven wonder powers of `PrayersBoardDirector.WONDERS` (one set each): never drawn on Dominion's starters.
+- Policy steps (`tools/dev/routes/god_t1/prayers_board.gd`, only with `ctx.wish_route`): free the marked afraid first (even if another is free);
+  Decree frees him with the air placed beside the brother so he does not walk through it; Divine Proof casts a sign only where two unsigned
+  doubters see it; the lost doubter weighs more in the sign's spot; Shared Devotion frees both afraid.

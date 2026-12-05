@@ -9,3 +9,8 @@ wish_lamb_silent_passage_1	--scenario=lamb --case=play --board --god=passage:1 -
 wish_lamb_shelter_ruin_1	--scenario=lamb --case=play --board --god=ruin:1 --seed=1 --wishes=lamb_shelter --wish-route --ascend-after=60	-748685689	won=true reason=lamb_out
 wish_lamb_merciful_passage_1	--scenario=lamb --case=play --board --god=passage:1 --seed=1 --wishes=lamb_merciful --wish-route --ascend-after=60	-22860549	won=true reason=lamb_out
 wish_lamb_fearless_ruin_1	--scenario=lamb --case=play --board --god=ruin:1 --seed=1 --wishes=lamb_fearless --wish-route --ascend-after=60	-573906173	won=true reason=lamb_out
+wish_prayers_answer_my_prayer_ruin_1	--scenario=prayers --case=play --board --god=ruin:1 --seed=1 --wishes=answer_my_prayer --wish-route --ascend-after=60	-699519566	won=true reason=believers
+wish_prayers_hidden_faith_ruin_1	--scenario=prayers --case=play --board --god=ruin:1 --seed=1 --wishes=hidden_faith --wish-route --ascend-after=60	-962386098	won=true reason=believers
+wish_prayers_divine_proof_ruin_1	--scenario=prayers --case=play --board --god=ruin:1 --seed=1 --wishes=divine_proof --wish-route --ascend-after=60	-369638746	won=true reason=believers
+wish_prayers_shared_devotion_ruin_2	--scenario=prayers --case=play --board --god=ruin:1 --seed=2 --wishes=shared_devotion --wish-route --ascend-after=60	-176267126	won=true reason=believers
+wish_prayers_abandoned_soul_ruin_1	--scenario=prayers --case=play --board --god=ruin:1 --seed=1 --wishes=abandoned_soul --wish-route --ascend-after=60	-962386098	won=true reason=believers

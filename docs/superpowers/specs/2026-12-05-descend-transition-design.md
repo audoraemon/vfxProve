@@ -19,6 +19,12 @@ The user handed the how to Claude ("design it and start building"), then decided
   you land. Not a painted aerial view, and not a plain zoom.
 - **[user] Higher-detail painted clouds**, approved and committed 07e18320 (1056x594 per layer, 96 colours).
 - **[user] A real fall from the sky** down to just above the town (see Split + tilted dive).
+- **[user, review of the first build] No god figure in the vortex.** The painted figure did not read as a god.
+- **[user, review of the first build] No tilted captured town.** It looked unnatural and showed empty space round the
+  picture. The dive uses the real world camera instead: the frozen mission's camera zooms from `DIVE_FROM_ZOOM` 0.35 to
+  the intro's 0.85 at the intro start point, through `clamp_view`, with a public, render-only `Mission.dive_camera()`.
+  The height comes from the cloud tear, the cloud layers falling past, haze and speed lines. This supersedes "Split +
+  tilted dive" and the display scaling below.
 - **[user] Cut to the Chamber first.** In the god flow the vortex tears open in the God's Chamber room, as in concept 1.
 Every other call is Claude's.
 

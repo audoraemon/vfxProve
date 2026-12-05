@@ -25,6 +25,10 @@ The user handed the how to Claude ("design it and start building"), then decided
   the intro's 0.85 at the intro start point, through `clamp_view`, with a public, render-only `Mission.dive_camera()`.
   The height comes from the cloud tear, the cloud layers falling past, haze and speed lines. This supersedes "Split +
   tilted dive" and the display scaling below.
+- **[user, art-direction review] Full transition only for MANIFEST/DESCEND and Remembrance.** Restart and Again always
+  use the short version.
+- **[user, art-direction review] Pass A now:** light pillar, anticipation seam, a tear (not a slide), no flat far band,
+  and sound. Pass B later (plan Task 3b).
 - **[user] Cut to the Chamber first.** In the god flow the vortex tears open in the God's Chamber room, as in concept 1.
 Every other call is Claude's.
 

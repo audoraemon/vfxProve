@@ -117,7 +117,30 @@ dive scales `WorldView.display`. A threaded `MissionPrewarm` starts at the click
   flow). Then run `bash tools/dev/run_suite_parallel.sh 8` through
   `bash /c/BURIN_NITRO/Godot/GIT/kak-tools/heavy.sh "descend-transition: suite" -- ...`. Then commit.
 
-### Task 3: Real-game captures, launcher, FLOW
+### Task 3: Art-direction pass A (the user's picks 1-5, 2026-12-05)
+
+Files: `src/game/ui/descend_transition.gd`, its shaders, the sound catalog entries, and the unit suite.
+- [ ] **Light pillar.** A soft beam of moonlight (NIGHT) or sunlight (DAY) falls through the cloud opening onto the
+  landing spot. It is visible from the tear and fades as you touch down. It stands for the god's arrival.
+- [ ] **Anticipation.** About 0.25 s before the tear, a thin seam of light cracks down the centre and the cover walls
+  bulge slightly. Then they rip.
+- [ ] **Tear, not slide.** Split each cover wall into 2-3 pieces at different speeds, inner wisps lagging and curling,
+  and shredded cloud puffs flying past the camera.
+- [ ] **No flat band.** The far layer no longer crosses the screen as one long strip mid-fall. Break it into separate
+  puffs at different depths, so the camera falls between clouds.
+- [ ] **Sound.** Wind builds through the fall, a tearing whoosh at the rip, a soft low thump at the landing, town
+  ambience fading in. Use repo-made sounds only (sfxr or the existing catalog), never licensed library audio.
+
+### Task 3b: Polish pass (later; the user's picks 6-11)
+
+- Aim the fall at the town's heart, drifting to the intro start in the last part.
+- Colour shift with height (cool and pale high, warm low), with more haze at the top of the screen.
+- Black hole into the sky: you burst out above the clouds, with no blob reveal.
+- A living loading screen: night lightning in the clouds, day birds, an omen or tagline line.
+- The HUD fades in staggered after the landing.
+- Pixel-snapped layer motion, with no shimmer.
+
+### Task 4: Real-game captures, launcher, FLOW
 
 - [ ] `--capture-descend` through the real path (MANIFEST from a god-flow Prepare, NIGHT and DAY) into
   `C:/Users/dorae/AppData/Local/Temp/claude/b7689555ff9a3849/3b003759-3050-4a07-95f0-5f29d0c7db52/scratchpad/descend_caps/real/`.

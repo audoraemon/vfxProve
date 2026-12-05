@@ -155,6 +155,7 @@ static func _tier2_routes(t) -> void:
 	t.check(GodT2.act_only("omens", "smite", null, {"rules": null, "d": null, "slots": {}}) == "", "the one-power bot needs a director")
 	_extras(t)
 	_omens_targets(t)
+	_mask_targets(t)
 	_public_reads(t)
 
 
@@ -452,3 +453,26 @@ static func _omens_targets(t) -> void:
 		ok = ok and got[k].at == want[k].at and got[k].who == want[k].who and got[k].pool == want[k].pool and got[k].dir == want[k].dir
 	t.check(ok, "omens' one_power_targets lists each unbelieving crowd's priests, then its middle")
 	ClarityKit.done(s)
+
+
+## The Mask's one-power targets: each untested group's middle (its bystander's place), then every suspect not yet cleared; nothing that reads who an Eye is.
+static func _mask_targets(t) -> void:
+	var worlds: Array[Array] = []
+	for plan in [0, 3]:
+		var v := NightVariety.fixed([0, 0, plan])
+		var s := ClarityKit.world(MissionBook.mask(), null, func(d: MissionDirector, _r: Rules) -> void: (d as MaskDirector).variety = v)
+		var d := s.d as MaskDirector
+		var ctx := {"d": d, "crowd": s.crowd, "rules": s.rules, "slots": {}}
+		var got: Array[Dictionary] = (GodT2.FILES["mask"] as GDScript).call("one_power_targets", null, ctx)
+		var ats: Array = []
+		for g in got:
+			ats.append(g.at)
+		worlds.append(ats)
+		var ok := got.size() == 4 + 4 + 12
+		for k in mini(4, got.size()):
+			ok = ok and got[k].who == d.bystanders[k] and got[k].at == (d.bystanders[k] as Person).ground_pos
+		for k in range(4, mini(8, got.size())):
+			ok = ok and got[k].who == d.far_bystanders[k - 4]
+		t.check(ok, "mask's one_power_targets lists each group's middle (its bystander), then its far bystander (R20), then the 12 suspects")
+		ClarityKit.done(s)
+	t.check(worlds[0] == worlds[1], "mask's one_power_targets does not depend on who the Eyes are")

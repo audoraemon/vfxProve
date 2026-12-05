@@ -199,7 +199,7 @@ static func _driver(t) -> void:
 	t.check(mono, "t never goes back")
 	t.check(seen[0] == 0.0 and seen[seen.size() - 1] == 1.0, "t runs from 0 to exactly 1")
 	var split_frames := int((DescendTransition.ANTICIPATION + DescendTransition.SPLIT_SECONDS) / DT) - 1
-	t.check(float(seen[split_frames]) == 0.0, "through the seam and the tear the camera waits far above")
+	t.check(float(seen[split_frames]) == 0.0, "through the anticipation and the tear the camera waits far above")
 	t.check(float(seen[split_frames + 6]) > 0.0, "then it falls")
 	d.free()
 
@@ -242,7 +242,7 @@ static func _fall(t) -> void:
 	t.near(f.call(1.0), 1.0, 0.0001, "the fall ends at 1")
 	var split := DescendTransition.split_share()
 	t.near(split * DescendTransition.DIVE_SECONDS, DescendTransition.ANTICIPATION + DescendTransition.SPLIT_SECONDS, 0.0001,
-		"the seam and the tear come first")
+		"the anticipation and the tear come first")
 	t.check(DescendTransition.dive_t(split * 0.9) == 0.0 and DescendTransition.dive_t(split + 0.1) > 0.0, "t waits through the split, then rises")
 	t.check(DescendTransition.dive_t(1.0) == 1.0, "and ends at 1")
 	t.check(DescendTransition.Z_NEAR < DescendTransition.Z_FAR and DescendTransition.Z_FAR < DescendTransition.Z_MIST \
@@ -259,6 +259,11 @@ static func _zoom(t) -> void:
 	for i in 101:
 		peak = maxf(peak, DescendTransition.dive_zoom(float(i) / 100.0))
 	t.check(peak > DescendTransition.DIVE_TO_ZOOM and peak < DescendTransition.DIVE_TO_ZOOM * 1.05, "the landing runs a hair past and settles back")
+	var low := 10.0
+	for i in range(960, 1000):
+		low = minf(low, DescendTransition.dive_zoom(float(i) / 1000.0))
+	t.check(low < DescendTransition.DIVE_TO_ZOOM and low > DescendTransition.DIVE_TO_ZOOM * 0.95,
+		"then dips a touch under before it rests (the touchdown's settle)")
 
 
 ## A transition already in its dive (pulled, skipped to the sky, ready, past the minimum), recording the driver into `seen`.
@@ -272,7 +277,8 @@ static func _diving(seen: Array, short := false) -> DescendTransition:
 	return d
 
 
-## Pass A's beats in order: the seam and the bulge before the rip, the tear's opening after it, the pillar from the rip, gone at the
+## Pass A's beats in order (round 2: no added light): the walls' swell and roll before the rip, the tear's opening after it, the clouds'
+## shadows through the fall, the gust at touchdown, all gone at the
 ## landing; the whole dive at most 0.3 s longer than before pass A (2.0 s).
 static func _beats(t) -> void:
 	var D := DescendTransition
@@ -280,15 +286,31 @@ static func _beats(t) -> void:
 	t.check(ant >= 0.2 and ant <= 0.3, "the anticipation is about 0.25 s (%.2f)" % ant)
 	t.check(D.DIVE_SECONDS <= 2.0 + 0.3 + 0.0001, "pass A lengthens the dive by at most 0.3 s (%.2f s)" % D.DIVE_SECONDS)
 	t.near((1.0 - D.split_share()) * D.DIVE_SECONDS, 1.5, 0.0001, "the fall itself is as long as before (1.5 s)")
-	t.check(D.seam(0.0) == 0.0 and D.seam(ant * 0.8) > 0.9 and D.seam(ant) == 1.0, "the seam cracks open over the anticipation")
-	t.check(D.seam(ant + D.SEAM_FADE + 0.01) == 0.0, "and is gone soon after the rip")
-	t.check(D.bulge(0.0) == 0.0 and D.bulge(ant) == D.BULGE and D.BULGE > 0.0 and D.BULGE < 0.1, "the walls bulge a little before they rip")
+	t.check(D.anticipation(0.0) == 0.0 and D.anticipation(ant * 0.5) > 0.0 and D.anticipation(ant) == 1.0,
+		"the walls swell and roll in over the anticipation, before the rip")
+	t.check(D.bulge(0.0) == 0.0 and D.bulge(ant) == D.BULGE and D.BULGE > 0.0 and D.BULGE < 0.1, "they swell only a little")
+	t.check(D.PUSH > 0.0 and D.PUSH < 0.05 and D.BILLOW > 0.0 and D.BILLOW < 0.05, "and roll in and billow only a little")
 	t.check(D.tear(ant - 0.01) == 0.0 and D.tear(ant + 0.05) > 0.0, "the tear begins only after the anticipation")
 	t.check(D.tear(ant + D.SPLIT_SECONDS) > 0.999, "and is fully open when the fall begins")
-	t.check(D.pillar(ant) == 0.0 and D.pillar(ant + D.PILLAR_IN) > 0.99, "the pillar comes in from the rip")
-	var mid_fall := D.DIVE_SECONDS * (D.split_share() + (1.0 - D.split_share()) * 0.4)
-	t.check(D.pillar(mid_fall) > 0.9, "it stands over the landing spot through the fall")
-	t.check(D.pillar(D.DIVE_SECONDS - 0.05) < 0.1 and D.pillar(D.DIVE_SECONDS) == 0.0, "and fades out by the landing")
+	# No added light (round 2): no seam of light, no pillar.
+	var names := {}
+	for m: Dictionary in (load("res://src/game/ui/descend_transition.gd") as Script).get_script_method_list():
+		names[m.name] = true
+	t.check(names.has("shadow_k") and not names.has("seam") and not names.has("pillar") and not names.has("_draw_seam")
+		and not names.has("_draw_pillar") and not "light" in D.PALETTES["night"] and not "light" in D.PALETTES["day"],
+		"no seam of light and no light pillar")
+	# The clouds' shadows: none before the fall, on the town through it, gone at touchdown.
+	var fall_at := func(x: float) -> float: return D.DIVE_SECONDS * (D.split_share() + (1.0 - D.split_share()) * x)
+	t.check(D.shadow_k(ant) == 0.0 and D.shadow_k(ant * 0.5) == 0.0, "no cloud shadows before the rip")
+	t.check(D.shadow_k(fall_at.call(0.3)) > 0.9, "the clouds' shadows lie on the town early in the fall")
+	t.check(D.shadow_k(D.DIVE_SECONDS - 0.03) < 0.1 and D.shadow_k(D.DIVE_SECONDS) == 0.0, "and are gone by touchdown")
+	t.check((D.PALETTES["night"].shadow as Color).a > (D.PALETTES["day"].shadow as Color).a
+		and (D.PALETTES["night"].shade as Color).a > (D.PALETTES["day"].shade as Color).a, "NIGHT's shadows are deeper")
+	# The touchdown gust: in the dive's last part only, over by touchdown (before the HUD shows).
+	t.check(D.gust_k(D.DIVE_SECONDS - D.GUST_SECONDS - 0.01) == 0.0 and D.gust_k(D.DIVE_SECONDS - D.GUST_SECONDS * 0.5) > 0.0,
+		"the gust rings out at touchdown")
+	t.check(D.gust_k(D.DIVE_SECONDS) > 0.999 and D.GUST_SECONDS <= 0.6, "and is over within 0.6 s, by the landing")
+	t.check(D.fall_x((D.DIVE_SECONDS - D.GUST_SECONDS) / D.DIVE_SECONDS) > 0.5, "late in the fall")
 	# Every piece of the walls starts after the rip and is off or gone by the time the fall is under way.
 	var late := 0.0
 	for spec: Dictionary in D.TEAR_LEFT + D.TEAR_RIGHT:
@@ -302,13 +324,13 @@ static func _beats(t) -> void:
 	# The beats on the node's own clock.
 	var seen := []
 	var d := _diving(seen)
-	t.check(d.phase() == DescendTransition.Phase.DIVE and d.clock() < ant, "the dive begins on the seam")
+	t.check(d.phase() == DescendTransition.Phase.DIVE and d.clock() < ant, "the dive begins on the anticipation")
 	_run_for(d, ant + D.SPLIT_SECONDS + 0.05)
-	t.check(d.phase() == DescendTransition.Phase.DIVE and float(seen[seen.size() - 1]) > 0.0, "the fall comes after the seam and the tear")
+	t.check(d.phase() == DescendTransition.Phase.DIVE and float(seen[seen.size() - 1]) > 0.0, "the fall comes after the anticipation and the tear")
 	d.free()
 
 
-## The dive's sounds: the wind from the seam, the tearing whoosh at the rip (not before), the town's bed once the fall is well under way, the
+## The dive's sounds: the wind from the anticipation, the tearing whoosh at the rip (not before), the town's bed once the fall is well under way, the
 ## thump at the landing; none in the short transition.
 static func _dive_sounds(t) -> void:
 	var seen := []
@@ -332,7 +354,7 @@ static func _dive_sounds(t) -> void:
 	s.free()
 
 
-## A skip lands at once from any beat of the dive: no tear or pillar left over, the thump heard.
+## A skip lands at once from any beat of the dive: no tear, shadow or gust left over, the landing's whump heard.
 static func _skip_sounds(t) -> void:
 	for at: float in [0.05, DescendTransition.ANTICIPATION + 0.1, DescendTransition.DIVE_SECONDS * 0.6]:
 		var seen := []

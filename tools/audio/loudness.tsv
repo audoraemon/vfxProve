@@ -1023,9 +1023,9 @@ amb_bird	res://assets/audio/ambience/amb_bird_4.wav	-16.73	-0.99
 amb_night_call	res://assets/audio/ambience/amb_night_call_1.wav	-12.84	-0.98
 amb_night_call	res://assets/audio/ambience/amb_night_call_2.wav	-12.35	-0.99
 amb_night_call	res://assets/audio/ambience/amb_night_call_3.wav	-24.13	-0.91
-descend_wind	res://assets/audio/descend/descend_wind.wav	-13.96	-1.79
-descend_tear	res://assets/audio/descend/descend_tear.wav	-12.75	-1.44
-descend_land	res://assets/audio/descend/descend_land.wav	-20.38	-0.96
+descend_wind	res://assets/audio/descend/descend_wind.wav	-14.97	-1.99
+descend_tear	res://assets/audio/descend/descend_tear.wav	-15.46	-1.48
+descend_land	res://assets/audio/descend/descend_land.wav	-16.41	-0.99
 chamber_bed	res://assets/audio/chamber/chamber_bed.wav	-26.60	0.04
 chamber_sputter	res://assets/audio/chamber/chamber_sputter_1.wav	-23.43	-0.29
 chamber_sputter	res://assets/audio/chamber/chamber_sputter_2.wav	-25.47	-0.19

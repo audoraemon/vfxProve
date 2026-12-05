@@ -14,6 +14,13 @@ screen, and when the town is ready the clouds split from the centre and the view
 
 The user handed the how to Claude ("design it and start building"), then decided three things after seeing the concepts
 (2026-12-05), marked **[user]** below:
+- **[user, review of art pass A, 2026-12-05] No added light.** The seam of light (it read as lightning) and the light pillar with its
+  ground circle are removed: the look stays physical (clouds, wind, shadow). Instead: **A** the cover walls swell and roll in toward the
+  centre (billowing, the torn edge stirring) for ~0.25 s while the wind rises, then tear as before; **C** the clouds' shadows lie on the
+  town and slide off the screen's edges during the fall, the town brightening into its own light by touchdown; **D** a touchdown gust
+  rings out from the landing spot (leaves and dust flying outward, gone by touchdown) with a small camera settle. None of A/C/D in the
+  short transition or after a skip. **Natural sounds:** the wind, the rip and the landing are procedural recordings of air (noise and
+  oscillators, `tools/audio/procedural/`), not sfxr; set a little under the battle music; the wind fades into the town's ambience.
 - **[user] Painted cloud layers**, as close to concept 2 as possible, not procedural code clouds.
 - **[user] Tilted real town dive.** The real isometric town drawn on a tilted plane that flattens into the normal view as
   you land. Not a painted aerial view, and not a plain zoom.

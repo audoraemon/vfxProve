@@ -38,11 +38,11 @@ const MIN_SKY := 1.0
 ## ...and lift by themselves this long after the pull if set_ready() never comes.
 const READY_FALLBACK := 20.0
 ## Beat 3, everything after ready (art-direction pass A, rounds 2-3, 2026-12-05/06): the cover walls take a breath outward
-## (ANTICIPATION), then draw aside like curtains (SPLIT_SECONDS before the camera moves; the walls keep going into the fall), then the
+## (ANTICIPATION), then draw aside like curtains (PART_LEAD before the camera moves; the walls keep going into the fall), then the
 ## camera falls through the cloud layers onto the town, easing onto the intro's zoom. The fall itself is 1.5 s, as before pass A.
 const DIVE_SECONDS := 2.2
 const ANTICIPATION := 0.25
-const SPLIT_SECONDS := 0.45
+const PART_LEAD := 0.45
 ## The parting (round 3: moving aside, not tearing): each cover wall stays whole and slides off its own side, drawn as WALL_LAYERS depth
 ## layers of its own art -- the front as on the sky, the ones behind it set further in by 1 - `scale` screen widths (hidden under the
 ## other wall's front at rest) and tinted by the look's `depth` -- each layer sliding PART_OPEN screen widths out (plus its set-in) over
@@ -53,6 +53,9 @@ const WALL_LAYERS := [
 	{"scale": 0.88, "slow": 1.25, "grow": 0.08, "depth": 1.0},
 	{"scale": 0.94, "slow": 1.12, "grow": 0.13, "depth": 0.5},
 	{"scale": 1.0, "slow": 1.0, "grow": 0.2, "depth": 0.0}]
+## The layers drawn in the dive (back to front), and on the sky (the front alone: the others hide under it).
+const ALL_LAYERS := [0, 1, 2]
+const FRONT_LAYER := [2]
 const PART_SECONDS := 0.7
 const PART_OPEN := 0.85
 ## The breath before they part (round 3, A): over ANTICIPATION the walls ease outward by BREATH screen widths and swell by BULGE.
@@ -317,8 +320,8 @@ static func fall(x: float) -> float:
 
 
 ## Where the breath and the start of the parting end and the fall begins in the dive (0..1): the camera waits far above until then.
-static func split_share() -> float:
-	return (ANTICIPATION + SPLIT_SECONDS) / DIVE_SECONDS
+static func fall_start() -> float:
+	return (ANTICIPATION + PART_LEAD) / DIVE_SECONDS
 
 
 ## The breath at `u` seconds into the dive (0..1): the walls ease outward and swell over ANTICIPATION, and keep it as they part.
@@ -363,12 +366,12 @@ static func shadow_k(u: float) -> float:
 	return smoothstep(ANTICIPATION, ANTICIPATION + SHADOW_IN, u) * (1.0 - smoothstep(SHADOW_OUT.x, SHADOW_OUT.y, fall_x(u / DIVE_SECONDS)))
 
 
-## The fall's own clock (0..1) at a point u of the dive: 0 through the split.
+## The fall's own clock (0..1) at a point u of the dive: 0 until the fall starts (fall_start()).
 static func fall_x(u: float) -> float:
-	return clampf((u - split_share()) / (1.0 - split_share()), 0.0, 1.0)
+	return clampf((u - fall_start()) / (1.0 - fall_start()), 0.0, 1.0)
 
 
-## What the driver is given at a point u (0..1) of the dive: 0 through the split, then the fall's progress (fast through the middle,
+## What the driver is given at a point u (0..1) of the dive: 0 until the fall starts, then the fall's progress (fast through the middle,
 ## braking at the end), 1 at the end. Never goes back.
 static func dive_t(u: float) -> float:
 	return fall(fall_x(u))
@@ -438,7 +441,7 @@ func set_ready() -> void:
 
 
 ## Beat 3. Waits for set_ready() and the minimum, then draws the cover aside and falls through the clouds. `driver.call(t)` runs on every
-## frame of the dive with t from dive_t() (0 through the split, rising to exactly 1 at the end, never back), so the caller can move the
+## frame of the dive with t from dive_t() (0 until the fall starts, rising to exactly 1 at the end, never back), so the caller can move the
 ## real camera (e.g. Mission.dive_camera(dive_zoom(t))); a skip calls it with 1 at once. `short`: a cloud fade, and the driver is called
 ## once, with 1. Returns once the transition is hidden. Does nothing when the transition is not running.
 func dive(driver: Callable, short := false) -> void:
@@ -656,10 +659,10 @@ func _build() -> void:
 	_pieces.clear()
 	for i in SHADOWS.size():
 		var sd: Dictionary = SHADOWS[i]
-		_add_piece({"kind": "shadow", "i": i, "axis": 1, "lo": sd.lo, "hi": sd.hi, "seed": 11.0 + float(i), "shadow": sd})
+		_add_piece({"kind": "shadow", "i": i, "lo": sd.lo, "hi": sd.hi, "seed": 11.0 + float(i), "shadow": sd})
 	for kind: String in ["mist", "far"]:
 		for j in FAR_CUTS.size() - 1:
-			_add_piece({"kind": kind, "j": j, "axis": 1, "lo": FAR_CUTS[j], "hi": FAR_CUTS[j + 1], "seed": 7.0 if kind == "mist" else 0.0})  # one seed per layer: neighbours share their cut
+			_add_piece({"kind": kind, "j": j, "lo": FAR_CUTS[j], "hi": FAR_CUTS[j + 1], "seed": 7.0 if kind == "mist" else 0.0})  # one seed per layer: neighbours share their cut
 	_clouds = Control.new()
 	_clouds.name = "Clouds"
 	_clouds_mat = ShaderMaterial.new()
@@ -714,7 +717,6 @@ func _add_piece(spec: Dictionary) -> void:
 	c.visible = false
 	var m := ShaderMaterial.new()
 	m.shader = PIECE_SHADER
-	m.set_shader_parameter("axis", spec.axis)
 	m.set_shader_parameter("seed", spec.seed)
 	m.set_shader_parameter("lo", spec.lo)
 	m.set_shader_parameter("hi", spec.hi)
@@ -949,10 +951,7 @@ func _draw_covers(c: CanvasItem) -> void:
 	var mid := a * 0.5
 	var grow := 1.0 + (bulge(_t) if diving else 0.0)
 	var depth: Color = _pal().depth
-	var order: Array = [WALL_LAYERS.size() - 1]
-	if diving:
-		order = range(WALL_LAYERS.size())
-	for li: int in order:
+	for li: int in (ALL_LAYERS if diving else FRONT_LAYER):
 		var l: Dictionary = WALL_LAYERS[li]
 		for side: float in [-1.0, 1.0]:
 			var tex := _art(_pal().art + ("_cover_left" if side < 0.0 else "_cover_right"))
@@ -990,10 +989,13 @@ func _draw_wisps() -> void:
 			continue
 		var r := _cover_rect(wall, grow)
 		var edge := Vector2(r.position.x + r.size.x * (0.58 if side < 0.0 else 0.42), r.position.y + r.size.y * float(tr.v))
+		# On the front layer's inner edge as it is drawn (its shift and its growth about the centre), left behind by TRAIL_LAG of its move.
+		var fl: Dictionary = WALL_LAYERS[WALL_LAYERS.size() - 1]
 		var front := wall_shift(_t, side, WALL_LAYERS.size() - 1) * a.x
+		var g := 1.0 + float(fl.grow) * part(_t, float(fl.slow))
 		var src: Rect2 = rects[int(tr.w) % rects.size()]
 		var size := src.size * ratio * TRAIL_SCALE * (1.0 + 0.3 * k)
-		var at := edge + Vector2(front * TRAIL_LAG, -0.04 * a.y * sin(PI * k))
+		var at := mid + (edge + Vector2(front * TRAIL_LAG, 0.0) - mid) * g + Vector2(0.0, -0.04 * a.y * sin(PI * k))
 		_draw_wisp(far, src, at, size, side > 0.0, Color(1.0, 1.0, 1.0, al))
 	var zc := _cam_z()
 	for i in FALL_MIST.size():
@@ -1065,7 +1067,7 @@ func _draw_piece(i: int) -> void:
 			at.position.y += rise * a.y  # parted already under the covers: the band is never whole in the dive
 			var band := Rect2(float(p.lo) - 0.05, 0.0, float(p.hi) - float(p.lo) + 0.1, 1.0)
 			var tint := Color(1.25, 1.25, 1.35, alpha) if mist else Color(1.0, 1.0, 1.0, alpha)
-			_draw_region(c, tex, at, band, mid, mid, 0.0, Vector2(-sc if mist else sc, sc), tint)
+			_draw_region(c, tex, at, band, mid, mid, Vector2(-sc if mist else sc, sc), tint)
 		"shadow":
 			var sd: Dictionary = p.shadow
 			var kk := shadow_k(u)
@@ -1085,20 +1087,18 @@ func _draw_piece(i: int) -> void:
 			var span := Rect2(lo - 0.05, 0.0, hi - lo + 0.1, 1.0)
 			for n in SHADOW_STEPS.size():
 				var sc: Vector2 = (sd.sc as Vector2) * g * float(SHADOW_STEPS[n])
-				_draw_region(c, tex, rest, span, pivot, pos, 0.0, sc, Color(col, col.a * kk * float(SHADOW_STEP_A[n])))
+				_draw_region(c, tex, rest, span, pivot, pos, sc, Color(col, col.a * kk * float(SHADOW_STEP_A[n])))
 
 
-## Draws the part `uv` (texture uv) of `tex` laid over `rest`, moved so the point `pivot` of it lands on `pos`, turned by `turn` and scaled
-## by `sc` about it.
-func _draw_region(c: CanvasItem, tex: Texture2D, rest: Rect2, uv: Rect2, pivot: Vector2, pos: Vector2, turn: float, sc: Vector2,
-		mod: Color) -> void:
-	var part := uv.intersection(Rect2(0.0, 0.0, 1.0, 1.0))
-	if part.size.x <= 0.0 or part.size.y <= 0.0:
+## Draws the part `uv` (texture uv) of `tex` laid over `rest`, moved so the point `pivot` of it lands on `pos` and scaled by `sc` about it.
+func _draw_region(c: CanvasItem, tex: Texture2D, rest: Rect2, uv: Rect2, pivot: Vector2, pos: Vector2, sc: Vector2, mod: Color) -> void:
+	var cut := uv.intersection(Rect2(0.0, 0.0, 1.0, 1.0))
+	if cut.size.x <= 0.0 or cut.size.y <= 0.0:
 		return
 	var ts := tex.get_size()
-	var src := Rect2(part.position * ts, part.size * ts)
-	var dst := Rect2(rest.position + part.position * rest.size - pivot, part.size * rest.size)
-	c.draw_set_transform(_snap(pos), turn, sc)
+	var src := Rect2(cut.position * ts, cut.size * ts)
+	var dst := Rect2(rest.position + cut.position * rest.size - pivot, cut.size * rest.size)
+	c.draw_set_transform(_snap(pos), 0.0, sc)
 	c.draw_texture_rect_region(tex, dst, src, mod)
 	c.draw_set_transform_matrix(Transform2D.IDENTITY)
 

@@ -9,6 +9,7 @@ Each script seeds its own generator, so a rebuild writes the same file. Needs nu
 """
 from __future__ import annotations
 
+import os
 import zlib
 from pathlib import Path
 
@@ -19,6 +20,8 @@ from scipy.io import wavfile
 
 SR = 44100
 ROOT = Path(__file__).resolve().parents[3]
+# Where write() puts the WAVs: the game's assets, or (KAK_PROCEDURAL_OUT, tools/dev/descend_sound_check.py) a scratch folder to compare.
+OUT = Path(os.environ.get("KAK_PROCEDURAL_OUT", ROOT / "assets" / "audio"))
 
 
 def rng_for(name: str) -> np.random.Generator:
@@ -100,8 +103,8 @@ def fade(x: np.ndarray, ms_in: float = 5.0, ms_out: float = 30.0) -> np.ndarray:
 def write(category: str, cue: str, stereo: np.ndarray, peak_db: float = -1.0) -> Path:
     """Normalises to `peak_db` and writes 16-bit assets/audio/<category>/<cue>.wav (stereo: n x 2)."""
     x = stereo / (np.max(np.abs(stereo)) + 1e-12) * 10.0 ** (peak_db / 20.0)
-    out = ROOT / "assets" / "audio" / category / (cue + ".wav")
+    out = OUT / category / (cue + ".wav")
     out.parent.mkdir(parents=True, exist_ok=True)
     wavfile.write(out, SR, np.round(x * 32767.0).astype(np.int16))
-    print(f"{cue:20s} {len(x) / SR:6.3f} s -> {out.relative_to(ROOT)}")
+    print(f"{cue:20s} {len(x) / SR:6.3f} s -> {out}")
     return out

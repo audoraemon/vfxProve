@@ -23,7 +23,7 @@ def main():
     puff_env = smoothstep(0.0, 0.008, t) * np.exp(-t / 0.1)
     shared = pink(n, rng)
     out = []
-    for k in range(2):
+    for _side in range(2):
         own = pink(n, rng)
         puff = lowpass(0.8 * shared + 0.4 * own, 260.0, 3) * puff_env * 2.2
         breath = sweep_band(0.5 * shared + 0.7 * own, np.full(n, 520.0), 1.5) * smoothstep(0.0, 0.03, t) * np.exp(-t / 0.35) * 0.35

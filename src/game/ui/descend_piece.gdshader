@@ -1,12 +1,11 @@
 shader_type canvas_item;
 // Descend transition (DescendTransition), art-direction pass A: one piece of the painted far cloud band -- a far puff at its own depth, a
 // mist puff, or the shape of a cloud's shadow on the town. The node draws the band (a region of it) where the piece goes, and this mask
-// keeps only the piece's own pixels: a band across x (`axis` 1) or y (`axis` 0) between `lo` and `hi`, with a ragged cut (`rag`, `seed`;
+// keeps only the piece's own pixels: a band across x between `lo` and `hi`, with a ragged cut (`rag`, `seed`;
 // neighbours share their seed, so their cuts match); a band at 0 or 1 runs to the texture's edge. The mask is taken on the texel grid
 // (hard cut, one art pixel), as the art is drawn with nearest filtering.
 
 uniform vec2 tex_px = vec2(1056.0, 594.0);
-uniform int axis = 1;
 uniform float lo = 0.0;
 uniform float hi = 1.0;
 uniform float rag = 0.035;
@@ -37,9 +36,7 @@ float cut(float along, float at) {
 
 void fragment() {
 	vec2 uv = (floor(UV * tex_px) + 0.5) / tex_px;
-	float along = axis == 0 ? uv.x : uv.y;
-	float across = axis == 0 ? uv.y : uv.x;
-	float a0 = lo <= 0.0 ? -1.0 : cut(along, lo);
-	float a1 = hi >= 1.0 ? 2.0 : cut(along, hi);
-	COLOR.a *= step(a0, across) * step(across, a1 - 0.0001);
+	float a0 = lo <= 0.0 ? -1.0 : cut(uv.y, lo);
+	float a1 = hi >= 1.0 ? 2.0 : cut(uv.y, hi);
+	COLOR.a *= step(a0, uv.x) * step(uv.x, a1 - 0.0001);
 }

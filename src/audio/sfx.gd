@@ -560,10 +560,11 @@ const CATALOG := {
 	# The descend transition's dive (art-direction pass A, rounds 2-3: natural sounds; DescendTransition plays them on the SFX bus;
 	# procedural, made from noise and oscillators only by tools/audio/procedural/descend/<cue>.py): air rushing past the falling camera
 	# and building through the fall, a soft wide whoosh panning out to both sides as the cloud walls part, a soft low whump of air at the
-	# landing. A little under
-	# the battle music (about -30 LUFS played against its -28). The town's bed fading in under the end of the fall is amb_night / amb_day.
-	&"descend_wind": {"path": "res://assets/audio/descend/descend_wind.wav", "db": -16.0},
-	&"descend_part": {"path": "res://assets/audio/descend/descend_part.wav", "db": -16.0},
+	# landing. The wind and the whoosh overlap through the dive: their mix as played is -31.6 LUFS, 3.5 dB under the battle music's base
+	# stem (-28.1); the whump alone -30.4 (tools/dev/descend_sound_check.py measures both and keeps the overlap 3 dB under). The town's bed
+	# fading in under the end of the fall is amb_night / amb_day.
+	&"descend_wind": {"path": "res://assets/audio/descend/descend_wind.wav", "db": -17.0},
+	&"descend_part": {"path": "res://assets/audio/descend/descend_part.wav", "db": -17.5},
 	&"descend_land": {"path": "res://assets/audio/descend/descend_land.wav", "db": -14.0},
 	# The God's Chamber (step 7, ChamberSound plays them on the Ambience bus; tools/audio/foley/chamber/): the room's bed -- the brazier's
 	# crackle over a soft room tone -- the occasional room sounds, and the chime and swell of a state first seen.

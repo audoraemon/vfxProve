@@ -16,7 +16,7 @@ LENGTH = 3.4
 BUILD = 2.1
 
 
-def side(rng, shared, n, t, build):
+def side(rng, shared, n, build):
     own = pink(n, rng)
     air = 0.7 * shared + 0.5 * own
     gust = 1.0 + 0.35 * smooth_noise(n, 1.6, rng) + 0.15 * smooth_noise(n, 0.5, rng)
@@ -34,8 +34,8 @@ def main():
     t = times(LENGTH)
     build = smoothstep(0.0, BUILD, t)
     shared = pink(n, rng)
-    left = side(rng, shared, n, t, build)
-    right = side(rng, shared, n, t, build)
+    left = side(rng, shared, n, build)
+    right = side(rng, shared, n, build)
     level = (0.12 + 0.88 * build ** 1.4) * (1.0 - 0.25 * smoothstep(BUILD + 0.3, LENGTH, t))
     write("descend", "descend_wind", fade(np.stack([left * level, right * level], axis=1), 20.0, 120.0), -2.0)
 

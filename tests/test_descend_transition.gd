@@ -198,9 +198,9 @@ static func _driver(t) -> void:
 			mono = false
 	t.check(mono, "t never goes back")
 	t.check(seen[0] == 0.0 and seen[seen.size() - 1] == 1.0, "t runs from 0 to exactly 1")
-	var split_frames := int((DescendTransition.ANTICIPATION + DescendTransition.SPLIT_SECONDS) / DT) - 1
-	t.check(float(seen[split_frames]) == 0.0, "through the anticipation and the tear the camera waits far above")
-	t.check(float(seen[split_frames + 6]) > 0.0, "then it falls")
+	var lead_frames := int((DescendTransition.ANTICIPATION + DescendTransition.PART_LEAD) / DT) - 1
+	t.check(float(seen[lead_frames]) == 0.0, "through the breath and the walls' first parting the camera waits far above")
+	t.check(float(seen[lead_frames + 6]) > 0.0, "then it falls")
 	d.free()
 
 
@@ -240,10 +240,10 @@ static func _fall(t) -> void:
 	var v2: float = (f.call(b + 0.001) - f.call(b)) / 0.001
 	t.near(v1, v2, 0.05, "no jolt where the brake begins")
 	t.near(f.call(1.0), 1.0, 0.0001, "the fall ends at 1")
-	var split := DescendTransition.split_share()
-	t.near(split * DescendTransition.DIVE_SECONDS, DescendTransition.ANTICIPATION + DescendTransition.SPLIT_SECONDS, 0.0001,
-		"the anticipation and the tear come first")
-	t.check(DescendTransition.dive_t(split * 0.9) == 0.0 and DescendTransition.dive_t(split + 0.1) > 0.0, "t waits through the split, then rises")
+	var start := DescendTransition.fall_start()
+	t.near(start * DescendTransition.DIVE_SECONDS, DescendTransition.ANTICIPATION + DescendTransition.PART_LEAD, 0.0001,
+		"the breath and the walls' first parting come first")
+	t.check(DescendTransition.dive_t(start * 0.9) == 0.0 and DescendTransition.dive_t(start + 0.1) > 0.0, "t waits until the fall starts, then rises")
 	t.check(DescendTransition.dive_t(1.0) == 1.0, "and ends at 1")
 	t.check(DescendTransition.Z_NEAR < DescendTransition.Z_FAR and DescendTransition.Z_FAR < DescendTransition.Z_MIST \
 		and DescendTransition.Z_MIST < DescendTransition.CAM_END and DescendTransition.CAM_END < DescendTransition.Z_SKY,
@@ -286,7 +286,7 @@ static func _beats(t) -> void:
 	var ant := D.ANTICIPATION
 	t.check(ant >= 0.2 and ant <= 0.3, "the breath is about 0.25 s (%.2f)" % ant)
 	t.check(D.DIVE_SECONDS <= 2.0 + 0.3 + 0.0001, "pass A lengthens the dive by at most 0.3 s (%.2f s)" % D.DIVE_SECONDS)
-	t.near((1.0 - D.split_share()) * D.DIVE_SECONDS, 1.5, 0.0001, "the fall itself is as long as before (1.5 s)")
+	t.near((1.0 - D.fall_start()) * D.DIVE_SECONDS, 1.5, 0.0001, "the fall itself is as long as before (1.5 s)")
 	t.check(D.anticipation(0.0) == 0.0 and D.anticipation(ant * 0.5) > 0.0 and D.anticipation(ant) == 1.0,
 		"the walls breathe outward before they part")
 	t.check(D.bulge(0.0) == 0.0 and D.bulge(ant) == D.BULGE and D.BULGE > 0.0 and D.BULGE < 0.05, "they swell only a little")
@@ -310,6 +310,8 @@ static func _beats(t) -> void:
 	t.check(absf(D.wall_shift(ant + D.PART_SECONDS, -1.0, front)) >= 0.8 and D.wall_shift(ant + D.PART_SECONDS, 1.0, front) >= 0.8,
 		"the front walls are off the screen when their parting is done")
 	t.check(D.WALL_LAYERS.size() >= 2 and D.WALL_LAYERS.size() <= 3, "2-3 depth layers")
+	t.check(D.ALL_LAYERS == range(D.WALL_LAYERS.size()) and D.FRONT_LAYER == [D.WALL_LAYERS.size() - 1],
+		"the dive draws every layer back to front, the sky the front alone")
 	# No added light (round 2), no torn pieces, shreds or gust (round 3).
 	var names := {}
 	for m: Dictionary in (load("res://src/game/ui/descend_transition.gd") as Script).get_script_method_list():
@@ -325,7 +327,7 @@ static func _beats(t) -> void:
 	t.check(gone and not names.has("_draw_gust") and not names.has("gust_k") and not names.has("piece_k") and not names.has("seam_x")
 		and not names.has("_draw_walls"), "no torn pieces, no shreds, no touchdown gust")
 	# The clouds' shadows: none before the walls part, on the town through the fall, gone at touchdown; lighter at NIGHT.
-	var fall_at := func(x: float) -> float: return D.DIVE_SECONDS * (D.split_share() + (1.0 - D.split_share()) * x)
+	var fall_at := func(x: float) -> float: return D.DIVE_SECONDS * (D.fall_start() + (1.0 - D.fall_start()) * x)
 	t.check(D.shadow_k(ant) == 0.0 and D.shadow_k(ant * 0.5) == 0.0, "no cloud shadows before the walls part")
 	t.check(D.shadow_k(fall_at.call(0.3)) > 0.9, "the clouds' shadows lie on the town early in the fall")
 	t.check(D.shadow_k(D.DIVE_SECONDS - 0.03) < 0.1 and D.shadow_k(D.DIVE_SECONDS) == 0.0, "and are gone by touchdown")
@@ -346,7 +348,7 @@ static func _beats(t) -> void:
 	var seen := []
 	var d := _diving(seen)
 	t.check(d.phase() == DescendTransition.Phase.DIVE and d.clock() < ant, "the dive begins on the breath")
-	_run_for(d, ant + D.SPLIT_SECONDS + 0.05)
+	_run_for(d, ant + D.PART_LEAD + 0.05)
 	t.check(d.phase() == DescendTransition.Phase.DIVE and float(seen[seen.size() - 1]) > 0.0, "the fall comes after the breath and the parting")
 	d.free()
 

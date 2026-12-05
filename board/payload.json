@@ -7,12 +7,17 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**14** in progress · **31** to do · **204** done\n**10** active branches besides Develop-Main\n\n**Since the last update** (<t:1796445994:f>)\n• Done: Tier 2 plan 2: The Trial -- six god routes, gate rows, launcher",
+     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**14** in progress · **31** to do · **204** done\n**12** active branches besides Develop-Main",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-05T11:46:34+07:00"
+     "timestamp": "2026-12-05T12:33:36+07:00"
+    },
+    {
+     "title": "ci/feat-tier2-plan2",
+     "description": "63 commits not in Develop-Main · last commit today\n> feat: Tier 2 board nights -- 4 slots, wish tags for the new five, audit, 6A leftovers\n\n_No Ledger task points at this branch._",
+     "color": 5016537
     },
     {
      "title": "feat/tier2-plan2",
@@ -25,8 +30,13 @@
      "color": 5016537
     },
     {
-     "title": "feat/staging",
-     "description": "12 commits not in Develop-Main · last commit today\n> fix: WR-4 review: fallback compatibility, Quarry groups, gate exits, ledger display (C12, C13)\n\n_No Ledger task points at this branch._",
+     "title": "feat/wish-rework-lamb",
+     "description": "13 commits not in Develop-Main · last commit today · local only\n> feat: the Lost Lamb's five Tier 1 wishes, friend follow mode, director accessors, why_not (WR-8, partial: gates and refs not run)\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "feat/wish-rework-ui",
+     "description": "13 commits not in Develop-Main · last commit today · local only\n> feat: what the player sees of a Tier 1 wish: card row, plate titles and types, held row and banner, results reasons (WR-10)\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
@@ -48,7 +58,14 @@
      "title": "feat/god-progression",
      "description": "merged into Develop-Main · last commit 18 days ago\n> test: the walker also credits Borrowed Life's kills\n\n**To do** (5)\n• First Prayers x Passage and x Decree idle over the bar — **needs you**\n• Play the new Tier 1 routes by hand — **needs you**\n• Short Tier 1 wins reported: are these too quick? — **needs you**\n• Capital per-type Tier 1 rows: 22 of 30 pass — **needs you**\n• Level tables, batch 1: five levels and the level-5 twist — **needs you**",
      "color": 7041664
-    },
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
     {
      "title": "god/dominion-t3-old",
      "description": "2 commits not in Develop-Main · last commit 29 days ago · local only\n> feat: Dominion's Tier 3 -- Clear Mind and Saint or Sinner\n\n_No Ledger task points at this branch._",
@@ -58,14 +75,7 @@
      "title": "fix/evac-recalm",
      "description": "1 commit not in Develop-Main · last commit 57 days ago · local only\n> fix: citizens who drop back to calm during an evacuation flee again\n\n**In progress** (1)\n• Fix: citizens who drop back to calm during an evacuation flee again — **needs you** _(quiet since 10-09)_",
      "color": 7041664
-    }
-   ]
-  },
-  {
-   "allowed_mentions": {
-    "parse": []
-   },
-   "embeds": [
+    },
     {
      "title": "feat/capital-city",
      "description": "merged into Develop-Main · last commit 57 days ago\n> docs: capital summary after polish 3\n\n**In progress** (1)\n• The capital: second, larger city — **needs you** _(quiet since 10-09)_",

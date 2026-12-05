@@ -1,11 +1,9 @@
 {
- "hash": "12643acb039fa0cd",
- "updated": "2026-12-05T11:46:34+07:00",
+ "hash": "0805cee6d20e01fa",
+ "updated": "2026-12-05T12:33:36+07:00",
  "changes": {
-  "date": "<t:1796445994:f>",
-  "items": [
-   "Done: Tier 2 plan 2: The Trial -- six god routes, gate rows, launcher"
-  ]
+  "date": "<t:1796448816:f>",
+  "items": []
  },
  "snapshot": {
   "project": {
@@ -2278,6 +2276,14 @@
   },
   "branches": [
    {
+    "name": "ci/feat-tier2-plan2",
+    "ahead": 63,
+    "behind": 0,
+    "date": "2026-12-05",
+    "subject": "feat: Tier 2 board nights -- 4 slots, wish tags for the new five, audit, 6A leftovers",
+    "pushed": true
+   },
+   {
     "name": "feat/tier2-plan2",
     "ahead": 63,
     "behind": 0,
@@ -2294,12 +2300,20 @@
     "pushed": false
    },
    {
-    "name": "feat/staging",
-    "ahead": 12,
+    "name": "feat/wish-rework-lamb",
+    "ahead": 13,
     "behind": 0,
     "date": "2026-12-05",
-    "subject": "fix: WR-4 review: fallback compatibility, Quarry groups, gate exits, ledger display (C12, C13)",
-    "pushed": true
+    "subject": "feat: the Lost Lamb's five Tier 1 wishes, friend follow mode, director accessors, why_not (WR-8, partial: gates and refs not run)",
+    "pushed": false
+   },
+   {
+    "name": "feat/wish-rework-ui",
+    "ahead": 13,
+    "behind": 0,
+    "date": "2026-12-05",
+    "subject": "feat: what the player sees of a Tier 1 wish: card row, plate titles and types, held row and banner, results reasons (WR-10)",
+    "pushed": false
    },
    {
     "name": "feat/wish-rework",

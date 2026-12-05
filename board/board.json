@@ -1,10 +1,10 @@
 {
- "hash": "ac78e73432595420",
- "updated": "2026-12-05T07:32:36+07:00",
+ "hash": "12643acb039fa0cd",
+ "updated": "2026-12-05T11:46:34+07:00",
  "changes": {
-  "date": "<t:1796430756:f>",
+  "date": "<t:1796445994:f>",
   "items": [
-   "New: Tier 2 plan 2: The Trial -- six god routes, gate rows, launcher (in progress)"
+   "Done: Tier 2 plan 2: The Trial -- six god routes, gate rows, launcher"
   ]
  },
  "snapshot": {
@@ -1406,7 +1406,7 @@
    },
    "t2p2-trial-gate": {
     "title": "Tier 2 plan 2: The Trial -- six god routes, gate rows, launcher",
-    "status": "doing",
+    "status": "done",
     "area": "Design",
     "needs_you": false,
     "branch": "feat/tier2-trial",
@@ -2226,7 +2226,7 @@
     "status": "doing",
     "area": "Missions",
     "version": "v0.12",
-    "branch": "feat/wish-rework 752dd1e1 (spec approved; on trait wishes)",
+    "branch": "feat/wish-rework afa64a16 (groundwork on feat/staging)",
     "updated": "2026-12-05",
     "order": 930
    },
@@ -2278,19 +2278,11 @@
   },
   "branches": [
    {
-    "name": "feat/tier2-usurper",
-    "ahead": 24,
-    "behind": 63,
+    "name": "feat/tier2-plan2",
+    "ahead": 63,
+    "behind": 0,
     "date": "2026-12-05",
-    "subject": "fix: an unnamed fall takes only a sign cast at or before it, within 60 s (review fix 1)",
-    "pushed": false
-   },
-   {
-    "name": "feat/tier2-trial",
-    "ahead": 21,
-    "behind": 63,
-    "date": "2026-12-05",
-    "subject": "fix: The Trial -- Dominion keeps a Wisp over the crowd so its second scatter is named WONDER",
+    "subject": "feat: Tier 2 board nights -- 4 slots, wish tags for the new five, audit, 6A leftovers",
     "pushed": false
    },
    {
@@ -2302,19 +2294,19 @@
     "pushed": false
    },
    {
-    "name": "feat/tier2-plan2",
-    "ahead": 13,
-    "behind": 63,
+    "name": "feat/staging",
+    "ahead": 12,
+    "behind": 0,
     "date": "2026-12-05",
-    "subject": "docs: Tier 2 household wishes in the GDD's wish types (type, outcome, deed or protection)",
-    "pushed": false
+    "subject": "fix: WR-4 review: fallback compatibility, Quarry groups, gate exits, ledger display (C12, C13)",
+    "pushed": true
    },
    {
     "name": "feat/wish-rework",
-    "ahead": 6,
-    "behind": 3,
+    "ahead": 12,
+    "behind": 0,
     "date": "2026-12-05",
-    "subject": "feat: eight types on every wish; WishDef.kind replaced by category (WR-1)",
+    "subject": "fix: WR-4 review: fallback compatibility, Quarry groups, gate exits, ledger display (C12, C13)",
     "pushed": false
    },
    {
@@ -2324,14 +2316,6 @@
     "date": "2026-12-05",
     "subject": "refs: civ_traits_bell_repair_exodus_play_1 moves with the carter fix",
     "pushed": true
-   },
-   {
-    "name": "feat/tier2-mask",
-    "ahead": 28,
-    "behind": 63,
-    "date": "2026-12-04",
-    "subject": "test: The Mask -- six god routes, gate rows, play launcher",
-    "pushed": false
    },
    {
     "name": "feat/wish-clarity",

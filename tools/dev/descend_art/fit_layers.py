@@ -9,11 +9,13 @@ magenta background (#FF00FF) is cut to alpha with a hard edge. Layers are drawn 
 import sys
 from pathlib import Path
 
+import numpy as np
 from PIL import Image
 
-LAYER_SIZE = (704, 396)  # 1.1 x the 640x360 art screen: room to drift
-GOD_H = 120
-COLOURS = 48
+LAYER_SIZE = (1056, 594)  # 1.1 x a 960x540 grid (2 device px at 1080p, finer than the 640x360 world): the user asked for more detail
+GOD_H = 180
+COLOURS = 96
+FRINGE_PX = 12  # how far the bleed reaches into a painting at its painted size (about 1672 px wide)
 # name -> keyed (magenta background cut to alpha)
 LAYERS = {
     "night_sky": False, "night_far": True, "night_near": True,
@@ -27,14 +29,35 @@ def is_key(r: int, g: int, b: int) -> bool:
 
 
 def key_mask(img: Image.Image) -> Image.Image:
-    rgb = img.convert("RGB")
-    mask = Image.new("L", rgb.size, 255)
-    px, mp = rgb.load(), mask.load()
-    for y in range(rgb.height):
-        for x in range(rgb.width):
-            if is_key(*px[x, y]):
-                mp[x, y] = 0
-    return mask
+    """Alpha mask: 0 on the magenta background and on the magenta bleed the painter left round the clouds.
+
+    Bleed = a pixel pulled toward magenta (red and blue both above green) within FRINGE_PX of the background. Night cloud
+    colours have red at or below green and day ones blue below green, so real cloud pixels never match it.
+    """
+    a = np.asarray(img.convert("RGB")).astype(np.int16)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    key = (r > 150) & (b > 150) & (g < np.minimum(r, b) - 70)
+    bleed = (r > g + 18) & (b > g + 8)
+    for _ in range(FRINGE_PX):
+        grown = key.copy()
+        grown[1:, :] |= key[:-1, :]
+        grown[:-1, :] |= key[1:, :]
+        grown[:, 1:] |= key[:, :-1]
+        grown[:, :-1] |= key[:, 1:]
+        key = key | (grown & bleed)
+    return Image.fromarray(np.where(key, 0, 255).astype(np.uint8), "L")
+
+
+def despill(img: Image.Image) -> Image.Image:
+    """Pull any leftover magenta cast out of opaque pixels: red and blue may not both exceed green by more than the cloud
+    palettes ever do."""
+    a = np.asarray(img).astype(np.int16).copy()
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    bleed = (a[..., 3] > 0) & (r > g + 18) & (b > g + 8)
+    lo = np.minimum(r, b)
+    a[..., 0] = np.where(bleed, np.minimum(r, g + (r - lo)), r)
+    a[..., 2] = np.where(bleed, np.minimum(b, g + (b - lo)), b)
+    return Image.fromarray(a.clip(0, 255).astype(np.uint8), "RGBA")
 
 
 def quantize(img: Image.Image, keyed: bool) -> Image.Image:
@@ -62,6 +85,7 @@ def fit_layer(src: Path, keyed: bool) -> Image.Image:
                 r, g, b, al = px[x, y]
                 if al and is_key(r, g, b):
                     px[x, y] = (r, g, b, 0)
+        small = despill(small)
     return quantize(small, keyed)
 
 

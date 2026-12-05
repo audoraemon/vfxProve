@@ -20,6 +20,8 @@ FRINGE_PX = 12  # how far the bleed reaches into a painting at its painted size 
 LAYERS = {
     "night_sky": False, "night_far": True, "night_near": True,
     "day_sky": False, "day_far": True, "day_near": True,
+    # The loading screen's full cover: two cloud walls that meet in the centre and tear apart when the town is ready.
+    "night_cover_left": True, "night_cover_right": True, "day_cover_left": True, "day_cover_right": True,
 }
 
 

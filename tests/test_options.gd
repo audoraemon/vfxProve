@@ -90,6 +90,25 @@ static func _settings(t) -> void:
 	zw.set_value("view", "zoom_out", "far")
 	zw.save(PATH)
 	t.check(Settings.new().load_from(PATH).zoom_out == 0.5, "a word is the default")
+	# Short transitions (descend transition): [view], off by default, round trips; anything but a bool is the default.
+	t.check(not Settings.new().short_transitions and not Settings.new().load_from("user://no_such.cfg").short_transitions,
+		"short_transitions defaults to off")
+	var st := Settings.new()
+	st.short_transitions = true
+	st.zoom_out = 0.6
+	st.save_to(PATH)
+	var st_cf := ConfigFile.new()
+	st_cf.load(PATH)
+	var st_back := Settings.new().load_from(PATH)
+	t.check(st_back.short_transitions and is_equal_approx(st_back.zoom_out, 0.6) and st_cf.get_value("view", "short_transitions", false) == true,
+		"short_transitions round trips under [view], beside zoom_out")
+	st.short_transitions = false
+	st.save_to(PATH)
+	t.check(not Settings.new().load_from(PATH).short_transitions, "and back off")
+	var sw := ConfigFile.new()
+	sw.set_value("view", "short_transitions", "yes")
+	sw.save(PATH)
+	t.check(not Settings.new().load_from(PATH).short_transitions, "a word is the default (off)")
 	Settings.new().apply()  # leaves Mission.zoom_min() at the default for whoever runs next
 	# Settings never touch the progress save.
 	t.check(Settings.PATH != SaveFile.PATH and Settings.PATH == "user://kak_settings.cfg", "its own file")
@@ -115,8 +134,7 @@ static func _click(at: Vector2) -> InputEventMouseButton:
 static func _zoom_row(t, p: OptionsPanel, s: Settings) -> void:
 	p.row = 2
 	p._unhandled_input(_key(KEY_DOWN))
-	p._unhandled_input(_key(KEY_DOWN))
-	t.check(p.row == 3 and String(OptionsPanel.ROWS[3][0]) == "zoom_out", "Down reaches Zoom out and stops")
+	t.check(p.row == 3 and String(OptionsPanel.ROWS[3][0]) == "zoom_out", "Down reaches Zoom out")
 	t.check(s.zoom_out == 0.5 and Mission.zoom_min() == 0.5, "it starts at the default, 0.5 (step %d)" % s.zoom_step())
 	s.set_zoom_step(0)
 	s.apply()
@@ -138,12 +156,47 @@ static func _zoom_row(t, p: OptionsPanel, s: Settings) -> void:
 	p.row = 0
 
 
+## The Short transitions row (5th, the first tick box): Down reaches it and stops there; Enter or a click on its row flips it and saves;
+## Left/Right do nothing on it; it draws as a box, not a bar.
+static func _toggle_row(t, p: OptionsPanel, s: Settings) -> void:
+	p.row = 3
+	p._unhandled_input(_key(KEY_DOWN))
+	p._unhandled_input(_key(KEY_DOWN))
+	t.check(p.row == 4 and String(OptionsPanel.ROWS[4][0]) == "short_transitions" and String(OptionsPanel.ROWS[4][1]) == "Short transitions"
+		and OptionsPanel.is_toggle(4) and not OptionsPanel.is_toggle(3), "Down reaches Short transitions, a tick box, and stops")
+	t.check(not s.short_transitions and not p.ticked(4), "it starts off")
+	UiSound.asked.clear()
+	p._unhandled_input(_key(KEY_ENTER))
+	t.check(s.short_transitions and p.ticked(4) and Settings.new().load_from(PATH).short_transitions, "Enter ticks it and saves")
+	t.check(UiSound.asked.back() == &"ui_click", "with a click")
+	var before := [s.music, s.sfx, s.ui, s.zoom_out]
+	p._unhandled_input(_key(KEY_LEFT))
+	p._unhandled_input(_key(KEY_RIGHT))
+	p.step(1)
+	t.check(s.short_transitions and [s.music, s.sfx, s.ui, s.zoom_out] == before, "Left/Right change nothing on a tick box")
+	p.row = 0
+	var box := p.box_rect(4)
+	p._gui_input(_click(box.get_center()))
+	t.check(not s.short_transitions and p.row == 4 and not Settings.new().load_from(PATH).short_transitions,
+		"a click on its box unticks it, picks the row and saves")
+	var r4 := p.bar_rect(4)
+	p._gui_input(_click(Vector2(r4.end.x - 4.0, r4.get_center().y)))
+	t.check(s.short_transitions, "a click anywhere on its row ticks it again")
+	t.check(box.size.x == box.size.y and box.end == r4.end, "the box is square, at the bars' right end")
+	t.check(OptionsPanel.PANEL.position.x + 24.0 + UiTheme.width("Short transitions", UiTheme.SIZE_BODY) + 8.0 <= box.position.x,
+		"its label ends well before the box")
+	t.check(p.bar_rect(4).end.y + 16.0 <= OptionsPanel.PANEL.end.y - 12.0 - 8.0, "the fifth row clears the footer")
+	s.short_transitions = false
+	s.save_to(PATH)
+	p.row = 0
+
+
 static func _panel(t) -> void:
 	var s := Settings.new()
 	var p := OptionsPanel.new().setup(s, PATH)
 	var closed := [0]
 	p.closed.connect(func() -> void: closed[0] += 1)
-	t.check(p.row == 0 and OptionsPanel.TITLE == "OPTIONS" and OptionsPanel.ROWS.size() == 4, "opens on Music, four rows")
+	t.check(p.row == 0 and OptionsPanel.TITLE == "OPTIONS" and OptionsPanel.ROWS.size() == 5, "opens on Music, five rows")
 	p.step(-1)
 	t.check(is_equal_approx(s.music, 0.9), "Left on Music: 0.9 (%f)" % s.music)
 	p.step(1)
@@ -169,6 +222,7 @@ static func _panel(t) -> void:
 	p.step(1)
 	t.check(UiSound.asked.back() == &"ui_click", "changing Interface plays ui_click")
 	_zoom_row(t, p, s)
+	_toggle_row(t, p, s)
 	p.row = 1
 	p.step(1)
 	t.check(UiSound.asked.back() == &"smite_strike", "changing Sounds plays one Smite crack")

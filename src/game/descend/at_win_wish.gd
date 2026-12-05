@@ -65,3 +65,12 @@ func release() -> void:
 	if _rules != null and is_instance_valid(_rules) and _rules.main_won.is_connected(_on_main_won):
 		_rules.main_won.disconnect(_on_main_won)
 	super()
+
+
+## One plain line for the results when the wish failed or was left unanswered (C15); "" once granted. The Harvest's rule only so far.
+func why_not() -> String:
+	if status == Objective.Status.DONE:
+		return ""
+	if String(def.params.get("rule", "")) == "unseen":
+		return "The town rose in alarm first" if status == Objective.Status.FAILED or _broken else "The reserve was not spoiled in time"
+	return ""

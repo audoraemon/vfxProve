@@ -3,7 +3,8 @@ extends MissionWish
 ## A keep wish on one building (spec §6.2, §7.2): it is never harmed -- no blow, no fire, no rot (Wish.harmed()) -- through the ascent.
 ## It is held while the building stands whole and fails the first moment it is harmed; Descent.close() grants it on the ascent.
 ## params: "place" -- "temple", "poor_house", "granary", "shelter" or "shrine" (bind() resolves it, spec §8 and §11) -- and "label", its tag's
-## words. The shrine also fails when a report starts (the director's report_started(), the Hidden Faith's rule).
+## words. The shrine also fails when a report starts (the director's report_started(), the Hidden Faith's rule); a granary also fails when
+## its director says it is ruined (ruined(): the Harvest's rot, which the building itself never shows).
 
 ## How far from a granary's door the poor house may stand (spec §11.3).
 const POOR_R := 6.0
@@ -70,11 +71,13 @@ func _granaries(director: MissionDirector) -> Array[Structure]:
 	return out
 
 
-## The standing dwelling nearest `at` within `reach` that no other wish or the director set aside; null for none.
+## The standing dwelling nearest `at` within `reach` that no other wish or the director set aside, and that is no granary (the Harvest's
+## granaries are houses it took); null for none.
 func _dwelling_near(director: MissionDirector, at: Vector2, reach: float) -> Structure:
 	var best: Structure = null
+	var taken := _granaries(director)
 	for s: Structure in _town._built:
-		if not is_instance_valid(s) or s.destroyed or not RuinWish.fits(s, "house") or director.reserved_places.has(s):
+		if not is_instance_valid(s) or s.destroyed or not RuinWish.fits(s, "house") or director.reserved_places.has(s) or taken.has(s):
 			continue
 		var d := s.center().distance_to(at)
 		if d <= reach and (best == null or d < best.center().distance_to(at)):
@@ -88,6 +91,9 @@ func _check_harm() -> bool:
 		return true
 	if target != null and Wish.harmed(null, _crowd, target, _blighted):
 		_harmed = true
+	elif _director != null and String(def.params.get("place", "")) == "granary" and _director.has_method("ruined") \
+			and bool(_director.call("ruined", target)):
+		_harmed = true  # the crown's grain rots without the building being blighted: the director's own Blight path (the Harvest)
 	elif _director != null and String(def.params.get("place", "")) == "shrine" and _director.has_method("report_started") \
 			and bool(_director.call("report_started")):
 		_harmed = true
@@ -114,3 +120,18 @@ func _target_tags() -> Array[MapTag]:
 	if is_instance_valid(target) and not target.destroyed:
 		out.append(MapTag.place(target.center(), COLOR, String(def.params.get("label", "")), target.height, true))
 	return out
+
+
+## One plain line for the results when the wish failed or was left unanswered (C15); "" while it is held or granted. Harvest places only.
+func why_not() -> String:
+	if status == Objective.Status.DONE or (status == Objective.Status.PENDING and held()):
+		return ""
+	match String(def.params.get("place", "")):
+		"poor_house":
+			return "The poor house was harmed"
+		"granary":
+			if _director != null and target != null and is_instance_valid(target) and not target.destroyed and _director.has_method("ruined") \
+					and bool(_director.call("ruined", target)) and target.hp >= target.max_hp:
+				return "The farmer's granary rotted"
+			return "The farmer's granary was ruined"
+	return ""

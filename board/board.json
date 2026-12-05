@@ -1,9 +1,11 @@
 {
- "hash": "0805cee6d20e01fa",
- "updated": "2026-12-05T12:33:36+07:00",
+ "hash": "ccf4825199a51ad4",
+ "updated": "2026-12-05T16:02:34+07:00",
  "changes": {
-  "date": "<t:1796448816:f>",
-  "items": []
+  "date": "<t:1796461354:f>",
+  "items": [
+   "Done: Civilization Traits step 2: trait wishes"
+  ]
  },
  "snapshot": {
   "project": {
@@ -85,10 +87,10 @@
     "order": 0
    },
    "civ-traits-next": {
-    "title": "Civilization Traits steps 2-6: trait wishes, mid-night windows, past nights shape traits, Foresight upgrade, Tier 5 rumour",
-    "status": "todo",
+    "title": "Civilization Traits step 2: trait wishes",
+    "status": "done",
     "area": "Design",
-    "needs_you": true,
+    "needs_you": false,
     "branch": "feat/trait-wishes",
     "updated": "2026-12-05",
     "order": 2
@@ -724,10 +726,10 @@
     "title": "House Life: show who is inside (Discord idea \"People in the house\")",
     "status": "done",
     "area": "Town",
-    "version": "staging 544d1b4b",
+    "version": "staging 4b4fb0e7",
     "needs_you": false,
     "branch": "feat/staging",
-    "updated": "2026-12-04",
+    "updated": "2026-12-05",
     "order": 901
    },
    "kak-milestone-skill": {
@@ -2276,19 +2278,27 @@
   },
   "branches": [
    {
-    "name": "ci/feat-tier2-plan2",
-    "ahead": 63,
+    "name": "feat/tier2-cifix",
+    "ahead": 64,
     "behind": 0,
     "date": "2026-12-05",
-    "subject": "feat: Tier 2 board nights -- 4 slots, wish tags for the new five, audit, 6A leftovers",
-    "pushed": true
+    "subject": "fix: CI full-suite failures after the Tier 2 board switch -- tests stop pinning the retired five; the Capital's Tier 2 nights fall back to them",
+    "pushed": false
    },
    {
     "name": "feat/tier2-plan2",
-    "ahead": 63,
+    "ahead": 64,
     "behind": 0,
     "date": "2026-12-05",
-    "subject": "feat: Tier 2 board nights -- 4 slots, wish tags for the new five, audit, 6A leftovers",
+    "subject": "fix: final-review wave -- Mask test counts only when every living member saw it (R27), Concord threat held while a captain is away, usurper wardens rebuilt, trial test frees its world",
+    "pushed": false
+   },
+   {
+    "name": "feat/wish-rework",
+    "ahead": 20,
+    "behind": 0,
+    "date": "2026-12-05",
+    "subject": "feat: Lamb wishes proven: routes, re-recorded Tier 1 rows, wishes_t1 rows, rulings (WR-8)",
     "pushed": false
    },
    {
@@ -2300,36 +2310,12 @@
     "pushed": false
    },
    {
-    "name": "feat/wish-rework-lamb",
+    "name": "feat/wish-rework-prayers",
     "ahead": 13,
     "behind": 0,
     "date": "2026-12-05",
-    "subject": "feat: the Lost Lamb's five Tier 1 wishes, friend follow mode, director accessors, why_not (WR-8, partial: gates and refs not run)",
+    "subject": "feat: First Prayers' five Tier 1 wishes, switched on (WR-9)",
     "pushed": false
-   },
-   {
-    "name": "feat/wish-rework-ui",
-    "ahead": 13,
-    "behind": 0,
-    "date": "2026-12-05",
-    "subject": "feat: what the player sees of a Tier 1 wish: card row, plate titles and types, held row and banner, results reasons (WR-10)",
-    "pushed": false
-   },
-   {
-    "name": "feat/wish-rework",
-    "ahead": 12,
-    "behind": 0,
-    "date": "2026-12-05",
-    "subject": "fix: WR-4 review: fallback compatibility, Quarry groups, gate exits, ledger display (C12, C13)",
-    "pushed": false
-   },
-   {
-    "name": "feat/trait-wishes",
-    "ahead": 0,
-    "behind": 0,
-    "date": "2026-12-05",
-    "subject": "refs: civ_traits_bell_repair_exodus_play_1 moves with the carter fix",
-    "pushed": true
    },
    {
     "name": "feat/wish-clarity",

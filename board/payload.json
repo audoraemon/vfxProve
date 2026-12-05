@@ -7,21 +7,26 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**14** in progress · **31** to do · **204** done\n**12** active branches besides Develop-Main",
+     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**14** in progress · **30** to do · **205** done\n**10** active branches besides Develop-Main\n\n**Since the last update** (<t:1796461354:f>)\n• Done: Civilization Traits step 2: trait wishes",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-05T12:33:36+07:00"
+     "timestamp": "2026-12-05T16:02:34+07:00"
     },
     {
-     "title": "ci/feat-tier2-plan2",
-     "description": "63 commits not in Develop-Main · last commit today\n> feat: Tier 2 board nights -- 4 slots, wish tags for the new five, audit, 6A leftovers\n\n_No Ledger task points at this branch._",
+     "title": "feat/tier2-cifix",
+     "description": "64 commits not in Develop-Main · last commit today · local only\n> fix: CI full-suite failures after the Tier 2 board switch -- tests stop pinning the retired five; the Capital's Tier 2 nights fall back to them\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/tier2-plan2",
-     "description": "63 commits not in Develop-Main · last commit today · local only\n> feat: Tier 2 board nights -- 4 slots, wish tags for the new five, audit, 6A leftovers\n\n_No Ledger task points at this branch._",
+     "description": "64 commits not in Develop-Main · last commit today · local only\n> fix: final-review wave -- Mask test counts only when every living member saw it (R27), Concord threat held while a captain is away, usurper wardens r…\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "feat/wish-rework",
+     "description": "20 commits not in Develop-Main · last commit today · local only\n> feat: Lamb wishes proven: routes, re-recorded Tier 1 rows, wishes_t1 rows, rulings (WR-8)\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
@@ -30,23 +35,8 @@
      "color": 5016537
     },
     {
-     "title": "feat/wish-rework-lamb",
-     "description": "13 commits not in Develop-Main · last commit today · local only\n> feat: the Lost Lamb's five Tier 1 wishes, friend follow mode, director accessors, why_not (WR-8, partial: gates and refs not run)\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
-    {
-     "title": "feat/wish-rework-ui",
-     "description": "13 commits not in Develop-Main · last commit today · local only\n> feat: what the player sees of a Tier 1 wish: card row, plate titles and types, held row and banner, results reasons (WR-10)\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
-    {
-     "title": "feat/wish-rework",
-     "description": "12 commits not in Develop-Main · last commit today · local only\n> fix: WR-4 review: fallback compatibility, Quarry groups, gate exits, ledger display (C12, C13)\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
-    {
-     "title": "feat/trait-wishes",
-     "description": "merged into Develop-Main · last commit today\n> refs: civ_traits_bell_repair_exodus_play_1 moves with the carter fix\n\n**To do** (1)\n• Civilization Traits steps 2-6: trait wishes, mid-night windows, past nights shape traits, Foresight upgrade,… — **needs you**",
+     "title": "feat/wish-rework-prayers",
+     "description": "13 commits not in Develop-Main · last commit today · local only\n> feat: First Prayers' five Tier 1 wishes, switched on (WR-9)\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
@@ -58,14 +48,7 @@
      "title": "feat/god-progression",
      "description": "merged into Develop-Main · last commit 18 days ago\n> test: the walker also credits Borrowed Life's kills\n\n**To do** (5)\n• First Prayers x Passage and x Decree idle over the bar — **needs you**\n• Play the new Tier 1 routes by hand — **needs you**\n• Short Tier 1 wins reported: are these too quick? — **needs you**\n• Capital per-type Tier 1 rows: 22 of 30 pass — **needs you**\n• Level tables, batch 1: five levels and the level-5 twist — **needs you**",
      "color": 7041664
-    }
-   ]
-  },
-  {
-   "allowed_mentions": {
-    "parse": []
-   },
-   "embeds": [
+    },
     {
      "title": "god/dominion-t3-old",
      "description": "2 commits not in Develop-Main · last commit 29 days ago · local only\n> feat: Dominion's Tier 3 -- Clear Mind and Saint or Sinner\n\n_No Ledger task points at this branch._",
@@ -75,7 +58,14 @@
      "title": "fix/evac-recalm",
      "description": "1 commit not in Develop-Main · last commit 57 days ago · local only\n> fix: citizens who drop back to calm during an evacuation flee again\n\n**In progress** (1)\n• Fix: citizens who drop back to calm during an evacuation flee again — **needs you** _(quiet since 10-09)_",
      "color": 7041664
-    },
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
     {
      "title": "feat/capital-city",
      "description": "merged into Develop-Main · last commit 57 days ago\n> docs: capital summary after polish 3\n\n**In progress** (1)\n• The capital: second, larger city — **needs you** _(quiet since 10-09)_",
@@ -88,7 +78,7 @@
     },
     {
      "title": "Recently done",
-     "description": "• Tier 2 plan 2: The Trial -- six god routes, gate rows, launcher _(12-05)_\n• Tier 2 plan 2: The Usurper -- six god routes, gate rows, launcher _(12-05)_\n• Mission rotation variety + Night by default _(12-04)_\n• The Warning: night-to-night variety _(12-04)_\n• Tier 1 rework: the four missions _(12-04)_\n• House Life: show who is inside (Discord idea \"People in the house\") _(12-04)_\n• Tier 2 plan 1: groundwork + The Three Omens _(12-03)_\n• Civilization Traits step 1: trait system + first six traits _(12-03)_",
+     "description": "• House Life: show who is inside (Discord idea \"People in the house\") _(12-05)_\n• Civilization Traits step 2: trait wishes _(12-05)_\n• Tier 2 plan 2: The Trial -- six god routes, gate rows, launcher _(12-05)_\n• Tier 2 plan 2: The Usurper -- six god routes, gate rows, launcher _(12-05)_\n• Mission rotation variety + Night by default _(12-04)_\n• The Warning: night-to-night variety _(12-04)_\n• Tier 1 rework: the four missions _(12-04)_\n• Tier 2 plan 1: groundwork + The Three Omens _(12-03)_",
      "color": 10185686
     }
    ]

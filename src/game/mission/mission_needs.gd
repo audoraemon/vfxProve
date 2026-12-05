@@ -51,7 +51,7 @@ const TABLE := {
 	# The Mask:
 	"mask": ["temple"],
 	# The Usurper:
-	"usurper": ["temple"],
+	"usurper": ["temple", "barracks", "barracks_yard"],
 	# The Trial:
 	"trial": ["temple", "market_square", "barracks", "citadel_gate"],
 	# The Capital's sandbox is a bare town.

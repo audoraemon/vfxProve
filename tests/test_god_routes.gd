@@ -156,6 +156,7 @@ static func _tier2_routes(t) -> void:
 	_extras(t)
 	_omens_targets(t)
 	_mask_targets(t)
+	_usurper_targets(t)
 	_public_reads(t)
 
 
@@ -476,3 +477,23 @@ static func _mask_targets(t) -> void:
 		t.check(ok, "mask's one_power_targets lists each group's middle (its bystander), then its far bystander (R20), then the 12 suspects")
 		ClarityKit.done(s)
 	t.check(worlds[0] == worlds[1], "mask's one_power_targets does not depend on who the Eyes are")
+
+
+## Task 4D: the one-power bot aims at the rivals first, then their men, then the ground by Oren, and never at Oren himself.
+static func _usurper_targets(t) -> void:
+	var s := ClarityKit.world(MissionBook.usurper())
+	var d := s.d as UsurperDirector
+	var ctx := {"d": d, "crowd": s.crowd, "rules": s.rules, "slots": {}, "memo": {"casts": 2}}
+	var got: Array[Dictionary] = (GodT2.FILES["usurper"] as GDScript).call("one_power_targets", null, ctx)
+	var ok: bool = got.size() >= 4 and got[0].who == d.vey and got[1].who == d.brask
+	var clear := true
+	var near := false
+	for row in got:
+		var at: Vector2 = row.at
+		clear = clear and row.who != d.oren and at.distance_to(d.oren.ground_pos) > 1.0
+		near = near or (row.who == null and at.distance_to(d.oren.ground_pos) <= 6.0)
+	t.check(ok, "usurper's one_power_targets lists Vey, Brask, then their men")
+	t.check(clear and near, "usurper's one_power_targets never aims at Oren and offers the ground beside him (an alibi)")
+	t.check(GodT2.state("usurper", null, ctx).contains("casts=2"), "usurper's state prints the casts (R10)")
+	t.check(GodT2.filled("usurper").size() == 6, "all six god types have a Usurper policy")
+	ClarityKit.done(s)

@@ -175,25 +175,47 @@ static func _neighbours(t) -> void:
 	t.check(_labels(w).count(NeighboursWish.LABEL) == 3 and w.hud_text(s.rules) == "Let my neighbours believe (+0) 0 / 3",
 		"each marked; the HUD counts them")
 	var first: Person = w.neighbours[0]
-	first.mind = Person.Mind.WHISPERED
-	_arrive(first, w.wisher.ground_pos + Vector2(NeighboursWish.NEAR + 1.0, 0.0))
+	for i in 3:
+		_arrive(w.neighbours[i], w.wisher.ground_pos + Vector2(20.0 * i, 20.0 * i))  # far apart: a cast near one is no wonder to the others
+	first.inside = false
+	w.on_cast("smite", first.ground_pos + Vector2(NeighboursWish.SEE + 1.0, 0.0))
+	w.step(s.rules, NeighboursWish.SETTLE + 0.1)
+	t.check(w.believing.is_empty(), "a cast beyond SEE is not seen")
+	first.inside = true
+	w.on_cast("smite", first.ground_pos)
+	w.step(s.rules, NeighboursWish.SETTLE + 0.1)
+	t.check(w.believing.is_empty(), "indoors he sees nothing")
+	first.inside = false
+	w.on_cast("ember", first.ground_pos + Vector2(3.0, 0.0))
 	w.step(s.rules, DT)
-	t.check(w.believing.is_empty(), "whispered but not brought to the wisher: not yet")
-	_arrive(first, w.wisher.ground_pos + Vector2(NeighboursWish.NEAR - 0.5, 0.0))
-	w.step(s.rules, DT)
-	t.check(w.believing.size() == 1 and first.profile.faith == CitizenProfile.Faith.BELIEVER, "whispered to the wisher: believes")
+	t.check(w.believing.is_empty(), "a wonder is judged after it has settled")
+	w.step(s.rules, NeighboursWish.SETTLE)
+	t.check(w.believing.size() == 1 and first.profile.faith == CitizenProfile.Faith.BELIEVER, "a cast 3.0 away, he unhurt: he believes")
 	for i in range(1, 3):
-		var p: Person = w.neighbours[i]
-		p.mind = Person.Mind.WHISPERED
-		_arrive(p, w.wisher.ground_pos)
-	w.step(s.rules, DT)
-	t.check(w.check(s.rules) == Objective.Status.DONE, "all three: granted")
+		w.on_cast("ember", (w.neighbours[i] as Person).ground_pos)
+	w.step(s.rules, NeighboursWish.SETTLE + 0.1)
+	t.check(w.check(s.rules) == Objective.Status.DONE, "all three seen: granted")
 	_done(s)
+
+	var h := _world()
+	var wh := _wish(h, "neighbours") as NeighboursWish
+	var hurt: Person = wh.neighbours[0]
+	wh.on_cast("smite", hurt.ground_pos)
+	hurt.health -= 1.0
+	wh.step(h.rules, NeighboursWish.SETTLE + 0.1)
+	t.check(not wh.believing.has(hurt) and hurt.profile.faith != CitizenProfile.Faith.BELIEVER, "a neighbour the cast hurt does not believe")
+	_done(h)
 
 	var f := _world()
 	var wf := _wish(f, "neighbours") as NeighboursWish
 	(f.crowd as Crowd)._field.kill(wf.neighbours[0], &"fire")
 	t.check(wf.check(f.rules) == Objective.Status.FAILED, "a neighbour dead before believing: failed")
+	var wk := _wish(f, "neighbours", 5) as NeighboursWish
+	var killed: Person = wk.neighbours[0]
+	wk.on_cast("smite", killed.ground_pos)
+	(f.crowd as Crowd)._field.kill(killed, &"doom")
+	wk.step(f.rules, NeighboursWish.SETTLE + 0.1)
+	t.check(wk.check(f.rules) == Objective.Status.FAILED, "a cast that kills him fails the wish")
 	_done(f)
 
 
@@ -222,7 +244,7 @@ static func _routes(t) -> void:
 			for p: Person in w.neighbours:
 				all = all and not grid.path(p.ground_pos, w.wisher.ground_pos).is_empty()
 			routed += int(all)
-	t.check(drawn == 16 and routed == drawn, "every neighbour can be led to the wisher, on every seed (%d routed of %d)" % [routed, drawn])
+	t.check(drawn == 16 and routed == drawn, "every neighbour has a route to the wisher, on every seed (%d routed of %d)" % [routed, drawn])
 	_done(s)
 
 
@@ -308,9 +330,10 @@ static func _freed(t) -> void:
 	var c := _world()
 	var wc := _wish(c, "neighbours") as NeighboursWish
 	var first: Person = wc.neighbours[0]
-	first.mind = Person.Mind.WHISPERED
-	_arrive(first, wc.wisher.ground_pos)
-	wc.step(c.rules, DT)
+	for i in 3:
+		_arrive(wc.neighbours[i], wc.wisher.ground_pos + Vector2(20.0 * i, 20.0 * i))
+	wc.on_cast("ember", first.ground_pos)
+	wc.step(c.rules, NeighboursWish.SETTLE + 0.1)
 	(c.crowd as Crowd)._field.remove(first)
 	(c.crowd as Crowd).escape(first)
 	first.free()  # (Crowd.escape() only queues the free: a headless test frees the body itself)
@@ -321,10 +344,8 @@ static func _freed(t) -> void:
 	t.check(wc.believing.size() == 1 and wc.people().size() == 3 and seen == 2 and wc.check(c.rules) == Objective.Status.PENDING,
 		"a neighbour who believed, then escaped: his body freed, nothing touched, the wish still open")
 	for i in range(1, 3):
-		var p: Person = wc.neighbours[i]
-		p.mind = Person.Mind.WHISPERED
-		_arrive(p, wc.wisher.ground_pos)
-	wc.step(c.rules, DT)
+		wc.on_cast("ember", (wc.neighbours[i] as Person).ground_pos)
+	wc.step(c.rules, NeighboursWish.SETTLE + 0.1)
 	t.check(wc.check(c.rules) == Objective.Status.DONE, "the other two believe: granted, with the first's body gone")
 	_done(c)
 

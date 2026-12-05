@@ -114,7 +114,7 @@ static func _pool(t) -> void:
 			ids.append(d.id)
 			own[d.category] = true
 			cats[d.category] = int(cats.get(d.category, 0)) + 1
-			t.check(d.trait_id == tr.id and d.min_tier == 3 and d.needs == "" and d.category in WishDef.CATEGORIES and d.runner != null
+			t.check(d.trait_id == tr.id and d.min_tier == 3 and not ("needs" in d) and d.category in WishDef.CATEGORIES and d.runner != null
 				and d.how != "" and d.absent != "" and d.text != "", "%s: trait, tier 3, no needs, a category, words" % d.id)
 		t.check(own.size() == 3, "%s: three categories (%d)" % [tr.id, own.size()])
 		by_trait[tr.id] = _ids(three)

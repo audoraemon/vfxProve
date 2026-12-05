@@ -52,7 +52,7 @@ static func _pool(t) -> void:
 	var f := _def("family_out")
 	t.check(h.text == "Save the heretic from the pyre" and h.category == &"salvation" and h.reward == 15 and h.min_tier == 4 and h.runner == PressedWish
 		and Array(h.clashes) == ["burns_temple", "unaware_town"] and String(h.params.goal) == "temple" and String(h.params.son_label) == "HERETIC"
-		and String(h.params.guard_label) == "TEMPLE GUARD" and f.text == "Lead my family out" and f.category == &"salvation" and f.reward == 15
+		and String(h.params.guard_label) == "TEMPLE GUARD" and f.text == "Get my family out of the town" and f.category == &"salvation" and f.reward == 15
 		and f.min_tier == 4 and f.runner == MercyWish and int(f.params.count) == 3 and Array(f.clashes) == ["shuts_gates"],
 		"their words, kinds, rewards and parameters; heard from Reckoning up; the pyre keeps off burns_temple")
 	t.check(Array(_def("pressed").clashes) == ["unaware_town", "razes_barracks"], "Free the pressed man keeps off The Armoury's night")

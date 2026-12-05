@@ -3,9 +3,9 @@
 # policy on the board. Why those missions: docs/KAK_Civilization_Traits_Rulings.md. Their twins without the trait (the same rows minus
 # --traits) and the win table come from tools/dev/civ_traits_table.sh; tools/dev/refs_record.sh --checksums wrote each row's checksum and
 # outcome from its rows.txt.
-civ_traits_festival_night_relic_play_1	--scenario=relic --case=play --board --traits=festival_night --seed=1	-296821428	won=true reason=relic
+civ_traits_festival_night_relic_play_1	--scenario=relic --case=play --board --traits=festival_night --seed=1	-697051704	won=true reason=relic
 civ_traits_festival_night_relic_play_2	--scenario=relic --case=play --board --traits=festival_night --seed=2	488287560	won=true reason=relic
-civ_traits_festival_night_relic_play_3	--scenario=relic --case=play --board --traits=festival_night --seed=3	770529300	won=true reason=relic
+civ_traits_festival_night_relic_play_3	--scenario=relic --case=play --board --traits=festival_night --seed=3	556730123	won=true reason=relic
 civ_traits_festival_night_heart_play_1	--scenario=heart --case=play --board --traits=festival_night --seed=1	-492793909	won=true reason=heart
 civ_traits_festival_night_heart_play_2	--scenario=heart --case=play --board --traits=festival_night --seed=2	-150965775	won=true reason=heart
 civ_traits_festival_night_heart_play_3	--scenario=heart --case=play --board --traits=festival_night --seed=3	-247914694	won=true reason=heart
@@ -18,9 +18,9 @@ civ_traits_curfew_exodus_play_3	--scenario=exodus --case=play --board --traits=c
 civ_traits_religious_night_sermon_play_1	--scenario=sermon --case=play --board --traits=religious_night --seed=1	107666565	won=true reason=sermon
 civ_traits_religious_night_sermon_play_2	--scenario=sermon --case=play --board --traits=religious_night --seed=2	952095373	won=true reason=sermon
 civ_traits_religious_night_sermon_play_3	--scenario=sermon --case=play --board --traits=religious_night --seed=3	164110197	won=true reason=sermon
-civ_traits_religious_night_relic_play_1	--scenario=relic --case=play --board --traits=religious_night --seed=1	699279034	won=true reason=relic
+civ_traits_religious_night_relic_play_1	--scenario=relic --case=play --board --traits=religious_night --seed=1	-846420202	won=false reason=relic_kept
 civ_traits_religious_night_relic_play_2	--scenario=relic --case=play --board --traits=religious_night --seed=2	-452829306	won=true reason=relic
-civ_traits_religious_night_relic_play_3	--scenario=relic --case=play --board --traits=religious_night --seed=3	156985885	won=true reason=relic
+civ_traits_religious_night_relic_play_3	--scenario=relic --case=play --board --traits=religious_night --seed=3	-520278628	won=true reason=relic
 civ_traits_thunderstorm_bishop_play_1	--scenario=bishop --case=play --board --traits=thunderstorm --seed=1	-87808240	won=true reason=bishop
 civ_traits_thunderstorm_bishop_play_2	--scenario=bishop --case=play --board --traits=thunderstorm --seed=2	-970193864	won=true reason=bishop
 civ_traits_thunderstorm_bishop_play_3	--scenario=bishop --case=play --board --traits=thunderstorm --seed=3	-590289514	won=true reason=bishop
@@ -33,9 +33,9 @@ civ_traits_dry_wind_prisoner_play_3	--scenario=prisoner --case=play --board --tr
 civ_traits_dry_wind_bread_play_1	--scenario=bread --case=play --board --traits=dry_wind --seed=1	-13100943	won=true reason=bread
 civ_traits_dry_wind_bread_play_2	--scenario=bread --case=play --board --traits=dry_wind --seed=2	-670051130	won=true reason=bread
 civ_traits_dry_wind_bread_play_3	--scenario=bread --case=play --board --traits=dry_wind --seed=3	-849818831	won=true reason=bread
-civ_traits_bell_repair_relic_play_1	--scenario=relic --case=play --board --traits=bell_repair --seed=1	-315571123	won=true reason=relic
+civ_traits_bell_repair_relic_play_1	--scenario=relic --case=play --board --traits=bell_repair --seed=1	755847816	won=true reason=relic
 civ_traits_bell_repair_relic_play_2	--scenario=relic --case=play --board --traits=bell_repair --seed=2	-939563396	won=true reason=relic
-civ_traits_bell_repair_relic_play_3	--scenario=relic --case=play --board --traits=bell_repair --seed=3	-175562619	won=true reason=relic
+civ_traits_bell_repair_relic_play_3	--scenario=relic --case=play --board --traits=bell_repair --seed=3	218915409	won=true reason=relic
 civ_traits_bell_repair_exodus_play_1	--scenario=exodus --case=play --board --traits=bell_repair --seed=1	-418527882	won=true reason=exodus
 civ_traits_bell_repair_exodus_play_2	--scenario=exodus --case=play --board --traits=bell_repair --seed=2	-369404596	won=true reason=exodus
 civ_traits_bell_repair_exodus_play_3	--scenario=exodus --case=play --board --traits=bell_repair --seed=3	481531566	won=true reason=exodus

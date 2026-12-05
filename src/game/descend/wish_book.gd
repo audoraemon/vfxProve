@@ -20,11 +20,11 @@ static func pool() -> Array[WishDef]:
 		WishDef.make("informer", "Kill the informer, unseen", &"vengeance", 15, PunishWish, {"label": "INFORMER", "unseen": true},
 			PackedStringArray(["hunts_informer"])).with_how("Kill the INFORMER with no one left to see it"),
 		WishDef.make("child", "Save my child", &"salvation", 15, RescueWish, {}, PackedStringArray(["unaware_town"])).with_how("Kill or turn the SOLDIER before he drags THE CHILD off"),
-		WishDef.make("brother", "Lead my brother out", &"freedom", 10, MercyWish, {}, PackedStringArray(["shuts_gates"])).with_how("Mind Whisper the BROTHER to a town gate", "whisper"),
+		WishDef.make("brother", "Get my brother out of the town", &"freedom", 10, MercyWish, {}, PackedStringArray(["shuts_gates"])).with_how("Lead, banish or scare the BROTHER out of the town"),
 		WishDef.make("sign", "Show me a sign", &"devotion", 5, SignWish).with_how("Cast any power near the WISH, out of doors"),
 		WishDef.make("family", "Show yourself to my family", &"devotion", 10, FamilyWish).with_how("Cast a power where each FAMILY member sees it"),
 		WishDef.make("bailiff", "Stop the bailiff", &"prosperity", 15, BailiffWish).with_how("Kill or turn the BAILIFF before he reaches the door"),
-		WishDef.make("neighbours", "Let my neighbours believe", &"devotion", 10, NeighboursWish).with_how("Mind Whisper each NEIGHBOUR to the WISH", "whisper"),
+		WishDef.make("neighbours", "Let my neighbours believe", &"devotion", 10, NeighboursWish).with_how("Show each NEIGHBOUR a wonder without hurting him"),
 		WishDef.make("bully", "Scare off the bully, unharmed", &"freedom", 10, FrightWish, {}, PackedStringArray(["unaware_town"]), 2).with_how("Frighten the BULLY without hurting him"),
 		WishDef.make("pressed", "Free the pressed man", &"freedom", 15, PressedWish, {},
 			PackedStringArray(["unaware_town", "razes_barracks"]), 2).with_how("Kill or turn the PRESS-GANG before they take him"),
@@ -34,11 +34,11 @@ static func pool() -> Array[WishDef]:
 			{"label": "SERGEANT", "unseen": false, "soldier": true, "edge": true}, PackedStringArray(), 3).with_how("Kill the SERGEANT"),
 		WishDef.make("heretic", "Save the heretic from the pyre", &"salvation", 15, PressedWish,
 			{"goal": "temple", "son_label": "HERETIC", "guard_label": "TEMPLE GUARD"}, PackedStringArray(["burns_temple", "unaware_town"]), 4).with_how("Kill or turn the TEMPLE GUARD before the pyre"),
-		WishDef.make("family_out", "Lead my family out", &"salvation", 15, MercyWish, {"count": 3}, PackedStringArray(["shuts_gates"]), 4).with_how("Mind Whisper each FAMILY member to a town gate", "whisper"),
+		WishDef.make("family_out", "Get my family out of the town", &"salvation", 15, MercyWish, {"count": 3}, PackedStringArray(["shuts_gates"]), 4).with_how("Lead, banish or scare each of the FAMILY out of the town"),
 		WishDef.make("zealot", "Strike down the zealot, unseen", &"vengeance", 15, PunishWish,
 			{"label": "ZEALOT", "unseen": true, "clergy": true, "edge": true}, PackedStringArray(), 5).with_how("Kill the ZEALOT with no one left to see it"),
 		WishDef.make("priest", "Turn the doubting priest", &"devotion", 15, NeighboursWish,
-			{"count": 1, "clergy": true, "label": "DOUBTING PRIEST", "edge": true, "route": 30.0}, PackedStringArray(), 5).with_how("Mind Whisper the DOUBTING PRIEST to the WISH", "whisper"),
+			{"count": 1, "clergy": true, "label": "DOUBTING PRIEST", "edge": true, "route": 30.0}, PackedStringArray(), 5).with_how("Show the DOUBTING PRIEST a wonder without hurting him"),
 	]
 	return out
 
@@ -54,8 +54,8 @@ static func pool_for(tier: int) -> Array[WishDef]:
 
 
 ## Up to `count` wishes for a night (spec §5.1), tried in an order `rng` shuffles. A wish whose clashes meet `tags` is
-## skipped, as is one whose choose() finds no targets in the town, and (2026-11-19) one that needs a power `powers` lacks
-## (WishDef.needs). An empty `powers` is "not known" and skips nothing. No two share a person or a building.
+## skipped, as is one whose choose() finds no targets in the town, and one whose routes `powers` cannot reach
+## (WishDef.routes). An empty `powers` is "not known" and skips nothing. No two share a person or a building.
 static func draw(defs: Array[WishDef], count: int, tags: PackedStringArray, crowd: Crowd, town: Town,
 		rng: RandomNumberGenerator, powers := PackedStringArray()) -> Array[Wish]:
 	return take(shuffled(defs, rng), count, tags, crowd, town, rng, powers)
@@ -72,8 +72,8 @@ static func shuffled(defs: Array[WishDef], rng: RandomNumberGenerator) -> Array[
 	return order
 
 
-## Up to `count` wishes from the front of `order` (Trait Wishes): each def it tries -- one that clashes with `tags`, needs a power
-## `powers` lacks or is in `skip` is not tried -- leaves `order`, so a later take() on the same order goes on where this one stopped
+## Up to `count` wishes from the front of `order` (Trait Wishes): each def it tries -- one that clashes with `tags`, has no route
+## inside `powers` or is in `skip` is not tried -- leaves `order`, so a later take() on the same order goes on where this one stopped
 ## (the night's late ordinary wish). A def not tried stays in `order`, in its place (ruling R13): a trait night that skipped a wish
 ## beside its trait's wish may hear it late, once the trait's wish is known. `taken` holds the people and buildings already set aside;
 ## each wish heard adds its own.
@@ -83,7 +83,7 @@ static func take(order: Array[WishDef], count: int, tags: PackedStringArray, cro
 	var i := 0
 	while i < order.size() and out.size() < count:
 		var d := order[i]
-		if clashes(d, tags) or not grantable(d, powers) or skip.has(d.id):
+		if clashes(d, tags) or not routable(d, powers) or skip.has(d.id):
 			i += 1
 			continue
 		order.remove_at(i)
@@ -105,7 +105,7 @@ static func trait_pool(trait_id: String) -> Array[WishDef]:
 					.for_trait(trait_id, "the festival is not held tonight").own_people(),
 				WishDef.make("festival_master", "Drive the festival master out", &"ambition", 10, GoneWish,
 					{"label": "FESTIVAL MASTER", "from": "goers", "edge": true})
-					.with_how("Drive the FESTIVAL MASTER out of town")
+					.with_how("Drive the FESTIVAL MASTER out of the town")
 					.for_trait(trait_id, "the festival master is not in town tonight").own_people(),
 				WishDef.make("festival_lovers", "Let the lovers meet", &"reunion", 15, ReunionWish, {"mode": "guarded"})
 					.with_how("Bring the two LOVERS together while her father is away")
@@ -165,7 +165,7 @@ static func trait_pool(trait_id: String) -> Array[WishDef]:
 					.for_trait(trait_id, "no one is blamed for the fires tonight", PackedStringArray(["pressed"])),
 				WishDef.make("wind_warden", "Let me be the new fire warden", &"ambition", 10, GoneWish,
 					{"label": "FIRE WARDEN", "from": "soldier", "edge": true})
-					.with_how("Drive the FIRE WARDEN out of town")
+					.with_how("Drive the FIRE WARDEN out of the town")
 					.for_trait(trait_id, "the fire warden is not in town tonight"),
 			]
 		"bell_repair":
@@ -241,9 +241,18 @@ static func _shadowed(d: WishDef, heard: PackedStringArray) -> bool:
 	return false
 
 
-## The night's loadout `powers` can grant `d`: it needs no power, or `powers` holds it, or `powers` is empty (not known).
-static func grantable(d: WishDef, powers: PackedStringArray) -> bool:
-	return d.needs == "" or powers.is_empty() or powers.has(d.needs)
+## The night's loadout `powers` can reach `d`: it names no routes, or `powers` is empty (not known), or one of its route sets lies inside
+## `powers`.
+static func routable(d: WishDef, powers: PackedStringArray) -> bool:
+	if d.routes.is_empty() or powers.is_empty():
+		return true
+	for r in d.routes:
+		var all := true
+		for key in r:
+			all = all and powers.has(key)
+		if all:
+			return true
+	return false
 
 
 ## The wish lists a tag the mission declares.

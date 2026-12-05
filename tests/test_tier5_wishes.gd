@@ -140,11 +140,14 @@ static func _priest(t) -> void:
 	t.check(w.neighbours.size() == 1 and priest.profile.role == CitizenProfile.Role.CLERGY and walk <= 30.0
 		and w.tags()[0].label == "DOUBTING PRIEST" and w.tags()[0].edge and w.hud_text(s.rules).ends_with("0 / 1"),
 		"one cleric within 30 units of street of the wisher, DOUBTING PRIEST, pointed at (%.1f units)" % walk)
-	priest.whisper(w.wisher.ground_pos, MindWhisperFx.LINGER)
-	Kit.arrive(priest, w.wisher.ground_pos + Vector2(1.0, 0.0))
-	w.step(s.rules, DT)
+	priest.inside = false
+	w.on_cast("smite", priest.ground_pos + Vector2(NeighboursWish.SEE + 1.0, 0.0))
+	w.step(s.rules, NeighboursWish.SETTLE + 0.1)
+	t.check(w.check(s.rules) == Objective.Status.PENDING, "a cast beyond SEE is not seen")
+	w.on_cast("smite", priest.ground_pos + Vector2(3.0, 0.0))
+	w.step(s.rules, NeighboursWish.SETTLE + 0.1)
 	t.check(w.check(s.rules) == Objective.Status.DONE and priest.profile.faith == CitizenProfile.Faith.BELIEVER,
-		"whispered to within 2 of the wisher he believes: granted")
+		"a cast 3.0 from him, he unhurt: he believes, granted (count 1)")
 	var dies := _wish(s, "priest", 9) as NeighboursWish
 	Kit.free_body(s, dies.neighbours[0])
 	t.check(dies.check(s.rules) == Objective.Status.FAILED, "the priest dead before believing: failed")

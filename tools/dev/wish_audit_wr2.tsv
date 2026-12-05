@@ -1,0 +1,236 @@
+capital_festival_b_play_1	0	
+capital_festival_b_play_2	0	
+capital_festival_b_play_3	0	
+capital_festival_none_1	0	
+capital_festival_none_2	0	
+capital_festival_none_3	0	
+capital_festival_play_1	0	
+capital_festival_play_2	0	
+capital_festival_play_3	0	
+capital_flame_b_play_1	0	
+capital_flame_b_play_2	0	
+capital_flame_b_play_3	0	
+capital_flame_none_1	0	
+capital_flame_none_2	0	
+capital_flame_none_3	0	
+capital_flame_play_1	0	
+capital_flame_play_2	0	
+capital_flame_play_3	0	
+capital_flame_toll_1	0	
+capital_flame_toll_2	0	
+capital_flame_toll_3	0	
+capital_informer_b_play_1	0	
+capital_informer_b_play_2	0	
+capital_informer_b_play_3	0	
+capital_judgement_b_play_1	0	
+capital_judgement_b_play_2	0	
+capital_judgement_b_play_3	0	
+capital_lanterns_b_play_1	0	
+capital_lanterns_b_play_2	0	
+capital_lanterns_b_play_3	0	
+capital_miras_b_play_1	0	
+capital_miras_b_play_2	0	
+capital_miras_b_play_3	0	
+capital_night_b_play_1	0	
+capital_night_b_play_2	0	
+capital_night_b_play_3	0	
+capital_panic_b_play_2	0	
+capital_panic_b_play_3	0	
+capital_procession_b_play_1	0	
+capital_procession_b_play_2	0	
+capital_procession_b_play_3	0	
+capital_procession_none_1	0	
+capital_procession_none_2	0	
+capital_procession_none_3	0	
+capital_procession_play_1	0	
+capital_procession_play_2	0	
+capital_procession_play_3	0	
+capital_starfall_b_play_1	0	
+capital_starfall_b_play_2	0	
+capital_starfall_b_play_3	0	
+capital_starfall_none_1	0	
+capital_starfall_none_2	0	
+capital_starfall_none_3	0	
+capital_starfall_toll_1	0	
+capital_starfall_toll_2	0	
+capital_starfall_toll_3	0	
+civ_traits_bell_repair_exodus_play_1	5	sergeant,zealot,bell_workers
+civ_traits_bell_repair_exodus_play_2	5	sergeant,zealot,bell_workers
+civ_traits_bell_repair_exodus_play_3	5	sergeant,zealot,bell_workers
+civ_traits_bell_repair_relic_play_1	4	family_out,informer,bell_workers
+civ_traits_bell_repair_relic_play_2	4	family_out,informer,bell_workers
+civ_traits_bell_repair_relic_play_3	4	family_out,informer,bell_workers
+civ_traits_curfew_exodus_play_1	5	sergeant,zealot,curfew_window
+civ_traits_curfew_exodus_play_2	5	sergeant,zealot,curfew_window
+civ_traits_curfew_exodus_play_3	5	sergeant,zealot,curfew_window
+civ_traits_curfew_prisoner_play_1	3	sign,tax_collector,curfew_breaker
+civ_traits_curfew_prisoner_play_2	3	sign,tax_collector,curfew_breaker
+civ_traits_curfew_prisoner_play_3	3	sign,tax_collector,curfew_breaker
+civ_traits_dry_wind_bread_play_1	3	moneylender,watchtower,wind_row
+civ_traits_dry_wind_bread_play_2	3	moneylender,watchtower,wind_row
+civ_traits_dry_wind_bread_play_3	3	moneylender,watchtower,wind_row
+civ_traits_dry_wind_prisoner_play_1	3	sign,tax_collector,wind_blamed
+civ_traits_dry_wind_prisoner_play_2	3	sign,tax_collector,wind_blamed
+civ_traits_dry_wind_prisoner_play_3	3	sign,tax_collector,wind_blamed
+civ_traits_festival_night_heart_play_1	5	family,moneylender,festival_ruin
+civ_traits_festival_night_heart_play_2	5	family,moneylender,festival_ruin
+civ_traits_festival_night_heart_play_3	5	family,moneylender,festival_ruin
+civ_traits_festival_night_relic_play_1	4	family_out,informer,festival_lovers
+civ_traits_festival_night_relic_play_2	4	family_out,informer,festival_lovers
+civ_traits_festival_night_relic_play_3	4	family_out,informer,festival_lovers
+civ_traits_religious_night_relic_play_1	4	family_out,informer,religious_preacher
+civ_traits_religious_night_relic_play_2	4	family_out,informer,religious_preacher
+civ_traits_religious_night_relic_play_3	4	family_out,informer,religious_preacher
+civ_traits_religious_night_sermon_play_1	4	sergeant,child,religious_accused
+civ_traits_religious_night_sermon_play_2	4	sergeant,child,religious_accused
+civ_traits_religious_night_sermon_play_3	4	sergeant,child,religious_accused
+civ_traits_thunderstorm_bishop_play_1	4	bully,family,storm_husband
+civ_traits_thunderstorm_bishop_play_2	4	bully,family,storm_husband
+civ_traits_thunderstorm_bishop_play_3	4	bully,family,storm_husband
+civ_traits_thunderstorm_heart_play_1	5	family,moneylender,storm_husband
+civ_traits_thunderstorm_heart_play_2	5	family,moneylender,storm_husband
+civ_traits_thunderstorm_heart_play_3	5	family,moneylender,storm_husband
+festival_b_play_1	3	neighbours,tax_collector,brother
+festival_b_play_2	3	neighbours,tax_collector,brother
+festival_b_play_3	3	neighbours,tax_collector,brother
+flame_b_play_1	3	informer,family,moneylender
+flame_b_play_2	3	informer,family,moneylender
+flame_b_play_3	3	informer,family,moneylender
+flame_toll_1	3	informer,family,moneylender
+flame_toll_2	3	informer,family,moneylender
+flame_toll_3	3	informer,family,moneylender
+god_death_harvest_board_play_1	1	brother,family
+god_death_harvest_board_play_2	1	brother,family
+god_death_harvest_board_play_3	1	brother,family
+god_death_lamb_board_play_1	1	moneylender,tax_collector
+god_death_lamb_board_play_2	1	moneylender,tax_collector
+god_death_lamb_board_play_3	1	moneylender,tax_collector
+god_death_prayers_board_play_1	1	moneylender,family
+god_death_prayers_board_play_2	1	moneylender,family
+god_death_prayers_board_play_3	1	moneylender,family
+god_death_tax_board_play_1	1	informer,neighbours
+god_death_tax_board_play_2	1	informer,neighbours
+god_death_tax_board_play_3	1	informer,neighbours
+god_death_warning_play_1	1	family,sign
+god_death_warning_play_2	1	family,sign
+god_death_warning_play_3	1	family,sign
+god_decree_harvest_board_play_1	1	brother,family
+god_decree_harvest_board_play_2	1	brother,family
+god_decree_harvest_board_play_3	1	brother,family
+god_decree_lamb_board_play_1	1	moneylender,tax_collector
+god_decree_lamb_board_play_2	1	moneylender,tax_collector
+god_decree_lamb_board_play_3	1	moneylender,tax_collector
+god_decree_prayers_board_play_1	1	moneylender,family
+god_decree_prayers_board_play_2	1	moneylender,family
+god_decree_prayers_board_play_3	1	moneylender,family
+god_decree_tax_board_play_1	1	informer,neighbours
+god_decree_tax_board_play_2	1	informer,neighbours
+god_decree_tax_board_play_3	1	informer,neighbours
+god_decree_warning_play_1	1	family,sign
+god_decree_warning_play_2	1	family,sign
+god_decree_warning_play_3	1	family,sign
+god_dominion_harvest_board_play_1	1	brother,family
+god_dominion_harvest_board_play_2	1	brother,family
+god_dominion_harvest_board_play_3	1	brother,family
+god_dominion_lamb_board_play_1	1	moneylender,tax_collector
+god_dominion_lamb_board_play_2	1	moneylender,tax_collector
+god_dominion_lamb_board_play_3	1	moneylender,tax_collector
+god_dominion_prayers_board_play_1	1	moneylender,family
+god_dominion_prayers_board_play_2	1	moneylender,family
+god_dominion_prayers_board_play_3	1	moneylender,family
+god_dominion_tax_board_play_1	1	informer,neighbours
+god_dominion_tax_board_play_2	1	informer,neighbours
+god_dominion_tax_board_play_3	1	informer,neighbours
+god_dominion_warning_play_1	1	family,sign
+god_dominion_warning_play_2	1	family,sign
+god_dominion_warning_play_3	1	family,sign
+god_passage_harvest_board_play_1	1	brother,family
+god_passage_harvest_board_play_2	1	brother,family
+god_passage_harvest_board_play_3	1	brother,family
+god_passage_lamb_board_play_1	1	moneylender,tax_collector
+god_passage_lamb_board_play_2	1	moneylender,tax_collector
+god_passage_lamb_board_play_3	1	moneylender,tax_collector
+god_passage_prayers_board_play_1	1	moneylender,family
+god_passage_prayers_board_play_2	1	moneylender,family
+god_passage_prayers_board_play_3	1	moneylender,family
+god_passage_tax_board_play_1	1	informer,neighbours
+god_passage_tax_board_play_2	1	informer,neighbours
+god_passage_tax_board_play_3	1	informer,neighbours
+god_passage_warning_play_1	1	family,sign
+god_passage_warning_play_2	1	family,sign
+god_passage_warning_play_3	1	family,sign
+god_ruin_harvest_board_play_1	1	brother,family
+god_ruin_harvest_board_play_2	1	brother,family
+god_ruin_harvest_board_play_3	1	brother,family
+god_ruin_lamb_board_none_1	1	moneylender,tax_collector
+god_ruin_lamb_board_none_2	1	moneylender,tax_collector
+god_ruin_lamb_board_none_3	1	moneylender,tax_collector
+god_ruin_lamb_board_play_1	1	moneylender,tax_collector
+god_ruin_lamb_board_play_2	1	moneylender,tax_collector
+god_ruin_lamb_board_play_3	1	moneylender,tax_collector
+god_ruin_prayers_board_none_1	1	moneylender,family
+god_ruin_prayers_board_none_2	1	moneylender,family
+god_ruin_prayers_board_none_3	1	moneylender,family
+god_ruin_prayers_board_play_1	1	moneylender,family
+god_ruin_prayers_board_play_2	1	moneylender,family
+god_ruin_prayers_board_play_3	1	moneylender,family
+god_ruin_tax_board_none_1	1	informer,neighbours
+god_ruin_tax_board_none_2	1	informer,neighbours
+god_ruin_tax_board_none_3	1	informer,neighbours
+god_ruin_tax_board_play_1	1	informer,neighbours
+god_ruin_tax_board_play_2	1	informer,neighbours
+god_ruin_tax_board_play_3	1	informer,neighbours
+god_ruin_warning_none_1	1	family,sign
+god_ruin_warning_none_2	1	family,sign
+god_ruin_warning_none_3	1	family,sign
+god_ruin_warning_play_1	1	family,sign
+god_ruin_warning_play_2	1	family,sign
+god_ruin_warning_play_3	1	family,sign
+god_veil_harvest_board_play_1	1	brother,family
+god_veil_harvest_board_play_2	1	brother,family
+god_veil_harvest_board_play_3	1	brother,family
+god_veil_lamb_board_play_1	1	moneylender,tax_collector
+god_veil_lamb_board_play_2	1	moneylender,tax_collector
+god_veil_lamb_board_play_3	1	moneylender,tax_collector
+god_veil_prayers_board_play_1	1	moneylender,family
+god_veil_prayers_board_play_2	1	moneylender,family
+god_veil_prayers_board_play_3	1	moneylender,family
+god_veil_tax_board_play_1	1	informer,neighbours
+god_veil_tax_board_play_2	1	informer,neighbours
+god_veil_tax_board_play_3	1	informer,neighbours
+god_veil_warning_play_1	1	family,sign
+god_veil_warning_play_2	1	family,sign
+god_veil_warning_play_3	1	family,sign
+harvest_board_none_1	1	brother,family
+harvest_board_none_2	1	brother,family
+harvest_board_none_3	1	brother,family
+judgement_b_play_1	5	zealot,heretic,neighbours
+judgement_b_play_2	5	zealot,heretic,neighbours
+judgement_b_play_3	5	zealot,heretic,neighbours
+lanterns_b_play_1	2	family,tax_collector
+lanterns_b_play_2	2	family,tax_collector
+lanterns_b_play_3	2	family,tax_collector
+miras_b_play_1	2	pressed,tax_collector
+miras_b_play_2	2	pressed,tax_collector
+miras_b_play_3	2	pressed,tax_collector
+miras_toll_1	2	pressed,tax_collector
+miras_toll_2	2	pressed,tax_collector
+miras_toll_3	2	pressed,tax_collector
+night_b_play_1	5	family,sergeant,pressed
+night_b_play_2	5	family,sergeant,pressed
+night_b_play_3	5	family,sergeant,pressed
+procession_b_play_1	4	bully,brother,child
+procession_b_play_2	4	bully,brother,child
+procession_b_play_3	4	bully,brother,child
+procession_none_1	4	bully,brother,child
+procession_none_2	4	bully,brother,child
+procession_none_3	4	bully,brother,child
+procession_play_1	4	bully,brother,child
+procession_play_2	4	bully,brother,child
+procession_play_3	4	bully,brother,child
+starfall_toll_1	1	family,sign
+starfall_toll_2	1	family,sign
+starfall_toll_3	1	family,sign
+warning_b_play_1	1	family,sign
+warning_b_play_2	1	family,sign
+warning_b_play_3	1	family,sign

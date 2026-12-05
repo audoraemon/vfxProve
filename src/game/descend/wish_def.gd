@@ -22,9 +22,9 @@ var min_tier := 1
 ## Exactly what the player must do (Discord #ideas "Wish not clear", 2026-11-19): shown under the wish on the prayers plate and
 ## in the opened wish list, naming the act and the tag to look for.
 var how := ""
-## A power key the wish cannot be granted without ("whisper": only Mind Whisper whispers); "" for none. WishBook.draw() skips
-## the wish on a night whose loadout lacks it.
-var needs := ""
+## Routes (Wish Rework spec §2): each a set of power keys one of which is enough to grant the wish; empty for a wish any route can
+## reach (every wish today). WishBook.routable() skips a wish none of whose sets lie inside the night's loadout.
+var routes: Array[PackedStringArray] = []
 ## The wish's type: one of CATEGORIES, never empty (every wish has one).
 var category: StringName = &""
 ## The Civilization Trait whose night hears this wish ("" for an ordinary wish): TraitBook's id.
@@ -51,10 +51,9 @@ static func make(p_id: String, p_text: String, p_category: StringName, p_reward:
 	return d
 
 
-## This def with its how-line and, optionally, the power it needs (chained onto make()).
-func with_how(p_how: String, p_needs := "") -> WishDef:
+## This def with its how-line (chained onto make()).
+func with_how(p_how: String) -> WishDef:
 	how = p_how
-	needs = p_needs
 	return self
 
 

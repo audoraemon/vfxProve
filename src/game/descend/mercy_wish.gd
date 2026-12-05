@@ -1,7 +1,7 @@
 class_name MercyWish
 extends Wish
-## "Lead my brother out" (v0.11 M1, spec §5.3, Mercy): whisper the marked citizen to a way out and he escapes, granting the
-## wish; him dying first fails it. A way out is one of the town's gates (exits()): the map's own exits lie past the river
+## "Get my brother out of the town" (v0.11 M1, spec §5.3, Mercy; Wish Rework spec §4: the outcome, by any route): he is out when he
+## escapes -- led to a gate by a whisper, scared into running for one, or set down outside the walls -- and him dying first fails it. A way out is one of the town's gates (exits()): the map's own exits lie past the river
 ## and the fields, beyond any whisper's reach.
 ## v0.11 M5 (mission spec §6): "count" -- how many of the wisher's household are to be led out (1, the default: Lead my brother out, as
 ## before); more (Lead my family out) are chosen as Show yourself to my family chooses (FamilyWish._household()), each tagged FAMILY and
@@ -13,6 +13,9 @@ extends Wish
 const EXIT_REACH := 1.5
 ## The household's tag (v0.11 M5).
 const FAMILY_LABEL := "FAMILY"
+## How long one must stand outside the walls to be out of the town (Wish Rework spec §4), and how often a frightened one is re-aimed.
+const OUT_HOLD := 1.0
+const RETARGET := 0.5
 
 ## The brother to be led out.
 var target: Person
@@ -22,6 +25,9 @@ var _out := false
 var family := []
 var _ids: Array[int] = []
 var _escaped: Array[int] = []
+## Per member index: seconds spent outside the walls, and seconds to the next re-aim of a frightened one.
+var _held := {}
+var _aim_in := {}
 
 
 ## The ways out: the active city's gates out of its walls (CityDef.gate_exits(); Aldermere: the Main Gate, the Side
@@ -44,6 +50,7 @@ func choose(crowd: Crowd, town: Town, rng: RandomNumberGenerator, taken: Array) 
 	target = Wish.pick_lay(crowd, rng, taken)
 	if target == null:
 		return false
+	_ids.append(target.get_instance_id())
 	_listen()
 	return true
 
@@ -112,25 +119,64 @@ static func _at_exit(p: Person) -> bool:
 	return false
 
 
-## Whispered and at a gate: he escapes (Crowd.escape(), as a boat's passenger does; it counts as an escape). v0.11 M5: each of the family
-## the same way.
-func step(_rules: Rules, _delta: float) -> void:
-	if count() > 1:
-		for k in family.size():
-			var v: Variant = family[k]
-			if _escaped.has(_ids[k]) or not MissionDirector._alive(v) or (v as Person).mind != Person.Mind.WHISPERED:
+## Out of the town by any road (Wish Rework spec §4): each one whispered or frightened at a gate escapes (Crowd.escape(), as a boat's
+## passenger does; it counts as an escape); one who stands outside the walls (Walls.outside()) for OUT_HOLD seconds -- set down there, say
+## -- escapes too; and one frightened is aimed at the nearest way out every RETARGET seconds, so he takes the fright as his chance.
+func step(_rules: Rules, delta: float) -> void:
+	var members := _members()
+	for k in members.size():
+		var v: Variant = members[k]
+		if _escaped.has(_ids[k]) or not MissionDirector._alive(v):
+			continue
+		var p := v as Person
+		if p.inside:
+			_held[k] = 0.0
+			continue
+		var scared := frightened(p)
+		if (scared or p.mind == Person.Mind.WHISPERED) and _at_exit(p):
+			_let_out(k, p)
+			continue
+		if Walls.outside(p.ground_pos):
+			_held[k] = float(_held.get(k, 0.0)) + delta
+			if float(_held[k]) >= OUT_HOLD:
+				_let_out(k, p)
 				continue
-			if _at_exit(v as Person):
-				_escaped.append(_ids[k])
-				_crowd._field.remove(v as Person)
-				_crowd.escape(v as Person)
-		return
-	if _out or not MissionDirector._alive(target) or target.mind != Person.Mind.WHISPERED:
-		return
-	if _at_exit(target):
+		else:
+			_held[k] = 0.0
+		if scared:
+			_aim_in[k] = float(_aim_in.get(k, 0.0)) - delta
+			if float(_aim_in[k]) <= 0.0:
+				_aim_in[k] = RETARGET
+				p.set_goal(_nearest_exit(p.ground_pos))
+
+
+## Whether `p` is frightened (Wish Rework spec §4): in one of the minds a fright makes -- PANIC, SHELTER (FestivalDirector.BROKE_MINDS) -- or
+## FLEE.
+static func frightened(p: Person) -> bool:
+	return p.mind in FestivalDirector.BROKE_MINDS or p.mind == Person.Mind.FLEE
+
+
+## The way out nearest `at`.
+static func _nearest_exit(at: Vector2) -> Vector2:
+	var best := Vector2.INF
+	for e in exits():
+		if best == Vector2.INF or at.distance_squared_to(e) < at.distance_squared_to(best):
+			best = e
+	return best
+
+
+## The wish's people in the order of `_ids`: the brother, or the household.
+func _members() -> Array:
+	return family if count() > 1 else [target]
+
+
+## Member `k` escapes now.
+func _let_out(k: int, p: Person) -> void:
+	_escaped.append(_ids[k])
+	if count() == 1:
 		_out = true
-		_crowd._field.remove(target)
-		_crowd.escape(target)
+	_crowd._field.remove(p)
+	_crowd.escape(p)
 
 
 func _act(_rules: Rules) -> Status:

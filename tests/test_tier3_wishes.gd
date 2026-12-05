@@ -46,9 +46,9 @@ static func _pool(t) -> void:
 	t.check(all.size() == 18 and all.slice(12, 14) == ["barn", "sergeant"], "the pool: M3's twelve, then Wrath's two, M6 grown to eighteen (%s)" % [all])
 	var barn := _def("barn")
 	var sergeant := _def("sergeant")
-	t.check(barn.text == "Burn the tithe barn" and barn.kind == "ruin" and barn.reward == 10 and barn.min_tier == 3
+	t.check(barn.text == "Burn the tithe barn" and barn.category == &"malice" and barn.reward == 10 and barn.min_tier == 3
 		and Array(barn.clashes) == ["razes_bread"] and barn.runner == RuinWish and String(barn.params.role) == "barn"
-		and sergeant.text == "Strike down the cruel sergeant" and sergeant.kind == "punish"
+		and sergeant.text == "Strike down the cruel sergeant" and sergeant.category == &"vengeance"
 		and sergeant.reward == 15 and sergeant.min_tier == 3 and sergeant.clashes.is_empty() and sergeant.runner == PunishWish
 		and bool(sergeant.params.soldier) and bool(sergeant.params.edge) and not bool(sergeant.params.unseen),
 		"their words, kinds, rewards, parameters; heard from Wrath up; the barn keeps off razes_bread")

@@ -19,6 +19,8 @@ static func run(t) -> void:
 	_family(t)
 	_people(t)
 	_hows(t)
+	_no_needs(t)
+	_same_choose(t)
 
 
 static func _world(loadout := PackedStringArray()) -> Dictionary:
@@ -80,8 +82,8 @@ static func _pool(t) -> void:
 	t.check(ids == ["moneylender", "watchtower", "tax_collector", "informer", "child", "brother", "sign", "family", "bailiff",
 		"neighbours", "bully", "pressed", "barn", "sergeant", "heretic", "family_out", "zealot", "priest"], "the pool: M1's eight in the spec's order, then M2's two, then M3's two, then M4's two, then M5's two, then M6's two (%s)" % [ids])
 	var child := _def("child")
-	t.check(child.text == "Save my child" and child.kind == "rescue" and child.reward == 15 and Array(child.clashes) == ["unaware_town"]
-		and _def("brother").text == "Lead my brother out" and _def("brother").reward == 10
+	t.check(child.text == "Save my child" and child.category == &"salvation" and child.reward == 15 and Array(child.clashes) == ["unaware_town"]
+		and _def("brother").text == "Get my brother out of the town" and _def("brother").reward == 10
 		and _def("family").text == "Show yourself to my family" and _def("family").reward == 10, "their words and rewards")
 	var s := _world()
 	var drawn := false
@@ -221,7 +223,7 @@ static func _mercy(t) -> void:
 	var exit: Vector2 = MercyWish.exits()[0]
 	_arrive(w.target, exit)
 	w.step(s.rules, DT)
-	t.check(w.check(s.rules) == Objective.Status.PENDING, "at a gate unwhispered: nothing")
+	t.check(w.check(s.rules) == Objective.Status.PENDING, "at a gate unwhispered and calm: nothing")
 	var escaped := (s.crowd as Crowd).escaped_count
 	w.target.whisper(exit, 8.0)
 	_arrive(w.target, exit)
@@ -231,6 +233,39 @@ static func _mercy(t) -> void:
 	var dead := _wish(s, "brother", 8) as MercyWish
 	(s.field as EnemyField).kill(dead.target, &"doom")
 	t.check(dead.check(s.rules) == Objective.Status.FAILED, "dead first: failed")
+	_done(s)
+	_mercy_scared(t)
+	_mercy_set_down(t)
+
+
+## The brother frightened near a gate is aimed at it and escapes (Wish Rework spec §4).
+static func _mercy_scared(t) -> void:
+	var s := _world()
+	var w := _wish(s, "brother") as MercyWish
+	var exit: Vector2 = MercyWish.exits()[1]
+	_arrive(w.target, exit + Vector2(0.0, -4.0))
+	w.target.mind = Person.Mind.PANIC
+	t.check(MercyWish.frightened(w.target) and not MercyWish.frightened(w.wisher), "PANIC is a fright; a calm wisher is not")
+	w.step(s.rules, DT)
+	t.check(w.target.has_goal() and w.check(s.rules) == Objective.Status.PENDING,
+		"a frightened brother is aimed at a way out, and not yet out")
+	_arrive(w.target, exit)
+	w.step(s.rules, DT)
+	t.check(w.check(s.rules) == Objective.Status.DONE, "frightened at a gate: he escapes, granted")
+	_done(s)
+
+
+## A brother set down outside the walls is out after OUT_HOLD, not before.
+static func _mercy_set_down(t) -> void:
+	var s := _world()
+	var w := _wish(s, "brother") as MercyWish
+	var far := City.current().town().position - Vector2(6.0, 6.0)
+	_arrive(w.target, far)
+	t.check(Walls.outside(far), "the test spot lies outside the walls")
+	w.step(s.rules, MercyWish.OUT_HOLD * 0.5)
+	t.check(w.check(s.rules) == Objective.Status.PENDING, "outside for half the hold: not yet")
+	w.step(s.rules, MercyWish.OUT_HOLD * 0.6)
+	t.check(w.check(s.rules) == Objective.Status.DONE, "outside for the hold: out, granted")
 	_done(s)
 
 
@@ -272,7 +307,7 @@ static func _people(t) -> void:
 	var r := _wish(s, "child") as RescueWish
 	t.check(r.people().size() == 3 and r.people().has(r.child) and r.people().has(r.soldier), "Save my child sets aside the wisher, child and soldier")
 	var m := _wish(s, "brother") as MercyWish
-	t.check(m.people().size() == 2 and m.people().has(m.target), "Lead my brother out sets aside the wisher and him")
+	t.check(m.people().size() == 2 and m.people().has(m.target), "Get my brother out of the town sets aside the wisher and him")
 	var f := _wish(s, "family") as FamilyWish
 	t.check(f.people().size() == 1 + FamilyWish.COUNT, "Show yourself to my family sets aside the wisher and the three")
 	var taken := []
@@ -285,32 +320,84 @@ static func _people(t) -> void:
 	_done(s)
 
 
-## Every wish of the pool says exactly what to do, and names the tag it points at; those only Mind Whisper grants need it and
-## are not drawn for a loadout without it (2026-11-19).
+## Every wish of the pool says exactly what to do, and names the tag it points at; none names a power (Wish Rework: outcome only).
 static func _hows(t) -> void:
 	var bare := PackedStringArray()
-	var whisper := PackedStringArray()
 	for d in WishBook.pool():
 		if d.how == "" or d.how.length() > 60:
 			bare.append(d.id)
-		if d.needs == "whisper":
-			whisper.append(d.id)
 	t.check(bare.is_empty(), "every wish has a how-line of at most 60 characters (none or too long: %s)" % [bare])
-	t.check(whisper == PackedStringArray(["brother", "neighbours", "family_out", "priest"]),
-		"the four granted only by a whisper need Mind Whisper (%s)" % [whisper])
-	t.check(_def("family").needs == "" and _def("family").how == "Cast a power where each FAMILY member sees it",
-		"Show yourself to my family needs no particular power")
+	t.check(_def("family").how == "Cast a power where each FAMILY member sees it", "Show yourself to my family says what it did")
+	t.check(_def("brother").how == "Lead, banish or scare the BROTHER out of the town"
+		and _def("family_out").how == "Lead, banish or scare each of the FAMILY out of the town"
+		and _def("neighbours").how == "Show each NEIGHBOUR a wonder without hurting him"
+		and _def("priest").how == "Show the DOUBTING PRIEST a wonder without hurting him", "the four rewritten wishes name the outcome")
 	var d := _def("neighbours")
-	t.check(not WishBook.grantable(d, PackedStringArray(["smite", "ember"])) and WishBook.grantable(d, PackedStringArray(["whisper"]))
-		and WishBook.grantable(d, PackedStringArray()), "a whisper wish: not for a loadout without Mind Whisper; unknown loadout skips nothing")
+	t.check(WishBook.routable(d, PackedStringArray(["smite", "ember"])) and WishBook.routable(d, PackedStringArray()),
+		"a wish with no routes can be reached from any loadout")
+	var routed := WishDef.make("x", "x", &"malice", 1, RuinWish)
+	routed.routes = [PackedStringArray(["a", "b"]), PackedStringArray(["c"])]
+	t.check(not WishBook.routable(routed, PackedStringArray(["a"])) and WishBook.routable(routed, PackedStringArray(["a", "b"]))
+		and WishBook.routable(routed, PackedStringArray(["c", "z"])) and WishBook.routable(routed, PackedStringArray()),
+		"a routed wish needs one whole set inside the loadout; an unknown loadout skips nothing")
 	var s := _world()
 	var defs := WishBook.pool()
-	var no_whisper := 0
+	var heard := {}
 	for seed_n in 8:
 		var r := RandomNumberGenerator.new()
 		r.seed = seed_n
 		for w in WishBook.draw(defs, 6, PackedStringArray(), s.crowd, s.town, r, PackedStringArray(["smite", "deathmark"])):
-			if w.def.needs != "":
-				no_whisper += 1
-	t.check(no_whisper == 0, "eight draws for a Ruin/Death loadout hear no whisper wish (%d heard)" % no_whisper)
+			heard[w.def.id] = true
+	t.check(heard.has("brother") or heard.has("neighbours") or heard.has("family_out"),
+		"a Ruin/Death loadout hears the old whisper wishes now (%s)" % [heard.keys()])
+	_done(s)
+
+
+## No wish names a power in its words or settings, and WishDef has no `needs` (Wish Rework spec §2).
+static func _no_needs(t) -> void:
+	var powers := ["whisper", "smite", "ember", "deathmark"]
+	var named := PackedStringArray()
+	for d in WishBook.pool():
+		var words := [d.how.to_lower(), d.text.to_lower()]
+		for v in d.params.values():
+			if v is String:
+				words.append(v.to_lower())
+		for w in words:
+			for key in powers:
+				var re := RegEx.create_from_string("\\b%s\\b" % key)
+				if re.search(w) != null:
+					named.append("%s:%s" % [d.id, key])
+	t.check(named.is_empty(), "no wish names a power (%s)" % [named])
+	t.check(not ("needs" in _def("brother")), "WishDef has no needs")
+
+
+## Who each of the four rewritten wishes names, as indices into the crowd's citizens ("wisher:others"), on seeds 1-5; recorded before the
+## Wish Rework (WR-2) changed what grants them, so a night that drew one draws the same people.
+const CHOSEN := {
+	"brother": ["13,105", "47,34", "55,34", "109,202", "52,205"],
+	"family_out": ["13,175,94,171", "47,209,128,46", "55,217,216,135", "109,28,190,112", "52,18,68,77"],
+	"neighbours": ["13,171,12,93", "47,46,211,130", "55,216,54,135", "109,192,193,31", "52,18,68,77"],
+	"priest": ["13,22", "47,90", "55,56", "109,183", "53,115"],
+}
+
+
+static func _sig(s: Dictionary, w: Wish) -> String:
+	var out := []
+	for p in w.people():
+		out.append(str((s.crowd as Crowd).citizens.find(p)))
+	return ",".join(out)
+
+
+static func _same_choose(t) -> void:
+	var s := _world()
+	var got := {}
+	for id in CHOSEN:
+		got[id] = []
+		for n in range(1, 6):
+			var w := _wish(s, id, n)
+			got[id].append(_sig(s, w) if w != null else "none")
+			if w != null:
+				w.release()
+	for id in CHOSEN:
+		t.check(got[id] == CHOSEN[id], "%s chooses the same people as before the rework, seeds 1-5 (%s)" % [id, got[id]])
 	_done(s)

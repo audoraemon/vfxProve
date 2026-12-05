@@ -46,6 +46,11 @@ func check(rules: Rules) -> Status:
 
 ## The rule: Local Emergency reached, or the director's own reason.
 func _lost(rules: Rules) -> bool:
+	return is_lost(rules)
+
+
+## The rule as a shared test (AtWinWish `unseen` reads it too).
+static func is_lost(rules: Rules) -> bool:
 	var crowd := rules.crowd()
 	if is_instance_valid(crowd) and crowd.alarms.stage >= AlarmManager.Stage.LOCAL_EMERGENCY:
 		return true

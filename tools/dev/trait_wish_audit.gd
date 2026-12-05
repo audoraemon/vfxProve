@@ -147,7 +147,7 @@ func _free(m: Mission) -> void:
 func _curfew_line(m: Mission, id: String, wd: WishDef, sd: int, night: int) -> Dictionary:
 	var real := _curfew_counts(m)
 	var tr := m._descent.traits[0]
-	var none: Array[WishDef] = [WishDef.make("no_wish", "", "sign", 0, NoWish).for_trait("curfew", &"devotion", "")]
+	var none: Array[WishDef] = [WishDef.make("no_wish", "", &"devotion", 0, NoWish).for_trait("curfew", "")]
 	var b := await _start(id, tr.def, none, sd, night)
 	var base := _curfew_counts(b)
 	await _free(b)

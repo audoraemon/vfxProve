@@ -248,7 +248,7 @@ static func _lovers(t) -> void:
 	var gone := _lovers_town()
 	(gone.s.crowd as Crowd)._field.kill(gone.wish.father, &"doom")
 	var escort := _def("festival_lovers")
-	var other := WishDef.make(escort.id, escort.text, escort.kind, escort.reward, ReunionWish, {"mode": "unknown"}).for_trait("festival_night", &"reunion", "")
+	var other := WishDef.make(escort.id, escort.text, escort.category, escort.reward, ReunionWish, {"mode": "unknown"}).for_trait("festival_night", "")
 	var e := other.instance()
 	e.from_trait = gone.tr
 	var r := RandomNumberGenerator.new()

@@ -371,14 +371,14 @@ static func descend_rows(result: Dictionary) -> Array:
 	var rows := [[String(goal.get("label", "")), ("+%d" % int(d.get("main_reward", 0))) if main else "", "ok" if main else "x", ""]]
 	for w: Dictionary in d.get("wishes", []):
 		var text := String(w.get("text", ""))
-		var state := String(w.get("state", "open"))
-		if state == "granted" and bool(w.get("lost", false)):
+		var state := String(w.get("state", "unanswered"))
+		if (state == "granted" or state == "held" or state == "lost") and bool(w.get("lost", false)):
 			rows.append([text, "", "lost", String(d.get("lost_text", ""))])
 		elif state == "granted":
 			rows.append([text, "+%d" % int(w.get("reward", 0)), "ok", ""])
 		elif state == "failed":
 			rows.append([text, "", "x", Wish.UNANSWERED])
-		else:
+		else:  # "unanswered" (still open at the end; a held wish never reaches here: close() grants it on an ascent)
 			rows.append([text, "", "open", ""])
 	return rows
 

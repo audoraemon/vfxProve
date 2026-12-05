@@ -46,9 +46,9 @@ static func _pool(t) -> void:
 	t.check(all.size() == 18 and all.slice(16) == ["zealot", "priest"], "the pool: M5's sixteen, then Ascendance's two (%s)" % [all])
 	var z := _def("zealot")
 	var p := _def("priest")
-	t.check(z.text == "Strike down the zealot, unseen" and z.kind == "punish" and z.reward == 15 and z.min_tier == 5 and z.runner == PunishWish
+	t.check(z.text == "Strike down the zealot, unseen" and z.category == &"vengeance" and z.reward == 15 and z.min_tier == 5 and z.runner == PunishWish
 		and bool(z.params.clergy) and bool(z.params.unseen) and bool(z.params.edge) and String(z.params.label) == "ZEALOT" and z.clashes.is_empty()
-		and p.text == "Turn the doubting priest" and p.kind == "faith" and p.reward == 15 and p.min_tier == 5 and p.runner == NeighboursWish
+		and p.text == "Turn the doubting priest" and p.category == &"devotion" and p.reward == 15 and p.min_tier == 5 and p.runner == NeighboursWish
 		and int(p.params.count) == 1 and bool(p.params.clergy) and String(p.params.label) == "DOUBTING PRIEST" and is_equal_approx(float(p.params.route), 30.0),
 		"their words, kinds, rewards and parameters; heard from Ascendance up")
 	t.check(_ids(WishBook.pool_for(1)) == all.slice(0, 10) and _ids(WishBook.pool_for(2)) == all.slice(0, 12)
@@ -140,11 +140,14 @@ static func _priest(t) -> void:
 	t.check(w.neighbours.size() == 1 and priest.profile.role == CitizenProfile.Role.CLERGY and walk <= 30.0
 		and w.tags()[0].label == "DOUBTING PRIEST" and w.tags()[0].edge and w.hud_text(s.rules).ends_with("0 / 1"),
 		"one cleric within 30 units of street of the wisher, DOUBTING PRIEST, pointed at (%.1f units)" % walk)
-	priest.whisper(w.wisher.ground_pos, MindWhisperFx.LINGER)
-	Kit.arrive(priest, w.wisher.ground_pos + Vector2(1.0, 0.0))
-	w.step(s.rules, DT)
+	priest.inside = false
+	w.on_cast("smite", priest.ground_pos + Vector2(NeighboursWish.SEE + 1.0, 0.0))
+	w.step(s.rules, NeighboursWish.SETTLE + 0.1)
+	t.check(w.check(s.rules) == Objective.Status.PENDING, "a cast beyond SEE is not seen")
+	w.on_cast("smite", priest.ground_pos + Vector2(3.0, 0.0))
+	w.step(s.rules, NeighboursWish.SETTLE + 0.1)
 	t.check(w.check(s.rules) == Objective.Status.DONE and priest.profile.faith == CitizenProfile.Faith.BELIEVER,
-		"whispered to within 2 of the wisher he believes: granted")
+		"a cast 3.0 from him, he unhurt: he believes, granted (count 1)")
 	var dies := _wish(s, "priest", 9) as NeighboursWish
 	Kit.free_body(s, dies.neighbours[0])
 	t.check(dies.check(s.rules) == Objective.Status.FAILED, "the priest dead before believing: failed")

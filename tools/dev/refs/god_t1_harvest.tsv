@@ -19,8 +19,8 @@ god_dominion_harvest_play_1	--scenario=harvest --case=play --seed=1 --god=domini
 god_dominion_harvest_play_2	--scenario=harvest --case=play --seed=2 --god=dominion:1	-288013332	won=true reason=spoiled
 god_dominion_harvest_play_3	--scenario=harvest --case=play --seed=3 --god=dominion:1	-480923251	won=true reason=spoiled
 god_death_harvest_board_play_1	--scenario=harvest --case=play --board --god=death:1 --seed=1	-978416864	won=true reason=spoiled
-god_death_harvest_board_play_2	--scenario=harvest --case=play --board --god=death:1 --seed=2	-824864096	won=true reason=spoiled
-god_death_harvest_board_play_3	--scenario=harvest --case=play --board --god=death:1 --seed=3	-377240211	won=true reason=spoiled
+god_death_harvest_board_play_2	--scenario=harvest --case=play --board --god=death:1 --seed=2	-759267605	won=true reason=spoiled
+god_death_harvest_board_play_3	--scenario=harvest --case=play --board --god=death:1 --seed=3	-120662647	won=true reason=spoiled
 god_decree_harvest_board_play_1	--scenario=harvest --case=play --board --god=decree:1 --seed=1	-427959321	won=true reason=spoiled
 god_decree_harvest_board_play_2	--scenario=harvest --case=play --board --god=decree:1 --seed=2	-874053288	won=true reason=spoiled
 god_decree_harvest_board_play_3	--scenario=harvest --case=play --board --god=decree:1 --seed=3	-143800132	won=true reason=spoiled

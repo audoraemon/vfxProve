@@ -70,12 +70,12 @@ static func _def(id: String) -> WishDef:
 
 
 static func _no(absent := "the test's man is not in town tonight") -> WishDef:
-	var d := WishDef.make("no_targets", "Nobody", "sign", 5, NoTargets).for_trait("test_trait", &"devotion", absent)
+	var d := WishDef.make("no_targets", "Nobody", &"devotion", 5, NoTargets).for_trait("test_trait", absent)
 	return d
 
 
 static func _sign(id: String) -> WishDef:
-	return WishDef.make(id, id, "sign", 5, SignWish).for_trait("test_trait", &"devotion", id)
+	return WishDef.make(id, id, &"devotion", 5, SignWish).for_trait("test_trait", id)
 
 
 static func _options(list: Array) -> Array[WishDef]:
@@ -114,7 +114,7 @@ static func _pool(t) -> void:
 			ids.append(d.id)
 			own[d.category] = true
 			cats[d.category] = int(cats.get(d.category, 0)) + 1
-			t.check(d.trait_id == tr.id and d.min_tier == 3 and d.needs == "" and d.category in WishDef.CATEGORIES and d.runner != null
+			t.check(d.trait_id == tr.id and d.min_tier == 3 and not ("needs" in d) and d.category in WishDef.CATEGORIES and d.runner != null
 				and d.how != "" and d.absent != "" and d.text != "", "%s: trait, tier 3, no needs, a category, words" % d.id)
 		t.check(own.size() == 3, "%s: three categories (%d)" % [tr.id, own.size()])
 		by_trait[tr.id] = _ids(three)

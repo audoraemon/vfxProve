@@ -1,8 +1,8 @@
 class_name NeighboursWish
 extends Wish
-## "Let my neighbours believe" (v0.11 M2, mission spec §5, Faith): whisper three of the wisher's neighbours -- the three lay
-## citizens living nearest the wisher's home within REACH, not of the household, marked -- to within NEAR of the wisher; each
-## so brought believes (CitizenProfile.Faith.BELIEVER), and the third grants it. One dying before believing fails it. The lists
+## "Let my neighbours believe" (v0.11 M2, mission spec §5, Faith; Wish Rework spec §4): show a wonder to three of the wisher's neighbours
+## -- the three lay citizens living nearest the wisher's home within REACH, not of the household, marked -- each seen out of doors by a
+## cast within SEE and unhurt by it; each so shown believes (CitizenProfile.Faith.BELIEVER), and the third grants it. One dying before believing fails it. The lists
 ## are untyped: a neighbour may die and be freed while the wish still holds them.
 ## v0.11 M6: params "count" (COUNT by default), "clergy" -- the one brought is a cleric out of doors whose street walk to the wisher is at
 ## most "route" units, the nearest so ("Turn the doubting priest") -- "label" (LABEL) and "edge" (false). The defaults keep Let my
@@ -12,8 +12,10 @@ extends Wish
 const COUNT := 3
 ## How near the wisher's home a neighbour lives (v0.11 M2).
 const REACH := 8.0
-## How near the wisher a whisper must bring a neighbour (v0.11 M2).
-const NEAR := 2.0
+## How near a cast must land for a neighbour out of doors to see it (Wish Rework): Show yourself to my family's reach.
+const SEE := FamilyWish.SEE
+## How long after the cast a neighbour is judged unhurt by it.
+const SETTLE := 1.5
 ## The neighbours' tag (v0.11 M2).
 const LABEL := "NEIGHBOUR"
 ## How much shorter than the straight distance a street walk can measure (v0.11 M6's final review): the walk grid's path runs between
@@ -25,6 +27,8 @@ const WALK_SLACK := 2.0
 var neighbours := []
 ## Those who believe, in the order they came. Untyped, as `neighbours` is (v0.11 M2).
 var believing := []
+## Neighbours who saw a wonder and are being watched: each one's [seconds to go, his health at the cast].
+var _seen := {}
 
 
 ## A lay wisher with a home and _count() neighbours -- or, with "clergy", a cleric within "route" of street (v0.11 M6) -- false when no
@@ -125,13 +129,27 @@ func people() -> Array[Person]:
 	return out
 
 
-## Each neighbour whispered to within NEAR of the living wisher believes, once.
-func step(_rules: Rules, _delta: float) -> void:
-	if not MissionDirector._alive(wisher) or wisher.inside:
-		return
+## A cast of any power landing within SEE of a neighbour out of doors is a wonder he has seen (Wish Rework spec §4, as Show yourself to my
+## family is seen); if it leaves him unhurt -- his health no lower than it was at the cast once SETTLE seconds have passed -- he believes.
+func on_cast(_key: String, at: Vector2) -> void:
 	for p: Variant in neighbours:
-		if MissionDirector._alive(p) and not believing.has(p) and (p as Person).mind == Person.Mind.WHISPERED \
-				and (p as Person).ground_pos.distance_to(wisher.ground_pos) <= NEAR:
+		if MissionDirector._alive(p) and not (p as Person).inside and not believing.has(p) and not _seen.has(p) \
+				and (p as Person).ground_pos.distance_to(at) <= SEE:
+			_seen[p] = [SETTLE, (p as Person).health]
+
+
+## Each neighbour who saw a wonder believes once SETTLE has passed and the wonder did him no harm.
+func step(_rules: Rules, delta: float) -> void:
+	for p: Variant in _seen.keys():
+		if not MissionDirector._alive(p):
+			_seen.erase(p)
+			continue
+		var s: Array = _seen[p]
+		s[0] = float(s[0]) - delta
+		if float(s[0]) > 0.0:
+			continue
+		_seen.erase(p)
+		if (p as Person).health >= float(s[1]) and not believing.has(p):
 			believing.append(p)
 			(p as Person).profile.faith = CitizenProfile.Faith.BELIEVER
 

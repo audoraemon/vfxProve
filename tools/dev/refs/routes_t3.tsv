@@ -3,9 +3,9 @@
 flame_b_play_1	--scenario=flame --case=play --route=b --board --seed=1	-939097089	won=true reason=flame
 flame_b_play_2	--scenario=flame --case=play --route=b --board --seed=2	-962720647	won=true reason=flame
 flame_b_play_3	--scenario=flame --case=play --route=b --board --seed=3	-701935101	won=false reason=gaze
-festival_b_play_1	--scenario=feast --path=festival --board --case=play --route=b --seed=1	-528111411	won=true reason=festival
-festival_b_play_2	--scenario=feast --path=festival --board --case=play --route=b --seed=2	-163384081	won=true reason=festival
-festival_b_play_3	--scenario=feast --path=festival --board --case=play --route=b --seed=3	-338324335	won=true reason=festival
+festival_b_play_1	--scenario=feast --path=festival --board --case=play --route=b --seed=1	-600137124	won=true reason=festival
+festival_b_play_2	--scenario=feast --path=festival --board --case=play --route=b --seed=2	-140791410	won=true reason=festival
+festival_b_play_3	--scenario=feast --path=festival --board --case=play --route=b --seed=3	-843739148	won=true reason=festival
 bread_b_play_1	--scenario=bread --case=play --route=b --seed=1	-508977836	won=true reason=bread
 bread_b_play_2	--scenario=bread --case=play --route=b --seed=2	-572642515	won=true reason=bread
 bread_b_play_3	--scenario=bread --case=play --route=b --seed=3	-895611874	won=true reason=bread

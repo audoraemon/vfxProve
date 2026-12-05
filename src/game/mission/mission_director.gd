@@ -276,6 +276,13 @@ func blighted(at: Vector2) -> bool:
 	return blight_takes(at)
 
 
+## Virtual (Wish Rework, spec §5.2): the people this director appointed in its setup() (collectors, watchmen, the acolyte, candidates).
+## A wish heard after the setup (a bind() fallback) never takes one for its wisher. Empty by default; a board director lists its own.
+func appointed() -> Array[Person]:
+	var out: Array[Person] = []
+	return out
+
+
 ## Virtual (Veil, spec 5.2): `p` is a person this director is built around and the god must stop -- the tax collector, the warning's
 ## messenger, an inquisitor -- so Blight makes him ill for a while (Person.make_ill()) instead of sending him home. False by default.
 func quarry(_p: Person) -> bool:

@@ -11,11 +11,11 @@ const Kit := preload("res://tests/test_tier2_groundwork.gd")
 ## The Tax Collector with a spy on its guard hooks (v0.11 M5): each records what it was handed, then does the base's work.
 class GuardSpy:
 	extends TaxCollectorDirector
-	var appointed: Array = []
+	var appoint_calls: Array = []
 	var tended := 0
 
 	func _appoint_guards(q: Quarry, taken: Array) -> Array[Person]:
-		appointed.append([q.index, taken.size()])
+		appoint_calls.append([q.index, taken.size()])
 		return super(q, taken)
 
 	func _tends(p: Person) -> bool:
@@ -104,8 +104,8 @@ static func _guard_hooks(t) -> void:
 	for q: AssassinateDirector.Quarry in d.quarries:
 		calls.append([q.index, taken])
 		taken += q.guards.size()
-	t.check(d.appointed == calls and _guard_ix(s) == want and taken > 0,
-		"_appoint_guards() is handed each target and the guards taken before him, and appoints the soldiers the old code did (%s)" % [d.appointed])
+	t.check(d.appoint_calls == calls and _guard_ix(s) == want and taken > 0,
+		"_appoint_guards() is handed each target and the guards taken before him, and appoints the soldiers the old code did (%s)" % [d.appoint_calls])
 	var sent := false
 	for q: AssassinateDirector.Quarry in d.quarries:
 		for v: Variant in q.guards:

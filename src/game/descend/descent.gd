@@ -37,6 +37,9 @@ var wish_seed := 0
 var gaze: GazeMeter
 ## The wishes heard at the descent (spec §5), in the order drawn.
 var wishes: Array[Wish] = []
+## The ledger (spec §6.3): source id -> {state: "granted" or "failed", reward}. A wish is written once, when it ends; earned() and
+## report() read it, so a source id pays once however often the wish is checked.
+var ledger := {}
 ## The wishes have been heard: only once a night, at its first act.
 var _heard := false
 ## Seconds the night's earlier acts took (The Long Night), for the time to the main objective.
@@ -54,6 +57,13 @@ var forced_trait_wishes := {}
 ## stopped.
 var _order: Array[WishDef] = []
 var _rng: RandomNumberGenerator
+## The Tier 1 night's wishes a test or `--wishes=` forces (Wish Rework WR-4): heard in place of MissionWishes.pick(), whatever the mission.
+var forced_mission_wishes: Array[WishDef] = []
+## The mission candidates not yet heard, in the pick's order: the fallbacks (spec §5.2).
+var _mission_rest: Array[WishDef] = []
+## attach() has bound the mission wishes: once a night.
+var _bound := false
+var _town: Town
 
 
 ## The seed a board night's wishes are drawn from (spec §5.1): the nights played and the mission, so a restart -- or a night
@@ -94,6 +104,7 @@ func holds(m: MissionDef) -> bool:
 ## escorts, attendants, a mayor, the Faithful -- is a wisher or a wish target. Safe to call again: the wishes are heard once. Its buildings too (v0.11 M2: Wish.places()), so no granary or debtor's house is a wish's.
 func reserve(rules: Rules, director: MissionDirector) -> void:
 	_crowd = rules.crowd()
+	_town = rules.town()
 	if not _heard:
 		_heard = true
 		if director != null:
@@ -153,6 +164,9 @@ func attach(rules: Rules, director: MissionDirector) -> void:
 	rules.descent = self
 	if not rules.cast_made.is_connected(_on_cast):
 		rules.cast_made.connect(_on_cast)
+	if not _bound and director != null:
+		_bound = true
+		_bind_mission(director)  # the director is set up: its people and places are known (spec §5.2, step 2)
 	if tier >= TierBook.GAZE_TIER and director != null and (director.gaze == null or director.gaze == gaze):
 		if gaze == null:
 			gaze = TierGaze.new()
@@ -175,14 +189,139 @@ func hear(crowd: Crowd, town: Town, powers := PackedStringArray()) -> void:
 	_rng = RandomNumberGenerator.new()
 	_rng.seed = wish_seed
 	notes = PackedStringArray()
+	if _mission_night():
+		_hear_mission(crowd, town, powers)
+		return
 	var skip := PackedStringArray()
 	for d in first_picks():
 		skip.append_array(d.shadows)
-	_order = WishBook.shuffled(WishBook.pool_for(tier), _rng)
+	_order = WishBook.shuffled(WishBook.pool_for(tier, def.id), _rng)
 	# The traits' wishes take their places in hear_traits(): the ordinary ones are the rest, and a first pick's twin is left for later.
 	wishes = WishBook.take(_order, maxi(TierBook.wishes(tier) - traits.size(), 0), def.mission_tags, crowd, town, _rng, powers, [], skip)
 	for w in wishes:
-		w.reward = reward(w.def.reward)
+		_adopt(w)
+
+
+## A Tier 1 night that hears its family's own wishes (spec §5.1): a forced list, or a mission whose five are switched on. Every other
+## Tier 1 night -- the Hunt's -- hears the pool as ever (WR-Q1).
+func _mission_night() -> bool:
+	return tier == 1 and def != null and (not forced_mission_wishes.is_empty() or MissionWishes.has(def.id))
+
+
+## The mission wishes (spec §5.2, step 1): each def's choose() finds its wisher and what it owns; one the town cannot give is replaced by
+## the next compatible candidate, and the plate says so. The director's people are bound later, in attach().
+func _hear_mission(crowd: Crowd, town: Town, powers: PackedStringArray) -> void:
+	_order = []
+	var picks: Array[WishDef] = forced_mission_wishes.duplicate()
+	if picks.is_empty():
+		picks = MissionWishes.pick(def.id, wish_seed, powers)
+	_mission_rest = MissionWishes.ranked(def.id, wish_seed, powers).filter(func(d: WishDef) -> bool: return not picks.has(d))
+	var taken: Array = []
+	wishes = []
+	for i in picks.size():
+		var first := picks[i]
+		var ahead := picks.slice(i + 1)
+		var heard: Wish = null
+		if _fits_heard(first, []):  # every pick, as every fallback, is compatible with the wishes already heard
+			heard = _try_def(first, crowd, town, taken)
+		if heard == null:
+			notes.append(FALLBACK_NOTE % _absent(first))
+			heard = _next_mission_wish(crowd, town, taken, [], ahead)
+		if heard != null:
+			wishes.append(heard)
+
+
+## `d` made, given its people (choose()) and heard; null when the town cannot give them.
+func _try_def(d: WishDef, crowd: Crowd, town: Town, taken: Array) -> Wish:
+	var w := d.instance()
+	if not w.choose(crowd, town, _rng, taken):
+		return null
+	_adopt(w)
+	return w
+
+
+## `d` is compatible with every wish heard but those in `besides`.
+func _fits_heard(d: WishDef, besides: Array) -> bool:
+	for w in wishes:
+		if not besides.has(w) and not MissionWishes.compatible(w.def, d):
+			return false
+	return true
+
+
+## The next candidate down `_mission_rest` that is compatible with every wish heard (but those in `besides`) and with the picks still
+## to be heard (`ahead`), and whose choose() finds its people; each one tried leaves the list. Null when none is left.
+func _next_mission_wish(crowd: Crowd, town: Town, taken: Array, besides: Array, ahead: Array = []) -> Wish:
+	while not _mission_rest.is_empty():
+		var d: WishDef = _mission_rest.pop_front()
+		var fits := _fits_heard(d, besides)
+		for a: WishDef in ahead:
+			fits = fits and MissionWishes.compatible(a, d)
+		if not fits:
+			continue
+		var heard := _try_def(d, crowd, town, taken)
+		if heard != null:
+			return heard
+	return null
+
+
+## The plate's words for a wish the town could not give (the def's `absent`, else its name).
+static func _absent(d: WishDef) -> String:
+	return d.absent if d.absent != "" else d.label()
+
+
+## Binds every mission wish to the director (spec §5.2, step 2; attach(), once, after the director's setup()). A wish the town cannot give
+## is dropped for the next compatible candidate, whose wisher is a lay person the director has neither reserved nor appointed, and the
+## plate says so. Nothing here moves, holds or reserves one of the director's people.
+func _bind_mission(director: MissionDirector) -> void:
+	var i := 0
+	while i < wishes.size():
+		var w := wishes[i] as MissionWish
+		if w == null or w.bound:
+			i += 1
+			continue
+		if w.bind(director):
+			w.bound = true
+			i += 1
+			continue
+		w.release()
+		notes.append(FALLBACK_NOTE % _absent(w.def))
+		var repl := _bind_replacement(w, director)
+		if repl == null:
+			wishes.remove_at(i)
+		else:
+			wishes[i] = repl
+			i += 1
+	for w in wishes:  # a replacement's wisher is set aside as the others' were; no building is (route_points() would move)
+		for p in w.people():
+			if not director.reserved.has(p):
+				director.reserved.append(p)
+
+
+## The next candidate compatible with the wishes besides `gone`, whose people are lay and none the director's, and whose bind() holds; null
+## when none is.
+func _bind_replacement(gone: Wish, director: MissionDirector) -> Wish:
+	while true:
+		var taken := taken_for(null)
+		taken.append_array(director.reserved)
+		taken.append_array(director.appointed())
+		taken.append_array(director.reserved_places)
+		var w := _next_mission_wish(_crowd, _town, taken, [gone])
+		if w == null:
+			return null
+		var mw := w as MissionWish
+		if mw == null:
+			return w
+		if mw.bind(director):
+			mw.bound = true
+			return w
+		w.release()
+	return null
+
+
+## A wish just heard: its reward at the night's multiplier, and its source id.
+func _adopt(w: Wish) -> void:
+	w.reward = reward(w.def.reward)
+	w.heard_as(wish_seed, def.id if def != null else "")
 
 
 ## Each trait's first pick (Trait Wishes), in trait order, from the mission's tags; a trait with none adds nothing.
@@ -207,7 +346,7 @@ func hear_traits(crowd: Crowd, town: Town, powers := PackedStringArray()) -> voi
 	if _rng == null:
 		_rng = RandomNumberGenerator.new()
 		_rng.seed = wish_seed
-		_order = WishBook.shuffled(WishBook.pool_for(tier), _rng)
+		_order = WishBook.shuffled(WishBook.pool_for(tier, def.id), _rng)
 	var ordinary := PackedStringArray()
 	for w in wishes:
 		ordinary.append(w.def.id)
@@ -230,7 +369,7 @@ func hear_traits(crowd: Crowd, town: Town, powers := PackedStringArray()) -> voi
 		var first := options[at]
 		var w := WishBook.draw_trait(options, at, tr, crowd, town, rng, taken_for(tr), ordinary)
 		if w != null:
-			w.reward = reward(w.def.reward)
+			_adopt(w)
 			wishes.append(w)
 		if w == null or w.def != first:
 			notes.append(FALLBACK_NOTE % first.absent)
@@ -240,7 +379,7 @@ func hear_traits(crowd: Crowd, town: Town, powers := PackedStringArray()) -> voi
 	var late := WishBook.take(_order, maxi(TierBook.wishes(tier) - wishes.size(), 0), def.mission_tags, crowd, town, _rng, powers,
 			taken_for(null), skip)
 	for w in late:
-		w.reward = reward(w.def.reward)
+		_adopt(w)
 		wishes.append(w)
 
 
@@ -276,9 +415,49 @@ func step(rules: Rules, delta: float) -> void:
 		match w.check(rules):
 			Objective.Status.DONE:
 				w.grant()
+				_record(w)
 				rules.banner.emit(GRANTED_BANNER)
 			Objective.Status.FAILED:
+				_record(w)
 				rules.banner.emit(FAILED_BANNER)
+
+
+## Writes an ended wish into the ledger (spec §6.3), once: a source id already there is left as it stands.
+func _record(w: Wish) -> void:
+	if w.status == Objective.Status.PENDING:
+		return
+	var id := w.source_id()
+	if not ledger.has(id):
+		ledger[id] = {"state": Wish.state_name(w.status), "reward": w.reward}
+
+
+## Every wish that has ended is in the ledger (a wish a test or a caller ended without step()).
+func _sync() -> void:
+	for w in wishes:
+		_record(w)
+
+
+## The night ends (spec §6.3; Mission, once, before the report): on an ascent every held keep wish becomes granted -- its wisher
+## believes, the ledger writes it -- and an unheld one stays open (unanswered). Caught or lost, nothing changes. Safe to call again.
+func close(rules: Rules) -> void:
+	for w in wishes:  # a deed decided just before the night ended (an at-win wish at main_won) is judged now
+		if w.status == Objective.Status.PENDING and not w.def.keep and w.check(rules) == Objective.Status.DONE:
+			w.grant()
+	if rules.ascended:
+		for w in wishes:
+			if w.status == Objective.Status.PENDING and w.def.keep and w.held():
+				w.status = Objective.Status.DONE
+				w.grant()
+	_sync()
+
+
+## Open keep wishes whose thing is safe now (spec §6.1).
+func held_count() -> int:
+	var n := 0
+	for w in wishes:
+		if w.status == Objective.Status.PENDING and w.def.keep and w.held():
+			n += 1
+	return n
 
 
 func _on_killed(e: DummyEnemy, kind: StringName) -> void:
@@ -337,8 +516,9 @@ func earned(rules: Rules) -> int:
 		return 0
 	var total := main_reward()
 	if rules.ascended:
-		for w in wishes:
-			total += w.reward if w.status == Objective.Status.DONE else 0
+		_sync()
+		for id: String in ledger:
+			total += int(ledger[id].reward) if String(ledger[id].state) == "granted" else 0
 		for tr in traits:
 			total += reward(tr.bonus())
 	return total
@@ -355,21 +535,32 @@ func lost_text(rules: Rules) -> String:
 
 
 ## The night's report for the results and the save (spec §6), merged into the result by Mission: {"descend": {tier, main,
-## main_time, main_reward, ascended, caught, wishes, lost_text, earned, kept, traits}}. Each wish is {text, reward, state, lost}.
-## `lost` marks a granted wish not banked; `kept` counts the banked ones. Each trait is {name, gain, cost, bonus}: `bonus` the believers
+## main_time, main_reward, ascended, caught, wishes, lost_text, earned, kept, sources, traits}}. Each wish is {text, trait, type, source,
+## reward, state, lost}, its state "granted", "held" (a keep wish not yet confirmed), "failed" or "unanswered" (still open at the end).
+## `lost` marks a granted or held wish not banked; `kept` counts the banked ones, and `sources` lists them as {id, reward} for the save's
+## guard (DescendState.bank(), GodNight.bank()). Each trait is {name, gain, cost, bonus}: `bonus` the believers
 ## its gain banks on an ascent, at the tier's multiplier as earned() adds them (Civilization Traits §6.3, ruling R17).
 func report(rules: Rules) -> Dictionary:
 	var lost := lost_text(rules)
 	var rows := []
 	var kept := 0
+	var sources := []
+	_sync()
 	for w in wishes:
-		var state := Wish.state_name(w.status)
-		var gone := state == "granted" and lost != ""
-		kept += 1 if state == "granted" and not gone else 0
-		rows.append({"text": w.def.label(), "trait": w.def.trait_name(), "reward": w.reward, "state": state, "lost": gone})
+		var state := Wish.state_name(w.status, w.def.keep and w.held())
+		if state == "open":
+			state = "unanswered"
+		var gone := (state == "granted" or state == "held") and lost != ""
+		if state == "held" and gone:
+			state = "lost"  # a held keep wish is confirmed only by an ascent: on any other night it is lost, not held
+		if state == "granted" and not gone:
+			kept += 1
+			sources.append({"id": w.source_id(), "reward": w.reward})
+		rows.append({"text": w.def.label(), "trait": w.def.trait_name(), "type": w.def.type_name(), "source": w.source_id(),
+			"reward": w.reward, "state": state, "lost": gone})
 	var trait_rows := []
 	for tr in traits:
 		trait_rows.append({"name": tr.def.name, "gain": tr.gain_text(), "cost": tr.cost_text(), "bonus": reward(tr.bonus())})
 	return {"descend": {"tier": tier, "main": rules.main_done, "main_time": _before + rules.main_time if rules.main_done else 0.0,
 		"main_reward": main_reward(), "ascended": rules.ascended, "caught": rules.caught, "wishes": rows, "lost_text": lost,
-		"earned": earned(rules), "kept": kept, "traits": trait_rows}}
+		"earned": earned(rules), "kept": kept, "sources": sources, "traits": trait_rows}}

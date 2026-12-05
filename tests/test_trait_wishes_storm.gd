@@ -106,7 +106,7 @@ static func _storm_bailiff(t) -> void:
 ## The tags' words are the wish's params (the default BAILIFF and HOME are the ordinary wish's, exact).
 static func _params(t) -> void:
 	var w := _town()
-	var def := WishDef.make("carters", "Save the metal", "rescue", 15, BailiffWish, {"label": "CARTER", "home_label": "GATE"})
+	var def := WishDef.make("carters", "Save the metal", &"prosperity", 15, BailiffWish, {"label": "CARTER", "home_label": "GATE"})
 	var wish := def.instance()
 	var r := RandomNumberGenerator.new()
 	r.seed = 3

@@ -362,7 +362,7 @@ static func descend_rows(result: Dictionary) -> Array:
 	for w: Dictionary in d.get("wishes", []):
 		var text := String(w.get("text", ""))
 		var state := String(w.get("state", "unanswered"))
-		if (state == "granted" or state == "held") and bool(w.get("lost", false)):
+		if (state == "granted" or state == "held" or state == "lost") and bool(w.get("lost", false)):
 			rows.append([text, "", "lost", String(d.get("lost_text", ""))])
 		elif state == "granted":
 			rows.append([text, "+%d" % int(w.get("reward", 0)), "ok", ""])

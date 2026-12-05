@@ -166,7 +166,9 @@ func all_cleared() -> bool:
 ## banked). Every night counts, won or lost.
 func bank(id: String, outcome: Dictionary) -> Dictionary:
 	night += 1
+	var shown := outcome
 	outcome = fresh_outcome(banked_wishes, outcome)
+	show_paid(shown, outcome)
 	var earned := maxi(int(outcome.get("earned", 0)), 0)
 	believers += earned
 	var kept := _keep_bests(id, outcome)
@@ -192,6 +194,13 @@ static func fresh_outcome(banked: PackedStringArray, outcome: Dictionary) -> Dic
 		out["earned"] = maxi(int(outcome.get("earned", 0)) - paid, 0)
 		out["kept"] = maxi(int(outcome.get("kept", 0)) - repeats, 0)
 	return out
+
+
+## Writes what was actually paid (`paid`'s earned and kept, as fresh_outcome() filtered them) into the outcome the results show.
+static func show_paid(shown: Variant, paid: Dictionary) -> void:
+	if shown is Dictionary and paid.has("earned"):
+		shown["earned"] = paid["earned"]
+		shown["kept"] = paid.get("kept", 0)
 
 
 ## Remembers the source ids of `outcome`'s kept wishes in `into`, the last BANKED_LIMIT.

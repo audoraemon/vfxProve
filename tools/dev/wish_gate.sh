@@ -9,7 +9,8 @@
 #   --god=<type>      one god type (it must be one the candidate claims)
 #   --seeds=1,2,3     the seeds played (default 1,2,3)
 #   --jobs=N          runs at once (default 3)
-# A mission with no candidates written yet has nothing to play: the gate says so and passes (pass=0/0).
+# A mission with no candidates written yet has nothing to play: with --only=<that mission> alone the gate says so and passes (pass=0/0);
+# any other run that finds nothing to play fails.
 set -u
 G=${G:-/c/BURIN_NITRO/Godot/Godot_v4.7.2-stable_win64_console.exe}
 ONLY=""; WISH=""; GOD=""; SEEDS="1 2 3"; JOBS=3
@@ -23,7 +24,8 @@ for a in "$@"; do case "$a" in
 esac; done
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
-"$G" --headless --path . -s tools/dev/wish_claims.gd 2>&1 | grep -a '^WISHCLAIM ' | tr -d '\r' > "$T/claims"
+"$G" --headless --path . -s tools/dev/wish_claims.gd 2>&1 | grep -a '^WISH' | tr -d '\r' > "$T/all"
+grep -a '^WISHCLAIM ' "$T/all" > "$T/claims"
 : > "$T/pairs"
 while read -r _ mission scenario wish types; do
   [ -n "$ONLY" ] && [ "$mission" != "$ONLY" ] && continue
@@ -34,9 +36,16 @@ while read -r _ mission scenario wish types; do
   done
 done < "$T/claims"
 if [ ! -s "$T/pairs" ]; then
-  echo "wish_gate: no candidate to play${ONLY:+ for $ONLY}${WISH:+ (wish $WISH)}"
-  echo "wish_gate pass=0/0 PASS"
-  exit 0
+  # Nothing to play passes only when --only names a family whose pool is empty (its task has not written the wishes yet); anything else
+  # (no claims at all, a wish or a god that matches none, an unknown mission) is a mistake and fails.
+  if [ -n "$ONLY" ] && [ -z "$WISH" ] && [ -z "$GOD" ] && grep -a -q "^WISHPOOL $ONLY 0$" "$T/all"; then
+    echo "wish_gate: $ONLY has no candidates yet"
+    echo "wish_gate pass=0/0 PASS"
+    exit 0
+  fi
+  echo "wish_gate: nothing to play${ONLY:+ for $ONLY}${WISH:+ (wish $WISH)}${GOD:+ (god $GOD)}: no claim matched" >&2
+  echo "wish_gate pass=0/0 FAIL"
+  exit 1
 fi
 export G T
 run_one() { # scenario wish type seed
@@ -47,7 +56,7 @@ run_one() { # scenario wish type seed
   line=$(echo "$o" | grep -a "BEHAVIOUR" | grep -a -E " result .*won=" | tail -1 | tr -d '\r')
   local won state
   won=$(echo "$line" | grep -a -o 'won=[a-z]*' | cut -d= -f2)
-  state=$(echo "$line" | grep -a -o "$2:[a-z]*" | head -1 | cut -d: -f2)
+  state=$(echo "$line" | grep -a -o 'wishes=.*' | cut -d= -f2- | tr ',' '\n' | grep -a "^$2:" | head -1 | cut -d: -f2)  # the id exactly
   echo "$1 $2 $3 $4 won=${won:-?} wish=${state:-?}" > "$T/run.$1.$2.$3.$4"
 }
 export -f run_one

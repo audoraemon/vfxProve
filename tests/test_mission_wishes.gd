@@ -6,6 +6,7 @@ extends RefCounted
 
 const DT := 0.05
 const Wishes := preload("res://tests/test_wishes.gd")
+const ClarityKit := preload("res://tests/clarity_kit.gd")
 
 
 ## A candidate for the tests: remembers when it chose and bound, and what the director looked like at bind().
@@ -24,6 +25,12 @@ class StubWish extends MissionWish:
 class FailingWish extends StubWish:
 	func _init() -> void:
 		bind_ok = false
+
+
+## The town cannot give this one at choose().
+class NoChooseWish extends StubWish:
+	func choose(_crowd: Crowd, _town: Town, _rng: RandomNumberGenerator, _taken: Array) -> bool:
+		return false
 
 
 ## A director for the tests: its setup() is simulated by `people`, and it offers the accessors the shared runners read.
@@ -61,6 +68,9 @@ static func run(t) -> void:
 	_routes_filter(t)
 	_bind_order(t)
 	_bind_fallback(t)
+	_fallback_compatible(t)
+	_bind_no_replacement(t)
+	_keep_alive_tribute(t)
 	_tier1_no_ordinary(t)
 	_nothing_free(t)
 	_keep_place(t)
@@ -201,12 +211,87 @@ static func _bind_fallback(t) -> void:
 	MissionWishes.clear_test()
 
 
+## M1: a replacement for the first pick is checked against the second, and a fallback never forms a keep or same-type pair.
+static func _fallback_compatible(t) -> void:
+	var s := Wishes._world()
+	var b := _def("b", &"devotion", true)
+	MissionWishes.register_for_test("warning", [_def("a", &"malice", false, NoChooseWish), b, _def("r1", &"prosperity", true),
+		_def("r2", &"reunion"), _def("r3", &"devotion")])
+	var bad := 0
+	for n in 12:
+		var night := Descent.new().setup(s.def, n * 31 + 1)
+		night.forced_mission_wishes = [MissionWishes.pool("warning")[0], b]
+		night.hear(s.crowd, s.town)
+		var ids := _wish_ids(night)
+		if ids != ["r2", "b"]:
+			bad += 1
+		night.release()
+	t.check(bad == 0, "the first pick's replacement is checked against the second: never a keep pair or the same type (bad %d of 12)" % bad)
+	MissionWishes.clear_test()
+	Wishes._done(s)
+
+
+## L7: a bind() that fails with nothing left to replace it drops the wish; a replacement whose own bind() fails is passed over.
+static func _bind_no_replacement(t) -> void:
+	var s := Wishes._world()
+	var rules: Rules = s.rules
+	var bad := _def("a", &"malice", false, FailingWish)
+	var ok := _def("b", &"devotion")
+	for case in ["none_left", "replacement_fails", "second_replacement_holds"]:
+		var pool: Array[WishDef] = [bad, ok]
+		match case:
+			"replacement_fails":
+				pool.append(_def("c", &"reunion", false, FailingWish))
+			"second_replacement_holds":
+				pool.append(_def("c", &"reunion", false, FailingWish))
+				pool.append(_def("d", &"freedom"))
+		MissionWishes.register_for_test("warning", pool)
+		var dir := StubDirector.new()
+		var night := Descent.new().setup(s.def, 5)
+		night.forced_mission_wishes = [bad, ok]
+		night.reserve(rules, dir)
+		night.attach(rules, dir)
+		var ids := _wish_ids(night)
+		var want := ["d", "b"] if case == "second_replacement_holds" else ["b"]
+		t.check(ids == want and night.notes.size() >= 1, "bind: %s -> %s (notes %s)" % [case, ids, night.notes])
+		for w in night.wishes:
+			t.check((w as MissionWish).bound, "bind: %s: every heard wish is bound (%s)" % [case, w.def.id])
+		night.release()
+		MissionWishes.clear_test()
+	Wishes._done(s)
+
+
+## M2: the real TributeDirector's collectors() are Quarries; the keep wish reads their people.
+static func _keep_alive_tribute(t) -> void:
+	var s := ClarityKit.world(TierBook.board("tax_collector"), TributeDirector.new())
+	var d: TributeDirector = s.d
+	var w := _bound(s, "alive", KeepAliveWish, {"group": "collectors"}, d, true)
+	var want: Array[Person] = []
+	for q in d.collectors():
+		want.append(q.target)
+	t.check(not want.is_empty() and w != null and w.group.size() == want.size() and w.group == want,
+		"keep_alive binds the real TributeDirector's collectors (their Quarry targets, %d)" % want.size())
+	if w != null:
+		w.step(s.rules, DT)
+		t.check(w.held() == true and w.check(s.rules) == Objective.Status.PENDING, "and holds while they live")
+		s.crowd._field.enemy_killed.emit(want[0], &"doom")
+		t.check(w.check(s.rules) == Objective.Status.FAILED, "a collector's death fails it")
+		w.release()
+	ClarityKit.done(s)
+
+
 static func _tier1_no_ordinary(t) -> void:
 	var s := Wishes._world()
 	var old := Descent.new().setup(s.def, 21)
 	old.hear(s.crowd, s.town)
 	var expected := WishBook.take(WishBook.shuffled(WishBook.pool_for(1), _seeded(21)), TierBook.wishes(1), s.def.mission_tags,
 		s.crowd, s.town, _seeded(21), PackedStringArray())
+	var pins1 := {1: ["bailiff", "neighbours"], 2: ["family", "brother"], 3: ["family", "watchtower"]}  # Warning (Tier 1), recorded before WR-4
+	for n in [1, 2, 3]:
+		var one := Descent.new().setup(s.def, n)
+		one.hear(s.crowd, s.town)
+		t.check(_wish_ids(one) == pins1[n], "a Tier 1 night hears the ten as it did, seed %d (%s)" % [n, _wish_ids(one)])
+		one.release()
 	t.check(_wish_ids(old) == Wishes._ids(expected) and not old.wishes.is_empty(),
 		"with no family switched on a Tier 1 night hears exactly the ten it always did (%s)" % [_wish_ids(old)])
 	t.check(WishBook.pool_for(1, "warning").size() == WishBook.pool_for(1).size() and not MissionWishes.has("warning"),
@@ -265,16 +350,16 @@ static func _nothing_free(t) -> void:
 
 
 ## A wish of `runner` with `params`, chosen and bound on `dir` in the world; null when either fails.
-static func _bound(s: Dictionary, id: String, runner: GDScript, params: Dictionary, dir: StubDirector, keep := false, seed_n := 4) -> MissionWish:
+static func _bound(s: Dictionary, id: String, runner: GDScript, params: Dictionary, dir: MissionDirector, keep := false, seed_n := 4) -> MissionWish:
 	var d := WishDef.make(id, id, &"salvation", 10, runner, params)
 	d.keep = keep
 	var w := d.instance() as MissionWish
 	w.heard_as(7, "warning")
 	if not w.choose(s.crowd, s.town, _seeded(seed_n), []):
 		return null
-	if dir.people.is_empty():
+	if dir is StubDirector and (dir as StubDirector).people.is_empty():
 		for p in Wish.lay(s.crowd, [w.wisher]).slice(0, 2):
-			dir.people.append(p)
+			(dir as StubDirector).people.append(p)
 	if not w.bind(dir):
 		return null
 	return w

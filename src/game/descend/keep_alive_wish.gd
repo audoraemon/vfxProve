@@ -1,7 +1,8 @@
 class_name KeepAliveWish
 extends MissionWish
 ## A keep wish on a group of the director's people (spec §7.2: Bloodless Rebellion, The Merciful God): every one stays alive through the
-## ascent. The group is read at bind() by the method the def's param "group" names on the director ("collectors", "hunters"), and kept by
+## ascent. The group is read at bind() by the method the def's param "group" names on the director ("collectors": Quarry entries, their
+## `.target`; "hunters": people), and kept by
 ## INSTANCE ID: a man who has left the walls -- freed or standing outside -- counts alive; only a death noted by the field's kill
 ## signal (or a body found dead) fails it. With param "after_win" the wish is open until the main objective is won and held after;
 ## the group's dying fails it at any time.
@@ -16,8 +17,11 @@ var _field: EnemyField
 func bind(director: MissionDirector) -> bool:
 	var name := String(def.params.get("group", ""))
 	if group.is_empty() and director.has_method(name):
-		for p in director.call(name):
-			if is_instance_valid(p):
+		for item: Variant in director.call(name):
+			var p: Variant = item
+			if item is AssassinateDirector.Quarry:
+				p = (item as AssassinateDirector.Quarry).target  # a collector's person is his Quarry's target
+			if p != null and is_instance_valid(p) and p is Person:
 				group.append(p)
 	if group.is_empty():
 		return false

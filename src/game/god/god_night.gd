@@ -312,6 +312,7 @@ static func bank(slot: GodSlot, id: String, cast: PackedStringArray, outcome: Di
 		return _bank_rite(slot, id, cast, outcome)
 	var d: Dictionary = DescendState.fresh_outcome(slot.banked_wishes, outcome.get("descend", {}))  # a wish banks once (spec §6.3)
 	DescendState.remember_sources(slot.banked_wishes, d)
+	DescendState.show_paid(outcome.get("descend", {}), d)
 	var hunt := hunt_for(slot)
 	var target := slot.seal_target() if not hunt.is_empty() else ""
 	var notice_before := slot.notice

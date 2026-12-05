@@ -218,11 +218,15 @@ func _hear_mission(crowd: Crowd, town: Town, powers: PackedStringArray) -> void:
 	_mission_rest = MissionWishes.ranked(def.id, wish_seed, powers).filter(func(d: WishDef) -> bool: return not picks.has(d))
 	var taken: Array = []
 	wishes = []
-	for first in picks:
-		var heard := _try_def(first, crowd, town, taken)
+	for i in picks.size():
+		var first := picks[i]
+		var ahead := picks.slice(i + 1)
+		var heard: Wish = null
+		if _fits_heard(first, []):  # every pick, as every fallback, is compatible with the wishes already heard
+			heard = _try_def(first, crowd, town, taken)
 		if heard == null:
 			notes.append(FALLBACK_NOTE % _absent(first))
-			heard = _next_mission_wish(crowd, town, taken, [])
+			heard = _next_mission_wish(crowd, town, taken, [], ahead)
 		if heard != null:
 			wishes.append(heard)
 
@@ -236,14 +240,22 @@ func _try_def(d: WishDef, crowd: Crowd, town: Town, taken: Array) -> Wish:
 	return w
 
 
-## The next candidate down `_mission_rest` that is compatible with every wish heard (but those in `besides`) and whose choose() finds its
-## people; each one tried leaves the list. Null when none is left.
-func _next_mission_wish(crowd: Crowd, town: Town, taken: Array, besides: Array) -> Wish:
+## `d` is compatible with every wish heard but those in `besides`.
+func _fits_heard(d: WishDef, besides: Array) -> bool:
+	for w in wishes:
+		if not besides.has(w) and not MissionWishes.compatible(w.def, d):
+			return false
+	return true
+
+
+## The next candidate down `_mission_rest` that is compatible with every wish heard (but those in `besides`) and with the picks still
+## to be heard (`ahead`), and whose choose() finds its people; each one tried leaves the list. Null when none is left.
+func _next_mission_wish(crowd: Crowd, town: Town, taken: Array, besides: Array, ahead: Array = []) -> Wish:
 	while not _mission_rest.is_empty():
 		var d: WishDef = _mission_rest.pop_front()
-		var fits := true
-		for w in wishes:
-			fits = fits and (besides.has(w) or MissionWishes.compatible(w.def, d))
+		var fits := _fits_heard(d, besides)
+		for a: WishDef in ahead:
+			fits = fits and MissionWishes.compatible(a, d)
 		if not fits:
 			continue
 		var heard := _try_def(d, crowd, town, taken)
@@ -428,6 +440,9 @@ func _sync() -> void:
 ## The night ends (spec §6.3; Mission, once, before the report): on an ascent every held keep wish becomes granted -- its wisher
 ## believes, the ledger writes it -- and an unheld one stays open (unanswered). Caught or lost, nothing changes. Safe to call again.
 func close(rules: Rules) -> void:
+	for w in wishes:  # a deed decided just before the night ended (an at-win wish at main_won) is judged now
+		if w.status == Objective.Status.PENDING and not w.def.keep and w.check(rules) == Objective.Status.DONE:
+			w.grant()
 	if rules.ascended:
 		for w in wishes:
 			if w.status == Objective.Status.PENDING and w.def.keep and w.held():
@@ -536,6 +551,8 @@ func report(rules: Rules) -> Dictionary:
 		if state == "open":
 			state = "unanswered"
 		var gone := (state == "granted" or state == "held") and lost != ""
+		if state == "held" and gone:
+			state = "lost"  # a held keep wish is confirmed only by an ascent: on any other night it is lost, not held
 		if state == "granted" and not gone:
 			kept += 1
 			sources.append({"id": w.source_id(), "reward": w.reward})

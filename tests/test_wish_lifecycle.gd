@@ -29,6 +29,7 @@ static func run(t) -> void:
 	_god_guard(t)
 	_restart_same_ids(t)
 	_state_names(t)
+	_fix_round(t)
 
 
 ## A keep stub of the world's crowd, sourced as the night's.
@@ -130,7 +131,7 @@ static func _close_caught(t) -> void:
 	var rep: Dictionary = d.report(rules).descend
 	var rows: Array = rep.wishes
 	t.check(held.status == Objective.Status.PENDING and sign.status == Objective.Status.DONE, "caught: close() grants no held wish")
-	t.check(bool(rows[0].lost) and String(rows[0].state) == "held" and bool(rows[1].lost) and String(rows[1].state) == "granted",
+	t.check(bool(rows[0].lost) and String(rows[0].state) == "lost" and bool(rows[1].lost) and String(rows[1].state) == "granted",
 		"caught after the win: held and granted both report lost (%s)" % [rows])
 	t.check(int(rep.kept) == 0 and String(rep.lost_text) == Descent.LOST_DAWN and d.earned(rules) == d.main_reward(),
 		"kept 0, lost_text as today, the main's believers only (%s, %d)" % [rep.lost_text, d.earned(rules)])
@@ -233,3 +234,59 @@ static func _state_names(t) -> void:
 	t.check(def.label() == "Words" and not def.keep and not def.at_win and def.title == "" and def.mission_id == "", "a plain def has no title, keep or at_win")
 	def.title = "Unheard Omen"
 	t.check(def.label() == "Unheard Omen", "label() prefers the title")
+
+
+## WR-4 fix round (C12): eviction and old saves on both files, the results show what was paid, a held wish on a night with no ascent is lost.
+static func _fix_round(t) -> void:
+	# the god's file keeps the last 64 and round-trips; an old file without the key loads with none
+	var g := GodSlot.make(1, "ruin", 3)
+	for i in DescendState.BANKED_LIMIT + 5:
+		var out := {"won": true, "descend": {"tier": 1, "main": true, "kept": 1, "earned": 15, "main_time": 100.0,
+			"sources": [{"id": "g:%d" % i, "reward": 5}]}}
+		GodNight.bank(g, "warning", PackedStringArray(["smite"]), out)
+	t.check(g.banked_wishes.size() == DescendState.BANKED_LIMIT and g.banked_wishes[0] == "g:5" and g.banked_wishes.has("g:%d" % (DescendState.BANKED_LIMIT + 4)),
+		"the god's file keeps the last %d ids, the oldest gone (%d, first %s)" % [DescendState.BANKED_LIMIT, g.banked_wishes.size(), g.banked_wishes[0]])
+	var path := "user://test_wish_lifecycle_old.cfg"
+	g.write(path)
+	var cfg := ConfigFile.new()
+	cfg.load(path)
+	for sec in cfg.get_sections():
+		if cfg.has_section_key(sec, "banked_wishes"):
+			cfg.erase_section_key(sec, "banked_wishes")
+	cfg.save(path)
+	var old := GodSlot.read(path)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	t.check(old != null and old.banked_wishes.is_empty(), "an old god file with no banked_wishes loads with none")
+	var plain := DescendState.read(ConfigFile.new())
+	t.check(plain != null and plain.banked_wishes.is_empty(), "an old save with no banked_wishes loads with none")
+	# the results block shows what was paid
+	var out2 := {"won": true, "descend": {"tier": 1, "main": true, "kept": 1, "earned": 25, "main_time": 100.0,
+		"sources": [{"id": "r:1", "reward": 15}]}}
+	var god := GodSlot.make(1, "ruin", 3)
+	GodNight.bank(god, "warning", PackedStringArray(["smite"]), out2)
+	t.check(int(out2.descend.earned) == 25 and int(out2.descend.kept) == 1, "a first bank shows what the night earned")
+	var again := {"won": true, "descend": {"tier": 1, "main": true, "kept": 1, "earned": 25, "main_time": 100.0,
+		"sources": [{"id": "r:1", "reward": 15}]}}
+	GodNight.bank(god, "warning", PackedStringArray(["smite"]), again)
+	t.check(int(again.descend.earned) == 10 and int(again.descend.kept) == 0, "a replay's results block shows the filtered earned and kept (%s)" % [again.descend])
+	var st := DescendState.new()
+	var o3 := {"main": true, "main_time": 100.0, "earned": 25, "kept": 1, "sources": [{"id": "d:1", "reward": 15}]}
+	st.bank("warning", o3.duplicate(true))
+	var o4 := o3.duplicate(true)
+	st.bank("warning", o4)
+	t.check(int(o4.earned) == 10 and int(o4.kept) == 0, "DescendState.bank() writes the paid amounts into its outcome too")
+	# a held keep wish on a night with no ascent is lost, never "held"
+	var s := Wishes._world()
+	var rules: Rules = s.rules
+	var d := _night(s)
+	var held := _keep(s, "held_three", d, 3)
+	d.wishes.assign([held])
+	d.attach(rules, s.d)
+	rules.main_done = true
+	rules.caught = "dawn"
+	var rows: Array = d.report(rules).descend.wishes
+	t.check(String(rows[0].state) == "lost" and bool(rows[0].lost), "caught after the win: the held wish reads lost (%s)" % [rows[0]])
+	var rows2 := ResultsScreen.descend_rows({"descend": d.report(rules).descend, "goal": {"label": "Goal"}})
+	t.check(String((rows2[1] as Array)[2]) == "lost", "and the results row says lost (%s)" % [rows2[1]])
+	d.release()
+	Wishes._done(s)

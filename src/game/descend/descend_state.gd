@@ -15,6 +15,8 @@ const UNLOCK_PER_DP := 15
 const STARTING_DP := 2
 ## The v0.10 board missions whose wins carry over to their ★ missions as cleared (spec §3.5).
 const CARRIED := ["warning", "long_night", "last_judgement"]
+## How many banked wish source ids the save remembers.
+const BANKED_LIMIT := 64
 
 ## Board nights played to their end, won or lost (spec §3.3).
 var night := 0
@@ -31,6 +33,9 @@ var unlocked := PackedStringArray()
 ## granted and banked in one night.
 var fastest := {}
 var most_wishes := {}
+## The last BANKED_LIMIT wish source ids banked (Wish Rework spec §6.3): a source id already here banks nothing again, so a replayed
+## seed (a retry from the results, a re-entry) pays each wish once.
+var banked_wishes := PackedStringArray()
 
 
 ## The power starts unlocked: it costs STARTING_DP or less (24 of today's 68).
@@ -161,12 +166,42 @@ func all_cleared() -> bool:
 ## banked). Every night counts, won or lost.
 func bank(id: String, outcome: Dictionary) -> Dictionary:
 	night += 1
+	outcome = fresh_outcome(banked_wishes, outcome)
 	var earned := maxi(int(outcome.get("earned", 0)), 0)
 	believers += earned
 	var kept := _keep_bests(id, outcome)
+	remember_sources(banked_wishes, outcome)
 	var opened := refresh_open()
 	return {"believers": earned, "total": believers, "night": night, "cleared": kept.main, "first_clear": kept.first, "opened": opened,
 		"progress": progress_line(maxi(TierBook.tier_of(id), 1)), "bests": kept.bests}
+
+
+## `outcome` (Descent.report()'s "descend") without the wishes whose source ids are already in `banked`: their believers come off
+## `earned`, they leave `kept`, and a warning says so. An outcome with no "sources" is returned as it is. A copy.
+static func fresh_outcome(banked: PackedStringArray, outcome: Dictionary) -> Dictionary:
+	var out := outcome.duplicate()
+	var sources: Array = outcome.get("sources", [])
+	var repeats := 0
+	var paid := 0
+	for src: Dictionary in sources:
+		if banked.has(String(src.get("id", ""))):
+			repeats += 1
+			paid += int(src.get("reward", 0))
+	if repeats > 0:
+		push_warning("wish source ids banked again, paying nothing: %d" % repeats)
+		out["earned"] = maxi(int(outcome.get("earned", 0)) - paid, 0)
+		out["kept"] = maxi(int(outcome.get("kept", 0)) - repeats, 0)
+	return out
+
+
+## Remembers the source ids of `outcome`'s kept wishes in `into`, the last BANKED_LIMIT.
+static func remember_sources(into: PackedStringArray, outcome: Dictionary) -> void:
+	for src: Dictionary in outcome.get("sources", []):
+		var sid := String(src.get("id", ""))
+		if sid != "" and not into.has(sid):
+			into.append(sid)
+	while into.size() > BANKED_LIMIT:
+		into.remove_at(0)
 
 
 ## Banks a finished board night in the test mode (god P1, spec §3, ruling P11): the night is counted -- only to seed the
@@ -208,6 +243,7 @@ func write(cfg: ConfigFile) -> void:
 	cfg.set_value(SECTION, "unlocked", unlocked)
 	cfg.set_value(SECTION, "fastest", fastest)
 	cfg.set_value(SECTION, "most_wishes", most_wishes)
+	cfg.set_value(SECTION, "banked_wishes", banked_wishes)
 
 
 ## The board as the file holds it (spec §3.5); a fresh board when the file has no [descend] section. A hand-edited value out
@@ -237,6 +273,9 @@ static func read(cfg: ConfigFile) -> DescendState:
 		for id in counts:
 			if TierBook.has(String(id)) and counts[id] is int:
 				s.most_wishes[String(id)] = maxi(int(counts[id]), 0)
+	s.banked_wishes = _strings(cfg.get_value(SECTION, "banked_wishes", PackedStringArray()))
+	while s.banked_wishes.size() > BANKED_LIMIT:
+		s.banked_wishes.remove_at(0)
 	s.refresh_open()
 	return s
 

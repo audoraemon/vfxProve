@@ -246,6 +246,7 @@ const SUITES := [
 	"res://tests/test_wishes.gd",
 	"res://tests/test_wish_kinds.gd",
 	"res://tests/test_wish_types.gd",
+	"res://tests/test_wish_lifecycle.gd",
 	"res://tests/test_tier_board.gd",
 	"res://tests/test_board_nights.gd",
 	"res://tests/test_board_test_mode.gd",

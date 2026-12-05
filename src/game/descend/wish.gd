@@ -27,14 +27,37 @@ var status := Status.PENDING
 var _crowd: Crowd
 
 
-## "open", "granted" or "failed", for the HUD and the results.
-static func state_name(s: Status) -> String:
+## "open", "held", "granted" or "failed", for the HUD and the results (spec §6.1): `held` is Wish.held(), read only while open.
+static func state_name(s: Status, is_held := false) -> String:
 	match s:
 		Status.DONE:
 			return "granted"
 		Status.FAILED:
 			return "failed"
-	return "open"
+	return "held" if is_held else "open"
+
+
+## Virtual (spec §6.1): a keep wish whose thing is safe right now, provisionally; false for every deed. Read only while open.
+func held() -> bool:
+	return false
+
+
+## The seed and mission this wish was heard in (Descent.hear()), for its source id.
+var _seed := 0
+var _mission := ""
+
+
+## This wish as heard in the night of `p_seed` for mission `p_mission` (chained).
+func heard_as(p_seed: int, p_mission: String) -> Wish:
+	_seed = p_seed
+	_mission = p_mission
+	return self
+
+
+## The ledger's key (spec §6.3): "<wish seed>:<mission id>:<wish id>". A restart or an abandoned night hears the same ids; a
+## counted night has new ones.
+func source_id() -> String:
+	return "%d:%s:%s" % [_seed, _mission, def.id if def != null else ""]
 
 
 ## Virtual: chooses the wisher and the targets from the town (spec §5.1), none of them in `taken` (each added to it); false

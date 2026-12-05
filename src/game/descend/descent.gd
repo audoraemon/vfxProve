@@ -37,6 +37,9 @@ var wish_seed := 0
 var gaze: GazeMeter
 ## The wishes heard at the descent (spec §5), in the order drawn.
 var wishes: Array[Wish] = []
+## The ledger (spec §6.3): source id -> {state: "granted" or "failed", reward}. A wish is written once, when it ends; earned() and
+## report() read it, so a source id pays once however often the wish is checked.
+var ledger := {}
 ## The wishes have been heard: only once a night, at its first act.
 var _heard := false
 ## Seconds the night's earlier acts took (The Long Night), for the time to the main objective.
@@ -182,7 +185,13 @@ func hear(crowd: Crowd, town: Town, powers := PackedStringArray()) -> void:
 	# The traits' wishes take their places in hear_traits(): the ordinary ones are the rest, and a first pick's twin is left for later.
 	wishes = WishBook.take(_order, maxi(TierBook.wishes(tier) - traits.size(), 0), def.mission_tags, crowd, town, _rng, powers, [], skip)
 	for w in wishes:
-		w.reward = reward(w.def.reward)
+		_adopt(w)
+
+
+## A wish just heard: its reward at the night's multiplier, and its source id.
+func _adopt(w: Wish) -> void:
+	w.reward = reward(w.def.reward)
+	w.heard_as(wish_seed, def.id if def != null else "")
 
 
 ## Each trait's first pick (Trait Wishes), in trait order, from the mission's tags; a trait with none adds nothing.
@@ -230,7 +239,7 @@ func hear_traits(crowd: Crowd, town: Town, powers := PackedStringArray()) -> voi
 		var first := options[at]
 		var w := WishBook.draw_trait(options, at, tr, crowd, town, rng, taken_for(tr), ordinary)
 		if w != null:
-			w.reward = reward(w.def.reward)
+			_adopt(w)
 			wishes.append(w)
 		if w == null or w.def != first:
 			notes.append(FALLBACK_NOTE % first.absent)
@@ -240,7 +249,7 @@ func hear_traits(crowd: Crowd, town: Town, powers := PackedStringArray()) -> voi
 	var late := WishBook.take(_order, maxi(TierBook.wishes(tier) - wishes.size(), 0), def.mission_tags, crowd, town, _rng, powers,
 			taken_for(null), skip)
 	for w in late:
-		w.reward = reward(w.def.reward)
+		_adopt(w)
 		wishes.append(w)
 
 
@@ -276,9 +285,46 @@ func step(rules: Rules, delta: float) -> void:
 		match w.check(rules):
 			Objective.Status.DONE:
 				w.grant()
+				_record(w)
 				rules.banner.emit(GRANTED_BANNER)
 			Objective.Status.FAILED:
+				_record(w)
 				rules.banner.emit(FAILED_BANNER)
+
+
+## Writes an ended wish into the ledger (spec §6.3), once: a source id already there is left as it stands.
+func _record(w: Wish) -> void:
+	if w.status == Objective.Status.PENDING:
+		return
+	var id := w.source_id()
+	if not ledger.has(id):
+		ledger[id] = {"state": Wish.state_name(w.status), "reward": w.reward}
+
+
+## Every wish that has ended is in the ledger (a wish a test or a caller ended without step()).
+func _sync() -> void:
+	for w in wishes:
+		_record(w)
+
+
+## The night ends (spec §6.3; Mission, once, before the report): on an ascent every held keep wish becomes granted -- its wisher
+## believes, the ledger writes it -- and an unheld one stays open (unanswered). Caught or lost, nothing changes. Safe to call again.
+func close(rules: Rules) -> void:
+	if rules.ascended:
+		for w in wishes:
+			if w.status == Objective.Status.PENDING and w.def.keep and w.held():
+				w.status = Objective.Status.DONE
+				w.grant()
+	_sync()
+
+
+## Open keep wishes whose thing is safe now (spec §6.1).
+func held_count() -> int:
+	var n := 0
+	for w in wishes:
+		if w.status == Objective.Status.PENDING and w.def.keep and w.held():
+			n += 1
+	return n
 
 
 func _on_killed(e: DummyEnemy, kind: StringName) -> void:
@@ -337,8 +383,9 @@ func earned(rules: Rules) -> int:
 		return 0
 	var total := main_reward()
 	if rules.ascended:
-		for w in wishes:
-			total += w.reward if w.status == Objective.Status.DONE else 0
+		_sync()
+		for id: String in ledger:
+			total += int(ledger[id].reward) if String(ledger[id].state) == "granted" else 0
 		for tr in traits:
 			total += reward(tr.bonus())
 	return total
@@ -355,21 +402,30 @@ func lost_text(rules: Rules) -> String:
 
 
 ## The night's report for the results and the save (spec §6), merged into the result by Mission: {"descend": {tier, main,
-## main_time, main_reward, ascended, caught, wishes, lost_text, earned, kept, traits}}. Each wish is {text, reward, state, lost}.
-## `lost` marks a granted wish not banked; `kept` counts the banked ones. Each trait is {name, gain, cost, bonus}: `bonus` the believers
+## main_time, main_reward, ascended, caught, wishes, lost_text, earned, kept, sources, traits}}. Each wish is {text, trait, type, source,
+## reward, state, lost}, its state "granted", "held" (a keep wish not yet confirmed), "failed" or "unanswered" (still open at the end).
+## `lost` marks a granted or held wish not banked; `kept` counts the banked ones, and `sources` lists them as {id, reward} for the save's
+## guard (DescendState.bank(), GodNight.bank()). Each trait is {name, gain, cost, bonus}: `bonus` the believers
 ## its gain banks on an ascent, at the tier's multiplier as earned() adds them (Civilization Traits §6.3, ruling R17).
 func report(rules: Rules) -> Dictionary:
 	var lost := lost_text(rules)
 	var rows := []
 	var kept := 0
+	var sources := []
+	_sync()
 	for w in wishes:
-		var state := Wish.state_name(w.status)
-		var gone := state == "granted" and lost != ""
-		kept += 1 if state == "granted" and not gone else 0
-		rows.append({"text": w.def.label(), "trait": w.def.trait_name(), "reward": w.reward, "state": state, "lost": gone})
+		var state := Wish.state_name(w.status, w.def.keep and w.held())
+		if state == "open":
+			state = "unanswered"
+		var gone := (state == "granted" or state == "held") and lost != ""
+		if state == "granted" and not gone:
+			kept += 1
+			sources.append({"id": w.source_id(), "reward": w.reward})
+		rows.append({"text": w.def.label(), "trait": w.def.trait_name(), "type": w.def.type_name(), "source": w.source_id(),
+			"reward": w.reward, "state": state, "lost": gone})
 	var trait_rows := []
 	for tr in traits:
 		trait_rows.append({"name": tr.def.name, "gain": tr.gain_text(), "cost": tr.cost_text(), "bonus": reward(tr.bonus())})
 	return {"descend": {"tier": tier, "main": rules.main_done, "main_time": _before + rules.main_time if rules.main_done else 0.0,
 		"main_reward": main_reward(), "ascended": rules.ascended, "caught": rules.caught, "wishes": rows, "lost_text": lost,
-		"earned": earned(rules), "kept": kept, "traits": trait_rows}}
+		"earned": earned(rules), "kept": kept, "sources": sources, "traits": trait_rows}}

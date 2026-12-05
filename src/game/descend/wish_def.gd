@@ -25,6 +25,14 @@ var how := ""
 ## Routes (Wish Rework spec §2): each a set of power keys one of which is enough to grant the wish; empty for a wish any route can
 ## reach (every wish today). WishBook.routable() skips a wish none of whose sets lie inside the night's loadout.
 var routes: Array[PackedStringArray] = []
+## A keep wish (spec §6.2): never granted before the ascent; Descent.close() grants it then if Wish.held().
+var keep := false
+## An at-win deed (spec §6.2): judged once, when the main objective is won.
+var at_win := false
+## The GDD's name for a mission wish ("Unheard Omen"); "" for an ordinary or trait wish, whose `text` is its name.
+var title := ""
+## The mission whose night hears this wish; "" for an ordinary or trait wish.
+var mission_id := ""
 ## The wish's type: one of CATEGORIES, never empty (every wish has one).
 var category: StringName = &""
 ## The Civilization Trait whose night hears this wish ("" for an ordinary wish): TraitBook's id.
@@ -86,8 +94,11 @@ func trait_name() -> String:
 	return tr.name if tr != null else ""
 
 
-## The wish's words with its trait named after them ("Ruin the festival (Festival Night)"); `text` for an ordinary wish.
+## The wish's name: its `title` when it has one; else its words with its trait named after them ("Ruin the festival (Festival
+## Night)"), `text` for an ordinary wish.
 func label() -> String:
+	if title != "":
+		return title
 	var n := trait_name()
 	return text if n == "" else "%s (%s)" % [text, n]
 

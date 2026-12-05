@@ -1301,6 +1301,8 @@ static func blight_banner(s: Structure) -> String:
 func _on_over(won: bool, reason: String) -> void:
 	if remembrance != "":
 		return  # a memory is never won or lost, scored or reported
+	if _descent != null:
+		_descent.close(_rules)  # the night is over, ascended or caught: held keep wishes are granted on an ascent (spec §6.3)
 	if _rite_won():
 		_show_rite_win()
 	else:
@@ -1392,6 +1394,7 @@ func _final_result() -> Dictionary:
 ## A board night's result (v0.11 M1) with its Descent's report merged in ("descend"); any other as it is.
 func _with_descent(res: Dictionary) -> Dictionary:
 	if _descent != null:
+		_descent.close(_rules)  # idempotent: the same call as _on_over(), for a report built any other way
 		res.merge(_descent.report(_rules))
 		if _believers != null:
 			res["conquest"] = _believers.report(_rules.main_done, _rules.ascended, _reserved())

@@ -92,6 +92,8 @@ var bag_played := PackedStringArray()
 var gifts := PackedStringArray()
 ## Per-mission bests for this god: mission id -> {"cleared": bool, "fastest": float, "most_wishes": int}.
 var bests := {}
+## The last DescendState.BANKED_LIMIT wish source ids banked to this god (Wish Rework spec §6.3).
+var banked_wishes := PackedStringArray()
 ## Nights each ability was cast: PowerBook key -> count (Ruling P16, for P2's most-carried).
 var carried := {}
 ## The last drafted loadout.
@@ -262,6 +264,9 @@ static func read(file: String) -> GodSlot:
 			s.opened.append(town)
 	var town_last := _string(cfg.get_value(SECTION, "last_town", Conquest.HOME))
 	s.last_town = town_last if Conquest.is_town(town_last) and s.opened.has(town_last) else Conquest.HOME
+	s.banked_wishes = _strings(cfg.get_value(SECTION, "banked_wishes", PackedStringArray()))
+	while s.banked_wishes.size() > DescendState.BANKED_LIMIT:
+		s.banked_wishes.remove_at(0)
 	s.ensure_starting()
 	return s
 
@@ -298,6 +303,7 @@ func write(file: String) -> Error:
 	cfg.set_value(SECTION, "believers", believers)
 	cfg.set_value(SECTION, "opened", opened)
 	cfg.set_value(SECTION, "last_town", last_town)
+	cfg.set_value(SECTION, "banked_wishes", banked_wishes)
 	return cfg.save(file)
 
 

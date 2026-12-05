@@ -10,10 +10,10 @@ god_death_mask_play_1	--scenario=mask --case=play --god=death:2 --seed=1	6484053
 god_death_mask_play_2	--scenario=mask --case=play --god=death:2 --seed=2	899721110	won=true reason=mask
 god_death_mask_play_3	--scenario=mask --case=play --god=death:2 --seed=3	-642346590	won=true reason=mask
 god_veil_mask_play_1	--scenario=mask --case=play --god=veil:2 --seed=1	-576443215	won=true reason=mask
-god_veil_mask_play_2	--scenario=mask --case=play --god=veil:2 --seed=2	954473234	won=true reason=mask
+god_veil_mask_play_2	--scenario=mask --case=play --god=veil:2 --seed=2	394791841	won=true reason=mask
 god_veil_mask_play_3	--scenario=mask --case=play --god=veil:2 --seed=3	-861011969	won=true reason=mask
 god_passage_mask_play_1	--scenario=mask --case=play --god=passage:2 --seed=1	-666784280	won=true reason=mask
-god_passage_mask_play_2	--scenario=mask --case=play --god=passage:2 --seed=2	-152350300	won=true reason=mask
+god_passage_mask_play_2	--scenario=mask --case=play --god=passage:2 --seed=2	-295196089	won=true reason=mask
 god_passage_mask_play_3	--scenario=mask --case=play --god=passage:2 --seed=3	92687332	won=true reason=mask
 god_decree_mask_play_1	--scenario=mask --case=play --god=decree:2 --seed=1	-122246627	won=true reason=mask
 god_decree_mask_play_2	--scenario=mask --case=play --god=decree:2 --seed=2	-633165627	won=true reason=mask

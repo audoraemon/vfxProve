@@ -17,6 +17,8 @@ The user handed the how to Claude ("design it and start building"), then decided
 - **[user] Painted cloud layers**, as close to concept 2 as possible, not procedural code clouds.
 - **[user] Tilted real town dive.** The real isometric town drawn on a tilted plane that flattens into the normal view as
   you land. Not a painted aerial view, and not a plain zoom.
+- **[user] Higher-detail painted clouds**, approved and committed 07e18320 (1056x594 per layer, 96 colours).
+- **[user] A real fall from the sky** down to just above the town (see Split + tilted dive).
 - **[user] Cut to the Chamber first.** In the god flow the vortex tears open in the God's Chamber room, as in concept 1.
 Every other call is Claude's.
 
@@ -149,7 +151,19 @@ Drawing (fitted to the 640x360 art grid, shown with nearest filtering):
     shape).
   - The `line` under it, smaller.
   - Three slow-pulsing amber dots under that while not ready. When ready they stop and the clouds leave.
-- **Split + tilted dive [user].**
+- **Fall through the sky [user, 2026-12-05].** This replaces a flat split. The camera falls forward through depth:
+  - Each cloud layer has a depth: sky, far band, near masses, plus a thin mist or wisp layer.
+  - Layer scale is `1/(z_layer - z_cam)` about the screen centre, so the near clouds swell and blow past the edges
+    first, then the far band, then the mist.
+  - Each layer fades as it passes the camera, with a slight left/right split bias so the centre clears first.
+  - The real town appears far below as a tiny, steeply tilted plane under the sky's haze (about 70% at the start,
+    fading to 0).
+  - It grows from `DIVE_FROM_SCALE` about 0.15 to 1 and flattens into the iso view. It falls fast through the middle and
+    brakes in the last 25%, pulling up just above the rooftops.
+  - Radial speed lines and a vignette are strongest mid-dive.
+  - A tiny landing settle (1.03 to 1.0 over 0.12 s), with no shake.
+  - `DIVE_SECONDS` is about 1.8.
+- **Split + tilted dive [user] (superseded in part by the fall above).**
   - The far and near layers split at the screen centre into left and right halves. These slide outward, accelerating,
     and grow, as if rushing past.
   - A widening clear ellipse opens from the centre. Short additive speed lines radiate from the centre.

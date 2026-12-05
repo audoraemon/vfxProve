@@ -1,9 +1,11 @@
 {
- "hash": "7cdfb584df678798",
- "updated": "2026-12-06T03:50:29+07:00",
+ "hash": "d95f3b71b95c1b30",
+ "updated": "2026-12-06T04:23:26+07:00",
  "changes": {
-  "date": "<t:1796503829:f>",
-  "items": []
+  "date": "<t:1796505806:f>",
+  "items": [
+   "Done: Wish rework (GDD P0 Wishes)"
+  ]
  },
  "snapshot": {
   "project": {
@@ -2239,11 +2241,12 @@
    },
    "wish-rework": {
     "title": "Wish rework (GDD P0 Wishes)",
-    "status": "doing",
+    "status": "done",
     "area": "Missions",
     "version": "v0.12",
-    "branch": "feat/wish-rework f60dcb68 (all 5 missions + screens merged)",
-    "updated": "2026-12-05",
+    "needs_you": "Play test with 'Play - Wish Rework.bat'. Open questions in docs/KAK_Wish_Rework_Rulings.md (13), incl. C16 card vs god, Ruin on Unseen Famine 0/3, Decree has no kill-free Merciful route, Shared Devotion only on 3-doubter nights.",
+    "branch": "feat/staging 338bf7aa",
+    "updated": "2026-12-06",
     "order": 930
    },
    "world-display-2x": {
@@ -2294,17 +2297,17 @@
   },
   "branches": [
    {
-    "name": "ci/feat-wish-rework",
-    "ahead": 19,
-    "behind": 19,
+    "name": "feat/staging",
+    "ahead": 20,
+    "behind": 0,
     "date": "2026-12-06",
     "subject": "test: the tax-collector tag check runs with both families switched off",
     "pushed": true
    },
    {
     "name": "feat/wish-rework",
-    "ahead": 19,
-    "behind": 19,
+    "ahead": 20,
+    "behind": 0,
     "date": "2026-12-06",
     "subject": "test: the tax-collector tag check runs with both families switched off",
     "pushed": false

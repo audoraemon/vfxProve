@@ -79,7 +79,7 @@ static func run(t) -> void:
 	_at_win(t)
 	_starters_hear_two(t)
 	_card_matches_night(t)
-	_failed_bind_not_retried(t)
+	_defs_built_once(t)
 
 
 ## A stub def of `cat`, keep or not, a StubWish runner.
@@ -206,8 +206,8 @@ static func _card_matches_night(t) -> void:
 		t.check(checked > 0 and gone == 0, "%s: a card whose wishes the starters reach is the night's pick (%d of %d differ)" % [fam, gone, checked])
 
 
-## C17 M2 (identity half; the 2-doubter night is in test_wishes_prayers): every family's defs are built once.
-static func _failed_bind_not_retried(t) -> void:
+## C17 M2 (identity half; test_wishes_prayers' two-doubter night proves the id compare): every family's defs are built once.
+static func _defs_built_once(t) -> void:
 	MissionWishes.clear_test()
 	var a := MissionWishes.pool("first_prayers")
 	var b := MissionWishes.pool("first_prayers")

@@ -39,6 +39,15 @@ static func _def(id: String) -> WishDef:
 	return MissionWishes.find(id)
 
 
+## A new WishDef with `d`'s fields: same id, another object.
+static func _copy(d: WishDef) -> WishDef:
+	var c := WishDef.new()
+	for p in d.get_property_list():
+		if p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			c.set(p.name, d.get(p.name))
+	return c
+
+
 static func _rng(n: int) -> RandomNumberGenerator:
 	var r := RandomNumberGenerator.new()
 	r.seed = n
@@ -395,7 +404,8 @@ static func _shared_two_doubters(t) -> void:
 	T1._done(s)
 	# through the Descent: the fallback, with its note
 	var night := Descent.new().setup(TierBook.board("first_prayers"), 4)
-	night.forced_mission_wishes = [_def("shared_devotion"), _def("answer_my_prayer")]
+	# a copy, not the cached def: the fallback list must drop it by id (C17 M2); an identity compare would miss it
+	night.forced_mission_wishes = [_copy(_def("shared_devotion")), _def("answer_my_prayer")]
 	s = ClarityKit.world(TierBook.board("first_prayers"), null, func(d: MissionDirector, r: Rules) -> void:
 		(d as PrayersBoardDirector).variety = NightVariety.fixed(TWO)
 		night.reserve(r, d))

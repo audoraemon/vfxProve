@@ -12,7 +12,13 @@ Entering a night today is a black fade (0.25 s out), a frozen screen while the t
 moment of the fiction: the god is pulled up through a black hole into the sky, the sky full of clouds is the loading
 screen, and when the town is ready the clouds split from the centre and the view dives down onto the town.
 
-The user handed the how to Claude ("design it and start building"). Every call below is Claude's unless marked.
+The user handed the how to Claude ("design it and start building"), then decided three things after seeing the concepts
+(2026-12-05), marked **[user]** below:
+- **[user] Painted cloud layers**, as close to concept 2 as possible, not procedural code clouds.
+- **[user] Tilted real town dive.** The real isometric town drawn on a tilted plane that flattens into the normal view as
+  you land. Not a painted aerial view, and not a plain zoom.
+- **[user] Cut to the Chamber first.** In the god flow the vortex tears open in the God's Chamber room, as in concept 1.
+Every other call is Claude's.
 
 ## Goals
 
@@ -40,7 +46,7 @@ The user handed the how to Claude ("design it and start building"). Every call b
 - Results, interlude and pause keep what they do.
 - No reverse transition (leaving a night) in this pass. It is noted for later.
 - No change to the simulation, the mission intro, camera rules, references or gates.
-- No PixelLab art, and no painted art in the game from Codex: clouds and the vortex are procedural, drawn in code.
+- No PixelLab art. Painted layers come from Codex CLI on the user's plan, fitted to the pixel grid.
 
 ## Anti-goals (a failure even if it works)
 
@@ -108,35 +114,54 @@ API (awaitable):
 - Fallback: if `set_ready()` has not come 20 s after `pull_up` ended, the transition calls `push_warning` and
   `set_ready()` itself, so the screen never sticks.
 
-Drawing (all procedural, at the 640x360 art grid, scaled up with nearest filtering for crisp pixels; follow how
-`UiScale` and the existing pixel UI draw):
+Drawing (fitted to the 640x360 art grid, shown with nearest filtering):
 
-- **Vortex.** A canvas shader on the captured screen texture.
+- **Chamber cut [user] (god flow only).**
+  - When the night is entered from the god flow (`_in_endless`), the pull-up first shows the God's Chamber room for about
+    0.4 s: its existing layer art (`assets/chamber/*.png`, laid out as `ChamberLayout` / `GodChamber` lay it out).
+  - Then it tears into the vortex.
+  - Every other entry (board MANIFEST, results Again, pause Restart, Remembrance) swirls a screenshot of the current
+    screen instead.
+- **Vortex.** A canvas shader on the source texture (the Chamber or the screenshot).
   - It swirls (angle grows toward the centre, over time) and pinches the image into the centre.
   - A dark core grows, with a thin violet-and-gold ring at its edge.
   - Spiral light streaks, violet `#8a5cff` and gold `#ffd27a`.
-  - A small gold spark (the god's light) rises from the lower centre into the core.
+  - A few chunks of the source fly in (cut rects of the texture spiralling into the core).
+  - **God rising:** the painted gold god silhouette (`god_rising.png`) is pulled up from the lower centre into the core,
+    shrinking and spinning slightly.
   - It ends fully dark, then the sky fades up from the core outward over the last 0.2 s.
-  - Quantize the shader output to the art grid so it stays pixel-art.
-- **Clouds.**
-  - Three layers of cloud masses, built from overlapping filled circles and ellipses snapped to the art grid.
-    - Each has a lit top, a mid tone and a shadow underside.
-    - Each layer drifts slowly sideways at its own speed (parallax). Far is small and slow, near is big and fast.
-  - Sky gradient behind, with a few stars at night.
-  - Palettes:
-    - NIGHT: tops `#a9b4cc`, mid `#56607a`, shadows `#2a3150`, sky `#141a33` to `#232c4f`.
-    - DAY: tops `#fff1d6`, mid `#e8b98a`, shadows `#9a6a5a`, sky `#5d7fb8` to `#e9c7a0`.
-  - Deterministic layout from a fixed seed, so captures are stable.
+  - Quantize the shader output to the art grid.
+- **Clouds [user: painted].** Painted Codex layers for NIGHT and DAY (CURRENT uses DAY), fitted to the grid:
+  - `<look>_sky.png` is the opaque backdrop: sky gradient, moon or sun, stars, faint town glow.
+  - `<look>_far.png` is a far cloud band, keyed to transparent.
+  - `<look>_near.png` holds the near cloud masses left and right, keyed to transparent, with the centre open.
+  - The layers drift sideways slowly at different speeds (parallax; far slow, near faster). They are drawn a little larger
+    than the screen, so the drift never shows an edge for the 20 s fallback.
+  - A gentle vertical bob on the near layer.
+  - Art pipeline:
+    - Codex paints at about 1672x941.
+    - A fit script (`tools/dev/descend_art/fit_layers.py`) box-downscales to the art grid, quantizes to at most 48 colours
+      per layer, and keys the magenta (`#FF00FF`) background to alpha with a hard cut.
+    - Its output goes to `assets/descend/`.
+    - The user sees the fitted layers before they are committed.
 - **Title plate.**
-  - Mission name in the game's existing pixel title font, cream on a dark plate.
+  - Mission name in the game's existing pixel title font, cream on a dark plate with a thin frame (concept 2's plate
+    shape).
   - The `line` under it, smaller.
   - Three slow-pulsing amber dots under that while not ready. When ready they stop and the clouds leave.
-- **Split + dive.**
-  - Cloud masses are pushed outward from the screen centre, accelerating, and grow, as if rushing past.
-  - A widening clear ellipse opens from the centre.
-  - Short additive speed lines radiate.
-  - Meanwhile `display.scale` eases 0.55 to 1.0 about the screen centre (ease-in-out cubic).
-  - A sky-coloured backdrop (layer -1, under the world) fills what the shrunk display does not cover, so no green.
+- **Split + tilted dive [user].**
+  - The far and near layers split at the screen centre into left and right halves. These slide outward, accelerating,
+    and grow, as if rushing past.
+  - A widening clear ellipse opens from the centre. Short additive speed lines radiate from the centre.
+  - The real town shows through. `WorldView.display` is drawn through a perspective-plane shader (a projective warp done
+    in the fragment shader):
+    - It starts as a far, steeply tilted plane: the town small, its top edge receding toward a horizon, seen from high
+      above, like concept 3.
+    - It flattens into the normal isometric view (identity warp) while its scale eases from `DIVE_FROM_SCALE` to 1, both
+      ease-in-out cubic, over the dive.
+    - At the end, the shader material is removed, so the display is exactly as before.
+  - A sky backdrop (the look's `_sky.png`, layer -1, under the world) fills what the warped town does not cover, so no
+    green.
 
 ### Game wiring (`src/game/game.gd`)
 
@@ -201,7 +226,7 @@ library sounds.
 
 ## Left to the builder
 
-- Exact easing curves, cloud blob counts and sizes, and the streak count. Match the concepts' mood.
+- Exact easing curves, drift speeds, the tilt angle, and the streak count. Match the concepts' mood.
 - Which textures `MissionPrewarm` lists. Measure the frozen build time before and after with
   `Time.get_ticks_msec()` around `go_to(MISSION)`, and report both numbers.
 - Where `--transition-preview` hooks into `game.gd`'s existing `--show` handling.

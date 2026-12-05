@@ -25,7 +25,9 @@ dive scales `WorldView.display`. A threaded `MissionPrewarm` starts at the click
 - Palettes, exactly as the spec gives them (NIGHT and DAY hex values).
 - Every UI outline or polyline draw call gives its width as a positive literal or an UPPER_CASE constant
   (`test_ui_scale` rule).
-- No PixelLab. No licensed library sounds. Clouds and the vortex are procedural.
+- No PixelLab. No licensed library sounds. Cloud layers and the god silhouette are painted (Codex), fitted by
+  `tools/dev/descend_art/fit_layers.py` into `assets/descend/`. The vortex is a shader. The dive is a perspective-plane
+  shader on `WorldView.display`, removed at the end.
 - Scripted windowed runs use `user://test_*` files, never `kak_save.cfg` or `kak_settings.cfg`.
 - Stage files by name (never `git commit -a`). Commit trailer: `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - A new `class_name` or a fresh worktree needs `--headless --path . --import` before headless runs.
@@ -45,6 +47,14 @@ dive scales `WorldView.display`. A threaded `MissionPrewarm` starts at the click
 - Short transitions on: no vortex and no dive, and the clouds show only while loading.
 
 ---
+
+### Task 0 (controller): painted layers
+
+- [ ] Codex paints `night_sky/far/near`, `day_sky/far/near` and `god_rising` (prompts in the scratchpad
+  `descend_art/`).
+- [ ] `tools/dev/descend_art/fit_layers.py` fits them: box-downscale to the 640x360 grid (the god to about 120 px tall),
+  quantize to at most 48 colours, key `#FF00FF` to alpha with a hard cut. Output goes to `assets/descend/`.
+- [ ] Show the user before committing.
 
 ### Task 1: `DescendTransition` node + preview + unit suite
 
@@ -69,7 +79,9 @@ dive scales `WorldView.display`. A threaded `MissionPrewarm` starts at the click
 **Steps:**
 - [ ] Write the unit suite first: phases, the minimum, short, skip per phase, the fallback, display restore, the headless
   no-op, `info_line`. Run it and watch it fail.
-- [ ] Implement the node, the shader and the procedural clouds and title per the spec. Run it until it passes.
+- [ ] Implement the node per the spec: the Chamber cut, the vortex shader with flying chunks and the rising god, the
+  painted parallax cloud layers, the title plate, the split, and the tilted-plane dive shader. Run the suite until it
+  passes.
 - [ ] Add `--transition-preview[=night|day]`, which loops the transition over a stand-in screen, and
   `--capture-descend`, which writes PNG frames (about 12 per beat) to `res://captures/descend/`.
 - [ ] Run the capture windowed. Read the frames yourself and compare them with the concepts in

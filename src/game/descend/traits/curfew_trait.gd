@@ -30,6 +30,12 @@ const FALL_KIND := &"collapse"
 var kept := {}
 ## The yard soldiers sent onto the street beats.
 var patrols: Array = []
+## Trait Wishes: who a wish keeps at home, and in which house (Person -> Structure); kept first in settle().
+var wish_keep := {}
+## Trait Wishes: the curfew captain (the wish "Strike down the curfew captain"), walking a street beat; null for none.
+var captain: Person
+## Whether settle() sent the captain onto a street beat (false when he already walked one).
+var captain_placed := false
 var _crowd: Crowd
 var _rng: RandomNumberGenerator
 ## Where deaths fell that have not been judged yet (judged in step(), as GazeMeter does).
@@ -46,6 +52,10 @@ func setup(crowd: Crowd, _town: Town, _director: MissionDirector, rng: RandomNum
 func settle(reserved: Array, director: MissionDirector) -> void:
 	if _crowd == null:
 		return
+	for p: Person in wish_keep:
+		var home: Structure = wish_keep[p]
+		if is_instance_valid(p) and p.is_alive() and is_instance_valid(home) and not home.destroyed:
+			keep(p, home)
 	_keep_share(reserved, director)
 	_double_beats(reserved, director)
 
@@ -54,10 +64,7 @@ func settle(reserved: Array, director: MissionDirector) -> void:
 ## night's own order (the trait's RNG, never the crowd's), each kept in the house nearest his home point; none whose house a director or a
 ## wish has reserved.
 func _keep_share(reserved: Array, director: MissionDirector) -> void:
-	var houses: Array[Structure] = []
-	for s in _crowd._env.structures():
-		if is_instance_valid(s) and s.kind == Structure.Kind.HOUSE and not s.destroyed and not s.walkable:
-			houses.append(s)
+	var houses := standing_houses(_crowd)
 	var places: Array = director.reserved_places if director != null else []
 	var pool: Array[Person] = []
 	var homes := {}
@@ -78,6 +85,15 @@ func _keep_share(reserved: Array, director: MissionDirector) -> void:
 		pool[j] = swap
 	for p in pool.slice(0, roundi(float(pool.size()) * CURFEW_INDOORS)):
 		keep(p, homes[p])
+
+
+## The standing houses people can be kept in: not destroyed, not walkable.
+static func standing_houses(crowd: Crowd) -> Array[Structure]:
+	var out: Array[Structure] = []
+	for s in crowd._env.structures():
+		if is_instance_valid(s) and s.kind == Structure.Kind.HOUSE and not s.destroyed and not s.walkable:
+			out.append(s)
+	return out
 
 
 ## The house of `houses` nearest `at` (the first of a tie), or null for none.
@@ -144,11 +160,25 @@ func _double_beats(reserved: Array, director: MissionDirector) -> void:
 	for k in beats.size():
 		order.append(k)
 	order.sort_custom(func(a: int, b: int) -> bool: return walking[a] < walking[b] or (walking[a] == walking[b] and a < b))
+	# The captain (a wish's man, so no spare one) walks the first doubled pair in place of one spare soldier; with no pair he walks the
+	# beat with the fewest walkers alone.
+	var chief := captain if is_instance_valid(captain) and captain.is_alive() and not captain.inside and captain.beat_index < 0 else null
+	if chief != null:
+		captain_placed = true
+		if spare.size() >= 2:
+			spare[0] = chief
+			chief = null
+		else:
+			var first := order[0]
+			var one: Array[Person] = [captain]
+			_crowd.join_beat(one, first, int(beats[first].start) + (beats[first].points as Array).size() / 2)
 	for j in spare.size() / 2:
 		var k := order[j % order.size()]
 		var pair: Array[Person] = [spare[j * 2], spare[j * 2 + 1]]
 		_crowd.join_beat(pair, k, int(beats[k].start) + (beats[k].points as Array).size() / 2)
-		patrols.append_array(pair)
+		for p in pair:
+			if p != captain:
+				patrols.append(p)
 
 
 ## A spare soldier of the yard: an ordinary one (no corps, no drill, no beat) standing at the post the town gave him, that no director
@@ -240,6 +270,9 @@ func on_sign(witness: Person, _points: Array[Vector2], _look: StringName, _heard
 func release() -> void:
 	kept.clear()
 	patrols.clear()
+	wish_keep.clear()
+	captain = null
+	captain_placed = false
 
 
 func gain_text() -> String:

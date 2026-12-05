@@ -2012,21 +2012,38 @@ func _draw_traits() -> void:
 		_draw_trait_rows(panel, _trait_rows(TRAITS_PANEL_WRAP))
 
 
-## The town prays (v0.11 M1, spec §5.1): during the night's first intro, a plate in the middle of the screen with
-## PRAYERS_TITLE over the wishes heard; none when no wish was.
-func _draw_prayers(w: float) -> void:
-	if not praying:
-		return
+## What the prayers plate says about the trait wishes that fell back (Descent.notes): the wishes a trait night could not hear as drawn, one line each.
+func prayer_notes() -> PackedStringArray:
+	if _rules == null or _rules.descent == null:
+		return PackedStringArray()
+	return _rules.descent.notes
+
+
+## The prayers plate's lines as [text, colour]: each wish, then what to do for it (dim), then the night's notes (dim); none with no wish heard.
+func prayer_lines() -> Array[Array]:
+	var lines: Array[Array] = []
 	var rows := wish_rows()
 	if rows.is_empty():
-		return
+		return lines
 	var hows := wish_hows()
-	var lines: Array[Array] = []  # [text, colour]: each wish, then what to do for it, dim
 	for r in rows.size():
 		lines.append([String((rows[r] as Array)[0]), UiTheme.COL_TEXT])
 		var how := String(hows[r]) if r < hows.size() else ""
 		if how != "":
 			lines.append([how, UiTheme.COL_DIM])
+	for note in prayer_notes():
+		lines.append([note, UiTheme.COL_DIM])
+	return lines
+
+
+## The town prays (v0.11 M1, spec §5.1): during the night's first intro, a plate in the middle of the screen with
+## PRAYERS_TITLE over the wishes heard; none when no wish was.
+func _draw_prayers(w: float) -> void:
+	if not praying:
+		return
+	var lines := prayer_lines()
+	if lines.is_empty():
+		return
 	var wide := UiTheme.width(PRAYERS_TITLE, UiTheme.TEXT_S)
 	for line: Array in lines:
 		wide = maxf(wide, UiTheme.width(String(line[0]), UiTheme.TEXT_S))

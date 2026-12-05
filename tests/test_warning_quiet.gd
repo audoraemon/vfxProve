@@ -50,8 +50,13 @@ static func _world(seed_value: int, look: int, city := &"aldermere") -> Dictiona
 	rules.banner.connect(func(text: String) -> void: banners.append(text))
 	var director := def.make_director()
 	var descent := Descent.new().setup(def, Descent.seed_for(seed_value, "warning"))
+	var own := StarfallDirector.variety != null
+	if not own:
+		StarfallDirector.variety = NightVariety.fixed([0, 0, 0, 0])  # (the default night, W-R17: the places the older checks name)
 	descent.reserve(rules, director)
 	director.setup(rules, crowd, town, null)
+	if not own:
+		StarfallDirector.variety = null
 	rules.director = director
 	var kept: Array = director.reserved.duplicate()
 	NightRules.apply(crowd, look, kept, seed_value, director)

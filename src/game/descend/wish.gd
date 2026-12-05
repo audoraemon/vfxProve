@@ -17,6 +17,8 @@ const NOT_LAY := [CitizenProfile.Role.CLERGY, CitizenProfile.Role.ENGINEER, Citi
 	CitizenProfile.Role.CHILD]  # the children (Children) are never cast in a part
 
 var def: WishDef
+## The Civilization Trait whose night hears this wish, set before choose(); null for an ordinary wish (Trait Wishes).
+var from_trait: CivTrait
 ## The believers it pays, at the night's multiplier (Descent.hear()).
 var reward := 0
 var wisher: Person
@@ -39,7 +41,14 @@ static func state_name(s: Status) -> String:
 ## when the town cannot give them, and the wish is not heard. The base takes a wisher among the lay citizens.
 func choose(crowd: Crowd, _town: Town, rng: RandomNumberGenerator, taken: Array) -> bool:
 	_crowd = crowd
-	wisher = pick_lay(crowd, rng, taken)
+	# A trait wish's wisher is never one of its trait's own people, whatever the wish itself may name.
+	var held := taken
+	if from_trait != null:
+		held = taken.duplicate()
+		held.append_array(from_trait.claimed())
+	wisher = pick_lay(crowd, rng, held)
+	if wisher != null and from_trait != null:
+		taken.append(wisher)
 	return wisher != null
 
 
@@ -92,9 +101,15 @@ func grant() -> void:
 		wisher.profile.faith = CitizenProfile.Faith.BELIEVER
 
 
+## " (Festival Night)" for a trait's wish, "" for an ordinary one: put right before every HUD line's " (+N)".
+func trait_tag() -> String:
+	var n := def.trait_name() if def != null else ""
+	return "" if n == "" else " (%s)" % n
+
+
 ## "Burn the moneylender's house (+10)".
 func hud_text(_rules: Rules) -> String:
-	return "%s (+%d)" % [def.text, reward]
+	return "%s%s (+%d)" % [def.text, trait_tag(), reward]
 
 
 ## The map's tags while open (spec §5.1-§5.2): the act's targets first, then the wisher, WISH.

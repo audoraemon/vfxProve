@@ -49,6 +49,25 @@ var _stalls: Array[Vector2] = []
 var _due := 0.0
 var _at := 0
 
+## Resting indoors (House Life spec 3a; DAY and NIGHT only, while HouseLife.rest_indoors and the crowd has a HouseRegistry): a calm
+## eligible resident who arrives home for a stay goes in on a REST_INSIDE share of stays, hashed from the person and the stay count
+## (never the crowd's or this routine's random numbers). Inside as NightRules keeps people (inside, hidden, out of the field) but marked
+## Person.rest_indoors, never night_indoors. Out through the door when the stay ends; out at once, running, on fright within
+## ShelterManager.CLEAR_REACH of the house, the evacuation, the house burning or under ShelterManager.FLUSH_HP; out as they are when
+## they would no longer be eligible (a director takes them, a goal, a changed mind). A collapse kills or traps them as a shelter's.
+## How often those resting are looked at (as ShelterManager).
+const REST_HZ := 4.0
+## Mixed into the rest roll's seed, so it is no other hash's stream.
+const REST_SEED := 0x5e57
+## How near its home point an arrival must stand to count as home (a stay given up short of the door is not).
+const HOME_REACH := 1.5
+## Those resting indoors now.
+var _resting: Array[Person] = []
+## Person instance id -> home stays begun (counted only while resting is on), and the last of them already rolled.
+var _stays := {}
+var _rolled := {}
+var _rest_in := 0.0
+
 
 func setup(crowd: Crowd, seed_value: int, stalls: Array[Vector2]) -> RoutineManager:
 	_crowd = crowd
@@ -61,6 +80,11 @@ func setup(crowd: Crowd, seed_value: int, stalls: Array[Vector2]) -> RoutineMana
 
 
 func step(delta: float) -> void:
+	if not _resting.is_empty():
+		_rest_in -= delta
+		if _rest_in <= 0.0:
+			_rest_in = 1.0 / REST_HZ
+			watch_rest()
 	var n := _crowd.citizens.size()
 	if n == 0:
 		return
@@ -84,9 +108,17 @@ func visit(i: int, dt: float) -> void:
 		return
 	if p.mind != Person.Mind.CALM and p.mind != Person.Mind.RECOVER:
 		return
+	var rests := rests_on()
+	if rests and not p.rest_indoors:
+		_arrived(p)
 	p.stay_left -= dt
 	if p.stay_left > 0.0:
 		return
+	if p.rest_indoors:
+		if _held_in(_crowd.houses.house_of(p) if _crowd.houses != null else null):
+			p.stay_left = 1.0  # every door shut, or barred by law: he stays in until it opens
+			return
+		rest_out(p)  # the stay is over: out through the door, then on to the next place
 	var place := pick(p.profile, p.last_place)
 	var to := destination(p.profile, place)
 	if p.mind == Person.Mind.RECOVER:
@@ -100,6 +132,8 @@ func visit(i: int, dt: float) -> void:
 		p.mind = Person.Mind.CALM
 		p.awareness = Person.Awareness.UNAWARE
 	p.last_place = place
+	if rests and place == Place.HOME:
+		_stays[p.get_instance_id()] = int(_stays.get(p.get_instance_id(), 0)) + 1
 	p.stay_left = stay_for(place)
 	p.anchor = to
 	p.set_goal(to)
@@ -148,3 +182,161 @@ func destination(pr: CitizenProfile, place: Place) -> Vector2:
 			near = near.slice(0, ERRAND_NEAREST)
 			return near[_rng.randi_range(0, near.size() - 1)]
 	return pr.home
+
+
+# --- Resting indoors (House Life spec 3a) -------------------------------------
+
+## Resting indoors is on: the switch, and a HouseRegistry on the crowd (only the DAY and NIGHT looks build one, with HouseLife.on).
+## False in CURRENT, where nothing below runs and the routine is exactly as before.
+func rests_on() -> bool:
+	return HouseLife.rest_indoors and _crowd.houses != null
+
+
+## Those resting indoors now.
+func resting() -> Array[Person]:
+	return _resting
+
+
+## Home stays `p` has begun while resting was on.
+func stays(p: Person) -> int:
+	return int(_stays.get(p.get_instance_id(), 0)) if is_instance_valid(p) else 0
+
+
+## Whether stay `stay` of `p` is spent indoors: a hash of the person's own seed and the stay, under REST_INSIDE. Draws nothing.
+func rest_roll(p: Person, stay: int) -> bool:
+	return ArtKit.hash01(p.rng.seed ^ REST_SEED, stay) < HouseLife.REST_INSIDE
+
+
+## `p` may rest indoors (or keep resting): NightRules.eligible() as if he stood outdoors -- calm, ordinary, unoccupied, no goal, not
+## held in place, not one a director holds (Crowd.held_by_mission(): its reserved and those it calls busy) -- and no door rule on him
+## (Every Door, Decree's NO DOORS). Only reads (the `inside` flag is put back as it was).
+func may_rest(p: Person) -> bool:
+	if not is_instance_valid(p):
+		return false
+	var was := p.inside
+	p.inside = false
+	var ok := NightRules.eligible(p, [], null)
+	p.inside = was
+	return ok and not _crowd.held_by_mission(p) and _crowd.doors() == &"" and not _crowd.in_law(p, LawZone.NO_DOORS)
+
+
+## The first look at `p` after it arrived home for a stay: the stay's roll, once. In when it says so, the house stands sound and no
+## danger is near it.
+func _arrived(p: Person) -> void:
+	if p.last_place != Place.HOME or p.has_goal():
+		return
+	var id := p.get_instance_id()
+	var n := int(_stays.get(id, 0))
+	if n <= int(_rolled.get(id, 0)):
+		return
+	_rolled[id] = n
+	var s := _crowd.houses.house_of(p)
+	if s == null or p.profile == null or p.ground_pos.distance_to(p.profile.home) > HOME_REACH:
+		return
+	if not _sound(s) or not _crowd.threats.nearby(s.center(), ShelterManager.CLEAR_REACH).is_empty():
+		return
+	if may_rest(p) and rest_roll(p, n):
+		rest_in(p, s)
+
+
+## `s` may be rested in: standing, not burning, at FLUSH_HP or more.
+func _sound(s: Structure) -> bool:
+	return is_instance_valid(s) and not s.destroyed and s.hp >= s.max_hp * ShelterManager.FLUSH_HP \
+		and (_crowd.fires == null or not _crowd.fires.is_burning(s))
+
+
+## `p` goes into its house `s` to rest: hidden and out of the field where it stands, as NightRules keeps people indoors.
+func rest_in(p: Person, s: Structure) -> void:
+	if not is_instance_valid(p) or p.inside or s == null:
+		return
+	p.rest_indoors = true
+	p.inside = true
+	p.visible = false
+	_crowd._field.remove(p)
+	_resting.append(p)
+
+
+## `p` stops resting: out through its house's door point, seen and back in the field. Nothing moves one something else already took
+## out (inside cleared elsewhere).
+func rest_out(p: Person) -> void:
+	_resting.erase(p)
+	if not is_instance_valid(p) or not p.rest_indoors:
+		return
+	p.rest_indoors = false
+	if not p.inside:
+		return
+	p.inside = false
+	p.visible = true
+	var s := _crowd.houses.house_of(p) if _crowd.houses != null else null
+	var door := _crowd.houses.door_point(s) if s != null else Vector2.INF
+	if door == Vector2.INF and p.profile != null:
+		door = p.profile.home
+	if door != Vector2.INF:
+		p.ground_pos = door
+	_crowd._field.add(p)
+
+
+## Holding everyone in `s`: every door shut (Every Door) or Decree's NO DOORS on it. Nobody comes out then but by a collapse.
+func _held_in(s: Structure) -> bool:
+	return _crowd.doors_shut() or (not _crowd.laws.is_empty() and is_instance_valid(s) and _crowd.law_at(s.center(), LawZone.NO_DOORS) != null)
+
+
+## One look at those resting (REST_HZ): the collapse rule, then the flushes (evacuation, burning or hit, fright near), then anyone no
+## longer eligible comes out as he is.
+func watch_rest() -> void:
+	var evacuating := _crowd.alarms.stage >= AlarmManager.Stage.EVACUATION
+	var trapped := {}
+	for p in _resting.duplicate():
+		if not is_instance_valid(p) or not p.is_alive() or not p.rest_indoors:
+			_resting.erase(p)
+			if is_instance_valid(p):
+				p.rest_indoors = false
+			continue
+		var s := _crowd.houses.house_of(p) if _crowd.houses != null else null
+		if s == null or not is_instance_valid(s):
+			rest_out(p)
+			continue
+		if s.destroyed:
+			_collapse(p, s, trapped)
+			continue
+		if _held_in(s):
+			continue
+		if evacuating:
+			rest_out(p)
+			p.mind = Person.Mind.CALM
+			p.flee()
+			continue
+		if not _sound(s):
+			rest_out(p)
+			p.panic(s.center(), s.footprint.size.length() * 0.5)
+			continue
+		var near := _crowd.threats.nearby(s.center(), ShelterManager.CLEAR_REACH)
+		if not near.is_empty():
+			rest_out(p)
+			var th: Dictionary = near[0]
+			p.panic(th.at, float(th.radius), th.kind)
+			continue
+		if not may_rest(p):
+			rest_out(p)
+	for s in trapped:
+		_crowd.rescue.trap(trapped[s], s)
+
+
+## `p` was resting in `s` when it fell (HouseLife.REST_COLLAPSE_KILLS): trapped under the rubble for the rescue squads at the share a
+## shelter's are (gathered in `trapped`, Structure -> people), else killed, each by his own roll as ShelterManager rolls. With the rule
+## off, out running.
+func _collapse(p: Person, s: Structure, trapped: Dictionary) -> void:
+	if not HouseLife.REST_COLLAPSE_KILLS:
+		rest_out(p)
+		p.panic(s.center(), s.footprint.size.length() * 0.5)
+		return
+	if _crowd.rescue != null and p.rng.randf() < RescueManager.TRAPPED_SHARE:
+		_resting.erase(p)
+		p.rest_indoors = false  # trapped, not inside (HouseRegistry counts them as dust)
+		var list: Array = trapped.get(s, [])
+		list.append(p)
+		trapped[s] = list
+		return
+	rest_out(p)
+	p.ground_pos = s.center()
+	_crowd._field.kill(p, &"collapse", s.center())

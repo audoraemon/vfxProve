@@ -75,7 +75,7 @@ func _act(_rules: Rules) -> Status:
 
 ## "Show yourself to my family (+10) 1 / 3".
 func hud_text(_rules: Rules) -> String:
-	return "%s (+%d) %d / %d" % [def.text, reward, shown.size(), COUNT]
+	return "%s%s (+%d) %d / %d" % [def.text, trait_tag(), reward, shown.size(), COUNT]
 
 
 func _target_tags() -> Array[MapTag]:

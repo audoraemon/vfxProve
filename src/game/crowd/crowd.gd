@@ -243,6 +243,9 @@ var marshals: MarshalManager
 var escorts: EscortManager
 ## The rescue squads and the people trapped under collapsed shelters (v0.07); made by spawn().
 var rescue: RescueManager
+## House Life: who lives where and who is inside each dwelling and shelter (HouseRegistry). Set by Town.attach_houses() at the end
+## of spawn() in the DAY and NIGHT looks while HouseLife.on; null in CURRENT, with HouseLife off, and after clear().
+var houses: HouseRegistry
 ## The seed setup() was given, for managers that must not draw from the crowd's own rng (which would move everyone).
 var _seed := 0
 ## Draw the town's responses: over the world (the bell's climb, the clergy's halos) and on the ground (the rite's
@@ -575,6 +578,9 @@ func spawn(citizen_count := -1, soldier_count := -1) -> void:
 		animals = AnimalPack.new().setup(self, _grid, _parent, _seed)
 		_parent.add_child(animals)
 		animals.spawn()
+	# House Life (DAY and NIGHT only): who lives where, read once everyone is here; it draws no number.
+	if is_instance_valid(_town):
+		_town.attach_houses(self)
 
 
 ## The town's children (Children): Children.count_for() the grown citizens spawned, each in a family that has grown-ups
@@ -2826,6 +2832,7 @@ func clear() -> void:
 	piles.free_layer()
 	guard_jobs.clear()
 	clear_mission_hooks()
+	houses = null  # the town's registry outlives no crowd (Town.attach_houses() makes a fresh one on the next spawn())
 	if shelters != null:
 		shelters.clear()
 	_households.clear()

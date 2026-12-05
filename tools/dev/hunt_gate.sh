@@ -20,13 +20,14 @@
 #   --except=<type>,... with --judge: those types print `excepted` and do not count (Decree on Hunts 2-4 is a reported gap, MS §9 open issue 1,
 #                     ruling C9: the controller judges those three Hunts with --except=decree; never tuned around). Only `decree`, and only on
 #                     Hunts 2-4, is accepted; anything else is refused (exit 2)
+#   --from-refs=FILE  with --type: passed to gate.sh, which reads the runs from refs_check.sh's per-row lines and runs nothing (CI)
 #   --jobs=N          passed to gate.sh (its default is 6 runs at once; 3 here, or 2 while another session runs Godot)
 # A call with neither --type nor --judge is refused (exit 2): there is no 21-run call. Exit 1 on FAIL.
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
 HUNTS="hide_faithful silence_witness expel_inquisitor break_hunt face_halcyon"
 TYPES="ruin death veil passage decree dominion"
-ONLY=""; TYPE=""; WITHNONE=0; SAVE=""; JUDGE=""; EXCEPT=""; JOBS=""
+ONLY=""; TYPE=""; WITHNONE=0; SAVE=""; JUDGE=""; EXCEPT=""; JOBS=""; FROM=""
 for a in "$@"; do case "$a" in
   --only=*) ONLY="${a#--only=}";;
   --type=*) TYPE="${a#--type=}";;
@@ -35,6 +36,7 @@ for a in "$@"; do case "$a" in
   --judge=*) JUDGE="${a#--judge=}";;
   --except=*) EXCEPT="${a#--except=}";;
   --jobs=*) JOBS="${a#--jobs=}";;
+  --from-refs=*) FROM="${a#--from-refs=}";;
   *) echo "hunt_gate.sh: unknown option $a" >&2; exit 2;;
 esac; done
 [ -n "$ONLY" ] || { echo "hunt_gate.sh: --only=<hunt> is required (one of: $HUNTS)" >&2; exit 2; }
@@ -67,6 +69,7 @@ if [ -n "$TYPE" ]; then
   args=("$ONLY" "--god=$TYPE:$TIER" "--extra=--dev-tree")
   [ "$WITHNONE" = 1 ] && args+=("--with-none")
   [ -n "$JOBS" ] && args+=("--jobs=$JOBS")
+  [ -n "$FROM" ] && args+=("--from-refs=$FROM")
   OUT=$(mktemp)
   trap 'rm -f "$OUT"' EXIT
   bash "$HERE/gate.sh" "${args[@]}" > "$OUT"

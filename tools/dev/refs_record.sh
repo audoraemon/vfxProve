@@ -14,7 +14,8 @@ T=$(mktemp -d)
 tr -d '\r' < "$IN" | grep -E '^[A-Za-z0-9_]+: ' | awk -v re="$ONLY" '
   { name = $1; sub(/:$/, "", name); if (re != "" && name !~ re) next
     won = ""; reason = ""; mis = 0
-    for (i = 2; i <= NF; i++) { if ($i ~ /^won=/) won = $i; else if ($i ~ /^reason=/) reason = $i; else if ($i ~ /^MISMATCH\(/) mis = 1 }
+    # stop at FLIP(was won=... reason=...): those are the OLD outcome, and taking them wrote the old one back with a ")"
+    for (i = 2; i <= NF; i++) { if ($i ~ /^FLIP\(/) break; if ($i ~ /^won=/) won = $i; else if ($i ~ /^reason=/) reason = $i; else if ($i ~ /^MISMATCH\(/) mis = 1 }
     out = (won != "" ? won " " reason : "")
     printf "%s\t%s\t%s\t%s\n", name, $2, out, mis }' > "$T/seen"
 n=0

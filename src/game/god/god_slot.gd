@@ -80,6 +80,14 @@ var last_mission := ""
 var before_hunt := ""
 ## The mission whose clock has started and not yet ended, or "" (Ruling P9: no escape by quitting).
 var in_night := ""
+## The mission rotation's shuffle bag (the user, 2026-12-04: "experience all missions first"): the tier the bag is for, 0 for none yet. A bag
+## for another tier than the god's reads as a fresh one for the god's tier (bag_left()), so a tier change starts that tier's bag with no
+## other step; a tier is never left for a lower one, so one bag is enough. An old file has no key and reads 0: a fresh bag.
+var bag_tier := 0
+## The bag's round for `bag_tier`, from 0: each round is every mission of the tier once, in an order of its own (bag_order()).
+var bag_round := 0
+## The missions of `bag_tier` played in this round, in the order played; the round ends (and the next starts) when it holds them all.
+var bag_played := PackedStringArray()
 ## Stolen gifts won by Awaken rites (P3-P4); ids as strings.
 var gifts := PackedStringArray()
 ## Per-mission bests for this god: mission id -> {"cleared": bool, "fastest": float, "most_wishes": int}.
@@ -98,6 +106,50 @@ var opened := PackedStringArray(["aldermere"])
 var last_town := "aldermere"
 ## The file's format version.
 var version := VERSION
+
+
+## The order of round `p_round` of tier `p_tier`'s shuffle bag: every mission of the tier once, shuffled (Fisher-Yates) by a generator of its own
+## seeded with the god's seed, the tier and the round, so it is stable across a quit and a return and two gods do not share it.
+func bag_order(p_tier: int, p_round: int) -> PackedStringArray:
+	var out := TierBook.missions(p_tier)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([seed, p_tier, p_round, "bag"])
+	for i in range(out.size() - 1, 0, -1):
+		var j := rng.randi_range(0, i)
+		var swap := out[i]
+		out[i] = out[j]
+		out[j] = swap
+	return out
+
+
+## The missions still in the god's bag this round, in the round's order (the user, 2026-12-04): the unplayed part of bag_order(). A bag kept
+## for another tier (or none yet) reads as a fresh round 0 of the god's tier, with nothing played. Changes nothing.
+func bag_left() -> PackedStringArray:
+	var fresh := bag_tier != tier
+	var out := PackedStringArray()
+	for id in bag_order(tier, 0 if fresh else bag_round):
+		if fresh or not bag_played.has(id):
+			out.append(id)
+	return out
+
+
+## Takes mission `id` out of the bag once its night counted (GodNight.bank() and forfeit(), where `last_mission` is set; never on a draw):
+## a mission of another tier, a Hunt, a rite, or one already played this round leaves the bag alone. A bag of another tier is started fresh
+## for the god's tier first. When the round holds every mission, the next round starts, empty.
+func bag_mark(id: String) -> void:
+	var tier_ids := TierBook.missions(tier)
+	if not tier_ids.has(id):
+		return
+	if bag_tier != tier:
+		bag_tier = tier
+		bag_round = 0
+		bag_played = PackedStringArray()
+	if bag_played.has(id):
+		return
+	bag_played.append(id)
+	if bag_played.size() >= tier_ids.size():
+		bag_round += 1
+		bag_played = PackedStringArray()
 
 
 ## The file for slot `n` (1-3) under `base`.
@@ -162,6 +214,16 @@ static func read(file: String) -> GodSlot:
 	s.last_mission = last if TierBook.known(last) or HuntBook.has(last) else ""  # god P5 (MS §1, R4): the last night may have been a Hunt
 	var before := _string(cfg.get_value(SECTION, "before_hunt", ""))
 	s.before_hunt = before if TierBook.known(before) else ""
+	s.bag_tier = clampi(_int(cfg.get_value(SECTION, "bag_tier", 0)), 0, TierBook.NAMES.size())
+	s.bag_round = maxi(_int(cfg.get_value(SECTION, "bag_round", 0)), 0)
+	if s.bag_tier > 0:
+		var tier_ids := TierBook.missions(s.bag_tier)
+		for id in _strings(cfg.get_value(SECTION, "bag_played", PackedStringArray())):
+			if tier_ids.has(id) and not s.bag_played.has(id):
+				s.bag_played.append(id)
+		if s.bag_played.size() >= tier_ids.size():  # a hand-edited full round: the next one
+			s.bag_played = PackedStringArray()
+			s.bag_round += 1
 	var open := _string(cfg.get_value(SECTION, "in_night", ""))
 	s.in_night = open if TierBook.known(open) or RiteBook.has(open) or HuntBook.has(open) else ""  # god P3, pre-flight B1: a closed game mid-rite is a lost rite; god P5 (R4): and mid-Hunt a lost Hunt
 	s.gifts = _strings(cfg.get_value(SECTION, "gifts", PackedStringArray()))
@@ -225,6 +287,9 @@ func write(file: String) -> Error:
 	cfg.set_value(SECTION, "last_mission", last_mission)
 	cfg.set_value(SECTION, "before_hunt", before_hunt)
 	cfg.set_value(SECTION, "in_night", in_night)
+	cfg.set_value(SECTION, "bag_tier", bag_tier)
+	cfg.set_value(SECTION, "bag_round", bag_round)
+	cfg.set_value(SECTION, "bag_played", bag_played)
 	cfg.set_value(SECTION, "gifts", gifts)
 	cfg.set_value(SECTION, "bests", bests)
 	cfg.set_value(SECTION, "carried", carried)

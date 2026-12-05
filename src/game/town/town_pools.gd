@@ -310,6 +310,14 @@ func pool_count() -> int:
 	return _pools.size()
 
 
+## The index of `s`'s window pool, or -1 when it has none.
+func pool_of(s: Structure) -> int:
+	for p in _pools:
+		if p.structure == s:
+			return p.i
+	return -1
+
+
 ## Whether pool i is lit (its building stands, its lamp is up).
 func pool_visible(i: int) -> bool:
 	return _on[i] == 1
@@ -410,9 +418,14 @@ static func dim_factor(g: Vector2) -> float:
 
 
 ## The live strength of pool p now: its flicker (none today) under the dims (dim_factor() at its ground point), on every
-## path (Pre-flight F7: the flicker's early return too).
+## path (Pre-flight F7: the flicker's early return too). A window pool of a house HouseLife shows (house_lit set, DAY and NIGHT
+## only) takes its share of windows lit (HouseLife.pool_share(): 0 when nobody is in); house_lit -1 (CURRENT, HouseLife off, a
+## building it leaves alone) keeps the full strength, as before.
 func _strength(p: Dictionary) -> float:
 	var base: float = p.alpha
+	var s = p.structure
+	if s != null and is_instance_valid(s) and (s as Structure).house_lit >= 0:
+		base *= HouseLife.pool_share(s)
 	if not _dims.is_empty():
 		base *= dim_factor(p.g)
 	if POOL_FLICKER <= 0.0:

@@ -32,6 +32,16 @@ const CHIMNEY_UP := 6.0
 ## The share of cottages roofed in red tile instead of slate, as in the Scale reference's town.
 const TILE_SHARE := 0.3
 
+## House Life (spec section 6): each window drawn has a slot, the ground floor first (a cottage's one floor, then its
+## gable window; a two-storey house's ground floor, then its upper floor, then the gable window). In the DAY and NIGHT
+## looks HouseLife sets Structure.house_lit and the windows of the slots below it are lit; at -1 (CURRENT) the random
+## pattern stands. The houses drawn so far, Structure -> the house_lit they were drawn with: sync_all() drops a house's
+## drawn art (Structure._art_cache) when its house_lit changes, so it is drawn again.
+static var _drawn := {}
+## drawn_windows(): while set, every window drawn is logged here as [n, slot, lit, sill].
+static var _log: Array = []
+static var _logging := false
+
 
 static func plan(s: Structure) -> Dictionary:
 	var sd := s.rng.seed
@@ -78,6 +88,8 @@ static func draw(s: Structure) -> void:
 	if p.smithy:
 		_smithy(s)
 		return
+	if TownLook.active != Town.Look.CURRENT:
+		_drawn[s] = s.house_lit
 	var barn: bool = p.barn
 	var tavern: bool = p.tavern
 	var h := s.height
@@ -131,13 +143,15 @@ static func draw(s: Structure) -> void:
 		ArtKit.face_line(s, face, 0.0, 0.0, 1.0, 0.0, ArtKit.ink(0.75))
 
 	var door_c := {ArtKit.RIGHT: ArtKit.DOOR[0], ArtKit.LEFT: ArtKit.DOOR[1]}
+	# The windows drawn so far: the gable window's slot comes after them.
+	var drawn := 0
 	if tavern:
-		_tavern_front(s, h, eave_face, gable_face, timber_c, door_c)
+		drawn = _tavern_front(s, h, eave_face, gable_face, timber_c, door_c)
 	elif p.townhouse:
-		_storey_windows(s, h, eave_face, gable_face, timber_c)
+		drawn = _storey_windows(s, h, eave_face, gable_face, timber_c)
 		_draw_door(s, eave_face, 0.5, 6.0, roundf(h * 0.4), door_c[eave_face], timber_c[eave_face], false)
 	else:
-		_draw_openings(s, p, h, eave_face, gable_face, timber_c, door_c, barn)
+		drawn = _draw_openings(s, p, h, eave_face, gable_face, timber_c, door_c, barn)
 
 	# Roof: back slope, then the gable in front of it; the front slope comes over both in the next layer.
 	var pal: Array = ArtKit.RED_TILE if barn or tavern or p.tile else ArtKit.SLATE
@@ -176,7 +190,7 @@ static func draw(s: Structure) -> void:
 		ArtKit.face_line(s, gable_face, 0.5, knee, 0.22, h + 1.0, ArtKit.ink(0.75))
 		ArtKit.face_line(s, gable_face, 0.5, knee, 0.78, h + 1.0, ArtKit.ink(0.75))
 		if p.gable_window:
-			ArtKit.window(s, gable_face, 0.33, h + 3.0, 2.0, 3.0, _window_lit(s, 7), gt)
+			ArtKit.window(s, gable_face, 0.33, h + 3.0, 2.0, 3.0, _window_lit(s, 7, drawn, h + 3.0), gt, _day_k(s))
 	ArtKit.flush(s)
 
 	# Front slope: tiles, a lit band under the ridge and a dark one above the eave, seams and streaks.
@@ -240,8 +254,9 @@ static func chimney_top(s: Structure) -> Vector2:
 	return s._gp(_g(ax, a, bm), s.height + float(p.rise) + CHIMNEY_UP)
 
 
+## A cottage's (or a barn's) door and windows; returns the number of windows drawn (one floor: window n is slot n).
 static func _draw_openings(s: Structure, p: Dictionary, h: float, eave_face: int, gable_face: int,
-		timber_c: Dictionary, door_c: Dictionary, barn: bool) -> void:
+		timber_c: Dictionary, door_c: Dictionary, barn: bool) -> int:
 	var door_face: int = p.door_face
 	var door_u: float = p.door_u
 	var big := h >= 22.0
@@ -250,27 +265,36 @@ static func _draw_openings(s: Structure, p: Dictionary, h: float, eave_face: int
 	var sill := minf(roundf(h * 0.36), h - DROP - BOARD - 3.0 - tall)
 	var n := 0
 	for face in [eave_face, gable_face]:
-		var px := ArtKit.face_px(s, face)
-		var spots: Array[float] = []
 		if face == door_face:
 			var dw := 8.0 if barn else 5.0
 			_draw_door(s, face, door_u, dw, minf(roundf(h * (0.62 if barn else 0.55)), h - DROP - BOARD - 2.0),
 				door_c[face], timber_c[face], barn)
 			if p.steps and not barn:
 				_steps(s, face, door_u)
-			var side := 0.3 if px > 34.0 else 0.26
-			for u in [door_u - side, door_u + side]:
-				if u > 0.16 and u < 0.84:
-					spots.append(u)
-		elif face == eave_face and px > 34.0:
-			spots.append_array([0.27, 0.73])
-		else:
-			spots.append(0.5)
-		if barn:
-			spots = spots.slice(0, 1)
-		for u in spots:
-			ArtKit.window(s, face, u, sill, w, tall, _window_lit(s, n), timber_c[face])
+		for u in _opening_spots(s, p, face, eave_face, barn):
+			ArtKit.window(s, face, u, sill, w, tall, _window_lit(s, n, n, sill), timber_c[face], _day_k(s))
 			n += 1
+	return n
+
+
+## Where a cottage's windows stand along `face` (0-1): beside the door, two on a long eave wall, else one in the middle;
+## a barn keeps one per wall.
+static func _opening_spots(s: Structure, p: Dictionary, face: int, eave_face: int, barn: bool) -> Array[float]:
+	var px := ArtKit.face_px(s, face)
+	var spots: Array[float] = []
+	if face == int(p.door_face):
+		var door_u: float = p.door_u
+		var side := 0.3 if px > 34.0 else 0.26
+		for u in [door_u - side, door_u + side]:
+			if u > 0.16 and u < 0.84:
+				spots.append(u)
+	elif face == eave_face and px > 34.0:
+		spots.append_array([0.27, 0.73])
+	else:
+		spots.append(0.5)
+	if barn:
+		spots = spots.slice(0, 1)
+	return spots
 
 
 static func _draw_door(s: Structure, face: int, u: float, w: float, tall: float, wood: Color, timber: Color,
@@ -358,7 +382,29 @@ static func _steps(s: Structure, face: int, u: float) -> void:
 
 ## Windows on both floors of a two-storey house (the tavern, a townhouse): four bays along the front, two on the
 ## gable, leaving the middle of the ground floor's front for the door.
-static func _storey_windows(s: Structure, h: float, eave_face: int, gable_face: int, timber_c: Dictionary) -> void:
+## Returns the number of windows drawn. Slots: the ground floor's first, then the upper floor's, each in drawing order.
+static func _storey_windows(s: Structure, h: float, eave_face: int, gable_face: int, timber_c: Dictionary) -> int:
+	var spots := _storey_spots(h, eave_face, gable_face)
+	var ground := 0
+	for w: Array in spots:
+		if w[2] < h * 0.5:
+			ground += 1
+	var low := 0
+	var high := 0
+	for w: Array in spots:
+		var slot := low if w[2] < h * 0.5 else ground + high
+		if w[2] < h * 0.5:
+			low += 1
+		else:
+			high += 1
+		ArtKit.window(s, w[0], w[1], w[2], 4.0, 5.0, _window_lit(s, w[3], slot, w[2]), timber_c[w[0]], _day_k(s))
+	return spots.size()
+
+
+## A two-storey house's windows in drawing order, as [face, u, sill, n]: four bays along the front, two on the gable, on
+## both floors, leaving the middle of the ground floor's front for the door.
+static func _storey_spots(h: float, eave_face: int, gable_face: int) -> Array:
+	var out := []
 	var n := 0
 	for face in [eave_face, gable_face]:
 		var spots: Array = [0.12, 0.38, 0.62, 0.88] if face == eave_face else [0.3, 0.7]
@@ -366,14 +412,15 @@ static func _storey_windows(s: Structure, h: float, eave_face: int, gable_face: 
 			for u: float in spots:
 				if face == eave_face and sill < h * 0.5 and absf(u - 0.5) < 0.2:
 					continue
-				ArtKit.window(s, face, u, sill, 4.0, 5.0, _window_lit(s, n), timber_c[face])
+				out.append([face, u, sill, n])
 				n += 1
+	return out
 
 
 ## The tavern's front: windows on both floors, a door under an awning, and a hanging sign with a blue banner.
 static func _tavern_front(s: Structure, h: float, eave_face: int, gable_face: int, timber_c: Dictionary,
-		door_c: Dictionary) -> void:
-	_storey_windows(s, h, eave_face, gable_face, timber_c)
+		door_c: Dictionary) -> int:
+	var drawn := _storey_windows(s, h, eave_face, gable_face, timber_c)
 	var dh := roundf(h * 0.4)
 	_draw_door(s, eave_face, 0.5, 7.0, dh, door_c[eave_face], timber_c[eave_face], false)
 	# Awning: a slanted red board over the door, reaching out from the wall.
@@ -405,6 +452,7 @@ static func _tavern_front(s: Structure, h: float, eave_face: int, gable_face: in
 	ArtKit.poly(PackedVector2Array([sg + Vector2(0, 9), sg + Vector2(7, 9), sg + Vector2(3.5, 11)]), ArtKit.BANNER[0], code)
 	ArtKit.poly(PackedVector2Array([sg + Vector2(2, 3), sg + Vector2(5, 3), sg + Vector2(5, 7), sg + Vector2(2, 7)]),
 		Structure.COL_GOLD, code)
+	return drawn
 
 
 # --- Blacksmith ------------------------------------------------------------------
@@ -522,11 +570,72 @@ static func _roof_h(ax: bool, g: Vector2, bm: float, half: float, top: float, ri
 	return top - (rise + DROP) * absf(b - bm) / (half + OVERHANG)
 
 
-## Window n's light: the house's own window flags when it has them (damage puts them out), else a hashed guess.
-static func _window_lit(s: Structure, n: int) -> bool:
+## Window n's light: in the DAY and NIGHT looks (house_lit set by HouseLife) whether its slot is one of the house_lit
+## lowest; else (CURRENT) random_lit(). `sill` is only logged (drawn_windows()).
+static func _window_lit(s: Structure, n: int, slot: int, sill: float) -> bool:
+	var lit := slot < s.house_lit if s.house_lit >= 0 else random_lit(s, n)
+	if _logging:
+		_log.append([n, slot, lit, sill])
+	return lit
+
+
+## A lit window's glow strength: HouseLife.DAY_WINDOW in the DAY look (house_day), else full.
+static func _day_k(s: Structure) -> float:
+	return HouseLife.DAY_WINDOW if s.house_day else 1.0
+
+
+## Window n's light as today: the house's own window flags when it has them (damage puts them out), else a hashed guess.
+static func random_lit(s: Structure, n: int) -> bool:
 	if s._windows.is_empty():
 		return ArtKit.hash01(s.rng.seed, 60 + n) < 0.65
 	return s._windows[n % s._windows.size()][3]
+
+
+## The number of windows draw() gives house `s` (its window slots), without drawing: 0 for a structure HouseArt draws no
+## such windows for (not a house, a mill, a workshop, a smithy).
+static func window_slots(s: Structure) -> int:
+	var p := s.art
+	if s.kind != Structure.Kind.HOUSE or not p.has("smithy") or p.smithy \
+			or s.art_tag in [&"windmill", &"workshop", &"carpenter"]:
+		return 0
+	var ax: bool = p.along_x
+	var eave_face := ArtKit.LEFT if ax else ArtKit.RIGHT
+	var gable_face := ArtKit.RIGHT if ax else ArtKit.LEFT
+	var n := 0
+	if p.tavern or p.townhouse:
+		n = _storey_spots(s.max_height, eave_face, gable_face).size()
+	else:
+		for face in [eave_face, gable_face]:
+			n += _opening_spots(s, p, face, eave_face, p.barn).size()
+	if p.gable_window and not p.barn:
+		n += 1
+	return n
+
+
+## Tests: `on` starts logging every window draw() gives a house, as [n, slot, lit, sill px] in drawing order; off stops and
+## returns the log.
+static func log_windows(on: bool) -> Array:
+	_logging = on
+	if on:
+		_log = []
+		return []
+	var out := _log
+	_log = []
+	return out
+
+
+## Drops the drawn art of every house whose house_lit changed since it was drawn, so it is drawn again with its new
+## windows (SpriteView.sync_houses(), every frame in the DAY and NIGHT looks). Freed houses leave the list.
+static func sync_all() -> void:
+	for s in _drawn.keys():
+		if not is_instance_valid(s):
+			_drawn.erase(s)
+			continue
+		var h := s as Structure
+		if h.house_lit != int(_drawn[s]):
+			_drawn[s] = h.house_lit
+			h._art_cache = []
+			h.queue_redraw()
 
 
 ## Ground point from the house's own frame (a along the ridge, b across it).

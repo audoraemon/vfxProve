@@ -208,7 +208,7 @@ func check(rules: Rules) -> Status:
 
 func hud_text(_rules: Rules) -> String:
 	var clock := " %s" % UiTheme.clock(seconds_left) if engaged and status == Status.PENDING else ""
-	return "%s (+%d)%s" % [def.text, reward, clock]
+	return "%s%s (+%d)%s" % [def.text, trait_tag(), reward, clock]
 
 
 func _target_tags() -> Array[MapTag]:

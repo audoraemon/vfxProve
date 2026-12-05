@@ -347,6 +347,9 @@ var inside := false
 ## routine, so it stays CALM with no goal. Never use a plain `inside` guard for that: rubble and ferry people are inside too, and CURRENT
 ## must not change.
 var night_indoors := false
+## Resting indoors at home for a routine stay (House Life spec 3a; RoutineManager sets it in DAY and NIGHT while
+## HouseLife.rest_indoors): hidden and `inside` like night_indoors, but never night_indoors itself. HouseRegistry counts it.
+var rest_indoors := false
 ## Kept at home by a Curfew (Civilization Traits §5.2; curfew()): indoors as NightRules keeps people, but reachable -- CurfewTrait lets him
 ## out of his door when his house catches fire or the evacuation calls (end_curfew()), and kills him there when it falls. NightRules' own
 ## people never have it.

@@ -19,6 +19,24 @@ const STARS := [
 const QUIET_R := QuietRings.QUIET_R
 const QUIET_MARGIN := QuietRings.QUIET_MARGIN
 
+## Night-to-night variety in Aldermere (T1-R14, W-R17..W-R21), drawn once from NightVariety.of(crowd, "warning") in this order: the set-off schedule, the
+## Main Gate's post, the Side Gate's post, where the bellkeeper starts. The postern's post never moves (its watchman holds the key: KEY_REACH of the postern).
+## Every choice is vetted fair (tests/test_warning_variety.gd measures and prints it): the schedules keep the far-to-near order and the 20 s spacing; every
+## post is walkable, inside the walls, its quiet ring clear of every other post's; with every keeper start, each run (post to keeper, the grid's road) stays
+## within RUN_BAND of the default night's, and the broken bell still buys WarningDirector.BROKEN_GAIN from every post (so the Main Gate's post only moves
+## east: west of the gate the Temple is too near); each keeper start is within KEEPER_NEAR of the tower's foot. A town whose overrides set its own star_falls
+## (the Capital) draws nothing. Index 0 of each list is the default night.
+const SCHEDULES := [[20.0, 40.0, 60.0], [16.0, 36.0, 56.0], [24.0, 44.0, 64.0]]
+const MAIN_POSTS := [Vector2(2.7, 14.5), Vector2(4.0, 14.0), Vector2(5.0, 13.5)]
+const SIDE_POSTS := [Vector2(14.5, 9.0), Vector2(14.0, 7.0), Vector2(14.0, 11.0)]
+const KEEPER_STARTS := [Vector2(6.1, 1.3), Vector2(4.5, 1.0), Vector2(4.5, -1.0)]
+const KEEPER_NAMES := ["the bell tower's foot", "the market lane", "the Temple side"]
+## The vetting's bounds (the tests): each run within this share of the default night's, each keeper start this near the tower's foot.
+const RUN_BAND := 0.15
+const KEEPER_NEAR := 3.5
+## A test sets the night's stream (NightVariety.fixed()); null draws from the crowd's night seed.
+static var variety: NightVariety = null
+
 ## The mission second the one star falls over the town (first guess): each watchman looks up at it (STARE), then keeps his post.
 const OMEN_AT := 1.0
 
@@ -27,6 +45,17 @@ const OMEN_AT := 1.0
 ## The names a town's overrides may set (Overrides): the var above, which setup reads and never assigns.
 const TOWN_VARS := ["star_falls"]
 var star_falls: Array = STARS
+## Aldermere's own schedule, kept to tell a town's own (its overrides replace star_falls) from the board's, which varies (_draw_layout()).
+var _plain_falls: Array = STARS
+
+## The night's drawn layout (indices into SCHEDULES, MAIN_POSTS, SIDE_POSTS, KEEPER_STARTS; [] where nothing was drawn, as in the Capital), where the
+## bellkeeper starts (Vector2.INF: where the town left him) and its name.
+var layout: Array = []
+var keeper_start := Vector2.INF
+var keeper_start_name := ""
+## The layout has been drawn (once a night: before the wishes, else at setup); the bellkeeper this director holds at his start (a Variant: he may be freed).
+var _drawn := false
+var _keeper_held: Variant = null
 
 ## The three warnings, in the order they set off; each is set up on the first step (its `rules` is null until then).
 var stars: Array[WarningDirector] = []
@@ -51,6 +80,7 @@ var _turned: Dictionary:
 
 
 func _begin() -> void:
+	_draw_layout(crowd)
 	for i in star_falls.size():
 		var s: Array = star_falls[i]
 		var w := WarningDirector.new()
@@ -69,12 +99,75 @@ func _begin() -> void:
 		stars.append(w)
 
 
+## Before the wishes are heard (Descent.reserve()): the night's layout, so wish_keepout() reads the drawn posts.
+func before_wishes(c: Crowd) -> void:
+	_draw_layout(c)
+
+
+## The night's layout (T1-R14): one stream, four draws in a fixed order, once a night; nothing where the town set its own stars.
+func _draw_layout(c: Crowd) -> void:
+	if _drawn:
+		return
+	_drawn = true
+	if star_falls != _plain_falls:
+		return  # (a town's own posts and times, as the Capital's)
+	var v := _variety(c)
+	var sch := int(v.pick([0, 1, 2]))
+	var m := int(v.pick([0, 1, 2]))
+	var sd := int(v.pick([0, 1, 2]))
+	var k := int(v.pick([0, 1, 2]))
+	layout = [sch, m, sd, k]
+	var times: Array = SCHEDULES[sch]
+	var plain := _plain_falls
+	star_falls = [
+		[times[0], plain[0][1], plain[0][2]],  # (the postern's post never moves)
+		[times[1], MAIN_POSTS[m], plain[1][2]],
+		[times[2], SIDE_POSTS[sd], plain[2][2]],
+	]
+	keeper_start = KEEPER_STARTS[k]
+	keeper_start_name = KEEPER_NAMES[k]
+
+
+## The night's variety stream: a test's `variety`, a dev run's `--warning-variety=a,b,c,d` (forced picks; default off, never on a player's command line),
+## else the crowd's night seed.
+func _variety(c: Crowd) -> NightVariety:
+	if variety != null:
+		return variety
+	var seed_value: int = c._seed if c != null else 0
+	for arg: String in OS.get_cmdline_user_args():
+		if arg.begins_with("--warning-variety="):
+			var picks: Array = []
+			for x in arg.trim_prefix("--warning-variety=").split(","):
+				picks.append(int(x))
+			return NightVariety.fixed(picks, seed_value, "warning")
+	return NightVariety.of(c, "warning")
+
+
+## The bellkeeper is put at the drawn start before the first frame's walk and held there (as a watchman at his post) until the bell sends him; the
+## rope's foot stays the tower's. Nothing when nothing was drawn, or with no keeper standing out of doors.
+func _place_keeper() -> void:
+	var bell := crowd.bell
+	if keeper_start == Vector2.INF or bell == null or not _alive(bell.keeper) or bell.keeper.inside:
+		return
+	var k: Person = bell.keeper
+	var at := _walkable(keeper_start)
+	k.ground_pos = at
+	k.anchor = at
+	k._goal = Vector2.INF
+	k._path = PackedVector2Array()
+	k._target = at
+	k.last_place = RoutineManager.Place.WORK
+	k.stay_left = NightRules.HOLD_STAY
+	_keeper_held = k
+
+
 ## Sets the warnings up on the first step, in STARS order, each leaving the others' people alone; then the one omen at OMEN_AT and each set-off at its time
 ## (mission seconds), for each watchman still at his post.
 func step(delta: float) -> void:
 	_clock += mission_delta(delta)
 	if not _set_up:
 		_set_up = true
+		_place_keeper()
 		for w in stars:
 			if not w.warning_dead:
 				w.reserved = _reserved_for(w)
@@ -324,7 +417,10 @@ func tour() -> Array:
 		out.append([_walkable(s[1]), "%s's watchman. He sets off for the bellkeeper at %s." % [String(s[2]).capitalize(), UiTheme.clock(float(s[0]))]])
 	var bell := crowd.bell
 	if bell != null and _alive(bell.keeper):
-		out.append([bell.keeper.ground_pos, "The bellkeeper. Warned, he rings the bell: the Lantern turns, and he runs for the Temple."])
+		# (W-R22) a drawn start is named, and the camera rests where he will stand (the tour may run before the first step places him)
+		var at := bell.keeper.ground_pos if keeper_start == Vector2.INF else _walkable(keeper_start)
+		var where := "" if keeper_start_name == "" else ", at %s" % keeper_start_name
+		out.append([at, "The bellkeeper%s. Warned, he rings the bell: the Lantern turns, and he runs for the Temple." % where])
 	out.append([lantern_door(), "The Temple. A warning that reaches it loses the night."])
 	return out
 
@@ -387,6 +483,9 @@ func report() -> Dictionary:
 
 
 func teardown() -> void:
+	if _alive(_keeper_held):
+		(_keeper_held as Person).stay_left = 0.0  # (no 999 s stay left behind)
+	_keeper_held = null
 	_rings.teardown()
 	if crowd != null:
 		crowd.wish_keepout = [] as Array[Vector3]

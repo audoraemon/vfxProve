@@ -11,6 +11,13 @@ const CATCH_CAP := 120.0
 const WALK_DT := 1.0 / 30.0
 
 
+## A trait wish the town never gives: step 1's tests are about the traits' own work, so the trait's wish falls back and the night hears
+## the ordinary wishes it always heard (the trait wishes' own tests are test_trait_wishes').
+class NoWish extends Wish:
+	func choose(_crowd: Crowd, _town: Town, _rng: RandomNumberGenerator, _taken: Array) -> bool:
+		return false
+
+
 static func run(t) -> void:
 	await _bell(t)
 	_bell_witness(t)
@@ -44,6 +51,9 @@ static func _start(t, id: String, defs: Array[TraitDef], look := -1, god := fals
 	m.wish_seed = Descent.seed_for(0, id)
 	m.traits_mode = "none"
 	m.forced_trait_defs = defs
+	for d in defs:
+		var none: Array[WishDef] = [WishDef.make("no_wish", "", "sign", 0, NoWish).for_trait(d.id, &"devotion", "")]
+		m.forced_trait_wishes[d.id] = none
 	m.look_override = look
 	m.god_night = god
 	t.root.add_child(m)
@@ -911,7 +921,13 @@ static func _religious_town(t) -> void:
 	for tag in tr.tags():
 		labels.append(tag.label)
 	t.check(labels.size() == 3 and labels.count("PREACHER") == 3, "each is tagged PREACHER (%s)" % [labels])
-	t.check(tr.music_mood() == &"", "no mood while nobody preaches")
+	# The first preacher starts the night preaching at his first stop, so the mood plays whenever he is in view.
+	var was_view := Person.view
+	Person.view = Rect2(Vector2(100000.0, 100000.0), Vector2(10.0, 10.0))
+	t.check(tr.music_mood() == &"", "no mood while no preacher preaching is in view")
+	Person.view = Rect2()
+	t.check(tr.music_mood() == ReligiousNightTrait.MOOD, "and the rite's mood plays from 0:00, the first preacher preaching in view")
+	Person.view = was_view
 	tr.release()
 	_done(s)
 	var two := _church(0, 2)
@@ -1026,7 +1042,8 @@ static func _religious_turn(t) -> void:
 	var held_at := lay[6].anchor
 	var day := [lay[0].anchor, lay[0].last_place, lay[0].stay_left]
 	tr.on_cast("heaven", stop)
-	t.check(tr.gain == 0, "a cast before a preacher who is not preaching turns no one")
+	t.check(pr.left == ReligiousNightTrait.PREACH_STOP and pr.listeners.is_empty() and tr.gain == 0,
+		"a cast before anyone has gathered round him (he starts the night preaching at his first stop) turns no one")
 	p.ground_pos = stop
 	tr.step(null, 0.05)
 	t.check(pr.left > 0.0, "a preacher at his plaza preaches (%.1f s left)" % pr.left)

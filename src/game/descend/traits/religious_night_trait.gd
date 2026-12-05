@@ -79,6 +79,8 @@ var _listening := {}
 ## No cleric was free: the trait is not heard.
 var _none := false
 var _tick := 0.0
+## The most listeners one cast turned at one stop (ListenersWish: three make it granted).
+var most_turned := 0
 
 
 ## The preachers: for each loop in turn, the free cleric nearest its first plaza. A cleric a director or a wish holds is not free.
@@ -101,7 +103,22 @@ func setup(crowd: Crowd, _town: Town, director: MissionDirector, _rng: RandomNum
 			pr.route.loop = true
 			preachers.append(pr)
 			pr.route.start()
+			if i == 0:
+				_start_at_stop(pr)
 	_none = preachers.is_empty()
+
+
+## The first preacher begins the night at his first stop, preaching (Trait Wishes: the listeners' wish is actionable from 0:00): set down
+## there, his duty its plaza, with the whole stop before him; the crowd gathers at the first look. The others walk as ever.
+func _start_at_stop(pr: Preacher) -> void:
+	var p: Person = pr.man
+	var at := pr.route.goal()
+	p.ground_pos = at
+	p._goal = Vector2.INF
+	p._path = PackedVector2Array()
+	p.go_duty(at)
+	pr.left = PREACH_STOP
+	pr.turned = false
 
 
 ## One stop for each plaza of the town: the middle of its anchors, on walkable ground.
@@ -308,6 +325,7 @@ func on_cast(key: String, at: Vector2) -> void:
 		if n > 0:
 			pr.turned = true
 			gain += n
+			most_turned = maxi(most_turned, n)
 
 
 ## The preacher or one of his listeners stands within `sight` of `at`.
@@ -397,6 +415,27 @@ func people() -> Array[Person]:
 	for pr in preachers:
 		if pr.route.active and _alive(pr.man):
 			out.append(pr.man)
+	return out
+
+
+func heard() -> bool:
+	return not _none
+
+
+## Some preacher is still on his route: alive, not called to the rite, not sent running.
+func preaching() -> bool:
+	for pr in preachers:
+		if pr.route.active and _alive(pr.man) and not _called(pr.man as Person):
+			return true
+	return false
+
+
+## Where each preacher stands while he preaches (ListenersWish's tags).
+func gatherings() -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for pr in preachers:
+		if pr.left > 0.0 and pr.route.active and _alive(pr.man):
+			out.append((pr.man as Person).ground_pos)
 	return out
 
 

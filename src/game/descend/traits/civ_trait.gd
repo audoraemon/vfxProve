@@ -86,6 +86,20 @@ func people() -> Array[Person]:
 	return out
 
 
+## Everyone no other wish may reach (Trait Wishes): by default the trait's own people. A trait whose people are not reserved (the
+## festival's goers) says who they are.
+func claimed() -> Array:
+	var out: Array = []
+	out.append_array(people())
+	return out
+
+
+## The trait is in the night's town (Trait Wishes, ruling R11): false when it could not set itself up (a Religious Night with no
+## cleric free), and the night hears no wish of it.
+func heard() -> bool:
+	return true
+
+
 ## Whether `p`, one of this trait's people on its duty, answers the Banishing Rite's call as a calm cleric would (Civilization Traits
 ## §5.3: a preacher; the rite is never weakened by a trait). None by default.
 func answers_rite(_p: Person) -> bool:

@@ -19,6 +19,8 @@ const SCAFFOLD_LABEL := "SCAFFOLD"
 const COLOR := Color("e0b04a")
 ## How far outside the tower's footprint a worker stands.
 const STAND_OFF := 0.9
+## A worker this near his spot when the scaffold comes down goes down with it (the wish "Bring down the scaffold").
+const SCAFFOLD_FALL := 1.5
 
 var _crowd: Crowd
 var _tower: Rect2
@@ -28,6 +30,8 @@ var _spots: Array[Vector2] = []
 ## Where each worker stands (by instance id).
 var _stand := {}
 var _bell: BellNetwork
+## The profile the trait multiplied (apply_profile()): a raised profile replaces it.
+var _profile: ResponseProfile
 ## What a climb takes without the trait.
 var _base := 0.0
 ## Seconds the present climb has gone on, and whether it has been counted.
@@ -35,6 +39,10 @@ var _since := 0.0
 var _counted := false
 var _last_delta := 0.0
 var _tend_in := 0.0
+## The scaffold has come down (ScaffoldWish): the climb is the town's own again and the workers are no longer posted.
+var scaffold_down := false
+## ScaffoldWish draws the SCAFFOLD tag in wish blue, so the trait's own stays hidden.
+var hide_scaffold_tag := false
 
 
 func apply_profile(profile: ResponseProfile) -> void:
@@ -43,6 +51,7 @@ func apply_profile(profile: ResponseProfile) -> void:
 
 func setup(crowd: Crowd, _town: Town, director: MissionDirector, _rng: RandomNumberGenerator) -> void:
 	_crowd = crowd
+	_profile = crowd.profile
 	_tower = City.current().landmark(&"bell_tower")
 	_bell = crowd.bell
 	if _bell != null:
@@ -114,6 +123,8 @@ func step(_rules: Rules, delta: float) -> void:
 
 ## Keeps the workers who are alive on their spots: one back to calm walks back; the dead and the freed are dropped.
 func _tend() -> void:
+	if scaffold_down:
+		return
 	for i in range(_workers.size() - 1, -1, -1):
 		var v: Variant = _workers[i]
 		if not is_instance_valid(v) or not (v as Person).is_alive():
@@ -127,7 +138,7 @@ func _tend() -> void:
 
 ## A climb that has gone on `seconds` counts once it is BELL_LATE past the climb it would have been.
 func _check(seconds: float) -> void:
-	if not _counted and seconds >= _base + BELL_LATE:
+	if not _counted and not scaffold_down and seconds >= _base + BELL_LATE:
 		_counted = true
 		gain += 1
 
@@ -148,6 +159,39 @@ func on_sign(witness: Person, _points: Array[Vector2], _look: StringName, _heard
 		cost += 1
 
 
+## The bell tower's structure, null when the town has none.
+func tower() -> Structure:
+	if _crowd == null or _crowd._env == null:
+		return null
+	for s in _crowd._env.structures():
+		if s.art_tag == &"bell_tower":
+			return s
+	return null
+
+
+## The scaffold comes down (ScaffoldWish; a night that heard "Bring down the scaffold" only): the climb goes back to what it was, the
+## workers' far watch ends, each worker still near his spot dies in the fall. The tower stands and the bell rings as ever.
+func drop_scaffold() -> void:
+	if scaffold_down:
+		return
+	scaffold_down = true
+	hide_scaffold_tag = true
+	# Only what still carries the x3 is divided: a profile raised between acts (Crowd.raise_profile()) is a fresh, unmultiplied one.
+	if _crowd.profile != null and _crowd.profile == _profile:
+		_crowd.profile.bell_climb /= BELL_CLIMB  # BellNetwork.restore() rebuilds the climb from the profile
+	if _bell != null:
+		var floor_climb: float = _crowd.profile.bell_climb * _crowd.climb_scale if _crowd.profile != null else _base
+		_bell.climb = maxf(_bell.climb / BELL_CLIMB, floor_climb)  # (a stand-in keeper's own slowdown stays; never below the town's own)
+	for v: Variant in _workers.duplicate():
+		if not is_instance_valid(v):
+			continue
+		var p := v as Person
+		p.watch_far = false
+		p.watch_sight = 0.0
+		if p.is_alive() and p.ground_pos.distance_to(_stand.get(p.get_instance_id(), p.ground_pos)) <= SCAFFOLD_FALL:
+			_crowd._field.kill(p, &"collapse", p.ground_pos)
+
+
 func people() -> Array[Person]:
 	var out: Array[Person] = []
 	for v: Variant in _workers:
@@ -158,12 +202,11 @@ func people() -> Array[Person]:
 
 func tags() -> Array[MapTag]:
 	var out: Array[MapTag] = []
-	if _tower.size != Vector2.ZERO:
+	if _tower.size != Vector2.ZERO and not scaffold_down and not hide_scaffold_tag:
 		var top := 0.0
-		for s in _crowd._env.structures():
-			if s.art_tag == &"bell_tower":
-				top = s.height
-				break
+		var st := tower()
+		if st != null:
+			top = st.height
 		out.append(MapTag.place(_tower.get_center(), COLOR, SCAFFOLD_LABEL, top))
 	for v: Variant in _workers:
 		if is_instance_valid(v) and (v as Person).is_alive():

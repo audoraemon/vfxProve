@@ -383,3 +383,165 @@ Known small gaps, left on purpose (ruling R20). None changes a night's outcome i
 - Final review: trait people are reserved only after every trait has set up (harmless today).
 - Final review: the traits plate reappears at each Long Night act.
 - Final review: raise_profile would drop trait profile changes on a future acted Tier 3-4 night.
+
+## 10. Step 2: trait wishes
+
+Each trait now has three wishes of its own (spec `docs/superpowers/specs/2026-12-04-kak-trait-wishes-design.md`): the night hears the trait's
+first pick, and the pick falls back to the trait's next option, then to an ordinary wish, when the town cannot give it. This section is the
+audit of those fallbacks (§10.1) and every ruling the build made (§10.2).
+
+### 10.1 The fallback audit
+
+**How it was made.** `tools/dev/trait_wish_audit.gd` (`-- --out=<file.tsv> [--city=aldermere|capital] [--only=<mission>] [--seeds=1,2,3]`)
+starts, on Aldermere, a board night of each of the 15 Tier 3-5 missions (`TierBook.MISSIONS[2..4]`) for every trait the mission's tags and
+the town allow (`TraitBook`'s own filters), every wish `WishBook.trait_options()` leaves that mission, and mission seeds 1, 2 and 3 (wish
+seed `Descent.seed_for(night, id)`, nights 0 to 4, loadout heaven/tsunami/cinder/nova, the night's own look). The trait is forced, and so is its option list,
+to the one wish under test, so a wish the town cannot give shows as a fallback and not as a neighbour's pick. A row is `heard` when that
+wish is among the night's wishes. 86 mission-trait pairs, 252 mission-trait-wish options, 756 nights.
+
+**Result, night 0 (the first night of a fresh god): no first pick falls back, and no trait wish is heard nowhere.** 756 of 756 nights hear the wish that was forced; `notes` is empty on
+every one (so the unheard-trait note of R11, Religious Night with no free cleric, never fired either). Every one of the 18 trait wishes is
+heard on Aldermere on night 0 on every mission that offers it, so spec §2.1 (every trait wish grantable on Aldermere) holds with nothing to report to
+the user and nothing tuned. The fallback chain (`absent` texts, R3's shadow skip, R11's note) is therefore proven by the unit tests in
+`tests/test_trait_wishes*.gd` (`_fallback`, `_shadow`, `_unheard`, `_fallback_night`), not by a town that needs it: on Aldermere it has
+never been needed on night 0.
+
+**Result, nights 1 to 4.** A counted night redraws the ordinary wishes, which can hold people and houses a trait wish needs, so nights 1-4
+ran as their own sweep (`--nights=1,2,3,4`, three shards under heavy.sh, 2026-12-04): 3,024 nights (the 756 above on each of four nights),
+3,024 heard, 0 fallbacks. Every one of the 18 trait wishes is heard on every mission that offers it on every night 0-4. (Each shard's
+`heard_nowhere` footer lists wishes outside its own shard, a known flaw of `--shard`; the combined rows hear all 18.)
+
+**What the tags leave out (not fallbacks: the wish is never offered there).** A mission's `clashes` tags remove a trait wish before the
+pick, as the card and the night both read them:
+
+| mission | trait | offered | left out by tag |
+|---|---|---|---|
+| armoury (razes_barracks) | Curfew | window, captain | breaker |
+| armoury | Dry Wind | row, warden | blamed man (`wind_blamed`) |
+| armoury | Thunderstorm | bailiff, steward | husband (`storm_husband`) |
+| bishop, heart_of_faith (burns_temple) | Religious Night | listeners, preacher | accused (`religious_accused`) |
+| exodus (shuts_gates) | Bell Under Repair | scaffold, workers | bell metal (`bell_metal`) |
+
+The Festival and The Long Night carry no Festival Night and no Curfew (step 1's tags), so they audit four traits each; every other
+mission audits all six. Every other (mission, trait) offers all three wishes.
+
+**Curfew's counts with the real wishes heard.** Each of the 114 Curfew nights above (38 mission-wish pairs, three seeds) was measured as
+`test_civ_traits_town._curfew_day` measures it, and beside it the same night with the trait's wish neutralised (`<out>.curfew.tsv`): the
+share of the eligible lay citizens kept indoors, and the street beats' walkers against twice their own (the captain counted as part of the
+doubling, not of the beats' own men). Result: the share runs 0.481 to 0.503 against `CURFEW_INDOORS` 0.5 (the 0.02 tolerance of the town
+test), and the beats are walked by exactly twice their own on every one of the 114 nights, the same as on the wish-free night. **No heard
+Curfew wish breaks either count on any audited mission.** That holds on night 0. On nights 1-4 (456 Curfew nights) the beats are walked by exactly twice their own on every
+night, but the indoor share sits lower: 440 nights are within the 0.02 tolerance; on 7 the wish-free night is already short too (0.478 to
+0.484, so the counted night, not the wish, is short); on 9 the wish takes a night that was just inside the tolerance just outside it
+(0.470 to 0.479 against plain 0.481 to 0.492; seven of the nine are "Show me a sign through my window"). Ruling R23: accepted as it is, not
+tuned. The shortfall is at most 0.03 below one half, the step-1 Curfew already drifts to the edge on counted nights without any wish, and
+the design asks for "about half indoors", not an exact count. If wrong: Curfew should hold its half on counted nights, which is a step-1
+change to `CurfewTrait` (count the held wishers' households), not a trait-wish change. (Not audited: Curfew beside a second trait on a Tier 4-5 night, §10.3.)
+
+**The Capital (ruling R2).** The Capital has no trait night today. A board night outside Aldermere gets a Descent only on a God Night
+(`Mission.has_descent()`, mission.gd:1228-1233, its doc at 1224-1227; the Descent is made at mission.gd:531), and God Nights carry no
+traits (`Mission._trait_defs()`, mission.gd:585-588), so no Capital night ever hears a trait wish. `trait_wish_audit.gd --city=capital`
+prints that and writes a header-only file. `tests/test_trait_wishes.gd` `_capital` pins the fact on all 15 missions (no Descent on a
+Capital board night; a God Night's only when the Capital hears wishes), so a later change that gives the Capital trait nights fails there
+and calls for a Capital audit. Spec §4.3's Capital fallbacks (the square's edge, a short row of houses) are for that step.
+
+### 10.2 Rulings of the build
+
+Controller's rulings R1-R22 (`.superpowers/sdd/2026-12-04-kak-trait-wishes/rulings.md`) and R23 (the Curfew indoor-share ruling, §10.1), each
+with what was decided; the task reports made no further `Ruling:` lines.
+
+- R1 Tier 4-5 card shows one "Wish: A · Wish: B" row (hint dropped); the extra ordinary wish continues the first ordinary draw; same-goal
+  escort/walker ordinary wishes are skipped beside a trait wish, kill wishes are not; PressedWish picks its two men at the draw as today;
+  lovers' wisher is the girl, the husband's the wife; latches stay counted; carters are lay citizens; the scaffold falls only on a night
+  that heard "Bring down the scaffold"; the captain replaces a spare soldier on a Curfew beat; salt 0x5A17; fallback note "<who is missing>:
+  another prayer is heard".
+- R2 The Capital has no trait night today; Task 9 audits Aldermere only and states the fact (§10.1).
+- R3 The fallback skips any trait wish whose `shadows` twin is already heard among the ordinary wishes.
+- R4 A trait wish may make one of its own trait's people its wisher when the spec names that person (the lovers' girl); no other.
+- R5 Own-trait people are reachable only by wishes that name them (`targets_trait`); every other wish gets the full taken list.
+- R6 A trait's people are reserved right after its own `setup()`, before the next trait sets up (a festival goer is never a bell worker).
+- R7 `_results` asserts on `ResultsScreen.descend_rows()`.
+- R8 Golden ordinary-wish id lists, recorded from today's draw before the refactor, are literals in the test (`_unchanged`).
+- R9 `_lovers` asserts the girl is never sent toward the meeting spot while the father is present, and that her distance to the lover does not
+  shrink beyond her walk-in.
+- R10 Escort-mode ReunionWish forwards people(), places(), step(), on_cast(), check() and release to its PressedWish stage.
+- R11 An unheard trait (Religious Night with no free cleric) adds the note "<trait name>: another prayer is heard".
+- R12 `Hud.prayer_lines()` is used by `_draw_prayers()` and the test.
+- R13 Dropped the claim that a trait night with no heard trait wish equals a no-trait night; `take()` leaves skipped defs in `order` for the late draw.
+- R14 `_religious_turn`'s "not preaching turns no one" check reworded, since preacher 0 now starts preaching.
+- R15 `BellRepairTrait.hide_scaffold_tag`: the workers wish draws no person tag while the trait's WORKER tag shows.
+- R16 When Curfew forms no patrol pair, the captain walks the beat with the fewest walkers alone; `curfew_captain`'s `choose()` fails only if
+  the town has no street beat at all.
+- R17 `storm_bailiff` may carry no params; the params path is proven through `bell_metal`'s CARTER/GATE.
+- R18 Reference rows are the full paths `tools/dev/refs/*.tsv`.
+- R19 `_card` compares against a Descent's first picks on the same seed; `_card_equals_night` asserts at least one mission was compared.
+- R20 `draw_trait()` passes a copy of `taken` to `choose()` and keeps it only on success.
+- R21 ReunionWish re-sends the freed person only when her goal is more than AIM_SLACK 0.3 from the target.
+- R22 The audit's claim is narrowed to night 0 (§10.1); nights 1-4 were swept afterwards, and the plate note (R11) tells the player when a first pick falls back.
+- R23 Curfew's indoor share on counted nights (456 nights) is accepted as it is, not tuned (§10.1).
+
+### 10.3 Not audited
+
+- Nights with two traits (Tier 4-5): the audit forces one trait at a time. Two-trait interplay is covered by `_two_traits` (Festival Night with
+  Bell Under Repair) and the per-trait suites, not by an every-pair sweep.
+- The traits as the draw picks them: the audit forces each trait on each mission it is allowed on, whether or not `TraitBook.draw()` would
+  pick it with the mission's seed.
+- The Capital (§10.1), Hunts and God Nights (no traits).
+- Windowed runs: the audit is headless only.
+
+### 10.4 The reference rows that move
+
+GitHub CI run 47345842074 on 5d312ab7 ran the full suite and every headless reference row (output kept in the SDD workspace as
+`civ_rows_ci.txt`). 33 of the 36 `civ_traits_*` rows moved checksum. No row outside `civ_traits.tsv` moved: no other row carries a trait
+(`traits_mode` defaults to `"none"`; only `--traits` rows force one). The rendered rows (`digest`, `crowd_check`, `calm`) run locally under
+heavy.sh and are checked again at landing.
+
+Why the rows move:
+- Every trait night now draws one trait wish into one of the night's wish places, so the ordinary draw and its RNG stream shift.
+- The first ordinary wishes are drawn before any trait's setup, but the first draw is smaller, the late ordinary wish comes after setup
+  (so it avoids the traits' people, R6) and the trait wishes reserve people of their own, so ordinary wishes pick different people.
+- The six Religious Night rows also move because the first preacher starts at his first stop.
+
+Unmoved: `bell_repair_exodus_play_1`, `dry_wind_bread_play_2`, `dry_wind_bread_play_3`.
+
+One outcome flip, approved by the user on 2026-12-04: `civ_traits_festival_night_relic_play_1` went from lost (`relic_kept`) to won
+(`relic`). It was step 1's only won-to-lost row (§6). The other 32 moved rows keep their outcome.
+
+| Row | Outcome (before = after unless shown) |
+|---|---|
+| `festival_night_relic_play_1` | won=false reason=relic_kept -> won=true reason=relic |
+| `festival_night_relic_play_2` | won=true reason=relic |
+| `festival_night_relic_play_3` | won=true reason=relic |
+| `festival_night_heart_play_1` | won=true reason=heart |
+| `festival_night_heart_play_2` | won=true reason=heart |
+| `festival_night_heart_play_3` | won=true reason=heart |
+| `curfew_prisoner_play_1` | won=true reason=prisoner_out |
+| `curfew_prisoner_play_2` | won=true reason=prisoner_out |
+| `curfew_prisoner_play_3` | won=true reason=prisoner_out |
+| `curfew_exodus_play_1` | won=true reason=exodus |
+| `curfew_exodus_play_2` | won=true reason=exodus |
+| `curfew_exodus_play_3` | won=true reason=exodus |
+| `religious_night_sermon_play_1` | won=true reason=sermon |
+| `religious_night_sermon_play_2` | won=true reason=sermon |
+| `religious_night_sermon_play_3` | won=true reason=sermon |
+| `religious_night_relic_play_1` | won=true reason=relic |
+| `religious_night_relic_play_2` | won=true reason=relic |
+| `religious_night_relic_play_3` | won=true reason=relic |
+| `thunderstorm_bishop_play_1` | won=true reason=bishop |
+| `thunderstorm_bishop_play_2` | won=true reason=bishop |
+| `thunderstorm_bishop_play_3` | won=true reason=bishop |
+| `thunderstorm_heart_play_1` | won=true reason=heart |
+| `thunderstorm_heart_play_2` | won=true reason=heart |
+| `thunderstorm_heart_play_3` | won=true reason=heart |
+| `dry_wind_prisoner_play_1` | won=true reason=prisoner_out |
+| `dry_wind_prisoner_play_2` | won=true reason=prisoner_out |
+| `dry_wind_prisoner_play_3` | won=true reason=prisoner_out |
+| `dry_wind_bread_play_1` | won=true reason=bread |
+| `bell_repair_relic_play_1` | won=true reason=relic |
+| `bell_repair_relic_play_2` | won=true reason=relic |
+| `bell_repair_relic_play_3` | won=true reason=relic |
+| `bell_repair_exodus_play_2` | won=true reason=exodus |
+| `bell_repair_exodus_play_3` | won=true reason=exodus |
+
+The re-record (1ff919a7) also needed a fix to `tools/dev/refs_record.sh` (bdc81cea): on a FLIP row it wrote the old outcome back with
+a trailing ")". The same bug left the "...)" outcome in `lantern_night2.tsv` on feat/staging, which is not touched here.

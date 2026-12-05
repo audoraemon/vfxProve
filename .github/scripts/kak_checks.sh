@@ -3,7 +3,10 @@
 #   kak_checks.sh suite N M    run part N of M of the suite; writes out/suite_N.{log,txt}
 #   kak_checks.sh refs K N     run reference scenario shard K of N; writes out/refs_K.{log,txt}
 #   kak_checks.sh gates S H    run half H (a: ruin death veil, b: passage decree dominion) of mission S's per-type gate (god_gate.sh for the
-#                              Tier 1 missions, hunt_gate.sh for the Hunts), the three types side by side; writes out/gate_S_H.txt, out/gates/S.<type>.txt
+#                              Tier 1 missions and Tier 2's Omens, hunt_gate.sh for the Hunts), the three types side by side; writes out/gate_S_H.txt,
+#                              out/gates/S.<type>.txt (the gate jobs run only when the workflow is started by hand with run_gates)
+# The report always builds the Gates table from the reference shards' per-row lines (every gate run is a reference row): the same god_gate.sh /
+# hunt_gate.sh calls with --from-refs, which run nothing. When the gate jobs ran too, it builds their table the same way and says whether the two match.
 #   kak_checks.sh report DIR   sum every out/*.txt under DIR into the run's summary; exits 1 on a blocking failure
 # G is the Godot binary. Each .txt is "key=value" lines the report reads.
 # Blocking: a suite FAIL that is not a frame-time check, a parse or compile error, a part that printed no result line.
@@ -15,6 +18,57 @@ G=${G:?G must name the Godot binary}
 mkdir -p out
 # A FAIL line that measures time: "1.2 ms", "300 us", "under 2 ms", "ms a frame", "(2000 calls in 812 us)" ...
 PERF_RE='[0-9] ?(ms|us)\b|[0-9]+ ?(ms|us)\)|under [0-9.]+ ?ms|ms a (step|frame|draw)|ms to work out|own frame stays under|calls in [0-9]+ us'
+
+# The gated missions and how each is judged: Tier 1 (god_gate.sh), Tier 2's Omens (god_gate.sh --tier=2), the Hunts (hunt_gate.sh, then --judge).
+GATED="warning tax harvest lamb prayers omens hide_faithful silence_witness expel_inquisitor break_hunt face_halcyon"
+TYPES="ruin death veil passage decree dominion"
+kind_of() { case "$1" in warning|tax|harvest|lamb|prayers) echo t1;; omens) echo t2;; hide_faithful|silence_witness|expel_inquisitor|break_hunt|face_halcyon) echo hunt;; *) return 1;; esac; }
+# run_pair <mission> <type> [args]: that pair's gate call, exactly as a person runs it (the none runs ride on ruin's pair)
+run_pair() {
+  local m=$1 t=$2; shift 2
+  case "$(kind_of "$m")" in
+    t1) bash tools/dev/god_gate.sh --only="$m" --type="$t" "$@";;
+    t2) bash tools/dev/god_gate.sh --tier=2 --only="$m" --type="$t" "$@";;
+    hunt) if [ "$t" = ruin ]; then bash tools/dev/hunt_gate.sh --only="$m" --type="$t" --with-none "$@"
+          else bash tools/dev/hunt_gate.sh --only="$m" --type="$t" "$@"; fi;;
+  esac
+}
+# gates_table <dir of <mission>.<type>.txt pair outputs>: the markdown table, the pass count and each mission's verdict line
+gates_table() {
+  local J=$1 m t l w md id nl v gp=0 gt=0 p n ok ex k tier
+  echo "| mission | god type | wins | median | idle | none lost | verdict |"
+  echo "|---|---|---|---|---|---|---|"
+  for m in $GATED; do for t in $TYPES; do
+    [ -f "$J/$m.$t.txt" ] || continue
+    gt=$((gt + 1)); l=$(grep -a "^gate $m .*route=god:$t " "$J/$m.$t.txt" | tail -1)
+    if [ -z "$l" ]; then echo "| $m | $t | - | - | - | - | **NO RESULT** |"; continue; fi
+    w=$(echo "$l" | grep -o 'wins=[^ ]*' | cut -d= -f2); md=$(echo "$l" | grep -o 'median=[^ ]*' | cut -d= -f2)
+    id=$(echo "$l" | grep -o 'idle_max=[^ ]*' | cut -d= -f2); nl=$(echo "$l" | grep -o 'none_lost=[^ ]*' | cut -d= -f2)
+    v=$(echo "$l" | awk '{print $NF}'); [ "$v" = PASS ] && gp=$((gp + 1))
+    echo "| $m | $t | $w | ${md}s | ${id}s | $nl | $v |"
+  done; done
+  echo; echo "**Gates: $gp/$gt pairs PASS (report only)**"
+  echo; echo "Per mission (report only):"; echo '```'
+  for m in $GATED; do
+    ls "$J"/$m.*.txt > /dev/null 2>&1 || continue
+    case "$(kind_of "$m")" in
+      hunt)  # hunt_gate.sh's own judge over the six saved types
+        ex=""; case $m in silence_witness|expel_inquisitor|break_hunt) ex=--except=decree;; esac
+        bash tools/dev/hunt_gate.sh --only=$m --judge="$J" $ex 2>&1 | grep -a '^hunt_gate ' | tail -1;;
+      *)  # god_gate.sh's rule over its six pairs: every pair PASS and the none check (on ruin's pair) 3/3
+        p=0; n=0; ok=1
+        for t in $TYPES; do
+          n=$((n + 1)); case "$(grep -a "^gate $m .*route=god:$t " "$J/$m.$t.txt" 2>/dev/null | tail -1)" in *PASS) p=$((p + 1));; *) ok=0;; esac
+        done
+        nl=$(grep -a "^gate $m .*route=god:ruin " "$J/$m.ruin.txt" 2>/dev/null | tail -1 | grep -o 'none_lost=[0-9]*/3' | cut -d= -f2)
+        k=0; if [ "$nl" = 3/3 ]; then k=1; else ok=0; fi
+        v=PASS; [ "$ok" = 1 ] || v=FAIL
+        tier=1; [ "$(kind_of "$m")" = t2 ] && tier=2
+        echo "$m: god_gate tier=$tier pass=$p/$n none_lost=$k/1 $v";;
+    esac
+  done
+  echo '```'
+}
 
 case "${1:-}" in
 suite)
@@ -65,26 +119,19 @@ refs)
 gates)
   s=$2; h=$3; txt=out/gate_${s}_$h.txt; mkdir -p out/gates
   case "$h" in a) types="ruin death veil";; b) types="passage decree dominion";; *) echo "gates: half is a or b" >&2; exit 2;; esac
-  T1="warning tax harvest lamb prayers"; HUNTS="hide_faithful silence_witness expel_inquisitor break_hunt face_halcyon"
-  kind=""; case " $T1 " in *" $s "*) kind=god;; esac; case " $HUNTS " in *" $s "*) kind=hunt;; esac
-  [ -n "$kind" ] || { echo "gates: $s is neither a Tier 1 mission nor a Hunt" >&2; exit 2; }
+  kind_of "$s" > /dev/null || { echo "gates: $s is not a gated mission ($GATED)" >&2; exit 2; }
   start=$(date +%s)
   # three types at once, one run at a time each (ruin's pair carries the three none runs too, so it gets two); 4 cores, 4 runs at once
   for t in $types; do
     j=1; [ "$t" = ruin ] && j=2
-    if [ "$kind" = god ]; then
-      bash tools/dev/god_gate.sh --only="$s" --type="$t" --jobs=$j > "out/gates/$s.$t.log" 2> "out/gates/$s.$t.err" &
-    else
-      wn=""; [ "$t" = ruin ] && wn=--with-none
-      bash tools/dev/hunt_gate.sh --only="$s" --type="$t" $wn --jobs=$j > "out/gates/$s.$t.log" 2> "out/gates/$s.$t.err" &
-    fi
+    run_pair "$s" "$t" --jobs=$j > "out/gates/$s.$t.log" 2> "out/gates/$s.$t.err" &
   done
   wait
   {
-    echo "kind=gate"; echo "shard=$s/$h"; echo "gate=$kind"; echo "secs=$(( $(date +%s) - start ))"
+    echo "kind=gate"; echo "shard=$s/$h"; echo "gate=$(kind_of "$s")"; echo "secs=$(( $(date +%s) - start ))"
     for t in $types; do
       line=$(grep -a "^gate $s .*route=god:$t " "out/gates/$s.$t.log" | tail -1)
-      echo "pair: $kind $s $t ${line:-NO RESULT}"
+      echo "pair: $s $t ${line:-NO RESULT}"
       cp "out/gates/$s.$t.log" "out/gates/$s.$t.txt"
     done
     grep -a -h 'printed no result line' out/gates/*.err | sed 's/^/crash: /'
@@ -147,61 +194,39 @@ report)
   if [ "$fl" -gt 0 ]; then
     { echo; echo "FLIP lines ($fl):"; echo '```'; grep -h '^flip: ' "$dir"/*/refs_*.txt | cut -d' ' -f2- | head -100; echo '```'; } >> "$S"
   fi
-  # --- gates (report only)
+  # --- gates (report only): judged from the references' per-row lines; the gate jobs' own table too when they ran (by hand)
+  R=$(mktemp); cat "$dir"/*/refs_rows_*.txt > "$R" 2>/dev/null
+  JD=$(mktemp -d); JJ=$(mktemp -d)
+  for m in $GATED; do for t in $TYPES; do run_pair "$m" "$t" --from-refs="$R" > "$JD/$m.$t.txt" 2> /dev/null; done; done
+  gates_table "$JD" > "$JD.md"
+  echo "== Gates judged from the references"; cat "$JD.md"  # in the log too (the summary page is not in gh run view --log)
   {
     echo
     echo "### Gates (report only: a FAIL here never fails the run; many pairs are known red)"
-    echo "Tier 1 missions: god_gate.sh pairs (wins >= 2/3, 3/3 on a board; idle <= 45 s or the mission's allowance; none must lose 3/3 on ruin's pair)."
-    echo "Hunts: hunt_gate.sh, one type per call, then judged as a whole (pooled median in the Hunt's band; Decree excepted on Hunts 2-4)."
+    echo "Judged from the reference shards' runs: every gate run is a reference row with the same arguments (gate.sh --from-refs re-runs nothing)."
+    echo "Tier 1 and Omens: god_gate.sh pairs (wins >= 2/3, 3/3 on a board and on Tier 2; idle <= 45 s or the mission's allowance; none must lose 3/3 on ruin's pair)."
+    echo "Hunts: hunt_gate.sh per type, then --judge (pooled median in the Hunt's band; Decree left out on Hunts 2-4)."
     echo
-    echo "| mission | god type | wins | median | idle | none lost | verdict |"
-    echo "|---|---|---|---|---|---|---|"
+    cat "$JD.md"
   } >> "$S"
-  gp=0; gt=0
-  for m in warning tax harvest lamb prayers hide_faithful silence_witness expel_inquisitor break_hunt face_halcyon; do
-    for t in ruin death veil passage decree dominion; do
-      l=$(grep -h "^pair: [a-z]* $m $t " "$dir"/*/gate_*.txt 2>/dev/null | head -1 | cut -d' ' -f5-)
-      [ -z "$l" ] && continue
-      gt=$((gt + 1))
-      if [ "$l" = "NO RESULT" ]; then echo "| $m | $t | - | - | - | - | **NO RESULT** |" >> "$S"; continue; fi
-      w=$(echo "$l" | grep -o 'wins=[^ ]*' | cut -d= -f2); md=$(echo "$l" | grep -o 'median=[^ ]*' | cut -d= -f2)
-      id=$(echo "$l" | grep -o 'idle_max=[^ ]*' | cut -d= -f2); nl=$(echo "$l" | grep -o 'none_lost=[^ ]*' | cut -d= -f2)
-      v=$(echo "$l" | awk '{print $NF}'); [ "$v" = PASS ] && gp=$((gp + 1))
-      echo "| $m | $t | $w | ${md}s | ${id}s | $nl | $v |" >> "$S"
+  if ls "$dir"/*/gates/*.txt > /dev/null 2>&1; then
+    cp "$dir"/*/gates/*.txt "$JJ"/
+    gates_table "$JJ" > "$JJ.md"
+    echo "== Gates from the gate jobs"; cat "$JJ.md"; echo "== diff (derived vs gate jobs)"; diff "$JD.md" "$JJ.md" && echo "identical"
+    if diff -q "$JD.md" "$JJ.md" > /dev/null; then
+      echo >> "$S"; echo "**The gate jobs (run by hand) give the same table, row for row: yes.**" >> "$S"
+    else
+      { echo; echo "**The gate jobs (run by hand) give a different table:**"; echo '```diff'; diff -u "$JD.md" "$JJ.md" | tail -n +3 | head -80; echo '```'; } >> "$S"
+    fi
+    if grep -h -q '^crash: \|^parseerr: ' "$dir"/*/gate_*.txt 2>/dev/null; then
+      { echo; echo "Gate-job runs that printed no result (blocking):"; echo '```'; grep -h '^crash: \|^parseerr: ' "$dir"/*/gate_*.txt | head -40; echo '```'; } >> "$S"
+    fi
+    for f in $(ls "$dir"/*/gate_*.txt 2>/dev/null); do grep -q 'NO RESULT$\|^crash: \|^parseerr: ' "$f" && bad=1; done
+    { echo; echo "| gate shard | time |"; echo "|---|---|"; } >> "$S"
+    for f in $(ls "$dir"/*/gate_*.txt 2>/dev/null); do
+      sec=$(grep -m1 '^secs=' "$f" | cut -d= -f2); echo "| $(grep -m1 '^shard=' "$f" | cut -d= -f2) | $(( sec / 60 ))m$(( sec % 60 ))s |" >> "$S"
     done
-  done
-  echo >> "$S"; echo "**Gates: $gp/$gt pairs PASS (report only)**" >> "$S"
-  J=$(mktemp -d); cp "$dir"/*/gates/*.txt "$J"/ 2>/dev/null
-  hl=""
-  for m in hide_faithful silence_witness expel_inquisitor break_hunt face_halcyon; do
-    ls "$J"/$m.*.txt >/dev/null 2>&1 || continue
-    ex=""; case $m in silence_witness|expel_inquisitor|break_hunt) ex=--except=decree;; esac
-    hl="$hl$(bash tools/dev/hunt_gate.sh --only=$m --judge="$J" $ex 2>&1 | grep -a '^hunt_gate ' | tail -1)"$'\n'
-  done
-  ml=""
-  for m in warning tax harvest lamb prayers; do
-    ls "$J"/$m.*.txt >/dev/null 2>&1 || continue
-    p=0; n=0; ok=1
-    for t in ruin death veil passage decree dominion; do
-      f="$J/$m.$t.txt"; l=$(grep -a "^gate $m .*route=god:$t " "$f" 2>/dev/null | tail -1); n=$((n + 1))
-      case "$l" in *PASS) p=$((p + 1));; *) ok=0;; esac
-    done
-    nl=$(grep -a "^gate $m .*route=god:ruin " "$J/$m.ruin.txt" 2>/dev/null | grep -o 'none_lost=[^ ]*' | cut -d= -f2)
-    [ "$nl" = 3/3 ] || ok=0
-    v=PASS; [ "$ok" = 1 ] || v=FAIL
-    ml="${ml}god_gate tier=1 only=$m pass=$p/$n none_lost=${nl:-?} $v"$'\n'
-  done
-  if [ -n "$ml$hl" ]; then { echo; echo "Per mission (report only):"; echo '```'; printf '%s%s' "$ml" "$hl"; echo '```'; } >> "$S"; fi
-  if grep -h -q '^crash: \|^parseerr: ' "$dir"/*/gate_*.txt 2>/dev/null; then
-    { echo; echo "Gate runs that printed no result (blocking):"; echo '```'; grep -h -A0 '^crash: \|^parseerr: ' "$dir"/*/gate_*.txt | head -40; echo '```'; } >> "$S"
   fi
-  for f in $(ls "$dir"/*/gate_*.txt 2>/dev/null); do
-    grep -q 'NO RESULT$\|^crash: \|^parseerr: ' "$f" && bad=1
-  done
-  { echo; echo "| gate shard | time |"; echo "|---|---|"; } >> "$S"
-  for f in $(ls "$dir"/*/gate_*.txt 2>/dev/null); do
-    sec=$(grep -m1 '^secs=' "$f" | cut -d= -f2); echo "| $(grep -m1 '^shard=' "$f" | cut -d= -f2) | $(( sec / 60 ))m$(( sec % 60 ))s |" >> "$S"
-  done
   want_s=${SUITE_PARTS:-0}; want_r=${REFS_SHARDS:-0}; n_refs=$(ls "$dir"/*/refs_*.txt 2>/dev/null | grep -v refs_rows | wc -l)
   want_g=${GATE_SHARDS:-0}; n_gates=$(ls "$dir"/*/gate_*.txt 2>/dev/null | wc -l)
   if [ "$n_suite" -ne "$want_s" ] || [ "$n_refs" -ne "$want_r" ] || [ "$n_gates" -ne "$want_g" ]; then

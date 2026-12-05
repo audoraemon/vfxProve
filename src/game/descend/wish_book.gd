@@ -5,6 +5,10 @@ extends RefCounted
 ## a mission with too few eligible wishes offers what it can, possibly none.
 
 
+## XORed into the night's seed for a trait's wish draw (Descent.trait_seed()), so it is neither the wishes' RNG nor the traits' (TraitBook.SALT).
+const TRAIT_SALT := 0x5A17
+
+
 ## The pool (spec §5.3): M1's eight in the spec's order, then v0.11 M2's two for Tier 1, v0.11 M3's two for Omen, v0.11 M4's two for Wrath and v0.11 M5's two for Reckoning (mission spec §6) and v0.11 M6's two for Ascendance (§5).
 static func pool() -> Array[WishDef]:
 	var out: Array[WishDef] = [
@@ -54,23 +58,187 @@ static func pool_for(tier: int) -> Array[WishDef]:
 ## (WishDef.needs). An empty `powers` is "not known" and skips nothing. No two share a person or a building.
 static func draw(defs: Array[WishDef], count: int, tags: PackedStringArray, crowd: Crowd, town: Town,
 		rng: RandomNumberGenerator, powers := PackedStringArray()) -> Array[Wish]:
+	return take(shuffled(defs, rng), count, tags, crowd, town, rng, powers)
+
+
+## `defs` in the order `rng` shuffles them (draw()'s own shuffle).
+static func shuffled(defs: Array[WishDef], rng: RandomNumberGenerator) -> Array[WishDef]:
 	var order: Array[WishDef] = defs.duplicate()
 	for i in range(order.size() - 1, 0, -1):
 		var j := rng.randi_range(0, i)
 		var swap := order[i]
 		order[i] = order[j]
 		order[j] = swap
+	return order
+
+
+## Up to `count` wishes from the front of `order` (Trait Wishes): each def it tries -- one that clashes with `tags`, needs a power
+## `powers` lacks or is in `skip` is not tried -- leaves `order`, so a later take() on the same order goes on where this one stopped
+## (the night's late ordinary wish). A def not tried stays in `order`, in its place (ruling R13): a trait night that skipped a wish
+## beside its trait's wish may hear it late, once the trait's wish is known. `taken` holds the people and buildings already set aside;
+## each wish heard adds its own.
+static func take(order: Array[WishDef], count: int, tags: PackedStringArray, crowd: Crowd, town: Town, rng: RandomNumberGenerator,
+		powers := PackedStringArray(), taken := [], skip := PackedStringArray()) -> Array[Wish]:
 	var out: Array[Wish] = []
-	var taken := []
-	for d in order:
-		if out.size() >= count:
-			break
-		if clashes(d, tags) or not grantable(d, powers):
+	var i := 0
+	while i < order.size() and out.size() < count:
+		var d := order[i]
+		if clashes(d, tags) or not grantable(d, powers) or skip.has(d.id):
+			i += 1
 			continue
+		order.remove_at(i)
 		var w := d.instance()
 		if w.choose(crowd, town, rng, taken):
 			out.append(w)
 	return out
+
+
+## A trait's three wishes (Trait Wishes spec §3), in the table's order; none for an id that is no trait's. Their runners are the
+## kinds' own where one exists, and the trait wishes' (CrowdScatterWish, GoneWish, ...) where not.
+static func trait_pool(trait_id: String) -> Array[WishDef]:
+	var out: Array[WishDef] = []
+	match trait_id:
+		"festival_night":
+			out = [
+				WishDef.make("festival_ruin", "Ruin the festival", "scatter", 15, CrowdScatterWish, {"label": "FESTIVAL"})
+					.with_how("Scatter the FESTIVAL: drive its crowd out of the square")
+					.for_trait(trait_id, &"malice", "the festival is not held tonight").own_people(),
+				WishDef.make("festival_master", "Drive the festival master out", "gone", 10, GoneWish,
+					{"label": "FESTIVAL MASTER", "from": "goers", "edge": true})
+					.with_how("Drive the FESTIVAL MASTER out of town")
+					.for_trait(trait_id, &"ambition", "the festival master is not in town tonight").own_people(),
+				WishDef.make("festival_lovers", "Let the lovers meet", "reunion", 15, ReunionWish, {"mode": "guarded"})
+					.with_how("Bring the two LOVERS together while her father is away")
+					.for_trait(trait_id, &"reunion", "the festival's lovers are not in town tonight").own_people(),
+			]
+		"curfew":
+			out = [
+				WishDef.make("curfew_breaker", "Free the curfew-breaker", "rescue", 15, PressedWish,
+					{"son_label": "CURFEW-BREAKER", "guard_label": "PATROL"}, PackedStringArray(["unaware_town", "razes_barracks"]))
+					.with_how("Kill or turn the PATROL before they take the CURFEW-BREAKER")
+					.for_trait(trait_id, &"freedom", "no one breaks the curfew tonight", PackedStringArray(["pressed"])),
+				WishDef.make("curfew_window", "Show me a sign through my window", "sign", 5, SignWish, {"at_home": true})
+					.with_how("Cast any power where the WISH can see it from her window")
+					.for_trait(trait_id, &"devotion", "no one waits at a window tonight"),
+				WishDef.make("curfew_captain", "Strike down the curfew captain", "punish", 15, PunishWish,
+					{"label": "CAPTAIN", "unseen": false, "soldier": true, "patrol": true, "edge": true})
+					.with_how("Kill the CAPTAIN of the patrol")
+					.for_trait(trait_id, &"vengeance", "the curfew captain is not in town tonight"),
+			]
+		"religious_night":
+			out = [
+				WishDef.make("religious_listeners", "Let them hear my god", "listen", 15, ListenersWish)
+					.with_how("Cast a power where the LISTENERS gather round the preacher")
+					.for_trait(trait_id, &"devotion", "no one gathers to listen tonight").own_people(),
+				WishDef.make("religious_preacher", "Silence the false preacher", "punish", 10, PunishWish,
+					{"label": "FALSE PREACHER", "unseen": false, "preacher": true, "edge": true})
+					.with_how("Kill the FALSE PREACHER")
+					.for_trait(trait_id, &"vengeance", "the false preacher is not in town tonight").own_people(),
+				WishDef.make("religious_accused", "Save the accused from the mob", "rescue", 15, PressedWish,
+					{"goal": "temple", "son_label": "ACCUSED", "guard_label": "TEMPLE GUARD"}, PackedStringArray(["burns_temple", "unaware_town"]))
+					.with_how("Kill or turn the TEMPLE GUARD before they take the ACCUSED")
+					.for_trait(trait_id, &"salvation", "no one stands accused tonight", PackedStringArray(["heretic"])),
+			]
+		"thunderstorm":
+			out = [
+				WishDef.make("storm_bailiff", "Stop the bailiff seizing our goods", "rescue", 15, BailiffWish)
+					.with_how("Kill or turn the BAILIFF before he reaches the door")
+					.for_trait(trait_id, &"prosperity", "the bailiff is not in town tonight", PackedStringArray(["bailiff"])),
+				WishDef.make("storm_husband", "Bring my husband home through the storm", "reunion", 15, ReunionWish,
+					{"mode": "escort", "son_label": "HUSBAND", "guard_label": "GUARD"}, PackedStringArray(["unaware_town", "razes_barracks"]))
+					.with_how("Kill or turn the GUARD before they march the HUSBAND away")
+					.for_trait(trait_id, &"reunion", "the husband is not in town tonight", PackedStringArray(["pressed"])),
+				WishDef.make("storm_steward", "Strike down the steward, unseen", "punish", 15, PunishWish,
+					{"label": "STEWARD", "unseen": true, "edge": true})
+					.with_how("Kill the STEWARD with no one left to see it")
+					.for_trait(trait_id, &"vengeance", "the steward is not in town tonight"),
+			]
+		"dry_wind":
+			out = [
+				WishDef.make("wind_row", "Let the wind take the lord's row", "ruin", 15, RowRuinWish, {"label": "LORD'S ROW"},
+					PackedStringArray(["spares_houses"]))
+					.with_how("Burn down the LORD'S ROW, by any means")
+					.for_trait(trait_id, &"malice", "the lord's row is not in town tonight"),
+				WishDef.make("wind_blamed", "Save the man blamed for the fires", "rescue", 15, PressedWish,
+					{"son_label": "BLAMED MAN", "guard_label": "GUARD"}, PackedStringArray(["unaware_town", "razes_barracks"]))
+					.with_how("Kill or turn the GUARD before they take the BLAMED MAN")
+					.for_trait(trait_id, &"salvation", "no one is blamed for the fires tonight", PackedStringArray(["pressed"])),
+				WishDef.make("wind_warden", "Let me be the new fire warden", "gone", 10, GoneWish,
+					{"label": "FIRE WARDEN", "from": "soldier", "edge": true})
+					.with_how("Drive the FIRE WARDEN out of town")
+					.for_trait(trait_id, &"ambition", "the fire warden is not in town tonight"),
+			]
+		"bell_repair":
+			out = [
+				WishDef.make("bell_scaffold", "Bring down the scaffold", "scaffold", 15, ScaffoldWish, {"label": "SCAFFOLD"})
+					.with_how("Destroy the SCAFFOLD, by any means")
+					.for_trait(trait_id, &"malice", "there is no scaffold tonight"),
+				WishDef.make("bell_workers", "Free the workers from the lord's labour", "fright", 10, FrightWish,
+					{"count": 2, "label": "WORKER", "workers": true})
+					.with_how("Frighten each WORKER off the scaffold, unhurt")
+					.for_trait(trait_id, &"freedom", "the workers are not in town tonight").own_people(),
+				WishDef.make("bell_metal", "Save the bell metal", "rescue", 15, BailiffWish,
+					{"walkers": 2, "goal": "gate", "label": "CARTER", "home_label": "GATE"}, PackedStringArray(["shuts_gates"]))
+					.with_how("Kill or turn the CARTERS before they reach the GATE")
+					.for_trait(trait_id, &"prosperity", "the carters are not in town tonight"),
+			]
+	return out
+
+
+## `trait_id`'s wishes the mission's `tags` leave in (Trait Wishes): its pool but the wishes whose clashes meet them.
+static func trait_options(trait_id: String, tags: PackedStringArray) -> Array[WishDef]:
+	var out: Array[WishDef] = []
+	for d in trait_pool(trait_id):
+		if not clashes(d, tags):
+			out.append(d)
+	return out
+
+
+## Where in `n` options the night's pick falls: the first draw of the trait's seeded RNG (Descent.trait_seed()), so the card and the night
+## agree.
+static func pick_index(rng: RandomNumberGenerator, n: int) -> int:
+	return rng.randi_range(0, n - 1)
+
+
+## The wish the trait's night is heard to want first, or null when the tags leave none. Equal for equal arguments.
+static func trait_pick(trait_id: String, seed: int, tags: PackedStringArray) -> WishDef:
+	var options := trait_options(trait_id, tags)
+	if options.is_empty():
+		return null
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed
+	return options[pick_index(rng, options.size())]
+
+
+## One wish for `from`'s night, tried from `options[first]` and on round the list: the first whose choose() finds its targets, set
+## up with `from_trait`. The wish's own people stay out of the town's other wishes (ruling R5): only a def that names its trait's
+## people (WishDef.targets_trait) may reach them; any other is given `taken` with them added. A wish whose `shadows` meet `heard`, the
+## ordinary wishes already heard, is passed over (ruling R3). `taken` grows only by the wish heard (ruling R20); null when none fits.
+static func draw_trait(options: Array[WishDef], first: int, from: CivTrait, crowd: Crowd, town: Town, rng: RandomNumberGenerator,
+		taken: Array, heard := PackedStringArray()) -> Wish:
+	var n := options.size()
+	for k in n:
+		var d := options[(first + k) % n]
+		if _shadowed(d, heard):
+			continue
+		var held := taken.duplicate()
+		if not d.targets_trait and from != null:
+			held.append_array(from.claimed())
+		var base := held.size()
+		var w := d.instance()
+		w.from_trait = from
+		if w.choose(crowd, town, rng, held):
+			taken.append_array(held.slice(base))
+			return w
+	return null
+
+
+## `d` lists an ordinary wish that is heard.
+static func _shadowed(d: WishDef, heard: PackedStringArray) -> bool:
+	for id in d.shadows:
+		if heard.has(id):
+			return true
+	return false
 
 
 ## The night's loadout `powers` can grant `d`: it needs no power, or `powers` holds it, or `powers` is empty (not known).

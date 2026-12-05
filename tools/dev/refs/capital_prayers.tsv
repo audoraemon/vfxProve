@@ -4,11 +4,11 @@ capital_prayers_none_1	--scenario=prayers --case=none --seed=1 --city=capital	-3
 capital_prayers_none_2	--scenario=prayers --case=none --seed=2 --city=capital	-906047600	won=false reason=gaze
 capital_prayers_none_3	--scenario=prayers --case=none --seed=3 --city=capital	-254648016	won=false reason=gaze
 capital_prayers_play_1	--scenario=prayers --case=play --seed=1 --city=capital	-670630320	won=true reason=believers
-capital_prayers_play_2	--scenario=prayers --case=play --seed=2 --city=capital	-627148104	won=true reason=believers
-capital_prayers_play_3	--scenario=prayers --case=play --seed=3 --city=capital	-122842121	won=true reason=believers
+capital_prayers_play_2	--scenario=prayers --case=play --seed=2 --city=capital	-893253621	won=true reason=believers
+capital_prayers_play_3	--scenario=prayers --case=play --seed=3 --city=capital	-43873851	won=true reason=believers
 capital_prayers_b_play_1	--scenario=prayers --case=play --route=b --seed=1 --city=capital	-517928363	won=true reason=believers
 capital_prayers_b_play_2	--scenario=prayers --case=play --route=b --seed=2 --city=capital	-289959509	won=true reason=believers
 capital_prayers_b_play_3	--scenario=prayers --case=play --route=b --seed=3 --city=capital	-347909057	won=true reason=believers
 capital_prayers_toll_1	--scenario=prayers --case=toll --seed=1 --city=capital	-686872907	won=true reason=believers
-capital_prayers_toll_2	--scenario=prayers --case=toll --seed=2 --city=capital	-905135539	won=true reason=believers
-capital_prayers_toll_3	--scenario=prayers --case=toll --seed=3 --city=capital	-469458843	won=true reason=believers
+capital_prayers_toll_2	--scenario=prayers --case=toll --seed=2 --city=capital	-457501039	won=true reason=believers
+capital_prayers_toll_3	--scenario=prayers --case=toll --seed=3 --city=capital	-306912041	won=true reason=believers

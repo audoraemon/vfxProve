@@ -114,3 +114,12 @@ func _target_tags() -> Array[MapTag]:
 	if is_instance_valid(target) and not target.destroyed:
 		out.append(MapTag.place(target.center(), COLOR, String(def.params.get("label", "")), target.height, true))
 	return out
+
+
+## One plain reason line for a failed wish (Wish Rework C15); "" while it holds.
+func why_not() -> String:
+	if status != Status.FAILED:
+		return ""
+	if String(def.params.get("place", "")) == "shelter":
+		return "The house that sheltered him was harmed"
+	return "The place was harmed"

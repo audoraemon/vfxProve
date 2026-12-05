@@ -763,7 +763,7 @@ static func _b_quiet(d: LambBoardDirector, at: Vector2, reach := 0.0) -> bool:
 static func _b_blow(d: LambBoardDirector, ctx: Dictionary, r: float, delay: float) -> Dictionary:
 	for sq: Dictionary in _b_order(d, _b_road(ctx, d)):
 		var at: Vector2 = _blow_at(sq, r, delay).at
-		if at == Vector2.INF or d.charge.ground_pos.distance_to(at) <= r + BLOW_GAP:
+		if at == Vector2.INF or d.charge.ground_pos.distance_to(at) <= r + BLOW_GAP or _spare(ctx, at, r):
 			continue
 		if sq.kind != "investigator" and not _b_quiet(d, at, r):
 			continue
@@ -848,10 +848,12 @@ static func _board_veil(bc, ctx: Dictionary) -> String:
 			_cast(ctx, "doom", _pieces().road_ahead(d.seizer as Person, SilentDoom.T_STRIKE))
 			return "doom his seizer"
 		return ""
+	if _merciful(ctx):
+		return _veil_merciful(bc, ctx, d)
 	var order := _b_order(d, _b_road(ctx, d))
 	if _ready(bc, ctx, "blight"):
 		for sq: Dictionary in order:
-			if sq.kind == "warden":
+			if sq.kind == "warden" and not _spare(ctx, ((sq.members as Array)[0] as Person).ground_pos, 0.5):
 				_cast(ctx, "blight", ((sq.members as Array)[0] as Person).ground_pos)
 				return "blight the warden"
 			if sq.kind == "investigator":
@@ -896,6 +898,14 @@ static func _board_passage(bc, ctx: Dictionary) -> String:
 	var lamb := d.charge
 	if d.held and WarningDirector._alive(d.seizer):
 		var s := d.seizer as Person
+		if _merciful(ctx):  # no soldier dies: the seizer is lifted out of the walls, and the acolyte with him if he is near
+			if _ready(bc, ctx, "skylift"):
+				var sat: Vector2 = _pieces().road_ahead(s, SkyliftFx.T_TAKE)
+				var sto := _b_outside(ctx, sat, LambBoardDirector.POST_STAY + 1.5)
+				if sto != Vector2.INF:
+					_cast(ctx, "skylift", sat, {"to": sto})
+					return "skylift his seizer out of the walls"
+			return ""
 		if _ready(bc, ctx, "windfall"):
 			var at: Vector2 = _pieces().road_ahead(s, WindfallFx.T_DROP)
 			var his: Vector2 = _pieces().road_ahead(lamb, WindfallFx.T_DROP)
@@ -927,6 +937,9 @@ static func _board_passage(bc, ctx: Dictionary) -> String:
 		return "skylift %s out of the walls to (%.1f, %.1f)" % ["the investigator" if aim_man == inv else "the warden", to.x, to.y]
 	if d.way_clear(B_SIDE) and not lamb.inside:
 		var from: Vector2 = _pieces().road_ahead(lamb, SkyliftFx.T_TAKE) if lamb.has_goal() else lamb.ground_pos
+		var friend := _friend(ctx)
+		if friend != null and friend.ground_pos.distance_to(from) > SkyliftFx.RADIUS - 0.4:
+			return ""  # the friend is lifted with him: wait until he is within the lift
 		_cast(ctx, "skylift", from, {"to": d.ways[B_SIDE].out})
 		return "skylift him from (%.1f, %.1f) to the Side Gate's way out" % [from.x, from.y]
 	return ""
@@ -1095,3 +1108,62 @@ static func _board_state(ctx: Dictionary) -> String:
 			seen += " p%d(%.0f,%.0f)%s%s" % [k + 1, p.ground_pos.x, p.ground_pos.y, "f" if p.statuses.has(&"frail") else "", "i" if p.inside else ""]
 	return "he=(%.1f,%.1f) st=%d target=%d clear=%s held=%s seizures=%d%s%s" % [d.charge.ground_pos.x, d.charge.ground_pos.y, int(d.state),
 		d.target, str(d.clear_ways()), d.held, d.seizures, inv, seen]
+
+
+# --- The Tier 1 wishes (Wish Rework WR-8): steps taken only when ctx.wish_route is set and the wish is heard; off, every policy above is as ever ---
+
+## The open wish `id` this night heard, when the scripted player pursues wishes; null otherwise.
+static func _heard(ctx: Dictionary, id: String) -> Wish:
+	if not bool(ctx.get("wish_route", false)) or ctx.get("mission") == null or ctx.mission.descent() == null:
+		return null
+	for w in ctx.mission.descent().wishes:
+		if w.def.id == id and w.status == Objective.Status.PENDING:
+			return w
+	return null
+
+
+## No One Left Behind: the friend, while he lives and is not yet out; null for none.
+static func _friend(ctx: Dictionary) -> Person:
+	var w := _heard(ctx, "lamb_friend") as MercyWish
+	return w.target if w != null and MissionDirector._alive(w.target) else null
+
+
+## Shelter of the Forgotten: the shelter, while it stands; null for none.
+static func _shelter(ctx: Dictionary) -> Structure:
+	var w := _heard(ctx, "lamb_shelter") as KeepPlaceWish
+	return w.target if w != null and is_instance_valid(w.target) and not w.target.destroyed else null
+
+
+## The Merciful God is heard: no soldier is to die.
+static func _merciful(ctx: Dictionary) -> bool:
+	return _heard(ctx, "lamb_merciful") != null
+
+
+## A blow of reach `r` at `at` would take the friend or touch the shelter: it is not cast.
+static func _spare(ctx: Dictionary, at: Vector2, r: float) -> bool:
+	var f := _friend(ctx)
+	if f != null and f.ground_pos.distance_to(at) <= r + BLOW_GAP:
+		return true
+	var s := _shelter(ctx)
+	return s != null and s.distance_to(at) <= r + BLOW_GAP
+
+
+## The Merciful God, Veil: Blight, never Doom -- each threat in order (the investigator, the east patrol, the warden) falls ill and goes home; a seizer too.
+static func _veil_merciful(bc, ctx: Dictionary, d: LambBoardDirector) -> String:
+	if not _ready(bc, ctx, "blight"):
+		return ""
+	var sick: Dictionary = ctx.memo.get("sick", {})
+	ctx.memo.sick = sick
+	var who: Array[Person] = []
+	if d.held and WarningDirector._alive(d.seizer):
+		who.append(d.seizer as Person)
+	else:
+		for sq: Dictionary in _b_order(d, _b_road(ctx, d)):
+			who.append_array(sq.members)
+	for m in who:
+		if sick.has(m.get_instance_id()) or m.home_sick or _spare(ctx, m.ground_pos, 0.5):
+			continue
+		sick[m.get_instance_id()] = true
+		_cast(ctx, "blight", m.ground_pos)
+		return "blight %s (kill-free)" % ("the investigator" if m == d.investigator else "a soldier")
+	return ""

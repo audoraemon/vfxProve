@@ -7,12 +7,12 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**15** in progress · **30** to do · **205** done\n**11** active branches besides Develop-Main\n\n**Since the last update** (<t:1796467379:f>)\n• New: Descend transition: black hole pull-up, cloud loading screen, dive into town (Discord idea) (in progress)",
+     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**14** in progress · **31** to do · **204** done\n**11** active branches besides Develop-Main\n\n**Since the last update** (<t:1796475036:f>)\n• Back to to-do: Civilization Traits steps 2-6: trait wishes, mid-night windows, past nights shape traits, Foresight upgrade, Tier 5 rumour\n• Removed: Descend transition: black hole pull-up, cloud loading screen, dive into town (Discord idea)",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-05T17:42:59+07:00"
+     "timestamp": "2026-12-05T19:50:36+07:00"
     },
     {
      "title": "feat/tier2-cifix",
@@ -31,17 +31,17 @@
     },
     {
      "title": "feat/wish-rework",
-     "description": "9 commits not in Develop-Main · last commit today · local only\n> feat: First Prayers' five Tier 1 wishes, switched on (WR-9)\n\n_No Ledger task points at this branch._",
+     "description": "14 commits not in Develop-Main · last commit today · local only\n> feat: the Warning's five Tier 1 wishes, switched on (WR-5)\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/descend-transition",
-     "description": "6 commits not in Develop-Main · last commit today · local only\n> art: descend transition cloud cover walls (Night, Day; left and right meet in the centre, tear apart on ready), user approved 2026-12-05\n\n**In progress** (1)\n• Descend transition: black hole pull-up, cloud loading screen, dive into town (Discord idea)",
+     "description": "12 commits not in Develop-Main · last commit today · local only\n> feat: descend transition: Restart and Again always take the short transition (clouds while loading, 0.2 s fade); MANIFEST/DESCEND and Remember the fu…\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
-     "title": "feat/wish-rework-harvest",
-     "description": "1 commit not in Develop-Main · last commit today · local only\n> feat: The Broken Harvest's five wishes (WR-7)\n\n_No Ledger task points at this branch._",
+     "title": "feat/trait-wishes",
+     "description": "merged into Develop-Main · last commit today\n> refs: civ_traits_bell_repair_exodus_play_1 moves with the carter fix\n\n**To do** (1)\n• Civilization Traits steps 2-6: trait wishes, mid-night windows, past nights shape traits, Foresight upgrade,… — **needs you**",
      "color": 5016537
     },
     {
@@ -83,7 +83,7 @@
     },
     {
      "title": "Recently done",
-     "description": "• House Life: show who is inside (Discord idea \"People in the house\") _(12-05)_\n• Civilization Traits step 2: trait wishes _(12-05)_\n• Tier 2 plan 2: The Trial -- six god routes, gate rows, launcher _(12-05)_\n• Tier 2 plan 2: The Usurper -- six god routes, gate rows, launcher _(12-05)_\n• Mission rotation variety + Night by default _(12-04)_\n• The Warning: night-to-night variety _(12-04)_\n• Tier 1 rework: the four missions _(12-04)_\n• Tier 2 plan 1: groundwork + The Three Omens _(12-03)_",
+     "description": "• Tier 2 plan 2: The Trial -- six god routes, gate rows, launcher _(12-05)_\n• Tier 2 plan 2: The Usurper -- six god routes, gate rows, launcher _(12-05)_\n• Mission rotation variety + Night by default _(12-04)_\n• The Warning: night-to-night variety _(12-04)_\n• Tier 1 rework: the four missions _(12-04)_\n• House Life: show who is inside (Discord idea \"People in the house\") _(12-04)_\n• Tier 2 plan 1: groundwork + The Three Omens _(12-03)_\n• Civilization Traits step 1: trait system + first six traits _(12-03)_",
      "color": 10185686
     }
    ]

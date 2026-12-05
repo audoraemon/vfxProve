@@ -1,10 +1,11 @@
 {
- "hash": "c8f1fbb9a46b6f38",
- "updated": "2026-12-05T17:42:59+07:00",
+ "hash": "d3ee8ccddcbe8372",
+ "updated": "2026-12-05T19:50:36+07:00",
  "changes": {
-  "date": "<t:1796467379:f>",
+  "date": "<t:1796475036:f>",
   "items": [
-   "New: Descend transition: black hole pull-up, cloud loading screen, dive into town (Discord idea) (in progress)"
+   "Back to to-do: Civilization Traits steps 2-6: trait wishes, mid-night windows, past nights shape traits, Foresight upgrade, Tier 5 rumour",
+   "Removed: Descend transition: black hole pull-up, cloud loading screen, dive into town (Discord idea)"
   ]
  },
  "snapshot": {
@@ -87,10 +88,10 @@
     "order": 0
    },
    "civ-traits-next": {
-    "title": "Civilization Traits step 2: trait wishes",
-    "status": "done",
+    "title": "Civilization Traits steps 2-6: trait wishes, mid-night windows, past nights shape traits, Foresight upgrade, Tier 5 rumour",
+    "status": "todo",
     "area": "Design",
-    "needs_you": false,
+    "needs_you": true,
     "branch": "feat/trait-wishes",
     "updated": "2026-12-05",
     "order": 2
@@ -311,15 +312,6 @@
     "branch": "feat/god-progression",
     "updated": "2026-11-13",
     "order": 3
-   },
-   "descend-transition": {
-    "title": "Descend transition: black hole pull-up, cloud loading screen, dive into town (Discord idea)",
-    "status": "doing",
-    "area": "UI",
-    "needs_you": false,
-    "branch": "feat/descend-transition",
-    "updated": "2026-12-05",
-    "order": 902
    },
    "discord-board": {
     "title": "Discord #board: live project board",
@@ -735,10 +727,10 @@
     "title": "House Life: show who is inside (Discord idea \"People in the house\")",
     "status": "done",
     "area": "Town",
-    "version": "staging 4b4fb0e7",
+    "version": "staging 544d1b4b",
     "needs_you": false,
     "branch": "feat/staging",
-    "updated": "2026-12-05",
+    "updated": "2026-12-04",
     "order": 901
    },
    "kak-milestone-skill": {
@@ -2235,7 +2227,7 @@
     "status": "doing",
     "area": "Missions",
     "version": "v0.12",
-    "branch": "feat/wish-rework afa64a16 (groundwork on feat/staging)",
+    "branch": "feat/wish-rework f60dcb68 (all 5 missions + screens merged)",
     "updated": "2026-12-05",
     "order": 930
    },
@@ -2312,27 +2304,27 @@
    },
    {
     "name": "feat/wish-rework",
-    "ahead": 9,
+    "ahead": 14,
     "behind": 0,
     "date": "2026-12-05",
-    "subject": "feat: First Prayers' five Tier 1 wishes, switched on (WR-9)",
+    "subject": "feat: the Warning's five Tier 1 wishes, switched on (WR-5)",
     "pushed": false
    },
    {
     "name": "feat/descend-transition",
-    "ahead": 6,
+    "ahead": 12,
     "behind": 0,
     "date": "2026-12-05",
-    "subject": "art: descend transition cloud cover walls (Night, Day; left and right meet in the centre, tear apart on ready), user approved 2026-12-05",
+    "subject": "feat: descend transition: Restart and Again always take the short transition (clouds while loading, 0.2 s fade); MANIFEST/DESCEND and Remember the full one unless Short transitions is on",
     "pushed": false
    },
    {
-    "name": "feat/wish-rework-harvest",
-    "ahead": 1,
-    "behind": 1,
+    "name": "feat/trait-wishes",
+    "ahead": 0,
+    "behind": 13,
     "date": "2026-12-05",
-    "subject": "feat: The Broken Harvest's five wishes (WR-7)",
-    "pushed": false
+    "subject": "refs: civ_traits_bell_repair_exodus_play_1 moves with the carter fix",
+    "pushed": true
    },
    {
     "name": "feat/wish-clarity",

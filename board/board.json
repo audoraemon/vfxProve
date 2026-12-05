@@ -1,10 +1,10 @@
 {
- "hash": "3566927931ddd617",
- "updated": "2026-12-05T05:39:37+07:00",
+ "hash": "ac78e73432595420",
+ "updated": "2026-12-05T07:32:36+07:00",
  "changes": {
-  "date": "<t:1796423977:f>",
+  "date": "<t:1796430756:f>",
   "items": [
-   "New: Tier 2 plan 2: The Usurper -- six god routes, gate rows, launcher"
+   "New: Tier 2 plan 2: The Trial -- six god routes, gate rows, launcher (in progress)"
   ]
  },
  "snapshot": {
@@ -1404,6 +1404,15 @@
     "updated": "2026-12-05",
     "order": 0
    },
+   "t2p2-trial-gate": {
+    "title": "Tier 2 plan 2: The Trial -- six god routes, gate rows, launcher",
+    "status": "doing",
+    "area": "Design",
+    "needs_you": false,
+    "branch": "feat/tier2-trial",
+    "updated": "2026-12-05",
+    "order": 0
+   },
    "t2p2-usurper-gate": {
     "title": "Tier 2 plan 2: The Usurper -- six god routes, gate rows, launcher",
     "status": "done",
@@ -2270,18 +2279,18 @@
   "branches": [
    {
     "name": "feat/tier2-usurper",
-    "ahead": 23,
+    "ahead": 24,
     "behind": 63,
     "date": "2026-12-05",
-    "subject": "test: The Usurper -- six god routes, gate rows, play launcher",
+    "subject": "fix: an unnamed fall takes only a sign cast at or before it, within 60 s (review fix 1)",
     "pushed": false
    },
    {
     "name": "feat/tier2-trial",
-    "ahead": 20,
+    "ahead": 21,
     "behind": 63,
     "date": "2026-12-05",
-    "subject": "fix: The Trial -- Dominion whispers stop before the crowd is worked, so its scatter is named MADNESS",
+    "subject": "fix: The Trial -- Dominion keeps a Wisp over the crowd so its second scatter is named WONDER",
     "pushed": false
    },
    {

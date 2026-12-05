@@ -7,21 +7,21 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**14** in progress · **31** to do · **203** done\n**12** active branches besides Develop-Main\n\n**Since the last update** (<t:1796423977:f>)\n• New: Tier 2 plan 2: The Usurper -- six god routes, gate rows, launcher",
+     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**15** in progress · **31** to do · **203** done\n**12** active branches besides Develop-Main\n\n**Since the last update** (<t:1796430756:f>)\n• New: Tier 2 plan 2: The Trial -- six god routes, gate rows, launcher (in progress)",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-05T05:39:37+07:00"
+     "timestamp": "2026-12-05T07:32:36+07:00"
     },
     {
      "title": "feat/tier2-usurper",
-     "description": "23 commits not in Develop-Main · last commit today · local only\n> test: The Usurper -- six god routes, gate rows, play launcher\n\n_No Ledger task points at this branch._",
+     "description": "24 commits not in Develop-Main · last commit today · local only\n> fix: an unnamed fall takes only a sign cast at or before it, within 60 s (review fix 1)\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/tier2-trial",
-     "description": "20 commits not in Develop-Main · last commit today · local only\n> fix: The Trial -- Dominion whispers stop before the crowd is worked, so its scatter is named MADNESS\n\n_No Ledger task points at this branch._",
+     "description": "21 commits not in Develop-Main · last commit today · local only\n> fix: The Trial -- Dominion keeps a Wisp over the crowd so its second scatter is named WONDER\n\n**In progress** (1)\n• Tier 2 plan 2: The Trial -- six god routes, gate rows, launcher",
      "color": 5016537
     },
     {

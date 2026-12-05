@@ -69,3 +69,24 @@ Proven `routes` (wish_gate, seeds 1-3, every pair 3/3 granted, 23/23):
 Tries (the spec's "?" pairs): Bloodless Rebellion with Veil (Blight every collector home sick) and Ruin (Ember the houses ahead, no Smite) won 3/3 with the wish
 granted, so both joined `routes`. Decree (Leaving Is Prohibited laid over each next door so the house is lost, no breath) lost 0/3 (the crown secured its quota)
 (too few doors sealed in time), so it stays out; Death has no kill-free route (Raise's dead kill). The Decree step stays in `tax.gd` (`_seal_ahead`) as the try.
+
+## WR-8: The Lost Lamb
+
+- Five candidates (spec §8.4): L1 No One Left Behind (`lamb_friend`, MercyWish `follow`), L2 A Silent Departure (`lamb_silent`, AtWinWish `no_toll`), L3 Shelter of the Forgotten (`lamb_shelter`, KeepPlaceWish `shelter`), L4 The Merciful God (`lamb_merciful`, KeepAliveWish on `pursuers()`), L5 Freedom from Fear (`lamb_fearless`, AtWinWish `no_pursuer`). L1 and L5 (both Freedom) and L3 and L4 (both keep) are never paired.
+- `LambBoardDirector.hunters()` of the spec is `pursuers()`: EscortDirector already has a `hunters` variable (the searchers). `appointed()` lists the acolyte, the wardens, the patrolmen, the investigator and the searchers (C14, tested). `pursuing()` is the investigator set out in pursuit and still looking (not held by the god, blind, confused, indoors, sent off or dead); searching doorways is not pursuit.
+- The friend (any faith, spec §11.7) is set down within 1.5 of the drawn hiding place at bind(), follows 1.0 behind the acolyte (re-aimed every 0.5 s, standing within 1.6), waits at his door while he hides indoors (he does not go inside), leaves with him when within 3.0 as he leaves, else walks on to the way out he took. Fails when the friend dies or the acolyte is dead or taken back first.
+- `no_toll` reads the town's bell (`alarms.bell_rung`) as well as the Lantern: the Lamb has a bell and no Lantern. The Warning (WR-5) should confirm its own use at merge.
+- Wish seed: a scripted `--board` run uses `Descent.seed_for(descend.night, mission id)`, so `--seed` never changes the pair heard for a loadout (night 0). Other nights, and forced `--wishes=`, hear the others.
+- why_not lines (C15): friend "His friend died" / "The friend was left behind" / "His friend did not get out"; silent "The bell tolled before he was out"; fearless "Someone was hunting him as he left"; both at-win "He did not get out" (unanswered); shelter "The house that sheltered him was harmed"; merciful "A soldier hunting him died".
+
+### Proven routes (wish_gate seeds 1-3, 3/3 granted; "?" tried by hand)
+
+| Wish | Veil | Ruin | Death | Passage | Decree | Dominion | `routes` |
+|---|---|---|---|---|---|---|---|
+| L1 friend | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | all |
+| L2 silent | 3/3 (?) | 1/3 (?) | 3/3 (?) | 3/3 | 1/3 (?) | 3/3 | skylift, whisper, deathmark, doom |
+| L3 shelter | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | all |
+| L4 merciful | 3/3 (?) | N | N | 3/3 | 0/3 (?) | 3/3 | skylift, whisper, blight |
+| L5 fearless | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | 3/3 | all |
+
+Ruin and Decree stay off A Silent Departure's starter nights, and Decree off The Merciful God's (its seal-only kill-free policy was not written; open). Ruin and Death are N for The Merciful God by design.

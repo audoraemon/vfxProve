@@ -15,7 +15,9 @@ var _broken := false
 static func broken(rule: String, rules: Rules) -> bool:
 	match rule:
 		"no_toll":
-			return rules.lantern != null and rules.lantern.tolled  # a night with no Lantern never tolls
+			# The Lantern's toll, or the town's bell rung: the Tier 1 Lamb has a bell and no Lantern (A Silent Departure).
+			return (rules.lantern != null and rules.lantern.tolled) \
+				or (rules._crowd != null and rules._crowd.alarms != null and rules._crowd.alarms.bell_rung)
 		"unseen":
 			return UnseenObjective.is_lost(rules)
 		"no_pursuer":
@@ -65,3 +67,17 @@ func release() -> void:
 	if _rules != null and is_instance_valid(_rules) and _rules.main_won.is_connected(_on_main_won):
 		_rules.main_won.disconnect(_on_main_won)
 	super()
+
+
+## One plain reason line for a failed or unanswered wish (Wish Rework C15); "" while open and well.
+func why_not() -> String:
+	if status == Status.DONE:
+		return ""
+	match String(def.params.get("rule", "")):
+		"no_toll":
+			return "The bell tolled before he was out" if status == Status.FAILED else "He did not get out"
+		"no_pursuer":
+			return "Someone was hunting him as he left" if status == Status.FAILED else "He did not get out"
+		"unseen":
+			return "The town saw the god's hand" if status == Status.FAILED else "He did not get out"
+	return ""

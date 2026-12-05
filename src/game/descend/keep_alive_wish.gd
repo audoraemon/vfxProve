@@ -83,3 +83,6 @@ func release() -> void:
 		_field.enemy_killed.disconnect(_on_killed)
 	_field = null
 	super()
+
+
+## One plain reason line for a failed wish (Wish Rework C15); "" while it holds.

@@ -67,8 +67,8 @@ static func _card_row(t) -> void:
 		"a Tier 1 card shows the pick, title and type (%s)" % row)
 	var block := board.trait_block("warning")
 	t.check(block.size() >= 1 and String(block[0][0]).begins_with("Wishes: ") and block[0][1] == Wish.COLOR, "the block holds it in Wish blue")
-	t.check(board.mission_wish_defs("tax_collector").is_empty() and board.mission_wish_row("tax_collector") == "",
-		"a family with no wishes switched on shows no row")
+	t.check(board.mission_wish_defs("no_such_family").is_empty() and board.mission_wish_row("no_such_family") == "",
+		"a mission with no family wishes shows no row")
 	save.descend.night = 1
 	t.check(_ids(board.mission_wish_defs("warning")) == _ids(MissionWishes.pick("warning", Descent.seed_for(1, "warning"), def.powers())),
 		"the next night draws its own pick")

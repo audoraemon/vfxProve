@@ -4,3 +4,8 @@ wish_t1_tax_corrupt_collector	--scenario=tax --case=play --seed=1 --board --god=
 wish_t1_tax_merchant_plea	--scenario=tax --case=play --seed=1 --board --god=ruin:1 --wishes=merchant_plea --wish-route --ascend-after=60	outcome:wishes=merchant_plea:granted	won=true reason=quota
 wish_t1_tax_broken_authority	--scenario=tax --case=play --seed=1 --board --god=ruin:1 --wishes=broken_authority --wish-route --ascend-after=60	outcome:wishes=broken_authority:granted	won=true reason=quota
 wish_t1_tax_bloodless_rebellion	--scenario=tax --case=play --seed=1 --board --god=passage:1 --wishes=bloodless_rebellion --wish-route --ascend-after=60	outcome:wishes=bloodless_rebellion:granted	won=true reason=quota
+wish_lamb_friend_ruin_1	--scenario=lamb --case=play --board --god=ruin:1 --seed=1 --wishes=lamb_friend --wish-route --ascend-after=60	-750727662	won=true reason=lamb_out
+wish_lamb_silent_passage_1	--scenario=lamb --case=play --board --god=passage:1 --seed=1 --wishes=lamb_silent --wish-route --ascend-after=60	-141485520	won=true reason=lamb_out
+wish_lamb_shelter_ruin_1	--scenario=lamb --case=play --board --god=ruin:1 --seed=1 --wishes=lamb_shelter --wish-route --ascend-after=60	-748685689	won=true reason=lamb_out
+wish_lamb_merciful_passage_1	--scenario=lamb --case=play --board --god=passage:1 --seed=1 --wishes=lamb_merciful --wish-route --ascend-after=60	-22860549	won=true reason=lamb_out
+wish_lamb_fearless_ruin_1	--scenario=lamb --case=play --board --god=ruin:1 --seed=1 --wishes=lamb_fearless --wish-route --ascend-after=60	-573906173	won=true reason=lamb_out

@@ -9,7 +9,7 @@ const MISSION_SALT := 0x7A31
 ## The Tier 1 families: mission ids.
 const FAMILIES := ["warning", "tax_collector", "spoiled_harvest", "lost_lamb", "first_prayers"]
 ## Each family's five are live (hear on a Tier 1 night): switched on by the mission's own task, never before.
-const ENABLED := {"warning": false, "tax_collector": true, "spoiled_harvest": false, "lost_lamb": false, "first_prayers": false}
+const ENABLED := {"warning": false, "tax_collector": true, "spoiled_harvest": false, "lost_lamb": true, "first_prayers": false}
 
 ## A test's own candidates, mission id -> Array[WishDef] (register_for_test()); a mission in it is live whatever ENABLED says.
 static var _test := {}
@@ -29,7 +29,7 @@ static func pool(mission_id: String) -> Array[WishDef]:
 		"spoiled_harvest":
 			pass
 		"lost_lamb":
-			pass
+			out = _lamb()
 		"first_prayers":
 			pass
 	return out
@@ -134,3 +134,46 @@ static func _tribute() -> Array[WishDef]:
 static func _of(d: WishDef) -> WishDef:
 	d.mission_id = "tax_collector"
 	return d
+
+# --- lost_lamb (WR-8; spec §8.4) --------------------------------------------------------------------------------------------------------------
+
+## The Lost Lamb's five, in the GDD's order. `routes` are the powers with a proven route (spec §7.3; the table is in docs/KAK_Wish_Rework_Rulings.md).
+static func _lamb() -> Array[WishDef]:
+	var l1 := WishDef.make("lamb_friend", "Get his friend out of the town with him", &"freedom", 15, MercyWish, {"mode": "follow", "label": "FRIEND"}) \
+		.with_how("His FRIEND follows him: get them both out alive")
+	l1.title = "No One Left Behind"
+	l1.absent = "no friend can stand beside him"
+	var l2 := WishDef.make("lamb_silent", "Get him out before the bell tolls", &"devotion", 15, AtWinWish, {"rule": "no_toll"}) \
+		.with_how("Get him out before the bell tolls")
+	l2.title = "A Silent Departure"
+	l2.at_win = true
+	l2.routes = _lamb_routes([["skylift"], ["whisper"], ["deathmark"], ["doom"]])
+	l2.absent = "the bell is not to be silenced tonight"
+	var l3 := WishDef.make("lamb_shelter", "Keep the house that shelters him whole", &"prosperity", 10, KeepPlaceWish, {"place": "shelter", "label": "SHELTER"}) \
+		.with_how("Leave his SHELTER whole: no blow, fire or rot on it")
+	l3.title = "Shelter of the Forgotten"
+	l3.keep = true
+	l3.absent = "no house stands near his hiding place"
+	var l4 := WishDef.make("lamb_merciful", "Let no soldier die hunting him", &"salvation", 10, KeepAliveWish, {"group": "pursuers", "label": "HUNTER", "why_dead": "A soldier hunting him died"}) \
+		.with_how("Get him out with no soldier killed")
+	l4.title = "The Merciful God"
+	l4.keep = true
+	l4.routes = _lamb_routes([["skylift"], ["whisper"], ["blight"]])
+	l4.absent = "no soldier hunts him tonight"
+	var l5 := WishDef.make("lamb_fearless", "Let him leave with no one hunting him", &"freedom", 15, AtWinWish, {"rule": "no_pursuer"}) \
+		.with_how("Have no one hunting him when he leaves")
+	l5.title = "Freedom from Fear"
+	l5.at_win = true
+	l5.absent = "he is hunted by no one tonight"
+	var out: Array[WishDef] = [l1, l2, l3, l4, l5]
+	for d in out:
+		d.mission_id = "lost_lamb"
+	return out
+
+
+## Route sets as typed arrays of key sets: [["skylift"], ["whisper"]] -> two sets of one key each.
+static func _lamb_routes(sets: Array) -> Array[PackedStringArray]:
+	var out: Array[PackedStringArray] = []
+	for s: Array in sets:
+		out.append(PackedStringArray(s))
+	return out

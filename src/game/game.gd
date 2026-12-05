@@ -1185,9 +1185,15 @@ func _faded_into_mission(action := "") -> void:
 ## and no dive, the clouds only while loading.
 func _descended_into_mission(action := "") -> void:
 	_fading = true
-	MissionPrewarm.start()
 	var short := descend_short(action, settings)
-	await _transition.pull_up(descend_info(), short)
+	# Not awaited: the vortex's first frame (or, short, the clouds) is put on screen before anything stalls the main thread -- the
+	# prewarm's first requests here, the build below (review M4).
+	_transition.pull_up(descend_info(), short)
+	await get_tree().process_frame
+	MissionPrewarm.start()
+	while _transition.phase() == DescendTransition.Phase.PULL:
+		await get_tree().process_frame
+	await get_tree().process_frame  # the clouds drawn at least once: the build's frozen frame is a cloud frame
 	Music.set_mood(&"")  # the last mission's chase or rite does not carry over
 	Music.play(&"battle")  # rises behind the clouds
 	Music.sting(&"music_sting_start")  # the night begins
@@ -1199,17 +1205,21 @@ func _descended_into_mission(action := "") -> void:
 	_descend_hold(m)
 	var waited := 0
 	var w0 := Time.get_ticks_msec()
-	while is_instance_valid(m) and not m.started() and _transition.phase() != DescendTransition.Phase.IDLE:
+	# Until it has started -- or is gone, or refused its start (it never will: the clouds lift at once, review M2), or the transition's own
+	# 20 s fallback has lifted them.
+	while is_instance_valid(m) and not m.started() and m.refused == "" and _transition.phase() != DescendTransition.Phase.IDLE:
 		MissionPrewarm.collect()
 		await get_tree().process_frame
 		waited += 1
 	if is_instance_valid(m) and m.started():
 		print("descend_start_ms=%d (prewarm and start: %d frames, %d ms)" % [_start_ms, waited, Time.get_ticks_msec() - w0])
 		_descend_hold(m)  # again: start() has made the crowd (its bed paused now) and the HUD (hidden now)
-		m.dive_camera(DescendTransition.DIVE_FROM_ZOOM)
-		# Two frames for the town to be drawn once before the clouds may open.
-		await get_tree().process_frame
-		await get_tree().process_frame
+		if _transition.phase() == DescendTransition.Phase.SKY:
+			# Far above, still under the clouds; two frames for the town to be drawn once before they may open. Not once the fallback's own
+			# dive has begun (review M1): the cover is already tearing, and the landing below puts the camera where the intro begins.
+			m.dive_camera(DescendTransition.DIVE_FROM_ZOOM)
+			await get_tree().process_frame
+			await get_tree().process_frame
 	MissionPrewarm.release()  # the town has what it used (its art caches keep it)
 	_transition.set_ready()
 	# The driver holds the mission's id, not the mission: a lambda's captured node freed under it errors every frame (_until_restarted).
@@ -1219,6 +1229,8 @@ func _descended_into_mission(action := "") -> void:
 		if dm != null:
 			dm.dive_camera(DescendTransition.dive_zoom(t))
 	await _transition.dive(driver if is_instance_valid(m) and m.started() else Callable(), short)
+	if is_instance_valid(m) and m.started():
+		m.dive_camera(DescendTransition.dive_zoom(1.0))  # the landing, whoever dived: the intro's start (the fallback's dive never drives)
 	_descend_release(m)
 	_fading_in = false
 	_fading = false
@@ -1234,24 +1246,25 @@ static func descend_short(action: String, s: Settings) -> bool:
 	return (s != null and s.short_transitions) or action in SHORT_DESCENTS
 
 
-## Under the clouds: `m` frozen (Mission.set_frozen: its subtree, its UI's subtree and the crowd's bed) and its UI hidden.
-func _descend_hold(m: Mission) -> void:
+## Under the clouds: `m` frozen (Mission.set_frozen: its subtree, its UI's subtree and the crowd's bed) and its UI hidden. Untyped, as is
+## _descend_release(): the mission may have been freed under the clouds, and a freed node is refused by a typed parameter.
+func _descend_hold(m) -> void:
 	if not is_instance_valid(m):
 		return
-	m.set_frozen(true)
+	(m as Mission).set_frozen(true)
 	for n: Node in mission_ui_shown(m):
 		n.set("visible", false)
 		_descend_hud.append(n)
 
 
 ## The landing: the UI hidden by _descend_hold() shown again and the mission running.
-func _descend_release(m: Mission) -> void:
+func _descend_release(m) -> void:
 	for n: Variant in _descend_hud:
 		if is_instance_valid(n):
 			(n as Node).set("visible", true)
 	_descend_hud.clear()
 	if is_instance_valid(m):
-		m.set_frozen(false)
+		(m as Mission).set_frozen(false)
 
 
 ## The visible UI nodes of `m` drawn over its world (the HUD's layer, the FPS meter, the zoom readout, overlays, the memory's banner):

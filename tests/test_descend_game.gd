@@ -22,6 +22,8 @@ static func run(t) -> void:
 	await _manifest(t)
 	await _queued_restart(t)
 	await _short(t)
+	await _lost_mission(t, "freed")
+	await _lost_mission(t, "refused")
 	_reset_flags()
 	await _info(t)
 	_prewarm(t)
@@ -60,24 +62,24 @@ static func _done(t, game: Game) -> void:
 	await t.process_frame
 
 
-## Counts the transition's phases entered, and keeps the last dive's length in real seconds under "dive_s" (full ~2 s, short 0.2 s).
+## Counts the transition's phases entered, and keeps whether the last dive was the short one (the transition's own state as it began,
+## not a wall-clock length: one long frame under a loaded suite would not change it) under "dive_short".
 static func _phases(game: Game) -> Dictionary:
 	var seen := {}
-	game._transition.phase_changed.connect(func(p: int) -> void:
+	var tr := game._transition
+	tr.phase_changed.connect(func(p: int) -> void:
 		seen[p] = int(seen.get(p, 0)) + 1
 		if p == DescendTransition.Phase.DIVE:
-			seen["dive_at"] = Time.get_ticks_msec()
-		elif p == DescendTransition.Phase.IDLE and seen.has("dive_at"):
-			seen["dive_s"] = float(Time.get_ticks_msec() - int(seen["dive_at"])) / 1000.0)
+			seen["dive_short"] = tr._dive_short)
 	return seen
 
 
 static func _full(seen: Dictionary) -> bool:
-	return float(seen.get("dive_s", 0.0)) >= DescendTransition.DIVE_SECONDS * 0.9
+	return seen.has("dive_short") and not bool(seen["dive_short"])
 
 
 static func _short_dive(seen: Dictionary) -> bool:
-	return seen.has("dive_s") and float(seen["dive_s"]) < 1.0
+	return seen.has("dive_short") and bool(seen["dive_short"])
 
 
 static func _frozen(m: Mission) -> bool:
@@ -187,6 +189,36 @@ static func _short(t) -> void:
 	t.check(manifest.short and manifest.landed, "MANIFEST with the option on: short (%s)" % [manifest.seen])
 
 
+## The review-focus failure cases (review M3): a mission freed, or one refusing its start, while the clouds are up. The clouds still lift
+## -- the refused one at once, not after the 20 s fallback -- the fade state clears, nothing stays hidden, and no camera is left far above.
+## The freed one goes once it has started (still under the clouds): freed in the middle of its own shader prewarm, FxParts.prewarm's
+## coroutine would touch it afterwards -- a Mission matter, not the transition's, and nothing in the game frees one there (the clouds
+## take every click).
+static func _lost_mission(t, how: String) -> void:
+	var game: Game = await _game(t)
+	game.on_action("prepare:manifest")
+	await game._until(func() -> bool: return game.screen == Game.Screen.MISSION and is_instance_valid(game._mission), WAIT)
+	var m := game._mission
+	var sky := game._transition.phase() == DescendTransition.Phase.SKY and is_instance_valid(m) and not m.started()
+	var cam := m._bf.camera if is_instance_valid(m) and m._bf != null else null
+	if how == "freed":
+		await game._until(func() -> bool: return m.started(), WAIT)
+		sky = sky and game._transition.phase() == DescendTransition.Phase.SKY
+		m.queue_free()
+	else:
+		m.city = &"no_such_town"  # its start (at the end of the shader prewarm) is refused: an unknown town
+	var t0 := Time.get_ticks_msec()
+	var lifted := await game._until(func() -> bool: return not game._fading, DescendTransition.MIN_SKY + DescendTransition.DIVE_SECONDS + 10.0)
+	var secs := float(Time.get_ticks_msec() - t0) / 1000.0
+	var refused := how == "freed" or (is_instance_valid(m) and m.refused != "" and not m.started())
+	t.check(sky and refused and lifted and game._transition.phase() == DescendTransition.Phase.IDLE and not game._transition.visible
+		and game._descend_hud.is_empty() and secs < DescendTransition.READY_FALLBACK,
+		"a mission %s under the clouds: they lift without the 20 s fallback (%.1f s), the fade state clears, nothing left hidden" % [how, secs])
+	t.check(how == "freed" or (is_instance_valid(cam) and absf(cam.logical_zoom() - DescendTransition.DIVE_FROM_ZOOM) > 0.05),
+		"and no camera is left far above (%s)" % ("freed" if how == "freed" else "%.2f" % cam.logical_zoom()))
+	await _done(t, game)
+
+
 static func _info(t) -> void:
 	var game: Game = await _game(t)
 	var board := game.descend_info()
@@ -226,7 +258,7 @@ static func _prewarm(t) -> void:
 	t.check(asked == 1 and MissionPrewarm.is_pending(Game.MISSION_SCENE), "forced, it asks for them on other threads")
 	t.check(MissionPrewarm.start(only) == 0, "asking twice asks for nothing new")
 	var t0 := Time.get_ticks_msec()
-	while not MissionPrewarm.collect() and Time.get_ticks_msec() - t0 < 60000:
+	while not MissionPrewarm.collect() and Time.get_ticks_msec() - t0 < 10000:  # one small scene: never near this, but never a hung runner
 		OS.delay_msec(5)
 	t.check(MissionPrewarm.pending() == 0 and MissionPrewarm.held(Game.MISSION_SCENE), "and holds them once loaded")
 	MissionPrewarm.release()

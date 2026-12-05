@@ -7,56 +7,56 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**14** in progress · **31** to do · **204** done\n**11** active branches besides Develop-Main\n\n**Since the last update** (<t:1796475036:f>)\n• Back to to-do: Civilization Traits steps 2-6: trait wishes, mid-night windows, past nights shape traits, Foresight upgrade, Tier 5 rumour\n• Removed: Descend transition: black hole pull-up, cloud loading screen, dive into town (Discord idea)",
+     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**14** in progress · **31** to do · **206** done\n**12** active branches besides Develop-Main\n\n**Since the last update** (<t:1796500007:f>)\n• Done: Civilization Traits step 2: trait wishes\n• New: Descend transition polish pass (user picks 6-11)\n• New: Descend transition: Chamber vortex, cloud loading screen, curtain-parting dive into town",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-05T19:50:36+07:00"
+     "timestamp": "2026-12-06T02:46:47+07:00"
     },
     {
-     "title": "feat/tier2-cifix",
-     "description": "64 commits not in Develop-Main · last commit today · local only\n> fix: CI full-suite failures after the Tier 2 board switch -- tests stop pinning the retired five; the Capital's Tier 2 nights fall back to them\n\n_No Ledger task points at this branch._",
+     "title": "feat/staging",
+     "description": "19 commits not in Develop-Main · last commit today\n> fix: descend transition r23 review: procedural sound provenance checks the script writes and seeds its own cue; wind + whoosh lowered so their mix si…\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
-     "title": "feat/tier2-plan2",
-     "description": "64 commits not in Develop-Main · last commit today · local only\n> fix: final-review wave -- Mask test counts only when every living member saw it (R27), Concord threat held while a captain is away, usurper wardens r…\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
-    {
-     "title": "feat/tier2-feud",
-     "description": "18 commits not in Develop-Main · last commit today · local only\n> fix: The Feud's Passage policy -- the Hound Gate only as a last resort, aimed among the patrol; Hellspark retries\n\n**In progress** (1)\n• Tier 2 plan 2: The Feud -- six god routes, gate rows, launcher",
-     "color": 5016537
-    },
-    {
-     "title": "feat/wish-rework",
-     "description": "14 commits not in Develop-Main · last commit today · local only\n> feat: the Warning's five Tier 1 wishes, switched on (WR-5)\n\n_No Ledger task points at this branch._",
+     "title": "feat/descend-ad-a",
+     "description": "19 commits not in Develop-Main · last commit today · local only\n> fix: descend transition r23 review: procedural sound provenance checks the script writes and seeds its own cue; wind + whoosh lowered so their mix si…\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/descend-transition",
-     "description": "12 commits not in Develop-Main · last commit today · local only\n> feat: descend transition: Restart and Again always take the short transition (clouds while loading, 0.2 s fade); MANIFEST/DESCEND and Remember the fu…\n\n_No Ledger task points at this branch._",
+     "description": "19 commits not in Develop-Main · last commit today · local only\n> fix: descend transition r23 review: procedural sound provenance checks the script writes and seeds its own cue; wind + whoosh lowered so their mix si…\n\n**To do** (1)\n• Descend transition polish pass (user picks 6-11)",
      "color": 5016537
     },
     {
-     "title": "feat/trait-wishes",
-     "description": "merged into Develop-Main · last commit today\n> refs: civ_traits_bell_repair_exodus_play_1 moves with the carter fix\n\n**To do** (1)\n• Civilization Traits steps 2-6: trait wishes, mid-night windows, past nights shape traits, Foresight upgrade,… — **needs you**",
+     "title": "feat/wish-rework",
+     "description": "18 commits not in Develop-Main · last commit today · local only\n> test: the M2 fallback check fails on an identity compare (WR-12 re-review)\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "ci/feat-tier2-plan2",
+     "description": "69 commits not in Develop-Main · last commit yesterday\n> fix: Mask R30 -- a member inside is left out of the group's living count; drop dead RELAX/blocked/MIN_SEEN\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "feat/tier2-plan2",
+     "description": "69 commits not in Develop-Main · last commit yesterday · local only\n> fix: Mask R30 -- a member inside is left out of the group's living count; drop dead RELAX/blocked/MIN_SEEN\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "feat/tier2-feud",
+     "description": "18 commits not in Develop-Main · last commit yesterday · local only\n> fix: The Feud's Passage policy -- the Hound Gate only as a last resort, aimed among the patrol; Hellspark retries\n\n**In progress** (1)\n• Tier 2 plan 2: The Feud -- six god routes, gate rows, launcher",
      "color": 5016537
     },
     {
      "title": "feat/wish-clarity",
-     "description": "3 commits not in Develop-Main · last commit 8 days ago · local only\n> test: re-record the 70 references the fair-life merge moves on the Veil landing\n\n_No Ledger task points at this branch._",
+     "description": "3 commits not in Develop-Main · last commit 9 days ago · local only\n> test: re-record the 70 references the fair-life merge moves on the Veil landing\n\n_No Ledger task points at this branch._",
      "color": 7041664
     },
     {
      "title": "feat/god-progression",
-     "description": "merged into Develop-Main · last commit 18 days ago\n> test: the walker also credits Borrowed Life's kills\n\n**To do** (5)\n• First Prayers x Passage and x Decree idle over the bar — **needs you**\n• Play the new Tier 1 routes by hand — **needs you**\n• Short Tier 1 wins reported: are these too quick? — **needs you**\n• Capital per-type Tier 1 rows: 22 of 30 pass — **needs you**\n• Level tables, batch 1: five levels and the level-5 twist — **needs you**",
-     "color": 7041664
-    },
-    {
-     "title": "god/dominion-t3-old",
-     "description": "2 commits not in Develop-Main · last commit 29 days ago · local only\n> feat: Dominion's Tier 3 -- Clear Mind and Saint or Sinner\n\n_No Ledger task points at this branch._",
+     "description": "merged into Develop-Main · last commit 19 days ago\n> test: the walker also credits Borrowed Life's kills\n\n**To do** (5)\n• First Prayers x Passage and x Decree idle over the bar — **needs you**\n• Play the new Tier 1 routes by hand — **needs you**\n• Short Tier 1 wins reported: are these too quick? — **needs you**\n• Capital per-type Tier 1 rows: 22 of 30 pass — **needs you**\n• Level tables, batch 1: five levels and the level-5 twist — **needs you**",
      "color": 7041664
     }
    ]
@@ -67,13 +67,18 @@
    },
    "embeds": [
     {
+     "title": "god/dominion-t3-old",
+     "description": "2 commits not in Develop-Main · last commit 30 days ago · local only\n> feat: Dominion's Tier 3 -- Clear Mind and Saint or Sinner\n\n_No Ledger task points at this branch._",
+     "color": 7041664
+    },
+    {
      "title": "fix/evac-recalm",
-     "description": "1 commit not in Develop-Main · last commit 57 days ago · local only\n> fix: citizens who drop back to calm during an evacuation flee again\n\n**In progress** (1)\n• Fix: citizens who drop back to calm during an evacuation flee again — **needs you** _(quiet since 10-09)_",
+     "description": "1 commit not in Develop-Main · last commit 58 days ago · local only\n> fix: citizens who drop back to calm during an evacuation flee again\n\n**In progress** (1)\n• Fix: citizens who drop back to calm during an evacuation flee again — **needs you** _(quiet since 10-09)_",
      "color": 7041664
     },
     {
      "title": "feat/capital-city",
-     "description": "merged into Develop-Main · last commit 57 days ago\n> docs: capital summary after polish 3\n\n**In progress** (1)\n• The capital: second, larger city — **needs you** _(quiet since 10-09)_",
+     "description": "merged into Develop-Main · last commit 58 days ago\n> docs: capital summary after polish 3\n\n**In progress** (1)\n• The capital: second, larger city — **needs you** _(quiet since 10-09)_",
      "color": 7041664
     },
     {
@@ -83,7 +88,7 @@
     },
     {
      "title": "Recently done",
-     "description": "• Tier 2 plan 2: The Trial -- six god routes, gate rows, launcher _(12-05)_\n• Tier 2 plan 2: The Usurper -- six god routes, gate rows, launcher _(12-05)_\n• Mission rotation variety + Night by default _(12-04)_\n• The Warning: night-to-night variety _(12-04)_\n• Tier 1 rework: the four missions _(12-04)_\n• House Life: show who is inside (Discord idea \"People in the house\") _(12-04)_\n• Tier 2 plan 1: groundwork + The Three Omens _(12-03)_\n• Civilization Traits step 1: trait system + first six traits _(12-03)_",
+     "description": "• Descend transition: Chamber vortex, cloud loading screen, curtain-parting dive into town _(12-06)_\n• House Life: show who is inside (Discord idea \"People in the house\") _(12-05)_\n• Civilization Traits step 2: trait wishes _(12-05)_\n• Tier 2 plan 2: The Trial -- six god routes, gate rows, launcher _(12-05)_\n• Tier 2 plan 2: The Usurper -- six god routes, gate rows, launcher _(12-05)_\n• Mission rotation variety + Night by default _(12-04)_\n• The Warning: night-to-night variety _(12-04)_\n• Tier 1 rework: the four missions _(12-04)_",
      "color": 10185686
     }
    ]

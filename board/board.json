@@ -1,11 +1,12 @@
 {
- "hash": "d3ee8ccddcbe8372",
- "updated": "2026-12-05T19:50:36+07:00",
+ "hash": "9201f6dd9530fe10",
+ "updated": "2026-12-06T02:46:47+07:00",
  "changes": {
-  "date": "<t:1796475036:f>",
+  "date": "<t:1796500007:f>",
   "items": [
-   "Back to to-do: Civilization Traits steps 2-6: trait wishes, mid-night windows, past nights shape traits, Foresight upgrade, Tier 5 rumour",
-   "Removed: Descend transition: black hole pull-up, cloud loading screen, dive into town (Discord idea)"
+   "Done: Civilization Traits step 2: trait wishes",
+   "New: Descend transition polish pass (user picks 6-11)",
+   "New: Descend transition: Chamber vortex, cloud loading screen, curtain-parting dive into town"
   ]
  },
  "snapshot": {
@@ -88,10 +89,10 @@
     "order": 0
    },
    "civ-traits-next": {
-    "title": "Civilization Traits steps 2-6: trait wishes, mid-night windows, past nights shape traits, Foresight upgrade, Tier 5 rumour",
-    "status": "todo",
+    "title": "Civilization Traits step 2: trait wishes",
+    "status": "done",
     "area": "Design",
-    "needs_you": true,
+    "needs_you": false,
     "branch": "feat/trait-wishes",
     "updated": "2026-12-05",
     "order": 2
@@ -312,6 +313,24 @@
     "branch": "feat/god-progression",
     "updated": "2026-11-13",
     "order": 3
+   },
+   "descend-transition-polish": {
+    "title": "Descend transition polish pass (user picks 6-11)",
+    "status": "todo",
+    "area": "UI",
+    "needs_you": false,
+    "branch": "feat/descend-transition",
+    "updated": "2026-12-06",
+    "order": 903
+   },
+   "descend-transition": {
+    "title": "Descend transition: Chamber vortex, cloud loading screen, curtain-parting dive into town",
+    "status": "done",
+    "area": "UI",
+    "needs_you": false,
+    "branch": "feat/descend-transition",
+    "updated": "2026-12-06",
+    "order": 902
    },
    "discord-board": {
     "title": "Discord #board: live project board",
@@ -727,10 +746,10 @@
     "title": "House Life: show who is inside (Discord idea \"People in the house\")",
     "status": "done",
     "area": "Town",
-    "version": "staging 544d1b4b",
+    "version": "staging 4b4fb0e7",
     "needs_you": false,
     "branch": "feat/staging",
-    "updated": "2026-12-04",
+    "updated": "2026-12-05",
     "order": 901
    },
    "kak-milestone-skill": {
@@ -2279,19 +2298,51 @@
   },
   "branches": [
    {
-    "name": "feat/tier2-cifix",
-    "ahead": 64,
-    "behind": 13,
-    "date": "2026-12-05",
-    "subject": "fix: CI full-suite failures after the Tier 2 board switch -- tests stop pinning the retired five; the Capital's Tier 2 nights fall back to them",
+    "name": "feat/staging",
+    "ahead": 19,
+    "behind": 0,
+    "date": "2026-12-06",
+    "subject": "fix: descend transition r23 review: procedural sound provenance checks the script writes and seeds its own cue; wind + whoosh lowered so their mix sits 3.5 dB under the battle music (gate tools/dev/descend_sound_check.py also rebuilds the WAVs byte for byte); dead rotation and shader axis paths dropped, split names renamed, constant layer orders, trails on the front layer's drawn edge",
+    "pushed": true
+   },
+   {
+    "name": "feat/descend-ad-a",
+    "ahead": 19,
+    "behind": 0,
+    "date": "2026-12-06",
+    "subject": "fix: descend transition r23 review: procedural sound provenance checks the script writes and seeds its own cue; wind + whoosh lowered so their mix sits 3.5 dB under the battle music (gate tools/dev/descend_sound_check.py also rebuilds the WAVs byte for byte); dead rotation and shader axis paths dropped, split names renamed, constant layer orders, trails on the front layer's drawn edge",
     "pushed": false
    },
    {
-    "name": "feat/tier2-plan2",
-    "ahead": 64,
-    "behind": 13,
+    "name": "feat/descend-transition",
+    "ahead": 19,
+    "behind": 0,
+    "date": "2026-12-06",
+    "subject": "fix: descend transition r23 review: procedural sound provenance checks the script writes and seeds its own cue; wind + whoosh lowered so their mix sits 3.5 dB under the battle music (gate tools/dev/descend_sound_check.py also rebuilds the WAVs byte for byte); dead rotation and shader axis paths dropped, split names renamed, constant layer orders, trails on the front layer's drawn edge",
+    "pushed": false
+   },
+   {
+    "name": "feat/wish-rework",
+    "ahead": 18,
+    "behind": 0,
+    "date": "2026-12-06",
+    "subject": "test: the M2 fallback check fails on an identity compare (WR-12 re-review)",
+    "pushed": false
+   },
+   {
+    "name": "ci/feat-tier2-plan2",
+    "ahead": 69,
+    "behind": 0,
     "date": "2026-12-05",
-    "subject": "fix: final-review wave -- Mask test counts only when every living member saw it (R27), Concord threat held while a captain is away, usurper wardens rebuilt, trial test frees its world",
+    "subject": "fix: Mask R30 -- a member inside is left out of the group's living count; drop dead RELAX/blocked/MIN_SEEN",
+    "pushed": true
+   },
+   {
+    "name": "feat/tier2-plan2",
+    "ahead": 69,
+    "behind": 0,
+    "date": "2026-12-05",
+    "subject": "fix: Mask R30 -- a member inside is left out of the group's living count; drop dead RELAX/blocked/MIN_SEEN",
     "pushed": false
    },
    {
@@ -2301,30 +2352,6 @@
     "date": "2026-12-05",
     "subject": "fix: The Feud's Passage policy -- the Hound Gate only as a last resort, aimed among the patrol; Hellspark retries",
     "pushed": false
-   },
-   {
-    "name": "feat/wish-rework",
-    "ahead": 14,
-    "behind": 0,
-    "date": "2026-12-05",
-    "subject": "feat: the Warning's five Tier 1 wishes, switched on (WR-5)",
-    "pushed": false
-   },
-   {
-    "name": "feat/descend-transition",
-    "ahead": 12,
-    "behind": 0,
-    "date": "2026-12-05",
-    "subject": "feat: descend transition: Restart and Again always take the short transition (clouds while loading, 0.2 s fade); MANIFEST/DESCEND and Remember the full one unless Short transitions is on",
-    "pushed": false
-   },
-   {
-    "name": "feat/trait-wishes",
-    "ahead": 0,
-    "behind": 13,
-    "date": "2026-12-05",
-    "subject": "refs: civ_traits_bell_repair_exodus_play_1 moves with the carter fix",
-    "pushed": true
    },
    {
     "name": "feat/wish-clarity",

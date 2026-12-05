@@ -110,7 +110,7 @@ static func _lamb() -> Array[WishDef]:
 		.with_how("Get him out before the bell tolls")
 	l2.title = "A Silent Departure"
 	l2.at_win = true
-	l2.routes = _lamb_routes([["skylift"], ["whisper"]])
+	l2.routes = _lamb_routes([["skylift"], ["whisper"], ["deathmark"], ["doom"]])
 	l2.absent = "the bell is not to be silenced tonight"
 	var l3 := WishDef.make("lamb_shelter", "Keep the house that shelters him whole", &"prosperity", 10, KeepPlaceWish, {"place": "shelter", "label": "SHELTER"}) \
 		.with_how("Leave his SHELTER whole: no blow, fire or rot on it")
@@ -121,7 +121,7 @@ static func _lamb() -> Array[WishDef]:
 		.with_how("Get him out with no soldier killed")
 	l4.title = "The Merciful God"
 	l4.keep = true
-	l4.routes = _lamb_routes([["skylift"], ["whisper"]])
+	l4.routes = _lamb_routes([["skylift"], ["whisper"], ["blight"]])
 	l4.absent = "no soldier hunts him tonight"
 	var l5 := WishDef.make("lamb_fearless", "Let him leave with no one hunting him", &"freedom", 15, AtWinWish, {"rule": "no_pursuer"}) \
 		.with_how("Have no one hunting him when he leaves")

@@ -1,0 +1,6 @@
+# KAK Tier 1 wish rows (Wish Rework): one per candidate, its first proven god, seed 1, the wish forced and pursued, the god ascending 60 s after the win (wish_gate.sh proves every pair on seeds 1-3; the outcome here is the night's). name<TAB>how<TAB>expected
+wish_lamb_friend_ruin_1	--scenario=lamb --case=play --board --god=ruin:1 --seed=1 --wishes=lamb_friend --wish-route --ascend-after=60	-750727662	won=true reason=lamb_out
+wish_lamb_silent_passage_1	--scenario=lamb --case=play --board --god=passage:1 --seed=1 --wishes=lamb_silent --wish-route --ascend-after=60	-141485520	won=true reason=lamb_out
+wish_lamb_shelter_ruin_1	--scenario=lamb --case=play --board --god=ruin:1 --seed=1 --wishes=lamb_shelter --wish-route --ascend-after=60	-748685689	won=true reason=lamb_out
+wish_lamb_merciful_passage_1	--scenario=lamb --case=play --board --god=passage:1 --seed=1 --wishes=lamb_merciful --wish-route --ascend-after=60	-22860549	won=true reason=lamb_out
+wish_lamb_fearless_ruin_1	--scenario=lamb --case=play --board --god=ruin:1 --seed=1 --wishes=lamb_fearless --wish-route --ascend-after=60	-573906173	won=true reason=lamb_out

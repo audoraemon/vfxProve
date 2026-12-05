@@ -9,6 +9,10 @@ extends FirstPrayersDirector
 ## ever seen going in or coming up. Only a lead or lure INTO a watched door is reported. It replaces the single-star night's flow wholesale (no walkers, windows,
 ## brambles or D34): MissionBook.first_prayers() keeps FirstPrayersDirector. Every number is a first guess (g), tuned in this order: LOOK, PRAY, SHEPHERD_AT, SIGN_R/LOOK_R.
 
+## One wonder's landing answered these doubters at once (Wish Rework P3, Divine Proof): `people` are the doubters it signed, `at` where it fell. Emitted where
+## _wonder() marks a doubter answered; it moves nobody and a night with no listener plays exactly as before.
+signal signed(people: Array, at: Vector2)
+
 ## What each of the four candidates is doing (state_of()).
 enum Need { NEED, READY, WAITING, PRAYING, BELOW, BELIEVER, LOST }
 
@@ -423,6 +427,31 @@ func brother_watching(i: int) -> bool:
 	return _brother_watching(i)
 
 
+## The people this night's setup appointed (Wish Rework C14): the guards, the doubters, the afraid and their brothers. No wish takes one as its wisher.
+func appointed() -> Array[Person]:
+	var out: Array[Person] = []
+	for group: Array[Person] in [guards, doubters, afraid, brothers]:
+		for p in group:
+			if not out.has(p):
+				out.append(p)
+	return out
+
+
+## `p`, one of the four, has come up a Believer (Wish Rework P1/P4/P5). Read-only.
+func believed(p: Variant) -> bool:
+	return p != null and believers.has(p)
+
+
+## A report run has begun (Wish Rework P2, the Hidden Faith): a guard saw a poor man go down. Read-only.
+func report_started() -> bool:
+	return reports_started > 0
+
+
+## The old well shrine (Wish Rework P2). Read-only.
+func shrine() -> Structure:
+	return house
+
+
 ## Whether guard `g` forgot the watch for the night (confused at his post). Read-only.
 func dreamt(g: Variant) -> bool:
 	return _dreamt.has(g)
@@ -519,18 +548,21 @@ func _wonders_step() -> void:
 ## A wonder lands at `at`: each doubter within SIGN_R whom the cast does not reach is answered; each guard within LOOK_R looks away for LOOK seconds.
 func _wonder(key: String, at: Vector2) -> void:
 	var said := false
+	var answered: Array[Person] = []
 	for d in doubters:
 		if state_of(d) != Need.NEED or d.inside or d.ground_pos.distance_to(at) > SIGN_R:
 			continue
 		if key != DEATH and _cast_reaches(key, at, d.ground_pos):
 			continue
 		_ready_set[d] = true
+		answered.append(d)
 		said = true
 	for g in guards:
 		if _alive(g) and g.ground_pos.distance_to(at) <= LOOK_R:
 			_look_until[g] = maxf(float(_look_until.get(g, 0.0)), _t + LOOK)
 	if said:
 		rules.banner.emit(SIGN_BANNER)
+		signed.emit(answered, at)
 
 
 # --- the guards ---

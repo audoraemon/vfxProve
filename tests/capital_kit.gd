@@ -70,11 +70,13 @@ static func overrides_valid(t, id: String) -> void:
 	t.check(okay, "%s: every overridden value has the type of the var it sets" % id)
 
 
-## The Capital hosts mission `id`: its list has `<id>@capital`, which is the mission in the Capital.
-static func hostable(t, id: String) -> void:
+## The Capital hosts mission `id`: its list has `<id>@capital`, which is the mission in the Capital. A retired mission (TierBook.RETIRED, off the
+## board since the Tier 2 board switch) is still hosted and buildable there but no longer listed: pass `listed` false.
+static func hostable(t, id: String, listed := true) -> void:
 	var capital := City.by_id(&"capital")
 	t.check(MissionBook.hostable(id, capital), "the Capital hosts %s" % id)
-	t.check(MissionBook.town_missions(&"capital").has("%s@capital" % id), "the Capital's list has %s@capital" % id)
+	t.check(MissionBook.town_missions(&"capital").has("%s@capital" % id) == listed,
+		"the Capital's list %s %s@capital" % ["has" if listed else "no longer lists the retired", id])
 	var m := MissionBook.get_mission("%s@capital" % id)
 	t.check(m != null and m.city == &"capital", "%s@capital is the mission, in the Capital" % id)
 

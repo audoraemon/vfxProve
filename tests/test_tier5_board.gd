@@ -51,7 +51,7 @@ static func _board(t) -> void:
 
 
 ## Three cleared of each tier below Ascendance (v0.11 M6 tests).
-const BELOW := ["warning", "tax_collector", "lost_lamb", "miras_house", "broken_lanterns", "bell_ringers", "vigil_flame", "festival",
+const BELOW := ["warning", "tax_collector", "lost_lamb", "three_omens", "feud", "mask", "vigil_flame", "festival",
 	"crowns_bread", "procession", "bishop", "armoury"]
 
 

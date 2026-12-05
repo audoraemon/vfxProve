@@ -14,7 +14,7 @@ const EAST_TENEMENT := Rect2(20.0, -16.0, 8.0, 12.0)
 static func run(t) -> void:
 	City.use(&"aldermere")
 	Cap.overrides_valid(t, ID)
-	Cap.hostable(t, ID)
+	Cap.hostable(t, ID, false)
 	_seeded(t)
 	_policy_reads_vars(t)
 	var cap := Cap.town(&"capital")

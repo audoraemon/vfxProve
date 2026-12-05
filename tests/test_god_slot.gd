@@ -86,7 +86,7 @@ static func _round_trip(t) -> void:
 	s.loadout = PackedStringArray(["noleave", "redefine"])
 	s.bag_tier = 2
 	s.bag_round = 3
-	s.bag_played = PackedStringArray(["informer", "miras_house"])
+	s.bag_played = PackedStringArray(["mask", "three_omens"])
 	var file := _file("round")
 	t.check(s.write(file) == OK, "write() saves")
 	var r := GodSlot.read(file)

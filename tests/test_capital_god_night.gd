@@ -40,11 +40,15 @@ static func _old_draw(slot: GodSlot) -> String:
 	return GodNight.draw_hosted(slot, func(_id: String) -> bool: return true)
 
 
+## What the Capital hosts at `tier`: the live board's missions it hosts, else the tier's retired ones (Tier 2: the new five have no Capital
+## layouts yet, so the old five stand in -- GodNight.retired_hosted()).
 static func _hosted(tier: int) -> PackedStringArray:
 	var out := PackedStringArray()
 	for id in TierBook.missions(tier):
 		if MissionBook.hostable(id, City.by_id(&"capital")):
 			out.append(id)
+	if out.is_empty():
+		out = GodNight.retired_hosted(tier, func(id: String) -> bool: return MissionBook.hostable(id, City.by_id(&"capital")))
 	return out
 
 
@@ -73,7 +77,7 @@ static func _draw_hostable(t) -> void:
 static func _tier2_drawn(t) -> void:
 	var tier2 := PackedStringArray(["miras_house", "broken_lanterns", "bell_ringers", "market_panic", "informer"])
 	var hosted := _hosted(2)
-	t.check(hosted.size() == tier2.size(), "the Capital hosts all five Tier 2 missions (%s)" % [hosted])
+	t.check(hosted.size() == tier2.size(), "the Capital hosts all five Tier 2 stand-ins, the retired five (the live five have no Capital layouts yet) (%s)" % [hosted])
 	var seen := {}
 	var bad := 0
 	for night in range(0, 12):

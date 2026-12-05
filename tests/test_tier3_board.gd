@@ -36,7 +36,7 @@ static func _board(t) -> void:
 
 static func _open(t) -> void:
 	var s := DescendState.new()
-	s.cleared = PackedStringArray(["warning", "tax_collector", "lost_lamb", "miras_house", "broken_lanterns", "bell_ringers",
+	s.cleared = PackedStringArray(["warning", "tax_collector", "lost_lamb", "three_omens", "feud", "mask",
 		"vigil_flame", "festival"])
 	s.refresh_open()
 	t.check(s.open_tier == 3 and s.progress_line(3) == "Wrath 2 / 3 cleared: one more opens Reckoning",
@@ -46,7 +46,7 @@ static func _open(t) -> void:
 	var path := "user://test_tier3_board.cfg"
 	var old := ConfigFile.new()
 	old.set_value("descend", "open_tier", 4)
-	old.set_value("descend", "cleared", ["warning", "tax_collector", "lost_lamb", "miras_house", "broken_lanterns", "bell_ringers",
+	old.set_value("descend", "cleared", ["warning", "tax_collector", "lost_lamb", "three_omens", "feud", "mask",
 		"vigil_flame", "festival"])
 	var saved := old.save(path)
 	var loaded := SaveFile.new().load_from(path)

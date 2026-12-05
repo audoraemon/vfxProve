@@ -168,11 +168,28 @@ static func draw_hosted(slot: GodSlot, hosts: Callable) -> String:
 		for id in TierBook.missions(slot.tier):
 			if hosts.call(id):
 				pool.append(id)
+	if pool.is_empty():  # the town hosts none of the tier's live missions: the tier's retired ones it still hosts
+		pool = retired_hosted(slot.tier, hosts, [slot.last_mission, slot.before_hunt])
 	if pool.is_empty():
 		return ""
 	var rng := RandomNumberGenerator.new()
 	rng.seed = night_seed(slot)
 	return pool[rng.randi_range(0, pool.size() - 1)]
+
+
+## The retired missions built on `tier` (TierBook.RETIRED) that `hosts` accepts, other than those in `skip` unless nothing else is left. The
+## Capital hosts the old Omen five but not yet the new five (their directors read Aldermere's spots, Tier 2 plan 2 CI fix), so a Tier 2 night
+## there draws from these: the Capital keeps its Tier 2 nights until the new five have their Capital layouts. Aldermere hosts every live
+## mission, so it never reaches this.
+static func retired_hosted(tier: int, hosts: Callable, skip: Array = []) -> PackedStringArray:
+	var all := PackedStringArray()
+	var fresh := PackedStringArray()
+	for id: String in TierBook.RETIRED:
+		if TierBook.board_tier(id) == tier and hosts.call(id):
+			all.append(id)
+			if not skip.has(id):
+				fresh.append(id)
+	return fresh if not fresh.is_empty() else all
 
 
 ## Whether `town` hosts mission `id` as a god's night: Aldermere hosts every tier mission and its Hunts (no Places call); another town

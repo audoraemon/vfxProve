@@ -103,8 +103,8 @@ static func _frames(t) -> void:
 		if def == null:
 			continue
 		t.check(def.tier == tier and def.name == h.title, "%s: tier %d and its title (%d, %s)" % [id, tier, def.tier, def.name])
-		t.check(is_equal_approx(def.clock, TierBook.clock(tier)) and def.slots == TierBook.slots(tier) and def.dp_capacity == TierBook.dp(tier),
-			"%s: the tier's clock, slots and Might (%s, %d, %d)" % [id, def.clock, def.slots, def.dp_capacity])
+		t.check(is_equal_approx(def.clock, TierBook.clock(tier)) and def.slots == (TierBook.RETIRED_SLOTS if tier == 2 else TierBook.slots(tier)) and def.dp_capacity == TierBook.dp(tier),
+			"%s: the tier's clock, slots and Might (%s, %d, %d; the Tier 2 Hunt keeps the frame's 3 slots, as a retired mission does, S23)" % [id, def.clock, def.slots, def.dp_capacity])
 		t.check(def.tier_floor == TierBook.readiness(tier) or (tier == 1 and def.profile == "unaware"),
 			"%s: the tier's town (floor %d)" % [id, def.tier_floor])
 		t.check(def.lantern == (LanternWatch.KIND_GAZE if tier == 5 else LanternWatch.KIND_WATCH), "%s: Lantern %s" % [id, def.lantern])

@@ -14,6 +14,14 @@ screen, and when the town is ready the clouds split from the centre and the view
 
 The user handed the how to Claude ("design it and start building"), then decided three things after seeing the concepts
 (2026-12-05), marked **[user]** below:
+- **[user, review of v2, 2026-12-06] The clouds move aside, nothing at the centre.** Overrides the round-2 line below where they differ.
+  **No touchdown gust** (no leaves, no dust ring, no camera overshoot or dip): the camera eases smoothly onto the intro zoom, the wind
+  fades into the town's ambience, then the HUD appears. **No tear:** each cover wall stays whole and slides off its own side like a
+  curtain drawn back, as 2-3 depth layers of its own art (front faster, back slower: parallax), easing in then accelerating out and
+  growing slightly as the camera passes; the soft painted inner edges lead, with a few lagging wisps; no cut lines, no torn pieces, no
+  shreds. **A** is a gentle outward breath just before they move. **Falling mist:** 2-3 thin translucent wisps of the cloud art drift
+  past the camera in the fall; the far puffs stay at their depths. **C** stays, lighter at NIGHT. **Sound:** the rip is replaced by a
+  soft wide whoosh of air panning out to both sides as the clouds part (procedural); the wind and the landing whump stay.
 - **[user, review of art pass A, 2026-12-05] No added light.** The seam of light (it read as lightning) and the light pillar with its
   ground circle are removed: the look stays physical (clouds, wind, shadow). Instead: **A** the cover walls swell and roll in toward the
   centre (billowing, the torn edge stirring) for ~0.25 s while the wind rises, then tear as before; **C** the clouds' shadows lie on the

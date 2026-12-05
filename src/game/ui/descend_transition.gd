@@ -1,21 +1,21 @@
 class_name DescendTransition
 extends CanvasLayer
 ## The way into a night (descend transition spec, 2026-12-05): the room is pulled up through a vortex (beat 1, PULL), the sky full of painted
-## clouds is the loading screen with the night's title (beat 2, SKY), and when the town is ready the cloud cover tears apart from the centre
+## clouds is the loading screen with the night's title (beat 2, SKY), and when the town is ready the cloud cover draws aside from the centre
 ## and the camera falls through the cloud layers onto the town (beat 3, DIVE). The town under the clouds is the real one, seen through the
 ## real world camera: the dive calls a `driver` Callable each frame with the fall's progress t (0..1), and the caller moves the frozen
 ## mission's camera with it (Mission.dive_camera(), dive_zoom()). This node only draws: over everything (layer 101, above the Fader), the
 ## vortex, the clouds, the title, a sky haze over the world and the speed lines. Awaitable: `await pull_up(info)`, build the town,
 ## `set_ready()`, `await dive(driver)`.
 ##
-## Art-direction pass A (the user's picks, 2026-12-05; round 2 the same day: no added light, the look stays physical -- clouds, wind,
-## shadow): the dive opens with the cover walls swelling and rolling in toward the centre, their torn edge stirring, while the wind rises
-## (anticipation(), bulge()); they then rip down the middle into pieces at different speeds, the torn edge's wisps lagging and curling,
-## shredded puffs flying past the camera (DescendPiece masks of the painted walls, no new art); the far band falls apart into puffs at
-## their own depths, so the camera falls between clouds; the clouds' shadows lie over the town and slide off the screen's edges as the
-## camera falls, the town brightening into its own light by touchdown (shadow_k()); and at touchdown a gust rings out from the landing
-## spot, leaves and dust flying outward (gust_k()), with a small settle of the camera. The dive is heard: wind, a rush of air at the rip,
-## a soft whump of air at the landing, the town's bed fading in (procedural sounds made in the repo).
+## Art-direction pass A (the user's picks, 2026-12-05; rounds 2-3: no added light, nothing at the centre, the clouds move aside rather
+## than tear -- the look stays physical: clouds, wind, shadow): the dive opens with the cover walls taking a breath outward while the wind
+## rises (anticipation(), bulge()); then each wall, whole, draws aside off its own side like a curtain, as depth layers of its own art
+## moving at different speeds (wall_shift()), a few loose wisps trailing their inner edges; the far band falls apart into puffs at their
+## own depths and thin mist drifts past (mist_alpha()), so the camera falls between clouds; the clouds' shadows lie over the town and
+## slide off the screen's edges, the town brightening into its own light by touchdown (shadow_k()); the camera eases onto the intro's zoom.
+## The dive is heard: wind, a soft wide whoosh as the clouds part, a soft whump of air at the landing, the town's bed fading in
+## (procedural sounds made in the repo).
 ##
 ## Drawing: an art viewport rendered at device resolution with its canvas in UI units (as WorldView), shown with nearest filtering: the painted
 ## layers keep their detail, the vortex and the sky mask quantize themselves to the unit grid. The clock is real time: hit-stop and the
@@ -37,97 +37,71 @@ const SKY_IN := 0.2
 const MIN_SKY := 1.0
 ## ...and lift by themselves this long after the pull if set_ready() never comes.
 const READY_FALLBACK := 20.0
-## Beat 3, everything after ready (art-direction pass A, 2026-12-05): a seam of light cracks down the centre and the cover walls bulge
-## (ANTICIPATION), then they rip into pieces that fly apart (SPLIT_SECONDS, the camera still far above), then the camera falls through the
-## cloud layers onto the town, braking at the end (the landing's settle is in dive_zoom()). The fall itself is as long as before pass A
-## (1.5 s); the seam adds 0.25 s and the tear's opening is 0.05 s shorter, so the dive is 0.2 s longer in all.
+## Beat 3, everything after ready (art-direction pass A, rounds 2-3, 2026-12-05/06): the cover walls take a breath outward
+## (ANTICIPATION), then draw aside like curtains (SPLIT_SECONDS before the camera moves; the walls keep going into the fall), then the
+## camera falls through the cloud layers onto the town, easing onto the intro's zoom. The fall itself is 1.5 s, as before pass A.
 const DIVE_SECONDS := 2.2
 const ANTICIPATION := 0.25
 const SPLIT_SECONDS := 0.45
-## How far the cover walls' pieces fly out over the tear (fraction of the area's width, times each piece's own `out`) and how much they
-## grow as they go; how much the walls swell toward the camera over the seam, before they rip.
-const SPLIT_OPEN := 0.75
-const SPLIT_GROW := 0.15
-const BULGE := 0.035
-## The anticipation (no light, round 2): over ANTICIPATION the two walls swell toward the camera (BULGE), roll in toward the centre (PUSH
-## screen widths each), billow (each band its own slow pulse, BILLOW of its size) and stir at the torn edge (the wisps shake TURB units).
-const PUSH := 0.02
-const BILLOW := 0.015
-const TURB := 3.5
+## The parting (round 3: moving aside, not tearing): each cover wall stays whole and slides off its own side, drawn as WALL_LAYERS depth
+## layers of its own art -- the front as on the sky, the ones behind it set further in by 1 - `scale` screen widths (hidden under the
+## other wall's front at rest) and tinted by the look's `depth` -- each layer sliding PART_OPEN screen widths out (plus its set-in) over
+## PART_SECONDS x its `slow` from the end of
+## the breath (ease in, then accelerate and drift out) and growing by its `grow` as the camera passes between the walls (front fastest and
+## nearest, the back slowest: parallax). Their soft painted inner edges lead; nothing is cut.
+const WALL_LAYERS := [
+	{"scale": 0.88, "slow": 1.25, "grow": 0.08, "depth": 1.0},
+	{"scale": 0.94, "slow": 1.12, "grow": 0.13, "depth": 0.5},
+	{"scale": 1.0, "slow": 1.0, "grow": 0.2, "depth": 0.0}]
+const PART_SECONDS := 0.7
+const PART_OPEN := 0.85
+## The breath before they part (round 3, A): over ANTICIPATION the walls ease outward by BREATH screen widths and swell by BULGE.
+const BREATH := 0.018
+const BULGE := 0.02
+## A few wisps trailing the walls' inner edges as they part (round 3): small loose wisps of the far band's art (WISPS: texture rects per
+## look, each holding one wisp with clear sky round it, so nothing is cut), left behind by the walls (TRAIL_LAG of the front layer's
+## move), fading in as the gap opens and out as they thin.
+const TRAILS := [
+	{"side": -1.0, "w": 0, "v": 0.3, "len": 0.9}, {"side": -1.0, "w": 1, "v": 0.72, "len": 1.0},
+	{"side": 1.0, "w": 2, "v": 0.22, "len": 0.95}, {"side": 1.0, "w": 3, "v": 0.6, "len": 0.85}]
+const TRAIL_LAG := 0.5
+const TRAIL_SCALE := 1.6
+const TRAIL_A := 0.85
+const WISPS := {
+	"night": [Rect2(340, 297, 104, 21), Rect2(581, 313, 55, 27), Rect2(790, 258, 49, 22), Rect2(702, 294, 40, 15)],
+	"day": [Rect2(625, 287, 134, 31), Rect2(202, 252, 92, 38), Rect2(572, 335, 89, 25), Rect2(778, 256, 63, 33)]}
+## Falling mist (round 3): thin translucent wisps (WISPS again) at their own depths, drifting past the camera through the fall, so it still
+## falls through cloud; each at `off` (screen fractions from the centre at scale 1) and MIST_SCALE, all passed before the landing.
+const FALL_MIST := [
+	{"w": 0, "z": 1.25, "off": Vector2(-0.14, -0.09)},
+	{"w": 2, "z": 1.85, "off": Vector2(0.16, 0.1)},
+	{"w": 1, "z": 2.4, "off": Vector2(-0.05, 0.17)}]
+const MIST_SCALE := 1.4
+const MIST_A := 0.4
 ## The clouds' shadows on the town (round 2, C): from the cloud art's own shapes (DescendPiece masks of the far band's puffs),
-## each drawn three times at stepped sizes (a crisp, stepped penumbra), the darkness `shadow` of the look (NIGHT deeper). They lie where
-## SHADOWS puts them (screen fractions) from the rip (SHADOW_IN), grow with the ground as the camera nears and slide outward off the
+## each drawn three times at stepped sizes (a crisp, stepped penumbra), the darkness `shadow` of the look (round 3: NIGHT lighter than
+## DAY, where they read as dark patches). They lie where
+## SHADOWS puts them (screen fractions) as the walls part (SHADOW_IN), grow with the ground as the camera nears and slide outward off the
 ## screen's edges (SHADOW_SWEEP screen widths), fading out between SHADOW_OUT of the fall, gone at touchdown; with them the whole town is
 ## dimmed by the look's `shade`, brightening into its own light by touchdown. Drawn over the haze, so they read through it.
 const SHADOWS := [
-	{"tex": "far", "lo": 0.0, "hi": 0.2, "c": Vector2(0.17, 0.62), "sc": Vector2(1.5, 2.2)},
-	{"tex": "far", "lo": 0.79, "hi": 1.0, "c": Vector2(0.83, 0.36), "sc": Vector2(1.5, 2.2)},
-	{"tex": "far", "lo": 0.0, "hi": 0.2, "c": Vector2(0.62, 0.87), "sc": Vector2(1.2, 1.8)},
-	{"tex": "far", "lo": 0.79, "hi": 1.0, "c": Vector2(0.37, 0.14), "sc": Vector2(1.2, 1.8)},
+	{"tex": "far", "lo": 0.03, "hi": 0.2, "c": Vector2(0.17, 0.62), "sc": Vector2(1.5, 2.2)},
+	{"tex": "far", "lo": 0.79, "hi": 0.97, "c": Vector2(0.83, 0.36), "sc": Vector2(1.5, 2.2)},
+	{"tex": "far", "lo": 0.03, "hi": 0.2, "c": Vector2(0.62, 0.87), "sc": Vector2(1.2, 1.8)},
+	{"tex": "far", "lo": 0.79, "hi": 0.97, "c": Vector2(0.37, 0.14), "sc": Vector2(1.2, 1.8)},
 	{"tex": "far", "lo": 0.2, "hi": 0.42, "c": Vector2(0.88, 0.82), "sc": Vector2(1.3, 2.4)},
 	{"tex": "far", "lo": 0.58, "hi": 0.79, "c": Vector2(0.1, 0.18), "sc": Vector2(1.3, 2.4)}]
+## (A shadow's band never runs to the art's edge, 0 or 1: the band's own ragged cut must make every side of it, never the art's border.)
 const SHADOW_STEPS := [1.0, 0.88, 0.76]
 const SHADOW_STEP_A := [0.4, 0.35, 0.3]
 const SHADOW_SWEEP := 0.7
 const SHADOW_IN := 0.25
 const SHADOW_OUT := Vector2(0.55, 0.97)
-## The touchdown gust (round 2, D): over the dive's last GUST_SECONDS a ring of wind pushes out from the landing spot (the centre):
-## GUST_LEAVES leaves tumbling outward and GUST_DUST dust puffs in a ring, flying out GUST_REACH (screen heights, flattened to the ground
-## by GUST_FLAT) and gone by touchdown, so nothing is left when the HUD appears. Pixel sprites drawn here, crisp, in the look's colours.
-const GUST_SECONDS := 0.45
-const GUST_LEAVES := 30
-const GUST_DUST := 14
-const GUST_REACH := Vector2(0.3, 0.75)
-const GUST_FLAT := 0.55
-const LEAF_CELL := 3.0
-## The leaf's three cells for each quarter turn (it tumbles by quarter turns, so it stays on the pixel grid).
-const LEAF_CELLS := [[Vector2(0, 0), Vector2(1, 0), Vector2(1, 1)], [Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)],
-	[Vector2(1, 1), Vector2(0, 1), Vector2(0, 0)], [Vector2(0, 1), Vector2(0, 0), Vector2(1, 0)]]
-## The tear (DescendPiece shader masks of the painted walls, no new art): the cover rips along the seam (seam_x(), the ragged line the light
-## cracks down), each half flies its own way, and each half carries both walls' pixels on its side (the left wall under the right, as on
-## the sky), so the picture at rest is kept exactly and the opening starts at the seam. Each half is cut across into bands at COVER_CUTS
-## (uv y), flying on their own clocks; per band, left half then right: delay and length (s, from the rip), how far out (x SPLIT_OPEN), how
-## far up or down (screen heights) and the turn (radians) at the end. The torn edge (within STRIP_W of the seam, uv) is cut finer
-## (STRIP_CUTS) into wisps that lag (WISP_LAG later, WISP_SLOW x longer), go only WISP_OUT as far, arc and curl about their own middle
-## (WISP_CURL radians) while they thin out.
-const COVER_CUTS := [0.0, 0.36, 0.68, 1.0]
-const TEAR_LEFT := [
-	{"delay": 0.0, "len": 0.40, "out": 1.05, "rise": -0.16, "turn": -0.10},
-	{"delay": 0.05, "len": 0.50, "out": 0.85, "rise": 0.0, "turn": 0.03},
-	{"delay": 0.02, "len": 0.36, "out": 1.15, "rise": 0.18, "turn": 0.12}]
-const TEAR_RIGHT := [
-	{"delay": 0.03, "len": 0.46, "out": 0.95, "rise": -0.14, "turn": 0.09},
-	{"delay": 0.0, "len": 0.38, "out": 1.1, "rise": 0.02, "turn": -0.04},
-	{"delay": 0.06, "len": 0.44, "out": 1.0, "rise": 0.17, "turn": -0.11}]
-const SEAM_RAG := 0.012
-const SEAM_NOISE := 0.014
-const STRIP_W := 0.03
-const STRIP_CUTS := [0.0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0]
-const WISP_LAG := 0.06
-const WISP_SLOW := 1.5
-const WISP_OUT := 0.45
-const WISP_CURL := 0.9
-const WISP_ARC := 0.05
-## Shredded puffs: ragged blobs of the cover (both walls, as on the sky) round the seam that tear loose at the rip and fly past the camera,
-## larger and faster than the walls: SHRED_GROW x their size and SHRED_FLY screen widths out along `dir` over `len` s.
-const SHREDS := [
-	{"c": Vector2(0.45, 0.16), "r": Vector2(0.055, 0.09), "delay": 0.0, "len": 0.38, "dir": Vector2(-1.0, -0.8), "spin": -0.5},
-	{"c": Vector2(0.47, 0.5), "r": Vector2(0.05, 0.08), "delay": 0.06, "len": 0.32, "dir": Vector2(-1.0, 0.1), "spin": 0.4},
-	{"c": Vector2(0.44, 0.83), "r": Vector2(0.06, 0.09), "delay": 0.03, "len": 0.4, "dir": Vector2(-0.8, 0.9), "spin": 0.35},
-	{"c": Vector2(0.55, 0.3), "r": Vector2(0.055, 0.09), "delay": 0.02, "len": 0.36, "dir": Vector2(1.0, -0.5), "spin": 0.5},
-	{"c": Vector2(0.53, 0.66), "r": Vector2(0.05, 0.08), "delay": 0.08, "len": 0.34, "dir": Vector2(1.0, 0.35), "spin": -0.45},
-	{"c": Vector2(0.57, 0.9), "r": Vector2(0.055, 0.08), "delay": 0.05, "len": 0.4, "dir": Vector2(0.7, 1.0), "spin": -0.35}]
-const SHRED_GROW := 2.4
-const SHRED_FLY := 0.55
 ## The real camera's zoom (logical) at the dive's start and end: from far above down to Mission.INTRO_FROM_ZOOM, where the mission's intro
 ## sweep begins, so the intro then plays unchanged. DIVE_FROM_ZOOM is the player's furthest zoom-out (Settings.ZOOM_OUT_FAR): the ground is
 ## drawn out to there (TownFloor.keep_in_view), so no void shows.
 const DIVE_FROM_ZOOM := 0.35
 const DIVE_TO_ZOOM := 0.85
-## The landing: the zoom runs a hair past DIVE_TO_ZOOM (this share of it) near the end and settles back, no shake.
-const SETTLE_OVERSHOOT := 0.03
-## ...and dips back under by this share of the overshoot before it rests (round 2: the touchdown's small settle).
-const SETTLE_DIP := 0.4
 ## Short transitions: the clouds fade out over this instead of the dive.
 const SHORT_FADE := 0.2
 ## The fall's shape: it accelerates through the first FALL_BRAKE_AT of the fall and brakes over the rest (pulling up over the roofs),
@@ -175,15 +149,15 @@ const NIGHT_SKY := Color("141a33")
 const DAY_SKY := Color("6d8fd0")
 const CORE := Color("07050e")
 ## Per look: the art set, the flat sky (the art's stand-in when a file is missing), the dive's haze over the world, the plate's frame and
-## line ink, the speed lines, the dive's vignette, the clouds' shadows and the dimming under them, and the gust's leaves and dust (dim at
-## NIGHT, green by DAY). CURRENT uses DAY's.
+## line ink, the speed lines, the dive's vignette, the clouds' shadows and the dimming under them, and the tint of the walls' back layers
+## (`depth`, the far ones hazier). CURRENT uses DAY's.
 const PALETTES := {
 	"night": {"art": "night", "sky": NIGHT_SKY, "haze": Color("1d2548"), "frame": Color("a9b2d6"), "ink": Color("c9d2ee"),
-		"streak": Color("c8d4ff"), "vignette": Color(0.0, 0.0, 0.02, 1.0), "shadow": Color(0.02, 0.03, 0.08, 0.8),
-		"shade": Color(0.02, 0.03, 0.08, 0.14), "leaf": [Color("34503a"), Color("456447")], "dust": Color(0.5, 0.53, 0.64, 0.55)},
+		"streak": Color("c8d4ff"), "vignette": Color(0.0, 0.0, 0.02, 1.0), "shadow": Color(0.02, 0.03, 0.08, 0.42),
+		"shade": Color(0.02, 0.03, 0.08, 0.06), "depth": Color(0.72, 0.76, 0.9)},
 	"day": {"art": "day", "sky": DAY_SKY, "haze": Color("c9bcc2"), "frame": Color("e0c27a"), "ink": Color("f3e6c6"),
 		"streak": Color("fff1d6"), "vignette": Color(0.16, 0.1, 0.05, 0.6), "shadow": Color(0.1, 0.07, 0.12, 0.62),
-		"shade": Color(0.1, 0.07, 0.12, 0.08), "leaf": [Color("6f9e3c"), Color("a8c456"), Color("c99a4a")], "dust": Color(0.85, 0.78, 0.62, 0.6)},
+		"shade": Color(0.1, 0.07, 0.12, 0.08), "depth": Color(0.88, 0.8, 0.8)},
 }
 const PLATE := Color(0.075, 0.066, 0.11, 0.94)
 const PLATE_EDGE := Color("07060b")
@@ -207,19 +181,21 @@ const CENTRE_SCREEN := Vector2(0.5, 0.44)
 ## --capture-descend: a frame to disk every this many frames.
 const CAPTURE_EVERY := 5
 
-## Sound (pass A, round 2: natural): the wind rises with the walls' swell and builds through the fall, a dense rush of air at the rip, a
-## soft low whump of air at the landing (procedural: noise and oscillators, tools/audio/procedural/descend/), and the town's own bed for
-## the look (the Ambience catalog's amb_night / amb_day) fading in from BED_FROM of the fall to its level at the landing, then handed over
-## to the mission's Ambience (which eases its bed in from silence) over BED_HANDOFF. At the landing, or a skip, the wind fades into the
-## town over WIND_OUT and the rush is cut short over TEAR_OUT. None in the short transition. Heard only where the transition is drawn.
+## Sound (pass A, rounds 2-3: natural): the wind rises with the walls' breath and builds through the fall, a soft wide whoosh of air as
+## the clouds part (from PART_AT, swelling as they move and panning out to both sides), a soft low whump of air at the landing
+## (procedural: noise and oscillators, tools/audio/procedural/descend/), and the town's own bed for the look (the Ambience catalog's
+## amb_night / amb_day) fading in from BED_FROM of the fall to its level at the landing, then handed over to the mission's Ambience (which
+## eases its bed in from silence) over BED_HANDOFF. At the landing, or a skip, the wind fades into the town over WIND_OUT and the whoosh
+## over PART_OUT. None in the short transition. Heard only where the transition is drawn.
 const WIND := &"descend_wind"
-const TEAR := &"descend_tear"
+const PART := &"descend_part"
 const LAND := &"descend_land"
 const BEDS := {"night": &"amb_night", "day": &"amb_day"}
 const BED_FROM := 0.35
 const BED_HANDOFF := 3.0
 const WIND_OUT := 0.8
-const TEAR_OUT := 0.25
+const PART_OUT := 0.3
+const PART_AT := 0.1
 const SOUND_BUS := &"SFX"
 const BED_BUS := &"Ambience"
 
@@ -256,7 +232,7 @@ var _cap_n := 0
 var _frame_no := 0
 ## The cues the dive asked for, oldest first (kept headless too, where nothing plays, so a test can tell what would have been heard).
 var sounds_asked: Array[StringName] = []
-var _tore := false
+var _parted := false
 var _bed_on := false
 var _bed_gain := 0.0
 var _players := {}
@@ -282,13 +258,11 @@ var _sky_mat: ShaderMaterial
 var _tex := {}
 var _haze: Control
 var _shade: Control
-var _gust: Control
-## Drawn once per transition (pull_up), never per frame: the speed lines, the vortex's chunks and the gust's leaves and dust.
+var _wisps: Control
+## Drawn once per transition (pull_up), never per frame: the speed lines and the vortex's chunks.
 var _lines: Array[Dictionary] = []
 var _chunks: Array[Dictionary] = []
-var _leaves: Array[Dictionary] = []
-var _dust: Array[Dictionary] = []
-## The torn pieces (pass A), each its own Control with its own DescendPiece mask: {kind: "mist" | "far" | "body" | "wisp" | "shred", ctrl,
+## The far band's pieces (pass A), each its own Control with its own DescendPiece mask: {kind: "shadow" | "mist" | "far", ctrl,
 ## mat, and its spec}; drawn in that order of kinds (back to front).
 var _pieces: Array[Dictionary] = []
 
@@ -342,42 +316,51 @@ static func fall(x: float) -> float:
 	return a + (1.0 - a) * (1.0 - pow(1.0 - y, 3.0))
 
 
-## Where the seam and the tear's opening end and the fall begins in the dive (0..1): the camera waits far above until then.
+## Where the breath and the start of the parting end and the fall begins in the dive (0..1): the camera waits far above until then.
 static func split_share() -> float:
 	return (ANTICIPATION + SPLIT_SECONDS) / DIVE_SECONDS
 
 
-## The anticipation at `u` seconds into the dive (0..1): the walls swell and roll in over ANTICIPATION, and hold it as they rip.
+## The breath at `u` seconds into the dive (0..1): the walls ease outward and swell over ANTICIPATION, and keep it as they part.
 static func anticipation(u: float) -> float:
 	return smoothstep(0.0, ANTICIPATION, u)
 
 
-## How much the cover walls have swollen toward the camera at `u` (0 to BULGE over the anticipation; the pieces keep it as they fly).
+## How much the cover walls have swollen toward the camera at `u` (0 to BULGE over the breath; they keep it as they part).
 static func bulge(u: float) -> float:
 	return BULGE * smoothstep(0.0, ANTICIPATION, u)
 
 
-## The tear's opening (0..1) at `u`: 0 through the anticipation, 1 once the split is over.
-static func tear(u: float) -> float:
-	return clampf((u - ANTICIPATION) / SPLIT_SECONDS, 0.0, 1.0)
+## A wall layer's parting clock (0..1) at `u`: 0 through the breath, then over PART_SECONDS x the layer's `slow`.
+static func part(u: float, slow := 1.0) -> float:
+	return clampf((u - ANTICIPATION) / (PART_SECONDS * slow), 0.0, 1.0)
 
 
-## The clouds' shadows on the town at `u` (0..1): none before the rip, in over SHADOW_IN, fading out over SHADOW_OUT of it, gone at
+## How far a wall layer has moved out at `u`, in screen widths, signed by its side (-1 left, 1 right): the breath (less for the layers
+## behind), then the parting, easing in and accelerating out. Never back toward the centre.
+static func wall_shift(u: float, side: float, layer: int) -> float:
+	var l: Dictionary = WALL_LAYERS[layer]
+	var k := part(u, float(l.slow))
+	# A layer set further in has that much further to go.
+	return side * (BREATH * (1.0 - 0.5 * float(l.depth)) * anticipation(u) + (PART_OPEN + 1.0 - float(l.scale)) * k * k)
+
+
+## A falling-mist wisp's strength (0..1) at `u`: only in the fall, by its depth (whole while ahead, gone once it has passed the camera,
+## so all are gone at the landing).
+static func mist_alpha(i: int, u: float) -> float:
+	var x := fall_x(u / DIVE_SECONDS)
+	if x <= 0.0:
+		return 0.0
+	var z := float(FALL_MIST[i].z)
+	return smoothstep(0.0, 0.12, x) * _pass_alpha(z - dive_t(u / DIVE_SECONDS) * CAM_END)
+
+
+## The clouds' shadows on the town at `u` (0..1): none before the walls part, in over SHADOW_IN, fading out over SHADOW_OUT of it, gone at
 ## touchdown.
 static func shadow_k(u: float) -> float:
 	if u <= ANTICIPATION:
 		return 0.0
 	return smoothstep(ANTICIPATION, ANTICIPATION + SHADOW_IN, u) * (1.0 - smoothstep(SHADOW_OUT.x, SHADOW_OUT.y, fall_x(u / DIVE_SECONDS)))
-
-
-## The touchdown gust's clock at `u` (0..1): from GUST_SECONDS before the end of the dive to touchdown; 0 before it.
-static func gust_k(u: float) -> float:
-	return clampf((u - (DIVE_SECONDS - GUST_SECONDS)) / GUST_SECONDS, 0.0, 1.0)
-
-
-## A torn piece's own clock (0..1) at `u`: from the rip plus its delay, over its length.
-static func piece_k(u: float, delay: float, length: float) -> float:
-	return clampf((u - ANTICIPATION - delay) / maxf(length, 0.001), 0.0, 1.0)
 
 
 ## The fall's own clock (0..1) at a point u of the dive: 0 through the split.
@@ -391,14 +374,10 @@ static func dive_t(u: float) -> float:
 	return fall(fall_x(u))
 
 
-## The camera's logical zoom for a driver's t: DIVE_FROM_ZOOM to DIVE_TO_ZOOM, running SETTLE_OVERSHOOT past it near the end and settling
-## back (the landing). t 0 is DIVE_FROM_ZOOM, t 1 exactly DIVE_TO_ZOOM.
+## The camera's logical zoom for a driver's t: DIVE_FROM_ZOOM to DIVE_TO_ZOOM (round 3: no overshoot, no settle; the fall's own brake
+## eases it onto the intro's zoom). t 0 is DIVE_FROM_ZOOM, t 1 exactly DIVE_TO_ZOOM, never past it.
 static func dive_zoom(t: float, from := DIVE_FROM_ZOOM, to := DIVE_TO_ZOOM) -> float:
-	t = clampf(t, 0.0, 1.0)
-	# The touchdown's settle: a hair past, then a smaller dip back under, then exactly `to` (the gust's push and the camera coming to rest).
-	var bump := smoothstep(0.88, 0.95, t) * (1.0 - smoothstep(0.95, 0.975, t))
-	var dip := smoothstep(0.965, 0.985, t) * (1.0 - smoothstep(0.985, 1.0, t))
-	return lerpf(from, to, t) + to * SETTLE_OVERSHOOT * (bump - SETTLE_DIP * dip)
+	return lerpf(from, to, clampf(t, 0.0, 1.0))
 
 
 func phase() -> Phase:
@@ -458,7 +437,7 @@ func set_ready() -> void:
 	_ready_flag = true
 
 
-## Beat 3. Waits for set_ready() and the minimum, then tears the cover open and falls through the clouds. `driver.call(t)` runs on every
+## Beat 3. Waits for set_ready() and the minimum, then draws the cover aside and falls through the clouds. `driver.call(t)` runs on every
 ## frame of the dive with t from dive_t() (0 through the split, rising to exactly 1 at the end, never back), so the caller can move the
 ## real camera (e.g. Mission.dive_camera(dive_zoom(t))); a skip calls it with 1 at once. `short`: a cloud fade, and the driver is called
 ## once, with 1. Returns once the transition is hidden. Does nothing when the transition is not running.
@@ -539,7 +518,7 @@ func _begin_dive() -> void:
 	_dive_short = bool(req.get("short", false))
 	_driver = req.get("driver", Callable())
 	_last_t = -1.0
-	_tore = false
+	_parted = false
 	_bed_on = false
 	_enter(Phase.DIVE)
 	_drive(1.0 if _dive_short else 0.0)
@@ -688,27 +667,10 @@ func _build() -> void:
 	_clouds.material = _clouds_mat
 	_clouds.draw.connect(_draw_clouds)
 	_vp.add_child(_clouds)
-	for side: float in [-1.0, 1.0]:
-		for b in COVER_CUTS.size() - 1:
-			var spec: Dictionary = (TEAR_LEFT if side < 0.0 else TEAR_RIGHT)[b]
-			_add_piece({"kind": "body", "side": side, "b": b, "axis": 0, "lo": COVER_CUTS[b], "hi": COVER_CUTS[b + 1],
-				"seed": 5.0 if side > 0.0 else 1.0, "strip": 0.0, "tear": spec})
-	for side: float in [-1.0, 1.0]:
-		for b in STRIP_CUTS.size() - 1:
-			# A wisp of the torn edge takes the clock of the wall band it sits in.
-			var v := (float(STRIP_CUTS[b]) + float(STRIP_CUTS[b + 1])) * 0.5
-			var band := 0
-			while band < COVER_CUTS.size() - 2 and v > float(COVER_CUTS[band + 1]):
-				band += 1
-			_add_piece({"kind": "wisp", "side": side, "b": b, "axis": 0, "lo": STRIP_CUTS[b], "hi": STRIP_CUTS[b + 1],
-				"seed": 3.0 if side > 0.0 else 2.0, "strip": 1.0, "tear": (TEAR_LEFT if side < 0.0 else TEAR_RIGHT)[band]})
-	for i in SHREDS.size():
-		var sh: Dictionary = SHREDS[i]
-		_add_piece({"kind": "shred", "i": i, "axis": 2, "c": sh.c, "r": sh.r, "seed": 2.3 * i, "shred": sh})
-	_gust = Control.new()
-	_gust.name = "Gust"
-	_gust.draw.connect(_draw_gust)
-	_vp.add_child(_gust)
+	_wisps = Control.new()
+	_wisps.name = "Wisps"
+	_wisps.draw.connect(_draw_wisps)
+	_vp.add_child(_wisps)
 	_vignette = GradientTexture2D.new()
 	_vignette.width = 128
 	_vignette.height = 72
@@ -739,13 +701,13 @@ func _build() -> void:
 
 ## Every full-area Control of the art viewport.
 func _controls() -> Array[Control]:
-	var out: Array[Control] = [_vortex, _pull_fx, _sky, _shade, _haze, _clouds, _gust, _top, _chamber_pic]
+	var out: Array[Control] = [_vortex, _pull_fx, _sky, _shade, _haze, _clouds, _wisps, _top, _chamber_pic]
 	for p: Dictionary in _pieces:
 		out.append(p.ctrl)
 	return out
 
 
-## One torn piece: its own Control (drawn in the order made) with its own DescendPiece mask.
+## One piece of the far band: its own Control (drawn in the order made) with its own DescendPiece mask.
 func _add_piece(spec: Dictionary) -> void:
 	var c := Control.new()
 	c.name = "Piece_%s_%d" % [spec.kind, _pieces.size()]
@@ -754,17 +716,8 @@ func _add_piece(spec: Dictionary) -> void:
 	m.shader = PIECE_SHADER
 	m.set_shader_parameter("axis", spec.axis)
 	m.set_shader_parameter("seed", spec.seed)
-	if spec.axis == 2:
-		m.set_shader_parameter("blob_c", spec.c)
-		m.set_shader_parameter("blob_r", spec.r)
-	else:
-		m.set_shader_parameter("lo", spec.lo)
-		m.set_shader_parameter("hi", spec.hi)
-	m.set_shader_parameter("side", spec.get("side", 0.0) if spec.kind == "body" or spec.kind == "wisp" else 0.0)
-	m.set_shader_parameter("seam_rag", SEAM_RAG)
-	m.set_shader_parameter("seam_noise", SEAM_NOISE)
-	m.set_shader_parameter("strip", spec.get("strip", -1.0))
-	m.set_shader_parameter("strip_w", STRIP_W)
+	m.set_shader_parameter("lo", spec.lo)
+	m.set_shader_parameter("hi", spec.hi)
 	c.material = m
 	spec["ctrl"] = c
 	spec["mat"] = m
@@ -840,13 +793,12 @@ func _pose() -> void:
 	_sky.visible = reveal > 0.0 and not (_phase == Phase.DIVE and not _dive_short)
 	_clouds.visible = reveal > 0.0
 	_show.modulate.a = 1.0 - clampf(_t / SHORT_FADE, 0.0, 1.0) if _phase == Phase.DIVE and _dive_short else 1.0
-	# Pass A's layers: only in the full dive. The far band is whole on the sky (in _clouds) and its puffs in the dive; the walls are whole
-	# on the sky and their pieces in the dive (they recompose the walls exactly, so the anticipation can already stir them). A piece whose
-	# part is over (flown off, faded) is hidden and no longer drawn.
+	# Pass A's layers: only in the full dive. The far band is whole on the sky (in _clouds) and its puffs in the dive; the walls stay whole
+	# (in _clouds, parting in the dive); the trailing wisps and the falling mist are _wisps'. A shadow is drawn only while they show.
 	var full_dive := _phase == Phase.DIVE and not _dive_short
 	_haze.visible = full_dive
 	_shade.visible = full_dive and shadow_k(_t) > 0.0
-	_gust.visible = full_dive and gust_k(_t) > 0.0 and gust_k(_t) < 1.0
+	_wisps.visible = full_dive
 	for p: Dictionary in _pieces:
 		var on := full_dive and _piece_live(p)
 		var c: Control = p.ctrl
@@ -856,25 +808,16 @@ func _pose() -> void:
 			if tex != null:
 				(p.mat as ShaderMaterial).set_shader_parameter("tex_px", tex.get_size())
 			c.queue_redraw()
-	for c: CanvasItem in [_pull_fx, _sky, _clouds, _top, _haze, _shade, _gust]:
+	for c: CanvasItem in [_pull_fx, _sky, _clouds, _top, _haze, _shade, _wisps]:
 		if c.visible:
 			c.queue_redraw()
 
 
-## Whether a piece still has a part to play at this point of the dive: the walls' pieces until they have flown (a wisp until it has
-## faded), a shred while it flies, a shadow while the shadows show; the far puffs and the mist always (they fade by their depth).
+## Whether a piece still has a part to play at this point of the dive: a shadow while the shadows show; the far puffs and the mist
+## always (they fade by their depth).
 func _piece_live(p: Dictionary) -> bool:
-	match String(p.kind):
-		"body", "wisp":
-			var tr: Dictionary = p.tear
-			var wisp: bool = p.kind == "wisp"
-			return piece_k(_t, float(tr.delay) + (WISP_LAG if wisp else 0.0), float(tr.len) * (WISP_SLOW if wisp else 1.0)) < 1.0
-		"shred":
-			var sh: Dictionary = p.shred
-			var k := piece_k(_t, float(sh.delay), float(sh.len))
-			return k > 0.0 and k < 1.0
-		"shadow":
-			return shadow_k(_t) > 0.0
+	if p.kind == "shadow":
+		return shadow_k(_t) > 0.0
 	return true
 
 
@@ -962,7 +905,7 @@ func _cam_z() -> float:
 
 ## The clouds on the sky and in the dive (pass A): the far band whole (on the sky and in the short fade; in the dive its puffs are pieces),
 ## the near masses (in the dive at their depth's scale about the centre, widening faster than they grow tall, fading as they pass the
-## camera) and the cover walls whole (until they rip: then their pieces fly).
+## camera) and the cover walls (whole, drawing aside in the dive).
 func _draw_clouds() -> void:
 	var c := _clouds
 	var zc := _cam_z()
@@ -985,8 +928,7 @@ func _draw_clouds() -> void:
 		if alpha <= 0.0:
 			continue
 		_draw_layer(c, tex, at, z / maxf(left, 0.001), Color(1.0, 1.0, 1.0, alpha), false)
-	if not full_dive or _t < ANTICIPATION:
-		_draw_covers(c)  # in the anticipation, under the stirring pieces: nothing shows through them before the rip
+	_draw_covers(c)
 
 
 ## The air between the camera and the town in the dive: the sky's colour over the world, thinning as the camera falls.
@@ -996,18 +938,85 @@ func _draw_haze() -> void:
 		_haze.draw_rect(Rect2(Vector2.ZERO, _area()), Color(_pal().haze, hz))
 
 
-## The cover walls whole (over the near clouds, under the title): two dense painted cloud walls from the sides (<look>_cover_left/right)
-## that overlap in the centre, so the loading sky hides everything. Over the anticipation they swell toward the camera (bulge()).
+## The cover walls (over the near clouds, under the title): two dense painted cloud walls from the sides (<look>_cover_left/right) that
+## overlap in the centre, so the loading sky hides everything. In the dive (round 3) they breathe outward, then draw aside like curtains:
+## each wall whole, as WALL_LAYERS depth layers of its own art (the ones behind start further in, hidden under the other wall's front at
+## rest, so a deeper bank fills the gap as the fronts part; tinted by `depth`, and slower), the backs first, then the left front, then the
+## right front on top, as on the sky.
 func _draw_covers(c: CanvasItem) -> void:
-	var grow := 1.0
-	if _phase == Phase.DIVE and not _dive_short:
-		grow += bulge(_t)
-	for side in [-1.0, 1.0]:
-		var tex := _art(_pal().art + ("_cover_left" if side < 0.0 else "_cover_right"))
-		if tex == null:
+	var diving := _phase == Phase.DIVE and not _dive_short
+	var a := _area()
+	var mid := a * 0.5
+	var grow := 1.0 + (bulge(_t) if diving else 0.0)
+	var depth: Color = _pal().depth
+	var order: Array = [WALL_LAYERS.size() - 1]
+	if diving:
+		order = range(WALL_LAYERS.size())
+	for li: int in order:
+		var l: Dictionary = WALL_LAYERS[li]
+		for side: float in [-1.0, 1.0]:
+			var tex := _art(_pal().art + ("_cover_left" if side < 0.0 else "_cover_right"))
+			if tex == null:
+				continue
+			var r := _cover_rect(tex, grow)
+			# A layer behind sits further in, under the other wall's front at rest, so as the fronts part a deeper bank fills the gap.
+			var inset := -side * (1.0 - float(l.scale)) * a.x
+			var shift := wall_shift(_t, side, li) * a.x if diving else 0.0
+			var g := (1.0 + float(l.grow) * part(_t, float(l.slow))) if diving else 1.0
+			var at := Rect2(mid + (r.position + Vector2(inset + shift, 0.0) - mid) * g, r.size * g)
+			var mod := Color.WHITE.lerp(depth, float(l.depth))
+			c.draw_texture_rect(tex, Rect2(_snap(at.position), at.size), false, mod)
+
+
+## The wisps (round 3): a few loose wisps trailing the walls' inner edges as they part, and the falling mist drifting past the camera
+## through the fall. Texture regions of the far band's art that hold one wisp each (WISPS), so nothing is cut; translucent, crisp.
+func _draw_wisps() -> void:
+	var far := _art(_pal().art + "_far")
+	var rects: Array = WISPS[_look]
+	if far == null:
+		return
+	var a := _area()
+	var mid := a * 0.5
+	var ratio := _layer_rect(far).size.x / far.get_size().x  # art px to screen units
+	var grow := 1.0 + bulge(_t)
+	for tr: Dictionary in TRAILS:
+		var k := clampf((_t - ANTICIPATION) / float(tr.len), 0.0, 1.0)
+		var al := TRAIL_A * smoothstep(0.06, 0.22, k) * (1.0 - smoothstep(0.5, 1.0, k))
+		if al <= 0.0:
 			continue
-		var r := _cover_rect(tex, grow)
-		c.draw_texture_rect(tex, Rect2(_snap(r.position), r.size), false)
+		var side: float = tr.side
+		var wall := _art(_pal().art + ("_cover_left" if side < 0.0 else "_cover_right"))
+		if wall == null:
+			continue
+		var r := _cover_rect(wall, grow)
+		var edge := Vector2(r.position.x + r.size.x * (0.58 if side < 0.0 else 0.42), r.position.y + r.size.y * float(tr.v))
+		var front := wall_shift(_t, side, WALL_LAYERS.size() - 1) * a.x
+		var src: Rect2 = rects[int(tr.w) % rects.size()]
+		var size := src.size * ratio * TRAIL_SCALE * (1.0 + 0.3 * k)
+		var at := edge + Vector2(front * TRAIL_LAG, -0.04 * a.y * sin(PI * k))
+		_draw_wisp(far, src, at, size, side > 0.0, Color(1.0, 1.0, 1.0, al))
+	var zc := _cam_z()
+	for i in FALL_MIST.size():
+		var al := MIST_A * mist_alpha(i, _t)
+		if al <= 0.0:
+			continue
+		var m: Dictionary = FALL_MIST[i]
+		var z: float = m.z
+		var sc := z / maxf(z - zc, 0.001)
+		var off: Vector2 = m.off
+		var src: Rect2 = rects[int(m.w) % rects.size()]
+		_draw_wisp(far, src, mid + Vector2(off.x * a.x, off.y * a.y) * sc, src.size * ratio * MIST_SCALE * sc, i % 2 == 1,
+			Color(1.15, 1.15, 1.2, al))
+
+
+## One wisp's art centred on `at`, `size` big, mirrored when `flip`.
+func _draw_wisp(tex: Texture2D, src: Rect2, at: Vector2, size: Vector2, flip: bool, mod: Color) -> void:
+	if flip:
+		_wisps.draw_set_transform(_snap(at), 0.0, Vector2(-1.0, 1.0))
+	else:
+		_wisps.draw_set_transform(_snap(at), 0.0, Vector2.ONE)
+	_wisps.draw_texture_rect_region(tex, Rect2(-size * 0.5, size), src, mod)
+	_wisps.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
 ## A cover wall's rect, swollen by `grow` about the centre.
@@ -1017,40 +1026,15 @@ func _cover_rect(tex: Texture2D, grow: float) -> Rect2:
 	return Rect2(mid + (at.position - mid) * grow, at.size * grow)
 
 
-## The texture a piece is cut from: the far band, or (the tear's pieces carry both walls) the left wall, drawn first.
+## The texture a piece is cut from: the far band (its puffs, the mist, the clouds' shadows).
 func _piece_tex(p: Dictionary) -> Texture2D:
-	if p.kind == "far" or p.kind == "mist":
-		return _art(_pal().art + "_far")
 	if p.kind == "shadow":
 		return _art(_pal().art + "_" + String((p.shadow as Dictionary).tex))
-	return _art(_pal().art + "_cover_left")
+	return _art(_pal().art + "_far")
 
 
-## The seam the cover rips along, in the walls' uv x at height v (0..1): a ragged line down the middle (as the DescendPiece shader's).
-static func seam_x(v: float) -> float:
-	return 0.5 + SEAM_RAG * (0.6 * sin(v * 23.0 + 1.1) + 0.4 * sin(v * 57.0 + 0.3)) + SEAM_NOISE * _rough(v, 7)
-
-
-## The DescendPiece shader's integer hash (0..1), bit for bit, so the seam's light follows the cut exactly.
-static func _hash1(i: int) -> float:
-	var x := (i * 747796405 + 2891336453) & 0xFFFFFFFF
-	x = (((x >> ((x >> 28) + 4)) ^ x) * 277803737) & 0xFFFFFFFF
-	x = ((x >> 22) ^ x) & 0xFFFFFFFF
-	return float(x) / 4294967295.0
-
-
-static func _vnoise(t: float) -> float:
-	var f := floorf(t)
-	return lerpf(_hash1(int(f)), _hash1(int(f) + 1), smoothstep(0.0, 1.0, t - f))
-
-
-## The shader's rough edge: a value-noise wobble plus a fine step every few texels.
-static func _rough(t: float, salt: int) -> float:
-	return (_vnoise(t * 30.0 + float(salt) * 13.0) - 0.5) + 0.5 * (_hash1(int(floorf(t * 150.0)) + salt * 1009) - 0.5)
-
-
-## One torn piece where its clock puts it (pass A). Each draws the part of its layer's texture that holds it (its mask keeps its own
-## pixels), moved, turned and scaled about a pivot.
+## One piece of the far band where its clock puts it (pass A): a far puff or a mist puff at its depth, or a cloud shadow on the town. Each
+## draws the part of the band that holds it (its mask keeps its own pixels), moved and scaled about a pivot.
 func _draw_piece(i: int) -> void:
 	if i >= _pieces.size() or _phase != Phase.DIVE or _dive_short:
 		return
@@ -1082,65 +1066,6 @@ func _draw_piece(i: int) -> void:
 			var band := Rect2(float(p.lo) - 0.05, 0.0, float(p.hi) - float(p.lo) + 0.1, 1.0)
 			var tint := Color(1.25, 1.25, 1.35, alpha) if mist else Color(1.0, 1.0, 1.0, alpha)
 			_draw_region(c, tex, at, band, mid, mid, 0.0, Vector2(-sc if mist else sc, sc), tint)
-		"body", "wisp":
-			var side: float = p.side
-			var tr: Dictionary = p.tear
-			var wisp: bool = p.kind == "wisp"
-			var k := piece_k(u, float(tr.delay) + (WISP_LAG if wisp else 0.0), float(tr.len) * (WISP_SLOW if wisp else 1.0))
-			var r := _cover_rect(tex, 1.0 + bulge(u))
-			var lo := float(p.lo)
-			var hi := float(p.hi)
-			var bc := (lo + hi) * 0.5
-			# The pivot: the seam at the band's middle (a wisp curls about its own middle, just inside the torn edge).
-			var pivot := r.position + Vector2(seam_x(bc) + (side * STRIP_W * 0.5 if wisp else 0.0), bc) * r.size
-			var span := Rect2(0.0, lo - 0.06, 1.0, hi - lo + 0.12)
-			if wisp:
-				var w := STRIP_W * 1.8
-				span = Rect2(0.5 - w - SEAM_RAG if side < 0.0 else 0.5 - SEAM_RAG, lo - 0.06, w + SEAM_RAG * 2.0, hi - lo + 0.12)
-			var shift: Vector2
-			var turn: float
-			var sc: float
-			var alpha := 1.0
-			# The anticipation: each half rolls in toward the centre, each band billows on its own pulse, the torn edge stirs; held as
-			# they rip.
-			var an := anticipation(u)
-			var roll := Vector2(-side * PUSH * an * a.x, 0.0)
-			var billow := BILLOW * an * sin(u * TAU * 3.0 + float(p.b) * 1.9 + side)
-			if wisp:
-				roll += Vector2(TURB * sin(u * 29.0 + float(p.b) * 2.3), TURB * sin(u * 23.0 + float(p.b) * 1.3 + side)) * an
-			if wisp:
-				var e := pow(k, 1.5)
-				var curl := WISP_CURL * (1.0 if (int(p.b) + (1 if side > 0.0 else 0)) % 2 == 0 else -1.0)
-				shift = roll + Vector2(side * e * SPLIT_OPEN * WISP_OUT * a.x, (float(tr.rise) * e - WISP_ARC * sin(PI * k)) * a.y)
-				turn = curl * pow(k, 1.2)
-				sc = 1.0 + billow + 0.35 * k
-				alpha = 1.0 - smoothstep(0.4, 1.0, k)
-			else:
-				var e := pow(k, 1.6)
-				shift = roll + Vector2(side * e * SPLIT_OPEN * float(tr.out) * a.x, float(tr.rise) * e * a.y)
-				turn = float(tr.turn) * e
-				sc = 1.0 + billow + SPLIT_GROW * k
-				if k >= 1.0:
-					return  # flown off the screen
-			if alpha <= 0.0:
-				return
-			_draw_walls(c, r, span, pivot, pivot + shift, turn, Vector2(sc, sc), Color(1.0, 1.0, 1.0, alpha))
-		"shred":
-			var sh: Dictionary = p.shred
-			var k := piece_k(u, float(sh.delay), float(sh.len))
-			if k <= 0.0 or k >= 1.0:
-				return
-			var r := _cover_rect(tex, 1.0 + bulge(u))
-			var cuv: Vector2 = sh.c
-			var ruv: Vector2 = sh.r
-			var p0 := r.position + cuv * r.size
-			var e := pow(k, 1.3)
-			var dir := (sh.dir as Vector2).normalized()
-			var sc := 1.0 + SHRED_GROW * e
-			var alpha := 1.0 - smoothstep(0.55, 1.0, k)
-			var box := Rect2(cuv - ruv * 1.4, ruv * 2.8)
-			_draw_walls(c, r, box, p0, p0 + dir * e * SHRED_FLY * a.x, float(sh.spin) * e, Vector2(sc, sc), Color(1.0, 1.0, 1.0, alpha))
-
 		"shadow":
 			var sd: Dictionary = p.shadow
 			var kk := shadow_k(u)
@@ -1161,14 +1086,6 @@ func _draw_piece(i: int) -> void:
 			for n in SHADOW_STEPS.size():
 				var sc: Vector2 = (sd.sc as Vector2) * g * float(SHADOW_STEPS[n])
 				_draw_region(c, tex, rest, span, pivot, pos, 0.0, sc, Color(col, col.a * kk * float(SHADOW_STEP_A[n])))
-
-
-## Both cover walls' part `uv` under one transform, the left wall first (as on the sky): a piece of the cover as the player saw it.
-func _draw_walls(c: CanvasItem, rest: Rect2, uv: Rect2, pivot: Vector2, pos: Vector2, turn: float, sc: Vector2, mod: Color) -> void:
-	for wall in ["_cover_left", "_cover_right"]:
-		var tex := _art(_pal().art + wall)
-		if tex != null:
-			_draw_region(c, tex, rest, uv, pivot, pos, turn, sc, mod)
 
 
 ## Draws the part `uv` (texture uv) of `tex` laid over `rest`, moved so the point `pivot` of it lands on `pos`, turned by `turn` and scaled
@@ -1195,48 +1112,7 @@ func _draw_shade() -> void:
 		_shade.draw_rect(Rect2(Vector2.ZERO, _area()), Color(col, col.a * kk))
 
 
-## The touchdown gust (round 2, D): leaves tumbling out from the landing spot by quarter turns and a ring of dust puffs pushed outward,
-## flattened to the ground, all gone by touchdown. Their numbers were drawn once (_prep_random()).
-func _draw_gust() -> void:
-	var gk := gust_k(_t)
-	if gk <= 0.0 or gk >= 1.0:
-		return
-	var a := _area()
-	var spot := a * 0.5
-	var dust: Color = _pal().dust
-	for d: Dictionary in _dust:
-		var k := clampf((gk - float(d.delay)) / (1.0 - float(d.delay)), 0.0, 1.0)
-		if k <= 0.0 or k >= 1.0:
-			continue
-		var e := 1.0 - pow(1.0 - k, 2.0)
-		var ang: float = d.ang
-		var p := spot + Vector2(cos(ang), sin(ang) * GUST_FLAT) * float(d.reach) * e * a.y
-		var size := roundf(lerpf(float(d.size), float(d.size) * 2.2, e))
-		var al := dust.a * (1.0 - smoothstep(0.35, 1.0, k))
-		var c := Color(dust, al)
-		var at := _snap(p - Vector2(size, size * 0.5) * 0.5)
-		_gust.draw_rect(Rect2(at, Vector2(size, roundf(size * 0.5))), c)
-		_gust.draw_rect(Rect2(at + Vector2(roundf(size * 0.25), -roundf(size * 0.25)), Vector2(roundf(size * 0.5), roundf(size * 0.25))), c)
-	var leaf_cols: Array = _pal().leaf
-	for l: Dictionary in _leaves:
-		var k := clampf((gk - float(l.delay)) / (1.0 - float(l.delay)), 0.0, 1.0)
-		if k <= 0.0 or k >= 1.0:
-			continue
-		var e := 1.0 - pow(1.0 - k, 1.7)
-		var ang: float = l.ang
-		var p := spot + Vector2(cos(ang), sin(ang) * GUST_FLAT) * float(l.reach) * e * a.y
-		p.y -= float(l.lift) * a.y * sin(PI * k)  # lifted by the gust, falling back as it dies
-		p.x += float(l.sway) * sin(k * 9.0 + float(l.phase))
-		var turn := int(float(l.spin) * k * 10.0 + float(l.phase)) % 4
-		var col: Color = leaf_cols[int(l.col) % leaf_cols.size()]
-		var c := Color(col, 1.0 - smoothstep(0.55, 1.0, k))
-		var base := _snap(p)
-		for cell: Vector2 in LEAF_CELLS[turn]:
-			_gust.draw_rect(Rect2(base + cell * LEAF_CELL, Vector2(LEAF_CELL, LEAF_CELL)), c)
-
-
-## The random numbers of one transition, drawn once at its start (never per frame): the vortex's chunks, the speed lines, the gust's
-## leaves and dust.
+## The random numbers of one transition, drawn once at its start (never per frame): the vortex's chunks and the speed lines.
 func _prep_random() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = _seed
@@ -1249,16 +1125,6 @@ func _prep_random() -> void:
 	for i in SPEED_LINES:
 		_lines.append({"ang": rng.randf() * TAU, "r0": rng.randf_range(0.12, 0.7), "length": rng.randf_range(0.05, 0.16),
 			"speed": rng.randf_range(0.9, 1.6), "thick": rng.randf() < 0.3})
-	rng.seed = _seed + 13
-	_leaves.clear()
-	for i in GUST_LEAVES:
-		_leaves.append({"ang": rng.randf() * TAU, "reach": rng.randf_range(GUST_REACH.x, GUST_REACH.y), "delay": rng.randf_range(0.0, 0.2),
-			"lift": rng.randf_range(0.02, 0.09), "sway": rng.randf_range(2.0, 6.0), "phase": rng.randf() * TAU, "spin": rng.randf_range(0.6, 1.6),
-			"col": rng.randi_range(0, 2)})
-	_dust.clear()
-	for i in GUST_DUST:
-		_dust.append({"ang": TAU * (float(i) + rng.randf_range(-0.3, 0.3)) / float(GUST_DUST), "reach": rng.randf_range(0.28, 0.42),
-			"delay": rng.randf_range(0.0, 0.1), "size": rng.randf_range(6.0, 11.0)})
 
 
 ## How visible a layer is `left` camera units in front of the camera: whole until it is close, gone as it passes.
@@ -1420,11 +1286,11 @@ func _draw_speed_lines(c: CanvasItem, a: Vector2) -> void:
 
 # --- sound -------------------------------------------------------------------------------------------------------------------------------
 
-## The dive's sounds on its clock: the tearing whoosh at the rip, the town's bed from BED_FROM of the fall, rising to its level at the landing.
+## The dive's sounds on its clock: the whoosh as the clouds part, the town's bed from BED_FROM of the fall, rising to its level at the landing.
 func _dive_sound() -> void:
-	if not _tore and _t >= ANTICIPATION:
-		_tore = true
-		_play(TEAR)
+	if not _parted and _t >= PART_AT:
+		_parted = true
+		_play(PART)
 	var x := fall_x(_t / DIVE_SECONDS)
 	if not _bed_on and x >= BED_FROM:
 		_bed_on = true
@@ -1434,13 +1300,13 @@ func _dive_sound() -> void:
 		_set_bed_gain(smoothstep(BED_FROM, 1.0, x))
 
 
-## The landing (or a skip): the whump, the wind fading into the town, the rush cut short, the bed handed over to the mission's own Ambience.
+## The landing (or a skip): the whump, the wind fading into the town, the whoosh too, the bed handed over to the mission's own Ambience.
 func _land_sound() -> void:
 	_play(LAND)
-	for cue: StringName in [WIND, TEAR]:
+	for cue: StringName in [WIND, PART]:
 		var p: AudioStreamPlayer = _players.get(cue)
 		if p != null and p.playing:
-			_fades.append(_fade(p, WIND_OUT if cue == WIND else TEAR_OUT))
+			_fades.append(_fade(p, WIND_OUT if cue == WIND else PART_OUT))
 	if _bed_on and _players.has(BEDS[_look]):
 		if _bed_tween != null:
 			_bed_tween.kill()

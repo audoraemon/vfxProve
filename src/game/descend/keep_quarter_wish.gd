@@ -53,6 +53,11 @@ func step(_rules: Rules, delta: float) -> void:
 			return
 
 
+## One plain reason line for a wish that failed or was left unanswered (Wish Rework C15).
+func why_not() -> String:
+	return "A house or a townsman in the quiet streets was harmed" if _harmed else "The quiet streets were not kept in peace to the end"
+
+
 func held() -> bool:
 	return centre != Vector2.INF and not _harmed
 

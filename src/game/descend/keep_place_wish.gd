@@ -94,6 +94,14 @@ func _check_harm() -> bool:
 	return _harmed
 
 
+## One plain reason line for a wish that failed or was left unanswered (Wish Rework C15).
+func why_not() -> String:
+	var name := String(def.params.get("label", "the place")).to_lower()
+	if String(def.params.get("place", "")) == "shrine" and _director != null and _director.has_method("report_started") and bool(_director.call("report_started")):
+		return "A report was made"
+	return "The %s was harmed" % name if _harmed else "The %s was not kept whole to the end" % name
+
+
 func held() -> bool:
 	return target != null and not _check_harm()
 

@@ -61,6 +61,18 @@ func _act(_rules_now: Rules) -> Status:
 	return Status.DONE if _ok and not _broken else Status.FAILED
 
 
+## One plain reason line for a wish that failed or was left unanswered (Wish Rework C15).
+func why_not() -> String:
+	match String(def.params.get("rule", "")):
+		"no_toll":
+			return "The bell tolled before the warnings were stopped" if _broken else "The warnings were not stopped before the night ended"
+		"unseen":
+			return "The alarm was raised" if _broken else "The night ended before it was won unseen"
+		"no_pursuer":
+			return "He left with the hunt on his heels" if _broken else "He did not get out"
+	return "It was not done"
+
+
 func release() -> void:
 	if _rules != null and is_instance_valid(_rules) and _rules.main_won.is_connected(_on_main_won):
 		_rules.main_won.disconnect(_on_main_won)

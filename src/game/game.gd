@@ -441,8 +441,7 @@ static func file_branch(args: PackedStringArray) -> String:
 	return ""
 
 
-## The mission id a `--play=<id> [--city=<city>]` starts: a Tier 1 board id or a new Tier 2 mission (MissionBook.TIER2_NEW, Tier 2 plan 1,
-## pre-flight S19), put in its city when given; "" for anything else.
+## The mission id a `--play=<id> [--city=<city>]` starts: a Tier 1 or Tier 2 board id (the Omen tab's five are MissionBook.TIER2_NEW), put in its city when given; "" for anything else.
 static func play_id(id: String, city: String) -> String:
 	if id == "" or TierBook.tier_of(id) < 1 or TierBook.tier_of(id) > 2:
 		return ""

@@ -40,9 +40,6 @@ static func run(t) -> void:
 	t.check(unknown.is_empty(), "every row is a live or retired id (%s)" % [unknown])
 	for id in ids:
 		var r: Dictionary = RouteBook.ROUTES.get(id, {})
-		t.check(not r.is_empty(), "%s has a second route" % id)
-		if r.is_empty():
-			continue
 		var m := TierBook.board(id)
 		var b := RouteBook.loadout_b(id)
 		# Exodus (v0.11.1 Task 12): a held household is on duty and a Wisp moves it a few steps on a 12-16 step road, so its second

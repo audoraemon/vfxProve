@@ -48,8 +48,8 @@ const CITY_SEP := "@"
 const CAPITAL_SANDBOX := "capital_sandbox"
 ## The Skill Tree's Remembrance (god progression): a free, endless memory of the capital for one power. Never on the board.
 const REMEMBRANCE := "remembrance"
-## Tier 2's new missions (spec 2026-12-01, plan 1 Task 5): The Three Omens, built in plan 1, the other four in plan 2. Until the board switch
-## (plan 2) they are reached by id (tier2_new_missions()) and from the board's DEV tab; the play launcher and behaviour_check read this list.
+## Tier 2's new missions (spec 2026-12-01, plan 1 Task 5): The Three Omens, built in plan 1, the other four in plan 2. They are the live Omen tab since
+## the board switch (plan 2, 6A); the play launcher and behaviour_check read this list.
 const THREE_OMENS := "three_omens"
 const FEUD := "feud"
 const MASK := "mask"
@@ -296,8 +296,8 @@ static func hunt_missions() -> Array[MissionDef]:
 	return out
 
 
-## Tier 2's new missions (pre-flight B5, the rites' precedent P3-7), one def per id of TIER2_NEW, in its order: reached by id and from the
-## board's DEV tab (after the rites), never in dev_missions(), tier_missions(), the campaign or a tier's tab until the board switch.
+## Tier 2's new missions (pre-flight B5, the rites' precedent P3-7), one def per id of TIER2_NEW, in its order: the live Omen tab's five
+## (TierBook.MISSIONS[1]), never in dev_missions() or the campaign.
 static func tier2_new_missions() -> Array[MissionDef]:
 	var out: Array[MissionDef] = [three_omens(), feud(), mask(), usurper(), trial()]
 	return out

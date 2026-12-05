@@ -20,6 +20,8 @@ static func run(t) -> void:
 	_pressed_orders(t)
 	_pressed_freed(t)
 	_nobody(t)
+	_audit_tags(t)
+	_audit(t)
 
 
 static func _world() -> Dictionary:
@@ -341,3 +343,57 @@ static func _seeded(n: int) -> RandomNumberGenerator:
 	var r := RandomNumberGenerator.new()
 	r.seed = n
 	return r
+
+
+## Tier 2 plan 2, 6B (the wishes audit): the five missions of the Omen tab. Every wish the night could draw there is either filtered by
+## the mission's tags (WishDef.clashes) or can be met: its targets are there to choose (WishBook's own filter), none of them is a person
+## the mission's director works with (busy) or holds for a wisher already, and no wish is heard at all that the night's tags rule out.
+const LIVE := ["three_omens", "feud", "mask", "usurper", "trial"]
+## The Trial gathers the square itself and needs its crowd (the Festival's tags, for the Civilization Traits of the higher tiers).
+const TAGGED := {"three_omens": ["crowd_needed"], "trial": ["gathers_square", "crowd_needed"]}
+
+
+static func _audit_tags(t) -> void:
+	var ok := true
+	for id: String in LIVE:
+		ok = ok and Array(TierBook.board(id).mission_tags) == Array(TAGGED.get(id, []))
+	t.check(ok, "the five new missions declare the tags they need: the Omens and the Trial need their crowds, the Trial gathers the square")
+
+
+static func _audit(t) -> void:
+	var defs := WishBook.pool_for(2)
+	var filtered := 0
+	var tried := 0
+	var lost := []
+	var clash := []
+	for id: String in LIVE:
+		var tags := TierBook.board(id).mission_tags
+		for d in defs:
+			if WishBook.clashes(d, tags):
+				filtered += 1
+				continue
+			tried += 1
+			var got := {"ok": false, "people": [], "places": []}
+			var rng := RandomNumberGenerator.new()
+			rng.seed = 11
+			var hear := func(director: MissionDirector, rules: Rules) -> void:
+				var w := d.instance()
+				got.ok = w.choose(rules.crowd(), rules.town(), rng, [])
+				if got.ok:
+					got.people = w.people()
+					got.places = w.places()
+					for p in w.people():
+						director.reserved.append(p)
+					for s in w.places():
+						director.reserved_places.append(s)
+			var s := Kit.world(TierBook.board(id), null, hear)
+			if not got.ok:
+				lost.append("%s/%s" % [id, d.id])
+			else:
+				for p: Person in got.people:
+					if (s.d as MissionDirector).busy(p):
+						clash.append("%s/%s" % [id, d.id])
+						break
+			Kit.done(s)
+	t.check(tried > 0 and lost.is_empty(), "every wish a new Tier 2 night can draw has its targets there (%d tried, %d filtered; lost: %s)" % [tried, filtered, lost])
+	t.check(clash.is_empty(), "and none sets aside a person the mission's director works with (%s)" % [clash])

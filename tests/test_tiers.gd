@@ -18,7 +18,7 @@ static func _table(t) -> void:
 	for tier in range(1, 6):
 		rows.append([TierBook.readiness(tier), TierBook.slots(tier), TierBook.dp(tier), TierBook.clock(tier),
 			TierBook.wishes(tier), TierBook.multiplier(tier)])
-	t.check(rows == [[1, 3, 6, 300.0, 2, 1.0], [2, 3, 8, 330.0, 2, 1.5], [3, 4, 10, 360.0, 3, 2.0], [4, 5, 13, 390.0, 3, 2.5],
+	t.check(rows == [[1, 3, 6, 300.0, 2, 1.0], [2, 4, 8, 330.0, 2, 1.5], [3, 4, 10, 360.0, 3, 2.0], [4, 5, 13, 390.0, 3, 2.5],
 		[4, 6, 16, 420.0, 3, 3.0]], "each tier's readiness, slots, DP, clock, wishes and multiplier (spec §4) (%s)" % [rows])
 	t.check(Array(TierBook.missions(1)) == ["warning", "tax_collector", "spoiled_harvest", "lost_lamb", "first_prayers"]
 		and Array(TierBook.missions(2)) == ["three_omens", "feud", "mask", "usurper", "trial"]

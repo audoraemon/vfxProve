@@ -18,7 +18,10 @@ const RETIRED := {"miras_house": 2, "broken_lanterns": 2, "bell_ringers": 2, "ma
 ## The town's readiness on each tier, as ResponseProfile.level(): Unaware, Organized, Prepared, God-Resistant twice.
 const READINESS := [1, 2, 3, 4, 4]
 ## The base slots and Divine Power on each tier; the upgrades add to them.
-const SLOTS := [3, 3, 4, 5, 6]
+## Tier 2 gives 4 (the user, 2026-12-03, S23): the five new missions' defs and the god gate play four.
+const SLOTS := [3, 4, 4, 5, 6]
+## The slots a retired mission keeps at its own tier, so no retired row (references, routes) moves with Tier 2's fourth slot.
+const RETIRED_SLOTS := 3
 const DP := [6, 8, 10, 13, 16]
 ## The clock (dawn) on each tier, in seconds.
 const CLOCKS := [300.0, 330.0, 360.0, 390.0, 420.0]
@@ -51,7 +54,8 @@ const TYPES := {"warning": "Intercept", "miras_house": "Cult", "broken_lanterns"
 const MISSION_TAGS := {"miras_house": ["spares_houses"], "tax_collector": ["hunts_tax_collector"], "informer": ["hunts_informer"],
 	"crowns_bread": ["razes_bread"], "bishop": ["burns_temple"], "armoury": ["razes_barracks"], "exodus": ["shuts_gates"],
 	"heart_of_faith": ["burns_temple"], "festival": ["gathers_square", "crowd_needed"],
-	"long_night": ["gathers_square", "crowd_needed"]}
+	"long_night": ["gathers_square", "crowd_needed"],
+	"three_omens": ["crowd_needed"], "trial": ["gathers_square", "crowd_needed"]}
 ## The tag every board mission in an Unaware town carries (v0.11 M2), and that readiness on ResponseProfile.level()'s scale.
 const UNAWARE_TAG := "unaware_town"
 const UNAWARE_LEVEL := 1
@@ -175,7 +179,7 @@ static func board(id: String, state: DescendState = null, at_tier := 0) -> Missi
 	# (v0.11 M2) Every Unaware board mission carries unaware_town, so the wishes that cannot sit in a sleeping town stay out.
 	if m.response_profile(ResponseProfile.DEFAULT).level() <= UNAWARE_LEVEL and not m.mission_tags.has(UNAWARE_TAG):
 		m.mission_tags.append(UNAWARE_TAG)
-	_budget(m, tier, state)
+	_budget(m, tier, state, RETIRED_SLOTS if tier_of(id) == 0 and RETIRED.has(id) and tier == board_tier(id) else 0)
 	if not m.has_acts():
 		m.clock = clock(tier)
 		m.stretch = m.clock / own_clock
@@ -215,8 +219,8 @@ static func checked(m: MissionDef, id: String) -> MissionDef:
 
 
 ## The tier's slots and DP plus the upgrades bought, for the mission and each of its acts, which take its tier and floor.
-static func _budget(m: MissionDef, tier: int, state: DescendState) -> void:
-	m.slots = mini(slots(tier) + (state.slot_bought if state != null else 0), MAX_SLOTS)
+static func _budget(m: MissionDef, tier: int, state: DescendState, base_slots := 0) -> void:
+	m.slots = mini((base_slots if base_slots > 0 else slots(tier)) + (state.slot_bought if state != null else 0), MAX_SLOTS)
 	m.dp_capacity = dp(tier) + (state.dp_bought if state != null else 0)
 	for a: ActDef in m.acts:
 		a.tier = tier

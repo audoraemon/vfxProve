@@ -1,8 +1,8 @@
 extends RefCounted
-## v0.11 M3 Tier 2 complete on the board: Mira's House, Broken Lanterns and the three new missions, each new one at Tier 2's numbers
-## (5:30, 3 / 8, Organized, no unaware_town, no bonuses, no stretch); three of Omen's five open Wrath, and a save that opened Wrath
-## on the two ★ missions keeps it (Decision 2); no timed wait over 60 s, no chain over 45 s; a board night's wishes reserved before
-## each director gathers its people (review focus 3); The Informer's night never hears the informer wish; five cards on Omen's tab.
+## Tier 2 on the board: Omen's tab is the five new missions (the live board since the switch, plan 2 6A) at Tier 2's numbers (5:30, 4 / 8,
+## Organized, no unaware_town, no bonuses, no stretch); the old five (Mira's House, Broken Lanterns, Bell Ringers, Market Panic, The Informer)
+## are retired but still build at Tier 2's old 3 slots; three of Omen's five open Wrath; no timed wait over 60 s, no chain over 45 s; a board
+## night's wishes reserved before each director gathers its people; The Informer's night never hears the informer wish; five cards on Omen's tab.
 
 const DT := 0.05
 const Kit := preload("res://tests/test_tier2_groundwork.gd")
@@ -28,6 +28,7 @@ static func _board(t) -> void:
 			and m.tier_floor == 2 and not m.mission_tags.has(TierBook.UNAWARE_TAG) and m.bonuses().is_empty()
 			and m.response_profile(ResponseProfile.DEFAULT).tier_name() == "Organized",
 			"%s: each new one on the board: tier 2, 5:30, 8 DP, Organized, no unaware_town, no bonuses" % id)
+		t.check(m.slots == 4 and TierBook.slots(2) == 4, "%s: Tier 2 gives 4 slots (S23)" % id)
 	var gone := ["miras_house", "broken_lanterns"] + NEW
 	var kept := true
 	for id: String in gone:
@@ -36,7 +37,7 @@ static func _board(t) -> void:
 	t.check(kept, "a retired id still builds its board version (board_tier 2) but is not on the board (tier_of 0)")
 	for id: String in NEW:
 		var m := TierBook.board(id)
-		t.check(m != null and m.id == id and m.tier == 2 and is_equal_approx(m.clock, 330.0) and m.slots == 3 and m.dp_capacity == 8
+		t.check(m != null and m.id == id and m.tier == 2 and is_equal_approx(m.clock, 330.0) and m.slots == 3 and TierBook.RETIRED_SLOTS == 3 and m.dp_capacity == 8
 			and m.tier_floor == 2 and not m.mission_tags.has(TierBook.UNAWARE_TAG) and m.bonuses().is_empty()
 			and m.response_profile(ResponseProfile.DEFAULT).tier_name() == "Organized" and is_equal_approx(m.stretch, 1.0),
 			"%s on the board: Tier 2, 5:30, 3 / 8, Organized, no unaware_town, no bonuses, no stretch" % id)

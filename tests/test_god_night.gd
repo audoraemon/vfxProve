@@ -100,10 +100,8 @@ static func _draw_tier(t) -> void:
 	var id := GodNight.draw(s)
 	t.check(TierBook.missions(2).has(id), "a tier 2 god draws a tier 2 mission (%s)" % id)
 	var seen := {}
-	for n in range(0, 40):
-		s.night = n
-		s.last_mission = ""
-		seen[GodNight.draw(s)] = true
+	for n in range(0, 40):  # played and banked, so the rotation's bag (staging) moves on
+		seen[_play(s)] = true
 	var keys := seen.keys()
 	keys.sort()
 	var want := Array(TierBook.missions(2))

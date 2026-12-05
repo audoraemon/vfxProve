@@ -1,20 +1,16 @@
 {
- "hash": "9201f6dd9530fe10",
- "updated": "2026-12-06T02:46:47+07:00",
+ "hash": "7cdfb584df678798",
+ "updated": "2026-12-06T03:50:29+07:00",
  "changes": {
-  "date": "<t:1796500007:f>",
-  "items": [
-   "Done: Civilization Traits step 2: trait wishes",
-   "New: Descend transition polish pass (user picks 6-11)",
-   "New: Descend transition: Chamber vortex, cloud loading screen, curtain-parting dive into town"
-  ]
+  "date": "<t:1796503829:f>",
+  "items": []
  },
  "snapshot": {
   "project": {
    "version": "v0.12",
    "tag": "kak-sight-calm",
    "tests": 26424,
-   "updated": "2026-12-05"
+   "updated": "2026-12-06"
   },
   "tasks": {
    "ability-icons-pixellab": {
@@ -2298,41 +2294,33 @@
   },
   "branches": [
    {
-    "name": "feat/staging",
+    "name": "ci/feat-wish-rework",
     "ahead": 19,
-    "behind": 0,
+    "behind": 19,
     "date": "2026-12-06",
-    "subject": "fix: descend transition r23 review: procedural sound provenance checks the script writes and seeds its own cue; wind + whoosh lowered so their mix sits 3.5 dB under the battle music (gate tools/dev/descend_sound_check.py also rebuilds the WAVs byte for byte); dead rotation and shader axis paths dropped, split names renamed, constant layer orders, trails on the front layer's drawn edge",
+    "subject": "test: the tax-collector tag check runs with both families switched off",
     "pushed": true
    },
    {
-    "name": "feat/descend-ad-a",
+    "name": "feat/wish-rework",
     "ahead": 19,
-    "behind": 0,
+    "behind": 19,
     "date": "2026-12-06",
-    "subject": "fix: descend transition r23 review: procedural sound provenance checks the script writes and seeds its own cue; wind + whoosh lowered so their mix sits 3.5 dB under the battle music (gate tools/dev/descend_sound_check.py also rebuilds the WAVs byte for byte); dead rotation and shader axis paths dropped, split names renamed, constant layer orders, trails on the front layer's drawn edge",
+    "subject": "test: the tax-collector tag check runs with both families switched off",
     "pushed": false
    },
    {
     "name": "feat/descend-transition",
-    "ahead": 19,
+    "ahead": 0,
     "behind": 0,
     "date": "2026-12-06",
     "subject": "fix: descend transition r23 review: procedural sound provenance checks the script writes and seeds its own cue; wind + whoosh lowered so their mix sits 3.5 dB under the battle music (gate tools/dev/descend_sound_check.py also rebuilds the WAVs byte for byte); dead rotation and shader axis paths dropped, split names renamed, constant layer orders, trails on the front layer's drawn edge",
-    "pushed": false
-   },
-   {
-    "name": "feat/wish-rework",
-    "ahead": 18,
-    "behind": 0,
-    "date": "2026-12-06",
-    "subject": "test: the M2 fallback check fails on an identity compare (WR-12 re-review)",
     "pushed": false
    },
    {
     "name": "ci/feat-tier2-plan2",
     "ahead": 69,
-    "behind": 0,
+    "behind": 19,
     "date": "2026-12-05",
     "subject": "fix: Mask R30 -- a member inside is left out of the group's living count; drop dead RELAX/blocked/MIN_SEEN",
     "pushed": true
@@ -2340,7 +2328,7 @@
    {
     "name": "feat/tier2-plan2",
     "ahead": 69,
-    "behind": 0,
+    "behind": 19,
     "date": "2026-12-05",
     "subject": "fix: Mask R30 -- a member inside is left out of the group's living count; drop dead RELAX/blocked/MIN_SEEN",
     "pushed": false
@@ -2348,7 +2336,7 @@
    {
     "name": "feat/tier2-feud",
     "ahead": 18,
-    "behind": 76,
+    "behind": 95,
     "date": "2026-12-05",
     "subject": "fix: The Feud's Passage policy -- the Hound Gate only as a last resort, aimed among the patrol; Hellspark retries",
     "pushed": false
@@ -2356,7 +2344,7 @@
    {
     "name": "feat/wish-clarity",
     "ahead": 3,
-    "behind": 388,
+    "behind": 407,
     "date": "2026-11-27",
     "subject": "test: re-record the 70 references the fair-life merge moves on the Veil landing",
     "pushed": false
@@ -2364,7 +2352,7 @@
    {
     "name": "feat/god-progression",
     "ahead": 0,
-    "behind": 760,
+    "behind": 779,
     "date": "2026-11-17",
     "subject": "test: the walker also credits Borrowed Life's kills",
     "pushed": true
@@ -2372,7 +2360,7 @@
    {
     "name": "god/dominion-t3-old",
     "ahead": 2,
-    "behind": 1135,
+    "behind": 1154,
     "date": "2026-11-06",
     "subject": "feat: Dominion's Tier 3 -- Clear Mind and Saint or Sinner",
     "pushed": false
@@ -2380,7 +2368,7 @@
    {
     "name": "fix/evac-recalm",
     "ahead": 1,
-    "behind": 1633,
+    "behind": 1652,
     "date": "2026-10-09",
     "subject": "fix: citizens who drop back to calm during an evacuation flee again",
     "pushed": false
@@ -2388,7 +2376,7 @@
    {
     "name": "feat/capital-city",
     "ahead": 0,
-    "behind": 1591,
+    "behind": 1610,
     "date": "2026-10-09",
     "subject": "docs: capital summary after polish 3",
     "pushed": true
@@ -2396,8 +2384,8 @@
   ],
   "main": {
    "name": "feat/Develop-Main",
-   "date": "2026-12-05",
-   "subject": "fix: tier 4 groundwork test spy field no longer clashes with MissionDirector.appointed() (WR-4)"
+   "date": "2026-12-06",
+   "subject": "fix: descend transition r23 review: procedural sound provenance checks the script writes and seeds its own cue; wind + whoosh lowered so their mix sits 3.5 dB under the battle music (gate tools/dev/descend_sound_check.py also rebuilds the WAVs byte for byte); dead rotation and shader axis paths dropped, split names renamed, constant layer orders, trails on the front layer's drawn edge"
   }
  }
 }

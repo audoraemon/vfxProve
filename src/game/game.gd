@@ -84,6 +84,8 @@ const SANDBOX_SCENE := "res://scenes/sandbox.tscn"
 ## The fade into a mission: out to black, the mission loads behind it, back in once its town is there.
 const FADE_OUT := 0.25
 const FADE_IN := 0.35
+## The ways into a night that always take the short descend transition (descend_short()).
+const SHORT_DESCENTS := ["pause:restart", "results:replay"]
 ## Where --flow-test keeps its save, so a scripted run never touches the player's best score.
 const FLOW_TEST_SAVE := "user://test_flow.cfg"
 ## Where --flow-test keeps its volumes (v0.11.2): the player's own settings file is neither read nor written by a scripted run.
@@ -274,6 +276,8 @@ var _fading_in := false
 ## A MANIFEST/Replay/Restart pressed during a fade-in (v0.08.2), run when the fade ends. Any other screen change
 ## drops it: the player has gone somewhere else since.
 var _mission_queued := false
+## The route of that queued request ("pause:restart", "prepare:manifest", ...): it picks its transition (descend_short()).
+var _queued_action := ""
 ## True from an act's end until the next act begins (v0.09): the interlude and the Prepare after it keep the mission.
 var _between_acts := false
 ## The act the interlude's choice card picked ("" for the only one that follows).
@@ -1077,7 +1081,7 @@ func on_action(action: String) -> void:
 		if action == "prepare:begin":
 			_continue_night()
 		else:
-			_faded_into_mission()
+			_faded_into_mission(action)
 		return
 	if _page_fades_out(action):
 		return  # the page fades out to its station's colour first; this runs again when it has
@@ -1137,17 +1141,18 @@ func _drop_page_fade() -> void:
 
 
 ## Into a mission behind the descend transition, or headless behind the fade. Not awaited by the caller: the button that asked for it
-## has done its part.
-func _faded_into_mission() -> void:
+## has done its part. `action` is the route that asked (on_action's), which picks the full or the short transition (descend_short()).
+func _faded_into_mission(action := "") -> void:
 	if _fading:
 		# During the fade out it is a second click on the same button: dropped. Once the mission is up it is a new
 		# request from the mission now up (Restart) or from a Prepare reached through its pause menu (MANIFEST):
 		# kept, and run once this fade has ended (v0.08.2; before, it was lost).
 		if _fading_in:
 			_mission_queued = true
+			_queued_action = action
 		return
 	if is_instance_valid(_transition) and DescendTransition.active():
-		await _descended_into_mission()
+		await _descended_into_mission(action)
 		return
 	_fading = true
 	await _fader.fade_out(FADE_OUT)
@@ -1166,7 +1171,7 @@ func _faded_into_mission() -> void:
 	_fading = false
 	if _mission_queued:
 		_mission_queued = false
-		_faded_into_mission()
+		_faded_into_mission(_queued_action)
 
 
 ## The descend transition's way into a night (spec "Game wiring"): the heavy art starts loading on other threads at once (MissionPrewarm),
@@ -1178,10 +1183,10 @@ func _faded_into_mission() -> void:
 ## and the mission unfrozen, so the intro then plays exactly as it did behind the fade. A mission that never comes up (freed, refused)
 ## is not waited for past the transition's own fallback, so the clouds always lift and a later click works. Short transitions: no vortex
 ## and no dive, the clouds only while loading.
-func _descended_into_mission() -> void:
+func _descended_into_mission(action := "") -> void:
 	_fading = true
 	MissionPrewarm.start()
-	var short := settings != null and settings.short_transitions
+	var short := descend_short(action, settings)
 	await _transition.pull_up(descend_info(), short)
 	Music.set_mood(&"")  # the last mission's chase or rite does not carry over
 	Music.play(&"battle")  # rises behind the clouds
@@ -1219,7 +1224,14 @@ func _descended_into_mission() -> void:
 	_fading = false
 	if _mission_queued:
 		_mission_queued = false
-		_faded_into_mission()
+		_faded_into_mission(_queued_action)
+
+
+## Whether the way into a night by `action` is the short transition (no vortex, no dive; the clouds only while loading, then a 0.2 s fade):
+## Restart and Again always are (the user, 2026-12-05: the same night again needs no ceremony); MANIFEST/DESCEND and Remember play the full
+## one unless the player's Short transitions option is on, which makes every entry short.
+static func descend_short(action: String, s: Settings) -> bool:
+	return (s != null and s.short_transitions) or action in SHORT_DESCENTS
 
 
 ## Under the clouds: `m` frozen (Mission.set_frozen: its subtree, its UI's subtree and the crowd's bed) and its UI hidden.
@@ -1332,7 +1344,7 @@ func _fade_back_in() -> void:
 	_fading = false
 	if _mission_queued:
 		_mission_queued = false
-		_faded_into_mission()
+		_faded_into_mission(_queued_action)
 
 
 ## The interlude over whatever is behind it, with the acts that may follow and the night so far.

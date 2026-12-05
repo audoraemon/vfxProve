@@ -2,7 +2,8 @@ extends RefCounted
 ## Descend transition Task 2: Game's way into a night through the DescendTransition (forced headless with DescendTransition.test_force and a
 ## hosted world, WorldView.test_host): MANIFEST builds the mission under the clouds and holds it frozen with its UI hidden while the clouds
 ## wait for it -- its intro clock does not move -- through the dive, and the landing shows the UI and runs the mission with the camera at the
-## intro's start; a Restart asked for during the dive runs once, after it; Short transitions skip the vortex and the dive; the cloud
+## intro's start; a Restart asked for during the dive runs once, after it; MANIFEST is the full transition, Restart and Again always the
+## short one (no vortex, no dive), and the Short transitions option makes MANIFEST short too; the cloud
 ## screen's title, line and Chamber cut; MissionPrewarm's threaded requests. Unforced, headless keeps the old Fader path, untouched.
 ## Every forced flag is put back.
 
@@ -59,11 +60,24 @@ static func _done(t, game: Game) -> void:
 	await t.process_frame
 
 
-## Counts the transition's phases entered.
+## Counts the transition's phases entered, and keeps the last dive's length in real seconds under "dive_s" (full ~2 s, short 0.2 s).
 static func _phases(game: Game) -> Dictionary:
 	var seen := {}
-	game._transition.phase_changed.connect(func(p: int) -> void: seen[p] = int(seen.get(p, 0)) + 1)
+	game._transition.phase_changed.connect(func(p: int) -> void:
+		seen[p] = int(seen.get(p, 0)) + 1
+		if p == DescendTransition.Phase.DIVE:
+			seen["dive_at"] = Time.get_ticks_msec()
+		elif p == DescendTransition.Phase.IDLE and seen.has("dive_at"):
+			seen["dive_s"] = float(Time.get_ticks_msec() - int(seen["dive_at"])) / 1000.0)
 	return seen
+
+
+static func _full(seen: Dictionary) -> bool:
+	return float(seen.get("dive_s", 0.0)) >= DescendTransition.DIVE_SECONDS * 0.9
+
+
+static func _short_dive(seen: Dictionary) -> bool:
+	return seen.has("dive_s") and float(seen["dive_s"]) < 1.0
 
 
 static func _frozen(m: Mission) -> bool:
@@ -113,8 +127,8 @@ static func _manifest(t) -> void:
 		"the camera ends at the intro's zoom (%.3f)" % m._bf.camera.logical_zoom())
 	t.check(m.can_process() and m._bf.ui_parent().can_process() and m._intro_left <= intro,
 		"and it processes again, the intro taking over from where it waited (its banners first)")
-	t.check(int(seen.get(DescendTransition.Phase.PULL, 0)) == 1 and int(seen.get(DescendTransition.Phase.DIVE, 0)) == 1,
-		"one pull and one dive (%s)" % [seen])
+	t.check(int(seen.get(DescendTransition.Phase.PULL, 0)) == 1 and int(seen.get(DescendTransition.Phase.DIVE, 0)) == 1 and _full(seen),
+		"MANIFEST with Short transitions off is the full transition: one pull, one whole dive (%s)" % [seen])
 	await _done(t, game)
 
 
@@ -130,28 +144,47 @@ static func _queued_restart(t) -> void:
 	t.check(game._mission_queued and game._mission == first and game._transition.phase() == DescendTransition.Phase.DIVE,
 		"a Restart during the dive is kept for its end, the dive goes on")
 	var second := await game._until(func() -> bool: return is_instance_valid(game._mission) and game._mission.get_instance_id() != first_id, WAIT)
-	t.check(second and int(seen.get(DescendTransition.Phase.PULL, 0)) == 2, "it runs after the landing, through a second pull")
+	t.check(second and int(seen.get(DescendTransition.Phase.SKY, 0)) == 2 and int(seen.get(DescendTransition.Phase.PULL, 0)) == 1,
+		"it runs after the landing, as a Restart: the clouds again, no second pull")
 	var again := game._mission
 	await game._until(func() -> bool: return not game._fading, WAIT)
 	for i in 30:
 		await t.process_frame
 	t.check(game._mission == again and not game._mission_queued and not game._fading and not _frozen(again)
-		and int(seen.get(DescendTransition.Phase.PULL, 0)) == 2 and int(seen.get(DescendTransition.Phase.DIVE, 0)) == 2,
-		"once: two pulls and two dives all told, the fresh mission running (%s)" % [seen])
+		and int(seen.get(DescendTransition.Phase.PULL, 0)) == 1 and int(seen.get(DescendTransition.Phase.DIVE, 0)) == 2 and _short_dive(seen),
+		"once: one pull, two dives all told, the Restart's short, the fresh mission running (%s)" % [seen])
 	await _done(t, game)
+
+
+## One entry by `action` with Short transitions `option`: true when it was short (no pull, the clouds at once, a short dive), and the
+## mission ends up running at the intro's start.
+static func _entry(t, action: String, option: bool) -> Dictionary:
+	var game: Game = await _game(t)
+	game.settings.short_transitions = option
+	var seen := _phases(game)
+	game.on_action(action)
+	var sky_at_once := game._transition.phase() == DescendTransition.Phase.SKY
+	var landed := await game._until(func() -> bool: return not game._fading, WAIT)
+	var out := {"sky_at_once": sky_at_once, "seen": seen, "landed": landed and is_instance_valid(game._mission) and not _frozen(game._mission)
+		and absf(game._mission._bf.camera.logical_zoom() - Mission.INTRO_FROM_ZOOM) < 0.02}
+	out["short"] = sky_at_once and not seen.has(DescendTransition.Phase.PULL) and _short_dive(seen)
+	await _done(t, game)
+	return out
 
 
 static func _short(t) -> void:
-	var game: Game = await _game(t)
-	game.settings.short_transitions = true
-	var seen := _phases(game)
-	game.on_action("results:replay")
-	t.check(game._transition.phase() == DescendTransition.Phase.SKY, "Short transitions: the clouds at once, no vortex")
-	var landed := await game._until(func() -> bool: return not game._fading, WAIT)
-	t.check(landed and not seen.has(DescendTransition.Phase.PULL) and seen.has(DescendTransition.Phase.DIVE)
-		and not _frozen(game._mission) and absf(game._mission._bf.camera.logical_zoom() - Mission.INTRO_FROM_ZOOM) < 0.02,
-		"and a short fade onto the intro's start, the mission running (%s)" % [seen])
-	await _done(t, game)
+	t.check(Game.descend_short("pause:restart", null) and Game.descend_short("results:replay", null)
+		and not Game.descend_short("prepare:manifest", null) and not Game.descend_short("tree:remember", null),
+		"Restart and Again are always short; MANIFEST/DESCEND and Remember are full")
+	var on := Settings.new()
+	on.short_transitions = true
+	t.check(Game.descend_short("prepare:manifest", on) and Game.descend_short("tree:remember", on), "the option makes every entry short")
+	var restart := await _entry(t, "pause:restart", false)
+	t.check(restart.short and restart.landed, "Restart with the option off: short, the clouds at once and a 0.2 s fade (%s)" % [restart.seen])
+	var again := await _entry(t, "results:replay", false)
+	t.check(again.short and again.landed, "Again with the option off: short (%s)" % [again.seen])
+	var manifest := await _entry(t, "prepare:manifest", true)
+	t.check(manifest.short and manifest.landed, "MANIFEST with the option on: short (%s)" % [manifest.seen])
 
 
 static func _info(t) -> void:

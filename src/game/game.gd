@@ -459,16 +459,13 @@ func _ready() -> void:
 	UiScale.install(get_tree())
 	RenderingServer.set_default_clear_color(CLEAR)
 	var args := OS.get_cmdline_user_args()
-	if DescendPreview.wanted(args):
-		# --transition-preview[=night|day] / --capture-descend: the descend transition alone, before any save or settings file is read.
-		add_child(DescendPreview.from_args(args))
-		return
+	var preview := DescendPreview.wanted(args)  # --transition-preview[=night|day] / --capture-descend: on the --show test files
 	dev = "--dev" in args
 	GodChamber.transitions = not ("--flow-test" in args or "--capture" in args or DisplayServer.get_name() == "headless")
 	ChamberLife.moving = GodChamber.transitions  # the room's life and sound (step 7) are off where its zoom is
 	ChamberSound.enabled = GodChamber.transitions
 	GodNight.draft = "--god-draft" in args  # the old Endless Night draft, hidden (Ruling R10)
-	var branch := file_branch(args)
+	var branch := "show" if preview else file_branch(args)
 	if branch == "flow":
 		save_path = FLOW_TEST_SAVE
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
@@ -490,6 +487,9 @@ func _ready() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(settings_path))
 		god_base = SHOW_GOD
 		_remove_gods()
+	if preview:
+		save_path = SHOW_SAVE  # a fresh save of its own: the player's kak_save.cfg is not read
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
 	settings = Settings.new().load_from(settings_path)
 	settings.apply()
 	save = SaveFile.new().load_from(save_path)
@@ -507,6 +507,9 @@ func _ready() -> void:
 	_fader = Fader.new()
 	_fader.name = "Fader"
 	add_child(_fader)
+	if preview:
+		add_child(DescendPreview.from_args(args, self))  # plays the transition into real nights (descend transition, Task 1)
+		return
 	var show := Battlefield.arg_value(args, "--show")
 	# The screen opens on the player's own save, read above; what it writes goes elsewhere (v0.10 M5 final review).
 	save_path = save_path_for(show, save_path)

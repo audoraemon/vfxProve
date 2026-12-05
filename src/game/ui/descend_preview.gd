@@ -1,23 +1,21 @@
 class_name DescendPreview
 extends Node
-## Dev hook (descend transition, Task 1): `--transition-preview[=night|day]` on game.tscn plays the DescendTransition alone over a stand-in
-## town picture, looping a God's Chamber round and a screenshot round (a click skips, as in the game). With `--capture-descend` it plays
-## the two rounds once, writes PNG frames to res://captures/descend/ and quits. `--descend-town=<png>` picks the stand-in town picture
-## (default res://captures/descend/standin_<look>.png; a drawn checker when neither exists). Reads and writes no save or settings file.
+## Dev hook (descend transition, Task 1): `--transition-preview[=night|day]` on game.tscn plays the DescendTransition into a REAL night: the
+## pull-up (the God's Chamber, or the screen as it is), the cloud sky while Game builds the mission (`--mission=<id>` picks it, as for the
+## photographs; the Capital's too), then the dive with the mission's own camera driven from far above down to where its intro begins
+## (Mission.dive_camera, DescendTransition.dive_zoom), and the intro playing on. It loops a Chamber round and a screenshot round; a click
+## skips as in the game. With `--capture-descend` it plays the two rounds once, writes PNG frames to res://captures/descend/ and quits.
+## Game runs it on the --show test files (user://test_show*.cfg): the player's save and settings are never read or written.
 
 const OUT := "res://captures/descend/"
-## The stand-in "build": the town is ready this long after the clouds are up.
-const READY_AFTER := 0.4
-## The town shown at rest between rounds.
-const LAND_HOLD := 1.2
-const TITLE := "The Warning"
+## The intro playing on after the landing before the next round.
+const LAND_HOLD := 2.0
 const GOD := "Veil"
 
 var look := Town.Look.NIGHT
 var capture := false
-var town_path := ""
+var game: Game
 var _transition: DescendTransition
-var _display: TextureRect
 
 
 ## Whether the args ask for the preview (or its capture).
@@ -28,26 +26,16 @@ static func wanted(args: PackedStringArray) -> bool:
 	return false
 
 
-static func from_args(args: PackedStringArray) -> DescendPreview:
+static func from_args(args: PackedStringArray, p_game: Game) -> DescendPreview:
 	var p := DescendPreview.new()
 	p.name = "DescendPreview"
 	p.look = Town.Look.DAY if Battlefield.arg_value(args, "--transition-preview") == "day" else Town.Look.NIGHT
 	p.capture = "--capture-descend" in args
-	p.town_path = Battlefield.arg_value(args, "--descend-town")
+	p.game = p_game
 	return p
 
 
 func _ready() -> void:
-	_display = TextureRect.new()
-	_display.name = "StandInDisplay"
-	_display.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_display.stretch_mode = TextureRect.STRETCH_SCALE  # as WorldView.display: uv 0..1 over the rect
-	_display.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_display.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_display.texture = _town_texture()
-	add_child(_display)
-	UiScale.notifier.changed.connect(func(_lay: Dictionary) -> void: _display.size = UiScale.area())
-	_display.size = UiScale.area()
 	_transition = DescendTransition.new()
 	if capture:
 		_transition.capture_dir = OUT
@@ -59,28 +47,36 @@ func _look_name() -> String:
 	return "day" if look == Town.Look.DAY else "night"
 
 
-## The stand-in town: a capture of a real town, cropped to the area's aspect (WorldView's display stretches its texture over the area).
-func _town_texture() -> Texture2D:
-	var path := town_path if town_path != "" else OUT + "standin_%s.png" % _look_name()
-	var img := Image.new()
-	if img.load(ProjectSettings.globalize_path(path)) != OK:
-		img = Image.create(64, 36, false, Image.FORMAT_RGBA8)
-		for y in 36:
-			for x in 64:
-				img.set_pixel(x, y, Color(0.3, 0.32, 0.4) if (x / 4 + y / 4) % 2 == 0 else Color(0.5, 0.45, 0.35))
-		return ImageTexture.create_from_image(img)
-	var a := UiScale.area()
-	var want := a.x / a.y
-	var w := img.get_width()
-	var h := img.get_height()
-	var crop := Rect2i(0, 0, w, h)
-	if float(w) / float(h) > want:
-		crop.size.x = int(round(h * want))
-		crop.position.x = (w - crop.size.x) / 2
-	else:
-		crop.size.y = int(round(w / want))
-		crop.position.y = (h - crop.size.y) / 2
-	return ImageTexture.create_from_image(img.get_region(crop))
+## Hides the mission's UI (the HUD's layers and items under the world view's ui node) and returns what it hid.
+func _hide_hud(m: Mission) -> Array:
+	var hidden := []
+	var ui := m._bf.ui_parent()
+	if ui == m._bf:
+		return hidden
+	for n in ui.get_children():
+		if (n is CanvasItem or n is CanvasLayer) and n.visible:
+			n.visible = false
+			hidden.append(n)
+	return hidden
+
+
+## The dive's first frame without the clouds: the world viewport at DIVE_FROM_ZOOM, its pixels of the bare clear colour counted (void).
+func _void_report(m: Mission) -> void:
+	var img := m._bf.get_viewport().get_texture().get_image()
+	if img == null or img.is_empty():
+		return
+	var clear := Mission.CLEAR
+	var bare := 0
+	for y in range(0, img.get_height(), 2):
+		for x in range(0, img.get_width(), 2):
+			var c := img.get_pixel(x, y)
+			if absf(c.r - clear.r) < 0.01 and absf(c.g - clear.g) < 0.01 and absf(c.b - clear.b) < 0.01:
+				bare += 1
+	var total := (img.get_width() / 2) * (img.get_height() / 2)
+	print("descend preview: void at zoom %.2f in %s (%s): %d of %d px" % [DescendTransition.DIVE_FROM_ZOOM, game.mission_id,
+		City.current().id(), bare, total])
+	if capture:
+		img.save_png(ProjectSettings.globalize_path(OUT).path_join("void_%s_%s.png" % [_look_name(), String(game.mission_id).replace("@", "_")]))
 
 
 func _wait(seconds: float) -> void:
@@ -95,11 +91,33 @@ func _loop() -> void:
 	while is_inside_tree():
 		var chamber := round_no % 2 == 0
 		_transition.capture_prefix = "%s_%s" % [_look_name(), "chamber" if chamber else "screen"]
-		var info := {"title": TITLE, "line": DescendTransition.info_line(look, 1, GOD if chamber else ""), "look": look, "chamber": chamber}
+		var def := MissionBook.get_mission(game.mission_id)
+		var info := {"title": def.name, "look": look, "chamber": chamber,
+			"line": DescendTransition.info_line(look, def.tier, GOD if chamber else "")}
 		await _transition.pull_up(info)
-		await _wait(READY_AFTER)
+		# Under the clouds, as Game will: the mission is built (a frozen frame), its look set before it starts, then held still until the dive.
+		var t0 := Time.get_ticks_msec()
+		game.go_to(Game.Screen.MISSION)
+		var m: Mission = game._mission
+		print("descend preview: build_ms=", Time.get_ticks_msec() - t0)
+		m.look_override = look
+		if not m.started():
+			await m.prewarmed
+		m.set_frozen(true)
+		var hud := _hide_hud(m)  # Task 2 decides what the HUD does over the dive; here it waits for the landing
+		m.dive_camera(DescendTransition.DIVE_FROM_ZOOM)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_void_report(m)
 		_transition.set_ready()
-		await _transition.dive(_display)
+		await _transition.dive(func(t: float) -> void:
+			if is_instance_valid(m):
+				m.dive_camera(DescendTransition.dive_zoom(t)))
+		for n: Object in hud:
+			if is_instance_valid(n):
+				n.set("visible", true)
+		if is_instance_valid(m):
+			m.set_frozen(false)
 		await _wait(LAND_HOLD)
 		round_no += 1
 		if capture and round_no >= 2:

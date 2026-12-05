@@ -1,15 +1,17 @@
 class_name DescendTransition
 extends CanvasLayer
-## The way into a night (descend transition spec, 2026-12-05): the god is pulled up through a vortex (beat 1, PULL), the sky full of painted
-## clouds is the loading screen with the night's title (beat 2, SKY), and when the town is ready the clouds tear apart from the centre while
-## the real town, drawn on a tilted plane, flattens into the normal view (beat 3, DIVE). Render-only: it draws over everything (layer 101,
-## above the Fader) and puts a perspective shader on the world's picture for the dive, removed at the end; the camera, the mission and its
-## clock are never touched. Awaitable: `await pull_up(info)`, build the town, `set_ready()`, `await dive(display)`.
+## The way into a night (descend transition spec, 2026-12-05): the room is pulled up through a vortex (beat 1, PULL), the sky full of painted
+## clouds is the loading screen with the night's title (beat 2, SKY), and when the town is ready the cloud cover tears apart from the centre
+## and the camera falls through the cloud layers onto the town (beat 3, DIVE). The town under the clouds is the real one, seen through the
+## real world camera: the dive calls a `driver` Callable each frame with the fall's progress t (0..1), and the caller moves the frozen
+## mission's camera with it (Mission.dive_camera(), dive_zoom()). This node only draws: over everything (layer 101, above the Fader), the
+## vortex, the clouds, the title, a sky haze over the world and the speed lines. Awaitable: `await pull_up(info)`, build the town,
+## `set_ready()`, `await dive(driver)`.
 ##
-## Drawing: the vortex, the clouds and the title are drawn in an art viewport one pixel per UI unit (the 640x360-style area), shown k times
-## with nearest filtering, so every art pixel is a UI unit. A sky backdrop sits on layer -1, under the world, so the warped town has sky
-## round it and no bare clear colour ever shows. The clock is real time: hit-stop and the slow-motion ending do not stretch it.
-## Headless runs (the suite, references, gates) never show it: every call returns at once unless `test_force` is set.
+## Drawing: an art viewport rendered at device resolution with its canvas in UI units (as WorldView), shown with nearest filtering: the painted
+## layers keep their detail, the vortex and the sky mask quantize themselves to the unit grid. The clock is real time: hit-stop and the
+## slow-motion ending do not stretch it. Headless runs (the suite, references, gates) never show it: every call returns at once unless
+## `test_force` is set.
 
 signal phase_changed(phase: int)
 
@@ -26,29 +28,28 @@ const SKY_IN := 0.2
 const MIN_SKY := 1.0
 ## ...and lift by themselves this long after the pull if set_ready() never comes.
 const READY_FALLBACK := 20.0
-## Beat 3, everything after ready: the cover clouds tear apart from the centre (SPLIT_SECONDS), the camera falls through the cloud
-## layers onto the town, and the landing settles (DIVE_SETTLE).
+## Beat 3, everything after ready: the cover clouds tear apart from the centre (SPLIT_SECONDS), then the camera falls through the cloud
+## layers onto the town, braking at the end (the landing's settle is in dive_zoom()).
 const DIVE_SECONDS := 2.0
 const SPLIT_SECONDS := 0.5
 ## How far the cover halves slide out over the split (fraction of the area's width) and how much they grow as they go.
 const SPLIT_OPEN := 0.75
 const SPLIT_GROW := 0.15
-## The sky's clearing round the far town at the end of the split (screen heights), before the fall widens it.
-const SPLIT_HOLE := 0.3
-## The landing: the town ends the fall at DIVE_OVERSHOOT and settles to 1 over this (no shake).
-const DIVE_SETTLE := 0.12
-const DIVE_OVERSHOOT := 1.03
+## The real camera's zoom (logical) at the dive's start and end: from far above down to Mission.INTRO_FROM_ZOOM, where the mission's intro
+## sweep begins, so the intro then plays unchanged. DIVE_FROM_ZOOM is the player's furthest zoom-out (Settings.ZOOM_OUT_FAR): the ground is
+## drawn out to there (TownFloor.keep_in_view), so no void shows.
+const DIVE_FROM_ZOOM := 0.35
+const DIVE_TO_ZOOM := 0.85
+## The landing: the zoom runs a hair past DIVE_TO_ZOOM (this share of it) near the end and settles back, no shake.
+const SETTLE_OVERSHOOT := 0.03
 ## Short transitions: the clouds fade out over this instead of the dive.
 const SHORT_FADE := 0.2
-## The town far below when the dive begins: its scale and tilt (radians); both reach the iso view (scale 1, no tilt) as it lands.
-const DIVE_FROM_SCALE := 0.15
-const DIVE_FROM_TILT := 0.95
 ## The fall's shape: it accelerates through the first FALL_BRAKE_AT of the fall and brakes over the rest (pulling up over the roofs),
 ## the speed continuous where they meet.
 const FALL_BRAKE_AT := 0.75
 const FALL_POW := 1.6
-## The atmosphere over the far town at the start of the dive (the sky's colour at this much), clearing as it lands.
-const DIVE_HAZE := 0.7
+## The atmosphere over the world at the start of the dive (the sky's colour at this much), clearing as the camera lands.
+const DIVE_HAZE := 0.6
 ## Each cloud layer's depth (camera units; the camera falls from 0 to CAM_END): it is drawn at scale z / (z - camera) about the screen's
 ## centre, so the nearest swells first and blows past the edges, and it fades out as it passes the camera. The sky is farthest of all.
 const Z_NEAR := 1.0
@@ -58,21 +59,14 @@ const Z_SKY := 9.0
 const CAM_END := 2.75
 ## The left/right bias of a swelling layer: it widens faster than it grows tall (4 x this per unit of extra scale), so the centre clears first.
 const SPLIT_BIAS := 0.06
-## The plane's start offset (screen heights, positive: down) and the camera distance (screen heights) of the dive's projection. The town
-## starts far below, low in the frame where the painted sky has its faint town (day_sky's bottom centre), so the real town sits on that
-## spot and the painted one never competes with it; it rises to the centre as the camera falls.
-const DIVE_FROM_LIFT := 0.3
-const DIVE_DIST := 1.6
 ## The longest step the animation takes in one frame: the frozen frame of the town's build does not jump the drift.
 const MAX_STEP := 0.1
 
-## Painted layers (Codex, fitted by tools/dev/descend_art/fit_layers.py): <art>_sky (opaque), <art>_far, <art>_near (keyed), god_rising.
+## Painted layers (Codex, fitted by tools/dev/descend_art/fit_layers.py): <art>_sky (opaque), <art>_far, <art>_near, <art>_cover_left/right (keyed).
 const ART_DIR := "res://assets/descend/"
 ## Each layer is sized from its own texture: the texture covers the screen's size times this (its drift margin), whatever its pixel
 ## density (the clouds are painted finer than the 640x360 world grid: about 1056x594 for a 1.1 cover). Nearest filtering.
 const LAYER_COVER := 1.1
-## The gold god's height on screen at the start of its rise, in UI units, whatever the size of its texture.
-const GOD_HEIGHT := 150.0
 ## The drift (sideways, slow sine: bounded, so the 20 s fallback never shows an edge) and the near layer's bob, art px and seconds.
 const FAR_AMP := 8.0
 const FAR_PERIOD := 22.0
@@ -86,21 +80,24 @@ const GOLD := Color("ffd27a")
 const NIGHT_SKY := Color("141a33")
 const DAY_SKY := Color("6d8fd0")
 const CORE := Color("07050e")
-## Per look: the art set, the flat sky (the art's stand-in when a file is missing), the dive's haze, the plate's frame and line ink, and
-## the speed lines. CURRENT uses DAY's.
+## Per look: the art set, the flat sky (the art's stand-in when a file is missing), the dive's haze over the world, the plate's frame and
+## line ink, the speed lines and the dive's vignette. CURRENT uses DAY's.
 const PALETTES := {
 	"night": {"art": "night", "sky": NIGHT_SKY, "haze": Color("1d2548"), "frame": Color("a9b2d6"), "ink": Color("c9d2ee"),
-		"streak": Color("c8d4ff")},
-	"day": {"art": "day", "sky": DAY_SKY, "haze": Color("e8c9a0"), "frame": Color("e0c27a"), "ink": Color("f3e6c6"),
-		"streak": Color("fff1d6")},
+		"streak": Color("c8d4ff"), "vignette": Color(0.0, 0.0, 0.02, 1.0)},
+	"day": {"art": "day", "sky": DAY_SKY, "haze": Color("c9bcc2"), "frame": Color("e0c27a"), "ink": Color("f3e6c6"),
+		"streak": Color("fff1d6"), "vignette": Color(0.16, 0.1, 0.05, 0.6)},
 }
 const PLATE := Color(0.075, 0.066, 0.11, 0.94)
 const PLATE_EDGE := Color("07060b")
 const DOT := Color("ffb347")
-const TITLE_SIZE := UiTheme.TEXT_L
-const LINE_SIZE := UiTheme.TEXT_S
+## The title plate: about 40% of the screen's width (PLATE_MIN_W of the 640 design width, scaled with the design frame), as concept 2's. Title at 33 u, the line at 22 u (legible at 1080p).
+const TITLE_SIZE := UiTheme.TEXT_XL
+const LINE_SIZE := UiTheme.TEXT_L
+const PLATE_SCALE := 1.6
+const PLATE_MIN_W := 256.0
 ## The plate's centre, in screen heights from the top.
-const PLATE_Y := 0.34
+const PLATE_Y := 0.36
 const LINE_W := 1.0
 const LINE_W2 := 2.0
 const SPEED_LINES := 64
@@ -115,7 +112,6 @@ const CAPTURE_EVERY := 5
 
 const VORTEX_SHADER := preload("res://src/game/ui/descend_vortex.gdshader")
 const SKY_SHADER := preload("res://src/game/ui/descend_sky.gdshader")
-const DIVE_SHADER := preload("res://src/game/ui/descend_dive.gdshader")
 
 ## Tests only: run the phase machine headless. Always put it back.
 static var test_force := false
@@ -139,8 +135,8 @@ var _chamber := false
 var _pull_len := PULL_SECONDS
 var _dive_request := {}
 var _dive_short := false
-var _display: Control = null
-var _saved := {}
+var _driver := Callable()
+var _last_t := -1.0
 var _seed := 0
 var _cap_n := 0
 var _frame_no := 0
@@ -155,15 +151,12 @@ var _clouds: Control
 var _clouds_mat: ShaderMaterial
 var _vignette: GradientTexture2D
 var _top: Control
-var _under: CanvasLayer
-var _under_sky: Control
 var _chamber_vp: SubViewport
 var _chamber_pic: Control
 var _source: Texture2D
 var _src_scale := 1.0
 var _vortex_mat: ShaderMaterial
 var _sky_mat: ShaderMaterial
-var _dive_mat: ShaderMaterial
 var _tex := {}
 
 
@@ -216,33 +209,28 @@ static func fall(x: float) -> float:
 	return a + (1.0 - a) * (1.0 - pow(1.0 - y, 3.0))
 
 
-## Where the fall ends in the dive (0..1; the rest is the landing's settle).
-static func fall_share() -> float:
-	return (DIVE_SECONDS - DIVE_SETTLE) / DIVE_SECONDS
-
-
 ## Where the split ends and the fall begins in the dive (0..1).
 static func split_share() -> float:
 	return SPLIT_SECONDS / DIVE_SECONDS
 
 
-## The fall's own clock (0..1) at a point u of the dive: 0 through the split, 1 from the settle on.
+## The fall's own clock (0..1) at a point u of the dive: 0 through the split.
 static func fall_x(u: float) -> float:
-	return clampf((u - split_share()) / (fall_share() - split_share()), 0.0, 1.0)
+	return clampf((u - split_share()) / (1.0 - split_share()), 0.0, 1.0)
 
 
-## The town's plane at a point u (0..1) of the dive: zoom, tilt, lift and haze. Through the split it waits far below (DIVE_FROM_SCALE,
-## steeply tilted, hazed); the fall takes it to DIVE_OVERSHOOT flat and clear; the settle eases DIVE_OVERSHOOT to 1. u = 1 is the identity.
-static func dive_pose(u: float) -> Dictionary:
-	var share := fall_share()
-	var f := fall(fall_x(u))
-	var zoom := lerpf(DIVE_FROM_SCALE, DIVE_OVERSHOOT, f)
-	if u > share:
-		var y := clampf((u - share) / (1.0 - share), 0.0, 1.0)
-		zoom = lerpf(DIVE_OVERSHOOT, 1.0, 1.0 - pow(1.0 - y, 3.0))
-	if u >= 1.0:
-		zoom = 1.0
-	return {"zoom": zoom, "tilt": lerpf(DIVE_FROM_TILT, 0.0, f), "lift": lerpf(DIVE_FROM_LIFT, 0.0, f), "haze": DIVE_HAZE * (1.0 - f), "fall": f}
+## What the driver is given at a point u (0..1) of the dive: 0 through the split, then the fall's progress (fast through the middle,
+## braking at the end), 1 at the end. Never goes back.
+static func dive_t(u: float) -> float:
+	return fall(fall_x(u))
+
+
+## The camera's logical zoom for a driver's t: DIVE_FROM_ZOOM to DIVE_TO_ZOOM, running SETTLE_OVERSHOOT past it near the end and settling
+## back (the landing). t 0 is DIVE_FROM_ZOOM, t 1 exactly DIVE_TO_ZOOM.
+static func dive_zoom(t: float, from := DIVE_FROM_ZOOM, to := DIVE_TO_ZOOM) -> float:
+	t = clampf(t, 0.0, 1.0)
+	var bump := smoothstep(0.88, 0.97, t) * (1.0 - smoothstep(0.97, 1.0, t))
+	return lerpf(from, to, t) + to * SETTLE_OVERSHOOT * bump
 
 
 func phase() -> Phase:
@@ -294,13 +282,14 @@ func set_ready() -> void:
 	_ready_flag = true
 
 
-## Beat 3. Waits for set_ready() and the minimum, then falls through the clouds onto `display` (WorldView.display: drawn through the
-## tilted-plane shader, its material, scale, pivot and position put back exactly as found at the end). `short`: a cloud fade, no dive.
-## Returns once the transition is hidden. Does nothing when the transition is not running.
-func dive(display: Control, short := false) -> void:
+## Beat 3. Waits for set_ready() and the minimum, then tears the cover open and falls through the clouds. `driver.call(t)` runs on every
+## frame of the dive with t from dive_t() (0 through the split, rising to exactly 1 at the end, never back), so the caller can move the
+## real camera (e.g. Mission.dive_camera(dive_zoom(t))); a skip calls it with 1 at once. `short`: a cloud fade, and the driver is called
+## once, with 1. Returns once the transition is hidden. Does nothing when the transition is not running.
+func dive(driver: Callable, short := false) -> void:
 	if not active() or _phase == Phase.IDLE:
 		return
-	_dive_request = {"display": display, "short": short or _short}
+	_dive_request = {"driver": driver, "short": short or _short}
 	while _phase != Phase.IDLE:
 		await phase_changed
 
@@ -331,13 +320,15 @@ func advance(dt: float) -> void:
 				push_warning("DescendTransition: no set_ready() %.0f s after the pull; lifting the clouds" % READY_FALLBACK)
 				set_ready()
 				if _dive_request.is_empty():
-					_dive_request = {"display": null, "short": _short}
+					_dive_request = {"driver": Callable(), "short": _short}
 			if may_leave() and not _dive_request.is_empty():
 				_begin_dive()
 		Phase.DIVE:
 			_t += dt
 			if _t >= _dive_len():
 				_finish_dive()
+			elif not _dive_short:
+				_drive(dive_t(_t / DIVE_SECONDS))
 	if _phase != Phase.IDLE:
 		_pose()
 
@@ -369,35 +360,30 @@ func _begin_dive() -> void:
 	var req := _dive_request
 	_dive_request = {}
 	_dive_short = bool(req.get("short", false))
-	var d: Control = req.get("display") as Control
-	_display = d if d != null and is_instance_valid(d) else null
-	_saved = {}
-	if _display != null:
-		_saved = {"material": _display.material, "scale": _display.scale, "pivot": _display.pivot_offset,
-			"position": _display.position}
-		if not _dive_short:
-			if _dive_mat == null:
-				_dive_mat = ShaderMaterial.new()
-				_dive_mat.shader = DIVE_SHADER
-			_display.material = _dive_mat
+	_driver = req.get("driver", Callable())
+	_last_t = -1.0
 	_enter(Phase.DIVE)
+	_drive(1.0 if _dive_short else 0.0)
 
 
 func _finish_dive() -> void:
-	if _display != null and is_instance_valid(_display) and not _saved.is_empty():
-		_display.material = _saved.material
-		_display.scale = _saved.scale
-		_display.pivot_offset = _saved.pivot
-		_display.position = _saved.position
-	_display = null
-	_saved = {}
+	if _last_t < 1.0:
+		_drive(1.0)  # the camera ends exactly where the intro begins, after a skip too
+	_driver = Callable()
 	_enter(Phase.IDLE)
+
+
+## Hands t to the driver (never less than the last t: monotonic).
+func _drive(t: float) -> void:
+	t = maxf(t, _last_t)
+	_last_t = t
+	if _driver.is_valid():
+		_driver.call(t)
 
 
 func _set_visible(on: bool) -> void:
 	visible = on
 	if _built:
-		_under.visible = on
 		_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS if on else SubViewport.UPDATE_DISABLED
 		if not on:
 			_chamber_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
@@ -458,16 +444,6 @@ func _build() -> void:
 		_fit()
 		return
 	_built = true
-	_under = CanvasLayer.new()
-	_under.name = "SkyUnder"
-	_under.layer = -1
-	_under.visible = false
-	add_child(_under)
-	_under_sky = Control.new()
-	_under_sky.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_under_sky.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_under_sky.draw.connect(_draw_under)
-	_under.add_child(_under_sky)
 	_vp = SubViewport.new()
 	_vp.name = "Art"
 	_vp.disable_3d = true
@@ -520,9 +496,9 @@ func _build() -> void:
 	_vignette.fill_from = Vector2(0.5, 0.5)
 	_vignette.fill_to = Vector2(1.05, 0.5)
 	var grad := Gradient.new()
-	grad.set_color(0, Color(0.0, 0.0, 0.0, 0.0))
-	grad.set_color(1, Color(0.0, 0.0, 0.0, 1.0))
-	grad.add_point(0.55, Color(0.0, 0.0, 0.0, 0.0))
+	grad.set_color(0, Color(1.0, 1.0, 1.0, 0.0))  # white: the look's vignette colour tints it
+	grad.set_color(1, Color(1.0, 1.0, 1.0, 1.0))
+	grad.add_point(0.55, Color(1.0, 1.0, 1.0, 0.0))
 	_vignette.gradient = grad
 	_top = Control.new()
 	_top.name = "Top"
@@ -553,7 +529,7 @@ func _fit() -> void:
 		_vp.size_2d_override_stretch = true
 		_vp.size = dev
 		_chamber_vp.size = ai
-	for c: Control in [_vortex, _pull_fx, _sky, _clouds, _top, _chamber_pic, _under_sky]:
+	for c: Control in [_vortex, _pull_fx, _sky, _clouds, _top, _chamber_pic]:
 		c.position = Vector2.ZERO
 		c.size = a
 	_show.position = Vector2.ZERO
@@ -576,20 +552,8 @@ func _take_source() -> void:
 	_vortex_mat.set_shader_parameter("source", _source)
 
 
-## Puts every layer where the phase and its clock say: the shader uniforms, the display's warp, and a redraw.
+## Puts every layer where the phase and its clock say: the shader uniforms and a redraw.
 func _pose() -> void:
-	if _phase == Phase.DIVE and _display != null and is_instance_valid(_display) and not _dive_short and _display.material == _dive_mat:
-		var pose := dive_pose(_t / DIVE_SECONDS)
-		var pal := _pal()
-		_dive_mat.set_shader_parameter("tilt", pose.tilt)
-		_dive_mat.set_shader_parameter("zoom", pose.zoom)
-		_dive_mat.set_shader_parameter("lift", pose.lift)
-		_dive_mat.set_shader_parameter("dist", DIVE_DIST)
-		_dive_mat.set_shader_parameter("area", _display.size)
-		_dive_mat.set_shader_parameter("haze", pal.sky)
-		# The far town is hazed toward the sky and its edges fade into it; both clear as it lands.
-		_dive_mat.set_shader_parameter("haze_amount", pose.haze)
-		_dive_mat.set_shader_parameter("edge_fade", 1.0 - smoothstep(0.75, 0.97, float(pose.fall)))
 	if not _built or not visible:
 		return
 	_fit()
@@ -609,21 +573,17 @@ func _pose() -> void:
 		reveal = -1.0 if into < 0.0 else lerpf(0.0, 1.3, pow(into / SKY_IN, 0.8))
 	elif _phase == Phase.DIVE:
 		mask_centre = Vector2(0.5, 0.5)
-		if not _dive_short:
-			# The clearing in the sky round the far town (it follows the plane's centre): open behind the covers from the start of the
-			# split, so the real plane is drawn over the painted sky, then widening as the camera falls.
-			mask_centre.y += float(dive_pose(_t / DIVE_SECONDS).lift)
-			hole = SPLIT_HOLE + (1.4 - SPLIT_HOLE) * smoothstep(0.02, 0.6, _fall())
 	for m: ShaderMaterial in [_sky_mat, _clouds_mat]:
 		m.set_shader_parameter("area", a)
 		m.set_shader_parameter("centre", mask_centre)
 		m.set_shader_parameter("reveal", reveal)
 	_sky_mat.set_shader_parameter("hole", hole)
 	_clouds_mat.set_shader_parameter("hole", 0.0)
-	_sky.visible = reveal > 0.0
+	# In the dive the painted sky gives way to the real world under the clouds (a haze of its colour stays over it for a while).
+	_sky.visible = reveal > 0.0 and not (_phase == Phase.DIVE and not _dive_short)
 	_clouds.visible = reveal > 0.0
 	_show.modulate.a = 1.0 - clampf(_t / SHORT_FADE, 0.0, 1.0) if _phase == Phase.DIVE and _dive_short else 1.0
-	for c: CanvasItem in [_pull_fx, _sky, _clouds, _top, _under_sky]:
+	for c: CanvasItem in [_pull_fx, _sky, _clouds, _top]:
 		c.queue_redraw()
 
 
@@ -693,10 +653,6 @@ func _drift(amp: float, period: float) -> float:
 	return roundf(amp * sin(TAU * _anim / period) * kk) / kk
 
 
-func _draw_under() -> void:
-	_draw_backdrop(_under_sky)
-
-
 func _draw_sky() -> void:
 	_draw_backdrop(_sky)
 
@@ -705,7 +661,7 @@ func _draw_sky() -> void:
 func _fall() -> float:
 	if _phase != Phase.DIVE or _dive_short:
 		return 0.0
-	return float(dive_pose(_t / DIVE_SECONDS).fall)
+	return dive_t(_t / DIVE_SECONDS)
 
 
 ## The camera's depth in the dive.
@@ -718,6 +674,11 @@ func _cam_z() -> float:
 func _draw_clouds() -> void:
 	var c := _clouds
 	var zc := _cam_z()
+	if _phase == Phase.DIVE and not _dive_short:
+		# The air between the camera and the town: the sky's colour over the world, thinning as the camera falls.
+		var hz := DIVE_HAZE * pow(1.0 - _fall(), 1.5)
+		if hz > 0.0:
+			c.draw_rect(Rect2(Vector2.ZERO, _area()), Color(_pal().haze, hz))
 	var mist_tex := _art(_pal().art + "_far")
 	if mist_tex != null and zc > 0.0:
 		var sm := Z_MIST / maxf(Z_MIST - zc, 0.001)
@@ -786,7 +747,7 @@ func _draw_layer(c: CanvasItem, tex: Texture2D, at: Rect2, sc: float, mod: Color
 		c.draw_texture_rect(tex, dst, false, mod)
 
 
-## The chunks of the picture torn out and spiralling into the core, and the gold god pulled up into it.
+## The chunks of the picture torn out and spiralling into the core.
 func _draw_pull_fx() -> void:
 	var p := _vortex_progress()
 	if p <= 0.0:
@@ -817,30 +778,6 @@ func _draw_pull_fx() -> void:
 			_pull_fx.draw_texture_rect_region(_source, box, src, Color(1.2, 1.15, 1.25, alpha))
 			_pull_fx.draw_rect(box, Color(GOLD.r, GOLD.g, GOLD.b, 0.85 * alpha), false, LINE_W)
 		_pull_fx.draw_set_transform_matrix(Transform2D.IDENTITY)
-	var god := _art("god_rising")
-	if god == null:
-		return
-	var g := clampf((p - 0.06) / 0.7, 0.0, 1.0)
-	if g <= 0.0 or g >= 1.0:
-		return
-	var start := Vector2(a.x * 0.44, a.y * 0.95)
-	var trail := [0.0, 0.035, 0.07, 0.105]
-	for j in range(trail.size() - 1, -1, -1):
-		var gj := clampf(g - float(trail[j]), 0.0, 1.0)
-		var e := gj * gj * (3.0 - 2.0 * gj) * 0.35 + gj * gj * 0.65
-		var pos := start.lerp(centre, e)
-		var sc := lerpf(1.0, 0.25, e * e) * GOD_HEIGHT / maxf(god.get_size().y, 1.0)
-		var rot := 0.14 * sin(gj * 7.0) + 0.9 * gj * gj
-		var alpha := (1.0 - smoothstep(0.82, 1.0, g)) * smoothstep(0.0, 0.08, g)
-		var size := god.get_size() * sc
-		if j == 0:
-			_pull_fx.draw_set_transform(pos.round(), rot, Vector2.ONE)
-			_pull_fx.draw_texture_rect(god, Rect2(-size * 0.6, size * 1.2), false, Color(GOLD.r, GOLD.g, GOLD.b, 0.28 * alpha))
-			_pull_fx.draw_texture_rect(god, Rect2(-size * 0.5, size), false, Color(1.0, 1.0, 1.0, alpha))
-		else:
-			_pull_fx.draw_set_transform(pos.round(), rot, Vector2.ONE)
-			_pull_fx.draw_texture_rect(god, Rect2(-size * 0.5, size), false, Color(GOLD.r, GOLD.g, GOLD.b, alpha * 0.35 / float(j + 1)))
-	_pull_fx.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
 ## Over the clouds: the title plate (shown on the sky, gone early in the dive) and the speed lines of the dive.
@@ -855,59 +792,71 @@ func _draw_top() -> void:
 	elif _phase == Phase.PULL:
 		plate_a = clampf((_t - _pull_len + 0.08) / 0.08, 0.0, 1.0)
 	if plate_a > 0.0:
-		_draw_plate(c, a, plate_a)
+		var fs := UiScale.frame_scale_for(a)
+		c.draw_set_transform(_snap(Vector2(a.x * 0.5, a.y * PLATE_Y)), 0.0, Vector2(fs, fs))
+		_draw_plate(c, plate_a)
+		c.draw_set_transform_matrix(Transform2D.IDENTITY)
 	if _phase == Phase.DIVE and not _dive_short:
 		var v := VIGNETTE * sin(PI * fall_x(_t / DIVE_SECONDS))
 		if v > 0.01 and _vignette != null:
-			c.draw_texture_rect(_vignette, Rect2(Vector2.ZERO, a), false, Color(1.0, 1.0, 1.0, v))
+			var vc: Color = _pal().vignette
+			c.draw_texture_rect(_vignette, Rect2(Vector2.ZERO, a), false, Color(vc.r, vc.g, vc.b, v * vc.a))
 		_draw_speed_lines(c, a)
 
 
-func _draw_plate(c: CanvasItem, a: Vector2, alpha: float) -> void:
+## The plate in design units (640x360 layout, centred on the origin); _draw_top scales it with the design frame (UiScale.frame_scale), so it
+## keeps its share of the screen in any window, as every menu page does.
+func _draw_plate(c: CanvasItem, alpha: float) -> void:
 	var pal := _pal()
+	var g := PLATE_SCALE
 	var title := String(_info.get("title", "")).to_upper()
 	var line := String(_info.get("line", ""))
 	var tw := UiTheme.width(title, TITLE_SIZE)
-	var w := roundf(maxf(tw + 44.0, 160.0))
-	var h := 30.0
-	var cy := roundf(a.y * PLATE_Y)
-	var plate := Rect2(roundf(a.x * 0.5 - w * 0.5), cy - h * 0.5, w, h)
+	var w := roundf(maxf(tw + 36.0 * g, PLATE_MIN_W))
+	var h := roundf(30.0 * g)
+	var plate := Rect2(-roundf(w * 0.5), -roundf(h * 0.5), w, h)
 	var frame := Color(pal.frame, alpha)
 	var dark := Color(PLATE_EDGE, alpha)
+	var mid_y := plate.get_center().y
 	# The pointed ends (concept 2's plate): a diamond each side, then the body over them.
 	for side in [-1.0, 1.0]:
-		var tip := Vector2(plate.position.x - 8.0 if side < 0.0 else plate.end.x + 8.0, plate.get_center().y)
+		var tip := Vector2(plate.position.x - roundf(9.0 * g) if side < 0.0 else plate.end.x + roundf(9.0 * g), mid_y)
 		var base_x := plate.position.x + 2.0 if side < 0.0 else plate.end.x - 2.0
-		c.draw_colored_polygon(PackedVector2Array([tip, Vector2(base_x, plate.position.y + 3.0), Vector2(base_x, plate.end.y - 3.0)]), frame)
-		var inner := tip + Vector2(-3.0 * side, 0.0)
-		c.draw_colored_polygon(PackedVector2Array([inner, Vector2(base_x, plate.position.y + 6.0), Vector2(base_x, plate.end.y - 6.0)]), dark)
+		c.draw_colored_polygon(PackedVector2Array([tip, Vector2(base_x, plate.position.y + roundf(3.0 * g)),
+			Vector2(base_x, plate.end.y - roundf(3.0 * g))]), frame)
+		var inner := tip + Vector2(-roundf(3.0 * g) * side, 0.0)
+		c.draw_colored_polygon(PackedVector2Array([inner, Vector2(base_x, plate.position.y + roundf(6.0 * g)),
+			Vector2(base_x, plate.end.y - roundf(6.0 * g))]), dark)
 	c.draw_rect(plate, Color(PLATE, PLATE.a * alpha))
 	c.draw_rect(plate.grow(1.0), dark, false, LINE_W)
-	c.draw_rect(plate.grow(-2.0), frame, false, LINE_W)
-	# The crest on top and a small diamond at each end, inside the frame.
+	c.draw_rect(plate.grow(-3.0), frame, false, LINE_W2)
+	c.draw_rect(plate.grow(-6.0), Color(pal.frame, 0.35 * alpha), false, LINE_W)
+	# The crest on top and a diamond at each end, inside the frame.
 	var top := Vector2(plate.get_center().x, plate.position.y)
-	c.draw_colored_polygon(PackedVector2Array([top + Vector2(-9.0, 1.0), top + Vector2(0.0, -6.0), top + Vector2(9.0, 1.0)]), frame)
-	c.draw_colored_polygon(PackedVector2Array([top + Vector2(-5.0, 0.0), top + Vector2(0.0, -3.0), top + Vector2(5.0, 0.0)]), dark)
-	c.draw_rect(Rect2(top + Vector2(-1.0, -11.0), Vector2(2.0, 6.0)), frame)
-	c.draw_rect(Rect2(top + Vector2(-3.0, -9.0), Vector2(6.0, 2.0)), frame)
+	c.draw_colored_polygon(PackedVector2Array([top + Vector2(-14.0, 1.0), top + Vector2(0.0, -10.0), top + Vector2(14.0, 1.0)]), frame)
+	c.draw_colored_polygon(PackedVector2Array([top + Vector2(-8.0, 0.0), top + Vector2(0.0, -5.0), top + Vector2(8.0, 0.0)]), dark)
+	c.draw_rect(Rect2(top + Vector2(-1.0, -18.0), Vector2(3.0, 9.0)), frame)
+	c.draw_rect(Rect2(top + Vector2(-4.0, -15.0), Vector2(9.0, 3.0)), frame)
 	for side in [-1.0, 1.0]:
-		var d := Vector2(plate.position.x + 10.0 if side < 0.0 else plate.end.x - 10.0, plate.get_center().y)
-		c.draw_colored_polygon(PackedVector2Array([d + Vector2(0.0, -3.0), d + Vector2(3.0, 0.0), d + Vector2(0.0, 3.0), d + Vector2(-3.0, 0.0)]),
+		var d := Vector2(plate.position.x + roundf(14.0 * g) if side < 0.0 else plate.end.x - roundf(14.0 * g), mid_y)
+		c.draw_colored_polygon(PackedVector2Array([d + Vector2(0.0, -5.0), d + Vector2(5.0, 0.0), d + Vector2(0.0, 5.0), d + Vector2(-5.0, 0.0)]),
 			frame)
-	UiTheme.text(c, Vector2(roundf(a.x * 0.5 - tw * 0.5), cy + 8.0), title, TITLE_SIZE, Color(UiTheme.COL_TEXT, alpha), alpha)
+		c.draw_rect(Rect2(d - Vector2(1.0, 1.0), Vector2(2.0, 2.0)), dark)
+	UiTheme.text(c, Vector2(-roundf(tw * 0.5), mid_y + roundf(TITLE_SIZE * 0.36)), title, TITLE_SIZE, Color(UiTheme.COL_TEXT, alpha),
+		alpha)
 	var lw := UiTheme.width(line, LINE_SIZE)
-	var ly := plate.end.y + 15.0
 	# A dark band under the line and the dots: they read on the bright day clouds too.
-	var band_w := roundf(maxf(lw, 30.0) + 16.0)
-	var band := Rect2(roundf(a.x * 0.5 - band_w * 0.5), plate.end.y + 4.0, band_w, 25.0)
-	c.draw_rect(band, Color(PLATE, 0.72 * alpha))
+	var band_w := roundf(maxf(lw, 40.0) + 24.0)
+	var band := Rect2(-roundf(band_w * 0.5), plate.end.y + 6.0, band_w, 44.0)
+	c.draw_rect(band, Color(PLATE, 0.78 * alpha))
 	c.draw_rect(band.grow(1.0), Color(PLATE_EDGE, 0.5 * alpha), false, LINE_W)
+	var ly := band.position.y + 22.0
 	if line != "":
-		UiTheme.text(c, Vector2(roundf(a.x * 0.5 - lw * 0.5), ly), line, LINE_SIZE, Color(pal.ink, alpha), alpha)
+		UiTheme.text(c, Vector2(-roundf(lw * 0.5), ly), line, LINE_SIZE, Color(pal.ink, alpha), alpha)
 	# The three amber dots: pulsing while the town loads, steady once it is ready.
 	for i in 3:
 		var pulse := 1.0 if _ready_flag else 0.35 + 0.65 * maxf(0.0, sin(_anim * 4.0 - float(i) * 0.9))
-		var dot := Rect2(roundf(a.x * 0.5 - 13.0 + float(i) * 10.0), ly + 8.0, 4.0, 4.0)
+		var dot := Rect2(-19.0 + float(i) * 14.0, ly + 8.0, 6.0, 6.0)
 		c.draw_rect(dot.grow(1.0), Color(0.0, 0.0, 0.0, 0.45 * alpha))
 		c.draw_rect(dot, Color(DOT, pulse * alpha))
 

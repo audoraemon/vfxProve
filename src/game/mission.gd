@@ -1741,6 +1741,21 @@ func wheel_zoom(zoom_in: bool) -> void:
 	_wheel_at = _bf.camera.position
 
 
+## The descend transition's dive (DescendTransition.dive(), driven by Game): the camera at logical `zoom`, over the point the intro sweep starts
+## from (the night's intro_from), kept on the drawn ground by clamp_view(). Render-only: it moves and zooms the camera and nothing else; the
+## simulation's view stays the intro's (sim_zoom is not touched), and the mission is frozen while it runs. At INTRO_FROM_ZOOM and above it
+## puts the camera exactly where _begin_intro() did (eased onto it over the last 0.1 of zoom), so the intro plays on unchanged. Nothing before start().
+func dive_camera(zoom: float) -> void:
+	if not started() or _bf == null or not is_instance_valid(_bf):
+		return
+	var play: MissionDef = _act if _act != null else _def
+	var at := Iso.ground_to_screen(play.intro_from).round()
+	_bf.camera.zoom_to(zoom)
+	var kept := clamp_view(at, _bf.camera.zoom.x, get_viewport().get_visible_rect().size)
+	# Over the last tenth of zoom before the intro's own, the kept spot eases onto the intro's (no jump where the intro takes over).
+	_bf.camera.position = kept.lerp(at, clampf(inverse_lerp(INTRO_FROM_ZOOM - 0.1, INTRO_FROM_ZOOM, zoom), 0.0, 1.0)).round()
+
+
 ## Where the camera may rest at `zoom` with a view `view` px across (polish 3): inside pan_limits(), and close enough to
 ## the middle that the view stays on the drawn ground (TownFloor.keep_in_view(): the map and its border band), so the
 ## clear colour never shows at any zoom a player has.

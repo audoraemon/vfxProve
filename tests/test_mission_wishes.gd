@@ -77,6 +77,7 @@ static func run(t) -> void:
 	_keep_quarter(t)
 	_keep_alive(t)
 	_at_win(t)
+	_starters_hear_two(t)
 
 
 ## A stub def of `cat`, keep or not, a StubWish runner.
@@ -159,6 +160,25 @@ static func _routes_filter(t) -> void:
 	t.check(_ids(MissionWishes.pick("warning", 5, PackedStringArray(["smite", "ember"]))) == ["any"],
 		"the pick for powers it cannot reach holds only what they can")
 	MissionWishes.clear_test()
+
+
+## WR-11: with each of the six starter loadouts (GodTree.keys_for(type, 1)), every Tier 1 family's real pool gives exactly two compatible
+## wishes on nights 1-50 (the routes filter never leaves a night short of a pair).
+static func _starters_hear_two(t) -> void:
+	MissionWishes.clear_test()
+	for fam: String in MissionWishes.FAMILIES:
+		for type: String in ["ruin", "death", "veil", "passage", "decree", "dominion"]:
+			var keys := GodTree.keys_for(type, 1)
+			var short := 0
+			var clash := 0
+			for n in range(1, 51):
+				var p := MissionWishes.pick(fam, Descent.seed_for(n, fam), keys)
+				if p.size() != 2:
+					short += 1
+				elif not MissionWishes.compatible(p[0], p[1]):
+					clash += 1
+			t.check(not keys.is_empty() and short == 0 and clash == 0,
+				"%s with %s's starters (%s): two compatible wishes on nights 1-50 (short %d, clash %d)" % [fam, type, ",".join(keys), short, clash])
 
 
 ## choose() before the director's setup, bind() after it.

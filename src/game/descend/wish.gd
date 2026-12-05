@@ -130,6 +130,15 @@ func trait_tag() -> String:
 	return "" if n == "" else " (%s)" % n
 
 
+## One plain reason line for the results, for a wish that failed or was never answered ("The Temple burned", "No wonder was seen");
+## "" for none. A mission's wish overrides this with its own words (Wish Rework C5). The base names the wisher's death, else that
+## the thing was not done.
+func why_not() -> String:
+	if not MissionDirector._alive(wisher):
+		return "The one who prayed died"
+	return "It was not done" if status == Status.PENDING else "It can no longer be done"
+
+
 ## "Burn the moneylender's house (+10)".
 func hud_text(_rules: Rules) -> String:
 	return "%s%s (+%d)" % [def.text, trait_tag(), reward]

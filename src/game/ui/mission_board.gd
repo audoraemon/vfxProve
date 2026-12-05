@@ -69,6 +69,8 @@ const TRAIT_HINT_Y := 330.0
 const TRAIT_DETAIL_Y := 342.0
 ## The selected card's wish row starts with this before each trait wish ("Wish: Ruin the festival"), drawn in Wish.COLOR (Trait Wishes).
 const WISH_PREFIX := "Wish: "
+## A Tier 1 card's wish row starts with this ("Wishes: Unheard Omen (Malice) · Peaceful Streets (Salvation)"), in Wish.COLOR (Wish Rework §10).
+const MISSION_WISH_PREFIX := "Wishes: "
 ## The most rows the selected card's block (its trait details, then its wish row) may take: three 12 px rows end at the screen's foot.
 const TRAIT_BLOCK_ROWS := 3
 ## The most lines a Hunt card's label may wrap to (god P5, MS §1).
@@ -95,6 +97,8 @@ var _defs := {}
 var _trait_cache := {}
 ## trait_wish_defs() by "night|id".
 var _wish_cache := {}
+## mission_wish_defs() by "night|id".
+var _mission_wish_cache := {}
 
 
 func setup(save: SaveFile, current: String) -> MissionBoard:
@@ -370,13 +374,42 @@ func trait_wish_row(id: String) -> String:
 	return " · ".join(parts)
 
 
+## The two wishes a Tier 1 card's night will hear (Wish Rework §10): the same MissionWishes.pick() the night makes, from the night's seed
+## and the card's powers (the mission's allowed set: the night's own loadout can only narrow it, and the plate says when the town fell
+## back). Empty on any other tier, the DEV tab, a town's, rite's or Hunt's card, and a family whose wishes are not switched on. Cached
+## per night and card like trait_wish_defs().
+func mission_wish_defs(id: String) -> Array[WishDef]:
+	var night := _state().night
+	var key := "%d|%s" % [night, id]
+	if _mission_wish_cache.has(key):
+		return _mission_wish_cache[key]
+	var out: Array[WishDef] = []
+	var def: MissionDef = _defs.get(id)
+	if def != null and def.tier == 1 and tier == 1 and MissionBook.split_city(id)[1] == &"" and not RiteBook.has(id) and not HuntBook.has(id) \
+			and MissionWishes.has(id):
+		out = MissionWishes.pick(id, Descent.seed_for(night, id), def.powers())
+	_mission_wish_cache[key] = out
+	return out
+
+
+## A Tier 1 card's wish row, "Wishes: Title (Type) · Title (Type)"; "" off Tier 1 or with none.
+func mission_wish_row(id: String) -> String:
+	var parts := PackedStringArray()
+	for d in mission_wish_defs(id):
+		parts.append("%s (%s)" % [d.title if d.title != "" else d.text, d.type_name()])
+	return "" if parts.is_empty() else MISSION_WISH_PREFIX + " · ".join(parts)
+
+
 ## The selected card's block under the cards: its trait detail rows, then the wish row, as [text, colour], each wrapped to the board's
 ## width. At most TRAIT_BLOCK_ROWS (a wish's words are short enough that the test holds every night).
 func trait_block(id: String) -> Array[Array]:
 	var out: Array[Array] = []
 	for line in trait_detail_rows(id):
 		out.append([line, UiTheme.COL_TEXT])
-	for line in UiTheme.wrap(trait_wish_row(id), 640.0 - BOARD_MARGIN * 2.0, UiTheme.SIZE_SMALL) if trait_wish_row(id) != "" else PackedStringArray():
+	var row := trait_wish_row(id)
+	if row == "":
+		row = mission_wish_row(id)
+	for line in UiTheme.wrap(row, 640.0 - BOARD_MARGIN * 2.0, UiTheme.SIZE_SMALL) if row != "" else PackedStringArray():
 		out.append([line, Wish.COLOR])
 	return out
 

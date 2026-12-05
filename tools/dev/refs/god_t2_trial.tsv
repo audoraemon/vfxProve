@@ -18,6 +18,6 @@ god_passage_trial_play_3	--scenario=trial --case=play --god=passage:2 --seed=3	-
 god_decree_trial_play_1	--scenario=trial --case=play --god=decree:2 --seed=1	-637396637	won=true reason=trial
 god_decree_trial_play_2	--scenario=trial --case=play --god=decree:2 --seed=2	-411089330	won=true reason=trial
 god_decree_trial_play_3	--scenario=trial --case=play --god=decree:2 --seed=3	-714314646	won=true reason=trial
-god_dominion_trial_play_1	--scenario=trial --case=play --god=dominion:2 --seed=1	-774174324	won=true reason=trial
-god_dominion_trial_play_2	--scenario=trial --case=play --god=dominion:2 --seed=2	-135728257	won=true reason=trial
-god_dominion_trial_play_3	--scenario=trial --case=play --god=dominion:2 --seed=3	-479999773	won=true reason=trial
+god_dominion_trial_play_1	--scenario=trial --case=play --god=dominion:2 --seed=1	-741471633	won=true reason=trial
+god_dominion_trial_play_2	--scenario=trial --case=play --god=dominion:2 --seed=2	-468747350	won=true reason=trial
+god_dominion_trial_play_3	--scenario=trial --case=play --god=dominion:2 --seed=3	-194184441	won=true reason=trial

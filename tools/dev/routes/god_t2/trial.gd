@@ -327,13 +327,16 @@ static func act_dominion(bc, ctx: Dictionary) -> String:
 				ctx.memo["w%d" % man.get_instance_id()] = c
 				return _did(ctx, d, "whisper a carpenter or the accuser's man out of the walls")
 	var mid := _crowd_mid(d)
-	if mid != Vector2.INF and c >= TrialDirector.CROWD_AT and c < TrialDirector.MARCH_AT - HESTA_LEAD:
+	if mid != Vector2.INF and c >= TrialDirector.CROWD_AT:
 		# Madness is shown to the crowd standing close round its middle (a night sees little farther than their ring): the policy lets them take
 		# their stands first, a few seconds at most.
 		var dense := _densest(d)
-		if _ready(bc, ctx, "madness") and dense != Vector2.INF and _safe(d, dense, 6.0) \
+		if c < TrialDirector.MARCH_AT - HESTA_LEAD and _ready(bc, ctx, "madness") and dense != Vector2.INF and _safe(d, dense, 6.0) \
 				and (_ringed(d, dense) >= RING_NEED or c >= TrialDirector.CROWD_AT + RING_WAIT) and _cast(ctx, "madness", dense):
 			return _did(ctx, d, "madness in the crowd")
+		# A Wisp's light over the crowd is a fresh sign for whatever scatters it next (WONDER, not the earlier whispers' TRANCE).
+		if _ready(bc, ctx, "wisp") and _safe(d, mid, 6.0) and _cast(ctx, "wisp", mid):
+			return _did(ctx, d, "will-o'-wisp over the crowd")
 	return ""
 
 

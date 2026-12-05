@@ -111,10 +111,118 @@ const BOARD_CELL_EARLY := 8.0
 
 
 ## Collectors still on their round, the one who would secure soonest first.
-static func _order(d: TributeDirector) -> Array[AssassinateDirector.Quarry]:
+static func _order(d: TributeDirector, ctx := {}) -> Array[AssassinateDirector.Quarry]:
 	var out: Array[AssassinateDirector.Quarry] = d.collectors()
 	out.sort_custom(func(a: AssassinateDirector.Quarry, b: AssassinateDirector.Quarry) -> bool: return d.secure_eta(a) < d.secure_eta(b))
+	return _wish_order(d, ctx, out)
+
+
+# --- Wish steps (Wish Rework WR-6) -------------------------------------------------------------------------------------------
+## With ctx.wish_route set, the night's open Tribute wishes are pursued: the marked collector first (Broken Authority; The Corrupt Collector, who is
+## removed ALIVE and so never killed), the collectors due at a kept house first (A Poor Man's Fortune, The Merchant's Plea: all of them are stopped, the
+## play going on past the win until the house is held), and no collector killed at all for Bloodless Rebellion. With it off nothing here changes a cast.
+
+## The night's open wishes of the Tribute's runners when the wishes are pursued; empty otherwise.
+static func _open_wishes(ctx: Dictionary) -> Array[Wish]:
+	var out: Array[Wish] = []
+	if not bool(ctx.get("wish_route", false)) or ctx.get("mission") == null:
+		return out
+	var night: Descent = (ctx.mission as Mission).descent()
+	if night == null:
+		return out
+	for w in night.wishes:
+		if w.status == Objective.Status.PENDING and (w is CollectorWish or w is DebtorWish or w is KeepAliveWish):
+			out.append(w)
 	return out
+
+
+## The open CollectorWish's collector in `mode` ("abandon" or "stopped") while he is on his round; null for none.
+static func _marked(ctx: Dictionary, mode: String) -> AssassinateDirector.Quarry:
+	for w in _open_wishes(ctx):
+		var c := w as CollectorWish
+		if c != null and String(c.def.params.get("mode", "")) == mode and c.quarry != null and (ctx.d as TributeDirector).on_round(c.quarry):
+			return c.quarry
+	return null
+
+
+## The houses the open debtor wishes keep.
+static func _kept_houses(ctx: Dictionary) -> Array[Structure]:
+	var out: Array[Structure] = []
+	for w in _open_wishes(ctx):
+		var h := w as DebtorWish
+		if h != null and h.target != null:
+			out.append(h.target)
+	return out
+
+
+## Bloodless Rebellion is open: no collector may die.
+static func _bloodless(ctx: Dictionary) -> bool:
+	for w in _open_wishes(ctx):
+		if w is KeepAliveWish:
+			return true
+	return false
+
+
+## The collectors the god must not kill: all of them for Bloodless Rebellion, the CORRUPT COLLECTOR for his wish.
+static func _spared(ctx: Dictionary) -> Array[AssassinateDirector.Quarry]:
+	var out: Array[AssassinateDirector.Quarry] = []
+	if _bloodless(ctx):
+		out.assign((ctx.d as TributeDirector).collectors())
+	else:
+		var m := _marked(ctx, "abandon")
+		if m != null:
+			out.append(m)
+	return out
+
+
+## `order` with the wishes' collectors first: the marked one, then those due at a kept house (the one nearest it in his round first).
+static func _wish_order(d: TributeDirector, ctx: Dictionary, order: Array[AssassinateDirector.Quarry]) -> Array[AssassinateDirector.Quarry]:
+	if ctx.is_empty() or not bool(ctx.get("wish_route", false)):
+		return order
+	var houses := _kept_houses(ctx)
+	var marked := _marked(ctx, "abandon")
+	if marked == null:
+		marked = _marked(ctx, "stopped")
+	if marked == null and houses.is_empty():
+		return order
+	var rank := func(q: AssassinateDirector.Quarry) -> int:
+		if q == marked:
+			return 0
+		var best := 99
+		for h in houses:
+			var at := q.stops.find(h, q.leg)
+			if at >= 0:
+				best = mini(best, at - q.leg + 1)
+		return best if best < 99 else 100
+	var out: Array[AssassinateDirector.Quarry] = order.duplicate()
+	out.sort_custom(func(a: AssassinateDirector.Quarry, b: AssassinateDirector.Quarry) -> bool:
+		var ra := int(rank.call(a))
+		var rb := int(rank.call(b))
+		return ra < rb if ra != rb else d.secure_eta(a) < d.secure_eta(b))
+	return out
+
+
+## Blight on the first collector who must be taken off his round alive (the CORRUPT COLLECTOR; every collector for Bloodless Rebellion), out in the
+## open, aimed at his feet: he falls ill and is sent home (TR-5). "" when none is to be sickened or Blight is not ready.
+static func _sicken(bc, ctx: Dictionary) -> String:
+	var rules: Rules = ctx.rules
+	var d := ctx.d as TributeDirector
+	if not bc._slot_ready(rules, ctx.slots, "blight"):
+		return ""
+	var pool: Array[AssassinateDirector.Quarry] = []
+	if _bloodless(ctx):
+		pool = _order(d, ctx)
+	else:
+		var m := _marked(ctx, "abandon")
+		if m != null:
+			pool.append(m)
+	for q in pool:
+		var p: Person = q.target
+		if p.inside or p.home_sick:
+			continue
+		rules.cast(ctx.slots.blight, p.ground_pos)
+		return _did(ctx, "blight %s: he falls ill and goes home" % q.label)
+	return ""
 
 
 ## Where `q` will stand `secs` from now along the road he is on at his pace now (a man who knocks stays at his door).
@@ -158,10 +266,13 @@ static func _pick_kill(bc, ctx: Dictionary, key: String, lead: float, cd: float,
 	var d := ctx.d as TributeDirector
 	if not bc._slot_ready(rules, ctx.slots, key):
 		return {}
-	var order := _order(d)
+	var order := _order(d, ctx)
 	var slack := _slack(d, order, lead, cd)
 	var first := {}
+	var spared := _spared(ctx)
 	for q in order:
+		if spared.has(q):
+			continue  # a wish: this collector leaves his round alive
 		var p: Person = q.target
 		var fall := _stand(d, q, lead, pace)
 		var cast_at := fall if pace >= 1.0 else p.ground_pos
@@ -181,11 +292,11 @@ static func _pick_kill(bc, ctx: Dictionary, key: String, lead: float, cd: float,
 ## that spoils a house (Blight, Ember) is aimed; Vector2.INF for none. `door`: the house's door instead of its middle.
 static func _spare_house(d: TributeDirector, ctx: Dictionary) -> Vector2:
 	var crowd: Crowd = ctx.crowd
-	for q in _order(d):
+	for q in _order(d, ctx):
 		var first := q.leg + (1 if d.knocking(q) else 0)
 		for i in range(first, q.stops.size()):
 			var h: Structure = q.stops[i]
-			if is_instance_valid(h) and d.house_coin(h) > 0 and not h.destroyed and not h.blighted and not crowd.fires.is_burning(h):
+			if is_instance_valid(h) and d.house_coin(h) > 0 and not h.destroyed and not h.blighted and not crowd.fires.is_burning(h) 					and not _kept_houses(ctx).has(h):  # (a wish keeps this house whole)
 				return h.center()
 	return Vector2.INF
 
@@ -217,6 +328,9 @@ static func _board_death(bc, ctx: Dictionary) -> String:
 
 static func _board_veil(bc, ctx: Dictionary) -> String:
 	var rules: Rules = ctx.rules
+	var sick := _sicken(bc, ctx)
+	if sick != "":
+		return sick
 	var row := _pick_kill(bc, ctx, "doom", SilentDoom.T_STRIKE, 10.0, SilentDoom.RADIUS)
 	if not row.is_empty():
 		var q: AssassinateDirector.Quarry = row.q
@@ -239,7 +353,7 @@ static func _board_passage(bc, ctx: Dictionary) -> String:
 	ctx.memo["taken"] = taken
 	var now := _now(ctx)
 	var order: Array[AssassinateDirector.Quarry] = []
-	for q in _order(d):
+	for q in _order(d, ctx):
 		if now - float(taken.get(q.index, -99.0)) > 4.0:
 			order.append(q)
 	if bc._slot_ready(rules, ctx.slots, "skylift"):
@@ -251,8 +365,9 @@ static func _board_passage(bc, ctx: Dictionary) -> String:
 				taken[q.index] = now
 				return _did(ctx, "skylift %s out of the walls %s" % [q.label, did])
 	if bc._slot_ready(rules, ctx.slots, "windfall"):
+		var spared := _spared(ctx)
 		for q in order:
-			if d.knocking(q) and d.knock_left(q) < WindfallFx.T_DROP + 0.2:
+			if spared.has(q) or (d.knocking(q) and d.knock_left(q) < WindfallFx.T_DROP + 0.2):
 				continue
 			var p: Person = q.target
 			var at := _stand(d, q, WindfallFx.T_DROP)
@@ -265,11 +380,30 @@ static func _board_passage(bc, ctx: Dictionary) -> String:
 	return ""
 
 
+## Bloodless Rebellion with Decree: Leaving Is Prohibited laid over the next door of the collector who comes to it soonest, so that it is sealed as he arrives
+## (the house is lost, he walks on): coin is denied with nobody harmed. One door at a time, as the power comes ready.
+static func _seal_ahead(bc, ctx: Dictionary) -> String:
+	var rules: Rules = ctx.rules
+	var d := ctx.d as TributeDirector
+	if not bc._slot_ready(rules, ctx.slots, "noleave"):
+		return ""
+	for q in _order(d, ctx):
+		if d.knocking(q) or q.leg >= q.stops.size() or d.house_coin(q.stops[q.leg]) <= 0 or d.door_sealed(q.stop_doors[q.leg]):
+			continue
+		var eta := d.next_eta(q)
+		if eta <= NoLeaveFx.T_SEAL + LIP_LEAD and eta > 0.3:
+			rules.cast(int(ctx.slots.noleave), q.stop_doors[q.leg])
+			return _did(ctx, "leaving is prohibited over %s's next door as he comes to it: the house is lost" % q.label)
+	return ""
+
+
 ## Decree: Leaving Is Prohibited on a collector (a man at a door stands still; a door inside the cell is sealed, so its house is lost) and, once it
 ## holds him, Breathing Is Prohibited (GOD.amber_breath). The cell is laid when the breath will be ready before the cell lifts.
 static func _board_decree(bc, ctx: Dictionary) -> String:
 	var rules: Rules = ctx.rules
 	var d := ctx.d as TributeDirector
+	if _bloodless(ctx):
+		return _seal_ahead(bc, ctx)  # a wish: no breath, no death -- the doors are sealed instead
 	var follow: String = GOD.amber_breath(bc, ctx)
 	if follow != "":
 		return _did(ctx, follow)
@@ -277,9 +411,10 @@ static func _board_decree(bc, ctx: Dictionary) -> String:
 		return ""
 	if float(bc._slot_wait(rules, ctx.slots, "breath")) > BOARD_CELL_EARLY:
 		return ""
-	for q in _order(d):
+	var spared := _spared(ctx)
+	for q in _order(d, ctx):
 		var p: Person = q.target
-		if d.knocking(q) and d.knock_left(q) < 0.1:
+		if spared.has(q) or (d.knocking(q) and d.knock_left(q) < 0.1):
 			continue
 		var aim: Dictionary = GOD.amber_aim(ctx.crowd, _stand(d, q, NoLeaveFx.T_SEAL), [p])
 		var fx := rules.cast(int(ctx.slots.noleave), aim.at) as NoLeaveFx
@@ -296,7 +431,7 @@ static func _board_dominion(bc, ctx: Dictionary) -> String:
 	var d := ctx.d as TributeDirector
 	var crowd: Crowd = ctx.crowd
 	if bc._slot_ready(rules, ctx.slots, "whisper"):
-		for q in _order(d):
+		for q in _order(d, ctx):
 			var p: Person = q.target
 			if d.knocking(q) or p.inside or p.shaken() or (p.mind == Person.Mind.WHISPERED and p.has_goal()):
 				continue
@@ -314,7 +449,10 @@ static func _board_dominion(bc, ctx: Dictionary) -> String:
 			rules.cast(ctx.slots.whisper, p.ground_pos, {"target": p, "to": hop})
 			return _did(ctx, "whisper %s %.1f toward the way off, to (%.1f, %.1f)" % [q.label, hop.distance_to(p.ground_pos), hop.x, hop.y])
 	if bc._slot_ready(rules, ctx.slots, "discord"):
-		for q in _order(d):
+		var kept := _kept_houses(ctx)
+		for q in _order(d, ctx):
+			if not kept.is_empty() and not kept.has(q.stops[q.leg] if q.leg < q.stops.size() else null):
+				continue  # a wish: the confusion is for the kept door alone
 			if d.knocking(q) and d.knock_left(q) > 1.0 and d.house_coin(q.stops[q.leg]) > 0:
 				rules.cast(ctx.slots.discord, q.target.ground_pos)
 				return _did(ctx, "discord on %s at his door: the debtor shuts it" % q.label)

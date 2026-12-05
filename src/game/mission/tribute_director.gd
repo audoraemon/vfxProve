@@ -79,6 +79,10 @@ var _start_pts: Array[Vector2] = []
 ## Counters for the report.
 var dropped := 0
 var lost_houses := 0
+## Wish Rework (spec §9; read by the wishes only): the banner a house's coin was lost with, by its source id, and the coin each collector secured at
+## the Treasury, by his index. Written where the loss or the securing already happens; nothing reads them to decide anything.
+var _lost_why := {}
+var _secured_by := {}
 
 
 func _init() -> void:
@@ -336,6 +340,50 @@ func treasury() -> Vector2:
 	return safe_at
 
 
+# ---------------------------------------------------------------- the wishes' reads (Wish Rework, spec §9)
+
+## The people this director appointed in its setup(): the collectors (Wish Rework C14).
+func appointed() -> Array[Person]:
+	var out: Array[Person] = []
+	for q in quarries:
+		var t: Variant = q.target
+		if t != null and is_instance_valid(t):
+			out.append(t as Person)
+	return out
+
+
+## House `s`'s coin went into a collector's satchel: its source is emptied and still open (a lost source has its cap set to 0).
+func collected(s: Structure) -> bool:
+	var id: Variant = _id_of.get(s.get_instance_id() if is_instance_valid(s) else 0)
+	return id != null and ledger.units(id) == 0 and ledger.cap(id) > 0
+
+
+## A collector still on his round has house `s` ahead of him (the door he knocks at included), and it still holds coin.
+func due(s: Structure) -> bool:
+	if not is_instance_valid(s) or house_coin(s) <= 0:
+		return false
+	for q in quarries:
+		if on_round(q) and q.stops.find(s, q.leg) >= 0:
+			return true
+	return false
+
+
+## House `s`'s coin was lost because the house burned, fell or rotted (not shut, not sealed, not lost with the last collector).
+func harmed_lost(s: Structure) -> bool:
+	var id: Variant = _id_of.get(s.get_instance_id() if is_instance_valid(s) else 0)
+	return id != null and _lost_why.get(id, "") == B_LOST
+
+
+## `q` is off his round and not dead: out of the walls, or sent home sick (or a body freed: he got away).
+func removed_alive(q: Quarry) -> bool:
+	return _removed.has(q.index) and not q.dead
+
+
+## The coin `q` secured at the Treasury (0 for one who has not reached it, or came empty-handed).
+func secured_by(q: Quarry) -> int:
+	return int(_secured_by.get(q.index, 0))
+
+
 ## A door lies within the circle of a live, sealed Leaving Is Prohibited (TR-7).
 func door_sealed(door: Vector2) -> bool:
 	for v: Variant in _noleave:
@@ -371,6 +419,7 @@ func _knock_done(q: Quarry) -> void:
 func _lose_house(id: Variant, banner: String) -> void:
 	if ledger.lose_source(id) > 0:
 		lost_houses += 1
+		_lost_why[id] = banner
 		rules.banner.emit(banner)
 
 
@@ -381,6 +430,7 @@ func _reach_safe(q: Quarry) -> void:
 	_take_inside(q.target, null)
 	_done[q.index] = true
 	var n := ledger.secure(q.index)
+	_secured_by[q.index] = n
 	rules.banner.emit(B_IN if n > 0 else B_EMPTY)
 
 

@@ -1,0 +1,6 @@
+# KAK Tier 1 wish references (Wish Rework WR-4..9): each candidate forced on a board night with its first proven god, seed 1, pursued by the scripted player and the god ascending 60 s after the win; the outcome is the wish granted. name<TAB>how<TAB>outcome:<text the run prints><TAB>outcome
+wish_t1_tax_poor_fortune	--scenario=tax --case=play --seed=1 --board --god=ruin:1 --wishes=poor_fortune --wish-route --ascend-after=60	outcome:wishes=poor_fortune:granted	won=true reason=quota
+wish_t1_tax_corrupt_collector	--scenario=tax --case=play --seed=1 --board --god=passage:1 --wishes=corrupt_collector --wish-route --ascend-after=60	outcome:wishes=corrupt_collector:granted	won=true reason=quota
+wish_t1_tax_merchant_plea	--scenario=tax --case=play --seed=1 --board --god=ruin:1 --wishes=merchant_plea --wish-route --ascend-after=60	outcome:wishes=merchant_plea:granted	won=true reason=quota
+wish_t1_tax_broken_authority	--scenario=tax --case=play --seed=1 --board --god=ruin:1 --wishes=broken_authority --wish-route --ascend-after=60	outcome:wishes=broken_authority:granted	won=true reason=quota
+wish_t1_tax_bloodless_rebellion	--scenario=tax --case=play --seed=1 --board --god=passage:1 --wishes=bloodless_rebellion --wish-route --ascend-after=60	outcome:wishes=bloodless_rebellion:granted	won=true reason=quota

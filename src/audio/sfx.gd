@@ -557,6 +557,12 @@ const CATALOG := {
 	&"amb_fire": {"path": "res://assets/audio/ambience/amb_fire.wav", "db": -3.0, "loop": true},
 	&"amb_bird": {"path": "res://assets/audio/ambience/amb_bird_%d.wav", "variants": 4, "db": -16.0, "voices": 2, "jitter": 0.08},
 	&"amb_night_call": {"path": "res://assets/audio/ambience/amb_night_call_%d.wav", "variants": 3, "db": -16.0, "voices": 1, "jitter": 0.05},
+	# The descend transition's dive (art-direction pass A, DescendTransition plays them on the SFX bus; GodotSfxr scores in
+	# tools/audio/sfxr/descend/): the wind building through the fall, the tearing whoosh as the cloud walls rip, the soft low thump of the
+	# landing. The town's bed fading in under the end of the fall is amb_night / amb_day above.
+	&"descend_wind": {"path": "res://assets/audio/descend/descend_wind.wav", "db": -11.0},
+	&"descend_tear": {"path": "res://assets/audio/descend/descend_tear.wav", "db": -11.0},
+	&"descend_land": {"path": "res://assets/audio/descend/descend_land.wav", "db": -6.0},
 	# The God's Chamber (step 7, ChamberSound plays them on the Ambience bus; tools/audio/foley/chamber/): the room's bed -- the brazier's
 	# crackle over a soft room tone -- the occasional room sounds, and the chime and swell of a state first seen.
 	&"chamber_bed": {"path": "res://assets/audio/chamber/chamber_bed.wav", "db": -10.0, "loop": true},

@@ -11,6 +11,7 @@ var group: Array[Person] = []
 var _ids: Array[int] = []
 var _dead := false
 var _won := false
+var _rules: Rules
 var _field: EnemyField
 
 
@@ -40,6 +41,7 @@ func _on_killed(e: DummyEnemy, _kind: StringName) -> void:
 
 
 func step(rules: Rules, _delta: float) -> void:
+	_rules = rules
 	_won = rules.main_done
 	for id in _ids:
 		var o := instance_from_id(id)
@@ -49,7 +51,18 @@ func step(rules: Rules, _delta: float) -> void:
 
 
 func held() -> bool:
-	return not _ids.is_empty() and not _dead and (_won or not bool(def.params.get("after_win", false)))
+	# The win is read live: the god may ascend in the very frame it came, before this wish's next step.
+	var won := _won or (is_instance_valid(_rules) and _rules.main_done)
+	return not _ids.is_empty() and not _dead and (won or not bool(def.params.get("after_win", false)))
+
+
+## One plain line for a failed or unanswered wish (C15); params "why_dead" and "why_open" give its words.
+func why_not() -> String:
+	if _dead:
+		return String(def.params.get("why_dead", "One of them died"))
+	if status == Status.PENDING and not held():
+		return String(def.params.get("why_open", "They were not all kept safe"))
+	return ""
 
 
 func _act(_rules: Rules) -> Status:

@@ -2306,13 +2306,14 @@ func _ascend_after() -> float:
 	return float(v) if v != "" else 0.0
 
 
-## A deed wish is still open (a keep wish waits for the ascent, so it never keeps the night going).
+## A deed wish is still open, or a keep wish that is not held yet (WR-6: a debtor's house still due to a collector): the play goes on for it. A keep wish that is
+## held already waits for the ascent and never keeps the night going.
 func _deed_open() -> bool:
 	var night := mission.descent()
 	if night == null:
 		return false
 	for w in night.wishes:
-		if w.status == Objective.Status.PENDING and not w.def.keep:
+		if w.status == Objective.Status.PENDING and (not w.def.keep or not w.held()):
 			return true
 	return false
 

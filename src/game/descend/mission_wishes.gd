@@ -9,7 +9,7 @@ const MISSION_SALT := 0x7A31
 ## The Tier 1 families: mission ids.
 const FAMILIES := ["warning", "tax_collector", "spoiled_harvest", "lost_lamb", "first_prayers"]
 ## Each family's five are live (hear on a Tier 1 night): switched on by the mission's own task, never before.
-const ENABLED := {"warning": false, "tax_collector": false, "spoiled_harvest": false, "lost_lamb": false, "first_prayers": false}
+const ENABLED := {"warning": false, "tax_collector": true, "spoiled_harvest": false, "lost_lamb": false, "first_prayers": false}
 
 ## A test's own candidates, mission id -> Array[WishDef] (register_for_test()); a mission in it is live whatever ENABLED says.
 static var _test := {}
@@ -25,7 +25,7 @@ static func pool(mission_id: String) -> Array[WishDef]:
 		"warning":
 			pass
 		"tax_collector":
-			pass
+			out.append_array(_tribute())
 		"spoiled_harvest":
 			pass
 		"lost_lamb":
@@ -96,3 +96,41 @@ static func compatible(a: WishDef, b: WishDef) -> bool:
 	if a.category == b.category or (a.keep and b.keep):
 		return false
 	return not a.shadows.has(b.id) and not b.shadows.has(a.id)
+
+
+# --- tax_collector ---
+
+## The King's Tribute's five (spec §8.2, WR-6), in the GDD's order. `routes` are the starter sets a proof found for each (docs/KAK_Wish_Rework_Rulings.md).
+static func _tribute() -> Array[WishDef]:
+	var out: Array[WishDef] = []
+	var poor := WishDef.make("poor_fortune", "Spare the poor man's coin", &"prosperity", 10, DebtorWish, {"pick": "poor", "label": "POOR MAN", "who": "poor man's", "thing": "house"}) 		.with_how("Keep the collectors from the POOR MAN's door, and leave his house whole")
+	poor.title = "A Poor Man's Fortune"
+	poor.keep = true
+	out.append(_of(poor))
+	var corrupt := WishDef.make("corrupt_collector", "Drive the corrupt collector off his round", &"vengeance", 15, CollectorWish,
+		{"mode": "abandon", "label": "CORRUPT COLLECTOR", "name": "corrupt collector"}) 		.with_how("Drive the CORRUPT COLLECTOR off his round alive: banish, lead or sicken him")
+	corrupt.title = "The Corrupt Collector"
+	corrupt.routes = [PackedStringArray(["blight"]), PackedStringArray(["skylift"]), PackedStringArray(["whisper"])]
+	out.append(_of(corrupt))
+	var merchant := WishDef.make("merchant_plea", "Spare the merchant's goods", &"prosperity", 10, DebtorWish, {"pick": "merchant", "label": "MERCHANT", "who": "merchant's", "thing": "shop"}) 		.with_how("Keep the collectors from the MERCHANT's door, and leave his shop whole")
+	merchant.title = "The Merchant's Plea"
+	merchant.keep = true
+	out.append(_of(merchant))
+	var authority := WishDef.make("broken_authority", "Send the marked collector back empty-handed", &"malice", 15, CollectorWish,
+		{"mode": "stopped", "label": "MARKED COLLECTOR", "name": "marked collector"}) 		.with_how("Stop the marked COLLECTOR before he brings coin to the Treasury")
+	authority.title = "Broken Authority"
+	out.append(_of(authority))
+	var bloodless := WishDef.make("bloodless_rebellion", "Deny the tribute without a collector's death", &"freedom", 15, KeepAliveWish,
+		{"group": "collectors", "after_win": true, "label": "COLLECTOR",
+		"why_dead": "A collector died", "why_open": "The tribute was not denied with all three collectors alive"}) 		.with_how("Deny the tribute with all three COLLECTORS alive")
+	bloodless.title = "Bloodless Rebellion"
+	bloodless.keep = true
+	bloodless.routes = [PackedStringArray(["skylift"]), PackedStringArray(["whisper"]), PackedStringArray(["blight"]), PackedStringArray(["ember"])]
+	out.append(_of(bloodless))
+	return out
+
+
+## `d` as one of this family's: its mission id set.
+static func _of(d: WishDef) -> WishDef:
+	d.mission_id = "tax_collector"
+	return d

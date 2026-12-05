@@ -27,3 +27,45 @@ Spec: `docs/superpowers/specs/2026-12-05-kak-wish-rework-design.md`. Plan: `docs
   earlier by something else must still be able to believe, so the test is "not hurt by the cast", read as health unchanged). One who
   dies fails the wish as before. `NEAR` and the whisper test are gone; `choose()` and `route` are untouched.
 - Pinned in `tests/test_wish_kinds.gd` (`CHOSEN`): the people each of the four chooses on seeds 1-5, recorded before the edit.
+
+## WR-6: The King's Tribute (tax_collector)
+
+Switched on (`MissionWishes.ENABLED["tax_collector"]`). A Tier 1 Tribute night hears two of its own five and nothing from the ordinary pool.
+
+- Defs (`MissionWishes._tribute()`): `poor_fortune` A Poor Man's Fortune (Prosperity, keep, 10), `corrupt_collector` The Corrupt Collector (Vengeance, deed, 15),
+  `merchant_plea` The Merchant's Plea (Prosperity, keep, 10), `broken_authority` Broken Authority (Malice, deed, 15), `bloodless_rebellion` Bloodless Rebellion
+  (Freedom, keep after the win, 15). Never paired: the three keep wishes (R7); the two prosperity wishes (same type).
+- Runners: `DebtorWish` (T1, T3), `CollectorWish` (modes `abandon`, `stopped`: T2, T4), `KeepAliveWish` with `after_win` and group `collectors` (T5).
+- `TributeDirector` reads (spec §9): `collected(s)`, `due(s)`, `harmed_lost(s)`, `removed_alive(q)`, `secured_by(q)`, and `appointed()` (C14: the three collectors).
+  Two small records were added where the loss and the securing already happen (`_lost_why`, `_secured_by`); nothing reads them to decide anything.
+- A Poor Man's Fortune: the house is the last door of a drawn collector's drawn round (only a collector who has not knocked and has two or more doors; never a first
+  door). OPEN while a living collector still has it ahead; HELD when none does (all removed and the last's fall loses all coin, a confused knock shuts the door, a sealed
+  door); FAILS when its coin enters a satchel or the house is harmed (a blow, fire, fall, rot). Handing the door to another collector keeps it open, not held.
+- The Merchant's Plea (spec §11.2, verified on Aldermere): none of the nine debtor houses has a shop art tag (they are `townhouse` or untagged), so the merchant is the
+  richest house (15 coin); between the two 15-coin houses, the one no collector knocks at first (the first collector's second door in the design's order). A shop-tagged
+  house would be taken first (`DebtorWish.SHOP_TAGS`). Never the other debtor wish's house, and the Corrupt and the marked collector are never the same man.
+- The Corrupt Collector: granted when he is removed alive (out of the walls, sent home sick, body freed); failed when he dies or reaches the Treasury.
+- Broken Authority: granted when the marked collector is removed by any means, or reaches the Treasury empty-handed; failed when he secures coin there.
+- Bloodless Rebellion: `KeepAliveWish.held()` now reads the win live (`rules.main_done`), so a god that ascends in the frame of the win still holds it.
+- `why_not()` (C15) on all five: the poor man's door was opened to the collector / the house was harmed / a collector was still due; the corrupt collector died / reached
+  the Treasury / was still on his round; the marked collector brought coin to the Treasury / was still on his round; a collector died / the tribute was not denied with all
+  three alive.
+- `behaviour_check._deed_open()` also keeps a gate run going while a keep wish is open and not yet held (a debtor's house still due after the win): the policy
+  stops the remaining collectors before the god ascends. A keep wish held from 0:00 behaves as before.
+- Scripted players (`tools/dev/routes/god_t1/tax.gd`, with `ctx.wish_route` only): the marked collector first; the collectors due at a kept house first (play goes on past
+  the win until it is held); a kept house is never the target of Ember or Blight; Veil blights the CORRUPT COLLECTOR (and every collector for Bloodless); no kill on the
+  corrupt or any collector for Bloodless; Dominion keeps its Discord for the kept door.
+
+Proven `routes` (wish_gate, seeds 1-3, every pair 3/3 granted, 23/23):
+
+| Wish | Veil | Ruin | Death | Passage | Decree | Dominion |
+|---|---|---|---|---|---|---|
+| poor_fortune | Y | Y | Y | Y | Y | Y |
+| corrupt_collector | Y | - | - | Y | - | Y |
+| merchant_plea | Y | Y | Y | Y | Y | Y |
+| broken_authority | Y | Y | Y | Y | Y | Y |
+| bloodless_rebellion | Y | Y | - | Y | - | Y |
+
+Tries (the spec's "?" pairs): Bloodless Rebellion with Veil (Blight every collector home sick) and Ruin (Ember the houses ahead, no Smite) won 3/3 with the wish
+granted, so both joined `routes`. Decree (Leaving Is Prohibited laid over each next door so the house is lost, no breath) lost 0/3 (the crown secured its quota)
+(too few doors sealed in time), so it stays out; Death has no kill-free route (Raise's dead kill). The Decree step stays in `tax.gd` (`_seal_ahead`) as the try.

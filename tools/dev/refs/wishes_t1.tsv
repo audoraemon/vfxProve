@@ -1,0 +1,6 @@
+# KAK Tier 1 wish rows (Wish Rework): each candidate forced on its first proven god, seed 1, --wish-route --ascend-after=60. name<TAB>how<TAB>expected<TAB>outcome
+wish_harvest_bread_for_the_poor_play_1	--scenario=harvest --case=play --seed=1 --board --god=ruin:1 --wishes=bread_for_the_poor --wish-route --ascend-after=60	-493752811	won=true reason=spoiled
+wish_harvest_rival_miller_play_1	--scenario=harvest --case=play --seed=1 --board --god=ruin:1 --wishes=rival_miller --wish-route --ascend-after=60	-195544424	won=true reason=spoiled
+wish_harvest_farmers_prayer_play_1	--scenario=harvest --case=play --seed=1 --board --god=ruin:1 --wishes=farmers_prayer --wish-route --ascend-after=60	-493752811	won=true reason=spoiled
+wish_harvest_crown_shall_starve_play_1	--scenario=harvest --case=play --seed=1 --board --god=ruin:1 --wishes=crown_shall_starve --wish-route --ascend-after=60	-11127154	won=true reason=spoiled
+wish_harvest_unseen_famine_play_1	--scenario=harvest --case=play --seed=1 --board --god=passage:1 --wishes=unseen_famine --wish-route --ascend-after=60	-90025801	won=true reason=spoiled

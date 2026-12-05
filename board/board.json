@@ -1,10 +1,10 @@
 {
- "hash": "ccf4825199a51ad4",
- "updated": "2026-12-05T16:02:34+07:00",
+ "hash": "c8f1fbb9a46b6f38",
+ "updated": "2026-12-05T17:42:59+07:00",
  "changes": {
-  "date": "<t:1796461354:f>",
+  "date": "<t:1796467379:f>",
   "items": [
-   "Done: Civilization Traits step 2: trait wishes"
+   "New: Descend transition: black hole pull-up, cloud loading screen, dive into town (Discord idea) (in progress)"
   ]
  },
  "snapshot": {
@@ -311,6 +311,15 @@
     "branch": "feat/god-progression",
     "updated": "2026-11-13",
     "order": 3
+   },
+   "descend-transition": {
+    "title": "Descend transition: black hole pull-up, cloud loading screen, dive into town (Discord idea)",
+    "status": "doing",
+    "area": "UI",
+    "needs_you": false,
+    "branch": "feat/descend-transition",
+    "updated": "2026-12-05",
+    "order": 902
    },
    "discord-board": {
     "title": "Discord #board: live project board",
@@ -2280,7 +2289,7 @@
    {
     "name": "feat/tier2-cifix",
     "ahead": 64,
-    "behind": 0,
+    "behind": 13,
     "date": "2026-12-05",
     "subject": "fix: CI full-suite failures after the Tier 2 board switch -- tests stop pinning the retired five; the Capital's Tier 2 nights fall back to them",
     "pushed": false
@@ -2288,39 +2297,47 @@
    {
     "name": "feat/tier2-plan2",
     "ahead": 64,
-    "behind": 0,
+    "behind": 13,
     "date": "2026-12-05",
     "subject": "fix: final-review wave -- Mask test counts only when every living member saw it (R27), Concord threat held while a captain is away, usurper wardens rebuilt, trial test frees its world",
     "pushed": false
    },
    {
-    "name": "feat/wish-rework",
-    "ahead": 20,
-    "behind": 0,
-    "date": "2026-12-05",
-    "subject": "feat: Lamb wishes proven: routes, re-recorded Tier 1 rows, wishes_t1 rows, rulings (WR-8)",
-    "pushed": false
-   },
-   {
     "name": "feat/tier2-feud",
     "ahead": 18,
-    "behind": 63,
+    "behind": 76,
     "date": "2026-12-05",
     "subject": "fix: The Feud's Passage policy -- the Hound Gate only as a last resort, aimed among the patrol; Hellspark retries",
     "pushed": false
    },
    {
-    "name": "feat/wish-rework-prayers",
-    "ahead": 13,
+    "name": "feat/wish-rework",
+    "ahead": 9,
     "behind": 0,
     "date": "2026-12-05",
     "subject": "feat: First Prayers' five Tier 1 wishes, switched on (WR-9)",
     "pushed": false
    },
    {
+    "name": "feat/descend-transition",
+    "ahead": 6,
+    "behind": 0,
+    "date": "2026-12-05",
+    "subject": "art: descend transition cloud cover walls (Night, Day; left and right meet in the centre, tear apart on ready), user approved 2026-12-05",
+    "pushed": false
+   },
+   {
+    "name": "feat/wish-rework-harvest",
+    "ahead": 1,
+    "behind": 1,
+    "date": "2026-12-05",
+    "subject": "feat: The Broken Harvest's five wishes (WR-7)",
+    "pushed": false
+   },
+   {
     "name": "feat/wish-clarity",
     "ahead": 3,
-    "behind": 375,
+    "behind": 388,
     "date": "2026-11-27",
     "subject": "test: re-record the 70 references the fair-life merge moves on the Veil landing",
     "pushed": false
@@ -2328,7 +2345,7 @@
    {
     "name": "feat/god-progression",
     "ahead": 0,
-    "behind": 747,
+    "behind": 760,
     "date": "2026-11-17",
     "subject": "test: the walker also credits Borrowed Life's kills",
     "pushed": true
@@ -2336,7 +2353,7 @@
    {
     "name": "god/dominion-t3-old",
     "ahead": 2,
-    "behind": 1122,
+    "behind": 1135,
     "date": "2026-11-06",
     "subject": "feat: Dominion's Tier 3 -- Clear Mind and Saint or Sinner",
     "pushed": false
@@ -2344,7 +2361,7 @@
    {
     "name": "fix/evac-recalm",
     "ahead": 1,
-    "behind": 1620,
+    "behind": 1633,
     "date": "2026-10-09",
     "subject": "fix: citizens who drop back to calm during an evacuation flee again",
     "pushed": false
@@ -2352,7 +2369,7 @@
    {
     "name": "feat/capital-city",
     "ahead": 0,
-    "behind": 1578,
+    "behind": 1591,
     "date": "2026-10-09",
     "subject": "docs: capital summary after polish 3",
     "pushed": true
@@ -2361,7 +2378,7 @@
   "main": {
    "name": "feat/Develop-Main",
    "date": "2026-12-05",
-   "subject": "refs: civ_traits_bell_repair_exodus_play_1 moves with the carter fix"
+   "subject": "fix: tier 4 groundwork test spy field no longer clashes with MissionDirector.appointed() (WR-4)"
   }
  }
 }

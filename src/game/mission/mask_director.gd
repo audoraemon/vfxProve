@@ -1202,7 +1202,7 @@ func why_not(key: String, at: Vector2) -> String:
 		var saw := 0
 		var living := 0
 		for v: Variant in groups[g]:
-			if _alive(v):
+			if _alive(v) and not (v as Person).inside:  # R30: inside is left out like a dead one
 				living += 1
 			if _alive(v) and not (v as Person).inside \
 					and (v as Person).ground_pos.distance_to(at) <= sight * crowd.sight_scale_at((v as Person).ground_pos, at):

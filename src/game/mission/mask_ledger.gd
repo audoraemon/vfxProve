@@ -5,7 +5,7 @@ extends RefCounted
 ## Ruling M2: a group reacts once to each sign kind; a later test of a kind it already saw is same_kind and changes nothing, so two
 ## signs of one kind (Breath's air and body, both DEATH) can never unmask anyone. Unmasked = the one suspect of the group left
 ## uncleared after reacting in a fear test and a wonder test (of different kinds, by the rule above).
-## Results: tested, same_kind, too_few (not every living member of the group saw it: R27, nothing is recorded, the kind is not used up), no_kind (cloak or an unknown power).
+## Results: tested, same_kind, too_few (not every living member of the group outdoors saw it: R27/R30, nothing is recorded, the kind is not used up), no_kind (cloak or an unknown power).
 
 enum Role { PLAIN, TIMID, ALOOF, EYE }
 
@@ -17,7 +17,6 @@ const REACT := {
 	Role.ALOOF: [&"home", &"pass"],
 	Role.EYE: [&"temple", &"pass"],
 }
-const MIN_SEEN := 2  # kept for the policies' first aim and the why-not floor; the ledger itself wants every living member (R27)
 
 var _groups: Array = []
 var _roles: Dictionary = {}  # instance id -> Role
@@ -47,8 +46,8 @@ func test(group: int, test: StringName, kind: StringName, seen: Array[Person]) -
 	var mine: Array[Person] = []
 	var living := 0
 	for p: Variant in _groups[group]:
-		if not (is_instance_valid(p) and (p as Person).is_alive()):
-			continue
+		if not (is_instance_valid(p) and (p as Person).is_alive()) or (p as Person).inside:
+			continue  # R30: a member inside (in the Temple, or any building) is left out like a dead one
 		living += 1
 		if seen.has(p):
 			mine.append(p as Person)

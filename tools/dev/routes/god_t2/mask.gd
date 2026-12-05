@@ -23,7 +23,7 @@ const FILLED := ["ruin", "death", "veil", "passage", "decree", "dominion"]
 
 ## A test sign cast for a group is not cast again for this long (its event settles and the ledger hears of it), seconds.
 const RETEST := 7.0
-## Two of a group must see a sign (MaskLedger.MIN_SEEN).
+## The fewest of a group worth aiming a sign at (the ledger itself wants every living member outdoors, R27/R30).
 const SEEN_MIN := 2
 ## How far out from a group's place a sign's aim is tried.
 const RINGS := [1.6, 2.0, 2.4, 2.8, 3.2, 3.6, 4.2, 5.0]
@@ -37,9 +37,6 @@ const QUIET_SIGHT := 5.0
 const BODY_SIGHT := 1.5
 ## A body test waits until every member stands this near the bystander (back at his stand, 0.95 out: not still walking back from a reaction).
 const NEAR_BODY := 1.2
-## A test wants every living member of the group to see it (a suspect who missed one can never be proven, R12); after waiting this long for them
-## to be in sight the policy settles for SEEN_MIN.
-const RELAX := 40.0
 ## A test whose aim was not found is looked for again after this long (seconds).
 const RETRY := 0.75
 ## Dominion's lead: a guard not standing at a post counts as this much farther (he walks his beat away from the Eye).
@@ -347,7 +344,6 @@ static func _play(bc, ctx: Dictionary, type: String) -> String:
 			var tried: Dictionary = ctx.memo.get_or_add("tried", {})
 			if d.clock() - float(tried.get(tag, -100.0)) < RETRY:
 				continue  # an aim that failed a moment ago: looked for again in a moment (the searches are costly)
-			var blocked: Dictionary = ctx.memo.get_or_add("blocked", {})
 			var need := clampi(_members(d, g).size(), SEEN_MIN, 3)
 			# R27: a test some member missed counts for nothing, so the policy never settles for fewer than all of them
 			ctx.memo["short"] = false
@@ -356,8 +352,6 @@ static func _play(bc, ctx: Dictionary, type: String) -> String:
 				_note(d, ctx, g, test)
 				return "%s (group %d, %s)" % [did, g, test]
 			tried[tag] = d.clock()
-			if bool(ctx.memo.get("short", false)) and not blocked.has(tag):
-				blocked[tag] = d.clock()
 	return ""
 
 

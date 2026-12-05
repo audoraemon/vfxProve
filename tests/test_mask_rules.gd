@@ -97,6 +97,16 @@ static func run(t) -> void:
 	l.test(0, &"fear", &"plague", s._seen(0))
 	t.check(l.unmasked(s._groups[0][2]), "R27: the same fear kind again, seen by all, counts and unmasks the Eye")
 
+	# R30: a member inside (an innocent who walked into the Temple) is left out like a dead one
+	l = s._make()
+	(s._groups[0][0] as Person).inside = true
+	t.check(l.test(0, &"fear", &"sky", [s._groups[0][1], s._groups[0][2]] as Array[Person]).result == &"tested",
+		"R30: the two outside members seeing it counts while the third is inside")
+	l = s._make()
+	for p: Person in s._groups[0]:
+		p.inside = true
+	t.check(l.test(0, &"fear", &"sky", s._seen(0)).result == &"too_few", "R30: nobody outside: too_few")
+
 	# a member who died is nobody: the living two seeing it is all of them
 	l = s._make()
 	var dead: Person = s._groups[1][1]

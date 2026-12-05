@@ -718,6 +718,11 @@ func captains_at_hall() -> bool:
 	return true
 
 
+## The Concord's deadline warning is dropped while a captain is away: the strip's WAITS row shows instead (final review M1).
+func deadline_held(id: String) -> bool:
+	return id == "concord" and not _concord and not captains_at_hall()
+
+
 ## The Concord waits while a captain is away: it is put back a second at a time until both stand at the Hall.
 func _hold_concord(delta: float) -> void:
 	if _concord or timeline.has_come("concord"):

@@ -349,8 +349,7 @@ static func _play(bc, ctx: Dictionary, type: String) -> String:
 				continue  # an aim that failed a moment ago: looked for again in a moment (the searches are costly)
 			var blocked: Dictionary = ctx.memo.get_or_add("blocked", {})
 			var need := clampi(_members(d, g).size(), SEEN_MIN, 3)
-			if blocked.has(tag) and d.clock() - float(blocked[tag]) >= RELAX:
-				need = SEEN_MIN
+			# R27: a test some member missed counts for nothing, so the policy never settles for fewer than all of them
 			ctx.memo["short"] = false
 			var did := _fear(bc, ctx, d, type, g, need) if test == "fear" else _wonder(bc, ctx, d, type, g, need)
 			if did != "":

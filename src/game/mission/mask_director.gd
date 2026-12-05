@@ -114,7 +114,7 @@ const LEAVE_BANNER := "THEY WALK FOR THE TEMPLE - STOP THE EYES"
 const REPORT_BANNER := "AN EYE REACHES THE TEMPLE"
 ## The why-not words (3C): a group in reach has reacted to this kind of sign already, or too few of it saw the cast. Neither names an Eye.
 const HELD_BANNER := "THEY HAVE SEEN THAT - TRY ANOTHER SIGN"
-const FEW_BANNER := "TOO FEW SAW IT"
+const FEW_BANNER := "NOT ALL OF THEM SAW IT"
 const SHIELD_BANNER := "HIS ESCORT TURNS IT AWAY - TAKE THEM TOO"
 ## R19: a strike aimed at a masked suspect alone (he shrugs it off).
 const MASK_BANNER := "HE SHRUGS IT OFF - UNMASK HIM FIRST"
@@ -1182,8 +1182,8 @@ func stars_total() -> int:
 
 
 ## The why-not banner (Mission clarity, spec 6.1; plan 3C): a cast of `key` at `at`, judged from its key, its point and the state of the groups
-## alone (it runs before the log and the ledger hear of the sign, so it predicts). For each group that could see it: "TOO FEW SAW IT" with fewer
-## than MIN_SEEN of its people in sight; "THEY HAVE SEEN THAT" when the ledger already holds this kind for it; "" when the cast could count for
+## alone (it runs before the log and the ledger hear of the sign, so it predicts). For each group that could see it: "NOT ALL OF THEM SAW IT" with fewer
+## than all of its living people in sight (R27; it names no one); "THEY HAVE SEEN THAT" when the ledger already holds this kind for it; "" when the cast could count for
 ## any group, or reaches none. A sign that is the death itself (a kill) and a quiet sign that is neither fear nor wonder say nothing. It reads
 ## positions and the ledger's kinds only, never a role, and never predicts harm to a suspect: it cannot name an Eye. Only reads.
 func why_not(key: String, at: Vector2) -> String:
@@ -1200,14 +1200,17 @@ func why_not(key: String, at: Vector2) -> String:
 	var text := ""
 	for g in groups.size():
 		var saw := 0
+		var living := 0
 		for v: Variant in groups[g]:
+			if _alive(v):
+				living += 1
 			if _alive(v) and not (v as Person).inside \
 					and (v as Person).ground_pos.distance_to(at) <= sight * crowd.sight_scale_at((v as Person).ground_pos, at):
 				saw += 1
 		if saw == 0:
 			continue
 		var said := ""
-		if saw < MaskLedger.MIN_SEEN:
+		if saw < living:
 			said = FEW_BANNER
 		elif ledger.has_seen(g, kind):
 			said = HELD_BANNER

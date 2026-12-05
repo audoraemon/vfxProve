@@ -507,10 +507,14 @@ func _step_march() -> void:
 	if not _alive(oren):
 		return
 	# a warden no longer able is lost for good (once): the act that took him is read from the log when Oren is free
-	for w: Variant in wardens.duplicate():
-		if not _able(w):
-			wardens.erase(w)
+	var kept: Array[Person] = []
+	for w: Variant in wardens:
+		if _able(w):
+			kept.append(w as Person)
+		else:
 			_lost_wardens.append({"who": w, "t": _clock})
+	if kept.size() != wardens.size():
+		wardens = kept  # rebuilt, not erase()d: a freed warden would fail a typed array's validation and stay (final review M2)
 	var active := _active_wardens()
 	if active.is_empty():
 		_freed_march()

@@ -83,9 +83,25 @@ static func run(t) -> void:
 
 	l = s._make()
 	r = l.test(0, &"fear", &"sky", s._seen(0, 1))
-	t.check(r.result == &"too_few" and r.reactions.is_empty() and l.candidates(0).size() == 3, "fewer than 2 of a group saw it: too_few")
+	t.check(r.result == &"too_few" and r.reactions.is_empty() and l.candidates(0).size() == 3, "fewer than all of a group saw it: too_few")
 	r = l.test(0, &"fear", &"sky", s._seen(0, 2))
-	t.check(r.result == &"tested", "too_few does not use the kind up; 2 of 3 suffice")
+	t.check(r.result == &"too_few" and not l.has_seen(0, &"sky") and not l.tested(0, &"fear"), "R27: 2 of 3 is too_few too, and uses nothing up")
+	r = l.test(0, &"fear", &"sky", s._seen(0))
+	t.check(r.result == &"tested" and l.has_seen(0, &"sky"), "all three: tested, the kind used")
+
+	# R27: a test one member missed does not count; the same kind later, seen by all, still does, and the Eye is unmasked
+	l = s._make()
+	l.test(0, &"fear", &"plague", [s._groups[0][0], s._groups[0][1]] as Array[Person])  # the Eye (slot 2) was a step away
+	l.test(0, &"wonder", &"death", s._seen(0))
+	t.check(not l.unmasked(s._groups[0][2]), "R27: after one missed fear test and a wonder test, no proof yet")
+	l.test(0, &"fear", &"plague", s._seen(0))
+	t.check(l.unmasked(s._groups[0][2]), "R27: the same fear kind again, seen by all, counts and unmasks the Eye")
+
+	# a member who died is nobody: the living two seeing it is all of them
+	l = s._make()
+	var dead: Person = s._groups[1][1]
+	dead.state = DummyEnemy.State.DEAD
+	t.check(l.test(1, &"fear", &"sky", [s._groups[1][0], s._groups[1][2]] as Array[Person]).result == &"tested", "R27: the living members seeing it is enough")
 
 	l = s._make()
 	t.check(l.test(0, &"fear", &"", s._seen(0)).result == &"no_kind" and l.candidates(0).size() == 3, "cloak: no_kind")
@@ -104,10 +120,8 @@ static func run(t) -> void:
 	# an innocent who saw neither test is never flagged by elimination
 	l = s._make()
 	var two: Array[Person] = [s._groups[2][0], s._groups[2][1]]
-	l.test(2, &"fear", &"sky", two)
-	l.test(2, &"wonder", &"death", two)
-	t.check(l.candidates(2).size() == 1 and l.candidates(2)[0] == s._groups[2][2] and not l.unmasked(s._groups[2][2]),
-		"an unseen suspect left alone by elimination is not unmasked")
+	t.check(l.test(2, &"fear", &"sky", two).result == &"too_few" and l.candidates(2).size() == 3 and not l.unmasked(s._groups[2][2]),
+		"R27: an unseen suspect leaves the test uncounted, so nobody is left by elimination")
 
 	# a member freed since the last test (a killed suspect's body) is nobody: reads of the group do not touch him
 	l = s._make()

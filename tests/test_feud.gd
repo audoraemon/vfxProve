@@ -542,6 +542,10 @@ static func _why_not(t) -> void:
 	for row in d.strip_rows():
 		waits = waits or row.label == FeudDirector.WAITS_ROW
 	t.check(waits and not (s.rules as Rules).finished, "the Concord due with a captain lost for good: the strip says it waits")
+	var shown := false
+	for th: Dictionary in (s.rules as Rules).threats():
+		shown = shown or th.id == &"deadline_concord"
+	t.check(not shown, "M1: while a captain is away no CONCORD SIGNED threat is shown (the WAITS row speaks instead)")
 	ClarityKit.done(s)
 
 

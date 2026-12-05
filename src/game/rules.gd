@@ -897,6 +897,8 @@ func _deadline_threats() -> Array[Dictionary]:
 	for o in objectives:
 		if o is EventObjective and tl.pending((o as EventObjective).event_id) and o.label != "":
 			var id := (o as EventObjective).event_id
+			if director.deadline_held(id):
+				continue
 			out.append(NightThreat.make(StringName("deadline_" + id), o.label.to_upper(), _first_task(), tl.seconds_to(id)))
 	return out
 

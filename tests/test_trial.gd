@@ -546,6 +546,7 @@ static func _skylift_hesta(t) -> void:
 		(s.crowd as Crowd)._field.kill(w, &"fire")
 	Tier2Kit.run(s, 2.0)
 	t.check(d._hesta_free and d.broken(Cat.ACCUSED), "her wardens down, Hesta is free and runs for a gate")
+	ClarityKit.done(s)
 
 
 ## All the conditions at 210: the trial runs 20 s and the verdict is given; a durable break inside the run stops it.

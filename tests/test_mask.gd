@@ -32,6 +32,7 @@ static func run(t) -> void:
 	_win_first(t)
 	_words(t)
 	_why_not(t)
+	_partly_seen(t)
 	_read_only(t)
 	Person.frame_no = -1
 
@@ -514,7 +515,7 @@ static func _words(t) -> void:
 			MaskDirector.REPORT_BANNER, MaskDirector.SHIELD_BANNER, MaskDirector.MASK_BANNER]:
 		if UiTheme.wrap(b, Hud.HINT_W, UiTheme.TEXT_S).size() > Hud.HINT_LINES:
 			fat.append(b)
-	t.check(fat.is_empty() and MaskDirector.HELD_BANNER == "THEY HAVE SEEN THAT - TRY ANOTHER SIGN" and MaskDirector.FEW_BANNER == "TOO FEW SAW IT",
+	t.check(fat.is_empty() and MaskDirector.HELD_BANNER == "THEY HAVE SEEN THAT - TRY ANOTHER SIGN" and MaskDirector.FEW_BANNER == "NOT ALL OF THEM SAW IT",
 		"banners fit the plate (%s)" % ", ".join(fat))
 
 
@@ -535,7 +536,7 @@ static func _why_not(t) -> void:
 	var stand := arc[0]
 	var out := (stand - (arc[1] + arc[2]) * 0.5).normalized()  # away from the other two of the arc
 	var lone: Vector2 = stand + out * 3.2
-	t.check(d.why_not("wisp", lone) == MaskDirector.FEW_BANNER, "one of a group in sight: TOO FEW SAW IT (%s)" % d.why_not("wisp", lone))
+	t.check(d.why_not("wisp", lone) == MaskDirector.FEW_BANNER, "one of a group in sight: NOT ALL OF THEM SAW IT (%s)" % d.why_not("wisp", lone))
 	var first := d.why_not("smite", at) + "|" + d.why_not("wisp", lone)
 	ClarityKit.done(s)
 	# The same casts in a world whose roles sit in other slots (an Eye or a plain man stands where he stood): the same words.
@@ -545,6 +546,27 @@ static func _why_not(t) -> void:
 	Tier2Kit.walk(s2, 2.0)
 	t.check(first == d2.why_not("smite", at) + "|" + d2.why_not("wisp", lone) and d2.eyes[0] != null, "why_not at the same spot is the same whoever stands there")
 	ClarityKit.done(s2)
+
+
+## R27 (final review I2): a fear test the Eye missed counts for nothing and uses nothing up; the same kind again, seen by all, unmasks him.
+static func _partly_seen(t) -> void:
+	var s := _world(0, 0, 0)
+	var d := _d(s)
+	var g := _eye_group(d, 0)
+	var eye := d.eyes[0]
+	var all: Array[Person] = []
+	var missing: Array[Person] = []
+	for p: Person in d.groups[g]:
+		all.append(p)
+		if p != eye:
+			missing.append(p)
+	t.check(d.ledger.test(g, &"fear", &"plague", missing).result == &"too_few" and not d.ledger.has_seen(g, &"plague"),
+		"R27: a fear test the Eye missed does not count and uses no kind up")
+	d.ledger.test(g, &"wonder", &"death", all)
+	t.check(d.ledger.masked(eye), "...so the wonder test alone proves nobody")
+	t.check(d.ledger.test(g, &"fear", &"plague", all).result == &"tested" and d.ledger.unmasked(eye),
+		"...and the same fear kind again, seen by all, counts: the Eye is unmasked")
+	ClarityKit.done(s)
 
 
 static func _read_only(t) -> void:

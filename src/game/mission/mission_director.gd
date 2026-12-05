@@ -370,6 +370,12 @@ func threat() -> Dictionary:
 	return NightThreat.soonest(threats())
 
 
+## Virtual: the timeline event `id` is put back while something is away (the Feud's Concord waits for its captains); Rules then shows no
+## deadline warning for it (the strip row says so instead). Only reads.
+func deadline_held(_id: String) -> bool:
+	return false
+
+
 ## Virtual: every night-ending threat running now (NightThreat dictionaries, any order). An override appends its own to `super()`, which
 ## gives the ones every director shares: a Faithful's report running for the Temple, and the bell's climb, where either fills a Gaze that
 ## loses the night. Only reads.

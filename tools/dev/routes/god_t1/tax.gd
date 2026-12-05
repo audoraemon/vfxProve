@@ -296,7 +296,8 @@ static func _spare_house(d: TributeDirector, ctx: Dictionary) -> Vector2:
 		var first := q.leg + (1 if d.knocking(q) else 0)
 		for i in range(first, q.stops.size()):
 			var h: Structure = q.stops[i]
-			if is_instance_valid(h) and d.house_coin(h) > 0 and not h.destroyed and not h.blighted and not crowd.fires.is_burning(h) 					and not _kept_houses(ctx).has(h):  # (a wish keeps this house whole)
+			if is_instance_valid(h) and d.house_coin(h) > 0 and not h.destroyed and not h.blighted and not crowd.fires.is_burning(h) \
+					and not _kept_houses(ctx).has(h):  # (a wish keeps this house whole)
 				return h.center()
 	return Vector2.INF
 

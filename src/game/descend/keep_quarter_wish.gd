@@ -55,6 +55,8 @@ func step(_rules: Rules, delta: float) -> void:
 
 ## One plain reason line for a wish that failed or was left unanswered (Wish Rework C15).
 func why_not() -> String:
+	if status == Status.DONE:
+		return ""
 	return "A house or a townsman in the quiet streets was harmed" if _harmed else "The quiet streets were not kept in peace to the end"
 
 

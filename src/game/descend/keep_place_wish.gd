@@ -100,7 +100,6 @@ func _check_harm() -> bool:
 	return _harmed
 
 
-
 func held() -> bool:
 	return target != null and not _check_harm()
 

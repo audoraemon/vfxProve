@@ -51,17 +51,18 @@ static func _cd(ctx: Dictionary, key: String) -> float:
 
 
 ## The granaries still to spoil, the soonest to fall first: those with their grain in, fewest loads first, then those waiting, soonest grain first.
-static func _order(d: HarvestDirector) -> Array[Structure]:
+static func _order(d: HarvestDirector, ctx: Dictionary) -> Array[Structure]:
+	var spare := _spared(ctx)
 	var out: Array[Structure] = []
 	for s in d.targets:
-		if _spare.has(s):
+		if spare.has(s):
 			continue
 		if not d.razed(s) and is_instance_valid(s) and d.has_grain(s):
 			out.append(s)
 	out.sort_custom(func(a: Structure, b: Structure) -> bool: return int(d.loads[a]) < int(d.loads[b]))
 	var waiting: Array[Structure] = []
 	for s in d.targets:
-		if _spare.has(s):
+		if spare.has(s):
 			continue
 		if not d.razed(s) and is_instance_valid(s) and not d.has_grain(s):
 			waiting.append(s)
@@ -79,8 +80,8 @@ static func _carter(d: HarvestDirector, s: Structure) -> Person:
 
 
 ## The first granary still to spoil whose carter is out, with the carter.
-static func _target(d: HarvestDirector) -> Dictionary:
-	for s in _order(d):
+static func _target(d: HarvestDirector, ctx: Dictionary) -> Dictionary:
+	for s in _order(d, ctx):
 		var c := _carter(d, s)
 		if c != null:
 			return {"s": s, "c": c}
@@ -130,7 +131,7 @@ static func act_ruin(bc, ctx: Dictionary) -> String:
 	var rules: Rules = ctx.rules
 	if d == null:
 		return ""
-	var order := _order(d)
+	var order := _order(d, ctx)
 	for s in order:
 		if not d.has_grain(s):
 			continue
@@ -166,7 +167,7 @@ static func act_death(bc, ctx: Dictionary) -> String:
 		return ""
 	if d is HarvestBoardDirector:
 		return _death_board(bc, ctx, d as HarvestBoardDirector)
-	var tgt := _target(d)
+	var tgt := _target(d, ctx)
 	if tgt.is_empty():
 		return ""
 	var s: Structure = tgt.s
@@ -207,7 +208,7 @@ static func _death_board(bc, ctx: Dictionary, d: HarvestBoardDirector) -> String
 	if rules.live_fx("raise") != null:
 		return ""  # a spirit is up: it frightens whoever it reaches
 	if _ready(bc, ctx, "raise") and crowd.remains != null:
-		for s in _order(d):
+		for s in _order(d, ctx):
 			var c := _carter(d, s)
 			if c == null or not d._hauling.has(c.get_instance_id()):
 				continue
@@ -219,14 +220,14 @@ static func _death_board(bc, ctx: Dictionary, d: HarvestBoardDirector) -> String
 	if not _ready(bc, ctx, "deathmark"):
 		return ""
 	# The spirit cools 25 s; Death Mark only 2: a carter on the road with a load is marked where he walks and falls on it (C9: his load is lost).
-	for s in _order(d):
+	for s in _order(d, ctx):
 		var c := _carter(d, s)
 		if c != null and d._hauling.has(c.get_instance_id()) and not c.statuses.has(&"frail") and d.ledger.carried_by(d.cart_key(d.targets.find(s))) > 0:
 			rules.cast(int(ctx.slots.deathmark), c.ground_pos)
 			return "death mark the %s granary's carter on his road with his load (the load is lost when he falls)" % _name(d, s)
 	var best: Structure = null
 	var best_in := INF
-	for s in _order(d):
+	for s in _order(d, ctx):
 		var c := _carter(d, s)
 		if c == null or d._hauling.has(c.get_instance_id()) or _marks_due(d, s) > 0 or d.watchmen(s).is_empty():
 			continue
@@ -271,8 +272,8 @@ static func act_veil(bc, ctx: Dictionary) -> String:
 	var rules: Rules = ctx.rules
 	if d == null:
 		return ""
-	var order := _order(d)
-	if d is HarvestBoardDirector and not _spare.is_empty() and _ready(bc, ctx, "blight"):  # (wish route) a granary is spared: Blight needs no clearing on the board (T1-R7), so rot every other one at once
+	var order := _order(d, ctx)
+	if d is HarvestBoardDirector and not _spared(ctx).is_empty() and _ready(bc, ctx, "blight"):  # (wish route) a granary is spared: Blight needs no clearing on the board (T1-R7), so rot every other one at once
 		for s in order:
 			if not (d as HarvestBoardDirector).ruined(s) and not d.razed(s):
 				rules.cast(int(ctx.slots.blight), s.center())
@@ -303,7 +304,7 @@ static func act_passage(bc, ctx: Dictionary) -> String:
 	var rules: Rules = ctx.rules
 	if d == null:
 		return ""
-	var tgt := _target(d)
+	var tgt := _target(d, ctx)
 	if tgt.is_empty():
 		return ""
 	var s: Structure = tgt.s
@@ -351,7 +352,7 @@ static func act_decree(bc, ctx: Dictionary) -> String:
 	var rules: Rules = ctx.rules
 	if d == null:
 		return ""
-	var tgt := _target(d)
+	var tgt := _target(d, ctx)
 	if tgt.is_empty() or not _ready(bc, ctx, "noleave"):
 		return ""
 	var s: Structure = tgt.s
@@ -378,7 +379,7 @@ static func act_dominion(bc, ctx: Dictionary) -> String:
 	var rules: Rules = ctx.rules
 	if d == null:
 		return ""
-	var tgt := _target(d)
+	var tgt := _target(d, ctx)
 	if tgt.is_empty():
 		return ""
 	var s: Structure = tgt.s
@@ -449,12 +450,16 @@ static func _board_state(d: HarvestBoardDirector) -> String:
 # --- Wishes (Wish Rework WR-7): only with ctx.wish_route; without it nothing here changes a cast ---------------------------------------------
 
 ## The granaries the god leaves alone this night (the farmer's granary; the granary the poor house stands by): _order() skips them.
-static var _spare: Array[Structure] = []
+static func _spared(ctx: Dictionary) -> Array:
+	var memo = ctx.get("memo")
+	return (memo as Dictionary).get("spare", []) if memo != null else []
 
 
-## Sets _spare from the wishes heard and, once the main objective is won, pursues the miller. "" when there is nothing to do first.
+## Sets ctx.memo.spare from the wishes heard and, once the main objective is won, pursues the miller. "" when there is nothing to do first.
 static func _wish_first(bc, ctx: Dictionary, type: String) -> String:
-	_spare = []
+	var spare: Array[Structure] = []
+	if ctx.get("memo") != null:
+		ctx.memo["spare"] = spare
 	if not bool(ctx.get("wish_route", false)) or ctx.get("mission") == null:
 		return ""
 	var night: Descent = ctx.mission.descent()
@@ -468,14 +473,16 @@ static func _wish_first(bc, ctx: Dictionary, type: String) -> String:
 			continue
 		match w.def.id:
 			"farmers_prayer":
-				_spare.append((w as KeepPlaceWish).target)
+				spare.append((w as KeepPlaceWish).target)
 			"bread_for_the_poor":
 				var house := (w as KeepPlaceWish).target
+				if not is_instance_valid(house) or house.destroyed:
+					continue
 				var best: Structure = null
 				for g in d.targets:
 					if best == null or g.center().distance_to(house.center()) < best.center().distance_to(house.center()):
 						best = g
-				_spare.append(best)
+				spare.append(best)
 			"crown_shall_starve":
 				starve = true
 			"rival_miller":

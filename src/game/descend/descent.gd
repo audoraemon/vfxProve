@@ -220,7 +220,7 @@ func _hear_mission(crowd: Crowd, town: Town, powers: PackedStringArray) -> void:
 	var picks: Array[WishDef] = forced_mission_wishes.duplicate()
 	if picks.is_empty():
 		picks = MissionWishes.pick(def.id, wish_seed, powers)
-	_mission_rest = MissionWishes.ranked(def.id, wish_seed, powers).filter(func(d: WishDef) -> bool: return not picks.has(d))
+	_mission_rest = MissionWishes.ranked(def.id, wish_seed, powers).filter(func(d: WishDef) -> bool: return not _has_def(picks, d))
 	var taken: Array = []
 	wishes = []
 	for i in picks.size():
@@ -234,6 +234,14 @@ func _hear_mission(crowd: Crowd, town: Town, powers: PackedStringArray) -> void:
 			heard = _next_mission_wish(crowd, town, taken, [], ahead)
 		if heard != null:
 			wishes.append(heard)
+
+
+## `defs` has a def with `d`'s id (ruling C17: by id, so a def that was picked and failed is never a fallback).
+static func _has_def(defs: Array, d: WishDef) -> bool:
+	for x: WishDef in defs:
+		if x.id == d.id:
+			return true
+	return false
 
 
 ## `d` made, given its people (choose()) and heard; null when the town cannot give them.

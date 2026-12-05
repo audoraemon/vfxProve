@@ -340,9 +340,11 @@ func _target_tags() -> Array[MapTag]:
 	return out
 
 
-## One plain reason line for a failed or unanswered `follow` wish (Wish Rework C15); "" for the brother and the family (the generic line).
+## One plain reason line for a failed or unanswered `follow` wish (Wish Rework C15); the brother and the family keep the generic line.
 func why_not() -> String:
-	if not follow() or status == Status.DONE:
+	if not follow():
+		return super()
+	if status == Status.DONE:
 		return ""
 	if status == Status.FAILED:
 		return "The friend was left behind" if MissionDirector._alive(target) else "His friend died"

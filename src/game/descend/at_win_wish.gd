@@ -63,7 +63,6 @@ func _act(_rules_now: Rules) -> Status:
 	return Status.DONE if _ok and not _broken else Status.FAILED
 
 
-
 func release() -> void:
 	if _rules != null and is_instance_valid(_rules) and _rules.main_won.is_connected(_on_main_won):
 		_rules.main_won.disconnect(_on_main_won)

@@ -78,6 +78,8 @@ static func run(t) -> void:
 	_keep_alive(t)
 	_at_win(t)
 	_starters_hear_two(t)
+	_card_matches_night(t)
+	_failed_bind_not_retried(t)
 
 
 ## A stub def of `cat`, keep or not, a StubWish runner.
@@ -179,6 +181,40 @@ static func _starters_hear_two(t) -> void:
 					clash += 1
 			t.check(not keys.is_empty() and short == 0 and clash == 0,
 				"%s with %s's starters (%s): two compatible wishes on nights 1-50 (short %d, clash %d)" % [fam, type, ",".join(keys), short, clash])
+
+
+## C17 M1: the board card knows every power the mission allows, the night only the loadout; with the pool shuffled whole before the filter, whenever
+## the loadout reaches every wish the card picked, the night's pick is the card's (families x six starter loadouts x nights 1-50).
+static func _card_matches_night(t) -> void:
+	MissionWishes.clear_test()
+	for fam: String in MissionWishes.FAMILIES:
+		var gone := 0
+		var checked := 0
+		for type: String in ["ruin", "death", "veil", "passage", "decree", "dominion"]:
+			var keys := GodTree.keys_for(type, 1)
+			for n in range(1, 51):
+				var seed := Descent.seed_for(n, fam)
+				var card := MissionWishes.pick(fam, seed, PowerBook.keys())
+				var night := _ids(MissionWishes.pick(fam, seed, keys))
+				var reach := true
+				for d in card:
+					reach = reach and WishBook.routable(d, keys)
+				if reach:  # the loadout reaches the card's wishes: the night hears them too
+					checked += 1
+					if _ids(card) != night:
+						gone += 1
+		t.check(checked > 0 and gone == 0, "%s: a card whose wishes the starters reach is the night's pick (%d of %d differ)" % [fam, gone, checked])
+
+
+## C17 M2 (identity half; the 2-doubter night is in test_wishes_prayers): every family's defs are built once.
+static func _failed_bind_not_retried(t) -> void:
+	MissionWishes.clear_test()
+	var a := MissionWishes.pool("first_prayers")
+	var b := MissionWishes.pool("first_prayers")
+	var same := true
+	for i in a.size():
+		same = same and a[i] == b[i]
+	t.check(same and a.size() == 5, "every family's defs are built once: pool() hands back the same defs (identity)")
 
 
 ## choose() before the director's setup, bind() after it.

@@ -13,6 +13,8 @@ const ENABLED := {"warning": true, "tax_collector": true, "spoiled_harvest": tru
 
 ## A test's own candidates, mission id -> Array[WishDef] (register_for_test()); a mission in it is live whatever ENABLED says.
 static var _test := {}
+## Each family's defs, built on first use (the defs are read-only: a test that edits one duplicates it first).
+static var _built := {}
 
 
 ## `mission_id`'s candidates, in the GDD's order; empty until its task writes them.
@@ -20,6 +22,9 @@ static func pool(mission_id: String) -> Array[WishDef]:
 	var out: Array[WishDef] = []
 	if _test.has(mission_id):
 		out.assign(_test[mission_id])
+		return out
+	if _built.has(mission_id):
+		out.assign(_built[mission_id])  # built once: the pick, the fallbacks and the Descent compare defs by identity (ruling C17)
 		return out
 	match mission_id:
 		"warning":
@@ -32,6 +37,8 @@ static func pool(mission_id: String) -> Array[WishDef]:
 			out = _lamb()
 		"first_prayers":
 			out.assign(_prayers())
+	if not out.is_empty():
+		_built[mission_id] = out.duplicate()
 	return out
 
 
@@ -105,16 +112,17 @@ static func clear_test() -> void:
 	_test.clear()
 
 
-## Every candidate the night's `powers` can reach (WishBook.routable(); empty powers keep all), shuffled by the pick's RNG: the order the pick
-## and the fallbacks go down.
+## Every candidate the night's `powers` can reach (WishBook.routable(); empty powers keep all), in the pick's order: the family's whole pool is
+## shuffled by the pick's RNG first, then the unreachable ones leave it, so the board card (which knows the starters) and the night agree
+## whenever the loadout reaches the card's wishes (ruling C17). The pick and the fallbacks go down this list.
 static func ranked(mission_id: String, seed: int, powers := PackedStringArray()) -> Array[WishDef]:
-	var keep: Array[WishDef] = []
-	for d in pool(mission_id):
-		if WishBook.routable(d, powers):
-			keep.append(d)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed ^ MISSION_SALT
-	return WishBook.shuffled(keep, rng)
+	var out: Array[WishDef] = []
+	for d in WishBook.shuffled(pool(mission_id), rng):
+		if WishBook.routable(d, powers):
+			out.append(d)
+	return out
 
 
 ## The two wishes a night hears (spec §5.3), defs only, so the board card shows the same: the first of the ranked list, then the first after
@@ -144,26 +152,31 @@ static func compatible(a: WishDef, b: WishDef) -> bool:
 ## The King's Tribute's five (spec §8.2, WR-6), in the GDD's order. `routes` are the starter sets a proof found for each (docs/KAK_Wish_Rework_Rulings.md).
 static func _tribute() -> Array[WishDef]:
 	var out: Array[WishDef] = []
-	var poor := WishDef.make("poor_fortune", "Spare the poor man's coin", &"prosperity", 10, DebtorWish, {"pick": "poor", "label": "POOR MAN", "who": "poor man's", "thing": "house"}) 		.with_how("Keep the collectors from the POOR MAN's door, and leave his house whole")
+	var poor := WishDef.make("poor_fortune", "Spare the poor man's coin", &"prosperity", 10, DebtorWish, {"pick": "poor", "label": "POOR MAN", "who": "poor man's", "thing": "house"}) \
+		.with_how("Keep the collectors from the POOR MAN's door, and leave his house whole")
 	poor.title = "A Poor Man's Fortune"
 	poor.keep = true
 	out.append(_of(poor))
 	var corrupt := WishDef.make("corrupt_collector", "Drive the corrupt collector off his round", &"vengeance", 15, CollectorWish,
-		{"mode": "abandon", "label": "CORRUPT COLLECTOR", "name": "corrupt collector"}) 		.with_how("Drive the CORRUPT COLLECTOR off his round alive: banish, lead or sicken him")
+		{"mode": "abandon", "label": "CORRUPT COLLECTOR", "name": "corrupt collector"}) \
+		.with_how("Drive the CORRUPT COLLECTOR off his round alive: banish, lead or sicken him")
 	corrupt.title = "The Corrupt Collector"
 	corrupt.routes = [PackedStringArray(["blight"]), PackedStringArray(["skylift"]), PackedStringArray(["whisper"])]
 	out.append(_of(corrupt))
-	var merchant := WishDef.make("merchant_plea", "Spare the merchant's goods", &"prosperity", 10, DebtorWish, {"pick": "merchant", "label": "MERCHANT", "who": "merchant's", "thing": "shop"}) 		.with_how("Keep the collectors from the MERCHANT's door, and leave his shop whole")
+	var merchant := WishDef.make("merchant_plea", "Spare the merchant's goods", &"prosperity", 10, DebtorWish, {"pick": "merchant", "label": "MERCHANT", "who": "merchant's", "thing": "shop"}) \
+		.with_how("Keep the collectors from the MERCHANT's door, and leave his shop whole")
 	merchant.title = "The Merchant's Plea"
 	merchant.keep = true
 	out.append(_of(merchant))
 	var authority := WishDef.make("broken_authority", "Send the marked collector back empty-handed", &"malice", 15, CollectorWish,
-		{"mode": "stopped", "label": "MARKED COLLECTOR", "name": "marked collector"}) 		.with_how("Stop the marked COLLECTOR before he brings coin to the Treasury")
+		{"mode": "stopped", "label": "MARKED COLLECTOR", "name": "marked collector"}) \
+		.with_how("Stop the marked COLLECTOR before he brings coin to the Treasury")
 	authority.title = "Broken Authority"
 	out.append(_of(authority))
 	var bloodless := WishDef.make("bloodless_rebellion", "Deny the tribute without a collector's death", &"freedom", 15, KeepAliveWish,
 		{"group": "collectors", "after_win": true, "label": "COLLECTOR",
-		"why_dead": "A collector died", "why_open": "The tribute was not denied with all three collectors alive"}) 		.with_how("Deny the tribute with all three COLLECTORS alive")
+		"why_dead": "A collector died", "why_open": "The tribute was not denied with all three collectors alive"}) \
+		.with_how("Deny the tribute with all three COLLECTORS alive")
 	bloodless.title = "Bloodless Rebellion"
 	bloodless.keep = true
 	bloodless.routes = [PackedStringArray(["skylift"]), PackedStringArray(["whisper"]), PackedStringArray(["blight"]), PackedStringArray(["ember"])]

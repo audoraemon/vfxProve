@@ -404,6 +404,15 @@ static func _shared_two_doubters(t) -> void:
 	for x in night.wishes:
 		ids.append(x.def.id)
 	t.check(not ids.has("shared_devotion") and ids.has("answer_my_prayer") and ids.size() == 2, "the night hears another prayer in its place (%s)" % [ids])
+	var gone := Descent.FALLBACK_NOTE % _def("shared_devotion").absent
+	var told := 0
+	for note in night.notes:
+		told += 1 if note == gone else 0
+	t.check(told == 1, "C17: the wish whose bind() failed is dropped once and never retried as its own fallback (%d notes: %s)" % [told, night.notes])
+	var rest := []
+	for d in night._mission_rest:
+		rest.append(d.id)
+	t.check(not rest.has("shared_devotion"), "C17: it is not left among the fallbacks (%s)" % [rest])
 	t.check(night.notes.has(Descent.FALLBACK_NOTE % _def("shared_devotion").absent), "and the plate says so (%s)" % [night.notes])
 	var bad := false
 	for x in night.wishes:

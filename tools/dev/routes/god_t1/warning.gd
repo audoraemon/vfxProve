@@ -42,6 +42,69 @@ const WHISPER_REACH := MindWhisperFx.REACH - 0.5
 const HOP := 8.0
 
 
+## --- Wish Rework (WR-5): with `ctx.wish_route` the policy pursues the Warning's forced wishes; off, it plays exactly as before. ---
+
+## The Gods whose route for A Father's Return is the keeper's: let the father hand his warning on, then stop the keeper (Passage lifts him out and Dominion
+## confuses him at his post, as their own gate routes do).
+const KEEPER_ROUTE := ["veil", "ruin", "death", "decree"]
+## Passage: another watchman who sets off within this many seconds is lifted before the marked one (the beam cools).
+const FOCUS_SLACK := 25.0
+
+
+## The pending wish `id` of a WatchmanWish kind (forced and pursued), else null.
+static func _wish_of(ctx: Dictionary, id: String) -> WatchmanWish:
+	if not bool(ctx.get("wish_route", false)) or ctx.get("mission") == null:
+		return null
+	var night: Descent = (ctx.mission as Mission).descent()
+	if night == null:
+		return null
+	for w in night.wishes:
+		if w.def.id == id and w.status == Objective.Status.PENDING and w is WatchmanWish and (w as WatchmanWish).index >= 0:
+			return w as WatchmanWish
+	return null
+
+
+## Notes the god whose policy is playing (only on a wish route: nothing is read otherwise).
+static func _start(ctx: Dictionary, type: String) -> void:
+	if bool(ctx.get("wish_route", false)):
+		ctx.memo["god"] = type
+
+
+## The star whose watchman is the father and the god lets his warning go by: the keeper's route.
+static func _father_star(ctx: Dictionary) -> int:
+	var f := _wish_of(ctx, "fathers_return")
+	return f.index if f != null and String(ctx.memo.get("god", "")) in KEEPER_ROUTE else -1
+
+
+## (A Father's Return) The keeper carries the warning the father handed on, and the father still stands within FATHER_CLEAR of him: the blow that would take them
+## both waits (at most FATHER_PATIENCE seconds) while the wish's runner walks him home. Only the area gods hold; Death's mark takes one man.
+const FATHER_CLEAR := 4.0
+const FATHER_PATIENCE := 12.0
+const WIDE_GODS := ["veil", "ruin", "decree"]
+
+
+static func _father_near(ctx: Dictionary, w: WarningDirector) -> bool:
+	var f := _wish_of(ctx, "fathers_return")
+	if f == null or not String(ctx.memo.get("god", "")) in WIDE_GODS or w.phase != WarningDirector.Phase.DELIVERED:
+		return false
+	var father := (ctx.d as StarfallDirector).watchman(f.index)
+	if father == null or not WarningDirector._alive(father) or father == w.messenger or not WarningDirector._alive(w.messenger):
+		return false
+	var key := "father_wait_%d" % w.get_instance_id()
+	if not ctx.memo.has(key):
+		ctx.memo[key] = w._clock
+	return father.ground_pos.distance_to(w.messenger.ground_pos) < FATHER_CLEAR and w._clock - float(ctx.memo[key]) < FATHER_PATIENCE
+
+
+## The star a policy works first: the Crown's eye, else the father (for the gods who stop him at his post).
+static func _focus_star(ctx: Dictionary) -> int:
+	var e := _wish_of(ctx, "eyes_of_the_crown")
+	if e != null:
+		return e.index
+	var f := _wish_of(ctx, "fathers_return")
+	return f.index if f != null else -1
+
+
 ## Every warning that has a carrier to work: set up, not stopped, its carrier alive and out of doors and not yet out of the walls. `posted` picks the
 ## watchmen still at their posts (before their set-off); else the runners (set off, and any relay).
 static func _carriers(ctx: Dictionary, posted := false) -> Array[WarningDirector]:
@@ -55,6 +118,8 @@ static func _carriers(ctx: Dictionary, posted := false) -> Array[WarningDirector
 		var m := w.messenger
 		if not WarningDirector._alive(m) or m.inside or Walls.outside(m.ground_pos):
 			continue
+		if d.stars.find(w) == _father_star(ctx) and m == w.watchman:
+			continue  # (A Father's Return) his warning is let go by while he carries it
 		out.append(w)
 	return out
 
@@ -130,12 +195,26 @@ static func _posted(ctx: Dictionary) -> Array[Dictionary]:
 	if d == null:
 		var none: Array[Dictionary] = []
 		return none
-	return GodT1.posted(_carriers(ctx, true), d.stars.find, d.sets_off_in)
+	var rows := GodT1.posted(_carriers(ctx, true), d.stars.find, d.sets_off_in)
+	var focus := _focus_star(ctx)
+	if focus >= 0 and String(ctx.memo.get("god", "")) == "passage":
+		# the beam cools for about FOCUS_SLACK seconds: a watchman who sets off before it is ready again goes first, the marked one after him
+		for row in rows:
+			if int(row.i) != focus and float(row.eta) < FOCUS_SLACK:
+				focus = -1
+	if focus >= 0:  # (Eyes of the Crown, A Father's Return) the marked man first
+		var first: Array[Dictionary] = []
+		var rest: Array[Dictionary] = []
+		for row in rows:
+			(first if int(row.i) == focus else rest).append(row)
+		first.append_array(rest)
+		return first
+	return rows
 
 
 ## One look for every type but those that hold the carrier: the first warning a move serves (GodT1.each). `posted` works the watchmen at their posts, else the runners.
 static func _each(ctx: Dictionary, move: Callable, posted := false) -> String:
-	return GodT1.each(_carriers(ctx, posted), move, func(w: WarningDirector) -> String: return "%s, phase %d" % [w.post_name.to_lower(), w.phase])
+	return GodT1.each(_carriers(ctx, posted).filter(func(w: WarningDirector) -> bool: return not _father_near(ctx, w)), move, func(w: WarningDirector) -> String: return "%s, phase %d" % [w.post_name.to_lower(), w.phase])
 
 
 # --- Ruin: Smite, Ember ---
@@ -144,6 +223,7 @@ static func _each(ctx: Dictionary, move: Callable, posted := false) -> String:
 ## blow with only one or two to see it falls anyway, and nearly at the keeper (or with the keeper climbing) whoever sees -- the witness who carries the warning on
 ## is struck in his turn. Ember sets a house beside his road alight when the street is full, to thin it (people run from a fire, the brigade turns out to it).
 static func act_ruin(bc, ctx: Dictionary) -> String:
+	_start(ctx, "ruin")
 	var rules: Rules = ctx.rules
 	var crowd: Crowd = ctx.crowd
 	# A watchman at his post stands still in his quiet ring: the bolt falls on him where he stands when nobody is near to see (the fright it throws
@@ -301,6 +381,7 @@ static func _cluster_aim(crowd: Crowd, m: Person, radius: float, reach: float, m
 ## on him where he stands, ten seconds on, before he sets off. When the soonest is too near his set-off, a later watchman is marked; else the policy works a
 ## runner: Raise the Dead on a body near him (its zombies hunt, a bite kills), or Death Mark on him.
 static func act_death(bc, ctx: Dictionary) -> String:
+	_start(ctx, "death")
 	var rules: Rules = ctx.rules
 	var crowd: Crowd = ctx.crowd
 	if bc._slot_ready(rules, ctx.slots, "deathmark"):
@@ -337,6 +418,7 @@ const RAISE_NEAR := 2.5
 ## few to see it after SEEN_AFTER seconds, and whoever sees when he is nearly at the keeper. Never Blight the tower (a silenced bell sends the warning to the
 ## Temple at once).
 static func act_veil(bc, ctx: Dictionary) -> String:
+	_start(ctx, "veil")
 	var rules: Rules = ctx.rules
 	var crowd: Crowd = ctx.crowd
 	if not bc._slot_ready(rules, ctx.slots, "doom"):
@@ -369,6 +451,7 @@ const DISCORD_SLACK := 2.0
 ## Mind Whisper sends him through his gate to ground outside the walls within its reach (the nearest by his walk); Discord holds him while the whisper
 ## cools or he is shaking one off.
 static func act_dominion(bc, ctx: Dictionary) -> String:
+	_start(ctx, "dominion")
 	var rules: Rules = ctx.rules
 	var crowd: Crowd = ctx.crowd
 	# A watchman at his post, the soonest set-off first (W-R7): Discord on him when it is ready (he dreams he saw the star, and the warning stops).
@@ -442,6 +525,7 @@ static func _out_spot(bc, crowd: Crowd, m: Person) -> Vector2:
 ## the nearest wall: out of the walls, the warning stops (W1). While the beam cools and he would reach the keeper first, a Windfall of stone across
 ## his road ahead (WALL_AT on) bars it, so he goes round, and the beam is ready again before he arrives.
 static func act_passage(bc, ctx: Dictionary) -> String:
+	_start(ctx, "passage")
 	var rules: Rules = ctx.rules
 	var crowd: Crowd = ctx.crowd
 	# A watchman at his post, the soonest set-off first: the lift (its beam takes only him: the quiet ring is wider than its reach) sets him down beyond the wall.
@@ -496,6 +580,7 @@ static func _beyond(bc, crowd: Crowd, from: Vector2) -> Vector2:
 ## (GodT1.deaths_left()), unless he is nearly at the keeper (URGENT_ETA), the keeper has it, or his is the night's last warning (the bell those
 ## deaths call is not rung before he is dead and the night won).
 static func act_decree(bc, ctx: Dictionary) -> String:
+	_start(ctx, "decree")
 	var rules: Rules = ctx.rules
 	var crowd: Crowd = ctx.crowd
 	var follow := GodT1.amber_breath(bc, ctx)

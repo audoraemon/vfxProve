@@ -137,6 +137,7 @@ static func _pool(t) -> void:
 
 ## Today's ordinary draw, recorded before WishBook.draw() became take(shuffled()) (ruling R8).
 static func _golden(t) -> void:
+	MissionWishes.register_for_test("warning", [])  # (WR-5) the Warning hears its own five: these checks pin the ten
 	for id in NIGHTS:
 		var def := TierBook.board(id)
 		var s := Kit.world(def, MissionDirector.new())
@@ -153,9 +154,11 @@ static func _golden(t) -> void:
 			_release(d.wishes)
 		t.check(same == 20 and def.tier == int(NIGHTS[id]), "%s (tier %d): today's twenty nights are heard again (%d)" % [id, def.tier, same])
 		Kit.done(s)
+	MissionWishes.clear_test()
 
 
 static func _unchanged(t) -> void:
+	MissionWishes.register_for_test("warning", [])  # (WR-5) the Warning hears its own five: these checks pin the ten
 	for tier in [1, 2, 3, 4, 5]:
 		var id: String = ["warning", "bell_ringers", "prisoner", "sermon", "long_night"][tier - 1]
 		var def := TierBook.board(id)
@@ -176,6 +179,7 @@ static func _unchanged(t) -> void:
 			_release(b)
 		t.check(same == count, "Tier %d: a night with no traits hears what the draw gives (%d of %d)" % [tier, same, count])
 		Kit.done(s)
+	MissionWishes.clear_test()
 
 
 static func _take(t) -> void:

@@ -100,6 +100,7 @@ func _check_harm() -> bool:
 	return _harmed
 
 
+
 func held() -> bool:
 	return target != null and not _check_harm()
 
@@ -135,4 +136,8 @@ func why_not() -> String:
 			if _director != null and target != null and is_instance_valid(target) and not target.destroyed and _director.has_method("ruined") and bool(_director.call("ruined", target)) and target.hp >= target.max_hp:
 				return "The farmer's granary rotted"
 			return "The farmer's granary was ruined"
-	return "The place was harmed"
+		"shrine":
+			if _director != null and _director.has_method("report_started") and bool(_director.call("report_started")):
+				return "A report was made"
+	var name := String(def.params.get("label", "the place")).to_lower()
+	return "The %s was harmed" % name if _harmed else "The %s was not kept whole to the end" % name

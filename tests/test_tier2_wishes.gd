@@ -78,6 +78,7 @@ static func _pool(t) -> void:
 
 
 static func _draws(t) -> void:
+	MissionWishes.register_for_test("warning", [])  # (WR-5) the Warning hears its own five: these checks pin the ten
 	var s := Kit.world(TierBook.board("warning"), MissionDirector.new())
 	var ten: Array[WishDef] = []
 	ten.assign(WishBook.pool().slice(0, 10))
@@ -94,6 +95,7 @@ static func _draws(t) -> void:
 		for w in b:
 			w.release()
 	t.check(same, "twenty Tier 1 nights hear exactly what M2's ten gave them (controller ruling 3)")
+	MissionWishes.clear_test()
 	Kit.done(s)
 	var o := _world()
 	var heard := {}

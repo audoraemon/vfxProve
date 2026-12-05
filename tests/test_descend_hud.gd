@@ -14,7 +14,9 @@ static func run(t) -> void:
 	_rise(t)
 	_gaze_display(t)
 	_intro_display(t)
+	MissionWishes.register_for_test("warning", [])  # (WR-5) the Warning hears its own five: this check pins the old pair
 	_collapsed_board(t)
+	MissionWishes.clear_test()
 	Hud.reset_session()
 
 

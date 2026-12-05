@@ -19,3 +19,8 @@ wish_harvest_rival_miller_play_1	--scenario=harvest --case=play --seed=1 --board
 wish_harvest_farmers_prayer_play_1	--scenario=harvest --case=play --seed=1 --board --god=ruin:1 --wishes=farmers_prayer --wish-route --ascend-after=60	-493752811	won=true reason=spoiled
 wish_harvest_crown_shall_starve_play_1	--scenario=harvest --case=play --seed=1 --board --god=ruin:1 --wishes=crown_shall_starve --wish-route --ascend-after=60	-11127154	won=true reason=spoiled
 wish_harvest_unseen_famine_play_1	--scenario=harvest --case=play --seed=1 --board --god=passage:1 --wishes=unseen_famine --wish-route --ascend-after=60	-90025801	won=true reason=spoiled
+wish_warning_unheard_omen_ruin_1	--scenario=warning --case=play --board --god=ruin:1 --seed=1 --wishes=unheard_omen --wish-route --ascend-after=60	-688297619	won=true reason=warning
+wish_warning_sacred_mercy_ruin_1	--scenario=warning --case=play --board --god=ruin:1 --seed=1 --wishes=sacred_mercy --wish-route --ascend-after=60	-906582830	won=true reason=warning
+wish_warning_fathers_return_passage_1	--scenario=warning --case=play --board --god=passage:1 --seed=1 --wishes=fathers_return --wish-route --ascend-after=60	295912410	won=true reason=warning
+wish_warning_eyes_of_the_crown_ruin_1	--scenario=warning --case=play --board --god=ruin:1 --seed=1 --wishes=eyes_of_the_crown --wish-route --ascend-after=60	-362082550	won=true reason=warning
+wish_warning_peaceful_streets_ruin_1	--scenario=warning --case=play --board --god=ruin:1 --seed=1 --wishes=peaceful_streets --wish-route --ascend-after=60	-906582830	won=true reason=warning

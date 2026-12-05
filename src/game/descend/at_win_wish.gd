@@ -63,23 +63,29 @@ func _act(_rules_now: Rules) -> Status:
 	return Status.DONE if _ok and not _broken else Status.FAILED
 
 
+
 func release() -> void:
 	if _rules != null and is_instance_valid(_rules) and _rules.main_won.is_connected(_on_main_won):
 		_rules.main_won.disconnect(_on_main_won)
 	super()
 
 
-## One plain reason line for a failed or unanswered wish (Wish Rework C15); "" once granted.
+## One plain reason line for a failed or unanswered wish (Wish Rework C15); "" once granted. Keyed by rule, worded per mission.
 func why_not() -> String:
 	if status == Status.DONE:
 		return ""
+	var failed := status == Status.FAILED or _broken
 	match String(def.params.get("rule", "")):
 		"no_toll":
-			return "The bell tolled before he was out" if status == Status.FAILED else "He did not get out"
+			if def.mission_id == "warning":
+				return "The bell tolled before the warnings were stopped" if failed else "The warnings were not stopped before the night ended"
+			return "The bell tolled before he was out" if failed else "He did not get out"
 		"no_pursuer":
-			return "Someone was hunting him as he left" if status == Status.FAILED else "He did not get out"
+			return "Someone was hunting him as he left" if failed else "He did not get out"
 		"unseen":
 			if def.mission_id == "spoiled_harvest":
-				return "The town rose in alarm first" if status == Status.FAILED or _broken else "The reserve was not spoiled in time"
-			return "The town saw the god's hand" if status == Status.FAILED else "He did not get out"
-	return ""
+				return "The town rose in alarm first" if failed else "The reserve was not spoiled in time"
+			if def.mission_id == "warning":
+				return "The alarm was raised" if failed else "The night ended before it was won unseen"
+			return "The town saw the god's hand" if failed else "He did not get out"
+	return "It was not done"

@@ -282,6 +282,8 @@ static func _keep_alive_tribute(t) -> void:
 
 static func _tier1_no_ordinary(t) -> void:
 	var s := Wishes._world()
+	var real_id: String = s.def.id
+	s.def.id = "tier1_hunt"  # a Tier 1 night of no family (the Hunt's: WR-Q1): it keeps the ten whichever family is switched on
 	var old := Descent.new().setup(s.def, 21)
 	old.hear(s.crowd, s.town)
 	var expected := WishBook.take(WishBook.shuffled(WishBook.pool_for(1), _seeded(21)), TierBook.wishes(1), s.def.mission_tags,
@@ -290,12 +292,13 @@ static func _tier1_no_ordinary(t) -> void:
 	for n in [1, 2, 3]:
 		var one := Descent.new().setup(s.def, n)
 		one.hear(s.crowd, s.town)
-		t.check(_wish_ids(one) == pins1[n], "a Tier 1 night hears the ten as it did, seed %d (%s)" % [n, _wish_ids(one)])
+		t.check(_wish_ids(one) == pins1[n], "a Tier 1 night of no family hears the ten as it did, seed %d (%s)" % [n, _wish_ids(one)])
 		one.release()
 	t.check(_wish_ids(old) == Wishes._ids(expected) and not old.wishes.is_empty(),
-		"with no family switched on a Tier 1 night hears exactly the ten it always did (%s)" % [_wish_ids(old)])
-	t.check(WishBook.pool_for(1, "warning").size() == WishBook.pool_for(1).size() and not MissionWishes.has("warning"),
-		"the registry is empty: nothing is switched on")
+		"a Tier 1 night of no family hears exactly the ten it always did (%s)" % [_wish_ids(old)])
+	t.check(WishBook.pool_for(1, "tier1_hunt").size() == WishBook.pool_for(1).size() and not MissionWishes.has("tier1_hunt"),
+		"a Tier 1 night of no family hears the ten")
+	s.def.id = real_id
 	old.release()
 	MissionWishes.register_for_test("warning", _stubs())
 	var mine := Descent.new().setup(s.def, 21)

@@ -1,0 +1,207 @@
+# Descend Transition — design
+
+Date: 2026-12-05. Branch `feat/descend-transition` (worktree `vfxProve-descendfx`), lands via `stage.sh` on `feat/staging`.
+Discord idea: "Descend Transition - Black Hole, Cloud Loading Screen, Dive Into Town" (#ideas, PROGRESS).
+Concepts (Codex, mood only, not game art): scratchpad `descend_concepts/concept_1_blackhole.png`, `concept_2_clouds.png`,
+`concept_3_dive.png`.
+
+## Intent
+
+Entering a night today is a black fade (0.25 s out), a frozen screen while the town builds, the shader prewarm, then a
+0.35 s fade in. On some paths (no Fader) the bare green clear colour (`#6e8230`) shows. The user wants the wait to be a
+moment of the fiction: the god is pulled up through a black hole into the sky, the sky full of clouds is the loading
+screen, and when the town is ready the clouds split from the centre and the view dives down onto the town.
+
+The user handed the how to Claude ("design it and start building"). Every call below is Claude's unless marked.
+
+## Goals
+
+- Replace the black fade on every entry into a night through `Game._faded_into_mission()`. That covers
+  `prepare:manifest` (MANIFEST / DESCEND), `results:replay` (Again), `pause:restart` and `tree:remember`.
+- Three beats:
+  1. **Pull-up (about 0.9 s).** A vortex over the current screen.
+  2. **Clouds.** Shown while loading, at least 1.0 s once fully shown.
+  3. **Split + dive (about 1.1 s).**
+- The cloud screen shows the night: mission name, Night or Day, and tier. A God Night also shows the god's name.
+- Moonlit blue clouds for a NIGHT look, warm gold clouds for DAY (and for CURRENT).
+- No bare green frame is ever visible on these paths.
+- The town's heavy resources start loading on other threads the moment the player commits, so the frozen part of the
+  build is shorter.
+- A "Short transitions" option in Options. It skips the pull-up and the dive; the clouds stay only while loading
+  (no minimum).
+- A click skips ahead:
+  - during the pull-up, it jumps to the clouds;
+  - during the dive, it lands at once;
+  - the clouds still wait for the town.
+
+## Non-goals
+
+- `_continue_night()` (BEGIN between acts) keeps its black fade: the same town carries on, nothing loads.
+- Results, interlude and pause keep what they do.
+- No reverse transition (leaving a night) in this pass. It is noted for later.
+- No change to the simulation, the mission intro, camera rules, references or gates.
+- No PixelLab art, and no painted art in the game from Codex: clouds and the vortex are procedural, drawn in code.
+
+## Anti-goals (a failure even if it works)
+
+- The transition changes a mission's outcome, seed or timing. References must not move.
+- A black or green flash between beats.
+- The night's clock, the crowd or the intro running under the clouds. The mission stays frozen until the split.
+- A cloud screen that never leaves because a signal was missed. The ready check must be robust, with a hard fallback.
+- Licensed-library sounds (Sonniss etc.) in the public repo.
+
+## Constraints
+
+- Godot 4.7.2, GDScript.
+- The world draws in `WorldView`'s SubViewport, shown by a `TextureRect` (`display`) at the root origin. The UI is in the
+  root. `Fader` is a `CanvasLayer` at layer 100.
+- `Mission` emits `prewarmed` after `FxParts.prewarm` (about 81 frames). `Game` already awaits it, plus 2 frames, before
+  the fade-in.
+- The camera API is `CameraShake.zoom_to()`; nothing writes `zoom` directly (a lint test enforces this). This design does
+  not touch the camera.
+- Headless runs (suite, refs, gates) never show the transition: the node does nothing when
+  `DisplayServer.get_name() == "headless"`. The old Fader path is kept as the headless and fallback path.
+- FLOW (windowed) goes through the real transition. It must still pass alone on a quiet machine.
+- Settings live in `user://kak_settings.cfg` (`Settings`). Scripted windowed runs use `user://test_*` files only.
+
+## Approaches considered
+
+1. **Overlay node plus fake dive by scaling the world's display (chosen).** A `DescendTransition` CanvasLayer above
+   everything draws the vortex (a shader on a screenshot of the current screen), the clouds and the title. The dive
+   scales the `WorldView.display` rect from about 0.55 to 1.0 about the screen centre, while cloud masses rush outward
+   and speed lines streak. A dark sky backdrop sits behind the shrunk display.
+   - Pro: render-only. The camera, intro and sim are untouched, so references cannot move.
+   - Con: the town is briefly drawn below 1:1, so pixels are uneven for about 1 s. This is acceptable in motion.
+2. **Real camera dive.** Zoom the battlefield camera from the player's zoom-out limit to the intro zoom.
+   - Rejected. It fights the mission intro's own 2 s sweep (`INTRO_FROM_ZOOM`, `_tour`). Below the zoom limit, void can
+     show (`TownFloor.keep_in_view` only guarantees the player's range). It would touch `sim_zoom` and risk references.
+3. **Separate loading scene with a background-thread town build.** Build the whole Mission off the main thread.
+   - Rejected. Godot scene-tree work is not thread-safe, so it is a large refactor of `Town.build` and `Mission.start`.
+     Threaded resource loading (below) gets most of the gain for a fraction of the risk.
+
+## Design
+
+### `DescendTransition` (new, `src/game/ui/descend_transition.gd`)
+
+A CanvasLayer at layer 101 (above the Fader), process mode ALWAYS, and ignoring time scale. One per Game, made next to
+the Fader.
+
+API (awaitable):
+
+- `pull_up(info: Dictionary, short := false) -> void`
+  - Captures the current root viewport image into an `ImageTexture`.
+  - Plays the vortex over it (skipped when `short`).
+  - Ends with the cloud sky fully covering the screen.
+  - `info`: `{title: String, line: String, look: int}`. `line` is e.g. "Night · Tier 2" or "Day · Tier 1 · <god name>".
+    `look` is `Town.Look`.
+- `set_ready() -> void`: the town is built, prewarmed and drawn twice. The clouds may now leave once the minimum
+  (1.0 s, or 0 when short) has passed.
+- `dive(display: Control, short := false) -> void`
+  - Awaits ready and the minimum.
+  - Plays the split and the dive (skipped when `short`, then it is a 0.2 s cloud fade).
+  - Restores `display` exactly: scale 1, `pivot_offset` and position as found.
+  - Hides itself.
+- `skip()`, also on any mouse click or key press while visible:
+  - during the pull-up, jumps to the full sky;
+  - during the dive, jumps to the end.
+- `phase() -> int`: IDLE, PULL, SKY, DIVE.
+- Fallback: if `set_ready()` has not come 20 s after `pull_up` ended, the transition calls `push_warning` and
+  `set_ready()` itself, so the screen never sticks.
+
+Drawing (all procedural, at the 640x360 art grid, scaled up with nearest filtering for crisp pixels; follow how
+`UiScale` and the existing pixel UI draw):
+
+- **Vortex.** A canvas shader on the captured screen texture.
+  - It swirls (angle grows toward the centre, over time) and pinches the image into the centre.
+  - A dark core grows, with a thin violet-and-gold ring at its edge.
+  - Spiral light streaks, violet `#8a5cff` and gold `#ffd27a`.
+  - A small gold spark (the god's light) rises from the lower centre into the core.
+  - It ends fully dark, then the sky fades up from the core outward over the last 0.2 s.
+  - Quantize the shader output to the art grid so it stays pixel-art.
+- **Clouds.**
+  - Three layers of cloud masses, built from overlapping filled circles and ellipses snapped to the art grid.
+    - Each has a lit top, a mid tone and a shadow underside.
+    - Each layer drifts slowly sideways at its own speed (parallax). Far is small and slow, near is big and fast.
+  - Sky gradient behind, with a few stars at night.
+  - Palettes:
+    - NIGHT: tops `#a9b4cc`, mid `#56607a`, shadows `#2a3150`, sky `#141a33` to `#232c4f`.
+    - DAY: tops `#fff1d6`, mid `#e8b98a`, shadows `#9a6a5a`, sky `#5d7fb8` to `#e9c7a0`.
+  - Deterministic layout from a fixed seed, so captures are stable.
+- **Title plate.**
+  - Mission name in the game's existing pixel title font, cream on a dark plate.
+  - The `line` under it, smaller.
+  - Three slow-pulsing amber dots under that while not ready. When ready they stop and the clouds leave.
+- **Split + dive.**
+  - Cloud masses are pushed outward from the screen centre, accelerating, and grow, as if rushing past.
+  - A widening clear ellipse opens from the centre.
+  - Short additive speed lines radiate.
+  - Meanwhile `display.scale` eases 0.55 to 1.0 about the screen centre (ease-in-out cubic).
+  - A sky-coloured backdrop (layer -1, under the world) fills what the shrunk display does not cover, so no green.
+
+### Game wiring (`src/game/game.gd`)
+
+`_faded_into_mission()` becomes:
+
+1. Start a threaded prewarm of the mission's heavy resources: `MissionPrewarm.start()`, modelled on `ChamberPrewarm`.
+   Its paths: `MISSION_SCENE`, the sprite art, decor and people textures that `Town.build` and `Crowd` load, and
+   `PrepareScreen` is not needed. Headless is a no-op.
+2. `await _transition.pull_up(info, short)`. `info` comes from the def `go_to(MISSION)` is about to use:
+   - mission name, tier, look (`GodNight.look_for` in the god flow, else the mission's look);
+   - the god's name in the god flow.
+3. Music as today: mood cleared, `battle`, the start sting. These play behind the clouds.
+4. `go_to(Screen.MISSION)`. This is the synchronous build, a frozen cloud frame for its length.
+5. Freeze the new mission at once: `set_frozen(true)`. Await `prewarmed` and two frames, then `_transition.set_ready()`.
+6. `_mission.set_frozen(false)` as the split begins, so the intro plays under the dive.
+   `await _transition.dive(world display, short)`.
+7. Queued MANIFEST or Restart handling stays as it is (`_mission_queued`).
+
+Headless, or when the transition is unavailable, keeps the old Fader path unchanged.
+
+Every `go_to(Screen.MISSION)` reached without a Fader (`_play_start`, Remembrance, the `--show` and test setups,
+`_flow_tour`) gets the sky backdrop shown before the build, instead of bare green. The cheap fix is to set the default
+clear colour to the night sky colour `#141a33` during a build. `Mission._ready` sets `CLEAR` (green) again later, which
+is fine once the town draws over it. This is the "never green" rule for paths outside the transition.
+
+### Setting
+
+- `Settings.short_transitions: bool` (default false), saved under `[view]`.
+- `OptionsPanel` gets its first toggle row, "Short transitions", drawn in the panel's style: a box that is ticked or not,
+  toggled by a click or Enter.
+
+### Sound
+
+Optional in this pass. Only sounds already in the repo's SFX catalog, or new sfxr-made sounds (the repo's own sfxr
+pipeline), may be used: a low rising hum on the pull-up, soft wind in the clouds, a whoosh on the split. No licensed
+library sounds.
+
+### Dev tools
+
+- `--transition-preview[=night|day]` on `game.tscn`: plays the transition alone over a stand-in screen and a stand-in
+  town capture. It loops, for looking at it.
+- `--capture-descend`: writes PNG frames at fixed fps to `res://captures/descend/` (pull, sky, dive). These are the
+  review captures and the user's proof.
+- A launcher: `Desktop\KAK Test Builds\Play - Descend transition.bat` (the user's rule: every test request comes with a
+  .bat). It runs the game normally from the branch's worktree.
+
+## Testing
+
+- Headless unit suite `test_descend_transition`, registered in `tests/run_all.gd`:
+  - The phase machine with a fake clock: pull, then sky, then dive, then idle.
+  - The 1.0 s minimum and the short mode's 0.
+  - `skip()` in each phase.
+  - The 20 s fallback.
+  - `dive()` restores the display's scale, pivot and position exactly.
+  - It does nothing headless when not forced.
+  - The info line text for NIGHT, DAY and God Night.
+- `test_settings` (or the existing settings test): `short_transitions` round-trips through the cfg.
+- Existing suites that cover `game.gd` flow and options must stay green.
+- FLOW alone (heavy, exclusive, seat) on a quiet machine before landing.
+- References: none should move. Land with `--refs` on the touched area only if anything in `mission.gd` changes. The
+  design touches no mission sim, so the expected answer is none.
+
+## Left to the builder
+
+- Exact easing curves, cloud blob counts and sizes, and the streak count. Match the concepts' mood.
+- Which textures `MissionPrewarm` lists. Measure the frozen build time before and after with
+  `Time.get_ticks_msec()` around `go_to(MISSION)`, and report both numbers.
+- Where `--transition-preview` hooks into `game.gd`'s existing `--show` handling.

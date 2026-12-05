@@ -5,9 +5,11 @@ extends RefCounted
 
 const STEPS := {
 	"feud": [
-		{"t": "Kill, lure or scare before dawn", "c": "n"},
+		{"t": "Kill or scare one of a patrol", "c": "n"},
+		{"t": "Hold the captains from the Hall", "ph": ["one"], "c": "n"},
 	],
 }
 const LINES := {
-	"feud": "Kill, lure or scare before dawn.",
+	"feud": "Kill, scare or lead one of a patrol: the other side is blamed. Then burn or strike: a new sign. Hold the captains (gold).",
+	"feud.one": "One street brawls. Kill, scare or lead the next patrol, then burn or strike there. Hold the captains (gold).",
 }

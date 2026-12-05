@@ -116,6 +116,16 @@ func expect(id: String, at: float) -> void:
 			return
 
 
+## The event `id`, still to come, is put back to `at` (the timeline's own seconds, as elapsed() reads them) if that is later than it was: a
+## deadline a director holds off while a condition stands (the Feud's Concord waits for its captains). Both its time and its strip time move.
+func postpone(id: String, at: float) -> void:
+	for e in _events:
+		if String(e.id) == id and not bool(e.done):
+			e.at = maxf(float(e.at), at)
+			e.shown = maxf(float(e.shown), at)
+			return
+
+
 ## Does the event still apply (no guard, or the guard says so)?
 func _applies(e: Dictionary) -> bool:
 	var when := e.when as Callable

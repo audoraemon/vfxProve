@@ -57,6 +57,13 @@ var forced_trait_wishes := {}
 ## stopped.
 var _order: Array[WishDef] = []
 var _rng: RandomNumberGenerator
+## The Tier 1 night's wishes a test or `--wishes=` forces (Wish Rework WR-4): heard in place of MissionWishes.pick(), whatever the mission.
+var forced_mission_wishes: Array[WishDef] = []
+## The mission candidates not yet heard, in the pick's order: the fallbacks (spec §5.2).
+var _mission_rest: Array[WishDef] = []
+## attach() has bound the mission wishes: once a night.
+var _bound := false
+var _town: Town
 
 
 ## The seed a board night's wishes are drawn from (spec §5.1): the nights played and the mission, so a restart -- or a night
@@ -97,6 +104,7 @@ func holds(m: MissionDef) -> bool:
 ## escorts, attendants, a mayor, the Faithful -- is a wisher or a wish target. Safe to call again: the wishes are heard once. Its buildings too (v0.11 M2: Wish.places()), so no granary or debtor's house is a wish's.
 func reserve(rules: Rules, director: MissionDirector) -> void:
 	_crowd = rules.crowd()
+	_town = rules.town()
 	if not _heard:
 		_heard = true
 		if director != null:
@@ -156,6 +164,9 @@ func attach(rules: Rules, director: MissionDirector) -> void:
 	rules.descent = self
 	if not rules.cast_made.is_connected(_on_cast):
 		rules.cast_made.connect(_on_cast)
+	if not _bound and director != null:
+		_bound = true
+		_bind_mission(director)  # the director is set up: its people and places are known (spec §5.2, step 2)
 	if tier >= TierBook.GAZE_TIER and director != null and (director.gaze == null or director.gaze == gaze):
 		if gaze == null:
 			gaze = TierGaze.new()
@@ -178,14 +189,121 @@ func hear(crowd: Crowd, town: Town, powers := PackedStringArray()) -> void:
 	_rng = RandomNumberGenerator.new()
 	_rng.seed = wish_seed
 	notes = PackedStringArray()
+	if _mission_night():
+		_hear_mission(crowd, town, powers)
+		return
 	var skip := PackedStringArray()
 	for d in first_picks():
 		skip.append_array(d.shadows)
-	_order = WishBook.shuffled(WishBook.pool_for(tier), _rng)
+	_order = WishBook.shuffled(WishBook.pool_for(tier, def.id), _rng)
 	# The traits' wishes take their places in hear_traits(): the ordinary ones are the rest, and a first pick's twin is left for later.
 	wishes = WishBook.take(_order, maxi(TierBook.wishes(tier) - traits.size(), 0), def.mission_tags, crowd, town, _rng, powers, [], skip)
 	for w in wishes:
 		_adopt(w)
+
+
+## A Tier 1 night that hears its family's own wishes (spec §5.1): a forced list, or a mission whose five are switched on. Every other
+## Tier 1 night -- the Hunt's -- hears the pool as ever (WR-Q1).
+func _mission_night() -> bool:
+	return tier == 1 and def != null and (not forced_mission_wishes.is_empty() or MissionWishes.has(def.id))
+
+
+## The mission wishes (spec §5.2, step 1): each def's choose() finds its wisher and what it owns; one the town cannot give is replaced by
+## the next compatible candidate, and the plate says so. The director's people are bound later, in attach().
+func _hear_mission(crowd: Crowd, town: Town, powers: PackedStringArray) -> void:
+	_order = []
+	var picks: Array[WishDef] = forced_mission_wishes.duplicate()
+	if picks.is_empty():
+		picks = MissionWishes.pick(def.id, wish_seed, powers)
+	_mission_rest = MissionWishes.ranked(def.id, wish_seed, powers).filter(func(d: WishDef) -> bool: return not picks.has(d))
+	var taken: Array = []
+	wishes = []
+	for first in picks:
+		var heard := _try_def(first, crowd, town, taken)
+		if heard == null:
+			notes.append(FALLBACK_NOTE % _absent(first))
+			heard = _next_mission_wish(crowd, town, taken, [])
+		if heard != null:
+			wishes.append(heard)
+
+
+## `d` made, given its people (choose()) and heard; null when the town cannot give them.
+func _try_def(d: WishDef, crowd: Crowd, town: Town, taken: Array) -> Wish:
+	var w := d.instance()
+	if not w.choose(crowd, town, _rng, taken):
+		return null
+	_adopt(w)
+	return w
+
+
+## The next candidate down `_mission_rest` that is compatible with every wish heard (but those in `besides`) and whose choose() finds its
+## people; each one tried leaves the list. Null when none is left.
+func _next_mission_wish(crowd: Crowd, town: Town, taken: Array, besides: Array) -> Wish:
+	while not _mission_rest.is_empty():
+		var d: WishDef = _mission_rest.pop_front()
+		var fits := true
+		for w in wishes:
+			fits = fits and (besides.has(w) or MissionWishes.compatible(w.def, d))
+		if not fits:
+			continue
+		var heard := _try_def(d, crowd, town, taken)
+		if heard != null:
+			return heard
+	return null
+
+
+## The plate's words for a wish the town could not give (the def's `absent`, else its name).
+static func _absent(d: WishDef) -> String:
+	return d.absent if d.absent != "" else d.label()
+
+
+## Binds every mission wish to the director (spec §5.2, step 2; attach(), once, after the director's setup()). A wish the town cannot give
+## is dropped for the next compatible candidate, whose wisher is a lay person the director has neither reserved nor appointed, and the
+## plate says so. Nothing here moves, holds or reserves one of the director's people.
+func _bind_mission(director: MissionDirector) -> void:
+	var i := 0
+	while i < wishes.size():
+		var w := wishes[i] as MissionWish
+		if w == null or w.bound:
+			i += 1
+			continue
+		if w.bind(director):
+			w.bound = true
+			i += 1
+			continue
+		w.release()
+		notes.append(FALLBACK_NOTE % _absent(w.def))
+		var repl := _bind_replacement(w, director)
+		if repl == null:
+			wishes.remove_at(i)
+		else:
+			wishes[i] = repl
+			i += 1
+	for w in wishes:  # a replacement's wisher is set aside as the others' were; no building is (route_points() would move)
+		for p in w.people():
+			if not director.reserved.has(p):
+				director.reserved.append(p)
+
+
+## The next candidate compatible with the wishes besides `gone`, whose people are lay and none the director's, and whose bind() holds; null
+## when none is.
+func _bind_replacement(gone: Wish, director: MissionDirector) -> Wish:
+	while true:
+		var taken := taken_for(null)
+		taken.append_array(director.reserved)
+		taken.append_array(director.appointed())
+		taken.append_array(director.reserved_places)
+		var w := _next_mission_wish(_crowd, _town, taken, [gone])
+		if w == null:
+			return null
+		var mw := w as MissionWish
+		if mw == null:
+			return w
+		if mw.bind(director):
+			mw.bound = true
+			return w
+		w.release()
+	return null
 
 
 ## A wish just heard: its reward at the night's multiplier, and its source id.
@@ -216,7 +334,7 @@ func hear_traits(crowd: Crowd, town: Town, powers := PackedStringArray()) -> voi
 	if _rng == null:
 		_rng = RandomNumberGenerator.new()
 		_rng.seed = wish_seed
-		_order = WishBook.shuffled(WishBook.pool_for(tier), _rng)
+		_order = WishBook.shuffled(WishBook.pool_for(tier, def.id), _rng)
 	var ordinary := PackedStringArray()
 	for w in wishes:
 		ordinary.append(w.def.id)

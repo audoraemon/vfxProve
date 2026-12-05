@@ -11,13 +11,13 @@ const Wishes := preload("res://tests/test_wishes.gd")
 ## A keep wish for the tests: held while `safe`, failed the moment it is not.
 class KeepStub extends Wish:
 	var safe := true
-	var harmed := false
+	var hurt := false
 
 	func held() -> bool:
-		return safe and not harmed
+		return safe and not hurt
 
 	func _act(_rules: Rules) -> Status:
-		return Status.FAILED if harmed else Status.PENDING
+		return Status.FAILED if hurt else Status.PENDING
 
 
 static func run(t) -> void:

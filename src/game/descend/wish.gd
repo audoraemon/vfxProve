@@ -172,6 +172,14 @@ func release() -> void:
 	pass
 
 
+## `s` is harmed (spec §7.2): down, below full hit points, burning (ScaffoldWish's test), or in `blighted` (the structures the caller saw
+## Blight land on; EnvironmentField.structure_blighted). A freed building counts as harmed.
+static func harmed(_env: EnvironmentField, crowd: Crowd, s: Structure, blighted: Dictionary) -> bool:
+	if not is_instance_valid(s) or s.destroyed or s.hp < s.max_hp or blighted.has(s):
+		return true
+	return crowd != null and crowd.fires != null and crowd.fires.is_burning(s)
+
+
 ## A lay citizen at random for a wisher or a target, added to `taken`; null when there is none.
 static func pick_lay(crowd: Crowd, rng: RandomNumberGenerator, taken: Array) -> Person:
 	var pool := lay(crowd, taken)

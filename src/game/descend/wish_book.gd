@@ -45,8 +45,10 @@ static func pool() -> Array[WishDef]:
 
 ## The wishes a night of `tier` may hear (v0.11 M3, controller ruling 3): the pool's, in its order, but those whose min_tier is
 ## higher. Left out before the draw shuffles, so a Tier 1 night shuffles exactly M2's ten and hears what it always heard.
-static func pool_for(tier: int) -> Array[WishDef]:
+static func pool_for(tier: int, mission_id := "") -> Array[WishDef]:
 	var out: Array[WishDef] = []
+	if tier == 1 and MissionWishes.has(mission_id):
+		return out  # a Tier 1 family's night hears its own wishes (MissionWishes) and none of these (Wish Rework spec §5.1, WR-Q1)
 	for d in pool():
 		if d.min_tier <= tier:
 			out.append(d)

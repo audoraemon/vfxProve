@@ -734,6 +734,16 @@ func _run() -> void:
 			quit(1)
 			return
 		mission.traits_mode = traits_arg
+	var wishes_arg := Battlefield.arg_value(args, "--wishes")
+	if wishes_arg != "":
+		# Wish Rework WR-4: force the Tier 1 night's wishes (MissionWishes.find()); only a board night hears any.
+		for id in wishes_arg.split(",", false):
+			var forced := MissionWishes.find(id)
+			if forced == null or not "--board" in args:
+				print("BEHAVIOUR refused --wishes=%s (%s)" % [wishes_arg, "unknown wish %s" % id if forced == null else "needs --board"])
+				quit(1)
+				return
+			mission.forced_mission_wishes.append(forced)
 	mission.start(powers, int(seed_arg) if seed_arg != "" else SEED)
 	if mission.refused != "":
 		# v0.12 C6: a mission the town cannot host is not run; gate.sh reads this line as a FAIL.
@@ -923,7 +933,8 @@ func _god_hunt(scenario: String, type: String, case_arg: String) -> void:
 ## across acts would hold a freed director. `memo` is the policy's own notes and lives the whole run.
 func _route_ctx(memo: Dictionary) -> Dictionary:
 	var rules: Rules = mission._rules
-	return {"rules": rules, "slots": _slots(rules), "d": rules.director, "crowd": mission._crowd, "memo": memo, "mission": mission}
+	return {"rules": rules, "slots": _slots(rules), "d": rules.director, "crowd": mission._crowd, "memo": memo, "mission": mission,
+		"wish_route": "--wish-route" in OS.get_cmdline_user_args()}  # (WR-4) the scripted players pursue ctx.mission.descent().wishes
 
 
 func _calm(seconds: float, shots: bool) -> void:
@@ -2288,6 +2299,35 @@ func _outcome(rules: Rules) -> String:
 	return "won=%s reason=%s time=%.1f" % [res.won, res.reason, float(res.time)]
 
 
+## `--ascend-after=<s>` (WR-4): seconds the scripted player keeps playing after the main win, while a deed wish is open, before the god
+## ascends; 0 without the flag.
+func _ascend_after() -> float:
+	var v := Battlefield.arg_value(OS.get_cmdline_user_args(), "--ascend-after")
+	return float(v) if v != "" else 0.0
+
+
+## A deed wish is still open (a keep wish waits for the ascent, so it never keeps the night going).
+func _deed_open() -> bool:
+	var night := mission.descent()
+	if night == null:
+		return false
+	for w in night.wishes:
+		if w.status == Objective.Status.PENDING and not w.def.keep:
+			return true
+	return false
+
+
+## ` wishes=<id>:<state>,...` for `--wishes=` (WR-4: the states after the ascent), else "": nothing else in the output changes.
+func _wishes_tail() -> String:
+	if Battlefield.arg_value(OS.get_cmdline_user_args(), "--wishes") == "" or mission.descent() == null:
+		return ""
+	var out := PackedStringArray()
+	for w in mission.descent().wishes:
+		var state := Wish.state_name(w.status, w.def.keep and w.held())
+		out.append("%s:%s" % [w.def.id, "unanswered" if state == "open" else state])
+	return " wishes=" + ",".join(out)
+
+
 ## The board's night (v0.11 M2, --board): its tier and the wishes heard, printed before the scripted player starts.
 func _board_line() -> void:
 	var night := mission.descent()
@@ -2796,10 +2836,14 @@ func _scripted(label: String, which: String, act: Callable, state: Callable) -> 
 	var frames := 0
 	var report_at := 10.0
 	var acts := {"last": 0.0, "longest": 0.0}
-	while not rules.finished and not rules.main_done and frames < max_frames:
+	var after := _ascend_after()
+	var won_at := -1.0
+	while not rules.finished and frames < max_frames and (not rules.main_done or (after > 0.0 and won_at >= 0.0 and t - won_at < after and _deed_open())):
 		await process_frame
 		frames += 1
 		t += mission.get_process_delta_time()
+		if rules.main_done and won_at < 0.0:
+			won_at = t  # (WR-4, --ascend-after) the policy plays on for the wishes' sake
 		if t >= report_at:
 			report_at += 10.0
 			print("BEHAVIOUR %s t=%d %s" % [label, roundi(t), String(state.call())])
@@ -2812,7 +2856,9 @@ func _scripted(label: String, which: String, act: Callable, state: Callable) -> 
 			print("BEHAVIOUR %s t=%.1f %s" % [label, t, did])
 			GOD_T1.note_cast(acts, t, did)  # (god T1R, D38) a filler ("fill: ...") is printed but does not end an idle stretch
 	acts.longest = maxf(float(acts.longest), t - float(acts.last))
-	print("BEHAVIOUR %s result %s %s idle=%.0f" % [label, _outcome(rules), String(state.call()), float(acts.longest)])
+	if after > 0.0 and rules.main_done and not rules.finished:
+		mission.ascend()  # (WR-4) the god ascends: Mission._on_over() closes the Descent, so held keep wishes are granted
+	print("BEHAVIOUR %s result %s %s idle=%.0f%s" % [label, _outcome(rules), String(state.call()), float(acts.longest), _wishes_tail()])
 
 
 ## The Heart of Faith (v0.11 M6), with mission spec §3's policy (_heart_act()), through _scripted().

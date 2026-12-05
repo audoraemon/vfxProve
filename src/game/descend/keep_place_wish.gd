@@ -1,0 +1,116 @@
+class_name KeepPlaceWish
+extends MissionWish
+## A keep wish on one building (spec §6.2, §7.2): it is never harmed -- no blow, no fire, no rot (Wish.harmed()) -- through the ascent.
+## It is held while the building stands whole and fails the first moment it is harmed; Descent.close() grants it on the ascent.
+## params: "place" -- "temple", "poor_house", "granary", "shelter" or "shrine" (bind() resolves it, spec §8 and §11) -- and "label", its tag's
+## words. The shrine also fails when a report starts (the director's report_started(), the Hidden Faith's rule).
+
+## How far from a granary's door the poor house may stand (spec §11.3).
+const POOR_R := 6.0
+
+var target: Structure
+var _harmed := false
+
+
+## The building `place` names, from the director and the town; null when the town cannot give it. The director's own accessors are read
+## when it has them (granaries(), hide_spot(), shrine(): the missions' tasks add them); nothing is changed.
+func resolve(director: MissionDirector, place: String) -> Structure:
+	match place:
+		"temple":
+			for s: Structure in _town._built:
+				if is_instance_valid(s) and not s.destroyed and s.role == &"temple":
+					return s
+		"granary":
+			var pool := _granaries(director)
+			if not pool.is_empty():
+				return pool[rng.randi_range(0, pool.size() - 1)]
+		"poor_house":
+			var order := _granaries(director)
+			var start := rng.randi_range(0, order.size() - 1) if not order.is_empty() else 0
+			for k in order.size():  # a granary with no dwelling near its door is skipped
+				var g := order[(start + k) % order.size()]
+				var best := _dwelling_near(director, door_of(g), POOR_R)
+				if best != null:
+					return best
+		"shelter":
+			if director.has_method("hide_spot"):
+				var at: Vector2 = director.call("hide_spot")
+				return _dwelling_near(director, at, INF)
+		"shrine":
+			if director.has_method("shrine"):
+				var s := director.call("shrine") as Structure
+				if is_instance_valid(s) and not s.destroyed:
+					return s
+	return null
+
+
+func bind(director: MissionDirector) -> bool:
+	target = resolve(director, String(def.params.get("place", "")))
+	if target == null:
+		return false
+	_listen_blight()
+	_director = director
+	return true
+
+
+var _director: MissionDirector
+
+
+## A structure's front door, off its +y face (as MissionDirector._front_of()).
+static func door_of(s: Structure) -> Vector2:
+	return s.center() + Vector2(0.0, s.footprint.size.y * 0.5 + 0.5)
+
+
+func _granaries(director: MissionDirector) -> Array[Structure]:
+	var out: Array[Structure] = []
+	if director.has_method("granaries"):
+		for s: Structure in director.call("granaries"):
+			if is_instance_valid(s) and not s.destroyed:
+				out.append(s)
+	return out
+
+
+## The standing dwelling nearest `at` within `reach` that no other wish or the director set aside; null for none.
+func _dwelling_near(director: MissionDirector, at: Vector2, reach: float) -> Structure:
+	var best: Structure = null
+	for s: Structure in _town._built:
+		if not is_instance_valid(s) or s.destroyed or not RuinWish.fits(s, "house") or director.reserved_places.has(s):
+			continue
+		var d := s.center().distance_to(at)
+		if d <= reach and (best == null or d < best.center().distance_to(at)):
+			best = s
+	return best
+
+
+## Harmed, latched: a repaired or cooled building does not restore a failed wish.
+func _check_harm() -> bool:
+	if _harmed:
+		return true
+	if target != null and Wish.harmed(null, _crowd, target, _blighted):
+		_harmed = true
+	elif _director != null and String(def.params.get("place", "")) == "shrine" and _director.has_method("report_started") \
+			and bool(_director.call("report_started")):
+		_harmed = true
+	return _harmed
+
+
+func held() -> bool:
+	return target != null and not _check_harm()
+
+
+func places() -> Array[Structure]:
+	var out := super()
+	if is_instance_valid(target):
+		out.append(target)
+	return out
+
+
+func _act(_rules: Rules) -> Status:
+	return Status.FAILED if target != null and _check_harm() else Status.PENDING
+
+
+func _target_tags() -> Array[MapTag]:
+	var out: Array[MapTag] = []
+	if is_instance_valid(target) and not target.destroyed:
+		out.append(MapTag.place(target.center(), COLOR, String(def.params.get("label", "")), target.height, true))
+	return out

@@ -1,0 +1,67 @@
+class_name AtWinWish
+extends MissionWish
+## An at-win deed (spec §6.2): judged once, when the main objective is won (Rules.main_won) -- granted if its condition holds then, else
+## failed -- and failed at once when the condition breaks first, where a break is final (a toll, a seen mark). params: "rule":
+## "no_toll" (the Lantern's bell never tolled), "unseen" (the alarm never reached Local Emergency: UnseenObjective's own test) or
+## "no_pursuer" (no one hunts the charge as he leaves: the director's pursuing() and seized(), added with the Lost Lamb's task).
+
+var _rules: Rules
+var _decided := false
+var _ok := false
+var _broken := false
+
+
+## One rule's test: true when the condition is broken at this moment.
+static func broken(rule: String, rules: Rules) -> bool:
+	match rule:
+		"no_toll":
+			return rules.lantern != null and rules.lantern.tolled  # a night with no Lantern never tolls
+		"unseen":
+			return UnseenObjective.is_lost(rules)
+		"no_pursuer":
+			var d := rules.director
+			if d == null:
+				return false
+			return (d.has_method("pursuing") and bool(d.call("pursuing"))) or (d.has_method("seized") and bool(d.call("seized")))
+	return false
+
+
+## Rules whose break can be seen before the win, and is final: a toll rings once, the alarm only rises. A pursuit comes and goes: it is
+## judged at the win alone.
+static func final_break(rule: String) -> bool:
+	return rule == "no_toll" or rule == "unseen"
+
+
+func step(rules: Rules, _delta: float) -> void:
+	if _decided or status != Status.PENDING:
+		return
+	if _rules == null:
+		_rules = rules
+		if not rules.main_won.is_connected(_on_main_won):
+			rules.main_won.connect(_on_main_won)
+	var rule := String(def.params.get("rule", ""))
+	if final_break(rule) and broken(rule, rules):
+		_decided = true
+		_broken = true
+	elif rules.main_done:
+		_on_main_won()  # the win came without the signal being heard: judge it now
+
+
+func _on_main_won() -> void:
+	if _decided or _rules == null:
+		return
+	_decided = true
+	_ok = not broken(String(def.params.get("rule", "")), _rules)
+	_broken = not _ok
+
+
+func _act(_rules_now: Rules) -> Status:
+	if not _decided:
+		return Status.PENDING
+	return Status.DONE if _ok and not _broken else Status.FAILED
+
+
+func release() -> void:
+	if _rules != null and is_instance_valid(_rules) and _rules.main_won.is_connected(_on_main_won):
+		_rules.main_won.disconnect(_on_main_won)
+	super()

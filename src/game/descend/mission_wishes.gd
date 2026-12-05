@@ -9,7 +9,7 @@ const MISSION_SALT := 0x7A31
 ## The Tier 1 families: mission ids.
 const FAMILIES := ["warning", "tax_collector", "spoiled_harvest", "lost_lamb", "first_prayers"]
 ## Each family's five are live (hear on a Tier 1 night): switched on by the mission's own task, never before.
-const ENABLED := {"warning": false, "tax_collector": true, "spoiled_harvest": false, "lost_lamb": true, "first_prayers": true}
+const ENABLED := {"warning": false, "tax_collector": true, "spoiled_harvest": true, "lost_lamb": true, "first_prayers": true}
 
 ## A test's own candidates, mission id -> Array[WishDef] (register_for_test()); a mission in it is live whatever ENABLED says.
 static var _test := {}
@@ -27,7 +27,7 @@ static func pool(mission_id: String) -> Array[WishDef]:
 		"tax_collector":
 			out.append_array(_tribute())
 		"spoiled_harvest":
-			pass
+			out.assign(_harvest())
 		"lost_lamb":
 			out = _lamb()
 		"first_prayers":
@@ -217,4 +217,47 @@ static func _lamb_routes(sets: Array) -> Array[PackedStringArray]:
 	var out: Array[PackedStringArray] = []
 	for s: Array in sets:
 		out.append(PackedStringArray(s))
+	return out
+
+
+# --- spoiled_harvest ---------------------------------------------------------------------------------------------------------------------
+
+static var _harvest_defs: Array[WishDef] = []
+
+## The Broken Harvest's five (spec §8.3), in the GDD's order. `routes` empty until the proof (docs/KAK_Wish_Rework_Rulings.md) narrows them.
+static func _harvest() -> Array[WishDef]:
+	if not _harvest_defs.is_empty():
+		return _harvest_defs  # built once: the pick, the fallbacks and the Descent compare defs by identity
+	var bread := WishDef.make("bread_for_the_poor", "Keep the poor house by the granary whole", &"salvation", 10, KeepPlaceWish,
+		{"place": "poor_house", "label": "POOR HOUSE"}).with_how("Spoil the grain, but leave the POOR HOUSE by the granary whole")
+	bread.keep = true
+	bread.title = "Bread for the Poor"
+	bread.absent = "no poor house stands by a granary"
+	var miller := WishDef.make("rival_miller", "Be rid of the rival miller", &"ambition", 15, RivalWish,
+		{"from": "miller", "label": "MILLER", "edge": true, "mill_label": "RIVAL MILL"}).with_how("Strike, burn or rot the RIVAL MILL, or be rid of its MILLER")
+	miller.title = "The Rival Miller"
+	miller.absent = "no rival mill or miller in town"
+	var farmer := WishDef.make("farmers_prayer", "Let the farmer's granary stand", &"prosperity", 10, KeepPlaceWish,
+		{"place": "granary", "label": "FARMER'S GRANARY"}).with_how("Spoil the crown's grain, but leave the FARMER'S GRANARY standing, unburned and unrotted")
+	farmer.keep = true
+	farmer.title = "The Farmer's Prayer"
+	farmer.absent = "the farmer's granary is not there to keep"
+	var starve := WishDef.make("crown_shall_starve", "Let no load reach the Citadel", &"malice", 15, ReserveWish)\
+		.with_how("Let no load reach the Citadel all night")
+	starve.keep = true
+	starve.title = "The Crown Shall Starve"
+	starve.absent = "the crown's reserve is not there to starve"
+	starve.shadows = PackedStringArray(["unseen_famine"])
+	var famine := WishDef.make("unseen_famine", "Starve the crown unseen", &"malice", 15, AtWinWish, {"rule": "unseen"})\
+		.with_how("Spoil the reserve before the town rises in alarm")
+	famine.at_win = true
+	# Ruin's Smite is loud: the alarm reaches Local Emergency before the win (0/3, WR-7 gate); the other five prove 3/3
+	famine.routes = [PackedStringArray(["doom", "blight"]), PackedStringArray(["skylift", "windfall"]), PackedStringArray(["noleave", "breath"]),
+		PackedStringArray(["deathmark", "raise"]), PackedStringArray(["whisper", "discord"])]
+	famine.title = "An Unseen Famine"
+	famine.shadows = PackedStringArray(["crown_shall_starve"])
+	_harvest_defs = [bread, miller, farmer, starve, famine]
+	var out := _harvest_defs
+	for d in out:
+		d.mission_id = "spoiled_harvest"
 	return out

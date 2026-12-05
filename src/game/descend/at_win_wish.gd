@@ -69,7 +69,7 @@ func release() -> void:
 	super()
 
 
-## One plain reason line for a failed or unanswered wish (Wish Rework C15); "" while open and well.
+## One plain reason line for a failed or unanswered wish (Wish Rework C15); "" once granted.
 func why_not() -> String:
 	if status == Status.DONE:
 		return ""
@@ -79,5 +79,7 @@ func why_not() -> String:
 		"no_pursuer":
 			return "Someone was hunting him as he left" if status == Status.FAILED else "He did not get out"
 		"unseen":
+			if def.mission_id == "spoiled_harvest":
+				return "The town rose in alarm first" if status == Status.FAILED or _broken else "The reserve was not spoiled in time"
 			return "The town saw the god's hand" if status == Status.FAILED else "He did not get out"
 	return ""

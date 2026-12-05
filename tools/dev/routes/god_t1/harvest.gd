@@ -54,11 +54,15 @@ static func _cd(ctx: Dictionary, key: String) -> float:
 static func _order(d: HarvestDirector) -> Array[Structure]:
 	var out: Array[Structure] = []
 	for s in d.targets:
+		if _spare.has(s):
+			continue
 		if not d.razed(s) and is_instance_valid(s) and d.has_grain(s):
 			out.append(s)
 	out.sort_custom(func(a: Structure, b: Structure) -> bool: return int(d.loads[a]) < int(d.loads[b]))
 	var waiting: Array[Structure] = []
 	for s in d.targets:
+		if _spare.has(s):
+			continue
 		if not d.razed(s) and is_instance_valid(s) and not d.has_grain(s):
 			waiting.append(s)
 	waiting.sort_custom(func(a: Structure, b: Structure) -> bool: return d.grain_left(a) < d.grain_left(b))
@@ -119,6 +123,9 @@ static func _exit_spot(ctx: Dictionary, from: Vector2) -> Vector2:
 ## A's night with Smite for Doom: each granary's watchmen are smitten (one bolt each) when its grain is due within CLEAR_PRE, and the granary
 ## with its grain in and no watchman on guard is set alight. Smite is a loud power; the watchmen are 2.8 apart, so one bolt takes one.
 static func act_ruin(bc, ctx: Dictionary) -> String:
+	var wished := _wish_first(bc, ctx, "ruin")
+	if wished != "":
+		return wished
 	var d := ctx.d as HarvestDirector
 	var rules: Rules = ctx.rules
 	if d == null:
@@ -150,6 +157,9 @@ static func act_ruin(bc, ctx: Dictionary) -> String:
 ## he runs, drops the load, and the grain spoils. A body whose soul has gone before the carter came is followed by a mark on the next watchman.
 ## One granary at a time, the soonest to fall first.
 static func act_death(bc, ctx: Dictionary) -> String:
+	var wished := _wish_first(bc, ctx, "death")
+	if wished != "":
+		return wished
 	var d := ctx.d as HarvestDirector
 	var rules: Rules = ctx.rules
 	if d == null:
@@ -254,11 +264,19 @@ static func _marks_due(d: HarvestDirector, s: Structure) -> int:
 ## H3: Silent Doom the watchmen when the grain is due within CLEAR_PRE (the first at once if Blight will be ready), Blight the granary once its
 ## grain is in and none of them is on guard.
 static func act_veil(bc, ctx: Dictionary) -> String:
+	var wished := _wish_first(bc, ctx, "veil")
+	if wished != "":
+		return wished
 	var d := ctx.d as HarvestDirector
 	var rules: Rules = ctx.rules
 	if d == null:
 		return ""
 	var order := _order(d)
+	if d is HarvestBoardDirector and not _spare.is_empty() and _ready(bc, ctx, "blight"):  # (wish route) a granary is spared: Blight needs no clearing on the board (T1-R7), so rot every other one at once
+		for s in order:
+			if not (d as HarvestBoardDirector).ruined(s) and not d.razed(s):
+				rules.cast(int(ctx.slots.blight), s.center())
+				return "blight the %s granary at once (a granary is spared)" % _name(d, s)
 	for s in order:
 		if d.has_grain(s) and not d.guarding(s) and _ready(bc, ctx, "blight"):
 			rules.cast(int(ctx.slots.blight), s.center())
@@ -278,6 +296,9 @@ static func act_veil(bc, ctx: Dictionary) -> String:
 ## where he stands at his door) and sets him down out of the walls: his granary is spoiled at once. While the beam cools longer than a carter
 ## hauling a load needs to reach the Citadel, a Windfall of stone across his road (WALL_LEAD s ahead) makes him go round.
 static func act_passage(bc, ctx: Dictionary) -> String:
+	var wished := _wish_first(bc, ctx, "passage")
+	if wished != "":
+		return wished
 	var d := ctx.d as HarvestDirector
 	var rules: Rules = ctx.rules
 	if d == null:
@@ -323,6 +344,9 @@ static func _length_from(at: Vector2, road: PackedVector2Array) -> float:
 ## walking, a little way along his road (CELL_AHEAD, CELL_IN) so he is sealed in and walks into the cell's middle. The cell (15 s) outlasts his
 ## time; its cooldown (20 s) is back before the next carter is out. Breathing Is Prohibited is not needed: a dead carter spoils nothing (H5).
 static func act_decree(bc, ctx: Dictionary) -> String:
+	var wished := _wish_first(bc, ctx, "decree")
+	if wished != "":
+		return wished
 	var d := ctx.d as HarvestDirector
 	var rules: Rules = ctx.rules
 	if d == null:
@@ -347,6 +371,9 @@ static func act_decree(bc, ctx: Dictionary) -> String:
 ## H1: whisper the carter out of the nearest gate a step at a time (Mind Whisper's reach is 10, its cooldown 8; one still whispered hears the next),
 ## and Discord him when he is not under a whisper and Mind Whisper is cooling: a confused carter takes no load.
 static func act_dominion(bc, ctx: Dictionary) -> String:
+	var wished := _wish_first(bc, ctx, "dominion")
+	if wished != "":
+		return wished
 	var d := ctx.d as HarvestDirector
 	var rules: Rules = ctx.rules
 	if d == null:
@@ -417,3 +444,123 @@ static func _board_state(d: HarvestBoardDirector) -> String:
 		parts.append("%s%s:%d+%d+%d g%d" % [String(d.store_names[i]).substr(0, 2), mark, d.ledger.units(d.store_key(i)), d.ledger.units(d.sacks_key(i)),
 			d.ledger.carried_by(d.cart_key(i)), d.guards(s).size()])
 	return "%s secured=%d attainable=%d" % [" ".join(parts), d.ledger.secured, d.ledger.attainable()]
+
+
+# --- Wishes (Wish Rework WR-7): only with ctx.wish_route; without it nothing here changes a cast ---------------------------------------------
+
+## The granaries the god leaves alone this night (the farmer's granary; the granary the poor house stands by): _order() skips them.
+static var _spare: Array[Structure] = []
+
+
+## Sets _spare from the wishes heard and, once the main objective is won, pursues the miller. "" when there is nothing to do first.
+static func _wish_first(bc, ctx: Dictionary, type: String) -> String:
+	_spare = []
+	if not bool(ctx.get("wish_route", false)) or ctx.get("mission") == null:
+		return ""
+	var night: Descent = ctx.mission.descent()
+	var d := ctx.d as HarvestBoardDirector
+	if night == null or d == null:
+		return ""
+	var miller: RivalWish = null
+	var starve := false
+	for w in night.wishes:
+		if w.status != Objective.Status.PENDING:
+			continue
+		match w.def.id:
+			"farmers_prayer":
+				_spare.append((w as KeepPlaceWish).target)
+			"bread_for_the_poor":
+				var house := (w as KeepPlaceWish).target
+				var best: Structure = null
+				for g in d.targets:
+					if best == null or g.center().distance_to(house.center()) < best.center().distance_to(house.center()):
+						best = g
+				_spare.append(best)
+			"crown_shall_starve":
+				starve = true
+			"rival_miller":
+				miller = w as RivalWish
+	if starve and type in ["veil", "dominion"]:
+		var stopped := _starve(bc, ctx, type, d)
+		if stopped != "":
+			return stopped
+	if miller != null and d.ledger.won():
+		return _miller(bc, ctx, type, miller)
+	return ""
+
+
+## The rival mill or its miller, with this type's own two powers (the main objective is won and safe).
+static func _miller(bc, ctx: Dictionary, type: String, w: RivalWish) -> String:
+	var rules: Rules = ctx.rules
+	var m := w.target
+	var seen := HarvestDirector._alive(m) and not m.inside
+	var mill := w.mill
+	match type:
+		"ruin":
+			if seen and _ready(bc, ctx, "smite"):
+				rules.cast(int(ctx.slots.smite), m.ground_pos)
+				return "smite the miller"
+			if is_instance_valid(mill) and _ready(bc, ctx, "ember"):
+				rules.cast(int(ctx.slots.ember), mill.center())
+				return "ember the rival mill"
+		"death":
+			if seen and _ready(bc, ctx, "deathmark"):
+				rules.cast(int(ctx.slots.deathmark), m.ground_pos)
+				return "death mark the miller"
+		"veil":
+			if is_instance_valid(mill) and _ready(bc, ctx, "blight"):
+				rules.cast(int(ctx.slots.blight), mill.center())
+				return "blight the rival mill"
+			if seen and _ready(bc, ctx, "doom"):
+				rules.cast(int(ctx.slots.doom), m.ground_pos)
+				return "doom the miller"
+		"passage":
+			if seen and _ready(bc, ctx, "skylift"):
+				var from: Vector2 = _god().road_ahead(m, SkyliftFx.T_TAKE) if m.goal() != Vector2.INF else m.ground_pos
+				var to := _exit_spot(ctx, from)
+				if to != Vector2.INF:
+					rules.cast(int(ctx.slots.skylift), from, {"to": to})
+					return "skylift the miller out of the walls"
+		"decree":
+			if seen and _ready(bc, ctx, "breath"):
+				rules.cast(int(ctx.slots.breath), m.ground_pos)
+				return "breathing is prohibited round the miller: he runs"
+		"dominion":
+			if seen and _ready(bc, ctx, "whisper"):
+				var to := _whisper_to(ctx, m)
+				if to != Vector2.INF:
+					rules.cast(int(ctx.slots.whisper), m.ground_pos, {"target": m, "to": to})
+					return "whisper the miller toward the gate"
+			if seen and _ready(bc, ctx, "discord"):
+				rules.cast(int(ctx.slots.discord), m.ground_pos)
+				return "discord the miller"
+	return ""
+
+
+## The carter with a load on the road nearest the Citadel (any granary's, a spoiled one's too: a load he took is his), or null.
+static func _hauler(d: HarvestBoardDirector) -> Person:
+	var best: Person = null
+	for g in d.targets:
+		for c: Variant in d.carters.get(g, []):
+			if HarvestDirector._alive(c) and not (c as Person).inside and d._hauling.has((c as Person).get_instance_id()) \
+					and (best == null or (c as Person).ground_pos.distance_to(d.citadel_door) < best.ground_pos.distance_to(d.citadel_door)):
+				best = c as Person
+	return best
+
+
+## The Crown Shall Starve (no load may be secured): Veil's Silent Doom takes the carter nearest the Citadel with a load (his load is lost), and
+## Mind Whisper walks him out of the gate (out of the walls the load is lost with him) -- before the cooldown goes to the granaries.
+static func _starve(bc, ctx: Dictionary, type: String, d: HarvestBoardDirector) -> String:
+	var h := _hauler(d)
+	if h == null:
+		return ""
+	var rules: Rules = ctx.rules
+	if type == "veil" and _ready(bc, ctx, "doom"):
+		rules.cast(int(ctx.slots.doom), h.ground_pos)
+		return "doom the carter with a load on the road (nothing may be secured)"
+	if type == "dominion" and _ready(bc, ctx, "whisper") and not h.soldier and not h.shaken():
+		var to := _whisper_to(ctx, h)
+		if to != Vector2.INF:
+			rules.cast(int(ctx.slots.whisper), h.ground_pos, {"target": h, "to": to})
+			return "whisper the carter with a load toward the gate (nothing may be secured)"
+	return ""

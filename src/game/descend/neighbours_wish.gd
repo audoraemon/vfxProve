@@ -133,7 +133,8 @@ func people() -> Array[Person]:
 ## family is seen); if it leaves him unhurt -- his health no lower than it was at the cast once SETTLE seconds have passed -- he believes.
 func on_cast(_key: String, at: Vector2) -> void:
 	for p: Variant in neighbours:
-		if MissionDirector._alive(p) and not (p as Person).inside and not believing.has(p) and not _seen.has(p) \n				and (p as Person).ground_pos.distance_to(at) <= SEE:
+		if MissionDirector._alive(p) and not (p as Person).inside and not believing.has(p) and not _seen.has(p) \
+				and (p as Person).ground_pos.distance_to(at) <= SEE:
 			_seen[p] = [SETTLE, (p as Person).health]
 
 

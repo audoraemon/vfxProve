@@ -459,6 +459,10 @@ func _ready() -> void:
 	UiScale.install(get_tree())
 	RenderingServer.set_default_clear_color(CLEAR)
 	var args := OS.get_cmdline_user_args()
+	if DescendPreview.wanted(args):
+		# --transition-preview[=night|day] / --capture-descend: the descend transition alone, before any save or settings file is read.
+		add_child(DescendPreview.from_args(args))
+		return
 	dev = "--dev" in args
 	GodChamber.transitions = not ("--flow-test" in args or "--capture" in args or DisplayServer.get_name() == "headless")
 	ChamberLife.moving = GodChamber.transitions  # the room's life and sound (step 7) are off where its zoom is

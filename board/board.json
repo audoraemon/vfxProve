@@ -1,8 +1,8 @@
 {
- "hash": "13d410ccff3144ba",
- "updated": "2026-12-06T15:44:01+07:00",
+ "hash": "9f263c355a123867",
+ "updated": "2026-12-06T16:26:22+07:00",
  "changes": {
-  "date": "<t:1796546641:f>",
+  "date": "<t:1796549182:f>",
   "items": []
  },
  "snapshot": {
@@ -2313,25 +2313,9 @@
   },
   "branches": [
    {
-    "name": "feat/staging",
-    "ahead": 71,
-    "behind": 0,
-    "date": "2026-12-06",
-    "subject": "docs: Tier 2 plan 2 rulings (R1-R31, S1-S25, run rulings)",
-    "pushed": true
-   },
-   {
-    "name": "feat/tier2-plan2",
-    "ahead": 71,
-    "behind": 0,
-    "date": "2026-12-06",
-    "subject": "docs: Tier 2 plan 2 rulings (R1-R31, S1-S25, run rulings)",
-    "pushed": false
-   },
-   {
     "name": "feat/descend-transition",
     "ahead": 0,
-    "behind": 20,
+    "behind": 91,
     "date": "2026-12-06",
     "subject": "fix: descend transition r23 review: procedural sound provenance checks the script writes and seeds its own cue; wind + whoosh lowered so their mix sits 3.5 dB under the battle music (gate tools/dev/descend_sound_check.py also rebuilds the WAVs byte for byte); dead rotation and shader axis paths dropped, split names renamed, constant layer orders, trails on the front layer's drawn edge",
     "pushed": false
@@ -2339,7 +2323,7 @@
    {
     "name": "feat/wish-clarity",
     "ahead": 3,
-    "behind": 427,
+    "behind": 498,
     "date": "2026-11-27",
     "subject": "test: re-record the 70 references the fair-life merge moves on the Veil landing",
     "pushed": false
@@ -2347,7 +2331,7 @@
    {
     "name": "feat/god-progression",
     "ahead": 0,
-    "behind": 799,
+    "behind": 870,
     "date": "2026-11-17",
     "subject": "test: the walker also credits Borrowed Life's kills",
     "pushed": true
@@ -2355,7 +2339,7 @@
    {
     "name": "god/dominion-t3-old",
     "ahead": 2,
-    "behind": 1174,
+    "behind": 1245,
     "date": "2026-11-06",
     "subject": "feat: Dominion's Tier 3 -- Clear Mind and Saint or Sinner",
     "pushed": false
@@ -2363,7 +2347,7 @@
    {
     "name": "fix/evac-recalm",
     "ahead": 1,
-    "behind": 1672,
+    "behind": 1743,
     "date": "2026-10-09",
     "subject": "fix: citizens who drop back to calm during an evacuation flee again",
     "pushed": false
@@ -2371,7 +2355,7 @@
    {
     "name": "feat/capital-city",
     "ahead": 0,
-    "behind": 1630,
+    "behind": 1701,
     "date": "2026-10-09",
     "subject": "docs: capital summary after polish 3",
     "pushed": true
@@ -2380,7 +2364,7 @@
   "main": {
    "name": "feat/Develop-Main",
    "date": "2026-12-06",
-   "subject": "test: the tax-collector tag check runs with both families switched off"
+   "subject": "docs: Tier 2 plan 2 rulings (R1-R31, S1-S25, run rulings)"
   }
  }
 }

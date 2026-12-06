@@ -1,10 +1,14 @@
 {
- "hash": "497d92515ebcb918",
- "updated": "2026-12-06T16:30:04+07:00",
+ "hash": "8f313234a4fc656d",
+ "updated": "2026-12-07T01:15:51+07:00",
  "changes": {
-  "date": "<t:1796549404:f>",
+  "date": "<t:1796580951:f>",
   "items": [
-   "New: Mission Info Panel: design (in progress)"
+   "Started: Tier 2 plan 2: The Feud -- six god routes, gate rows, launcher",
+   "Started: Tier 2 plan 2: Feud, Mask, Usurper, Trial + board switch",
+   "Removed: Capital hosts the new Tier 2 five",
+   "Removed: Mission Info Panel: design",
+   "Removed: Play test Tier 2: Feud, Mask, Usurper, Trial"
   ]
  },
  "snapshot": {
@@ -85,14 +89,6 @@
     "needs_you": false,
     "updated": "2026-10-03",
     "order": 0
-   },
-   "capital-t2-hosting": {
-    "title": "Capital hosts the new Tier 2 five",
-    "status": "todo",
-    "area": "Missions",
-    "needs_you": false,
-    "updated": "2026-12-06",
-    "order": 928
    },
    "civ-traits-next": {
     "title": "Civilization Traits step 2: trait wishes",
@@ -821,14 +817,6 @@
     "updated": "2026-11-24",
     "order": 919
    },
-   "mission-info-panel": {
-    "title": "Mission Info Panel: design",
-    "status": "doing",
-    "area": "UI",
-    "needs_you": true,
-    "updated": "2026-12-06",
-    "order": 929
-   },
    "mission-rotation": {
     "title": "Mission rotation variety + Night by default",
     "status": "done",
@@ -1431,11 +1419,11 @@
    },
    "t2p2-feud-gate": {
     "title": "Tier 2 plan 2: The Feud -- six god routes, gate rows, launcher",
-    "status": "done",
+    "status": "doing",
     "area": "Design",
     "needs_you": false,
     "branch": "feat/tier2-feud",
-    "updated": "2026-12-06",
+    "updated": "2026-12-05",
     "order": 0
    },
    "t2p2-trial-gate": {
@@ -1512,23 +1500,13 @@
     "updated": "2026-12-03",
     "order": 925
    },
-   "tier2-plan2-playtest": {
-    "title": "Play test Tier 2: Feud, Mask, Usurper, Trial",
-    "status": "todo",
-    "area": "Design",
-    "version": "v0.13",
-    "needs_you": true,
-    "branch": "feat/staging 649d6175",
-    "updated": "2026-12-06",
-    "order": 927
-   },
    "tier2-plan2": {
     "title": "Tier 2 plan 2: Feud, Mask, Usurper, Trial + board switch",
-    "status": "done",
+    "status": "doing",
     "area": "Missions",
     "version": "v0.13",
-    "branch": "feat/Develop-Main 0b045931 (promoted 2026-12-06)",
-    "updated": "2026-12-06",
+    "branch": "feat/tier2-plan2 f8078f58 (local, off feat/staging c4462aad)",
+    "updated": "2026-12-04",
     "order": 926
    },
    "town-animals": {
@@ -2323,6 +2301,54 @@
   },
   "branches": [
    {
+    "name": "ci/feat-mission-info-panel",
+    "ahead": 11,
+    "behind": 0,
+    "date": "2026-12-07",
+    "subject": "fix: info shots frame by the viewport's canvas transform, not a Camera2D zoom (zoom lint; no screen fit on a fixed-size picture)",
+    "pushed": true
+   },
+   {
+    "name": "feat/mission-info-panel",
+    "ahead": 11,
+    "behind": 0,
+    "date": "2026-12-07",
+    "subject": "fix: info shots frame by the viewport's canvas transform, not a Camera2D zoom (zoom lint; no screen fit on a fixed-size picture)",
+    "pushed": false
+   },
+   {
+    "name": "feat/wish-pool",
+    "ahead": 2,
+    "behind": 0,
+    "date": "2026-12-07",
+    "subject": "docs: shared wish pool -- user answers Q1-Q7 and the wish's voice (spec §13)",
+    "pushed": false
+   },
+   {
+    "name": "feat/wish-pool-sp0",
+    "ahead": 2,
+    "behind": 0,
+    "date": "2026-12-07",
+    "subject": "docs: shared wish pool -- user answers Q1-Q7 and the wish's voice (spec §13)",
+    "pushed": false
+   },
+   {
+    "name": "feat/wish-pool-sp1",
+    "ahead": 2,
+    "behind": 0,
+    "date": "2026-12-07",
+    "subject": "docs: shared wish pool -- user answers Q1-Q7 and the wish's voice (spec §13)",
+    "pushed": false
+   },
+   {
+    "name": "feat/wish-pool-sp2",
+    "ahead": 2,
+    "behind": 0,
+    "date": "2026-12-07",
+    "subject": "docs: shared wish pool -- user answers Q1-Q7 and the wish's voice (spec §13)",
+    "pushed": false
+   },
+   {
     "name": "feat/descend-transition",
     "ahead": 0,
     "behind": 91,
@@ -2345,14 +2371,6 @@
     "date": "2026-11-17",
     "subject": "test: the walker also credits Borrowed Life's kills",
     "pushed": true
-   },
-   {
-    "name": "god/dominion-t3-old",
-    "ahead": 2,
-    "behind": 1245,
-    "date": "2026-11-06",
-    "subject": "feat: Dominion's Tier 3 -- Clear Mind and Saint or Sinner",
-    "pushed": false
    },
    {
     "name": "fix/evac-recalm",

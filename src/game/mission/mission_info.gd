@@ -24,7 +24,7 @@ const BOOK := {
 			{"title": "The bellkeeper", "text": "A warning that reaches him rings the bell, and then he runs for the Temple himself.", "spot": "keeper"},
 			{"title": "The bell tower", "text": "Break the bell and the runners walk instead. That only buys time; it never wins the night.", "spot": "tower"},
 			{"title": "The Temple", "text": "A warning that reaches its door loses the night. Stop the runner before it.", "spot": "temple"},
-			{"title": "The clock", "text": "The watchmen set off about twenty seconds apart, the first near 0:20. Dawn with a warning alive loses.", "spot": ""},
+			{"title": "The clock", "text": "The watchmen set off about twenty seconds apart, the first 0:20 into the night. Dawn with a warning alive loses.", "spot": ""},
 		],
 	},
 	"tax_collector": {
@@ -66,7 +66,7 @@ const BOOK := {
 			{"title": "The guards", "text": "Two Faithful watch the door. A wonder near one turns him away; a fire keeps him turned.", "spot": "guard"},
 			{"title": "Those who want a sign", "text": "A doubter walks to the well once a wonder lands near him, if it does not touch him.", "spot": "doubter"},
 			{"title": "The afraid", "text": "A frightened man will not pray while his brother watches him. Stop that watch.", "spot": "afraid"},
-			{"title": "The brothers", "text": "Each keeps one afraid man back. At 1:00 and 1:30 a brother leads him away to the Temple.", "spot": "brother"},
+			{"title": "The brothers", "text": "Each keeps one afraid man back. At 1:00 and 1:30 into the night a brother leads him to the Temple.", "spot": "brother"},
 		],
 	},
 	"three_omens": {
@@ -77,7 +77,7 @@ const BOOK := {
 			{"title": "Weather", "text": "Sky, earth and fire look like weather. One counts only with a second sign of another kind within 30 seconds.", "spot": "crowd:1"},
 			{"title": "Three kinds", "text": "A believing crowd stays so. Its kind must differ from the others: a repeat counts for nothing.", "spot": "crowd:2"},
 			{"title": "The Temple answers", "text": "A lost priest is replaced once, in about 35 seconds. When the bell tolls, a second priest comes to each doubting crowd.", "spot": ""},
-			{"title": "The sermon", "text": "At 4:00 the sermon ends and every crowd not believing goes home. A crowd cut below four gathers again.", "spot": ""},
+			{"title": "The sermon", "text": "At 4:00 into the night the sermon ends and unbelieving crowds go home. A crowd cut below four gathers again.", "spot": ""},
 		],
 	},
 	"feud": {
@@ -88,11 +88,11 @@ const BOOK := {
 			{"title": "Blame", "text": "A man harmed in his partner's sight, with the other side nearest, is blamed on them. Without that it adds nothing.", "spot": "patrol:2"},
 			{"title": "Two kinds", "text": "A district's two acts must differ in kind. If the town knows a god is here, both sides unite and every grudge halves.", "spot": ""},
 			{"title": "The captains", "text": "A Truce Captain of each side waits at the Hall. At grudge 50 they walk there and calm it to 0 in eight seconds.", "spot": "captain:0"},
-			{"title": "The Concord", "text": "At 4:30 the captains sign it at the Hall and no grudge can rise. Keep them from the Hall to hold it off.", "spot": "hall"},
+			{"title": "The Concord", "text": "4:30 into the night the captains sign it at the Hall; no grudge can rise. Keep them from the Hall to hold it off.", "spot": "hall"},
 		],
 	},
 	"mask": {
-		"purpose": "Two Eyes of the Inquisition hide among twelve suspects, and at 3:00 every suspect walks for the Temple. Learn who they are by how they act, and stop them before one reports.",
+		"purpose": "Two Eyes of the Inquisition hide among twelve suspects; 3:00 into the night all walk for the Temple. Learn who they are by how they act, and stop them.",
 		"cards": [
 			{"title": "The suspects", "text": "Twelve suspects stand in four groups of three, all marked ?. Two of the groups each hide an Eye.", "spot": "group:0"},
 			{"title": "A fright", "text": "A loud sign the whole group sees: most run home, but an Eye and one timid innocent run for the Temple.", "spot": "group:1"},
@@ -114,14 +114,14 @@ const BOOK := {
 		],
 	},
 	"trial": {
-		"purpose": "Hesta, a believer, is tried in the square at 3:30. Break two of four conditions for good, each by a different kind of act: the people, the platform, the crowd, or Hesta's freedom.",
+		"purpose": "Hesta, a believer, is tried in the square 3:30 into the night. Break two of four conditions for good, each by a different kind of act: people, platform, crowd or Hesta.",
 		"cards": [
-			{"title": "The Accuser", "text": "Brother Cael walks from the Temple with two wardens and preaches from 1:30. A deputy replaces him if he is lost.", "spot": "accuser"},
-			{"title": "The Magistrate", "text": "He works in the Hall and walks to the square at 2:45. A second magistrate comes from the Citadel if he is lost.", "spot": "magistrate"},
-			{"title": "The platform", "text": "Carpenters build it by 2:30 and build it once more if it falls. With no carpenter at work it is never finished.", "spot": "platform"},
-			{"title": "The crowd", "text": "From 2:00 people gather in the square, and the trial needs fifteen. A scattered crowd gathers once more.", "spot": "crowd"},
-			{"title": "Hesta", "text": "She waits in the Watch House cell and is marched to the square at 3:00. Free her out of a gate, and keep her alive.", "spot": "hesta"},
-			{"title": "The trial runs", "text": "Accuser and Magistrate count as one break. Freeing Hesta counts too. At 3:30 the trial runs 20 seconds to its end.", "spot": ""},
+			{"title": "The Accuser", "text": "Brother Cael walks from the Temple with two wardens and preaches from 1:30 into the night. A deputy replaces him.", "spot": "accuser"},
+			{"title": "The Magistrate", "text": "He works in the Hall and walks to the square 2:45 into the night. A second comes from the Citadel if he falls.", "spot": "magistrate"},
+			{"title": "The platform", "text": "Carpenters build it by 2:30 into the night, once more if it falls. With none at work it is never finished.", "spot": "platform"},
+			{"title": "The crowd", "text": "From 2:00 into the night people gather, and the trial needs fifteen. A scattered crowd gathers once more.", "spot": "crowd"},
+			{"title": "Hesta", "text": "She waits in the Watch House cell and is marched to the square 3:00 into the night. Free her by a gate, alive.", "spot": "hesta"},
+			{"title": "The trial runs", "text": "Accuser and Magistrate count as one break. Freeing Hesta counts too. At 3:30 into the night the trial runs 20 seconds.", "spot": ""},
 		],
 	},
 }

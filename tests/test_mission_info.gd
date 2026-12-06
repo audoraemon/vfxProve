@@ -15,6 +15,10 @@ const TIER2 := ["three_omens", "feud", "mask", "usurper", "trial"]
 class PhaseStub extends MissionDirector:
 	var phase := ""
 	var stops: Array = []
+	var secs := 0.0
+
+	func step_seconds() -> float:
+		return secs
 
 	func hint_phase() -> String:
 		return phase
@@ -156,6 +160,8 @@ static func _board_entries(t, ids: Array) -> void:
 						shown = true
 				t.check(shown, "%s: %s names only a person the tags mark" % [id, key])
 		t.check(answered >= 3, "%s: at least three spots answer at 0:00 (%d)" % [id, answered])
+		if id == "mask":
+			t.check(d.info_spot("eye").is_empty(), "mask: no Eye is shown at 0:00, so the eye spot answers {} (P14)")
 		ClarityKit.done(s)
 
 
@@ -207,6 +213,15 @@ static func _last_why_not(t) -> void:
 	stub.phase = "running"
 	hud.advance(0.0)
 	t.check(hud.last_why_not == "", "cleared when the task step changes (%s)" % hud.task_text())
+	# A ticking counter is not a new step (final review I1): the line changes, the reason stays.
+	stub.phase = ""
+	stub.secs = 10.0
+	hud.advance(0.0)
+	hud.last_why_not = "Too near."
+	var before := hud.task_text()
+	stub.secs = 8.0
+	hud.advance(0.0)
+	t.check(hud.task_text() != before and hud.last_why_not == "Too near.", "stays while the counter ticks (%s -> %s)" % [before, hud.task_text()])
 	hud.free()
 	Kit.done(s)
 

@@ -343,8 +343,11 @@ func advance(delta: float) -> void:
 		_frame_wishes = _build_wish_rows()
 		_frame_hint = hint_text()
 		_frame_task = task_text()
-		if String(_frame_task) != _why_step:
-			_why_step = String(_frame_task)
+		# The why-not lives while the step does: the step is its label and place, not the line, whose counter ticks (final review I1).
+		var cur := MissionSteps.current(_rules)
+		var step_id := "%s|%s" % [cur.get("t", ""), cur.get("index", -1)]
+		if step_id != _why_step:
+			_why_step = step_id
 			last_why_not = ""
 		_step_hint_flash(delta)
 		_frame_lines = hint_lines(String(_frame_hint)) if hint_shown() else PackedStringArray()

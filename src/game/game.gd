@@ -841,6 +841,8 @@ func _ready() -> void:
 				_mission.rules().cast(int(Battlefield.arg_value(args, "--hud-cast")), Vector2.ZERO)
 			if "--info" in args:
 				_mission.open_info()  # the Mission Info Panel over the night (captures/info_<show>.png)
+				if Battlefield.arg_value(args, "--info-page") == "2" and is_instance_valid(_mission._info):
+					_mission._info.turn(1)  # cards 5-6
 			if Battlefield.arg_value(args, "--hud-legend") != "":
 				_mission.open_legend()
 				if Battlefield.arg_value(args, "--hud-legend") == "2":

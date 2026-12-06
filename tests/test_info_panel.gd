@@ -97,6 +97,11 @@ static func _opens_and_freezes(t) -> void:
 	m._unhandled_input(_key(KEY_I))
 	m._info._unhandled_input(_key(KEY_ESCAPE))
 	t.check(not m.info_open() and m.process_mode == Node.PROCESS_MODE_INHERIT, "Esc to the panel closes it and the night goes on")
+	# F1 hid the interface: I brings it back, so the panel is seen (final review I2).
+	m.set_ui_hidden(true)
+	m._unhandled_input(_key(KEY_I))
+	t.check(m.info_open() and not m.ui_hidden and m._bf.hud_layer.visible, "I with the interface hidden brings it back and shows the panel")
+	m._info._unhandled_input(_key(KEY_I))
 	_drop(m)
 
 

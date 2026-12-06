@@ -45,6 +45,8 @@ var from_pause := false
 var hud: Hud
 ## The world's viewport the pictures are taken from (WorldView.viewport); null renders nothing.
 var world: Viewport
+## The town's look (Town.Look, -1 for none): a NIGHT town tints the pictures, which are taken ungraded (the grade is a canvas layer over the world).
+var look := -1
 ## The first card shown (a multiple of PER_PAGE).
 var page := 0
 
@@ -215,6 +217,16 @@ func _shoot_shown() -> void:
 		_textures[i] = shot.shoot(c["shot"], world, SHOT_PX)
 
 
+## The tint a look gives the pictures (final review I3, P13): the night grade's gain and tone as one multiplier, a little lifted for the lamp light the
+## real night adds; white for any other look.
+static func look_tint(look_value: int) -> Color:
+	if look_value != Town.Look.NIGHT:
+		return Color.WHITE
+	var g := TownLook.grade(Town.Look.NIGHT)
+	var tone: Vector3 = (g["gain"] as Vector3) * (g["cool"] as Vector3).lerp(g["warm"] as Vector3, 0.5) * 1.25
+	return Color(minf(tone.x, 1.0), minf(tone.y, 1.0), minf(tone.z, 1.0), 1.0)
+
+
 # --- the page's geometry (design px) ---------------------------------------
 
 ## Where a card's picture sits: `slot` 0..3 on the page. `shrink` design px of picture height are given up (a taller header pushes the row down);
@@ -349,7 +361,7 @@ func _draw_cards() -> void:
 			draw_rect(pic, Color(0.02, 0.02, 0.03, 1.0))
 			var tex: Texture2D = _textures.get(int(c["index"]))
 			if tex != null:
-				draw_texture_rect(tex, pic, false)
+				draw_texture_rect(tex, pic, false, look_tint(look))
 			if bool(c["ring"]):
 				_ring(to_picture(c["ring_at"], c["frame"], pic), float(c["ring_r"]), pic, c["frame"], c["color"])
 			UiTheme.frame(self, pic.grow(1.0), false)

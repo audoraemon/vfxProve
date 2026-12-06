@@ -1424,11 +1424,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		set_ui_hidden(not ui_hidden)
 		return
 	if ui_hidden:
-		# Watching the town: no click casts or lets go; a slot key, TAB or H brings the interface back and then does its own work.
+		# Watching the town: no click casts or lets go; a slot key, TAB, H or I brings the interface back and then does its own work.
 		if event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
 			return
 		if event is InputEventKey and event.pressed and not event.echo \
-				and (event.physical_keycode in SLOT_KEYS or event.physical_keycode in [KEY_TAB, KEY_H] or (chains(event) and _rite() != null) \
+				and (event.physical_keycode in SLOT_KEYS or event.physical_keycode in [KEY_TAB, KEY_H, KEY_I] or (chains(event) and _rite() != null) \
 				or wakes_bar(event)):
 			set_ui_hidden(false)
 	if toggles_info(event):
@@ -1697,6 +1697,7 @@ func open_info(from_pause := false) -> InfoPanel:
 	_info.name = "InfoPanel"
 	_info.hud = _hud
 	_info.world = _bf.get_viewport()
+	_info.look = _town.look if _town != null else -1
 	_bf.hud_layer.add_child(_info)
 	_info.closed.connect(_on_info_closed)
 	_info.legend_asked.connect(open_legend)

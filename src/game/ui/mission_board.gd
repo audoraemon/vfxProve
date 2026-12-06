@@ -394,12 +394,12 @@ func pool_wish_defs(id: String) -> Array[WishDef]:
 
 
 ## A card's wish row. Tier 1-2: "Wishes: Title (Type) · Title (Type)". Tier 3-5: the ordinary picks, then the trait picks, in one row,
-## "Wishes: A (Type) · B (Type) · Wish: C"; with `types` false the ordinary picks are titles only, with `trait_prefix` false the trait
+## "Wishes: A (Type) · B (Type) · Wish: C" (each wish's own words, the wisher's prayer); with `types` false the ordinary picks lose their type, with `trait_prefix` false the trait
 ## picks lose their "Wish: " (one "Wishes:" leads the row). "" with none.
 func pool_wish_row(id: String, types := true, trait_prefix := true) -> String:
 	var parts := PackedStringArray()
 	for d in pool_wish_defs(id):
-		parts.append("%s (%s)" % [d.title if d.title != "" else d.text, d.type_name()] if types else (d.title if d.title != "" else d.text))
+		parts.append("%s (%s)" % [d.text, d.type_name()] if types else d.text)
 	var traits := PackedStringArray()
 	for w in trait_wish_defs(id):
 		traits.append(WISH_PREFIX + w.text if trait_prefix else w.text)
@@ -415,22 +415,35 @@ func pool_wish_row(id: String, types := true, trait_prefix := true) -> String:
 ## The selected card's block under the cards: its trait detail rows, then the wish row, as [text, colour], each wrapped to the board's
 ## width. At most TRAIT_BLOCK_ROWS (Q2): the row's types are dropped when the block would pass it.
 func trait_block(id: String) -> Array[Array]:
+	return _block(id)[0]
+
+
+## How far trait_block() fell back (0 none, 1 types dropped, 2 and the trait prefix, 3 and the details cut to names).
+func block_level(id: String) -> int:
+	return _block(id)[1]
+
+
+func _block(id: String) -> Array:
 	var out: Array[Array] = []
 	var details := trait_detail_rows(id)
 	var width := 640.0 - BOARD_MARGIN * 2.0
 	var row := pool_wish_row(id)
 	var lines := UiTheme.wrap(row, width, UiTheme.SIZE_SMALL) if row != "" else PackedStringArray()
+	var level := 0
 	if details.size() + lines.size() > TRAIT_BLOCK_ROWS and row != "":
+		level = 1
 		lines = UiTheme.wrap(pool_wish_row(id, false), width, UiTheme.SIZE_SMALL)
 		if details.size() + lines.size() > TRAIT_BLOCK_ROWS:
+			level = 2
 			lines = UiTheme.wrap(pool_wish_row(id, false, false), width, UiTheme.SIZE_SMALL)
 		if details.size() + lines.size() > TRAIT_BLOCK_ROWS:
-			details = UiTheme.wrap(trait_line(id), width, UiTheme.SIZE_SMALL)  # last: the traits' names alone, their gain and cost are on the card's night plate
+			level = 3
+			details = UiTheme.wrap(trait_line(id), width, UiTheme.SIZE_SMALL)  # last: the traits' names alone
 	for line in details:
 		out.append([line, UiTheme.COL_TEXT])
 	for line in lines:
 		out.append([line, Wish.COLOR])
-	return out
+	return [out, level]
 
 
 ## Where the block's first baseline sits: TRAIT_DETAIL_Y under the hint, or, when the block takes all of TRAIT_BLOCK_ROWS, TRAIT_HINT_Y

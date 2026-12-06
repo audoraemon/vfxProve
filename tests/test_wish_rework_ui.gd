@@ -65,8 +65,8 @@ static func _card_row(t) -> void:
 	var def: MissionDef = TierBook.board("warning")
 	var want := Wishes.pick_for("warning", Descent.seed_for(0, "warning"), def.powers())
 	var row := board.pool_wish_row("warning")
-	t.check(want.size() == 2 and row == "Wishes: %s (%s) · %s (%s)" % [want[0].title, want[0].type_name(), want[1].title, want[1].type_name()],
-		"a Tier 1 card shows the pick, title and type (%s)" % row)
+	t.check(want.size() == 2 and row == "Wishes: %s (%s) · %s (%s)" % [want[0].text, want[0].type_name(), want[1].text, want[1].type_name()],
+		"a Tier 1 card shows the pick's words and type (%s)" % row)
 	var block := board.trait_block("warning")
 	t.check(block.size() >= 1 and String(block[0][0]).begins_with("Wishes: ") and block[0][1] == Wish.COLOR, "the block holds it in Wish blue")
 	t.check(board.pool_wish_defs("no_such_family").is_empty() and board.pool_wish_row("no_such_family") == "",
@@ -364,6 +364,7 @@ static func _card_rows_fit(t) -> void:
 	var widest := 0.0
 	var typed := 0
 	var total := 0
+	var ladder := {}
 	for tr in range(1, 6):
 		board.open_tab(tr)
 		for id in board.missions():
@@ -371,6 +372,13 @@ static func _card_rows_fit(t) -> void:
 				save.descend.night = night
 				var block := board.trait_block(id)
 				total += 1
+				var lv := board.block_level(id)
+				if lv > 0:
+					ladder["T%d L%d" % [tr, lv]] = int(ladder.get("T%d L%d" % [tr, lv], 0)) + 1
+				for d in board.pool_wish_defs(id):
+					if d.title != "" and d.title != d.text and board.pool_wish_row(id).contains(d.title):
+						bad += 1
+						t.check(false, "%s shows a title (%s)" % [id, d.title])
 				worst = maxi(worst, block.size())
 				if block.size() > MissionBoard.TRAIT_BLOCK_ROWS or block.is_empty():
 					bad += 1
@@ -381,5 +389,6 @@ static func _card_rows_fit(t) -> void:
 					typed += 1
 	t.check(bad == 0 and worst <= MissionBoard.TRAIT_BLOCK_ROWS, "no block passes %d rows (worst %d, %d bad of %d)" % [MissionBoard.TRAIT_BLOCK_ROWS, worst, bad, total])
 	t.check(widest <= 640.0 - MissionBoard.BOARD_MARGIN * 2.0, "no row is wider than the board (%.0f)" % widest)
+	print("SP5 ladder counts: ", ladder, " of ", total)
 	t.check(typed > 0, "some cards keep their types (%d)" % typed)
 	board.free()

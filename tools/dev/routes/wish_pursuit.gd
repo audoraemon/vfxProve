@@ -19,6 +19,8 @@ static func registry() -> Dictionary:
 	var r := {}
 	# SP-7b: deeds   (RuinWish, PunishWish, RescueWish, PressedWish, MercyWish, FrightWish, BailiffWish)
 	# SP-7c: signs   (SignWish, FamilyWish, NeighboursWish)
+	for k: Script in [SignWish, FamilyWish, NeighboursWish]:
+		r[k] = WishPursuitSigns.step
 	return r
 
 

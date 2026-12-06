@@ -7,6 +7,8 @@ const ClarityKit := preload("res://tests/clarity_kit.gd")
 
 ## The five Tier 1 board missions (Task 3).
 const TIER1 := ["warning", "tax_collector", "spoiled_harvest", "lost_lamb", "first_prayers"]
+## The five Tier 2 board missions (Task 4).
+const TIER2 := ["three_omens", "feud", "mask", "usurper", "trial"]
 
 
 ## A director that sits in the phase a test sets, and shows a tour.
@@ -25,7 +27,9 @@ static func run(t) -> void:
 	MissionInfo.extra.clear()
 	_book_shapes(t)
 	_book_no_powers(t)
-	_tier1_entries(t)
+	_board_entries(t, TIER1)
+	_board_entries(t, TIER2)
+	_now_line(t)
 	_fallback_from_tour(t)
 	_fallback_header_only(t)
 	_default_spot(t)
@@ -120,10 +124,10 @@ static func _book_no_powers(t) -> void:
 	t.check(_escape("a.b(c)") == "a\\.b\\(c\\)", "the escape covers dots and brackets")
 
 
-## The five Tier 1 entries: each exists, each spot is answered by its board director on a built night (at least one at 0:00), a spot that names
-## people names only people the map's tags mark, and a place a tag marks (Task 3, rulings P1, P3).
-static func _tier1_entries(t) -> void:
-	for id in TIER1:
+## The entries of `ids` (Tier 1, Task 3; Tier 2, Task 4): each exists, each spot is answered by its director on a built night (at least three at
+## 0:00), a spot that names people names only people the map's tags mark, and a place a tag marks (rulings P1, P3).
+static func _board_entries(t, ids: Array) -> void:
+	for id in ids:
 		var e := MissionInfo.entry(id)
 		t.check(not e.is_empty(), "%s has a book entry" % id)
 		var s := ClarityKit.world(TierBook.board(id))
@@ -205,3 +209,21 @@ static func _last_why_not(t) -> void:
 	t.check(hud.last_why_not == "", "cleared when the task step changes (%s)" % hud.task_text())
 	hud.free()
 	Kit.done(s)
+
+
+## The panel's Now line is the HUD's task line, word for word (P8): the "(gold)" in a step's label is a colour cue the HUD draws as written (there is
+## no icon token in it), and no brace or token shows in either.
+static func _now_line(t) -> void:
+	var s := ClarityKit.world(TierBook.board("tax_collector"))
+	Kit.run_for(s, 0.5)
+	var hud := Hud.new()
+	hud._rules = s.rules
+	var panel := InfoPanel.new()
+	panel.rules = s.rules
+	panel.hud = hud
+	var line := panel.now_text()
+	t.check(line != "" and line == hud.task_text() and line == MissionSteps.line(s.rules), "the panel's Now line is the HUD's task line (%s)" % line)
+	t.check(not line.contains("{") and not line.contains("}") and line.contains("(gold)"), "it carries the HUD's own colour cue and no icon token (%s)" % line)
+	panel.free()
+	hud.free()
+	ClarityKit.done(s)

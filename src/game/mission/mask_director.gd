@@ -1281,3 +1281,47 @@ func busy(p: Person) -> bool:
 func report() -> Dictionary:
 	return {"layout": layout, "eye_plan": eye_plan, "role_plan": role_plan, "warned": _run.size(), "stopped": _stopped.size(),
 		"departed": _departed, "reported": _filed}
+
+
+## Where an info card's picture looks (Mission Info Panel): "group:<i>" (group i's suspects out of doors, each in his tag's colour: the colour of the
+## first one's rings the picture), "eye" (an Eye the map already shows: running or unmasked). Only what the tags mark; suspects stay "?".
+func info_spot(key: String) -> Dictionary:
+	var part := key.get_slice(":", 0)
+	var pool: Array = []
+	if part == "group":
+		var i := int(key.get_slice(":", 1)) if key.contains(":") else -1
+		if i < 0 or i >= groups.size():
+			return {}
+		pool = groups[i]
+	elif key == "eye":
+		pool = suspects
+	else:
+		return super(key)
+	var people: Array = []
+	var at := Vector2.INF
+	var colour := MARK_SUSPECT
+	for v: Variant in pool:
+		if not _alive(v) or (v as Person).inside:
+			continue
+		var p := v as Person
+		var c := _mark_of(p)
+		if key == "eye" and c != MARK_EYE:
+			continue
+		people.append(p)
+		if at == Vector2.INF:
+			at = p.ground_pos
+			colour = c
+		if key == "eye":
+			break
+	if people.is_empty():
+		return {}
+	return {"at": at, "people": people, "color": colour}
+
+
+## The colour a suspect's tag wears now (tags()).
+func _mark_of(p: Person) -> Color:
+	if _run.has(p.get_instance_id()) or (ledger != null and ledger.unmasked(p)):
+		return MARK_EYE
+	if ledger != null and ledger.cleared(p):
+		return MARK_CLEARED
+	return MARK_SUSPECT

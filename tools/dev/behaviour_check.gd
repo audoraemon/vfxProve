@@ -755,6 +755,8 @@ func _run() -> void:
 		print("BEHAVIOUR refused scenario=%s %s" % [scenario, mission.refused])
 		quit(1)
 		return
+	if "--wish-probe" in args:
+		_wish_probe_arm()  # shared wish pool SP-0: one `BEHAVIOUR probe ...` line at the main win; nothing else changes
 	print("BEHAVIOUR city=%s" % City.current().id())  # v0.12: the town this run is played in (--city=, capital_*); not in any checksum
 	if "--wishes-only" in args:
 		# WR-0: only the wishes heard (tools/dev/wish_audit.sh); a night with no Descent prints an empty list at tier 0
@@ -2343,6 +2345,45 @@ func _board_line() -> void:
 	for w in night.wishes:
 		heard.append(w.def.id)
 	print("BEHAVIOUR board tier=%d wishes=%s" % [night.tier, ",".join(heard)])
+
+
+## `--wish-probe` (shared wish pool SP-0): measures the conditions the clash tags name (tools/dev/wish_clash_audit.sh). At the main win it
+## prints `BEHAVIOUR probe toll=<0|1> alarm=<stage name> temple=<whole|harmed|none> soldiers_dead=<n> mission=<id>` once. Read-only: the
+## temple's harm is latched from the start (Blight listened to as MissionWish._listen_blight does), soldiers are counted from enemy_killed.
+var _probe_blighted := {}
+var _probe_soldiers_dead := 0
+var _probe_printed := false
+
+
+func _wish_probe_arm() -> void:
+	var crowd: Crowd = mission._crowd
+	if crowd != null and crowd._env != null:
+		crowd._env.structure_blighted.connect(func(s: Structure) -> void: _probe_blighted[s] = true)
+	if crowd != null and crowd._field != null:
+		crowd._field.enemy_killed.connect(func(e: DummyEnemy, _kind: StringName) -> void:
+			if e is Person and (e as Person).soldier:
+				_probe_soldiers_dead += 1)
+	mission._rules.main_won.connect(_wish_probe_print)
+
+
+func _wish_probe_print() -> void:
+	if _probe_printed:
+		return
+	_probe_printed = true
+	var rules: Rules = mission._rules
+	var crowd: Crowd = mission._crowd
+	var temple: Structure = null
+	if mission._town != null:
+		for s: Structure in mission._town._built:
+			if is_instance_valid(s) and s.role == &"temple":
+				temple = s
+				break
+	var temple_word := "none"
+	if temple != null:
+		temple_word = "harmed" if Wish.harmed(crowd._env, crowd, temple, _probe_blighted) else "whole"
+	var stage: String = String(AlarmManager.NAMES[crowd.alarms.stage]).replace(" ", "_") if crowd.alarms != null else "none"
+	print("BEHAVIOUR probe toll=%d alarm=%s temple=%s soldiers_dead=%d mission=%s" % [1 if AtWinWish.broken("no_toll", rules) else 0,
+		stage, temple_word, _probe_soldiers_dead, mission.mission_id])
 
 
 ## The bell's state by name, or "none" for a town without one (v0.11 M2 reports).

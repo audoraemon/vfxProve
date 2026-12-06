@@ -1,9 +1,11 @@
 {
- "hash": "9f263c355a123867",
- "updated": "2026-12-06T16:26:22+07:00",
+ "hash": "497d92515ebcb918",
+ "updated": "2026-12-06T16:30:04+07:00",
  "changes": {
-  "date": "<t:1796549182:f>",
-  "items": []
+  "date": "<t:1796549404:f>",
+  "items": [
+   "New: Mission Info Panel: design (in progress)"
+  ]
  },
  "snapshot": {
   "project": {
@@ -819,6 +821,14 @@
     "updated": "2026-11-24",
     "order": 919
    },
+   "mission-info-panel": {
+    "title": "Mission Info Panel: design",
+    "status": "doing",
+    "area": "UI",
+    "needs_you": true,
+    "updated": "2026-12-06",
+    "order": 929
+   },
    "mission-rotation": {
     "title": "Mission rotation variety + Night by default",
     "status": "done",
@@ -1517,7 +1527,7 @@
     "status": "done",
     "area": "Missions",
     "version": "v0.13",
-    "branch": "feat/staging 649d6175 (from feat/tier2-plan2)",
+    "branch": "feat/Develop-Main 0b045931 (promoted 2026-12-06)",
     "updated": "2026-12-06",
     "order": 926
    },

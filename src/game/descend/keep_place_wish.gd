@@ -8,6 +8,8 @@ extends MissionWish
 
 ## How far from a granary's door the poor house may stand (spec §11.3).
 const POOR_R := 6.0
+## How far from a focus point a general house may stand (Shared Wish Pool spec 6.3); the Harvest keeps POOR_R, the Lamb has no limit.
+const FOCUS_R := 8.0
 
 var target: Structure
 var _harmed := false
@@ -15,7 +17,7 @@ var _harmed := false
 
 ## The building `place` names, from the director and the town; null when the town cannot give it. The director's own accessors are read
 ## when it has them (granaries(), hide_spot(), shrine(): the missions' tasks add them); nothing is changed.
-func resolve(director: MissionDirector, place: String) -> Structure:
+func resolve(director: MissionDirector, place: String, taken: Array = []) -> Structure:
 	match place:
 		"temple":
 			for s: Structure in _town._built:
@@ -25,18 +27,8 @@ func resolve(director: MissionDirector, place: String) -> Structure:
 			var pool := _granaries(director)
 			if not pool.is_empty():
 				return pool[rng.randi_range(0, pool.size() - 1)]
-		"poor_house":
-			var order := _granaries(director)
-			var start := rng.randi_range(0, order.size() - 1) if not order.is_empty() else 0
-			for k in order.size():  # a granary with no dwelling near its door is skipped
-				var g := order[(start + k) % order.size()]
-				var best := _dwelling_near(director, door_of(g), POOR_R)
-				if best != null:
-					return best
-		"shelter":
-			if director.has_method("hide_spot"):
-				var at: Vector2 = director.call("hide_spot")
-				return _dwelling_near(director, at, INF)
+		"house", "shelter", "poor_house":  # the two old names are this one place (same result on their homes)
+			return _house(director, taken)
 		"shrine":
 			if director.has_method("shrine"):
 				var s := director.call("shrine") as Structure
@@ -45,8 +37,8 @@ func resolve(director: MissionDirector, place: String) -> Structure:
 	return null
 
 
-func bind(director: MissionDirector) -> bool:
-	target = resolve(director, String(def.params.get("place", "")))
+func bind(director: MissionDirector, taken: Array = []) -> bool:
+	target = resolve(director, String(def.params.get("place", "")), taken)
 	if target == null:
 		return false
 	_listen_blight()
@@ -71,13 +63,39 @@ func _granaries(director: MissionDirector) -> Array[Structure]:
 	return out
 
 
+## The reach a house may stand from a focus point: the Harvest's POOR_R, the Lamb's whole town, else FOCUS_R.
+func focus_r(director: MissionDirector) -> float:
+	if director.has_method("granaries"):
+		return POOR_R
+	if director.has_method("hide_spot"):
+		return INF
+	return FOCUS_R
+
+
+## A standing dwelling near a focus point of the director (wish_focus()), drawn with `rng` (no draw for a single point); each point in turn
+## from the drawn one until a dwelling stands near it. null for none.
+func _house(director: MissionDirector, taken: Array) -> Structure:
+	var focus := director.wish_focus()
+	if focus.is_empty():
+		return null
+	var start := rng.randi_range(0, focus.size() - 1) if focus.size() > 1 else 0
+	for k in focus.size():
+		var at := focus[(start + k) % focus.size()]
+		if not at.is_finite():
+			continue
+		var best := _dwelling_near(director, at, focus_r(director), taken)
+		if best != null:
+			return best
+	return null
+
+
 ## The standing dwelling nearest `at` within `reach` that no other wish or the director set aside, and that is no granary (the Harvest's
 ## granaries are houses it took); null for none.
-func _dwelling_near(director: MissionDirector, at: Vector2, reach: float) -> Structure:
+func _dwelling_near(director: MissionDirector, at: Vector2, reach: float, others: Array = []) -> Structure:
 	var best: Structure = null
 	var taken := _granaries(director)
 	for s: Structure in _town._built:
-		if not is_instance_valid(s) or s.destroyed or not RuinWish.fits(s, "house") or director.reserved_places.has(s) or taken.has(s):
+		if not is_instance_valid(s) or s.destroyed or not RuinWish.fits(s, "house") or director.reserved_places.has(s) or taken.has(s) or others.has(s):
 			continue
 		var d := s.center().distance_to(at)
 		if d <= reach and (best == null or d < best.center().distance_to(at)):

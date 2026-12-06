@@ -351,6 +351,14 @@ func released(p: Variant) -> bool:
 	return WarningDirector._alive(p) and not carrying(p)
 
 
+## The wishes' focus (Shared Wish Pool): every star's post, in star order.
+func wish_focus() -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for i in star_falls.size():
+		out.append(post_of(i))
+	return out
+
+
 ## Where star `i`'s watchman keeps his post (walkable ground); Vector2.INF for no such star.
 func post_of(i: int) -> Vector2:
 	if i < 0 or i >= star_falls.size():

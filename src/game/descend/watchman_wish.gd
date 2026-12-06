@@ -30,7 +30,7 @@ func mode() -> String:
 	return String(def.params.get("mode", ""))
 
 
-func bind(director: MissionDirector) -> bool:
+func bind(director: MissionDirector, _taken: Array = []) -> bool:
 	if not (director.has_method("star_stopped") and director.has_method("watchman") and director.has_method("released")):
 		return false
 	var open: Array[int] = []

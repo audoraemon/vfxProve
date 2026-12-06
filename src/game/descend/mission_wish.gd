@@ -21,7 +21,7 @@ func choose(crowd: Crowd, town: Town, p_rng: RandomNumberGenerator, taken: Array
 
 
 ## Virtual: names the director's people and places; false when the town cannot give them.
-func bind(_director: MissionDirector) -> bool:
+func bind(_director: MissionDirector, _taken: Array = []) -> bool:
 	return true
 
 

@@ -16,7 +16,7 @@ var _dir: TributeDirector
 var _failed := false
 
 
-func bind(director: MissionDirector) -> bool:
+func bind(director: MissionDirector, _taken: Array = []) -> bool:
 	var d := director as TributeDirector
 	if d == null:
 		return false

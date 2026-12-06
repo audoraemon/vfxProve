@@ -16,7 +16,7 @@ class StubWish extends MissionWish:
 	var saw_appointed := -1
 	var bound_calls := 0
 
-	func bind(director: MissionDirector) -> bool:
+	func bind(director: MissionDirector, _taken: Array = []) -> bool:
 		bound_calls += 1
 		saw_appointed = director.appointed().size()
 		return bind_ok
@@ -60,6 +60,10 @@ class StubDirector extends MissionDirector:
 
 	func post_of(_i: int) -> Vector2:
 		return post
+
+	## The focus a wish reads (Shared Wish Pool): the hiding spot, as the Lamb's board does.
+	func wish_focus() -> Array[Vector2]:
+		return [spot]
 
 
 static func run(t) -> void:

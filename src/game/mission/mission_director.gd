@@ -105,6 +105,12 @@ func route_points() -> Array[Vector2]:
 	return out
 
 
+## Virtual (Shared Wish Pool spec 6.3): the points a wish that chooses its own house or quarter treats as "in the mission's way": the tags'
+## points, then the centre of every place set aside. ONLY READS: no draw, no state, and the same list on every call.
+func wish_focus() -> Array[Vector2]:
+	return route_points()
+
+
 ## How far past a cast's reach a target may stand and still count as "reached" for a why-not banner (Mission clarity, spec 6.1).
 const WHY_MARGIN := 1.0
 

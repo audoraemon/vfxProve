@@ -1,0 +1,394 @@
+extends RefCounted
+## Shared Wish Pool SP-1 (spec §3, §4, §5, §13): the merged data (41 wishes, 24 general and 17 mission-bound), the aliases, every row of the table,
+## the caps a city and a mission give, and the caps' honesty against the live town. The draw's own checks (card == night, bound stays home,
+## salts) are SP-3's, added to this file there.
+
+const WishBookT := preload("res://tests/test_wish_types.gd")
+
+## One literal table of the pool (spec §3.2): id -> [type, reward, runner, requires, clashes, min_tier, home].
+static func _table() -> Dictionary:
+	var none := []
+	return {
+		# the 18 ordinary wishes
+		"moneylender": [&"malice", 10, RuinWish, ["house"], ["spares_houses"], 1, "spoiled_harvest"],
+		"watchtower": [&"malice", 15, RuinWish, ["tower"], none, 1, "warning"],
+		"tax_collector": [&"vengeance", 10, PunishWish, none, ["hunts_tax_collector"], 1, "lost_lamb"],
+		"informer": [&"vengeance", 15, PunishWish, none, ["hunts_informer"], 1, "first_prayers"],
+		"child": [&"salvation", 15, RescueWish, ["soldiers"], ["unaware_town"], 1, "feud"],
+		"brother": [&"freedom", 10, MercyWish, ["gates"], ["shuts_gates"], 1, "tax_collector"],
+		"sign": [&"devotion", 5, SignWish, none, none, 1, "first_prayers"],
+		"family": [&"devotion", 10, FamilyWish, none, none, 1, "warning"],
+		"bailiff": [&"prosperity", 15, BailiffWish, none, none, 1, "lost_lamb"],
+		"neighbours": [&"devotion", 10, NeighboursWish, none, none, 1, "spoiled_harvest"],
+		"bully": [&"freedom", 10, FrightWish, none, ["unaware_town"], 2, "mask"],
+		"pressed": [&"freedom", 15, PressedWish, ["soldiers"], ["unaware_town", "razes_barracks"], 2, "usurper"],
+		"barn": [&"malice", 10, RuinWish, ["barn"], ["razes_bread"], 3, "feud"],
+		"sergeant": [&"vengeance", 15, PunishWish, ["soldiers"], none, 3, "three_omens"],
+		"heretic": [&"salvation", 15, PressedWish, ["temple"], ["burns_temple", "unaware_town"], 4, "three_omens"],
+		"family_out": [&"salvation", 15, MercyWish, ["gates"], ["shuts_gates"], 4, "trial"],
+		"zealot": [&"vengeance", 15, PunishWish, ["clergy"], none, 5, "feud"],
+		"priest": [&"devotion", 15, NeighboursWish, ["clergy"], none, 5, "mask"],
+		# the Tier 1 candidates made general (6)
+		"unheard_omen": [&"malice", 15, AtWinWish, ["bell"], ["wakes_town"], 1, "warning"],
+		"sacred_mercy": [&"devotion", 10, KeepPlaceWish, ["temple"], ["burns_temple"], 1, "warning"],
+		"peaceful_streets": [&"salvation", 10, KeepQuarterWish, none, none, 1, "warning"],
+		"unseen_famine": [&"malice", 15, AtWinWish, none, ["wakes_town", "seen_goal"], 1, "spoiled_harvest"],
+		"lamb_shelter": [&"prosperity", 10, KeepPlaceWish, ["house"], none, 1, "lost_lamb"],
+		"lamb_merciful": [&"salvation", 10, KeepAliveWish, ["soldiers"], ["kills_soldiers"], 1, "lost_lamb"],
+		# the mission-bound candidates (17)
+		"fathers_return": [&"reunion", 15, WatchmanWish, ["watchmen"], none, 1, "warning"],
+		"eyes_of_the_crown": [&"vengeance", 15, WatchmanWish, ["watchmen"], none, 1, "warning"],
+		"poor_fortune": [&"prosperity", 10, DebtorWish, ["debtors"], none, 1, "tax_collector"],
+		"corrupt_collector": [&"vengeance", 15, CollectorWish, ["collectors"], none, 1, "tax_collector"],
+		"merchant_plea": [&"prosperity", 10, DebtorWish, ["debtors"], none, 1, "tax_collector"],
+		"broken_authority": [&"malice", 15, CollectorWish, ["collectors"], none, 1, "tax_collector"],
+		"bloodless_rebellion": [&"freedom", 15, KeepAliveWish, ["collectors"], none, 1, "tax_collector"],
+		"rival_miller": [&"ambition", 15, RivalWish, ["rival_mill", "mills"], none, 1, "spoiled_harvest"],
+		"farmers_prayer": [&"prosperity", 10, KeepPlaceWish, ["granaries"], none, 1, "spoiled_harvest"],
+		"crown_shall_starve": [&"malice", 15, ReserveWish, ["reserve"], none, 1, "spoiled_harvest"],
+		"lamb_friend": [&"freedom", 15, MercyWish, ["charge"], none, 1, "lost_lamb"],
+		"lamb_fearless": [&"freedom", 15, AtWinWish, ["charge"], none, 1, "lost_lamb"],
+		"answer_my_prayer": [&"salvation", 15, CandidateWish, ["candidates"], none, 1, "first_prayers"],
+		"hidden_faith": [&"devotion", 10, HiddenFaithWish, ["shrine"], none, 1, "first_prayers"],
+		"divine_proof": [&"ambition", 15, CandidateWish, ["candidates"], none, 1, "first_prayers"],
+		"shared_devotion": [&"devotion", 15, CandidateWish, ["candidates"], none, 1, "first_prayers"],
+		"abandoned_soul": [&"reunion", 15, CandidateWish, ["candidates"], none, 1, "first_prayers"],
+	}
+
+
+## The wish's voice (spec §13) after P2's pronoun check against each runner's wisher: id -> [text, how or ""] ("" keeps today's).
+const VOICE := {
+	"unheard_omen": ["Let the bell stay silent tonight", "Win the night before the bell tolls"],
+	"sacred_mercy": ["Spare the temple where I was wed", "Keep the TEMPLE whole: no blow, fire or rot on it"],
+	"peaceful_streets": ["Let our street sleep in peace", "Harm no house and kill no townsfolk in the QUIET STREETS"],
+	"unseen_famine": ["Do it unseen, or they will punish us all", "Win the night before the town rises in alarm"],
+	"lamb_shelter": ["Spare the widow's house, it is all she has", "Leave the WIDOW'S HOUSE whole: no blow, fire or rot on it"],
+	"lamb_merciful": ["My son serves with the soldiers. Let no soldier die", "Kill no SOLDIER all night"],
+	"bailiff": ["Keep the bailiff from my door", ""],
+	"pressed": ["Free my son from the press gang", ""],
+	"bully": ["Scare off the bully, but do not hurt him", ""],
+	"informer": ["Kill the informer, and let no one see", ""],
+	"poor_fortune": ["Spare our poor neighbour's coin, it is all he has", ""],
+	"merchant_plea": ["Spare the merchant's goods, or his children starve", ""],
+	"corrupt_collector": ["Drive the cruel collector from our street", ""],
+	"broken_authority": ["Let not one coin of ours reach the Treasury", ""],
+	"bloodless_rebellion": ["Keep our coin, but let no man die for it", ""],
+	"crown_shall_starve": ["Let the crown go hungry, as we do", ""],
+	"farmers_prayer": ["Spare the farmer's granary, it feeds his family", ""],
+	"lamb_fearless": ["Let him leave without the hounds behind him", ""],
+}
+
+## The director accessors each mission cap's wishes read (spec §5.2), checked by name on a fresh director.
+const CAP_ACCESSORS := {
+	"watchmen": ["stars_total", "star_stopped", "watchman", "released", "post_of"],
+	"collectors": ["collectors"],
+	"debtors": ["houses", "due"],
+	"granaries": ["granaries", "ruined"],
+	"reserve": ["secured", "attainable"],
+	"rival_mill": [],
+	"charge": ["acolyte", "hide_spot", "pursuing", "seized"],
+	"candidates": ["candidates"],
+	"shrine": ["shrine", "report_started"],
+}
+
+
+static func run(t) -> void:
+	_pool_shape(t)
+	_aliases(t)
+	_table_rows(t)
+	_voice(t)
+	_homes(t)
+	_family_lists(t)
+	_pool_for(t)
+	_cap_words(t)
+	_director_accessors(t)
+	_eligible_and_pick(t)
+	_town_caps_honest(t)
+	_bell_cap(t)
+
+
+static func _pool_shape(t) -> void:
+	var all := WishPool.all()
+	var ids := {}
+	var general := 0
+	var types := {}
+	for d in all:
+		ids[d.id] = true
+		general += 1 if d.general() else 0
+		types[d.category] = true
+	t.check(all.size() == 41, "the pool holds 41 wishes (got %d)" % all.size())
+	t.check(ids.size() == all.size(), "every id is unique")
+	t.check(general == 24 and all.size() - general == 17, "24 general and 17 mission-bound (got %d general)" % general)
+	for c: StringName in WishDef.CATEGORIES:
+		t.check(types.has(c), "type %s is in the pool" % c)
+	t.check(WishPool.all()[0] == WishPool.all()[0] and WishPool.find("sign") == WishPool.find("sign"), "the pool is built once: defs are identical")
+	var ordinary := WishBook.pool()
+	for i in ordinary.size():
+		t.check(all[i].id == ordinary[i].id, "the pool starts with WishBook.pool()'s order (%s)" % ordinary[i].id)
+	t.check(not ids.has("lamb_silent") and not ids.has("bread_for_the_poor"), "the two merged-away ids are not in the pool")
+	for d in all:
+		t.check(d.trait_id == "", "%s is no trait's wish" % d.id)
+
+
+static func _aliases(t) -> void:
+	t.check(WishPool.ALIASES == {"lamb_silent": "unheard_omen", "bread_for_the_poor": "lamb_shelter"}, "the two aliases")
+	t.check(WishPool.find("lamb_silent") == WishPool.find("unheard_omen") and WishPool.find("unheard_omen") != null, "lamb_silent finds unheard_omen")
+	t.check(WishPool.find("bread_for_the_poor") == WishPool.find("lamb_shelter") and WishPool.find("lamb_shelter") != null,
+		"bread_for_the_poor finds lamb_shelter")
+	t.check(WishPool.find("nope") == null, "an unknown id finds nothing")
+	t.check(MissionWishes.find("lamb_silent") == WishPool.find("unheard_omen"), "MissionWishes.find() forwards to the pool")
+	t.check(WishPool.POOL_SALT == 0x7A31 and MissionWishes.MISSION_SALT == WishPool.POOL_SALT, "the pool's salt is the old pick's")
+
+
+static func _table_rows(t) -> void:
+	var table := _table()
+	t.check(table.size() == 41, "the test's table lists 41 rows")
+	for id: String in table:
+		var row: Array = table[id]
+		var d := WishPool.find(id)
+		t.check(d != null, "%s is in the pool" % id)
+		if d == null:
+			continue
+		t.check(d.category == row[0], "%s type %s" % [id, row[0]])
+		t.check(d.reward == row[1], "%s reward %d" % [id, row[1]])
+		t.check(d.runner == row[2], "%s runner" % id)
+		t.check(Array(d.requires) == row[3], "%s requires %s (got %s)" % [id, row[3], Array(d.requires)])
+		var want_clashes: Array = row[4]
+		var got_clashes := Array(d.clashes)
+		want_clashes.sort()
+		got_clashes.sort()
+		t.check(got_clashes == want_clashes, "%s clashes %s (got %s)" % [id, want_clashes, got_clashes])
+		t.check(d.min_tier == row[5], "%s min_tier %d" % [id, row[5]])
+		t.check(d.home == row[6], "%s home %s (got %s)" % [id, row[6], d.home])
+		t.check(d.how != "", "%s has a how-line" % id)
+
+
+## The wish's voice (spec §13): text and how-line of each wish the table names, and every pronoun checked against the runner's wisher (P2).
+static func _voice(t) -> void:
+	for id: String in VOICE:
+		var d := WishPool.find(id)
+		t.check(d != null and d.text == VOICE[id][0], "%s reads: %s" % [id, VOICE[id][0]])
+		if VOICE[id][1] != "":
+			t.check(d != null and d.how == VOICE[id][1], "%s how-line: %s" % [id, VOICE[id][1]])
+	var shelter := WishPool.find("lamb_shelter")
+	t.check(shelter.params == {"place": "house", "label": "WIDOW'S HOUSE"}, "lamb_shelter's params name the house")
+	var merciful := WishPool.find("lamb_merciful")
+	t.check(merciful.params.get("group") == "soldiers", "lamb_merciful's group is every soldier")
+	t.check(merciful.shadows == PackedStringArray(["sergeant"]) and WishPool.find("sergeant").shadows.is_empty(), "lamb_merciful shadows sergeant")
+	var captain := WishBook.trait_pool("curfew")[2]
+	t.check(captain.id == "curfew_captain" and captain.shadows == PackedStringArray(["lamb_merciful"]), "the curfew captain lists lamb_merciful")
+	var famine := WishPool.find("unseen_famine")
+	t.check(famine.title == "The Unseen Hand" and famine.shadows == PackedStringArray(["crown_shall_starve"]), "unseen_famine: title and shadow kept")
+	t.check(WishPool.find("crown_shall_starve").shadows == PackedStringArray(["unseen_famine"]), "crown_shall_starve shadows unseen_famine")
+	for id: String in ["unheard_omen", "sacred_mercy", "peaceful_streets", "unseen_famine", "lamb_shelter", "lamb_merciful"]:
+		t.check(WishPool.find(id).absent != "", "%s has its plate's fallback words" % id)
+	t.check(WishPool.find("unheard_omen").absent == "the bell is not to be silenced tonight", "unheard_omen's absent line")
+	t.check(WishPool.find("peaceful_streets").absent == "no quiet street lies in the night's way", "peaceful_streets' absent line")
+	t.check(WishPool.find("unheard_omen").at_win and WishPool.find("unseen_famine").at_win, "the general at-win deeds are at-win")
+
+
+static func _homes(t) -> void:
+	var counts := {}
+	for d in WishPool.all():
+		var tier := TierBook.tier_of(d.home)
+		t.check(tier == 1 or tier == 2, "%s's home %s is a board mission of tier 1 or 2 (tier %d)" % [d.id, d.home, tier])
+		counts[d.home] = int(counts.get(d.home, 0)) + 1
+	var want := {"warning": 7, "tax_collector": 6, "spoiled_harvest": 6, "lost_lamb": 6, "first_prayers": 7, "three_omens": 2, "feud": 3,
+		"mask": 2, "usurper": 1, "trial": 1}
+	t.check(counts == want, "home counts per spec §8 (got %s)" % counts)
+
+
+static func _family_lists(t) -> void:
+	var want := {"warning": 5, "tax_collector": 5, "spoiled_harvest": 4, "lost_lamb": 4, "first_prayers": 5}
+	for fam: String in want:
+		t.check(MissionWishes.pool(fam).size() == want[fam], "%s keeps %d of its own wishes" % [fam, want[fam]])
+		for d in MissionWishes.pool(fam):
+			t.check(d.mission_id == fam and d.home == fam, "%s was written for and is proven on %s" % [d.id, fam])
+	var lamb := []
+	for d in MissionWishes.pool("lost_lamb"):
+		lamb.append(d.id)
+	t.check(lamb == ["lamb_friend", "lamb_shelter", "lamb_merciful", "lamb_fearless"], "the Lamb's four, in order (got %s)" % [lamb])
+	var harvest := []
+	for d in MissionWishes.pool("spoiled_harvest"):
+		harvest.append(d.id)
+	t.check(harvest == ["rival_miller", "farmers_prayer", "crown_shall_starve", "unseen_famine"], "the Harvest's four, in order (got %s)" % [harvest])
+
+
+static func _pool_for(t) -> void:
+	for tier in range(1, 6):
+		t.check(WishBookT.TIER_IDS[tier] == _ids(WishBook.pool_for(tier, "warning")), "pool_for(%d, family) is the plain helper now" % tier)
+		t.check(_ids(WishBook.pool_for(tier)) == _ids(WishBook.pool_for(tier, "lost_lamb")), "pool_for(%d) does not depend on the mission" % tier)
+
+
+static func _ids(defs: Array[WishDef]) -> Array:
+	var out := []
+	for d in defs:
+		out.append(d.id)
+	return out
+
+
+static func _cap_words(t) -> void:
+	var union := {}
+	for m: String in WishPool.MISSION_CAPS:
+		t.check(TierBook.tier_of(m) == 1, "MISSION_CAPS key %s is a Tier 1 board mission" % m)
+		for c: String in WishPool.MISSION_CAPS[m]:
+			union[c] = true
+	t.check(WishPool.MISSION_CAPS.size() == 5, "five missions declare caps")
+	var words := {}
+	for c: String in WishPool.MISSION_CAP_WORDS:
+		words[c] = true
+	t.check(words == union, "MISSION_CAP_WORDS is exactly the missions' caps")
+	for d in WishPool.all():
+		for c in d.requires:
+			t.check(WishPool.TOWN_CAPS.has(c) or WishPool.MISSION_CAP_WORDS.has(c), "%s requires a known cap (%s)" % [d.id, c])
+		var mission_bound := false
+		for c in d.requires:
+			mission_bound = mission_bound or WishPool.MISSION_CAP_WORDS.has(c)
+		t.check(d.general() == not mission_bound, "%s general() reads its requires" % d.id)
+	var plain := WishDef.make("x", "x", &"devotion", 5, SignWish).needs_caps(PackedStringArray(["temple"])).homed("warning")
+	t.check(plain.general() and plain.home == "warning" and plain.requires == PackedStringArray(["temple"]), "the chainers set requires and home")
+	var bound := WishDef.make("y", "y", &"devotion", 5, SignWish).needs_caps(PackedStringArray(["temple", "watchmen"]))
+	t.check(not bound.general(), "a wish needing a mission cap is not general")
+
+
+## Every declared mission cap's accessors exist on that mission's director (a fresh instance, never set up).
+static func _director_accessors(t) -> void:
+	for m: String in WishPool.MISSION_CAPS:
+		var def := TierBook.board(m)
+		t.check(def != null and def.director != null, "%s has a board director" % m)
+		if def == null or def.director == null:
+			continue
+		var dir: MissionDirector = def.director.new()
+		for cap: String in WishPool.MISSION_CAPS[m]:
+			t.check(CAP_ACCESSORS.has(cap), "%s's cap %s is in the accessor table" % [m, cap])
+			for method: String in CAP_ACCESSORS.get(cap, []):
+				t.check(dir.has_method(method), "%s's director has %s() for the cap %s" % [m, method, cap])
+
+
+static func _eligible_and_pick(t) -> void:
+	var tags := PackedStringArray()
+	var powers := PackedStringArray()
+	var temple := WishPool.find("sacred_mercy")
+	var caps := PackedStringArray(["temple", "bell"])
+	t.check(WishPool.eligible(temple, 1, tags, powers, caps, PackedStringArray()), "a wish with its caps, tier and tags is eligible")
+	t.check(not WishPool.eligible(temple, 1, tags, powers, PackedStringArray(["bell"]), PackedStringArray()), "a missing cap makes a wish ineligible")
+	t.check(not WishPool.eligible(temple, 1, PackedStringArray(["burns_temple"]), powers, caps, PackedStringArray()), "a clash makes it ineligible")
+	t.check(not WishPool.eligible(temple, 1, tags, powers, caps, PackedStringArray(["sacred_mercy"])), "a skipped id is ineligible")
+	t.check(not WishPool.eligible(WishPool.find("zealot"), 4, tags, powers, PackedStringArray(["clergy"]), PackedStringArray()), "min_tier holds a wish back")
+	t.check(WishPool.eligible(WishPool.find("zealot"), 5, tags, powers, PackedStringArray(["clergy"]), PackedStringArray()), "min_tier lets it in at its tier")
+	var trait_wish := WishBook.trait_pool("curfew")[0]
+	t.check(not WishPool.eligible(trait_wish, 5, tags, powers, caps, PackedStringArray()), "a trait's wish is never in the pool's draw")
+	var full := PackedStringArray()
+	full.append_array(WishPool.TOWN_CAPS)
+	full.append_array(WishPool.MISSION_CAP_WORDS)
+	var a := WishPool.ranked(7, 5, tags, powers, full, PackedStringArray())
+	var b := WishPool.ranked(7, 5, tags, powers, full, PackedStringArray())
+	t.check(_ids(a) == _ids(b) and a.size() == 41, "ranked() is equal for equal arguments and keeps all 41 with every cap at tier 5")
+	t.check(_ids(a) != _ids(WishPool.ranked(8, 5, tags, powers, full, PackedStringArray())), "another seed ranks another way")
+	var low := WishPool.ranked(7, 1, tags, powers, full, PackedStringArray())
+	t.check(low.size() == 41 - 8, "tier 1 leaves the 8 wishes of min_tier 2-5 out (got %d)" % low.size())
+	var home_less := WishPool.ranked(7, 5, tags, powers, WishPool.caps("warning", TierBook.board("warning"), City.current()), PackedStringArray())
+	for d in home_less:
+		t.check(not (d.id in ["poor_fortune", "rival_miller", "lamb_friend", "answer_my_prayer"]), "a Warning night never ranks %s" % d.id)
+	var picks := WishPool.pick(a, 3)
+	t.check(picks.size() == 3, "pick() fills three")
+	for i in picks.size():
+		for j in range(i + 1, picks.size()):
+			t.check(WishPool.compatible(picks[i], picks[j]), "picks %s and %s are compatible" % [picks[i].id, picks[j].id])
+	t.check(WishPool.pick(a, 0).is_empty() and WishPool.pick([] as Array[WishDef], 2).is_empty(), "pick() of nothing is nothing")
+	t.check(not WishPool.compatible(WishPool.find("sign"), WishPool.find("neighbours")), "two of a type are not compatible")
+	t.check(not WishPool.compatible(WishPool.find("sacred_mercy"), WishPool.find("lamb_shelter")), "two keep wishes are not compatible")
+	t.check(WishPool.find("sergeant").category != WishPool.find("lamb_merciful").category and not WishPool.find("sergeant").keep,
+		"sergeant and lamb_merciful differ in type and in keeping: only the shadow parts them")
+	t.check(not WishPool.compatible(WishPool.find("lamb_merciful"), WishPool.find("sergeant")), "a shadow pair is not compatible")
+	t.check(MissionWishes.compatible(WishPool.find("sign"), WishPool.find("bailiff")) == WishPool.compatible(WishPool.find("sign"), WishPool.find("bailiff")),
+		"MissionWishes.compatible() forwards")
+	# A test's own list replaces the pool for its mission id and `[]` is no override.
+	var stub := WishDef.make("stub", "stub", &"devotion", 5, SignWish)
+	WishPool.register_for_test("warning", [stub])
+	t.check(WishPool.for_mission("warning") == [stub] and WishPool.for_mission("feud").size() == 41, "register_for_test() sets one mission's list")
+	WishPool.register_for_test("warning", [])
+	t.check(WishPool.for_mission("warning").size() == 41 and WishPool.test_registered("warning"), "an empty list is no override")
+	WishPool.clear_test()
+	t.check(WishPool.for_mission("warning").size() == 41 and not WishPool.test_registered("warning"), "clear_test() puts the pool back")
+
+
+## The town caps the city claims are ones the live Town and Crowd give (spec §5.1), for both cities, built once each.
+static func _town_caps_honest(t) -> void:
+	for city_id: StringName in [&"aldermere", &"capital"]:
+		City.use(city_id)
+		var city := City.current()
+		var env := EnvironmentField.new()
+		var town := Town.new()
+		town.build(env)
+		var grid := WalkGrid.new().setup(env, town)
+		var field := EnemyField.new()
+		field.env = env
+		field.bounds = city.map()
+		var world := Node2D.new()
+		var crowd := Crowd.new().setup(field, env, town, grid, world, 5)
+		crowd.profile = ResponseProfile.for_tier(ResponseProfile.DEFAULT)
+		crowd.spawn()
+		var caps := WishPool.caps("warning", TierBook.board("warning"), city)
+		var tag := String(city_id)
+		for cap: String in WishPool.TOWN_CAPS:
+			var given := false
+			match cap:
+				"temple":
+					given = _live(town, func(s: Structure) -> bool: return s.role == &"temple")
+				"house":
+					given = _live(town, func(s: Structure) -> bool: return RuinWish.fits(s, "house"))
+				"tower":
+					given = _live(town, func(s: Structure) -> bool: return RuinWish.fits(s, "tower"))
+				"barn":
+					given = _live(town, func(s: Structure) -> bool: return RuinWish.fits(s, "barn"))
+				"mills":
+					given = _live(town, func(s: Structure) -> bool: return s.art_tag in RivalWish.MILLS)
+				"gates":
+					given = not town.gates.is_empty() and not city.gate_exits().is_empty()
+				"soldiers":
+					given = not PunishWish.soldiers(crowd, []).is_empty()
+				"clergy":
+					given = not PunishWish.clergy(crowd, []).is_empty()
+				"bell":
+					given = crowd.profile.bell
+			if caps.has(cap):
+				t.check(given, "%s claims %s and the live town gives it" % [tag, cap])
+		t.check(caps.has("temple") and caps.has("house") and caps.has("soldiers") and caps.has("gates"), "%s gives the temple, houses, soldiers and gates" % tag)
+		for fam: String in WishPool.MISSION_CAPS:
+			var fam_caps := WishPool.caps(fam, TierBook.board(fam), city)
+			for c: String in WishPool.MISSION_CAPS[fam]:
+				t.check(fam_caps.has(c), "%s gives its mission cap %s" % [fam, c])
+			t.check(WishPool.caps(fam + MissionBook.CITY_SEP + "capital", TierBook.board(fam), city) == fam_caps,
+				"a Capital version of %s gives the same caps" % fam)
+		var other := WishPool.caps("feud", TierBook.board("feud"), city)
+		for c: String in WishPool.MISSION_CAP_WORDS:
+			t.check(not other.has(c), "a mission that declares none gives no mission cap (%s)" % c)
+		_release(env, town, field, world, crowd)
+	City.use(&"aldermere")
+
+
+static func _live(town: Town, pred: Callable) -> bool:
+	for s: Structure in town._built:
+		if is_instance_valid(s) and not s.destroyed and pred.call(s):
+			return true
+	return false
+
+
+static func _release(env: EnvironmentField, town: Town, field: EnemyField, world: Node2D, crowd: Crowd) -> void:
+	crowd.clear()
+	field.clear()
+	field.free()
+	env.clear()
+	env.free()
+	town.free()
+	crowd.free()
+	world.free()
+
+
+## The bell cap reads the mission's town profile: every Tier 1 board night rings a bell, a Prepare-screen Unprepared town does not.
+static func _bell_cap(t) -> void:
+	for m: String in WishPool.MISSION_CAPS:
+		var def := TierBook.board(m)
+		t.check(WishPool.caps(m, def, City.current()).has("bell") == def.response_profile(ResponseProfile.DEFAULT).bell, "%s: the bell cap is the profile's" % m)
+	t.check(WishPool._has_bell(null), "no def reads the default town: it has a bell")

@@ -17,16 +17,16 @@ static func pool() -> Array[WishDef]:
 		WishDef.make("watchtower", "Bring down the watchtower", &"malice", 15, RuinWish, {"role": "tower", "label": "WATCHTOWER"}).with_how("Destroy the WATCHTOWER, by any means"),
 		WishDef.make("tax_collector", "Strike down the cruel tax collector", &"vengeance", 10, PunishWish,
 			{"label": "TAX COLLECTOR", "unseen": false}, PackedStringArray(["hunts_tax_collector"])).with_how("Kill the TAX COLLECTOR"),
-		WishDef.make("informer", "Kill the informer, unseen", &"vengeance", 15, PunishWish, {"label": "INFORMER", "unseen": true},
+		WishDef.make("informer", "Kill the informer, and let no one see", &"vengeance", 15, PunishWish, {"label": "INFORMER", "unseen": true},
 			PackedStringArray(["hunts_informer"])).with_how("Kill the INFORMER with no one left to see it"),
 		WishDef.make("child", "Save my child", &"salvation", 15, RescueWish, {}, PackedStringArray(["unaware_town"])).with_how("Kill or turn the SOLDIER before he drags THE CHILD off"),
 		WishDef.make("brother", "Get my brother out of the town", &"freedom", 10, MercyWish, {}, PackedStringArray(["shuts_gates"])).with_how("Lead, banish or scare the BROTHER out of the town"),
 		WishDef.make("sign", "Show me a sign", &"devotion", 5, SignWish).with_how("Cast any power near the WISH, out of doors"),
 		WishDef.make("family", "Show yourself to my family", &"devotion", 10, FamilyWish).with_how("Cast a power where each FAMILY member sees it"),
-		WishDef.make("bailiff", "Stop the bailiff", &"prosperity", 15, BailiffWish).with_how("Kill or turn the BAILIFF before he reaches the door"),
+		WishDef.make("bailiff", "Keep the bailiff from my door", &"prosperity", 15, BailiffWish).with_how("Kill or turn the BAILIFF before he reaches the door"),
 		WishDef.make("neighbours", "Let my neighbours believe", &"devotion", 10, NeighboursWish).with_how("Show each NEIGHBOUR a wonder without hurting him"),
-		WishDef.make("bully", "Scare off the bully, unharmed", &"freedom", 10, FrightWish, {}, PackedStringArray(["unaware_town"]), 2).with_how("Frighten the BULLY without hurting him"),
-		WishDef.make("pressed", "Free the pressed man", &"freedom", 15, PressedWish, {},
+		WishDef.make("bully", "Scare off the bully, but do not hurt him", &"freedom", 10, FrightWish, {}, PackedStringArray(["unaware_town"]), 2).with_how("Frighten the BULLY without hurting him"),
+		WishDef.make("pressed", "Free my son from the press gang", &"freedom", 15, PressedWish, {},
 			PackedStringArray(["unaware_town", "razes_barracks"]), 2).with_how("Kill or turn the PRESS-GANG before they take him"),
 		WishDef.make("barn", "Burn the tithe barn", &"malice", 10, RuinWish, {"role": "barn", "label": "TITHE BARN"},
 			PackedStringArray(["razes_bread"]), 3).with_how("Destroy the TITHE BARN, by any means"),
@@ -40,15 +40,29 @@ static func pool() -> Array[WishDef]:
 		WishDef.make("priest", "Turn the doubting priest", &"devotion", 15, NeighboursWish,
 			{"count": 1, "clergy": true, "label": "DOUBTING PRIEST", "edge": true, "route": 30.0}, PackedStringArray(), 5).with_how("Show the DOUBTING PRIEST a wonder without hurting him"),
 	]
+	for d in out:
+		d.needs_caps(PackedStringArray(ORDINARY_REQUIRES.get(d.id, []))).homed(String(ORDINARY_HOMES[d.id]))
 	return out
+
+
+## The caps each ordinary wish needs (Shared Wish Pool spec §3.2, §5.1): town caps only, so all 18 are general. A wish not listed needs none.
+const ORDINARY_REQUIRES := {
+	"moneylender": ["house"], "watchtower": ["tower"], "child": ["soldiers"], "brother": ["gates"], "pressed": ["soldiers"],
+	"barn": ["barn"], "sergeant": ["soldiers"], "heretic": ["temple"], "family_out": ["gates"], "zealot": ["clergy"], "priest": ["clergy"],
+}
+## The mission each ordinary wish is proven on (spec §3.2, §8): a Tier 1 mission, or a Tier 2 one for the wishes Tier 1 cannot hear (Q1).
+const ORDINARY_HOMES := {
+	"moneylender": "spoiled_harvest", "watchtower": "warning", "tax_collector": "lost_lamb", "informer": "first_prayers", "child": "feud",
+	"brother": "tax_collector", "sign": "first_prayers", "family": "warning", "bailiff": "lost_lamb", "neighbours": "spoiled_harvest",
+	"bully": "mask", "pressed": "usurper", "barn": "feud", "sergeant": "three_omens", "heretic": "three_omens", "family_out": "trial",
+	"zealot": "feud", "priest": "mask",
+}
 
 
 ## The wishes a night of `tier` may hear (v0.11 M3, controller ruling 3): the pool's, in its order, but those whose min_tier is
 ## higher. Left out before the draw shuffles, so a Tier 1 night shuffles exactly M2's ten and hears what it always heard.
 static func pool_for(tier: int, mission_id := "") -> Array[WishDef]:
 	var out: Array[WishDef] = []
-	if tier == 1 and MissionWishes.has(mission_id):
-		return out  # a Tier 1 family's night hears its own wishes (MissionWishes) and none of these (Wish Rework spec §5.1, WR-Q1)
 	for d in pool():
 		if d.min_tier <= tier:
 			out.append(d)
@@ -125,7 +139,7 @@ static func trait_pool(trait_id: String) -> Array[WishDef]:
 				WishDef.make("curfew_captain", "Strike down the curfew captain", &"vengeance", 15, PunishWish,
 					{"label": "CAPTAIN", "unseen": false, "soldier": true, "patrol": true, "edge": true})
 					.with_how("Kill the CAPTAIN of the patrol")
-					.for_trait(trait_id, "the curfew captain is not in town tonight"),
+					.for_trait(trait_id, "the curfew captain is not in town tonight", PackedStringArray(["lamb_merciful"])),
 			]
 		"religious_night":
 			out = [

@@ -242,7 +242,7 @@ static func _pause(t) -> void:
 	var rows := []
 	for item: Dictionary in pause._menu.items:
 		rows.append(String(item.action))
-	t.check(rows == ["resume", "options", "restart", "change", "missions"], "Pause rows (%s)" % [rows])
+	t.check(rows == ["resume", "options", "info", "restart", "change", "missions"], "Pause rows (%s)" % [rows])
 	t.check(String(pause._menu.items[1].label) == "Options", "Options is the second button")
 	var emitted: Array[String] = []
 	pause.action.connect(func(what: String) -> void: emitted.append(what))
@@ -261,7 +261,7 @@ static func _pause(t) -> void:
 	t.check(emitted == ["resume"], "Esc again resumes (%s)" % [emitted])
 	var camp := PauseMenu.new()
 	camp.setup(true, Settings.new(), PATH)
-	t.check(String(camp._menu.items[4].action) == "campaign" and camp._menu.items.size() == 5, "in a campaign the last is Campaign")
+	t.check(String(camp._menu.items[5].action) == "campaign" and camp._menu.items.size() == 6, "in a campaign the last is Campaign")
 	camp.free()
 	pause.free()
 

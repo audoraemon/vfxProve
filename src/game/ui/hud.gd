@@ -55,6 +55,8 @@ const OBJECTIVE_PANEL := Rect2(2.0, 2.0, 236.0, 60.0)
 const LEGEND := [["Pop", 0], ["Infra", 1], ["Lead", 2], ["Mil", 3], ["Res", 4]]
 ## The dark plate under a slot's hotkey.
 const PLATE_H := 12.0
+## The mission info panel's button (I opens it too).
+const INFO_KEY := "?"
 ## The Banishing Rite's bar under the clock (v0.05).
 const RITE_BAR := Vector2(120.0, 4.0)
 const RITE_TOP := 30.0
@@ -685,6 +687,17 @@ func cue_rect() -> Rect2:
 	if not plate.has_area():
 		return Rect2()
 	return Rect2(plate.end.x - 3.0 - box.x, 14.0 - (PLATE_H - 3.0), box.x, box.y)
+
+
+## The "?" button (Mission Info Panel): a small plate right of the TAB cue, Rect2() while the play plates are not up. A click opens the panel.
+func info_button_rect() -> Rect2:
+	if _rules == null or _rules.mission == null or intro or rite_plate_up():
+		return Rect2()
+	var cue := cue_rect()
+	if not cue.has_area():
+		return Rect2()
+	var box := plate_size(INFO_KEY)
+	return Rect2(cue.end.x + 4.0, cue.position.y, box.x + 4.0, box.y)
 
 
 ## The wishes' plate as drawn (v0.11 M6, factored out of _draw_wishes()): Rect2() with no rows.
@@ -1853,6 +1866,14 @@ func _draw_cue() -> void:
 		_plate(cue.position, cue_text(), UiTheme.COL_DIM)
 
 
+## The "?" button: the mission info panel's door, the same plate as the cue, in the gold of a key that does something.
+func _draw_info_button() -> void:
+	var r := info_button_rect()
+	if r.has_area():
+		_canvas.draw_rect(r, Color(0, 0, 0, 0.62))
+		UiTheme.text(_canvas, r.position + Vector2(3.0, PLATE_H - 3.0), INFO_KEY, UiTheme.TEXT_S, UiTheme.COL_GOLD)
+
+
 ## The how-to-win line (v0.10 M6) on its own dark plate under the objectives, in HINT_COL.
 func _draw_hint() -> void:
 	var lines := _lines_now()
@@ -1930,6 +1951,7 @@ func _draw_play_plates(w: float) -> void:
 	else:
 		_draw_rows()
 	_draw_cue()
+	_draw_info_button()
 	_draw_hint()
 	_draw_task()
 	_draw_wishes()

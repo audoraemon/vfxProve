@@ -69,7 +69,7 @@ const TRAIT_HINT_Y := 330.0
 const TRAIT_DETAIL_Y := 342.0
 ## The selected card's wish row starts with this before each trait wish ("Wish: Ruin the festival"), drawn in Wish.COLOR (Trait Wishes).
 const WISH_PREFIX := "Wish: "
-## A Tier 1 card's wish row starts with this ("Wishes: Unheard Omen (Malice) · Peaceful Streets (Salvation)"), in Wish.COLOR (Wish Rework §10).
+## A card's ordinary wish row starts with this ("Wishes: Unheard Omen (Malice) · Peaceful Streets (Salvation)"), in Wish.COLOR (Wish Rework §10).
 const MISSION_WISH_PREFIX := "Wishes: "
 ## The most rows the selected card's block (its trait details, then its wish row) may take: three 12 px rows end at the screen's foot.
 const TRAIT_BLOCK_ROWS := 3
@@ -97,8 +97,8 @@ var _defs := {}
 var _trait_cache := {}
 ## trait_wish_defs() by "night|id".
 var _wish_cache := {}
-## mission_wish_defs() by "night|id".
-var _mission_wish_cache := {}
+## pool_wish_defs() by "night|id".
+var _pool_wish_cache := {}
 
 
 func setup(save: SaveFile, current: String) -> MissionBoard:
@@ -371,43 +371,64 @@ func trait_wish_row(id: String) -> String:
 	return " · ".join(parts)
 
 
-## The wishes a Tier 1 card's night will hear (Wish Rework §10): the same WishPool draw the night makes, from the night's seed, the card's
-## powers (the mission's allowed set: the night's own loadout can only narrow it, and the plate says when the town fell back) and the town's
-## caps. Empty on any other tier (SP-5 widens the card), the DEV tab, a town's, rite's or Hunt's card. Cached per night and card like
-## trait_wish_defs().
-func mission_wish_defs(id: String) -> Array[WishDef]:
+## The ordinary wishes a card's night will hear (Shared Wish Pool §9): the same WishPool draw the night makes, from the night's seed, the
+## card's powers (the mission's allowed set: the night's own loadout can only narrow it, and the plate says when the town fell back), the
+## town's caps and the shadows of the traits' first picks, as many as the tier hears less its traits. Any tier; empty on the DEV tab and
+## on a town's, rite's or Hunt's card. Cached per night and card like trait_wish_defs().
+func pool_wish_defs(id: String) -> Array[WishDef]:
 	var night := _state().night
 	var key := "%d|%s" % [night, id]
-	if _mission_wish_cache.has(key):
-		return _mission_wish_cache[key]
+	if _pool_wish_cache.has(key):
+		return _pool_wish_cache[key]
 	var out: Array[WishDef] = []
 	var def: MissionDef = _defs.get(id)
-	if def != null and def.tier == 1 and tier == 1 and MissionBook.split_city(id)[1] == &"" and not RiteBook.has(id) and not HuntBook.has(id):
+	if def != null and def.tier >= 1 and tier != DEV_TIER and MissionBook.split_city(id)[1] == &"" and not RiteBook.has(id) and not HuntBook.has(id):
+		var skip := PackedStringArray()
+		for w in trait_wish_defs(id):
+			skip.append_array(w.shadows)
 		var caps := WishPool.caps(id, def, City.by_id(def.city))
-		out = WishPool.pick(WishPool.ranked(Descent.seed_for(night, id), 1, def.mission_tags, def.powers(), caps, PackedStringArray(), id),
-				TierBook.wishes(1))
-	_mission_wish_cache[key] = out
+		out = WishPool.pick(WishPool.ranked(Descent.seed_for(night, id), def.tier, def.mission_tags, def.powers(), caps, skip, id),
+				maxi(TierBook.wishes(def.tier) - trait_defs(id).size(), 0))
+	_pool_wish_cache[key] = out
 	return out
 
 
-## A Tier 1 card's wish row, "Wishes: Title (Type) · Title (Type)"; "" off Tier 1 or with none.
-func mission_wish_row(id: String) -> String:
+## A card's wish row. Tier 1-2: "Wishes: Title (Type) · Title (Type)". Tier 3-5: the ordinary picks, then the trait picks, in one row,
+## "Wishes: A (Type) · B (Type) · Wish: C"; with `types` false the ordinary picks are titles only, with `trait_prefix` false the trait
+## picks lose their "Wish: " (one "Wishes:" leads the row). "" with none.
+func pool_wish_row(id: String, types := true, trait_prefix := true) -> String:
 	var parts := PackedStringArray()
-	for d in mission_wish_defs(id):
-		parts.append("%s (%s)" % [d.title if d.title != "" else d.text, d.type_name()])
-	return "" if parts.is_empty() else MISSION_WISH_PREFIX + " · ".join(parts)
+	for d in pool_wish_defs(id):
+		parts.append("%s (%s)" % [d.title if d.title != "" else d.text, d.type_name()] if types else (d.title if d.title != "" else d.text))
+	var traits := PackedStringArray()
+	for w in trait_wish_defs(id):
+		traits.append(WISH_PREFIX + w.text if trait_prefix else w.text)
+	if parts.is_empty() and traits.is_empty():
+		return ""
+	if traits.is_empty():
+		return MISSION_WISH_PREFIX + " · ".join(parts)
+	if parts.is_empty():
+		return (" · ".join(traits) if trait_prefix else MISSION_WISH_PREFIX + " · ".join(traits))
+	return MISSION_WISH_PREFIX + " · ".join(parts) + " · " + " · ".join(traits)
 
 
 ## The selected card's block under the cards: its trait detail rows, then the wish row, as [text, colour], each wrapped to the board's
-## width. At most TRAIT_BLOCK_ROWS (a wish's words are short enough that the test holds every night).
+## width. At most TRAIT_BLOCK_ROWS (Q2): the row's types are dropped when the block would pass it.
 func trait_block(id: String) -> Array[Array]:
 	var out: Array[Array] = []
-	for line in trait_detail_rows(id):
+	var details := trait_detail_rows(id)
+	var width := 640.0 - BOARD_MARGIN * 2.0
+	var row := pool_wish_row(id)
+	var lines := UiTheme.wrap(row, width, UiTheme.SIZE_SMALL) if row != "" else PackedStringArray()
+	if details.size() + lines.size() > TRAIT_BLOCK_ROWS and row != "":
+		lines = UiTheme.wrap(pool_wish_row(id, false), width, UiTheme.SIZE_SMALL)
+		if details.size() + lines.size() > TRAIT_BLOCK_ROWS:
+			lines = UiTheme.wrap(pool_wish_row(id, false, false), width, UiTheme.SIZE_SMALL)
+		if details.size() + lines.size() > TRAIT_BLOCK_ROWS:
+			details = UiTheme.wrap(trait_line(id), width, UiTheme.SIZE_SMALL)  # last: the traits' names alone, their gain and cost are on the card's night plate
+	for line in details:
 		out.append([line, UiTheme.COL_TEXT])
-	var row := trait_wish_row(id)
-	if row == "":
-		row = mission_wish_row(id)
-	for line in UiTheme.wrap(row, 640.0 - BOARD_MARGIN * 2.0, UiTheme.SIZE_SMALL) if row != "" else PackedStringArray():
+	for line in lines:
 		out.append([line, Wish.COLOR])
 	return out
 

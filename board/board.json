@@ -1,15 +1,11 @@
 {
- "hash": "9fa786e4eaaa1948",
- "updated": "2026-12-07T01:17:54+07:00",
+ "hash": "0c3e4a72dfffa473",
+ "updated": "2026-12-07T03:17:12+07:00",
  "changes": {
-  "date": "<t:1796581074:f>",
+  "date": "<t:1796588232:f>",
   "items": [
-   "Done: Tier 2 plan 2: The Feud -- six god routes, gate rows, launcher",
-   "Done: Tier 2 plan 2: Feud, Mask, Usurper, Trial + board switch",
-   "New: Capital hosts the new Tier 2 five",
-   "New: Mission Info Panel: build (in progress)",
-   "New: Play test Tier 2: Feud, Mask, Usurper, Trial",
-   "New: Shared Wish Pool (in progress)"
+   "Done: Mission Info Panel: build",
+   "New: Play test the Mission Info Panel"
   ]
  },
  "snapshot": {
@@ -826,13 +822,22 @@
     "updated": "2026-11-24",
     "order": 919
    },
+   "mission-info-panel-playtest": {
+    "title": "Play test the Mission Info Panel",
+    "status": "todo",
+    "area": "UI",
+    "needs_you": true,
+    "branch": "feat/staging 7b56d79b",
+    "updated": "2026-12-07",
+    "order": 930
+   },
    "mission-info-panel": {
     "title": "Mission Info Panel: build",
-    "status": "doing",
+    "status": "done",
     "area": "UI",
     "needs_you": false,
-    "branch": "feat/mission-info-panel",
-    "updated": "2026-12-06",
+    "branch": "feat/staging 7b56d79b (from feat/mission-info-panel)",
+    "updated": "2026-12-07",
     "order": 929
    },
    "mission-rotation": {
@@ -2338,51 +2343,27 @@
   },
   "branches": [
    {
-    "name": "ci/feat-mission-info-panel",
-    "ahead": 11,
+    "name": "feat/staging",
+    "ahead": 12,
     "behind": 0,
     "date": "2026-12-07",
-    "subject": "fix: info shots frame by the viewport's canvas transform, not a Camera2D zoom (zoom lint; no screen fit on a fixed-size picture)",
+    "subject": "docs: Mission Info Panel rulings (P1-P16)",
     "pushed": true
    },
    {
     "name": "feat/mission-info-panel",
-    "ahead": 11,
+    "ahead": 12,
     "behind": 0,
     "date": "2026-12-07",
-    "subject": "fix: info shots frame by the viewport's canvas transform, not a Camera2D zoom (zoom lint; no screen fit on a fixed-size picture)",
+    "subject": "docs: Mission Info Panel rulings (P1-P16)",
     "pushed": false
    },
    {
     "name": "feat/wish-pool",
-    "ahead": 2,
+    "ahead": 8,
     "behind": 0,
     "date": "2026-12-07",
-    "subject": "docs: shared wish pool -- user answers Q1-Q7 and the wish's voice (spec §13)",
-    "pushed": false
-   },
-   {
-    "name": "feat/wish-pool-sp0",
-    "ahead": 2,
-    "behind": 0,
-    "date": "2026-12-07",
-    "subject": "docs: shared wish pool -- user answers Q1-Q7 and the wish's voice (spec §13)",
-    "pushed": false
-   },
-   {
-    "name": "feat/wish-pool-sp1",
-    "ahead": 2,
-    "behind": 0,
-    "date": "2026-12-07",
-    "subject": "docs: shared wish pool -- user answers Q1-Q7 and the wish's voice (spec §13)",
-    "pushed": false
-   },
-   {
-    "name": "feat/wish-pool-sp2",
-    "ahead": 2,
-    "behind": 0,
-    "date": "2026-12-07",
-    "subject": "docs: shared wish pool -- user answers Q1-Q7 and the wish's voice (spec §13)",
+    "subject": "tools: --wish-probe flag and wish_clash_audit.sh with a base audit (shared wish pool SP-0)",
     "pushed": false
    },
    {

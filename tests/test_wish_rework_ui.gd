@@ -20,6 +20,8 @@ class StubWish extends MissionWish:
 static func run(t) -> void:
 	_card_row(t)
 	await _card_equals_night(t)
+	await _card_is_night(t)
+	_card_rows_fit(t)
 	_plate_lines(t)
 	_held_mark(t)
 	_summary_text(t)
@@ -62,33 +64,37 @@ static func _card_row(t) -> void:
 	board.open_tab(1)
 	var def: MissionDef = TierBook.board("warning")
 	var want := Wishes.pick_for("warning", Descent.seed_for(0, "warning"), def.powers())
-	var row := board.mission_wish_row("warning")
-	t.check(want.size() == 2 and row == "Wishes: %s (%s) · %s (%s)" % [want[0].title, want[0].type_name(), want[1].title, want[1].type_name()],
-		"a Tier 1 card shows the pick, title and type (%s)" % row)
+	var row := board.pool_wish_row("warning")
+	t.check(want.size() == 2 and row == "Wishes: %s (%s) · %s (%s)" % [want[0].text, want[0].type_name(), want[1].text, want[1].type_name()],
+		"a Tier 1 card shows the pick's words and type (%s)" % row)
 	var block := board.trait_block("warning")
 	t.check(block.size() >= 1 and String(block[0][0]).begins_with("Wishes: ") and block[0][1] == Wish.COLOR, "the block holds it in Wish blue")
-	t.check(board.mission_wish_defs("no_such_family").is_empty() and board.mission_wish_row("no_such_family") == "",
+	t.check(board.pool_wish_defs("no_such_family").is_empty() and board.pool_wish_row("no_such_family") == "",
 		"a mission with no family wishes shows no row")
 	save.descend.night = 1
-	t.check(_ids(board.mission_wish_defs("warning")) == _ids(Wishes.pick_for("warning", Descent.seed_for(1, "warning"), def.powers())),
+	t.check(_ids(board.pool_wish_defs("warning")) == _ids(Wishes.pick_for("warning", Descent.seed_for(1, "warning"), def.powers())),
 		"the next night draws its own pick")
 	save.descend.night = 0
 	board.open_tab(2)
 	var tier2 := board.missions()
-	var plain := true
+	var shown := 0
 	for id in tier2:
-		plain = plain and board.mission_wish_row(id) == "" and board.trait_wish_row(id) == "" and board.trait_block(id).is_empty()
-	t.check(not tier2.is_empty() and plain, "a Tier 2 card is unchanged: no wish row, no block")
+		var r2 := board.pool_wish_row(id)
+		if r2 != "":
+			shown += 1
+			t.check(r2.begins_with("Wishes: ") and board.trait_wish_row(id) == "", "Tier 2 %s: the ordinary row, no trait wish" % id)
+	t.check(not tier2.is_empty() and shown == tier2.size(), "every Tier 2 card shows a row (%d of %d)" % [shown, tier2.size()])
 	board.open_tab(3)
 	var traits := 0
 	for id in board.missions():
-		t.check(board.mission_wish_defs(id).is_empty() and board.mission_wish_row(id) == "", "Tier 3 %s has no mission row" % id)
 		var tw := board.trait_wish_row(id)
+		var all := board.pool_wish_row(id, true)
+		t.check(all.begins_with("Wishes: ") or tw != "", "Tier 3 %s has a mission row (%s)" % [id, all])
 		if tw != "":
 			traits += 1
-			t.check(tw.begins_with(MissionBoard.WISH_PREFIX) and board.trait_block(id).size() > 0
-				and String(board.trait_block(id)[board.trait_block(id).size() - 1][0]).contains("Wish: "),
-				"Tier 3 %s keeps its trait wish row" % id)
+			t.check(all.contains(" · " + tw.split(" · ")[0]) and board.trait_block(id).size() > 0
+				and String(board.trait_block(id)[board.trait_block(id).size() - 1][0]).length() > 0,
+				"Tier 3 %s: the ordinary picks, then its trait wish" % id)
 	t.check(traits > 0, "some Tier 3 card has a trait wish row (%d)" % traits)
 	board.free()
 	MissionWishes.clear_test()
@@ -104,7 +110,7 @@ static func _card_equals_night(t) -> void:
 	var compared := 0
 	for night in 6:
 		save.descend.night = night
-		var card := _ids(board.mission_wish_defs("warning"))
+		var card := _ids(board.pool_wish_defs("warning"))
 		var s := Wishes._world()
 		var d := Descent.new().setup(def, Descent.seed_for(night, "warning"))
 		d.hear(s.crowd, s.town, def.powers())
@@ -316,3 +322,73 @@ static func _fits(t) -> void:
 	t.check(widest <= 640.0 - MissionBoard.BOARD_MARGIN * 2.0, "no row is wider than the board (%.0f)" % widest)
 	board.free()
 	MissionWishes.clear_test()
+
+
+## Every board mission, nights 0-19: the card's ordinary ids, then its traits' first picks, are what the night draws before choose():
+## the same ranked pool with the traits' shadows left out, then each trait's own pick. The night is built with the card's powers.
+static func _card_is_night(t) -> void:
+	MissionWishes.clear_test()
+	var save := SaveFile.new()
+	var board := _board(save)
+	var compared := 0
+	var bad := 0
+	var every_tier := {}
+	for tr in range(1, 6):
+		board.open_tab(tr)
+		for id in board.missions():
+			var def: MissionDef = TierBook.board(id)
+			every_tier[def.tier] = true
+			for night in 20:
+				save.descend.night = night
+				var card := _ids(board.pool_wish_defs(id))
+				var seed := Descent.seed_for(night, id)
+				var d := Descent.new().setup(def, seed)
+				d.set_traits(board.trait_defs(id))
+				var want := WishPool.pick(d._ranked(def.powers(), d.first_skip()), maxi(TierBook.wishes(d.tier) - d.traits.size(), 0))
+				compared += 1
+				if card != _ids(want) or _ids(board.trait_wish_defs(id)) != _ids(d.first_picks()):
+					bad += 1
+					t.check(false, "%s night %d: card %s, night %s" % [id, night, card, _ids(want)])
+				d.release()
+	t.check(compared >= 25 * 20 and bad == 0 and every_tier.size() == 5, "the card names the night's picks (%d compared, %d bad, tiers %s)" % [compared, bad, every_tier.keys()])
+	board.free()
+
+
+## Every tier, nights 0-49: the selected card's block (details, then the wish row) takes at most TRAIT_BLOCK_ROWS, each row inside the board.
+static func _card_rows_fit(t) -> void:
+	MissionWishes.clear_test()
+	var save := SaveFile.new()
+	var board := _board(save)
+	var worst := 0
+	var bad := 0
+	var widest := 0.0
+	var typed := 0
+	var total := 0
+	var ladder := {}
+	for tr in range(1, 6):
+		board.open_tab(tr)
+		for id in board.missions():
+			for night in 50:
+				save.descend.night = night
+				var block := board.trait_block(id)
+				total += 1
+				var lv := board.block_level(id)
+				if lv > 0:
+					ladder["T%d L%d" % [tr, lv]] = int(ladder.get("T%d L%d" % [tr, lv], 0)) + 1
+				for d in board.pool_wish_defs(id):
+					if d.title != "" and d.title != d.text and board.pool_wish_row(id).contains(d.title):
+						bad += 1
+						t.check(false, "%s shows a title (%s)" % [id, d.title])
+				worst = maxi(worst, block.size())
+				if block.size() > MissionBoard.TRAIT_BLOCK_ROWS or block.is_empty():
+					bad += 1
+					t.check(false, "Tier %d %s night %d: %d rows" % [tr, id, night, block.size()])
+				for r: Array in block:
+					widest = maxf(widest, UiTheme.width(String(r[0]), UiTheme.SIZE_SMALL))
+				if board.pool_wish_row(id).contains("("):
+					typed += 1
+	t.check(bad == 0 and worst <= MissionBoard.TRAIT_BLOCK_ROWS, "no block passes %d rows (worst %d, %d bad of %d)" % [MissionBoard.TRAIT_BLOCK_ROWS, worst, bad, total])
+	t.check(widest <= 640.0 - MissionBoard.BOARD_MARGIN * 2.0, "no row is wider than the board (%.0f)" % widest)
+	print("SP5 ladder counts: ", ladder, " of ", total)
+	t.check(typed > 0, "some cards keep their types (%d)" % typed)
+	board.free()

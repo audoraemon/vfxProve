@@ -1,16 +1,10 @@
 class_name MissionWishes
 extends RefCounted
-## The Tier 1 families' own wishes (Wish Rework spec §5): each of the five Tier 1 missions has five candidates, and a night of the family
-## hears two of them and nothing from WishBook.pool(). Each mission's task fills its own branch of pool() and switches it on in ENABLED;
-## until then no family night hears anything different (ruling C3, C8).
+## The Tier 1 families' own wishes (Wish Rework spec §5), now data of the shared pool (WishPool.all()): each family builds its remaining
+## candidates here and the pool hears them on every night its caps allow (Shared Wish Pool spec §3). The family lock is gone (SP-3).
 
-## XORed into the night's seed for the Tier 1 pick (WishPool.POOL_SALT is the same value; SP-3 retires this pick).
-const MISSION_SALT := 0x7A31
 ## The Tier 1 families: mission ids.
 const FAMILIES := ["warning", "tax_collector", "spoiled_harvest", "lost_lamb", "first_prayers"]
-## Each family's live (hear on a Tier 1 night): switched on by the mission's own task, never before. Gone with the family lock (SP-3).
-const ENABLED := {"warning": true, "tax_collector": true, "spoiled_harvest": true, "lost_lamb": true, "first_prayers": true}
-
 ## Each family's defs, built on first use (the defs are read-only: a test that edits one duplicates it first).
 static var _built := {}
 
@@ -91,13 +85,6 @@ static func _wonder_routes() -> Array[PackedStringArray]:
 	return out
 
 
-## A Tier 1 night of this mission hears its own wishes, and none from the pool.
-static func has(mission_id: String) -> bool:
-	if WishPool.test_registered(mission_id):
-		return not WishPool.test_defs(mission_id).is_empty()
-	return bool(ENABLED.get(mission_id, false)) and not pool(mission_id).is_empty()
-
-
 ## A def of any family by id (the --wishes= flag); null for none.
 static func find(id: String) -> WishDef:
 	return WishPool.find(id)
@@ -110,34 +97,6 @@ static func register_for_test(mission_id: String, defs: Array) -> void:
 
 static func clear_test() -> void:
 	WishPool.clear_test()
-
-
-## Every candidate the night's `powers` can reach (WishBook.routable(); empty powers keep all), in the pick's order: the family's whole pool is
-## shuffled by the pick's RNG first, then the unreachable ones leave it, so the board card (which knows the starters) and the night agree
-## whenever the loadout reaches the card's wishes (ruling C17). The pick and the fallbacks go down this list.
-static func ranked(mission_id: String, seed: int, powers := PackedStringArray()) -> Array[WishDef]:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = seed ^ MISSION_SALT
-	var out: Array[WishDef] = []
-	for d in WishBook.shuffled(pool(mission_id), rng):
-		if WishBook.routable(d, powers):
-			out.append(d)
-	return out
-
-
-## The two wishes a night hears (spec §5.3), defs only, so the board card shows the same: the first of the ranked list, then the first after
-## it that is compatible with it. Fewer when none is.
-static func pick(mission_id: String, seed: int, powers := PackedStringArray()) -> Array[WishDef]:
-	var order := ranked(mission_id, seed, powers)
-	var out: Array[WishDef] = []
-	if order.is_empty():
-		return out
-	out.append(order[0])
-	for i in range(1, order.size()):
-		if compatible(order[0], order[i]):
-			out.append(order[i])
-			break
-	return out
 
 
 ## Another type, not both keep wishes, neither listing the other among its `shadows`.

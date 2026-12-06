@@ -225,3 +225,22 @@ Spec `docs/superpowers/specs/2026-12-07-kak-shared-wish-pool-design.md`, plan `d
   (the family's four or five) until SP-3, so the Lamb's and the Harvest's `--board` rows may move meanwhile.
 - Ruling: until SP-2's runner modes land the new `house` place and the `soldiers` group do not bind, so the family suites drive the shelter,
   the hunters, the silent departure and the poor house through `tests/wish_legacy.gd` (the four old defs); SP-3 retires it.
+
+### SP-3: one draw path in the Descent
+
+- Ruling: `Descent.hear()` is the one path on every tier: `WishPool.ranked(wish_seed, tier, def.mission_tags, powers, caps, skip, def.id)` (caps from
+  `WishPool.caps(def.id, def, City.current())`, the city the card reads through `def.city`; `test_wish_pool._caps_agree_card` asserts they agree on
+  all 25 board missions), then `WishPool.pick()` for `TierBook.wishes(tier) - traits.size()`, or the forced list. `_mission_rest` became `_rest`;
+  `hear_traits()` goes on down `_rest` for the late ordinary wishes, each compatible with every wish heard. `_order`, `_mission_night()` and the
+  `pool_for()` calls are gone. On Tier 2-5 a pick the town cannot give is now replaced with a plate note, as on Tier 1 (spec §6.1 step 6).
+- Ruling (P4): `_bind_mission()` passes `taken` (the other wishes' people and places, and the traits' claims) to `bind()`; `_bind_replacement()`
+  passes its fuller list (wishes, director's reserved, appointed, reserved places).
+- Ruling (P4): `KeepPlaceWish.why_not()` has its own `house` line, read from the def's label: "The widow's house was harmed" / "...was not kept
+  whole to the end" (any other house label reads the same way; no label reads "the house").
+- Ruling: `MissionWishes.ENABLED`, `has()`, `pick()`, `ranked()` and `MISSION_SALT` are removed; `find()`, `compatible()`, `register_for_test()` and
+  `clear_test()` stay as forwards. The Tier 1 board card (`mission_wish_defs()`) reads the same `WishPool` draw (Tier 1 only until SP-5).
+- Ruling: `--wishes=` resolves through `WishPool.find()` (aliases too) and works on any `--board` night, any tier.
+- Ruling: the old pinned draws retire by decision (spec §10): M2's ten, M3's twelve, the older pool before Reckoning's and the trait suite's GOLDEN
+  rows. `tests/wish_legacy.gd` is deleted; the Lamb and Harvest suites drive the real defs (`lamb_shelter`, `lamb_merciful`, `lamb_silent` and
+  `bread_for_the_poor` through their aliases). Family suites pick through `Wishes.pick_family()` (the family's own list registered), so their
+  "two compatible wishes" checks keep their meaning.

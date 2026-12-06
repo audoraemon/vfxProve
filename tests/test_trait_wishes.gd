@@ -8,18 +8,6 @@ const LOADOUT := ["heaven", "tsunami", "cinder", "nova"]
 ## WishBook.pool()'s ids, in its order, as they were before the trait wishes.
 const TODAY := ["moneylender", "watchtower", "tax_collector", "informer", "child", "brother", "sign", "family", "bailiff", "neighbours",
 	"bully", "pressed", "barn", "sergeant", "heretic", "family_out", "zealot", "priest"]
-## The tier of each night the goldens were drawn on, and the ids today's draw (recorded before the draw became take()) heard for seeds
-## 0-19: "a,b|c,d|...", one pair or triple per seed (ruling R8).
-const NIGHTS := {"warning": 1, "bell_ringers": 2, "prisoner": 3, "sermon": 4, "long_night": 5}
-const GOLDEN := {
-	"warning": "family,sign|informer,brother|watchtower,informer|informer,family|watchtower,bailiff|neighbours,sign|informer,neighbours|family,sign|neighbours,moneylender|sign,family|family,brother|family,neighbours|brother,informer|informer,bailiff|tax_collector,informer|moneylender,bailiff|neighbours,brother|watchtower,sign|watchtower,bailiff|bailiff,sign",
-	"bell_ringers": "moneylender,sign|bailiff,sign|watchtower,sign|neighbours,moneylender|family,bully|informer,family|watchtower,family|neighbours,sign|family,watchtower|watchtower,neighbours|watchtower,bully|sign,bailiff|child,bully|sign,family|moneylender,bailiff|bully,pressed|informer,bailiff|bailiff,watchtower|watchtower,informer|family,tax_collector",
-	"prisoner": "sign,tax_collector,watchtower|sign,tax_collector,bailiff|pressed,moneylender,bully|sign,barn,informer|bailiff,informer,pressed|tax_collector,child,bailiff|family,watchtower,barn|informer,moneylender,pressed|neighbours,bailiff,bully|informer,watchtower,sergeant|sergeant,family,tax_collector|child,bailiff,tax_collector|bully,tax_collector,moneylender|brother,informer,family|neighbours,moneylender,informer|informer,bailiff,barn|neighbours,tax_collector,bailiff|sergeant,tax_collector,family|moneylender,tax_collector,pressed|neighbours,barn,informer",
-	"sermon": "sergeant,child,family_out|sign,barn,child|sign,heretic,tax_collector|moneylender,family_out,sign|watchtower,moneylender,tax_collector|bully,family_out,pressed|child,pressed,barn|heretic,brother,neighbours|barn,family_out,watchtower|bully,informer,sergeant|moneylender,pressed,informer|neighbours,sergeant,moneylender|sergeant,pressed,sign|bully,neighbours,moneylender|child,heretic,tax_collector|bully,neighbours,sergeant|child,family,informer|bully,family,heretic|sign,sergeant,family_out|tax_collector,watchtower,bailiff",
-	"long_night": "family,sergeant,pressed|heretic,family_out,barn|priest,family,family_out|watchtower,sign,family|heretic,moneylender,family|informer,moneylender,watchtower|moneylender,sergeant,tax_collector|priest,family,child|zealot,neighbours,bully|brother,family,tax_collector|barn,bailiff,informer|tax_collector,child,watchtower|neighbours,bailiff,child|bailiff,zealot,sergeant|tax_collector,family,brother|priest,bailiff,neighbours|priest,moneylender,sergeant|bully,moneylender,pressed|neighbours,heretic,bailiff|priest,sign,family"
-}
-
-
 ## A wish whose town never gives it targets.
 class NoTargets extends Wish:
 	func choose(_crowd: Crowd, _town: Town, _rng: RandomNumberGenerator, _taken: Array) -> bool:
@@ -135,51 +123,34 @@ static func _pool(t) -> void:
 	t.check(WishBook.TRAIT_SALT == 0x5A17 and Descent.trait_seed(7, "curfew") == (7 ^ 0x5A17 ^ hash("curfew")), "the trait seed")
 
 
-## Today's ordinary draw, recorded before WishBook.draw() became take(shuffled()) (ruling R8).
-static func _golden(t) -> void:
-	MissionWishes.register_for_test("warning", [])  # (WR-5) the Warning hears its own five: these checks pin the ten
-	for id in NIGHTS:
-		var def := TierBook.board(id)
-		var s := Kit.world(def, MissionDirector.new())
-		var rows: PackedStringArray = String(GOLDEN[id]).split("|")
-		var same := 0
-		for n in 20:
-			var d := Descent.new().setup(def, Descent.seed_for(n, id))
-			d.hear(s.crowd, s.town)
-			var got := ",".join(PackedStringArray(_ids(d.wishes)))
-			if got == rows[n]:
-				same += 1
-			else:
-				printerr("golden %s seed %d: %s expected %s" % [id, n, got, rows[n]])
-			_release(d.wishes)
-		t.check(same == 20 and def.tier == int(NIGHTS[id]), "%s (tier %d): today's twenty nights are heard again (%d)" % [id, def.tier, same])
-		Kit.done(s)
-	MissionWishes.clear_test()
+## Retired (Shared Wish Pool spec §10): today's ordinary draw (the GOLDEN rows, recorded before WishBook.draw() became take(shuffled())) and "a night with
+## no traits hears what WishBook.draw() gives". Every board night hears the shared pool now, by decision; test_wish_pool pins the new draw.
+static func _golden(_t) -> void:
+	pass
 
 
+## A night with no traits hears the tier's whole count from the pool, every pair compatible (the old check's intent), hear_traits() adding nothing.
 static func _unchanged(t) -> void:
-	MissionWishes.register_for_test("warning", [])  # (WR-5) the Warning hears its own five: these checks pin the ten
 	for tier in [1, 2, 3, 4, 5]:
 		var id: String = ["warning", "bell_ringers", "prisoner", "sermon", "long_night"][tier - 1]
 		var def := TierBook.board(id)
 		var s := Kit.world(def, MissionDirector.new())
-		var same := 0
-		var count := 200 if tier == 5 else 40
+		var good := 0
+		var count := 40
 		for n in count:
-			var seed := n
-			var d := Descent.new().setup(def, seed)
+			var d := Descent.new().setup(def, n)
 			d.hear(s.crowd, s.town)
+			var before := _ids(d.wishes)
 			d.hear_traits(s.crowd, s.town)  # (no traits: nothing more is heard)
-			var r := RandomNumberGenerator.new()
-			r.seed = seed
-			var b := WishBook.draw(WishBook.pool_for(tier), TierBook.wishes(tier), def.mission_tags, s.crowd, s.town, r)
-			if _ids(d.wishes) == _ids(b) and d.notes.is_empty():
-				same += 1
+			var fits := true
+			for i in d.wishes.size():
+				for j in range(i + 1, d.wishes.size()):
+					fits = fits and WishPool.compatible(d.wishes[i].def, d.wishes[j].def)
+			if _ids(d.wishes) == before and d.wishes.size() == TierBook.wishes(tier) and fits:
+				good += 1
 			_release(d.wishes)
-			_release(b)
-		t.check(same == count, "Tier %d: a night with no traits hears what the draw gives (%d of %d)" % [tier, same, count])
+		t.check(good == count and def.tier == tier, "Tier %d: a night with no traits hears %d compatible wishes and hear_traits() adds none (%d of %d)" % [tier, TierBook.wishes(tier), good, count])
 		Kit.done(s)
-	MissionWishes.clear_test()
 
 
 static func _take(t) -> void:

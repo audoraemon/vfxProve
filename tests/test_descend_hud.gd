@@ -14,13 +14,12 @@ static func run(t) -> void:
 	_rise(t)
 	_gaze_display(t)
 	_intro_display(t)
-	MissionWishes.register_for_test("warning", [])  # (WR-5) the Warning hears its own five: this check pins the old pair
 	_collapsed_board(t)
 	MissionWishes.clear_test()
 	Hud.reset_session()
 
 
-static func _world(def: MissionDef) -> Dictionary:
+static func _world(def: MissionDef, pin := false) -> Dictionary:
 	var env := EnvironmentField.new()
 	var town := Town.new()
 	town.build(env)
@@ -37,6 +36,8 @@ static func _world(def: MissionDef) -> Dictionary:
 	var director := def.make_director().setup(rules, crowd, town, null)
 	rules.director = director
 	var descent := Descent.new().setup(def, 7)
+	if pin and def.id == "warning":  # (Shared Wish Pool SP-3) the pool draw is pinned to two open wishes: these checks are about the HUD rows, not the draw
+		descent.forced_mission_wishes = [WishPool.find("family"), WishPool.find("bailiff")]
 	descent.attach(rules, director)
 	var hud := Hud.new().setup(rules, crowd, town, null)
 	return {"env": env, "town": town, "field": field, "world": world, "crowd": crowd, "rules": rules, "d": director,
@@ -67,7 +68,7 @@ static func _stop_all(s: Dictionary) -> void:
 
 static func _rows(t) -> void:
 	Hud.details = true  # the expanded rows, as v0.11 drew them (v0.11.1: collapsed is the default)
-	var s := _world(TierBook.board("warning"))
+	var s := _world(TierBook.board("warning"), true)
 	var hud: Hud = s.hud
 	var d: Descent = s.descent
 	var rows := hud.wish_rows()
@@ -91,7 +92,7 @@ static func _rows(t) -> void:
 
 static func _ascend(t) -> void:
 	Hud.details = true
-	var s := _world(TierBook.board("warning"))
+	var s := _world(TierBook.board("warning"), true)
 	var hud: Hud = s.hud
 	var rules: Rules = s.rules
 	t.check(not hud.ascend_shown() and hud.hint_text() == MissionHints.line("warning", (s.d as StarfallDirector).hint_phase()),
@@ -120,7 +121,7 @@ static func _ascend(t) -> void:
 
 
 static func _tags(t) -> void:
-	var s := _world(TierBook.board("warning"))
+	var s := _world(TierBook.board("warning"), true)
 	var hud: Hud = s.hud
 	var all := hud.all_tags()
 	var own := (s.d as StarfallDirector).tags()
@@ -152,7 +153,7 @@ static func _tags(t) -> void:
 
 
 static func _rise(t) -> void:
-	var s := _world(TierBook.board("warning"))
+	var s := _world(TierBook.board("warning"), true)
 	var hud: Hud = s.hud
 	t.check(not hud.rising(), "no light before the ascent")
 	hud.rise(Vector2(2.0, 3.0))
@@ -165,7 +166,7 @@ static func _rise(t) -> void:
 ## v0.11.1 §1.1: collapsed, the wishes are one summary row (never none), and a scored panel is shorter, without its legend row.
 static func _collapsed_board(t) -> void:
 	Hud.details = false
-	var s := _world(TierBook.board("warning"))
+	var s := _world(TierBook.board("warning"), true)
 	var hud: Hud = s.hud
 	var d: Descent = s.descent
 	t.check(hud.wish_summary() == "Wishes: 0 of 2 granted" and hud.wish_rows_shown().size() == 1
@@ -203,7 +204,7 @@ static func _gaze_display(t) -> void:
 		"the rite gathering takes the bar's place; the panel still reads the Gaze (review focus 1)")
 	crowd.rite.state = BanishingRite.State.ENDED
 	_done(s)
-	var plain := _world(TierBook.board("warning"))
+	var plain := _world(TierBook.board("warning"), true)
 	t.check(not (plain.hud as Hud).gaze_bar_shown() and (plain.hud as Hud).gaze_readout() == "", "no Gaze below Tier 5")
 	_done(plain)
 
@@ -211,7 +212,7 @@ static func _gaze_display(t) -> void:
 ## v0.11.1 (spec §2): during the intro the HUD is the clock, the slots and one message -- no objective stack, so its keepout is empty
 ## and the tags spread into the corner; the prayers plate is its own message and shows only when `praying` is.
 static func _intro_display(t) -> void:
-	var s := _world(TierBook.board("warning"))
+	var s := _world(TierBook.board("warning"), true)
 	var hud: Hud = s.hud
 	t.check(not hud.intro and hud.stack_rect().has_area(), "play: the stack is drawn and measured")
 	var before := hud._signature()

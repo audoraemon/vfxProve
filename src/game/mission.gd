@@ -152,7 +152,7 @@ var traits_mode := "none"
 var forced_trait_defs: Array[TraitDef] = []
 ## Trait id -> Array[WishDef] a test or audit forces as that trait's options, its first pick at index 0 (Descent.forced_trait_wishes).
 var forced_trait_wishes := {}
-## The Tier 1 night's wishes a test or `--wishes=` forces (Descent.forced_mission_wishes): heard in place of the pick.
+## The night's wishes a test or `--wishes=` forces, on any tier (Descent.forced_mission_wishes): heard in place of the pick.
 var forced_mission_wishes: Array[WishDef] = []
 ## An Endless night (World Map + Conquer Progress): Game sets these before start(). `god_night` is any Endless night; `conquest` an
 ## ordinary one (not a rite, not a Hunt), which carries `carried` believers marked with `believer_seed`. All off: today's night, untouched.

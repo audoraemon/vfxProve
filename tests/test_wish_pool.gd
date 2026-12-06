@@ -1,9 +1,11 @@
 extends RefCounted
 ## Shared Wish Pool SP-1 (spec §3, §4, §5, §13): the merged data (41 wishes, 24 general and 17 mission-bound), the aliases, every row of the table,
-## the caps a city and a mission give, and the caps' honesty against the live town. The draw's own checks (card == night, bound stays home,
-## salts) are SP-3's, added to this file there.
+## the caps a city and a mission give, and the caps' honesty against the live town. SP-3 adds the draw's own checks: mission-bound wishes stay home,
+## compatible picks on every tier, the salts, the bind fallback and forced ids on any tier, and that Tier 1 hears the general wishes.
 
 const WishBookT := preload("res://tests/test_wish_types.gd")
+const Wishes := preload("res://tests/test_wishes.gd")
+const MW := preload("res://tests/test_mission_wishes.gd")
 
 ## One literal table of the pool (spec §3.2): id -> [type, reward, runner, requires, clashes, min_tier, home].
 static func _table() -> Dictionary:
@@ -105,6 +107,13 @@ static func run(t) -> void:
 	_eligible_and_pick(t)
 	_town_caps_honest(t)
 	_bell_cap(t)
+	_caps_agree_card(t)
+	_bound_stays_home(t)
+	_compatible_every_tier(t)
+	_salts(t)
+	_bind_fallback_any_tier(t)
+	_forced_any_tier(t)
+	_tier1_hears_general(t)
 
 
 static func _pool_shape(t) -> void:
@@ -137,7 +146,7 @@ static func _aliases(t) -> void:
 		"bread_for_the_poor finds lamb_shelter")
 	t.check(WishPool.find("nope") == null, "an unknown id finds nothing")
 	t.check(MissionWishes.find("lamb_silent") == WishPool.find("unheard_omen"), "MissionWishes.find() forwards to the pool")
-	t.check(WishPool.POOL_SALT == 0x7A31 and MissionWishes.MISSION_SALT == WishPool.POOL_SALT, "the pool's salt is the old pick's")
+	t.check(WishPool.POOL_SALT == 0x7A31, "the pool's salt is the old pick's (MissionWishes.MISSION_SALT is gone, SP-3)")
 
 
 static func _table_rows(t) -> void:
@@ -392,3 +401,179 @@ static func _bell_cap(t) -> void:
 		var def := TierBook.board(m)
 		t.check(WishPool.caps(m, def, City.current()).has("bell") == def.response_profile(ResponseProfile.DEFAULT).bell, "%s: the bell cap is the profile's" % m)
 	t.check(WishPool._has_bell(null), "no def reads the default town: it has a bell")
+
+
+# --- SP-3: the one draw path ---------------------------------------------------------------------------------------------------------------
+
+## Every live board mission of the five tiers: [tier, id].
+static func _board() -> Array:
+	var out := []
+	for tier in range(1, 6):
+		for id: String in TierBook.missions(tier):
+			out.append([tier, id])
+	return out
+
+
+## Spec §6.1 step 1: the Descent reads caps from City.current(), the card from City.by_id(def.city): the same city on every board mission, so the same caps.
+static func _caps_agree_card(t) -> void:
+	var same := 0
+	var all := _board()
+	for row: Array in all:
+		var def := TierBook.board(row[1])
+		var night := WishPool.caps(row[1], def, City.current())
+		var card := WishPool.caps(row[1], def, City.by_id(def.city))
+		if City.current().id() == City.by_id(def.city).id() and night == card:
+			same += 1
+	t.check(all.size() == 25 and same == 25, "the night's caps (City.current()) are the card's caps (def.city) on all 25 board missions (%d)" % same)
+
+
+## Spec §5.2 / review focus 2: a mission-bound wish is never ranked, so never heard, on another mission: every board mission x seeds 1-20.
+static func _bound_stays_home(t) -> void:
+	var stray := 0
+	var seen_bound_home := 0
+	var runs := 0
+	for row: Array in _board():
+		var id: String = row[1]
+		var def := TierBook.board(id)
+		var caps := WishPool.caps(id, def, City.current())
+		for n in range(1, 21):
+			runs += 1
+			for d in WishPool.ranked(Descent.seed_for(n, id), row[0], def.mission_tags, PackedStringArray(), caps, PackedStringArray()):
+				if d.general():
+					continue
+				if d.home == id:
+					seen_bound_home += 1
+				else:
+					stray += 1
+	t.check(runs == 500 and stray == 0, "no mission-bound wish is ranked on another mission: 25 missions x 20 seeds (%d strays)" % stray)
+	t.check(seen_bound_home > 0, "a mission-bound wish is still ranked on its own mission (%d)" % seen_bound_home)
+
+
+## Review focus: the picks are compatible with each other on every tier (Wish Rework R7, now everywhere), and a night hears the tier's whole count.
+static func _compatible_every_tier(t) -> void:
+	var s := Wishes._world()
+	var short := 0
+	var bad := 0
+	var nights := 0
+	for tier in range(1, 6):
+		var id: String = TierBook.missions(tier)[0]
+		var def := TierBook.board(id)
+		for n in range(1, 21):
+			nights += 1
+			var night := Descent.new().setup(def, Descent.seed_for(n, id))
+			night.hear(s.crowd, s.town)
+			if night.wishes.size() != TierBook.wishes(tier):
+				short += 1
+			for i in night.wishes.size():
+				for j in range(i + 1, night.wishes.size()):
+					if not WishPool.compatible(night.wishes[i].def, night.wishes[j].def):
+						bad += 1
+			night.release()
+	t.check(nights == 100 and short == 0 and bad == 0, "every tier hears its count, every pair compatible: Tier 1-5 x seeds 1-20 (short %d, bad %d)" % [short, bad])
+	var ranked_bad := 0
+	for row: Array in _board():
+		var def := TierBook.board(row[1])
+		var caps := WishPool.caps(row[1], def, City.current())
+		for n in range(1, 21):
+			var picks := WishPool.pick(WishPool.ranked(Descent.seed_for(n, row[1]), row[0], def.mission_tags, PackedStringArray(), caps, PackedStringArray()), TierBook.wishes(row[0]))
+			ranked_bad += 0 if picks.size() == TierBook.wishes(row[0]) else 1
+	t.check(ranked_bad == 0, "the ranking alone fills every board mission's count: 25 missions x 20 seeds (%d short)" % ranked_bad)
+	Wishes._done(s)
+
+
+## Review focus 3 (spec §6.2): the pool draw uses its own salt; traits drawn, trait wishes picked and the crowd's draws are what they are without it.
+static func _salts(t) -> void:
+	t.check(WishPool.POOL_SALT == 0x7A31 and WishPool.POOL_SALT != WishBook.TRAIT_SALT and WishPool.POOL_SALT != TraitBook.SALT,
+		"the pool's salt is its own (not the trait wish salt, not the trait salt)")
+	var s := Wishes._world()
+	var id := "vigil_flame"  # Tier 3: a trait's night
+	var def := TierBook.board(id)
+	var seed := Descent.seed_for(2, id)
+	var tr_before := TraitBook.draw(seed, def.tier, def.mission_tags, City.current())
+	var picks_before := []
+	for tr in tr_before:
+		var w := WishBook.trait_pick(tr.id, Descent.trait_seed(seed, tr.id), def.mission_tags)
+		picks_before.append(w.id if w != null else "")
+	var crowd_state: int = (s.crowd as Crowd)._rng.state
+	var night := Descent.new().setup(def, seed)
+	night.set_traits(tr_before)
+	night.hear(s.crowd, s.town)
+	var tr_after := TraitBook.draw(seed, def.tier, def.mission_tags, City.current())
+	var picks_after := []
+	for tr in tr_after:
+		var w := WishBook.trait_pick(tr.id, Descent.trait_seed(seed, tr.id), def.mission_tags)
+		picks_after.append(w.id if w != null else "")
+	var ids_before := []
+	for tr in tr_before:
+		ids_before.append(tr.id)
+	var ids_after := []
+	for tr in tr_after:
+		ids_after.append(tr.id)
+	t.check(ids_before == ids_after and picks_before == picks_after and not ids_before.is_empty(),
+		"the traits drawn and their first wishes are the same before and after the pool draw (%s -> %s)" % [picks_before, picks_after])
+	t.check((s.crowd as Crowd)._rng.state == crowd_state, "the crowd's RNG is untouched by the pool draw")
+	night.release()
+	# The ranking does not depend on the night's trait slot: only on its seed (and the filters).
+	var a := WishPool.ranked(seed, def.tier, def.mission_tags, PackedStringArray(), WishPool.caps(id, def, City.current()), PackedStringArray())
+	var b := WishPool.ranked(seed, def.tier, def.mission_tags, PackedStringArray(), WishPool.caps(id, def, City.current()), PackedStringArray())
+	t.check(_ids(a) == _ids(b) and not a.is_empty(), "the same seed ranks the same order")
+	Wishes._done(s)
+
+
+## Spec §6.1 step 6-7: a pick the town cannot give, and one whose bind() fails, fall back to the next compatible wish on every tier, the plate saying so.
+static func _bind_fallback_any_tier(t) -> void:
+	var s := Wishes._world()
+	for tier in range(2, 6):
+		var id: String = TierBook.missions(tier)[0]
+		var def := TierBook.board(id)
+		var absent := MW._def("a", &"malice", false, MW.FailingWish)
+		absent.absent = "the miller is not in town tonight"
+		var gone := MW._def("g", &"salvation", false, MW.NoChooseWish)
+		gone.absent = "nobody is in need tonight"
+		WishPool.register_for_test(id, [gone, absent, MW._def("b", &"devotion"), MW._def("c", &"reunion"), MW._def("d", &"vengeance")])
+		var dir := MW.StubDirector.new()
+		var night := Descent.new().setup(def, 5)
+		night.forced_mission_wishes = [gone, absent]
+		night.reserve(s.rules, dir)
+		t.check(night.notes.has(Descent.FALLBACK_NOTE % "nobody is in need tonight"), "Tier %d: a pick the town cannot give is replaced and the plate says so (%s)" % [tier, night.notes])
+		for p in Wish.lay(s.crowd, dir.reserved).slice(0, 40):
+			dir.people.append(p)
+		night.attach(s.rules, dir)
+		var ids := MW._wish_ids(night)
+		t.check(night.wishes.size() == TierBook.wishes(tier) and not ids.has("a") and not ids.has("g") and night.notes.has(Descent.FALLBACK_NOTE % "the miller is not in town tonight"),
+			"Tier %d: a wish whose bind() failed is replaced by the next compatible one (%s)" % [tier, ids])
+		for w in night.wishes:
+			t.check((w as MissionWish).bound, "Tier %d: every heard wish is bound (%s)" % [tier, w.def.id])
+		night.release()
+		WishPool.clear_test()
+	Wishes._done(s)
+
+
+## Spec §6.1 step 9: `--wishes=` replaces the picks on any tier, ignoring every filter; an alias resolves; an unknown id finds nothing.
+static func _forced_any_tier(t) -> void:
+	var s := Wishes._world()
+	t.check(WishPool.find("no_such_wish") == null and WishPool.find("lamb_silent") == WishPool.find("unheard_omen"), "an unknown id finds nothing; an alias resolves")
+	for tier in range(1, 6):
+		var id: String = TierBook.missions(tier)[0]
+		var night := Descent.new().setup(TierBook.board(id), 9)
+		night.forced_mission_wishes = [WishPool.find("sign"), WishPool.find("lamb_silent")]
+		night.hear(s.crowd, s.town)
+		t.check(MW._wish_ids(night) == ["sign", "unheard_omen"], "Tier %d: the forced list is heard, the alias resolved (%s)" % [tier, MW._wish_ids(night)])
+		night.release()
+	Wishes._done(s)
+
+
+## Decision 2 (§1): Tier 1 hears the general wishes and the old ordinary ones too: on each family some seed among 1-20 hears one of each.
+static func _tier1_hears_general(t) -> void:
+	var ordinary := _ids(WishBook.pool())
+	var general_ids := ["unheard_omen", "sacred_mercy", "peaceful_streets", "unseen_famine", "lamb_shelter", "lamb_merciful"]
+	for fam: String in MissionWishes.FAMILIES:
+		var def := TierBook.board(fam)
+		var caps := WishPool.caps(fam, def, City.current())
+		var heard_general := false
+		var heard_ordinary := false
+		for n in range(1, 21):
+			for d in WishPool.pick(WishPool.ranked(Descent.seed_for(n, fam), 1, def.mission_tags, PackedStringArray(), caps, PackedStringArray()), TierBook.wishes(1)):
+				heard_general = heard_general or general_ids.has(d.id)
+				heard_ordinary = heard_ordinary or ordinary.has(d.id)
+		t.check(heard_general and heard_ordinary, "%s: seeds 1-20 hear a general wish and an old ordinary one (general %s, ordinary %s)" % [fam, heard_general, heard_ordinary])

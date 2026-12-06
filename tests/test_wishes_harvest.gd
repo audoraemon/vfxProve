@@ -3,9 +3,9 @@ extends RefCounted
 ## accessors, appointed() (C14), each candidate's grant path and fail cases, R5 (nothing free at the draw), held/close for the keep wishes, the
 ## tags' words and edge arrows, and that the same seed binds the same target.
 
+const Wishes := preload("res://tests/test_wishes.gd")
 const DT := 0.05
 const Harvest := preload("res://tests/test_broken_harvest_rework.gd")
-const Legacy := preload("res://tests/wish_legacy.gd")
 const POOR_R := KeepPlaceWish.POOR_R
 
 
@@ -37,7 +37,7 @@ static func _rng(n: int) -> RandomNumberGenerator:
 
 ## `id` made, chosen (never a director's person) and bound on the world's director; null when the town cannot give it.
 static func _wish(s: Dictionary, id: String, seed_n := 4) -> Wish:
-	var w := Legacy.find(id).instance()  # bread_for_the_poor is the old poor house def: the runner mode (wish_legacy.gd)
+	var w := WishPool.find(id).instance()  # bread_for_the_poor is an alias of lamb_shelter (SP-3: the real def, house near a granary)
 	w.heard_as(7, "spoiled_harvest")
 	var taken: Array = (s.d as MissionDirector).appointed().duplicate()
 	if not w.choose(s.crowd, s.town, _rng(seed_n), taken):
@@ -100,7 +100,7 @@ static func _defs(t) -> void:
 	var ids := []
 	for d in pool:
 		ids.append(d.id)
-	t.check(MissionWishes.has("spoiled_harvest") and ids == ["rival_miller", "farmers_prayer", "crown_shall_starve", "unseen_famine"],
+	t.check(not MissionWishes.pool("spoiled_harvest").is_empty() and ids == ["rival_miller", "farmers_prayer", "crown_shall_starve", "unseen_famine"],
 		"the Harvest's four are live, in the GDD's order (Bread for the Poor is the Lamb's shelter now) (%s)" % [ids])
 	var want := {"rival_miller": [&"ambition", false, false, 15],
 		"farmers_prayer": [&"prosperity", true, false, 10], "crown_shall_starve": [&"malice", true, false, 15],
@@ -119,7 +119,7 @@ static func _defs(t) -> void:
 	var bad := 0
 	var short := 0
 	for n in 200:
-		var p := MissionWishes.pick("spoiled_harvest", n * 7919 + 13, PackedStringArray())
+		var p := Wishes.pick_family("spoiled_harvest", n * 7919 + 13, PackedStringArray())
 		if p.size() < 2:
 			short += 1
 		elif not MissionWishes.compatible(p[0], p[1]):
@@ -128,7 +128,7 @@ static func _defs(t) -> void:
 	for type: String in GodTree.RING:
 		var powers := PackedStringArray(GodTree.keys_for(type, 1))
 		for n in 30:
-			if MissionWishes.pick("spoiled_harvest", n * 31 + 5, powers).size() < 2:
+			if Wishes.pick_family("spoiled_harvest", n * 31 + 5, powers).size() < 2:
 				short += 1
 	t.check(short == 0, "and with each starter loadout (%d short)" % short)
 
@@ -485,9 +485,9 @@ static func _tag_of(w: Wish, label: String) -> MapTag:
 static func _tags(t) -> void:
 	var s := Harvest._world()
 	var poor := _wish(s, "bread_for_the_poor", 3) as KeepPlaceWish
-	var tag := _tag_of(poor, "POOR HOUSE")
+	var tag := _tag_of(poor, "WIDOW'S HOUSE")
 	t.check(tag != null and tag.edge and tag.at.distance_to(poor.target.center()) < 0.5 and _tag_of(poor, "WISH") != null,
-		"the poor house: a POOR HOUSE tag with an edge arrow, and the WISH tag")
+		"the house: a WIDOW'S HOUSE tag with an edge arrow, and the WISH tag")
 	var farm := _wish(s, "farmers_prayer", 3) as KeepPlaceWish
 	tag = _tag_of(farm, "FARMER'S GRANARY")
 	t.check(tag != null and tag.edge, "the farmer's granary: a FARMER'S GRANARY tag with an edge arrow")
@@ -514,9 +514,9 @@ static func _night_hearing(t) -> void:
 	var s := Harvest._world()
 	var d: HarvestBoardDirector = s.d
 	var night := Descent.new().setup(s.def, Descent.seed_for(3, "spoiled_harvest"))
-	night.forced_mission_wishes = [Legacy.find("bread_for_the_poor"), MissionWishes.find("rival_miller")]
+	night.forced_mission_wishes = [WishPool.find("bread_for_the_poor"), MissionWishes.find("rival_miller")]
 	night.hear(s.crowd, s.town)
-	t.check(night.wishes.size() == 2 and night.wishes[0].def.id == "bread_for_the_poor" and night.wishes[1].def.id == "rival_miller",
+	t.check(night.wishes.size() == 2 and night.wishes[0].def.id == "lamb_shelter" and night.wishes[1].def.id == "rival_miller",
 		"hear() takes the two forced wishes in order")
 	night.attach(s.rules, d)
 	t.check((night.wishes[0] as MissionWish).bound and (night.wishes[0] as KeepPlaceWish).target != null, "attach() binds the poor house")
@@ -525,7 +525,7 @@ static func _night_hearing(t) -> void:
 	for h in _dwellings(s):
 		d.reserved_places.append(h)
 	var night2 := Descent.new().setup(s.def, Descent.seed_for(4, "spoiled_harvest"))
-	night2.forced_mission_wishes = [Legacy.find("bread_for_the_poor"), MissionWishes.find("rival_miller")]
+	night2.forced_mission_wishes = [WishPool.find("bread_for_the_poor"), MissionWishes.find("rival_miller")]
 	night2.hear(s.crowd, s.town)
 	night2.attach(s.rules, d)
 	var ids := []
@@ -552,7 +552,7 @@ static func _why_not(t) -> void:
 	t.check(poor.why_not() == "", "poor house held: no reason")
 	poor.target.hp -= 1.0
 	poor.check(rules)
-	t.check(poor.why_not() == "The poor house was harmed", "poor house harmed: %s" % poor.why_not())
+	t.check(poor.why_not() == "The widow's house was harmed", "poor house harmed: %s" % poor.why_not())
 	var farm := _wish(s, "farmers_prayer", 5) as KeepPlaceWish
 	t.check(farm.why_not() == "", "farmer's granary held: no reason")
 	d.blighted(farm.target.center())

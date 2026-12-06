@@ -3,6 +3,7 @@ extends RefCounted
 ## win) and the TributeDirector's read-only accessors. Every case plays a stepped Aldermere board night (the identity layout of test_tribute_rework: quota
 ## 50, each collector's round in the design's order) with the wishes forced, as the night hears them: choose() before the director's setup, bind() after.
 
+const Wishes := preload("res://tests/test_wishes.gd")
 const Kit := preload("res://tests/test_tier2_groundwork.gd")
 const ClarityKit := preload("res://tests/clarity_kit.gd")
 const Tribute := preload("res://tests/test_tribute_rework.gd")
@@ -132,7 +133,7 @@ static func _at_last_door(s: Dictionary, q: AssassinateDirector.Quarry) -> void:
 
 static func _defs(t) -> void:
 	var pool := MissionWishes.pool("tax_collector")
-	t.check(pool.size() == 5 and MissionWishes.has("tax_collector") and MissionWishes.ENABLED["tax_collector"], "the Tribute's five are written and switched on")
+	t.check(pool.size() == 5 and not MissionWishes.pool("tax_collector").is_empty(), "the Tribute's five are written and switched on")
 	var want := {"poor_fortune": [&"prosperity", true, 10], "corrupt_collector": [&"vengeance", false, 15], "merchant_plea": [&"prosperity", true, 10],
 		"broken_authority": [&"malice", false, 15], "bloodless_rebellion": [&"freedom", true, 15]}
 	for d in pool:
@@ -218,7 +219,7 @@ static func _pick(t) -> void:
 	for type: String in by_type:
 		var powers := PackedStringArray(by_type[type])
 		for n in 80:
-			var two := MissionWishes.pick("tax_collector", n * 7919 + 5, powers)
+			var two := Wishes.pick_family("tax_collector", n * 7919 + 5, powers)
 			if two.size() < 2:
 				short += 1
 			elif not MissionWishes.compatible(two[0], two[1]):

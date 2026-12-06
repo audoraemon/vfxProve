@@ -149,6 +149,10 @@ func why_not() -> String:
 			return "The house that sheltered him was harmed"
 		"poor_house":
 			return "The poor house was harmed"
+		"house":
+			# Shared Wish Pool P4: a general house is named by its label (the widow's, the poor man's), in the wisher's terms.
+			var home := String(def.params.get("label", "house")).to_lower()
+			return "The %s was harmed" % home if _harmed else "The %s was not kept whole to the end" % home
 		"granary":
 			if _director != null and target != null and is_instance_valid(target) and not target.destroyed and _director.has_method("ruined") and bool(_director.call("ruined", target)) and target.hp >= target.max_hp:
 				return "The farmer's granary rotted"

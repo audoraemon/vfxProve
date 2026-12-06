@@ -371,10 +371,10 @@ func trait_wish_row(id: String) -> String:
 	return " · ".join(parts)
 
 
-## The two wishes a Tier 1 card's night will hear (Wish Rework §10): the same MissionWishes.pick() the night makes, from the night's seed
-## and the card's powers (the mission's allowed set: the night's own loadout can only narrow it, and the plate says when the town fell
-## back). Empty on any other tier, the DEV tab, a town's, rite's or Hunt's card, and a family whose wishes are not switched on. Cached
-## per night and card like trait_wish_defs().
+## The wishes a Tier 1 card's night will hear (Wish Rework §10): the same WishPool draw the night makes, from the night's seed, the card's
+## powers (the mission's allowed set: the night's own loadout can only narrow it, and the plate says when the town fell back) and the town's
+## caps. Empty on any other tier (SP-5 widens the card), the DEV tab, a town's, rite's or Hunt's card. Cached per night and card like
+## trait_wish_defs().
 func mission_wish_defs(id: String) -> Array[WishDef]:
 	var night := _state().night
 	var key := "%d|%s" % [night, id]
@@ -382,9 +382,10 @@ func mission_wish_defs(id: String) -> Array[WishDef]:
 		return _mission_wish_cache[key]
 	var out: Array[WishDef] = []
 	var def: MissionDef = _defs.get(id)
-	if def != null and def.tier == 1 and tier == 1 and MissionBook.split_city(id)[1] == &"" and not RiteBook.has(id) and not HuntBook.has(id) \
-			and MissionWishes.has(id):
-		out = MissionWishes.pick(id, Descent.seed_for(night, id), def.powers())
+	if def != null and def.tier == 1 and tier == 1 and MissionBook.split_city(id)[1] == &"" and not RiteBook.has(id) and not HuntBook.has(id):
+		var caps := WishPool.caps(id, def, City.by_id(def.city))
+		out = WishPool.pick(WishPool.ranked(Descent.seed_for(night, id), 1, def.mission_tags, def.powers(), caps, PackedStringArray(), id),
+				TierBook.wishes(1))
 	_mission_wish_cache[key] = out
 	return out
 

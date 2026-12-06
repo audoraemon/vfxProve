@@ -741,9 +741,9 @@ func _run() -> void:
 		mission.traits_mode = traits_arg
 	var wishes_arg := Battlefield.arg_value(args, "--wishes")
 	if wishes_arg != "":
-		# Wish Rework WR-4: force the Tier 1 night's wishes (MissionWishes.find()); only a board night hears any.
+		# Wish Rework WR-4, Shared Wish Pool SP-3: force the night's wishes on any tier (WishPool.find(); aliases resolve); only a board night hears any.
 		for id in wishes_arg.split(",", false):
-			var forced := MissionWishes.find(id)
+			var forced := WishPool.find(id)
 			if forced == null or not "--board" in args:
 				print("BEHAVIOUR refused --wishes=%s (%s)" % [wishes_arg, "unknown wish %s" % id if forced == null else "needs --board"])
 				quit(1)

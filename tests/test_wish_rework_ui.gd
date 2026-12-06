@@ -61,7 +61,7 @@ static func _card_row(t) -> void:
 	var board := _board(save)
 	board.open_tab(1)
 	var def: MissionDef = TierBook.board("warning")
-	var want := MissionWishes.pick("warning", Descent.seed_for(0, "warning"), def.powers())
+	var want := Wishes.pick_for("warning", Descent.seed_for(0, "warning"), def.powers())
 	var row := board.mission_wish_row("warning")
 	t.check(want.size() == 2 and row == "Wishes: %s (%s) · %s (%s)" % [want[0].title, want[0].type_name(), want[1].title, want[1].type_name()],
 		"a Tier 1 card shows the pick, title and type (%s)" % row)
@@ -70,7 +70,7 @@ static func _card_row(t) -> void:
 	t.check(board.mission_wish_defs("no_such_family").is_empty() and board.mission_wish_row("no_such_family") == "",
 		"a mission with no family wishes shows no row")
 	save.descend.night = 1
-	t.check(_ids(board.mission_wish_defs("warning")) == _ids(MissionWishes.pick("warning", Descent.seed_for(1, "warning"), def.powers())),
+	t.check(_ids(board.mission_wish_defs("warning")) == _ids(Wishes.pick_for("warning", Descent.seed_for(1, "warning"), def.powers())),
 		"the next night draws its own pick")
 	save.descend.night = 0
 	board.open_tab(2)

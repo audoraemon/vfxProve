@@ -3,6 +3,7 @@ extends RefCounted
 ## Divine Proof, Shared Devotion, The Abandoned Soul; the director's read-only accessors and its `signed` signal; CandidateWish's three modes. Real
 ## people in a stepped Aldermere board world (the variety fixed through NightVariety.fixed()); the wishes are bound after the director's setup() as in a night.
 
+const Wishes := preload("res://tests/test_wishes.gd")
 const T1 := preload("res://tests/test_first_prayers_rework.gd")
 const ClarityKit := preload("res://tests/clarity_kit.gd")
 const Need := PrayersBoardDirector.Need
@@ -111,7 +112,7 @@ static func _pool(t) -> void:
 	var ids := []
 	for d in pool:
 		ids.append(d.id)
-	t.check(ids == IDS and MissionWishes.has("first_prayers"), "First Prayers hears its five, in the GDD's order, and is switched on (%s)" % [ids])
+	t.check(ids == IDS and not MissionWishes.pool("first_prayers").is_empty(), "First Prayers hears its five, in the GDD's order, and is switched on (%s)" % [ids])
 	var cats := []
 	var keeps := []
 	for d in pool:
@@ -149,7 +150,7 @@ static func _pairs(t) -> void:
 	for type: String in GodTree.RING:
 		var powers := PackedStringArray(GodTree.keys_for(type, 1))
 		for n in 60:
-			var p := MissionWishes.pick("first_prayers", n * 7919 + 5, powers)
+			var p := Wishes.pick_family("first_prayers", n * 7919 + 5, powers)
 			short += 1 if p.size() < 2 else 0
 			if p.size() == 2 and p[0].id in ["hidden_faith", "shared_devotion"] and p[1].id in ["hidden_faith", "shared_devotion"]:
 				devotion += 1
@@ -420,13 +421,13 @@ static func _shared_two_doubters(t) -> void:
 		told += 1 if note == gone else 0
 	t.check(told == 1, "C17: the wish whose bind() failed is dropped once and never retried as its own fallback (%d notes: %s)" % [told, night.notes])
 	var rest := []
-	for d in night._mission_rest:
+	for d in night._rest:
 		rest.append(d.id)
 	t.check(not rest.has("shared_devotion"), "C17: it is not left among the fallbacks (%s)" % [rest])
 	t.check(night.notes.has(Descent.FALLBACK_NOTE % _def("shared_devotion").absent), "and the plate says so (%s)" % [night.notes])
 	var bad := false
 	for x in night.wishes:
-		bad = bad or not (x as MissionWish).bound or (s.d as PrayersBoardDirector).appointed().has(x.wisher)
+		bad = bad or ((x is MissionWish) and not (x as MissionWish).bound) or (s.d as PrayersBoardDirector).appointed().has(x.wisher)
 	t.check(not bad, "every wish is bound and no wisher is one of the director's people")
 	night.release()
 	T1._done(s)
@@ -527,7 +528,7 @@ static func _heard_in_a_night(t) -> void:
 			bad += 1
 		for w in night.wishes:
 			heard[w.def.id] = true
-			if not (w as MissionWish).bound or dir.appointed().has(w.wisher) or w.wisher == null:
+			if (w is MissionWish and not (w as MissionWish).bound) or dir.appointed().has(w.wisher) or w.wisher == null:
 				bad += 1
 		night.release()
 		T1._done(s)

@@ -80,25 +80,8 @@ static func _pool(t) -> void:
 
 
 static func _draws(t) -> void:
-	MissionWishes.register_for_test("warning", [])  # (WR-5) the Warning hears its own five: these checks pin the ten
-	var s := Kit.world(TierBook.board("warning"), MissionDirector.new())
-	var ten: Array[WishDef] = []
-	ten.assign(WishBook.pool().slice(0, 10))
-	var same := true
-	for n in 20:
-		var a := Descent.new().setup(TierBook.board("warning"), Descent.seed_for(n, "warning"))
-		a.hear(s.crowd, s.town)
-		var r := RandomNumberGenerator.new()
-		r.seed = Descent.seed_for(n, "warning")
-		var b := WishBook.draw(ten, TierBook.wishes(1), TierBook.board("warning").mission_tags, s.crowd, s.town, r)
-		same = same and _ids(a.wishes) == _ids(b)
-		for w in a.wishes:
-			w.release()
-		for w in b:
-			w.release()
-	t.check(same, "twenty Tier 1 nights hear exactly what M2's ten gave them (controller ruling 3)")
-	MissionWishes.clear_test()
-	Kit.done(s)
+	# Retired (Shared Wish Pool spec §10): "twenty Tier 1 nights hear exactly what M2's ten gave them" -- the shared pool moves every board night's
+	# draw by decision; the draw's own checks are in test_wish_pool.
 	var o := _world()
 	var heard := {}
 	for n in 40:

@@ -73,6 +73,42 @@ static func _wish(s: Dictionary, id: String, seed_n := 3) -> Wish:
 	return w if w.choose(s.crowd, s.town, _rng(seed_n), []) else null
 
 
+## The wishes a Tier 1 night of `mission_id` is picked, defs only (Shared Wish Pool SP-3: the old MissionWishes.pick()): the pool ranked from `seed`
+## with the board def's tags and the active city's caps, the first two compatible ones. A test that registered a list for `mission_id`
+## (WishPool.register_for_test()) draws from that list alone.
+static func pick_for(mission_id: String, seed: int, powers := PackedStringArray()) -> Array[WishDef]:
+	var def := TierBook.board(mission_id)
+	var caps := _caps_of(mission_id, def)
+	return WishPool.pick(WishPool.ranked(seed, 1, def.mission_tags if def != null else PackedStringArray(), powers, caps, PackedStringArray(), mission_id),
+			TierBook.wishes(1))
+
+
+static var _caps_cache := {}
+
+
+## The night's caps for a mission in the active city, cached (caps() reads the city's structures).
+static func _caps_of(mission_id: String, def: MissionDef) -> PackedStringArray:
+	var key := "%s|%s" % [mission_id, City.current().id()]
+	if not _caps_cache.has(key):
+		_caps_cache[key] = WishPool.caps(mission_id, def, City.current())
+	return _caps_cache[key]
+
+
+## `pick_for()` from the family's own candidates alone (the old MissionWishes.pick(): the Tier 1 family suites keep testing that family's five or four).
+static func pick_family(mission_id: String, seed: int, powers := PackedStringArray()) -> Array[WishDef]:
+	WishPool.register_for_test(mission_id, MissionWishes.built(mission_id))
+	var out := pick_for(mission_id, seed, powers)
+	WishPool.clear_test()
+	return out
+
+
+## The same ranking, whole (the fallbacks follow the picks).
+static func ranked_for(mission_id: String, seed: int, powers := PackedStringArray()) -> Array[WishDef]:
+	var def := TierBook.board(mission_id)
+	var caps := _caps_of(mission_id, def)
+	return WishPool.ranked(seed, 1, def.mission_tags if def != null else PackedStringArray(), powers, caps, PackedStringArray(), mission_id)
+
+
 static func _ids(wishes: Array[Wish]) -> Array:
 	var out := []
 	for w in wishes:
@@ -236,14 +272,13 @@ static func _wisher(t) -> void:
 
 
 static func _descent(t) -> void:
-	MissionWishes.register_for_test("warning", [])  # (WR-5) the Warning hears its own five: these checks pin the ten
 	var s := _world()
 	var rules: Rules = s.rules
 	var d := Descent.new().setup(s.def, 7)
 	d.attach(rules, s.d)
 	t.check(d.wishes.size() == TierBook.wishes(1) and not _ids(d.wishes).has("child"), "Tier 1 hears two (%s)" % [_ids(d.wishes)])
 	var again := Descent.new().setup(s.def, 7)
-	again.attach(rules, MissionDirector.new())
+	again.reserve(rules, MissionDirector.new())  # (heard, not bound: a plain director has no watchmen to bind a mission wish to)
 	t.check(_ids(again.wishes) == _ids(d.wishes), "a restart of the night hears the same wishes (review focus 3)")
 	again.release()
 	MissionWishes.clear_test()

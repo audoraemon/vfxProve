@@ -4,6 +4,7 @@ extends RefCounted
 ## at_post), Peaceful Streets (KeepQuarterWish at a drawn post). The wishes are chosen and bound after the director's setup() and before its
 ## first step, as the Descent does it; each test steps the world and the wish together.
 
+const Wishes := preload("res://tests/test_wishes.gd")
 const DT := 0.05
 const WALK_STEP := 0.25
 const WALK_DT := 1.0 / 30.0
@@ -95,7 +96,7 @@ static func _defs(t) -> void:
 	var ids := []
 	for d in pool:
 		ids.append(d.id)
-	t.check(ids == ALL and MissionWishes.has("warning"), "the Warning has its five in the GDD's order and they are switched on (%s)" % [ids])
+	t.check(ids == ALL and not MissionWishes.pool("warning").is_empty(), "the Warning has its five in the GDD's order and they are switched on (%s)" % [ids])
 	var cats := {}
 	var kinds := {}
 	for d in pool:
@@ -536,7 +537,7 @@ static func _picks(t) -> void:
 	for type: String in GodTree.RING:
 		var powers := PackedStringArray(GodTree.keys_for(type, 1))
 		for n in 100:
-			var p := MissionWishes.pick("warning", n * 6007 + 3, powers)
+			var p := Wishes.pick_family("warning", n * 6007 + 3, powers)
 			if p.size() < 2:
 				short += 1
 			elif p[0].category == p[1].category or (p[0].keep and p[1].keep):

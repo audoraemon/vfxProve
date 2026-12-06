@@ -1,14 +1,9 @@
 {
- "hash": "e38a20056640a6d5",
- "updated": "2026-12-06T13:56:38+07:00",
+ "hash": "13d410ccff3144ba",
+ "updated": "2026-12-06T15:44:01+07:00",
  "changes": {
-  "date": "<t:1796540198:f>",
-  "items": [
-   "Done: Tier 2 plan 2: The Feud -- six god routes, gate rows, launcher",
-   "Done: Tier 2 plan 2: Feud, Mask, Usurper, Trial + board switch",
-   "New: Capital hosts the new Tier 2 five",
-   "New: Play test Tier 2: Feud, Mask, Usurper, Trial"
-  ]
+  "date": "<t:1796546641:f>",
+  "items": []
  },
  "snapshot": {
   "project": {
@@ -2319,18 +2314,18 @@
   "branches": [
    {
     "name": "feat/staging",
-    "ahead": 70,
+    "ahead": 71,
     "behind": 0,
     "date": "2026-12-06",
-    "subject": "test: the tax-collector tag check runs with both families switched off",
+    "subject": "docs: Tier 2 plan 2 rulings (R1-R31, S1-S25, run rulings)",
     "pushed": true
    },
    {
     "name": "feat/tier2-plan2",
-    "ahead": 70,
+    "ahead": 71,
     "behind": 0,
     "date": "2026-12-06",
-    "subject": "test: the tax-collector tag check runs with both families switched off",
+    "subject": "docs: Tier 2 plan 2 rulings (R1-R31, S1-S25, run rulings)",
     "pushed": false
    },
    {

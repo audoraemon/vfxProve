@@ -7,21 +7,21 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**11** in progress · **33** to do · **209** done\n**8** active branches besides Develop-Main\n\n**Since the last update** (<t:1796540198:f>)\n• Done: Tier 2 plan 2: The Feud -- six god routes, gate rows, launcher\n• Done: Tier 2 plan 2: Feud, Mask, Usurper, Trial + board switch\n• New: Capital hosts the new Tier 2 five\n• New: Play test Tier 2: Feud, Mask, Usurper, Trial",
+     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**11** in progress · **33** to do · **209** done\n**8** active branches besides Develop-Main",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-06T13:56:38+07:00"
+     "timestamp": "2026-12-06T15:44:01+07:00"
     },
     {
      "title": "feat/staging",
-     "description": "70 commits not in Develop-Main · last commit today\n> test: the tax-collector tag check runs with both families switched off\n\n_No Ledger task points at this branch._",
+     "description": "71 commits not in Develop-Main · last commit today\n> docs: Tier 2 plan 2 rulings (R1-R31, S1-S25, run rulings)\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/tier2-plan2",
-     "description": "70 commits not in Develop-Main · last commit today · local only\n> test: the tax-collector tag check runs with both families switched off\n\n_No Ledger task points at this branch._",
+     "description": "71 commits not in Develop-Main · last commit today · local only\n> docs: Tier 2 plan 2 rulings (R1-R31, S1-S25, run rulings)\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {

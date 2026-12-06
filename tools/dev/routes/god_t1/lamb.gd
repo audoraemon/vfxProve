@@ -34,6 +34,10 @@ const ZOMBIE_CLEAR := RaiseTheDeadFx.SEEK
 
 # --- Reading the night ---
 
+## The pool wishes this policy pursues itself (WishPursuit.step skips them).
+const WISH_OWN: Array = ["lamb_friend", "lamb_merciful", "lamb_shelter"]
+
+
 ## god_t1.gd, which preloads this file (so this file loads it when it needs it): its policy pieces.
 static func _pieces() -> GDScript:
 	return load("res://tools/dev/routes/god_t1.gd")
@@ -175,7 +179,7 @@ static func _ready(bc, ctx: Dictionary, key: String) -> bool:
 
 
 static func _cast(ctx: Dictionary, key: String, at: Vector2, extra := {}) -> void:
-	ctx.rules.cast(int(ctx.slots[key]), at, extra)
+	WishPursuit.cast(ctx, ctx.rules, key, at, extra)
 	ctx.memo.last_cast = (ctx.d as LostLambDirector)._clock
 
 
@@ -196,6 +200,9 @@ static func _house_near(ctx: Dictionary, from: Vector2, reach: float) -> Structu
 ## Ember a house beside him starts his run at once; Smite takes each patrol pair at its middle (both within 0.6), each watchman and each
 ## searcher in the order he meets them, and his seizer. Loud: the kills raise the town's alarm, and the rally takes the rest.
 static func act_ruin(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	if ctx.d is LambBoardDirector:
 		return _board_ruin(bc, ctx)
 	var d := _lamb(ctx, bc)
@@ -228,6 +235,9 @@ static func act_ruin(bc, ctx: Dictionary) -> String:
 ## Blight his fountain starts his run at once; Silent Doom takes each patrol pair at its middle, each watchman and each searcher in the order he
 ## meets them, and his seizer once he trails it clear of the Doom.
 static func act_veil(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	if ctx.d is LambBoardDirector:
 		return _board_veil(bc, ctx)
 	var d := _lamb(ctx, bc)
@@ -270,6 +280,9 @@ static func _citizen_beside(d: LostLambDirector, crowd: Crowd) -> Person:
 ## sight (ZOMBIE_CLEAR): it hunts the nearest, the soldiers at their posts are drawn to it, and whoever it kills gets up too. His run is started
 ## by a citizen marked beside him once the patrols are thinned (RUN_PATROLS), or at RUN_AT.
 static func act_death(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	if ctx.d is LambBoardDirector:
 		return _board_death(bc, ctx)
 	var d := _lamb(ctx, bc)
@@ -342,6 +355,9 @@ static func _ring_clear(d: LostLambDirector, crowd: Crowd, at: Vector2) -> bool:
 ## before he comes to the gate (blind while he walks to his spot and lingers, and a long walk back). He is never led: he bolts at 1:00. Before it,
 ## a Discord on patrol 1 is the work there is.
 static func act_dominion(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	if ctx.d is LambBoardDirector:
 		return _board_dominion(bc, ctx)
 	var d := _lamb(ctx, bc)
@@ -458,6 +474,9 @@ static func _far_corner(d: LostLambDirector) -> Vector2:
 ## way back to the streets, D25); with the way out clear, the beam takes him where he stands and sets him down on it, and he is out. Seized, his
 ## seizer is crushed by a Windfall of stone laid across the seizer's way, clear of him: he is free again, and the beam takes him on.
 static func act_passage(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	if ctx.d is LambBoardDirector:
 		return _board_passage(bc, ctx)
 	var d := _lamb(ctx, bc)
@@ -532,6 +551,9 @@ const FLING_TO := Vector2(-12.0, -12.0)
 ## seizer and leaves the boy out of it (_breath_seizer()): a soldier choking is off his errand, and lets him go. First, the breath on empty
 ## ground beside him (_startle_at()) starts his run at once, as Ruin's Ember does: a loud power's danger near him.
 static func act_decree(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	if ctx.d is LambBoardDirector:
 		return _board_decree(bc, ctx)
 	var d := _lamb(ctx, bc)

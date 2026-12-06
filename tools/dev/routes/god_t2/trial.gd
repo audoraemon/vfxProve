@@ -42,6 +42,10 @@ const WHISPER_LEAD := 12.0
 
 # --- shared reads ---
 
+## The pool wishes this policy pursues itself (WishPursuit.step skips them).
+const WISH_OWN: Array = []
+
+
 static func _dir(ctx: Dictionary) -> TrialDirector:
 	return ctx.d as TrialDirector
 
@@ -78,7 +82,7 @@ static func _wait(bc, ctx: Dictionary, key: String) -> float:
 
 ## Casts `key` at `at`: true when the Rules took it.
 static func _cast(ctx: Dictionary, key: String, at: Vector2, extra := {}) -> bool:
-	return (ctx.rules as Rules).cast(int(ctx.slots[key]), at, extra) != null
+	return WishPursuit.cast(ctx, ctx.rules, key, at, extra) != null
 
 
 ## A blow at `at` of radius `r` keeps clear of Hesta (once she is out of doors and marched).
@@ -185,6 +189,9 @@ static func _rise(ctx: Dictionary, at: Vector2) -> Vector2:
 ## Ember the platform (FIRE: a stall burns down), again once the carpenters have raised it anew (durable); Smite the Accuser, then his deputy
 ## (SKY, the people: a bolt is the one kill the log names). Two categories, FIRE and SKY.
 static func act_ruin(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	var d := _begin(ctx)
 	if d == null:
 		return ""
@@ -204,6 +211,9 @@ static func act_ruin(bc, ctx: Dictionary) -> String:
 
 ## Blight the platform (PLAGUE), again after its rebuild (durable); Silent Doom the Accuser, then his deputy (DEATH, the people).
 static func act_veil(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	var d := _begin(ctx)
 	if d == null:
 		return ""
@@ -221,6 +231,9 @@ static func act_veil(bc, ctx: Dictionary) -> String:
 ## Skylift the platform away (VANISHING), then the carpenters' rebuild struck down by a Windfall (SKY): the place is durable on two kinds.
 ## Hellspark the Accuser, then his deputy (FIRE, the people).
 static func act_passage(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	var d := _begin(ctx)
 	if d == null:
 		return ""
@@ -242,6 +255,9 @@ static func act_passage(bc, ctx: Dictionary) -> String:
 ## people, from PEOPLE_FROM) and both carpenters, spaced SPACE s apart so every act is a real step (the build then never finishes: DEATH, the
 ## place); from CROWD_AT Gravecall's wraiths are loosed on the crowd and the dead raised among it (UNDERWORLD, the crowd).
 static func act_death(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	var d := _begin(ctx)
 	if d == null:
 		return ""
@@ -270,6 +286,9 @@ static func act_death(bc, ctx: Dictionary) -> String:
 ## runs from a breath, but with Leaving Is Prohibited laid first he cannot (DEATH: the build stops for good, the place); Breath takes the
 ## deputy if he still stands; from CROWD_AT Breath in the crowd if it is still needed.
 static func act_decree(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	var d := _begin(ctx)
 	if d == null:
 		return ""
@@ -305,6 +324,9 @@ static func act_decree(bc, ctx: Dictionary) -> String:
 ## and his deputy are whispered out of a gate (TRANCE, the people), and from CROWD_AT Madness on the densest part of the crowd (MADNESS).
 ## Madness is cast only while Hesta is still in her cell (before MARCH_AT), so the frenzy never reaches her.
 static func act_dominion(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	var d := _begin(ctx)
 	if d == null:
 		return ""

@@ -40,6 +40,10 @@ const CELL_IN := 2.0
 
 # --- Reading the night ---------------------------------------------------------------------------------------------------
 
+## The pool wishes this policy pursues itself (WishPursuit.step skips them).
+const WISH_OWN: Array = ["crown_shall_starve", "farmers_prayer", "rival_miller", "bread_for_the_poor"]
+
+
 ## Whether the power `key` can be cast now.
 static func _ready(bc, ctx: Dictionary, key: String) -> bool:
 	return bc._slot_ready(ctx.rules, ctx.slots, key)
@@ -124,6 +128,9 @@ static func _exit_spot(ctx: Dictionary, from: Vector2) -> Vector2:
 ## A's night with Smite for Doom: each granary's watchmen are smitten (one bolt each) when its grain is due within CLEAR_PRE, and the granary
 ## with its grain in and no watchman on guard is set alight. Smite is a loud power; the watchmen are 2.8 apart, so one bolt takes one.
 static func act_ruin(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	var wished := _wish_first(bc, ctx, "ruin")
 	if wished != "":
 		return wished
@@ -137,16 +144,16 @@ static func act_ruin(bc, ctx: Dictionary) -> String:
 			continue
 		if d.guarding(s):
 			if _ready(bc, ctx, "smite"):
-				rules.cast(int(ctx.slots.smite), d.guards(s)[0].ground_pos)
+				WishPursuit.cast(ctx, rules, "smite", d.guards(s)[0].ground_pos)
 				return "smite a watchman of the %s granary" % _name(d, s)
 		elif not d.burning(s) and _ready(bc, ctx, "ember"):
-			rules.cast(int(ctx.slots.ember), s.center())
+			WishPursuit.cast(ctx, rules, "ember", s.center())
 			return "ember the %s granary" % _name(d, s)
 	if not _ready(bc, ctx, "smite"):
 		return ""
 	for s in order:
 		if not d.has_grain(s) and d.grain_left(s) <= CLEAR_PRE and d.guarding(s):
-			rules.cast(int(ctx.slots.smite), d.guards(s)[0].ground_pos)
+			WishPursuit.cast(ctx, rules, "smite", d.guards(s)[0].ground_pos)
 			return "smite a watchman of the %s granary (grain in %.0f s)" % [_name(d, s), d.grain_left(s)]
 	return ""
 
@@ -158,6 +165,9 @@ static func act_ruin(bc, ctx: Dictionary) -> String:
 ## he runs, drops the load, and the grain spoils. A body whose soul has gone before the carter came is followed by a mark on the next watchman.
 ## One granary at a time, the soonest to fall first.
 static func act_death(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	var wished := _wish_first(bc, ctx, "death")
 	if wished != "":
 		return wished
@@ -181,7 +191,7 @@ static func act_death(bc, ctx: Dictionary) -> String:
 		var at: Vector2 = _god().road_ahead(c, RaiseTheDeadFx.T_RISE)
 		for r in crowd.remains.near(at, RaiseTheDeadFx.FRIGHT_R - DEATH_FRIGHT_PAD):
 			if crowd.remains.has_soul(r):
-				rules.cast(int(ctx.slots.raise), r.pos, {"mode": "spirit"})
+				WishPursuit.cast(ctx, rules, "raise", r.pos, {"mode": "spirit"})
 				return "raise a spirit by the %s granary's carter as he carries a load: he drops it" % _name(d, s)
 	# He comes to the door for a load within DEATH_MARK_LEAD (his walk, or the grain still to come): the watchman nearest the door is marked, his
 	# soul still near when the carter takes it; one mark at a time.
@@ -193,7 +203,7 @@ static func act_death(bc, ctx: Dictionary) -> String:
 				if man == null or w.ground_pos.distance_to(door) < man.ground_pos.distance_to(door):
 					man = w
 			if man != null:
-				rules.cast(int(ctx.slots.deathmark), man.ground_pos)
+				WishPursuit.cast(ctx, rules, "deathmark", man.ground_pos)
 				return "death mark a watchman of the %s granary, as its carter comes for a load" % _name(d, s)
 	return ""
 
@@ -215,7 +225,7 @@ static func _death_board(bc, ctx: Dictionary, d: HarvestBoardDirector) -> String
 			var at: Vector2 = _god().road_ahead(c, RaiseTheDeadFx.T_RISE)
 			for r in crowd.remains.near(at, RaiseTheDeadFx.FRIGHT_R - DEATH_FRIGHT_PAD):
 				if crowd.remains.has_soul(r):
-					rules.cast(int(ctx.slots.raise), r.pos, {"mode": "spirit"})
+					WishPursuit.cast(ctx, rules, "raise", r.pos, {"mode": "spirit"})
 					return "raise a spirit by the %s granary's carter as he carries a load: he drops it (raise cools %.0f s)" % [_name(d, s), _cd(ctx, "raise")]
 	if not _ready(bc, ctx, "deathmark"):
 		return ""
@@ -223,7 +233,7 @@ static func _death_board(bc, ctx: Dictionary, d: HarvestBoardDirector) -> String
 	for s in _order(d, ctx):
 		var c := _carter(d, s)
 		if c != null and d._hauling.has(c.get_instance_id()) and not c.statuses.has(&"frail") and d.ledger.carried_by(d.cart_key(d.targets.find(s))) > 0:
-			rules.cast(int(ctx.slots.deathmark), c.ground_pos)
+			WishPursuit.cast(ctx, rules, "deathmark", c.ground_pos)
 			return "death mark the %s granary's carter on his road with his load (the load is lost when he falls)" % _name(d, s)
 	var best: Structure = null
 	var best_in := INF
@@ -248,7 +258,7 @@ static func _death_board(bc, ctx: Dictionary, d: HarvestBoardDirector) -> String
 	for w in d.watchmen(best):
 		if man == null or w.ground_pos.distance_to(d.doors[best]) < man.ground_pos.distance_to(d.doors[best]):
 			man = w
-	rules.cast(int(ctx.slots.deathmark), man.ground_pos)
+	WishPursuit.cast(ctx, rules, "deathmark", man.ground_pos)
 	return "death mark a watchman of the %s granary, its carter takes his load in %.0f s (raise ready in %.0f s)" % [_name(d, best), best_in, _cd(ctx, "raise")]
 
 
@@ -265,6 +275,9 @@ static func _marks_due(d: HarvestDirector, s: Structure) -> int:
 ## H3: Silent Doom the watchmen when the grain is due within CLEAR_PRE (the first at once if Blight will be ready), Blight the granary once its
 ## grain is in and none of them is on guard.
 static func act_veil(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	var wished := _wish_first(bc, ctx, "veil")
 	if wished != "":
 		return wished
@@ -276,17 +289,17 @@ static func act_veil(bc, ctx: Dictionary) -> String:
 	if d is HarvestBoardDirector and not _spared(ctx).is_empty() and _ready(bc, ctx, "blight"):  # (wish route) a granary is spared: Blight needs no clearing on the board (T1-R7), so rot every other one at once
 		for s in order:
 			if not (d as HarvestBoardDirector).ruined(s) and not d.razed(s):
-				rules.cast(int(ctx.slots.blight), s.center())
+				WishPursuit.cast(ctx, rules, "blight", s.center())
 				return "blight the %s granary at once (a granary is spared)" % _name(d, s)
 	for s in order:
 		if d.has_grain(s) and not d.guarding(s) and _ready(bc, ctx, "blight"):
-			rules.cast(int(ctx.slots.blight), s.center())
+			WishPursuit.cast(ctx, rules, "blight", s.center())
 			return "blight the %s granary" % _name(d, s)
 	if not _ready(bc, ctx, "doom"):
 		return ""
 	for s in order:
 		if d.guarding(s) and (d.has_grain(s) or d.grain_left(s) <= CLEAR_PRE) and _cd(ctx, "blight") <= d.grain_left(s) + 10.0:
-			rules.cast(int(ctx.slots.doom), d.guards(s)[0].ground_pos)
+			WishPursuit.cast(ctx, rules, "doom", d.guards(s)[0].ground_pos)
 			return "doom a watchman of the %s granary (grain in %.0f s)" % [_name(d, s), d.grain_left(s)]
 	return ""
 
@@ -297,6 +310,9 @@ static func act_veil(bc, ctx: Dictionary) -> String:
 ## where he stands at his door) and sets him down out of the walls: his granary is spoiled at once. While the beam cools longer than a carter
 ## hauling a load needs to reach the Citadel, a Windfall of stone across his road (WALL_LEAD s ahead) makes him go round.
 static func act_passage(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	var wished := _wish_first(bc, ctx, "passage")
 	if wished != "":
 		return wished
@@ -314,7 +330,7 @@ static func act_passage(bc, ctx: Dictionary) -> String:
 		var from: Vector2 = _god().road_ahead(c, SkyliftFx.T_TAKE) if walking else c.ground_pos
 		var to := _exit_spot(ctx, from)
 		if to != Vector2.INF:
-			rules.cast(int(ctx.slots.skylift), from, {"to": to})
+			WishPursuit.cast(ctx, rules, "skylift", from, {"to": to})
 			return "skylift the %s granary's carter out of the walls, to (%.1f, %.1f)" % [_name(d, s), to.x, to.y]
 		return ""
 	if walking and d._hauling.has(c.get_instance_id()) and _ready(bc, ctx, "windfall"):
@@ -323,7 +339,7 @@ static func act_passage(bc, ctx: Dictionary) -> String:
 		if _cd(ctx, "skylift") + SkyliftFx.T_TAKE >= left and left > WALL_LEAD + 1.0:
 			var ahead: Vector2 = _god().road_ahead(c, WALL_LEAD)
 			var way: Vector2 = (ahead - c.ground_pos).normalized() if ahead.distance_to(c.ground_pos) > 0.1 else Vector2.RIGHT
-			rules.cast(int(ctx.slots.windfall), ahead, {"dir": way.orthogonal(), "mode": "stone"})
+			WishPursuit.cast(ctx, rules, "windfall", ahead, {"dir": way.orthogonal(), "mode": "stone"})
 			return "windfall of stone across the %s granary's carter's road (the beam cools %.0f s, the Citadel %.0f s off)" % [_name(d, s),
 				_cd(ctx, "skylift"), left]
 	return ""
@@ -345,6 +361,9 @@ static func _length_from(at: Vector2, road: PackedVector2Array) -> float:
 ## walking, a little way along his road (CELL_AHEAD, CELL_IN) so he is sealed in and walks into the cell's middle. The cell (15 s) outlasts his
 ## time; its cooldown (20 s) is back before the next carter is out. Breathing Is Prohibited is not needed: a dead carter spoils nothing (H5).
 static func act_decree(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	var wished := _wish_first(bc, ctx, "decree")
 	if wished != "":
 		return wished
@@ -362,7 +381,7 @@ static func act_decree(bc, ctx: Dictionary) -> String:
 	var sealed_at: Vector2 = _god().road_ahead(c, NoLeaveFx.T_SEAL)
 	var ahead: Vector2 = _god().road_ahead(c, NoLeaveFx.T_SEAL + CELL_AHEAD)
 	var at := sealed_at + (ahead - sealed_at).limit_length(CELL_IN)
-	rules.cast(int(ctx.slots.noleave), at)
+	WishPursuit.cast(ctx, rules, "noleave", at)
 	return "leaving is prohibited round the %s granary's carter (%s): held his time, his load spoils" % [_name(d, s),
 		"at his door" if _at_door(d, s, c) else "on his road"]
 
@@ -372,6 +391,9 @@ static func act_decree(bc, ctx: Dictionary) -> String:
 ## H1: whisper the carter out of the nearest gate a step at a time (Mind Whisper's reach is 10, its cooldown 8; one still whispered hears the next),
 ## and Discord him when he is not under a whisper and Mind Whisper is cooling: a confused carter takes no load.
 static func act_dominion(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	var wished := _wish_first(bc, ctx, "dominion")
 	if wished != "":
 		return wished
@@ -387,10 +409,10 @@ static func act_dominion(bc, ctx: Dictionary) -> String:
 	if _ready(bc, ctx, "whisper") and not c.soldier and not c.shaken():
 		var to := _whisper_to(ctx, c)
 		if to != Vector2.INF:
-			rules.cast(int(ctx.slots.whisper), c.ground_pos, {"target": c, "to": to})
+			WishPursuit.cast(ctx, rules, "whisper", c.ground_pos, {"target": c, "to": to})
 			return "whisper the %s granary's carter toward the gate" % _name(d, s)
 	if _ready(bc, ctx, "discord") and c.mind != Person.Mind.WHISPERED and d.has_grain(s) and c.mind != Person.Mind.CONFUSED:
-		rules.cast(int(ctx.slots.discord), c.ground_pos)
+		WishPursuit.cast(ctx, rules, "discord", c.ground_pos)
 		return "discord the %s granary's carter" % _name(d, s)
 	return ""
 
@@ -505,41 +527,41 @@ static func _miller(bc, ctx: Dictionary, type: String, w: RivalWish) -> String:
 	match type:
 		"ruin":
 			if seen and _ready(bc, ctx, "smite"):
-				rules.cast(int(ctx.slots.smite), m.ground_pos)
+				WishPursuit.cast(ctx, rules, "smite", m.ground_pos)
 				return "smite the miller"
 			if is_instance_valid(mill) and _ready(bc, ctx, "ember"):
-				rules.cast(int(ctx.slots.ember), mill.center())
+				WishPursuit.cast(ctx, rules, "ember", mill.center())
 				return "ember the rival mill"
 		"death":
 			if seen and _ready(bc, ctx, "deathmark"):
-				rules.cast(int(ctx.slots.deathmark), m.ground_pos)
+				WishPursuit.cast(ctx, rules, "deathmark", m.ground_pos)
 				return "death mark the miller"
 		"veil":
 			if is_instance_valid(mill) and _ready(bc, ctx, "blight"):
-				rules.cast(int(ctx.slots.blight), mill.center())
+				WishPursuit.cast(ctx, rules, "blight", mill.center())
 				return "blight the rival mill"
 			if seen and _ready(bc, ctx, "doom"):
-				rules.cast(int(ctx.slots.doom), m.ground_pos)
+				WishPursuit.cast(ctx, rules, "doom", m.ground_pos)
 				return "doom the miller"
 		"passage":
 			if seen and _ready(bc, ctx, "skylift"):
 				var from: Vector2 = _god().road_ahead(m, SkyliftFx.T_TAKE) if m.goal() != Vector2.INF else m.ground_pos
 				var to := _exit_spot(ctx, from)
 				if to != Vector2.INF:
-					rules.cast(int(ctx.slots.skylift), from, {"to": to})
+					WishPursuit.cast(ctx, rules, "skylift", from, {"to": to})
 					return "skylift the miller out of the walls"
 		"decree":
 			if seen and _ready(bc, ctx, "breath"):
-				rules.cast(int(ctx.slots.breath), m.ground_pos)
+				WishPursuit.cast(ctx, rules, "breath", m.ground_pos)
 				return "breathing is prohibited round the miller: he runs"
 		"dominion":
 			if seen and _ready(bc, ctx, "whisper"):
 				var to := _whisper_to(ctx, m)
 				if to != Vector2.INF:
-					rules.cast(int(ctx.slots.whisper), m.ground_pos, {"target": m, "to": to})
+					WishPursuit.cast(ctx, rules, "whisper", m.ground_pos, {"target": m, "to": to})
 					return "whisper the miller toward the gate"
 			if seen and _ready(bc, ctx, "discord"):
-				rules.cast(int(ctx.slots.discord), m.ground_pos)
+				WishPursuit.cast(ctx, rules, "discord", m.ground_pos)
 				return "discord the miller"
 	return ""
 
@@ -563,11 +585,11 @@ static func _starve(bc, ctx: Dictionary, type: String, d: HarvestBoardDirector) 
 		return ""
 	var rules: Rules = ctx.rules
 	if type == "veil" and _ready(bc, ctx, "doom"):
-		rules.cast(int(ctx.slots.doom), h.ground_pos)
+		WishPursuit.cast(ctx, rules, "doom", h.ground_pos)
 		return "doom the carter with a load on the road (nothing may be secured)"
 	if type == "dominion" and _ready(bc, ctx, "whisper") and not h.soldier and not h.shaken():
 		var to := _whisper_to(ctx, h)
 		if to != Vector2.INF:
-			rules.cast(int(ctx.slots.whisper), h.ground_pos, {"target": h, "to": to})
+			WishPursuit.cast(ctx, rules, "whisper", h.ground_pos, {"target": h, "to": to})
 			return "whisper the carter with a load toward the gate (nothing may be secured)"
 	return ""

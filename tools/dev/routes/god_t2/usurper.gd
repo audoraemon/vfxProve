@@ -63,6 +63,10 @@ const FALL_WAIT := 3.0
 
 # --- shared reads ---
 
+## The pool wishes this policy pursues itself (WishPursuit.step skips them).
+const WISH_OWN: Array = []
+
+
 static func _dir(ctx: Dictionary) -> UsurperDirector:
 	return ctx.d as UsurperDirector
 
@@ -72,7 +76,7 @@ static func _ready(bc, ctx: Dictionary, key: String) -> bool:
 
 
 static func _cast(ctx: Dictionary, key: String, at: Vector2, extra := {}) -> bool:
-	return (ctx.rules as Rules).cast(int(ctx.slots[key]), at, extra) != null
+	return WishPursuit.cast(ctx, ctx.rules, key, at, extra) != null
 
 
 ## The mission's seconds gone (the policy's own clock).
@@ -259,26 +263,44 @@ static func _play(bc, ctx: Dictionary, type: String) -> String:
 
 
 static func act_ruin(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	return _play(bc, ctx, "ruin")
 
 
 static func act_death(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	return _play(bc, ctx, "death")
 
 
 static func act_veil(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	return _play(bc, ctx, "veil")
 
 
 static func act_passage(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	return _play(bc, ctx, "passage")
 
 
 static func act_decree(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	return _play(bc, ctx, "decree")
 
 
 static func act_dominion(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	return _play(bc, ctx, "dominion")
 
 

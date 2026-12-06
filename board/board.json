@@ -1,19 +1,16 @@
 {
- "hash": "0c3e4a72dfffa473",
- "updated": "2026-12-07T03:17:12+07:00",
+ "hash": "fb097adf997a1b75",
+ "updated": "2026-12-07T04:56:22+07:00",
  "changes": {
-  "date": "<t:1796588232:f>",
-  "items": [
-   "Done: Mission Info Panel: build",
-   "New: Play test the Mission Info Panel"
-  ]
+  "date": "<t:1796594182:f>",
+  "items": []
  },
  "snapshot": {
   "project": {
    "version": "v0.12",
    "tag": "kak-sight-calm",
    "tests": 26424,
-   "updated": "2026-12-06"
+   "updated": "2026-12-07"
   },
   "tasks": {
    "ability-icons-pixellab": {
@@ -2343,33 +2340,17 @@
   },
   "branches": [
    {
-    "name": "feat/staging",
-    "ahead": 12,
-    "behind": 0,
-    "date": "2026-12-07",
-    "subject": "docs: Mission Info Panel rulings (P1-P16)",
-    "pushed": true
-   },
-   {
-    "name": "feat/mission-info-panel",
-    "ahead": 12,
-    "behind": 0,
-    "date": "2026-12-07",
-    "subject": "docs: Mission Info Panel rulings (P1-P16)",
-    "pushed": false
-   },
-   {
     "name": "feat/wish-pool",
-    "ahead": 8,
-    "behind": 0,
+    "ahead": 14,
+    "behind": 12,
     "date": "2026-12-07",
-    "subject": "tools: --wish-probe flag and wish_clash_audit.sh with a base audit (shared wish pool SP-0)",
+    "subject": "fix: the board card shows each wish's own words, never its title (shared wish pool SP-5)",
     "pushed": false
    },
    {
     "name": "feat/descend-transition",
     "ahead": 0,
-    "behind": 91,
+    "behind": 103,
     "date": "2026-12-06",
     "subject": "fix: descend transition r23 review: procedural sound provenance checks the script writes and seeds its own cue; wind + whoosh lowered so their mix sits 3.5 dB under the battle music (gate tools/dev/descend_sound_check.py also rebuilds the WAVs byte for byte); dead rotation and shader axis paths dropped, split names renamed, constant layer orders, trails on the front layer's drawn edge",
     "pushed": false
@@ -2377,7 +2358,7 @@
    {
     "name": "feat/wish-clarity",
     "ahead": 3,
-    "behind": 498,
+    "behind": 510,
     "date": "2026-11-27",
     "subject": "test: re-record the 70 references the fair-life merge moves on the Veil landing",
     "pushed": false
@@ -2385,7 +2366,7 @@
    {
     "name": "feat/god-progression",
     "ahead": 0,
-    "behind": 870,
+    "behind": 882,
     "date": "2026-11-17",
     "subject": "test: the walker also credits Borrowed Life's kills",
     "pushed": true
@@ -2393,7 +2374,7 @@
    {
     "name": "fix/evac-recalm",
     "ahead": 1,
-    "behind": 1743,
+    "behind": 1755,
     "date": "2026-10-09",
     "subject": "fix: citizens who drop back to calm during an evacuation flee again",
     "pushed": false
@@ -2401,7 +2382,7 @@
    {
     "name": "feat/capital-city",
     "ahead": 0,
-    "behind": 1701,
+    "behind": 1713,
     "date": "2026-10-09",
     "subject": "docs: capital summary after polish 3",
     "pushed": true
@@ -2409,8 +2390,8 @@
   ],
   "main": {
    "name": "feat/Develop-Main",
-   "date": "2026-12-06",
-   "subject": "docs: Tier 2 plan 2 rulings (R1-R31, S1-S25, run rulings)"
+   "date": "2026-12-07",
+   "subject": "docs: Mission Info Panel rulings (P1-P16)"
   }
  }
 }

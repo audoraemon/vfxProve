@@ -27,6 +27,7 @@ static func run(t) -> void:
 	_pause_row(t)
 	_frame_math(t)
 	_dead_spot(t)
+	_header_fits(t)
 	_restart_closes(t)
 	_pages(t)
 	await _frozen_clock(t)
@@ -212,6 +213,8 @@ static func _dead_spot(t) -> void:
 	t.check(bool(cards[1]["ring"]) and (cards[1]["ring_at"] as Vector2).is_equal_approx(Vector2(4.0, 4.0)) and cards[1]["color"] == Color("ff9a3a"),
 		"a place spot rings its ground point in its colour")
 	t.check(not bool(cards[2]["picture"]) and not bool(cards[2]["ring"]), "a card with no spot has no picture")
+	t.check(panel.card_picture_rect(2) == Rect2() and panel.card_picture_rect(0).has_area() and panel.card_picture_rect(1).has_area(),
+		"a card with no spot has no picture rect (a text card); one with a spot has")
 	m._info.close()
 	stub.people = [living, dead]
 	panel = m.open_info()
@@ -223,6 +226,34 @@ static func _dead_spot(t) -> void:
 	_drop(m)
 	living.free()
 	dead.free()
+
+
+## A long header (a 3-line purpose, 2-line Goal and Lose) never overlaps the card row: the row moves down and the pictures shrink (P11).
+static func _header_fits(t) -> void:
+	var m := _mission(SpotStub.new())
+	MissionInfo.extra["__long"] = {"purpose": "A long purpose that runs over three lines of the header because it keeps on going with word after word after word, "
+		+ "until the third line is full and there is still a little more to say here.", "cards": [
+		{"title": "A", "text": "x", "spot": "place"}, {"title": "B", "text": "y", "spot": ""}]}
+	m._rules.mission = MissionDef.new()
+	m._rules.mission.id = "__long"
+	m._rules.mission.name = "Long"
+	m._rules.mission.goal = "Show three crowds three different signs, before the priests' sermon ends and the whole town goes home again"
+	m._rules.mission.lose = "The sermon ends with a crowd unconvinced, or dawn comes, or the priests explain every single sign away"
+	var panel := m.open_info()
+	var top := panel.card_picture_rect(0)
+	t.check(top.has_area() and panel.header_bottom() + InfoPanel.HEAD_GAP <= top.position.y + 0.01,
+		"a tall header ends (%.1f) above the card row (%.1f)" % [panel.header_bottom(), top.position.y])
+	t.check(top.size.y < InfoPanel.PIC_H and top.size.y >= InfoPanel.MIN_PIC_H and is_equal_approx(top.end.y, InfoPanel.CARDS_TOP + InfoPanel.PIC_H),
+		"the picture shrank to fit and kept its bottom (%s)" % [top])
+	m._info.close()
+	m._rules.mission.goal = "Short"
+	m._rules.mission.lose = "Short"
+	MissionInfo.extra["__long"]["purpose"] = "Short."
+	panel = m.open_info()
+	t.check(panel.card_picture_rect(0) == InfoPanel.picture_rect(0), "a short header leaves the row where it was")
+	m._info.close()
+	MissionInfo.extra.clear()
+	_drop(m)
 
 
 static func _restart_closes(t) -> void:

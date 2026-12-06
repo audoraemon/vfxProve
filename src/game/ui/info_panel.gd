@@ -23,6 +23,9 @@ const CARDS_TOP := 130.0
 const CARD_GAP := 8.0
 const CARD_W := 141.0
 const PIC_H := 105.0
+const MIN_PIC_H := 70.0
+## The least gap between the header's last line and the card row.
+const HEAD_GAP := 4.0
 const TEXT_LINES := 5
 const FOOT_Y := 318.0
 const PER_PAGE := 4
@@ -214,9 +217,41 @@ func _shoot_shown() -> void:
 
 # --- the page's geometry (design px) ---------------------------------------
 
-## Where a card's picture sits: `slot` 0..3 on the page.
-static func picture_rect(slot: int) -> Rect2:
-	return Rect2(LEFT + float(slot) * (CARD_W + CARD_GAP), CARDS_TOP, CARD_W, PIC_H)
+## Where a card's picture sits: `slot` 0..3 on the page. `shrink` design px of picture height are given up (a taller header pushes the row down);
+## the picture keeps its 4:3 and stays at the card's left edge.
+static func picture_rect(slot: int, shrink := 0.0) -> Rect2:
+	var h := maxf(PIC_H - shrink, MIN_PIC_H)
+	return Rect2(LEFT + float(slot) * (CARD_W + CARD_GAP), CARDS_TOP + shrink_top(shrink), CARD_W * h / PIC_H, h)
+
+
+## How far the card row moves down for a header `shrink` taller than the room it was laid out in (the pictures get that much shorter).
+static func shrink_top(shrink: float) -> float:
+	return minf(shrink, PIC_H - MIN_PIC_H)
+
+
+## The y just under the header's last wrapped line (the purpose up to 3 lines, Goal and Lose up to 2 each), as _draw_header lays it out.
+func header_bottom() -> float:
+	var y := 46.0
+	y += UiTheme.LINE_S * mini(UiTheme.wrap(String(data.get("purpose", "")), HEAD_W, UiTheme.TEXT_S).size(), 3) + 6.0
+	for k in ["goal", "lose"]:
+		var words := String(data.get(k, ""))
+		if words != "":
+			var lw := UiTheme.width(("Goal" if k == "goal" else "Lose") + "  ", UiTheme.TEXT_S)
+			y += UiTheme.LINE_S * mini(UiTheme.wrap(words, HEAD_W - lw, UiTheme.TEXT_S).size(), 2) + 2.0
+	return y
+
+
+## How much taller the header is than the row's top allows (0 when it fits): the card row moves down by it and the pictures shrink by it.
+func header_shrink() -> float:
+	return maxf(0.0, header_bottom() + HEAD_GAP - CARDS_TOP)
+
+
+## A card's picture rectangle on the page now: Rect2() for a card that answers no spot (a text card has no frame).
+func card_picture_rect(slot: int) -> Rect2:
+	var shown := cards_shown()
+	if slot < 0 or slot >= shown.size() or not bool(shown[slot]["picture"]):
+		return Rect2()
+	return picture_rect(slot, header_shrink())
 
 
 ## A ground point in a card's picture: the frame's centre is the picture's centre.
@@ -306,22 +341,29 @@ func _draw_cards() -> void:
 		return
 	for slot in shown.size():
 		var c: Dictionary = shown[slot]
-		var pic := picture_rect(slot)
-		draw_rect(pic, Color(0.02, 0.02, 0.03, 1.0))
-		if bool(c["picture"]):
+		var pic := card_picture_rect(slot)
+		var x := LEFT + float(slot) * (CARD_W + CARD_GAP)
+		var y: float
+		var lines_max := TEXT_LINES
+		if pic.has_area():
+			draw_rect(pic, Color(0.02, 0.02, 0.03, 1.0))
 			var tex: Texture2D = _textures.get(int(c["index"]))
 			if tex != null:
 				draw_texture_rect(tex, pic, false)
 			if bool(c["ring"]):
 				_ring(to_picture(c["ring_at"], c["frame"], pic), float(c["ring_r"]), pic, c["frame"], c["color"])
-		UiTheme.frame(self, pic.grow(1.0), false)
-		var y := pic.end.y + 14.0
+			UiTheme.frame(self, pic.grow(1.0), false)
+			y = pic.end.y + 14.0
+		else:
+			# A text card: no frame, the title and text take the whole card height.
+			y = CARDS_TOP + header_shrink() + 12.0
+			lines_max = maxi(TEXT_LINES, int((FOOT_Y - 8.0 - y) / UiTheme.LINE_S) - 1)
 		var title := String(c["title"])
 		if title != "":
-			UiTheme.text(self, Vector2(pic.position.x, y), _clip(title, CARD_W), UiTheme.TEXT_S, UiTheme.COL_GOLD)
-			y += UiTheme.LINE_S + 0.0
-		for line in UiTheme.wrap(String(c["text"]), CARD_W, UiTheme.TEXT_S).slice(0, TEXT_LINES):
-			UiTheme.text(self, Vector2(pic.position.x, y), line, UiTheme.TEXT_S)
+			UiTheme.text(self, Vector2(x, y), _clip(title, CARD_W), UiTheme.TEXT_S, UiTheme.COL_GOLD)
+			y += UiTheme.LINE_S
+		for line in UiTheme.wrap(String(c["text"]), CARD_W, UiTheme.TEXT_S).slice(0, lines_max):
+			UiTheme.text(self, Vector2(x, y), line, UiTheme.TEXT_S)
 			y += UiTheme.LINE_S
 
 

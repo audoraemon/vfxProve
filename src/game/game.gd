@@ -111,7 +111,7 @@ const SHOW_GOD := "user://test_show_god_"
 ## The --show names of the soldier duties' photographs (soldier duties Task 9): a board night with one duty staged through the crowd's own calls.
 const DUTY_SHOWS := ["duty-guard", "duty-beat", "duty-corpse", "duty-cordon", "duty-sweep", "duty-gate", "duty-escort"]
 ## The new Tier 1 missions' photographs (v0.11 M2): each its board night as the tour lands, its tags and HUD in view.
-const TIER1_SHOWS := ["tax_collector", "spoiled_harvest", "lost_lamb", "first_prayers"]
+const TIER1_SHOWS := ["warning", "tax_collector", "spoiled_harvest", "lost_lamb", "first_prayers"]
 ## The new Tier 2 missions' photographs (v0.11 M3): each its board night as the tour lands, its tags and HUD in view.
 const TIER2_SHOWS := ["three_omens", "feud", "mask", "usurper", "trial"]
 ## The new Tier 3 missions' photographs (v0.11 M4): each its board night as the tour lands, its tags and HUD in view;
@@ -653,7 +653,7 @@ func _ready() -> void:
 			mission_id = MissionBook.WARNING
 			loadout = MissionBook.warning().default_loadout
 			go_to(Screen.MISSION)
-		"tax_collector", "spoiled_harvest", "lost_lamb", "first_prayers", "bell_ringers", "market_panic", "informer", "three_omens", "feud", "mask", "usurper", "trial", "crowns_bread", "prisoner", "heretic_hunt", "bishop", "armoury", "sermon", "relic_run", "lantern_eye", "exodus", "heart_of_faith":
+		"warning", "tax_collector", "spoiled_harvest", "lost_lamb", "first_prayers", "bell_ringers", "market_panic", "informer", "three_omens", "feud", "mask", "usurper", "trial", "crowns_bread", "prisoner", "heretic_hunt", "bishop", "armoury", "sermon", "relic_run", "lantern_eye", "exodus", "heart_of_faith":
 			# A new Tier 1-5 mission's board night (v0.11 M2-M6), for the photograph of its tags, its how-to-win line and its wishes.
 			mission_id = show
 			loadout = MissionBook.get_mission(show).default_loadout

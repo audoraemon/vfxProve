@@ -1009,3 +1009,30 @@ func _why_no_sign(key: String, at: Vector2, verbs: PackedStringArray) -> String:
 		if _alive(p) and _cast_reaches(key, at, p.ground_pos):
 			return ""
 	return WHY_NO_SIGN
+
+
+## Where an info card's picture looks (Mission Info Panel): "shrine" (gold), "door" (green while unwatched, else red), "guard" (red), "doubter" and
+## "afraid" (the poor's colour), "brother" (red). Only what the tags mark.
+func info_spot(key: String) -> Dictionary:
+	match key:
+		"shrine":
+			if house != null and not house.destroyed:
+				return {"at": house.center(), "people": [], "color": MARK_HOUSE}
+		"door":
+			if not burning and not roof_fallen:
+				return {"at": door, "people": [], "color": MARK_WATCHED if door_seen() else MARK_CLEAR}
+		"guard":
+			for g in guards:
+				if _alive(g) and not g.inside:
+					return {"at": g.ground_pos, "people": [g], "color": MARK_WATCHED}
+		"doubter", "afraid":
+			for p in (doubters if key == "doubter" else afraid):
+				if _alive(p) and not p.inside and state_of(p) != Need.LOST:
+					return {"at": p.ground_pos, "people": [p], "color": MARK_BELIEVER if believers.has(p) else MARK_GRIEVING}
+		"brother":
+			for b in brothers:
+				if _alive(b) and not b.inside and not _lost.has(afraid[brothers.find(b)]):
+					return {"at": b.ground_pos, "people": [b], "color": MARK_WATCHED}
+		_:
+			return super(key)
+	return {}

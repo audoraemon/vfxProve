@@ -3,6 +3,8 @@ extends RefCounted
 ## stand together, the pause menu's row, the picture framing (pure math), a dead person's card shows the place only, and a new mission
 ## shuts it. Headless: pictures are placeholders; the framing is tested as numbers.
 
+const ClarityKit := preload("res://tests/clarity_kit.gd")
+
 
 ## A director whose spots are a person list a test sets, answering any key.
 class SpotStub extends MissionDirector:
@@ -27,6 +29,9 @@ static func run(t) -> void:
 	_dead_spot(t)
 	_restart_closes(t)
 	_pages(t)
+	await _frozen_clock(t)
+	await _freed_after_close(t)
+	_question_click_sound(t)
 	MissionInfo.extra.clear()
 	UiScale.clear_test_area()
 
@@ -91,12 +96,6 @@ static func _opens_and_freezes(t) -> void:
 	m._unhandled_input(_key(KEY_I))
 	m._info._unhandled_input(_key(KEY_ESCAPE))
 	t.check(not m.info_open() and m.process_mode == Node.PROCESS_MODE_INHERIT, "Esc to the panel closes it and the night goes on")
-	# The clock is never touched while it is open: 60 frames of the (disabled) mission change nothing.
-	m.open_info()
-	var open_clock := m._rules.time_left
-	for i in 60:
-		m._rules.time_left = open_clock  # a disabled node is not processed; nothing here advances it
-	t.check(m._rules.time_left == open_clock and m.process_mode == Node.PROCESS_MODE_DISABLED, "the clock stands while it is open")
 	_drop(m)
 
 
@@ -258,4 +257,115 @@ static func _pages(t) -> void:
 	m._info.close()
 	MissionInfo.extra.clear()
 	m._rules.director = null
+	_drop(m)
+
+
+## A director that counts the frames it is stepped (the night's own clock, beside Rules.time_left).
+class StepStub extends MissionDirector:
+	var steps := 0
+
+	func step(delta: float) -> void:
+		steps += 1
+		super(delta)
+
+
+## The night waits while the panel is open (ruling P7-1): a real Rules and director in the tree under a holder node that takes the process mode the
+## mission's own freeze sets (the Mission itself builds a whole battlefield in _ready, so it stays out of the tree). Frames pass with that mode
+## disabled and neither the rules' clock nor the director's step count moves. Nothing here writes time_left.
+static func _frozen_clock(t) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	var stub := StepStub.new()
+	var s := ClarityKit.world(MissionBook.get_mission("lost_lamb"), stub)
+	var m := _mission()
+	m._rules.free()
+	m._rules = s.rules
+	var holder := Node.new()
+	holder.add_child(s.rules)
+	tree.root.add_child(holder)
+	await t.process_frame
+	await t.process_frame
+	var running_clock: float = s.rules.time_left
+	var running_steps := stub.steps
+	await t.process_frame
+	await t.process_frame
+	t.check(s.rules.time_left != running_clock and stub.steps > running_steps, "control: with the night running, frames move its clock and its director (%d -> %d steps)" % [running_steps, stub.steps])
+	m.open_info()
+	holder.process_mode = m.process_mode  # what the freeze set on the mission, which its children inherit
+	t.check(m.process_mode == Node.PROCESS_MODE_DISABLED and not s.rules.can_process(), "open: the mission is disabled and so its rules are not processed")
+	var clock: float = s.rules.time_left
+	var steps := stub.steps
+	for i in 5:
+		await t.process_frame
+	t.check(s.rules.time_left == clock and stub.steps == steps, "five frames pass and the night's clock and its director stand (%s, %d steps)" % [s.rules.time_left, stub.steps - steps])
+	m._info.close()
+	holder.process_mode = m.process_mode
+	for i in 3:
+		await t.process_frame
+	t.check(s.rules.time_left != clock and stub.steps > steps, "closed: the night goes on")
+	tree.root.remove_child(holder)
+	holder.remove_child(s.rules)
+	holder.free()
+	m._rules = Rules.new()  # (_drop frees the mission's own)
+	_drop(m)
+	ClarityKit.done(s)
+
+
+## The panel and its pictures are freed once it closes (ruling P7-2).
+static func _freed_after_close(t) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	var m := _mission(MissionDirector.new())
+	MissionInfo.extra["__free"] = {"purpose": "x", "cards": [
+		{"title": "A", "text": "One.", "spot": "@1,1"}, {"title": "B", "text": "Two.", "spot": "@5,2"}, {"title": "C", "text": "Three.", "spot": "@-3,4"}]}
+	m._rules.mission = MissionDef.new()
+	m._rules.mission.id = "__free"
+	tree.root.add_child(m._bf.hud_layer)
+	var panel := m.open_info()
+	await t.process_frame
+	var shots: Array = []
+	for c in panel.get_children():
+		if c is InfoShot:
+			shots.append(c)
+	t.check(shots.size() == 3, "open: one picture node per shown card (%d)" % shots.size())
+	var panel_id := panel.get_instance_id()
+	panel.close()
+	await t.process_frame
+	await t.process_frame
+	t.check(not is_instance_id_valid(panel_id) and m._info == null, "closed: the panel is freed")
+	var gone := true
+	for sh in shots:
+		gone = gone and not is_instance_valid(sh)
+	t.check(gone, "and so are its picture nodes")
+	MissionInfo.extra.clear()
+	tree.root.remove_child(m._bf.hud_layer)
+	_drop(m)
+
+
+## A Hud whose "?" sits where the test clicks.
+class QuestionHud extends Hud:
+	func info_button_rect() -> Rect2:
+		return Rect2(10.0, 10.0, 20.0, 12.0)
+
+
+static func _click(at: Vector2) -> InputEventMouseButton:
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.pressed = true
+	e.position = at
+	return e
+
+
+## The "?" click plays ui_click once, and not at all when the panel does not open (ruling P7-4).
+static func _question_click_sound(t) -> void:
+	var m := _mission()
+	m._hud.free()
+	m._hud = QuestionHud.new()
+	UiSound.asked.clear()
+	m._unhandled_input(_click(Vector2(15.0, 15.0)))
+	t.check(m.info_open() and Array(UiSound.asked) == [&"ui_click"], "the ? click opens the panel with one click sound (%s)" % [UiSound.asked])
+	m._info.close()
+	m._ending = true
+	UiSound.asked.clear()
+	m._unhandled_input(_click(Vector2(15.0, 15.0)))
+	t.check(not m.info_open() and UiSound.asked.is_empty(), "where the panel will not open the ? click is silent (%s)" % [UiSound.asked])
+	m._ending = false
 	_drop(m)

@@ -1530,8 +1530,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				ascend()
 				return
 			if _hud.info_button_rect().has_point(event.position):
-				UiSound.play(&"ui_click")
-				if info_open():
+				if info_open():  # (opening plays its own click, and only when it opens)
 					_info.close()
 				else:
 					open_info()

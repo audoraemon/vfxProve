@@ -3,6 +3,10 @@ extends RefCounted
 ## default spot, and the HUD's last why-not.
 
 const Kit := preload("res://tests/test_tier2_groundwork.gd")
+const ClarityKit := preload("res://tests/clarity_kit.gd")
+
+## The five Tier 1 board missions (Task 3).
+const TIER1 := ["warning", "tax_collector", "spoiled_harvest", "lost_lamb", "first_prayers"]
 
 
 ## A director that sits in the phase a test sets, and shows a tour.
@@ -21,6 +25,7 @@ static func run(t) -> void:
 	MissionInfo.extra.clear()
 	_book_shapes(t)
 	_book_no_powers(t)
+	_tier1_entries(t)
 	_fallback_from_tour(t)
 	_fallback_header_only(t)
 	_default_spot(t)
@@ -30,21 +35,14 @@ static func run(t) -> void:
 	UiScale.clear_test_area()
 
 
-## Every entry present has 3-6 cards and the length limits; the ids are the Global Constraints' list (absent ones are fine for now).
-static func _book_shapes(t) -> void:
-	for id in MissionInfo.ids():
-		t.check(MissionInfo.IDS.has(id), "%s is an id the book may hold" % id)
-		var e := MissionInfo.entry(id)
-		t.check(not e.is_empty() and String(e.get("purpose", "")).length() <= MissionInfo.PURPOSE_MAX, "%s: purpose within %d" % [id, MissionInfo.PURPOSE_MAX])
-		var cards: Array = e.get("cards", [])
-		t.check(cards.size() >= MissionInfo.MIN_CARDS and cards.size() <= MissionInfo.MAX_CARDS, "%s: 3-6 cards (%d)" % [id, cards.size()])
-		for c: Dictionary in cards:
-			t.check(String(c.title).length() <= MissionInfo.TITLE_MAX, "%s: title within %d (%s)" % [id, MissionInfo.TITLE_MAX, c.title])
-			t.check(String(c.text).length() <= MissionInfo.TEXT_MAX, "%s: text within %d (%s)" % [id, MissionInfo.TEXT_MAX, c.text])
-	MissionInfo.extra["__long"] = {"purpose": "x", "cards": []}
-	t.check(MissionInfo.ids().has("__long") and MissionInfo.entry("__long").cards.size() == 0, "the test hook injects an entry")
-	MissionInfo.extra.clear()
-	t.check(MissionInfo.entry("nope").is_empty(), "an unknown id has no entry")
+## A regex-safe copy of `word` (a power's key or name may hold a metacharacter, as Will-o'-Wisp's hyphen or a dot).
+static func _escape(word: String) -> String:
+	var out := ""
+	for ch in word:
+		if "\\^$.|?*+()[]{}-".contains(ch):
+			out += "\\"
+		out += ch
+	return out
 
 
 ## A power's name or key as a whole word, case-insensitively, in any text the book shows.
@@ -53,40 +51,114 @@ static func _names_power(text: String) -> String:
 		for word in [String(p.get("key", "")), String(p.get("name", ""))]:
 			if word == "":
 				continue
-			var re := RegEx.create_from_string("(?i)\\b" + word + "\\b")
+			var re := RegEx.create_from_string("(?i)\\b" + _escape(word) + "\\b")
 			if re.search(text) != null:
 				return word
 	return ""
 
 
+## Every rule the book holds, for `ids`: ids the book may hold, purpose within its limit, 3-6 cards, title and text lengths, and no power named
+## in the purpose, a title or a text. One line per breach; the real sweep and the seeded case both use it (ruling P5).
+static func _violations(ids: PackedStringArray) -> PackedStringArray:
+	var out := PackedStringArray()
+	for id in ids:
+		var e := MissionInfo.entry(id)
+		if not MissionInfo.IDS.has(id):
+			out.append("%s: not an id the book may hold" % id)
+		var purpose := String(e.get("purpose", ""))
+		if purpose == "" or purpose.length() > MissionInfo.PURPOSE_MAX:
+			out.append("%s: purpose length %d" % [id, purpose.length()])
+		var bad := _names_power(purpose)
+		if bad != "":
+			out.append("%s: purpose names a power (%s)" % [id, bad])
+		var cards: Array = e.get("cards", [])
+		if cards.size() < MissionInfo.MIN_CARDS or cards.size() > MissionInfo.MAX_CARDS:
+			out.append("%s: %d cards" % [id, cards.size()])
+		for c: Dictionary in cards:
+			var title := String(c.get("title", ""))
+			var text := String(c.get("text", ""))
+			if title == "" or title.length() > MissionInfo.TITLE_MAX:
+				out.append("%s: title length (%s)" % [id, title])
+			if text == "" or text.length() > MissionInfo.TEXT_MAX:
+				out.append("%s: text length %d (%s)" % [id, text.length(), title])
+			bad = _names_power(title)
+			if bad != "":
+				out.append("%s: title names a power (%s, %s)" % [id, title, bad])
+			bad = _names_power(text)
+			if bad != "":
+				out.append("%s: text names a power (%s, %s)" % [id, title, bad])
+	return out
+
+
+static func _book_shapes(t) -> void:
+	MissionInfo.extra["__long"] = {"purpose": "x", "cards": []}
+	t.check(MissionInfo.ids().has("__long") and MissionInfo.entry("__long").cards.size() == 0, "the test hook injects an entry")
+	MissionInfo.extra.clear()
+	t.check(MissionInfo.entry("nope").is_empty(), "an unknown id has no entry")
+	var bad := _violations(MissionInfo.ids())
+	t.check(bad.is_empty(), "every entry in the book keeps its shape, limits and verbs-only rule (%s)" % [bad])
+	# Seeded: an over-limit entry and a power-naming purpose are both reported by the same sweep.
+	var long_text := "x".repeat(MissionInfo.TEXT_MAX + 1)
+	var card := {"title": "Ok", "text": "Walk.", "spot": ""}
+	MissionInfo.extra["feud"] = {"purpose": "x".repeat(MissionInfo.PURPOSE_MAX + 1), "cards": [card, card, {"title": "Ok", "text": long_text, "spot": ""}]}
+	MissionInfo.extra["mask"] = {"purpose": "Cast Smite at the gate.", "cards": [card, card, card]}
+	MissionInfo.extra["trial"] = {"purpose": "Walk.", "cards": [card, {"title": "Cast Silent Doom", "text": "Walk.", "spot": ""}, card]}
+	var found := _violations(MissionInfo.ids())
+	var joined := " | ".join(found)
+	t.check(joined.contains("feud: purpose length") and joined.contains("feud: text length"), "the sweep reports an over-limit purpose and text (%s)" % joined)
+	t.check(joined.contains("mask: purpose names a power"), "the sweep reports a power-naming purpose (%s)" % joined)
+	t.check(joined.contains("trial: title names a power"), "the sweep reports a power-naming title (%s)" % joined)
+	MissionInfo.extra.clear()
+
+
 static func _book_no_powers(t) -> void:
 	t.check(_names_power("Smite the guard with a bolt") == "smite", "the checker catches a power's key")
 	t.check(_names_power("cast SILENT DOOM here") != "", "and a power in any case")
-	t.check(_names_power("Walk the poor to the well") == "", "and passes plain verbs")
+	t.check(_names_power("Walk the poor to the shrine") == "", "and passes plain verbs")
 	t.check(_names_power("Embers glow") == "", "a longer word is not a power")
-	var all := PackedStringArray()
-	for id in MissionInfo.ids():
+	t.check(_names_power("Will-o'-Wisp drifts") != "" and _names_power("a wisp (or two)") == "wisp", "names with metacharacters are escaped, not parsed")
+	t.check(_escape("a.b(c)") == "a\\.b\\(c\\)", "the escape covers dots and brackets")
+
+
+## The five Tier 1 entries: each exists, each spot is answered by its board director on a built night (at least one at 0:00), a spot that names
+## people names only people the map's tags mark, and a place a tag marks (Task 3, rulings P1, P3).
+static func _tier1_entries(t) -> void:
+	for id in TIER1:
 		var e := MissionInfo.entry(id)
-		var bad := _names_power(String(e.get("purpose", "")))
-		t.check(bad == "", "%s: purpose names no power (%s)" % [id, bad])
+		t.check(not e.is_empty(), "%s has a book entry" % id)
+		var s := ClarityKit.world(TierBook.board(id))
+		Kit.run_for(s, 0.5)
+		var d: MissionDirector = s.d
+		var tags := d.tags()
+		var answered := 0
 		for c: Dictionary in e.get("cards", []):
-			bad = _names_power(String(c.title) + " " + String(c.text))
-			t.check(bad == "", "%s: card names no power (%s)" % [id, bad])
-	# Seeded: a bad entry is caught by the same sweep.
-	MissionInfo.extra["__bad"] = {"purpose": "Burn it.", "cards": [{"title": "Strike", "text": "Cast Smite at the gate.", "spot": ""}]}
-	var caught := false
-	for id in MissionInfo.ids():
-		for c: Dictionary in MissionInfo.entry(id).get("cards", []):
-			if _names_power(String(c.title) + " " + String(c.text)) != "":
-				caught = true
-	t.check(caught, "a seeded entry naming a power is caught")
-	MissionInfo.extra.clear()
+			var key := String(c.get("spot", ""))
+			if key == "":
+				continue
+			var sp := d.info_spot(key)
+			if sp.is_empty():
+				continue
+			answered += 1
+			t.check(sp.has("at") and sp.has("people") and sp.has("color"), "%s: %s answers the spot's shape" % [id, key])
+			var marked := false
+			for tg: MapTag in tags:
+				if tg.at.distance_to(sp.get("at", Vector2.INF)) <= 0.5 and tg.color.is_equal_approx(sp.get("color", Color.BLACK)):
+					marked = true
+			t.check(marked, "%s: %s stands on a tag of its colour (%s)" % [id, key, sp])
+			for p: Variant in sp.get("people", []):
+				var shown := false
+				for tg: MapTag in tags:
+					if tg.who == p or tg.at.distance_to((p as Person).ground_pos) <= 0.5:
+						shown = true
+				t.check(shown, "%s: %s names only a person the tags mark" % [id, key])
+		t.check(answered >= 3, "%s: at least three spots answer at 0:00 (%d)" % [id, answered])
+		ClarityKit.done(s)
 
 
 static func _fallback_from_tour(t) -> void:
 	var stub := PhaseStub.new()
 	stub.stops = [[Vector2(3.5, -2.0), "The well."], [Vector2(-1.0, 4.0), "The gate."]]
-	var s := Kit.world(MissionBook.lost_lamb(), stub)
+	var s := Kit.world(MissionBook.bell_ringers(), stub)
 	var p := MissionInfo.panel_for(s.rules)
 	t.check(bool(p.fallback), "no entry: the fallback")
 	t.check(p.cards.size() == 2, "a 2-stop tour gives 2 cards (%d)" % p.cards.size())
@@ -104,7 +176,7 @@ static func _fallback_from_tour(t) -> void:
 
 
 static func _fallback_header_only(t) -> void:
-	var s := Kit.world(MissionBook.lost_lamb(), PhaseStub.new())
+	var s := Kit.world(MissionBook.bell_ringers(), PhaseStub.new())
 	var p := MissionInfo.panel_for(s.rules)
 	var def: MissionDef = s.rules.mission
 	t.check(p.cards.size() == 0 and bool(p.fallback), "no entry, no tour: no cards")

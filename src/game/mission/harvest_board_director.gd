@@ -801,3 +801,31 @@ func tour() -> Array:
 
 func report() -> Dictionary:
 	return {"spoiled": razed_count(), "emptied": false, "secured": ledger.secured, "attainable": ledger.attainable()}
+
+
+## Where an info card's picture looks (Mission Info Panel): "granary:<i>", "sacks:<i>" (granary i's staged load), "carter:<i>" (its carter, if out of
+## doors) and "watchman:<i>" (a watchman of its, out of doors). Colours as the tags': gold, blue, red.
+func info_spot(key: String) -> Dictionary:
+	var kind := key.get_slice(":", 0)
+	var i := int(key.get_slice(":", 1)) if key.contains(":") else -1
+	if i < 0 or i >= targets.size() or not kind in ["granary", "sacks", "carter", "watchman"]:
+		return super(key)
+	var s := targets[i]
+	match kind:
+		"granary":
+			if is_instance_valid(s) and not razed(s):
+				return {"at": s.center(), "people": [], "color": MARK_BURNING if burning(s) or _rot.has(s) else MARK_TARGET}
+		"sacks":
+			if ledger.units(sacks_key(i)) > 0 and _staged.has(s) and (not razed(s) or _orphan.has(s)):
+				return {"at": sacks_at(s), "people": [], "color": MARK_TARGET}
+		"carter":
+			if not razed(s) or _orphan.has(s):
+				for c: Variant in carters.get(s, []):
+					if _alive(c) and not (c as Person).inside:
+						return {"at": (c as Person).ground_pos, "people": [c], "color": MARK_CARTER}
+		"watchman":
+			if not razed(s):
+				for w: Watch in watch_posts[s]:
+					if _alive(w.man) and not (w.man as Person).inside:
+						return {"at": (w.man as Person).ground_pos, "people": [w.man], "color": MARK_WATCHED}
+	return {}

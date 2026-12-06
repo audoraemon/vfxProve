@@ -212,7 +212,7 @@ Spec `docs/superpowers/specs/2026-12-07-kak-shared-wish-pool-design.md`, plan `d
 - Ruling (P2): each §13 text was checked against its runner's wisher and only the pronoun (and the relation it names) was fixed, so "my" stands
   only where the wisher is the one in need. Every mission wish's wisher is a random lay citizen (`Wish.choose()`), never the director's person
   the wish is about, so these changed: `peaceful_streets` "my street" to "our street"; `lamb_shelter` "my house, it is all I have" to "the
-  widow's house, it is all she has"; `poor_fortune`, `merchant_plea`, `farmers_prayer` and `lamb_fearless` "my/me" to the poor man's, the
+  widow's house, it is all she has"; `poor_fortune`, `merchant_plea`, `farmers_prayer` and `lamb_fearless` "my/me" to our poor neighbour's, the
   merchant's, the farmer's and "him"; `pressed` "my husband" to "my son" (`PressedWish`'s wisher is the parent, the pressed one the son).
   The rest of the §13 table stands as written.
 - Ruling: town caps are read from the city's `structures()` with the same tests the runners use (`RuinWish.fits`, `RivalWish.MILLS`, the role

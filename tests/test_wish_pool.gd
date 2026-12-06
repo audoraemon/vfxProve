@@ -68,7 +68,7 @@ const VOICE := {
 	"pressed": ["Free my son from the press gang", ""],
 	"bully": ["Scare off the bully, but do not hurt him", ""],
 	"informer": ["Kill the informer, and let no one see", ""],
-	"poor_fortune": ["Spare the poor man's coin, it is all he has", ""],
+	"poor_fortune": ["Spare our poor neighbour's coin, it is all he has", ""],
 	"merchant_plea": ["Spare the merchant's goods, or his children starve", ""],
 	"corrupt_collector": ["Drive the cruel collector from our street", ""],
 	"broken_authority": ["Let not one coin of ours reach the Treasury", ""],

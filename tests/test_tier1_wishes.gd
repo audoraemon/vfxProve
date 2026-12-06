@@ -111,7 +111,7 @@ static func _bailiff(t) -> void:
 	w.on_cast("doom", w.home + Vector2(BailiffWish.ENGAGE_REACH - 0.2, 0.0))
 	t.check(w.engaged and w.bailiff.mind == Person.Mind.DUTY and w.bailiff.goal().distance_to(w.home) < 1.0 and not w.engage(),
 		"a cast by the home engages it: the bailiff sets out for it; once only")
-	t.check(w.hud_text(s.rules) == "Keep the bailiff from my door before he reaches the door (+0)",
+	t.check(w.hud_text(s.rules) == "Keep the bailiff from my door (+0)",
 		"the HUD shows the act, no countdown it never reaches (%s)" % w.hud_text(s.rules))
 	t.check(BailiffWish.MIN_WALK == 20.0 and BailiffWish.SECONDS == 50.0, "he walks at least 20 units; 50 s is only the cap")
 	w.bailiff.mind = Person.Mind.FIGHT

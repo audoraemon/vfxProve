@@ -150,41 +150,36 @@ static func compatible(a: WishDef, b: WishDef) -> bool:
 ## The King's Tribute's five (spec §8.2, WR-6), in the GDD's order. `routes` are the starter sets a proof found for each (docs/KAK_Wish_Rework_Rulings.md).
 static func _tribute() -> Array[WishDef]:
 	var out: Array[WishDef] = []
-	var poor := WishDef.make("poor_fortune", "Spare the poor man's coin", &"prosperity", 10, DebtorWish, {"pick": "poor", "label": "POOR MAN", "who": "poor man's", "thing": "house"}) \
+	var poor := WishDef.make("poor_fortune", "Spare our poor neighbour's coin, it is all he has", &"prosperity", 10, DebtorWish, {"pick": "poor", "label": "POOR MAN", "who": "poor man's", "thing": "house"}) \
 		.with_how("Keep the collectors from the POOR MAN's door, and leave his house whole")
 	poor.title = "A Poor Man's Fortune"
-	poor.text = "Spare the poor man's coin, it is all he has"  # the wisher is a neighbour, not the debtor (spec §13, P2)
 	poor.requires = PackedStringArray(["debtors"])
 	poor.keep = true
 	out.append(_of(poor))
-	var corrupt := WishDef.make("corrupt_collector", "Drive the corrupt collector off his round", &"vengeance", 15, CollectorWish,
+	var corrupt := WishDef.make("corrupt_collector", "Drive the cruel collector from our street", &"vengeance", 15, CollectorWish,
 		{"mode": "abandon", "label": "CORRUPT COLLECTOR", "name": "corrupt collector"}) \
 		.with_how("Drive the CORRUPT COLLECTOR off his round alive: banish, lead or sicken him")
 	corrupt.title = "The Corrupt Collector"
-	corrupt.text = "Drive the cruel collector from our street"
 	corrupt.requires = PackedStringArray(["collectors"])
 	corrupt.routes = [PackedStringArray(["blight"]), PackedStringArray(["skylift"]), PackedStringArray(["whisper"])]
 	out.append(_of(corrupt))
-	var merchant := WishDef.make("merchant_plea", "Spare the merchant's goods", &"prosperity", 10, DebtorWish, {"pick": "merchant", "label": "MERCHANT", "who": "merchant's", "thing": "shop"}) \
+	var merchant := WishDef.make("merchant_plea", "Spare the merchant's goods, or his children starve", &"prosperity", 10, DebtorWish, {"pick": "merchant", "label": "MERCHANT", "who": "merchant's", "thing": "shop"}) \
 		.with_how("Keep the collectors from the MERCHANT's door, and leave his shop whole")
 	merchant.title = "The Merchant's Plea"
-	merchant.text = "Spare the merchant's goods, or his children starve"  # the wisher is a neighbour, not the merchant (spec §13, P2)
 	merchant.requires = PackedStringArray(["debtors"])
 	merchant.keep = true
 	out.append(_of(merchant))
-	var authority := WishDef.make("broken_authority", "Send the marked collector back empty-handed", &"malice", 15, CollectorWish,
+	var authority := WishDef.make("broken_authority", "Let not one coin of ours reach the Treasury", &"malice", 15, CollectorWish,
 		{"mode": "stopped", "label": "MARKED COLLECTOR", "name": "marked collector"}) \
 		.with_how("Stop the marked COLLECTOR before he brings coin to the Treasury")
 	authority.title = "Broken Authority"
-	authority.text = "Let not one coin of ours reach the Treasury"
 	authority.requires = PackedStringArray(["collectors"])
 	out.append(_of(authority))
-	var bloodless := WishDef.make("bloodless_rebellion", "Deny the tribute without a collector's death", &"freedom", 15, KeepAliveWish,
+	var bloodless := WishDef.make("bloodless_rebellion", "Keep our coin, but let no man die for it", &"freedom", 15, KeepAliveWish,
 		{"group": "collectors", "after_win": true, "label": "COLLECTOR",
 		"why_dead": "A collector died", "why_open": "The tribute was not denied with all three collectors alive"}) \
 		.with_how("Deny the tribute with all three COLLECTORS alive")
 	bloodless.title = "Bloodless Rebellion"
-	bloodless.text = "Keep our coin, but let no man die for it"
 	bloodless.requires = PackedStringArray(["collectors"])
 	bloodless.keep = true
 	bloodless.routes = [PackedStringArray(["skylift"]), PackedStringArray(["whisper"]), PackedStringArray(["blight"]), PackedStringArray(["ember"])]
@@ -258,20 +253,18 @@ static func _harvest() -> Array[WishDef]:
 	miller.title = "The Rival Miller"
 	miller.absent = "no rival mill or miller in town"
 	miller.requires = PackedStringArray(["rival_mill", "mills"])
-	var farmer := WishDef.make("farmers_prayer", "Let the farmer's granary stand", &"prosperity", 10, KeepPlaceWish,
+	var farmer := WishDef.make("farmers_prayer", "Spare the farmer's granary, it feeds his family", &"prosperity", 10, KeepPlaceWish,
 		{"place": "granary", "label": "FARMER'S GRANARY"}).with_how("Spoil the crown's grain, but leave the FARMER'S GRANARY standing, unburned and unrotted")
 	farmer.keep = true
 	farmer.title = "The Farmer's Prayer"
 	farmer.absent = "the farmer's granary is not there to keep"
-	farmer.text = "Spare the farmer's granary, it feeds his family"  # the wisher is a neighbour, not the farmer (spec §13, P2)
 	farmer.requires = PackedStringArray(["granaries"])
-	var starve := WishDef.make("crown_shall_starve", "Let no load reach the Citadel", &"malice", 15, ReserveWish)\
+	var starve := WishDef.make("crown_shall_starve", "Let the crown go hungry, as we do", &"malice", 15, ReserveWish)\
 		.with_how("Let no load reach the Citadel all night")
 	starve.keep = true
 	starve.title = "The Crown Shall Starve"
 	starve.absent = "the crown's reserve is not there to starve"
 	starve.shadows = PackedStringArray(["unseen_famine"])
-	starve.text = "Let the crown go hungry, as we do"
 	starve.requires = PackedStringArray(["reserve"])
 	var famine := WishDef.make("unseen_famine", "Do it unseen, or they will punish us all", &"malice", 15, AtWinWish, {"rule": "unseen"})\
 		.with_how("Win the night before the town rises in alarm")

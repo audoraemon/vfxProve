@@ -365,8 +365,8 @@ static func _tier1_no_ordinary(t) -> void:
 	var none := true
 	for id in _wish_ids(mine):
 		none = none and not pool_ids.has(id)
-	t.check(none and _wish_ids(mine).size() == 2 and WishBook.pool_for(1, "warning").is_empty() and WishBook.pool_for(1, "other").size() > 0,
-		"a family night hears nothing from pool(); a Tier 1 night of another mission still does (%s)" % [_wish_ids(mine)])
+	t.check(none and _wish_ids(mine).size() == 2 and WishBook.pool_for(1, "warning").size() == WishBook.pool_for(1, "other").size(),
+		"a family night hears nothing from pool() (Shared Wish Pool SP-1: pool_for() is a plain helper now, no family lock inside it; SP-3 moves the night off it) (%s)" % [_wish_ids(mine)])
 	mine.release()
 	var pinned := {1: ["bully", "brother"], 2: ["sign", "neighbours"], 3: ["child", "brother"]}  # Bell-Ringers (Tier 2), recorded before WR-4
 	for n in [1, 2, 3]:

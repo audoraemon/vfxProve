@@ -82,7 +82,7 @@ static func _labels(w: Wish) -> Array:
 static func _pool(t) -> void:
 	var b := _def("bailiff")
 	var n := _def("neighbours")
-	t.check(b != null and b.text == "Stop the bailiff" and b.category == &"prosperity" and b.reward == 15 and b.clashes.is_empty()
+	t.check(b != null and b.text == "Keep the bailiff from my door" and b.category == &"prosperity" and b.reward == 15 and b.clashes.is_empty()
 		and n != null and n.text == "Let my neighbours believe" and n.category == &"devotion" and n.reward == 10 and n.clashes.is_empty(),
 		"the two new wishes: their words, kinds and rewards, and no clash with a sleeping town")
 	t.check(Array(_def("tax_collector").clashes) == ["hunts_tax_collector"], "the tax collector wish stays off The Tax Collector's night")
@@ -111,7 +111,7 @@ static func _bailiff(t) -> void:
 	w.on_cast("doom", w.home + Vector2(BailiffWish.ENGAGE_REACH - 0.2, 0.0))
 	t.check(w.engaged and w.bailiff.mind == Person.Mind.DUTY and w.bailiff.goal().distance_to(w.home) < 1.0 and not w.engage(),
 		"a cast by the home engages it: the bailiff sets out for it; once only")
-	t.check(w.hud_text(s.rules) == "Stop the bailiff before he reaches the door (+0)",
+	t.check(w.hud_text(s.rules) == "Keep the bailiff from my door before he reaches the door (+0)",
 		"the HUD shows the act, no countdown it never reaches (%s)" % w.hud_text(s.rules))
 	t.check(BailiffWish.MIN_WALK == 20.0 and BailiffWish.SECONDS == 50.0, "he walks at least 20 units; 50 s is only the cap")
 	w.bailiff.mind = Person.Mind.FIGHT

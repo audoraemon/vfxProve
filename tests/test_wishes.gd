@@ -101,7 +101,7 @@ static func _pool(t) -> void:
 	t.check(rows.get("moneylender") == ["Burn the moneylender's house", &"malice", 10]
 		and rows.get("watchtower") == ["Bring down the watchtower", &"malice", 15]
 		and rows.get("tax_collector") == ["Strike down the cruel tax collector", &"vengeance", 10]
-		and rows.get("informer") == ["Kill the informer, unseen", &"vengeance", 15]
+		and rows.get("informer") == ["Kill the informer, and let no one see", &"vengeance", 15]
 		and rows.get("sign") == ["Show me a sign", &"devotion", 5], "the spec's wishes, word for word (%s)" % [rows])
 	t.check(Array(_def("moneylender").clashes) == ["spares_houses"] and _def("watchtower").clashes.is_empty(),
 		"the moneylender's house clashes with spares_houses")

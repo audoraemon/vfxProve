@@ -5,6 +5,7 @@ extends RefCounted
 
 const DT := 0.05
 const Harvest := preload("res://tests/test_broken_harvest_rework.gd")
+const Legacy := preload("res://tests/wish_legacy.gd")
 const POOR_R := KeepPlaceWish.POOR_R
 
 
@@ -36,7 +37,7 @@ static func _rng(n: int) -> RandomNumberGenerator:
 
 ## `id` made, chosen (never a director's person) and bound on the world's director; null when the town cannot give it.
 static func _wish(s: Dictionary, id: String, seed_n := 4) -> Wish:
-	var w := MissionWishes.find(id).instance()
+	var w := Legacy.find(id).instance()  # bread_for_the_poor is the old poor house def: the runner mode (wish_legacy.gd)
 	w.heard_as(7, "spoiled_harvest")
 	var taken: Array = (s.d as MissionDirector).appointed().duplicate()
 	if not w.choose(s.crowd, s.town, _rng(seed_n), taken):
@@ -99,9 +100,9 @@ static func _defs(t) -> void:
 	var ids := []
 	for d in pool:
 		ids.append(d.id)
-	t.check(MissionWishes.has("spoiled_harvest") and ids == ["bread_for_the_poor", "rival_miller", "farmers_prayer", "crown_shall_starve", "unseen_famine"],
-		"the Harvest's five are live, in the GDD's order (%s)" % [ids])
-	var want := {"bread_for_the_poor": [&"salvation", true, false, 10], "rival_miller": [&"ambition", false, false, 15],
+	t.check(MissionWishes.has("spoiled_harvest") and ids == ["rival_miller", "farmers_prayer", "crown_shall_starve", "unseen_famine"],
+		"the Harvest's four are live, in the GDD's order (Bread for the Poor is the Lamb's shelter now) (%s)" % [ids])
+	var want := {"rival_miller": [&"ambition", false, false, 15],
 		"farmers_prayer": [&"prosperity", true, false, 10], "crown_shall_starve": [&"malice", true, false, 15],
 		"unseen_famine": [&"malice", false, true, 15]}
 	var ok := true
@@ -113,7 +114,7 @@ static func _defs(t) -> void:
 	t.check(pool == MissionWishes.pool("spoiled_harvest"), "the defs are built once: the pick and the fallbacks compare them by identity")
 	var starve := MissionWishes.find("crown_shall_starve")
 	var famine := MissionWishes.find("unseen_famine")
-	t.check(not MissionWishes.compatible(starve, famine) and not MissionWishes.compatible(MissionWishes.find("bread_for_the_poor"), MissionWishes.find("farmers_prayer")),
+	t.check(not MissionWishes.compatible(starve, famine) and not MissionWishes.compatible(starve, MissionWishes.find("farmers_prayer")),
 		"the two Malice wishes are never paired, nor two keep wishes")
 	var bad := 0
 	var short := 0
@@ -513,7 +514,7 @@ static func _night_hearing(t) -> void:
 	var s := Harvest._world()
 	var d: HarvestBoardDirector = s.d
 	var night := Descent.new().setup(s.def, Descent.seed_for(3, "spoiled_harvest"))
-	night.forced_mission_wishes = [MissionWishes.find("bread_for_the_poor"), MissionWishes.find("rival_miller")]
+	night.forced_mission_wishes = [Legacy.find("bread_for_the_poor"), MissionWishes.find("rival_miller")]
 	night.hear(s.crowd, s.town)
 	t.check(night.wishes.size() == 2 and night.wishes[0].def.id == "bread_for_the_poor" and night.wishes[1].def.id == "rival_miller",
 		"hear() takes the two forced wishes in order")
@@ -524,7 +525,7 @@ static func _night_hearing(t) -> void:
 	for h in _dwellings(s):
 		d.reserved_places.append(h)
 	var night2 := Descent.new().setup(s.def, Descent.seed_for(4, "spoiled_harvest"))
-	night2.forced_mission_wishes = [MissionWishes.find("bread_for_the_poor"), MissionWishes.find("rival_miller")]
+	night2.forced_mission_wishes = [Legacy.find("bread_for_the_poor"), MissionWishes.find("rival_miller")]
 	night2.hear(s.crowd, s.town)
 	night2.attach(s.rules, d)
 	var ids := []

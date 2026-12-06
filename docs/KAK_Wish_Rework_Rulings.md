@@ -201,3 +201,27 @@ All five: ten of the old Tier 1 wishes moved to `min_tier` 2 (C8); each runner h
 11. The card can name Shared Devotion on a night with two doubters; the night falls back with a plate note (spec 8.5 accepts this).
 12. The hollow tick for a held wish is a thin blue tick; a designer may want another glyph.
 13. Two `prayers_toll_*` rows print FLIP with matching checksums (a stale outcome column); not touched.
+
+## 9. Shared Wish Pool (SP-1: the merged data)
+
+Spec `docs/superpowers/specs/2026-12-07-kak-shared-wish-pool-design.md`, plan `docs/superpowers/plans/2026-12-07-kak-shared-wish-pool.md`.
+
+- Ruling: the pool is `WishPool.all()` (the 18 ordinary wishes, then each family's remaining defs), 41 wishes: 24 general, 17 mission-bound.
+  `lamb_silent` and `bread_for_the_poor` are aliases only (`WishPool.ALIASES`); the Lamb and the Harvest have four wishes of their own.
+- Ruling (P1): spec §13 binds: a wish's text is the wisher's own voice, never a win condition; the how-line carries the condition.
+- Ruling (P2): each §13 text was checked against its runner's wisher and only the pronoun (and the relation it names) was fixed, so "my" stands
+  only where the wisher is the one in need. Every mission wish's wisher is a random lay citizen (`Wish.choose()`), never the director's person
+  the wish is about, so these changed: `peaceful_streets` "my street" to "our street"; `lamb_shelter` "my house, it is all I have" to "the
+  widow's house, it is all she has"; `poor_fortune`, `merchant_plea`, `farmers_prayer` and `lamb_fearless` "my/me" to the poor man's, the
+  merchant's, the farmer's and "him"; `pressed` "my husband" to "my son" (`PressedWish`'s wisher is the parent, the pressed one the son).
+  The rest of the §13 table stands as written.
+- Ruling: town caps are read from the city's `structures()` with the same tests the runners use (`RuinWish.fits`, `RivalWish.MILLS`, the role
+  `temple`), from `CityDef.soldiers()`, `gate_exits()` and, for clergy, `spawn_roles()` or `CitizenProfile.SHARES` (Aldermere deals by shares:
+  one function per cap, `WishPool.town_cap()`). The bell is the mission def's `response_profile().bell`. No cap was left out; `test_wish_pool`
+  checks each one the city claims against the live Town and Crowd, Aldermere and the Capital.
+- Ruling: `WishPool.ranked()` takes an optional last argument `mission_id`, so a test's own list (`register_for_test`) can replace the pool for
+  one mission's nights; without it the whole pool is shuffled, as the spec's signature.
+- Ruling: `WishBook.pool_for()` no longer returns nothing for a Tier 1 family; the Descent's Tier 1 night still reads `MissionWishes.pool()`
+  (the family's four or five) until SP-3, so the Lamb's and the Harvest's `--board` rows may move meanwhile.
+- Ruling: until SP-2's runner modes land the new `house` place and the `soldiers` group do not bind, so the family suites drive the shelter,
+  the hunters, the silent departure and the poor house through `tests/wish_legacy.gd` (the four old defs); SP-3 retires it.

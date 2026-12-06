@@ -6,6 +6,7 @@ extends RefCounted
 
 const Kit := preload("res://tests/test_tier2_groundwork.gd")
 const ClarityKit := preload("res://tests/clarity_kit.gd")
+const Legacy := preload("res://tests/wish_legacy.gd")
 
 const SIDE := 0
 const DT := 0.05
@@ -43,7 +44,7 @@ static func run(t) -> void:
 static func _night(ids: Array, seed_n := 7) -> Dictionary:
 	var defs: Array[WishDef] = []
 	for id: String in ids:
-		defs.append(MissionWishes.find(id))
+		defs.append(Legacy.find(id))  # the old shelter, hunters and silent departure: the runner modes (wish_legacy.gd)
 	var board := TierBook.board("lost_lamb")
 	var night := Descent.new().setup(board, seed_n)
 	night.forced_mission_wishes = defs
@@ -112,8 +113,8 @@ static func _out_point(s: Dictionary) -> Vector2:
 
 static func _defs(t) -> void:
 	var pool := MissionWishes.pool("lost_lamb")
-	t.check(pool.size() == 5 and MissionWishes.has("lost_lamb"), "the Lost Lamb has its five, live")
-	var want := {"lamb_friend": [&"freedom", 15, false, false], "lamb_silent": [&"devotion", 15, false, true],
+	t.check(pool.size() == 4 and MissionWishes.has("lost_lamb"), "the Lost Lamb has its four, live (A Silent Departure is Unheard Omen's now)")
+	var want := {"lamb_friend": [&"freedom", 15, false, false],
 		"lamb_shelter": [&"prosperity", 10, true, false], "lamb_merciful": [&"salvation", 10, true, false],
 		"lamb_fearless": [&"freedom", 15, false, true]}
 	var powers := PackedStringArray()
@@ -128,7 +129,8 @@ static func _defs(t) -> void:
 			t.check(not said.contains(key), "%s names no power (%s)" % [d.id, key])
 	t.check(MissionWishes.find("lamb_friend").runner == MercyWish and MissionWishes.find("lamb_friend").params.get("mode") == "follow"
 		and MissionWishes.find("lamb_silent").params.get("rule") == "no_toll" and MissionWishes.find("lamb_fearless").params.get("rule") == "no_pursuer"
-		and MissionWishes.find("lamb_shelter").params.get("place") == "shelter" and MissionWishes.find("lamb_merciful").runner == KeepAliveWish,
+		and MissionWishes.find("lamb_shelter").params.get("place") == "house" and MissionWishes.find("lamb_merciful").runner == KeepAliveWish
+		and MissionWishes.find("lamb_merciful").params.get("group") == "soldiers",
 		"the runners the spec names")
 
 
@@ -149,14 +151,14 @@ static func _pairs(t) -> void:
 			for d in two:
 				if not WishBook.routable(d, by[type]):
 					bad += 1
-				if (type == "ruin" and d.id in ["lamb_silent", "lamb_merciful"]) or (type == "death" and d.id == "lamb_merciful"):  # Death proved Silent (608f08b9)
+				if (type == "ruin" and d.id == "lamb_merciful") or (type == "death" and d.id == "lamb_merciful"):  # Death proved Silent (608f08b9)
 					bad += 1
 	t.check(always_two and bad == 0, "every pick for every starter loadout is two compatible, routable wishes (bad %d)" % bad)
 	var ids := []
 	for n in 60:
 		for d in MissionWishes.pick("lost_lamb", n, PackedStringArray()):
 			ids.append(d.id)
-	t.check(ids.has("lamb_friend") and ids.has("lamb_silent") and ids.has("lamb_shelter") and ids.has("lamb_merciful") and ids.has("lamb_fearless"),
+	t.check(ids.has("lamb_friend") and not ids.has("lamb_silent") and ids.has("lamb_shelter") and ids.has("lamb_merciful") and ids.has("lamb_fearless"),
 		"with the loadout unknown every candidate is heard on some night")
 
 

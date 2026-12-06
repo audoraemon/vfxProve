@@ -219,6 +219,17 @@ func tour() -> Array:
 	return []
 
 
+## Virtual (Mission Info Panel): where an info card's picture looks, by the spot key its book entry names. The default knows only a point,
+## "@x,y" (ground units); anything else is {}. Shape: {"at": Vector2, "people": Array[Person], "color": Color}. A spot answers only with what
+## the map already shows; it never names a person the night has not revealed.
+func info_spot(key: String) -> Dictionary:
+	if key.begins_with("@"):
+		var parts := key.substr(1).split(",")
+		if parts.size() == 2 and parts[0].is_valid_float() and parts[1].is_valid_float():
+			return {"at": Vector2(float(parts[0]), float(parts[1])), "people": [], "color": Color.WHITE}
+	return {}
+
+
 ## Virtual (v0.11 M3 final review): how many of the night's warnings are stopped, and how many it has in all, for StarsObjective
 ## (the board Warning's stars, The Bell-Ringers' posts). None by default.
 func stars_stopped() -> int:

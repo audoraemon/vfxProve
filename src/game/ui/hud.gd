@@ -239,6 +239,9 @@ var _frame_hint: Variant = null
 var _frame_lines: Variant = null
 ## The task line (MissionSteps) taken once per advance() as well.
 var _frame_task: Variant = null
+## The last why-not banner pushed (Mission Info Panel), "" once the task step changes.
+var last_why_not := ""
+var _why_step := ""
 ## The wish rows taken once per advance() as well (v0.11.1 fix round): the signature and the keepout read them several times a frame.
 var _frame_wishes: Variant = null
 ## The cue's plate width by its text (two texts): measured once.
@@ -338,6 +341,9 @@ func advance(delta: float) -> void:
 		_frame_wishes = _build_wish_rows()
 		_frame_hint = hint_text()
 		_frame_task = task_text()
+		if String(_frame_task) != _why_step:
+			_why_step = String(_frame_task)
+			last_why_not = ""
 		_step_hint_flash(delta)
 		_frame_lines = hint_lines(String(_frame_hint)) if hint_shown() else PackedStringArray()
 	_advance(delta)
@@ -1545,6 +1551,7 @@ func _on_cast_why(_slot: int, key: String, at: Vector2) -> void:
 		return
 	var text := _rules.director.why_not(key, at)
 	if _why.allow(text, _why_clock):
+		last_why_not = text
 		push_banner(text, true)
 
 

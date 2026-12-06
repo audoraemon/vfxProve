@@ -1,9 +1,14 @@
 {
- "hash": "0db5ce6e9148d0d4",
- "updated": "2026-12-06T08:05:51+07:00",
+ "hash": "e38a20056640a6d5",
+ "updated": "2026-12-06T13:56:38+07:00",
  "changes": {
-  "date": "<t:1796519151:f>",
-  "items": []
+  "date": "<t:1796540198:f>",
+  "items": [
+   "Done: Tier 2 plan 2: The Feud -- six god routes, gate rows, launcher",
+   "Done: Tier 2 plan 2: Feud, Mask, Usurper, Trial + board switch",
+   "New: Capital hosts the new Tier 2 five",
+   "New: Play test Tier 2: Feud, Mask, Usurper, Trial"
+  ]
  },
  "snapshot": {
   "project": {
@@ -83,6 +88,14 @@
     "needs_you": false,
     "updated": "2026-10-03",
     "order": 0
+   },
+   "capital-t2-hosting": {
+    "title": "Capital hosts the new Tier 2 five",
+    "status": "todo",
+    "area": "Missions",
+    "needs_you": false,
+    "updated": "2026-12-06",
+    "order": 928
    },
    "civ-traits-next": {
     "title": "Civilization Traits step 2: trait wishes",
@@ -1413,11 +1426,11 @@
    },
    "t2p2-feud-gate": {
     "title": "Tier 2 plan 2: The Feud -- six god routes, gate rows, launcher",
-    "status": "doing",
+    "status": "done",
     "area": "Design",
     "needs_you": false,
     "branch": "feat/tier2-feud",
-    "updated": "2026-12-05",
+    "updated": "2026-12-06",
     "order": 0
    },
    "t2p2-trial-gate": {
@@ -1494,13 +1507,23 @@
     "updated": "2026-12-03",
     "order": 925
    },
+   "tier2-plan2-playtest": {
+    "title": "Play test Tier 2: Feud, Mask, Usurper, Trial",
+    "status": "todo",
+    "area": "Design",
+    "version": "v0.13",
+    "needs_you": true,
+    "branch": "feat/staging 649d6175",
+    "updated": "2026-12-06",
+    "order": 927
+   },
    "tier2-plan2": {
     "title": "Tier 2 plan 2: Feud, Mask, Usurper, Trial + board switch",
-    "status": "doing",
+    "status": "done",
     "area": "Missions",
     "version": "v0.13",
-    "branch": "feat/tier2-plan2 f8078f58 (local, off feat/staging c4462aad)",
-    "updated": "2026-12-04",
+    "branch": "feat/staging 649d6175 (from feat/tier2-plan2)",
+    "updated": "2026-12-06",
     "order": 926
    },
    "town-animals": {
@@ -2295,35 +2318,27 @@
   },
   "branches": [
    {
+    "name": "feat/staging",
+    "ahead": 70,
+    "behind": 0,
+    "date": "2026-12-06",
+    "subject": "test: the tax-collector tag check runs with both families switched off",
+    "pushed": true
+   },
+   {
+    "name": "feat/tier2-plan2",
+    "ahead": 70,
+    "behind": 0,
+    "date": "2026-12-06",
+    "subject": "test: the tax-collector tag check runs with both families switched off",
+    "pushed": false
+   },
+   {
     "name": "feat/descend-transition",
     "ahead": 0,
     "behind": 20,
     "date": "2026-12-06",
     "subject": "fix: descend transition r23 review: procedural sound provenance checks the script writes and seeds its own cue; wind + whoosh lowered so their mix sits 3.5 dB under the battle music (gate tools/dev/descend_sound_check.py also rebuilds the WAVs byte for byte); dead rotation and shader axis paths dropped, split names renamed, constant layer orders, trails on the front layer's drawn edge",
-    "pushed": false
-   },
-   {
-    "name": "ci/feat-tier2-plan2",
-    "ahead": 69,
-    "behind": 39,
-    "date": "2026-12-05",
-    "subject": "fix: Mask R30 -- a member inside is left out of the group's living count; drop dead RELAX/blocked/MIN_SEEN",
-    "pushed": true
-   },
-   {
-    "name": "feat/tier2-plan2",
-    "ahead": 69,
-    "behind": 39,
-    "date": "2026-12-05",
-    "subject": "fix: Mask R30 -- a member inside is left out of the group's living count; drop dead RELAX/blocked/MIN_SEEN",
-    "pushed": false
-   },
-   {
-    "name": "feat/tier2-feud",
-    "ahead": 18,
-    "behind": 115,
-    "date": "2026-12-05",
-    "subject": "fix: The Feud's Passage policy -- the Hound Gate only as a last resort, aimed among the patrol; Hellspark retries",
     "pushed": false
    },
    {

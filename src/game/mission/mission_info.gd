@@ -109,19 +109,19 @@ const BOOK := {
 			{"title": "Captain Vey", "text": "He commands the watch, walking the north street with three men. If Brask falls first, he keeps to the Watch House.", "spot": "vey"},
 			{"title": "Sergeant Brask", "text": "He drills six men in the barracks yard. If Vey falls first, he takes command and the yard's patrols double.", "spot": "brask"},
 			{"title": "Out of command", "text": "Dead or gone, shamed before three of his men, or sick at home. A first fall by sky, earth or fire passes as an accident.", "spot": ""},
-			{"title": "The accusation", "text": "A death names Oren unless four people saw him elsewhere. Take his wardens to free him on the march.", "spot": "cells"},
-			{"title": "The same hand", "text": "Two rivals taken by one kind of act name Oren, alibi or not. A fall no act names takes the newest act's kind.", "spot": ""},
+			{"title": "The accusation", "text": "A death names Oren unless four people saw him elsewhere. Wardens march him off; take them to free him.", "spot": "cells"},
+			{"title": "The same hand", "text": "Two rivals taken by one kind of act name Oren, alibi or not. Only a third kind, one that took neither, frees him.", "spot": ""},
 		],
 	},
 	"trial": {
-		"purpose": "Hesta, a believer, will be tried in the square at 3:30. The trial needs its Accuser, its Magistrate, a finished platform and a crowd. Break two of these, each by a different kind of act.",
+		"purpose": "Hesta, a believer, is tried in the square at 3:30. Break two of four conditions for good, each by a different kind of act: the people, the platform, the crowd, or Hesta's freedom.",
 		"cards": [
 			{"title": "The Accuser", "text": "Brother Cael walks from the Temple with two wardens and preaches from 1:30. A deputy replaces him if he is lost.", "spot": "accuser"},
 			{"title": "The Magistrate", "text": "He works in the Hall and walks to the square at 2:45. A second magistrate comes from the Citadel if he is lost.", "spot": "magistrate"},
 			{"title": "The platform", "text": "Carpenters build it by 2:30 and build it once more if it falls. With no carpenter at work it is never finished.", "spot": "platform"},
 			{"title": "The crowd", "text": "From 2:00 people gather in the square, and the trial needs fifteen. A scattered crowd gathers once more.", "spot": "crowd"},
 			{"title": "Hesta", "text": "She waits in the Watch House cell and is marched to the square at 3:00. Free her out of a gate, and keep her alive.", "spot": "hesta"},
-			{"title": "The trial runs", "text": "At 3:30 the trial starts and runs 20 seconds to its end. Two conditions broken for good, by two kinds of act, win.", "spot": ""},
+			{"title": "The trial runs", "text": "Accuser and Magistrate count as one break. Freeing Hesta counts too. At 3:30 the trial runs 20 seconds to its end.", "spot": ""},
 		],
 	},
 }

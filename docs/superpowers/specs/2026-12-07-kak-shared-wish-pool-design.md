@@ -407,3 +407,40 @@ person the policy relied on) or listed for the user with its cause. The god gate
 - **Focus at bind.** Some Tier 2-5 directors may have no tags yet when `attach()` binds; then `lamb_shelter` / `peaceful_streets` fail to
   bind and fall back (correct, but they would be heard less there). SP-3's audit counts these.
 - **Saves.** Source ids keep the wish id; the two merged ids never reappear, so nothing banks twice.
+
+## 13. User decisions 2026-12-07
+
+**Q1-Q7:** the recommended answers above, as written.
+
+**The wish's voice (binding for every wish, now and later).** A wish is a need of the person who prays, in their own voice, never a
+win condition. Two lines:
+1. The wish text (`text`, on the card, the HUD and the results): what the wisher asks of the god, often with a reason. Never "win",
+   "keep X whole" or a number.
+2. The how-line (`how`): the plain act, verbs only (ruling R1), as today; the condition lives here.
+
+The words must fit who the wisher is (the runner's choose(): the person in need, or a neighbour praying for them): "my" only when the
+wisher is the one in need, else "his/her/our". The implementer checks each against its runner's wisher and adjusts the pronoun, never the
+meaning.
+
+| id | Text before | Wish text (voice) | How-line |
+|---|---|---|---|
+| unheard_omen | Win before the bell tolls | Let the bell stay silent tonight | Win the night before the bell tolls |
+| sacred_mercy | Keep the temple whole | Spare the temple where I was wed | Keep the TEMPLE whole: no blow, fire or rot on it |
+| peaceful_streets | Keep the quiet streets in peace | Let my street sleep in peace | Harm no house and kill no townsfolk in the QUIET STREETS |
+| unseen_famine | Win unseen | Do it unseen, or they will punish us all | Win the night before the town rises in alarm |
+| lamb_shelter | Keep the widow's house whole | Spare my house, it is all I have | Leave the WIDOW'S HOUSE whole: no blow, fire or rot on it |
+| lamb_merciful | Let no soldier die | My son serves with the soldiers. Let no soldier die | Kill no SOLDIER all night |
+| bailiff | Stop the bailiff | Keep the bailiff from my door | as today |
+| pressed | Free the pressed man | Free my husband from the press gang | as today |
+| bully | Scare off the bully, unharmed | Scare off the bully, but do not hurt him | as today |
+| informer | Kill the informer, unseen | Kill the informer, and let no one see | as today |
+| poor_fortune | Spare the poor man's coin | Spare my coin, it is all I have | as today |
+| merchant_plea | Spare the merchant's goods | Spare my goods, or my children starve | as today |
+| corrupt_collector | Drive the corrupt collector off his round | Drive the cruel collector from our street | as today |
+| broken_authority | Send the marked collector back empty-handed | Let not one coin of ours reach the Treasury | as today |
+| bloodless_rebellion | Deny the tribute without a collector's death | Keep our coin, but let no man die for it | as today |
+| crown_shall_starve | Let no load reach the Citadel | Let the crown go hungry, as we do | as today |
+| farmers_prayer | Let the farmer's granary stand | Spare my granary, it feeds my family | as today |
+| lamb_fearless | Let him leave with no one hunting him | Let my brother leave without the hounds behind him | as today |
+
+Every other wish already reads as a prayer and keeps its text. Tests that compare wish text compare the new text.

@@ -155,8 +155,8 @@ design doc (Tier 1 rework designs, docs/superpowers/specs/2026-12-01-kak-tier2-m
   cleared when the task step moves on, so the panel never shows a stale reason.
 - **Acts and campaign nights** (The Long Night's acts) get the fallback panel this round; an act id can have its own entry later.
 - **Pictures** render from the world view's shared `world_2d` with a second camera (the world already lives in WorldView's
-  SubViewport). Map tags drawn in the world are wanted in the picture; the panel's own ring is drawn over it, so a tagged person may
-  show both -- acceptable (the ring marks the card's subject, the tag is the map's).
+  SubViewport). Map tags are drawn by the HUD (screen space, Hud._draw_tags()), so the pictures carry none; the panel draws its own
+  ring in the spot's tag colour over the picture.
 
 ## 8. Left to the builder
 

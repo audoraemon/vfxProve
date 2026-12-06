@@ -116,11 +116,11 @@ const BOOK := {
 	"trial": {
 		"purpose": "Hesta, a believer, is tried in the square 3:30 into the night. Break two of four conditions for good, each by a different kind of act: people, platform, crowd or Hesta.",
 		"cards": [
-			{"title": "The Accuser", "text": "Brother Cael walks from the Temple with two wardens and preaches from 1:30 into the night. A deputy replaces him.", "spot": "accuser"},
+			{"title": "The Accuser", "text": "Brother Cael walks from the Temple with two wardens and preaches from 1:30 into the night. Lost, a deputy replaces him.", "spot": "accuser"},
 			{"title": "The Magistrate", "text": "He works in the Hall and walks to the square 2:45 into the night. A second comes from the Citadel if he falls.", "spot": "magistrate"},
 			{"title": "The platform", "text": "Carpenters build it by 2:30 into the night, once more if it falls. With none at work it is never finished.", "spot": "platform"},
 			{"title": "The crowd", "text": "From 2:00 into the night people gather, and the trial needs fifteen. A scattered crowd gathers once more.", "spot": "crowd"},
-			{"title": "Hesta", "text": "She waits in the Watch House cell and is marched to the square 3:00 into the night. Free her by a gate, alive.", "spot": "hesta"},
+			{"title": "Hesta", "text": "She waits in the Watch House cell and is marched to the square 3:00 into the night. Free her through a gate, alive.", "spot": "hesta"},
 			{"title": "The trial runs", "text": "Accuser and Magistrate count as one break. Freeing Hesta counts too. At 3:30 into the night the trial runs 20 seconds.", "spot": ""},
 		],
 	},

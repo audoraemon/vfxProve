@@ -1,14 +1,15 @@
 {
- "hash": "8f313234a4fc656d",
- "updated": "2026-12-07T01:15:51+07:00",
+ "hash": "9fa786e4eaaa1948",
+ "updated": "2026-12-07T01:17:54+07:00",
  "changes": {
-  "date": "<t:1796580951:f>",
+  "date": "<t:1796581074:f>",
   "items": [
-   "Started: Tier 2 plan 2: The Feud -- six god routes, gate rows, launcher",
-   "Started: Tier 2 plan 2: Feud, Mask, Usurper, Trial + board switch",
-   "Removed: Capital hosts the new Tier 2 five",
-   "Removed: Mission Info Panel: design",
-   "Removed: Play test Tier 2: Feud, Mask, Usurper, Trial"
+   "Done: Tier 2 plan 2: The Feud -- six god routes, gate rows, launcher",
+   "Done: Tier 2 plan 2: Feud, Mask, Usurper, Trial + board switch",
+   "New: Capital hosts the new Tier 2 five",
+   "New: Mission Info Panel: build (in progress)",
+   "New: Play test Tier 2: Feud, Mask, Usurper, Trial",
+   "New: Shared Wish Pool (in progress)"
   ]
  },
  "snapshot": {
@@ -89,6 +90,14 @@
     "needs_you": false,
     "updated": "2026-10-03",
     "order": 0
+   },
+   "capital-t2-hosting": {
+    "title": "Capital hosts the new Tier 2 five",
+    "status": "todo",
+    "area": "Missions",
+    "needs_you": false,
+    "updated": "2026-12-06",
+    "order": 928
    },
    "civ-traits-next": {
     "title": "Civilization Traits step 2: trait wishes",
@@ -817,6 +826,15 @@
     "updated": "2026-11-24",
     "order": 919
    },
+   "mission-info-panel": {
+    "title": "Mission Info Panel: build",
+    "status": "doing",
+    "area": "UI",
+    "needs_you": false,
+    "branch": "feat/mission-info-panel",
+    "updated": "2026-12-06",
+    "order": 929
+   },
    "mission-rotation": {
     "title": "Mission rotation variety + Night by default",
     "status": "done",
@@ -1419,11 +1437,11 @@
    },
    "t2p2-feud-gate": {
     "title": "Tier 2 plan 2: The Feud -- six god routes, gate rows, launcher",
-    "status": "doing",
+    "status": "done",
     "area": "Design",
     "needs_you": false,
     "branch": "feat/tier2-feud",
-    "updated": "2026-12-05",
+    "updated": "2026-12-06",
     "order": 0
    },
    "t2p2-trial-gate": {
@@ -1500,13 +1518,23 @@
     "updated": "2026-12-03",
     "order": 925
    },
+   "tier2-plan2-playtest": {
+    "title": "Play test Tier 2: Feud, Mask, Usurper, Trial",
+    "status": "todo",
+    "area": "Design",
+    "version": "v0.13",
+    "needs_you": true,
+    "branch": "feat/staging 649d6175",
+    "updated": "2026-12-06",
+    "order": 927
+   },
    "tier2-plan2": {
     "title": "Tier 2 plan 2: Feud, Mask, Usurper, Trial + board switch",
-    "status": "doing",
+    "status": "done",
     "area": "Missions",
     "version": "v0.13",
-    "branch": "feat/tier2-plan2 f8078f58 (local, off feat/staging c4462aad)",
-    "updated": "2026-12-04",
+    "branch": "feat/Develop-Main 0b045931 (promoted 2026-12-06)",
+    "updated": "2026-12-06",
     "order": 926
    },
    "town-animals": {
@@ -2242,6 +2270,15 @@
     "branch": "feat/Develop-Main",
     "updated": "2026-11-28",
     "order": 919
+   },
+   "wish-pool": {
+    "title": "Shared Wish Pool",
+    "status": "doing",
+    "area": "Missions",
+    "version": "v0.12",
+    "branch": "feat/wish-pool 848c4ec5",
+    "updated": "2026-12-07",
+    "order": 931
    },
    "wish-rework": {
     "title": "Wish rework (GDD P0 Wishes)",

@@ -228,7 +228,11 @@ static func _reserved(t) -> void:
 
 ## Mission tags end to end (v0.11 M2): the board night's own seeded draw, as Descent.hear() makes it, never offers the tax
 ## collector wish on The Tax Collector's night, and does on a night that keeps no such tag -- so the test is not vacuous.
+## Both families are switched off (Wish Rework): a Tier 1 mission night with its own five never draws from the pool, so the tag
+## guards the pool a switched-off family falls back to.
 static func _tags(t) -> void:
+	MissionWishes.register_for_test("tax_collector", [])
+	MissionWishes.register_for_test("first_prayers", [])
 	var tax := _world("tax_collector")
 	var other := _world("first_prayers")
 	var heard := {}
@@ -243,6 +247,7 @@ static func _tags(t) -> void:
 	t.check(not heard.has("tax_collector") and not heard.is_empty() and control.has("tax_collector"),
 		"sixty seeded draws on The Tax Collector's night never hear the tax collector wish; First Prayers' do (%s / %s)" % [
 		heard.keys(), control.keys()])
+	MissionWishes.clear_test()
 	_done(tax)
 	_done(other)
 

@@ -149,6 +149,40 @@ func quota_ledger() -> QuotaLedger:
 	return ledger
 
 
+## --- read-only accessors for the wishes (Wish Rework spec §9; WR-7): nothing here changes the night ---
+
+## The three granaries, in the order of `targets` (a copy).
+func granaries() -> Array[Structure]:
+	var out: Array[Structure] = []
+	out.assign(targets)
+	return out
+
+
+## The units secured at the Citadel so far, and the units the quota can still reach (the ledger's words).
+func secured() -> int:
+	return ledger.secured
+
+
+func attainable() -> int:
+	return ledger.attainable()
+
+
+## Granary `s` has been ruined as a building would be: its rot has begun (Blight landed), or it fell, burned down or rotted. A granary whose
+## grain was only stopped (a carter held, sent out, frightened or sick) is not ruined: it stands whole.
+func ruined(s: Structure) -> bool:
+	return _rot.has(s) or String(spoiled_by.get(s, "")) in ["blight", "fall", "fire"]
+
+
+## The people this director appointed in its setup(): each granary's carters and watchmen (a wish heard after it never takes one for its
+## wisher). Carters and watchmen set down later (a relief carter, a relieving watchman) are not listed.
+func appointed() -> Array[Person]:
+	var out: Array[Person] = []
+	for p: Variant in _busy():
+		if is_instance_valid(p) and p is Person and not out.has(p):
+			out.append(p as Person)
+	return out
+
+
 ## The carter set down at his granary's door at 0:00, as the watchmen are: the lay citizen nearest it not already at work.
 func _place_carter(s: Structure) -> void:
 	_out_at[s] = 0.0

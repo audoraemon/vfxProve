@@ -303,6 +303,74 @@ func stars_total() -> int:
 	return stars.size()
 
 
+# --- Wish Rework (spec 9): read-only accessors for the Warning's wishes. None of them changes anything. ---
+
+## Star `i`'s watchman, null before the warnings are set up (the first step), for none, or once his body is freed.
+func watchman(i: int) -> Person:
+	if i < 0 or i >= stars.size():
+		return null
+	return stars[i].watchman if is_instance_valid(stars[i].watchman) else null
+
+
+## Star `i` has been set up (the first step has run), so its watchman is appointed, or the town had nobody for him.
+func star_ready(i: int) -> bool:
+	return i >= 0 and i < stars.size() and stars[i].rules != null
+
+
+## Star `i`'s watchman still holds his post: not yet set off, not stopped (WarningDirector.at_post()).
+func at_post(i: int) -> bool:
+	return i >= 0 and i < stars.size() and stars[i].at_post()
+
+
+## Star `i`'s warning is stopped (killed unseen with its messenger, dreamt, out of the walls or called off by the lie).
+func star_stopped(i: int) -> bool:
+	return i >= 0 and i < stars.size() and stars[i].rules != null and stars[i].warning_dead
+
+
+## Star `i`'s warning has set off and still lives: it runs, a relay carries it or the keeper has it.
+func star_running(i: int) -> bool:
+	if i < 0 or i >= stars.size():
+		return false
+	var w := stars[i]
+	return w.rules != null and not w.warning_dead and (w.phase == WarningDirector.Phase.RUN or w.phase == WarningDirector.Phase.DELIVERED)
+
+
+## `p` carries a warning that lives now: a watchman at his post counts (his warning is his until he sets off or it is stopped), a runner, a relay's
+## witness, the keeper who has it.
+func carrying(p: Variant) -> bool:
+	if not is_instance_valid(p):
+		return false
+	for w in stars:
+		if w.rules != null and not w.warning_dead and w.phase != WarningDirector.Phase.OVER and w.messenger == p:
+			return true
+	return false
+
+
+## `p` is alive and carries nothing: no longer held at a post, no warning in his hands (stopped, dreamt, handed on).
+func released(p: Variant) -> bool:
+	return WarningDirector._alive(p) and not carrying(p)
+
+
+## Where star `i`'s watchman keeps his post (walkable ground); Vector2.INF for no such star.
+func post_of(i: int) -> Vector2:
+	if i < 0 or i >= star_falls.size():
+		return Vector2.INF
+	return _walkable(star_falls[i][1])
+
+
+## Everyone this director appointed: each warning's watchman and messenger, and the bellkeeper it holds at his start (Wish Rework C14). Empty
+## until the first step appoints the watchmen; the wishes' fallback never takes one of them as a wisher.
+func appointed() -> Array[Person]:
+	var out: Array[Person] = []
+	for w in stars:
+		for p: Variant in [w.watchman, w.messenger]:
+			if is_instance_valid(p) and not out.has(p):
+				out.append(p as Person)
+	if is_instance_valid(_keeper_held) and not out.has(_keeper_held):
+		out.append(_keeper_held as Person)
+	return out
+
+
 ## The warning that has set off and lives, the latest of them first (a watchman still at his post is not running); null for none.
 func running() -> WarningDirector:
 	for i in range(stars.size() - 1, -1, -1):

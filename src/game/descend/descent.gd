@@ -15,6 +15,8 @@ const LOST_ANY := "lost: the night was lost"
 ## The banners when a wish is granted, and when one fails (spec §5.1-§5.2).
 const GRANTED_BANNER := "A WISH IS GRANTED"
 const FAILED_BANNER := "A PRAYER GOES UNANSWERED"
+## The banner when a keep wish first turns held after being open (spec §10).
+const HELD_BANNER := "A WISH IS HELD"
 ## The reasons that are a clock's end: dawn, Last Judgement's timeout, the Vigil Flame's, Broken Lanterns', the tide, Mira's
 ## too few.
 const DAWNS := ["dawn", "timeout", "late", "relit", "tide", "few"]
@@ -61,6 +63,9 @@ var _rng: RandomNumberGenerator
 var forced_mission_wishes: Array[WishDef] = []
 ## The mission candidates not yet heard, in the pick's order: the fallbacks (spec §5.2).
 var _mission_rest: Array[WishDef] = []
+## The keep wishes seen open and not held (_note_held()), and those whose A WISH IS HELD has been said.
+var _unheld := {}
+var _told_held := {}
 ## attach() has bound the mission wishes: once a night.
 var _bound := false
 var _town: Town
@@ -215,7 +220,7 @@ func _hear_mission(crowd: Crowd, town: Town, powers: PackedStringArray) -> void:
 	var picks: Array[WishDef] = forced_mission_wishes.duplicate()
 	if picks.is_empty():
 		picks = MissionWishes.pick(def.id, wish_seed, powers)
-	_mission_rest = MissionWishes.ranked(def.id, wish_seed, powers).filter(func(d: WishDef) -> bool: return not picks.has(d))
+	_mission_rest = MissionWishes.ranked(def.id, wish_seed, powers).filter(func(d: WishDef) -> bool: return not _has_def(picks, d))
 	var taken: Array = []
 	wishes = []
 	for i in picks.size():
@@ -229,6 +234,14 @@ func _hear_mission(crowd: Crowd, town: Town, powers: PackedStringArray) -> void:
 			heard = _next_mission_wish(crowd, town, taken, [], ahead)
 		if heard != null:
 			wishes.append(heard)
+
+
+## `defs` has a def with `d`'s id (ruling C17: by id, so a def that was picked and failed is never a fallback).
+static func _has_def(defs: Array, d: WishDef) -> bool:
+	for x: WishDef in defs:
+		if x.id == d.id:
+			return true
+	return false
 
 
 ## `d` made, given its people (choose()) and heard; null when the town cannot give them.
@@ -420,6 +433,20 @@ func step(rules: Rules, delta: float) -> void:
 			Objective.Status.FAILED:
 				_record(w)
 				rules.banner.emit(FAILED_BANNER)
+			_:
+				_note_held(w, rules)
+
+
+## A keep wish that was open and not held now holds: its banner, once (spec §10). A wish held from its first frame says nothing.
+func _note_held(w: Wish, rules: Rules) -> void:
+	if not w.def.keep:
+		return
+	var held_now := w.held()
+	if held_now and _unheld.has(w) and not _told_held.has(w):
+		_told_held[w] = true
+		rules.banner.emit(HELD_BANNER)
+	if not held_now:
+		_unheld[w] = true
 
 
 ## Writes an ended wish into the ledger (spec §6.3), once: a source id already there is left as it stands.
@@ -557,7 +584,8 @@ func report(rules: Rules) -> Dictionary:
 			kept += 1
 			sources.append({"id": w.source_id(), "reward": w.reward})
 		rows.append({"text": w.def.label(), "trait": w.def.trait_name(), "type": w.def.type_name(), "source": w.source_id(),
-			"reward": w.reward, "state": state, "lost": gone})
+			"reward": w.reward, "state": state, "lost": gone,
+			"why": w.why_not() if state == "failed" or state == "unanswered" else ""})
 	var trait_rows := []
 	for tr in traits:
 		trait_rows.append({"name": tr.def.name, "gain": tr.gain_text(), "cost": tr.cost_text(), "bonus": reward(tr.bonus())})

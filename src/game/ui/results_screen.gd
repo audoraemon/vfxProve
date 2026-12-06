@@ -33,6 +33,8 @@ const NOBODY := "-"
 const CAMPAIGN_Y := 304.0
 
 ## A board night's table (v0.11 M1): its labels' left edge, its values' and marks' right edge, the first row and the step.
+## The note on a wish still open when the night ended, when it names no reason of its own (spec §6.1).
+const UNANSWERED_NOTE := "Unanswered"
 const DESCEND_L := 100.0
 const DESCEND_R := 540.0
 const DESCEND_TOP := 112.0
@@ -356,10 +358,11 @@ static func campaign_line(c: Dictionary) -> String:
 	return "Halcyon bites: %d Might now. Bites %d / %d." % [int(c.get("dp", 0)), int(c.get("bites", 0)), CampaignDef.MAX_BITES]
 
 
-## A board night's rows (v0.11 M1, spec §6) as [label, value, mark, note]:
+## A board night's rows (v0.11 M1, spec §6) as [label, value, mark, note, type] (type "" for the goal row):
 ## - the main objective: its believers and a tick, or a cross;
 ## - each wish granted (its believers, a tick), lost (struck through, the reason in `note`), failed (a cross, unanswered) or
-##   never answered ("open").
+##   never answered ("open"). A failed or unanswered wish's note is its one plain reason (Wish.why_not(), Wish Rework C5); each wish row
+##   carries its type, drawn dim after the label.
 static func descend_rows(result: Dictionary) -> Array:
 	var d: Dictionary = result.get("descend", {})
 	var goal: Dictionary = result.get("goal", {})
@@ -372,14 +375,16 @@ static func descend_rows(result: Dictionary) -> Array:
 	for w: Dictionary in d.get("wishes", []):
 		var text := String(w.get("text", ""))
 		var state := String(w.get("state", "unanswered"))
+		var kind := String(w.get("type", ""))
+		var why := String(w.get("why", ""))
 		if (state == "granted" or state == "held" or state == "lost") and bool(w.get("lost", false)):
-			rows.append([text, "", "lost", String(d.get("lost_text", ""))])
+			rows.append([text, "", "lost", String(d.get("lost_text", "")), kind])
 		elif state == "granted":
-			rows.append([text, "+%d" % int(w.get("reward", 0)), "ok", ""])
+			rows.append([text, "+%d" % int(w.get("reward", 0)), "ok", "", kind])
 		elif state == "failed":
-			rows.append([text, "", "x", Wish.UNANSWERED])
+			rows.append([text, "", "x", why if why != "" else Wish.UNANSWERED, kind])
 		else:  # "unanswered" (still open at the end; a held wish never reaches here: close() grants it on an ascent)
-			rows.append([text, "", "open", ""])
+			rows.append([text, "", "open", why if why != "" else UNANSWERED_NOTE, kind])
 	return rows
 
 
@@ -676,8 +681,11 @@ func _descend_row(y: float, row: Array) -> void:
 	var value := String(row[1])
 	var mark := String(row[2])
 	var note := String(row[3])
+	var kind := String(row[4]) if row.size() > 4 else ""
 	var dim := mark == "lost" or mark == "open"
 	UiTheme.text(_ui, Vector2(DESCEND_L, y), label, UiTheme.SIZE_BODY, UiTheme.COL_DIM if dim else UiTheme.COL_TEXT)
+	if kind != "":
+		UiTheme.text(_ui, Vector2(DESCEND_L + UiTheme.width(label, UiTheme.SIZE_BODY) + 6.0, y), "(%s)" % kind, UiTheme.SIZE_SMALL, UiTheme.COL_DIM)
 	if mark == "lost":
 		_ui.draw_line(Vector2(DESCEND_L, y - 5.0), Vector2(DESCEND_L + UiTheme.width(label, UiTheme.SIZE_BODY), y - 5.0),
 			UiTheme.COL_DIM, 1.0)

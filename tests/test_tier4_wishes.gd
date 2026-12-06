@@ -62,6 +62,7 @@ static func _pool(t) -> void:
 
 
 static func _draws(t) -> void:
+	MissionWishes.register_for_test("warning", [])  # (WR-5) the Warning hears its own five: these checks pin the ten
 	var s := Kit.world(TierBook.board("vigil_flame"), MissionDirector.new())
 	var same := true
 	var tiers := {"warning": 10, "miras_house": 12, "vigil_flame": 14}
@@ -81,6 +82,7 @@ static func _draws(t) -> void:
 			for w in b:
 				w.release()
 	t.check(same, "twenty Tier 1, 2 and 3 nights each hear exactly what the pool before Reckoning's gave them (the filter runs before the shuffle)")
+	MissionWishes.clear_test()
 	# Bites: drawn from all sixteen, the same seeds do shuffle differently, so the check above is not vacuous.
 	var all := WishBook.pool()
 	var differs := false

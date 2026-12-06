@@ -248,6 +248,9 @@ const SUITES := [
 	"res://tests/test_wish_types.gd",
 	"res://tests/test_wish_lifecycle.gd",
 	"res://tests/test_mission_wishes.gd",
+	"res://tests/test_wishes_tribute.gd",
+	"res://tests/test_wishes_lamb.gd",
+	"res://tests/test_wishes_warning.gd",
 	"res://tests/test_tier_board.gd",
 	"res://tests/test_board_nights.gd",
 	"res://tests/test_board_test_mode.gd",
@@ -260,6 +263,7 @@ const SUITES := [
 	"res://tests/test_spoiled_harvest.gd",
 	"res://tests/test_capital_harvest.gd",
 	"res://tests/test_broken_harvest_rework.gd",
+	"res://tests/test_wishes_harvest.gd",
 	"res://tests/test_lost_lamb.gd",
 	"res://tests/test_lost_lamb_rework.gd",
 	"res://tests/test_duty_release.gd",
@@ -396,6 +400,7 @@ const SUITES := [
 	"res://tests/test_trait_wishes_wind.gd",
 	"res://tests/test_trait_wishes_bell.gd",
 	"res://tests/test_trait_wishes_ui.gd",
+	"res://tests/test_wish_rework_ui.gd",
 	"res://tests/test_civ_traits_ui.gd",
 	"res://tests/test_god_draft_switch.gd",
 	"res://tests/test_ability_bar.gd",
@@ -417,6 +422,8 @@ const SUITES := [
 	"res://tests/test_chamber_layout.gd",
 	"res://tests/test_hub_status.gd",
 	"res://tests/test_chamber_life.gd",
+	"res://tests/test_descend_transition.gd",
+	"res://tests/test_descend_game.gd",
 	"res://tests/test_endless_flow.gd",
 	"res://tests/test_walls.gd",
 	"res://tests/test_god_routes.gd",
@@ -482,6 +489,7 @@ const SUITES := [
 	"res://tests/test_trial_rules.gd",
 	# --- prayers ---
 	"res://tests/test_first_prayers_variety.gd",
+	"res://tests/test_wishes_prayers.gd",
 ]
 
 var failures := 0

@@ -253,7 +253,6 @@ var _music_in := 0.0
 func _ready() -> void:
 	if WorldView.self_host(self):
 		return  # the main scene hosts itself: this _ready runs again inside the world viewport (WorldView.self_host)
-	RenderingServer.set_default_clear_color(CLEAR)
 	_bf = Battlefield.new()
 	_bf.name = "Battlefield"
 	add_child(_bf)
@@ -458,6 +457,10 @@ func start(powers: PackedStringArray, seed_value: int) -> void:
 		push_error("Mission.start: refused: " + refused)
 		print("BEHAVIOUR refused %s" % refused)
 		return
+	# The battlefield's clear colour (grass) once there is a town to draw over it, not from _ready(): a mission Game builds waits out its
+	# shader prewarm (~80 frames) with no town, and on a path with no Fader over it the bare green showed all that time; Game leaves the
+	# night sky up until here (descend transition, never green). A mission started from _ready() (autostart) sets it in the same frame.
+	RenderingServer.set_default_clear_color(CLEAR)
 	_close_legend()
 	chain_aim = false
 	believer_view = false
@@ -1739,6 +1742,21 @@ func wheel_zoom(zoom_in: bool) -> void:
 	_bf.sim_zoom = _bf.camera.logical_zoom() * SIM_PLAY_ZOOM / PLAY_ZOOM
 	_bf.camera.position = clamp_view(_wheel_goal, _bf.camera.zoom.x, get_viewport().get_visible_rect().size)
 	_wheel_at = _bf.camera.position
+
+
+## The descend transition's dive (DescendTransition.dive(), driven by Game): the camera at logical `zoom`, over the point the intro sweep starts
+## from (the night's intro_from), kept on the drawn ground by clamp_view(). Render-only: it moves and zooms the camera and nothing else; the
+## simulation's view stays the intro's (sim_zoom is not touched), and the mission is frozen while it runs. At INTRO_FROM_ZOOM and above it
+## puts the camera exactly where _begin_intro() did (eased onto it over the last 0.1 of zoom), so the intro plays on unchanged. Nothing before start().
+func dive_camera(zoom: float) -> void:
+	if not started() or _bf == null or not is_instance_valid(_bf):
+		return
+	var play: MissionDef = _act if _act != null else _def
+	var at := Iso.ground_to_screen(play.intro_from).round()
+	_bf.camera.zoom_to(zoom)
+	var kept := clamp_view(at, _bf.camera.zoom.x, get_viewport().get_visible_rect().size)
+	# Over the last tenth of zoom before the intro's own, the kept spot eases onto the intro's (no jump where the intro takes over).
+	_bf.camera.position = kept.lerp(at, clampf(inverse_lerp(INTRO_FROM_ZOOM - 0.1, INTRO_FROM_ZOOM, zoom), 0.0, 1.0)).round()
 
 
 ## Where the camera may rest at `zoom` with a view `view` px across (polish 3): inside pan_limits(), and close enough to

@@ -4,8 +4,8 @@ extends Wish
 ## (RescueWish.turned_man(): panicking, fleeing, confused, whispered, compelled, fighting, held), and, when the wish is guarding,
 ## sheltering too. It is granted the first frame he is gone and stays granted; it never fails but by its wisher. Nothing waits: he
 ## is as gone the moment he is frightened as when he is dead.
-## params: "label", the target's tag; "from", "goers" (a living goer of the trait whose night hears it) or "soldier" (one of
-## PunishWish.soldiers()); "edge", the tag pointed at from the screen's edge; "guarding", a man running for shelter is gone too.
+## params: "label", the target's tag; "from", "goers" (a living goer of the trait whose night hears it), "soldier" (one of
+## PunishWish.soldiers()) or "miller" (RivalWish: any lay townsman); "edge", the tag pointed at from the screen's edge; "guarding", a man running for shelter is gone too.
 
 var target: Person
 ## Which men count as gone: with `guarding` a man who runs for shelter too.
@@ -40,9 +40,16 @@ func choose(crowd: Crowd, town: Town, rng: RandomNumberGenerator, taken: Array) 
 			for p in PunishWish.soldiers(crowd, held):
 				if not gone(p, guarding):
 					pool.append(p)
+		"miller":  # (WR-7, RivalWish) any lay townsman but the wisher, who is taken out of the pool below
+			for p in Wish.lay(crowd, held):
+				if not gone(p, guarding) and not Walls.outside(p.ground_pos):  # (one already beyond the walls is no prayer)
+					pool.append(p)
+			if pool.size() < 2:
+				return false
 	# Wisher and target both found before either is taken.
 	if pool.is_empty() or Wish.lay(crowd, held).is_empty() or not super(crowd, town, rng, taken):
 		return false
+	pool.erase(wisher)  # (only a lay pool can hold him)
 	target = pool[rng.randi_range(0, pool.size() - 1)]
 	taken.append(target)
 	return true

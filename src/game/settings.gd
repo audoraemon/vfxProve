@@ -14,6 +14,8 @@ var sfx := 1.0
 var ui := 1.0
 ## The furthest the camera zooms out (logical zoom): ZOOM_OUT_NEAR (0.85, the old fixed cap) down to ZOOM_OUT_FAR; ZOOM_OUT_DEFAULT until the player moves the bar.
 var zoom_out := ZOOM_OUT_DEFAULT
+## Short transitions (descend transition, Options): no vortex and no dive into a night, and the clouds stay only while the town loads.
+var short_transitions := false
 
 const VIEW_SECTION := "view"
 const ZOOM_OUT_NEAR := 0.85
@@ -33,12 +35,15 @@ func load_from(path := PATH) -> Settings:
 	sfx = 1.0
 	ui = 1.0
 	zoom_out = ZOOM_OUT_DEFAULT
+	short_transitions = false
 	var cf := ConfigFile.new()
 	if cf.load(path) != OK:
 		return self
 	var z: Variant = cf.get_value(VIEW_SECTION, "zoom_out", ZOOM_OUT_DEFAULT)
 	if typeof(z) == TYPE_FLOAT or typeof(z) == TYPE_INT:
 		zoom_out = clean_zoom_out(float(z))
+	var st: Variant = cf.get_value(VIEW_SECTION, "short_transitions", false)
+	short_transitions = st if typeof(st) == TYPE_BOOL else false  # anything but a bool is damage: the default
 	for key: String in BUSES:
 		var v: Variant = cf.get_value(SECTION, key, 1.0)
 		if typeof(v) == TYPE_FLOAT or typeof(v) == TYPE_INT:
@@ -52,6 +57,7 @@ func save_to(path := PATH) -> void:
 	for key: String in BUSES:
 		cf.set_value(SECTION, key, snappedf(float(get(key)), 0.001))
 	cf.set_value(VIEW_SECTION, "zoom_out", snappedf(zoom_out, 0.001))
+	cf.set_value(VIEW_SECTION, "short_transitions", short_transitions)
 	cf.save(path)
 
 

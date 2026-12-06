@@ -236,6 +236,7 @@ static func _wisher(t) -> void:
 
 
 static func _descent(t) -> void:
+	MissionWishes.register_for_test("warning", [])  # (WR-5) the Warning hears its own five: these checks pin the ten
 	var s := _world()
 	var rules: Rules = s.rules
 	var d := Descent.new().setup(s.def, 7)
@@ -245,6 +246,7 @@ static func _descent(t) -> void:
 	again.attach(rules, MissionDirector.new())
 	t.check(_ids(again.wishes) == _ids(d.wishes), "a restart of the night hears the same wishes (review focus 3)")
 	again.release()
+	MissionWishes.clear_test()
 	d.attach(rules, s.d)
 	t.check(d.wishes.size() == TierBook.wishes(1), "a later act hears none again (review focus 5)")
 	d.release()

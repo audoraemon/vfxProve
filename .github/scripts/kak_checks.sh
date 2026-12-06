@@ -5,6 +5,9 @@
 #   kak_checks.sh gates S H    run half H (a: ruin death veil, b: passage decree dominion) of mission S's per-type gate (god_gate.sh for the
 #                              Tier 1 missions and Tier 2's Omens, hunt_gate.sh for the Hunts), the three types side by side; writes out/gate_S_H.txt,
 #                              out/gates/S.<type>.txt (the gate jobs run only when the workflow is started by hand with run_gates)
+#   kak_checks.sh wishgate F   run the Tier 1 wish gate (tools/dev/wish_gate.sh) for family F (warning, tax_collector, spoiled_harvest, lost_lamb,
+#                              first_prayers), seeds 1-3, three runs at once; writes out/wishgate_F.{log,txt}; fails on any pair not granted 3/3
+#                              (the wish gate jobs run only when the workflow is started by hand with run_wish_gates)
 # The report always builds the Gates table from the reference shards' per-row lines (every gate run is a reference row): the same god_gate.sh /
 # hunt_gate.sh calls with --from-refs, which run nothing. When the gate jobs ran too, it builds their table the same way and says whether the two match.
 #   kak_checks.sh report DIR   sum every out/*.txt under DIR into the run's summary; exits 1 on a blocking failure
@@ -143,6 +146,24 @@ gates)
   grep -q '^crash: \|^parseerr: ' "$txt" && blocking=1
   exit $blocking
   ;;
+wishgate)
+  f=$2; log=out/wishgate_$f.log; txt=out/wishgate_$f.txt
+  case "$f" in warning|tax_collector|spoiled_harvest|lost_lamb|first_prayers) ;; *) echo "wishgate: $f is not a Tier 1 family" >&2; exit 2;; esac
+  start=$(date +%s)
+  bash tools/dev/wish_gate.sh --only="$f" --seeds=1,2,3 --jobs=3 > "$log" 2>&1; code=$?
+  last=$(grep -a '^wish_gate pass=' "$log" | tail -1)
+  {
+    echo "kind=wishgate"; echo "family=$f"; echo "exit=$code"; echo "secs=$(( $(date +%s) - start ))"
+    echo "line=${last:-NO RESULT}"
+    grep -a -E ' won=.* wish=' "$log" | grep -a -v 'won=true wish=granted' | sed 's/^/notgranted: /'
+    grep -a -E 'Parse Error|Compile Error' "$log" | sort -u | head -20 | sed 's/^/parseerr: /'
+  } > "$txt"
+  cat "$log"; head -40 "$txt"
+  blocking=$code
+  [ -z "$last" ] && blocking=1
+  grep -q '^parseerr: ' "$txt" && blocking=1
+  exit $blocking
+  ;;
 report)
   dir=$2; S=${GITHUB_STEP_SUMMARY:-/dev/stdout}; bad=0
   {
@@ -234,5 +255,5 @@ report)
   fi
   exit $bad
   ;;
-*) echo "usage: kak_checks.sh suite N M | refs K N | gates S a|b | report DIR" >&2; exit 2;;
+*) echo "usage: kak_checks.sh suite N M | refs K N | gates S a|b | wishgate FAMILY | report DIR" >&2; exit 2;;
 esac

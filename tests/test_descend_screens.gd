@@ -61,8 +61,8 @@ static func _frames(t) -> void:
 
 static func _results(t) -> void:
 	var rows := ResultsScreen.descend_rows(RESULT)
-	t.check(rows == [["The warnings die", "+10", "ok", ""], ["Burn the moneylender's house", "", "lost", "lost: dawn came"],
-		["Show me a sign", "", "x", Wish.UNANSWERED], ["Lead my brother out", "", "open", ""]],
+	t.check(rows == [["The warnings die", "+10", "ok", ""], ["Burn the moneylender's house", "", "lost", "lost: dawn came", ""],
+		["Show me a sign", "", "x", Wish.UNANSWERED, ""], ["Lead my brother out", "", "open", "Unanswered", ""]],  # WR-10: type column, why-not lines
 		"the main objective banked; a granted wish lost to dawn; a failed one; one never answered (%s)" % [rows])
 	t.check(Array(ResultsScreen.summary_lines(RESULT)) == ["Believers +10, 35 now", "Night 3", "Whisper 1 / 1 cleared: Omen is open",
 		"New best: Fastest clear 3:21"], "the believers, the night, the tier's progress, the best (%s)" % [ResultsScreen.summary_lines(RESULT)])
@@ -75,7 +75,7 @@ static func _results(t) -> void:
 	won.descend.ascended = true
 	t.check(ResultsScreen.caught_line(won) == "", "an ascended night has no such line")
 	won.descend.wishes[0].lost = false
-	t.check(ResultsScreen.descend_rows(won)[1] == ["Burn the moneylender's house", "+10", "ok", ""], "ascended: the wish banked")
+	t.check(ResultsScreen.descend_rows(won)[1] == ["Burn the moneylender's house", "+10", "ok", "", ""], "ascended: the wish banked")
 	var lost := {"mission": "warning", "won": false, "reason": "bell", "goal": {"label": "The warnings die", "done": false},
 		"descend": {"main": false, "main_reward": 10, "wishes": [], "bank": {"believers": 0, "total": 5, "night": 4}}}
 	t.check(ResultsScreen.caught_line(lost) == "", "a lost night was not caught after a win")

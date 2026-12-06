@@ -1,29 +1,203 @@
-# KAK Wish Rework: rulings
+# KAK Wish Rework: rulings, routes and open questions
 
 Spec: `docs/superpowers/specs/2026-12-05-kak-wish-rework-design.md`. Plan: `docs/superpowers/plans/2026-12-05-kak-wish-rework.md`.
+Branch `feat/wish-rework` (WR-0 to WR-10 merged; WR-11 is the proof prep). Each Tier 1 night now hears two of its mission's own five wishes
+(all five families switched on in `MissionWishes.ENABLED`) and nothing from the ordinary pool; Tier 2-5 nights hear exactly what they did.
 
-## WR-1: eight types on every wish (no behaviour change)
+Contents: 1 Final routes table. 2 Unproven or failed pairs. 3 Rulings C1-C16. 4 Groundwork (WR-1 to WR-4). 5 The five missions (WR-5 to WR-9).
+6 What the player sees (WR-10). 7 Proof prep (WR-11). 8 Open questions.
 
-- `WishDef.kind` is gone. `WishDef.make(id, text, category, reward, runner, ...)` takes the type, one of `WishDef.CATEGORIES`;
-  every def has one. `for_trait()` no longer sets it: it takes the trait id, the plate's words and the shadows.
-- The 18 ordinary wishes are retagged per spec §3.2 (moneylender, watchtower, barn: malice; tax_collector, informer, sergeant,
-  zealot: vengeance; child, heretic, family_out: salvation; brother, bully, pressed: freedom; sign, family, neighbours, priest:
-  devotion; bailiff: prosperity). The 18 trait wishes keep the category Trait Wishes gave them (spec §3.3).
+## 1. Final routes table (wish x god)
+
+`Y` = proven by `tools/dev/wish_gate.sh` (the mission's board night, the wish forced and pursued with the wish route, the god ascending up to 60 s
+after the win, seeds 1-3: the main objective won and the wish granted on 3/3) and claimed in the wish's `routes` (a night whose loadout cannot reach
+a claimed set never draws it). `-` = not claimed: either not proven (numbers in section 2) or impossible by design. `Y*` = proven on special seeds.
+Source: `tools/dev/wish_claims.gd` (the claims the gate plays) and the task reports WR-5..9. The proof also runs on GitHub (section 7).
+
+| Mission | Wish (id) | Ruin | Death | Veil | Passage | Decree | Dominion |
+|---|---|---|---|---|---|---|---|
+| Warning | Unheard Omen (`unheard_omen`) | Y | Y | Y | Y | Y | Y |
+| Warning | Sacred Mercy (`sacred_mercy`) | Y | Y | Y | Y | Y | Y |
+| Warning | A Father's Return (`fathers_return`) | - (2/3) | Y | Y | Y | Y | Y |
+| Warning | Eyes of the Crown (`eyes_of_the_crown`) | Y | Y | Y | Y | Y | Y |
+| Warning | Peaceful Streets (`peaceful_streets`) | Y | Y | Y | Y | Y | Y |
+| Tribute | A Poor Man's Fortune (`poor_fortune`) | Y | Y | Y | Y | Y | Y |
+| Tribute | The Corrupt Collector (`corrupt_collector`) | - | - | Y | Y | - | Y |
+| Tribute | The Merchant's Plea (`merchant_plea`) | Y | Y | Y | Y | Y | Y |
+| Tribute | Broken Authority (`broken_authority`) | Y | Y | Y | Y | Y | Y |
+| Tribute | Bloodless Rebellion (`bloodless_rebellion`) | Y | - (no kill-free route) | Y | Y | - (0/3) | Y |
+| Harvest | Bread for the Poor (`bread_for_the_poor`) | Y | Y | Y | Y | Y | Y |
+| Harvest | The Rival Miller (`rival_miller`) | Y | Y | Y | Y | Y | Y |
+| Harvest | The Farmer's Prayer (`farmers_prayer`) | Y | Y | Y | Y | Y | Y |
+| Harvest | The Crown Shall Starve (`crown_shall_starve`) | Y | Y | Y | Y | Y | Y |
+| Harvest | An Unseen Famine (`unseen_famine`) | - (0/3) | Y | Y | Y | Y | Y |
+| Lamb | No One Left Behind (`lamb_friend`) | Y | Y | Y | Y | Y | Y |
+| Lamb | A Silent Departure (`lamb_silent`) | - (1/3) | Y | Y | Y | - (1/3) | Y |
+| Lamb | Shelter of the Forgotten (`lamb_shelter`) | Y | Y | Y | Y | Y | Y |
+| Lamb | The Merciful God (`lamb_merciful`) | - (by design) | - (by design) | Y | Y | - (0/3) | Y |
+| Lamb | Freedom from Fear (`lamb_fearless`) | Y | Y | Y | Y | Y | Y |
+| Prayers | Answer My Prayer (`answer_my_prayer`) | Y | Y | Y | Y | Y | Y |
+| Prayers | The Hidden Faith (`hidden_faith`) | Y | Y | Y | Y | Y | Y |
+| Prayers | Divine Proof (`divine_proof`) | Y | Y | Y | Y | Y | - (no wonder power) |
+| Prayers | Shared Devotion (`shared_devotion`) | Y* | - (2/3) | - (1/3) | Y* | - (2/3) | Y* |
+| Prayers | The Abandoned Soul (`abandoned_soul`) | Y | Y | Y | Y | Y | Y |
+
+Counts: 25 wishes x 6 gods = 150 cells; 134 claimed (Y), 16 not claimed. (Y* = seeds 2, 9, 10, where the night has three doubters; see section 2.)
+
+## 2. Every unproven or failed pair
+
+Not claimed (a night whose loadout leaves only these gods is not drawn the wish; `WishBook.routable`):
+
+| Mission / wish | God | Result | Why, what was tried |
+|---|---|---|---|
+| Warning / A Father's Return | Ruin | 2/3 (seed 3 lost the night) | the keeper route (stop the keeper, the father hands on) is not stable under Smite/Ember |
+| Tribute / The Corrupt Collector | Ruin, Death, Decree | not claimed (the routes list Veil's blight, Passage's skylift and Dominion's whisper only) | a kill fails the wish; Ruin, Death and Decree have no kill-free way to send him off |
+| Tribute / Bloodless Rebellion | Death | no kill-free route | Raise's dead kill |
+| Tribute / Bloodless Rebellion | Decree | 0/3 | Leaving Is Prohibited laid over each next door: the crown secures its quota before enough doors are sealed (`tax.gd` `_seal_ahead` stays as the try) |
+| Harvest / An Unseen Famine | Ruin | 0/3 | Smite is loud: the alarm reaches Local Emergency before the win (the wish is unseen by rule) |
+| Lamb / A Silent Departure | Ruin | 1/3 | tried by hand on seeds 1-3 |
+| Lamb / A Silent Departure | Decree | 1/3 | tried by hand; no reliable unseen route |
+| Lamb / The Merciful God | Ruin, Death | N by design | the god can only kill the hunters; the wish is a no-kill |
+| Lamb / The Merciful God | Decree | 0/3 | no seal-only kill-free policy written |
+| Prayers / Divine Proof | Dominion | N by design | whisper and discord make no wonder (`PrayersBoardDirector.WONDERS`) |
+| Prayers / Shared Devotion | Death | 2/3 | proven on three-doubter seeds 2, 9, 10 only; not tuned |
+| Prayers / Shared Devotion | Decree | 2/3 | same |
+| Prayers / Shared Devotion | Veil | 1/3 | same |
+
+Proven only off the gate's default seeds: Shared Devotion is never heard on seeds 1 and 3 (two doubters), so its gate runs on seeds 2, 9, 10
+(Ruin, Passage, Dominion 3/3) and its `wishes_t1.tsv` row uses seed 2. Each "?" cell in the spec that was tried by hand and passed (Starve and
+Famine with Death, Famine with Decree, Peaceful Streets with Decree, L4 with Veil, L2 with Death/Veil, Bloodless with Veil/Ruin) is now `Y`.
+
+## 3. Controller rulings C1-C16 (summary)
+
+- C1: the user accepted every recommendation in spec section 12 (WR-Q1..WR-Q14).
+- C2: per-task checks are focused suites and the touched references (through `heavy.sh --slots=3`); the whole suite and every reference run on GitHub at landing.
+- C3 (user): land the groundwork (WR-0..WR-4) on staging before the mission tasks; WR-4 keeps every Tier 1 night hearing its old wishes until its mission task switches the five on.
+- C4 (user): the Tier 2 plan-2 missions write their candidate wishes in the eight types.
+- C5 (user): every failed or unanswered wish shows one plain reason line on the results (`Wish.why_not()`, WR-10).
+- C6 (user): the wish proof runs on GitHub (`run_wish_gates` in `kak-checks.yml`, WR-11).
+- C7: the audit lives at `tools/dev/wish_audit_base.tsv`, not under `tools/dev/refs/` (the refs tools read every `refs/*.tsv` as references). Later tasks write audit diffs beside it; `wishes_t1.tsv` (real reference rows) stays in `refs/`.
+- C8: WR-1 keeps the ten old Tier 1 wishes at `min_tier` 1; WR-4 moves them to 2 as each mission's five switch on (C3); WR-Q1 keeps them for the Tier 1 Hunt.
+- C9: Tier 1 board rows that hear brother, family_out, neighbours or priest move in WR-2 as well; every row (any tier) that heard a rewritten wish is re-recorded in WR-2; a sample of 20 Tier 1 rows plus all Tier 2-5 rows stay exact.
+- C10: `civ_traits_religious_night_relic_play_1` flipped (won to relic_kept, seed 1) and is accepted: chaotic drift from family_out's gate run, bot out of doom; seeds 2-3 win.
+- C11: WR-3 guards wish payouts only; the main objective's reward on a replayed seed is not ledgered (outside this spec).
+- C12: after WR-4, one small fix task: 64-id eviction, save round-trip, an old save without `banked_wishes`, results' `descend` block shows the filtered earned/kept, `report()` maps held on a non-ascended night to lost. `DescendState.bank()` has no caller (`bank_test` is used): note only.
+- C13: the WR-4 review's fix round: fallback picks re-checked with `compatible()`; `keep_alive` binds a Quarry or a person list; `wish_gate` exits non-zero on 0 claims; anchored id grep; `close()` checks pending deed wishes; Tier 1 ids pinned on seeds 1-3, bind-fails tests.
+- C14: every mission task overrides `MissionDirector.appointed()` for its director and tests that it holds every appointed person.
+- C15: every wish overrides `Wish.why_not()` with one plain reason line per fail or unanswered case, each tested.
+- C16: the board does not know the god (it is chosen after the card), so the Tier 1 card's wish row picks with the mission's allowed powers; a god whose loadout the routes filter narrows may hear a different wish than the card named. The plate's fallback note says so. Accepted for now.
+
+## 4. Groundwork
+
+### WR-1: eight types on every wish (no behaviour change)
+
+- `WishDef.kind` is gone. `WishDef.make(id, text, category, reward, runner, ...)` takes the type, one of `WishDef.CATEGORIES`; every def has one. `for_trait()` takes the trait id, the plate's words and the shadows.
+- The 18 ordinary wishes are retagged per spec section 3.2 (moneylender, watchtower, barn: malice; tax_collector, informer, sergeant, zealot: vengeance; child, heretic, family_out: salvation; brother, bully, pressed: freedom; sign, family, neighbours, priest: devotion; bailiff: prosperity). The 18 trait wishes keep the category Trait Wishes gave them.
 - `WishDef.type_name()` is the category capitalised ("Salvation") for the screens.
-- `min_tier` is NOT moved here: the first ten wishes stay heard from Tier 1 until WR-4, so no night hears anything different.
-  `pool()` and `pool_for(1..5)` keep their order and lists (`tests/test_wish_types.gd` records them).
+- `min_tier` is not moved here (C8). `pool()` and `pool_for(1..5)` keep their order and lists (`tests/test_wish_types.gd`).
 
-## WR-2: outcome only (needs dropped, four wishes rewritten)
+### WR-2: outcome only (needs dropped, four wishes rewritten)
 
-- `WishDef.needs` is gone; `with_how(how)` takes one argument; `WishDef.routes` (array of power-key sets) is empty for every wish.
-  `WishBook.routable(d, powers)` replaces `grantable()`: no routes, or an empty (unknown) loadout, or one whole set inside `powers`.
-  A Ruin/Death loadout now hears the four former whisper wishes.
-- Brother and family_out (MercyWish): a member is out when he escapes (`Crowd.escaped`, or the runner escapes him at a gate while
-  whispered or frightened) or stands outside the walls (`Walls.outside()`) for `OUT_HOLD` 1.0 s. A frightened member (PANIC, SHELTER,
-  FLEE: `FestivalDirector.BROKE_MINDS` plus FLEE) is aimed at the nearest of `exits()` every `RETARGET` 0.5 s. A frightened member who
-  reaches a gate escapes at once, like a whispered one. `choose()` is unchanged (`_ids` of the brother is now also filled).
-- Neighbours and priest (NeighboursWish): a cast within `SEE` (FamilyWish's 4.0) of a neighbour out of doors is a wonder he saw; after
-  `SETTLE` 1.5 s he believes if his health is no lower than it was at the cast (spec: "health at full" - ruling: a neighbour hurt
-  earlier by something else must still be able to believe, so the test is "not hurt by the cast", read as health unchanged). One who
-  dies fails the wish as before. `NEAR` and the whisper test are gone; `choose()` and `route` are untouched.
-- Pinned in `tests/test_wish_kinds.gd` (`CHOSEN`): the people each of the four chooses on seeds 1-5, recorded before the edit.
+- `WishDef.needs` is gone; `with_how(how)` takes one argument; `WishDef.routes` (array of power-key sets) is empty for every old wish. `WishBook.routable(d, powers)` replaces `grantable()`: no routes, or an empty (unknown) loadout, or one whole set inside `powers`. A Ruin/Death loadout now hears the four former whisper wishes.
+- Brother and family_out (MercyWish): a member is out when he escapes (`Crowd.escaped`, or the runner escapes him at a gate while whispered or frightened) or stands outside the walls (`Walls.outside()`) for `OUT_HOLD` 1.0 s. A frightened member (PANIC, SHELTER, FLEE) is aimed at the nearest of `exits()` every `RETARGET` 0.5 s and escapes at once at a gate.
+- Neighbours and priest (NeighboursWish): a cast within `SEE` (4.0) of a neighbour out of doors is a wonder he saw; after `SETTLE` 1.5 s he believes if his health is no lower than at the cast (a neighbour hurt earlier by something else can still believe). One who dies fails the wish.
+- Pinned in `tests/test_wish_kinds.gd` (`CHOSEN`): the people each of the four chooses on seeds 1-5.
+
+### WR-3: the wish lifecycle
+
+- `Wish.held()`, `state_name()` (open, held, granted, failed), `source_id()` = "seed:mission:wish". `WishDef` gains `keep`, `at_win`, `title`, `mission_id`.
+- `Descent.ledger` (source id to state and reward), written on DONE and FAILED, in `close()` and by `_sync()`; `close(rules)` grants held keep wishes on an ascent (idempotent). `Mission._on_over` closes the descent. The results rows gain `type`, `source` and the states granted, held, failed, unanswered.
+- Save guard: `DescendState.banked_wishes` and `GodSlot.banked_wishes` (the last 64 ids): a replayed seed pays a wish once (C11: the main reward is not ledgered).
+
+### WR-4: the mission-wish framework
+
+- `MissionWish` (`bind()` after the director's setup), `MissionWishes` (`pool`, `has`, `find`, `ranked`, `pick`, `compatible`, `register_for_test`), the shared runners `AtWinWish` (no_toll, unseen, no_pursuer), `KeepPlaceWish`, `KeepQuarterWish`, `KeepAliveWish`, and `MissionDirector.appointed()`.
+- `pick()` is the first of the ranked list (shuffled by `seed ^ MISSION_SALT`) and the first after it compatible with it (a different type, not two keep wishes, no `shadows`). `Descent.hear()` chooses before the director's setup (reserving the wisher) and binds after it; a failed `bind()` falls back down the ranked list with a plate note, never taking a person the director appointed.
+- Tooling: `--wishes=<id,..>`, `--wish-route`, `--ascend-after=<s>` in `behaviour_check.gd`; `tools/dev/wish_claims.gd`; `tools/dev/wish_gate.sh`.
+
+## 5. The five missions
+
+All five: ten of the old Tier 1 wishes moved to `min_tier` 2 (C8); each runner has `why_not()` (C15) and each director `appointed()` (C14); each mission's own policy steps run with `ctx.wish_route` only, so no existing route changes.
+
+### WR-5: the Warning (`warning`)
+
+- Wishes: Unheard Omen, Sacred Mercy, A Father's Return, Eyes of the Crown, Peaceful Streets (never both keep wishes). Tests that pinned the old ten on the Warning switch the family off with `register_for_test("warning", [])`.
+- `StarfallDirector` accessors (read-only): `watchman(i)`, `star_ready(i)`, `at_post(i)`, `star_stopped(i)`, `star_running(i)`, `carrying(p)`, `released(p)`, `post_of(i)`, `appointed()` (watchmen, messengers, the held keeper; empty until the first step appoints them).
+- The watchmen are appointed in the director's first step, after `bind()`: `WatchmanWish.bind()` only draws the star (its own RNG, from stars not yet stopped); the man is read on the first look after the setup. A star the town gave nobody fails the wish.
+- A Father's Return: granted when the father is alive, `released(p)` and within `HOME_REACH` of his door. The runner re-aims him every 0.5 s unless a power holds him and lets go while he carries a warning. Some posts lie within 1.5 of the father's door; he is still not released at his post, so nothing is free at the draw.
+- Eyes of the Crown: granted if the star is stopped before it ever runs; failed the moment it runs.
+- Peaceful Streets: the ring is round the drawn post; Smite on the gate's watchman hits the gate, so Ruin's policy aims off the wall.
+- Policy (`warning.gd`): the marked man first; the keeper route with a wait (up to 12 s) while the father is near the keeper; Passage slack.
+- No existing Warning reference moved (the 27 `god_t1_warning`, `warning_b_play`, `starfall_toll` rows match with the wishes heard).
+
+### WR-6: The King's Tribute (`tax_collector`)
+
+- Defs: `poor_fortune` A Poor Man's Fortune (Prosperity, keep, 10), `corrupt_collector` (Vengeance, deed, 15), `merchant_plea` (Prosperity, keep, 10), `broken_authority` (Malice, deed, 15), `bloodless_rebellion` (Freedom, keep after the win, 15). Never paired: the three keep wishes; the two prosperity wishes.
+- Runners: `DebtorWish` (T1, T3), `CollectorWish` (`abandon`, `stopped`: T2, T4), `KeepAliveWish` with `after_win` and group `collectors` (T5; `held()` reads `rules.main_done` live).
+- `TributeDirector` reads: `collected(s)`, `due(s)`, `harmed_lost(s)`, `removed_alive(q)`, `secured_by(q)`, `appointed()` (the three collectors); `_lost_why` and `_secured_by` are records only.
+- A Poor Man's Fortune: the house is the last door of a drawn collector's drawn round (never a first door). OPEN while a living collector still has it ahead; HELD when none does; FAILS when its coin enters a satchel or the house is harmed.
+- The Merchant's Plea: none of the nine debtor houses has a shop art tag on Aldermere, so the merchant is the richest house (15 coin); between the two 15-coin houses, the one no collector knocks at first. A shop-tagged house would be taken first (`DebtorWish.SHOP_TAGS`).
+- The Corrupt Collector: granted when removed alive (out of the walls, sent home sick, body freed); failed when he dies or reaches the Treasury. Broken Authority: granted when the marked collector is removed by any means or reaches the Treasury empty-handed; failed when he secures coin.
+- `behaviour_check._deed_open()` also keeps a gate run going while a keep wish is open and not held (a debtor's house still due after the win).
+- Policy (`tax.gd`): marked collector first; collectors due at a kept house first; a kept house is never the target of Ember or Blight; Veil blights the corrupt collector (every collector for Bloodless); no kills for Bloodless or the corrupt one; Dominion keeps its Discord for the kept door.
+- Proof: 23/23 pairs 3/3. `god_gate --only=tax` 6/6, none lost 1/1, idle max 20 s. 21 `god_*_tax_board` rows re-recorded (flips 0), five wish rows.
+
+### WR-7: The Broken Harvest (`spoiled_harvest`)
+
+- Defs (built once, so the pick, fallbacks and `Descent` compare by identity): Bread for the Poor (Salvation, keep, 10, `KeepPlaceWish` `poor_house`), The Rival Miller (Ambition, deed, 15, `RivalWish`), The Farmer's Prayer (Prosperity, keep, 10, `KeepPlaceWish` `granary`), The Crown Shall Starve (Malice, keep, 15, `ReserveWish`), An Unseen Famine (Malice, at-win, 15, `AtWinWish` `unseen`). The two Malice wishes shadow each other.
+- `HarvestBoardDirector`: `granaries()`, `secured()`, `attainable()`, `ruined(s)` (rot begun, or fell, burned or rotted; the Harvest's Blight never blights the building, so `structure_blighted` alone cannot see it), `appointed()`.
+- The granaries are houses the director took. The poor house is the nearest dwelling to a granary's door within 6.0 that is no granary; a granary with no free dwelling is skipped; none at all fails the bind (R5).
+- The Farmer's Prayer fails on harm to the granary or `ruined()`; a stopped carter, lost sacks or grain stopped by seal, out, fright or sickness leave it held.
+- The Rival Miller: `RivalWish extends GoneWish` (`from: "miller"`; `Walls.outside` counts). The mill harmed, or the miller dead, turned or set down beyond the walls, grants it.
+- The Crown Shall Starve: held while `secured() == 0`, failed by the first secure, granted at once when `attainable() == 0`; the bind fails when a load is already secured or nothing is attainable. It tags nothing but the wisher.
+- Policy (`harvest.gd`): every god spares the farmer's granary and the granary beside the poor house; the miller is pursued once the main is won (Ruin smite or ember, Death mark, Veil blight or doom, Passage skylift led along his road, Decree breath, Dominion whisper or discord); Crown Shall Starve: Veil dooms and Dominion whispers out the carter with a load nearest the Citadel before the granaries get the cooldown; Veil with a granary spared blights the others at once.
+- Proof: 29/29. `god_gate --only=harvest --board` 6/6, none lost 1/1, idle max 26 s. Eight moved rows re-recorded.
+
+### WR-8: The Lost Lamb (`lost_lamb`)
+
+- Defs: L1 No One Left Behind (`lamb_friend`, MercyWish `follow`), L2 A Silent Departure (`lamb_silent`, AtWinWish `no_toll`), L3 Shelter of the Forgotten (`lamb_shelter`, KeepPlaceWish `shelter`), L4 The Merciful God (`lamb_merciful`, KeepAliveWish on `pursuers()`), L5 Freedom from Fear (`lamb_fearless`, AtWinWish `no_pursuer`). L1 and L5 (both Freedom) and L3 and L4 (both keep) are never paired.
+- `LambBoardDirector`: `acolyte()`, `hide_spot()`, `pursuers()` (the spec's `hunters()` clashes with `EscortDirector.hunters`), `pursuing()`, `seized()`, `appointed()` (the acolyte, wardens, patrolmen, investigator and searchers). `pursuing()` is the investigator set out and still looking (not held, blind, confused, indoors, sent off or dead); searching doorways is not pursuit.
+- The friend (any faith) is set down within 1.5 of the hiding place, follows 1.0 behind the acolyte (re-aimed every 0.5 s, standing within 1.6), waits at his door while the acolyte hides indoors (he does not go inside), leaves with him when within 3.0, else walks on to the way out he took. Fails when the friend dies or the acolyte is dead or taken back first.
+- `no_toll` reads the town's bell (`alarms.bell_rung`) as well as the Lantern: the Lamb has a bell and no Lantern.
+- Policy (`lamb.gd`): friend and shelter sparing; Veil blight-only and Passage seizer-lift for the Merciful God; Passage waits for the friend.
+- Proof: 22/22 pairs 3/3. `god_gate --only=lamb` 6/6, none lost 3/3, idle max 42 s (before the routes edit; re-run from the refs rows: ruin, death, veil, passage, decree PASS 3/3). 21 `god_t1_lamb` board rows re-recorded (all 3 none rows lost, 18 play rows won, no flips).
+
+### WR-9: First Prayers (`first_prayers`)
+
+- Defs: `answer_my_prayer` (Salvation), `hidden_faith` (Devotion, keep), `divine_proof` (Ambition), `shared_devotion` (Devotion), `abandoned_soul` (Reunion).
+- `PrayersBoardDirector`: read-only `believed(p)`, `report_started()`, `shrine()`, `appointed()` (guards, doubters, afraid, brothers) and the signal `signed(people, at)`, emitted where `_wonder()` marks doubters answered. A death is a wonder (it answers doubters at its body), so one death seen by two doubters at once is "one wonder" for Divine Proof.
+- `CandidateWish` modes: `one` (`who` "afraid": one of the two, drawn from the wish's RNG; "lost": the doubter farthest from the door), `group`, `count` (5). Failed: the candidate dead or taken to the Temple (`Need.LOST`); fewer than two doubters still wanting a sign; fewer than five who can still pray. `HiddenFaithWish` is a `KeepPlaceWish` (shrine, report rule) with its own `why_not()`.
+- `bind()` of Shared Devotion fails on a two-doubter night (four candidates): the next candidate is heard and the plate says "five of the poor are not in need tonight: another prayer is heard".
+- Divine Proof routes: the seven wonder powers of `PrayersBoardDirector.WONDERS`, one set each: never drawn on Dominion's starters. Shared Devotion routes: smite, ember, skylift, windfall, whisper, discord.
+- Policy (`prayers_board.gd`): free the marked afraid first; Decree's breath placed beside the brother so the freed man does not walk through it; Divine Proof casts only where two unsigned doubters see it; the lost doubter weighs more; Shared Devotion frees both afraid.
+- Proof: P1, P2, P5 6/6 gods; P3 5/5 (not Dominion); P4 on three-doubter seeds. God gate (from the refs rows): board play 6/6 won on seeds 1-3, none lost 3/3, idle max 40 s. 7 prayers rows re-recorded.
+
+## 6. What the player sees (WR-10)
+
+- `Wish.why_not()`: base "The one who prayed died" (wisher gone) or "It was not done" (open) / "It can no longer be done" (failed); every mission wish overrides it (C15). The results show it on a failed or unanswered row (fallback "Unanswered").
+- `Descent`: `HELD_BANNER` "A WISH IS HELD", emitted once when a keep wish turns held after being seen not held.
+- `MissionBoard`: `mission_wish_defs()` and `mission_wish_row()` on the Tier 1 card, picked with the mission's own powers (C16); `trait_block()` shows it in Wish blue when there is no trait row.
+- `Hud`: held state with a hollow tick and HELD; "Title (Type): text (+N)" for mission wishes; `wish_summary()` "Wishes: K granted, H held of N" only when H > 0, so no signature or reference changed.
+- `ResultsScreen`: rows `[label, value, mark, note, type]`, the type drawn dim after the label.
+
+## 7. Proof prep (WR-11)
+
+- GitHub: `kak-checks.yml` has the `run_wish_gates` input (boolean, default false) and the `wish_gates` job: one shard per family (warning, tax_collector, spoiled_harvest, lost_lamb, first_prayers), `kak_checks.sh wishgate <family>` runs `tools/dev/wish_gate.sh --only=<family> --seeds=1,2,3`; any pair not granted 3/3, or a family that played nothing, fails the job and so the run. `kak-tools/ci.sh` cannot pass inputs (a push to `ci/<branch>` runs the suite and references only), so start it by hand: `gh workflow run kak-checks.yml --repo audoraemon/vfxProve --ref ci/feat-wish-rework -f run_wish_gates=true` (after `ci.sh` has pushed the branch; the run's concurrency group is per ref, so a dispatch on the same ref cancels a push run that is still going: dispatch it after that one ends, or on its own).
+- `tests/test_mission_wishes.gd` `_starters_hear_two`: with each of the six starter loadouts (`GodTree.keys_for(type, 1)`), every family's `pick()` over nights 1-50 gives exactly two compatible wishes.
+- The wish audit (`tools/dev/wish_audit.sh`) re-run as `tools/dev/wish_audit_wr11.tsv`; Tier 2-5 rows equal `wish_audit_wr2.tsv`.
+
+## 8. Open questions
+
+1. C16, the card against the god: the card names a pair for the mission's powers; the night hears the pair for the player's loadout, which can differ. Show the row per god, or pick independent of powers?
+2. Ruin on An Unseen Famine is 0/3 (Smite is loud). Drop the wish for Ruin starters (as now), or give Ruin a quiet route?
+3. Ruin on A Father's Return is 2/3 (seed 3 lost the night). The keeper route is not claimed for Ruin.
+4. Decree has no kill-free Merciful route: no seal-only policy was written for The Merciful God (0/3), nor for Bloodless Rebellion (0/3); A Silent Departure (1/3) and The Corrupt Collector have no Decree route either.
+5. The Crown Shall Starve tags nothing but the wisher: the player is told no place or person to guard. Add a tag (the carters? the granaries?) or accept?
+6. The Merciful God's friend waits at the door: when the acolyte hides indoors, the friend does not go in (L1). Should he follow indoors?
+7. HUNTER tags clutter: `KeepAliveWish` tags every hunter "HUNTER" on The Lost Lamb. Tag only the investigator?
+8. `pick` ignores `--seed`: a scripted `--board` run uses `Descent.seed_for(descend.night, id)` and `descend.night` is 0, so the scripted rows hear one pair per loadout (seeds only vary the town). The other wishes are heard only forced (`--wishes=`) or on other nights; a play test across nights is the real check.
+9. C11: the main objective's reward on a replayed seed is not ledgered; only wish payouts are guarded.
+10. Shared Devotion is proven on three-doubter seeds only (seeds 1 and 3 hear two doubters). Death, Decree and Veil failed it (2/3, 2/3, 1/3): tune, or leave them out?
+11. The card can name Shared Devotion on a night with two doubters; the night falls back with a plate note (spec 8.5 accepts this).
+12. The hollow tick for a held wish is a thin blue tick; a designer may want another glyph.
+13. Two `prayers_toll_*` rows print FLIP with matching checksums (a stale outcome column); not touched.

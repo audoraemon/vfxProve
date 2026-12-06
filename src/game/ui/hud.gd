@@ -104,6 +104,8 @@ const SKIP_TEXT := "SPACE TO SKIP"
 ## The wishes (v0.11 M1, spec §5.2): a row each under the how-to-win plate, ROW_H tall, with an open box (WISH_BOX square), a
 ## tick once granted, or a cross and the words struck through once failed.
 const WISH_BOX := 7.0
+## A held keep wish's row ends with this word (Wish Rework §6.1).
+const HELD_WORD := "HELD"
 ## The ASCEND plate (spec §6): centred above the slot row, clear of a focused power's modes; its word (22 u) and its key. 112 x 28 at the
 ## least; wider when the word and its key need it.
 const ASCEND_SIZE := Vector2(112.0, 28.0)
@@ -724,16 +726,29 @@ func _build_wish_rows() -> Array:
 	if _rules == null or _rules.descent == null:
 		return rows
 	for w in _rules.descent.wishes:
-		rows.append([w.hud_text(_rules), Wish.state_name(w.status)])
+		rows.append([w.hud_text(_rules), Wish.state_name(w.status, w.status == Objective.Status.PENDING and w.def != null and w.def.keep and w.held())])
 	return rows
 
 
-## "Wishes: K of N granted" (v0.11.1 §1.1): K granted of the N heard; "" off the board or with none heard.
+## "Wishes: K of N granted" (v0.11.1 §1.1): K granted of the N heard; with a wish held (Wish Rework §10) "Wishes: K granted, H held of N";
+## "" off the board or with none heard.
 func wish_summary() -> String:
 	var rows := wish_rows()
 	if rows.is_empty():
 		return ""
+	var held := _held(rows)
+	if held > 0:
+		return "Wishes: %d granted, %d held of %d" % [_granted(rows), held, rows.size()]
 	return "Wishes: %d of %d granted" % [_granted(rows), rows.size()]
+
+
+## How many of the wish rows are held (a keep wish whose thing is safe, not yet confirmed).
+func _held(rows: Array) -> int:
+	var held := 0
+	for row: Array in rows:
+		if String(row[1]) == "held":
+			held += 1
+	return held
 
 
 ## How many of the wish rows are granted.
@@ -1885,10 +1900,14 @@ func _draw_wishes() -> void:
 			UiTheme.mark(self, box, true)
 		elif state == "failed":
 			UiTheme.mark(self, box, false)
+		elif state == "held":
+			_draw_held_mark(box)
 		else:
 			draw_rect(Rect2(box, Vector2(WISH_BOX - 1.0, WISH_BOX - 1.0)), Wish.COLOR, false, 1.0)
-		var col := Wish.COLOR if state == "open" else (UiTheme.COL_GOLD if state == "granted" else UiTheme.COL_DIM)
+		var col := Wish.COLOR if state == "open" else (UiTheme.COL_GOLD if state == "granted" else (Wish.COLOR if state == "held" else UiTheme.COL_DIM))
 		UiTheme.text(self, Vector2(18.0, y), text, UiTheme.TEXT_S, col)
+		if state == "held":
+			UiTheme.text(self, Vector2(18.0 + UiTheme.width(text, UiTheme.TEXT_S) + 5.0, y), HELD_WORD, UiTheme.TEXT_S, UiTheme.COL_GOLD)
 		if state == "failed":
 			draw_line(Vector2(18.0, y - 4.0), Vector2(18.0 + UiTheme.width(text, UiTheme.TEXT_S), y - 4.0), UiTheme.COL_DIM, 1.0)
 		y += ROW_H
@@ -2019,6 +2038,16 @@ func prayer_notes() -> PackedStringArray:
 	return _rules.descent.notes
 
 
+## One wish's row on the prayers plate (Wish Rework §10): "Title (Type): text (+N)" for a mission's wish, "Text (Type)" for an ordinary or
+## a trait one, whose `row` is the HUD's own words ("text (Trait) (+N)"): the type goes before its believers. No text names a power.
+func prayer_text(w: Wish, row: String) -> String:
+	if w.def == null:
+		return row
+	if w.def.title != "":
+		return "%s (%s): %s (+%d)" % [w.def.title, w.def.type_name(), w.def.text, w.reward]
+	return "%s%s (%s) (+%d)" % [w.def.text, w.trait_tag(), w.def.type_name(), w.reward]
+
+
 ## The prayers plate's lines as [text, colour]: each wish, then what to do for it (dim), then the night's notes (dim); none with no wish heard.
 func prayer_lines() -> Array[Array]:
 	var lines: Array[Array] = []
@@ -2026,8 +2055,9 @@ func prayer_lines() -> Array[Array]:
 	if rows.is_empty():
 		return lines
 	var hows := wish_hows()
+	var wishes := _rules.descent.wishes
 	for r in rows.size():
-		lines.append([String((rows[r] as Array)[0]), UiTheme.COL_TEXT])
+		lines.append([prayer_text(wishes[r], String((rows[r] as Array)[0])) if r < wishes.size() else String((rows[r] as Array)[0]), UiTheme.COL_TEXT])
 		var how := String(hows[r]) if r < hows.size() else ""
 		if how != "":
 			lines.append([how, UiTheme.COL_DIM])
@@ -2070,6 +2100,13 @@ func _draw_ascend() -> void:
 	var x := roundf(r.get_center().x - (word_w + 6.0 + plate_size(ASCEND_KEY).x) * 0.5)
 	UiTheme.text(self, Vector2(x, r.position.y + 21.0), ASCEND_TEXT, UiTheme.TEXT_L, UiTheme.COL_GOLD)
 	_plate(Vector2(x + word_w + 6.0, r.position.y + roundf((r.size.y - PLATE_H) * 0.5)), ASCEND_KEY, UiTheme.COL_TEXT)
+
+
+## The hollow tick of a held wish (Wish Rework §6.1): a tick in outline, in Wish blue, where a granted wish's solid tick sits.
+func _draw_held_mark(box: Vector2) -> void:
+	var pts := PackedVector2Array([box + Vector2(0.0, 4.0), box + Vector2(2.5, 7.0), box + Vector2(7.0, 0.5)])
+	draw_polyline(pts, Wish.COLOR, 1.0)
+	draw_polyline(PackedVector2Array([box + Vector2(0.0, 3.0), box + Vector2(2.5, 6.0), box + Vector2(7.0, -0.5)]), Wish.COLOR, 1.0)
 
 
 ## The ascent's light (v0.11 M1, spec §6): a pale gold column over its ground point, growing to the top of the screen over

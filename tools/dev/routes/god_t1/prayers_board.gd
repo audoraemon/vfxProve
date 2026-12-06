@@ -82,6 +82,49 @@ static func _cast(ctx: Dictionary, key: String, at: Vector2, words: String, extr
 	return words
 
 
+# --- the wishes' steps (Wish Rework WR-9; only with ctx.wish_route, else every one of these is off and the policy is as it was) ---
+
+## The wishes' steps, read at every look by wish_prepare() into ctx.memo["wish"]: the afraid man Answer My Prayer marks ("afraid"), the doubter The
+## Abandoned Soul names ("doubter"), Divine Proof's pair ("proof"), Shared Devotion's five ("all_five"). Per run, never static.
+static func _w(ctx: Dictionary) -> Dictionary:
+	var memo = ctx.get("memo")
+	if memo == null or not (memo as Dictionary).has("wish"):
+		return {"afraid": null, "doubter": null, "proof": false, "all_five": false}
+	return (memo as Dictionary)["wish"]
+
+
+## Reads the night's open First Prayers wishes (ctx.mission.descent().wishes) when the run pursues them; clears them otherwise.
+static func wish_prepare(ctx: Dictionary) -> void:
+	var w := {"afraid": null, "doubter": null, "proof": false, "all_five": false}
+	if ctx.get("memo") != null:
+		ctx.memo["wish"] = w
+	if not bool(ctx.get("wish_route", false)) or ctx.get("mission") == null or (ctx.mission as Mission).descent() == null:
+		return
+	for wi in (ctx.mission as Mission).descent().wishes:
+		if wi.status != Objective.Status.PENDING or not wi is CandidateWish:
+			continue
+		match wi.def.id:
+			"answer_my_prayer":
+				w["afraid"] = (wi as CandidateWish).target
+			"abandoned_soul":
+				w["doubter"] = (wi as CandidateWish).target
+			"divine_proof":
+				w["proof"] = true
+			"shared_devotion":
+				w["all_five"] = true
+
+
+## The afraid man a wish needs freed even though another is free already: the marked one, or (the five) any that is kept; -1 for none.
+static func _wish_free(d: PrayersBoardDirector, ctx: Dictionary) -> int:
+	var kept := _kept(d, ctx)
+	if kept.is_empty():
+		return -1
+	var w := _w(ctx)
+	if w.all_five or (w.afraid != null and d.afraid[kept[0]] == w.afraid):
+		return kept[0]
+	return -1
+
+
 ## The doubters still wanting a sign.
 static func _unsigned(d: PrayersBoardDirector) -> Array[Person]:
 	var out: Array[Person] = []
@@ -92,12 +135,16 @@ static func _unsigned(d: PrayersBoardDirector) -> Array[Person]:
 
 
 ## The afraid still kept by a brother who watches him, the nearest the door first (the shortest walk once he is free): their indices.
-static func _kept(d: PrayersBoardDirector) -> Array[int]:
+static func _kept(d: PrayersBoardDirector, ctx: Dictionary) -> Array[int]:
+	var marked = _w(ctx).afraid
 	var out: Array[int] = []
 	for i in d.afraid.size():
 		if _alive(d.afraid[i]) and d.state_of(d.afraid[i]) == Need.NEED and i < d.brothers.size() and _alive(d.brothers[i]) and d.brother_watching(i):
 			out.append(i)
-	out.sort_custom(func(a: int, b: int) -> bool: return d.afraid[a].ground_pos.distance_to(d.door) < d.afraid[b].ground_pos.distance_to(d.door))
+	out.sort_custom(func(a: int, b: int) -> bool:
+		if marked != null and (d.afraid[a] == marked) != (d.afraid[b] == marked):
+			return d.afraid[a] == marked  # (a wish) the marked man first
+		return d.afraid[a].ground_pos.distance_to(d.door) < d.afraid[b].ground_pos.distance_to(d.door))
 	return out
 
 
@@ -105,10 +152,13 @@ static func _kept(d: PrayersBoardDirector) -> Array[int]:
 static func _to_free(d: PrayersBoardDirector, ctx: Dictionary = {}) -> int:
 	if not ctx.is_empty() and _t(ctx) < float(ctx.memo.get("free_until", -1.0)):
 		return -1  # a free just cast is still taking hold (a mark takes seconds)
+	var wished := _wish_free(d, ctx)
+	if wished >= 0:
+		return wished
 	for a in d.afraid:
 		if _alive(a) and d.state_of(a) in [Need.READY, Need.WAITING, Need.PRAYING, Need.BELOW, Need.BELIEVER]:
 			return -1
-	var kept := _kept(d)
+	var kept := _kept(d, ctx)
 	return kept[0] if not kept.is_empty() else -1
 
 
@@ -140,7 +190,7 @@ static func _cover_wanted(d: PrayersBoardDirector) -> bool:
 
 ## How many of the guards look at a wonder at `v`, and how many of the unsigned doubters see it untouched by a cast of `key`; -1 for a spot that touches a poor man
 ## or a brother. Higher is better: both doubters count most.
-static func _spot_score(d: PrayersBoardDirector, key: String, v: Vector2) -> float:
+static func _spot_score(ctx: Dictionary, d: PrayersBoardDirector, key: String, v: Vector2) -> float:
 	var score := 0.0
 	for p in d.grieving:
 		if _alive(p) and not p.inside and d.reaches(key, v, p.ground_pos):
@@ -148,9 +198,14 @@ static func _spot_score(d: PrayersBoardDirector, key: String, v: Vector2) -> flo
 	for b in d.brothers:
 		if _alive(b) and d.reaches(key, v, b.ground_pos) and key in ["smite", "windfall", "breath"]:
 			return -1.0
+	var w := _w(ctx)
+	var seen := 0
 	for p in _unsigned(d):
 		if v.distance_to(p.ground_pos) <= PrayersBoardDirector.SIGN_R - SIGN_MARGIN:
-			score += 10.0
+			score += 10.0 + (4.0 if p == w.doubter else 0.0)
+			seen += 1
+	if w.proof and seen < mini(2, _unsigned(d).size()):
+		return -1.0  # (Divine Proof) never a wonder for one doubter alone
 	for g in d.guards:
 		if _alive(g) and v.distance_to(g.ground_pos) <= PrayersBoardDirector.LOOK_R - SIGN_MARGIN:
 			score += 6.0
@@ -158,14 +213,14 @@ static func _spot_score(d: PrayersBoardDirector, key: String, v: Vector2) -> flo
 
 
 ## The best of `spots` for a wonder of `key` (see _spot_score); INF when none turns both guards or none helps at all. `need_guards` demands both guards.
-static func _best_spot(d: PrayersBoardDirector, key: String, spots: Array[Vector2], need_guards: bool) -> Vector2:
+static func _best_spot(ctx: Dictionary, d: PrayersBoardDirector, key: String, spots: Array[Vector2], need_guards: bool) -> Vector2:
 	var best := Vector2.INF
 	var best_score := 0.0
 	var alive_guards := 0
 	for g in d.guards:
 		alive_guards += 1 if _alive(g) else 0
 	for v in spots:
-		var s := _spot_score(d, key, v)
+		var s := _spot_score(ctx, d, key, v)
 		if s < 0.0:
 			continue
 		if need_guards:
@@ -231,9 +286,9 @@ static func _house_wonder(ctx: Dictionary, key: String, need_guards: bool) -> Ve
 	var spots := _centres(_houses(ctx, key == "ember"))
 	if key == "blight":  # Blight is refused where it would rot nothing (no building with a use, no person in reach)
 		spots = spots.filter(func(v: Vector2) -> bool: return BlightFx.refusal(ctx.rules, v) == "")
-	var best := _best_spot(d, key, spots, need_guards)
+	var best := _best_spot(ctx, d, key, spots, need_guards)
 	if best == Vector2.INF and need_guards:
-		best = _best_spot(d, key, spots, false)
+		best = _best_spot(ctx, d, key, spots, false)
 	return best
 
 
@@ -242,9 +297,9 @@ static func _bolt_wonder(ctx: Dictionary, need_guards: bool) -> Vector2:
 	var d := _d(ctx)
 	var spots := _centres(_houses(ctx, false))
 	spots.append_array(_open_ground(ctx))
-	var best := _best_spot(d, "smite", spots, need_guards)
+	var best := _best_spot(ctx, d, "smite", spots, need_guards)
 	if best == Vector2.INF and need_guards:
-		best = _best_spot(d, "smite", spots, false)
+		best = _best_spot(ctx, d, "smite", spots, false)
 	return best
 
 
@@ -326,6 +381,7 @@ static func state(_bc, ctx: Dictionary) -> String:
 ## cools in time to be a second sign or cover. A fire is lit again whenever a poor man waits and the last one is out.
 static func act_ruin(bc, ctx: Dictionary) -> String:
 	var d := _d(ctx)
+	wish_prepare(ctx)
 	if _ready(bc, ctx, "ember") and (not _unsigned(d).is_empty() or _cover_wanted(d)):
 		var at := _house_wonder(ctx, "ember", true)
 		if at != Vector2.INF:
@@ -346,6 +402,7 @@ static func act_ruin(bc, ctx: Dictionary) -> String:
 ## waits or comes up.
 static func act_veil(bc, ctx: Dictionary) -> String:
 	var d := _d(ctx)
+	wish_prepare(ctx)
 	if not _ready(bc, ctx, "blight"):
 		return ""
 	if not _unsigned(d).is_empty():
@@ -368,6 +425,7 @@ static func act_veil(bc, ctx: Dictionary) -> String:
 ## costs the Gaze, so at most DEATH_MARKS in a night and DEATH_SPACE seconds apart); a spirit raised at a body by the guards frightens them off the watch.
 static func act_death(bc, ctx: Dictionary) -> String:
 	var d := _d(ctx)
+	wish_prepare(ctx)
 	var mark := _ready(bc, ctx, "deathmark")
 	var i := _to_free(d, ctx)
 	if mark and i >= 0:
@@ -411,6 +469,7 @@ static func _walk_watched(d: PrayersBoardDirector) -> bool:
 ## apart: one beam at the door's middle takes both).
 static func act_passage(bc, ctx: Dictionary) -> String:
 	var d := _d(ctx)
+	wish_prepare(ctx)
 	if _ready(bc, ctx, "skylift") and _guards_left(d) > 0:
 		var mid := Vector2.ZERO
 		var n := 0
@@ -470,9 +529,9 @@ static func _heap_spot(ctx: Dictionary) -> Vector2:
 			ok = ok and (not _alive(g) or v.distance_to(g.ground_pos) >= 2.4)
 		if ok:
 			keep.append(v)
-	var best := _best_spot(d, "windfall", keep, true)
+	var best := _best_spot(ctx, d, "windfall", keep, true)
 	if best == Vector2.INF:
-		best = _best_spot(d, "windfall", keep, false)
+		best = _best_spot(ctx, d, "windfall", keep, false)
 	return best
 
 
@@ -508,6 +567,7 @@ static func _law_spots(ctx: Dictionary, key: String) -> Array[Vector2]:
 ## afraid, frightens him off (he runs from the air, alive). A doubter the deaths did not reach is answered by a law on empty ground.
 static func act_decree(bc, ctx: Dictionary) -> String:
 	var d := _d(ctx)
+	wish_prepare(ctx)
 	var follow := _amber_follow(bc, ctx)
 	if follow != "" or ctx.memo.has("amber1"):
 		return follow
@@ -530,13 +590,18 @@ static func act_decree(bc, ctx: Dictionary) -> String:
 		var b := d.brothers[i]
 		var away := (b.ground_pos - d.afraid[i].ground_pos).normalized()
 		_freeing(ctx, 4.0)
-		return _cast(ctx, "breath", b.ground_pos + away * 0.8, "breathing is prohibited on the brother of afraid %d, away from his afraid: he runs from the air" % i)
+		var spot := b.ground_pos + away * 0.8
+		if _w(ctx).afraid != null or _w(ctx).all_five:
+			var aside := _breath_aside(d, i)  # (a wish) the freed man must not walk through the air to the door
+			if aside != Vector2.INF:
+				spot = aside
+		return _cast(ctx, "breath", spot, "breathing is prohibited on the brother of afraid %d, away from his afraid: he runs from the air" % i)
 	if not sign:
 		return ""
 	for key: String in ["noleave", "breath"]:
 		if not _ready(bc, ctx, key) or (key == "breath" and i >= 0):
 			continue
-		var at := _best_spot(d, key, _law_spots(ctx, key), false)
+		var at := _best_spot(ctx, d, key, _law_spots(ctx, key), false)
 		if at != Vector2.INF:
 			var words := "leaving is prohibited on empty ground (%.1f off the door): a sign for the doubter the deaths did not reach" if key == "noleave" else "breathing is prohibited on empty ground (%.1f off the door): a sign for the doubter the deaths did not reach"
 			return _cast(ctx, key, at, words % at.distance_to(d.door))
@@ -581,11 +646,30 @@ static func _posted_guards(d: PrayersBoardDirector) -> Array[Person]:
 	return out
 
 
+## A spot for the air that frightens the brother of afraid `i` (the brother stands within 2.3 of it, inside the air) with the afraid and his way to the door as far outside it as it allows (the way may only graze it); INF for none.
+static func _breath_aside(d: PrayersBoardDirector, i: int) -> Vector2:
+	var b := d.brothers[i].ground_pos
+	var a := d.afraid[i].ground_pos
+	var best := Vector2.INF
+	var best_gap := -INF
+	for k in 24:
+		var c := b + Vector2.from_angle(TAU * float(k) / 24.0) * 2.3
+		var way := c.distance_to(Geometry2D.get_closest_point_to_segment(c, a, d.door))
+		var gap := minf(way - BreathFx.RADIUS, c.distance_to(a) - (BreathFx.RADIUS + 0.6))
+		if gap > best_gap and gap > -0.6:
+			best = c
+			best_gap = gap
+	return best
+
+
 ## The afraid to free for Decree: while the doubters not lost and the afraid already free (walking, praying, up) cannot make three, the afraid kept nearest the door; -1 for none, or while a free
 ## just cast is still taking hold.
 static func _to_free_more(d: PrayersBoardDirector, ctx: Dictionary) -> int:
 	if _t(ctx) < float(ctx.memo.get("free_until", -1.0)):
 		return -1
+	var wished := _wish_free(d, ctx)
+	if wished >= 0:
+		return wished
 	var able := 0
 	for p in d.doubters:
 		able += 0 if d.state_of(p) == Need.LOST else 1
@@ -593,7 +677,7 @@ static func _to_free_more(d: PrayersBoardDirector, ctx: Dictionary) -> int:
 		able += 1 if _alive(a) and d.state_of(a) in [Need.READY, Need.WAITING, Need.PRAYING, Need.BELOW, Need.BELIEVER] else 0
 	if able >= d.need:
 		return -1
-	var kept := _kept(d)
+	var kept := _kept(d, ctx)
 	return kept[0] if not kept.is_empty() else -1
 
 
@@ -655,6 +739,7 @@ static func _ring_spot(d: PrayersBoardDirector, p: Person) -> Vector2:
 ## (he is free); Discord the second guard, and the door stands clear.
 static func act_dominion(bc, ctx: Dictionary) -> String:
 	var d := _d(ctx)
+	wish_prepare(ctx)
 	if _ready(bc, ctx, "discord"):
 		for g in d.guards:
 			if _alive(g) and not d.dreamt(g) and not g.inside and not Walls.outside(g.ground_pos) and g.ground_pos.distance_to(d.post_of(g)) <= PrayersBoardDirector.POST_R:
@@ -662,7 +747,7 @@ static func act_dominion(bc, ctx: Dictionary) -> String:
 					return _cast(ctx, "discord", g.ground_pos, "discord a guard at his post: he forgets the watch")
 	if _ready(bc, ctx, "whisper"):
 		# the brothers first, while a guard still watches (each whispered off, his afraid walks to the door's edge and waits); a doubter only while no guard sees the door
-		for i in _kept(d):
+		for i in _kept(d, ctx):
 			var b := d.brothers[i]
 			var to := _spot_toward(ctx, b, b.ground_pos + (b.ground_pos - d.afraid[i].ground_pos), BROTHER_AWAY)
 			if to != Vector2.INF and not b.shaken() and not b.held_by_god():

@@ -1196,6 +1196,60 @@ func music_mood() -> StringName:
 	return &"chase" if bolting or (_inv_pursuing and _alive(investigator)) else &""
 
 
+# --- read-only accessors for the Tier 1 wishes (Wish Rework spec §9; no behaviour change) ---------------------------------------------------
+
+## The acolyte (null once he is out or his body is freed).
+func acolyte() -> Person:
+	return charge
+
+
+## His drawn hiding place: where the night's layout set him down.
+func hide_spot() -> Vector2:
+	return charge_start
+
+
+## The men hunting him: each warden, each patrolman and the investigator (spec §9's `hunters()`; EscortDirector's own `hunters` is the searchers'
+## field, so the accessor is named for what they do). KeepAliveWish reads it once at bind() and keeps the men by instance id.
+func pursuers() -> Array[Person]:
+	var out: Array[Person] = []
+	var all: Array = []
+	for w in ways:
+		all.append_array(w.watchers)
+	for squad: Array in patrols:
+		all.append_array(squad)
+	all.append(investigator)
+	for v: Variant in all:
+		if is_instance_valid(v) and v is Person and not out.has(v):
+			out.append(v as Person)
+	return out
+
+
+## Everyone the director appointed (Wish Rework C14): the acolyte, his hunters, the watch, the patrols and the searchers.
+func appointed() -> Array[Person]:
+	var out: Array[Person] = []
+	var all: Array = [charge]
+	all.append_array(pursuers())
+	all.append_array(watch)
+	for squad: Array in patrols:
+		all.append_array(squad)
+	all.append_array(hunters)
+	for v: Variant in all:
+		if is_instance_valid(v) and v is Person and not out.has(v):
+			out.append(v as Person)
+	return out
+
+
+## The investigator is after him now: he has set out in pursuit and is on the errand and looking (not held by the god, blind, confused, indoors,
+## sent off the map or dead). Searching the doorways is not pursuit.
+func pursuing() -> bool:
+	return _inv_pursuing and is_instance_valid(investigator) and _looking(investigator)
+
+
+## A seizer holds him now.
+func seized() -> bool:
+	return held and _alive(seizer)
+
+
 ## What the director adds to the results: the Escort's, and the board's state.
 func report() -> Dictionary:
 	var out := super()

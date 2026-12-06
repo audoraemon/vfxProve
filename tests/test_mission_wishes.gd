@@ -77,6 +77,9 @@ static func run(t) -> void:
 	_keep_quarter(t)
 	_keep_alive(t)
 	_at_win(t)
+	_starters_hear_two(t)
+	_card_matches_night(t)
+	_defs_built_once(t)
 
 
 ## A stub def of `cat`, keep or not, a StubWish runner.
@@ -159,6 +162,59 @@ static func _routes_filter(t) -> void:
 	t.check(_ids(MissionWishes.pick("warning", 5, PackedStringArray(["smite", "ember"]))) == ["any"],
 		"the pick for powers it cannot reach holds only what they can")
 	MissionWishes.clear_test()
+
+
+## WR-11: with each of the six starter loadouts (GodTree.keys_for(type, 1)), every Tier 1 family's real pool gives exactly two compatible
+## wishes on nights 1-50 (the routes filter never leaves a night short of a pair).
+static func _starters_hear_two(t) -> void:
+	MissionWishes.clear_test()
+	for fam: String in MissionWishes.FAMILIES:
+		for type: String in ["ruin", "death", "veil", "passage", "decree", "dominion"]:
+			var keys := GodTree.keys_for(type, 1)
+			var short := 0
+			var clash := 0
+			for n in range(1, 51):
+				var p := MissionWishes.pick(fam, Descent.seed_for(n, fam), keys)
+				if p.size() != 2:
+					short += 1
+				elif not MissionWishes.compatible(p[0], p[1]):
+					clash += 1
+			t.check(not keys.is_empty() and short == 0 and clash == 0,
+				"%s with %s's starters (%s): two compatible wishes on nights 1-50 (short %d, clash %d)" % [fam, type, ",".join(keys), short, clash])
+
+
+## C17 M1: the board card knows every power the mission allows, the night only the loadout; with the pool shuffled whole before the filter, whenever
+## the loadout reaches every wish the card picked, the night's pick is the card's (families x six starter loadouts x nights 1-50).
+static func _card_matches_night(t) -> void:
+	MissionWishes.clear_test()
+	for fam: String in MissionWishes.FAMILIES:
+		var gone := 0
+		var checked := 0
+		for type: String in ["ruin", "death", "veil", "passage", "decree", "dominion"]:
+			var keys := GodTree.keys_for(type, 1)
+			for n in range(1, 51):
+				var seed := Descent.seed_for(n, fam)
+				var card := MissionWishes.pick(fam, seed, PowerBook.keys())
+				var night := _ids(MissionWishes.pick(fam, seed, keys))
+				var reach := true
+				for d in card:
+					reach = reach and WishBook.routable(d, keys)
+				if reach:  # the loadout reaches the card's wishes: the night hears them too
+					checked += 1
+					if _ids(card) != night:
+						gone += 1
+		t.check(checked > 0 and gone == 0, "%s: a card whose wishes the starters reach is the night's pick (%d of %d differ)" % [fam, gone, checked])
+
+
+## C17 M2 (identity half; test_wishes_prayers' two-doubter night proves the id compare): every family's defs are built once.
+static func _defs_built_once(t) -> void:
+	MissionWishes.clear_test()
+	var a := MissionWishes.pool("first_prayers")
+	var b := MissionWishes.pool("first_prayers")
+	var same := true
+	for i in a.size():
+		same = same and a[i] == b[i]
+	t.check(same and a.size() == 5, "every family's defs are built once: pool() hands back the same defs (identity)")
 
 
 ## choose() before the director's setup, bind() after it.
@@ -282,6 +338,8 @@ static func _keep_alive_tribute(t) -> void:
 
 static func _tier1_no_ordinary(t) -> void:
 	var s := Wishes._world()
+	var real_id: String = s.def.id
+	s.def.id = "tier1_hunt"  # a Tier 1 night of no family (the Hunt's: WR-Q1): it keeps the ten whichever family is switched on
 	var old := Descent.new().setup(s.def, 21)
 	old.hear(s.crowd, s.town)
 	var expected := WishBook.take(WishBook.shuffled(WishBook.pool_for(1), _seeded(21)), TierBook.wishes(1), s.def.mission_tags,
@@ -290,12 +348,13 @@ static func _tier1_no_ordinary(t) -> void:
 	for n in [1, 2, 3]:
 		var one := Descent.new().setup(s.def, n)
 		one.hear(s.crowd, s.town)
-		t.check(_wish_ids(one) == pins1[n], "a Tier 1 night hears the ten as it did, seed %d (%s)" % [n, _wish_ids(one)])
+		t.check(_wish_ids(one) == pins1[n], "a Tier 1 night of no family hears the ten as it did, seed %d (%s)" % [n, _wish_ids(one)])
 		one.release()
 	t.check(_wish_ids(old) == Wishes._ids(expected) and not old.wishes.is_empty(),
-		"with no family switched on a Tier 1 night hears exactly the ten it always did (%s)" % [_wish_ids(old)])
-	t.check(WishBook.pool_for(1, "warning").size() == WishBook.pool_for(1).size() and not MissionWishes.has("warning"),
-		"the registry is empty: nothing is switched on")
+		"a Tier 1 night of no family hears exactly the ten it always did (%s)" % [_wish_ids(old)])
+	t.check(WishBook.pool_for(1, "tier1_hunt").size() == WishBook.pool_for(1).size() and not MissionWishes.has("tier1_hunt"),
+		"a Tier 1 night of no family hears the ten")
+	s.def.id = real_id
 	old.release()
 	MissionWishes.register_for_test("warning", _stubs())
 	var mine := Descent.new().setup(s.def, 21)

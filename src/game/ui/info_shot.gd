@@ -8,7 +8,6 @@ extends SubViewport
 const MIN_BOX := Vector2(6.0, 4.5)
 const PAD := 2.0
 
-var _camera: Camera2D
 
 
 ## Where a spot's picture looks, in ground units: the living people's bounds padded by PAD (at least MIN_BOX, grown to 4:3); else MIN_BOX
@@ -77,12 +76,10 @@ func shoot(spot: Dictionary, world: Viewport, size: Vector2i) -> Texture2D:
 	canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_LINEAR
 	world_2d = world.world_2d
 	self.size = size
-	if _camera == null:
-		_camera = Camera2D.new()
-		add_child(_camera)
+	# Framed by the viewport's own canvas transform, not a Camera2D: a picture is a fixed size, so the screen fit that every camera
+	# zoom gets (CameraShake.zoom_to, test_ui_scale's zoom lint) must not apply here.
 	var view := view_for(frame)
-	_camera.position = view.get_center()
-	_camera.zoom = Vector2.ONE * (float(size.x) / view.size.x)
-	_camera.enabled = true
+	var s := float(size.x) / view.size.x
+	canvas_transform = Transform2D(0.0, Vector2(s, s), 0.0, -view.position * s)
 	render_target_update_mode = SubViewport.UPDATE_ONCE
 	return get_texture()

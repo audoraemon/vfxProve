@@ -1,0 +1,24 @@
+# mission	won	toll	le_or_more	temple_harmed	soldier_dead	suggest	near
+# unwon or unprobed rows: 11 of 281 (their mission id is unknown; see the scenario list)
+bishop	3	3	3	3	3	suggest=wakes_town,burns_temple,kills_soldiers	near=-
+broken_lanterns	3	0	3	2	3	suggest=wakes_town,kills_soldiers	near=temple 2/3
+crowns_bread	4	3	4	0	4	suggest=wakes_town,kills_soldiers	near=toll 3/4
+exodus	8	0	0	0	1	suggest=-	near=-
+festival	3	2	3	0	2	suggest=wakes_town	near=toll 2/3,soldier 2/3
+feud	18	11	16	0	12	suggest=-	near=alarm 16/18,soldier 12/18
+first_prayers	23	0	1	0	0	suggest=-	near=-
+heart_of_faith	5	4	5	5	5	suggest=wakes_town,burns_temple,kills_soldiers	near=toll 4/5
+lost_lamb	23	7	9	0	15	suggest=-	near=-
+mask	18	8	12	4	9	suggest=-	near=alarm 12/18
+miras_house	6	3	0	0	0	suggest=-	near=-
+prisoner	8	8	8	0	8	suggest=wakes_town,kills_soldiers	near=-
+procession	6	0	0	0	0	suggest=-	near=-
+relic_run	9	0	0	0	0	suggest=-	near=-
+sermon	3	0	0	0	2	suggest=-	near=soldier 2/3
+spoiled_harvest	23	0	5	0	10	suggest=-	near=-
+tax_collector	23	12	5	1	3	suggest=-	near=-
+three_omens	18	3	5	0	6	suggest=-	near=-
+trial	18	3	9	6	10	suggest=-	near=-
+usurper	18	0	3	0	4	suggest=-	near=-
+vigil_flame	2	0	0	0	0	suggest=-	near=-
+warning	28	2	0	0	1	suggest=-	near=-

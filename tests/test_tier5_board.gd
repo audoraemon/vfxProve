@@ -39,15 +39,16 @@ static func _board(t) -> void:
 	t.check(Array(TierBook.missions(5)) == ["last_judgement", "long_night"] + NEW and TierBook.need(5) == 3 and TierBook.all().size() == 25
 		and _gazes(TierBook.board("last_judgement")) == 1, "Ascendance: the ★ missions first, then the three new; 25 board missions; Last Judgement keeps its one Gaze")
 	t.check(TierBook.type_of("lantern_eye") == "Anchors" and TierBook.type_of("exodus") == "Protect" and TierBook.type_of("heart_of_faith") == "Kill"
-		and Array(TierBook.board("exodus").mission_tags) == ["shuts_gates"] and Array(TierBook.board("heart_of_faith").mission_tags) == ["burns_temple"]
+		and Array(TierBook.board("exodus").mission_tags) == ["shuts_gates"] and Array(TierBook.board("heart_of_faith").mission_tags) == ["burns_temple", "wakes_town", "kills_soldiers"]
 		and TierBook.board("lantern_eye").mission_tags.is_empty(), "each card's type; Exodus and the Heart keep their clashing wishes away")
 	# Civilization Traits audit (Task 10): The Long Night declares the Festival's two trait tags (its Act II may be the Festival). No wish
 	# clashes with them, so its wishes are as they were; it still declares no burns_temple.
 	var night := TierBook.board("long_night").mission_tags
 	var no_wish := WishBook.pool().all(func(w: WishDef) -> bool: return not w.clashes.has("gathers_square") and not w.clashes.has("crowd_needed"))
-	t.check(TierBook.board("last_judgement").mission_tags.is_empty() and not TierBook.MISSION_TAGS.has("last_judgement")
-		and Array(night) == ["gathers_square", "crowd_needed"] and no_wish,
-		"Last Judgement declares no tags, The Long Night only the Festival's two trait tags (no burns_temple): their wishes as they were")
+	# SP-4 (shared wish pool): both now declare wakes_town and kills_soldiers by their goals; neither burns the temple.
+	t.check(Array(TierBook.board("last_judgement").mission_tags) == ["wakes_town", "kills_soldiers"]
+		and Array(night) == ["gathers_square", "crowd_needed", "wakes_town", "kills_soldiers"] and no_wish and not night.has("burns_temple"),
+		"Last Judgement declares wakes_town and kills_soldiers, The Long Night those and the Festival's two trait tags (no burns_temple)")
 
 
 ## Three cleared of each tier below Ascendance (v0.11 M6 tests).

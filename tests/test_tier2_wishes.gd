@@ -335,7 +335,7 @@ static func _seeded(n: int) -> RandomNumberGenerator:
 ## the mission's director works with (busy) or holds for a wisher already, and no wish is heard at all that the night's tags rule out.
 const LIVE := ["three_omens", "feud", "mask", "usurper", "trial"]
 ## The Trial gathers the square itself and needs its crowd (the Festival's tags, for the Civilization Traits of the higher tiers).
-const TAGGED := {"three_omens": ["crowd_needed"], "trial": ["gathers_square", "crowd_needed"]}
+const TAGGED := {"three_omens": ["crowd_needed", "seen_goal"], "feud": ["seen_goal"], "trial": ["gathers_square", "crowd_needed"]}
 
 
 static func _audit_tags(t) -> void:

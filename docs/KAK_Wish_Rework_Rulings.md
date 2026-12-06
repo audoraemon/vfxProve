@@ -244,3 +244,29 @@ Spec `docs/superpowers/specs/2026-12-07-kak-shared-wish-pool-design.md`, plan `d
   rows. `tests/wish_legacy.gd` is deleted; the Lamb and Harvest suites drive the real defs (`lamb_shelter`, `lamb_merciful`, `lamb_silent` and
   `bread_for_the_poor` through their aliases). Family suites pick through `Wishes.pick_family()` (the family's own list registered), so their
   "two compatible wishes" checks keep their meaning.
+
+### SP-4: clash tags from the audit
+
+- Audit: `tools/dev/wish_clash_audit.sh` over every Aldermere `--board` row of `tools/dev/refs/*.tsv` that the reference expects won, plus
+  the five Tier 2 scenarios (their rows gained `--board`, which the probe needs: the probe fires on the held main win), 281 rows run,
+  270 won (output: `tools/dev/wish_clash_audit_sp4.tsv`). Rows whose reference is a loss were skipped (they print no probe). The first 103
+  rows are SP-0's seed-1 sample (run before SP-3; the probe flag leaves the checksum alone and no wish is heard on these runs, so SP-3
+  cannot move them); the rest ran after. The script gained `--won-only` and `--skip=RAW,...`.
+- Rule (spec §7.3): a condition broken on every won row, at least 3 won rows, gives the tag.
+- Written from data: `bishop` + wakes_town, kills_soldiers (3/3); `heart_of_faith` + wakes_town, kills_soldiers (5/5); `crowns_bread` +
+  wakes_town, kills_soldiers (4/4); `prisoner` + wakes_town, kills_soldiers (8/8); `festival` + wakes_town (3/3, alarm at Local Emergency or more).
+  `broken_lanterns` also met the rule (wakes_town, kills_soldiers, 3/3) but is retired off the board, so it keeps its tags.
+- Written from the goal (fewer than 3 won rows, no row expected won, or the tag is unprobeable): `heretic_hunt` kills_soldiers (the captain),
+  `last_judgement` and `long_night` wakes_town + kills_soldiers (spec §7.2 first reading); `three_omens` and `feud` seen_goal (signs and a
+  brawl exist to be seen). `trial` is not seen_goal (breaking two conditions of the trial needs no audience), `armoury` takes nothing
+  (soldier deaths are likely but no row was won to confirm; the probe says nothing), `lantern_eye`, `mask`, `usurper`, `sermon` take nothing.
+- Corrected §7.2 additions: warning, tax_collector, spoiled_harvest, lost_lamb, first_prayers, mask, usurper, trial, vigil_flame, procession,
+  armoury, sermon, relic_run, lantern_eye, exodus: none.
+- "Two thirds" list (broken on 2/3 or more, untagged, for the user): `feud` alarm 16/18 and soldier 12/18; `mask` alarm 12/18; `festival`
+  toll 2/3 and soldier 2/3 (tagged wakes_town by alarm 3/3); `crowns_bread` toll 3/4 (tagged by alarm); `sermon` soldier 2/3 (3 rows only);
+  `broken_lanterns` temple 2/3. Under 3 won rows (no tag possible from data): vigil_flame (2).
+- No won row at all to probe: `armoury`, `last_judgement`, `long_night`, `heretic_hunt`, `lantern_eye` (their references are lost rows or
+  not Aldermere board rows), tagged by goal as above.
+- Test: `test_wish_pool._clash_table` holds every board mission's new tags to this table, `sacred_mercy` (burns_temple), `lamb_merciful`
+  (kills_soldiers), `unheard_omen` (wakes_town), `unseen_famine` (wakes_town, seen_goal), that no general wish is eligible where its clash
+  is carried (all 25 missions), and that no trait's `tags` use the three new words.

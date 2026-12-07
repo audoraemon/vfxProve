@@ -48,4 +48,16 @@ walk (the layouts test still proves every path). test_tax_collector's three "bro
 
 ## V2 -- reference rows moved by the collapse rule (Task A)
 
-(filled after the CI run)
+CI run 47821855496 (commit 2b9f04e0): 29 MISMATCH rows, 0 flips of ours; every one re-run locally with a temporary print in `_on_held_fall`
+(the checksums matched CI's):
+
+| Rows | Mission | Cause in that run |
+|---|---|---|
+| bread_b_play_1-3 (routes_t3.tsv), capital_bread_b_play_1-3 (capital_bread.tsv) | The Crown's Bread, route B | the granary (Aldermere: the farm; Capital: its gpt granary) brought down before its stage: its shift of 3 engineers held inside dies of the collapse (was: brought out alive at the stage) -- re-recorded, outcomes unchanged (won, bread) |
+| expel_inquisitor_passage_play_2/3 (references.tsv) | Expel the Inquisitor, Passage | one warden waiting in his own first house dies when it falls (was: flushed out) -- re-recorded, outcomes unchanged (won, expelled) |
+| god_*_trial_* (all 21 rows, god_t2_trial.tsv) | The Trial | no collapse death in any of them: the Hall moved to a house >= HALL_APART from the Watch House (V1). Proof: with HALL_APART forced to 0 the rows reproduce their old checksums exactly (none_1, ruin play_1, death play_1). Outcomes unchanged. Re-recorded in their own commit with that reason (Task D re-records them again) |
+
+Not ours: prayers_toll_1/2 FLIP with checksum OK -- their recorded outcome column carries the old refs_record ")" bug ("reason=believers)"); left
+for the controller. Hard fails not ours: test_sprite_art "73 converted sets" and test_capital_plots "74 ChatGPT sets (manifest 75, table 75)" --
+the count tests predate the art commit 32480edb (the 75th set, gpt_trial_platform). Ours, fixed: test_tier2_groundwork's safe-place words check
+brought the counting-house down with two collectors waiting in it (now set alight).

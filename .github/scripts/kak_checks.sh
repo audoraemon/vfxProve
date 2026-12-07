@@ -6,7 +6,7 @@
 #                              Tier 1 missions and Tier 2's Omens, hunt_gate.sh for the Hunts), the three types side by side; writes out/gate_S_H.txt,
 #                              out/gates/S.<type>.txt (the gate jobs run only when the workflow is started by hand with run_gates)
 #   kak_checks.sh wishgate F   run the wish gate (tools/dev/wish_gate.sh) for home F (warning, tax_collector, spoiled_harvest, lost_lamb,
-#                              first_prayers; three_omens, feud, mask, usurper, trial), seeds 1-3, three runs at once; writes out/wishgate_F.{log,txt}; fails on any pair not granted 3/3
+#                              first_prayers; three_omens, feud, mask, usurper, trial), seeds 1-3, three runs at once (WISH_JOBS=N changes that; WISH_ALL_TYPES=1 tries every god type, the SP-8 probe); writes out/wishgate_F.{log,txt}; fails on any pair not granted 3/3
 #                              (the wish gate jobs run only when the workflow is started by hand with run_wish_gates)
 # The report always builds the Gates table from the reference shards' per-row lines (every gate run is a reference row): the same god_gate.sh /
 # hunt_gate.sh calls with --from-refs, which run nothing. When the gate jobs ran too, it builds their table the same way and says whether the two match.
@@ -150,7 +150,7 @@ wishgate)
   f=$2; log=out/wishgate_$f.log; txt=out/wishgate_$f.txt
   case "$f" in warning|tax_collector|spoiled_harvest|lost_lamb|first_prayers|three_omens|feud|mask|usurper|trial) ;; *) echo "wishgate: $f is not a wish home" >&2; exit 2;; esac
   start=$(date +%s)
-  bash tools/dev/wish_gate.sh --only="$f" --seeds=1,2,3 --jobs=3 > "$log" 2>&1; code=$?
+  bash tools/dev/wish_gate.sh --only="$f" --seeds=1,2,3 --jobs="${WISH_JOBS:-3}" ${WISH_ALL_TYPES:+--all-types} > "$log" 2>&1; code=$?
   last=$(grep -a '^wish_gate pass=' "$log" | tail -1)
   {
     echo "kind=wishgate"; echo "family=$f"; echo "exit=$code"; echo "secs=$(( $(date +%s) - start ))"

@@ -21,21 +21,23 @@ extends Node
 signal action(name: String)
 
 ## The tabs' row under the title: five tabs sharing the screen less its margins.
-const TAB_TOP := 34.0
+## The header (title, buttons, the mode line) fills this much of the top; the tabs keep the gap TAB_TOP - 22 under it (SP-5: the header moved up 6 px with the tabs).
+const HEADER_RECT := Rect2(0.0, 0.0, 640.0, 22.0)
+const TAB_TOP := 28.0
 const TAB_H := 18.0
 const TAB_GAP := 4.0
 const BOARD_MARGIN := 8.0
 ## A card at most CARD wide, the gap between cards, the top of their row (centred on the screen), and a card's padding.
 const CARD := Vector2(300.0, 230.0)
 const CARD_GAP := 12.0
-const CARD_TOP := 62.0
+const CARD_TOP := 56.0  # 6 px up from 62: the block's fourth row (SP-5) needs the room under the cards; the tabs, 6 px up too, end at 46
 const PAD := 8.0
 ## The most lines a card's brief may wrap to (v0.11 M2): five cards a tab are 115 px wide, and seven lines end above the rule
 ## in the worst case, a best that wraps to three lines (a cleared card with a wide time and wishes; card 230 high: two name
 ## lines, the type, then 15 px a line, which leaves 5 px).
 const BRIEF_LINES := 7
 ## Where the header's Upgrades button was (v0.11 M1). The test mode has none (god P1, spec §3): nothing is drawn or hit here.
-const UPGRADES_RECT := Rect2(548.0, 8.0, 84.0, 20.0)
+const UPGRADES_RECT := Rect2(548.0, 2.0, 84.0, 20.0)
 ## The header's line in the test mode (god P1, spec §3, ruling C3), where the night and the believers were.
 const TEST_HEADER := "TEST MODE: every tier, mission and power open"
 ## The hint under the cards.
@@ -47,13 +49,13 @@ const DEV_TIER := 6
 ## Row 1 of the DEV tab shows at most this many cards at a time (it holds the sandbox, every town's missions and the rite).
 const DEV_PAGE := 6
 ## The paging markers "< N" and "N >" above row 1's ends: where they are drawn and clicked (between the tabs and the cards).
-const MARK_Y := 52.0
+const MARK_Y := 47.0
 const MARK_W := 56.0
-const MARK_H := 10.0
-const DEV_RECT := Rect2(112.0, 8.0, 40.0, 20.0)
+const MARK_H := 8.0
+const DEV_RECT := Rect2(112.0, 2.0, 40.0, 20.0)
 ## The ENDLESS button (god P1, Ruling P14; --dev only), beside DEV in the header: it opens Endless Night's slot select. A card would need
 ## a fake MissionDef, so it is a button. A click emits "endless".
-const ENDLESS_RECT := Rect2(158.0, 8.0, 72.0, 20.0)
+const ENDLESS_RECT := Rect2(158.0, 2.0, 72.0, 20.0)
 
 ## The DEV tab's second row (god P5, plan Ruling C6, P5-22): the five Hunts' cards, equal across the screen under row 1 (CARD_TOP + CARD.y + 6),
 ## each DEV_ROW2_H high (36: the plan's 40 left the hint touching the cards; Ruling P5-T14-1), padded HUNT_PAD at the sides. On the DEV tab the hint is drawn at DEV_HINT_Y so it clears them.
@@ -65,14 +67,14 @@ const DEV_HINT_Y := 344.0
 ## TRAIT_BAND_ROWS lines), the hint moved down to TRAIT_HINT_Y, and the selected card's details (one line a trait) under it from TRAIT_DETAIL_Y.
 const TRAIT_BAND_Y := 12.0
 const TRAIT_BAND_ROWS := 2
-const TRAIT_HINT_Y := 330.0
-const TRAIT_DETAIL_Y := 342.0
+const TRAIT_HINT_Y := 322.0
+const TRAIT_DETAIL_Y := 334.0
 ## The selected card's wish row starts with this before each trait wish ("Wish: Ruin the festival"), drawn in Wish.COLOR (Trait Wishes).
 const WISH_PREFIX := "Wish: "
 ## A card's ordinary wish row starts with this ("Wishes: Unheard Omen (Malice) · Peaceful Streets (Salvation)"), in Wish.COLOR (Wish Rework §10).
 const MISSION_WISH_PREFIX := "Wishes: "
-## The most rows the selected card's block (its trait details, then its wish row) may take: three 12 px rows end at the screen's foot.
-const TRAIT_BLOCK_ROWS := 3
+## The most rows the selected card's block (its trait details, then its wish row) may take: four 12 px rows from TRAIT_HINT_Y end at the screen's foot (358).
+const TRAIT_BLOCK_ROWS := 4
 ## The most lines a Hunt card's label may wrap to (god P5, MS §1).
 const HUNT_LINES := 2
 
@@ -779,9 +781,9 @@ func click(point: Vector2) -> void:
 
 func _draw_ui() -> void:
 	_ui.draw_rect(UiScale.backdrop(_ui), Color(0.03, 0.03, 0.05, 1.0))
-	UiTheme.text(_ui, Vector2(8, 24), "THE TIERS", UiTheme.SIZE_BIG, UiTheme.COL_GOLD)
+	UiTheme.text(_ui, Vector2(8, 18), "THE TIERS", UiTheme.SIZE_BIG, UiTheme.COL_GOLD)
 	var head := header_text()
-	UiTheme.text(_ui, Vector2(632.0 - UiTheme.width(head, UiTheme.SIZE_SMALL), 22.0), head, UiTheme.SIZE_SMALL, UiTheme.COL_GOLD)
+	UiTheme.text(_ui, Vector2(632.0 - UiTheme.width(head, UiTheme.SIZE_SMALL), 16.0), head, UiTheme.SIZE_SMALL, UiTheme.COL_GOLD)
 	for i in TierBook.NAMES.size():
 		_draw_tab(i)
 	if dev:

@@ -48,6 +48,7 @@ static func run(t) -> void:
 	verb_proofs(t, func(ok: bool, phase: String, verb: String, msg: String) -> void: t.check(ok, "%s/%s: %s" % [phase, verb, msg]))
 	_read_only(t)
 	_report(t)
+	_hide_falls(t)
 	Person.frame_no = -1
 
 
@@ -1198,4 +1199,27 @@ static func _report(t) -> void:
 	var r: Dictionary = (s.d as LambBoardDirector).report()
 	t.check(r.has("ways_clear") and r.ways_clear == 0 and r.investigator_alive == true and r.state == "HIDING" and r.has("seizures") and r.has("out"),
 		"the report: ways clear, the investigator, his state (%s)" % [r])
+	ClarityKit.done(s)
+
+
+## The collapse rule (t2review A, Ruling V1): the house he hides in carries ACOLYTE INSIDE - DO NOT DESTROY, a strike on it says SOMEONE YOU NEED IS
+## INSIDE, and its fall kills him: lost "lamb".
+static func _hide_falls(t) -> void:
+	var s := _world()
+	var d: LambBoardDirector = s.d
+	_set_out(s)
+	var p := d.charge
+	d._hide_house = d._house_near(p.ground_pos)
+	d._door = d._open_door(d._hide_house, p.ground_pos)
+	d.state = LambBoardDirector.State.HIDDEN_IN_DOOR
+	d._take_inside(p, d._hide_house)
+	var house := d._hide_house
+	var tags := d.inside_tags()
+	t.check(tags.size() == 1 and tags[0].label == "ACOLYTE INSIDE - DO NOT DESTROY" and tags[0].at == house.center(),
+		"the house he hides in is tagged (%s)" % [tags.map(func(m: MapTag) -> String: return m.label)])
+	t.check(d.why_not("smite", house.center()) == MissionDirector.COLLAPSE_BANNER, "a strike on it says SOMEONE YOU NEED IS INSIDE")
+	house.destroy(house.center(), &"smite")
+	_run(s, 1.0, false)
+	var r: Rules = s.rules
+	t.check(not p.is_alive() and r.finished and not r.won and r.over_reason == "lamb", "its fall kills him: lost (%s)" % r.over_reason)
 	ClarityKit.done(s)

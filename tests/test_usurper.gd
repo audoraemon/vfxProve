@@ -33,6 +33,7 @@ static func run(t) -> void:
 	_camera(t)
 	_words(t)
 	_read_only(t)
+	_watch_house_falls(t)
 	Person.frame_no = -1
 
 
@@ -705,4 +706,29 @@ static func _read_only(t) -> void:
 		d.route_points()
 	t.check(ClarityKit.snapshot(s) == before, "the director's reads change nothing")
 	t.check(d.witness_log != null and d.ledger != null, "the WitnessLog and the ledger are attached")
+	ClarityKit.done(s)
+
+
+## The collapse rule (t2review A, spec §1.4): Vey shut in the Watch House (Brask fell first) dies with it, a rival death of the felling act's kind.
+static func _watch_house_falls(t) -> void:
+	var s := _world(0)
+	var d := _d(s)
+	Tier2Kit.walk(s, 0.5)
+	d.ledger.fall(&"brask", &"disgrace", &"trance", true)
+	for i in 200:
+		Tier2Kit.walk(s, 0.5)
+		if d.vey.inside and not d._shown:
+			break
+	var house := d._building_at(Places.at(&"barracks"))
+	var vey := d.vey
+	t.check(vey.inside and house != null and d.held_in(vey) == house, "Vey shut in is held in the Watch House")
+	house.destroy(house.center(), &"smite")
+	d.witness_log._events.append({"id": 990, "kind": &"sky", "key": "x", "at": house.center(), "time": d.witness_log._time, "witnesses": [],
+		"victims": [], "factions": {}, "subjects": [], "structures": [house]})
+	# a later sign of another kind: the town's panic would name it, but the fall's own act names his death
+	d.witness_log._events.append({"id": 991, "kind": &"wonder", "key": "x", "at": house.center(), "time": d.witness_log._time, "witnesses": [],
+		"victims": [], "factions": {}, "subjects": [], "structures": []})
+	Tier2Kit.run(s, UsurperDirector.GRACE + 1.0)
+	t.check(not _alive(vey) and d.collapsed_in(vey) == house, "Vey shut in the Watch House dies with it")
+	t.check(d.ledger.out(&"vey") and d.ledger.kind_of(&"vey") == &"sky", "a death of the felling kind (%s)" % d.ledger.kind_of(&"vey"))
 	ClarityKit.done(s)

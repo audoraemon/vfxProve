@@ -859,6 +859,7 @@ func all_tags(with_believers := true) -> Array[MapTag]:
 		out.append_array(believer_tags())  # under the mission's own marks
 	if _rules.director != null:
 		out.append_array(_rules.director.tags())
+		out.append_array(_rules.director.inside_tags())  # t2review A: a building holding someone whose death loses, DO NOT DESTROY
 	if _rules.lantern != null:
 		out.append_array(_rules.lantern.tags())  # v0.11.2: the Herald and the Bearer, after the mission's own, before the wishes'
 	if _crowd != null:

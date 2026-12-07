@@ -429,13 +429,16 @@ static func _flushed(t) -> void:
 		"none is ever sent from it again: no set-out fires, no NEXT COLLECTOR tag")
 	_done(s)
 
-	# The same with the counting-house brought down instead of burning.
+	# The counting-house brought down instead of burning (t2review A, the collapse rule): every collector waiting in it dies of the fall.
 	var f := _world()
 	var df: TaxCollectorDirector = f.d
 	_banners(f).clear()
 	df.hideout.destroy(df.hideout.center(), &"fire")
 	_run(f, AssassinateDirector.TICK * 2.0 + DT)
-	t.check(_all_run(df) and _banners(f) == [TaxCollectorDirector.FLUSH_BANNER], "the counting-house fallen: the same, one banner")
+	var crushed := true
+	for q in df.quarries:
+		crushed = crushed and q.dead and df.collapsed_in(q.target) == df.hideout
+	t.check(crushed, "the counting-house fallen: every collector waiting in it dies of the fall (t2review A)")
 	_done(f)
 
 	var h := _world()
@@ -473,8 +476,8 @@ static func _flushed(t) -> void:
 	_run(v, AssassinateDirector.TICK + DT)
 	qv.stops[0].destroy(qv.stops[0].center(), &"fire")
 	_run(v, DT * 2.0)
-	t.check(not qv.target.inside and qv.leg == 1 and qv.target.is_alive(),
-		"a debtor's house brought down flushes him out alive, and that debtor is done")
+	t.check(qv.dead and not qv.target.inside and dv.collapsed_in(qv.target) == qv.stops[0],
+		"a debtor's house brought down on him kills him (t2review A: the collapse rule)")
 	_done(v)
 
 
@@ -656,12 +659,12 @@ static func _flush_apart(t) -> void:
 
 ## The collector out runs for the Citadel and is shown so (final review): the hint's phase, the HUD's words, and the Citadel's tag --
 ## red, pointed at from the edge, once -- with no debtor's.
-static func _running_shown(d: TaxCollectorDirector, rules: Rules) -> bool:
+static func _running_shown(d: TaxCollectorDirector, rules: Rules, stopped := 0) -> bool:
 	var labels := _labels(d)
 	var edged := false
 	for m in d.tags():
 		edged = edged or (m.label == "CITADEL" and m.edge and m.color == AssassinateDirector.MARK_WATCHED)
-	return d.hint_phase() == "running" and rules.objectives[0].hud_text(rules) == "Stop the collectors: 0 / 3, he runs for the Citadel" \
+	return d.hint_phase() == "running" and rules.objectives[0].hud_text(rules) == "Stop the collectors: %d / 3, he runs for the Citadel" % stopped \
 		and labels.count("CITADEL") == 1 and not labels.has("DEBTOR") and edged
 
 
@@ -697,15 +700,19 @@ static func _running(t) -> void:
 				and _labels(d).has("DEBTOR"),
 				"out on his round with the counting-house %s: he keeps to it, the two inside run (%s)" % [how, _labels(d)])
 		d._alarm(q)
+		# Brought down, the two still waiting in it died of the fall (t2review A): two of three are stopped.
 		t.check(q.state == AssassinateDirector.State.FLEEING and d.fleeing_to_safe(q) and q.target.goal().distance_to(d.safe_at) < 0.5
-			and _running_shown(d, s.rules),
+			and _running_shown(d, s.rules, 2 if gone else 0),
 			"alarmed with the counting-house %s: he runs for the Citadel, and is shown so (%s; %s; %s)"
 			% [how, d.hint_phase(), (s.rules as Rules).objectives[0].hud_text(s.rules), _labels(d)])
-		# Two running: still one Citadel tag.
+		# Two running: still one Citadel tag (alight; brought down, the others died in it).
 		var q1 := d.quarries[1]
-		d._set_out(q1)
-		d._alarm(q1)
-		t.check(d.fleeing_to_safe(q1) and _labels(d).count("CITADEL") == 1, "two running for it share the one Citadel tag")
+		if gone:
+			t.check(q1.dead and d.quarries[2].dead, "brought down, the two waiting in it died of the fall")
+		else:
+			d._set_out(q1)
+			d._alarm(q1)
+			t.check(d.fleeing_to_safe(q1) and _labels(d).count("CITADEL") == 1, "two running for it share the one Citadel tag")
 		_arrive(q.target, d.safe_at)
 		_run(s, AssassinateDirector.TICK + DT)
 		t.check(d.any_safe() and (s.rules as Rules).finished and not (s.rules as Rules).won and (s.rules as Rules).over_reason == "taxes",

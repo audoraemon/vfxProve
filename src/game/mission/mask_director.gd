@@ -1037,7 +1037,7 @@ func _walk_out(p: Person, door: Vector2) -> void:
 	if not (p.mind == Person.Mind.DUTY and p.anchor.is_equal_approx(door)):
 		p.go_duty(door)
 	if p.ground_pos.distance_to(door) <= REPORT_R and not eyes.has(p):
-		_take_inside(p, null)  # an innocent goes into the Temple
+		_take_inside(p, null, _building_at(Places.at(&"temple")))  # an innocent goes into the Temple: held in it, its fall kills him (t2review A)
 
 
 ## `eye` is at the door: the report is filed unless a No Leaving seals it (then he waits there, a stall and not a stop, F10).

@@ -34,6 +34,7 @@ static func run(t) -> void:
 	_why_not(t)
 	_partly_seen(t)
 	_read_only(t)
+	_temple_falls(t)
 	Person.frame_no = -1
 
 
@@ -804,4 +805,27 @@ static func _inside_walls(t) -> void:
 	Kit.arrive(aloof, past)
 	d._last_pos[aloof.get_instance_id()] = past
 	t.check(not d._harmed(aloof), "a suspect past the walls is not harmed (R22)")
+	ClarityKit.done(s)
+
+
+## The collapse rule (t2review A, spec §1.4): innocents gone into the Temple at the walk-out die with it.
+static func _temple_falls(t) -> void:
+	var s := _world(0, 0, 0)
+	var d := _d(s)
+	Tier2Kit.run(s, 0.5)
+	var temple := d._building_at(Places.at(&"temple"))
+	var door := d.lantern_door()
+	d._leave()
+	var inn: Array[Person] = []
+	for v: Variant in d.suspects:
+		var p := v as Person
+		if not d.eyes.has(p) and inn.size() < 2:
+			Kit.arrive(p, door)
+			d._walk_out(p, door)
+			inn.append(p)
+	t.check(temple != null and temple.role == &"temple" and inn.size() == 2 and inn.all(func(p: Person) -> bool: return p.inside and d.held_in(p) == temple),
+		"innocents at the door go into the Temple, held in it")
+	temple.destroy(temple.center(), &"smite")
+	Tier2Kit.run(s, 0.5)
+	t.check(inn.all(func(p: Person) -> bool: return not _alive(p) and d.collapsed_in(p) == temple), "a Temple fall kills the innocents inside")
 	ClarityKit.done(s)

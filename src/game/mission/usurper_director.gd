@@ -377,6 +377,8 @@ func _settle_falls() -> void:
 		var who: Variant = f.who
 		if kind == &"" and is_instance_valid(who):
 			kind = _cause_kind(who as Person)
+		if kind == &"" and collapsed_in(who) != null:
+			kind = StringName(witness_log.structure_cause(collapsed_in(who)).get("kind", &""))  # t2review A: the act that felled the Watch House on him
 		if kind == &"" and _clock - float(f.t) < GRACE:
 			continue
 		if kind == &"":
@@ -643,7 +645,7 @@ func _step_house() -> void:
 				continue
 			if p.can_take_duty() and not p.held_by_god():
 				if p.ground_pos.distance_to(_cells_at) <= ENTER_REACH:
-					_take_inside(p, null)
+					_take_inside(p, null, _building_at(Places.at(&"barracks")))  # held in the Watch House: its fall kills him (t2review A)
 				elif p.mind != Person.Mind.DUTY or p.anchor.distance_to(_cells_at) > ARRIVE:
 					p.go_duty(_cells_at)
 		if _door_at == INF and _alive(vey) and vey.inside:
@@ -675,7 +677,7 @@ func _hide() -> void:
 	for p in _vey_people():
 		if not p.inside and p.can_take_duty() and not p.held_by_god():
 			p.ground_pos = _cells_at
-			_take_inside(p, null)
+			_take_inside(p, null, _building_at(Places.at(&"barracks")))
 
 
 ## Vey and his men still standing.

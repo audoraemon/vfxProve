@@ -55,6 +55,8 @@ func setup(r: Rules, c: Crowd, t: Town, x: FxContext, n: NightState = null) -> M
 		c.mission_points.append(route_points)
 		c.mission_keeps.append(keeps_alive)
 		c.mission_watch.append(watches)
+		if is_instance_valid(c._env):
+			c._env.structure_destroyed.connect(_on_held_fall)
 	_begin()
 	return self
 
@@ -628,21 +630,170 @@ func _open_door(s: Structure, from: Vector2) -> Vector2:
 
 
 ## `p` goes indoors at `s` (v0.11 M2, as Mira's readers do): hidden, out of the field and untouchable until brought out. With
-## `s` null (a Citadel's gate), where `p` stands.
-func _take_inside(p: Person, s: Structure) -> void:
+## `s` null (a Citadel's gate), where `p` stands. Tier 2 review (Task A, spec §1): he is held in `within` -- `s` when not given; a caller
+## that hides him at a point but means a building passes it (Hesta's cell in the Watch House) -- and dies when that building falls
+## (_on_held_fall()). Held in nothing (a rider, a Citadel's gate: both null), no fall ever reaches him.
+func _take_inside(p: Person, s: Structure, within: Structure = null) -> void:
 	p.inside = true
 	p.visible = false
 	if s != null:
 		p.ground_pos = s.center()
 	crowd._field.remove(p)
+	var w := within if within != null else s
+	if w != null and is_instance_valid(w) and not w.destroyed:
+		_held_inside[p.get_instance_id()] = {"p": p, "s": w}
+	else:
+		_held_inside.erase(p.get_instance_id())
 
 
-## `p` comes out at `at` (v0.11 M2), back in the field.
+## `p` comes out at `at` (v0.11 M2), back in the field, held in nothing. A body a fall already brought out (collapsed_in()) stays where
+## it lies: brought out again it would join the field twice.
 func _bring_out(p: Person, at: Vector2) -> void:
+	var id := p.get_instance_id()
+	_held_inside.erase(id)
+	if not p.inside and _collapsed.has(id):
+		return
 	p.inside = false
 	p.visible = true
 	p.ground_pos = at
 	crowd._field.add(p)
+
+
+# --- the collapse rule (Tier 2 review, Task A, spec §1) ---
+
+## Who the director holds inside a building: instance id -> {"p": the Person, "s": the Structure}. _take_inside() adds, _bring_out() and a
+## fall take away.
+var _held_inside := {}
+## Who died in a building's fall while held: instance id -> {"p": the Person (a Variant: the body may be freed), "s": the Structure}.
+var _collapsed := {}
+
+## The why-not of a cast that would bring down a building holding someone whose death loses (collapse_why(); verbs only).
+const COLLAPSE_BANNER := "SOMEONE YOU NEED IS INSIDE"
+## The verbs whose casts bring buildings down (a blow, a fire), and the powers that fell them outright though no verb of theirs says it
+## (Erasing Distance, Eminent Domain, The Closing Cage).
+const FELL_VERBS := ["strike", "burn"]
+const FELL_KEYS := ["erase", "eminent", "cage"]
+
+
+## A building the director held people in has fallen (EnvironmentField.structure_destroyed): every living one held in it is brought out at
+## its door and dies of the collapse -- all of them (no TRAPPED_SHARE roll, no rescue: no luck), and no mask or guise spares him.
+func _on_held_fall(s: Structure, _kind: StringName) -> void:
+	if _held_inside.is_empty():
+		return
+	for id: int in _held_inside.keys():
+		var e: Dictionary = _held_inside[id]
+		if e.s != s:
+			continue
+		_held_inside.erase(id)
+		if not _alive(e.p) or not (e.p as Person).inside:
+			continue
+		var p := e.p as Person
+		var door := _open_door(s, s.center()) if is_instance_valid(crowd) else Vector2.INF
+		_bring_out(p, door if door != Vector2.INF else s.center())
+		_collapsed[id] = {"p": p, "s": s}
+		p.deathless = Callable()  # no luck: the mask or a guise never spares a man under his own roof
+		crowd._field.kill(p, &"collapse", s.center())
+
+
+## Disconnects _on_held_fall(): Rules.teardown() and both of Mission's teardowns call it before teardown(), which most directors override
+## without super.
+func _unhook_collapse() -> void:
+	if is_instance_valid(crowd) and is_instance_valid(crowd._env) and crowd._env.structure_destroyed.is_connected(_on_held_fall):
+		crowd._env.structure_destroyed.disconnect(_on_held_fall)
+
+
+## The building `p` is held in now; null when he is held in none (out of doors, a rider, dead). A read.
+func held_in(p: Person) -> Structure:
+	if not _alive(p) or not p.inside:
+		return null
+	var e: Dictionary = _held_inside.get(p.get_instance_id(), {})
+	return e.s as Structure if not e.is_empty() and is_instance_valid(e.s) else null
+
+
+## The building whose fall killed `v` while he was held in it; null for none. `v` may be a body already freed after its death fade. A read.
+func collapsed_in(v: Variant) -> Structure:
+	if typeof(v) != TYPE_OBJECT or _collapsed.is_empty():
+		return null
+	if is_instance_valid(v):
+		var e: Dictionary = _collapsed.get((v as Object).get_instance_id(), {})
+		return e.s as Structure if not e.is_empty() and is_instance_valid(e.s) else null
+	for e: Dictionary in _collapsed.values():
+		if is_same(e.p, v):
+			return e.s as Structure if is_instance_valid(e.s) else null
+	return null
+
+
+## Virtual (spec §1.3): whether `p`'s death loses the night -- a building holding him is tagged DO NOT DESTROY, and a cast that would bring it
+## down says COLLAPSE_BANNER. False by default.
+func loses_on_death(_p: Person) -> bool:
+	return false
+
+
+## Virtual: the name a building holding `p` is tagged with ("HESTA"); SOMEONE by default.
+func inside_name(_p: Person) -> String:
+	return "SOMEONE"
+
+
+## Every standing building holding a living person whose death loses, once each, in the order they were taken in. A read.
+func _losing_buildings() -> Array[Structure]:
+	var out: Array[Structure] = []
+	for id: int in _held_inside:
+		var e: Dictionary = _held_inside[id]
+		if not _alive(e.p) or not (e.p as Person).inside or not is_instance_valid(e.s) or (e.s as Structure).destroyed:
+			continue
+		if not out.has(e.s) and loses_on_death(e.p as Person):
+			out.append(e.s as Structure)
+	return out
+
+
+## The red place tag "<NAME> INSIDE - DO NOT DESTROY" on each building holding a person whose death loses (spec §1.3); the HUD adds them
+## after tags(). Only reads.
+func inside_tags() -> Array[MapTag]:
+	var out: Array[MapTag] = []
+	for s in _losing_buildings():
+		var who := ""
+		for id: int in _held_inside:
+			var e: Dictionary = _held_inside[id]
+			if e.s == s and _alive(e.p) and loses_on_death(e.p as Person):
+				who = inside_name(e.p as Person)
+				break
+		out.append(MapTag.place(s.center(), LegendPanel.DANGER, "%s INSIDE - DO NOT DESTROY" % who, s.height, true))
+	return out
+
+
+## COLLAPSE_BANNER for a cast of `key` at `at` that strikes, burns or fells buildings and reaches one holding a person whose death loses;
+## "" otherwise. Directors with such a person call it from why_not(). Only reads.
+func collapse_why(key: String, at: Vector2) -> String:
+	var fells := FELL_KEYS.has(key)
+	for v: String in MissionVerbs.verbs_of(key):
+		fells = fells or FELL_VERBS.has(v)
+	if not fells:
+		return ""
+	var buildings := _losing_buildings()
+	if buildings.is_empty():
+		return ""
+	var reach := Crowd._cast_radius(key) * _cast_grow(key, at) + WHY_MARGIN
+	for s in buildings:
+		if s.distance_to(at) <= reach:
+			return COLLAPSE_BANNER
+	return ""
+
+
+## The standing building (not walkable ground) at `at`: the one whose footprint holds it, else the nearest within a unit; null for none.
+## The Watch House is _building_at(Places.at(&"barracks")), the Temple _building_at(Places.at(&"temple")).
+func _building_at(at: Vector2) -> Structure:
+	var best: Structure = null
+	var best_d := 1.0
+	for s: Structure in crowd._env.near(at, 4.0):
+		if not is_instance_valid(s) or s.destroyed or s.walkable:
+			continue
+		if s.footprint.has_point(at):
+			return s
+		var d := s.distance_to(at)
+		if d <= best_d:
+			best_d = d
+			best = s
+	return best
 
 
 ## `p` set down at `at` before the first frame, with whatever walk its routine gave it dropped, and kept there (v0.11 M2, the

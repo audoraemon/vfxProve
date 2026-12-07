@@ -67,6 +67,8 @@ const HESTA_CLEAR := 1.7
 ## How near its stand a person stands for the trial, how far a warden may be and still hold Hesta, and how near a deputy's post counts as arrived.
 const PRESENT_R := 3.0
 const ESCORT_R := 6.0
+## The least gap between the Hall's footprint and the Watch House's (t2review A, spec §4): one blast never both breaks the Magistrate and kills Hesta.
+const HALL_APART := 8.0
 const ARRIVE_POST := 1.0
 ## The platform: a stall-sized structure the carpenters raise; its size and its height as an obstacle.
 const PLATFORM_SIZE := Vector2(1.0, 0.7)
@@ -132,6 +134,8 @@ var magistrate_stand := Vector2.ZERO
 var hesta_stand := Vector2.ZERO
 var hall: Structure
 var hall_door := Vector2.INF
+## The Watch House (the barracks structure): Hesta's cell is in it (t2review A: she dies if it falls on her).
+var watch_house: Structure
 var cell_door := Vector2.ZERO
 var _stands: Array[Vector2] = []
 var _carp_stands: Array[Vector2] = []
@@ -315,9 +319,16 @@ func _setup_carpenters(taken: Array) -> void:
 		_place(p, _carp_stands[k])
 
 
-## The Magistrate works indoors in the Hall (the house nearest the square, S21's place map) until he walks at MAGISTRATE_AT.
+## The Magistrate works indoors in the Hall (the house nearest the square, S21's place map, at least HALL_APART from the Watch House: t2review A)
+## until he walks at MAGISTRATE_AT.
 func _setup_magistrate(taken: Array) -> void:
-	hall = _house_near(Places.at(&"market_square"))
+	watch_house = _building_at(Places.at(&"barracks"))
+	var by_watch: Array = []
+	if watch_house != null:
+		for s: Structure in town._built:
+			if is_instance_valid(s) and _gap(s.footprint, watch_house.footprint) < HALL_APART:
+				by_watch.append(s)
+	hall = _house_near(Places.at(&"market_square"), by_watch)
 	if hall != null:
 		reserved_places.append(hall)
 		hall_door = _open_door(hall, magistrate_stand)
@@ -336,7 +347,15 @@ func _setup_magistrate(taken: Array) -> void:
 	_take_inside(magistrate, hall)
 
 
-## Hesta sits in the Watch House's cell (the barracks, hidden) with her two wardens beside her, until MARCH_AT.
+## The gap between two footprints (0 when they touch or overlap).
+static func _gap(a: Rect2, b: Rect2) -> float:
+	var dx := maxf(0.0, maxf(a.position.x - b.end.x, b.position.x - a.end.x))
+	var dy := maxf(0.0, maxf(a.position.y - b.end.y, b.position.y - a.end.y))
+	return Vector2(dx, dy).length()
+
+
+## Hesta sits in the Watch House's cell (the barracks, hidden) with her two wardens beside her, until MARCH_AT: held in the Watch House, so
+## its fall kills them (t2review A).
 func _setup_hesta(taken: Array) -> void:
 	var cell := Places.at(&"barracks")
 	var picks := _lay_near(cell_door, 1, taken)
@@ -346,13 +365,13 @@ func _setup_hesta(taken: Array) -> void:
 	_hesta_set = true
 	taken.append(hesta)
 	_place(hesta, cell_door)
-	_take_inside(hesta, null)
+	_take_inside(hesta, null, watch_house)
 	hesta.ground_pos = cell
 	for s in _free_soldiers(cell_door, 2, taken):
 		taken.append(s)
 		escorts.append(s)
 		_place(s, cell_door)
-		_take_inside(s, null)
+		_take_inside(s, null, watch_house)
 		s.ground_pos = cell
 
 
@@ -687,16 +706,20 @@ func _durable(cat: TrialLedger.Cat, kind: StringName, also: StringName = &"") ->
 		ledger.broke(cat, also, true)
 
 
-## The cause WitnessLog names for `v` (a person or a structure), read now (R7); &"" when nothing it logged explains him.
+## The cause WitnessLog names for `v` (a person or a structure), read now (R7); &"" when nothing it logged explains him. One a fall killed while held
+## (t2review A: the Magistrate in the Hall) whose death no sign names: the act that felled the building (collapsed_in() reads a freed body too).
 func _kind_of(v: Variant, window := WitnessLog.CAUSE_WINDOW) -> StringName:
+	var fell := collapsed_in(v)
 	var e := {}
-	if not is_instance_valid(v):
-		return &""
-	if v is Structure:
-		e = witness_log.structure_cause(v as Structure)
-	elif v is Person:
-		e = witness_log.cause_of(v as Person, window)
-	return e.get("kind", &"")
+	if is_instance_valid(v):
+		if v is Structure:
+			e = witness_log.structure_cause(v as Structure)
+		elif v is Person:
+			e = witness_log.cause_of(v as Person, window)
+	var kind: StringName = e.get("kind", &"")
+	if kind == &"" and fell != null:
+		kind = witness_log.structure_cause(fell).get("kind", &"")
+	return kind
 
 
 ## The replacement for `slot` (once): a cleric of the Temple (a deputy accuser), a noble or lay citizen from the Citadel (a second
@@ -1051,12 +1074,12 @@ func _step_hesta() -> void:
 	if not _hesta_set or _hesta_out or _hesta_dead:
 		return
 	var c := clock()
-	if not _march_started:
-		return
-	if not _alive(hesta):
+	if not _alive(hesta):  # in the march or in her cell (t2review A: the Watch House fell on her)
 		_hesta_dead = true
 		timeline.add(timeline.elapsed(), "hesta", "Hesta is dead")
 		rules.banner.emit(BANNER_HESTA)
+		return
+	if not _march_started:
 		return
 	if not hesta.inside and Walls.outside(hesta.ground_pos):
 		_hesta_out = true
@@ -1282,6 +1305,15 @@ func keeps_alive(p: Person) -> bool:
 	return _hesta_set and p == hesta
 
 
+## Hesta's death loses (T2): the Watch House holding her is tagged HESTA INSIDE - DO NOT DESTROY (t2review A).
+func loses_on_death(p: Person) -> bool:
+	return _hesta_set and p == hesta
+
+
+func inside_name(_p: Person) -> String:
+	return "HESTA"
+
+
 func teardown() -> void:
 	if witness_log != null:
 		for sig: Signal in [witness_log.event_logged, witness_log.building_event_logged]:
@@ -1308,6 +1340,9 @@ func hint_phases() -> PackedStringArray:
 func why_not(key: String, at: Vector2) -> String:
 	if ledger == null:
 		return ""
+	var fells := collapse_why(key, at)  # t2review A: a cast that would bring the Watch House down on Hesta
+	if fells != "":
+		return fells
 	var kind := SignKinds.of(key)
 	var verbs := MissionVerbs.verbs_of(key)
 	var removes := false

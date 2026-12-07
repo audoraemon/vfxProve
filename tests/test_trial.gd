@@ -37,6 +37,9 @@ static func run(t) -> void:
 	_why_not(t)
 	_freed_bodies(t)
 	_read_only(t)
+	_hall_falls(t)
+	_watch_house_falls(t)
+	_hall_apart(t)
 	Person.frame_no = -1
 
 
@@ -837,3 +840,67 @@ static func _read_only(t) -> void:
 		d.route_points()
 	t.check(ClarityKit.snapshot(s) == before and d.witness_log.events().size() == log_before, "the director's reads change nothing")
 	ClarityKit.done(s)
+
+
+## The gap between two footprints (0 when they touch or overlap).
+static func _gap(a: Rect2, b: Rect2) -> float:
+	var dx := maxf(0.0, maxf(a.position.x - b.end.x, b.position.x - a.end.x))
+	var dy := maxf(0.0, maxf(a.position.y - b.end.y, b.position.y - a.end.y))
+	return Vector2(dx, dy).length()
+
+
+## The collapse rule (t2review A, spec §1.4): the Hall brought down on the Magistrate is a people break of the kind of the act that felled it.
+static func _hall_falls(t) -> void:
+	var s := _world(0)
+	var d := _d(s)
+	Tier2Kit.run(s, 0.5)
+	var m := d.magistrate
+	t.check(m.inside and d.held_in(m) == d.hall, "the Magistrate is held in the Hall")
+	d.hall.destroy(d.hall.center(), &"smite")
+	_cause(d, &"sky", [], [d.hall])
+	Tier2Kit.run(s, TrialDirector.GRACE + 1.0)
+	var slot := d._slot(&"magistrate")
+	t.check(not _alive(m) and d.collapsed_in(m) == d.hall, "the Hall's fall kills the Magistrate")
+	t.check(d.broken(Cat.PEOPLE) and slot.repl != null and bool(slot.kind_read) and StringName(slot.kind_a) == &"sky",
+		"people broken, kind of the act that felled it (%s, %s)" % [slot.kind_a, d.report()])
+	ClarityKit.done(s)
+
+
+## The collapse rule (t2review A, spec §1.3-1.4): Hesta in her cell dies when the Watch House falls -- lost "hesta" -- and the house carried her
+## DO NOT DESTROY tag, and a cast that would fell it says so; teardown leaves no listener behind.
+static func _watch_house_falls(t) -> void:
+	var s := _world(0)
+	var d := _d(s)
+	var r: Rules = s.rules
+	Tier2Kit.run(s, 0.5)
+	var house := d._building_at(Places.at(&"barracks"))
+	t.check(house != null and d.held_in(d.hesta) == house and d.escorts.all(func(e: Person) -> bool: return d.held_in(e) == house),
+		"Hesta and her wardens are held in the Watch House")
+	var tags := d.inside_tags()
+	t.check(tags.size() == 1 and tags[0].label == "HESTA INSIDE - DO NOT DESTROY" and tags[0].at == house.center(),
+		"the house carries Hesta's tag (%s)" % [tags.map(func(m: MapTag) -> String: return m.label)])
+	t.check(d.why_not("smite", house.center()) == MissionDirector.COLLAPSE_BANNER, "a cast that would fell the Watch House says SOMEONE YOU NEED IS INSIDE")
+	t.check(d.why_not("whisper", house.center()) == "", "a cast that fells nothing says nothing of her")
+	house.destroy(house.center(), &"smite")
+	Tier2Kit.run(s, 1.0)
+	t.check(not _alive(d.hesta) and r.finished and not r.won and r.over_reason == "hesta",
+		"the Watch House's fall kills Hesta: lost 'hesta' (%s)" % r.over_reason)
+	t.check(d.inside_tags().is_empty(), "no tag on a fallen house")
+	var env: EnvironmentField = s.env
+	r.teardown()
+	t.check(not env.structure_destroyed.is_connected(d._on_held_fall), "Rules.teardown(): no collapse listener left")
+	ClarityKit.done(s)
+
+
+## One blast never both breaks the Magistrate and kills Hesta (spec §4): the Hall stands >= 8 from the Watch House on every layout.
+static func _hall_apart(t) -> void:
+	var bad := PackedStringArray()
+	for i in TrialDirector.LAYOUTS.size():
+		var s := _world(i)
+		var d := _d(s)
+		var house := d._building_at(Places.at(&"barracks"))
+		var gap := _gap(d.hall.footprint, house.footprint) if d.hall != null and house != null else -1.0
+		if gap < 8.0:
+			bad.append("%d: %.1f" % [i, gap])
+		ClarityKit.done(s)
+	t.check(bad.is_empty(), "the Hall stands >= 8 from the Watch House on every layout (%s)" % ", ".join(bad))

@@ -1065,6 +1065,15 @@ func _status() -> String:
 	return "WAITS: BOTH GATES WATCHED"
 
 
+## His death loses (EscortObjective's "lamb"): the house he hides in is tagged ACOLYTE INSIDE - DO NOT DESTROY (t2review A).
+func loses_on_death(p: Person) -> bool:
+	return p == charge and not escaped and not taken
+
+
+func inside_name(_p: Person) -> String:
+	return charge_label
+
+
 ## The map tags: the acolyte, each way with its state, the investigator with his count, and every soldier who would seize him.
 func tags() -> Array[MapTag]:
 	var out: Array[MapTag] = []
@@ -1147,7 +1156,7 @@ func why_not(key: String, at: Vector2) -> String:
 	if escaped or taken or not _alive(charge) or ways.is_empty():
 		return ""
 	if charge.inside:
-		return ""
+		return collapse_why(key, at)  # t2review A: a cast that would bring his hiding house down on him
 	var verbs := MissionVerbs.verbs_of(key)
 	if held:
 		return super(key, at)

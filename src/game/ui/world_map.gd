@@ -20,10 +20,17 @@ const BACK := Rect2(18.0, 339.0, 46.0, 15.0)
 const HINT_Y := 357.0
 ## The fan's cards: width, height, gap, side margin and top (frame units): five fit the 640-wide page.
 const CARD_W := 112.0
-const CARD_H := 132.0
+const CARD_H := 300.0
 const CARD_GAP := 6.0
 const CARD_MARGIN := 12.0
-const CARD_Y := 100.0
+const CARD_Y := 26.0
+## A card's picture strip (the top of the card), the trait band's height (kept on every card), and the Descend seal's.
+const ART_H := 46.0
+const BAND_H := 18.0
+const SEAL_H := 14.0
+## The Lantern Hunt's card: its ember ground and gold.
+const HUNT_GROUND := Color(0.20, 0.07, 0.06)
+const HUNT_GOLD := Color("d8b23a")
 const LINE_Y := 262.0
 ## The match cut with the Chamber's World Table (GodChamber.end_frame("descend")): the table's little map as the room shows it at rest
 ## (room units), and how long the map page takes to rise out of it and to sink back into it.
@@ -91,6 +98,8 @@ var fan_open := false
 var focus := 0
 ## Each card's mission name, built once per fan open (the fan is redrawn many times a second).
 var _fan_names: PackedStringArray = []
+## Each card's words (`card_text`), built once per fan open with the names.
+var _fan_text: Array[Dictionary] = []
 var picked: MissionCard = null
 var _drawn_memo := {}
 var _night_memo := {}
@@ -381,9 +390,11 @@ func open_fan() -> void:
 		_redraw()
 		return
 	_fan_names = PackedStringArray()
+	_fan_text = []
 	for c in cards:
 		var def := GodNight.def_for(_slot, c.id, selected, c.tier)
 		_fan_names.append(def.name if def != null and def.name != "" else c.id.capitalize())
+		_fan_text.append(card_text(c))
 	fan_open = true
 	focus = cards.size() - 1
 	UiSound.play(&"ui_click")
@@ -405,6 +416,37 @@ func pick_card(i: int) -> void:
 	UiSound.play(&"ui_click")
 	_redraw()
 	action.emit("descend")
+
+
+## What a card says (Mission Cards §3): {type, name, badge, raised, goal, lines (2), pay, traits}. The pay line is honest: Believers follow
+## the tier's multiplier, Divine Power (80 x tier + 20 x tier x wishes) follows the tier itself. A tier without profile rows yet shows
+## the card's own tier's lines.
+func card_text(card: MissionCard) -> Dictionary:
+	var def := GodNight.def_for(_slot, card.id, selected, card.tier)
+	var lines := ScaleBook.card_lines(card.id, card.tier)
+	if lines.is_empty():
+		lines = ScaleBook.card_lines(card.id, card.own_tier)
+	var two: Array[String] = ["", ""]
+	for k in mini(2, lines.size()):
+		two[k] = lines[k]
+	var goal := def.goal if def != null else ""
+	if goal == "":
+		goal = String(MissionInfo.entry(card.id).get("purpose", ""))
+	var mult := TierBook.multiplier(card.tier)
+	return {
+		"type": "Lantern Hunt" if card.hunt else TierBook.type_of(card.id),
+		"name": def.name if def != null and def.name != "" else card.id.capitalize(),
+		"badge": "TIER %s" % _roman(card.tier),
+		"raised": "▲ raised from %s" % _roman(card.own_tier) if card.raised else "",
+		"goal": goal,
+		"lines": two,
+		"pay": "Believers ×%s · Divine Power ×%d" % [_num(mult), card.tier],
+		"traits": MissionCards.trait_defs(card, _slot),
+	}
+
+
+static func _num(x: float) -> String:
+	return str(int(x)) if is_equal_approx(x, roundf(x)) else str(x)
 
 
 ## Where card `i` of `n` lies on the page: up to five fit side by side, centred.
@@ -1086,22 +1128,92 @@ func _draw_top() -> void:
 		UiTheme.text(_top, Vector2(pill.position.x + 6.0, LINE_Y), line, UiTheme.SIZE_SMALL, UiTheme.COL_BAD_TEXT)
 
 
-## The card fan over the lower map: a dim sheet, then each card's tier badge, the mission's name and its DESCEND (full content: Task 7).
+## The card fan over the map: a dim sheet, then each card (Mission Cards §3): art, type and tier badge, name, the raised tag, the goal, two
+## lines of what the tier adds, the trait band (its height kept empty), the pay line and DESCEND. Text wraps to the card and is clipped
+## with ".." at its own line budget; the card never grows.
 func _draw_fan() -> void:
 	_top.draw_rect(Rect2(0.0, 0.0, 640.0, 360.0), Color(0.04, 0.02, 0.02, 0.62))
 	for i in cards.size():
 		var c := cards[i]
 		var r := card_rect(i, cards.size())
 		var lit := i == focus
-		_top.draw_rect(r, CARD if lit else CARD.darkened(0.25))
+		var tx: Dictionary = _fan_text[i] if i < _fan_text.size() else card_text(c)
+		var ground := HUNT_GROUND if c.hunt else CARD
+		var ink := HUNT_GOLD if c.hunt else INK
+		var accent := HUNT_GOLD if c.hunt else WAX
+		_top.draw_rect(r, ground if lit else ground.darkened(0.25))
+		var art := Rect2(r.position + Vector2(3.0, 3.0), Vector2(r.size.x - 6.0, ART_H))
+		_top.draw_texture_rect(MissionCardArt.texture(c.id), art, false, Color.WHITE if lit else Color(0.75, 0.75, 0.75))
 		_top.draw_rect(r, UiTheme.COL_GOLD if lit else Color(0.36, 0.22, 0.10), false, 1.5 if lit else 1.0)
-		var badge := "TIER %s" % _roman(c.tier)
-		_ink(Vector2(r.position.x + 6.0, r.position.y + 14.0), badge, UiTheme.SIZE_SMALL, WAX)
-		_ink(Vector2(r.position.x + 6.0, r.position.y + 34.0), _clip(_fan_names[i], r.size.x - 12.0), UiTheme.SIZE_SMALL, INK, bold())
-		var seal := Rect2(r.position.x + 8.0, r.end.y - 22.0, r.size.x - 16.0, 14.0)
-		_top.draw_rect(seal, WAX if lit else Color(0.42, 0.33, 0.24))
+		var x := r.position.x + 6.0
+		var room := r.size.x - 12.0
+		var y := art.end.y + 13.0
+		var badge: String = tx.badge
+		_ink(Vector2(x, y), _clip(String(tx.type).to_upper(), room - UiTheme.width(badge, UiTheme.SIZE_SMALL) - 4.0), UiTheme.SIZE_SMALL, ink)
+		_ink(Vector2(r.end.x - 6.0 - UiTheme.width(badge, UiTheme.SIZE_SMALL), y), badge, UiTheme.SIZE_SMALL, accent)
+		y += 13.0
+		y = _para(x, y, String(tx.name), room, 2, ink, bold())
+		var raised: String = tx.raised
+		if raised != "":
+			_ink(Vector2(x, y + 1.0), raised, UiTheme.SIZE_SMALL, accent)
+			y += 12.0
+		y += 3.0
+		y = _para(x, y, String(tx.goal), room, 6, ink)
+		y += 3.0
+		for line in tx.lines:
+			if line != "":
+				y = _para(x, y, "+ " + String(line), room, 3, ink)
+		var band := Rect2(r.position.x + 4.0, r.end.y - SEAL_H - 8.0 - 24.0 - BAND_H, r.size.x - 8.0, BAND_H)
+		_top.draw_rect(band, Color(0.0, 0.0, 0.0, 0.14))
+		var cx := band.position.x + 2.0
+		for d: TraitDef in tx.traits:
+			var w := minf(UiTheme.width(d.name, UiTheme.SIZE_SMALL) + 6.0, band.end.x - cx - 2.0)
+			_top.draw_rect(Rect2(cx, band.position.y + 2.0, w, BAND_H - 4.0), accent.darkened(0.2))
+			_ink(Vector2(cx + 3.0, band.position.y + 12.5), _clip(d.name, w - 4.0), UiTheme.SIZE_SMALL, UiTheme.COL_TEXT)
+			cx += w + 3.0
+		var py := band.end.y + 12.0
+		for part in String(tx.pay).split(" · "):
+			_ink(Vector2(x, py), _clip(part, room), UiTheme.SIZE_SMALL, ink)
+			py += 12.0
+		var seal := Rect2(r.position.x + 8.0, r.end.y - SEAL_H - 6.0, r.size.x - 16.0, SEAL_H)
+		_top.draw_rect(seal, (HUNT_GOLD.darkened(0.45) if c.hunt else WAX) if lit else Color(0.42, 0.33, 0.24))
 		var label := "DESCEND"
 		UiTheme.text(_top, Vector2(roundf(seal.get_center().x - UiTheme.width(label, UiTheme.SIZE_SMALL) * 0.5), seal.position.y + 10.5), label, UiTheme.SIZE_SMALL, UiTheme.COL_TEXT)
+
+
+## `s` wrapped to `room` and written from `y` in at most `max_lines` lines (the last cut with ".."); returns the y under it. `face` (the
+## lettering) is drawn at NAME_SIZE.
+func _para(x: float, y: float, s: String, room: float, max_lines: int, col: Color, face: Font = null) -> float:
+	var size := UiTheme.SIZE_SMALL if face == null else NAME_SIZE
+	var lines := _wrap(s, room, size, face)
+	for k in mini(lines.size(), max_lines):
+		var line := lines[k]
+		if k == max_lines - 1 and lines.size() > max_lines:
+			line += " .."
+			while line.length() > 3 and _width(line, size, face) > room:
+				line = line.substr(0, line.length() - 3).strip_edges() + " .."
+		_ink(Vector2(x, y), line, size, col, face)
+		y += UiTheme.LINE_SMALL if face == null else float(NAME_SIZE) + 1.0
+	return y
+
+
+static func _width(s: String, size: int, face: Font) -> float:
+	return UiTheme.width(s, size) if face == null else face.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+
+
+static func _wrap(s: String, room: float, size: int, face: Font) -> PackedStringArray:
+	var out := PackedStringArray()
+	var line := ""
+	for word in s.split(" ", false):
+		var tried := word if line == "" else line + " " + word
+		if line != "" and _width(tried, size, face) > room:
+			out.append(line)
+			line = word
+		else:
+			line = tried
+	if line != "":
+		out.append(line)
+	return out
 
 
 ## A spot's writing: its name on a ribbon wide enough for it (a sealed spot keeps its painted ribbon, blank), the people's bar under

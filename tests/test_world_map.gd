@@ -12,6 +12,7 @@ static func run(t) -> void:
 	_locked_last_town(t)
 	_enter_descends(t)
 	_cards_fan(t)
+	_card_content(t)
 	_esc_backs(t)
 	_arrows(t)
 	_blocked(t)
@@ -200,6 +201,34 @@ static func _cards_fan(t) -> void:
 	mh.press_descend()
 	t.check(mh.fan_open and mh.cards.size() == 1 and mh.cards[0].hunt and mh.cards[0].id == hunt_id, "_hunt_card: Esc then Descend again is still exactly the Hunt card")
 	mh.free()
+
+
+## Mission Cards §3, §7: what a card says, its reserved band, and the placeholder art.
+static func _card_content(t) -> void:
+	var god := _slot()
+	god.tier = 2
+	var map: WorldMap = _make(god)[0]
+	var raised := map.card_text(MissionCard.make("warning", 1, 2))
+	t.check(raised.badge == "TIER II" and raised.raised == "▲ raised from I", "_card_text_raised: badge and tag (%s)" % [raised])
+	var plain := map.card_text(MissionCard.make("warning", 1, 1))
+	t.check(plain.badge == "TIER I" and plain.raised == "", "an unraised card has no tag (%s)" % [plain])
+	t.check(plain.pay == "Believers ×1 · Divine Power ×1", "_card_text_pay: Tier 1 (%s)" % plain.pay)
+	t.check((raised.pay as String).contains("×1.5") and raised.pay == "Believers ×1.5 · Divine Power ×2", "_card_text_pay: Tier 2 (%s)" % raised.pay)
+	var every := true
+	var seen := 0
+	for k in [1, 2]:
+		for id in TierBook.missions(k):
+			var tx := map.card_text(MissionCard.make(id, k, k))
+			seen += 1
+			every = every and (tx.lines as Array).size() == 2 and tx.lines[0] != "" and tx.type == TierBook.type_of(id) and tx.name != "" and tx.goal != ""
+	t.check(every and seen == 10, "_card_lines_two: two lines, a type, a name and a goal on every Tier 1-2 card (%d)" % seen)
+	t.check(raised.traits.is_empty(), "_trait_band_empty: no traits on a Tier 2 card")
+	t.check(is_equal_approx(WorldMap.card_rect(0, 1).size.y, WorldMap.card_rect(2, 5).size.y) and WorldMap.BAND_H > 0.0, "the card keeps its height, band included, across fans")
+	var hunt := map.card_text(MissionCard.make("warning", 2, 2, true))
+	t.check(hunt.type == "Lantern Hunt", "a Hunt card names itself (%s)" % hunt.type)
+	t.check(MissionCardArt.texture("warning") != null and MissionCardArt.texture("warning") == MissionCardArt.texture("warning"), "_art_fallback: a cached placeholder")
+	t.check(MissionCardArt.texture("a_hunt_with_no_type") != null, "a mission of no type still has art")
+	map.free()
 
 
 static func _esc_backs(t) -> void:

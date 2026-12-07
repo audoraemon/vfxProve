@@ -670,7 +670,7 @@ func _ready() -> void:
 			mission_id = show.get_slice("-", 0)
 			loadout = MissionBook.get_mission(mission_id).default_loadout
 			go_to(Screen.MISSION)
-		"slots", "god-select", "hub", "hub-capped", "world", "tree", "faith", "faith-dial", "results-endless", "prepare-endless", "pause-endless", "remembrance":
+		"slots", "god-select", "hub", "hub-capped", "world", "tree", "faith", "faith-dial", "cards-fan", "cards-fan-raised", "results-endless", "prepare-endless", "pause-endless", "remembrance":
 			# Endless Night's screens (god P1), for the photographs: a fixture god on the dev fill, in the show's own slot files.
 			_show_endless(show)
 		"hub-hunt", "hub-sealed", "prepare-hunt", "prepare-sealed", "results-hunt-won", "results-hunt-lost", "pause-hunt":
@@ -2058,6 +2058,16 @@ func _show_endless(show: String) -> void:
 			god.set_floor(2)
 			_write_god()
 			go_to(Screen.FAITH)
+		"cards-fan", "cards-fan-raised":
+			# The card fan of a Tier 2 god in Aldermere (Mission Cards §3); -raised: floor 2 on a Tier 2 supported layout, so the tag shows.
+			god = _show_god(10, 2)
+			if show == "cards-fan-raised":
+				god.bought["difficulty"] = 1
+				ScaleBook.force_supported = 2
+				god.set_floor(2)
+			_write_god()
+			go_to(Screen.WORLD)
+			(_screen_node as WorldMap).open_fan()
 		"results-endless":
 			result = SAMPLE_ENDLESS_RESULT.duplicate(true)
 			go_to(Screen.RESULTS)

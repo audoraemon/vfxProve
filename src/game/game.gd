@@ -936,6 +936,7 @@ func go_to(to: int) -> void:
 			var board := MissionBoard.new()
 			board.name = "Board"
 			board.dev = dev
+			board.god_type = String(god.type) if god != null and not GodNight.draft else ""  # the night's own def.god_type (P7)
 			add_child(board)
 			board.setup(save, mission_id)
 			board.action.connect(_on_board_action.bind(board))

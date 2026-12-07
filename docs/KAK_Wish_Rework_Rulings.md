@@ -585,3 +585,51 @@ Dropped pairs (3/3 in the probe, lost a seed in a later run):
 - unheard_omen (warning) x death: 3/3/2/-/-
 - unheard_omen (warning) x decree: 3/0/-/-/-
 - unheard_omen (warning) x veil: 3/3/2/-/-
+
+### SP-8 (P7): the pooled proof table
+
+Ruling P7 replaces P6: a pair is proven when it won >= 80% of every gate run it took part in (probe 47763684613, c1 47775347867, c2 47785859504, c3 47791338204, c4 47797454244). Pooled cells are wins/runs. Pairs kept: 115 of 246 (death 19, decree 14, dominion 17, passage 25, ruin 18, veil 22). UNPROVEN: informer, shared_devotion, family. The pairs are survivor-biased (only 3/3 pairs were re-run), so a pair with 3 runs rests on the probe alone.
+
+| home | wish | death | decree | dominion | passage | ruin | veil | proven types |
+|---|---|---|---|---|---|---|---|---|
+| feud | barn | 0/3 | 0/3 | 0/3 | 15/15 | 5/6 | 0/3 | passage ruin |
+| feud | child | 4/6 | 8/9 | 15/15 | 1/3 | 1/3 | 5/6 | decree dominion veil |
+| feud | zealot | 1/3 | 1/3 | 0/3 | 0/3 | 2/3 | 5/6 | veil |
+| first_prayers | abandoned_soul | 15/15 | 15/15 | 9/12 | 15/15 | 5/6 | 5/6 | death decree passage ruin veil |
+| first_prayers | answer_my_prayer | 15/15 | 15/15 | 9/12 | 5/6 | 11/12 | 3/6 | death decree passage ruin |
+| first_prayers | divine_proof | 15/15 | 15/15 | 0/3 | 2/3 | 11/12 | 5/6 | death decree ruin veil |
+| first_prayers | hidden_faith | 15/15 | 1/3 | 0/3 | 14/15 | 11/12 | 0/3 | death passage ruin |
+| first_prayers | informer | 0/6 | 3/6 | 0/6 | 1/6 | 0/6 | 1/6 | (none) |
+| first_prayers | shared_devotion | 0/3 | 1/3 | 2/6 | 2/6 | 2/6 | 0/3 | (none) |
+| first_prayers | sign | 1/3 | 15/15 | 9/12 | 5/6 | 5/6 | 5/6 | decree passage ruin veil |
+| lost_lamb | bailiff | 15/15 | 7/9 | 15/15 | 2/3 | 15/15 | 15/15 | death dominion ruin veil |
+| lost_lamb | lamb_fearless | 15/15 | 2/3 | 15/15 | 15/15 | 15/15 | 15/15 | death dominion passage ruin veil |
+| lost_lamb | lamb_friend | 15/15 | 2/3 | 15/15 | 11/12 | 15/15 | 15/15 | death dominion passage ruin veil |
+| lost_lamb | lamb_merciful | 0/3 | 0/3 | 0/3 | 15/15 | 0/3 | 0/3 | passage |
+| lost_lamb | lamb_shelter | 15/15 | 8/9 | 15/15 | 15/15 | 15/15 | 15/15 | death decree dominion passage ruin veil |
+| lost_lamb | tax_collector | 15/15 | 15/15 | 0/3 | 15/15 | 15/15 | 15/15 | death decree passage ruin veil |
+| mask | bully | 1/3 | 0/3 | 0/3 | 15/15 | 2/3 | 0/3 | passage |
+| mask | priest | 1/3 | 1/3 | 12/15 | 15/15 | 1/3 | 2/3 | dominion passage |
+| spoiled_harvest | crown_shall_starve | 15/15 | 15/15 | 15/15 | 6/9 | 2/3 | 15/15 | death decree dominion veil |
+| spoiled_harvest | farmers_prayer | 15/15 | 15/15 | 15/15 | 15/15 | 8/9 | 1/3 | death decree dominion passage ruin |
+| spoiled_harvest | moneylender | 0/3 | 0/3 | 0/3 | 15/15 | 5/6 | 0/3 | passage ruin |
+| spoiled_harvest | neighbours | 0/3 | 15/15 | 15/15 | 15/15 | 1/3 | 0/3 | decree dominion passage |
+| spoiled_harvest | rival_miller | 15/15 | 15/15 | 4/6 | 15/15 | 9/12 | 15/15 | death decree passage veil |
+| spoiled_harvest | unseen_famine | 2/3 | 3/6 | 15/15 | 3/6 | 0/3 | 15/15 | dominion veil |
+| tax_collector | bloodless_rebellion | 0/3 | 1/3 | 15/15 | 15/15 | 8/9 | 0/3 | dominion passage ruin |
+| tax_collector | broken_authority | 15/15 | 15/15 | 15/15 | 15/15 | 6/9 | 15/15 | death decree dominion passage veil |
+| tax_collector | brother | 0/3 | 0/3 | 15/15 | 1/3 | 15/15 | 0/3 | dominion ruin |
+| tax_collector | corrupt_collector | 0/3 | 0/3 | 15/15 | 15/15 | 0/3 | 15/15 | dominion passage veil |
+| tax_collector | merchant_plea | 15/15 | 15/15 | 15/15 | 10/12 | 2/3 | 15/15 | death decree dominion passage veil |
+| tax_collector | poor_fortune | 15/15 | 15/15 | 15/15 | 15/15 | 5/6 | 15/15 | death decree dominion passage ruin veil |
+| three_omens | heretic | 11/12 | 2/3 | 15/15 | 1/3 | 1/3 | 1/3 | death dominion |
+| three_omens | sergeant | 5/6 | 7/9 | 2/3 | 8/9 | 7/9 | 11/12 | death passage veil |
+| trial | family_out | 1/3 | 0/3 | 9/12 | 8/9 | 15/15 | 0/3 | passage ruin |
+| usurper | pressed | 2/3 | 1/3 | 3/6 | 1/3 | 15/15 | 2/3 | ruin |
+| warning | eyes_of_the_crown | 3/6 | 3/6 | 0/3 | 15/15 | 2/3 | 6/9 | passage |
+| warning | family | 0/3 | 1/3 | 0/3 | 2/3 | 1/3 | 4/6 | (none) |
+| warning | fathers_return | 2/3 | 3/6 | 0/3 | 3/6 | 2/3 | 15/15 | veil |
+| warning | peaceful_streets | 0/3 | 2/3 | 0/3 | 3/6 | 2/3 | 8/9 | veil |
+| warning | sacred_mercy | 15/15 | 4/6 | 0/3 | 3/6 | 2/3 | 15/15 | death veil |
+| warning | unheard_omen | 8/9 | 3/6 | 0/3 | 2/3 | 0/3 | 8/9 | death veil |
+| warning | watchtower | 0/6 | 0/6 | 0/6 | 5/6 | 0/6 | 0/6 | passage |

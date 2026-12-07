@@ -55,6 +55,8 @@ var _traits_set := false
 var notes := PackedStringArray()
 ## Trait id -> Array[WishDef]: a test's or an audit's own options for that trait, its first pick at index 0. Used in place of the pool.
 var forced_trait_wishes := {}
+## The god type behaviour_check --god=<type>:<tier> names for a def that carries none (the gate and the references see the type; the HUD does not).
+var god_override := ""
 ## The RNG choose() and bind() draw from (seeded `wish_seed`); never the ranking's and never the crowd's.
 var _rng: RandomNumberGenerator
 ## The night's wishes a test or `--wishes=` forces (Wish Rework WR-4; Shared Wish Pool spec §6.1 step 9): heard in place of the pick, on
@@ -215,10 +217,15 @@ func hear(crowd: Crowd, town: Town, powers := PackedStringArray()) -> void:
 			wishes.append(heard)
 
 
+## The night's god type for the draw (ruling P7): the def's (GodNight.def_for), else the harness's (`god_override`, behaviour_check --god), else "" = unknown.
+func god() -> String:
+	return def.god_type if def.god_type != "" else god_override
+
+
 ## The pool ranked for this night (the town's caps from the active city, the same one the board card reads through `def.city`).
 func _ranked(powers: PackedStringArray, skip: PackedStringArray) -> Array[WishDef]:
 	var caps := WishPool.caps(def.id, def, City.current())
-	return WishPool.ranked(wish_seed, tier, def.mission_tags, powers, caps, skip, def.id)
+	return WishPool.ranked(wish_seed, tier, def.mission_tags, powers, caps, skip, def.id, god())
 
 
 ## The shadows of the traits' first picks (WishDef.shadows): ordinary wishes the night leaves out so a trait's first pick stands alone.

@@ -173,7 +173,7 @@ static func _routes_filter(t) -> void:
 static func _starters_hear_two(t) -> void:
 	MissionWishes.clear_test()
 	for fam: String in MissionWishes.FAMILIES:
-		# The whole shared pool (SP-8): a type's proofs reach few of one family's own five, and the night draws from every home's wishes.
+		WishPool.register_for_test(fam, MissionWishes.built(fam))  # the family's own candidates alone, as before the shared pool
 		for type: String in ["ruin", "death", "veil", "passage", "decree", "dominion"]:
 			var keys := GodTree.keys_for(type, 1)
 			var short := 0

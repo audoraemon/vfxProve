@@ -82,6 +82,8 @@ const HUNT_LINES := 2
 var chosen := ""
 ## Whether the DEV tab shows (--dev, set before setup()).
 var dev := false
+## The god type of the night the cards stand for (Game.god.type; "" = unknown, as in a test board): the wishes a card shows are the ones that type may hear.
+var god_type := ""
 ## The tier whose tab is open (1-5, or DEV_TIER), and the selected card on it.
 var tier := 1
 var selected := 0
@@ -389,7 +391,7 @@ func pool_wish_defs(id: String) -> Array[WishDef]:
 		for w in trait_wish_defs(id):
 			skip.append_array(w.shadows)
 		var caps := WishPool.caps(id, def, City.by_id(def.city))
-		out = WishPool.pick(WishPool.ranked(Descent.seed_for(night, id), def.tier, def.mission_tags, def.powers(), caps, skip, id),
+		out = WishPool.pick(WishPool.ranked(Descent.seed_for(night, id), def.tier, def.mission_tags, def.powers(), caps, skip, id, god_type),
 				maxi(TierBook.wishes(def.tier) - trait_defs(id).size(), 0))
 	_pool_wish_cache[key] = out
 	return out

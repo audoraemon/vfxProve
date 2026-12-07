@@ -730,6 +730,7 @@ func _run() -> void:
 			at[key] = int(level_arg)
 		mission.levels = at
 	if god_type != "":
+		mission.wish_god = god_type  # shared wish pool P7: the wish draw offers what this type proved
 		mission.might_tier = god_tier  # the Might gauge's bots pay: the tier's Divine Power as the gauge, only with --god
 	var traits_arg := Battlefield.arg_value(args, "--traits")
 	if traits_arg != "":

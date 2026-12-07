@@ -121,47 +121,47 @@ static func run(t) -> void:
 ## SP-8's proof (spec §8, Q6), the probe run with every god type tried, seeds 1-3: id -> [home, the types that granted it 3/3 in the probe and every confirm, K per type probe/c1/c2/c3/c4].
 ## WishPool.PROVEN must say the same, and the routes it makes must reach exactly those types.
 const _ROUTES := {
-	"barn": ["feud", "passage", "dea0/-/-/-/- dec0/-/-/-/- dom0/-/-/-/- pas3/3/3/3/3 rui3/2/-/-/- vei0/-/-/-/-"],
-	"child": ["feud", "dominion", "dea3/1/-/-/- dec3/3/2/-/- dom3/3/3/3/3 pas1/-/-/-/- rui1/-/-/-/- vei3/2/-/-/-"],
-	"zealot": ["feud", "", "dea1/-/-/-/- dec1/-/-/-/- dom0/-/-/-/- pas0/-/-/-/- rui2/-/-/-/- vei3/2/-/-/-"],
-	"abandoned_soul": ["first_prayers", "death decree passage", "dea3/3/3/3/3 dec3/3/3/3/3 dom3/3/3/0/- pas3/3/3/3/3 rui3/2/-/-/- vei3/2/-/-/-"],
-	"answer_my_prayer": ["first_prayers", "death decree", "dea3/3/3/3/3 dec3/3/3/3/3 dom3/3/3/0/- pas3/2/-/-/- rui3/3/3/2/- vei3/0/-/-/-"],
-	"divine_proof": ["first_prayers", "death decree", "dea3/3/3/3/3 dec3/3/3/3/3 dom0/-/-/-/- pas2/-/-/-/- rui3/3/3/2/- vei3/2/-/-/-"],
-	"hidden_faith": ["first_prayers", "death", "dea3/3/3/3/3 dec1/-/-/-/- dom0/-/-/-/- pas3/3/3/3/2 rui3/3/3/2/- vei0/-/-/-/-"],
-	"informer": ["first_prayers", "", "dea0/0/-/-/- dec1/2/-/-/- dom0/0/-/-/- pas0/1/-/-/- rui0/0/-/-/- vei1/0/-/-/-"],
-	"shared_devotion": ["first_prayers", "", "dea0/-/-/-/- dec1/-/-/-/- dom1/1/-/-/- pas1/1/-/-/- rui1/1/-/-/- vei0/-/-/-/-"],
-	"sign": ["first_prayers", "decree", "dea1/-/-/-/- dec3/3/3/3/3 dom3/3/3/0/- pas3/2/-/-/- rui3/2/-/-/- vei3/2/-/-/-"],
-	"bailiff": ["lost_lamb", "death dominion ruin veil", "dea3/3/3/3/3 dec3/3/1/-/- dom3/3/3/3/3 pas2/-/-/-/- rui3/3/3/3/3 vei3/3/3/3/3"],
-	"lamb_fearless": ["lost_lamb", "death dominion passage ruin veil", "dea3/3/3/3/3 dec2/-/-/-/- dom3/3/3/3/3 pas3/3/3/3/3 rui3/3/3/3/3 vei3/3/3/3/3"],
-	"lamb_friend": ["lost_lamb", "death dominion ruin veil", "dea3/3/3/3/3 dec2/-/-/-/- dom3/3/3/3/3 pas3/3/3/2/- rui3/3/3/3/3 vei3/3/3/3/3"],
-	"lamb_merciful": ["lost_lamb", "passage", "dea0/-/-/-/- dec0/-/-/-/- dom0/-/-/-/- pas3/3/3/3/3 rui0/-/-/-/- vei0/-/-/-/-"],
-	"lamb_shelter": ["lost_lamb", "death dominion passage ruin veil", "dea3/3/3/3/3 dec3/3/2/-/- dom3/3/3/3/3 pas3/3/3/3/3 rui3/3/3/3/3 vei3/3/3/3/3"],
-	"tax_collector": ["lost_lamb", "death decree passage ruin veil", "dea3/3/3/3/3 dec3/3/3/3/3 dom0/-/-/-/- pas3/3/3/3/3 rui3/3/3/3/3 vei3/3/3/3/3"],
-	"bully": ["mask", "passage", "dea1/-/-/-/- dec0/-/-/-/- dom0/-/-/-/- pas3/3/3/3/3 rui2/-/-/-/- vei0/-/-/-/-"],
-	"priest": ["mask", "passage", "dea1/-/-/-/- dec1/-/-/-/- dom3/3/3/3/0 pas3/3/3/3/3 rui1/-/-/-/- vei2/-/-/-/-"],
-	"crown_shall_starve": ["spoiled_harvest", "death decree dominion veil", "dea3/3/3/3/3 dec3/3/3/3/3 dom3/3/3/3/3 pas3/3/0/-/- rui2/-/-/-/- vei3/3/3/3/3"],
-	"farmers_prayer": ["spoiled_harvest", "death decree dominion passage", "dea3/3/3/3/3 dec3/3/3/3/3 dom3/3/3/3/3 pas3/3/3/3/3 rui3/3/2/-/- vei1/-/-/-/-"],
-	"moneylender": ["spoiled_harvest", "passage", "dea0/-/-/-/- dec0/-/-/-/- dom0/-/-/-/- pas3/3/3/3/3 rui3/2/-/-/- vei0/-/-/-/-"],
-	"neighbours": ["spoiled_harvest", "decree dominion passage", "dea0/-/-/-/- dec3/3/3/3/3 dom3/3/3/3/3 pas3/3/3/3/3 rui1/-/-/-/- vei0/-/-/-/-"],
-	"rival_miller": ["spoiled_harvest", "death decree passage veil", "dea3/3/3/3/3 dec3/3/3/3/3 dom3/1/-/-/- pas3/3/3/3/3 rui3/3/3/0/- vei3/3/3/3/3"],
-	"unseen_famine": ["spoiled_harvest", "dominion veil", "dea2/-/-/-/- dec3/0/-/-/- dom3/3/3/3/3 pas3/0/-/-/- rui0/-/-/-/- vei3/3/3/3/3"],
-	"bloodless_rebellion": ["tax_collector", "dominion passage", "dea0/-/-/-/- dec1/-/-/-/- dom3/3/3/3/3 pas3/3/3/3/3 rui3/3/2/-/- vei0/-/-/-/-"],
-	"broken_authority": ["tax_collector", "death decree dominion passage veil", "dea3/3/3/3/3 dec3/3/3/3/3 dom3/3/3/3/3 pas3/3/3/3/3 rui3/3/0/-/- vei3/3/3/3/3"],
-	"brother": ["tax_collector", "dominion ruin", "dea0/-/-/-/- dec0/-/-/-/- dom3/3/3/3/3 pas1/-/-/-/- rui3/3/3/3/3 vei0/-/-/-/-"],
-	"corrupt_collector": ["tax_collector", "dominion passage veil", "dea0/-/-/-/- dec0/-/-/-/- dom3/3/3/3/3 pas3/3/3/3/3 rui0/-/-/-/- vei3/3/3/3/3"],
-	"merchant_plea": ["tax_collector", "death decree dominion veil", "dea3/3/3/3/3 dec3/3/3/3/3 dom3/3/3/3/3 pas3/3/3/1/- rui2/-/-/-/- vei3/3/3/3/3"],
-	"poor_fortune": ["tax_collector", "death decree dominion passage veil", "dea3/3/3/3/3 dec3/3/3/3/3 dom3/3/3/3/3 pas3/3/3/3/3 rui3/2/-/-/- vei3/3/3/3/3"],
-	"heretic": ["three_omens", "dominion", "dea3/3/3/2/- dec2/-/-/-/- dom3/3/3/3/3 pas1/-/-/-/- rui1/-/-/-/- vei1/-/-/-/-"],
-	"sergeant": ["three_omens", "", "dea3/2/-/-/- dec3/3/1/-/- dom2/-/-/-/- pas3/3/2/-/- rui3/3/1/-/- vei3/3/3/2/-"],
-	"family_out": ["trial", "ruin", "dea1/-/-/-/- dec0/-/-/-/- dom3/3/3/0/- pas3/3/2/-/- rui3/3/3/3/3 vei0/-/-/-/-"],
-	"pressed": ["usurper", "ruin", "dea2/-/-/-/- dec1/-/-/-/- dom3/0/-/-/- pas1/-/-/-/- rui3/3/3/3/3 vei2/-/-/-/-"],
-	"eyes_of_the_crown": ["warning", "passage", "dea3/0/-/-/- dec3/0/-/-/- dom0/-/-/-/- pas3/3/3/3/3 rui2/-/-/-/- vei3/3/0/-/-"],
-	"family": ["warning", "", "dea0/-/-/-/- dec1/-/-/-/- dom0/-/-/-/- pas2/-/-/-/- rui1/-/-/-/- vei3/1/-/-/-"],
-	"fathers_return": ["warning", "veil", "dea2/-/-/-/- dec3/0/-/-/- dom0/-/-/-/- pas3/0/-/-/- rui2/-/-/-/- vei3/3/3/3/3"],
-	"peaceful_streets": ["warning", "", "dea0/-/-/-/- dec2/-/-/-/- dom0/-/-/-/- pas3/0/-/-/- rui2/-/-/-/- vei3/3/2/-/-"],
-	"sacred_mercy": ["warning", "death veil", "dea3/3/3/3/3 dec3/1/-/-/- dom0/-/-/-/- pas3/0/-/-/- rui2/-/-/-/- vei3/3/3/3/3"],
-	"unheard_omen": ["warning", "", "dea3/3/2/-/- dec3/0/-/-/- dom0/-/-/-/- pas2/-/-/-/- rui0/-/-/-/- vei3/3/2/-/-"],
-	"watchtower": ["warning", "", "dea0/0/-/-/- dec0/0/-/-/- dom0/0/-/-/- pas2/3/-/-/- rui0/0/-/-/- vei0/0/-/-/-"],
+	"barn": ["feud", "passage ruin", "dea0/3 dec0/3 dom0/3 pas15/15 rui5/6 vei0/3"],
+	"child": ["feud", "decree dominion veil", "dea4/6 dec8/9 dom15/15 pas1/3 rui1/3 vei5/6"],
+	"zealot": ["feud", "veil", "dea1/3 dec1/3 dom0/3 pas0/3 rui2/3 vei5/6"],
+	"abandoned_soul": ["first_prayers", "death decree passage ruin veil", "dea15/15 dec15/15 dom9/12 pas15/15 rui5/6 vei5/6"],
+	"answer_my_prayer": ["first_prayers", "death decree passage ruin", "dea15/15 dec15/15 dom9/12 pas5/6 rui11/12 vei3/6"],
+	"divine_proof": ["first_prayers", "death decree ruin veil", "dea15/15 dec15/15 dom0/3 pas2/3 rui11/12 vei5/6"],
+	"hidden_faith": ["first_prayers", "death passage ruin", "dea15/15 dec1/3 dom0/3 pas14/15 rui11/12 vei0/3"],
+	"informer": ["first_prayers", "", "dea0/6 dec3/6 dom0/6 pas1/6 rui0/6 vei1/6"],
+	"shared_devotion": ["first_prayers", "", "dea0/3 dec1/3 dom2/6 pas2/6 rui2/6 vei0/3"],
+	"sign": ["first_prayers", "decree passage ruin veil", "dea1/3 dec15/15 dom9/12 pas5/6 rui5/6 vei5/6"],
+	"bailiff": ["lost_lamb", "death dominion ruin veil", "dea15/15 dec7/9 dom15/15 pas2/3 rui15/15 vei15/15"],
+	"lamb_fearless": ["lost_lamb", "death dominion passage ruin veil", "dea15/15 dec2/3 dom15/15 pas15/15 rui15/15 vei15/15"],
+	"lamb_friend": ["lost_lamb", "death dominion passage ruin veil", "dea15/15 dec2/3 dom15/15 pas11/12 rui15/15 vei15/15"],
+	"lamb_merciful": ["lost_lamb", "passage", "dea0/3 dec0/3 dom0/3 pas15/15 rui0/3 vei0/3"],
+	"lamb_shelter": ["lost_lamb", "death decree dominion passage ruin veil", "dea15/15 dec8/9 dom15/15 pas15/15 rui15/15 vei15/15"],
+	"tax_collector": ["lost_lamb", "death decree passage ruin veil", "dea15/15 dec15/15 dom0/3 pas15/15 rui15/15 vei15/15"],
+	"bully": ["mask", "passage", "dea1/3 dec0/3 dom0/3 pas15/15 rui2/3 vei0/3"],
+	"priest": ["mask", "dominion passage", "dea1/3 dec1/3 dom12/15 pas15/15 rui1/3 vei2/3"],
+	"crown_shall_starve": ["spoiled_harvest", "death decree dominion veil", "dea15/15 dec15/15 dom15/15 pas6/9 rui2/3 vei15/15"],
+	"farmers_prayer": ["spoiled_harvest", "death decree dominion passage ruin", "dea15/15 dec15/15 dom15/15 pas15/15 rui8/9 vei1/3"],
+	"moneylender": ["spoiled_harvest", "passage ruin", "dea0/3 dec0/3 dom0/3 pas15/15 rui5/6 vei0/3"],
+	"neighbours": ["spoiled_harvest", "decree dominion passage", "dea0/3 dec15/15 dom15/15 pas15/15 rui1/3 vei0/3"],
+	"rival_miller": ["spoiled_harvest", "death decree passage veil", "dea15/15 dec15/15 dom4/6 pas15/15 rui9/12 vei15/15"],
+	"unseen_famine": ["spoiled_harvest", "dominion veil", "dea2/3 dec3/6 dom15/15 pas3/6 rui0/3 vei15/15"],
+	"bloodless_rebellion": ["tax_collector", "dominion passage ruin", "dea0/3 dec1/3 dom15/15 pas15/15 rui8/9 vei0/3"],
+	"broken_authority": ["tax_collector", "death decree dominion passage veil", "dea15/15 dec15/15 dom15/15 pas15/15 rui6/9 vei15/15"],
+	"brother": ["tax_collector", "dominion ruin", "dea0/3 dec0/3 dom15/15 pas1/3 rui15/15 vei0/3"],
+	"corrupt_collector": ["tax_collector", "dominion passage veil", "dea0/3 dec0/3 dom15/15 pas15/15 rui0/3 vei15/15"],
+	"merchant_plea": ["tax_collector", "death decree dominion passage veil", "dea15/15 dec15/15 dom15/15 pas10/12 rui2/3 vei15/15"],
+	"poor_fortune": ["tax_collector", "death decree dominion passage ruin veil", "dea15/15 dec15/15 dom15/15 pas15/15 rui5/6 vei15/15"],
+	"heretic": ["three_omens", "death dominion", "dea11/12 dec2/3 dom15/15 pas1/3 rui1/3 vei1/3"],
+	"sergeant": ["three_omens", "death passage veil", "dea5/6 dec7/9 dom2/3 pas8/9 rui7/9 vei11/12"],
+	"family_out": ["trial", "passage ruin", "dea1/3 dec0/3 dom9/12 pas8/9 rui15/15 vei0/3"],
+	"pressed": ["usurper", "ruin", "dea2/3 dec1/3 dom3/6 pas1/3 rui15/15 vei2/3"],
+	"eyes_of_the_crown": ["warning", "passage", "dea3/6 dec3/6 dom0/3 pas15/15 rui2/3 vei6/9"],
+	"family": ["warning", "", "dea0/3 dec1/3 dom0/3 pas2/3 rui1/3 vei4/6"],
+	"fathers_return": ["warning", "veil", "dea2/3 dec3/6 dom0/3 pas3/6 rui2/3 vei15/15"],
+	"peaceful_streets": ["warning", "veil", "dea0/3 dec2/3 dom0/3 pas3/6 rui2/3 vei8/9"],
+	"sacred_mercy": ["warning", "death veil", "dea15/15 dec4/6 dom0/3 pas3/6 rui2/3 vei15/15"],
+	"unheard_omen": ["warning", "death veil", "dea8/9 dec3/6 dom0/3 pas2/3 rui0/3 vei8/9"],
+	"watchtower": ["warning", "passage", "dea0/6 dec0/6 dom0/6 pas5/6 rui0/6 vei0/6"],
 }
 
 
@@ -170,19 +170,23 @@ static func _routes_table(t) -> void:
 	var unproven := []
 	for id: String in _ROUTES:
 		var row: Array = _ROUTES[id]
+		var proven := String(row[1]).split(" ", false)
 		t.check(String(WishPool.PROVEN.get(id, "?")) == row[1], "%s: PROVEN says the table's types (%s)" % [id, row[1]])
 		var d := WishPool.find(id)
 		t.check(d != null and d.home == row[0], "%s: its home is %s" % [id, row[0]])
 		if d == null:
 			continue
-		if row[1] == "":
+		t.check(d.routes.is_empty() and Array(d.gods) == Array(proven), "%s: carries its proven types and no power-key routes (P7)" % id)
+		if proven.is_empty():
 			unproven.append(id)
 			continue
-		var tier: int = WishPool.HOME_TIER[d.home]
-		var proven := String(row[1]).split(" ", false)
+		var tags := PackedStringArray()
+		var caps := PackedStringArray(WishPool.TOWN_CAPS)
+		caps.append_array(WishPool.MISSION_CAP_WORDS)
 		for type: String in GodTree.RING:
-			t.check(WishBook.routable(d, GodTree.keys_for(type, tier)) == proven.has(type),
-				"%s: type %s %s at Tier %d" % [id, type, "reaches it" if proven.has(type) else "does not reach it", tier])
+			t.check(WishPool.eligible(d, 5, tags, PackedStringArray(), caps, PackedStringArray(), type) == proven.has(type),
+				"%s: type %s %s" % [id, type, "may hear it" if proven.has(type) else "may not hear it"])
+		t.check(WishPool.eligible(d, 5, tags, PackedStringArray(), caps, PackedStringArray(), ""), "%s: an unknown type skips nothing" % id)
 	unproven.sort()
 	var listed := WishPool.UNPROVEN.duplicate()
 	listed.sort()
@@ -203,9 +207,9 @@ static func _pool_shape(t) -> void:
 		ids[d.id] = true
 		general += 1 if d.general() else 0
 		types[d.category] = true
-	t.check(all.size() == 41 - WishPool.UNPROVEN.size() and all.size() == 33, "the pool holds 41 wishes less the 8 no god type proves (got %d)" % all.size())
+	t.check(all.size() == 41 - WishPool.UNPROVEN.size() and all.size() == 38, "the pool holds 41 wishes less the 3 no god type proves (got %d)" % all.size())
 	t.check(ids.size() == all.size(), "every id is unique")
-	t.check(general == 17 and all.size() - general == 16, "17 general and 16 mission-bound once the unproven are out (got %d general)" % general)
+	t.check(general == 22 and all.size() - general == 16, "22 general and 16 mission-bound once the unproven are out (got %d general)" % general)
 	for c: StringName in WishDef.CATEGORIES:
 		t.check(types.has(c), "type %s is in the pool" % c)
 	t.check(WishPool.all()[0] == WishPool.all()[0] and WishPool.find("sign") == WishPool.find("sign"), "the pool is built once: defs are identical")
@@ -283,7 +287,7 @@ static func _homes(t) -> void:
 		var tier := TierBook.tier_of(d.home)
 		t.check(tier == 1 or tier == 2, "%s's home %s is a board mission of tier 1 or 2 (tier %d)" % [d.id, d.home, tier])
 		counts[d.home] = int(counts.get(d.home, 0)) + 1
-	var want := {"warning": 3, "tax_collector": 6, "spoiled_harvest": 6, "lost_lamb": 6, "first_prayers": 5, "three_omens": 1, "feud": 2,
+	var want := {"warning": 6, "tax_collector": 6, "spoiled_harvest": 6, "lost_lamb": 6, "first_prayers": 5, "three_omens": 2, "feud": 3,
 		"mask": 2, "usurper": 1, "trial": 1}
 	t.check(counts == want, "home counts per spec §8 less the unproven (got %s)" % counts)
 
@@ -373,10 +377,10 @@ static func _eligible_and_pick(t) -> void:
 	full.append_array(WishPool.MISSION_CAP_WORDS)
 	var a := WishPool.ranked(7, 5, tags, powers, full, PackedStringArray())
 	var b := WishPool.ranked(7, 5, tags, powers, full, PackedStringArray())
-	t.check(_ids(a) == _ids(b) and a.size() == 33, "ranked() is equal for equal arguments and keeps all 33 with every cap at tier 5")
+	t.check(_ids(a) == _ids(b) and a.size() == 38, "ranked() is equal for equal arguments and keeps all 38 with every cap at tier 5")
 	t.check(_ids(a) != _ids(WishPool.ranked(8, 5, tags, powers, full, PackedStringArray())), "another seed ranks another way")
 	var low := WishPool.ranked(7, 1, tags, powers, full, PackedStringArray())
-	t.check(low.size() == 33 - 6, "tier 1 leaves the 6 wishes of min_tier 2-5 out (got %d)" % low.size())
+	t.check(low.size() == 38 - 8, "tier 1 leaves the 8 wishes of min_tier 2-5 out (got %d)" % low.size())
 	var home_less := WishPool.ranked(7, 5, tags, powers, WishPool.caps("warning", TierBook.board("warning"), City.current()), PackedStringArray())
 	for d in home_less:
 		t.check(not (d.id in ["poor_fortune", "rival_miller", "lamb_friend", "answer_my_prayer"]), "a Warning night never ranks %s" % d.id)
@@ -396,11 +400,11 @@ static func _eligible_and_pick(t) -> void:
 	# A test's own list replaces the pool for its mission id and `[]` is no override.
 	var stub := WishDef.make("stub", "stub", &"devotion", 5, SignWish)
 	WishPool.register_for_test("warning", [stub])
-	t.check(WishPool.for_mission("warning") == [stub] and WishPool.for_mission("feud").size() == 33, "register_for_test() sets one mission's list")
+	t.check(WishPool.for_mission("warning") == [stub] and WishPool.for_mission("feud").size() == 38, "register_for_test() sets one mission's list")
 	WishPool.register_for_test("warning", [])
-	t.check(WishPool.for_mission("warning").size() == 33 and WishPool.test_registered("warning"), "an empty list is no override")
+	t.check(WishPool.for_mission("warning").size() == 38 and WishPool.test_registered("warning"), "an empty list is no override")
 	WishPool.clear_test()
-	t.check(WishPool.for_mission("warning").size() == 33 and not WishPool.test_registered("warning"), "clear_test() puts the pool back")
+	t.check(WishPool.for_mission("warning").size() == 38 and not WishPool.test_registered("warning"), "clear_test() puts the pool back")
 
 
 ## The town caps the city claims are ones the live Town and Crowd give (spec §5.1), for both cities, built once each.

@@ -25,6 +25,9 @@ var how := ""
 ## Routes (Wish Rework spec §2): each a set of power keys one of which is enough to grant the wish; empty for a wish any route can
 ## reach (every wish today). WishBook.routable() skips a wish none of whose sets lie inside the night's loadout.
 var routes: Array[PackedStringArray] = []
+## The god types that proved the wish (Shared Wish Pool, ruling P7): a night whose MissionDef.god_type is one of them may hear it; an unknown
+## type ("": a test world, --god-draft) skips nothing, and an empty list is no filter. Set by WishPool from its PROVEN table.
+var gods := PackedStringArray()
 ## A keep wish (spec §6.2): never granted before the ascent; Descent.close() grants it then if Wish.held().
 var keep := false
 ## An at-win deed (spec §6.2): judged once, when the main objective is won.

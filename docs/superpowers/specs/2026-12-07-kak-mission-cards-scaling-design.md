@@ -1,6 +1,6 @@
 # KAK Mission Cards + Shared Scaling (Tiers 1-2) — Design
 
-Date: 2026-12-07. Base: feat/Develop-Main d677e84a. Status: draft for the user's approval.
+Date: 2026-12-07. Base: feat/Develop-Main d677e84a. Status: approved by the user 2026-12-07.
 
 Sources: the GDD (`vfxProve-warning/.superpowers/sdd/warning/gdd-mission-rework.md`): "Shared scaling after Awakening", each Tier 1 mission's "Tier I–V scaling" line, roadmap item "4 · P0 Scaling". The GPT addendum `KAK_Additional_Design_Recommendations_Illustrated.pdf` p.12, "Meaningful Mission Selection" (Discord #ideas "Additional Design Scope from GPT"). The user's brainstorm answers of 2026-12-07.
 
@@ -73,6 +73,12 @@ Success: a Tier 2 god sees two cards, one Tier 1 family and one Tier 2 mission. 
 - The goal line: `MissionInfo` purpose or `def.goal`.
 - Two "what this tier adds" lines from the family's tier profile (`card_lines`). At the family's own tier they are its base lines, e.g. "Three unprotected watchmen".
 - The pay line: "Believers ×1.5 · Divine Power ×1.5".
+- **A trait band** [user]: a reserved strip above the button for the night's Civilization Traits.
+  - It holds up to 2 chips (icon + name), as many as `TraitBook.COUNTS` allows.
+  - It is filled when the card's played tier ≥ `TraitBook.TIER` (3). Traits follow `Descent.tier`, i.e. the played tier, per ruling R4.
+  - Below Tier 3 the strip stays empty but keeps its height, so every card has the same layout and nothing shifts when traits arrive.
+  - The chips must show exactly the traits the night will draw. The builder makes the card's preview call `TraitBook.draw()` with the same seed, played tier, tags and town the night uses.
+  - The OPEN idea "Civilization Traits - Foresight Chamber Upgrade" may later gate this preview. If so, the band shows "?" chips until bought.
 - A DESCEND button.
 
 **Layout:** cards centred over the lower map, sized so 5 fit at the minimum supported resolution (memory kak-ui-resolution). The Hunt card is drawn in Lantern colours.
@@ -228,7 +234,8 @@ From memory kak-mission-design-lessons and kak-mission-playstyle-intent:
   - counts per tier, the floor math, Hunt override, town hosting;
   - no reroll: the same save gives the same cards;
   - a counted night redraws every card;
-  - unplayed missions are always shown before any repeat.
+  - unplayed missions are always shown before any repeat;
+  - a Tier 3 card's trait chips equal the traits its night draws; a Tier 1-2 card's band is empty.
 - The Faith row: cap, auto-raise, dial clamp, save round-trip.
 - The World Map fan: Enter, click, Esc, a single card, the Hunt card.
 - `def_for` at the played tier: pay follows.

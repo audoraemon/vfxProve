@@ -76,6 +76,7 @@ Success: a Tier 2 god sees two cards, one Tier 1 family and one Tier 2 mission. 
 - **A trait band** [user]: a reserved strip above the button for the night's Civilization Traits.
   - It holds up to 2 chips (icon + name), as many as `TraitBook.COUNTS` allows.
   - It is filled when the card's played tier ≥ `TraitBook.TIER` (3). Traits follow `Descent.tier`, i.e. the played tier, per ruling R4.
+  - **Plan finding:** god nights carry no traits today (`Mission._trait_defs` returns none when `god_night`). So in this milestone the band stays empty on every card. It fills by itself once traits reach god nights (a follow-up), through `MissionCards.trait_defs(card)`, which mirrors `Mission._trait_defs` and returns `[]` while god nights have none.
   - Below Tier 3 the strip stays empty but keeps its height, so every card has the same layout and nothing shifts when traits arrive.
   - The chips must show exactly the traits the night will draw. The builder makes the card's preview call `TraitBook.draw()` with the same seed, played tier, tags and town the night uses.
   - The OPEN idea "Civilization Traits - Foresight Chamber Upgrade" may later gate this preview. If so, the band shows "?" chips until bought.
@@ -219,7 +220,7 @@ From memory kak-mission-design-lessons and kak-mission-playstyle-intent:
 - Plus the Tier 1 god gate 6/6 per family.
 
 **Tier 2 versions:**
-- New scenarios `warning2`, `tax2`, `harvest2`, `lamb2`, `prayers2` in `routes/god_t2.gd` (`SCENARIOS`, `FILES`, `MISSION_IDS`). They are played at `at_tier=2` through:
+- New scenarios `warning_t2`, `tax_t2`, `harvest_t2`, `lamb_t2`, `prayers_t2` (no digits: `god_gate.sh` greps `"[a-z_]*"`) in `routes/god_t2.gd` (`SCENARIOS`, `FILES`, `MISSION_IDS`). They are played at `at_tier=2` through:
   - a new `SCENARIO_TIERS` map in `routes/god_t2.gd`;
   - a new launch flag `--at-tier=N` in `Mission`/behaviour_check, passing `at_tier` to `TierBook.board` (`mission.gd:1196`).
 - Policies go in `routes/god_t2/`.
@@ -235,7 +236,7 @@ From memory kak-mission-design-lessons and kak-mission-playstyle-intent:
   - no reroll: the same save gives the same cards;
   - a counted night redraws every card;
   - unplayed missions are always shown before any repeat;
-  - a Tier 3 card's trait chips equal the traits its night draws; a Tier 1-2 card's band is empty.
+  - a card's trait chips equal the traits its night draws (none on god nights today); a Tier 1-2 card's band is empty.
 - The Faith row: cap, auto-raise, dial clamp, save round-trip.
 - The World Map fan: Enter, click, Esc, a single card, the Hunt card.
 - `def_for` at the played tier: pay follows.

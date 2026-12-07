@@ -53,6 +53,9 @@ const REVEAL_SECONDS := 2.6
 ## Ink on parchment, the parchment card, the wax of the Descend seal, the wood outside the painting.
 const INK := Color(0.20, 0.11, 0.05)
 const CARD := Color(0.86, 0.70, 0.44)
+## Card outline widths in UI units (lit / unlit); named so the outline lint sees an explicit positive width.
+const CARD_LINE_LIT := 1.5
+const CARD_LINE := 1.0
 const WAX := Color(0.56, 0.11, 0.08)
 const WOOD := Color(0.145, 0.07, 0.094)
 const GOD_COL := {
@@ -1144,7 +1147,10 @@ func _draw_fan() -> void:
 		_top.draw_rect(r, ground if lit else ground.darkened(0.25))
 		var art := Rect2(r.position + Vector2(3.0, 3.0), Vector2(r.size.x - 6.0, ART_H))
 		_top.draw_texture_rect(MissionCardArt.texture(c.id), art, false, Color.WHITE if lit else Color(0.75, 0.75, 0.75))
-		_top.draw_rect(r, UiTheme.COL_GOLD if lit else Color(0.36, 0.22, 0.10), false, 1.5 if lit else 1.0)
+		if lit:
+			_top.draw_rect(r, UiTheme.COL_GOLD, false, CARD_LINE_LIT)
+		else:
+			_top.draw_rect(r, Color(0.36, 0.22, 0.10), false, CARD_LINE)
 		var x := r.position.x + 6.0
 		var room := r.size.x - 12.0
 		_body(r, tx, ink, accent, true)

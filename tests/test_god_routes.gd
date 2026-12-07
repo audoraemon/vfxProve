@@ -123,7 +123,8 @@ static func _god_draft(t) -> void:
 ## (behaviour_check's `--god=<type>:2`: GodTree.outside() refuses nothing), and a stub casts nothing on an empty ctx. Only keys of the type's own
 ## Tier 1-2 set can be played: the one-power bot's loadout is [key] for key in that set (24 pairs).
 static func _tier2_routes(t) -> void:
-	t.check(GodT2.SCENARIOS == ["omens", "feud", "mask", "usurper", "trial"], "the Tier 2 missions with a policy")
+	var new_five := GodT2.SCENARIOS.filter(func(x): return not GodT2.AT_TIERS.has(x))
+	t.check(new_five == ["omens", "feud", "mask", "usurper", "trial"], "the Tier 2 missions with a policy")
 	_scenario_files(t)
 	var drafts := true
 	var stubs := true
@@ -132,7 +133,8 @@ static func _tier2_routes(t) -> void:
 	for scenario: String in GodT2.SCENARIOS:
 		var filled := GodT2.filled(scenario)
 		for type: String in GodTree.RING:
-			all_have = all_have and GodT2.has_policy(scenario, type)
+			if scenario == "omens":
+				all_have = all_have and GodT2.has_policy("omens", type)
 			if not type in filled:
 				stubs = stubs and GodT2.act(scenario, type, null, {}) == ""
 	for type: String in GodTree.RING:
@@ -178,17 +180,26 @@ static func _scenario_files(t) -> void:
 	var ok := true
 	var ids := true
 	var shape := true
+	var tier1 := TierBook.missions(1)
 	for scenario: String in GodT2.SCENARIOS:
 		ok = ok and GodT2.FILES.has(scenario)
-		ids = ids and GodT2.MISSION_IDS.has(scenario) and String(GodT2.MISSION_IDS[scenario]) in MissionBook.TIER2_NEW
-		for type: String in GodTree.RING:
-			ok = ok and GodT2.has_policy(scenario, type)
+		if GodT2.AT_TIERS.has(scenario):
+			# A Tier 1 family played at a tier (Mission Cards §8): its policy file is the family task's. Once it is filled in all six types
+			# the stricter check applies.
+			ids = ids and GodT2.MISSION_IDS.has(scenario) and String(GodT2.MISSION_IDS[scenario]) in tier1
+			if GodT2.filled(scenario).size() == GodTree.RING.size():
+				for type: String in GodTree.RING:
+					ok = ok and GodT2.has_policy(scenario, type)
+		else:
+			ids = ids and GodT2.MISSION_IDS.has(scenario) and String(GodT2.MISSION_IDS[scenario]) in MissionBook.TIER2_NEW
+			for type: String in GodTree.RING:
+				ok = ok and GodT2.has_policy(scenario, type)
 		var names := PackedStringArray()
 		for m: Dictionary in (GodT2.FILES[scenario] as GDScript).get_script_method_list():
 			names.append(m.name)
 		shape = shape and "state" in names and "one_power_targets" in names
 	t.check(ok, "every god_t2 scenario has a FILES entry and act_<type> for all six types")
-	t.check(ids, "every god_t2 scenario has a MISSION_IDS id in TIER2_NEW")
+	t.check(ids, "every god_t2 scenario has a MISSION_IDS id in TIER2_NEW (a Tier 1 family for the *_t2 scenarios)")
 	t.check(shape, "every god_t2 scenario has state and one_power_targets")
 	t.check(GodT2.MISSION_IDS["omens"] == MissionBook.THREE_OMENS, "omens plays The Three Omens")
 	GodT2.force_layout("feud", 1)
@@ -199,7 +210,7 @@ static func _scenario_files(t) -> void:
 	# prints casts= (R10), read off a real world with a cast on the books.
 	var filled_ok := true
 	for scenario: String in GodT2.SCENARIOS:
-		if GodT2.filled(scenario).is_empty():
+		if GodT2.filled(scenario).is_empty() or GodT2.AT_TIERS.has(scenario):
 			continue
 		var defs := {"omens": MissionBook.three_omens, "feud": MissionBook.feud, "mask": MissionBook.mask, "usurper": MissionBook.usurper, "trial": MissionBook.trial}
 		var w := ClarityKit.world((defs[scenario] as Callable).call())

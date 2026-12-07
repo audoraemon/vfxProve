@@ -144,16 +144,16 @@ static func _pairs(t) -> void:
 	for n in 120:
 		var seed_n := Descent.seed_for(n + 1, "lost_lamb")
 		for type: String in GodTree.RING:
-			var two := Wishes.pick_family("lost_lamb", seed_n, by[type])
+			var two := Wishes.pick_for("lost_lamb", seed_n, by[type], type)  # the whole pool and the night's type (P7): the family alone has one wish for Decree
 			always_two = always_two and two.size() == 2
 			if two.size() == 2 and not MissionWishes.compatible(two[0], two[1]):
 				bad += 1
 			for d in two:
-				if not WishBook.routable(d, by[type]):
+				if not Wishes.heard_by(d, type):
 					bad += 1
 				if (type == "ruin" and d.id == "lamb_merciful") or (type == "death" and d.id == "lamb_merciful"):  # Death proved Silent (608f08b9)
 					bad += 1
-	t.check(always_two and bad == 0, "every pick for every starter loadout is two compatible, routable wishes (bad %d)" % bad)
+	t.check(always_two and bad == 0, "every pick for every god type is two compatible wishes it proved (bad %d)" % bad)
 	var ids := []
 	for n in 60:
 		for d in Wishes.pick_family("lost_lamb", n, PackedStringArray()):

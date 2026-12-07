@@ -73,13 +73,20 @@ static func _wish(s: Dictionary, id: String, seed_n := 3) -> Wish:
 	return w if w.choose(s.crowd, s.town, _rng(seed_n), []) else null
 
 
+## Whether a night of god type `type` may hear `d` (ruling P7): the draw's own eligibility, at Tier 5 with every cap and no tag, so only the type decides.
+static func heard_by(d: WishDef, type: String) -> bool:
+	var caps := PackedStringArray(WishPool.TOWN_CAPS)
+	caps.append_array(WishPool.MISSION_CAP_WORDS)
+	return WishPool.eligible(d, 5, PackedStringArray(), PackedStringArray(), caps, PackedStringArray(), type)
+
+
 ## The wishes a Tier 1 night of `mission_id` is picked, defs only (Shared Wish Pool SP-3: the old MissionWishes.pick()): the pool ranked from `seed`
 ## with the board def's tags and the active city's caps, the first two compatible ones. A test that registered a list for `mission_id`
 ## (WishPool.register_for_test()) draws from that list alone.
-static func pick_for(mission_id: String, seed: int, powers := PackedStringArray()) -> Array[WishDef]:
+static func pick_for(mission_id: String, seed: int, powers := PackedStringArray(), god := "") -> Array[WishDef]:
 	var def := TierBook.board(mission_id)
 	var caps := _caps_of(mission_id, def)
-	return WishPool.pick(WishPool.ranked(seed, 1, def.mission_tags if def != null else PackedStringArray(), powers, caps, PackedStringArray(), mission_id),
+	return WishPool.pick(WishPool.ranked(seed, 1, def.mission_tags if def != null else PackedStringArray(), powers, caps, PackedStringArray(), mission_id, god),
 			TierBook.wishes(1))
 
 
@@ -95,9 +102,9 @@ static func _caps_of(mission_id: String, def: MissionDef) -> PackedStringArray:
 
 
 ## `pick_for()` from the family's own candidates alone (the old MissionWishes.pick(): the Tier 1 family suites keep testing that family's five or four).
-static func pick_family(mission_id: String, seed: int, powers := PackedStringArray()) -> Array[WishDef]:
+static func pick_family(mission_id: String, seed: int, powers := PackedStringArray(), god := "") -> Array[WishDef]:
 	WishPool.register_for_test(mission_id, MissionWishes.built(mission_id))
-	var out := pick_for(mission_id, seed, powers)
+	var out := pick_for(mission_id, seed, powers, god)
 	WishPool.clear_test()
 	return out
 

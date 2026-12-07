@@ -289,6 +289,7 @@ static func _has_clergy(city: CityDef) -> bool:
 ## every cap it requires, it is not in `skip` (the shadows of the trait's first picks), and it is no trait's wish.
 static func eligible(d: WishDef, tier: int, tags: PackedStringArray, powers: PackedStringArray, caps: PackedStringArray,
 		skip: PackedStringArray, god := "") -> bool:
+	_build()  # a def reached through MissionWishes.built() before the pool was made still gets its gods
 	if d.trait_id != "" or d.min_tier > tier or skip.has(d.id) or WishBook.clashes(d, tags) or not WishBook.routable(d, powers):
 		return false
 	if god != "" and not d.gods.is_empty() and not d.gods.has(god):

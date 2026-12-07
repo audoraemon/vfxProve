@@ -168,25 +168,23 @@ static func _routes_filter(t) -> void:
 	MissionWishes.clear_test()
 
 
-## WR-11: with each of the six starter loadouts (GodTree.keys_for(type, 1)), every Tier 1 family's real pool gives exactly two compatible
-## wishes on nights 1-50 (the routes filter never leaves a night short of a pair).
+## WR-11 / P7: with each of the six god types (and its Tier 1 starters), every Tier 1 family's night draws exactly two compatible wishes on nights 1-50
+## from the whole shared pool (the old family-only pool is short for Ruin at the Tribute and Decree at the Lamb: only some types proved each family's own).
 static func _starters_hear_two(t) -> void:
 	MissionWishes.clear_test()
 	for fam: String in MissionWishes.FAMILIES:
-		WishPool.register_for_test(fam, MissionWishes.built(fam))  # the family's own candidates alone, as before the shared pool
 		for type: String in ["ruin", "death", "veil", "passage", "decree", "dominion"]:
 			var keys := GodTree.keys_for(type, 1)
 			var short := 0
 			var clash := 0
 			for n in range(1, 51):
-				var p := Wishes.pick_for(fam, Descent.seed_for(n, fam), keys)
+				var p := Wishes.pick_for(fam, Descent.seed_for(n, fam), keys, type)
 				if p.size() != 2:
 					short += 1
 				elif not MissionWishes.compatible(p[0], p[1]):
 					clash += 1
 			t.check(not keys.is_empty() and short == 0 and clash == 0,
 				"%s with %s's starters (%s): two compatible wishes on nights 1-50 (short %d, clash %d)" % [fam, type, ",".join(keys), short, clash])
-	MissionWishes.clear_test()
 
 
 ## C17 M1: the board card knows every power the mission allows, the night only the loadout; with the pool shuffled whole before the filter, whenever
@@ -201,11 +199,11 @@ static func _card_matches_night(t) -> void:
 			var keys := GodTree.keys_for(type, 1)
 			for n in range(1, 51):
 				var seed := Descent.seed_for(n, fam)
-				var card := Wishes.pick_for(fam, seed, PowerBook.keys())
-				var night := _ids(Wishes.pick_for(fam, seed, keys))
+				var card := Wishes.pick_for(fam, seed, PowerBook.keys(), type)  # the card is given Game.god.type (P7)
+				var night := _ids(Wishes.pick_for(fam, seed, keys, type))
 				var reach := true
 				for d in card:
-					reach = reach and WishBook.routable(d, keys)
+					reach = reach and Wishes.heard_by(d, type)
 				if reach:  # the loadout reaches the card's wishes: the night hears them too
 					checked += 1
 					if _ids(card) != night:

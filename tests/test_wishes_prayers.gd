@@ -127,13 +127,14 @@ static func _pool(t) -> void:
 		bad_how += 0 if d.how != "" and d.mission_id == "first_prayers" and d.reward in [10, 15] else 1
 	t.check(titles == ["Answer My Prayer", "The Hidden Faith", "Divine Proof", "Shared Devotion", "The Abandoned Soul"] and bad_how == 0,
 		"titles, how-lines and rewards are set (%s)" % [titles])
-	t.check(_def("divine_proof").routes.size() > 0 and not WishBook.routable(_def("divine_proof"), PackedStringArray(GodTree.keys_for("dominion", 1))),
-		"Divine Proof is never drawn on Dominion's starters (no wonder)")
-	var gods := []
+	var divine := []
 	for type: String in GodTree.RING:
-		if WishBook.routable(_def("shared_devotion"), PackedStringArray(GodTree.keys_for(type, 1))):
-			gods.append(type)
-	t.check(gods == ["ruin", "passage", "dominion"], "Shared Devotion is drawable for the gods that proved it (%s)" % [gods])
+		if Wishes.heard_by(_def("divine_proof"), type):
+			divine.append(type)
+	t.check(divine == ["ruin", "veil", "decree", "death"] and not Wishes.heard_by(_def("divine_proof"), "dominion"),
+		"Divine Proof is never drawn for Dominion (no wonder) or Passage (%s)" % [divine])
+	t.check(WishPool.UNPROVEN.has("shared_devotion") and WishPool.find("shared_devotion").gods.is_empty(),
+		"Shared Devotion has no proving type: it is out of the pool (UNPROVEN)")
 	var others := true
 	for id in ["answer_my_prayer", "hidden_faith", "abandoned_soul"]:
 		others = others and _def(id).routes.is_empty()

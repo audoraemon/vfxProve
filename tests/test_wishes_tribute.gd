@@ -219,30 +219,23 @@ static func _pick(t) -> void:
 	for type: String in by_type:
 		var powers := PackedStringArray(by_type[type])
 		for n in 80:
-			var two := Wishes.pick_family("tax_collector", n * 7919 + 5, powers)
+			var two := Wishes.pick_for("tax_collector", n * 7919 + 5, powers, type)  # the whole shared pool, the night's god type (P7): the family's own five give Ruin only one pair-less set
 			if two.size() < 2:
 				short += 1
 			elif not MissionWishes.compatible(two[0], two[1]):
 				bad += 1
 			for d in two:
-				if not WishBook.routable(d, powers):
+				if not Wishes.heard_by(d, type):
 					bad += 1
-	t.check(short == 0 and bad == 0, "every starter loadout hears two compatible wishes it can reach, over 80 seeds each (short %d, bad %d)" % [short, bad])
-	# the routes the proof found
-	var claims := {"poor_fortune": 6, "merchant_plea": 6, "broken_authority": 6}
-	for id: String in claims:
-		var n := 0
+	t.check(short == 0 and bad == 0, "every god type hears two compatible wishes it proved, over 80 seeds each (short %d, bad %d)" % [short, bad])
+	# the types the proof found (docs/KAK_Wish_Rework_Rulings.md, P7: >= 80% pooled): drawable exactly for these
+	var proven := {"poor_fortune": ["veil", "ruin", "death", "passage", "decree", "dominion"],
+		"merchant_plea": ["veil", "death", "passage", "decree", "dominion"],
+		"broken_authority": ["veil", "death", "passage", "decree", "dominion"],
+		"corrupt_collector": ["veil", "passage", "dominion"], "bloodless_rebellion": ["ruin", "passage", "dominion"]}
+	for id: String in proven:
 		for type: String in by_type:
-			n += 1 if WishBook.routable(_def(id), PackedStringArray(by_type[type])) else 0
-		t.check(n == claims[id], "%s is drawable on %d of the six starter pairs" % [id, claims[id]])
-	for type: String in ["ruin", "death", "decree"]:
-		t.check(not WishBook.routable(_def("corrupt_collector"), PackedStringArray(by_type[type])), "The Corrupt Collector is never drawn for %s (no alive removal)" % type)
-	for type: String in ["veil", "passage", "dominion"]:
-		t.check(WishBook.routable(_def("corrupt_collector"), PackedStringArray(by_type[type])), "The Corrupt Collector is drawable for %s" % type)
-	for type: String in ["death", "decree"]:
-		t.check(not WishBook.routable(_def("bloodless_rebellion"), PackedStringArray(by_type[type])), "Bloodless Rebellion is never drawn for %s (no proven kill-free route)" % type)
-	for type: String in ["veil", "ruin", "passage", "dominion"]:
-		t.check(WishBook.routable(_def("bloodless_rebellion"), PackedStringArray(by_type[type])), "Bloodless Rebellion is drawable for %s" % type)
+			t.check(Wishes.heard_by(_def(id), type) == (type in proven[id]), "%s is %s for %s" % [id, "drawable" if type in proven[id] else "never drawn", type])
 
 
 ## bind() picks the same target for the same seed.

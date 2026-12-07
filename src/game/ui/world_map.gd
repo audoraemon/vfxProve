@@ -18,6 +18,12 @@ const TITLE := "THE KNOWN WORLD"
 const PLATE := Rect2(229.0, 268.0, 214.0, 64.0)
 const BACK := Rect2(18.0, 339.0, 46.0, 15.0)
 const HINT_Y := 357.0
+## The fan's cards: width, height, gap, side margin and top (frame units): five fit the 640-wide page.
+const CARD_W := 112.0
+const CARD_H := 132.0
+const CARD_GAP := 6.0
+const CARD_MARGIN := 12.0
+const CARD_Y := 100.0
 const LINE_Y := 262.0
 ## The match cut with the Chamber's World Table (GodChamber.end_frame("descend")): the table's little map as the room shows it at rest
 ## (room units), and how long the map page takes to rise out of it and to sink back into it.
@@ -78,6 +84,12 @@ var _t := 0.0
 ## Seconds left of the scene that plays when a town has just opened (input waits), and of the Descend seal's press.
 var _scene := 0.0
 var _press := 0.0
+## The card fan (Mission Cards §3): the night's cards in the chosen town while Descend's fan is open, the one the keys or the mouse
+## rest on, and the card picked (null until a pick; Game reads its id and tier).
+var cards: Array[MissionCard] = []
+var fan_open := false
+var focus := 0
+var picked: MissionCard = null
 var _drawn_memo := {}
 var _night_memo := {}
 var _descend_memo := -1
@@ -351,8 +363,57 @@ func press_descend() -> void:
 		line = NO_NIGHT
 		_redraw()
 		return
+	if fan_open:
+		pick_card(focus)
+		return
+	open_fan()
+
+
+## Descend opens the fan: the cards of the night in the chosen town, resting on the god-tier card (the last).
+func open_fan() -> void:
+	picked = null
+	cards = MissionCards.cards(_slot, selected)
+	if cards.is_empty():
+		UiSound.play(&"ui_buzz")
+		line = NO_NIGHT
+		_redraw()
+		return
+	fan_open = true
+	focus = cards.size() - 1
 	UiSound.play(&"ui_click")
+	_redraw()
+
+
+## Folds the fan away without a pick.
+func close_fan() -> void:
+	fan_open = false
+	_redraw()
+
+
+## Takes card `i`: the fan closes and the map says "descend" (`picked` is the night).
+func pick_card(i: int) -> void:
+	if i < 0 or i >= cards.size():
+		return
+	picked = cards[i]
+	fan_open = false
+	UiSound.play(&"ui_click")
+	_redraw()
 	action.emit("descend")
+
+
+## Where card `i` of `n` lies on the page: up to five fit side by side, centred.
+static func card_rect(i: int, n: int) -> Rect2:
+	var w := minf(CARD_W, (640.0 - 2.0 * CARD_MARGIN - CARD_GAP * float(n - 1)) / float(maxi(n, 1)))
+	var total := w * float(n) + CARD_GAP * float(n - 1)
+	return Rect2(roundf(320.0 - total * 0.5) + float(i) * (w + CARD_GAP), CARD_Y, w, CARD_H)
+
+
+## The card under a frame point, or -1.
+func card_at(point: Vector2) -> int:
+	for i in cards.size():
+		if card_rect(i, cards.size()).has_point(point):
+			return i
+	return -1
 
 
 ## The Back tab, on the frame's bottom left.
@@ -394,10 +455,11 @@ func night_lines(id: String) -> PackedStringArray:
 	var drawn := drawn_in(id)
 	if drawn == "":
 		out.append("The Hunt is abroad" if not GodNight.hunt_for(_slot).is_empty() else NO_NIGHT)
-	else:
+	elif GodNight.is_hunt(drawn):
 		var def := GodNight.def_for(_slot, drawn, id)
-		var title := def.name if def != null and def.name != "" else drawn.capitalize()
-		out.append(("The Hunt: %s" if GodNight.is_hunt(drawn) else "Tonight: %s") % title)
+		out.append("The Hunt: %s" % (def.name if def != null and def.name != "" else drawn.capitalize()))
+	else:
+		out.append("Tonight: choose one of %d" % MissionCards.cards(_slot, id).size())
 	out.append(("Conquered: +%d Faith" if Conquest.conquered(_slot, id) else "When conquered: +%d Faith") % Conquest.CONQUER_FAITH)
 	_night_memo[id] = out
 	return out
@@ -410,6 +472,13 @@ func hunt_due(id: String) -> bool:
 
 ## The mouse at a frame point: which spot (its picture or its ribbon) and which button lie under it.
 func hover(point: Vector2) -> void:
+	if fan_open:
+		var over := card_at(point)
+		if over >= 0 and over != focus:
+			focus = over
+			UiSound.play(&"ui_hover")
+			_redraw()
+		return
 	var spot := WorldLayout.at(point)
 	if spot == "":
 		for id in WorldLayout.ids():
@@ -429,6 +498,13 @@ func hover(point: Vector2) -> void:
 ## A left click at a frame point.
 func click(point: Vector2) -> void:
 	if busy():
+		return
+	if fan_open:
+		var hit := card_at(point)
+		if hit >= 0:
+			pick_card(hit)
+		else:
+			close_fan()
 		return
 	if back_rect().has_point(point):
 		UiSound.play(&"ui_click")
@@ -458,6 +534,17 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
 	if busy():
+		return
+	if fan_open:
+		match event.physical_keycode:
+			KEY_LEFT:
+				focus = maxi(focus - 1, 0)
+				_redraw()
+			KEY_RIGHT:
+				focus = mini(focus + 1, cards.size() - 1)
+				_redraw()
+			KEY_ENTER, KEY_KP_ENTER: pick_card(focus)
+			KEY_ESCAPE: close_fan()
 		return
 	match event.physical_keycode:
 		KEY_LEFT: move(Vector2.LEFT)
@@ -984,11 +1071,33 @@ func _draw_top() -> void:
 	if int(_visits.get(_slot.index, 0)) <= HINT_VISITS:
 		var hint_x := roundf(320.0 - UiTheme.width(HINT, UiTheme.SIZE_SMALL) * 0.5)
 		UiTheme.text(_top, Vector2(hint_x, HINT_Y), HINT, UiTheme.SIZE_SMALL, Color(UiTheme.COL_DIM.r, UiTheme.COL_DIM.g, UiTheme.COL_DIM.b, 0.8))
+	if fan_open:
+		_draw_fan()
 	if line != "":
 		var w := UiTheme.width(line, UiTheme.SIZE_SMALL) + 12.0
 		var pill := Rect2(roundf(PLATE.get_center().x - w * 0.5), LINE_Y - 12.0, w, 16.0)
 		_top.draw_rect(pill, Color(0.10, 0.04, 0.03, 0.90))
 		UiTheme.text(_top, Vector2(pill.position.x + 6.0, LINE_Y), line, UiTheme.SIZE_SMALL, UiTheme.COL_BAD_TEXT)
+
+
+## The card fan over the lower map: a dim sheet, then each card's tier badge, the mission's name and its DESCEND (full content: Task 7).
+func _draw_fan() -> void:
+	_top.draw_rect(Rect2(0.0, 0.0, 640.0, 360.0), Color(0.04, 0.02, 0.02, 0.62))
+	for i in cards.size():
+		var c := cards[i]
+		var r := card_rect(i, cards.size())
+		var lit := i == focus
+		_top.draw_rect(r, CARD if lit else CARD.darkened(0.25))
+		_top.draw_rect(r, UiTheme.COL_GOLD if lit else Color(0.36, 0.22, 0.10), false, 1.5 if lit else 1.0)
+		var badge := "TIER %s" % _roman(c.tier)
+		_ink(Vector2(r.position.x + 6.0, r.position.y + 14.0), badge, UiTheme.SIZE_SMALL, WAX)
+		var def := GodNight.def_for(_slot, c.id, selected, c.tier)
+		var title := def.name if def != null and def.name != "" else c.id.capitalize()
+		_ink(Vector2(r.position.x + 6.0, r.position.y + 34.0), _clip(title, r.size.x - 12.0), UiTheme.SIZE_SMALL, INK, bold())
+		var seal := Rect2(r.position.x + 8.0, r.end.y - 22.0, r.size.x - 16.0, 14.0)
+		_top.draw_rect(seal, WAX if lit else Color(0.42, 0.33, 0.24))
+		var label := "DESCEND"
+		UiTheme.text(_top, Vector2(roundf(seal.get_center().x - UiTheme.width(label, UiTheme.SIZE_SMALL) * 0.5), seal.position.y + 10.5), label, UiTheme.SIZE_SMALL, UiTheme.COL_TEXT)
 
 
 ## A spot's writing: its name on a ribbon wide enough for it (a sealed spot keeps its painted ribbon, blank), the people's bar under

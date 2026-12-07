@@ -11,6 +11,7 @@ static func run(t) -> void:
 	_starts_on_last(t)
 	_locked_last_town(t)
 	_enter_descends(t)
+	_cards_fan(t)
 	_esc_backs(t)
 	_arrows(t)
 	_blocked(t)
@@ -121,7 +122,8 @@ static func _locked_last_town(t) -> void:
 	var got: Array = made[1]
 	t.check(map.selected == "aldermere", "a last town that is not open falls back to Aldermere (%s)" % map.selected)
 	map._unhandled_input(_key(KEY_ENTER))
-	t.check(got == ["descend"] and map.selected == "aldermere", "Enter descends into Aldermere (%s)" % [got])
+	map._unhandled_input(_key(KEY_ENTER))
+	t.check(got == ["descend"] and map.selected == "aldermere", "Enter, then Enter on the card, descends into Aldermere (%s)" % [got])
 	map.free()
 
 
@@ -130,17 +132,74 @@ static func _enter_descends(t) -> void:
 	var map: WorldMap = made[0]
 	var got: Array = made[1]
 	map._unhandled_input(_key(KEY_ENTER))
-	t.check(got == ["descend"], "Enter emits descend once (%s)" % [got])
+	map._unhandled_input(_key(KEY_ENTER))
+	t.check(got == ["descend"], "Enter opens the fan, Enter picks: descend once (%s)" % [got])
 	got.clear()
 	map._unhandled_input(_key(KEY_KP_ENTER))
-	t.check(got == ["descend"], "KP Enter emits descend once (%s)" % [got])
+	map._unhandled_input(_key(KEY_KP_ENTER))
+	t.check(got == ["descend"], "KP Enter does the same (%s)" % [got])
 	got.clear()
 	map._on_gui_input(_click(WorldLayout.spot("aldermere").place))
-	t.check(got == ["descend"], "a click on the selected spot descends (%s)" % [got])
+	map._on_gui_input(_click(WorldMap.card_rect(0, 1).get_center()))
+	t.check(got == ["descend"], "a click on the selected spot opens the fan, a click on the card descends (%s)" % [got])
 	got.clear()
 	map._on_gui_input(_click(map.descend_rect().get_center()))
-	t.check(got == ["descend"], "a click on the Descend button descends (%s)" % [got])
+	t.check(map.fan_open and got.is_empty(), "the Descend button opens the fan (%s)" % [got])
+	map._on_gui_input(_click(WorldMap.card_rect(0, 1).get_center()))
+	t.check(got == ["descend"], "and the card picks (%s)" % [got])
 	map.free()
+
+
+## Mission Cards §3: Descend opens the fan and emits nothing; a pick emits once; Esc folds the fan; a tier-1 god has one card; a due Hunt
+## has only the Hunt card, again after Esc; the plate says how many cards.
+static func _cards_fan(t) -> void:
+	var made := _make(_slot())
+	var map: WorldMap = made[0]
+	var got: Array = made[1]
+	map._unhandled_input(_key(KEY_ENTER))
+	t.check(map.fan_open and got.is_empty(), "_descend_opens_fan: Enter opens the fan, no descend yet (%s)" % [got])
+	t.check(map.cards.size() == 1 and map.focus == 0, "_single_card_tier1: a tier-1 god's fan has one card (%d)" % map.cards.size())
+	map._unhandled_input(_key(KEY_ESCAPE))
+	t.check(not map.fan_open and got.is_empty(), "_esc_folds_fan: Esc folds the fan and does not go back (%s)" % [got])
+	map._unhandled_input(_key(KEY_ENTER))
+	map._unhandled_input(_key(KEY_ENTER))
+	t.check(got == ["descend"] and map.picked != null and map.picked.id == map.cards[0].id and not map.fan_open, "_single_card_tier1: Enter picks it (%s)" % [got])
+	map.free()
+	var god2 := _slot()
+	god2.tier = 2
+	var made2 := _make(god2)
+	var m2: WorldMap = made2[0]
+	var got2: Array = made2[1]
+	t.check(m2.night_lines("aldermere")[0] == "Tonight: choose one of 2", "_night_lines_choose: a tier-2 god's card says so (%s)" % [m2.night_lines("aldermere")])
+	m2.open_fan()
+	t.check(m2.cards.size() == 2 and m2.focus == 1, "a tier-2 god's fan rests on the god-tier card (%d, %d)" % [m2.cards.size(), m2.focus])
+	m2._unhandled_input(_key(KEY_LEFT))
+	t.check(m2.focus == 0 and m2.selected == "aldermere", "arrows move the card focus, not the town (%d)" % m2.focus)
+	m2._unhandled_input(_key(KEY_RIGHT))
+	m2._unhandled_input(_key(KEY_RIGHT))
+	t.check(m2.focus == 1, "the focus stops at the last card (%d)" % m2.focus)
+	m2.pick_card(0)
+	t.check(got2 == ["descend"] and m2.picked.id == m2.cards[0].id, "_pick_emits: pick_card(0) emits one descend for card 0 (%s)" % [got2])
+	m2.free()
+	var god5 := _slot()
+	god5.tier = 5
+	var m5: WorldMap = _make(god5)[0]
+	m5.open_fan()
+	var fits := true
+	for i in m5.cards.size():
+		fits = fits and Rect2(0.0, 0.0, 640.0, 360.0).encloses(WorldMap.card_rect(i, m5.cards.size()))
+	t.check(m5.cards.size() == 5 and fits, "five cards fit the page (%d)" % m5.cards.size())
+	m5.free()
+	var hunted := _slot()
+	hunted.notice = 100
+	var mh: WorldMap = _make(hunted)[0]
+	mh.press_descend()
+	var hunt_id := mh.cards[0].id if not mh.cards.is_empty() else ""
+	t.check(mh.cards.size() == 1 and mh.cards[0].hunt, "_hunt_card: a due Hunt is the one card")
+	mh._unhandled_input(_key(KEY_ESCAPE))
+	mh.press_descend()
+	t.check(mh.fan_open and mh.cards.size() == 1 and mh.cards[0].hunt and mh.cards[0].id == hunt_id, "_hunt_card: Esc then Descend again is still exactly the Hunt card")
+	mh.free()
 
 
 static func _esc_backs(t) -> void:
@@ -211,7 +270,8 @@ static func _dim_town(t) -> void:
 	t.check(map.spot_state("capital") == "open", "the open Capital hosts a tier 1 night: open (%s)" % map.spot_state("capital"))
 	map.select("capital")
 	map._unhandled_input(_key(KEY_ENTER))
-	t.check(got == ["descend"], "Enter on the open Capital emits descend (%s)" % [got])
+	map._unhandled_input(_key(KEY_ENTER))
+	t.check(got == ["descend"], "Enter, Enter on the open Capital emits descend (%s)" % [got])
 	map.free()
 	var god := _dim_god()
 	t.check(GodNight.draw(god, "capital") == "" and GodNight.draw(god, "aldermere") != "", "setup: a Hunt is due; the Capital draws nothing, Aldermere still does (%s, %s)" % [GodNight.draw(god, "capital"), GodNight.draw(god, "aldermere")])
@@ -291,6 +351,7 @@ static func _window_sizes(t) -> void:
 		blocker.gui_input.emit(_click(map._ui.position + map.back_rect().get_center() * f))
 		t.check((made[1] as Array) == ["back"], "%s: a click on Back through the blocker emits back (%s)" % [area, made[1]])
 		map._on_gui_input(_click(WorldLayout.spot("capital").place))
+		map.close_fan()  # a click on the chosen town opened the fan
 		map._on_gui_input(_click(WorldLayout.spot("aldermere").place))
 		t.check(map.selected == "aldermere", "%s: a click on Aldermere selects it (%s)" % [area, map.selected])
 		map.free()
@@ -364,7 +425,7 @@ static func _painted_map(t) -> void:
 	t.check(page2.encloses(m2.descend_rect()) and WorldMap.PLATE.encloses(m2.descend_rect()), "the Descend seal is on the card")
 	# The third round: what waits in a town, the mouse, the opening scene.
 	var night := m2.night_lines("aldermere")
-	t.check(night.size() == 2 and night[0].begins_with("Tonight: ") and night[0].length() > 9 and night[1] == "When conquered: +%d Faith" % Conquest.CONQUER_FAITH,
+	t.check(night.size() == 2 and night[0] == "Tonight: choose one of 1" and night[1] == "When conquered: +%d Faith" % Conquest.CONQUER_FAITH,
 		"the card says the night drawn in Aldermere and what the town is worth (%s)" % [night])
 	t.check(m2.night_lines("vael").is_empty() and not m2.hunt_due("aldermere"), "a sealed spot has no night; no Hunt is due for a fresh god")
 	m2.hover(WorldLayout.spot("thornwick").place)

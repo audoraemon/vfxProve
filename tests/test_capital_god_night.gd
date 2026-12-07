@@ -335,23 +335,27 @@ static func _world_action(t) -> void:
 	var map := WorldMap.new()
 	t.root.add_child(map)
 	map.setup(god)
+	map.action.connect(game._on_world_action.bind(map))
 	# The Capital.
 	map.selected = "capital"
-	game._on_world_action("descend", map)
+	map.press_descend()
+	map.pick_card(map.cards.size() - 1)
 	t.check(god.last_town == "capital" and game.night_town == "capital" and game.mission_id == GodNight.draw(god, "capital") and game.mission_id != "",
 		"Descend in the Capital sets the town and its night (%s, %s, %s)" % [god.last_town, game.night_town, game.mission_id])
-	t.check(game.screen == Game.Screen.PREPARE, "and opens Prepare")
+	t.check(game.screen == Game.Screen.PREPARE and game.mission_id == map.picked.id and game.night_tier == map.picked.tier, "and opens Prepare at the picked card's tier (%d)" % game.night_tier)
 	# Aldermere.
 	map.selected = "aldermere"
-	game._on_world_action("descend", map)
+	map.press_descend()
+	map.pick_card(map.cards.size() - 1)
 	t.check(god.last_town == "aldermere" and game.night_town == "aldermere" and game.mission_id == GodNight.draw(god, "aldermere"),
 		"Descend in Aldermere sets its town and night (%s, %s, %s)" % [god.last_town, game.night_town, game.mission_id])
 	# A refusal with a due Hunt in the Capital.
 	god.notice = 100
 	map.selected = "capital"
 	var keep_id := game.mission_id
-	game._on_world_action("descend", map)
-	t.check(god.last_town == "aldermere" and game.night_town == "aldermere" and game.mission_id == keep_id,
+	map._drawn_memo.clear()
+	map.press_descend()  # refused: the Capital hosts no card while the Hunt is due, so no fan opens
+	t.check(god.last_town == "aldermere" and game.night_town == "aldermere" and game.mission_id == keep_id and not map.fan_open,
 		"a Hunt due: the Capital is refused and nothing moves (%s, %s, %s)" % [god.last_town, game.night_town, game.mission_id])
 	map.free()
 	game.free()

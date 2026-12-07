@@ -319,6 +319,8 @@ var _page_station := ""
 var _page_back_through := ""
 ## The town the next night is played in (the World Map's choice; Aldermere for a rite or the Hunt).
 var night_town := "aldermere"
+## The tier the next night is played at: the picked card's (Mission Cards §3); 0 for the mission's own tier (a rite, a fixture).
+var night_tier := 0
 ## Remembrance (Skill Tree wheel, Task 5): the power key being remembered ("" outside it), its level, whether the memory is at night, and
 ## the tree's state (centred Authority, selection) to give back when Leave returns to it. Never saved.
 var _remembering := ""
@@ -967,7 +969,7 @@ func go_to(to: int) -> void:
 				# Endless Night's night (god P1, spec §9.1): the drawn mission as this god plays it, drafting from what it has learned.
 				prep.god = god
 				prep.look = GodNight.look_for(god, mission_id)
-				prep.setup(GodNight.def_for(god, mission_id, night_town), loadout, save.difficulty)
+				prep.setup(GodNight.def_for(god, mission_id, night_town, night_tier), loadout, save.difficulty)
 			elif _in_campaign and save.campaign != null:
 				prep.setup(save.campaign.mission(mission_id), loadout, save.difficulty)
 			else:
@@ -1313,7 +1315,7 @@ func descend_info() -> Dictionary:
 	else:
 		var def: MissionDef
 		if _in_endless and god != null:
-			def = GodNight.def_for(god, mission_id, night_town)
+			def = GodNight.def_for(god, mission_id, night_town, night_tier)
 			look = GodNight.look_for(god, mission_id)
 			god_name = god.name
 		elif _in_campaign and save.campaign != null:
@@ -1422,7 +1424,7 @@ func _build_mission() -> Mission:
 	if _in_endless and god != null:
 		# Endless Night's night (god P1, spec §9.1): the god's version of the drawn mission, its learned levels, wishes seeded by the
 		# god and its night (the same after a quit and a return), no restart, and the clock's start is written to the god's file (P9).
-		mission.night_def = func() -> MissionDef: return GodNight.def_for(god, mission_id, night_town)
+		mission.night_def = func() -> MissionDef: return GodNight.def_for(god, mission_id, night_town, night_tier)
 		mission.levels = god.learned.duplicate()
 		mission.wish_seed = GodNight.wish_seed(god, mission_id)
 		mission.look_override = GodNight.look_for(god, mission_id)  # the night's roll: DAY or NIGHT (NightRules)
@@ -1713,6 +1715,7 @@ func _on_hub_action(what: String) -> void:
 			if target == "":
 				return
 			night_town = Conquest.HOME
+			night_tier = 0
 			mission_id = target
 			loadout = GodNight.night_loadout(god)
 			on_action("hub:awaken")
@@ -1762,12 +1765,13 @@ func _on_world_action(what: String, map: WorldMap) -> void:
 		"descend":
 			if GodNight.pool_for(god).is_empty():
 				return
-			var drawn := GodNight.draw(god, map.selected)
-			if drawn == "":
+			var card := map.picked
+			if card == null or card.id == "":
 				return
 			god.last_town = map.selected
 			night_town = map.selected
-			mission_id = drawn
+			mission_id = card.id
+			night_tier = card.tier
 			loadout = GodNight.night_loadout(god)
 			on_action("world:descend")
 		"back":
@@ -1826,6 +1830,7 @@ func _on_clock_started(mission: Mission) -> void:
 	if god == null or not _in_endless or god.in_night == mission_id:
 		return
 	god.in_night = mission_id
+	god.in_night_tier = night_tier
 	if _write_god() != "" and is_instance_valid(mission):
 		mission.announce(CLOCK_SAVE_FAILED)
 
@@ -1966,6 +1971,7 @@ func _rt_page(key: String) -> bool:
 			if target == "":
 				return false
 			night_town = Conquest.HOME
+			night_tier = 0
 			mission_id = target
 			loadout = GodNight.night_loadout(god)
 			go_to(Screen.PREPARE)
@@ -3515,8 +3521,19 @@ func _flow_descend(hub: GodChamber) -> WorldMap:
 	var map := _screen_node as WorldMap
 	if map == null:
 		return null
-	map.press_descend()
+	_flow_pick_card(map)
 	return map
+
+
+## FLOW (Mission Cards §3): Descend on the map opens the card fan, then card `i` is picked (-1 = the last, the god-tier card, which is what
+## GodNight.draw gives) with Enter after the focus is set: the night goes on to Prepare.
+func _flow_pick_card(map: WorldMap, i := -1) -> void:
+	if not map.fan_open:
+		map.press_descend()
+	if not map.fan_open:
+		return  # refused: a line says why
+	map.focus = clampi(i if i >= 0 else map.cards.size() - 1, 0, map.cards.size() - 1)
+	map._unhandled_input(_flow_key(KEY_ENTER))
 
 
 ## FLOW (World Map + Conquer Progress, Task 5): the World Map by its real routes, on slot 1's god (in memory only: nothing here is written, so
@@ -3573,7 +3590,7 @@ func _flow_world(step: Callable) -> void:
 		out.call()
 		return
 	map.click(WorldLayout.spot("capital").place)
-	map._unhandled_input(_flow_key(KEY_ENTER))
+	_flow_pick_card(map)
 	var cap_prep := _screen_node as PrepareScreen
 	step.call(screen == Screen.PREPARE and cap_prep != null and night_town == "capital" and god.last_town == "capital"
 		and mission_id == GodNight.draw(god, "capital") and mission_id != "",
@@ -3594,7 +3611,7 @@ func _flow_world(step: Callable) -> void:
 		out.call()
 		return
 	map.click(WorldLayout.spot("aldermere").place)
-	map._unhandled_input(_flow_key(KEY_ENTER))
+	_flow_pick_card(map)
 	var prep := _screen_node as PrepareScreen
 	step.call(screen == Screen.PREPARE and prep != null and mission_id == GodNight.draw(god) and night_town == "aldermere",
 		"Enter on Aldermere opens Prepare with the night drawn (%s)" % mission_id)

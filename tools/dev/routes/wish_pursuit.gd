@@ -40,6 +40,7 @@ static func avoid(ctx: Dictionary) -> Dictionary:
 static func providers() -> Array[Callable]:
 	var r: Array[Callable] = []
 	# SP-7d: keep and at-win
+	r.append(WishPursuitKeep.provide)
 	return r
 
 

@@ -12,11 +12,11 @@
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-07T04:56:22+07:00"
+     "timestamp": "2026-12-07T13:24:20+07:00"
     },
     {
      "title": "feat/wish-pool",
-     "description": "14 commits not in Develop-Main · last commit today · local only\n> fix: the board card shows each wish's own words, never its title (shared wish pool SP-5)\n\n_No Ledger task points at this branch._",
+     "description": "23 commits not in Develop-Main · last commit today · local only\n> ci: wish_all_types input threads --all-types and WISH_JOBS to the wish gate (the SP-8 probe)\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {

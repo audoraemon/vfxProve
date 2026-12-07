@@ -1,8 +1,8 @@
 {
- "hash": "fb097adf997a1b75",
- "updated": "2026-12-07T04:56:22+07:00",
+ "hash": "faa1ded5b001bad3",
+ "updated": "2026-12-07T13:24:20+07:00",
  "changes": {
-  "date": "<t:1796594182:f>",
+  "date": "<t:1796624660:f>",
   "items": []
  },
  "snapshot": {
@@ -2278,7 +2278,7 @@
     "status": "doing",
     "area": "Missions",
     "version": "v0.12",
-    "branch": "feat/wish-pool 848c4ec5",
+    "branch": "feat/wish-pool 36906462",
     "updated": "2026-12-07",
     "order": 931
    },
@@ -2341,10 +2341,10 @@
   "branches": [
    {
     "name": "feat/wish-pool",
-    "ahead": 14,
+    "ahead": 23,
     "behind": 12,
     "date": "2026-12-07",
-    "subject": "fix: the board card shows each wish's own words, never its title (shared wish pool SP-5)",
+    "subject": "ci: wish_all_types input threads --all-types and WISH_JOBS to the wish gate (the SP-8 probe)",
     "pushed": false
    },
    {

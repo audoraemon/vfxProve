@@ -7,16 +7,25 @@ extends RefCounted
 
 const GOD_T1 := preload("res://tools/dev/routes/god_t1.gd")
 
-const SCENARIOS := ["omens", "feud", "mask", "usurper", "trial"]
+const SCENARIOS := ["omens", "feud", "mask", "usurper", "trial", "warning_t2", "tax_t2", "harvest_t2", "lamb_t2", "prayers_t2"]
 const FILES := {
 	"omens": preload("res://tools/dev/routes/god_t2/omens.gd"),
 	"feud": preload("res://tools/dev/routes/god_t2/feud.gd"),
 	"mask": preload("res://tools/dev/routes/god_t2/mask.gd"),
 	"usurper": preload("res://tools/dev/routes/god_t2/usurper.gd"),
 	"trial": preload("res://tools/dev/routes/god_t2/trial.gd"),
+	"warning_t2": preload("res://tools/dev/routes/god_t2/warning_t2.gd"),
+	"tax_t2": preload("res://tools/dev/routes/god_t2/tax_t2.gd"),
+	"harvest_t2": preload("res://tools/dev/routes/god_t2/harvest_t2.gd"),
+	"lamb_t2": preload("res://tools/dev/routes/god_t2/lamb_t2.gd"),
+	"prayers_t2": preload("res://tools/dev/routes/god_t2/prayers_t2.gd"),
 }
 ## The mission id each scenario plays (behaviour_check's --scenario).
-const MISSION_IDS := {"omens": "three_omens", "feud": "feud", "mask": "mask", "usurper": "usurper", "trial": "trial"}
+const MISSION_IDS := {"omens": "three_omens", "feud": "feud", "mask": "mask", "usurper": "usurper", "trial": "trial",
+	"warning_t2": "warning", "tax_t2": "tax_collector", "harvest_t2": "spoiled_harvest", "lamb_t2": "lost_lamb", "prayers_t2": "first_prayers"}
+## The Tier 1 families played at a tier (Mission Cards §8): behaviour_check launches these scenarios with `--at-tier=<tier>`. god_gate.sh's
+## --one-power check skips them (their policies are the family tasks'). Names carry no digits (god_gate.sh greps "[a-z_]*").
+const AT_TIERS := {"warning_t2": 2, "tax_t2": 2, "harvest_t2": 2, "lamb_t2": 2, "prayers_t2": 2}
 
 
 ## `--layout=<i>`: the scenario's director plays its LAYOUTS[i] (-1: the seed's draw).

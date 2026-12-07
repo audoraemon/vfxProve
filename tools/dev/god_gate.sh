@@ -42,7 +42,7 @@ for a in "$@"; do case "$a" in
   *) echo "god_gate.sh: unknown option $a" >&2; exit 2;;
 esac; done
 # S4: stage.sh runs `god_gate.sh --only=<s>` with no --tier. A scenario named in god_t2.gd's SCENARIOS is a Tier 2 mission: --tier=2 is implied.
-T2SCEN=$(tr '\n' ' ' < "$HERE/routes/god_t2.gd" | grep -a -o 'const SCENARIOS := \[[^]]*\]' | grep -a -o '"[a-z_]*"' | tr -d '"' | tr '\n' ' ')
+T2SCEN=$(tr '\n' ' ' < "$HERE/routes/god_t2.gd" | grep -a -o 'const SCENARIOS := \[[^]]*\]' | grep -a -o '"[a-z_0-9]*"' | tr -d '"' | tr '\n' ' ')
 if [ -z "$TIER" ]; then
   TIER=1
   [ -n "$ONLY" ] && case " $T2SCEN " in *" $ONLY "*) TIER=2;; esac
@@ -71,7 +71,11 @@ if [ -n "$ONEPOWER" ]; then
   ( cd "$HERE/../.." && "$G" --headless --path . -s tools/dev/god_keys.gd -- --tier=2 2>&1 | grep -a '^GODKEYS ' ) > "$T/keys"
   lost=0; total=0; dead=""
   NEEDS_DEAD=$(grep -a '^const NEEDS_DEAD' "$HERE/routes/god_t2.gd" | grep -a -o '"[a-z]*"' | tr -d '"' | tr '\n' ' ')
-  for s in $SCENARIOS; do
+  # Mission Cards §8: a family played at a tier (god_t2.gd AT_TIERS) has no one-power bot of its own; the check skips it.
+  AT_T=$(tr '\n' ' ' < "$HERE/routes/god_t2.gd" | grep -a -o 'const AT_TIERS := {[^}]*}' | grep -a -o '"[a-z_0-9]*":' | tr -d '":' | tr '\n' ' ')
+  OPS=""
+  for s in $SCENARIOS; do case " $AT_T " in *" $s "*) ;; *) OPS="$OPS $s";; esac; done
+  for s in $OPS; do
     while read -r _ type keys; do
       for key in $keys; do
         args=("$s" "--god=$type:2" "--only-power=$key")
@@ -92,7 +96,7 @@ if [ -n "$ONEPOWER" ]; then
       done
     done < "$T/keys"
   done
-  verdict=PASS; want=$((24 * $(echo $SCENARIOS | wc -w)))
+  verdict=PASS; want=$((24 * $(echo $OPS | wc -w)))
   { [ "$lost" = "$total" ] && [ "$total" = "$want" ]; } || verdict=FAIL
   echo "god_gate tier=2 one_power_lost=$lost/$total${LOOK:+ look=night}${dead:+ uncastable_alone=$(echo $dead | tr ' ' ',')} $verdict"
   [ "$verdict" = PASS ]

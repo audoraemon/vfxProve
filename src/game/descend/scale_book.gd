@@ -108,7 +108,7 @@ static func knobs(p: Dictionary) -> Dictionary:
 	return out
 
 
-## Chains onto `m.tune` a pass that sets each knob on the director (a property of that name; a knob the director lacks is an error).
+## Chains onto `m.tune` a pass that sets each knob on the director (a property of that name; a knob the director lacks is a push_error and is skipped).
 ## Does nothing for no knobs, so a Tier 1 mission is untouched.
 static func install_knobs(m: MissionDef, p: Dictionary) -> void:
 	var k := knobs(p)
@@ -119,4 +119,7 @@ static func install_knobs(m: MissionDef, p: Dictionary) -> void:
 		if inner.is_valid():
 			inner.call(d)
 		for key: String in k:
+			if not key in d:
+				push_error("ScaleBook: %s has no knob '%s'" % [d.get_script().resource_path if d.get_script() != null else d, key])
+				continue
 			d.set(key, k[key])

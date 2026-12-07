@@ -8,6 +8,7 @@ static func run(t) -> void:
 	GodTree.dev_fill = true
 	_faith_rows(t)
 	_faith_buy(t)
+	_dial(t)
 	GodTree.dev_fill = false
 
 
@@ -111,4 +112,43 @@ static func _faith_buy(t) -> void:
 	screen.click(FaithScreen.BACK_RECT.get_center())
 	screen._unhandled_input(_key(KEY_ESCAPE))
 	t.check(emitted == ["back", "back"], "Back and Esc both go back (%s)" % [emitted])
+	screen.free()
+
+
+## Mission Cards §4: the difficulty row's floor dial.
+static func _dial(t) -> void:
+	var idx := 4
+	var god := _slot()
+	god.tier = 2
+	var screen := FaithScreen.new().setup(god)
+	t.check(screen.rows()[idx] == "difficulty", "dial: the fifth row is difficulty")
+	t.check(not screen.dial_shown(), "dial: hidden while no step is bought")
+	var got := []
+	screen.action.connect(func(what: String) -> void: got.append(what))
+	screen.click(FaithScreen.dial_rects(idx)[1].get_center())
+	t.check(got.is_empty() and god.difficulty_floor == 1, "dial: a click where the arrow would be does nothing unbought (%s)" % [got])
+	ScaleBook.force_supported = -1
+	screen.buy("difficulty")
+	t.check(screen.refused_reason.contains("scales past") and got.is_empty(), "dial: refusal line (%s)" % screen.refused_reason)
+	ScaleBook.force_supported = 2
+	god.faith = 9999
+	t.check(screen.buy("difficulty") and god.difficulty_floor == 2, "dial: a bought step raises the floor to II")
+	t.check(screen.dial_shown() and screen.effect_line("difficulty") == "Missions start at Tier II", "dial: shown, effect line (%s)" % screen.effect_line("difficulty"))
+	got.clear()
+	var arrows := FaithScreen.dial_rects(idx)
+	screen.click(arrows[0].get_center())
+	t.check(god.difficulty_floor == 1 and got == ["bought"] and screen.effect_line("difficulty") == "Missions start at Tier I", "dial: left lowers to 1 (%s)" % [got])
+	screen.click(arrows[1].get_center())
+	t.check(god.difficulty_floor == 2, "dial: right raises to 2")
+	got.clear()
+	screen.click(arrows[1].get_center())
+	t.check(god.difficulty_floor == 2 and got.is_empty(), "dial: right again stays at the cap")
+	screen._hover = "difficulty"
+	screen._unhandled_input(_key(KEY_LEFT))
+	t.check(god.difficulty_floor == 1, "dial: Left key over the row lowers it")
+	screen._unhandled_input(_key(KEY_RIGHT))
+	t.check(god.difficulty_floor == 2, "dial: Right key over the row raises it")
+	t.check(UiTheme.width(screen.row_line("difficulty"), UiTheme.SIZE_BODY) + 8.0 < FaithScreen.dial_rects(idx)[0].position.x - FaithScreen.row_rect(idx).position.x,
+		"dial: the row line clears the dial (%s)" % screen.row_line("difficulty"))
+	ScaleBook.force_supported = -1
 	screen.free()

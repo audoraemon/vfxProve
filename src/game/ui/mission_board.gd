@@ -21,14 +21,14 @@ extends Node
 signal action(name: String)
 
 ## The tabs' row under the title: five tabs sharing the screen less its margins.
-const TAB_TOP := 34.0
+const TAB_TOP := 28.0
 const TAB_H := 18.0
 const TAB_GAP := 4.0
 const BOARD_MARGIN := 8.0
 ## A card at most CARD wide, the gap between cards, the top of their row (centred on the screen), and a card's padding.
 const CARD := Vector2(300.0, 230.0)
 const CARD_GAP := 12.0
-const CARD_TOP := 62.0
+const CARD_TOP := 56.0  # 6 px up from 62: the block's fourth row (SP-5) needs the room under the cards; the tabs, 6 px up too, end at 46
 const PAD := 8.0
 ## The most lines a card's brief may wrap to (v0.11 M2): five cards a tab are 115 px wide, and seven lines end above the rule
 ## in the worst case, a best that wraps to three lines (a cleared card with a wide time and wishes; card 230 high: two name
@@ -47,7 +47,7 @@ const DEV_TIER := 6
 ## Row 1 of the DEV tab shows at most this many cards at a time (it holds the sandbox, every town's missions and the rite).
 const DEV_PAGE := 6
 ## The paging markers "< N" and "N >" above row 1's ends: where they are drawn and clicked (between the tabs and the cards).
-const MARK_Y := 52.0
+const MARK_Y := 46.0
 const MARK_W := 56.0
 const MARK_H := 10.0
 const DEV_RECT := Rect2(112.0, 8.0, 40.0, 20.0)
@@ -65,14 +65,14 @@ const DEV_HINT_Y := 344.0
 ## TRAIT_BAND_ROWS lines), the hint moved down to TRAIT_HINT_Y, and the selected card's details (one line a trait) under it from TRAIT_DETAIL_Y.
 const TRAIT_BAND_Y := 12.0
 const TRAIT_BAND_ROWS := 2
-const TRAIT_HINT_Y := 330.0
-const TRAIT_DETAIL_Y := 342.0
+const TRAIT_HINT_Y := 322.0
+const TRAIT_DETAIL_Y := 334.0
 ## The selected card's wish row starts with this before each trait wish ("Wish: Ruin the festival"), drawn in Wish.COLOR (Trait Wishes).
 const WISH_PREFIX := "Wish: "
 ## A card's ordinary wish row starts with this ("Wishes: Unheard Omen (Malice) · Peaceful Streets (Salvation)"), in Wish.COLOR (Wish Rework §10).
 const MISSION_WISH_PREFIX := "Wishes: "
-## The most rows the selected card's block (its trait details, then its wish row) may take: three 12 px rows end at the screen's foot.
-const TRAIT_BLOCK_ROWS := 3
+## The most rows the selected card's block (its trait details, then its wish row) may take: four 12 px rows from TRAIT_HINT_Y end at the screen's foot (358).
+const TRAIT_BLOCK_ROWS := 4
 ## The most lines a Hunt card's label may wrap to (god P5, MS §1).
 const HUNT_LINES := 2
 

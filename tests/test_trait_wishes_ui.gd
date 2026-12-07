@@ -168,7 +168,7 @@ static func _card(t) -> void:
 			if board.trait_wish_row(board.missions()[k]) != before[k]:
 				moved = true
 	t.check(moved, "night + 1 changes some card's wish row")
-	t.check(worst <= MissionBoard.TRAIT_BLOCK_ROWS and compared > 0, "no block over three rows (%d); %d first picks compared" % [worst, compared])
+	t.check(worst <= MissionBoard.TRAIT_BLOCK_ROWS and compared > 0, "no block over four rows (%d); %d first picks compared" % [worst, compared])
 	board.free()
 
 

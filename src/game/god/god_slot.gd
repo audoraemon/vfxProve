@@ -12,7 +12,7 @@ const PATH_BASE := "user://kak_god_"
 ## The config section a slot is written under.
 const SECTION := "god"
 ## The file's format version, written with every slot.
-const VERSION := 1
+const VERSION := 2
 ## The highest god level (spec §8).
 const MAX_LEVEL := 50
 ## God levels a god tier holds: level 10, 20, 30 and 40 end a tier (spec §8).
@@ -42,6 +42,7 @@ const FAITH := [
 	{"key": "might", "name": "+1 MIGHT", "step": 25, "limit": 6},
 	{"key": "clock", "name": "+15 S DESCENT", "step": 40, "limit": 4},
 	{"key": "respec", "name": "RESET ABILITY POINTS", "step": 100, "limit": 0},
+	{"key": "difficulty", "name": "MISSION DIFFICULTY", "step": 200, "limit": 4},
 ]
 
 ## Which slot this is (1-3); 0 when the file did not say.
@@ -80,14 +81,15 @@ var last_mission := ""
 var before_hunt := ""
 ## The mission whose clock has started and not yet ended, or "" (Ruling P9: no escape by quitting).
 var in_night := ""
-## The mission rotation's shuffle bag (the user, 2026-12-04: "experience all missions first"): the tier the bag is for, 0 for none yet. A bag
-## for another tier than the god's reads as a fresh one for the god's tier (bag_left()), so a tier change starts that tier's bag with no
-## other step; a tier is never left for a lower one, so one bag is enough. An old file has no key and reads 0: a fresh bag.
-var bag_tier := 0
-## The bag's round for `bag_tier`, from 0: each round is every mission of the tier once, in an order of its own (bag_order()).
-var bag_round := 0
-## The missions of `bag_tier` played in this round, in the order played; the round ends (and the next starts) when it holds them all.
-var bag_played := PackedStringArray()
+## The mission rotation's shuffle bags (the user, 2026-12-04: "experience all missions first"; Mission Cards §4): god tier -> {"round": int,
+## "played": PackedStringArray}. Each tier keeps its own bag, so a mission played at a lower tier counts in that tier's round and a tier is
+## never left behind. A round holds every mission of its tier once, in an order of its own (bag_order()); it ends when they are all played.
+## A tier with no entry reads as a fresh round 0. An old file's single bag loads into its tier.
+var bags := {}
+## The lowest tier the god's night cards play at (Mission Cards §4), 1..difficulty_cap(); the Mission Difficulty dial sets it.
+var difficulty_floor := 1
+## The tier the open night (`in_night`) was started at, 0 for the mission's own tier (an old file, or a night started before the dial).
+var in_night_tier := 0
 ## Stolen gifts won by Awaken rites (P3-P4); ids as strings.
 var gifts := PackedStringArray()
 ## Per-mission bests for this god: mission id -> {"cleared": bool, "fastest": float, "most_wishes": int}.
@@ -124,34 +126,51 @@ func bag_order(p_tier: int, p_round: int) -> PackedStringArray:
 	return out
 
 
-## The missions still in the god's bag this round, in the round's order (the user, 2026-12-04): the unplayed part of bag_order(). A bag kept
-## for another tier (or none yet) reads as a fresh round 0 of the god's tier, with nothing played. Changes nothing.
-func bag_left() -> PackedStringArray:
-	var fresh := bag_tier != tier
+## The missions still in the bag of `p_tier` this round (0: the god's own tier), in the round's order: the unplayed part of bag_order().
+## A tier with no bag reads as a fresh round 0. Changes nothing.
+func bag_left(p_tier := 0) -> PackedStringArray:
+	var t := p_tier if p_tier > 0 else tier
+	var bag: Dictionary = bags.get(t, {})
+	var played: PackedStringArray = bag.get("played", PackedStringArray())
 	var out := PackedStringArray()
-	for id in bag_order(tier, 0 if fresh else bag_round):
-		if fresh or not bag_played.has(id):
+	for id in bag_order(t, int(bag.get("round", 0))):
+		if not played.has(id):
 			out.append(id)
 	return out
 
 
-## Takes mission `id` out of the bag once its night counted (GodNight.bank() and forfeit(), where `last_mission` is set; never on a draw):
-## a mission of another tier, a Hunt, a rite, or one already played this round leaves the bag alone. A bag of another tier is started fresh
-## for the god's tier first. When the round holds every mission, the next round starts, empty.
+## Takes mission `id` out of the bag of its own tier once its night counted (GodNight.bank() and forfeit(), where `last_mission` is set; never
+## on a draw): a Hunt, a rite, a retired id or one already played this round leaves the bags alone. When the round holds every mission of
+## that tier, the tier's next round starts, empty.
 func bag_mark(id: String) -> void:
-	var tier_ids := TierBook.missions(tier)
-	if not tier_ids.has(id):
+	var t := TierBook.tier_of(id)
+	if t == 0:
 		return
-	if bag_tier != tier:
-		bag_tier = tier
-		bag_round = 0
-		bag_played = PackedStringArray()
-	if bag_played.has(id):
+	var bag: Dictionary = bags.get(t, {"round": 0, "played": PackedStringArray()})
+	var played: PackedStringArray = bag.played
+	if played.has(id):
 		return
-	bag_played.append(id)
-	if bag_played.size() >= tier_ids.size():
-		bag_round += 1
-		bag_played = PackedStringArray()
+	played.append(id)
+	var round_now := int(bag.round)
+	if played.size() >= TierBook.missions(t).size():
+		round_now += 1
+		played = PackedStringArray()
+	bags[t] = {"round": round_now, "played": played}
+
+
+## The largest difficulty floor the dial may reach: at most the god's tier, at most 1 + the Mission Difficulty steps bought, and only as far
+## as every step has missions that scale to it (ScaleBook.supported, Mission Cards §4).
+func difficulty_cap() -> int:
+	var f := 1
+	while f < tier and f < 1 + int(bought.get("difficulty", 0)) and ScaleBook.supported(f + 1):
+		f += 1
+	return f
+
+
+## Sets the difficulty floor, pulled into 1..difficulty_cap(); returns what it is now.
+func set_floor(f: int) -> int:
+	difficulty_floor = clampi(f, 1, difficulty_cap())
+	return difficulty_floor
 
 
 ## The file for slot `n` (1-3) under `base`.
@@ -216,18 +235,10 @@ static func read(file: String) -> GodSlot:
 	s.last_mission = last if TierBook.known(last) or HuntBook.has(last) else ""  # god P5 (MS §1, R4): the last night may have been a Hunt
 	var before := _string(cfg.get_value(SECTION, "before_hunt", ""))
 	s.before_hunt = before if TierBook.known(before) else ""
-	s.bag_tier = clampi(_int(cfg.get_value(SECTION, "bag_tier", 0)), 0, TierBook.NAMES.size())
-	s.bag_round = maxi(_int(cfg.get_value(SECTION, "bag_round", 0)), 0)
-	if s.bag_tier > 0:
-		var tier_ids := TierBook.missions(s.bag_tier)
-		for id in _strings(cfg.get_value(SECTION, "bag_played", PackedStringArray())):
-			if tier_ids.has(id) and not s.bag_played.has(id):
-				s.bag_played.append(id)
-		if s.bag_played.size() >= tier_ids.size():  # a hand-edited full round: the next one
-			s.bag_played = PackedStringArray()
-			s.bag_round += 1
+	s._read_bags(cfg)
 	var open := _string(cfg.get_value(SECTION, "in_night", ""))
 	s.in_night = open if TierBook.known(open) or RiteBook.has(open) or HuntBook.has(open) else ""  # god P3, pre-flight B1: a closed game mid-rite is a lost rite; god P5 (R4): and mid-Hunt a lost Hunt
+	s.in_night_tier = clampi(_int(cfg.get_value(SECTION, "in_night_tier", 0)), 0, TierBook.NAMES.size()) if s.in_night != "" else 0
 	s.gifts = _strings(cfg.get_value(SECTION, "gifts", PackedStringArray()))
 	for key in _strings(cfg.get_value(SECTION, "loadout", PackedStringArray())):
 		if _is_power(key):
@@ -264,6 +275,7 @@ static func read(file: String) -> GodSlot:
 			s.opened.append(town)
 	var town_last := _string(cfg.get_value(SECTION, "last_town", Conquest.HOME))
 	s.last_town = town_last if Conquest.is_town(town_last) and s.opened.has(town_last) else Conquest.HOME
+	s.set_floor(_int(cfg.get_value(SECTION, "difficulty_floor", 1), 1))
 	s.banked_wishes = _strings(cfg.get_value(SECTION, "banked_wishes", PackedStringArray()))
 	while s.banked_wishes.size() > DescendState.BANKED_LIMIT:
 		s.banked_wishes.remove_at(0)
@@ -292,9 +304,9 @@ func write(file: String) -> Error:
 	cfg.set_value(SECTION, "last_mission", last_mission)
 	cfg.set_value(SECTION, "before_hunt", before_hunt)
 	cfg.set_value(SECTION, "in_night", in_night)
-	cfg.set_value(SECTION, "bag_tier", bag_tier)
-	cfg.set_value(SECTION, "bag_round", bag_round)
-	cfg.set_value(SECTION, "bag_played", bag_played)
+	cfg.set_value(SECTION, "in_night_tier", in_night_tier)
+	cfg.set_value(SECTION, "bags", bags)
+	cfg.set_value(SECTION, "difficulty_floor", difficulty_floor)
 	cfg.set_value(SECTION, "gifts", gifts)
 	cfg.set_value(SECTION, "bests", bests)
 	cfg.set_value(SECTION, "carried", carried)
@@ -305,6 +317,34 @@ func write(file: String) -> Error:
 	cfg.set_value(SECTION, "last_town", last_town)
 	cfg.set_value(SECTION, "banked_wishes", banked_wishes)
 	return cfg.save(file)
+
+
+## Reads the shuffle bags from `cfg`: the `bags` dictionary, else an old file's single bag (`bag_tier`, `bag_round`, `bag_played`). Unknown,
+## other-tier and repeated ids are dropped; a hand-edited full round becomes the next one.
+func _read_bags(cfg: ConfigFile) -> void:
+	var raw := {}
+	var in_bags: Variant = cfg.get_value(SECTION, "bags", {}) if cfg.has_section_key(SECTION, "bags") else null
+	if in_bags is Dictionary:
+		for key: Variant in in_bags:
+			if (key is int or key is float) and in_bags[key] is Dictionary:
+				raw[int(key)] = in_bags[key]
+	else:
+		var old_tier := clampi(_int(cfg.get_value(SECTION, "bag_tier", 0)), 0, TierBook.NAMES.size())
+		if old_tier > 0:
+			raw[old_tier] = {"round": cfg.get_value(SECTION, "bag_round", 0), "played": cfg.get_value(SECTION, "bag_played", PackedStringArray())}
+	for t: int in raw:
+		if t < 1 or t > TierBook.NAMES.size():
+			continue
+		var tier_ids := TierBook.missions(t)
+		var round_now := maxi(_int((raw[t] as Dictionary).get("round", 0)), 0)
+		var played := PackedStringArray()
+		for id in _strings((raw[t] as Dictionary).get("played", PackedStringArray())):
+			if tier_ids.has(id) and not played.has(id):
+				played.append(id)
+		if played.size() >= tier_ids.size():
+			played = PackedStringArray()
+			round_now += 1
+		bags[t] = {"round": round_now, "played": played}
 
 
 ## A best as the file may hold it, pulled into shape.
@@ -596,7 +636,8 @@ func points_spent() -> bool:
 	return learned != base or points < points_earned()
 
 
-## Why `what` cannot be bought: "unknown", "limit", "nothing" (respec with no point spent), "faith", or "" when it can.
+## Why `what` cannot be bought: "unknown", "limit", "nothing" (respec with no point spent), "faith", or "" when it can. Mission Difficulty
+## says why in words: "Awaken further first" (the next floor is above the god's tier) or "No mission yet scales past Tier N".
 func faith_refusal(what: String) -> String:
 	var row := _faith_row(what)
 	if row.is_empty():
@@ -606,6 +647,12 @@ func faith_refusal(what: String) -> String:
 		return "limit"
 	if what == "respec" and not points_spent():
 		return "nothing"
+	if what == "difficulty":
+		var next_floor := 2 + int(bought.get(what, 0))
+		if next_floor > tier:
+			return "Awaken further first"
+		if not ScaleBook.supported(next_floor):
+			return "No mission yet scales past Tier %s" % (next_floor - 1)
 	if faith < faith_price(what):
 		return "faith"
 	return ""
@@ -622,4 +669,6 @@ func buy(what: String) -> bool:
 		learned = {}
 		ensure_starting()
 		points = points_earned()
+	elif what == "difficulty":
+		set_floor(1 + int(bought[what]))  # a new step raises the dial to it
 	return true

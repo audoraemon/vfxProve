@@ -91,8 +91,14 @@ static func play_tier(id: String, wanted: int, town := DEFAULT_TOWN) -> int:
 	return maxi(mini(wanted, top_tier(id, town)), TierBook.board_tier(id))
 
 
+## A test seam: 1 or more makes supported(f) mean `f <= force_supported`; -1 (the default) leaves the profile tables in charge.
+static var force_supported := -1
+
+
 ## Whether a difficulty floor is playable: every family on tiers 1..floor-1 has a row at `floor`.
 static func supported(floor: int) -> bool:
+	if force_supported >= 1:
+		return floor <= force_supported
 	for tier in range(1, floor):
 		for id in TierBook.missions(tier):
 			if profile(id, floor).is_empty():

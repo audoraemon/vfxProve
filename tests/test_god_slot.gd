@@ -19,6 +19,12 @@ static func run(t) -> void:
 	_max_level(t)
 	_points_total(t)
 	_faith_prices(t)
+	_bags_round_trip(t)
+	_bags_old_file(t)
+	_bag_mark_lower_tier(t)
+	_floor_cap(t)
+	_floor_buy_and_dial(t)
+	_old_in_night(t)
 	_refill(t)
 	_faith_short(t)
 	_respec(t)
@@ -84,9 +90,7 @@ static func _round_trip(t) -> void:
 	s.bests = {"warning": {"cleared": true, "fastest": 143.5, "most_wishes": 2}}
 	s.carried = {"noleave": 5, "breath": 2}
 	s.loadout = PackedStringArray(["noleave", "redefine"])
-	s.bag_tier = 2
-	s.bag_round = 3
-	s.bag_played = PackedStringArray(["mask", "three_omens"])
+	s.bags = {2: {"round": 3, "played": PackedStringArray(["mask", "three_omens"])}}
 	var file := _file("round")
 	t.check(s.write(file) == OK, "write() saves")
 	var r := GodSlot.read(file)
@@ -99,9 +103,86 @@ static func _round_trip(t) -> void:
 	same = same and r.notice == s.notice and r.sealed == s.sealed and r.seal_nights == s.seal_nights and r.night == s.night
 	same = same and r.last_mission == s.last_mission and r.in_night == s.in_night and r.gifts == s.gifts and r.bests == s.bests
 	same = same and r.carried == s.carried and r.loadout == s.loadout and r.seed == s.seed and r.version == s.version
-	same = same and r.bag_tier == s.bag_tier and r.bag_round == s.bag_round and r.bag_played == s.bag_played
+	same = same and r.bags == s.bags
 	t.check(same, "index, name, type, level, divine_power, tier, points, learned, faith, bought, notice, sealed, seal_nights, night, "
 		+ "last_mission, in_night, gifts, bests, carried, loadout, seed, version and the mission bag all round-trip (%s | %s)" % [r.learned, r.bests])
+
+
+## Bags at two tiers, a floor and a night tier round-trip (Mission Cards §4).
+static func _bags_round_trip(t) -> void:
+	var s := _slot()
+	s.tier = 2
+	s.bought = {"difficulty": 1}
+	s.bags = {1: {"round": 2, "played": PackedStringArray(["warning"])}, 2: {"round": 0, "played": PackedStringArray(["mask", "feud"])}}
+	s.in_night = "mask"
+	s.in_night_tier = 2
+	ScaleBook.force_supported = 2
+	s.set_floor(2)
+	var file := _file("bags")
+	t.check(s.write(file) == OK, "a slot with bags at two tiers writes")
+	var r := GodSlot.read(file)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
+	ScaleBook.force_supported = -1
+	t.check(r != null and r.bags == s.bags and r.difficulty_floor == 2 and r.in_night_tier == 2 and r.version == 2,
+		"the bags, the floor and the night tier read back (%s)" % [r.bags if r != null else "null"])
+
+
+## An old file's single bag loads into its tier; the new fields read their defaults.
+static func _bags_old_file(t) -> void:
+	var s := _read_with("oldbag", {"type": "ruin", "bag_tier": 1, "bag_round": 2, "bag_played": PackedStringArray(["warning"])})
+	t.check(s != null and s.bags == {1: {"round": 2, "played": PackedStringArray(["warning"])}} and s.difficulty_floor == 1 and s.in_night_tier == 0,
+		"an old file's bag loads into bags[1] (%s)" % [s.bags if s != null else "null"])
+	var none := _read_with("nobag", {"type": "ruin"})
+	t.check(none != null and none.bags.is_empty() and none.bag_left().size() == 5, "no bag keys read as fresh bags")
+
+
+## A tier-2 god's night on a Tier 1 mission counts in the Tier 1 bag and leaves the Tier 2 bag whole.
+static func _bag_mark_lower_tier(t) -> void:
+	var s := _slot()
+	s.tier = 2
+	s.bag_mark("warning")
+	t.check(not s.bag_left(1).has("warning") and s.bag_left(1).size() == 4 and s.bag_left(2).size() == 5 and s.bag_left().size() == 5,
+		"a Tier 1 mission marks the Tier 1 bag only (%s)" % [s.bag_left(1)])
+	s.bag_mark("no_such")
+	s.bag_mark(String(GodNight.HUNTS[0].id))
+	t.check(s.bags.size() == 1, "a retired id or a Hunt marks nothing")
+
+
+## The cap never passes the tier, the steps bought or what the profiles support; the refusal says which.
+static func _floor_cap(t) -> void:
+	ScaleBook.force_supported = -1
+	var s := _slot()
+	s.tier = 2
+	s.faith = 1000
+	s.bought = {"difficulty": 1}
+	t.check(ScaleBook.supported(2) == false and s.difficulty_cap() == 1, "with Tier 2 unsupported the cap is 1 (%d)" % s.difficulty_cap())
+	s.bought = {}
+	t.check(s.faith_refusal("difficulty").contains("scales past"), "the refusal names the missing scaling (%s)" % s.faith_refusal("difficulty"))
+	var low := _slot()
+	low.faith = 1000
+	t.check(low.faith_refusal("difficulty") == "Awaken further first", "a Tier 1 god is told to awaken (%s)" % low.faith_refusal("difficulty"))
+	t.check(not low.buy("difficulty") and low.faith == 1000, "a refused step costs nothing")
+
+
+static func _floor_buy_and_dial(t) -> void:
+	ScaleBook.force_supported = 2
+	var s := _slot()
+	s.tier = 2
+	s.faith = 1000
+	t.check(s.faith_price("difficulty") == 200 and s.difficulty_cap() == 1, "the first step costs 200 and the cap waits for it")
+	t.check(s.buy("difficulty") and s.difficulty_floor == 2 and s.faith == 800 and s.difficulty_cap() == 2, "buying a step raises the floor to 2")
+	t.check(s.set_floor(1) == 1 and s.set_floor(5) == 2, "the dial goes down to 1 and stops at the cap")
+	t.check(s.faith_refusal("difficulty") != "", "a second step is refused at Tier 2 (%s)" % s.faith_refusal("difficulty"))
+	ScaleBook.force_supported = -1
+
+
+## An old file with a night open and no night tier reads as the mission's own tier.
+static func _old_in_night(t) -> void:
+	var s := _read_with("oldnight", {"type": "ruin", "in_night": "warning"})
+	t.check(s != null and s.in_night == "warning" and s.in_night_tier == 0, "an old open night reads in_night_tier 0")
+	var line := String(GodNight.forfeit(s).line)
+	t.check(line != "" and s.in_night == "" and s.last_mission == "warning" and not s.bag_left(1).has("warning"),
+		"and forfeits as a night of its own tier, with no crash (%s)" % line)
 
 
 static func _bad_file(t) -> void:

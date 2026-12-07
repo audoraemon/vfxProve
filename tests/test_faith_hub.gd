@@ -62,7 +62,7 @@ static func _slot(type := "ruin") -> GodSlot:
 static func _faith_rows(t) -> void:
 	var god := _slot()
 	var screen := FaithScreen.new().setup(god)
-	t.check(screen.rows() == PackedStringArray(["slot", "might", "clock", "respec"]), "the Faith rows, in order (%s)" % [screen.rows()])
+	t.check(screen.rows() == PackedStringArray(["slot", "might", "clock", "respec", "difficulty"]), "the Faith rows, in order (%s)" % [screen.rows()])
 	var bad := 0
 	var screen_rect := Rect2(0, 0, 640, 360)
 	for i in screen.rows().size():

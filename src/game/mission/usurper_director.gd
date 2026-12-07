@@ -131,6 +131,9 @@ var men: Dictionary = {}
 var ledger: UsurperLedger
 ## Who saw what (never `log`, which would shadow @GlobalScope.log(): S22).
 var witness_log: WitnessLog
+## The Watch House (the barracks structure), read once at setup: Vey's people shut in are held in it, and once it is down nobody is shut in
+## again (t2review A fix round 1: never hidden in a ruin).
+var watch_house: Structure
 
 ## Brask's yard (the Places' rect) and the Watch House's door, where the cells are.
 var _yard := Rect2()
@@ -196,6 +199,7 @@ func _begin() -> void:
 	witness_log.building_event_logged.connect(_on_event)
 	_yard = Places.rect(&"barracks_yard")
 	_cells_at = _walkable(Vector2(Places.rect(&"barracks").get_center().x, Places.rect(&"barracks").end.y + 0.5))
+	watch_house = _building_at(Places.at(&"barracks"))
 	if variety == null:
 		variety = NightVariety.of(crowd, MissionBook.USURPER)
 		if forced_layout >= 0:
@@ -645,7 +649,8 @@ func _step_house() -> void:
 				continue
 			if p.can_take_duty() and not p.held_by_god():
 				if p.ground_pos.distance_to(_cells_at) <= ENTER_REACH:
-					_take_inside(p, null, _building_at(Places.at(&"barracks")))  # held in the Watch House: its fall kills him (t2review A)
+					if _house_stands():
+						_take_inside(p, null, watch_house)  # held in the Watch House: its fall kills him (t2review A)
 				elif p.mind != Person.Mind.DUTY or p.anchor.distance_to(_cells_at) > ARRIVE:
 					p.go_duty(_cells_at)
 		if _door_at == INF and _alive(vey) and vey.inside:
@@ -674,10 +679,18 @@ func _hide() -> void:
 	_shown = false
 	_door_at = _clock + DOOR_EVERY - DOOR_SHOW
 	_hide_at = INF
+	if not _house_stands():
+		_door_at = INF  # the Watch House is down: they stay at its door, out of doors, and no showing is due (t2review A fix round 1)
+		return
 	for p in _vey_people():
 		if not p.inside and p.can_take_duty() and not p.held_by_god():
 			p.ground_pos = _cells_at
-			_take_inside(p, null, _building_at(Places.at(&"barracks")))
+			_take_inside(p, null, watch_house)
+
+
+## The Watch House stands: Vey's people can be shut in it (t2review A fix round 1). A read.
+func _house_stands() -> bool:
+	return is_instance_valid(watch_house) and not watch_house.destroyed
 
 
 ## Vey and his men still standing.

@@ -632,15 +632,18 @@ func _open_door(s: Structure, from: Vector2) -> Vector2:
 ## `p` goes indoors at `s` (v0.11 M2, as Mira's readers do): hidden, out of the field and untouchable until brought out. With
 ## `s` null (a Citadel's gate), where `p` stands. Tier 2 review (Task A, spec §1): he is held in `within` -- `s` when not given; a caller
 ## that hides him at a point but means a building passes it (Hesta's cell in the Watch House) -- and dies when that building falls
-## (_on_held_fall()). Held in nothing (a rider, a Citadel's gate: both null), no fall ever reaches him.
+## (_on_held_fall()). Held in nothing (a rider, a Citadel's gate: both null), no fall ever reaches him. A building already down holds nobody
+## (t2review A fix round 1): sent into a ruin, he is not taken in -- he stays out of doors, seen and reachable (never hidden for good).
 func _take_inside(p: Person, s: Structure, within: Structure = null) -> void:
+	var w := within if within != null else s
+	if w != null and (not is_instance_valid(w) or w.destroyed):
+		return
 	p.inside = true
 	p.visible = false
 	if s != null:
 		p.ground_pos = s.center()
 	crowd._field.remove(p)
-	var w := within if within != null else s
-	if w != null and is_instance_valid(w) and not w.destroyed:
+	if w != null:
 		_held_inside[p.get_instance_id()] = {"p": p, "s": w}
 	else:
 		_held_inside.erase(p.get_instance_id())
@@ -669,10 +672,22 @@ var _collapsed := {}
 
 ## The why-not of a cast that would bring down a building holding someone whose death loses (collapse_why(); verbs only).
 const COLLAPSE_BANNER := "SOMEONE YOU NEED IS INSIDE"
-## The verbs whose casts bring buildings down (a blow, a fire), and the powers that fell them outright though no verb of theirs says it
-## (Erasing Distance, Eminent Domain, The Closing Cage).
+## The verbs whose casts bring buildings down (a blow, a fire), and the powers that hurt, burn or fell a building though no verb of theirs says it
+## (fix round 1: every power whose effect script calls a structure's damage, destroy or ignite, or the field's damage_radius/damage_lane --
+## test_director_helpers._fells scans PowerBook's scripts and fails on any power missing here, so every new loss is warned).
 const FELL_VERBS := ["strike", "burn"]
-const FELL_KEYS := ["erase", "eminent", "cage"]
+const FELL_KEYS := ["erase", "eminent", "cage", "whisper", "skylift", "windfall", "hellspark", "pilgrim", "deep", "mirror", "magnify", "verdict",
+	"heavendoor", "deaddoors", "gravetide"]
+
+
+## Whether a cast of `key` can hurt, burn or bring down a building (FELL_VERBS, FELL_KEYS). A read.
+static func fells(key: String) -> bool:
+	if FELL_KEYS.has(key):
+		return true
+	for v: String in MissionVerbs.verbs_of(key):
+		if FELL_VERBS.has(v):
+			return true
+	return false
 
 
 ## A building the director held people in has fallen (EnvironmentField.structure_destroyed): every living one held in it is brought out at
@@ -764,10 +779,7 @@ func inside_tags() -> Array[MapTag]:
 ## COLLAPSE_BANNER for a cast of `key` at `at` that strikes, burns or fells buildings and reaches one holding a person whose death loses;
 ## "" otherwise. Directors with such a person call it from why_not(). Only reads.
 func collapse_why(key: String, at: Vector2) -> String:
-	var fells := FELL_KEYS.has(key)
-	for v: String in MissionVerbs.verbs_of(key):
-		fells = fells or FELL_VERBS.has(v)
-	if not fells:
+	if not fells(key):
 		return ""
 	var buildings := _losing_buildings()
 	if buildings.is_empty():
@@ -779,21 +791,13 @@ func collapse_why(key: String, at: Vector2) -> String:
 	return ""
 
 
-## The standing building (not walkable ground) at `at`: the one whose footprint holds it, else the nearest within a unit; null for none.
-## The Watch House is _building_at(Places.at(&"barracks")), the Temple _building_at(Places.at(&"temple")).
+## The standing building (not walkable ground) whose footprint holds `at`; null for none (fix round 1: exact, no nearest neighbour). The Watch
+## House is _building_at(Places.at(&"barracks")), the Temple _building_at(Places.at(&"temple")); a director reads them once, at its setup.
 func _building_at(at: Vector2) -> Structure:
-	var best: Structure = null
-	var best_d := 1.0
-	for s: Structure in crowd._env.near(at, 4.0):
-		if not is_instance_valid(s) or s.destroyed or s.walkable:
-			continue
-		if s.footprint.has_point(at):
+	for s: Structure in crowd._env.near(at, 1.0):
+		if is_instance_valid(s) and not s.destroyed and not s.walkable and s.footprint.has_point(at):
 			return s
-		var d := s.distance_to(at)
-		if d <= best_d:
-			best_d = d
-			best = s
-	return best
+	return null
 
 
 ## `p` set down at `at` before the first frame, with whatever walk its routine gave it dropped, and kept there (v0.11 M2, the

@@ -880,7 +880,7 @@ static func _watch_house_falls(t) -> void:
 	t.check(tags.size() == 1 and tags[0].label == "HESTA INSIDE - DO NOT DESTROY" and tags[0].at == house.center(),
 		"the house carries Hesta's tag (%s)" % [tags.map(func(m: MapTag) -> String: return m.label)])
 	t.check(d.why_not("smite", house.center()) == MissionDirector.COLLAPSE_BANNER, "a cast that would fell the Watch House says SOMEONE YOU NEED IS INSIDE")
-	t.check(d.why_not("whisper", house.center()) == "", "a cast that fells nothing says nothing of her")
+	t.check(d.why_not("slumber", house.center()) == "", "a cast that fells nothing says nothing of her")
 	house.destroy(house.center(), &"smite")
 	Tier2Kit.run(s, 1.0)
 	t.check(not _alive(d.hesta) and r.finished and not r.won and r.over_reason == "hesta",

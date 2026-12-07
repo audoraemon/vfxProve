@@ -34,6 +34,7 @@ static func run(t) -> void:
 	_words(t)
 	_read_only(t)
 	_watch_house_falls(t)
+	_watch_house_gone(t)
 	Person.frame_no = -1
 
 
@@ -731,4 +732,33 @@ static func _watch_house_falls(t) -> void:
 	Tier2Kit.run(s, UsurperDirector.GRACE + 1.0)
 	t.check(not _alive(vey) and d.collapsed_in(vey) == house, "Vey shut in the Watch House dies with it")
 	t.check(d.ledger.out(&"vey") and d.ledger.kind_of(&"vey") == &"sky", "a death of the felling kind (%s)" % d.ledger.kind_of(&"vey"))
+	ClarityKit.done(s)
+
+
+## Fix round 1 (t2review A review, Important 1): the Watch House falls while Vey shows at its door -- nobody is shut in a ruin: Vey stays out of
+## doors, seen, and can be stopped.
+static func _watch_house_gone(t) -> void:
+	var s := _world(0)
+	var d := _d(s)
+	Tier2Kit.walk(s, 0.5)
+	d.ledger.fall(&"brask", &"disgrace", &"trance", true)
+	var went_in := false
+	for i in 400:
+		Tier2Kit.walk(s, 0.5)
+		went_in = went_in or d.vey.inside
+		if went_in and d._shown and not d.vey.inside:
+			break
+	var vey := d.vey
+	t.check(went_in and d._shown and not vey.inside, "Vey shows at the Watch House door")
+	d.watch_house.destroy(d.watch_house.center(), &"smite")
+	Tier2Kit.walk(s, UsurperDirector.DOOR_EVERY + UsurperDirector.DOOR_SHOW + 2.0)
+	t.check(_alive(vey) and not vey.inside and vey.visible and (s.crowd as Crowd)._field._enemies.has(vey) and d.door_left() == INF,
+		"Vey after the Watch House fell stays outside (no showing due)")
+	var men_out := true
+	for v: Variant in d.men.get(&"vey", []):
+		men_out = men_out and (not _alive(v) or not (v as Person).inside)
+	t.check(men_out, "and so do his men")
+	(s.crowd as Crowd)._field.kill(vey, &"fire")
+	Tier2Kit.walk(s, UsurperDirector.GRACE + 1.0)
+	t.check(d.ledger.out(&"vey"), "and can be stopped: out of command")
 	ClarityKit.done(s)

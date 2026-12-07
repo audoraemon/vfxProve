@@ -151,6 +151,8 @@ var faces: Array[float] = []
 var ledger: MaskLedger
 ## Who saw which sign (S22: never `log`, which would shadow @GlobalScope.log()).
 var witness_log: WitnessLog
+## The Temple (its structure), read once at setup: an innocent at the walk-out is held in it (t2review A).
+var temple: Structure
 
 ## A suspect's instance id -> his Person, his role, his group, his stand, his own pace and the health he began with.
 var _person := {}
@@ -203,6 +205,7 @@ static func make_def() -> MissionDef:
 
 
 func _begin() -> void:
+	temple = _building_at(Places.at(&"temple"))
 	witness_log = WitnessLog.new().setup(rules, crowd)
 	witness_log.event_logged.connect(_on_event)
 	witness_log.building_event_logged.connect(_on_event)
@@ -1037,7 +1040,7 @@ func _walk_out(p: Person, door: Vector2) -> void:
 	if not (p.mind == Person.Mind.DUTY and p.anchor.is_equal_approx(door)):
 		p.go_duty(door)
 	if p.ground_pos.distance_to(door) <= REPORT_R and not eyes.has(p):
-		_take_inside(p, null, _building_at(Places.at(&"temple")))  # an innocent goes into the Temple: held in it, its fall kills him (t2review A)
+		_take_inside(p, null, temple)  # an innocent goes into the Temple: held in it, its fall kills him; a Temple already down takes nobody (t2review A)
 
 
 ## `eye` is at the door: the report is filed unless a No Leaving seals it (then he waits there, a stall and not a stop, F10).

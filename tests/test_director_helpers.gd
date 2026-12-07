@@ -12,6 +12,8 @@ static func run(t) -> void:
 	_burn(t)
 	_collapse(t)
 	_landmarks(t)
+	_ruins(t)
+	_fells(t)
 	Person.frame_no = -1
 
 
@@ -194,7 +196,7 @@ static func _collapse(t) -> void:
 		"inside_tags: a building holding a loses_on_death man is tagged (%s)" % [tags.map(func(m: MapTag) -> String: return m.label)])
 	t.check(d.collapse_why("smite", home.center()) == MissionDirector.COLLAPSE_BANNER and MissionDirector.COLLAPSE_BANNER == "SOMEONE YOU NEED IS INSIDE",
 		"a strike that would reach that building says SOMEONE YOU NEED IS INSIDE")
-	t.check(d.collapse_why("smite", home.center() + Vector2(40.0, 0.0)) == "" and d.collapse_why("whisper", home.center()) == "",
+	t.check(d.collapse_why("smite", home.center() + Vector2(40.0, 0.0)) == "" and d.collapse_why("doom", home.center()) == "",
 		"a strike far from it, or a cast that fells nothing, says nothing")
 	d._bring_out(kept, d._front_of(home))
 	t.check(d.inside_tags().is_empty() and d.collapse_why("smite", home.center()) == "", "untagged once he leaves")
@@ -232,3 +234,47 @@ static func _landmarks(t) -> void:
 			"%s: the barracks and the Temple stand at their landmarks (%s, %s)" % [city, b.role if b != null else &"none", tm.role if tm != null else &"none"])
 		(s.node as Node2D).free()
 	City.use(&"aldermere")
+
+
+## Fix round 1 (t2review A review, Important 1): a building already down holds nobody -- one sent into it stays out of doors, seen, in the field
+## and reachable -- and _building_at() finds a footprint hit only.
+static func _ruins(t) -> void:
+	var s := _world()
+	var d: MissionDirector = s.d
+	var crowd: Crowd = s.crowd
+	var p := _calm(crowd, 0)
+	var house := _house(d, p.ground_pos, [])
+	var at := p.ground_pos
+	t.check(d._building_at(house.center()) == house, "_building_at finds the house whose footprint holds the point")
+	var off := Vector2(house.footprint.end.x + 0.5, house.footprint.get_center().y)
+	var hit := d._building_at(off)
+	t.check(hit == null or hit.footprint.has_point(off), "_building_at only finds a footprint hit: half a unit past the wall is not the house")
+	house.destroy(house.center(), &"smite")
+	t.check(d._building_at(house.center()) == null, "_building_at finds no fallen building")
+	d._take_inside(p, house)
+	t.check(not p.inside and p.visible and crowd._field._enemies.has(p) and p.ground_pos == at and d.held_in(p) == null,
+		"a man sent into a fallen house stays outdoors and visible")
+	var q := _calm(crowd, 1)
+	d._take_inside(q, null, house)
+	t.check(not q.inside and q.visible and crowd._field._enemies.has(q), "and one sent to a point within a fallen building too")
+	(s.node as Node2D).free()
+
+
+## Fix round 1 (Minor 2): every power whose effect script hurts, burns or fells a structure -- calls a structure's damage(), destroy() or
+## ignite(), or the field's damage_radius()/damage_lane() -- is one collapse_why() warns for (MissionDirector.fells()), so no fall of a building
+## holding someone whose death loses comes unwarned.
+static func _fells(t) -> void:
+	var re := RegEx.create_from_string("damage_radius|damage_lane|\\.destroy\\(|\\.ignite\\(|\\b[a-z_]*\\.damage\\(")
+	var missing := PackedStringArray()
+	var found := 0
+	for k in PowerBook.keys():
+		var path := String(PowerBook.get_power(k).get("path", ""))
+		if path == "":
+			continue
+		if re.search(FileAccess.get_file_as_string(path)) != null:
+			found += 1
+			if not MissionDirector.fells(k):
+				missing.append(k)
+	t.check(found >= 30 and missing.is_empty(), "every power that can hurt a building is warned for (%d found; missing %s)" % [found, missing])
+	t.check(MissionDirector.fells("smite") and MissionDirector.fells("ember") and MissionDirector.fells("whisper") and not MissionDirector.fells("doom")
+		and not MissionDirector.fells("blight"), "a strike, a spark and a burn order fell; Doom and Blight's rot do not")

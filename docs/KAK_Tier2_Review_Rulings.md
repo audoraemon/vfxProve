@@ -61,3 +61,12 @@ Not ours: prayers_toll_1/2 FLIP with checksum OK -- their recorded outcome colum
 for the controller. Hard fails not ours: test_sprite_art "73 converted sets" and test_capital_plots "74 ChatGPT sets (manifest 75, table 75)" --
 the count tests predate the art commit 32480edb (the 75th set, gpt_trial_platform). Ours, fixed: test_tier2_groundwork's safe-place words check
 brought the counting-house down with two collectors waiting in it (now set alight).
+
+## V3 -- fix round 1 (Task A review)
+
+A building already down holds nobody: `_take_inside` into a destroyed building returns at once and leaves the person out of doors, seen and in the
+field (was: hidden for good in a ruin, never brought out); `_building_at` is a footprint hit only; the Usurper reads its Watch House and the Mask its
+Temple once at setup, and the Usurper stops shutting Vey's people in (and showing them) once the Watch House is down. `collapse_why` warns for every
+power whose effect script hurts, burns or fells a structure (FELL_KEYS now also whisper, skylift, windfall, hellspark, pilgrim, deep, mirror, magnify,
+verdict, heavendoor, deaddoors, gravetide), pinned by a source scan of PowerBook's scripts in test_director_helpers -- why: no one hidden and untouchable,
+no loss unwarned -- cost if wrong: a why-not banner shown for a cast that only scorches the building.

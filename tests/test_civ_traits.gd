@@ -181,7 +181,7 @@ static func _base_noop(t) -> void:
 ## Festival Night or Curfew. No wish clashes with either tag, so its wishes are what they were.
 static func _audit(t) -> void:
 	var tags := TierBook.board("long_night").mission_tags
-	t.check(Array(tags) == ["gathers_square", "crowd_needed"], "The Long Night declares gathers_square and crowd_needed (%s)" % [tags])
+	t.check(Array(tags) == ["gathers_square", "crowd_needed", "wakes_town", "kills_soldiers"], "The Long Night declares gathers_square and crowd_needed (and, SP-4, wakes_town and kills_soldiers) (%s)" % [tags])
 	var city := City.by_id(&"aldermere")
 	var crowd_traits := 0
 	for s in 200:

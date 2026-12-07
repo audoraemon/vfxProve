@@ -114,6 +114,7 @@ static func run(t) -> void:
 	_bind_fallback_any_tier(t)
 	_forced_any_tier(t)
 	_tier1_hears_general(t)
+	_clash_table(t)
 
 
 static func _pool_shape(t) -> void:
@@ -577,3 +578,46 @@ static func _tier1_hears_general(t) -> void:
 				heard_general = heard_general or general_ids.has(d.id)
 				heard_ordinary = heard_ordinary or ordinary.has(d.id)
 		t.check(heard_general and heard_ordinary, "%s: seeds 1-20 hear a general wish and an old ordinary one (general %s, ordinary %s)" % [fam, heard_general, heard_ordinary])
+
+
+## SP-4 (spec §7, rulings §9): the clash tags each board mission declares (from the probe audit, else its goal) -- the new words only; the older
+## tags are checked by the suites that own them. The unaware_town tag is derived, never declared.
+const NEW_TAGS := ["wakes_town", "seen_goal", "kills_soldiers"]
+const CLASH_TABLE := {
+	"crowns_bread": ["wakes_town", "kills_soldiers"], "prisoner": ["wakes_town", "kills_soldiers"], "bishop": ["wakes_town", "kills_soldiers"],
+	"heart_of_faith": ["wakes_town", "kills_soldiers"], "festival": ["wakes_town"], "heretic_hunt": ["kills_soldiers"],
+	"last_judgement": ["wakes_town", "kills_soldiers"], "long_night": ["wakes_town", "kills_soldiers"],
+	"three_omens": ["seen_goal"], "feud": ["seen_goal"]}
+
+
+static func _clash_table(t) -> void:
+	for tier in range(1, 6):
+		for id in TierBook.missions(tier):
+			var got := []
+			for tag in TierBook.mission_tags(id):
+				if tag in NEW_TAGS:
+					got.append(tag)
+			var want: Array = CLASH_TABLE.get(id, [])
+			got.sort()
+			want = want.duplicate()
+			want.sort()
+			t.check(got == want, "%s declares the new tags %s (got %s)" % [id, want, got])
+			# no general wish is eligible on a mission that carries its clash (every board mission, at its own tier and its card's tags)
+			var def := TierBook.board(id)
+			for d in WishPool.all():
+				if d.general() and WishBook.clashes(d, def.mission_tags):
+					t.check(not WishPool.eligible(d, tier, def.mission_tags, PackedStringArray(), PackedStringArray(d.requires), PackedStringArray()),
+						"%s is never eligible on %s" % [d.id, id])
+	var mercy := WishPool.find("sacred_mercy")
+	var merciful := WishPool.find("lamb_merciful")
+	var omen := WishPool.find("unheard_omen")
+	var famine := WishPool.find("unseen_famine")
+	t.check(Array(mercy.clashes) == ["burns_temple"], "sacred_mercy clashes burns_temple")
+	t.check(Array(merciful.clashes) == ["kills_soldiers"], "lamb_merciful clashes kills_soldiers")
+	t.check(Array(omen.clashes) == ["wakes_town"], "unheard_omen clashes wakes_town")
+	t.check(famine.clashes.has("wakes_town") and famine.clashes.has("seen_goal"), "unseen_famine clashes wakes_town and seen_goal")
+	t.check(WishBook.clashes(mercy, TierBook.mission_tags("bishop")) and WishBook.clashes(famine, TierBook.mission_tags("feud")),
+		"the tags reach the wishes: bishop burns the temple, the feud is meant to be seen")
+	for d in TraitBook.pool():
+		for tag in d.tags:
+			t.check(not (tag in NEW_TAGS), "trait %s does not use the new tag %s" % [d.id, tag])

@@ -29,8 +29,8 @@ static func _board(t) -> void:
 	t.check(Array(TierBook.missions(3)) == ["vigil_flame", "festival"] + NEW and TierBook.need(3) == 3
 		and DescendState.lock_text(4) == "Clear 3 Wrath missions", "Wrath: the ★ missions first, then the three new; three open Reckoning")
 	t.check(TierBook.type_of("crowns_bread") == "Destroy" and TierBook.type_of("prisoner") == "Protect"
-		and TierBook.type_of("heretic_hunt") == "Protect" and Array(TierBook.board("crowns_bread").mission_tags) == ["razes_bread"]
-		and TierBook.board("prisoner").mission_tags.is_empty() and TierBook.board("heretic_hunt").mission_tags.is_empty(),
+		and TierBook.type_of("heretic_hunt") == "Protect" and Array(TierBook.board("crowns_bread").mission_tags) == ["razes_bread", "wakes_town", "kills_soldiers"]
+		and Array(TierBook.board("prisoner").mission_tags) == ["wakes_town", "kills_soldiers"] and Array(TierBook.board("heretic_hunt").mission_tags) == ["kills_soldiers"],
 		"each card's type; The Crown's Bread keeps the barn wish away")
 
 

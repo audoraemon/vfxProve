@@ -38,7 +38,7 @@ static func _table(t) -> void:
 	t.check(TierBook.type_of("warning") == "Intercept" and TierBook.type_of("last_judgement") == "Destroy"
 		and TierBook.type_of("nowhere") == "", "each card's type")
 	t.check(TierBook.mission_tags("warning").is_empty() and Array(TierBook.mission_tags("miras_house")) == ["spares_houses"]
-		and Array(TierBook.mission_tags("festival")) == ["gathers_square", "crowd_needed"],
+		and Array(TierBook.mission_tags("festival")) == ["gathers_square", "crowd_needed", "wakes_town"],
 		"the mission tags declared (v0.11 M2: unaware_town is derived in board(); Civilization Traits: the festival gathers the square)")
 
 

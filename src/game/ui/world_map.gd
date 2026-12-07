@@ -1147,23 +1147,8 @@ func _draw_fan() -> void:
 		_top.draw_rect(r, UiTheme.COL_GOLD if lit else Color(0.36, 0.22, 0.10), false, 1.5 if lit else 1.0)
 		var x := r.position.x + 6.0
 		var room := r.size.x - 12.0
-		var y := art.end.y + 13.0
-		var badge: String = tx.badge
-		_ink(Vector2(x, y), _clip(String(tx.type).to_upper(), room - UiTheme.width(badge, UiTheme.SIZE_SMALL) - 4.0), UiTheme.SIZE_SMALL, ink)
-		_ink(Vector2(r.end.x - 6.0 - UiTheme.width(badge, UiTheme.SIZE_SMALL), y), badge, UiTheme.SIZE_SMALL, accent)
-		y += 13.0
-		y = _para(x, y, String(tx.name), room, 2, ink, bold())
-		var raised: String = tx.raised
-		if raised != "":
-			_ink(Vector2(x, y + 1.0), raised, UiTheme.SIZE_SMALL, accent)
-			y += 12.0
-		y += 3.0
-		y = _para(x, y, String(tx.goal), room, 6, ink)
-		y += 3.0
-		for line in tx.lines:
-			if line != "":
-				y = _para(x, y, "+ " + String(line), room, 3, ink)
-		var band := Rect2(r.position.x + 4.0, r.end.y - SEAL_H - 8.0 - 24.0 - BAND_H, r.size.x - 8.0, BAND_H)
+		_body(r, tx, ink, accent, true)
+		var band := band_rect(r)
 		_top.draw_rect(band, Color(0.0, 0.0, 0.0, 0.14))
 		var cx := band.position.x + 2.0
 		for d: TraitDef in tx.traits:
@@ -1171,7 +1156,7 @@ func _draw_fan() -> void:
 			_top.draw_rect(Rect2(cx, band.position.y + 2.0, w, BAND_H - 4.0), accent.darkened(0.2))
 			_ink(Vector2(cx + 3.0, band.position.y + 12.5), _clip(d.name, w - 4.0), UiTheme.SIZE_SMALL, UiTheme.COL_TEXT)
 			cx += w + 3.0
-		var py := band.end.y + 12.0
+		var py := band.end.y + 10.0
 		for part in String(tx.pay).split(" · "):
 			_ink(Vector2(x, py), _clip(part, room), UiTheme.SIZE_SMALL, ink)
 			py += 12.0
@@ -1181,19 +1166,64 @@ func _draw_fan() -> void:
 		UiTheme.text(_top, Vector2(roundf(seal.get_center().x - UiTheme.width(label, UiTheme.SIZE_SMALL) * 0.5), seal.position.y + 10.5), label, UiTheme.SIZE_SMALL, UiTheme.COL_TEXT)
 
 
+## The trait band of a card: a strip above the pay lines, the same height on every card whatever it holds.
+static func band_rect(r: Rect2) -> Rect2:
+	return Rect2(r.position.x + 4.0, r.end.y - SEAL_H - 6.0 - 30.0 - BAND_H, r.size.x - 8.0, BAND_H)
+
+
+## The card's text above the band: type and badge, name, raised tag, goal and the tier lines, in their line budgets and clipped to the
+## room above the band (a line that would cross it is dropped, the last kept one ending in ".."). `draw` false only measures. Returns
+## the y under the text; `_body_clipped` says whether the room cut anything.
+var _body_clipped := false
+
+
+func _body(r: Rect2, tx: Dictionary, ink: Color, accent: Color, draw: bool) -> float:
+	_body_clipped = false
+	var x := r.position.x + 6.0
+	var room := r.size.x - 12.0
+	var limit := band_rect(r).position.y - 2.0
+	var y := r.position.y + 3.0 + ART_H + 13.0
+	var badge: String = tx.badge
+	if draw:
+		_ink(Vector2(x, y), _clip(String(tx.type).to_upper(), room - UiTheme.width(badge, UiTheme.SIZE_SMALL) - 4.0), UiTheme.SIZE_SMALL, ink)
+		_ink(Vector2(r.end.x - 6.0 - UiTheme.width(badge, UiTheme.SIZE_SMALL), y), badge, UiTheme.SIZE_SMALL, accent)
+	y += 13.0
+	y = _para(x, y, String(tx.name), room, 2, ink, bold(), draw, limit)
+	var raised: String = tx.raised
+	if raised != "":
+		if draw:
+			_ink(Vector2(x, y + 1.0), raised, UiTheme.SIZE_SMALL, accent)
+		y += 12.0
+	y += 3.0
+	y = _para(x, y, String(tx.goal), room, 6, ink, null, draw, limit)
+	y += 3.0
+	for line in tx.lines:
+		if line != "":
+			y = _para(x, y, "+ " + String(line), room, 3, ink, null, draw, limit)
+	return y
+
+
 ## `s` wrapped to `room` and written from `y` in at most `max_lines` lines (the last cut with ".."); returns the y under it. `face` (the
 ## lettering) is drawn at NAME_SIZE.
-func _para(x: float, y: float, s: String, room: float, max_lines: int, col: Color, face: Font = null) -> float:
+func _para(x: float, y: float, s: String, room: float, max_lines: int, col: Color, face: Font = null, draw := true, limit := INF) -> float:
 	var size := UiTheme.SIZE_SMALL if face == null else NAME_SIZE
 	var lines := _wrap(s, room, size, face)
-	for k in mini(lines.size(), max_lines):
+	var step := UiTheme.LINE_SMALL if face == null else float(NAME_SIZE) + 1.0
+	var fit := mini(lines.size(), max_lines)
+	while fit > 0 and y + step * float(fit) > limit + 2.0:  # the room above the band
+		fit -= 1
+	if fit < mini(lines.size(), max_lines):
+		_body_clipped = true
+	var cut := fit < lines.size()
+	for k in fit:
 		var line := lines[k]
-		if k == max_lines - 1 and lines.size() > max_lines:
+		if k == fit - 1 and cut:
 			line += " .."
 			while line.length() > 3 and _width(line, size, face) > room:
 				line = line.substr(0, line.length() - 3).strip_edges() + " .."
-		_ink(Vector2(x, y), line, size, col, face)
-		y += UiTheme.LINE_SMALL if face == null else float(NAME_SIZE) + 1.0
+		if draw:
+			_ink(Vector2(x, y), line, size, col, face)
+		y += step
 	return y
 
 

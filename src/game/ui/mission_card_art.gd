@@ -52,10 +52,9 @@ static func _placeholder(id: String) -> Texture2D:
 			continue
 		var from := Rect2i(Vector2i(mini(at.x, src.get_width() - SIZE.x), mini(at.y if layer == FAR else 60, src.get_height() - SIZE.y)), SIZE)
 		img.blend_rect(src, from, Vector2i.ZERO)
-	for y in SIZE.y:
-		for x in SIZE.x:
-			var c := img.get_pixel(x, y)
-			img.set_pixel(x, y, Color(c.r * (0.45 + tint.r * 0.75), c.g * (0.45 + tint.g * 0.75), c.b * (0.45 + tint.b * 0.75), 1.0))
+	var wash := Image.create(SIZE.x, SIZE.y, false, Image.FORMAT_RGBA8)  # the type's colour laid over the picture
+	wash.fill(Color(tint.r, tint.g, tint.b, 0.38))
+	img.blend_rect(wash, Rect2i(Vector2i.ZERO, SIZE), Vector2i.ZERO)
 	return ImageTexture.create_from_image(img)
 
 

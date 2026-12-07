@@ -223,6 +223,35 @@ static func _card_content(t) -> void:
 			every = every and (tx.lines as Array).size() == 2 and tx.lines[0] != "" and tx.type == TierBook.type_of(id) and tx.name != "" and tx.goal != ""
 	t.check(every and seen == 10, "_card_lines_two: two lines, a type, a name and a goal on every Tier 1-2 card (%d)" % seen)
 	t.check(raised.traits.is_empty(), "_trait_band_empty: no traits on a Tier 2 card")
+	var god1 := _slot()
+	var map1: WorldMap = _make(god1)[0]
+	map1.open_fan()
+	map.open_fan()
+	var b1 := WorldMap.band_rect(WorldMap.card_rect(0, map1.cards.size()))
+	var b2 := WorldMap.band_rect(WorldMap.card_rect(0, map.cards.size()))
+	t.check(is_equal_approx(b1.position.y, b2.position.y) and is_equal_approx(b1.size.y, b2.size.y) and b1.size.y > 0.0,
+		"_trait_band_empty: the band keeps its y and height on a tier-1 and a tier-2 fan (%s, %s)" % [b1, b2])
+	map1.free()
+	# The text never reaches the band: every card at its own tier, and every ScaleBook row, measured unclipped.
+	var r := WorldMap.card_rect(0, 5)
+	var tops := WorldMap.band_rect(r).position.y
+	var worst := 0.0
+	var clipped := 0
+	var jobs: Array = []
+	for k in [1, 2]:
+		for id in TierBook.missions(k):
+			jobs.append([id, k, k])
+	for id in ScaleBook.PROFILES:
+		for tier: int in ScaleBook.PROFILES[id]:
+			if not ScaleBook.profile(id, tier).is_empty():
+				jobs.append([id, TierBook.board_tier(id), tier])
+	for j in jobs:
+		var tx := map.card_text(MissionCard.make(j[0], j[1], j[2]))
+		var bottom := map._body(r, tx, Color.WHITE, Color.WHITE, false)
+		worst = maxf(worst, bottom)
+		if map._body_clipped or bottom > tops:
+			clipped += 1
+	t.check(clipped == 0 and not jobs.is_empty(), "_text_above_band: %d cards, text bottom %.0f vs band %.0f, %d clipped" % [jobs.size(), worst, tops, clipped])
 	t.check(is_equal_approx(WorldMap.card_rect(0, 1).size.y, WorldMap.card_rect(2, 5).size.y) and WorldMap.BAND_H > 0.0, "the card keeps its height, band included, across fans")
 	var hunt := map.card_text(MissionCard.make("warning", 2, 2, true))
 	t.check(hunt.type == "Lantern Hunt", "a Hunt card names itself (%s)" % hunt.type)

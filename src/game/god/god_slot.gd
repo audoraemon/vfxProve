@@ -147,7 +147,7 @@ func bag_mark(id: String) -> void:
 	if t == 0:
 		return
 	var bag: Dictionary = bags.get(t, {"round": 0, "played": PackedStringArray()})
-	var played: PackedStringArray = bag.played
+	var played: PackedStringArray = (bag.played as PackedStringArray).duplicate()
 	if played.has(id):
 		return
 	played.append(id)
@@ -162,9 +162,17 @@ func bag_mark(id: String) -> void:
 ## as every step has missions that scale to it (ScaleBook.supported, Mission Cards §4).
 func difficulty_cap() -> int:
 	var f := 1
-	while f < tier and f < 1 + int(bought.get("difficulty", 0)) and ScaleBook.supported(f + 1):
+	while f < tier and f < 1 + int(bought.get("difficulty", 0)) and _supports_through(f + 1):
 		f += 1
 	return f
+
+
+## True when every difficulty step from Tier 2 up to `f` has missions that scale to it (the one check the cap and the refusal share).
+static func _supports_through(f: int) -> bool:
+	for step in range(2, f + 1):
+		if not ScaleBook.supported(step):
+			return false
+	return true
 
 
 ## Sets the difficulty floor, pulled into 1..difficulty_cap(); returns what it is now.
@@ -651,7 +659,7 @@ func faith_refusal(what: String) -> String:
 		var next_floor := 2 + int(bought.get(what, 0))
 		if next_floor > tier:
 			return "Awaken further first"
-		if not ScaleBook.supported(next_floor):
+		if not _supports_through(next_floor):
 			return "No mission yet scales past Tier %s" % (next_floor - 1)
 	if faith < faith_price(what):
 		return "faith"

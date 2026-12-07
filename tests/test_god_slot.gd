@@ -150,18 +150,19 @@ static func _bag_mark_lower_tier(t) -> void:
 
 ## The cap never passes the tier, the steps bought or what the profiles support; the refusal says which.
 static func _floor_cap(t) -> void:
-	ScaleBook.force_supported = -1
+	ScaleBook.force_supported = 1  # Tier 2 is unsupported whatever the profile tables hold
 	var s := _slot()
 	s.tier = 2
 	s.faith = 1000
 	s.bought = {"difficulty": 1}
-	t.check(ScaleBook.supported(2) == false and s.difficulty_cap() == 1, "with Tier 2 unsupported the cap is 1 (%d)" % s.difficulty_cap())
+	t.check(s.difficulty_cap() == 1, "with Tier 2 unsupported the cap is 1 (%d)" % s.difficulty_cap())
 	s.bought = {}
 	t.check(s.faith_refusal("difficulty").contains("scales past"), "the refusal names the missing scaling (%s)" % s.faith_refusal("difficulty"))
 	var low := _slot()
 	low.faith = 1000
 	t.check(low.faith_refusal("difficulty") == "Awaken further first", "a Tier 1 god is told to awaken (%s)" % low.faith_refusal("difficulty"))
 	t.check(not low.buy("difficulty") and low.faith == 1000, "a refused step costs nothing")
+	ScaleBook.force_supported = -1
 
 
 static func _floor_buy_and_dial(t) -> void:

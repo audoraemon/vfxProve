@@ -1,0 +1,26 @@
+extends RefCounted
+## ScaleBook (Mission Cards §5): the tier profiles and their lookups, and Tier 1's hooks staying plain.
+
+
+static func run(t) -> void:
+	t.check(ScaleBook.profile("warning", 1).has("card_lines"), "warning has a tier 1 row")
+	t.check(ScaleBook.profile("warning", 3).is_empty(), "no tier 3 row")
+	t.check(ScaleBook.profile("warning", 2).is_empty(), "the warning's tier 2 stub counts as no row")
+	t.check(ScaleBook.top_tier("feud") == 2, "a Tier 2 family's top is its own tier")
+	t.check(ScaleBook.top_tier("warning") == 1, "no T2 row yet: warning tops at 1")
+	t.check(ScaleBook.play_tier("warning", 2) == 1, "no T2 row yet: warning plays at 1")
+	t.check(ScaleBook.play_tier("feud", 1) == 2, "never below own tier")
+	t.check(not ScaleBook.supported(2), "floor 2 unsupported until the five T2 rows exist")
+	t.check(ScaleBook.supported(1), "floor 1 always supported")
+	t.check(ScaleBook.knobs({"card_lines": [], "towns": [], "info": {}, "escorts_per_watchman": 1}) == {"escorts_per_watchman": 1}, "knobs strip the display keys")
+	var p := ScaleBook.profile("warning", 1)
+	p["card_lines"].append("x")
+	t.check(ScaleBook.card_lines("warning", 1).size() == 2, "profile() returns a copy")
+	for tier in [1, 2]:
+		for id in TierBook.missions(tier):
+			t.check(ScaleBook.card_lines(id, tier).size() == 2, "%s has two card lines at its own tier %d" % [id, tier])
+	t.check(ScaleBook.top_tier("feud", "capital") == 2, "own tier holds in any town")
+	for id in TierBook.missions(1):
+		var m := TierBook.board(id)
+		t.check(not m.tune.is_valid() or id == "festival", "%s at tier 1 installs no tune" % id)
+	t.check(TierBook.board("tax_collector", null, 2).stretch == 1.0, "the Tribute hook keeps stretch 1.0 at tier 2")

@@ -5,7 +5,7 @@ extends RefCounted
 ## the board's own words, and the shared Unseen reward. MissionBook.lost_lamb(), the single-star Lost Lamb, is untouched.
 
 
-static func apply(m: MissionDef) -> void:
+static func apply(m: MissionDef, p: Dictionary) -> void:
 	m.director = LambBoardDirector
 	m.stretch = 1.0
 	m.brief = PackedStringArray(["A runaway acolyte hides.", "Get him out by a clear gate."])
@@ -17,3 +17,4 @@ static func apply(m: MissionDef) -> void:
 			ClockObjective.new(false, "Dawn", "dawn")]
 		return out
 	TierBook.with_unseen(m)
+	ScaleBook.install_knobs(m, p)

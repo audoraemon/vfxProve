@@ -14,7 +14,7 @@ class Reserve extends QuotaObjective:
 		return st
 
 
-static func apply(m: MissionDef) -> void:
+static func apply(m: MissionDef, p: Dictionary) -> void:
 	m.director = HarvestBoardDirector
 	m.stretch = 1.0
 	m.brief = PackedStringArray(["Three granaries hold the crown's grain.", "Spoil it before the carts bring it in."])
@@ -25,3 +25,4 @@ static func apply(m: MissionDef) -> void:
 		var out: Array[Objective] = [Reserve.new("Spoil the reserve", "spoiled", "Reserve"), ClockObjective.new(false, "Dawn", "dawn")]
 		return out
 	TierBook.with_unseen(m)
+	ScaleBook.install_knobs(m, p)

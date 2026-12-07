@@ -20,6 +20,8 @@ static func registry() -> Dictionary:
 	# SP-7b: deeds   (RuinWish, PunishWish, RescueWish, PressedWish, MercyWish, FrightWish, BailiffWish)
 	r.merge(preload("res://tools/dev/routes/wish_pursuit_deeds.gd").steps())
 	# SP-7c: signs   (SignWish, FamilyWish, NeighboursWish)
+	for k: Script in [SignWish, FamilyWish, NeighboursWish]:
+		r[k] = WishPursuitSigns.step
 	return r
 
 

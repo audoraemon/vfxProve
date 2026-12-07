@@ -5,6 +5,9 @@ extends RefCounted
 ## (TierBook.board() hands it profile(id, tier)), which installs a MissionDef.tune only when there are any. A Tier 1 row carries
 ## card lines only, so Tier 1 stays exact. One block per family, a stub `2: {}` per Tier 1 family for its own task to fill.
 ## An empty row counts as no row.
+## `info` (Mission Info Panel, Mission Cards §6.6) is {"purpose": String, "cards": [{"title", "text", "spot"}, ...]}. Each key present
+## replaces that section of MissionInfo.BOOK for this tier (a key left out keeps the book's); `cards` replaces the whole array, so give
+## all 3-6 cards, verbs only, within MissionInfo's limits. Leave `info` out when the Tier 1 text still tells the truth.
 
 const DEFAULT_TOWN := "aldermere"
 ## The keys that are display data, not knobs.
@@ -58,10 +61,16 @@ const PROFILES := {
 }
 
 
+## A test seam: id -> {tier -> row}, laid over PROFILES by profile(). Tests reset it to {}.
+static var extra_rows := {}
+
+
 ## The row of `id` at `tier`: a copy, {} when there is none (an empty row counts as none).
 static func profile(id: String, tier: int) -> Dictionary:
 	var rows: Dictionary = PROFILES.get(id, {})
 	var row: Dictionary = rows.get(tier, {})
+	if extra_rows.has(id) and (extra_rows[id] as Dictionary).has(tier):
+		row = extra_rows[id][tier]
 	return row.duplicate(true)
 
 

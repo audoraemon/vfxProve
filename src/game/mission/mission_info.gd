@@ -130,13 +130,23 @@ const BOOK := {
 static var extra := {}
 
 
-## The book's entry for a mission, {} when it has none.
-static func entry(id: String) -> Dictionary:
+## The book's entry for a mission, {} when it has none. At a `tier` whose ScaleBook profile carries `info`, each key of it replaces
+## that section of the entry (Mission Cards §6.6); tier 0 or no `info` gives the book's entry as is.
+static func entry(id: String, tier := 0) -> Dictionary:
+	var base: Dictionary = {}
 	if extra.has(id):
-		return extra[id]
-	if BOOK.has(id):
-		return BOOK[id]
-	return {}
+		base = extra[id]
+	elif BOOK.has(id):
+		base = BOOK[id]
+	if tier <= 0 or base.is_empty():
+		return base
+	var info: Dictionary = ScaleBook.profile(id, tier).get("info", {})
+	if info.is_empty():
+		return base
+	var out := base.duplicate(true)
+	for k in info:
+		out[k] = info[k]
+	return out
 
 
 ## Every id that has an entry (the book's, then injected ones).
@@ -160,7 +170,7 @@ static func panel_for(rules: Rules) -> Dictionary:
 	out["name"] = def.name
 	out["goal"] = def.goal
 	out["lose"] = def.lose
-	var e := entry(def.id)
+	var e := entry(def.id, def.tier)
 	if not e.is_empty():
 		out["purpose"] = String(e.get("purpose", ""))
 		var cards: Array = []

@@ -30,6 +30,7 @@ class PhaseStub extends MissionDirector:
 static func run(t) -> void:
 	MissionInfo.extra.clear()
 	_book_shapes(t)
+	_tier_override(t)
 	_book_no_powers(t)
 	_board_entries(t, TIER1)
 	_board_entries(t, TIER2)
@@ -96,6 +97,19 @@ static func _violations(ids: PackedStringArray) -> PackedStringArray:
 			if bad != "":
 				out.append("%s: text names a power (%s, %s)" % [id, title, bad])
 	return out
+
+
+static func _tier_override(t) -> void:
+	var base := MissionInfo.entry("warning")
+	ScaleBook.extra_rows = {"warning": {2: {"info": {"purpose": "Stop six runners.", "cards": [{"title": "Six", "text": "Walk.", "spot": ""}]}}}}
+	var e2 := MissionInfo.entry("warning", 2)
+	t.check(String(e2.get("purpose", "")) == "Stop six runners." and e2.cards.size() == 1, "a tier 2 profile's info replaces the book's sections")
+	t.check(MissionInfo.entry("warning", 1) == base and MissionInfo.entry("warning") == base, "tier 1 and tier-less entries are the book's own")
+	ScaleBook.extra_rows = {"warning": {2: {"info": {"purpose": "Only this."}}}}
+	e2 = MissionInfo.entry("warning", 2)
+	t.check(String(e2.purpose) == "Only this." and e2.cards == base.cards, "a key the info leaves out keeps the book's")
+	ScaleBook.extra_rows = {}
+	t.check(MissionInfo.entry("warning", 2) == base, "with no row, tier 2 shows the book's entry")
 
 
 static func _book_shapes(t) -> void:

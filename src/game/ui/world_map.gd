@@ -431,7 +431,7 @@ func card_text(card: MissionCard) -> Dictionary:
 		two[k] = lines[k]
 	var goal := def.goal if def != null else ""
 	if goal == "":
-		goal = String(MissionInfo.entry(card.id).get("purpose", ""))
+		goal = String(MissionInfo.entry(card.id, card.tier).get("purpose", ""))
 	var mult := TierBook.multiplier(card.tier)
 	return {
 		"type": "Lantern Hunt" if card.hunt else TierBook.type_of(card.id),

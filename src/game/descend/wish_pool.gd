@@ -37,52 +37,52 @@ const HOME_TIER := {
 }
 
 ## The proof (SP-8, runs on GitHub, seeds 1-3): the god types that granted each wish on its home mission on all three seeds, the type's own
-## policy pursuing the wish, in the probe (every type tried, run 47763684613) AND each confirm after it (47775347867, 47785859504, 47791338204) (a type that granted 3/3 in the probe
-## alone and dropped in the confirm is a flaky run, not a proof). Each line ends with the home and K/3 per type, probe/confirm 1/2/3 (death decree
+## policy pursuing the wish, in the probe (every type tried, run 47763684613) AND each confirm after it (47775347867, 47785859504, 47791338204, 47797454244) (a type that granted 3/3 in the probe
+## alone and dropped in the confirm is a pair that flips is timing-sensitive, ruling P6). Each line ends with the home and K/3 per type, probe/c1/c2/c3/c4, - = not claimed in that run (death decree
 ## dominion passage ruin veil). A type not listed here has no route to the wish (Q6); a wish no type proves is in UNPROVEN. The table is also test_wish_pool's
 ## _routes_table.
 const PROVEN := {
-	"barn": "passage",  # feud dea0/-/-/- dec0/-/-/- dom0/-/-/- pas3/3/3/3 rui3/2/-/- vei0/-/-/-
-	"child": "dominion",  # feud dea3/1/-/- dec3/3/-/- dom3/3/3/3 pas1/-/-/- rui1/-/-/- vei3/2/-/-
-	"zealot": "",  # feud dea1/-/-/- dec1/-/-/- dom0/-/-/- pas0/-/-/- rui2/-/-/- vei3/2/-/-
-	"abandoned_soul": "death decree passage",  # first_prayers dea3/3/3/3 dec3/3/3/3 dom3/3/3/- pas3/3/3/3 rui3/2/-/- vei3/2/-/-
-	"answer_my_prayer": "death decree",  # first_prayers dea3/3/3/3 dec3/3/3/3 dom3/3/3/- pas3/2/-/- rui3/3/3/2 vei3/0/-/-
-	"divine_proof": "death decree",  # first_prayers dea3/3/3/3 dec3/3/3/3 dom0/-/-/- pas2/-/-/- rui3/3/3/2 vei3/2/-/-
-	"hidden_faith": "death passage",  # first_prayers dea3/3/3/3 dec1/-/-/- dom0/-/-/- pas3/3/3/3 rui3/3/3/2 vei0/-/-/-
-	"informer": "",  # first_prayers dea0/-/-/- dec1/-/-/- dom0/-/-/- pas0/-/-/- rui0/-/-/- vei1/-/-/-
-	"shared_devotion": "",  # first_prayers dea0/-/-/- dec1/-/-/- dom1/-/-/- pas1/-/-/- rui1/-/-/- vei0/-/-/-
-	"sign": "decree",  # first_prayers dea1/-/-/- dec3/3/3/3 dom3/3/3/- pas3/2/-/- rui3/2/-/- vei3/2/-/-
-	"bailiff": "death dominion ruin veil",  # lost_lamb dea3/3/3/3 dec3/3/-/- dom3/3/3/3 pas2/-/-/- rui3/3/3/3 vei3/3/3/3
-	"lamb_fearless": "death dominion passage ruin veil",  # lost_lamb dea3/3/3/3 dec2/-/-/- dom3/3/3/3 pas3/3/3/3 rui3/3/3/3 vei3/3/3/3
-	"lamb_friend": "death dominion ruin veil",  # lost_lamb dea3/3/3/3 dec2/-/-/- dom3/3/3/3 pas3/3/3/2 rui3/3/3/3 vei3/3/3/3
-	"lamb_merciful": "passage",  # lost_lamb dea0/-/-/- dec0/-/-/- dom0/-/-/- pas3/3/3/3 rui0/-/-/- vei0/-/-/-
-	"lamb_shelter": "death dominion passage ruin veil",  # lost_lamb dea3/3/3/3 dec3/3/-/- dom3/3/3/3 pas3/3/3/3 rui3/3/3/3 vei3/3/3/3
-	"tax_collector": "death decree passage ruin veil",  # lost_lamb dea3/3/3/3 dec3/3/3/3 dom0/-/-/- pas3/3/3/3 rui3/3/3/3 vei3/3/3/3
-	"bully": "passage",  # mask dea1/-/-/- dec0/-/-/- dom0/-/-/- pas3/3/3/3 rui2/-/-/- vei0/-/-/-
-	"priest": "dominion passage",  # mask dea1/-/-/- dec1/-/-/- dom3/3/3/3 pas3/3/3/3 rui1/-/-/- vei2/-/-/-
-	"crown_shall_starve": "death decree dominion veil",  # spoiled_harvest dea3/3/3/3 dec3/3/3/3 dom3/3/3/3 pas3/3/-/- rui2/-/-/- vei3/3/3/3
-	"farmers_prayer": "death decree dominion passage",  # spoiled_harvest dea3/3/3/3 dec3/3/3/3 dom3/3/3/3 pas3/3/3/3 rui3/3/-/- vei1/-/-/-
-	"moneylender": "passage",  # spoiled_harvest dea0/-/-/- dec0/-/-/- dom0/-/-/- pas3/3/3/3 rui3/2/-/- vei0/-/-/-
-	"neighbours": "decree dominion passage",  # spoiled_harvest dea0/-/-/- dec3/3/3/3 dom3/3/3/3 pas3/3/3/3 rui1/-/-/- vei0/-/-/-
-	"rival_miller": "death decree passage veil",  # spoiled_harvest dea3/3/3/3 dec3/3/3/3 dom3/1/-/- pas3/3/3/3 rui3/3/3/- vei3/3/3/3
-	"unseen_famine": "dominion veil",  # spoiled_harvest dea2/-/-/- dec3/0/-/- dom3/3/3/3 pas3/0/-/- rui0/-/-/- vei3/3/3/3
-	"bloodless_rebellion": "dominion passage",  # tax_collector dea0/-/-/- dec1/-/-/- dom3/3/3/3 pas3/3/3/3 rui3/3/-/- vei0/-/-/-
-	"broken_authority": "death decree dominion passage veil",  # tax_collector dea3/3/3/3 dec3/3/3/3 dom3/3/3/3 pas3/3/3/3 rui3/3/-/- vei3/3/3/3
-	"brother": "dominion ruin",  # tax_collector dea0/-/-/- dec0/-/-/- dom3/3/3/3 pas1/-/-/- rui3/3/3/3 vei0/-/-/-
-	"corrupt_collector": "dominion passage veil",  # tax_collector dea0/-/-/- dec0/-/-/- dom3/3/3/3 pas3/3/3/3 rui0/-/-/- vei3/3/3/3
-	"merchant_plea": "death decree dominion veil",  # tax_collector dea3/3/3/3 dec3/3/3/3 dom3/3/3/3 pas3/3/3/1 rui2/-/-/- vei3/3/3/3
-	"poor_fortune": "death decree dominion passage veil",  # tax_collector dea3/3/3/3 dec3/3/3/3 dom3/3/3/3 pas3/3/3/3 rui3/2/-/- vei3/3/3/3
-	"heretic": "dominion",  # three_omens dea3/3/3/2 dec2/-/-/- dom3/3/3/3 pas1/-/-/- rui1/-/-/- vei1/-/-/-
-	"sergeant": "",  # three_omens dea3/2/-/- dec3/3/-/- dom2/-/-/- pas3/3/-/- rui3/3/-/- vei3/3/3/2
-	"family_out": "ruin",  # trial dea1/-/-/- dec0/-/-/- dom3/3/3/- pas3/3/-/- rui3/3/3/3 vei0/-/-/-
-	"pressed": "ruin",  # usurper dea2/-/-/- dec1/-/-/- dom3/0/-/- pas1/-/-/- rui3/3/3/3 vei2/-/-/-
-	"eyes_of_the_crown": "passage",  # warning dea3/0/-/- dec3/0/-/- dom0/-/-/- pas3/3/3/3 rui2/-/-/- vei3/3/-/-
-	"family": "",  # warning dea0/-/-/- dec1/-/-/- dom0/-/-/- pas2/-/-/- rui1/-/-/- vei3/1/-/-
-	"fathers_return": "veil",  # warning dea2/-/-/- dec3/0/-/- dom0/-/-/- pas3/0/-/- rui2/-/-/- vei3/3/3/3
-	"peaceful_streets": "",  # warning dea0/-/-/- dec2/-/-/- dom0/-/-/- pas3/0/-/- rui2/-/-/- vei3/3/-/-
-	"sacred_mercy": "death veil",  # warning dea3/3/3/3 dec3/1/-/- dom0/-/-/- pas3/0/-/- rui2/-/-/- vei3/3/3/3
-	"unheard_omen": "",  # warning dea3/3/-/- dec3/0/-/- dom0/-/-/- pas2/-/-/- rui0/-/-/- vei3/3/-/-
-	"watchtower": "",  # warning dea0/-/-/- dec0/-/-/- dom0/-/-/- pas2/-/-/- rui0/-/-/- vei0/-/-/-
+	"barn": "passage",  # feud dea0/-/-/-/- dec0/-/-/-/- dom0/-/-/-/- pas3/3/3/3/3 rui3/2/-/-/- vei0/-/-/-/-
+	"child": "dominion",  # feud dea3/1/-/-/- dec3/3/2/-/- dom3/3/3/3/3 pas1/-/-/-/- rui1/-/-/-/- vei3/2/-/-/-
+	"zealot": "",  # feud dea1/-/-/-/- dec1/-/-/-/- dom0/-/-/-/- pas0/-/-/-/- rui2/-/-/-/- vei3/2/-/-/-
+	"abandoned_soul": "death decree passage",  # first_prayers dea3/3/3/3/3 dec3/3/3/3/3 dom3/3/3/0/- pas3/3/3/3/3 rui3/2/-/-/- vei3/2/-/-/-
+	"answer_my_prayer": "death decree",  # first_prayers dea3/3/3/3/3 dec3/3/3/3/3 dom3/3/3/0/- pas3/2/-/-/- rui3/3/3/2/- vei3/0/-/-/-
+	"divine_proof": "death decree",  # first_prayers dea3/3/3/3/3 dec3/3/3/3/3 dom0/-/-/-/- pas2/-/-/-/- rui3/3/3/2/- vei3/2/-/-/-
+	"hidden_faith": "death",  # first_prayers dea3/3/3/3/3 dec1/-/-/-/- dom0/-/-/-/- pas3/3/3/3/2 rui3/3/3/2/- vei0/-/-/-/-
+	"informer": "",  # first_prayers dea0/0/-/-/- dec1/2/-/-/- dom0/0/-/-/- pas0/1/-/-/- rui0/0/-/-/- vei1/0/-/-/-
+	"shared_devotion": "",  # first_prayers dea0/-/-/-/- dec1/-/-/-/- dom1/1/-/-/- pas1/1/-/-/- rui1/1/-/-/- vei0/-/-/-/-
+	"sign": "decree",  # first_prayers dea1/-/-/-/- dec3/3/3/3/3 dom3/3/3/0/- pas3/2/-/-/- rui3/2/-/-/- vei3/2/-/-/-
+	"bailiff": "death dominion ruin veil",  # lost_lamb dea3/3/3/3/3 dec3/3/1/-/- dom3/3/3/3/3 pas2/-/-/-/- rui3/3/3/3/3 vei3/3/3/3/3
+	"lamb_fearless": "death dominion passage ruin veil",  # lost_lamb dea3/3/3/3/3 dec2/-/-/-/- dom3/3/3/3/3 pas3/3/3/3/3 rui3/3/3/3/3 vei3/3/3/3/3
+	"lamb_friend": "death dominion ruin veil",  # lost_lamb dea3/3/3/3/3 dec2/-/-/-/- dom3/3/3/3/3 pas3/3/3/2/- rui3/3/3/3/3 vei3/3/3/3/3
+	"lamb_merciful": "passage",  # lost_lamb dea0/-/-/-/- dec0/-/-/-/- dom0/-/-/-/- pas3/3/3/3/3 rui0/-/-/-/- vei0/-/-/-/-
+	"lamb_shelter": "death dominion passage ruin veil",  # lost_lamb dea3/3/3/3/3 dec3/3/2/-/- dom3/3/3/3/3 pas3/3/3/3/3 rui3/3/3/3/3 vei3/3/3/3/3
+	"tax_collector": "death decree passage ruin veil",  # lost_lamb dea3/3/3/3/3 dec3/3/3/3/3 dom0/-/-/-/- pas3/3/3/3/3 rui3/3/3/3/3 vei3/3/3/3/3
+	"bully": "passage",  # mask dea1/-/-/-/- dec0/-/-/-/- dom0/-/-/-/- pas3/3/3/3/3 rui2/-/-/-/- vei0/-/-/-/-
+	"priest": "passage",  # mask dea1/-/-/-/- dec1/-/-/-/- dom3/3/3/3/0 pas3/3/3/3/3 rui1/-/-/-/- vei2/-/-/-/-
+	"crown_shall_starve": "death decree dominion veil",  # spoiled_harvest dea3/3/3/3/3 dec3/3/3/3/3 dom3/3/3/3/3 pas3/3/0/-/- rui2/-/-/-/- vei3/3/3/3/3
+	"farmers_prayer": "death decree dominion passage",  # spoiled_harvest dea3/3/3/3/3 dec3/3/3/3/3 dom3/3/3/3/3 pas3/3/3/3/3 rui3/3/2/-/- vei1/-/-/-/-
+	"moneylender": "passage",  # spoiled_harvest dea0/-/-/-/- dec0/-/-/-/- dom0/-/-/-/- pas3/3/3/3/3 rui3/2/-/-/- vei0/-/-/-/-
+	"neighbours": "decree dominion passage",  # spoiled_harvest dea0/-/-/-/- dec3/3/3/3/3 dom3/3/3/3/3 pas3/3/3/3/3 rui1/-/-/-/- vei0/-/-/-/-
+	"rival_miller": "death decree passage veil",  # spoiled_harvest dea3/3/3/3/3 dec3/3/3/3/3 dom3/1/-/-/- pas3/3/3/3/3 rui3/3/3/0/- vei3/3/3/3/3
+	"unseen_famine": "dominion veil",  # spoiled_harvest dea2/-/-/-/- dec3/0/-/-/- dom3/3/3/3/3 pas3/0/-/-/- rui0/-/-/-/- vei3/3/3/3/3
+	"bloodless_rebellion": "dominion passage",  # tax_collector dea0/-/-/-/- dec1/-/-/-/- dom3/3/3/3/3 pas3/3/3/3/3 rui3/3/2/-/- vei0/-/-/-/-
+	"broken_authority": "death decree dominion passage veil",  # tax_collector dea3/3/3/3/3 dec3/3/3/3/3 dom3/3/3/3/3 pas3/3/3/3/3 rui3/3/0/-/- vei3/3/3/3/3
+	"brother": "dominion ruin",  # tax_collector dea0/-/-/-/- dec0/-/-/-/- dom3/3/3/3/3 pas1/-/-/-/- rui3/3/3/3/3 vei0/-/-/-/-
+	"corrupt_collector": "dominion passage veil",  # tax_collector dea0/-/-/-/- dec0/-/-/-/- dom3/3/3/3/3 pas3/3/3/3/3 rui0/-/-/-/- vei3/3/3/3/3
+	"merchant_plea": "death decree dominion veil",  # tax_collector dea3/3/3/3/3 dec3/3/3/3/3 dom3/3/3/3/3 pas3/3/3/1/- rui2/-/-/-/- vei3/3/3/3/3
+	"poor_fortune": "death decree dominion passage veil",  # tax_collector dea3/3/3/3/3 dec3/3/3/3/3 dom3/3/3/3/3 pas3/3/3/3/3 rui3/2/-/-/- vei3/3/3/3/3
+	"heretic": "dominion",  # three_omens dea3/3/3/2/- dec2/-/-/-/- dom3/3/3/3/3 pas1/-/-/-/- rui1/-/-/-/- vei1/-/-/-/-
+	"sergeant": "",  # three_omens dea3/2/-/-/- dec3/3/1/-/- dom2/-/-/-/- pas3/3/2/-/- rui3/3/1/-/- vei3/3/3/2/-
+	"family_out": "ruin",  # trial dea1/-/-/-/- dec0/-/-/-/- dom3/3/3/0/- pas3/3/2/-/- rui3/3/3/3/3 vei0/-/-/-/-
+	"pressed": "ruin",  # usurper dea2/-/-/-/- dec1/-/-/-/- dom3/0/-/-/- pas1/-/-/-/- rui3/3/3/3/3 vei2/-/-/-/-
+	"eyes_of_the_crown": "passage",  # warning dea3/0/-/-/- dec3/0/-/-/- dom0/-/-/-/- pas3/3/3/3/3 rui2/-/-/-/- vei3/3/0/-/-
+	"family": "",  # warning dea0/-/-/-/- dec1/-/-/-/- dom0/-/-/-/- pas2/-/-/-/- rui1/-/-/-/- vei3/1/-/-/-
+	"fathers_return": "veil",  # warning dea2/-/-/-/- dec3/0/-/-/- dom0/-/-/-/- pas3/0/-/-/- rui2/-/-/-/- vei3/3/3/3/3
+	"peaceful_streets": "",  # warning dea0/-/-/-/- dec2/-/-/-/- dom0/-/-/-/- pas3/0/-/-/- rui2/-/-/-/- vei3/3/2/-/-
+	"sacred_mercy": "death veil",  # warning dea3/3/3/3/3 dec3/1/-/-/- dom0/-/-/-/- pas3/0/-/-/- rui2/-/-/-/- vei3/3/3/3/3
+	"unheard_omen": "",  # warning dea3/3/2/-/- dec3/0/-/-/- dom0/-/-/-/- pas2/-/-/-/- rui0/-/-/-/- vei3/3/2/-/-
+	"watchtower": "",  # warning dea0/0/-/-/- dec0/0/-/-/- dom0/0/-/-/- pas2/3/-/-/- rui0/0/-/-/- vei0/0/-/-/-
 }
 
 ## The wishes no god type granted on all three seeds: left out of all() (a wish nobody can grant is a hidden loss, R4) until a type proves one.

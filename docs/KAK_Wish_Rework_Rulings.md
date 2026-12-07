@@ -270,3 +270,318 @@ Spec `docs/superpowers/specs/2026-12-07-kak-shared-wish-pool-design.md`, plan `d
 - Test: `test_wish_pool._clash_table` holds every board mission's new tags to this table, `sacred_mercy` (burns_temple), `lamb_merciful`
   (kills_soldiers), `unheard_omen` (wakes_town), `unseen_famine` (wakes_town, seen_goal), that no general wish is eligible where its clash
   is carried (all 25 missions), and that no trait's `tags` use the three new words.
+
+### SP-8: the proof table (probe and four confirms)
+
+Runs on GitHub (workflow kak-checks.yml, run_wish_gates): probe 47763684613 (every type, 738 runs), confirms c1 47775347867, c2 47785859504, c3 47791338204, c4 47797454244 (each only the pairs still claimed). Cells are K/3 per run, `-` = not claimed in that run. Ruling P6: a pair stays proven only if it won 3/3 in the probe and in every confirm it took part in; the runs are not exact (hitstop runs on the wall clock), so a pair that flips is not a route to promise. Q6 route sets: a proven type's keys at the home tier (two at Tier 1, four at Tier 2), an old route set inside a proven type's keys kept.
+
+Proven pairs: 83 of 246. UNPROVEN (out of all(), still found by find()/every()): zealot, informer, shared_devotion, sergeant, family, peaceful_streets, unheard_omen, watchtower.
+
+| home | wish | type | probe/c1/c2/c3/c4 | proven |
+|---|---|---|---|---|
+| feud | barn | death | 0/-/-/-/- | no |
+| feud | barn | decree | 0/-/-/-/- | no |
+| feud | barn | dominion | 0/-/-/-/- | no |
+| feud | barn | passage | 3/3/3/3/3 | yes |
+| feud | barn | ruin | 3/2/-/-/- | dropped |
+| feud | barn | veil | 0/-/-/-/- | no |
+| feud | child | death | 3/1/-/-/- | dropped |
+| feud | child | decree | 3/3/2/-/- | dropped |
+| feud | child | dominion | 3/3/3/3/3 | yes |
+| feud | child | passage | 1/-/-/-/- | no |
+| feud | child | ruin | 1/-/-/-/- | no |
+| feud | child | veil | 3/2/-/-/- | dropped |
+| feud | zealot | death | 1/-/-/-/- | no |
+| feud | zealot | decree | 1/-/-/-/- | no |
+| feud | zealot | dominion | 0/-/-/-/- | no |
+| feud | zealot | passage | 0/-/-/-/- | no |
+| feud | zealot | ruin | 2/-/-/-/- | no |
+| feud | zealot | veil | 3/2/-/-/- | dropped |
+| first_prayers | abandoned_soul | death | 3/3/3/3/3 | yes |
+| first_prayers | abandoned_soul | decree | 3/3/3/3/3 | yes |
+| first_prayers | abandoned_soul | dominion | 3/3/3/0/- | dropped |
+| first_prayers | abandoned_soul | passage | 3/3/3/3/3 | yes |
+| first_prayers | abandoned_soul | ruin | 3/2/-/-/- | dropped |
+| first_prayers | abandoned_soul | veil | 3/2/-/-/- | dropped |
+| first_prayers | answer_my_prayer | death | 3/3/3/3/3 | yes |
+| first_prayers | answer_my_prayer | decree | 3/3/3/3/3 | yes |
+| first_prayers | answer_my_prayer | dominion | 3/3/3/0/- | dropped |
+| first_prayers | answer_my_prayer | passage | 3/2/-/-/- | dropped |
+| first_prayers | answer_my_prayer | ruin | 3/3/3/2/- | dropped |
+| first_prayers | answer_my_prayer | veil | 3/0/-/-/- | dropped |
+| first_prayers | divine_proof | death | 3/3/3/3/3 | yes |
+| first_prayers | divine_proof | decree | 3/3/3/3/3 | yes |
+| first_prayers | divine_proof | dominion | 0/-/-/-/- | no |
+| first_prayers | divine_proof | passage | 2/-/-/-/- | no |
+| first_prayers | divine_proof | ruin | 3/3/3/2/- | dropped |
+| first_prayers | divine_proof | veil | 3/2/-/-/- | dropped |
+| first_prayers | hidden_faith | death | 3/3/3/3/3 | yes |
+| first_prayers | hidden_faith | decree | 1/-/-/-/- | no |
+| first_prayers | hidden_faith | dominion | 0/-/-/-/- | no |
+| first_prayers | hidden_faith | passage | 3/3/3/3/2 | dropped |
+| first_prayers | hidden_faith | ruin | 3/3/3/2/- | dropped |
+| first_prayers | hidden_faith | veil | 0/-/-/-/- | no |
+| first_prayers | informer | death | 0/0/-/-/- | no |
+| first_prayers | informer | decree | 1/2/-/-/- | no |
+| first_prayers | informer | dominion | 0/0/-/-/- | no |
+| first_prayers | informer | passage | 0/1/-/-/- | no |
+| first_prayers | informer | ruin | 0/0/-/-/- | no |
+| first_prayers | informer | veil | 1/0/-/-/- | no |
+| first_prayers | shared_devotion | death | 0/-/-/-/- | no |
+| first_prayers | shared_devotion | decree | 1/-/-/-/- | no |
+| first_prayers | shared_devotion | dominion | 1/1/-/-/- | no |
+| first_prayers | shared_devotion | passage | 1/1/-/-/- | no |
+| first_prayers | shared_devotion | ruin | 1/1/-/-/- | no |
+| first_prayers | shared_devotion | veil | 0/-/-/-/- | no |
+| first_prayers | sign | death | 1/-/-/-/- | no |
+| first_prayers | sign | decree | 3/3/3/3/3 | yes |
+| first_prayers | sign | dominion | 3/3/3/0/- | dropped |
+| first_prayers | sign | passage | 3/2/-/-/- | dropped |
+| first_prayers | sign | ruin | 3/2/-/-/- | dropped |
+| first_prayers | sign | veil | 3/2/-/-/- | dropped |
+| lost_lamb | bailiff | death | 3/3/3/3/3 | yes |
+| lost_lamb | bailiff | decree | 3/3/1/-/- | dropped |
+| lost_lamb | bailiff | dominion | 3/3/3/3/3 | yes |
+| lost_lamb | bailiff | passage | 2/-/-/-/- | no |
+| lost_lamb | bailiff | ruin | 3/3/3/3/3 | yes |
+| lost_lamb | bailiff | veil | 3/3/3/3/3 | yes |
+| lost_lamb | lamb_fearless | death | 3/3/3/3/3 | yes |
+| lost_lamb | lamb_fearless | decree | 2/-/-/-/- | no |
+| lost_lamb | lamb_fearless | dominion | 3/3/3/3/3 | yes |
+| lost_lamb | lamb_fearless | passage | 3/3/3/3/3 | yes |
+| lost_lamb | lamb_fearless | ruin | 3/3/3/3/3 | yes |
+| lost_lamb | lamb_fearless | veil | 3/3/3/3/3 | yes |
+| lost_lamb | lamb_friend | death | 3/3/3/3/3 | yes |
+| lost_lamb | lamb_friend | decree | 2/-/-/-/- | no |
+| lost_lamb | lamb_friend | dominion | 3/3/3/3/3 | yes |
+| lost_lamb | lamb_friend | passage | 3/3/3/2/- | dropped |
+| lost_lamb | lamb_friend | ruin | 3/3/3/3/3 | yes |
+| lost_lamb | lamb_friend | veil | 3/3/3/3/3 | yes |
+| lost_lamb | lamb_merciful | death | 0/-/-/-/- | no |
+| lost_lamb | lamb_merciful | decree | 0/-/-/-/- | no |
+| lost_lamb | lamb_merciful | dominion | 0/-/-/-/- | no |
+| lost_lamb | lamb_merciful | passage | 3/3/3/3/3 | yes |
+| lost_lamb | lamb_merciful | ruin | 0/-/-/-/- | no |
+| lost_lamb | lamb_merciful | veil | 0/-/-/-/- | no |
+| lost_lamb | lamb_shelter | death | 3/3/3/3/3 | yes |
+| lost_lamb | lamb_shelter | decree | 3/3/2/-/- | dropped |
+| lost_lamb | lamb_shelter | dominion | 3/3/3/3/3 | yes |
+| lost_lamb | lamb_shelter | passage | 3/3/3/3/3 | yes |
+| lost_lamb | lamb_shelter | ruin | 3/3/3/3/3 | yes |
+| lost_lamb | lamb_shelter | veil | 3/3/3/3/3 | yes |
+| lost_lamb | tax_collector | death | 3/3/3/3/3 | yes |
+| lost_lamb | tax_collector | decree | 3/3/3/3/3 | yes |
+| lost_lamb | tax_collector | dominion | 0/-/-/-/- | no |
+| lost_lamb | tax_collector | passage | 3/3/3/3/3 | yes |
+| lost_lamb | tax_collector | ruin | 3/3/3/3/3 | yes |
+| lost_lamb | tax_collector | veil | 3/3/3/3/3 | yes |
+| mask | bully | death | 1/-/-/-/- | no |
+| mask | bully | decree | 0/-/-/-/- | no |
+| mask | bully | dominion | 0/-/-/-/- | no |
+| mask | bully | passage | 3/3/3/3/3 | yes |
+| mask | bully | ruin | 2/-/-/-/- | no |
+| mask | bully | veil | 0/-/-/-/- | no |
+| mask | priest | death | 1/-/-/-/- | no |
+| mask | priest | decree | 1/-/-/-/- | no |
+| mask | priest | dominion | 3/3/3/3/0 | dropped |
+| mask | priest | passage | 3/3/3/3/3 | yes |
+| mask | priest | ruin | 1/-/-/-/- | no |
+| mask | priest | veil | 2/-/-/-/- | no |
+| spoiled_harvest | crown_shall_starve | death | 3/3/3/3/3 | yes |
+| spoiled_harvest | crown_shall_starve | decree | 3/3/3/3/3 | yes |
+| spoiled_harvest | crown_shall_starve | dominion | 3/3/3/3/3 | yes |
+| spoiled_harvest | crown_shall_starve | passage | 3/3/0/-/- | dropped |
+| spoiled_harvest | crown_shall_starve | ruin | 2/-/-/-/- | no |
+| spoiled_harvest | crown_shall_starve | veil | 3/3/3/3/3 | yes |
+| spoiled_harvest | farmers_prayer | death | 3/3/3/3/3 | yes |
+| spoiled_harvest | farmers_prayer | decree | 3/3/3/3/3 | yes |
+| spoiled_harvest | farmers_prayer | dominion | 3/3/3/3/3 | yes |
+| spoiled_harvest | farmers_prayer | passage | 3/3/3/3/3 | yes |
+| spoiled_harvest | farmers_prayer | ruin | 3/3/2/-/- | dropped |
+| spoiled_harvest | farmers_prayer | veil | 1/-/-/-/- | no |
+| spoiled_harvest | moneylender | death | 0/-/-/-/- | no |
+| spoiled_harvest | moneylender | decree | 0/-/-/-/- | no |
+| spoiled_harvest | moneylender | dominion | 0/-/-/-/- | no |
+| spoiled_harvest | moneylender | passage | 3/3/3/3/3 | yes |
+| spoiled_harvest | moneylender | ruin | 3/2/-/-/- | dropped |
+| spoiled_harvest | moneylender | veil | 0/-/-/-/- | no |
+| spoiled_harvest | neighbours | death | 0/-/-/-/- | no |
+| spoiled_harvest | neighbours | decree | 3/3/3/3/3 | yes |
+| spoiled_harvest | neighbours | dominion | 3/3/3/3/3 | yes |
+| spoiled_harvest | neighbours | passage | 3/3/3/3/3 | yes |
+| spoiled_harvest | neighbours | ruin | 1/-/-/-/- | no |
+| spoiled_harvest | neighbours | veil | 0/-/-/-/- | no |
+| spoiled_harvest | rival_miller | death | 3/3/3/3/3 | yes |
+| spoiled_harvest | rival_miller | decree | 3/3/3/3/3 | yes |
+| spoiled_harvest | rival_miller | dominion | 3/1/-/-/- | dropped |
+| spoiled_harvest | rival_miller | passage | 3/3/3/3/3 | yes |
+| spoiled_harvest | rival_miller | ruin | 3/3/3/0/- | dropped |
+| spoiled_harvest | rival_miller | veil | 3/3/3/3/3 | yes |
+| spoiled_harvest | unseen_famine | death | 2/-/-/-/- | no |
+| spoiled_harvest | unseen_famine | decree | 3/0/-/-/- | dropped |
+| spoiled_harvest | unseen_famine | dominion | 3/3/3/3/3 | yes |
+| spoiled_harvest | unseen_famine | passage | 3/0/-/-/- | dropped |
+| spoiled_harvest | unseen_famine | ruin | 0/-/-/-/- | no |
+| spoiled_harvest | unseen_famine | veil | 3/3/3/3/3 | yes |
+| tax_collector | bloodless_rebellion | death | 0/-/-/-/- | no |
+| tax_collector | bloodless_rebellion | decree | 1/-/-/-/- | no |
+| tax_collector | bloodless_rebellion | dominion | 3/3/3/3/3 | yes |
+| tax_collector | bloodless_rebellion | passage | 3/3/3/3/3 | yes |
+| tax_collector | bloodless_rebellion | ruin | 3/3/2/-/- | dropped |
+| tax_collector | bloodless_rebellion | veil | 0/-/-/-/- | no |
+| tax_collector | broken_authority | death | 3/3/3/3/3 | yes |
+| tax_collector | broken_authority | decree | 3/3/3/3/3 | yes |
+| tax_collector | broken_authority | dominion | 3/3/3/3/3 | yes |
+| tax_collector | broken_authority | passage | 3/3/3/3/3 | yes |
+| tax_collector | broken_authority | ruin | 3/3/0/-/- | dropped |
+| tax_collector | broken_authority | veil | 3/3/3/3/3 | yes |
+| tax_collector | brother | death | 0/-/-/-/- | no |
+| tax_collector | brother | decree | 0/-/-/-/- | no |
+| tax_collector | brother | dominion | 3/3/3/3/3 | yes |
+| tax_collector | brother | passage | 1/-/-/-/- | no |
+| tax_collector | brother | ruin | 3/3/3/3/3 | yes |
+| tax_collector | brother | veil | 0/-/-/-/- | no |
+| tax_collector | corrupt_collector | death | 0/-/-/-/- | no |
+| tax_collector | corrupt_collector | decree | 0/-/-/-/- | no |
+| tax_collector | corrupt_collector | dominion | 3/3/3/3/3 | yes |
+| tax_collector | corrupt_collector | passage | 3/3/3/3/3 | yes |
+| tax_collector | corrupt_collector | ruin | 0/-/-/-/- | no |
+| tax_collector | corrupt_collector | veil | 3/3/3/3/3 | yes |
+| tax_collector | merchant_plea | death | 3/3/3/3/3 | yes |
+| tax_collector | merchant_plea | decree | 3/3/3/3/3 | yes |
+| tax_collector | merchant_plea | dominion | 3/3/3/3/3 | yes |
+| tax_collector | merchant_plea | passage | 3/3/3/1/- | dropped |
+| tax_collector | merchant_plea | ruin | 2/-/-/-/- | no |
+| tax_collector | merchant_plea | veil | 3/3/3/3/3 | yes |
+| tax_collector | poor_fortune | death | 3/3/3/3/3 | yes |
+| tax_collector | poor_fortune | decree | 3/3/3/3/3 | yes |
+| tax_collector | poor_fortune | dominion | 3/3/3/3/3 | yes |
+| tax_collector | poor_fortune | passage | 3/3/3/3/3 | yes |
+| tax_collector | poor_fortune | ruin | 3/2/-/-/- | dropped |
+| tax_collector | poor_fortune | veil | 3/3/3/3/3 | yes |
+| three_omens | heretic | death | 3/3/3/2/- | dropped |
+| three_omens | heretic | decree | 2/-/-/-/- | no |
+| three_omens | heretic | dominion | 3/3/3/3/3 | yes |
+| three_omens | heretic | passage | 1/-/-/-/- | no |
+| three_omens | heretic | ruin | 1/-/-/-/- | no |
+| three_omens | heretic | veil | 1/-/-/-/- | no |
+| three_omens | sergeant | death | 3/2/-/-/- | dropped |
+| three_omens | sergeant | decree | 3/3/1/-/- | dropped |
+| three_omens | sergeant | dominion | 2/-/-/-/- | no |
+| three_omens | sergeant | passage | 3/3/2/-/- | dropped |
+| three_omens | sergeant | ruin | 3/3/1/-/- | dropped |
+| three_omens | sergeant | veil | 3/3/3/2/- | dropped |
+| trial | family_out | death | 1/-/-/-/- | no |
+| trial | family_out | decree | 0/-/-/-/- | no |
+| trial | family_out | dominion | 3/3/3/0/- | dropped |
+| trial | family_out | passage | 3/3/2/-/- | dropped |
+| trial | family_out | ruin | 3/3/3/3/3 | yes |
+| trial | family_out | veil | 0/-/-/-/- | no |
+| usurper | pressed | death | 2/-/-/-/- | no |
+| usurper | pressed | decree | 1/-/-/-/- | no |
+| usurper | pressed | dominion | 3/0/-/-/- | dropped |
+| usurper | pressed | passage | 1/-/-/-/- | no |
+| usurper | pressed | ruin | 3/3/3/3/3 | yes |
+| usurper | pressed | veil | 2/-/-/-/- | no |
+| warning | eyes_of_the_crown | death | 3/0/-/-/- | dropped |
+| warning | eyes_of_the_crown | decree | 3/0/-/-/- | dropped |
+| warning | eyes_of_the_crown | dominion | 0/-/-/-/- | no |
+| warning | eyes_of_the_crown | passage | 3/3/3/3/3 | yes |
+| warning | eyes_of_the_crown | ruin | 2/-/-/-/- | no |
+| warning | eyes_of_the_crown | veil | 3/3/0/-/- | dropped |
+| warning | family | death | 0/-/-/-/- | no |
+| warning | family | decree | 1/-/-/-/- | no |
+| warning | family | dominion | 0/-/-/-/- | no |
+| warning | family | passage | 2/-/-/-/- | no |
+| warning | family | ruin | 1/-/-/-/- | no |
+| warning | family | veil | 3/1/-/-/- | dropped |
+| warning | fathers_return | death | 2/-/-/-/- | no |
+| warning | fathers_return | decree | 3/0/-/-/- | dropped |
+| warning | fathers_return | dominion | 0/-/-/-/- | no |
+| warning | fathers_return | passage | 3/0/-/-/- | dropped |
+| warning | fathers_return | ruin | 2/-/-/-/- | no |
+| warning | fathers_return | veil | 3/3/3/3/3 | yes |
+| warning | peaceful_streets | death | 0/-/-/-/- | no |
+| warning | peaceful_streets | decree | 2/-/-/-/- | no |
+| warning | peaceful_streets | dominion | 0/-/-/-/- | no |
+| warning | peaceful_streets | passage | 3/0/-/-/- | dropped |
+| warning | peaceful_streets | ruin | 2/-/-/-/- | no |
+| warning | peaceful_streets | veil | 3/3/2/-/- | dropped |
+| warning | sacred_mercy | death | 3/3/3/3/3 | yes |
+| warning | sacred_mercy | decree | 3/1/-/-/- | dropped |
+| warning | sacred_mercy | dominion | 0/-/-/-/- | no |
+| warning | sacred_mercy | passage | 3/0/-/-/- | dropped |
+| warning | sacred_mercy | ruin | 2/-/-/-/- | no |
+| warning | sacred_mercy | veil | 3/3/3/3/3 | yes |
+| warning | unheard_omen | death | 3/3/2/-/- | dropped |
+| warning | unheard_omen | decree | 3/0/-/-/- | dropped |
+| warning | unheard_omen | dominion | 0/-/-/-/- | no |
+| warning | unheard_omen | passage | 2/-/-/-/- | no |
+| warning | unheard_omen | ruin | 0/-/-/-/- | no |
+| warning | unheard_omen | veil | 3/3/2/-/- | dropped |
+| warning | watchtower | death | 0/0/-/-/- | no |
+| warning | watchtower | decree | 0/0/-/-/- | no |
+| warning | watchtower | dominion | 0/0/-/-/- | no |
+| warning | watchtower | passage | 2/3/-/-/- | no |
+| warning | watchtower | ruin | 0/0/-/-/- | no |
+| warning | watchtower | veil | 0/0/-/-/- | no |
+
+Dropped pairs (3/3 in the probe, lost a seed in a later run):
+
+- barn (feud) x ruin: 3/2/-/-/-
+- child (feud) x death: 3/1/-/-/-
+- child (feud) x decree: 3/3/2/-/-
+- child (feud) x veil: 3/2/-/-/-
+- zealot (feud) x veil: 3/2/-/-/-
+- abandoned_soul (first_prayers) x dominion: 3/3/3/0/-
+- abandoned_soul (first_prayers) x ruin: 3/2/-/-/-
+- abandoned_soul (first_prayers) x veil: 3/2/-/-/-
+- answer_my_prayer (first_prayers) x dominion: 3/3/3/0/-
+- answer_my_prayer (first_prayers) x passage: 3/2/-/-/-
+- answer_my_prayer (first_prayers) x ruin: 3/3/3/2/-
+- answer_my_prayer (first_prayers) x veil: 3/0/-/-/-
+- divine_proof (first_prayers) x ruin: 3/3/3/2/-
+- divine_proof (first_prayers) x veil: 3/2/-/-/-
+- hidden_faith (first_prayers) x passage: 3/3/3/3/2
+- hidden_faith (first_prayers) x ruin: 3/3/3/2/-
+- sign (first_prayers) x dominion: 3/3/3/0/-
+- sign (first_prayers) x passage: 3/2/-/-/-
+- sign (first_prayers) x ruin: 3/2/-/-/-
+- sign (first_prayers) x veil: 3/2/-/-/-
+- bailiff (lost_lamb) x decree: 3/3/1/-/-
+- lamb_friend (lost_lamb) x passage: 3/3/3/2/-
+- lamb_shelter (lost_lamb) x decree: 3/3/2/-/-
+- priest (mask) x dominion: 3/3/3/3/0
+- crown_shall_starve (spoiled_harvest) x passage: 3/3/0/-/-
+- farmers_prayer (spoiled_harvest) x ruin: 3/3/2/-/-
+- moneylender (spoiled_harvest) x ruin: 3/2/-/-/-
+- rival_miller (spoiled_harvest) x dominion: 3/1/-/-/-
+- rival_miller (spoiled_harvest) x ruin: 3/3/3/0/-
+- unseen_famine (spoiled_harvest) x decree: 3/0/-/-/-
+- unseen_famine (spoiled_harvest) x passage: 3/0/-/-/-
+- bloodless_rebellion (tax_collector) x ruin: 3/3/2/-/-
+- broken_authority (tax_collector) x ruin: 3/3/0/-/-
+- merchant_plea (tax_collector) x passage: 3/3/3/1/-
+- poor_fortune (tax_collector) x ruin: 3/2/-/-/-
+- heretic (three_omens) x death: 3/3/3/2/-
+- sergeant (three_omens) x death: 3/2/-/-/-
+- sergeant (three_omens) x decree: 3/3/1/-/-
+- sergeant (three_omens) x passage: 3/3/2/-/-
+- sergeant (three_omens) x ruin: 3/3/1/-/-
+- sergeant (three_omens) x veil: 3/3/3/2/-
+- family_out (trial) x dominion: 3/3/3/0/-
+- family_out (trial) x passage: 3/3/2/-/-
+- pressed (usurper) x dominion: 3/0/-/-/-
+- eyes_of_the_crown (warning) x death: 3/0/-/-/-
+- eyes_of_the_crown (warning) x decree: 3/0/-/-/-
+- eyes_of_the_crown (warning) x veil: 3/3/0/-/-
+- family (warning) x veil: 3/1/-/-/-
+- fathers_return (warning) x decree: 3/0/-/-/-
+- fathers_return (warning) x passage: 3/0/-/-/-
+- peaceful_streets (warning) x passage: 3/0/-/-/-
+- peaceful_streets (warning) x veil: 3/3/2/-/-
+- sacred_mercy (warning) x decree: 3/1/-/-/-
+- sacred_mercy (warning) x passage: 3/0/-/-/-
+- unheard_omen (warning) x death: 3/3/2/-/-
+- unheard_omen (warning) x decree: 3/0/-/-/-
+- unheard_omen (warning) x veil: 3/3/2/-/-

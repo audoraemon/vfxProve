@@ -36,57 +36,58 @@ const HOME_TIER := {
 	"three_omens": 2, "feud": 2, "mask": 2, "usurper": 2, "trial": 2,
 }
 
-## The proof (SP-8, probe run 47763684613 with every type tried, seeds 1-3): the god types that granted each wish on its home mission on
-## all three seeds, the type's own policy pursuing the wish. Each line ends with the home and K/3 per type (death decree dominion passage
-## ruin veil). A type not listed here has no route to the wish (Q6); a wish no type proves is in UNPROVEN. The table is also test_wish_pool's
+## The proof (SP-8, runs on GitHub, seeds 1-3): the god types that granted each wish on its home mission on all three seeds, the type's own
+## policy pursuing the wish, in the probe (every type tried, run 47763684613) AND the confirm that followed (a type that granted 3/3 in the probe
+## alone and dropped in the confirm is a flaky run, not a proof). Each line ends with the home and K/3 per type, probe/confirm (death decree
+## dominion passage ruin veil). A type not listed here has no route to the wish (Q6); a wish no type proves is in UNPROVEN. The table is also test_wish_pool's
 ## _routes_table.
 const PROVEN := {
-	"barn": "passage ruin",  # feud dea0 dec0 dom0 pas3 rui3 vei0
-	"child": "death decree dominion veil",  # feud dea3 dec3 dom3 pas1 rui1 vei3
-	"zealot": "veil",  # feud dea1 dec1 dom0 pas0 rui2 vei3
-	"abandoned_soul": "death decree dominion passage ruin veil",  # first_prayers dea3 dec3 dom3 pas3 rui3 vei3
-	"answer_my_prayer": "death decree dominion passage ruin veil",  # first_prayers dea3 dec3 dom3 pas3 rui3 vei3
-	"divine_proof": "death decree ruin veil",  # first_prayers dea3 dec3 dom0 pas2 rui3 vei3
-	"hidden_faith": "death passage ruin",  # first_prayers dea3 dec1 dom0 pas3 rui3 vei0
-	"informer": "",  # first_prayers dea0 dec1 dom0 pas0 rui0 vei1
-	"shared_devotion": "",  # first_prayers dea0 dec1 dom1 pas1 rui1 vei0
-	"sign": "decree dominion passage ruin veil",  # first_prayers dea1 dec3 dom3 pas3 rui3 vei3
-	"bailiff": "death decree dominion ruin veil",  # lost_lamb dea3 dec3 dom3 pas2 rui3 vei3
-	"lamb_fearless": "death dominion passage ruin veil",  # lost_lamb dea3 dec2 dom3 pas3 rui3 vei3
-	"lamb_friend": "death dominion passage ruin veil",  # lost_lamb dea3 dec2 dom3 pas3 rui3 vei3
-	"lamb_merciful": "passage",  # lost_lamb dea0 dec0 dom0 pas3 rui0 vei0
-	"lamb_shelter": "death decree dominion passage ruin veil",  # lost_lamb dea3 dec3 dom3 pas3 rui3 vei3
-	"tax_collector": "death decree passage ruin veil",  # lost_lamb dea3 dec3 dom0 pas3 rui3 vei3
-	"bully": "passage",  # mask dea1 dec0 dom0 pas3 rui2 vei0
-	"priest": "dominion passage",  # mask dea1 dec1 dom3 pas3 rui1 vei2
-	"crown_shall_starve": "death decree dominion passage veil",  # spoiled_harvest dea3 dec3 dom3 pas3 rui2 vei3
-	"farmers_prayer": "death decree dominion passage ruin",  # spoiled_harvest dea3 dec3 dom3 pas3 rui3 vei1
-	"moneylender": "passage ruin",  # spoiled_harvest dea0 dec0 dom0 pas3 rui3 vei0
-	"neighbours": "decree dominion passage",  # spoiled_harvest dea0 dec3 dom3 pas3 rui1 vei0
-	"rival_miller": "death decree dominion passage ruin veil",  # spoiled_harvest dea3 dec3 dom3 pas3 rui3 vei3
-	"unseen_famine": "decree dominion passage veil",  # spoiled_harvest dea2 dec3 dom3 pas3 rui0 vei3
-	"bloodless_rebellion": "dominion passage ruin",  # tax_collector dea0 dec1 dom3 pas3 rui3 vei0
-	"broken_authority": "death decree dominion passage ruin veil",  # tax_collector dea3 dec3 dom3 pas3 rui3 vei3
-	"brother": "dominion ruin",  # tax_collector dea0 dec0 dom3 pas1 rui3 vei0
-	"corrupt_collector": "dominion passage veil",  # tax_collector dea0 dec0 dom3 pas3 rui0 vei3
-	"merchant_plea": "death decree dominion passage veil",  # tax_collector dea3 dec3 dom3 pas3 rui2 vei3
-	"poor_fortune": "death decree dominion passage ruin veil",  # tax_collector dea3 dec3 dom3 pas3 rui3 vei3
-	"heretic": "death dominion",  # three_omens dea3 dec2 dom3 pas1 rui1 vei1
-	"sergeant": "death decree passage ruin veil",  # three_omens dea3 dec3 dom2 pas3 rui3 vei3
-	"family_out": "dominion passage ruin",  # trial dea1 dec0 dom3 pas3 rui3 vei0
-	"pressed": "dominion ruin",  # usurper dea2 dec1 dom3 pas1 rui3 vei2
-	"eyes_of_the_crown": "death decree passage veil",  # warning dea3 dec3 dom0 pas3 rui2 vei3
-	"family": "veil",  # warning dea0 dec1 dom0 pas2 rui1 vei3
-	"fathers_return": "decree passage veil",  # warning dea2 dec3 dom0 pas3 rui2 vei3
-	"peaceful_streets": "passage veil",  # warning dea0 dec2 dom0 pas3 rui2 vei3
-	"sacred_mercy": "death decree passage veil",  # warning dea3 dec3 dom0 pas3 rui2 vei3
-	"unheard_omen": "death decree veil",  # warning dea3 dec3 dom0 pas2 rui0 vei3
-	"watchtower": "",  # warning dea0 dec0 dom0 pas2 rui0 vei0
+	"barn": "passage",  # feud dea0/- dec0/- dom0/- pas3/3 rui3/2 vei0/-
+	"child": "decree dominion",  # feud dea3/1 dec3/3 dom3/3 pas1/- rui1/- vei3/2
+	"zealot": "",  # feud dea1/- dec1/- dom0/- pas0/- rui2/- vei3/2
+	"abandoned_soul": "death decree dominion passage",  # first_prayers dea3/3 dec3/3 dom3/3 pas3/3 rui3/2 vei3/2
+	"answer_my_prayer": "death decree dominion ruin",  # first_prayers dea3/3 dec3/3 dom3/3 pas3/2 rui3/3 vei3/0
+	"divine_proof": "death decree ruin",  # first_prayers dea3/3 dec3/3 dom0/- pas2/- rui3/3 vei3/2
+	"hidden_faith": "death passage ruin",  # first_prayers dea3/3 dec1/- dom0/- pas3/3 rui3/3 vei0/-
+	"informer": "",  # first_prayers dea0/- dec1/2 dom0/- pas0/1 rui0/- vei1/-
+	"shared_devotion": "",  # first_prayers dea0/- dec1/- dom1/1 pas1/1 rui1/1 vei0/-
+	"sign": "decree dominion",  # first_prayers dea1/- dec3/3 dom3/3 pas3/2 rui3/2 vei3/2
+	"bailiff": "death decree dominion ruin veil",  # lost_lamb dea3/3 dec3/3 dom3/3 pas2/- rui3/3 vei3/3
+	"lamb_fearless": "death dominion passage ruin veil",  # lost_lamb dea3/3 dec2/- dom3/3 pas3/3 rui3/3 vei3/3
+	"lamb_friend": "death dominion passage ruin veil",  # lost_lamb dea3/3 dec2/- dom3/3 pas3/3 rui3/3 vei3/3
+	"lamb_merciful": "passage",  # lost_lamb dea0/- dec0/- dom0/- pas3/3 rui0/- vei0/-
+	"lamb_shelter": "death decree dominion passage ruin veil",  # lost_lamb dea3/3 dec3/3 dom3/3 pas3/3 rui3/3 vei3/3
+	"tax_collector": "death decree passage ruin veil",  # lost_lamb dea3/3 dec3/3 dom0/- pas3/3 rui3/3 vei3/3
+	"bully": "passage",  # mask dea1/- dec0/- dom0/- pas3/3 rui2/- vei0/-
+	"priest": "dominion passage",  # mask dea1/- dec1/- dom3/3 pas3/3 rui1/- vei2/-
+	"crown_shall_starve": "death decree dominion passage veil",  # spoiled_harvest dea3/3 dec3/3 dom3/3 pas3/3 rui2/- vei3/3
+	"farmers_prayer": "death decree dominion passage ruin",  # spoiled_harvest dea3/3 dec3/3 dom3/3 pas3/3 rui3/3 vei1/-
+	"moneylender": "passage",  # spoiled_harvest dea0/- dec0/- dom0/- pas3/3 rui3/2 vei0/-
+	"neighbours": "decree dominion passage",  # spoiled_harvest dea0/- dec3/3 dom3/3 pas3/3 rui1/- vei0/-
+	"rival_miller": "death decree passage ruin veil",  # spoiled_harvest dea3/3 dec3/3 dom3/1 pas3/3 rui3/3 vei3/3
+	"unseen_famine": "dominion veil",  # spoiled_harvest dea2/- dec3/0 dom3/3 pas3/0 rui0/- vei3/3
+	"bloodless_rebellion": "dominion passage ruin",  # tax_collector dea0/- dec1/- dom3/3 pas3/3 rui3/3 vei0/-
+	"broken_authority": "death decree dominion passage ruin veil",  # tax_collector dea3/3 dec3/3 dom3/3 pas3/3 rui3/3 vei3/3
+	"brother": "dominion ruin",  # tax_collector dea0/- dec0/- dom3/3 pas1/- rui3/3 vei0/-
+	"corrupt_collector": "dominion passage veil",  # tax_collector dea0/- dec0/- dom3/3 pas3/3 rui0/- vei3/3
+	"merchant_plea": "death decree dominion passage veil",  # tax_collector dea3/3 dec3/3 dom3/3 pas3/3 rui2/- vei3/3
+	"poor_fortune": "death decree dominion passage veil",  # tax_collector dea3/3 dec3/3 dom3/3 pas3/3 rui3/2 vei3/3
+	"heretic": "death dominion",  # three_omens dea3/3 dec2/- dom3/3 pas1/- rui1/- vei1/-
+	"sergeant": "decree passage ruin veil",  # three_omens dea3/2 dec3/3 dom2/- pas3/3 rui3/3 vei3/3
+	"family_out": "dominion passage ruin",  # trial dea1/- dec0/- dom3/3 pas3/3 rui3/3 vei0/-
+	"pressed": "ruin",  # usurper dea2/- dec1/- dom3/0 pas1/- rui3/3 vei2/-
+	"eyes_of_the_crown": "passage veil",  # warning dea3/0 dec3/0 dom0/- pas3/3 rui2/- vei3/3
+	"family": "",  # warning dea0/- dec1/- dom0/- pas2/- rui1/- vei3/1
+	"fathers_return": "veil",  # warning dea2/- dec3/0 dom0/- pas3/0 rui2/- vei3/3
+	"peaceful_streets": "veil",  # warning dea0/- dec2/- dom0/- pas3/0 rui2/- vei3/3
+	"sacred_mercy": "death veil",  # warning dea3/3 dec3/1 dom0/- pas3/0 rui2/- vei3/3
+	"unheard_omen": "death veil",  # warning dea3/3 dec3/0 dom0/- pas2/- rui0/- vei3/3
+	"watchtower": "",  # warning dea0/- dec0/- dom0/- pas2/3 rui0/- vei0/-
 }
 
 ## The wishes no god type granted on all three seeds: left out of all() (a wish nobody can grant is a hidden loss, R4) until a type proves one.
 ## find() and every() still know them, so --wishes= and the gate (wish_claims.gd) can try them again.
-const UNPROVEN := ["informer", "shared_devotion", "watchtower"]
+const UNPROVEN := ["zealot", "informer", "shared_devotion", "family", "watchtower"]
 
 ## The pool, built once (the draw, the fallbacks and the Descent compare defs by identity, ruling C17).
 static var _all: Array[WishDef] = []

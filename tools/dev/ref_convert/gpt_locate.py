@@ -33,7 +33,7 @@ BOX = {"orchard": (0.05, 0.05, 1.55, 1.55)}
 BLOCKOUTS = {"faith": "2_faith", "trade": "3_trade", "crafts_a": "4_crafts_a", "crafts_b": "5_crafts_b", "food": "6_food",
              "water": "7_water", "housing": "8_housing", "public": "9_public", "civic_b": "10_civic_b",
              "transport": "11_transport", "defence_b": "1_defence_b", "small": "12_small",
-             "well_shrine": "13_well_shrine"}
+             "well_shrine": "13_well_shrine", "trial_platform": "14_trial_platform"}
 
 
 def blockout(fn):

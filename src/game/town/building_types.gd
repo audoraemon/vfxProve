@@ -98,6 +98,7 @@ const TYPES := {
 	&"gpt_tiltbarrier": [K.HOUSE, 20.0, false, false, true, false],
 	&"gpt_townhall": [K.HOUSE, 120.0, false, false, true, true],
 	&"gpt_treasury": [K.HOUSE, 140.0, false, false, true, true],
+	&"gpt_trial_platform": [K.HOUSE, 30.0, false, false, true, false],
 	&"gpt_vineyard": [K.FARM_FIELD, 20.0, true, true, false, false],
 	&"gpt_wagon": [K.HOUSE, 15.0, false, false, true, false],
 	&"gpt_warehouse": [K.HOUSE, 90.0, false, false, true, true],

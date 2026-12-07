@@ -78,7 +78,7 @@ const ROWS := [
 	["defence_b", "town_gate",
 		["gpt_barbican", "gpt_drawbridge", "gpt_gallows", "gpt_districtgate"]],
 	["small", "lamp_post",
-		["gpt_milestone", "gpt_waysidecross", "gpt_alleysteps"]],
+		["gpt_milestone", "gpt_waysidecross", "gpt_alleysteps", "gpt_trial_platform"]],
 ]
 ## The sets that tile along x, and how many copies of each stand end to end.
 const REPEATS := ["gpt_aqueduct", "gpt_tiltbarrier"]

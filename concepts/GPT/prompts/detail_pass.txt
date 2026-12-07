@@ -97,3 +97,10 @@ Extra detail per building — use only the block for the sheet you are working o
 1: a carved distance number and arrow (keep them unreadable), moss at the base.
 2: a small carved figure under the roof, flowers on the base, weathered wood.
 3: worn step edges, a lamp bracket on one wall, moss in the joints.
+
+[13_well_shrine]
+1: moss and lichen on the plinth and roof edge, a faded carved sign above the door (unreadable), a cracked stone.
+2: moss and lichen on the plinth and the dome, a faded carved band round the drum (unreadable), a cracked stone.
+
+[14_trial_platform]
+1: plank joints and nail heads on the deck, weathered grey-brown timber grain, a worn stair edge, rope ties on the rail posts.

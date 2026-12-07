@@ -347,6 +347,12 @@ WELL_SHRINE_SETS = {
                             height=34, seed=153, chimney=None, ruins=BROKEN(0.6), **SHOW),
 }
 WELL_SHRINE_SMOKE = []
+# The Trial's judgment platform (Codex CLI painting, 2026-12-07; placed by the Trial itself, so in CapitalPlots.UNUSED).
+TRIAL_PLATFORM_SETS = {
+    "gpt_trial_platform": dict(cell=0, L=(391, 634), F=(760, 818), R=(1018, 689), k=1.0, fp=[1.0, 0.7], height=24, seed=154,
+                               chimney=None, ruins=TIMBER, **SHOW),
+}
+TRIAL_PLATFORM_SMOKE = [(300, 240, 1050, 830, "sky")]  # the white seen between the rail bars
 # The props laid a second time, mirrored (the showcase's MIRRORS).
 MIRRORS = ["gpt_wagon"]
 
@@ -400,6 +406,8 @@ SHEETS = {
     "defence_b": dict(src="defence_b_sheet_v1.png", grid=None, smoke=DEFENCE_B_SMOKE, sets=DEFENCE_B_SETS, n=4),
     "small": dict(src="small_sheet_v1.png", grid=None, smoke=SMALL_SMOKE, sets=SMALL_SETS, n=3),
     "well_shrine": dict(src="well_shrine_sheet_v1.png", grid=None, smoke=WELL_SHRINE_SMOKE, sets=WELL_SHRINE_SETS, n=2),
+    "trial_platform": dict(src="trial_platform_sheet_v1.png", grid=None, smoke=TRIAL_PLATFORM_SMOKE,
+                           sets=TRIAL_PLATFORM_SETS, n=1),
 }
 # name -> its set's spec, "sheet" (its SHEETS key) added
 SETS = {n: dict(v, sheet=k) for k, sh in SHEETS.items() for n, v in sh["sets"].items()}

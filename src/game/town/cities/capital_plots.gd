@@ -19,7 +19,8 @@ const TURNS := [&"gpt_wagon"]
 ## drawbridge (no gate of the capital faces open water: its river gates land the stone bridges), and the barbican and
 ## both alley steps (polish 3: the Keep's gate at the avenue's head read as a gatehouse in a lawn; their passages,
 ## BuildingTypes.PASSAGE, stay for a later use).
-const UNUSED := [&"gpt_footbridge", &"gpt_drawbridge", &"gpt_barbican", &"gpt_alleysteps", &"gpt_well_shrine"]
+const UNUSED := [&"gpt_footbridge", &"gpt_drawbridge", &"gpt_barbican", &"gpt_alleysteps", &"gpt_well_shrine",
+	&"gpt_trial_platform"]
 
 const SETS := {
 	&"gpt_alleysteps": [Vector2(0.9, 1.0), 32.0],
@@ -92,6 +93,7 @@ const SETS := {
 	&"gpt_warehouse": [Vector2(1.9, 2.05), 40.0],
 	&"gpt_washhouse": [Vector2(2.1, 1.55), 20.0],
 	&"gpt_watchtower": [Vector2(0.8, 0.8), 46.0],
+	&"gpt_trial_platform": [Vector2(1.0, 0.7), 24.0],  # the Trial places it itself (Trial director), never a plot
 	&"gpt_waysidecross": [Vector2(0.448, 0.448), 48.0],
 	&"gpt_weavers": [Vector2(2.2, 1.24), 30.0],
 	&"gpt_weighhouse": [Vector2(1.7, 1.49), 24.0],

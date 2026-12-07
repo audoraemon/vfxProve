@@ -32,6 +32,23 @@ static func _layout(t) -> void:
 			if r.intersects(MissionBoard.tab_rect(j)):
 				bad += 1
 	t.check(bad == 0, "the five tabs fit above the cards without touching (%d)" % bad)
+	# The header (title, buttons, mode line) keeps a gap above the tabs; the paging markers keep clear of the tabs and the cards (SP-5).
+	var gap := MissionBoard.tab_rect(0).position.y - MissionBoard.HEADER_RECT.end.y
+	var rects := [MissionBoard.UPGRADES_RECT, MissionBoard.DEV_RECT, MissionBoard.ENDLESS_RECT]
+	var header_ok := gap >= 6.0
+	for r: Rect2 in rects:
+		header_ok = header_ok and MissionBoard.HEADER_RECT.encloses(r)
+	t.check(header_ok, "the header's rect does not touch the tabs: a gap of %.0f, its buttons inside it" % gap)
+	var markers := [Rect2(MissionBoard.BOARD_MARGIN, MissionBoard.MARK_Y, MissionBoard.MARK_W, MissionBoard.MARK_H),
+		Rect2(640.0 - MissionBoard.BOARD_MARGIN - MissionBoard.MARK_W, MissionBoard.MARK_Y, MissionBoard.MARK_W, MissionBoard.MARK_H)]
+	var clear := true
+	for m: Rect2 in markers:
+		for i in 5:
+			clear = clear and not m.grow(1.0).intersects(MissionBoard.tab_rect(i))
+		for count in [4, 5, 6]:
+			for i in count:
+				clear = clear and not m.grow(1.0).intersects(MissionBoard.card_rect(i, count))
+	t.check(clear, "the paging markers touch neither a tab nor a card")
 	for count in [4, 5]:
 		var over := 0
 		for i in count:

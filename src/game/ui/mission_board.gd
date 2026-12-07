@@ -21,6 +21,8 @@ extends Node
 signal action(name: String)
 
 ## The tabs' row under the title: five tabs sharing the screen less its margins.
+## The header (title, buttons, the mode line) fills this much of the top; the tabs keep the gap TAB_TOP - 22 under it (SP-5: the header moved up 6 px with the tabs).
+const HEADER_RECT := Rect2(0.0, 0.0, 640.0, 22.0)
 const TAB_TOP := 28.0
 const TAB_H := 18.0
 const TAB_GAP := 4.0
@@ -35,7 +37,7 @@ const PAD := 8.0
 ## lines, the type, then 15 px a line, which leaves 5 px).
 const BRIEF_LINES := 7
 ## Where the header's Upgrades button was (v0.11 M1). The test mode has none (god P1, spec §3): nothing is drawn or hit here.
-const UPGRADES_RECT := Rect2(548.0, 8.0, 84.0, 20.0)
+const UPGRADES_RECT := Rect2(548.0, 2.0, 84.0, 20.0)
 ## The header's line in the test mode (god P1, spec §3, ruling C3), where the night and the believers were.
 const TEST_HEADER := "TEST MODE: every tier, mission and power open"
 ## The hint under the cards.
@@ -47,13 +49,13 @@ const DEV_TIER := 6
 ## Row 1 of the DEV tab shows at most this many cards at a time (it holds the sandbox, every town's missions and the rite).
 const DEV_PAGE := 6
 ## The paging markers "< N" and "N >" above row 1's ends: where they are drawn and clicked (between the tabs and the cards).
-const MARK_Y := 46.0
+const MARK_Y := 47.0
 const MARK_W := 56.0
-const MARK_H := 10.0
-const DEV_RECT := Rect2(112.0, 8.0, 40.0, 20.0)
+const MARK_H := 8.0
+const DEV_RECT := Rect2(112.0, 2.0, 40.0, 20.0)
 ## The ENDLESS button (god P1, Ruling P14; --dev only), beside DEV in the header: it opens Endless Night's slot select. A card would need
 ## a fake MissionDef, so it is a button. A click emits "endless".
-const ENDLESS_RECT := Rect2(158.0, 8.0, 72.0, 20.0)
+const ENDLESS_RECT := Rect2(158.0, 2.0, 72.0, 20.0)
 
 ## The DEV tab's second row (god P5, plan Ruling C6, P5-22): the five Hunts' cards, equal across the screen under row 1 (CARD_TOP + CARD.y + 6),
 ## each DEV_ROW2_H high (36: the plan's 40 left the hint touching the cards; Ruling P5-T14-1), padded HUNT_PAD at the sides. On the DEV tab the hint is drawn at DEV_HINT_Y so it clears them.
@@ -779,9 +781,9 @@ func click(point: Vector2) -> void:
 
 func _draw_ui() -> void:
 	_ui.draw_rect(UiScale.backdrop(_ui), Color(0.03, 0.03, 0.05, 1.0))
-	UiTheme.text(_ui, Vector2(8, 24), "THE TIERS", UiTheme.SIZE_BIG, UiTheme.COL_GOLD)
+	UiTheme.text(_ui, Vector2(8, 18), "THE TIERS", UiTheme.SIZE_BIG, UiTheme.COL_GOLD)
 	var head := header_text()
-	UiTheme.text(_ui, Vector2(632.0 - UiTheme.width(head, UiTheme.SIZE_SMALL), 22.0), head, UiTheme.SIZE_SMALL, UiTheme.COL_GOLD)
+	UiTheme.text(_ui, Vector2(632.0 - UiTheme.width(head, UiTheme.SIZE_SMALL), 16.0), head, UiTheme.SIZE_SMALL, UiTheme.COL_GOLD)
 	for i in TierBook.NAMES.size():
 		_draw_tab(i)
 	if dev:

@@ -18,6 +18,7 @@ const KEEP_PERSON_RADIUS := 2.0
 static func registry() -> Dictionary:
 	var r := {}
 	# SP-7b: deeds   (RuinWish, PunishWish, RescueWish, PressedWish, MercyWish, FrightWish, BailiffWish)
+	r.merge(preload("res://tools/dev/routes/wish_pursuit_deeds.gd").steps())
 	# SP-7c: signs   (SignWish, FamilyWish, NeighboursWish)
 	return r
 

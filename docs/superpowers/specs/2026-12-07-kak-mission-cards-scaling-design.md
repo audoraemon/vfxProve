@@ -44,10 +44,13 @@ Success: a Tier 2 god sees two cards, one Tier 1 family and one Tier 2 mission. 
   - Example: a Tier 4 god with 1 step shows T2 · T2 · T3 · T4.
   - At 0 steps it shows T1 · T2 · T3 · T4.
 - **Lantern Hunt:** when due, the fan shows one forced Hunt card and nothing else. The Hunt's own rules are unchanged. Rites stay at the Rite Door. [user + addendum]
-- **No reroll** [call, from the addendum]:
+- **New night, new cards; unplayed first** [user]:
+  - Card k is picked from tier k's bag missions not yet played this round (`bag_left(k)`), never the last one played.
+  - The pick is seeded by the god's seed, the tier and the night counter. So every night that counts redraws every card, not only the played one.
+  - A tier's round ends only when each of its missions has been played. Then a fresh round starts, so a mission never shown waits at most one round.
+- **No reroll within a night** [call, from the addendum]:
   - The cards are a pure function of the save. Drawing changes nothing, as today.
-  - The same save shows the same cards until a night counts (bank or forfeit).
-  - Only the played card's tier bag moves. The other cards stay until they are played.
+  - Leaving and coming back to the map shows the same cards until a night counts (bank or forfeit).
   - Abandoning a night forfeits it as today: it marks that card's mission played.
 - **Town support** [user]: a scaled version plays only in a town that has its layout. This milestone that is Aldermere only. Elsewhere (the Capital), a card plays at the highest tier ≤ `max(k, floor)` the family supports in that town. The card shows that tier honestly, with no "raised" tag. ScaleBook rows carry `towns` (default `["aldermere"]`). `MissionCards.cards()` takes the town, and the altar cap (§4) stays per family, not per town.
 - **Tier 3+ gods (until those tiers are reworked)** [call, user agreed]: cards 3..5 show that tier's current board missions at their own tier, unchanged. The floor never reaches them (§4 cap).
@@ -223,7 +226,9 @@ From memory kak-mission-design-lessons and kak-mission-playstyle-intent:
 - Per-tier bags: order, rounds, marking a lower tier's card, an old-save migration.
 - `MissionCards.cards()`:
   - counts per tier, the floor math, Hunt override, town hosting;
-  - no reroll: the same save gives the same cards; only the played tier's bag moves.
+  - no reroll: the same save gives the same cards;
+  - a counted night redraws every card;
+  - unplayed missions are always shown before any repeat.
 - The Faith row: cap, auto-raise, dial clamp, save round-trip.
 - The World Map fan: Enter, click, Esc, a single card, the Hunt card.
 - `def_for` at the played tier: pay follows.

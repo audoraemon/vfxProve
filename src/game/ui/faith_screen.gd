@@ -187,7 +187,8 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	# The screen has no row focus, so Left and Right move the dial while the pointer is over the difficulty row.
-	if event is InputEventKey and event.pressed and not event.echo and _hover == "difficulty" and dial_shown() 			and (event.physical_keycode == KEY_LEFT or event.physical_keycode == KEY_RIGHT):
+	if event is InputEventKey and event.pressed and not event.echo and _hover == "difficulty" and dial_shown() \
+			and (event.physical_keycode == KEY_LEFT or event.physical_keycode == KEY_RIGHT):
 		dial(-1 if event.physical_keycode == KEY_LEFT else 1)
 		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_ESCAPE:
@@ -243,7 +244,7 @@ func _draw_dial(i: int) -> void:
 		UiTheme.frame(_ui, a, _hover == "difficulty" and a.has_point(_ui.get_local_mouse_position()))
 		var c := a.get_center()
 		var d := -1.0 if k == 0 else 1.0
-		_ui.draw_colored_polygon(PackedVector2Array([c + Vector2(-4.0 * d, 0.0), c + Vector2(4.0 * d, -6.0), c + Vector2(4.0 * d, 6.0)]), UiTheme.COL_GOLD)
+		_ui.draw_colored_polygon(PackedVector2Array([c + Vector2(4.0 * d, 0.0), c + Vector2(-4.0 * d, -6.0), c + Vector2(-4.0 * d, 6.0)]), UiTheme.COL_GOLD)
 	var label := "TIER %s" % roman(_slot.difficulty_floor)
 	var mid := (arrows[0].end.x + arrows[1].position.x) * 0.5
 	UiTheme.text(_ui, Vector2(roundf(mid - UiTheme.width(label) * 0.5), arrows[0].position.y + 16.0), label, UiTheme.SIZE_BODY, UiTheme.COL_GOLD)

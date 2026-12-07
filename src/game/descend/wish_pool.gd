@@ -29,27 +29,139 @@ const TOWN_CAPS := ["temple", "bell", "soldiers", "gates", "house", "tower", "ba
 ## The role whose share of CitizenProfile.SHARES tells a city that deals by shares (Aldermere) has clergy.
 const _CLERGY_ROLE := CitizenProfile.Role.CLERGY
 
+## The tier each home mission is played at (spec §8): Tier 1's five, Tier 2's five. The god keys a route set is made of are the type's
+## keys at this tier (GodTree.keys_for).
+const HOME_TIER := {
+	"warning": 1, "tax_collector": 1, "spoiled_harvest": 1, "lost_lamb": 1, "first_prayers": 1,
+	"three_omens": 2, "feud": 2, "mask": 2, "usurper": 2, "trial": 2,
+}
+
+## The proof (SP-8, probe run 47763684613 with every type tried, seeds 1-3): the god types that granted each wish on its home mission on
+## all three seeds, the type's own policy pursuing the wish. Each line ends with the home and K/3 per type (death decree dominion passage
+## ruin veil). A type not listed here has no route to the wish (Q6); a wish no type proves is in UNPROVEN. The table is also test_wish_pool's
+## _routes_table.
+const PROVEN := {
+	"barn": "passage ruin",  # feud dea0 dec0 dom0 pas3 rui3 vei0
+	"child": "death decree dominion veil",  # feud dea3 dec3 dom3 pas1 rui1 vei3
+	"zealot": "veil",  # feud dea1 dec1 dom0 pas0 rui2 vei3
+	"abandoned_soul": "death decree dominion passage ruin veil",  # first_prayers dea3 dec3 dom3 pas3 rui3 vei3
+	"answer_my_prayer": "death decree dominion passage ruin veil",  # first_prayers dea3 dec3 dom3 pas3 rui3 vei3
+	"divine_proof": "death decree ruin veil",  # first_prayers dea3 dec3 dom0 pas2 rui3 vei3
+	"hidden_faith": "death passage ruin",  # first_prayers dea3 dec1 dom0 pas3 rui3 vei0
+	"informer": "",  # first_prayers dea0 dec1 dom0 pas0 rui0 vei1
+	"shared_devotion": "",  # first_prayers dea0 dec1 dom1 pas1 rui1 vei0
+	"sign": "decree dominion passage ruin veil",  # first_prayers dea1 dec3 dom3 pas3 rui3 vei3
+	"bailiff": "death decree dominion ruin veil",  # lost_lamb dea3 dec3 dom3 pas2 rui3 vei3
+	"lamb_fearless": "death dominion passage ruin veil",  # lost_lamb dea3 dec2 dom3 pas3 rui3 vei3
+	"lamb_friend": "death dominion passage ruin veil",  # lost_lamb dea3 dec2 dom3 pas3 rui3 vei3
+	"lamb_merciful": "passage",  # lost_lamb dea0 dec0 dom0 pas3 rui0 vei0
+	"lamb_shelter": "death decree dominion passage ruin veil",  # lost_lamb dea3 dec3 dom3 pas3 rui3 vei3
+	"tax_collector": "death decree passage ruin veil",  # lost_lamb dea3 dec3 dom0 pas3 rui3 vei3
+	"bully": "passage",  # mask dea1 dec0 dom0 pas3 rui2 vei0
+	"priest": "dominion passage",  # mask dea1 dec1 dom3 pas3 rui1 vei2
+	"crown_shall_starve": "death decree dominion passage veil",  # spoiled_harvest dea3 dec3 dom3 pas3 rui2 vei3
+	"farmers_prayer": "death decree dominion passage ruin",  # spoiled_harvest dea3 dec3 dom3 pas3 rui3 vei1
+	"moneylender": "passage ruin",  # spoiled_harvest dea0 dec0 dom0 pas3 rui3 vei0
+	"neighbours": "decree dominion passage",  # spoiled_harvest dea0 dec3 dom3 pas3 rui1 vei0
+	"rival_miller": "death decree dominion passage ruin veil",  # spoiled_harvest dea3 dec3 dom3 pas3 rui3 vei3
+	"unseen_famine": "decree dominion passage veil",  # spoiled_harvest dea2 dec3 dom3 pas3 rui0 vei3
+	"bloodless_rebellion": "dominion passage ruin",  # tax_collector dea0 dec1 dom3 pas3 rui3 vei0
+	"broken_authority": "death decree dominion passage ruin veil",  # tax_collector dea3 dec3 dom3 pas3 rui3 vei3
+	"brother": "dominion ruin",  # tax_collector dea0 dec0 dom3 pas1 rui3 vei0
+	"corrupt_collector": "dominion passage veil",  # tax_collector dea0 dec0 dom3 pas3 rui0 vei3
+	"merchant_plea": "death decree dominion passage veil",  # tax_collector dea3 dec3 dom3 pas3 rui2 vei3
+	"poor_fortune": "death decree dominion passage ruin veil",  # tax_collector dea3 dec3 dom3 pas3 rui3 vei3
+	"heretic": "death dominion",  # three_omens dea3 dec2 dom3 pas1 rui1 vei1
+	"sergeant": "death decree passage ruin veil",  # three_omens dea3 dec3 dom2 pas3 rui3 vei3
+	"family_out": "dominion passage ruin",  # trial dea1 dec0 dom3 pas3 rui3 vei0
+	"pressed": "dominion ruin",  # usurper dea2 dec1 dom3 pas1 rui3 vei2
+	"eyes_of_the_crown": "death decree passage veil",  # warning dea3 dec3 dom0 pas3 rui2 vei3
+	"family": "veil",  # warning dea0 dec1 dom0 pas2 rui1 vei3
+	"fathers_return": "decree passage veil",  # warning dea2 dec3 dom0 pas3 rui2 vei3
+	"peaceful_streets": "passage veil",  # warning dea0 dec2 dom0 pas3 rui2 vei3
+	"sacred_mercy": "death decree passage veil",  # warning dea3 dec3 dom0 pas3 rui2 vei3
+	"unheard_omen": "death decree veil",  # warning dea3 dec3 dom0 pas2 rui0 vei3
+	"watchtower": "",  # warning dea0 dec0 dom0 pas2 rui0 vei0
+}
+
+## The wishes no god type granted on all three seeds: left out of all() (a wish nobody can grant is a hidden loss, R4) until a type proves one.
+## find() and every() still know them, so --wishes= and the gate (wish_claims.gd) can try them again.
+const UNPROVEN := ["informer", "shared_devotion", "watchtower"]
+
 ## The pool, built once (the draw, the fallbacks and the Descent compare defs by identity, ruling C17).
 static var _all: Array[WishDef] = []
+## The unproven wishes (UNPROVEN), kept out of _all.
+static var _unproven: Array[WishDef] = []
 ## A test's own list for nights of a mission id (register_for_test()).
 static var _test := {}
 
 
-## Every wish of the pool: the 18 ordinary ones in WishBook.pool()'s order, then each family's, the two merged ids left out.
+## Every wish a night can draw: the 18 ordinary ones in WishBook.pool()'s order, then each family's, the two merged ids and the UNPROVEN left out.
 static func all() -> Array[WishDef]:
-	if _all.is_empty():
-		_all.append_array(WishBook.pool())
-		for fam: String in MissionWishes.FAMILIES:
-			_all.append_array(MissionWishes.built(fam))
+	_build()
 	var out: Array[WishDef] = []
 	out.assign(_all)
 	return out
 
 
+## all() and the UNPROVEN wishes: the gate's list (it tries them again), and what find() searches.
+static func every() -> Array[WishDef]:
+	_build()
+	var out: Array[WishDef] = []
+	out.assign(_all)
+	out.append_array(_unproven)
+	return out
+
+
+static func _build() -> void:
+	if not _all.is_empty():
+		return
+	var made: Array[WishDef] = []
+	made.append_array(WishBook.pool())
+	for fam: String in MissionWishes.FAMILIES:
+		made.append_array(MissionWishes.built(fam))
+	for d in made:
+		_apply_routes(d)
+		if UNPROVEN.has(d.id):
+			_unproven.append(d)
+		else:
+			_all.append(d)
+
+
+## Q6: the routes a proof gives one wish: each old single-key or other set that lies inside one proven type's keys at the home tier stays (it
+## claims no more than the type proved), and every proven type no kept set reaches gets one set of its keys at the home tier. A wish all six
+## types prove, with no routes of its own, keeps none (any loadout reaches it). A wish with no proof is left as it was.
+static func _apply_routes(d: WishDef) -> void:
+	if not PROVEN.has(d.id) or not HOME_TIER.has(d.home):
+		return
+	var types: PackedStringArray = String(PROVEN[d.id]).split(" ", false)
+	if types.is_empty():
+		return
+	if types.size() == GodTree.RING.size() and d.routes.is_empty():
+		return
+	var tier: int = HOME_TIER[d.home]
+	var out: Array[PackedStringArray] = []
+	var covered := {}
+	for r in d.routes:
+		for type in types:
+			var keys := GodTree.keys_for(type, tier)
+			var inside := not r.is_empty()
+			for k in r:
+				inside = inside and keys.has(k)
+			if inside:
+				out.append(r)
+				covered[type] = true
+				break
+	for type in types:
+		if not covered.has(type):
+			out.append(GodTree.keys_for(type, tier))
+	d.routes = out
+
+
 ## The def with this id (an alias resolves to its survivor); a test's registered def too; null for none.
 static func find(id: String) -> WishDef:
 	var want := String(ALIASES.get(id, id))
-	for d in all():
+	for d in every():
 		if d.id == want:
 			return d
 	for fam: String in _test:

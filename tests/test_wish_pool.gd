@@ -96,6 +96,7 @@ const CAP_ACCESSORS := {
 
 static func run(t) -> void:
 	_pool_shape(t)
+	_routes_table(t)
 	_aliases(t)
 	_table_rows(t)
 	_voice(t)
@@ -117,6 +118,82 @@ static func run(t) -> void:
 	_clash_table(t)
 
 
+## SP-8's proof (spec §8, Q6), the probe run with every god type tried, seeds 1-3: id -> [home, the types that granted it 3/3, K per type].
+## WishPool.PROVEN must say the same, and the routes it makes must reach exactly those types.
+const _ROUTES := {
+	"barn": ["feud", "passage ruin", "dea0 dec0 dom0 pas3 rui3 vei0"],
+	"child": ["feud", "death decree dominion veil", "dea3 dec3 dom3 pas1 rui1 vei3"],
+	"zealot": ["feud", "veil", "dea1 dec1 dom0 pas0 rui2 vei3"],
+	"abandoned_soul": ["first_prayers", "death decree dominion passage ruin veil", "dea3 dec3 dom3 pas3 rui3 vei3"],
+	"answer_my_prayer": ["first_prayers", "death decree dominion passage ruin veil", "dea3 dec3 dom3 pas3 rui3 vei3"],
+	"divine_proof": ["first_prayers", "death decree ruin veil", "dea3 dec3 dom0 pas2 rui3 vei3"],
+	"hidden_faith": ["first_prayers", "death passage ruin", "dea3 dec1 dom0 pas3 rui3 vei0"],
+	"informer": ["first_prayers", "", "dea0 dec1 dom0 pas0 rui0 vei1"],
+	"shared_devotion": ["first_prayers", "", "dea0 dec1 dom1 pas1 rui1 vei0"],
+	"sign": ["first_prayers", "decree dominion passage ruin veil", "dea1 dec3 dom3 pas3 rui3 vei3"],
+	"bailiff": ["lost_lamb", "death decree dominion ruin veil", "dea3 dec3 dom3 pas2 rui3 vei3"],
+	"lamb_fearless": ["lost_lamb", "death dominion passage ruin veil", "dea3 dec2 dom3 pas3 rui3 vei3"],
+	"lamb_friend": ["lost_lamb", "death dominion passage ruin veil", "dea3 dec2 dom3 pas3 rui3 vei3"],
+	"lamb_merciful": ["lost_lamb", "passage", "dea0 dec0 dom0 pas3 rui0 vei0"],
+	"lamb_shelter": ["lost_lamb", "death decree dominion passage ruin veil", "dea3 dec3 dom3 pas3 rui3 vei3"],
+	"tax_collector": ["lost_lamb", "death decree passage ruin veil", "dea3 dec3 dom0 pas3 rui3 vei3"],
+	"bully": ["mask", "passage", "dea1 dec0 dom0 pas3 rui2 vei0"],
+	"priest": ["mask", "dominion passage", "dea1 dec1 dom3 pas3 rui1 vei2"],
+	"crown_shall_starve": ["spoiled_harvest", "death decree dominion passage veil", "dea3 dec3 dom3 pas3 rui2 vei3"],
+	"farmers_prayer": ["spoiled_harvest", "death decree dominion passage ruin", "dea3 dec3 dom3 pas3 rui3 vei1"],
+	"moneylender": ["spoiled_harvest", "passage ruin", "dea0 dec0 dom0 pas3 rui3 vei0"],
+	"neighbours": ["spoiled_harvest", "decree dominion passage", "dea0 dec3 dom3 pas3 rui1 vei0"],
+	"rival_miller": ["spoiled_harvest", "death decree dominion passage ruin veil", "dea3 dec3 dom3 pas3 rui3 vei3"],
+	"unseen_famine": ["spoiled_harvest", "decree dominion passage veil", "dea2 dec3 dom3 pas3 rui0 vei3"],
+	"bloodless_rebellion": ["tax_collector", "dominion passage ruin", "dea0 dec1 dom3 pas3 rui3 vei0"],
+	"broken_authority": ["tax_collector", "death decree dominion passage ruin veil", "dea3 dec3 dom3 pas3 rui3 vei3"],
+	"brother": ["tax_collector", "dominion ruin", "dea0 dec0 dom3 pas1 rui3 vei0"],
+	"corrupt_collector": ["tax_collector", "dominion passage veil", "dea0 dec0 dom3 pas3 rui0 vei3"],
+	"merchant_plea": ["tax_collector", "death decree dominion passage veil", "dea3 dec3 dom3 pas3 rui2 vei3"],
+	"poor_fortune": ["tax_collector", "death decree dominion passage ruin veil", "dea3 dec3 dom3 pas3 rui3 vei3"],
+	"heretic": ["three_omens", "death dominion", "dea3 dec2 dom3 pas1 rui1 vei1"],
+	"sergeant": ["three_omens", "death decree passage ruin veil", "dea3 dec3 dom2 pas3 rui3 vei3"],
+	"family_out": ["trial", "dominion passage ruin", "dea1 dec0 dom3 pas3 rui3 vei0"],
+	"pressed": ["usurper", "dominion ruin", "dea2 dec1 dom3 pas1 rui3 vei2"],
+	"eyes_of_the_crown": ["warning", "death decree passage veil", "dea3 dec3 dom0 pas3 rui2 vei3"],
+	"family": ["warning", "veil", "dea0 dec1 dom0 pas2 rui1 vei3"],
+	"fathers_return": ["warning", "decree passage veil", "dea2 dec3 dom0 pas3 rui2 vei3"],
+	"peaceful_streets": ["warning", "passage veil", "dea0 dec2 dom0 pas3 rui2 vei3"],
+	"sacred_mercy": ["warning", "death decree passage veil", "dea3 dec3 dom0 pas3 rui2 vei3"],
+	"unheard_omen": ["warning", "death decree veil", "dea3 dec3 dom0 pas2 rui0 vei3"],
+	"watchtower": ["warning", "", "dea0 dec0 dom0 pas2 rui0 vei0"],
+}
+
+
+static func _routes_table(t) -> void:
+	t.check(_ROUTES.size() == 41, "the routes table lists 41 wishes")
+	var unproven := []
+	for id: String in _ROUTES:
+		var row: Array = _ROUTES[id]
+		t.check(String(WishPool.PROVEN.get(id, "?")) == row[1], "%s: PROVEN says the table's types (%s)" % [id, row[1]])
+		var d := WishPool.find(id)
+		t.check(d != null and d.home == row[0], "%s: its home is %s" % [id, row[0]])
+		if d == null:
+			continue
+		if row[1] == "":
+			unproven.append(id)
+			continue
+		var tier: int = WishPool.HOME_TIER[d.home]
+		var proven := String(row[1]).split(" ", false)
+		for type: String in GodTree.RING:
+			t.check(WishBook.routable(d, GodTree.keys_for(type, tier)) == proven.has(type),
+				"%s: type %s %s at Tier %d" % [id, type, "reaches it" if proven.has(type) else "does not reach it", tier])
+	unproven.sort()
+	var listed := WishPool.UNPROVEN.duplicate()
+	listed.sort()
+	t.check(unproven == listed, "UNPROVEN is exactly the wishes no type proves (%s)" % [unproven])
+	for id: String in WishPool.UNPROVEN:
+		var in_pool := false
+		for d in WishPool.all():
+			in_pool = in_pool or d.id == id
+		t.check(not in_pool and WishPool.find(id) != null, "%s is left out of all() but find() still knows it" % id)
+
+
 static func _pool_shape(t) -> void:
 	var all := WishPool.all()
 	var ids := {}
@@ -126,13 +203,16 @@ static func _pool_shape(t) -> void:
 		ids[d.id] = true
 		general += 1 if d.general() else 0
 		types[d.category] = true
-	t.check(all.size() == 41, "the pool holds 41 wishes (got %d)" % all.size())
+	t.check(all.size() == 41 - WishPool.UNPROVEN.size() and all.size() == 38, "the pool holds 41 wishes less the 3 no god type proves (got %d)" % all.size())
 	t.check(ids.size() == all.size(), "every id is unique")
-	t.check(general == 24 and all.size() - general == 17, "24 general and 17 mission-bound (got %d general)" % general)
+	t.check(general == 22 and all.size() - general == 16, "22 general and 16 mission-bound once the unproven are out (got %d general)" % general)
 	for c: StringName in WishDef.CATEGORIES:
 		t.check(types.has(c), "type %s is in the pool" % c)
 	t.check(WishPool.all()[0] == WishPool.all()[0] and WishPool.find("sign") == WishPool.find("sign"), "the pool is built once: defs are identical")
-	var ordinary := WishBook.pool()
+	var ordinary: Array[WishDef] = []
+	for d in WishBook.pool():
+		if not WishPool.UNPROVEN.has(d.id):
+			ordinary.append(d)
 	for i in ordinary.size():
 		t.check(all[i].id == ordinary[i].id, "the pool starts with WishBook.pool()'s order (%s)" % ordinary[i].id)
 	t.check(not ids.has("lamb_silent") and not ids.has("bread_for_the_poor"), "the two merged-away ids are not in the pool")
@@ -203,9 +283,9 @@ static func _homes(t) -> void:
 		var tier := TierBook.tier_of(d.home)
 		t.check(tier == 1 or tier == 2, "%s's home %s is a board mission of tier 1 or 2 (tier %d)" % [d.id, d.home, tier])
 		counts[d.home] = int(counts.get(d.home, 0)) + 1
-	var want := {"warning": 7, "tax_collector": 6, "spoiled_harvest": 6, "lost_lamb": 6, "first_prayers": 7, "three_omens": 2, "feud": 3,
+	var want := {"warning": 6, "tax_collector": 6, "spoiled_harvest": 6, "lost_lamb": 6, "first_prayers": 5, "three_omens": 2, "feud": 3,
 		"mask": 2, "usurper": 1, "trial": 1}
-	t.check(counts == want, "home counts per spec §8 (got %s)" % counts)
+	t.check(counts == want, "home counts per spec §8 less the unproven (got %s)" % counts)
 
 
 static func _family_lists(t) -> void:
@@ -293,10 +373,10 @@ static func _eligible_and_pick(t) -> void:
 	full.append_array(WishPool.MISSION_CAP_WORDS)
 	var a := WishPool.ranked(7, 5, tags, powers, full, PackedStringArray())
 	var b := WishPool.ranked(7, 5, tags, powers, full, PackedStringArray())
-	t.check(_ids(a) == _ids(b) and a.size() == 41, "ranked() is equal for equal arguments and keeps all 41 with every cap at tier 5")
+	t.check(_ids(a) == _ids(b) and a.size() == 38, "ranked() is equal for equal arguments and keeps all 38 with every cap at tier 5")
 	t.check(_ids(a) != _ids(WishPool.ranked(8, 5, tags, powers, full, PackedStringArray())), "another seed ranks another way")
 	var low := WishPool.ranked(7, 1, tags, powers, full, PackedStringArray())
-	t.check(low.size() == 41 - 8, "tier 1 leaves the 8 wishes of min_tier 2-5 out (got %d)" % low.size())
+	t.check(low.size() == 38 - 8, "tier 1 leaves the 8 wishes of min_tier 2-5 out (got %d)" % low.size())
 	var home_less := WishPool.ranked(7, 5, tags, powers, WishPool.caps("warning", TierBook.board("warning"), City.current()), PackedStringArray())
 	for d in home_less:
 		t.check(not (d.id in ["poor_fortune", "rival_miller", "lamb_friend", "answer_my_prayer"]), "a Warning night never ranks %s" % d.id)
@@ -316,11 +396,11 @@ static func _eligible_and_pick(t) -> void:
 	# A test's own list replaces the pool for its mission id and `[]` is no override.
 	var stub := WishDef.make("stub", "stub", &"devotion", 5, SignWish)
 	WishPool.register_for_test("warning", [stub])
-	t.check(WishPool.for_mission("warning") == [stub] and WishPool.for_mission("feud").size() == 41, "register_for_test() sets one mission's list")
+	t.check(WishPool.for_mission("warning") == [stub] and WishPool.for_mission("feud").size() == 38, "register_for_test() sets one mission's list")
 	WishPool.register_for_test("warning", [])
-	t.check(WishPool.for_mission("warning").size() == 41 and WishPool.test_registered("warning"), "an empty list is no override")
+	t.check(WishPool.for_mission("warning").size() == 38 and WishPool.test_registered("warning"), "an empty list is no override")
 	WishPool.clear_test()
-	t.check(WishPool.for_mission("warning").size() == 41 and not WishPool.test_registered("warning"), "clear_test() puts the pool back")
+	t.check(WishPool.for_mission("warning").size() == 38 and not WishPool.test_registered("warning"), "clear_test() puts the pool back")
 
 
 ## The town caps the city claims are ones the live Town and Crowd give (spec §5.1), for both cities, built once each.

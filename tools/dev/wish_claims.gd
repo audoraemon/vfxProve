@@ -16,7 +16,7 @@ const HOMES := {
 
 func _init() -> void:
 	var every := "--all-types" in OS.get_cmdline_user_args()
-	var pool := WishPool.all()
+	var pool := WishPool.every()  # the unproven too: the gate tries them again
 	for home: String in HOMES:
 		var scenario: String = HOMES[home][0]
 		var tier: int = HOMES[home][1]

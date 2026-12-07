@@ -183,8 +183,8 @@ static func _wishes(t) -> void:
 			for w in d.wishes:
 				(pair[2] as Dictionary)[w.def.id] = true
 			d.release()
-	t.check(not heard.has("informer") and not heard.is_empty() and control.has("informer") and control.has("bully")
-		and control.has("pressed"), "sixty draws on The Informer's night never hear the informer wish; Market Panic's do, and Omen's two (%s / %s)" % [
+	t.check(not heard.has("informer") and not heard.is_empty() and not control.has("informer") and control.has("bully")
+		and control.has("pressed"), "sixty draws on The Informer's night never hear the informer wish (no god type proves it, so no night does: WishPool.UNPROVEN); Market Panic's hear Omen's two (%s / %s)" % [
 		heard.keys(), control.keys()])
 	Kit.done(a)
 	Kit.done(b)

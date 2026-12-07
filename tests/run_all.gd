@@ -386,6 +386,7 @@ const SUITES := [
 	"res://tests/test_ruin_twist_shatter.gd",
 	"res://tests/test_god_tree.gd",
 	"res://tests/test_god_slot.gd",
+	"res://tests/test_mission_cards.gd",
 	"res://tests/test_conquest.gd",
 	"res://tests/test_might_pool.gd",
 	"res://tests/test_rules_might.gd",

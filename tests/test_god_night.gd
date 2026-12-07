@@ -261,7 +261,13 @@ static func _bag_town(t) -> void:
 	t.check(here != first and here != "" and s.bag_left().has(here), "a town without %s draws the bag's next it hosts (%s)" % [first, here])
 	GodNight.bank(s, here, PackedStringArray(), _outcome(false, 0, 0))
 	s.notice = 0
-	t.check(s.bag_left().has(first) and GodNight.draw(s) == first, "the passed-over %s stays in the bag and comes in a town that hosts it" % first)
+	# the draw is the seeded pick of the unplayed (Mission Cards R5), so the passed-over mission stays in the bag and may come, not "comes first"
+	var ever_first := false
+	for n in 30:
+		s.night += 1  # a new night, a new seeded pick; the bag is untouched
+		ever_first = ever_first or GodNight.draw(s) == first
+		t.check(s.bag_left().has(GodNight.draw(s)), "a town that hosts it draws from the unplayed")
+	t.check(s.bag_left().has(first) and ever_first, "the passed-over %s stays in the bag and comes in a town that hosts it" % first)
 	_play(s)
 	var only := s.bag_left()
 	var none_left := func(id: String) -> bool: return not only.has(id)

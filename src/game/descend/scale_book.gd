@@ -83,6 +83,8 @@ static func top_tier(id: String, town := DEFAULT_TOWN) -> int:
 			continue
 		if (p.get("towns", [DEFAULT_TOWN]) as Array).has(town):
 			top = tier
+	if force_supported >= 1 and town == DEFAULT_TOWN:  # the test seam: Aldermere serves every tier up to it
+		top = maxi(top, force_supported)
 	return top
 
 

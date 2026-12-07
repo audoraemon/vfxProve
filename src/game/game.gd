@@ -2091,6 +2091,7 @@ func _show_endless(show: String) -> void:
 			god.notice = GodSlot.NOTICE_MAX
 			_write_god()
 			mission_id = GodNight.draw(god)
+			night_tier = 0
 			loadout = GodNight.night_loadout(god)
 			go_to(Screen.PREPARE)
 		"prepare-sealed":
@@ -2099,6 +2100,7 @@ func _show_endless(show: String) -> void:
 			god.notice = 50
 			_write_god()
 			mission_id = GodNight.draw(god)
+			night_tier = 0
 			loadout = GodNight.night_loadout(god)
 			go_to(Screen.PREPARE)
 		"results-hunt-won", "results-hunt-lost":
@@ -2108,6 +2110,7 @@ func _show_endless(show: String) -> void:
 			# The Hunt's pause menu with Abandon's confirm up: it names what the Lantern would seal (god P2, pre-flight G2).
 			god.notice = GodSlot.NOTICE_MAX
 			mission_id = GodNight.draw(god)
+			night_tier = 0
 			loadout = GodNight.night_loadout(god)
 			god.in_night = mission_id
 			go_to(Screen.MISSION)
@@ -2123,6 +2126,7 @@ func _show_endless(show: String) -> void:
 			go_to(Screen.PREPARE)
 		"prepare-gifts":
 			mission_id = GodNight.draw(god)
+			night_tier = 0
 			loadout = GodNight.night_loadout(god)
 			go_to(Screen.PREPARE)
 		"results-rite-won", "results-rite-lost":
@@ -3526,14 +3530,14 @@ func _flow_descend(hub: GodChamber) -> WorldMap:
 
 
 ## FLOW (Mission Cards §3): Descend on the map opens the card fan, then card `i` is picked (-1 = the last, the god-tier card, which is what
-## GodNight.draw gives) with Enter after the focus is set: the night goes on to Prepare.
+## GodNight.draw gives) through pick_card (the key path has a test of its own): the night goes on to Prepare.
 func _flow_pick_card(map: WorldMap, i := -1) -> void:
 	if not map.fan_open:
 		map.press_descend()
 	if not map.fan_open:
 		return  # refused: a line says why
 	map.focus = clampi(i if i >= 0 else map.cards.size() - 1, 0, map.cards.size() - 1)
-	map._unhandled_input(_flow_key(KEY_ENTER))
+	map.pick_card(map.focus)
 
 
 ## FLOW (World Map + Conquer Progress, Task 5): the World Map by its real routes, on slot 1's god (in memory only: nothing here is written, so
@@ -4413,7 +4417,7 @@ func _flow_rite(step: Callable) -> void:
 		for row: Array in prep.brief_rows():
 			if String(row[0]) == "GIFTS":
 				gifts_row = String(row[1])
-	var next_def := GodNight.def_for(god, mission_id) if prep != null else null
+	var next_def := GodNight.def_for(god, mission_id, night_town, night_tier) if prep != null else null
 	step.call(screen == Screen.PREPARE and prep != null and next_def != null and next_def.tier == 2 and not prep.is_rite()
 		and gifts_row == RiteBook.gift_effect(RiteBook.WATCHFUL_BELL) and next_def.gifts == PackedStringArray([RiteBook.WATCHFUL_BELL]),
 		"Descend is a Tier 2 night (%s): Prepare's GIFTS row says \"%s\" and the night's def carries the gift" % [mission_id, gifts_row])

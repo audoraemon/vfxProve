@@ -89,6 +89,8 @@ var _press := 0.0
 var cards: Array[MissionCard] = []
 var fan_open := false
 var focus := 0
+## Each card's mission name, built once per fan open (the fan is redrawn many times a second).
+var _fan_names: PackedStringArray = []
 var picked: MissionCard = null
 var _drawn_memo := {}
 var _night_memo := {}
@@ -378,6 +380,10 @@ func open_fan() -> void:
 		line = NO_NIGHT
 		_redraw()
 		return
+	_fan_names = PackedStringArray()
+	for c in cards:
+		var def := GodNight.def_for(_slot, c.id, selected, c.tier)
+		_fan_names.append(def.name if def != null and def.name != "" else c.id.capitalize())
 	fan_open = true
 	focus = cards.size() - 1
 	UiSound.play(&"ui_click")
@@ -1091,9 +1097,7 @@ func _draw_fan() -> void:
 		_top.draw_rect(r, UiTheme.COL_GOLD if lit else Color(0.36, 0.22, 0.10), false, 1.5 if lit else 1.0)
 		var badge := "TIER %s" % _roman(c.tier)
 		_ink(Vector2(r.position.x + 6.0, r.position.y + 14.0), badge, UiTheme.SIZE_SMALL, WAX)
-		var def := GodNight.def_for(_slot, c.id, selected, c.tier)
-		var title := def.name if def != null and def.name != "" else c.id.capitalize()
-		_ink(Vector2(r.position.x + 6.0, r.position.y + 34.0), _clip(title, r.size.x - 12.0), UiTheme.SIZE_SMALL, INK, bold())
+		_ink(Vector2(r.position.x + 6.0, r.position.y + 34.0), _clip(_fan_names[i], r.size.x - 12.0), UiTheme.SIZE_SMALL, INK, bold())
 		var seal := Rect2(r.position.x + 8.0, r.end.y - 22.0, r.size.x - 16.0, 14.0)
 		_top.draw_rect(seal, WAX if lit else Color(0.42, 0.33, 0.24))
 		var label := "DESCEND"

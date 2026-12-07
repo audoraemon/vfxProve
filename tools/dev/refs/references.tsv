@@ -120,12 +120,12 @@ heart_none_3	--scenario=heart --case=none --seed=3	-327994568	won=false reason=b
 heart_play_1	--scenario=heart --case=play --seed=1	-799916999	won=true reason=heart
 heart_play_2	--scenario=heart --case=play --seed=2	-348935265	won=true reason=heart
 heart_play_3	--scenario=heart --case=play --seed=3	-961057066	won=true reason=heart
-procession_none_1	--scenario=feast --path=procession --board --case=none --seed=1	-839427694	won=false reason=sailed
-procession_none_2	--scenario=feast --path=procession --board --case=none --seed=2	-577169910	won=false reason=sailed
-procession_none_3	--scenario=feast --path=procession --board --case=none --seed=3	949540477	won=false reason=sailed
-procession_play_1	--scenario=feast --path=procession --board --case=play --seed=1	-545785567	won=true reason=prince
-procession_play_2	--scenario=feast --path=procession --board --case=play --seed=2	-844920753	won=true reason=prince
-procession_play_3	--scenario=feast --path=procession --board --case=play --seed=3	453245001	won=true reason=prince
+procession_none_1	--scenario=feast --path=procession --board --case=none --seed=1	-244748515	won=false reason=sailed
+procession_none_2	--scenario=feast --path=procession --board --case=none --seed=2	-688716880	won=false reason=sailed
+procession_none_3	--scenario=feast --path=procession --board --case=none --seed=3	555932010	won=false reason=sailed
+procession_play_1	--scenario=feast --path=procession --board --case=play --seed=1	-958794348	won=true reason=prince
+procession_play_2	--scenario=feast --path=procession --board --case=play --seed=2	-840064060	won=true reason=prince
+procession_play_3	--scenario=feast --path=procession --board --case=play --seed=3	-462538255	won=true reason=prince
 # capital_calm, capital_evac: re-recorded when Last Judgement (the default mission these town scenarios start) got its Capital overrides (f716686d); the town and its crowd code did not change.
 capital_calm	--scenario=capital_calm --seconds=60	-751477481
 capital_evac	--scenario=capital_evac	937233043

@@ -633,3 +633,9 @@ Ruling P7 replaces P6: a pair is proven when it won >= 80% of every gate run it 
 | warning | sacred_mercy | 15/15 | 4/6 | 0/3 | 3/6 | 2/3 | 15/15 | death veil |
 | warning | unheard_omen | 8/9 | 3/6 | 0/3 | 2/3 | 0/3 | 8/9 | death veil |
 | warning | watchtower | 0/6 | 0/6 | 0/6 | 5/6 | 0/6 | 0/6 | passage |
+
+### SP-9: board references re-recorded (outcome flips)
+
+Re-recorded from CI run 47821330337 at 3bb457e7 (`refs_record.sh --checksums`): 111 `--board` rows, 13 files; `wish_audit_pool.tsv` re-run final.
+- Outcome flips versus the old record: `miras_toll_3` won -> lost (few); `civ_traits_religious_night_relic_play_1` lost -> won; `flame_b_play_3` lost -> won. `prayers_toll_1` (won -> lost) and `prayers_toll_2` (lost -> won) had unchanged checksums: their old outcomes were stale records (stray ")"), not pool effects.
+- Ruling: `miras_toll_3` stays lost. Cause: the night now draws `tax_collector,neighbours` (was `pressed,tax_collector`); the reserved neighbours cluster near the Temple door shifts who fills the Faithful, one Faithful stays within sight of the door, the policy's Discord (every 30 s) never opens a whisper window, 0 believers until t=120. No wish reserves a person the policy needs; the order `neighbours,tax_collector` wins in 27 s. Toll case only; seeds 1-2 win.

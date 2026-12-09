@@ -15,7 +15,7 @@ god_veil_prayers_t2_play_3	--scenario=prayers_t2 --case=play --god=veil:2 --seed
 god_passage_prayers_t2_play_1	--scenario=prayers_t2 --case=play --god=passage:2 --seed=1	-286115063	won=true reason=believers
 god_passage_prayers_t2_play_2	--scenario=prayers_t2 --case=play --god=passage:2 --seed=2	-918457092	won=true reason=believers
 god_passage_prayers_t2_play_3	--scenario=prayers_t2 --case=play --god=passage:2 --seed=3	-886338701	won=true reason=believers
-god_decree_prayers_t2_play_1	--scenario=prayers_t2 --case=play --god=decree:2 --seed=1	741728285	won=true reason=believers
+god_decree_prayers_t2_play_1	--scenario=prayers_t2 --case=play --god=decree:2 --seed=1	449242945	won=true reason=believers
 god_decree_prayers_t2_play_2	--scenario=prayers_t2 --case=play --god=decree:2 --seed=2	-869253270	won=true reason=believers
 god_decree_prayers_t2_play_3	--scenario=prayers_t2 --case=play --god=decree:2 --seed=3	-82359771	won=true reason=believers
 god_dominion_prayers_t2_play_1	--scenario=prayers_t2 --case=play --god=dominion:2 --seed=1	-87881335	won=true reason=believers

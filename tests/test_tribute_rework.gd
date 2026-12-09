@@ -1103,6 +1103,16 @@ static func _t2_guards(t) -> void:
 		var g: Person = q.guards[0]
 		follow = follow and g.anchor.distance_to(q.target.ground_pos) < 3.0 and q.target.ground_pos.distance_to(TributeDirector.STARTS[q.index]) > 1.0
 	t.check(follow, "the collectors set off and each guard is sent after him (his place follows the collector)")
+	# A collector indoors (the base's door ring): his guard is sent to stand at the door he is in, not at his own ground position.
+	var q0 := d.quarries[0]
+	var h := q0.stops[q0.leg]
+	q0.inside_of = h
+	q0.target.inside = true
+	q0.target.ground_pos = q0.stop_doors[q0.leg] + Vector2(0.0, -6.0)
+	d._send_guards()
+	t.check(q0.guards[0].anchor.distance_to(q0.stop_doors[q0.leg]) <= TributeDirector.DOOR_GUARD_R + 0.6, "a guard of a collector indoors stands at his door (%s vs %s)" % [q0.guards[0].anchor, q0.stop_doors[q0.leg]])
+	q0.target.inside = false
+	q0.inside_of = null
 	ClarityKit.done(s)
 
 

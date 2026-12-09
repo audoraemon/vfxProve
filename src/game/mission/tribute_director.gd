@@ -134,7 +134,8 @@ func _plan() -> void:
 		if forced_layout >= 0:
 			var picks: Array = [forced_layout % 3]
 			for k in 4:
-				picks.append_array([(forced_layout + k) % 3, (int(forced_layout / 3) + k) % 2])
+				@warning_ignore("integer_division")
+				picks.append_array([(forced_layout + k) % 3, (forced_layout / 3 + k) % 2])
 			variety = NightVariety.fixed(picks, crowd._seed if crowd != null else 0, "tax_collector")
 		else:
 			variety = NightVariety.of(crowd, "tax_collector")
@@ -160,8 +161,8 @@ func _plan() -> void:
 		q.scheduled = false
 
 
-## The guards walk at their collector's heels (Mission Cards §6.2): sent hurried, so a man of the watch keeps the pace of a collector on his round, not a stroll behind.
-## Otherwise the base's _send_guards (a ring round the collector out of doors, round his door while he knocks indoors).
+## The guards of the board night (Mission Cards §6.2): the base's _send_guards (a ring round the collector out of doors, round his door while he knocks indoors), except
+## that a collector on the move out of doors is followed hurried, so a man of the watch keeps his pace instead of strolling behind. Tier 1 has no guards: the base's own.
 func _send_guards() -> void:
 	if guards_per_collector <= 0:
 		super()
@@ -172,13 +173,15 @@ func _send_guards() -> void:
 		slot += q.guards.size()
 		if q.dead or q.state == State.SAFE or q.state == State.OUT or not _alive(q.target):
 			continue
+		var out := not q.target.inside
+		var hurried := q.state == State.FLEEING or (out and q.state == State.WALKING)
 		for i in q.guards.size():
 			var g: Variant = q.guards[i]
 			if not _alive(g) or reserved.has(g) or not _tends(g as Person):
 				continue
-			var spot := _ring_spot(q.target.ground_pos, guard_r, base + i, maxi(_guard_total, 1), 0.5)
+			var spot := _ring_spot(q.target.ground_pos, guard_r, i, q.guards.size(), 0.5) if out 				else _ring_spot(_door_in(q), DOOR_GUARD_R, base + i, _guard_total, 0.5)
 			if (g as Person).anchor.distance_to(spot) > GUARD_MOVE:
-				(g as Person).send_to_post(spot, false, true)
+				(g as Person).send_to_post(spot, false, hurried)
 
 
 ## A collector's guards stand nearest his own start (the base's hideout door is none here).
@@ -262,7 +265,7 @@ func _build_ledger() -> void:
 func _open_rings() -> void:
 	var spots: Array[Vector2] = []
 	for i in quarries.size() * (2 if guards_per_collector > 0 else 1):  # (a guard who takes up a fallen collector's round gets a ring of his own)
-		spots.append(_start_pts[i] if i < _start_pts.size() else Vector2.ZERO)
+		spots.append(_start_pts[i % _start_pts.size()] if not _start_pts.is_empty() else Vector2.ZERO)  # (a deputy slot waits at its team's start until his ring is moved to him)
 	_rings.held_by = _knocking_indices
 	_rings.is_mine = _is_collector
 	_rings.setup(self, spots, KNOCK_R)
@@ -569,6 +572,7 @@ func _guard_takes_over(q: Quarry) -> bool:
 	nq.state = State.WALKING
 	ledger.hand_over(q.index, nq.index)
 	_where[nq.index] = guard.ground_pos
+	_rings.move_spot(nq.index, guard.ground_pos)
 	guard.go_duty(_leg_goal(nq))
 	rules.banner.emit(B_GUARD)
 	return true

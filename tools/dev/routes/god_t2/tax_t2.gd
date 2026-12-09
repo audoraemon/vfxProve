@@ -3,7 +3,7 @@ extends RefCounted
 ## needs 80. One act_<type>(bc, ctx) for each god type (its Tier 1 + Tier 2 keys, GodTree.keys_for(type, 2)); behaviour_check launches `tax_t2` as tax_collector at Tier 2
 ## (`--at-tier=2`, GOD_T2.AT_TIERS). The Tier 1 board policies (god_t1/tax.gd) already play a TributeDirector from its public reads (collectors(), secure_eta, houses_left,
 ## knocking ...), so every type starts from them: a collector's guard sees a killing power fall, and a seen death only tolls the bell and stirs the Lantern (nothing is
-## lost: the bell never loses), so the policy kills the collector who would secure soonest, unseen when the night can wait for it and seen when it cannot.
+## lost: the bell never loses), so the policy kills the collector who would secure soonest, unseen when the night can wait for it and seen when it cannot. A guard who sees his collector fall takes up the satchel once (Mission Cards R10 c): the deputy is one more collector in collectors(), so the same policies strike him next.
 
 ## The types whose policy is written.
 const FILLED := ["ruin", "death", "veil", "passage", "decree", "dominion"]

@@ -47,6 +47,7 @@ static func run(t) -> void:
 	_t2_four_teams(t)
 	_t2_guards(t)
 	_t2_quota(t)
+	_t2_guard_takes_over(t)
 	_t2_nothing_loses(t)
 	Person.view = views[0]
 	Structure.view = views[1]
@@ -1088,21 +1089,37 @@ static func _t2_guards(t) -> void:
 	var d: TributeDirector = s.d
 	var all := {}
 	var one := true
+	var near := true
 	for q in d.quarries:
 		one = one and q.guards.size() == 1
 		for g in q.guards:
 			all[g] = true
+			near = near and (g as Person).ground_pos.distance_to(q.target.ground_pos) < 6.0
 	t.check(d.guards_per_collector == 1 and one and all.size() == 4, "tier 2: one soldier walks with each collector, four different men")
+	t.check(near, "each guard stands by his own collector at 0:00")
+	_run(s, 8.0)
+	var follow := true
+	for q in d.quarries:
+		var g: Person = q.guards[0]
+		follow = follow and g.anchor.distance_to(q.target.ground_pos) < 3.0 and q.target.ground_pos.distance_to(TributeDirector.STARTS[q.index]) > 1.0
+	t.check(follow, "the collectors set off and each guard is sent after him (his place follows the collector)")
 	ClarityKit.done(s)
 
 
 static func _t2_quota(t) -> void:
 	var s := _world_t2()
 	var d: TributeDirector = s.d
-	t.check(d.quota == 80 and d.ledger.quota == 80 and d.ledger.attainable() == 130, "tier 2: the crown needs 80 of 130 (quota %d)" % d.quota)
+	t.check(d.quota == 60 and d.ledger.quota == 60 and d.ledger.attainable() == 130, "tier 2: the crown needs 60 of 130 on the middle draw (quota %d)" % d.quota)
 	var hud := (s.rules as Rules).objectives[0].hud_text(s.rules)
-	t.check(hud.contains("/80 "), "the HUD carries the 80 (%s)" % hud)
+	t.check(hud.contains("/60 "), "the HUD carries the drawn quota (%s)" % hud)
 	ClarityKit.done(s)
+	for qi in 3:
+		var picks := IDENTITY_T2.duplicate()
+		picks[0] = qi
+		s = _world_t2(picks)
+		var want: int = [55, 60, 65][qi]
+		t.check(s.d.ledger.quota == want and 130 - want + 1 >= 66, "draw %d: quota %d, so at least 66 of 130 (Tier 1's half) must be stopped (R10 b)" % [qi, want])
+		ClarityKit.done(s)
 	var u := TributeDirector.new()
 	u.coin_total = 130
 	u.variety = NightVariety.fixed([2, 0, 0], 0, "tax_collector")
@@ -1111,10 +1128,45 @@ static func _t2_quota(t) -> void:
 	ClarityKit.done(s)
 
 
+## R10 c: a collector who falls in his guard's sight leaves his satchel and unvisited doors to that guard, once per team.
+static func _t2_guard_takes_over(t) -> void:
+	var s := _world_t2()
+	var d: TributeDirector = s.d
+	var q := d.quarries[0]
+	_carrying(s, q, 1)
+	var coin := d.satchel(q)
+	var guard: Person = q.guards[0]
+	var left := d.houses_left(q).size()
+	guard.ground_pos = q.target.ground_pos + Vector2(0.6, 0.0)  # (the test set the collector down at his door: his guard stands beside him)
+	_kill(s, q)
+	_run(s, 1.0, false)
+	t.check(d.quarries.size() == 5 and d.quarries[4].target == guard and d.on_round(d.quarries[4]) and not d.on_round(q), "the guard who saw him fall becomes a collector of his own")
+	t.check(d.satchel(d.quarries[4]) == coin and coin > 0 and d.houses_left(d.quarries[4]).size() == left, "he carries the satchel and the doors still due (%d coin, %d doors)" % [coin, left])
+	t.check(_banners(s, TributeDirector.B_GUARD) == 1, "a plain banner says so")
+	var tagged := false
+	for tag: MapTag in d.tags():
+		tagged = tagged or (tag.label.begins_with("DEPUTY") and tag.edge)
+	t.check(tagged, "he is tagged like a collector, with an edge arrow")
+	_kill(s, d.quarries[4])
+	_run(s, 1.0, false)
+	t.check(d.quarries.size() == 5 and d.satchel(d.quarries[4]) == 0, "a second fall in that team is final: no second replacement, the satchel is lost")
+	ClarityKit.done(s)
+	# A guard who fell with him takes nothing up.
+	s = _world_t2()
+	d = s.d
+	q = d.quarries[1]
+	q.guards[0].ground_pos = q.target.ground_pos + Vector2(0.6, 0.0)
+	(s.crowd as Crowd)._field.kill(q.guards[0], &"doom", q.guards[0].ground_pos)
+	_kill(s, q)
+	_run(s, 1.0, false)
+	t.check(d.quarries.size() == 4 and d.removed(q), "with the guard gone first, the ordinary removal follows")
+	ClarityKit.done(s)
+
+
 static func _t2_nothing_loses(t) -> void:
 	var s := _world_t2()
 	var d: TributeDirector = s.d
 	var rules: Rules = s.rules
 	_run(s, 280.0)
-	t.check(rules.finished and not rules.won and d.ledger.lost() and d.ledger.secured >= 80, "tier 2: doing nothing loses (%d coin secured, %.0f s left)" % [d.ledger.secured, rules.time_left])
+	t.check(rules.finished and not rules.won and d.ledger.lost() and d.ledger.secured >= d.ledger.quota, "tier 2: doing nothing loses (%d coin secured, %.0f s left)" % [d.ledger.secured, rules.time_left])
 	ClarityKit.done(s)

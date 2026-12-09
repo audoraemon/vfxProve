@@ -45,6 +45,9 @@ const NEAR_BODY := 1.2
 const RETRY := 0.75
 ## Dominion's lead: a guard not standing at a post counts as this much farther (he walks his beat away from the Eye).
 const WANDER := 12.0
+## A bolt beside a group lands this far past its kill reach from everyone: a stranger walking under it would leave a body, a WONDER of the
+## SKY kind that uses the sky up for every group that sees it (then no bolt can frighten them, and the earth's Scatter is a lottery).
+const SKY_ROOM := 1.0
 ## Gravecall's rising point is kept this clear of everyone (its wraiths kill no one: Rules.POWER_KINDS has none; they only frighten).
 const GRAVE_ROOM := 1.0
 ## On the walk-out a group is tested while its living members walk within this of their middle.
@@ -61,6 +64,21 @@ static func _dir(ctx: Dictionary) -> MaskDirector:
 
 static func _ready(bc, ctx: Dictionary, key: String) -> bool:
 	return bc._slot_ready(ctx.rules, ctx.slots, key)
+
+
+## The powers each type stops an unmasked Eye with: while one stands unstopped, no test spends them (the stop comes first).
+const STOP_KEYS := {"ruin": ["smite"], "death": ["deathmark"], "veil": ["doom"], "passage": ["skylift", "windfall"], "decree": ["noleave", "breath"],
+	"dominion": ["whisper"]}
+
+
+## `key` is ready for a test: ready, and not kept for the stop of an unmasked Eye (memo "keep", set by _play).
+static func _ready_test(bc, ctx: Dictionary, key: String) -> bool:
+	if not _ready(bc, ctx, key) or (ctx.memo.get("keep", []) as Array).has(key):
+		return false
+	# A sign of a kind the group already reacted to tests nothing (M2): another kind, or wait.
+	var d := _dir(ctx)
+	var g := int(ctx.memo.get("test_group", -1))
+	return g < 0 or d == null or not d.ledger.has_seen(g, SignKinds.of(key))
 
 
 static func _wait(bc, ctx: Dictionary, key: String) -> float:
@@ -390,7 +408,12 @@ static func _debug(ctx: Dictionary) -> void:
 				print("MASKDBG   suspect g%d at (%.1f, %.1f) hp=%.2f alive=%s burning=%s sick=%s/%.1f ill=%.1f outside=%s inside=%s reacted=%s mind=%d stand=%s" % [d.group_of(p), p.ground_pos.x,
 					p.ground_pos.y, p.health, p.is_alive(), p.burning(), p.home_sick, p.sick_left, p.ill_left(), Walls.outside(p.ground_pos), p.inside,
 					d.reacted_with(p), p.mind, d.stand_of(p)]))
-	(ctx.rules as Rules).cast_made.connect(func(_slot: int, key: String, at: Vector2) -> void: print("MASKDBG t=%.1f cast %s at (%.1f, %.1f)" % [d.clock(), key, at.x, at.y]))
+	(ctx.rules as Rules).cast_made.connect(func(_slot: int, key: String, at: Vector2) -> void:
+		print("MASKDBG t=%.1f cast %s at (%.1f, %.1f)" % [d.clock(), key, at.x, at.y])
+		for v: Variant in d.suspects:
+			if MissionDirector._alive(v) and (v as Person).ground_pos.distance_to(at) < 3.0:
+				print("MASKDBG   near: g%d (%.2f, %.2f) d=%.2f masked=%s mind=%d" % [d.group_of(v as Person), (v as Person).ground_pos.x, (v as Person).ground_pos.y,
+					(v as Person).ground_pos.distance_to(at), d.masked(v as Person), (v as Person).mind]))
 
 
 ## A debug line (KAK_MASK_DEBUG), at most one of a `tag` every 5 s.
@@ -411,10 +434,12 @@ static func _play(bc, ctx: Dictionary, type: String) -> String:
 	var d := _begin(ctx)
 	if d == null:
 		return ""
-	for eye in _unmasked(d):
+	var open := _unmasked(d)
+	for eye in open:
 		var did := _stop(bc, ctx, d, type, eye)
 		if did != "":
 			return did
+	ctx.memo["keep"] = STOP_KEYS.get(type, []) if not open.is_empty() else []
 	for g in d.groups.size():
 		if _members(d, g).size() < SEEN_MIN:
 			continue
@@ -435,6 +460,7 @@ static func _play(bc, ctx: Dictionary, type: String) -> String:
 			if d.clock() - float(tried.get(tag, -100.0)) < RETRY:
 				continue  # an aim that failed a moment ago: looked for again in a moment (the searches are costly)
 			var need := clampi(_members(d, g).size(), SEEN_MIN, 3)
+			ctx.memo["test_group"] = g
 			# R27: a test some member missed counts for nothing, so the policy never settles for fewer than all of them
 			ctx.memo["short"] = false
 			var did := _fear(bc, ctx, d, type, g, need) if test == "fear" else _wonder(bc, ctx, d, type, g, need)
@@ -468,13 +494,13 @@ static func _near(d: MaskDirector, g: int, at: Vector2, r: float) -> int:
 static func _fear(bc, ctx: Dictionary, d: MaskDirector, type: String, g: int, need: int) -> String:
 	match type:
 		"ruin":
-			if _ready(bc, ctx, "smite") and _ready_group(d, g, "smite"):
-				var at := _show_at(ctx, d, g, "smite", SmiteFx.KILL_R + 0.5, need, "fear")
+			if _ready_test(bc, ctx, "smite") and _ready_group(d, g, "smite"):
+				var at := _show_at(ctx, d, g, "smite", SmiteFx.KILL_R + SKY_ROOM, need, "fear")
 				if at != Vector2.INF and _cast_safe(ctx, d, "smite", at):
 					return "smite beside the group"
 		"veil":
 			# Blight a stranger in the group's sight (the far onlooker falls ill: a sign of plague), else a house by the group.
-			if _ready(bc, ctx, "blight") and _ready_group(d, g, "blight"):
+			if _ready_test(bc, ctx, "blight") and _ready_group(d, g, "blight"):
 				var far := _far(d, g)
 				if far != null and _seers(ctx, d, g, "blight", far.ground_pos) >= need and BlightFx.refusal(ctx.rules, far.ground_pos) == "" \
 						and _cast(ctx, "blight", far.ground_pos):
@@ -484,21 +510,21 @@ static func _fear(bc, ctx: Dictionary, d: MaskDirector, type: String, g: int, ne
 					return "blight a house by the group"
 		"decree":
 			# R21: No Leaving over the group's stop walls all three in (a fear of its own kind, WALL).
-			if _ready(bc, ctx, "noleave") and _ready_group(d, g, "noleave"):
+			if _ready_test(bc, ctx, "noleave") and _ready_group(d, g, "noleave"):
 				var at := _middle(d, g)
 				if _near(d, g, at, NoLeaveFx.RADIUS - 0.3) >= need and _seers(ctx, d, g, "noleave", at) >= need and _cast(ctx, "noleave", at):
 					return "no leaving over the group"
 		"death":
 			# The underworld (a fear of a kind other than the body's DEATH): a body near the group raised as a spirit (it only frightens), else
 			# wraiths called past the group. (No plague: Pestilence spreads to the group and kills innocents.)
-			if _ready(bc, ctx, "raise") and _ready_group(d, g, "raise") and (ctx.crowd as Crowd).remains != null:
+			if _ready_test(bc, ctx, "raise") and _ready_group(d, g, "raise") and (ctx.crowd as Crowd).remains != null:
 				var rem: Remains = (ctx.crowd as Crowd).remains
 				for rr: Remains.Remain in rem.near(_middle(d, g), 6.0):
 					if not rem.has_soul(rr) or _spoils(ctx, d, g, "raise", rr.pos) or _seers(ctx, d, g, "raise", rr.pos) < need:
 						continue
 					if _cast_safe(ctx, d, "raise", rr.pos, {"mode": "spirit"}):
 						return "raise a spirit beside the group"
-			if _ready(bc, ctx, "gravecall") and _ready_group(d, g, "gravecall"):
+			if _ready_test(bc, ctx, "gravecall") and _ready_group(d, g, "gravecall"):
 				var at := _show_at(ctx, d, g, "gravecall", GRAVE_ROOM, need, "fear")
 				if at != Vector2.INF:
 					var away := at + (at - _middle(d, g)).normalized() * 3.0
@@ -506,12 +532,12 @@ static func _fear(bc, ctx: Dictionary, d: MaskDirector, type: String, g: int, ne
 						return "gravecall beside the group"
 		"passage":
 			# A windfall of stone across the line from the group, landing on nobody.
-			if _ready(bc, ctx, "windfall") and _ready_group(d, g, "windfall"):
+			if _ready_test(bc, ctx, "windfall") and _ready_group(d, g, "windfall"):
 				var lane := _lane_at(ctx, d, g, need)
 				if not lane.is_empty() and _cast_safe(ctx, d, "windfall", lane.at, {"dir": lane.dir, "mode": "stone"}):
 					return "windfall beside the group"
 		"dominion":
-			if _ready(bc, ctx, "madness") and _ready_group(d, g, "madness"):
+			if _ready_test(bc, ctx, "madness") and _ready_group(d, g, "madness"):
 				var at := _show_at(ctx, d, g, "madness", MadnessBloomFx.RADIUS + 0.1, need, "fear")
 				if at != Vector2.INF and _cast_safe(ctx, d, "madness", at):
 					return "madness beside the group"
@@ -529,17 +555,17 @@ static func _wonder(bc, ctx: Dictionary, d: MaskDirector, type: String, g: int, 
 	match type:
 		"veil":
 			# The Doom takes the stop's keeper alone (aimed off the group).
-			if by != null and near >= need and _ready(bc, ctx, "doom") and _ready_group(d, g, "doom"):
+			if by != null and near >= need and _ready_test(bc, ctx, "doom") and _ready_group(d, g, "doom"):
 				var at := _aim_alone(d, crowd, "doom", by, VeilRules.size("doom", "RADIUS", false))  # the day's reach (sure to take him); the dark's in the risk
 				if at != Vector2.INF and _cast(ctx, "doom", at):
 					return "doom the keeper"
 		"death":
-			if by != null and near >= need and _ready(bc, ctx, "deathmark") and _ready_group(d, g, "deathmark") \
+			if by != null and near >= need and _ready_test(bc, ctx, "deathmark") and _ready_group(d, g, "deathmark") \
 					and _cast_safe(ctx, d, "deathmark", by.ground_pos):
 				return "deathmark the keeper"
 		"ruin":
 			# The stall set alight, the spark laid on its far side (no one in its reach): the fire is the wonder.
-			if _ready(bc, ctx, "ember") and _ready_group(d, g, "ember"):
+			if _ready_test(bc, ctx, "ember") and _ready_group(d, g, "ember"):
 				var stall := d.stall_of(g, k)
 				if stall != null and not stall.destroyed:
 					for back: float in [0.35, 0.2, 0.5, 0.0]:
@@ -552,14 +578,14 @@ static func _wonder(bc, ctx: Dictionary, d: MaskDirector, type: String, g: int, 
 		"passage":
 			# R20: the far onlooker is lifted away, out of the lift's reach of every member and in their sight.
 			var far := _far(d, g)
-			if far != null and _ready(bc, ctx, "skylift") and _ready_group(d, g, "skylift") and _near(d, g, far.ground_pos, SkyliftFx.RADIUS + 0.1) == 0 \
+			if far != null and _ready_test(bc, ctx, "skylift") and _ready_group(d, g, "skylift") and _near(d, g, far.ground_pos, SkyliftFx.RADIUS + 0.1) == 0 \
 					and _seers(ctx, d, g, "skylift", far.ground_pos) >= need and not _spoils(ctx, d, g, "skylift", far.ground_pos):
 				var to := _outside(bc, ctx, far.ground_pos, 14.0)
 				if to != Vector2.INF and _cast_safe(ctx, d, "skylift", far.ground_pos, {"to": to}):
 					return "skylift the far onlooker away"
 		"decree":
 			# R21: the smallest circle of Breath laid over the keeper and away from the group: his body is the wonder.
-			if by != null and near >= need and _ready(bc, ctx, "breath") and _ready_group(d, g, "breath"):
+			if by != null and near >= need and _ready_test(bc, ctx, "breath") and _ready_group(d, g, "breath"):
 				var extra := {"area": Targeting.AREA_MIN}
 				var r := BreathFx.RADIUS * Targeting.AREA_MIN
 				for back: float in [0.8, 0.7, 0.9, 0.6]:
@@ -567,7 +593,7 @@ static func _wonder(bc, ctx: Dictionary, d: MaskDirector, type: String, g: int, 
 					if at.distance_to(by.ground_pos) <= r - 0.3 and not _risky(d, "breath", at, extra) and _cast(ctx, "breath", at, extra):
 						return "breathing is prohibited on the keeper"
 		"dominion":
-			if _ready(bc, ctx, "wisp") and _ready_group(d, g, "wisp"):
+			if _ready_test(bc, ctx, "wisp") and _ready_group(d, g, "wisp"):
 				var at := _show_at(ctx, d, g, "wisp", 1.0, need, "wonder")
 				if at != Vector2.INF and _cast(ctx, "wisp", at):
 					return "wisp beside the group"
@@ -607,13 +633,16 @@ static func _stop(bc, ctx: Dictionary, d: MaskDirector, type: String, eye: Perso
 					return "no leaving round the unmasked Eye"
 			if _ready(bc, ctx, "breath") and walled and _unseen(ctx, d, g, "breath", at):
 				var extra := {"area": Targeting.AREA_MIN}
-				var aim := _aim_alone(d, crowd, "breath", eye, BreathFx.RADIUS * Targeting.AREA_MIN, 0.3, extra)
+				# (its circle judged 0.4 wider for the others: walled in, they shuffle at the wall and one step in chokes)
+				var aim := _aim_alone(d, crowd, "breath", eye, BreathFx.RADIUS * Targeting.AREA_MIN, 0.3, {"area": Targeting.AREA_MIN + 0.16})
 				if aim != Vector2.INF and _cast(ctx, "breath", aim, extra):
 					return "breathing is prohibited on the unmasked Eye"
 		"passage":
 			if _unseen(ctx, d, g, "skylift", at) and _ready(bc, ctx, "skylift"):
 				var to := _outside(bc, ctx, at, 14.0)
-				if to != Vector2.INF and _cast_safe(ctx, d, "skylift", at, {"to": to}):
+				# The last Eye (the other is stopped): the lift wins the night at once, so those lifted with him cost nothing that matters
+				# (a win is judged before a loss); the first is lifted only alone.
+				if to != Vector2.INF and (d.stars_stopped() >= 1 or not _risky(d, "skylift", at)) and _cast(ctx, "skylift", at, {"to": to}):
 					return "skylift the unmasked Eye out of town"
 			# Else a windfall of stone whose line crushes him alone (his neighbours stand off the line).
 			if _ready(bc, ctx, "windfall") and _unseen(ctx, d, g, "windfall", at):

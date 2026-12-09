@@ -633,12 +633,19 @@ func _safe_run(from: Vector2, way: Vector2) -> bool:
 
 ## A suspect on airless ground walks out of it to the nearest edge, as anyone choking would (the director keeps him steady, so without this
 ## he would stand and choke): a Breath alone kills no suspect who can leave -- only one walled in by No Leaving too (spec 2.8, Decree: "No
-## Leaving + Breath"). Every suspect alike. True while he walks out (his look is spent on it).
+## Leaving + Breath"). One off it never walks onto it. Every suspect alike. True while he walks out or waits (his look is spent on it).
 func _out_of_air(p: Person) -> bool:
 	if p.held_by_god() or p.is_asleep() or not p.can_take_duty():
 		return false
 	var z := crowd.law_at(p.ground_pos, LawZone.NO_BREATH) if crowd != null else null
-	if z == null or crowd.law_at(p.ground_pos, LawZone.NO_LEAVING) != null:
+	if z == null:
+		# Off airless ground: a walk (a reaction's run, the way back to his slot) that would take him onto it stops short, until the air is back.
+		if p.mind == Person.Mind.DUTY and p.anchor != Vector2.INF and _crosses_airless(p.ground_pos, p.anchor):
+			if not p.anchor.is_equal_approx(p.ground_pos):
+				p.go_duty(p.ground_pos)
+			return true
+		return false
+	if crowd.law_at(p.ground_pos, LawZone.NO_LEAVING) != null:
 		return false
 	var away := p.ground_pos - z.a
 	away = away.normalized() if away.length() > 0.01 else Vector2.RIGHT

@@ -145,3 +145,10 @@ no loss unwarned -- cost if wrong: a why-not banner shown for a cast that only s
 - V6.3: Decree's stop is No Leaving round the unmasked Eye (its smallest circle) and then Breath's smallest circle with him alone inside (V4.9).
   Once one Eye is stopped the policy stops the last one without looking for the other groups' eyes (no one is left to warn) -- why: on the
   walk-out the groups converge and the unseen stop waited past the idle limit -- cost if wrong: none (the rule warns only an Eye still in the night).
+- V6.4: while an unmasked Eye stands unstopped, no test spends the type's stop powers (STOP_KEYS); a test never uses a power of a kind the
+  group has already reacted to (it would test nothing, M2); a bolt beside a group lands KILL_R + 1.0 from everyone (a stranger's body under it
+  uses the SKY kind up as a wonder); Decree's Breath on a walled Eye keeps the others 0.4 farther than its circle (walled, they shuffle); the
+  last Eye may be lifted with those beside him (the lift wins the night at once, a win is judged before a loss) -- why: layout gates 0-4 r1
+  (decree, passage and ruin each lost a run to one of these) -- cost if wrong: a slower policy.
+- V4.10: a suspect off airless ground never walks onto it (a walk that would cross it stops short until the air is back) -- why: a walled
+  group's members shuffled into the Eye's Breath circle and choked -- cost if wrong: none.

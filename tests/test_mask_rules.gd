@@ -401,13 +401,17 @@ static func _ward_other_kind(t) -> void:
 	_alone(d, a, _corner(s))
 	Tier2Kit.walk(s, 0.5)
 	(s.crowd as Crowd)._field.kill(a, &"doom", a.ground_pos)
-	Tier2Kit.walk(s, 26.0)
-	var near := true
-	for w in d.escort_of(b):
-		near = near and w.ground_pos.distance_to(b.ground_pos) <= 0.55
+	var near := false
+	var waited := 0.0
+	while not near and waited < 40.0:
+		Tier2Kit.walk(s, 0.5)
+		waited += 0.5
+		near = d.escort_of(b).size() == 2 and waited >= 10.0
+		for w in d.escort_of(b):
+			near = near and w.ground_pos.distance_to(b.ground_pos) <= 0.5
 	Tier2Kit.cast(s, "smite", b.ground_pos)
 	Tier2Kit.walk(s, 2.0)
-	t.check(near and d.stopped(b) and d.stars_stopped() == 2, "a warded runner falls to another kind through his escort (a Smite on all three)")
+	t.check(near and d.stopped(b) and d.stars_stopped() == 2, "a warded runner falls to another kind through his escort (a Smite on all three) (%s %s %.1f)" % [near, d.stopped(b), waited])
 	ClarityKit.done(s)
 
 

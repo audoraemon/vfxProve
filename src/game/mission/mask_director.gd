@@ -1,9 +1,13 @@
 class_name MaskDirector
 extends MissionDirector
-## The Mask (Tier 2, spec 5.3; plan 2 Task 3B with rulings R4, R5, R9, R12 and pre-flight B1, S17-S20, F10): find the hidden agent. Twelve
-## suspects stand in four groups of three at four of the six PLACES (NightVariety draws the LAYOUT, the EYE_PLAN and the ROLE_PLAN). Two of
-## them are Eyes of the Inquisition; each group also holds one timid and one aloof innocent (R5), and an untagged bystander stands by each
-## group so a stranger's body is a fair wonder test (S20). MaskLedger holds the tells; WitnessLog says who saw which sign. This director is
+## The Mask (Tier 2, spec 5.3; plan 2 Task 3B with rulings R4, R5, R9, R12 and pre-flight B1, S17-S20, F10; Tier 2 review Task B): find the
+## hidden agent. Twelve suspects walk in four groups of three, each between two market stalls at one of four of the five PLACES
+## (NightVariety draws the LAYOUT, the EYE_PLAN, the ROLE_PLAN and the LOOP_PLAN). Two of them are Eyes of the Inquisition; each group also
+## holds one timid and one aloof innocent (R5). Each stop has its stall, its keeper (an untagged stranger in the middle of the group as it
+## chats there, so a stranger's body is a fair wonder test, S20) and its far onlooker (R20).
+## - The walk (spec 2.1, ruling R-T7): a group chats CHAT_SECONDS at a stop, then walks the leg to the other in LEG_SECONDS, all three paced to arrive
+##   together, each to his own slot (the same slot rules for an Eye and an innocent). After a reaction the group regroups at its stop and walks
+##   on when all are back, or BACK_MAX after the last reaction ended. MaskLedger holds the tells; WitnessLog says who saw which sign. This director is
 ## the world side: the suspects held in place, their reactions to a test as moves, the walk-out at LEAVE_AT, the warned escorted runs and the
 ## Temple door.
 ##
@@ -29,7 +33,7 @@ extends MissionDirector
 ## - The mask comes off (Tier 2 review: R19 and R25 removed): a suspect can be killed, lifted, held, burned and made ill like anyone. A cast
 ##   whose kill or lift would reach a masked suspect says MAY_BE_INNOCENT -- the same words for every suspect.
 ## - The tests also count No Leaving: being walled in is a FEAR test of its own kind (WALL, R21), and a Skylift is a WONDER (VANISHING, R20), seen
-##   best on each group's far bystander, who stands out of a lift's reach of its members and in their sight. Breath's air is no test of its own:
+##   best on each stop's far onlooker, who stands out of a lift's reach of its members and in their sight. Breath's air is no test of its own:
 ##   its body is (R21; the body comes CHOKE s after the air lands, past the log's settling, so the air would use the DEATH kind up first).
 ## - Fleeing past the walls is no harm and no stop for a masked suspect (R22): every reaction's run is kept inside the walls (_kept_in()).
 ## - Stopped = dead, taken out of the walls, or led out of a gate. Win: both stopped (the first objective, so a win beats a loss in a step).
@@ -40,13 +44,15 @@ const DAY_ONLY := true
 ## A test sets it in Kit.world()'s `before`; -1 draws from NightVariety.
 static var forced_layout := -1
 
-## The six vetted places (open ground; the three of a group on a ring of RING, the bystander outward between two of them, walkable and
-## with a road to the Temple's door of 16 to 26 u, tests/test_mask.gd checks each): the east lane, the south-east plaza, the south-west
-## lane, the market's south side, the lane behind the Temple, the north-east corner.
-const PLACES: Array[Vector2] = [Vector2(13.0, 2.0), Vector2(12.0, 8.0), Vector2(-6.0, 9.0), Vector2(1.0, 10.5), Vector2(1.25, -13.5),
+## The five vetted places (R-T7; each the first stop of its walk, LOOP_STOPS): the east lane, the south-east plaza, the south-west lane, the
+## market's south side, the north-east corner. (The lane behind the Temple has no room for a second stall.)
+const PLACES: Array[Vector2] = [Vector2(13.0, 2.0), Vector2(12.0, 8.5), Vector2(-6.5, 9.0), Vector2(1.0, 10.5), Vector2(13.5, -11.0)]
+## The points a warned Eye's run passes through (_plan_pair, _plan_route): the six places of the first design, open ground spread round the town
+## (R-T7 kept them as the runs' waypoints when the groups' places became five).
+const RUN_VIAS: Array[Vector2] = [Vector2(13.0, 2.0), Vector2(12.0, 8.0), Vector2(-6.0, 9.0), Vector2(1.0, 10.5), Vector2(1.25, -13.5),
 	Vector2(13.5, -11.5)]
 ## The vetted draws of four PLACES (group i stands at the i-th).
-const LAYOUTS := [[0, 1, 2, 3], [1, 2, 3, 4], [2, 3, 4, 5], [3, 4, 5, 0], [4, 5, 0, 1], [5, 0, 1, 2]]
+const LAYOUTS := [[0, 1, 2, 3], [1, 2, 3, 4], [2, 3, 4, 0], [3, 4, 0, 1], [4, 0, 1, 2]]
 ## Which two of the four groups hide an Eye.
 const EYE_PLANS := [[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]]
 ## Who stands in which slot of a group: 0 the timid innocent, 1 the aloof innocent, 2 the third (an Eye in a group of the EYE_PLAN, else plain);
@@ -55,15 +61,45 @@ const ROLE_PLANS := [[0, 1, 2], [1, 2, 0], [2, 0, 1], [0, 2, 1], [2, 1, 0], [1, 
 ## Where the camera rests: among the places.
 const CAMERA_AT := Vector2(4.0, 2.0)
 
+## Tier 2 review (spec 2.1, ruling R-T7): each place is a walk between two stalls -- its vetted point (PLACES) and a second stop 3.0-4.5 away
+## by a straight road -- each stop walkable with WALL_ROOM to spare, its three slots, keeper, stall and far onlooker on open ground, a road to
+## the Temple door of 16-26 u, and every stop of a place at least 6.0 from every stop of every other (tests/test_mask.gd vets each). Three
+## stalls do not fit the town (at most three such loops, the Mask needs four at once: R-T7).
+const LOOP_STOPS: Array = [[Vector2(13.0, 2.0), Vector2(9.5, 2.5)], [Vector2(12.0, 8.5), Vector2(9.5, 10.5)],
+	[Vector2(-6.5, 9.0), Vector2(-6.5, 12.0)], [Vector2(1.0, 10.5), Vector2(3.0, 13.0)], [Vector2(13.5, -11.0), Vector2(11.0, -13.0)]]
+## Each stop's facing (radians): the way its arc opens and its far onlooker stands; its stall stands behind.
+const LOOP_FACES: Array = [[3.6652, 1.8326], [1.8326, 4.4506], [2.3562, 2.3562], [1.5708, 2.618], [2.3562, 1.309]]
+
+## Which of its two stops group 0 starts at; group g starts at the other one when g is odd (R-T7: a walk there and back has no way round).
+const LOOP_PLANS := [0, 1]
+## Spec 2.1's walk: seconds chatting at a stop, seconds a leg takes, seconds a group waits for its own after a reaction.
+const CHAT_SECONDS := 15.0
+const LEG_SECONDS := 5.0
+const BACK_MAX := 8.0
+## A member this near his slot is back at it.
+const AT_SLOT := 0.6
+## The pace a suspect walks back to his slot at (and runs his reactions at): every suspect's, so no walk tells an Eye.
+const SUSPECT_PACE := 1.0
+## Each stop's stall: a MARKET_STALL STALL_SIZE big, STALL_BACK behind the stop's centre (away from its facing), STALL_H tall, its role.
+const STALL_SIZE := Vector2(0.9, 0.7)
+const STALL_BACK := 1.1
+const STALL_H := 10.0
+const STALL_ROLE := &"mask_stall"
+## Spec 2.7: at the walk-out the groups arrive at the Temple door this many seconds apart (the farthest first), so no strike at the door takes
+## both Eyes.
+const ARRIVE_GAP := 6.0
+## The walk-out plans each group's middle this much farther than APART from another's (its three walk up to 0.75 from their middle).
+const WAY_ROOM := 1.2
+
 const GROUPS := 4
-## The ring of a group: its three stand on an arc of it, ARC (50 deg) apart, 0.80 between neighbours, facing the far bystander (R19: a strike
-## that takes two of them is shrugged off by both). The bystander stands in the middle of it: 0.95 from each of the three, past a Doom's reach
-## (0.8) and inside a death's sight (1.5), so his body is seen by all three (S20).
+## The ring of a stop: a group's three stand on an arc of it, ARC (50 deg) apart, 0.80 between neighbours, facing the stop's far onlooker. The
+## stop's keeper stands in the middle of it: 0.95 from each of the three, past a Doom's reach (0.8) and inside a death's sight (1.5), so his
+## body is seen by all three (S20).
 const RING := 0.95
 const ARC := 0.8726646
-## Each PLACE's facing (radians): the way its arc opens and its far bystander stands, vetted open ground inside the walls.
-const FACES: Array[float] = [PI, PI * 11.0 / 12.0, PI, PI * 1.5, PI * 5.0 / 6.0, PI * 5.0 / 6.0]
-## R20: the far bystander stands FAR from the place on its facing: 2.80 from the nearest member (out of a Skylift's 2.5) and 3.22 from the farthest
+## Each PLACE's facing (its first stop's, LOOP_FACES): the way its arc opens and its far onlooker stands.
+const FACES: Array[float] = [3.6652, 1.8326, 2.3562, 1.5708, 2.3562]
+## R20: a stop's far onlooker stands FAR from it on its facing: 2.80 from the nearest member (out of a Skylift's 2.5) and 3.22 from the farthest
 ## (inside the day's quiet-sign sight, 3.75, with room for the half step a member strays as he talks), so a lift on him takes nobody of the group
 ## and all three see it.
 const FAR := 3.75
@@ -155,10 +191,27 @@ var groups: Array = []
 ## Every suspect of the night (never dropped, a body may be freed: read each through MissionDirector._alive()), and the two Eyes.
 var suspects: Array = []
 var eyes: Array[Person] = []
-## The untagged bystander of each group (a stranger: a body of his is a wonder test and warns no one).
-var bystanders: Array = []
-## R20: the far bystander of each group (index = group): a stranger out of a lift's reach of the group and in its sight.
-var far_bystanders: Array = []
+## The LOOP_PLANS index drawn (after the three above, so their draws do not shift).
+var loop_plan := -1
+## Per group: its loop's three stops and facings (LOOP_STOPS / LOOP_FACES of its place), the stall, keeper and far onlooker of each stop
+## (index = group, then stop; a keeper or onlooker may be a body), and each stop's three slots.
+var loops: Array = []
+var loop_faces: Array = []
+var stalls: Array = []
+var keepers: Array = []
+var onlookers: Array = []
+var _slots: Array = []
+## Per group: the stop it is at or walking to, its phase (chat, walk, react, regroup) and when that ends.
+var _stop: Array[int] = []
+var _phase: Array[StringName] = []
+var _until: Array[float] = []
+## A suspect's slot in his group (0-2), the pace of his leg, and where each keeper and onlooker stands (instance id -> point).
+var _slot_of := {}
+var _leg_pace := {}
+var _spot := {}
+## The walk-out: each group's place in the arrival order (0 = first at the door), and the clock it starts walking at (group -> seconds).
+var _rank: Array[int] = []
+var _late := {}
 ## Each group's facing (FACES of its place).
 var faces: Array[float] = []
 var ledger: MaskLedger
@@ -245,9 +298,23 @@ func _begin() -> void:
 	eye_plan = EYE_PLANS.find(eye_groups)
 	var roles_in: Array = variety.pick(ROLE_PLANS)
 	role_plan = ROLE_PLANS.find(roles_in)
-	for k: int in picked:
+	var plan: int = variety.pick(LOOP_PLANS)
+	loop_plan = LOOP_PLANS.find(plan)
+	for g in picked.size():
+		var k: int = picked[g]
 		places.append(PLACES[k])
 		faces.append(FACES[k])
+		var stops: Array[Vector2] = []
+		stops.assign(LOOP_STOPS[k])
+		loops.append(stops)
+		var fs: Array[float] = []
+		fs.assign(LOOP_FACES[k])
+		loop_faces.append(fs)
+		_stop.append((int(plan) + g) % 2)
+		_phase.append(&"chat")
+		_until.append(CHAT_SECONDS)
+		_rank.append(g)
+	_raise_stalls()
 	timeline = _new_timeline()
 	timeline.add(LEAVE_AT, "leave", "The suspects walk out", _leave)
 	# The report: filed when an Eye reaches the door (_file_report()); until then it is not on the strip (its guard) and never comes.
@@ -257,7 +324,7 @@ func _begin() -> void:
 	for g in GROUPS:
 		var members: Array[Person] = []
 		groups.append(members)
-		var near := _lay_near(places[g], 3, taken)
+		var near := _lay_near(stop_point(g), 3, taken)
 		var stands := stands_of(g)
 		for j in 3:
 			if j >= near.size():
@@ -271,62 +338,142 @@ func _begin() -> void:
 			elif slot == 2:
 				role = MaskLedger.Role.EYE if eye_groups.has(g) else MaskLedger.Role.PLAIN
 			_appoint(p, g, stands[j], role)
+			_slot_of[p.get_instance_id()] = j
 			members.append(p)
 			roles[p.get_instance_id()] = role
 			if role == MaskLedger.Role.EYE:
 				eyes.append(p)
 				_eye_ids[p.get_instance_id()] = true
-		var by := _lay_near(places[g], 1, taken)
-		if not by.is_empty():
-			taken.append(by[0])
-			bystanders.append(by[0])
-			_set_down_person(by[0], bystander_at(g))
-		var far := _lay_near(far_bystander_at(g), 1, taken)
-		if not far.is_empty():
-			taken.append(far[0])
-			far_bystanders.append(far[0])
-			_set_down_person(far[0], far_bystander_at(g))
+		var ks: Array = []
+		var os: Array = []
+		for k in 2:
+			ks.append(_stranger(keeper_at(g, k), taken))
+			os.append(_stranger(onlooker_at(g, k), taken))
+		keepers.append(ks)
+		onlookers.append(os)
 	ledger = MaskLedger.new().setup(groups, roles)
 	for v: Variant in suspects:
 		_last_pos[(v as Person).get_instance_id()] = (v as Person).ground_pos
 	rules.banner.emit("TWO EYES HIDE AMONG TWELVE")
 
 
-## The three stand points of group `g`: on an arc of the ring round its place, ARC apart, facing its far bystander; walkable.
-func stands_of(g: int) -> Array[Vector2]:
+## Each stop's stall (spec 2.1): a MARKET_STALL STALL_BACK behind its centre, the town's to tear down with its own buildings; then each stop's
+## three slots (on walkable ground, once the stalls stand).
+func _raise_stalls() -> void:
+	for g in loops.size():
+		var row: Array = []
+		for k in 2:
+			var at: Vector2 = (loops[g] as Array)[k] - Vector2.from_angle(float((loop_faces[g] as Array)[k])) * STALL_BACK
+			var s: Structure = null
+			if crowd != null and is_instance_valid(crowd._env):
+				s = crowd._env.add_structure(Rect2(at - STALL_SIZE * 0.5, STALL_SIZE), STALL_H, Structure.Kind.MARKET_STALL, STALL_ROLE)
+				if town != null:
+					town._built.append(s)
+			row.append(s)
+		stalls.append(row)
+	for g in loops.size():
+		var slots_g: Array = []
+		for k in 2:
+			var three: Array[Vector2] = []
+			for j in 3:
+				three.append(_walkable((loops[g] as Array)[k] + Vector2.from_angle(float((loop_faces[g] as Array)[k]) + float(j - 1) * ARC) * RING))
+			slots_g.append(three)
+		_slots.append(slots_g)
+
+
+## A stranger of the town set down at `at` and kept there (a keeper or an onlooker); null when the town has none left.
+func _stranger(at: Vector2, taken: Array) -> Person:
+	var near := _lay_near(at, 1, taken)
+	if near.is_empty():
+		return null
+	var p := near[0]
+	taken.append(p)
+	_spot[p.get_instance_id()] = at
+	_set_down_person(p, at)
+	return p
+
+
+## The stop group `g` is at, or walking to: an index into stops_of(g). A read.
+func stop_of(g: int) -> int:
+	return _stop[g] if g >= 0 and g < _stop.size() else 0
+
+
+## Group `g`'s walk: its two stops. A read.
+func stops_of(g: int) -> Array[Vector2]:
 	var out: Array[Vector2] = []
-	for j in 3:
-		out.append(_walkable(places[g] + Vector2.from_angle(faces[g] + float(j - 1) * ARC) * RING))
+	if g >= 0 and g < loops.size():
+		out.assign(loops[g])
 	return out
 
 
-## Where group `g` stands now: the centre of its stop.
+## Where group `g` stops now: the centre of the stop it is at or walking to.
 func stop_point(g: int) -> Vector2:
-	return places[g]
+	return (loops[g] as Array)[stop_of(g)]
 
 
-## Every stall keeper and every far onlooker of the night (strangers held at the stops).
+## Whether group `g` stands chatting at its stop now (the gate's policies test a group then). A read.
+func chatting(g: int) -> bool:
+	return g >= 0 and g < _phase.size() and _phase[g] == &"chat" and not _departed
+
+
+## Seconds group `g` still chats at its stop (0 when it is not chatting). A read.
+func chat_left(g: int) -> float:
+	return maxf(_until[g] - _clock, 0.0) if chatting(g) else 0.0
+
+
+## The three slots of group `g` at stop `k` (its current one by default): on an arc of the ring round the stop, ARC apart, facing its onlooker.
+func stands_of(g: int, k := -1) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	if g < 0 or g >= _slots.size():
+		return out
+	out.assign((_slots[g] as Array)[stop_of(g) if k < 0 else k])
+	return out
+
+
+## Where stop `k` of group `g`'s keeper stands: the stop's centre (0.95 from each slot, S20).
+func keeper_at(g: int, k: int) -> Vector2:
+	return _walkable((loops[g] as Array)[k])
+
+
+## Where stop `k` of group `g`'s far onlooker stands (R20): FAR out on the stop's facing.
+func onlooker_at(g: int, k: int) -> Vector2:
+	return _walkable((loops[g] as Array)[k] + Vector2.from_angle(float((loop_faces[g] as Array)[k])) * FAR)
+
+
+## The stall, the keeper and the far onlooker of stop `k` of group `g` (null when there is none, or the keeper's body was freed). Reads.
+func stall_of(g: int, k: int) -> Structure:
+	var s: Variant = (stalls[g] as Array)[k] if g >= 0 and g < stalls.size() else null
+	return s as Structure if is_instance_valid(s) else null
+
+
+func keeper_of(g: int, k: int) -> Person:
+	var v: Variant = (keepers[g] as Array)[k] if g >= 0 and g < keepers.size() else null
+	return v as Person if is_instance_valid(v) else null
+
+
+func onlooker_of(g: int, k: int) -> Person:
+	var v: Variant = (onlookers[g] as Array)[k] if g >= 0 and g < onlookers.size() else null
+	return v as Person if is_instance_valid(v) else null
+
+
+## Every keeper and every far onlooker of the night (untyped: bodies may be freed).
 func all_keepers() -> Array:
-	return bystanders.duplicate()
+	var out: Array = []
+	for row: Array in keepers:
+		out.append_array(row)
+	return out
 
 
 func all_onlookers() -> Array:
-	return far_bystanders.duplicate()
+	var out: Array = []
+	for row: Array in onlookers:
+		out.append_array(row)
+	return out
 
 
 ## A suspect stays with his group when he is ill (Blight makes him ill, as a quarry, and does not send him home: spec 2.2).
 func quarry(p: Person) -> bool:
 	return is_instance_valid(p) and _person.has(p.get_instance_id())
-
-
-## Where group `g`'s bystander stands: in the middle of its ring.
-func bystander_at(g: int) -> Vector2:
-	return _walkable(places[g])
-
-
-## Where group `g`'s far bystander stands (R20): FAR out on its facing.
-func far_bystander_at(g: int) -> Vector2:
-	return _walkable(places[g] + Vector2.from_angle(faces[g]) * FAR)
 
 
 ## `p` is a suspect of group `g` at `stand`: set down there on duty, held, steady.
@@ -336,6 +483,7 @@ func _appoint(p: Person, g: int, stand: Vector2, role: int) -> void:
 	_role[id] = role
 	_group[id] = g
 	_stand[id] = stand
+	p.pace = SUSPECT_PACE  # every suspect walks alike (spec 2.1: nothing in a walk tells an Eye)
 	_pace0[id] = p.pace
 	_hp0[id] = p.health
 	suspects.append(p)
@@ -932,9 +1080,9 @@ func _plan_pair(a: Person, b: Person) -> Dictionary:
 	var speed := Person.PANIC_SPEED * RUN_PACE
 	var need := MIN_RUN * speed + 1.0
 	var fallback := {}
-	var n := PLACES.size()
+	var n := RUN_VIAS.size()
 	for ka in n:
-		var wa := _walkable(PLACES[ka])
+		var wa := _walkable(RUN_VIAS[ka])
 		if wa.distance_to(a.ground_pos) < 6.0:
 			continue
 		var pa := _polyline(a.ground_pos, wa, door)
@@ -943,7 +1091,7 @@ func _plan_pair(a: Person, b: Person) -> Dictionary:
 			continue
 		var sa := _positions(pa, speed, door)
 		for kb in n:
-			var wb := _walkable(PLACES[kb])
+			var wb := _walkable(RUN_VIAS[kb])
 			if kb == ka or wb.distance_to(b.ground_pos) < 6.0 or wb.distance_to(wa) < APART:
 				continue
 			var lb := road_len(b.ground_pos, wb) + road_len(wb, door)
@@ -969,8 +1117,8 @@ func _plan_route(eye: Person, other_wp: Vector2) -> Dictionary:
 	var from := eye.ground_pos
 	var best := {}
 	var best_len := -1.0
-	for k in PLACES.size():
-		var w := _walkable(PLACES[k])
+	for k in RUN_VIAS.size():
+		var w := _walkable(RUN_VIAS[k])
 		if w.distance_to(from) < 6.0 or (other_wp != Vector2.INF and w.distance_to(other_wp) < APART):
 			continue
 		var a := road_len(from, w)
@@ -1207,13 +1355,15 @@ func _tick() -> void:
 	var evacuating := _evacuation_began()
 	var door := lantern_door()
 	_hold_all(suspects, evacuating)
-	_hold_all(bystanders, evacuating)
-	_hold_all(far_bystanders, evacuating)
-	for v: Variant in bystanders + far_bystanders:
+	var strangers := all_keepers() + all_onlookers()
+	_hold_all(strangers, evacuating)
+	for v: Variant in strangers:
 		if _alive(v) and not (v as Person).inside:
 			var b := v as Person
 			b.fearless_left = maxf(b.fearless_left, HarvestDirector.HOLD_POST)
-			_back_to(b, b.anchor if b.anchor != Vector2.INF else b.ground_pos)
+			_back_to(b, _spot.get(b.get_instance_id(), b.ground_pos))
+	if not _departed:
+		_step_groups()
 	for v: Variant in suspects:
 		if not _alive(v):
 			continue
@@ -1241,13 +1391,84 @@ func _tick() -> void:
 			_arrive(p, door)
 
 
-## A suspect at his stand: a reaction under way runs its course, else he stands (and talks) where he belongs.
+## Each group's loop (spec 2.1), once a look: a reaction holds the group (react); when the last one ends it regroups at its stop and walks on
+## once all its living members are back at their slots or BACK_MAX has passed; a chat ends after CHAT_SECONDS and the leg begins; a leg ends
+## when its LEG_SECONDS are up and all are at their slots (or a leg later).
+func _step_groups() -> void:
+	for g in groups.size():
+		var ms := _outdoor(g)
+		if ms.is_empty():
+			continue
+		var reacting := false
+		for p in ms:
+			reacting = reacting or _moves.has(p.get_instance_id())
+		if reacting:
+			_phase[g] = &"react"
+			continue
+		match _phase[g]:
+			&"react":
+				_phase[g] = &"regroup"
+				_until[g] = _clock + BACK_MAX
+			&"regroup":
+				if _clock >= _until[g] or _all_back(g, ms):
+					_start_leg(g, ms)
+			&"chat":
+				if _clock >= _until[g]:
+					_start_leg(g, ms)
+			&"walk":
+				if _clock >= _until[g] and (_all_back(g, ms) or _clock >= _until[g] + LEG_SECONDS):
+					_phase[g] = &"chat"
+					_until[g] = _clock + CHAT_SECONDS
+
+
+## The living members of group `g` out of doors.
+func _outdoor(g: int) -> Array[Person]:
+	var out: Array[Person] = []
+	for v: Variant in groups[g]:
+		if _alive(v) and not (v as Person).inside:
+			out.append(v as Person)
+	return out
+
+
+## Every one of `ms` who can walk stands at his slot of group `g`'s stop (the held, the asleep, the burning and the fleeing are not waited for).
+func _all_back(g: int, ms: Array[Person]) -> bool:
+	for p in ms:
+		if p.held_by_god() or p.is_asleep() or not p.can_take_duty() or _run.has(p.get_instance_id()):
+			continue
+		if p.ground_pos.distance_to(_slot_point(g, p)) > AT_SLOT:
+			return false
+	return true
+
+
+## Group `g` walks on to the next stop of its loop: each member to his own slot there, paced to arrive in LEG_SECONDS (all together).
+func _start_leg(g: int, ms: Array[Person]) -> void:
+	_stop[g] = 1 - _stop[g]
+	_phase[g] = &"walk"
+	_until[g] = _clock + LEG_SECONDS
+	for p in ms:
+		var id := p.get_instance_id()
+		var to := _slot_point(g, p)
+		_leg_pace[id] = clampf(road_len(p.ground_pos, to) / (LEG_SECONDS * Person.PANIC_SPEED), 0.1, 1.2)
+		p.chat_at = Vector2.INF
+		if _run.has(id) or p.held_by_god() or p.is_asleep() or not p.can_take_duty():
+			continue
+		p.pace = float(_leg_pace[id])
+		p.go_duty(to)
+
+
+## Where `p` of group `g` belongs now: his slot at the group's stop.
+func _slot_point(g: int, p: Person) -> Vector2:
+	return ((_slots[g] as Array)[stop_of(g)] as Array)[int(_slot_of.get(p.get_instance_id(), 0))]
+
+
+## A suspect in his group: a reaction under way runs its course; on a leg he walks to his slot at the next stop at his leg's pace; else he
+## walks back to his slot at the group's stop (at every suspect's pace) and talks there while the group chats.
 func _at_stand(p: Person, id: int) -> void:
 	var m: Variant = _moves.get(id)
 	if m != null:
 		if _clock >= float(m.t2):
 			_moves.erase(id)
-			p.pace = float(_pace0.get(id, 1.0)) * BACK
+			p.pace = SUSPECT_PACE * BACK
 		elif _clock >= float(m.t1):
 			if not bool(m.stopped):
 				m.stopped = true
@@ -1255,33 +1476,97 @@ func _at_stand(p: Person, id: int) -> void:
 			return
 		else:
 			return
-	var stand: Vector2 = _stand[id]
-	_back_to(p, stand)
-	var centre := places[int(_group[id])]
-	var home := p.mind == Person.Mind.DUTY and p.ground_pos.distance_to(stand) <= 0.6
-	p.chat_at = centre if home else Vector2.INF
+	var g := int(_group[id])
+	var slot := _slot_point(g, p)
+	_stand[id] = slot
+	if _phase[g] == &"walk":
+		# Paced to reach his slot when the leg ends (spec 2.1: the three arrive together): set again whenever his walk has drifted off it.
+		var left := _until[g] - _clock
+		if left > 0.4 and p.ground_pos.distance_to(slot) > 0.2:
+			var want := clampf(road_len(p.ground_pos, slot) / (left * Person.PANIC_SPEED), 0.1, 1.2)
+			if absf(want - float(_leg_pace.get(id, want))) > 0.05:
+				_leg_pace[id] = want
+				p.pace = want
+				p.go_duty(slot)
+		if p.mind in RECALL_MINDS or (p.mind == Person.Mind.DUTY and p.anchor.distance_to(slot) > 0.3):
+			p.pace = float(_leg_pace.get(id, SUSPECT_PACE))
+			p.go_duty(slot)
+		p.chat_at = Vector2.INF
+		return
+	if p.ground_pos.distance_to(slot) > AT_SLOT and not (p.mind == Person.Mind.DUTY and p.anchor.distance_to(slot) <= 0.3):
+		p.pace = SUSPECT_PACE * BACK
+	_back_to(p, slot)
+	var home := p.mind == Person.Mind.DUTY and p.ground_pos.distance_to(slot) <= AT_SLOT
+	p.chat_at = stop_point(g) if home and _phase[g] == &"chat" else Vector2.INF
 	if home:
-		p.pace = float(_pace0.get(id, 1.0))  # back at his place: his own pace again
+		p.pace = SUSPECT_PACE
 
 
 ## At LEAVE_AT (R4b): every suspect walks for the door at the pace that brings him there in WALK_SECONDS.
 func _leave() -> void:
 	_departed = true
 	var door := lantern_door()
-	for v: Variant in suspects:
-		if not _alive(v):
-			continue
-		var p := v as Person
-		var id := p.get_instance_id()
-		_moves.erase(id)
-		p.chat_at = Vector2.INF
-		_paces[id] = clampf(road_len(p.ground_pos, door) / (WALK_SECONDS * Person.PANIC_SPEED), 0.15, 1.0)
+	# Spec 2.7: the groups arrive ARRIVE_GAP apart, the farthest first (the nearer slow to keep the gap); every member of a group paced to arrive
+	# with it. The order reads roads only, never a role.
+	var order: Array = []
+	for g in groups.size():
+		var ms := _outdoor(g)
+		var mid := stop_point(g)
+		if not ms.is_empty():
+			mid = Vector2.ZERO
+			for p in ms:
+				mid += p.ground_pos / float(ms.size())
+		order.append([g, road_len(mid, door)])
+	order.sort_custom(func(a: Array, b: Array) -> bool: return float(a[1]) > float(b[1]) or (is_equal_approx(float(a[1]), float(b[1])) and int(a[0]) < int(b[0])))
+	var tracks: Array = []
+	for r in order.size():
+		var g: int = order[r][0]
+		_rank[g] = r
+		var secs := WALK_SECONDS + ARRIVE_GAP * float(r)
+		var ms := _outdoor(g)
+		var mid := stop_point(g)
+		if not ms.is_empty():
+			mid = Vector2.ZERO
+			for p in ms:
+				mid += p.ground_pos / float(ms.size())
+		# Spec 2.7: no two groups' ways within APART -- a group starts late (whole half seconds) until its way, as it will walk it, keeps
+		# clear of every group due before it (outside the door's zone, where the arrival gap keeps them apart).
+		var way := _positions(_polyline(mid, door, door), maxf(road_len(mid, door) / secs, 0.05), door)
+		var late := 0
+		while late < 120 and not _clear_late(way, late, tracks):
+			late += 1
+		var mine: Array[Vector2] = []
+		for k in late:
+			mine.append(mid)
+		mine.append_array(way)
+		tracks.append(mine)
+		_late[g] = _clock + float(late) * 0.5
+		for p in ms:
+			var id := p.get_instance_id()
+			_moves.erase(id)
+			p.chat_at = Vector2.INF
+			_paces[id] = clampf(road_len(p.ground_pos, door) / (secs * Person.PANIC_SPEED), 0.1, 1.0)
 	rules.banner.emit(LEAVE_BANNER)
+
+
+## Whether `way` (half-second positions), begun `late` half seconds late, keeps at least APART + WAY_ROOM from every one of `tracks` at the same moment.
+static func _clear_late(way: Array[Vector2], late: int, tracks: Array) -> bool:
+	for tr: Array in tracks:
+		for k in mini(tr.size(), late + way.size()):
+			var mine: Vector2 = way[0] if k < late else way[k - late]
+			if mine.distance_squared_to(tr[k]) < (APART + WAY_ROOM) * (APART + WAY_ROOM):
+				return false
+	return true
 
 
 func _walk_out(p: Person, door: Vector2) -> void:
 	var id := p.get_instance_id()
 	p.pace = float(_paces.get(id, _pace0.get(id, 1.0)))
+	var g := int(_group.get(id, -1))
+	if g >= 0 and _clock < float(_late.get(g, 0.0)):
+		if not p.anchor.is_equal_approx(p.ground_pos):
+			p.go_duty(p.ground_pos)  # his group starts late (spec 2.7: its way would come within APART of one due before it)
+		return
 	if not (p.mind == Person.Mind.DUTY and p.anchor.is_equal_approx(door)):
 		p.go_duty(door)
 	if p.ground_pos.distance_to(door) <= REPORT_R and not eyes.has(p):
@@ -1443,7 +1728,7 @@ func why_not(key: String, at: Vector2) -> String:
 	if kind == &"":
 		return ""
 	for v: Variant in eyes:
-		if warned_eye(v as Person) and _warded_any((v as Object).get_instance_id(), [kind] as Array[StringName]) 				and _cast_reaches(key, at, (v as Person).ground_pos):
+		if is_instance_valid(v) and warned_eye(v as Person) and _warded_any((v as Object).get_instance_id(), [kind] as Array[StringName]) 				and _cast_reaches(key, at, (v as Person).ground_pos):
 			return WARD_BANNER
 	var sight := OmensDirector._sign_sight(key)
 	if sight < 0.0 or BODY_ONLY.has(key):
@@ -1571,6 +1856,12 @@ func tags() -> Array[MapTag]:
 			out.append(MapTag.person(p, MARK_CLEARED, "CLEARED", false))
 		else:
 			out.append(MapTag.person(p, MARK_SUSPECT, "?", _departed))  # on the walk every suspect not cleared is pointed at from the edge
+	if not _departed and timeline != null:
+		# Spec 2.3: the walk-out is a countdown on the Temple (it comes sooner with each innocent killed).
+		var left := ceili(timeline.seconds_to("leave") * (rules.clock_rate if is_instance_valid(rules) else 1.0))
+		var at := temple.center() if is_instance_valid(temple) else lantern_door()
+		var rise := temple.height if is_instance_valid(temple) else 0.0
+		out.append(MapTag.place(at, MARK_SUSPECT, "WALK-OUT IN %d:%02d" % [left / 60, left % 60], rise, false))
 	return out
 
 
@@ -1606,7 +1897,7 @@ func threats() -> Array[Dictionary]:
 
 ## The director's actors: every suspect, every bystander and the wardens of the runs.
 func busy(p: Person) -> bool:
-	if suspects.has(p) or bystanders.has(p) or far_bystanders.has(p):
+	if suspects.has(p) or all_keepers().has(p) or all_onlookers().has(p):
 		return true
 	for r: Dictionary in _run.values():
 		if (r.wardens as Array).has(p):
@@ -1615,8 +1906,8 @@ func busy(p: Person) -> bool:
 
 
 func report() -> Dictionary:
-	return {"layout": layout, "eye_plan": eye_plan, "role_plan": role_plan, "warned": _run.size(), "stopped": _stopped.size(),
-		"departed": _departed, "reported": _filed}
+	return {"layout": layout, "eye_plan": eye_plan, "role_plan": role_plan, "loop_plan": loop_plan, "warned": _run.size(),
+		"stopped": _stopped.size(), "departed": _departed, "reported": _filed, "killed": innocents_killed(), "leave_at": leave_at()}
 
 
 ## Where an info card's picture looks (Mission Info Panel): "group:<i>" (group i's suspects out of doors, each in his tag's colour: the colour of the

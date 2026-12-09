@@ -70,3 +70,65 @@ Temple once at setup, and the Usurper stops shutting Vey's people in (and showin
 power whose effect script hurts, burns or fells a structure (FELL_KEYS now also whisper, skylift, windfall, hellspark, pilgrim, deep, mirror, magnify,
 verdict, heavendoor, deaddoors, gravetide), pinned by a source scan of PowerBook's scripts in test_director_helpers -- why: no one hidden and untouchable,
 no loss unwarned -- cost if wrong: a why-not banner shown for a cast that only scorches the building.
+
+## V4 -- the Mask's rules (Task B1, spec §2.2-2.5, R-T1)
+
+- V4.1: WARN_NEEDS_SIGHT = true (R-T1): an innocent's death warns the Eyes only when a living member of a group whose Eye is still in the night is
+  among its WitnessLog witnesses (the log asked up to CAUSE_WAIT 1.2 s; a collapse reads the building's event, a lift the VANISHING laid over where he
+  stood); every innocent killed still moves the walk-out 60 s sooner -- why: the user's answer to open question 1 -- cost if wrong: one constant.
+- V4.2: "killed" = dead (a Temple collapse too), sent off the map, set past the walls by a lift (a jump > JUMP landing outside), or past the walls while
+  the god holds him (led); fleeing there himself is not (R22) -- why: spec §2.3's "the same acts that stop an Eye" -- cost if wrong: a gate re-run.
+- V4.3: every warning adds its sign kinds to the ward of each Eye still in the night, even one already running (an innocent's second death seen, a
+  masked Eye stopped while the other runs) -- why: "warded against every act that warned him", and it can only make a single kind weaker (one-power
+  gate) -- cost if wrong: a runner shrugs off a second kind a player used on a guess.
+- V4.4: a death's sign kinds: the striking cast's, else the Rules' credited key's, else (a death no cast claims) every sign kind whose powers kill with
+  that death kind (Rules.POWER_KINDS x SignKinds), plus the hold he died under -- why: spec §2.5's "a death no cast claims of that kind too" (fire,
+  plague, hounds) and a whispered Eye walked onto a guard's blade -- cost if wrong: a runner spared a death by another power of a shared death kind
+  (stone: Skylift/Windfall; frenzy: Madness/Hound Gate).
+- V4.5: one strike never stops both Eyes: an Eye dying in the same frame as the other (who fell masked and is not yet polled) is warded with the other's
+  kind first (`_same_breath`) -- why: spec §2.9 -- cost if wrong: none (only a same-frame double kill is affected).
+- V4.6: `innocent_risk` (the why-not's HE MAY BE INNOCENT) covers every power that kills (Rules.POWER_KINDS non-empty: kills, Skylift, Windfall),
+  measured by its kill reach (a mark: whom it would pick; a Windfall: its segments' crush along its line; else the area's r / KILL_R / roam, a Decree
+  circle by its area) -- not its danger radius -- why: a Doom on a stall keeper 0.95 from the group must not warn, and the gate's policies read the
+  same rule -- cost if wrong: a why-not shown or missed at a reach's edge.
+- V4.7: a stare at a lift (VANISHING) watches from where he stands -- why: stepping up to the sign walked the timid one into the lift's circle before it
+  took (an innocent killed by Passage's own wonder test, found by test_mask) -- cost if wrong: none (looks only).
+- V4.8: a suspect is a quarry (Blight makes him ill and he stays with his group) -- why: spec §2.2 "a sick suspect stays with his group" -- cost if
+  wrong: a Blight on a suspect sends him home.
+
+## V5 -- the Mask's walks (Task B2, ruling R-T7)
+
+- V5.1 (R-T7): two stalls per place, the group walking there and back between them (a 40 s round: chat 15, walk 5, chat 15, walk 5); five places,
+  four drawn a night (LAYOUTS = the five rotations); LOOP_PLANS = which of the two stops group 0 starts at (odd groups start at the other). Three-stall
+  loops do not fit Aldermere: a search of every 0.5 u point at 24 facings (stop, slots, keeper, onlooker, stall ground, road 16-26) found at most
+  three three-stop loops pairwise >= 6.0 apart. The lane behind the Temple has no second stop: it is dropped; the other places keep their points
+  (the south-east plaza moved 0.5 to (12, 8.5), the south-west lane to (-6.5, 9), the north-east corner to (13.5, -11)) and take the facings the
+  search found -- cost if wrong: one more search for three-stall loops (smaller legs or a shorter road).
+- V5.2: a group's leg starts when its chat ends, every member walking to his own slot at the other stop at a pace from his own road (all arrive
+  together); every suspect's pace at a stop and after a reaction is one SUSPECT_PACE (1.0), so no walk tells an Eye -- why: Review Focus 2 -- cost if
+  wrong: reactions a little slower/faster than each man's own pace.
+- V5.3: after a reaction the group regroups at the stop it was at or walking to and walks on (to the other stop) once all are back or BACK_MAX after
+  the last reaction ended -- why: spec §2.1 "walks on within 8 s" -- cost if wrong: a group skips a chat after a test.
+- V5.4: the walk-out: groups reach the door in the order of their roads, farthest first, ARRIVE_GAP (6 s) apart (WALK_SECONDS + 6 x rank, each
+  member paced from his own road); a group starts late, in whole half seconds, until its middle's way (as it will walk it) keeps APART + WAY_ROOM
+  (1.2: its three walk up to 0.75 from their middle) from every group due before it, outside the door's 4 u zone where the arrival gap keeps them
+  apart -- why: spec §2.7, planned for every group alike (no tell); a hold-back while walking let a faster group catch a slower one from behind --
+  cost if wrong: a doing-nothing loss some seconds later than before.
+- V5.5: the warned runs keep the six places of the first design as their waypoints (RUN_VIAS) -- why: with the five group places `_plan_pair` found no
+  two clear routes for EYE_PLANS[0] -- cost if wrong: none (the runs are as before R-T7).
+- V5.6: on a leg each member's pace is set again whenever it drifts more than 0.05 from what brings him to his slot when the leg ends -- why: paced
+  once at the start, the three arrived up to 1.25 s apart (slow ground, a stray chat step) -- cost if wrong: none.
+
+## V6 -- the Mask's gate policies (Task B3)
+
+- V6.1: a policy tests a group only while it chats at a stop with time left for the sign to land and be seen (a Death Mark's MARK_TIME + 2, a
+  Breath's T_LAND + CHOKE + 2, a lift's T_TAKE + 1.5, else 3 s) and every member at his slot, or on the walk-out while the three walk within 1.2 of
+  their middle; every kill or lift is first asked of the director's innocent_risk (the why-not's HE MAY BE INNOCENT) and dropped when it says yes.
+  R31 kept: never a group with one member out of doors.
+- V6.2: the routes (spec §2.8, with what fits the walk): Ruin -- ember the stop's stall (the spark on its far side), smite beside, smite the Eye
+  aimed off his neighbours; Death -- mark the keeper, gravecall past (pestilence on the far onlooker as a fallback; Raise dropped: its risen roam
+  10 u and would kill the group), mark the Eye; Veil -- blight the far onlooker or a house, doom the keeper aimed off the group, doom the Eye aimed
+  off his neighbours; Passage -- lift the far onlooker (a hellspark's fire beside the group when the lift is cooling), a windfall of stone beside,
+  the Eye lifted out when he stands alone, else crushed alone under a windfall line; Decree -- Breath at its smallest circle (Targeting.AREA_MIN)
+  behind the keeper, No Leaving over the group, Breath's smallest circle with the Eye alone inside; Dominion -- wisp, madness, whisper the Eye onto a
+  guard or out (unchanged). Spec §2.8's Houndgate fear is not used: its hounds roam and kill.

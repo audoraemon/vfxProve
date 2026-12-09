@@ -96,6 +96,11 @@ no loss unwarned -- cost if wrong: a why-not banner shown for a cast that only s
   test, found by test_mask and the Passage smoke runs) -- cost if wrong: none (looks only).
 - V4.8: a suspect is a quarry (Blight makes him ill and he stays with his group) -- why: spec §2.2 "a sick suspect stays with his group" -- cost if
   wrong: a Blight on a suspect sends him home.
+- V4.9: a suspect on airless ground (a Breath's NO BREATH law) walks out of it to the nearest edge unless a No Leaving walls him in, and a
+  reaction's run or a group's leg never crosses it (the group waits at its stop until the air comes back) -- why: the director keeps its suspects
+  steady (fearless), so one who strayed into a Breath circle stood and choked (an innocent killed by Decree's own wonder test in the layout-0 gate);
+  now a Breath alone kills no suspect who can leave, and "No Leaving + Breath" (spec §2.8) is Decree's stop -- every suspect alike -- cost if wrong:
+  Decree needs two casts to stop an Eye.
 
 ## V5 -- the Mask's walks (Task B2, ruling R-T7)
 
@@ -137,3 +142,6 @@ no loss unwarned -- cost if wrong: a why-not banner shown for a cast that only s
   the Eye lifted out when he stands alone, else crushed alone under a windfall line; Decree -- Breath at its smallest circle (Targeting.AREA_MIN)
   behind the keeper, No Leaving over the group, Breath's smallest circle with the Eye alone inside; Dominion -- wisp, madness, whisper the Eye onto a
   guard or out (unchanged). Spec §2.8's Houndgate fear is not used: its hounds roam and kill.
+- V6.3: Decree's stop is No Leaving round the unmasked Eye (its smallest circle) and then Breath's smallest circle with him alone inside (V4.9).
+  Once one Eye is stopped the policy stops the last one without looking for the other groups' eyes (no one is left to warn) -- why: on the
+  walk-out the groups converge and the unseen stop waited past the idle limit -- cost if wrong: none (the rule warns only an Eye still in the night).

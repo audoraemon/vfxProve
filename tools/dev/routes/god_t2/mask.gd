@@ -196,6 +196,12 @@ static func _seen_by_others(ctx: Dictionary, d: MaskDirector, g: int, key: Strin
 	return n
 
 
+## A stop of an unmasked Eye at `at` warns no one: no other group sees it (a stop seen by the other Eye's group warns him) -- or the other Eye
+## is already stopped (the stars on the strip say so), so there is no one left to warn.
+static func _unseen(ctx: Dictionary, d: MaskDirector, g: int, key: String, at: Vector2, sight := -1.0) -> bool:
+	return d.stars_stopped() >= 1 or _seen_by_others(ctx, d, g, key, at, sight) == 0
+
+
 ## A sign of `key` at `at` would be seen by some but not all of another group that has not seen its kind: it would use that group's kind up with
 ## a member blind to it (R12: he could then never be proven).
 static func _spoils(ctx: Dictionary, d: MaskDirector, g: int, key: String, at: Vector2) -> bool:
@@ -381,8 +387,9 @@ static func _debug(ctx: Dictionary) -> void:
 					print("MASKDBG   suspect freed")
 					continue
 				var p := v as Person
-				print("MASKDBG   suspect g%d at (%.1f, %.1f) hp=%.2f alive=%s burning=%s sick=%s/%.1f ill=%.1f outside=%s inside=%s" % [d.group_of(p), p.ground_pos.x,
-					p.ground_pos.y, p.health, p.is_alive(), p.burning(), p.home_sick, p.sick_left, p.ill_left(), Walls.outside(p.ground_pos), p.inside]))
+				print("MASKDBG   suspect g%d at (%.1f, %.1f) hp=%.2f alive=%s burning=%s sick=%s/%.1f ill=%.1f outside=%s inside=%s reacted=%s mind=%d stand=%s" % [d.group_of(p), p.ground_pos.x,
+					p.ground_pos.y, p.health, p.is_alive(), p.burning(), p.home_sick, p.sick_left, p.ill_left(), Walls.outside(p.ground_pos), p.inside,
+					d.reacted_with(p), p.mind, d.stand_of(p)]))
 	(ctx.rules as Rules).cast_made.connect(func(_slot: int, key: String, at: Vector2) -> void: print("MASKDBG t=%.1f cast %s at (%.1f, %.1f)" % [d.clock(), key, at.x, at.y]))
 
 
@@ -575,41 +582,41 @@ static func _stop(bc, ctx: Dictionary, d: MaskDirector, type: String, eye: Perso
 	var at := eye.ground_pos
 	match type:
 		"veil":
-			if _ready(bc, ctx, "doom") and _seen_by_others(ctx, d, g, "doom", at, BODY_SIGHT + 0.3) == 0:
+			if _ready(bc, ctx, "doom") and _unseen(ctx, d, g, "doom", at, BODY_SIGHT + 0.3):
 				var aim := _aim_alone(d, crowd, "doom", eye, VeilRules.size("doom", "RADIUS", false), 0.25)
 				if aim != Vector2.INF and _cast(ctx, "doom", aim):
 					return "doom the unmasked Eye"
 		"death":
-			if _ready(bc, ctx, "deathmark") and _seen_by_others(ctx, d, g, "deathmark", at, BODY_SIGHT + 0.6) == 0 and _cast_safe(ctx, d, "deathmark", at):
+			if _ready(bc, ctx, "deathmark") and _unseen(ctx, d, g, "deathmark", at, BODY_SIGHT + 0.6) and _cast_safe(ctx, d, "deathmark", at):
 				return "deathmark the unmasked Eye"
 		"ruin":
 			# The bolt lands SmiteFx.T_STRIKE after the cast: aimed where he will stand, off his neighbours.
 			if _ready(bc, ctx, "smite"):
 				var ahead := GodT1.road_ahead(eye, SmiteFx.T_STRIKE + 0.1)
 				var aim := _aim_alone(d, crowd, "smite", eye, SmiteFx.KILL_R, 0.2, {}, ahead)
-				if aim != Vector2.INF and _seen_by_others(ctx, d, g, "smite", aim) == 0 and _cast(ctx, "smite", aim):
+				if aim != Vector2.INF and _unseen(ctx, d, g, "smite", aim) and _cast(ctx, "smite", aim):
 					return "smite the unmasked Eye"
 		"decree":
 			# The smallest Breath circle with him alone inside (CHOKE s inside kills), while he stands chatting -- or, walking, once a No Leaving
 			# holds him where he stands (spec 2.8: No Leaving + Breath).
+			# A suspect walks out of airless ground unless walled in (the director's _out_of_air): No Leaving first, then the Breath.
 			var walled := crowd.law_at(at, LawZone.NO_LEAVING) != null
-			if d.departed() and not walled and _ready(bc, ctx, "noleave") and _seen_by_others(ctx, d, g, "noleave", at) == 0:
+			if not walled and _ready(bc, ctx, "noleave") and _ready(bc, ctx, "breath") and _unseen(ctx, d, g, "noleave", at) 					and (d.departed() or (d.chatting(g) and d.chat_left(g) >= _lands_in("breath") + 1.0)):
 				var ahead := GodT1.road_ahead(eye, 1.0)
 				if _cast(ctx, "noleave", ahead, {"area": Targeting.AREA_MIN}):
 					return "no leaving round the unmasked Eye"
-			var still := (d.chatting(g) and d.chat_left(g) >= _lands_in("breath")) or walled
-			if _ready(bc, ctx, "breath") and still and _seen_by_others(ctx, d, g, "breath", at) == 0:
+			if _ready(bc, ctx, "breath") and walled and _unseen(ctx, d, g, "breath", at):
 				var extra := {"area": Targeting.AREA_MIN}
 				var aim := _aim_alone(d, crowd, "breath", eye, BreathFx.RADIUS * Targeting.AREA_MIN, 0.3, extra)
 				if aim != Vector2.INF and _cast(ctx, "breath", aim, extra):
 					return "breathing is prohibited on the unmasked Eye"
 		"passage":
-			if _seen_by_others(ctx, d, g, "skylift", at) == 0 and _ready(bc, ctx, "skylift"):
+			if _unseen(ctx, d, g, "skylift", at) and _ready(bc, ctx, "skylift"):
 				var to := _outside(bc, ctx, at, 14.0)
 				if to != Vector2.INF and _cast_safe(ctx, d, "skylift", at, {"to": to}):
 					return "skylift the unmasked Eye out of town"
 			# Else a windfall of stone whose line crushes him alone (his neighbours stand off the line).
-			if _ready(bc, ctx, "windfall") and _seen_by_others(ctx, d, g, "windfall", at) == 0:
+			if _ready(bc, ctx, "windfall") and _unseen(ctx, d, g, "windfall", at):
 				var lane := _lane_through(d, crowd, eye, GodT1.road_ahead(eye, WindfallFx.T_DROP + 0.1))
 				if not lane.is_empty() and _cast(ctx, "windfall", lane.at, {"dir": lane.dir, "mode": "stone"}):
 					return "windfall on the unmasked Eye"
@@ -660,7 +667,7 @@ static func _lead(bc, ctx: Dictionary, d: MaskDirector, eye: Person) -> String:
 	# A guard already within the order's reach (and out of the other groups' sight): strike him now, even over a walk.
 	var near: Person = null
 	for sol in crowd.soldiers:
-		if is_instance_valid(sol) and sol.is_alive() and not sol.inside and not d.busy(sol) and not sol.held_by_god() 				and sol.ground_pos.distance_to(eye.ground_pos) <= MindWhisperFx.ATTACK_R - 1.0 and MindWhisperFx.foe_ok(eye, sol) 				and _seen_by_others(ctx, d, g, "whisper", sol.ground_pos, BODY_SIGHT + 1.5) == 0:
+		if is_instance_valid(sol) and sol.is_alive() and not sol.inside and not d.busy(sol) and not sol.held_by_god() 				and sol.ground_pos.distance_to(eye.ground_pos) <= MindWhisperFx.ATTACK_R - 1.0 and MindWhisperFx.foe_ok(eye, sol) 				and _unseen(ctx, d, g, "whisper", sol.ground_pos, BODY_SIGHT + 1.5):
 			if near == null or sol.ground_pos.distance_to(eye.ground_pos) < near.ground_pos.distance_to(eye.ground_pos):
 				near = sol
 	if near != null:
@@ -671,7 +678,7 @@ static func _lead(bc, ctx: Dictionary, d: MaskDirector, eye: Person) -> String:
 		return ""  # on his way: the order comes when a guard is near
 	# The walls within one whisper's walk: led out of the town he is stopped (an unmasked Eye; R22 spares only the masked).
 	var out := _outside(bc, ctx, eye.ground_pos, MindWhisperFx.REACH - 1.0)
-	if out != Vector2.INF and d.road_len(eye.ground_pos, out) <= MindWhisperFx.REACH - 0.5 and _seen_by_others(ctx, d, g, "whisper", out) == 0:
+	if out != Vector2.INF and d.road_len(eye.ground_pos, out) <= MindWhisperFx.REACH - 0.5 and _unseen(ctx, d, g, "whisper", out):
 		if _cast(ctx, "whisper", eye.ground_pos, {"target": eye, "to": out}):
 			return "whisper the unmasked Eye out of the town"
 	# Else toward one guard (kept while he lives: a new pick every look sends the Eye back and forth), the nearest by road, one who keeps a post
@@ -684,7 +691,7 @@ static func _lead(bc, ctx: Dictionary, d: MaskDirector, eye: Person) -> String:
 		for sol in crowd.soldiers:
 			if not is_instance_valid(sol) or not sol.is_alive() or sol.inside or d.busy(sol) or sol.held_by_god():
 				continue
-			if _seen_by_others(ctx, d, g, "whisper", sol.ground_pos, BODY_SIGHT + 1.5) > 0:
+			if not _unseen(ctx, d, g, "whisper", sol.ground_pos, BODY_SIGHT + 1.5):
 				continue
 			var road := d.road_len(eye.ground_pos, sol.ground_pos)
 			if sol.post == Vector2.INF or sol.ground_pos.distance_to(sol.post) > 1.0:

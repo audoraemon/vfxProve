@@ -607,22 +607,59 @@ func _react(p: Person, r: StringName, at: Vector2, kind := &"", key := "") -> vo
 
 
 ## R22: a run from `from` to `to` kept inside the walls: as it is when it ends inside (WALL_ROOM to spare); else the same length turned toward
-## the town (each TURN_STEP either way, nearest first); else shortened until it ends inside; else `from`.
+## the town (each TURN_STEP either way, nearest first); else shortened until it ends inside; else `from`. Tier 2 review: a run never crosses
+## airless ground (a Breath's NO BREATH law still laid) -- the mask is off, and three seconds in it kill.
 func _kept_in(from: Vector2, to: Vector2) -> Vector2:
 	var way := to - from
 	var len := way.length()
-	if len < 0.01 or _in_walls(from, way):
+	if len < 0.01 or _safe_run(from, way):
 		return to
 	var dir := way / len
 	for k in range(1, 7):
 		for side: float in [1.0, -1.0]:
 			var turned := dir.rotated(side * TURN_STEP * float(k)) * len
-			if _in_walls(from, turned):
+			if _safe_run(from, turned):
 				return from + turned
 	for f: float in [0.75, 0.5, 0.25]:
-		if _in_walls(from, way * f):
+		if _safe_run(from, way * f):
 			return from + way * f
 	return from
+
+
+## The run `way` from `from` stays inside the walls (_in_walls) and off airless ground (unless he already stands on it).
+func _safe_run(from: Vector2, way: Vector2) -> bool:
+	return _in_walls(from, way) and (_airless(from) or not _crosses_airless(from, from + way))
+
+
+## A suspect on airless ground walks out of it to the nearest edge, as anyone choking would (the director keeps him steady, so without this
+## he would stand and choke): a Breath alone kills no suspect who can leave -- only one walled in by No Leaving too (spec 2.8, Decree: "No
+## Leaving + Breath"). Every suspect alike. True while he walks out (his look is spent on it).
+func _out_of_air(p: Person) -> bool:
+	if p.held_by_god() or p.is_asleep() or not p.can_take_duty():
+		return false
+	var z := crowd.law_at(p.ground_pos, LawZone.NO_BREATH) if crowd != null else null
+	if z == null or crowd.law_at(p.ground_pos, LawZone.NO_LEAVING) != null:
+		return false
+	var away := p.ground_pos - z.a
+	away = away.normalized() if away.length() > 0.01 else Vector2.RIGHT
+	var to := _walkable(z.a + away * (z.radius + 0.6))
+	if not (p.mind == Person.Mind.DUTY and p.anchor.distance_to(to) < 0.2):
+		p.go_duty(to)
+	return true
+
+
+## Whether `at` lies inside a Breath's NO BREATH law still laid.
+func _airless(at: Vector2) -> bool:
+	return crowd != null and crowd.law_at(at, LawZone.NO_BREATH) != null
+
+
+## Whether the straight way from `a` to `b` passes over airless ground (sampled every quarter of a unit).
+func _crosses_airless(a: Vector2, b: Vector2) -> bool:
+	var n := maxi(1, ceili(a.distance_to(b) / 0.25))
+	for i in range(1, n + 1):
+		if _airless(a.lerp(b, float(i) / float(n))):
+			return true
+	return false
 
 
 ## The run `way` from `from` stays inside the walls, WALL_ROOM past its end too.
@@ -1382,6 +1419,8 @@ func _tick() -> void:
 		if p.inside or _is_stopped(p):
 			continue
 		p.fearless_left = maxf(p.fearless_left, HarvestDirector.HOLD_POST)
+		if _out_of_air(p):
+			continue
 		var is_eye := eyes.has(p)
 		if is_eye and _run.has(id):
 			_shake(p)
@@ -1420,15 +1459,26 @@ func _step_groups() -> void:
 				_phase[g] = &"regroup"
 				_until[g] = _clock + BACK_MAX
 			&"regroup":
-				if _clock >= _until[g] or _all_back(g, ms):
+				if (_clock >= _until[g] or _all_back(g, ms)) and not _leg_airless(g, ms):
 					_start_leg(g, ms)
 			&"chat":
-				if _clock >= _until[g]:
+				if _clock >= _until[g] and not _leg_airless(g, ms):
 					_start_leg(g, ms)
 			&"walk":
 				if _clock >= _until[g] and (_all_back(g, ms) or _clock >= _until[g] + LEG_SECONDS):
 					_phase[g] = &"chat"
 					_until[g] = _clock + CHAT_SECONDS
+
+
+## Whether a member of group `g` would walk over airless ground on the leg to the other stop (the group waits at its stop until the air
+## comes back: a Breath's law lasts HOLD_TIME).
+func _leg_airless(g: int, ms: Array[Person]) -> bool:
+	var other := 1 - _stop[g]
+	for p in ms:
+		var to: Vector2 = ((_slots[g] as Array)[other] as Array)[int(_slot_of.get(p.get_instance_id(), 0))]
+		if not _airless(p.ground_pos) and _crosses_airless(p.ground_pos, to):
+			return true
+	return false
 
 
 ## The living members of group `g` out of doors.

@@ -64,6 +64,12 @@ func _holds_soldier(p: Person) -> bool:
 	return reserved.has(p) or busy(p)
 
 
+## Virtual (Mission Cards §6.4): whether this night can keep mission wish `def` true; false drops it as a failed bind() does (Descent._bind_mission).
+## Every wish fits by default; the Lost Lamb's many faithful refuse the wishes worded for one acolyte.
+func wish_fits(_def: WishDef) -> bool:
+	return true
+
+
 ## Virtual: called once before the wishes are heard (Descent.reserve(), before wish_keepout()), with the night's crowd: a director whose places vary from
 ## night to night (NightVariety) draws them here, so the places the wishes keep off are the drawn ones. Its setup() still draws when this never ran.
 func before_wishes(_c: Crowd) -> void:

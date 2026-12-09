@@ -626,15 +626,17 @@ static func _stop(bc, ctx: Dictionary, d: MaskDirector, type: String, eye: Perso
 			# The smallest Breath circle with him alone inside (CHOKE s inside kills), while he stands chatting -- or, walking, once a No Leaving
 			# holds him where he stands (spec 2.8: No Leaving + Breath).
 			# A suspect walks out of airless ground unless walled in (the director's _out_of_air): No Leaving first, then the Breath.
-			var walled := crowd.law_at(at, LawZone.NO_LEAVING) != null
+			var wall := crowd.law_at(at, LawZone.NO_LEAVING)
+			# Walled long enough for the Breath to land and choke him (T_LAND + CHOKE and a step); a wall about to lift is no wall.
+			var walled := wall != null and wall.left >= BreathFx.T_LAND + BreathFx.CHOKE + 0.5
 			if not walled and _ready(bc, ctx, "noleave") and _ready(bc, ctx, "breath") and _unseen(ctx, d, g, "noleave", at) 					and (d.departed() or (d.chatting(g) and d.chat_left(g) >= _lands_in("breath") + 1.0)):
 				var ahead := GodT1.road_ahead(eye, 1.0)
 				if _cast(ctx, "noleave", ahead, {"area": Targeting.AREA_MIN}):
 					return "no leaving round the unmasked Eye"
 			if _ready(bc, ctx, "breath") and walled and _unseen(ctx, d, g, "breath", at):
 				var extra := {"area": Targeting.AREA_MIN}
-				# (its circle judged 0.4 wider for the others: walled in, they shuffle at the wall and one step in chokes)
-				var aim := _aim_alone(d, crowd, "breath", eye, BreathFx.RADIUS * Targeting.AREA_MIN, 0.3, {"area": Targeting.AREA_MIN + 0.16})
+				# (its circle judged 0.2 wider for the others: walled in, they shuffle at the wall and one step in chokes)
+				var aim := _aim_alone(d, crowd, "breath", eye, BreathFx.RADIUS * Targeting.AREA_MIN, 0.3, {"area": Targeting.AREA_MIN + 0.08})
 				if aim != Vector2.INF and _cast(ctx, "breath", aim, extra):
 					return "breathing is prohibited on the unmasked Eye"
 		"passage":

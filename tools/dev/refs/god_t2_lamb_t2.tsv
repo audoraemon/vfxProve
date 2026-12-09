@@ -1,0 +1,23 @@
+# KAK exact references, Mission Cards Task 12: The Lost Lamb at Tier 2 (three faithful, two to get out, the searchers at 1:30; LambBoardDirector with ScaleBook.PROFILES["lost_lamb"][2]) played by each god type's own Tier 1 + Tier 2 powers (tools/dev/routes/god_t2/lamb_t2.gd), Aldermere, seeds 1-3. name<TAB>how<TAB>expected<TAB>outcome.
+# Recorded as the policies play at the commit that adds them; a row that moves on purpose is re-recorded here in the same commit, with the reason in the commit body.
+god_ruin_lamb_t2_none_1	--scenario=lamb_t2 --case=none --god=ruin:2 --seed=1	-893998862	won=false reason=lamb_taken
+god_ruin_lamb_t2_none_2	--scenario=lamb_t2 --case=none --god=ruin:2 --seed=2	-49717276	won=false reason=lamb_taken
+god_ruin_lamb_t2_none_3	--scenario=lamb_t2 --case=none --god=ruin:2 --seed=3	538962292	won=false reason=lamb_taken
+god_ruin_lamb_t2_play_1	--scenario=lamb_t2 --case=play --god=ruin:2 --seed=1	-766244401	won=true reason=lamb_out
+god_ruin_lamb_t2_play_2	--scenario=lamb_t2 --case=play --god=ruin:2 --seed=2	-243008431	won=true reason=lamb_out
+god_ruin_lamb_t2_play_3	--scenario=lamb_t2 --case=play --god=ruin:2 --seed=3	-386527650	won=true reason=lamb_out
+god_death_lamb_t2_play_1	--scenario=lamb_t2 --case=play --god=death:2 --seed=1	-853872157	won=true reason=lamb_out
+god_death_lamb_t2_play_2	--scenario=lamb_t2 --case=play --god=death:2 --seed=2	-998489915	won=true reason=lamb_out
+god_death_lamb_t2_play_3	--scenario=lamb_t2 --case=play --god=death:2 --seed=3	-268854631	won=true reason=lamb_out
+god_veil_lamb_t2_play_1	--scenario=lamb_t2 --case=play --god=veil:2 --seed=1	-862724490	won=true reason=lamb_out
+god_veil_lamb_t2_play_2	--scenario=lamb_t2 --case=play --god=veil:2 --seed=2	-500250362	won=true reason=lamb_out
+god_veil_lamb_t2_play_3	--scenario=lamb_t2 --case=play --god=veil:2 --seed=3	-241973916	won=true reason=lamb_out
+god_passage_lamb_t2_play_1	--scenario=lamb_t2 --case=play --god=passage:2 --seed=1	-860101759	won=true reason=lamb_out
+god_passage_lamb_t2_play_2	--scenario=lamb_t2 --case=play --god=passage:2 --seed=2	-606249490	won=true reason=lamb_out
+god_passage_lamb_t2_play_3	--scenario=lamb_t2 --case=play --god=passage:2 --seed=3	-758521927	won=true reason=lamb_out
+god_decree_lamb_t2_play_1	--scenario=lamb_t2 --case=play --god=decree:2 --seed=1	-130111784	won=true reason=lamb_out
+god_decree_lamb_t2_play_2	--scenario=lamb_t2 --case=play --god=decree:2 --seed=2	-290789788	won=true reason=lamb_out
+god_decree_lamb_t2_play_3	--scenario=lamb_t2 --case=play --god=decree:2 --seed=3	-520779328	won=true reason=lamb_out
+god_dominion_lamb_t2_play_1	--scenario=lamb_t2 --case=play --god=dominion:2 --seed=1	-90995940	won=true reason=lamb_out
+god_dominion_lamb_t2_play_2	--scenario=lamb_t2 --case=play --god=dominion:2 --seed=2	-330406034	won=true reason=lamb_out
+god_dominion_lamb_t2_play_3	--scenario=lamb_t2 --case=play --god=dominion:2 --seed=3	121013729	won=true reason=lamb_out

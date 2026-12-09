@@ -63,8 +63,15 @@ const SACK_KEYS := ["skylift", "windfall", "mirror"]
 ## The tag's gold for the sacks' pip, drawn smaller than a place.
 const SACKS_SIZE := 3.0
 
+## A tool's override (behaviour_check --layout=<i>, Tier 2 gate): the night plays crew_choices[i] with the first granary rich; -1 draws from NightVariety.
+static var forced_layout := -1
+
 ## The reserve's ledger (QuotaObjective reads it through quota_ledger()).
 var ledger := QuotaLedger.new(QUOTA)
+## The reserve the crown needs secured: QUOTA, or a Tier 2 night's tuned number (Mission Cards §6.3). Set before _begin by ScaleBook's knobs.
+var quota := QUOTA
+## The sets of carters a granary each a night draws from: CREW_CHOICES, or a Tier 2 night's four-granary sets (tuned).
+var crew_choices: Array = CREW_CHOICES
 ## Structure -> the staged stack's Decor pieces (untyped: a piece may be freed by Skylift).
 var _staged := {}
 ## Structure -> seconds its grain has rotted (Blight landed); gone once the granary is spoiled.
@@ -90,10 +97,13 @@ var sack_spot := {}
 func _begin() -> void:
 	super()
 	timeline = null  # no grain schedule: every granary is full from 0:00
+	ledger.quota = quota
 	if variety == null:
 		variety = NightVariety.of(crowd, "spoiled_harvest")
+		if forced_layout >= 0:
+			variety = NightVariety.fixed([0, forced_layout], crowd._seed if crowd != null else 0, "spoiled_harvest")
 	rich = int(variety.pick(RICH_CHOICES))
-	crew_sizes = variety.pick(CREW_CHOICES)
+	crew_sizes = variety.pick(crew_choices)
 	for s in targets:
 		sack_spot[s] = variety.pick(SACK_SPOTS)
 	for i in targets.size():
@@ -795,7 +805,7 @@ func tour() -> Array:
 		out.append([doors[targets[i]], "The %s granary. It holds %d of the crown's grain; %s %d at a time, from the sacks %s. Its watchmen put out fires, never the rot." % [
 			store_names[i], stock_of(i), "its carter (a second waits by the door) takes" if two else "its carter takes", load_of(i), sack_spot_name(targets[i])]])
 	if citadel_door != Vector2.INF:
-		out.append([citadel_door, "The Citadel. Carts bring the grain here, and the crown needs %d of it secured. Spoil enough of it first." % QUOTA])
+		out.append([citadel_door, "The Citadel. Carts bring the grain here, and the crown needs %d of it secured. Spoil enough of it first." % quota])
 	return out
 
 

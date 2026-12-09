@@ -47,6 +47,11 @@ static func run(t) -> void:
 	_capital(t)
 	_text(t)
 	_variety(t)
+	_t2_knobs_exact_at_tier_1(t)
+	_t2_four_granaries_two_districts(t)
+	_t2_quota_scaled(t)
+	_t2_crews(t)
+	_t2_nothing(t)
 
 
 ## Today's layout (H-B14's first choice of each): the first granary rich, one carter a granary, the sacks before each door. The counters' checks
@@ -55,9 +60,9 @@ const PLAIN := [0, 0, 0, 0, 0]
 
 
 ## A board night's world: the board def, its director set up by hand, on the layout `picks` forces (NightVariety.fixed).
-static func _world(picks: Array = PLAIN) -> Dictionary:
+static func _world(picks: Array = PLAIN, at_tier := 0) -> Dictionary:
 	Person.view = Rect2()  # everyone seen: a suite run before this one (a real Battlefield) leaves its camera's rect, and the off-screen LOD would stall the carters
-	var def := TierBook.board("spoiled_harvest")
+	var def := TierBook.board("spoiled_harvest", null, at_tier)
 	var env := EnvironmentField.new()
 	var town := Town.new()
 	town.build(env)
@@ -1070,3 +1075,113 @@ static func _draw(seed_value: int) -> Array:
 		a.append((v.pick(HarvestBoardDirector.SACK_SPOTS) as Dictionary)["name"])
 	return a
 
+
+
+# --- Tier 2 (Mission Cards §6.3): four granaries over two farm districts, more carters, a larger quota ---
+
+## A Tier 2 board night's world, on the layout `picks` forces.
+static func _world2(picks: Array = [0, 0, 0, 0, 0, 0]) -> Dictionary:
+	return _world(picks, 2)
+
+
+## At Tier 1 every tuned number is today's: the goal text, the ledger, the granaries, the crews and the farm spots.
+static func _t2_knobs_exact_at_tier_1(t) -> void:
+	var s := _world()
+	var d: HarvestBoardDirector = s.d
+	var def: MissionDef = s.def
+	t.check(d.quota == 60 and d.ledger.quota == 60 and d.crew_choices == HarvestBoardDirector.CREW_CHOICES,
+		"Tier 1: the quota 60 and today's crews")
+	t.check(d.store_spots == HarvestDirector.STORE_SPOTS and d.store_names == HarvestDirector.STORE_NAMES and d.targets.size() == 3,
+		"Tier 1: three granaries on today's spots")
+	t.check(def.goal == "Spoil the crown's grain before 60 of it reaches the Citadel" and def.lose == "60 of the grain reaches the Citadel, or dawn comes",
+		"Tier 1: the goal and lose text are today's")
+	t.check(def.brief[0] == "Three granaries hold the crown's grain." and str(d.tour()[3][1]).contains("60 of it"), "Tier 1: the brief and the tour say three and 60")
+	_done(s)
+
+
+static func _t2_four_granaries_two_districts(t) -> void:
+	var s := _world2()
+	var d: HarvestBoardDirector = s.d
+	t.check(d.targets.size() == 4 and d.granaries().size() == 4 and d.store_names.size() == 4, "Tier 2: four granaries")
+	var ok := true
+	for i in 4:
+		var g := d.targets[i]
+		ok = ok and is_instance_valid(g) and d.doors[g].is_finite() and d.sacks_stand(g) and d.carter_of(g) != null and d.guards(g).size() == 2
+	t.check(ok, "Tier 2: each granary is full, its sacks, carter and two watchmen at the door")
+	t.check(RuinWish.fits(d.targets[3], "house") and d.targets[3].center().y < -8.0, "Tier 2: the fourth is a dwelling by the north wall, below the north fields (%s)" % d.targets[3].center())
+	var far := true
+	for i in 3:
+		far = far and d.targets[3].center().distance_to(d.targets[i].center()) >= 12.0
+	t.check(far, "Tier 2: the fourth granary is 12 tiles or more from each of the others")
+	# Two granaries 12 or more tiles from the other two: the farm and its nearest neighbour against the other pair.
+	var pairs_ok := false
+	for a in range(1, 4):
+		var left := [0, 1, 2, 3]
+		var mine := [0, a]
+		left.erase(0)
+		left.erase(a)
+		var all_far := true
+		for x: int in mine:
+			for y: int in left:
+				all_far = all_far and d.targets[x].center().distance_to(d.targets[y].center()) >= 12.0
+		pairs_ok = pairs_ok or all_far
+	t.check(pairs_ok, "Tier 2: two granaries lie 12 tiles or more from the other two")
+	var seen := {}
+	for g in d.targets:
+		seen[g] = true
+	t.check(seen.size() == 4, "Tier 2: four different buildings")
+	t.check(d.tour().size() == 5 and str(d.tour()[3][1]).contains("north-west"), "Tier 2: the tour walks the four granaries and the Citadel")
+	_done(s)
+
+
+static func _t2_quota_scaled(t) -> void:
+	var s := _world2()
+	var d: HarvestBoardDirector = s.d
+	var def: MissionDef = s.def
+	var stock := 0
+	for i in 4:
+		stock += d.stock_of(i)
+	t.check(d.quota == 80 and d.ledger.quota == 80 and d.ledger.attainable() == stock and stock >= 130 and stock <= 140,
+		"Tier 2: the quota 80 of a stock of %d" % stock)
+	t.check(def.goal.contains("80") and def.lose.contains("80") and def.brief[0].begins_with("Four") and str(d.tour()[4][1]).contains("80 of it"),
+		"Tier 2: the goal, the lose text, the brief and the tour say four and 80")
+	# Spoiling the rich granary and one more cannot reach the quota's cost on its own; two big stores plus the others do.
+	d._spoil(d.targets[0], "blight")
+	_run(s, DT * 2.0)
+	t.check(not (s.rules as Rules).won, "Tier 2: one granary spoiled does not win the night (attainable %d of %d, quota %d)" % [d.ledger.attainable(), stock, d.ledger.quota])
+	d._spoil(d.targets[1], "blight")
+	d._spoil(d.targets[2], "blight")
+	_run(s, DT * 2.0)
+	t.check((s.rules as Rules).won, "Tier 2: three granaries spoiled win the night")
+	_done(s)
+
+
+static func _t2_crews(t) -> void:
+	var d0 := HarvestBoardDirector.new()
+	t.check(d0.crew_choices == HarvestBoardDirector.CREW_CHOICES, "a fresh director draws today's crews")
+	for k in 4:
+		var s := _world2([0, k, 0, 0, 0, 0])
+		var d: HarvestBoardDirector = s.d
+		var men := 0
+		for g in d.targets:
+			men += (d.carters[g] as Array).size()
+		t.check(d.targets.size() == 4 and men == 5, "Tier 2 crew set %d: five carters over four granaries (%d)" % [k, men])
+		_done(s)
+
+
+## Doing nothing still loses at Tier 2, well inside dawn and the idle bar.
+static func _t2_nothing(t) -> void:
+	var s := _world2()
+	var d: HarvestBoardDirector = s.d
+	var rules: Rules = s.rules
+	var at := -1.0
+	for i in roundi(300.0 / DT):
+		(s.crowd as Crowd).advance(DT)
+		(s.crowd as Crowd).step_people(DT)
+		rules.advance(DT)
+		if rules.finished:
+			at = float(i) * DT
+			break
+	t.check(rules.finished and not rules.won and d.ledger.secured >= 80 and at > 60.0 and at < 220.0,
+		"Tier 2: doing nothing loses at %.0f s (secured %d)" % [at, d.ledger.secured])
+	_done(s)

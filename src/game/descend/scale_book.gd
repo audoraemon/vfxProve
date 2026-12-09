@@ -26,7 +26,26 @@ const PROFILES := {
 
 	"spoiled_harvest": {
 		1: {"card_lines": ["Three granaries, the crown's carts", "Unaware town · dawn 5:00"]},
-		2: {},  # Task 11 fills this
+		2: {
+			"card_lines": ["Two farm districts, more carters", "Organized town · dawn 5:30"],
+			## A fourth granary: a dwelling by the north wall, below the north fields, with the north-east one a second district against the two south granaries.
+			"store_spots": [Vector2(-9.0, 12.0), Vector2(12.0, 12.0), Vector2(12.0, -12.0), Vector2(-9.0, -12.0)],
+			"store_names": ["south-west", "south-east", "north-east", "north-west"],
+			"grain_at": [60.0, 120.0, 180.0, 240.0],  # (the board runs no grain timeline; the base wants one entry a granary)
+			## Five carters: a granary has a second one by the door.
+			"crew_choices": [[2, 1, 1, 1], [1, 2, 1, 1], [1, 1, 2, 1], [1, 1, 1, 2]],
+			"quota": 80,
+			"info": {
+				"purpose": "Carts empty the crown's four granaries toward the Citadel, and the crown needs eighty of the grain. Spoil it, or stop the carts, before enough arrives.",
+				"cards": [
+					{"title": "The granaries", "text": "Burn it, rot it or bring it down and its store is lost. Its watchmen beat out fires, never rot.", "spot": "granary:0"},
+					{"title": "The north district", "text": "Two granaries stand under the north fields and two in the south. Spoil one district and the other still hauls.", "spot": "granary:3"},
+					{"title": "The staged load", "text": "The next load waits in sacks at the door. Lift or crush it and only that load is lost.", "spot": "sacks:1"},
+					{"title": "The carters", "text": "A carter loads ten seconds, then hauls to the Citadel. Stop him and that load is lost.", "spot": "carter:2"},
+					{"title": "The reserve", "text": "Each load that reaches the Citadel counts for the crown. Dawn ends the night too.", "spot": ""},
+				],
+			},
+		},
 	},
 
 	"lost_lamb": {

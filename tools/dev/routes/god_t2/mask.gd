@@ -45,6 +45,8 @@ const NEAR_BODY := 1.2
 const RETRY := 0.75
 ## Dominion's lead: a guard not standing at a post counts as this much farther (he walks his beat away from the Eye).
 const WANDER := 12.0
+## Gravecall's rising point is kept this clear of everyone (its wraiths kill no one: Rules.POWER_KINDS has none; they only frighten).
+const GRAVE_ROOM := 1.0
 ## On the walk-out a group is tested while its living members walk within this of their middle.
 const WALK_TOGETHER := 1.2
 ## A windfall's lane is kept this clear of everyone, all round.
@@ -129,7 +131,7 @@ static func _ready_group(d: MaskDirector, g: int, key: String) -> bool:
 ## A kill or a lift of `key` at `at` (a Decree circle's `area`, a Windfall's `dir`) that the director says may take a masked suspect (its
 ## innocent_risk, the why-not's HE MAY BE INNOCENT): never cast.
 static func _risky(d: MaskDirector, key: String, at: Vector2, extra := {}) -> bool:
-	return d.innocent_risk(key, at, float(extra.get("area", -1.0)), extra.get("dir", Vector2.ZERO))
+	return d.innocent_risk(key, at, float(extra.get("area", -1.0)), extra.get("dir", Vector2.ZERO), String(extra.get("mode", "")))
 
 
 ## `key` cast at `at` unless the director says it may take a masked suspect.
@@ -480,17 +482,21 @@ static func _fear(bc, ctx: Dictionary, d: MaskDirector, type: String, g: int, ne
 				if _near(d, g, at, NoLeaveFx.RADIUS - 0.3) >= need and _seers(ctx, d, g, "noleave", at) >= need and _cast(ctx, "noleave", at):
 					return "no leaving over the group"
 		"death":
-			# Wraiths called past the group (the underworld, a fear of a kind other than the body's DEATH); else a plague laid on the far onlooker.
+			# The underworld (a fear of a kind other than the body's DEATH): a body near the group raised as a spirit (it only frightens), else
+			# wraiths called past the group. (No plague: Pestilence spreads to the group and kills innocents.)
+			if _ready(bc, ctx, "raise") and _ready_group(d, g, "raise") and (ctx.crowd as Crowd).remains != null:
+				var rem: Remains = (ctx.crowd as Crowd).remains
+				for rr: Remains.Remain in rem.near(_middle(d, g), 6.0):
+					if not rem.has_soul(rr) or _spoils(ctx, d, g, "raise", rr.pos) or _seers(ctx, d, g, "raise", rr.pos) < need:
+						continue
+					if _cast_safe(ctx, d, "raise", rr.pos, {"mode": "spirit"}):
+						return "raise a spirit beside the group"
 			if _ready(bc, ctx, "gravecall") and _ready_group(d, g, "gravecall"):
-				var at := _show_at(ctx, d, g, "gravecall", 2.0, need, "fear")
+				var at := _show_at(ctx, d, g, "gravecall", GRAVE_ROOM, need, "fear")
 				if at != Vector2.INF:
 					var away := at + (at - _middle(d, g)).normalized() * 3.0
 					if _cast_safe(ctx, d, "gravecall", at, {"to": away}):
 						return "gravecall beside the group"
-			var far := _far(d, g)
-			if far != null and _ready(bc, ctx, "pestilence") and _ready_group(d, g, "pestilence") \
-					and _seers(ctx, d, g, "pestilence", far.ground_pos) >= need and _cast_safe(ctx, d, "pestilence", far.ground_pos):
-				return "pestilence on the far onlooker"
 		"passage":
 			# A windfall of stone across the line from the group, landing on nobody.
 			if _ready(bc, ctx, "windfall") and _ready_group(d, g, "windfall"):

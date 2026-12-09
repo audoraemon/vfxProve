@@ -130,8 +130,9 @@ no loss unwarned -- cost if wrong: a why-not banner shown for a cast that only s
   their middle; every kill or lift is first asked of the director's innocent_risk (the why-not's HE MAY BE INNOCENT) and dropped when it says yes.
   R31 kept: never a group with one member out of doors.
 - V6.2: the routes (spec §2.8, with what fits the walk): Ruin -- ember the stop's stall (the spark on its far side), smite beside, smite the Eye
-  aimed off his neighbours; Death -- mark the keeper, gravecall past (pestilence on the far onlooker as a fallback; Raise dropped: its risen roam
-  10 u and would kill the group), mark the Eye; Veil -- blight the far onlooker or a house, doom the keeper aimed off the group, doom the Eye aimed
+  aimed off his neighbours; Death -- mark the keeper, a fresh body near the group raised as a spirit (spirits only frighten) else gravecall
+  past (its rising point 1.0 clear: wraiths kill no one; Pestilence dropped: its plague spreads into the group and killed innocents in the
+  smoke runs; Raise's zombies dropped: they roam 10 u and kill), mark the Eye; Veil -- blight the far onlooker or a house, doom the keeper aimed off the group, doom the Eye aimed
   off his neighbours; Passage -- lift the far onlooker, a windfall of stone beside (a hellspark's fire is not used: its mouth stays open 6 s),
   the Eye lifted out when he stands alone, else crushed alone under a windfall line; Decree -- Breath at its smallest circle (Targeting.AREA_MIN)
   behind the keeper, No Leaving over the group, Breath's smallest circle with the Eye alone inside; Dominion -- wisp, madness, whisper the Eye onto a

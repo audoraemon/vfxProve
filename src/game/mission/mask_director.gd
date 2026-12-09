@@ -1783,10 +1783,12 @@ func why_not(key: String, at: Vector2) -> String:
 ## Whether a cast of `key` at `at` would kill or lift a masked suspect (spec 2.3; the why-not's MAY_BE_INNOCENT, and the gate's policies ask it
 ## first): a power that kills (Rules.POWER_KINDS) whose reach (_harm_reach) holds one -- an Eye or an innocent alike, so the answer names no one.
 ## `area` (a Decree circle's share, Targeting.AREA_KEYS) and `dir` (a Windfall's line) as the cast will be made; else read off the cast just
-## made, else whole. Only reads.
-func innocent_risk(key: String, at: Vector2, area := -1.0, dir := Vector2.ZERO) -> bool:
+## made, else whole; `mode` a Raise's (its spirits kill no one). Only reads.
+func innocent_risk(key: String, at: Vector2, area := -1.0, dir := Vector2.ZERO, mode := "") -> bool:
 	if (Rules.POWER_KINDS.get(key, []) as Array).is_empty():
 		return false
+	if key == "raise" and (mode == "spirit" or (mode == "" and _last_mode() == "spirit" and _this_cast(key, at) != null)):
+		return false  # Raise the Dead's spirits only frighten (RaiseTheDeadFx SPIRIT): no one dies of them
 	var marked: Person = _mark_pick(key, at) if SINGLE.has(key) else null
 	for v: Variant in suspects:
 		if not _alive(v) or (v as Person).inside or not masked(v as Person):

@@ -550,13 +550,14 @@ func _offer(e: Dictionary) -> void:
 		for id: int in r.reactions:
 			var p: Variant = _person.get(id)
 			if _alive(p):
-				_react(p as Person, r.reactions[id], e.at, e.kind)
+				_react(p as Person, r.reactions[id], e.at, e.kind, String(e.get("key", "")))
 	_latch_unmasked()
 
 
 ## A suspect's reaction to a test as a move (a run is a duty at his own pace; a stroll at STROLL of it). A stare at a lift (VANISHING) watches
-## the sky where he stands: stepping up to it would walk him into the lift's circle before it takes (the mask is off, Tier 2 review).
-func _react(p: Person, r: StringName, at: Vector2, kind := &"") -> void:
+## the sky where he stands: stepping up to it would walk him into the lift's circle before it takes (the mask is off, Tier 2 review); a stare at
+## a power that kills stops at its danger radius and a step.
+func _react(p: Person, r: StringName, at: Vector2, kind := &"", key := "") -> void:
 	var id := p.get_instance_id()
 	_last[id] = r
 	if _run.has(id) or _departed or p.inside:
@@ -578,8 +579,12 @@ func _react(p: Person, r: StringName, at: Vector2, kind := &"") -> void:
 			all_s = FEAR_ALL
 		&"stare":
 			pace *= STROLL
-			if p.ground_pos.distance_to(at) > STARE_NEAR and kind != &"vanishing":
-				to = at + away * STARE_NEAR
+			# A stare stops short of a power that still kills there (a hellmouth stays open, a fire burns): its danger radius and a step.
+			var near := STARE_NEAR
+			if not (Rules.POWER_KINDS.get(key, []) as Array).is_empty():
+				near = maxf(near, Crowd._cast_radius(key) + 0.5)
+			if p.ground_pos.distance_to(at) > near and kind != &"vanishing":
+				to = at + away * near
 			run_s = STARE_RUN
 			all_s = STARE_ALL
 		&"pass":

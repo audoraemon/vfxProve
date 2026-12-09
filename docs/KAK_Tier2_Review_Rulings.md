@@ -91,8 +91,9 @@ no loss unwarned -- cost if wrong: a why-not banner shown for a cast that only s
   measured by its kill reach (a mark: whom it would pick; a Windfall: its segments' crush along its line; else the area's r / KILL_R / roam, a Decree
   circle by its area) -- not its danger radius -- why: a Doom on a stall keeper 0.95 from the group must not warn, and the gate's policies read the
   same rule -- cost if wrong: a why-not shown or missed at a reach's edge.
-- V4.7: a stare at a lift (VANISHING) watches from where he stands -- why: stepping up to the sign walked the timid one into the lift's circle before it
-  took (an innocent killed by Passage's own wonder test, found by test_mask) -- cost if wrong: none (looks only).
+- V4.7: a stare at a lift (VANISHING) watches from where he stands, and a stare at a power that kills stops at its danger radius + 0.5 -- why: stepping
+  up to the sign walked the timid one into the lift's circle before it took, or into a hellmouth still open (innocents killed by a god's own wonder
+  test, found by test_mask and the Passage smoke runs) -- cost if wrong: none (looks only).
 - V4.8: a suspect is a quarry (Blight makes him ill and he stays with his group) -- why: spec §2.2 "a sick suspect stays with his group" -- cost if
   wrong: a Blight on a suspect sends him home.
 
@@ -128,7 +129,7 @@ no loss unwarned -- cost if wrong: a why-not banner shown for a cast that only s
 - V6.2: the routes (spec §2.8, with what fits the walk): Ruin -- ember the stop's stall (the spark on its far side), smite beside, smite the Eye
   aimed off his neighbours; Death -- mark the keeper, gravecall past (pestilence on the far onlooker as a fallback; Raise dropped: its risen roam
   10 u and would kill the group), mark the Eye; Veil -- blight the far onlooker or a house, doom the keeper aimed off the group, doom the Eye aimed
-  off his neighbours; Passage -- lift the far onlooker (a hellspark's fire beside the group when the lift is cooling), a windfall of stone beside,
+  off his neighbours; Passage -- lift the far onlooker, a windfall of stone beside (a hellspark's fire is not used: its mouth stays open 6 s),
   the Eye lifted out when he stands alone, else crushed alone under a windfall line; Decree -- Breath at its smallest circle (Targeting.AREA_MIN)
   behind the keeper, No Leaving over the group, Breath's smallest circle with the Eye alone inside; Dominion -- wisp, madness, whisper the Eye onto a
   guard or out (unchanged). Spec §2.8's Houndgate fear is not used: its hounds roam and kill.

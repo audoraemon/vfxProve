@@ -208,13 +208,14 @@ static func _spoils(ctx: Dictionary, d: MaskDirector, g: int, key: String, at: V
 
 ## Open walkable ground round group `g`'s middle (RINGS out) at least `clear` from every person, where the most of the group sees a sign of `key`
 ## (SEEN_MIN at least); Vector2.INF for none.
-static func _show_at(ctx: Dictionary, d: MaskDirector, g: int, key: String, clear: float, need := SEEN_MIN) -> Vector2:
+static func _show_at(ctx: Dictionary, d: MaskDirector, g: int, key: String, clear: float, need := SEEN_MIN, test := "") -> Vector2:
 	var crowd: Crowd = ctx.crowd
 	var grid: WalkGrid = crowd.walk_grid()
 	var mid := _middle(d, g)
 	var best := Vector2.INF
 	var most := need - 1
 	var some := SEEN_MIN - 1
+	var extra := -1
 	for rad: float in RINGS:
 		for k in AIMS:
 			var at := mid + Vector2.from_angle(TAU * float(k) / float(AIMS)) * rad
@@ -223,14 +224,32 @@ static func _show_at(ctx: Dictionary, d: MaskDirector, g: int, key: String, clea
 			if not _anyone_near(crowd, at, clear).is_empty() or _spoils(ctx, d, g, key, at):
 				continue
 			var n := _seers(ctx, d, g, key, at)
-			if n > most:
+			var b := _also(ctx, d, g, key, at, test) if n >= need and test != "" else 0
+			if n > most or (n == most and n >= need and b > extra):
 				most = n
 				best = at
+				extra = b
 			elif n > some:
 				some = n
 	if best == Vector2.INF and some >= SEEN_MIN:
 		ctx.memo["short"] = true  # an aim some of the group sees, not all of them: wait for the rest
 	return best
+
+
+## How many groups but `g` would finish their tests with this sign too (Tier 2 review: the walking groups give fewer chances): each has had
+## its other test (its reaction over), still wants `test` of this kind, stands ready, and every member of it sees a sign of `key` at `at`.
+static func _also(ctx: Dictionary, d: MaskDirector, g: int, key: String, at: Vector2, test: String) -> int:
+	var other := "wonder" if test == "fear" else "fear"
+	var n := 0
+	for h in d.groups.size():
+		if h == g or not d.ledger.tested(h, StringName(other)) or _tested(d, ctx, h, test) or d.ledger.has_seen(h, SignKinds.of(key)):
+			continue
+		if d.clock() - float((ctx.memo.get("cast", {}) as Dictionary).get("%d%s" % [h, other], -100.0)) < MaskDirector.PASS_ALL + 3.0:
+			continue
+		var ms := _members(d, h)
+		if ms.size() >= SEEN_MIN and _ready_group(d, h, key) and _seers(ctx, d, h, key, at) == ms.size():
+			n += 1
+	return n
 
 
 ## Where a windfall of stone, laid across the line from group `g`'s middle, lands on nobody (its lane, LANE_ROOM wider all round, is empty: a stone
@@ -241,6 +260,7 @@ static func _lane_at(ctx: Dictionary, d: MaskDirector, g: int, need: int) -> Dic
 	var mid := _middle(d, g)
 	var best := {}
 	var most := need - 1
+	var extra := -1
 	for rad: float in RINGS:
 		for k in 16:
 			var at := mid + Vector2.from_angle(TAU * float(k) / 16.0) * rad
@@ -249,7 +269,8 @@ static func _lane_at(ctx: Dictionary, d: MaskDirector, g: int, need: int) -> Dic
 			if _spoils(ctx, d, g, "windfall", at):
 				continue
 			var n := _seers(ctx, d, g, "windfall", at)
-			if n <= most:
+			var b := _also(ctx, d, g, "windfall", at, "fear") if n >= need else 0
+			if n < most or (n == most and (n < need or b <= extra)):
 				continue
 			# Across the line from the middle first, then along it and the two slants (Tier 2 review: a stop's ground is narrower than a place's).
 			var radial := (at - mid).normalized()
@@ -263,6 +284,7 @@ static func _lane_at(ctx: Dictionary, d: MaskDirector, g: int, need: int) -> Dic
 						break
 				if clear:
 					most = n
+					extra = b
 					best = {"at": at, "dir": along}
 					break
 	return best
@@ -418,8 +440,10 @@ static func _play(bc, ctx: Dictionary, type: String) -> String:
 ## Dominion's light need none.
 static func _wonder_possible(d: MaskDirector, type: String, g: int) -> bool:
 	match type:
-		"passage", "ruin", "dominion":
-			return true  # (Passage: a hellspark's fire when no onlooker stands)
+		"passage":
+			return _far(d, g) != null
+		"ruin", "dominion":
+			return true
 	return _by(d, g) != null
 
 
@@ -436,7 +460,7 @@ static func _fear(bc, ctx: Dictionary, d: MaskDirector, type: String, g: int, ne
 	match type:
 		"ruin":
 			if _ready(bc, ctx, "smite") and _ready_group(d, g, "smite"):
-				var at := _show_at(ctx, d, g, "smite", SmiteFx.KILL_R + 0.5, need)
+				var at := _show_at(ctx, d, g, "smite", SmiteFx.KILL_R + 0.5, need, "fear")
 				if at != Vector2.INF and _cast_safe(ctx, d, "smite", at):
 					return "smite beside the group"
 		"veil":
@@ -458,7 +482,7 @@ static func _fear(bc, ctx: Dictionary, d: MaskDirector, type: String, g: int, ne
 		"death":
 			# Wraiths called past the group (the underworld, a fear of a kind other than the body's DEATH); else a plague laid on the far onlooker.
 			if _ready(bc, ctx, "gravecall") and _ready_group(d, g, "gravecall"):
-				var at := _show_at(ctx, d, g, "gravecall", 2.0, need)
+				var at := _show_at(ctx, d, g, "gravecall", 2.0, need, "fear")
 				if at != Vector2.INF:
 					var away := at + (at - _middle(d, g)).normalized() * 3.0
 					if _cast_safe(ctx, d, "gravecall", at, {"to": away}):
@@ -475,7 +499,7 @@ static func _fear(bc, ctx: Dictionary, d: MaskDirector, type: String, g: int, ne
 					return "windfall beside the group"
 		"dominion":
 			if _ready(bc, ctx, "madness") and _ready_group(d, g, "madness"):
-				var at := _show_at(ctx, d, g, "madness", MadnessBloomFx.RADIUS + 0.1, need)
+				var at := _show_at(ctx, d, g, "madness", MadnessBloomFx.RADIUS + 0.1, need, "fear")
 				if at != Vector2.INF and _cast_safe(ctx, d, "madness", at):
 					return "madness beside the group"
 	return ""
@@ -509,7 +533,7 @@ static func _wonder(bc, ctx: Dictionary, d: MaskDirector, type: String, g: int, 
 						var at := stall.center() - Vector2.from_angle(face) * back
 						if _seers(ctx, d, g, "ember", at) >= need and not _risky(d, "ember", at) and _cast(ctx, "ember", at):
 							return "ember the stall"
-				var at2 := _show_at(ctx, d, g, "ember", EmberFx.REACH + 0.3, need)
+				var at2 := _show_at(ctx, d, g, "ember", EmberFx.REACH + 0.3, need, "wonder")
 				if at2 != Vector2.INF and _cast_safe(ctx, d, "ember", at2):
 					return "ember beside the group"
 		"passage":
@@ -520,11 +544,6 @@ static func _wonder(bc, ctx: Dictionary, d: MaskDirector, type: String, g: int, 
 				var to := _outside(bc, ctx, far.ground_pos, 14.0)
 				if to != Vector2.INF and _cast_safe(ctx, d, "skylift", far.ground_pos, {"to": to}):
 					return "skylift the far onlooker away"
-			# Else a hellspark's fire beside the group, out of its reach of everyone (FIRE: a wonder), so the lift is kept for the Eyes.
-			if _ready(bc, ctx, "hellspark") and _ready_group(d, g, "hellspark"):
-				var at := _show_at(ctx, d, g, "hellspark", float(Targeting.area_at("hellspark", 1).get("r", 1.5)) + 0.4, need)
-				if at != Vector2.INF and _cast_safe(ctx, d, "hellspark", at):
-					return "hellspark beside the group"
 		"decree":
 			# R21: the smallest circle of Breath laid over the keeper and away from the group: his body is the wonder.
 			if by != null and near >= need and _ready(bc, ctx, "breath") and _ready_group(d, g, "breath"):
@@ -536,7 +555,7 @@ static func _wonder(bc, ctx: Dictionary, d: MaskDirector, type: String, g: int, 
 						return "breathing is prohibited on the keeper"
 		"dominion":
 			if _ready(bc, ctx, "wisp") and _ready_group(d, g, "wisp"):
-				var at := _show_at(ctx, d, g, "wisp", 1.0, need)
+				var at := _show_at(ctx, d, g, "wisp", 1.0, need, "wonder")
 				if at != Vector2.INF and _cast(ctx, "wisp", at):
 					return "wisp beside the group"
 	return ""
@@ -565,8 +584,15 @@ static func _stop(bc, ctx: Dictionary, d: MaskDirector, type: String, eye: Perso
 				if aim != Vector2.INF and _seen_by_others(ctx, d, g, "smite", aim) == 0 and _cast(ctx, "smite", aim):
 					return "smite the unmasked Eye"
 		"decree":
-			# The smallest Breath circle with him alone inside, while he stands chatting (CHOKE s inside kills).
-			if _ready(bc, ctx, "breath") and d.chatting(g) and d.chat_left(g) >= _lands_in("breath") and _seen_by_others(ctx, d, g, "breath", at) == 0:
+			# The smallest Breath circle with him alone inside (CHOKE s inside kills), while he stands chatting -- or, walking, once a No Leaving
+			# holds him where he stands (spec 2.8: No Leaving + Breath).
+			var walled := crowd.law_at(at, LawZone.NO_LEAVING) != null
+			if d.departed() and not walled and _ready(bc, ctx, "noleave") and _seen_by_others(ctx, d, g, "noleave", at) == 0:
+				var ahead := GodT1.road_ahead(eye, 1.0)
+				if _cast(ctx, "noleave", ahead, {"area": Targeting.AREA_MIN}):
+					return "no leaving round the unmasked Eye"
+			var still := (d.chatting(g) and d.chat_left(g) >= _lands_in("breath")) or walled
+			if _ready(bc, ctx, "breath") and still and _seen_by_others(ctx, d, g, "breath", at) == 0:
 				var extra := {"area": Targeting.AREA_MIN}
 				var aim := _aim_alone(d, crowd, "breath", eye, BreathFx.RADIUS * Targeting.AREA_MIN, 0.3, extra)
 				if aim != Vector2.INF and _cast(ctx, "breath", aim, extra):
@@ -586,6 +612,19 @@ static func _stop(bc, ctx: Dictionary, d: MaskDirector, type: String, eye: Perso
 	return ""
 
 
+## Whether a suspect but `eye`, alive and out of doors, stands within `r` of a segment's middle of a Windfall line at `at` along `dir` (a margin
+## past the crush for a step he takes before it lands).
+static func _near_line(d: MaskDirector, eye: Person, at: Vector2, dir: Vector2, r: float) -> bool:
+	for v: Variant in d.suspects:
+		if v == eye or not MissionDirector._alive(v) or (v as Person).inside:
+			continue
+		for i in WindfallFx.SEGMENTS:
+			var mid := at + dir * (float(i) - float(WindfallFx.SEGMENTS - 1) * 0.5) * WindfallFx.SEG
+			if mid.distance_to((v as Person).ground_pos) <= r:
+				return true
+	return false
+
+
 ## A Windfall line that crushes `eye` (a segment's middle at him) and no masked suspect, the fewest others near: {"at", "dir"}, or {}.
 static func _lane_through(d: MaskDirector, crowd: Crowd, eye: Person, ahead: Vector2) -> Dictionary:
 	var best := {}
@@ -595,7 +634,7 @@ static func _lane_through(d: MaskDirector, crowd: Crowd, eye: Person, ahead: Vec
 		for i in WindfallFx.SEGMENTS:
 			var off := (float(i) - float(WindfallFx.SEGMENTS - 1) * 0.5) * WindfallFx.SEG
 			var at := ahead - dir * off
-			if d.innocent_risk("windfall", at, -1.0, dir):
+			if d.innocent_risk("windfall", at, -1.0, dir) or _near_line(d, eye, at, dir, WindfallFx.HIT_R + 0.15):
 				continue
 			var n := _anyone_near(crowd, at, WindfallFx.LENGTH * 0.5 + 0.5, [eye]).size()
 			if float(n) < fewest:

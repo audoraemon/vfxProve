@@ -21,7 +21,23 @@ const PROFILES := {
 
 	"tax_collector": {
 		1: {"card_lines": ["Three collectors on their rounds", "Unaware town · dawn 5:00"]},
-		2: {},  # Task 10 fills this
+		2: {
+			"teams": 4,
+			"guards_per_collector": 1,
+			"coin_total": 130,
+			"quota": 65,
+			"card_lines": ["Four collection teams, each guarded", "Organized town · dawn 5:30"],
+			"info": {
+				"purpose": "The crown sends four guarded collectors to the debtors' doors. Coin that reaches the Treasury is the crown's. Keep it to about sixty of the 130 before dawn.",
+				"cards": [
+					{"title": "The collectors", "text": "Four walk their own rounds of three doors each, taking the coin and carrying the satchel to the Treasury.", "spot": "collector:0"},
+					{"title": "The guards", "text": "A soldier walks with each. If he sees his collector fall, he takes up the satchel and walks on, once.", "spot": "collector:3"},
+					{"title": "A debtor's door", "text": "He stands there eight seconds. Confuse him then, or ruin the house, and its coin is lost.", "spot": "debtor"},
+					{"title": "The Treasury", "text": "Coin that gets in is secured for good. Stop the satchel on the road, before this gate.", "spot": "treasury"},
+					{"title": "The quota", "text": "The crown needs about sixty of the 130 coin, so most of the four rounds must be stopped.", "spot": ""},
+				],
+			},
+		},
 	},
 
 	"spoiled_harvest": {

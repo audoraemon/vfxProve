@@ -1108,24 +1108,26 @@ static func _t2_four_granaries_two_districts(t) -> void:
 		var g := d.targets[i]
 		ok = ok and is_instance_valid(g) and d.doors[g].is_finite() and d.sacks_stand(g) and d.carter_of(g) != null and d.guards(g).size() == 2
 	t.check(ok, "Tier 2: each granary is full, its sacks, carter and two watchmen at the door")
-	t.check(RuinWish.fits(d.targets[3], "house") and d.targets[3].center().y < -8.0, "Tier 2: the fourth is a dwelling by the north wall, below the north fields (%s)" % d.targets[3].center())
-	var far := true
-	for i in 3:
-		far = far and d.targets[3].center().distance_to(d.targets[i].center()) >= 12.0
-	t.check(far, "Tier 2: the fourth granary is 12 tiles or more from each of the others")
-	# Two granaries 12 or more tiles from the other two: the farm and its nearest neighbour against the other pair.
-	var pairs_ok := false
-	for a in range(1, 4):
-		var left := [0, 1, 2, 3]
-		var mine := [0, a]
-		left.erase(0)
-		left.erase(a)
-		var all_far := true
-		for x: int in mine:
-			for y: int in left:
-				all_far = all_far and d.targets[x].center().distance_to(d.targets[y].center()) >= 12.0
-		pairs_ok = pairs_ok or all_far
-	t.check(pairs_ok, "Tier 2: two granaries lie 12 tiles or more from the other two")
+	t.check(RuinWish.fits(d.targets[3], "house"), "Tier 2: the fourth is a dwelling (%s)" % d.targets[3].center())
+	# Two districts, each tied to the fields it serves: the north granaries (2, 3) have the north fields nearest, the south ones (0, 1) the south and east fields.
+	var north := true
+	var south := true
+	for i in 4:
+		var c := d.targets[i].center()
+		var best := Rect2()
+		for f: Rect2 in TownLayout.FIELDS:
+			if best.size == Vector2.ZERO or f.get_center().distance_to(c) < best.get_center().distance_to(c):
+				best = f
+		if i >= 2:
+			north = north and best.get_center().y < -20.0
+		else:
+			south = south and best.get_center().y > 10.0
+	t.check(north and south, "Tier 2: granaries 2-3 are nearest the north fields, 0-1 the south and east fields")
+	var apart := true
+	for a in [0, 1]:
+		for b in [2, 3]:
+			apart = apart and d.targets[a].center().distance_to(d.targets[b].center()) >= 12.0
+	t.check(apart, "Tier 2: each district's two granaries lie 12 tiles or more from the other's two")
 	var seen := {}
 	for g in d.targets:
 		seen[g] = true
@@ -1138,21 +1140,28 @@ static func _t2_quota_scaled(t) -> void:
 	var s := _world2()
 	var d: HarvestBoardDirector = s.d
 	var def: MissionDef = s.def
-	var stock := 0
+	var stocks := []
 	for i in 4:
-		stock += d.stock_of(i)
-	t.check(d.quota == 80 and d.ledger.quota == 80 and d.ledger.attainable() == stock and stock >= 130 and stock <= 140,
-		"Tier 2: the quota 80 of a stock of %d" % stock)
-	t.check(def.goal.contains("80") and def.lose.contains("80") and def.brief[0].begins_with("Four") and str(d.tour()[4][1]).contains("80 of it"),
-		"Tier 2: the goal, the lose text, the brief and the tour say four and 80")
-	# Spoiling the rich granary and one more cannot reach the quota's cost on its own; two big stores plus the others do.
-	d._spoil(d.targets[0], "blight")
+		stocks.append(d.stock_of(i))
+	var stock := 0
+	for v: int in stocks:
+		stock += v
+	var sorted := stocks.duplicate()
+	sorted.sort()
+	t.check(d.quota == 60 and d.ledger.quota == 60 and stock == 135 and d.ledger.attainable() == 135 and sorted == [30, 30, 35, 40],
+		"Tier 2: the quota 60 of a stock of %d, four different-sized stores %s" % [stock, stocks])
+	t.check(def.goal.contains("60") and def.lose.contains("60") and def.brief[0].begins_with("Four") and str(d.tour()[4][1]).contains("60 of it"),
+		"Tier 2: the goal, the lose text, the brief and the tour say four and 60")
+	# The two biggest stores spoiled are not enough (40 + 35 leaves 60 attainable); a third granary must go too.
+	var order := [0, 1, 2, 3]
+	order.sort_custom(func(a: int, b: int) -> bool: return stocks[a] > stocks[b])
+	d._spoil(d.targets[order[0]], "blight")
+	d._spoil(d.targets[order[1]], "blight")
 	_run(s, DT * 2.0)
-	t.check(not (s.rules as Rules).won, "Tier 2: one granary spoiled does not win the night (attainable %d of %d, quota %d)" % [d.ledger.attainable(), stock, d.ledger.quota])
-	d._spoil(d.targets[1], "blight")
-	d._spoil(d.targets[2], "blight")
+	t.check(not (s.rules as Rules).won and d.ledger.attainable() == 60, "Tier 2: the two biggest granaries spoiled do not win the night (attainable %d)" % d.ledger.attainable())
+	d._spoil(d.targets[order[2]], "blight")
 	_run(s, DT * 2.0)
-	t.check((s.rules as Rules).won, "Tier 2: three granaries spoiled win the night")
+	t.check((s.rules as Rules).won, "Tier 2: a third granary spoiled wins the night")
 	_done(s)
 
 
@@ -1182,6 +1191,6 @@ static func _t2_nothing(t) -> void:
 		if rules.finished:
 			at = float(i) * DT
 			break
-	t.check(rules.finished and not rules.won and d.ledger.secured >= 80 and at > 60.0 and at < 220.0,
+	t.check(rules.finished and not rules.won and d.ledger.secured >= 60 and at > 40.0 and at < 220.0,
 		"Tier 2: doing nothing loses at %.0f s (secured %d)" % [at, d.ledger.secured])
 	_done(s)

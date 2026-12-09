@@ -72,6 +72,9 @@ var ledger := QuotaLedger.new(QUOTA)
 var quota := QUOTA
 ## The sets of carters a granary each a night draws from: CREW_CHOICES, or a Tier 2 night's four-granary sets (tuned).
 var crew_choices: Array = CREW_CHOICES
+## The grain each granary holds and the load its carter takes, in the order of `targets`: STOCK / LOAD, or a Tier 2 night's four-granary tables (tuned: the fourth granary has its own).
+var stock_table: Array = STOCK
+var load_table: Array = LOAD
 ## Structure -> the staged stack's Decor pieces (untyped: a piece may be freed by Skylift).
 var _staged := {}
 ## Structure -> seconds its grain has rotted (Blight landed); gone once the granary is spoiled.
@@ -95,6 +98,8 @@ var sack_spot := {}
 
 
 func _begin() -> void:
+	while grain_at.size() < store_spots.size():  # (the base wants a grain time a granary; the board runs no grain timeline)
+		grain_at = grain_at + [grain_at.back()]
 	super()
 	timeline = null  # no grain schedule: every granary is full from 0:00
 	ledger.quota = quota
@@ -122,11 +127,11 @@ func _begin() -> void:
 ## The grain granary `i` holds at 0:00, and the load its carter takes (a town with more granaries repeats the list); the drawn rich granary
 ## takes the first entry (H-B14).
 func stock_of(i: int) -> int:
-	return int(STOCK[posmod(i - rich, STOCK.size())])
+	return int(stock_table[posmod(i - rich, stock_table.size())])
 
 
 func load_of(i: int) -> int:
-	return int(LOAD[posmod(i - rich, LOAD.size())])
+	return int(load_table[posmod(i - rich, load_table.size())])
 
 
 ## How many carters granary `i` has (H-B14).

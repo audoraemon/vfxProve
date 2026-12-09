@@ -22,8 +22,10 @@ static func act_death(bc, ctx: Dictionary) -> String:
 ## granary guarded or not (T1-R7), so no watchman is cleared first.
 static func act_veil(bc, ctx: Dictionary) -> String:
 	var d := ctx.d as HarvestBoardDirector
-	if d == null or not GodH._ready(bc, ctx, "blight"):
-		return GodH.act_veil(bc, ctx) if d == null else ""
+	if d == null:
+		return GodH.act_veil(bc, ctx)
+	if not GodH._ready(bc, ctx, "blight"):
+		return _slumber_hauler(bc, ctx, d)
 	var best: Structure = null
 	var best_units := -1
 	for i in d.targets.size():
@@ -50,6 +52,20 @@ static func act_decree(bc, ctx: Dictionary) -> String:
 
 static func act_dominion(bc, ctx: Dictionary) -> String:
 	return GodH.act_dominion(bc, ctx)
+
+
+## Between Blights, Slumber (a Tier 2 Veil key) lays a hauling carter to sleep on his road: his load stands still for the sleep and the reserve waits.
+static func _slumber_hauler(bc, ctx: Dictionary, d: HarvestBoardDirector) -> String:
+	if not ctx.slots.has("slumber") or not GodH._ready(bc, ctx, "slumber"):
+		return ""
+	for i in d.targets.size():
+		if d.ledger.carried_by(d.cart_key(i)) <= 0:
+			continue
+		var c := d.carter_of(d.targets[i])
+		if c != null and not c.inside and c.ground_pos.distance_to(d.citadel_door) > 5.0:
+			ctx.rules.cast(int(ctx.slots.slumber), c.ground_pos)
+			return "slumber the %s carter on his road" % d.store_names[i]
+	return ""
 
 
 ## The one-power bot's targets: none (god_gate.sh --one-power skips AT_TIERS scenarios).

@@ -28,18 +28,20 @@ const PROFILES := {
 		1: {"card_lines": ["Three granaries, the crown's carts", "Unaware town · dawn 5:00"]},
 		2: {
 			"card_lines": ["Two farm districts, more carters", "Organized town · dawn 5:30"],
-			## A fourth granary: a dwelling by the north wall, below the north fields, with the north-east one a second district against the two south granaries.
+			## A fourth granary, a dwelling by the north wall: the north fields feed two granaries (north-east, north-west), the south and east fields two
+			## (south-west, south-east). Its own stock, so the two biggest stores spoiled (40 + 35) leave 60 of the 135: a third granary must go too.
 			"store_spots": [Vector2(-9.0, 12.0), Vector2(12.0, 12.0), Vector2(12.0, -12.0), Vector2(-9.0, -12.0)],
 			"store_names": ["south-west", "south-east", "north-east", "north-west"],
-			"grain_at": [60.0, 120.0, 180.0, 240.0],  # (the board runs no grain timeline; the base wants one entry a granary)
+			"stock_table": [40, 30, 30, 35],
+			"load_table": [20, 15, 15, 8],
 			## Five carters: a granary has a second one by the door.
 			"crew_choices": [[2, 1, 1, 1], [1, 2, 1, 1], [1, 1, 2, 1], [1, 1, 1, 2]],
-			"quota": 80,
+			"quota": 60,
 			"info": {
-				"purpose": "Carts empty the crown's four granaries toward the Citadel, and the crown needs eighty of the grain. Spoil it, or stop the carts, before enough arrives.",
+				"purpose": "Carts empty the crown's four granaries toward the Citadel, and the crown needs sixty of its 135. Spoil it, or stop the carts, before enough arrives.",
 				"cards": [
 					{"title": "The granaries", "text": "Burn it, rot it or bring it down and its store is lost. Its watchmen beat out fires, never rot.", "spot": "granary:0"},
-					{"title": "The north district", "text": "Two granaries stand under the north fields and two in the south. Spoil one district and the other still hauls.", "spot": "granary:3"},
+					{"title": "Two districts", "text": "Two granaries serve the north fields, two the south and east fields. Spoil one district and the other still hauls.", "spot": "granary:3"},
 					{"title": "The staged load", "text": "The next load waits in sacks at the door. Lift or crush it and only that load is lost.", "spot": "sacks:1"},
 					{"title": "The carters", "text": "A carter loads ten seconds, then hauls to the Citadel. Stop him and that load is lost.", "spot": "carter:2"},
 					{"title": "The reserve", "text": "Each load that reaches the Citadel counts for the crown. Dawn ends the night too.", "spot": ""},

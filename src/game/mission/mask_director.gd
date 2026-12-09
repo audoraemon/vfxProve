@@ -76,6 +76,9 @@ const LOOP_PLANS := [0, 1]
 const CHAT_SECONDS := 15.0
 const LEG_SECONDS := 5.0
 const BACK_MAX := 8.0
+## Group g's first chat is g x STAGGER shorter: the night finds the four groups at different points of their 20 s round, so some group is always
+## early in a chat (spec 2.1's "every test can be cast from 0:00").
+const STAGGER := 5.0
 ## A member this near his slot is back at it.
 const AT_SLOT := 0.6
 ## The pace a suspect walks back to his slot at (and runs his reactions at): every suspect's, so no walk tells an Eye.
@@ -212,6 +215,8 @@ var _spot := {}
 ## The walk-out: each group's place in the arrival order (0 = first at the door), and the clock it starts walking at (group -> seconds).
 var _rank: Array[int] = []
 var _late := {}
+## The walk-out: when each group is due at the door (group -> clock seconds).
+var _due := {}
 ## Each group's facing (FACES of its place).
 var faces: Array[float] = []
 var ledger: MaskLedger
@@ -312,7 +317,7 @@ func _begin() -> void:
 		loop_faces.append(fs)
 		_stop.append((int(plan) + g) % 2)
 		_phase.append(&"chat")
-		_until.append(CHAT_SECONDS)
+		_until.append(CHAT_SECONDS - STAGGER * float(g))  # the night finds each group further into its chat (their rounds spread out)
 		_rank.append(g)
 	_raise_stalls()
 	timeline = _new_timeline()
@@ -1546,11 +1551,12 @@ func _leave() -> void:
 		mine.append_array(way)
 		tracks.append(mine)
 		_late[g] = _clock + float(late) * 0.5
+		_due[g] = _clock + secs + float(late) * 0.5
 		for p in ms:
 			var id := p.get_instance_id()
 			_moves.erase(id)
 			p.chat_at = Vector2.INF
-			_paces[id] = clampf(road_len(p.ground_pos, door) / (secs * Person.PANIC_SPEED), 0.1, 1.0)
+			_paces[id] = clampf(maxf(road_len(p.ground_pos, door) - REPORT_R, 0.1) / (secs * Person.PANIC_SPEED), 0.1, 1.0)
 	rules.banner.emit(LEAVE_BANNER)
 
 
@@ -1572,6 +1578,14 @@ func _walk_out(p: Person, door: Vector2) -> void:
 		if not p.anchor.is_equal_approx(p.ground_pos):
 			p.go_duty(p.ground_pos)  # his group starts late (spec 2.7: its way would come within APART of one due before it)
 		return
+	# Paced again whenever his walk drifts off the time his group is due (spec 2.7: the groups reach the door ARRIVE_GAP apart).
+	var due := float(_due.get(g, -1.0)) - _clock
+	if due > 0.5 and p.ground_pos.distance_to(door) > REPORT_R:
+		var want := clampf(maxf(road_len(p.ground_pos, door) - REPORT_R, 0.1) / (due * Person.PANIC_SPEED), 0.1, 1.0)  # due at the report's reach
+		if absf(want - float(_paces.get(id, want))) > 0.05:
+			_paces[id] = want
+			p.pace = want
+			p.go_duty(door)
 	if not (p.mind == Person.Mind.DUTY and p.anchor.is_equal_approx(door)):
 		p.go_duty(door)
 	if p.ground_pos.distance_to(door) <= REPORT_R and not eyes.has(p):
@@ -1821,6 +1835,8 @@ func _harm_reach(key: String, at: Vector2, g: Vector2, area := -1.0, dir := Vect
 		return false
 	var r := maxf(float(shape.get("r", 0.0)), float(PowerBook.level_stat(key, 1, "KILL_R", 0.0)))
 	r = maxf(r, float(shape.get("roam", 0.0)))
+	if VeilRules.SIZES.has(key) and crowd != null:
+		r = maxf(r, VeilRules.size(key, "RADIUS", crowd.in_dark(at)))  # a Veil power reaches twice as far in the dark (a Doom's own dusk too)
 	if r <= 0.0:
 		r = Crowd._cast_radius(key)
 	if Targeting.AREA_KEYS.has(key):

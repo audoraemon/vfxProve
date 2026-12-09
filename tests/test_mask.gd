@@ -400,7 +400,7 @@ static func _eyes_apart(t) -> void:
 			Tier2Kit.walk(s, 0.25)
 			tt += 0.25
 			for e in d.eyes:
-				if _alive(e) and not reached.has(e) and e.ground_pos.distance_to(door) <= MaskDirector.REPORT_R + 0.3:
+				if _alive(e) and not reached.has(e) and e.ground_pos.distance_to(door) <= MaskDirector.REPORT_R:
 					reached[e] = tt
 				d._filed = false
 			# (round the door the arrival gap keeps them apart: spec 2.7, as MaskDirector._positions leaves out the door's zone)

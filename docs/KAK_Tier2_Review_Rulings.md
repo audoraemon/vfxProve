@@ -119,6 +119,9 @@ no loss unwarned -- cost if wrong: a why-not banner shown for a cast that only s
   two clear routes for EYE_PLANS[0] -- cost if wrong: none (the runs are as before R-T7).
 - V5.6: on a leg each member's pace is set again whenever it drifts more than 0.05 from what brings him to his slot when the leg ends -- why: paced
   once at the start, the three arrived up to 1.25 s apart (slow ground, a stray chat step) -- cost if wrong: none.
+- V5.7: group g's first chat is 5 x g s shorter (STAGGER), so the four groups' rounds are spread over the 20 s and some group is always early in a
+  chat -- why: in step the chats all ended together and a cooled power waited up to 15 s for the next (Decree ran out of time) -- cost if wrong:
+  none (where a group is in its round tells nothing).
 
 ## V6 -- the Mask's gate policies (Task B3)
 

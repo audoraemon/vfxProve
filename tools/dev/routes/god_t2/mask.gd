@@ -517,7 +517,7 @@ static func _wonder(bc, ctx: Dictionary, d: MaskDirector, type: String, g: int, 
 		"veil":
 			# The Doom takes the stop's keeper alone (aimed off the group).
 			if by != null and near >= need and _ready(bc, ctx, "doom") and _ready_group(d, g, "doom"):
-				var at := _aim_alone(d, crowd, "doom", by, GodT1.doom_r(crowd, by.ground_pos))
+				var at := _aim_alone(d, crowd, "doom", by, VeilRules.size("doom", "RADIUS", false))  # the day's reach (sure to take him); the dark's in the risk
 				if at != Vector2.INF and _cast(ctx, "doom", at):
 					return "doom the keeper"
 		"death":
@@ -570,7 +570,7 @@ static func _stop(bc, ctx: Dictionary, d: MaskDirector, type: String, eye: Perso
 	match type:
 		"veil":
 			if _ready(bc, ctx, "doom") and _seen_by_others(ctx, d, g, "doom", at, BODY_SIGHT + 0.3) == 0:
-				var aim := _aim_alone(d, crowd, "doom", eye, GodT1.doom_r(crowd, at), 0.25)
+				var aim := _aim_alone(d, crowd, "doom", eye, VeilRules.size("doom", "RADIUS", false), 0.25)
 				if aim != Vector2.INF and _cast(ctx, "doom", aim):
 					return "doom the unmasked Eye"
 		"death":
@@ -634,7 +634,7 @@ static func _lane_through(d: MaskDirector, crowd: Crowd, eye: Person, ahead: Vec
 		for i in WindfallFx.SEGMENTS:
 			var off := (float(i) - float(WindfallFx.SEGMENTS - 1) * 0.5) * WindfallFx.SEG
 			var at := ahead - dir * off
-			if d.innocent_risk("windfall", at, -1.0, dir) or _near_line(d, eye, at, dir, WindfallFx.HIT_R + 0.15):
+			if d.innocent_risk("windfall", at, -1.0, dir) or _near_line(d, eye, at, dir, WindfallFx.KILL_R + 0.15):
 				continue
 			var n := _anyone_near(crowd, at, WindfallFx.LENGTH * 0.5 + 0.5, [eye]).size()
 			if float(n) < fewest:

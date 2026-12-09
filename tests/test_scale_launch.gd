@@ -18,5 +18,5 @@ static func run(t) -> void:
 		t.check(GT2.AT_TIERS.get(s, 0) == 2, "%s is played at tier 2" % s)
 		t.check(GT2.SCENARIOS.has(s) and GT2.FILES.has(s) and GT2.MISSION_IDS.has(s), "%s wired" % s)
 		t.check(GT2.MISSION_IDS[s] == ids[s], "%s plays %s" % [s, ids[s]])
-		t.check(GT2.filled(s).is_empty(), "%s is a stub" % s)
+		t.check(GT2.filled(s).is_empty() or GT2.filled(s).size() == GodTree.RING.size(), "%s is a stub or fully written (its family task, Mission Cards §8)" % s)
 		t.check(Mission.def_for(ids[s], true, null, 2).tier == 2, "%s def at tier 2" % s)

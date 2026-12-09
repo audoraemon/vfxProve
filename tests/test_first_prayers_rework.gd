@@ -31,6 +31,16 @@ static func run(t) -> void:
 	_variety(t)
 	_airless(t)
 	_off_board(t)
+	_t1_shrine_unchanged(t)
+	_t2_knobs(t)
+	_t2_no_shrine_at_start(t)
+	_t2_spots(t)
+	_t2_keeper_raises_within_50s(t)
+	_t2_seen_worship_tears_down(t)
+	_t2_one_rebuild(t)
+	_t2_second_teardown_loses_warned(t)
+	_t2_keeper_death_loses_warned(t)
+	_t2_nothing_loses(t)
 
 
 static func _world(picks: Array = PLAIN) -> Dictionary:
@@ -745,3 +755,268 @@ static func _off_board(t) -> void:
 		t.check(not (m.goal + " " + m.lose + " " + " ".join(m.brief)).to_lower().contains(word), "the texts name no power (%s)" % word)
 	var capital := TierBook.board("first_prayers@capital")
 	t.check(capital == null or capital.director != null, "board() of the capital id: %s" % ("not served (null)" if capital == null else str(capital.director)))
+
+
+# --- Tier 2 (Mission Cards §6.5): no shrine yet, a keeper raises one in secret, a patrol tears down a shrine it sees in use ---
+
+## A Tier 2 night (TierBook.board at tier 2: ScaleBook's row tunes the director), the plain picks and spot set `set_i`.
+static func _world2(set_i := 0, picks: Array = PLAIN) -> Dictionary:
+	_fxs = []
+	var all := picks.duplicate()
+	all.append(set_i)
+	return ClarityKit.world(TierBook.board("first_prayers", null, 2), null, func(d: MissionDirector, _r: Rules) -> void: (d as PrayersBoardDirector).variety = NightVariety.fixed(all))
+
+
+## Runs a Tier 2 night until the keeper has raised the shrine (or `limit` seconds); the seconds it took.
+static func _raised(s: Dictionary, limit := 60.0) -> float:
+	var d: PrayersBoardDirector = s.d
+	return _until(s, limit, func() -> bool: return d.shrine_up())
+
+
+## Puts the first doubter below at the raised shrine (the god's work done by hand: answered, at the door, unseen) and runs till he prays.
+static func _one_prays(s: Dictionary) -> Person:
+	var d: PrayersBoardDirector = s.d
+	var p: Person = d.doubters[0]
+	if d.state_of(p) == Need.PRAYING:
+		return p
+	d._ready_set[p] = true
+	d._set_down(p, d.door)
+	p.go_duty(d.door)
+	_until(s, 4.0, func() -> bool: return d.state_of(p) == Need.PRAYING)
+	return p
+
+
+## Sends patrol guard `g` (watching, on his beat) straight to the shrine's door: his beat's next point is it.
+static func _send_patrol(d: PrayersBoardDirector, g: Person) -> void:
+	d._leg[g] = d.beat.find(d.door) if d.beat.has(d.door) else 1
+	d._dwell[g] = 0.0
+	g.go_duty(d.beat_target(g))
+
+
+## Tier 1 keeps its old well (Mission Cards §6.5): the knobs are Tier 1's, the shrine stands at the market from 0:00, two posted guards, no keeper.
+static func _t1_shrine_unchanged(t) -> void:
+	var s := _world()
+	var d: PrayersBoardDirector = s.d
+	t.check(d.shrine_raised_at_start and d.shrine_patrol == 0 and d.rebuilds == 0 and d.need == FirstPrayersDirector.NEED and d.shrine_spots.is_empty(),
+		"tier 1: the knobs are Tier 1's (raised at start, no patrol, no rebuild, need 3)")
+	t.check(not d.tier2() and d.shrine_up() and d.house.center().distance_to(d.shrine_at) < 1.0 and d.keeper == null and d.guard_posts.size() == 2,
+		"tier 1: the old well stands at the market from 0:00, two guards posted, no keeper (%s %s %.2f %s %d)" % [d.tier2(), d.shrine_up(),
+			d.house.center().distance_to(d.shrine_at) if d.house != null else -1.0, d.keeper, d.guard_posts.size()])
+	t.check(not _labels(d).has(PrayersBoardDirector.KEEPER_TAG) and _labels(d).has("OLD WELL SHRINE") and not d.patrol_near(), "tier 1: no keeper tag; the well is the OLD WELL SHRINE")
+	t.check(ScaleBook.knobs(ScaleBook.profile("first_prayers", 1)).is_empty(), "tier 1: the profile row has no knobs")
+	_done(s)
+	# need is tuned-or-default: a tuned value survives _begin.
+	var m := TierBook.board("first_prayers")
+	m.tune = func(dd: MissionDirector) -> void: (dd as MirasHouseDirector).need = 2
+	s = ClarityKit.world(m)
+	t.check((s.d as PrayersBoardDirector).need == 2, "a tuned need survives _begin (tuned or default)")
+	_done(s)
+
+
+## Tier 2's knobs are the profile's.
+static func _t2_knobs(t) -> void:
+	var row := ScaleBook.profile("first_prayers", 2)
+	t.check(row.get("shrine_raised_at_start") == false and int(row.get("shrine_patrol", 0)) == 2 and int(row.get("rebuilds", 0)) == 1
+		and row.get("card_lines", []) == ["No shrine yet: raise one in secret", "Organized town · dawn 5:30"], "the tier 2 row: no shrine at start, a patrol of two, one rebuild, its card lines")
+	var s := _world2()
+	var d: PrayersBoardDirector = s.d
+	t.check(not d.shrine_raised_at_start and d.shrine_patrol == 2 and d.rebuilds == 1 and d.rebuilds_left == 1 and d.need == 3 and d.shrine_spots.size() == 3,
+		"tier 2: the director's knobs are the row's (need stays 3, three spots drawn)")
+	t.check(d.guards.size() == 2 and d.guard_posts.is_empty() and d.beat.size() == 4, "tier 2: two patrol guards on a beat of the old well and the three spots, no posts")
+	_done(s)
+
+
+static func _t2_no_shrine_at_start(t) -> void:
+	var s := _world2()
+	var d: PrayersBoardDirector = s.d
+	t.check(d.tier2() and d.house == null and not d.shrine_up() and d.raise_due() and d.door == d.spot_doors[0], "tier 2: no shrine at 0:00; the door is the first hidden spot's")
+	var tag := _tag(d, PrayersBoardDirector.KEEPER_TAG)
+	t.check(d.keeper != null and tag != null and tag.edge and tag.color == LegendPanel.CHARGE, "the keeper is tagged KEEPER - DO NOT KILL, blue, pointed at from the edge")
+	t.check(_tag(d, "THE SHRINE GOES HERE") != null and not _labels(d).has("OLD WELL SHRINE") and not _labels(d).has("DOOR - WATCHED"), "the spot is tagged, no well, no door")
+	t.check(s.banners.has(PrayersBoardDirector.KEEPER_BANNER), "a banner says the keeper goes to raise it and not to kill him")
+	var patrol_ok := true
+	for g in d.guards:
+		var gt := _tag(d, "PATROL")
+		patrol_ok = patrol_ok and g.profile.faith == CitizenProfile.Faith.FAITHFUL and d.guard_watching(g) and gt != null and gt.edge
+	t.check(patrol_ok, "the patrol is Faithful, keeps the watch on its beat, tagged PATROL and pointed at")
+	# An answered poor man walks to the spot and waits: there is nothing to go down into yet.
+	var p: Person = d.doubters[0]
+	d._ready_set[p] = true
+	_run(s, 6.0)
+	t.check(d.inside().is_empty() and d.believers.is_empty() and d.state_of(p) in [Need.READY, Need.WAITING], "no shrine: nobody goes down (%s)" % [_states(d)])
+	_done(s)
+
+
+## Every drawn set of hidden spots is fair (§6.0): walkable, apart, a free ring round each door, burnable houses for a fire's cover, each spot a keeper's walk
+## of at most KEEPER_WALK seconds from the old well, and away from every quarter the afraid may be drawn in.
+static func _t2_spots(t) -> void:
+	var s := _world2()
+	var d: PrayersBoardDirector = s.d
+	var grid: WalkGrid = (s.crowd as Crowd)._grid
+	for k in PrayersBoardDirector.HIDDEN_SPOTS.size():
+		var at: Vector2 = PrayersBoardDirector.HIDDEN_SPOTS[k]
+		var c := d._walkable(at)
+		var door := d._walkable(c + Vector2(0.0, 0.7))
+		var road := d.road_len(d.market_door, door)
+		var burn := 0
+		for st in (s.env as EnvironmentField).near(door, PrayersBoardDirector.FIRE_PULL + 1.0):
+			if not st.destroyed and st.role != &"decor" and FireManager.burns(st) and st.center().distance_to(door) >= 4.0 and st.center().distance_to(door) <= PrayersBoardDirector.FIRE_PULL:
+				burn += 1
+		var ring := 0
+		for a in 24:
+			ring += 1 if grid.walkable(door + Vector2.RIGHT.rotated(TAU * float(a) / 24.0) * PrayersBoardDirector.WAIT_R) else 0
+		var quarters_far := true
+		for q: Dictionary in PrayersBoardDirector.QUARTERS:
+			quarters_far = quarters_far and door.distance_to(q.spot as Vector2) >= 7.0
+		t.check(c.distance_to(at) < 0.6 and road / Person.PANIC_SPEED <= PrayersBoardDirector.KEEPER_WALK * 0.8 and burn >= 3 and ring >= 10 and quarters_far
+			and door.distance_to(d.market_door) >= 8.0 and door.distance_to(d.temple_door) >= 9.0,
+			"hidden spot %d fair: walk %.0f s, %d houses to burn, ring %d/24, quarters far %s, %.1f off the well, %.1f off the Temple" % [k, road / Person.PANIC_SPEED, burn, ring, quarters_far,
+				door.distance_to(d.market_door), door.distance_to(d.temple_door)])
+	for set_v: Array in PrayersBoardDirector.SPOT_SETS:
+		var apart := true
+		for i in set_v.size():
+			for j in range(i + 1, set_v.size()):
+				apart = apart and (PrayersBoardDirector.HIDDEN_SPOTS[set_v[i]] as Vector2).distance_to(PrayersBoardDirector.HIDDEN_SPOTS[set_v[j]]) >= 8.0
+		t.check(set_v.size() == 3 and apart, "spot set %s: three spots, each 8 or more apart" % [set_v])
+	_done(s)
+	var seen := {}
+	for seed_value in [1, 2, 3, 4, 5, 6]:
+		var v := NightVariety.seeded(seed_value, "first_prayers")
+		for k in 3:
+			v.pick([0, 1, 2])
+		seen[PrayersBoardDirector.SPOT_SETS.find(v.pick(PrayersBoardDirector.SPOT_SETS))] = true
+	t.check(seen.size() >= 2, "the seeds draw more than one spot set (%s)" % [seen.keys()])
+
+
+static func _t2_keeper_raises_within_50s(t) -> void:
+	for set_i in PrayersBoardDirector.SPOT_SETS.size():
+		var s := _world2(set_i)
+		var d: PrayersBoardDirector = s.d
+		var arrived := _until(s, 40.0, func() -> bool: return d.keeper.ground_pos.distance_to(d.door) <= PrayersBoardDirector.RAISE_REACH)
+		var spent := arrived + _raised(s, 30.0)
+		t.check(d.shrine_up() and arrived <= PrayersBoardDirector.KEEPER_WALK and spent <= 50.0 and spent - arrived <= 20.5 and s.banners.has(PrayersBoardDirector.RAISED_BANNER),
+			"set %d: the keeper walks %.1f s (<= 30) and the shrine stands at %.1f s (<= 50), raised in %.1f s (<= 20)" % [set_i, arrived, spent, spent - arrived])
+		t.check(d.house.center().distance_to(d.spot_centres[0]) < 0.05 and d.door.distance_to(d.spot_doors[0]) < 0.05 and _labels(d).has("SECRET SHRINE"), "set %d: it stands at the first spot, tagged" % set_i)
+		_run(s, 25.0)
+		t.check(d.keeper.ground_pos.distance_to(d.keeper_home()) < 1.5, "set %d: the keeper goes home to the old well (%.1f off)" % [set_i, d.keeper.ground_pos.distance_to(d.keeper_home())])
+		_done(s)
+
+
+static func _t2_seen_worship_tears_down(t) -> void:
+	var s := _world2()
+	var d: PrayersBoardDirector = s.d
+	_raised(s)
+	var first := d.door
+	var p := _one_prays(s)
+	t.check(d.state_of(p) == Need.PRAYING and d.in_use(), "a poor man prays at the raised shrine (%s)" % [_states(d)])
+	var g: Person = d.guards[0]
+	_send_patrol(d, g)
+	var warned := _until(s, 40.0, func() -> bool: return s.banners.has(PrayersBoardDirector.NEAR_BANNER))
+	t.check(s.banners.has(PrayersBoardDirector.NEAR_BANNER) and d.shrine_up() and d.patrol_eta(g) > 0.0, "a banner warns as the patrol nears the shrine in use, before he sees it (%.1f s, eta %.1f)" % [warned, d.patrol_eta(g)])
+	_until(s, 30.0, func() -> bool: return not d.shrine_up())
+	t.check(not d.shrine_up() and d.torn == 1 and s.banners.has(PrayersBoardDirector.SEES_BANNER) and s.banners.has(PrayersBoardDirector.TORN_BANNER), "the patrol sees worship and tears the shrine down (seen first, then torn)")
+	t.check(not p.inside and d.state_of(p) == Need.READY and d.believers.is_empty() and d.lost_reason() == "", "the one praying runs out unconverted, still answered; the night goes on")
+	t.check(d.rebuilds_left == 0 and d.spot_i == 1 and d.door == d.spot_doors[1] and d.door.distance_to(first) > 4.0 and s.banners.has(PrayersBoardDirector.AGAIN_BANNER),
+		"the keeper goes to raise it again at the next spot")
+	_done(s)
+	# Not in use: the patrol passes the shrine and leaves it be.
+	s = _world2()
+	d = s.d
+	_raised(s)
+	_send_patrol(d, d.guards[0])
+	_until(s, 30.0, func() -> bool: return d.guards[0].ground_pos.distance_to(d.door) <= 1.0)
+	_run(s, 5.0)
+	t.check(d.shrine_up() and d.torn == 0, "a patrol passing an empty shrine leaves it standing")
+	_done(s)
+	# A wonder that turns him away keeps it standing.
+	s = _world2()
+	d = s.d
+	_raised(s)
+	_one_prays(s)
+	g = d.guards[0]
+	_send_patrol(d, g)
+	_until(s, 40.0, func() -> bool: return d.patrol_eta(g) <= 2.0)
+	d._look_until[g] = d._t + PrayersBoardDirector.LOOK
+	_run(s, 6.0)
+	t.check(d.shrine_up() and d.torn == 0 and not d.guard_watching(g), "a patrol guard who looks away does not see it (%s)" % _guard_line(d, g))
+	_done(s)
+
+
+static func _guard_line(d: PrayersBoardDirector, g: Person) -> String:
+	return "%s at %.1f off the door, mind %d" % [d._guard_label(g), g.ground_pos.distance_to(d.door), g.mind]
+
+
+static func _t2_one_rebuild(t) -> void:
+	var s := _world2()
+	var d: PrayersBoardDirector = s.d
+	_raised(s)
+	var first := d.house
+	_one_prays(s)
+	_send_patrol(d, d.guards[0])
+	_until(s, 40.0, func() -> bool: return d.torn == 1)
+	t.check(d.torn == 1 and first.destroyed, "torn down once")
+	var spent := _raised(s, 60.0)
+	t.check(d.shrine_up() and d.house != first and d.house.center().distance_to(d.spot_centres[1]) < 0.05 and spent <= 50.0,
+		"the keeper raises it once more at the next spot (%.1f s)" % spent)
+	t.check(d.last_shrine() and d.lost_reason() == "", "that is the last: no rebuild is left, and the night goes on")
+	_done(s)
+
+
+static func _t2_second_teardown_loses_warned(t) -> void:
+	var s := _world2()
+	var d: PrayersBoardDirector = s.d
+	var obj := BelieversObjective.new()
+	_raised(s)
+	_one_prays(s)
+	_send_patrol(d, d.guards[0])
+	_until(s, 40.0, func() -> bool: return d.torn == 1)
+	_raised(s, 60.0)
+	_run(s, 3.0)
+	_one_prays(s)
+	var g: Person = d.guards[1]
+	_send_patrol(d, g)
+	var threat := {}
+	var warned := false
+	for i in 80:
+		_run(s, 0.5)
+		if d.shrine_up() and s.banners.has(PrayersBoardDirector.LAST_BANNER) and threat.is_empty():
+			warned = true
+			threat = d.threat()
+		if not d.shrine_up():
+			break
+	t.check(warned and String(threat.get("title", "")) == "THE PATROL TEARS DOWN THE SHRINE", "the last shrine: a banner and the loss warning before the patrol sees it (%s)" % [threat])
+	t.check(d.torn == 2 and d.lost_reason() == PrayersBoardDirector.TORN_REASON and obj.check(s.rules) == Objective.Status.FAILED and obj.reason == PrayersBoardDirector.TORN_REASON,
+		"a second tear-down loses the night: %s" % d.lost_reason())
+	_done(s)
+
+
+static func _t2_keeper_death_loses_warned(t) -> void:
+	var s := _world2()
+	var d: PrayersBoardDirector = s.d
+	var obj := BelieversObjective.new()
+	_run(s, 2.0)
+	t.check(d.why_not("doom", d.keeper.ground_pos) == PrayersBoardDirector.WHY_KEEPER, "a kill aimed at the keeper is warned before it is cast (%s)" % d.why_not("doom", d.keeper.ground_pos))
+	t.check(_tag(d, PrayersBoardDirector.KEEPER_TAG) != null, "he is tagged DO NOT KILL")
+	ClarityKit.apply(s, "kill", d.keeper)
+	_run(s, 0.5)
+	t.check(d.lost_reason() == PrayersBoardDirector.KEEPER_REASON and obj.check(s.rules) == Objective.Status.FAILED and s.banners.has(PrayersBoardDirector.KEEPER_REASON),
+		"the keeper killed before raising loses the night: %s" % d.lost_reason())
+	_done(s)
+	# After the raise his death alone loses nothing, but the next tear-down then has no keeper: it is the last.
+	s = _world2()
+	d = s.d
+	_raised(s)
+	ClarityKit.apply(s, "kill", d.keeper)
+	_run(s, 1.0)
+	t.check(d.lost_reason() == "" and d.last_shrine(), "the keeper dead after the raise: the night goes on, the shrine is the last")
+	_done(s)
+
+
+static func _t2_nothing_loses(t) -> void:
+	for picks: Array in [PLAIN, [0, 0, 1]]:
+		var s := _world2(0, picks)
+		var d: PrayersBoardDirector = s.d
+		var obj := BelieversObjective.new()
+		var spent := _until(s, 340.0, func() -> bool: return obj.check(s.rules) != Objective.Status.PENDING)
+		t.check(obj.check(s.rules) == Objective.Status.FAILED and d.believers.is_empty(), "tier 2, %d doubters: doing nothing loses (%.0f s, %s)" % [d.doubter_count, spent, obj.reason])
+		_done(s)

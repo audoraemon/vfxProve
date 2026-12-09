@@ -36,7 +36,22 @@ const PROFILES := {
 
 	"first_prayers": {
 		1: {"card_lines": ["The poor wait to be answered", "Unaware town · dawn 5:00"]},
-		2: {},  # Task 13 fills this
+		# Mission Cards §6.5: no shrine at 0:00 -- a keeper (DO NOT KILL) raises one at a drawn hidden spot, a patrol of two in place of the door's guards
+		# tears down a shrine it sees in use, and the keeper raises it once more (PrayersBoardDirector's Tier 2 knobs; `need` stays 3, the spots are drawn).
+		2: {"shrine_raised_at_start": false, "shrine_patrol": 2, "rebuilds": 1,
+			"card_lines": ["No shrine yet: raise one in secret", "Organized town · dawn 5:30"],
+			"info": {
+				"purpose": "The poor have no shrine yet. A keeper sets out to build one in secret. Three of the poor must pray there, kept from the patrol's eyes, and come up believing.",
+				"cards": [
+					{"title": "The keeper", "text": "He walks to a hidden spot and builds the shrine there. Keep him alive until it stands: the night needs it.", "spot": "keeper"},
+					{"title": "The secret shrine", "text": "The poor go down only once it stands and no patrol is close. Each prayer takes twenty seconds below.", "spot": "shrine"},
+					{"title": "The patrol", "text": "Two Faithful walk between the hidden spots. One who sees the shrine in use pulls it down. A wonder turns him.", "spot": "patrol"},
+					{"title": "One more chance", "text": "Pulled down once, the keeper builds it again at the next spot. Pulled down twice, or no keeper, loses.", "spot": ""},
+					{"title": "Those who want a sign", "text": "A doubter walks to the shrine once a wonder lands near him, if it does not touch him.", "spot": "doubter"},
+					{"title": "The afraid", "text": "A frightened man will not pray while his brother watches. At 1:00 and 1:30 a brother leads his to the Temple.", "spot": "afraid"},
+				],
+			},
+		},
 	},
 
 	"three_omens": {

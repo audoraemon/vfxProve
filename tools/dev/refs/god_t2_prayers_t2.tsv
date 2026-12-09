@@ -1,0 +1,23 @@
+# KAK exact references, Mission Cards Task 13: The First Prayers at Tier 2 (no shrine yet: a keeper raises one in secret, a patrol tears down a shrine it sees in use) played by each god type's own Tier 1 + Tier 2 powers (tools/dev/routes/god_t2/prayers_t2.gd), Aldermere, seeds 1-3. name<TAB>how<TAB>expected<TAB>outcome.
+# Recorded as the policies play at the commit that adds them; a row that moves on purpose is re-recorded here in the same commit, with the reason in the commit body.
+god_ruin_prayers_t2_none_1	--scenario=prayers_t2 --case=none --god=ruin:2 --seed=1	-955505095	won=false reason=few
+god_ruin_prayers_t2_none_2	--scenario=prayers_t2 --case=none --god=ruin:2 --seed=2	634047576	won=false reason=few
+god_ruin_prayers_t2_none_3	--scenario=prayers_t2 --case=none --god=ruin:2 --seed=3	-535849107	won=false reason=few
+god_ruin_prayers_t2_play_1	--scenario=prayers_t2 --case=play --god=ruin:2 --seed=1	-960281045	won=true reason=believers
+god_ruin_prayers_t2_play_2	--scenario=prayers_t2 --case=play --god=ruin:2 --seed=2	-620804868	won=true reason=believers
+god_ruin_prayers_t2_play_3	--scenario=prayers_t2 --case=play --god=ruin:2 --seed=3	-210594365	won=true reason=believers
+god_death_prayers_t2_play_1	--scenario=prayers_t2 --case=play --god=death:2 --seed=1	-459142816	won=true reason=believers
+god_death_prayers_t2_play_2	--scenario=prayers_t2 --case=play --god=death:2 --seed=2	-305937187	won=true reason=believers
+god_death_prayers_t2_play_3	--scenario=prayers_t2 --case=play --god=death:2 --seed=3	-746470428	won=true reason=believers
+god_veil_prayers_t2_play_1	--scenario=prayers_t2 --case=play --god=veil:2 --seed=1	-43093847	won=true reason=believers
+god_veil_prayers_t2_play_2	--scenario=prayers_t2 --case=play --god=veil:2 --seed=2	-195590597	won=true reason=believers
+god_veil_prayers_t2_play_3	--scenario=prayers_t2 --case=play --god=veil:2 --seed=3	-267716077	won=true reason=believers
+god_passage_prayers_t2_play_1	--scenario=prayers_t2 --case=play --god=passage:2 --seed=1	-286115063	won=true reason=believers
+god_passage_prayers_t2_play_2	--scenario=prayers_t2 --case=play --god=passage:2 --seed=2	-918457092	won=true reason=believers
+god_passage_prayers_t2_play_3	--scenario=prayers_t2 --case=play --god=passage:2 --seed=3	-886338701	won=true reason=believers
+god_decree_prayers_t2_play_1	--scenario=prayers_t2 --case=play --god=decree:2 --seed=1	449242945	won=true reason=believers
+god_decree_prayers_t2_play_2	--scenario=prayers_t2 --case=play --god=decree:2 --seed=2	-869253270	won=true reason=believers
+god_decree_prayers_t2_play_3	--scenario=prayers_t2 --case=play --god=decree:2 --seed=3	-82359771	won=true reason=believers
+god_dominion_prayers_t2_play_1	--scenario=prayers_t2 --case=play --god=dominion:2 --seed=1	-87881335	won=true reason=believers
+god_dominion_prayers_t2_play_2	--scenario=prayers_t2 --case=play --god=dominion:2 --seed=2	-309230385	won=true reason=believers
+god_dominion_prayers_t2_play_3	--scenario=prayers_t2 --case=play --god=dominion:2 --seed=3	-402434951	won=true reason=believers

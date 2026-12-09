@@ -335,6 +335,7 @@ const SUITES := [
 	"res://tests/test_clarity_assassinate.gd",
 	"res://tests/test_clarity_convert.gd",
 	"res://tests/test_clarity_prayers_board.gd",
+	"res://tests/test_clarity_prayers_t2.gd",
 	"res://tests/test_clarity_intercept.gd",
 	"res://tests/test_clarity_hunt.gd",
 	"res://tests/test_clarity_escort.gd",

@@ -37,6 +37,7 @@ static func force_layout(scenario: String, i: int) -> void:
 		"usurper": UsurperDirector.forced_layout = i
 		"trial": TrialDirector.forced_layout = i
 		"lamb_t2": LambBoardDirector.forced_layout = i
+		"prayers_t2": PrayersBoardDirector.forced_layout = i  # (Mission Cards §6.5: the hidden spots' set, SPOT_SETS[i])
 
 
 ## The scenario has a policy file with an act_<type> for the god type.

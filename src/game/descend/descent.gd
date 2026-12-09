@@ -292,7 +292,7 @@ func _bind_mission(director: MissionDirector) -> void:
 		if w == null or w.bound:
 			i += 1
 			continue
-		if w.bind(director):
+		if director.wish_fits(w.def) and w.bind(director):  # (Mission Cards §6.4: a director may refuse a wish its night cannot keep true)
 			w.bound = true
 			i += 1
 			continue
@@ -324,7 +324,7 @@ func _bind_replacement(gone: Wish, director: MissionDirector) -> Wish:
 		var mw := w as MissionWish
 		if mw == null:
 			return w
-		if mw.bind(director):
+		if director.wish_fits(mw.def) and mw.bind(director):
 			mw.bound = true
 			return w
 		w.release()

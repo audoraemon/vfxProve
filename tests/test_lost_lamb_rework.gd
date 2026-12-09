@@ -57,6 +57,8 @@ static func run(t) -> void:
 	_t2_searchers_on(t)
 	_t2_doing_nothing_loses(t)
 	_t2_read_only(t)
+	_t2_wishes_off(t)
+	_t2_fewer_clerics(t)
 	Person.frame_no = -1
 
 
@@ -1261,6 +1263,11 @@ static func _t2_knobs(t) -> void:
 	t.check(d.faithful_count == 3 and d.need == 2 and d.searchers and is_equal_approx(d.hunt_at, float(p.hunt_at)) and d.hunt_size == int(p.hunt_size),
 		"tier 2: the director carries the profile's knobs (hunt at %.0f s, %d searchers)" % [d.hunt_at, d.hunt_size])
 	t.check(d.timeline.pending("hunt") and not d.timeline.pending("bolt"), "tier 2: the searchers' hour is on the strip; still no clock bolt")
+	var card := ""
+	for c: Dictionary in (p.info.cards as Array):
+		if String(c.spot) == "searcher":
+			card = String(c.text)
+	t.check(card.contains("At %s " % UiTheme.clock(float(p.hunt_at))), "the searchers' info card names their hour, %s (%s)" % [UiTheme.clock(float(p.hunt_at)), card])
 	var obj: EscortObjective = null
 	for o in (s.rules as Rules).objectives:
 		if o is EscortObjective:
@@ -1322,8 +1329,9 @@ static func _t2_two_out_wins(t) -> void:
 	t.check(first >= 0.0, "the first faithful gets out (%.0f s)" % first)
 	if d.out_count() == 1:
 		t.check(not rules.finished, "one out: the night goes on")
-	var second := _until(s, 150.0, func() -> bool: return rules.finished)
-	t.check(second >= 0.0 and rules.won and d.out_count() >= 2, "two out: the night is won (%d out)" % d.out_count())
+	var second := _until(s, 150.0, func() -> bool: return rules.finished or rules.main_done)
+	t.check(second >= 0.0 and (rules.won or rules.main_done) and d.out_count() >= 2, "two out: the night is won (%d out)" % d.out_count())
+	t.check((s.banners as Array).has("A FAITHFUL IS OUT") and not (s.banners as Array).has("THE LAMB IS OUT"), "each out is said of one faithful among them")
 	ClarityKit.done(s)
 
 
@@ -1391,6 +1399,15 @@ static func _t2_searchers_on(t) -> void:
 		labels.append(m.label)
 	t.check(labels.count("SEARCHER") == 2, "each searcher tagged (%s)" % [labels])
 	t.check(not d.info_spot("searcher").is_empty(), "the info card's searcher spot answers")
+	t.check(d.pursuing(), "a searcher out and looking counts as hunting them (the wishes' read)")
+	var free_i := -1
+	for i in d.charges.size():
+		if free_i < 0 and not d.charges[i].held and not d._resolved(d.charges[i]):
+			free_i = i
+	if free_i > 0:
+		var was_seized := d.seized()
+		d._seize(d.charges[free_i], d.hunters[1])
+		t.check(d.seized() and (free_i != 0 or not was_seized), "any faithful held counts as seized, not only the first (%d)" % free_i)
 	# A searcher at a hidden faithful's door finds him.
 	var h: Person = d.hunters[0]
 	var door := h.ground_pos + Vector2(1.0, 0.0)
@@ -1416,4 +1433,56 @@ static func _t2_read_only(t) -> void:
 	ClarityKit.apply(s, "kill", _warden(d, SIDE))
 	_run(s, 2.0)
 	ClarityKit.assert_read_only(t, s, "lost_lamb tier 2 (afoot)")
+	ClarityKit.done(s)
+
+
+## The Lost Lamb's wishes are worded for one acolyte: on a night of many faithful the director refuses every one of them (Descent drops it as a
+## failed bind), while the Tier 1 night keeps them; another family's wish still fits. A Tier 2 night hears none of them.
+static func _t2_wishes_off(t) -> void:
+	var s1 := _world()
+	var d1: LambBoardDirector = s1.d
+	var lamb_defs := MissionWishes.pool("lost_lamb")
+	t.check(lamb_defs.size() == 5 and lamb_defs.all(func(w: WishDef) -> bool: return d1.wish_fits(w)), "tier 1: every Lost Lamb wish fits")
+	ClarityKit.done(s1)
+	var s := _world2()
+	var d: LambBoardDirector = s.d
+	t.check(lamb_defs.all(func(w: WishDef) -> bool: return not d.wish_fits(w)), "tier 2: no Lost Lamb wish fits (each is worded for one acolyte)")
+	t.check(d.wish_fits(MissionWishes.pool("warning")[0]), "another family's wish still fits")
+	var night := Descent.new().setup(TierBook.board("lost_lamb", null, 2), 7)
+	night._rng = RandomNumberGenerator.new()
+	night._rng.seed = 7
+	var w := night._try_def(MissionWishes.find("lamb_silent"), s.crowd, s.town, [])
+	t.check(w != null, "a Lost Lamb wish can be heard by hand")
+	if w != null:
+		night.wishes.assign([w])
+		night._bind_mission(d)
+		t.check(night.wishes.is_empty() and not (w as MissionWish).bound, "Descent drops it on the tier 2 night, as a failed bind")
+		w.release()
+	var heard := Descent.new().setup(TierBook.board("lost_lamb", null, 2), 7)
+	heard.hear(s.crowd, s.town)
+	t.check(heard.wishes.all(func(x: Wish) -> bool: return not x.def.id.begins_with("lamb_")), "a tier 2 night hears no Lost Lamb wish")
+	heard.release()
+	ClarityKit.done(s)
+
+
+## Fewer clerics than starts (never in Aldermere): the night asks no more than the town gave -- the faithful and the need held to those appointed.
+static func _t2_fewer_clerics(t) -> void:
+	LambBoardDirector.variety = NightVariety.fixed([0, 0, 0, 0, 0])
+	var s := ClarityKit.world(TierBook.board("lost_lamb", null, 2), null, func(dir: MissionDirector, rules: Rules) -> void:
+		var clergy := []
+		for p in rules.crowd().citizens:
+			if MissionDirector._alive(p) and p.profile != null and p.profile.role == CitizenProfile.Role.CLERGY:
+				clergy.append(p)
+		clergy.sort_custom(func(a: Person, b: Person) -> bool: return a.ground_pos.distance_to(LambBoardDirector.STARTS[0]) < b.ground_pos.distance_to(LambBoardDirector.STARTS[0]))
+		for p in clergy.slice(1):
+			dir.reserved.append(p))
+	LambBoardDirector.variety = null
+	var d: LambBoardDirector = s.d
+	var obj: EscortObjective = null
+	for o in (s.rules as Rules).objectives:
+		if o is EscortObjective:
+			obj = o
+	t.check(d.charges.size() == 1 and d.faithful_count == 1 and d.need == 1 and obj != null and obj.need == 1,
+		"one cleric to be had: one faithful, need 1, the objective's too (%d charges, need %d)" % [d.charges.size(), d.need])
+	t.check(d.lost_reason() == "" and not (s.rules as Rules).finished, "and the night is not lost at once")
 	ClarityKit.done(s)

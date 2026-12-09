@@ -218,28 +218,46 @@ static func _hunt_passage(bc, ctx: Dictionary, d: LambBoardDirector, h: Person) 
 	return "skylift a searcher out of the walls" if _cast(ctx, "skylift", at, {"to": to}) else ""
 
 
-## Decree: the searcher walled in amber and the breath after it, the cell clear of every faithful's ground.
+## Decree: the searcher walled in amber with the breath after it (cast_amber) when both are ready; else the amber alone, so he is held at the Temple
+## while the breath cools, and the breath on him once it is ready while the cell still holds him. Each cell and breath clear of every faithful (and
+## the breath of startling one into it).
 static func _hunt_decree(bc, ctx: Dictionary, d: LambBoardDirector, h: Person) -> String:
-	var at: Vector2 = L1._pieces().road_ahead(h, NoLeaveFx.T_SEAL)
-	for i in d._live():
-		if (d.charges[i].man as Person).ground_pos.distance_to(at) <= NoLeaveFx.RADIUS + L1.LIP_MARGIN:
-			return ""
-	if not _quiet_all(d, at, BreathFx.RADIUS):
+	var memo: Dictionary = ctx.memo
+	var hold: Dictionary = memo.get("s_hold", {})
+	if not hold.is_empty() and d._clock > float(hold.until):
+		memo.erase("s_hold")
+		hold = {}
+	# A cell already holds him: the breath on him when it is ready and safe.
+	if not hold.is_empty() and h.ground_pos.distance_to(hold.at) <= NoLeaveFx.RADIUS - 0.2 and d._clock >= float(hold.sealed):
+		if _ready(bc, ctx, "breath") and _clear_of_all(d, h.ground_pos, BreathFx.RADIUS + L1.BOY_CLEAR) and _unstartled(d, h.ground_pos, BreathFx.RADIUS, -1):
+			if _cast(ctx, "breath", h.ground_pos):
+				memo.erase("s_hold")
+				return "breathing is prohibited on a searcher held in the amber"
 		return ""
-	if L1._pieces().cast_amber(bc, ctx, at, [h]):
-		ctx.memo.last_cast = d._clock
+	var at: Vector2 = L1._pieces().road_ahead(h, NoLeaveFx.T_SEAL)
+	if not _clear_of_all(d, at, NoLeaveFx.RADIUS + L1.LIP_MARGIN):
+		return ""
+	if _quiet_all(d, at, BreathFx.RADIUS) and L1._pieces().cast_amber(bc, ctx, at, [h]):
+		memo.last_cast = d._clock
 		return "leaving is prohibited on a searcher: the breath follows"
+	if _ready(bc, ctx, "noleave") and _cast(ctx, "noleave", at):
+		memo["s_hold"] = {"at": at, "sealed": d._clock + NoLeaveFx.T_SEAL, "until": d._clock + NoLeaveFx.T_SEAL + NoLeaveFx.HOLD_TIME}
+		return "leaving is prohibited on a searcher: held until the breath is ready"
 	return ""
 
 
-## Dominion: the searcher whispered off to a spot far from every faithful.
+## Dominion: the searcher whispered off to a spot far from every faithful; with the whisper cooling, a confusion on him (blind while it lasts) where
+## it reaches no faithful.
 static func _hunt_dominion(bc, ctx: Dictionary, d: LambBoardDirector, h: Person) -> String:
-	if not _ready(bc, ctx, "whisper") or h.shaken() or h.held_by_god() or h.mind == Person.Mind.WHISPERED:
+	if h.shaken() or h.held_by_god() or h.mind == Person.Mind.WHISPERED:
 		return ""
-	var spot := _far_spot(d, h.ground_pos, MindWhisperFx.REACH - 0.5)
-	if spot == Vector2.INF:
-		return ""
-	return "whisper a searcher to (%.1f, %.1f)" % [spot.x, spot.y] if _cast(ctx, "whisper", h.ground_pos, {"target": h, "to": spot}) else ""
+	if _ready(bc, ctx, "whisper"):
+		var spot := _far_spot(d, h.ground_pos, MindWhisperFx.REACH - 0.5)
+		if spot != Vector2.INF and _cast(ctx, "whisper", h.ground_pos, {"target": h, "to": spot}):
+			return "whisper a searcher to (%.1f, %.1f)" % [spot.x, spot.y]
+	if _ready(bc, ctx, "discord") and _clear_of_all(d, h.ground_pos, DiscordFx.DISCORD_R + 0.5) and _cast(ctx, "discord", h.ground_pos):
+		return "discord a searcher"
+	return ""
 
 
 ## A walkable spot within `reach` of `from` as far from the nearest faithful in play as any of a ring of candidates.

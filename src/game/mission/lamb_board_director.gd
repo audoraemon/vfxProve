@@ -336,6 +336,14 @@ func _appoint_charges() -> Array[Person]:
 	if not _lambs.is_empty():
 		charge_start = _lambs[0]["charge_start"]
 		hideout_name = _lambs[0]["hideout_name"]
+	if out.size() < starts.size():
+		# Fewer clerics than starts (never in Aldermere): the night asks only what the town gave, never more out than there are faithful.
+		push_error("LambBoardDirector: %d of %d faithful appointed; need held to %d" % [out.size(), starts.size(), mini(need, out.size())])
+		faithful_count = out.size()
+		need = mini(need, out.size())
+		for o in rules.objectives:
+			if o is EscortObjective:
+				(o as EscortObjective).need = mini((o as EscortObjective).need, maxi(out.size(), 1))
 	return out
 
 
@@ -1628,7 +1636,24 @@ func tour() -> Array:
 
 
 func _opening_banner() -> String:
-	return "GET THE LOST LAMB OUT"
+	return "GET THE LOST LAMB OUT" if _lambs.is_empty() else "GET TWO OF THE FAITHFUL OUT" if need == 2 else "GET THE FAITHFUL OUT"
+
+
+## The banners on a night of many speak of one faithful among them (Mission Cards §6.4); LostLambDirector's of the one lamb.
+func _caught_banner() -> String:
+	return super() if _lambs.is_empty() else "A FAITHFUL IS CAUGHT"
+
+
+func _freed_banner() -> String:
+	return super() if _lambs.is_empty() else "A FAITHFUL IS FREE"
+
+
+func _taken_banner() -> String:
+	return super() if _lambs.is_empty() else "A FAITHFUL IS TAKEN BACK"
+
+
+func _escape_banner() -> String:
+	return super() if _lambs.is_empty() else "A FAITHFUL IS OUT"
 
 
 ## The chase while he runs (any faithful) or the investigator pursues, or the searchers are out.
@@ -1689,12 +1714,27 @@ func appointed() -> Array[Person]:
 ## The investigator is after him now: he has set out in pursuit and is on the errand and looking (not held by the god, blind, confused, indoors,
 ## sent off the map or dead). Searching the doorways is not pursuit.
 func pursuing() -> bool:
+	if not _lambs.is_empty():
+		# (Mission Cards §6.4: every faithful) the investigator after any of them, or a searcher on the errand and looking
+		for v: Variant in hunters:
+			if _looking(v):
+				return true
 	return _inv_pursuing and is_instance_valid(investigator) and _looking(investigator)
 
 
-## A seizer holds him now.
+## A seizer holds him now (any faithful, on a night of many).
 func seized() -> bool:
+	if not _lambs.is_empty():
+		for c in charges:
+			if c.held and not _resolved(c) and _alive(c.seizer):
+				return true
 	return held and _alive(seizer)
+
+
+## The Lost Lamb's wishes are worded for one acolyte and bound to him (his friend, his shelter, "him" in every text): on a night of many faithful
+## (Mission Cards §6.4) none of them is heard -- Descent drops one this answers false for, as a wish whose bind() fails. Every other def fits.
+func wish_fits(def: WishDef) -> bool:
+	return _lambs.is_empty() or def == null or def.mission_id != "lost_lamb"
 
 
 ## What the director adds to the results: the Escort's, and the board's state.

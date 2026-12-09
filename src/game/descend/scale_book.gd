@@ -31,7 +31,7 @@ const PROFILES := {
 
 	"lost_lamb": {
 		1: {"card_lines": ["One acolyte hides from the Temple", "Unaware town · dawn 5:00"]},
-		2: {"faithful_count": 3, "need": 2, "searchers": true, "hunt_at": 90.0, "hunt_size": 2,
+		2: {"faithful_count": 3, "need": 2, "searchers": true, "hunt_at": 60.0, "hunt_size": 2,
 			"card_lines": ["Three faithful, organized searches", "Organized town · dawn 5:30"],
 			"info": {"purpose": "Three faithful hide in the town, afraid of the Temple, and its men search for them. Get two of them out through a clear gate before dawn.",
 				"cards": [
@@ -39,7 +39,7 @@ const PROFILES := {
 					{"title": "The Side Gate", "text": "One warden watches it, and a patrol crosses it. Clear it of watchers and they walk out.", "spot": "way:0"},
 					{"title": "The West Gate", "text": "Two posts and two patrols watch it. They leave only by a clear way: clear it, or lead them out through it.", "spot": "way:1"},
 					{"title": "The investigator", "text": "He leaves the Temple at once, searches doorways, then walks after the nearest of them. Stop or delay him.", "spot": "investigator"},
-					{"title": "The searchers", "text": "At 1:30 the Temple sends two searchers, each after one of the faithful. They find one behind a door.", "spot": "searcher"},
+					{"title": "The searchers", "text": "At 1:00 the Temple sends two searchers, each after one of the faithful. They find one behind a door.", "spot": "searcher"},
 					{"title": "The patrols", "text": "A patrolman who sees one of them seizes him and marches him back to the Temple.", "spot": "patrol"},
 				]}},
 	},

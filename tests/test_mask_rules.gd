@@ -150,3 +150,303 @@ static func run(t) -> void:
 	t.check(l.tested(0, &"fear") and l.tested(0, &"wonder") and not l.tested(1, &"fear"), "tested() reads which tests a group has had")
 
 	s._free_all()
+	_director_rules(t)
+
+
+# --- the director's rules (Tier 2 review, Task B1: the mask comes off, a wrong kill costs, the ward) ---
+
+const ClarityKit := preload("res://tests/clarity_kit.gd")
+const Kit := preload("res://tests/test_tier2_groundwork.gd")
+const Tier2Kit := preload("res://tests/tier2_kit.gd")
+
+
+static func _world(layout := 0, eye_plan := 0, role_plan := 0) -> Dictionary:
+	var v := NightVariety.fixed([layout, eye_plan, role_plan, 0])
+	return ClarityKit.world(MissionBook.mask(), null, func(d: MissionDirector, _r: Rules) -> void: (d as MaskDirector).variety = v)
+
+
+static func _of(d: MaskDirector, g: int, role: int) -> Person:
+	for p: Person in d.groups[g]:
+		if d.ledger._roles.get(p.get_instance_id(), -1) == role:
+			return p
+	return null
+
+
+static func _alive(v: Variant) -> bool:
+	return is_instance_valid(v) and (v as Person).is_alive()
+
+
+## `p` taken far from everyone (a quiet corner of the town, `at`), as though he walked there: no jump, no group in sight.
+static func _alone(d: MaskDirector, p: Person, at: Vector2) -> void:
+	Kit.arrive(p, at)
+	p.go_duty(at)
+	d._last_pos[p.get_instance_id()] = at
+
+
+## A quiet corner: open ground far from every group, keeper and onlooker of the night.
+static func _corner(s: Dictionary, k := 0) -> Vector2:
+	var d := s.d as MaskDirector
+	var crowd: Crowd = s.crowd
+	var best := Vector2.INF
+	var best_d := -1.0
+	for x in range(-14, 15, 2):
+		for y in range(-14, 15, 2):
+			var g := Vector2(float(x), float(y))
+			if not crowd._grid.walkable(g) or Walls.outside(g) or crowd._grid.path(g, d.lantern_door()).is_empty():
+				continue
+			var m := INF
+			for v: Variant in d.suspects + d.all_keepers() + d.all_onlookers():
+				if _alive(v):
+					m = minf(m, (v as Person).ground_pos.distance_to(g))
+			if m > best_d and (k == 0 or best == Vector2.INF or g.distance_to(best) > 8.0):
+				best_d = m
+				best = g
+	return best
+
+
+static func _director_rules(t) -> void:
+	_kill_masked(t)
+	_innocent_warns(t)
+	_leave_sooner(t)
+	_no_cost(t)
+	_lifted_innocent(t)
+	_masked_eye_stopped(t)
+	_unmasked_unseen(t)
+	_ward(t)
+	_ward_other_kind(t)
+	_may_be_innocent(t)
+	_unseen_innocent(t)
+	_sign_tests(t)
+	Person.frame_no = -1
+
+
+## R19/R25 are gone: a masked suspect dies of a strike like anyone (and an Eye too).
+static func _kill_masked(t) -> void:
+	var s := _world()
+	var d := s.d as MaskDirector
+	var g := d.group_of(d.eyes[0])
+	var timid := _of(d, g, MaskLedger.Role.TIMID)
+	(s.crowd as Crowd)._field.kill(timid, &"doom", timid.ground_pos)
+	Tier2Kit.walk(s, 0.5)
+	t.check(not _alive(timid), "a masked suspect can be killed (no shrug)")
+	t.check(not d.has_method("keeps_alive") or not d.keeps_alive(d.eyes[0]), "no suspect is kept alive (keeps_alive gone)")
+	t.check(not (MaskDirector as GDScript).get_script_constant_map().has("MASK_BANNER"), "MASK_BANNER is gone")
+	ClarityKit.done(s)
+
+
+## An innocent's death seen by an Eye's group warns both Eyes at once (once, banner AN INNOCENT); a second one bannered no more.
+static func _innocent_warns(t) -> void:
+	var s := _world()
+	var d := s.d as MaskDirector
+	var g := d.group_of(d.eyes[0])
+	var timid := _of(d, g, MaskLedger.Role.TIMID)
+	var aloof := _of(d, g, MaskLedger.Role.ALOOF)
+	Tier2Kit.cast(s, "doom", timid.ground_pos + (timid.ground_pos - d.stop_point(g)).normalized() * 0.4)
+	Tier2Kit.walk(s, 2.5)
+	var banners: Array = s.banners
+	t.check(not _alive(timid) and d.warned_eye(d.eyes[0]) and d.warned_eye(d.eyes[1]) and banners.count(MaskDirector.INNOCENT_BANNER) == 1,
+		"an innocent's death warns both Eyes once, banner AN INNOCENT (%s)" % [banners])
+	t.check(d.warded(d.eyes[0]).has(&"death") and d.warded(d.eyes[1]).has(&"death"), "both are warded against the killing kind (DEATH)")
+	(s.crowd as Crowd)._field.kill(aloof, &"doom", aloof.ground_pos)
+	Tier2Kit.walk(s, 2.5)
+	t.check((s.banners as Array).count(MaskDirector.INNOCENT_BANNER) == 1 and d.innocents_killed() == 2, "a second innocent's death warns no one anew")
+	ClarityKit.done(s)
+
+
+## Each innocent killed moves the walk-out LEAVE_STEP sooner, never sooner than the clock + LEAVE_WARN; the leave event moves with it.
+static func _leave_sooner(t) -> void:
+	var s := _world()
+	var d := s.d as MaskDirector
+	Tier2Kit.walk(s, 1.0)
+	t.check(is_equal_approx(d.leave_at(), MaskDirector.LEAVE_AT), "the walk-out at 3:00 to begin with")
+	var inn: Array[Person] = []
+	for v: Variant in d.suspects:
+		if not d.eyes.has(v):
+			inn.append(v as Person)
+	(s.crowd as Crowd)._field.kill(inn[0], &"doom", inn[0].ground_pos)
+	Tier2Kit.walk(s, 2.0)
+	t.check(is_equal_approx(d.leave_at(), MaskDirector.LEAVE_AT - MaskDirector.LEAVE_STEP) and (s.banners as Array).has(MaskDirector.SOONER_BANNER)
+		and is_equal_approx(d.timeline.seconds_to("leave"), d.leave_at() - d.timeline.elapsed()),
+		"each innocent killed moves LEAVE_AT 60 s sooner (%.1f), the timeline's leave with it" % d.leave_at())
+	(s.crowd as Crowd)._field.kill(inn[1], &"doom", inn[1].ground_pos)
+	Tier2Kit.walk(s, 2.0)
+	t.check(is_equal_approx(d.leave_at(), MaskDirector.LEAVE_AT - 2.0 * MaskDirector.LEAVE_STEP), "two: 60 s into the night (%.1f)" % d.leave_at())
+	(s.crowd as Crowd)._field.kill(inn[2], &"doom", inn[2].ground_pos)
+	Tier2Kit.walk(s, 0.5)
+	var now := d.timeline.elapsed()
+	t.check(d.leave_at() >= now + MaskDirector.LEAVE_WARN - 0.6 and d.leave_at() < 60.0, "never sooner than now + 10 (%.1f at %.1f)" % [d.leave_at(), now])
+	Tier2Kit.walk(s, MaskDirector.LEAVE_WARN + 1.0)
+	t.check(d.departed(), "and the walk-out comes then")
+	ClarityKit.done(s)
+
+
+## A wound, a burn (while he burns), sickness, illness or a hold on an innocent costs nothing.
+static func _no_cost(t) -> void:
+	var s := _world()
+	var d := s.d as MaskDirector
+	var g := 2  # a group with no Eye (EYE_PLANS[0] = [0, 1])
+	var timid := _of(d, g, MaskLedger.Role.TIMID)
+	var aloof := _of(d, g, MaskLedger.Role.ALOOF)
+	var third: Person = null
+	for p: Person in d.groups[g]:
+		if p != timid and p != aloof:
+			third = p
+	timid.health -= 0.3
+	aloof.infect(20.0)
+	third.make_ill(20.0)
+	Tier2Kit.walk(s, 1.0)
+	timid.sleep(5.0)
+	Tier2Kit.walk(s, 2.0)
+	(s.crowd as Crowd).burn(aloof, 1.0, aloof.ground_pos)
+	Tier2Kit.walk(s, 0.5)
+	var burnt := aloof.burning()
+	aloof.statuses.erase(Burning.STATUS)
+	Tier2Kit.walk(s, 2.0)
+	t.check(burnt and d.innocents_killed() == 0 and not d.warned() and is_equal_approx(d.leave_at(), MaskDirector.LEAVE_AT),
+		"a wound, a burn, sickness or a hold on an innocent costs nothing (%d, %.0f)" % [d.innocents_killed(), d.leave_at()])
+	ClarityKit.done(s)
+
+
+## An innocent lifted out of the walls counts as killed (and one past the walls by his own flight does not, R22).
+static func _lifted_innocent(t) -> void:
+	var s := _world()
+	var d := s.d as MaskDirector
+	var inn := _of(d, 2, MaskLedger.Role.TIMID)
+	_alone(d, inn, _corner(s))
+	Tier2Kit.walk(s, 0.5)
+	Tier2Kit.cast(s, "skylift", inn.ground_pos, {"to": ClarityKit.outside_point(inn.ground_pos)})
+	Tier2Kit.walk(s, SkyliftFx.T_TAKE + 1.5)
+	t.check(Walls.outside(inn.ground_pos) and d.innocents_killed() == 1 and d.leave_at() < MaskDirector.LEAVE_AT,
+		"an innocent lifted out of the walls counts as killed (%d)" % d.innocents_killed())
+	ClarityKit.done(s)
+
+
+## A masked Eye stopped warns the other at once, seen or not; the other is warded against the stopping kind.
+static func _masked_eye_stopped(t) -> void:
+	var s := _world()
+	var d := s.d as MaskDirector
+	var a := d.eyes[0]
+	var b := d.eyes[1]
+	_alone(d, a, _corner(s))
+	Tier2Kit.walk(s, 0.5)
+	(s.crowd as Crowd)._field.kill(a, &"doom", a.ground_pos)
+	Tier2Kit.walk(s, 0.5)
+	t.check(d.stopped(a) and d.warned_eye(b) and (s.banners as Array).has(MaskDirector.UNMASKED_BANNER) and d.warded(b).has(&"death"),
+		"a masked Eye stopped warns the other, seen or not, warded against that kind (%s)" % [d.warded(b)])
+	ClarityKit.done(s)
+
+
+## An unmasked Eye stopped where no group of the other Eye sees it warns no one.
+static func _unmasked_unseen(t) -> void:
+	var s := _world()
+	var d := s.d as MaskDirector
+	var a := d.eyes[0]
+	var g := d.group_of(a)
+	var seen: Array[Person] = []
+	for p: Person in d.groups[g]:
+		seen.append(p)
+	d.ledger.test(g, &"fear", &"sky", seen)
+	d.ledger.test(g, &"wonder", &"death", seen)
+	_alone(d, a, _corner(s))
+	Tier2Kit.walk(s, 0.5)
+	(s.crowd as Crowd)._field.kill(a, &"doom", a.ground_pos)
+	Tier2Kit.walk(s, 2.5)
+	t.check(d.stopped(a) and not d.warned() and not (s.banners as Array).has(MaskDirector.UNMASKED_BANNER), "an unmasked Eye stopped unseen warns no one")
+	ClarityKit.done(s)
+
+
+## A warned Eye's ward: an act of a warded kind does nothing to him -- a death spared (wide, single, and one no cast claims), a hold
+## shaken off, a lift undone.
+static func _ward(t) -> void:
+	var s := _world()
+	var d := s.d as MaskDirector
+	var a := d.eyes[0]
+	var b := d.eyes[1]
+	_alone(d, a, _corner(s))
+	Tier2Kit.walk(s, 0.5)
+	(s.crowd as Crowd)._field.kill(a, &"doom", a.ground_pos)
+	Tier2Kit.walk(s, 26.0)
+	t.check(d.warned_eye(b) and d.warded(b) == ([&"death"] as Array[StringName]), "the other runs, warded against DEATH (%s)" % [d.warded(b)])
+	Tier2Kit.cast(s, "doom", b.ground_pos)
+	Tier2Kit.walk(s, 1.5)
+	t.check(_alive(b) and not d.stopped(b) and (s.banners as Array).has(MaskDirector.WARD_BANNER), "a Doom on him and his escort: death spared (the ward)")
+	(s.crowd as Crowd)._field.kill(b, &"doom", b.ground_pos)
+	t.check(_alive(b), "and a death of that kind no cast claims too")
+	d._add_ward(b, [&"fire", &"trance", &"vanishing"] as Array[StringName])
+	(s.crowd as Crowd)._field.kill(b, &"fire", b.ground_pos)
+	t.check(_alive(b), "a warded FIRE: a fire death no cast claims is spared")
+	for w in d.escort_of(b):
+		Kit.arrive(w, w.ground_pos + Vector2(6.0, 0.0))  # the escort away: no R4a shield, only the ward
+	b.sleep(30.0)
+	Tier2Kit.walk(s, 0.6)
+	t.check(not b.is_asleep(), "a warded TRANCE: a hold shaken off without his escort")
+	var at := b.ground_pos
+	Tier2Kit.cast(s, "skylift", b.ground_pos, {"to": ClarityKit.outside_point(b.ground_pos)})
+	Tier2Kit.walk(s, SkyliftFx.T_TAKE + 1.0)
+	t.check(not Walls.outside(b.ground_pos) and b.ground_pos.distance_to(at) < 3.0 and not d.stopped(b), "a warded VANISHING: a lift undone")
+	var label := ""
+	for m in d.tags():
+		if m.who == b:
+			label = m.label
+	t.check(label.contains("WARDED") and label.contains("DEATH"), "the ward shows on the runner's tag (%s)" % label)
+	ClarityKit.done(s)
+
+
+## A warded runner still falls to another kind, through his escort (a strike that takes his wardens too).
+static func _ward_other_kind(t) -> void:
+	var s := _world()
+	var d := s.d as MaskDirector
+	var a := d.eyes[0]
+	var b := d.eyes[1]
+	_alone(d, a, _corner(s))
+	Tier2Kit.walk(s, 0.5)
+	(s.crowd as Crowd)._field.kill(a, &"doom", a.ground_pos)
+	Tier2Kit.walk(s, 26.0)
+	var near := true
+	for w in d.escort_of(b):
+		near = near and w.ground_pos.distance_to(b.ground_pos) <= 0.55
+	Tier2Kit.cast(s, "smite", b.ground_pos)
+	Tier2Kit.walk(s, 2.0)
+	t.check(near and d.stopped(b) and d.stars_stopped() == 2, "a warded runner falls to another kind through his escort (a Smite on all three)")
+	ClarityKit.done(s)
+
+
+## The pre-cast words: a kill or a lift whose reach holds a masked suspect says HE MAY BE INNOCENT, for an Eye and an innocent alike.
+static func _may_be_innocent(t) -> void:
+	var s := _world()
+	var d := s.d as MaskDirector
+	var eye := d.eyes[0]
+	var timid := _of(d, d.group_of(eye), MaskLedger.Role.TIMID)
+	var a := d.why_not("doom", eye.ground_pos)
+	var b := d.why_not("doom", timid.ground_pos)
+	var c := d.why_not("skylift", timid.ground_pos)
+	var e := d.why_not("deathmark", eye.ground_pos)
+	t.check(a == MaskDirector.MAY_BE_INNOCENT and a == b and c == a and e == a, "why_not HE MAY BE INNOCENT is the same for an Eye and an innocent (%s|%s|%s|%s)" % [a, b, c, e])
+	ClarityKit.done(s)
+
+
+## WARN_NEEDS_SIGHT (R-T1): an innocent's death no Eye's group sees costs the minute only.
+static func _unseen_innocent(t) -> void:
+	t.check(MaskDirector.WARN_NEEDS_SIGHT, "WARN_NEEDS_SIGHT is on (R-T1)")
+	var s := _world()
+	var d := s.d as MaskDirector
+	var inn := _of(d, 2, MaskLedger.Role.TIMID)
+	_alone(d, inn, _corner(s))
+	Tier2Kit.walk(s, 0.5)
+	(s.crowd as Crowd)._field.kill(inn, &"doom", inn.ground_pos)
+	Tier2Kit.walk(s, 2.5)
+	t.check(not d.warned() and d.innocents_killed() == 1 and is_equal_approx(d.leave_at(), MaskDirector.LEAVE_AT - MaskDirector.LEAVE_STEP)
+		and not (s.banners as Array).has(MaskDirector.INNOCENT_BANNER), "WARN_NEEDS_SIGHT=true: an unseen innocent's death costs only the minute")
+	ClarityKit.done(s)
+
+
+## SignTests.test_of is MaskDirector's old classifier: the director delegates (R20, R21 included).
+static func _sign_tests(t) -> void:
+	t.check(SignTests.test_of({"kind": &"vanishing", "key": "skylift", "victims": []}, null) == &"wonder"
+		and SignTests.test_of({"kind": &"wall", "key": "noleave", "victims": []}, null) == &"fear"
+		and SignTests.test_of({"kind": &"death", "key": "breath", "victims": []}, null) == &""
+		and SignTests.test_of({"kind": &"sky", "key": "smite", "victims": []}, null) == &"fear"
+		and SignTests.test_of({"kind": &"fire", "key": "ember", "victims": []}, null) == &"wonder"
+		and SignTests.test_of({"kind": &"", "key": "", "victims": []}, null) == &"", "SignTests.test_of: wonders, fears, Breath's air none (R20, R21)")
+	var d := MaskDirector.new()
+	t.check(d.test_of({"kind": &"wall", "key": "noleave", "victims": []}) == &"fear", "MaskDirector.test_of delegates")

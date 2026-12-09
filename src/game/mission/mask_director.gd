@@ -11,20 +11,23 @@ extends MissionDirector
 ##   loud power, of madness, of the underworld or of plague (B1: Blight is Veil's only fear test) is a FEAR test. Each group is tested once per
 ##   sign kind (MaskLedger). A test the ledger takes moves each suspect who saw it: `home` runs from the sign, `temple` runs toward the Temple
 ##   for FEAR_RUN s and stops, `stare` steps up to the sign and watches, `pass` looks once and walks away. They all come back to their stand.
-## - Harm (S18): a suspect who is not an Eye dies, is wounded, burns, is made ill or is lifted out of his place. That warns both Eyes (the
-##   banner INNOCENT_BANNER). A lure, a sleep, a whisper, a fright or a test's reaction is not harm. A stranger's harm warns no one. An Eye
+## - A wrong kill (Tier 2 review, the user's decisions 2026-12-07, spec 2.3): an innocent killed -- a suspect who is not an Eye dies, is taken
+##   out of the walls or led out of a gate -- brings the walk-out LEAVE_STEP sooner (never sooner than LEAVE_WARN from now; SOONER_BANNER), and,
+##   when a group with an Eye in it saw it (WARN_NEEDS_SIGHT, ruling R-T1), warns both Eyes (INNOCENT_BANNER). A wound, a burn, sickness or a
+##   hold is no cost. A stranger's death warns no one.
+## - An Eye stopped while the ledger has not unmasked him warns the other at once, seen or not (UNMASKED_BANNER, spec 2.4); an unmasked Eye
 ##   stopped in sight of the other Eye's group warns the other (SEEN_BANNER); unseen, nobody.
+## - The ward (spec 2.5): a warned Eye is warded against the sign kind of every act that warned him (the innocent's killing kind, the kind that
+##   stopped the other): an act of a warded kind does nothing to him -- a death is spared (one no cast claims too), a hold shaken off, a lift
+##   set back where he stood (WARD_BANNER). Another kind takes him, through his escort (R4a).
 ## - A warned Eye runs at once (R4): by a route of at least MIN_RUN seconds through one of the places (the two routes at least APART apart,
 ##   the runners kept at least APART apart as they run), with two wardens at his heels closing to CLOSE. The escort shields him (R4a): a
 ##   single-target kill, or a hold of his alone (sleep, lure, whisper, confusion), fails while a warden is within SHIELD_R of him and not
 ##   held or down too; a strike that takes his wardens as well (a wide sleep, a Doom or a Smite on all of them, a lift) goes through.
 ## - At LEAVE_AT every suspect walks for the Temple (R4b), the innocents too, so leaving tells nothing; each arrives about WALK_SECONDS
 ##   later, an innocent going inside. An Eye who reaches the door files the report (the loss) unless a No Leaving seals it: then he waits.
-## - The mask (R19, the user 2026-12-04): a suspect the ledger has not unmasked, and who is not running, shrugs off whatever the god does to him,
-##   as if a warden stood beside him -- every suspect alike, so it tells nothing. A death is spared (_shield), a WIDE one and one no cast
-##   claims (fire, plague, a hound) too: the decision on area deaths, so that a wide strike over a group never stops its Eye by a guess and
-##   guessing never pays. A hold is shaken off, a lift sets him back where he stood, a burning is put out (_shrug); Blight and Slumber pass him
-##   over (keeps_alive). So harm (S18) can only come to an innocent by a death no shield could spare. Only an unmasked Eye can be killed or held.
+## - The mask comes off (Tier 2 review: R19 and R25 removed): a suspect can be killed, lifted, held, burned and made ill like anyone. A cast
+##   whose kill or lift would reach a masked suspect says MAY_BE_INNOCENT -- the same words for every suspect.
 ## - The tests also count No Leaving: being walled in is a FEAR test of its own kind (WALL, R21), and a Skylift is a WONDER (VANISHING, R20), seen
 ##   best on each group's far bystander, who stands out of a lift's reach of its members and in their sight. Breath's air is no test of its own:
 ##   its body is (R21; the body comes CHOKE s after the air lands, past the log's settling, so the air would use the DEATH kind up first).
@@ -108,7 +111,19 @@ const BACK := 0.6
 const WALL_ROOM := 1.0
 const TURN_STEP := 0.5236
 
+## Tier 2 review (spec 2.3-2.5): the walk-out comes LEAVE_STEP sooner for each innocent killed, never sooner than LEAVE_WARN from now; only an
+## innocent's death seen by a group with an Eye in it warns the Eyes (ruling R-T1, the user's answer to open question 1).
+const LEAVE_STEP := 60.0
+const LEAVE_WARN := 10.0
+const WARN_NEEDS_SIGHT := true
+
 const INNOCENT_BANNER := "AN INNOCENT - THE EYES ARE RUNNING"
+const SOONER_BANNER := "AN INNOCENT FALLS - THE WALK-OUT COMES SOONER"
+const UNMASKED_BANNER := "AN EYE FALLS UNMASKED - THE OTHER RUNS"
+## The pre-cast words for a kill or a lift that would reach a masked suspect (spec 2.3): the same for an Eye and an innocent.
+const MAY_BE_INNOCENT := "HE MAY BE INNOCENT - THE EYES WOULD RUN"
+## A runner's ward turned the act away, or would (spec 2.5).
+const WARD_BANNER := "THEY KNOW THAT SIGN - USE ANOTHER"
 const SEEN_BANNER := "SEEN - THE OTHER EYE RUNS"
 const LEAVE_BANNER := "THEY WALK FOR THE TEMPLE - STOP THE EYES"
 const REPORT_BANNER := "AN EYE REACHES THE TEMPLE"
@@ -116,13 +131,11 @@ const REPORT_BANNER := "AN EYE REACHES THE TEMPLE"
 const HELD_BANNER := "THEY HAVE SEEN THAT - TRY ANOTHER SIGN"
 const FEW_BANNER := "NOT ALL OF THEM SAW IT"
 const SHIELD_BANNER := "HIS ESCORT TURNS IT AWAY - TAKE THEM TOO"
-## R19: a strike aimed at a masked suspect alone (he shrugs it off).
-const MASK_BANNER := "HE SHRUGS IT OFF - UNMASK HIM FIRST"
 
 ## Strikes that take one man: a mark takes the one it is laid on and nobody standing by him.
 const SINGLE := ["deathmark"]
-## Signs whose air is no test, only the body they leave (R21: Breath's choking kills CHOKE s after it lands).
-const BODY_ONLY := ["breath"]
+## Signs whose air is no test, only the body they leave (SignTests.BODY_ONLY).
+const BODY_ONLY := SignTests.BODY_ONLY
 
 ## The tag colours: an unmasked or running Eye red, a suspect gold, a cleared one grey.
 const MARK_EYE := LegendPanel.DANGER
@@ -173,7 +186,20 @@ var _run := {}
 ## The Eyes already stopped (latched), and those stopped a moment ago whose cause the log may not have heard yet: {"eye", "until"}.
 var _stopped := {}
 var _pending: Array[Dictionary] = []
-var _harm_seen := false
+## Tier 2 review (spec 2.3-2.5). The innocents killed (instance id -> true, counted once) and those whose sight is still being asked of the log:
+## {"p", "id", "signs", "at", "until"}.
+var _innocents := {}
+var _asking: Array[Dictionary] = []
+## Each warned Eye's ward, by instance id: the sign kinds (StringName) of the acts that warned him.
+var _wards := {}
+## The sign kinds of the act that brought a suspect down (his death, a lift, a lead), by instance id; the suspects a lift set down past the walls
+## (latched); the hold each was last under; the Eyes the ledger has unmasked (latched: a dead one is pruned from his group, and the ledger then
+## no longer knows him).
+var _fell_by := {}
+var _lifted := {}
+var _last_hold := {}
+var _unmasked := {}
+var _ward_said_at := -100.0
 var _departed := false
 var _filed := false
 var _paces := {}
@@ -274,6 +300,25 @@ func stands_of(g: int) -> Array[Vector2]:
 	return out
 
 
+## Where group `g` stands now: the centre of its stop.
+func stop_point(g: int) -> Vector2:
+	return places[g]
+
+
+## Every stall keeper and every far onlooker of the night (strangers held at the stops).
+func all_keepers() -> Array:
+	return bystanders.duplicate()
+
+
+func all_onlookers() -> Array:
+	return far_bystanders.duplicate()
+
+
+## A suspect stays with his group when he is ill (Blight makes him ill, as a quarry, and does not send him home: spec 2.2).
+func quarry(p: Person) -> bool:
+	return is_instance_valid(p) and _person.has(p.get_instance_id())
+
+
 ## Where group `g`'s bystander stands: in the middle of its ring.
 func bystander_at(g: int) -> Vector2:
 	return _walkable(places[g])
@@ -311,13 +356,14 @@ func _on_event(e: Dictionary) -> void:
 ## One step: the log's clock, the signs offered to the ledger, harm and stops judged, the people looked at every TICK, the clock.
 func step(delta: float) -> void:
 	_clock += delta
-	_shrug()
+	_watch_lifts()
+	_latch_unmasked()
 	witness_log.step(delta)
 	var q := _queue
 	_queue = []
 	for e in q:
 		_offer(e)
-	_poll_harm()
+	_poll_innocents()
 	_poll_stopped()
 	_tick_in -= delta
 	if _tick_in <= 0.0:
@@ -332,37 +378,9 @@ func step(delta: float) -> void:
 
 # --- the signs ---
 
-## Which test a sign is (S19), "" for none: a body, a fire, a wonder, a lift (R20) or fallen goods is a wonder; else a loud power, madness, the
-## underworld, plague (B1) or a wall (No Leaving, R21) is a fear -- but Breath's air alone is none (BODY_ONLY, R21: its body is the test). Reads
-## the event and the Rules' casts only.
+## Which test a sign is (S19, R20, R21): SignTests.test_of (Tier 2 review: shared with The Usurper's councillors). Reads only.
 func test_of(e: Dictionary) -> StringName:
-	var kind: StringName = e.get("kind", &"")
-	if kind == &"":
-		return &""
-	var body := false
-	for v: Variant in e.get("victims", []):
-		body = body or is_instance_valid(v)
-	if body or kind == &"fire" or kind == &"wonder" or kind == &"vanishing" or _goods(e):
-		return &"wonder"
-	var key := String(e.get("key", ""))
-	if BODY_ONLY.has(key):
-		return &""
-	if kind in [&"madness", &"underworld", &"plague", &"wall"] or (key != "" and not PowerBook.is_quiet(key)):
-		return &"fear"
-	return &""
-
-
-## A Windfall in goods mode (its crates fall): read from the newest Windfall cast's effect.
-func _goods(e: Dictionary) -> bool:
-	if String(e.get("key", "")) != "windfall" or rules == null:
-		return false
-	for i in range(rules._casts.size() - 1, -1, -1):
-		var c: Dictionary = rules._casts[i]
-		if String(c.get("key", "")) != "windfall":
-			continue
-		var fx: Variant = c.get("fx")
-		return is_instance_valid(fx) and "cargo" in (fx as Object) and String((fx as Object).get("cargo")) == "goods"
-	return false
+	return SignTests.test_of(e, rules)
 
 
 ## A sign: tested once per group by the ledger; what it takes moves the suspects who saw it.
@@ -384,11 +402,13 @@ func _offer(e: Dictionary) -> void:
 		for id: int in r.reactions:
 			var p: Variant = _person.get(id)
 			if _alive(p):
-				_react(p as Person, r.reactions[id], e.at)
+				_react(p as Person, r.reactions[id], e.at, e.kind)
+	_latch_unmasked()
 
 
-## A suspect's reaction to a test as a move (a run is a duty at his own pace; a stroll at STROLL of it).
-func _react(p: Person, r: StringName, at: Vector2) -> void:
+## A suspect's reaction to a test as a move (a run is a duty at his own pace; a stroll at STROLL of it). A stare at a lift (VANISHING) watches
+## the sky where he stands: stepping up to it would walk him into the lift's circle before it takes (the mask is off, Tier 2 review).
+func _react(p: Person, r: StringName, at: Vector2, kind := &"") -> void:
 	var id := p.get_instance_id()
 	_last[id] = r
 	if _run.has(id) or _departed or p.inside:
@@ -410,7 +430,7 @@ func _react(p: Person, r: StringName, at: Vector2) -> void:
 			all_s = FEAR_ALL
 		&"stare":
 			pace *= STROLL
-			if p.ground_pos.distance_to(at) > STARE_NEAR:
+			if p.ground_pos.distance_to(at) > STARE_NEAR and kind != &"vanishing":
 				to = at + away * STARE_NEAR
 			run_s = STARE_RUN
 			all_s = STARE_ALL
@@ -471,44 +491,250 @@ func _prune(g: int) -> void:
 
 # --- harm and stops ---
 
-## A suspect who is not an Eye comes to harm (S18): dead, wounded, burning, ill or lifted out of his place. Warns both Eyes once.
-func _poll_harm() -> void:
-	if _harm_seen:
-		return
+## Every look: each suspect not an Eye newly killed (_killed()) is counted once: the walk-out comes sooner (_sooner()), and the log is asked who
+## saw it; when a group with an Eye in it did (WARN_NEEDS_SIGHT, R-T1), both Eyes are warned and warded against the killing kind.
+func _poll_innocents() -> void:
 	for id: int in _person:  # by id: a killed Eye whose body is freed is still an Eye (eyes.has(freed) is an error and false)
-		if _eye_ids.has(id):
+		if _eye_ids.has(id) or _innocents.has(id):
 			continue
-		if _harmed(_person[id]):
-			_harm_seen = true
-			_warn_all(INNOCENT_BANNER)
-			return
+		var v: Variant = _person[id]
+		if not _killed(v, id):
+			continue
+		_innocents[id] = true
+		_sooner()
+		var at: Vector2 = _last_pos.get(id, Vector2.INF)
+		_asking.append({"p": v, "id": id, "signs": _stop_signs(id), "at": at, "until": _clock + CAUSE_WAIT})
+	if _asking.is_empty():
+		return
+	var keep: Array[Dictionary] = []
+	for a: Dictionary in _asking:
+		var e := _harm_event(a)
+		if e.is_empty() and WARN_NEEDS_SIGHT and _clock < float(a.until):
+			keep.append(a)
+			continue
+		var signs: Array[StringName] = []
+		signs.assign(a.signs)
+		var k: StringName = e.get("kind", &"")
+		if k != &"" and not signs.has(k):
+			signs.append(k)
+		if not WARN_NEEDS_SIGHT or _seen_by_eye_group(e):
+			_warn_all(INNOCENT_BANNER, signs)
+	_asking = keep
 
 
-## Harm (S18) to `v`: dead, wounded, burning, ill or lifted out of his place -- but a masked suspect (every innocent: none is ever unmasked) shrugs all
-## of it off but a death no shield could spare (R19), and fleeing past the walls is no harm (R22).
-func _harmed(v: Variant) -> bool:
+## `v`, a suspect who is not an Eye, is killed (spec 2.3): dead (a collapse too), sent off the map, set down past the walls by a lift, or led
+## past them by the god's hand. Fleeing past the walls by himself is not (R22: he is walked back). A wound, a burn, sickness or a hold is not.
+func _killed(v: Variant, id: int) -> bool:
 	if not _alive(v):
 		return true
 	var p := v as Person
-	if p.inside or masked(p):
+	if p.inside:
 		return false
-	var id := p.get_instance_id()
-	if p.health < float(_hp0.get(id, 1.0)) - 0.001 or p.burning() or p.home_sick or p.sick_left > 0.0 or p.ill_left() > 0.0:
+	if is_leaving(p) or _lifted.has(id):
 		return true
-	return p.ground_pos.distance_to(_last_pos.get(id, p.ground_pos)) > JUMP
+	if Walls.outside(p.ground_pos) and p.held_by_god():
+		_fell_by[id] = [_hold_kind(p)] as Array[StringName]
+		return true
+	return false
 
 
-## `v`, an Eye, is out of the night: dead, freed, taken out of the walls or sent off the map. A masked one past the walls fled there (R22): he is
-## walked back, not stopped.
+## The event that killed, lifted or led the innocent of `a` ({"p", "id", "at"}): the newest of the log's last CAUSE_WINDOW seconds holding him
+## as a victim or a subject; for a collapse, the building's; for a lift, the newest lift (VANISHING) laid over where he stood; else {}.
+func _harm_event(a: Dictionary) -> Dictionary:
+	if witness_log == null:
+		return {}
+	var v: Variant = a.p
+	var s := collapsed_in(v)
+	if s != null:
+		return witness_log.structure_cause(s)
+	var evs := witness_log.events()
+	for i in range(evs.size() - 1, -1, -1):
+		var e: Dictionary = evs[i]
+		if witness_log._time - float(e.time) > WitnessLog.CAUSE_WINDOW:
+			break
+		for role: String in ["victims", "subjects"]:
+			for w: Variant in e.get(role, []):
+				if is_same(w, v):
+					return e
+		if _lifted.has(int(a.id)) and e.kind == &"vanishing" and a.at != Vector2.INF \
+				and (e.at as Vector2).distance_to(a.at) <= SkyliftFx.RADIUS + ROAM:
+			return e
+	return {}
+
+
+## Whether `e` was seen by a group with an Eye still in the night (any of its living members, the Eye too). {} is seen by nobody.
+func _seen_by_eye_group(e: Dictionary) -> bool:
+	if e.is_empty():
+		return false
+	for v: Variant in eyes:
+		if not is_instance_valid(v) or _stopped.has((v as Object).get_instance_id()) or stopped(v as Person):
+			continue
+		var g := int(_group.get((v as Object).get_instance_id(), -1))
+		if g < 0:
+			continue
+		for w: Variant in e.get("witnesses", []):
+			if _alive(w) and (groups[g] as Array).has(w):
+				return true
+	return false
+
+
+## Cost 2 (spec 2.3, the user's): the walk-out (the timeline's "leave") comes LEAVE_STEP sooner, never sooner than LEAVE_WARN from now. Nothing
+## once the walk has begun.
+func _sooner() -> void:
+	if _departed or timeline == null:
+		return
+	var scale := timeline.stretch_factor()
+	for e in timeline._events:
+		if String(e.id) != "leave" or bool(e.done):
+			continue
+		var to := maxf(float(e.at) - LEAVE_STEP / scale, timeline.elapsed() + LEAVE_WARN / scale)
+		if to < float(e.at):
+			e.at = to
+			e.shown = minf(float(e.shown), to)
+			rules.banner.emit(SOONER_BANNER)
+		return
+
+
+## When the walk-out comes (mission seconds into the night), as things stand. A read.
+func leave_at() -> float:
+	if timeline != null:
+		for e in timeline._events:
+			if String(e.id) == "leave":
+				return float(e.at) * timeline.stretch_factor()
+	return LEAVE_AT
+
+
+## How many innocents have been killed. A read.
+func innocents_killed() -> int:
+	return _innocents.size()
+
+
+## The sign kinds `eye` is warded against (empty for an Eye not warned). A read.
+func warded(eye: Person) -> Array[StringName]:
+	var out: Array[StringName] = []
+	if is_instance_valid(eye):
+		out.assign(_wards.get(eye.get_instance_id(), []))
+	return out
+
+
+## `eye` is warded against `signs` too (each kind once).
+func _add_ward(eye: Person, signs: Array[StringName]) -> void:
+	var id := eye.get_instance_id()
+	var have: Array = _wards.get_or_add(id, [] as Array[StringName])
+	for k in signs:
+		if k != &"" and not have.has(k):
+			have.append(k)
+
+
+func _warded_any(id: int, signs: Array[StringName]) -> bool:
+	var have: Array = _wards.get(id, [])
+	for k in signs:
+		if have.has(k):
+			return true
+	return false
+
+
+## The ward turned something away: the banner, at most once a second.
+func _ward_said() -> void:
+	if _clock - _ward_said_at >= 1.0:
+		_ward_said_at = _clock
+		rules.banner.emit(WARD_BANNER)
+
+
+## The sign kinds of the act that brought suspect `id` down: what killed him (_shield() read it), the lift that set him past the walls
+## (VANISHING), or the hold he was under when he was led out (_hold_kind()).
+func _stop_signs(id: int) -> Array[StringName]:
+	var out: Array[StringName] = []
+	if _fell_by.has(id):
+		out.assign(_fell_by[id])
+	elif _lifted.has(id):
+		out.append(&"vanishing")
+	elif _last_hold.has(id):
+		out.append(_last_hold[id])
+	return out
+
+
+## The sign kinds of a death of `kind` on `p`: the kind of the cast that struck him (_striking_cast), else of the newest cast the Rules credit
+## with that death; a death no cast claims, every kind whose powers kill so -- and, then, the hold he died under (a whispered man walked onto a
+## blade).
+func _death_signs(p: Person, kind: StringName) -> Array[StringName]:
+	var out: Array[StringName] = []
+	var c := _striking_cast(p, kind)
+	var key := String(c.get("key", "")) if not c.is_empty() else (rules.credited_key(kind) if rules != null else "")
+	if key != "":
+		var k := SignKinds.of(key)
+		if k != &"":
+			out.append(k)
+		return out
+	for pk: String in Rules.POWER_KINDS:
+		if (Rules.POWER_KINDS[pk] as Array).has(kind):
+			var k := SignKinds.of(pk)
+			if k != &"" and not out.has(k):
+				out.append(k)
+	var h := _hold_kind(p)
+	if h != &"" and not out.has(h):
+		out.append(h)
+	return out
+
+
+## The sign kind of what the god holds `p` by now: asleep, whispered or confused (TRANCE; a madness's confusion MADNESS), lured (WONDER); &"".
+static func _hold_kind(p: Person) -> StringName:
+	if p.is_asleep():
+		return &"trance"
+	match p.mind:
+		Person.Mind.WHISPERED:
+			return &"trance"
+		Person.Mind.CONFUSED:
+			return &"madness" if p.statuses.has(MadnessManager.STATUS) else &"trance"
+	if p.lured():
+		return &"wonder"
+	return &""
+
+
+## At the start of each step, before the people's last places are written: the hold each suspect is under; a jump past JUMP since the last step
+## is a lift -- a warned Eye warded against VANISHING is set back where he stood, anyone else set down past the walls is latched as lifted out.
+func _watch_lifts() -> void:
+	for id: int in _person:
+		var v: Variant = _person[id]
+		if not _alive(v) or (v as Person).inside:
+			continue
+		var p := v as Person
+		var h := _hold_kind(p)
+		if h != &"":
+			_last_hold[id] = h
+		var last: Vector2 = _last_pos.get(id, p.ground_pos)
+		if p.ground_pos.distance_to(last) <= JUMP:
+			continue
+		if _eye_ids.has(id) and _warded_any(id, [&"vanishing"] as Array[StringName]):
+			_set_down(p, last)
+			_ward_said()
+		elif Walls.outside(p.ground_pos):
+			_lifted[id] = true
+			_fell_by[id] = [&"vanishing"] as Array[StringName]
+
+
+## The Eyes the ledger has unmasked, latched while they live.
+func _latch_unmasked() -> void:
+	if ledger == null:
+		return
+	for v: Variant in eyes:
+		if _alive(v) and ledger.unmasked(v as Person):
+			_unmasked[(v as Object).get_instance_id()] = true
+
+
+## `v`, an Eye, is out of the night: dead, freed, sent off the map, lifted past the walls, or (unmasked or running) past them at all. A masked
+## one past the walls by his own flight fled there (R22): he is walked back, not stopped.
 func _is_stopped(v: Variant) -> bool:
 	if not _alive(v):
 		return true
 	var p := v as Person
-	return is_leaving(p) or (not p.inside and not masked(p) and Walls.outside(p.ground_pos))
+	if is_leaving(p) or _lifted.has(p.get_instance_id()):
+		return true
+	return not p.inside and Walls.outside(p.ground_pos) and (not masked(p) or p.held_by_god())
 
 
-## R19: whether `p` is a suspect who still wears his mask -- alive, not unmasked by the ledger and not running (a running Eye has his escort, R4a).
-## Every innocent is (none is ever unmasked). A read.
+## Whether `p` is a suspect who still wears his mask -- alive, not unmasked by the ledger and not running (a running Eye is known). Every
+## innocent is (none is ever unmasked). A read: the why-not's MAY_BE_INNOCENT asks it.
 func masked(p: Person) -> bool:
 	if not _alive(p) or not _person.has(p.get_instance_id()):
 		return false
@@ -516,57 +742,50 @@ func masked(p: Person) -> bool:
 	return not _run.has(id) and not _stopped.has(id) and (ledger == null or ledger.masked(p))
 
 
-## Blight and Slumber pass a masked suspect over (Crowd.spared()), as his mask would turn them away.
-func keeps_alive(p: Person) -> bool:
-	return masked(p)
-
-
-## R19, at the start of every step: each masked suspect shrugs off what the god has done to him since the last -- a hold is shaken off, a lift
-## (a jump past JUMP) sets him back where he stood, a burning is put out, a wound closes, and a fright the god laid on him (a burning's run) ends.
-## His death is spared in _shield(). Every suspect alike, so it tells nothing.
-func _shrug() -> void:
-	for id: int in _person:
-		var v: Variant = _person[id]
-		if not _alive(v) or (v as Person).inside or not masked(v as Person):
-			continue
-		var p := v as Person
-		_shake_off(p)
-		var last: Vector2 = _last_pos.get(id, p.ground_pos)
-		if p.ground_pos.distance_to(last) > JUMP:
-			_set_down(p, last)
-		if p.burning():
-			p.statuses.erase(Burning.STATUS)
-		p.statuses.erase(&"frail")
-		if p.health < float(_hp0.get(id, p.health)):
-			p.health = float(_hp0.get(id, p.health))
-		if p.mind == Person.Mind.PANIC or p.mind == Person.Mind.FLEE:
-			p.go_duty(p.ground_pos)  # the next look walks him back to his place
-			p.fearless_left = maxf(p.fearless_left, HarvestDirector.HOLD_POST)
-
-
-## An Eye newly stopped: his escort let go, the cause asked (the log hears a loud sign half a second late); one stopped in sight of the other
-## Eye's group warns the other.
+## An Eye newly stopped: his escort let go. One the ledger had not unmasked warns the other at once, seen or not (spec 2.4), warded against
+## the kind that stopped him; an unmasked one only when the other Eye's group saw it (the cause asked: the log hears a loud sign half a second
+## late).
 func _poll_stopped() -> void:
 	for v: Variant in eyes:
 		var id := (v as Object).get_instance_id() if is_instance_valid(v) else 0
 		if id != 0 and not _stopped.has(id) and _is_stopped(v):
+			if is_instance_valid(v) and ledger != null and ledger.unmasked(v as Person):
+				_unmasked[id] = true
 			_stopped[id] = true
 			_release(v)
 			if is_instance_valid(v) and (v as Person).is_alive() and not is_leaving(v):
 				send_off(v)
-			_pending.append({"eye": v, "until": _clock + CAUSE_WAIT})
+			if _unmasked.has(id):
+				_pending.append({"eye": v, "id": id, "until": _clock + CAUSE_WAIT})
+			else:
+				_warn_others(v, _stop_signs(id), UNMASKED_BANNER)
 	var keep: Array[Dictionary] = []
 	for p: Dictionary in _pending:
 		var eye: Variant = p.eye
 		var e: Dictionary = witness_log.cause_of(eye as Person) if is_instance_valid(eye) else {}
 		if not e.is_empty():
-			_warn_if_seen(eye as Person, e)
+			var signs := _stop_signs(int(p.id))
+			var k: StringName = e.get("kind", &"")
+			if k != &"" and not signs.has(k):
+				signs.append(k)
+			_warn_if_seen(eye as Person, e, signs)
 		elif _clock < float(p.until):
 			keep.append(p)
 	_pending = keep
 
 
-func _warn_if_seen(eye: Person, e: Dictionary) -> void:
+## Every Eye but `eye` still in the night is warned and warded against `signs`; `banner` once when one of them starts to run.
+func _warn_others(eye: Variant, signs: Array[StringName], banner: String) -> void:
+	var fresh := false
+	for v: Variant in eyes:
+		if is_same(v, eye) or not is_instance_valid(v) or _stopped.has((v as Object).get_instance_id()) or stopped(v as Person):
+			continue
+		fresh = _warn_eye(v as Person, signs) or fresh
+	if fresh:
+		rules.banner.emit(banner)
+
+
+func _warn_if_seen(eye: Person, e: Dictionary, signs: Array[StringName]) -> void:
 	for v: Variant in eyes:
 		if v == eye or not is_instance_valid(v) or _stopped.has((v as Object).get_instance_id()):
 			continue
@@ -575,7 +794,7 @@ func _warn_if_seen(eye: Person, e: Dictionary) -> void:
 			continue
 		for w: Variant in e.get("witnesses", []):
 			if _alive(w) and (groups[g] as Array).has(w):
-				if _warn_eye(v as Person):
+				if _warn_eye(v as Person, signs):
 					rules.banner.emit(SEEN_BANNER)
 				break
 
@@ -585,12 +804,15 @@ func stopped(eye: Person) -> bool:
 	return not is_instance_valid(eye) or _stopped.has(eye.get_instance_id()) or _is_stopped(eye)
 
 
-## Both Eyes not yet running run now (their two routes planned together); the banner once when someone did.
-func _warn_all(banner: String) -> void:
+## Both Eyes not yet running run now (their two routes planned together), every Eye still in the night warded against `signs`; the banner once
+## when someone began to run.
+func _warn_all(banner: String, signs: Array[StringName] = []) -> void:
 	var fresh: Array[Person] = []
 	for v: Variant in eyes:
-		if is_instance_valid(v) and not stopped(v as Person) and not _run.has((v as Object).get_instance_id()):
-			fresh.append(v as Person)
+		if is_instance_valid(v) and not stopped(v as Person):
+			_add_ward(v as Person, signs)
+			if not _run.has((v as Object).get_instance_id()):
+				fresh.append(v as Person)
 	if fresh.is_empty():
 		return
 	if fresh.size() == 2:
@@ -604,10 +826,13 @@ func _warn_all(banner: String) -> void:
 
 # --- the runs ---
 
-## `eye` runs now, alone (false when he already did): a route planned for him by himself.
-func _warn_eye(eye: Person) -> bool:
+## `eye` is warded against `signs` and runs now, alone (false when he already did): a route planned for him by himself.
+func _warn_eye(eye: Person, signs: Array[StringName] = []) -> bool:
 	var id := eye.get_instance_id()
-	if _run.has(id) or _stopped.has(id):
+	if _stopped.has(id):
+		return false
+	_add_ward(eye, signs)
+	if _run.has(id):
 		return false
 	var other_wp := Vector2.INF
 	for r: Dictionary in _run.values():
@@ -841,22 +1066,27 @@ func _release(v: Variant) -> void:
 	_run[id].wardens = []
 
 
-## The warden shield (R4a), asked by Person.die() before an Eye's death: true spares him (he falls and gets up). A warden is on guard when he
-## stands within SHIELD_R of him, awake and his own man; with none, nothing shields him. The death is judged by the cast that struck him
-## (_striking_cast); a death no cast claims (fire, plague, a hound, an old cast) is no strike the shield was made for, so it goes through.
-## A mark takes only its man, so it is turned away; any other strike is turned away only when it misses a guard (_in_reach: the same reach
-## that chose it).
+## Asked by Person.die() before every suspect's death: true spares him (he falls and gets up). It reads the death's sign kinds (_death_signs)
+## and keeps them (_fell_by: what stopped an Eye or killed an innocent). The ward (spec 2.5): a warned Eye is spared a death of a kind he is
+## warded against, one no cast claims too; an Eye struck in the very breath the other fell masked is warded first (_same_breath). Then the
+## warden shield (R4a): a running Eye is spared while a warden stands within SHIELD_R of him, awake and his own man; with none, nothing shields
+## him. The death is judged by the cast that struck him (_striking_cast); a death no cast claims (fire, plague, a hound, an old cast) is no
+## strike the shield was made for, so it goes through. A mark takes only its man, so it is turned away; any other strike is turned away only
+## when it misses a guard (_in_reach: the same reach that chose it). Every suspect alike until he runs: nothing here reads a role.
 func _shield(p: Person, kind: StringName) -> bool:
 	var id := p.get_instance_id()
-	if masked(p):
-		# R19: the mask spares every death, wide or single, claimed by a cast or not; a strike that was his alone says why.
-		p.statuses.erase(&"frail")
-		p.statuses.erase(&"slow")
-		var c := _striking_cast(p, kind)
-		if not c.is_empty() and (SINGLE.has(String(c.key)) or _strike_reach(c) < SHIELD_R):
-			rules.banner.emit(MASK_BANNER)
-		return true
-	if not _run.has(id) or _stopped.has(id):
+	if _stopped.has(id):
+		return false
+	var signs := _death_signs(p, kind)
+	if _eye_ids.has(id):
+		_same_breath(p)
+		if _warded_any(id, signs):
+			p.statuses.erase(&"frail")
+			p.statuses.erase(&"slow")
+			_ward_said()
+			return true
+	_fell_by[id] = signs
+	if not _run.has(id):
 		return false
 	var guards := _guards(p)
 	if guards.is_empty():
@@ -875,6 +1105,17 @@ func _shield(p: Person, kind: StringName) -> bool:
 		p.statuses.erase(&"slow")
 		rules.banner.emit(SHIELD_BANNER)
 	return spared
+
+
+## One strike never takes both Eyes (spec 2.9): `eye` dies in the same breath as the other, who fell masked and is not yet heard of by
+## _poll_stopped(): he is warded against what felled the other first (his run starts at the next look).
+func _same_breath(eye: Person) -> void:
+	for v: Variant in eyes:
+		if is_same(v, eye) or not is_instance_valid(v):
+			continue
+		var oid := (v as Object).get_instance_id()
+		if not _stopped.has(oid) and not (v as Person).is_alive() and not _unmasked.has(oid) and not (ledger != null and ledger.unmasked(v as Person)):
+			_add_ward(eye, _stop_signs(oid))
 
 
 ## The Rules cast that struck `p` with `kind`, {} for none: among every cast of that kind still on the Rules' books, newest first, the
@@ -984,6 +1225,10 @@ func _tick() -> void:
 		var is_eye := eyes.has(p)
 		if is_eye and _run.has(id):
 			_shake(p)
+			var h := _hold_kind(p)
+			if h != &"" and _warded_any(id, [h] as Array[StringName]):
+				_shake_off(p)  # the ward (spec 2.5): a hold of a kind he knows is shaken off, his escort or none
+				_ward_said()
 		if p.held_by_god() or p.is_asleep():
 			continue
 		if _run.has(id):
@@ -1190,9 +1435,16 @@ func stars_total() -> int:
 ## any group, or reaches none. A sign that is the death itself (a kill) and a quiet sign that is neither fear nor wonder say nothing. It reads
 ## positions and the ledger's kinds only, never a role, and never predicts harm to a suspect: it cannot name an Eye. Only reads.
 func why_not(key: String, at: Vector2) -> String:
-	var kind := SignKinds.of(key)
-	if kind == &"" or ledger == null:
+	if ledger == null:
 		return ""
+	if innocent_risk(key, at):
+		return MAY_BE_INNOCENT
+	var kind := SignKinds.of(key)
+	if kind == &"":
+		return ""
+	for v: Variant in eyes:
+		if warned_eye(v as Person) and _warded_any((v as Object).get_instance_id(), [kind] as Array[StringName]) 				and _cast_reaches(key, at, (v as Person).ground_pos):
+			return WARD_BANNER
 	var sight := OmensDirector._sign_sight(key)
 	if sight < 0.0 or BODY_ONLY.has(key):
 		return ""  # the sign is a body: who sees it is known only when he falls
@@ -1224,6 +1476,76 @@ func why_not(key: String, at: Vector2) -> String:
 	return text
 
 
+## Whether a cast of `key` at `at` would kill or lift a masked suspect (spec 2.3; the why-not's MAY_BE_INNOCENT, and the gate's policies ask it
+## first): a power that kills (Rules.POWER_KINDS) whose reach (_harm_reach) holds one -- an Eye or an innocent alike, so the answer names no one.
+## `area` (a Decree circle's share, Targeting.AREA_KEYS) and `dir` (a Windfall's line) as the cast will be made; else read off the cast just
+## made, else whole. Only reads.
+func innocent_risk(key: String, at: Vector2, area := -1.0, dir := Vector2.ZERO) -> bool:
+	if (Rules.POWER_KINDS.get(key, []) as Array).is_empty():
+		return false
+	var marked: Person = _mark_pick(key, at) if SINGLE.has(key) else null
+	for v: Variant in suspects:
+		if not _alive(v) or (v as Person).inside or not masked(v as Person):
+			continue
+		var p := v as Person
+		if SINGLE.has(key):
+			if p == marked:
+				return true
+		elif _harm_reach(key, at, p.ground_pos, area, dir):
+			return true
+	return false
+
+
+## The one a mark of `key` laid at `at` would take: the cast just made's own (its effect's `marked`), else the living person out of doors nearest
+## the click within DeathMarkFx.PICK_R. Only reads.
+func _mark_pick(key: String, at: Vector2) -> Person:
+	var fx := _this_cast(key, at)
+	if fx != null and "marked" in fx and is_instance_valid(fx.get("marked")):
+		return fx.get("marked") as Person
+	var best: Person = null
+	var best_d := DeathMarkFx.PICK_R
+	for list: Array[Person] in [crowd.citizens, crowd.soldiers]:
+		for q in list:
+			if is_instance_valid(q) and q.is_alive() and not q.inside and q.ground_pos.distance_to(at) <= best_d:
+				best_d = q.ground_pos.distance_to(at)
+				best = q
+	return best
+
+
+## Whether a kill of `key` at `at` reaches `g`: a lane (Windfall) by its segments' crush (KILL_R) along `dir`; a circle by its area's r, its
+## roam (hounds, the risen) and its KILL_R stat, a Decree circle sized by `area`, grown as the cast just made was (_cast_grow). Only reads.
+func _harm_reach(key: String, at: Vector2, g: Vector2, area := -1.0, dir := Vector2.ZERO) -> bool:
+	var fx := _this_cast(key, at)
+	var shape: Dictionary = Targeting.area_at(key, 1)
+	if key == "windfall":
+		var way := dir
+		if way.length() < 0.01 and fx != null and "_dir" in fx:
+			way = fx.get("_dir")
+		if way.length() < 0.01:
+			return at.distance_to(g) <= WindfallFx.LENGTH * 0.5 + WindfallFx.KILL_R
+		way = way.normalized()
+		for i in WindfallFx.SEGMENTS:
+			var mid := at + way * (float(i) - float(WindfallFx.SEGMENTS - 1) * 0.5) * WindfallFx.SEG
+			if mid.distance_to(g) <= WindfallFx.KILL_R:
+				return true
+		return false
+	var r := maxf(float(shape.get("r", 0.0)), float(PowerBook.level_stat(key, 1, "KILL_R", 0.0)))
+	r = maxf(r, float(shape.get("roam", 0.0)))
+	if r <= 0.0:
+		r = Crowd._cast_radius(key)
+	if Targeting.AREA_KEYS.has(key):
+		if area > 0.0:
+			r = float(shape.get("r", r)) * area
+		elif fx != null and "lv_radius" in fx:
+			r = float(fx.get("lv_radius"))
+	elif fx != null:
+		if "lv_kill_r" in fx:
+			r = maxf(r, float(fx.get("lv_kill_r")))
+		if "lv_radius" in fx:
+			r = maxf(r, float(fx.get("lv_radius")))
+	return at.distance_to(g) <= r * _cast_grow(key, at)
+
+
 ## "" before the walk-out, "walk" once the suspects are on the road (MaskText has their lines).
 func hint_phase() -> String:
 	return "walk" if _departed else ""
@@ -1242,7 +1564,7 @@ func tags() -> Array[MapTag]:
 			continue
 		var p := v as Person
 		if _run.has(p.get_instance_id()):
-			out.append(MapTag.person(p, MARK_EYE, "EYE - RUNNING", true))
+			out.append(MapTag.person(p, MARK_EYE, _running_label(p), true))
 		elif ledger != null and ledger.unmasked(p):
 			out.append(MapTag.person(p, MARK_EYE, "AN EYE", true))
 		elif ledger != null and ledger.cleared(p):
@@ -1250,6 +1572,17 @@ func tags() -> Array[MapTag]:
 		else:
 			out.append(MapTag.person(p, MARK_SUSPECT, "?", _departed))  # on the walk every suspect not cleared is pointed at from the edge
 	return out
+
+
+## A running Eye's tag: "EYE - RUNNING", or the kinds he is warded against in the words of the sign ("WARDED: DEATH, SKY", spec 2.5).
+func _running_label(p: Person) -> String:
+	var ward := warded(p)
+	if ward.is_empty():
+		return "EYE - RUNNING"
+	var words := PackedStringArray()
+	for k in ward:
+		words.append(String(k).to_upper().replace("_", " "))
+	return "EYE - WARDED: " + ", ".join(words)
 
 
 ## The strip: when the first Eye reaches the Temple (mission seconds).

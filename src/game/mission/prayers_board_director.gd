@@ -106,6 +106,11 @@ const NEAR_BANNER := "A PATROL NEARS THE SHRINE - TURN HIM AWAY"
 const LAST_BANNER := "A PATROL NEARS THE LAST SHRINE - IF HE SEES IT, ALL IS LOST"
 const SEES_BANNER := "THE PATROL SEES THE SHRINE - TURN HIM AWAY NOW"
 const WHY_KEEPER := "THE KEEPER IS IN IT"
+## Review fix 1: a shrine destroyed by fire counts as a tear-down (the rebuild, or the loss); a burn aimed at it is warned. patrol_eta() looks a guard's way
+## up at most every ETA_EVERY seconds (4 Hz).
+const BURNED_BANNER := "THE SHRINE BURNS DOWN"
+const WHY_SHRINE_BURNS := "THE SHRINE WOULD BURN"
+const ETA_EVERY := 0.25
 
 ## The night's variety stream (P-V1). Null until _begin draws from NightVariety.of(); a test sets it before setup() to force a layout.
 var variety: NightVariety
@@ -174,6 +179,8 @@ var _seeing := {}
 var _warned := {}
 var _evacuating := false
 var _delta := 0.0
+## patrol_eta()'s cache: guard -> [night second, eta, the door it was for].
+var _eta_cache := {}
 
 
 ## The shrine's prayer on the board is PRAY seconds (FirstPrayersDirector's _init() seeded read_seconds from its own PRAY_SECONDS).
@@ -523,6 +530,8 @@ func guard_watching(g: Variant) -> bool:
 		return false
 	if not tier2() and p.ground_pos.distance_to(post_of(p)) > POST_R:  # (a Tier 2 patrol keeps the watch anywhere on his beat)
 		return false
+	if tier2() and Walls.outside(p.ground_pos):
+		return false  # (review fix 1) set down past the walls he keeps no watch, even where no way off the map takes him away
 	return not guard_distracted(g)
 
 
@@ -659,6 +668,8 @@ func step(delta: float) -> void:
 	_doors()
 	_read(delta)
 	_patrol_step(delta)
+	if tier2() and _t2_lost == "" and house != null and house.destroyed:
+		_tear_down(true)  # (review fix 1) burned or broken: a tear-down, before Mira's _flush() could close the night for good
 	_step_reports(delta)
 	_step_events(delta)
 	_step_leaving()
@@ -1023,11 +1034,22 @@ func beat_target(g: Variant) -> Vector2:
 ## Seconds until patrol guard `g` sees the shrine's door if nothing stops him: 0 while he does, else along his way to his beat point and (after his stop
 ## there) on to the next, at his walking pace, and never before a look he is giving a wonder ends; INF for one who will not (dead, gone, held, frightened,
 ## one who forgot the watch) or whose next two legs never come within SIGHT of it. Only reads.
+## Cached (review fix 1): a guard's way is looked up at most every ETA_EVERY seconds of the night; between looks the eta counts down.
 func patrol_eta(g: Variant) -> float:
 	if not tier2() or not _alive(g) or _dreamt.has(g) or is_leaving(g) or not _leg.has(g) or door == Vector2.INF:
 		return INF
+	var rec: Array = _eta_cache.get(g, [])
+	if not rec.is_empty() and _t - float(rec[0]) < ETA_EVERY and (rec[2] as Vector2) == door:
+		return maxf(float(rec[1]) - (_t - float(rec[0])), 0.0) if float(rec[1]) < INF else INF
+	var eta := _patrol_eta_now(g)
+	_eta_cache[g] = [_t, eta, door]
+	return eta
+
+
+## patrol_eta() looked up now (grid paths).
+func _patrol_eta_now(g: Variant) -> float:
 	var p := g as Person
-	if p.inside or p.held_by_god() or p.home_sick or not (p.mind == Person.Mind.DUTY or p.mind == Person.Mind.OBSERVE):
+	if p.inside or p.held_by_god() or p.home_sick or Walls.outside(p.ground_pos) or not (p.mind == Person.Mind.DUTY or p.mind == Person.Mind.OBSERVE):
 		return INF
 	var wait := look_left(g)
 	if p.ground_pos.distance_to(door) <= SIGHT:
@@ -1148,7 +1170,7 @@ func last_shrine() -> bool:
 
 ## The patrol tears the shrine down: those below run out unconverted (still answered: they go to the next), the post falls; the keeper goes to raise it
 ## again at the next spot, or the night is lost.
-func _tear_down() -> void:
+func _tear_down(burned := false) -> void:
 	var at := door
 	var last := last_shrine()
 	torn += 1
@@ -1170,7 +1192,7 @@ func _tear_down() -> void:
 	var old := house
 	house = null
 	old.destroy(old.center(), &"blow")
-	rules.banner.emit(TORN_BANNER)
+	rules.banner.emit(BURNED_BANNER if burned else TORN_BANNER)
 	_sound(&"msn_bolt", at)
 	if last:
 		_lose(TORN_REASON)
@@ -1179,6 +1201,7 @@ func _tear_down() -> void:
 	spot_i += 1
 	door = spot_doors[spot_i]
 	raise_left = RAISE
+	_eta_cache.clear()
 	rules.banner.emit(AGAIN_BANNER)
 	keeper.go_duty(door)
 
@@ -1286,6 +1309,8 @@ func _poor_label(p: Person) -> String:
 ## The hint's phase, the most urgent first: report, below, praying, waiting, guarded (answered and walking in under a guard's eyes), else needs.
 ## ("guarded", not "watched": the single-star night's "first_prayers.watched" line is a shared key a text file may not reuse.)
 func hint_phase() -> String:
+	if tier2():
+		return _hint_phase_t2()
 	for r in reports:
 		if r.is_open() and _alive(r.carrier):
 			return "report"
@@ -1306,7 +1331,33 @@ func hint_phase() -> String:
 
 
 func hint_phases() -> PackedStringArray:
+	if tier2():
+		return PackedStringArray(PHASES_T2)
 	return PackedStringArray(["needs", "guarded", "waiting", "praying", "below", "report"])
+
+
+## Tier 2's own phases (review fix 1): the night has no well and no posted guards, so its lines and steps ("first_prayers.t2_*", the "board_t2" list) speak of
+## the keeper, the shrine and the patrol.
+const PHASES_T2 := ["t2_needs", "t2_keeper", "t2_waiting", "t2_praying", "t2_patrol", "t2_report"]
+
+
+## Tier 2's phase, the most urgent first: a report; a patrol guard about to see (or seeing) the shrine in use; praying (or waiting below: at Tier 2 only a patrol
+## that sees the door, or an air over it, keeps them below); the poor answered and waiting (for the shrine to stand: the keeper; for the patrol to pass: waiting);
+## else the needs.
+func _hint_phase_t2() -> String:
+	for r in reports:
+		if r.is_open() and _alive(r.carrier):
+			return "t2_report"
+	if in_use():
+		for g in guards:
+			if seeing_for(g) > 0.0 or patrol_eta(g) <= PATROL_WARN:
+				return "t2_patrol"
+	if not _reading.is_empty():
+		return "t2_praying"
+	for p in candidates():
+		if state_of(p) in [Need.READY, Need.WAITING]:
+			return "t2_waiting" if shrine_up() else "t2_keeper"
+	return "t2_needs"
 
 
 ## The seconds the phase's line counts down: the prayer's, else the next brother's set-off (mission seconds).
@@ -1340,6 +1391,8 @@ func why_not(key: String, at: Vector2) -> String:
 	var text := _why_poor_in_it(key, at, verbs)
 	if text == "" and tier2() and "kill" in verbs and _alive(keeper) and not keeper.inside and _may_kill(key, at, keeper.ground_pos):
 		text = WHY_KEEPER  # (Tier 2) the keeper must live while a shrine may still be raised
+	if text == "" and tier2() and "burn" in verbs and shrine_up() and _cast_reaches(key, at, house.center()):
+		text = WHY_SHRINE_BURNS  # (review fix 1) a burned shrine is a tear-down
 	if text == "":
 		text = _why_see_them(at, verbs)
 	if text == "":

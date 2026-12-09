@@ -41,6 +41,9 @@ static func run(t) -> void:
 	_t2_second_teardown_loses_warned(t)
 	_t2_keeper_death_loses_warned(t)
 	_t2_nothing_loses(t)
+	_t2_text(t)
+	_t2_fire_is_a_teardown(t)
+	_t2_keeper_area_warned(t)
 
 
 static func _world(picks: Array = PLAIN) -> Dictionary:
@@ -1020,3 +1023,97 @@ static func _t2_nothing_loses(t) -> void:
 		var spent := _until(s, 340.0, func() -> bool: return obj.check(s.rules) != Objective.Status.PENDING)
 		t.check(obj.check(s.rules) == Objective.Status.FAILED and d.believers.is_empty(), "tier 2, %d doubters: doing nothing loses (%.0f s, %s)" % [d.doubter_count, spent, obj.reason])
 		_done(s)
+
+
+## Review fix 1: a Tier 2 night reads its own phases, lines and steps -- the keeper, the shrine, the patrol -- and never the well; each line names verbs of three
+## playstyles, fits the plate, names only colours the night draws and no power; each phase has a step of at most MAX_LABEL characters. Tier 1 keeps its own.
+static func _t2_text(t) -> void:
+	var s := _world2()
+	var d: PrayersBoardDirector = s.d
+	var def := TierBook.board("first_prayers", null, 2)
+	var list := MissionSteps.night_steps(def)
+	t.check(list == PrayersText.STEPS["first_prayers.board_t2"] and MissionSteps.night_steps(TierBook.board("first_prayers")) == PrayersText.STEPS["first_prayers.board"],
+		"a Tier 2 night reads the board_t2 steps; Tier 1 its own six")
+	t.check(d.hint_phases() == PackedStringArray(PrayersBoardDirector.PHASES_T2) and d.hint_phase() == "t2_needs", "Tier 2's phases; the night opens in t2_needs")
+	var bad := PackedStringArray()
+	for ph: String in d.hint_phases():
+		var i := MissionSteps.index_for(list, ph)
+		var line := MissionHints.line("first_prayers", ph, true)
+		var step := String(list[i]["t"]) if i >= 0 else ""
+		if i < 0 or not list[i].has("ph") or not (list[i]["ph"] as Array).has(ph):
+			bad.append("%s: no step" % ph)
+		if step.length() > MissionSteps.MAX_LABEL:
+			bad.append("%s: step too long" % ph)
+		if line == "" or line != String(PrayersText.LINES.get("first_prayers." + ph, "~")):
+			bad.append("%s: no line of its own" % ph)
+		if MissionPlaystyles.in_text(line).size() < MissionPlaystyles.MIN_STYLES:
+			bad.append("%s: %s" % [ph, MissionPlaystyles.in_text(line)])
+		if UiTheme.wrap(MissionHints.filled(line, 20.0), Hud.HINT_W, UiTheme.TEXT_S).size() > Hud.HINT_LINES:
+			bad.append("%s: does not fit" % ph)
+		for text in [line, step]:
+			if text.to_lower().contains("well") or text.to_lower().contains("guards"):
+				bad.append("%s: names the Tier 1 layout (%s)" % [ph, text])
+			for p: Dictionary in PowerBook.POWERS:
+				if text.to_lower().contains(String(p.get("name", "~")).to_lower()):
+					bad.append("%s: names %s" % [ph, p.name])
+			ClarityKit.colours_ok(t, d, text, "first_prayers t2/%s" % ph)
+	t.check(bad.is_empty(), "every Tier 2 phase has a step and a line of its own, three playstyles, fitting, no well, no power (%s)" % [bad])
+	# The phases as the night runs: the keeper while the answered wait for the shrine, then waiting, praying, the patrol.
+	var p: Person = d.doubters[0]
+	d._ready_set[p] = true
+	_run(s, 1.0)
+	t.check(d.hint_phase() == "t2_keeper" and not MissionHints.line("first_prayers", d.hint_phase(), true).to_lower().contains("well"), "answered, no shrine yet: t2_keeper (%s)" % d.hint_phase())
+	_raised(s)
+	_one_prays(s)
+	t.check(d.hint_phase() in ["t2_praying", "t2_patrol"], "one prays: t2_praying (%s)" % d.hint_phase())
+	_send_patrol(d, d.guards[0])
+	_until(s, 40.0, func() -> bool: return d.hint_phase() == "t2_patrol" or not d.shrine_up())
+	t.check(d.hint_phase() == "t2_patrol" and d.shrine_up(), "a patrol nears the shrine in use: t2_patrol, before it falls")
+	_done(s)
+
+
+## Review fix 1: a raised Tier 2 shrine destroyed (fire) is a tear-down: the keeper raises it again at the next spot; the second loses, warned and named.
+static func _t2_fire_is_a_teardown(t) -> void:
+	var s := _world2()
+	var d: PrayersBoardDirector = s.d
+	var obj := BelieversObjective.new()
+	_raised(s)
+	t.check(d.why_not("ember", d.house.center()) == PrayersBoardDirector.WHY_SHRINE_BURNS, "a burn aimed at the shrine is warned (%s)" % d.why_not("ember", d.house.center()))
+	var p := _one_prays(s)
+	var first := d.house
+	first.destroy(first.center(), &"fire")
+	_run(s, 0.5)
+	t.check(d.torn == 1 and d.house == null and not d.burning and d.spot_i == 1 and s.banners.has(PrayersBoardDirector.BURNED_BANNER) and s.banners.has(PrayersBoardDirector.AGAIN_BANNER)
+		and d.lost_reason() == "" and not p.inside and d.state_of(p) == Need.READY, "burned once: a tear-down, those below out and still answered, the keeper goes to raise it again")
+	_raised(s, 60.0)
+	t.check(d.shrine_up() and d.house != first, "the keeper raises it at the next spot")
+	d.house.destroy(d.house.center(), &"fire")
+	_run(s, 0.5)
+	t.check(d.lost_reason() == PrayersBoardDirector.TORN_REASON and obj.check(s.rules) == Objective.Status.FAILED, "burned again: the night is lost, named (%s)" % d.lost_reason())
+	_done(s)
+	# Tier 1's well is unchanged by it: a burned old well closes the shrine as before.
+	s = _world()
+	d = s.d
+	d.house.destroy(d.house.center(), &"fire")
+	_run(s, 0.5)
+	t.check(d.burning and d.torn == 0 and d.lost_reason() == "", "tier 1: a destroyed well closes the shrine as before (no tear-down)")
+	_done(s)
+
+
+## Review fix 1: the keeper's warning covers an area kill's whole radius, not only a cast on him; and patrol_eta is cached (4 Hz).
+static func _t2_keeper_area_warned(t) -> void:
+	var s := _world2()
+	var d: PrayersBoardDirector = s.d
+	_run(s, 1.0)
+	var r := float(Targeting.area_at("doom", 1).get("r", 0.0))
+	var at := d.keeper.ground_pos + Vector2(r * 0.7, 0.0)
+	t.check(r > 0.0 and d.why_not("doom", at) == PrayersBoardDirector.WHY_KEEPER, "a kill landing %.2f off the keeper (inside its %.2f reach) is warned (%s)" % [r * 0.7, r, d.why_not("doom", at)])
+	t.check(d.why_not("doom", d.keeper.ground_pos + Vector2(r + 3.0, 0.0)) != PrayersBoardDirector.WHY_KEEPER, "one well outside its reach is not")
+	_raised(s)
+	_one_prays(s)
+	var g: Person = d.guards[0]
+	_send_patrol(d, g)
+	var e1 := d.patrol_eta(g)
+	var e2 := d.patrol_eta(g)
+	t.check(is_equal_approx(e1, e2) and d._eta_cache.has(g), "patrol_eta is cached between looks (%.2f, %.2f)" % [e1, e2])
+	_done(s)

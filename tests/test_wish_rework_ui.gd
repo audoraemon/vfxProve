@@ -351,6 +351,31 @@ static func _card_is_night(t) -> void:
 					t.check(false, "%s night %d: card %s, night %s" % [id, night, card, _ids(want)])
 				d.release()
 	t.check(compared >= 25 * 20 and bad == 0 and every_tier.size() == 5, "the card names the night's picks (%d compared, %d bad, tiers %s)" % [compared, bad, every_tier.keys()])
+	# SP-11 finding 4: the card and the night agree on the god type. Unknown on the Board screen (Game puts the god down) and for the night built
+	# from it; a real type on both when one is set (a --play night, a god's night via def.god_type), so a card never promises a wish the night skips.
+	var typed := 0
+	var wrong := 0
+	for type: String in ["", "ruin", "veil", "passage"]:
+		board.god_type = type
+		board._pool_wish_cache.clear()
+		for tr in range(1, 6):
+			board.open_tab(tr)
+			for id in board.missions():
+				var def2: MissionDef = TierBook.board(id)
+				for night in 8:
+					save.descend.night = night
+					var card2 := _ids(board.pool_wish_defs(id))
+					var d2 := Descent.new().setup(def2, Descent.seed_for(night, id))
+					d2.god_override = type
+					d2.set_traits(board.trait_defs(id))
+					var want2 := WishPool.pick(d2._ranked(def2.powers(), d2.first_skip()), maxi(TierBook.wishes(d2.tier) - d2.traits.size(), 0))
+					typed += 1
+					if card2 != _ids(want2):
+						wrong += 1
+						t.check(false, "%s night %d god '%s': card %s, night %s" % [id, night, type, card2, _ids(want2)])
+					d2.release()
+	t.check(typed >= 4 * 25 * 8 and wrong == 0, "card == night for the unknown type and three god types (%d compared, %d wrong)" % [typed, wrong])
+	board.god_type = ""
 	board.free()
 
 

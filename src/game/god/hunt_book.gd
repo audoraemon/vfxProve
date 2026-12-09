@@ -15,6 +15,15 @@ const HUNTS := [
 ]
 
 
+## The clash tags a Hunt declares (SP-11, from the probe audit, one winning run each: docs/KAK_Wish_Rework_Rulings.md): the alarm rose to Local
+## Emergency or more and the toll rang on every Hunt probed (wakes_town); the Lantern's captain dies on Expel the inquisitor (kills_soldiers, by
+## its goal and 6 and 8 soldiers dead on the two types probed). Break the hunt lost no soldier on one type, the others' single rows are too thin to tag.
+const TAGS := {
+	MissionBook.HIDE_FAITHFUL: ["wakes_town"], MissionBook.SILENCE_WITNESS: ["wakes_town"],
+	MissionBook.EXPEL_INQUISITOR: ["wakes_town", "kills_soldiers"], MissionBook.BREAK_HUNT: ["wakes_town"], MissionBook.FACE_HALCYON: ["wakes_town"],
+}
+
+
 ## True when `id` is a Lantern Hunt's mission id.
 static func has(id: String) -> bool:
 	for h: Dictionary in HUNTS:
@@ -56,4 +65,7 @@ static func def(id: String) -> MissionDef:
 		return null
 	if m.response_profile(ResponseProfile.DEFAULT).level() <= TierBook.UNAWARE_LEVEL and not m.mission_tags.has(TierBook.UNAWARE_TAG):
 		m.mission_tags.append(TierBook.UNAWARE_TAG)
+	for tag: String in TAGS.get(id, []):
+		if not m.mission_tags.has(tag):
+			m.mission_tags.append(tag)
 	return m

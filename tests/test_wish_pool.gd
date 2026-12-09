@@ -116,6 +116,8 @@ static func run(t) -> void:
 	_forced_any_tier(t)
 	_tier1_hears_general(t)
 	_clash_table(t)
+	_hostable_missions_tagged(t)
+	_hunt_tags(t)
 
 
 ## SP-8's proof (spec §8, Q6), the probe run with every god type tried, seeds 1-3: id -> [home, the types that granted it 3/3 in the probe and every confirm, K per type probe/c1/c2/c3/c4].
@@ -510,6 +512,45 @@ static func _caps_agree_card(t) -> void:
 		if City.current().id() == City.by_id(def.city).id() and night == card:
 			same += 1
 	t.check(all.size() == 25 and same == 25, "the night's caps (City.current()) are the card's caps (def.city) on all 25 board missions (%d)" % same)
+	# SP-11 finding 7: the same with another city active (Mission._ready() does City.use(def.city)) -- the Capital, and a bare town with no soldiers and no
+	# gates, whose caps differ from Aldermere's -- so the two reads really compare; the control reads the night from the wrong city and must disagree.
+	City.register(_BareCity.ID, _BareCity.new())
+	var differs := 0
+	var stale := 0
+	var same_in := {&"capital": 0, _BareCity.ID: 0}
+	for city: StringName in same_in:
+		for row: Array in all:
+			var def := MissionBook.in_city(TierBook.board(row[1]), city, City.by_id(city))
+			City.use(def.city)
+			var night := WishPool.caps(row[1], def, City.current())
+			var card := WishPool.caps(row[1], def, City.by_id(def.city))
+			if City.current().id() == city and night == card:
+				same_in[city] += 1
+			if city == _BareCity.ID:
+				if night != WishPool.caps(row[1], def, City.by_id(&"aldermere")):
+					differs += 1
+				City.use(&"aldermere")
+				if WishPool.caps(row[1], def, City.current()) != card:
+					stale += 1
+	City.use(&"aldermere")
+	City.unregister(_BareCity.ID)
+	t.check(all.size() == 25 and same_in[&"capital"] == 25 and same_in[_BareCity.ID] == 25, "with another city active the night's caps are the card's caps on all 25 missions (%s)" % [same_in])
+	t.check(differs > 0 and stale > 0, "the control can fail: the bare town's caps differ from Aldermere's on %d missions, a night read from the wrong city on %d" % [differs, stale])
+
+
+## A town with no soldiers and no gates (SP-11 finding 7): its caps differ from Aldermere's.
+class _BareCity:
+	extends AldermereCity
+	const ID := &"sp11_bare"
+
+	func id() -> StringName:
+		return ID
+
+	func soldiers() -> int:
+		return 0
+
+	func gate_exits() -> Array[Vector2]:
+		return []
 
 
 ## Spec §5.2 / review focus 2: a mission-bound wish is never ranked, so never heard, on another mission: every board mission x seeds 1-20.
@@ -705,3 +746,45 @@ static func _clash_table(t) -> void:
 	for d in TraitBook.pool():
 		for tag in d.tags:
 			t.check(not (tag in NEW_TAGS), "trait %s does not use the new tag %s" % [d.id, tag])
+
+
+## SP-11 finding 2: a retired Tier 2 mission a Capital night can host (GodNight.retired_hosted) hears the pool, so each is tagged by its audit or
+## its goal, or named here with the reason it takes none (docs/KAK_Wish_Rework_Rulings.md, SP-11).
+const RETIRED_NO_TAGS := {
+	"miras_house": "declares spares_houses; the audit's toll 3/6 and no soldier or alarm row gave it nothing more",
+	"informer": "declares hunts_informer; its goal is a Kill the pool's punish wish can share",
+}
+
+
+static func _hostable_missions_tagged(t) -> void:
+	var bad := []
+	for id: String in TierBook.RETIRED:
+		var tagged := TierBook.MISSION_TAGS.has(id) and not (TierBook.MISSION_TAGS[id] as Array).is_empty()
+		if not tagged and not RETIRED_NO_TAGS.has(id):
+			bad.append(id)
+	t.check(bad.is_empty(), "every retired mission a god night can host is tagged or reasoned (%s unaccounted)" % [bad])
+	t.check(Array(TierBook.mission_tags("broken_lanterns")) == ["wakes_town", "kills_soldiers"] and Array(TierBook.mission_tags("bell_ringers")) == ["kills_soldiers"]
+		and Array(TierBook.mission_tags("market_panic")) == ["wakes_town", "kills_soldiers"], "broken_lanterns, bell_ringers and market_panic carry their audited tags")
+	var hosted := []
+	for tier in range(1, 6):
+		hosted.append_array(GodNight.retired_hosted(tier, func(_id: String) -> bool: return true))
+	var reasoned := true
+	for id: String in hosted:
+		reasoned = reasoned and (TierBook.MISSION_TAGS.has(id) or RETIRED_NO_TAGS.has(id))
+	t.check(hosted.size() == TierBook.RETIRED.size() and reasoned, "every mission retired_hosted() can draw is in MISSION_TAGS or reasoned (%s)" % [hosted])
+
+
+## SP-11 finding 6: every Lantern Hunt hears the pool, so each declares the tags the probe found (HuntBook.TAGS), and no wish that clashes with them is eligible there.
+static func _hunt_tags(t) -> void:
+	var bad := 0
+	for id in HuntBook.ids():
+		var def := HuntBook.def(id)
+		var want: Array = HuntBook.TAGS.get(id, [])
+		for tag: String in want:
+			if not def.mission_tags.has(tag):
+				bad += 1
+		for d in WishPool.all():
+			if WishBook.clashes(d, def.mission_tags) and WishPool.eligible(d, def.tier, def.mission_tags, PackedStringArray(), PackedStringArray(d.requires), PackedStringArray()):
+				bad += 1
+	t.check(HuntBook.ids().size() == 5 and bad == 0 and "kills_soldiers" in HuntBook.def(MissionBook.EXPEL_INQUISITOR).mission_tags
+			and "wakes_town" in HuntBook.def(MissionBook.BREAK_HUNT).mission_tags, "every Hunt carries its probed clash tags (%d bad)" % bad)

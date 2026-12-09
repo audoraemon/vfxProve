@@ -108,7 +108,27 @@ func route_points() -> Array[Vector2]:
 ## Virtual (Shared Wish Pool spec 6.3): the points a wish that chooses its own house or quarter treats as "in the mission's way": the tags'
 ## points, then the centre of every place set aside. ONLY READS: no draw, no state, and the same list on every call.
 func wish_focus() -> Array[Vector2]:
-	return route_points()
+	var out: Array[Vector2] = []
+	var skip: Array[Vector2] = []
+	for s in reserved_places:  # other wishes' places: a wish choosing its own house or quarter keeps off them
+		if is_instance_valid(s):
+			skip.append(s.footprint.get_center())
+	for p in route_points():
+		if skip.has(p) or _on_target(p):
+			continue
+		out.append(p)
+	return out
+
+
+## Whether `p` is a point of a building the night wants down (wants_down(): the mission's own targets), so a wish that keeps a place whole
+## never centres there. Only reads.
+func _on_target(p: Vector2) -> bool:
+	if town == null:
+		return false
+	for s: Structure in town._built:
+		if is_instance_valid(s) and s.footprint.has_point(p) and wants_down(s):
+			return true
+	return false
 
 
 ## How far past a cast's reach a target may stand and still count as "reached" for a why-not banner (Mission clarity, spec 6.1).

@@ -152,10 +152,12 @@ static func _card(t) -> void:
 				var band_end := MissionBoard.CARD_TOP + MissionBoard.CARD.y + MissionBoard.TRAIT_BAND_Y + UiTheme.LINE_SMALL * float(MissionBoard.TRAIT_BAND_ROWS - 1)
 				var top := board.trait_block_top(block.size())
 				var end := top + UiTheme.LINE_SMALL * float(block.size() - 1)
-				if block.size() > MissionBoard.TRAIT_BLOCK_ROWS or top < band_end + 11.0 or end > 358.0:
+				if block.size() > MissionBoard.TRAIT_BLOCK_ROWS or top < band_end + 11.0 - MissionBoard.TRAIT_FULL_LIFT or end > 358.0 or board.trait_block_bottom(block.size()) > 360.0:
 					t.check(false, "tier %d %s night %d: the block (%d rows, %.0f to %.0f) fits" % [tier, id, night, block.size(), top, end])
+				if board.trait_block_bottom(block.size()) > 360.0:
+					t.check(false, "tier %d %s night %d: the block's last row, descender and shadow reach %.1f, past the 360 canvas" % [tier, id, night, board.trait_block_bottom(block.size())])
 				if block.size() > 2:
-					t.check(top < MissionBoard.TRAIT_DETAIL_Y and top >= MissionBoard.TRAIT_HINT_Y, "a full block takes the hint's row")
+					t.check(top < MissionBoard.TRAIT_DETAIL_Y and top >= MissionBoard.TRAIT_HINT_Y - MissionBoard.TRAIT_FULL_LIFT, "a full block takes the hint's row")
 				if night == 0:
 					firsts += 1
 		# night + 1 changes at least one row of the tab.

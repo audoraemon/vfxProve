@@ -53,7 +53,11 @@ const TYPES := {"warning": "Intercept", "miras_house": "Cult", "broken_lanterns"
 ## too (TraitDef.tags): the Festival's director gathers the square itself (gathers_square, no Festival Night) and its objective
 ## needs the crowd (crowd_needed, no Curfew); The Long Night's Act II may be that Festival, and its traits are drawn before the act
 ## is chosen, so it declares both (the traits' mission audit, docs/KAK_Civilization_Traits_Rulings.md). No wish clashes with them.
-const MISSION_TAGS := {"miras_house": ["spares_houses"], "tax_collector": ["hunts_tax_collector"], "informer": ["hunts_informer"],
+## SP-11: the retired Tier 2 missions a Capital god night can host (GodNight.retired_hosted) hear the pool too: broken_lanterns (audit 3/3), bell_ringers and
+## market_panic (probe, seeds 1-3: bell_ringers soldiers dead 5/5/8, toll 0/0/0 and the alarm at Local Emergency on one run only; market_panic toll 3/3, alarm
+## 3/3, soldiers dead 1/6/9). miras_house and informer keep the tags they had (docs/KAK_Wish_Rework_Rulings.md, SP-11).
+const MISSION_TAGS := {"broken_lanterns": ["wakes_town", "kills_soldiers"], "bell_ringers": ["kills_soldiers"], "market_panic": ["wakes_town", "kills_soldiers"],
+	"miras_house": ["spares_houses"], "tax_collector": ["hunts_tax_collector"], "informer": ["hunts_informer"],
 	"crowns_bread": ["razes_bread", "wakes_town", "kills_soldiers"], "bishop": ["burns_temple", "wakes_town", "kills_soldiers"],
 	"armoury": ["razes_barracks"], "exodus": ["shuts_gates"],
 	"heart_of_faith": ["burns_temple", "wakes_town", "kills_soldiers"], "festival": ["gathers_square", "crowd_needed", "wakes_town"],

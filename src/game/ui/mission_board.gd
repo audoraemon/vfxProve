@@ -75,6 +75,8 @@ const WISH_PREFIX := "Wish: "
 const MISSION_WISH_PREFIX := "Wishes: "
 ## The most rows the selected card's block (its trait details, then its wish row) may take: four 12 px rows from TRAIT_HINT_Y end at the screen's foot (358).
 const TRAIT_BLOCK_ROWS := 4
+## How far a block of all TRAIT_BLOCK_ROWS moves up from TRAIT_HINT_Y, so its last row (baseline 358 before) and its descender end inside the 360 canvas.
+const TRAIT_FULL_LIFT := 3.0
 ## The most lines a Hunt card's label may wrap to (god P5, MS §1).
 const HUNT_LINES := 2
 
@@ -453,7 +455,15 @@ func _block(id: String) -> Array:
 ## Where the block's first baseline sits: TRAIT_DETAIL_Y under the hint, or, when the block takes all of TRAIT_BLOCK_ROWS, TRAIT_HINT_Y
 ## and no hint is drawn.
 func trait_block_top(rows: int) -> float:
+	if rows >= TRAIT_BLOCK_ROWS:
+		return TRAIT_HINT_Y - TRAIT_FULL_LIFT  # a full block is lifted so its last row's descender stays on the 360 canvas (SP-11)
 	return TRAIT_HINT_Y if rows > 2 else TRAIT_DETAIL_Y
+
+
+## The lowest pixel the block's last row can reach: its baseline, the font's descender and the text's 1 px shadow.
+func trait_block_bottom(rows: int) -> float:
+	var f := UiTheme.font_for(UiTheme.SIZE_SMALL)
+	return trait_block_top(rows) + UiTheme.LINE_SMALL * float(rows - 1) + ceilf(f.get_descent(UiTheme.SIZE_SMALL)) + 1.0
 
 
 ## A card's traits by name, " · " between ("Festival Night · Thunderstorm"); "" with none (Tier 1-2).

@@ -639,3 +639,19 @@ Ruling P7 replaces P6: a pair is proven when it won >= 80% of every gate run it 
 Re-recorded from CI run 47821330337 at 3bb457e7 (`refs_record.sh --checksums`): 111 `--board` rows, 13 files; `wish_audit_pool.tsv` re-run final.
 - Outcome flips versus the old record: `miras_toll_3` won -> lost (few); `civ_traits_religious_night_relic_play_1` lost -> won; `flame_b_play_3` lost -> won. `prayers_toll_1` (won -> lost) and `prayers_toll_2` (lost -> won) had unchanged checksums: their old outcomes were stale records (stray ")"), not pool effects.
 - Ruling: `miras_toll_3` stays lost. Cause: the night now draws `tax_collector,neighbours` (was `pressed,tax_collector`); the reserved neighbours cluster near the Temple door shifts who fills the Faithful, one Faithful stays within sight of the door, the policy's Discord (every 30 s) never opens a whisper window, 0 believers until t=120. No wish reserves a person the policy needs; the order `neighbours,tax_collector` wins in 27 s. Toll case only; seeds 1-2 win.
+
+### SP-11: final-review fixes (ruling P8)
+
+- Peaceful Streets (finding 1): `KeepQuarterWish.bind()` takes `taken` and skips a focus point whose ring holds a structure in `taken`, in the
+  director's `reserved_places`, or one the night wants down (`wants_down()`); `MissionDirector.wish_focus()` leaves out other wishes' place centres and
+  tag points standing on a building the mission destroys. No `razes_*` clash tag was needed: the mission's targets are told apart by `wants_down()`.
+- Retired Tier 2 missions a Capital night hosts (finding 2): `broken_lanterns` wakes_town + kills_soldiers (audit 3/3); `market_panic` wakes_town +
+  kills_soldiers and `bell_ringers` kills_soldiers (probe, seeds 1-3: market_panic toll 1/1/1, alarm Evacuation/City Emergency/City Emergency, soldiers
+  dead 1/6/9; bell_ringers toll 0/0/0, alarm Concern/Concern/Local Emergency, soldiers dead 5/5/8, so no wakes_town); `miras_house` (spares_houses) and
+  `informer` (hunts_informer) keep the tags they had and take nothing more (miras: no alarm or soldier row broken on all rows).
+- Hunts (finding 6, one winning probe run each, `HuntBook.TAGS`): all five wakes_town (toll 1 and alarm City Emergency on every run); `expel_inquisitor` also
+  kills_soldiers (goal: the captain; 6 and 8 soldiers dead on ruin and passage). `break_hunt` took no kills_soldiers (0 dead on passage); hide_faithful,
+  silence_witness and face_halcyon had one row each with soldiers dead, too thin to tag.
+- Long Night Act II (finding 9): checked, not real. No Festival, Procession or Judgement director refuses a place by `reserved_places`, and no Warning
+  post's quarter ring holds the Citadel.
+- Board card god type (finding 4): the Board screen has no god (`go_to` puts it down), so both the card and a night begun from it are unknown ("").

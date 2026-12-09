@@ -123,6 +123,8 @@ static func _play(t) -> void:
 	t.check(Game.play_might_tier("tax_collector", "", false, false) == 0, "play_might_tier: no --play type -> 0")
 	t.check(Game.play_might_tier(MissionBook.THREE_OMENS, "ruin", true, false) == 0 and Game.play_might_tier(MissionBook.THREE_OMENS, "ruin", false, true) == 0,
 		"play_might_tier: a campaign or endless night -> 0")
+	t.check(Game.play_wish_god("ruin", false, false) == "ruin" and Game.play_wish_god("", false, false) == "" and Game.play_wish_god("ruin", true, false) == ""
+		and Game.play_wish_god("ruin", false, true) == "", "play_wish_god: --play=<mission> --god=ruin draws ruin's wishes; none in a campaign or Endless night (SP-11)")
 	t.check(MissionBook.three_omens().slots == 4 and GodTree.keys_for("ruin", Game.play_tier(MissionBook.THREE_OMENS)).size() == 4,
 		"The Three Omens' play night drafts a type's four powers into its four slots")
 

@@ -43,6 +43,8 @@ func bind(director: MissionDirector, _taken: Array = []) -> bool:
 func _on_killed(e: DummyEnemy, _kind: StringName) -> void:
 	if _ids.has(e.get_instance_id()):
 		_dead = true
+	elif String(def.params.get("group", "")) == "soldiers" and e is Person and (e as Person).soldier:
+		_dead = true  # "no soldier dies": one added after bind (a Mask escort's warden, a Trial warden: Crowd.add_soldier()) counts too
 
 
 func step(rules: Rules, _delta: float) -> void:

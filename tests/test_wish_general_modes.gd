@@ -6,12 +6,14 @@ extends RefCounted
 const Starfall := preload("res://tests/test_starfall.gd")
 const Harvest := preload("res://tests/test_broken_harvest_rework.gd")
 const LambTests := preload("res://tests/test_wishes_lamb.gd")
+const Kit := preload("res://tests/test_tier2_groundwork.gd")
 
 
 static func run(t) -> void:
 	_focus_home(t)
 	_house_avoids_taken(t)
 	_quarter_places(t)
+	_quarter_keeps_off_targets(t)
 	_soldiers_group(t)
 	_why_not_by_night(t)
 	_focus_readonly(t)
@@ -156,6 +158,18 @@ static func _soldiers_group(t) -> void:
 	w.step(s.rules, 0.05)
 	t.check(w._dead and w._act(s.rules) == Objective.Status.FAILED, "a soldier killed fails it")
 	w.release()
+	# SP-11 finding 5: a soldier the director added after bind (Crowd.add_soldier) fails it too, one killed beside a citizen does not
+	var w2 := _make(def, s, d, 1) as KeepAliveWish
+	var late := (s.crowd as Crowd).add_soldier(Vector2(0.0, 0.0))
+	t.check(late != null and not w2._ids.has(late.get_instance_id()), "a soldier set down after bind is not in the group")
+	var citizen: Person = (s.crowd as Crowd).citizens[0]
+	(s.field as EnemyField).kill(citizen, &"doom", citizen.ground_pos)
+	w2.step(s.rules, 0.05)
+	t.check(not w2._dead, "a citizen killed does not fail it")
+	(s.field as EnemyField).kill(late, &"doom", late.ground_pos)
+	w2.step(s.rules, 0.05)
+	t.check(w2._dead and w2._act(s.rules) == Objective.Status.FAILED, "a soldier added after bind and killed fails it")
+	w2.release()
 	Starfall._done(s)
 
 
@@ -194,3 +208,71 @@ static func _focus_readonly(t) -> void:
 	var base := MissionDirector.new()
 	t.check(base.wish_focus().is_empty(), "the base director's focus is its tags and places: none by default")
 	Starfall._done(s)
+
+
+## SP-11 finding 1: a quiet quarter never sits on a building the mission must destroy, nor on one another wish set aside. The default focus
+## leaves out the director's own targets and the places already set aside; bind() skips a focus point whose ring holds one.
+static func _quarter_keeps_off_targets(t) -> void:
+	for id: String in ["armoury", "crowns_bread", "spoiled_harvest"]:
+		var def := TierBook.board(id)
+		var s := Kit.world(def)
+		var d: MissionDirector = s.d
+		var bad_focus := 0
+		for at in (d.wish_focus() if id != "spoiled_harvest" else []):  # (the Harvest's own focus is the granaries' doors, for its poor house)
+			for st: Structure in (s.town as Town)._built:
+				if is_instance_valid(st) and d.wants_down(st) and st.footprint.has_point(at):
+					bad_focus += 1
+		var sat_on := 0
+		var made := 0
+		for n in range(1, 13):
+			var w := _make(MissionWishes.find("peaceful_streets"), s, d, n) as KeepQuarterWish
+			if w == null:
+				continue
+			made += 1
+			for st: Structure in (s.town as Town)._built:
+				if is_instance_valid(st) and d.wants_down(st) and st.center().distance_to(w.centre) <= KeepQuarterWish.QUARTER_R:
+					sat_on += 1
+			w.release()
+		t.check(bad_focus == 0 and sat_on == 0, "%s: no focus point stands on and no quarter's ring holds a building the night must destroy (focus %d, rings %d, %d made)" % [id, bad_focus, sat_on, made])
+		Kit.done(s)
+	# SP-11 finding 9 (The Long Night): Act I is the Warning, whose quarter binds once and whose ring joins reserved_places for every act. No act's
+	# director after it (Festival, Procession, Judgement) refuses a place by reserved_places, and Judgement's target (the Citadel) is in no post's ring.
+	var s9 := Starfall._world()
+	var d9: StarfallDirector = s9.d
+	var citadel_in := 0
+	for at in d9.wish_focus():
+		for st: Structure in (s9.town as Town)._built:
+			if is_instance_valid(st) and st.role == &"citadel" and st.center().distance_to(at) <= KeepQuarterWish.QUARTER_R:
+				citadel_in += 1
+	t.check(citadel_in == 0, "no Warning post's quarter holds the Citadel, so Long Night's Act III never has a target in a kept quarter (%d)" % citadel_in)
+	Starfall._done(s9)
+	# a structure in `taken` (another wish's target, bound before) is never inside the ring
+	var s2 := Starfall._world()
+	var d2: StarfallDirector = s2.d
+	var first := _make(MissionWishes.find("peaceful_streets"), s2, d2, 2) as KeepQuarterWish
+	var held: Array = first.places().duplicate()
+	var centre0 := first.centre
+	first.release()
+	var clean := true
+	var found := 0
+	for n in range(1, 6):
+		var again := _make(MissionWishes.find("peaceful_streets"), s2, d2, n, held) as KeepQuarterWish
+		if again == null:
+			continue
+		found += 1
+		for st: Structure in held:
+			clean = clean and st.center().distance_to(again.centre) > KeepQuarterWish.QUARTER_R
+		again.release()
+	t.check(held.size() > 0 and clean, "a quarter's ring holds nothing in `taken` (%d taken near %s, %d quarters made)" % [held.size(), centre0, found])
+	# ... nor anything the director set aside for the wishes
+	var d3_clean := true
+	d2.reserved_places.assign(held)
+	for n in range(1, 6):
+		var again2 := _make(MissionWishes.find("peaceful_streets"), s2, d2, n) as KeepQuarterWish
+		if again2 == null:
+			continue
+		for st: Structure in held:
+			d3_clean = d3_clean and st.center().distance_to(again2.centre) > KeepQuarterWish.QUARTER_R
+		again2.release()
+	t.check(d3_clean, "and nothing in the director's reserved_places")
+	Starfall._done(s2)

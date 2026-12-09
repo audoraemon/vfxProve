@@ -25,15 +25,17 @@ const REST_ORDERS := [[0, 1], [1, 0]]
 const COLLECT := 8.0
 const KNOCK_R := 2.5
 ## Where each collector is set down at 0:00 (g): the counting-house's door, the north block, the east block by the barracks.
-const STARTS := [Vector2(11.5, 0.4), Vector2(3.5, -8.0), Vector2(6.2, 5.4)]
+## (Mission Cards §6.2) The 4th row is the Tier 2 team, the west block.
+const STARTS := [Vector2(11.5, 0.4), Vector2(3.5, -8.0), Vector2(6.2, 5.4), Vector2(-9.9, -5.4)]
 ## Each collector's round: the dwelling nearest each spot whose door the street reaches, in his order (design §3.1).
 const TRIBUTE_ROUNDS := [
 	[Vector2(6.5, 11.5), Vector2(-3.5, 12.5), Vector2(-8.0, 11.5)],
 	[Vector2(6.0, -10.4), Vector2(-3.4, -10.4), Vector2(-10.0, 2.5)],
 	[Vector2(6.2, 5.4), Vector2(-1.0, 8.0), Vector2(-7.6, 5.4)],
+	[Vector2(-9.9, -3.5), Vector2(-12.1, 0.2), Vector2(-9.9, 5.5)],
 ]
 ## The coin each round's houses hold, in order (a town with a longer round than this table gives DEFAULT_COIN a house).
-const COINS := [[15, 15, 10], [10, 10, 10], [10, 10, 10]]
+const COINS := [[15, 15, 10], [10, 10, 10], [10, 10, 10], [10, 10, 10]]
 const DEFAULT_COIN := 10
 ## The names a town's overrides may set besides the base's (Overrides: a subclass names its own list).
 const TRIBUTE_TOWN_VARS := ["starts", "coins"]
@@ -54,10 +56,27 @@ const B_SICK := "A COLLECTOR GOES HOME SICK"
 
 var starts: Array = STARTS
 var coins: Array = COINS
+## Mission Cards §6.2 (tuned by ScaleBook at Tier 2, tuned or default): how many of the rounds walk (3, the 4th row of STARTS / TRIBUTE_ROUNDS / COINS is the Tier 2
+## team), how many soldiers walk with each collector (0; the base's _add_quarry guard count), and the coin the houses hold in all (100; 130 with the 4th team),
+## which the QUOTAS draw is scaled by when no quota is tuned.
+var teams := 3
+## `--layout=<i>` of the Tier 2 gate (god_t2.force_layout; -1: the seed's draw): the night plays one fixed set of draws, i % 3 the quota, and for team k the first house
+## (i + k) % 3 and the rest's order (i / 3 + k) % 2, so layouts 0-5 meet every first house and both orders.
+static var forced_layout := -1
+var guards_per_collector := 0
+var coin_total := 100
 ## The night's variety stream (T1-R14): set before setup by a test (NightVariety.fixed), else drawn from the crowd's night seed in _plan().
 var variety: NightVariety = null
 ## The quota tonight drew (QUOTAS), and each collector's drawn order as indices into his round as _plan() found it.
-var quota := QUOTA
+## `quota` is a tuned-or-drawn value (Mission Cards §6.2): a quota set before _plan() (the Tier 2 profile's 80 of 130) is kept; with none set, _plan() draws it.
+var quota: int:
+	get:
+		return _quota
+	set(v):
+		_quota = v
+		_quota_tuned = true
+var _quota := QUOTA
+var _quota_tuned := false
 var round_orders: Array = []
 ## The coin ledger (quota `quota`): one source per house, carriers keyed by the collector's index.
 var ledger := QuotaLedger.new(QUOTA)
@@ -104,11 +123,19 @@ func _plan() -> void:
 	safe_label = TREASURY_LABEL
 	_start_pts.clear()
 	if variety == null:
-		variety = NightVariety.of(crowd, "tax_collector")
-	quota = int(variety.pick(QUOTAS))  # (draw order: the quota, then each collector's first house and the order of the rest)
+		if forced_layout >= 0:
+			var picks: Array = [forced_layout % 3]
+			for k in 4:
+				picks.append_array([(forced_layout + k) % 3, (forced_layout / 3 + k) % 2])
+			variety = NightVariety.fixed(picks, crowd._seed if crowd != null else 0, "tax_collector")
+		else:
+			variety = NightVariety.of(crowd, "tax_collector")
+	var drawn := int(variety.pick(QUOTAS))
+	if not _quota_tuned:
+		_quota = roundi(drawn * coin_total / 100.0)  # (draw order: the quota, then each collector's first house and the order of the rest)
 	round_orders.clear()
 	var taken: Array = []
-	for i in rounds.size():
+	for i in mini(teams, rounds.size()):
 		var start := _walkable(_raw_start(i))
 		_start_pts.append(start)
 		var stops: Array[Structure] = []
@@ -121,8 +148,13 @@ func _plan() -> void:
 				_coin_of[h.get_instance_id()] = _coin_for(i, j)
 			j += 1
 		stops = _drawn_order(stops)
-		var q := _add_quarry("COLLECTOR", 0.0, stops, 0)
+		var q := _add_quarry("COLLECTOR", 0.0, stops, (int(guards[i]) if i < guards.size() else 0) + guards_per_collector)
 		q.scheduled = false
+
+
+## A collector's guards stand nearest his own start (the base's hideout door is none here).
+func _appoint_guards(q: Quarry, taken: Array) -> Array[Person]:
+	return _free_soldiers(_start_at(q), q.guard_count, taken)
 
 
 ## `stops` in tonight's order (T1-R14): the drawn first house, then the rest in the drawn order (as found, or reversed). Each house keeps its own coin.

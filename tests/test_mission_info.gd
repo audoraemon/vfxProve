@@ -130,7 +130,7 @@ static func _tier_override(t) -> void:
 	e2 = MissionInfo.entry("warning", 2)
 	t.check(String(e2.purpose) == "Only this." and e2.cards == base.cards, "a key the info leaves out keeps the book's")
 	ScaleBook.extra_rows = {}
-	t.check(MissionInfo.entry("warning", 2) == base, "with no row, tier 2 shows the book's entry")
+	t.check(MissionInfo.entry("feud", 2) == MissionInfo.entry("feud"), "with no info in its row, tier 2 shows the book's entry")
 
 
 static func _book_shapes(t) -> void:

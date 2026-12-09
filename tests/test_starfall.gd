@@ -44,10 +44,17 @@ static func run(t) -> void:
 	_gate_body_far(t)
 	_hint_running(t)
 	_key_evacuation(t)
+	_t1_no_escorts(t)
+	_t2_escorts_spawn(t)
+	_t2_escort_follows(t)
+	_t2_escort_sees_kill(t)
+	_t2_escort_killed_first(t)
+	_t2_do_nothing_loses(t)
+	_t2_escort_replaces_once(t)
 
 
-static func _world() -> Dictionary:
-	var def := TierBook.board("warning")
+static func _world(at_tier := 0) -> Dictionary:
+	var def := TierBook.board("warning", null, at_tier)
 	var env := EnvironmentField.new()
 	var town := Town.new()
 	town.build(env)
@@ -897,3 +904,121 @@ static func _key_evacuation(t) -> void:
 	_run(s, DT * 3.0)
 	t.check(not w.warning_dead and City.current().town().has_point(m.ground_pos), "an evacuation's flight does not turn the key: he stays in")
 	_done(s)
+
+
+# --- Mission Cards §6.1: escorted watchmen at Tier 2 ---
+
+## Tier 1: the knob is its default (0) and nobody escorts anyone.
+static func _t1_no_escorts(t) -> void:
+	var s := _world()
+	var d: StarfallDirector = s.d
+	_run(s, 0.5)
+	var n := 0
+	for w in d.stars:
+		n += w.escorts.size()
+	t.check(d.escorts_per_watchman == 0 and n == 0, "tier 1: no escorts (%d)" % n)
+	_done(s)
+
+
+## Tier 2: the profile's one escort per watchman, three escorts, three different soldiers beside their own men at 0:00.
+static func _t2_escorts_spawn(t) -> void:
+	var s := _world(2)
+	var d: StarfallDirector = s.d
+	_run(s, 0.1)
+	var seen := {}
+	var beside := true
+	for w in d.stars:
+		for e in w.escorts:
+			seen[e] = true
+			beside = beside and e.soldier and e.is_alive() and e.ground_pos.distance_to(w.watchman.ground_pos) <= 2.0
+	t.check(d.escorts_per_watchman == 1 and seen.size() == 3, "tier 2: one escort per watchman, three escorts (%d)" % seen.size())
+	t.check(beside, "each escort stands beside his own watchman at 0:00")
+	var tagged := 0
+	for m in d.tags():
+		tagged += 1 if m.label == "ESCORT" else 0
+	t.check(tagged == 3, "each escort wears a tag (%d)" % tagged)
+	t.check(d.appointed().size() >= 6 and d.info_spot("escort").has("at"), "appointed() lists the escorts and the info panel can look at one")
+	_done(s)
+
+
+## An escort stays within 2.5 tiles of his watchman while he waits and while he runs.
+static func _t2_escort_follows(t) -> void:
+	var s := _world(2)
+	var d: StarfallDirector = s.d
+	var worst := 0.0
+	var ran := 0
+	for k in 400:  # 20 s
+		_run(s, DT)
+		if k == 100:
+			d.stars[0].set_off()
+		for w in d.stars:
+			if w.escorts.is_empty() or not WarningDirector._alive(w.watchman) or w.messenger != w.watchman:
+				continue
+			if w.phase == WarningDirector.Phase.RUN:
+				ran += 1
+			worst = maxf(worst, w.escorts[0].ground_pos.distance_to(w.watchman.ground_pos))
+	t.check(ran > 40 and worst <= 2.5, "an escort stays within 2.5 of his watchman (worst %.2f, %d running frames)" % [worst, ran])
+	_done(s)
+
+
+## A kill next to a live escort is seen: the escort carries the warning on.
+static func _t2_escort_sees_kill(t) -> void:
+	var s := _world(2)
+	var d: StarfallDirector = s.d
+	_run(s, 0.3)
+	var w := d.stars[0]
+	var escort := w.escorts[0]
+	(s.field as EnemyField).kill(w.watchman, &"doom", w.watchman.ground_pos)
+	_run(s, 0.2)
+	t.check(not w.warning_dead and w.relays == 1 and w.messenger == escort, "his watchman killed at his post: the escort saw it and carries the warning on")
+	_done(s)
+
+
+## Strike both and the warning dies: the escort killed first is no witness to nothing, the watchman killed next is unseen.
+static func _t2_escort_killed_first(t) -> void:
+	var s := _world(2)
+	var d: StarfallDirector = s.d
+	_run(s, 0.3)
+	var w := d.stars[0]
+	var escort := w.escorts[0]
+	(s.field as EnemyField).kill(escort, &"doom", escort.ground_pos)
+	_run(s, 0.2)
+	t.check(not w.warning_dead and w.messenger == w.watchman and w.relays == 0, "the escort killed first: the warning goes on with its watchman")
+	_clear_round(s, w.watchman.ground_pos, [w.watchman])
+	(s.field as EnemyField).kill(w.watchman, &"doom", w.watchman.ground_pos)
+	_run(s, 0.2)
+	t.check(w.warning_dead and w.stopped_how == "kill", "then the watchman killed unseen: the warning is stopped")
+	_done(s)
+
+
+## Doing nothing loses at Tier 2: the bell tolls and a warning reaches the Temple (the Herald night's rule is Tier 1's).
+static func _t2_do_nothing_loses(t) -> void:
+	var s := _world(2)
+	var rules: Rules = s.rules
+	_run(s, 330.0)
+	t.check(rules.finished and not rules.won, "tier 2, no powers cast: the night is lost")
+	_done(s)
+
+
+## Limited replacement (R10 c): a watchman who dreamt it (Discord at his post) hands the warning to his escort, once; at Tier 1 the dream ends it.
+static func _t2_escort_replaces_once(t) -> void:
+	var s := _world(2)
+	var d: StarfallDirector = s.d
+	_run(s, 0.3)
+	var w := d.stars[1]
+	var escort := w.escorts[0]
+	w.watchman.mind = Person.Mind.CONFUSED
+	_run(s, 0.2)
+	t.check(not w.warning_dead and w.messenger == escort and w.relays == 1 and w.escort_replaced and w.phase == WarningDirector.Phase.RUN,
+		"a watchman who dreamt it at his post: his escort takes the warning up, once (%s)" % w.stopped_how)
+	_clear_round(s, escort.ground_pos, [escort])
+	(s.field as EnemyField).kill(escort, &"doom", escort.ground_pos)
+	_run(s, 0.2)
+	t.check(w.warning_dead and w.stopped_how == "kill", "the escort carrier killed unseen: the warning is stopped for good")
+	_done(s)
+	var s1 := _world()
+	_run(s1, 0.3)
+	(s1.d as StarfallDirector).stars[1].watchman.mind = Person.Mind.CONFUSED
+	_run(s1, 0.2)
+	t.check((s1.d as StarfallDirector).stars[1].stopped_how == "dreamt", "tier 1: the dream ends the warning, as before")
+	_done(s1)

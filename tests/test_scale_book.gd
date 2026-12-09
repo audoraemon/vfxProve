@@ -5,10 +5,10 @@ extends RefCounted
 static func run(t) -> void:
 	t.check(ScaleBook.profile("warning", 1).has("card_lines"), "warning has a tier 1 row")
 	t.check(ScaleBook.profile("warning", 3).is_empty(), "no tier 3 row")
-	t.check(ScaleBook.profile("warning", 2).is_empty(), "the warning's tier 2 stub counts as no row")
+	t.check(ScaleBook.knobs(ScaleBook.profile("warning", 2)) == {"escorts_per_watchman": 1}, "the warning's tier 2 row: one escort per watchman")
 	t.check(ScaleBook.top_tier("feud") == 2, "a Tier 2 family's top is its own tier")
-	t.check(ScaleBook.top_tier("warning") == 1, "no T2 row yet: warning tops at 1")
-	t.check(ScaleBook.play_tier("warning", 2) == 1, "no T2 row yet: warning plays at 1")
+	t.check(ScaleBook.top_tier("warning") == 2, "warning tops at 2")
+	t.check(ScaleBook.play_tier("warning", 2) == 2, "warning plays at 2 when raised")
 	t.check(ScaleBook.play_tier("feud", 1) == 2, "never below own tier")
 	t.check(not ScaleBook.supported(2), "floor 2 unsupported until the five T2 rows exist")
 	t.check(ScaleBook.supported(1), "floor 1 always supported")

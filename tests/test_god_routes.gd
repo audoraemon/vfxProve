@@ -199,8 +199,8 @@ static func _scenario_files(t) -> void:
 	# prints casts= (R10), read off a real world with a cast on the books.
 	var filled_ok := true
 	for scenario: String in GodT2.SCENARIOS:
-		if GodT2.filled(scenario).is_empty():
-			continue
+		if GodT2.filled(scenario).is_empty() or GodT2.AT_TIERS.has(scenario):
+			continue  # (a Tier 1 family at its tier has no one-power bot: god_gate.sh skips it)
 		var defs := {"omens": MissionBook.three_omens, "feud": MissionBook.feud, "mask": MissionBook.mask, "usurper": MissionBook.usurper, "trial": MissionBook.trial}
 		var w := ClarityKit.world((defs[scenario] as Callable).call())
 		var ctx := {"d": w.d, "crowd": w.crowd, "rules": w.rules, "slots": {}, "memo": {"casts": 1}}

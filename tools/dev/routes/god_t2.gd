@@ -24,7 +24,7 @@ const FILES := {
 const MISSION_IDS := {"omens": "three_omens", "feud": "feud", "mask": "mask", "usurper": "usurper", "trial": "trial",
 	"warning_t2": "warning", "tax_t2": "tax_collector", "harvest_t2": "spoiled_harvest", "lamb_t2": "lost_lamb", "prayers_t2": "first_prayers"}
 ## The Tier 1 families played at a tier (Mission Cards §8): behaviour_check launches these scenarios with `--at-tier=<tier>`. god_gate.sh's
-## --one-power check skips them (their policies are the family tasks'). Names carry no digits (god_gate.sh greps "[a-z_]*").
+## --one-power check skips them (their policies are the family tasks'). Names may carry digits (god_gate.sh greps "[a-z_0-9]*").
 const AT_TIERS := {"warning_t2": 2, "tax_t2": 2, "harvest_t2": 2, "lamb_t2": 2, "prayers_t2": 2}
 
 
@@ -36,6 +36,7 @@ static func force_layout(scenario: String, i: int) -> void:
 		"mask": MaskDirector.forced_layout = i
 		"usurper": UsurperDirector.forced_layout = i
 		"trial": TrialDirector.forced_layout = i
+		"warning_t2": StarfallDirector.forced_layout = i
 
 
 ## The scenario has a policy file with an act_<type> for the god type.

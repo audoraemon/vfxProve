@@ -150,5 +150,9 @@ no loss unwarned -- cost if wrong: a why-not banner shown for a cast that only s
   uses the SKY kind up as a wonder); Decree's Breath on a walled Eye keeps the others 0.4 farther than its circle (walled, they shuffle); the
   last Eye may be lifted with those beside him (the lift wins the night at once, a win is judged before a loss) -- why: layout gates 0-4 r1
   (decree, passage and ruin each lost a run to one of these) -- cost if wrong: a slower policy.
+- V6.5: Decree stops an unmasked Eye with Bound in Law -- the Eye bound to a stranger (a keeper or an onlooker within the bond's reach whose
+  breath can be taken alone), then that stranger's breath (the smallest circle): the Eye dies by the bond (ONE FATE). Replaces V6.3's No Leaving +
+  Breath on the Eye, which walled his whole group in and choked the innocents shuffling at the wall (layout 0) -- why: the gate's decree runs
+  on layout 0 lost to it -- cost if wrong: none (the spec's §2.8 lists No Leaving + Breath; both are Decree's own powers).
 - V4.10: a suspect off airless ground never walks onto it (a walk that would cross it stops short until the air is back) -- why: a walled
   group's members shuffled into the Eye's Breath circle and choked -- cost if wrong: none.

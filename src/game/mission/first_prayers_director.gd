@@ -113,13 +113,14 @@ var _hurry_at := {}
 var _hurry_still := {}
 
 
-## MirasHouseDirector's prayer length starts at PRAY_SECONDS (v0.12, R31): set at .new(), so a town's override survives setup.
+## MirasHouseDirector's prayer length starts at PRAY_SECONDS (v0.12, R31): set at .new(), so a town's override survives setup. So does `need`
+## (Mission Cards §6.5): NEED unless a tier profile tunes it (tuned or default; _begin() no longer resets it).
 func _init() -> void:
 	read_seconds = PRAY_SECONDS
+	need = NEED
 
 
 func _begin() -> void:
-	need = NEED
 	_walks_left = poor_out_at.size()
 	one_at_a_time = true
 	door_heard = false
@@ -181,7 +182,12 @@ func _roof() -> void:
 ## The old well shrine, raised at the market's edge (v0.11 M2): a shrine post a blow only shakes. The town takes it away with
 ## its own buildings (Town.teardown()).
 func _find_house() -> Structure:
-	var at := _walkable(shrine_at)
+	return _build_shrine(shrine_at)
+
+
+## A shrine post at the walkable ground nearest `spot` (the old well's, or a Tier 2 keeper's hidden one, Mission Cards §6.5).
+func _build_shrine(spot: Vector2) -> Structure:
+	var at := _walkable(spot)
 	var size := BrokenLanternsDirector.SHRINE_SIZE
 	var s := crowd._env.add_structure(Rect2(at - size * 0.5, size), BrokenLanternsDirector.SHRINE_H, Structure.Kind.SHRINE, ROLE)
 	s.damage_filter = func(st: Structure, _amount: float, _source: Vector2, _kind: StringName) -> void: st.shake(SHRINE_SHAKE)

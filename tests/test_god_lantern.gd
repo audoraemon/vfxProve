@@ -359,7 +359,7 @@ static func _bad_seal_file(t) -> void:
 	GodSlot.make(1, _type(), 3).write(file)
 	var p1 := GodSlot.read(file)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
-	t.check(p1 != null and p1.notice == 0 and p1.sealed == "" and p1.seal_nights == 0 and p1.version == 1, "a P1 slot reads with Notice 0 and no seal")
+	t.check(p1 != null and p1.notice == 0 and p1.sealed == "" and p1.seal_nights == 0 and p1.version == GodSlot.VERSION, "a P1 slot reads with Notice 0 and no seal")
 	var w := _slot()
 	w.seal(key)
 	w.notice = 100

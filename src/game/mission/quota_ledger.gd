@@ -68,6 +68,15 @@ func secure(who: Variant) -> int:
 	return n
 
 
+## `from`'s load passes to `to` (a guard takes up a fallen collector's satchel, Mission Cards R10). Returns the units moved.
+func hand_over(from: Variant, to: Variant) -> int:
+	var n := int(_carried.get(from, 0))
+	_carried.erase(from)
+	if n > 0:
+		_carried[to] = int(_carried.get(to, 0)) + n
+	return n
+
+
 ## A source's remaining units are destroyed. Returns the units lost.
 func lose_source(id: Variant) -> int:
 	_latch()  # a verdict already reached stays (before this change can undo it)

@@ -116,7 +116,7 @@ func reserve(rules: Rules, director: MissionDirector) -> void:
 		if director != null:
 			director.before_wishes(rules.crowd())  # (a varied night draws its places first: the board Warning's posts)
 			rules.crowd().wish_keepout = director.wish_keepout()
-		hear(rules.crowd(), rules.town(), rules.loadout)
+		hear(rules.crowd(), rules.town(), rules.loadout, director)
 	_reserve_wishes(director)  # the ordinary wishes' people, before the traits' setup() (as ever)
 	if not _traits_set:
 		# Once a night, after the wishes are heard and their people reserved, so every reserved person is known; each trait on its own RNG.
@@ -191,13 +191,16 @@ func settle(reserved: Array, director: MissionDirector) -> void:
 ## The town prays (Shared Wish Pool spec §6.1): the whole pool ranked for the night (WishPool.ranked(): its own RNG, then the tier, the
 ## mission's tags, the loadout and the town's caps filter it), the first TierBook.wishes(tier) minus the traits' compatible with each other,
 ## or the forced list. Each def's choose() finds its wisher and what it owns; one the town cannot give is replaced by the next compatible
-## wish down the rest, and the plate says so. The director's people are bound later, in attach().
-func hear(crowd: Crowd, town: Town, powers := PackedStringArray()) -> void:
+## wish down the rest, and the plate says so. The director's people are bound later, in attach(). `director` (made and tuned, not yet set up)
+## leaves out a wish it already refuses (Mission Cards ruling R11: the Lost Lamb's own on a night of many faithful).
+func hear(crowd: Crowd, town: Town, powers := PackedStringArray(), director: MissionDirector = null) -> void:
 	_rng = RandomNumberGenerator.new()
 	_rng.seed = wish_seed
 	notes = PackedStringArray()
 	var picks: Array[WishDef] = forced_mission_wishes.duplicate()
 	var ranked := _ranked(powers, first_skip())
+	if director != null:
+		ranked.assign(ranked.filter(func(d: WishDef) -> bool: return director.wish_fits(d)))
 	if picks.is_empty():
 		picks = WishPool.pick(ranked, maxi(TierBook.wishes(tier) - traits.size(), 0))
 	# A trait's first pick's twin is left for later (hear_traits()): `ranked` already leaves it out.
@@ -292,7 +295,7 @@ func _bind_mission(director: MissionDirector) -> void:
 		if w == null or w.bound:
 			i += 1
 			continue
-		if w.bind(director, _taken_besides(w)):
+		if director.wish_fits(w.def) and w.bind(director, _taken_besides(w)):  # (Mission Cards §6.4: a director may refuse a wish its night cannot keep true)
 			w.bound = true
 			i += 1
 			continue
@@ -324,7 +327,7 @@ func _bind_replacement(gone: Wish, director: MissionDirector) -> Wish:
 		var mw := w as MissionWish
 		if mw == null:
 			return w
-		if mw.bind(director, taken):
+		if director.wish_fits(mw.def) and mw.bind(director, taken):
 			mw.bound = true
 			return w
 		w.release()

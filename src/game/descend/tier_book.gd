@@ -181,6 +181,7 @@ static func board(id: String, state: DescendState = null, at_tier := 0) -> Missi
 	if m == null:
 		return null
 	var own_clock := m.clock
+	var p := ScaleBook.profile(id, tier)
 	m.tier = tier
 	m.tier_floor = readiness(tier)
 	m.make_bonuses = Callable()
@@ -194,16 +195,16 @@ static func board(id: String, state: DescendState = null, at_tier := 0) -> Missi
 		m.stretch = m.clock / own_clock
 	match id:
 		"warning":
-			_warning(m)
+			_warning(m, p)
 		# The four reworked Tier 1 missions (Tier 1 rework, G3): each branch fills only its own <m>_board.gd (a no-op until then).
 		"tax_collector":
-			TributeBoard.apply(m)
+			TributeBoard.apply(m, p)
 		"spoiled_harvest":
-			HarvestBoard.apply(m)
+			HarvestBoard.apply(m, p)
 		"lost_lamb":
-			LambBoard.apply(m)
+			LambBoard.apply(m, p)
 		"first_prayers":
-			PrayersBoard.apply(m)
+			PrayersBoard.apply(m, p)
 		"festival":
 			_festival(m)
 		"procession":
@@ -279,7 +280,7 @@ static func _festival(m: MissionDef) -> void:
 
 ## The board's Warning (spec §7.2, reworked): one star, three watchmen (StarfallDirector), all three to stop. No stretch: the set-offs
 ## keep the spec's own times. v0.11.2: no mission narrows the draft, so the pool line v0.11.1 added (Death Mark) is gone.
-static func _warning(m: MissionDef) -> void:
+static func _warning(m: MissionDef, p: Dictionary) -> void:
 	m.director = StarfallDirector
 	m.lantern = LanternWatch.KIND_HERALD  # v0.11.2 (as MissionBook.warning())
 	m.stretch = 1.0
@@ -292,6 +293,7 @@ static func _warning(m: MissionDef) -> void:
 		return out
 	# (the Warning rework, W-R6) Unseen stays a bonus here: board() clears every board mission's bonuses; the shared reward (G7) puts it back.
 	with_unseen(m)
+	ScaleBook.install_knobs(m, p)
 
 
 ## The shared Unseen reward (Tier 1 rework G7, P13): `m` keeps its own bonuses and gains one UnseenObjective after them, once however often this

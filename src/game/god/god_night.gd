@@ -150,31 +150,7 @@ static func draw_hosted(slot: GodSlot, hosts: Callable) -> String:
 	var hunt := hunt_for(slot)
 	if not hunt.is_empty():
 		return String(hunt.id) if hosts.call(String(hunt.id)) else ""
-	var next := ""
-	for id in slot.bag_left():
-		if id == slot.last_mission or not hosts.call(id):
-			continue
-		if id != slot.before_hunt:
-			return id
-		if next == "":
-			next = id  # after a Hunt: the mission before it, if the bag has nothing else
-	if next != "":
-		return next
-	var pool := PackedStringArray()
-	for id in TierBook.missions(slot.tier):
-		if id != slot.last_mission and id != slot.before_hunt and hosts.call(id):
-			pool.append(id)
-	if pool.is_empty():  # a tier with one hostable mission: nothing else to draw
-		for id in TierBook.missions(slot.tier):
-			if hosts.call(id):
-				pool.append(id)
-	if pool.is_empty():  # the town hosts none of the tier's live missions: the tier's retired ones it still hosts
-		pool = retired_hosted(slot.tier, hosts, [slot.last_mission, slot.before_hunt])
-	if pool.is_empty():
-		return ""
-	var rng := RandomNumberGenerator.new()
-	rng.seed = night_seed(slot)
-	return pool[rng.randi_range(0, pool.size() - 1)]
+	return MissionCards.pick(slot, slot.tier, hosts)  # the god-tier card (MissionCards.cards() ends on it)
 
 
 ## The retired missions built on `tier` (TierBook.RETIRED) that `hosts` accepts, other than those in `skip` unless nothing else is left. The
@@ -207,11 +183,11 @@ static func can_host(town: String, id: String) -> bool:
 ## the tier's times and only dawn comes later). A night with acts has the clock added to each act. Null for an id not on the board.
 ## A Lantern Hunt (god P5, MS §1, Ruling P5-2) is built from HuntBook at any Notice -- a stale `in_night` or a test asks for it by id -- on
 ## its own tier's frame (the Hunt's tier, not the god's: a Hunt is played at its own tier), then dressed with its title and banner.
-static func def_for(slot: GodSlot, id: String, town := "aldermere") -> MissionDef:
+static func def_for(slot: GodSlot, id: String, town := "aldermere", at_tier := 0) -> MissionDef:
 	if is_rite(id):
 		return _rite_def(slot, id)
 	var is_hunt := HuntBook.has(id)
-	var def := HuntBook.def(id) if is_hunt else TierBook.board(id, null)
+	var def := HuntBook.def(id) if is_hunt else TierBook.board(id, null, at_tier)
 	if def == null:
 		return null
 	var pool := pool_for(slot)
@@ -339,6 +315,7 @@ static func bank(slot: GodSlot, id: String, cast: PackedStringArray, outcome: Di
 	slot.last_mission = id
 	slot.bag_mark(id)  # the mission rotation (the user, 2026-12-04): a Hunt leaves the bag alone
 	slot.in_night = ""
+	slot.in_night_tier = 0
 	var earned := maxi(int(d.get("earned", 0)), 0)
 	var faith := earned * GodSlot.FAITH_PER_BELIEVER
 	var dp := divine_power(d)
@@ -395,6 +372,7 @@ static func _bank_rite(slot: GodSlot, id: String, cast: PackedStringArray, outco
 	var unsealed := slot.tick_seal()
 	slot.night += 1
 	slot.in_night = ""
+	slot.in_night_tier = 0
 	_carry(slot, cast)
 	var stolen := ""
 	if won:
@@ -458,6 +436,7 @@ static func forfeit(slot: GodSlot, alive := -1) -> Dictionary:
 		slot.last_mission = slot.in_night
 		slot.bag_mark(slot.in_night)  # a lost night was still played (the user, 2026-12-04); a Hunt leaves the bag alone
 	slot.in_night = ""
+	slot.in_night_tier = 0
 	var hunt_result := {}
 	var conquest := {}
 	var line := ""
@@ -495,6 +474,7 @@ static func _forfeit_rite(slot: GodSlot) -> Dictionary:
 	var unsealed := slot.tick_seal()
 	slot.night += 1
 	slot.in_night = ""
+	slot.in_night_tier = 0
 	var change := slot.add_notice(NOTICE_LOST_RITE)
 	var line := RITE_ABANDONED % slot.night
 	if change > 0:

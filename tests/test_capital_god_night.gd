@@ -335,25 +335,63 @@ static func _world_action(t) -> void:
 	var map := WorldMap.new()
 	t.root.add_child(map)
 	map.setup(god)
+	map.action.connect(game._on_world_action.bind(map))
 	# The Capital.
 	map.selected = "capital"
-	game._on_world_action("descend", map)
+	map.press_descend()
+	map.pick_card(map.cards.size() - 1)
 	t.check(god.last_town == "capital" and game.night_town == "capital" and game.mission_id == GodNight.draw(god, "capital") and game.mission_id != "",
 		"Descend in the Capital sets the town and its night (%s, %s, %s)" % [god.last_town, game.night_town, game.mission_id])
-	t.check(game.screen == Game.Screen.PREPARE, "and opens Prepare")
+	t.check(game.screen == Game.Screen.PREPARE and game.mission_id == map.picked.id and game.night_tier == map.picked.tier, "and opens Prepare at the picked card's tier (%d)" % game.night_tier)
 	# Aldermere.
 	map.selected = "aldermere"
-	game._on_world_action("descend", map)
+	map.press_descend()
+	map.pick_card(map.cards.size() - 1)
 	t.check(god.last_town == "aldermere" and game.night_town == "aldermere" and game.mission_id == GodNight.draw(god, "aldermere"),
 		"Descend in Aldermere sets its town and night (%s, %s, %s)" % [god.last_town, game.night_town, game.mission_id])
 	# A refusal with a due Hunt in the Capital.
 	god.notice = 100
 	map.selected = "capital"
 	var keep_id := game.mission_id
-	game._on_world_action("descend", map)
-	t.check(god.last_town == "aldermere" and game.night_town == "aldermere" and game.mission_id == keep_id,
+	map._drawn_memo.clear()
+	map.press_descend()  # refused: the Capital hosts no card while the Hunt is due, so no fan opens
+	t.check(god.last_town == "aldermere" and game.night_town == "aldermere" and game.mission_id == keep_id and not map.fan_open,
 		"a Hunt due: the Capital is refused and nothing moves (%s, %s, %s)" % [god.last_town, game.night_town, game.mission_id])
 	map.free()
+	# A lower card plays the lower tier through Game; a raised card plays the floor's tier; the clock writes it and the file reads it back.
+	var god2 := _slot(2, 5)
+	game.god = god2
+	var map2 := WorldMap.new()
+	t.root.add_child(map2)
+	map2.setup(god2)
+	map2.action.connect(game._on_world_action.bind(map2))
+	map2.press_descend()
+	map2.pick_card(0)
+	var prep2 := game._screen_node as PrepareScreen
+	t.check(game.night_tier == 1 and game.mission_id == map2.cards[0].id and prep2 != null and prep2.mission.tier == 1,
+		"a tier-2 god picking card 0 plays Tier I through Game and Prepare (night_tier %d)" % game.night_tier)
+	game._in_endless = true
+	game._on_clock_started(null)
+	var back := GodSlot.read(GodSlot.path(1, BASE))
+	t.check(god2.in_night == game.mission_id and god2.in_night_tier == 1 and back != null and back.in_night_tier == 1 and back.in_night == game.mission_id,
+		"the clock's start writes in_night_tier and the file reads it back (%d)" % [back.in_night_tier if back != null else -1])
+	GodNight.forfeit(god2)
+	map2.free()
+	ScaleBook.force_supported = 2
+	god2.bought = {"difficulty": 1}
+	god2.set_floor(2)
+	god2.in_night = ""
+	var map3 := WorldMap.new()
+	t.root.add_child(map3)
+	map3.setup(god2)
+	map3.action.connect(game._on_world_action.bind(map3))
+	map3.press_descend()
+	map3.pick_card(0)
+	var prep3 := game._screen_node as PrepareScreen
+	t.check(map3.picked.raised and game.night_tier == 2 and prep3 != null and prep3.mission.tier == 2,
+		"floor 2 lifts card 0: the night and its Prepare are Tier II (night_tier %d)" % game.night_tier)
+	ScaleBook.force_supported = -1
+	map3.free()
 	game.free()
 	for f in [SAVE, SETTINGS, BASE + "1.cfg"]:
 		if FileAccess.file_exists(f):

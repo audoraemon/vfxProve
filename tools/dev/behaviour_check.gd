@@ -625,6 +625,7 @@ func _run() -> void:
 		mission.mission_id = MissionBook.HEART_OF_FAITH
 	elif scenario in GOD_T2.SCENARIOS:
 		mission.mission_id = GOD_T2.MISSION_IDS[scenario]  # the default loadout, or the type's below (--god=<type>:2)
+		mission.at_tier = int(GOD_T2.AT_TIERS.get(scenario, 0))  # Mission Cards §8: a Tier 1 family played at its Tier 2 version
 	elif scenario == "first_taste":
 		# God P3 (plan Task 4, pre-flight G4): the rite's loadout is the def's own, or with --god=<type> the type's two Tier 1 keys (the real TABLE's;
 		# --dev-tree is only for a tree edited elsewhere). The --god parse below is not touched (R3): it reads the type itself.

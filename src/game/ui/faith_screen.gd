@@ -12,6 +12,10 @@ signal action(name: String)
 const ROWS_AT := Vector2(8.0, 52.0)
 const ROW_SIZE := Vector2(624.0, 40.0)
 const ROW_GAP := 8.0
+## The floor dial on the MISSION DIFFICULTY row (Mission Cards §4): a square arrow each side of the "TIER N" label, at the row's right end.
+const DIAL_ARROW := Vector2(24.0, 24.0)
+const DIAL_LABEL_W := 64.0
+const ROMAN := ["I", "II", "III", "IV", "V"]
 const BACK_RECT := Rect2(8.0, 322.0, 100.0, 20.0)
 ## How long a refusal's reason stays up.
 const REFUSE_SECONDS := 1.5
@@ -51,6 +55,36 @@ static func row_rect(i: int) -> Rect2:
 	return Rect2(ROWS_AT + Vector2(0.0, float(i) * (ROW_SIZE.y + ROW_GAP)), ROW_SIZE)
 
 
+## The dial's two arrow rectangles on row `i`: [left, right].
+static func dial_rects(i: int) -> Array[Rect2]:
+	var r := row_rect(i)
+	var y := r.position.y + (r.size.y - DIAL_ARROW.y) * 0.5
+	var right := Rect2(r.end.x - 8.0 - DIAL_ARROW.x, y, DIAL_ARROW.x, DIAL_ARROW.y)
+	var left := Rect2(right.position.x - DIAL_LABEL_W - DIAL_ARROW.x, y, DIAL_ARROW.x, DIAL_ARROW.y)
+	return [left, right]
+
+
+## True when the dial is on the difficulty row: at least one step is bought.
+func dial_shown() -> bool:
+	return int(_slot.bought.get("difficulty", 0)) > 0
+
+
+## The tier as a roman numeral ("?" outside I-V).
+static func roman(n: int) -> String:
+	return String(ROMAN[n - 1]) if n >= 1 and n <= ROMAN.size() else "?"
+
+
+## Moves the floor by `step` (-1 or 1), kept in 1..difficulty_cap() by the slot; emits "bought" (Game saves) when it moved.
+func dial(step: int) -> void:
+	var before := _slot.difficulty_floor
+	if _slot.set_floor(before + step) == before:
+		UiSound.play(&"ui_buzz")
+		return
+	UiSound.play(&"ui_click")
+	_redraw()
+	action.emit("bought")
+
+
 ## What is under a point: a row's key, "back", or "".
 func hit(point: Vector2) -> String:
 	if BACK_RECT.has_point(point):
@@ -83,6 +117,14 @@ func click(point: Vector2) -> void:
 	var h := hit(point)
 	if h == "":
 		return
+	if h == "difficulty" and dial_shown():
+		var arrows := dial_rects(rows().find("difficulty"))
+		if arrows[0].has_point(point):
+			dial(-1)
+			return
+		if arrows[1].has_point(point):
+			dial(1)
+			return
 	if h == "back":
 		UiSound.play(&"ui_click")
 		action.emit("back")
@@ -118,6 +160,8 @@ func effect_line(what: String) -> String:
 			return "Extra descent time: %d s" % int(_slot.extra_clock())
 		"respec":
 			return "Gives back every ability point spent (%d held)" % _slot.points
+		"difficulty":
+			return "Missions start at Tier %s" % roman(_slot.difficulty_floor)
 	return ""
 
 
@@ -142,6 +186,11 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# The screen has no row focus, so Left and Right move the dial while the pointer is over the difficulty row.
+	if event is InputEventKey and event.pressed and not event.echo and _hover == "difficulty" and dial_shown() \
+			and (event.physical_keycode == KEY_LEFT or event.physical_keycode == KEY_RIGHT):
+		dial(-1 if event.physical_keycode == KEY_LEFT else 1)
+		return
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_ESCAPE:
 		UiSound.play(&"ui_click")
 		action.emit("back")
@@ -182,3 +231,20 @@ func _draw_row(i: int, what: String) -> void:
 	UiTheme.frame(_ui, r, can and _hover == what)
 	UiTheme.text(_ui, r.position + Vector2(8.0, 17.0), row_line(what), UiTheme.SIZE_BODY, UiTheme.COL_GOLD if can else UiTheme.COL_DIM)
 	UiTheme.text(_ui, r.position + Vector2(8.0, 33.0), effect_line(what), UiTheme.SIZE_SMALL, UiTheme.COL_TEXT if can else UiTheme.COL_DIM)
+	if what == "difficulty" and dial_shown():
+		_draw_dial(i)
+
+
+## The dial: a triangle each side of "TIER N".
+func _draw_dial(i: int) -> void:
+	var arrows := dial_rects(i)
+	for k in 2:
+		var a := arrows[k]
+		_ui.draw_rect(a, Color(0.04, 0.04, 0.06, 0.85))
+		UiTheme.frame(_ui, a, _hover == "difficulty" and a.has_point(_ui.get_local_mouse_position()))
+		var c := a.get_center()
+		var d := -1.0 if k == 0 else 1.0
+		_ui.draw_colored_polygon(PackedVector2Array([c + Vector2(4.0 * d, 0.0), c + Vector2(-4.0 * d, -6.0), c + Vector2(-4.0 * d, 6.0)]), UiTheme.COL_GOLD)
+	var label := "TIER %s" % roman(_slot.difficulty_floor)
+	var mid := (arrows[0].end.x + arrows[1].position.x) * 0.5
+	UiTheme.text(_ui, Vector2(roundf(mid - UiTheme.width(label) * 0.5), arrows[0].position.y + 16.0), label, UiTheme.SIZE_BODY, UiTheme.COL_GOLD)

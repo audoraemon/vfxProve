@@ -30,6 +30,8 @@ class PhaseStub extends MissionDirector:
 static func run(t) -> void:
 	MissionInfo.extra.clear()
 	_book_shapes(t)
+	_tier_override(t)
+	_panel_tier_info(t)
 	_book_no_powers(t)
 	_board_entries(t, TIER1)
 	_board_entries(t, TIER2)
@@ -67,10 +69,10 @@ static func _names_power(text: String) -> String:
 
 ## Every rule the book holds, for `ids`: ids the book may hold, purpose within its limit, 3-6 cards, title and text lengths, and no power named
 ## in the purpose, a title or a text. One line per breach; the real sweep and the seeded case both use it (ruling P5).
-static func _violations(ids: PackedStringArray) -> PackedStringArray:
+static func _violations(ids: PackedStringArray, tier := 0) -> PackedStringArray:
 	var out := PackedStringArray()
 	for id in ids:
-		var e := MissionInfo.entry(id)
+		var e := MissionInfo.entry(id, tier)
 		if not MissionInfo.IDS.has(id):
 			out.append("%s: not an id the book may hold" % id)
 		var purpose := String(e.get("purpose", ""))
@@ -98,6 +100,39 @@ static func _violations(ids: PackedStringArray) -> PackedStringArray:
 	return out
 
 
+## The breaches of every profile row's `info`, merged over the book at that row's tier.
+static func _profile_violations() -> PackedStringArray:
+	var out := PackedStringArray()
+	var ids: Array = ScaleBook.PROFILES.keys()
+	for id in ScaleBook.extra_rows:
+		if not ids.has(id):
+			ids.append(id)
+	for id: String in ids:
+		var tiers: Array = (ScaleBook.PROFILES.get(id, {}) as Dictionary).keys()
+		for tr in (ScaleBook.extra_rows.get(id, {}) as Dictionary):
+			if not tiers.has(tr):
+				tiers.append(tr)
+		for tier: int in tiers:
+			if not ScaleBook.profile(id, tier).has("info"):
+				continue
+			for line in _violations(PackedStringArray([id]), tier):
+				out.append("tier %d %s" % [tier, line])
+	return out
+
+
+static func _tier_override(t) -> void:
+	var base := MissionInfo.entry("warning")
+	ScaleBook.extra_rows = {"warning": {2: {"info": {"purpose": "Stop six runners.", "cards": [{"title": "Six", "text": "Walk.", "spot": ""}]}}}}
+	var e2 := MissionInfo.entry("warning", 2)
+	t.check(String(e2.get("purpose", "")) == "Stop six runners." and e2.cards.size() == 1, "a tier 2 profile's info replaces the book's sections")
+	t.check(MissionInfo.entry("warning", 1) == base and MissionInfo.entry("warning") == base, "tier 1 and tier-less entries are the book's own")
+	ScaleBook.extra_rows = {"warning": {2: {"info": {"purpose": "Only this."}}}}
+	e2 = MissionInfo.entry("warning", 2)
+	t.check(String(e2.purpose) == "Only this." and e2.cards == base.cards, "a key the info leaves out keeps the book's")
+	ScaleBook.extra_rows = {}
+	t.check(MissionInfo.entry("feud", 2) == MissionInfo.entry("feud"), "with no info in its row, tier 2 shows the book's entry")
+
+
 static func _book_shapes(t) -> void:
 	MissionInfo.extra["__long"] = {"purpose": "x", "cards": []}
 	t.check(MissionInfo.ids().has("__long") and MissionInfo.entry("__long").cards.size() == 0, "the test hook injects an entry")
@@ -105,6 +140,12 @@ static func _book_shapes(t) -> void:
 	t.check(MissionInfo.entry("nope").is_empty(), "an unknown id has no entry")
 	var bad := _violations(MissionInfo.ids())
 	t.check(bad.is_empty(), "every entry in the book keeps its shape, limits and verbs-only rule (%s)" % [bad])
+	# Every profile row's info (PROFILES and extra_rows) is checked at its tier by the same rules.
+	bad = _profile_violations()
+	t.check(bad.is_empty(), "every ScaleBook profile's info keeps the book's shape, limits and verbs-only rule (%s)" % [bad])
+	ScaleBook.extra_rows = {"feud": {2: {"info": {"purpose": "x".repeat(MissionInfo.PURPOSE_MAX + 1), "cards": [{"title": "Ok", "text": "Walk.", "spot": ""}]}}}}
+	t.check(not _profile_violations().is_empty(), "seeded: an over-limit profile info is reported")
+	ScaleBook.extra_rows = {}
 	# Seeded: an over-limit entry and a power-naming purpose are both reported by the same sweep.
 	var long_text := "x".repeat(MissionInfo.TEXT_MAX + 1)
 	var card := {"title": "Ok", "text": "Walk.", "spot": ""}
@@ -181,6 +222,22 @@ static func _fallback_from_tour(t) -> void:
 	MissionInfo.extra[def.id] = {"purpose": "Lead the lamb.", "cards": [{"title": "Lead", "text": "Walk him west.", "spot": "@1,1"}]}
 	p = MissionInfo.panel_for(s.rules)
 	t.check(not bool(p.fallback) and p.purpose == "Lead the lamb." and p.cards.size() == 1, "an entry replaces the fallback")
+	MissionInfo.extra.clear()
+	Kit.done(s)
+
+
+static func _panel_tier_info(t) -> void:
+	var s := Kit.world(MissionBook.bell_ringers(), PhaseStub.new())
+	var def: MissionDef = s.rules.mission
+	def.tier = 2
+	var card := {"title": "Six", "text": "Walk.", "spot": ""}
+	MissionInfo.extra[def.id] = {"purpose": "Tier one text.", "cards": [card]}
+	ScaleBook.extra_rows = {def.id: {2: {"info": {"purpose": "Tier two text."}}}}
+	var p := MissionInfo.panel_for(s.rules)
+	t.check(p.purpose == "Tier two text." and p.cards.size() == 1 and not bool(p.fallback), "panel_for at tier 2 shows the profile's overridden text")
+	def.tier = 1
+	t.check(MissionInfo.panel_for(s.rules).purpose == "Tier one text.", "panel_for at tier 1 shows the book's text")
+	ScaleBook.extra_rows = {}
 	MissionInfo.extra.clear()
 	Kit.done(s)
 

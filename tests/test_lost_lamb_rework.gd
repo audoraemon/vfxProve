@@ -48,6 +48,17 @@ static func run(t) -> void:
 	verb_proofs(t, func(ok: bool, phase: String, verb: String, msg: String) -> void: t.check(ok, "%s/%s: %s" % [phase, verb, msg]))
 	_read_only(t)
 	_report(t)
+	_t1_single_charge_unchanged(t)
+	_t2_knobs(t)
+	_t2_three_faithful_distinct_starts(t)
+	_t2_two_out_wins(t)
+	_t2_two_dead_loses(t)
+	_t2_warning_after_first_loss(t)
+	_t2_searchers_on(t)
+	_t2_doing_nothing_loses(t)
+	_t2_read_only(t)
+	_t2_wishes_off(t)
+	_t2_fewer_clerics(t)
 	Person.frame_no = -1
 
 
@@ -1198,4 +1209,281 @@ static func _report(t) -> void:
 	var r: Dictionary = (s.d as LambBoardDirector).report()
 	t.check(r.has("ways_clear") and r.ways_clear == 0 and r.investigator_alive == true and r.state == "HIDING" and r.has("seizures") and r.has("out"),
 		"the report: ways clear, the investigator, his state (%s)" % [r])
+	ClarityKit.done(s)
+
+
+# --- Tier 2: three faithful, organized searches (Mission Cards §6.4) -------------------------------------------------------------------------
+
+## The Tier 2 world (TierBook.board at tier 2: the profile's knobs on the director), the night's draws pinned to the first of each list unless a test set
+## its own stream.
+static func _world2(pin := true) -> Dictionary:
+	var own := LambBoardDirector.variety != null
+	if pin and not own:
+		LambBoardDirector.variety = NightVariety.fixed([0, 0, 0, 0, 0])
+	var s := ClarityKit.world(TierBook.board("lost_lamb", null, 2))
+	if pin and not own:
+		LambBoardDirector.variety = null
+	Kit.run_for(s, 0.3)
+	return s
+
+
+## The faithful's tags (labels beginning FAITHFUL).
+static func _faithful_tags(d: LambBoardDirector) -> Array:
+	var out := []
+	for m in d.tags():
+		if m.label.begins_with("FAITHFUL"):
+			out.append(m.label)
+	return out
+
+
+## Tier 1 runs the one-charge path: the knobs at today's values, one charge, nothing kept per charge, the objective's need 1.
+static func _t1_single_charge_unchanged(t) -> void:
+	var s := _world()
+	var d: LambBoardDirector = s.d
+	t.check(d.faithful_count == 1 and d.need == 1 and not d.searchers and d.hunt_at < 0.0 and d.hunt_size == LostLambDirector.HUNTERS,
+		"tier 1: the knobs are today's (one faithful, need 1, no searchers)")
+	t.check(d.charges.size() == 1 and d._lambs.is_empty() and d._focus == 0 and d.starts == [d.layout[0]] and d.charge_label == "ACOLYTE",
+		"tier 1: one charge, nothing kept per charge, the one start the layout drew")
+	var obj: EscortObjective = null
+	for o in (s.rules as Rules).objectives:
+		if o is EscortObjective:
+			obj = o
+	t.check(obj != null and obj.need == 1 and obj.label == "Get the acolyte out" and d.hud_line() == "" and d.lost_reason() == "" and d.takings_to_lose() == 1,
+		"tier 1: the objective needs him alone, and judges him itself")
+	ClarityKit.done(s)
+
+
+## Tier 2's knobs are the profile's: three faithful, two to get out, the searchers on at its hour.
+static func _t2_knobs(t) -> void:
+	var p := ScaleBook.profile("lost_lamb", 2)
+	t.check(int(p.faithful_count) == 3 and int(p.need) == 2 and bool(p.searchers) and (p.card_lines as Array).size() == 2,
+		"the profile row: three faithful, two to get out, searchers, two card lines")
+	var s := _world2()
+	var d: LambBoardDirector = s.d
+	t.check(d.faithful_count == 3 and d.need == 2 and d.searchers and is_equal_approx(d.hunt_at, float(p.hunt_at)) and d.hunt_size == int(p.hunt_size),
+		"tier 2: the director carries the profile's knobs (hunt at %.0f s, %d searchers)" % [d.hunt_at, d.hunt_size])
+	t.check(d.timeline.pending("hunt") and not d.timeline.pending("bolt"), "tier 2: the searchers' hour is on the strip; still no clock bolt")
+	var card := ""
+	for c: Dictionary in (p.info.cards as Array):
+		if String(c.spot) == "searcher":
+			card = String(c.text)
+	t.check(card.contains("At %s " % UiTheme.clock(float(p.hunt_at))), "the searchers' info card names their hour, %s (%s)" % [UiTheme.clock(float(p.hunt_at)), card])
+	var obj: EscortObjective = null
+	for o in (s.rules as Rules).objectives:
+		if o is EscortObjective:
+			obj = o
+	t.check(obj != null and obj.need == 2 and obj.label == "Get two of three out", "tier 2: the objective needs two out")
+	ClarityKit.done(s)
+
+
+## Three faithful, each the cleric nearest his own drawn start, no two starts the same, every start clear of the patrols; each his own tag.
+static func _t2_three_faithful_distinct_starts(t) -> void:
+	for picks: Array in [[0, 0, 0, 0, 0], [2, 1, 1, 1, 0], [1, 2, 0, 0, 0]]:
+		LambBoardDirector.variety = NightVariety.fixed(picks)
+		var s := _world2()
+		LambBoardDirector.variety = null
+		var d: LambBoardDirector = s.d
+		var seen := {}
+		var men := {}
+		var each_home := true
+		for i in d.charges.size():
+			var man := d.charges[i].man as Person
+			seen[int(d.starts[i])] = true
+			men[man] = true
+			var at: Vector2 = LambBoardDirector.STARTS[d.starts[i]]
+			each_home = each_home and man.ground_pos.distance_to(d._walkable(at)) <= 1.0 and man.profile.role == CitizenProfile.Role.CLERGY \
+				and d.lamb_value(i, "charge_start") == at and d.lamb_value(i, "hideout_name") == LambBoardDirector.START_NAMES[d.starts[i]]
+		t.check(d.charges.size() == 3 and seen.size() == 3 and men.size() == 3 and int(d.starts[0]) == int(d.layout[0]),
+			"three faithful at three different starts (%s; the first is the layout's)" % [d.starts])
+		t.check(each_home, "each a cleric set down at his own start, which his fields name (%s)" % [d.starts])
+		var near := false
+		for squad: Array in d.patrols:
+			for v: Variant in squad:
+				for g in d._starts_at():
+					near = near or (v as Person).ground_pos.distance_to(g) <= LambBoardDirector.START_CLEAR
+		t.check(not near, "no patrolman starts within START_CLEAR of any start")
+		var tags := _faithful_tags(d)
+		t.check(tags.size() == 3 and tags.all(func(l: String) -> bool: return l == "FAITHFUL - WAITS: BOTH GATES WATCHED"), "each his own tag (%s)" % [tags])
+		ClarityKit.done(s)
+	# Each faithful leaves under the Tier 1 rules on his own: the Side Gate cleared, every one of them sets out for it.
+	var s := _world2()
+	var d: LambBoardDirector = s.d
+	ClarityKit.apply(s, "kill", _warden(d, SIDE))
+	_blind_but(d)
+	_run(s, 1.5)
+	var going := 0
+	for i in d.charges.size():
+		going += 1 if int(d.lamb_value(i, "state")) == LambBoardDirector.State.SETTING_OUT and int(d.lamb_value(i, "target")) == SIDE else 0
+	t.check(going == 3, "the Side Gate clear, each of the three sets out for it by himself (%d)" % going)
+	ClarityKit.done(s)
+
+
+## Two out wins: the first out does not end the night, the second does.
+static func _t2_two_out_wins(t) -> void:
+	var s := _world2()
+	var d: LambBoardDirector = s.d
+	var rules: Rules = s.rules
+	ClarityKit.apply(s, "kill", _warden(d, SIDE))
+	_blind_but(d)
+	var first := _until(s, 150.0, func() -> bool: return d.out_count() >= 1)
+	t.check(first >= 0.0, "the first faithful gets out (%.0f s)" % first)
+	if d.out_count() == 1:
+		t.check(not rules.finished, "one out: the night goes on")
+	var second := _until(s, 150.0, func() -> bool: return rules.finished or rules.main_done)
+	t.check(second >= 0.0 and (rules.won or rules.main_done) and d.out_count() >= 2, "two out: the night is won (%d out)" % d.out_count())
+	t.check((s.banners as Array).has("A FAITHFUL IS OUT") and not (s.banners as Array).has("THE LAMB IS OUT"), "each out is said of one faithful among them")
+	ClarityKit.done(s)
+
+
+## Two dead loses: one dead, the night stands; the second dead loses it (reason "lamb").
+static func _t2_two_dead_loses(t) -> void:
+	var s := _world2()
+	var d: LambBoardDirector = s.d
+	var rules: Rules = s.rules
+	var one := d.charges[0].man as Person
+	var two := d.charges[1].man as Person
+	ClarityKit.apply(s, "kill", one)
+	_run(s, 0.6)
+	t.check(not rules.finished and d.lost_count() == 1 and d.lost_reason() == "", "one dead: the night stands")
+	ClarityKit.apply(s, "kill", two)
+	_run(s, 0.6)
+	t.check(rules.finished and not rules.won and d.lost_reason() == "lamb", "the second dead: the night is lost (%s)" % d.lost_reason())
+	ClarityKit.done(s)
+	# A taking back counts the same: one taken, one dead, lost ("lamb_taken").
+	s = _world2()
+	d = s.d
+	rules = s.rules
+	d.charges[0].taken = true
+	_run(s, 0.6)
+	t.check(not rules.finished and d.lost_count() == 1, "one taken back: the night stands")
+	ClarityKit.apply(s, "kill", d.charges[2].man)
+	_run(s, 0.6)
+	t.check(rules.finished and not rules.won and d.lost_reason() == "lamb_taken", "one taken and one dead: lost (%s)" % d.lost_reason())
+	ClarityKit.done(s)
+
+
+## The first loss is warned plainly: the banner, one more taking now loses (the loss warning's count), the HUD row counts it.
+static func _t2_warning_after_first_loss(t) -> void:
+	var s := _world2()
+	var d: LambBoardDirector = s.d
+	t.check(d.takings_to_lose() == 2 and d.hud_line() == "Get 2 of 3 out: 0 out, 0 lost", "before any loss: two takings lose (%d), the row (%s)" % [d.takings_to_lose(), d.hud_line()])
+	var said := (s.banners as Array).filter(func(b: String) -> bool: return b.begins_with("A FAITHFUL IS LOST")).size()
+	ClarityKit.apply(s, "kill", d.charges[1].man)
+	_run(s, 0.6)
+	var after := (s.banners as Array).filter(func(b: String) -> bool: return b.begins_with("A FAITHFUL IS LOST"))
+	t.check(said == 0 and after.size() == 1 and after[0] == "A FAITHFUL IS LOST: ONE MORE LOST LOSES THE NIGHT", "the first loss is said plainly once (%s)" % [after])
+	t.check(d.takings_to_lose() == 1 and d.hud_line() == "Get 2 of 3 out: 0 out, 1 lost", "one more taking now loses (%d), the row (%s)" % [d.takings_to_lose(), d.hud_line()])
+	_run(s, 2.0)
+	t.check((s.banners as Array).filter(func(b: String) -> bool: return b.begins_with("A FAITHFUL IS LOST")).size() == 1, "said once, not every look")
+	ClarityKit.done(s)
+
+
+## The searchers come back at Tier 2: on the strip, out at their hour, each after a different faithful, tagged; at a hidden one's door one finds him.
+static func _t2_searchers_on(t) -> void:
+	var s := _world2()
+	var d: LambBoardDirector = s.d
+	ClarityKit.apply(s, "kill", d.investigator)  # (the faithful stay hidden, both gates watched: nobody takes them before the hour)
+	_until(s, d.hunt_at + 5.0, func() -> bool: return not d.hunters.is_empty())
+	_run(s, 1.0)
+	t.check(d.hunters.size() == d.hunt_size and d.hunters.size() == 2, "the searchers set out at their hour (%d)" % d.hunters.size())
+	var goals := {}
+	for h in d.hunters:
+		var nearest := -1
+		for i in d.charges.size():
+			if nearest < 0 or h.goal().distance_to((d.charges[i].man as Person).ground_pos) < h.goal().distance_to((d.charges[nearest].man as Person).ground_pos):
+				nearest = i
+		goals[nearest] = true
+	t.check(goals.size() == 2, "each searcher goes after a different faithful (%s)" % [goals.keys()])
+	var labels := []
+	for m in d.tags():
+		labels.append(m.label)
+	t.check(labels.count("SEARCHER") == 2, "each searcher tagged (%s)" % [labels])
+	t.check(not d.info_spot("searcher").is_empty(), "the info card's searcher spot answers")
+	t.check(d.pursuing(), "a searcher out and looking counts as hunting them (the wishes' read)")
+	var free_i := -1
+	for i in d.charges.size():
+		if free_i < 0 and not d.charges[i].held and not d._resolved(d.charges[i]):
+			free_i = i
+	if free_i > 0:
+		var was_seized := d.seized()
+		d._seize(d.charges[free_i], d.hunters[1])
+		t.check(d.seized() and (free_i != 0 or not was_seized), "any faithful held counts as seized, not only the first (%d)" % free_i)
+	# A searcher at a hidden faithful's door finds him.
+	var h: Person = d.hunters[0]
+	var door := h.ground_pos + Vector2(1.0, 0.0)
+	t.check(d._finder_at(door) == h, "a searcher standing at a door finds the one behind it")
+	t.check(d._finder_at(h.ground_pos + Vector2(20.0, 0.0)) == null or d._finder_at(h.ground_pos + Vector2(20.0, 0.0)) != h, "and not from afar")
+	ClarityKit.done(s)
+
+
+## Doing nothing loses at Tier 2: the investigator and the searchers take them back (or dawn comes).
+static func _t2_doing_nothing_loses(t) -> void:
+	var s := _world2()
+	var d: LambBoardDirector = s.d
+	var rules: Rules = s.rules
+	var took := _until(s, 340.0, func() -> bool: return rules.finished)
+	t.check(took >= 0.0 and rules.finished and not rules.won, "doing nothing loses (%.0f s, %s, %d lost)" % [took, d.lost_reason(), d.lost_count()])
+	ClarityKit.done(s)
+
+
+static func _t2_read_only(t) -> void:
+	var s := _world2()
+	ClarityKit.assert_read_only(t, s, "lost_lamb tier 2 (start)")
+	var d: LambBoardDirector = s.d
+	ClarityKit.apply(s, "kill", _warden(d, SIDE))
+	_run(s, 2.0)
+	ClarityKit.assert_read_only(t, s, "lost_lamb tier 2 (afoot)")
+	ClarityKit.done(s)
+
+
+## The Lost Lamb's wishes are worded for one acolyte: on a night of many faithful the director refuses every one of them (Descent drops it as a
+## failed bind), while the Tier 1 night keeps them; another family's wish still fits. A Tier 2 night hears none of them, only the shared pool's others (R11).
+static func _t2_wishes_off(t) -> void:
+	var s1 := _world()
+	var d1: LambBoardDirector = s1.d
+	var lamb_defs := MissionWishes.pool("lost_lamb")
+	t.check(not lamb_defs.is_empty() and lamb_defs.all(func(w: WishDef) -> bool: return d1.wish_fits(w)), "tier 1: every Lost Lamb wish fits")
+	ClarityKit.done(s1)
+	var s := _world2()
+	var d: LambBoardDirector = s.d
+	t.check(lamb_defs.all(func(w: WishDef) -> bool: return not d.wish_fits(w)), "tier 2: no Lost Lamb wish fits (each is worded for one acolyte)")
+	t.check(d.wish_fits(MissionWishes.pool("warning")[0]), "another family's wish still fits")
+	var night := Descent.new().setup(TierBook.board("lost_lamb", null, 2), 7)
+	night._rng = RandomNumberGenerator.new()
+	night._rng.seed = 7
+	var w := night._try_def(MissionWishes.find("lamb_fearless"), s.crowd, s.town, [])
+	t.check(w != null, "a Lost Lamb wish can be heard by hand")
+	if w != null:
+		night.wishes.assign([w])
+		night._bind_mission(d)
+		t.check(night.wishes.is_empty() and not (w as MissionWish).bound, "Descent drops it on the tier 2 night, as a failed bind")
+		w.release()
+	var heard := Descent.new().setup(TierBook.board("lost_lamb", null, 2), 7)
+	heard.hear(s.crowd, s.town, PackedStringArray(), d)
+	t.check(heard.wishes.size() == TierBook.wishes(2) and heard.wishes.all(func(x: Wish) -> bool: return not x.def.id.begins_with("lamb_")),
+		"a tier 2 night hears no Lost Lamb wish, only the shared pool's others (ruling R11)")
+	heard.release()
+	ClarityKit.done(s)
+
+
+## Fewer clerics than starts (never in Aldermere): the night asks no more than the town gave -- the faithful and the need held to those appointed.
+static func _t2_fewer_clerics(t) -> void:
+	LambBoardDirector.variety = NightVariety.fixed([0, 0, 0, 0, 0])
+	var s := ClarityKit.world(TierBook.board("lost_lamb", null, 2), null, func(dir: MissionDirector, rules: Rules) -> void:
+		var clergy := []
+		for p in rules.crowd().citizens:
+			if MissionDirector._alive(p) and p.profile != null and p.profile.role == CitizenProfile.Role.CLERGY:
+				clergy.append(p)
+		clergy.sort_custom(func(a: Person, b: Person) -> bool: return a.ground_pos.distance_to(LambBoardDirector.STARTS[0]) < b.ground_pos.distance_to(LambBoardDirector.STARTS[0]))
+		for p in clergy.slice(1):
+			dir.reserved.append(p))
+	LambBoardDirector.variety = null
+	var d: LambBoardDirector = s.d
+	var obj: EscortObjective = null
+	for o in (s.rules as Rules).objectives:
+		if o is EscortObjective:
+			obj = o
+	t.check(d.charges.size() == 1 and d.faithful_count == 1 and d.need == 1 and obj != null and obj.need == 1,
+		"one cleric to be had: one faithful, need 1, the objective's too (%d charges, need %d)" % [d.charges.size(), d.need])
+	t.check(d.lost_reason() == "" and not (s.rules as Rules).finished, "and the night is not lost at once")
 	ClarityKit.done(s)

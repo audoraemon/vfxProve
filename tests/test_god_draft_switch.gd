@@ -128,7 +128,7 @@ static func _faith(t) -> void:
 			"faith (draft %s): one count gives a slot and a faster refill (%d slots, %.1f s)" % [mode, god.slots(), god.refill_seconds()])
 		screen.free()
 	GodNight.draft = false
-	t.check(GodSlot.VERSION == 1, "the god file version stays 1")
+	t.check(GodSlot.VERSION == 2, "the god file version is 2 (Mission Cards §9)")
 
 
 static func _prepare(god: GodSlot, id: String) -> PrepareScreen:

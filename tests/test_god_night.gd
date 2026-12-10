@@ -212,9 +212,9 @@ static func _bag_seeded(t) -> void:
 	_play(twin)
 	_play(twin)
 	var a := GodNight.draw(s)
-	t.check(a == GodNight.draw(s) and a == GodNight.draw(twin) and s.bag_played == twin.bag_played,
+	t.check(a == GodNight.draw(s) and a == GodNight.draw(twin) and s.bags == twin.bags,
 		"two draws and a twin god agree (%s, %s)" % [a, GodNight.draw(twin)])
-	t.check(s.bag_played.size() == 2 and not s.bag_played.has(a), "drawing takes nothing from the bag (%s)" % [s.bag_played])
+	t.check(s.bag_left().size() == 3 and s.bag_left().has(a), "drawing takes nothing from the bag (%s)" % [s.bag_left()])
 	var other := _slot("ruin", 13)
 	var runs := PackedStringArray()
 	for g: GodSlot in [_slot("ruin", 12), other]:
@@ -232,22 +232,20 @@ static func _bag_hunt(t) -> void:
 		var s := _slot("ruin", sd)
 		for i in sd % 5 + 1:  # 1..5 nights: the fifth closes the round, so the Hunt falls at a round's end too
 			_play(s)
-		var played := s.bag_played.duplicate()
-		var round_was := s.bag_round
+		var played := s.bags.duplicate(true)
 		var before := s.last_mission
 		s.notice = GodSlot.NOTICE_MAX
 		var hunt := GodNight.draw(s)
 		GodNight.bank(s, hunt, PackedStringArray(), _outcome(true, 0, 0))
 		var next := GodNight.draw(s)
-		if not GodNight.is_hunt(hunt) or s.bag_played != played or s.bag_round != round_was or s.before_hunt != before \
+		if not GodNight.is_hunt(hunt) or s.bags != played or s.before_hunt != before \
 				or next == before or not s.bag_left().has(next):
-			bad.append([sd, hunt, next, before, s.bag_played])
+			bad.append([sd, hunt, next, before, s.bags])
 	t.check(bad.is_empty(), "seeds 1-30: the Hunt takes nothing from the bag and the next night is the bag's, not the one before the Hunt (%s)" % [bad])
 	# Only the mission before the Hunt is left in the bag: the bag wins (no other mission is in this round).
 	var s := _slot("ruin", 5)
 	var all := TierBook.missions(1)
-	s.bag_tier = 1
-	s.bag_played = PackedStringArray([all[0], all[1], all[2], all[3]])
+	s.bags = {1: {"round": 0, "played": PackedStringArray([all[0], all[1], all[2], all[3]])}}
 	s.before_hunt = all[4]
 	s.last_mission = String(GodNight.HUNTS[0].id)
 	t.check(GodNight.draw(s) == all[4], "the last of the bag is drawn even when it was played before the Hunt (%s)" % GodNight.draw(s))
@@ -263,7 +261,13 @@ static func _bag_town(t) -> void:
 	t.check(here != first and here != "" and s.bag_left().has(here), "a town without %s draws the bag's next it hosts (%s)" % [first, here])
 	GodNight.bank(s, here, PackedStringArray(), _outcome(false, 0, 0))
 	s.notice = 0
-	t.check(s.bag_left().has(first) and GodNight.draw(s) == first, "the passed-over %s stays in the bag and comes in a town that hosts it" % first)
+	# the draw is the seeded pick of the unplayed (Mission Cards R5), so the passed-over mission stays in the bag and may come, not "comes first"
+	var ever_first := false
+	for n in 30:
+		s.night += 1  # a new night, a new seeded pick; the bag is untouched
+		ever_first = ever_first or GodNight.draw(s) == first
+		t.check(s.bag_left().has(GodNight.draw(s)), "a town that hosts it draws from the unplayed")
+	t.check(s.bag_left().has(first) and ever_first, "the passed-over %s stays in the bag and comes in a town that hosts it" % first)
 	_play(s)
 	var only := s.bag_left()
 	var none_left := func(id: String) -> bool: return not only.has(id)
@@ -277,7 +281,7 @@ static func _bag_town(t) -> void:
 	t.check(GodNight.draw_hosted(s, func(_id: String) -> bool: return false) == "", "a town hosting nothing draws \"\"")
 
 
-## A god that rises a tier starts that tier's bag: every mission of the new tier is in it, and the old tier's round is gone.
+## A god that rises a tier starts that tier's bag: every mission of the new tier is in it, and the old tier's bag is kept.
 static func _bag_tier_change(t) -> void:
 	var s := _slot("ruin", 4)
 	_play(s)
@@ -291,8 +295,9 @@ static func _bag_tier_change(t) -> void:
 	var seen := {}
 	for i in 5:
 		seen[_play(s)] = true
-	t.check(seen.size() == 5 and s.bag_tier == 2 and s.bag_round == 1 and s.bag_played.is_empty(),
-		"and its first five nights are those five, once each (%s; round %d)" % [seen.keys(), s.bag_round])
+	t.check(seen.size() == 5 and int(s.bags[2].round) == 1 and (s.bags[2].played as PackedStringArray).is_empty(),
+		"and its first five nights are those five, once each (%s; %s)" % [seen.keys(), s.bags])
+	t.check(s.bags[1].played.size() == 2 and int(s.bags[1].round) == 0 and s.bag_left(1).size() == 3, "and the Tier 1 bag is kept (%s)" % [s.bags[1]])
 
 
 ## The bag is saved with the god and read back; the read god draws what the god drew.
@@ -304,8 +309,8 @@ static func _bag_file(t) -> void:
 	s.write(file)
 	var back := GodSlot.read(file)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
-	t.check(back != null and back.bag_tier == 1 and back.bag_round == 1 and back.bag_played == s.bag_played and s.bag_played.size() == 2,
-		"the bag round-trips (tier %d, round %d, %s)" % [back.bag_tier, back.bag_round, back.bag_played] if back != null else "no slot")
+	t.check(back != null and back.bags == s.bags and int(s.bags[1].round) == 1 and s.bags[1].played.size() == 2,
+		"the bag round-trips (%s)" % [back.bags if back != null else "no slot"])
 	t.check(back != null and GodNight.draw(back) == GodNight.draw(s), "and the read god draws the same night")
 
 
@@ -320,7 +325,7 @@ static func _bag_old_file(t) -> void:
 	cfg.set_value(GodSlot.SECTION, "last_mission", "lost_lamb")
 	cfg.save(file)
 	var old := GodSlot.read(file)
-	t.check(old != null and old.bag_tier == 0 and old.bag_played.is_empty() and old.bag_left().size() == TierBook.missions(1).size(),
+	t.check(old != null and old.bags.is_empty() and old.bag_left().size() == TierBook.missions(1).size(),
 		"an old file reads a fresh bag of the whole tier")
 	var ok := true
 	for sd in range(1, 31):
@@ -338,8 +343,8 @@ static func _bag_old_file(t) -> void:
 	cfg.save(file)
 	var junk := GodSlot.read(file)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
-	t.check(junk != null and junk.bag_round == 2 and junk.bag_played == PackedStringArray(["warning"]),
-		"other-tier, unknown and repeated ids are dropped (%s)" % [junk.bag_played if junk != null else "no slot"])
+	t.check(junk != null and junk.bags == {1: {"round": 2, "played": PackedStringArray(["warning"])}},
+		"other-tier, unknown and repeated ids are dropped (%s)" % [junk.bags if junk != null else "no slot"])
 
 
 static func _def(t) -> void:

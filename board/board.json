@@ -1,19 +1,16 @@
 {
- "hash": "0e35f053ab3ca10e",
- "updated": "2026-12-10T18:44:26+07:00",
+ "hash": "9eea9da3302f27d1",
+ "updated": "2026-12-10T22:06:05+07:00",
  "changes": {
-  "date": "<t:1796903066:f>",
-  "items": [
-   "Done: Shared Wish Pool",
-   "New: Tier 2 review: Mask walks + wrong-kill cost, Usurper loyal men + vote, Trial platform art + collapse fix (in progress)"
-  ]
+  "date": "<t:1796915165:f>",
+  "items": []
  },
  "snapshot": {
   "project": {
    "version": "v0.12",
    "tag": "kak-sight-calm",
    "tests": 26424,
-   "updated": "2026-12-07"
+   "updated": "2026-12-10"
   },
   "tasks": {
    "ability-icons-pixellab": {
@@ -2353,32 +2350,8 @@
   },
   "branches": [
    {
-    "name": "ci/design-mission-cards-scaling",
-    "ahead": 44,
-    "behind": 0,
-    "date": "2026-12-10",
-    "subject": "refs: re-record 31 Tier 2 rows after scaled nights hear wishes (R11)",
-    "pushed": true
-   },
-   {
     "name": "design/mission-cards-scaling",
-    "ahead": 44,
-    "behind": 0,
-    "date": "2026-12-10",
-    "subject": "refs: re-record 31 Tier 2 rows after scaled nights hear wishes (R11)",
-    "pushed": false
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 40,
-    "behind": 0,
-    "date": "2026-12-10",
-    "subject": "ci: the wish-gate job writes its pooled line (it landed in the refs block)",
-    "pushed": true
-   },
-   {
-    "name": "feat/wish-pool",
-    "ahead": 40,
+    "ahead": 45,
     "behind": 0,
     "date": "2026-12-10",
     "subject": "ci: the wish-gate job writes its pooled line (it landed in the refs block)",
@@ -2386,16 +2359,32 @@
    },
    {
     "name": "feat/tier2-review",
-    "ahead": 21,
+    "ahead": 23,
+    "behind": 40,
+    "date": "2026-12-10",
+    "subject": "feat: the Usurper -- the council resists Madness (user decision 2026-12-10, Ruling V7.23)",
+    "pushed": false
+   },
+   {
+    "name": "ci/fix-fight-freed-expel",
+    "ahead": 2,
     "behind": 0,
     "date": "2026-12-10",
-    "subject": "fix: a fight whose target is freed mid-fight no longer throws every frame (t2review C)",
+    "subject": "fix: Expel the Inquisitor's Dominion bot blooms only in the opening wait, and Discords a later warden's door guards",
+    "pushed": true
+   },
+   {
+    "name": "fix/fight-freed-expel",
+    "ahead": 2,
+    "behind": 0,
+    "date": "2026-12-10",
+    "subject": "fix: Expel the Inquisitor's Dominion bot blooms only in the opening wait, and Discords a later warden's door guards",
     "pushed": false
    },
    {
     "name": "feat/descend-transition",
     "ahead": 0,
-    "behind": 103,
+    "behind": 143,
     "date": "2026-12-06",
     "subject": "fix: descend transition r23 review: procedural sound provenance checks the script writes and seeds its own cue; wind + whoosh lowered so their mix sits 3.5 dB under the battle music (gate tools/dev/descend_sound_check.py also rebuilds the WAVs byte for byte); dead rotation and shader axis paths dropped, split names renamed, constant layer orders, trails on the front layer's drawn edge",
     "pushed": false
@@ -2403,7 +2392,7 @@
    {
     "name": "feat/wish-clarity",
     "ahead": 3,
-    "behind": 510,
+    "behind": 550,
     "date": "2026-11-27",
     "subject": "test: re-record the 70 references the fair-life merge moves on the Veil landing",
     "pushed": false
@@ -2411,7 +2400,7 @@
    {
     "name": "feat/god-progression",
     "ahead": 0,
-    "behind": 882,
+    "behind": 922,
     "date": "2026-11-17",
     "subject": "test: the walker also credits Borrowed Life's kills",
     "pushed": true
@@ -2419,7 +2408,7 @@
    {
     "name": "fix/evac-recalm",
     "ahead": 1,
-    "behind": 1755,
+    "behind": 1795,
     "date": "2026-10-09",
     "subject": "fix: citizens who drop back to calm during an evacuation flee again",
     "pushed": false
@@ -2427,7 +2416,7 @@
    {
     "name": "feat/capital-city",
     "ahead": 0,
-    "behind": 1713,
+    "behind": 1753,
     "date": "2026-10-09",
     "subject": "docs: capital summary after polish 3",
     "pushed": true
@@ -2435,8 +2424,8 @@
   ],
   "main": {
    "name": "feat/Develop-Main",
-   "date": "2026-12-07",
-   "subject": "docs: Mission Info Panel rulings (P1-P16)"
+   "date": "2026-12-10",
+   "subject": "ci: the wish-gate job writes its pooled line (it landed in the refs block)"
   }
  }
 }

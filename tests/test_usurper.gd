@@ -54,6 +54,7 @@ static func run(t) -> void:
 	_not_seated(t)
 	_council_resists_madness(t)
 	_madmen_pass_over(t)
+	_oren_kept_inside(t)
 	Person.frame_no = -1
 
 
@@ -1410,3 +1411,31 @@ static func _madmen_pass_over(t) -> void:
 	t.check(went_by and not went_oren, "a madman beside Oren (nearer) and a bystander goes for the bystander, never Oren (by %s, Oren %s)" % [went_by, went_oren])
 	t.check(is_equal_approx(d.oren.health, hp), "...and never strikes Oren (health %.2f of %.2f)" % [d.oren.health, hp])
 	ClarityKit.done(s)
+
+
+## Oren never leaves the walls (Ruling V7.30): sent fleeing for the nearest gate from 2.5 inside the wall, or panicked by a fright behind him there, he
+## runs but never past the gate -- 30 s on he is inside the walls and the night is not lost on "oren".
+static func _oren_kept_inside(t) -> void:
+	for how in ["flee", "panic"]:
+		var s := _world(0)
+		var d := _d(s)
+		var exit: Vector2 = d.oren.grid.nearest_exit(d.oren.ground_pos)
+		var mid := d._walkable(TownLayout.MARKET_SQUARE.get_center())
+		var wall := exit
+		while Walls.outside(wall) and wall.distance_to(mid) > 1.0:
+			wall += (mid - exit).normalized() * 0.25
+		var near := d._walkable(wall + (mid - exit).normalized() * 2.5)
+		Kit.arrive(d.oren, near)
+		t.check(not Walls.outside(d.oren.ground_pos), "(the test's Oren starts inside the walls: %s)" % d.oren.ground_pos)
+		if how == "flee":
+			d.oren.flee()
+		else:
+			d.oren.panic(near + (mid - exit).normalized() * 1.0, 2.0)
+		var out := false
+		for k in 120:
+			Tier2Kit.walk(s, 0.25)
+			out = out or (MissionDirector._alive(d.oren) and not d.oren.inside and Walls.outside(d.oren.ground_pos))
+		t.check(not out and MissionDirector._alive(d.oren), "a %s Oren 2.5 inside a gate never runs past it (out %s)" % [how, out])
+		t.check(not d._lost.has(&"oren"), "...and the night is not lost on Oren (%s)" % how)
+		t.check(d.oren.mind != Person.Mind.FLEE, "...nor left standing at the gate in flight (%s; mind %d)" % [how, d.oren.mind])
+		ClarityKit.done(s)

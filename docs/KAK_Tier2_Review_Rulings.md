@@ -245,3 +245,7 @@ no loss unwarned -- cost if wrong: a why-not banner shown for a cast that only s
   while Brask stood; the hounds tore three councillors at the council -- cost if wrong: the gate does not prove Hound Gate in the Usurper.
 - V7.29 (gate policy): Decree's Redefine breaks a march or an arrest aimed 1.0 past the warden (PICK_R 1.5) -- why: Redefine names the three
   nearest within 1.5, the prisoner among them -- cost if wrong: a warden is cast at a little later.
+- V7.30: Oren never leaves the town walls in the Usurper -- user decision 2026-12-11, option (a) (Dominion: with V7.24 nobody struck him, but
+  he panicked and ran out of the east gate at 100-187 s) -- cost: a fright can no longer lose the night through Oren's flight. (How:
+  UsurperDirector._keep_oren_inside(), each look: a goal of Oren's past the walls, or one whose road leaves them (_road_inside(), his council
+  walk's guard), is turned OREN_TURN_IN 2.5 in towards the market; he still panics and runs, never past a gate; a flight for a gate is calmed (Person.reassure(), OREN_CALM 3 s). Usurper only.)

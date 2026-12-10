@@ -310,6 +310,8 @@ var _cgoal := {}
 var _why_area := 1.0
 ## Where Oren waits while the only road to his next point leaves the walls (a fire or a fall closing the streets); INF while he walks.
 var _oren_hold := Vector2.INF
+## Oren's last goal found to keep inside the walls (_keep_oren_inside(); INF: none yet).
+var _oren_goal_ok := Vector2.INF
 
 
 static func make_def() -> MissionDef:
@@ -449,6 +451,7 @@ func _look(evacuating: bool) -> void:
 	_note_sworn()
 	_settle_falls()
 	_step_order()
+	_keep_oren_inside()
 	_step_oren_loss()
 	_step_march()
 	_step_house()
@@ -701,6 +704,36 @@ func alibi_now(at: Vector2) -> bool:
 
 
 # --- Oren's loss ---
+
+## How far in from where he stands, towards the market, Oren is turned when a run would take him past the walls (Ruling V7.30).
+const OREN_TURN_IN := 2.5
+## How long a flight for a gate turned back leaves Oren calm (Person.reassure()) before a fright may move him again (Ruling V7.30).
+const OREN_CALM := 3.0
+
+
+## Oren never leaves the town walls (Ruling V7.30, the user 2026-12-11): a fright may still set him running (PANIC) or make for a gate (FLEE),
+## but a goal past the walls, or one whose road leaves them, is turned OREN_TURN_IN in towards the market -- the guard his council walk keeps
+## (_road_inside()) -- and a flight for a gate is calmed (OREN_CALM). Usurper only; nobody else is held to it.
+func _keep_oren_inside() -> void:
+	if not _alive(oren) or oren.inside or Walls.outside(oren.ground_pos):
+		return
+	var g := oren.goal()
+	if g == Vector2.INF or g == _oren_goal_ok:
+		return
+	if Walls.outside(g) or not _road_inside(oren.ground_pos, g):
+		if oren.mind == Person.Mind.FLEE:
+			# Making for a gate he would stand at it all night (a flight ends only past the walls): his fright is set down instead, and
+			# the next one may set him running again.
+			_oren_goal_ok = Vector2.INF
+			oren.reassure(OREN_CALM)
+			return
+		var mid := _walkable(TownLayout.MARKET_SQUARE.get_center())
+		var to := _walkable(oren.ground_pos + (mid - oren.ground_pos).normalized() * OREN_TURN_IN)
+		_oren_goal_ok = to
+		oren.set_goal(to)
+	else:
+		_oren_goal_ok = g
+
 
 func _step_oren_loss() -> void:
 	if _lost.has(&"oren") or _lost.has(&"cells"):

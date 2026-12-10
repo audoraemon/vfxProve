@@ -38,7 +38,7 @@ static func _cast(ctx: Dictionary, key: String, at: Vector2, extra := {}) -> boo
 ## The faithful in play: held by a living seizer (`held` true) or free.
 static func _in_play(d: LambBoardDirector, held: bool) -> Array[int]:
 	var out: Array[int] = []
-	for i in d._live():
+	for i in d.live():
 		var c := d.charges[i]
 		if (c.held and MissionDirector._alive(c.seizer)) == held:
 			out.append(i)
@@ -51,9 +51,9 @@ static func _each(bc, ctx: Dictionary, which: Array[int], type: String) -> Strin
 	for i in which:
 		for k in ROAD_KEYS:
 			(ctx.memo as Dictionary).erase(k)
-		var was := d._look_at(i)
+		var was := d.look_at(i)
 		var out := String((L1 as GDScript).call("_board_" + type, bc, ctx))
-		d._look_at(was)
+		d.look_at(was)
 		if out != "":
 			return "%s [faithful %d]" % [out, i]
 	return ""
@@ -63,7 +63,7 @@ static func _each(bc, ctx: Dictionary, which: Array[int], type: String) -> Strin
 static func _searchers(d: LambBoardDirector) -> Array[Person]:
 	var out: Array[Person] = []
 	for v: Variant in d.hunters:
-		if MissionDirector._alive(v) and d._looking(v) and not d._is_seizer(v) and not d.is_leaving(v):
+		if MissionDirector._alive(v) and d.looking(v) and not d.is_seizer(v) and not d.is_leaving(v):
 			out.append(v as Person)
 	return out
 
@@ -72,7 +72,7 @@ static func _searchers(d: LambBoardDirector) -> Array[Person]:
 ## (and, while no way is clear and he is not already running, beyond his bolt reach and the margin).
 static func _quiet_all(d: LambBoardDirector, at: Vector2, reach: float) -> bool:
 	var open := not d.clear_ways().is_empty()
-	for i in d._live():
+	for i in d.live():
 		var p := d.charges[i].man as Person
 		var g := p.ground_pos.distance_to(at)
 		if g <= reach + L1.BLOW_GAP:
@@ -101,7 +101,7 @@ static func _by_threat(d: LambBoardDirector, men: Array[Person]) -> Array[Person
 ## One look of `type`: the held freed, then a searcher worked (_hunt()), then the Tier 1 board policy for each free one.
 static func _play(bc, ctx: Dictionary, type: String) -> String:
 	var d := _dir(ctx)
-	if d == null or d._live().is_empty():
+	if d == null or d.live().is_empty():
 		return ""
 	for i in _in_play(d, true):
 		var freed := _free(bc, ctx, d, i, type)
@@ -139,9 +139,9 @@ static func _free(bc, ctx: Dictionary, d: LambBoardDirector, i: int, type: Strin
 					return "skylift a seizer out of the walls"
 		"decree":
 			if _ready(bc, ctx, "breath"):
-				var was := d._look_at(i)
+				var was := d.look_at(i)
 				var at := L1._breath_seizer(d)
-				d._look_at(was)
+				d.look_at(was)
 				if at != Vector2.INF and _clear_of_all(d, at, BreathFx.RADIUS + L1.BOY_CLEAR) and _unstartled(d, at, BreathFx.RADIUS, i) 						and _cast(ctx, "breath", at):
 					return "breathing is prohibited on a seizer, beyond every faithful"
 			return ""
@@ -151,7 +151,7 @@ static func _free(bc, ctx: Dictionary, d: LambBoardDirector, i: int, type: Strin
 ## No free faithful but `skip` would be startled by a loud power at `at` reaching `reach` (he would bolt past fear, maybe through it): each stands
 ## indoors, or beyond his bolt reach of its edge and the margin.
 static func _unstartled(d: LambBoardDirector, at: Vector2, reach: float, skip: int) -> bool:
-	for i in d._live():
+	for i in d.live():
 		var p := d.charges[i].man as Person
 		if i == skip or d.charges[i].held or p.inside:
 			continue
@@ -162,7 +162,7 @@ static func _unstartled(d: LambBoardDirector, at: Vector2, reach: float, skip: i
 
 ## Every faithful in play stands farther than `gap` from `at`.
 static func _clear_of_all(d: LambBoardDirector, at: Vector2, gap: float) -> bool:
-	for i in d._live():
+	for i in d.live():
 		if (d.charges[i].man as Person).ground_pos.distance_to(at) <= gap:
 			return false
 	return true
@@ -209,7 +209,7 @@ static func _hunt_passage(bc, ctx: Dictionary, d: LambBoardDirector, h: Person) 
 	if not _ready(bc, ctx, "skylift"):
 		return ""
 	var at: Vector2 = L1._pieces().road_ahead(h, SkyliftFx.T_TAKE)
-	for i in d._live():
+	for i in d.live():
 		if (d.charges[i].man as Person).ground_pos.distance_to(at) <= SkyliftFx.RADIUS + 0.4:
 			return ""
 	var to := L1._b_outside(ctx, at, LambBoardDirector.POST_STAY + 1.5)
@@ -224,11 +224,11 @@ static func _hunt_passage(bc, ctx: Dictionary, d: LambBoardDirector, h: Person) 
 static func _hunt_decree(bc, ctx: Dictionary, d: LambBoardDirector, h: Person) -> String:
 	var memo: Dictionary = ctx.memo
 	var hold: Dictionary = memo.get("s_hold", {})
-	if not hold.is_empty() and d._clock > float(hold.until):
+	if not hold.is_empty() and d.clock() > float(hold.until):
 		memo.erase("s_hold")
 		hold = {}
 	# A cell already holds him: the breath on him when it is ready and safe.
-	if not hold.is_empty() and h.ground_pos.distance_to(hold.at) <= NoLeaveFx.RADIUS - 0.2 and d._clock >= float(hold.sealed):
+	if not hold.is_empty() and h.ground_pos.distance_to(hold.at) <= NoLeaveFx.RADIUS - 0.2 and d.clock() >= float(hold.sealed):
 		if _ready(bc, ctx, "breath") and _clear_of_all(d, h.ground_pos, BreathFx.RADIUS + L1.BOY_CLEAR) and _unstartled(d, h.ground_pos, BreathFx.RADIUS, -1):
 			if _cast(ctx, "breath", h.ground_pos):
 				memo.erase("s_hold")
@@ -238,10 +238,10 @@ static func _hunt_decree(bc, ctx: Dictionary, d: LambBoardDirector, h: Person) -
 	if not _clear_of_all(d, at, NoLeaveFx.RADIUS + L1.LIP_MARGIN):
 		return ""
 	if _quiet_all(d, at, BreathFx.RADIUS) and L1._pieces().cast_amber(bc, ctx, at, [h]):
-		memo.last_cast = d._clock
+		memo.last_cast = d.clock()
 		return "leaving is prohibited on a searcher: the breath follows"
 	if _ready(bc, ctx, "noleave") and _cast(ctx, "noleave", at):
-		memo["s_hold"] = {"at": at, "sealed": d._clock + NoLeaveFx.T_SEAL, "until": d._clock + NoLeaveFx.T_SEAL + NoLeaveFx.HOLD_TIME}
+		memo["s_hold"] = {"at": at, "sealed": d.clock() + NoLeaveFx.T_SEAL, "until": d.clock() + NoLeaveFx.T_SEAL + NoLeaveFx.HOLD_TIME}
 		return "leaving is prohibited on a searcher: held until the breath is ready"
 	return ""
 
@@ -266,11 +266,11 @@ static func _far_spot(d: LambBoardDirector, from: Vector2, reach: float) -> Vect
 	var far := -1.0
 	for rad: float in [reach, reach * 0.7]:
 		for k in 16:
-			var g := d._walkable(from + Vector2.from_angle(TAU * float(k) / 16.0) * rad)
+			var g := d.walkable(from + Vector2.from_angle(TAU * float(k) / 16.0) * rad)
 			if g.distance_to(from) > reach + 0.5:
 				continue
 			var near := INF
-			for i in d._live():
+			for i in d.live():
 				near = minf(near, (d.charges[i].man as Person).ground_pos.distance_to(g))
 			if near > far:
 				far = near
@@ -302,7 +302,7 @@ static func act_decree(bc, ctx: Dictionary) -> String:
 		return ""
 	var follow: String = L1._pieces().amber_breath(bc, ctx)
 	if follow != "":
-		ctx.memo.last_cast = d._clock
+		ctx.memo.last_cast = d.clock()
 		return follow
 	if L1._pieces().amber_pending(ctx):
 		return ""
@@ -338,7 +338,7 @@ static func state(_bc, ctx: Dictionary) -> String:
 	var inv := ""
 	if MissionDirector._alive(d.investigator):
 		var ip := (d.investigator as Person).ground_pos
-		inv = " inv=(%.0f,%.0f)q%d" % [ip.x, ip.y, d._quarry]
+		inv = " inv=(%.0f,%.0f)q%d" % [ip.x, ip.y, d.quarry_index()]
 	var hs := ""
 	for v: Variant in d.hunters:
 		if MissionDirector._alive(v):

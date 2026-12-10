@@ -286,6 +286,37 @@ func lamb_value(i: int, k: String) -> Variant:
 	return _lambs[i][k]
 
 
+## The bots' public reads (tools/dev/routes/god_t2/lamb_t2.gd; test_god_routes: a policy reads no private member). Each forwards to the
+## private one of the same name.
+func clock() -> float:
+	return _clock
+
+
+func live() -> Array[int]:
+	return _live()
+
+
+## Focuses charge `i`'s per-lamb state, as _look_at(); returns the focus before.
+func look_at(i: int) -> int:
+	return _look_at(i)
+
+
+func looking(v: Variant) -> bool:
+	return _looking(v)
+
+
+func is_seizer(v: Variant) -> bool:
+	return _is_seizer(v)
+
+
+func walkable(g: Vector2) -> Vector2:
+	return _walkable(g)
+
+
+func quarry_index() -> int:
+	return _quarry
+
+
 ## The charges still in play: not out, not taken back, alive (indices).
 func _live() -> Array[int]:
 	var out: Array[int] = []

@@ -120,7 +120,9 @@ jobs:
   refs:
     needs: import
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # 60, not 45 (2026-12-11): shard 4 ran 1845-2681 s over the last runs (all rows OK); at 2681 s plus setup the 45-min limit
+    # cancelled it during the artifact upload (run 48604515244) and held the promote. More shards would pass the 20-job limit.
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:

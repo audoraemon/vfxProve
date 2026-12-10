@@ -128,7 +128,7 @@ static func _dial(t) -> void:
 	screen.action.connect(func(what: String) -> void: got.append(what))
 	screen.click(FaithScreen.dial_rects(idx)[1].get_center())
 	t.check(got.is_empty() and god.difficulty_floor == 1, "dial: a click where the arrow would be does nothing unbought (%s)" % [got])
-	ScaleBook.force_supported = -1
+	ScaleBook.force_supported = 1  # Tier 2 unsupported whatever the profile tables hold
 	screen.buy("difficulty")
 	t.check(screen.refused_reason.contains("scales past") and got.is_empty(), "dial: refusal line (%s)" % screen.refused_reason)
 	ScaleBook.force_supported = 2

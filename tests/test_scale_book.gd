@@ -10,7 +10,7 @@ static func run(t) -> void:
 	t.check(ScaleBook.top_tier("warning") == 2, "warning tops at 2")
 	t.check(ScaleBook.play_tier("warning", 2) == 2, "warning plays at 2 when raised")
 	t.check(ScaleBook.play_tier("feud", 1) == 2, "never below own tier")
-	t.check(not ScaleBook.supported(2), "floor 2 unsupported until the five T2 rows exist")
+	_supported_two(t)
 	t.check(ScaleBook.supported(1), "floor 1 always supported")
 	t.check(ScaleBook.knobs({"card_lines": [], "towns": [], "info": {}, "escorts_per_watchman": 1}) == {"escorts_per_watchman": 1}, "knobs strip the display keys")
 	var p := ScaleBook.profile("warning", 1)
@@ -41,3 +41,12 @@ static func _install_knobs(t) -> void:
 	var plain := MissionDef.new()
 	ScaleBook.install_knobs(plain, {"card_lines": ["a", "b"]})
 	t.check(not plain.tune.is_valid(), "no knobs installs no tune")
+
+
+## Mission Cards Task 14: with the five Tier 1 families' Tier 2 rows in, floor 2 is playable on the tables alone (no seam); floor 3 is not.
+static func _supported_two(t) -> void:
+	ScaleBook.force_supported = -1
+	t.check(ScaleBook.supported(2), "floor 2 supported by the five Tier 2 rows")
+	t.check(not ScaleBook.supported(3), "floor 3 unsupported: no Tier 3 rows yet")
+	for id in TierBook.missions(1):
+		t.check(ScaleBook.top_tier(id) == 2 and ScaleBook.top_tier(id, "capital") == 1, "%s tops at II in Aldermere, I in the Capital" % id)

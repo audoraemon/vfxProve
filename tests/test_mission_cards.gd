@@ -57,10 +57,10 @@ static func _floor_raises(t) -> void:
 
 static func _unsupported_floor_ignored(t) -> void:
 	ScaleBook.force_supported = -1
-	var s := _slot(2)
-	s.difficulty_floor = 2  # set by hand: the cap would refuse it
+	var s := _slot(3)
+	s.difficulty_floor = 3  # set by hand: the cap would refuse it (no family has a Tier 3 row yet)
 	var c := MissionCards.cards(s)
-	t.check(c[0].tier == 1 and not c[0].raised, "a floor no family has a row for plays card 1 at its own tier")
+	t.check(c.size() >= 1 and c[0].tier == 2 and c[0].raised, "a floor above every row holds card 1 to its family's top row, Tier II (%s)" % [c])
 
 
 static func _capital_not_raised(t) -> void:

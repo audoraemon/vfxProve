@@ -217,11 +217,7 @@ static func _quarter_keeps_off_targets(t) -> void:
 		var def := TierBook.board(id)
 		var s := Kit.world(def)
 		var d: MissionDirector = s.d
-		var bad_focus := 0
-		for at in (d.wish_focus() if id != "spoiled_harvest" else []):  # (the Harvest's own focus is the granaries' doors, for its poor house)
-			for st: Structure in (s.town as Town)._built:
-				if is_instance_valid(st) and d.wants_down(st) and st.footprint.has_point(at):
-					bad_focus += 1
+		var bad_focus := _focus_on_targets(s, d)
 		var sat_on := 0
 		var made := 0
 		for n in range(1, 13):
@@ -233,8 +229,10 @@ static func _quarter_keeps_off_targets(t) -> void:
 				if is_instance_valid(st) and d.wants_down(st) and st.center().distance_to(w.centre) <= KeepQuarterWish.QUARTER_R:
 					sat_on += 1
 			w.release()
-		t.check(bad_focus == 0 and sat_on == 0, "%s: no focus point stands on and no quarter's ring holds a building the night must destroy (focus %d, rings %d, %d made)" % [id, bad_focus, sat_on, made])
+		t.check(bad_focus == 0 and sat_on == 0, "%s: no focus point (the director's own override too) stands on, and no quarter's ring holds a building the night must destroy (focus %d, rings %d, %d made)" % [id, bad_focus, sat_on, made])
 		Kit.done(s)
+	_veil_night_quarters(t)
+	_focus_overrides_clean(t)
 	# SP-11 finding 9 (The Long Night): Act I is the Warning, whose quarter binds once and whose ring joins reserved_places for every act. No act's
 	# director after it (Festival, Procession, Judgement) refuses a place by reserved_places, and Judgement's target (the Citadel) is in no post's ring.
 	var s9 := Starfall._world()
@@ -276,3 +274,88 @@ static func _quarter_keeps_off_targets(t) -> void:
 		again2.release()
 	t.check(d3_clean, "and nothing in the director's reserved_places")
 	Starfall._done(s2)
+
+
+## How many of `d`'s wish_focus() points stand on a building the night wants down or on another wish's place centre.
+static func _focus_on_targets(s: Dictionary, d: MissionDirector) -> int:
+	var bad := 0
+	for at in d.wish_focus():
+		for st: Structure in (s.town as Town)._built:
+			if not is_instance_valid(st):
+				continue
+			if (d.wants_down(st) or d.reserved_places.has(st)) and st.footprint.has_point(at):
+				bad += 1
+	return bad
+
+
+## The three overrides (Harvest, Lamb, Warning) answer through MissionDirector.focus_clean(): nothing on a target or on a set-aside place.
+static func _focus_overrides_clean(t) -> void:
+	var hs := Harvest._world([HarvestBoardDirector.RICH_CHOICES[0], 0, 0, 0, 0])
+	var hd: HarvestBoardDirector = hs.d
+	var before := hd.wish_focus().size()
+	var granary: Structure = hd.targets[0]
+	hd.reserved_places.append(granary)  # as if a wish had set the granary aside: its centre is no focus, whatever the point is
+	var raw: Array[Vector2] = []
+	for g in hd.granaries():
+		raw.append(g.footprint.get_center())
+	t.check(before == 3 and hd.focus_clean(raw).is_empty() and _focus_on_targets(hs, hd) == 0,
+			"Harvest: the focus is clean of targets and set-aside places (%d doors kept, every granary's centre dropped: each stands on a target)" % before)
+	var spot := Vector2(granary.footprint.get_center())
+	var on_target: Array[Vector2] = [spot, Vector2(999.0, 999.0)]
+	var only_far: Array[Vector2] = [Vector2(999.0, 999.0)]
+	t.check(hd.focus_clean(on_target) == only_far, "and a point standing on a granary the night wants down is dropped")
+	Harvest._done(hs)
+	var ls := LambTests._night(["lamb_shelter"])
+	var ld: LambBoardDirector = ls.d
+	var hide: Array[Vector2] = [ld.hide_spot()]
+	t.check(ld.wish_focus() == hide and _focus_on_targets(ls, ld) == 0, "Lamb: the hiding place stays the focus, clean of targets")
+	LambTests._done(ls)
+	var ss := Starfall._world()
+	var sd: StarfallDirector = ss.d
+	var post: Vector2 = sd.post_of(0)
+	var holder: Structure = null
+	for st: Structure in (ss.town as Town)._built:
+		if is_instance_valid(st) and not st.destroyed:
+			holder = st
+			break
+	sd.reserved_places.append(holder)
+	var pair: Array[Vector2] = [holder.footprint.get_center(), post]
+	var just_post: Array[Vector2] = [post]
+	t.check(sd.wish_focus().size() == 3 and sd.focus_clean(pair) == just_post and _focus_on_targets(ss, sd) == 0, "Warning: the posts stay the focus, a set-aside place's centre is dropped")
+	Starfall._done(ss)
+
+
+## A typed-god (Veil) night on the Destroy missions: the quarter's ring holds no target and none of a Ruin wish's target, and the focus after bind avoids that target.
+static func _veil_night_quarters(t) -> void:
+	var made := 0
+	var bad := 0
+	for id: String in ["armoury", "crowns_bread", "spoiled_harvest"]:
+		var def := TierBook.board(id)
+		for n in range(1, 9):
+			var s := Kit.world(def)
+			var d: MissionDirector = s.d
+			var night := Descent.new().setup(def, Descent.seed_for(n, id))
+			night.god_override = "veil"
+			if n % 2 == 0:  # even seeds: a Ruin wish and the quarter forced together, odd: the pool's own draw for a Veil god
+				night.forced_mission_wishes = [WishPool.find("moneylender"), WishPool.find("peaceful_streets")]
+			night.reserve(s.rules, d)
+			night.attach(s.rules, d)
+			var ruin_places: Array[Structure] = []
+			for w in night.wishes:
+				if w is RuinWish:
+					ruin_places.append_array(w.places())
+			for w in night.wishes:
+				var q := w as KeepQuarterWish
+				if q == null:
+					continue
+				made += 1
+				for st: Structure in (s.town as Town)._built:
+					if is_instance_valid(st) and st.center().distance_to(q.centre) <= KeepQuarterWish.QUARTER_R and (d.wants_down(st) or ruin_places.has(st)):
+						bad += 1
+			for at in d.wish_focus():
+				for st in ruin_places:
+					if st.footprint.has_point(at):
+						bad += 1
+			night.release()
+			Kit.done(s)
+	t.check(bad == 0, "Veil nights on armoury, crowns_bread, spoiled_harvest: no quarter ring holds a target or a ruin wish's building, no focus point stands on one (%d quarters, %d bad)" % [made, bad])

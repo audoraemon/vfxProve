@@ -163,7 +163,7 @@ func wish_focus() -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	for s in granaries():
 		out.append(KeepPlaceWish.door_of(s))
-	return out
+	return focus_clean(out)
 
 
 ## The units secured at the Citadel so far, and the units the quota can still reach (the ledger's words).

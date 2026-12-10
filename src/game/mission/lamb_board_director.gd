@@ -1210,7 +1210,7 @@ func hide_spot() -> Vector2:
 
 ## The wishes' focus (Shared Wish Pool): his hiding place alone.
 func wish_focus() -> Array[Vector2]:
-	return [hide_spot()]
+	return focus_clean([hide_spot()] as Array[Vector2])
 
 
 ## The men hunting him: each warden, each patrolman and the investigator (spec §9's `hunters()`; EscortDirector's own `hunters` is the searchers'

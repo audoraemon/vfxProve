@@ -108,15 +108,21 @@ func route_points() -> Array[Vector2]:
 ## Virtual (Shared Wish Pool spec 6.3): the points a wish that chooses its own house or quarter treats as "in the mission's way": the tags'
 ## points, then the centre of every place set aside. ONLY READS: no draw, no state, and the same list on every call.
 func wish_focus() -> Array[Vector2]:
-	var out: Array[Vector2] = []
+	return focus_clean(route_points())
+
+
+## `points` without the ones another wish's place is centred on (reserved_places) and the ones standing on a building the night wants down: what every
+## director's wish_focus() returns (its own overrides too), so a wish that keeps a house or a quarter whole never centres on what the night destroys
+## or on what another wish took. Order kept; only reads.
+func focus_clean(points: Array[Vector2]) -> Array[Vector2]:
 	var skip: Array[Vector2] = []
-	for s in reserved_places:  # other wishes' places: a wish choosing its own house or quarter keeps off them
+	for s in reserved_places:
 		if is_instance_valid(s):
 			skip.append(s.footprint.get_center())
-	for p in route_points():
-		if skip.has(p) or _on_target(p):
-			continue
-		out.append(p)
+	var out: Array[Vector2] = []
+	for p in points:
+		if not skip.has(p) and not _on_target(p):
+			out.append(p)
 	return out
 
 

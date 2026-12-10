@@ -125,6 +125,20 @@ static func _play(t) -> void:
 		"play_might_tier: a campaign or endless night -> 0")
 	t.check(Game.play_wish_god("ruin", false, false) == "ruin" and Game.play_wish_god("", false, false) == "" and Game.play_wish_god("ruin", true, false) == ""
 		and Game.play_wish_god("ruin", false, true) == "", "play_wish_god: --play=<mission> --god=ruin draws ruin's wishes; none in a campaign or Endless night (SP-11)")
+	# SP-11 follow-up: the mission Game._build_mission() builds for a --play night carries the type (reverting the assignment fails this)
+	for case: Array in [["ruin", false, false, "ruin"], ["veil", false, false, "veil"], ["", false, false, ""], ["ruin", true, false, ""], ["ruin", false, true, ""]]:
+		var g := Game.new()
+		g.save = SaveFile.new()
+		g._play_id = "warning"
+		g._play_type = case[0]
+		g.mission_id = "warning"
+		g._in_campaign = case[1]
+		g._in_endless = case[2]
+		var m: Mission = g._build_mission()
+		t.check(m != null and m.wish_god == case[3], "_build_mission: play type '%s' (campaign %s, endless %s) gives wish_god '%s' (%s)" % [case[0], case[1], case[2], case[3], m.wish_god if m != null else "no mission"])
+		if m != null:
+			m.queue_free()
+		g.free()
 	t.check(MissionBook.three_omens().slots == 4 and GodTree.keys_for("ruin", Game.play_tier(MissionBook.THREE_OMENS)).size() == 4,
 		"The Three Omens' play night drafts a type's four powers into its four slots")
 

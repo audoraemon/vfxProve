@@ -356,7 +356,7 @@ func wish_focus() -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	for i in star_falls.size():
 		out.append(post_of(i))
-	return out
+	return focus_clean(out)
 
 
 ## Where star `i`'s watchman keeps his post (walkable ground); Vector2.INF for no such star.

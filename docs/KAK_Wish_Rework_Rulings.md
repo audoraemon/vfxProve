@@ -655,3 +655,10 @@ Re-recorded from CI run 47821330337 at 3bb457e7 (`refs_record.sh --checksums`): 
 - Long Night Act II (finding 9): checked, not real. No Festival, Procession or Judgement director refuses a place by `reserved_places`, and no Warning
   post's quarter ring holds the Citadel.
 - Board card god type (finding 4): the Board screen has no god (`go_to` puts it down), so both the card and a night begun from it are unknown ("").
+- Ruling (SP-11 follow-up, item 4): a full four-row block is lifted 3 px (`MissionBoard.TRAIT_FULL_LIFT`) so its last row's descender and shadow end at
+  360.0. That narrows the gap between the trait-name band's second baseline (310) and the block's first baseline (319) from 11 px to 8 px for full blocks
+  only (two-row and three-row blocks keep 11+). Moving the band instead would mean shrinking the cards (`CARD.y`) and the DEV tab's rows; the shot
+  (`sp11_card_tier5.png`) shows the band's descenders clear of the first row, so the 8 px floor is kept and `test_trait_wishes_ui` checks `band_end + 11 - TRAIT_FULL_LIFT`.
+- Ruling (SP-11 follow-up, item 3): `MissionDirector.focus_clean()` is the one filter behind every `wish_focus()` (the base and the Harvest, Lamb and Warning
+  overrides). On those three it only drops a set-aside place's centre or a point standing on a wants_down building, which their points (doors, a hiding
+  place, posts) never do, so their lists and the refs are unchanged; the quarter's ring check in `bind()` is what keeps a quarter off their targets.

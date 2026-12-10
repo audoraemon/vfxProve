@@ -1,9 +1,14 @@
 {
- "hash": "594da2abd9ff9390",
- "updated": "2026-12-11T03:49:18+07:00",
+ "hash": "b68c71d47cff0df4",
+ "updated": "2026-12-11T04:27:47+07:00",
  "changes": {
-  "date": "<t:1796935758:f>",
-  "items": []
+  "date": "<t:1796938067:f>",
+  "items": [
+   "New: Mission Cards follow-ups",
+   "New: Play test Mission Cards + Tier 2 families",
+   "New: Mission Cards + Tier 2 scaling (Meaningful Mission Selection)",
+   "New: Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)"
+  ]
  },
  "snapshot": {
   "project": {
@@ -810,6 +815,32 @@
     "updated": "2026-11-23",
     "order": 918
    },
+   "mission-cards-followups": {
+    "title": "Mission Cards follow-ups",
+    "status": "todo",
+    "area": "Design",
+    "needs_you": false,
+    "updated": "2026-12-11",
+    "order": 934
+   },
+   "mission-cards-playtest": {
+    "title": "Play test Mission Cards + Tier 2 families",
+    "status": "todo",
+    "area": "Design",
+    "needs_you": true,
+    "branch": "feat/staging 2fb96743",
+    "updated": "2026-12-11",
+    "order": 933
+   },
+   "mission-cards-scaling": {
+    "title": "Mission Cards + Tier 2 scaling (Meaningful Mission Selection)",
+    "status": "done",
+    "area": "Design",
+    "needs_you": false,
+    "branch": "feat/staging 2fb96743",
+    "updated": "2026-12-11",
+    "order": 932
+   },
    "mission-clarity": {
     "title": "Mission clarity: every step says what to do; why-not banners",
     "status": "done",
@@ -1334,6 +1365,15 @@
     "branch": "feat/Develop-Main",
     "updated": "2026-11-11",
     "order": 908
+   },
+   "staging-wish-refs-stale": {
+    "title": "Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
+    "status": "todo",
+    "area": "Tools",
+    "needs_you": false,
+    "branch": "feat/staging",
+    "updated": "2026-12-11",
+    "order": 935
    },
    "suite-runtime-error-gate": {
     "title": "Test runner fails a suite that hits a GDScript runtime error",
@@ -2351,18 +2391,26 @@
   "branches": [
    {
     "name": "design/mission-cards-scaling",
-    "ahead": 47,
-    "behind": 1,
+    "ahead": 49,
+    "behind": 0,
     "date": "2026-12-11",
-    "subject": "refs: re-record 20 Lamb/Harvest Tier 2 rows after the Shared Wish Pool merge",
+    "subject": "docs: KAK Mission Cards rulings (R1-R14 and the family rulings)",
     "pushed": false
    },
    {
+    "name": "feat/staging",
+    "ahead": 48,
+    "behind": 0,
+    "date": "2026-12-11",
+    "subject": "ci: refs shards get 60 min, not 45 (shard 4 hit the limit with every row OK)",
+    "pushed": true
+   },
+   {
     "name": "feat/tier2-review",
-    "ahead": 26,
+    "ahead": 28,
     "behind": 45,
     "date": "2026-12-11",
-    "subject": "t2review: re-record the 21 Usurper refs",
+    "subject": "t2review: Usurper gate policy round 4 (Decree seed 1, Passage layout 1)",
     "pushed": false
    },
    {

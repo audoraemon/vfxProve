@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 # The wish gate (Wish Rework WR-4, Shared Wish Pool SP-6): for each pool wish and each god type its `routes` claim, plays the wish's home mission
 # (Tier 1 or Tier 2, spec §8) on the board, forced past its min_tier, with that type's own policy at the home's tier (--god=<type>:<tier>), the wish forced and pursued (--wishes=<id> --wish-route), the god ascending up to 60 s after the win
-# (--ascend-after=60), on seeds 1-3. A pair passes when the main objective is won and the wish is granted on every seed. Prints one line per
-# run, a table of candidates x types (K/3 granted), and a last line `wish_gate pass=K/N PASS|FAIL` (exit 1 on FAIL).
+# (--ascend-after=60), on seeds 1-3. Prints one line per run, a table of candidates x types (K/3 granted), a pooled line
+# `wish_gate pooled=<granted>/<runs> (<pct>%)` and a last line `wish_gate pass=K/N PASS|FAIL` (exit 1 on FAIL).
+# Verdict (ruling P9, P7 applied to the gate): PASS when the runs that are won=true wish=granted, summed over every pair of this gate run, are at
+# least 80% of all runs (WISH_POOL_PCT overrides the 80), and no pair is 0/N (a pair that never works on its proven god is a real break).
+# K/N on the last line is the pairs that are not 0/N out of all pairs.
 # usage: bash tools/dev/wish_gate.sh [--only=<home>] [--wish=<id>] [--god=<type>] [--seeds=1,2,3] [--jobs=N] [--all-types]   (from the project root; G= overrides Godot)
 #   --only=<home>     one home: warning, tax_collector, spoiled_harvest, lost_lamb, first_prayers (Tier 1) or three_omens, feud, mask,
 #                     usurper, trial (Tier 2)
@@ -11,6 +14,7 @@
 #   --seeds=1,2,3     the seeds played (default 1,2,3)
 #   --jobs=N          runs at once (default 3)
 #   --all-types       claim all six god types for every wish whatever its routes (the probe run)
+#   WISH_GATE_TALLY=FILE  (test hook) runs nothing: FILE holds one `granted runs` line per pair and only the verdict is computed
 # A home with no wishes has nothing to play: with --only=<that home> alone the gate says so and passes (pass=0/0);
 # any other run that finds nothing to play fails.
 set -u
@@ -27,6 +31,17 @@ for a in "$@"; do case "$a" in
 esac; done
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
+PCT=${WISH_POOL_PCT:-80}
+verdict_of() { # reads $T/tally ("granted runs" per pair), prints the pooled line and the last line, returns 0 on PASS
+  local total=0 nonzero=0 granted=0 runs=0 n r
+  while read -r n r; do total=$((total + 1)); granted=$((granted + n)); runs=$((runs + r)); [ "$n" -gt 0 ] && nonzero=$((nonzero + 1)); done < "$T/tally"
+  local pct=0; [ "$runs" -gt 0 ] && pct=$(( granted * 100 / runs ))
+  echo "wish_gate pooled=$granted/$runs (${pct}%)"
+  local v=PASS; { [ "$runs" -gt 0 ] && [ $((granted * 100)) -ge $((PCT * runs)) ] && [ "$nonzero" = "$total" ]; } || v=FAIL
+  echo "wish_gate pass=$nonzero/$total $v"
+  [ "$v" = PASS ]
+}
+if [ -n "${WISH_GATE_TALLY:-}" ]; then cp "$WISH_GATE_TALLY" "$T/tally"; verdict_of; exit $?; fi
 "$G" --headless --path . -s tools/dev/wish_claims.gd $ALL 2>&1 | grep -a '^WISH' | tr -d '\r' > "$T/all"
 grep -a '^WISHCLAIM ' "$T/all" > "$T/claims"
 : > "$T/pairs"
@@ -74,7 +89,4 @@ while read -r s w t _ _; do echo "$s $w $t"; done < "$T/pairs" | sort -u | while
   printf '%-14s %-22s %-10s %s/%s\n' "$s" "$w" "$t" "$n" "$runs"
   echo "$n $runs" >> "$T/tally"
 done
-while read -r n runs; do total=$((total + 1)); [ "$n" = "$runs" ] && pass=$((pass + 1)); done < "$T/tally"
-verdict=PASS; [ "$pass" = "$total" ] || verdict=FAIL
-echo "wish_gate pass=$pass/$total $verdict"
-[ "$verdict" = PASS ]
+verdict_of

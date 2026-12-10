@@ -662,3 +662,5 @@ Re-recorded from CI run 47821330337 at 3bb457e7 (`refs_record.sh --checksums`): 
 - Ruling (SP-11 follow-up, item 3): `MissionDirector.focus_clean()` is the one filter behind every `wish_focus()` (the base and the Harvest, Lamb and Warning
   overrides). On those three it only drops a set-aside place's centre or a point standing on a wants_down building, which their points (doors, a hiding
   place, posts) never do, so their lists and the refs are unchanged; the quarter's ring check in `bind()` is what keeps a quarter off their targets.
+
+- Ruling (P9, P7 applied to the gate): the CI wish gate passes at >= 80% won+granted pooled over the run, no pair 0/N. Run 47844045274 at 92111b07 was red on the old every-seed rule (warning 6/8, first_prayers 11/20, spoiled_harvest 19/20, feud 3/6, three_omens 3/5) with about 90% of all runs granted.

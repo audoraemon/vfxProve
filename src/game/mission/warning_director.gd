@@ -139,6 +139,10 @@ const MARK_ESCORT := Color("e0e0c8")
 const ESCORT_BESIDE := 0.9
 const ESCORT_FAR := 1.6
 const ESCORT_PACE := 1.6
+## An escort takes the warning up only while he is within ESCORT_NEAR of his watchman and in none of these minds (confused, frightened, fighting, held).
+const ESCORT_NEAR := 6.0
+const ESCORT_SHAKEN := [Person.Mind.CONFUSED, Person.Mind.WHISPERED, Person.Mind.COMPELLED, Person.Mind.PANIC, Person.Mind.FLEE, Person.Mind.SHELTER,
+	Person.Mind.FIGHT, Person.Mind.ASLEEP]
 var escort_count := 0
 var escorts: Array[Person] = []
 ## Each escort -> his own `post` before he was appointed (null for one raised for the night), given back when he is let go.
@@ -323,13 +327,14 @@ func _release_escorts() -> void:
 	_escort_was.clear()
 
 
-## Limited replacement (Mission Cards R10 c), once a night: the watchman is stopped without a kill that an escort could witness (he dreamt it, he was led out of
-## the walls) and an escort of his, on his feet inside the walls, takes the warning up and runs with it. True when he did; the warning goes on, relays + 1.
+## Limited replacement (Mission Cards R10 c, R12), once a night: the watchman is led or moved out of the walls (never dreamt: that stays a full stop) and an
+## escort of his, near him, on his feet inside the walls and neither confused nor frightened, takes the warning up and runs with it. True when he did; the
+## warning goes on, relays + 1.
 func _escort_takes_over() -> bool:
 	if escort_replaced or escorts.is_empty() or phase == Phase.OVER:
 		return false
 	for e in escorts:
-		if _alive(e) and not e.inside and not Walls.outside(e.ground_pos) and not e.held_by_god() and not e.is_asleep() and not e.is_down() and e != messenger:
+		if _alive(e) and not e.inside and not Walls.outside(e.ground_pos) and not e.held_by_god() and not e.is_asleep() and not e.is_down() and e != messenger 				and not e.mind in ESCORT_SHAKEN and e.ground_pos.distance_to(messenger.ground_pos) <= ESCORT_NEAR:
 			escort_replaced = true
 			messenger = e
 			relays += 1
@@ -387,8 +392,7 @@ func at_post() -> bool:
 ## Confused at his post: he decides he dreamt it (`dreams_stop`). The warning stops for good; his day resumes once the confusion wears off.
 func _dreamt() -> void:
 	var gone := watchman
-	if not _escort_takes_over():
-		_end("dreamt")
+	_end("dreamt")  # (Mission Cards R12: a watchman who dreamt it stays a full stop; his escort follows him home, no hand-off)
 	gone.stay_left = 0.0
 	crowd.off_duty(gone)  # (a confused man is not on duty: this is a no-op, his day resumes through Person._come_to())
 	rules.banner.emit(DREAMT_BANNER)
@@ -634,13 +638,15 @@ func _out_of_walls() -> bool:
 	if not _alive(messenger) or messenger.inside or not Walls.outside(messenger.ground_pos):
 		return false
 	var gone := messenger
-	if not (gone == watchman and _escort_takes_over()):
+	var handed := gone == watchman and _escort_takes_over()
+	if not handed:
 		_end("out")
 	_sound(&"msn_gate_out", gone.ground_pos)
 	if gone == _slowed:
 		gone.statuses.erase(&"slow")  # a Herald's pace is his errand's, and the errand is over
 	send_off(gone)
-	rules.banner.emit("THE WARNING LEAVES TOWN")
+	if not handed:  # (the escort's banner said what happened)
+		rules.banner.emit("THE WARNING LEAVES TOWN")
 	return true
 
 

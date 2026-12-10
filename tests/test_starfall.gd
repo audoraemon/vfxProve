@@ -1000,22 +1000,43 @@ static func _t2_do_nothing_loses(t) -> void:
 	_done(s)
 
 
-## Limited replacement (R10 c): a watchman who dreamt it (Discord at his post) hands the warning to his escort, once; at Tier 1 the dream ends it.
+## Limited replacement (R10 c, R12): a watchman who dreamt it (Discord at his post) is a full stop, escort or not; one led out of the walls hands the warning to
+## a near escort who is on his feet and calm, once; a confused or frightened escort does not take it up.
 static func _t2_escort_replaces_once(t) -> void:
 	var s := _world(2)
 	var d: StarfallDirector = s.d
 	_run(s, 0.3)
 	var w := d.stars[1]
-	var escort := w.escorts[0]
 	w.watchman.mind = Person.Mind.CONFUSED
 	_run(s, 0.2)
-	t.check(not w.warning_dead and w.messenger == escort and w.relays == 1 and w.escort_replaced and w.phase == WarningDirector.Phase.RUN,
-		"a watchman who dreamt it at his post: his escort takes the warning up, once (%s)" % w.stopped_how)
-	_clear_round(s, escort.ground_pos, [escort])
-	(s.field as EnemyField).kill(escort, &"doom", escort.ground_pos)
-	_run(s, 0.2)
-	t.check(w.warning_dead and w.stopped_how == "kill", "the escort carrier killed unseen: the warning is stopped for good")
+	t.check(w.warning_dead and w.stopped_how == "dreamt" and not w.escort_replaced and w.relays == 0, "R12: a watchman who dreamt it is a full stop, no hand-off (%s)" % w.stopped_how)
 	_done(s)
+	# led out of the walls: the escort takes it up, once
+	var s2 := _world(2)
+	var d2: StarfallDirector = s2.d
+	_run(s2, 0.3)
+	var w2 := d2.stars[0]
+	var escort := w2.escorts[0]
+	w2.watchman.ground_pos = Vector2(-5.75, 18.0)
+	_run(s2, 0.2)
+	t.check(Walls.outside(Vector2(-5.75, 18.0)) and not w2.warning_dead and w2.escort_replaced and w2.messenger == escort and w2.relays == 1,
+		"R10 c: the watchman led out of the walls: his near, calm escort takes the warning up, once (%s, outside %s, escort %s mind %s, watchman %s)" % [w2.stopped_how, Walls.outside(Vector2(-5.75, 18.0)), escort.ground_pos, Person.Mind.keys()[escort.mind], w2.watchman.ground_pos])
+	t.check(not (s2.banners as Array).has("THE WARNING LEAVES TOWN") and (s2.banners as Array).has(WarningDirector.ESCORT_TAKES_BANNER), "the banner says the hand-off, not the leaving")
+	_clear_round(s2, escort.ground_pos, [escort])
+	(s2.field as EnemyField).kill(escort, &"doom", escort.ground_pos)
+	_run(s2, 0.2)
+	t.check(w2.warning_dead and w2.stopped_how == "kill", "the escort carrier killed unseen: the warning is stopped for good")
+	_done(s2)
+	# a confused escort does not take it up
+	var s3 := _world(2)
+	var d3: StarfallDirector = s3.d
+	_run(s3, 0.3)
+	var w3 := d3.stars[0]
+	w3.escorts[0].mind = Person.Mind.CONFUSED
+	w3.watchman.ground_pos = Vector2(-5.75, 18.0)
+	_run(s3, 0.2)
+	t.check(w3.warning_dead and w3.stopped_how == "out" and not w3.escort_replaced, "a confused escort does not take it up: the warning stops (%s)" % w3.stopped_how)
+	_done(s3)
 	var s1 := _world()
 	_run(s1, 0.3)
 	(s1.d as StarfallDirector).stars[1].watchman.mind = Person.Mind.CONFUSED

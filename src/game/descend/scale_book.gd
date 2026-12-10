@@ -23,7 +23,7 @@ const PROFILES := {
 				"purpose": "A star falls, and three watchmen mean to wake the bell, each with an escort at his side. A warning that reaches the Temple loses the night.",
 				"cards": [
 					{"title": "The watchmen", "text": "Each waits at a gate post, then runs for the bellkeeper at his own time. Stop him first.", "spot": "watchman"},
-					{"title": "The escorts", "text": "A soldier stands beside each watchman and runs at his heels. If he sees the kill, he carries the warning on.", "spot": "escort"},
+					{"title": "The escorts", "text": "A soldier stands by each watchman. If he sees the kill, he carries it on; if his man is led out, he picks it up once.", "spot": "escort"},
 					{"title": "The bellkeeper", "text": "A warning that reaches him rings the bell, and then he runs for the Temple himself.", "spot": "keeper"},
 					{"title": "The bell tower", "text": "Break the bell and the runners walk instead. That only buys time; it never wins the night.", "spot": "tower"},
 					{"title": "The Temple", "text": "A warning that reaches its door loses the night. Stop the runner before it.", "spot": "temple"},

@@ -2,8 +2,9 @@ extends RefCounted
 ## The scripted player's per-type policies for The Warning at Tier 2 (Mission Cards §6.1, §8): one act_<type>(bc, ctx) for each god type, playing only that
 ## type's Tier 1 + Tier 2 keys (GodTree.keys_for(type, 2)); behaviour_check launches `warning_t2` as warning at Tier 2 (`--at-tier=2`, GOD_T2.AT_TIERS).
 ## Each watchman now stands with an escort (escorts_per_watchman 1) who sees any kill beside him and carries the warning on. The Tier 1 policies already
-## work a watchman at his post and a runner; this file's one change is how they count the people who could see a blow: an escort inside the blow's own
-## reach falls with his watchman (it is the way to "strike both"), so he is no witness (GodT1W.escort_free), and the policies' other work stands.
+## work a watchman at his post and a runner. This file adds the new layer for the two types whose single blow misses the escort: at a post, Ruin's Smite falls
+## between the watchman and his escort (both inside its kill radius, nobody else near to see), and Death marks the escort first, then the watchman a
+## moment later, the escort already down. The others (a wide Doom, a lift, a wall, Discord on the pair) already take both.
 
 const GodT1W := preload("res://tools/dev/routes/god_t1/warning.gd")
 

@@ -306,6 +306,10 @@ var _route: Array[Vector2] = []
 var _route_for := ""
 var _cpaces := {}
 var _cgoal := {}
+## The share of its level's circle a sized Decree circle is asked about with (why_not_sized(); 1.0 otherwise): read by _cast_grow().
+var _why_area := 1.0
+## Where Oren waits while the only road to his next point leaves the walls (a fire or a fall closing the streets); INF while he walks.
+var _oren_hold := Vector2.INF
 
 
 static func make_def() -> MissionDef:
@@ -1176,8 +1180,10 @@ func _step_councillors() -> void:
 					and not _frightened_at(p, float(e.get("time", witness_log._time))):
 				_win(p)
 	for p in councillors:
+		if not _alive(p):
+			continue  # (a body may be freed: no id is read off it)
 		var id := p.get_instance_id()
-		if not _alive(p) or _for.has(id) or _jailed.has(id) or _ckind.get(id) != &"guest":
+		if _for.has(id) or _jailed.has(id) or _ckind.get(id) != &"guest":
 			continue
 		var r: StringName = _guest_of.get(id, &"")
 		if p.mind in FEAR_MINDS:
@@ -1243,9 +1249,11 @@ func _walk_council() -> void:
 	var goal := _council_goal()
 	var n := 0
 	for p in councillors:
-		var id := p.get_instance_id()
 		n += 1
-		if not _alive(p) or p.inside or _jailed.has(id) or not _arrest_of(p).is_empty():
+		if not _alive(p):
+			continue  # (a body may be freed: no id is read off it)
+		var id := p.get_instance_id()
+		if p.inside or _jailed.has(id) or not _arrest_of(p).is_empty():
 			continue
 		if _called and not _seated and _for.has(id):
 			var spot := _ring_spot(goal, COUNCIL_RING, n - 1, COUNCILLORS, PI * 0.5)
@@ -1416,11 +1424,9 @@ func _step_council() -> void:
 		rules.banner.emit(CALL_BANNER)
 	if not _called:
 		return
-	if _at_council():
-		if _vote_due < 0.0:
-			_vote_due = _night + VOTE_HOLD
-	elif not _early_tried:
-		_vote_due = -1.0
+	# The early vote is held VOTE_HOLD after the council first gathers (Oren at its place, three supporters about him; Ruling V7.9).
+	if _vote_due < 0.0 and vote_passes():
+		_vote_due = _night + VOTE_HOLD
 	if _night >= VOTE_AT:
 		rules.banner.emit(VOTE_BANNER)
 		if vote_passes():
@@ -1468,7 +1474,25 @@ func _walk_oren() -> void:
 		if _route[0] == _walkable(COUNCIL_HOLD) and not _cross_clear():
 			break
 		_route.pop_front()
-	_back_to(oren, _route[0])
+	# He never takes a road out of the town (a fire or a fall may close the streets, and the walk grid then goes round outside the walls,
+	# which loses him): he waits where he is until a road inside opens.
+	if _road_inside(oren.ground_pos, _route[0]):
+		_oren_hold = Vector2.INF
+		_back_to(oren, _route[0])
+	else:
+		if _oren_hold == Vector2.INF:
+			_oren_hold = oren.ground_pos
+		_back_to(oren, _oren_hold)
+
+
+## The walk grid's road from `a` to `b` stays inside the walls (or there is no grid). A read.
+func _road_inside(a: Vector2, b: Vector2) -> bool:
+	if crowd == null or crowd._grid == null:
+		return true
+	for pt in crowd._grid.path(a, b):
+		if Walls.outside(pt):
+			return false
+	return true
 
 
 func _council_route() -> Array[Vector2]:
@@ -1709,8 +1733,10 @@ func _council_tags() -> Array[MapTag]:
 		return out
 	var last := free_councillors() <= SUPPORT_NEED
 	for p in councillors:
+		if not _alive(p):
+			continue  # (a body may be freed: no id is read off it)
 		var id := p.get_instance_id()
-		if not _alive(p) or p.inside or _jailed.has(id):
+		if p.inside or _jailed.has(id):
 			continue
 		var words := "FOR OREN" if _for.has(id) else "COUNCILLOR"
 		var color: Color = MARK_OREN if _for.has(id) else MARK_COUNCIL
@@ -1777,6 +1803,20 @@ func why_not(key: String, at: Vector2) -> String:
 		if text == "":
 			text = said
 	return text
+
+
+## why_not() for a circle Decree sizes (Targeting.AREA_KEYS: Breath, No Leaving...) cast at `area` of its level's radius
+## (Targeting.AREA_MIN..1.0), as the policy casts it with {"area": area}; any other key as why_not(). Only reads.
+func why_not_sized(key: String, at: Vector2, area: float) -> String:
+	_why_area = clampf(area, Targeting.AREA_MIN, 1.0) if key in Targeting.AREA_KEYS else 1.0
+	var said := why_not(key, at)
+	_why_area = 1.0
+	return said
+
+
+## A cast's growth (a Gathered Storm's), times the size a sized circle is asked about with (why_not_sized()).
+func _cast_grow(key: String, at: Vector2) -> float:
+	return super(key, at) * _why_area
 
 
 ## A sworn man of rival `r` sees him at `g` now and the cast at `at` would not take him too (kill him, or reach him: its own circle, without the

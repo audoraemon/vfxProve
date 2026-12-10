@@ -183,9 +183,11 @@ no loss unwarned -- cost if wrong: a why-not banner shown for a cast that only s
 - V7.8: supporters walk to stand round Oren's goal -- COUNCIL_WAIT while a rival commands, the council's point once both are out -- not to the
   door while Brask still drills there -- why: the spec's own reason for COUNCIL_WAIT (a blow at a rival never reaches him) holds for them too --
   cost if wrong: after both fall they walk COUNCIL_WAIT's 6.6 s to the door with him.
-- V7.9: whenever Oren reaches the council's point with both rivals out, the vote is held VOTE_HOLD (10 s) later, once; a failed one waits for
-  VOTE_AT, where it is judged again (and a failure loses) -- why: spec §3.2's early vote, the same whether the call came early or at 3:30 --
-  cost if wrong: a vote before 4:00 after a 3:30 call.
+- V7.9: whenever the council has gathered (Oren at its point with both rivals out, three supporters within COUNCIL_NEAR of him), the vote is
+  held VOTE_HOLD (10 s) after it first gathers, once; a failed vote waits for VOTE_AT, where it is
+  judged again (and a failure loses) -- why: spec §3.2's early vote, the same whether the call came early or at 3:30; timed from Oren's
+  arrival it was held before supporters from the far homes came (the gate's Ruin seed 2 then waited 60 s for 4:00) -- cost if wrong: a vote
+  before 4:00 after a 3:30 call.
 - V7.10: Brask's guest stands 2.6 from the yard's centre at 120 degrees (BRASK_GUEST (-1.3, 2.25)), past its south edge -- why: 2.6 east is a wall
   (the walk grid snaps it to 1.7 from Brask) -- cost if wrong: none.
 - V7.11: the hint phases "sworn", "council" (both out, too few supporters) and "vote" with their steps and lines live in UsurperText (Task C's own
@@ -195,3 +197,29 @@ no loss unwarned -- cost if wrong: a why-not banner shown for a cast that only s
   TOO FEW COUNCILLORS while an arrest under way would leave fewer than three -- cost if wrong: words.
 - V7.13: a councillor jailed while the Watch House is down stays at its door, jailed and out of the vote -- why: Task A's rule (nobody is hidden in
   a ruin) -- cost if wrong: none.
+- V7.14: the outspoken's homes are (-3.25, -7.5), (-7.5, 0.75) and (-3.25, 11.75), each on the walk grid's town-wide network (a road of
+  23.7-28.9 to the cells), not the house doors first picked (two stood in closed pockets: no warden could reach them and the arrest never came)
+  -- why: an arrest must be able to happen -- cost if wrong: the march takes a few seconds longer (ARREST_SECONDS paces it anyway).
+- V7.15: Oren never takes a road out of the town on his way to the council: while the walk grid's road to his next point leaves the walls (a
+  fire or a fall has closed the streets) he waits where he is -- why: the gate's Ruin seed 1 burned the yard and the grid sent him round
+  through the east gate, which loses him (outside the walls) -- cost if wrong: he waits out a fire instead of walking round it.
+- V7.16: a councillor's body may be freed (corpse duty) mid-night: the council's walks, tags and guests skip one that is gone before reading
+  anything off it -- why: a freed instance threw on every frame (19651 script errors a run) and stopped the outspoken walking -- cost if
+  wrong: none (a freed councillor counts as gone, as a dead one).
+- V7.17: UsurperDirector.why_not_sized(key, at, area) asks the why-not about a Decree circle cast smaller ({"area": a}, Targeting.AREA_KEYS);
+  why_not() itself is unchanged -- why: Breath at its smallest (1.25) takes a sworn man at the Watch House door without reaching Vey 2.1
+  away, but the why-not judged it at full size (2.5) and said HIS SWORN MEN WOULD SEE IT -- cost if wrong: a read only; the game's own banner
+  still uses the full circle.
+- V7.18 (gate policy): Death takes Vey with Death Mark and Brask with Gravecall then Death Mark; its arrests and march are broken with Death
+  Mark only (no Pestilence) -- why: Pestilence's plague walked into the council's places and killed Oren or Vey's sworn witnesses -- cost if
+  wrong: the gate does not prove Pestilence in the Usurper (Tier 1 gates still do).
+- V7.19 (gate policy): Dominion breaks arrests with Wisp and Whisper only, never Madness, and a warden already off his duty is not cast at
+  again -- why: a maddened warden turned on the prisoner and the councillors round him -- cost if wrong: arrests take a little longer.
+- V7.20 (gate policy): a key that is a rival's only plan (Decree's Redefine for Vey) is kept from arrests and undecided; while a rival is shut
+  in the Watch House the key his sworn men need (SWORN_KEYS) is kept for his door -- why: Redefine and Breath were spent on wardens and Vey
+  was never taken before the vote -- cost if wrong: a councillor stays jailed a little longer.
+- V7.21 (gate policy): the march is timed in real seconds (march_left() / the Lantern's clock rate) -- why: late in the night the Lantern runs
+  the mission clock up to five times faster and the policy freed Oren too late -- cost if wrong: none (the director's clock is unchanged).
+- V7.22 (gate policy): Breath takes a sworn man at Targeting.AREA_MIN, aimed SIZED_STEP past him away from his rival; a sworn man farther
+  than SWORN_GONE from his rival, or one the crowd says cannot witness, is not cast at -- why: Whisper and Breath were spent again and again
+  on sworn men already sent off -- cost if wrong: none (they rejoin and are taken on their return).

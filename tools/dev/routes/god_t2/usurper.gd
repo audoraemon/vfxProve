@@ -9,6 +9,10 @@ extends RefCounted
 ## -- sky, earth, fire -- is excused once). A cast is made only when the director's own why-not banner has nothing to say about it
 ## (UsurperDirector.why_not(), a public read). When Oren is already accused, the wardens marching him are dealt with by a sign of a kind that
 ## took neither rival (Ruling R3: the same sign does not free him) -- the Recovery route.
+## Tier 2 review (spec 3.7): before the rivals, each policy wins three councillors (a wonder at each undecided's stranger, WONDER_KEYS; the arrests'
+## wardens taken with FREE_KEYS, the prisoner spared) and takes each rival's sworn men (SWORN_KEYS) so his fall is not seen by them; with both
+## rivals out and three supporters the council is called and Oren walks to it himself. Every cast spares the councillors and Oren and is made
+## only when why_not() has nothing to say about it.
 ## Death and Passage and Decree play the Recovery route on purpose (ACCEPTS_ACCUSATION): the north wall seldom has four people about Oren and a
 ## body there draws no crowd, so the policy makes no alibi, takes the rivals out by two kinds and frees Oren on his march (the plan's Recovery route).
 ## KAK_USURPER_DEBUG=1 in the environment prints each look's reads in the report lines (each cast's why-not, the rivals' minds and the crowd that
@@ -24,7 +28,7 @@ const RIVALS := [&"vey", &"brask"]
 ## Each type's keys for each rival, the first the policy may cast (the director's why_not() has nothing to say) at him first.
 const PLANS := {
 	"ruin": {&"vey": ["smite", "ember", "scatter"], &"brask": ["scatter", "ember", "smite"]},
-	"death": {&"vey": ["pestilence", "deathmark"], &"brask": ["deathmark", "pestilence"]},
+	"death": {&"vey": ["deathmark"], &"brask": ["gravecall", "deathmark"]},
 	"veil": {&"vey": ["slumber", "blight", "doom"], &"brask": ["blight", "slumber", "doom"]},
 	"passage": {&"vey": ["windfall", "hellspark", "skylift"], &"brask": ["houndgate", "hellspark", "skylift"]},
 	"decree": {&"vey": ["redefine"], &"brask": ["breath"]},
@@ -34,11 +38,11 @@ const PLANS := {
 ## warden: only a blow that stays inside that is cast).
 const FREE_KEYS := {
 	"ruin": [["ember", 0.0], ["smite", 1.4], ["scatter", 0.0]],
-	"death": [["deathmark", 0.0], ["pestilence", 0.0]],
+	"death": [["deathmark", 0.0]],
 	"veil": [["slumber", 1.5], ["doom", 0.8], ["blight", 0.0]],
 	"passage": [["hellspark", 1.5, 0.8]],
 	"decree": [["redefine", 0.0], ["breath", 1.0]],
-	"dominion": [["madness", 0.0], ["wisp", 0.0], ["whisper", 0.0]],
+	"dominion": [["wisp", 0.0], ["whisper", 0.0]],
 }
 ## The types that play the Recovery route on purpose: no alibi is made (the quiet north wall seldom has four people about Oren; a body there draws
 ## no crowd), the rivals fall by two kinds, Oren is accused for want of one and is freed on his march, which any sign does (only "the same hand
@@ -48,6 +52,8 @@ const ACCEPTS_ACCUSATION := ["death", "passage", "decree"]
 const SEQUENTIAL := ["death", "decree"]
 ## The types that take Brask first (Decree: his breath falls unnamed, which reads as the newest sign: it must come before Redefine, not after).
 const BRASK_FIRST := ["decree"]
+## The types that take the rivals strictly in order, Vey first (Tier 2 review: Decree; see _play()).
+const IN_ORDER := []
 const SEQUENCE_WAIT := 25.0
 ## With a rival still in command, the wardens are dealt with only once the march has this many seconds left.
 const FREE_AT := 22.0
@@ -55,6 +61,36 @@ const FREE_AT := 22.0
 const OREN_ROOM := 1.0
 ## ...and for a blow aimed past the warden, which Oren is walked clear of by the offset itself.
 const OFFSET_ROOM := 0.6
+## Tier 2 review (spec 3.7): each type's keys, each [key, the radius it takes round its aim]. WONDER_KEYS: a wonder (a body, a fire, a light, a
+## lift) cast at an undecided's stranger, in his sight; SWORN_KEYS: a sworn man taken (dead, lifted off, sent away) before his rival falls.
+const WONDER_KEYS := {
+	"ruin": [["ember", 0.0], ["smite", 1.4]],
+	"death": [["deathmark", 0.0]],
+	"veil": [["doom", 0.8]],
+	"passage": [["skylift", 0.0]],
+	"decree": [["breath", 1.0]],
+	"dominion": [["wisp", 0.0]],
+}
+const SWORN_KEYS := {
+	"ruin": [["scatter", 0.0], ["smite", 1.4]],
+	"death": [["deathmark", 0.0]],
+	"veil": [["doom", 0.8]],
+	"passage": [["skylift", 0.0]],
+	"decree": [["breath", 1.25]],
+	"dominion": [["wisp", 0.0], ["whisper", 0.0]],
+}
+## The keys that take an arrest's wardens where they differ from FREE_KEYS (Dominion: no Madness -- a maddened warden kills about him).
+const ARREST_KEYS := {"dominion": [["wisp", 0.0], ["whisper", 0.0]]}
+## Seconds before FREE_AT in which nothing but the march's wardens is cast at (their keys kept ready).
+const MARCH_KEEP := 8.0
+## A sworn man this far from his rival is away (lured or sent off) and is not cast at.
+const SWORN_GONE := 5.0
+## How far past a sworn man, away from his rival, a sized circle (Breath at Targeting.AREA_MIN: 1.25) is aimed.
+const SIZED_STEP := 0.35
+## How far a councillor (or Oren) must be from a blow's aim, besides its radius, for the policy to cast it.
+const SPARE_ROOM := 0.4
+## Supporters won before the policy stops seeking more (one spare: a supporter can still be lost).
+const SUPPORT_GOAL := 4
 ## A rival cast on is left this many seconds to fall before another cast is made on him.
 const SETTLE := 4.0
 ## How long the fall of a rival just cast on is awaited before a natural kill is cast on the other.
@@ -143,12 +179,17 @@ static func _oren_seen(ctx: Dictionary, d: UsurperDirector, soldiers_only := fal
 
 # --- the Recovery route: the wardens marching Oren ---
 
+## The march's time left in real seconds (march_left() counts mission seconds, which a hurried Lantern clock runs faster than real ones).
+static func _march_real(ctx: Dictionary, d: UsurperDirector) -> float:
+	return d.march_left() / maxf((ctx.rules as Rules).clock_rate, 1.0)
+
+
 ## Oren is on the march: a sign of a third kind (one that took neither rival) on the wardens, where its blow leaves Oren alone.
 static func _free_oren(bc, ctx: Dictionary, type: String, d: UsurperDirector) -> String:
 	if d.wardens.is_empty() or d.oren == null or not MissionDirector._alive(d.oren):
 		return ""
 	# Freed early, Oren is accused again by the next fall: the wardens wait until both rivals are out, or the march is nearly over.
-	if not (d.ledger.out(&"vey") and d.ledger.out(&"brask")) and d.march_left() > FREE_AT:
+	if not (d.ledger.out(&"vey") and d.ledger.out(&"brask")) and _march_real(ctx, d) > FREE_AT:
 		return ""
 	var taken: Array[StringName] = [d.ledger.kind_of(&"vey"), d.ledger.kind_of(&"brask")]
 	for row: Array in FREE_KEYS[type]:
@@ -170,6 +211,134 @@ static func _free_oren(bc, ctx: Dictionary, type: String, d: UsurperDirector) ->
 				continue
 			if _cast(ctx, key, aim):
 				return "%s on a warden (frees Oren: %s)" % [key, kind]
+	return ""
+
+
+# --- the council and the sworn men (Tier 2 review) ---
+
+## Nobody the policy keeps -- a councillor or Oren, but `target` -- stands within `radius` (plus SPARE_ROOM) of `aim`, or where `key` kills.
+static func _spares(d: UsurperDirector, key: String, aim: Vector2, radius: float, target: Person, sized := false) -> bool:
+	var keep: Array = d.councillors.duplicate()
+	keep.append(d.oren)
+	for v: Variant in keep:
+		if v == target or not MissionDirector._alive(v) or (v as Person).inside:
+			continue
+		var g := (v as Person).ground_pos
+		if g.distance_to(aim) <= radius + SPARE_ROOM or (not sized and d.kills(key, aim, g)):
+			return false
+	return true
+
+
+## `key` is the only key left for a rival still in command (Decree's Redefine for Vey, its Breath for Brask): it is kept for him, not spent on
+## the council.
+static func _kept(type: String, d: UsurperDirector, key: String) -> bool:
+	for r: StringName in RIVALS:
+		if not d.ledger.out(r) and PLANS[type][r] == [key]:
+			return true
+		# A rival shut indoors shows at his door for a few seconds with his sworn men by him: the key that takes them waits for it.
+		var v: Variant = d.person_of(r)
+		if not d.ledger.out(r) and MissionDirector._alive(v) and (v as Person).inside and SWORN_KEYS[type].any(func(row: Array) -> bool: return row[0] == key):
+			return true
+	return false
+
+
+## An arrest under way: its wardens taken with a FREE_KEYS sign, the prisoner and the councillors spared (broken, he is FOR OREN).
+static func _break_arrest(bc, ctx: Dictionary, type: String, d: UsurperDirector) -> String:
+	for a: Dictionary in d.arrests:
+		if a.state != &"seize" and a.state != &"march":
+			continue
+		if not MissionDirector._alive(a.who):
+			continue
+		var prisoner := a.who as Person
+		for row: Array in ARREST_KEYS.get(type, FREE_KEYS[type]):
+			var key: String = row[0]
+			if not _ready(bc, ctx, key) or _kept(type, d, key):
+				continue
+			for w: Variant in a.wardens:
+				# One already off his duty (lured, whispered, frightened) is not cast at again: the other is.
+				if not MissionDirector._alive(w) or (w as Person).inside or (w as Person).mind != Person.Mind.DUTY:
+					continue
+				var wp := w as Person
+				var aim := wp.ground_pos
+				var room := OREN_ROOM
+				if row.size() > 2:
+					var away := wp.ground_pos - prisoner.ground_pos
+					aim += (away.normalized() if away.length() > 0.05 else Vector2.RIGHT) * float(row[2])
+					room = OFFSET_ROOM
+				if prisoner.ground_pos.distance_to(aim) <= float(row[1]) + room or not _spares(d, key, aim, float(row[1]), wp):
+					continue
+				if d.why_not(key, aim) != "" or d.oren.ground_pos.distance_to(aim) < 4.0:
+					continue
+				var more := _extras(bc, ctx, key, wp)
+				if more.has("skip"):
+					continue
+				if _cast(ctx, key, aim, more):
+					return "%s on an arrest warden (a councillor freed)" % key
+	return ""
+
+
+## An undecided not yet won with his stranger standing: a WONDER_KEYS sign at the stranger, in his sight, the councillors and Oren spared.
+static func _win_undecided(bc, ctx: Dictionary, type: String, d: UsurperDirector) -> String:
+	if d.supporters().size() >= SUPPORT_GOAL:
+		return ""
+	for st in d.strangers:
+		if not MissionDirector._alive(st) or st.inside:
+			continue
+		var waiting := false
+		for p in d.councillors:
+			if MissionDirector._alive(p) and d.kind_of_councillor(p) == &"undecided" and not d.supporters().has(p) \
+					and p.ground_pos.distance_to(st.ground_pos) <= 3.0:
+				waiting = true
+		if not waiting:
+			continue
+		for row: Array in WONDER_KEYS[type]:
+			var key: String = row[0]
+			var aim := st.ground_pos
+			if not _ready(bc, ctx, key) or _kept(type, d, key) or not _spares(d, key, aim, float(row[1]), st) or d.why_not(key, aim) != "" \
+					or d.oren.ground_pos.distance_to(aim) < 4.0:
+				continue
+			var more := _extras(bc, ctx, key, st)
+			if more.has("skip"):
+				continue
+			if _cast(ctx, key, aim, more):
+				return "%s on a stranger (a wonder before an undecided)" % key
+	return ""
+
+
+## A sworn man of a rival in command still standing: a SWORN_KEYS sign on him that leaves his rival, the councillors and Oren alone.
+static func _take_sworn(bc, ctx: Dictionary, type: String, d: UsurperDirector, order: Array) -> String:
+	for r: StringName in order:
+		var rival := _in_command(d, r)
+		if rival == null:
+			continue
+		for v: Variant in d.sworn.get(r, []):
+			if not MissionDirector._alive(v) or (v as Person).inside:
+				continue
+			var sw := v as Person
+			# One lured, whispered, frightened or asleep sees nothing now: the rival is struck while he is away (he is not cast at again).
+			if not (ctx.crowd as Crowd).can_witness(sw) or sw.ground_pos.distance_to(rival.ground_pos) > SWORN_GONE:
+				continue
+			for row: Array in SWORN_KEYS[type]:
+				var key: String = row[0]
+				var aim := sw.ground_pos
+				var more := {}
+				# A circle Decree sizes (Breath) is cast at its smallest, a step past him from his rival, so it holds him and not the rival.
+				var sized := key in Targeting.AREA_KEYS
+				if sized:
+					var away := sw.ground_pos - rival.ground_pos
+					aim += (away.normalized() if away.length() > 0.05 else Vector2.RIGHT) * SIZED_STEP
+					more = {"area": Targeting.AREA_MIN}
+				if not _ready(bc, ctx, key) or rival.ground_pos.distance_to(aim) <= float(row[1]) + SPARE_ROOM 						or (not sized and d.reaches(key, aim, rival.ground_pos)):
+					continue
+				var why := d.why_not_sized(key, aim, Targeting.AREA_MIN) if sized else d.why_not(key, aim)
+				if not _spares(d, key, aim, float(row[1]), sw, sized) or why != "" or d.oren.ground_pos.distance_to(aim) < 4.0:
+					continue
+				if not sized:
+					more = _extras(bc, ctx, key, sw)
+				if more.has("skip"):
+					continue
+				if _cast(ctx, key, aim, more):
+					return "%s on a sworn man of %s" % [key, r]
 	return ""
 
 
@@ -249,12 +418,27 @@ static func _play(bc, ctx: Dictionary, type: String) -> String:
 	var did := _free_oren(bc, ctx, type, d)
 	if did != "":
 		return did
+	# Oren's march nearly due to be broken: the keys are kept for its wardens.
+	if not d.wardens.is_empty() and _march_real(ctx, d) <= FREE_AT + MARCH_KEEP:
+		return ""
+	did = _break_arrest(bc, ctx, type, d)
+	if did != "":
+		return did
+	did = _win_undecided(bc, ctx, type, d)
+	if did != "":
+		return did
 	var order: Array = [&"brask", &"vey"] if type in BRASK_FIRST else RIVALS
+	did = _take_sworn(bc, ctx, type, d, order)
+	if did != "":
+		return did
 	for r: StringName in order:
 		for key: String in PLANS[type][r]:
 			did = _strike(bc, ctx, d, key, r)
 			if did != "":
 				return did
+		# Strictly in order (Decree): Brask out first shuts Vey in the Watch House, where too few of his men see him to disgrace him.
+		if type in IN_ORDER and _in_command(d, r) != null:
+			break
 	return ""
 
 
@@ -285,7 +469,7 @@ static func act_dominion(bc, ctx: Dictionary) -> String:
 # --- the one-power bot and the report ---
 
 ## The one-power bot's targets (god_t2.act_only), in turn: Vey, Brask, each rival's men, the ground round Oren (a crowd drawn there is an alibi),
-## and the wardens marching him. `pool` is Vey and Brask, then their men (Bound's second person); `dir` runs a Windfall across the line from
+## the wardens marching him; and (Tier 2 review) the sworn men, the undecided's strangers and the arrests' wardens. `pool` is Vey and Brask, then their men (Bound's second person); `dir` runs a Windfall across the line from
 ## the rival; Oren's surroundings take the wonder mode (a crowd is drawn: S6) and are never Oren himself.
 static func one_power_targets(_bc, ctx: Dictionary) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
@@ -316,6 +500,18 @@ static func one_power_targets(_bc, ctx: Dictionary) -> Array[Dictionary]:
 	for w in d.wardens:
 		if MissionDirector._alive(w) and not w.inside:
 			out.append({"at": w.ground_pos, "who": w, "pool": pool, "dir": Vector2.RIGHT, "what": "a warden"})
+	for r: StringName in RIVALS:
+		for v: Variant in d.sworn.get(r, []):
+			if MissionDirector._alive(v) and not (v as Person).inside:
+				out.append({"at": (v as Person).ground_pos, "who": v, "pool": pool, "dir": Vector2.RIGHT, "what": "a sworn man of %s" % r})
+	for st in d.strangers:
+		if MissionDirector._alive(st) and not st.inside:
+			out.append({"at": st.ground_pos, "who": st, "pool": pool, "dir": Vector2.RIGHT, "mode": "goods", "what": "a stranger"})
+	for a: Dictionary in d.arrests:
+		if a.state == &"seize" or a.state == &"march":
+			for w: Variant in a.wardens:
+				if MissionDirector._alive(w) and not (w as Person).inside:
+					out.append({"at": (w as Person).ground_pos, "who": w, "pool": pool, "dir": Vector2.RIGHT, "what": "an arrest warden"})
 	return out
 
 
@@ -349,4 +545,6 @@ static func state(_bc, ctx: Dictionary) -> String:
 					ws.append("%.1f" % w.ground_pos.distance_to(d.oren.ground_pos))
 			dbg += " wardens_from_oren=[%s]" % ",".join(ws)
 		dbg += " oren_seen=%d(soldiers %d)" % [_oren_seen(ctx, d, false), _oren_seen(ctx, d, true)] if MissionDirector._alive(d.oren) else ""
-	return "out=%s accused=%s march=%s layout=%d%s%s" % [",".join(kinds), why, march, int(d.report().layout), casts, dbg]
+	var rep: Dictionary = d.report()
+	return "out=%s accused=%s march=%s layout=%d for=%d free=%d seated=%s%s%s" % [",".join(kinds), why, march, int(rep.layout),
+		int(rep.supporters), int(rep.free), rep.seated, casts, dbg]

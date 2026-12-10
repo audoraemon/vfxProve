@@ -1258,15 +1258,19 @@ static func _early_call(t) -> void:
 	Tier2Kit.walk(s, 0.5)
 	t.check(d.council_called() and d._night < UsurperDirector.CALL_AT, "three supporters: the council is called at once (%.0f s)" % d._night)
 	var arrived := [-1.0]
+	var gathered := [-1.0]
 	var seated := [-1.0]
 	Tier2Kit.walk(s, 90.0, func(_dt: float) -> void:
 		if float(arrived[0]) < 0.0 and d._at_council():
 			arrived[0] = d._night
+		if float(gathered[0]) < 0.0 and d.vote_passes():
+			gathered[0] = d._night
 		if float(seated[0]) < 0.0 and d.seated():
 			seated[0] = d._night)
-	t.check(float(arrived[0]) > 0.0, "Oren reaches the council's place (%.1f s)" % float(arrived[0]))
-	t.check(float(seated[0]) > 0.0 and absf(float(seated[0]) - float(arrived[0]) - UsurperDirector.VOTE_HOLD) < 1.0,
-		"the vote is held 10 s after he arrives (%.1f -> %.1f)" % [float(arrived[0]), float(seated[0])])
+	t.check(float(arrived[0]) > 0.0 and float(gathered[0]) >= float(arrived[0]),
+		"Oren reaches the council's place (%.1f s), his three gather about him (%.1f s)" % [float(arrived[0]), float(gathered[0])])
+	t.check(float(seated[0]) > 0.0 and absf(float(seated[0]) - float(gathered[0]) - UsurperDirector.VOTE_HOLD) < 1.0,
+		"the vote is held 10 s after the council gathers (%.1f -> %.1f)" % [float(gathered[0]), float(seated[0])])
 	t.check(r.finished and r.won and d.stars_stopped() == 3, "the vote passes: OREN IS NAMED CAPTAIN, the night is won")
 	ClarityKit.done(s)
 

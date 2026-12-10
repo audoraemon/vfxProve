@@ -334,7 +334,8 @@ func _escort_takes_over() -> bool:
 	if escort_replaced or escorts.is_empty() or phase == Phase.OVER:
 		return false
 	for e in escorts:
-		if _alive(e) and not e.inside and not Walls.outside(e.ground_pos) and not e.held_by_god() and not e.is_asleep() and not e.is_down() and e != messenger 				and not e.mind in ESCORT_SHAKEN and e.ground_pos.distance_to(messenger.ground_pos) <= ESCORT_NEAR:
+		if _alive(e) and not e.inside and not Walls.outside(e.ground_pos) and not e.held_by_god() and not e.is_asleep() and not e.is_down() and e != messenger \
+				and not e.mind in ESCORT_SHAKEN and e.ground_pos.distance_to(messenger.ground_pos) <= ESCORT_NEAR:
 			escort_replaced = true
 			messenger = e
 			relays += 1

@@ -11,6 +11,8 @@ const SEALED_LINE := "Beyond your reach"
 const LOCK_LINE := "Conquer %d%% of %s"
 const NO_NIGHT := "No night waits there yet"
 const HINT := "Arrows: choose   Enter: Descend   Esc: Back"
+## The hint while the card fan is open: Esc folds the fan, not leaves the map.
+const FAN_HINT := "Arrows: choose   Enter: Descend   Esc: Fold"
 ## The key hint is shown on a god slot's first few maps of a session only.
 const HINT_VISITS := 3
 const TITLE := "THE KNOWN WORLD"
@@ -1120,8 +1122,9 @@ func _draw_top() -> void:
 	_draw_plate()
 	_draw_back()
 	if int(_visits.get(_slot.index, 0)) <= HINT_VISITS:
-		var hint_x := roundf(320.0 - UiTheme.width(HINT, UiTheme.SIZE_SMALL) * 0.5)
-		UiTheme.text(_top, Vector2(hint_x, HINT_Y), HINT, UiTheme.SIZE_SMALL, Color(UiTheme.COL_DIM.r, UiTheme.COL_DIM.g, UiTheme.COL_DIM.b, 0.8))
+		var hint := FAN_HINT if fan_open else HINT
+		var hint_x := roundf(320.0 - UiTheme.width(hint, UiTheme.SIZE_SMALL) * 0.5)
+		UiTheme.text(_top, Vector2(hint_x, HINT_Y), hint, UiTheme.SIZE_SMALL, Color(UiTheme.COL_DIM.r, UiTheme.COL_DIM.g, UiTheme.COL_DIM.b, 0.8))
 	if fan_open:
 		_draw_fan()
 	if line != "":

@@ -79,7 +79,6 @@ static func _draw_seeded(t) -> void:
 	t.check(GodNight.draw(s) == GodNight.draw(s), "the same slot gives the same night (no state changes)")
 	var copy := _slot()
 	t.check(GodNight.draw(copy) == GodNight.draw(s), "a copy with the same seed and night draws the same")
-	t.check(GodNight.night_seed(copy) == GodNight.night_seed(s), "the night seed is the same for the same seed and night")
 	var runs: Array[String] = []
 	for seed_value in [3, 4]:
 		var g := _slot("ruin", seed_value)

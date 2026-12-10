@@ -253,3 +253,19 @@ no loss unwarned -- cost if wrong: a why-not banner shown for a cast that only s
   (SIZED_STEP; at 0.35 it took Vey along with his sworn man); a stranger a Breath was cast at who still stands is not tried again, the
   Breath goes to a bystander who has stood still 2 s within 2.2 of a councillor a wonder wins (_win_near; UsurperDirector.wins_by_wonder()
   and sees_sign() are new reads); Passage never lifts Vey (plan Windfall, Hellspark: a Skylift on Vey left Brask to Hellspark alone).
+
+Accepted gate exceptions (the user accepted, 2026-12-11, whatever Decree or Passage still has below 3/3 after the final bot round;
+measured at a884e399, tools/dev/god_gate.sh --only=usurper; Dominion is not covered and is not accepted here):
+- V7.31 (exception): Decree, layout 0, seed 1 -- it wins (174.2 s), but the last cast leaves 49 s idle to the night's end, over the 45 s
+  limit -- accepted by the user 2026-12-11 after the final bot round.
+- V7.32 (exception): Decree, layouts 1, 2 and 3, seed 1 (one run: layouts 2 and 3 give the same checksum) -- "council" at the vote (night
+  240): Oren stands at the door, but only the two outspoken are for him; no Breath at a stranger or a bystander won an undecided or a
+  guest (each walked out of the 3 s circle before it killed) -- accepted by the user 2026-12-11 after the final bot round.
+- V7.33 (exception): Decree, layout 1, seed 3 -- "cells" at night 144 (125 s): the accusation's march reached the cells, its wardens
+  never broken -- accepted by the user 2026-12-11 after the final bot round.
+- V7.34 (exception): Passage, layout 0, seed 3 -- "council" at the vote (night 240): two supporters until about night 220 (four at 232), so
+  the council was called late and Oren stood 8.7 from the door at the vote (Vey burned at 40 s, not lifted at the start) -- accepted by the
+  user 2026-12-11 after the final bot round.
+- V7.35 (exception): Passage, night, seed 2 -- "council" at the vote (night 240): Oren at the door with three supporters, but they stood
+  4.1-5.2 from him, past COUNCIL_NEAR 3.0 (two supporters until late; four Hellsparks at arrest wardens, 82-142 s) -- accepted by the
+  user 2026-12-11 after the final bot round.

@@ -12,12 +12,12 @@ god_death_usurper_play_3	--scenario=usurper --case=play --god=death:2 --seed=3	6
 god_veil_usurper_play_1	--scenario=usurper --case=play --god=veil:2 --seed=1	-212669283	won=true reason=usurper
 god_veil_usurper_play_2	--scenario=usurper --case=play --god=veil:2 --seed=2	-518780782	won=true reason=usurper
 god_veil_usurper_play_3	--scenario=usurper --case=play --god=veil:2 --seed=3	-111302158	won=true reason=usurper
-god_passage_usurper_play_1	--scenario=usurper --case=play --god=passage:2 --seed=1	-774892719	won=true reason=usurper
+god_passage_usurper_play_1	--scenario=usurper --case=play --god=passage:2 --seed=1	-855166055	won=true reason=usurper
 god_passage_usurper_play_2	--scenario=usurper --case=play --god=passage:2 --seed=2	-518270899	won=true reason=usurper
 god_passage_usurper_play_3	--scenario=usurper --case=play --god=passage:2 --seed=3	518356649	won=true reason=usurper
-god_decree_usurper_play_1	--scenario=usurper --case=play --god=decree:2 --seed=1	-422896371	won=true reason=usurper
-god_decree_usurper_play_2	--scenario=usurper --case=play --god=decree:2 --seed=2	688707469	won=true reason=usurper
-god_decree_usurper_play_3	--scenario=usurper --case=play --god=decree:2 --seed=3	-943976946	won=true reason=usurper
+god_decree_usurper_play_1	--scenario=usurper --case=play --god=decree:2 --seed=1	-778126682	won=true reason=usurper
+god_decree_usurper_play_2	--scenario=usurper --case=play --god=decree:2 --seed=2	-916766378	won=true reason=usurper
+god_decree_usurper_play_3	--scenario=usurper --case=play --god=decree:2 --seed=3	-613645702	won=true reason=usurper
 god_dominion_usurper_play_1	--scenario=usurper --case=play --god=dominion:2 --seed=1	-737928218	won=true reason=usurper
 god_dominion_usurper_play_2	--scenario=usurper --case=play --god=dominion:2 --seed=2	812479281	won=true reason=usurper
 god_dominion_usurper_play_3	--scenario=usurper --case=play --god=dominion:2 --seed=3	-297828039	won=true reason=usurper

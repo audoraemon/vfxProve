@@ -156,3 +156,42 @@ no loss unwarned -- cost if wrong: a why-not banner shown for a cast that only s
   on layout 0 lost to it -- cost if wrong: none (the spec's §2.8 lists No Leaving + Breath; both are Decree's own powers).
 - V4.10: a suspect off airless ground never walks onto it (a walk that would cross it stops short until the air is back) -- why: a walled
   group's members shuffled into the Eye's Breath circle and choked -- cost if wrong: none.
+
+## V7 -- the Usurper (Task C, spec §3, R-T1)
+
+- V7.1: Brask's sworn men stand at the yard's west end (-2.15, 0) and south of him (0.6-1.15, 1.85-2.05: SWORN_SIDES), 0.6 or more from his drill
+  (SWORN_YARD_CLEAR), not the spec's 1.7 -- why: the Watch House fills the yard's north side and the drill its ends; no point 1.7-2.2 from Brask
+  keeps 1.7 from every stand and loop point -- cost if wrong: a night Doom (1.6) on a drill man beside a sworn man takes both.
+- V7.2: Vey's sworn men stand at gap angles 30 and 270 degrees round his stand (DOOR_SWORN 30 and 150 at the Watch House door, whose 270 is the
+  house); the SWORN_SIDES entries differ mostly in Brask's south point -- why: the 150-degree gap is a wall at both ends of his beat -- cost if
+  wrong: less variety between nights.
+- V7.3: a rival's death or vanishing is seen by the sworn men who saw him at the last look he stood in command; a disgrace or illness by those
+  who see him now -- why: a sign that kills him frightens them in the same breath, so what they saw is read from before it -- cost if wrong: a
+  sworn man the very blow frightened still counts as seeing it (one look, 0.25 s).
+- V7.4: sworn men are tagged SWORN MAN (red, not pointed at); a replacement is tagged IN VEY'S PLACE / IN BRASK'S PLACE -- why: they are the rival's
+  party, and the player must see who now commands -- cost if wrong: two more tags per rival.
+- V7.5: Oren's council walk from the north wall goes to COUNCIL_HOLD (6.0 from Vey's beat) and crosses down to COUNCIL_WAIT only while Vey stands
+  at the south end of his beat with CROSS_SECONDS (6 s) of his 8 s dwell still to come -- or is shut in, out of command, or 8.0 or more from the
+  crossing -- why: every OREN_BEATS beat is on the north wall, whose only way down passes 2.37 from Vey's beat (a widest-path search over the walk
+  grid: no road keeps OREN_APART), and the coordinator held OREN_APART 5.0 binding on the way to the council -- cost if wrong: a Vey frightened off
+  his beat while Oren crosses is not foreseen (the crossing is 5.5 from the beat's south end).
+- V7.6: a councillor sees a wonder to the quiet sign's sight (5.0 x the sight scale: 2.25 at night, spec §3.3), as a sworn man sees, besides the
+  log's own witnesses -- why: a death's witness reach (2.0 x the scale: 0.9 at night) would leave the stranger's death 2.0 away unseen -- cost if
+  wrong: none outside the council (no ledger reads it).
+- V7.7: "while not frightened" is read at the last look before the sign landed -- why: a loud wonder (Smite's body, Ember's fire) frightens the
+  undecided as it lands, and the spec's Ruin route wins him with one -- cost if wrong: a loud wonder wins an undecided.
+- V7.8: supporters walk to stand round Oren's goal -- COUNCIL_WAIT while a rival commands, the council's point once both are out -- not to the
+  door while Brask still drills there -- why: the spec's own reason for COUNCIL_WAIT (a blow at a rival never reaches him) holds for them too --
+  cost if wrong: after both fall they walk COUNCIL_WAIT's 6.6 s to the door with him.
+- V7.9: whenever Oren reaches the council's point with both rivals out, the vote is held VOTE_HOLD (10 s) later, once; a failed one waits for
+  VOTE_AT, where it is judged again (and a failure loses) -- why: spec §3.2's early vote, the same whether the call came early or at 3:30 --
+  cost if wrong: a vote before 4:00 after a 3:30 call.
+- V7.10: Brask's guest stands 2.6 from the yard's centre at 120 degrees (BRASK_GUEST (-1.3, 2.25)), past its south edge -- why: 2.6 east is a wall
+  (the walk grid snaps it to 1.7 from Brask) -- cost if wrong: none.
+- V7.11: the hint phases "sworn", "council" (both out, too few supporters) and "vote" with their steps and lines live in UsurperText (Task C's own
+  text); the Mission Info book stays Task E's -- cost if wrong: Task E rewords them.
+- V7.12: the strip rows: "The council votes" counts down from 0:00; "Councillors N free - 3 needed" has no clock (NO_CLOCK); each arrest shows "A
+  councillor is seized" then "A councillor reaches the cells"; the loss warning names THE COUNCIL NAMES ANOTHER while the vote would fail now, and
+  TOO FEW COUNCILLORS while an arrest under way would leave fewer than three -- cost if wrong: words.
+- V7.13: a councillor jailed while the Watch House is down stays at its door, jailed and out of the vote -- why: Task A's rule (nobody is hidden in
+  a ruin) -- cost if wrong: none.

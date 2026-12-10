@@ -16,6 +16,11 @@ extends MissionDirector
 ##   new wardens after RESEIZE_AFTER. Reaching the cells loses ("cells"); Oren dead or carried off loses ("oren").
 ## - Order: Vey out first, Brask commands and the yard's patrols double. Brask out first, Vey keeps to the Watch House with his men and shows
 ##   at its door every DOOR_EVERY seconds for DOOR_SHOW (Ruling U2): he is out of doors, and in reach, never more than DOOR_EVERY apart.
+## - The council (Tier 2 review, spec 3.2-3.3): six councillors (two undecided won by a wonder, two guests won by a fright near their rival's
+##   party, two outspoken won by breaking their arrest at ARREST_AT). From CALL_AT, or at once when both rivals are out with Oren free and
+##   SUPPORT_NEED supporters won, Oren walks to the council (COUNCIL_WAIT while a rival commands, the Watch House door once both are out); the
+##   vote is held VOTE_HOLD after he reaches the door and judged once at VOTE_AT ("council" lost when it fails). Fewer than SUPPORT_NEED free
+##   councillors loses at once ("council"). The win is both rivals out AND the vote (UsurperLedger.won).
 ## - Sworn men (Tier 2 review, spec 3.1): SWORN keep near each rival. A rival who falls in a sworn man's sight is replaced: the nearest one who saw
 ##   it takes his duties and his tag, the other joins his men; the fall goes to no ledger (no accusation, no kind, no natural excuse). One
 ##   replacement per rival: the replacement's fall is judged by the full rules.
@@ -123,6 +128,68 @@ const SWORN_BANNER := "HIS SWORN MAN TAKES HIS PLACE"
 const SWORN_WHY := "HIS SWORN MEN WOULD SEE IT"
 const IN_PLACE := {&"vey": "IN VEY'S PLACE", &"brask": "IN BRASK'S PLACE"}
 
+## Tier 2 review (spec 3.2-3.3): the council. COUNCILLORS (two of each kind); SUPPORT_NEED of them FOR OREN stand with him at the vote.
+const COUNCILLORS := 6
+const SUPPORT_NEED := 3
+## The undecided's untagged stranger stands STRANGER_OFF from him (outside a night Doom's 1.6, inside the night's quiet sight 2.25).
+const STRANGER_OFF := 2.0
+## The guests: Vey's GUEST_OFF out from his stand at VEY_GUEST (west: clear of his men's ring and his sworn men), Brask's GUEST_OFF from the
+## yard's centre at 120 degrees, past its south edge (BRASK_GUEST: 1.35 or more from every stand, loop point and sworn man's place; east and
+## north are walls). One who runs in fear within GUEST_TURN of his rival's party turns FOR OREN when his fear ends.
+const GUEST_OFF := 2.6
+const VEY_GUEST := PI
+const BRASK_GUEST := Vector2(-1.3, 2.25)
+const GUEST_TURN := 4.0
+## The arrests (mission seconds): an outspoken councillor seized at each and marched to the cells in about ARREST_SECONDS.
+const ARREST_AT := [60.0, 120.0]
+const ARREST_SECONDS := 45.0
+## The council (mission seconds): called at CALL_AT (or early), the vote VOTE_HOLD after Oren reaches the door, judged once at VOTE_AT. Oren
+## counts at the door within COUNCIL_R of the point COUNCIL_FRONT in front of it, his supporters within COUNCIL_NEAR of him (they stand
+## COUNCIL_RING round his goal); they are paced to arrive within COUNCIL_WALK.
+const CALL_AT := 210.0
+const VOTE_AT := 240.0
+const VOTE_HOLD := 10.0
+const COUNCIL_R := 1.5
+const COUNCIL_NEAR := 3.0
+const COUNCIL_FRONT := 1.0
+const COUNCIL_RING := 1.3
+const COUNCIL_WALK := 25.0
+## Where Oren waits while a rival commands (vetted: 6.8 from the yard, 9.0 from Vey's beat and his way to the door, 9.3 from the door, a road
+## of 10.6 to it: 6.6 s at a walk). Every OREN_BEATS beat is on the north wall, whose only way down is the street that ends 2.4 from the north
+## end of Vey's beat (no road keeps OREN_APART: tests/test_usurper.gd measures it). So from the wall Oren walks to COUNCIL_HOLD (6.0 from the
+## beat) and crosses by CROSS_WAY only while Vey stands at its south end with CROSS_SECONDS of his dwell still to come (or is shut in, out of
+## command, or CROSS_SPARE past OREN_APART from the way) -- Ruling V7.5.
+const COUNCIL_WAIT := Vector2(3.5, 8.5)
+const COUNCIL_HOLD := Vector2(9.25, -9.5)
+const CROSS_WAY := [Vector2(9.25, -9.5), Vector2(9.25, -6.25), Vector2(7.75, -4.75), Vector2(4.75, -4.75), Vector2(2.75, -4.5)]
+const CROSS_SECONDS := 6.0
+const CROSS_SPARE := 3.0
+## The vetted market spots of the undecided (each [spot, the side his stranger stands]; any two are 3.6 or more apart, every stranger 5.0 or
+## more from the other spots) and the outspoken's homes (by house doors, on the walk grid's town-wide network: a road of 23.7-28.9 to the
+## cells, on every layout).
+const MARKET_SPOTS := [[Vector2(-1.5, 0.5), Vector2.LEFT], [Vector2(0.5, 6.5), Vector2.LEFT], [Vector2(2.5, 3.5), Vector2.RIGHT]]
+const HOMES := [Vector2(-3.25, -7.5), Vector2(-7.5, 0.75), Vector2(-3.25, 11.75)]
+## The vetted plans (NightVariety, drawn after LAYOUTS and before SWORN_SIDES): two MARKET_SPOTS, two HOMES, and which home is arrested first.
+const COUNCIL_PLANS := [
+	{"market": [0, 1], "homes": [0, 1], "first": 0},
+	{"market": [1, 2], "homes": [1, 2], "first": 1},
+	{"market": [0, 2], "homes": [0, 2], "first": 0},
+	{"market": [1, 2], "homes": [0, 2], "first": 1},
+]
+const FEAR_MINDS := [Person.Mind.PANIC, Person.Mind.FLEE]
+## How long the councillors' frights are remembered (a loud sign is logged SETTLE after it lands, when it has frightened them).
+const FRIGHT_KEEP := 3.0
+const FOR_BANNER := "HE IS FOR OREN"
+const JAILED_BANNER := "A COUNCILLOR IS TAKEN TO THE CELLS"
+const CALL_BANNER := "THE COUNCIL MEETS - OREN WALKS TO THE WATCH HOUSE"
+const VOTE_BANNER := "THE COUNCIL VOTES"
+const NAMED_BANNER := "OREN IS NAMED CAPTAIN"
+const TOO_FEW_COUNCIL := "TOO FEW COUNCILLORS - THE COUNCIL CANNOT SIT"
+const FAILED_BANNER := "THE COUNCIL NAMES ANOTHER"
+const ARREST_BANNER := "WATCHMEN SEIZE A COUNCILLOR"
+const READY_BANNER := "BOTH RIVALS ARE OUT - THE COUNCIL DECIDES"
+const MARK_COUNCIL := LegendPanel.NOT_YET
+
 ## Banners (plan 2's Task 4C words): an accusation's reasons, and the director's own after-the-fact outcomes.
 const SAME_HAND_BANNER := "THE SAME HAND TWICE - THEY SUSPECT OREN"
 const NO_ACCIDENT_BANNER := "NO ACCIDENT - THEY SUSPECT OREN"
@@ -210,25 +277,55 @@ var _sworn_saw := {}
 ## rival -> true once a sworn man has taken his place; rival -> the man who fell first.
 var _replaced := {}
 var _first := {}
+## Tier 2 review (spec 3.2-3.3): the councillors and the undecided's strangers; the COUNCIL_PLANS entry drawn; the arrests in their order
+## ({"who", "at", "state" (&"wait", &"seize", &"march", &"done"), "wardens", "paces"}).
+var councillors: Array[Person] = []
+var strangers: Array[Person] = []
+var council_plan := -1
+var arrests: Array[Dictionary] = []
+## By instance id: a councillor's kind, his own spot (a stranger's too), the rival a guest watches; who is FOR OREN, jailed, frightened near
+## his rival's party (a guest); the councillors' frights at each look ({"t", "ids"}); the log's events not yet read.
+var _ckind := {}
+var _cspot := {}
+var _guest_of := {}
+var _for := {}
+var _jailed := {}
+var _scared := {}
+var _fright_log: Array[Dictionary] = []
+var _cq: Array[Dictionary] = []
+## The night's own clock (mission seconds); the council called, the vote due (-1: none), an early vote held, Oren seated.
+var _night := 0.0
+var _called := false
+var _vote_due := -1.0
+var _early_tried := false
+var _seated := false
+## The council's point (COUNCIL_FRONT in front of the Watch House's door); Oren's council walk still to go and the state it was made for; the
+## paces the council walk changed (to put back) and each walker's goal it was paced for.
+var _council_at := Vector2.INF
+var _route: Array[Vector2] = []
+var _route_for := ""
+var _cpaces := {}
+var _cgoal := {}
 
 
 static func make_def() -> MissionDef:
 	var m := MissionBook._tier2(MissionBook.USURPER, "The Usurper", PackedStringArray(["Two rivals want the Citadel's command.",
 		"Put Oren in command before dawn."]))
 	m.slots = 4
-	m.goal = "Take Captain Vey and Sergeant Brask out of command, with Oren free"
-	m.goal_label = "Both rivals out"
-	m.lose = "Oren dies or reaches the cells, or dawn comes"
+	m.goal = "Take Vey and Brask out of command and bring Oren to the council with three supporters"
+	m.goal_label = "Oren named Captain"
+	m.lose = "Oren dies or reaches the cells, too few councillors are left, or the council at 4:00 into the night does not name him"
 	m.camera_at = CAMERA_AT
 	m.intro_from = m.camera_at + Vector2(0.0, 6.0)
 	m.default_loadout = PackedStringArray(["doom", "slumber", "wisp", "smite"])
 	m.director = UsurperDirector
 	m.lantern = LanternWatch.KIND_WATCH
 	m.win_title = "THE KINGMAKER"
-	m.lose_titles = {"oren": "OREN IS DEAD", "cells": "OREN IS TAKEN TO THE CELLS"}
+	m.lose_titles = {"oren": "OREN IS DEAD", "cells": "OREN IS TAKEN TO THE CELLS", "council": "THE COUNCIL NAMES ANOTHER"}
 	m.make_objectives = func() -> Array[Objective]:
-		var out: Array[Objective] = [StarsObjective.new("Both rivals fall", "usurper", "Rivals out"),
-			EventObjective.new("oren", "", "oren"), EventObjective.new("cells", "", "cells"), ClockObjective.new(false, "Dawn", "dawn")]
+		var out: Array[Objective] = [StarsObjective.new("Oren named Captain", "usurper", "Rivals out, then the vote"),
+			EventObjective.new("oren", "", "oren"), EventObjective.new("cells", "", "cells"), EventObjective.new("council", "", "council"),
+			ClockObjective.new(false, "Dawn", "dawn")]
 		return out
 	return m
 
@@ -248,8 +345,11 @@ func _begin() -> void:
 	layout = LAYOUTS.find(picked)
 	for p: Vector2 in OREN_BEATS[int(picked[0])]:
 		beat.append(p)
+	var plan: Variant = variety.pick(COUNCIL_PLANS)
+	council_plan = COUNCIL_PLANS.find(plan)
 	var side: Variant = variety.pick(SWORN_SIDES)
 	sworn_side = SWORN_SIDES.find(side)
+	_council_at = _walkable(_cells_at + Vector2(0.0, COUNCIL_FRONT))
 	timeline = _new_timeline()
 	ledger = UsurperLedger.new()
 	var taken: Array = []
@@ -288,6 +388,7 @@ func _begin() -> void:
 			(sworn[&"brask"] as Array).append(q)
 			_sworn_spot[q.get_instance_id()] = off
 			_stand_of[q.get_instance_id()] = _walkable(c + off)
+	_seat_council(plan as Dictionary, taken)
 	rules.banner.emit("TWO RIVALS, ONE CITADEL")
 
 
@@ -318,14 +419,16 @@ func _vey_sworn_at(stand: Vector2, k: int) -> Vector2:
 	return _walkable(stand + Vector2.from_angle(a) * SWORN_R)
 
 
-func _on_event(_e: Dictionary) -> void:
+func _on_event(e: Dictionary) -> void:
 	_heard += 1  # every look reads cause_of() itself (R7: never e.subjects here, they fill up to SUBJECT_WINDOW after the event)
+	_cq.append(e)  # the councillors read who saw it at the next look (e.witnesses is fixed when it is logged)
 
 
 ## One step: the log's clock, then every TICK the people (held at their places out of the town's flight), the falls and their causes, the order,
 ## the march and the Watch House, then the timeline. The objectives judge after it (S3).
 func step(delta: float) -> void:
 	_clock += delta
+	_night += mission_delta(delta)
 	witness_log.step(delta)
 	_tick_in -= delta
 	if _tick_in <= 0.0:
@@ -343,10 +446,13 @@ func _look(evacuating: bool) -> void:
 	_step_oren_loss()
 	_step_march()
 	_step_house()
+	_step_councillors()
+	_step_arrests()
+	_step_council()
 	_step_walkers()
 	if ledger.ready(_alive(oren)) and not _lost.has(&"won"):
 		_lost[&"won"] = true
-		rules.banner.emit("OREN TAKES COMMAND")
+		rules.banner.emit(READY_BANNER)
 
 
 # --- the falls ---
@@ -886,15 +992,25 @@ func _everyone() -> Array:
 	out.append_array(wardens)
 	for l in _lost_wardens:
 		out.append(l.who)
+	out.append_array(councillors)
+	out.append_array(strangers)
+	for a: Dictionary in arrests:
+		out.append_array(a.wardens)
 	return out
 
 
 ## Oren walks his beat; Vey and his men walk theirs; Brask's drill stands and his patrol walks the yard.
 func _step_walkers() -> void:
 	if _march == &"" and _alive(oren) and not oren.inside:
-		if oren.ground_pos.distance_to(beat[_oren_to]) <= ARRIVE:
-			_oren_to = 1 - _oren_to
-		_back_to(oren, beat[_oren_to])
+		if _called and not _seated:
+			_walk_oren()
+		else:
+			if oren.ground_pos.distance_to(beat[_oren_to]) <= ARRIVE:
+				_oren_to = 1 - _oren_to
+			_back_to(oren, beat[_oren_to])
+	elif _march != &"":
+		_route_for = ""  # the council walk is made afresh from wherever the march leaves him
+	_walk_council()
 	if not _shut and _alive(vey) and not vey.inside:
 		_step_vey_beat()
 	_step_yard()
@@ -960,6 +1076,13 @@ func patrol_count() -> int:
 
 func teardown() -> void:
 	_restore_paces()
+	for a: Dictionary in arrests:
+		_end_arrest(a)
+	for id in _cpaces.keys():
+		var q := instance_from_id(id) as Person
+		if q != null:
+			q.pace = float(_cpaces[id])
+	_cpaces.clear()
 	if witness_log != null:
 		if witness_log.event_logged.is_connected(_on_event):
 			witness_log.event_logged.disconnect(_on_event)
@@ -968,9 +1091,500 @@ func teardown() -> void:
 		witness_log.teardown()
 
 
+# --- the council (Tier 2 review, spec 3.2-3.3) ---
+
+## The six councillors (COUNCIL_PLANS' draw): two undecided at their market spots, each with a stranger STRANGER_OFF from him; Vey's guest
+## GUEST_OFF out from his stand, Brask's at the yard's east edge; two outspoken at their homes' doors, arrested at ARREST_AT in the plan's order.
+func _seat_council(plan: Dictionary, taken: Array) -> void:
+	for i: int in plan.market:
+		var row: Array = MARKET_SPOTS[i]
+		var at: Vector2 = row[0]
+		_seat_councillor(at, &"undecided", taken)
+		var q := _seat_one(at + (row[1] as Vector2) * STRANGER_OFF, taken)
+		if q != null:
+			strangers.append(q)
+	var g := _seat_councillor(VEY_BEAT[0] + Vector2.from_angle(VEY_GUEST) * GUEST_OFF, &"guest", taken)
+	if g != null:
+		_guest_of[g.get_instance_id()] = &"vey"
+	g = _seat_councillor(_yard.get_center() + BRASK_GUEST, &"guest", taken)
+	if g != null:
+		_guest_of[g.get_instance_id()] = &"brask"
+	var homes: Array = plan.homes
+	var outspoken: Array[Person] = []
+	for i in homes.size():
+		var o := _seat_councillor(HOMES[int(homes[i])], &"outspoken", taken)
+		if o != null:
+			outspoken.append(o)
+	var first: int = plan.first
+	for k in ARREST_AT.size():
+		var who: Variant = outspoken[(first + k) % outspoken.size()] if not outspoken.is_empty() else null
+		arrests.append({"who": who, "at": float(ARREST_AT[k]), "state": &"wait", "wardens": [] as Array[Person], "paces": {}})
+
+
+## The lay citizen nearest `at`, none of `taken`, set down there on duty (his own pace kept); null for none.
+func _seat_one(at: Vector2, taken: Array) -> Person:
+	var near := _lay_near(at, 1, taken)
+	if near.is_empty():
+		return null
+	var p := near[0]
+	taken.append(p)
+	var spot := _walkable(at)
+	p.go_duty(spot)
+	_set_down(p, spot)
+	_cspot[p.get_instance_id()] = spot
+	return p
+
+
+func _seat_councillor(at: Vector2, kind: StringName, taken: Array) -> Person:
+	var p := _seat_one(at, taken)
+	if p != null:
+		councillors.append(p)
+		_ckind[p.get_instance_id()] = kind
+	return p
+
+
+## A councillor's own place now: Vey's guest GUEST_OFF out from Vey's stand (the Watch House's door while Vey keeps to it), the rest where they
+## were seated. A read.
+func _place_of(p: Person) -> Vector2:
+	var id := p.get_instance_id()
+	if _guest_of.get(id, &"") == &"vey" and not ledger.out(&"vey"):
+		var stand: Vector2 = _cells_at if _shut else VEY_BEAT[_vey_to]
+		return _walkable(stand + Vector2.from_angle(VEY_GUEST) * GUEST_OFF)
+	return _cspot.get(id, p.ground_pos)
+
+
+## Each look: the councillors' frights (kept FRIGHT_KEEP s), the signs they saw (a WONDER seen by an undecided, or a guest whose rival is out, who
+## was not frightened when it came: FOR OREN), a guest frightened within GUEST_TURN of his rival's party (his rival in command) turning FOR OREN
+## when his fear ends, and too few free councillors losing the night.
+func _step_councillors() -> void:
+	var ids := {}
+	for p in councillors:
+		if _alive(p) and p.mind in FEAR_MINDS:
+			ids[p.get_instance_id()] = true
+	_fright_log.append({"t": witness_log._time, "ids": ids})
+	while _fright_log.size() > 1 and witness_log._time - float(_fright_log[0].t) > FRIGHT_KEEP:
+		_fright_log.pop_front()
+	var q := _cq
+	_cq = []
+	for e in q:
+		if SignTests.test_of(e, rules) != &"wonder":
+			continue
+		var at: Vector2 = e.get("at", Vector2.INF)
+		var seen: Array = e.get("witnesses", [])
+		for p in councillors:
+			if _alive(p) and _wins_by_wonder(p) and (seen.has(p) or _sees_sign(p, at)) \
+					and not _frightened_at(p, float(e.get("time", witness_log._time))):
+				_win(p)
+	for p in councillors:
+		var id := p.get_instance_id()
+		if not _alive(p) or _for.has(id) or _jailed.has(id) or _ckind.get(id) != &"guest":
+			continue
+		var r: StringName = _guest_of.get(id, &"")
+		if p.mind in FEAR_MINDS:
+			if not ledger.out(r) and _near_party(r, p.ground_pos):
+				_scared[id] = true
+		elif _scared.has(id):
+			_win(p)
+	if not _seated and not _over() and free_councillors() < SUPPORT_NEED:
+		rules.banner.emit(TOO_FEW_COUNCIL)
+		_lose(&"council", "Too few councillors")
+
+
+## `p` sees a sign at `at`: the quiet sign's sight (spec 3.3: the night's 2.25), as a sworn man sees -- a death's own witness reach (2.0 x the
+## sight, 0.9 at night) would leave the stranger's death unseen by the undecided 2.0 from him (Ruling V7.6). A read.
+func _sees_sign(p: Person, at: Vector2) -> bool:
+	if at == Vector2.INF or not crowd.can_witness(p):
+		return false
+	return p.ground_pos.distance_to(at) <= crowd.sight(p, at, Suspicion.QUIET_SIGN_SIGHT * crowd.sight_scale_at(p.ground_pos, at))
+
+
+## `p` is won by a wonder: an undecided, or a guest whose rival is out of command; free and not yet won. A read.
+func _wins_by_wonder(p: Person) -> bool:
+	var id := p.get_instance_id()
+	if _for.has(id) or _jailed.has(id):
+		return false
+	var kind: StringName = _ckind.get(id, &"")
+	return kind == &"undecided" or (kind == &"guest" and ledger.out(_guest_of.get(id, &"")))
+
+
+## Whether councillor `p` was frightened (PANIC, FLEE) at the last look at or before `t` -- before the sign came (a loud wonder frightens him
+## as it lands; he saw it all the same). A read.
+func _frightened_at(p: Person, t: float) -> bool:
+	for i in range(_fright_log.size() - 1, -1, -1):
+		var rec: Dictionary = _fright_log[i]
+		if float(rec.t) <= t + 0.01:
+			return (rec.ids as Dictionary).has(p.get_instance_id())
+	return false
+
+
+func _win(p: Person) -> void:
+	_for[p.get_instance_id()] = true
+	_scared.erase(p.get_instance_id())
+	rules.banner.emit(FOR_BANNER)
+
+
+## `at` lies within GUEST_TURN of rival `r`'s holder, his men or his sworn men. A read.
+func _near_party(r: StringName, at: Vector2) -> bool:
+	var all: Array = [person_of(r)] + (men.get(r, []) as Array) + (sworn.get(r, []) as Array)
+	for v: Variant in all:
+		if _alive(v) and not (v as Person).inside and (v as Person).ground_pos.distance_to(at) <= GUEST_TURN:
+			return true
+	return false
+
+
+## The night is lost already (Oren dead, at the cells, or the council). A read.
+func _over() -> bool:
+	return _lost.has(&"oren") or _lost.has(&"cells") or _lost.has(&"council")
+
+
+## The councillors and strangers keep to their places (one frightened walks back when his fright ends); once the council is called the
+## supporters walk to stand round Oren's goal, paced to arrive within COUNCIL_WALK. The jailed and the arrested are left to it.
+func _walk_council() -> void:
+	var goal := _council_goal()
+	var n := 0
+	for p in councillors:
+		var id := p.get_instance_id()
+		n += 1
+		if not _alive(p) or p.inside or _jailed.has(id) or not _arrest_of(p).is_empty():
+			continue
+		if _called and not _seated and _for.has(id):
+			var spot := _ring_spot(goal, COUNCIL_RING, n - 1, COUNCILLORS, PI * 0.5)
+			if _cgoal.get(id, Vector2.INF) != spot:
+				_cgoal[id] = spot
+				_pace_to(p, spot)
+			_back_to(p, spot)
+		else:
+			_back_to(p, _place_of(p))
+	for p in strangers:
+		if _alive(p):
+			_back_to(p, _cspot.get(p.get_instance_id(), p.ground_pos))
+
+
+## `p` paced to walk to `to` within COUNCIL_WALK (no faster than a run, no slower than a march); his own pace is put back at teardown.
+func _pace_to(p: Person, to: Vector2) -> void:
+	var id := p.get_instance_id()
+	if not _cpaces.has(id):
+		_cpaces[id] = p.pace
+	p.pace = clampf(road_len(p.ground_pos, to) / (Person.PANIC_SPEED * COUNCIL_WALK), MARCH_PACE_MIN, 1.0)
+
+
+# --- the arrests ---
+
+## Each arrest in turn: at its time two new watchmen (the lay citizens nearest him) seize the outspoken councillor and march him to the cells
+## in about ARREST_SECONDS (Oren's march's ways). No warden left able with him alive: he is FOR OREN. Reaching the cells: jailed, held in the
+## Watch House, out of the vote.
+func _step_arrests() -> void:
+	if _over() or _seated:
+		return
+	for a: Dictionary in arrests:
+		match a.state:
+			&"wait":
+				if _night >= float(a.at):
+					_begin_arrest(a)
+			&"seize", &"march":
+				_step_arrest(a)
+
+
+func _begin_arrest(a: Dictionary) -> void:
+	var who: Variant = a.who
+	if not _alive(who) or (who as Person).inside or _jailed.has((who as Person).get_instance_id()) or _for.has((who as Person).get_instance_id()):
+		a.state = &"done"
+		return
+	var p := who as Person
+	var picked: Array[Person] = []
+	var roads := {}
+	for c in _lay_near(p.ground_pos, WARDEN_PICKS, _everyone()):
+		if c.can_take_duty() and not c.held_by_god() and (crowd._grid == null or not crowd._grid.path(c.ground_pos, p.ground_pos).is_empty()
+				or c.ground_pos.distance_to(p.ground_pos) < 3.0):
+			picked.append(c)
+			roads[c.get_instance_id()] = road_len(c.ground_pos, p.ground_pos)
+	picked.sort_custom(func(x: Person, y: Person) -> bool: return float(roads[x.get_instance_id()]) < float(roads[y.get_instance_id()]))
+	picked = picked.slice(0, 2)
+	if picked.is_empty():
+		a.at = _night + RESEIZE_AFTER  # nobody near: try again
+		return
+	var ws: Array[Person] = []
+	for c in picked:
+		_watchman(c)
+		ws.append(c)
+		c.go_duty(p.ground_pos)
+	a.wardens = ws
+	a.state = &"seize"
+	rules.banner.emit(ARREST_BANNER)
+
+
+func _step_arrest(a: Dictionary) -> void:
+	var who: Variant = a.who
+	if not _alive(who):
+		_end_arrest(a)
+		return
+	var p := who as Person
+	var ws: Array[Person] = []
+	for w: Variant in a.wardens:
+		if _able(w):
+			ws.append(w as Person)
+	if ws.is_empty():
+		_end_arrest(a)
+		_win(p)  # the march broken with him alive (spec 3.3)
+		return
+	var lead := ws[0]
+	if a.state == &"seize":
+		var near := false
+		for w in ws:
+			if w.anchor.distance_to(p.ground_pos) > REPATH_REACH:
+				w.go_duty(p.ground_pos)
+			near = near or w.ground_pos.distance_to(p.ground_pos) <= SEIZE_REACH
+		if near:
+			a.state = &"march"
+			var pace := clampf(road_len(p.ground_pos, _cells_at) / (Person.PANIC_SPEED * ARREST_SECONDS), MARCH_PACE_MIN, 1.0)
+			for q: Person in [p] + ws:
+				if not (a.paces as Dictionary).has(q.get_instance_id()):
+					a.paces[q.get_instance_id()] = q.pace
+				q.pace = pace
+			lead.go_duty(_cells_at)
+		return
+	if lead.mind == Person.Mind.DUTY and lead.anchor.distance_to(_cells_at) > ARRIVE:
+		lead.go_duty(_cells_at)
+	for w in ws:
+		if w != lead:
+			_trail(w, lead.ground_pos, WARDEN_TRAIL)
+	_trail(p, lead.ground_pos, OREN_TRAIL)
+	if lead.ground_pos.distance_to(_cells_at) <= CELLS_REACH and p.ground_pos.distance_to(lead.ground_pos) <= CELLS_TAKE:
+		_end_arrest(a)
+		_jailed[p.get_instance_id()] = true
+		if _house_stands():
+			p.ground_pos = _cells_at
+			_take_inside(p, null, watch_house)  # held in the Watch House: its fall kills him (t2review A)
+		rules.banner.emit(JAILED_BANNER)
+
+
+## The arrest is over: every pace walked back, the wardens stand down.
+func _end_arrest(a: Dictionary) -> void:
+	if a.state != &"wait":
+		a.state = &"done"
+	for id in (a.paces as Dictionary).keys():
+		var q := instance_from_id(id) as Person
+		if q != null:
+			q.pace = float(a.paces[id])
+	(a.paces as Dictionary).clear()
+	for w: Variant in a.wardens:
+		if _alive(w):
+			crowd.off_duty(w as Person)
+	a.wardens = [] as Array[Person]
+
+
+## Mission seconds until arrest `a` begins (`wait`) or reaches the cells (seizing, marching); INF when it is over or its man is gone. A read.
+func arrest_left(a: Dictionary) -> float:
+	if not _alive(a.who):
+		return INF
+	match a.state:
+		&"wait":
+			return maxf(float(a.at) - _night, 0.0)
+		&"seize", &"march":
+			var lead: Person = null
+			for w: Variant in a.wardens:
+				if _able(w):
+					lead = w as Person
+					break
+			if lead == null:
+				return INF
+			var rate := mission_delta(1.0)
+			var p := a.who as Person
+			if a.state == &"seize":
+				return (walk_left(lead, p.ground_pos) + road_len(p.ground_pos, _cells_at) / (Person.PANIC_SPEED * maxf(p.pace, 0.01))) * rate
+			return maxf(walk_left(lead, _cells_at), walk_left(p, _cells_at)) * rate
+	return INF
+
+
+## The arrest under way of `p` (seized or marched); {} for none. A read.
+func _arrest_of(p: Person) -> Dictionary:
+	for a: Dictionary in arrests:
+		if a.who == p and (a.state == &"seize" or a.state == &"march"):
+			return a
+	return {}
+
+
+# --- the vote ---
+
+## The council: called at CALL_AT, or at once when both rivals are out with Oren free and SUPPORT_NEED supporters (the early call). The vote is
+## held VOTE_HOLD after Oren reaches the door (one early vote: a failed one waits) and judged once at VOTE_AT, where a failed vote loses.
+func _step_council() -> void:
+	if _seated or _over():
+		return
+	if not _called and (_night >= CALL_AT or (ledger.ready(_alive(oren)) and supporters().size() >= SUPPORT_NEED)):
+		_called = true
+		rules.banner.emit(CALL_BANNER)
+	if not _called:
+		return
+	if _at_council():
+		if _vote_due < 0.0:
+			_vote_due = _night + VOTE_HOLD
+	elif not _early_tried:
+		_vote_due = -1.0
+	if _night >= VOTE_AT:
+		rules.banner.emit(VOTE_BANNER)
+		if vote_passes():
+			_seat()
+		else:
+			rules.banner.emit(FAILED_BANNER)
+			_lose(&"council", "The council names another")
+		return
+	if _vote_due >= 0.0 and not _early_tried and _night >= _vote_due:
+		_early_tried = true
+		rules.banner.emit(VOTE_BANNER)
+		if vote_passes():
+			_seat()
+
+
+func _seat() -> void:
+	_seated = true
+	rules.banner.emit(NAMED_BANNER)
+	for id in _cpaces.keys():
+		var q := instance_from_id(id) as Person
+		if q != null:
+			q.pace = float(_cpaces[id])
+	_cpaces.clear()
+
+
+## Where Oren and his supporters go for the council: the council's point once both rivals are out, else COUNCIL_WAIT. A read.
+func _council_goal() -> Vector2:
+	if ledger != null and ledger.out(&"vey") and ledger.out(&"brask"):
+		return _council_at
+	return _walkable(COUNCIL_WAIT)
+
+
+## Oren's council walk: to the council's point once both rivals are out; else to COUNCIL_WAIT -- from the north wall by COUNCIL_HOLD and the
+## crossing (CROSS_WAY) while Vey keeps his beat in command. Made afresh whenever that state changes; Oren walks it at a run.
+func _walk_oren() -> void:
+	var key := "%s|%s|%s" % [ledger.out(&"vey"), ledger.out(&"brask"), _shut]
+	if key != _route_for:
+		_route_for = key
+		_route = _council_route()
+		var id := oren.get_instance_id()
+		if not _cpaces.has(id):
+			_cpaces[id] = oren.pace
+		oren.pace = 1.0
+	while _route.size() > 1 and oren.ground_pos.distance_to(_route[0]) <= ARRIVE:
+		if _route[0] == _walkable(COUNCIL_HOLD) and not _cross_clear():
+			break
+		_route.pop_front()
+	_back_to(oren, _route[0])
+
+
+func _council_route() -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var goal := _council_goal()
+	if goal == _council_at or ledger.out(&"vey") or _shut or not _on_wall(oren.ground_pos):
+		out.append(goal)
+		return out
+	for g: Vector2 in CROSS_WAY:
+		out.append(_walkable(g))
+	out.append(goal)
+	return out
+
+
+## `g` lies on the north wall or the street down from it, north of the crossing (where every OREN_BEATS beat is). A read.
+static func _on_wall(g: Vector2) -> bool:
+	return g.y <= -12.5 or (g.y <= -6.0 and g.x >= 8.5 and g.x <= 10.5)
+
+
+## Oren may cross now: every rival in command is out of doors CROSS_SPARE past OREN_APART from the crossing, or shut in -- or is Vey at the south
+## end of his beat with CROSS_SECONDS of his dwell still to come (the crossing is 5.5 or more from there). A read.
+func _cross_clear() -> bool:
+	for r: StringName in UsurperLedger.RIVALS:
+		if ledger.out(r):
+			continue
+		var v: Variant = person_of(r)
+		if not _alive(v) or (v as Person).inside:
+			continue
+		var h := v as Person
+		if r == &"vey" and not _shut and h.mind == Person.Mind.DUTY and _vey_to == 1 \
+				and h.ground_pos.distance_to(VEY_BEAT[1]) <= ARRIVE and _vey_dwell <= VEY_DWELL - CROSS_SECONDS:
+			continue
+		for i in range(CROSS_WAY.size() - 1):
+			var a: Vector2 = CROSS_WAY[i]
+			var b: Vector2 = CROSS_WAY[i + 1]
+			if h.ground_pos.distance_to(Geometry2D.get_closest_point_to_segment(h.ground_pos, a, b)) < OREN_APART + CROSS_SPARE:
+				return false
+	return true
+
+
+## Oren stands at the council's point, free (not marched), out of doors, both rivals out. A read.
+func _at_council() -> bool:
+	return _alive(oren) and not oren.inside and _march == &"" and ledger.out(&"vey") and ledger.out(&"brask") \
+		and oren.ground_pos.distance_to(_council_at) <= COUNCIL_R
+
+
+## The vote would pass now: both rivals out with Oren free (not accused, not marched) at the door and SUPPORT_NEED supporters within COUNCIL_NEAR
+## of him. A read.
+func vote_passes() -> bool:
+	if ledger == null or not ledger.ready(_alive(oren)) or not _at_council():
+		return false
+	var n := 0
+	for p in supporters():
+		if not p.inside and p.ground_pos.distance_to(oren.ground_pos) <= COUNCIL_NEAR:
+			n += 1
+	return n >= SUPPORT_NEED
+
+
+## Whether a cast of `key` at `at` reaches the ground `pos` (the why-not's own test). A read (the gate policy's).
+func reaches(key: String, at: Vector2, pos: Vector2) -> bool:
+	return _cast_reaches(key, at, pos)
+
+
+## Whether a cast of `key` at `at` kills whoever stands at `pos` (the why-not's own test). A read (the gate policy's).
+func kills(key: String, at: Vector2, pos: Vector2) -> bool:
+	return _may_kill(key, at, pos)
+
+
+## The councillors FOR OREN, alive and free. A read.
+func supporters() -> Array[Person]:
+	var out: Array[Person] = []
+	for p in councillors:
+		if _alive(p) and _for.has(p.get_instance_id()) and not _jailed.has(p.get_instance_id()):
+			out.append(p)
+	return out
+
+
+## The councillors alive and not jailed. A read.
+func free_councillors() -> int:
+	var n := 0
+	for p in councillors:
+		if _alive(p) and not _jailed.has(p.get_instance_id()):
+			n += 1
+	return n
+
+
+## `p`'s kind of councillor (&"undecided", &"guest", &"outspoken"), &"" for none. A read.
+func kind_of_councillor(p: Person) -> StringName:
+	return _ckind.get(p.get_instance_id(), &"") if is_instance_valid(p) else &""
+
+
+func jailed(p: Person) -> bool:
+	return is_instance_valid(p) and _jailed.has(p.get_instance_id())
+
+
+func council_called() -> bool:
+	return _called
+
+
+## Mission seconds until the vote: the early vote's when one is due, else VOTE_AT; INF once Oren is seated or the night is lost. A read.
+func vote_left() -> float:
+	if _seated or _over():
+		return INF
+	var due := VOTE_AT
+	if _vote_due >= 0.0 and not _early_tried:
+		due = minf(_vote_due, VOTE_AT)
+	return maxf(due - _night, 0.0)
+
+
+func seated() -> bool:
+	return _seated
+
 # --- reads (they change nothing) ---
 
-## Both rivals out of command with Oren free (the objective's count; both out while he is accused counts one, so the win waits for his freeing).
+## The rivals out of command with Oren free, and the vote (the objective's count; both out while he is accused counts one, so the win waits for
+## his freeing; the third star is the council's vote: below the total until it passes, spec 3.2).
 func stars_stopped() -> int:
 	if ledger == null:
 		return 0
@@ -980,6 +1594,8 @@ func stars_stopped() -> int:
 			n += 1
 	if n == 2 and not ledger.ready(_alive(oren)):
 		return 1
+	if ledger.won(_alive(oren), _seated):
+		n += 1
 	return n
 
 
@@ -994,7 +1610,7 @@ func replaced(rival: StringName) -> bool:
 
 
 func stars_total() -> int:
-	return 2
+	return 3
 
 
 func keeps_alive(p: Person) -> bool:
@@ -1015,6 +1631,16 @@ func threats() -> Array[Dictionary]:
 	var left := march_left()
 	if left < INF and not _lost.has(&"cells"):
 		out.append(NightThreat.make(&"cells", "OREN IS TAKEN TO THE CELLS", "FREE HIM", left, oren.ground_pos))
+	if ledger == null or _seated or _over():
+		return out
+	var vote := vote_left()
+	if vote < INF and not vote_passes():
+		out.append(NightThreat.make(&"council", FAILED_BANNER, "WIN THE COUNCIL", vote, _council_at))
+	if free_councillors() <= SUPPORT_NEED:
+		for a: Dictionary in arrests:
+			var due := arrest_left(a)
+			if due < INF and (a.state == &"seize" or a.state == &"march"):
+				out.append(NightThreat.make(&"arrest", "TOO FEW COUNCILLORS", "FREE HIM", due, (a.who as Person).ground_pos))
 	return out
 
 
@@ -1027,6 +1653,17 @@ func strip_rows() -> Array[Dictionary]:
 	var door := door_left()
 	if door < INF and door > 0.0 and _alive(vey):
 		out.append({"in": door, "label": "Vey shows at the Watch House door"})
+	if ledger == null or _seated or _over():
+		return out
+	for a: Dictionary in arrests:
+		var due := arrest_left(a)
+		if due == INF:
+			continue
+		out.append({"in": due, "label": "A councillor is seized" if a.state == &"wait" else "A councillor reaches the cells"})
+	var vote := vote_left()
+	if vote < INF:
+		out.append({"in": vote, "label": "The council votes"})
+	out.append({"in": INF, "clock": LanternWatch.NO_CLOCK, "label": "Councillors %d free - %d needed" % [free_councillors(), SUPPORT_NEED]})
 	return out
 
 
@@ -1060,6 +1697,39 @@ func tags() -> Array[MapTag]:
 	if door < INF and _alive(vey) and not ledger.out(&"vey"):
 		var words := "VEY AT THE DOOR" if door <= 0.0 else "VEY SHOWS AT THE DOOR %s" % UiTheme.clock(door)
 		out.append(MapTag.place(_cells_at, MARK_PLACE, words, 0.0, door > 0.0))
+	out.append_array(_council_tags())
+	return out
+
+
+## The council's marks: each free councillor grey (COUNCILLOR) or gold (FOR OREN), one under arrest counting down to the cells, all red with
+## DO NOT KILL once only SUPPORT_NEED are free; the arrest's wardens red; the council's place once it is called, counting down to the vote.
+func _council_tags() -> Array[MapTag]:
+	var out: Array[MapTag] = []
+	if _seated or _over():
+		return out
+	var last := free_councillors() <= SUPPORT_NEED
+	for p in councillors:
+		var id := p.get_instance_id()
+		if not _alive(p) or p.inside or _jailed.has(id):
+			continue
+		var words := "FOR OREN" if _for.has(id) else "COUNCILLOR"
+		var color: Color = MARK_OREN if _for.has(id) else MARK_COUNCIL
+		var a := _arrest_of(p)
+		if not a.is_empty():
+			words = "TO THE CELLS %s" % UiTheme.clock(arrest_left(a))
+		if last:
+			words += " - DO NOT KILL"
+			color = MARK_RIVAL
+		out.append(MapTag.person(p, color, words, not a.is_empty()))
+	for a: Dictionary in arrests:
+		if a.state == &"seize" or a.state == &"march":
+			for w: Variant in a.wardens:
+				if _able(w):
+					out.append(MapTag.person(w as Person, MARK_RIVAL, "WARDEN", false))
+	if _called:
+		var vote := vote_left()
+		if vote < INF:
+			out.append(MapTag.place(_council_at, MARK_PLACE, "THE COUNCIL %s" % UiTheme.clock(vote), 0.0, false))
 	return out
 
 
@@ -1119,22 +1789,31 @@ func _sworn_would_see(r: StringName, key: String, at: Vector2, g: Vector2, killi
 	return false
 
 
-## "" while no rival is out, "one" with one out, "accused" while Oren stands accused (UsurperText has a step and a line for each).
+## "accused" while Oren stands accused; with both rivals out "council" (too few supporters yet) or "vote" (Oren to the council); "one" with one
+## out; "sworn" while no rival is out and a sworn man of one still stands; else "" (UsurperText has a step and a line for each).
 func hint_phase() -> String:
 	if ledger == null:
 		return ""
 	if ledger.accused():
 		return "accused"
-	return "one" if ledger.out(&"vey") != ledger.out(&"brask") else ""
+	if ledger.ready(_alive(oren)):
+		return "vote" if supporters().size() >= SUPPORT_NEED else "council"
+	if ledger.out(&"vey") != ledger.out(&"brask"):
+		return "one"
+	for r: StringName in UsurperLedger.RIVALS:
+		for v: Variant in sworn.get(r, []):
+			if _alive(v):
+				return "sworn"
+	return ""
 
 
 func hint_phases() -> PackedStringArray:
-	return PackedStringArray(["", "one", "accused"])
+	return PackedStringArray(["", "sworn", "one", "accused", "council", "vote"])
 
 
 func report() -> Dictionary:
 	return {"out": [ledger.out(&"vey"), ledger.out(&"brask")] if ledger != null else [], "accused": ledger != null and ledger.accused(),
-		"layout": layout}
+		"layout": layout, "supporters": supporters().size(), "free": free_councillors(), "seated": _seated}
 
 
 ## Where an info card's picture looks (Mission Info Panel): "oren" (gold), "vey" and "brask" (red, while in command and out of doors), "cells"

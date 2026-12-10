@@ -42,13 +42,24 @@ static func run(t) -> void:
 	_unseen_falls(t)
 	_sworn_disgrace(t)
 	_why_sworn(t)
+	_council_setup(t)
+	_wonder_wins(t)
+	_guest_turns(t)
+	_guest_rival_out(t)
+	_arrests(t)
+	_too_few(t)
+	_early_call(t)
+	_early_fail_waits(t)
+	_oren_waits(t)
+	_not_seated(t)
 	Person.frame_no = -1
 
 
-## A Usurper world on layout `layout` (UsurperDirector.LAYOUTS[layout], forced through NightVariety.fixed: S15), its SWORN_SIDES entry `side`.
-## The sworn men (Tier 2 review) are let go unless `sworn`: the tests of the older rules see every fall reach the ledger, as before.
-static func _world(layout := 0, sworn := false, side := 0) -> Dictionary:
-	var v := NightVariety.fixed([layout, side])
+## A Usurper world on layout `layout` (UsurperDirector.LAYOUTS[layout], forced through NightVariety.fixed: S15), its COUNCIL_PLANS entry `plan`
+## and SWORN_SIDES entry `side` (drawn in that order). The sworn men (Tier 2 review) are let go unless `sworn`: the tests of the older rules see
+## every fall reach the ledger, as before.
+static func _world(layout := 0, sworn := false, side := 0, plan := 0) -> Dictionary:
+	var v := NightVariety.fixed([layout, plan, side])
 	var s := ClarityKit.world(MissionBook.usurper(), null, func(d: MissionDirector, _r: Rules) -> void: (d as UsurperDirector).variety = v)
 	if not sworn:
 		_unsworn(s)
@@ -111,12 +122,16 @@ static func _def(t) -> void:
 	var m := MissionBook.usurper()
 	t.check(m.id == "usurper" and m.tier == 2 and m.slots == 4 and m.lantern == LanternWatch.KIND_WATCH and m.director == UsurperDirector,
 		"the Usurper's def: tier 2, 4 slots, the watch Lantern, its director")
-	t.check(m.win_title == "THE KINGMAKER" and m.lose_titles == {"oren": "OREN IS DEAD", "cells": "OREN IS TAKEN TO THE CELLS"},
-		"its results titles: the Kingmaker; Oren dead; Oren taken to the cells")
+	t.check(m.win_title == "THE KINGMAKER" and m.lose_titles == {"oren": "OREN IS DEAD", "cells": "OREN IS TAKEN TO THE CELLS",
+		"council": "THE COUNCIL NAMES ANOTHER"}, "its results titles: the Kingmaker; Oren dead; Oren taken to the cells; the council names another")
 	var objs: Array[Objective] = m.make_objectives.call()
-	t.check(objs.size() == 4 and objs[0] is StarsObjective and objs[1] is EventObjective and (objs[1] as EventObjective).event_id == "oren"
-		and objs[2] is EventObjective and (objs[2] as EventObjective).event_id == "cells" and objs[3] is ClockObjective,
-		"its objectives: both rivals, then the two deadlines, then dawn (a win and a loss in one step is a win)")
+	t.check(objs.size() == 5 and objs[0] is StarsObjective and objs[1] is EventObjective and (objs[1] as EventObjective).event_id == "oren"
+		and objs[2] is EventObjective and (objs[2] as EventObjective).event_id == "cells" and objs[3] is EventObjective
+		and (objs[3] as EventObjective).event_id == "council" and objs[4] is ClockObjective,
+		"its objectives: the rivals and the vote, then the three losses, then dawn (a win and a loss in one step is a win)")
+	t.check(m.goal == "Take Vey and Brask out of command and bring Oren to the council with three supporters" and m.goal_label == "Oren named Captain"
+		and m.lose == "Oren dies or reaches the cells, too few councillors are left, or the council at 4:00 into the night does not name him",
+		"its goal and loss words (spec 5)")
 	t.check(not UsurperDirector.DAY_ONLY and not MissionBook.day_only("usurper"), "the Usurper plays both looks")
 	t.check(MissionNeeds.of("usurper") == PackedStringArray(["temple", "barracks", "barracks_yard"]), "its needs row: the Temple, the barracks and its yard")
 
@@ -151,7 +166,7 @@ static func _setup(t) -> void:
 	t.check(rivals == 2 and edged, "each rival is red and pointed at")
 	t.check(d.keeps_alive(d.oren) and not d.keeps_alive(d.vey) and d.quarry(d.vey) and d.quarry(d.brask) and not d.quarry(d.oren),
 		"Oren is kept alive; each rival is a quarry (Blight makes him ill)")
-	t.check(d.stars_total() == 2 and d.stars_stopped() == 0, "no rival is out at 0:00")
+	t.check(d.stars_total() == 3 and d.stars_stopped() == 0, "no rival is out at 0:00 (three stars: the two rivals and the vote)")
 	t.check(d.witness_log.event_logged.is_connected(d._on_event) and d.witness_log.building_event_logged.is_connected(d._on_event),
 		"R7: both event_logged and building_event_logged are heard")
 	ClarityKit.done(s)
@@ -310,8 +325,8 @@ static func _march(t) -> void:
 	t.check(seen_march, "the wardens seize him within 40 s and march him, spaced")
 	var left := d.march_left()
 	t.check(left > 30.0 and left < 60.0, "the march is about 45 s (%.1f)" % left)
-	var rows := d.strip_rows()
-	t.check(rows.size() == 1 and String(rows[0].label) == "Oren reaches the cells" and absf(float(rows[0]["in"]) - left) < 0.01, "the strip counts the march down")
+	var rows := d.strip_rows().filter(func(row: Dictionary) -> bool: return String(row.label) == "Oren reaches the cells")
+	t.check(rows.size() == 1 and absf(float(rows[0]["in"]) - left) < 0.01, "the strip counts the march down")
 	var labels := Kit.labels(d)
 	var cells := false
 	var oren_tag := false
@@ -414,7 +429,7 @@ static func _same_hand_freed(t) -> void:
 	t.check(_alive(d.oren), "Doom on the new wardens spares Oren")
 	t.check(not d.ledger.accused(), "a same_hand accusation clears after an act of a third kind (Doom: death)")
 	Tier2Kit.walk(s, 1.0)
-	t.check(r.finished and r.won, "both rivals out and Oren free: the night is won")
+	t.check(d.ledger.ready(true) and not r.won and d.stars_stopped() == 2, "both rivals out and Oren free: ready, the win waits for the council")
 	ClarityKit.done(s)
 
 
@@ -600,10 +615,10 @@ static func _oren_killed(t) -> void:
 static func _do_nothing(t) -> void:
 	var s := _world(0)
 	var r: Rules = s.rules
-	Tier2Kit.run(s, 329.0)
-	t.check(not r.finished, "nothing ends before dawn")
-	Tier2Kit.run(s, 3.0)
-	t.check(r.finished and not r.won and r.over_reason == "dawn", "doing nothing: lost at dawn (%s)" % r.over_reason)
+	Tier2Kit.run(s, UsurperDirector.VOTE_AT - 1.0)
+	t.check(not r.finished, "nothing ends before the vote")
+	Tier2Kit.run(s, 2.0)
+	t.check(r.finished and not r.won and r.over_reason == "council", "doing nothing: lost at 4:00, the council names another (%s)" % r.over_reason)
 	ClarityKit.done(s)
 
 
@@ -970,4 +985,361 @@ static func _why_sworn(t) -> void:
 		and UiTheme.wrap(UsurperDirector.SWORN_BANNER, Hud.HINT_W, UiTheme.TEXT_S).size() <= Hud.HINT_LINES, "the sworn words fit the hint plate")
 	_unsworn(s)
 	t.check(d.why_not("doom", d.vey.ground_pos) != UsurperDirector.SWORN_WHY, "...with them let go it says what the ledger says")
+	ClarityKit.done(s)
+
+
+# --- the council (Tier 2 review, spec 3.2-3.3) ---
+
+static func _of_kind(d: UsurperDirector, kind: StringName) -> Array[Person]:
+	var out: Array[Person] = []
+	for p in d.councillors:
+		if d.kind_of_councillor(p) == kind:
+			out.append(p)
+	return out
+
+
+static func _guest_of(d: UsurperDirector, r: StringName) -> Person:
+	for p in _of_kind(d, &"guest"):
+		if d._guest_of.get(p.get_instance_id(), &"") == r:
+			return p
+	return null
+
+
+## Both rivals out of command by the ledger (two kinds, an alibi): Oren is ready (UsurperLedger.ready()).
+static func _both_out(d: UsurperDirector) -> void:
+	d.ledger.fall(&"vey", &"death", &"death", true)
+	d.ledger.fall(&"brask", &"disgrace", &"trance", true)
+
+
+## Three councillors FOR OREN (the two undecided and Vey's guest).
+static func _three_for(d: UsurperDirector) -> Array[Person]:
+	var out: Array[Person] = []
+	for p in _of_kind(d, &"undecided") + [_guest_of(d, &"vey")]:
+		d._win(p)
+		out.append(p)
+	return out
+
+
+## A logged sign of `kind`/`key` seen by `who` now (as WitnessLog.event_logged gives it).
+static func _seen(d: UsurperDirector, kind: StringName, key: String, who: Array) -> void:
+	d._on_event({"id": -1, "kind": kind, "key": key, "at": (who[0] as Person).ground_pos, "time": d.witness_log._time, "witnesses": who,
+		"victims": [], "factions": {}, "subjects": [], "structures": []})
+
+
+static func _tag_of(d: UsurperDirector, p: Person) -> MapTag:
+	for m in d.tags():
+		if m.who == p:
+			return m
+	return null
+
+
+## Six councillors, two of each kind, on every COUNCIL_PLANS entry: the undecided at their market spots 2.4 or more apart, each with an untagged
+## stranger 2.0 away (outside a night Doom's 1.6, inside the night's quiet sight 2.25); a guest by each rival's party; the outspoken at home.
+static func _council_setup(t) -> void:
+	var kinds_ok := true
+	var apart_ok := true
+	var stranger_ok := true
+	var guest_ok := true
+	var home_ok := true
+	var tags_ok := true
+	var worst := PackedStringArray()
+	t.check(UsurperDirector.COUNCIL_PLANS.size() >= 3, "three or more vetted council plans")
+	for i in UsurperDirector.MARKET_SPOTS.size():
+		for j in UsurperDirector.MARKET_SPOTS.size():
+			if i < j:
+				apart_ok = apart_ok and (UsurperDirector.MARKET_SPOTS[i][0] as Vector2).distance_to(UsurperDirector.MARKET_SPOTS[j][0]) >= 2.4
+	for plan in UsurperDirector.COUNCIL_PLANS.size():
+		var s := _world(0, false, 0, plan)
+		var d := _d(s)
+		t.check(d.council_plan == plan, "plan %d drawn" % plan)
+		for k in 2:
+			kinds_ok = kinds_ok and d.councillors.size() == UsurperDirector.COUNCILLORS and _of_kind(d, &"undecided").size() == 2 \
+				and _of_kind(d, &"guest").size() == 2 and _of_kind(d, &"outspoken").size() == 2 and d.strangers.size() == 2
+			var und := _of_kind(d, &"undecided")
+			if und.size() == 2:
+				apart_ok = apart_ok and und[0].ground_pos.distance_to(und[1].ground_pos) >= 2.4
+			for i in mini(und.size(), d.strangers.size()):
+				var gap := und[i].ground_pos.distance_to(d.strangers[i].ground_pos)
+				if gap <= 1.6 or gap > 2.25:
+					stranger_ok = false
+					worst.append("plan %d: stranger %.2f" % [plan, gap])
+				stranger_ok = stranger_ok and _tag_of(d, d.strangers[i]) == null
+			var gv := _guest_of(d, &"vey")
+			var gb := _guest_of(d, &"brask")
+			guest_ok = guest_ok and gv != null and gb != null and d._near_party(&"vey", gv.ground_pos) and d._near_party(&"brask", gb.ground_pos) \
+				and absf(gb.ground_pos.distance_to(d.brask.ground_pos) - UsurperDirector.GUEST_OFF) < 0.4
+			for p in _of_kind(d, &"outspoken"):
+				var home := false
+				for h: Vector2 in UsurperDirector.HOMES:
+					home = home or p.ground_pos.distance_to(d._walkable(h)) <= 0.8
+				home_ok = home_ok and home and not d.crowd._grid.path(d._cells_at, p.ground_pos).is_empty()
+			for p in d.councillors:
+				var m := _tag_of(d, p)
+				tags_ok = tags_ok and m != null and m.label == "COUNCILLOR" and m.color == LegendPanel.NOT_YET
+			Tier2Kit.walk(s, 4.0)  # and once they have walked to their places
+		ClarityKit.done(s)
+	t.check(kinds_ok, "six councillors (two undecided, two guests, two outspoken) and two strangers, on every plan")
+	t.check(apart_ok, "the undecided stand 2.4 or more apart (every pair of market spots too)")
+	t.check(stranger_ok, "each undecided has an untagged stranger outside a night Doom (1.6) and inside the night's sight (2.25) (%s)" % ", ".join(worst))
+	t.check(guest_ok, "a guest by each rival's party, Brask's 2.6 from him")
+	t.check(home_ok, "the outspoken stand at their homes' doors, with a road to the cells")
+	t.check(tags_ok, "every councillor is tagged COUNCILLOR (grey)")
+	var s := _world(0)
+	var d := _d(s)
+	var votes := d.strip_rows().filter(func(row: Dictionary) -> bool: return String(row.label) == "The council votes")
+	var free := d.strip_rows().filter(func(row: Dictionary) -> bool: return String(row.label) == "Councillors 6 free - 3 needed")
+	t.check(votes.size() == 1 and absf(float(votes[0]["in"]) - UsurperDirector.VOTE_AT) < 1.0 and free.size() == 1,
+		"the strip counts the vote down from 0:00 and names the free councillors")
+	var th := d.threats().filter(func(x: Dictionary) -> bool: return x.id == &"council")
+	t.check(th.size() == 1 and String(th[0].title) == "THE COUNCIL NAMES ANOTHER", "the failed vote is a loss warning from 0:00")
+	ClarityKit.done(s)
+
+
+## An undecided who sees a wonder (a body) is FOR OREN; a fear wins nobody; nor does a wonder seen while he is frightened.
+static func _wonder_wins(t) -> void:
+	var s := _world(0)
+	var d := _d(s)
+	Tier2Kit.walk(s, 0.5)
+	var und := _of_kind(d, &"undecided")
+	var u := und[0]
+	_cast_at(s, "doom", d.strangers[0])
+	Tier2Kit.walk(s, 3.0)
+	t.check(not _alive(d.strangers[0]) and d.supporters().has(u), "the undecided sees his stranger die (a wonder): FOR OREN")
+	for i in 60:  # (the fright may have sent him into a house for a while: the shelters' own rule)
+		if not u.inside:
+			break
+		Tier2Kit.walk(s, 0.5)
+	var m := _tag_of(d, u)
+	t.check(m != null and m.label == "FOR OREN" and m.color == LegendPanel.TARGET, "...tagged FOR OREN (gold) out of doors")
+	var u2 := und[1]
+	_seen(d, &"madness", "madness", [u2])
+	Tier2Kit.run(s, 0.5)
+	t.check(not d.supporters().has(u2), "a fear seen wins nobody")
+	u2.panic(u2.ground_pos + Vector2(0.6, 0.0), 2.0, &"", true, false, true)
+	Tier2Kit.run(s, 0.5)
+	_seen(d, &"wonder", "wisp", [u2])
+	Tier2Kit.run(s, 0.5)
+	t.check(not d.supporters().has(u2), "a wonder seen while he is frightened wins nobody")
+	for i in 60:
+		Tier2Kit.walk(s, 0.5)
+		if not u2.mind in UsurperDirector.FEAR_MINDS:
+			break
+	Tier2Kit.walk(s, 0.5)
+	_seen(d, &"wonder", "wisp", [u2])
+	Tier2Kit.run(s, 0.5)
+	t.check(d.supporters().has(u2), "...and one seen once his fear has passed does")
+	ClarityKit.done(s)
+
+
+## A guest frightened within GUEST_TURN of his rival's party turns FOR OREN when his fear ends; one frightened far from it does not.
+static func _guest_turns(t) -> void:
+	var s := _world(0)
+	var d := _d(s)
+	Tier2Kit.walk(s, 0.5)
+	var g := _guest_of(d, &"vey")
+	t.check(d._near_party(&"vey", g.ground_pos), "Vey's guest stands within 4.0 of Vey's party")
+	g.panic(g.ground_pos + Vector2(0.6, 0.0), 2.0, &"", true, false, true)
+	Tier2Kit.run(s, 0.5)
+	t.check(not d.supporters().has(g), "...not won while he runs")
+	var turned := false
+	for i in 60:
+		Tier2Kit.walk(s, 0.5)
+		if d.supporters().has(g):
+			turned = true
+			break
+	t.check(turned and not g.mind in UsurperDirector.FEAR_MINDS, "...and FOR OREN when his fear ends")
+	var b := _guest_of(d, &"brask")
+	Kit.arrive(b, d._walkable(Vector2(-10.0, 9.0)))
+	b.panic(b.ground_pos + Vector2(0.6, 0.0), 2.0, &"", true, false, true)
+	Tier2Kit.run(s, 0.5)
+	for i in 40:
+		Tier2Kit.walk(s, 0.5)
+	t.check(not d.supporters().has(b), "a guest frightened far from his rival's party is not won")
+	ClarityKit.done(s)
+
+
+## A guest whose rival is out of command is won by a wonder, as an undecided is; while his rival commands a wonder does not win him.
+static func _guest_rival_out(t) -> void:
+	var s := _world(0)
+	var d := _d(s)
+	Tier2Kit.walk(s, 0.5)
+	var gv := _guest_of(d, &"vey")
+	var gb := _guest_of(d, &"brask")
+	_seen(d, &"wonder", "wisp", [gb])
+	Tier2Kit.run(s, 0.5)
+	t.check(not d.supporters().has(gb), "a wonder before Brask's guest, Brask in command: not won")
+	d.ledger.fall(&"vey", &"death", &"death", true)
+	Tier2Kit.run(s, 0.5)
+	_seen(d, &"wonder", "wisp", [gv])
+	Tier2Kit.run(s, 0.5)
+	t.check(d.supporters().has(gv), "Vey out of command: a wonder wins Vey's guest")
+	ClarityKit.done(s)
+
+
+## The arrests at 60 and 120: two watchmen seize an outspoken councillor and march him to the cells, a countdown tag on him; broken with him
+## alive he is FOR OREN; reached, he is jailed (held in the Watch House) and out of the vote.
+static func _arrests(t) -> void:
+	var s := _world(0)
+	var d := _d(s)
+	Tier2Kit.run(s, UsurperDirector.ARREST_AT[0] - 0.5)
+	var a: Dictionary = d.arrests[0]
+	t.check(a.state == &"wait" and d.arrest_left(a) < 1.0, "the first arrest is due at 60")
+	Tier2Kit.walk(s, 1.0)
+	var who := a.who as Person
+	t.check(a.state == &"seize" and (a.wardens as Array).size() == 2 and d.kind_of_councillor(who) == &"outspoken",
+		"at 60 two watchmen come for an outspoken councillor")
+	var marched := false
+	for i in 80:
+		Tier2Kit.walk(s, 0.5)
+		if a.state == &"march":
+			marched = true
+			break
+	var m := _tag_of(d, who)
+	t.check(marched and m != null and m.label.begins_with("TO THE CELLS ") and m.edge, "they march him: TO THE CELLS m:ss, pointed at")
+	var rows := d.strip_rows().filter(func(row: Dictionary) -> bool: return String(row.label) == "A councillor reaches the cells")
+	t.check(rows.size() == 1 and float(rows[0]["in"]) > 5.0 and float(rows[0]["in"]) < 70.0, "the strip counts his march down (%.1f)" %
+		(float(rows[0]["in"]) if rows.size() == 1 else -1.0))
+	for w: Variant in (a.wardens as Array).duplicate():
+		if _alive(w):
+			(s.crowd as Crowd)._field.kill(w as Person, &"doom")
+	Tier2Kit.walk(s, 1.0)
+	t.check(_alive(who) and a.state == &"done" and d.supporters().has(who) and not d.jailed(who), "the march broken with him alive: FOR OREN")
+	Tier2Kit.run(s, UsurperDirector.ARREST_AT[1] - d._night - 0.5)
+	var b: Dictionary = d.arrests[1]
+	Tier2Kit.walk(s, 1.0)
+	var second := b.who as Person
+	t.check((b.state == &"seize" or b.state == &"march") and second != who, "at 120 the other outspoken councillor is seized")
+	var jailed := false
+	for i in 200:
+		Tier2Kit.walk(s, 0.5)
+		if d.jailed(second):
+			jailed = true
+			break
+	var house := d._building_at(Places.at(&"barracks"))
+	t.check(jailed and second.inside and d.held_in(second) == house and not d.supporters().has(second) and d.free_councillors() == 5,
+		"reaching the cells he is jailed, held in the Watch House, out of the vote (%s at %.0f s)" % [jailed, d._night])
+	ClarityKit.done(s)
+
+
+## Fewer than three free councillors loses at once ("council"); at three free their tags read DO NOT KILL (red).
+static func _too_few(t) -> void:
+	var s := _world(0)
+	var d := _d(s)
+	var r: Rules = s.rules
+	Tier2Kit.walk(s, 0.5)
+	for i in 3:
+		(s.crowd as Crowd)._field.kill(d.councillors[i], &"doom")
+	Tier2Kit.walk(s, 0.5)
+	t.check(d.free_councillors() == 3 and not r.finished, "three free councillors: the night goes on")
+	var red := true
+	for p in d.councillors:
+		if _alive(p):
+			var m := _tag_of(d, p)
+			red = red and m != null and m.label.ends_with(" - DO NOT KILL") and m.color == LegendPanel.DANGER
+	t.check(red, "...and their tags read DO NOT KILL (red)")
+	t.check(d.strip_rows().any(func(row: Dictionary) -> bool: return String(row.label) == "Councillors 3 free - 3 needed"), "the strip names three free")
+	(s.crowd as Crowd)._field.kill(d.councillors[3], &"doom")
+	Tier2Kit.walk(s, 0.5)
+	t.check(r.finished and not r.won and r.over_reason == "council", "fewer than three free: lost at once, the council (%s)" % r.over_reason)
+	ClarityKit.done(s)
+
+
+## The early call: both rivals out with Oren free and three supporters, Oren walks to the council at once; the vote 10 s after he arrives wins.
+## The stars stay below three until it passes.
+static func _early_call(t) -> void:
+	var s := _world(0)
+	var d := _d(s)
+	var r: Rules = s.rules
+	Tier2Kit.walk(s, 0.5)
+	_both_out(d)
+	Tier2Kit.walk(s, 0.5)
+	t.check(not d.council_called() and d.stars_stopped() == 2 and d.stars_total() == 3, "both out: two stars of three, no council yet")
+	_three_for(d)
+	Tier2Kit.walk(s, 0.5)
+	t.check(d.council_called() and d._night < UsurperDirector.CALL_AT, "three supporters: the council is called at once (%.0f s)" % d._night)
+	var arrived := [-1.0]
+	var seated := [-1.0]
+	Tier2Kit.walk(s, 90.0, func(_dt: float) -> void:
+		if float(arrived[0]) < 0.0 and d._at_council():
+			arrived[0] = d._night
+		if float(seated[0]) < 0.0 and d.seated():
+			seated[0] = d._night)
+	t.check(float(arrived[0]) > 0.0, "Oren reaches the council's place (%.1f s)" % float(arrived[0]))
+	t.check(float(seated[0]) > 0.0 and absf(float(seated[0]) - float(arrived[0]) - UsurperDirector.VOTE_HOLD) < 1.0,
+		"the vote is held 10 s after he arrives (%.1f -> %.1f)" % [float(arrived[0]), float(seated[0])])
+	t.check(r.finished and r.won and d.stars_stopped() == 3, "the vote passes: OREN IS NAMED CAPTAIN, the night is won")
+	ClarityKit.done(s)
+
+
+## An early vote that fails does not lose: the council waits for 4:00, where it is judged once more.
+static func _early_fail_waits(t) -> void:
+	var s := _world(0)
+	var d := _d(s)
+	var r: Rules = s.rules
+	Tier2Kit.walk(s, 0.5)
+	_both_out(d)
+	var three := _three_for(d)
+	var gone := [false]
+	Tier2Kit.walk(s, 90.0, func(_dt: float) -> void:
+		if not bool(gone[0]) and d._vote_due >= 0.0 and d._night >= d._vote_due - 0.3:
+			d._for.erase(three[0].get_instance_id())  # one turns away just before the vote
+			gone[0] = true)
+	t.check(bool(gone[0]) and d._early_tried and not d.seated() and not r.finished, "the early vote fails with two supporters: no loss, the night goes on")
+	d._for[three[0].get_instance_id()] = true
+	Kit.arrive(three[0], d.oren.ground_pos + Vector2(1.0, 0.0))
+	Tier2Kit.run(s, UsurperDirector.VOTE_AT - d._night - 1.0)
+	t.check(not r.finished, "...it waits for 4:00")
+	Tier2Kit.run(s, 2.0)
+	t.check(r.finished and r.won and d.seated(), "at 4:00 the vote is judged again and passes")
+	ClarityKit.done(s)
+
+
+## Oren waits at COUNCIL_WAIT, OREN_APART or more from any rival in command all the way, until both are out; then he goes to the door. On
+## every layout (every beat is on the north wall: his way down crosses by Vey's beat only while Vey stands at its far end).
+static func _oren_waits(t) -> void:
+	var worst := INF
+	var waited := true
+	var door := true
+	for layout in UsurperDirector.LAYOUTS.size():
+		var s := _world(layout)
+		var d := _d(s)
+		d._called = true  # the council called while both rivals command
+		var least := [INF]
+		Tier2Kit.walk(s, 100.0, func(_dt: float) -> void:
+			for rv: StringName in UsurperLedger.RIVALS:
+				if not d.ledger.out(rv) and _alive(d.holder_of(rv)):
+					least[0] = minf(float(least[0]), d.oren.ground_pos.distance_to((d.holder_of(rv) as Person).ground_pos)))
+		worst = minf(worst, float(least[0]))
+		waited = waited and d.oren.ground_pos.distance_to(d._walkable(UsurperDirector.COUNCIL_WAIT)) <= 1.2
+		_both_out(d)
+		Tier2Kit.walk(s, 20.0)
+		door = door and d.oren.ground_pos.distance_to(d._council_at) <= UsurperDirector.COUNCIL_R
+		ClarityKit.done(s)
+	t.check(worst >= UsurperDirector.OREN_APART, "Oren keeps 5 or more from every rival in command on his way to the council (least %.2f)" % worst)
+	t.check(waited, "...and waits at COUNCIL_WAIT while they command, on every layout")
+	t.check(door, "both out: he walks on to the council's place at the door")
+	# COUNCIL_WAIT's own numbers (spec 3.2)
+	var s := _world(0)
+	var d := _d(s)
+	var w := d._walkable(UsurperDirector.COUNCIL_WAIT)
+	var yard := d._yard.grow(0.5)
+	var vey_reach := minf(_seg(w, UsurperDirector.VEY_BEAT[0], UsurperDirector.VEY_BEAT[1]), _seg(w, UsurperDirector.VEY_BEAT[1], d._cells_at))
+	t.check(_rect(w, yard) >= 5.0 and vey_reach >= 5.0 and w.distance_to(d._cells_at) >= 5.0, "COUNCIL_WAIT is 5 or more from the yard, Vey's beat and the door")
+	t.check(d.road_len(w, d._council_at) / Person.PANIC_SPEED <= 8.0, "...and 8 s or less from the door at a run (%.1f)" % (d.road_len(w, d._council_at) / Person.PANIC_SPEED))
+	ClarityKit.done(s)
+
+
+## An accused (and so marched) Oren is not seated: both rivals out, three supporters, the accusation stands at 4:00 -- the vote fails.
+static func _not_seated(t) -> void:
+	var s := _world(0)
+	var d := _d(s)
+	var r: Rules = s.rules
+	Tier2Kit.walk(s, 0.5)
+	_three_for(d)
+	d.ledger.fall(&"vey", &"death", &"sky", true)
+	d.ledger.fall(&"brask", &"death", &"sky", true)  # the same hand twice: accused
+	Tier2Kit.walk(s, 1.0)
+	t.check(d.ledger.accused() and not d.council_called() and not d.vote_passes(), "accused: no early call, the vote would fail")
+	Tier2Kit.run(s, UsurperDirector.VOTE_AT - d._night + 1.0)
+	t.check(not d.seated() and not r.won, "an accused Oren is not seated (%s)" % r.over_reason)
 	ClarityKit.done(s)

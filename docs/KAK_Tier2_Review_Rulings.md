@@ -227,3 +227,6 @@ no loss unwarned -- cost if wrong: a why-not banner shown for a cast that only s
   Madness can't be aimed at a councillor in the Usurper. (How: Person.madness_proof, false by default, set by UsurperDirector on Oren and the six
   councillors; MadnessManager.resists() answers true for it without a roll, so the Bloom's cast, its spread and afflict() all skip them. A madman
   may still strike them. No other mission sets the flag.)
+- V7.24: madmen pass over the council -- extends the user's 2026-12-10 'council resists Madness' (Oren killed by frenzied bystanders at
+  56-120 s on the layouts) -- cost: a Madness crowd can't be steered onto a councillor. (How: Person._fightable() refuses a madness_proof target
+  to a fighter whose fight_kind is &"madness"; casts, fire, plague and soldiers still reach them.)

@@ -423,7 +423,8 @@ var struck_at := -1.0
 ## person is knocked down where they stand and nothing else happens). Empty: no one is spared. Never asked for &"pit" or &"gone".
 var deathless := Callable()
 ## Madness-proof (t2review, user decision 2026-12-10; a mission director's flag): Madness never takes him -- not a Bloom's cast, not its
-## spread, not afflict() (MadnessManager.resists()) -- so no madness frenzy takes him over. A madman may still strike him. False: as before.
+## spread, not afflict() (MadnessManager.resists()) -- so no madness frenzy takes him over; and a madman's frenzy never picks him (_fightable(),
+## Ruling V7.24). Any other harm still reaches him. False: as before.
 var madness_proof := false
 ## How long a Deathless fall lies (the hook's owner sets it; the get-up follows).
 var deathless_lie := DOWN_SECONDS
@@ -2708,6 +2709,8 @@ func stop_fighting() -> void:
 func _fightable(p: Person) -> bool:
 	if p == null or p == self or not is_instance_valid(p) or not p.is_alive() or p.inside or not p.visible:
 		return false
+	if p.madness_proof and fight_kind == &"madness":
+		return false  # a madman passes over the madness-proof (a director's flag: the Usurper's council, Ruling V7.24) for the next person
 	if p.is_down() and _fight_rule != FightRule.TARGET_ONLY:
 		return false  # nobody is beaten on the ground; a mob set on one person (a verdict) still finishes it
 	if p.law != null and LawMark.spares(self, p, _fight_rule):

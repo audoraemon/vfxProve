@@ -53,6 +53,7 @@ static func run(t) -> void:
 	_oren_waits(t)
 	_not_seated(t)
 	_council_resists_madness(t)
+	_madmen_pass_over(t)
 	Person.frame_no = -1
 
 
@@ -1375,4 +1376,37 @@ static func _council_resists_madness(t) -> void:
 	t.check(not mad.call(c) and not mad.call(d.oren), "...nor its spread from the maddened beside them, 12 s on")
 	t.check(not (s.crowd as Crowd).madness.afflict(c, 0.5) and not (s.crowd as Crowd).madness.afflict(d.oren, 0.5)
 		and c.madness_proof and d.oren.madness_proof, "...and no madness can be laid on them at all (madness_proof)")
+	ClarityKit.done(s)
+
+
+## Madmen pass over the council (Ruling V7.24): a madman's frenzy next to Oren (nearer) and a bystander goes for the bystander; Oren is not struck.
+static func _madmen_pass_over(t) -> void:
+	var s := _world(0)
+	var d := _d(s)
+	var at := d._walkable(TownLayout.MARKET_SQUARE.get_center())
+	var mine: Array = d._everyone() + d.councillors + [d.oren]
+	var two: Array[Person] = []
+	for p in (s.crowd as Crowd).citizens:
+		if two.size() < 2 and _alive(p) and not p.inside and not mine.has(p):
+			two.append(p)
+	var madman := two[0]
+	var by := two[1]
+	var n := 0
+	for p in (s.crowd as Crowd).citizens + (s.crowd as Crowd).soldiers:
+		if p != madman and p != by and p != d.oren and _alive(p):
+			Kit.arrive(p, Vector2(-27.0 + float(n % 20) * 0.3, -27.0 + float(n / 20) * 0.3))  # everyone else far off, out of the madman's sight
+			n += 1
+	Kit.arrive(madman, at)
+	Kit.arrive(d.oren, at + Vector2(0.4, 0.0))
+	Kit.arrive(by, at + Vector2(-1.0, 0.0))
+	var hp: float = d.oren.health
+	madman.fight(null, 10.0, MadnessManager.ATTACK_DAMAGE, Person.FightRule.ANYONE, Person.FIGHT_SIGHT, &"madness")
+	var went_by := false
+	var went_oren := false
+	for k in 30:
+		madman.tick(0.1)
+		went_by = went_by or madman.fight_target == by
+		went_oren = went_oren or madman.fight_target == d.oren
+	t.check(went_by and not went_oren, "a madman beside Oren (nearer) and a bystander goes for the bystander, never Oren (by %s, Oren %s)" % [went_by, went_oren])
+	t.check(is_equal_approx(d.oren.health, hp), "...and never strikes Oren (health %.2f of %.2f)" % [d.oren.health, hp])
 	ClarityKit.done(s)

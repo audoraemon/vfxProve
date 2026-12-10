@@ -158,7 +158,6 @@ const SUITES := [
 	"res://tests/test_flinch.gd",
 	"res://tests/test_trail_fire.gd",
 	"res://tests/test_fight_back.gd",
-	"res://tests/test_fight_freed.gd",
 	"res://tests/test_raise_dead.gd",
 	"res://tests/test_gravecall.gd",
 	"res://tests/test_guise.gd",

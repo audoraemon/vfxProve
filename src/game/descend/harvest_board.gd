@@ -17,10 +17,12 @@ class Reserve extends QuotaObjective:
 static func apply(m: MissionDef, p: Dictionary) -> void:
 	m.director = HarvestBoardDirector
 	m.stretch = 1.0
-	m.brief = PackedStringArray(["Three granaries hold the crown's grain.", "Spoil it before the carts bring it in."])
-	m.goal = "Spoil the crown's grain before %d of it reaches the Citadel" % HarvestBoardDirector.QUOTA
+	var quota := int(ScaleBook.knobs(p).get("quota", HarvestBoardDirector.QUOTA))
+	var four := ScaleBook.knobs(p).has("store_spots") and (ScaleBook.knobs(p).store_spots as Array).size() == 4
+	m.brief = PackedStringArray(["%s granaries hold the crown's grain." % ("Four" if four else "Three"), "Spoil it before the carts bring it in."])
+	m.goal = "Spoil the crown's grain before %d of it reaches the Citadel" % quota
 	m.goal_label = "The reserve is spoiled"
-	m.lose = "%d of the grain reaches the Citadel, or dawn comes" % HarvestBoardDirector.QUOTA
+	m.lose = "%d of the grain reaches the Citadel, or dawn comes" % quota
 	m.make_objectives = func() -> Array[Objective]:
 		var out: Array[Objective] = [Reserve.new("Spoil the reserve", "spoiled", "Reserve"), ClockObjective.new(false, "Dawn", "dawn")]
 		return out

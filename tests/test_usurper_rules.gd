@@ -5,13 +5,14 @@ extends RefCounted
 static func run(t) -> void:
 	var l := UsurperLedger.new()
 	t.check(l.fall(&"vey", &"death", &"sky", true) == &"excused" and l.out(&"vey") and l.first_out() == &"vey", "Smite Vey: excused")
-	t.check(l.fall(&"brask", &"disgrace", &"earth", false) == &"out" and not l.accused() and l.won(true), "Scatter disgraces Brask (earth): won")
-	t.check(not l.won(false), "Oren dead: not won")
+	t.check(l.fall(&"brask", &"disgrace", &"earth", false) == &"out" and not l.accused() and l.ready(true), "Scatter disgraces Brask (earth): ready for the council")
+	t.check(not l.ready(false), "Oren dead: not ready")
+	t.check(not l.won(true, false) and l.won(true, true) and not l.won(false, true), "won = ready and seated by the vote (Tier 2 review)")
 
 	l = UsurperLedger.new()
 	l.fall(&"vey", &"death", &"sky", true)
 	t.check(l.fall(&"brask", &"death", &"fire", true) == &"accused" and l.accused_why() == &"no_accident", "two natural deaths: the second accuses (no_accident)")
-	t.check(not l.won(true), "an accused Oren has not won")
+	t.check(not l.ready(true) and not l.won(true, true), "an accused Oren is not ready, and the vote cannot seat him")
 
 	l = UsurperLedger.new()
 	t.check(l.fall(&"vey", &"death", &"death", true) == &"out" and not l.accused(), "a DEATH kill with an alibi: out")
@@ -23,7 +24,7 @@ static func run(t) -> void:
 	l = UsurperLedger.new()
 	var a := l.fall(&"vey", &"disgrace", &"madness", false)
 	var b := l.fall(&"brask", &"unfit", &"plague", false)
-	t.check(a == &"out" and b == &"out" and not l.accused() and l.won(true), "disgrace and sickness of two kinds: won, never accused")
+	t.check(a == &"out" and b == &"out" and not l.accused() and l.ready(true), "disgrace and sickness of two kinds: ready, never accused")
 
 	l = UsurperLedger.new()
 	l.fall(&"vey", &"death", &"trance", true)
@@ -45,7 +46,7 @@ static func run(t) -> void:
 	l.fall(&"vey", &"death", &"death", false)
 	t.check(l.accused() and l.freed() and not l.accused() and l.accused_why() == &"", "freed() clears the accusation")
 	l.fall(&"brask", &"disgrace", &"madness", false)
-	t.check(l.won(true), "freed, then both out: won")
+	t.check(l.ready(true), "freed, then both out: ready")
 
 	l = UsurperLedger.new()
 	t.check(l.fall(&"vey", &"death", &"", false) == &"none" and not l.out(&"vey") and l.first_out() == &"", "cloak's kind &\"\" never counts as a fall")
@@ -60,7 +61,7 @@ static func run(t) -> void:
 	l.fall(&"vey", &"death", &"death", true)
 	l.fall(&"brask", &"disgrace", &"death", false)
 	t.check(not l.freed(&"death") and l.accused_why() == &"same_hand", "R3: the kind that took either rival does not free Oren")
-	t.check(l.freed(&"wall") and not l.accused() and l.won(true), "R3: a third kind frees Oren")
+	t.check(l.freed(&"wall") and not l.accused() and l.ready(true), "R3: a third kind frees Oren")
 	l = UsurperLedger.new()
 	l.fall(&"vey", &"death", &"sky", true)
 	l.fall(&"brask", &"unfit", &"sky", false)

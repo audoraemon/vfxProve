@@ -16,6 +16,9 @@ extends MissionDirector
 ##   new wardens after RESEIZE_AFTER. Reaching the cells loses ("cells"); Oren dead or carried off loses ("oren").
 ## - Order: Vey out first, Brask commands and the yard's patrols double. Brask out first, Vey keeps to the Watch House with his men and shows
 ##   at its door every DOOR_EVERY seconds for DOOR_SHOW (Ruling U2): he is out of doors, and in reach, never more than DOOR_EVERY apart.
+## - Sworn men (Tier 2 review, spec 3.1): SWORN keep near each rival. A rival who falls in a sworn man's sight is replaced: the nearest one who saw
+##   it takes his duties and his tag, the other joins his men; the fall goes to no ledger (no accusation, no kind, no natural excuse). One
+##   replacement per rival: the replacement's fall is judged by the full rules.
 ## Only tags(), strip_rows(), threats(), why_not() and the query helpers below are reads: they change nothing (ClarityKit.assert_read_only).
 
 ## The four vetted wall beats Oren walks, each its two ends (he goes back and forth), all on the north wall, where the town is quiet: behind the
@@ -96,6 +99,30 @@ const LOOP := [Vector2(-2.0, -0.95), Vector2(2.0, -0.95), Vector2(2.0, 0.95), Ve
 const PATROL_AT_FIRST := [4, 5]
 const PATROL_ADDED := [2, 3]
 
+## Tier 2 review (spec 3.1; the user's pick Q3): two sworn men keep near each rival, SWORN_NEAR-SWORN_FAR from him (outside a night Doom's 1.6 about
+## him, inside the night's quiet sight 2.25 of him) and SWORN_APART from each other (more than two night Doom radii: one Doom never takes both).
+## Vey's stand in two of the gaps his men's ring leaves (his men at 90, 210 and 330 degrees, 2.0 out; a sworn man SWORN_R out at 30 or 270 degrees
+## is SWORN_CLEAR or more from each of them; the 150-degree gap is a wall at both ends of his beat), at DOOR_SWORN at the Watch House's door (its
+## 270 is the house). Brask's stand at the yard's west end and south of it (the Watch House fills the yard's north side and his drill its ends:
+## no ring point keeps SWORN_CLEAR from it, so his keep SWORN_YARD_CLEAR -- Ruling V7.1).
+const SWORN := 2
+const SWORN_R := 2.1
+const SWORN_NEAR := 1.7
+const SWORN_FAR := 2.2
+const SWORN_APART := 3.3
+const SWORN_CLEAR := 1.7
+const SWORN_YARD_CLEAR := 0.6
+const DOOR_SWORN := [PI / 6.0, PI * 5.0 / 6.0]
+## The vetted sides (NightVariety, drawn after LAYOUTS): "vey" the two gap angles round his stand, "brask" the two offsets from the yard's centre.
+const SWORN_SIDES := [
+	{"vey": [PI / 6.0, PI * 1.5], "brask": [Vector2(-2.15, 0.0), Vector2(0.9, 1.95)]},
+	{"vey": [PI * 1.5, PI / 6.0], "brask": [Vector2(-2.15, 0.0), Vector2(0.6, 2.05)]},
+	{"vey": [PI / 6.0, PI * 1.5], "brask": [Vector2(-2.15, 0.0), Vector2(1.15, 1.85)]},
+]
+const SWORN_BANNER := "HIS SWORN MAN TAKES HIS PLACE"
+const SWORN_WHY := "HIS SWORN MEN WOULD SEE IT"
+const IN_PLACE := {&"vey": "IN VEY'S PLACE", &"brask": "IN BRASK'S PLACE"}
+
 ## Banners (plan 2's Task 4C words): an accusation's reasons, and the director's own after-the-fact outcomes.
 const SAME_HAND_BANNER := "THE SAME HAND TWICE - THEY SUSPECT OREN"
 const NO_ACCIDENT_BANNER := "NO ACCIDENT - THEY SUSPECT OREN"
@@ -134,6 +161,9 @@ var witness_log: WitnessLog
 ## The Watch House (the barracks structure), read once at setup: Vey's people shut in are held in it, and once it is down nobody is shut in
 ## again (t2review A fix round 1: never hidden in a ruin).
 var watch_house: Structure
+## Tier 2 review: rival -> his sworn men still sworn (emptied when one replaces him); the SWORN_SIDES entry drawn.
+var sworn: Dictionary = {}
+var sworn_side := -1
 
 ## Brask's yard (the Places' rect) and the Watch House's door, where the cells are.
 var _yard := Rect2()
@@ -170,6 +200,16 @@ var _reseize_in := -1.0
 var _lost := {}
 ## Where each rival stood at the last look he was alive (a rival found freed has no body to read).
 var _last := {}
+## A sworn man's own place by instance id: Vey's, his index k (an int: SWORN_SIDES' angle k round his stand, DOOR_SWORN[k] at the door); Brask's,
+## the offset from the yard's centre (a Vector2). Kept by the one who joins the men when the other replaces the rival.
+var _sworn_spot := {}
+var _vey_angles: Array = []
+## rival -> the sworn men who saw him at the last look he stood in command (alive, out of doors, not in the god's hand, within the walls): a death
+## or a vanishing is seen by them (a sign that kills him in the same breath also frightens them: what they saw is read from before it).
+var _sworn_saw := {}
+## rival -> true once a sworn man has taken his place; rival -> the man who fell first.
+var _replaced := {}
+var _first := {}
 
 
 static func make_def() -> MissionDef:
@@ -208,6 +248,8 @@ func _begin() -> void:
 	layout = LAYOUTS.find(picked)
 	for p: Vector2 in OREN_BEATS[int(picked[0])]:
 		beat.append(p)
+	var side: Variant = variety.pick(SWORN_SIDES)
+	sworn_side = SWORN_SIDES.find(side)
 	timeline = _new_timeline()
 	ledger = UsurperLedger.new()
 	var taken: Array = []
@@ -232,6 +274,20 @@ func _begin() -> void:
 				_loop_at[p.get_instance_id()] = (i - 4) * 2
 			else:
 				_stand_of[p.get_instance_id()] = spot
+	sworn[&"vey"] = [] as Array[Person]
+	sworn[&"brask"] = [] as Array[Person]
+	_vey_angles = (side as Dictionary).vey
+	for k in SWORN:
+		var p := _appoint(_vey_sworn_at(VEY_BEAT[0], k), taken)
+		if p != null:
+			(sworn[&"vey"] as Array).append(p)
+			_sworn_spot[p.get_instance_id()] = k
+		var off: Vector2 = (side as Dictionary).brask[k]
+		var q := _appoint(_walkable(c + off), taken)
+		if q != null:
+			(sworn[&"brask"] as Array).append(q)
+			_sworn_spot[q.get_instance_id()] = off
+			_stand_of[q.get_instance_id()] = _walkable(c + off)
 	rules.banner.emit("TWO RIVALS, ONE CITADEL")
 
 
@@ -256,6 +312,12 @@ func _watchman(p: Person) -> void:
 		p.profile.role = CitizenProfile.Role.WATCHMAN
 
 
+## Vey's sworn man k's place round `stand` (DOOR_SWORN at the Watch House's door, else his drawn gap angle).
+func _vey_sworn_at(stand: Vector2, k: int) -> Vector2:
+	var a: float = DOOR_SWORN[k] if stand == _cells_at else float(_vey_angles[k])
+	return _walkable(stand + Vector2.from_angle(a) * SWORN_R)
+
+
 func _on_event(_e: Dictionary) -> void:
 	_heard += 1  # every look reads cause_of() itself (R7: never e.subjects here, they fill up to SUBJECT_WINDOW after the event)
 
@@ -275,13 +337,14 @@ func step(delta: float) -> void:
 func _look(evacuating: bool) -> void:
 	_hold_all(_everyone(), evacuating)
 	_find_falls()
+	_note_sworn()
 	_settle_falls()
 	_step_order()
 	_step_oren_loss()
 	_step_march()
 	_step_house()
 	_step_walkers()
-	if ledger.won(_alive(oren)) and not _lost.has(&"won"):
+	if ledger.ready(_alive(oren)) and not _lost.has(&"won"):
 		_lost[&"won"] = true
 		rules.banner.emit("OREN TAKES COMMAND")
 
@@ -293,7 +356,8 @@ func person_of(rival: StringName) -> Variant:
 	return vey if rival == &"vey" else brask
 
 
-## Each rival not yet out: found down (dead, freed, outside the walls), unfit (ill) or disgraced (the state, seen by his own men).
+## Each rival not yet out: found down (dead, freed, outside the walls), unfit (ill) or disgraced (the state, seen by his own men). A fall a sworn
+## man saw is no fall: he takes the rival's place (_replace(); spec 3.1) and nothing reaches the ledger.
 func _find_falls() -> void:
 	for r: StringName in UsurperLedger.RIVALS:
 		if ledger.out(r) or _pending.has(r):
@@ -301,24 +365,106 @@ func _find_falls() -> void:
 		var v: Variant = person_of(r)
 		if v == null:
 			continue
+		var f := {}
 		if not is_instance_valid(v):
-			_pending[r] = {"how": &"vanish", "at": _last_at(r), "alibi": alibi_now(_last_at(r)), "t": _clock, "who": null}
+			f = {"how": &"vanish", "at": _last_at(r), "alibi": alibi_now(_last_at(r)), "t": _clock, "who": null}
+		else:
+			var p := v as Person
+			if p.is_alive():
+				_last[r] = p.ground_pos
+			if not p.is_alive():
+				f = {"how": &"death", "at": p.ground_pos, "alibi": alibi_now(p.ground_pos), "t": _clock, "who": p}
+			elif not p.inside and (Walls.outside(p.ground_pos) or is_leaving(p)):
+				f = {"how": &"vanish", "at": p.ground_pos, "alibi": alibi_now(p.ground_pos), "t": _clock, "who": p}
+			elif p.ill_left() > 0.0 or p.home_sick:
+				f = {"how": &"unfit", "at": p.ground_pos, "alibi": true, "t": _clock, "who": p, "kind": &"plague"}
+			elif _disgraced_state(p) and _men_seeing(r) >= DISGRACE_SEEN:
+				var kind := _cause_kind(p, true)
+				if kind == &"":
+					kind = _panic_kind(_clock)
+				if kind != &"":
+					f = {"how": &"disgrace", "at": p.ground_pos, "alibi": true, "t": _clock, "who": p, "kind": kind}
+		if f.is_empty():
+			continue
+		var seers := _seers_of(r, f)
+		if not seers.is_empty():
+			_replace(r, seers, f.at)
+		else:
+			_pending[r] = f
+
+
+## The sworn men who saw rival `r`'s fall `f`: a death or a vanishing, those who saw him at the last look he stood (_sworn_saw) and still live;
+## a disgrace or an illness, those who see him now. Empty once he has been replaced (one replacement per rival).
+func _seers_of(r: StringName, f: Dictionary) -> Array[Person]:
+	var out: Array[Person] = []
+	if _replaced.has(r):
+		return out
+	if f.how == &"death" or f.how == &"vanish":
+		for s: Variant in _sworn_saw.get(r, []):
+			if _alive(s) and (sworn[r] as Array).has(s):
+				out.append(s as Person)
+		return out
+	return _sworn_seeing(r, f.at)
+
+
+## Sworn man `s` sees `at` now: alive, out of doors, awake, not in the god's hand (lured, whispered, held), not frightened, fighting or in a frenzy,
+## and within the quiet sign's sight of it, scaled by the light (Crowd.witnesses_of()'s rule, for one man; spec 3.1). A read.
+func _sworn_sees(s: Variant, at: Vector2) -> bool:
+	if not _alive(s) or not crowd.can_witness(s):
+		return false
+	var p := s as Person
+	if p.mind in [Person.Mind.PANIC, Person.Mind.FLEE, Person.Mind.FIGHT] or p.statuses.has(MadnessManager.STATUS):
+		return false
+	var reach := Suspicion.QUIET_SIGN_SIGHT * crowd.sight_scale_at(p.ground_pos, at)
+	return p.ground_pos.distance_to(at) <= crowd.sight(p, at, reach)
+
+
+## Rival `r`'s sworn men who see `at` now. A read.
+func _sworn_seeing(r: StringName, at: Vector2) -> Array[Person]:
+	var out: Array[Person] = []
+	for s: Variant in sworn.get(r, []):
+		if _sworn_sees(s, at):
+			out.append(s as Person)
+	return out
+
+
+## Each rival standing in command (alive, out of doors, not in the god's hand, within the walls): the sworn men who see him now.
+func _note_sworn() -> void:
+	for r: StringName in UsurperLedger.RIVALS:
+		if ledger.out(r) or _pending.has(r) or _replaced.has(r):
+			continue
+		var v: Variant = person_of(r)
+		if not _alive(v):
 			continue
 		var p := v as Person
-		if p.is_alive():
-			_last[r] = p.ground_pos
-		if not p.is_alive():
-			_pending[r] = {"how": &"death", "at": p.ground_pos, "alibi": alibi_now(p.ground_pos), "t": _clock, "who": p}
-		elif not p.inside and (Walls.outside(p.ground_pos) or is_leaving(p)):
-			_pending[r] = {"how": &"vanish", "at": p.ground_pos, "alibi": alibi_now(p.ground_pos), "t": _clock, "who": p}
-		elif p.ill_left() > 0.0 or p.home_sick:
-			_pending[r] = {"how": &"unfit", "at": p.ground_pos, "alibi": true, "t": _clock, "who": p, "kind": &"plague"}
-		elif _disgraced_state(p) and _men_seeing(r) >= DISGRACE_SEEN:
-			var kind := _cause_kind(p, true)
-			if kind == &"":
-				kind = _panic_kind(_clock)
-			if kind != &"":
-				_pending[r] = {"how": &"disgrace", "at": p.ground_pos, "alibi": true, "t": _clock, "who": p, "kind": kind}
+		if p.inside or p.held_by_god() or Walls.outside(p.ground_pos) or is_leaving(p):
+			continue
+		_sworn_saw[r] = _sworn_seeing(r, p.ground_pos)
+
+
+## A sworn man saw rival `r` fall: the nearest of `seers` to `at` takes his place (his duties, his men, his tag), the other joins his men, and
+## the one who fell is let go (no ledger fall: spec 3.1).
+func _replace(r: StringName, seers: Array[Person], at: Vector2) -> void:
+	var best := seers[0]
+	for s in seers:
+		if s.ground_pos.distance_to(at) < best.ground_pos.distance_to(at):
+			best = s
+	var old: Variant = person_of(r)
+	_first[r] = old
+	_replaced[r] = true
+	if r == &"vey":
+		vey = best
+	else:
+		brask = best
+	for s: Variant in sworn[r]:
+		if s != best and _alive(s):
+			(men[r] as Array).append(s)
+	sworn[r] = [] as Array[Person]
+	_sworn_saw.erase(r)
+	_last[r] = best.ground_pos
+	if _alive(old):
+		crowd.off_duty(old as Person)
+	rules.banner.emit(SWORN_BANNER)
 
 
 func _last_at(r: StringName) -> Vector2:
@@ -666,13 +812,23 @@ func _show() -> void:
 	_hide_at = _clock + DOOR_SHOW
 	var i := 0
 	for p in _vey_people():
+		var spot := _vey_place(p, _cells_at, i)
 		if p.inside:
-			var spot := _cells_at if p == vey else _ring_spot(_cells_at, MEN_OFF, i, VEY_MEN, PI * 0.5)
 			_bring_out(p, spot)
 			_keep_from_flight(p, true)
 			p.go_duty(spot)
-		if p != vey:
+		if p != vey and not _sworn_spot.has(p.get_instance_id()):
 			i += 1
+
+
+## Where `p` of Vey's people stands about `stand`: Vey on it, a sworn man (or one who joined the men) at his gap angle, his `i`th man on the ring.
+func _vey_place(p: Person, stand: Vector2, i: int) -> Vector2:
+	if p == vey:
+		return stand
+	var id := p.get_instance_id()
+	if _sworn_spot.has(id) and _sworn_spot[id] is int:
+		return _vey_sworn_at(stand, int(_sworn_spot[id]))
+	return _ring_spot(stand, MEN_OFF, i, VEY_MEN, PI * 0.5)
 
 
 func _hide() -> void:
@@ -693,12 +849,12 @@ func _house_stands() -> bool:
 	return is_instance_valid(watch_house) and not watch_house.destroyed
 
 
-## Vey and his men still standing.
+## Vey, his men and his sworn men still standing.
 func _vey_people() -> Array[Person]:
 	var out: Array[Person] = []
 	if _alive(vey):
 		out.append(vey)
-	for v: Variant in men.get(&"vey", []):
+	for v: Variant in men.get(&"vey", []) + sworn.get(&"vey", []):
 		if _alive(v):
 			out.append(v as Person)
 	return out
@@ -720,11 +876,13 @@ func vey_shut() -> bool:
 
 # --- the walkers ---
 
-## Every one the director holds: the rivals, their men, Oren and his wardens.
+## Every one the director holds: the rivals, their men and sworn men, Oren and his wardens.
 func _everyone() -> Array:
 	var out: Array = [oren, vey, brask]
 	out.append_array(men.get(&"vey", []))
 	out.append_array(men.get(&"brask", []))
+	out.append_array(sworn.get(&"vey", []))
+	out.append_array(sworn.get(&"brask", []))
 	out.append_array(wardens)
 	for l in _lost_wardens:
 		out.append(l.who)
@@ -754,8 +912,12 @@ func _step_vey_beat() -> void:
 	var i := 0
 	for v: Variant in men[&"vey"]:
 		if _alive(v):
-			_back_to(v as Person, _ring_spot(to, MEN_OFF, i, VEY_MEN, PI * 0.5))
-		i += 1
+			_back_to(v as Person, _vey_place(v as Person, to, i))
+		if not (is_instance_valid(v) and _sworn_spot.has((v as Person).get_instance_id())):
+			i += 1
+	for v: Variant in sworn[&"vey"]:
+		if _alive(v):
+			_back_to(v as Person, _vey_place(v as Person, to, 0))
 
 
 func _step_yard() -> void:
@@ -778,6 +940,9 @@ func _step_yard() -> void:
 		else:
 			_back_to(p, _stand_of.get(id, c))
 		i += 1
+	for v: Variant in sworn[&"brask"]:
+		if _alive(v):
+			_back_to(v as Person, _stand_of.get((v as Person).get_instance_id(), c))
 
 
 ## `p` back on his feet -- not in the god's hand, not asleep or burning -- walks back on duty to `at` (a lured man is left to the light).
@@ -813,9 +978,19 @@ func stars_stopped() -> int:
 	for r: StringName in UsurperLedger.RIVALS:
 		if ledger.out(r):
 			n += 1
-	if n == 2 and not ledger.won(_alive(oren)):
+	if n == 2 and not ledger.ready(_alive(oren)):
 		return 1
 	return n
+
+
+## Who holds rival `r`'s command now: the rival, or the sworn man who took his place (a Variant: a body may be freed). A read.
+func holder_of(rival: StringName) -> Variant:
+	return person_of(rival)
+
+
+## A sworn man has taken rival `r`'s place. A read.
+func replaced(rival: StringName) -> bool:
+	return _replaced.has(rival)
 
 
 func stars_total() -> int:
@@ -871,7 +1046,11 @@ func tags() -> Array[MapTag]:
 		var v: Variant = person_of(r)
 		if ledger.out(r) or not _alive(v) or (v as Person).inside:
 			continue
-		out.append(MapTag.person(v as Person, MARK_RIVAL, "CAPTAIN VEY" if r == &"vey" else "SERGEANT BRASK", true))
+		var words: String = IN_PLACE[r] if _replaced.has(r) else ("CAPTAIN VEY" if r == &"vey" else "SERGEANT BRASK")
+		out.append(MapTag.person(v as Person, MARK_RIVAL, words, true))
+		for s: Variant in sworn.get(r, []):
+			if _alive(s) and not (s as Person).inside:
+				out.append(MapTag.person(s as Person, MARK_RIVAL, "SWORN MAN", false))
 	for w: Variant in wardens:
 		if _able(w):
 			out.append(MapTag.person(w as Person, MARK_RIVAL, "WARDEN", true))
@@ -908,12 +1087,18 @@ func why_not(key: String, at: Vector2) -> String:
 		var said := ""
 		if killing and _may_kill(key, at, g):
 			var why := ledger.peek(r, &"death", kind, alibi_now(g))
-			said = _reason_words(why) if why != &"" else ""
+			if _sworn_would_see(r, key, at, g, true):
+				said = SWORN_WHY
+			else:
+				said = _reason_words(why) if why != &"" else ""
 		elif _cast_reaches(key, at, g):
 			var why := ledger.peek(r, &"disgrace", kind, true)
-			if why != &"":
+			var men_see := _men_seeing_at(r, g, p) >= DISGRACE_SEEN
+			if (men_see or kind == &"plague") and _sworn_would_see(r, key, at, g, false):
+				said = SWORN_WHY
+			elif why != &"":
 				said = _reason_words(why)
-			elif _men_seeing_at(r, g, p) < DISGRACE_SEEN:
+			elif not men_see:
 				said = TOO_FEW_BANNER
 		else:
 			continue
@@ -922,6 +1107,16 @@ func why_not(key: String, at: Vector2) -> String:
 		if text == "":
 			text = said
 	return text
+
+
+## A sworn man of rival `r` sees him at `g` now and the cast at `at` would not take him too (kill him, or reach him: its own circle, without the
+## why-not's margin, which is there to speak for a rival at its edge, not to spare the one who would see it). A read.
+func _sworn_would_see(r: StringName, key: String, at: Vector2, g: Vector2, killing: bool) -> bool:
+	for s in _sworn_seeing(r, g):
+		var took := _may_kill(key, at, s.ground_pos) if killing else at.distance_to(s.ground_pos) <= Crowd._cast_radius(key) * _cast_grow(key, at)
+		if not took:
+			return true
+	return false
 
 
 ## "" while no rival is out, "one" with one out, "accused" while Oren stands accused (UsurperText has a step and a line for each).

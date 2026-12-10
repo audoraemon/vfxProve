@@ -8,6 +8,8 @@ extends RefCounted
 ## - Disgrace and unfit bring no accusation of their own.
 ## Freeing Oren (Ruling R3): a same_hand accusation clears only for an act of a third kind, one that took neither rival (freed(kind));
 ## no_alibi and no_accident clear on any freed(). The first accusation stands until freed; same_hand replaces an earlier reason.
+## Tier 2 review (spec 3.1-3.2): a rival who falls in a sworn man's sight is replaced by the director and never reported here; the win needs the
+## council's vote besides (won(oren_alive, seated)); ready() is both out with Oren free.
 
 const RIVALS := [&"vey", &"brask"]
 
@@ -87,5 +89,11 @@ func freed(kind: StringName = &"") -> bool:
 	return true
 
 
-func won(oren_alive: bool) -> bool:
+## Both rivals out of command with Oren alive and free of any accusation: the council may name him (Tier 2 review, spec 3.2; the old won()).
+func ready(oren_alive: bool) -> bool:
 	return oren_alive and _kind.size() == 2 and not _accused
+
+
+## The night is won: ready() and the council's vote has seated Oren (the user's rule, decisions 2026-12-07).
+func won(oren_alive: bool, seated: bool) -> bool:
+	return ready(oren_alive) and seated

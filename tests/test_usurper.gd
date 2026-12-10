@@ -35,13 +35,34 @@ static func run(t) -> void:
 	_read_only(t)
 	_watch_house_falls(t)
 	_watch_house_gone(t)
+	_sworn_placement(t)
+	_sworn_replace(t)
+	_replacement_duties(t)
+	_replacement_judged(t)
+	_unseen_falls(t)
+	_sworn_disgrace(t)
+	_why_sworn(t)
 	Person.frame_no = -1
 
 
-## A Usurper world on layout `layout` (UsurperDirector.LAYOUTS[layout], forced through NightVariety.fixed: S15).
-static func _world(layout := 0) -> Dictionary:
-	var v := NightVariety.fixed([layout])
-	return ClarityKit.world(MissionBook.usurper(), null, func(d: MissionDirector, _r: Rules) -> void: (d as UsurperDirector).variety = v)
+## A Usurper world on layout `layout` (UsurperDirector.LAYOUTS[layout], forced through NightVariety.fixed: S15), its SWORN_SIDES entry `side`.
+## The sworn men (Tier 2 review) are let go unless `sworn`: the tests of the older rules see every fall reach the ledger, as before.
+static func _world(layout := 0, sworn := false, side := 0) -> Dictionary:
+	var v := NightVariety.fixed([layout, side])
+	var s := ClarityKit.world(MissionBook.usurper(), null, func(d: MissionDirector, _r: Rules) -> void: (d as UsurperDirector).variety = v)
+	if not sworn:
+		_unsworn(s)
+	return s
+
+
+## Lets every sworn man go (a test of the rules before Tier 2 review): they stand where they are, sworn to nobody.
+static func _unsworn(s: Dictionary) -> void:
+	var d := _d(s)
+	for r: StringName in UsurperLedger.RIVALS:
+		for v: Variant in d.sworn.get(r, []):
+			if _alive(v):
+				(s.crowd as Crowd).off_duty(v as Person)
+		d.sworn[r] = [] as Array[Person]
 
 
 static func _d(s: Dictionary) -> UsurperDirector:
@@ -761,4 +782,192 @@ static func _watch_house_gone(t) -> void:
 	(s.crowd as Crowd)._field.kill(vey, &"fire")
 	Tier2Kit.walk(s, UsurperDirector.GRACE + 1.0)
 	t.check(d.ledger.out(&"vey"), "and can be stopped: out of command")
+	ClarityKit.done(s)
+
+
+# --- Tier 2 review, C1: sworn men (spec 3.1) ---
+
+## The night look on a built world (NightRules.apply after the director's setup, as the game does).
+static func _night(s: Dictionary) -> void:
+	NightRules.apply(s.crowd, Town.Look.NIGHT, [], 1, s.d)
+
+
+## Every SWORN_SIDES entry, day and night: two sworn men per rival, SWORN_NEAR-SWORN_FAR from him, SWORN_APART apart, inside the night's sight
+## (2.25) and seeing him; Vey's SWORN_CLEAR from each of his men; Brask's at the yard's ends, clear of his drill's walk (Ruling V7.1).
+static func _sworn_placement(t) -> void:
+	var near_ok := true
+	var apart_ok := true
+	var clear_ok := true
+	var sees_ok := true
+	var count_ok := true
+	var worst := PackedStringArray()
+	for side in UsurperDirector.SWORN_SIDES.size():
+		for night: bool in [false, true]:
+			var s := _world(0, true, side)
+			var d := _d(s)
+			if night:
+				_night(s)
+			for k in 2:
+				for r: StringName in UsurperLedger.RIVALS:
+					var rival := d.holder_of(r) as Person
+					var list: Array = d.sworn[r]
+					count_ok = count_ok and list.size() == UsurperDirector.SWORN and d.sworn_side == side
+					for a: Variant in list:
+						var p := a as Person
+						var dist := p.ground_pos.distance_to(rival.ground_pos)
+						if dist < UsurperDirector.SWORN_NEAR - 0.05 or dist > UsurperDirector.SWORN_FAR + 0.05:
+							near_ok = false
+							worst.append("%s side %d night %s: %.2f from him" % [r, side, night, dist])
+						sees_ok = sees_ok and dist <= 2.25 and d._sworn_sees(p, rival.ground_pos)
+						for m: Variant in d.men[r]:
+							var gap := (m as Person).ground_pos.distance_to(p.ground_pos)
+							if gap < (UsurperDirector.SWORN_CLEAR if r == &"vey" else UsurperDirector.SWORN_YARD_CLEAR) - 0.05:
+								clear_ok = false
+								worst.append("%s side %d: %.2f from a man" % [r, side, gap])
+					if list.size() == 2:
+						apart_ok = apart_ok and (list[0] as Person).ground_pos.distance_to((list[1] as Person).ground_pos) >= UsurperDirector.SWORN_APART
+				Tier2Kit.walk(s, 6.0)  # and once they have walked to their places
+			ClarityKit.done(s)
+	t.check(count_ok, "two sworn men per rival, on every SWORN_SIDES entry")
+	t.check(near_ok, "every sworn man stands 1.7-2.2 from his rival, day and night (%s)" % ", ".join(worst))
+	t.check(apart_ok, "the two sworn men of a rival stand 3.3 or more apart")
+	t.check(clear_ok, "Vey's sworn men 1.7 or more from his men; Brask's clear of his drill (%s)" % ", ".join(worst))
+	t.check(sees_ok, "every sworn man is inside the night's sight (2.25) of his rival and sees him, day and night")
+
+
+## A rival killed in a sworn man's sight is replaced: no ledger fall, no accusation; the nearest sworn man takes his place and tag, the other
+## joins his men.
+static func _sworn_replace(t) -> void:
+	var s := _world(0, true)
+	var d := _d(s)
+	Tier2Kit.walk(s, 1.0)
+	var old := d.vey
+	var pair: Array = (d.sworn[&"vey"] as Array).duplicate()
+	(s.crowd as Crowd)._field.kill(old, &"doom")
+	Tier2Kit.walk(s, 1.0)
+	t.check(d.replaced(&"vey") and pair.has(d.holder_of(&"vey")) and _alive(d.holder_of(&"vey")), "Vey killed before his sworn men: one of them takes his place")
+	t.check(not d.ledger.out(&"vey") and not d.ledger.accused() and d.ledger.kind_of(&"vey") == &"" and d.stars_stopped() == 0,
+		"...no ledger fall: Vey is not out, no accusation, no kind recorded")
+	t.check((s.banners as Array).has(UsurperDirector.SWORN_BANNER), "...and the town says so (%s)" % UsurperDirector.SWORN_BANNER)
+	var other: Variant = pair[0] if pair[1] == d.holder_of(&"vey") else pair[1]
+	t.check((d.men[&"vey"] as Array).has(other) and (d.sworn[&"vey"] as Array).is_empty(), "the other sworn man joins his men; none is left sworn")
+	var labels := Kit.labels(d)
+	t.check(labels.has("IN VEY'S PLACE") and not labels.has("CAPTAIN VEY"), "the replacement carries the tag IN VEY'S PLACE")
+	ClarityKit.done(s)
+
+
+## The replacement walks Vey's beat, or drills Brask's yard.
+static func _replacement_duties(t) -> void:
+	var s := _world(0, true)
+	var d := _d(s)
+	Tier2Kit.walk(s, 1.0)
+	(s.crowd as Crowd)._field.kill(d.vey, &"doom")
+	Tier2Kit.walk(s, 1.0)
+	var holder := d.holder_of(&"vey") as Person
+	var reached := [false, false]
+	Tier2Kit.walk(s, 40.0, func(_dt: float) -> void:
+		for i in 2:
+			if holder.ground_pos.distance_to(UsurperDirector.VEY_BEAT[i]) <= 0.8:
+				reached[i] = true)
+	t.check(reached[0] and reached[1], "Vey's replacement walks his beat, end to end")
+	ClarityKit.done(s)
+	s = _world(0, true)
+	d = _d(s)
+	Tier2Kit.walk(s, 1.0)
+	(s.crowd as Crowd)._field.kill(d.brask, &"doom")
+	Tier2Kit.walk(s, 8.0)
+	holder = d.holder_of(&"brask") as Person
+	t.check(d.replaced(&"brask") and holder.ground_pos.distance_to(d._yard.get_center()) <= 0.8 and Kit.labels(d).has("IN BRASK'S PLACE"),
+		"Brask's replacement drills the yard from its centre and carries IN BRASK'S PLACE")
+	var men_near := 0
+	for i in 60:  # the death frightened his men: they come back to the drill when their fright ends
+		men_near = 0
+		for m: Variant in d.men[&"brask"]:
+			if _alive(m) and (m as Person).ground_pos.distance_to(d._yard.get_center()) <= 2.25 + 0.3:
+				men_near += 1
+		if men_near >= 6:
+			break
+		Tier2Kit.walk(s, 0.5)
+	t.check(men_near >= 6, "his men come back to the drill round the yard's centre, where he stands (%d of 6)" % men_near)
+	ClarityKit.done(s)
+
+
+## The replacement's fall is judged by the full rules (alibi, same hand); there is one replacement per rival.
+static func _replacement_judged(t) -> void:
+	var s := _world(0, true)
+	var d := _d(s)
+	Tier2Kit.walk(s, 1.0)
+	(s.crowd as Crowd)._field.kill(d.brask, &"doom")
+	Tier2Kit.walk(s, 6.0)
+	var holder := d.holder_of(&"brask") as Person
+	Tier2Kit.cast(s, "doom", holder.ground_pos)
+	Tier2Kit.walk(s, 3.0)
+	t.check(not _alive(holder) and d.ledger.out(&"brask") and d.ledger.accused() and d.ledger.accused_why() == &"no_alibi",
+		"the replacement killed with no one seeing Oren: out, accused (no_alibi) -- the full rules")
+	t.check(d.holder_of(&"brask") == holder, "one replacement per rival: his own sworn man (now one of the men) does not take over again")
+	ClarityKit.done(s)
+	s = _world(0, true)
+	d = _d(s)
+	Tier2Kit.walk(s, 1.0)
+	d.ledger.fall(&"vey", &"death", &"death", true)
+	(s.crowd as Crowd)._field.kill(d.brask, &"doom")
+	Tier2Kit.walk(s, 6.0)
+	_gather_round_oren(s)
+	Tier2Kit.run(s, 0.3)
+	Tier2Kit.cast(s, "doom", d.holder_of(&"brask").ground_pos)
+	Tier2Kit.walk(s, 3.0)
+	t.check(d.ledger.out(&"brask") and d.ledger.accused_why() == &"same_hand", "the replacement taken by the kind that took Vey: the same hand")
+	ClarityKit.done(s)
+
+
+## A rival killed with his sworn men asleep, frightened, lured away or dead is out for good.
+static func _unseen_falls(t) -> void:
+	var ways := ["asleep", "frightened", "lured away", "dead"]
+	for way: String in ways:
+		var s := _world(0, true)
+		var d := _d(s)
+		Tier2Kit.walk(s, 1.0)
+		for v: Variant in d.sworn[&"vey"]:
+			var p := v as Person
+			match way:
+				"asleep":
+					p.sleep(30.0)
+				"frightened":
+					p.panic(p.ground_pos + Vector2(0.5, 0.0), 2.0, &"", true, false, true)
+				"lured away":
+					Kit.arrive(p, Vector2(-10.0, 9.0))
+					p.go_duty(Vector2(-10.0, 9.0))
+				"dead":
+					(s.crowd as Crowd)._field.kill(p, &"fall")
+		Tier2Kit.walk(s, 0.5)
+		(s.crowd as Crowd)._field.kill(d.vey, &"doom")
+		Tier2Kit.walk(s, 3.0)
+		t.check(d.ledger.out(&"vey") and not d.replaced(&"vey"), "Vey killed with his sworn men %s: out of command, no replacement" % way)
+		ClarityKit.done(s)
+
+
+## A disgrace seen by a sworn man is a replacement: Slumber on Brask before his men, his sworn men awake past its circle.
+static func _sworn_disgrace(t) -> void:
+	var s := _world(0, true)
+	var d := _d(s)
+	Tier2Kit.walk(s, 1.0)
+	var old := d.brask
+	_cast_at(s, "slumber", old)
+	Tier2Kit.walk(s, 3.0)
+	t.check(old.mind == Person.Mind.ASLEEP and d.replaced(&"brask") and not d.ledger.out(&"brask") and not d.ledger.accused(),
+		"Brask put to sleep before his men with his sworn men awake: replaced, not out")
+	ClarityKit.done(s)
+
+
+## Why-not: a cast that would fell a rival in a sworn man's sight says HIS SWORN MEN WOULD SEE IT; with them gone it does not.
+static func _why_sworn(t) -> void:
+	var s := _world(0, true)
+	var d := _d(s)
+	Tier2Kit.walk(s, 1.0)
+	t.check(d.why_not("doom", d.vey.ground_pos) == UsurperDirector.SWORN_WHY, "Doom on Vey before his sworn men: HIS SWORN MEN WOULD SEE IT")
+	t.check(d.why_not("slumber", d.brask.ground_pos) == UsurperDirector.SWORN_WHY, "Slumber on Brask before his sworn men: the same")
+	t.check(UiTheme.wrap(UsurperDirector.SWORN_WHY, Hud.HINT_W, UiTheme.TEXT_S).size() <= Hud.HINT_LINES
+		and UiTheme.wrap(UsurperDirector.SWORN_BANNER, Hud.HINT_W, UiTheme.TEXT_S).size() <= Hud.HINT_LINES, "the sworn words fit the hint plate")
+	_unsworn(s)
+	t.check(d.why_not("doom", d.vey.ground_pos) != UsurperDirector.SWORN_WHY, "...with them let go it says what the ledger says")
 	ClarityKit.done(s)

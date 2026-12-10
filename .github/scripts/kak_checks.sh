@@ -106,7 +106,6 @@ refs)
   {
     echo "kind=refs"; echo "shard=$k/$n"; echo "exit=$code"; echo "secs=$(( $(date +%s) - start ))"
     echo "line=${last:-NO RESULT}"
-    echo "pooled=$(grep -a '^wish_gate pooled=' "$log" | tail -1 | sed -n 's/^wish_gate pooled=\([0-9]*\/[0-9]*\).*/\1/p')"
     grep -a ' MISMATCH(' "$log" | sed 's/^/mismatch: /'
     grep -a '^[^ ].* FLIP(' "$log" | sed 's/^/flip: /'
     grep -a -E 'Parse Error|Compile Error' "$log" | sort -u | head -20 | sed 's/^/parseerr: /'
@@ -156,6 +155,7 @@ wishgate)
   {
     echo "kind=wishgate"; echo "family=$f"; echo "exit=$code"; echo "secs=$(( $(date +%s) - start ))"
     echo "line=${last:-NO RESULT}"
+    echo "pooled=$(grep -a '^wish_gate pooled=' "$log" | tail -1 | sed -n 's/^wish_gate pooled=\([0-9]*\/[0-9]*\).*/\1/p')"
     grep -a -E ' won=.* wish=' "$log" | grep -a -v 'won=true wish=granted' | sed 's/^/notgranted: /'
     grep -a -E 'Parse Error|Compile Error' "$log" | sort -u | head -20 | sed 's/^/parseerr: /'
   } > "$txt"

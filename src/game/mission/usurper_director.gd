@@ -358,6 +358,8 @@ func _begin() -> void:
 	ledger = UsurperLedger.new()
 	var taken: Array = []
 	oren = _appoint(beat[0], taken)
+	if oren != null:
+		oren.madness_proof = true  # the council resists Madness (Ruling V7.23)
 	vey = _appoint(VEY_BEAT[0], taken)
 	var c := _yard.get_center()
 	brask = _appoint(c, taken)
@@ -1143,6 +1145,7 @@ func _seat_councillor(at: Vector2, kind: StringName, taken: Array) -> Person:
 	var p := _seat_one(at, taken)
 	if p != null:
 		councillors.append(p)
+		p.madness_proof = true  # the council resists Madness (Ruling V7.23)
 		_ckind[p.get_instance_id()] = kind
 	return p
 

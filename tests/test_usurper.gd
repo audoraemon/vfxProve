@@ -52,6 +52,7 @@ static func run(t) -> void:
 	_early_fail_waits(t)
 	_oren_waits(t)
 	_not_seated(t)
+	_council_resists_madness(t)
 	Person.frame_no = -1
 
 
@@ -1346,4 +1347,32 @@ static func _not_seated(t) -> void:
 	t.check(d.ledger.accused() and not d.council_called() and not d.vote_passes(), "accused: no early call, the vote would fail")
 	Tier2Kit.run(s, UsurperDirector.VOTE_AT - d._night + 1.0)
 	t.check(not d.seated() and not r.won, "an accused Oren is not seated (%s)" % r.over_reason)
+	ClarityKit.done(s)
+
+
+## The council resists Madness (user decision 2026-12-10, Ruling V7.23): a Madness Bloom cast among Oren, a councillor and two bystanders takes
+## the bystanders and never Oren or the councillor -- not the cast, not its spread from the maddened beside them, not an afflict() of its own.
+static func _council_resists_madness(t) -> void:
+	var s := _world(0)
+	var d := _d(s)
+	var at := d._walkable(TownLayout.MARKET_SQUARE.get_center())
+	var c: Person = d.councillors[0]
+	var mine: Array = d._everyone() + d.councillors + [d.oren]
+	var by: Array[Person] = []
+	for p in (s.crowd as Crowd).citizens:
+		if by.size() < 2 and _alive(p) and not p.inside and not mine.has(p) and float(MadnessManager.RESISTANCE.get(MadnessManager.kind_of(p), 0.0)) == 0.0:
+			by.append(p)
+	Kit.arrive(by[0], at + Vector2(0.3, 0.0))
+	Kit.arrive(by[1], at + Vector2(-0.3, 0.0))
+	Kit.arrive(c, at + Vector2(0.0, 0.4))
+	Kit.arrive(d.oren, at + Vector2(0.0, -0.4))
+	Tier2Kit.cast(s, "madness", at)
+	Tier2Kit.run(s, 0.5)
+	var mad := func(p: Person) -> bool: return p.statuses.has(MadnessManager.STATUS)
+	t.check(mad.call(by[0]) and mad.call(by[1]), "a Bloom among the council takes the bystanders")
+	t.check(not mad.call(c) and not mad.call(d.oren), "...never the councillor or Oren in its circle")
+	Tier2Kit.run(s, 12.0)
+	t.check(not mad.call(c) and not mad.call(d.oren), "...nor its spread from the maddened beside them, 12 s on")
+	t.check(not (s.crowd as Crowd).madness.afflict(c, 0.5) and not (s.crowd as Crowd).madness.afflict(d.oren, 0.5)
+		and c.madness_proof and d.oren.madness_proof, "...and no madness can be laid on them at all (madness_proof)")
 	ClarityKit.done(s)

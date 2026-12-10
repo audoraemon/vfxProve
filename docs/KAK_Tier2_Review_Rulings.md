@@ -223,3 +223,7 @@ no loss unwarned -- cost if wrong: a why-not banner shown for a cast that only s
 - V7.22 (gate policy): Breath takes a sworn man at Targeting.AREA_MIN, aimed SIZED_STEP past him away from his rival; a sworn man farther
   than SWORN_GONE from his rival, or one the crowd says cannot witness, is not cast at -- why: Whisper and Breath were spent again and again
   on sworn men already sent off -- cost if wrong: none (they rejoin and are taken on their return).
+- V7.23: the council resists Madness -- user decision 2026-12-10 (Dominion 2/3: the Bloom turned councillors and soldiers killed them) -- cost:
+  Madness can't be aimed at a councillor in the Usurper. (How: Person.madness_proof, false by default, set by UsurperDirector on Oren and the six
+  councillors; MadnessManager.resists() answers true for it without a roll, so the Bloom's cast, its spread and afflict() all skip them. A madman
+  may still strike them. No other mission sets the flag.)

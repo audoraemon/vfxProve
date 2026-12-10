@@ -110,8 +110,11 @@ static func kind_of(p: Person) -> StringName:
 	return p.kind()
 
 
-## Whether `p` shrugs it off, by its kind's chance; rolled on `rng`.
+## Whether `p` shrugs it off, by its kind's chance; rolled on `rng`. A madness-proof person (Person.madness_proof, a director's flag) always
+## does, and no roll is taken for him.
 static func resists(p: Person, rng: RandomNumberGenerator) -> bool:
+	if p.madness_proof:
+		return true
 	var chance := float(RESISTANCE.get(kind_of(p), 0.0)) * RESISTANCE_MULTIPLIER
 	return chance > 0.0 and rng.randf() < chance
 

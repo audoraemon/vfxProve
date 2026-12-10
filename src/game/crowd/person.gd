@@ -422,6 +422,9 @@ var struck_at := -1.0
 ## Deathless (Corpse Guise, level 5; shared hook): asked as `deathless.call(self, kind)` before a death; true cancels it (the
 ## person is knocked down where they stand and nothing else happens). Empty: no one is spared. Never asked for &"pit" or &"gone".
 var deathless := Callable()
+## Madness-proof (t2review, user decision 2026-12-10; a mission director's flag): Madness never takes him -- not a Bloom's cast, not its
+## spread, not afflict() (MadnessManager.resists()) -- so no madness frenzy takes him over. A madman may still strike him. False: as before.
+var madness_proof := false
 ## How long a Deathless fall lies (the hook's owner sets it; the get-up follows).
 var deathless_lie := DOWN_SECONDS
 ## Discord (v0.06): seconds of confusion left, and whether it was fleeing when it struck.

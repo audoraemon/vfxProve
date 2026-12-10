@@ -16,6 +16,10 @@ const FILLED := ["ruin", "death", "veil", "passage", "decree", "dominion"]
 
 ## The memo keys the Tier 1 policy keeps a road under (dropped before each faithful's look: each walks his own).
 const ROAD_KEYS := ["b_road", "b_road_at", "b_road_from", "road", "road_at", "road_from"]
+## Decree: with the seal ready, the breath this close to ready is waited for, so the Side Gate's crowd is scattered before a patrol takes the seal.
+const WARDEN_HOLD := 4.0
+## Decree: the seal ready this close before the searchers' hour (on the strip) is kept for them -- they go straight for the faithful.
+const SEARCH_HOLD := 3.0
 
 
 # --- reading the night ---
@@ -112,7 +116,45 @@ static func _play(bc, ctx: Dictionary, type: String) -> String:
 		out = _hunt(bc, ctx, d, h, type)
 		if out != "":
 			return out
+	if type == "decree":
+		var gate := _decree_gate(bc, ctx, d)
+		if gate == "wait":
+			return ""
+		if gate != "":
+			return gate
 	return _each(bc, ctx, _in_play(d, false), type)
+
+
+## Decree on a night of many (Mission Cards ruling R11 fix round): a player opens the Side Gate first. While no way is clear, the investigator is
+## gone and a crowd stands about the warden (the Tier 1 policy's scatter case), the seal ready, the breath scatters that crowd on him as soon as it
+## is ready -- "wait" while it is within WARDEN_HOLD s -- so no patrol near a faithful's road spends the seal and the breath first and leaves the
+## gate shut. The Tier 1 policy (L1) is untouched: it seals the warden once the crowd has run. And the seal ready just before the searchers' hour
+## waits for them ("wait"), as a player reading the strip would.
+static func _decree_gate(bc, ctx: Dictionary, d: LambBoardDirector) -> String:
+	if not _ready(bc, ctx, "noleave"):
+		return ""
+	if d.searchers and d.hunt_at > 0.0 and d.clock() < d.hunt_at and d.hunt_at - d.clock() <= SEARCH_HOLD:
+		return "wait"
+	if not d.clear_ways().is_empty():
+		return ""
+	if MissionDirector._alive(d.investigator) and not d.is_leaving(d.investigator):
+		return ""
+	var wardens: Array[Person] = []
+	for v: Variant in (d.ways[L1.B_SIDE] as LambBoardDirector.Way).watchers:
+		if MissionDirector._alive(v) and d.looking(v):
+			wardens.append(v as Person)
+	if wardens.is_empty():
+		return ""
+	var at := wardens[0].ground_pos
+	if int(L1._pieces().amber_aim(ctx.crowd, at, wardens).doomed) <= L1.B_DOOMED_MOST or not _clear_of_all(d, at, BreathFx.RADIUS + L1.BOY_CLEAR):
+		return ""
+	if _ready(bc, ctx, "breath"):
+		if _cast(ctx, "breath", at):
+			ctx.memo["b_scatter"] = d.clock()
+			return "breathing is prohibited at the gate: the crowd about the warden runs off, the seal kept for him"
+		return ""
+	var left := (ctx.rules as Rules).cooldown_left(int(ctx.slots["breath"])) if (ctx.slots as Dictionary).has("breath") else INF
+	return "wait" if left <= WARDEN_HOLD else ""
 
 
 ## A held faithful's seizer worked by `type`'s way, the blow landing clear of every faithful (the held one trails his seizer; the others may walk

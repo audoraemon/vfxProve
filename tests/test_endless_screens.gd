@@ -198,8 +198,8 @@ static func _pause_endless(t) -> void:
 	pause.setup(false, Settings.new(), PATH, true, true)
 	var emitted: Array[String] = []
 	pause.action.connect(func(what: String) -> void: emitted.append(what))
-	t.check(_rows(pause._menu) == ["resume", "options", "abandon"], "Endless Night's pause rows (%s)" % [_rows(pause._menu)])
-	t.check(_labels(pause._menu) == ["Resume", "Options", "Abandon night"], "and their labels (%s)" % [_labels(pause._menu)])
+	t.check(_rows(pause._menu) == ["resume", "options", "info", "abandon"], "Endless Night's pause rows (%s)" % [_rows(pause._menu)])
+	t.check(_labels(pause._menu) == ["Resume", "Options", "Mission info", "Abandon night"], "and their labels (%s)" % [_labels(pause._menu)])
 	pause._on_gui_input(_click((pause._menu.rect_of("abandon") as Rect2).get_center()))
 	t.check(emitted.is_empty() and pause.confirming(), "Abandon emits nothing, it asks (%s)" % [emitted])
 	t.check(pause.confirm_line() == PauseMenu.CONFIRM_LOST
@@ -208,7 +208,7 @@ static func _pause_endless(t) -> void:
 	t.check(_rows(pause._menu) == ["abandon", "stay"] and _labels(pause._menu) == ["Abandon", "Stay"],
 		"with Abandon and Stay (%s)" % [_rows(pause._menu)])
 	pause._on_gui_input(_click((pause._menu.rect_of("stay") as Rect2).get_center()))
-	t.check(emitted.is_empty() and not pause.confirming() and _rows(pause._menu) == ["resume", "options", "abandon"],
+	t.check(emitted.is_empty() and not pause.confirming() and _rows(pause._menu) == ["resume", "options", "info", "abandon"],
 		"Stay goes back to the rows and emits nothing (%s %s)" % [emitted, _rows(pause._menu)])
 	pause._on_gui_input(_click((pause._menu.rect_of("abandon") as Rect2).get_center()))
 	pause._unhandled_input(_key(KEY_ESCAPE))
@@ -233,11 +233,11 @@ static func _pause_endless(t) -> void:
 
 	var plain := PauseMenu.new()
 	plain.setup()
-	t.check(_rows(plain._menu) == ["resume", "options", "restart", "change", "missions"], "the defaults keep the five rows (%s)" % [_rows(plain._menu)])
+	t.check(_rows(plain._menu) == ["resume", "options", "info", "restart", "change", "missions"], "the defaults keep the six rows (%s)" % [_rows(plain._menu)])
 	plain.free()
 	var camp := PauseMenu.new()
 	camp.setup(true)
-	t.check(_rows(camp._menu) == ["resume", "options", "restart", "change", "campaign"], "and a campaign's last is Campaign")
+	t.check(_rows(camp._menu) == ["resume", "options", "info", "restart", "change", "campaign"], "and a campaign's last is Campaign")
 	camp.free()
 
 

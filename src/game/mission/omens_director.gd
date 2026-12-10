@@ -760,3 +760,23 @@ func report() -> Dictionary:
 	for i in crowds.size():
 		kinds.append(String(ledger.kind_of(i)) if ledger != null else "")
 	return {"believe": kinds, "layout": layout}
+
+
+## Where an info card's picture looks (Mission Info Panel): "crowd:<i>" (crowd i's spot, gold), "priest:<i>" (the first priest of crowd i out of doors,
+## red, while that crowd does not yet believe). Only what the tags mark, under the tags' own conditions.
+func info_spot(key: String) -> Dictionary:
+	var i := int(key.get_slice(":", 1)) if key.contains(":") else -1
+	if i < 0 or i >= crowds.size() or i >= spots.size():
+		return super(key)
+	match key.get_slice(":", 0):
+		"crowd":
+			return {"at": spots[i], "people": [], "color": MARK_CROWD}
+		"priest":
+			if ledger != null and ledger.kind_of(i) != &"":
+				return {}
+			for v: Variant in priests[i]:
+				if _alive(v) and not (v as Person).inside:
+					var p := v as Person
+					return {"at": p.ground_pos, "people": [p], "color": MARK_PRIEST}
+			return {}
+	return super(key)

@@ -568,3 +568,38 @@ func teardown() -> void:
 	for w in stars:
 		if w.rules != null:
 			w.teardown()
+
+
+## Where an info card's picture looks (Mission Info Panel): "watchman" (the first live warning's carrier, gold), "keeper" (blue), "tower" (red),
+## "temple" (the Temple's mark). Only what the tags mark, under the tags' own conditions.
+func info_spot(key: String) -> Dictionary:
+	var live: Array[WarningDirector] = []
+	var herald := false
+	var broken := false
+	var keeper_carries := false
+	for w in stars:
+		if w.rules == null or w.warning_dead or w.phase == WarningDirector.Phase.OVER or not WarningDirector._alive(w.messenger):
+			continue
+		live.append(w)
+		herald = herald or w.herald_open()
+		broken = broken or w.bell_broken()
+		if w.crowd.bell != null and w.messenger == w.crowd.bell.keeper:
+			keeper_carries = true
+	var bell := crowd.bell
+	match key:
+		"watchman":
+			if not live.is_empty():
+				var p: Person = live[0].messenger
+				return {"at": p.ground_pos, "people": [p], "color": WarningDirector.MARK_MESSENGER}
+		"keeper":
+			if bell != null and not herald and not broken and not live.is_empty() and not keeper_carries and WarningDirector._alive(bell.keeper) and not bell.keeper.inside:
+				return {"at": bell.keeper.ground_pos, "people": [bell.keeper], "color": WarningDirector.MARK_KEEPER}
+		"tower":
+			if bell != null and not herald and not broken and not live.is_empty() and is_instance_valid(bell.tower) and not bell.tower.destroyed:
+				return {"at": bell.tower.center(), "people": [], "color": WarningDirector.MARK_WATCHED}
+		"temple":
+			if rules.lantern == null or not rules.lantern.herald_running():
+				return {"at": lantern_door(), "people": [], "color": LanternWatch.MARK_TEMPLE}
+		_:
+			return super(key)
+	return {}

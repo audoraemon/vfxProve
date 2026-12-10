@@ -87,10 +87,10 @@ func setup(campaign := false, settings: Settings = null, path := Settings.PATH, 
 	if memory:
 		_menu = Menu.column(["resume", "leave_memory"], ["Resume", "Leave"], 320.0, 148.0, 140.0)
 	elif endless:
-		_menu = Menu.column(["resume", "options", "abandon"], ["Resume", "Options", "Abandon night"], 320.0, 148.0, 140.0)
+		_menu = Menu.column(["resume", "options", "info", "abandon"], ["Resume", "Options", "Mission info", "Abandon night"], 320.0, 148.0, 140.0)
 	else:
-		_menu = Menu.column(["resume", "options", "restart", "change", "campaign" if campaign else "missions"],
-			["Resume", "Options", "Restart", "Change powers", "Campaign" if campaign else "Missions"],
+		_menu = Menu.column(["resume", "options", "info", "restart", "change", "campaign" if campaign else "missions"],
+			["Resume", "Options", "Mission info", "Restart", "Change powers", "Campaign" if campaign else "Missions"],
 			320.0, 148.0, 140.0)
 	_rows = _menu
 	return self
@@ -180,6 +180,15 @@ func _on_options_closed() -> void:
 		_panel.queue_free()
 	_panel = null
 	_ui.queue_redraw()
+
+
+## The Mission info panel stands over the night while the pause menu is away: nothing of the menu draws or answers (its Esc is the panel's)
+## until it is back. The night stays frozen throughout; that is the pause's.
+func set_away(away: bool) -> void:
+	process_mode = Node.PROCESS_MODE_DISABLED if away else Node.PROCESS_MODE_INHERIT
+	for child in get_children():
+		if child is CanvasLayer:
+			child.visible = not away
 
 
 func _unhandled_input(event: InputEvent) -> void:

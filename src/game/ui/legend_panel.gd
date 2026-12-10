@@ -7,6 +7,8 @@ extends Control
 
 ## Closed (page 0, or after Esc/H on page 2). The mission frees the panel and lets the night go on.
 signal closed
+## I was pressed: the mission info panel is wanted instead (the mission closes this and opens it).
+signal info_asked
 
 ## The design frame the panel is laid out in; it is centred in the UI area (design_offset()), the dimmer behind it fills the whole area.
 const VIEW := Vector2(640.0, 360.0)
@@ -167,6 +169,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.physical_keycode == KEY_H:
 		_handled()
 		open_next()
+	elif event.physical_keycode == KEY_I:
+		_handled()
+		info_asked.emit()
 	elif event.physical_keycode == KEY_ESCAPE:
 		# Handled here, so the same Esc cannot reach the pause menu it would open.
 		_handled()

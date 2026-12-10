@@ -1262,3 +1262,32 @@ func report() -> Dictionary:
 	out["investigator_alive"] = _alive(investigator)
 	out["state"] = State.keys()[state]
 	return out
+
+
+## Where an info card's picture looks (Mission Info Panel): "acolyte" (blue, or red when caught), "way:<i>" (a way out, green while CLEAR, else red),
+## "investigator" and "patrol" (red). Only what the tags mark; {} once he is out, taken or dead.
+func info_spot(key: String) -> Dictionary:
+	if escaped or taken or not _alive(charge) or ways.is_empty():
+		return {}
+	if key == "acolyte":
+		if held:
+			return {"at": charge.ground_pos, "people": [charge], "color": MARK_WATCHED}
+		if charge.inside and _hide_house != null:
+			return {"at": _door, "people": [], "color": MARK_CHARGE}
+		return {"at": charge.ground_pos, "people": [charge], "color": MARK_CHARGE}
+	if key.begins_with("way:"):
+		var i := int(key.get_slice(":", 1))
+		if i < 0 or i >= ways.size():
+			return {}
+		return {"at": ways[i].out, "people": [], "color": MARK_CLEAR if way_clear(i) else MARK_WATCHED}
+	if key == "investigator":
+		if _inv_after_him() and investigator != seizer and not investigator.inside:
+			return {"at": investigator.ground_pos, "people": [investigator], "color": MARK_WATCHED}
+		return {}
+	if key == "patrol":
+		for squad: Array in patrols:
+			for v: Variant in squad:
+				if _alive(v) and v != seizer and not (v as Person).inside:
+					return {"at": (v as Person).ground_pos, "people": [v], "color": MARK_WATCHED}
+		return {}
+	return super(key)

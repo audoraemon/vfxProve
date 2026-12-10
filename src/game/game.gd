@@ -111,7 +111,7 @@ const SHOW_GOD := "user://test_show_god_"
 ## The --show names of the soldier duties' photographs (soldier duties Task 9): a board night with one duty staged through the crowd's own calls.
 const DUTY_SHOWS := ["duty-guard", "duty-beat", "duty-corpse", "duty-cordon", "duty-sweep", "duty-gate", "duty-escort"]
 ## The new Tier 1 missions' photographs (v0.11 M2): each its board night as the tour lands, its tags and HUD in view.
-const TIER1_SHOWS := ["tax_collector", "spoiled_harvest", "lost_lamb", "first_prayers"]
+const TIER1_SHOWS := ["warning", "tax_collector", "spoiled_harvest", "lost_lamb", "first_prayers"]
 ## The new Tier 2 missions' photographs (v0.11 M3): each its board night as the tour lands, its tags and HUD in view.
 const TIER2_SHOWS := ["three_omens", "feud", "mask", "usurper", "trial"]
 ## The new Tier 3 missions' photographs (v0.11 M4): each its board night as the tour lands, its tags and HUD in view;
@@ -658,7 +658,7 @@ func _ready() -> void:
 			mission_id = MissionBook.WARNING
 			loadout = MissionBook.warning().default_loadout
 			go_to(Screen.MISSION)
-		"tax_collector", "spoiled_harvest", "lost_lamb", "first_prayers", "bell_ringers", "market_panic", "informer", "three_omens", "feud", "mask", "usurper", "trial", "crowns_bread", "prisoner", "heretic_hunt", "bishop", "armoury", "sermon", "relic_run", "lantern_eye", "exodus", "heart_of_faith":
+		"warning", "tax_collector", "spoiled_harvest", "lost_lamb", "first_prayers", "bell_ringers", "market_panic", "informer", "three_omens", "feud", "mask", "usurper", "trial", "crowns_bread", "prisoner", "heretic_hunt", "bishop", "armoury", "sermon", "relic_run", "lantern_eye", "exodus", "heart_of_faith":
 			# A new Tier 1-5 mission's board night (v0.11 M2-M6), for the photograph of its tags, its how-to-win line and its wishes.
 			mission_id = show
 			loadout = MissionBook.get_mission(show).default_loadout
@@ -844,6 +844,10 @@ func _ready() -> void:
 				_mission._alert.dev_threat = NightThreat.make(&"dev", "THE HERALD REACHES THE TEMPLE", "STOP HIM", 12.5)
 			if Battlefield.arg_value(args, "--hud-cast") != "":
 				_mission.rules().cast(int(Battlefield.arg_value(args, "--hud-cast")), Vector2.ZERO)
+			if "--info" in args:
+				_mission.open_info()  # the Mission Info Panel over the night (captures/info_<show>.png)
+				if Battlefield.arg_value(args, "--info-page") == "2" and is_instance_valid(_mission._info):
+					_mission._info.turn(1)  # cards 5-6
 			if Battlefield.arg_value(args, "--hud-legend") != "":
 				_mission.open_legend()
 				if Battlefield.arg_value(args, "--hud-legend") == "2":
@@ -874,7 +878,7 @@ func _ready() -> void:
 		if show.begins_with("hub") and _screen_node is GodChamber and Battlefield.arg_value(args, "--chamber-hover") != "":
 			(_screen_node as GodChamber).hold_hover(Battlefield.arg_value(args, "--chamber-hover"))
 			await get_tree().process_frame
-		await _capture("screen_%s.png" % (show if show != "" else "start"))
+		await _capture(("info_%s.png" if "--info" in args else "screen_%s.png") % (show if show != "" else "start"))
 		if show.begins_with("hub") and _screen_node is GodChamber and Battlefield.arg_value(args, "--chamber-strip") != "":
 			await _capture_chamber_strip(int(Battlefield.arg_value(args, "--chamber-strip")))
 		if show.begins_with("hub") and _screen_node is GodChamber and Battlefield.arg_value(args, "--chamber-transitions") != "":
@@ -1787,9 +1791,30 @@ func _on_faith_action(what: String) -> void:
 
 ## The pause menu over an Endless Night night (god P1, Ruling P9): Abandon forfeits a night whose clock has started, then goes to the hub.
 func _on_pause_action(what: String) -> void:
+	if what == "info":
+		_open_info_from_pause()
+		return
 	if what == "abandon":
 		_abandon_night()
 	on_action("pause:" + what)
+
+
+## The pause menu's "Mission info" row (Mission Info Panel): the panel opens over the paused night, the menu steps away, and Esc or I
+## closes the panel and brings the menu back, the night still frozen. A night that cannot show it yet (the intro) just answers no.
+func _open_info_from_pause() -> void:
+	if not is_instance_valid(_mission) or not is_instance_valid(_pause):
+		return
+	var panel := _mission.open_info(true)
+	if panel == null:
+		UiSound.play(&"ui_back")
+		return
+	_pause.set_away(true)
+	panel.closed.connect(_on_info_from_pause_closed, CONNECT_ONE_SHOT)
+
+
+func _on_info_from_pause_closed() -> void:
+	if is_instance_valid(_pause):
+		_pause.set_away(false)
 
 
 ## Leaves the night in progress (god P1, Ruling P9, P21): one whose clock has started is a lost night -- counted, nothing earned, no results
@@ -2799,6 +2824,7 @@ func _flow_test() -> void:
 	await _flow_results(step)
 	await _flow_tier1(step)
 	await _flow_tier2(step)
+	await _flow_info_pause(step)
 	await _flow_tier3(step)
 	await _flow_tier4(step)
 	await _flow_tier5(step)
@@ -2850,7 +2876,7 @@ func _flow_test() -> void:
 	step.call(is_instance_valid(_pause) and _mission.rules().time_left == paused_at,
 		"pause stops the clock (%.2f -> %.2f)" % [paused_at, _mission.rules().time_left])
 	# v0.11.2: Options is the pause menu's second row; its panel opens over the menu, lifts the duck, and Esc closes the panel only.
-	step.call(_pause._menu.items.size() == 5 and String(_pause._menu.items[1].action) == "options", "the pause menu's second row is Options")
+	step.call(_pause._menu.items.size() == 6 and String(_pause._menu.items[1].action) == "options", "the pause menu's second row is Options")
 	_pause._open_options()
 	step.call(_pause.options_open() and (not Music.is_ducked() or DisplayServer.get_name() == "headless"),
 		"Options opens over the pause menu and lifts the music's duck")
@@ -3057,6 +3083,7 @@ func _flow_ascend(step: Callable) -> void:
 	step.call(prays and _mission.in_intro() and _mission._hud.caption() == "" and _mission._hud.stack_rect() == Rect2(),
 		"the town prays last in the intro, alone: no caption, no stack")
 	await _past_intro()
+	await _flow_info(step)
 	var f := InputEventKey.new()
 	f.physical_keycode = KEY_F
 	f.pressed = true
@@ -3080,6 +3107,68 @@ func _flow_ascend(step: Callable) -> void:
 	var d: Dictionary = result.get("descend", {})
 	step.call(up and bool(d.get("ascended", false)) and bool(d.get("main", false)) and bool(result.get("won", false)),
 		"F ascends: the results, won")
+
+
+## Mission Info Panel (spec 4, 7): I opens the panel over the night now up, the clock does not move while it is open (30 frames), a card
+## shows, and Esc closes it to play (no pause menu) and the clock runs again. Real key events.
+func _flow_info(step: Callable) -> void:
+	var rules := _mission.rules()
+	Input.parse_input_event(_flow_key(KEY_I))
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var at := rules.time_left
+	var panel: InfoPanel = _mission._info
+	step.call(_mission.info_open() and panel != null and _mission.process_mode == Node.PROCESS_MODE_DISABLED,
+		"I opens the mission info panel and the night waits")
+	for i in 30:
+		await get_tree().process_frame
+	step.call(rules.time_left == at and panel != null and not panel.cards_shown().is_empty() and String(panel.data.get("name", "")) == rules.mission.name,
+		"the clock holds for 30 frames with the panel open, and it shows %d card(s) of %s" % [panel.cards_shown().size() if panel != null else 0, rules.mission.name])
+	Input.parse_input_event(_flow_key(KEY_ESCAPE))
+	await get_tree().process_frame
+	await get_tree().process_frame
+	step.call(not _mission.info_open() and _mission.process_mode == Node.PROCESS_MODE_INHERIT and not is_instance_valid(_pause),
+		"Esc closes the panel back to play, with no pause menu")
+	await get_tree().create_timer(0.5).timeout
+	step.call(rules.time_left < at, "and the clock runs on (%.2f -> %.2f)" % [at, rules.time_left])
+
+
+## Mission Info Panel through the pause menu's row, on a Tier 2 night (The Mask): the row opens the panel over the pause, the clock holds,
+## Esc brings the pause menu back with the night still frozen, Resume lets it go. Ends on the board.
+func _flow_info_pause(step: Callable) -> void:
+	(_screen_node as MissionBoard).choose(MissionBook.MASK)
+	var prep := _screen_node as PrepareScreen
+	if prep == null:
+		step.call(false, "The Mask's Prepare opens from the board")
+		return
+	prep.draft.preselect(MissionBook.get_mission(MissionBook.MASK).default_loadout)
+	_on_prepare_action("manifest", prep)
+	await _until(func() -> bool: return _mission_up(null), 10.0)
+	await _past_intro()
+	var rules := _mission.rules()
+	_open_pause()
+	step.call(is_instance_valid(_pause) and _pause.actions().has("info"), "the pause menu has a Mission info row")
+	var at := rules.time_left
+	_pause._on_gui_input(_flow_mouse(_pause._menu.rect_of("info").get_center()))
+	await get_tree().process_frame
+	await get_tree().process_frame
+	step.call(_mission.info_open() and _mission._info.from_pause and _mission.process_mode == Node.PROCESS_MODE_DISABLED,
+		"the row opens the panel over the pause menu")
+	for i in 30:
+		await get_tree().process_frame
+	step.call(rules.time_left == at and String(_mission._info.data.get("name", "")) == rules.mission.name,
+		"the clock holds for 30 frames, and the panel is up for %s (%d card(s) until its book entry lands)" % [rules.mission.name, _mission._info.cards_shown().size()])
+	Input.parse_input_event(_flow_key(KEY_ESCAPE))
+	await get_tree().process_frame
+	await get_tree().process_frame
+	step.call(not _mission.info_open() and is_instance_valid(_pause) and _mission.process_mode == Node.PROCESS_MODE_DISABLED and rules.time_left == at,
+		"Esc closes the panel and the pause menu is back, the night still frozen")
+	on_action("pause:resume")
+	await get_tree().create_timer(0.5).timeout
+	step.call(_mission.process_mode == Node.PROCESS_MODE_INHERIT and rules.time_left < at, "Resume lets the night go (%.2f -> %.2f)" % [at, rules.time_left])
+	_open_pause()
+	on_action("pause:missions")
+	await _until(func() -> bool: return screen == Screen.BOARD, 5.0)
 
 
 ## v0.11 M1 (spec §3.3-§3.4, §6; review focus 3), a test mode since god P1 (spec §3, rulings P11, P13, pre-flight G1).
@@ -3734,8 +3823,8 @@ func _flow_endless(step: Callable) -> void:
 	if is_instance_valid(_pause):
 		_pause._on_gui_input(_flow_mouse(_pause._menu.rect_of("abandon").get_center()))
 		ask = _pause.confirm_line()
-	step.call(god.in_night == second and rows == ["resume", "options", "abandon"] and ask == PauseMenu.lost_line(god.notice),
-		"Pause in a night: Resume, Options, Abandon night (no Restart, no Change powers); after the clock its confirm says the night is lost")
+	step.call(god.in_night == second and rows == ["resume", "options", "info", "abandon"] and ask == PauseMenu.lost_line(god.notice),
+		"Pause in a night: Resume, Options, Mission info, Abandon night (no Restart, no Change powers); after the clock its confirm says the night is lost")
 	if is_instance_valid(_pause):
 		_pause._on_gui_input(_flow_mouse(_pause._menu.rect_of("abandon").get_center()))
 	await _until(func() -> bool: return screen == Screen.HUB, 5.0)

@@ -248,6 +248,10 @@ var _tour: IntroTour
 var _ending := false
 ## The legend of marks (v0.11.1, spec §4) while it is open; null otherwise. The night waits while it is up.
 var _legend: LegendPanel
+## The Mission Info Panel (spec 4) while it is open; null otherwise. The night waits while it is up, as for the legend.
+var _info: InfoPanel
+## The panel was opened from the pause menu: the night is the pause's to let go of, not the panel's.
+var _info_from_pause := false
 ## Seconds until the battle's layers are next fed how far the city has fallen.
 var _music_in := 0.0
 
@@ -464,6 +468,7 @@ func start(powers: PackedStringArray, seed_value: int) -> void:
 	# night sky up until here (descend transition, never green). A mission started from _ready() (autostart) sets it in the same frame.
 	RenderingServer.set_default_clear_color(CLEAR)
 	_close_legend()
+	_close_info()
 	chain_aim = false
 	believer_view = false
 	if remembrance != "":
@@ -904,6 +909,7 @@ func next_act(powers: PackedStringArray, path := "") -> void:
 	if _night == null or _act == null or _act.is_last():
 		return
 	_close_legend()
+	_close_info()
 	chain_aim = false
 	var ids := _act.next
 	var id := path if path != "" and ids.has(path) else String(ids[0])
@@ -1421,13 +1427,26 @@ func _unhandled_input(event: InputEvent) -> void:
 		set_ui_hidden(not ui_hidden)
 		return
 	if ui_hidden:
-		# Watching the town: no click casts or lets go; a slot key, TAB or H brings the interface back and then does its own work.
+		# Watching the town: no click casts or lets go; a slot key, TAB, H or I brings the interface back and then does its own work.
 		if event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
 			return
 		if event is InputEventKey and event.pressed and not event.echo \
-				and (event.physical_keycode in SLOT_KEYS or event.physical_keycode in [KEY_TAB, KEY_H] or (chains(event) and _rite() != null) \
+				and (event.physical_keycode in SLOT_KEYS or event.physical_keycode in [KEY_TAB, KEY_H, KEY_I] or (chains(event) and _rite() != null) \
 				or wakes_bar(event)):
 			set_ui_hidden(false)
+	if toggles_info(event):
+		# I opens the mission's info panel, or closes it; it closes the legend first if that is up. Handled here, so the panel it opens
+		# cannot take the same press and close at once.
+		if in_intro():
+			return  # the intro tour shows the places already
+		var ivp := get_viewport()
+		if ivp != null:
+			ivp.set_input_as_handled()
+		if info_open():
+			_info.close()
+		else:
+			open_info()
+		return
 	if toggles_legend(event):
 		# H opens the legend (over the intro's tour too), or turns its page. Handled here, so the panel it opens cannot take the
 		# same press and turn to page 2 at once.
@@ -1439,8 +1458,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			open_legend()
 		return
-	if legend_open():
-		return  # R, F, the slots and every cast wait for the legend to close
+	if legend_open() or info_open():
+		return  # R, F, the slots and every cast wait for the legend or the info panel to close
 	if toggles_believers(event) and started() and not _ending:
 		var bvp := get_viewport()
 		if bvp != null:
@@ -1512,6 +1531,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			# The ASCEND plate (v0.11 M1, spec §6) and a waiting wish's tag (§5.2) answer a click before anything is cast.
 			if _hud.ascend_shown() and _hud.ascend_rect().has_point(event.position):
 				ascend()
+				return
+			if _hud.info_button_rect().has_point(event.position):
+				if info_open():  # (opening plays its own click, and only when it opens)
+					_info.close()
+				else:
+					open_info()
 				return
 			var wish := _hud.wish_at(event.position)
 			if wish >= 0 and _descent != null and _descent.engage(wish):
@@ -1620,12 +1645,15 @@ func legend_open() -> bool:
 func open_legend() -> void:
 	if not started() or _ending or legend_open():
 		return
+	if info_open():
+		_info.close()  # the legend and the info panel never stand together
 	_pressing = false
 	_aim.cancel()
 	_legend = LegendPanel.new().setup(_hud.legend_tags(), _rules.loadout)
 	_legend.name = "Legend"
 	_bf.hud_layer.add_child(_legend)
 	_legend.closed.connect(_on_legend_closed)
+	_legend.info_asked.connect(open_info)
 	_legend.open_next()
 	set_frozen(true)
 
@@ -1642,6 +1670,58 @@ func _close_legend() -> void:
 	if is_instance_valid(_legend):
 		_legend.close()
 	_legend = null
+
+
+## Whether `event` is I pressed: the mission info panel's key (H stays the legend's).
+static func toggles_info(event: InputEvent) -> bool:
+	return event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_I \
+		and not event.alt_pressed and not event.ctrl_pressed and not event.meta_pressed
+
+
+## Whether the mission info panel is up.
+func info_open() -> bool:
+	return is_instance_valid(_info) and _info.is_open()
+
+
+## Open the info panel and let the night wait (Mission Info Panel): frozen as the legend freezes it, a held press called off. `from_pause`:
+## the pause menu froze the night and takes it back on close. Nothing before the mission has started, during the intro or in the ending.
+## Returns the panel, null when it did not open.
+func open_info(from_pause := false) -> InfoPanel:
+	if not started() or _ending or in_intro():
+		return null
+	if info_open():
+		return _info
+	if legend_open():
+		_legend.close()  # the legend and the info panel never stand together
+	_pressing = false
+	_aim.cancel()
+	_info_from_pause = from_pause
+	_info = InfoPanel.new().setup(MissionInfo.panel_for(_rules), _rules, from_pause)
+	_info.name = "InfoPanel"
+	_info.hud = _hud
+	_info.world = _bf.get_viewport()
+	_info.look = _town.look if _town != null else -1
+	_bf.hud_layer.add_child(_info)
+	_info.closed.connect(_on_info_closed)
+	_info.legend_asked.connect(open_legend)
+	UiSound.play(&"ui_click")
+	set_frozen(true)
+	return _info
+
+
+func _on_info_closed() -> void:
+	if not _info_from_pause:
+		set_frozen(false)
+	if is_instance_valid(_info):
+		_info.queue_free()
+	_info = null
+
+
+## A new mission or act starts with the info panel shut (and the night let go).
+func _close_info() -> void:
+	if is_instance_valid(_info):
+		_info.close()
+	_info = null
 
 
 ## Focus a slot by its key or its card. The focused one's own again lets it go (Targeting.pick), and that is the

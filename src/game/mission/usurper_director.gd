@@ -925,3 +925,26 @@ func hint_phases() -> PackedStringArray:
 func report() -> Dictionary:
 	return {"out": [ledger.out(&"vey"), ledger.out(&"brask")] if ledger != null else [], "accused": ledger != null and ledger.accused(),
 		"layout": layout}
+
+
+## Where an info card's picture looks (Mission Info Panel): "oren" (gold), "vey" and "brask" (red, while in command and out of doors), "cells"
+## (while Oren is marched). Only what the tags mark, under the tags' own conditions.
+func info_spot(key: String) -> Dictionary:
+	if ledger == null:
+		return super(key)
+	match key:
+		"oren":
+			if _alive(oren):
+				return {"at": oren.ground_pos, "people": [oren], "color": MARK_OREN}
+			return {}
+		"vey", "brask":
+			var r: StringName = &"vey" if key == "vey" else &"brask"
+			var v: Variant = person_of(r)
+			if ledger.out(r) or not _alive(v) or (v as Person).inside:
+				return {}
+			return {"at": (v as Person).ground_pos, "people": [v], "color": MARK_RIVAL}
+		"cells":
+			if march_left() < INF:
+				return {"at": _cells_at, "people": [], "color": MARK_PLACE}
+			return {}
+	return super(key)

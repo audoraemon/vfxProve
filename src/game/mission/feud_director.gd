@@ -898,3 +898,42 @@ func report() -> Dictionary:
 	for i in patrols.size():
 		g.append(ledger.grudge(i) if ledger != null else 0.0)
 	return {"brawls": stars_stopped(), "grudge": g, "layout": layout}
+
+
+## Where an info card's picture looks (Mission Info Panel): "patrol:<i>" (patrol i's men out of doors, watchmen then wardens, in the colour of the first
+## one's tag), "captain:<k>" (a Truce Captain out of doors), "hall". Only what the tags mark, under the tags' own conditions.
+func info_spot(key: String) -> Dictionary:
+	if ledger == null:
+		return super(key)
+	var part := key.get_slice(":", 0)
+	var i := int(key.get_slice(":", 1)) if key.contains(":") else -1
+	match part:
+		"patrol":
+			if i < 0 or i >= patrols.size():
+				return {}
+			var people: Array = []
+			var at := Vector2.INF
+			var colour := MARK_WATCH
+			for side in [WATCH, WARDENS]:
+				var list: Array = patrols[i].watch if side == WATCH else patrols[i].wardens
+				for v: Variant in list:
+					if not _alive(v) or (v as Person).inside:
+						continue
+					var m := v as Person
+					people.append(m)
+					if at == Vector2.INF:
+						at = m.ground_pos
+						colour = MARK_WARD if (side == WARDENS or blamed_plate(m) != "") else MARK_WATCH
+			if people.is_empty():
+				return {}
+			return {"at": at, "people": people, "color": colour}
+		"captain":
+			if i < 0 or i >= captains.size():
+				return {}
+			var c := captains[i]
+			if c != null and _alive(c) and not c.inside:
+				return {"at": c.ground_pos, "people": [c], "color": MARK_CAPTAIN}
+			return {}
+	if key == "hall" and hall != null and is_instance_valid(hall):
+		return {"at": hall.center(), "people": [], "color": MARK_HALL}
+	return super(key)

@@ -1431,3 +1431,38 @@ func report() -> Dictionary:
 			kinds[c] = ledger.kinds(c)
 	return {"layout": layout, "durable": _durable_count(), "won": ledger.won() if ledger != null else false, "kinds": kinds, "running": _running,
 		"run": _run, "in_square": in_square() if _gathered else 0}
+
+
+## Where an info card's picture looks (Mission Info Panel): "accuser", "magistrate" (the one who stands for the slot now, red; the Hall while the
+## Magistrate is in it), "hesta" (her cell, then her), "platform", "crowd" (once it has gathered). Only what the tags mark, under their conditions.
+func info_spot(key: String) -> Dictionary:
+	if ledger == null:
+		return super(key)
+	match key:
+		"accuser", "magistrate":
+			var role: StringName = &"accuser" if key == "accuser" else &"magistrate"
+			for slot in _slots:
+				if slot.role != role:
+					continue
+				var p: Variant = slot.holder
+				if _alive(p) and not (p as Person).inside:
+					return {"at": (p as Person).ground_pos, "people": [p], "color": MARK_PEOPLE}
+			if role == &"magistrate" and hall != null and not _magistrate_out and is_instance_valid(hall) and _alive(magistrate) and (magistrate as Person).inside:
+				return {"at": hall.center(), "people": [], "color": MARK_PEOPLE}
+			return {}
+		"hesta":
+			if _hesta_set and not _hesta_dead and not _hesta_out:
+				if _march_started and _alive(hesta) and not hesta.inside:
+					return {"at": hesta.ground_pos, "people": [hesta], "color": MARK_HESTA}
+				if not _march_started:
+					return {"at": cell_door, "people": [], "color": MARK_HESTA}
+			return {}
+		"platform":
+			if is_instance_valid(platform) and _standing_now():
+				return {"at": platform.center(), "people": [], "color": MARK_PLACE}
+			return {}
+		"crowd":
+			if _gathered and not ledger.durable(TrialLedger.Cat.CROWD):
+				return {"at": platform_at + Vector2(0.0, -2.3), "people": [], "color": MARK_CROWD}
+			return {}
+	return super(key)

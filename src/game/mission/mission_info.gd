@@ -1,0 +1,179 @@
+class_name MissionInfo
+extends RefCounted
+## The mission info book (Mission Info Panel, spec 2/4): per mission, a short purpose and 3-6 picture cards (title, text, spot), written
+## in verbs only (no power names or keys; test_mission_info enforces it). Data and logic only; the panel draws it. A mission with no entry
+## falls back to its brief and its intro tour's stops (panel_for), so the panel never opens empty.
+
+## Book limits (Global Constraints).
+const MIN_CARDS := 3
+const MAX_CARDS := 6
+const TITLE_MAX := 24
+const TEXT_MAX := 120
+const PURPOSE_MAX := 200
+
+## The ids the book is meant to cover (Tasks 3-4 fill them).
+const IDS := ["warning", "tax_collector", "spoiled_harvest", "lost_lamb", "first_prayers", "three_omens", "feud", "mask", "usurper", "trial"]
+
+## The entries, by mission id: {"purpose": String, "cards": [{"title", "text", "spot"}]}. A spot is a key the mission's director answers live
+## (MissionDirector.info_spot); "" is a card with no picture. Tier 1 (Task 3) and Tier 2 (Task 4) are here.
+const BOOK := {
+	"warning": {
+		"purpose": "A star falls, and three watchmen mean to wake the bell. If a warning reaches the Temple, the night is lost. Stop each one before it gets there.",
+		"cards": [
+			{"title": "The watchmen", "text": "Each waits at a gate post, then runs for the bellkeeper at his own time. Stop him first.", "spot": "watchman"},
+			{"title": "The bellkeeper", "text": "A warning that reaches him rings the bell, and then he runs for the Temple himself.", "spot": "keeper"},
+			{"title": "The bell tower", "text": "Break the bell and the runners walk instead. That only buys time; it never wins the night.", "spot": "tower"},
+			{"title": "The Temple", "text": "A warning that reaches its door loses the night. Stop the runner before it.", "spot": "temple"},
+			{"title": "The clock", "text": "The watchmen set off about twenty seconds apart, the first 0:20 into the night. Dawn with a warning alive loses.", "spot": ""},
+		],
+	},
+	"tax_collector": {
+		"purpose": "The crown sends three collectors to the debtors' doors for its tribute. Coin that reaches the Treasury is the crown's. Keep it short of its quota before dawn.",
+		"cards": [
+			{"title": "The tax collector", "text": "He knocks at three doors, takes each house's coin, then carries the satchel to the Treasury.", "spot": "collector:0"},
+			{"title": "The deputies", "text": "Two more walk their own rounds. When a collector falls, his doors pass to the nearest one still walking.", "spot": "collector:1"},
+			{"title": "A debtor's door", "text": "He stands there eight seconds. Confuse him then, or ruin the house, and its coin is lost.", "spot": "debtor"},
+			{"title": "The Treasury", "text": "Coin that gets in is secured for good. Stop the satchel on the road, before this gate.", "spot": "treasury"},
+			{"title": "The quota", "text": "The crown needs about fifty of the hundred coin. Each tag shows a satchel or a house's coin.", "spot": ""},
+		],
+	},
+	"spoiled_harvest": {
+		"purpose": "Carts empty the crown's granaries toward the Citadel, and the crown needs sixty of the hundred. Spoil the grain, or stop the carts, before enough arrives.",
+		"cards": [
+			{"title": "The granaries", "text": "Burn it, rot it or bring it down and its store is lost. Its watchmen beat out fires, never rot.", "spot": "granary:0"},
+			{"title": "The staged load", "text": "The next load waits in sacks at the door. Lift or crush it and only that load is lost.", "spot": "sacks:1"},
+			{"title": "The carters", "text": "A carter loads ten seconds, then hauls to the Citadel. Stop him and that load is lost.", "spot": "carter:2"},
+			{"title": "The watchmen", "text": "They stand at each granary and beat out its fire. Draw them off or take them away first.", "spot": "watchman:1"},
+			{"title": "The reserve", "text": "Each load that reaches the Citadel counts for the crown. Dawn ends the night too.", "spot": ""},
+		],
+	},
+	"lost_lamb": {
+		"purpose": "A runaway acolyte hides in the town, afraid of the Temple, and the Temple's men want him back. Lead him out through a gate before dawn.",
+		"cards": [
+			{"title": "The acolyte", "text": "He waits in hiding, then sets out for a gate that is clear. He halts rather than walk into a watcher's sight.", "spot": "acolyte"},
+			{"title": "The Side Gate", "text": "One warden watches it, and a patrol crosses it. Clear it of watchers and he walks out.", "spot": "way:0"},
+			{"title": "The West Gate", "text": "Two posts and two patrols watch it. He leaves only by a clear way: clear it, or lead him out through it.", "spot": "way:1"},
+			{"title": "The investigator", "text": "He leaves the Temple at once, searches doorways, then walks after the acolyte. Stop or delay him.", "spot": "investigator"},
+			{"title": "The patrols", "text": "A patrolman who sees the acolyte seizes him and marches him back to the Temple.", "spot": "patrol"},
+			{"title": "The clock", "text": "If he is taken, dies, or dawn comes first, the night is lost.", "spot": ""},
+		],
+	},
+	"first_prayers": {
+		"purpose": "The poor have no shrine of their own, and they fear the Temple. Three of them must pray at the old well, unwatched, and come up believing.",
+		"cards": [
+			{"title": "The old well", "text": "Each prayer takes twenty seconds below ground. Nobody may be seen going in.", "spot": "shrine"},
+			{"title": "The door", "text": "Green while no guard watches it, red while one does. The poor go down only while it is clear.", "spot": "door"},
+			{"title": "The guards", "text": "Two Faithful watch the door. A wonder near one turns him away; a fire keeps him turned.", "spot": "guard"},
+			{"title": "Those who want a sign", "text": "A doubter walks to the well once a wonder lands near him, if it does not touch him.", "spot": "doubter"},
+			{"title": "The afraid", "text": "A frightened man will not pray while his brother watches him. Stop that watch.", "spot": "afraid"},
+			{"title": "The brothers", "text": "Each keeps one afraid man back. At 1:00 and 1:30 into the night a brother leads him to the Temple.", "spot": "brother"},
+		],
+	},
+	"three_omens": {
+		"purpose": "Three crowds gather by day, each with a priest of Halcyon ready to explain anything strange away. Show each crowd a different sign before the sermon ends.",
+		"cards": [
+			{"title": "The crowds", "text": "Twelve people stand talking at each of three places. A crowd sees a sign when four of them witness it.", "spot": "crowd:0"},
+			{"title": "The priests", "text": "A priest explains a sign away in five seconds. Stop him, or pull his crowd off, and the sign counts.", "spot": "priest:0"},
+			{"title": "Weather", "text": "Sky, earth and fire look like weather. One counts only with a second sign of another kind within 30 seconds.", "spot": "crowd:1"},
+			{"title": "Three kinds", "text": "A believing crowd stays so. Its kind must differ from the others: a repeat counts for nothing.", "spot": "crowd:2"},
+			{"title": "The Temple answers", "text": "A lost priest is replaced once, in about 35 seconds. When the bell tolls, a second priest comes to each doubting crowd.", "spot": ""},
+			{"title": "The sermon", "text": "At 4:00 into the night the sermon ends and unbelieving crowds go home. A crowd cut below four gathers again.", "spot": ""},
+		],
+	},
+	"feud": {
+		"purpose": "The Town Watch and the Temple wardens keep an uneasy truce, walking the streets in mixed patrols. Bring two districts to blows before the captains sign the Concord.",
+		"cards": [
+			{"title": "The patrols", "text": "Three patrols walk their streets, two watchmen and two wardens in a file. Each patrol's district holds a grudge.", "spot": "patrol:0"},
+			{"title": "The grudge", "text": "A blamed harm, an open attack or a shaming each adds 50. At 100 the district brawls, and that counts for good.", "spot": "patrol:1"},
+			{"title": "Blame", "text": "A man harmed in his partner's sight, with the other side nearest, is blamed on them. Without that it adds nothing.", "spot": "patrol:2"},
+			{"title": "Two kinds", "text": "A district's two acts must differ in kind. If the town knows a god is here, both sides unite and every grudge halves.", "spot": ""},
+			{"title": "The captains", "text": "A Truce Captain of each side waits at the Hall. At grudge 50 they walk there and calm it to 0 in eight seconds.", "spot": "captain:0"},
+			{"title": "The Concord", "text": "4:30 into the night the captains sign it at the Hall; no grudge can rise. Keep them from the Hall to hold it off.", "spot": "hall"},
+		],
+	},
+	"mask": {
+		"purpose": "Two Eyes of the Inquisition hide among twelve suspects; 3:00 into the night all walk for the Temple. Learn who they are by how they act, and stop them.",
+		"cards": [
+			{"title": "The suspects", "text": "Twelve suspects stand in four groups of three, all marked ?. Two of the groups each hide an Eye.", "spot": "group:0"},
+			{"title": "A fright", "text": "A loud sign the whole group sees: most run home, but an Eye and one timid innocent run for the Temple.", "spot": "group:1"},
+			{"title": "A wonder", "text": "A body, a fire, a light or fallen goods: most stare, but an Eye and one aloof innocent look once and walk on.", "spot": "group:2"},
+			{"title": "Other tests", "text": "A stranger lifted away is a wonder, and a group walled in is a fright. A stranger's body warns no one.", "spot": "group:3"},
+			{"title": "Every one must see", "text": "A test counts only when every one of the group who is outside saw it. An Eye shows after a fright and a wonder.", "spot": ""},
+			{"title": "A shown Eye", "text": "A suspect shrugs off harm until he is shown. Stop an Eye in sight of the other group and that Eye runs, escorted.", "spot": "eye"},
+		],
+	},
+	"usurper": {
+		"purpose": "Captain Vey commands the watch, Sergeant Brask is next, and Lieutenant Oren, third in line, prays to you in secret. Take both rivals out of command and keep Oren free.",
+		"cards": [
+			{"title": "Lieutenant Oren", "text": "He walks the north wall alone and must not die. Accused, he is marched to the cells in about 45 seconds.", "spot": "oren"},
+			{"title": "Captain Vey", "text": "He commands the watch, walking the north street with three men. If Brask falls first, he keeps to the Watch House.", "spot": "vey"},
+			{"title": "Sergeant Brask", "text": "He drills six men in the barracks yard. If Vey falls first, he takes command and the yard's patrols double.", "spot": "brask"},
+			{"title": "Out of command", "text": "Dead or gone, shamed before three of his men, or sick at home. A first fall by sky, earth or fire passes as an accident.", "spot": ""},
+			{"title": "The accusation", "text": "A death names Oren unless four people saw him elsewhere. Wardens march him off; take them to free him.", "spot": "cells"},
+			{"title": "The same hand", "text": "Two rivals taken by one kind of act name Oren, alibi or not. Only a third kind, one that took neither, frees him.", "spot": ""},
+		],
+	},
+	"trial": {
+		"purpose": "Hesta, a believer, is tried in the square 3:30 into the night. Break two of four conditions for good, each by a different kind of act: people, platform, crowd or Hesta.",
+		"cards": [
+			{"title": "The Accuser", "text": "Brother Cael walks from the Temple with two wardens and preaches from 1:30 into the night. Lost, a deputy replaces him.", "spot": "accuser"},
+			{"title": "The Magistrate", "text": "He works in the Hall and walks to the square 2:45 into the night. A second comes from the Citadel if he falls.", "spot": "magistrate"},
+			{"title": "The platform", "text": "Carpenters build it by 2:30 into the night, once more if it falls. With none at work it is never finished.", "spot": "platform"},
+			{"title": "The crowd", "text": "From 2:00 into the night people gather, and the trial needs fifteen. A scattered crowd gathers once more.", "spot": "crowd"},
+			{"title": "Hesta", "text": "She waits in the Watch House cell and is marched to the square 3:00 into the night. Free her through a gate, alive.", "spot": "hesta"},
+			{"title": "The trial runs", "text": "Accuser and Magistrate count as one break. Freeing Hesta counts too. At 3:30 into the night the trial runs 20 seconds.", "spot": ""},
+		],
+	},
+}
+
+## Test hook: entries a test injects (they win over BOOK); clear with `extra.clear()`.
+static var extra := {}
+
+
+## The book's entry for a mission, {} when it has none.
+static func entry(id: String) -> Dictionary:
+	if extra.has(id):
+		return extra[id]
+	if BOOK.has(id):
+		return BOOK[id]
+	return {}
+
+
+## Every id that has an entry (the book's, then injected ones).
+static func ids() -> PackedStringArray:
+	var out := PackedStringArray()
+	for k in BOOK:
+		out.append(String(k))
+	for k in extra:
+		if not out.has(String(k)):
+			out.append(String(k))
+	return out
+
+
+## What the panel shows for this night: {"name", "purpose", "goal", "lose", "cards", "fallback"}. The book's entry; else the brief and
+## the intro tour's stops (spot "@x,y", no title); else the header alone.
+static func panel_for(rules: Rules) -> Dictionary:
+	var out := {"name": "", "purpose": "", "goal": "", "lose": "", "cards": [], "fallback": false}
+	if rules == null or rules.mission == null:
+		return out
+	var def: MissionDef = rules.mission
+	out["name"] = def.name
+	out["goal"] = def.goal
+	out["lose"] = def.lose
+	var e := entry(def.id)
+	if not e.is_empty():
+		out["purpose"] = String(e.get("purpose", ""))
+		var cards: Array = []
+		for c: Dictionary in e.get("cards", []):
+			cards.append({"title": String(c.get("title", "")), "text": String(c.get("text", "")), "spot": String(c.get("spot", ""))})
+		out["cards"] = cards
+		return out
+	out["fallback"] = true
+	out["purpose"] = " ".join(def.brief)
+	var cards: Array = []
+	if rules.director != null:
+		for stop: Array in rules.director.tour():
+			var at: Vector2 = stop[0]
+			cards.append({"title": "", "text": String(stop[1]), "spot": "@%s,%s" % [at.x, at.y]})
+	out["cards"] = cards
+	return out

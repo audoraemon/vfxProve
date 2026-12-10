@@ -55,6 +55,8 @@ const OBJECTIVE_PANEL := Rect2(2.0, 2.0, 236.0, 60.0)
 const LEGEND := [["Pop", 0], ["Infra", 1], ["Lead", 2], ["Mil", 3], ["Res", 4]]
 ## The dark plate under a slot's hotkey.
 const PLATE_H := 12.0
+## The mission info panel's button (I opens it too).
+const INFO_KEY := "?"
 ## The Banishing Rite's bar under the clock (v0.05).
 const RITE_BAR := Vector2(120.0, 4.0)
 const RITE_TOP := 30.0
@@ -239,6 +241,9 @@ var _frame_hint: Variant = null
 var _frame_lines: Variant = null
 ## The task line (MissionSteps) taken once per advance() as well.
 var _frame_task: Variant = null
+## The last why-not banner pushed (Mission Info Panel), "" once the task step changes.
+var last_why_not := ""
+var _why_step := ""
 ## The wish rows taken once per advance() as well (v0.11.1 fix round): the signature and the keepout read them several times a frame.
 var _frame_wishes: Variant = null
 ## The cue's plate width by its text (two texts): measured once.
@@ -338,6 +343,12 @@ func advance(delta: float) -> void:
 		_frame_wishes = _build_wish_rows()
 		_frame_hint = hint_text()
 		_frame_task = task_text()
+		# The why-not lives while the step does: the step is its label and place, not the line, whose counter ticks (final review I1).
+		var cur := MissionSteps.current(_rules)
+		var step_id := "%s|%s" % [cur.get("t", ""), cur.get("index", -1)]
+		if step_id != _why_step:
+			_why_step = step_id
+			last_why_not = ""
 		_step_hint_flash(delta)
 		_frame_lines = hint_lines(String(_frame_hint)) if hint_shown() else PackedStringArray()
 	_advance(delta)
@@ -679,6 +690,17 @@ func cue_rect() -> Rect2:
 	if not plate.has_area():
 		return Rect2()
 	return Rect2(plate.end.x - 3.0 - box.x, 14.0 - (PLATE_H - 3.0), box.x, box.y)
+
+
+## The "?" button (Mission Info Panel): a small plate right of the TAB cue, Rect2() while the play plates are not up. A click opens the panel.
+func info_button_rect() -> Rect2:
+	if _rules == null or _rules.mission == null or intro or rite_plate_up():
+		return Rect2()
+	var cue := cue_rect()
+	if not cue.has_area():
+		return Rect2()
+	var box := plate_size(INFO_KEY)
+	return Rect2(cue.end.x + 4.0, cue.position.y, box.x + 4.0, box.y)
 
 
 ## The wishes' plate as drawn (v0.11 M6, factored out of _draw_wishes()): Rect2() with no rows.
@@ -1545,6 +1567,7 @@ func _on_cast_why(_slot: int, key: String, at: Vector2) -> void:
 		return
 	var text := _rules.director.why_not(key, at)
 	if _why.allow(text, _why_clock):
+		last_why_not = text
 		push_banner(text, true)
 
 
@@ -1846,6 +1869,14 @@ func _draw_cue() -> void:
 		_plate(cue.position, cue_text(), UiTheme.COL_DIM)
 
 
+## The "?" button: the mission info panel's door, the same plate as the cue, in the gold of a key that does something.
+func _draw_info_button() -> void:
+	var r := info_button_rect()
+	if r.has_area():
+		_canvas.draw_rect(r, Color(0, 0, 0, 0.62))
+		UiTheme.text(_canvas, r.position + Vector2(3.0, PLATE_H - 3.0), INFO_KEY, UiTheme.TEXT_S, UiTheme.COL_GOLD)
+
+
 ## The how-to-win line (v0.10 M6) on its own dark plate under the objectives, in HINT_COL.
 func _draw_hint() -> void:
 	var lines := _lines_now()
@@ -1923,6 +1954,7 @@ func _draw_play_plates(w: float) -> void:
 	else:
 		_draw_rows()
 	_draw_cue()
+	_draw_info_button()
 	_draw_hint()
 	_draw_task()
 	_draw_wishes()

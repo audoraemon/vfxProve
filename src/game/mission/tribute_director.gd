@@ -767,3 +767,23 @@ func tour() -> Array:
 	if safe_at != Vector2.INF:
 		out.append([safe_at, "The Treasury. A collector whose round is done secures his satchel here."])
 	return out
+
+
+## Where an info card's picture looks (Mission Info Panel): "collector:<i>" (collector i, gold, while he walks his round), "debtor" (the first house
+## still holding coin, orange), "treasury" (red). Only what the tags mark; {} when the night is decided or the thing is gone.
+func info_spot(key: String) -> Dictionary:
+	if _decided():
+		return {}
+	if key.begins_with("collector:"):
+		var i := int(key.get_slice(":", 1))
+		if i < 0 or i >= quarries.size() or not on_round(quarries[i]):
+			return {}
+		var p: Person = quarries[i].target
+		return {"at": p.ground_pos, "people": [p], "color": MARK_TARGET}
+	if key == "debtor":
+		for s in houses():
+			return {"at": s.center(), "people": [], "color": MARK_PLACE}
+		return {}
+	if key == "treasury" and safe_at != Vector2.INF:
+		return {"at": safe_at, "people": [], "color": MARK_WATCHED}
+	return super(key)

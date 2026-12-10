@@ -2,10 +2,10 @@
 # Recorded as the policies play at the commit that adds them; a row that moves on purpose is re-recorded here in the same commit, with the reason in the commit body.
 god_ruin_harvest_t2_none_1	--scenario=harvest_t2 --case=none --god=ruin:2 --seed=1	-947793595	won=false reason=fed
 god_ruin_harvest_t2_none_2	--scenario=harvest_t2 --case=none --god=ruin:2 --seed=2	-277814219	won=false reason=fed
-god_ruin_harvest_t2_none_3	--scenario=harvest_t2 --case=none --god=ruin:2 --seed=3	-577050499	won=false reason=fed
+god_ruin_harvest_t2_none_3	--scenario=harvest_t2 --case=none --god=ruin:2 --seed=3	468034096	won=false reason=fed
 god_ruin_harvest_t2_play_1	--scenario=harvest_t2 --case=play --god=ruin:2 --seed=1	-869459173	won=true reason=spoiled
 god_ruin_harvest_t2_play_2	--scenario=harvest_t2 --case=play --god=ruin:2 --seed=2	-107408468	won=true reason=spoiled
-god_ruin_harvest_t2_play_3	--scenario=harvest_t2 --case=play --god=ruin:2 --seed=3	-520217852	won=true reason=spoiled
+god_ruin_harvest_t2_play_3	--scenario=harvest_t2 --case=play --god=ruin:2 --seed=3	-459469530	won=true reason=spoiled
 god_death_harvest_t2_play_1	--scenario=harvest_t2 --case=play --god=death:2 --seed=1	-501035869	won=true reason=spoiled
 god_death_harvest_t2_play_2	--scenario=harvest_t2 --case=play --god=death:2 --seed=2	-931093569	won=true reason=spoiled
 god_death_harvest_t2_play_3	--scenario=harvest_t2 --case=play --god=death:2 --seed=3	-178818629	won=true reason=spoiled

@@ -65,6 +65,7 @@ func setup(crowd: Crowd, env: EnvironmentField, seed_value: int) -> FireManager:
 	_rng.seed = seed_value
 	_patch_rng.seed = seed_value + 1
 	env.structure_hit.connect(_on_hit)
+	env.structure_removed.connect(_forget)
 	return self
 
 
@@ -102,6 +103,7 @@ func ignite(s: Structure, level: float) -> void:
 
 ## One frame: fires grow, burn, spread and renew; responders are recruited and walk their rounds.
 func step(delta: float) -> void:
+	_drop_freed()
 	_step_in -= delta
 	if _step_in <= 0.0:
 		_step_in = 1.0 / HZ
@@ -139,9 +141,13 @@ func _burn(dt: float) -> void:
 	var spread := trait_scale("spread")
 	var grow := trait_scale("grow")
 	var reach := SPREAD_REACH * trait_scale("reach")
-	for s: Structure in fires.keys():
+	for k in fires.keys():
+		if not is_instance_valid(k):
+			_forget(k)
+			continue
+		var s: Structure = k
 		var f: Dictionary = fires[s]
-		if not is_instance_valid(s) or s.destroyed:
+		if s.destroyed:
 			_put_out(s, false)
 			continue
 		var windy := _windy(s.center())
@@ -303,6 +309,31 @@ func _put_out(s: Structure, doused: bool) -> void:
 			_crowd.cordon.request(s, s.center())
 
 
+## The fire on `s` is gone with its building, taken off the map while it burned (EnvironmentField.remove(): Skylift lifting a
+## burning stall whole), or already freed (`s` a freed key, found by _drop_freed()). Neither doused nor burned down: no count,
+## no word to the traits. Its crew stands down and a guard's fire job on it is let go, so nothing holds the freed building.
+func _forget(s: Variant) -> void:
+	if not fires.has(s):
+		return
+	var jobs := _crowd.guard_jobs
+	var alive := is_instance_valid(s)
+	for p in fires[s].responders:
+		if not is_instance_valid(p):
+			continue
+		if p.mind == Person.Mind.ASSIST and p.assist_patch == null and (p.assist_fire == s or not is_instance_valid(p.assist_fire)):
+			p.stand_down()
+		if alive and jobs.job_of(p) == s:
+			jobs.release(p)  # (a freed one's record GuardJobs drops itself)
+	fires.erase(s)
+
+
+## Forget every fire whose building was freed without a word (EnvironmentField.remove(s, false)): no freed key outlives a step.
+func _drop_freed() -> void:
+	for k in fires.keys():
+		if not is_instance_valid(k):
+			_forget(k)
+
+
 ## A bucket of water on `s`.
 func douse(s: Structure) -> void:
 	if not fires.has(s):
@@ -326,8 +357,11 @@ func water_points() -> Array[Structure]:
 func nearest_fightable(from: Vector2, reach: float) -> Structure:
 	var best: Structure = null
 	var best_d := INF
-	for s: Structure in fires.keys():
-		if not is_instance_valid(s) or s.destroyed or float(fires[s].intensity) >= ABANDON \
+	for k in fires.keys():
+		if not is_instance_valid(k):
+			continue
+		var s: Structure = k
+		if s.destroyed or float(fires[s].intensity) >= ABANDON \
 				or nearest_water(s.center()) == null or _crowd.structure_mark(s) == &"cursed":
 			continue
 		var d := s.center().distance_to(from)
@@ -354,7 +388,11 @@ func _recruit() -> void:
 	var jobs := _crowd.guard_jobs
 	if jobs.is_open():
 		jobs.prune()
-	for s: Structure in fires.keys():
+	for key in fires.keys():
+		if not is_instance_valid(key):
+			_forget(key)
+			continue
+		var s: Structure = key
 		if _crowd.is_veiled(s.center()) or _crowd.structure_mark(s) == &"cursed":
 			continue  # a fire nobody sees (Unseen Hour), or on a cursed house (Anathema), is not fought
 		var f: Dictionary = fires[s]
@@ -509,9 +547,13 @@ func enlist(p: Person, s: Structure, stays := false) -> void:
 ## Each responder's round: to the water, fill, to the fire, douse, again -- or stand down.
 func _tend_responders(delta: float) -> void:
 	var evacuating := _crowd.alarms.stage >= AlarmManager.Stage.EVACUATION
-	for s: Structure in fires.keys():
-		if not fires.has(s):
+	for k in fires.keys():
+		if not fires.has(k):
 			continue
+		if not is_instance_valid(k):
+			_forget(k)
+			continue
+		var s: Structure = k
 		for p in fires[s].responders.duplicate():
 			if not is_instance_valid(p) or p.mind != Person.Mind.ASSIST or p.assist_fire != s:
 				continue

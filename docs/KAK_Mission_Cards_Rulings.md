@@ -34,7 +34,7 @@ The work landed on feat/staging as 2fb96743 (2026-12-11). Numbers are provisiona
 - Escorts are soldiers walking 0.9 tile beside the watchman. A replacement covers only stops that are not kills (a dream, or being moved out of the walls). A kill beside the escort is the seen-kill relay.
 
 ### The King's Tribute, Tier 2 (§6.2)
-- A tuned quota (80) is kept exactly. The QUOTAS draw is still made, so the stream order is unchanged. With no quota tuned, the quota is scaled by coin_total / 100.
+- A tuned quota is a ceiling. The Tier 2 profile sets 65 of 130, and the night lowers it by its QUOTAS draw to 55, 60 or 65, so the player must stop 50-58% (Tier 1 asks 45-55%; R10 b). The QUOTAS draw is always made, so the stream order is unchanged. With no quota tuned, the quota is scaled by coin_total / 100.
 
 ### The Broken Harvest, Tier 2 (§6.3)
 - The knob is `store_spots`, with `store_names`, not `granaries`, which clashes with `HarvestBoardDirector.granaries()`.

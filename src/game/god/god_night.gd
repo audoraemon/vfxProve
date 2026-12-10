@@ -56,12 +56,6 @@ const NOTHING_SEALED := "The Lantern found nothing to seal."
 const NOTICE_AT := "Lantern Notice %d%%."
 
 
-## The seed of this god's next draw (Ruling P17): the god's own seed and the night it is on, so quitting from Prepare and coming
-## back draws the same night, and two gods do not share draws.
-static func night_seed(slot: GodSlot) -> int:
-	return hash([slot.seed, slot.night])
-
-
 ## The chance a god's night plays by DAY (the user's ruling, 2026-12-04: "Night by default"): NIGHT the rest of the time, 65%. It was an
 ## even roll before.
 const DAY_CHANCE := 0.35
@@ -133,14 +127,12 @@ static func notice_delta(d: Dictionary) -> int:
 
 
 ## The next night's mission (spec §9.1): the Hunt when the Notice is full (it cannot be skipped: no bag, no no-repeat; Ruling P2-4), else the
-## next of the god's shuffle bag (the user, 2026-12-04: "experience all missions first"; GodSlot.bag_left()): every mission of the god's
-## tier comes once, in a shuffled order, before any comes again, and a round never opens with the mission that closed the one before --
-## never the last one played. After a Hunt the mission played before it is passed over too (review M3) when the bag has another. Nothing
-## changes, so the same slot gives the same night until one counts (bank() and forfeit() take the mission out of the bag). Town-aware
-## (World Map + Conquer Progress): only what `town` hosts is drawn (can_host()); a bag mission the town does not host is passed over and
-## stays in the bag for a night in a town that does. When the town hosts none of what is left, any hostable tier mission but the last one
-## is drawn by a generator seeded with night_seed() (it leaves the bag as it is). The Hunt is Aldermere's alone: while it is due another
-## town draws "" (no night waits there). "" too when the town hosts none of the tier's missions.
+## god-tier card (Mission Cards ruling R5: MissionCards.pick() at the god's tier, the last card of MissionCards.cards()): a seeded pick among
+## the bag's unplayed missions the town hosts (the user, 2026-12-04: "experience all missions first"), never the last one played, the one
+## before a Hunt passed over too while another is left. Seeded by the god's seed, the tier and the night count, so the same save gives the
+## same night and a new night draws anew; bank() and forfeit() take the mission out of the bag. With nothing hostable left in the bag: any
+## hosted live mission of the tier but the last, then the tier's retired ones. The Hunt is Aldermere's alone: while it is due another town
+## draws "" (no night waits there). "" too when the town hosts none of the tier's missions.
 static func draw(slot: GodSlot, town := "aldermere") -> String:
 	return draw_hosted(slot, func(id: String) -> bool: return can_host(town, id))
 

@@ -179,7 +179,8 @@ func _send_guards() -> void:
 			var g: Variant = q.guards[i]
 			if not _alive(g) or reserved.has(g) or not _tends(g as Person):
 				continue
-			var spot := _ring_spot(q.target.ground_pos, guard_r, i, q.guards.size(), 0.5) if out 				else _ring_spot(_door_in(q), DOOR_GUARD_R, base + i, _guard_total, 0.5)
+			var spot := _ring_spot(q.target.ground_pos, guard_r, i, q.guards.size(), 0.5) if out \
+				else _ring_spot(_door_in(q), DOOR_GUARD_R, base + i, _guard_total, 0.5)
 			if (g as Person).anchor.distance_to(spot) > GUARD_MOVE:
 				(g as Person).send_to_post(spot, false, hurried)
 

@@ -28,8 +28,8 @@ const PROFILES := {
 		1: {"card_lines": ["Three granaries, the crown's carts", "Unaware town · dawn 5:00"]},
 		2: {
 			"card_lines": ["Two farm districts, more carters", "Organized town · dawn 5:30"],
-			## A fourth granary, a dwelling by the north wall: the north fields feed two granaries (north-east, north-west), the south and east fields two
-			## (south-west, south-east). Its own stock, so the two biggest stores spoiled (40 + 35) leave 60 of the 135: a third granary must go too.
+			## A fourth granary, a dwelling by the north wall: two granaries stand by the north fields (north-east, north-west), two by the south and east fields
+			## (south-west, south-east). Its own stock, so the two biggest stores spoiled (40 + 35) leave 60 of the 135: two are not enough, a third or one more lost load wins.
 			"store_spots": [Vector2(-9.0, 12.0), Vector2(12.0, 12.0), Vector2(12.0, -12.0), Vector2(-9.0, -12.0)],
 			"store_names": ["south-west", "south-east", "north-east", "north-west"],
 			"stock_table": [40, 30, 30, 35],
@@ -41,7 +41,7 @@ const PROFILES := {
 				"purpose": "Carts empty the crown's four granaries toward the Citadel, and the crown needs sixty of its 135. Spoil it, or stop the carts, before enough arrives.",
 				"cards": [
 					{"title": "The granaries", "text": "Burn it, rot it or bring it down and its store is lost. Its watchmen beat out fires, never rot.", "spot": "granary:0"},
-					{"title": "Two districts", "text": "Two granaries serve the north fields, two the south and east fields. Spoil one district and the other still hauls.", "spot": "granary:3"},
+					{"title": "Two districts", "text": "Two granaries stand by the north fields, two by the south and east fields. Spoil one side and the other still hauls.", "spot": "granary:3"},
 					{"title": "The staged load", "text": "The next load waits in sacks at the door. Lift or crush it and only that load is lost.", "spot": "sacks:1"},
 					{"title": "The carters", "text": "A carter loads ten seconds, then hauls to the Citadel. Stop him and that load is lost.", "spot": "carter:2"},
 					{"title": "The reserve", "text": "Each load that reaches the Citadel counts for the crown. Dawn ends the night too.", "spot": ""},

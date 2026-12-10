@@ -18,7 +18,7 @@ static func act_death(bc, ctx: Dictionary) -> String:
 	return GodH.act_death(bc, ctx)
 
 
-## Veil: the quota is 80 of 140, so Blight must take the biggest stores first (a spoiled 40 and 30 together cost the crown 70); it lands on a
+## Veil: the quota is 60 of 135, so Blight must take the biggest stores first (the two biggest, 40 and 35, leave 60: a third, or one more lost load, wins); it lands on a
 ## granary guarded or not (T1-R7), so no watchman is cleared first.
 static func act_veil(bc, ctx: Dictionary) -> String:
 	var d := ctx.d as HarvestBoardDirector

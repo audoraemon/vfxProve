@@ -1152,7 +1152,7 @@ static func _t2_quota_scaled(t) -> void:
 		"Tier 2: the quota 60 of a stock of %d, four different-sized stores %s" % [stock, stocks])
 	t.check(def.goal.contains("60") and def.lose.contains("60") and def.brief[0].begins_with("Four") and str(d.tour()[4][1]).contains("60 of it"),
 		"Tier 2: the goal, the lose text, the brief and the tour say four and 60")
-	# The two biggest stores spoiled are not enough (40 + 35 leaves 60 attainable); a third granary must go too.
+	# The two biggest stores spoiled are not enough (40 + 35 leaves 60 attainable): a third granary, or one more lost load, wins.
 	var order := [0, 1, 2, 3]
 	order.sort_custom(func(a: int, b: int) -> bool: return stocks[a] > stocks[b])
 	d._spoil(d.targets[order[0]], "blight")
@@ -1162,6 +1162,19 @@ static func _t2_quota_scaled(t) -> void:
 	d._spoil(d.targets[order[2]], "blight")
 	_run(s, DT * 2.0)
 	t.check((s.rules as Rules).won, "Tier 2: a third granary spoiled wins the night")
+	_done(s)
+	# The other route: the two biggest spoiled, then one more lost load (a granary's staged sacks knocked down) takes attainable under the quota.
+	s = _world2()
+	d = s.d
+	d._spoil(d.targets[order[0]], "blight")
+	d._spoil(d.targets[order[1]], "blight")
+	_run(s, DT * 2.0)
+	var before := d.ledger.attainable()
+	t.check(before == 60 and not (s.rules as Rules).won, "Tier 2: the two biggest alone do not win (attainable %d)" % before)
+	for piece: Variant in d._staged[d.targets[order[3]]]:
+		(piece as Decor).down = true
+	_run(s, DT * 3.0)
+	t.check(d.ledger.attainable() < 60 and (s.rules as Rules).won, "Tier 2: the two biggest plus one lost load (attainable %d) win the night" % d.ledger.attainable())
 	_done(s)
 
 

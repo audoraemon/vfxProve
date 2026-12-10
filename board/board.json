@@ -1,9 +1,12 @@
 {
- "hash": "faa1ded5b001bad3",
- "updated": "2026-12-07T13:24:20+07:00",
+ "hash": "0e35f053ab3ca10e",
+ "updated": "2026-12-10T18:44:26+07:00",
  "changes": {
-  "date": "<t:1796624660:f>",
-  "items": []
+  "date": "<t:1796903066:f>",
+  "items": [
+   "Done: Shared Wish Pool",
+   "New: Tier 2 review: Mask walks + wrong-kill cost, Usurper loyal men + vote, Trial platform art + collapse fix (in progress)"
+  ]
  },
  "snapshot": {
   "project": {
@@ -833,7 +836,7 @@
     "status": "done",
     "area": "UI",
     "needs_you": false,
-    "branch": "feat/staging 7b56d79b (from feat/mission-info-panel)",
+    "branch": "feat/Develop-Main d677e84a (promoted 2026-12-07)",
     "updated": "2026-12-07",
     "order": 929
    },
@@ -1538,6 +1541,15 @@
     "branch": "feat/Develop-Main 0b045931 (promoted 2026-12-06)",
     "updated": "2026-12-06",
     "order": 926
+   },
+   "tier2-review-1": {
+    "title": "Tier 2 review: Mask walks + wrong-kill cost, Usurper loyal men + vote, Trial platform art + collapse fix",
+    "status": "doing",
+    "area": "Design",
+    "needs_you": false,
+    "branch": "feat/tier2-review",
+    "updated": "2026-12-07",
+    "order": 931
    },
    "town-animals": {
     "title": "Town dogs and cats (Discord idea Animals)",
@@ -2275,11 +2287,12 @@
    },
    "wish-pool": {
     "title": "Shared Wish Pool",
-    "status": "doing",
+    "status": "done",
     "area": "Missions",
     "version": "v0.12",
-    "branch": "feat/wish-pool 36906462",
-    "updated": "2026-12-07",
+    "needs_you": "Play test: 'Play - Shared Wish Pool (board).bat' and '(The Mask, pick a god).bat'. Look at: Feud wish runs 14/18 (3 of 4 misses lost the night itself); 3 wishes unproven (family, informer, shared_devotion); no general Ambition or Reunion wishes; some wishes reach fewer gods (fathers_return Veil only).",
+    "branch": "feat/staging cdef6b5e",
+    "updated": "2026-12-10",
     "order": 931
    },
    "wish-rework": {
@@ -2340,11 +2353,43 @@
   },
   "branches": [
    {
+    "name": "ci/design-mission-cards-scaling",
+    "ahead": 44,
+    "behind": 0,
+    "date": "2026-12-10",
+    "subject": "refs: re-record 31 Tier 2 rows after scaled nights hear wishes (R11)",
+    "pushed": true
+   },
+   {
+    "name": "design/mission-cards-scaling",
+    "ahead": 44,
+    "behind": 0,
+    "date": "2026-12-10",
+    "subject": "refs: re-record 31 Tier 2 rows after scaled nights hear wishes (R11)",
+    "pushed": false
+   },
+   {
+    "name": "feat/staging",
+    "ahead": 40,
+    "behind": 0,
+    "date": "2026-12-10",
+    "subject": "ci: the wish-gate job writes its pooled line (it landed in the refs block)",
+    "pushed": true
+   },
+   {
     "name": "feat/wish-pool",
-    "ahead": 23,
-    "behind": 12,
-    "date": "2026-12-07",
-    "subject": "ci: wish_all_types input threads --all-types and WISH_JOBS to the wish gate (the SP-8 probe)",
+    "ahead": 40,
+    "behind": 0,
+    "date": "2026-12-10",
+    "subject": "ci: the wish-gate job writes its pooled line (it landed in the refs block)",
+    "pushed": false
+   },
+   {
+    "name": "feat/tier2-review",
+    "ahead": 21,
+    "behind": 0,
+    "date": "2026-12-10",
+    "subject": "fix: a fight whose target is freed mid-fight no longer throws every frame (t2review C)",
     "pushed": false
    },
    {

@@ -30,6 +30,10 @@ const BLOW_ROOM := 0.4
 
 # --- shared reads ---
 
+## The pool wishes this policy pursues itself (WishPursuit.step skips them).
+const WISH_OWN: Array = []
+
+
 static func _dir(ctx: Dictionary) -> OmensDirector:
 	return ctx.d as OmensDirector
 
@@ -94,7 +98,7 @@ static func _wait(bc, ctx: Dictionary, key: String) -> float:
 
 ## Casts `key` at `at`: true when the Rules took it.
 static func _cast(ctx: Dictionary, key: String, at: Vector2, extra := {}) -> bool:
-	return (ctx.rules as Rules).cast(int(ctx.slots[key]), at, extra) != null
+	return WishPursuit.cast(ctx, ctx.rules, key, at, extra) != null
 
 
 ## Crowd `i`'s open pair: the opener the ledger holds for it, {} for none (or one too old to close now).
@@ -214,6 +218,9 @@ static func _begin(ctx: Dictionary) -> OmensDirector:
 ## is held (no sign for that crowd, but no priest either), and Blight on one of its people while he lies dead shows it rot (PLAGUE). Cloak shows
 ## nothing and is never cast.
 static func act_veil(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	var d := _begin(ctx)
 	if d == null:
 		return ""
@@ -287,6 +294,9 @@ static func _nearest_member(d: OmensDirector, i: int, at: Vector2) -> Person:
 ## crowds see a death of a held kind, nothing more), and while each lies dead his crowd is shown the rest: Raise the Dead on his body
 ## (UNDERWORLD), Gravecall there when the Raise is cooling, and Pestilence among his people (PLAGUE).
 static func act_death(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	var d := _begin(ctx)
 	if d == null:
 		return ""
@@ -323,6 +333,9 @@ static func act_death(bc, ctx: Dictionary) -> String:
 ## at its stands -- Scatter beside the crowd (EARTH), Ember on one of them (FIRE), a bolt or the Tornado beside it (SKY) -- and the crowd
 ## takes the closer's kind.
 static func act_ruin(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	var d := _begin(ctx)
 	if d == null:
 		return ""
@@ -389,6 +402,9 @@ static func _ruin_aim(ctx: Dictionary, d: OmensDirector, i: int, key: String) ->
 ## line laid through the priests (between the talking groups) crushes them (SKY, an opening sign that takes them), and Hellspark beside the
 ## crowd closes the pair (FIRE). The Hound Gate waits until FIRE is held or only one crowd is left, its priests down (UNDERWORLD): its hounds hunt the town.
 static func act_passage(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	var d := _begin(ctx)
 	if d == null:
 		return ""
@@ -522,6 +538,9 @@ static func _away(ctx: Dictionary, d: OmensDirector, i: int, from: Vector2) -> V
 ## falls with him in front of his crowd (ONE FATE). A crowd whose priest is down is walled in where it stands (WALL), or shown the air go deadly
 ## beside it, out of its reach (DEATH).
 static func act_decree(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	var d := _begin(ctx)
 	if d == null:
 		return ""
@@ -629,6 +648,9 @@ static func _lone_man(crowd: Crowd, d: OmensDirector, p: Person, reach: float) -
 ## sends a priest off on an errand in front of his crowd (TRANCE); once TRANCE is held, the whisper only clears the way, and Madness among his
 ## people follows (MADNESS). Discord holds a priest who has shaken a whisper off.
 static func act_dominion(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	var d := _begin(ctx)
 	if d == null:
 		return ""

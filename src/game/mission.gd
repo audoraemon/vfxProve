@@ -155,7 +155,7 @@ var traits_mode := "none"
 var forced_trait_defs: Array[TraitDef] = []
 ## Trait id -> Array[WishDef] a test or audit forces as that trait's options, its first pick at index 0 (Descent.forced_trait_wishes).
 var forced_trait_wishes := {}
-## The Tier 1 night's wishes a test or `--wishes=` forces (Descent.forced_mission_wishes): heard in place of the pick.
+## The night's wishes a test or `--wishes=` forces, on any tier (Descent.forced_mission_wishes): heard in place of the pick.
 var forced_mission_wishes: Array[WishDef] = []
 ## An Endless night (World Map + Conquer Progress): Game sets these before start(). `god_night` is any Endless night; `conquest` an
 ## ordinary one (not a rite, not a Hunt), which carries `carried` believers marked with `believer_seed`. All off: today's night, untouched.
@@ -168,6 +168,8 @@ var believer_seed := 0
 var levels := {}
 ## The bots' switch (Might gauge): above 0, every act's Rules gets MightPool.for_tier(might_tier), whatever the def says.
 var might_tier := 0
+## The harness's god type (behaviour_check --god): the night's wish draw uses it when the def carries none (Descent.god_override).
+var wish_god := ""
 ## Remembrance (Skill Tree wheel, Task 4): the power key to try, set before add_child. When non-empty the mission is the free memory of the
 ## capital (MissionBook.remembrance()): loadout [key], Rules.free_play, no score, no results, `finished` never emitted, a MemoryOverlay on top.
 var remembrance := ""
@@ -547,6 +549,7 @@ func start(powers: PackedStringArray, seed_value: int) -> void:
 	if _descent != null:
 		_descent.set_traits(_trait_defs())
 		_descent.forced_trait_wishes = forced_trait_wishes
+		_descent.god_override = wish_god
 		_descent.forced_mission_wishes = forced_mission_wishes
 	_night = NightState.new() if _def.has_acts() else null
 	_cast_before = PackedStringArray()

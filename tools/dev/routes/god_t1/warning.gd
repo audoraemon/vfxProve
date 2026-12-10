@@ -50,6 +50,9 @@ const KEEPER_ROUTE := ["veil", "ruin", "death", "decree"]
 ## Passage: another watchman who sets off within this many seconds is lifted before the marked one (the beam cools).
 const FOCUS_SLACK := 25.0
 
+## The pool wishes this policy pursues itself (WishPursuit.step skips them).
+const WISH_OWN: Array = ["eyes_of_the_crown", "fathers_return"]
+
 
 ## The pending wish `id` of a WatchmanWish kind (forced and pursued), else null.
 static func _wish_of(ctx: Dictionary, id: String) -> WatchmanWish:
@@ -223,6 +226,9 @@ static func _each(ctx: Dictionary, move: Callable, posted := false) -> String:
 ## blow with only one or two to see it falls anyway, and nearly at the keeper (or with the keeper climbing) whoever sees -- the witness who carries the warning on
 ## is struck in his turn. Ember sets a house beside his road alight when the street is full, to thin it (people run from a fire, the brigade turns out to it).
 static func act_ruin(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	_start(ctx, "ruin")
 	var rules: Rules = ctx.rules
 	var crowd: Crowd = ctx.crowd
@@ -232,7 +238,7 @@ static func act_ruin(bc, ctx: Dictionary) -> String:
 		for row: Dictionary in _posted(ctx):
 			var at: Vector2 = (row.w as WarningDirector).messenger.ground_pos
 			if _seers(crowd, at, UNSEEN + MOVE_ROOM, (row.w as WarningDirector).messenger) == 0:
-				rules.cast(ctx.slots.smite, _off_the_wall(crowd, at))
+				WishPursuit.cast(ctx, rules, "smite", _off_the_wall(crowd, at))
 				return "smite the watchman at his post (%s, sets off in %.0f s)" % [(row.w as WarningDirector).post_name.to_lower(), float(row.eta)]
 	return _each(ctx, func(w: WarningDirector) -> String:
 		var m := w.messenger
@@ -247,7 +253,7 @@ static func act_ruin(bc, ctx: Dictionary) -> String:
 			var back := m.ground_pos - (out - m.ground_pos).normalized() * SCARE_BACK
 			if not _by_tower(crowd, back):
 				ctx.memo[skey] = true  # once: a man frightened against the gate may stand there, alone, for the next blow
-				rules.cast(ctx.slots.smite, back)
+				WishPursuit.cast(ctx, rules, "smite", back)
 				return "smite behind the carrier, to send him out through the gate"
 		# Where the way out is far (the shut postern: round by the Main Gate), a fire beside his first steps sends him running from it, and the way he runs is
 		# the way round to the gate.
@@ -256,7 +262,7 @@ static func act_ruin(bc, ctx: Dictionary) -> String:
 			var near := _house_near(ctx, _along(_road(ctx, m), FIRE_AT).at)
 			if near != Vector2.INF:
 				ctx.memo[fkey] = true
-				rules.cast(ctx.slots.ember, near)
+				WishPursuit.cast(ctx, rules, "ember", near)
 				return "ember the house beside his first steps (%.1f, %.1f)" % [near.x, near.y]
 		var led := GodT1.road_ahead(m, SmiteFx.T_STRIKE) if m.has_goal() and w.phase != WarningDirector.Phase.DELIVERED else m.ground_pos
 		var seers := _seers(crowd, led, UNSEEN + MOVE_ROOM, m)
@@ -264,7 +270,7 @@ static func act_ruin(bc, ctx: Dictionary) -> String:
 		if bc._slot_ready(rules, ctx.slots, "smite") and tower_ok and _fire_ok(ctx, w, seers):
 			if _by_tower(crowd, led):
 				ctx.memo["tower_hits"] = int(ctx.memo.get("tower_hits", 0)) + 1
-			rules.cast(ctx.slots.smite, led)
+			WishPursuit.cast(ctx, rules, "smite", led)
 			return "smite the carrier (%d to see)" % seers
 		return "")
 
@@ -381,6 +387,9 @@ static func _cluster_aim(crowd: Crowd, m: Person, radius: float, reach: float, m
 ## on him where he stands, ten seconds on, before he sets off. When the soonest is too near his set-off, a later watchman is marked; else the policy works a
 ## runner: Raise the Dead on a body near him (its zombies hunt, a bite kills), or Death Mark on him.
 static func act_death(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	_start(ctx, "death")
 	var rules: Rules = ctx.rules
 	var crowd: Crowd = ctx.crowd
@@ -389,7 +398,7 @@ static func act_death(bc, ctx: Dictionary) -> String:
 			var m: Person = (row.w as WarningDirector).messenger
 			if m.statuses.has(&"frail") or float(row.eta) < DeathMarkFx.MARK_TIME + MARK_SLACK:
 				continue
-			rules.cast(ctx.slots.deathmark, m.ground_pos)
+			WishPursuit.cast(ctx, rules, "deathmark", m.ground_pos)
 			return "deathmark the watchman at his post (%s, sets off in %.0f s)" % [(row.w as WarningDirector).post_name.to_lower(), float(row.eta)]
 	return _each(ctx, func(w: WarningDirector) -> String:
 		var m := w.messenger
@@ -398,10 +407,10 @@ static func act_death(bc, ctx: Dictionary) -> String:
 		if bc._slot_ready(rules, ctx.slots, "raise"):
 			var body := GodT1.body_near(crowd, m.ground_pos, RAISE_NEAR)
 			if body != Vector2.INF:
-				rules.cast(ctx.slots.raise, body)
+				WishPursuit.cast(ctx, rules, "raise", body)
 				return "raise the dead beside the carrier"
 		if bc._slot_ready(rules, ctx.slots, "deathmark"):
-			rules.cast(ctx.slots.deathmark, m.ground_pos)
+			WishPursuit.cast(ctx, rules, "deathmark", m.ground_pos)
 			return "deathmark the carrier"
 		return "")
 
@@ -418,6 +427,9 @@ const RAISE_NEAR := 2.5
 ## few to see it after SEEN_AFTER seconds, and whoever sees when he is nearly at the keeper. Never Blight the tower (a silenced bell sends the warning to the
 ## Temple at once).
 static func act_veil(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	_start(ctx, "veil")
 	var rules: Rules = ctx.rules
 	var crowd: Crowd = ctx.crowd
@@ -428,18 +440,18 @@ static func act_veil(bc, ctx: Dictionary) -> String:
 		var pm: Person = (row.w as WarningDirector).messenger
 		var at := _cluster_aim(crowd, pm, SilentDoom.RADIUS, SilentDoom.RADIUS - 0.1, CLUSTER_MARGIN)
 		if at != Vector2.INF:
-			rules.cast(ctx.slots.doom, at)
+			WishPursuit.cast(ctx, rules, "doom", at)
 			return "doom the watchman at his post (%s, sets off in %.0f s)" % [(row.w as WarningDirector).post_name.to_lower(), float(row.eta)]
 	return _each(ctx, func(w: WarningDirector) -> String:
 		var m := w.messenger
 		var aim := _cluster_aim(crowd, m, SilentDoom.RADIUS, SilentDoom.RADIUS - 0.1, CLUSTER_MARGIN)
 		if aim != Vector2.INF:
-			rules.cast(ctx.slots.doom, aim)
+			WishPursuit.cast(ctx, rules, "doom", aim)
 			return "doom the carrier, unseen"
 		var seers := _seers(crowd, m.ground_pos, UNSEEN + MOVE_ROOM, m)
 		if not _fire_ok(ctx, w, seers):
 			return ""
-		rules.cast(ctx.slots.doom, m.ground_pos)
+		WishPursuit.cast(ctx, rules, "doom", m.ground_pos)
 		return "doom the carrier (%d to see)" % seers)
 
 
@@ -451,6 +463,9 @@ const DISCORD_SLACK := 2.0
 ## Mind Whisper sends him through his gate to ground outside the walls within its reach (the nearest by his walk); Discord holds him while the whisper
 ## cools or he is shaking one off.
 static func act_dominion(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	_start(ctx, "dominion")
 	var rules: Rules = ctx.rules
 	var crowd: Crowd = ctx.crowd
@@ -462,7 +477,7 @@ static func act_dominion(bc, ctx: Dictionary) -> String:
 		for row: Dictionary in posted:
 			var pm: Person = (row.w as WarningDirector).messenger
 			if pm.mind != Person.Mind.CONFUSED:
-				rules.cast(ctx.slots.discord, pm.ground_pos)
+				WishPursuit.cast(ctx, rules, "discord", pm.ground_pos)
 				return "discord the watchman at his post, he will think he dreamt it (%s, sets off in %.0f s)" % [(row.w as WarningDirector).post_name.to_lower(), float(row.eta)]
 	if bc._slot_ready(rules, ctx.slots, "whisper"):
 		var cools := float(bc._slot_wait(rules, ctx.slots, "discord"))
@@ -473,7 +488,7 @@ static func act_dominion(bc, ctx: Dictionary) -> String:
 			var spot := _out_spot(bc, crowd, pm)
 			if spot != Vector2.INF:
 				var to := _hop(crowd, pm, spot)
-				rules.cast(ctx.slots.whisper, pm.ground_pos, {"target": pm, "to": to})
+				WishPursuit.cast(ctx, rules, "whisper", pm.ground_pos, {"target": pm, "to": to})
 				return "whisper the watchman at his post %s (%.1f, %.1f) (%s, sets off in %.0f s)" % ["out to" if to == spot else "a hop towards the gate:", to.x, to.y,
 					(row.w as WarningDirector).post_name.to_lower(), float(row.eta)]
 	return _each(ctx, func(w: WarningDirector) -> String:
@@ -484,10 +499,10 @@ static func act_dominion(bc, ctx: Dictionary) -> String:
 			var spot := _out_spot(bc, crowd, m)
 			if spot != Vector2.INF:
 				var to := _hop(crowd, m, spot)
-				rules.cast(ctx.slots.whisper, m.ground_pos, {"target": m, "to": to})
+				WishPursuit.cast(ctx, rules, "whisper", m.ground_pos, {"target": m, "to": to})
 				return "whisper the carrier %s (%.1f, %.1f)" % ["out to" if to == spot else "a hop towards the gate:", to.x, to.y]
 		if m.mind != Person.Mind.CONFUSED and m.mind != Person.Mind.WHISPERED and bc._slot_ready(rules, ctx.slots, "discord"):
-			rules.cast(ctx.slots.discord, m.ground_pos)
+			WishPursuit.cast(ctx, rules, "discord", m.ground_pos)
 			return "discord the carrier, to hold him"
 		return "")
 
@@ -525,6 +540,9 @@ static func _out_spot(bc, crowd: Crowd, m: Person) -> Vector2:
 ## the nearest wall: out of the walls, the warning stops (W1). While the beam cools and he would reach the keeper first, a Windfall of stone across
 ## his road ahead (WALL_AT on) bars it, so he goes round, and the beam is ready again before he arrives.
 static func act_passage(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	_start(ctx, "passage")
 	var rules: Rules = ctx.rules
 	var crowd: Crowd = ctx.crowd
@@ -547,7 +565,7 @@ static func act_passage(bc, ctx: Dictionary) -> String:
 		if bc._slot_wait(rules, ctx.slots, "skylift") + SkyliftFx.T_TAKE < eta or _length(road) < WALL_AT + 2.0:
 			return ""
 		var spot: Dictionary = _along(road, WALL_AT)
-		rules.cast(ctx.slots.windfall, spot.at, {"dir": (spot.dir as Vector2).orthogonal(), "mode": "stone"})
+		WishPursuit.cast(ctx, rules, "windfall", spot.at, {"dir": (spot.dir as Vector2).orthogonal(), "mode": "stone"})
 		ctx.memo[wkey] = true
 		return "windfall of stone across the carrier's road (the beam cools %.0f s, he is %.0f s from the keeper)" % [
 			bc._slot_wait(rules, ctx.slots, "skylift"), eta])
@@ -580,6 +598,9 @@ static func _beyond(bc, crowd: Crowd, from: Vector2) -> Vector2:
 ## (GodT1.deaths_left()), unless he is nearly at the keeper (URGENT_ETA), the keeper has it, or his is the night's last warning (the bell those
 ## deaths call is not rung before he is dead and the night won).
 static func act_decree(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	_start(ctx, "decree")
 	var rules: Rules = ctx.rules
 	var crowd: Crowd = ctx.crowd
@@ -604,7 +625,7 @@ static func act_decree(bc, ctx: Dictionary) -> String:
 			var back := _fright_at(crowd, m, out)
 			if back != Vector2.INF:
 				ctx.memo[skey] = true
-				rules.cast(ctx.slots.breath, back)
+				WishPursuit.cast(ctx, rules, "breath", back)
 				return "breathing is prohibited behind the carrier, to send him out through the gate"
 		var at := GodT1.road_ahead(m, NoLeaveFx.T_SEAL) if m.has_goal() else m.ground_pos
 		var aim: Dictionary = GodT1.amber_aim(crowd, at, [m])

@@ -69,8 +69,8 @@ static func _pool(t) -> void:
 	t.check(all.size() == 18 and all.slice(10, 12) == ["bully", "pressed"], "the pool: M2's ten, then Omen's two, M6 grown to eighteen (%s)" % [all])
 	var bully := _def("bully")
 	var pressed := _def("pressed")
-	t.check(bully.text == "Scare off the bully, unharmed" and bully.category == &"freedom" and bully.reward == 10 and bully.min_tier == 2
-		and Array(bully.clashes) == ["unaware_town"] and pressed.text == "Free the pressed man" and pressed.category == &"freedom"
+	t.check(bully.text == "Scare off the bully, but do not hurt him" and bully.category == &"freedom" and bully.reward == 10 and bully.min_tier == 2
+		and Array(bully.clashes) == ["unaware_town"] and pressed.text == "Free my son from the press gang" and pressed.category == &"freedom"
 		and pressed.reward == 15 and pressed.min_tier == 2 and Array(pressed.clashes) == ["unaware_town", "razes_barracks"],
 		"their words, kinds and rewards; heard from Omen up, never in a sleeping town")
 	t.check(Array(_def("informer").clashes) == ["hunts_informer"] and _def("sign").min_tier == 1,
@@ -80,25 +80,8 @@ static func _pool(t) -> void:
 
 
 static func _draws(t) -> void:
-	MissionWishes.register_for_test("warning", [])  # (WR-5) the Warning hears its own five: these checks pin the ten
-	var s := Kit.world(TierBook.board("warning"), MissionDirector.new())
-	var ten: Array[WishDef] = []
-	ten.assign(WishBook.pool().slice(0, 10))
-	var same := true
-	for n in 20:
-		var a := Descent.new().setup(TierBook.board("warning"), Descent.seed_for(n, "warning"))
-		a.hear(s.crowd, s.town)
-		var r := RandomNumberGenerator.new()
-		r.seed = Descent.seed_for(n, "warning")
-		var b := WishBook.draw(ten, TierBook.wishes(1), TierBook.board("warning").mission_tags, s.crowd, s.town, r)
-		same = same and _ids(a.wishes) == _ids(b)
-		for w in a.wishes:
-			w.release()
-		for w in b:
-			w.release()
-	t.check(same, "twenty Tier 1 nights hear exactly what M2's ten gave them (controller ruling 3)")
-	MissionWishes.clear_test()
-	Kit.done(s)
+	# Retired (Shared Wish Pool spec §10): "twenty Tier 1 nights hear exactly what M2's ten gave them" -- the shared pool moves every board night's
+	# draw by decision; the draw's own checks are in test_wish_pool.
 	var o := _world()
 	var heard := {}
 	for n in 40:
@@ -352,7 +335,7 @@ static func _seeded(n: int) -> RandomNumberGenerator:
 ## the mission's director works with (busy) or holds for a wisher already, and no wish is heard at all that the night's tags rule out.
 const LIVE := ["three_omens", "feud", "mask", "usurper", "trial"]
 ## The Trial gathers the square itself and needs its crowd (the Festival's tags, for the Civilization Traits of the higher tiers).
-const TAGGED := {"three_omens": ["crowd_needed"], "trial": ["gathers_square", "crowd_needed"]}
+const TAGGED := {"three_omens": ["crowd_needed", "seen_goal"], "feud": ["seen_goal"], "trial": ["gathers_square", "crowd_needed"]}
 
 
 static func _audit_tags(t) -> void:

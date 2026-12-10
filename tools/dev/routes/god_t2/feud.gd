@@ -56,6 +56,10 @@ const BODY_REACH := 1.5
 
 # --- shared reads ---
 
+## The pool wishes this policy pursues itself (WishPursuit.step skips them).
+const WISH_OWN: Array = []
+
+
 static func _dir(ctx: Dictionary) -> FeudDirector:
 	return ctx.d as FeudDirector
 
@@ -69,7 +73,7 @@ static func _wait(bc, ctx: Dictionary, key: String) -> float:
 
 
 static func _cast(ctx: Dictionary, key: String, at: Vector2, extra := {}) -> bool:
-	var done := (ctx.rules as Rules).cast(int(ctx.slots[key]), at, extra) != null
+	var done := WishPursuit.cast(ctx, ctx.rules, key, at, extra) != null
 	if done and ctx.d != null:
 		ctx.memo["last_cast"] = (ctx.d as FeudDirector).clock()
 	return done
@@ -587,6 +591,9 @@ static func _play(bc, ctx: Dictionary, moves: Array, kills := [], last := [], du
 ## as the town sees it: the nearest of the other side stood by. Scatter shown beside the patrol (EARTH, a shame) is the way out of a district
 ## whose two kinds the captains have half calmed.
 static func act_ruin(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	return _play(bc, ctx, ["smite", "ember", "scatter"], [], ["scatter"])
 
 
@@ -594,27 +601,42 @@ static func act_ruin(bc, ctx: Dictionary) -> String:
 ## fall on the living: an open attack), or Pestilence on another (PLAGUE: he falls ill, blamed). Death Mark is also the captains' duty
 ## (a captain lost twice is gone for good, and the rest can calm no more).
 static func act_death(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	return _play(bc, ctx, ["deathmark", "raise"], ["deathmark"], [], true)
 
 
 ## Veil: Doom (DEATH, a blamed harm), then Blight on a man (PLAGUE: he falls ill and goes home: a blamed harm) or Slumber him (TRANCE: he
 ## sleeps before the other side, a shame).
 static func act_veil(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	return _play(bc, ctx, ["doom", "blight", "slumber"], ["doom"])
 
 
 ## Passage: Hellspark under a man (FIRE, a blamed harm), then a Windfall laid across another (SKY, a blamed harm) or Skylift (VANISHING).
 static func act_passage(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	return _play(bc, ctx, ["hellspark", "windfall", "houndgate"], ["windfall", "hellspark"], ["houndgate"], false, true, true)
 
 
 ## Decree: Breath on a man (DEATH, a blamed harm), then Redefine another a criminal (JUDGEMENT: the guard sets on him).
 static func act_decree(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	return _play(bc, ctx, ["breath", "redefine"], ["breath"], [], false, true)
 
 
 ## Dominion: Whisper a man to attack the other side (TRANCE, an open attack), then Madness among them (MADNESS).
 static func act_dominion(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	return _play(bc, ctx, ["madness", "whisper", "wisp"], ["whisper"], [], false, true)
 
 

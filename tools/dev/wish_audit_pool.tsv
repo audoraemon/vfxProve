@@ -1,0 +1,261 @@
+capital_festival_b_play_1	0	
+capital_festival_b_play_2	0	
+capital_festival_b_play_3	0	
+capital_festival_none_1	0	
+capital_festival_none_2	0	
+capital_festival_none_3	0	
+capital_festival_play_1	0	
+capital_festival_play_2	0	
+capital_festival_play_3	0	
+capital_flame_b_play_1	0	
+capital_flame_b_play_2	0	
+capital_flame_b_play_3	0	
+capital_flame_none_1	0	
+capital_flame_none_2	0	
+capital_flame_none_3	0	
+capital_flame_play_1	0	
+capital_flame_play_2	0	
+capital_flame_play_3	0	
+capital_flame_toll_1	0	
+capital_flame_toll_2	0	
+capital_flame_toll_3	0	
+capital_informer_b_play_1	0	
+capital_informer_b_play_2	0	
+capital_informer_b_play_3	0	
+capital_judgement_b_play_1	0	
+capital_judgement_b_play_2	0	
+capital_judgement_b_play_3	0	
+capital_lanterns_b_play_1	0	
+capital_lanterns_b_play_2	0	
+capital_lanterns_b_play_3	0	
+capital_miras_b_play_1	0	
+capital_miras_b_play_2	0	
+capital_miras_b_play_3	0	
+capital_night_b_play_1	0	
+capital_night_b_play_2	0	
+capital_night_b_play_3	0	
+capital_panic_b_play_2	0	
+capital_panic_b_play_3	0	
+capital_procession_b_play_1	0	
+capital_procession_b_play_2	0	
+capital_procession_b_play_3	0	
+capital_procession_none_1	0	
+capital_procession_none_2	0	
+capital_procession_none_3	0	
+capital_procession_play_1	0	
+capital_procession_play_2	0	
+capital_procession_play_3	0	
+capital_starfall_b_play_1	0	
+capital_starfall_b_play_2	0	
+capital_starfall_b_play_3	0	
+capital_starfall_none_1	0	
+capital_starfall_none_2	0	
+capital_starfall_none_3	0	
+capital_starfall_toll_1	0	
+capital_starfall_toll_2	0	
+capital_starfall_toll_3	0	
+civ_traits_bell_repair_exodus_play_1	5	peaceful_streets,unheard_omen,bell_workers
+civ_traits_bell_repair_exodus_play_2	5	peaceful_streets,unheard_omen,bell_workers
+civ_traits_bell_repair_exodus_play_3	5	peaceful_streets,unheard_omen,bell_workers
+civ_traits_bell_repair_relic_play_1	4	bully,child,bell_workers
+civ_traits_bell_repair_relic_play_2	4	bully,child,bell_workers
+civ_traits_bell_repair_relic_play_3	4	bully,child,bell_workers
+civ_traits_curfew_exodus_play_1	5	peaceful_streets,unheard_omen,curfew_window
+civ_traits_curfew_exodus_play_2	5	peaceful_streets,unheard_omen,curfew_window
+civ_traits_curfew_exodus_play_3	5	peaceful_streets,unheard_omen,curfew_window
+civ_traits_curfew_prisoner_play_1	3	sergeant,bully,curfew_breaker
+civ_traits_curfew_prisoner_play_2	3	sergeant,bully,curfew_breaker
+civ_traits_curfew_prisoner_play_3	3	sergeant,bully,curfew_breaker
+civ_traits_dry_wind_bread_play_1	3	sacred_mercy,bully,wind_row
+civ_traits_dry_wind_bread_play_2	3	sacred_mercy,bully,wind_row
+civ_traits_dry_wind_bread_play_3	3	sacred_mercy,bully,wind_row
+civ_traits_dry_wind_prisoner_play_1	3	sergeant,bully,wind_blamed
+civ_traits_dry_wind_prisoner_play_2	3	sergeant,bully,wind_blamed
+civ_traits_dry_wind_prisoner_play_3	3	sergeant,bully,wind_blamed
+civ_traits_festival_night_heart_play_1	5	pressed,sign,festival_ruin
+civ_traits_festival_night_heart_play_2	5	pressed,sign,festival_ruin
+civ_traits_festival_night_heart_play_3	5	pressed,sign,festival_ruin
+civ_traits_festival_night_relic_play_1	4	bully,child,festival_lovers
+civ_traits_festival_night_relic_play_2	4	bully,child,festival_lovers
+civ_traits_festival_night_relic_play_3	4	bully,child,festival_lovers
+civ_traits_religious_night_relic_play_1	4	bully,child,religious_preacher
+civ_traits_religious_night_relic_play_2	4	bully,child,religious_preacher
+civ_traits_religious_night_relic_play_3	4	bully,child,religious_preacher
+civ_traits_religious_night_sermon_play_1	4	barn,sacred_mercy,religious_accused
+civ_traits_religious_night_sermon_play_2	4	barn,sacred_mercy,religious_accused
+civ_traits_religious_night_sermon_play_3	4	barn,sacred_mercy,religious_accused
+civ_traits_thunderstorm_bishop_play_1	4	sergeant,child,storm_husband
+civ_traits_thunderstorm_bishop_play_2	4	sergeant,child,storm_husband
+civ_traits_thunderstorm_bishop_play_3	4	sergeant,child,storm_husband
+civ_traits_thunderstorm_heart_play_1	5	sign,zealot,storm_husband
+civ_traits_thunderstorm_heart_play_2	5	sign,zealot,storm_husband
+civ_traits_thunderstorm_heart_play_3	5	sign,zealot,storm_husband
+festival_b_play_1	3	neighbours,child,bailiff
+festival_b_play_2	3	neighbours,child,bailiff
+festival_b_play_3	3	neighbours,child,bailiff
+flame_b_play_1	3	unseen_famine,bully,tax_collector
+flame_b_play_2	3	unseen_famine,bully,tax_collector
+flame_b_play_3	3	unseen_famine,bully,tax_collector
+flame_toll_1	3	unseen_famine,bully,tax_collector
+flame_toll_2	3	unseen_famine,bully,tax_collector
+flame_toll_3	3	unseen_famine,bully,tax_collector
+god_death_harvest_board_play_1	1	unheard_omen,bailiff
+god_death_harvest_board_play_2	1	unheard_omen,bailiff
+god_death_harvest_board_play_3	1	unheard_omen,bailiff
+god_death_lamb_board_play_1	1	lamb_fearless,unheard_omen
+god_death_lamb_board_play_2	1	lamb_fearless,unheard_omen
+god_death_lamb_board_play_3	1	lamb_fearless,unheard_omen
+god_death_prayers_board_play_1	1	lamb_shelter,tax_collector
+god_death_prayers_board_play_2	1	lamb_shelter,tax_collector
+god_death_prayers_board_play_3	1	lamb_shelter,tax_collector
+god_death_tax_board_play_1	1	lamb_shelter,unheard_omen
+god_death_tax_board_play_2	1	lamb_shelter,unheard_omen
+god_death_tax_board_play_3	1	lamb_shelter,unheard_omen
+god_death_warning_play_1	1	lamb_shelter,unheard_omen
+god_death_warning_play_2	1	lamb_shelter,unheard_omen
+god_death_warning_play_3	1	lamb_shelter,unheard_omen
+god_decree_harvest_board_play_1	1	crown_shall_starve,sign
+god_decree_harvest_board_play_2	1	crown_shall_starve,sign
+god_decree_harvest_board_play_3	1	crown_shall_starve,sign
+god_decree_lamb_board_play_1	1	lamb_shelter,sign
+god_decree_lamb_board_play_2	1	lamb_shelter,sign
+god_decree_lamb_board_play_3	1	lamb_shelter,sign
+god_decree_prayers_board_play_1	1	neighbours,lamb_shelter
+god_decree_prayers_board_play_2	1	neighbours,lamb_shelter
+god_decree_prayers_board_play_3	1	neighbours,lamb_shelter
+god_decree_tax_board_play_1	1	neighbours,lamb_shelter
+god_decree_tax_board_play_2	1	neighbours,lamb_shelter
+god_decree_tax_board_play_3	1	neighbours,lamb_shelter
+god_decree_warning_play_1	1	neighbours,lamb_shelter
+god_decree_warning_play_2	1	neighbours,lamb_shelter
+god_decree_warning_play_3	1	neighbours,lamb_shelter
+god_dominion_harvest_board_play_1	1	crown_shall_starve,bailiff
+god_dominion_harvest_board_play_2	1	crown_shall_starve,bailiff
+god_dominion_harvest_board_play_3	1	crown_shall_starve,bailiff
+god_dominion_lamb_board_play_1	1	lamb_fearless,lamb_shelter
+god_dominion_lamb_board_play_2	1	lamb_fearless,lamb_shelter
+god_dominion_lamb_board_play_3	1	lamb_fearless,lamb_shelter
+god_dominion_prayers_board_play_1	1	neighbours,lamb_shelter
+god_dominion_prayers_board_play_2	1	neighbours,lamb_shelter
+god_dominion_prayers_board_play_3	1	neighbours,lamb_shelter
+god_dominion_tax_board_play_1	1	neighbours,lamb_shelter
+god_dominion_tax_board_play_2	1	neighbours,lamb_shelter
+god_dominion_tax_board_play_3	1	neighbours,lamb_shelter
+god_dominion_warning_play_1	1	neighbours,brother
+god_dominion_warning_play_2	1	neighbours,brother
+god_dominion_warning_play_3	1	neighbours,brother
+god_passage_harvest_board_play_1	1	watchtower,sign
+god_passage_harvest_board_play_2	1	watchtower,sign
+god_passage_harvest_board_play_3	1	watchtower,sign
+god_passage_lamb_board_play_1	1	lamb_fearless,moneylender
+god_passage_lamb_board_play_2	1	lamb_fearless,moneylender
+god_passage_lamb_board_play_3	1	lamb_fearless,moneylender
+god_passage_prayers_board_play_1	1	neighbours,lamb_shelter
+god_passage_prayers_board_play_2	1	neighbours,lamb_shelter
+god_passage_prayers_board_play_3	1	neighbours,lamb_shelter
+god_passage_tax_board_play_1	1	neighbours,lamb_shelter
+god_passage_tax_board_play_2	1	neighbours,lamb_shelter
+god_passage_tax_board_play_3	1	neighbours,lamb_shelter
+god_passage_warning_play_1	1	watchtower,lamb_merciful
+god_passage_warning_play_2	1	watchtower,lamb_merciful
+god_passage_warning_play_3	1	watchtower,lamb_merciful
+god_ruin_harvest_board_play_1	1	sign,bailiff
+god_ruin_harvest_board_play_2	1	sign,bailiff
+god_ruin_harvest_board_play_3	1	sign,bailiff
+god_ruin_lamb_board_none_1	1	lamb_fearless,moneylender
+god_ruin_lamb_board_none_2	1	lamb_fearless,moneylender
+god_ruin_lamb_board_none_3	1	lamb_fearless,moneylender
+god_ruin_lamb_board_play_1	1	lamb_fearless,moneylender
+god_ruin_lamb_board_play_2	1	lamb_fearless,moneylender
+god_ruin_lamb_board_play_3	1	lamb_fearless,moneylender
+god_ruin_prayers_board_none_1	1	lamb_shelter,tax_collector
+god_ruin_prayers_board_none_2	1	lamb_shelter,tax_collector
+god_ruin_prayers_board_none_3	1	lamb_shelter,tax_collector
+god_ruin_prayers_board_play_1	1	lamb_shelter,tax_collector
+god_ruin_prayers_board_play_2	1	lamb_shelter,tax_collector
+god_ruin_prayers_board_play_3	1	lamb_shelter,tax_collector
+god_ruin_tax_board_none_1	1	lamb_shelter,brother
+god_ruin_tax_board_none_2	1	lamb_shelter,brother
+god_ruin_tax_board_none_3	1	lamb_shelter,brother
+god_ruin_tax_board_play_1	1	lamb_shelter,brother
+god_ruin_tax_board_play_2	1	lamb_shelter,brother
+god_ruin_tax_board_play_3	1	lamb_shelter,brother
+god_ruin_warning_none_1	1	brother,lamb_shelter
+god_ruin_warning_none_2	1	brother,lamb_shelter
+god_ruin_warning_none_3	1	brother,lamb_shelter
+god_ruin_warning_play_1	1	brother,lamb_shelter
+god_ruin_warning_play_2	1	brother,lamb_shelter
+god_ruin_warning_play_3	1	brother,lamb_shelter
+god_veil_harvest_board_play_1	1	unheard_omen,sign
+god_veil_harvest_board_play_2	1	unheard_omen,sign
+god_veil_harvest_board_play_3	1	unheard_omen,sign
+god_veil_lamb_board_play_1	1	lamb_fearless,peaceful_streets
+god_veil_lamb_board_play_2	1	lamb_fearless,peaceful_streets
+god_veil_lamb_board_play_3	1	lamb_fearless,peaceful_streets
+god_veil_prayers_board_play_1	1	lamb_shelter,tax_collector
+god_veil_prayers_board_play_2	1	lamb_shelter,tax_collector
+god_veil_prayers_board_play_3	1	lamb_shelter,tax_collector
+god_veil_tax_board_play_1	1	lamb_shelter,sign
+god_veil_tax_board_play_2	1	lamb_shelter,sign
+god_veil_tax_board_play_3	1	lamb_shelter,sign
+god_veil_warning_play_1	1	lamb_shelter,unheard_omen
+god_veil_warning_play_2	1	lamb_shelter,unheard_omen
+god_veil_warning_play_3	1	lamb_shelter,unheard_omen
+harvest_board_none_1	1	unheard_omen,sign
+harvest_board_none_2	1	unheard_omen,sign
+harvest_board_none_3	1	unheard_omen,sign
+judgement_b_play_1	5	watchtower,priest,child
+judgement_b_play_2	5	watchtower,priest,child
+judgement_b_play_3	5	watchtower,priest,child
+lanterns_b_play_1	2	tax_collector,sign
+lanterns_b_play_2	2	tax_collector,sign
+lanterns_b_play_3	2	tax_collector,sign
+miras_b_play_1	2	tax_collector,neighbours
+miras_b_play_2	2	tax_collector,neighbours
+miras_b_play_3	2	tax_collector,neighbours
+miras_toll_1	2	tax_collector,neighbours
+miras_toll_2	2	tax_collector,neighbours
+miras_toll_3	2	tax_collector,neighbours
+night_b_play_1	5	sergeant,child,watchtower
+night_b_play_2	5	sergeant,child,watchtower
+night_b_play_3	5	sergeant,child,watchtower
+procession_b_play_1	4	child,bully,bailiff
+procession_b_play_2	4	child,bully,bailiff
+procession_b_play_3	4	child,bully,bailiff
+procession_none_1	4	child,bully,bailiff
+procession_none_2	4	child,bully,bailiff
+procession_none_3	4	child,bully,bailiff
+procession_play_1	4	child,bully,bailiff
+procession_play_2	4	child,bully,bailiff
+procession_play_3	4	child,bully,bailiff
+starfall_toll_1	1	watchtower,lamb_merciful
+starfall_toll_2	1	watchtower,lamb_merciful
+starfall_toll_3	1	watchtower,lamb_merciful
+warning_b_play_1	1	watchtower,lamb_merciful
+warning_b_play_2	1	watchtower,lamb_merciful
+warning_b_play_3	1	watchtower,lamb_merciful
+wish_harvest_bread_for_the_poor_play_1	1	lamb_shelter,sign
+wish_harvest_crown_shall_starve_play_1	1	crown_shall_starve,sign
+wish_harvest_farmers_prayer_play_1	1	farmers_prayer,sign
+wish_harvest_rival_miller_play_1	1	rival_miller,sign
+wish_harvest_unseen_famine_play_1	1	unseen_famine,sign
+wish_lamb_fearless_ruin_1	1	lamb_fearless,moneylender
+wish_lamb_friend_ruin_1	1	lamb_friend,moneylender
+wish_lamb_merciful_passage_1	1	lamb_merciful,lamb_fearless
+wish_lamb_shelter_ruin_1	1	lamb_shelter,lamb_fearless
+wish_lamb_silent_passage_1	1	unheard_omen,lamb_fearless
+wish_prayers_abandoned_soul_ruin_1	1	abandoned_soul,lamb_shelter
+wish_prayers_answer_my_prayer_ruin_1	1	answer_my_prayer,lamb_shelter
+wish_prayers_divine_proof_ruin_1	1	divine_proof,lamb_shelter
+wish_prayers_hidden_faith_ruin_1	1	hidden_faith,tax_collector
+wish_prayers_shared_devotion_ruin_2	1	shared_devotion,lamb_shelter
+wish_t1_tax_bloodless_rebellion	1	bloodless_rebellion,neighbours
+wish_t1_tax_broken_authority	1	broken_authority,lamb_shelter
+wish_t1_tax_corrupt_collector	1	corrupt_collector,neighbours
+wish_t1_tax_merchant_plea	1	merchant_plea,brother
+wish_t1_tax_poor_fortune	1	poor_fortune,brother
+wish_warning_eyes_of_the_crown_ruin_1	1	eyes_of_the_crown,brother
+wish_warning_fathers_return_passage_1	1	fathers_return,watchtower
+wish_warning_peaceful_streets_ruin_1	1	peaceful_streets,brother
+wish_warning_sacred_mercy_ruin_1	1	sacred_mercy,brother
+wish_warning_unheard_omen_ruin_1	1	unheard_omen,brother

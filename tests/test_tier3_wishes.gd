@@ -57,23 +57,8 @@ static func _pool(t) -> void:
 
 
 static func _draws(t) -> void:
-	var s := Kit.world(TierBook.board("miras_house"), MissionDirector.new())
-	var twelve: Array[WishDef] = []
-	twelve.assign(WishBook.pool().slice(0, 12))
-	var same := true
-	for n in 20:
-		var a := Descent.new().setup(TierBook.board("miras_house"), Descent.seed_for(n, "miras_house"))
-		a.hear(s.crowd, s.town)
-		var r := RandomNumberGenerator.new()
-		r.seed = Descent.seed_for(n, "miras_house")
-		var b := WishBook.draw(twelve, TierBook.wishes(2), TierBook.board("miras_house").mission_tags, s.crowd, s.town, r)
-		same = same and _ids(a.wishes) == _ids(b)
-		for w in a.wishes:
-			w.release()
-		for w in b:
-			w.release()
-	t.check(same, "twenty Tier 2 nights hear exactly what M3's twelve gave them")
-	Kit.done(s)
+	# Retired (Shared Wish Pool spec §10): "twenty Tier 2 nights hear exactly what M3's twelve gave them" -- the shared pool moves every board night's
+	# draw by decision; the draw's own checks are in test_wish_pool.
 	var o := Kit.world(TierBook.board("vigil_flame"), MissionDirector.new())
 	var heard := {}
 	for n in 60:

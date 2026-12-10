@@ -149,7 +149,9 @@ static func _pay_follows(t) -> void:
 
 
 static func _family_wishes_any_tier(t) -> void:
-	t.check(WishBook.pool_for(2, "warning").is_empty(), "a family's night at Tier II hears only its own wishes")
+	var night := Descent.new().setup(GodNight.def_for(_slot(2), "warning", "aldermere", 2), 7)
+	t.check(night._ranked(PackedStringArray(), PackedStringArray()).size() >= TierBook.wishes(2),
+		"a family's night at Tier II draws from the shared pool, enough for its Tier II wishes")
 	t.check(not WishBook.pool_for(2, "").is_empty(), "a night without a family keeps the pool")
 
 

@@ -55,22 +55,21 @@ var _traits_set := false
 var notes := PackedStringArray()
 ## Trait id -> Array[WishDef]: a test's or an audit's own options for that trait, its first pick at index 0. Used in place of the pool.
 var forced_trait_wishes := {}
-## The shuffled order the ordinary wishes are drawn from, and the RNG that shuffled it: the late ordinary wish goes on where hear()
-## stopped.
-var _order: Array[WishDef] = []
+## The god type behaviour_check --god=<type>:<tier> names for a def that carries none (the gate and the references see the type; the HUD does not).
+var god_override := ""
+## The RNG choose() and bind() draw from (seeded `wish_seed`); never the ranking's and never the crowd's.
 var _rng: RandomNumberGenerator
-## The Tier 1 night's wishes a test or `--wishes=` forces (Wish Rework WR-4): heard in place of MissionWishes.pick(), whatever the mission.
+## The night's wishes a test or `--wishes=` forces (Wish Rework WR-4; Shared Wish Pool spec §6.1 step 9): heard in place of the pick, on
+## any tier, whatever the mission.
 var forced_mission_wishes: Array[WishDef] = []
-## The mission candidates not yet heard, in the pick's order: the fallbacks (spec §5.2).
-var _mission_rest: Array[WishDef] = []
+## The ranked wishes not yet heard, in the night's order: the fallbacks and the late ordinary wishes (Shared Wish Pool spec §6.1).
+var _rest: Array[WishDef] = []
 ## The keep wishes seen open and not held (_note_held()), and those whose A WISH IS HELD has been said.
 var _unheld := {}
 var _told_held := {}
 ## attach() has bound the mission wishes: once a night.
 var _bound := false
 var _town: Town
-## The powers the wishes were heard with (hear()): a scaled family night's general fill at bind time reads them (ruling R11).
-var _powers := PackedStringArray()
 
 
 ## The seed a board night's wishes are drawn from (spec §5.1): the nights played and the mission, so a restart -- or a night
@@ -189,57 +188,23 @@ func settle(reserved: Array, director: MissionDirector) -> void:
 		tr.settle(reserved, director)
 
 
-## The town prays (spec §5.1): TierBook.wishes(tier) wishes drawn with the night's seed, filtered by the mission's tags and by
-## what the town can give, each paying its believers at the tier's multiplier. v0.11 M3: from the wishes its tier can hear
-## (WishBook.pool_for()). `director` (made and tuned, not yet set up) leaves out a family wish it already refuses (ruling R11).
+## The town prays (Shared Wish Pool spec §6.1): the whole pool ranked for the night (WishPool.ranked(): its own RNG, then the tier, the
+## mission's tags, the loadout and the town's caps filter it), the first TierBook.wishes(tier) minus the traits' compatible with each other,
+## or the forced list. Each def's choose() finds its wisher and what it owns; one the town cannot give is replaced by the next compatible
+## wish down the rest, and the plate says so. The director's people are bound later, in attach(). `director` (made and tuned, not yet set up)
+## leaves out a wish it already refuses (Mission Cards ruling R11: the Lost Lamb's own on a night of many faithful).
 func hear(crowd: Crowd, town: Town, powers := PackedStringArray(), director: MissionDirector = null) -> void:
 	_rng = RandomNumberGenerator.new()
 	_rng.seed = wish_seed
-	_powers = powers
 	notes = PackedStringArray()
-	if _mission_night():
-		_hear_mission(crowd, town, powers, director)
-		return
-	var skip := PackedStringArray()
-	for d in first_picks():
-		skip.append_array(d.shadows)
-	_order = WishBook.shuffled(WishBook.pool_for(tier, def.id), _rng)
-	# The traits' wishes take their places in hear_traits(): the ordinary ones are the rest, and a first pick's twin is left for later.
-	wishes = WishBook.take(_order, maxi(TierBook.wishes(tier) - traits.size(), 0), def.mission_tags, crowd, town, _rng, powers, [], skip)
-	for w in wishes:
-		_adopt(w)
-
-
-## A night that hears its family's own wishes (spec §5.1): a mission whose five are switched on, at every tier it is played at (Mission
-## Cards §6.6, ruling R11), or a Tier 1 night with a forced list. Every other night -- the Hunt's, a native Tier 2+ mission's -- hears the
-## pool as ever (WR-Q1).
-func _mission_night() -> bool:
-	if def == null:
-		return false
-	return MissionWishes.has(def.id) or (tier == 1 and not forced_mission_wishes.is_empty())
-
-
-## A family night played above Tier 1 (Mission Cards §6.6, ruling R11): a slot its family cannot fill is filled from the general pool.
-func _scaled_family() -> bool:
-	return tier >= 2 and _mission_night()
-
-
-## The mission wishes (spec §5.2, step 1): each def's choose() finds its wisher and what it owns; one the town cannot give is replaced by
-## the next compatible candidate, and the plate says so. The director's people are bound later, in attach(). A def `director` already
-## refuses is neither picked nor a fallback (ruling R11: the Lost Lamb's five on a night of many). A scaled family night (_scaled_family())
-## then fills what its family left empty from the general pool, up to the tier's count less the traits'.
-func _hear_mission(crowd: Crowd, town: Town, powers: PackedStringArray, director: MissionDirector = null) -> void:
-	_order = []
-	var ranked: Array[WishDef] = MissionWishes.ranked(def.id, wish_seed, powers)
+	var picks: Array[WishDef] = forced_mission_wishes.duplicate()
+	var ranked := _ranked(powers, first_skip())
 	if director != null:
 		ranked.assign(ranked.filter(func(d: WishDef) -> bool: return director.wish_fits(d)))
-	var picks: Array[WishDef] = forced_mission_wishes.duplicate()
 	if picks.is_empty():
-		picks = MissionWishes.pick_from(ranked)
-	var want := maxi(TierBook.wishes(tier) - traits.size(), 0)
-	if _scaled_family() and picks.size() > want:
-		picks = picks.slice(0, want)
-	_mission_rest = ranked.filter(func(d: WishDef) -> bool: return not _has_def(picks, d))
+		picks = WishPool.pick(ranked, maxi(TierBook.wishes(tier) - traits.size(), 0))
+	# A trait's first pick's twin is left for later (hear_traits()): `ranked` already leaves it out.
+	_rest = ranked.filter(func(d: WishDef) -> bool: return not _has_def(picks, d))
 	var taken: Array = []
 	wishes = []
 	for i in picks.size():
@@ -250,48 +215,28 @@ func _hear_mission(crowd: Crowd, town: Town, powers: PackedStringArray, director
 			heard = _try_def(first, crowd, town, taken)
 		if heard == null:
 			notes.append(FALLBACK_NOTE % _absent(first))
-			heard = _next_mission_wish(crowd, town, taken, [], ahead)
+			heard = _next_wish(crowd, town, taken, [], ahead)
 		if heard != null:
 			wishes.append(heard)
-	if _scaled_family():
-		_order = WishBook.shuffled(WishBook.pool_for(tier), _rng)  # the general pool, no family exclusion (hear_traits()' late wish draws on it too)
-		var taken_all := taken_for(null)
-		taken_all.append_array(taken)
-		for w in WishBook.take(_order, want - wishes.size(), def.mission_tags, crowd, town, _rng, powers, taken_all, _general_skip([])):
-			_adopt(w)
-			wishes.append(w)
 
 
-## The general pool's ids a scaled family night leaves out (ruling R11): those the wishes heard (but `besides`) shadow, and those that shadow
-## one of them.
-func _general_skip(besides: Array) -> PackedStringArray:
-	var heard := PackedStringArray()
-	var out := PackedStringArray()
-	for w in wishes:
-		if not besides.has(w):
-			heard.append(w.def.id)
-			out.append_array(w.def.shadows)
-	for d in WishBook.pool_for(tier):
-		for id in heard:
-			if d.shadows.has(id) or d.id == id:
-				out.append(d.id)
-	return out
+## The night's god type for the draw (ruling P7): the def's (GodNight.def_for), else the harness's (`god_override`, behaviour_check --god), else "" = unknown.
+func god() -> String:
+	return def.god_type if def.god_type != "" else god_override
 
 
-## The next general wish for a scaled family night's slot (ruling R11), when the family has no candidate left: its people none the
-## director's, its tags, town and powers respected (WishBook.take()); null when none is, or below Tier 2.
-func _general_wish(gone: Wish, director: MissionDirector) -> Wish:
-	if not _scaled_family():
-		return null
-	var taken := taken_for(null)
-	taken.append_array(director.reserved)
-	taken.append_array(director.appointed())
-	taken.append_array(director.reserved_places)
-	var got := WishBook.take(_order, 1, def.mission_tags, _crowd, _town, _rng, _powers, taken, _general_skip([gone]))
-	if got.is_empty():
-		return null
-	_adopt(got[0])
-	return got[0]
+## The pool ranked for this night (the town's caps from the active city, the same one the board card reads through `def.city`).
+func _ranked(powers: PackedStringArray, skip: PackedStringArray) -> Array[WishDef]:
+	var caps := WishPool.caps(def.id, def, City.current())
+	return WishPool.ranked(wish_seed, tier, def.mission_tags, powers, caps, skip, def.id, god())
+
+
+## The shadows of the traits' first picks (WishDef.shadows): ordinary wishes the night leaves out so a trait's first pick stands alone.
+func first_skip() -> PackedStringArray:
+	var skip := PackedStringArray()
+	for d in first_picks():
+		skip.append_array(d.shadows)
+	return skip
 
 
 ## `defs` has a def with `d`'s id (ruling C17: by id, so a def that was picked and failed is never a fallback).
@@ -314,19 +259,19 @@ func _try_def(d: WishDef, crowd: Crowd, town: Town, taken: Array) -> Wish:
 ## `d` is compatible with every wish heard but those in `besides`.
 func _fits_heard(d: WishDef, besides: Array) -> bool:
 	for w in wishes:
-		if not besides.has(w) and not MissionWishes.compatible(w.def, d):
+		if not besides.has(w) and not WishPool.compatible(w.def, d):
 			return false
 	return true
 
 
-## The next candidate down `_mission_rest` that is compatible with every wish heard (but those in `besides`) and with the picks still
+## The next candidate down `_rest` that is compatible with every wish heard (but those in `besides`) and with the picks still
 ## to be heard (`ahead`), and whose choose() finds its people; each one tried leaves the list. Null when none is left.
-func _next_mission_wish(crowd: Crowd, town: Town, taken: Array, besides: Array, ahead: Array = []) -> Wish:
-	while not _mission_rest.is_empty():
-		var d: WishDef = _mission_rest.pop_front()
+func _next_wish(crowd: Crowd, town: Town, taken: Array, besides: Array, ahead: Array = []) -> Wish:
+	while not _rest.is_empty():
+		var d: WishDef = _rest.pop_front()
 		var fits := _fits_heard(d, besides)
 		for a: WishDef in ahead:
-			fits = fits and MissionWishes.compatible(a, d)
+			fits = fits and WishPool.compatible(a, d)
 		if not fits:
 			continue
 		var heard := _try_def(d, crowd, town, taken)
@@ -350,15 +295,13 @@ func _bind_mission(director: MissionDirector) -> void:
 		if w == null or w.bound:
 			i += 1
 			continue
-		if director.wish_fits(w.def) and w.bind(director):  # (Mission Cards §6.4: a director may refuse a wish its night cannot keep true)
+		if director.wish_fits(w.def) and w.bind(director, _taken_besides(w)):  # (Mission Cards §6.4: a director may refuse a wish its night cannot keep true)
 			w.bound = true
 			i += 1
 			continue
 		w.release()
 		notes.append(FALLBACK_NOTE % _absent(w.def))
 		var repl := _bind_replacement(w, director)
-		if repl == null:
-			repl = _general_wish(w, director)  # (ruling R11) a scaled family night with no candidate left fills the slot from the general pool
 		if repl == null:
 			wishes.remove_at(i)
 		else:
@@ -378,17 +321,29 @@ func _bind_replacement(gone: Wish, director: MissionDirector) -> Wish:
 		taken.append_array(director.reserved)
 		taken.append_array(director.appointed())
 		taken.append_array(director.reserved_places)
-		var w := _next_mission_wish(_crowd, _town, taken, [gone])
+		var w := _next_wish(_crowd, _town, taken, [gone])
 		if w == null:
 			return null
 		var mw := w as MissionWish
 		if mw == null:
 			return w
-		if director.wish_fits(mw.def) and mw.bind(director):
+		if director.wish_fits(mw.def) and mw.bind(director, taken):
 			mw.bound = true
 			return w
 		w.release()
 	return null
+
+
+## What the night's other wishes and the traits have set aside, for a wish that chooses its own place at bind() (spec §6.3).
+func _taken_besides(w: Wish) -> Array:
+	var out: Array = []
+	for o in wishes:
+		if o != w:
+			out.append_array(o.people())
+			out.append_array(o.places())
+	for tr in traits:
+		out.append_array(tr.claimed())
+	return out
 
 
 ## A wish just heard: its reward at the night's multiplier, and its source id.
@@ -419,7 +374,7 @@ func hear_traits(crowd: Crowd, town: Town, powers := PackedStringArray()) -> voi
 	if _rng == null:
 		_rng = RandomNumberGenerator.new()
 		_rng.seed = wish_seed
-		_order = WishBook.shuffled(WishBook.pool_for(tier, def.id), _rng)
+		_rest = _ranked(powers, first_skip())
 	var ordinary := PackedStringArray()
 	for w in wishes:
 		ordinary.append(w.def.id)
@@ -446,14 +401,12 @@ func hear_traits(crowd: Crowd, town: Town, powers := PackedStringArray()) -> voi
 			wishes.append(w)
 		if w == null or w.def != first:
 			notes.append(FALLBACK_NOTE % first.absent)
-	var skip := PackedStringArray()
-	for w in wishes:
-		skip.append_array(w.def.shadows)
-	var late := WishBook.take(_order, maxi(TierBook.wishes(tier) - wishes.size(), 0), def.mission_tags, crowd, town, _rng, powers,
-			taken_for(null), skip)
-	for w in late:
-		_adopt(w)
-		wishes.append(w)
+	# The late ordinary wishes go on down the same rest, compatible with every wish heard (shadows included).
+	while wishes.size() < TierBook.wishes(tier):
+		var late := _next_wish(crowd, town, taken_for(null), [])
+		if late == null:
+			break
+		wishes.append(late)
 
 
 ## Everyone and everything the night's wishes have set aside, and the people every trait claims but `tr`'s own (`tr` null: all

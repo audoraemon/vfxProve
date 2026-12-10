@@ -46,16 +46,25 @@ const TYPES := {"warning": "Intercept", "miras_house": "Cult", "broken_lanterns"
 	"heretic_hunt": "Protect", "bishop": "Kill", "armoury": "Destroy", "sermon": "Cult", "relic_run": "Cult",
 	"lantern_eye": "Anchors", "exodus": "Protect", "heart_of_faith": "Kill", "three_omens": "Omens",
 	"feud": "Feud", "mask": "Mask", "usurper": "Usurper", "trial": "Trial"}
+## Shared Wish Pool SP-4 (spec §7): wakes_town, seen_goal and kills_soldiers come from the probe audit and, where it had fewer than three
+## won rows, from the goal (docs/KAK_Wish_Rework_Rulings.md §9, SP-4).
 ## The tags a mission declares for the wishes to filter on (spec §5.1): a wish listing one of them is never drawn there.
 ## unaware_town is not declared: board() derives it from the town's readiness (v0.11 M2). The Civilization Traits filter on them
 ## too (TraitDef.tags): the Festival's director gathers the square itself (gathers_square, no Festival Night) and its objective
 ## needs the crowd (crowd_needed, no Curfew); The Long Night's Act II may be that Festival, and its traits are drawn before the act
 ## is chosen, so it declares both (the traits' mission audit, docs/KAK_Civilization_Traits_Rulings.md). No wish clashes with them.
-const MISSION_TAGS := {"miras_house": ["spares_houses"], "tax_collector": ["hunts_tax_collector"], "informer": ["hunts_informer"],
-	"crowns_bread": ["razes_bread"], "bishop": ["burns_temple"], "armoury": ["razes_barracks"], "exodus": ["shuts_gates"],
-	"heart_of_faith": ["burns_temple"], "festival": ["gathers_square", "crowd_needed"],
-	"long_night": ["gathers_square", "crowd_needed"],
-	"three_omens": ["crowd_needed"], "trial": ["gathers_square", "crowd_needed"]}
+## SP-11: the retired Tier 2 missions a Capital god night can host (GodNight.retired_hosted) hear the pool too: broken_lanterns (audit 3/3), bell_ringers and
+## market_panic (probe, seeds 1-3: bell_ringers soldiers dead 5/5/8, toll 0/0/0 and the alarm at Local Emergency on one run only; market_panic toll 3/3, alarm
+## 3/3, soldiers dead 1/6/9). miras_house and informer keep the tags they had (docs/KAK_Wish_Rework_Rulings.md, SP-11).
+const MISSION_TAGS := {"broken_lanterns": ["wakes_town", "kills_soldiers"], "bell_ringers": ["kills_soldiers"], "market_panic": ["wakes_town", "kills_soldiers"],
+	"miras_house": ["spares_houses"], "tax_collector": ["hunts_tax_collector"], "informer": ["hunts_informer"],
+	"crowns_bread": ["razes_bread", "wakes_town", "kills_soldiers"], "bishop": ["burns_temple", "wakes_town", "kills_soldiers"],
+	"armoury": ["razes_barracks"], "exodus": ["shuts_gates"],
+	"heart_of_faith": ["burns_temple", "wakes_town", "kills_soldiers"], "festival": ["gathers_square", "crowd_needed", "wakes_town"],
+	"long_night": ["gathers_square", "crowd_needed", "wakes_town", "kills_soldiers"],
+	"three_omens": ["crowd_needed", "seen_goal"], "feud": ["seen_goal"], "trial": ["gathers_square", "crowd_needed"],
+	"prisoner": ["wakes_town", "kills_soldiers"], "heretic_hunt": ["kills_soldiers"],
+	"last_judgement": ["wakes_town", "kills_soldiers"]}
 ## The tag every board mission in an Unaware town carries (v0.11 M2), and that readiness on ResponseProfile.level()'s scale.
 const UNAWARE_TAG := "unaware_town"
 const UNAWARE_LEVEL := 1

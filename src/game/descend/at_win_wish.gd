@@ -74,17 +74,22 @@ func why_not() -> String:
 	if status == Status.DONE:
 		return ""
 	var failed := status == Status.FAILED or _broken
+	var night := _mission if _mission != "" else def.mission_id  # the night's mission, not the wish's own home
 	match String(def.params.get("rule", "")):
 		"no_toll":
-			if def.mission_id == "warning":
+			if night == "warning":
 				return "The bell tolled before the warnings were stopped" if failed else "The warnings were not stopped before the night ended"
-			return "The bell tolled before he was out" if failed else "He did not get out"
+			if night == "lost_lamb":
+				return "The bell tolled before he was out" if failed else "He did not get out"
+			return "The bell tolled first" if failed else "The night was not won before the bell"
 		"no_pursuer":
 			return "Someone was hunting him as he left" if failed else "He did not get out"
 		"unseen":
-			if def.mission_id == "spoiled_harvest":
+			if night == "spoiled_harvest":
 				return "The town rose in alarm first" if failed else "The reserve was not spoiled in time"
-			if def.mission_id == "warning":
+			if night == "warning":
 				return "The alarm was raised" if failed else "The night ended before it was won unseen"
-			return "The town saw the god's hand" if failed else "He did not get out"
+			if night == "lost_lamb":
+				return "The town saw the god's hand" if failed else "He did not get out"
+			return "The town rose in alarm first" if failed else "The night was not won unseen"
 	return "It was not done"

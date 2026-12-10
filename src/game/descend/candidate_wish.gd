@@ -30,7 +30,7 @@ static func able(director: PrayersBoardDirector) -> Array[Person]:
 	return out
 
 
-func bind(director: MissionDirector) -> bool:
+func bind(director: MissionDirector, _taken: Array = []) -> bool:
 	_director = director as PrayersBoardDirector
 	if _director == null:
 		return false

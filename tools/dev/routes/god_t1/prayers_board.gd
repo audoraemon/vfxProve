@@ -58,6 +58,10 @@ const RING_SPOT := 2.2
 
 # --- the pieces every type uses ---
 
+## The pool wishes this policy pursues itself (WishPursuit.step skips them).
+const WISH_OWN: Array = ["abandoned_soul", "answer_my_prayer", "divine_proof", "shared_devotion"]
+
+
 static func _d(ctx: Dictionary) -> PrayersBoardDirector:
 	return ctx.d as PrayersBoardDirector
 
@@ -76,7 +80,7 @@ static func _alive(v: Variant) -> bool:
 
 ## Casts `key` at `at` (extra for the effect) and notes the second; the cast's words, or "" when the rules refused it.
 static func _cast(ctx: Dictionary, key: String, at: Vector2, words: String, extra := {}) -> String:
-	if ctx.rules.cast(int(ctx.slots[key]), at, extra) == null:
+	if WishPursuit.cast(ctx, ctx.rules, key, at, extra) == null:
 		return ""
 	ctx.memo["plast"] = _t(ctx)
 	return words
@@ -380,6 +384,9 @@ static func state(_bc, ctx: Dictionary) -> String:
 ## Ember on a house by the well is the sign and the cover (the fire keeps the guards turned while it burns); Smite beside a brother frightens him off his afraid (no kill), and
 ## cools in time to be a second sign or cover. A fire is lit again whenever a poor man waits and the last one is out.
 static func act_ruin(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	var d := _d(ctx)
 	wish_prepare(ctx)
 	if _ready(bc, ctx, "ember") and (not _unsigned(d).is_empty() or _cover_wanted(d)):
@@ -401,6 +408,9 @@ static func act_ruin(bc, ctx: Dictionary) -> String:
 ## Blight a house by the well: a sign for both doubters, and both guards look; Blight the brother (ill, he goes home, the afraid is free); again on a house each time a poor man
 ## waits or comes up.
 static func act_veil(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	var d := _d(ctx)
 	wish_prepare(ctx)
 	if not _ready(bc, ctx, "blight"):
@@ -424,6 +434,9 @@ static func act_veil(bc, ctx: Dictionary) -> String:
 ## Death Mark the brother (the body frees the afraid); Death Mark a bystander who stands among the doubters and the guards (his death is the sign and the look: a seen death
 ## costs the Gaze, so at most DEATH_MARKS in a night and DEATH_SPACE seconds apart); a spirit raised at a body by the guards frightens them off the watch.
 static func act_death(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	var d := _d(ctx)
 	wish_prepare(ctx)
 	var mark := _ready(bc, ctx, "deathmark")
@@ -468,6 +481,9 @@ static func _walk_watched(d: PrayersBoardDirector) -> bool:
 ## Windfall of goods by the well (a sign, and the guards go to the heap); Skylift a brother out of the walls (the afraid is free); Skylift both guards out of the walls (they stand 2.8
 ## apart: one beam at the door's middle takes both).
 static func act_passage(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	var d := _d(ctx)
 	wish_prepare(ctx)
 	if _ready(bc, ctx, "skylift") and _guards_left(d) > 0:
@@ -566,6 +582,9 @@ static func _law_spots(ctx: Dictionary, key: String) -> Array[Vector2]:
 ## street there by the first seconds. The afraid are freed only while the doubters and the afraid already free cannot make three: Breathing Is Prohibited laid beside a brother, away from his
 ## afraid, frightens him off (he runs from the air, alive). A doubter the deaths did not reach is answered by a law on empty ground.
 static func act_decree(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	var d := _d(ctx)
 	wish_prepare(ctx)
 	var follow := _amber_follow(bc, ctx)
@@ -738,6 +757,9 @@ static func _ring_spot(d: PrayersBoardDirector, p: Person) -> Vector2:
 ## Discord a guard at his post (confused there he forgets the watch for the night); Mind Whisper a doubter into the door's ring (a sign by hand), a brother away from his afraid
 ## (he is free); Discord the second guard, and the door stands clear.
 static func act_dominion(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	var d := _d(ctx)
 	wish_prepare(ctx)
 	if _ready(bc, ctx, "discord"):

@@ -15,9 +15,14 @@ var _rules: Rules
 var _field: EnemyField
 
 
-func bind(director: MissionDirector) -> bool:
+func bind(director: MissionDirector, _taken: Array = []) -> bool:
 	var name := String(def.params.get("group", ""))
-	if group.is_empty() and director.has_method(name):
+	if group.is_empty() and name == "soldiers":
+		if _crowd != null:  # the crowd's living soldiers now; one who leaves the walls later still counts alive
+			for p: Person in _crowd.soldiers:
+				if is_instance_valid(p) and p.is_alive():
+					group.append(p)
+	elif group.is_empty() and director.has_method(name):
 		for item: Variant in director.call(name):
 			var p: Variant = item
 			if item is AssassinateDirector.Quarry:
@@ -38,6 +43,8 @@ func bind(director: MissionDirector) -> bool:
 func _on_killed(e: DummyEnemy, _kind: StringName) -> void:
 	if _ids.has(e.get_instance_id()):
 		_dead = true
+	elif String(def.params.get("group", "")) == "soldiers" and e is Person and (e as Person).soldier:
+		_dead = true  # "no soldier dies": one added after bind (a Mask escort's warden, a Trial warden: Crowd.add_soldier()) counts too
 
 
 func step(rules: Rules, _delta: float) -> void:
@@ -71,6 +78,8 @@ func _act(_rules: Rules) -> Status:
 
 func _target_tags() -> Array[MapTag]:
 	var out: Array[MapTag] = []
+	if String(def.params.get("group", "")) == "soldiers":
+		return out  # too many for one tag each: the wisher's WISH tag and the how-line carry it
 	for id in _ids:
 		var o := instance_from_id(id)
 		if o != null and is_instance_valid(o) and (o as Person).is_alive() and not (o as Person).inside:

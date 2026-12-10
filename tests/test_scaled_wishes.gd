@@ -1,30 +1,16 @@
 extends RefCounted
-## Mission Cards ruling R11 (§6.6): a family's night hears its own wishes at every tier. A scaled (Tier 2) night of each of the five Tier 1
-## families hears exactly TierBook.wishes(2), all bound; the Lost Lamb's director refuses its own five on a night of many faithful, so its
-## night hears the general pool's (WishBook.pool_for(tier)). Tier 1 nights hear exactly what they heard before (the byte-identical guard),
-## and the Hunt's and the native Tier 2+ missions' nights are untouched.
+## Mission Cards ruling R11 (§6.6) on the Shared Wish Pool: a scaled (Tier 2) night of each of the five Tier 1 families hears exactly
+## TierBook.wishes(2) from the one pool, all bound, no wisher shared or the director's. The Lost Lamb's director refuses its own five on a
+## night of many faithful, before they are heard and again at the bind (a forced list), so its night hears none of them.
 
 const Kit := preload("res://tests/test_tier2_groundwork.gd")
 const ClarityKit := preload("res://tests/clarity_kit.gd")
 
 ## The seeds every family's night is heard with.
 const SEEDS := [3, 7, 11]
-## Each family's Tier 1 wish ids per seed (SEEDS' order), as the night heard them before R11 (captured at a6845f73). Never re-recorded.
-const T1 := {
-	"warning": [["fathers_return", "eyes_of_the_crown"], ["eyes_of_the_crown", "sacred_mercy"], ["peaceful_streets", "fathers_return"]],
-	"tax_collector": [["merchant_plea", "broken_authority"], ["broken_authority", "corrupt_collector"], ["bloodless_rebellion", "broken_authority"]],
-	"spoiled_harvest": [["farmers_prayer", "rival_miller"], ["crown_shall_starve", "rival_miller"], ["farmers_prayer", "rival_miller"]],
-	"lost_lamb": [["lamb_shelter", "lamb_silent"], ["lamb_merciful", "lamb_silent"], ["lamb_fearless", "lamb_shelter"]],
-	"first_prayers": [["hidden_faith", "answer_my_prayer"], ["hidden_faith", "abandoned_soul"], ["abandoned_soul", "answer_my_prayer"]],
-}
-
-
 static func run(t) -> void:
-	_tier1_same(t)
 	_tier2_heard(t)
 	_lamb_refuses_before_setup(t)
-	_others_untouched(t)
-	_preview_tier1_only(t)
 	_bind_time_fill(t)
 	_tier2_no_traits(t)
 
@@ -63,8 +49,8 @@ static func _night(id: String, tier: int, seed_n: int, forced: Array[WishDef] = 
 
 
 ## What breaks the wisher rule on the night `s` (ruling R11), "" for nothing: no person or building in two wishes; no wish's person one the
-## director appointed; a general wish's people none the director held before the wishes were heard, and one filled at bind time none it held
-## before the bind (its own, and every wish heard before).
+## director appointed; a non-mission wish's people none the director held before the wishes were heard, and one filled at bind time none it
+## held before the bind (its own, and every wish heard before).
 static func _wisher_fault(s: Dictionary) -> String:
 	var night: Descent = s.night
 	var d: MissionDirector = s.d
@@ -104,19 +90,8 @@ static func _ids(night: Descent) -> Array:
 
 # --- tests --------------------------------------------------------------------------------------------------------------------------------
 
-## Tier 1 (the byte-identical guard): every family's night hears the same ids in the same order as before R11, for each seed.
-static func _tier1_same(t) -> void:
-	for id: String in MissionWishes.FAMILIES:
-		var got := []
-		for seed_n: int in SEEDS:
-			var s := _night(id, 1, seed_n)
-			got.append(_ids(s.night))
-			_done(s)
-		t.check(got == T1[id], "tier 1 %s hears what it heard before R11 (%s, was %s)" % [id, got, T1[id]])
-
-
-## Tier 2 in Aldermere: exactly TierBook.wishes(2), every mission wish bound. The Lost Lamb's are all the general pool's (its director refuses
-## its own five on a night of many); the other four's are their own family's, but for one the town could not give (the plate says so).
+## Tier 2 in Aldermere: exactly TierBook.wishes(2) from the shared pool, every mission wish bound, no wisher shared or the director's; the
+## Lost Lamb's night hears none of its own five (its director refuses them on a night of many).
 static func _tier2_heard(t) -> void:
 	var want := TierBook.wishes(2)
 	for id: String in MissionWishes.FAMILIES:
@@ -126,25 +101,15 @@ static func _tier2_heard(t) -> void:
 			var ids := _ids(night)
 			t.check(night.wishes.size() == want, "tier 2 %s (seed %d) hears %d wishes (%s)" % [id, seed_n, want, ids])
 			var bound := true
-			var own := 0
-			var general := 0
 			for w in night.wishes:
 				if w is MissionWish:
 					bound = bound and (w as MissionWish).bound
-				if w.def.mission_id == id:
-					own += 1
-				elif w.def.mission_id == "" and WishBook.pool_for(2).any(func(d: WishDef) -> bool: return d.id == w.def.id):
-					general += 1
 			t.check(bound, "tier 2 %s (seed %d): every mission wish is bound" % [id, seed_n])
 			var fault := _wisher_fault(s)
 			t.check(fault == "", "tier 2 %s (seed %d): no wish shares a person or building, none is the director's (%s)" % [id, seed_n, fault])
 			if id == "lost_lamb":
-				t.check(general == night.wishes.size() and night.notes.is_empty(),
-					"tier 2 Lost Lamb (seed %d): every wish is the general pool's, no plate note (%s, notes %s)" % [seed_n, ids, night.notes])
-			else:
-				t.check(own + general == night.wishes.size() and (general == 0 or not night.notes.is_empty()),
-					"tier 2 %s (seed %d): its own family's wishes, a general one only where the plate says so (%s, notes %s)" % [id, seed_n, ids, night.notes])
-				t.check(own >= 1, "tier 2 %s (seed %d) hears its own family (%s)" % [id, seed_n, ids])
+				t.check(night.wishes.all(func(w: Wish) -> bool: return w.def.mission_id != "lost_lamb"),
+					"tier 2 Lost Lamb (seed %d): none of its own five is heard (%s)" % [seed_n, ids])
 			_done(s)
 
 
@@ -154,55 +119,16 @@ static func _lamb_refuses_before_setup(t) -> void:
 	var lamb := MissionWishes.pool("lost_lamb")
 	var d2 := TierBook.board("lost_lamb", null, 2).make_director() as LambBoardDirector
 	t.check(d2 != null and lamb.all(func(w: WishDef) -> bool: return not d2.wish_fits(w)), "tier 2: the tuned Lamb director refuses its five before setup")
-	t.check(d2.wish_fits(MissionWishes.pool("warning")[0]) and d2.wish_fits(WishBook.pool_for(2)[0]), "and fits every other wish")
+	t.check(d2.wish_fits(MissionWishes.pool("warning")[0]) and WishPool.all().all(func(w: WishDef) -> bool: return w.mission_id == "lost_lamb" or d2.wish_fits(w)), "and fits every other wish")
 	var d1 := TierBook.board("lost_lamb", null, 1).make_director() as LambBoardDirector
 	t.check(d1 != null and lamb.all(func(w: WishDef) -> bool: return d1.wish_fits(w)), "tier 1: every Lost Lamb wish fits before setup")
 
 
-## The Hunt's and the native Tier 2+ missions' nights are not family nights: they hear the pool as ever, and a forced list is a Tier 1 night's
-## only.
-static func _others_untouched(t) -> void:
-	var native := true
-	for tier in range(2, TierBook.NAMES.size() + 1):
-		for id: String in TierBook.missions(tier):
-			var def := TierBook.board(id)
-			if def == null:
-				continue
-			var night := Descent.new().setup(def, 7)
-			night.forced_mission_wishes = [MissionWishes.pool("warning")[0]]
-			native = native and not night._mission_night()
-	t.check(native, "no native Tier 2+ night is a family night, forced list or not")
-	var hunt_ok := true
-	for id: String in HuntBook.ids():
-		var def := HuntBook.def(id)
-		if def == null:
-			continue
-		var night := Descent.new().setup(def, 7)
-		hunt_ok = hunt_ok and not night._mission_night()
-	t.check(hunt_ok, "no Hunt night is a family night")
-	t.check(WishBook.pool_for(2, "warning").is_empty() and WishBook.pool_for(2).size() == WishBook.pool_for(2, "tier1_hunt").size(),
-		"pool_for keeps its rule for every other caller")
-
-
-## The board's wish preview is Tier 1's only: a scaled card (the card fan) shows none, so it never promises a wish the night refuses.
-static func _preview_tier1_only(t) -> void:
-	City.use(&"aldermere")
-	var save := SaveFile.new()
-	var board := MissionBoard.new().setup(save, "lost_lamb")
-	board.open_tab(2)
-	var none := true
-	for id: String in MissionWishes.FAMILIES:
-		none = none and board.mission_wish_defs(id).is_empty()
-	t.check(none, "off the Tier 1 tab no family card previews a wish")
-	board.free()
-
-
-## The bind-time fill (Descent._general_wish()): a forced Lost Lamb list on a Tier 2 night (the dev `--wishes=`) is heard as forced -- a forced list
-## is the developer's, not filtered -- and the director refuses both at the bind. Its family has nothing left (every Lamb def is refused), so each
-## slot is filled from the general pool. The night still holds TierBook.wishes(2), each a general wish, its wisher no one the director held
-## before the bind nor appointed, nothing shared, and the plate says so for each (FALLBACK_NOTE).
+## The bind-time refusal: a forced Lost Lamb list on a Tier 2 night (the dev `--wishes=`) is heard as forced -- a forced list is the developer's,
+## not filtered -- and the director refuses both at the bind. Each slot is refilled from the rest of the ranked pool (which never holds a
+## Lamb def), its wisher no one the director held before the bind nor appointed, nothing shared, and the plate says so for each (FALLBACK_NOTE).
 static func _bind_time_fill(t) -> void:
-	var forced: Array[WishDef] = [MissionWishes.find("lamb_silent"), MissionWishes.find("lamb_fearless")]
+	var forced: Array[WishDef] = [MissionWishes.find("lamb_fearless"), MissionWishes.find("lamb_shelter")]
 	var tail := Descent.FALLBACK_NOTE.substr(2)
 	for seed_n: int in SEEDS:
 		var s := _night("lost_lamb", 2, seed_n, forced)
@@ -210,11 +136,11 @@ static func _bind_time_fill(t) -> void:
 		var heard := []
 		for w: Wish in s.heard:
 			heard.append(w.def.id)
-		t.check(heard == ["lamb_silent", "lamb_fearless"], "forced tier 2 Lamb (seed %d): the forced pair is heard before the bind (%s)" % [seed_n, heard])
+		t.check(heard == ["lamb_fearless", "lamb_shelter"], "forced tier 2 Lamb (seed %d): the forced pair is heard before the bind (%s)" % [seed_n, heard])
 		var ids := _ids(night)
-		var general := night.wishes.filter(func(w: Wish) -> bool: return not (w is MissionWish) and w.def.mission_id == "" and not (s.heard as Array).has(w))
+		var general := night.wishes.filter(func(w: Wish) -> bool: return w.def.mission_id != "lost_lamb" and not (s.heard as Array).has(w))
 		t.check(night.wishes.size() == TierBook.wishes(2) and general.size() == night.wishes.size(),
-			"forced tier 2 Lamb (seed %d): both slots filled at bind time from the general pool (%s)" % [seed_n, ids])
+			"forced tier 2 Lamb (seed %d): both slots refilled at bind time from the pool, no Lamb def (%s)" % [seed_n, ids])
 		t.check(night.notes.size() == 2 and Array(night.notes).all(func(n: String) -> bool: return n.ends_with(tail)),
 			"forced tier 2 Lamb (seed %d): the plate says so for each (%s)" % [seed_n, night.notes])
 		var fault := _wisher_fault(s)

@@ -1709,6 +1709,11 @@ func hide_spot() -> Vector2:
 	return charge_start
 
 
+## The wishes' focus (Shared Wish Pool): his hiding place alone.
+func wish_focus() -> Array[Vector2]:
+	return focus_clean([hide_spot()] as Array[Vector2])
+
+
 ## The men hunting him: each warden, each patrolman and the investigator (spec §9's `hunters()`; EscortDirector's own `hunters` is the searchers'
 ## field, so the accessor is named for what they do). KeepAliveWish reads it once at bind() and keeps the men by instance id.
 func pursuers() -> Array[Person]:

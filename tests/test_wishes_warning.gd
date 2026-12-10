@@ -4,6 +4,7 @@ extends RefCounted
 ## at_post), Peaceful Streets (KeepQuarterWish at a drawn post). The wishes are chosen and bound after the director's setup() and before its
 ## first step, as the Descent does it; each test steps the world and the wish together.
 
+const Wishes := preload("res://tests/test_wishes.gd")
 const DT := 0.05
 const WALK_STEP := 0.25
 const WALK_DT := 1.0 / 30.0
@@ -95,7 +96,7 @@ static func _defs(t) -> void:
 	var ids := []
 	for d in pool:
 		ids.append(d.id)
-	t.check(ids == ALL and MissionWishes.has("warning"), "the Warning has its five in the GDD's order and they are switched on (%s)" % [ids])
+	t.check(ids == ALL and not MissionWishes.pool("warning").is_empty(), "the Warning has its five in the GDD's order and they are switched on (%s)" % [ids])
 	var cats := {}
 	var kinds := {}
 	for d in pool:
@@ -108,15 +109,14 @@ static func _defs(t) -> void:
 		"keep and at-win flags as the spec's classes say (%s)" % [kinds])
 	t.check(MissionWishes.compatible(pool[1], pool[4]) == false, "the two keep wishes are never paired")
 	for id in ["unheard_omen", "sacred_mercy", "eyes_of_the_crown", "peaceful_streets"]:
-		t.check(MissionWishes.find(id).routes.is_empty(), "%s is drawable on every starter pair" % id)
-	# A Father's Return: Veil's Blight, Passage's Skylift, Dominion's Discord
+		t.check(MissionWishes.find(id).routes.is_empty(), "%s carries no power-key routes (P7: its proven types decide)" % id)
+	# A Father's Return: only Veil proved it (P7, 15/15 pooled; no other type reached 80%)
 	var father := MissionWishes.find("fathers_return")
 	var reach := {}
 	for type: String in GodTree.RING:
-		reach[type] = WishBook.routable(father, PackedStringArray(GodTree.keys_for(type, 1)))
-	t.check(reach.veil and reach.passage and reach.dominion and reach.death and reach.decree and not reach.ruin,
-		"A Father's Return reaches the starter pairs its routes name (%s)" % [reach])
-
+		reach[type] = Wishes.heard_by(father, type)
+	t.check(reach.veil and not reach.passage and not reach.dominion and not reach.death and not reach.decree and not reach.ruin,
+		"A Father's Return is drawn for Veil alone (%s)" % [reach])
 
 static func _accessors(t) -> void:
 	var s := Starfall._world()
@@ -536,7 +536,7 @@ static func _picks(t) -> void:
 	for type: String in GodTree.RING:
 		var powers := PackedStringArray(GodTree.keys_for(type, 1))
 		for n in 100:
-			var p := MissionWishes.pick("warning", n * 6007 + 3, powers)
+			var p := Wishes.pick_family("warning", n * 6007 + 3, powers)
 			if p.size() < 2:
 				short += 1
 			elif p[0].category == p[1].category or (p[0].keep and p[1].keep):

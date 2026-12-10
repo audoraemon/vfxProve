@@ -474,6 +474,11 @@ static func play_might_tier(play_id: String, play_type: String, in_campaign: boo
 	return play_tier(play_id)
 
 
+## The god type a --play night draws its wishes for (ruling P7): the type played, nothing in a campaign or Endless night ("" = unknown, skips nothing).
+static func play_wish_god(play_type: String, in_campaign: bool, in_endless: bool) -> String:
+	return "" if in_campaign or in_endless else play_type
+
+
 func _ready() -> void:
 	UiScale.install(get_tree())
 	RenderingServer.set_default_clear_color(CLEAR)
@@ -942,6 +947,7 @@ func go_to(to: int) -> void:
 			var board := MissionBoard.new()
 			board.name = "Board"
 			board.dev = dev
+			board.god_type = ""  # the Board screen has no god (go_to() put it down above), and a night begun from it has none: card and night are both unknown (P7, SP-11)
 			add_child(board)
 			board.setup(save, mission_id)
 			board.action.connect(_on_board_action.bind(board))
@@ -1421,6 +1427,7 @@ func _build_mission() -> Mission:
 	var play_tier_now := play_might_tier(_play_id, _play_type, _in_campaign, _in_endless)
 	if play_tier_now > 0:
 		mission.might_tier = play_tier_now  # a --play night plays one god's gauge of the mission's tier, as the gates' bots do (behaviour_check --god)
+	mission.wish_god = play_wish_god(_play_type, _in_campaign, _in_endless)  # and draws the wishes that god type proved (P7), as --god does
 	if _in_endless and god != null:
 		# Endless Night's night (god P1, spec §9.1): the god's version of the drawn mission, its learned levels, wishes seeded by the
 		# god and its night (the same after a quit and a return), no restart, and the clock's start is written to the god's file (P9).

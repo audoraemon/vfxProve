@@ -106,6 +106,7 @@ refs)
   {
     echo "kind=refs"; echo "shard=$k/$n"; echo "exit=$code"; echo "secs=$(( $(date +%s) - start ))"
     echo "line=${last:-NO RESULT}"
+    echo "pooled=$(grep -a '^wish_gate pooled=' "$log" | tail -1 | sed -n 's/^wish_gate pooled=\([0-9]*\/[0-9]*\).*/\1/p')"
     grep -a ' MISMATCH(' "$log" | sed 's/^/mismatch: /'
     grep -a '^[^ ].* FLIP(' "$log" | sed 's/^/flip: /'
     grep -a -E 'Parse Error|Compile Error' "$log" | sort -u | head -20 | sed 's/^/parseerr: /'
@@ -150,7 +151,7 @@ wishgate)
   f=$2; log=out/wishgate_$f.log; txt=out/wishgate_$f.txt
   case "$f" in warning|tax_collector|spoiled_harvest|lost_lamb|first_prayers|three_omens|feud|mask|usurper|trial) ;; *) echo "wishgate: $f is not a wish home" >&2; exit 2;; esac
   start=$(date +%s)
-  bash tools/dev/wish_gate.sh --only="$f" --seeds=1,2,3 --jobs="${WISH_JOBS:-3}" ${WISH_ALL_TYPES:+--all-types} > "$log" 2>&1; code=$?
+  WISH_GATE_NOPOOL=1 bash tools/dev/wish_gate.sh --only="$f" --seeds=1,2,3 --jobs="${WISH_JOBS:-3}" ${WISH_ALL_TYPES:+--all-types} > "$log" 2>&1; code=$?
   last=$(grep -a '^wish_gate pass=' "$log" | tail -1)
   {
     echo "kind=wishgate"; echo "family=$f"; echo "exit=$code"; echo "secs=$(( $(date +%s) - start ))"
@@ -247,6 +248,20 @@ report)
     for f in $(ls "$dir"/*/gate_*.txt 2>/dev/null); do
       sec=$(grep -m1 '^secs=' "$f" | cut -d= -f2); echo "| $(grep -m1 '^shard=' "$f" | cut -d= -f2) | $(( sec / 60 ))m$(( sec % 60 ))s |" >> "$S"
     done
+  fi
+  # --- the wish gate (ruling P9b): the homes' pooled lines are summed; the verdict is the total at >= 80% (each home only fails on a 0/N pair)
+  if ls "$dir"/*/wishgate_*.txt > /dev/null 2>&1; then
+    wg=0; wn=0
+    { echo; echo "### Wish gate (pooled across homes; a home fails on its own only for a 0/N pair)"; echo "| home | pooled | line |"; echo "|---|---|---|"; } >> "$S"
+    for f in $(ls "$dir"/*/wishgate_*.txt | sort); do
+      p=$(grep -m1 '^pooled=' "$f" | cut -d= -f2); fam=$(grep -m1 '^family=' "$f" | cut -d= -f2)
+      echo "| $fam | ${p:-NO RESULT} | \`$(grep -m1 '^line=' "$f" | cut -d= -f2-)\` |" >> "$S"
+      if [ -n "$p" ]; then wg=$((wg + ${p%/*})); wn=$((wn + ${p#*/})); else bad=1; fi
+    done
+    wp=0; [ "$wn" -gt 0 ] && wp=$(( wg * 100 / wn ))
+    wv=PASS; { [ "$wn" -gt 0 ] && [ $((wg * 100)) -ge $((80 * wn)) ]; } || { wv=FAIL; bad=1; }
+    wl="wish_gate total pooled=$wg/$wn (${wp}%) $wv"
+    echo "$wl"; echo >> "$S"; echo "**$wl**" >> "$S"
   fi
   want_s=${SUITE_PARTS:-0}; want_r=${REFS_SHARDS:-0}; n_refs=$(ls "$dir"/*/refs_*.txt 2>/dev/null | grep -v refs_rows | wc -l)
   want_g=${GATE_SHARDS:-0}; n_gates=$(ls "$dir"/*/gate_*.txt 2>/dev/null | wc -l)

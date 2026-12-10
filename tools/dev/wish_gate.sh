@@ -6,6 +6,8 @@
 # Verdict (ruling P9, P7 applied to the gate): PASS when the runs that are won=true wish=granted, summed over every pair of this gate run, are at
 # least 80% of all runs (WISH_POOL_PCT overrides the 80), and no pair is 0/N (a pair that never works on its proven god is a real break).
 # K/N on the last line is the pairs that are not 0/N out of all pairs.
+# CI (ruling P9b) pools across every home instead: it sets WISH_GATE_NOPOOL=1, so a home fails only on a 0/N pair (or when it found nothing to play) and
+# prints its pooled line; kak_checks.sh report sums the homes' lines and judges the total.
 # usage: bash tools/dev/wish_gate.sh [--only=<home>] [--wish=<id>] [--god=<type>] [--seeds=1,2,3] [--jobs=N] [--all-types]   (from the project root; G= overrides Godot)
 #   --only=<home>     one home: warning, tax_collector, spoiled_harvest, lost_lamb, first_prayers (Tier 1) or three_omens, feud, mask,
 #                     usurper, trial (Tier 2)
@@ -37,7 +39,7 @@ verdict_of() { # reads $T/tally ("granted runs" per pair), prints the pooled lin
   while read -r n r; do total=$((total + 1)); granted=$((granted + n)); runs=$((runs + r)); [ "$n" -gt 0 ] && nonzero=$((nonzero + 1)); done < "$T/tally"
   local pct=0; [ "$runs" -gt 0 ] && pct=$(( granted * 100 / runs ))
   echo "wish_gate pooled=$granted/$runs (${pct}%)"
-  local v=PASS; { [ "$runs" -gt 0 ] && [ $((granted * 100)) -ge $((PCT * runs)) ] && [ "$nonzero" = "$total" ]; } || v=FAIL
+  local v=PASS; { [ "$runs" -gt 0 ] && { [ -n "${WISH_GATE_NOPOOL:-}" ] || [ $((granted * 100)) -ge $((PCT * runs)) ]; } && [ "$nonzero" = "$total" ]; } || v=FAIL
   echo "wish_gate pass=$nonzero/$total $v"
   [ "$v" = PASS ]
 }

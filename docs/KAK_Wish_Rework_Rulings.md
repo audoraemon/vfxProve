@@ -664,3 +664,5 @@ Re-recorded from CI run 47821330337 at 3bb457e7 (`refs_record.sh --checksums`): 
   place, posts) never do, so their lists and the refs are unchanged; the quarter's ring check in `bind()` is what keeps a quarter off their targets.
 
 - Ruling (P9, P7 applied to the gate): the CI wish gate passes at >= 80% won+granted pooled over the run, no pair 0/N. Run 47844045274 at 92111b07 was red on the old every-seed rule (warning 6/8, first_prayers 11/20, spoiled_harvest 19/20, feud 3/6, three_omens 3/5) with about 90% of all runs granted.
+
+- Ruling (P9b): the CI wish gate pools across all homes (user rule: 80% of all runs); per-home pooled % is shown, not gated; a 0/N pair still fails its home. Run 48494437383 at 78ad8c45 was 327/345 (95%) overall. Open for the user to review, nothing tuned: Feud was 14/18 there, and three of its four misses were lost main objectives (barn on passage seed 1, barn on ruin seed 3, child on veil seed 3; the fourth, zealot on veil seed 2, won but the wish stayed unanswered).

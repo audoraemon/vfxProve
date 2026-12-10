@@ -170,8 +170,8 @@ jobs:
           retention-days: 14
 
   # The wish gate (Wish Rework WR-11, Shared Wish Pool SP-6): ten homes (Tier 1 and Tier 2), every pool wish x the god types its routes claim, seeds 1-3, the board night with the
-  # wish forced and pursued. Blocking (unlike the god gates): a pair that is not granted on every seed, or a family that played nothing,
-  # fails the job and so the run. Not in the report's tables: its result is this job's log and out/wishgate_<family>.txt.
+  # wish forced and pursued. Blocking (unlike the god gates): a pair that is 0/N, or a family that played nothing, fails the job and so the run; the 80% rule is
+  # pooled across all homes by the report job (ruling P9b). Not in the report's tables: its result is this job's log and out/wishgate_<family>.txt.
   wish_gates:
     needs: import
     if: github.event_name == 'workflow_dispatch' && inputs.run_wish_gates
@@ -202,7 +202,7 @@ jobs:
           retention-days: 14
 
   report:
-    needs: [suite, refs, gates]
+    needs: [suite, refs, gates, wish_gates]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

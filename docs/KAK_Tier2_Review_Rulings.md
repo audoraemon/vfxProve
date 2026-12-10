@@ -249,3 +249,7 @@ no loss unwarned -- cost if wrong: a why-not banner shown for a cast that only s
   he panicked and ran out of the east gate at 100-187 s) -- cost: a fright can no longer lose the night through Oren's flight. (How:
   UsurperDirector._keep_oren_inside(), each look: a goal of Oren's past the walls, or one whose road leaves them (_road_inside(), his council
   walk's guard), is turned OREN_TURN_IN 2.5 in towards the market; he still panics and runs, never past a gate; a flight for a gate is calmed (Person.reassure(), OREN_CALM 3 s). Usurper only.)
+- Round 4 gate policy (amends V7.22, V7.25, V7.26, V7.28; the final bot round, 2026-12-11): Breath at a sworn man is aimed 0.6 past him
+  (SIZED_STEP; at 0.35 it took Vey along with his sworn man); a stranger a Breath was cast at who still stands is not tried again, the
+  Breath goes to a bystander who has stood still 2 s within 2.2 of a councillor a wonder wins (_win_near; UsurperDirector.wins_by_wonder()
+  and sees_sign() are new reads); Passage never lifts Vey (plan Windfall, Hellspark: a Skylift on Vey left Brask to Hellspark alone).

@@ -1249,6 +1249,16 @@ func _wins_by_wonder(p: Person) -> bool:
 	return kind == &"undecided" or (kind == &"guest" and ledger.out(_guest_of.get(id, &"")))
 
 
+## `p` would be won by a wonder now (_wins_by_wonder()). A read (the gate policy's).
+func wins_by_wonder(p: Person) -> bool:
+	return _alive(p) and _wins_by_wonder(p)
+
+
+## `p` would see a quiet sign at `at` now (_sees_sign()). A read (the gate policy's).
+func sees_sign(p: Person, at: Vector2) -> bool:
+	return _alive(p) and _sees_sign(p, at)
+
+
 ## Whether councillor `p` was frightened (PANIC, FLEE) at the last look at or before `t` -- before the sign came (a loud wonder frightens him
 ## as it lands; he saw it all the same). A read.
 func _frightened_at(p: Person, t: float) -> bool:

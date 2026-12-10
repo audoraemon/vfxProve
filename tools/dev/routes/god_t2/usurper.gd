@@ -31,7 +31,8 @@ const PLANS := {
 	"death": {&"vey": ["deathmark"], &"brask": ["gravecall", "deathmark"]},
 	"veil": {&"vey": ["slumber", "blight", "doom"], &"brask": ["blight", "slumber", "doom"]},
 	# (No Hound Gate: its hounds roam on and tore three councillors at the council's places -- Tier 2 review, Round 3.)
-	"passage": {&"vey": ["windfall", "hellspark", "skylift"], &"brask": ["hellspark", "skylift"]},
+	# (Vey by stone or fire, never lifted: a Skylift on Vey left Brask to Hellspark alone, which his sworn men and the arrests kept from him.)
+	"passage": {&"vey": ["windfall", "hellspark"], &"brask": ["hellspark", "skylift"]},
 	"decree": {&"vey": ["redefine", "breath"], &"brask": ["breath", "redefine"]},
 	"dominion": {&"vey": ["madness", "wisp", "whisper"], &"brask": ["wisp", "madness", "whisper"]},
 }
@@ -93,6 +94,13 @@ const SWORN_KEYS := {
 ## SWORN_KEYS for Brask's sworn men on a NIGHT mission where they differ (Veil: Doom strikes 1.6 round its aim in the dark, not 0.8 -- aimed 0.6 past the sworn man,
 ## away from his rival, so it does not take the rival too).
 const NIGHT_SWORN_KEYS := {"veil": [["doom", 1.6, 0.6]]}
+## A wonder at a bystander beside a councillor a wonder wins (an undecided, or a guest whose rival is out), per type: [key, the radius it takes]
+## (Tier 2 review round 4: Decree won too few once its strangers had walked out of the Breath; Passage's Hellspark set the councillor alight). The bystander stands within NEAR_SEEN of him.
+const NEAR_KEYS := {"decree": [["breath", 1.25]]}
+const NEAR_SEEN := 2.2
+## A bystander who has moved less than STILL_MOVE for STILL_FOR seconds stands still (a Breath is cast only at one who does).
+const STILL_MOVE := 0.15
+const STILL_FOR := 2.0
 ## The keys that take an arrest's wardens where they differ from FREE_KEYS (Dominion: no Madness -- a maddened warden kills about him).
 const ARREST_KEYS := {"dominion": [["wisp", 0.0], ["whisper", 0.0]]}
 ## Seconds before FREE_AT in which nothing but the march's wardens is cast at (their keys kept ready).
@@ -100,7 +108,7 @@ const MARCH_KEEP := 8.0
 ## A sworn man this far from his rival is away (lured or sent off) and is not cast at.
 const SWORN_GONE := 5.0
 ## How far past a sworn man, away from his rival, a sized circle (Breath at Targeting.AREA_MIN: 1.25) is aimed.
-const SIZED_STEP := 0.35
+const SIZED_STEP := 0.6
 ## How far a councillor (or Oren) must be from a blow's aim, besides its radius, for the policy to cast it.
 const SPARE_ROOM := 0.4
 ## Supporters won before the policy stops seeking more (one spare: a supporter can still be lost).
@@ -295,8 +303,12 @@ static func _break_arrest(bc, ctx: Dictionary, type: String, d: UsurperDirector)
 static func _win_undecided(bc, ctx: Dictionary, type: String, d: UsurperDirector) -> String:
 	if d.supporters().size() >= SUPPORT_GOAL:
 		return ""
+	var tried: Dictionary = ctx.memo.get("wonder_tried", {})
 	for st in d.strangers:
 		if not MissionDirector._alive(st) or st.inside:
+			continue
+		# (NEAR_KEYS types) A stranger a wonder was cast at and who still stands walked out of it: the wonder goes to a bystander (_win_near()).
+		if NEAR_KEYS.has(type) and tried.has(st.get_instance_id()):
 			continue
 		var waiting := false
 		for p in d.councillors:
@@ -318,7 +330,57 @@ static func _win_undecided(bc, ctx: Dictionary, type: String, d: UsurperDirector
 			if more.has("skip"):
 				continue
 			if _cast(ctx, key, aim, more):
+				tried[st.get_instance_id()] = true
+				ctx.memo["wonder_tried"] = tried
 				return "%s on a stranger (a wonder before an undecided)" % key
+	return ""
+
+
+## A councillor a wonder wins, not yet won: a NEAR_KEYS sign at a bystander within NEAR_SEEN of him, in his sight, the councillors and Oren
+## spared (Decree).
+static func _win_near(bc, ctx: Dictionary, type: String, d: UsurperDirector) -> String:
+	if not NEAR_KEYS.has(type) or d.supporters().size() >= SUPPORT_GOAL:
+		return ""
+	var keep: Array = d.councillors + [d.oren] + d.strangers
+	# Who has stood still since the last look (a Breath kills only after 3 s inside it: one walking by walks out of it).
+	var now := _now(ctx)
+	var seen: Dictionary = ctx.memo.get("near_seen", {})
+	var still := {}
+	for q: Person in (ctx.crowd as Crowd).citizens:
+		if not MissionDirector._alive(q) or q.inside:
+			continue
+		var id := q.get_instance_id()
+		var was: Array = seen.get(id, [])
+		if was.is_empty() or (was[0] as Vector2).distance_to(q.ground_pos) > STILL_MOVE:
+			seen[id] = [q.ground_pos, now]
+		elif now - float(was[1]) >= STILL_FOR:
+			still[id] = true
+	ctx.memo["near_seen"] = seen
+	for p in d.councillors:
+		if not d.wins_by_wonder(p) or p.inside:
+			continue
+		for row: Array in NEAR_KEYS[type]:
+			var key: String = row[0]
+			if not _ready(bc, ctx, key) or _kept(type, d, key):
+				continue
+			var sized := key in Targeting.AREA_KEYS
+			for q: Person in (ctx.crowd as Crowd).citizens:
+				if not MissionDirector._alive(q) or q.inside or keep.has(q) or not still.has(q.get_instance_id()):
+					continue
+				var far := q.ground_pos.distance_to(p.ground_pos)
+				if far <= float(row[1]) + SPARE_ROOM or far > NEAR_SEEN:
+					continue
+				var aim := q.ground_pos
+				if not d.sees_sign(p, aim) or not _spares(d, key, aim, float(row[1]), q, sized) or d.oren.ground_pos.distance_to(aim) < 4.0:
+					continue
+				var why := d.why_not_sized(key, aim, Targeting.AREA_MIN) if sized else d.why_not(key, aim)
+				if why != "":
+					continue
+				var more := {"area": Targeting.AREA_MIN} if sized else _extras(bc, ctx, key, q)
+				if more.has("skip"):
+					continue
+				if _cast(ctx, key, aim, more):
+					return "%s by a %s (a wonder he sees)" % [key, d.kind_of_councillor(p)]
 	return ""
 
 
@@ -456,6 +518,9 @@ static func _play(bc, ctx: Dictionary, type: String) -> String:
 	var dark_first: bool = type in DARK_BRASK_FIRST and (ctx.crowd as Crowd).night_mission and not d.ledger.out(&"brask")
 	if not dark_first:
 		did = _win_undecided(bc, ctx, type, d)
+		if did != "":
+			return did
+		did = _win_near(bc, ctx, type, d)
 		if did != "":
 			return did
 	var order: Array = [&"brask", &"vey"] if type in BRASK_FIRST or dark_first else RIVALS

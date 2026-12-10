@@ -1,14 +1,9 @@
 {
- "hash": "b68c71d47cff0df4",
- "updated": "2026-12-11T04:27:47+07:00",
+ "hash": "9db34cb9ede8ba16",
+ "updated": "2026-12-11T06:43:08+07:00",
  "changes": {
-  "date": "<t:1796938067:f>",
-  "items": [
-   "New: Mission Cards follow-ups",
-   "New: Play test Mission Cards + Tier 2 families",
-   "New: Mission Cards + Tier 2 scaling (Meaningful Mission Selection)",
-   "New: Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)"
-  ]
+  "date": "<t:1796946188:f>",
+  "items": []
  },
  "snapshot": {
   "project": {
@@ -2390,33 +2385,25 @@
   },
   "branches": [
    {
-    "name": "design/mission-cards-scaling",
-    "ahead": 49,
-    "behind": 0,
+    "name": "feat/tier2-review",
+    "ahead": 29,
+    "behind": 99,
     "date": "2026-12-11",
-    "subject": "docs: KAK Mission Cards rulings (R1-R14 and the family rulings)",
+    "subject": "t2review: re-record 4 Usurper refs; accepted exceptions V7.31-V7.35",
     "pushed": false
    },
    {
     "name": "feat/staging",
-    "ahead": 48,
+    "ahead": 0,
     "behind": 0,
     "date": "2026-12-11",
-    "subject": "ci: refs shards get 60 min, not 45 (shard 4 hit the limit with every row OK)",
+    "subject": "fix: final review minors -- fan hint says Esc folds, draw() comment matches the card pick, Tribute quota ruling, two split lines",
     "pushed": true
-   },
-   {
-    "name": "feat/tier2-review",
-    "ahead": 28,
-    "behind": 45,
-    "date": "2026-12-11",
-    "subject": "t2review: Usurper gate policy round 4 (Decree seed 1, Passage layout 1)",
-    "pushed": false
    },
    {
     "name": "feat/descend-transition",
     "ahead": 0,
-    "behind": 148,
+    "behind": 202,
     "date": "2026-12-06",
     "subject": "fix: descend transition r23 review: procedural sound provenance checks the script writes and seeds its own cue; wind + whoosh lowered so their mix sits 3.5 dB under the battle music (gate tools/dev/descend_sound_check.py also rebuilds the WAVs byte for byte); dead rotation and shader axis paths dropped, split names renamed, constant layer orders, trails on the front layer's drawn edge",
     "pushed": false
@@ -2424,7 +2411,7 @@
    {
     "name": "feat/wish-clarity",
     "ahead": 3,
-    "behind": 555,
+    "behind": 609,
     "date": "2026-11-27",
     "subject": "test: re-record the 70 references the fair-life merge moves on the Veil landing",
     "pushed": false
@@ -2432,7 +2419,7 @@
    {
     "name": "feat/god-progression",
     "ahead": 0,
-    "behind": 927,
+    "behind": 981,
     "date": "2026-11-17",
     "subject": "test: the walker also credits Borrowed Life's kills",
     "pushed": true
@@ -2440,7 +2427,7 @@
    {
     "name": "fix/evac-recalm",
     "ahead": 1,
-    "behind": 1800,
+    "behind": 1854,
     "date": "2026-10-09",
     "subject": "fix: citizens who drop back to calm during an evacuation flee again",
     "pushed": false
@@ -2448,7 +2435,7 @@
    {
     "name": "feat/capital-city",
     "ahead": 0,
-    "behind": 1758,
+    "behind": 1812,
     "date": "2026-10-09",
     "subject": "docs: capital summary after polish 3",
     "pushed": true
@@ -2457,7 +2444,7 @@
   "main": {
    "name": "feat/Develop-Main",
    "date": "2026-12-11",
-   "subject": "ci: refs shards get 60 min, not 45 (shard 4 hit the limit with every row OK)"
+   "subject": "fix: final review minors -- fan hint says Esc folds, draw() comment matches the card pick, Tribute quota ruling, two split lines"
   }
  }
 }

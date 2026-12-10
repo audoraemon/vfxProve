@@ -83,7 +83,7 @@ static func _wonder_routes() -> Array[PackedStringArray]:
 	return out
 
 
-## A Tier 1 night of this mission hears its own wishes, and none from the pool.
+## A night of this mission hears its own wishes, and none from the pool: at every tier it is played at (Mission Cards §6.6, ruling R11).
 static func has(mission_id: String) -> bool:
 	if _test.has(mission_id):
 		return not (_test[mission_id] as Array).is_empty()
@@ -128,7 +128,11 @@ static func ranked(mission_id: String, seed: int, powers := PackedStringArray())
 ## The two wishes a night hears (spec §5.3), defs only, so the board card shows the same: the first of the ranked list, then the first after
 ## it that is compatible with it. Fewer when none is.
 static func pick(mission_id: String, seed: int, powers := PackedStringArray()) -> Array[WishDef]:
-	var order := ranked(mission_id, seed, powers)
+	return pick_from(ranked(mission_id, seed, powers))
+
+
+## pick() down a ranked list already made (Mission Cards ruling R11: the Descent's, less the defs its director refuses).
+static func pick_from(order: Array[WishDef]) -> Array[WishDef]:
 	var out: Array[WishDef] = []
 	if order.is_empty():
 		return out

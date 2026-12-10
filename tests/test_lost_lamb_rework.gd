@@ -1437,7 +1437,7 @@ static func _t2_read_only(t) -> void:
 
 
 ## The Lost Lamb's wishes are worded for one acolyte: on a night of many faithful the director refuses every one of them (Descent drops it as a
-## failed bind), while the Tier 1 night keeps them; another family's wish still fits. A Tier 2 night hears none of them.
+## failed bind), while the Tier 1 night keeps them; another family's wish still fits. A Tier 2 night hears none of them, but the general pool's (R11).
 static func _t2_wishes_off(t) -> void:
 	var s1 := _world()
 	var d1: LambBoardDirector = s1.d
@@ -1459,8 +1459,9 @@ static func _t2_wishes_off(t) -> void:
 		t.check(night.wishes.is_empty() and not (w as MissionWish).bound, "Descent drops it on the tier 2 night, as a failed bind")
 		w.release()
 	var heard := Descent.new().setup(TierBook.board("lost_lamb", null, 2), 7)
-	heard.hear(s.crowd, s.town)
-	t.check(heard.wishes.all(func(x: Wish) -> bool: return not x.def.id.begins_with("lamb_")), "a tier 2 night hears no Lost Lamb wish")
+	heard.hear(s.crowd, s.town, PackedStringArray(), d)
+	t.check(heard.wishes.size() == TierBook.wishes(2) and heard.wishes.all(func(x: Wish) -> bool: return not x.def.id.begins_with("lamb_")),
+		"a tier 2 night hears no Lost Lamb wish, but the general pool's (ruling R11)")
 	heard.release()
 	ClarityKit.done(s)
 

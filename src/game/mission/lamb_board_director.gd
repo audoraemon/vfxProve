@@ -1764,8 +1764,9 @@ func seized() -> bool:
 
 ## The Lost Lamb's wishes are worded for one acolyte and bound to him (his friend, his shelter, "him" in every text): on a night of many faithful
 ## (Mission Cards §6.4) none of them is heard -- Descent drops one this answers false for, as a wish whose bind() fails. Every other def fits.
+## Tuned before the wishes are heard (`faithful_count`, MissionDef.make_director()), so a night of many never hears them at all (ruling R11).
 func wish_fits(def: WishDef) -> bool:
-	return _lambs.is_empty() or def == null or def.mission_id != "lost_lamb"
+	return (faithful_count <= 1 and _lambs.is_empty()) or def == null or def.mission_id != "lost_lamb"
 
 
 ## What the director adds to the results: the Escort's, and the board's state.

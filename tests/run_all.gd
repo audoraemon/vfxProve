@@ -496,6 +496,7 @@ const SUITES := [
 	# --- prayers ---
 	"res://tests/test_first_prayers_variety.gd",
 	"res://tests/test_wishes_prayers.gd",
+	"res://tests/test_scaled_wishes.gd",
 ]
 
 var failures := 0

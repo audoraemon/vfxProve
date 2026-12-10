@@ -374,7 +374,8 @@ func trait_wish_row(id: String) -> String:
 ## The two wishes a Tier 1 card's night will hear (Wish Rework §10): the same MissionWishes.pick() the night makes, from the night's seed
 ## and the card's powers (the mission's allowed set: the night's own loadout can only narrow it, and the plate says when the town fell
 ## back). Empty on any other tier, the DEV tab, a town's, rite's or Hunt's card, and a family whose wishes are not switched on. Cached
-## per night and card like trait_wish_defs().
+## per night and card like trait_wish_defs(). A scaled card (Mission Cards ruling R11) previews none: its director may refuse its family's
+## wishes (the Lost Lamb's on a night of many), and the general ones that fill in are the town's to give.
 func mission_wish_defs(id: String) -> Array[WishDef]:
 	var night := _state().night
 	var key := "%d|%s" % [night, id]

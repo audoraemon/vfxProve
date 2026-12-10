@@ -43,6 +43,14 @@ const STEPS := {
 		{"t": "Kill, banish or lead him (gold)", "ph": ["running"], "c": "n"},
 		{"t": "Kill the ringer (gold) unseen", "ph": ["bell"], "c": "n"},
 	],
+	# The board Warning at Tier 2 (Mission Cards §6.1, night_steps()): each watchman has an escort, whose sight relays a kill.
+	"warning.board_t2": [
+		{"t": "Kill the messenger (gold) unseen"},
+		{"t": "Kill the witness (gold) unseen", "ph": ["relay"]},
+		{"t": "Confuse him, or kill both (gold)", "ph": ["posts", "broken"], "c": "s"},
+		{"t": "Kill or lead out both (gold)", "ph": ["running"], "c": "n"},
+		{"t": "Kill the ringer (gold) unseen", "ph": ["bell"], "c": "n"},
+	],
 	"omen": [
 		{"t": "Kill the messenger (gold) unseen"},
 		{"t": "Kill the witness (gold) unseen", "ph": ["relay"]},

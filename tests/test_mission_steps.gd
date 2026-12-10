@@ -25,6 +25,7 @@ static func run(t) -> void:
 	_modes(t)
 	_layout(t)
 	_warning_lines(t)
+	_warning_t2_steps(t)
 	Hud.reset_session()
 	UiScale.clear_test_area()
 
@@ -411,3 +412,19 @@ static func _warning_lines(t) -> void:
 	t.check(seen.get("posts", "") == "Kill, banish or confuse (gold)" and seen.get("broken", "") == "Kill, banish or confuse (gold)", "warning posts and broken: Kill, banish or confuse (%s)" % seen.get("posts", ""))
 	t.check(seen.get("running", "") == "Kill, banish or lead him (gold)", "warning running: Kill, banish or lead him (%s)" % seen.get("running", ""))
 	t.check(String(seen.get("posts", "")).length() <= MissionSteps.MAX_LABEL and String(seen.get("running", "")).length() <= MissionSteps.MAX_LABEL, "both fit the plate")
+
+
+## Mission Cards §6.1: a Tier 2 Warning night's task line names the escort; a Tier 1 night's steps are the book's own.
+static func _warning_t2_steps(t) -> void:
+	var m2 := TierBook.board("warning", null, 2)
+	var m1 := TierBook.board("warning")
+	var l2 := MissionSteps.night_steps(m2)
+	var l1 := MissionSteps.night_steps(m1)
+	var named := false
+	var fits := true
+	for step: Dictionary in l2:
+		fits = fits and String(step["t"]).length() <= MissionSteps.MAX_LABEL
+	for step: Dictionary in l2:
+		named = named or ("ph" in step and "posts" in step.ph and String(step.t).contains("both"))
+	t.check(named and fits, "a tier 2 Warning night's posts step covers the escort ('Confuse him, or kill both') within the plate")
+	t.check(l1 == MissionSteps.steps("warning") and l1 != l2, "a tier 1 Warning night's steps are unchanged")

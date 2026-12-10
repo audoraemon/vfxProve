@@ -30,8 +30,9 @@ const PLANS := {
 	"ruin": {&"vey": ["smite", "ember", "scatter"], &"brask": ["scatter", "ember", "smite"]},
 	"death": {&"vey": ["deathmark"], &"brask": ["gravecall", "deathmark"]},
 	"veil": {&"vey": ["slumber", "blight", "doom"], &"brask": ["blight", "slumber", "doom"]},
-	"passage": {&"vey": ["windfall", "hellspark", "skylift"], &"brask": ["houndgate", "hellspark", "skylift"]},
-	"decree": {&"vey": ["redefine"], &"brask": ["breath"]},
+	# (No Hound Gate: its hounds roam on and tore three councillors at the council's places -- Tier 2 review, Round 3.)
+	"passage": {&"vey": ["windfall", "hellspark", "skylift"], &"brask": ["hellspark", "skylift"]},
+	"decree": {&"vey": ["redefine", "breath"], &"brask": ["breath", "redefine"]},
 	"dominion": {&"vey": ["madness", "wisp", "whisper"], &"brask": ["wisp", "madness", "whisper"]},
 }
 ## The keys that take the wardens marching Oren, per type, with the radius each takes about its aim (Oren trails 1.9 or more from the second
@@ -41,7 +42,7 @@ const FREE_KEYS := {
 	"death": [["deathmark", 0.0]],
 	"veil": [["slumber", 1.5], ["doom", 0.8], ["blight", 0.0]],
 	"passage": [["hellspark", 1.5, 0.8]],
-	"decree": [["redefine", 0.0], ["breath", 1.0]],
+	"decree": [["redefine", 1.5, 1.0], ["breath", 1.0]],  # Redefine names the 3 nearest within its PICK_R 1.5: aimed past the warden
 	"dominion": [["wisp", 0.0], ["whisper", 0.0]],
 }
 ## The types that play the Recovery route on purpose: no alibi is made (the quiet north wall seldom has four people about Oren; a body there draws
@@ -50,11 +51,21 @@ const FREE_KEYS := {
 const ACCEPTS_ACCUSATION := ["death", "passage", "decree"]
 ## The types that cast on one rival, wait for his fall to register, then cast on the other (their kills fall with no sign naming them).
 const SEQUENTIAL := ["death", "decree"]
-## The types that take Brask first (Decree: his breath falls unnamed, which reads as the newest sign: it must come before Redefine, not after).
-const BRASK_FIRST := ["decree"]
-## The types that take the rivals strictly in order, Vey first (Tier 2 review: Decree; see _play()).
-const IN_ORDER := []
+## The types that take Brask first (none since the Tier 2 review: Brask out first shuts Vey in the Watch House -- see IN_ORDER).
+const BRASK_FIRST := []
+## The types that take the rivals strictly in order, Vey first, his sworn men before Brask's (Tier 2 review: Passage, Decree; see _play()).
+const IN_ORDER := ["passage", "decree"]
 const SEQUENCE_WAIT := 25.0
+## The key each type keeps for a rival still in command, not spent on the council (Decree: Redefine for Vey, Breath for Brask -- his only
+## kill once Vey has fallen by Redefine). Unlisted types keep a rival's only key (a plan of one).
+const KEPT := {"decree": {&"vey": "redefine", &"brask": "breath"}}
+## The kill a type keeps for Vey on a NIGHT mission (Veil: Doom): Brask out first shuts Vey in the Watch House, where too few of his men see him at its
+## door at night for any disgrace -- he must be killed, so Brask is not.
+const VEY_KILL := {"veil": "doom"}
+## The types that take Brask (and his sworn men) first on a NIGHT mission, before any wonder for the council (Veil: see _play()).
+const DARK_BRASK_FIRST := ["veil"]
+## The types that break an arrest only after their rival work once SUPPORT_NEED supporters are won (see _play()).
+const ARRESTS_LATE := ["passage"]
 ## With a rival still in command, the wardens are dealt with only once the march has this many seconds left.
 const FREE_AT := 22.0
 ## How far Oren must be from a blow's aim, besides its radius, for the policy to cast it.
@@ -67,18 +78,21 @@ const WONDER_KEYS := {
 	"ruin": [["ember", 0.0], ["smite", 1.4]],
 	"death": [["deathmark", 0.0]],
 	"veil": [["doom", 0.8]],
-	"passage": [["skylift", 0.0]],
-	"decree": [["breath", 1.0]],
+	"passage": [["skylift", 0.0], ["hellspark", 1.5]],
+	"decree": [["breath", 1.25]],
 	"dominion": [["wisp", 0.0]],
 }
 const SWORN_KEYS := {
 	"ruin": [["scatter", 0.0], ["smite", 1.4]],
 	"death": [["deathmark", 0.0]],
 	"veil": [["doom", 0.8]],
-	"passage": [["skylift", 0.0]],
+	"passage": [["skylift", 0.0], ["hellspark", 1.5, 0.8]],
 	"decree": [["breath", 1.25]],
 	"dominion": [["wisp", 0.0], ["whisper", 0.0]],
 }
+## SWORN_KEYS for Brask's sworn men on a NIGHT mission where they differ (Veil: Doom strikes 1.6 round its aim in the dark, not 0.8 -- aimed 0.6 past the sworn man,
+## away from his rival, so it does not take the rival too).
+const NIGHT_SWORN_KEYS := {"veil": [["doom", 1.6, 0.6]]}
 ## The keys that take an arrest's wardens where they differ from FREE_KEYS (Dominion: no Madness -- a maddened warden kills about him).
 const ARREST_KEYS := {"dominion": [["wisp", 0.0], ["whisper", 0.0]]}
 ## Seconds before FREE_AT in which nothing but the march's wardens is cast at (their keys kept ready).
@@ -233,7 +247,7 @@ static func _spares(d: UsurperDirector, key: String, aim: Vector2, radius: float
 ## the council.
 static func _kept(type: String, d: UsurperDirector, key: String) -> bool:
 	for r: StringName in RIVALS:
-		if not d.ledger.out(r) and PLANS[type][r] == [key]:
+		if not d.ledger.out(r) and (KEPT[type].get(r, "") == key if KEPT.has(type) else PLANS[type][r] == [key]):
 			return true
 		# A rival shut indoors shows at his door for a few seconds with his sworn men by him: the key that takes them waits for it.
 		var v: Variant = d.person_of(r)
@@ -294,10 +308,13 @@ static func _win_undecided(bc, ctx: Dictionary, type: String, d: UsurperDirector
 		for row: Array in WONDER_KEYS[type]:
 			var key: String = row[0]
 			var aim := st.ground_pos
-			if not _ready(bc, ctx, key) or _kept(type, d, key) or not _spares(d, key, aim, float(row[1]), st) or d.why_not(key, aim) != "" \
+			# A circle Decree sizes (Breath) is cast at its smallest on the stranger: at its full 2.5 it would take the undecided 2.0 from him.
+			var sized := key in Targeting.AREA_KEYS
+			var why := d.why_not_sized(key, aim, Targeting.AREA_MIN) if sized else d.why_not(key, aim)
+			if not _ready(bc, ctx, key) or _kept(type, d, key) or not _spares(d, key, aim, float(row[1]), st, sized) or why != "" \
 					or d.oren.ground_pos.distance_to(aim) < 4.0:
 				continue
-			var more := _extras(bc, ctx, key, st)
+			var more := {"area": Targeting.AREA_MIN} if sized else _extras(bc, ctx, key, st)
 			if more.has("skip"):
 				continue
 			if _cast(ctx, key, aim, more):
@@ -318,16 +335,22 @@ static func _take_sworn(bc, ctx: Dictionary, type: String, d: UsurperDirector, o
 			# One lured, whispered, frightened or asleep sees nothing now: the rival is struck while he is away (he is not cast at again).
 			if not (ctx.crowd as Crowd).can_witness(sw) or sw.ground_pos.distance_to(rival.ground_pos) > SWORN_GONE:
 				continue
-			for row: Array in SWORN_KEYS[type]:
+			var rows: Array = NIGHT_SWORN_KEYS[type] if r == &"brask" and NIGHT_SWORN_KEYS.has(type) and (ctx.crowd as Crowd).night_mission \
+					else SWORN_KEYS[type]
+			for row: Array in rows:
 				var key: String = row[0]
 				var aim := sw.ground_pos
 				var more := {}
 				# A circle Decree sizes (Breath) is cast at its smallest, a step past him from his rival, so it holds him and not the rival.
 				var sized := key in Targeting.AREA_KEYS
+				# A row's third number aims that far past him from his rival (Passage's Hellspark: a Skylift's 2.5 would take the rival too).
+				var away := sw.ground_pos - rival.ground_pos
+				away = away.normalized() if away.length() > 0.05 else Vector2.RIGHT
 				if sized:
-					var away := sw.ground_pos - rival.ground_pos
-					aim += (away.normalized() if away.length() > 0.05 else Vector2.RIGHT) * SIZED_STEP
+					aim += away * SIZED_STEP
 					more = {"area": Targeting.AREA_MIN}
+				elif row.size() > 2:
+					aim += away * float(row[2])
 				if not _ready(bc, ctx, key) or rival.ground_pos.distance_to(aim) <= float(row[1]) + SPARE_ROOM 						or (not sized and d.reaches(key, aim, rival.ground_pos)):
 					continue
 				var why := d.why_not_sized(key, aim, Targeting.AREA_MIN) if sized else d.why_not(key, aim)
@@ -421,25 +444,39 @@ static func _play(bc, ctx: Dictionary, type: String) -> String:
 	# Oren's march nearly due to be broken: the keys are kept for its wardens.
 	if not d.wardens.is_empty() and _march_real(ctx, d) <= FREE_AT + MARCH_KEEP:
 		return ""
-	did = _break_arrest(bc, ctx, type, d)
-	if did != "":
-		return did
-	did = _win_undecided(bc, ctx, type, d)
-	if did != "":
-		return did
-	var order: Array = [&"brask", &"vey"] if type in BRASK_FIRST else RIVALS
-	did = _take_sworn(bc, ctx, type, d, order)
+	# With the council's SUPPORT_NEED won, a type in ARRESTS_LATE deals with the rivals and their sworn men before another arrest (Passage:
+	# Hellspark is the only key that takes Brask's sworn men, and it went to the arrests while Brask stood).
+	var arrests_late: bool = type in ARRESTS_LATE and d.supporters().size() >= UsurperDirector.SUPPORT_NEED
+	if not arrests_late:
+		did = _break_arrest(bc, ctx, type, d)
+		if did != "":
+			return did
+	# Veil at night: Brask first, his sworn men then his Blight while his yard's men still stand about him (at night they soon drift out of
+	# sight: TOO FEW OF HIS MEN SEE IT), the council's wonders after him; Doom is kept for Vey (VEY_KILL).
+	var dark_first: bool = type in DARK_BRASK_FIRST and (ctx.crowd as Crowd).night_mission and not d.ledger.out(&"brask")
+	if not dark_first:
+		did = _win_undecided(bc, ctx, type, d)
+		if did != "":
+			return did
+	var order: Array = [&"brask", &"vey"] if type in BRASK_FIRST or dark_first else RIVALS
+	# Strictly in order: only the first rival not yet out has his sworn men taken (a blow among the other's men may take the other first).
+	var sworn_of := order
+	if type in IN_ORDER:
+		sworn_of = order.filter(func(r: StringName) -> bool: return not d.ledger.out(r)).slice(0, 1)
+	did = _take_sworn(bc, ctx, type, d, sworn_of)
 	if did != "":
 		return did
 	for r: StringName in order:
 		for key: String in PLANS[type][r]:
+			if r == &"brask" and key == VEY_KILL.get(type, "") and not d.ledger.out(&"vey") and (ctx.crowd as Crowd).night_mission:
+				continue
 			did = _strike(bc, ctx, d, key, r)
 			if did != "":
 				return did
-		# Strictly in order (Decree): Brask out first shuts Vey in the Watch House, where too few of his men see him to disgrace him.
-		if type in IN_ORDER and _in_command(d, r) != null:
+		# Strictly in order (Passage, Decree): Brask out first shuts Vey in the Watch House, where too few of his men see him to disgrace him.
+		if type in IN_ORDER and not d.ledger.out(r):
 			break
-	return ""
+	return _break_arrest(bc, ctx, type, d) if arrests_late else ""
 
 
 static func act_ruin(bc, ctx: Dictionary) -> String:

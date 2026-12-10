@@ -230,3 +230,18 @@ no loss unwarned -- cost if wrong: a why-not banner shown for a cast that only s
 - V7.24: madmen pass over the council -- extends the user's 2026-12-10 'council resists Madness' (Oren killed by frenzied bystanders at
   56-120 s on the layouts) -- cost: a Madness crowd can't be steered onto a councillor. (How: Person._fightable() refuses a madness_proof target
   to a fighter whose fight_kind is &"madness"; casts, fire, plague and soldiers still reach them.)
+- V7.25 (gate policy): a sized circle (Decree's Breath) cast at a stranger for an undecided is cast at Targeting.AREA_MIN on him -- why: at its
+  full 2.5 it always took the undecided 2.0 away, so Decree never won one and idled 44-76 s after the rivals -- cost if wrong: none.
+- V7.26 (gate policy): Decree and Passage take the rivals strictly Vey first, his sworn men before Brask's (IN_ORDER; BRASK_FIRST now empty);
+  Decree's plans are Vey [Redefine, Breath], Brask [Breath, Redefine], and KEPT keeps Redefine for Vey and Breath for Brask (replaces V7.20's
+  "a rival's only key") -- why: Brask out first shuts Vey in the Watch House, where too few of his men see him for a disgrace -- cost if wrong:
+  none (a rival's second key is used only when his first cannot be).
+- V7.27 (gate policy): on a NIGHT mission Veil keeps Doom for Vey (no Doom on Brask while Vey commands), takes Brask's sworn men and Brask
+  (Blight) before any wonder for the council, and aims the Doom on Brask's sworn men 0.6 past them (Doom strikes 1.6 in the dark) -- why:
+  Brask felled by Doom left Vey shut in, unreachable by Blight at night (men see 1-2); a Doom at a sworn man took Brask too -- cost if wrong:
+  none in daylight (night only).
+- V7.28 (gate policy): Passage counts Hellspark as a wonder for an undecided, breaks arrests after its rival work once SUPPORT_NEED are won
+  (ARRESTS_LATE), and no longer casts Hound Gate at Brask -- why: no wonder after the rivals fell (idle 58-59); Hellspark went to arrests
+  while Brask stood; the hounds tore three councillors at the council -- cost if wrong: the gate does not prove Hound Gate in the Usurper.
+- V7.29 (gate policy): Decree's Redefine breaks a march or an arrest aimed 1.0 past the warden (PICK_R 1.5) -- why: Redefine names the three
+  nearest within 1.5, the prisoner among them -- cost if wrong: a warden is cast at a little later.

@@ -48,7 +48,7 @@ const STEPS := {
 		{"t": "Kill the messenger (gold) unseen"},
 		{"t": "Kill the witness (gold) unseen", "ph": ["relay"]},
 		{"t": "Confuse him, or kill both (gold)", "ph": ["posts", "broken"], "c": "s"},
-		{"t": "Kill both, or lead him (gold)", "ph": ["running"], "c": "n"},
+		{"t": "Kill or lead out both (gold)", "ph": ["running"], "c": "n"},
 		{"t": "Kill the ringer (gold) unseen", "ph": ["bell"], "c": "n"},
 	],
 	"omen": [

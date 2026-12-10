@@ -210,9 +210,9 @@ expel_inquisitor_passage_play_3	--scenario=expel_inquisitor --case=play --seed=3
 expel_inquisitor_decree_play_1	--scenario=expel_inquisitor --case=play --seed=1 --god=decree:3 --dev-tree	-793208323	won=true reason=expelled
 expel_inquisitor_decree_play_2	--scenario=expel_inquisitor --case=play --seed=2 --god=decree:3 --dev-tree	-819696384	won=true reason=expelled
 expel_inquisitor_decree_play_3	--scenario=expel_inquisitor --case=play --seed=3 --god=decree:3 --dev-tree	-827540036	won=true reason=expelled
-expel_inquisitor_dominion_play_1	--scenario=expel_inquisitor --case=play --seed=1 --god=dominion:3 --dev-tree	582440565	won=true reason=expelled
-expel_inquisitor_dominion_play_2	--scenario=expel_inquisitor --case=play --seed=2 --god=dominion:3 --dev-tree	-576678848	won=true reason=expelled
-expel_inquisitor_dominion_play_3	--scenario=expel_inquisitor --case=play --seed=3 --god=dominion:3 --dev-tree	-201820046	won=true reason=expelled
+expel_inquisitor_dominion_play_1	--scenario=expel_inquisitor --case=play --seed=1 --god=dominion:3 --dev-tree	-314390958	won=true reason=expelled
+expel_inquisitor_dominion_play_2	--scenario=expel_inquisitor --case=play --seed=2 --god=dominion:3 --dev-tree	-825869935	won=true reason=expelled
+expel_inquisitor_dominion_play_3	--scenario=expel_inquisitor --case=play --seed=3 --god=dominion:3 --dev-tree	-610438085	won=true reason=expelled
 break_hunt_none_1	--scenario=break_hunt --case=none --seed=1	496033989	won=false reason=houses
 break_hunt_none_2	--scenario=break_hunt --case=none --seed=2	-376396901	won=false reason=houses
 break_hunt_none_3	--scenario=break_hunt --case=none --seed=3	-110354070	won=false reason=houses

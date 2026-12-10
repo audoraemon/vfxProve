@@ -422,20 +422,48 @@ static func _walk_alike(t) -> void:
 	var s := _world(0, 0, 0)
 	var d := _d(s)
 	var g := d.group_of(d.eyes[0])
+	var eye := d.eyes[0]
 	var same := true
 	for p: Person in d.groups[g]:
 		same = same and is_equal_approx(p.pace, MaskDirector.SUSPECT_PACE)
-	Tier2Kit.walk(s, MaskDirector.CHAT_SECONDS + 0.5)
-	var legs := true
+	# A real leg: each member's road to his next slot and the time he takes to reach it. An Eye walking at any other pace than his road
+	# asks (the innocents' rule) would reach it at another time than they do.
+	var first := d.stop_of(g)
+	var waited := 0.0
+	while d.stop_of(g) == first and waited < MaskDirector.CHAT_SECONDS + 1.0:
+		Tier2Kit.walk(s, 0.25)
+		waited += 0.25
+	var road := {}
 	for p: Person in d.groups[g]:
-		var id := p.get_instance_id()
-		var want := clampf(d.road_len(d.stands_of(g, 1 - d.stop_of(g))[int(d._slot_of[id])], d.stand_of(p)) / (MaskDirector.LEG_SECONDS * Person.PANIC_SPEED), 0.1, 1.2)
-		legs = legs and absf(float(d._leg_pace[id]) - want) < 0.15
-	var slots := []
+		road[p] = d.road_len(p.ground_pos, d._slot_point(g, p))
+	var times := {}
+	var tt := 0.0
+	while tt < MaskDirector.LEG_SECONDS + 3.0:
+		Tier2Kit.walk(s, 0.25)
+		tt += 0.25
+		for p: Person in d.groups[g]:
+			if not times.has(p) and p.ground_pos.distance_to(d._slot_point(g, p)) <= 0.4:
+				times[p] = tt
+	var alike := times.size() == 3 and float(road[eye]) > 1.0
+	var words := PackedStringArray()
 	for p: Person in d.groups[g]:
-		slots.append(int(d._slot_of[p.get_instance_id()]))
-	slots.sort()
-	t.check(same and legs and slots == [0, 1, 2], "an Eye and an innocent walk alike (same pace, same formation slot rules)")
+		words.append("%s %.1f m %.2f s" % ["eye" if p == eye else "inn", float(road[p]), float(times.get(p, -1.0))])
+		if p != eye and times.has(p) and times.has(eye):
+			alike = alike and absf(float(times[eye]) - float(times[p])) <= 0.75
+	t.check(same and alike and float(times.get(eye, INF)) <= MaskDirector.LEG_SECONDS + 1.0,
+		"an Eye and an innocent walk alike: one pace, and a leg's road walked in the same time (%s)" % ", ".join(words))
+	# Nothing shows on an Eye who does not run: his tag is every suspect's "?", even with a ward laid on him, and the why-not never says WARD.
+	var inn: Person = null
+	for p: Person in d.groups[g]:
+		if p != eye:
+			inn = p
+	d._add_ward(eye, [&"death"] as Array[StringName])
+	var labels := {}
+	for m in d.tags():
+		if m.who == eye or m.who == inn:
+			labels[m.who] = m.label
+	t.check(not d.warned_eye(eye) and labels.get(eye, "") == "?" and labels.get(inn, "") == "?" and d.why_not("doom", eye.ground_pos) != MaskDirector.WARD_BANNER,
+		"no ward and no tag on an Eye who does not run (%s | %s)" % [labels.get(eye, ""), labels.get(inn, "")])
 	ClarityKit.done(s)
 
 

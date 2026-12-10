@@ -1269,7 +1269,7 @@ func _release(v: Variant) -> void:
 
 
 ## Asked by Person.die() before every suspect's death: true spares him (he falls and gets up). It reads the death's sign kinds (_death_signs)
-## and keeps them (_fell_by: what stopped an Eye or killed an innocent). The ward (spec 2.5): a warned Eye is spared a death of a kind he is
+## and keeps them when the death goes through (_fell_by: what stopped an Eye or killed an innocent). The ward (spec 2.5): a warned Eye is spared a death of a kind he is
 ## warded against, one no cast claims too; an Eye struck in the very breath the other fell masked is warded first (_same_breath). Then the
 ## warden shield (R4a): a running Eye is spared while a warden stands within SHIELD_R of him, awake and his own man; with none, nothing shields
 ## him. The death is judged by the cast that struck him (_striking_cast); a death no cast claims (fire, plague, a hound, an old cast) is no
@@ -1287,8 +1287,19 @@ func _shield(p: Person, kind: StringName) -> bool:
 			p.statuses.erase(&"slow")
 			_ward_said()
 			return true
-	_fell_by[id] = signs
-	if not _run.has(id):
+	var spared := _escort_spares(p, kind)
+	if spared:
+		p.statuses.erase(&"frail")
+		p.statuses.erase(&"slow")
+		rules.banner.emit(SHIELD_BANNER)
+	else:
+		_fell_by[id] = signs  # only a death that goes through is kept: a spared one must not name the kind of a later stop
+	return spared
+
+
+## The warden shield (R4a) for a death of `kind` on `p`: true when his escort turns it away (see _shield()).
+func _escort_spares(p: Person, kind: StringName) -> bool:
+	if not _run.has(p.get_instance_id()):
 		return false
 	var guards := _guards(p)
 	if guards.is_empty():
@@ -1296,17 +1307,12 @@ func _shield(p: Person, kind: StringName) -> bool:
 	var c := _striking_cast(p, kind)
 	if c.is_empty():
 		return false
-	var spared := SINGLE.has(String(c.key))
-	if not spared:
-		for g in guards:
-			if not _in_reach(c, g.ground_pos):
-				spared = true
-				break
-	if spared:
-		p.statuses.erase(&"frail")
-		p.statuses.erase(&"slow")
-		rules.banner.emit(SHIELD_BANNER)
-	return spared
+	if SINGLE.has(String(c.key)):
+		return true
+	for g in guards:
+		if not _in_reach(c, g.ground_pos):
+			return true
+	return false
 
 
 ## One strike never takes both Eyes (spec 2.9): `eye` dies in the same breath as the other, who fell masked and is not yet heard of by

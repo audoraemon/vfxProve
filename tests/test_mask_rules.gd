@@ -214,6 +214,8 @@ static func _director_rules(t) -> void:
 	_unmasked_unseen(t)
 	_ward(t)
 	_ward_other_kind(t)
+	_spared_then_led(t)
+	_one_strike(t)
 	_may_be_innocent(t)
 	_unseen_innocent(t)
 	_sign_tests(t)
@@ -413,6 +415,72 @@ static func _ward_other_kind(t) -> void:
 	Tier2Kit.walk(s, 2.0)
 	t.check(near and d.stopped(b) and d.stars_stopped() == 2, "a warded runner falls to another kind through his escort (a Smite on all three) (%s %s %.1f)" % [near, d.stopped(b), waited])
 	ClarityKit.done(s)
+
+
+## A death the escort turns away (R4a) leaves no sign of its kind behind (_fell_by): the Eye then led out under a hold warns the other
+## against that hold (TRANCE), not against the death that never came (review B, Important 1).
+static func _spared_then_led(t) -> void:
+	var s := _world()
+	var d := s.d as MaskDirector
+	var a := d.eyes[0]
+	var b := d.eyes[1]
+	_alone(d, a, _corner(s))
+	Tier2Kit.walk(s, 0.5)
+	d._warn_eye(a, [&"sky"] as Array[StringName])
+	var near := false
+	var waited := 0.0
+	while not near and waited < 40.0:
+		Tier2Kit.walk(s, 0.5)
+		waited += 0.5
+		near = d.escort_of(a).size() == 2
+		for w in d.escort_of(a):
+			near = near and w.ground_pos.distance_to(a.ground_pos) <= MaskDirector.SHIELD_R - 0.2
+	Tier2Kit.cast(s, "deathmark", a.ground_pos)
+	Tier2Kit.walk(s, DeathMarkFx.MARK_TIME + 2.0)
+	var spared := near and _alive(a) and not d.stopped(a) and (s.banners as Array).has(MaskDirector.SHIELD_BANNER)
+	t.check(spared and not d.warned_eye(b), "a Death Mark on the escorted runner is turned away; the other is not warned (%s %.1f)" % [near, waited])
+	var out := ClarityKit.outside_point(a.ground_pos)
+	a.whisper(out, 30.0)
+	Kit.arrive(a, out)
+	d._last_pos[a.get_instance_id()] = out
+	Tier2Kit.walk(s, 1.0)
+	t.check(d.stopped(a) and d.warned_eye(b) and d.warded(b) == ([&"trance"] as Array[StringName]),
+		"then led out under a whisper: the other is warded against TRANCE, not the spared DEATH (%s)" % [d.warded(b)])
+	ClarityKit.done(s)
+
+
+## One strike never takes both Eyes (spec 2.9, _same_breath): the second Eye struck in the very frame the first fell masked is warded first
+## and spared -- two deaths in one frame, then a Doom over both.
+static func _one_strike(t) -> void:
+	var s := _world()
+	var d := s.d as MaskDirector
+	var a := d.eyes[0]
+	var b := d.eyes[1]
+	var c := _corner(s)
+	_alone(d, a, c)
+	_alone(d, b, c + Vector2(0.3, 0.0))
+	Tier2Kit.walk(s, 0.5)
+	(s.crowd as Crowd)._field.kill(a, &"doom", a.ground_pos)
+	(s.crowd as Crowd)._field.kill(b, &"doom", b.ground_pos)
+	t.check(not _alive(a) and _alive(b) and d.warded(b) == ([&"death"] as Array[StringName]),
+		"two deaths in one frame: the first Eye falls, the second is warded against DEATH and spared (%s)" % [d.warded(b)])
+	Tier2Kit.walk(s, 1.0)
+	t.check(d.stars_stopped() == 1 and not d.stopped(b) and d.warned_eye(b), "one Eye stopped, the other runs (%d)" % d.stars_stopped())
+	ClarityKit.done(s)
+	var s2 := _world()
+	var d2 := s2.d as MaskDirector
+	var a2 := d2.eyes[0]
+	var b2 := d2.eyes[1]
+	var c2 := _corner(s2)
+	_alone(d2, a2, c2)
+	_alone(d2, b2, c2 + Vector2(0.3, 0.0))
+	Tier2Kit.walk(s2, 0.5)
+	Tier2Kit.cast(s2, "doom", c2 + Vector2(0.15, 0.0))
+	Tier2Kit.walk(s2, 2.0)
+	var stopped := int(d2.stopped(a2)) + int(d2.stopped(b2))
+	t.check(stopped == 1 and _alive(a2) != _alive(b2) and (s2.banners as Array).has(MaskDirector.WARD_BANNER),
+		"a Doom over both Eyes takes one; the other is spared by the ward (%d stopped)" % stopped)
+	ClarityKit.done(s2)
 
 
 ## The pre-cast words: a kill or a lift whose reach holds a masked suspect says HE MAY BE INNOCENT, for an Eye and an innocent alike.

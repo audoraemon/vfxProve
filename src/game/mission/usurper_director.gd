@@ -164,6 +164,8 @@ const COUNCIL_HOLD := Vector2(9.25, -9.5)
 const CROSS_WAY := [Vector2(9.25, -9.5), Vector2(9.25, -6.25), Vector2(7.75, -4.75), Vector2(4.75, -4.75), Vector2(2.75, -4.5)]
 const CROSS_SECONDS := 6.0
 const CROSS_SPARE := 3.0
+## While Oren crosses, a rival in command this much past OREN_APART from him turns him (_watch_crossing(); Tier 2 review fix round 1).
+const CROSS_MARGIN := 1.5
 ## The vetted market spots of the undecided (each [spot, the side his stranger stands]; any two are 3.6 or more apart, every stranger 5.0 or
 ## more from the other spots) and the outspoken's homes (by house doors, on the walk grid's town-wide network: a road of 23.7-28.9 to the
 ## cells, on every layout).
@@ -1525,6 +1527,7 @@ func _walk_oren() -> void:
 		if _route[0] == _walkable(COUNCIL_HOLD) and not _cross_clear():
 			break
 		_route.pop_front()
+	_watch_crossing()
 	# He never takes a road out of the town (a fire or a fall may close the streets, and the walk grid then goes round outside the walls,
 	# which loses him): he waits where he is until a road inside opens.
 	if _road_inside(oren.ground_pos, _route[0]):
@@ -1534,6 +1537,34 @@ func _walk_oren() -> void:
 		if _oren_hold == Vector2.INF:
 			_oren_hold = oren.ground_pos
 		_back_to(oren, _oren_hold)
+
+
+## Oren on the crossing (past COUNCIL_HOLD, the crossing still ahead) is watched every look (Ruling V7.5): a rival in command who comes within
+## OREN_APART + CROSS_MARGIN of him (Vey frightened off his beat, Brask out of his yard) turns him -- back to COUNCIL_HOLD, to wait there
+## until the crossing is clear again, or on along it, whichever way leads away from that rival.
+func _watch_crossing() -> void:
+	var hold := _walkable(COUNCIL_HOLD)
+	if _route.size() < 2 or _route[0] == hold or not _walkable(CROSS_WAY[CROSS_WAY.size() - 1]) in _route:
+		return
+	var near: Person = null
+	for r: StringName in UsurperLedger.RIVALS:
+		var v: Variant = person_of(r)
+		if ledger.out(r) or not _alive(v) or (v as Person).inside:
+			continue
+		# Vey still at the south end of his beat is what the crossing was timed for (5.5 from it: V7.5); he is watched once he moves.
+		if r == &"vey" and _vey_at_south(v as Person):
+			continue
+		if (v as Person).ground_pos.distance_to(oren.ground_pos) < OREN_APART + CROSS_MARGIN:
+			near = v as Person
+	if near == null:
+		return
+	# Back to COUNCIL_HOLD unless the rival stands nearer that way than the way on.
+	if near.ground_pos.distance_to(hold) >= near.ground_pos.distance_to(_route[0]):
+		var back: Array[Vector2] = [hold]
+		for g: Vector2 in CROSS_WAY.slice(1):
+			back.append(_walkable(g))
+		back.append(_route[_route.size() - 1])
+		_route = back
 
 
 ## The walk grid's road from `a` to `b` stays inside the walls (or there is no grid). A read.
@@ -1573,8 +1604,7 @@ func _cross_clear() -> bool:
 		if not _alive(v) or (v as Person).inside:
 			continue
 		var h := v as Person
-		if r == &"vey" and not _shut and h.mind == Person.Mind.DUTY and _vey_to == 1 \
-				and h.ground_pos.distance_to(VEY_BEAT[1]) <= ARRIVE and _vey_dwell <= VEY_DWELL - CROSS_SECONDS:
+		if r == &"vey" and _vey_at_south(h) and _vey_dwell <= VEY_DWELL - CROSS_SECONDS:
 			continue
 		for i in range(CROSS_WAY.size() - 1):
 			var a: Vector2 = CROSS_WAY[i]
@@ -1582,6 +1612,11 @@ func _cross_clear() -> bool:
 			if h.ground_pos.distance_to(Geometry2D.get_closest_point_to_segment(h.ground_pos, a, b)) < OREN_APART + CROSS_SPARE:
 				return false
 	return true
+
+
+## Vey `h` stands on duty at the south end of his beat (not shut in). A read.
+func _vey_at_south(h: Person) -> bool:
+	return not _shut and h.mind == Person.Mind.DUTY and _vey_to == 1 and h.ground_pos.distance_to(VEY_BEAT[1]) <= ARRIVE
 
 
 ## Oren stands at the council's point, free (not marched), out of doors, both rivals out. A read.
@@ -1708,9 +1743,9 @@ func threats() -> Array[Dictionary]:
 		out.append(NightThreat.make(&"cells", "OREN IS TAKEN TO THE CELLS", "FREE HIM", left, oren.ground_pos))
 	if ledger == null or _seated or _over():
 		return out
-	var vote := vote_left()
-	if vote < INF and not vote_passes():
-		out.append(NightThreat.make(&"council", FAILED_BANNER, "WIN THE COUNCIL", vote, _council_at))
+	# The loss counts to VOTE_AT alone: an early vote that fails loses nothing (it waits), so it is never the loss's time (fix round 1).
+	if not vote_passes():
+		out.append(NightThreat.make(&"council", FAILED_BANNER, "WIN THE COUNCIL", maxf(VOTE_AT - _night, 0.0), _council_at))
 	if free_councillors() <= SUPPORT_NEED:
 		for a: Dictionary in arrests:
 			var due := arrest_left(a)

@@ -55,6 +55,8 @@ static func run(t) -> void:
 	_council_resists_madness(t)
 	_madmen_pass_over(t)
 	_oren_kept_inside(t)
+	_cross_watched(t)
+	_early_loss_at_four(t)
 	Person.frame_no = -1
 
 
@@ -1439,3 +1441,55 @@ static func _oren_kept_inside(t) -> void:
 		t.check(not d._lost.has(&"oren"), "...and the night is not lost on Oren (%s)" % how)
 		t.check(d.oren.mind != Person.Mind.FLEE, "...nor left standing at the gate in flight (%s; mind %d)" % [how, d.oren.mind])
 		ClarityKit.done(s)
+
+
+## The crossing is watched every look (Ruling V7.5, Tier 2 review fix round 1): Oren starts across with Vey at the far end of his beat; Vey,
+## frightened off it, is then held on the crossing's far end ahead of him -- Oren never comes within OREN_APART of him, and goes back to
+## COUNCIL_HOLD to wait.
+static func _cross_watched(t) -> void:
+	var s := _world(0)
+	var d := _d(s)
+	d._called = true  # the council called while both rivals command
+	var hold := d._walkable(UsurperDirector.COUNCIL_HOLD)
+	var far: Vector2 = d._walkable(UsurperDirector.CROSS_WAY[UsurperDirector.CROSS_WAY.size() - 1])
+	var vey := d.holder_of(&"vey") as Person
+	var pinned := [false]
+	var least := [INF]
+	Tier2Kit.walk(s, 120.0, func(_dt: float) -> void:
+		if not bool(pinned[0]):
+			var across: bool = d._route.size() > 2 and d._route[0] != hold and d.oren.ground_pos.distance_to(hold) > 0.3
+			var gap := d.oren.ground_pos.distance_to(far)
+			if across and gap >= 7.0 and gap <= 8.0:
+				pinned[0] = true
+		if bool(pinned[0]) and MissionDirector._alive(vey) and not d.ledger.out(&"vey"):
+			Kit.arrive(vey, far)  # frightened off his beat, he stands on the crossing ahead of Oren
+			least[0] = minf(float(least[0]), d.oren.ground_pos.distance_to(vey.ground_pos)))
+	t.check(bool(pinned[0]), "(Oren started across with Vey in command)")
+	t.check(float(least[0]) >= UsurperDirector.OREN_APART, "a rival met on the crossing: Oren never comes within OREN_APART of him (least %.2f)" % float(least[0]))
+	t.check(d.oren.ground_pos.distance_to(hold) <= 1.5, "...he goes back to COUNCIL_HOLD and waits there (%.2f from it)" % d.oren.ground_pos.distance_to(hold))
+	ClarityKit.done(s)
+
+
+## The loss warning always counts to VOTE_AT (Tier 2 review fix round 1): an early vote that would fail never loses, so the council's loss
+## threat never counts to it -- support breaks during the early vote's hold and the threat still reads VOTE_AT.
+static func _early_loss_at_four(t) -> void:
+	var s := _world(0)
+	var d := _d(s)
+	Tier2Kit.walk(s, 0.5)
+	_both_out(d)
+	var three := _three_for(d)
+	var broke := [false]
+	var eta := [INF]
+	var want := [-1.0]
+	Tier2Kit.walk(s, 90.0, func(_dt: float) -> void:
+		if not bool(broke[0]) and d._vote_due >= 0.0 and not d._early_tried and d._night < d._vote_due - 3.0:
+			d._for.erase(three[0].get_instance_id())  # one turns away during the hold
+			broke[0] = true
+			want[0] = UsurperDirector.VOTE_AT - d._night
+			for th: Dictionary in d.threats():
+				if th.id == &"council":
+					eta[0] = float(th.eta))
+	t.check(bool(broke[0]), "(the early vote was due and support broke during its hold)")
+	t.check(absf(float(eta[0]) - float(want[0])) < 0.5, "the council's loss threat counts to VOTE_AT, not the early vote (eta %.1f, VOTE_AT in %.1f)" % [float(eta[0]), float(want[0])])
+	ClarityKit.done(s)
+

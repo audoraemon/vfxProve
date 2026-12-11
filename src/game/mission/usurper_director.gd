@@ -157,15 +157,20 @@ const COUNCIL_WALK := 25.0
 ## Where Oren waits while a rival commands (vetted: 6.8 from the yard, 9.0 from Vey's beat and his way to the door, 9.3 from the door, a road
 ## of 10.6 to it: 6.6 s at a walk). Every OREN_BEATS beat is on the north wall, whose only way down is the street that ends 2.4 from the north
 ## end of Vey's beat (no road keeps OREN_APART: tests/test_usurper.gd measures it). So from the wall Oren walks to COUNCIL_HOLD (6.0 from the
-## beat) and crosses by CROSS_WAY only while Vey stands at its south end with CROSS_SECONDS of his dwell still to come (or is shut in, out of
-## command, or CROSS_SPARE past OREN_APART from the way) -- Ruling V7.5.
+## beat) and crosses by CROSS_WAY only while Vey stands at its south end with dwell enough left that his beat cannot reach Oren on the crossing
+## (_vey_clear()), or is shut in, out of command, or CROSS_SPARE past OREN_APART from the way -- Ruling V7.5.
 const COUNCIL_WAIT := Vector2(3.5, 8.5)
 const COUNCIL_HOLD := Vector2(9.25, -9.5)
 const CROSS_WAY := [Vector2(9.25, -9.5), Vector2(9.25, -6.25), Vector2(7.75, -4.75), Vector2(4.75, -4.75), Vector2(2.75, -4.5)]
-const CROSS_SECONDS := 6.0
 const CROSS_SPARE := 3.0
-## While Oren crosses, a rival in command this much past OREN_APART from him turns him (_watch_crossing(); Tier 2 review fix round 1).
-const CROSS_MARGIN := 1.5
+## A rival in command this much past OREN_APART from Oren on the crossing turns him (_watch_crossing(); Tier 2 review fix round 1), and the
+## crossing is timed with it (_vey_clear()).
+const CROSS_MARGIN := 0.5
+## The crossing's timing (_vey_clear()): Oren is reckoned at this share of a run (the walk grid slows him in places), Vey at this much over his.
+const CROSS_PACE := 0.85
+const CROSS_HASTE := 1.1
+## ...and kept this much past OREN_APART from where Vey stands or will have walked (he rests up to ARRIVE off the beat's end).
+const CROSS_TIMING := 0.25
 ## The vetted market spots of the undecided (each [spot, the side his stranger stands]; any two are 3.6 or more apart, every stranger 5.0 or
 ## more from the other spots) and the outspoken's homes (by house doors, on the walk grid's town-wide network: a road of 23.7-28.9 to the
 ## cells, on every layout).
@@ -1539,32 +1544,95 @@ func _walk_oren() -> void:
 		_back_to(oren, _oren_hold)
 
 
-## Oren on the crossing (past COUNCIL_HOLD, the crossing still ahead) is watched every look (Ruling V7.5): a rival in command who comes within
-## OREN_APART + CROSS_MARGIN of him (Vey frightened off his beat, Brask out of his yard) turns him -- back to COUNCIL_HOLD, to wait there
-## until the crossing is clear again, or on along it, whichever way leads away from that rival.
+## Oren on the crossing (past COUNCIL_HOLD, the crossing still ahead) is watched every look (Ruling V7.5, fix rounds 1-2): a rival in command
+## within OREN_APART + CROSS_MARGIN of him -- Vey included, unless his beat cannot reach Oren on the rest of the crossing (_vey_clear()) --
+## turns him back to COUNCIL_HOLD or keeps him on, whichever road stays farther from that rival (for Vey on his beat, from the beat itself:
+## he walks it); back at the hold he waits for _cross_clear().
 func _watch_crossing() -> void:
 	var hold := _walkable(COUNCIL_HOLD)
 	if _route.size() < 2 or _route[0] == hold or not _walkable(CROSS_WAY[CROSS_WAY.size() - 1]) in _route:
 		return
+	var next := _cross_next()
 	var near: Person = null
 	for r: StringName in UsurperLedger.RIVALS:
 		var v: Variant = person_of(r)
 		if ledger.out(r) or not _alive(v) or (v as Person).inside:
 			continue
-		# Vey still at the south end of his beat is what the crossing was timed for (5.5 from it: V7.5); he is watched once he moves.
-		if r == &"vey" and _vey_at_south(v as Person):
+		if r == &"vey" and _vey_clear(v as Person, oren.ground_pos, next):
 			continue
 		if (v as Person).ground_pos.distance_to(oren.ground_pos) < OREN_APART + CROSS_MARGIN:
 			near = v as Person
 	if near == null:
 		return
-	# Back to COUNCIL_HOLD unless the rival stands nearer that way than the way on.
-	if near.ground_pos.distance_to(hold) >= near.ground_pos.distance_to(_route[0]):
-		var back: Array[Vector2] = [hold]
+	var on: Array[Vector2] = [oren.ground_pos]
+	for k in range(next, CROSS_WAY.size()):
+		on.append(_walkable(CROSS_WAY[k]))
+	var back: Array[Vector2] = [oren.ground_pos]
+	for k in range(next - 1, -1, -1):
+		back.append(_walkable(CROSS_WAY[k]))
+	if _reach_gap(near, back) > _reach_gap(near, on):
+		var route: Array[Vector2] = [hold]
 		for g: Vector2 in CROSS_WAY.slice(1):
-			back.append(_walkable(g))
-		back.append(_route[_route.size() - 1])
-		_route = back
+			route.append(_walkable(g))
+		route.append(_route[_route.size() - 1])
+		_route = route
+
+
+## The index in CROSS_WAY of the point Oren walks to next on the crossing (1 when he is not on it).
+func _cross_next() -> int:
+	for k in range(1, CROSS_WAY.size()):
+		if _route[0] == _walkable(CROSS_WAY[k]):
+			return k
+	return 1
+
+
+## The least distance from road `pts` (a polyline) to where `h` stands -- and, for Vey keeping his beat on duty, to the whole beat (he walks it).
+func _reach_gap(h: Person, pts: Array[Vector2]) -> float:
+	var on_beat := h == vey and not _shut and h.mind == Person.Mind.DUTY \
+		and h.ground_pos.distance_to(Geometry2D.get_closest_point_to_segment(h.ground_pos, VEY_BEAT[0], VEY_BEAT[1])) <= ARRIVE + 0.5
+	var least := INF
+	for k in range(pts.size() - 1):
+		var a: Vector2 = pts[k]
+		var b: Vector2 = pts[k + 1]
+		least = minf(least, h.ground_pos.distance_to(Geometry2D.get_closest_point_to_segment(h.ground_pos, a, b)))
+		if on_beat:
+			least = minf(least, _seg_gap(a, b, VEY_BEAT[0], VEY_BEAT[1]))
+	return least
+
+
+## The least distance between segments a-b and c-d.
+static func _seg_gap(a: Vector2, b: Vector2, c: Vector2, d: Vector2) -> float:
+	if Geometry2D.segment_intersects_segment(a, b, c, d) != null:
+		return 0.0
+	return minf(minf(a.distance_to(Geometry2D.get_closest_point_to_segment(a, c, d)), b.distance_to(Geometry2D.get_closest_point_to_segment(b, c, d))),
+		minf(c.distance_to(Geometry2D.get_closest_point_to_segment(c, a, b)), d.distance_to(Geometry2D.get_closest_point_to_segment(d, a, b))))
+
+
+## Vey `h`, on duty at the south end of his beat, cannot come within OREN_APART of Oren on the rest of the crossing from `at`
+## (next CROSS_WAY point `next`) -- CROSS_TIMING past it: Oren walked on at CROSS_PACE of a run, Vey setting off north from where he stands
+## when his dwell ends, at CROSS_HASTE of a run.
+## What the crossing is timed by (Ruling V7.5): _cross_clear() asks it from COUNCIL_HOLD, the watch from where Oren is. A read.
+func _vey_clear(h: Person, at: Vector2, next: int) -> bool:
+	if not _vey_at_south(h):
+		return false
+	var wait := maxf(VEY_DWELL - _vey_dwell, 0.0)
+	var mine := Person.PANIC_SPEED * CROSS_PACE
+	var his := Person.PANIC_SPEED * maxf(h.pace, 1.0) * CROSS_HASTE
+	var t := 0.0
+	var p := at
+	for k in range(next, CROSS_WAY.size()):
+		var g := _walkable(CROSS_WAY[k])
+		var steps := maxi(ceili(p.distance_to(g) / 0.25), 1)
+		for n in steps + 1:
+			var q := p.lerp(g, float(n) / float(steps))
+			var tq := t + p.distance_to(q) / mine
+			var went := maxf(tq - wait, 0.0) * his
+			var v := h.ground_pos.move_toward(VEY_BEAT[0], went)
+			if q.distance_to(v) < OREN_APART + CROSS_TIMING:
+				return false
+		t += p.distance_to(g) / mine
+		p = g
+	return true
 
 
 ## The walk grid's road from `a` to `b` stays inside the walls (or there is no grid). A read.
@@ -1595,7 +1663,7 @@ static func _on_wall(g: Vector2) -> bool:
 
 
 ## Oren may cross now: every rival in command is out of doors CROSS_SPARE past OREN_APART from the crossing, or shut in -- or is Vey at the south
-## end of his beat with CROSS_SECONDS of his dwell still to come (the crossing is 5.5 or more from there). A read.
+## end of his beat with dwell enough left that he cannot reach Oren on the crossing (_vey_clear() from COUNCIL_HOLD). A read.
 func _cross_clear() -> bool:
 	for r: StringName in UsurperLedger.RIVALS:
 		if ledger.out(r):
@@ -1604,7 +1672,7 @@ func _cross_clear() -> bool:
 		if not _alive(v) or (v as Person).inside:
 			continue
 		var h := v as Person
-		if r == &"vey" and _vey_at_south(h) and _vey_dwell <= VEY_DWELL - CROSS_SECONDS:
+		if r == &"vey" and _vey_clear(h, _walkable(COUNCIL_HOLD), 1):
 			continue
 		for i in range(CROSS_WAY.size() - 1):
 			var a: Vector2 = CROSS_WAY[i]

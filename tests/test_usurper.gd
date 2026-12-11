@@ -56,6 +56,7 @@ static func run(t) -> void:
 	_madmen_pass_over(t)
 	_oren_kept_inside(t)
 	_cross_watched(t)
+	_dwell_ends_mid_cross(t)
 	_early_loss_at_four(t)
 	Person.frame_no = -1
 
@@ -1493,3 +1494,44 @@ static func _early_loss_at_four(t) -> void:
 	t.check(absf(float(eta[0]) - float(want[0])) < 0.5, "the council's loss threat counts to VOTE_AT, not the early vote (eta %.1f, VOTE_AT in %.1f)" % [float(eta[0]), float(want[0])])
 	ClarityKit.done(s)
 
+
+## Vey's dwell at the south end of his beat ends while Oren is on the crossing (Ruling V7.5, fix round 2): Oren at the corner, or just past
+## COUNCIL_HOLD, as Vey sets off north on his real beat -- Oren never comes within OREN_APART of him over the walk (turned back to the hold
+## or kept on, whichever road stays clear of the beat).
+static func _dwell_ends_mid_cross(t) -> void:
+	var worst := INF
+	var where := ""
+	var north := true
+	var cw: Array = UsurperDirector.CROSS_WAY
+	for f in [1.0, 1.5, 2.0, 2.5, 3.0]:  # on the crossing: CROSS_WAY[1], half way to [2] (the corner), the corner, ...
+		for left in [0.25, 1.5]:
+			var s := _world(0)
+			var d := _d(s)
+			d._called = true
+			Tier2Kit.walk(s, 0.5)
+			var vey := d.holder_of(&"vey") as Person
+			Kit.arrive(vey, UsurperDirector.VEY_BEAT[1])
+			d._vey_to = 1
+			d._vey_dwell = UsurperDirector.VEY_DWELL - left  # `left` seconds of his dwell to come
+			var k0 := int(floor(f))
+			var at := d._walkable((cw[k0] as Vector2).lerp(cw[mini(k0 + 1, cw.size() - 1)], f - float(k0)))
+			Kit.arrive(d.oren, at)
+			var route: Array[Vector2] = []
+			for k in range(k0 + 1, cw.size()):
+				route.append(d._walkable(cw[k]))
+			route.append(d._walkable(UsurperDirector.COUNCIL_WAIT))
+			d._route = route
+			d._route_for = "%s|%s|%s" % [d.ledger.out(&"vey"), d.ledger.out(&"brask"), d._shut]
+			var least := [INF]
+			var went := [false]
+			Tier2Kit.walk(s, 25.0, func(_dt: float) -> void:
+				if MissionDirector._alive(vey) and not d.ledger.out(&"vey"):
+					least[0] = minf(float(least[0]), d.oren.ground_pos.distance_to(vey.ground_pos))
+					went[0] = bool(went[0]) or vey.ground_pos.y < UsurperDirector.VEY_BEAT[1].y - 2.0)
+			north = north and bool(went[0])
+			if float(least[0]) < worst:
+				worst = float(least[0])
+				where = "%.1f along, %.2f s left" % [f, left]
+			ClarityKit.done(s)
+	t.check(north, "(each time Vey's dwell ended and he walked his beat north)")
+	t.check(worst >= UsurperDirector.OREN_APART, "Vey's dwell ends with Oren on the crossing: he never comes within OREN_APART (least %.2f, %s)" % [worst, where])

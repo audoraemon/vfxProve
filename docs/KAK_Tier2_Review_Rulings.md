@@ -170,13 +170,17 @@ no loss unwarned -- cost if wrong: a why-not banner shown for a cast that only s
   sworn man the very blow frightened still counts as seeing it (one look, 0.25 s).
 - V7.4: sworn men are tagged SWORN MAN (red, not pointed at); a replacement is tagged IN VEY'S PLACE / IN BRASK'S PLACE -- why: they are the rival's
   party, and the player must see who now commands -- cost if wrong: two more tags per rival.
-- V7.5: Oren's council walk from the north wall goes to COUNCIL_HOLD (6.0 from Vey's beat) and crosses down to COUNCIL_WAIT only while Vey stands
-  at the south end of his beat with CROSS_SECONDS (6 s) of his 8 s dwell still to come -- or is shut in, out of command, or 8.0 or more from the
-  crossing -- why: every OREN_BEATS beat is on the north wall, whose only way down passes 2.37 from Vey's beat (a widest-path search over the walk
-  grid: no road keeps OREN_APART), and the coordinator held OREN_APART 5.0 binding on the way to the council. Fix round 1: the crossing is also
-  watched every look while Oren is on it -- a rival in command (Vey off the south end of his beat, which the crossing is timed for) within
-  OREN_APART + CROSS_MARGIN (1.5) of him turns him back to COUNCIL_HOLD (or on, whichever leads away from that rival), where he waits for
-  the crossing to clear (_watch_crossing()) -- cost if wrong: none (a Vey frightened off his beat while Oren crosses is now met).
+- V7.5: Oren's council walk from the north wall goes to COUNCIL_HOLD (6.0 from Vey's beat) and crosses down to COUNCIL_WAIT only while no
+  rival in command can come within OREN_APART of him on the crossing: Vey shut in, out of command, or at the south end of his beat with
+  dwell enough left that, setting off north from where he stands when it ends, he cannot reach Oren (_vey_clear(): Oren reckoned at 0.85 of a
+  run, Vey at 1.1 of his, 0.25 to spare), Brask and any other rival 8.0 or more from the crossing -- why: every OREN_BEATS beat is on the
+  north wall, whose only way down passes 2.37 from Vey's beat (a widest-path search over the walk grid: no road keeps OREN_APART), and the
+  coordinator held OREN_APART 5.0 binding on the way to the council. Fix rounds 1-2: the crossing is also watched every look while Oren is on
+  it (_watch_crossing()) by the same rule -- a rival within OREN_APART + 0.5 of him (Vey too, once _vey_clear() no longer holds from where
+  Oren is) turns him back to COUNCIL_HOLD or keeps him on, whichever road stays farther from that rival and, for Vey keeping his beat, from
+  the whole beat; at the hold he waits. -- cost if wrong: Oren crosses only in the first seconds of Vey's south dwell (he may wait a beat
+  or more at COUNCIL_HOLD); what is guaranteed is the reckoning above and the turn: a rival faster than reckoned, or one who comes at Oren
+  from both ways at once, is not foreseen.
 - V7.6: a councillor sees a wonder to the quiet sign's sight (5.0 x the sight scale: 2.25 at night, spec §3.3), as a sworn man sees, besides the
   log's own witnesses -- why: a death's witness reach (2.0 x the scale: 0.9 at night) would leave the stranger's death 2.0 away unseen -- cost if
   wrong: none outside the council (no ledger reads it).

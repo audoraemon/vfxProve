@@ -3,6 +3,7 @@ extends RefCounted
 ## Every default leaves a night as it was; CubeDirector (Task 5) overrides them.
 
 const RD := preload("res://tests/test_raise_dead.gd")
+const TW := preload("res://tests/test_thornwall.gd")
 
 
 class Stub extends MissionDirector:
@@ -78,3 +79,29 @@ static func run(t) -> void:
 
 	rules.free()
 	RD._done(made)
+	_real_wall(t)
+
+
+## A real Thornwall under a director that says 4.0: the wall that grows spans 4.0 with no gaps (R16's wiring, not only rects()).
+static func _real_wall(t) -> void:
+	var made := TW._setup()
+	var ctx: FxContext = made[5]
+	var r := Rules.new()
+	var d := Stub.new()
+	d.thorn = 4.0
+	r.director = d
+	ctx.rules = r
+	var fx: ThornwallFx = FxTimeline.cast(load("res://src/fx/control/thornwall.gd"), ctx, Vector2(2.75, 11.25), {"dir": Vector2(1, 0)})
+	var xs: Array[float] = []
+	for s in fx.segments:
+		xs.append(s.center().x)
+	xs.sort()
+	var gapless := not xs.is_empty()
+	for i in xs.size() - 1:
+		gapless = gapless and xs[i + 1] - xs[i] <= ThornwallFx.SEG + 0.0001
+	t.check(gapless and xs.size() == 7 and xs[-1] - xs[0] + ThornwallFx.SEG >= 4.0 - 0.0001 and xs[-1] - xs[0] + ThornwallFx.SEG < 4.0 + ThornwallFx.SEG,
+		"a real Thornwall under a 4.0 director spans 4.0, no gaps (%d segments)" % xs.size())
+	fx.free()
+	ctx.rules = null
+	r.free()
+	TW._done(made)

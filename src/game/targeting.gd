@@ -781,7 +781,8 @@ func area() -> Dictionary:
 	if slot >= 0 and _rules.key(slot) == "thorns" and _rules.director != null:
 		# A pocket city's director may shorten the wall to fit its corridor (MissionDirector.thorn_length()).
 		a = a.duplicate()
-		a["length"] = _rules.director.thorn_length(_press, aim_dir(), ThornwallFx.THORN_LENGTH)
+		a["thorn_len"] = _rules.director.thorn_length(_press, aim_dir(), ThornwallFx.THORN_LENGTH)
+		a["length"] = a["thorn_len"]  # only Thornwall's lane reads thorn_len: every other power's lane_start() is as it was
 	var own: Dictionary = mode().get("area", {})
 	if own.is_empty():
 		return a
@@ -926,7 +927,7 @@ func believers_in() -> int:
 		return 0
 	var dir := aim_dir()
 	var run := lane_length()
-	var start := lane_start(_rules.key(slot), _press, dir, float(a.get("length", -1.0))) if String(a.get("shape", "")) == "lane" else _press
+	var start := lane_start(_rules.key(slot), _press, dir, float(a.get("thorn_len", -1.0))) if String(a.get("shape", "")) == "lane" else _press
 	var n := 0
 	for p in _crowd.citizens:
 		if is_instance_valid(p) and p.is_alive() and p.profile != null and p.profile.faith == CitizenProfile.Faith.BELIEVER \
@@ -1202,7 +1203,7 @@ func _on_cast_made(from_slot: int, key: String, at: Vector2) -> void:
 		_crowd.on_cast(at, Vector2.ZERO, 0.0, key, level)
 	elif String(a.get("shape", "")) == "lane":
 		var dir := aim_dir()
-		_crowd.on_cast(lane_start(key, at, dir, float(a.get("length", -1.0))), dir, _lane_len_of(a), key, level)
+		_crowd.on_cast(lane_start(key, at, dir, float(a.get("thorn_len", -1.0))), dir, _lane_len_of(a), key, level)
 	elif String(a.get("shape", "")) == "path":
 		# Two clicks: from the first toward the second, as far as the power runs.
 		var run := _at - at
@@ -1260,10 +1261,10 @@ func _draw() -> void:
 		"lane":
 			var dir := aim_dir()
 			var run := _lane_len_of(a)
-			_lane(lane_start(_rules.key(slot), _press, dir, float(a.get("length", -1.0))), dir, run, float(a.half), edge)
+			_lane(lane_start(_rules.key(slot), _press, dir, float(a.get("thorn_len", -1.0))), dir, run, float(a.half), edge)
 			if a.has("outer"):
-				_lane(lane_start(_rules.key(slot), _press, dir, float(a.get("length", -1.0))), dir, run, float(a.outer), COL_FAINT)
-			var loop := loop_centre(a, lane_start(_rules.key(slot), _press, dir, float(a.get("length", -1.0))), dir, run)
+				_lane(lane_start(_rules.key(slot), _press, dir, float(a.get("thorn_len", -1.0))), dir, run, float(a.outer), COL_FAINT)
+			var loop := loop_centre(a, lane_start(_rules.key(slot), _press, dir, float(a.get("thorn_len", -1.0))), dir, run)
 			if loop != Vector2.INF:
 				_ring(loop, float(a.loop), edge)
 			if a.has("fissure"):

@@ -308,7 +308,9 @@ func advance(delta: float) -> void:
 	if finished:
 		return
 	if director != null and director.holds_time():
-		# The Cube's plan holds the night: the clock, cooldowns, Might and growth stand still; only the director still steps.
+		# The Cube's plan holds the night (spec 5.1 item 5). FROZEN: time_left, _mission_elapsed, _elapsed, the cooldowns, Might,
+		# _forget_old_casts, _step_abolished, the lantern's and descent's step, and the stability re-measure. STILL RUNS: director.step
+		# (the Plan's own clock, growth and input live there) and _check_end (a win or loss judged in Plan still lands).
 		director.step(delta)
 		_check_end()
 		return

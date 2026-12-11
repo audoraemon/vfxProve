@@ -2,7 +2,8 @@ class_name CubeLayer
 extends Node2D
 ## The Cube's floor markings and its Plan input (Cube Awaken §5.1, §7.1): the two entrances' routes drawn on the floor with marching dots (the
 ## next party's brighter), the gate slots numbered while the player plans, and the keys and clicks of Plan -- 1..slots raise or lower a gate,
-## Enter or Space (or the Begin button) begins the Fight. A child of the Cube's art, in ground units, flat (z -7: over the floor and the flat
+## Enter or Space (or the Begin button) begins the Fight; G (or a click on a Believer Gate) opens the other Believer Gate, in Plan and in the
+## Fight (where it costs Might: the director's rule). A child of the Cube's art, in ground units, flat (z -7: over the floor and the flat
 ## parts, under every person). It never names Mission (which reaches it through MissionBook): the Mission above it is found by duck typing.
 
 const Z := -7
@@ -11,6 +12,9 @@ const ROUTE_LATER := Color(0.55, 0.78, 1.0, 0.7)
 const DOT_GAP := 1.1
 const DOT_SPEED := 1.2
 const SLOT_PICK := 0.8
+const GATE_PICK := 1.8
+## The key that opens the other Believer Gate (R5; B stays Mission's believer view).
+const GATE_KEY := KEY_G
 ## The keys of gate slots 1..4 (Mission.SLOT_KEYS' first four).
 const SLOT_KEYS := [KEY_1, KEY_2, KEY_3, KEY_4]
 
@@ -19,10 +23,13 @@ var director: CubeDirector
 var mouse_ground := Callable()
 ## func() -> bool: true while something the layer cannot see holds the keys (tests; a host's own modal).
 var blocked := Callable()
+## func() -> bool: true while the mouse is over a HUD control (tests); unset: the viewport is asked.
+var over_hud := Callable()
 
 var _button: BeginButton
 var _time := 0.0
 var _mission_cache: Node
+var _plate_on := false
 
 
 func _init() -> void:
@@ -37,20 +44,30 @@ func attach_button(ui: Node) -> void:
 		return
 	_button = BeginButton.new()
 	_button.director = director
+	_button.layer_ref = self
 	_button.pressed.connect(func() -> void: _begin_pressed())
 	ui.add_child(_button)
 	sync()
 
 
 func _exit_tree() -> void:
+	release()
+
+
+## Lets go of the Begin button (a layer freed outside the tree never gets _exit_tree).
+func release() -> void:
 	if is_instance_valid(_button):
-		_button.queue_free()
+		if _button.is_inside_tree():
+			_button.queue_free()
+		else:
+			_button.free()
 	_button = null
 
 
 ## Redraw after the plan or the phase changed.
 func sync() -> void:
 	queue_redraw()
+	_plate_on = accepts_input()
 	if is_instance_valid(_button):
 		_button.sync()
 
@@ -59,13 +76,23 @@ func _process(delta: float) -> void:
 	_time += delta
 	if director != null and director.phase == CubeDirector.Phase.PLAN:
 		queue_redraw()  # the dots march
+	if is_instance_valid(_button) and accepts_input() != _plate_on:
+		sync()  # the intro ended, the Info panel opened: the plate comes or goes
 
 
 ## Whether a press is the layer's: the Plan is on, nothing covers the keys. False in the intro, while paused (a frozen mission gets no
 ## input at all), with the Info panel or the legend open, with the interface hidden, and in the Fight.
 func accepts_input() -> bool:
-	if director == null or director.phase != CubeDirector.Phase.PLAN:
-		return false
+	return director != null and director.phase == CubeDirector.Phase.PLAN and _uncovered()
+
+
+## Whether the Believer Gate's key and click are the layer's: as accepts_input(), in the Fight too (the gate moves there at a Might cost).
+func accepts_gate_input() -> bool:
+	return director != null and (director.phase == CubeDirector.Phase.PLAN or director.phase == CubeDirector.Phase.FIGHT) and _uncovered()
+
+
+## Nothing covers the keys: no host modal, not paused, no intro, no Info panel or legend, the interface shown.
+func _uncovered() -> bool:
 	if blocked.is_valid() and bool(blocked.call()):
 		return false
 	if is_inside_tree() and not can_process():
@@ -85,25 +112,50 @@ func _input(event: InputEvent) -> void:
 ## Plan's keys and clicks. True when the press was the layer's (it is then marked handled, so Mission's slot pick and the intro skip never
 ## see it too).
 func handle(event: InputEvent) -> bool:
-	if not accepts_input():
+	var plan := accepts_input()
+	var gates := accepts_gate_input()
+	if not gates:
 		return false
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key: int = event.physical_keycode
+		if key == GATE_KEY:
+			_open_gate((director.believers.open_gate + 1) % director.maze.believer_gates().size())
+			return true
 		var i := SLOT_KEYS.find(key)
-		if i >= 0 and i < director.maze.slots().size():
+		if plan and i >= 0 and i < director.maze.slots().size():
 			_toggle(i)
 			return true
-		if key in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+		if plan and key in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
 			_begin_pressed()
 			return true
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and mouse_ground.is_valid():
+		if _over_hud():
+			return false  # the click is the HUD's (the Begin plate, a panel over the floor), not the world's
 		var at: Vector2 = mouse_ground.call()
 		var slots := director.maze.slots()
-		for i in slots.size():
-			if (slots[i].rect as Rect2).grow(SLOT_PICK).has_point(at):
-				_toggle(i)
+		if plan:
+			for i in slots.size():
+				if (slots[i].rect as Rect2).grow(SLOT_PICK).has_point(at):
+					_toggle(i)
+					return true
+		var believer := director.maze.believer_gates()
+		for k in believer.size():
+			if Rect2(believer[k] - Vector2.ONE * GATE_PICK, Vector2.ONE * GATE_PICK * 2.0).has_point(at):
+				_open_gate(k)
 				return true
 	return false
+
+
+## Whether the mouse is over a HUD control now.
+func _over_hud() -> bool:
+	if over_hud.is_valid():
+		return bool(over_hud.call())
+	return is_inside_tree() and get_viewport().gui_get_hovered_control() != null
+
+
+func _open_gate(k: int) -> void:
+	var words := director.set_open_gate(k)
+	UiSound.play(&"ui_buzz" if words != "" else &"ui_focus")
 
 
 func _toggle(i: int) -> void:
@@ -112,7 +164,7 @@ func _toggle(i: int) -> void:
 
 
 func _begin_pressed() -> void:
-	if director != null and director.begin():
+	if accepts_input() and director.begin():
 		UiSound.play(&"ui_ready")
 
 
@@ -174,6 +226,8 @@ class BeginButton extends CanvasLayer:
 	const GAP := 8.0
 
 	var director: CubeDirector
+	## The layer that decides when the plate is live (the intro, a covering panel and the Fight hide it).
+	var layer_ref: CubeLayer
 	var _hit: Control
 	var _hover := false
 
@@ -203,7 +257,7 @@ class BeginButton extends CanvasLayer:
 			_hit.queue_redraw()
 
 	func sync() -> void:
-		var showing := director != null and director.phase == CubeDirector.Phase.PLAN
+		var showing := director != null and director.phase == CubeDirector.Phase.PLAN and (layer_ref == null or layer_ref.accepts_input())
 		visible = showing
 		_hit.mouse_filter = Control.MOUSE_FILTER_STOP if showing else Control.MOUSE_FILTER_IGNORE
 		_process(0.0)
@@ -217,7 +271,7 @@ class BeginButton extends CanvasLayer:
 		UiTheme.text(_hit, Vector2(roundf((r.size.x - w) * 0.5), 14.0), TEXT, UiTheme.TEXT_S, UiTheme.COL_GOLD if _hover else UiTheme.COL_TEXT)
 
 	func _on_input(event: InputEvent) -> void:
-		if director == null or director.phase != CubeDirector.Phase.PLAN:
+		if director == null or director.phase != CubeDirector.Phase.PLAN or (layer_ref != null and not layer_ref.accepts_input()):
 			return
 		if event is InputEventMouseMotion:
 			if not _hover:

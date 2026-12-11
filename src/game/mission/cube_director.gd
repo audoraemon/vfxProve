@@ -4,7 +4,8 @@ extends MissionDirector
 ## every cooldown stand still (Rules.advance holds them while holds_time()), no power may be cast, and the player raises or lowers gate stones
 ## (grid stamps on the slot rects, refused when they would leave the clearing out of reach from an entrance) while both entrances' routes are
 ## drawn live on the floor. Begin (Enter, Space or the button) starts the FIGHT: the clock runs and the powers open; the gates stay as they are
-## (§7.1: they move only in Plan). Growth, believers and Halcyon's parties come with the later tasks; WON and LOST are theirs to set.
+## (§7.1: they move only in Plan). The believers' chant grows the tree in the Fight (CubeGrowth, CubeBelievers); a ripe tree is WON, dawn with
+## the tree unripe is LOST (Halcyon's parties come with the next task).
 ## No random number is drawn anywhere here (§3: no luck).
 
 enum Phase { PLAN, FIGHT, WON, LOST }
@@ -20,6 +21,13 @@ const TAG_IN := "IN"
 const TAG_NEXT := "NEXT"
 const TAG_TREE := "SAPLING"
 const TAG_STONE := "LANTERN STONE"
+const NO_MIGHT := "NOT ENOUGH MIGHT"
+## The Believer Gate in a Fight with no Might gauge (the old draft mode, GodNight.draft): there is nothing to pay with, so it moves only in Plan.
+const GATE_DRAFT := "THE BELIEVER GATE MOVES ONLY WHILE YOU PLAN"
+const WHY_LIT := "THE LANTERN STONE BURNS"
+const WHY_NONE := "NO BELIEVER CHANTS"
+const NOT_GROWING := "THE TREE IS NOT GROWING - "
+const PACE_WARNING := "AT THIS PACE THE TREE WILL NOT RIPEN"
 
 var phase := Phase.PLAN
 var chamber: CubeChamber
@@ -28,12 +36,18 @@ var maze: CubeMaze
 var raised: Array[bool] = []
 ## Halcyon's parties sent so far (Task 7); the next one's entrance is `chamber.party_at(parties_sent)`.
 var parties_sent := 0
+## The Sapling's growth and its believers (set up with the night).
+var growth: CubeGrowth
+var believers: CubeBelievers
+## Tests only: Begin sends no party (Task 7), so a growth run is not disturbed by one.
+var quiet := false
 ## The input and drawing layer (a child of the Cube's art), or null where there is no art (tests).
 var layer: CubeLayer
 
 var _grid: WalkGrid
 var _art: CubeArt
 var _routes: Array[PackedVector2Array] = [PackedVector2Array(), PackedVector2Array()]
+var _forced_lit := false
 
 
 func _begin() -> void:
@@ -54,6 +68,10 @@ func _begin() -> void:
 			var bf := ctx.ground.get_parent() as Battlefield
 			layer.mouse_ground = bf.mouse_ground
 			layer.attach_button(bf.ui_parent())
+	growth = CubeGrowth.of(chamber)
+	believers = CubeBelievers.new().setup(self)
+	if _art != null:
+		_art.set_believer_gate(believers.open_gate)
 	_refresh()
 	if rules != null:
 		rules.banner.emit(PLAN_BANNER)
@@ -61,6 +79,7 @@ func _begin() -> void:
 
 func teardown() -> void:
 	if is_instance_valid(layer):
+		layer.release()
 		if layer.is_inside_tree():
 			layer.queue_free()
 		else:
@@ -122,6 +141,117 @@ func next_entrance() -> int:
 	return int(chamber.party_at(parties_sent).entrance)
 
 
+## One step of the night (Rules calls it in Plan too): the believers walk or wait, and in the Fight the chant grows the tree. Ripe is
+## WON; dawn with the tree unripe is LOST (the only way to lose, §5.2).
+func step(delta: float) -> void:
+	if believers == null or phase == Phase.WON or phase == Phase.LOST:
+		return
+	believers.step(delta, phase == Phase.PLAN)
+	if phase != Phase.FIGHT:
+		return
+	growth.step(delta, believers.chanting(), lit())
+	_settle()
+
+
+## The tree's size on screen, and the end of the rite when it ripened or dawn came.
+func _settle() -> void:
+	if _art != null:
+		_art.set_stage(growth.value)
+	if growth.ripe():
+		phase = Phase.WON
+	elif rules != null and rules.time_left <= 0.0:
+		phase = Phase.LOST
+	else:
+		return
+	if layer != null:
+		layer.sync()
+
+
+## Growth by `amount` percent through the real path (tests and FLOW): the tree's size and a ripening are settled as in a step.
+func grow(amount: float) -> void:
+	growth.add(amount)
+	if phase == Phase.FIGHT:
+		_settle()
+	elif _art != null:
+		_art.set_stage(growth.value)
+
+
+## Whether the counter-ritual burns (the Lantern stone is lit). Halcyon's parties light it (Task 7); until then only the tests do.
+func lit() -> bool:
+	return _forced_lit
+
+
+## Tests only: stands in for a burning stone.
+func _force_lit(on: bool) -> void:
+	_forced_lit = on
+	if _art != null:
+		_art.set_stone_lit(lit())
+
+
+## Why the tree is not growing now: the stone burns, or nobody chants; "" while it grows.
+func not_growing() -> String:
+	if lit():
+		return WHY_LIT
+	if believers.chanting() == 0:
+		return WHY_NONE
+	return ""
+
+
+## Whether the tree ripens before dawn at the pace of the believers chanting now (the stone counted dark: it has its own line).
+func will_ripen() -> bool:
+	return CubeGrowth.will_ripen(growth.value, growth.rate(believers.chanting()), rules.time_left if rules != null else chamber.dawn)
+
+
+## The HUD's lines (§5.2): DAWN, the growth, the stones, the reserve, then why the tree is not growing and the pace warning.
+func hud_lines() -> PackedStringArray:
+	var out := PackedStringArray()
+	out.append("DAWN %s" % UiTheme.clock(rules.time_left if rules != null else chamber.dawn))
+	out.append("%s %d%%" % [chamber.stage.to_upper(), int(growth.value)])
+	out.append("GATE STONES %d/%d" % [stones_free(), chamber.stones])
+	out.append("BELIEVERS IN RESERVE %d" % believers.reserve)
+	var why := not_growing()
+	if why != "":
+		out.append(NOT_GROWING + why)
+	if phase == Phase.FIGHT and not growth.ripe() and not will_ripen():
+		out.append(PACE_WARNING)
+	return out
+
+
+func hud_rows() -> PackedStringArray:
+	return hud_lines()
+
+
+## Open Believer Gate `i` (§6.4): free in Plan; in the Fight it costs the chamber's `switch_cost` Might, and with no gauge (draft mode) it is
+## refused. "" when it moved or was open already, else the refusal's words (also a banner).
+func set_open_gate(i: int) -> String:
+	if i < 0 or i >= maze.believer_gates().size() or i == believers.open_gate:
+		return ""
+	if phase == Phase.FIGHT:
+		if rules == null or rules.might == null:
+			return _refuse(GATE_DRAFT)
+		if not rules.free_play:
+			if not rules.might.can_pay(chamber.switch_cost):
+				return _refuse(NO_MIGHT)
+			rules.might.pay(chamber.switch_cost)
+	elif phase != Phase.PLAN:
+		return ""
+	believers.open_gate = i
+	if _art != null:
+		_art.set_believer_gate(i)
+	if layer != null:
+		layer.sync()
+	return ""
+
+
+## The people of this night that are the rite's own: the believers (no Lantern-Bearer errand takes them).
+func busy(p: Person) -> bool:
+	return believers != null and believers.owns(p)
+
+
+func report() -> Dictionary:
+	return {"rite": {"id": chamber.id, "growth": int(growth.value), "stage": chamber.stage, "parties": parties_sent}}
+
+
 func holds_time() -> bool:
 	return phase == Phase.PLAN
 
@@ -164,7 +294,7 @@ func tour() -> Array:
 	out.append([maze.stone_at(), "The Lantern stone. An inquisitor lights a counter-ritual here, and the tree stops growing."])
 	var spawns := maze.entrance_spawns()
 	out.append([spawns[0], "Halcyon's parties walk in from both ends. Raise gate stones to lengthen their road."])
-	out.append([maze.believer_gates()[0], "The Believer Gates. Replacement believers step in at the open one."])
+	out.append([maze.believer_gates()[believers.open_gate], "The Believer Gates. Replacement believers step in at the open one. Press G or click a gate to open the other."])
 	return out
 
 

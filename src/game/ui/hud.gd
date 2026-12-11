@@ -419,9 +419,21 @@ func objective_rows() -> Array:
 		var s := o.hud_text(_rules)
 		if s != "":
 			rows.append([s, ""])
+	if _rules.director != null:
+		for line in _rules.director.hud_rows():  # a director's own lines (the Cube's); none for every other mission
+			rows.append([line, "", bar_fraction(line)])
 	for b in _rules.bonuses:
 		rows.append([b.hud_text(_rules), "x" if b.check(_rules) == Objective.Status.FAILED else "ok"])
 	return rows
+
+
+## The share (0..1) a director's line "NAME n%" fills as a bar behind its text, -1 for a line that is no such growth.
+static func bar_fraction(text: String) -> float:
+	if not text.ends_with("%"):
+		return -1.0
+	var at := text.rfind(" ")
+	var num := text.substr(at + 1, text.length() - at - 2)
+	return clampf(float(num) / 100.0, 0.0, 1.0) if at > 0 and num.is_valid_int() else -1.0
 
 
 ## The objective rows this advance took (v0.11 M6's final review), else live.
@@ -500,7 +512,13 @@ func hint_shown() -> bool:
 ## The objective rows as drawn: collapsed, the main one only.
 func rows_shown() -> Array:
 	var rows := _rows_now()
-	return rows if details or rows.size() <= 1 else rows.slice(0, 1)
+	if details or rows.size() <= 1:
+		return rows
+	var kept := [rows[0]]
+	for r: Array in rows.slice(1):
+		if r.size() > 2:
+			kept.append(r)  # a director's own line (the Cube's HUD lines) always shows
+	return kept
 
 
 ## The objective panel of a scored mission as drawn.
@@ -1858,8 +1876,13 @@ func _draw_rows() -> void:
 		return
 	draw_rect(objective_rect(), UiTheme.COL_PANEL)
 	var y := 14.0
+	var panel := objective_rect()
 	for row: Array in rows:
 		var text := String(row[0])
+		if row.size() > 2 and float(row[2]) >= 0.0:
+			var bar := Rect2(4.0, y - ROW_H + 3.0, panel.size.x - 8.0, ROW_H - 1.0)
+			draw_rect(bar, Color(0, 0, 0, 0.45))
+			draw_rect(Rect2(bar.position, Vector2(bar.size.x * float(row[2]), bar.size.y)), Color(UiTheme.COL_GOLD_DARK, 0.9))
 		UiTheme.text(self, Vector2(6.0, y), text, UiTheme.TEXT_S)
 		if String(row[1]) != "":
 			UiTheme.mark(self, Vector2(6.0 + UiTheme.width(text, UiTheme.TEXT_S) + 5.0, y - 7.0), String(row[1]) == "ok")

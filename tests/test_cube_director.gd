@@ -37,6 +37,7 @@ static func run(t) -> void:
 	t.check(three.size() == 3, "a legal set of three exists")
 	for i in three:
 		d.toggle_gate(i)
+	_restamp(t, d, s.grid, three)
 	var spare := -1
 	for i in d.raised.size():
 		if not d.raised[i]:
@@ -87,6 +88,7 @@ static func run(t) -> void:
 	hud.free()
 	# The layer's keys.
 	_layer(t, s)
+	_plate(t, s)
 	# Begin.
 	t.check(d.begin() and d.phase == CubeDirector.Phase.FIGHT and d.casts_open() and not d.holds_time() and not d.begin(), "Begin once")
 	t.check(d.toggle_gate(0) == CubeDirector.PLAN_ONLY and not d.raised[0] and banners[-1] == CubeDirector.PLAN_ONLY, "gates move only in Plan (§7.1)")
@@ -130,7 +132,8 @@ static func _layer(t, s: Dictionary) -> void:
 	var a := _key(KEY_1)
 	t.check(layer.accepts_input() and layer.handle(a) and d.raised[0], "Plan: KEY_1 raises gate 1 (n -> slot n-1) and is handled")
 	t.check(layer.handle(_key(KEY_1)) and not d.raised[0], "KEY_1 again lowers it")
-	t.check(layer.handle(_key(KEY_4)) and d.raised[3] or d.stones_free() < 3, "KEY_4 acts on slot 4 (up, or refused if it seals the tree)")
+	var four := layer.handle(_key(KEY_4))
+	t.check(four and d.raised[3] == (d.stones_free() == 2) and (d.raised[3] or d.stones_free() == 3), "KEY_4 acts on slot 4 (up, or refused if it seals the tree) and is handled")
 	if d.raised[3]:
 		d.toggle_gate(3)
 	t.check(not layer.handle(_key(KEY_5)) and not layer.handle(_key(KEY_A)), "other keys are not the layer's")
@@ -168,15 +171,89 @@ static func _layer(t, s: Dictionary) -> void:
 	t.check(layer.handle(click) and not d.raised[0], "and again lowers it")
 	at[0] = d.maze.tree_at()
 	t.check(not layer.handle(click), "a click elsewhere is not the layer's")
+	# A click with the mouse over a HUD control (the Begin plate, a panel) is the HUD's, not the world's (P4.2).
+	at[0] = slot0.get_center()
+	var over := [true]
+	layer.over_hud = func() -> bool: return over[0]
+	t.check(not layer.handle(click) and not d.raised[0], "a click over a HUD control toggles no gate")
+	over[0] = false
+	t.check(layer.handle(click) and d.raised[0] and layer.handle(click) and not d.raised[0], "and with the mouse over the floor it does")
+	# The Believer Gate: G switches, a click on a gate opens it, not over the HUD (R5).
+	var gates := d.maze.believer_gates()
+	t.check(layer.handle(_key(KEY_G)) and d.believers.open_gate == 1 and layer.handle(_key(KEY_G)) and d.believers.open_gate == 0, "G cycles the open Believer Gate")
+	at[0] = gates[1]
+	over[0] = true
+	t.check(not layer.handle(click) and d.believers.open_gate == 0, "a click on a Believer Gate under a HUD control does nothing")
+	over[0] = false
+	t.check(layer.handle(click) and d.believers.open_gate == 1, "a click on a Believer Gate opens it")
+	d.set_open_gate(0)
+	t.check(not layer.handle(_key(KEY_B)), "B is Mission's believer view, not the layer's")
+	layer.over_hud = Callable()
 	# Space and Enter begin (Enter first in a fresh Plan).
 	t.check(layer.handle(_key(KEY_SPACE)) and d.phase == CubeDirector.Phase.FIGHT, "Space begins")
-	t.check(not layer.accepts_input() and not layer.handle(_key(KEY_1)) and not layer.handle(_key(KEY_ENTER)), "in the Fight the layer takes nothing")
+	t.check(not layer.accepts_input() and not layer.handle(_key(KEY_1)) and not layer.handle(_key(KEY_ENTER)), "in the Fight the layer takes no Plan key")
+	t.check(layer.accepts_gate_input(), "but the Believer Gate's key is still open to it")
 	# A second Plan for Enter.
 	d.phase = CubeDirector.Phase.PLAN
 	t.check(layer.handle(_key(KEY_ENTER)) and d.phase == CubeDirector.Phase.FIGHT, "Enter begins")
 	d.phase = CubeDirector.Phase.PLAN  # put the Plan back for the caller's Begin check
 	m._rules = null
 	m.free()
+
+
+## The Begin plate goes through the keys' gate: hidden and dead in the intro, live after it, freed with the layer (P4.1, P4.3).
+static func _plate(t, s: Dictionary) -> void:
+	var d: CubeDirector = s.d
+	var ui := Node.new()
+	var layer := CubeLayer.new()
+	layer.director = d
+	var m := Mission.new()
+	m._rules = s.rules
+	m._intro_left = 3.0
+	m.add_child(layer)
+	layer.attach_button(ui)
+	var btn: CubeLayer.BeginButton = ui.get_child(0)
+	t.check(not btn.visible, "the Begin plate is hidden in the intro")
+	btn.pressed.emit()
+	t.check(d.phase == CubeDirector.Phase.PLAN, "a press on the plate in the intro does not begin")
+	var click := InputEventMouseButton.new()
+	click.pressed = true
+	click.button_index = MOUSE_BUTTON_LEFT
+	btn._on_input(click)
+	t.check(d.phase == CubeDirector.Phase.PLAN, "nor does a click on it")
+	m._intro_left = 0.0
+	layer._process(0.0)
+	t.check(btn.visible, "the plate shows once the intro ends")
+	m.ui_hidden = true
+	layer._process(0.0)
+	t.check(not btn.visible, "and hides with the interface")
+	m.ui_hidden = false
+	layer._process(0.0)
+	btn._on_input(click)
+	t.check(d.phase == CubeDirector.Phase.FIGHT, "a click on the live plate begins")
+	d.phase = CubeDirector.Phase.PLAN
+	layer.release()
+	t.check(not is_instance_valid(btn), "the layer lets go of its button, in the tree or not")
+	ui.free()
+	m.free()
+
+
+## Three gates up, the middle one lowered: its own cells open, every other gate and every wall still shut (the restamp branch of _stamp()).
+static func _restamp(t, d: CubeDirector, grid: WalkGrid, three: Array) -> void:
+	var mid: int = three[1]
+	t.check(d.toggle_gate(mid) == "" and not d.raised[mid], "the middle gate of three comes down")
+	var others_shut := true
+	for k in d.raised.size():
+		if d.raised[k]:
+			others_shut = others_shut and not grid.walkable((d.maze.slots()[k].rect as Rect2).get_center())
+	t.check(others_shut and d.raised[three[0]] and d.raised[three[2]], "the other two gates' cells stay shut")
+	t.check(grid.walkable((d.maze.slots()[mid].rect as Rect2).get_center()), "the lowered gate's own cells are open")
+	var walls_open := 0
+	for w: Rect2 in d.maze.walls():
+		if grid.walkable(w.get_center()):
+			walls_open += 1
+	t.check(walls_open == 0, "and no wall cell opened (%d open)" % walls_open)
+	t.check(d.toggle_gate(mid) == "" and d.raised[mid], "it goes back up")
 
 
 static func _key(code: int) -> InputEventKey:

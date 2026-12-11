@@ -322,6 +322,12 @@ func hud_line() -> String:
 	return ""
 
 
+## Virtual (Cube Awaken R7): lines the HUD's objective panel shows after the objectives' rows, always (collapsed too). A line "NAME n%" is drawn
+## as a bar. None by default, so no other mission's HUD changes.
+func hud_rows() -> PackedStringArray:
+	return PackedStringArray()
+
+
 ## Virtual (god P3, MS §3.4, plan Task 3): rows the HUD's strip merges with the timeline's and the Lantern's, soonest first -- dictionaries of
 ## {"in": seconds still to come, "label": String} as LanternWatch.strip_rows() gives them (a row may carry its own "clock" text instead of a
 ## countdown). The rite directors count down a clergy march with one. None by default, so no other mission's strip changes.

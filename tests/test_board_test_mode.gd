@@ -266,9 +266,10 @@ static func _dev_tab_rite(t) -> void:
 	board.setup(save, "warning")
 	board.open_tab(MissionBoard.DEV_TIER)
 	var ids := board.missions()
-	# Tier 2 plan 2, 6A: the new Tier 2 missions are board missions now, so the DEV tab has no tail and the rite is its last card.
-	t.check(ids.size() >= 2 and ids[ids.size() - 1] == MissionBook.FIRST_TASTE and not ids.has("feud") and not ids.has("three_omens"),
-		"first_taste is last on the DEV tab (%s)" % [ids])
+	# Tier 2 plan 2, 6A: the new Tier 2 missions are board missions now, so the DEV tab has no tail and the rites are its last cards
+	# (first_taste, then the Cube's cube_t1: R1 puts it in rite_missions()). Cube Awaken Task 10 retires first_taste.
+	t.check(ids.size() >= 3 and ids[ids.size() - 2] == MissionBook.FIRST_TASTE and ids[ids.size() - 1] == "cube_t1" and not ids.has("feud") and not ids.has("three_omens"),
+		"the rites (first_taste, cube_t1) are the DEV tab's tail (%s)" % [ids])
 	var capital := Array(MissionBook.town_missions(&"capital"))
 	t.check(Array(ids).slice(0, 1 + capital.size()) == [MissionBook.CAPITAL_SANDBOX] + capital,
 		"the sandbox and the Capital's ids still come first (%s)" % [ids])

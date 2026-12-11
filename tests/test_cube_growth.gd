@@ -1,0 +1,253 @@
+extends RefCounted
+## The Cube's tree growth, believers and Believer Gate (Cube Awaken Task 6): the chant grows the Sapling (§5.3), a lit stone halts it, growth
+## never goes down, the pace and the "not growing" lines, the ring of seats, replacements through the open gate (§6.1), the Plan holding them,
+## the Believer Gate switch and its Might cost (§6.4, R15), fearless believers who still die, a hopeless rite that runs to dawn, and the HUD's
+## lines drawn as rows.
+
+const CD := preload("res://tests/test_cube_director.gd")
+const DT := 0.1
+
+
+static func run(t) -> void:
+	_growth(t)
+	_hopeless(t)
+	_replacement(t)
+	_held(t)
+	_switch(t)
+	_fearless(t)
+	_hud(t)
+	City.use(&"aldermere")
+
+
+static func _growth(t) -> void:
+	var s := CD._world()
+	var d: CubeDirector = s.d
+	var rules: Rules = s.rules
+	d.quiet = true
+	t.check(d.hud_lines() == PackedStringArray(["DAWN 6:00", "SAPLING 0%", "GATE STONES 3/3", "BELIEVERS IN RESERVE 12"]), "HUD at the start: %s" % [d.hud_lines()])
+	t.check(d.believers.chanting() == 8 and d.believers.seated().all(func(p: Person) -> bool: return p.is_alive()), "the ring starts full (§6.1)")
+	_run(s, 10.0)
+	t.check(d.growth.value == 0.0, "no growth in Plan")
+	t.check(d.begin(), "Begin")
+	var low := [0.0]
+	var last := [0.0]
+	_run(s, 210.0, func() -> void:
+		low[0] = minf(low[0], d.growth.value - last[0])
+		last[0] = d.growth.value)
+	t.near(d.growth.value, 100.0, 0.5, "8 chanters ripen in about 3:30 (§5.3)")
+	t.check(rules.won and rules.result().reason == "ripened" and d.phase == CubeDirector.Phase.WON, "ripe is the win")
+	t.check(low[0] >= 0.0, "growth never goes down")
+	t.check(d.report() == {"rite": {"id": "cube_t1", "growth": 100, "stage": "Sapling", "parties": 0}}, "report() has the rite's shape (R4): %s" % [d.report()])
+	CD._done(s)
+
+	# Four chanters killed (no reserve): half the ring, half the rate (R3).
+	s = CD._world()
+	d = s.d
+	rules = s.rules
+	d.quiet = true
+	d.believers.reserve = 0
+	d.begin()
+	for i in 4:
+		d.believers.seated()[0].die(&"smite")
+	_run(s, 105.0)
+	t.check(d.believers.chanting() == 4, "four chant")
+	t.near(d.growth.value, 25.0, 0.5, "half the ring, half the rate")
+	d._force_lit(true)
+	var g := d.growth.value
+	_run(s, 10.0)
+	t.check(d.growth.value == g and d.not_growing() == "THE LANTERN STONE BURNS", "a lit stone halts it (§5.3)")
+	t.check("THE TREE IS NOT GROWING - THE LANTERN STONE BURNS" in d.hud_lines(), "the warning line")
+	d._force_lit(false)
+	_run(s, 10.0)
+	t.check(d.growth.value > g and d.not_growing() == "", "put out, it grows again")
+	# Pace: two chanters, 100 s of dawn left.
+	for i in 2:
+		d.believers.seated()[0].die(&"smite")
+	_run(s, 0.2)
+	rules.time_left = 100.0
+	t.check(d.believers.chanting() == 2 and not d.will_ripen() and "AT THIS PACE THE TREE WILL NOT RIPEN" in d.hud_lines(), "loss warned in advance")
+	t.check(CubeGrowth.will_ripen(50.0, 1.0, 50.0) and not CubeGrowth.will_ripen(50.0, 1.0, 49.0), "the pace arithmetic")
+	# And in Plan the pace line is not shown.
+	d.phase = CubeDirector.Phase.PLAN
+	t.check(not ("AT THIS PACE THE TREE WILL NOT RIPEN" in d.hud_lines()), "no pace line in Plan")
+	d.phase = CubeDirector.Phase.FIGHT
+	# grow(): the real path to a ripe tree.
+	d.grow(100.0)
+	_run(s, 0.2)
+	t.check(rules.won and rules.result().reason == "ripened" and d.growth.value == 100.0, "grow() ripens the tree the way a step does")
+	CD._done(s)
+
+
+## Every believer dead and no reserve: nothing grows, the rite runs to dawn (§5.2) and is lost there.
+static func _hopeless(t) -> void:
+	var s := CD._world()
+	var d: CubeDirector = s.d
+	var rules: Rules = s.rules
+	d.quiet = true
+	d.believers.reserve = 0
+	d.begin()
+	for p in d.believers.seated():
+		p.die(&"smite")
+	_run(s, 0.2)
+	t.check(d.not_growing() == "NO BELIEVER CHANTS" and not d.will_ripen() and "THE TREE IS NOT GROWING - NO BELIEVER CHANTS" in d.hud_lines(), "no believer chants: said so")
+	rules.time_left = 6.0
+	_run(s, 4.0)
+	t.check(not rules.finished and d.growth.value == 0.0, "the rite is not over before dawn")
+	_run(s, 3.0)
+	t.check(rules.finished and not rules.won and rules.result().reason == "dawn" and d.phase == CubeDirector.Phase.LOST, "lost at dawn, for dawn")
+	CD._done(s)
+
+
+## A seated believer killed in the Fight: 4.0 s later a replacement appears at the open gate, walks to that seat and kneels; two deaths at
+## once give arrivals 4.0 s apart.
+static func _replacement(t) -> void:
+	var s := CD._world()
+	var d: CubeDirector = s.d
+	d.quiet = true
+	d.begin()
+	var gate := d.maze.believer_gates()[d.believers.open_gate]
+	var dead := d.believers.seated()[0]
+	dead.die(&"smite")
+	_run(s, 3.5)
+	t.check(d.believers.walkers().is_empty() and d.believers.reserve == 12 and d.believers.chanting() == 7, "no replacement before the gap")
+	_run(s, 0.8)
+	var w := d.believers.walkers()
+	t.check(w.size() == 1 and d.believers.reserve == 11, "4.0 s later one arrives (reserve 11)")
+	if w.size() == 1:
+		t.check(w[0].ground_pos.distance_to(gate) < 3.0, "at the open Believer Gate (%.1f away)" % w[0].ground_pos.distance_to(gate))
+	var walker: Person = w[0] if w.size() == 1 else null
+	_run(s, 40.0)
+	t.check(d.believers.chanting() == 8 and d.believers.walkers().is_empty() and walker != null and d.believers.seated().has(walker), "he walks to the empty seat and kneels")
+	t.check(walker != null and walker.compel_pose == &"kneel" and walker.ground_pos.distance_to(d.maze.seats()[0]) < 0.6, "kneeling on that seat")
+	# Two at once.
+	var seated := d.believers.seated()
+	seated[0].die(&"smite")
+	seated[1].die(&"smite")
+	var arrivals: Array[float] = []
+	var left := d.believers.reserve
+	var clock := 0.0
+	for i in 220:
+		_run(s, 0.05)
+		clock += 0.05
+		if d.believers.reserve < left:
+			arrivals.append(clock)
+			left = d.believers.reserve
+	t.check(arrivals.size() == 2 and absf((arrivals[1] - arrivals[0]) - 4.0) < 0.15 and absf(arrivals[0] - 4.0) < 0.15, "two deaths: arrivals 4.0 s apart (%s)" % [arrivals])
+	CD._done(s)
+	# The reserve ends the replacements.
+	s = CD._world()
+	d = s.d
+	d.quiet = true
+	d.begin()
+	d.believers.reserve = 1
+	d.believers.seated()[0].die(&"smite")
+	d.believers.seated()[1].die(&"smite")
+	_run(s, 30.0)
+	t.check(d.believers.reserve == 0 and d.believers.chanting() == 7, "an empty reserve: one replacement, one seat stays empty")
+	CD._done(s)
+
+
+## A death in Plan spawns nobody until Begin; walkers stand still while the Plan holds the night.
+static func _held(t) -> void:
+	var s := CD._world()
+	var d: CubeDirector = s.d
+	d.quiet = true
+	d.believers.seated()[0].die(&"smite")
+	_run(s, 10.0)
+	t.check(d.believers.walkers().is_empty() and d.believers.reserve == 12, "a death in Plan spawns nobody")
+	d.begin()
+	_run(s, 4.3)
+	var w := d.believers.walkers()
+	t.check(w.size() == 1, "after Begin the replacement comes")
+	if w.size() == 1:
+		d.phase = CubeDirector.Phase.PLAN
+		_run(s, 0.3)
+		var at := w[0].ground_pos
+		_run(s, 3.0)
+		t.check(w[0].ground_pos.distance_to(at) < 0.01, "a walker stands still in Plan")
+		d.phase = CubeDirector.Phase.FIGHT
+		_run(s, 40.0)
+		t.check(d.believers.chanting() == 8, "and goes on when the Fight does")
+	CD._done(s)
+
+
+## The Believer Gate switch: free in Plan, 10 Might in the Fight, refused without enough Might and (R15) without a gauge.
+static func _switch(t) -> void:
+	var s := CD._world()
+	var d: CubeDirector = s.d
+	var rules: Rules = s.rules
+	d.quiet = true
+	rules.might = MightPool.make(20)
+	t.check(d.believers.open_gate == 0 and d.set_open_gate(1) == "" and d.believers.open_gate == 1 and rules.might.value == 20.0, "in Plan the switch is free")
+	if d._art != null:
+		t.check(d._art.get_node("believer1").on and not d._art.get_node("believer0").on, "the art shows the open gate")
+	d.begin()
+	t.check(d.set_open_gate(0) == "" and d.believers.open_gate == 0 and rules.might.value == 10.0, "in the Fight it costs 10 Might")
+	rules.might.value = 9.0
+	t.check(d.set_open_gate(1) == CubeDirector.NO_MIGHT and d.believers.open_gate == 0 and rules.might.value == 9.0, "with 9 Might: NO_MIGHT, nothing changes")
+	t.check((s.banners as Array[String])[-1] == CubeDirector.NO_MIGHT, "and a banner says so")
+	t.check(d.set_open_gate(0) == "" and rules.might.value == 9.0, "the open gate again is free")
+	rules.might = null
+	t.check(d.set_open_gate(1) == CubeDirector.GATE_DRAFT and d.believers.open_gate == 0, "no gauge (draft mode): refused in the Fight (R15)")
+	d.phase = CubeDirector.Phase.PLAN
+	t.check(d.set_open_gate(1) == "" and d.believers.open_gate == 1, "and free in Plan")
+	# The replacement uses the open gate.
+	d.phase = CubeDirector.Phase.FIGHT
+	d.believers.seated()[0].die(&"smite")
+	_run(s, 4.3)
+	var w := d.believers.walkers()
+	t.check(w.size() == 1 and w[0].ground_pos.distance_to(d.maze.believer_gates()[1]) < 3.0, "the walker came in at the gate that was open")
+	CD._done(s)
+
+
+## Believers came to chant: a cast's fright does not move them; the god's own damage still kills them.
+static func _fearless(t) -> void:
+	var s := CD._world()
+	var d: CubeDirector = s.d
+	d.quiet = true
+	d.begin()
+	var p := d.believers.seated()[0]
+	_run(s, 1.0)  # he settles on his seat's cell
+	var at := p.ground_pos
+	p.panic(at + Vector2(0.6, 0.0), 6.0, &"smite")
+	_run(s, 3.0)
+	t.check(p.is_alive() and p.ground_pos.distance_to(at) < 0.05 and d.believers.seated().has(p), "a seated believer stays seated through a panic")
+	t.check(d.busy(p) and not d.busy(null), "the director holds them (no errand takes them)")
+	p.die(&"smite")
+	_run(s, 0.2)
+	t.check(not p.is_alive() and d.believers.chanting() == 7, "a damage power still kills him")
+	CD._done(s)
+
+
+## The director's lines reach the HUD as rows (R7): always shown (collapsed too), the growth as a bar; every other director adds none.
+static func _hud(t) -> void:
+	var s := CD._world()
+	var d: CubeDirector = s.d
+	var rules: Rules = s.rules
+	t.check(MissionDirector.new().hud_rows().is_empty(), "the hook is neutral: no rows by default")
+	var hud := Hud.new().setup(rules, s.crowd, s.town, null)
+	var rows := hud.objective_rows()
+	var texts: Array = rows.map(func(r: Array) -> String: return r[0])
+	t.check(texts.has("DAWN 6:00") and texts.has("SAPLING 0%") and texts.has("GATE STONES 3/3") and texts.has("BELIEVERS IN RESERVE 12"), "the HUD's rows carry the lines: %s" % [texts])
+	t.check(rows[0][0] == CubeDirector.PLANNING, "the objective's row comes first")
+	hud.details = false
+	t.check(hud.rows_shown().size() == 5, "collapsed, the lines still show (%d rows)" % hud.rows_shown().size())
+	t.near(Hud.bar_fraction("SAPLING 12%"), 0.12, 0.0001, "the growth line is a bar")
+	t.check(Hud.bar_fraction("DAWN 6:00") == -1.0 and Hud.bar_fraction("Destroy the Royal Citadel - 60% left") == -1.0 and Hud.bar_fraction("BELIEVERS IN RESERVE 12") == -1.0, "other lines are no bars")
+	hud.free()
+	CD._done(s)
+
+
+## Advances `seconds` of the night: the rules (the director steps in them) and every person, DT at a time. `each` runs after every step.
+static func _run(s: Dictionary, seconds: float, each := Callable()) -> void:
+	var rules: Rules = s.rules
+	var crowd: Crowd = s.crowd
+	var n := int(roundf(seconds / DT)) if seconds >= 1.0 else int(roundf(seconds / 0.05))
+	var dt := seconds / float(n) if n > 0 else DT
+	for i in n:
+		if rules.finished:
+			return
+		rules.advance(dt)
+		crowd.step_people(dt)
+		if each.is_valid():
+			each.call()

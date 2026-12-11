@@ -269,10 +269,26 @@ measured at a884e399, tools/dev/god_gate.sh --only=usurper; Dominion is not cove
 - V7.35 (exception): Passage, night, seed 2 -- "council" at the vote (night 240): Oren at the door with three supporters, but they stood
   4.1-5.2 from him, past COUNCIL_NEAR 3.0 (two supporters until late; four Hellsparks at arrest wardens, 82-142 s) -- accepted by the
   user 2026-12-11 after the final bot round.
-- V7.36 (gate policy, the final Dominion bot round, 2026-12-11): Dominion lays its Madness Bloom on a rival MADNESS_STEP 1.2 off him, on the
+- Round 5 gate policy (Dominion, the final Dominion bot round, 2026-12-11): Dominion lays its Madness Bloom on a rival MADNESS_STEP 1.2 off him, on the
   side where the fewest others stand (he stays inside its circle); once the council is called, a supporter far from where Oren goes, or from
   him at the door, is whispered there; at the door Wisp's ENTHRALL is lit round Oren when three supporters stand within 4.0, and again the
   moment the vote first passes (the director's one early vote comes VOTE_HOLD later); Wisp is kept for the door once the council is called
   with both rivals out (new director read oren_at_council()) -- why: one Bloom on Vey at 9 s grew to 30-35 maddened by 80-190 s and their
   frenzies kept Oren and his supporters running from the door (0-2 of them within COUNCIL_NEAR at the vote); the one early vote fell in a
   frightened moment; nothing was cast after 91-107 s -- cost if wrong: none (policy only; the Bloom still grows to 24-39 maddened).
+
+Accepted Dominion exceptions (the user, 2026-12-11: "one Dominion bot round then accept"; measured at fb64c1df, god_gate.sh --only=usurper;
+every Dominion run's idle is now within 45 s, worst 37; no loss is "oren" since V7.30; the Madness Bloom still grows to 24-39 maddened):
+- V7.36 (exception): Dominion, layout 0, seed 3 -- "council" at the vote (night 240): Oren at the door with 4-5 supporters won and Wisp's
+  ENTHRALL lit at 122 s, but fewer than three stood within COUNCIL_NEAR of him when the vote was judged -- accepted by the user 2026-12-11
+  after the final Dominion bot round.
+- V7.37 (exception): Dominion, layout 1, seed 1 -- "council" at the vote (night 240): Oren held at the door by ENTHRALL with four
+  supporters, but only two within COUNCIL_NEAR of him (the others on the light's outer rings or running from the madmen) -- accepted by the
+  user 2026-12-11 after the final Dominion bot round.
+- V7.38 (exception): Dominion, layout 1, seed 3 -- "council" at the vote (night 240): four of five supporters within COUNCIL_NEAR of Oren,
+  but the ENTHRALL that held them round him had set him on its ring past COUNCIL_R of the door -- accepted by the user 2026-12-11 after the
+  final Dominion bot round.
+- V7.39 (exception): Dominion, layout 2, seed 3 -- "council" at the vote (night 240): three supporters within COUNCIL_NEAR of Oren, but the
+  ENTHRALL had set him on its ring past COUNCIL_R of the door -- accepted by the user 2026-12-11 after the final Dominion bot round.
+- V7.40 (exception): Dominion, layout 3, seed 1 -- "council" at the vote (night 240): Oren at the door, but none of his four supporters
+  within COUNCIL_NEAR of him (two fleeing the madmen) -- accepted by the user 2026-12-11 after the final Dominion bot round.

@@ -18,6 +18,6 @@ god_passage_usurper_play_3	--scenario=usurper --case=play --god=passage:2 --seed
 god_decree_usurper_play_1	--scenario=usurper --case=play --god=decree:2 --seed=1	-778126682	won=true reason=usurper
 god_decree_usurper_play_2	--scenario=usurper --case=play --god=decree:2 --seed=2	-916766378	won=true reason=usurper
 god_decree_usurper_play_3	--scenario=usurper --case=play --god=decree:2 --seed=3	-613645702	won=true reason=usurper
-god_dominion_usurper_play_1	--scenario=usurper --case=play --god=dominion:2 --seed=1	-737928218	won=true reason=usurper
-god_dominion_usurper_play_2	--scenario=usurper --case=play --god=dominion:2 --seed=2	812479281	won=true reason=usurper
-god_dominion_usurper_play_3	--scenario=usurper --case=play --god=dominion:2 --seed=3	-297828039	won=true reason=usurper
+god_dominion_usurper_play_1	--scenario=usurper --case=play --god=dominion:2 --seed=1	-742410305	won=true reason=usurper
+god_dominion_usurper_play_2	--scenario=usurper --case=play --god=dominion:2 --seed=2	599952977	won=true reason=usurper
+god_dominion_usurper_play_3	--scenario=usurper --case=play --god=dominion:2 --seed=3	312365013	won=true reason=usurper

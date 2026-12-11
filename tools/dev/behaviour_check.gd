@@ -5950,8 +5950,7 @@ func _cube_gather(d: CubeDirector, grid: WalkGrid, spot: Vector2, spot_name: Str
 	var i := 0
 	for p: Person in d.party().members():
 		var at := grid.nearest_walkable(spot + Vector2.from_angle(TAU * float(i) / 4.0) * 1.5, 12)
-		p.ground_pos = at
-		p.position = Iso.ground_to_screen(at)
+		p.fold(at)  # as a power sets him down: his old road is dropped and planned again from here (a bare ground_pos would walk the old road, through walls)
 		i += 1
 
 
@@ -6060,7 +6059,7 @@ func _cube_line(d: CubeDirector, grid: WalkGrid, key: String, spot_name: String,
 		var p := v as Person
 		if _cube_inside(grid, p.ground_pos) and not _cube_inside(grid, b.at):  # (a man hugging a corner, or on a blocker before the cast, is not the power's doing)
 			in_wall += 1
-			walled.append("%s@(%.1f,%.1f)%s" % ["soldier" if is_marcher else "chanter", p.ground_pos.x, p.ground_pos.y, Person.Mind.keys()[p.mind]])
+			walled.append("%s@(%.1f,%.1f)%s from (%.1f,%.1f) goal %s" % ["soldier" if is_marcher else "chanter", p.ground_pos.x, p.ground_pos.y, Person.Mind.keys()[p.mind], b.at.x, b.at.y, p.goal()])
 		var moved := p.ground_pos.distance_to(b.at)
 		if moved > 1.0 + d.chamber.pace * watch * 1.3:
 			displaced += 1

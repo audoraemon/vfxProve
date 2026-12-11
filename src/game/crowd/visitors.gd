@@ -628,7 +628,7 @@ static func _within(r: Rule, p: Person) -> bool:
 
 ## The nearest living person out in the open within `reach` of `at`, but for `skip` (and, with a rule, those it never hunts;
 ## under prefer "soldiers", the nearest soldier if there is one).
-func _nearest(at: Vector2, reach: float, skip: Person, r: Rule = null) -> Person:
+func _nearest(at: Vector2, reach: float, skip, r: Rule = null) -> Person:  # `skip` untyped: it may have been freed this step
 	var best: Person = null
 	var best_d := INF
 	var best_soldier: Person = null
@@ -705,7 +705,7 @@ func _guard(delta: float) -> void:
 			_swings[p] = left
 			continue
 		_swings[p] = GUARD_SWING
-		var a: Animal = near[p]
+		var a = near[p]  # untyped: one the guard before him cut down this step is freed, and a freed node errors in a typed variable
 		if not is_instance_valid(a) or not a.is_alive():
 			continue
 		if a.breed in Animal.UNDEAD:

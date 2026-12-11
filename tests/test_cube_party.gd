@@ -19,6 +19,7 @@ static func run(t) -> void:
 	_none_loses(t)
 	_stuck(t)
 	_sealed(t)
+	_in_the_walls(t)
 	City.use(&"aldermere")
 
 
@@ -466,3 +467,37 @@ static func _positions_after(seconds: float) -> Array:
 		out.append([snappedf(p.ground_pos.x, 0.0001), snappedf(p.ground_pos.y, 0.0001), p.pace])
 	CD._done(s)
 	return out
+
+
+## How far `at` stands inside the deepest maze wall that holds it (0 when in none).
+static func _depth(d: CubeDirector, at: Vector2) -> float:
+	var deepest := 0.0
+	for w: Rect2 in d.maze.walls():
+		if w.has_point(at):
+			deepest = maxf(deepest, minf(minf(at.x - w.position.x, w.end.x - at.x), minf(at.y - w.position.y, w.end.y - at.y)))
+	return deepest
+
+
+## Never in a wall (§4): all four party shapes (3 west, 4 east, 4 west, 5 east) march in, stand the ring and block the gate, with a gate raised;
+## checked every step, no member is ever more than 0.25 inside a wall.
+static func _in_the_walls(t) -> void:
+	for n in 4:
+		var s := CD._world()
+		var d: CubeDirector = s.d
+		d.toggle_gate(3)
+		d.toggle_gate(0)
+		d.parties_sent = n
+		d.begin()
+		var worst := [0.0, Vector2.ZERO]
+		var watch := func() -> void:
+			if d.party() == null:
+				return
+			for p in d.party().members():
+				var depth := _depth(d, p.ground_pos)
+				if depth > worst[0]:
+					worst[0] = depth
+					worst[1] = p.ground_pos
+		_run(s, 260.0, watch)
+		t.check(worst[0] <= 0.25, "party %d (%d soldiers, entrance %d): nobody more than 0.25 inside a wall (worst %.2f at %s)" % [
+			n + 1, int(d.chamber.party_at(n).soldiers), int(d.chamber.party_at(n).entrance), worst[0], worst[1]])
+		CD._done(s)

@@ -19,6 +19,8 @@ static func run(t) -> void:
 	_blight(t)
 	_held_soldiers(t)
 	_windfall(t)
+	_raise(t)
+	_nudge(t)
 	GodTree.dev_fill = false
 	City.use(&"aldermere")
 
@@ -219,4 +221,52 @@ static func _windfall(t) -> void:
 		t.check(CW._solid_count(grid, walls, none) == before, "when the line is gone every wall cell is as it was (%d)" % CW._solid_count(grid, walls, none))
 		t.check(grid.reaches(d.maze.entrance_spawns()[0], d.maze.tree_at()) and grid.reaches(d.maze.entrance_spawns()[1], d.maze.tree_at()),
 			"and both entrances reach the tree again")
+	CW._done(s)
+
+
+## Raise the Dead in a Fight: a fallen soldier rises as a zombie that hunts the party's own men; the inquisitor dies, the soldiers retreat out of the
+## entrance (freed by the party) and the zombies keep hunting through it. No script error (the runner counts one as a failure), and the party ends.
+static func _raise(t) -> void:
+	for at_ring in [false, true]:
+		var s := _world("raise", true)
+		var d: CubeDirector = s.d
+		var party: CubeParty = s.party
+		var field: EnemyField = s.field
+		var rules: Rules = s.rules
+		var body := party.soldiers[0]
+		var spot := body.ground_pos
+		if at_ring:
+			for p in party.members():
+				p.ground_pos = d.snap(d.maze.tree_at() + Vector2(2.4, 1.0))
+		spot = body.ground_pos
+		field.kill(body, &"mob")
+		var fx: FxTimeline = rules.cast(_slot(s, "raise"), spot)
+		t.check(fx != null, "Raise the Dead casts on a fallen soldier (ring %s)" % [at_ring])
+		if fx != null:
+			fx._process(RaiseTheDeadFx.T_RISE + 0.5)
+		field.kill(party.inquisitor, &"mob")
+		var ended := CP._until(s, 200.0, func() -> bool:
+			if fx != null:
+				fx._process(CP.DT)
+			return party.ended())
+		t.check(ended >= 0.0, "the party ends with zombies about (%.0f s)" % ended)
+		CP._run(s, 20.0, func() -> void:
+			if fx != null:
+				fx._process(CP.DT))
+		if fx != null:
+			fx._process(fx.duration + 1.0)
+		CW._done(s)
+
+
+## The law's set-back moves a man at most LawZone.CARRIED: the send rule treats that as a nudge (ground only), so a set-back toward the tree never throws him
+## out of the law; a real move toward the tree (3 units) is the flee rule's point.
+static func _nudge(t) -> void:
+	var s := _world("noleave", true)
+	var d: CubeDirector = s.d
+	var inq: Person = s.inq
+	var path := d._grid.path(inq.ground_pos, d.maze.tree_at())
+	var near := CubeDirector._along(path, 1.0)
+	var far := CubeDirector._along(path, 3.0)
+	t.check(d._send_rule(inq, near).distance_to(near) < 0.001, "a set-back of about 1.0 toward the tree stays where the law put it")
+	t.check(d._send_rule(inq, far).distance_to(far) > 1.0, "a send of 3.0 toward the tree does not")
 	CW._done(s)

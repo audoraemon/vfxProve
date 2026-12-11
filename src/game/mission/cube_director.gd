@@ -37,8 +37,8 @@ const LIGHTING_ROW := "The Lantern stone is lit"
 const WHY_NONE := "NO BELIEVER CHANTS"
 const NOT_GROWING := "THE TREE IS NOT GROWING - "
 const PACE_WARNING := "AT THIS PACE THE TREE WILL NOT RIPEN"
-## A power that moves someone no further than this only has to put him on ground; further, the road to the tree is judged too.
-const SEND_NUDGE := 1.0
+## A power that moves someone no further than this (the most the law sets a man back at its edge, LawZone.CARRIED) only has to put him on ground; further, the road to the tree is judged too.
+const SEND_NUDGE := LawZone.CARRIED
 
 var phase := Phase.PLAN
 var chamber: CubeChamber

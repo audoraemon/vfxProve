@@ -174,6 +174,8 @@ const SHIELD_BANNER := "HIS ESCORT TURNS IT AWAY - TAKE THEM TOO"
 ## runner's tag (no power name).
 const UNSEEN := "unseen:"
 const UNSEEN_WORDS := "THE SAME POWER"
+## The ward token of a compulsion (Wisp ENTHRALL, the Dominion's Tier 3-5 commands): no sign kind of its own, so it reads THE SAME POWER (V4.14).
+const COMPELLED_WARD := &"unseen:compelled"
 
 ## Strikes that take one man: a mark takes the one it is laid on and nobody standing by him.
 const SINGLE := ["deathmark"]
@@ -259,6 +261,9 @@ var _wards := {}
 ## no longer knows him).
 var _fell_by := {}
 var _lifted := {}
+## Eyes shaken off a warded hold past the walls (V4.14), walked back: not stopped for standing out there until a new hold he is not warded
+## against takes him. Erased once he is back inside.
+var _led_back := {}
 var _last_hold := {}
 var _unmasked := {}
 var _ward_said_at := -100.0
@@ -894,7 +899,8 @@ static func _ward_kind(key: String) -> StringName:
 	return k if k != &"" else StringName(UNSEEN + key)
 
 
-## The sign kind of what the god holds `p` by now: asleep, whispered or confused (TRANCE; a madness's confusion MADNESS), lured (WONDER); &"".
+## The sign kind of what the god holds `p` by now: asleep, whispered or confused (TRANCE; a madness's confusion MADNESS), lured (WONDER),
+## compelled (COMPELLED_WARD, Ruling V4.14); &"".
 static func _hold_kind(p: Person) -> StringName:
 	if p.is_asleep():
 		return &"trance"
@@ -903,6 +909,8 @@ static func _hold_kind(p: Person) -> StringName:
 			return &"trance"
 		Person.Mind.CONFUSED:
 			return &"madness" if p.statuses.has(MadnessManager.STATUS) else &"trance"
+		Person.Mind.COMPELLED:
+			return COMPELLED_WARD
 	if p.lured():
 		return &"wonder"
 	return &""
@@ -954,14 +962,41 @@ func _latch_unmasked() -> void:
 
 
 ## `v`, an Eye, is out of the night: dead, freed, sent off the map, lifted past the walls, or (unmasked or running) past them at all. A masked
-## one past the walls by his own flight fled there (R22): he is walked back, not stopped.
+## one past the walls by his own flight fled there (R22): he is walked back, not stopped. One led past them under a hold he is warded against,
+## or shaken off one and walking back (_lead_back(), Ruling V4.14), is not stopped either.
 func _is_stopped(v: Variant) -> bool:
 	if not _alive(v):
 		return true
 	var p := v as Person
-	if is_leaving(p) or _lifted.has(p.get_instance_id()):
+	var id := p.get_instance_id()
+	if is_leaving(p) or _lifted.has(id):
 		return true
-	return not p.inside and Walls.outside(p.ground_pos) and (not masked(p) or p.held_by_god())
+	if p.inside or not Walls.outside(p.ground_pos):
+		return false
+	var h := _hold_kind(p)
+	if h != &"" and _warded_any(id, [h] as Array[StringName]):
+		return false
+	if _led_back.has(id) and not p.held_by_god():
+		return false
+	return not masked(p) or p.held_by_god()
+
+
+## One power never leads both Eyes out (Ruling V4.14): an Eye past the walls under a hold he is warded against -- warded a moment ago, in this
+## same look, when the other Eye was stopped -- shakes it off and is walked back inside (his run, or his stand), not stopped. Back inside, he is
+## judged as anyone again.
+func _lead_back(v: Variant) -> void:
+	if not _alive(v):
+		return
+	var p := v as Person
+	var id := p.get_instance_id()
+	if p.inside or not Walls.outside(p.ground_pos):
+		_led_back.erase(id)
+		return
+	var h := _hold_kind(p)
+	if h != &"" and _warded_any(id, [h] as Array[StringName]):
+		_shake_off(p)
+		_led_back[id] = true
+		_ward_said()
 
 
 ## Whether `p` is a suspect who still wears his mask -- alive, not unmasked by the ledger and not running (a running Eye is known). Every
@@ -979,6 +1014,8 @@ func masked(p: Person) -> bool:
 func _poll_stopped() -> void:
 	for v: Variant in eyes:
 		var id := (v as Object).get_instance_id() if is_instance_valid(v) else 0
+		if id != 0 and not _stopped.has(id):
+			_lead_back(v)
 		if id != 0 and not _stopped.has(id) and _is_stopped(v):
 			if is_instance_valid(v) and ledger != null and ledger.unmasked(v as Person):
 				_unmasked[id] = true

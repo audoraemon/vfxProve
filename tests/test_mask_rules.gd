@@ -220,6 +220,8 @@ static func _director_rules(t) -> void:
 	_one_pit(t)
 	_pit_ward(t)
 	_pit_escort(t)
+	_enthrall_before_escort(t)
+	_enthrall_pair(t)
 	_may_be_innocent(t)
 	_unseen_innocent(t)
 	_sign_tests(t)
@@ -602,6 +604,109 @@ static func _pit_escort(t) -> void:
 	(s.crowd as Crowd)._field.kill(a, &"pit", a.ground_pos)
 	t.check(near and _alive(a) and not d.stopped(a) and (s.banners as Array).has(MaskDirector.SHIELD_BANNER),
 		"a pit death on the escorted runner, his wardens out of its reach, is turned away (%s %.1f)" % [near, waited])
+	ClarityKit.done(s)
+
+
+## Gate pairs [P, Q] on Aldermere's exit roads: P on the road inside the walls (1.2 in), Q on it outside (1.6 out), |PQ| <= 3.6.
+static func _gates(s: Dictionary) -> Array:
+	var crowd: Crowd = s.crowd
+	var out := []
+	for e: Vector2 in City.current().exits():
+		var road := crowd._grid.path(e, Vector2.ZERO)
+		if road.is_empty():
+			continue
+		var pts: Array[Vector2] = [e]
+		for p in road:
+			pts.append(p)
+		var dense: Array[Vector2] = []
+		for i in range(pts.size() - 1):
+			var n := maxi(int(pts[i].distance_to(pts[i + 1]) / 0.25), 1)
+			for k in n:
+				dense.append(pts[i].lerp(pts[i + 1], float(k) / n))
+		var first_in := -1
+		for i in dense.size():
+			if not Walls.outside(dense[i]):
+				first_in = i
+				break
+		if first_in < 0:
+			continue
+		var at_in := Vector2.INF
+		for i in range(first_in, dense.size()):
+			if dense[i].distance_to(dense[first_in]) >= 1.2:
+				at_in = dense[i]
+				break
+		var at_out := Vector2.INF
+		for i in range(first_in - 1, -1, -1):
+			if dense[i].distance_to(dense[first_in]) >= 1.6:
+				at_out = dense[i]
+				break
+		if at_in != Vector2.INF and at_out != Vector2.INF and at_in.distance_to(at_out) <= 3.6 and crowd._grid.walkable(at_out):
+			out.append([at_in, at_out])
+	return out
+
+
+## The compelled-Eye probe (Ruling V4.14), level 1: Eye A stood at a gate and an ENTHRALL cast past it leads him out -- stopped, and Eye B is
+## warded against the compulsion; B, caught at another gate before his escort comes, is shaken off and walked back. Not won.
+static func _enthrall_before_escort(t) -> void:
+	var s := _world(0, 1)
+	var d := s.d as MaskDirector
+	var gates := _gates(s)
+	var a := d.eyes[0]
+	var b := d.eyes[1]
+	t.check(gates.size() >= 2, "two gate roads (%d)" % gates.size())
+	_alone(d, a, gates[0][0])
+	Tier2Kit.walk(s, 0.5)
+	Tier2Kit.cast(s, "wisp", gates[0][1], {"mode": "enthrall"})
+	var w := 0.0
+	while not d.stopped(a) and w < 20.0:
+		Tier2Kit.walk(s, 0.25)
+		w += 0.25
+	t.check(d.stopped(a) and d.warned_eye(b) and d.warded(b).has(MaskDirector.COMPELLED_WARD),
+		"an Eye enthralled past the walls is stopped; the other is warded against the compulsion (%s)" % [d.warded(b)])
+	_alone(d, b, gates[1][0])
+	Tier2Kit.walk(s, 0.25)
+	Tier2Kit.cast(s, "wisp", gates[1][1], {"mode": "enthrall"})
+	var held := false
+	w = 0.0
+	while w < 25.0 and not d.stopped(b):
+		Tier2Kit.walk(s, 0.25)
+		w += 0.25
+		held = held or b.mind == Person.Mind.COMPELLED
+	var r: Rules = s.rules
+	t.check(not d.stopped(b) and not Walls.outside(b.ground_pos) and d.stars_stopped() == 1 and not r.won,
+		"the warded Eye caught before his escort comes is shaken off, never led out: not won (held once %s, stars %d, won %s)" % [held, d.stars_stopped(), r.won])
+	ClarityKit.done(s)
+
+
+## The compelled-Eye probe, level 5 (Procession): one light cast on Eye A's group and drifted out of the nearest gate takes Eye B on its way
+## (layout 2): one Eye is stopped, the other is shaken off and walked back, both in the same breath. Not won.
+static func _enthrall_pair(t) -> void:
+	var s := _world(2)
+	var d := s.d as MaskDirector
+	var a := d.eyes[0]
+	var b := d.eyes[1]
+	var best := []
+	for g in _gates(s):
+		if best.is_empty() or (g[0] as Vector2).distance_to(a.ground_pos) < (best[0] as Vector2).distance_to(a.ground_pos):
+			best = g
+	Tier2Kit.walk(s, 1.0)
+	(s.rules as Rules).levels["wisp"] = 5
+	var fx := Tier2Kit.cast(s, "wisp", a.ground_pos, {"mode": "enthrall"}) as WillOWisp
+	fx.follow_up(best[0], {})
+	var w := 0.0
+	var phase := 0
+	var both := false
+	while w < fx.duration + 1.0:
+		Tier2Kit.walk(s, 0.25)
+		w += 0.25
+		both = both or (a.mind == Person.Mind.COMPELLED and b.mind == Person.Mind.COMPELLED)
+		if phase == 0 and fx.light_at.distance_to(best[0]) < 0.1:
+			fx.follow_up(best[1], {})
+			phase = 1
+	Tier2Kit.walk(s, 1.0)
+	var r: Rules = s.rules
+	t.check(both and d.stars_stopped() == 1 and not r.won, "one light led out over both Eyes stops one only: not won (both held %s, stars %d, won %s %s)"
+		% [both, d.stars_stopped(), r.won, r.over_reason])
 	ClarityKit.done(s)
 
 

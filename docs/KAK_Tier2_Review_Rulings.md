@@ -173,6 +173,14 @@ no loss unwarned -- cost if wrong: a why-not banner shown for a cast that only s
   wherever the Mask is played (Endless Night deals Tier 1-2 missions to gods with Tier 3+ powers) -- cost if wrong: a Tier 3+ god needs
   two powers for the two Eyes, as every Tier 1-2 god does; a warded runner under a lasting pull (Door to the Deep's maw, Solaris's beam)
   lies spared until it ends.
+- V4.14: one compulsion never leads both Eyes out (user chose "Fix, then land" after the compelled-Eye probe): `_hold_kind` gives a
+  compulsion (Person.Mind.COMPELLED: Wisp ENTHRALL, The Far Gate, the Dominion's Tier 3-5 commands) the ward token `unseen:compelled`
+  (THE SAME POWER on the runner's tag), so an Eye stopped while led out under it wards the other; in the same look, `_poll_stopped` first
+  runs `_lead_back`: an Eye past the walls under a hold he is warded against shakes it off and is walked back inside (his run or his stand),
+  and `_is_stopped` does not count him until a hold he is not warded against takes him out there -- why: the probe won the Mask with one
+  light (level 5 Procession over both Eyes, layout 2) and with one Eye caught before his escort came (stars 2 in 9 of 10 worlds); spec §2.9
+  -- cost if wrong: an innocent led out by a compulsion now wards a seeing Eye against it too, and the Dominion's Mask bots need a second
+  kind for the second Eye.
 
 ## V7 -- the Usurper (Task C, spec §3, R-T1)
 

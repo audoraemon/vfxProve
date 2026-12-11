@@ -1,11 +1,10 @@
 {
- "hash": "0b8dc9b363406607",
- "updated": "2026-12-11T19:13:55+07:00",
+ "hash": "151102dce51608e4",
+ "updated": "2026-12-11T21:14:24+07:00",
  "changes": {
-  "date": "<t:1796991235:f>",
+  "date": "<t:1796998464:f>",
   "items": [
-   "New: Play test: Endless Night with Tier 3-5 hidden",
-   "New: Endless Night hides Tier 3-5 missions"
+   "New: The Cube: Awaken as a maze rite (Tier 1) (in progress)"
   ]
  },
  "snapshot": {
@@ -140,6 +139,15 @@
     "branch": "feat/Develop-Main",
     "updated": "2026-11-17",
     "order": 218
+   },
+   "cube-awaken": {
+    "title": "The Cube: Awaken as a maze rite (Tier 1)",
+    "status": "doing",
+    "area": "Design",
+    "needs_you": false,
+    "branch": "feat/cube-awaken",
+    "updated": "2026-12-11",
+    "order": 941
    },
    "d01": {
     "title": "Pestilence: 5 s life, spreads every second, soldiers catch it",
@@ -2407,10 +2415,18 @@
   "branches": [
    {
     "name": "feat/tier2-review",
-    "ahead": 33,
+    "ahead": 34,
     "behind": 99,
     "date": "2026-12-11",
-    "subject": "t2review: fix round 2 -- the crossing timed and watched by one rule",
+    "subject": "t2review: re-record god_ruin_usurper_none_1 after fix round 2",
+    "pushed": false
+   },
+   {
+    "name": "feat/cube-awaken",
+    "ahead": 4,
+    "behind": 0,
+    "date": "2026-12-11",
+    "subject": "docs: the Cube Awaken implementation plan",
     "pushed": false
    },
    {
@@ -2422,11 +2438,11 @@
     "pushed": true
    },
    {
-    "name": "feat/endless-hide-t3",
+    "name": "spike/cube-maze",
     "ahead": 1,
     "behind": 0,
     "date": "2026-12-11",
-    "subject": "feat: Endless Night hides Tier 3-5 missions and Hunts",
+    "subject": "spike: the Cube maze tower-defence (CubeCity, CubeSpikeDirector, cube_spike mission)",
     "pushed": false
    },
    {

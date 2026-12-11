@@ -265,6 +265,11 @@ const STEPS := {
 		{"t": "Kill or scare the marchers (red)", "ph": ["march"], "c": "n"},
 		{"t": "Kill or scare a kneeler (red)", "ph": ["cleanse"]},
 	],
+	# The Cube's Tier 1 rite (Cube Awaken): the Plan, then the Fight (growth and the parties' steps come with their tasks).
+	"cube_t1": [
+		{"t": "Grow the Sapling before dawn"},
+		{"t": "Raise gates (1-4), then Enter", "ph": ["plan"]},
+	],
 
 	# --- the rest (free play, the Lantern campaign) ---
 	# Free play: nothing to win, so the HUD draws no line (Rules.free_play), but the table is whole.

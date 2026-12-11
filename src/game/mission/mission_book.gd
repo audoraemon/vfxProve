@@ -285,7 +285,7 @@ static func remembrance() -> MissionDef:
 ## The Awaken rites' missions (god P3, Ruling P3-6): reached by id from the god's hub, and from the board's DEV tab; never listed on the
 ## board, in the campaign or in dev_missions().
 static func rite_missions() -> Array[MissionDef]:
-	var out: Array[MissionDef] = [first_taste()]
+	var out: Array[MissionDef] = [first_taste(), cube_t1()]
 	return out
 
 
@@ -1149,6 +1149,33 @@ static func first_taste() -> MissionDef:
 	m.make_objectives = func() -> Array[Objective]:
 		var out: Array[Objective] = [StagesObjective.new("Lantern shards", "shards"), RiteFlameObjective.new(),
 			ClockObjective.new(false, "Dawn", "dawn")]
+		return out
+	return m
+
+
+## The Cube's Tier 1 rite, The Sapling (Cube Awaken §5, R1: a rite mission, reached by id and from the DEV tab): a maze round a sacred tree, a Plan
+## that holds the night while gate stones are raised, then the Fight until the tree ripens or dawn comes. Won by CubeObjective (growth, Task 6),
+## lost only at dawn (§5.2). The dawn clock's own line is the HUD rows' (Task 6), so its objective carries no label (R7).
+static func cube_t1() -> MissionDef:
+	var chamber := CubeChamber.for_id(CubeChamber.T1)
+	var m := _tier1(CubeChamber.T1, "The Sapling", PackedStringArray([
+		"Raise gate stones to lengthen Halcyon's road; the tree must stay reachable.",
+		"Believers chant to grow the tree; a burning Lantern stone stops it.",
+		"Grow the Sapling before dawn. Gates move only while you plan."]))
+	m.goal = "Grow the Sapling before dawn"
+	m.goal_label = "The Sapling ripens"
+	m.lose = "Dawn comes before the Sapling ripens."
+	m.city = &"cube_t1"
+	m.slots = 4  # the default loadout is two keys of each of two types
+	m.dp_capacity = 0
+	m.clock = chamber.dawn
+	m.director = CubeDirector
+	m.camera_at = chamber.map.get_center()
+	m.intro_from = m.camera_at + Vector2(0.0, 10.0)
+	m.intro_banner = "THE SAPLING"
+	m.default_loadout = GodTree.starting("ruin") + GodTree.starting("dominion")
+	m.make_objectives = func() -> Array[Objective]:
+		var out: Array[Objective] = [CubeObjective.new(), ClockObjective.new(false, "", "dawn")]
 		return out
 	return m
 

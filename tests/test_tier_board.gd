@@ -214,7 +214,7 @@ static func _dev_town(t) -> void:
 	want.append_array(Array(MissionBook.town_missions(&"capital")))
 	want.append_array(["tax_collector@fixture"])
 	# God P3 (preflight B4, Ruling P3-7): the Awaken rites come last, after the towns' missions.
-	want.append_array([MissionBook.FIRST_TASTE])
+	want.append_array([MissionBook.FIRST_TASTE, "cube_t1"])  # the Cube (R1) is a rite mission too
 	t.check(Array(board._missions_of(MissionBoard.DEV_TIER)) == want, "the DEV tab lists the sandbox, the Capital's missions, the fixture town's, then the rites (%s)" % [board._missions_of(MissionBoard.DEV_TIER)])
 	t.check(not Array(board._missions_of(MissionBoard.DEV_TIER)).any(func(id: String) -> bool: return id.ends_with("@aldermere")),
 		"Aldermere lists nothing of its own on the DEV tab")

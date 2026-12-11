@@ -9,13 +9,16 @@ const WALL_H := 22.0
 const CARVED := 4.0
 const FLAT_Z := -8
 
-const MARBLE := Color(0.74, 0.78, 0.88)
-const MARBLE_LIGHT := Color(0.84, 0.87, 0.95)
-const MARBLE_INLAY := Color(0.62, 0.68, 0.82)
-const WALL_EAST := Color(0.60, 0.65, 0.78)
-const WALL_SOUTH := Color(0.50, 0.55, 0.69)
-const WALL_TOP := Color(0.80, 0.84, 0.93)
-const WALL_BAND := Color(0.88, 0.91, 0.98)
+## Tuned against the NIGHT grade (Task 5 look pass; the grade multiplies these by about (0.49, 0.50, 0.69)): the floor a mid tone, so a dark soldier and a
+## light believer both stand out from it, the wall tops lighter than the floor and the wall sides darker, so a wall never melts into the paving.
+const MARBLE := Color(0.58, 0.61, 0.70)
+const MARBLE_LIGHT := Color(0.68, 0.72, 0.82)
+const MARBLE_INLAY := Color(0.46, 0.50, 0.62)
+const TILE_LINE := Color(0.40, 0.44, 0.56, 0.5)
+const WALL_EAST := Color(0.44, 0.48, 0.62)
+const WALL_SOUTH := Color(0.36, 0.40, 0.54)
+const WALL_TOP := Color(0.92, 0.96, 1.0)
+const WALL_BAND := Color(0.98, 0.99, 1.0)
 const VOID_BLUE := Color(0.05, 0.07, 0.17)
 const VOID_FAR := Color(0.02, 0.03, 0.09)
 const GOLD := Color(1.0, 0.82, 0.38)
@@ -251,12 +254,18 @@ class Floor extends Node2D:
 			draw_rect(Rect2(s - Vector2.ONE * size * 0.5, Vector2.ONE * size), Color(0.9, 0.93, 1.0, 0.55 + 0.15 * float(k % 4)))
 		var floor_rect := Rect2(-half, -half, half * 2.0, half * 2.0)
 		draw_colored_polygon(CubeArt._poly(floor_rect), CubeArt.MARBLE)
+		# The entrance lanes (the walkable strips from each arch out to the map's edge, between the lane walls) are floor too, not void.
+		var spawns := art.maze.entrance_spawns()
+		for which in 2:
+			var x0 := m.position.x if which == 0 else half
+			var w := (-half - m.position.x) if which == 0 else (m.end.x - half)
+			draw_colored_polygon(CubeArt._poly(Rect2(x0, spawns[which].y - 8.0, w, 16.0)), CubeArt.MARBLE)
 		# Tile lines every cell: faint, so the floor reads as paving and not as one slab.
 		var pitch := art.maze.chamber.pitch
 		for k in range(1, art.maze.chamber.cells):
 			var o := -half + pitch * float(k)
-			draw_line(Iso.ground_to_screen(Vector2(o, -half)), Iso.ground_to_screen(Vector2(o, half)), Color(0.66, 0.71, 0.82, 0.5), 1.0)
-			draw_line(Iso.ground_to_screen(Vector2(-half, o)), Iso.ground_to_screen(Vector2(half, o)), Color(0.66, 0.71, 0.82, 0.5), 1.0)
+			draw_line(Iso.ground_to_screen(Vector2(o, -half)), Iso.ground_to_screen(Vector2(o, half)), CubeArt.TILE_LINE, 1.0)
+			draw_line(Iso.ground_to_screen(Vector2(-half, o)), Iso.ground_to_screen(Vector2(half, o)), CubeArt.TILE_LINE, 1.0)
 		# The clearing: a lighter court with a ring inlay round the tree and the seats'.
 		draw_colored_polygon(CubeArt._poly(art.maze.court()), CubeArt.MARBLE_LIGHT)
 		var tree := art.maze.tree_at()
@@ -300,7 +309,7 @@ func _draw_gate(p: Part) -> void:
 		prism(p, rect.grow(0.15), WALL_H, p.position, Color(0.42, 0.50, 0.70), Color(0.34, 0.42, 0.62), Color(0.70, 0.80, 1.0), Color(0.55, 0.9, 1.0))
 	else:
 		# Lowered: a floor slab with a dark seam.
-		p.draw_colored_polygon(_poly(rect, p.position), Color(0.56, 0.61, 0.74))
+		p.draw_colored_polygon(_poly(rect, p.position), Color(0.50, 0.55, 0.70))
 		var edge := _poly(rect, p.position)
 		edge.append(edge[0])
 		p.draw_polyline(edge, Color(0.4, 0.45, 0.58), 1.0)

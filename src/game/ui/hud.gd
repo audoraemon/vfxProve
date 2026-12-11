@@ -1550,6 +1550,10 @@ func _on_cast_refused(slot: int, reason: String) -> void:
 		push_banner("NO DEAD THERE", true)
 	elif reason == "soul_gone":
 		push_banner("THE SOUL HAS GONE", true)
+	elif reason == "plan":
+		# The Cube's Plan (Cube Awaken §5.1 item 5): the director words it; no power is cast until Begin.
+		var plan_words := _rules.director.refused_words(slot, reason) if _rules.director != null else ""
+		push_banner(plan_words if plan_words != "" else "POWERS WAIT FOR THE FIGHT", true)
 	elif reason == "shaken":
 		# v0.11 M5 (the final review): a director that knows why says so in place of the plain words, in one banner.
 		var words := _rules.director.refused_words(slot, reason) if _rules.director != null else ""

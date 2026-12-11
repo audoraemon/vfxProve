@@ -271,7 +271,7 @@ static func _mission_book_rite(t) -> void:
 	t.check(m.default_loadout == PackedStringArray(["doom", "whisper", "smite"]) and m.goal_label == "Three Lantern shards", "its loadout and goal label")
 	t.check(m.objectives().size() == 3 and m.director == FirstTasteDirector, "shards, the flame and Dawn; FirstTasteDirector (Task 4)")
 	t.check(MissionBook.is_dev("first_taste") and MissionBook.is_dev("capital_sandbox") and not MissionBook.is_dev("warning"), "is_dev: the rite and the sandbox")
-	t.check(MissionBook.rite_missions().size() == 1 and MissionBook.rite_missions()[0].id == "first_taste", "rite_missions")
+	t.check(MissionBook.rite_missions().map(func(d: MissionDef) -> String: return d.id) == ["first_taste", "cube_t1"], "rite_missions")
 	var in_dev := false
 	for d in MissionBook.dev_missions():
 		in_dev = in_dev or RiteBook.has(d.id)

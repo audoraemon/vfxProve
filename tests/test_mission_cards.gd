@@ -15,6 +15,8 @@ static func run(t) -> void:
 	_new_night_redraws(t)
 	_unplayed_first(t)
 	_hunt_only(t)
+	_old_tiers_hidden(t)
+	_high_hunt_is_witness(t)
 	_def_for_tier(t)
 	_pay_follows(t)
 	_family_wishes_any_tier(t)
@@ -133,6 +135,41 @@ static func _hunt_only(t) -> void:
 	var c := MissionCards.cards(s)
 	t.check(c.size() == 1 and c[0].hunt and GodNight.is_hunt(c[0].id) and c[0].tier == 2, "a full Notice makes the Hunt the only card in Aldermere")
 	t.check(MissionCards.cards(s, "capital").is_empty(), "no card waits in the Capital while the Hunt is due")
+
+
+## Endless Night hides the old Tier 3-5 missions while they are reworked (#ideas "Hide old Tier3 - Tier5 Missions"): a god above
+## TierBook.ENDLESS_TOP keeps one card per tier, the cards above it dealt from Tiers 1-2, none twice, each at its hardest version.
+static func _old_tiers_hidden(t) -> void:
+	for tier in [3, 4, 5]:
+		for seed_value in [1, 5, 9, 23]:
+			var s := _slot(tier, seed_value)
+			var c := MissionCards.cards(s)
+			var ids := PackedStringArray()
+			var ok: bool = c.size() == tier
+			for i in c.size():
+				var card := c[i]
+				ok = ok and TierBook.board_tier(card.id) >= 1 and TierBook.board_tier(card.id) <= TierBook.ENDLESS_TOP and not ids.has(card.id)
+				ok = ok and card.own_tier == TierBook.board_tier(card.id) and card.tier == ScaleBook.play_tier(card.id, i + 1)
+				ids.append(card.id)
+			t.check(ok, "a Tier %d god (seed %d) gets %d cards, all of Tiers 1-2, none twice, each at its top tier (%s)" % [tier, seed_value, tier, ids])
+			t.check(not c.is_empty() and GodNight.draw(s) == c.back().id, "draw() is still the last card at Tier %d (seed %d)" % [tier, seed_value])
+	var s5 := _slot(5)
+	var raised := false
+	for card in MissionCards.cards(s5):
+		raised = raised or (card.own_tier == 1 and card.tier == 2 and card.raised)
+	t.check(raised, "a Tier 1 mission dealt above Tier 2 plays at Tier II, raised")
+	t.check(TierBook.missions(3).size() == 5 and HuntBook.at_tier(5).id == MissionBook.FACE_HALCYON, "the old missions stay on the board and in the Hunt book")
+
+
+## A god above TierBook.ENDLESS_TOP with a full Notice faces Tier 2's Hunt, Silence the Witness, played at Tier II.
+static func _high_hunt_is_witness(t) -> void:
+	for tier in [3, 5]:
+		var s := _slot(tier)
+		s.notice = GodSlot.NOTICE_MAX
+		var hunt := GodNight.hunt_for(s)
+		t.check(String(hunt.get("id", "")) == MissionBook.SILENCE_WITNESS and int(hunt.get("tier", 0)) == 2, "a Tier %d god's Hunt is Silence the Witness at Tier II (%s)" % [tier, hunt])
+		var c := MissionCards.cards(s)
+		t.check(c.size() == 1 and c[0].hunt and c[0].id == MissionBook.SILENCE_WITNESS and c[0].tier == 2, "its one card is that Hunt at Tier II")
 
 
 static func _def_for_tier(t) -> void:

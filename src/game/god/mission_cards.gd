@@ -13,14 +13,15 @@ static func cards(slot: GodSlot, town := Conquest.HOME) -> Array[MissionCard]:
 	if not hunt.is_empty():
 		var hid := String(hunt.id)
 		if hosts.call(hid):
-			out.append(MissionCard.make(hid, slot.tier, slot.tier, true))
+			out.append(MissionCard.make(hid, int(hunt.tier), int(hunt.tier), true))
 		return out
 	for k in range(1, slot.tier + 1):
 		var id := pick(slot, k, hosts)
 		if id == "":
 			continue
 		var wanted := maxi(k, slot.difficulty_floor)
-		out.append(MissionCard.make(id, k, ScaleBook.play_tier(id, wanted, town)))
+		var own := k if k <= TierBook.ENDLESS_TOP else TierBook.board_tier(id)  # a stand-in card shows its mission's own tier
+		out.append(MissionCard.make(id, own, ScaleBook.play_tier(id, wanted, town)))
 	return out
 
 
@@ -29,6 +30,8 @@ static func cards(slot: GodSlot, town := Conquest.HOME) -> Array[MissionCard]:
 ## count and "card" -- so the same save gives the same pick and a new night draws anew. With nothing left in the bag the town hosts: any
 ## hosted live mission of the tier but the last (leaving the bag as it is), then the tier's retired missions it still hosts. "" for none.
 static func pick(slot: GodSlot, k: int, hosts: Callable) -> String:
+	if k > TierBook.ENDLESS_TOP:
+		return _stand_in(slot, k, hosts)
 	var pool := PackedStringArray()
 	var held := PackedStringArray()  # the mission before a Hunt: only if nothing else is left
 	for id in slot.bag_left(k):
@@ -62,3 +65,42 @@ static func pick(slot: GodSlot, k: int, hosts: Callable) -> String:
 static func trait_defs(_card: MissionCard, _slot: GodSlot) -> Array[TraitDef]:
 	var out: Array[TraitDef] = []
 	return out
+
+
+## The card of tier `k` above TierBook.ENDLESS_TOP while the old Tier 3-5 missions are hidden: a seeded pick (as pick()'s) among the bags of
+## Tiers 1..ENDLESS_TOP, never a mission already on a lower card of the night, never the last one played (the one before a Hunt passed over
+## while another is left). With nothing left in those bags: any hosted live mission of those tiers not yet dealt, then their retired ones.
+static func _stand_in(slot: GodSlot, k: int, hosts: Callable) -> String:
+	var dealt := PackedStringArray()
+	for j in range(1, k):
+		var id := pick(slot, j, hosts)
+		if id != "":
+			dealt.append(id)
+	var ok := func(id: String) -> bool: return not dealt.has(id) and hosts.call(id)
+	var pool := PackedStringArray()
+	var held := PackedStringArray()
+	for t in range(1, TierBook.ENDLESS_TOP + 1):
+		for id in slot.bag_left(t):
+			if id == slot.last_mission or not ok.call(id):
+				continue
+			if id == slot.before_hunt:
+				held.append(id)
+			else:
+				pool.append(id)
+	if pool.is_empty():
+		pool = held
+	if pool.is_empty():
+		for t in range(1, TierBook.ENDLESS_TOP + 1):
+			for id in TierBook.missions(t):
+				if id != slot.last_mission and ok.call(id):
+					pool.append(id)
+	if pool.is_empty():
+		for t in range(1, TierBook.ENDLESS_TOP + 1):
+			for id in GodNight.retired_hosted(t, hosts, dealt):
+				if not dealt.has(id):
+					pool.append(id)
+	if pool.is_empty():
+		return ""
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([slot.seed, k, slot.night, "card"])
+	return pool[rng.randi_range(0, pool.size() - 1)]

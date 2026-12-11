@@ -154,7 +154,7 @@ static func _play(s: GodSlot) -> String:
 ## exactly once in its first five nights.
 static func _bag_first_round(t) -> void:
 	var bad := []
-	for tier in range(1, 6):
+	for tier in range(1, TierBook.ENDLESS_TOP + 1):
 		for sd in range(1, 21):
 			var s := _slot("ruin", sd)
 			s.tier = tier
@@ -167,7 +167,21 @@ static func _bag_first_round(t) -> void:
 				ok = ok and seen.has(id)
 			if not ok:
 				bad.append([tier, sd, seen.keys()])
-	t.check(bad.is_empty(), "tiers 1-5, seeds 1-20: the first five nights are the tier's five missions, once each (%s)" % [bad])
+	t.check(bad.is_empty(), "tiers 1-2, seeds 1-20: the first five nights are the tier's five missions, once each (%s)" % [bad])
+	# Above TierBook.ENDLESS_TOP the old Tier 3-5 missions are hidden: the nights come from Tiers 1-2, never the same twice in a row.
+	var high := []
+	for tier in range(TierBook.ENDLESS_TOP + 1, 6):
+		for sd in range(1, 21):
+			var s := _slot("ruin", sd)
+			s.tier = tier
+			var last := ""
+			for i in 10:
+				var id := _play(s)
+				var tb := TierBook.board_tier(id)
+				if tb < 1 or tb > TierBook.ENDLESS_TOP or id == last:
+					high.append([tier, sd, i, id])
+				last = id
+	t.check(high.is_empty(), "tiers 3-5, seeds 1-20: ten nights of Tier 1-2 missions, none twice in a row (%s)" % [high])
 
 
 ## Round after round: never the same mission twice in a row (a new round never opens with the one that closed the last), every round is the

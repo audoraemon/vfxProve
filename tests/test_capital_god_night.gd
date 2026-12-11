@@ -107,14 +107,14 @@ static func _tier3_drawn(t) -> void:
 			var s := _slot(3, seed_value)
 			s.night = night
 			var id := GodNight.draw(s, "capital")
-			if id == "" or not tier3.has(id) or not hosted.has(id):
+			if not _stand_in_ok(3, id):
 				bad += 1
 			else:
 				seen[id] = true
 	var s2 := _slot(3)
 	var one := GodNight.draw(s2, "capital")
-	t.check(one != "" and tier3.has(one), "a Tier 3 god night in the Capital draws a Tier 3 id (%s)" % one)
-	t.check(bad == 0 and seen.size() >= 2, "every Tier 3 draw over 60 slots is a hosted Tier 3 id, several distinct (%d bad, %s)" % [bad, seen.keys()])
+	t.check(_stand_in_ok(3, one), "a Tier 3 god night in the Capital draws a hosted Tier 1-2 id while Tiers 3-5 are hidden (%s)" % one)
+	t.check(bad == 0 and seen.size() >= 2, "every Tier 3 draw over 60 slots is a hosted Tier 1-2 id, several distinct (%d bad, %s)" % [bad, seen.keys()])
 	print("tier3 drawn ids: ", seen.keys())
 
 
@@ -129,14 +129,14 @@ static func _tier4_drawn(t) -> void:
 			var s := _slot(4, seed_value)
 			s.night = night
 			var id := GodNight.draw(s, "capital")
-			if id == "" or not tier4.has(id) or not hosted.has(id):
+			if not _stand_in_ok(4, id):
 				bad += 1
 			else:
 				seen[id] = true
 	var s2 := _slot(4)
 	var one := GodNight.draw(s2, "capital")
-	t.check(one != "" and tier4.has(one), "a Tier 4 god night in the Capital draws a Tier 4 id (%s)" % one)
-	t.check(bad == 0 and seen.size() >= 2, "every Tier 4 draw over 60 slots is a hosted Tier 4 id, several distinct (%d bad, %s)" % [bad, seen.keys()])
+	t.check(_stand_in_ok(4, one), "a Tier 4 god night in the Capital draws a hosted Tier 1-2 id while Tiers 3-5 are hidden (%s)" % one)
+	t.check(bad == 0 and seen.size() >= 2, "every Tier 4 draw over 60 slots is a hosted Tier 1-2 id, several distinct (%d bad, %s)" % [bad, seen.keys()])
 	print("tier4 drawn ids: ", seen.keys())
 
 
@@ -151,14 +151,14 @@ static func _tier5_drawn(t) -> void:
 			var s := _slot(5, seed_value)
 			s.night = night
 			var id := GodNight.draw(s, "capital")
-			if id == "" or not tier5.has(id) or not hosted.has(id):
+			if not _stand_in_ok(5, id):
 				bad += 1
 			else:
 				seen[id] = true
 	var s2 := _slot(5)
 	var one := GodNight.draw(s2, "capital")
-	t.check(one != "" and tier5.has(one), "a Tier 5 god night in the Capital draws a Tier 5 id (%s)" % one)
-	t.check(bad == 0 and seen.size() >= 2, "every Tier 5 draw over 60 slots is a hosted Tier 5 id, several distinct (%d bad, %s)" % [bad, seen.keys()])
+	t.check(_stand_in_ok(5, one), "a Tier 5 god night in the Capital draws a hosted Tier 1-2 id while Tiers 3-5 are hidden (%s)" % one)
+	t.check(bad == 0 and seen.size() >= 2, "every Tier 5 draw over 60 slots is a hosted Tier 1-2 id, several distinct (%d bad, %s)" % [bad, seen.keys()])
 	print("tier5 drawn ids: ", seen.keys())
 
 
@@ -174,12 +174,18 @@ static func _draw_every_tier(t) -> void:
 				var s := _slot(k, seed_value)
 				s.night = night
 				var id := GodNight.draw(s, "capital")
-				if id == "" or not hosted.has(id):
+				if id == "" or not (hosted.has(id) if k <= TierBook.ENDLESS_TOP else _stand_in_ok(k, id)):
 					bad += 1
 				else:
 					seen[id] = true
 		var one := GodNight.draw(_slot(k), "capital")
-		t.check(one != "" and hosted.has(one) and bad == 0, "Tier %d draws one of its hosted ids in the Capital (%s, %d bad, %d distinct)" % [k, one, bad, seen.size()])
+		t.check(one != "" and (hosted.has(one) if k <= TierBook.ENDLESS_TOP else _stand_in_ok(k, one)) and bad == 0, "Tier %d draws one of its hosted ids in the Capital (%s, %d bad, %d distinct)" % [k, one, bad, seen.size()])
+
+
+## A god night above TierBook.ENDLESS_TOP while the old Tier 3-5 missions are hidden: a Capital-hosted mission of Tiers 1-2 (live or retired).
+static func _stand_in_ok(_k: int, id: String) -> bool:
+	var tb := TierBook.board_tier(id)
+	return id != "" and tb >= 1 and tb <= TierBook.ENDLESS_TOP and GodNight.can_host("capital", id)
 
 
 static func _hunt_aldermere_only(t) -> void:

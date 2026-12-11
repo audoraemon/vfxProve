@@ -116,9 +116,10 @@ static func _hunt_due(t) -> void:
 		var s := _slot(tier)
 		s.notice = 100
 		var h := GodNight.hunt_for(s)
-		var want: Dictionary = GodNight.HUNTS[tier - 1]
+		var ht := mini(tier, TierBook.ENDLESS_TOP)  # the old Tier 3-5 Hunts are hidden: a higher god faces Tier 2's
+		var want: Dictionary = GodNight.HUNTS[ht - 1]
 		t.check(s.hunt_due() and h.get("id", "") == want.id and h.get("title", "") == want.title and h.get("plate", "") == want.plate
-			and int(h.get("tier", 0)) == tier, "at 100%% a tier %d god's Hunt is HUNTS[%d] with its tier (%s)" % [tier, tier - 1, h])
+			and int(h.get("tier", 0)) == ht, "at 100%% a tier %d god's Hunt is HUNTS[%d] with its tier (%s)" % [tier, ht - 1, h])
 	var s := _slot()
 	s.notice = 99
 	t.check(not s.hunt_due() and GodNight.hunt_for(s).is_empty(), "at 99% there is no Hunt")
@@ -132,7 +133,7 @@ static func _hunt_due(t) -> void:
 
 static func _hunt_draw(t) -> void:
 	for tier in range(1, 6):
-		var id: String = GodNight.HUNTS[tier - 1].id
+		var id: String = GodNight.HUNTS[mini(tier, TierBook.ENDLESS_TOP) - 1].id
 		for seed_value in [3, 4, 99]:
 			var s := _slot(tier, seed_value)
 			s.notice = 100
@@ -144,7 +145,8 @@ static func _hunt_draw(t) -> void:
 		plain.notice = 99
 		plain.last_mission = id
 		var drawn := GodNight.draw(plain)
-		t.check(drawn != id and TierBook.missions(tier).has(drawn), "tier %d at 99%%: a tier mission other than the last (%s)" % [tier, drawn])
+		var shown := TierBook.missions(tier) if tier <= TierBook.ENDLESS_TOP else TierBook.missions(1) + TierBook.missions(2)
+		t.check(drawn != id and shown.has(drawn), "tier %d at 99%%: a tier mission other than the last (%s)" % [tier, drawn])
 
 
 static func _hunt_won(t) -> void:

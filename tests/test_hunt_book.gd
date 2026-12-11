@@ -131,18 +131,20 @@ static func _frames(t) -> void:
 
 static func _hunt_for_real(t) -> void:
 	for tier in range(1, 6):
-		var want := HuntBook.at_tier(tier)
+		var ht := mini(tier, TierBook.ENDLESS_TOP)  # the old Tier 3-5 Hunts are hidden: a higher god faces Tier 2's
+		var want := HuntBook.at_tier(ht)
+		var shown := TierBook.missions(tier) if tier <= TierBook.ENDLESS_TOP else TierBook.missions(1) + TierBook.missions(2)
 		for seed_value in [1, 2, 3, 4, 5]:
 			var s := _slot(tier, seed_value)
 			s.notice = 100
 			var h := GodNight.hunt_for(s)
-			t.check(h.get("id", "") == want.id and int(h.get("tier", 0)) == tier and h.get("title", "") == want.title and h.get("plate", "") == want.plate,
+			t.check(h.get("id", "") == want.id and int(h.get("tier", 0)) == ht and h.get("title", "") == want.title and h.get("plate", "") == want.plate,
 				"tier %d, seed %d, Notice 100: hunt_for() is the real Hunt (%s)" % [tier, seed_value, h.get("id", "")])
 			t.check(GodNight.draw(s) == want.id, "draw() is %s (%s)" % [want.id, GodNight.draw(s)])
 			s.last_mission = String(want.id)
 			t.check(GodNight.draw(s) == want.id, "draw() is it with the Hunt as the last mission")
 			s.notice = 99
-			t.check(GodNight.hunt_for(s).is_empty() and GodNight.draw(s) != want.id and TierBook.missions(tier).has(GodNight.draw(s)),
+			t.check(GodNight.hunt_for(s).is_empty() and GodNight.draw(s) != want.id and shown.has(GodNight.draw(s)),
 				"tier %d, seed %d, Notice 99: no Hunt, a board mission (%s)" % [tier, seed_value, GodNight.draw(s)])
 
 

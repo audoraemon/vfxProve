@@ -105,9 +105,19 @@ static func is_hunt(id: String) -> bool:
 static func hunt_for(slot: GodSlot) -> Dictionary:
 	if not slot.hunt_due():
 		return {}
-	var out := HuntBook.at_tier(slot.tier)
-	out["tier"] = slot.tier
+	var t := mini(slot.tier, TierBook.ENDLESS_TOP)  # the old Tier 3-5 Hunts are hidden with their tiers (TierBook.ENDLESS_TOP)
+	var out := HuntBook.at_tier(t)
+	out["tier"] = t
 	return out
+
+
+## The Hunt a night of `id` settles: hunt_for(), but the Hunt actually played when `id` is another Hunt -- a save from before the old
+## Tier 3-5 Hunts were hidden (TierBook.ENDLESS_TOP) may be in the middle of one, and its result names what was played.
+static func _played_hunt(slot: GodSlot, id: String) -> Dictionary:
+	var hunt := hunt_for(slot)
+	if hunt.is_empty() or not is_hunt(id) or id == String(hunt.id):
+		return hunt
+	return HuntBook.row(id)
 
 
 ## What the Hunt would seal, said before it is played (spec §10.3, Ruling P2-7; the pause menu and Prepare show it).
@@ -298,7 +308,7 @@ static func bank(slot: GodSlot, id: String, cast: PackedStringArray, outcome: Di
 	var d: Dictionary = DescendState.fresh_outcome(slot.banked_wishes, outcome.get("descend", {}))  # a wish banks once (spec §6.3)
 	DescendState.remember_sources(slot.banked_wishes, d)
 	DescendState.show_paid(outcome.get("descend", {}), d)
-	var hunt := hunt_for(slot)
+	var hunt := _played_hunt(slot, id)
 	var target := slot.seal_target() if not hunt.is_empty() else ""
 	var notice_before := slot.notice
 	var unsealed := slot.tick_seal()
@@ -418,7 +428,7 @@ static func _keep_bests(slot: GodSlot, id: String, d: Dictionary) -> PackedStrin
 static func forfeit(slot: GodSlot, alive := -1) -> Dictionary:
 	if is_rite(slot.in_night):
 		return _forfeit_rite(slot)
-	var hunt := hunt_for(slot)
+	var hunt := _played_hunt(slot, slot.in_night)
 	var target := slot.seal_target() if not hunt.is_empty() else ""
 	var notice_before := slot.notice
 	var unsealed := slot.tick_seal()

@@ -22,6 +22,11 @@ const READINESS := [1, 2, 3, 4, 4]
 const SLOTS := [3, 4, 4, 5, 6]
 ## The slots a retired mission keeps at its own tier, so no retired row (references, routes) moves with Tier 2's fourth slot.
 const RETIRED_SLOTS := 3
+## The highest tier whose missions and Hunt Endless Night deals (#ideas "Hide old Tier3 - Tier5 Missions", the user 2026-12-11): the old
+## Tier 3-5 missions are hidden from a god's nights while the missions are reworked. A god above it keeps one card per tier, the extra
+## cards dealt from Tiers 1..ENDLESS_TOP at their hardest version (MissionCards), and faces this tier's Hunt (GodNight.hunt_for). The
+## board, the campaign, the DEV board and --play still show and build every tier. Raise it as reworked tiers come back.
+const ENDLESS_TOP := 2
 const DP := [6, 8, 10, 13, 16]
 ## The clock (dawn) on each tier, in seconds.
 const CLOCKS := [300.0, 330.0, 360.0, 390.0, 420.0]

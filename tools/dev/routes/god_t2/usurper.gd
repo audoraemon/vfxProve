@@ -101,12 +101,23 @@ const NEAR_SEEN := 2.2
 ## A bystander who has moved less than STILL_MOVE for STILL_FOR seconds stands still (a Breath is cast only at one who does).
 const STILL_MOVE := 0.15
 const STILL_FOR := 2.0
+## The types that gather the council at its door once Oren stands there (Dominion, Tier 2 review round 5): a supporter farther than
+## COUNCIL_NEAR from Oren is whispered to him, and with SUPPORT_NEED supporters within the light's reach Wisp's ENTHRALL holds them round him.
+const GATHERS := ["dominion"]
+## How far from a straggler Oren may be for a whisper to walk him there (MindWhisperFx.REACH, less a step).
+const GATHER_REACH := 9.5
+## ENTHRALL holds all within WillOWisp.ENTHRALL_R (4.0) of the light: supporters within this of Oren count as held.
+const GATHER_HOLD := 4.0
+## Supporters within GATHER_HOLD for the light to be lit (those whispered on their way join it as they come).
+const GATHER_START := 3
 ## The keys that take an arrest's wardens where they differ from FREE_KEYS (Dominion: no Madness -- a maddened warden kills about him).
 const ARREST_KEYS := {"dominion": [["wisp", 0.0], ["whisper", 0.0]]}
 ## Seconds before FREE_AT in which nothing but the march's wardens is cast at (their keys kept ready).
 const MARCH_KEEP := 8.0
 ## A sworn man this far from his rival is away (lured or sent off) and is not cast at.
 const SWORN_GONE := 5.0
+## How far from the rival a Madness Bloom may be laid to keep the others out of its circle (MadnessBloomFx.RADIUS 1.5: he stays inside it).
+const MADNESS_STEP := 1.2
 ## How far past a sworn man, away from his rival, a sized circle (Breath at Targeting.AREA_MIN: 1.25) is aimed.
 const SIZED_STEP := 0.6
 ## How far a councillor (or Oren) must be from a blow's aim, besides its radius, for the policy to cast it.
@@ -126,7 +137,7 @@ static func _dir(ctx: Dictionary) -> UsurperDirector:
 
 
 static func _ready(bc, ctx: Dictionary, key: String) -> bool:
-	return bc._slot_ready(ctx.rules, ctx.slots, key)
+	return ctx.memo.get("reserved", "") != key and bc._slot_ready(ctx.rules, ctx.slots, key)
 
 
 static func _cast(ctx: Dictionary, key: String, at: Vector2, extra := {}) -> bool:
@@ -384,6 +395,53 @@ static func _win_near(bc, ctx: Dictionary, type: String, d: UsurperDirector) -> 
 	return ""
 
 
+## Oren at the council's door with SUPPORT_NEED supporters won but too few beside him (GATHERS types): Wisp's ENTHRALL at him when
+## SUPPORT_NEED stand within GATHER_HOLD (the light holds them round him through the vote's VOTE_HOLD), else a straggler whispered to him.
+static func _gather(bc, ctx: Dictionary, type: String, d: UsurperDirector) -> String:
+	if not type in GATHERS or not d.council_called() or not MissionDirector._alive(d.oren):
+		return ""
+	if not d.oren_at_council():
+		# On his way: a supporter far from where he goes is whispered there ahead of him.
+		var to := d.oren.goal()
+		if to == Vector2.INF or not d.ledger.out(&"vey") or not d.ledger.out(&"brask"):
+			return ""
+		return _whisper_to(bc, ctx, d, to, "the council's door, ahead of Oren")
+	var at := d.oren.ground_pos
+	var wisp_ready: bool = bc._slot_ready(ctx.rules, ctx.slots, "wisp") and d.why_not("wisp", at) == ""
+	# The council gathered: the director holds its one early vote VOTE_HOLD from now -- the light holds them round him till then.
+	if d.vote_passes():
+		if not ctx.memo.get("vote_held", false) and wisp_ready and _cast(ctx, "wisp", at, {"mode": "enthrall"}):
+			ctx.memo["vote_held"] = true
+			return "wisp (enthrall) at the council's door (the vote)"
+		return ""
+	var sup := d.supporters()
+	if sup.size() < UsurperDirector.SUPPORT_NEED:
+		return ""
+	var held := 0
+	for p in sup:
+		if not p.inside and p.ground_pos.distance_to(at) <= GATHER_HOLD:
+			held += 1
+	# (The light holds whoever comes within its reach while it burns: those whispered to him join it.)
+	if held >= GATHER_START and wisp_ready and _cast(ctx, "wisp", at, {"mode": "enthrall"}):
+		return "wisp (enthrall) at the council's door"
+	return _whisper_to(bc, ctx, d, at, "the council's door")
+
+
+## A supporter farther than COUNCIL_NEAR (less a step) from `to`, within GATHER_REACH of it, whispered there.
+static func _whisper_to(bc, ctx: Dictionary, d: UsurperDirector, to: Vector2, what: String) -> String:
+	if not _ready(bc, ctx, "whisper"):
+		return ""
+	for p in d.supporters():
+		var far := p.ground_pos.distance_to(to)
+		if p.inside or far <= UsurperDirector.COUNCIL_NEAR - 0.5 or far > GATHER_REACH:
+			continue
+		if d.why_not("whisper", p.ground_pos) != "":
+			continue
+		if _cast(ctx, "whisper", p.ground_pos, {"target": p, "to": to}):
+			return "whisper on a supporter (to %s)" % what
+	return ""
+
+
 ## A sworn man of a rival in command still standing: a SWORN_KEYS sign on him that leaves his rival, the councillors and Oren alone.
 static func _take_sworn(bc, ctx: Dictionary, type: String, d: UsurperDirector, order: Array) -> String:
 	for r: StringName in order:
@@ -467,6 +525,11 @@ static func _strike(bc, ctx: Dictionary, d: UsurperDirector, key: String, r: Str
 	if SignKinds.natural(kind) and "kill" in MissionVerbs.verbs_of(key) and not d.ledger.out(other) 			and _now(ctx) - float(ctx.memo.when.get(other, -99.0)) < FALL_WAIT:
 		return ""
 	var at := target.ground_pos
+	# A Madness Bloom takes all in its circle, and each one maddened spreads it: it is laid at the edge of the circle on the side where the
+	# fewest others stand, so it holds him and as few beside him as can be (Tier 2 review round 5: one Bloom on Vey grew to 30-35 maddened,
+	# whose frenzies scattered Oren's council at its door).
+	if key == "madness":
+		at = _lone_aim(ctx, target)
 	# In the dark a Slumber's circle is 3.5, not 1.5: it sleeps his men with him, and nobody sees him disgraced. A player leaves it for the day.
 	if key == "slumber" and (ctx.crowd as Crowd).in_dark(at):
 		return ""
@@ -487,6 +550,26 @@ static func _strike(bc, ctx: Dictionary, d: UsurperDirector, key: String, r: Str
 	return "%s on %s" % [key, r]
 
 
+## The aim MADNESS_STEP from `who` that has the fewest others (living, out of doors) within the Bloom's circle (MadnessBloomFx.RADIUS, plus
+## SPARE_ROOM), `who` inside it; his own ground when none is emptier.
+static func _lone_aim(ctx: Dictionary, who: Person) -> Vector2:
+	var crowd := ctx.crowd as Crowd
+	var reach := MadnessBloomFx.RADIUS + SPARE_ROOM
+	var near: Array[Vector2] = []
+	for q: Person in crowd.citizens + crowd.soldiers:
+		if q != who and MissionDirector._alive(q) and not q.inside and q.ground_pos.distance_to(who.ground_pos) <= reach + MADNESS_STEP:
+			near.append(q.ground_pos)
+	var best := who.ground_pos
+	var fewest := near.filter(func(g: Vector2) -> bool: return g.distance_to(best) <= reach).size()
+	for i in 8:
+		var aim := who.ground_pos + Vector2.from_angle(TAU * float(i) / 8.0) * MADNESS_STEP
+		var n := near.filter(func(g: Vector2) -> bool: return g.distance_to(aim) <= reach).size()
+		if n < fewest:
+			fewest = n
+			best = aim
+	return best
+
+
 ## The plan of `type`: Recovery first (Oren marched), then each rival's keys in order.
 static func _play(bc, ctx: Dictionary, type: String) -> String:
 	var d := _begin(ctx)
@@ -501,6 +584,11 @@ static func _play(bc, ctx: Dictionary, type: String) -> String:
 			print("USURPERDBG t=%.1f oren_seen=%d (soldiers %d) at %s" % [_now(ctx), n, _oren_seen(ctx, d, true), d.oren.ground_pos])
 		return ""
 	var did := _free_oren(bc, ctx, type, d)
+	if did != "":
+		return did
+	# (GATHERS) The council called with both rivals out: Wisp is kept for the council's door (ENTHRALL, _gather()); before, it wins the council.
+	ctx.memo["reserved"] = "wisp" if type in GATHERS and d.council_called() and d.ledger.out(&"vey") and d.ledger.out(&"brask") else ""
+	did = _gather(bc, ctx, type, d)
 	if did != "":
 		return did
 	# Oren's march nearly due to be broken: the keys are kept for its wardens.

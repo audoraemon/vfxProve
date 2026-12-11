@@ -1498,6 +1498,11 @@ func _seat() -> void:
 	_cpaces.clear()
 
 
+## Oren stands at the council's door, both rivals out, free (_at_council()). A read (the gate policy's).
+func oren_at_council() -> bool:
+	return _at_council()
+
+
 ## Where Oren and his supporters go for the council: the council's point once both rivals are out, else COUNCIL_WAIT. A read.
 func _council_goal() -> Vector2:
 	if ledger != null and ledger.out(&"vey") and ledger.out(&"brask"):

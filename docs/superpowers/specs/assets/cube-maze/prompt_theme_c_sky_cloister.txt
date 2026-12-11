@@ -1,0 +1,9 @@
+Use the $imagegen skill to generate ONE image and save it in the current directory as theme_c_sky_cloister.png. Do not write code, do not edit any other file.
+
+The image is a CONCEPT MOCKUP of one gameplay screen of a 2D pixel-art god game, in the same isometric 3/4 pixel-art style, palette density and camera angle as the attached reference screenshot (style only; do not copy its town). 16:9, 1920x1080.
+
+Scene: "the Cube", a CLOSED pocket dimension (fully enclosed, no open countryside, no sci-fi, no cubes or neon). It is a large maze of narrow corridors (about 3 people wide) around a central clearing. In the clearing stands a SACRED TREE, young but glowing softly with golden sap-light. A ring of 6-8 BELIEVERS in simple robes kneels around the tree chanting, with faint golden motes rising from them into the tree. In one corridor a column of HALCYON marchers approaches: 4-6 armoured SOLDIERS with spears escorting one INQUISITOR in white and gold robes carrying a tall lantern of cold white light. Near the clearing one corridor ends at a small arched BELIEVER GATE where two new believers are stepping in. At 3-4 maze junctions there are low stone GATE SLOTS, one raised as a stone slab blocking the corridor, the others lowered flush with the floor and outlined. A faint dotted orange route line shows the marchers path through the maze.
+
+HUD (pixel font, like the reference): top centre a countdown "DAWN 4:12"; top left a growth bar labelled "TREE - SAPLING 62%"; top right "GATE STONES 2/3"; bottom a row of 5 power cards like the reference. Small tags over units: "INQUISITOR", "BELIEVER GATE".
+
+THEME: Starlit Cloister: a pale carved-stone cloister floating in a sea of night clouds and stars; maze walls are low white marble walls with carved reliefs and arches, floor of worn marble tiles with gold inlay; the outer edge of the maze drops away into the cloud void (the void is the boundary); moonlight blue palette, the tree glows gold.

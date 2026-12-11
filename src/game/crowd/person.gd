@@ -395,6 +395,8 @@ var pace := 1.0
 var _sort_in := 0.0
 ## Where the last reading was taken, and the field's destroy_epoch then.
 var _sort_feet := Vector2.INF
+## The structure he stands on the deck of (deck_h px up): drawn after it, whatever his feet say (the Trial's platform, t2review D).
+var deck_of: Structure = null
 var _sort_epoch := -1
 ## Draw-order candidates per SORT_CELL cell (see _sort_candidates()), for the field and layout they were built from.
 static var _sort_cells := {}
@@ -934,7 +936,10 @@ func _think(delta: float) -> void:
 	if env != null and _sort_in <= 0.0 and _in_view():
 		_sort_in = 1.0 / SORT_HZ + float(stagger_key() % 7) * 0.001
 		# Standing where it stood, with no building fallen since, the answer cannot have changed.
-		if ground_pos != _sort_feet or env.destroy_epoch != _sort_epoch:
+		if deck_of != null and is_instance_valid(deck_of):
+			# On a deck (the Trial's platform): drawn after the platform he stands on.
+			sort_bias = maxf(deck_of.base_position().y + 1.0 - (ground_pos.x + ground_pos.y) * 16.0, 0.0)
+		elif ground_pos != _sort_feet or env.destroy_epoch != _sort_epoch:
 			_sort_feet = ground_pos
 			_sort_epoch = env.destroy_epoch
 			sort_bias = sort_bias_for(ground_pos, _sort_candidates(), SORT_REACH)
@@ -4110,14 +4115,14 @@ func _sprite_signature() -> int:
 	var code := _sprite_pose_code()
 	var sig: int = (code >> 2 & 31) * 4 + (code & 3)
 	sig = sig * 16 + (code >> 7) % 16
-	if _lift == 0.0 and _frozen <= 0.0 and _flash <= 0.0 and sick_left <= 0.0 and mind != Mind.CONFUSED \
+	if _lift == 0.0 and deck_h == 0.0 and _frozen <= 0.0 and _flash <= 0.0 and sick_left <= 0.0 and mind != Mind.CONFUSED \
 			and scorched_left <= 0.0 and not statuses.has(&"burning"):
 		# The common case, nothing lifting, freezing, flashing, sickening or confusing it: the fold below with its
 		# zero terms multiplied out ahead of time, the same integer (int arithmetic wraps the same either way).
 		return ((sig * SIG_SPRITE_QUIET + int(state)) * 131 + int(_draw_origin.y) + 64) * SIG_SPRITE_OVERLAYS \
 			+ (3 if mind == Mind.WHISPERED else 0) + _grey()
 	sig = sig * 1024 + (int(_anim * 1.4 * 8.0) % 1024 if _lift > 8.0 else 0)
-	sig = sig * 97 + int(round(_lift))
+	sig = sig * 97 + int(round(_lift + deck_h))
 	sig = sig * 97 + int(_frozen * 8.0)
 	sig = sig * 97 + int(_flash * 40.0)
 	sig = sig * 7 + int(state)

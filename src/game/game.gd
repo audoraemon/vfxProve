@@ -478,6 +478,8 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	var preview := DescendPreview.wanted(args)  # --transition-preview[=night|day] / --capture-descend: on the --show test files
 	dev = "--dev" in args
+	if "--capture" in args and Battlefield.arg_value(args, "--trial-layout") != "":
+		TrialDirector.forced_layout = int(Battlefield.arg_value(args, "--trial-layout"))  # capture-only: the Trial's photographs on one layout
 	GodChamber.transitions = not ("--flow-test" in args or "--capture" in args or DisplayServer.get_name() == "headless")
 	ChamberLife.moving = GodChamber.transitions  # the room's life and sound (step 7) are off where its zoom is
 	ChamberSound.enabled = GodChamber.transitions
@@ -762,6 +764,8 @@ func _ready() -> void:
 			# Their photographs are of play (v0.10 M6): the tour is skipped, as a player would.
 			await _until(func() -> bool: return _mission.started(), 10.0)
 			_mission.skip_intro()
+			if show == "trial" and _mission.rules().director is TrialDirector and Battlefield.arg_value(args, "--trial-stage") != "":
+				(_mission.rules().director as TrialDirector).dev_stage(Battlefield.arg_value(args, "--trial-stage"))
 			if show == "heretic_hunt-sweep" and _mission.rules().director is HuntDirector:
 				(_mission.rules().director as HuntDirector)._raise(0)
 			if show == "lantern_eye-hunt" and _mission.rules().director is LanternEyeDirector:

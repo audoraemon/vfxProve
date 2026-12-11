@@ -74,6 +74,15 @@ const ARRIVE_POST := 1.0
 const PLATFORM_SIZE := Vector2(1.0, 0.7)
 const PLATFORM_H := 10.0
 const PLATFORM_ROLE := &"platform"
+## The painted set it draws (t2review D): SpriteArt.name_for() reads the tag.
+const PLATFORM_ART := &"gpt_trial_platform"
+## The painted deck (t2review D, Rulings R-T2, R-T3): the Magistrate climbs the stair and presides from it, drawn DECK_H px up; a platform that
+## falls under him by an act that does not reach him throws him down beside the stair, alive, dazed DAZE_SECONDS. He climbs at CLIMB_PACE u/s.
+const DECK_H := 10.0
+const DAZE_SECONDS := 4.0
+const CLIMB_PACE := 1.6
+## How far from the deck's centre a man still stands on it.
+const DECK_R := 0.9
 ## How fast a person on duty walks (a go_duty() walk is PANIC_SPEED times his pace, about 0.8): the walks' estimates.
 const DUTY_SPEED := 1.25
 ## Seconds between looks at the people.
@@ -148,6 +157,10 @@ var _slots: Array[Dictionary] = []
 var _coming := {}
 var _accuser_left := false
 var _magistrate_out := false
+## The man presiding from the deck now (null: nobody), the man climbing to it, and until when each person thrown down is dazed, by instance id.
+var deck_man: Person = null
+var _climbing: Person = null
+var _dazed_until := {}
 
 ## The platform (R24: the carpenters build it): the seconds of carpenter work banked and needed to finish the build now standing, the work seconds
 ## before the one rebuild is raised, how often it has been broken, when and the kind of the first break.
@@ -252,7 +265,7 @@ func _begin() -> void:
 ## The platform structure at `platform_at`, a stall the carpenters raise: with a way past it for the Accuser, the Magistrate and Hesta.
 func _raise_platform() -> Structure:
 	var s := crowd._env.add_structure(Rect2(platform_at - PLATFORM_SIZE * 0.5, PLATFORM_SIZE), PLATFORM_H, Structure.Kind.MARKET_STALL,
-		PLATFORM_ROLE)
+		PLATFORM_ROLE, PLATFORM_ART)
 	town._built.append(s)  # the town takes it away with its own buildings (Town.teardown())
 	return s
 
@@ -480,6 +493,7 @@ func step(delta: float) -> void:
 		_hold(_evacuation_began())
 	_step_slots()
 	_step_replacements()
+	_step_deck(delta)
 	_step_platform(md)
 	_step_crowd()
 	_step_hesta()
@@ -541,6 +555,8 @@ func _hold(evacuating: bool) -> void:
 		var to := _post_for(slot)
 		if _coming.has(who.get_instance_id()):
 			to = slot.stand
+		if slot.role == &"magistrate" and (deck_man == who or _climbing == who or dazed(who)):
+			continue  # on the deck, on the stair or seeing stars: nobody calls him back
 		_back_to(who, to)
 	if not slot_a.is_empty() and _alive(slot_a.holder):
 		_walk_with(slot_a.holder as Person, evacuating)
@@ -626,9 +642,128 @@ func _who(v: Variant, stand: Vector2) -> Who:
 	# R8: a fight a power sets (a Verdict's judges, Hatred) is no taking: he keeps his own will in it, so FIGHT is not a hold.
 	if p.held_by_god() or p.mind in [Person.Mind.ASLEEP, Person.Mind.PANIC, Person.Mind.FLEE] or p.home_sick or p.burning() or p.is_dreaded():
 		return Who.HELD
+	if p == deck_man:
+		return Who.PRESENT  # presiding: his stand is the deck
 	if p.ground_pos.distance_to(stand) > PRESENT_R:
 		return Who.AWAY
 	return Who.PRESENT
+
+
+# --- the deck (t2review D) ---
+
+## `p` was thrown down from the deck and is dazed still.
+func dazed(p: Variant) -> bool:
+	return _alive(p) and float(_dazed_until.get((p as Person).get_instance_id(), -1.0)) > clock()
+
+
+## `p` presides from the deck now.
+func on_deck(p: Variant) -> bool:
+	return p != null and p == deck_man and _alive(p)
+
+
+## Every frame: the man on the deck stays, and comes down (thrown, dazed) when the platform is gone under him; the Magistrate at his stand
+## once the platform is finished climbs up to preside.
+func _step_deck(delta: float) -> void:
+	if deck_man != null:
+		var p := deck_man
+		if not _alive(p) or p.inside or is_leaving(p):
+			_off_deck(p, true)
+		elif p.ground_pos.distance_to(platform_at) > DECK_R:
+			_off_deck(p, false)  # lifted, knocked or called away: he is no longer up there
+		elif not _standing_now():
+			_throw_down(p)
+	var m := _slot(&"magistrate")
+	if m.is_empty() or not _alive(m.holder):
+		_climbing = null
+		return
+	var who := m.holder as Person
+	if _climbing != null and _climbing != who:
+		_off_deck(_climbing, false)
+	if deck_man != null or who.inside or not _magistrate_out and who == m.orig:
+		return
+	var ready := _finished() and not dazed(who) and not who.held_by_god() and who.state != Person.State.DEAD and not who.burning() \
+		and who.mind not in [Person.Mind.ASLEEP, Person.Mind.PANIC, Person.Mind.FLEE] and not is_leaving(who)
+	if _climbing == null:
+		if ready and not _coming.has(who.get_instance_id()) and who.ground_pos.distance_to(m.stand) <= ARRIVE_POST:
+			_climbing = who
+		else:
+			return
+	if not ready:
+		_off_deck(who, false)
+		return
+	var to := who.ground_pos.move_toward(platform_at, CLIMB_PACE * delta)
+	var full := magistrate_stand.distance_to(platform_at)
+	var left := to.distance_to(platform_at)
+	who.deck_of = platform
+	who.deck_h = DECK_H * clampf(1.0 - (left - 0.4) / maxf(full - 0.4, 0.1), 0.0, 1.0)
+	_set_down(who, to)
+	who._sync_position()
+	if left <= 0.01:
+		_climbing = null
+		deck_man = who
+
+
+## `p` is no longer on the deck (dead or gone from it): his drawing is level again; the dead are laid in front of the stair.
+func _off_deck(p: Person, laid: bool) -> void:
+	if p == deck_man:
+		deck_man = null
+	if p == _climbing:
+		_climbing = null
+	if not is_instance_valid(p):
+		return
+	p.deck_h = 0.0
+	p.deck_of = null
+	p._sort_feet = Vector2.INF
+	if laid and not p.inside and p.ground_pos.distance_to(platform_at) <= DECK_R:
+		p.ground_pos = platform_at + Vector2(0.15, PLATFORM_SIZE.y * 0.5 + 0.4)
+		p._sync_position()
+
+
+## The platform falls under the man presiding (burned, rotted, lifted, broken, by an act that did not reach him): down beside the stair,
+## alive, dazed DAZE_SECONDS, then he walks back (and climbs again once it is rebuilt). NOT a death and no hold.
+func _throw_down(p: Person) -> void:
+	_off_deck(p, false)
+	p.ground_pos = magistrate_stand
+	_set_down(p, magistrate_stand)
+	p._sync_position()
+	p.knock_down(DAZE_SECONDS, true)
+	p.stun(DAZE_SECONDS)
+	_dazed_until[p.get_instance_id()] = clock() + DAZE_SECONDS
+
+
+## Capture-only (--show=trial --trial-stage=<deck|damaged|ruins|rebuilt>): the clock far enough on that the platform stands finished, and the
+## platform shown in `what`. "deck": the Magistrate presiding; "damaged": cracked, he beside it; "ruins": down, he dazed beside the stair;
+## "rebuilt": raised again over the rubble.
+func dev_stage(what: String) -> void:
+	timeline._elapsed = maxf(timeline._elapsed, 170.0)
+	_work = _work_need
+	_magistrate_out = true
+	var m := _slot(&"magistrate")
+	if m.is_empty() or not _alive(m.holder):
+		return
+	var p := m.holder as Person
+	if p.inside:
+		_bring_out(p, magistrate_stand)
+	_set_down(p, magistrate_stand)
+	match what:
+		"deck":
+			_set_down(p, platform_at)
+			p.deck_of = platform
+			p.deck_h = DECK_H
+			deck_man = p
+		"damaged":
+			platform.damage(platform.max_hp * 0.4, platform.center() + Vector2(-3.0, -3.0), &"blast")
+		"ruins":
+			platform.destroy(platform.center() + Vector2(-3.0, -3.0), &"blast")
+			_dazed_until[p.get_instance_id()] = clock() + DAZE_SECONDS
+		"rebuilt":
+			platform.destroy(platform.center() + Vector2(-3.0, -3.0), &"blast")
+			platform = _raise_platform()
+			_set_down(p, platform_at)
+			p.deck_of = platform
+			p.deck_h = DECK_H
+			deck_man = p
+	p._sync_position()
 
 
 # --- the people category ---

@@ -298,3 +298,22 @@ every Dominion run's idle is now within 45 s, worst 37; no loss is "oren" since 
   ENTHRALL had set him on its ring past COUNCIL_R of the door -- accepted by the user 2026-12-11 after the final Dominion bot round.
 - V7.40 (exception): Dominion, layout 3, seed 1 -- "council" at the vote (night 240): Oren at the door, but none of his four supporters
   within COUNCIL_NEAR of him (two fleeing the madmen) -- accepted by the user 2026-12-11 after the final Dominion bot round.
+
+## V8 -- the Trial's painted platform and the Magistrate on the deck (Task D, R-T2, R-T3, R-T6)
+- V8.1: the platform stays a MARKET_STALL of role `platform` (health 25, PLATFORM_H 10, 1.0 x 0.7) and draws the painted set `gpt_trial_platform`
+  (intact / damaged / ruins) through `art_tag`; `SpriteArt.name_for()` reads the tag for role `platform` only -- why: Skylift, fire, Blight and the
+  carpenters' rebuild keep working untouched; cost if wrong: one line.
+- V8.2 (R-T2): the Magistrate presides from the deck: at his stand, with the platform finished, he climbs (CLIMB_PACE 1.6 u/s) to the platform's
+  centre and is drawn DECK_H 10 px up (`Person.deck_h`, `deck_of`; drawn after the platform, tags raised); his slot stand is unchanged (the foot of
+  the stair), so presence, walks, the replacement and every timing keep their numbers. Kill / hold / lift aimed at him work as on the ground --
+  why: the user's choice; cost if wrong: a later art or anchor pass (DECK_H, the climb).
+- V8.3 (R-T2): a platform that falls under him by an act that does not reach him (burned, rotted, lifted, broken by a strike whose kill area misses
+  him) throws him down beside the stair, ALIVE, knocked down and stunned DAZE_SECONDS 4, no kind named (a break is an act, and nothing was done
+  to him); he then walks back and climbs again once the platform is rebuilt. Why: one strike must never break PEOPLE and PLACE at once; cost if
+  wrong: one constant.
+- V8.4 (R-T3): a killing strike that reaches him on the deck AND fells the platform does both, one kind: not a win (the ledger needs two categories
+  of two different kinds), and an act of another kind on any condition then wins -- the one-power gate is 24/24 with the deck.
+- V8.5 (R-T6): test_sprite_art (the showcase list gains gpt_trial_platform) and test_capital_plots (75 sets) updated for the art commit 32480edb.
+- V8.6: refs moved: only god_ruin_trial_none_1..3 (doing nothing: the Magistrate now climbs the deck, a different body position in the checksum;
+  outcome unchanged, lost by the verdict at 230 s). The 18 play rows did not move. Capture-only switches: `--trial-stage=<deck|damaged|ruins|rebuilt>`
+  and `--trial-layout=<i>` (with --capture).

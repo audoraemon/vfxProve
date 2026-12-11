@@ -17,6 +17,7 @@ static func run(t) -> void:
 	_unscored(t)
 	_win_plate(t)
 	_win_ending(t)
+	_play(t)
 	GodTree.dev_fill = false
 	City.use(&"aldermere")
 	Hud.reset_session()
@@ -169,3 +170,12 @@ static func _win_ending(t) -> void:
 	m._bf.free()
 	m.free()
 	_hud_done(s)
+
+
+## Task 11 (spec §9): --play=cube_t1 opens the chamber at Tier 1 on test files; the DEV tab's card is checked in test_board_test_mode.
+static func _play(t) -> void:
+	t.check(Game.play_id("cube_t1", "") == "cube_t1" and Game.play_tier("cube_t1") == 1, "--play opens the chamber at Tier 1")
+	var args := PackedStringArray(["--play=cube_t1"])
+	t.check(Game.file_branch(args) == "play" and String(Game.play_files(args).save).begins_with("user://test_"), "on test files, never kak_save.cfg")
+	t.check(Game.play_id("nonsense", "") == "" and Game.play_id("warning", "") == "warning", "other ids are as they were")
+	t.check(Game.CUBE_SHOWS == ["cube-plan", "cube-fight"], "the two photographs")

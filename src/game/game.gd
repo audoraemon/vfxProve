@@ -125,6 +125,9 @@ const TIER5_SHOWS := ["lantern_eye", "exodus", "heart_of_faith", "lantern_eye-hu
 ## The Might gauge's photographs: a Tier 5 god mid-night in an Endless gauge night, one ability on cooldown and the gauge part spent. `bar-hidden`
 ## has the strip (the armed ability, the gauge, the hint), `bar-open` the ability bar open on the god's own type's page. Staged by `_stage_bar()`.
 const BAR_SHOWS := ["bar-hidden", "bar-open"]
+## The Cube's photographs (Cube Awaken Task 11): `cube-plan` the Plan with one gate raised and the routes drawn, `cube-fight` the Fight with a
+## party at the ring and the Lantern stone lit. Staged by `_stage_cube()`.
+const CUBE_SHOWS := ["cube-plan", "cube-fight"]
 ## The Lantern Hunts' photographs (god P5, Task 14, MS §1-§6): each Hunt as the god of its tier plays it (GodNight.def_for()). `-start` is the
 ## intro's end with the banners gone; the others are staged through the director's own paths by `_stage_hunt()`: `hide_faithful-trail` the search
 ## on the north-west household's trail, `silence_witness-relay` a witness killed in sight of his mate, `expel_inquisitor-captain` the captain out
@@ -448,8 +451,10 @@ static func file_branch(args: PackedStringArray) -> String:
 	return ""
 
 
-## The mission id a `--play=<id> [--city=<city>]` starts: a Tier 1 or Tier 2 board id (the Omen tab's five are MissionBook.TIER2_NEW), put in its city when given; "" for anything else.
+## The mission id a `--play=<id> [--city=<city>]` starts: an Awaken rite id (RiteBook, Cube Awaken Task 11), a Tier 1 or Tier 2 board id (the Omen tab's five are MissionBook.TIER2_NEW), put in its city when given; "" for anything else.
 static func play_id(id: String, city: String) -> String:
+	if RiteBook.has(id):
+		return id  # an Awaken rite (the Cube's Sapling) plays at once from its id; it is no board mission, so no city
 	if id == "" or TierBook.tier_of(id) < 1 or TierBook.tier_of(id) > 2:
 		return ""
 	return MissionBook.city_id(id, StringName(city)) if city != "" else id
@@ -675,7 +680,7 @@ func _ready() -> void:
 		"hub-hunt", "hub-sealed", "prepare-hunt", "prepare-sealed", "results-hunt-won", "results-hunt-lost", "pause-hunt":
 			# The Lantern's states (god P2, Ruling P2-15, pre-flight G2): the same fixture god, the Hunt and the seal on show.
 			_show_endless(show)
-		"hub-awaken", "hub-unwritten", "hub-gifts", "prepare-rite", "prepare-gifts", "results-rite-won", "results-rite-lost", "pause-rite":
+		"hub-awaken", "hub-unwritten", "hub-gifts", "prepare-rite", "prepare-gifts", "results-rite-won", "results-rite-lost", "pause-rite", "cube-plan", "cube-fight":
 			# The Awaken rite's screens (god P3, Task 8): the hub's fifth button, the dim one, the gifts line, the rite's Prepare and results.
 			_show_endless(show)
 		"bar-hidden", "bar-open":
@@ -788,6 +793,8 @@ func _ready() -> void:
 			await _stage_duty(show)
 		if show in BAR_SHOWS and is_instance_valid(_mission):
 			_stage_bar(show)
+		if show in CUBE_SHOWS and is_instance_valid(_mission):
+			await _stage_cube(show)
 		if show == "ascend" and is_instance_valid(_mission):
 			await _until(func() -> bool: return _mission.started(), 10.0)
 			_mission.skip_intro()
@@ -2005,7 +2012,7 @@ func _show_endless(show: String) -> void:
 			god = _show_god(12, 2)  # past the Sapling, holding its gift
 			god.gifts = PackedStringArray([RiteBook.WATCHFUL_BELL])
 		_:
-			var capped := show in ["hub-capped", "hub-awaken", "prepare-rite", "results-rite-won", "results-rite-lost", "pause-rite"]
+			var capped := show in ["hub-capped", "hub-awaken", "prepare-rite", "results-rite-won", "results-rite-lost", "pause-rite", "cube-plan", "cube-fight"]
 			god = _show_god(10 if capped else 7)
 	if hunt_id != "":
 		god = _show_god(10, int(HuntBook.row(hunt_id).tier))  # the god of the Hunt's tier (god P5)
@@ -2142,6 +2149,11 @@ func _show_endless(show: String) -> void:
 			god.in_night = RiteBook.SAPLING
 			bank_god_night(god, RiteBook.SAPLING, loadout, result)
 			go_to(Screen.RESULTS)
+		"cube-plan", "cube-fight":
+			mission_id = RiteBook.SAPLING
+			loadout = GodNight.night_loadout(god)
+			god.in_night = mission_id
+			go_to(Screen.MISSION)
 		"pause-rite":
 			# The rite's pause menu with Abandon's confirm up: it says the rite is lost and what that costs (god P3, MS §1).
 			mission_id = RiteBook.SAPLING
@@ -2186,6 +2198,37 @@ func _stage_bar(show: String) -> void:
 	rules.might.value = rules.might.capacity * 0.45
 	_mission._aim.pick(slots[1])
 	bar.open = show == "bar-open"
+
+
+## Stages a Cube photograph (Task 11): the intro skipped and the Plan up; one gate that lengthens a road raised through the director's own call.
+## `cube-fight` then presses Begin and lets the party march until a soldier stands within the ring and the inquisitor has lit the stone (bounded;
+## the stone is lit by the director's test hook if the walk is slow, so the photograph still shows what it is named for).
+func _stage_cube(show: String) -> void:
+	await _until(func() -> bool: return _mission.started(), 10.0)
+	_mission.skip_intro()
+	var d := _mission.rules().director as CubeDirector
+	if d == null:
+		return
+	await _until(func() -> bool: return d.maze != null and not d.raised.is_empty(), 5.0)
+	for i in d.maze.slots().size():
+		if d.maze.legal_sets(3).has([i]):
+			d.toggle_gate(i)
+			break
+	if show == "cube-plan":
+		for _frame in 1200:
+			if _mission._hud.banners().is_empty():
+				break
+			await get_tree().process_frame
+		return
+	d.begin()
+	await _until(func() -> bool: return d.party() != null and d.party().lit(), 120.0)
+	if not d.lit():
+		d._force_lit(true)
+	for _frame in 1200:
+		if _mission._hud.banners().is_empty():
+			break
+		await get_tree().process_frame
+	await _pass(1.0)
 
 
 ## The game's seconds pass (frames, so a fixed-fps capture counts game time) with the nodes alive.

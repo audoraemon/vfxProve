@@ -57,7 +57,7 @@ func _exit_tree() -> void:
 ## Lets go of the Begin button (a layer freed outside the tree never gets _exit_tree).
 func release() -> void:
 	if is_instance_valid(_button):
-		if _button.is_inside_tree() or _button.get_parent() != null:
+		if _button.is_inside_tree() or (_button.get_parent() != null and _button.get_parent().is_inside_tree()):
 			_button.queue_free()  # a parent mid-removal (the tree being torn down) cannot lose a child now
 		else:
 			_button.free()

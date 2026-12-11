@@ -7,6 +7,10 @@ extends Node2D
 
 const WALL_H := 22.0
 const CARVED := 4.0
+## A wall chunk holds the wall pieces whose front depth (x + y) lies in one band this deep; it sorts SORT_IN above the band's lower edge.
+const FLAT_Z := -8
+const BAND_DEPTH := 2.0
+const SORT_IN := 0.95
 
 const MARBLE := Color(0.74, 0.78, 0.88)
 const MARBLE_LIGHT := Color(0.84, 0.87, 0.95)
@@ -40,10 +44,11 @@ class Part extends Node2D:
 		art._draw_part(self)
 
 
-## One batch of walls: the walls whose near corners lie in one band of depth (x + y), drawn far to near, y-sorted at the band's front.
+## One batch of wall pieces whose front depth (x + y) lies in one band, drawn far to near, y-sorted at `front` (see _build_chunks()).
 class Chunk extends Node2D:
 	var rects: Array[Rect2] = []
 	var front := 0.0
+	var band := 0
 
 	func _draw() -> void:
 		var base := Vector2(0.0, front * 16.0)
@@ -66,9 +71,11 @@ func setup(m: CubeMaze) -> CubeArt:
 	for i in maze.slots().size():
 		var p := _add_part(&"gate", i, (maze.slots()[i].rect as Rect2).get_center())
 		p.on = false
+		p.z_index = FLAT_Z
 	for i in maze.believer_gates().size():
 		_add_part(&"believer", i, maze.believer_gates()[i])
-	_add_part(&"seats", 0, maze.tree_at())
+	# Flat ground (the seat discs, a lowered gate's slab) lies under the y-sorted layer, over the floor, so it never paints over feet.
+	_add_part(&"seats", 0, maze.tree_at()).z_index = FLAT_Z
 	_add_part(&"tree", 0, maze.tree_at())
 	_add_part(&"stone", 0, maze.stone_at())
 	return self
@@ -89,7 +96,9 @@ func set_stage(percent: float) -> void:
 	if is_equal_approx(p, _percent):
 		return
 	_percent = p
-	_part(&"tree", 0).queue_redraw()
+	var tree := _part(&"tree", 0)
+	if tree != null:
+		tree.queue_redraw()
 
 
 ## The Lantern stone: cold grey, or lit gold.
@@ -98,6 +107,8 @@ func set_stone_lit(on: bool) -> void:
 		return
 	_stone_lit = on
 	var p := _part(&"stone", 0)
+	if p == null:
+		return
 	p.on = on
 	p.queue_redraw()
 
@@ -107,6 +118,7 @@ func set_gate(i: int, raised: bool) -> void:
 	var p := _part(&"gate", i)
 	if p != null and p.on != raised:
 		p.on = raised
+		p.z_index = 0 if raised else FLAT_Z  # a raised block stands, y-sorted; a lowered slab is ground
 		p.queue_redraw()
 
 
@@ -115,41 +127,50 @@ func set_believer_gate(i: int) -> void:
 	for k in maze.believer_gates().size():
 		var p := _part(&"believer", k)
 		var open := k == i
-		if p.on != open:
+		if p != null and p.on != open:
 			p.on = open
 			p.queue_redraw()
 
 
 # --- building ------------------------------------------------------------------------------------------------------------------
 
+## Walls cut into pieces of at most BAND_DEPTH along their long side, each piece in the band of its front depth (x + y of its near
+## corner), one chunk per band. A chunk sorts at its band's lower edge + SORT_IN: a person up to 1.0 in front of any piece's near face
+## has more depth than that, one up to 1.0 behind its far face has less (a piece's depth span is at most 3.0, its front is in the band).
 func _build_chunks() -> void:
-	var rects := maze.walls()
-	var lo := INF
-	var hi := -INF
-	for r in rects:
-		var d := r.end.x + r.end.y
-		lo = minf(lo, d)
-		hi = maxf(hi, d)
-	var count := maze.chamber.cells
-	var width := maxf((hi - lo) / float(count), 0.001)
-	var bands: Array = []
-	for k in count:
-		bands.append([])
-	for r in rects:
-		bands[mini(int(((r.end.x + r.end.y) - lo) / width), count - 1)].append(r)
-	for k in count:
-		if bands[k].is_empty():
-			continue
+	var bands := {}
+	for r in maze.walls():
+		for piece in _pieces(r):
+			var k := floori((piece.end.x + piece.end.y) / BAND_DEPTH)
+			if not bands.has(k):
+				bands[k] = []
+			bands[k].append(piece)
+	var keys: Array = bands.keys()
+	keys.sort()
+	for k: int in keys:
 		var c := Chunk.new()
 		c.name = "Walls%d" % k
-		c.front = lo + width * float(k + 1)
+		c.band = k
+		c.front = float(k) * BAND_DEPTH + SORT_IN
 		for r: Rect2 in bands[k]:
 			c.rects.append(r)
 		c.rects.sort_custom(func(a: Rect2, b: Rect2) -> bool: return a.end.x + a.end.y < b.end.x + b.end.y)
-		# Sorted with the people at the band's front edge (x + y = front, screen y = front * 16).
 		c.position = Vector2(0.0, c.front * 16.0)
 		add_child(c)
 		_chunks.append(c)
+
+
+## `r` cut across its long side into equal slices of at most BAND_DEPTH.
+static func _pieces(r: Rect2) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	var along_x := r.size.x >= r.size.y
+	var n := maxi(ceili((r.size.x if along_x else r.size.y) / BAND_DEPTH - 0.0001), 1)
+	for k in n:
+		if along_x:
+			out.append(Rect2(r.position.x + r.size.x * float(k) / n, r.position.y, r.size.x / n, r.size.y))
+		else:
+			out.append(Rect2(r.position.x, r.position.y + r.size.y * float(k) / n, r.size.x, r.size.y / n))
+	return out
 
 
 func _add_part(kind: StringName, index: int, at: Vector2) -> Part:

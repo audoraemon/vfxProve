@@ -29,17 +29,60 @@ static func run(t) -> void:
 	t.check(town.pocket_art is CubeArt and town.pocket_art.get_parent() == env.world_parent, "the town stands the Cube's art in the world")
 	t.check(town.citadel == null, "no Citadel")
 	var art := CubeArt.new().setup(maze)
-	t.check(art.wall_chunks().size() <= cc.cells + 2, "walls drawn in <= 14 chunks, never one node per wall (§11): %d" % art.wall_chunks().size())
+	t.check(art.wall_chunks().size() <= 64 and art.wall_chunks().size() < maze.walls().size(), "walls drawn in <= 64 chunks, never one node per wall (§11): %d" % art.wall_chunks().size())
 	art.set_stage(50.0)
 	art.set_stone_lit(true)
 	art.set_gate(1, true)
 	art.set_believer_gate(0)
 	art.set_believer_gate(-1)
-	t.check(art.wall_chunks().all(func(c: Node2D) -> bool: return c.position.y != 0.0 or c.get_child_count() == 0), "each chunk is y-sorted at its own front")
+	_sorting(t, art)
+	var gate: Node2D = art.get_node("gate1")
+	t.check(art.get_node("seats0").z_index == CubeArt.FLAT_Z and art.get_node("gate0").z_index == CubeArt.FLAT_Z, "flat parts lie under the y-sorted layer")
+	t.check(art.get_node("tree0").z_index == 0 and art.get_node("believer0").z_index == 0, "tall parts stay y-sorted")
+	art.set_gate(1, false)
+	t.check(gate.z_index == CubeArt.FLAT_Z, "a lowered gate is flat again")
+	art.set_gate(1, true)
+	t.check(gate.z_index == 0, "a raised gate block is y-sorted")
+	var bare := CubeArt.new()
+	bare.set_stage(10.0)
+	bare.set_stone_lit(true)
+	bare.set_gate(0, true)
+	t.check(true, "setters on an art with no parts are no-ops (no crash)")
+	bare.free()
 	art.free()
 	_done(s)
 	City.use(&"aldermere")
 	t.check(City.current() is AldermereCity, "the Cube leaves Aldermere active")
+
+
+## Sorting (Y-sort screen y = depth * 16): every wall piece lies in its chunk's band by its front depth; a person 1.0 in front of
+## its near face has more depth than the chunk's sort origin, one 1.0 behind its far face less.
+static func _sorting(t, art: CubeArt) -> void:
+	var origin_bad := 0
+	var band_bad := 0
+	var front_bad := 0
+	var behind_bad := 0
+	var pieces := 0
+	for c: Node2D in art.wall_chunks():
+		var chunk := c as CubeArt.Chunk
+		if not is_equal_approx(chunk.position.y, chunk.front * 16.0):
+			origin_bad += 1
+		for r: Rect2 in chunk.rects:
+			pieces += 1
+			var front := r.end.x + r.end.y
+			if floori(front / CubeArt.BAND_DEPTH) != chunk.band:
+				band_bad += 1
+			# 1.0 in front of the near corner (along either near face's normal), 1.0 behind the far corner.
+			for p: Vector2 in [r.end + Vector2(1.0, 0.0), r.end + Vector2(0.0, 1.0)]:
+				if (p.x + p.y) * 16.0 <= chunk.position.y:
+					front_bad += 1
+			for p: Vector2 in [r.position - Vector2(1.0, 0.0), r.position - Vector2(0.0, 1.0)]:
+				if (p.x + p.y) * 16.0 >= chunk.position.y:
+					behind_bad += 1
+	t.check(pieces > 0 and origin_bad == 0, "each chunk sorts at its own origin")
+	t.check(band_bad == 0, "every wall piece's front depth lies in its chunk's band")
+	t.check(front_bad == 0, "a person 1.0 in front of a wall piece sorts in front of its chunk")
+	t.check(behind_bad == 0, "a person 1.0 behind a wall piece sorts behind its chunk")
 
 
 static func _world() -> Dictionary:

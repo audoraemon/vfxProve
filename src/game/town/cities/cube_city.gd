@@ -26,6 +26,9 @@ func citizens() -> int: return 0
 func soldiers() -> int: return 0
 func wishes() -> bool: return false
 func exits() -> Array[Vector2]: return []
+## A step that would overshoot a waypoint by its arrival lands on it (the capital's rule): without it a marcher whose step is longer than the 0.05 he must be
+## within rocks about a waypoint for ever (Task 7: a party at pace 0.9 stood still on a corner).
+func long_steps() -> bool: return true
 func districts() -> Array: return []
 func structures() -> Array[Dictionary]: return []
 func border() -> float: return 0.0

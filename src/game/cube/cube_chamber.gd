@@ -25,7 +25,10 @@ var full_seconds := 210.0
 var switch_cost := 10
 var light_seconds := 3.0
 var spawn_gap := 0.5
-var pace := 0.62
+## The march pace of every member of a party (a multiplier of the people's run, Person.PANIC_SPEED; a marcher covers about 0.72 of that along the
+## road, 1.27 units a second at 1.1). The spike's 0.62 is far too slow here: with the longest legal gate set the west road to the stone is 240 units,
+## over 210 s at 0.9 and so the tree ripens before the first inquisitor arrives and doing nothing would win (Task 7, `test_cube_party._none_loses`).
+var pace := 1.1
 var stuck_seconds := 8.0
 ## Soldiers per party and the entrance they come in by (0 = west, 1 = east); the list repeats (§6.2).
 var parties: Array[Dictionary] = [

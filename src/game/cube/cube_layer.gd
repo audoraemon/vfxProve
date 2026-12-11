@@ -184,11 +184,11 @@ func _mission() -> Node:
 func _draw() -> void:
 	if director == null or director.maze == null:
 		return
+	if director.phase != CubeDirector.Phase.PLAN:
+		return  # in the Fight the routes are cleared: the marching party is the signal, and dots frozen on the floor would read as a fault
 	var next := director.next_entrance()
 	for k in 2:
 		_draw_route(director.route(k), ROUTE_NEXT if k == next else ROUTE_LATER)
-	if director.phase != CubeDirector.Phase.PLAN:
-		return
 	var slots := director.maze.slots()
 	for i in slots.size():
 		var rect: Rect2 = slots[i].rect

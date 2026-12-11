@@ -5,7 +5,8 @@ extends MissionDirector
 ## (grid stamps on the slot rects, refused when they would leave the clearing out of reach from an entrance) while both entrances' routes are
 ## drawn live on the floor. Begin (Enter, Space or the button) starts the FIGHT: the clock runs and the powers open; the gates stay as they are
 ## (§7.1: they move only in Plan). The believers' chant grows the tree in the Fight (CubeGrowth, CubeBelievers); a ripe tree is WON, dawn with
-## the tree unripe is LOST (Halcyon's parties come with the next task).
+## the tree unripe is LOST. Each Begin sends Halcyon's next party (CubeParty): it marches the maze, an inquisitor lights the Lantern stone (the tree
+## stops growing while it burns) and soldiers kill chanters, stand the ring and block the open Believer Gate; an ended party returns the night to PLAN.
 ## No random number is drawn anywhere here (§3: no luck).
 
 enum Phase { PLAN, FIGHT, WON, LOST }
@@ -25,6 +26,14 @@ const NO_MIGHT := "NOT ENOUGH MIGHT"
 ## The Believer Gate in a Fight with no Might gauge (the old draft mode, GodNight.draft): there is nothing to pay with, so it moves only in Plan.
 const GATE_DRAFT := "THE BELIEVER GATE MOVES ONLY WHILE YOU PLAN"
 const WHY_LIT := "THE LANTERN STONE BURNS"
+const PARTY_BANNER := "THE LANTERN SENDS PARTY %d - AN INQUISITOR AND %d SOLDIERS"
+const BROKEN_BANNER := "THE PARTY IS BROKEN - PLAN THE NEXT"
+const LIT_BANNER := "THE LANTERN STONE BURNS"
+const OUT_BANNER := "THE LANTERN STONE GOES OUT"
+const TAG_INQUISITOR := "INQUISITOR"
+const TAG_BURNING := "BURNING"
+## The strip's row while the inquisitor lights the stone.
+const LIGHTING_ROW := "The Lantern stone is lit"
 const WHY_NONE := "NO BELIEVER CHANTS"
 const NOT_GROWING := "THE TREE IS NOT GROWING - "
 const PACE_WARNING := "AT THIS PACE THE TREE WILL NOT RIPEN"
@@ -34,12 +43,12 @@ var chamber: CubeChamber
 var maze: CubeMaze
 ## Whether gate slot i stands raised.
 var raised: Array[bool] = []
-## Halcyon's parties sent so far (Task 7); the next one's entrance is `chamber.party_at(parties_sent)`.
+## Halcyon's parties sent so far; the next one's entrance is `chamber.party_at(parties_sent)`.
 var parties_sent := 0
 ## The Sapling's growth and its believers (set up with the night).
 var growth: CubeGrowth
 var believers: CubeBelievers
-## Tests only: Begin sends no party (Task 7), so a growth run is not disturbed by one.
+## Tests only: Begin sends no party, so a growth run is not disturbed by one.
 var quiet := false
 ## The input and drawing layer (a child of the Cube's art), or null where there is no art (tests).
 var layer: CubeLayer
@@ -48,6 +57,8 @@ var _grid: WalkGrid
 var _art: CubeArt
 var _routes: Array[PackedVector2Array] = [PackedVector2Array(), PackedVector2Array()]
 var _forced_lit := false
+## The party in the maze now (null in Plan).
+var _party: CubeParty
 
 
 func _begin() -> void:
@@ -59,6 +70,7 @@ func _begin() -> void:
 		raised.append(false)
 	if crowd != null:
 		_grid = crowd.walk_grid()
+		crowd.flee_rule = _flee_rule
 	if town != null and town.pocket_art is CubeArt:
 		_art = town.pocket_art as CubeArt
 		layer = CubeLayer.new()
@@ -78,6 +90,9 @@ func _begin() -> void:
 
 
 func teardown() -> void:
+	if crowd != null and is_instance_valid(crowd):
+		crowd.flee_rule = Callable()
+	_party = null
 	if is_instance_valid(layer):
 		layer.release()
 		if layer.is_inside_tree():
@@ -126,9 +141,19 @@ func begin() -> bool:
 	if phase != Phase.PLAN:
 		return false
 	phase = Phase.FIGHT
+	if not quiet:
+		_party = CubeParty.make(self, parties_sent)
+		parties_sent += 1
+		if rules != null:
+			rules.banner.emit(PARTY_BANNER % [parties_sent, int(chamber.party_at(parties_sent - 1).soldiers)])
 	if layer != null:
 		layer.sync()
 	return true
+
+
+## The party in the maze, or null (in Plan).
+func party() -> CubeParty:
+	return _party
 
 
 ## Where the party of entrance `k` (0 west, 1 east) walks now: the walk grid's way from its spawn to the tree. Empty with no grid.
@@ -149,8 +174,12 @@ func step(delta: float) -> void:
 	believers.step(delta, phase == Phase.PLAN)
 	if phase != Phase.FIGHT:
 		return
+	if _party != null:
+		_party.step(delta)
 	growth.step(delta, believers.chanting(), lit())
 	_settle()
+	if phase == Phase.FIGHT and _party != null and _party.ended():
+		_end_party()
 
 
 ## The tree's size on screen, and the end of the rite when it ripened or dawn came.
@@ -176,9 +205,110 @@ func grow(amount: float) -> void:
 		_art.set_stage(growth.value)
 
 
-## Whether the counter-ritual burns (the Lantern stone is lit). Halcyon's parties light it (Task 7); until then only the tests do.
+## Whether the counter-ritual burns (the Lantern stone is lit): the party's inquisitor lights it (or a test does).
 func lit() -> bool:
-	return _forced_lit
+	return _forced_lit or (_party != null and _party.lit())
+
+
+## The party's inquisitor has lit the stone (CubeParty calls it).
+func stone_lit() -> void:
+	if _art != null:
+		_art.set_stone_lit(lit())
+	if rules != null:
+		rules.banner.emit(LIT_BANNER)
+	if layer != null:
+		layer.sync()
+
+
+## The stone went out (he left it, was frightened off or died).
+func stone_out() -> void:
+	if _art != null:
+		_art.set_stone_lit(lit())
+	if rules != null:
+		rules.banner.emit(OUT_BANNER)
+
+
+## The party is ended (§6.3): the night is back in Plan, the clock held.
+func _end_party() -> void:
+	_party = null
+	phase = Phase.PLAN
+	if _art != null:
+		_art.set_stone_lit(lit())
+	if rules != null:
+		rules.banner.emit(BROKEN_BANNER)
+	_refresh()
+
+
+## The nearest entrance's spawn by the walk grid's road from `from`, or Vector2.INF when no entrance has a road (ties: the west one).
+func nearest_entrance(from: Vector2) -> Vector2:
+	var spawns := maze.entrance_spawns()
+	var best := Vector2.INF
+	var best_len := INF
+	for k in spawns.size():
+		var len := _road(from, spawns[k])
+		if len >= 0.0 and len < best_len - 0.0001:
+			best_len = len
+			best = spawns[k]
+	return best
+
+
+## `at` as a point that can be stood on (the nearest walkable cell), else `at`.
+func snap(at: Vector2) -> Vector2:
+	if _grid == null:
+		return at
+	var w := _grid.nearest_walkable(at)
+	return w if w != Vector2.INF else at
+
+
+## The length of the walk grid's road from `a` to `b`, or -1 when there is none.
+func _road(a: Vector2, b: Vector2) -> float:
+	if _grid == null:
+		return -1.0
+	var path := _grid.path(a, b)
+	if path.is_empty():
+		return -1.0
+	var len := 0.0
+	for i in path.size() - 1:
+		len += path[i].distance_to(path[i + 1])
+	return len
+
+
+## The flee rule (Crowd.flee_rule; R6): a frightened person runs FLEE_RUN along the walk grid's road to the nearest entrance (the farther one when
+## that one would bring him closer to the tree by road; where neither is safe, he stays), and a man at an entrance is out there. The same rule
+## serves Voice of God's flee, a panic and a panicked dash.
+func _flee_rule(p: Person, _want: Vector2) -> Vector2:
+	if _grid == null or maze == null or p == null:
+		return _want
+	var from := p.ground_pos
+	var base := _road(from, maze.tree_at())
+	var spawns := maze.entrance_spawns()
+	var order: Array[Dictionary] = []
+	for k in spawns.size():
+		var len := _road(from, spawns[k])
+		if len >= 0.0:
+			order.append({"k": k, "len": len})
+	order.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return float(a.len) < float(b.len) - 0.0001 or (absf(float(a.len) - float(b.len)) <= 0.0001 and int(a.k) < int(b.k)))
+	for o in order:
+		var path := _grid.path(from, spawns[int(o.k)])
+		var q := _along(path, CubeParty.FLEE_RUN)
+		if base >= 0.0:
+			var after := _road(q, maze.tree_at())
+			if after >= 0.0 and after < base - 0.01:
+				continue  # that way leads toward the tree
+		return q
+	return from
+
+
+## The point `run` along `path` from its start (its end when it is shorter).
+static func _along(path: PackedVector2Array, run: float) -> Vector2:
+	var left := run
+	for i in path.size() - 1:
+		var seg := path[i].distance_to(path[i + 1])
+		if seg >= left:
+			return path[i].lerp(path[i + 1], left / maxf(seg, 0.0001))
+		left -= seg
+	return path[path.size() - 1]
 
 
 ## Tests only: stands in for a burning stone.
@@ -247,7 +377,17 @@ func set_open_gate(i: int) -> String:
 
 ## The people of this night that are the rite's own: the believers (no Lantern-Bearer errand takes them).
 func busy(p: Person) -> bool:
-	return believers != null and believers.owns(p)
+	return (believers != null and believers.owns(p)) or (_party != null and _party.is_member(p))
+
+
+## The strip's row while the inquisitor lights the stone: the seconds until it burns.
+func strip_rows() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if _party != null:
+		var left := _party.lighting_left()
+		if left > 0.0:
+			out.append({"in": left, "label": LIGHTING_ROW})
+	return out
 
 
 func report() -> Dictionary:
@@ -279,7 +419,20 @@ func tags() -> Array[MapTag]:
 	if maze == null:
 		return out
 	out.append(MapTag.place(maze.tree_at(), LegendPanel.TARGET, TAG_TREE, 0.0, true))
-	out.append(MapTag.place(maze.stone_at(), LegendPanel.DANGER, TAG_STONE, 0.0, false))
+	out.append(MapTag.place(maze.stone_at(), LegendPanel.DANGER, TAG_BURNING if lit() else TAG_STONE, 0.0, false))
+	if _party != null:
+		var inq := _party.inquisitor
+		if _party.inquisitor_here():
+			var t := MapTag.person(inq, LegendPanel.DANGER, TAG_INQUISITOR, true)
+			var left := _party.lighting_left()
+			if left > 0.0:
+				t.ring = clampf(1.0 - left / chamber.light_seconds, 0.0, 1.0)
+			elif _party.lit():
+				t.ring = 1.0
+			out.append(t)
+		for p in _party.members():
+			if p != inq:
+				out.append(MapTag.pip(p, LegendPanel.DANGER))
 	var spawns := maze.entrance_spawns()
 	var next := next_entrance()
 	for k in spawns.size():

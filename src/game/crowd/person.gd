@@ -244,9 +244,11 @@ const SOL_ESCORT := Color("e4e0d6")
 const SOL_SHOVEL := Color("8a8e96")
 ## A Lantern Knight's gold tabard (v0.10 M3).
 const SOL_KNIGHT := Color("e0b84a")
+## A director's tabard colour for a soldier who is of no corps (look only; alpha 0 = the town's own). The Cube's party wears a Knight's gold.
 
 var mind := Mind.CALM
 var soldier := false
+var tabard_tint := Color(0, 0, 0, 0)
 ## A soldier's role (v0.07; Crowd._assign_corps()) and the post it was given at spawn, which it goes back to.
 var corps := Corps.NONE
 var post := Vector2.INF
@@ -2970,6 +2972,8 @@ func _flee_local() -> void:
 		var dir := away.normalized() if away.length() > 0.01 else Vector2.RIGHT.rotated(rng.randf() * TAU)
 		dir = dir.rotated(rng.randf_range(-DASH_VEER, DASH_VEER) * 0.5)
 		to = _threat + dir * (_threat_r + LOCAL_FLEE + rng.randf_range(0.0, LOCAL_FLEE_JITTER))
+	if crowd != null:
+		to = crowd.flee_point(self, to)  # a maze's walls make "away" a path (Crowd.flee_rule); unset: `to` as it was
 	if grid != null:
 		var free := grid.nearest_walkable(to, 8)
 		to = free if free != Vector2.INF else ground_pos
@@ -4048,6 +4052,8 @@ func _draw_soldier(lift: int, top_only: int) -> void:
 	_px(-4, -11 + lift, 8, 1, SOL_MAIL_HI)
 	var tabard := SOL_MARSHAL if corps == Corps.MARSHAL else (SOL_ESCORT if corps == Corps.ESCORT
 		else (SOL_KNIGHT if corps == Corps.KNIGHT else SOL_TABARD))
+	if tabard_tint.a > 0.0:
+		tabard = tabard_tint  # a director's look for a soldier of no corps (the Cube's party)
 	if sick:
 		tabard = tabard.lerp(tint, SICK_CLOTH)
 	_px(-2, -9 + lift, 4, 4, tabard)

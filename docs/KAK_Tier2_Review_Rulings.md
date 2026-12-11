@@ -156,6 +156,23 @@ no loss unwarned -- cost if wrong: a why-not banner shown for a cast that only s
   on layout 0 lost to it -- cost if wrong: none (the spec's §2.8 lists No Leaving + Breath; both are Decree's own powers).
 - V4.10: a suspect off airless ground never walks onto it (a walk that would cross it stops short until the air is back) -- why: a walled
   group's members shuffled into the Eye's Breath circle and choked -- cost if wrong: none.
+- V4.11: the ward on holds is applied on the director's look (TICK 0.25 s): a warded runner put to sleep, whispered, confused or lured by a kind he
+  is warded against is shaken off at the next look, not in the same frame (a death is spared at once, in Person.die()) -- why: a hold is no
+  harm by itself, and the look is where the runner's escort shakes holds off already (R4a) -- cost if wrong: a warded runner may be held up to
+  one look, about 0.4 u of a whisper's lead.
+- V4.12: one lift never stops both Eyes (final review I1): when a lift sets an Eye not unmasked by the ledger down past the walls, every other
+  Eye still in the night is warded against VANISHING before the rest of that look's lifts are read, so a second Eye in the same lift is set back
+  where he stood and runs at the next look (`_same_breath`'s rule for lifts) -- why: spec §2.9; one Skylift over two adjacent groups on the
+  walk-out took both Eyes (a 1-in-6 Passage luck win) -- cost if wrong: none (only a lift taking two Eyes at once is affected).
+- V4.13: every death of a suspect asks the Mask (final review I3; user's one-power rule): Person.deathless_all, set by the Mask on its
+  suspects, makes Person.die() ask the hook for &"pit", &"gone" and &"rite" too (no other director sets it: Corpse Guise and every other
+  mission are as before), so the ward, the escort's shield and `_same_breath` apply to Solaris, Earthshatter, The Gate Below, Door to the
+  Deep, Heaven's Door, The Far Gate and The Last Mile. A power with no sign kind of its own (SignKinds covers Tiers 1-2) wards by itself --
+  the ward token `unseen:<key>`; a death no cast claims whose death kind no sign kind kills with wards by every such power that kills so --
+  and the runner's tag says THE SAME POWER for it (no power name) -- why: spec §2.9 "a single kind can stop at most one Eye" must hold
+  wherever the Mask is played (Endless Night deals Tier 1-2 missions to gods with Tier 3+ powers) -- cost if wrong: a Tier 3+ god needs
+  two powers for the two Eyes, as every Tier 1-2 god does; a warded runner under a lasting pull (Door to the Deep's maw, Solaris's beam)
+  lies spared until it ends.
 
 ## V7 -- the Usurper (Task C, spec §3, R-T1)
 
@@ -165,9 +182,11 @@ no loss unwarned -- cost if wrong: a why-not banner shown for a cast that only s
 - V7.2: Vey's sworn men stand at gap angles 30 and 270 degrees round his stand (DOOR_SWORN 30 and 150 at the Watch House door, whose 270 is the
   house); the SWORN_SIDES entries differ mostly in Brask's south point -- why: the 150-degree gap is a wall at both ends of his beat -- cost if
   wrong: less variety between nights.
-- V7.3: a rival's death or vanishing is seen by the sworn men who saw him at the last look he stood in command; a disgrace or illness by those
-  who see him now -- why: a sign that kills him frightens them in the same breath, so what they saw is read from before it -- cost if wrong: a
-  sworn man the very blow frightened still counts as seeing it (one look, 0.25 s).
+- V7.3: a rival's death or vanishing is seen by the sworn men who saw him at the last look he stood out of doors within the walls -- in command or
+  in the god's hand (whispered, lured, confused), read every look; while he is inside, nobody sees him; a disgrace or illness by those
+  who see him now -- why: a sign that kills him frightens them in the same breath, so what they saw is read from before it; and (final review I2)
+  a rival held by the god kept the list from before the hold, so "get him alone" by a whisper or a lure still got him replaced while the
+  why-not (live sight) said nothing -- cost if wrong: a sworn man the very blow frightened still counts as seeing it (one look, 0.25 s).
 - V7.4: sworn men are tagged SWORN MAN (red, not pointed at); a replacement is tagged IN VEY'S PLACE / IN BRASK'S PLACE -- why: they are the rival's
   party, and the player must see who now commands -- cost if wrong: two more tags per rival.
 - V7.5: Oren's council walk from the north wall goes to COUNCIL_HOLD (6.0 from Vey's beat) and crosses down to COUNCIL_WAIT only while no

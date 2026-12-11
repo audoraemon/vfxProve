@@ -40,6 +40,7 @@ static func run(t) -> void:
 	_replacement_duties(t)
 	_replacement_judged(t)
 	_unseen_falls(t)
+	_held_rival_unseen(t)
 	_sworn_disgrace(t)
 	_why_sworn(t)
 	_council_setup(t)
@@ -964,6 +965,58 @@ static func _unseen_falls(t) -> void:
 		(s.crowd as Crowd)._field.kill(d.vey, &"doom")
 		Tier2Kit.walk(s, 3.0)
 		t.check(d.ledger.out(&"vey") and not d.replaced(&"vey"), "Vey killed with his sworn men %s: out of command, no replacement" % way)
+		ClarityKit.done(s)
+
+
+## A walkable point inside the walls far out of sight of every man in `men` (at least `far` from each).
+static func _far_from(s: Dictionary, men: Array, far := 14.0) -> Vector2:
+	var crowd: Crowd = s.crowd
+	var best := Vector2.INF
+	var best_d := -1.0
+	for x in range(-16, 17, 2):
+		for y in range(-16, 17, 2):
+			var g := Vector2(float(x), float(y))
+			if not crowd._grid.walkable(g) or Walls.outside(g):
+				continue
+			var m := INF
+			for v: Variant in men:
+				if _alive(v):
+					m = minf(m, (v as Person).ground_pos.distance_to(g))
+			if m > best_d:
+				best_d = m
+				best = g
+	return best if best_d >= far else Vector2.INF
+
+
+## Final review I2: what the sworn men saw is looked at while the rival is in the god's hand too. Vey whispered away from his sworn men and led
+## out of a gate, or confused past their sight and killed while confused, is out: no replacement -- and the why-not said so before. (A lure
+## does not take Vey on his beat: Person.lure() refuses a man on duty who does not answer lures, so a confusion stands for the second hold.)
+static func _held_rival_unseen(t) -> void:
+	for way: String in ["whispered and led out", "confused and killed"]:
+		var s := _world(0, true)
+		var d := _d(s)
+		Tier2Kit.walk(s, 1.0)
+		var vey := d.vey
+		var saw := d._sworn_seeing(&"vey", vey.ground_pos).size()
+		var far := _far_from(s, d.sworn[&"vey"])
+		var held := false
+		if way.begins_with("whispered"):
+			held = vey.whisper(far, 30.0)
+		else:
+			vey.confuse(30.0)
+			held = vey.mind == Person.Mind.CONFUSED
+		Kit.arrive(vey, far)  # walked there in the god's hand
+		Tier2Kit.walk(s, 1.0)
+		var quiet := d.why_not("doom", vey.ground_pos) != UsurperDirector.SWORN_WHY
+		var still := vey.held_by_god()
+		if way.begins_with("whispered"):
+			Kit.arrive(vey, ClarityKit.outside_point(far))
+		else:
+			(s.crowd as Crowd)._field.kill(vey, &"doom", vey.ground_pos)
+		Tier2Kit.walk(s, 3.0)
+		t.check(saw > 0 and held and still and far != Vector2.INF and quiet and d.ledger.out(&"vey") and not d.replaced(&"vey"),
+			"Vey %s far from his sworn men: out, no replacement, and the why-not did not warn of them (saw %d, held %s/%s, quiet %s, out %s, replaced %s)"
+			% [way, saw, held, still, quiet, d.ledger.out(&"vey"), d.replaced(&"vey")])
 		ClarityKit.done(s)
 
 

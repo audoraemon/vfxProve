@@ -550,7 +550,8 @@ func _sworn_seeing(r: StringName, at: Vector2) -> Array[Person]:
 	return out
 
 
-## Each rival standing in command (alive, out of doors, not in the god's hand, within the walls): the sworn men who see him now.
+## Each rival alive, out of doors and within the walls -- in command or in the god's hand (whispered, lured, confused: final review I2) -- the
+## sworn men who see him now; a rival inside is seen by nobody.
 func _note_sworn() -> void:
 	for r: StringName in UsurperLedger.RIVALS:
 		if ledger.out(r) or _pending.has(r) or _replaced.has(r):
@@ -559,7 +560,10 @@ func _note_sworn() -> void:
 		if not _alive(v):
 			continue
 		var p := v as Person
-		if p.inside or p.held_by_god() or Walls.outside(p.ground_pos) or is_leaving(p):
+		if p.inside:
+			_sworn_saw[r] = [] as Array[Person]
+			continue
+		if Walls.outside(p.ground_pos) or is_leaving(p):
 			continue
 		_sworn_saw[r] = _sworn_seeing(r, p.ground_pos)
 

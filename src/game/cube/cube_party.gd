@@ -363,7 +363,10 @@ func _inquisitor() -> void:
 			_leave(p)
 			return
 		if p.mind == Person.Mind.FLEE and not p.has_goal():
-			p.set_goal(out)  # the town's flight has no door here: the road out is the nearest entrance
+			# The town's flight has no door here: the flee rule (the one authority, R6) says where the road out goes; "stay" holds him.
+			var to := d.crowd.flee_point(p, p.ground_pos)
+			if to.distance_to(p.ground_pos) > 0.05:
+				p.set_goal(to)
 		return
 	if p.mind == Person.Mind.DUTY:
 		if not p.has_goal() and p.ground_pos.distance_to(d.maze.stone_at()) > BESIDE * 0.6:

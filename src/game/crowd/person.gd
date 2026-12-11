@@ -244,10 +244,10 @@ const SOL_ESCORT := Color("e4e0d6")
 const SOL_SHOVEL := Color("8a8e96")
 ## A Lantern Knight's gold tabard (v0.10 M3).
 const SOL_KNIGHT := Color("e0b84a")
-## A director's tabard colour for a soldier who is of no corps (look only; alpha 0 = the town's own). The Cube's party wears a Knight's gold.
 
 var mind := Mind.CALM
 var soldier := false
+## A director's tabard colour for a soldier who is of no corps (look only; alpha 0 = the town's own). The Cube's party wears a Knight's gold.
 var tabard_tint := Color(0, 0, 0, 0)
 ## A soldier's role (v0.07; Crowd._assign_corps()) and the post it was given at spawn, which it goes back to.
 var corps := Corps.NONE

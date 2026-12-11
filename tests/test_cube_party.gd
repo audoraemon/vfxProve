@@ -11,6 +11,8 @@ const DT := 0.1
 static func run(t) -> void:
 	_march(t)
 	_fled(t)
+	_bent(t)
+	_soldiers_steady(t)
 	_calm_resumes(t)
 	_repeat(t)
 	_none_loses(t)
@@ -160,6 +162,60 @@ static func crowd_flee_ok(d: CubeDirector, p: Person) -> bool:
 	var q := d.crowd.flee_point(p, p.ground_pos + Vector2(1, 0))
 	var exit := d.nearest_entrance(p.ground_pos)
 	return q != p.ground_pos and d._road(q, exit) < d._road(p.ground_pos, exit) and d._grid.walkable(q)
+
+
+## The flee rule is the one authority: with the west way out sealed, the nearest road out runs by the court (toward the tree), and a frightened
+## inquisitor in the FLEE mind never gets closer to the tree by road; he holds or leaves by a road that does not.
+static func _bent(t) -> void:
+	var s := CD._world()
+	var d: CubeDirector = s.d
+	var grid: WalkGrid = s.grid
+	d.begin()
+	var party := d.party()
+	_run(s, 3.0)
+	var inq := party.inquisitor
+	_until(s, 80.0, func() -> bool: return d._road(inq.ground_pos, d.maze.entrance_spawns()[0]) > 25.0)
+	inq.fearless_left = 0.0
+	var base := d._road(inq.ground_pos, d.maze.tree_at())
+	var nearest := d.nearest_entrance(inq.ground_pos)
+	var q: Vector2 = d.crowd.flee_point(inq, inq.ground_pos + Vector2(1, 0))
+	t.check(q == inq.ground_pos or d._road(q, d.maze.tree_at()) >= base - 0.01, "the rule never answers a point closer to the tree by road")
+	# Seal the first corridor behind him, so the west entrance has no road and the east one runs by the court.
+	_seal(grid, Rect2(d.maze.entrance_spawns()[0] + Vector2(7.0, -2.0), Vector2(4.0, 4.0)), true)
+	var east := d.nearest_entrance(inq.ground_pos)
+	t.check(east == d.maze.entrance_spawns()[1] or east == Vector2.INF, "west is shut: the nearest road out is east (%s)" % [east])
+	var lowest := [base]
+	inq.flee()
+	_run(s, 40.0, func() -> void:
+		if is_instance_valid(inq) and inq.is_alive():
+			lowest[0] = minf(lowest[0], d._road(inq.ground_pos, d.maze.tree_at())))
+	t.check(lowest[0] >= base - 0.8, "FLEE with a bent road: never closer to the tree by road (%.1f -> %.1f)" % [base, lowest[0]])
+	CD._done(s)
+	if nearest == Vector2.INF:
+		t.check(false, "he had a road out before the seal")
+
+
+## Soldiers do not panic: a cast's fright and a fear beside them leave them marching, then fighting.
+static func _soldiers_steady(t) -> void:
+	var s := CD._world()
+	var d: CubeDirector = s.d
+	d.begin()
+	var party := d.party()
+	_run(s, 5.0)
+	for p in party.soldiers:
+		p.panic(p.ground_pos + Vector2(0.8, 0.0), 6.0, &"smite", true)
+	_run(s, 2.0)
+	t.check(party.soldiers.all(func(p: Person) -> bool: return p.mind == Person.Mind.POST or p.mind == Person.Mind.FIGHT) and party.soldiers.size() == 4 - 1,
+		"a cast's fright leaves the soldiers marching: %s" % [party.soldiers.map(func(p: Person) -> int: return p.mind)])
+	var before := party.soldiers.map(func(p: Person) -> Vector2: return p.ground_pos)
+	_run(s, 4.0)
+	var moved := 0.0
+	for i in before.size():
+		moved = maxf(moved, before[i].distance_to(party.soldiers[i].ground_pos))
+	t.check(moved > 2.0, "and they go on (%.1f)" % moved)
+	var inq := party.inquisitor
+	t.check(party.soldiers.all(func(p: Person) -> bool: return p.mind != Person.Mind.PANIC and p.mind != Person.Mind.FLEE) and inq.is_alive(), "no soldier in PANIC or FLEE")
+	CD._done(s)
 
 
 ## Fright that wears off before an entrance: he marches again.

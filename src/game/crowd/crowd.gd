@@ -456,7 +456,8 @@ func setup(field: EnemyField, env: EnvironmentField, town: Town, grid: WalkGrid,
 	fires = FireManager.new().setup(self, env, seed_value + 17)
 	piles = PileManager.new().setup(self, env, grid)
 	guard_jobs = GuardJobs.new().setup(self)
-	# A pocket (the Cube) has no town duty: the board stays empty and the duty fields stay null.
+	# A pocket (the Cube) has no town duty: the board stays empty and the duty fields stay null. guard_jobs itself is always built (never
+	# null); guard, corpses, cordon, sweep, gate_check and shelter_escort are null in a pocket, so a reader of those checks for null.
 	if not City.current().pocket():
 		guard = CitadelGuard.new().setup(guard_jobs, self) as CitadelGuard
 		guard_jobs.add_duty(guard)

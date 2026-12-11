@@ -29,13 +29,13 @@ static func run(t) -> void:
 	t.check(town.pocket_art is CubeArt and town.pocket_art.get_parent() == env.world_parent, "the town stands the Cube's art in the world")
 	t.check(town.citadel == null, "no Citadel")
 	var art := CubeArt.new().setup(maze)
-	t.check(art.wall_chunks().size() <= 64 and art.wall_chunks().size() < maze.walls().size(), "walls drawn in <= 64 chunks, never one node per wall (§11): %d" % art.wall_chunks().size())
+	t.check(art.wall_chunks().size() <= 256 and art.wall_chunks().size() < maze.walls().size(), "walls drawn in <= 256 chunks, never one node per wall (§11): %d" % art.wall_chunks().size())
 	art.set_stage(50.0)
 	art.set_stone_lit(true)
 	art.set_gate(1, true)
 	art.set_believer_gate(0)
 	art.set_believer_gate(-1)
-	_sorting(t, art)
+	_sorting(t, art, maze)
 	var gate: Node2D = art.get_node("gate1")
 	t.check(art.get_node("seats0").z_index == CubeArt.FLAT_Z and art.get_node("gate0").z_index == CubeArt.FLAT_Z, "flat parts lie under the y-sorted layer")
 	t.check(art.get_node("tree0").z_index == 0 and art.get_node("believer0").z_index == 0, "tall parts stay y-sorted")
@@ -44,45 +44,60 @@ static func run(t) -> void:
 	art.set_gate(1, true)
 	t.check(gate.z_index == 0, "a raised gate block is y-sorted")
 	var bare := CubeArt.new()
+	bare.maze = maze
 	bare.set_stage(10.0)
 	bare.set_stone_lit(true)
 	bare.set_gate(0, true)
-	t.check(true, "setters on an art with no parts are no-ops (no crash)")
+	bare.set_believer_gate(0)
 	bare.free()
+	t.check(art.y_sort_enabled, "the art sorts its chunks and parts with the world's people")
 	art.free()
 	_done(s)
 	City.use(&"aldermere")
 	t.check(City.current() is AldermereCity, "the Cube leaves Aldermere active")
 
 
-## Sorting (Y-sort screen y = depth * 16): every wall piece lies in its chunk's band by its front depth; a person 1.0 in front of
-## its near face has more depth than the chunk's sort origin, one 1.0 behind its far face less.
-static func _sorting(t, art: CubeArt) -> void:
+## Sorting (Y-sort screen y = depth * 16, depth = x + y): for every piece of every wall, in its chunk, the two worst-case people 0.25 off its
+## faces (the closest a walker comes): the one off the near face at the piece's far-from-front end must sort in front of the chunk's
+## origin, the one off the far face at its front end behind it. A square piece is open on all four sides and is checked both ways.
+static func _sorting(t, art: CubeArt, maze: CubeMaze) -> void:
 	var origin_bad := 0
-	var band_bad := 0
+	var key_bad := 0
+	var lost := 0
 	var front_bad := 0
 	var behind_bad := 0
 	var pieces := 0
-	for c: Node2D in art.wall_chunks():
-		var chunk := c as CubeArt.Chunk
-		if not is_equal_approx(chunk.position.y, chunk.front * 16.0):
-			origin_bad += 1
-		for r: Rect2 in chunk.rects:
+	var walls := maze.walls()
+	for r in walls:
+		for p: Rect2 in CubeArt.pieces(r, maze.chamber.wall):
 			pieces += 1
-			var front := r.end.x + r.end.y
-			if floori(front / CubeArt.BAND_DEPTH) != chunk.band:
-				band_bad += 1
-			# 1.0 in front of the near corner (along either near face's normal), 1.0 behind the far corner.
-			for p: Vector2 in [r.end + Vector2(1.0, 0.0), r.end + Vector2(0.0, 1.0)]:
-				if (p.x + p.y) * 16.0 <= chunk.position.y:
-					front_bad += 1
-			for p: Vector2 in [r.position - Vector2(1.0, 0.0), r.position - Vector2(0.0, 1.0)]:
-				if (p.x + p.y) * 16.0 >= chunk.position.y:
-					behind_bad += 1
-	t.check(pieces > 0 and origin_bad == 0, "each chunk sorts at its own origin")
-	t.check(band_bad == 0, "every wall piece's front depth lies in its chunk's band")
-	t.check(front_bad == 0, "a person 1.0 in front of a wall piece sorts in front of its chunk")
-	t.check(behind_bad == 0, "a person 1.0 behind a wall piece sorts behind its chunk")
+			var chunk: CubeArt.Chunk = null
+			for c: Node2D in art.wall_chunks():
+				if (c as CubeArt.Chunk).rects.has(p):
+					chunk = c
+			if chunk == null:
+				lost += 1
+				continue
+			var f := p.end.x + p.end.y
+			if not is_equal_approx(chunk.position.y, chunk.front * 16.0) or not is_equal_approx(chunk.front, f - maze.chamber.wall):
+				origin_bad += 1
+			if chunk.band != roundi(f * 2.0):
+				key_bad += 1
+			var origin := chunk.position.y
+			var x_run := r.size.x >= r.size.y
+			var y_run := r.size.y >= r.size.x
+			if x_run:
+				# south of the near face at the west end; north of the far face at the east end
+				front_bad += 1 if (p.position.x + p.end.y + 0.25) * 16.0 <= origin else 0
+				behind_bad += 1 if (p.end.x + p.position.y - 0.25) * 16.0 >= origin else 0
+			if y_run:
+				# east of the near face at the north end; west of the far face at the south end
+				front_bad += 1 if (p.end.x + 0.25 + p.position.y) * 16.0 <= origin else 0
+				behind_bad += 1 if (p.position.x - 0.25 + p.end.y) * 16.0 >= origin else 0
+	t.check(pieces > 0 and lost == 0, "every wall piece sits in a chunk (%d pieces)" % pieces)
+	t.check(origin_bad == 0 and key_bad == 0, "each chunk sorts at its own origin, depth F - wall, one chunk per F")
+	t.check(front_bad == 0, "a person 0.25 off a piece's near face sorts in front of its chunk (%d wrong)" % front_bad)
+	t.check(behind_bad == 0, "a person 0.25 off a piece's far face sorts behind its chunk (%d wrong)" % behind_bad)
 
 
 static func _world() -> Dictionary:

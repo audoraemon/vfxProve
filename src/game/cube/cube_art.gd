@@ -7,10 +7,7 @@ extends Node2D
 
 const WALL_H := 22.0
 const CARVED := 4.0
-## A wall chunk holds the wall pieces whose front depth (x + y) lies in one band this deep; it sorts SORT_IN above the band's lower edge.
 const FLAT_Z := -8
-const BAND_DEPTH := 2.0
-const SORT_IN := 0.95
 
 const MARBLE := Color(0.74, 0.78, 0.88)
 const MARBLE_LIGHT := Color(0.84, 0.87, 0.95)
@@ -44,7 +41,7 @@ class Part extends Node2D:
 		art._draw_part(self)
 
 
-## One batch of wall pieces whose front depth (x + y) lies in one band, drawn far to near, y-sorted at `front` (see _build_chunks()).
+## One batch of wall pieces with the same front depth, y-sorted at depth `front` (see _build_chunks()). `band` is that front * 2.
 class Chunk extends Node2D:
 	var rects: Array[Rect2] = []
 	var front := 0.0
@@ -59,6 +56,9 @@ class Chunk extends Node2D:
 func setup(m: CubeMaze) -> CubeArt:
 	maze = m
 	name = "CubeArt"
+	# The chunks and parts sort with the people in the world layer (Battlefield's y-sorted WorldLayer): this node sorts its children into
+	# the parent's order. z_index -8 parts and the floor (-9) leave the sort.
+	y_sort_enabled = true
 	var floor_node := Floor.new()
 	floor_node.name = "CubeFloor"
 	floor_node.art = self
@@ -134,42 +134,48 @@ func set_believer_gate(i: int) -> void:
 
 # --- building ------------------------------------------------------------------------------------------------------------------
 
-## Walls cut into pieces of at most BAND_DEPTH along their long side, each piece in the band of its front depth (x + y of its near
-## corner), one chunk per band. A chunk sorts at its band's lower edge + SORT_IN: a person up to 1.0 in front of any piece's near face
-## has more depth than that, one up to 1.0 behind its far face has less (a piece's depth span is at most 3.0, its front is in the band).
+## Every wall is cut into pieces at most `wall` (1.0) long on both axes, from its start, so each piece's front F = end.x + end.y falls on
+## a 0.5 step (walls lie on half-cell lines). One chunk per distinct F, sorted at depth F - wall. For a piece of length L along its axis
+## and thickness t = wall the origin must lie in (F - t - 0.25, F - L + 0.25) for a person 0.25 off its faces (the closest a walker
+## gets: blockers grow 0.25) to sort right; with L <= t = 1.0 that holds and F - 1.0 is the middle of it. The guarantee is: a person
+## >= 0.25 off any face of a wall sorts correctly.
 func _build_chunks() -> void:
-	var bands := {}
+	var cut := maze.chamber.wall
+	var groups := {}
 	for r in maze.walls():
-		for piece in _pieces(r):
-			var k := floori((piece.end.x + piece.end.y) / BAND_DEPTH)
-			if not bands.has(k):
-				bands[k] = []
-			bands[k].append(piece)
-	var keys: Array = bands.keys()
+		for piece in pieces(r, cut):
+			var k := roundi((piece.end.x + piece.end.y) * 2.0)
+			if not groups.has(k):
+				groups[k] = []
+			groups[k].append(piece)
+	var keys: Array = groups.keys()
 	keys.sort()
 	for k: int in keys:
 		var c := Chunk.new()
 		c.name = "Walls%d" % k
 		c.band = k
-		c.front = float(k) * BAND_DEPTH + SORT_IN
-		for r: Rect2 in bands[k]:
+		c.front = float(k) * 0.5 - cut
+		for r: Rect2 in groups[k]:
 			c.rects.append(r)
-		c.rects.sort_custom(func(a: Rect2, b: Rect2) -> bool: return a.end.x + a.end.y < b.end.x + b.end.y)
+		c.rects.sort_custom(func(a: Rect2, b: Rect2) -> bool: return a.end.x < b.end.x if a.end.x != b.end.x else a.end.y < b.end.y)
 		c.position = Vector2(0.0, c.front * 16.0)
 		add_child(c)
 		_chunks.append(c)
 
 
-## `r` cut across its long side into equal slices of at most BAND_DEPTH.
-static func _pieces(r: Rect2) -> Array[Rect2]:
+## `r` cut from its start into slices of `max_len` along each axis, the last one the remainder (walls lie on half-cell lines, so every
+## piece edge does too).
+static func pieces(r: Rect2, max_len: float) -> Array[Rect2]:
 	var out: Array[Rect2] = []
-	var along_x := r.size.x >= r.size.y
-	var n := maxi(ceili((r.size.x if along_x else r.size.y) / BAND_DEPTH - 0.0001), 1)
-	for k in n:
-		if along_x:
-			out.append(Rect2(r.position.x + r.size.x * float(k) / n, r.position.y, r.size.x / n, r.size.y))
-		else:
-			out.append(Rect2(r.position.x, r.position.y + r.size.y * float(k) / n, r.size.x, r.size.y / n))
+	var y := r.position.y
+	while y < r.end.y - 0.0001:
+		var h := minf(max_len, r.end.y - y)
+		var x := r.position.x
+		while x < r.end.x - 0.0001:
+			var w := minf(max_len, r.end.x - x)
+			out.append(Rect2(x, y, w, h))
+			x += w
+		y += h
 	return out
 
 

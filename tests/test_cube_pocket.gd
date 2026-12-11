@@ -38,6 +38,7 @@ static func _pocket_world(t) -> void:
 	t.check(town.citadel == null, "no Citadel in a pocket")
 	t.check(crowd.citizens.is_empty() and crowd.soldiers.is_empty(), "no townsfolk")
 	t.check(crowd.sweep == null and (crowd.guard_jobs == null or crowd.guard_jobs.duties.is_empty()), "no town duty exists")
+	t.check(crowd.guard_jobs != null and crowd.guard == null and crowd.gate_check == null, "a pocket keeps guard_jobs and has no guard or gate check")
 	t.check(crowd.animals == null and crowd.spawned_children == 0, "no animals, no children")
 	# A person of the director's dies; nothing in the town answers.
 	var p := crowd._add_person(false, Vector2(10, 10))

@@ -590,8 +590,8 @@ func _free_soldiers(at: Vector2, count: int, exclude: Array = [], take := true) 
 	var called := crowd.called_up()
 	for s in crowd.soldiers:
 		if _eligible(s) and s.corps == Person.Corps.NONE and not exclude.has(s):
-			if called and not (crowd.guard.answered(s) and s.mind in [Person.Mind.POST, Person.Mind.HOLD] \
-					and crowd.guard_jobs.kind_of(s) != GuardJobs.Kind.CITADEL):
+			if called and not (crowd.guard != null and crowd.guard.answered(s) and s.mind in [Person.Mind.POST, Person.Mind.HOLD] \
+					and crowd.guard_jobs != null and crowd.guard_jobs.kind_of(s) != GuardJobs.Kind.CITADEL):
 				continue
 			pool.append(s)
 	pool.sort_custom(func(a: Person, b: Person) -> bool:

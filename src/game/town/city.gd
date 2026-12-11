@@ -60,9 +60,7 @@ static func by_id(id: StringName) -> CityDef:
 		&"capital":
 			return CapitalCity.new()
 		&"cube_t1":
-			# CubeCity arrives with the Cube's map (Task 3); until then a pocket id falls back to Aldermere.
-			push_error("City.by_id: the pocket 'cube_t1' is not built yet; using Aldermere")
-			return AldermereCity.new()
+			return CubeCity.new(CubeChamber.T1)
 		_:
 			push_error("City.by_id: unknown city '%s'; using Aldermere" % id)
 			return AldermereCity.new()

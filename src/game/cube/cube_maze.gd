@@ -7,7 +7,6 @@ extends RefCounted
 ## Every wall edge sits on a half-cell (0.5) line, so WalkGrid blockers grown 0.25 per side leave corridors 3.0 wide.
 
 const SEARCH_TRIES := 200
-const WALL_H := 18.0
 const SEAT_RADIUS := 2.6
 const STONE_SOUTH := 3.4
 const MIN_GAIN := 1.5
@@ -32,7 +31,10 @@ var ok := false
 
 static func of(c: CubeChamber) -> CubeMaze:
 	if not _cache.has(c.id):
-		_cache[c.id] = CubeMaze.new()._build(c, c.maze_seed)
+		var built := CubeMaze.new()._build(c, c.maze_seed)
+		if not built.ok:
+			push_error("CubeMaze.of: the layout for '%s' (seed %d) fails its own checks" % [c.id, c.maze_seed])
+		_cache[c.id] = built
 	return _cache[c.id]
 
 

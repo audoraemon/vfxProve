@@ -528,7 +528,7 @@ func start(powers: PackedStringArray, seed_value: int) -> void:
 	_town = Town.new()
 	_town.name = "Town"
 	_town.look = pick_look(City.current(), look_override, OS.get_cmdline_user_args())
-	if remembrance != "":
+	if remembrance != "" and City.current().fixed_look() < 0:  # a pocket's fixed look wins
 		_town.look = Town.Look.NIGHT if memory_night else Town.Look.DAY
 	add_child(_town)
 	_town.build(_bf.ctx.env, _bf.ground_plane, _bf.camera)

@@ -2290,6 +2290,8 @@ func _stage_duty(show: String) -> void:
 	var crowd: Crowd = _mission._crowd
 	var field: EnemyField = _mission._bf.ctx.field
 	var jobs := crowd.guard_jobs
+	if jobs == null or crowd.guard == null or crowd.gate_check == null:
+		return  # a pocket has no town duty to stage
 	match show:
 		"duty-guard":
 			crowd.rally()

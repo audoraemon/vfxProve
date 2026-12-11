@@ -55,6 +55,8 @@ var plant_layer: PlantLayer
 var _built: Array[Structure] = []
 var _decor: Array[Decor] = []
 var _decor_layer: DecorLayer
+## The art a pocket city stands on its ground (CityDef.pocket_art()), or null: a town has none. teardown() frees it.
+var pocket_art: Node2D
 ## Plays each collapse (collapse_cue()). Set by whoever builds the town on a battlefield; null in tests.
 var sfx: Sfx
 ## Ground kept bare (dev only: the town debug scene's GPT showcase district, GptShowcase). Set before build(): no decor
@@ -152,7 +154,11 @@ func build(env: EnvironmentField, ground: Node2D = null, shake: CameraShake = nu
 		_decor_layer.name = "Decor"
 		_decor_layer.lights = env.lights
 		env.world_parent.add_child(_decor_layer)
-	# A pocket stands no decor, shrubs or border woods of its own (its art is CityDef.pocket_art()).
+	# A pocket stands no decor, shrubs or border woods of its own; its art (CityDef.pocket_art()) stands in the y-sorted world.
+	if city.pocket() and env.world_parent != null:
+		pocket_art = city.pocket_art()
+		if pocket_art != null:
+			env.world_parent.add_child(pocket_art)
 	for d in ([] if city.pocket() else TownDecor.spots()):
 		if not keep_clear.is_empty() and _kept_clear_rect(Rect2(d.at - d.size.abs(), d.size.abs() * 2.0)):
 			continue
@@ -428,6 +434,8 @@ func teardown() -> void:
 	_decor.clear()
 	_free(_decor_layer)
 	_decor_layer = null
+	_free(pocket_art)
+	pocket_art = null
 	_free(smoke)
 	smoke = null
 	_free_floor()

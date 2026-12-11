@@ -112,9 +112,22 @@ func court() -> Rect2:
 	return _court
 
 
-## True when the court is reachable from every entrance with exactly these slots raised (their walls standing).
+## True when the court is reachable from every entrance and from every Believer Gate with exactly these slots raised (their walls
+## standing): no raised set may leave a replacement believer without a road to his seat.
 func reaches_with(raised: Array) -> bool:
-	return not steps_with(raised).has(-1)
+	if steps_with(raised).has(-1):
+		return false
+	return not gate_steps_with(raised).has(-1)
+
+
+## Cells from each Believer Gate to the court with these slots raised; -1 where it cannot reach.
+func gate_steps_with(raised: Array) -> Array[int]:
+	var d := _bfs_court(_raised_edges(raised))
+	var out: Array[int] = []
+	for g in _believer:
+		var c := _cell_at(g)
+		out.append(int(d[c]) if d.has(c) else -1)
+	return out
 
 
 ## Cells from each entrance to the court over the open edges with these slots raised: [west, east]; -1 where it cannot reach.
@@ -128,9 +141,13 @@ func steps_with(raised: Array) -> Array[int]:
 
 ## Cells from the cell holding `at` to the court with every gate down.
 func steps_from(at: Vector2) -> int:
-	var c := Vector2i(clampi(floori((at.x - _origin.x) / _pitch), 0, _n - 1), clampi(floori((at.y - _origin.y) / _pitch), 0, _n - 1))
+	var c := _cell_at(at)
 	var d := _bfs_court({})
 	return int(d[c]) if d.has(c) else -1
+
+
+func _cell_at(at: Vector2) -> Vector2i:
+	return Vector2i(clampi(floori((at.x - _origin.x) / _pitch), 0, _n - 1), clampi(floori((at.y - _origin.y) / _pitch), 0, _n - 1))
 
 
 ## Every raised set of at most `stones` slots (as sorted index arrays) that still reaches.

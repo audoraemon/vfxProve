@@ -289,6 +289,8 @@ static func _agree(t, d: CubeDirector, grid: WalkGrid) -> void:
 			d._stamp(i, true)
 		var want := d.maze.reaches_with(set)
 		var got := grid.reaches(spawns[0], tree) and grid.reaches(spawns[1], tree)
+		for g in d.maze.believer_gates():
+			got = got and grid.reaches(g, tree)
 		checked += 1
 		if want != got:
 			wrong += 1

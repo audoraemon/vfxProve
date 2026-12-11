@@ -10,23 +10,29 @@ const SEATED_AT := 0.45
 const FOREVER := 1.0e9
 const TOPUP := 5.0
 const GAP_SLACK := 0.0001
+## How often a walker's road to his seat is looked at (seconds).
+const ROAD_LOOK := 0.5
 
 ## Believers still to come.
 var reserve := 0
 ## Which Believer Gate (index into maze.believer_gates()) the replacements use.
 var open_gate := 0
 
-var _d: CubeDirector
+## The director, held weakly: it owns this object, and two RefCounteds holding each other are never freed.
+var _dref: WeakRef
+var _d: CubeDirector:
+	get:
+		return _dref.get_ref() as CubeDirector if _dref != null else null
 ## The Person kneeling at each seat, or null.
 var _seat_of: Array = []
-## Walkers on their way: [Person, seat index].
+## Walkers on their way: [Person, seat index, seconds with no road to the seat, seconds since the road was last looked at].
 var _walking: Array = []
 var _timer := 0.0
 var _held := false
 
 
 func setup(d: CubeDirector) -> CubeBelievers:
-	_d = d
+	_dref = weakref(d)
 	reserve = d.chamber.reserve
 	var seats := d.maze.seats()
 	for i in seats.size():
@@ -97,6 +103,11 @@ func step(dt: float, held: bool) -> void:
 			continue
 		_keep(p, at, false)
 		_pace(p, held)
+		if not held and _cut_off(w, at, dt):
+			# No road to his seat for stuck_seconds: he leaves, his seat is free to claim again and he goes back to the reserve (no hidden loss).
+			reserve += 1
+			_d.crowd._field.kill(p, &"gone")
+			continue
 		still.append(w)
 	_walking = still
 	_held = held
@@ -112,6 +123,20 @@ func step(dt: float, held: bool) -> void:
 		_replace(seat)
 
 
+## Whether walker `w` has had no road to `at` for the chamber's stuck_seconds (the road is looked at every ROAD_LOOK seconds).
+func _cut_off(w: Array, at: Vector2, dt: float) -> bool:
+	w[3] = float(w[3]) + dt
+	if float(w[3]) < ROAD_LOOK:
+		return false
+	var looked := float(w[3])
+	w[3] = 0.0
+	if _d._grid == null or _d._grid.reaches((w[0] as Person).ground_pos, at):
+		w[2] = 0.0
+		return false
+	w[2] = float(w[2]) + looked
+	return float(w[2]) >= _d.chamber.stuck_seconds - GAP_SLACK
+
+
 ## The next empty seat nobody walks to, or -1.
 func _free_seat() -> int:
 	for i in _seat_of.size():
@@ -122,17 +147,22 @@ func _free_seat() -> int:
 
 func _replace(seat: int) -> void:
 	var gates := _d.maze.believer_gates()
-	var at := gates[open_gate]
 	var to := _d.maze.seats()[seat]
-	if _d._grid != null and not _d._grid.reaches(at, to):
-		for g in gates:
-			if _d._grid.reaches(g, to):
-				at = g
-				break
+	var order: Array[Vector2] = [gates[open_gate]]
+	for k in gates.size():
+		if k != open_gate:
+			order.append(gates[k])
+	var at := Vector2.INF
+	for g in order:
+		if _d._grid == null or _d._grid.reaches(g, to):
+			at = g
+			break
+	if at == Vector2.INF:
+		return  # no gate has a road to the seat: nobody is sent and the reserve is kept
 	reserve -= 1
 	var p := _make(at)
 	_grab(p, to, false)
-	_walking.append([p, seat])
+	_walking.append([p, seat, 0.0, 0.0])
 
 
 func _make(at: Vector2) -> Person:

@@ -13,6 +13,8 @@ static func run(t) -> void:
 	_hopeless(t)
 	_replacement(t)
 	_held(t)
+	_cut_off(t)
+	_freed(t)
 	_switch(t)
 	_fearless(t)
 	_hud(t)
@@ -169,6 +171,57 @@ static func _held(t) -> void:
 		_run(s, 40.0)
 		t.check(d.believers.chanting() == 8, "and goes on when the Fight does")
 	CD._done(s)
+
+
+## Seals the court (four strips just outside it) so no gate has a road to a seat.
+static func _seal(d: CubeDirector) -> void:
+	var c := d.maze.court().grow(0.6)
+	var w := 1.0
+	for r in [Rect2(c.position.x - w, c.position.y - w, c.size.x + 2.0 * w, w), Rect2(c.position.x - w, c.end.y, c.size.x + 2.0 * w, w),
+			Rect2(c.position.x - w, c.position.y, w, c.size.y), Rect2(c.end.x, c.position.y, w, c.size.y)]:
+		d._grid.stamp(r, true)
+
+
+## No road to the seat: nobody is sent and the reserve is kept; a walker whose road is cut leaves after stuck_seconds and is refunded (§6.1).
+static func _cut_off(t) -> void:
+	var s := CD._world()
+	var d: CubeDirector = s.d
+	d.quiet = true
+	d.begin()
+	var seats := d.maze.seats()
+	var reach: bool = d._grid.reaches(d.maze.believer_gates()[0], seats[0])
+	t.check(reach, "the gates have a road to the seats before the cut")
+	_seal(d)
+	t.check(not d._grid.reaches(d.maze.believer_gates()[0], seats[0]) and not d._grid.reaches(d.maze.believer_gates()[1], seats[0]), "the forced cut: no gate reaches a seat")
+	d.believers.seated()[0].die(&"smite")
+	_run(s, 12.0)
+	t.check(d.believers.walkers().is_empty() and d.believers.reserve == 12 and d.believers.chanting() == 7, "cut off: no spawn, the reserve is unchanged")
+	CD._done(s)
+	s = CD._world()
+	d = s.d
+	d.quiet = true
+	d.begin()
+	d.believers.seated()[0].die(&"smite")
+	_run(s, 4.3)
+	var w := d.believers.walkers()
+	t.check(w.size() == 1 and d.believers.reserve == 11, "a walker is on his way")
+	var walker: Person = w[0] if w.size() == 1 else null
+	_seal(d)
+	_run(s, 7.0)
+	t.check(d.believers.walkers().size() == 1 and d.believers.reserve == 11, "his road cut, he waits (not yet stuck_seconds)")
+	_run(s, 2.0)
+	t.check(d.believers.walkers().is_empty() and d.believers.reserve == 12 and walker != null and not walker.is_alive(), "after 8 s he leaves, his seat is free and the reserve refunded")
+	t.check(d.believers.chanting() == 7, "the ring is a believer short, nothing else changed")
+	CD._done(s)
+
+
+## Director and believers hold no cycle: dropped, the director frees.
+static func _freed(t) -> void:
+	var s := CD._world()
+	var ref: WeakRef = weakref(s.d)
+	CD._done(s)
+	s.clear()
+	t.check(ref.get_ref() == null, "the director frees once the world lets go (no RefCounted cycle)")
 
 
 ## The Believer Gate switch: free in Plan, 10 Might in the Fight, refused without enough Might and (R15) without a gauge.

@@ -209,6 +209,8 @@ func hud_lines() -> PackedStringArray:
 	out.append("%s %d%%" % [chamber.stage.to_upper(), int(growth.value)])
 	out.append("GATE STONES %d/%d" % [stones_free(), chamber.stones])
 	out.append("BELIEVERS IN RESERVE %d" % believers.reserve)
+	if phase == Phase.WON or phase == Phase.LOST:
+		return out
 	var why := not_growing()
 	if why != "":
 		out.append(NOT_GROWING + why)

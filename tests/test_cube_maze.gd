@@ -20,6 +20,11 @@ static func run(t) -> void:
 	t.check(m.reaches_with([]), "all gates down reaches")
 	t.check(range(4).all(func(i): return m.reaches_with([i])), "every single gate is legal alone")
 	t.check(m.legal_sets(3).size() < _all_subsets(4, 3), "at least one 3-stone set is refused (the rule matters)")
+	var cut := 0
+	for set: Array in m.legal_sets(3):
+		if m.gate_steps_with(set).has(-1) or m.steps_with(set).has(-1):
+			cut += 1
+	t.check(cut == 0 and m.gate_steps_with([]).size() == 2, "every legal set of up to 3 leaves the court reachable from both entrances and both Believer Gates (%d cut off)" % cut)
 	t.check(_best_gain(m) >= 1.5, "the best legal 3-stone set lengthens each entrance's route to >= 1.5x the open one (got %f)" % _best_gain(m))
 	t.check(m.believer_gates().all(func(g): return m.steps_from(g) < _min_entrance(m)), "Believer Gates closer than any entrance (§4)")
 	t.check(m.seats().all(func(s): return m.court().has_point(s)) and m.court().has_point(m.stone_at()), "seats and stone in the clearing")

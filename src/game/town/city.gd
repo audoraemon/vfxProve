@@ -5,6 +5,9 @@ extends RefCounted
 static var active: CityDef = null
 ## The ids of the cities that exist (by_id()).
 const IDS := [&"aldermere", &"capital"]
+## The pockets: closed grounds of the Cube's chambers, no towns. Never in IDS or ids() (the World Map, Conquest and the DEV tab's
+## list); by_id() and has() know them. The pocket's id equals its chamber and mission id.
+const POCKETS := [&"cube_t1"]
 ## Cities a test registered (register()): ids() lists them and by_id() builds them. Empty outside a test.
 static var _extra := {}
 
@@ -33,7 +36,7 @@ static func ids() -> Array:
 
 ## Whether `id` names a city (IDS or registered).
 static func has(id: StringName) -> bool:
-	return id in IDS or _extra.has(id)
+	return id in IDS or id in POCKETS or _extra.has(id)
 
 
 ## A test's fixture town (v0.12): `def` answers by_id(`id`) until unregister(). Never used by the game.
@@ -56,6 +59,10 @@ static func by_id(id: StringName) -> CityDef:
 			return AldermereCity.new()
 		&"capital":
 			return CapitalCity.new()
+		&"cube_t1":
+			# CubeCity arrives with the Cube's map (Task 3); until then a pocket id falls back to Aldermere.
+			push_error("City.by_id: the pocket 'cube_t1' is not built yet; using Aldermere")
+			return AldermereCity.new()
 		_:
 			push_error("City.by_id: unknown city '%s'; using Aldermere" % id)
 			return AldermereCity.new()

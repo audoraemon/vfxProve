@@ -450,23 +450,26 @@ func setup(field: EnemyField, env: EnvironmentField, town: Town, grid: WalkGrid,
 	env.structure_added.connect(_on_structure_added)
 	env.structure_removed.connect(func(_s: Structure) -> void: _spots.clear())
 	alarms.stage_changed.connect(_on_stage)
+	suspicion.off = City.current().pocket()  # no town to grow suspicious in a pocket
 	suspicion.became_known.connect(func(_why: String) -> void: _send_keeper())
 	sign_seen.connect(_on_sign_seen)
 	fires = FireManager.new().setup(self, env, seed_value + 17)
 	piles = PileManager.new().setup(self, env, grid)
 	guard_jobs = GuardJobs.new().setup(self)
-	guard = CitadelGuard.new().setup(guard_jobs, self) as CitadelGuard
-	guard_jobs.add_duty(guard)
-	corpses = CorpseDuty.new().setup(guard_jobs, self) as CorpseDuty
-	guard_jobs.add_duty(corpses)
-	cordon = CordonDuty.new().setup(guard_jobs, self) as CordonDuty
-	guard_jobs.add_duty(cordon)
-	sweep = SweepDuty.new().setup(guard_jobs, self) as SweepDuty
-	guard_jobs.add_duty(sweep)
-	gate_check = GateCheck.new().setup(guard_jobs, self) as GateCheck
-	guard_jobs.add_duty(gate_check)
-	shelter_escort = ShelterEscort.new().setup(guard_jobs, self) as ShelterEscort
-	guard_jobs.add_duty(shelter_escort)
+	# A pocket (the Cube) has no town duty: the board stays empty and the duty fields stay null.
+	if not City.current().pocket():
+		guard = CitadelGuard.new().setup(guard_jobs, self) as CitadelGuard
+		guard_jobs.add_duty(guard)
+		corpses = CorpseDuty.new().setup(guard_jobs, self) as CorpseDuty
+		guard_jobs.add_duty(corpses)
+		cordon = CordonDuty.new().setup(guard_jobs, self) as CordonDuty
+		guard_jobs.add_duty(cordon)
+		sweep = SweepDuty.new().setup(guard_jobs, self) as SweepDuty
+		guard_jobs.add_duty(sweep)
+		gate_check = GateCheck.new().setup(guard_jobs, self) as GateCheck
+		guard_jobs.add_duty(gate_check)
+		shelter_escort = ShelterEscort.new().setup(guard_jobs, self) as ShelterEscort
+		guard_jobs.add_duty(shelter_escort)
 	remains = Remains.new().setup(field)
 	parent.add_child(remains)
 	withering = Withering.new(field)
@@ -571,10 +574,11 @@ func spawn(citizen_count := -1, soldier_count := -1) -> void:
 		if first != null and first.get_parent() == _parent:
 			_parent.move_child(_ticker, first.get_index())
 	# The children after everyone else, on their own rng (seed + Children.SEED_OFFSET): nobody before them moves.
-	if Children.enabled:
+	var pocket := City.current().pocket()
+	if Children.enabled and not pocket:
 		spawn_children(anchors)
 	# Last of all, so nothing made before them is numbered differently; their own rng (seed + AnimalPack.SEED_OFFSET).
-	if AnimalPack.enabled and animals == null:
+	if AnimalPack.enabled and animals == null and not pocket:
 		animals = AnimalPack.new().setup(self, _grid, _parent, _seed)
 		_parent.add_child(animals)
 		animals.spawn()
@@ -2538,7 +2542,7 @@ func rally() -> void:
 		return
 	_rallied = true
 	_called_up = true
-	if guard_jobs.is_open():
+	if guard != null and guard_jobs.is_open():
 		guard.call_up()
 	if sfx != null:
 		sfx.play(&"sol_rally", City.current().citadel_origin())
@@ -2549,7 +2553,7 @@ func rally() -> void:
 ## Untyped: `soldiers` can still hold one freed since the last _prune_soldiers(), and a typed parameter would raise on it
 ## before is_instance_valid() could look.
 func on_ring(p: Variant) -> bool:
-	return guard.on_slot(p)
+	return guard != null and guard.on_slot(p)
 
 
 ## How many soldiers stand on their slots in the guard (v0.09.1): the Citadel's garrison, asked once per hit on it.
@@ -2568,7 +2572,7 @@ func ring_count() -> int:
 ## That soldier takes the role and the dead one's post, and the role's manager puts it to work: a marshal at its way out, an
 ## escort on the duty it guarded (or one short of escorts), a rescuer in its squad. One replacement for each death.
 func _refill(dead: Person) -> void:
-	if not called_up() or not dead.corps in [Person.Corps.MARSHAL, Person.Corps.ESCORT, Person.Corps.RESCUE]:
+	if guard == null or not called_up() or not dead.corps in [Person.Corps.MARSHAL, Person.Corps.ESCORT, Person.Corps.RESCUE]:
 		return
 	var best: Person = null
 	for p in soldiers:
@@ -3007,6 +3011,8 @@ func _on_killed(e: DummyEnemy, kind: StringName) -> void:
 	if kind == &"gone" or SILENT_KINDS.has(kind):
 		return  # walked through a door of stars (The Far Gate), or taken by the Veil (take()): no cry, no body, nothing for the town to find
 	_voice_death(p, kind)
+	if City.current().pocket():
+		return  # a pocket has no town to raise: a death there is a death, no alarm, no sweep, no keeper
 	if kind == &"grave" or kind == &"borrowed":
 		return  # the Walker's quiet kill: a body, a slump, no alarm (Borrowed Life's is no body at all)
 	if is_veiled(p.ground_pos):

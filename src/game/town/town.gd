@@ -130,12 +130,14 @@ func build(env: EnvironmentField, ground: Node2D = null, shake: CameraShake = nu
 				env.remove(s, false)
 	# One Citadel node for the life of this town: setup() resets its state, so a rebuild reuses it instead of
 	# orphaning the old node — and anything connected to its signals stays connected.
-	if not is_instance_valid(citadel):
-		citadel = Citadel.new()
-		citadel.name = "Citadel"
-		add_child(citadel)
-	citadel.setup(env, city.citadel_origin(), shake)
-	_built.append_array(citadel.parts)
+	# A pocket (the Cube's ground) has no Citadel at all: `citadel` stays null.
+	if not city.pocket():
+		if not is_instance_valid(citadel):
+			citadel = Citadel.new()
+			citadel.name = "Citadel"
+			add_child(citadel)
+		citadel.setup(env, city.citadel_origin(), shake)
+		_built.append_array(citadel.parts)
 	# Built last so every other building keeps the seed it had before the fountain existed.
 	for f: Rect2 in city.fountains():
 		var built := env.add_structure(f, 24.0, Structure.Kind.FOUNTAIN, &"decor")
@@ -150,7 +152,8 @@ func build(env: EnvironmentField, ground: Node2D = null, shake: CameraShake = nu
 		_decor_layer.name = "Decor"
 		_decor_layer.lights = env.lights
 		env.world_parent.add_child(_decor_layer)
-	for d in TownDecor.spots():
+	# A pocket stands no decor, shrubs or border woods of its own (its art is CityDef.pocket_art()).
+	for d in ([] if city.pocket() else TownDecor.spots()):
 		if not keep_clear.is_empty() and _kept_clear_rect(Rect2(d.at - d.size.abs(), d.size.abs() * 2.0)):
 			continue
 		if d.bake and ground != null:
@@ -195,7 +198,7 @@ func build(env: EnvironmentField, ground: Node2D = null, shake: CameraShake = nu
 		# The floor's shrubs and its baked reeds, bushes and flowers sway in the plant layer while their sprites are
 		# on (TownFloor.plant_in_layer); the floor bakes whichever the layer does not draw. Both share these pieces.
 		var shrubs: Array[Dictionary] = []
-		for s: Dictionary in TownFloor.shrub_spots():
+		for s: Dictionary in ([] if city.pocket() else TownFloor.shrub_spots()):
 			shrubs.append(s.duplicate())
 		var plants: Array[Dictionary] = shrubs.duplicate()
 		for d in flat:
@@ -230,7 +233,7 @@ func build(env: EnvironmentField, ground: Node2D = null, shake: CameraShake = nu
 		forest = ForestLayer.new()
 		forest.name = "Forest"
 		forest.trees = trees
-		forest.border = true
+		forest.border = not city.pocket()
 		# Lit as the floor's texture is: the baked trees took its tint.
 		forest.modulate = ground_tint
 		ground.add_child(forest)

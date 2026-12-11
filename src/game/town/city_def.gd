@@ -4,6 +4,13 @@ extends RefCounted
 ## Rects are ground cells; every method is deterministic and returns fresh arrays (callers may mutate them).
 
 func id() -> StringName: return &""
+## A pocket (the Cube's chambers) is a closed ground, no town: no Citadel, districts, duties, bell, Suspicion, animals,
+## children, border woods or shrubs (Cube spec 4, 11). False for every town.
+func pocket() -> bool: return false
+## The look a pocket always has (a Town.Look); -1 = none, the player's or the clock's look as before.
+func fixed_look() -> int: return -1
+## The art a pocket stands on its ground (stand-in until the art round); null = none.
+func pocket_art() -> Node2D: return null
 func map() -> Rect2: return Rect2()
 func town() -> Rect2: return Rect2()                       # the walled core (Aldermere: TownLayout.TOWN)
 func rivers() -> Array[Rect2]: return []

@@ -527,7 +527,7 @@ func start(powers: PackedStringArray, seed_value: int) -> void:
 	_bf.ctx.field.bounds = City.current().map()
 	_town = Town.new()
 	_town.name = "Town"
-	_town.look = (look_override as Town.Look) if look_override >= 0 else Town.look_from_args(OS.get_cmdline_user_args())
+	_town.look = pick_look(City.current(), look_override, OS.get_cmdline_user_args())
 	if remembrance != "":
 		_town.look = Town.Look.NIGHT if memory_night else Town.Look.DAY
 	add_child(_town)
@@ -567,7 +567,7 @@ func start(powers: PackedStringArray, seed_value: int) -> void:
 	# The city's own numbers (CityDef.citizens(), soldiers(); Aldermere's PEOPLE), --people=N scaling both.
 	var town_people := City.current().citizens() + City.current().soldiers()
 	var people := int(wanted) if wanted != "" else town_people
-	var citizens := roundi(float(people) * float(City.current().citizens()) / float(town_people))
+	var citizens := town_split(people, City.current().citizens(), City.current().soldiers())
 	if _descent != null:
 		_crowd.traits = _descent.traits
 		for tr in _descent.traits:
@@ -596,6 +596,20 @@ func start(powers: PackedStringArray, seed_value: int) -> void:
 		_intro_left += PRAYERS_SECONDS
 	_sync_intro_hud()
 	_show_held_banners()
+
+
+## How many of `people` are citizens when the town holds `citizens` and `soldiers`: their share, rounded, and none for a town with
+## nobody in it (a pocket; no division by zero).
+static func town_split(people: int, citizens: int, soldiers: int) -> int:
+	return roundi(float(people) * float(citizens) / float(maxi(citizens + soldiers, 1)))
+
+
+## The look a mission's town is built in: the city's fixed look (a pocket is always night) wins; else the override (>= 0), else the
+## command line's --look=.
+static func pick_look(city: CityDef, override: int, args: PackedStringArray) -> Town.Look:
+	if city.fixed_look() >= 0:
+		return city.fixed_look() as Town.Look
+	return (override as Town.Look) if override >= 0 else Town.look_from_args(args)
 
 
 ## The night's trait defs (Civilization Traits §4) by `traits_mode`: none, the draw, or the ids forced. Never below Tier 3, and never on a

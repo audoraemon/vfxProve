@@ -59,6 +59,8 @@ var known := false
 var reason := ""
 ## The town's readiness (ResponseProfile.wary): how much every rise is multiplied by.
 var wary := 1.0
+## A pocket's crowd (the Cube) has no town to doubt: every sign, add and know does nothing.
+var off := false
 
 ## Signs in memory: [look, time], oldest first.
 var _memory: Array = []
@@ -82,7 +84,7 @@ static func size_of(level: int, scale := 1.0) -> float:
 ## to the value (0 for NONE; UNNATURAL knows at once, whatever its size, and returns the rise to 100). `scale` (a Civilization
 ## Trait's, Crowd._sign()) multiplies the rise after the size clamp, so x2 is never capped at SIZE_MAX; 0 adds nothing.
 func sign(look: StringName, size := 1.0, scale := 1.0) -> float:
-	if known or look == NONE:
+	if off or known or look == NONE:
 		return 0.0
 	if look == UNNATURAL:
 		var rise := KNOWN_AT - value
@@ -106,19 +108,19 @@ func sign(look: StringName, size := 1.0, scale := 1.0) -> float:
 ## Whether a sign of `look` would add to the value now, before any trait's scale (sign()'s own rules): the town does not know yet, and
 ## the look is UNNATURAL or a natural look it weighs. Only reads.
 func counts(look: StringName) -> bool:
-	return not known and (look == UNNATURAL or (BASE.has(look) and wary > 0.0))
+	return not off and not known and (look == UNNATURAL or (BASE.has(look) and wary > 0.0))
 
 
 ## A flat rise of `points` (x wary), with no memory entry. The town knows at KNOWN_AT.
 func add(points: float) -> void:
-	if known:
+	if off or known:
 		return
 	_rise(points * wary)
 
 
 ## The town knows, now: value 100, the first reason wins.
 func know(why: String) -> void:
-	if known:
+	if off or known:
 		return
 	known = true
 	reason = why

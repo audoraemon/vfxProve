@@ -32,6 +32,7 @@ const SUITES := [
 	"res://tests/test_v012_merge.gd",
 	"res://tests/test_places.gd",
 	"res://tests/test_cube_pocket.gd",
+	"res://tests/test_cube_maze.gd",
 	"res://tests/test_mission_needs.gd",
 	"res://tests/test_town_overrides.gd",
 	"res://tests/test_town_vars.gd",

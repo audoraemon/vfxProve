@@ -17,6 +17,7 @@ static func run(t) -> void:
 	_loop_plans(t)
 	_eyes_apart(t)
 	_walk_alike(t)
+	_slot_order(t)
 	_tornado(t)
 	_body(t)
 	_doom_timid(t)
@@ -465,6 +466,39 @@ static func _walk_alike(t) -> void:
 	t.check(not d.warned_eye(eye) and labels.get(eye, "") == "?" and labels.get(inn, "") == "?" and d.why_not("doom", eye.ground_pos) != MaskDirector.WARD_BANNER,
 		"no ward and no tag on an Eye who does not run (%s | %s)" % [labels.get(eye, ""), labels.get(inn, "")])
 	ClarityKit.done(s)
+
+
+## Review Focus 2 (final review, the deferred B minor): an Eye's slot is drawn like anyone's. In every ROLE_PLANS world each member's slot is the
+## order he was set down in (never his role), his place is that slot's stand, the stands do not move with the roles, and the Eye's slot takes
+## every value over the plans.
+static func _slot_order(t) -> void:
+	var eye_slots := {}
+	var by_order := true
+	var formation := true
+	var stands0 := []
+	var bad := PackedStringArray()
+	for r in MaskDirector.ROLE_PLANS.size():
+		var s := _world(0, 0, r)
+		var d := _d(s)
+		for g in d.groups.size():
+			var ms: Array = d.groups[g]
+			var stands := d.stands_of(g)
+			if r == 0:
+				stands0.append(stands)
+			elif stands != stands0[g]:
+				formation = false
+				bad.append("plan %d group %d stands moved" % [r, g])
+			for j in ms.size():
+				var p: Person = ms[j]
+				var slot := int(d._slot_of.get(p.get_instance_id(), -1))
+				if slot != j or d._slot_point(g, p) != stands[j]:
+					by_order = false
+					bad.append("plan %d group %d member %d slot %d" % [r, g, j, slot])
+				if d.eyes.has(p):
+					eye_slots[slot] = true
+		ClarityKit.done(s)
+	t.check(by_order and formation, "every member's slot is the order he was set down in, at that slot's stand, whatever the roles (%s)" % ", ".join(bad))
+	t.check(eye_slots.size() == 3, "over ROLE_PLANS the Eye stands in every slot (%s)" % [eye_slots.keys()])
 
 
 ## The people of group `g` that saw group `g`'s stand centre, and a loud sign cast at it. A fear test: the plain ones run home, the timid and the

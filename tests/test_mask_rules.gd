@@ -216,6 +216,10 @@ static func _director_rules(t) -> void:
 	_ward_other_kind(t)
 	_spared_then_led(t)
 	_one_strike(t)
+	_one_lift(t)
+	_one_pit(t)
+	_pit_ward(t)
+	_pit_escort(t)
 	_may_be_innocent(t)
 	_unseen_innocent(t)
 	_sign_tests(t)
@@ -481,6 +485,124 @@ static func _one_strike(t) -> void:
 	t.check(stopped == 1 and _alive(a2) != _alive(b2) and (s2.banners as Array).has(MaskDirector.WARD_BANNER),
 		"a Doom over both Eyes takes one; the other is spared by the ward (%d stopped)" % stopped)
 	ClarityKit.done(s2)
+
+
+## One lift never takes both Eyes (spec 2.9, final review I1): a Skylift over both masked Eyes, setting them down past the walls, stops one; the
+## other is set back where he stood, warded against VANISHING, and runs.
+static func _one_lift(t) -> void:
+	var s := _world()
+	var d := s.d as MaskDirector
+	var a := d.eyes[0]
+	var b := d.eyes[1]
+	var c := _corner(s)
+	_alone(d, a, c)
+	_alone(d, b, c + Vector2(0.3, 0.0))
+	Tier2Kit.walk(s, 0.5)
+	Tier2Kit.cast(s, "skylift", c + Vector2(0.15, 0.0), {"to": ClarityKit.outside_point(c)})
+	Tier2Kit.walk(s, SkyliftFx.T_TAKE + 1.5)
+	var n := int(d.stopped(a)) + int(d.stopped(b))
+	var other := b if d.stopped(a) else a
+	t.check(n == 1 and d.stars_stopped() == 1, "a lift over both masked Eyes, set down past the walls, stops one (%d stopped)" % n)
+	t.check(not Walls.outside(other.ground_pos) and not d._lifted.has(other.get_instance_id()) and other.ground_pos.distance_to(c) < 3.0
+		and d.warded(other).has(&"vanishing") and d.warned_eye(other),
+		"the other is set back where he stood (never latched lifted), warded against VANISHING, and runs (%s, %.2f from his place after his first steps)"
+		% [d.warded(other), other.ground_pos.distance_to(c)])
+	ClarityKit.done(s)
+
+
+## A cast of `key` at `at` on the Rules' books (what credits a death of its kinds), without its effect.
+static func _book(s: Dictionary, key: String, at: Vector2) -> void:
+	var rules: Rules = s.rules
+	rules._casts.append({"key": key, "fx": null, "at": at, "buildings": 0, "kills": 0, "chained": false, "until": rules._elapsed + 60.0})
+
+
+## Deaths of the kinds Person.die() once never asked the hook about (pit, gone; final review I3) reach the Mask too: two pit deaths in one frame
+## -- a wide pit power over both masked Eyes -- take one; the other is warded against that same power and spared, and runs. Then a real Light of
+## Solaris over both Eyes stops one.
+static func _one_pit(t) -> void:
+	var s := _world()
+	var d := s.d as MaskDirector
+	var a := d.eyes[0]
+	var b := d.eyes[1]
+	var c := _corner(s)
+	_alone(d, a, c)
+	_alone(d, b, c + Vector2(0.3, 0.0))
+	Tier2Kit.walk(s, 0.5)
+	t.check(a.get(&"deathless_all") == true and b.get(&"deathless_all") == true, "every suspect's hook is asked for every death kind (deathless_all)")
+	_book(s, "gatebelow", c)
+	(s.crowd as Crowd)._field.kill(a, &"pit", a.ground_pos)
+	(s.crowd as Crowd)._field.kill(b, &"pit", b.ground_pos)
+	t.check(not _alive(a) and _alive(b) and not d.warded(b).is_empty(),
+		"two pit deaths in one frame: the first Eye falls, the second is warded against that power and spared (%s)" % [d.warded(b)])
+	Tier2Kit.walk(s, 1.0)
+	t.check(d.stars_stopped() == 1 and not d.stopped(b) and d.warned_eye(b), "one Eye stopped, the other runs (%d)" % d.stars_stopped())
+	ClarityKit.done(s)
+	var s2 := _world()
+	var d2 := s2.d as MaskDirector
+	var a2 := d2.eyes[0]
+	var b2 := d2.eyes[1]
+	var c2 := _corner(s2)
+	_alone(d2, a2, c2)
+	_alone(d2, b2, c2 + Vector2(0.3, 0.0))
+	Tier2Kit.walk(s2, 0.5)
+	Tier2Kit.cast(s2, "solaris", c2 + Vector2(0.15, 0.0))
+	Tier2Kit.walk(s2, LightOfSolaris.T_END + LightOfSolaris.AFTER + 1.0)
+	var n := int(d2.stopped(a2)) + int(d2.stopped(b2))
+	t.check(n == 1 and _alive(a2) != _alive(b2), "a Light of Solaris over both Eyes takes one; the other is spared by the ward (%d stopped)" % n)
+	ClarityKit.done(s2)
+
+
+## The ward holds against a power with no sign kind of its own (a Tier 3+ one): an Eye taken through a door of stars (&"gone") warns the other,
+## warded against that power; a later death of the same kind is spared, and his tag names no power.
+static func _pit_ward(t) -> void:
+	var s := _world()
+	var d := s.d as MaskDirector
+	var a := d.eyes[0]
+	var b := d.eyes[1]
+	_alone(d, a, _corner(s))
+	Tier2Kit.walk(s, 0.5)
+	_book(s, "fargate", a.ground_pos)
+	(s.crowd as Crowd)._field.kill(a, &"gone", a.ground_pos)
+	Tier2Kit.walk(s, 1.0)
+	t.check(d.stopped(a) and d.warned_eye(b) and not d.warded(b).is_empty(), "an Eye taken through a door warns the other, warded (%s)" % [d.warded(b)])
+	_book(s, "fargate", b.ground_pos)
+	(s.crowd as Crowd)._field.kill(b, &"gone", b.ground_pos)
+	t.check(_alive(b) and not d.stopped(b) and (s.banners as Array).has(MaskDirector.WARD_BANNER), "a death of that power on him: spared (the ward)")
+	var label := ""
+	for m in d.tags():
+		if m.who == b:
+			label = m.label
+	t.check(label.contains("WARDED") and not label.to_lower().contains("gate") and not label.to_lower().contains("fargate"),
+		"his tag shows the ward and names no power (%s)" % label)
+	ClarityKit.done(s)
+
+
+## The escort's shield (R4a) turns away a pit death too: a pit power whose reach takes the escorted runner but misses a warden.
+static func _pit_escort(t) -> void:
+	var s := _world()
+	var d := s.d as MaskDirector
+	var a := d.eyes[0]
+	_alone(d, a, _corner(s))
+	Tier2Kit.walk(s, 0.5)
+	d._warn_eye(a, [&"sky"] as Array[StringName])
+	var near := false
+	var waited := 0.0
+	while not near and waited < 40.0:
+		Tier2Kit.walk(s, 0.5)
+		waited += 0.5
+		near = d.escort_of(a).size() == 2
+		for w in d.escort_of(a):
+			near = near and w.ground_pos.distance_to(a.ground_pos) <= MaskDirector.SHIELD_R - 0.2
+	var mid := Vector2.ZERO
+	for w in d.escort_of(a):
+		mid += w.ground_pos / 2.0
+	var dir := (a.ground_pos - mid).normalized()
+	var r := d._strike_reach({"key": "deep"})
+	_book(s, "deep", a.ground_pos + dir * (r + MaskDirector.ROAM * 0.5))
+	(s.crowd as Crowd)._field.kill(a, &"pit", a.ground_pos)
+	t.check(near and _alive(a) and not d.stopped(a) and (s.banners as Array).has(MaskDirector.SHIELD_BANNER),
+		"a pit death on the escorted runner, his wardens out of its reach, is turned away (%s %.1f)" % [near, waited])
+	ClarityKit.done(s)
 
 
 ## The pre-cast words: a kill or a lift whose reach holds a masked suspect says HE MAY BE INNOCENT, for an Eye and an innocent alike.

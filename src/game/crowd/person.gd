@@ -422,8 +422,12 @@ var carried_laws := {}
 var struck_by: WeakRef = null
 var struck_at := -1.0
 ## Deathless (Corpse Guise, level 5; shared hook): asked as `deathless.call(self, kind)` before a death; true cancels it (the
-## person is knocked down where they stand and nothing else happens). Empty: no one is spared. Never asked for &"pit" or &"gone".
+## person is knocked down where they stand and nothing else happens). Empty: no one is spared. Never asked for &"pit", &"gone" or &"rite"
+## unless `deathless_all`.
 var deathless := Callable()
+## Deathless for every kind (t2review final review I3; a mission director's flag, the Mask's suspects): `deathless` is asked for &"pit",
+## &"gone" and &"rite" too, so the Mask's ward and escort answer every death. False: as before (Corpse Guise never sets it).
+var deathless_all := false
 ## Madness-proof (t2review, user decision 2026-12-10; a mission director's flag): Madness never takes him -- not a Bloom's cast, not its
 ## spread, not afflict() (MadnessManager.resists()) -- so no madness frenzy takes him over; and a madman's frenzy never picks him (_fightable(),
 ## Ruling V7.24). Any other harm still reaches him. False: as before.
@@ -771,7 +775,8 @@ func _run_carried_laws(delta: float) -> void:
 ## A death, unless `deathless` spares it (Corpse Guise, level 5): the person falls where they stand and stays alive, and
 ## nothing else happens (EnemyField.kill() sees a living person and counts, announces and leaves nothing).
 func die(kind: StringName, source := Vector2.INF) -> void:
-	if deathless.is_valid() and kind != &"pit" and kind != &"gone" and kind != &"rite" and state != State.DEAD and bool(deathless.call(self, kind)):
+	if deathless.is_valid() and (deathless_all or (kind != &"pit" and kind != &"gone" and kind != &"rite")) and state != State.DEAD \
+			and bool(deathless.call(self, kind)):
 		knock_down(deathless_lie, true)
 		return
 	super(kind, source)

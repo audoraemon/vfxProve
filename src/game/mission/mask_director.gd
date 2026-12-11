@@ -170,6 +170,10 @@ const REPORT_BANNER := "AN EYE REACHES THE TEMPLE"
 const HELD_BANNER := "THEY HAVE SEEN THAT - TRY ANOTHER SIGN"
 const FEW_BANNER := "NOT ALL OF THEM SAW IT"
 const SHIELD_BANNER := "HIS ESCORT TURNS IT AWAY - TAKE THEM TOO"
+## The ward of a power with no sign kind of its own (SignKinds covers Tiers 1-2; Ruling V4.13): UNSEEN + its key, shown as UNSEEN_WORDS on the
+## runner's tag (no power name).
+const UNSEEN := "unseen:"
+const UNSEEN_WORDS := "THE SAME POWER"
 
 ## Strikes that take one man: a mark takes the one it is laid on and nobody standing by him.
 const SINGLE := ["deathmark"]
@@ -494,6 +498,7 @@ func _appoint(p: Person, g: int, stand: Vector2, role: int) -> void:
 	suspects.append(p)
 	_set_down_person(p, stand)
 	p.deathless = Callable(self, "_shield")  # R19: the mask spares him until he is unmasked; R4a's escort after he runs
+	p.deathless_all = true  # every death asks the hook, pit and gone too (final review I3, Ruling V4.13)
 
 
 func _set_down_person(p: Person, at: Vector2) -> void:
@@ -858,25 +863,35 @@ func _stop_signs(id: int) -> Array[StringName]:
 
 ## The sign kinds of a death of `kind` on `p`: the kind of the cast that struck him (_striking_cast), else of the newest cast the Rules credit
 ## with that death; a death no cast claims, every kind whose powers kill so -- and, then, the hold he died under (a whispered man walked onto a
-## blade).
+## blade). A power with no sign kind of its own counts as its own kind (_ward_kind(), V4.13).
 func _death_signs(p: Person, kind: StringName) -> Array[StringName]:
 	var out: Array[StringName] = []
 	var c := _striking_cast(p, kind)
 	var key := String(c.get("key", "")) if not c.is_empty() else (rules.credited_key(kind) if rules != null else "")
 	if key != "":
-		var k := SignKinds.of(key)
-		if k != &"":
-			out.append(k)
+		out.append(_ward_kind(key))
 		return out
+	var unseen: Array[StringName] = []
 	for pk: String in Rules.POWER_KINDS:
 		if (Rules.POWER_KINDS[pk] as Array).has(kind):
 			var k := SignKinds.of(pk)
 			if k != &"" and not out.has(k):
 				out.append(k)
+			elif k == &"":
+				unseen.append(_ward_kind(pk))
+	if out.is_empty():
+		out.append_array(unseen)  # a death kind no sign kind kills with (pit, gone): every power that kills so (V4.13)
 	var h := _hold_kind(p)
 	if h != &"" and not out.has(h):
 		out.append(h)
 	return out
+
+
+## What a death by power `key` wards against: its sign kind, or for a power with none of its own (Tier 3+), the power itself (UNSEEN + key;
+## Ruling V4.13): a power no mortal has a word for still stops only one Eye.
+static func _ward_kind(key: String) -> StringName:
+	var k := SignKinds.of(key)
+	return k if k != &"" else StringName(UNSEEN + key)
 
 
 ## The sign kind of what the god holds `p` by now: asleep, whispered or confused (TRANCE; a madness's confusion MADNESS), lured (WONDER); &"".
@@ -913,6 +928,20 @@ func _watch_lifts() -> void:
 		elif Walls.outside(p.ground_pos):
 			_lifted[id] = true
 			_fell_by[id] = [&"vanishing"] as Array[StringName]
+			if _eye_ids.has(id) and not _unmasked.has(id) and not (ledger != null and ledger.unmasked(p)):
+				_lift_breath(id)
+
+
+## One lift never stops both Eyes (spec 2.9, final review I1, Ruling V4.12): Eye `id`, not unmasked, was just set down past the walls by a lift;
+## every other Eye still in the night is warded against VANISHING now, before the rest of this look's lifts are read -- one in the same lift
+## is then set back where he stood (_watch_lifts()), and runs when _poll_stopped() warns him.
+func _lift_breath(id: int) -> void:
+	for v: Variant in eyes:
+		if not _alive(v):
+			continue
+		var oid := (v as Object).get_instance_id()
+		if oid != id and not _stopped.has(oid) and not _lifted.has(oid):
+			_add_ward(v as Person, [&"vanishing"] as Array[StringName])
 
 
 ## The Eyes the ledger has unmasked, latched while they live.
@@ -1259,6 +1288,7 @@ func _release(v: Variant) -> void:
 		return
 	var id := (v as Object).get_instance_id()
 	(v as Person).deathless = Callable()
+	(v as Person).deathless_all = false
 	if not _run.has(id):
 		return
 	for w: Variant in _run[id].wardens:
@@ -1685,6 +1715,8 @@ func teardown() -> void:
 	for v: Variant in suspects:
 		if is_instance_valid(v) and (v as Person).deathless == Callable(self, "_shield"):
 			(v as Person).deathless = Callable()
+		if is_instance_valid(v):
+			(v as Person).deathless_all = false
 	if witness_log != null:
 		if witness_log.event_logged.is_connected(_on_event):
 			witness_log.event_logged.disconnect(_on_event)
@@ -1958,7 +1990,9 @@ func _running_label(p: Person) -> String:
 		return "EYE - RUNNING"
 	var words := PackedStringArray()
 	for k in ward:
-		words.append(String(k).to_upper().replace("_", " "))
+		var w := UNSEEN_WORDS if String(k).begins_with(UNSEEN) else String(k).to_upper().replace("_", " ")
+		if not words.has(w):
+			words.append(w)
 	return "EYE - WARDED: " + ", ".join(words)
 
 

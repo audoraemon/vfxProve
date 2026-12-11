@@ -3250,6 +3250,19 @@ func _dash() -> void:
 ## path-finding -- the stagger exists so a whole town does not path-find in one frame. Only a hop a straight walk can
 ## really make (straight_clear()): away, else a quarter turn either side; none, and it keeps the target it had.
 func _scurry() -> void:
+	if crowd != null and crowd.flee_rule.is_valid():
+		# A maze's flee rule is the one authority (Cube Awaken R6): a hop is a step along its road, and where it says stay, he stays.
+		var along := crowd.flee_point(self, ground_pos)
+		if along.distance_to(ground_pos) <= GOAL_REACH:
+			_goal = Vector2.INF  # the road he was on is dropped too: a fright with no road out holds him where he stands
+			_path = PackedVector2Array()
+			_leg = 0
+			_target = ground_pos
+			return
+		var hop := (along - ground_pos).normalized() * SCURRY
+		if straight_clear(ground_pos + hop):
+			_target = ground_pos + hop
+		return
 	var away := ground_pos - _threat if _threat != Vector2.INF else Vector2.RIGHT.rotated(rng.randf() * TAU)
 	var dir := (away.normalized() if away.length() > 0.01 else Vector2.RIGHT).rotated(rng.randf_range(-0.8, 0.8))
 	for turn in [0.0, PI * 0.5, -PI * 0.5]:

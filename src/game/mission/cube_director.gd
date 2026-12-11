@@ -252,6 +252,25 @@ func nearest_entrance(from: Vector2) -> Vector2:
 	return best
 
 
+## Thornwall's length where it is cast (§7.3): in a corridor (walls close on both sides of `at` across `dir`, within one pitch) the walkable
+## width there plus 2 x WalkGrid.CELL (so the wall's ends sink into both walls and no gap is left), at most `chamber.pitch`; anywhere else
+## (the court, outside the maze, along a corridor) `length` as it is. No random number, no state: the same grid gives the same answer.
+func thorn_length(at: Vector2, dir: Vector2, length: float) -> float:
+	if _grid == null or chamber == null or not _grid.walkable(at):
+		return length
+	var unit := dir.normalized() if dir.length() > 0.01 else Vector2(1, 0)
+	var step := WalkGrid.CELL * 0.5
+	var sides: Array[float] = []
+	for sign_ in [1.0, -1.0]:
+		var run := 0.0
+		while run <= chamber.pitch and _grid.walkable(at + unit * sign_ * (run + step)):
+			run += step
+		if run > chamber.pitch:
+			return length  # open ground this way: not a corridor
+		sides.append(run)
+	return minf(sides[0] + sides[1] + 2.0 * WalkGrid.CELL, chamber.pitch)
+
+
 ## `at` as a point that can be stood on (the nearest walkable cell), else `at`.
 func snap(at: Vector2) -> Vector2:
 	if _grid == null:

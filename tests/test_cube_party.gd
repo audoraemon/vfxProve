@@ -211,10 +211,17 @@ static func _stay(t) -> void:
 	var q: Vector2 = d.crowd.flee_point(inq, inq.ground_pos + Vector2(1, 0))
 	t.check(q == inq.ground_pos, "every road out goes closer: the rule answers where he stands (%s)" % [q])
 	var lowest := [base]
+	var frightened := [0.0]
 	inq.panic(inq.ground_pos + Vector2(1.0, 0.0), 30.0, &"smite", false)
-	_run(s, 10.0, func() -> void:
+	var seen := _until(s, 10.0, func() -> bool:
 		if is_instance_valid(inq) and inq.is_alive() and (inq.mind == Person.Mind.PANIC or inq.mind == Person.Mind.FLEE):
-			lowest[0] = minf(lowest[0], d._road(inq.ground_pos, d.maze.tree_at())))
+			frightened[0] += DT
+			lowest[0] = minf(lowest[0], d._road(inq.ground_pos, d.maze.tree_at()))
+		elif is_instance_valid(inq) and inq.is_alive():
+			# A fright with nowhere to run wears off at once: scare him again, as a danger that stays would.
+			inq.panic(inq.ground_pos + Vector2(1.0, 0.0), 30.0, &"smite", false)
+		return false)
+	t.check(seen < 0.0 and frightened[0] >= 2.0, "he was frightened (PANIC or FLEE) for %.1f of the 10 s, so the next check is not vacuous" % frightened[0])
 	t.check(lowest[0] >= base - 0.8, "frightened for 10 s he never gets closer to the tree by road (%.1f -> %.1f)" % [base, lowest[0]])
 	CD._done(s)
 

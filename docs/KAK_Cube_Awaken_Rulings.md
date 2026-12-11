@@ -69,3 +69,17 @@ The Cube: Awaken as a maze rite. Every `Ruling:` line of the plan, and any made 
   include pace; stones or the road are the other levers).
 - `CubeCity.long_steps()` is true (the capital's rule): without it a step longer than 0.05 overshoots a waypoint and the walker rocks about it
   for ever (a marcher stood still on a corner at pace 0.9).
+
+## Task 8: the §7.3 powers in the maze
+
+- Thornwall's length (`CubeDirector.thorn_length`): at a walkable point whose two sides across `dir` both meet a wall within one pitch (4.5), the
+  walkable width there plus 2 x `WalkGrid.CELL`, capped at `chamber.pitch` (4.0 in the first corridor, 3.0 walkable). Anywhere else (the court,
+  along a corridor, off the map, on a wall) the usual 3.0. The wall's ends sink into both maze walls, so the grid is closed across the corridor with no gap
+  (tested at the cast length, R16). A Thornwall may close the last route for its 25 s (§7.3); a raised gate may not be broken.
+- Voice of God's flee and the Wisp need no code: the flee rule (Task 7) and `answers_lure` already do it. They are tested by direct cast with
+  `GodTree.dev_fill` (Voice is dominion tier 5, the Wisp dominion tier 2, Thornwall in no row: a level-10 god cannot cast them in the Cube; Task 9 checks Tier 1).
+- Tornado, Cinderfall and Earthshatter cast on a wall and on a raised gate leave every wall and gate cell solid and add or remove no structure.
+- P5 fixed (it was a real bug, hidden by a vacuous test): a frightened man for whom the flee rule says "stay" kept walking the road he was on
+  (the march to the stone), so a 10 s fright took the inquisitor 12 road units closer to the tree. `Person._scurry` now follows the flee rule where
+  one is set (a hop along its road; on "stay" the goal is dropped and he holds). Without a flee rule (every other city) it is unchanged. The `_stay`
+  test re-scares him as a danger that stays would, and asserts he was PANIC or FLEE for at least 2 s.

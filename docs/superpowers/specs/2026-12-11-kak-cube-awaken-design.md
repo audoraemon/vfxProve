@@ -1,6 +1,6 @@
 # The Cube: Awaken as a maze rite (design)
 
-Date: 2026-12-11. Status: draft for the user's approval (builder check done 2026-12-11).
+Date: 2026-12-11. Status: APPROVED by the user 2026-12-11 (builder check done).
 Discord idea: "Rework on Awaken Mission" (#ideas, post 1580690244255354910).
 Spike: branch `spike/cube-maze` 661e3197 (throwaway; findings in §11).
 Concept art: `docs/superpowers/specs/assets/cube-maze/` (theme C chosen).

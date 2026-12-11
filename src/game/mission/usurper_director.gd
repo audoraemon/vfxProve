@@ -327,7 +327,7 @@ static func make_def() -> MissionDef:
 	m.slots = 4
 	m.goal = "Take Vey and Brask out of command and bring Oren to the council with three supporters"
 	m.goal_label = "Oren named Captain"
-	m.lose = "Oren dies or reaches the cells, too few councillors are left, or the council at 4:00 into the night does not name him"
+	m.lose = "Oren dies or reaches the cells, too few councillors are left, or the 4:00 vote does not name him"
 	m.camera_at = CAMERA_AT
 	m.intro_from = m.camera_at + Vector2(0.0, 6.0)
 	m.default_loadout = PackedStringArray(["doom", "slumber", "wisp", "smite"])
@@ -1906,10 +1906,9 @@ func _council_tags() -> Array[MapTag]:
 			for w: Variant in a.wardens:
 				if _able(w):
 					out.append(MapTag.person(w as Person, MARK_RIVAL, "WARDEN", false))
-	if _called:
-		var vote := vote_left()
-		if vote < INF:
-			out.append(MapTag.place(_council_at, MARK_PLACE, "THE COUNCIL %s" % UiTheme.clock(vote), 0.0, false))
+	var vote := vote_left()
+	if vote < INF:
+		out.append(MapTag.place(_council_at, MARK_PLACE, "THE COUNCIL %s" % UiTheme.clock(vote), 0.0, false))  # from 0:00: the failed vote is a loss (t2review E)
 	return out
 
 
@@ -2011,7 +2010,8 @@ func report() -> Dictionary:
 
 
 ## Where an info card's picture looks (Mission Info Panel): "oren" (gold), "vey" and "brask" (red, while in command and out of doors), "cells"
-## (while Oren is marched). Only what the tags mark, under the tags' own conditions.
+## (while Oren is marched), "sworn" (the pair a tag marks, Vey's first), "council" (the councillors a tag marks), "watch_house" (the council's door, marked from
+## 0:00 to the vote). Only what the tags mark, under the tags' own conditions.
 func info_spot(key: String) -> Dictionary:
 	if ledger == null:
 		return super(key)
@@ -2029,5 +2029,41 @@ func info_spot(key: String) -> Dictionary:
 		"cells":
 			if march_left() < INF:
 				return {"at": _cells_at, "people": [], "color": MARK_PLACE}
+			return {}
+		"sworn":
+			# The pair of one rival still in command (Vey's first): a picture of both rivals' men would be the whole town.
+			var men: Array = []
+			var at := Vector2.INF
+			for r: StringName in UsurperLedger.RIVALS:
+				var v: Variant = person_of(r)
+				if ledger.out(r) or not _alive(v) or (v as Person).inside:
+					continue
+				for s: Variant in sworn.get(r, []):
+					if _alive(s) and not (s as Person).inside:
+						men.append(s)
+						if at == Vector2.INF:
+							at = (s as Person).ground_pos
+				if not men.is_empty():
+					break
+			if men.is_empty():
+				return {}
+			return {"at": at, "people": men, "color": MARK_RIVAL}
+		"council":
+			# The councillors a tag marks, in the first one's colour (the tags' own: grey, gold, or red at the last three).
+			var free: Array = []
+			var color := MARK_COUNCIL
+			var at2 := Vector2.INF
+			for tg: MapTag in _council_tags():
+				if tg.who != null and councillors.has(tg.who):
+					free.append(tg.who)
+					if at2 == Vector2.INF:
+						at2 = tg.who.ground_pos
+						color = tg.color
+			if free.is_empty():
+				return {}
+			return {"at": at2, "people": free, "color": color}
+		"watch_house":
+			if not _seated and not _over() and vote_left() < INF:
+				return {"at": _council_at, "people": [], "color": MARK_PLACE}
 			return {}
 	return super(key)

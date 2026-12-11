@@ -33,6 +33,9 @@ static func run(t) -> void:
 	_book_no_powers(t)
 	_board_entries(t, TIER1)
 	_board_entries(t, TIER2)
+	_reviewed_words(t)
+	_reviewed_spots(t)
+	_spots_hide_nothing(t)
 	_now_line(t)
 	_fallback_from_tour(t)
 	_fallback_header_only(t)
@@ -162,6 +165,117 @@ static func _board_entries(t, ids: Array) -> void:
 		t.check(answered >= 3, "%s: at least three spots answer at 0:00 (%d)" % [id, answered])
 		if id == "mask":
 			t.check(d.info_spot("eye").is_empty(), "mask: no Eye is shown at 0:00, so the eye spot answers {} (P14)")
+		ClarityKit.done(s)
+
+
+## The reviewed Mask, Usurper and Trial entries (t2review E): each card tells what the code does now, not what an earlier rule did.
+static func _reviewed_words(t) -> void:
+	var mask := _words("mask")
+	for stale in ["shrugs off harm", "Twelve suspects stand", "shield", "until he is shown"]:
+		t.check(not mask.contains(stale), "mask: the book no longer says \"%s\"" % stale)
+	t.check(mask.contains("four groups of three") and mask.contains("stall to stall"), "mask: the groups walk from stall to stall")
+	t.check(mask.contains("a minute") and mask.contains("shrugs off the sign kind"), "mask: the wrong-kill cost and the ward are told")
+	t.check(mask.contains("before an Eye's group") and mask.contains("seen or not"), "mask: only an innocent seen by an Eye's group warns the Eyes, every one moves the walk-out (R-T1)")
+	var u := _words("usurper")
+	t.check(MissionInfo.entry("usurper").cards.size() == 6, "usurper: six cards")
+	for must in ["sworn", "Watch House", "4:00", "vote", "three of six"]:
+		t.check(u.contains(must), "usurper: the book tells \"%s\"" % must)
+	var spots := PackedStringArray()
+	for c: Dictionary in MissionInfo.entry("usurper").cards:
+		spots.append(String(c.spot))
+	for key in ["oren", "vey", "sworn", "cells", "council", "watch_house"]:
+		t.check(spots.has(key), "usurper: a card looks at %s" % key)
+	t.check(not u.contains("leaves the walls") and not u.contains("shield"), "usurper: no stale words")
+
+	var tr := _words("trial")
+	t.check(tr.contains("deck") and tr.contains("dazed") and tr.contains("Hall's fall"), "trial: the deck, the dazed fall and the Hall's fall are told")
+	t.check(tr.contains("Watch House cell"), "trial: Hesta waits in the Watch House cell")
+
+
+## Every word of an entry (purpose, titles, texts), one string.
+static func _words(id: String) -> String:
+	var e := MissionInfo.entry(id)
+	var parts := PackedStringArray([String(e.get("purpose", ""))])
+	for c: Dictionary in e.get("cards", []):
+		parts.append(String(c.title))
+		parts.append(String(c.text))
+	return " | ".join(parts)
+
+
+## The tag at `at` of `color` marks it (rulings P1, P3).
+static func _marked(tags: Array, at: Vector2, color: Color) -> bool:
+	for tg: MapTag in tags:
+		if tg.at.distance_to(at) <= 0.5 and tg.color.is_equal_approx(color):
+			return true
+	return false
+
+
+## The new spots answer on a built night (t2review E): the Usurper's sworn men, council and Watch House at 0:00; the Mask's group:N while the
+## groups walk, the eye spot only once an Eye is unmasked or running.
+static func _reviewed_spots(t) -> void:
+	var s := ClarityKit.world(TierBook.board("usurper"))
+	Kit.run_for(s, 0.5)
+	var d: MissionDirector = s.d
+	for key in ["sworn", "council", "watch_house"]:
+		var sp := d.info_spot(key)
+		t.check(not sp.is_empty() and sp.has("at") and sp.has("people") and sp.has("color"), "usurper: %s answers at 0:00 (%s)" % [key, sp])
+		t.check(_marked(d.tags(), sp.get("at", Vector2.INF), sp.get("color", Color.BLACK)), "usurper: %s stands on a tag of its colour" % key)
+	t.check((d.info_spot("sworn").people as Array).size() == 2, "usurper: sworn names the two men of one rival, as a tag marks them (%d)" % (d.info_spot("sworn").people as Array).size())
+	t.check((d.info_spot("council").people as Array).size() == 6, "usurper: council names the six councillors (%d)" % (d.info_spot("council").people as Array).size())
+	ClarityKit.done(s)
+	s = ClarityKit.world(TierBook.board("mask"))
+	Kit.run_for(s, 0.5)
+	var m: MissionDirector = s.d
+	var walking := 0
+	for second in 70:
+		Kit.run_for(s, 1.0)
+		for g in 4:
+			if (m as MaskDirector).chatting(g):
+				continue
+			var sp := m.info_spot("group:%d" % g)
+			if sp.is_empty():
+				continue
+			walking += 1
+			var tags := m.tags()
+			t.check(_marked(tags, sp.at, sp.color), "mask: group:%d follows its walking group (%s)" % [g, sp.at])
+			for p: Variant in sp.people:
+				t.check(_marked(tags, (p as Person).ground_pos, sp.color) or _tagged(tags, p), "mask: group:%d names only a person a tag marks" % g)
+	t.check(walking > 0, "mask: a group was seen walking in 70 s (%d)" % walking)
+	t.check(m.info_spot("eye").is_empty(), "mask: no Eye shown while none is unmasked or running")
+	var eye: Person = (m as MaskDirector).eyes[0]
+	(m as MaskDirector)._warn_eye(eye)
+	var sp := m.info_spot("eye")
+	t.check(not sp.is_empty() and (sp.people as Array).has(eye) and _marked(m.tags(), sp.at, sp.color), "mask: the eye spot answers once an Eye runs (%s)" % [sp])
+	ClarityKit.done(s)
+
+
+static func _tagged(tags: Array, p: Variant) -> bool:
+	for tg: MapTag in tags:
+		if tg.who == p:
+			return true
+	return false
+
+
+## No spot shows what the tags do not (P3): at 0:00 and at three later times, for the three reviewed missions, each answered spot sits on a tag
+## of its colour and names only people a tag marks.
+static func _spots_hide_nothing(t) -> void:
+	for id in ["mask", "usurper", "trial"]:
+		var s := ClarityKit.world(TierBook.board(id))
+		Kit.run_for(s, 0.5)
+		var d: MissionDirector = s.d
+		for round in 4:
+			var tags := d.tags()
+			for c: Dictionary in MissionInfo.entry(id).cards:
+				var key := String(c.spot)
+				if key == "":
+					continue
+				var sp := d.info_spot(key)
+				if sp.is_empty():
+					continue
+				t.check(_marked(tags, sp.at, sp.color), "%s @%ds: %s stands on a tag of its colour" % [id, round * 40, key])
+				for p: Variant in sp.people:
+					t.check(_tagged(tags, p) or _marked(tags, (p as Person).ground_pos, sp.color), "%s @%ds: %s names only people the tags mark" % [id, round * 40, key])
+			Kit.run_for(s, 40.0)
 		ClarityKit.done(s)
 
 

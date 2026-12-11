@@ -317,3 +317,10 @@ every Dominion run's idle is now within 45 s, worst 37; no loss is "oren" since 
 - V8.6: refs moved: only god_ruin_trial_none_1..3 (doing nothing: the Magistrate now climbs the deck, a different body position in the checksum;
   outcome unchanged, lost by the verdict at 230 s). The 18 play rows did not move. Capture-only switches: `--trial-stage=<deck|damaged|ruins|rebuilt>`
   and `--trial-layout=<i>` (with --capture).
+
+## V9 -- the info panel for the reviewed Mask, Usurper and Trial (Task E)
+- V9.1: the book tells the code as built, not spec §5 where they differ: the Mask's wrong-kill card says an innocent killed before an Eye's group sends both Eyes running (R-T1, WARN_NEEDS_SIGHT) and each one killed, seen or not, moves the walk-out a minute (no R19 shield, no "stand"); the Usurper's rivals card drops the order reaction, Oren is not said to leave the walls; the Trial's Magistrate presides from the deck and a platform's fall that misses him leaves him dazed, alive (R-T2, R-T3) -- why: every book line true of the code; cost if wrong: wording.
+- V9.2: the Usurper shows THE COUNCIL (place tag at the Watch House door, counting to the vote) from 0:00, not only once it is called -- why: the failed vote is a loss from 0:00 (fix round 1) and the info panel's `watch_house` spot may show only what a tag shows; cost if wrong: one condition.
+- V9.3: the Usurper's `lose` reads "... or the 4:00 vote does not name him" -- why: the spec's longer line was cut off in the panel at 1280x720; cost if wrong: one string.
+- V9.4: the info spot `sworn` shows one rival's pair (Vey's while he commands, then Brask's), `council` all free councillors, `group:N` follows the walking group (its first live member) -- why: a picture of both rivals' men is the whole town; cost if wrong: one spot.
+- V9.5: three cards trimmed to fit their boxes at 1280x720 (Mask "Every one must see": "all the group", Trial Accuser: "leaves the Temple ... A deputy replaces him") -- why: the panel cut a fifth line off; cost: none.

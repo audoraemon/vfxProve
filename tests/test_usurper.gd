@@ -136,7 +136,7 @@ static func _def(t) -> void:
 		and (objs[3] as EventObjective).event_id == "council" and objs[4] is ClockObjective,
 		"its objectives: the rivals and the vote, then the three losses, then dawn (a win and a loss in one step is a win)")
 	t.check(m.goal == "Take Vey and Brask out of command and bring Oren to the council with three supporters" and m.goal_label == "Oren named Captain"
-		and m.lose == "Oren dies or reaches the cells, too few councillors are left, or the council at 4:00 into the night does not name him",
+		and m.lose == "Oren dies or reaches the cells, too few councillors are left, or the 4:00 vote does not name him",
 		"its goal and loss words (spec 5)")
 	t.check(not UsurperDirector.DAY_ONLY and not MissionBook.day_only("usurper"), "the Usurper plays both looks")
 	t.check(MissionNeeds.of("usurper") == PackedStringArray(["temple", "barracks", "barracks_yard"]), "its needs row: the Temple, the barracks and its yard")

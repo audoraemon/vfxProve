@@ -37,6 +37,8 @@ const LIGHTING_ROW := "The Lantern stone is lit"
 const WHY_NONE := "NO BELIEVER CHANTS"
 const NOT_GROWING := "THE TREE IS NOT GROWING - "
 const PACE_WARNING := "AT THIS PACE THE TREE WILL NOT RIPEN"
+## A power that moves someone no further than this only has to put him on ground; further, the road to the tree is judged too.
+const SEND_NUDGE := 1.0
 
 var phase := Phase.PLAN
 var chamber: CubeChamber
@@ -71,6 +73,7 @@ func _begin() -> void:
 	if crowd != null:
 		_grid = crowd.walk_grid()
 		crowd.flee_rule = _flee_rule
+		crowd.send_rule = _send_rule
 	if town != null and town.pocket_art is CubeArt:
 		_art = town.pocket_art as CubeArt
 		layer = CubeLayer.new()
@@ -92,6 +95,7 @@ func _begin() -> void:
 func teardown() -> void:
 	if crowd != null and is_instance_valid(crowd):
 		crowd.flee_rule = Callable()
+		crowd.send_rule = Callable()
 	_party = null
 	if is_instance_valid(layer):
 		layer.release()
@@ -252,7 +256,7 @@ func nearest_entrance(from: Vector2) -> Vector2:
 	return best
 
 
-## Thornwall's length where it is cast (§7.3): in a corridor (walls close on both sides of `at` across `dir`, within one pitch) the walkable
+## Thornwall's length where it is cast (§7.3): in a corridor (walls close on both sides of `at` along `dir`, the wall's own line, each within one pitch) the walkable
 ## width there plus 2 x WalkGrid.CELL (so the wall's ends sink into both walls and no gap is left), at most `chamber.pitch`; anywhere else
 ## (the court, outside the maze, along a corridor) `length` as it is. No random number, no state: the same grid gives the same answer.
 func thorn_length(at: Vector2, dir: Vector2, length: float) -> float:
@@ -317,6 +321,26 @@ func _flee_rule(p: Person, _want: Vector2) -> Vector2:
 				continue  # that way leads toward the tree
 		return q
 	return from
+
+
+## The send rule (Crowd.send_rule; Task 9): where a power that sets `p` down or sends him to `want` may put him. Always ground that can be stood on
+## (the nearest walkable cell: a wall, the trunk or the void is no place). A move of more than one unit that would bring him closer to the tree by
+## road (Skylift or Mirrorfold setting him down by the tree, a whisper walking him there) is the flee rule's point instead: out along the road, away
+## from it. A nudge (the law setting him back at its edge) only needs the ground. No random number.
+func _send_rule(p: Person, want: Vector2) -> Vector2:
+	if _grid == null or maze == null or p == null:
+		return want
+	var to := want
+	if not _grid.walkable(to):
+		var near := _grid.nearest_walkable(to, 8)
+		to = near if near != Vector2.INF else p.ground_pos
+	if to.distance_to(p.ground_pos) <= SEND_NUDGE:
+		return to
+	var base := _road(p.ground_pos, maze.tree_at())
+	var after := _road(to, maze.tree_at())
+	if base >= 0.0 and after >= 0.0 and after < base - 0.01:
+		return _flee_rule(p, want)
+	return to
 
 
 ## The point `run` along `path` from its start (its end when it is shorter).

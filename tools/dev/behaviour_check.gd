@@ -632,6 +632,11 @@ func _run() -> void:
 		var rite_type := String(Battlefield.arg_value(args, "--god")).split(":")[0]
 		powers = GodTree.starting(rite_type) if rite_type in GodTree.RING else MissionBook.first_taste().default_loadout
 		mission.mission_id = MissionBook.FIRST_TASTE
+	elif scenario == "cube_t1":
+		# Cube Awaken Task 9: the Sapling with the type's Tier 1 keys (--god=<type>:1), else the def's own loadout.
+		var cube_type := String(Battlefield.arg_value(args, "--god")).split(":")[0]
+		powers = GodTree.keys_for(cube_type, 1) if cube_type in GodTree.RING else MissionBook.cube_t1().default_loadout
+		mission.mission_id = "cube_t1"
 	elif scenario in GOD_HUNTS.SCENARIOS:
 		# God P5 (plan Task 3): a Lantern Hunt is played by its id; its def's own loadout here, the type's below (the --god parse, hunt_route).
 		powers = MissionBook.get_mission(scenario).default_loadout
@@ -874,6 +879,8 @@ func _run() -> void:
 			await _god_route(scenario, "", Battlefield.arg_value(args, "--case"), "")
 		"first_taste":
 			await _first_taste(Battlefield.arg_value(args, "--case"))
+		"cube_t1":
+			await _cube_t1(Battlefield.arg_value(args, "--case"))
 		"warning":
 			var case_arg := Battlefield.arg_value(args, "--case")
 			if WARNING_CASES.has(case_arg if case_arg != "" else "none"):
@@ -5842,6 +5849,238 @@ const FT_KNEEL_NEAR := 6.0
 ## beyond its edge (one who walks in chokes too).
 const FT_BREATH_FIT := 0.3
 const FT_BREATH_CLEAR := 0.5
+
+
+## Cube Awaken Task 9: the Tier 1 audit. `--scenario=cube_t1 --case=probe --god=<type>:1` plays the Sapling's Fight with the type's two Tier 1 keys and
+## casts each at three spots (a corridor knot of the party, the ring beside the seated believers, the Lantern stone), one CUBEPROBE line a cast.
+## Free play (no clock, no Might, no cooldown). Not in any checksum.
+const CUBE_SPOTS := ["corridor", "ring", "stone"]
+## Seconds each cast is watched (at least; a longer effect is watched to its end, up to CUBE_WATCH_MAX).
+const CUBE_WATCH := 3.0
+const CUBE_WATCH_MAX := 8.0
+
+
+func _cube_t1(which: String) -> void:
+	if which != "probe":
+		print("BEHAVIOUR cube_t1 no case=%s (cases: probe)" % which)
+		return
+	await _cube_probe()
+
+
+func _cube_probe() -> void:
+	var rules: Rules = mission._rules
+	var d := rules.director as CubeDirector
+	var crowd: Crowd = mission._crowd
+	var field: EnemyField = mission._bf.ctx.field
+	var grid: WalkGrid = crowd.walk_grid()
+	var slots := _slots(rules)
+	rules.free_play = true
+	if "--no-send-rule" in OS.get_cmdline_user_args():
+		crowd.send_rule = Callable()  # the audit's "before": the Cube without its send rule
+	# Plan: two gates up (the maze keeps its way in), so a raised gate is among the things a power may not open.
+	for g in [3, 0]:
+		d.toggle_gate(g)
+	d.begin()
+	var tree := d.maze.tree_at()
+	var ring_to := tree + Vector2(2.6, 0.0)
+	var walls := d.maze.walls()
+	var gate_rects: Array[Rect2] = []
+	for i in d.raised.size():
+		if d.raised[i]:
+			gate_rects.append(d.maze.slots()[i].rect as Rect2)
+	var solid0 := _cube_cells(grid, walls)
+	var gates0 := _cube_cells(grid, gate_rects)
+	var keys: Array[String] = ["none"]  # the control: nothing cast, what the party does by itself in the same minutes
+	for k: String in rules.loadout:
+		if k != "" and slots.has(k):
+			keys.append(k)
+	for key: String in keys:
+		for spot_name: String in CUBE_SPOTS:
+			# A fresh party for every cast: the old one leaves, the next is sent in.
+			await _cube_fresh_party(d, spot_name)
+			var party := d.party()
+			var spot := _cube_spot(d, spot_name)
+			_cube_gather(d, grid, spot, spot_name)
+			if key == "raise":
+				_cube_body(field, d, spot, spot_name)
+			var sample := _cube_sample(d, spot)
+			var before := {}
+			for p in sample:
+				before[p] = {"at": p.ground_pos, "road": d._road(p.ground_pos, tree), "marcher": party != null and party.is_member(p), "mind": p.mind}
+			var extra := {}
+			match key:
+				"skylift", "whisper":
+					extra = {"to": ring_to}
+				"windfall":
+					extra = {"dir": Vector2(1, 0), "mode": "stone"}
+			var fx: FxTimeline = rules.cast(slots[key], spot, extra) if key != "none" else null
+			var cast_ok := fx != null
+			var watch := clampf(fx.duration + 0.5 if fx != null else CUBE_WATCH, CUBE_WATCH, CUBE_WATCH_MAX)
+			await _frames(roundi(watch * 60.0))
+			print(_cube_line(d, grid, key, spot_name, cast_ok, sample, before, watch, solid0, gates0))
+			await _frames(60)
+	print("CUBEPROBE done")
+
+
+## The old party leaves (each member walks out of the maze at once), the next Begin sends a new one in, and for the corridor it marches until its
+## inquisitor is 14 units down the road from his entrance. The tree grows from nothing again so a ripe tree never ends the probe.
+func _cube_fresh_party(d: CubeDirector, spot_name: String) -> void:
+	d.growth.value = 0.0
+	if d.party() != null:
+		for p: Person in d.party().members():
+			d.party()._leave(p)
+		await _frames(10)
+	if d.phase != CubeDirector.Phase.FIGHT:
+		d.begin()
+	await _frames(4 * 60)
+	if spot_name != "corridor" or d.party() == null:
+		return
+	var waited := 0
+	var inq := d.party().inquisitor
+	while waited < 40 * 60 and is_instance_valid(inq) and inq.is_alive() and d._road(inq.ground_pos, d.maze.entrance_spawns()[0]) < 14.0 \
+			and d._road(inq.ground_pos, d.maze.entrance_spawns()[1]) < 14.0:
+		await _frames(30)
+		waited += 30
+
+
+## Ring and stone: the party stands round the spot (on the nearest walkable cells), so the cast meets it where the party would be.
+func _cube_gather(d: CubeDirector, grid: WalkGrid, spot: Vector2, spot_name: String) -> void:
+	if spot_name == "corridor" or d.party() == null:
+		return
+	var i := 0
+	for p: Person in d.party().members():
+		var at := grid.nearest_walkable(spot + Vector2.from_angle(TAU * float(i) / 4.0) * 1.5, 12)
+		p.ground_pos = at
+		p.position = Iso.ground_to_screen(at)
+		i += 1
+
+
+## Where `name`'s cast lands: the party's densest knot, a seat's floor beside the tree, the Lantern stone.
+func _cube_spot(d: CubeDirector, name: String) -> Vector2:
+	match name:
+		"ring":
+			var seated := d.believers.seated()
+			return seated[0].ground_pos if not seated.is_empty() else d.maze.tree_at() + Vector2(1.5, 0.0)
+		"stone":
+			return d.maze.stone_at()
+	var best := d.maze.entrance_spawns()[0]
+	var best_n := -1
+	var party := d.party()
+	if party == null:
+		return best
+	for p in party.members():
+		var n := 0
+		for q in party.members():
+			if p.ground_pos.distance_to(q.ground_pos) <= 3.0:
+				n += 1
+		if n > best_n:
+			best_n = n
+			best = p.ground_pos
+	return best
+
+
+## Raise the Dead needs a body: the person nearest the spot (a marcher, else a believer) falls there.
+func _cube_body(field: EnemyField, d: CubeDirector, spot: Vector2, spot_name: String) -> void:
+	var pool: Array[Person] = []
+	if d.party() != null:
+		pool.append_array(d.party().soldiers.filter(func(p: Person) -> bool: return p.is_alive()))
+	pool.append_array(d.believers.all())
+	var best: Person = null
+	for p in pool:
+		if best == null or p.ground_pos.distance_to(spot) < best.ground_pos.distance_to(spot):
+			best = p
+	if best != null:
+		field.kill(best, &"mob")
+
+
+## Whoever the cast could touch: the party's members and the believers within 7 of the spot.
+func _cube_sample(d: CubeDirector, spot: Vector2) -> Array[Person]:
+	var out: Array[Person] = []
+	if d.party() != null:
+		out.append_array(d.party().members())
+	for b in d.believers.all():
+		if b.ground_pos.distance_to(spot) <= 7.0 and not out.has(b):
+			out.append(b)
+	return out.filter(func(p: Person) -> bool: return p.is_alive() and p.ground_pos.distance_to(spot) <= 7.0)
+
+
+## The cells under `rects` that are solid now (a cell's centre -> true).
+func _cube_cells(grid: WalkGrid, rects: Array[Rect2]) -> Dictionary:
+	var out := {}
+	for r in rects:
+		var y: float = r.position.y
+		while y <= r.end.y:
+			var x: float = r.position.x
+			while x <= r.end.x:
+				if not grid.walkable(Vector2(x, y)):
+					out[Vector2(x, y)] = true
+				x += WalkGrid.CELL
+			y += WalkGrid.CELL
+	return out
+
+
+## Whether `at` is inside a wall: no walkable cell within a cell's width of it (a man brushing a corner is not).
+func _cube_inside(grid: WalkGrid, at: Vector2) -> bool:
+	if grid.walkable(at):
+		return false
+	var near := grid.nearest_walkable(at, 2)
+	return near == Vector2.INF or near.distance_to(at) > WalkGrid.CELL
+
+
+## How many of the cells in `solid` are open now (a wall or a raised gate a power broke).
+func _cube_opened(grid: WalkGrid, solid: Dictionary) -> int:
+	var n := 0
+	for at: Vector2 in solid:
+		if grid.walkable(at):
+			n += 1
+	return n
+
+
+func _cube_line(d: CubeDirector, grid: WalkGrid, key: String, spot_name: String, cast_ok: bool, sample: Array, before: Dictionary, watch: float,
+		solid0: Dictionary, gates0: Dictionary) -> String:
+	var in_wall := 0
+	var walled := PackedStringArray()
+	var closer := 0.0
+	var displaced := 0
+	var marchers_hit := 0
+	var believers_hit := 0
+	var party := d.party()
+	for v: Variant in sample:
+		var b: Dictionary = before[v]
+		var is_marcher: bool = b.marcher
+		var gone: bool = not is_instance_valid(v) or not (v as Person).is_alive()
+		var hit: bool = gone or (v as Person).mind != b.mind  # killed, freed, or its mind changed
+		if hit:
+			if is_marcher:
+				marchers_hit += 1
+			else:
+				believers_hit += 1
+		if gone:
+			continue
+		var p := v as Person
+		if _cube_inside(grid, p.ground_pos) and not _cube_inside(grid, b.at):  # (a man hugging a corner, or on a blocker before the cast, is not the power's doing)
+			in_wall += 1
+			walled.append("%s@(%.1f,%.1f)%s" % ["soldier" if is_marcher else "chanter", p.ground_pos.x, p.ground_pos.y, Person.Mind.keys()[p.mind]])
+		var moved := p.ground_pos.distance_to(b.at)
+		if moved > 1.0 + d.chamber.pace * watch * 1.3:
+			displaced += 1
+			closer += float(b.road) - d._road(p.ground_pos, d.maze.tree_at())
+	var opened := _cube_opened(grid, solid0)
+	var gates_open := _cube_opened(grid, gates0)
+	var minds := {}
+	if party != null:
+		for s: Variant in party.soldiers:
+			if is_instance_valid(s) and (s as Person).is_alive():
+				var m: String = Person.Mind.keys()[s.mind]
+				minds[m] = int(minds.get(m, 0)) + 1
+	var inq := "gone"
+	if party != null and is_instance_valid(party.inquisitor):
+		inq = Person.Mind.keys()[party.inquisitor.mind] if party.inquisitor.is_alive() else "dead"
+	elif party != null:
+		inq = "out"
+	return "CUBEPROBE key=%s spot=%s cast=%s in_wall=%d closer_to_tree=%.1f walls_ok=%s gates_ok=%s marchers_hit=%d believers_hit=%d inq=%s soldiers=%s displaced=%d walled=%s" % [
+		key, spot_name, str(cast_ok).to_lower(), in_wall, closer / maxf(displaced, 1.0), str(opened == 0).to_lower(),
+		str(gates_open == 0).to_lower(), marchers_hit, believers_hit, inq, minds, displaced, ",".join(walled)]
 
 
 ## The First Taste (god P3, MS §3.9), through _scripted(): the shared plan and, with --god=<type>, that type's own answers. Smite's hit-stop is wall clock,

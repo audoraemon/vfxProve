@@ -309,7 +309,8 @@ static func _agree(t, d: CubeDirector, grid: WalkGrid) -> void:
 	t.check(shut == 0, "no wall cell was opened by lowering a gate (%d walls open)" % shut)
 
 
-static func _world() -> Dictionary:
+## `keys`: the loadout the rules are made with (the def's own when empty).
+static func _world(keys := PackedStringArray()) -> Dictionary:
 	City.use(&"cube_t1")
 	var env := EnvironmentField.new()
 	var world := Node2D.new()
@@ -325,7 +326,7 @@ static func _world() -> Dictionary:
 	var crowd := Crowd.new().setup(field, env, town, grid, world, 5)
 	crowd.spawn(0, 0)
 	var def := MissionBook.cube_t1()
-	var rules := Rules.new().setup(def.default_loadout, null, env, field, crowd, town, def)
+	var rules := Rules.new().setup(keys if not keys.is_empty() else def.default_loadout, null, env, field, crowd, town, def)
 	rules.caster = func(_sc: GDScript, _g: Vector2, _e: Dictionary) -> FxTimeline: return null
 	var banners: Array[String] = []
 	rules.banner.connect(func(text: String) -> void: banners.append(text))

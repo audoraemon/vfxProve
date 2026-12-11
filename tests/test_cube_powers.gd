@@ -21,8 +21,8 @@ static func run(t) -> void:
 
 
 ## The world of test_cube_director with the six powers drafted and a caster that plays the real effect.
-static func _world() -> Dictionary:
-	var s := CD._world()
+static func _world(keys: Array = LOADOUT) -> Dictionary:
+	var s := CD._world(PackedStringArray(keys))
 	var rules: Rules = s.rules
 	var bf := FxStage.make(7)  # the stage's overhead, lights, shake and impact; the Cube's own env, field, crowd and rules go in
 	var ctx := bf.ctx
@@ -32,9 +32,7 @@ static func _world() -> Dictionary:
 	ctx.rules = rules
 	s["ctx"] = ctx
 	s["bf"] = bf
-	rules.loadout = PackedStringArray(LOADOUT)
-	rules._cooldowns.resize(LOADOUT.size())
-	rules.free_play = true
+	rules.free_play = true  # no Might, no cooldown (Rules.cast leaves none)
 	rules.caster = func(sc: GDScript, g: Vector2, e: Dictionary) -> FxTimeline:
 		return FxTimeline.cast(sc, ctx, g, e)
 	return s
@@ -153,14 +151,16 @@ static func _no_breaking(t) -> void:
 	var closed_gate_at := rect.get_center()
 	var before := _solid_count(grid, walls, rect)
 	var structs := env.structures().size()
+	var casts := {}
 	for key in ["tornado", "cinder", "shatter"]:
+		casts[key] = 0
 		for g: Vector2 in [walls[5].get_center(), closed_gate_at, walls[walls.size() / 2].get_center()]:
 			var fx: FxTimeline = rules.cast(_slot(key), g)
 			if fx != null:
+				casts[key] += 1
 				CP._run(s, 1.0, func() -> void: fx._process(0.1))
-				fx._process(fx.duration + 1.0)
-			rules._cooldowns[_slot(key)] = 0.0
-			rules._playing = null
+				fx._process(fx.duration + 1.0)  # finished: its busy lock is gone and the free-play cast left no cooldown
+	t.check(casts.values().all(func(n: int) -> bool: return n >= 1), "every power was cast at least once, so the no-break checks are not vacuous (%s)" % [casts])
 	t.check(_solid_count(grid, walls, rect) == before and _solid_count(grid, walls, rect) > 0, "no wall or gate cell opened (%d solid)" % before)
 	t.check(not grid.walkable(closed_gate_at) and env.structures().size() == structs, "the raised gate stands and no structure came or went")
 	t.check(d.maze.reaches_with(d._raised_set()), "the maze is as planned")

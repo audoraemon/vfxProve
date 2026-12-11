@@ -366,6 +366,7 @@ const SUITES := [
 	"res://tests/test_cube_growth.gd",
 	"res://tests/test_cube_party.gd",
 	"res://tests/test_cube_powers.gd",
+	"res://tests/test_cube_tier1_audit.gd",
 	"res://tests/test_death_twist_deathmark.gd",
 	"res://tests/test_death_mark_leap.gd",
 	"res://tests/test_death_twist_raise.gd",

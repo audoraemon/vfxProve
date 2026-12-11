@@ -159,8 +159,9 @@ func step(dt: float) -> void:
 		_march()
 
 
+## In the maze and in the party: alive, not out of an entrance, and not sick in bed (Blight sends a man home; the Cube has no house, so he is out of it).
 func _here(v: Variant) -> bool:
-	return v != null and is_instance_valid(v) and (v as Person).is_alive() and not bool((_job.get((v as Person).get_instance_id(), {}) as Dictionary).get("left", false))
+	return v != null and is_instance_valid(v) and (v as Person).is_alive() and not (v as Person).home_sick and not bool((_job.get((v as Person).get_instance_id(), {}) as Dictionary).get("left", false))
 
 
 func _forget_the_freed() -> void:

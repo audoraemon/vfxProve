@@ -217,6 +217,8 @@ func step(delta: float, people: Array, beasts: Array) -> void:
 			members.erase(body)
 			released.append(body)
 			continue
+		if p != null and p.crowd != null:
+			edge = p.crowd.send_point(p, edge)  # a maze's wall or trunk at the edge (Crowd.send_rule); unset: the edge itself
 		body.ground_pos = edge
 		if p == null:
 			(body as Animal).sync_position()

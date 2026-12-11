@@ -83,3 +83,40 @@ The Cube: Awaken as a maze rite. Every `Ruling:` line of the plan, and any made 
   (the march to the stone), so a 10 s fright took the inquisitor 12 road units closer to the tree. `Person._scurry` now follows the flee rule where
   one is set (a hop along its road; on "stay" the goal is dropped and he holds). Without a flee rule (every other city) it is unchanged. The `_stay`
   test re-scares him as a danger that stays would, and asserts he was PANIC or FLEE for at least 2 s.
+
+## Task 9: every Tier 1 ability checked in the Cube
+
+The probe: `behaviour_check --scenario=cube_t1 --case=probe --god=<type>:1 --seed=1` (free play: no clock, Might or cooldown; two gates raised). For each of the type's two
+Tier 1 keys and for each spot (`corridor`: the densest knot of a fresh party in the maze; `ring`: beside the first seated believer, the party stood round it;
+`stone`: the Lantern stone, the party stood round it) it prints `CUBEPROBE key= spot= cast= in_wall= closer_to_tree= walls_ok= gates_ok= marchers_hit= believers_hit= inq= soldiers=
+displaced= walled=`, preceded by a `key=none` control per spot (nothing cast, what the party does alone). A fresh party is sent for every cast. `in_wall` counts persons
+the cast put inside a wall (no walkable cell within a cell's width); `closer_to_tree` is the mean road gain of those it moved further than a march could; `walls_ok` and
+`gates_ok` are true when no wall cell and no raised gate cell opened. `--no-send-rule` runs the Cube without the Task 9 rule (the "before" below).
+
+| Key (type) | In the maze | Verdict | Cube rule |
+|---|---|---|---|
+| smite (ruin) | kills what it strikes; beside the ring it kills chanters | pass | none. Believers it hits are the visible cost (brief ruling) |
+| ember (ruin) | burns marchers (the inquisitor runs the flee rule out), fire on the floor; near the ring it burns chanters | pass | none. Same cost ruling |
+| deathmark (death) | marks and kills one | pass | none |
+| raise (death) | needs a body (a fallen soldier or chanter); zombies walk the grid and hunt the nearest living, chanters too near the ring; spirits drift through walls but are no person | pass | none. Chanters bitten are the cost. One `Visitors._nearest` script error (a freed `skip`) seen once, see Concerns |
+| doom (veil) | silent kill | pass | none |
+| blight (veil) | no structure in the Cube: it takes the person under the click and sends him home sick; with no house he sits inside where he stands. A sick inquisitor stayed a living member for ever: the party never ended, the night never returned to Plan | FAIL | `CubeParty._here` leaves out a sick person (`home_sick`): a sick inquisitor is a gone one (soldiers retreat, party ends), a sick soldier no longer holds it open |
+| skylift (passage) | lifts the knot and sets it down at `to`: with `to` by the tree the party landed closer by 40.1 road units (corridor), the inquisitor and soldiers at the clearing | FAIL | send rule (below): never set down closer to the tree by road |
+| windfall (passage) | the heap line bars a corridor for its life like a Thornwall (§7.3); inquisitor answers its call to clear (a lure, allowed); every wall and gate cell stays solid; when the line goes the walls are as they were | pass | none (the probe's first `walls_ok=false` was my metric: heaps add solid cells) |
+| noleave (decree) | holds a circle of 3.0; a man stepping out is set back to the circle's edge point, which in the maze is the trunk or a wall (`in_wall` 1 at the ring and at the stone) | FAIL | send rule at the law's set-back (`LawZone.step`) |
+| breath (decree) | chokes inside its circle; no one in a wall | pass | none |
+| whisper (dominion) | the whispered man walks to `to` by the grid; soldiers hear it (an order, not a lure, §6.2 unchanged); `to` may be the ring beside the tree or inside a wall | FAIL | send rule at the whisper's walk target |
+| discord (dominion) | confuses the knot for 15 s, soldiers too; they are back in the party when it wears off (tested) | pass | none |
+
+Rulings:
+- Ruling (send rule, the one new neutral hook): `Crowd.send_rule` / `Crowd.send_point(person, want)`, beside `flee_rule`, unset everywhere but the Cube. It is asked by
+  `Person.fold` (Skylift's and Mirrorfold's landing), `Person.whisper` (the walk target) and `LawZone.step` (the set-back at the edge). `CubeDirector._send_rule`:
+  `want` on ground (nearest walkable cell); a move of more than `SEND_NUDGE` (1.0) that would put him closer to the tree by road than he stands is the flee rule's
+  point instead (out along the road, or where he stands when neither way is safe); a nudge only needs the ground. No random number. The control cases of
+  `test_cube_tier1_audit` show each misbehaviour with the rule cleared.
+- Ruling (a sick person is out of the party): Blight on a party member leaves the Cube's party code to say what a sick man is; Blight itself and `Person.send_home_sick` are untouched.
+- Ruling: Smite or Ember hurting the god's own chanters, and zombies biting them, stay as they are (brief ruling).
+- No power was changed, no ability added; the three Cube-wide hooks (`flee_rule`, `thorn_length`, `send_rule`) and the director's own rules are the whole of it.
+- The Voice, Wisp and Thornwall rules of Task 8 are not Tier 1 keys; they stay tested by direct cast.
+- P6 (Task 8 review): `test_cube_powers` counts the successful casts of the no-break test and asserts one per power; its hand-reset of `rules._cooldowns` / `_playing` is gone
+  (free play leaves no cooldown, a finished effect leaves no busy lock); `CD._world(keys)` gives the loadout a world is made with. `thorn_length`'s doc says it measures along `dir`, the wall's own line.

@@ -134,6 +134,10 @@ var soldiers: Array[Person] = []
 ## Cube Awaken: a mission may set a rule (Callable(person, want) -> Vector2) that turns "run away to `want`" into a point that can be reached
 ## (a maze's walls). Unset: flee_point() hands `want` back.
 var flee_rule := Callable()
+## Cube Awaken Task 9: a mission may set a rule (Callable(person, want) -> Vector2) for where a power puts or sends a person (Skylift's and
+## Mirrorfold's landing, a whisper's walk, the law's set-back at its edge): a maze's walls make "want" a point that may be inside a wall or
+## toward the tree. Unset: send_point() hands `want` back.
+var send_rule := Callable()
 var spawned_citizens := 0
 ## How many of them are children (Children; spawn_children()).
 var spawned_children := 0
@@ -493,6 +497,13 @@ func setup(field: EnemyField, env: EnvironmentField, town: Town, grid: WalkGrid,
 func flee_point(p: Person, want: Vector2) -> Vector2:
 	if flee_rule.is_valid():
 		return flee_rule.call(p, want)
+	return want
+
+
+## Where a power that sets `p` down or sends him to `want` may put him: the send rule's answer, else `want` itself.
+func send_point(p: Person, want: Vector2) -> Vector2:
+	if send_rule.is_valid():
+		return send_rule.call(p, want)
 	return want
 
 

@@ -1712,6 +1712,8 @@ func lure(at: Vector2, seconds: float, from := Vector2.INF, reach := WillOWisp.C
 func fold(to: Vector2) -> bool:
 	if inside or state == State.DEAD:
 		return false
+	if crowd != null:
+		to = crowd.send_point(self, to)  # a maze's walls (Crowd.send_rule); unset: `to` as it was
 	if grid != null and not grid.walkable(to):
 		to = grid.nearest_walkable(to, 4)
 		if to == Vector2.INF:
@@ -2869,6 +2871,8 @@ func whisper(to: Vector2, linger: float) -> bool:
 	_panic_left = 0.0
 	# Up from a stumble too: a whispered person never runs, so never stumbles, and the pose signatures count on it.
 	_stumble = 0.0
+	if crowd != null:
+		to = crowd.send_point(self, to)  # a maze's walls (Crowd.send_rule); unset: `to` as it was
 	anchor = to
 	walk_speed = _mind_speed()
 	set_goal(to)

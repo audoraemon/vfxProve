@@ -129,27 +129,6 @@ procession_play_3	--scenario=feast --path=procession --board --case=play --seed=
 # capital_calm, capital_evac: re-recorded when Last Judgement (the default mission these town scenarios start) got its Capital overrides (f716686d); the town and its crowd code did not change.
 capital_calm	--scenario=capital_calm --seconds=60	-751477481
 capital_evac	--scenario=capital_evac	937233043
-first_taste_none_1	--scenario=first_taste --case=none --seed=1	-769387459	won=false reason=dawn
-first_taste_none_2	--scenario=first_taste --case=none --seed=2	-164545258	won=false reason=dawn
-first_taste_none_3	--scenario=first_taste --case=none --seed=3	-141520210	won=false reason=dawn
-first_taste_ruin_play_1	--scenario=first_taste --case=play --seed=1 --god=ruin:1 --dev-tree	482944845	won=true reason=shards
-first_taste_ruin_play_2	--scenario=first_taste --case=play --seed=2 --god=ruin:1 --dev-tree	-590968165	won=true reason=shards
-first_taste_ruin_play_3	--scenario=first_taste --case=play --seed=3 --god=ruin:1 --dev-tree	-499112283	won=true reason=shards
-first_taste_death_play_1	--scenario=first_taste --case=play --seed=1 --god=death:1 --dev-tree	-401611832	won=true reason=shards
-first_taste_death_play_2	--scenario=first_taste --case=play --seed=2 --god=death:1 --dev-tree	-44349427	won=true reason=shards
-first_taste_death_play_3	--scenario=first_taste --case=play --seed=3 --god=death:1 --dev-tree	-777870450	won=true reason=shards
-first_taste_veil_play_1	--scenario=first_taste --case=play --seed=1 --god=veil:1 --dev-tree	-536443369	won=true reason=shards
-first_taste_veil_play_2	--scenario=first_taste --case=play --seed=2 --god=veil:1 --dev-tree	-450368211	won=true reason=shards
-first_taste_veil_play_3	--scenario=first_taste --case=play --seed=3 --god=veil:1 --dev-tree	-992849011	won=true reason=shards
-first_taste_passage_play_1	--scenario=first_taste --case=play --seed=1 --god=passage:1 --dev-tree	-524712462	won=true reason=shards
-first_taste_passage_play_2	--scenario=first_taste --case=play --seed=2 --god=passage:1 --dev-tree	123433237	won=true reason=shards
-first_taste_passage_play_3	--scenario=first_taste --case=play --seed=3 --god=passage:1 --dev-tree	-14774148	won=true reason=shards
-first_taste_decree_play_1	--scenario=first_taste --case=play --seed=1 --god=decree:1 --dev-tree	-468940151	won=true reason=shards
-first_taste_decree_play_2	--scenario=first_taste --case=play --seed=2 --god=decree:1 --dev-tree	-471446916	won=true reason=shards
-first_taste_decree_play_3	--scenario=first_taste --case=play --seed=3 --god=decree:1 --dev-tree	-988054706	won=true reason=shards
-first_taste_dominion_play_1	--scenario=first_taste --case=play --seed=1 --god=dominion:1 --dev-tree	-591958763	won=true reason=shards
-first_taste_dominion_play_2	--scenario=first_taste --case=play --seed=2 --god=dominion:1 --dev-tree	-788248046	won=true reason=shards
-first_taste_dominion_play_3	--scenario=first_taste --case=play --seed=3 --god=dominion:1 --dev-tree	-949304565	won=true reason=shards
 hide_faithful_none_1	--scenario=hide_faithful --case=none --seed=1	-59381316	won=false reason=faithful_lost
 hide_faithful_none_2	--scenario=hide_faithful --case=none --seed=2	-611173579	won=false reason=faithful_lost
 hide_faithful_none_3	--scenario=hide_faithful --case=none --seed=3	-423381909	won=false reason=faithful_lost

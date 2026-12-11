@@ -181,7 +181,7 @@ func _fx_process(delta: float) -> void:
 func _choke(delta: float) -> void:
 	for e in ctx.field.in_rect(law.bounds()):
 		var p := e as Person
-		if p == null or p.inside or p.chained or not law.contains(p.ground_pos):
+		if p == null or p.inside or not law.contains(p.ground_pos):
 			continue
 		if choking.has(p):
 			choking[p] = float(choking[p]) + delta
@@ -198,9 +198,9 @@ func _choke(delta: float) -> void:
 			_rooted.erase(p)
 			_gasp(p)
 	for p: Variant in choking.keys():
-		if not is_instance_valid(p) or not p.is_alive() or p.inside or p.chained or not law.contains(p.ground_pos):
+		if not is_instance_valid(p) or not p.is_alive() or p.inside or not law.contains(p.ground_pos):
 			# Out of the circle on his own feet, alive: a great gulp of air.
-			if is_instance_valid(p) and p.is_alive() and not p.inside and not p.chained and t >= _next_breathe:
+			if is_instance_valid(p) and p.is_alive() and not p.inside and t >= _next_breathe:
 				_next_breathe = t + BREATH_SOUND_GAP
 				ctx.play(&"br_breathe", p.ground_pos)
 			choking.erase(p)

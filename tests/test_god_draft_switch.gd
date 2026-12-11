@@ -52,7 +52,7 @@ static func _def(t) -> void:
 	var god := _god()
 	var sealed := god.sealed
 	t.check(sealed != "" and god.in_tree().has(sealed) and not god.draftable().has(sealed), "the fixture seals a key that is in the tree")
-	for id in ["warning", RiteBook.FIRST_TASTE]:
+	for id in ["warning", RiteBook.SAPLING]:
 		GodNight.draft = true
 		var d := GodNight.def_for(god, id)
 		GodNight.draft = false
@@ -100,12 +100,12 @@ static func _loadout_and_bank(t) -> void:
 	# A rite banks the same way.
 	GodNight.draft = true
 	var rite := _god()
-	GodNight.bank(rite, RiteBook.FIRST_TASTE, drafted, {"won": false, "cast": cast})
+	GodNight.bank(rite, RiteBook.SAPLING, drafted, {"won": false, "cast": cast})
 	GodNight.draft = false
 	t.check(rite.loadout == drafted and int(rite.carried.get(drafted[0], 0)) == 1 and not rite.carried.has(cast[0]), "draft: a rite carries and saves the drafted keys")
 	var rite_g := _god()
 	var rite_before := rite_g.loadout.duplicate()
-	GodNight.bank(rite_g, RiteBook.FIRST_TASTE, cast, {"won": false, "cast": cast})
+	GodNight.bank(rite_g, RiteBook.SAPLING, cast, {"won": false, "cast": cast})
 	t.check(rite_g.loadout == rite_before and int(rite_g.carried.get(cast[0], 0)) == 1, "gauge: a rite carries what was cast and leaves the loadout")
 
 

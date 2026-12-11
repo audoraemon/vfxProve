@@ -258,17 +258,11 @@ const STEPS := {
 		{"t": "Strike a lantern (gold) down", "c": "n"},
 		{"t": "Lead or kill its Knight (blue)", "ph": ["knights"], "c": "n"},
 	],
-	# The rite and the Lantern Hunts (god progression).
-	"first_taste": [
-		{"t": "Press C, click a lamplighter", "c": "n"},
-		{"t": "Hold or kill the Watch (red)", "ph": ["drag"], "c": "n"},
-		{"t": "Kill or scare the marchers (red)", "ph": ["march"], "c": "n"},
-		{"t": "Kill or scare a kneeler (red)", "ph": ["cleanse"]},
-	],
 	# The Cube's Tier 1 rite (Cube Awaken): the Plan, then the Fight (growth and the parties' steps come with their tasks).
 	"cube_t1": [
-		{"t": "Grow the Sapling before dawn"},
-		{"t": "Raise gates (1-4), then Enter", "ph": ["plan"]},
+		{"t": "Shape the maze"},
+		{"t": "Keep the believers chanting"},
+		{"t": "Stop the inquisitor"},
 	],
 
 	# --- the rest (free play, the Lantern campaign) ---

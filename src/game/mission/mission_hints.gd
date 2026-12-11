@@ -191,10 +191,7 @@ const LINES := {
 	"relic_run.bell": "The bellkeeper (red) runs to ring the bell: it raises the Gaze by 40 and turns the Lantern. Kill him, unseen.",
 	"broken_lanterns": "Strike a lantern (gold) down, then lead the flame-bearer (gold) away from it for 20 s while it drains. Drain all six.",
 	"broken_lanterns.knights": "A Knight (blue) shields the lantern he stands by, held or not. Kill him, or lead him away, then strike.",
-	"first_taste": "Press C, then click a lamplighter (gold): he walks to Mira's shrine (orange). Three win the rite.",
-	"first_taste.drag": "Hold or kill the Watch (red) off him. Press C again to yank him on once.",
-	"first_taste.march": "The clergy (red) march on the shrine: kill or scare all but one, or win first.",
-	"first_taste.cleanse": "The clergy cleanse the shrine: kill or scare a kneeler (red) now.",
+	"cube_t1": "Raise gate stones (1-4), then press Enter. Stop the inquisitor (red) before he lights the Lantern stone.",
 
 	# --- the rest (free play, the Lantern campaign) ---
 }

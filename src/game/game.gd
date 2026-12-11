@@ -122,12 +122,6 @@ const TIER4_SHOWS := ["bishop", "armoury", "sermon", "relic_run"]
 ## The new Tier 5 missions' photographs (v0.11 M6): each its board night as the tour lands, its tags and HUD in view; lantern_eye-hunt has
 ## its first mirror up at once and a beam drawn to a cast; heart_of_faith-odran has the flame out and the litter on its road.
 const TIER5_SHOWS := ["lantern_eye", "exodus", "heart_of_faith", "lantern_eye-hunt", "heart_of_faith-odran"]
-## The Awaken rite's photographs (god P3, Task 8, MS §6 GAP): the First Taste in the god's own night. `start` is the intro's end (tags, the Watch, the
-## chain plate READY, 3 slots), `six` the same with 6 slots, `modes` Decree's Bell Lies focused last of 6 (pre-flight R2), `drag` a captive in the
-## Watch's grip (the ring), `march` the muster after the first shard (leader tag, strip row), `walk` the file on its road, `cleanse` two clergy
-## kneeling (the shrine's ring) and `win` the third shard (the win plate). Staged by `_stage_rite()`.
-const RITE_SHOWS := ["first_taste-start", "first_taste-six", "first_taste-modes", "first_taste-drag", "first_taste-march", "first_taste-walk",
-	"first_taste-cleanse", "first_taste-win"]
 ## The Might gauge's photographs: a Tier 5 god mid-night in an Endless gauge night, one ability on cooldown and the gauge part spent. `bar-hidden`
 ## has the strip (the armed ability, the gauge, the hint), `bar-open` the ability bar open on the god's own type's page. Staged by `_stage_bar()`.
 const BAR_SHOWS := ["bar-hidden", "bar-open"]
@@ -684,8 +678,6 @@ func _ready() -> void:
 		"hub-awaken", "hub-unwritten", "hub-gifts", "prepare-rite", "prepare-gifts", "results-rite-won", "results-rite-lost", "pause-rite":
 			# The Awaken rite's screens (god P3, Task 8): the hub's fifth button, the dim one, the gifts line, the rite's Prepare and results.
 			_show_endless(show)
-		"first_taste-start", "first_taste-six", "first_taste-modes", "first_taste-drag", "first_taste-march", "first_taste-walk", "first_taste-cleanse", "first_taste-win":
-			_show_endless(show)
 		"bar-hidden", "bar-open":
 			# The Might gauge's ability bar in a Tier 5 god's night, hidden (the strip) and open.
 			_show_endless(show)
@@ -765,7 +757,7 @@ func _ready() -> void:
 		# which takes longer than that second -- the first pause capture showed the menu over bare grass.
 		if is_instance_valid(_mission) and not _mission.started():
 			await _mission.prewarmed
-		if (show in ["miras", "cael", "lanterns", "flame", "flame-beams"] or show in RITE_SHOWS or show in HUNT_SHOWS or show in TIER1_SHOWS or show in TIER2_SHOWS or show in TIER3_SHOWS or show in TIER4_SHOWS or show in TIER5_SHOWS or show in BAR_SHOWS) and is_instance_valid(_mission):
+		if (show in ["miras", "cael", "lanterns", "flame", "flame-beams"] or show in HUNT_SHOWS or show in TIER1_SHOWS or show in TIER2_SHOWS or show in TIER3_SHOWS or show in TIER4_SHOWS or show in TIER5_SHOWS or show in BAR_SHOWS) and is_instance_valid(_mission):
 			# Their photographs are of play (v0.10 M6): the tour is skipped, as a player would.
 			await _until(func() -> bool: return _mission.started(), 10.0)
 			_mission.skip_intro()
@@ -782,7 +774,7 @@ func _ready() -> void:
 				heart._open(1)
 				heart._raze(heart.targets[1])
 				heart._odran_comes()
-		if (show in ["miras", "lanterns", "flame", "flame-beams"] or show in RITE_SHOWS or show in HUNT_SHOWS or show in TIER1_SHOWS or show in TIER2_SHOWS or show in TIER3_SHOWS or show in TIER4_SHOWS or show in TIER5_SHOWS or show in BAR_SHOWS) and is_instance_valid(_mission) \
+		if (show in ["miras", "lanterns", "flame", "flame-beams"] or show in HUNT_SHOWS or show in TIER1_SHOWS or show in TIER2_SHOWS or show in TIER3_SHOWS or show in TIER4_SHOWS or show in TIER5_SHOWS or show in BAR_SHOWS) and is_instance_valid(_mission) \
 				and is_instance_valid(_mission._hud):
 			# The opening banners cover the middle of the screen for their first seconds (v0.10 M6): wait them out, so the
 			# tags are photographed clear. (Bounded in frames, so a HUD that never empties still gets its photograph.)
@@ -790,8 +782,6 @@ func _ready() -> void:
 				if _mission._hud.banners().is_empty():
 					break
 				await get_tree().process_frame
-		if show in RITE_SHOWS and is_instance_valid(_mission):
-			await _stage_rite(show)
 		if show in HUNT_SHOWS and is_instance_valid(_mission):
 			await _stage_hunt(show)
 		if show in DUTY_SHOWS and is_instance_valid(_mission):
@@ -859,9 +849,7 @@ func _ready() -> void:
 			wait = 0.5
 		elif Battlefield.arg_value(args, "--hud-threat") == "edge":
 			wait = ThreatAlert.CARD_SECONDS + 1.0
-		if show == "first_taste-win":
-			wait = 0.6  # at the ending's 0.3 time scale: about 2 s real, inside the win plate's 4
-		elif show.begins_with("flame"):
+		if show.begins_with("flame"):
 			wait = 2.0
 		elif show == "tour":
 			# v0.11.1: the tour waits for the opening banners; then held at the second stop.
@@ -2007,7 +1995,6 @@ func _show_endless(show: String) -> void:
 	dev = true
 	_in_endless = true
 	god_slot = 1
-	var rite_night := show in RITE_SHOWS
 	var hunt_id := hunt_of_show(show)
 	match show:
 		"bar-hidden", "bar-open":
@@ -2015,13 +2002,11 @@ func _show_endless(show: String) -> void:
 		"hub-unwritten":
 			god = _show_god(20, 2)  # capped at the next cap, no rite written there yet: the dim Awaken
 		"hub-gifts", "prepare-gifts":
-			god = _show_god(12, 2)  # past the First Taste, holding its gift
+			god = _show_god(12, 2)  # past the Sapling, holding its gift
 			god.gifts = PackedStringArray([RiteBook.WATCHFUL_BELL])
 		_:
-			var capped := show in ["hub-capped", "hub-awaken", "prepare-rite", "results-rite-won", "results-rite-lost", "pause-rite"] or rite_night
+			var capped := show in ["hub-capped", "hub-awaken", "prepare-rite", "results-rite-won", "results-rite-lost", "pause-rite"]
 			god = _show_god(10 if capped else 7)
-	if rite_night:
-		_show_rite_loadout(show)
 	if hunt_id != "":
 		god = _show_god(10, int(HuntBook.row(hunt_id).tier))  # the god of the Hunt's tier (god P5)
 		god.notice = GodSlot.NOTICE_MAX
@@ -2138,7 +2123,7 @@ func _show_endless(show: String) -> void:
 			_hub_line = ""
 			go_to(Screen.HUB)
 		"prepare-rite":
-			mission_id = RiteBook.FIRST_TASTE
+			mission_id = RiteBook.SAPLING
 			loadout = GodNight.night_loadout(god)
 			go_to(Screen.PREPARE)
 		"prepare-gifts":
@@ -2150,16 +2135,16 @@ func _show_endless(show: String) -> void:
 			# The rite's results as banking makes them (god P3, P2's Task 4 M5): GodNight.bank() on the fixture god, from a result shaped
 			# like the director's -- never a hand-written "god" entry.
 			var won := show == "results-rite-won"
-			result = {"mission": RiteBook.FIRST_TASTE, "won": won, "reason": "shards" if won else "cleansed", "time": 197.0 if won else 143.0,
-				"goal": {"label": "Three Lantern shards", "done": won}, "bonuses": [], "best": false,
-				"rite": {"id": RiteBook.FIRST_TASTE, "shards": 3 if won else 2, "need": 3, "flame_out": not won, "marches": 2}}
+			result = {"mission": RiteBook.SAPLING, "won": won, "reason": "ripened" if won else "dawn", "time": 197.0 if won else 360.0,
+				"goal": {"label": "The Sapling ripens", "done": won}, "bonuses": [], "best": false,
+				"rite": {"id": RiteBook.SAPLING, "growth": 100 if won else 63, "stage": "Sapling", "parties": 3 if won else 4}}
 			loadout = GodNight.night_loadout(god)
-			god.in_night = RiteBook.FIRST_TASTE
-			bank_god_night(god, RiteBook.FIRST_TASTE, loadout, result)
+			god.in_night = RiteBook.SAPLING
+			bank_god_night(god, RiteBook.SAPLING, loadout, result)
 			go_to(Screen.RESULTS)
 		"pause-rite":
 			# The rite's pause menu with Abandon's confirm up: it says the rite is lost and what that costs (god P3, MS §1).
-			mission_id = RiteBook.FIRST_TASTE
+			mission_id = RiteBook.SAPLING
 			loadout = GodNight.night_loadout(god)
 			god.in_night = mission_id
 			go_to(Screen.MISSION)
@@ -2171,10 +2156,7 @@ func _show_endless(show: String) -> void:
 			loadout = GodNight.night_loadout(god)
 			go_to(Screen.PREPARE)
 		_:
-			if rite_night:
-				mission_id = RiteBook.FIRST_TASTE
-				go_to(Screen.MISSION)
-			elif hunt_id != "":
+			if hunt_id != "":
 				mission_id = hunt_id
 				go_to(Screen.MISSION)
 			elif show in BAR_SHOWS:
@@ -2192,25 +2174,6 @@ static func hunt_of_show(show: String) -> String:
 	return ""
 
 
-## The god of a First Taste photograph (god P3): `six` and `modes` learn six abilities and The Bell Lies (`modes` focuses it), the others the
-## fixture's. Sets `loadout` as a god's night starts: the whole tree, shown on the Might gauge's ability bar.
-func _show_rite_loadout(show: String) -> void:
-	loadout = GodNight.night_loadout(god)
-	if show not in ["first_taste-six", "first_taste-modes"]:
-		return
-	god.bought["slot"] = 3
-	var keys := PackedStringArray()
-	for type: String in GodTree.RING:  # any six abilities will do for a photograph of the row: every type's, learned at 1
-		for key in GodTree.keys_for(type, 5):
-			if key != "belllies" and not keys.has(key):
-				keys.append(key)
-				god.learned[key] = maxi(int(god.learned.get(key, 0)), 1)
-	god.learned["belllies"] = 1
-	loadout = GodNight.night_loadout(god)
-	if show == "first_taste-modes" and not loadout.has("belllies"):
-		loadout.append("belllies")  # no spot of the tree holds it, so the whole tree lacks it: the photograph adds it, as the draft once did
-
-
 ## Stages a Might gauge photograph past its intro: the second own-type ability armed, the third on cooldown, the gauge at about half; `bar-open`
 ## shows the bar. The mission is up and started and the opening banners are waited out by the caller.
 func _stage_bar(show: String) -> void:
@@ -2223,51 +2186,6 @@ func _stage_bar(show: String) -> void:
 	rules.might.value = rules.might.capacity * 0.45
 	_mission._aim.pick(slots[1])
 	bar.open = show == "bar-open"
-
-
-## Stages a First Taste photograph past its intro (god P3, Task 8): the director's own paths, as the Tier 5 shots are staged. The mission is up
-## and started; the opening banners are waited out by the caller for `start`/`six`/`modes`, and here for the rest.
-func _stage_rite(show: String) -> void:
-	await _until(func() -> bool: return _mission.started(), 10.0)
-	_mission.skip_intro()
-	var d := _mission.rules().director as FirstTasteDirector
-	if d == null or not is_instance_valid(_mission._hud):
-		return
-	for _frame in 1200:  # the opening banners cover the middle of the screen for their first seconds
-		if _mission._hud.banners().is_empty():
-			break
-		await get_tree().process_frame
-	match show:
-		"first_taste-modes":
-			_mission._aim.pick(_mission.rules().loadout.find("belllies"))  # The Bell Lies: its modes plate lies where the chain plate would sit
-		"first_taste-drag":
-			var victim: Person = d.marked[0]
-			d.chain(victim)
-			await get_tree().create_timer(RiteDirector.BITE + 1.5).timeout
-			var watchman: Variant = d.watch[0] if not d.watch.is_empty() else null
-			if watchman is Person and is_instance_valid(victim):
-				(watchman as Person).ground_pos = victim.ground_pos + Vector2(0.6, 0.0)  # the grip: the ring fills on his tag
-				await get_tree().create_timer(1.6).timeout
-		"first_taste-march", "first_taste-walk", "first_taste-cleanse":
-			d.offer(d.marked[0])
-			if show == "first_taste-march":
-				await get_tree().create_timer(3.0).timeout
-			elif show == "first_taste-walk":
-				await get_tree().create_timer(FirstTasteDirector.MARCH_AFTER + 6.0).timeout
-			else:
-				var m: FirstTasteDirector.March = d.marches[0]
-				m.walking = true
-				m.muster_left = 0.0
-				for k in m.people.size():
-					var p := m.people[k] as Person
-					m.spots[p] = d._kneel_spot(m, k)
-					m.paused[p] = false
-					p.ground_pos = m.spots[p]
-					p.go_duty(p.ground_pos)
-				await get_tree().create_timer(4.0).timeout
-		"first_taste-win":
-			for _shard in d.need():
-				d.offer(d.marked[0])  # the ending runs at 0.3 time scale: the generic wait below is short, so the plate (4 s real) is still up
 
 
 ## The game's seconds pass (frames, so a fixed-fps capture counts game time) with the nodes alive.
@@ -2499,7 +2417,7 @@ func _look_at(at: Vector2) -> void:
 		_mission._bf.camera.position = Iso.ground_to_screen(at).round()
 
 
-## Stages a Lantern Hunt photograph past its intro (god P5, Task 14): the director's own paths, as `_stage_rite()` does. The mission is up and
+## Stages a Lantern Hunt photograph past its intro (god P5, Task 14): the director's own paths. The mission is up and
 ## started and its opening banners are gone (the caller waited them out); the `-start` shots need nothing more.
 func _stage_hunt(show: String) -> void:
 	await _until(func() -> bool: return _mission.started(), 10.0)
@@ -4271,13 +4189,11 @@ func _flow_lantern(step: Callable) -> void:
 ## 1. The board's ENDLESS, a fixture written over slot 1 (tier 1, level 10, the bar full, Notice 50, no seal, no gift), Continue: the hub shows
 ##    Awaken and no gifts line.
 ## 2. The Hunt first: Notice 100% (fixture), Awaken opens the Hunt's Prepare ("THE LANTERN HUNT"); Back is free; Notice back to 50.
-## 3. Awaken: "THE AWAKENING RITE", its six rows, IF LOST exact. MANIFEST, past the intro: `in_night` is the rite, the def is Tier 1 with the Watch,
-##    the director a FirstTasteDirector, the chain plate up. Real input: C then Esc ends an aim; C then a click on a lamplighter chains him (the
-##    mouse is warped onto him; where this machine will not warp it, the click's own `chain_click()` is used and the step says so). The pause confirm
-##    says the rite is lost and what it costs (+25%); Stay and Resume return to the night.
-## 4. Win the real way: `offer()` three marked lamplighters (the captive first: the director's own sacrifice path -- shard banners, marches, the real
-##    objective). Banked at the decision: Tier 2, +2 points, the cap 20, the gift, Notice 50, Night +1, `last_mission` as before, Faith and Divine
-##    Power as before. The results: the rite's lines.
+## 3. Awaken: "THE AWAKENING RITE", its five rows (RITE, WIN, LOSE, IF WON, IF LOST), IF LOST exact. MANIFEST, past the intro: `in_night` is the Cube
+##    (cube_t1), the director a CubeDirector in its Plan, the clock held (time_left unchanged over a second). Real input: gate key 1 raises a gate, Enter
+##    begins, and the party is in within 3 s. The pause confirm says the rite is lost and what it costs (+25%); Stay and Resume return to the night.
+## 4. Win through the director's own growth path (`grow(100)`). Banked at the decision: Tier 2, +2 points, the cap 20, the gift, Notice 50, Night +1,
+##    `last_mission` as before, Faith and Divine Power as before. The results: the rite's lines.
 ## 5. Continue: the hub has no Awaken and shows the gift. Descend: a Tier 2 night, Prepare's GIFTS row, the def's gifts. Back is free.
 ## 6. The god back at tier 1 capped (fixture). Awaken, MANIFEST, past the intro, lost the real way (`force_end(false, "dawn")`): Notice 75, Night +1,
 ##    still capped, no gift; the results say so; Continue offers Awaken again.
@@ -4358,24 +4274,22 @@ func _flow_rite(step: Callable) -> void:
 	if not await _flow_enter_rite(step, hub):
 		out.call()
 		return
-	var d := _mission.rules().director as FirstTasteDirector
-	var def_now := _mission.rules().mission
-	step.call(god.in_night == RiteBook.FIRST_TASTE and def_now.tier == 1 and def_now.lantern == LanternWatch.KIND_WATCH and d != null
-		and _mission._hud.chain_shown(),
-		"MANIFEST: the rite's night is the god's (in_night %s, Tier %d, the %s lantern, a FirstTasteDirector, the chain plate up)" % [god.in_night, def_now.tier, def_now.lantern])
-	if d == null or d.marked.is_empty():
+	var d := _mission.rules().director as CubeDirector
+	var rules := _mission.rules()
+	var def_now := rules.mission
+	step.call(god.in_night == RiteBook.SAPLING and def_now.tier == 1 and d != null and d.rite_id() == RiteBook.SAPLING and d.phase == CubeDirector.Phase.PLAN
+		and d.layer != null,
+		"MANIFEST: the rite's night is the god's (in_night %s, Tier %d, a CubeDirector, in its Plan)" % [god.in_night, def_now.tier])
+	if d == null or d.layer == null:
 		out.call()
 		return
-	_mission._unhandled_input(_flow_key(KEY_C))
-	var aimed: bool = _mission.chain_aim and _mission._hud.chain_aiming
-	_mission._unhandled_input(_flow_key(KEY_ESCAPE))
-	step.call(aimed and not _mission.chain_aim and not _mission._hud.chain_aiming and not is_instance_valid(_pause),
-		"C raises the chain's aim (the plate's frame goes gold) and Esc lets it go without opening the pause menu")
-	_mission._unhandled_input(_flow_key(KEY_C))
-	var victim: Person = d.marked[0]
-	var landed := await _flow_click_ground(victim.ground_pos)
-	step.call(d.chain_state == RiteDirector.Chain.BITE and d.captive == victim and not _mission.chain_aim,
-		"C then a click on a lamplighter chains him (%s); the aim ends" % ["a real click" if landed else "chain_click(): this machine would not warp the mouse"])
+	var left0 := rules.time_left
+	await _pass(1.0)
+	step.call(d.phase == CubeDirector.Phase.PLAN and is_equal_approx(rules.time_left, left0) and not _mission.in_intro(),
+		"the Plan holds the night: the clock does not move over a second (%.2f -> %.2f)" % [left0, rules.time_left])
+	var gate0: bool = d.raised[0]
+	d.layer.handle(_flow_key(KEY_1))
+	step.call(d.raised[0] != gate0, "gate key 1 turns a gate stone in the Plan (%s -> %s)" % [gate0, d.raised[0]])
 	_open_pause()
 	var ask := ""
 	if is_instance_valid(_pause):
@@ -4384,22 +4298,22 @@ func _flow_rite(step: Callable) -> void:
 		_pause._on_gui_input(_flow_mouse(_pause._menu.rect_of("stay").get_center()))
 		_pause._on_gui_input(_flow_mouse(_pause._menu.rect_of("resume").get_center()))
 	await get_tree().process_frame
-	step.call(ask == PauseMenu.rite_line(50) and ask.contains("Lantern Notice +25%") and not is_instance_valid(_pause) and god.in_night == RiteBook.FIRST_TASTE,
+	step.call(ask == PauseMenu.rite_line(50) and ask.contains("Lantern Notice +25%") and not is_instance_valid(_pause) and god.in_night == RiteBook.SAPLING,
 		"Pause in the rite: Abandon's confirm says it is lost and costs Notice +25%% (\"%s\"); Stay and Resume return to the night" % ask)
+	d.layer.handle(_flow_key(KEY_ENTER))
+	var first := int(d.chamber.party_at(0).soldiers) + 1
+	var came := await _until(func() -> bool: return d.phase == CubeDirector.Phase.FIGHT and d.party() != null and d.party().left() >= first, 3.0)
+	step.call(came and d.parties_sent == 1 and rules.time_left <= left0,
+		"Enter begins the Fight: the first party (%d men) is in within 3 s and the clock runs" % first)
 
-	# 4. Won the real way: the captive, then two more, each through offer().
-	var picks: Array[Person] = [victim]
-	for p: Person in d.marked:
-		if picks.size() < d.need() and not picks.has(p):
-			picks.append(p)
-	for p in picks:
-		d.offer(p)
+	# 4. Won the real way: the tree's growth through the director's own path.
+	d.grow(100.0)
 	var decided := await _until(func() -> bool: return god.in_night == "", 6.0)
 	var won_file: GodSlot = god_file.call()
-	step.call(decided and d.shards == 3 and god.tier == 2 and god.points == points0 + 2 and god.cap() == 20 and not god.capped()
+	step.call(decided and god.tier == 2 and god.points == points0 + 2 and god.cap() == 20 and not god.capped()
 		and god.gifts == PackedStringArray([RiteBook.WATCHFUL_BELL]) and god.notice == 50 and god.night == night0 + 1 and god.last_mission == last0
 		and god.faith == faith0 and god.divine_power == dp0,
-		"three shards banked at the decision: Tier 2, +2 points, the cap 20, the gift, Notice 50, Night %d, last mission and Faith and Divine Power as before (tier %d, %s)"
+		"the ripened tree banked at the decision: Tier 2, +2 points, the cap 20, the gift, Notice 50, Night %d, last mission and Faith and Divine Power as before (tier %d, %s)"
 		% [night0 + 1, god.tier, god.gifts])
 	step.call(won_file != null and won_file.tier == 2 and won_file.gifts == god.gifts and won_file.points == god.points and won_file.in_night == ""
 		and won_file.notice == 50 and won_file.night == night0 + 1,
@@ -4414,7 +4328,7 @@ func _flow_rite(step: Callable) -> void:
 			stolen_at = i
 	step.call(up and bool(rite.get("won", false)) and String(rite.get("gift", "")) == RiteBook.WATCHFUL_BELL and lines.has("Tier 2: Omen")
 		and lines.has("+2 ability points") and stolen_at > lines.find("Tier 2: Omen") and ResultsScreen.rite_called(result) != ""
-		and String(result.get("reason", "")) == "shards" and bool(result.get("goal", {}).get("done", false)),
+		and String(result.get("reason", "")) == "ripened" and bool(result.get("goal", {}).get("done", false)),
 		"the won rite's results: the goal done, the Tier and the Stolen lines, the rite named (%s)" % [", ".join(lines)])
 	var res := _screen_node as ResultsScreen
 	if not up or res == null:
@@ -4508,35 +4422,16 @@ func _flow_enter_rite(step: Callable, hub: GodChamber) -> bool:
 			labels.append(String(row[0]))
 			if String(row[0]) == "IF LOST":
 				if_lost = String(row[1])
-	step.call(screen == Screen.PREPARE and prep != null and mission_id == RiteBook.FIRST_TASTE and prep.header_text() == PrepareScreen.RITE_HEADER
-		and labels == PackedStringArray(["RITE", "WIN", "LOSE", "IF WON", "IF LOST", "CHAIN"]) and if_lost == "Lantern Notice +25%; the god stays capped",
-		"Awaken opens THE AWAKENING RITE (%s): its six rows and IF LOST \"%s\"" % [", ".join(labels), if_lost])
-	if prep == null or mission_id != RiteBook.FIRST_TASTE:
+	step.call(screen == Screen.PREPARE and prep != null and mission_id == RiteBook.SAPLING and prep.header_text() == PrepareScreen.RITE_HEADER
+		and labels == PackedStringArray(["RITE", "WIN", "LOSE", "IF WON", "IF LOST"]) and if_lost == "Lantern Notice +25%; the god stays capped",
+		"Awaken opens THE AWAKENING RITE (%s): its five rows and IF LOST \"%s\"" % [", ".join(labels), if_lost])
+	if prep == null or mission_id != RiteBook.SAPLING:
 		return false
 	_on_prepare_action("manifest", prep)
 	await _until(func() -> bool: return _mission_up(null), 15.0)
 	await _past_intro()
 	await _until(func() -> bool: return god.in_night != "", 3.0)
 	return is_instance_valid(_mission) and _mission.rules() != null
-
-
-## A real left click on the ground point `ground` (FLOW, god P3, pre-flight G5): the mouse is warped onto it, the click goes through the mission's
-## own `_unhandled_input`, and true says the mouse really was there. Where this machine will not warp the mouse the click's work is done by
-## `Mission.chain_click()` instead (false), so FLOW tests the rite and not the window manager.
-func _flow_click_ground(ground: Vector2) -> bool:
-	var view := get_viewport()  # the root: the mouse is warped here and the click's position is a root (= world viewport) position
-	var at := _mission.world_xf() * Iso.ground_to_screen(ground)
-	view.warp_mouse(at)
-	await get_tree().process_frame
-	await get_tree().process_frame
-	var landed: bool = _mission._bf.mouse_ground().distance_to(ground) < 0.4 and not _mission._hud.chain_rect().has_point(at) \
-		and _mission._hud.bar_hit(at) == "" and not _mission._hud.slots_rect().has_point(at) and _mission._hud.slot_at(at) < 0 \
-		and view.get_visible_rect().has_point(at)
-	if landed:
-		_mission._unhandled_input(_flow_mouse(at))
-	else:
-		_mission.chain_click(ground)
-	return landed
 
 
 ## FLOW (god P1, ruling P11): a board night's bank is a test bank -- flagged, no believers, no progress line, its first clear's fastest

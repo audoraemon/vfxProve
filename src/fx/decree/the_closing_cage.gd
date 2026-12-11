@@ -249,7 +249,7 @@ func _cut_pinned(r: float) -> void:
 		if not is_instance_valid(body) or not body.is_alive():
 			continue
 		var p := body as Person
-		if p != null and (p.inside or p.chained):
+		if p != null and p.inside:
 			continue
 		var d: Vector2 = body.ground_pos - _c
 		var d2 := d.length_squared()
@@ -458,7 +458,7 @@ func _drag_frame(k: float, r: float) -> void:
 			if not is_instance_valid(body) or not body.is_alive():
 				continue
 			var p := body as Person
-			if p != null and (p.inside or p.chained):
+			if p != null and p.inside:
 				continue
 			body.ground_pos += move
 			if p == null:
@@ -495,7 +495,7 @@ func _drag_frame(k: float, r: float) -> void:
 			if not is_instance_valid(body) or not body.is_alive():
 				continue
 			var p := body as Person
-			if p != null and (p.inside or p.chained):
+			if p != null and p.inside:
 				continue
 			if (body.ground_pos - _c).length_squared() <= r2 and _pinned(body.ground_pos):
 				_doomed.append(body)

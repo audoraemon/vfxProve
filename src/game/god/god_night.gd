@@ -67,6 +67,8 @@ const DAY_CHANCE := 0.35
 static func look_for(slot: GodSlot, id: String) -> Town.Look:
 	if MissionBook.day_only(id):
 		return Town.Look.DAY
+	if RiteBook.has(id):
+		return Town.Look.NIGHT  # the Cube's pocket chamber is always night (Cube Awaken §4)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash([slot.seed, slot.night, id, "look"])
 	return Town.Look.DAY if rng.randf() < DAY_CHANCE else Town.Look.NIGHT
@@ -222,7 +224,9 @@ static func _rite_def(slot: GodSlot, id: String) -> MissionDef:
 		pool = PackedStringArray([NO_POWERS])
 	def.tier = slot.tier
 	_apply_god(def, slot, pool)
-	def.clock = TierBook.clock(slot.tier) + slot.extra_clock()
+	def.clock = (CubeChamber.for_id(id).dawn if id == RiteBook.SAPLING else TierBook.clock(slot.tier)) + slot.extra_clock()
+	if id == RiteBook.SAPLING:
+		def.intro_banner = "THE SAPLING - DAWN IN %s" % UiTheme.clock(def.clock)
 	_carry_gifts(def, slot)
 	return def
 
@@ -366,7 +370,7 @@ static func bank(slot: GodSlot, id: String, cast: PackedStringArray, outcome: Di
 ## night is earned -- no Divine Power, Faith, believers or best, and `last_mission` and `before_hunt` stay (so the next draw is as if the
 ## rite had not been played). The abilities cast are carried. Won (`outcome.won`): the tier rises, AWAKEN_POINTS come, the gift is
 ## stolen (once) and the Notice stays; lost: the Notice rises by NOTICE_LOST_RITE and the god stays capped. Returns bank()'s keys plus
-## "rite" ({"id", "name", "won", "tier" (after), "points", "gift" (id stolen now, or ""), "shards" (`outcome.rite.shards`), "need"}).
+## "rite" ({"id", "name", "won", "tier" (after), "points", "gift" (id stolen now, or ""), "growth" (`outcome.rite.growth`, a percent), "stage"}).
 static func _bank_rite(slot: GodSlot, id: String, cast: PackedStringArray, outcome: Dictionary) -> Dictionary:
 	var row := RiteBook.row(id)
 	var won := bool(outcome.get("won", false))
@@ -385,7 +389,7 @@ static func _bank_rite(slot: GodSlot, id: String, cast: PackedStringArray, outco
 		slot.add_notice(NOTICE_LOST_RITE)
 	var made: Dictionary = outcome.get("rite", {})
 	var result := {"id": id, "name": row.name, "won": won, "tier": slot.tier, "points": GodSlot.AWAKEN_POINTS if won else 0, "gift": stolen,
-		"shards": int(made.get("shards", 0)), "need": int(row.shards)}
+		"growth": int(made.get("growth", 0)), "stage": String(row.stage)}
 	return {"divine_power": 0, "levels": PackedInt32Array(), "points": result.points, "lost": 0, "capped": slot.capped(), "level": slot.level,
 		"bar": [slot.divine_power, slot.need()], "believers": 0, "faith": 0, "faith_total": slot.faith, "notice": slot.notice,
 		"notice_change": slot.notice - notice_before, "night": slot.night, "bests": PackedStringArray(), "hunt": {}, "unsealed": unsealed,
@@ -485,4 +489,4 @@ static func _forfeit_rite(slot: GodSlot) -> Dictionary:
 		line += " " + UNSEALED % PowerBook.get_power(unsealed).name
 	return {"night": slot.night, "line": line, "notice": slot.notice, "notice_change": slot.notice - notice_before, "hunt": {},
 		"unsealed": unsealed, "hunt_next": slot.hunt_due(),
-		"rite": {"id": id, "name": row.name, "won": false, "tier": slot.tier, "points": 0, "gift": "", "shards": 0, "need": int(row.shards)}}
+		"rite": {"id": id, "name": row.name, "won": false, "tier": slot.tier, "points": 0, "gift": "", "growth": 0, "stage": String(row.stage)}}

@@ -782,10 +782,6 @@ static func _directors(t, made: Array) -> void:
 	vf.wren = p
 	if not (vf.keeps_alive(p) and not vf.keeps_alive(o) and not vf.quarry(p)):
 		bad.append("vigil_flame")
-	var rd := RiteDirector.new()
-	rd.captive = p
-	if not (rd.keeps_alive(p) and not rd.keeps_alive(o)):
-		bad.append("rite")
 	var mh := MirasHouseDirector.new()
 	mh.shouter = o
 	mh.believers.append(p)

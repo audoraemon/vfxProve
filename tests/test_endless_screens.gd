@@ -725,11 +725,11 @@ static func _rite_god(t, notice := 0) -> GodSlot:
 static func _rite_prepare(god: GodSlot) -> PrepareScreen:
 	var prep := PrepareScreen.new()
 	prep.god = god
-	prep.setup(GodNight.def_for(god, MissionBook.FIRST_TASTE), PackedStringArray())
+	prep.setup(GodNight.def_for(god, RiteBook.SAPLING), PackedStringArray())
 	return prep
 
 
-## The rite's Prepare: THE AWAKENING RITE in gold, the six rows with the exact copy (tier as "Tier 2: Omen", G6), and every row above the hint.
+## The rite's Prepare: THE AWAKENING RITE in gold, the five rows with the exact copy (tier as "Tier 2: Omen", G6), and every row above the hint.
 static func _prepare_rite(t) -> void:
 	var god := _rite_god(t)
 	var prep := _rite_prepare(god)
@@ -739,13 +739,12 @@ static func _prepare_rite(t) -> void:
 	var labels := []
 	for row: Array in rows:
 		labels.append(row[0])
-	t.check(labels == ["RITE", "WIN", "LOSE", "IF WON", "IF LOST", "CHAIN"], "a rite's briefing rows (%s)" % [labels])
-	var row := RiteBook.row(MissionBook.FIRST_TASTE)
-	t.check(String(rows[0][1]) == String(row.name), "RITE is the name (the plate does not fit six rows, preflight R1) (%s)" % rows[0][1])
+	t.check(labels == ["RITE", "WIN", "LOSE", "IF WON", "IF LOST"], "a rite's briefing rows (%s)" % [labels])
+	var row := RiteBook.row(RiteBook.SAPLING)
+	t.check(String(rows[0][1]) == String(row.name), "RITE is the name (the full plate did not fit the rows, preflight R1) (%s)" % rows[0][1])
 	t.check(String(rows[1][1]) == prep.mission.goal and String(rows[2][1]) == prep.mission.lose, "WIN and LOSE are the mission's (%s, %s)" % [rows[1][1], rows[2][1]])
 	t.check(String(rows[3][1]) == "Tier 2: Omen, +2 ability points, The Watchful Bell", "IF WON (%s)" % rows[3][1])
 	t.check(String(rows[4][1]) == "Lantern Notice +25%; the god stays capped", "IF LOST (%s)" % rows[4][1])
-	t.check(String(rows[5][1]) == "Chain of the Forgotten (C): free", "CHAIN (%s)" % rows[5][1])
 	# Milestone review Minor 5: IF LOST shows the real clamped rise and names the Hunt it brings, as the pause confirm does.
 	for at in [80, 90, 100]:
 		var late := _rite_prepare(_rite_god(t, at))
@@ -759,7 +758,7 @@ static func _prepare_rite(t) -> void:
 		late.free()
 	var hint_lines := UiTheme.wrap(prep.hint_text(), PrepareScreen.PANEL.size.x - 8.0, UiTheme.SIZE_SMALL).size()
 	var limit := PrepareScreen.PANEL.end.y - 8.0 - UiTheme.LINE_SMALL * float(hint_lines)
-	t.check(prep.brief_bottom() <= limit, "the six rows end at %s, above the hint (limit %s)" % [prep.brief_bottom(), limit])
+	t.check(prep.brief_bottom() <= limit, "the five rows end at %s, above the hint (limit %s)" % [prep.brief_bottom(), limit])
 	prep.free()
 	# A Hunt due (Notice 100) does not turn the rite's Prepare into the Hunt's: the rite is the mission (Game plays the Hunt first, Task 8).
 	var due := _rite_god(t, 100)
@@ -772,7 +771,7 @@ static func _prepare_rite(t) -> void:
 	tier2.level = 20
 	var other := PrepareScreen.new()
 	other.god = tier2
-	other.setup(GodNight.def_for(tier2, MissionBook.FIRST_TASTE), PackedStringArray())
+	other.setup(GodNight.def_for(tier2, RiteBook.SAPLING), PackedStringArray())
 	t.check(String(other.brief_rows()[3][1]).begins_with("Tier 3: Wrath"), "IF WON names the tier above the god's (%s)" % other.brief_rows()[3][1])
 	other.free()
 
@@ -822,12 +821,12 @@ static func _prepare_gifts_row(t) -> void:
 
 
 ## A rite result as Game builds it: GodNight.bank()'s dictionary under `god`, the rules' goal row, the reason the rite ended on.
-static func _rite_result(t, won: bool, shards := 3, notice := 0) -> Dictionary:
+static func _rite_result(t, won: bool, growth := 100, notice := 0) -> Dictionary:
 	var god := _rite_god(t, notice)
 	var kept := god.draftable()
-	var banked := GodNight.bank(god, MissionBook.FIRST_TASTE, kept, {"won": won, "reason": "shards" if won else "cleansed", "rite": {"shards": shards}})
-	return {"mission": MissionBook.FIRST_TASTE, "won": won, "reason": "shards" if won else "cleansed", "time": 200.0,
-		"goal": {"label": "Three Lantern shards", "done": won}, "bonuses": [], "best": false, "god": banked}
+	var banked := GodNight.bank(god, RiteBook.SAPLING, kept, {"won": won, "reason": "ripened" if won else "dawn", "rite": {"growth": growth}})
+	return {"mission": RiteBook.SAPLING, "won": won, "reason": "ripened" if won else "dawn", "time": 200.0,
+		"goal": {"label": "The Sapling ripens", "done": won}, "bonuses": [], "best": false, "god": banked}
 
 
 static func _god_lines_rite_won(t) -> void:
@@ -845,7 +844,7 @@ static func _god_lines_rite_won(t) -> void:
 	t.check(widest <= ResultsScreen.PANEL.size.x - 16.0, "every line fits the panel (%s of %s)" % [widest, ResultsScreen.PANEL.size.x])
 	# G1: the goal row is ticked by the win, though a rite has no Descent.
 	var rows := ResultsScreen.descend_rows(result)
-	t.check(rows.size() == 1 and rows[0][0] == "Three Lantern shards" and rows[0][1] == "" and rows[0][2] == "ok",
+	t.check(rows.size() == 1 and rows[0][0] == "The Sapling ripens" and rows[0][1] == "" and rows[0][2] == "ok",
 		"the goal row of a won rite is ticked and pays no believers (%s)" % [rows])
 	# Several lines fit above the buttons.
 	var res := ResultsScreen.new().setup(result)
@@ -861,22 +860,21 @@ static func _god_lines_rite_won(t) -> void:
 
 
 static func _god_lines_rite_lost(t) -> void:
-	var result := _rite_result(t, false, 2)
+	var result := _rite_result(t, false, 63)
 	var lines := ResultsScreen.god_lines(result)
-	var want := PackedStringArray(["Divine Power: none - the rite feeds no bar", "Lantern shards 2/3",
+	var want := PackedStringArray(["Divine Power: none - the rite feeds no bar", "The Sapling grew to 63%",
 		"The god is still capped. Awaken again when ready.", "Lantern Notice 25%  (+25%)", "Night 1"])
 	t.check(lines == want, "a lost rite's lines (%s)" % [lines])
 	t.check(ResultsScreen.god_line_color(lines[2]) == UiTheme.COL_BAD and ResultsScreen.god_line_color(lines[3]) == UiTheme.COL_BAD
-		and ResultsScreen.god_line_color(lines[1]) == UiTheme.COL_TEXT, "the capped line and the Notice rise are red, the shards plain")
+		and ResultsScreen.god_line_color(lines[1]) == UiTheme.COL_TEXT, "the capped line and the Notice rise are red, the growth plain")
 	var rows := ResultsScreen.descend_rows(result)
 	t.check(rows.size() == 1 and rows[0][1] == "" and rows[0][2] == "x", "the goal row of a lost rite is crossed (%s)" % [rows])
 	# At the brink, the Hunt is named.
 	var near := ResultsScreen.god_lines(_rite_result(t, false, 0, 90))
 	t.check(near.has("Lantern Notice 100%  (+10%)") and near.has("THE LANTERN HUNTS: the next night is the Hunt"), "a lost rite that fills the meter names the Hunt (%s)" % [near])
 	# G2: the rite's ending titles.
-	t.check(ResultsScreen.title_for(true, "shards") == "THE RITE IS DONE" and ResultsScreen.title_for(false, "cleansed") == "THE SHRINE IS CLEANSED"
-		and ResultsScreen.title_for(false, "dawn") == "DAWN COMES", "the rite's reasons have their own titles (%s, %s)" % [
-			ResultsScreen.title_for(true, "shards"), ResultsScreen.title_for(false, "cleansed")])
+	t.check(ResultsScreen.title_for(true, "ripened") == "THE TREE IS CONSUMED" and ResultsScreen.title_for(false, "dawn") == "DAWN COMES",
+		"the rite's reasons have their own titles (%s, %s)" % [ResultsScreen.title_for(true, "ripened"), ResultsScreen.title_for(false, "dawn")])
 	# Not a rite: the old lines and rows.
 	var plain := ResultsScreen.god_lines(_god_result())
 	t.check(plain[0] == "Divine Power +120" and ResultsScreen.rite_of(_god_result()).is_empty(), "an ordinary night is not a rite (%s)" % [plain])
@@ -884,9 +882,9 @@ static func _god_lines_rite_lost(t) -> void:
 
 static func _rite_called(t) -> void:
 	var won := ResultsScreen.rite_called(_rite_result(t, true))
-	t.check(won == "Awakening Rite: The First Taste  -  Whisper", "a won rite names the tier played, not the one crossed into (%s)" % won)
+	t.check(won == "Awakening Rite: The Sapling  -  Whisper", "a won rite names the tier played, not the one crossed into (%s)" % won)
 	var lost := ResultsScreen.rite_called(_rite_result(t, false, 1))
-	t.check(lost == "Awakening Rite: The First Taste  -  Whisper", "a lost rite too (%s)" % lost)
+	t.check(lost == "Awakening Rite: The Sapling  -  Whisper", "a lost rite too (%s)" % lost)
 	t.check(ResultsScreen.rite_called({"god": _g()}) == "" and ResultsScreen.rite_called({}) == "" and ResultsScreen.hunt_called(_rite_result(t, true)) == "",
 		"a night, no god, or a rite for the Hunt's line: nothing")
 

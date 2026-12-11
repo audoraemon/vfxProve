@@ -553,12 +553,11 @@ static func _slot_names(t) -> void:
 
 
 ## A Hud on an 800 x 450 area (Task 5): the slot row keeps its distance from the bottom edge and its centre, the status line its margin from the
-## right edge, the chain, ascend and caption plates and the arrows' frame their distance from the bottom; at 640 x 360 every rect is today's.
+## right edge, the ascend and caption plates and the arrows' frame their distance from the bottom; at 640 x 360 every rect is today's.
 static func _anchors_800x450(t, hud: Hud) -> void:
 	var top_now := hud.slot_rect(0).position.y
 	t.check(is_equal_approx(top_now, Hud.SLOT_TOP) and is_equal_approx(hud.status_right(), 640.0 - Hud.STATUS_MARGIN),
 		"at 640 x 360 the slot row and the status line are where they were (%s, %s)" % [top_now, hud.status_right()])
-	var chain_y := hud.chain_rect().position.y
 	var ascend_y := hud.ascend_rect().position.y
 	var caption_y := hud.caption_top()
 	var frame_end := Hud.tag_frame(Vector2(640.0, 360.0)).end.y
@@ -569,8 +568,8 @@ static func _anchors_800x450(t, hud: Hud) -> void:
 	t.check(absf((hud.slot_rect(0).position.x + last.end.x) * 0.5 - 400.0) <= 0.5, "and it is centred on x 400 (%.1f .. %.1f)" % [hud.slot_rect(0).position.x, last.end.x])
 	t.check(is_equal_approx(hud.status_right(), 800.0 - Hud.STATUS_MARGIN), "the status line's right edge follows the area's (%s)" % hud.status_right())
 	var dy := 90.0
-	t.check(is_equal_approx(hud.chain_rect().position.y, chain_y + dy) and is_equal_approx(hud.ascend_rect().position.y, ascend_y + dy)
-		and is_equal_approx(hud.caption_top(), caption_y + dy), "the chain plate, the ASCEND plate and the tour's caption keep their distance from the bottom")
+	t.check(is_equal_approx(hud.ascend_rect().position.y, ascend_y + dy)
+		and is_equal_approx(hud.caption_top(), caption_y + dy), "the ASCEND plate and the tour's caption keep their distance from the bottom")
 	t.check(is_equal_approx(hud.ascend_rect().get_center().x, 400.0), "the ASCEND plate is centred on the area (%s)" % hud.ascend_rect())
 	t.check(is_equal_approx(Hud.tag_frame(Vector2(800.0, 450.0)).end.y, frame_end + dy)
 		and is_equal_approx(Hud.tag_frame(Vector2(800.0, 450.0)).end.x, 800.0 - Hud.EDGE_MARGIN), "the arrows' frame follows the area's edges")
@@ -578,7 +577,7 @@ static func _anchors_800x450(t, hud: Hud) -> void:
 	# The top-centre blocks follow the area's middle, the status plate its right edge.
 	hud.push_banner("THE BRIDGE HAS FALLEN")
 	hud.push_subtitle("Venn. She lit Mira's pyre.")
-	var lines := RiteBook.plate_lines(RiteBook.FIRST_TASTE)
+	var lines := RiteBook.plate_lines(RiteBook.SAPLING)
 	hud.show_rite_plate(lines)
 	t.check(absf(hud.clock_rect(800.0).get_center().x - 400.0) <= 0.5 and absf(hud.banner_rect(800.0).get_center().x - 400.0) <= 0.5
 		and absf(hud.subtitle_rect(800.0).get_center().x - 400.0) <= 0.5 and absf(hud.rite_plate_rect().get_center().x - 400.0) <= 1.0,

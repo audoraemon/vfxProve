@@ -480,10 +480,6 @@ var dread_balked_at := -INF
 var pace_holds := {}
 ## Decree's law on it (LawMark), while one holds it; null for none. Only LawMark sets it: ask LawMark, never this.
 var law: LawMark
-## Held by a rite's Chain of the Forgotten (god P3, MS §2, Ruling P3-12): a captive being dragged to the shrine. Only RiteDirector sets it, and only
-## NoLeaveFx reads it (a chained person is never set back by a Leaving Is Prohibited circle: the chain is stronger, R10). False for everyone else,
-## so nothing outside a rite changes.
-var chained := false
 ## The field this person is in, for blows that kill (null for one made on its own).
 var field: EnemyField
 ## The crowd this person is one of (null for one made on its own): its choice points ask the laws on places it holds

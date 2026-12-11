@@ -385,8 +385,6 @@ static func _layout(t) -> void:
 					against.append(hud.slot_rect(i))
 				if hud.ascend_shown():
 					against.append(hud.ascend_rect())
-				if hud.chain_shown():
-					against.append(hud.chain_rect())
 				checked += 1
 				if not plate.has_area():
 					bad.append("%s: no plate" % def.id)

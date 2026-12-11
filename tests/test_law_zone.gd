@@ -118,7 +118,7 @@ static func run(t) -> void:
 	t.check(z.members.has(hound) and is_equal_approx(hound.ground_pos.distance_to(at), 3.0),
 		"a hound inside cannot leave either (%.2f)" % hound.ground_pos.distance_to(at))
 
-	# Indoors and chained people are left alone.
+	# Indoors people are left alone.
 	c.ground_pos = at + Vector2(-1.0, 0.0)
 	crowd.step_laws(DT)
 	c.inside = true
@@ -128,11 +128,6 @@ static func run(t) -> void:
 	c.inside = false
 	c.ground_pos = at + Vector2(-1.0, 0.0)
 	crowd.step_laws(DT)
-	c.chained = true
-	c.ground_pos = at + Vector2(-4.0, 0.0)
-	crowd.step_laws(DT)
-	t.check(c.ground_pos.is_equal_approx(at + Vector2(-4.0, 0.0)), "a chained captive walks out: the chain is stronger than the law")
-	c.chained = false
 
 	# The dead and the freed are dropped.
 	d.ground_pos = at + Vector2(0.0, 1.0)

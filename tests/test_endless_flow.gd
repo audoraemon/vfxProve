@@ -254,7 +254,7 @@ static func _awaken_routes(t) -> void:
 	GodTree.dev_fill = true
 	var g := _capped()
 	t.check(g.draftable().size() > 0, "the fixture god has something to draft (%s)" % [g.draftable()])
-	t.check(Game.awaken_target(g) == RiteBook.FIRST_TASTE, "capped at level 10: Awaken opens the First Taste (%s)" % Game.awaken_target(g))
+	t.check(Game.awaken_target(g) == RiteBook.SAPLING, "capped at level 10: Awaken opens the Cube (%s)" % Game.awaken_target(g))
 	g.notice = 100
 	var hunt := GodNight.draw(g)
 	t.check(Game.awaken_target(g) == hunt and hunt == String(GodNight.HUNTS[0].id) and GodNight.is_rite(hunt) == false,
@@ -284,13 +284,13 @@ static func _awaken_routes(t) -> void:
 
 
 ## A game closed in the middle of a rite is a lost rite when the slot is opened (god P3, MS §1, pre-flight B1; Review Focus 2): the file
-## written by the clock start (`in_night = "first_taste"`) is read back, Notice +25, the night counts, the tier and `last_mission` stay,
+## written by the clock start (`in_night = "cube_t1"`) is read back, Notice +25, the night counts, the tier and `last_mission` stay,
 ## the line is RITE_ABANDONED's, the file agrees and a second opening changes nothing.
 static func _load_god_rite(t) -> void:
 	_clear()
 	GodTree.dev_fill = true
 	var g := _capped(4)
-	g.in_night = RiteBook.FIRST_TASTE
+	g.in_night = RiteBook.SAPLING
 	t.check(g.write(FILE) == OK, "the mid-rite slot is written")
 	var got := Game.load_god(FILE)
 	var s: GodSlot = got[0]
@@ -315,10 +315,10 @@ static func _rite_bank_writes(t) -> void:
 	var g := _capped(6)
 	g.points = 1
 	g.faith = 9
-	g.in_night = RiteBook.FIRST_TASTE
+	g.in_night = RiteBook.SAPLING
 	var keys := g.in_tree()
-	var out := {"won": true, "reason": "shards", "rite": {"shards": 3}}
-	Game.bank_god_night(g, RiteBook.FIRST_TASTE, PackedStringArray([keys[0]]), out)
+	var out := {"won": true, "reason": "ripened", "rite": {"growth": 100}}
+	Game.bank_god_night(g, RiteBook.SAPLING, PackedStringArray([keys[0]]), out)
 	t.check(Game.write_god(g, FILE) == "", "the banked god is written")
 	var s := GodSlot.read(FILE)
 	t.check(s != null and s.tier == 2 and s.points == 3 and s.gifts == PackedStringArray(["watchful_bell"]) and s.notice == 50 and s.night == 5
@@ -326,9 +326,9 @@ static func _rite_bank_writes(t) -> void:
 		"the file reads tier 2, +2 points, the gift, Notice 50, Night 5, Faith as before, the cap lifted")
 	t.check(out.god.rite.won == true and out.god.rite.gift == "watchful_bell" and out.best == false, "the result carries the rite for the results screen (%s)" % [out.god.rite])
 	var lost := _capped(6)
-	lost.in_night = RiteBook.FIRST_TASTE
-	var out2 := {"won": false, "reason": "dawn", "rite": {"shards": 1}}
-	Game.bank_god_night(lost, RiteBook.FIRST_TASTE, PackedStringArray([keys[0]]), out2)
+	lost.in_night = RiteBook.SAPLING
+	var out2 := {"won": false, "reason": "dawn", "rite": {"growth": 40}}
+	Game.bank_god_night(lost, RiteBook.SAPLING, PackedStringArray([keys[0]]), out2)
 	Game.write_god(lost, FILE)
 	var l := GodSlot.read(FILE)
 	t.check(l != null and l.tier == 1 and l.capped() and l.notice == 75 and l.night == 5 and l.gifts.is_empty() and l.in_night == "",

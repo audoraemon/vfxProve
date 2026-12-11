@@ -205,7 +205,7 @@ func step(delta: float, people: Array, beasts: Array) -> void:
 			members.erase(body)
 			continue
 		var p := body as Person
-		if p != null and (p.inside or p.chained):
+		if p != null and p.inside:
 			continue
 		members[body] = maxf(float(members[body]) - delta, 0.0)
 		var at: Vector2 = body.ground_pos
@@ -237,7 +237,7 @@ func _pace(people: Array) -> void:
 	var id := get_instance_id()
 	for e in people:
 		var p := e as Person
-		if p == null or p.inside or p.chained or not p.is_alive() or not contains(p.ground_pos):
+		if p == null or p.inside or not p.is_alive() or not contains(p.ground_pos):
 			continue
 		var share := p.walk_share()
 		if not paced.has(p) or float(paced[p]) != share or p.walk_speed > Person.WALK_SPEED * p.pace + EPS:
@@ -248,7 +248,7 @@ func _pace(people: Array) -> void:
 			paced.erase(body)
 			continue
 		var p := body as Person
-		if not p.is_alive() or p.inside or p.chained or not contains(p.ground_pos):
+		if not p.is_alive() or p.inside or not contains(p.ground_pos):
 			paced.erase(p)
 			p.free_pace(id)
 

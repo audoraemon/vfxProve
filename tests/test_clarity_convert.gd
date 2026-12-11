@@ -1,6 +1,6 @@
 extends RefCounted
-## Mission clarity, the convert group (Task 4; spec 5.6): First Prayers, Mira's House, The Sermon, The Vigil Flame, The Relic Run, Broken
-## Lanterns and The First Taste. For every (mission, phase, verb) a step or hint of these names, one case lands the verb on its target through
+## Mission clarity, the convert group (Task 4; spec 5.6): First Prayers, Mira's House, The Sermon, The Vigil Flame, The Relic Run, and Broken
+## Lanterns. For every (mission, phase, verb) a step or hint of these names, one case lands the verb on its target through
 ## the kit's real path and asserts the director's own progress; one case per why-not banner (and "" far away and when the cast counts);
 ## every director passes ClarityKit.assert_read_only(); the coverage and colour checks close the file.
 
@@ -9,9 +9,7 @@ const ClarityKit := preload("res://tests/clarity_kit.gd")
 const PrayersClarity := preload("res://tests/test_clarity_prayers_board.gd")
 const PrayersClarityT2 := preload("res://tests/test_clarity_prayers_t2.gd")
 const DT := 0.05
-## Where a lamplighter is chained from to be about 1.8 from the shrine-road post (First Taste).
-const BY_POST := Vector2(-8.0, 19.4)
-const IDS := ["first_prayers", "miras_house", "sermon", "vigil_flame", "relic_run", "broken_lanterns", "first_taste"]
+const IDS := ["first_prayers", "miras_house", "sermon", "vigil_flame", "relic_run", "broken_lanterns"]
 
 ## The (id, phase, verb) rows a step or hint names (ClarityKit.check_coverage reads them; each is proved below by a case that records it).
 const ROWS := [
@@ -30,8 +28,6 @@ const ROWS := [
 	["relic_run", "carry", "lead"], ["relic_run", "last_halt", "lead"], ["relic_run", "report", "kill"], ["relic_run", "bell", "kill"],
 	["broken_lanterns", "", "strike"], ["broken_lanterns", "", "lead"], ["broken_lanterns", "knights", "lead"],
 	["broken_lanterns", "knights", "kill"], ["broken_lanterns", "knights", "strike"],
-	["first_taste", "drag", "hold"], ["first_taste", "drag", "kill"], ["first_taste", "march", "kill"], ["first_taste", "march", "scare"],
-	["first_taste", "cleanse", "kill"], ["first_taste", "cleanse", "scare"],
 ]
 
 static var _proved := {}
@@ -55,7 +51,6 @@ static func run(t) -> void:
 	_vigil(t)
 	_relic(t)
 	_lanterns(t)
-	_taste(t)
 	var missing := PackedStringArray()
 	for r: Array in ROWS:
 		if not _proved.has("%s/%s/%s" % [r[0], r[1], r[2]]):
@@ -747,103 +742,6 @@ static func _lanterns(t) -> void:
 		ClarityKit.done(s)
 
 
-# --- The First Taste ----------------------------------------------------------------------------------------------------
-
-## The crowd, everyone the director keeps at an errand, and the rules.
-static func _step(s: Dictionary) -> void:
-	(s.crowd as Crowd).advance(DT)
-	var d: FirstTasteDirector = s.d
-	var seen := {}
-	for p: Variant in d._held_people():
-		if is_instance_valid(p) and not seen.has(p):
-			seen[p] = true
-			(p as Person).tick(DT)
-	(s.rules as Rules).advance(DT)
-
-
-static func _taste_run(s: Dictionary, seconds: float) -> void:
-	for i in roundi(seconds / DT):
-		_step(s)
-
-
-## A captive chained by the post and gripped; returns the gripper, or null.
-static func _gripped(s: Dictionary) -> Person:
-	var d: FirstTasteDirector = s.d
-	var v: Person = d.marked[0]
-	Kit.arrive(v, d._walkable(BY_POST))
-	v.go_duty(v.ground_pos)
-	d.chain(v)
-	for i in roundi(6.0 / DT):
-		_step(s)
-		if d.grip_by != null:
-			break
-	return d.grip_by
-
-
-static func _kneel_all(m: FirstTasteDirector.March, d: FirstTasteDirector) -> void:
-	m.walking = true
-	m.muster_left = 0.0
-	for p in m.people:
-		m.spots[p] = d._kneel_spot(m, m.people.find(p))
-		m.paused[p] = false
-		Kit.arrive(p, m.spots[p])
-		p.go_duty(p.ground_pos)
-
-
-static func _taste(t) -> void:
-	for verb: String in ["hold", "kill"]:
-		var s := ClarityKit.world(MissionBook.first_taste())
-		var d: FirstTasteDirector = s.d
-		var by := _gripped(s)
-		var phase := d.hint_phase()
-		var grip := d.grip
-		if by != null:
-			ClarityKit.apply(s, verb, by)
-			_taste_run(s, 0.6)
-		_prove(t, by != null and phase == "drag" and grip > 0.0 and d.grip_by != by and d.grip < grip, "first_taste", "drag", verb,
-			"the gripper %s: his grip is off (phase %s, grip %.2f -> %.2f)" % [verb, phase, grip, d.grip])
-		ClarityKit.done(s)
-	# March: of two marchers one killed or frightened ends it; a hold only loses time (banner).
-	for verb: String in ["kill", "scare"]:
-		var s := ClarityKit.world(MissionBook.first_taste())
-		var d: FirstTasteDirector = s.d
-		d.offer(d.marked[0])
-		var m: FirstTasteDirector.March = d.marches[0]
-		_taste_run(s, FirstTasteDirector.MARCH_AFTER + 1.0)
-		var phase := d.hint_phase()
-		ClarityKit.apply(s, verb, m.people[1])
-		_taste_run(s, 0.8)
-		_prove(t, phase == "march" and m.done, "first_taste", "march", verb, "one of two %s: the march is broken (phase %s)" % [verb, phase])
-		ClarityKit.done(s)
-	var s := ClarityKit.world(MissionBook.first_taste())
-	var d: FirstTasteDirector = s.d
-	d.offer(d.marked[0])
-	var m: FirstTasteDirector.March = d.marches[0]
-	_taste_run(s, FirstTasteDirector.MARCH_AFTER + 1.0)
-	var held: Person = m.people[1]
-	ClarityKit.apply(s, "hold", held)
-	_taste_run(s, 0.4)
-	t.check(d.why_not("oath", s.at) == FirstTasteDirector.WHY_HELD and d.why_not("oath", _far("oath", s.at)) == "" and not m.done and m.people.has(held),
-		"first_taste: a hold on a marcher says %s and the march goes on (got '%s')" % [FirstTasteDirector.WHY_HELD, d.why_not("oath", s.at)])
-	t.check(d.why_not("smite", s.at) == "" and d.why_not("doom", s.at) == "", "first_taste: a kill or a fright on him says nothing")
-	ClarityKit.assert_read_only(t, s, "first_taste")
-	ClarityKit.done(s)
-	# Cleanse: one of two kneelers killed or frightened stops the ring.
-	for verb: String in ["kill", "scare"]:
-		s = ClarityKit.world(MissionBook.first_taste())
-		d = s.d
-		d.offer(d.marked[0])
-		m = d.marches[0]
-		_kneel_all(m, d)
-		_taste_run(s, 1.0)
-		var running := d.cleansing() and d.hint_phase() == "cleanse"
-		ClarityKit.apply(s, verb, m.people[0])
-		_taste_run(s, 0.8)
-		_prove(t, running and not d.cleansing() and d.cleanse == 0.0, "first_taste", "cleanse", verb,
-			"the ring runs, then a kneeler %s: it stops (phase before: cleanse %s)" % [verb, running])
-		ClarityKit.done(s)
-
-
 # --- Colours and fit ------------------------------------------------------------------------------------------------------
 
 ## The colour a tag's colour is read as: the nearest of LegendPanel's five within 70 (Wren's and the flame's own are a shade off the legend's).
@@ -925,14 +823,6 @@ static func _colours(t) -> void:
 	_check_texts(t, "broken_lanterns", "", s)
 	bd._knights_come()
 	_check_texts(t, "broken_lanterns", "knights", s)
-	ClarityKit.done(s)
-	s = ClarityKit.world(MissionBook.first_taste())
-	var fd: FirstTasteDirector = s.d
-	_check_texts(t, "first_taste", "chain", s)
-	fd.offer(fd.marked[0])
-	_check_texts(t, "first_taste", "march", s)
-	_check_texts(t, "first_taste", "drag", s)
-	_check_texts(t, "first_taste", "cleanse", s)
 	ClarityKit.done(s)
 
 

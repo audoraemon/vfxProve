@@ -9,7 +9,7 @@ extends FxTimeline
 ## on one onto the other, once:
 ##   struck      the same amount of health (any blow, bite or wound: the drop in health since the last frame)
 ##   knocked down, stunned (the same seconds), asleep (the same seconds)
-##   seized      while one is held by a seizure (a mission's seizer, MissionDirector.is_seized(); a rite's chain), the other is
+##   seized      while one is held by a seizure (a mission's seizer, MissionDirector.is_seized()), the other is
 ##               held where he stands (a hold on his pace, lifted when the first is let go)
 ##   dead        the other dies too (kind bound); a blow the other cannot take kills him by the bond, kind bound
 ## The onsets of both are read before either is laid on the other, and both are read again after: a mirrored state is
@@ -287,10 +287,8 @@ func _lay(from: BondEnd, to: BondEnd) -> void:
 			ctx.play(&"bd_pass", q.ground_pos)
 
 
-## Held by a seizure: a rite's chain, or a mission's seizer.
+## Held by a seizure: a mission's seizer.
 func _seized(p: Person) -> bool:
-	if p.chained:
-		return true
 	return ctx.rules != null and ctx.rules.director != null and ctx.rules.director.is_seized(p)
 
 

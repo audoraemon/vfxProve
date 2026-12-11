@@ -189,10 +189,11 @@ static func _seizure(t) -> void:
 	var w := _world(5)
 	var a: Person = w[1]
 	var fx: BoundFx = w[4]
-	a.chained = true
+	Bound._seize(w[0], a)
 	_step(fx, 0.5)
 	t.check(fx.joiners.is_empty() and (w[2] as Person).pace_hold() == 0.0, "a seizure adds no joiner; the other is still held")
 	fx.end_now()
+	Bound._unseize(w[0])
 	Breath._done(w[0])
 
 

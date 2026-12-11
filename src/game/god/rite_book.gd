@@ -5,20 +5,18 @@ extends RefCounted
 ## steals one gift that works on every later Endless night. P4 appends the rites for levels 20, 30 and 40. All statics; nothing is written
 ## here (GodNight banks the outcome, GodSlot holds the gifts).
 
-## The first rite's mission id (MissionBook.FIRST_TASTE).
-const FIRST_TASTE := "first_taste"
+## The first rite's mission id: the Cube's Tier 1 chamber (Cube Awaken §9; the town rite The First Taste retired).
+const SAPLING := CubeChamber.T1
 ## The first stolen gift: the Lantern's bell takes longer to climb (MS §4).
 const WATCHFUL_BELL := "watchful_bell"
 ## What the Watchful Bell multiplies a bell's climb time by (MS §4, R12; *tunable*): 20% longer.
 const WATCHFUL_CLIMB := 1.2
 
-## The rites, by the god level that opens them (a god at the cap of its tier plays the rite for that level). `shards` is what the director must
-## bring, `victims` how many people are marked, `answer` the opposition that has the answer (the Temple's clergy), `gift` the gift id won,
-## `plate` the Prepare briefing and `lose_line` how it is lost. P4 appends 20/30/40.
+## The rites, by the god level that opens them (a god at the cap of its tier plays the rite for that level). `stage` is what the tree grows
+## into, `gift` the gift id won, `plate` the Prepare briefing and `lose_line` how it is lost. P4 appends 20/30/40.
 const RITES := [
-	{"level": 10, "id": FIRST_TASTE, "name": "The First Taste", "shards": 3, "victims": 5, "answer": "clergy", "gift": WATCHFUL_BELL,
-		"plate": "Halcyon's lamplighters keep his light in the streets. Drag three to Mira's shrine.",
-		"lose_line": "The clergy cleanse the shrine, or dawn comes first."},
+	{"level": 10, "id": SAPLING, "name": "The Sapling", "stage": "Sapling", "gift": WATCHFUL_BELL,
+		"plate": "Plant the seed in the Cube. Grow a Sapling before dawn.", "lose_line": "Dawn comes before the Sapling ripens."},
 ]
 
 ## The gifts a rite steals: the name the hub and results show, the effect line, what the plate says was stolen and the numbers it carries.

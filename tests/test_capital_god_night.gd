@@ -206,8 +206,8 @@ static func _def_in_capital(t) -> void:
 	t.check(ald.city == &"aldermere" and plain.city == &"aldermere", "def_for in Aldermere is today's")
 	t.check(cap.slots == s.slots() and cap.dp_capacity == s.max_might() and cap.pool == ald.pool and cap.clock == ald.clock,
 		"slots, Might, pool and clock are the god's in either town (%d, %d)" % [cap.slots, cap.dp_capacity])
-	var rite := GodNight.def_for(s, RiteBook.FIRST_TASTE, "capital")
-	t.check(rite != null and rite.city == GodNight.def_for(s, RiteBook.FIRST_TASTE).city, "a rite ignores the town")
+	var rite := GodNight.def_for(s, RiteBook.SAPLING, "capital")
+	t.check(rite != null and rite.city == GodNight.def_for(s, RiteBook.SAPLING).city, "a rite ignores the town")
 
 
 static func _has_descent(t) -> void:
@@ -217,7 +217,7 @@ static func _has_descent(t) -> void:
 	t.check(Mission.has_descent(cap, true, true), "a god's night in the Capital has one")
 	t.check(not Mission.has_descent(cap, false, true), "off the board it has none")
 	t.check(Mission.has_descent(ald, true) and Mission.has_descent(ald, true, true) and not Mission.has_descent(ald, false), "Aldermere's is unchanged")
-	t.check(not Mission.has_descent(MissionBook.first_taste(), true, true), "a rite has none in any town")
+	t.check(not Mission.has_descent(MissionBook.cube_t1(), true, true), "a rite has none in any town")
 	t.check(not Mission.has_descent(MissionBook.capital_sandbox(), true, true), "the sandbox has none")
 	t.check(City.by_id(&"capital").wishes() and City.by_id(&"aldermere").wishes(), "Aldermere and the Capital hear wishes")
 
@@ -258,7 +258,7 @@ static func _hunt_pays_conquer_bonus(t) -> void:
 	t.check(none.faith == GodNight.HUNT_FAITH * none.tier, "no conquered town: a Hunt pays no bonus (%d)" % none.faith)
 	var rite := _slot()
 	rite.believers["aldermere"] = Conquest.population("aldermere")
-	var rres := GodNight.bank(rite, RiteBook.FIRST_TASTE, PackedStringArray(["smite"]), {"won": true})
+	var rres := GodNight.bank(rite, RiteBook.SAPLING, PackedStringArray(["smite"]), {"won": true})
 	t.check(rite.faith == 0 and int(rres.faith) == 0, "a rite pays no bonus (%d)" % rite.faith)
 	var forfeit := _slot()
 	forfeit.believers["aldermere"] = Conquest.population("aldermere")

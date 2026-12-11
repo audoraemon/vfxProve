@@ -29,8 +29,6 @@ const REFUSE_SEALED := "Sealed by the Lantern: %s left"
 const HUNT_HEADER := "THE LANTERN HUNT"
 ## The header while an Awaken rite is the night (god P3, MS §1; gold).
 const RITE_HEADER := "THE AWAKENING RITE"
-## The rite's CHAIN row: Chain of the Forgotten is the rite's own power, outside the draft and its Might (god P3, MS §1 "free").
-const CHAIN_ROW := "Chain of the Forgotten (C): free"
 ## What the panel says when a pick is refused, by Draft.refusal()'s answer.
 const REFUSALS := {"dp": "Not enough Might", "slots": "No free slot", "pool": "Not a power of this mission",
 	"locked": "Locked: unlock it on the Upgrades screen"}
@@ -664,7 +662,7 @@ func gift_effects() -> PackedStringArray:
 
 ## A rite's briefing (god P3, MS §1, preflight R1): RITE (its name only: the full plate with six rows ran past the hint line by 2 px, and the plate's
 ## sense is the WIN row's), WIN, LOSE, IF WON (the tier crossed into, the points, the gift),
-## IF LOST (the Notice rise, shown before it happens: spec §2) and CHAIN. The LOADOUT row is left out as the Hunt's is. Tier copy is "Tier 2: Omen"
+## IF LOST (the Notice rise, shown before it happens: spec §2). The LOADOUT row is left out as the Hunt's is. Tier copy is "Tier 2: Omen"
 ## (MS §5, preflight G6).
 func _rite_rows() -> Array:
 	var row := RiteBook.row(mission.id)
@@ -677,7 +675,6 @@ func _rite_rows() -> Array:
 		["IF WON", "Tier %d: %s, +%d ability points, %s" % [next_tier, TierBook.tier_name(next_tier), GodSlot.AWAKEN_POINTS,
 			RiteBook.gift_name(String(row.get("gift", "")))]],
 		["IF LOST", _rite_lost_line()],
-		["CHAIN", CHAIN_ROW],
 	]
 
 

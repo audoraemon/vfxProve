@@ -40,7 +40,7 @@ static func eligible(p: Variant, reserved: Array, director: MissionDirector = nu
 	var c := p as Person
 	return c.is_alive() and not c.soldier and not c.inside and c.profile != null and c.mind == Person.Mind.CALM \
 		and c.corps == Person.Corps.NONE and c.profile.faith == CitizenProfile.Faith.NONE \
-		and not c.profile.role in Wish.NOT_LAY and not c.answers_lure and not c.engineer_duty and not c.chained \
+		and not c.profile.role in Wish.NOT_LAY and not c.answers_lure and not c.engineer_duty \
 		and not c.has_goal() and c.statuses.is_empty() and not reserved.has(c) \
 		and c.stay_left < HOLD_STAY and not (director != null and director.busy(c))
 

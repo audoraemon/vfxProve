@@ -1,0 +1,171 @@
+extends RefCounted
+## Cube Awaken Task 10 (spec §5.2, §7.2, §9): Awaken at level 10 plays the Cube (cube_t1, The Sapling). The town rite The First Taste and its
+## Chain of the Forgotten (key C, the chain plate, Person.chained) are gone; the rite's rows, def, bank and forfeit, Prepare, results title and
+## win plate are the Cube's. The win plate's checks are the old rite HUD test's, ported onto a Cube world.
+
+const Rite := preload("res://tests/test_god_rite.gd")
+const CD := preload("res://tests/test_cube_director.gd")
+
+
+static func run(t) -> void:
+	GodTree.dev_fill = true
+	_awaken(t)
+	_bank(t)
+	_retired(t)
+	_prepare(t)
+	_results(t)
+	_unscored(t)
+	_win_plate(t)
+	_win_ending(t)
+	GodTree.dev_fill = false
+	City.use(&"aldermere")
+	Hud.reset_session()
+
+
+static func _awaken(t) -> void:
+	var s := Rite._slot()
+	t.check(GodNight.awaken_state(s) == "rite" and Game.awaken_target(s) == "cube_t1", "Awaken at level 10 opens the Cube (§9)")
+	var def := GodNight.def_for(s, "cube_t1")
+	t.check(def != null and def.city == &"cube_t1" and def.director == CubeDirector and is_equal_approx(def.clock, 360.0 + s.extra_clock()),
+		"the chamber at the god's numbers (%s)" % [def.clock if def != null else -1.0])
+	t.check(def != null and def.intro_banner == "THE SAPLING - DAWN IN %s" % UiTheme.clock(def.clock), "its banner names dawn (%s)" % [def.intro_banner if def != null else ""])
+	t.check(GodNight.look_for(s, "cube_t1") == Town.Look.NIGHT, "always night (§4)")
+	t.check(Array(GodNight.rite_for(s).keys()).has("stage") and not GodNight.rite_for(s).has("shards"), "the row has a stage and no shards")
+
+
+static func _bank(t) -> void:
+	var s := Rite._slot()
+	var won := GodNight.bank(s, "cube_t1", PackedStringArray(), {"won": true, "rite": {"growth": 100}})
+	t.check(s.tier == 2 and won.points == GodSlot.AWAKEN_POINTS and s.gifts == PackedStringArray([RiteBook.WATCHFUL_BELL]) and won.notice_change == 0,
+		"win pays as today")
+	t.check(won.rite.growth == 100 and won.rite.stage == "Sapling" and won.believers == 0 and won.faith == 0, "and pays no believers or Faith (%s)" % [won.rite])
+	var s2 := Rite._slot()
+	var lost := GodNight.bank(s2, "cube_t1", PackedStringArray(), {"won": false, "rite": {"growth": 63}})
+	t.check(s2.tier == 1 and s2.capped() and lost.notice_change == GodNight.NOTICE_LOST_RITE and lost.rite.growth == 63, "loss pays as today")
+	var s3 := Rite._slot()
+	s3.in_night = "cube_t1"
+	var f := GodNight.forfeit(s3)
+	t.check(f.rite.id == "cube_t1" and not f.rite.won and f.rite.growth == 0 and s3.notice == 25, "abandoned in Plan or Fight is a lost rite")
+
+
+static func _retired(t) -> void:
+	t.check(not RiteBook.has("first_taste") and MissionBook.rite_missions().map(func(m: MissionDef) -> String: return m.id) == ["cube_t1"], "the town rite is gone")
+	var classes := ProjectSettings.get_global_class_list()
+	t.check(not classes.any(func(c: Dictionary) -> bool: return String(c["class"]) in ["RiteDirector", "FirstTasteDirector", "RiteFlameObjective"]),
+		"its classes are gone")
+	var p := Person.new()
+	t.check(not ("chained" in p), "Chain of the Forgotten: no Person.chained")
+	p.free()
+	t.check(not Mission.new().has_method("chains") and not Mission.new().has_method("chain_pressed") and not Hud.new().has_method("chain_rect"),
+		"no chain key, aim or plate")
+	t.check(MissionHints.line("cube_t1", "") == "Raise gate stones (1-4), then press Enter. Stop the inquisitor (red) before he lights the Lantern stone.",
+		"the Cube's hint")
+	var steps := PackedStringArray()
+	for st: Dictionary in MissionSteps.STEPS["cube_t1"]:
+		steps.append(String(st.t))
+	t.check(steps == PackedStringArray(["Shape the maze", "Keep the believers chanting", "Stop the inquisitor"]), "the Cube's steps are verbs (%s)" % [steps])
+
+
+static func _prepare(t) -> void:
+	var god := Rite._slot()
+	var prep := PrepareScreen.new()
+	prep.god = god
+	prep.setup(GodNight.def_for(god, RiteBook.SAPLING), PackedStringArray())
+	var labels := []
+	for row: Array in prep.brief_rows():
+		labels.append(row[0])
+	t.check(labels == ["RITE", "WIN", "LOSE", "IF WON", "IF LOST"], "Prepare's rite rows, no CHAIN (%s)" % [labels])
+	var rows := prep.brief_rows()
+	t.check(String(rows[0][1]) == "The Sapling" and String(rows[1][1]) == "Grow the Sapling before dawn" and String(rows[2][1]) == "Dawn comes before the Sapling ripens.",
+		"RITE, WIN and LOSE are the Cube's (%s)" % [rows])
+	prep.free()
+
+
+static func _results(t) -> void:
+	t.check(ResultsScreen.title_for(true, "ripened") == "THE TREE IS CONSUMED", "the win's title")
+	var s := Rite._slot()
+	var lost := GodNight.bank(s, "cube_t1", PackedStringArray(), {"won": false, "reason": "dawn", "rite": {"growth": 63}})
+	var lines := ResultsScreen.god_lines({"god": lost, "won": false})
+	t.check(lines.has("The Sapling grew to 63%") and lines.has("The god is still capped. Awaken again when ready.")
+		and lines.find("The Sapling grew to 63%") < lines.find("The god is still capped. Awaken again when ready."), "the lost line (%s)" % [lines])
+
+
+## Carried item (a): the Cube's results carry no citizens-killed line and nothing in the god's bank counts its dead.
+static func _unscored(t) -> void:
+	var s := CD._world()
+	var rules: Rules = s.rules
+	var crowd: Crowd = s.crowd
+	crowd.killed_citizens += 7  # believers killed by the god's powers, or a stuck walker's &"gone" removal
+	var res := rules.result()
+	t.check(not rules.mission.scored and not res.has("lines") and not res.has("score") and res.rite.id == "cube_t1",
+		"the Cube is unscored: no Citizens killed line, no score (%s)" % [res.keys()])
+	var god := Rite._slot()
+	god.faith = 5
+	var banked := GodNight.bank(god, "cube_t1", PackedStringArray(), {"won": true, "rite": res.rite, "killed": 7})
+	t.check(god.faith == 5 and banked.believers == 0 and banked.faith == 0, "nothing in the save counts the Cube's dead (faith %d)" % god.faith)
+	CD._done(s)
+
+
+static func _hud_world() -> Dictionary:
+	var s := CD._world()
+	var aim := Targeting.new().setup(s.rules, s.crowd)
+	var hud := Hud.new().setup(s.rules, s.crowd, s.town, aim)
+	s["aim"] = aim
+	s["hud"] = hud
+	return s
+
+
+static func _hud_done(s: Dictionary) -> void:
+	(s.hud as Hud).free()
+	(s.aim as Targeting).free()
+	CD._done(s)
+
+
+static func _win_plate(t) -> void:
+	var s := _hud_world()
+	var hud: Hud = s.hud
+	t.check(is_equal_approx(hud.rise_scale(), 1.0), "the ascent's column is drawn at scale 1")
+	hud.rise(Vector2(1.0, 2.0), Mission.RITE_RISE)
+	t.check(is_equal_approx(hud.rise_scale(), 2.0) and hud.rising(), "a rite's column is twice as wide (%s)" % hud.rise_scale())
+	hud.rise(Vector2(1.0, 2.0))
+	t.check(is_equal_approx(hud.rise_scale(), 1.0), "the next ascent is the plain one again")
+	t.check(hud.stack_rect().has_area() and not hud.rite_plate_up() and not hud.rite_plate_rect().has_area(), "before the win: the stack is up and no win plate")
+	var before := hud._signature()
+	var lines := RiteBook.plate_lines(RiteBook.SAPLING)
+	t.check(lines.size() == 3 and lines[0] == "AWAKENED - OMEN" and lines[1] == "+2 ability points", "the win plate's lines (%s)" % [lines])
+	hud.show_rite_plate(lines)
+	var r := hud.rite_plate_rect()
+	t.check(hud.rite_plate_up() and r.position.y == Hud.RITE_PLATE_TOP and r.size.y == Hud.RITE_PLATE_H and absf(r.get_center().x - 320.0) <= 1.0
+		and Rect2(0.0, 0.0, 640.0, 360.0).encloses(r), "the plate is centred, 80 tall, inside the screen (%s)" % r)
+	var bar := Rect2(0.0, Hud.BANNER_TOP, 640.0, Hud.BANNER_H)
+	var cael := Rect2(0.0, Hud.SUBTITLE_TOP, 640.0, Hud.SUBTITLE_H)
+	t.check(not r.intersects(bar) and not r.intersects(cael), "the plate covers neither the banner's bar nor Cael's line")
+	t.check(not hud.stack_rect().has_area() and not hud.events_rect(640.0).has_area(), "and it replaces the stack and the strip")
+	t.check(hud._signature() != before, "showing it redraws the HUD")
+	_hud_done(s)
+
+
+static func _win_ending(t) -> void:
+	var s := _hud_world()
+	var m := Mission.new()
+	m._bf = Battlefield.new()
+	m._bf.hud_layer = CanvasLayer.new()
+	m._rules = s.rules
+	m._aim = s.aim
+	m._hud = s.hud
+	var hud: Hud = s.hud
+	var rules: Rules = s.rules
+	t.check(not m._rite_won(), "a rite not yet won is not")
+	m._show_rite_win()
+	t.check(hud.rite_plate_up() and hud.rising() and is_equal_approx(hud.rise_scale(), Mission.RITE_RISE), "the win shows the plate and a column twice as wide")
+	t.check(hud._rite_lines == RiteBook.plate_lines(RiteBook.SAPLING), "with RiteBook's lines (%s)" % [hud._rite_lines])
+	rules.won = true
+	t.check(m._rite_won(), "won, and a rite: the ending is the rite's (the director's rite_id)")
+	var d: MissionDirector = rules.director
+	rules.director = null
+	t.check(not m._rite_won(), "won off a rite: the ordinary ending")
+	rules.director = d
+	m._bf.hud_layer.free()
+	m._bf.free()
+	m.free()
+	_hud_done(s)

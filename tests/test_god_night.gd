@@ -474,7 +474,7 @@ static func _gauge(t) -> void:
 	s.sealed = keys[0]
 	s.seal_nights = 2
 	s.loadout = PackedStringArray(["ember"])
-	var defs: Array = [GodNight.def_for(s, "warning"), GodNight.def_for(s, "first_taste"), GodNight.def_for(s, GodNight.HUNTS[0].id)]
+	var defs: Array = [GodNight.def_for(s, "warning"), GodNight.def_for(s, "cube_t1"), GodNight.def_for(s, GodNight.HUNTS[0].id)]
 	var long := GodNight.def_for(s, "long_night")
 	for a: ActDef in long.acts:
 		defs.append(a)

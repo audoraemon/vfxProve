@@ -257,7 +257,7 @@ static func _levels_carried(t) -> void:
 	over.free()
 
 
-## God P3 (MS §1 R6, Ruling P3-7, preflight B4): with --dev the DEV tab ends with the Awaken rite, titled "The First Taste (rite)", kind line
+## God P3 (MS §1 R6, Ruling P3-7, preflight B4): with --dev the DEV tab ends with the Awaken rite, titled "The Sapling (rite)", kind line
 ## RITE and no brief; without --dev it is nowhere on the board; the Capital's ids still come first; the card fits however many cards the tab holds.
 static func _dev_tab_rite(t) -> void:
 	var save := SaveFile.new()
@@ -267,15 +267,15 @@ static func _dev_tab_rite(t) -> void:
 	board.open_tab(MissionBoard.DEV_TIER)
 	var ids := board.missions()
 	# Tier 2 plan 2, 6A: the new Tier 2 missions are board missions now, so the DEV tab has no tail and the rites are its last cards
-	# (first_taste, then the Cube's cube_t1: R1 puts it in rite_missions()). Cube Awaken Task 10 retires first_taste.
-	t.check(ids.size() >= 3 and ids[ids.size() - 2] == MissionBook.FIRST_TASTE and ids[ids.size() - 1] == "cube_t1" and not ids.has("feud") and not ids.has("three_omens"),
-		"the rites (first_taste, cube_t1) are the DEV tab's tail (%s)" % [ids])
+	# (the Cube's cube_t1 alone: R1 puts it in rite_missions(), and Cube Awaken Task 10 retired first_taste).
+	t.check(ids.size() >= 2 and ids[ids.size() - 1] == "cube_t1" and not ids.has("first_taste") and not ids.has("feud") and not ids.has("three_omens"),
+		"the rite (cube_t1) is the DEV tab's last card (%s)" % [ids])
 	var capital := Array(MissionBook.town_missions(&"capital"))
 	t.check(Array(ids).slice(0, 1 + capital.size()) == [MissionBook.CAPITAL_SANDBOX] + capital,
 		"the sandbox and the Capital's ids still come first (%s)" % [ids])
-	t.check(board.card_title(MissionBook.FIRST_TASTE) == "The First Taste (rite)", "its title (%s)" % board.card_title(MissionBook.FIRST_TASTE))
-	t.check(Array(board.kind_lines(MissionBook.FIRST_TASTE)) == ["RITE"], "its kind line (%s)" % [board.kind_lines(MissionBook.FIRST_TASTE)])
-	t.check(board.brief_lines(MissionBook.FIRST_TASTE, 60.0).is_empty(), "it shows no brief")
+	t.check(board.card_title(RiteBook.SAPLING) == "The Sapling (rite)", "its title (%s)" % board.card_title(RiteBook.SAPLING))
+	t.check(Array(board.kind_lines(RiteBook.SAPLING)) == ["RITE"], "its kind line (%s)" % [board.kind_lines(RiteBook.SAPLING)])
+	t.check(board.brief_lines(RiteBook.SAPLING, 60.0).is_empty(), "it shows no brief")
 	t.check(board.card_title("warning") == TierBook.board("warning").name and board.card_title(MissionBook.CAPITAL_SANDBOX) == MissionBook.capital_sandbox().name,
 		"other cards keep their names")
 	# It fits the card: every wrapped title line, the kind line and the best are inside the card, and the type lines clear the rule.
@@ -283,17 +283,17 @@ static func _dev_tab_rite(t) -> void:
 	var room := r.size.x - 2.0 * MissionBoard.PAD
 	var wide := []
 	# (No tick sits at the title's right: a rite is never "cleared", so the whole room is the title's.)
-	for line in UiTheme.wrap(board.card_title(MissionBook.FIRST_TASTE), room, UiTheme.SIZE_BIG):
+	for line in UiTheme.wrap(board.card_title(RiteBook.SAPLING), room, UiTheme.SIZE_BIG):
 		if UiTheme.width(line, UiTheme.SIZE_BIG) > room:
 			wide.append("%s (%s px of %s)" % [line, UiTheme.width(line, UiTheme.SIZE_BIG), room])
-	for line in board.best_lines(MissionBook.FIRST_TASTE, room):
+	for line in board.best_lines(RiteBook.SAPLING, room):
 		if UiTheme.width(line, UiTheme.SIZE_SMALL) > room:
 			wide.append(line)
-	for line in board.kind_lines(MissionBook.FIRST_TASTE):
+	for line in board.kind_lines(RiteBook.SAPLING):
 		if UiTheme.width(line, UiTheme.SIZE_SMALL) > room:
 			wide.append(line)
 	t.check(wide.is_empty(), "every line of the rite's card fits the %d cards of a page (%s)" % [mini(ids.size(), MissionBoard.DEV_PAGE), wide])
-	var rite_at := ids.find(MissionBook.FIRST_TASTE)
+	var rite_at := ids.find(RiteBook.SAPLING)
 	t.check(rite_at >= 0, "the rite is on the DEV tab (%d)" % rite_at)
 	if rite_at >= 0:
 		board.selected = rite_at
@@ -303,18 +303,18 @@ static func _dev_tab_rite(t) -> void:
 		var win := board.dev_window()
 		t.check(rite_at >= win.x and rite_at < win.x + win.y and rr.size != Vector2.ZERO and Rect2(0, 0, 640, 360).encloses(rr),
 			"the rite is reachable: the window %s holds it, inside the frame (%s)" % [win, rr])
-	t.check(board.brief_top(MissionBook.FIRST_TASTE, r) < MissionBoard.rule_y(r, board.best_rows()),
-		"its title and kind line end above the rule (%s < %s)" % [board.brief_top(MissionBook.FIRST_TASTE, r), MissionBoard.rule_y(r, board.best_rows())])
+	t.check(board.brief_top(RiteBook.SAPLING, r) < MissionBoard.rule_y(r, board.best_rows()),
+		"its title and kind line end above the rule (%s < %s)" % [board.brief_top(RiteBook.SAPLING, r), MissionBoard.rule_y(r, board.best_rows())])
 	var picked := []
 	board.action.connect(func(what: String) -> void: picked.append(what))
-	board.choose(MissionBook.FIRST_TASTE)
-	t.check(picked == ["pick"] and board.chosen == MissionBook.FIRST_TASTE and board.tier == MissionBoard.DEV_TIER, "it can be picked (%s)" % [picked])
+	board.choose(RiteBook.SAPLING)
+	t.check(picked == ["pick"] and board.chosen == RiteBook.SAPLING and board.tier == MissionBoard.DEV_TIER, "it can be picked (%s)" % [picked])
 	board.free()
 	var plain := MissionBoard.new().setup(save, "warning")
 	var seen := false
 	for tier in range(1, TierBook.NAMES.size() + 2):
 		plain.tier = tier
-		seen = seen or plain.missions().has(MissionBook.FIRST_TASTE)
+		seen = seen or plain.missions().has(RiteBook.SAPLING)
 	t.check(not seen, "without --dev the rite is on no tab")
 	plain.free()
 
@@ -336,7 +336,7 @@ static func _dev_tab_hunts(t) -> void:
 	for id in hunts:
 		in_row1 = in_row1 or row1.has(id)
 	t.check(not in_row1, "none of the five is in row 1 (%s)" % [row1])
-	t.check(board.tab_of(HuntBook.ids()[0]) == MissionBoard.DEV_TIER and board.tab_of(MissionBook.FIRST_TASTE) == MissionBoard.DEV_TIER,
+	t.check(board.tab_of(HuntBook.ids()[0]) == MissionBoard.DEV_TIER and board.tab_of(RiteBook.SAPLING) == MissionBoard.DEV_TIER,
 		"a Hunt id is on the DEV tab")
 	var row1_end := MissionBoard.card_rect(0, mini(row1.size(), MissionBoard.DEV_PAGE)).end.y
 	var bad := []

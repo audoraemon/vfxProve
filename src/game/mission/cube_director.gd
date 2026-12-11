@@ -437,6 +437,16 @@ func report() -> Dictionary:
 	return {"rite": {"id": chamber.id, "growth": int(growth.value), "stage": chamber.stage, "parties": parties_sent}}
 
 
+## The rite this night is (RiteBook.SAPLING for the Tier 1 chamber): Mission's win plate and Game's banking read it.
+func rite_id() -> String:
+	return chamber.id
+
+
+## Where the win's light rises: the tree.
+func rite_light() -> Vector2:
+	return maze.tree_at() if maze != null else Vector2.INF
+
+
 func holds_time() -> bool:
 	return phase == Phase.PLAN
 

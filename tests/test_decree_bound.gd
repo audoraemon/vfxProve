@@ -113,6 +113,32 @@ static func _sleep_and_death(t) -> void:
 	Breath._done(made)
 
 
+## A director that holds one person by a seizure (MissionDirector.is_seized), as a mission's seizer does; Cube Awaken Task 10 retired the rite's
+## chain this test used to stand in for.
+class SeizeStub extends MissionDirector:
+	var held: Variant = null
+
+	func is_seized(p: Variant) -> bool:
+		return p != null and p == held
+
+
+## `p` held by a stub seizer in the cast's context (the Rules is a bare one; free it with _unseize()). Returns the stub.
+static func _seize(made: Array, p: Variant) -> SeizeStub:
+	var stub := SeizeStub.new()
+	stub.held = p
+	var rules := Rules.new()
+	rules.director = stub
+	(made[5] as FxContext).rules = rules
+	return stub
+
+
+static func _unseize(made: Array) -> void:
+	var ctx := made[5] as FxContext
+	if ctx.rules != null:
+		ctx.rules.free()
+		ctx.rules = null
+
+
 ## Knocked down, stunned (the same seconds), held by a seizure (the other held where he stands while the first is held).
 static func _states(t) -> void:
 	var made: Array = Breath._setup()
@@ -128,21 +154,21 @@ static func _states(t) -> void:
 	t.check(is_equal_approx(a.wait, 4.0) and is_equal_approx(b.wait, 4.0), "b stunned 4 s: a is stunned 4 s (a %.2f)" % a.wait)
 	Breath._run([fx], 0.5)
 	t.check(is_equal_approx(a.wait, 4.0) and is_equal_approx(b.wait, 4.0), "and nothing passes back (a %.2f, b %.2f)" % [a.wait, b.wait])
-	# Held by a seizure: a rite's chain, or a mission's seizer (MissionDirector.is_seized).
-	a.chained = true
+	# Held by a seizure: a mission's seizer (MissionDirector.is_seized).
+	var stub := _seize(made, a)
 	Breath._run([fx], DT)
 	t.check(b.pace_hold() == 0.0 and a.pace_hold() == 1.0, "a seized: b is held where he stands; a's own pace is untouched")
 	Breath._run([fx], 1.0)
 	t.check(b.pace_hold() == 0.0, "for as long as a is held")
-	a.chained = false
+	stub.held = null
 	Breath._run([fx], DT)
 	t.check(b.pace_hold() == 1.0, "a let go: b walks again")
-	a.chained = true
+	stub.held = a
 	Breath._run([fx], DT)
 	fx.end_now()
 	t.check(b.pace_hold() == 1.0 and LawMark.kind_of(a) == &"" and LawMark.kind_of(b) == &"",
 		"ended early, the hold and the law are lifted")
-	a.chained = false
+	_unseize(made)
 	var esc := EscortDirector.new()
 	var c := EscortDirector.Charge.new()
 	c.man = a
@@ -212,7 +238,7 @@ static func _span_and_freed(t) -> void:
 	var c: Person = crowd.citizens[2]
 	c.ground_pos = a.ground_pos + Vector2(0.0, 2.0)
 	var fx2 := _bind(made, a, c)
-	c.chained = true
+	_seize(made, c)
 	Breath._run([fx2], DT)
 	var held := a.pace_hold() == 0.0
 	(made[3] as EnemyField).remove(c)
@@ -224,4 +250,5 @@ static func _span_and_freed(t) -> void:
 	a.hurt(5.0, null)
 	Breath._run([fx2], DT)
 	fx2.end_now()
+	_unseize(made)
 	Breath._done(made)

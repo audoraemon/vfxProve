@@ -249,7 +249,7 @@ func casts_open() -> bool:
 	return true
 
 
-## Virtual (Cube Awaken): the id of the rite this night is, or "" (RiteDirector and FirstTasteDirector name theirs).
+## Virtual (Cube Awaken): the id of the rite this night is, or "" (CubeDirector names its chamber).
 func rite_id() -> String:
 	return ""
 

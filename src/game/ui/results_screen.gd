@@ -75,7 +75,7 @@ var _t := 0.0
 ## v0.11 M6: Ascendance's new missions' endings, each under the mission's own reason keys.
 ## God P5 (MS §1, R43): the Lantern Hunts' endings, won then lost for each of the five (Hide the faithful, Silence the witness, Expel the inquisitor,
 ## Break the hunt, Face Halcyon), so no Hunt ends on THE CITY HAS FALLEN or MANIFESTATION ENDED. Dawn and the Gaze keep their titles.
-## God P3 (preflight G2): an Awaken rite's endings, `shards` (the last shard, won) and `cleansed` (the shrine lost); a rite that dawn ends reads "dawn".
+## Cube Awaken (R10): an Awaken rite's ending, `ripened` (the Sapling is full grown, won); a rite that dawn ends reads "dawn".
 const ACT_TITLES := {"festival": "THE FEAST IS BROKEN", "closed": "THE SQUARE IS CLOSED", "prince": "THE PRINCE IS DEAD",
 	"sailed": "THE PRINCE HAS SAILED", "tide": "THE TIDE HAS TURNED", "held": "THE NIGHT PASSES",
 	"gaze": "THE LANTERN LOOKS", "lantern": "THE LANTERN HEARS", "believers": "THEY BELIEVE", "few": "TOO FEW BELIEVE",
@@ -96,7 +96,7 @@ const ACT_TITLES := {"festival": "THE FEAST IS BROKEN", "closed": "THE SQUARE IS
 	"eye_blind": "THE LANTERN'S EYE IS BLIND", "eye_open": "THE EYE OPENS",
 	"exodus": "THE FAITHFUL ARE OUT", "exodus_few": "TOO FEW ARE LEFT", "gates_shut": "THE GATES ARE SHUT",
 	"heart": "THE HEART OF FAITH IS BROKEN", "blessed": "THE GREAT FLAME IS BLESSED", "kindled": "THE FLAME IS KINDLED ANEW",
-	"shards": "THE RITE IS DONE", "cleansed": "THE SHRINE IS CLEANSED",
+	"ripened": "THE TREE IS CONSUMED",
 	"faithful_out": "THE FAITHFUL ARE HIDDEN", "faithful_lost": "THE INQUISITION TAKES THEM",
 	"witnesses": "THE WITNESSES ARE SILENT", "word": "WORD REACHES THE TEMPLE",
 	"expelled": "THE INQUISITOR IS GONE", "captain_safe": "THE CAPTAIN REACHES THE CITADEL",
@@ -484,7 +484,7 @@ static func god_lines(result: Dictionary) -> PackedStringArray:
 
 
 ## An Awaken rite's god lines (god P3, MS §5, Ruling P3-4, preflight G6), in order: the Divine Power it feeds (none), then won: the tier
-## crossed into ("Tier 2: Omen"), the points, the gift stolen; lost: the shards brought and that the god is still capped; then the Notice (with
+## crossed into ("Tier 2: Omen"), the points, the gift stolen; lost: how far the tree grew and that the god is still capped; then the Notice (with
 ## its change), a seal that ended, the Hunt coming and the night. No believers line (MS §1 R1).
 static func _rite_lines(g: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
@@ -497,7 +497,7 @@ static func _rite_lines(g: Dictionary) -> PackedStringArray:
 		if not gift.is_empty():
 			out.append("Stolen: %s - %s" % [gift.name, gift.stolen])
 	else:
-		out.append("Lantern shards %d/%d" % [int(rite.get("shards", 0)), int(rite.get("need", 0))])
+		out.append("The %s grew to %d%%" % [String(rite.get("stage", "Sapling")), int(rite.get("growth", 0))])
 		out.append("The god is still capped. Awaken again when ready.")
 	var change := int(g.get("notice_change", 0))
 	if change == 0:

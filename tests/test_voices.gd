@@ -85,9 +85,9 @@ static func run(t) -> void:
 	t.check(Music.calm_cue(true, false, &"festival") == &"music_calm_festival" and Music.calm_cue(false, true, &"rite") == &"music_calm_rite"
 		and Music.calm_cue(false, false, &"chase") == &"music_town_day", "a festival and a rite play their own calm piece")
 	t.check(FestivalDirector.new().music_mood() == &"festival" and MarketPanicDirector.new().music_mood() == &""
-		and RiteDirector.new().music_mood() == &"rite" and SermonDirector.new().music_mood() == &"rite"
+		and SermonDirector.new().music_mood() == &"rite"
 		and RelicRunDirector.new().music_mood() == &"" and MissionDirector.new().music_mood() == &"",
-		"the festival dances, the rites chant, the market and the relic's road keep the town's own")
+		"the festival dances, the sermon chants, the market and the relic's road keep the town's own")
 	t.check(HuntDirector.new().music_mood() == &"" and EscortDirector.new().music_mood() == &""
 		and WarningDirector.new().music_mood() == &"" and AssassinateDirector.new().music_mood() == &"",
 		"a pursuit mission is calm until its chase is on")

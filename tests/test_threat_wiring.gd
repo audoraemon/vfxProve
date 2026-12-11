@@ -12,7 +12,6 @@ const EX := preload("res://tests/test_exodus.gd")
 const SH := preload("res://tests/test_spoiled_harvest.gd")
 const HO := preload("res://tests/test_heart_of_faith.gd")
 const HH := preload("res://tests/test_heretic_hunt.gd")
-const FT := preload("res://tests/test_first_taste.gd")
 const PN := preload("res://tests/test_procession.gd")
 const VF := preload("res://tests/test_vigil_flame.gd")
 const RR := preload("res://tests/test_relic_run.gd")
@@ -35,7 +34,6 @@ static func run(t) -> void:
 	_blessed(t)
 	_kindled(t)
 	_cellar(t)
-	_cleanse(t)
 	_ship(t)
 	_escape(t)
 	_flame_home(t)
@@ -282,22 +280,6 @@ static func _cellar(t) -> void:
 	head.confuse(3.0)
 	t.check(_find(d.threats(), &"found").is_empty(), "confused, he leaves his search a while: no threat")
 	Kit.done(s)
-
-
-## The First Taste: two clergy kneeling run the ring, `cleanse` at its seconds left (real seconds); a march still mustering is far off.
-static func _cleanse(t) -> void:
-	var s := FT._world()
-	var d: FirstTasteDirector = s.d
-	d.offer(d.marked[0])
-	t.check(d.cleanse_eta() > 15.0, "a march mustering: the cleanse is far off (%.1f)" % d.cleanse_eta())
-	var m: FirstTasteDirector.March = d.marches[0]
-	FT._kneel_all(m, d)
-	t.check(is_equal_approx(d.cleanse_eta(), FirstTasteDirector.CLEANSE_SECONDS), "all kneeling, the ring not yet run: the whole ring (%.2f)" % d.cleanse_eta())
-	FT._run(s, 1.0)
-	var th := _find(d.threats(), &"cleanse")
-	t.check(d.cleansing() and _at(th, FirstTasteDirector.CLEANSE_SECONDS - d.cleanse) and float(th.eta) < FirstTasteDirector.CLEANSE_SECONDS,
-		"the ring runs: its seconds left (%s)" % [th])
-	FT._done(s)
 
 
 ## The Procession: the Prince waiting at the dock is `ship` at the ship's docking and his last leg; walking to the steps, far off.

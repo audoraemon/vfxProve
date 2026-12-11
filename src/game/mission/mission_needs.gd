@@ -40,8 +40,6 @@ const TABLE := {
 	# The campaign's Feast nights are the Long Night's acts as nights of their own.
 	"feast_festival": ["temple", "market_square", "fountain"],
 	"feast_procession": ["temple", "citadel", "citadel_court", "market_square", "dock", "dock_wait"],
-	# The Awaken rite (god P3): Mira's shrine and the Temple's door.
-	"first_taste": ["temple"],
 	# Tier 2's new missions (plan 1, pre-flight B5). The Three Omens: the Temple (its priests come from it); its five spots are consts (OmensDirector.SPOTS,
 	# plan 2 T5 M6), so no other place is read.
 	"three_omens": ["temple"],

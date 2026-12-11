@@ -238,7 +238,7 @@ static func _descent(t) -> void:
 		t.check(not Mission.has_descent(def, false), "%s has none off the board" % h.id)
 		t.check(not Mission.has_descent(MissionBook.in_city(HuntBook.def(String(h.id)), &"capital"), true), "%s has none in another town" % h.id)
 	t.check(Mission.has_descent(TierBook.board("warning"), true) and Mission.has_descent(TierBook.board("lost_lamb"), true), "a board mission still has one")
-	t.check(not Mission.has_descent(MissionBook.first_taste(), true) and not Mission.has_descent(MissionBook.capital_sandbox(), true),
+	t.check(not Mission.has_descent(MissionBook.cube_t1(), true) and not Mission.has_descent(MissionBook.capital_sandbox(), true),
 		"a rite and the sandbox still have none")
 
 

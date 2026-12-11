@@ -139,14 +139,6 @@ const RISE_SECONDS := 2.0
 const RISE_COL := Color(1.0, 0.93, 0.7)
 ## How near a click must come to a waiting wish's tag to engage it (spec §5.2).
 const ENGAGE_PX := 8.0
-## The chain plate (god P3, MS §2 "Key, plate", R7): C's own plate above the slot row's right end, 100 x 28, CHAIN_GAP above the row. At six
-## slots the row is 620 of 640 px, so there is no room beside it. 28 tall: its icon is drawn at a native multiple (21 u at 2x).
-const CHAIN_SIZE := Vector2(100.0, 28.0)
-const CHAIN_GAP := 4.0
-const CHAIN_LABEL := "C CHAIN"
-## The plate's icon: an existing one (Leaving Is Prohibited's, plan P3-17, C4: no new art).
-const CHAIN_ICON := "noleave"
-const CHAIN_ICON_SIZE := 22.0
 ## The rite's win plate (god P3, MS §5, plan P3-18): centred, below the banner's bar (BANNER_TOP + BANNER_H) and Cael's line (SUBTITLE_TOP + SUBTITLE_H) so
 ## neither is covered while it shows (task 5 review I2), in place of the stack, the strip and the slots while it shows.
 const RITE_PLATE_TOP := 168.0
@@ -225,12 +217,6 @@ var _why := WhyNotGate.new()
 var _why_clock := 0.0
 ## How wide the column is drawn, 1.0 for the ascent's (god P3, MS §5: a won rite's rises larger, Mission.RITE_RISE).
 var _rise_scale := 1.0
-## The chain plate (god P3, MS §2): Mission sets `chain_aiming` while C's aim is up (the plate's frame turns gold); a refused chain flashes it
-## red for FLASH_SECONDS.
-var chain_aiming := false
-var _chain_flash := 0.0
-var _chain_icon: Texture2D
-var _chain_icon_big: Texture2D
 ## The rite's win plate lines (MS §5) while it shows; empty otherwise.
 var _rite_lines := PackedStringArray()
 ## The objective rows, the how-to-win line and its wrapped lines, taken once at the start of advance() and dropped at its end (v0.11
@@ -373,8 +359,6 @@ func _advance(delta: float) -> void:
 	for i in _flash.size():
 		_flash[i] = maxf(0.0, _flash[i] - delta)
 		flashing = flashing or _flash[i] > 0.0
-	_chain_flash = maxf(0.0, _chain_flash - delta)
-	flashing = flashing or _chain_flash > 0.0
 	# The tags follow their people and the camera (v0.10 M6): their own layer redraws whenever a tag or the camera has
 	# changed, and once more as the last goes (board tags).
 	var tags_now := _tag_signature()
@@ -1020,10 +1004,9 @@ func _lay_out_tags() -> Array:
 	var xf := _world_xf()
 	# v0.11.1 §3: the hover comes from the previous frame's arrows (cheap, one frame late), read before the layout is replaced.
 	var hover := _hover_point()
-	var chain := chain_rect() if chain_shown() else Rect2()
-	var taken: Array[Rect2] = [events_rect(_view().x), slots_rect(), chain]
+	var taken: Array[Rect2] = [events_rect(_view().x), slots_rect()]
 	taken.append_array(overlay_rects())
-	return tag_layout(all_tags(), xf, _view(), stack_rect(), taken, hover, details, chain)
+	return tag_layout(all_tags(), xf, _view(), stack_rect(), taken, hover, details)
 
 
 ## A tag's ring (god P3, MS §2, §3.4): a dark circle round the diamond and, over it, a red arc filling clockwise from the top as `t.ring` goes 0 to 1 --
@@ -1624,8 +1607,6 @@ func _signature() -> String:
 	out += "|%s|%s" % [traits_plate_up(), traits_panel_rect()]  # Civilization Traits §6.2: the night plate's life and the TAB list's place
 	out += "|%d|%s" % [int(_crowd.suspicion.value), _crowd.suspicion.state()]  # the town's suspicion gauge
 	out += "|%s|%d" % [_view(), UiScale.k()]  # a resize or a new scale lays everything out again
-	if chain_shown():
-		out += "|%s|%s|%s" % [chain_state(), chain_aiming, chain_rect().position.y]  # god P3: the chain plate's words, aim and lift
 	if believer_view and _aim != null:  # the aim's count follows the aim: its words and (only while there are words) where they are drawn
 		var believers := _aim.believers_text()
 		out += "|" + believers
@@ -1651,7 +1632,7 @@ func _tag_signature(with_stack := true) -> String:
 	# review: the strip and the slot bar are placed for the labels, so the same for them (`with_stack` false leaves all three out).
 	var out := "%s|%s|%s" % [xf, _view(), stack_rect() if with_stack else Rect2()]
 	if with_stack:
-		out += "|%s|%s|%s|%s" % [events_rect(_view().x), slots_rect(), chain_rect() if chain_shown() else Rect2(), overlay_rects()]
+		out += "|%s|%s|%s" % [events_rect(_view().x), slots_rect(), overlay_rects()]
 	# v0.11.1 §3: which bare arrow the mouse is over (from the last layout: one frame late, no layout needed here) and whether all show.
 	out += "|%s|%d" % [details, hovered_arrow(_layout, _hover_point())]
 	for t in tags:
@@ -1712,7 +1693,6 @@ func _draw() -> void:
 	_draw_rite_plate(w)  # god P3: a won rite's plate stands in place of the stack, the strip and the slots
 	if not rite_plate_up():
 		_draw_ascend()
-		_draw_chain()
 		if bar != null:
 			_draw_bar()
 		else:
@@ -2536,96 +2516,7 @@ func modes_rect(box := Rect2()) -> Rect2:
 	return Rect2(x, box.position.y - PLATE_H - 3.0, total, PLATE_H)
 
 
-# --- The chain plate and the rite's win plate (god P3) -------------------------------------------
-
-## The rite's director, or null off a rite.
-func _rite_director() -> RiteDirector:
-	return _rules.director as RiteDirector if _rules != null else null
-
-
-## The chain plate shows (god P3, MS §2): in a rite, in play (the tour's caption would lie over it), until the night is over.
-func chain_shown() -> bool:
-	return _rules != null and _rules.director is RiteDirector and not intro and not _rules.finished and not rite_plate_up()
-
-
-## The chain plate's rectangle (MS §2, R7): 100 x 28 above the slot row's right end, CHAIN_GAP above it; centred with no slots. Pre-flight R2:
-## when the focused power's modes plate (Decree's The Bell Lies in the last slot) would lie under it, it steps up one PLATE_H + CHAIN_GAP.
-func chain_rect() -> Rect2:
-	if _rules == null:
-		return Rect2()
-	var left := roundf((_view().x - CHAIN_SIZE.x) * 0.5) if _rules.loadout.is_empty() else slots_rect().end.x - CHAIN_SIZE.x
-	var r := Rect2(left, slot_top() - CHAIN_GAP - CHAIN_SIZE.y, CHAIN_SIZE.x, CHAIN_SIZE.y)
-	if modes_rect().intersects(r):
-		r.position.y -= PLATE_H + CHAIN_GAP
-	return r
-
-
-## The plate's label.
-func chain_label() -> String:
-	return CHAIN_LABEL
-
-
-## The plate's state words: READY, DRAG 0:41 or the cooldown's clock (the director's chain_plate()); "" off a rite.
-func chain_state() -> String:
-	var d := _rite_director()
-	return d.chain_plate() if d != null else ""
-
-
-## A chain was refused (god P3, MS §2): the plate flashes red, a buzz sounds and the words show as a quiet banner (the buzz is its sound); the
-## same words twice running show once (task 5 review I3).
-func chain_refused(text: String) -> void:
-	_chain_flash = FLASH_SECONDS
-	# The same words as the last one queued are not queued again: tapping C through a drag must not stack 2.2 s banners in front of the director's own.
-	if _banners.is_empty() or String(_banners.back()[0]) != text:
-		push_banner(text, true)
-	UiSound.play(&"ui_buzz")
-
-
-## The chain plate is still red from a refusal.
-func chain_flashing() -> bool:
-	return _chain_flash > 0.0
-
-
-## The plate: the icon, the label over the state, in a frame that turns gold while C's aim is up. Two lines of capitals in 20 px.
-func _draw_chain() -> void:
-	if not chain_shown():
-		return
-	var r := chain_rect()
-	var d := _rite_director()
-	var ready := d != null and d.chain_state == RiteDirector.Chain.READY
-	draw_rect(r, UiTheme.COL_PANEL)
-	if chain_flashing():
-		var red := UiTheme.COL_BAD
-		red.a = _chain_flash / FLASH_SECONDS
-		draw_rect(r, red)
-	if _chain_icon == null:
-		_chain_icon = PowerBook.hud_icon(CHAIN_ICON)
-		_chain_icon_big = PowerBook.icon(CHAIN_ICON)
-	var icon := _chain_icon_for()
-	if icon != null:
-		draw_texture_rect(icon, chain_icon_rect(r), false, Color.WHITE if ready else Color(0.45, 0.45, 0.5))
-	UiTheme.frame(self, r, chain_aiming)
-	var x := r.position.x + CHAIN_ICON_SIZE + 6.0
-	UiTheme.text(self, Vector2(x, r.position.y + 12.0), chain_label(), UiTheme.TEXT_S, UiTheme.COL_GOLD if chain_aiming else UiTheme.COL_TEXT)
-	UiTheme.text(self, Vector2(x, r.position.y + 24.0), chain_state(), UiTheme.TEXT_S, UiTheme.COL_GOLD if ready else UiTheme.COL_DIM)
-
-
-## The chain icon's square in plate `r`: a native multiple of the 42 px icon, centred in the icon's column (CHAIN_ICON_SIZE wide, 2 in from the left); at
-## 1x, where one 42 px icon would swamp the plate, drawn at CHAIN_ICON_SIZE.
-func chain_icon_rect(r: Rect2) -> Rect2:
-	var centre := Vector2(r.position.x + 2.0 + CHAIN_ICON_SIZE * 0.5, r.position.y + r.size.y * 0.5)
-	if UiScale.k() < 2:
-		return Rect2((centre - Vector2.ONE * CHAIN_ICON_SIZE * 0.5).round(), Vector2.ONE * CHAIN_ICON_SIZE)
-	return UiIcon.native_rect(centre, CHAIN_ICON_SIZE)
-
-
-func _chain_icon_for() -> Texture2D:
-	if UiIcon.multiple(CHAIN_ICON_SIZE) % 2 == 0 and _chain_icon_big != null:
-		return _chain_icon_big
-	return _chain_icon if _chain_icon != null else _chain_icon_big
-
-
-## A won rite's plate (MS §5, plan P3-18): the lines (RiteBook.plate_lines()) replace the stack, the strip, the chain plate and the slots until the
+## A won rite's plate (MS §5, plan P3-18): the lines (RiteBook.plate_lines()) replace the stack, the strip and the slots until the
 ## results come.
 func show_rite_plate(lines: PackedStringArray) -> void:
 	_rite_lines = lines

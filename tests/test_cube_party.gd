@@ -12,6 +12,7 @@ static func run(t) -> void:
 	_march(t)
 	_fled(t)
 	_bent(t)
+	_stay(t)
 	_soldiers_steady(t)
 	_calm_resumes(t)
 	_repeat(t)
@@ -193,6 +194,29 @@ static func _bent(t) -> void:
 	CD._done(s)
 	if nearest == Vector2.INF:
 		t.check(false, "he had a road out before the seal")
+
+
+## The stay: every road out goes closer to the tree, so the rule answers where he stands, and a frightened inquisitor's road to the tree never drops.
+static func _stay(t) -> void:
+	var s := CD._world()
+	var d: CubeDirector = s.d
+	d.begin()
+	var party := d.party()
+	_run(s, 3.0)
+	var inq := party.inquisitor
+	_until(s, 80.0, func() -> bool: return d._road(inq.ground_pos, d.maze.entrance_spawns()[0]) > 25.0)
+	inq.fearless_left = 0.0
+	_seal(s.grid, Rect2(d.maze.entrance_spawns()[0] + Vector2(7.0, -2.0), Vector2(4.0, 4.0)), true)
+	var base := d._road(inq.ground_pos, d.maze.tree_at())
+	var q: Vector2 = d.crowd.flee_point(inq, inq.ground_pos + Vector2(1, 0))
+	t.check(q == inq.ground_pos, "every road out goes closer: the rule answers where he stands (%s)" % [q])
+	var lowest := [base]
+	inq.panic(inq.ground_pos + Vector2(1.0, 0.0), 30.0, &"smite", false)
+	_run(s, 10.0, func() -> void:
+		if is_instance_valid(inq) and inq.is_alive() and (inq.mind == Person.Mind.PANIC or inq.mind == Person.Mind.FLEE):
+			lowest[0] = minf(lowest[0], d._road(inq.ground_pos, d.maze.tree_at())))
+	t.check(lowest[0] >= base - 0.8, "frightened for 10 s he never gets closer to the tree by road (%.1f -> %.1f)" % [base, lowest[0]])
+	CD._done(s)
 
 
 ## Soldiers do not panic: a cast's fright and a fear beside them leave them marching, then fighting.

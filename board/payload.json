@@ -7,21 +7,26 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**12** in progress · **37** to do · **212** done\n**7** active branches besides Develop-Main",
+     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**12** in progress · **38** to do · **213** done\n**8** active branches besides Develop-Main\n\n**Since the last update** (<t:1796991235:f>)\n• New: Play test: Endless Night with Tier 3-5 hidden\n• New: Endless Night hides Tier 3-5 missions",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-11T06:43:08+07:00"
+     "timestamp": "2026-12-11T19:13:55+07:00"
     },
     {
      "title": "feat/tier2-review",
-     "description": "29 commits not in Develop-Main · last commit today · local only\n> t2review: re-record 4 Usurper refs; accepted exceptions V7.31-V7.35\n\n**In progress** (1)\n• Tier 2 review: Mask walks + wrong-kill cost, Usurper loyal men + vote, Trial platform art + collapse fix",
+     "description": "33 commits not in Develop-Main · last commit today · local only\n> t2review: fix round 2 -- the crossing timed and watched by one rule\n\n**In progress** (1)\n• Tier 2 review: Mask walks + wrong-kill cost, Usurper loyal men + vote, Trial platform art + collapse fix",
      "color": 5016537
     },
     {
      "title": "feat/staging",
-     "description": "merged into Develop-Main · last commit today\n> fix: final review minors -- fan hint says Esc folds, draw() comment matches the card pick, Tribute quota ruling, two split lines\n\n**To do** (1)\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
+     "description": "1 commit not in Develop-Main · last commit today\n> feat: Endless Night hides Tier 3-5 missions and Hunts\n\n**To do** (1)\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
+     "color": 5016537
+    },
+    {
+     "title": "feat/endless-hide-t3",
+     "description": "1 commit not in Develop-Main · last commit today · local only\n> feat: Endless Night hides Tier 3-5 missions and Hunts\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
@@ -51,12 +56,19 @@
     },
     {
      "title": "feat/Develop-Main",
-     "description": "Main line · last commit 2026-12-11\n> fix: final review minors -- fan hint says Esc folds, draw() comment matches the card pick, Tribute quota ruling, two split lines\n\n**In progress** (9)\n• Walkers stuck in alleys (hounds, pets, people) — **needs you** _(quiet since 11-10)_\n• Dominion Tier III and IV (seven powers) — **needs you** _(quiet since 10-04)_\n• Voice of God and Divine Schism (Tier 5 Dominion) — **needs you** _(quiet since 10-03)_\n• Madness Bloom (new power) — **needs you** _(quiet since 10-03)_\n• Divine Congregation (new power) — **needs you** _(quiet since 10-03)_\n• Mirrorfold Passage (new power) — **needs you** _(quiet since 10-03)_\n• Light of Solaris (new power) — **needs you** _(quiet since 10-03)_\n• Move work to the new laptop (BURIN_NITRO) — **needs you** _(quiet since 10-03)_\n• Death's Path: winnable Tier 1 (Spoiled Harvest, The Warning) + Death Mark tune _(quiet since 11-20)_\n\n**To do** (30)\n• Play test Mission Cards + Tier 2 families — **needs you**\n• Play test the Mission Info Panel — **needs you**\n• Play test Tier 2: Feud, Mask, Usurper, Trial — **needs you**\n• Playtest v0.12: Tier 1 in the Capital — **needs you**\n• Playtest v0.11.2 (and listen) — **needs you**\n• Playtest v0.11.1 — **needs you**\n• Natural sound: listen, and the steps only you can do — **needs you**\n• v0.10 decisions for you (a)-(i) — **needs you**\n• Judge the ComfyUI cottage drafts; decide local drafts vs PixelLab generate — **needs you**\n• Playtest v0.07.1: Pestilence and Silent Doom — **needs you**\n• VFX branch conflicts with Develop-Main (person.gd) — **needs you**\n• Playtest the v0.08 loadout model (M2) — **needs you**\n• Playtest v0.08: The Warning and the loadout — **needs you**\n• Playtest v0.09: The Long Night — **needs you**\n• Decide: v0.09.1 follow-ups — **needs you**\n• Mission Cards follow-ups\n• Capital hosts the new Tier 2 five\n• Gaze banner understates rise from multi-death strikes\n• Soldier duties: frame-rate bench on a quiet machine\n• Fix Sermon B (Capital) at 0/3 scripted wins\n• Covered-outline: win back the 12-17% fps\n• Bake the whole UI font into one bitmap atlas (win back ~3-6% fps)\n• Re-roll people clips (after PixelLab refill)\n• Enemy heroes and defenses that fight back\n• Elemental combos and building materials\n• More maps and civilization ages\n• World map, progression and upgrades\n• More town responses\n• More abilities: Dread, Mire, Veil of Silence, False Omen, Gorgon's Gaze, Soul Harvest\n• Profile and cache the HUD keepout (v0.11 frame cost)",
+     "description": "Main line · last commit 2026-12-11\n> fix: final review minors -- fan hint says Esc folds, draw() comment matches the card pick, Tribute quota ruling, two split lines\n\n**In progress** (9)\n• Walkers stuck in alleys (hounds, pets, people) — **needs you** _(quiet since 11-10)_\n• Dominion Tier III and IV (seven powers) — **needs you** _(quiet since 10-04)_\n• Voice of God and Divine Schism (Tier 5 Dominion) — **needs you** _(quiet since 10-03)_\n• Madness Bloom (new power) — **needs you** _(quiet since 10-03)_\n• Divine Congregation (new power) — **needs you** _(quiet since 10-03)_\n• Mirrorfold Passage (new power) — **needs you** _(quiet since 10-03)_\n• Light of Solaris (new power) — **needs you** _(quiet since 10-03)_\n• Move work to the new laptop (BURIN_NITRO) — **needs you** _(quiet since 10-03)_\n• Death's Path: winnable Tier 1 (Spoiled Harvest, The Warning) + Death Mark tune _(quiet since 11-20)_\n\n**To do** (31)\n• Play test: Endless Night with Tier 3-5 hidden — **needs you**\n• Play test Mission Cards + Tier 2 families — **needs you**\n• Play test the Mission Info Panel — **needs you**\n• Play test Tier 2: Feud, Mask, Usurper, Trial — **needs you**\n• Playtest v0.12: Tier 1 in the Capital — **needs you**\n• Playtest v0.11.2 (and listen) — **needs you**\n• Playtest v0.11.1 — **needs you**\n• Natural sound: listen, and the steps only you can do — **needs you**\n• v0.10 decisions for you (a)-(i) — **needs you**\n• Judge the ComfyUI cottage drafts; decide local drafts vs PixelLab generate — **needs you**\n• Playtest v0.07.1: Pestilence and Silent Doom — **needs you**\n• VFX branch conflicts with Develop-Main (person.gd) — **needs you**\n• Playtest the v0.08 loadout model (M2) — **needs you**\n• Playtest v0.08: The Warning and the loadout — **needs you**\n• Playtest v0.09: The Long Night — **needs you**\n• Decide: v0.09.1 follow-ups — **needs you**\n• Mission Cards follow-ups\n• Capital hosts the new Tier 2 five\n• Gaze banner understates rise from multi-death strikes\n• Soldier duties: frame-rate bench on a quiet machine\n• Fix Sermon B (Capital) at 0/3 scripted wins\n• Covered-outline: win back the 12-17% fps\n• Bake the whole UI font into one bitmap atlas (win back ~3-6% fps)\n• Re-roll people clips (after PixelLab refill)\n• Enemy heroes and defenses that fight back\n• Elemental combos and building materials\n• More maps and civilization ages\n• World map, progression and upgrades\n• More town responses\n• More abilities: Dread, Mire, Veil of Silence, False Omen, Gorgon's Gaze, Soul Harvest\n• Profile and cache the HUD keepout (v0.11 frame cost)",
      "color": 3908956
-    },
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
     {
      "title": "Recently done",
-     "description": "• Mission Cards + Tier 2 scaling (Meaningful Mission Selection) _(12-11)_\n• Shared Wish Pool _(12-10)_\n• Mission Info Panel: build _(12-07)_\n• Wish rework (GDD P0 Wishes) _(12-06)_\n• Tier 2 plan 2: Feud, Mask, Usurper, Trial + board switch _(12-06)_\n• Descend transition: Chamber vortex, cloud loading screen, curtain-parting dive into town _(12-06)_\n• Tier 2 plan 2: The Feud -- six god routes, gate rows, launcher _(12-06)_\n• House Life: show who is inside (Discord idea \"People in the house\") _(12-05)_",
+     "description": "• Endless Night hides Tier 3-5 missions _(12-11)_\n• Mission Cards + Tier 2 scaling (Meaningful Mission Selection) _(12-11)_\n• Shared Wish Pool _(12-10)_\n• Mission Info Panel: build _(12-07)_\n• Wish rework (GDD P0 Wishes) _(12-06)_\n• Tier 2 plan 2: Feud, Mask, Usurper, Trial + board switch _(12-06)_\n• Descend transition: Chamber vortex, cloud loading screen, curtain-parting dive into town _(12-06)_\n• Tier 2 plan 2: The Feud -- six god routes, gate rows, launcher _(12-06)_",
      "color": 10185686
     }
    ]

@@ -1,9 +1,12 @@
 {
- "hash": "9db34cb9ede8ba16",
- "updated": "2026-12-11T06:43:08+07:00",
+ "hash": "0b8dc9b363406607",
+ "updated": "2026-12-11T19:13:55+07:00",
  "changes": {
-  "date": "<t:1796946188:f>",
-  "items": []
+  "date": "<t:1796991235:f>",
+  "items": [
+   "New: Play test: Endless Night with Tier 3-5 hidden",
+   "New: Endless Night hides Tier 3-5 missions"
+  ]
  },
  "snapshot": {
   "project": {
@@ -373,6 +376,24 @@
     "branch": "god/ember-trail",
     "updated": "2026-11-21",
     "order": 306
+   },
+   "endless-hide-t3-playtest": {
+    "title": "Play test: Endless Night with Tier 3-5 hidden",
+    "status": "todo",
+    "area": "Design",
+    "needs_you": true,
+    "branch": "feat/staging d6c73869",
+    "updated": "2026-12-11",
+    "order": 937
+   },
+   "endless-hide-t3": {
+    "title": "Endless Night hides Tier 3-5 missions",
+    "status": "done",
+    "area": "Design",
+    "needs_you": false,
+    "branch": "feat/staging d6c73869",
+    "updated": "2026-12-11",
+    "order": 936
    },
    "eng-followups": {
     "title": "Decide: engineers' fire duty follow-ups",
@@ -2386,19 +2407,27 @@
   "branches": [
    {
     "name": "feat/tier2-review",
-    "ahead": 29,
+    "ahead": 33,
     "behind": 99,
     "date": "2026-12-11",
-    "subject": "t2review: re-record 4 Usurper refs; accepted exceptions V7.31-V7.35",
+    "subject": "t2review: fix round 2 -- the crossing timed and watched by one rule",
     "pushed": false
    },
    {
     "name": "feat/staging",
-    "ahead": 0,
+    "ahead": 1,
     "behind": 0,
     "date": "2026-12-11",
-    "subject": "fix: final review minors -- fan hint says Esc folds, draw() comment matches the card pick, Tribute quota ruling, two split lines",
+    "subject": "feat: Endless Night hides Tier 3-5 missions and Hunts",
     "pushed": true
+   },
+   {
+    "name": "feat/endless-hide-t3",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-11",
+    "subject": "feat: Endless Night hides Tier 3-5 missions and Hunts",
+    "pushed": false
    },
    {
     "name": "feat/descend-transition",

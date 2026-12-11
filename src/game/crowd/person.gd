@@ -3229,6 +3229,8 @@ func _dash() -> void:
 	var away := ground_pos - _threat if _threat != Vector2.INF else Vector2.RIGHT.rotated(rng.randf() * TAU)
 	var dir := (away.normalized() if away.length() > 0.01 else Vector2.RIGHT).rotated(rng.randf_range(-DASH_VEER, DASH_VEER))
 	var to := ground_pos + dir * rng.randf_range(DASH.x, DASH.y)
+	if crowd != null:
+		to = crowd.flee_point(self, to)  # a maze's walls make "away" a path (Crowd.flee_rule)
 	if grid != null:
 		var free := grid.nearest_walkable(to, 6)
 		to = free if free != Vector2.INF else ground_pos

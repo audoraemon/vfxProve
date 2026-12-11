@@ -21,11 +21,14 @@ var segments: Array[Structure] = []
 
 
 ## The segments' footprints for a wall centred on `at` along `dir`.
-static func rects(at: Vector2, dir: Vector2) -> Array[Rect2]:
+## `length` may be shortened or lengthened by a director (thorn_length()): ceili(length / SEG) segments, spread evenly, so no gaps
+## at any length; the default is exactly THORN_SEGMENTS of SEG.
+static func rects(at: Vector2, dir: Vector2, length := THORN_LENGTH) -> Array[Rect2]:
 	var unit := dir.normalized() if dir.length() > 0.01 else Vector2(1, 0)
 	var out: Array[Rect2] = []
-	for k in THORN_SEGMENTS:
-		var c := at + unit * (-THORN_LENGTH * 0.5 + THORN_LENGTH * (float(k) + 0.5) / float(THORN_SEGMENTS))
+	var n := THORN_SEGMENTS if is_equal_approx(length, THORN_LENGTH) else maxi(1, ceili(length / SEG - 0.0001))
+	for k in n:
+		var c := at + unit * (-length * 0.5 + length * (float(k) + 0.5) / float(n))
 		out.append(Rect2(c - Vector2(SEG, SEG) * 0.5, Vector2(SEG, SEG)))
 	return out
 
@@ -33,7 +36,11 @@ static func rects(at: Vector2, dir: Vector2) -> Array[Rect2]:
 func _build() -> void:
 	duration = THORN_TIME
 	busy = 1.0
-	for r in rects(origin, extra.get("dir", Vector2(1, 0))):
+	var dir: Vector2 = extra.get("dir", Vector2(1, 0))
+	var length := THORN_LENGTH
+	if ctx.rules != null and ctx.rules.director != null:
+		length = ctx.rules.director.thorn_length(origin, dir, THORN_LENGTH)
+	for r in rects(origin, dir, length):
 		if ctx.env.blocked(r.get_center(), 0.0):
 			continue  # no thorns inside a building
 		_shove(r)

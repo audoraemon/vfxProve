@@ -239,6 +239,31 @@ func refused_words(_slot: int, _reason: String) -> String:
 	return ""
 
 
+## Virtual (Cube Awaken): true while the plan holds the night's time still (clock, cooldowns, Might and growth do not move; step() still runs).
+func holds_time() -> bool:
+	return false
+
+
+## Virtual (Cube Awaken): false while no power may be cast (Rules.cast refuses with "plan"); refused_words() says why.
+func casts_open() -> bool:
+	return true
+
+
+## Virtual (Cube Awaken): the id of the rite this night is, or "" (RiteDirector and FirstTasteDirector name theirs).
+func rite_id() -> String:
+	return ""
+
+
+## Virtual (Cube Awaken): the ground point the rite's light stands on, or Vector2.INF for none.
+func rite_light() -> Vector2:
+	return Vector2.INF
+
+
+## Virtual (Cube Awaken): the length Thornwall grows at `at` along `dir` (a corridor may shorten it); `length` is the usual one.
+func thorn_length(_at: Vector2, _dir: Vector2, length: float) -> float:
+	return length
+
+
 ## Virtual (v0.11 M4): the seconds a phase's line counts down, put in place of MissionHints.SECONDS (The Heretic Hunt's captain
 ## coming out); 0 by default, for the lines that count nothing.
 func hint_seconds() -> float:

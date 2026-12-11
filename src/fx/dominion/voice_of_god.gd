@@ -252,6 +252,8 @@ func _command(p: Person, cmd: String, place: Dictionary, secs: float, t0: float,
 			elif scatter:
 				dir = Vector2.RIGHT.rotated(ctx.rng.randf() * TAU)
 			var to := (p.ground_pos + dir * FLEE_RUN).clamp(p.bounds.position, p.bounds.end)
+			if p.crowd != null:
+				to = p.crowd.flee_point(p, to)
 			if p.grid != null:
 				var free := p.grid.nearest_walkable(to, 8)
 				to = free if free != Vector2.INF else p.ground_pos

@@ -307,6 +307,11 @@ func _process(delta: float) -> void:
 func advance(delta: float) -> void:
 	if finished:
 		return
+	if director != null and director.holds_time():
+		# The Cube's plan holds the night: the clock, cooldowns, Might and growth stand still; only the director still steps.
+		director.step(delta)
+		_check_end()
+		return
 	for i in _cooldowns.size():
 		var was := _cooldowns[i]
 		# Evernight (Veil): an authority's cooldown clocks may run faster (haste), never a once-a-descent one. No haste: as before.
@@ -455,6 +460,8 @@ func refusal(slot: int) -> String:
 		return "empty"
 	if sealed != "" and key(slot) == sealed:
 		return "sealed"
+	if director != null and not director.casts_open():
+		return "plan"
 	if cooldown_left(slot) > 0.0:
 		return "cooldown"
 	if might != null and not free_play and not might.can_pay(might_cost(slot)):

@@ -131,6 +131,9 @@ const BED_EASE := 1.5
 var citizens: Array[Person] = []
 var soldiers: Array[Person] = []
 ## How many were spawned, so milestone 3's stability can measure losses against the starting town (children too).
+## Cube Awaken: a mission may set a rule (Callable(person, want) -> Vector2) that turns "run away to `want`" into a point that can be reached
+## (a maze's walls). Unset: flee_point() hands `want` back.
+var flee_rule := Callable()
 var spawned_citizens := 0
 ## How many of them are children (Children; spawn_children()).
 var spawned_children := 0
@@ -484,6 +487,13 @@ func setup(field: EnemyField, env: EnvironmentField, town: Town, grid: WalkGrid,
 		town.citadel.fallen.connect(_on_citadel_fallen)
 		town.citadel.garrison = ring_count  # (v0.09.1) the Citadel asks once per hit
 	return self
+
+
+## Where `p` should run when it wants to flee toward `want`: the flee rule's answer, else `want` itself.
+func flee_point(p: Person, want: Vector2) -> Vector2:
+	if flee_rule.is_valid():
+		return flee_rule.call(p, want)
+	return want
 
 
 ## Spawns the people: by default the city's numbers (CityDef.citizens(), soldiers(): Aldermere's CITIZENS and

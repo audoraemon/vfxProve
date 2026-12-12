@@ -1,10 +1,11 @@
 {
- "hash": "e8cf9c994106ea64",
- "updated": "2026-12-12T22:10:09+07:00",
+ "hash": "d159db5f6e05ecbb",
+ "updated": "2026-12-13T02:03:42+07:00",
  "changes": {
-  "date": "<t:1797088209:f>",
+  "date": "<t:1797102222:f>",
   "items": [
-   "Started: The Cube: Starlit Cloister art round (Codex)"
+   "Done: Tier 2 review: Mask walks + wrong-kill cost, Usurper loyal men + vote, Trial platform art + collapse fix",
+   "New: Play test the Tier 2 review: Mask, Usurper, Trial"
   ]
  },
  "snapshot": {
@@ -1623,12 +1624,21 @@
    },
    "tier2-review-1": {
     "title": "Tier 2 review: Mask walks + wrong-kill cost, Usurper loyal men + vote, Trial platform art + collapse fix",
-    "status": "doing",
+    "status": "done",
     "area": "Design",
     "needs_you": false,
-    "branch": "feat/tier2-review",
-    "updated": "2026-12-07",
+    "branch": "feat/staging bf71f544",
+    "updated": "2026-12-13",
     "order": 931
+   },
+   "tier2-review-playtest": {
+    "title": "Play test the Tier 2 review: Mask, Usurper, Trial",
+    "status": "todo",
+    "area": "Design",
+    "needs_you": true,
+    "branch": "feat/staging bf71f544",
+    "updated": "2026-12-13",
+    "order": 944
    },
    "town-animals": {
     "title": "Town dogs and cats (Discord idea Animals)",
@@ -2433,26 +2443,26 @@
   "branches": [
    {
     "name": "feat/staging",
-    "ahead": 0,
+    "ahead": 2,
     "behind": 0,
-    "date": "2026-12-12",
-    "subject": "perf: the Cube benched against The Warning",
+    "date": "2026-12-13",
+    "subject": "docs: Tier 2 review rulings -- V7.41 Dominion night bot fix, V7.37 struck",
     "pushed": true
    },
    {
     "name": "feat/cube-art",
-    "ahead": 0,
+    "ahead": 2,
     "behind": 0,
-    "date": "2026-12-12",
-    "subject": "perf: the Cube benched against The Warning",
+    "date": "2026-12-13",
+    "subject": "feat: the Cube's art round 3 (wall kit, pillars, shadows, floor details, feature wall, motion, dressed people)",
     "pushed": false
    },
    {
     "name": "feat/tier2-review",
-    "ahead": 0,
+    "ahead": 2,
     "behind": 0,
-    "date": "2026-12-12",
-    "subject": "perf: the Cube benched against The Warning",
+    "date": "2026-12-13",
+    "subject": "docs: Tier 2 review rulings -- V7.41 Dominion night bot fix, V7.37 struck",
     "pushed": false
    },
    {

@@ -1,9 +1,13 @@
 {
- "hash": "d2a72d0408fd2413",
- "updated": "2026-12-12T18:36:14+07:00",
+ "hash": "dca0a3f6a4212d35",
+ "updated": "2026-12-12T20:43:38+07:00",
  "changes": {
-  "date": "<t:1797075374:f>",
-  "items": []
+  "date": "<t:1797083018:f>",
+  "items": [
+   "Done: The Cube: Awaken as a maze rite (Tier 1)",
+   "New: The Cube: Starlit Cloister art round (Codex)",
+   "New: Play test the Cube (Tier 1)"
+  ]
  },
  "snapshot": {
   "project": {
@@ -138,14 +142,31 @@
     "updated": "2026-11-17",
     "order": 218
    },
+   "cube-art": {
+    "title": "The Cube: Starlit Cloister art round (Codex)",
+    "status": "todo",
+    "area": "Town",
+    "needs_you": false,
+    "updated": "2026-12-12",
+    "order": 943
+   },
    "cube-awaken": {
     "title": "The Cube: Awaken as a maze rite (Tier 1)",
-    "status": "doing",
+    "status": "done",
     "area": "Design",
     "needs_you": false,
     "branch": "feat/cube-awaken",
-    "updated": "2026-12-11",
+    "updated": "2026-12-12",
     "order": 941
+   },
+   "cube-playtest": {
+    "title": "Play test the Cube (Tier 1)",
+    "status": "todo",
+    "area": "Design",
+    "needs_you": true,
+    "branch": "feat/staging",
+    "updated": "2026-12-12",
+    "order": 942
    },
    "d01": {
     "title": "Pestilence: 5 s life, spreads every second, soldiers catch it",
@@ -2412,20 +2433,20 @@
   },
   "branches": [
    {
-    "name": "fix/usurper-needs",
-    "ahead": 45,
+    "name": "feat/staging",
+    "ahead": 76,
     "behind": 0,
     "date": "2026-12-12",
-    "subject": "fix: the Usurper's needs row lists the market square (Oren turns back toward it since 3087171b)",
-    "pushed": false
+    "subject": "perf: the Cube benched against The Warning",
+    "pushed": true
    },
    {
-    "name": "feat/staging",
-    "ahead": 44,
+    "name": "feat/cube-awaken",
+    "ahead": 76,
     "behind": 0,
     "date": "2026-12-12",
-    "subject": "fix: Usurper reads the market from Places, not Aldermere's TownLayout (test_city); bread_b rows re-recorded after the merge",
-    "pushed": true
+    "subject": "perf: the Cube benched against The Warning",
+    "pushed": false
    },
    {
     "name": "feat/tier2-review",
@@ -2433,14 +2454,6 @@
     "behind": 0,
     "date": "2026-12-12",
     "subject": "fix: Usurper reads the market from Places, not Aldermere's TownLayout (test_city); bread_b rows re-recorded after the merge",
-    "pushed": false
-   },
-   {
-    "name": "feat/cube-awaken",
-    "ahead": 29,
-    "behind": 1,
-    "date": "2026-12-12",
-    "subject": "fix: Cube final-review wave (gate clicks no longer swallow casts, believer profile, old-save forfeit, steps, comments)",
     "pushed": false
    },
    {

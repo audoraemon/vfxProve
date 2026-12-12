@@ -20,6 +20,7 @@ static func run(t) -> void:
 	_stuck(t)
 	_sealed(t)
 	_in_the_walls(t)
+	_ordered_fight(t)
 	City.use(&"aldermere")
 
 
@@ -111,7 +112,7 @@ static func _march(t) -> void:
 	_until(s, 200.0, func() -> bool: return _at_gate(d, party) == 2)
 	t.check(_at_gate(d, party) == 2 and _on_ring(d, party) == 3, "blockers 2 for 5 soldiers (%d, %d)" % [_at_gate(d, party), _on_ring(d, party)])
 	s.rules.might = MightPool.make(20)
-	t.check(d.set_open_gate(1) == "" and d.believers.open_gate == 1, "the player switches the open gate (10 Might)")
+	t.check(d.set_open_gate(1) == "" and d.believers.open_gate == 1, "the player switches the open gate (3 Might)")
 	var gate1 := d.maze.believer_gates()[1]
 	var t_move := _until(s, 90.0, func() -> bool: return party.soldiers.filter(func(p: Person) -> bool: return p.is_alive() and p.ground_pos.distance_to(gate1) < 4.5).size() >= 2)
 	t.check(t_move >= 0.0, "the blockers move to the other gate when the player opens it (%.0f s)" % t_move)
@@ -501,3 +502,21 @@ static func _in_the_walls(t) -> void:
 		t.check(worst[0] <= 0.25, "party %d (%d soldiers, entrance %d): nobody more than 0.25 inside a wall (worst %.2f at %s)" % [
 			n + 1, int(d.chamber.party_at(n).soldiers), int(d.chamber.party_at(n).entrance), worst[0], worst[1]])
 		CD._done(s)
+
+
+## Mind Whisper's attack order (Person.whisper_fight) is a FIGHT mind the party must not take back at its next look; a fight that is no order still is.
+static func _ordered_fight(t) -> void:
+	var s := CD._world()
+	var d: CubeDirector = s.d
+	d.begin()
+	var party := d.party()
+	_run(s, 3.0)
+	var inq := party.inquisitor
+	var ordered: Person = party.soldiers[0]
+	var plain: Person = party.soldiers[1]
+	t.check(ordered.whisper_fight(inq, 20.0, Person.SOLDIER_BLOW), "the whisper's attack order takes")
+	plain.fight(inq, 20.0, Person.SOLDIER_BLOW, Person.FightRule.TARGET_ONLY)
+	_run(s, 1.0)
+	t.check(ordered.mind == Person.Mind.FIGHT and ordered.fight_target == inq, "the ordered soldier keeps his fight across the party's looks (%s)" % [ordered.mind])
+	t.check(plain.mind != Person.Mind.FIGHT or plain.fight_target != inq, "an unordered fight is still taken back (%s)" % [plain.mind])
+	CD._done(s)

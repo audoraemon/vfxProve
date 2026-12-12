@@ -22,7 +22,8 @@ var replace_gap := 4.0
 var stones := 3
 var dawn := 360.0
 var full_seconds := 210.0
-var switch_cost := 10
+## Might the Believer Gate switch costs in the Fight (§6.4): 3, so a level-10 Tier 1 god (6 Might) can reach the escape twice over a night.
+var switch_cost := 3
 var light_seconds := 3.0
 var spawn_gap := 0.5
 ## The march pace of every member of a party (a multiplier of the people's run, Person.PANIC_SPEED; a marcher covers about 0.72 of that along the

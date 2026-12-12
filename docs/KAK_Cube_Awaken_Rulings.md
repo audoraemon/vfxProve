@@ -21,7 +21,7 @@ The Cube: Awaken as a maze rite. Every `Ruling:` line of the plan, and any made 
   stays open.
 - R5: the Believer Gate switch is G (it cycles) or a click on a Believer Gate; B stays Mission's believer view. Both work in Plan and in the Fight.
 - R15: with no Might gauge (the draft mode, `GodNight.draft`) the Believer Gate cannot move in the Fight (`THE BELIEVER GATE MOVES ONLY WHILE YOU
-  PLAN`); with a gauge it costs `switch_cost` (10) through `MightPool.can_pay`/`pay`, and a short gauge gives `NOT ENOUGH MIGHT`.
+  PLAN`); with a gauge it costs `switch_cost` (3 since Task 12 fix round 1; first guess 10) through `MightPool.can_pay`/`pay`, and a short gauge gives `NOT ENOUGH MIGHT`.
 - Replacements: the timer runs only in the Fight and only while a seat is free and the reserve lasts; it resets to 0 when a replacement
   appears, so two deaths at once give arrivals 4.0 s apart. A replacement takes the lowest-numbered free seat. If the open gate has no walk
   route to that seat (a raised gate between), the other gate is used. In Plan the walkers stand still (a zero pace hold) and spawn nobody.
@@ -155,8 +155,7 @@ Rulings:
 - Ruling (found while writing the dominion route): `CubeParty._soldier` took a soldier back from Mind Whisper's attack order at its next look (the order is a FIGHT mind with `_ordered`, which
   `held_by_god()` does not cover), so a whispered soldier never struck. It now leaves a soldier on an ordered fight alone, as it leaves a whispered or confused one; the order lifts as it does
   in the town (`stop_fighting`, `_wake`). Cube only.
-- Ruling (the Believer Gate switch in the Fight): the policies switch the open gate away from a blocker when `might.can_pay(chamber.switch_cost)`. A level-10 Tier 1 god with nothing bought
-  holds 6 Might (`TierBook.dp(1)`), the switch costs 10, so the scripted player never can; it moves the gate in Plan, where it is free. Nothing is tuned for it (switch cost is not in the brief's order).
+- Ruling (the Believer Gate switch in the Fight, controller, fix round 1): the Tier 1 chamber's `switch_cost` is 3 Might (was 10): a level-10 Tier 1 god holds 6 (`TierBook.dp(1)`), so §6.4's escape must be affordable (twice a night from a full gauge). The policies switch the open gate away from a blocker when `might.can_pay(chamber.switch_cost)`; `test_cube_growth._switch` checks a god at 6 switches and is left with 3.
 - Gate result (no number tuned, 0 rounds): every type wins 3/3 at 210.0 s, the fastest the tree can ripen (§5.3): the scripted player breaks or delays every party before its inquisitor lights the
   stone, so the stone never burns. Idle (the longest stretch between two acts, Plan's Begin counted) 8-22 s. The none runs lose 3/3 at dawn (growth stopped by the party). The numbers (party
   pace 1.1, parties 3/4/4/5, light_seconds 3, reserve 12, replace_gap 4, dawn 360) stand as the spec's first guesses.

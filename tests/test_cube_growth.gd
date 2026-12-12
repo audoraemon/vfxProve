@@ -224,22 +224,22 @@ static func _freed(t) -> void:
 	t.check(ref.get_ref() == null, "the director frees once the world lets go (no RefCounted cycle)")
 
 
-## The Believer Gate switch: free in Plan, 10 Might in the Fight, refused without enough Might and (R15) without a gauge.
+## The Believer Gate switch: free in Plan, 3 Might in the Fight, refused without enough Might and (R15) without a gauge.
 static func _switch(t) -> void:
 	var s := CD._world()
 	var d: CubeDirector = s.d
 	var rules: Rules = s.rules
 	d.quiet = true
-	rules.might = MightPool.make(20)
-	t.check(d.believers.open_gate == 0 and d.set_open_gate(1) == "" and d.believers.open_gate == 1 and rules.might.value == 20.0, "in Plan the switch is free")
+	rules.might = MightPool.make(6)  # a level-10 Tier 1 god holds 6
+	t.check(d.believers.open_gate == 0 and d.set_open_gate(1) == "" and d.believers.open_gate == 1 and rules.might.value == 6.0, "in Plan the switch is free")
 	if d._art != null:
 		t.check(d._art.get_node("believer1").on and not d._art.get_node("believer0").on, "the art shows the open gate")
 	d.begin()
-	t.check(d.set_open_gate(0) == "" and d.believers.open_gate == 0 and rules.might.value == 10.0, "in the Fight it costs 10 Might")
-	rules.might.value = 9.0
-	t.check(d.set_open_gate(1) == CubeDirector.NO_MIGHT and d.believers.open_gate == 0 and rules.might.value == 9.0, "with 9 Might: NO_MIGHT, nothing changes")
+	t.check(d.set_open_gate(0) == "" and d.believers.open_gate == 0 and rules.might.value == 3.0, "a god at 6 Might switches in the Fight and is left with 3")
+	rules.might.value = 2.0
+	t.check(d.set_open_gate(1) == CubeDirector.NO_MIGHT and d.believers.open_gate == 0 and rules.might.value == 2.0, "with 2 Might: NO_MIGHT, nothing changes")
 	t.check((s.banners as Array[String])[-1] == CubeDirector.NO_MIGHT, "and a banner says so")
-	t.check(d.set_open_gate(0) == "" and rules.might.value == 9.0, "the open gate again is free")
+	t.check(d.set_open_gate(0) == "" and rules.might.value == 2.0, "the open gate again is free")
 	rules.might = null
 	t.check(d.set_open_gate(1) == CubeDirector.GATE_DRAFT and d.believers.open_gate == 0, "no gauge (draft mode): refused in the Fight (R15)")
 	d.phase = CubeDirector.Phase.PLAN

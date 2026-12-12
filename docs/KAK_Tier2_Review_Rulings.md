@@ -1,6 +1,6 @@
 # KAK Tier 2 review -- rulings
 
-One line each: what -- why -- cost if wrong. Numbered V1, V2, ... (controller rulings R-T1, R-T2 are in the plan's ledger and are copied in at landing).
+One line each: what -- why -- cost if wrong. Numbered V1, V2, ... Rulings the controller made without the user are marked "(controller)" in V10; rulings the user made are marked "(user)".
 
 ## V1 -- the collapse audit (Task A, spec §1, 2026-12-07)
 
@@ -351,3 +351,34 @@ every Dominion run's idle is now within 45 s, worst 37; no loss is "oren" since 
 - V9.3: the Usurper's `lose` reads "... or the 4:00 vote does not name him" -- why: the spec's longer line was cut off in the panel at 1280x720; cost if wrong: one string.
 - V9.4: the info spot `sworn` shows one rival's pair (Vey's while he commands, then Brask's), `council` all free councillors, `group:N` follows the walking group (its first live member) -- why: a picture of both rivals' men is the whole town; cost if wrong: one spot.
 - V9.5: three cards trimmed to fit their boxes at 1280x720 (Mask "Every one must see": "all the group", Trial Accuser: "leaves the Temple ... A deputy replaces him") -- why: the panel cut a fifth line off; cost: none.
+
+## V10 -- controller rulings, user decisions and the spec's open questions (Task F)
+
+Rulings numbered R-T* were made during the run (the plan ledger); each is built where the V-numbers above say. (controller) = made without the user; (user) = the user's own answer.
+
+- R-T1 (user, 2026-12-07, spec §7 Q1): WARN_NEEDS_SIGHT = true -- only an innocent's death seen by an Eye's group warns the Eyes; every innocent killed still moves the walk-out 60 s sooner (V4.1) -- the other picks of §7 were accepted as written -- cost if wrong: one constant.
+- R-T2 (user, 2026-12-07): the Magistrate presides from the platform's deck, thrown down (dazed 4 s, alive) when it falls under him -- one strike must never break PEOPLE and PLACE at once (V8.2, V8.3) -- cost if wrong: a later art/anchor pass.
+- R-T3 (user, amends R-T2): a killing strike that reaches him on the deck and fells the platform does both, one kind -- the gate needs two categories of two different kinds (V8.4) -- cost if wrong: none for the gate.
+- R-T4 (controller): the collapse rule now lets one felled building kill a whole waiting crew in Tier 1 and old missions (King's Tribute counting-house, Expel, Informer, Armoury squad, Crown's Bread shift, Ringers' tower) -- accepted as built, the user chose "collapse fix everywhere" and Tier 1 has no one-power rule; felling a building is loud -- flagged for the play test -- cost if wrong: one pass per director (stone hideouts, or the crew leaves before a fall).
+- R-T5 (controller): the Bishop's refuges place him without _take_inside, so a refuge's fall still drives him out alive -- he is not "held inside" in the user's wording -- cost if wrong: a one-line change in bishop_director.
+- R-T6 (controller): test_sprite_art and test_capital_plots were fixed in Task D for the new gpt_trial_platform set (V8.5) -- cost if wrong: none.
+- R-T7 (controller, Task B NEEDS_CONTEXT): two stalls per place, five places, four drawn per night, Temple road minimum 16 kept (V5.1) -- three-stall loops do not fit Aldermere -- cost if wrong: a new search (smaller legs or a shorter road).
+- V10.1 (controller): the first chat of a group is shorter than CHAT_SECONDS (STAGGER, V5.7) -- it desyncs the groups -- cost: the first stop of some groups is shorter.
+- V10.2 (controller): Evernight and Blight pass no longer over suspects (the shield and keeps_alive are gone) -- the user removed the shield; the Veil gate route still passes -- cost: a Veil night may kill innocents the old way spared.
+- V10.3 (controller): the _fightable guard c5ff5465 was reverted (3eca5727) -- a pre-existing bug (Usurper checksums are identical without it) and the guard flips expel_inquisitor_dominion_play_2/3 won->lost, so Expel's Dominion route needs its own rework -- fixed on feat/staging by 169ce989, which this branch merged at landing -- cost: none after the merge.
+- V10.4 (controller): V7.1 stands (SWORN_YARD_CLEAR 0.6, plan 1.7) -- no point 1.7-2.2 from Brask clears his drill (the Watch House fills the north side) -- cost: a night Doom on a drill man may take a sworn man too (one extra kill, no rule break). V7.5 stands, with the per-look re-check of Oren's crossing added in the fix round.
+- V10.5 (controller): the one-power rule's exceptions are the user's alone, so the Mask's deaths no cast claims were fixed, not ruled out (V4.13) -- cost: a shared person.gd path, each moved row explained.
+- V10.6 (user, 2026-12-10): the council resists Madness (V7.23); (controller) madmen pass over it (V7.24).
+- V10.7 (user, 2026-12-11): Oren never leaves the walls (V7.30); the Decree and Passage losses after one more bot round, and the Dominion losses after one Dominion round, are accepted exceptions V7.31-V7.40.
+- V10.8 (user, 2026-12-12): the compelled-Eye hole was fixed before landing (V4.14); the Hunt median rule is dropped for Hunts (the Expel session, staging aff4d260).
+- Not ruled, for the play test: an Eye already unmasked and led out by a compulsion wards the other only if the other's group saw it, and a masked Eye who did not see can be stopped by a second compulsion (not probed).
+
+### Spec §7, the questions with the picks built
+
+1. The Mask's second cost (the walk-out 60 s sooner): built as the spec's pick (b), warn only when an Eye's group sees the death (WARN_NEEDS_SIGHT = true) -- the user's answer (R-T1).
+2. The two added Mask rules (a stopped masked Eye warns the other; runners warded against the warning kind): kept.
+3. Sworn men per rival: 2.
+4. The vote: 4:00 into the night (VOTE_AT 240), early when ready.
+5. The council meets at the Watch House door, in the open.
+6. Fewer than three free councillors loses at once, with DO NOT KILL tags at three.
+7. The collapse fix everywhere, with DO NOT DESTROY tags.

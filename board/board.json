@@ -1,8 +1,8 @@
 {
- "hash": "b1c62d7fb891395c",
- "updated": "2026-12-12T18:20:48+07:00",
+ "hash": "d2a72d0408fd2413",
+ "updated": "2026-12-12T18:36:14+07:00",
  "changes": {
-  "date": "<t:1797074448:f>",
+  "date": "<t:1797075374:f>",
   "items": []
  },
  "snapshot": {
@@ -2411,6 +2411,14 @@
    }
   },
   "branches": [
+   {
+    "name": "fix/usurper-needs",
+    "ahead": 45,
+    "behind": 0,
+    "date": "2026-12-12",
+    "subject": "fix: the Usurper's needs row lists the market square (Oren turns back toward it since 3087171b)",
+    "pushed": false
+   },
    {
     "name": "feat/staging",
     "ahead": 44,

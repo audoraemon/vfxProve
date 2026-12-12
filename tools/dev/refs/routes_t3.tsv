@@ -6,9 +6,9 @@ flame_b_play_3	--scenario=flame --case=play --route=b --board --seed=3	504437275
 festival_b_play_1	--scenario=feast --path=festival --board --case=play --route=b --seed=1	-427498933	won=true reason=festival
 festival_b_play_2	--scenario=feast --path=festival --board --case=play --route=b --seed=2	-430587115	won=true reason=festival
 festival_b_play_3	--scenario=feast --path=festival --board --case=play --route=b --seed=3	-97364392	won=true reason=festival
-bread_b_play_1	--scenario=bread --case=play --route=b --seed=1	-508977836	won=true reason=bread
-bread_b_play_2	--scenario=bread --case=play --route=b --seed=2	-572642515	won=true reason=bread
-bread_b_play_3	--scenario=bread --case=play --route=b --seed=3	-895611874	won=true reason=bread
+bread_b_play_1	--scenario=bread --case=play --route=b --seed=1	-302909757	won=true reason=bread
+bread_b_play_2	--scenario=bread --case=play --route=b --seed=2	857061533	won=true reason=bread
+bread_b_play_3	--scenario=bread --case=play --route=b --seed=3	-234251441	won=true reason=bread
 prisoner_b_play_1	--scenario=prisoner --case=play --route=b --seed=1	551364202	won=true reason=prisoner_out
 prisoner_b_play_2	--scenario=prisoner --case=play --route=b --seed=2	877000009	won=true reason=prisoner_out
 prisoner_b_play_3	--scenario=prisoner --case=play --route=b --seed=3	864845008	won=true reason=prisoner_out

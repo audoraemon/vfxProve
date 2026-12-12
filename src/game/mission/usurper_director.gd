@@ -738,7 +738,7 @@ func _keep_oren_inside() -> void:
 			_oren_goal_ok = Vector2.INF
 			oren.reassure(OREN_CALM)
 			return
-		var mid := _walkable(TownLayout.MARKET_SQUARE.get_center())
+		var mid := _walkable(Places.rect(&"market_square").get_center())
 		var to := _walkable(oren.ground_pos + (mid - oren.ground_pos).normalized() * OREN_TURN_IN)
 		_oren_goal_ok = to
 		oren.set_goal(to)

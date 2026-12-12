@@ -1,9 +1,11 @@
 {
- "hash": "80482b593833c47c",
- "updated": "2026-12-11T22:09:07+07:00",
+ "hash": "1871dc3ce35e593c",
+ "updated": "2026-12-12T09:12:41+07:00",
  "changes": {
-  "date": "<t:1797001747:f>",
-  "items": []
+  "date": "<t:1797041561:f>",
+  "items": [
+   "Done: Play test the Mission Info Panel"
+  ]
  },
  "snapshot": {
   "project": {
@@ -874,11 +876,11 @@
    },
    "mission-info-panel-playtest": {
     "title": "Play test the Mission Info Panel",
-    "status": "todo",
+    "status": "done",
     "area": "UI",
-    "needs_you": true,
+    "needs_you": false,
     "branch": "feat/staging 7b56d79b",
-    "updated": "2026-12-07",
+    "updated": "2026-12-12",
     "order": 930
    },
    "mission-info-panel": {
@@ -2413,18 +2415,34 @@
   "branches": [
    {
     "name": "feat/tier2-review",
-    "ahead": 34,
+    "ahead": 40,
     "behind": 100,
-    "date": "2026-12-11",
-    "subject": "t2review: re-record god_ruin_usurper_none_1 after fix round 2",
+    "date": "2026-12-12",
+    "subject": "fix: the Mask -- one compulsion never leads both Eyes out (t2review compelled Eyes, V4.14)",
     "pushed": false
    },
    {
     "name": "feat/cube-awaken",
-    "ahead": 4,
+    "ahead": 22,
     "behind": 0,
-    "date": "2026-12-11",
-    "subject": "feat: pocket cities switch the town's systems off (the Cube's ground)",
+    "date": "2026-12-12",
+    "subject": "feat: DEV and --play into the Cube; Cube photographs",
+    "pushed": false
+   },
+   {
+    "name": "feat/staging",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-12",
+    "subject": "gate: hunt_gate.sh judges no pooled-median band for the Hunts (the user, 2026-12-12: \"Drop it for Hunts\")",
+    "pushed": true
+   },
+   {
+    "name": "fix/hunt-median-band",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-12",
+    "subject": "gate: hunt_gate.sh judges no pooled-median band for the Hunts (the user, 2026-12-12: \"Drop it for Hunts\")",
     "pushed": false
    },
    {
@@ -2434,14 +2452,6 @@
     "date": "2026-12-11",
     "subject": "spike: the Cube maze tower-defence (CubeCity, CubeSpikeDirector, cube_spike mission)",
     "pushed": false
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 0,
-    "behind": 0,
-    "date": "2026-12-11",
-    "subject": "feat: Endless Night hides Tier 3-5 missions and Hunts",
-    "pushed": true
    },
    {
     "name": "feat/descend-transition",

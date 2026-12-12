@@ -1750,6 +1750,11 @@ func council_called() -> bool:
 	return _called
 
 
+## Mission seconds gone this night (the vote's clock). A read.
+func night_seconds() -> float:
+	return _night
+
+
 ## Mission seconds until the vote: the early vote's when one is due, else VOTE_AT; INF once Oren is seated or the night is lost. A read.
 func vote_left() -> float:
 	if _seated or _over():

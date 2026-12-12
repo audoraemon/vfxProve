@@ -18,6 +18,8 @@ static func run(t) -> void:
 	_win_plate(t)
 	_win_ending(t)
 	_play(t)
+	_steps(t)
+	await _play_night(t)
 	GodTree.dev_fill = false
 	City.use(&"aldermere")
 	Hud.reset_session()
@@ -64,7 +66,7 @@ static func _retired(t) -> void:
 	var steps := PackedStringArray()
 	for st: Dictionary in MissionSteps.STEPS["cube_t1"]:
 		steps.append(String(st.t))
-	t.check(steps == PackedStringArray(["Shape the maze", "Keep the believers chanting", "Stop the inquisitor"]), "the Cube's steps are verbs (%s)" % [steps])
+	t.check(steps == PackedStringArray(["Shape the maze", "Stop the inquisitor", "Keep the believers chanting"]), "the Cube's steps are verbs (%s)" % [steps])
 
 
 static func _prepare(t) -> void:
@@ -179,3 +181,59 @@ static func _play(t) -> void:
 	t.check(Game.file_branch(args) == "play" and String(Game.play_files(args).save).begins_with("user://test_"), "on test files, never kak_save.cfg")
 	t.check(Game.play_id("nonsense", "") == "" and Game.play_id("warning", "") == "warning", "other ids are as they were")
 	t.check(Game.CUBE_SHOWS == ["cube-plan", "cube-fight"], "the two photographs")
+
+
+## Task 11 fix I1: the HUD's task line follows the night: Plan shapes the maze, a party in the maze or a lit stone says stop the inquisitor, and
+## between parties the believers chant. Real directors (CD._world), the phase MissionSteps reads.
+static func _steps(t) -> void:
+	var list := MissionSteps.steps("cube_t1")
+	t.check(list.size() == 3 and MissionSteps.index_for(list, "plan") == 0 and MissionSteps.index_for(list, "stop") == 1
+		and MissionSteps.index_for(list, "") == 2, "the three steps sit on plan, stop and the default")
+	var s := CD._world()
+	var d: CubeDirector = s.d
+	var rules: Rules = s.rules
+	t.check(MissionSteps.line(rules) == "Shape the maze" and d.hint_phase() == "plan", "Plan: Shape the maze (%s)" % MissionSteps.line(rules))
+	d.begin()
+	t.check(d.party() != null and MissionSteps.line(rules) == "Stop the inquisitor", "a party in the maze: Stop the inquisitor (%s)" % MissionSteps.line(rules))
+	d._force_lit(true)
+	t.check(MissionSteps.line(rules) == "Stop the inquisitor", "the stone lit: Stop the inquisitor")
+	CD._done(s)
+	var q := CD._world()
+	var dq: CubeDirector = q.d
+	dq.quiet = true
+	dq.begin()
+	t.check(dq.party() == null and dq.hint_phase() == "" and MissionSteps.line(q.rules) == "Keep the believers chanting",
+		"between parties: Keep the believers chanting (%s)" % MissionSteps.line(q.rules))
+	dq._force_lit(true)
+	t.check(MissionSteps.line(q.rules) == "Stop the inquisitor", "a lit stone alone: Stop the inquisitor")
+	CD._done(q)
+	t.check(dq.hint_phases().has("plan") and dq.hint_phases().has("stop"), "both phases are declared")
+
+
+## Task 11 fix I2: --play=cube_t1 end to end as Game takes it: play_id, the test files, _build_mission (no god, no Endless), the mission
+## started: a CubeDirector in its Plan at the chamber's 360 s.
+static func _play_night(t) -> void:
+	City.use(&"aldermere")
+	var args := PackedStringArray(["--play=cube_t1", "--god=ruin"])
+	t.check(Game.file_branch(args) == "play" and String(Game.play_files(args).god).begins_with("user://test_"), "the play run is on test files")
+	var g := Game.new()
+	g.save = SaveFile.new()
+	t.root.add_child(g)
+	g._play_id = Game.play_id(Battlefield.arg_value(args, "--play"), "")
+	g._play_type = "ruin"
+	g.mission_id = g._play_id
+	g.loadout = GodTree.keys_for("ruin", Game.play_tier(g._play_id))
+	var m: Mission = g._build_mission()
+	t.check(m != null, "_build_mission builds the Cube night with no god")
+	if m != null:
+		for _i in 600:
+			if m._rules != null:
+				break
+			await t.process_frame
+		var r: Rules = m._rules
+		t.check(r != null and r.director is CubeDirector and (r.director as CubeDirector).phase == CubeDirector.Phase.PLAN and is_equal_approx(r.time_left, 360.0),
+			"--play=cube_t1: a CubeDirector in its Plan at 360 s (%s)" % [str(r.director) if r != null else "no rules"])
+		m.queue_free()
+	g.queue_free()
+	await t.process_frame
+	City.use(&"aldermere")

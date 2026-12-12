@@ -1457,15 +1457,15 @@ func _build_mission() -> Mission:
 	return mission
 
 
-## --play=<id> [--god=<type>] [--city=<id>] (Tier 1 rework G7, P14; Tier 2 plan 1, S19): the night of that Tier 1 board mission or new Tier 2
-## mission at once, on user://test_play.cfg (never kak_save.cfg). With --god the night opens with that god's keys of the mission's tier at level 1
+## --play=<id> [--god=<type>] [--city=<id>] (Tier 1 rework G7, P14; Tier 2 plan 1, S19; Cube Awaken Task 11): the night of that Tier 1 board mission,
+## new Tier 2 mission or Awaken rite id (RiteBook: cube_t1) at once, on user://test_play.cfg (never kak_save.cfg). With --god the night opens with that god's keys of the mission's tier at level 1
 ## (play_tier()); without it the god select shows first and its pick starts the night. Any other id is refused with an error and the title opens.
 func _play_begin(args: PackedStringArray) -> void:
 	var city := Battlefield.arg_value(args, "--city")
 	_play_id = play_id(Battlefield.arg_value(args, "--play"), city)
 	if _play_id == "":
-		push_error("KAK --play=%s is not a Tier 1 board mission or a new Tier 2 mission (one of %s)" % [Battlefield.arg_value(args, "--play"),
-			", ".join(TierBook.missions(1) + TierBook.missions(2))])
+		push_error("KAK --play=%s is not a Tier 1 board mission, a new Tier 2 mission or a rite (one of %s, %s)" % [Battlefield.arg_value(args, "--play"),
+			", ".join(TierBook.missions(1) + TierBook.missions(2)), RiteBook.SAPLING])
 		go_to(Screen.TITLE)
 		return
 	if city != "":

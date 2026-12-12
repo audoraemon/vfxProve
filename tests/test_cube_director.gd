@@ -92,7 +92,7 @@ static func run(t) -> void:
 	# Begin.
 	t.check(d.begin() and d.phase == CubeDirector.Phase.FIGHT and d.casts_open() and not d.holds_time() and not d.begin(), "Begin once")
 	t.check(d.toggle_gate(0) == CubeDirector.PLAN_ONLY and not d.raised[0] and banners[-1] == CubeDirector.PLAN_ONLY, "gates move only in Plan (§7.1)")
-	t.check(d.refused_words(0, "plan") == "" and d.hint_phase() == "", "no Plan words in the Fight")
+	t.check(d.refused_words(0, "plan") == "" and d.hint_phase() != "plan", "no Plan words in the Fight")
 	var labels2: Array[String] = []
 	for tag in d.tags():
 		labels2.append(tag.label)

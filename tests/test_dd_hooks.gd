@@ -297,6 +297,17 @@ static func _deathless(t) -> void:
 			return true
 		field.kill(q, kind, at)
 		t.check(not q.is_alive() and asks[0] == 0, "%s is never caught" % kind)
+	# A mission director's flag (deathless_all, the Mask's suspects: final review I3): then those kinds are asked too.
+	for kind in [&"pit", &"gone", &"rite"]:
+		var q: Person = crowd.citizens[{&"pit": 8, &"gone": 9, &"rite": 10}[kind]]
+		q.ground_pos = at + Vector2(1.5, 0.0)
+		var asks := [0]
+		q.set(&"deathless_all", true)
+		q.deathless = func(_w: Person, _k: StringName) -> bool:
+			asks[0] += 1
+			return true
+		field.kill(q, kind, at)
+		t.check(q.is_alive() and asks[0] == 1, "with deathless_all, %s is asked and spared" % kind)
 
 	# False lets it happen.
 	var no: Person = crowd.citizens[4]

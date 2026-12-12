@@ -360,7 +360,7 @@ static func _switches(t) -> void:
 	var qc := dc.quarries[0]
 	var words: Objective = (c.rules as Rules).objectives[0]
 	dc._set_out(qc)
-	dc.hideout.destroy(dc.hideout.center(), &"fire")
+	(c.crowd as Crowd).fires.ignite(dc.hideout, 0.6)  # alight, not brought down: a fall would kill the two waiting in it (t2review A)
 	dc._alarm(qc)
 	var citadel: String = words.hud_text(c.rules)
 	dc.safe_label = "TEMPLE"

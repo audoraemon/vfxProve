@@ -11,7 +11,8 @@ extends MissionDirector
 ## instead. A house he is in set alight or brought down flushes him out in a fright -- a target out on his round or hiding;
 ## one still waiting at the hideout stays in and sets out at his time (the controller's Task 2 fix ruling), unless the subclass
 ## sets `flush_waiting` (v0.11.1: The Tax Collector): then the hideout alight or fallen sends every target inside it running for
-## the safe place, waiting ones too. Each death is
+## the safe place, waiting ones too. (t2review A: a house brought down on a target inside it kills him -- MissionDirector's collapse rule, kind
+## collapse -- so only a fire flushes him out; a fallen hideout kills every target waiting in it.) Each death is
 ## judged as the Procession's Prince's: unseen when nobody living stands within Crowd.DOOM_WITNESS once a cast's other
 ## victims have fallen; seen, the guards cry murder and the bellkeeper is called. A subclass names the places, the targets and
 ## the numbers in _plan() (TaxCollectorDirector).

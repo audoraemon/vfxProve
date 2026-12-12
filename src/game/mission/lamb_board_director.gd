@@ -1476,6 +1476,19 @@ func _status() -> String:
 	return "WAITS: BOTH GATES WATCHED"
 
 
+## His death loses when it leaves fewer faithful than the night needs (EscortObjective's "lamb"; one faithful at Tier 1): the house a faithful hides in is
+## tagged ACOLYTE INSIDE - DO NOT DESTROY then (t2review A, with the Tier 2 count: a night of three needs two).
+func loses_on_death(p: Person) -> bool:
+	for c in charges:
+		if c.man == p:
+			return not _resolved(c) and charges.size() - lost_count() - 1 < need
+	return false
+
+
+func inside_name(_p: Person) -> String:
+	return charge_label
+
+
 ## The map tags: the acolyte (each faithful), each way with its state, each seizer and the Temple, the investigator with his count, the searchers, and
 ## every soldier who would seize him.
 func tags() -> Array[MapTag]:
@@ -1619,7 +1632,7 @@ func _why_not_one(key: String, at: Vector2) -> String:
 	if escaped or taken or not _alive(charge) or ways.is_empty():
 		return ""
 	if charge.inside:
-		return ""
+		return collapse_why(key, at)  # t2review A: a cast that would bring his hiding house down on him
 	var verbs := MissionVerbs.verbs_of(key)
 	if held:
 		return super.why_not(key, at)

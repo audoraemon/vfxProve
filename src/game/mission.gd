@@ -480,6 +480,7 @@ func start(powers: PackedStringArray, seed_value: int) -> void:
 		_ending = false
 		_bf.ctx.impact.set_base_time_scale(1.0)
 	if _director != null:
+		_director._unhook_collapse()  # the base's own listener (t2review A): most directors' teardown() skips super
 		_director.teardown()
 		if is_instance_valid(_rules):
 			_rules.director = null  # already let go: the old rules' teardown below must not do it twice
@@ -925,6 +926,7 @@ func next_act(powers: PackedStringArray, path := "") -> void:
 		_night.path = id
 	if _director != null:
 		_director.carry(_night)
+		_director._unhook_collapse()
 		_director.teardown()
 		_rules.director = null
 		if is_instance_valid(_crowd):

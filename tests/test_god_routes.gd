@@ -467,11 +467,11 @@ static func _omens_targets(t) -> void:
 	ClarityKit.done(s)
 
 
-## The Mask's one-power targets: each untested group's middle (its bystander's place), then every suspect not yet cleared; nothing that reads who an Eye is.
+## The Mask's one-power targets: each untested group's stop keeper, then every suspect not yet cleared; nothing that reads who an Eye is.
 static func _mask_targets(t) -> void:
 	var worlds: Array[Array] = []
 	for plan in [0, 3]:
-		var v := NightVariety.fixed([0, 0, plan])
+		var v := NightVariety.fixed([0, 0, plan, 0])
 		var s := ClarityKit.world(MissionBook.mask(), null, func(d: MissionDirector, _r: Rules) -> void: (d as MaskDirector).variety = v)
 		var d := s.d as MaskDirector
 		var ctx := {"d": d, "crowd": s.crowd, "rules": s.rules, "slots": {}}
@@ -482,10 +482,10 @@ static func _mask_targets(t) -> void:
 		worlds.append(ats)
 		var ok := got.size() == 4 + 4 + 12
 		for k in mini(4, got.size()):
-			ok = ok and got[k].who == d.bystanders[k] and got[k].at == (d.bystanders[k] as Person).ground_pos
+			ok = ok and got[k].who == d.keeper_of(k, d.stop_of(k)) and got[k].at == d.keeper_of(k, d.stop_of(k)).ground_pos
 		for k in range(4, mini(8, got.size())):
-			ok = ok and got[k].who == d.far_bystanders[k - 4]
-		t.check(ok, "mask's one_power_targets lists each group's middle (its bystander), then its far bystander (R20), then the 12 suspects")
+			ok = ok and got[k].who == d.onlooker_of(k - 4, d.stop_of(k - 4))
+		t.check(ok, "mask's one_power_targets lists each group's stop keeper, then its far onlooker (R20), then the 12 suspects")
 		ClarityKit.done(s)
 	t.check(worlds[0] == worlds[1], "mask's one_power_targets does not depend on who the Eyes are")
 

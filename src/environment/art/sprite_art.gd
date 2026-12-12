@@ -168,6 +168,9 @@ static func name_for(s: Structure) -> String:
 	# with. Aldermere has none.
 	if s.role == CapitalPlots.ROLE:
 		return _have(String(s.art_tag)) if String(s.art_tag).begins_with("gpt_") else ""
+	# The Trial's judgment platform (a market stall in the game's eyes) draws the painted set it is tagged with.
+	if s.role == TrialDirector.PLATFORM_ROLE:
+		return _have(String(s.art_tag)) if String(s.art_tag).begins_with("gpt_") else ""
 	# A pile of law rubble wears a building set's ruins (LawRubble: its own building's, or one picked by where it lies).
 	if s.role == LawRubble.ROLE:
 		return LawRubble.art_name(s)

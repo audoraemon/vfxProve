@@ -54,7 +54,7 @@ static func run(t) -> void:
 	_check_arms(t)
 	_gate_flags(t)
 	_gate_behaviour(t)
-	_gate_band(t)
+	_gate_no_band(t)
 	GodTree.dev_fill = false
 	GodTree.use_table({})
 
@@ -210,8 +210,7 @@ static func _gate_flags(t) -> void:
 		var line := src.substr(at_msg, src.find("\n", at_msg) - at_msg) if at_msg >= 0 else ""
 		t.check(line.contains("exit 2"), "the refusal `%s` exits 2 on its own line (%s)" % [msg, line.right(40)])
 	t.check(src.contains("none_lost"), "the judge line carries none_lost")
-	t.check(src.contains("180") and src.contains("240"), "the pooled median is judged against 180-240")
-	t.check(src.contains("hide_faithful) LO=140; HI=200"), "Hunt 1's band is 140-200 (Task 17, the user's answer of 2026-10-31)")
+	t.check(not src.contains("LO=") and not src.contains("HI=") and not src.contains("$LO"), "the pooled median has no band (dropped 2026-12-12)")
 
 
 ## hunt_gate.sh run for real (bash; skipped with a note when bash cannot be started): the judge reads only a gate line whose route is the
@@ -258,9 +257,9 @@ static func _gate_behaviour(t) -> void:
 	DirAccess.remove_absolute(dir)
 
 
-## The judge's band is per Hunt (Task 17, the user's answer of 2026-10-31, ruling P5-T17-R6): Hunt 1 (hide_faithful) 140-200, every other Hunt
-## 180-240. Six passing types whose wins all took 150 s: Hunt 1 passes, Hunt 2 fails on the median alone; 205 s fails Hunt 1 and passes Hunt 2.
-static func _gate_band(t) -> void:
+## The judge has no length band (the user, 2026-12-12: "Drop it for Hunts"; it replaces ruling P5-T17-R6's 140-200 / 180-240 s). Six passing
+## types whose wins all took 100 s or 300 s -- outside both old bands -- pass on Hunt 1 and Hunt 2 alike, and the median is still printed.
+static func _gate_no_band(t) -> void:
 	var script := ProjectSettings.globalize_path("res://tools/dev/hunt_gate.sh")
 	var probe: Array = []
 	if OS.execute("bash", ["-c", "test -f '%s'" % script], probe) != 0:
@@ -269,7 +268,7 @@ static func _gate_band(t) -> void:
 	var dir := "user://test_hunt_tools_band"
 	DirAccess.make_dir_recursive_absolute(dir)
 	var judge := ProjectSettings.globalize_path(dir)
-	for case: Array in [["hide_faithful", 150, 0], ["silence_witness", 150, 1], ["hide_faithful", 205, 1], ["silence_witness", 205, 0]]:
+	for case: Array in [["hide_faithful", 100, 0], ["silence_witness", 100, 0], ["hide_faithful", 300, 0], ["silence_witness", 300, 0]]:
 		_band_files(dir, String(case[0]), int(case[1]))
 		var got := _sh(script, ["--only=" + String(case[0]), "--judge=" + judge])
 		var verdict := ""

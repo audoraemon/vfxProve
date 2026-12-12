@@ -23,7 +23,7 @@ const NAMES := ["cottage_red", "cottage_blue", "tavern", "smithy", "cathedral", 
 	"gpt_school", "gpt_library", "gpt_pavilion", "gpt_farmhouse", "gpt_fishpond", "gpt_icehouse",
 	"gpt_stables", "gpt_wagon", "gpt_handcart", "gpt_crane", "gpt_ferry", "gpt_pens",
 	"gpt_barbican", "gpt_drawbridge", "gpt_gallows", "gpt_districtgate",
-	"gpt_milestone", "gpt_waysidecross", "gpt_alleysteps"]
+	"gpt_milestone", "gpt_waysidecross", "gpt_alleysteps", "gpt_trial_platform"]
 
 
 static func _make(rect: Rect2, h: float, kind: Structure.Kind, sd: int, role: StringName, tag := &"") -> Structure:

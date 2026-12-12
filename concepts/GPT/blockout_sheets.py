@@ -899,6 +899,20 @@ def domed_shrine(c):
 
 # ============================================================================================ metadata
 R, SL, TH = "red tile", "slate", "thatch"
+# ============================================================================================ 14 trial platform (Tier 2 Trial)
+def trial_platform(c):
+    # deck 1.0 x 0.7 on a plank base; stair on the lit left (+y) face; low rail round the other sides; a lectern
+    c.box(0, 0, 1.0, 0.7, 0, 9, "wood")
+    c.box(-0.03, -0.03, 1.06, 0.76, 9, 2, "wood")
+    c.steps(0.1, 0.73, 0.4, 0.3, 4, 11, "-y", "wood")
+    c.fence(0.0, 0.0, 1.0, 0.0, 9, 0.25, 11)
+    c.fence(1.0, 0.0, 1.0, 0.7, 9, 0.25, 11)
+    c.fence(0.0, 0.0, 0.0, 0.7, 9, 0.25, 11)
+    c.fence(0.55, 0.7, 1.0, 0.7, 9, 0.25, 11)
+    c.box(0.62, 0.18, 0.2, 0.18, 11, 11, "wood")
+    c.box(0.6, 0.16, 0.24, 0.22, 22, 2, "wood")
+
+
 SHEETS = [
     ("1_defence_b", [
         (barbican, "barbican", "2.6 x 0.9", "34 (towers 46)", "30 (cone roofs)",
@@ -1205,6 +1219,13 @@ SHEETS = [
          "plinth; a low stone dome with a small finial; one small closed plank door, iron-bound and barred, on the lit "
          "left face; no windows.",
          "moss and lichen on the plinth and the dome, a faded carved band round the drum (unreadable), a cracked stone"),
+    ]),
+    ("14_trial_platform", [
+        (trial_platform, "trial platform", "1.0 x 0.7 (+stair 0.3)", "deck 11, rail 20, lectern 24", "-",
+         "TRIAL PLATFORM: a raised wooden judgment platform built by carpenters for a market square: a plank deck about "
+         "knee-to-waist high on a plank base with corner posts, a short plank stair up the lit left face, a low wooden "
+         "rail round the other three sides, a small wooden lectern on the deck; timber only, no roof.",
+         "plank joints and nail heads on the deck, weathered grey-brown timber grain, a worn stair edge, rope ties on the rail posts"),
     ]),
 ]
 

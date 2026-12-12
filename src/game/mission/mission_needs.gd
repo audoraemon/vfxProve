@@ -49,7 +49,7 @@ const TABLE := {
 	# The Mask:
 	"mask": ["temple"],
 	# The Usurper:
-	"usurper": ["temple", "barracks", "barracks_yard"],
+	"usurper": ["temple", "barracks", "barracks_yard", "market_square"],
 	# The Trial:
 	"trial": ["temple", "market_square", "barracks", "citadel_gate"],
 	# The Cube's Tier 1 rite is its own pocket (its home city always hosts it, Mission.hosting_error): its director reads no place of its own, but

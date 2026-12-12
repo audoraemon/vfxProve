@@ -82,6 +82,8 @@ var _flash := 0.0
 var _anim := 0.0
 var _dead_time := 0.0
 var _lift := 0.0
+## Standing on a raised deck (the Trial's platform, t2review D): the body is drawn this many px higher, its feet unmoved.
+var deck_h := 0.0
 var _facing := 1
 var _kind := &""
 ## Screen-space death motion.
@@ -170,7 +172,7 @@ func _art_signature() -> int:
 	# A hoisted body tumbles with _anim, so the angle itself has to count; eight steps per radian reads smooth.
 	sig = sig * 1024 + (int(_anim * 1.4 * 8.0) % 1024 if _lift > 8.0 else 0)
 	# Rounded exactly like the draw site, or the body sits a pixel stale while _lift eases.
-	sig = sig * 97 + int(round(_lift))
+	sig = sig * 97 + int(round(_lift + deck_h))
 	sig = sig * 97 + int(_frozen * 8.0)
 	sig = sig * 97 + int(_flash * 40.0)
 	sig = sig * 97 + int(state)
@@ -415,7 +417,7 @@ func tag_head() -> float:
 ## The top of its head as drawn, in its canvas's (the world's) coordinates: the drawn feet (position and the sort bias drawn back out)
 ## raised by tag_head() and by how far a power has lifted the body (2026-11-17 tag fix). Drawing only.
 func tag_top() -> Vector2:
-	return get_global_transform() * (_draw_origin - Vector2(0.0, tag_head() + roundf(_lift)))
+	return get_global_transform() * (_draw_origin - Vector2(0.0, tag_head() + roundf(_lift + deck_h)))
 
 
 ## The player can see its body (2026-11-17 tag fix): visible and not faded out. A map tag shows only while this holds. A body out of the
@@ -615,7 +617,7 @@ func _draw_all() -> void:
 		draw_set_transform(_draw_origin)
 		return
 	_draw_shadow(Rect2(-4, -1, 9, 2), COL_SHADOW)
-	_draw_body(-int(round(_lift)), 0)
+	_draw_body(-int(round(_lift + deck_h)), 0)
 	if is_frozen():
 		_draw_ice_shell()
 

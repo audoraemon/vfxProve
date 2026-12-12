@@ -993,6 +993,7 @@ func teardown() -> void:
 		lantern.teardown()
 		lantern = null
 	if director != null:
+		director._unhook_collapse()  # the base's own listener (t2review A): most directors' teardown() skips super
 		director.teardown()
 		director = null
 		if is_instance_valid(_crowd):

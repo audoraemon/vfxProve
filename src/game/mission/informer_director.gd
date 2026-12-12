@@ -164,6 +164,8 @@ func _begin() -> void:
 	if _alive(q.target) and lodging != null:
 		q.inside_of = lodging
 		q.target.ground_pos = lodging.center()
+		if q.target.inside:
+			_take_inside(q.target, lodging)  # t2review A: held in the lodging he is in (the base took him into the hideout), so only its fall kills him
 		q.target.go_duty(lodging.center())
 	for i in contacts.size():
 		timeline.add(float(visit_at[i]), "visit_%d" % i, _visit_label(i), _visit.bind(i),
@@ -398,6 +400,8 @@ func _found() -> void:
 	if hideout != null:
 		q.inside_of = hideout
 		q.target.ground_pos = hideout.center()
+		if q.target.inside:
+			_take_inside(q.target, hideout)  # t2review A: held where he is
 	_set_out(q)
 	rules.banner.emit("THE INFORMER IS FOUND")
 

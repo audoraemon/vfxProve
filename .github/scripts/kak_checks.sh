@@ -227,7 +227,7 @@ report)
     echo "### Gates (report only: a FAIL here never fails the run; many pairs are known red)"
     echo "Judged from the reference shards' runs: every gate run is a reference row with the same arguments (gate.sh --from-refs re-runs nothing)."
     echo "Tier 1 and Omens: god_gate.sh pairs (wins >= 2/3, 3/3 on a board and on Tier 2; idle <= 45 s or the mission's allowance; none must lose 3/3 on ruin's pair)."
-    echo "Hunts: hunt_gate.sh per type, then --judge (pooled median in the Hunt's band; Decree left out on Hunts 2-4)."
+    echo "Hunts: hunt_gate.sh per type, then --judge (pooled median printed, not judged; Decree left out on Hunts 2-4)."
     echo
     cat "$JD.md"
   } >> "$S"

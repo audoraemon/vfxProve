@@ -67,11 +67,22 @@ const HESTA_CLEAR := 1.7
 ## How near its stand a person stands for the trial, how far a warden may be and still hold Hesta, and how near a deputy's post counts as arrived.
 const PRESENT_R := 3.0
 const ESCORT_R := 6.0
+## The least gap between the Hall's footprint and the Watch House's (t2review A, spec §4): one blast never both breaks the Magistrate and kills Hesta.
+const HALL_APART := 8.0
 const ARRIVE_POST := 1.0
 ## The platform: a stall-sized structure the carpenters raise; its size and its height as an obstacle.
 const PLATFORM_SIZE := Vector2(1.0, 0.7)
 const PLATFORM_H := 10.0
 const PLATFORM_ROLE := &"platform"
+## The painted set it draws (t2review D): SpriteArt.name_for() reads the tag.
+const PLATFORM_ART := &"gpt_trial_platform"
+## The painted deck (t2review D, Rulings R-T2, R-T3): the Magistrate climbs the stair and presides from it, drawn DECK_H px up; a platform that
+## falls under him by an act that does not reach him throws him down beside the stair, alive, dazed DAZE_SECONDS. He climbs at CLIMB_PACE u/s.
+const DECK_H := 10.0
+const DAZE_SECONDS := 4.0
+const CLIMB_PACE := 1.6
+## How far from the deck's centre a man still stands on it.
+const DECK_R := 0.9
 ## How fast a person on duty walks (a go_duty() walk is PANIC_SPEED times his pace, about 0.8): the walks' estimates.
 const DUTY_SPEED := 1.25
 ## Seconds between looks at the people.
@@ -132,6 +143,8 @@ var magistrate_stand := Vector2.ZERO
 var hesta_stand := Vector2.ZERO
 var hall: Structure
 var hall_door := Vector2.INF
+## The Watch House (the barracks structure): Hesta's cell is in it (t2review A: she dies if it falls on her).
+var watch_house: Structure
 var cell_door := Vector2.ZERO
 var _stands: Array[Vector2] = []
 var _carp_stands: Array[Vector2] = []
@@ -144,6 +157,10 @@ var _slots: Array[Dictionary] = []
 var _coming := {}
 var _accuser_left := false
 var _magistrate_out := false
+## The man presiding from the deck now (null: nobody), the man climbing to it, and until when each person thrown down is dazed, by instance id.
+var deck_man: Person = null
+var _climbing: Person = null
+var _dazed_until := {}
 
 ## The platform (R24: the carpenters build it): the seconds of carpenter work banked and needed to finish the build now standing, the work seconds
 ## before the one rebuild is raised, how often it has been broken, when and the kind of the first break.
@@ -248,7 +265,7 @@ func _begin() -> void:
 ## The platform structure at `platform_at`, a stall the carpenters raise: with a way past it for the Accuser, the Magistrate and Hesta.
 func _raise_platform() -> Structure:
 	var s := crowd._env.add_structure(Rect2(platform_at - PLATFORM_SIZE * 0.5, PLATFORM_SIZE), PLATFORM_H, Structure.Kind.MARKET_STALL,
-		PLATFORM_ROLE)
+		PLATFORM_ROLE, PLATFORM_ART)
 	town._built.append(s)  # the town takes it away with its own buildings (Town.teardown())
 	return s
 
@@ -315,9 +332,16 @@ func _setup_carpenters(taken: Array) -> void:
 		_place(p, _carp_stands[k])
 
 
-## The Magistrate works indoors in the Hall (the house nearest the square, S21's place map) until he walks at MAGISTRATE_AT.
+## The Magistrate works indoors in the Hall (the house nearest the square, S21's place map, at least HALL_APART from the Watch House: t2review A)
+## until he walks at MAGISTRATE_AT.
 func _setup_magistrate(taken: Array) -> void:
-	hall = _house_near(Places.at(&"market_square"))
+	watch_house = _building_at(Places.at(&"barracks"))
+	var by_watch: Array = []
+	if watch_house != null:
+		for s: Structure in town._built:
+			if is_instance_valid(s) and _gap(s.footprint, watch_house.footprint) < HALL_APART:
+				by_watch.append(s)
+	hall = _house_near(Places.at(&"market_square"), by_watch)
 	if hall != null:
 		reserved_places.append(hall)
 		hall_door = _open_door(hall, magistrate_stand)
@@ -336,7 +360,15 @@ func _setup_magistrate(taken: Array) -> void:
 	_take_inside(magistrate, hall)
 
 
-## Hesta sits in the Watch House's cell (the barracks, hidden) with her two wardens beside her, until MARCH_AT.
+## The gap between two footprints (0 when they touch or overlap).
+static func _gap(a: Rect2, b: Rect2) -> float:
+	var dx := maxf(0.0, maxf(a.position.x - b.end.x, b.position.x - a.end.x))
+	var dy := maxf(0.0, maxf(a.position.y - b.end.y, b.position.y - a.end.y))
+	return Vector2(dx, dy).length()
+
+
+## Hesta sits in the Watch House's cell (the barracks, hidden) with her two wardens beside her, until MARCH_AT: held in the Watch House, so
+## its fall kills them (t2review A).
 func _setup_hesta(taken: Array) -> void:
 	var cell := Places.at(&"barracks")
 	var picks := _lay_near(cell_door, 1, taken)
@@ -346,13 +378,13 @@ func _setup_hesta(taken: Array) -> void:
 	_hesta_set = true
 	taken.append(hesta)
 	_place(hesta, cell_door)
-	_take_inside(hesta, null)
+	_take_inside(hesta, null, watch_house)
 	hesta.ground_pos = cell
 	for s in _free_soldiers(cell_door, 2, taken):
 		taken.append(s)
 		escorts.append(s)
 		_place(s, cell_door)
-		_take_inside(s, null)
+		_take_inside(s, null, watch_house)
 		s.ground_pos = cell
 
 
@@ -461,6 +493,7 @@ func step(delta: float) -> void:
 		_hold(_evacuation_began())
 	_step_slots()
 	_step_replacements()
+	_step_deck(delta)
 	_step_platform(md)
 	_step_crowd()
 	_step_hesta()
@@ -522,6 +555,8 @@ func _hold(evacuating: bool) -> void:
 		var to := _post_for(slot)
 		if _coming.has(who.get_instance_id()):
 			to = slot.stand
+		if slot.role == &"magistrate" and (deck_man == who or _climbing == who or dazed(who)):
+			continue  # on the deck, on the stair or seeing stars: nobody calls him back
 		_back_to(who, to)
 	if not slot_a.is_empty() and _alive(slot_a.holder):
 		_walk_with(slot_a.holder as Person, evacuating)
@@ -607,9 +642,128 @@ func _who(v: Variant, stand: Vector2) -> Who:
 	# R8: a fight a power sets (a Verdict's judges, Hatred) is no taking: he keeps his own will in it, so FIGHT is not a hold.
 	if p.held_by_god() or p.mind in [Person.Mind.ASLEEP, Person.Mind.PANIC, Person.Mind.FLEE] or p.home_sick or p.burning() or p.is_dreaded():
 		return Who.HELD
+	if p == deck_man:
+		return Who.PRESENT  # presiding: his stand is the deck
 	if p.ground_pos.distance_to(stand) > PRESENT_R:
 		return Who.AWAY
 	return Who.PRESENT
+
+
+# --- the deck (t2review D) ---
+
+## `p` was thrown down from the deck and is dazed still.
+func dazed(p: Variant) -> bool:
+	return _alive(p) and float(_dazed_until.get((p as Person).get_instance_id(), -1.0)) > clock()
+
+
+## `p` presides from the deck now.
+func on_deck(p: Variant) -> bool:
+	return p != null and p == deck_man and _alive(p)
+
+
+## Every frame: the man on the deck stays, and comes down (thrown, dazed) when the platform is gone under him; the Magistrate at his stand
+## once the platform is finished climbs up to preside.
+func _step_deck(delta: float) -> void:
+	if deck_man != null:
+		var p := deck_man
+		if not _alive(p) or p.inside or is_leaving(p):
+			_off_deck(p, true)
+		elif p.ground_pos.distance_to(platform_at) > DECK_R:
+			_off_deck(p, false)  # lifted, knocked or called away: he is no longer up there
+		elif not _standing_now():
+			_throw_down(p)
+	var m := _slot(&"magistrate")
+	if m.is_empty() or not _alive(m.holder):
+		_climbing = null
+		return
+	var who := m.holder as Person
+	if _climbing != null and _climbing != who:
+		_off_deck(_climbing, false)
+	if deck_man != null or who.inside or not _magistrate_out and who == m.orig:
+		return
+	var ready := _finished() and not dazed(who) and not who.held_by_god() and who.state != Person.State.DEAD and not who.burning() \
+		and who.mind not in [Person.Mind.ASLEEP, Person.Mind.PANIC, Person.Mind.FLEE] and not is_leaving(who)
+	if _climbing == null:
+		if ready and not _coming.has(who.get_instance_id()) and who.ground_pos.distance_to(m.stand) <= ARRIVE_POST:
+			_climbing = who
+		else:
+			return
+	if not ready:
+		_off_deck(who, false)
+		return
+	var to := who.ground_pos.move_toward(platform_at, CLIMB_PACE * delta)
+	var full := magistrate_stand.distance_to(platform_at)
+	var left := to.distance_to(platform_at)
+	who.deck_of = platform
+	who.deck_h = DECK_H * clampf(1.0 - (left - 0.4) / maxf(full - 0.4, 0.1), 0.0, 1.0)
+	_set_down(who, to)
+	who._sync_position()
+	if left <= 0.01:
+		_climbing = null
+		deck_man = who
+
+
+## `p` is no longer on the deck (dead or gone from it): his drawing is level again; the dead are laid in front of the stair.
+func _off_deck(p: Person, laid: bool) -> void:
+	if p == deck_man:
+		deck_man = null
+	if p == _climbing:
+		_climbing = null
+	if not is_instance_valid(p):
+		return
+	p.deck_h = 0.0
+	p.deck_of = null
+	p._sort_feet = Vector2.INF
+	if laid and not p.inside and p.ground_pos.distance_to(platform_at) <= DECK_R:
+		p.ground_pos = platform_at + Vector2(0.15, PLATFORM_SIZE.y * 0.5 + 0.4)
+		p._sync_position()
+
+
+## The platform falls under the man presiding (burned, rotted, lifted, broken, by an act that did not reach him): down beside the stair,
+## alive, dazed DAZE_SECONDS, then he walks back (and climbs again once it is rebuilt). NOT a death and no hold.
+func _throw_down(p: Person) -> void:
+	_off_deck(p, false)
+	p.ground_pos = magistrate_stand
+	_set_down(p, magistrate_stand)
+	p._sync_position()
+	p.knock_down(DAZE_SECONDS, true)
+	p.stun(DAZE_SECONDS)
+	_dazed_until[p.get_instance_id()] = clock() + DAZE_SECONDS
+
+
+## Capture-only (--show=trial --trial-stage=<deck|damaged|ruins|rebuilt>): the clock far enough on that the platform stands finished, and the
+## platform shown in `what`. "deck": the Magistrate presiding; "damaged": cracked, he beside it; "ruins": down, he dazed beside the stair;
+## "rebuilt": raised again over the rubble.
+func dev_stage(what: String) -> void:
+	timeline._elapsed = maxf(timeline._elapsed, 170.0)
+	_work = _work_need
+	_magistrate_out = true
+	var m := _slot(&"magistrate")
+	if m.is_empty() or not _alive(m.holder):
+		return
+	var p := m.holder as Person
+	if p.inside:
+		_bring_out(p, magistrate_stand)
+	_set_down(p, magistrate_stand)
+	match what:
+		"deck":
+			_set_down(p, platform_at)
+			p.deck_of = platform
+			p.deck_h = DECK_H
+			deck_man = p
+		"damaged":
+			platform.damage(platform.max_hp * 0.4, platform.center() + Vector2(-3.0, -3.0), &"blast")
+		"ruins":
+			platform.destroy(platform.center() + Vector2(-3.0, -3.0), &"blast")
+			_dazed_until[p.get_instance_id()] = clock() + DAZE_SECONDS
+		"rebuilt":
+			platform.destroy(platform.center() + Vector2(-3.0, -3.0), &"blast")
+			platform = _raise_platform()
+			_set_down(p, platform_at)
+			p.deck_of = platform
+			p.deck_h = DECK_H
+			deck_man = p
+	p._sync_position()
 
 
 # --- the people category ---
@@ -687,16 +841,20 @@ func _durable(cat: TrialLedger.Cat, kind: StringName, also: StringName = &"") ->
 		ledger.broke(cat, also, true)
 
 
-## The cause WitnessLog names for `v` (a person or a structure), read now (R7); &"" when nothing it logged explains him.
+## The cause WitnessLog names for `v` (a person or a structure), read now (R7); &"" when nothing it logged explains him. One a fall killed while held
+## (t2review A: the Magistrate in the Hall) whose death no sign names: the act that felled the building (collapsed_in() reads a freed body too).
 func _kind_of(v: Variant, window := WitnessLog.CAUSE_WINDOW) -> StringName:
+	var fell := collapsed_in(v)
 	var e := {}
-	if not is_instance_valid(v):
-		return &""
-	if v is Structure:
-		e = witness_log.structure_cause(v as Structure)
-	elif v is Person:
-		e = witness_log.cause_of(v as Person, window)
-	return e.get("kind", &"")
+	if is_instance_valid(v):
+		if v is Structure:
+			e = witness_log.structure_cause(v as Structure)
+		elif v is Person:
+			e = witness_log.cause_of(v as Person, window)
+	var kind: StringName = e.get("kind", &"")
+	if kind == &"" and fell != null:
+		kind = witness_log.structure_cause(fell).get("kind", &"")
+	return kind
 
 
 ## The replacement for `slot` (once): a cleric of the Temple (a deputy accuser), a noble or lay citizen from the Citadel (a second
@@ -1051,12 +1209,12 @@ func _step_hesta() -> void:
 	if not _hesta_set or _hesta_out or _hesta_dead:
 		return
 	var c := clock()
-	if not _march_started:
-		return
-	if not _alive(hesta):
+	if not _alive(hesta):  # in the march or in her cell (t2review A: the Watch House fell on her)
 		_hesta_dead = true
 		timeline.add(timeline.elapsed(), "hesta", "Hesta is dead")
 		rules.banner.emit(BANNER_HESTA)
+		return
+	if not _march_started:
 		return
 	if not hesta.inside and Walls.outside(hesta.ground_pos):
 		_hesta_out = true
@@ -1282,6 +1440,15 @@ func keeps_alive(p: Person) -> bool:
 	return _hesta_set and p == hesta
 
 
+## Hesta's death loses (T2): the Watch House holding her is tagged HESTA INSIDE - DO NOT DESTROY (t2review A).
+func loses_on_death(p: Person) -> bool:
+	return _hesta_set and p == hesta
+
+
+func inside_name(_p: Person) -> String:
+	return "HESTA"
+
+
 func teardown() -> void:
 	if witness_log != null:
 		for sig: Signal in [witness_log.event_logged, witness_log.building_event_logged]:
@@ -1308,6 +1475,9 @@ func hint_phases() -> PackedStringArray:
 func why_not(key: String, at: Vector2) -> String:
 	if ledger == null:
 		return ""
+	var fells := collapse_why(key, at)  # t2review A: a cast that would bring the Watch House down on Hesta
+	if fells != "":
+		return fells
 	var kind := SignKinds.of(key)
 	var verbs := MissionVerbs.verbs_of(key)
 	var removes := false

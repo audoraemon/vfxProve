@@ -37,6 +37,11 @@ static func run(t) -> void:
 	_why_not(t)
 	_freed_bodies(t)
 	_read_only(t)
+	_hall_falls(t)
+	_watch_house_falls(t)
+	_hall_apart(t)
+	_platform_art(t)
+	_deck(t)
 	Person.frame_no = -1
 
 
@@ -836,4 +841,209 @@ static func _read_only(t) -> void:
 		d.report()
 		d.route_points()
 	t.check(ClarityKit.snapshot(s) == before and d.witness_log.events().size() == log_before, "the director's reads change nothing")
+	ClarityKit.done(s)
+
+
+## The gap between two footprints (0 when they touch or overlap).
+static func _gap(a: Rect2, b: Rect2) -> float:
+	var dx := maxf(0.0, maxf(a.position.x - b.end.x, b.position.x - a.end.x))
+	var dy := maxf(0.0, maxf(a.position.y - b.end.y, b.position.y - a.end.y))
+	return Vector2(dx, dy).length()
+
+
+## The collapse rule (t2review A, spec §1.4): the Hall brought down on the Magistrate is a people break of the kind of the act that felled it.
+static func _hall_falls(t) -> void:
+	var s := _world(0)
+	var d := _d(s)
+	Tier2Kit.run(s, 0.5)
+	var m := d.magistrate
+	t.check(m.inside and d.held_in(m) == d.hall, "the Magistrate is held in the Hall")
+	d.hall.destroy(d.hall.center(), &"smite")
+	_cause(d, &"sky", [], [d.hall])
+	Tier2Kit.run(s, TrialDirector.GRACE + 1.0)
+	var slot := d._slot(&"magistrate")
+	t.check(not _alive(m) and d.collapsed_in(m) == d.hall, "the Hall's fall kills the Magistrate")
+	t.check(d.broken(Cat.PEOPLE) and slot.repl != null and bool(slot.kind_read) and StringName(slot.kind_a) == &"sky",
+		"people broken, kind of the act that felled it (%s, %s)" % [slot.kind_a, d.report()])
+	ClarityKit.done(s)
+
+
+## The collapse rule (t2review A, spec §1.3-1.4): Hesta in her cell dies when the Watch House falls -- lost "hesta" -- and the house carried her
+## DO NOT DESTROY tag, and a cast that would fell it says so; teardown leaves no listener behind.
+static func _watch_house_falls(t) -> void:
+	var s := _world(0)
+	var d := _d(s)
+	var r: Rules = s.rules
+	Tier2Kit.run(s, 0.5)
+	var house := d._building_at(Places.at(&"barracks"))
+	t.check(house != null and d.held_in(d.hesta) == house and d.escorts.all(func(e: Person) -> bool: return d.held_in(e) == house),
+		"Hesta and her wardens are held in the Watch House")
+	var tags := d.inside_tags()
+	t.check(tags.size() == 1 and tags[0].label == "HESTA INSIDE - DO NOT DESTROY" and tags[0].at == house.center(),
+		"the house carries Hesta's tag (%s)" % [tags.map(func(m: MapTag) -> String: return m.label)])
+	t.check(d.why_not("smite", house.center()) == MissionDirector.COLLAPSE_BANNER, "a cast that would fell the Watch House says SOMEONE YOU NEED IS INSIDE")
+	t.check(d.why_not("slumber", house.center()) == "", "a cast that fells nothing says nothing of her")
+	house.destroy(house.center(), &"smite")
+	Tier2Kit.run(s, 1.0)
+	t.check(not _alive(d.hesta) and r.finished and not r.won and r.over_reason == "hesta",
+		"the Watch House's fall kills Hesta: lost 'hesta' (%s)" % r.over_reason)
+	t.check(d.inside_tags().is_empty(), "no tag on a fallen house")
+	var env: EnvironmentField = s.env
+	r.teardown()
+	t.check(not env.structure_destroyed.is_connected(d._on_held_fall), "Rules.teardown(): no collapse listener left")
+	ClarityKit.done(s)
+
+
+## One blast never both breaks the Magistrate and kills Hesta (spec §4): the Hall stands >= 8 from the Watch House on every layout.
+static func _hall_apart(t) -> void:
+	var bad := PackedStringArray()
+	for i in TrialDirector.LAYOUTS.size():
+		var s := _world(i)
+		var d := _d(s)
+		var house := d._building_at(Places.at(&"barracks"))
+		var gap := _gap(d.hall.footprint, house.footprint) if d.hall != null and house != null else -1.0
+		if gap < 8.0:
+			bad.append("%d: %.1f" % [i, gap])
+		ClarityKit.done(s)
+	t.check(bad.is_empty(), "the Hall stands >= 8 from the Watch House on every layout (%s)" % ", ".join(bad))
+
+
+## The painted platform (t2review D): a MARKET_STALL of role platform tagged gpt_trial_platform, drawn from that set with its damaged and ruins
+## stills; the gameplay of a stall is kept (Skylift takes it, fire and Blight reach it, health 25); it is no dwelling.
+static func _platform_art(t) -> void:
+	var s := _world(0)
+	var d := _d(s)
+	var p := d.platform
+	t.check(p.kind == Structure.Kind.MARKET_STALL and p.role == &"platform" and p.art_tag == &"gpt_trial_platform"
+		and p.footprint.size.is_equal_approx(Vector2(1.0, 0.7)) and is_equal_approx(p.height, TrialDirector.PLATFORM_H),
+		"the platform is a MARKET_STALL of role platform with tag gpt_trial_platform, 1.0 x 0.7, height 10")
+	t.check(is_equal_approx(p.max_hp, 25.0), "its health stays 25 (%s)" % p.max_hp)
+	t.check(SpriteArt.name_for(p) == "gpt_trial_platform", "SpriteArt draws gpt_trial_platform for it (%s)" % SpriteArt.name_for(p))
+	t.check(p.sprite.get("name", "") == "gpt_trial_platform" and p.sprite.stills.has(&"damaged") and p.sprite.stills.has(&"ruins"),
+		"the set has its damaged and ruins stills")
+	p.damage(p.max_hp * 0.4, p.center() + Vector2(-3, -3), &"blast")
+	t.check(p.sprite_state() == &"damaged", "hit, it shows the damaged still (%s)" % p.sprite_state())
+	p.destroy(p.center() + Vector2(-3, -3), &"blast")
+	for i in 120:
+		p._process(1.0 / 60.0)
+	t.check(p.sprite_state() == &"ruins", "destroyed, the ruins (%s)" % p.sprite_state())
+	t.check(SkyliftFx.TAKES.has(p.kind), "Skylift still takes it (a MARKET_STALL)")
+	t.check(not HouseRegistry.dwelling(d.platform) and d._house_near(p.center()) != p, "it is no dwelling: HouseRegistry and _house_near skip it")
+	ClarityKit.done(s)
+	# Fire and Blight still reach it; Skylift taking it breaks the place.
+	s = _world(1)
+	d = _d(s)
+	t.check(d.blight_target(d.platform.center()) == d.platform.center(), "Blight still reaches it")
+	d.platform.ignite(Vector2.ZERO, 5.0)
+	d.platform.damage(d.platform.max_hp, d.platform.center(), &"fire")
+	Tier2Kit.run(s, 2.0)
+	t.check(not d._standing_now() and d.broken(Cat.PLACE), "fire still brings it down")
+	ClarityKit.done(s)
+	s = _world(2)
+	d = _d(s)
+	(s.env as EnvironmentField).remove(d.platform, true, true)
+	Tier2Kit.run(s, 2.0)
+	t.check(d.platform.taken and d.broken(Cat.PLACE), "lifted away (taken), it breaks the place")
+	ClarityKit.done(s)
+
+
+## The Magistrate presides from the deck (Rulings R-T2, R-T3).
+static func _deck(t) -> void:
+	var s := _world(0)
+	var d := _d(s)
+	_to(s, 205.0)
+	var m := d.magistrate
+	var slot := d._slot(&"magistrate")
+	if m.inside:
+		d._bring_out(m, slot.stand)
+	Kit.arrive(m, slot.stand)
+	m.go_duty(slot.stand)
+	Tier2Kit.run(s, 3.0)
+	t.check(d.on_deck(m) and m.deck_of == d.platform and is_equal_approx(m.deck_h, TrialDirector.DECK_H)
+		and m.ground_pos.distance_to(d.platform_at) < 0.05, "he climbs the stair and presides from the deck, drawn raised (%s, %s)" % [m.deck_h, m.ground_pos])
+	t.check(d.holds(Cat.PEOPLE) or d._who(m, slot.stand) == TrialDirector.Who.PRESENT, "on the deck he is present")
+	# Held from being called back; a quiet minute keeps him there.
+	Tier2Kit.run(s, 3.0)
+	t.check(d.on_deck(m) and m.ground_pos.distance_to(d.platform_at) < 0.05, "nothing calls him down")
+	# Killed on the deck: as on the ground.
+	(s.crowd as Crowd)._field.kill(m, &"fire")
+	Tier2Kit.run(s, 0.5)
+	t.check(not _alive(m) and not d.on_deck(m) and is_zero_approx(m.deck_h) and m.deck_of == null and m.ground_pos.distance_to(d.platform_at) > 0.5,
+		"killed on the deck, he dies and is laid in front of the stair (%s)" % m.ground_pos)
+	ClarityKit.done(s)
+	# A platform that burns, rots or is lifted under him throws him down dazed, alive.
+	for how in ["burn", "rot", "lift"]:
+		s = _world(0)
+		d = _d(s)
+		_to(s, 165.5)
+		for k in d.carpenters.size():
+			Kit.arrive(d.carpenters[k], d._carp_stands[k])
+		m = d.magistrate
+		slot = d._slot(&"magistrate")
+		if m.inside:
+			d._bring_out(m, slot.stand)
+		Kit.arrive(m, slot.stand)
+		m.go_duty(slot.stand)
+		Tier2Kit.run(s, 2.2)
+		var first := d.platform
+		match how:
+			"burn":
+				first.destroy(first.center() + Vector2(0.0, 2.0), &"fire")
+			"rot":
+				d.blighted(first.center())
+			"lift":
+				(s.env as EnvironmentField).remove(first, true, true)
+		Tier2Kit.run(s, 0.3)
+		t.check(_alive(m) and not d.on_deck(m) and is_zero_approx(m.deck_h) and m.deck_of == null
+			and m.ground_pos.distance_to(d.magistrate_stand) < 0.5 and d.dazed(m),
+			"a platform %s under him throws him down beside the stair, alive and dazed (%s)" % [how, m.ground_pos])
+		Tier2Kit.run(s, TrialDirector.DAZE_SECONDS + 0.5)
+		t.check(not d.dazed(m) and _alive(m), "%s: the daze lasts DAZE_SECONDS, then it is over" % how)
+		Tier2Kit.run(s, TrialDirector.REBUILD_START + 3.0)
+		d._work = d._work_need
+		Tier2Kit.run(s, 3.0)
+		t.check(d.platform != first and d.on_deck(m), "%s: the platform rebuilt, he climbs back up (%s)" % [how, d.report()])
+		ClarityKit.done(s)
+	# One strike that kills him on the deck and fells the platform does both, one kind, and is no win.
+	s = _world(0)
+	d = _d(s)
+	_to(s, 205.0)
+	m = d.magistrate
+	slot = d._slot(&"magistrate")
+	if m.inside:
+		d._bring_out(m, slot.stand)
+	Kit.arrive(m, slot.stand)
+	m.go_duty(slot.stand)
+	Tier2Kit.run(s, 3.0)
+	t.check(d.on_deck(m), "the Magistrate stands on the deck")
+	(s.crowd as Crowd)._field.kill(m, &"smite")
+	d.platform.destroy(d.platform.center(), &"smite")
+	Tier2Kit.run(s, 0.1)
+	_cause(d, &"sky", [m], [d.platform])
+	Tier2Kit.run(s, TrialDirector.GRACE + 3.0)
+	t.check(not _alive(m) and not d._standing_now() and d.broken(Cat.PEOPLE) and d.broken(Cat.PLACE),
+		"one strike killing him on the deck and felling the platform breaks people and place")
+	t.check(not d.ledger.won(), "both of one kind: not won (%s)" % [d.report()])
+	ClarityKit.done(s)
+	# Late in the night nothing can be rebuilt or replaced: the same strike is durable on both, one kind -- and one act of another kind on any
+	# condition then wins (R-T3: the reward for waiting; the gate's two categories of two different kinds).
+	s = _world(0)
+	d = _d(s)
+	_to(s, 205.0)
+	m = d.magistrate
+	slot = d._slot(&"magistrate")
+	if m.inside:
+		d._bring_out(m, slot.stand)
+	Kit.arrive(m, slot.stand)
+	m.go_duty(slot.stand)
+	Tier2Kit.run(s, 3.0)
+	(s.crowd as Crowd)._field.kill(m, &"smite")
+	d.platform.destroy(d.platform.center(), &"smite")
+	Tier2Kit.run(s, 0.1)
+	_cause(d, &"sky", [m], [d.platform])
+	Tier2Kit.run(s, TrialDirector.GRACE + TrialDirector.NAME_WAIT + 2.0)
+	t.check(d.ledger.durable(Cat.PEOPLE) and d.ledger.durable(Cat.PLACE) and not d.ledger.won() and d.stars_stopped() == 1,
+		"late, the one strike is durable on both of one kind: one star, not won (%s)" % [d.report()])
+	d.ledger.broke(Cat.CROWD, &"fire", true)
+	t.check(d.ledger.won() and d.stars_stopped() == 2, "then an act of another kind on any condition wins (%s)" % [d.report()])
 	ClarityKit.done(s)

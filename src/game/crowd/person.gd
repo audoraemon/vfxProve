@@ -397,6 +397,8 @@ var pace := 1.0
 var _sort_in := 0.0
 ## Where the last reading was taken, and the field's destroy_epoch then.
 var _sort_feet := Vector2.INF
+## The structure he stands on the deck of (deck_h px up): drawn after it, whatever his feet say (the Trial's platform, t2review D).
+var deck_of: Structure = null
 var _sort_epoch := -1
 ## Draw-order candidates per SORT_CELL cell (see _sort_candidates()), for the field and layout they were built from.
 static var _sort_cells := {}
@@ -422,8 +424,16 @@ var carried_laws := {}
 var struck_by: WeakRef = null
 var struck_at := -1.0
 ## Deathless (Corpse Guise, level 5; shared hook): asked as `deathless.call(self, kind)` before a death; true cancels it (the
-## person is knocked down where they stand and nothing else happens). Empty: no one is spared. Never asked for &"pit" or &"gone".
+## person is knocked down where they stand and nothing else happens). Empty: no one is spared. Never asked for &"pit", &"gone" or &"rite"
+## unless `deathless_all`.
 var deathless := Callable()
+## Deathless for every kind (t2review final review I3; a mission director's flag, the Mask's suspects): `deathless` is asked for &"pit",
+## &"gone" and &"rite" too, so the Mask's ward and escort answer every death. False: as before (Corpse Guise never sets it).
+var deathless_all := false
+## Madness-proof (t2review, user decision 2026-12-10; a mission director's flag): Madness never takes him -- not a Bloom's cast, not its
+## spread, not afflict() (MadnessManager.resists()) -- so no madness frenzy takes him over; and a madman's frenzy never picks him (_fightable(),
+## Ruling V7.24). Any other harm still reaches him. False: as before.
+var madness_proof := false
 ## How long a Deathless fall lies (the hook's owner sets it; the get-up follows).
 var deathless_lie := DOWN_SECONDS
 ## Discord (v0.06): seconds of confusion left, and whether it was fleeing when it struck.
@@ -763,7 +773,8 @@ func _run_carried_laws(delta: float) -> void:
 ## A death, unless `deathless` spares it (Corpse Guise, level 5): the person falls where they stand and stays alive, and
 ## nothing else happens (EnemyField.kill() sees a living person and counts, announces and leaves nothing).
 func die(kind: StringName, source := Vector2.INF) -> void:
-	if deathless.is_valid() and kind != &"pit" and kind != &"gone" and kind != &"rite" and state != State.DEAD and bool(deathless.call(self, kind)):
+	if deathless.is_valid() and (deathless_all or (kind != &"pit" and kind != &"gone" and kind != &"rite")) and state != State.DEAD \
+			and bool(deathless.call(self, kind)):
 		knock_down(deathless_lie, true)
 		return
 	super(kind, source)
@@ -928,7 +939,10 @@ func _think(delta: float) -> void:
 	if env != null and _sort_in <= 0.0 and _in_view():
 		_sort_in = 1.0 / SORT_HZ + float(stagger_key() % 7) * 0.001
 		# Standing where it stood, with no building fallen since, the answer cannot have changed.
-		if ground_pos != _sort_feet or env.destroy_epoch != _sort_epoch:
+		if deck_of != null and is_instance_valid(deck_of):
+			# On a deck (the Trial's platform): drawn after the platform he stands on.
+			sort_bias = maxf(deck_of.base_position().y + 1.0 - (ground_pos.x + ground_pos.y) * 16.0, 0.0)
+		elif ground_pos != _sort_feet or env.destroy_epoch != _sort_epoch:
 			_sort_feet = ground_pos
 			_sort_epoch = env.destroy_epoch
 			sort_bias = sort_bias_for(ground_pos, _sort_candidates(), SORT_REACH)
@@ -2709,6 +2723,8 @@ func _fightable(v: Variant) -> bool:
 	var p := v as Person
 	if p == null or p == self or not p.is_alive() or p.inside or not p.visible:
 		return false
+	if p.madness_proof and fight_kind == &"madness":
+		return false  # a madman passes over the madness-proof (a director's flag: the Usurper's council, Ruling V7.24) for the next person
 	if p.is_down() and _fight_rule != FightRule.TARGET_ONLY:
 		return false  # nobody is beaten on the ground; a mob set on one person (a verdict) still finishes it
 	if p.law != null and LawMark.spares(self, p, _fight_rule):
@@ -4131,14 +4147,14 @@ func _sprite_signature() -> int:
 	var code := _sprite_pose_code()
 	var sig: int = (code >> 2 & 31) * 4 + (code & 3)
 	sig = sig * 16 + (code >> 7) % 16
-	if _lift == 0.0 and _frozen <= 0.0 and _flash <= 0.0 and sick_left <= 0.0 and mind != Mind.CONFUSED \
+	if _lift == 0.0 and deck_h == 0.0 and _frozen <= 0.0 and _flash <= 0.0 and sick_left <= 0.0 and mind != Mind.CONFUSED \
 			and scorched_left <= 0.0 and not statuses.has(&"burning"):
 		# The common case, nothing lifting, freezing, flashing, sickening or confusing it: the fold below with its
 		# zero terms multiplied out ahead of time, the same integer (int arithmetic wraps the same either way).
 		return ((sig * SIG_SPRITE_QUIET + int(state)) * 131 + int(_draw_origin.y) + 64) * SIG_SPRITE_OVERLAYS \
 			+ (3 if mind == Mind.WHISPERED else 0) + _grey()
 	sig = sig * 1024 + (int(_anim * 1.4 * 8.0) % 1024 if _lift > 8.0 else 0)
-	sig = sig * 97 + int(round(_lift))
+	sig = sig * 97 + int(round(_lift + deck_h))
 	sig = sig * 97 + int(_frozen * 8.0)
 	sig = sig * 97 + int(_flash * 40.0)
 	sig = sig * 7 + int(state)

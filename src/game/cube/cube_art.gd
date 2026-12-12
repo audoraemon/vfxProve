@@ -50,10 +50,14 @@ class Chunk extends Node2D:
 	var front := 0.0
 	var band := 0
 
+	var _mesh: ArrayMesh
+
+	## The walls are static: every face of every prism in one mesh with vertex colours, one draw call a chunk (Task 13: five polygons a
+	## prism were five calls each).
 	func _draw() -> void:
-		var base := Vector2(0.0, front * 16.0)
-		for r in rects:
-			CubeArt.prism(self, r, WALL_H, base, CubeArt.WALL_EAST, CubeArt.WALL_SOUTH, CubeArt.WALL_TOP, CubeArt.WALL_BAND)
+		if _mesh == null:
+			_mesh = CubeArt.prism_mesh(rects, WALL_H, Vector2(0.0, front * 16.0), CubeArt.WALL_EAST, CubeArt.WALL_SOUTH, CubeArt.WALL_TOP, CubeArt.WALL_BAND)
+		draw_mesh(_mesh, null)
 
 
 func setup(m: CubeMaze) -> CubeArt:
@@ -218,6 +222,34 @@ static func prism(ci: CanvasItem, r: Rect2, h: float, base: Vector2, east: Color
 	ci.draw_colored_polygon(PackedVector2Array([b + up, c + up, c + up - cut, b + up - cut]), band)
 	ci.draw_colored_polygon(PackedVector2Array([d + up, c + up, c + up - cut, d + up - cut]), band)
 	ci.draw_colored_polygon(PackedVector2Array([a + up, b + up, c + up, d + up]), top)
+
+
+## The same faces as prism() for every rect of `rects`, as one mesh of vertex-coloured triangles.
+static func prism_mesh(rects: Array[Rect2], h: float, base: Vector2, east: Color, south: Color, top: Color, band: Color) -> ArrayMesh:
+	var up := Vector2(0.0, -h)
+	var cut := Vector2(0.0, -CARVED)
+	var verts := PackedVector2Array()
+	var cols := PackedColorArray()
+	for r in rects:
+		var a := Iso.ground_to_screen(r.position) - base
+		var b := Iso.ground_to_screen(Vector2(r.end.x, r.position.y)) - base
+		var c := Iso.ground_to_screen(r.end) - base
+		var d := Iso.ground_to_screen(Vector2(r.position.x, r.end.y)) - base
+		var faces := [[[b, c, c + up, b + up], east], [[d, c, c + up, d + up], south], [[b + up, c + up, c + up - cut, b + up - cut], band],
+			[[d + up, c + up, c + up - cut, d + up - cut], band], [[a + up, b + up, c + up, d + up], top]]
+		for f in faces:
+			var q: Array = f[0]
+			for i: int in [0, 1, 2, 0, 2, 3]:
+				verts.append(q[i])
+				cols.append(f[1])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_COLOR] = cols
+	var mesh := ArrayMesh.new()
+	if not verts.is_empty():
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
 
 
 static func _poly(rect: Rect2, base := Vector2.ZERO) -> PackedVector2Array:

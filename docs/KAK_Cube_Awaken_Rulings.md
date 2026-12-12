@@ -168,3 +168,22 @@ Rulings:
 - Ruling (M4): a save closed mid-`first_taste` reads as the Sapling's open night, so the forfeit and the +25% Notice apply.
 - Ruling (M6): the "Keep the believers chanting" step is dropped: Plan shows "Shape the maze", the Fight "Stop the inquisitor".
 - Ruling (M8): the Cube's believers carry a CitizenProfile with faith BELIEVER, so the believer view counts them.
+
+## Frame rate against Aldermere (Task 13)
+
+Bench: `--mission=<id> --bench --board`, HEAD 9604cc38 + the chunk-mesh change, quiet machine, exclusive heavy.sh lock, plugged in, `--always-on-top`.
+The Cube's `--bench` holds the night open (Begin at once, parties keep coming, growth 0).
+
+- land.sh --bench-only medians (avg_fps, no always-on-top, the Warning's was throttled): normal view warning A 28.6 / cube_t1 B 88.9; `--bench-zoomed-out` A 18.5 / B 61.0.
+  The Warning's 28.6 is far below its usual ~120 fps quiet: the background-window throttle (~27 ms). land.sh keeps only avg_fps.
+- First direct run (draw_calls missed: every wall prism was five polygon calls):
+  - bench[mission] warning: frames=914 avg_ms=9.86 avg_fps=101.5 worst_ms=35.59 min_fps=28.1 draw_calls=616 primitives=5224
+  - bench[mission] cube_t1: frames=2343 avg_ms=3.84 avg_fps=260.3 worst_ms=7.85 min_fps=127.4 draw_calls=2486 primitives=8309
+  - bench[mission-whole] warning: frames=654 avg_ms=13.77 avg_fps=72.6 worst_ms=37.74 min_fps=26.5 draw_calls=2605 primitives=12447
+  - bench[mission-whole] cube_t1: frames=1586 avg_ms=5.68 avg_fps=176.2 worst_ms=16.50 min_fps=60.6 draw_calls=5270 primitives=13735
+- Fix (round 1): each wall Chunk draws one vertex-coloured ArrayMesh (CubeArt.prism_mesh) instead of five polygons a prism. Re-bench, PASS in both views:
+  - bench[mission] cube_t1: frames=3562 avg_ms=2.53 avg_fps=395.7 worst_ms=16.05 min_fps=62.3 draw_calls=316 primitives=8314
+  - bench[mission-whole] cube_t1: frames=3392 avg_ms=2.65 avg_fps=376.9 worst_ms=5.68 min_fps=176.1 draw_calls=442 primitives=13728
+  - PASS rule (fps >= Warning - 1, draw_calls <= Warning): normal 395.7 >= 100.5 and 316 <= 616; whole map 376.9 >= 71.6 and 442 <= 2605.
+
+Chanters carry a BELIEVER profile, so Blight and Evernight skip them as they skip the god's own believers in town (intended).

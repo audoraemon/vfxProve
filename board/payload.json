@@ -7,21 +7,21 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**11** in progress · **39** to do · **217** done\n**8** active branches besides Develop-Main\n\n**Since the last update** (<t:1797104211:f>)\n• Done: The Cube: Starlit Cloister art round (Codex)",
+     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**11** in progress · **39** to do · **217** done\n**8** active branches besides Develop-Main",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-13T02:36:51+07:00"
+     "timestamp": "2026-12-13T03:30:31+07:00"
+    },
+    {
+     "title": "feat/cube-lively",
+     "description": "7 commits not in Develop-Main · last commit today · local only\n> feat: the Cube comes alive (gate stones rise and sink, chant motes, ritual rings, growth/stone/door bursts, embers, wisps, twinkling and falling star…\n\n_No Ledger task points at this branch._",
+     "color": 5016537
     },
     {
      "title": "feat/staging",
      "description": "6 commits not in Develop-Main · last commit today\n> feat: the Cube's art round 4 (wall rims and trim, moonlit faces, tree rays, vignette, seat candles, gate runes, sway, fireflies, far islands, mist)\n\n**To do** (2)\n• Play test the Cube (Tier 1) — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
-     "color": 5016537
-    },
-    {
-     "title": "feat/cube-art",
-     "description": "6 commits not in Develop-Main · last commit today · local only\n> feat: the Cube's art round 4 (wall rims and trim, moonlit faces, tree rays, vignette, seat candles, gate runes, sway, fireflies, far islands, mist)\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {

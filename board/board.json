@@ -1,18 +1,16 @@
 {
- "hash": "3c5b4ccb8021412a",
- "updated": "2026-12-13T02:36:51+07:00",
+ "hash": "96e0308d7beba5c7",
+ "updated": "2026-12-13T03:30:31+07:00",
  "changes": {
-  "date": "<t:1797104211:f>",
-  "items": [
-   "Done: The Cube: Starlit Cloister art round (Codex)"
-  ]
+  "date": "<t:1797107431:f>",
+  "items": []
  },
  "snapshot": {
   "project": {
    "version": "v0.12",
    "tag": "kak-sight-calm",
    "tests": 26424,
-   "updated": "2026-12-12"
+   "updated": "2026-12-13"
   },
   "tasks": {
    "ability-icons-pixellab": {
@@ -2441,20 +2439,20 @@
   },
   "branches": [
    {
+    "name": "feat/cube-lively",
+    "ahead": 7,
+    "behind": 0,
+    "date": "2026-12-13",
+    "subject": "feat: the Cube comes alive (gate stones rise and sink, chant motes, ritual rings, growth/stone/door bursts, embers, wisps, twinkling and falling stars)",
+    "pushed": false
+   },
+   {
     "name": "feat/staging",
     "ahead": 6,
     "behind": 0,
     "date": "2026-12-13",
     "subject": "feat: the Cube's art round 4 (wall rims and trim, moonlit faces, tree rays, vignette, seat candles, gate runes, sway, fireflies, far islands, mist)",
     "pushed": true
-   },
-   {
-    "name": "feat/cube-art",
-    "ahead": 6,
-    "behind": 0,
-    "date": "2026-12-13",
-    "subject": "feat: the Cube's art round 4 (wall rims and trim, moonlit faces, tree rays, vignette, seat candles, gate runes, sway, fireflies, far islands, mist)",
-    "pushed": false
    },
    {
     "name": "spike/cube-maze",

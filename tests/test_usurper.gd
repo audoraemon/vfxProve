@@ -140,7 +140,7 @@ static func _def(t) -> void:
 		and m.lose == "Oren dies or reaches the cells, too few councillors are left, or the 4:00 vote does not name him",
 		"its goal and loss words (spec 5)")
 	t.check(not UsurperDirector.DAY_ONLY and not MissionBook.day_only("usurper"), "the Usurper plays both looks")
-	t.check(MissionNeeds.of("usurper") == PackedStringArray(["temple", "barracks", "barracks_yard"]), "its needs row: the Temple, the barracks and its yard")
+	t.check(MissionNeeds.of("usurper") == PackedStringArray(["temple", "barracks", "barracks_yard", "market_square"]), "its needs row: the Temple, the barracks and its yard, the market (Oren turns back toward it)")
 
 
 static func _setup(t) -> void:

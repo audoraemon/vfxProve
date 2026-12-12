@@ -368,7 +368,8 @@ static func _win_near(bc, ctx: Dictionary, type: String, d: UsurperDirector) -> 
 			still[id] = true
 	ctx.memo["near_seen"] = seen
 	for p in d.councillors:
-		if not d.wins_by_wonder(p) or p.inside:
+		# A freed councillor is skipped first: wins_by_wonder() takes a typed Person, which a freed one fails before its own _alive().
+		if not MissionDirector._alive(p) or not d.wins_by_wonder(p) or p.inside:
 			continue
 		for row: Array in NEAR_KEYS[type]:
 			var key: String = row[0]

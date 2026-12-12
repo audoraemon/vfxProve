@@ -1,0 +1,12 @@
+Use the $imagegen skill to generate ONE image and save it in the current directory as islands.png. Do not write code, do not edit any other file.
+
+The image is a GAME ASSET SHEET (not a scene) for a 2D isometric pixel-art game. Attached image 1 is the concept painting of this place (a white-marble cloister maze floating in a starry night sky over a sea of clouds): match its style, palette, materials and lights EXACTLY. Attached image 2 is an asset sheet from the same set: match its outline weight, pixel density and isometric camera.
+
+Background: one flat, solid, pure magenta colour (#FF00FF) everywhere, no gradient, no sky, no clouds, no stars, no cast shadows on the background. Every object stands alone with a wide magenta gap around it (at least 80 px). No text, no labels. Light from the UPPER LEFT.
+
+Paint exactly 4 DISTANT FLOATING ISLANDS, seen from the same high isometric camera as image 1, to hang far away in the night sky around the maze. They are FAR: softer detail, cooler and bluer than the maze, lit by moonlight, a few warm candle-lit windows. Each is a chunk of pale rock and marble floating in the air, its underside a rough inverted cone of rock with a few roots and trailing jasmine, its top built on:
+1. A large island with a small white-marble cloister: a ring of arches, a bell tower with a gold dome, two glowing windows, a little golden tree in its yard.
+2. A medium island with a single slender spire chapel, a gold star on top, one warm window.
+3. A medium island with a broken arched colonnade (clean, elegant ruins, no rubble) and a gold brazier burning.
+4. A small island with one lone golden tree and a tiny marble shrine, a thin thread of falling light (a glowing waterfall) pouring from its edge.
+Islands 1 is about twice the width of the others. Keep the palette: pale lavender-white marble, navy blue shadows, warm gold accents.

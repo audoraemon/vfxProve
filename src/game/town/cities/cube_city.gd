@@ -37,7 +37,7 @@ func pocket_art() -> Node2D: return CubeArt.new().setup(maze)
 ## half; the Cube keeps its marble pale and warm under a navy sky, its lanterns, braziers and tree lighting it gold.
 func look_grade() -> Dictionary:
 	return {"lift": Vector3(0.0, 0.01, 0.04), "gain": Vector3(0.74, 0.74, 0.86), "warm": Vector3(1.05, 1.0, 0.95),
-		"cool": Vector3(0.96, 0.99, 1.06), "calm": 0.0}
+		"cool": Vector3(0.96, 0.99, 1.06), "calm": 0.0, "vignette": 0.55}
 func look_lights() -> Array[Dictionary]: return CubeArt.lights(maze)
 
 

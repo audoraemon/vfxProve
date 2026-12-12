@@ -61,6 +61,11 @@ PIECES = {
     "pillar_flowers": ("pillars", 1, 0.17, 28),
     "pier_dome": ("pillars", 2, 0.17, 24),
     "detail_star": ("floor_details", 0, 0.17, 20),
+    # Round D: the distant floating islands in the void (CubeArt.Void), in the sheet's reading order.
+    "island_0": ("islands", 0, 0.34, 40),
+    "island_1": ("islands", 1, 0.3, 32),
+    "island_2": ("islands", 2, 0.3, 32),
+    "island_3": ("islands", 3, 0.3, 32),
     "detail_petals": ("floor_details", 2, 0.12, 8),
     "detail_leaves": ("floor_details", 3, 0.12, 10),
     "detail_cracks": ("floor_details", 4, 0.17, 16),
@@ -74,7 +79,7 @@ PIECES = {
 
 
 # Sheets whose pieces hold no pink of their own: the magenta that shows through gaps (a crown's leaves) is cut out too.
-DEFRINGE = {"trees_gold"}
+DEFRINGE = {"trees_gold", "islands"}
 
 
 def magenta(rgb):
@@ -268,6 +273,7 @@ PANEL = 32  # one wall piece (a ground unit) a panel, CubeArt.PANEL_W
 PANELS = 8
 TOP_Y = 40  # where the wall-top tiles start in the atlas
 TOPS = 4
+WHITE_TEXEL = (252, 36)  # a 4 x 4 white block between the faces and the tops
 
 
 def mode_down(a, w, h, colors):
@@ -334,6 +340,7 @@ def wall_kit():
         _cap(c, i * PANEL, PANEL)
     for k in range(TOPS):
         _top_tile(c, k * 64, TOP_Y, k)
+    c[WHITE_TEXEL[1]:WHITE_TEXEL[1] + 4, WHITE_TEXEL[0]:WHITE_TEXEL[0] + 4] = 255  # the rims' plain texel (CubeArt.KIT_WHITE)
     return c
 
 

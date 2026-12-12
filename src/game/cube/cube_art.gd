@@ -18,7 +18,7 @@ const MARBLE_INLAY := Color(0.46, 0.50, 0.62)
 const TILE_LINE := Color(0.40, 0.44, 0.56, 0.5)
 const WALL_EAST := Color(0.44, 0.48, 0.62)
 const WALL_SOUTH := Color(0.36, 0.40, 0.54)
-const WALL_TOP := Color(0.74, 0.71, 0.78)
+const WALL_TOP := Color(0.90, 0.84, 0.82)
 const WALL_BAND := Color(0.98, 0.99, 1.0)
 const VOID_BLUE := Color(0.05, 0.07, 0.17)
 const VOID_FAR := Color(0.02, 0.03, 0.09)
@@ -57,9 +57,39 @@ const KIT_TOP_Y := 40.0
 const TOPS := 4
 const PANEL_WEIGHT := [12, 10, 7, 12, 8, 9, 8, 34]
 ## A wall end's pillar (out of 100 end pieces): a lantern pillar (lit), a flowered pillar, a domed pier.
-const PILLAR_LANTERN := 38
-const PILLAR_FLOWERS := 62
-const PILLAR_DOME := 80
+const PILLAR_LANTERN := 52
+const PILLAR_FLOWERS := 70
+const PILLAR_DOME := 82
+## Round D, the walls' read from above: the plain white texel of the kit (cube_art.py WHITE_TEXEL), a dark outline where a wall's top
+## meets the floor behind it, a light rim on its lit front edge and a mid one on its shaded edge, a gold trim line low on each seen
+## face; the shaded faces catch the moon toward their tops, every face darkens toward the floor.
+const KIT_WHITE := Vector2(254.0, 38.0)
+const RIM_DARK := Color(0.16, 0.12, 0.26)
+const RIM_LIT := Color(1.0, 0.96, 0.88)
+const RIM_MID := Color(0.80, 0.78, 0.90)
+const TRIM := Color(0.92, 0.70, 0.36)
+const TRIM_UP := 4.0
+const MOON := Color(0.80, 0.86, 1.0)
+const FACE_FOOT := 0.16
+## The tree's radiance (additive): rays and a glow that swell with its growth; the seats' candles and halos; the gates' runes.
+const RAYS := 9
+const RAY_GOLD := Color(1.0, 0.82, 0.46)
+const SEAT_CANDLE := Color(0.98, 0.94, 0.84)
+const RUNE := Color(0.62, 0.86, 1.0)
+## Fireflies over the maze; the void's parallax (the share of the camera's travel it follows: farther looks slower).
+const FIREFLIES := 46
+## Whether the hanging decor sways (a child a chunk: a draw call each).
+const SWAY := true
+const PARALLAX := 0.2
+## The far islands: piece, a point on the floor's edge (in units of the maze's half width: the south-west edge y = 1, the south-east
+## x = 1, the north-west x = -1, the north-east y = -1), how far straight down (+) or up (-) the screen from it they hang (px), scale.
+const ISLANDS := [["island_0", Vector2(-0.6, 1.0), 300.0, 1.0], ["island_2", Vector2(0.15, 1.0), 270.0, 0.85],
+	["island_1", Vector2(1.0, -0.6), 280.0, 0.9], ["island_3", Vector2(1.0, 0.25), 260.0, 1.0],
+	["island_3", Vector2(-1.0, -0.3), -150.0, 0.8], ["island_1", Vector2(-0.3, -1.0), -170.0, 0.8]]
+const ISLAND_TINT := Color(0.80, 0.84, 1.0, 0.92)
+const MIST := Color(0.66, 0.66, 0.90)
+## The feature wall's candle clusters (its painting's pixels) that breathe.
+const FEATURE_CANDLES := [Vector2(33, 85), Vector2(90, 98)]
 ## The court's feature wall on its north wall's face (ground: the arm's lowest end, then its far end for the sort).
 const FEATURE_AT := Vector2(4.0, -4.0)
 const FEATURE_SORT := Vector2(0.0, -4.0)
@@ -120,14 +150,47 @@ class Part extends Node2D:
 	var index := 0
 	var at := Vector2.ZERO
 	var on := false
+	## Redrawn every frame (candles, runes): set_process(true) with pulse.
+	var pulse := false
 
 	func _draw() -> void:
 		art._draw_part(self)
 
-	## A brazier's flame breathes (the light pool flickers with it, TownPools).
+	## A brazier's flame breathes (the light pool flickers with it, TownPools); a pulsing part redraws.
 	func _process(_delta: float) -> void:
+		if pulse:
+			queue_redraw()
+			return
 		var t := Time.get_ticks_msec() * 0.001 + float(index) * 1.7
 		self_modulate = Color(1.0, 0.94 + 0.06 * sin(t * 7.0) * sin(t * 3.3), 0.9 + 0.1 * sin(t * 5.1), 1.0)
+
+
+## The tree's radiance: soft rays and a glow, added over the night, swelling with the tree's growth and breathing.
+class Radiance extends Node2D:
+	var art: CubeArt
+
+	func _ready() -> void:
+		var mat := CanvasItemMaterial.new()
+		mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		material = mat
+
+	func _process(_delta: float) -> void:
+		queue_redraw()
+
+	func _draw() -> void:
+		var grow := 0.35 + 0.65 * art._percent / 100.0
+		var t := Time.get_ticks_msec() * 0.001
+		var c := Vector2(0.0, -46.0 * grow)
+		for k in RAYS:
+			var a := TAU * float(k) / float(RAYS) + 0.25 * sin(t * 0.21 + float(k))
+			var dir := Vector2(cos(a), sin(a) * 0.62)
+			var side := Vector2(-dir.y, dir.x)
+			var length := (110.0 + 40.0 * sin(float(k) * 2.3)) * grow
+			var alpha := (0.05 + 0.03 * sin(t * 0.9 + float(k) * 1.7)) * grow
+			draw_polygon(PackedVector2Array([c + side * 5.0 * grow, c - side * 5.0 * grow, c + dir * length]),
+				PackedColorArray([Color(RAY_GOLD, alpha), Color(RAY_GOLD, alpha), Color(RAY_GOLD, 0.0)]))
+		for k in 4:
+			draw_circle(c, (50.0 - 11.0 * float(k)) * grow, Color(RAY_GOLD, (0.012 + 0.008 * float(k)) * grow * (0.9 + 0.1 * sin(t * 1.3))))
 
 
 ## One batch of wall pieces with the same front depth, y-sorted at depth `front` (see _build_chunks()). `band` is that front * 2.
@@ -146,26 +209,74 @@ class Chunk extends Node2D:
 		var tex := kit if kit != null else CubeArt.texture("wall")
 		if _mesh == null:
 			if kit != null:
-				_mesh = CubeArt.kit_mesh(rects, WALL_H, Vector2(0.0, front * 16.0), kit.get_size())
+				_mesh = CubeArt.kit_mesh(rects, WALL_H, Vector2(0.0, front * 16.0), kit.get_size(), CubeArt._wall_set)
 			elif tex != null:
 				_mesh = CubeArt.textured_mesh(rects, WALL_H, Vector2(0.0, front * 16.0), tex.get_size())
 			else:
 				_mesh = CubeArt.prism_mesh(rects, WALL_H, Vector2(0.0, front * 16.0), CubeArt.WALL_EAST, CubeArt.WALL_SOUTH, CubeArt.WALL_TOP, CubeArt.WALL_BAND)
 		draw_mesh(_mesh, tex)
-		if _decor.is_empty():
-			# Grouped by piece (one draw call a texture), back to front within each.
-			_decor = CubeArt.wall_decor(rects, CubeArt._wall_set)
-			_decor.sort_custom(func(x: Dictionary, y: Dictionary) -> bool:
-				return x.piece < y.piece if x.piece != y.piece else x.g.x + x.g.y < y.g.x + y.g.y)
-		for d: Dictionary in _decor:
-			var t := CubeArt.texture(d.piece)
-			if t == null:
-				continue
-			var at: Vector2 = Iso.ground_to_screen(d.g) - position + Vector2(0.0, -WALL_H)
-			if d.hang:
-				draw_texture(t, (at + Vector2(-t.get_width() * 0.5, float(d.drop))).round(), d.tint)
-			else:
-				draw_texture(t, (at - CubeArt.anchor(d.piece) + Vector2(0.0, float(d.drop))).round(), d.tint)
+		_prep()
+		CubeArt.draw_decor(self, _decor, false)
+		if not SWAY:
+			CubeArt.draw_decor(self, _decor, true)
+
+	## The decor, grouped by piece (one draw call a texture), back to front within each; what hangs on the faces (vines, banners) goes
+	## to a child that sways (drawn right after this chunk, so it sorts with it).
+	func _prep() -> void:
+		if not _decor.is_empty():
+			return
+		_decor = CubeArt.wall_decor(rects, CubeArt._wall_set)
+		_decor.sort_custom(func(x: Dictionary, y: Dictionary) -> bool:
+			return x.piece < y.piece if x.piece != y.piece else x.g.x + x.g.y < y.g.x + y.g.y)
+		var hang := _decor.filter(func(d: Dictionary) -> bool: return d.hang)
+		if SWAY and not hang.is_empty() and get_node_or_null("Sway") == null:
+			var sway := Sway.new()
+			sway.name = "Sway"
+			sway.items = hang
+			sway.material = CubeArt.sway_material()
+			add_child.call_deferred(sway)
+
+
+## A chunk's hanging decor (vines, banners), their lower ends swaying in the night air (a shared vertex shader).
+class Sway extends Node2D:
+	var items: Array = []
+
+	func _draw() -> void:
+		CubeArt.draw_decor(self, items, true)
+
+
+## Draws `decor` (wall_decor() entries) on `ci`, a node placed at a chunk's origin: the hanging ones (`hang`) or the standing ones.
+static func draw_decor(ci: CanvasItem, decor: Array, hang: bool) -> void:
+	var origin: Vector2 = (ci as Node2D).position if ci is Chunk else (ci.get_parent() as Node2D).position + (ci as Node2D).position
+	for d: Dictionary in decor:
+		if bool(d.hang) != hang:
+			continue
+		var t := texture(d.piece)
+		if t == null:
+			continue
+		var at: Vector2 = Iso.ground_to_screen(d.g) - origin + Vector2(0.0, -WALL_H)
+		if d.hang:
+			ci.draw_texture(t, (at + Vector2(-t.get_width() * 0.5, float(d.drop))).round(), d.tint)
+		else:
+			ci.draw_texture(t, (at - anchor(d.piece) + Vector2(0.0, float(d.drop))).round(), d.tint)
+
+
+static var _sway: ShaderMaterial
+
+
+## The hanging decor's material: each painting's lower end swings a pixel or two, slowly, out of step along the walls.
+static func sway_material() -> ShaderMaterial:
+	if _sway == null:
+		var sh := Shader.new()
+		sh.code = """shader_type canvas_item;
+void vertex() {
+	vec2 world = (MODEL_MATRIX * vec4(VERTEX, 0.0, 1.0)).xy;
+	VERTEX.x += sin(TIME * 1.1 + world.x * 0.031 + world.y * 0.017) * 1.8 * UV.y;
+}
+"""
+		_sway = ShaderMaterial.new()
+		_sway.shader = sh
+	return _sway
 
 
 ## A painted piece's texture (null when the file is missing: the caller draws the round A shape).
@@ -232,6 +343,13 @@ func setup(m: CubeMaze) -> CubeArt:
 	if texture("feature_wall") != null:
 		var fw := _add_part(&"feature", 0, FEATURE_AT)
 		fw.position = Iso.ground_to_screen(FEATURE_SORT)
+		fw.pulse = true
+		fw.set_process(true)
+	for k: StringName in [&"seats", &"gate"]:
+		for c in get_children():
+			if c is Part and (c as Part).kind == k:
+				(c as Part).pulse = true
+				c.set_process(true)
 	_add_motion()
 	return self
 
@@ -240,6 +358,11 @@ func setup(m: CubeMaze) -> CubeArt:
 func _add_motion() -> void:
 	var tree := _part(&"tree", 0)
 	if tree != null:
+		var rad := Radiance.new()
+		rad.name = "Radiance"
+		rad.art = self
+		rad.position = Iso.ground_to_screen(maze.tree_at() + Vector2(0.4, 0.4)) - tree.position
+		tree.add_child(rad)
 		var motes := CPUParticles2D.new()
 		motes.name = "Motes"
 		motes.amount = MOTES
@@ -278,6 +401,29 @@ func _add_motion() -> void:
 	petals.scale_amount_max = 2.0
 	petals.color_ramp = _fade(Color(0.96, 0.94, 0.98))
 	add_child(petals)
+	var flies := CPUParticles2D.new()
+	flies.name = "Fireflies"
+	flies.amount = FIREFLIES
+	flies.lifetime = 6.0
+	flies.preprocess = 6.0
+	flies.z_index = 2
+	flies.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	flies.emission_rect_extents = Vector2(half * 64.0, half * 32.0)
+	flies.position = Vector2(0.0, -14.0)
+	flies.direction = Vector2(0.0, -1.0)
+	flies.spread = 180.0
+	flies.gravity = Vector2.ZERO
+	flies.initial_velocity_min = 2.0
+	flies.initial_velocity_max = 7.0
+	flies.orbit_velocity_min = -0.02
+	flies.orbit_velocity_max = 0.02
+	flies.scale_amount_min = 1.0
+	flies.scale_amount_max = 1.6
+	flies.color_ramp = _fade(Color(0.95, 0.92, 0.55))
+	var add := CanvasItemMaterial.new()
+	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	flies.material = add
+	add_child(flies)
 
 
 ## Dresses `who` as one of DRESS's groups (look only: a material on the person's node).
@@ -647,7 +793,7 @@ static func textured_mesh(rects: Array[Rect2], h: float, base: Vector2, size: Ve
 
 ## The walls with the kit (round C): each piece's two seen faces show a panel picked by its hash (PANEL_WEIGHT), cut to the piece's
 ## length; its top one of the capstone diamonds, mapped by ground position within the piece. Faces lit from the upper left.
-static func kit_mesh(rects: Array[Rect2], h: float, base: Vector2, size: Vector2) -> ArrayMesh:
+static func kit_mesh(rects: Array[Rect2], h: float, base: Vector2, size: Vector2, walls := {}) -> ArrayMesh:
 	var up := Vector2(0.0, -h)
 	var verts := PackedVector2Array()
 	var cols := PackedColorArray()
@@ -666,17 +812,45 @@ static func kit_mesh(rects: Array[Rect2], h: float, base: Vector2, size: Vector2
 		var top := Vector2(float((hs / 3) % TOPS) * 64.0 + 32.0, KIT_TOP_Y)
 		var tuv := func(fx: float, fy: float) -> Vector2:
 			return (top + Vector2((fx - fy) * 32.0, (fx + fy) * 16.0)) / size
+		var shade_foot := SHADE_FACE.darkened(FACE_FOOT)
+		var shade_head := SHADE_FACE.lerp(MOON, 0.3)
+		var lit_foot := LIT_FACE.darkened(FACE_FOOT)
 		var faces := [
-			[[b, c, c + up, b + up], [Vector2(eu[0], vb), Vector2(eu[1], vb), Vector2(eu[1], 0.0), Vector2(eu[0], 0.0)], SHADE_FACE],
-			[[d, c, c + up, d + up], [Vector2(su[0], vb), Vector2(su[1], vb), Vector2(su[1], 0.0), Vector2(su[0], 0.0)], LIT_FACE],
-			[[a + up, b + up, c + up, d + up], [tuv.call(0.0, 0.0), tuv.call(r.size.x, 0.0), tuv.call(r.size.x, r.size.y), tuv.call(0.0, r.size.y)], WALL_TOP]]
+			[[b, c, c + up, b + up], [Vector2(eu[0], vb), Vector2(eu[1], vb), Vector2(eu[1], 0.0), Vector2(eu[0], 0.0)],
+				[shade_foot, shade_foot, shade_head, shade_head]],
+			[[d, c, c + up, d + up], [Vector2(su[0], vb), Vector2(su[1], vb), Vector2(su[1], 0.0), Vector2(su[0], 0.0)],
+				[lit_foot, lit_foot, LIT_FACE, LIT_FACE]],
+			[[a + up, b + up, c + up, d + up], [tuv.call(0.0, 0.0), tuv.call(r.size.x, 0.0), tuv.call(r.size.x, r.size.y), tuv.call(0.0, r.size.y)],
+				[WALL_TOP, WALL_TOP, WALL_TOP, WALL_TOP]]]
+		if not walls.is_empty():
+			# The rims and trims: thin quads [from, to, thickness (screen), colour] on the plain texel.
+			var south := not _near(walls, r.position, Vector2(0.0, 1.0))
+			var east := not _near(walls, r.position, Vector2(1.0, 0.0))
+			var strips: Array = []
+			if not _near(walls, r.position, Vector2(-1.0, 0.0)):
+				strips.append([a + up, d + up, Vector2(0.0, -1.0), RIM_DARK])
+			if not _near(walls, r.position, Vector2(0.0, -1.0)):
+				strips.append([a + up, b + up, Vector2(0.0, -1.0), RIM_DARK])
+			if south:
+				strips.append([d + up, c + up, Vector2(0.0, 1.0), RIM_LIT])
+				strips.append([d + Vector2(0.0, -TRIM_UP), c + Vector2(0.0, -TRIM_UP), Vector2(0.0, 1.0), TRIM])
+			if east:
+				strips.append([b + up, c + up, Vector2(0.0, 1.0), RIM_MID])
+				strips.append([b + Vector2(0.0, -TRIM_UP), c + Vector2(0.0, -TRIM_UP), Vector2(0.0, 1.0), TRIM.darkened(0.3)])
+			var wuv := KIT_WHITE / size
+			for st: Array in strips:
+				var p0: Vector2 = st[0]
+				var p1: Vector2 = st[1]
+				var dv: Vector2 = st[2]
+				faces.append([[p0, p1, p1 + dv, p0 + dv], [wuv, wuv, wuv, wuv], [st[3], st[3], st[3], st[3]]])
 		for f in faces:
 			var q: Array = f[0]
 			var uv: Array = f[1]
+			var fc: Array = f[2]
 			for i: int in [0, 1, 2, 0, 2, 3]:
 				verts.append(q[i])
 				uvs.append(uv[i])
-				cols.append(f[2])
+				cols.append(fc[i])
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
@@ -766,6 +940,16 @@ class Void extends Node2D:
 		mat.shader = sh
 		mat.set_shader_parameter("drift", DRIFT)
 		material = mat
+		var isl := Islands.new()
+		isl.name = "Islands"
+		isl.art = art
+		add_child(isl)
+
+	## Farther than the maze: it follows part of the camera's travel, so it slides slower than the floor.
+	func _process(_delta: float) -> void:
+		var cam := get_viewport().get_camera_2d()
+		if cam != null:
+			position = (cam.get_screen_center_position() * PARALLAX).round()
 
 	func _draw() -> void:
 		var clouds := CubeArt.texture("clouds")
@@ -778,6 +962,23 @@ class Void extends Node2D:
 			uvs.append(q / clouds.get_size())
 		var tint := Color(0.85, 0.85, 0.95)
 		draw_polygon(pts, PackedColorArray([tint, tint, tint, tint]), uvs, clouds)
+
+
+## The far floating islands over the cloud sea (a child of the Void: its parallax, not its drifting UVs).
+class Islands extends Node2D:
+	var art: CubeArt
+
+	func _draw() -> void:
+		var half := art.maze_half()
+		for e: Array in ISLANDS:
+			var t := CubeArt.texture(e[0])
+			if t == null:
+				continue
+			var at := Iso.ground_to_screen((e[1] as Vector2) * half) + Vector2(0.0, e[2])
+			var sc: float = e[3]
+			draw_set_transform(at, 0.0, Vector2(sc, sc))
+			draw_texture(t, -CubeArt.anchor(e[0]), ISLAND_TINT)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 ## The floor, the clearing's inlay and the cloud void with its stars.
@@ -812,6 +1013,8 @@ class Floor extends Node2D:
 		if arcade != null:
 			for r in lanes:
 				_arcade(r.grow(0.5), arcade)
+			for r in lanes:
+				_mist(r.grow(0.5), arcade.get_height())
 		for r in lanes:
 			if tiles != null:
 				_textured(CubeArt._poly(r), tiles, CubeArt.FLOOR_SIZE, Color.WHITE)
@@ -864,6 +1067,22 @@ class Floor extends Node2D:
 			draw_polygon(PackedVector2Array([p0, p1, p1 + down, p0 + down]), PackedColorArray([col, col, col, col]),
 				PackedVector2Array([Vector2(u[0], 0.0), Vector2(u[1], 0.0), Vector2(u[1], 1.0), Vector2(u[0], 1.0)]), tex)
 
+	## A band of mist where the arcade's piers sink into the clouds, under `r`'s south and east edges.
+	func _mist(r: Rect2, deep: float) -> void:
+		var d := Iso.ground_to_screen(Vector2(r.position.x, r.end.y))
+		var c := Iso.ground_to_screen(r.end)
+		var b := Iso.ground_to_screen(Vector2(r.end.x, r.position.y))
+		var clear := Color(CubeArt.MIST, 0.0)
+		var thick := Color(CubeArt.MIST, 0.5)
+		for e: Array in [[d, c], [c, b]]:
+			var p0: Vector2 = e[0]
+			var p1: Vector2 = e[1]
+			var top := Vector2(0.0, deep * 0.35)
+			var mid := Vector2(0.0, deep * 0.75)
+			var low := Vector2(0.0, deep * 1.15)
+			draw_polygon(PackedVector2Array([p0 + top, p1 + top, p1 + mid, p0 + mid]), PackedColorArray([clear, clear, thick, thick]))
+			draw_polygon(PackedVector2Array([p0 + mid, p1 + mid, p1 + low, p0 + low]), PackedColorArray([thick, thick, clear, clear]))
+
 	## The stars over the void (round A's alone, over the clouds in round B).
 	func _stars(m: Rect2, half: float) -> void:
 		var spread := m.grow(40.0)
@@ -887,7 +1106,19 @@ func _draw_part(p: Part) -> void:
 		&"stone": _draw_stone(p)
 		&"statue": _sprite(p, "statue", p.at)
 		&"brazier": _sprite(p, "brazier", p.at)
-		&"feature": _sprite(p, "feature_wall", p.at)
+		&"feature": _draw_feature(p)
+
+
+func _draw_feature(p: Part) -> void:
+	if not _sprite(p, "feature_wall", p.at):
+		return
+	var t := Time.get_ticks_msec() * 0.001
+	var origin := _local(p, p.at) - anchor("feature_wall")
+	for k in FEATURE_CANDLES.size():
+		var at: Vector2 = origin + FEATURE_CANDLES[k]
+		var f := 0.75 + 0.25 * sin(t * 6.3 + float(k) * 2.1) * sin(t * 2.9 + float(k))
+		for j in 3:
+			p.draw_circle(at, (16.0 - 5.0 * float(j)) * f, Color(FLAME, 0.05 + 0.04 * float(j)))
 
 
 func _local(p: Part, g: Vector2) -> Vector2:
@@ -960,6 +1191,14 @@ func _draw_gate(p: Part) -> void:
 	var rect: Rect2 = maze.slots()[p.index].rect
 	# Raised: the carved slab painted along the corridor's cut (its lowest corner on the rect's far corner).
 	if p.on and _sprite(p, "gate_up_x" if rect.size.x >= rect.size.y else "gate_up_y", rect.end):
+		# A rune breathing on the raised stone: a cold star and its glow.
+		var t := Time.get_ticks_msec() * 0.001 + float(p.index) * 1.3
+		var c := _local(p, rect.get_center()) + Vector2(0.0, -WALL_H * 0.5)
+		var a := 0.55 + 0.3 * sin(t * 2.2)
+		for j in 3:
+			p.draw_circle(c, 13.0 - 4.0 * float(j), Color(RUNE, (0.05 + 0.04 * float(j)) * a))
+		for d: Vector2 in [Vector2(0, -4), Vector2(0, 4), Vector2(-3, 0), Vector2(3, 0)]:
+			p.draw_line(c, c + d, Color(RUNE, a), 1.0)
 		return
 	if not p.on and texture("floor") != null:
 		# Lowered: a lighter marble plate with a gold edge and a gold star, flush with the floor.
@@ -1006,8 +1245,23 @@ func _draw_believer(p: Part) -> void:
 func _draw_seats(p: Part) -> void:
 	if texture("seat_ring") != null:
 		# The believers kneel on gold-ringed inlays (the concept's court), flush with the floor.
-		for s: Vector2 in maze.seats():
+		# Grouped by kind (the rings, then the untextured halos and candles), so the seats stay a few draw calls.
+		var t := Time.get_ticks_msec() * 0.001
+		var seats := maze.seats()
+		for s: Vector2 in seats:
 			_sprite(p, "seat_ring", s + Vector2(0.15, 0.15))
+		# A warm halo where the believer kneels, and two candles at the ring's back, breathing.
+		for s: Vector2 in seats:
+			p.draw_set_transform(_local(p, s + Vector2(0.15, 0.15)), 0.0, Vector2(1.0, 0.5))
+			p.draw_circle(Vector2.ZERO, 20.0, Color(RAY_GOLD, 0.05))
+		p.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		for i in seats.size():
+			for k in 2:
+				var at := _local(p, seats[i] + (Vector2(-0.5, 0.05) if k == 0 else Vector2(0.05, -0.5))).round()
+				var f := 0.5 + 0.5 * sin(t * 7.0 + float(i * 2 + k) * 1.9)
+				p.draw_rect(Rect2(at + Vector2(-1.0, -4.0), Vector2(2.0, 4.0)), SEAT_CANDLE)
+				p.draw_rect(Rect2(at + Vector2(-1.0, -6.0 - roundf(f)), Vector2(2.0, 2.0)), FLAME)
+				p.draw_circle(at + Vector2(0.0, -6.0), 3.0 + f, Color(FLAME, 0.22))
 		return
 	for s: Vector2 in maze.seats():
 		var ring := PackedVector2Array()

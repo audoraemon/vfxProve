@@ -1,9 +1,11 @@
 {
- "hash": "a8a266e675009eea",
- "updated": "2026-12-12T21:50:43+07:00",
+ "hash": "e8cf9c994106ea64",
+ "updated": "2026-12-12T22:10:09+07:00",
  "changes": {
-  "date": "<t:1797087043:f>",
-  "items": []
+  "date": "<t:1797088209:f>",
+  "items": [
+   "Started: The Cube: Starlit Cloister art round (Codex)"
+  ]
  },
  "snapshot": {
   "project": {
@@ -140,9 +142,10 @@
    },
    "cube-art": {
     "title": "The Cube: Starlit Cloister art round (Codex)",
-    "status": "todo",
+    "status": "doing",
     "area": "Town",
     "needs_you": false,
+    "branch": "feat/cube-art",
     "updated": "2026-12-12",
     "order": 943
    },
@@ -2435,6 +2438,14 @@
     "date": "2026-12-12",
     "subject": "perf: the Cube benched against The Warning",
     "pushed": true
+   },
+   {
+    "name": "feat/cube-art",
+    "ahead": 0,
+    "behind": 0,
+    "date": "2026-12-12",
+    "subject": "perf: the Cube benched against The Warning",
+    "pushed": false
    },
    {
     "name": "feat/tier2-review",

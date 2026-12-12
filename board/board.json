@@ -1,18 +1,16 @@
 {
- "hash": "1871dc3ce35e593c",
- "updated": "2026-12-12T09:12:41+07:00",
+ "hash": "bba0a61d5b28a51d",
+ "updated": "2026-12-12T09:43:34+07:00",
  "changes": {
-  "date": "<t:1797041561:f>",
-  "items": [
-   "Done: Play test the Mission Info Panel"
-  ]
+  "date": "<t:1797043414:f>",
+  "items": []
  },
  "snapshot": {
   "project": {
    "version": "v0.12",
    "tag": "kak-sight-calm",
    "tests": 26424,
-   "updated": "2026-12-11"
+   "updated": "2026-12-12"
   },
   "tasks": {
    "ability-icons-pixellab": {
@@ -2416,7 +2414,7 @@
    {
     "name": "feat/tier2-review",
     "ahead": 40,
-    "behind": 100,
+    "behind": 101,
     "date": "2026-12-12",
     "subject": "fix: the Mask -- one compulsion never leads both Eyes out (t2review compelled Eyes, V4.14)",
     "pushed": false
@@ -2424,31 +2422,23 @@
    {
     "name": "feat/cube-awaken",
     "ahead": 22,
-    "behind": 0,
+    "behind": 1,
     "date": "2026-12-12",
     "subject": "feat: DEV and --play into the Cube; Cube photographs",
     "pushed": false
    },
    {
     "name": "feat/staging",
-    "ahead": 1,
+    "ahead": 0,
     "behind": 0,
     "date": "2026-12-12",
     "subject": "gate: hunt_gate.sh judges no pooled-median band for the Hunts (the user, 2026-12-12: \"Drop it for Hunts\")",
     "pushed": true
    },
    {
-    "name": "fix/hunt-median-band",
-    "ahead": 1,
-    "behind": 0,
-    "date": "2026-12-12",
-    "subject": "gate: hunt_gate.sh judges no pooled-median band for the Hunts (the user, 2026-12-12: \"Drop it for Hunts\")",
-    "pushed": false
-   },
-   {
     "name": "spike/cube-maze",
     "ahead": 1,
-    "behind": 1,
+    "behind": 2,
     "date": "2026-12-11",
     "subject": "spike: the Cube maze tower-defence (CubeCity, CubeSpikeDirector, cube_spike mission)",
     "pushed": false
@@ -2456,7 +2446,7 @@
    {
     "name": "feat/descend-transition",
     "ahead": 0,
-    "behind": 203,
+    "behind": 204,
     "date": "2026-12-06",
     "subject": "fix: descend transition r23 review: procedural sound provenance checks the script writes and seeds its own cue; wind + whoosh lowered so their mix sits 3.5 dB under the battle music (gate tools/dev/descend_sound_check.py also rebuilds the WAVs byte for byte); dead rotation and shader axis paths dropped, split names renamed, constant layer orders, trails on the front layer's drawn edge",
     "pushed": false
@@ -2464,7 +2454,7 @@
    {
     "name": "feat/wish-clarity",
     "ahead": 3,
-    "behind": 610,
+    "behind": 611,
     "date": "2026-11-27",
     "subject": "test: re-record the 70 references the fair-life merge moves on the Veil landing",
     "pushed": false
@@ -2472,7 +2462,7 @@
    {
     "name": "feat/god-progression",
     "ahead": 0,
-    "behind": 982,
+    "behind": 983,
     "date": "2026-11-17",
     "subject": "test: the walker also credits Borrowed Life's kills",
     "pushed": true
@@ -2480,7 +2470,7 @@
    {
     "name": "fix/evac-recalm",
     "ahead": 1,
-    "behind": 1855,
+    "behind": 1856,
     "date": "2026-10-09",
     "subject": "fix: citizens who drop back to calm during an evacuation flee again",
     "pushed": false
@@ -2488,7 +2478,7 @@
    {
     "name": "feat/capital-city",
     "ahead": 0,
-    "behind": 1813,
+    "behind": 1814,
     "date": "2026-10-09",
     "subject": "docs: capital summary after polish 3",
     "pushed": true
@@ -2496,8 +2486,8 @@
   ],
   "main": {
    "name": "feat/Develop-Main",
-   "date": "2026-12-11",
-   "subject": "feat: Endless Night hides Tier 3-5 missions and Hunts"
+   "date": "2026-12-12",
+   "subject": "gate: hunt_gate.sh judges no pooled-median band for the Hunts (the user, 2026-12-12: \"Drop it for Hunts\")"
   }
  }
 }

@@ -317,7 +317,8 @@ every Dominion run's idle is now within 45 s, worst 37; no loss is "oren" since 
   after the final Dominion bot round.
 - V7.37 (exception): Dominion, layout 1, seed 1 -- "council" at the vote (night 240): Oren held at the door by ENTHRALL with four
   supporters, but only two within COUNCIL_NEAR of him (the others on the light's outer rings or running from the madmen) -- accepted by the
-  user 2026-12-11 after the final Dominion bot round.
+  user 2026-12-11 after the final Dominion bot round. STRUCK 2026-12-13 (91a2ad88): with the second light kept for the vote's last 24 s
+  (V7.41) this seed wins; layout 1 stays 4/6 on V7.38.
 - V7.38 (exception): Dominion, layout 1, seed 3 -- "council" at the vote (night 240): four of five supporters within COUNCIL_NEAR of Oren,
   but the ENTHRALL that held them round him had set him on its ring past COUNCIL_R of the door -- accepted by the user 2026-12-11 after the
   final Dominion bot round.
@@ -325,6 +326,12 @@ every Dominion run's idle is now within 45 s, worst 37; no loss is "oren" since 
   ENTHRALL had set him on its ring past COUNCIL_R of the door -- accepted by the user 2026-12-11 after the final Dominion bot round.
 - V7.40 (exception): Dominion, layout 3, seed 1 -- "council" at the vote (night 240): Oren at the door, but none of his four supporters
   within COUNCIL_NEAR of him (two fleeing the madmen) -- accepted by the user 2026-12-11 after the final Dominion bot round.
+- V7.41 (controller, after landing): staging's merge (tier scaling, fire and fight fixes, 3087171b) made Dominion night seed 1 lose
+  "council" at 234.7 s -- the bot's second ENTHRALL, lit 75 s after the first, burned out before the vote. Ruling: fix the bot, not
+  accept an exception (exceptions are the user's alone). The bot lights a second gathering light only in the final 24 s before VOTE_AT
+  (FINAL_LIGHT, tools/dev/routes/god_t2/usurper.gd, 91a2ad88). Night 5/6 again (V7.35 only); default 6/6, layouts 0-3 3/4/4/4 on the
+  same seeds except V7.37 now won; one-power 24/24; refs usurper 21/0. Cost if wrong: a bot that times its light by the vote's clock,
+  which the player sees as a countdown tag.
 
 ## V8 -- the Trial's painted platform and the Magistrate on the deck (Task D, R-T2, R-T3, R-T6)
 - V8.1: the platform stays a MARKET_STALL of role `platform` (health 25, PLATFORM_H 10, 1.0 x 0.7) and draws the painted set `gpt_trial_platform`

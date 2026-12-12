@@ -210,20 +210,38 @@ static func _steps(t) -> void:
 	t.check(dq.hint_phases().has("plan") and dq.hint_phases().has("stop"), "both phases are declared")
 
 
-## Task 11 fix I2: --play=cube_t1 through Game's own entry, _play_begin -> _play_start -> go_to(MISSION) -> _build_mission, on the play files:
-## the resets, the test save (the player's kak_save.cfg bytes are what they were), then a CubeDirector in its Plan at the chamber's 360 s;
-## and with no --god the god select opens (no night yet).
-static func _play_night(t) -> void:
-	City.use(&"aldermere")
-	var real := FileAccess.get_file_as_bytes(SaveFile.PATH)
-	var args := PackedStringArray(["--play=cube_t1", "--god=ruin"])
+## A Game node on the play files, with everything _ready()'s play branch sets (game.gd): save_path, settings_path = PLAY_SETTINGS (a copy of the
+## settings seeded there), god_base, no god files. All of it is set before add_child(), so _ready() itself never reads a player file into a path
+## it later writes; the test process has no --play argument, so the branch cannot set them.
+static func _play_game(t, args: PackedStringArray) -> Game:
 	var files := Game.play_files(args)
-	t.check(Game.file_branch(args) == "play" and String(files.save).begins_with("user://test_") and String(files.god).begins_with("user://test_"),
-		"the play run is on test files")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(String(files.save)))  # test_play.cfg fresh
 	var g := Game.new()
+	g.save_path = String(files.save)
+	g.god_base = String(files.god)
+	Game.seed_play_settings()
+	g.settings_path = String(files.settings)
+	g._remove_gods()
 	t.root.add_child(g)
 	await t.process_frame  # its _ready() (the title) runs once the tree is live
-	g.save_path = String(files.save)  # what _ready() sets for a --play run (the test process has no such argument)
+	return g
+
+
+## Task 11 fix I2: --play=cube_t1 through Game's own entry, _play_begin -> _play_start -> go_to(MISSION) -> _build_mission, on the play files:
+## the resets, the test save, then a CubeDirector in its Plan at the chamber's 360 s; and with no --god the god select opens (no night yet).
+## The player's kak_save.cfg and kak_settings.cfg (bytes and modified times) are what they were once both Games are freed.
+static func _play_night(t) -> void:
+	City.use(&"aldermere")
+	var real := {}
+	for path: String in [SaveFile.PATH, Settings.PATH]:
+		real[path] = [FileAccess.get_file_as_bytes(path), FileAccess.get_modified_time(path)]
+	var args := PackedStringArray(["--play=cube_t1", "--god=ruin"])
+	var files := Game.play_files(args)
+	t.check(Game.file_branch(args) == "play" and String(files.save).begins_with("user://test_") and String(files.god).begins_with("user://test_")
+		and String(files.settings).begins_with("user://test_"), "the play run is on test files")
+	var g: Game = await _play_game(t, args)
+	t.check(g.save_path.begins_with("user://test_") and g.settings_path.begins_with("user://test_") and g.god_base.begins_with("user://test_"),
+		"the Game's save, settings and god files are test files (%s, %s, %s)" % [g.save_path, g.settings_path, g.god_base])
 	g._in_campaign = true  # a stale state the start must clear
 	g._in_endless = true
 	g.levels = {"x": 1}
@@ -242,14 +260,14 @@ static func _play_night(t) -> void:
 		var r: Rules = m._rules
 		t.check(r != null and r.director is CubeDirector and (r.director as CubeDirector).phase == CubeDirector.Phase.PLAN and is_equal_approx(r.time_left, 360.0),
 			"--play=cube_t1: a CubeDirector in its Plan at 360 s (%s)" % [str(r.director) if r != null else "no rules"])
-	t.check(FileAccess.get_file_as_bytes(SaveFile.PATH) == real, "kak_save.cfg is untouched")
 	g.queue_free()
 	await t.process_frame
-	var h := Game.new()
-	t.root.add_child(h)
-	await t.process_frame
+	var h: Game = await _play_game(t, PackedStringArray(["--play=cube_t1"]))
 	h._play_begin(PackedStringArray(["--play=cube_t1"]))
 	t.check(h._play_id == "cube_t1" and h.screen == Game.Screen.GOD_SELECT and h._mission == null, "without --god the god select opens first (screen %d)" % h.screen)
 	h.queue_free()
 	await t.process_frame
+	for path: String in real:
+		t.check(FileAccess.get_file_as_bytes(path) == real[path][0] and FileAccess.get_modified_time(path) == real[path][1],
+			"%s is untouched (bytes and modified time)" % path)
 	City.use(&"aldermere")

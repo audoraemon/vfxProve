@@ -4,8 +4,7 @@ extends FxTimeline
 ## the cast, and for HOLD_TIME, nobody and nothing within RADIUS of the click can leave it -- any role, hounds and other
 ## visitors too. Walking in is free, and whoever walks in afterwards is held as well. They are not held still and their
 ## minds are their own: they walk, flee, fight as they would, and at the edge they simply cannot go on (set back onto
-## it; they hesitate and turn). One inside a building is left alone until it comes out; a rite's chained captive walks
-## out (the chain is stronger than the law). One carried more than CARRIED beyond the edge by something greater (a
+## it; they hesitate and turn). One inside a building is left alone until it comes out. One carried more than CARRIED beyond the edge by something greater (a
 ## Mirrorfold, a blast) is free of it. The law itself is a LawZone (NO LEAVING) laid on the crowd, which holds them and
 ## answers the town's choices (Crowd.in_law()); this effect steps it on its own clock and keeps the books the missions
 ## read: `bound` (the people held, who wear the bars), `sealed` and `turned_back`. At the end the amber cracks and

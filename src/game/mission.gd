@@ -82,7 +82,7 @@ const ASCEND_SECONDS := 2.0
 const ENDING_MAX_STEP := 1.0 / 20.0
 const ENDING_EPSILON := 0.0001
 const ASCEND_BANNER := "YOU ASCEND"
-## A won rite's ending (god P3, MS §5, plan P3-18): the shard's light rises from the shrine twice as wide as the ascent's, and the win plate
+## A won rite's ending (god P3, MS §5, plan P3-18): the rite's light rises twice as wide as the ascent's, and the win plate
 ## shows for RITE_SECONDS real seconds in slow motion before the results (the bank happened at the decision: P2's review M1).
 const RITE_RISE := 2.0
 const RITE_SECONDS := 4.0
@@ -1289,8 +1289,8 @@ func _on_over(won: bool, reason: String) -> void:
 	_play_ending()
 
 
-## A won rite (god P3, MS §5, plan P3-18): the shard's light rises from the shrine twice as wide as the ascent's and the win plate replaces the
-## stack, the strip and the slots; no banner (ResultsScreen.title_for() has no title for the shards). The bank happened at the decision.
+## A won rite (god P3, MS §5, plan P3-18): the rite's light rises twice as wide as the ascent's and the win plate replaces the
+## stack, the strip and the slots; no banner (ResultsScreen.title_for() has no title for a rite). The bank happened at the decision.
 func _show_rite_win() -> void:
 	var rite := _rules.director if started() else null
 	if rite != null and rite.rite_id() != "" and is_instance_valid(_hud):
@@ -1843,7 +1843,7 @@ func _mission_test() -> void:
 			print("banner ", banners_taken, ": ", banner_shots[banners_taken - 1])
 	print("MISSION test buildings=%d citizens=%d escaped=%d alarm=%d stability=%d%% citadel=%d%%" % [
 		_rules.buildings_down, _crowd.alive_citizens(), _crowd.escaped_count, roundi(_crowd.alarm),
-		roundi(_rules.stability.total() * 100.0), roundi(_town.citadel.fraction() * 100.0)])
+		roundi(_rules.stability.total() * 100.0), roundi((_town.citadel.fraction() if is_instance_valid(_town.citadel) else 0.0) * 100.0)])
 	await _quit()
 
 
@@ -1856,6 +1856,19 @@ func world_xf() -> Transform2D:
 ## no town, rules or aim yet, and nothing in the mission may touch them.
 func started() -> bool:
 	return is_instance_valid(_rules)
+
+
+## Whether a power is focused (the aim holds a slot): the next world click is its cast, never a layer's own (the Cube's Believer Gate).
+func aim_focused() -> bool:
+	return is_instance_valid(_aim) and _aim.slot >= 0
+
+
+## Whether the drawn HUD owns the screen point `p`: a power slot, the open bar, a wish tag, the slot row's strip or the Info button. The HUD
+## is mouse-transparent, so the viewport's hovered control never sees these; a world layer asks here before it takes a click.
+func hud_owns(p: Vector2) -> bool:
+	if not is_instance_valid(_hud):
+		return false
+	return _hud.slot_at(p) >= 0 or _hud.bar_hit(p) != "" or _hud.wish_at(p) >= 0 or _hud.slots_rect().has_point(p) or _hud.info_button_rect().has_point(p)
 
 
 ## Battlefield.quit() stops its own Sfx pool and waits out the audio thread before it exits; the crowd's panic

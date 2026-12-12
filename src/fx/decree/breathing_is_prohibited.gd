@@ -6,7 +6,7 @@ extends FxTimeline
 ## goes straight out). CHOKE seconds inside kills (damage kind choke, a quiet collapse); leaving saves him, and stepping
 ## back in starts the CHOKE seconds again. Any role chokes, soldiers and inquisitors too. One standing where nobody can
 ## leave (a NO LEAVING law: Leaving Is Prohibited's cell) has nowhere to run: he clutches his throat where he stands, so
-## the two together are a sure kill. One indoors, or a rite's chained captive, is left alone. Hounds and other Visitors
+## the two together are a sure kill. One indoors is left alone. Hounds and other Visitors
 ## flee it (Visitors asks the law) and never die of it. The law itself is a LawZone (NO BREATH) laid on the crowd, which
 ## the town's choices can ask (Crowd.in_law()); this effect steps it on its own clock and keeps its own books: `choking`,
 ## each one's seconds inside. Who dies follows how long each has stood inside, never a roll. Loud.

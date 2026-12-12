@@ -10,8 +10,7 @@ extends FxTimeline
 ## At COUNTDOWN the bell strikes once (q_sealed_hit), a great seal stamps down on the middle, and everyone inside at that
 ## moment dies in that one frame, where he stands, without a cry (kill kind verdict, a quiet death:
 ## DeathVoices.QUIET_KINDS):
-##   out of doors  every living person standing within RADIUS (soldiers, inquisitors and a rite's chained captive too:
-##                 a verdict outruns any chain);
+##   out of doors  every living person standing within RADIUS (soldiers and inquisitors too);
 ##   sheltering    everyone sheltering in a house whose place (its middle, where they stand) lies inside: a house inside
 ##                 the circle is inside. They are brought out at its door and die there, for the town to find;
 ##   at home       one kept indoors for the night (NightRules) whose place lies inside dies at home.

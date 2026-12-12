@@ -16,8 +16,8 @@ extends FxTimeline
 ##             pinned against them, and the town's crossings and queues keep them, as Eminent Domain keeps their ruins.
 ##   The end  at T_LAND + CLOSE_TIME everyone still inside END_R dies (kill kind crushed), and whatever still stands
 ##             there falls: only the centre point is left.
-## Indoors and a rite's chained captive are left to the law as it holds them (LawZone): the one sheltering dies with his
-## house; the chained one is not held, so the bars pass him by. Who dies follows distance and order only, never a roll.
+## Indoors is left to the law as it holds it (LawZone): the one sheltering dies with his
+## house. Who dies follows distance and order only, never a roll.
 ## Level 5 (Dragged Cage): once while it closes a click drags the whole cage toward it, up to DRAG_MAX over DRAG_TIME. The
 ## people and visitors it holds are carried with it (each still held inside the bars), the ring's reach sweeps the
 ## buildings on its way (cracked as it touches them, felled as it crosses their middles), and the law's centre moves with it.

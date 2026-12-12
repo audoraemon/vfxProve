@@ -160,3 +160,11 @@ Rulings:
   stone, so the stone never burns. Idle (the longest stretch between two acts, Plan's Begin counted) 8-22 s. The none runs lose 3/3 at dawn (growth stopped by the party). The numbers (party
   pace 1.1, parties 3/4/4/5, light_seconds 3, reserve 12, replace_gap 4, dawn 360) stand as the spec's first guesses.
 - References: `tools/dev/refs/cube_t1.tsv`, the 21 `cube_t1_*` rows (none seeds 1-3, play per type seeds 1-3), recorded here for the first time.
+
+## Final review fix wave
+- Ruling (M3, accepted): Plan freezes the Rules (clock, growth, Might, casts, replacements), not the world. A god's lingering powers (FX timelines, Visitors, fires) keep running while the player plans; Begin is one key, so waiting in Plan costs at most what the player chooses to wait.
+- Ruling (M1, parked): a temporary seal (Thornwall, `THORN_TIME` 25 s) across the party's last road longer than `stuck_seconds` (8 s) turns the file into RETREAT. No Tier 1 god can seal today. Fix before any chamber whose god can seal (count `dry` only when the goal is unreachable with every power structure ignored, and test a seal of `THORN_TIME`).
+- Ruling (I1): the layer takes a Believer Gate click only with no power focused (`Mission.aim_focused`), off the drawn HUD (`Mission.hud_owns`) and on the closed gate; anything else reaches the Mission. G is the Fight's switch with a power focused.
+- Ruling (M4): a save closed mid-`first_taste` reads as the Sapling's open night, so the forfeit and the +25% Notice apply.
+- Ruling (M6): the "Keep the believers chanting" step is dropped: Plan shows "Shape the maze", the Fight "Stop the inquisitor".
+- Ruling (M8): the Cube's believers carry a CitizenProfile with faith BELIEVER, so the believer view counts them.

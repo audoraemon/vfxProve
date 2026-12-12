@@ -245,6 +245,8 @@ static func read(file: String) -> GodSlot:
 	s.before_hunt = before if TierBook.known(before) else ""
 	s._read_bags(cfg)
 	var open := _string(cfg.get_value(SECTION, "in_night", ""))
+	if open == "first_taste":
+		open = RiteBook.SAPLING  # a game closed mid-First-Taste (the retired rite): the Sapling's lost rite, with its forfeit
 	s.in_night = open if TierBook.known(open) or RiteBook.has(open) or HuntBook.has(open) else ""  # god P3, pre-flight B1: a closed game mid-rite is a lost rite; god P5 (R4): and mid-Hunt a lost Hunt
 	s.in_night_tier = clampi(_int(cfg.get_value(SECTION, "in_night_tier", 0)), 0, TierBook.NAMES.size()) if s.in_night != "" else 0
 	s.gifts = _strings(cfg.get_value(SECTION, "gifts", PackedStringArray()))

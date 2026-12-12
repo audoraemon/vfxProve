@@ -7,7 +7,7 @@ extends RefCounted
 ##               the other side -- cannot walk out. At the edge he is set back onto it each frame, and hesitates and
 ##               turns (Person.hesitate(HESITATE)) at most every TURN_EVERY. Walking in is free, and whoever walks in is
 ##               held too. One carried more than CARRIED past the edge by something greater (a blast, a Mirrorfold) is
-##               let go. One indoors, or a rite's chained captive, is left alone (the chain is stronger than the law).
+##               let go. One indoors is left alone.
 ##   no_running  held by the zone itself too (step()): whoever stands inside out of doors is held to a walk
 ##               (Person.hold_pace() under the zone's own id, at Person.walk_share()), and let go when he walks out,
 ##               dies or goes indoors, or the law is lifted (`paced`).
@@ -232,7 +232,7 @@ func step(delta: float, people: Array, beasts: Array) -> void:
 
 ## NO RUNNING, one frame: whoever stands inside out of doors (from `people`) is held to a walk -- his hold set again only
 ## when the share changes (his mind changed) or something set his pace past a walk -- and whoever has walked out, died,
-## gone indoors or been chained is let go. By where each stands, no roll.
+## gone indoors is let go. By where each stands, no roll.
 func _pace(people: Array) -> void:
 	var id := get_instance_id()
 	for e in people:

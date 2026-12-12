@@ -298,6 +298,12 @@ static func _read_rite_in_night(t) -> void:
 	t.check(s.write(file) == OK, "the file writes")
 	var back := GodSlot.read(file)
 	t.check(back != null and back.in_night == "cube_t1", "a rite in the night reads back open (%s)" % [back.in_night if back != null else "null"])
+	s.in_night = "first_taste"
+	s.write(file)
+	back = GodSlot.read(file)
+	t.check(back != null and back.in_night == RiteBook.SAPLING, "M4: an old save closed mid-First-Taste reads as the Sapling's open night (%s)" % [back.in_night if back != null else "null"])
+	var old := GodNight.forfeit(back)
+	t.check(old.rite.id == RiteBook.SAPLING and not old.rite.won and back.notice == GodNight.NOTICE_LOST_RITE, "and its forfeit charges the lost rite's Notice")
 	s.in_night = "nosuch"
 	s.write(file)
 	back = GodSlot.read(file)

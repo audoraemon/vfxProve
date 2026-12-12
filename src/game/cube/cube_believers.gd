@@ -167,6 +167,8 @@ func _replace(seat: int) -> void:
 
 func _make(at: Vector2) -> Person:
 	var p := _d.crowd._add_person(false, at)
+	p.profile = CitizenProfile.new()
+	p.profile.faith = CitizenProfile.Faith.BELIEVER  # the believer view counts the god's own chanters (Targeting.believers_in)
 	_d.crowd.citizens.append(p)
 	return p
 

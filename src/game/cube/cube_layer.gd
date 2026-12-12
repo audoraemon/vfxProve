@@ -2,8 +2,8 @@ class_name CubeLayer
 extends Node2D
 ## The Cube's floor markings and its Plan input (Cube Awaken §5.1, §7.1): the two entrances' routes drawn on the floor with marching dots (the
 ## next party's brighter), the gate slots numbered while the player plans, and the keys and clicks of Plan -- 1..slots raise or lower a gate,
-## Enter or Space (or the Begin button) begins the Fight; G (or a click on a Believer Gate) opens the other Believer Gate, in Plan and in the
-## Fight (where it costs Might: the director's rule). A child of the Cube's art, in ground units, flat (z -7: over the floor and the flat
+## Enter or Space (or the Begin button) begins the Fight; G (or a click on the closed Believer Gate) opens the other Believer Gate, in Plan and in the
+## Fight (where it costs Might: the director's rule; with a power focused or the mouse over the HUD the click is not the layer's). A child of the Cube's art, in ground units, flat (z -7: over the floor and the flat
 ## parts, under every person). It never names Mission (which reaches it through MissionBook): the Mission above it is found by duck typing.
 
 const Z := -7
@@ -25,6 +25,9 @@ var mouse_ground := Callable()
 var blocked := Callable()
 ## func() -> bool: true while the mouse is over a HUD control (tests); unset: the viewport is asked.
 var over_hud := Callable()
+
+## func() -> bool: true while a power is focused (tests); unset: the Mission is asked.
+var focused := Callable()
 
 var _button: BeginButton
 var _time := 0.0
@@ -129,8 +132,8 @@ func handle(event: InputEvent) -> bool:
 			_begin_pressed()
 			return true
 	elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT and mouse_ground.is_valid():
-		if _over_hud():
-			return false  # the click is the HUD's (the Begin plate, a panel over the floor), not the world's
+		if _over_hud() or _hud_owns(event.position):
+			return false  # the click is the HUD's (the Begin plate, a panel, a drawn slot or bar), not the world's
 		var at: Vector2 = mouse_ground.call()
 		var slots := director.maze.slots()
 		if plan:
@@ -138,9 +141,13 @@ func handle(event: InputEvent) -> bool:
 				if (slots[i].rect as Rect2).grow(SLOT_PICK).has_point(at):
 					_toggle(i)
 					return true
+		if _aim_focused():
+			return false  # a focused power's click is its cast (a blocker stands by the gate); G switches the gate then
 		var believer := director.maze.believer_gates()
 		for k in believer.size():
 			if Rect2(believer[k] - Vector2.ONE * GATE_PICK, Vector2.ONE * GATE_PICK * 2.0).has_point(at):
+				if k == director.believers.open_gate:
+					return false  # already open: nothing to switch, so the click is the world's (a cast on the blocker)
 				_open_gate(k)
 				return true
 	return false
@@ -151,6 +158,20 @@ func _over_hud() -> bool:
 	if over_hud.is_valid():
 		return bool(over_hud.call())
 	return is_inside_tree() and get_viewport().gui_get_hovered_control() != null
+
+
+## Whether the Mission above has a power focused (tests: `focused`).
+func _aim_focused() -> bool:
+	if focused.is_valid():
+		return bool(focused.call())
+	var m := _mission()
+	return m != null and m.has_method(&"aim_focused") and bool(m.call(&"aim_focused"))
+
+
+## Whether the Mission's drawn HUD owns the screen point (the HUD is mouse-transparent, so the viewport cannot say).
+func _hud_owns(p: Vector2) -> bool:
+	var m := _mission()
+	return m != null and m.has_method(&"hud_owns") and bool(m.call(&"hud_owns", p))
 
 
 func _open_gate(k: int) -> void:

@@ -102,6 +102,7 @@ static func run(t) -> void:
 	_def(t, def)
 	_done(s)
 	_bench(t)
+	_gate_clicks(t)
 	_book(t)
 	City.use(&"aldermere")
 
@@ -200,6 +201,52 @@ static func _layer(t, s: Dictionary) -> void:
 	d.phase = CubeDirector.Phase.PLAN  # put the Plan back for the caller's Begin check
 	m._rules = null
 	m.free()
+
+
+## A Mission stand-in that answers what the layer asks of the real one: a focused power and the drawn HUD's points.
+class StubMission extends Mission:
+	var focus := false
+	var hud := false
+
+	func aim_focused() -> bool:
+		return focus
+
+	func hud_owns(_p: Vector2) -> bool:
+		return hud
+
+
+## Final review I1: in the Fight a click near a Believer Gate is the layer's only with no power focused, off the HUD, and on the closed gate.
+## Anything else reaches the Mission (a cast on the blocker, a slot pick) untaken.
+static func _gate_clicks(t) -> void:
+	var s := _world()
+	var d: CubeDirector = s.d
+	d.begin()
+	var layer := CubeLayer.new()
+	layer.director = d
+	var m := StubMission.new()
+	m._rules = s.rules
+	m.add_child(layer)
+	var gates := d.maze.believer_gates()
+	var at := [gates[0]]
+	layer.mouse_ground = func() -> Vector2: return at[0]
+	var click := InputEventMouseButton.new()
+	click.pressed = true
+	click.button_index = MOUSE_BUTTON_LEFT
+	t.check(d.phase == CubeDirector.Phase.FIGHT and layer.accepts_gate_input() and d.believers.open_gate == 0, "gate clicks: in the Fight, gate 0 open")
+	m.focus = true
+	at[0] = gates[1]
+	t.check(not layer.handle(click) and d.believers.open_gate == 0, "a focused power's click near the closed gate is not taken (it casts)")
+	m.focus = false
+	at[0] = gates[0]
+	t.check(not layer.handle(click) and d.believers.open_gate == 0, "a click on the gate that is already open is not taken")
+	at[0] = gates[1]
+	m.hud = true
+	t.check(not layer.handle(click) and d.believers.open_gate == 0, "a click on the HUD over a gate is not taken")
+	m.hud = false
+	t.check(layer.handle(click), "a bare click on the closed gate is still the layer's (it switches, or says why not)")
+	m._rules = null
+	m.free()
+	_done(s)
 
 
 ## `--bench`: Begin at once, a new party the moment one ends, the growth held at 0, so the night never ends.

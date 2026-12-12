@@ -1010,7 +1010,7 @@ func _lay_out_tags() -> Array:
 
 
 ## A tag's ring (god P3, MS §2, §3.4): a dark circle round the diamond and, over it, a red arc filling clockwise from the top as `t.ring` goes 0 to 1 --
-## a breaker's grip on a chained captive, the clergy's cleanse of the shrine. A tag with no ring (-1, the default) draws exactly as before.
+## a countdown's progress on a moving target. A tag with no ring (-1, the default) draws exactly as before.
 func _draw_ring(c: Vector2, t: MapTag) -> void:
 	var r := t.size + 3.0
 	_canvas.draw_arc(c, r, 0.0, TAU, 32, Color(0.0, 0.0, 0.0, 0.6), 3.0)

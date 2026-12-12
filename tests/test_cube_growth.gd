@@ -28,6 +28,9 @@ static func _growth(t) -> void:
 	d.quiet = true
 	t.check(d.hud_lines() == PackedStringArray(["DAWN 6:00", "SAPLING 0%", "GATE STONES 3/3", "BELIEVERS IN RESERVE 12"]), "HUD at the start: %s" % [d.hud_lines()])
 	t.check(d.believers.chanting() == 8 and d.believers.seated().all(func(p: Person) -> bool: return p.is_alive()), "the ring starts full (§6.1)")
+	var chanter: Person = d.believers.seated()[0]
+	t.check(chanter.profile != null and chanter.profile.faith == CitizenProfile.Faith.BELIEVER and d.busy(chanter), "M8: a believer wears the BELIEVER profile and the director keeps him busy (town jobs skip him)")
+	t.check((s.crowd as Crowd).citizens.has(chanter), "and he is in the crowd the believer view walks (Targeting.believers_in counts profile.faith)")
 	_run(s, 10.0)
 	t.check(d.growth.value == 0.0, "no growth in Plan")
 	t.check(d.begin(), "Begin")

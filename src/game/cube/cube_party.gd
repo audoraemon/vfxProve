@@ -356,9 +356,9 @@ func _inquisitor() -> void:
 			_inq_fled = door != Vector2.INF
 			_leave(p)
 		return
-	var out := d.nearest_entrance(p.ground_pos)
 	var frightened := p.mind == Person.Mind.PANIC or p.mind == Person.Mind.FLEE or (p.mind == Person.Mind.COMPELLED and p.is_running())
 	if frightened:
+		var out := d.nearest_entrance(p.ground_pos)  # two A* searches: only a frightened inquisitor needs them
 		if out == Vector2.INF or p.ground_pos.distance_to(out) <= LEAVE_REACH:
 			_inq_fled = true
 			_leave(p)

@@ -480,12 +480,9 @@ func refused_words(_slot: int, reason: String) -> String:
 	return PLAN_REFUSED if reason == "plan" and phase == Phase.PLAN else ""
 
 
-## "plan" while gates are shaped; "stop" in the Fight while the Lantern stone burns or a party has someone alive in the maze; "" (keep the
-## believers chanting) between parties.
+## "plan" while gates are shaped; "stop" in the Fight (a party ends straight into the next Plan, so the Fight always has the inquisitor to stop).
 func hint_phase() -> String:
-	if phase == Phase.PLAN:
-		return "plan"
-	return "stop" if lit() or (_party != null and not _party.ended()) else ""
+	return "plan" if phase == Phase.PLAN else "stop"
 
 
 func hint_phases() -> PackedStringArray:

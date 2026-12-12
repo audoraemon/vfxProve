@@ -53,7 +53,7 @@ district, parked Citadel, town soldiers and citizens as marchers, `cube_spike` m
 | Full growth with 8 chanters, no counter-ritual | 210 s (per chanter 100/(8x210) %/s) | §5.3 |
 | Parties (soldiers, entrance) | (3, W), (4, E), (4, W), (5, E), then repeat | §6.2 |
 | Party in at its entrance | all members within 3.0 s (gap 0.5 s) | §6.2 |
-| Believer Gate switch in Fight | 10 Might (free in Plan) | §6.4 |
+| Believer Gate switch in Fight | 3 Might (free in Plan; ruled in Task 12) | §6.4 |
 | Lighting the counter-ritual | 3.0 s beside the stone (my call) | §6.2 |
 | March pace | 0.62 for every marcher (my call; the spike drew 0.55-0.7) | §6.2 no luck |
 | Stuck marcher | no path to his goal for 8.0 s -> leaves (my call) | §6.3 |
@@ -130,7 +130,7 @@ Spec: §2 (stages), §4 (size, layout parts), §6.2 (schedule), §7.1 (slots, st
 - Produces: `class_name CubeChamber extends RefCounted` -- `const T1 := "cube_t1"`, `const STAGES := ["Sapling", "Young Tree",
   "Elder Tree", "Ancient Tree", "World Tree"]`, `static func for_id(id: String) -> CubeChamber` (null for unknown), fields `id, level (10),
   stage ("Sapling"), map (Rect2(-32,-32,64,64)), cells (12), pitch (4.5), wall (1.0), maze_seed, seats (8), reserve (12),
-  replace_gap (4.0), stones (3), dawn (360.0), full_seconds (210.0), switch_cost (10), light_seconds (3.0), spawn_gap (0.5), pace (0.62),
+  replace_gap (4.0), stones (3), dawn (360.0), full_seconds (210.0), switch_cost (3), light_seconds (3.0), spawn_gap (0.5), pace (0.62),
   stuck_seconds (8.0), parties: Array[Dictionary]` (`{"entrance": int, "soldiers": int}`), `func party_at(n: int) -> Dictionary`
   (`parties[n % size]`), `func per_chanter() -> float`.
 - Produces: `class_name CubeMaze extends RefCounted` -- `static func of(c: CubeChamber) -> CubeMaze` (built once per id, cached),
@@ -363,7 +363,7 @@ t.check(CubeGrowth.will_ripen(50.0, 1.0, 50.0) and not CubeGrowth.will_ripen(50.
 ```
   Believers: `_replacement` -- a seated believer killed in Fight: 4.0 s later one appears at the open Believer Gate, walks to that seat,
   kneels, reserve 11; two deaths at once give arrivals 4.0 s apart. `_held` -- a death in Plan spawns nobody until Begin, and walkers stand
-  still while in Plan. `_switch` -- in Plan `set_open_gate(1) == ""` costs nothing; in Fight it costs 10 Might; with 9 Might it returns
+  still while in Plan. `_switch` -- in Plan `set_open_gate(1) == ""` costs nothing; in Fight it costs 3 Might; with 2 Might it returns
   `NO_MIGHT` and nothing changes. `_fearless` -- a seated believer next to a cast's panic stays seated (a damage power still kills him).
   `_hopeless` (Review Focus 3) -- every believer dead and reserve 0: `not_growing() == "NO BELIEVER CHANTS"`, `will_ripen()` false, the
   rite is not over until `time_left` reaches 0, then lost with reason `dawn`.

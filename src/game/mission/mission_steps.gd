@@ -261,8 +261,7 @@ const STEPS := {
 	# The Cube's Tier 1 rite (Cube Awaken): the Plan, then the Fight (growth and the parties' steps come with their tasks).
 	"cube_t1": [
 		{"t": "Shape the maze", "ph": ["plan"]},
-		{"t": "Stop the inquisitor", "ph": ["stop"]},
-		{"t": "Keep the believers chanting"},
+		{"t": "Stop the inquisitor"},
 	],
 
 	# --- the rest (free play, the Lantern campaign) ---

@@ -66,7 +66,7 @@ static func _retired(t) -> void:
 	var steps := PackedStringArray()
 	for st: Dictionary in MissionSteps.STEPS["cube_t1"]:
 		steps.append(String(st.t))
-	t.check(steps == PackedStringArray(["Shape the maze", "Stop the inquisitor", "Keep the believers chanting"]), "the Cube's steps are verbs (%s)" % [steps])
+	t.check(steps == PackedStringArray(["Shape the maze", "Stop the inquisitor"]), "the Cube's steps are verbs (%s)" % [steps])
 
 
 static func _prepare(t) -> void:
@@ -183,12 +183,10 @@ static func _play(t) -> void:
 	t.check(Game.CUBE_SHOWS == ["cube-plan", "cube-fight"], "the two photographs")
 
 
-## Task 11 fix I1: the HUD's task line follows the night: Plan shapes the maze, a party in the maze or a lit stone says stop the inquisitor, and
-## between parties the believers chant. Real directors (CD._world), the phase MissionSteps reads.
+## Task 11 fix I1: the HUD's task line follows the night: Plan shapes the maze and the Fight says stop the inquisitor. Real directors (CD._world), the phase MissionSteps reads.
 static func _steps(t) -> void:
 	var list := MissionSteps.steps("cube_t1")
-	t.check(list.size() == 3 and MissionSteps.index_for(list, "plan") == 0 and MissionSteps.index_for(list, "stop") == 1
-		and MissionSteps.index_for(list, "") == 2, "the three steps sit on plan, stop and the default")
+	t.check(list.size() == 2 and MissionSteps.index_for(list, "plan") == 0 and MissionSteps.index_for(list, "stop") == 1, "the two steps: plan, and the default (the Fight) for stop")
 	var s := CD._world()
 	var d: CubeDirector = s.d
 	var rules: Rules = s.rules
@@ -202,10 +200,8 @@ static func _steps(t) -> void:
 	var dq: CubeDirector = q.d
 	dq.quiet = true
 	dq.begin()
-	t.check(dq.party() == null and dq.hint_phase() == "" and MissionSteps.line(q.rules) == "Keep the believers chanting",
-		"between parties: Keep the believers chanting (%s)" % MissionSteps.line(q.rules))
-	dq._force_lit(true)
-	t.check(MissionSteps.line(q.rules) == "Stop the inquisitor", "a lit stone alone: Stop the inquisitor")
+	t.check(dq.party() == null and dq.hint_phase() == "stop" and MissionSteps.line(q.rules) == "Stop the inquisitor",
+		"the Fight with no party in it still shows Stop the inquisitor (%s)" % MissionSteps.line(q.rules))
 	CD._done(q)
 	t.check(dq.hint_phases().has("plan") and dq.hint_phases().has("stop"), "both phases are declared")
 

@@ -2236,6 +2236,21 @@ func _stage_cube(show: String) -> void:
 					break
 		return
 	d.begin()
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--cube-end="):
+			# Dev only (art round F): the rite's end, ripe (`won`) or unripe at dawn (`lost`), a moment after it comes.
+			await _pass(3.0)
+			# The art's end only (the rite goes on), so the photograph is not covered by the results.
+			if arg.ends_with("won"):
+				d.grow(85.0)
+			d._art.set_end(arg.ends_with("won"))
+			_cube_look()
+			var hold := 1.2
+			for h in OS.get_cmdline_user_args():
+				if h.begins_with("--cube-hold="):
+					hold = float(h.trim_prefix("--cube-hold="))
+			await _pass(hold)
+			return
 	if OS.get_cmdline_user_args().has("--cube-early"):
 		# Dev only (art round E): a few seconds into the Fight, the believers chanting and the tree growing, the stone still cold.
 		await _pass(6.0)
@@ -2254,7 +2269,11 @@ func _stage_cube(show: String) -> void:
 			break
 		await get_tree().process_frame
 	_cube_look()
-	await _pass(1.0)
+	var hold := 1.0
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--cube-hold="):
+			hold = float(arg.trim_prefix("--cube-hold="))  # dev only: a longer look for a clip
+	await _pass(hold)
 
 
 ## The Cube art round's look photographs (dev only): --dev-zoom=Z and --cube-look=x,y (a ground point) frame any part of the chamber.

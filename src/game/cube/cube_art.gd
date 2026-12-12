@@ -122,6 +122,20 @@ void fragment() {
 	COLOR = vec4(tint, clamp(dens * strength * mix(1.0, rim, edge) * open, 0.0, 1.0));
 }
 """
+## Round F. The counter-rite: while the Lantern stone burns a cold red creeps from it to the tree over BLIGHT_TIME seconds, the tree's
+## light and the court dim (BLIGHT_DIM) and a choking ring closes on the tree. The tree's growth shows smoothly (its drawn percent eases
+## toward the real one at SHOWN_RATE a second; a new painting fades in over FORM_TIME). The end: dawn with the tree ripe raises a pillar
+## of light, warms the sky and clears the fog over END_TIME; dawn with it unripe withers the tree grey and thickens the fog. The party
+## carries torches (a warm pool under each and a flame).
+const BLIGHT_TIME := 1.6
+const BLIGHT := Color(0.86, 0.16, 0.22)
+const BLIGHT_DIM := 0.7
+const SHOWN_RATE := 12.0
+const FORM_TIME := 0.9
+const END_TIME := 2.5
+const DAWN_SKY := Color(1.32, 1.08, 1.0)
+const WITHER := Color(0.55, 0.53, 0.6)
+const TORCH := Color(1.0, 0.62, 0.28)
 const MIST_LOW := 0.62
 const MIST_HIGH := 0.40
 const GATE_SHAKE := 1.0
@@ -200,6 +214,17 @@ var _chanters: PackedVector2Array = PackedVector2Array()
 var _growing := false
 ## One-shot bursts by name (CubeArt.burst()).
 var _bursts := {}
+## Round F: the counter-rite's reach (0 to 1), the tree's drawn percent, the painting it fades from and how far (0 to 1), the end
+## (0 none, 1 dawn ripe, -1 dawn unripe) and its start (ms), the party's torches (ground points).
+var _blight := 0.0
+var _shown := 0.0
+var _form_from := ""
+var _form_t := 1.0
+var _form_now := ""
+var _end := 0
+var _end_ms := 0
+var _torches := PackedVector2Array()
+var _last_ms := 0
 
 
 ## One piece that changes or sorts on its own: a gate, a Believer Gate, the tree, the stone, an arch or the seats.
@@ -247,6 +272,14 @@ class Fog extends Node2D:
 		mat.set_shader_parameter("clear_r", art.maze.court().size.x * 32.0)
 		material = mat
 
+	## The end moves the fog: dawn clears it, the withering thickens it.
+	func _process(_delta: float) -> void:
+		if art._end == 0:
+			return
+		var f := clampf(art.end_age() / END_TIME, 0.0, 1.0)
+		var base := MIST_HIGH if high else MIST_LOW
+		(material as ShaderMaterial).set_shader_parameter("strength", base * (1.0 - f) if art._end > 0 else base * (1.0 + 0.7 * f))
+
 	func _draw() -> void:
 		var clouds := CubeArt.texture("clouds")
 		if clouds == null:
@@ -256,6 +289,73 @@ class Fog extends Node2D:
 		for q in pts:
 			uvs.append(q / (clouds.get_size() * 2.0))
 		draw_polygon(pts, PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE]), uvs, clouds)
+
+
+## The counter-rite (a floor-level node): a cold red shadow over the court, a wavering vein from the Lantern stone to the tree with red
+## sparks running along it, and a ring choking the tree's foot; all scaled by CubeArt._blight.
+class Blight extends Node2D:
+	var art: CubeArt
+
+	func _process(_delta: float) -> void:
+		if art._blight > 0.0 or visible:
+			visible = art._blight > 0.001
+			queue_redraw()
+
+	func _draw() -> void:
+		var b := art._blight
+		if b <= 0.001:
+			return
+		var t := Time.get_ticks_msec() * 0.001
+		var tree := Iso.ground_to_screen(art.maze.tree_at())
+		var stone := Iso.ground_to_screen(art.maze.stone_at())
+		var reach := art.maze.court().size.x * 0.5 * 32.0
+		draw_set_transform(tree, 0.0, Vector2(1.0, 0.5))
+		draw_circle(Vector2.ZERO, reach * 1.1, Color(0.22, 0.02, 0.12, 0.22 * b))
+		draw_arc(Vector2.ZERO, 34.0 + 6.0 * sin(t * 2.4), 0.0, TAU, 48, Color(BLIGHT, 0.65 * b), 3.0)
+		draw_arc(Vector2.ZERO, 46.0 + 4.0 * sin(t * 1.7 + 1.0), 0.0, TAU, 48, Color(BLIGHT, 0.35 * b), 2.0)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		var vein := PackedVector2Array()
+		var steps := 28
+		var side := (tree - stone).orthogonal().normalized()
+		for k in steps + 1:
+			var f := float(k) / float(steps)
+			if f > b:
+				break
+			vein.append(stone.lerp(tree, f) + side * sin(f * 9.0 + t * 2.0) * 7.0 * sin(f * PI))
+		if vein.size() >= 2:
+			draw_polyline(vein, Color(BLIGHT, 0.25), 6.0)
+			draw_polyline(vein, Color(BLIGHT, 0.8), 2.0)
+			for k in 10:
+				var f := fposmod(t * 0.4 + float(k) / 10.0, 1.0) * b
+				var at := stone.lerp(tree, f) + side * sin(f * 9.0 + t * 2.0) * 7.0 * sin(f * PI)
+				draw_rect(Rect2(at.round() - Vector2(1, 1), Vector2(2, 2)), Color(1.0, 0.45, 0.45, 0.9 * sin(f / maxf(b, 0.01) * PI)))
+
+
+## The party's torches: a warm pool of light under each (over walls and people alike, added light) and a small flame at the hand.
+class Torches extends Node2D:
+	var art: CubeArt
+	var _dot: Texture2D
+
+	func _ready() -> void:
+		_dot = CubeArt._soft_dot()
+		var add := CanvasItemMaterial.new()
+		add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		material = add
+
+	func _process(_delta: float) -> void:
+		if not art._torches.is_empty() or visible:
+			visible = not art._torches.is_empty()
+			queue_redraw()
+
+	func _draw() -> void:
+		var t := Time.get_ticks_msec() * 0.001
+		for i in art._torches.size():
+			var at := Iso.ground_to_screen(art._torches[i])
+			var fl := 0.85 + 0.1 * sin(t * 9.0 + float(i) * 2.0) + 0.05 * sin(t * 23.0 + float(i))
+			draw_texture_rect(_dot, Rect2(at - Vector2(84.0, 46.0) * fl, Vector2(168.0, 92.0) * fl), false, Color(TORCH, 0.30 * fl))
+			var hand := at + Vector2(7.0, -24.0)
+			draw_texture_rect(_dot, Rect2(hand - Vector2(14.0, 14.0), Vector2(28.0, 28.0)), false, Color(TORCH, 0.55 * fl))
+			draw_rect(Rect2(hand.round() + Vector2(-1.0, -3.0 - roundf(fl * 2.0)), Vector2(2.0, 3.0 + roundf(fl * 2.0))), Color(1.0, 0.85, 0.5, 0.95))
 
 
 ## The chant: motes rising from each kneeling believer and arcing into the tree's crown while it grows (added light, one node).
@@ -332,9 +432,20 @@ class Radiance extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
-		var grow := 0.35 + 0.65 * art._percent / 100.0
+		var grow := (0.35 + 0.65 * art._shown / 100.0) * (1.0 - BLIGHT_DIM * art._blight) * (0.0 if art._end < 0 else 1.0)
 		var t := Time.get_ticks_msec() * 0.001
 		var c := Vector2(0.0, -46.0 * grow)
+		if art._end > 0:
+			# Dawn with the tree ripe: a pillar of light rises from it and holds, the rays doubled.
+			var f := clampf(art.end_age() / END_TIME, 0.0, 1.0)
+			var h := 900.0 * smoothstep(0.0, 0.5, f)
+			var w := 26.0 + 30.0 * f
+			var a := 0.35 * (0.85 + 0.15 * sin(t * 3.0))
+			draw_polygon(PackedVector2Array([Vector2(-w, -20.0), Vector2(w, -20.0), Vector2(w * 0.4, -h), Vector2(-w * 0.4, -h)]),
+				PackedColorArray([Color(RAY_GOLD, a), Color(RAY_GOLD, a), Color(RAY_GOLD, 0.0), Color(RAY_GOLD, 0.0)]))
+			draw_polygon(PackedVector2Array([Vector2(-w * 0.35, -20.0), Vector2(w * 0.35, -20.0), Vector2(w * 0.12, -h), Vector2(-w * 0.12, -h)]),
+				PackedColorArray([Color(1, 1, 0.9, a), Color(1, 1, 0.9, a), Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.0)]))
+			grow *= 1.0 + f
 		for k in RAYS:
 			var a := TAU * float(k) / float(RAYS) + 0.25 * sin(t * 0.21 + float(k))
 			var dir := Vector2(cos(a), sin(a) * 0.62)
@@ -506,7 +617,7 @@ func setup(m: CubeMaze) -> CubeArt:
 		fw.position = Iso.ground_to_screen(FEATURE_SORT)
 		fw.pulse = true
 		fw.set_process(true)
-	for k: StringName in [&"seats", &"gate"]:
+	for k: StringName in [&"seats", &"gate", &"tree"]:
 		for c in get_children():
 			if c is Part and (c as Part).kind == k:
 				(c as Part).pulse = true
@@ -613,6 +724,18 @@ func _add_motion() -> void:
 		fog.z_index = 4 if high else FLAT_Z + 1
 		fog.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 		add_child(fog)
+	var blight := Blight.new()
+	blight.name = "Blight"
+	blight.art = self
+	blight.z_index = FLAT_Z + 2
+	blight.visible = false
+	add_child(blight)
+	var torches := Torches.new()
+	torches.name = "Torches"
+	torches.art = self
+	torches.z_index = 3
+	torches.visible = false
+	add_child(torches)
 	var chant := Chant.new()
 	chant.name = "Chant"
 	chant.art = self
@@ -910,6 +1033,52 @@ static func pieces(r: Rect2, max_len: float) -> Array[Rect2]:
 			x += w
 		y += h
 	return out
+
+
+## The party's torch bearers (ground points; empty with no party): CubeDirector.step() each frame.
+func set_torches(at: PackedVector2Array) -> void:
+	_torches = at
+
+
+## The rite is over: dawn with the tree ripe (`won`) or unripe.
+func set_end(won: bool) -> void:
+	if _end != 0:
+		return
+	_end = 1 if won else -1
+	_end_ms = Time.get_ticks_msec()
+	var tree := Iso.ground_to_screen(maze.tree_at())
+	if won:
+		burst(&"bloom", tree + Vector2(0.0, -50.0), CHANT, 140, 120.0)
+	else:
+		burst(&"flare", Iso.ground_to_screen(maze.stone_at()) + Vector2(0.0, -30.0), BLIGHT, 80, 70.0)
+		burst(&"dust", tree + Vector2(0.0, -30.0), WITHER, 50, 40.0)
+	var p := _part(&"tree", 0)
+	if p != null:
+		p.queue_redraw()
+
+
+## Seconds since the end (real time, so the ending's slow motion does not stretch it).
+func end_age() -> float:
+	return float(Time.get_ticks_msec() - _end_ms) * 0.001 if _end != 0 else 0.0
+
+
+## Round F's easing, in real time: the counter-rite's reach, the tree's drawn percent and its painting's fade.
+func _process(_delta: float) -> void:
+	var now := Time.get_ticks_msec()
+	var dt := clampf(float(now - _last_ms) * 0.001, 0.0, 0.1) if _last_ms > 0 else 0.0
+	_last_ms = now
+	_blight = move_toward(_blight, 1.0 if _stone_lit and _end == 0 else 0.0, dt / BLIGHT_TIME)
+	_shown = move_toward(_shown, _percent, maxf(SHOWN_RATE, absf(_percent - _shown) * 2.0) * dt)
+	_form_t = move_toward(_form_t, 1.0, dt / FORM_TIME)
+	if maze == null:
+		return
+	var stage := clampi(CubeChamber.STAGES.find(maze.chamber.stage), 0, CubeChamber.STAGES.size() - 1)
+	var form := tree_piece(stage, _shown)
+	if form != _form_now:
+		if _form_now != "":
+			_form_from = _form_now
+			_form_t = 0.0
+		_form_now = form
 
 
 ## The kneeling believers (ground points) and whether the tree grows: the chant's motes and the court's rings (look only).
@@ -1240,8 +1409,10 @@ class Void extends Node2D:
 		sky.art = art
 		add_child(sky)
 
-	## Farther than the maze: it follows part of the camera's travel, so it slides slower than the floor.
+	## Farther than the maze: it follows part of the camera's travel, so it slides slower than the floor. Dawn with the tree ripe warms it.
 	func _process(_delta: float) -> void:
+		if art._end > 0:
+			modulate = Color.WHITE.lerp(DAWN_SKY, clampf(art.end_age() / END_TIME, 0.0, 1.0))
 		var cam := get_viewport().get_camera_2d()
 		if cam != null:
 			position = (cam.get_screen_center_position() * PARALLAX).round()
@@ -1596,10 +1767,21 @@ func _draw_seats(p: Part) -> void:
 
 func _draw_tree(p: Part) -> void:
 	var stage := clampi(CubeChamber.STAGES.find(maze.chamber.stage), 0, CubeChamber.STAGES.size() - 1)
-	var piece := tree_piece(stage, _percent)
+	var piece := tree_piece(stage, _shown)
 	if texture(piece) != null:
-		# Its light is a pool (lights()); the painting carries its own glow.
-		_sprite(p, piece, p.at + Vector2(0.4, 0.4), tree_scale(stage, _percent))
+		# Its light is a pool (lights()); the painting carries its own glow. Round F: it breathes while it grows, dims under the
+		# counter-rite, withers grey at a lost dawn, and a new painting fades in over the old one.
+		var t := Time.get_ticks_msec() * 0.001
+		var sc := tree_scale(stage, _shown) * (1.0 + (0.015 * sin(t * 1.7) if _growing else 0.0))
+		var tint := Color.WHITE.lerp(Color(0.78, 0.68, 0.78), _blight * 0.6)
+		if _end < 0:
+			tint = tint.lerp(WITHER, clampf(end_age() / END_TIME, 0.0, 1.0))
+			sc *= 1.0 - 0.06 * clampf(end_age() / END_TIME, 0.0, 1.0)
+		if _form_t < 1.0 and _form_from != "" and texture(_form_from) != null:
+			_sprite(p, _form_from, p.at + Vector2(0.4, 0.4), sc * 1.25, Color(tint, 1.0 - _form_t))
+			_sprite(p, piece, p.at + Vector2(0.4, 0.4), sc * lerpf(0.85, 1.0, _form_t), Color(tint, _form_t))
+		else:
+			_sprite(p, piece, p.at + Vector2(0.4, 0.4), sc, tint)
 		return
 	var grow := 0.3 + 0.7 * _percent / 100.0
 	var warm := Color(1.0, 0.78, 0.4)

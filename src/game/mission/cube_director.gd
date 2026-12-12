@@ -61,6 +61,8 @@ var _grid: WalkGrid
 var _art: CubeArt
 var _routes: Array[PackedVector2Array] = [PackedVector2Array(), PackedVector2Array()]
 var _forced_lit := false
+## The Cube's sound (look and listen only).
+var _snd: CubeSound
 ## The party in the maze now (null in Plan).
 var _party: CubeParty
 
@@ -89,6 +91,9 @@ func _begin() -> void:
 	believers = CubeBelievers.new().setup(self)
 	if _art != null:
 		_art.set_believer_gate(believers.open_gate)
+		if ctx != null and ctx.sfx != null:
+			_snd = CubeSound.new().setup(self, ctx)
+			_art.add_child(_snd)
 	_refresh()
 	if rules != null:
 		rules.banner.emit(PLAN_BANNER)
@@ -99,6 +104,9 @@ func teardown() -> void:
 		crowd.flee_rule = Callable()
 		crowd.send_rule = Callable()
 	_party = null
+	if is_instance_valid(_snd):
+		_snd.queue_free()
+	_snd = null
 	if is_instance_valid(layer):
 		layer.release()
 		if layer.is_inside_tree():
@@ -182,6 +190,12 @@ func step(delta: float) -> void:
 		return
 	if _party != null:
 		_party.step(delta)
+	if _art != null:
+		# The party's torches (look only).
+		var torches := PackedVector2Array()
+		for p in (_party.members() if _party != null else []):
+			torches.append(p.ground_pos)
+		_art.set_torches(torches)
 	if benching:
 		growth.value = 0.0
 		return _bench_step()
@@ -221,6 +235,8 @@ func _settle() -> void:
 		phase = Phase.LOST
 	else:
 		return
+	if _art != null:
+		_art.set_end(phase == Phase.WON)
 	if layer != null:
 		layer.sync()
 
@@ -551,6 +567,8 @@ func _refuse(words: String) -> String:
 func _after_gate(i: int) -> void:
 	if _art != null:
 		_art.set_gate(i, raised[i])
+	if is_instance_valid(_snd):
+		_snd.gate((maze.slots()[i].rect as Rect2).get_center(), raised[i])
 	_refresh()
 
 

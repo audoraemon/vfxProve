@@ -33,6 +33,12 @@ func districts() -> Array: return []
 func structures() -> Array[Dictionary]: return []
 func border() -> float: return 0.0
 func pocket_art() -> Node2D: return CubeArt.new().setup(maze)
+## The Cube's night (art round B, the concept's moonlit cloister): the town's NIGHT grade darkens and blues everything to about
+## half; the Cube keeps its marble pale and warm under a navy sky, its lanterns, braziers and tree lighting it gold.
+func look_grade() -> Dictionary:
+	return {"lift": Vector3(0.0, 0.01, 0.04), "gain": Vector3(0.74, 0.74, 0.86), "warm": Vector3(1.05, 1.0, 0.95),
+		"cool": Vector3(0.96, 0.99, 1.06), "calm": 0.0}
+func look_lights() -> Array[Dictionary]: return CubeArt.lights(maze)
 
 
 ## The walls, the tree's block and the cloud void: every solid cell of the Cube's ground.

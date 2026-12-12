@@ -1,0 +1,20 @@
+Use the $imagegen skill to generate ONE image and save it in the current directory as props_a.png. Do not write code, do not edit any other file.
+
+The image is a GAME ASSET SHEET (not a scene) for a 2D isometric pixel-art god game. Match the pixel-art style, outline weight, pixel density and the 2:1 isometric camera angle of attached image 2 (in-game buildings shown at 4x zoom). Match the theme, materials and palette of attached image 1 ("Starlit Cloister": pale carved white marble with gold inlay, moonlit blue shadows, warm golden tree light).
+
+Background: one flat, solid, pure magenta colour (#FF00FF) everywhere, with no gradient, no texture, no floor, no ground plane, no cast shadows on the background. Every object stands alone on the magenta with a wide magenta gap around it (at least 60 px). No text, no labels, no frames, no grid lines.
+
+Light comes from the UPPER LEFT on every object. Same isometric angle for every object.
+
+Lay out 9 objects on an invisible 3 x 3 grid, left to right, top to bottom:
+1. SAPLING: a small young sacred tree, thin pale trunk, a few golden-white leaves, a soft gold glow, growing from a small round marble planter ring.
+2. YOUNG TREE: the same tree, bigger, a small crown of glowing gold leaves.
+3. ELDER TREE: the same tree, much bigger, a full rounded glowing gold crown.
+4. ANCIENT TREE: the same tree, huge, twisted silvery trunk, broad glowing gold crown, roots over the planter ring.
+5. WORLD TREE: the same tree, enormous and majestic, the crown full of golden light and tiny star-like blossoms.
+6. LANTERN STONE, COLD: a waist-high carved marble standing stone with an empty iron lantern cage on top, unlit, grey-blue.
+7. LANTERN STONE, LIT: the same stone with a pale cold white-blue flame burning in the lantern cage (cold light, not warm).
+8. BELIEVER GATE, CLOSED: a small arched marble doorway set in a short section of marble wall, gold star carving above the arch, two wooden doors with gold studs, closed. The wall section runs along the isometric lower-left to upper-right direction.
+9. BELIEVER GATE, OPEN: the same doorway with the doors swung open and a warm golden glow inside the arch.
+
+All objects are clean pixel art with crisp edges and limited colours, no blur, no photographic texture, no noise.

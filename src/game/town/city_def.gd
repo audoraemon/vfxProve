@@ -11,6 +11,10 @@ func pocket() -> bool: return false
 func fixed_look() -> int: return -1
 ## The art a pocket stands on its ground (stand-in until the art round); null = none.
 func pocket_art() -> Node2D: return null
+## A pocket's own colour grade (TownGrade): keys as TownLook.grade() / light_mix() that replace its look's; {} = the look's own.
+func look_grade() -> Dictionary: return {}
+## A pocket's own light pools (TownPools, as pools_for()'s: pos, g, radius, color, flicker, alpha): drawn only, nothing reads them.
+func look_lights() -> Array[Dictionary]: return []
 func map() -> Rect2: return Rect2()
 func town() -> Rect2: return Rect2()                       # the walled core (Aldermere: TownLayout.TOWN)
 func rivers() -> Array[Rect2]: return []

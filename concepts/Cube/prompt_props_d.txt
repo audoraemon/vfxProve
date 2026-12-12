@@ -1,0 +1,17 @@
+Use the $imagegen skill to generate ONE image and save it in the current directory as props_d.png. Do not write code, do not edit any other file.
+
+The image is a GAME ASSET SHEET (not a scene) for a 2D isometric pixel-art game. Attached image 1 is the concept painting of this place (a moonlit white-marble cloister floating over night clouds): match its style, palette, materials, flowers and lights EXACTLY. Attached image 2 is an earlier asset sheet from the same set: match its outline weight and pixel density.
+
+Background: one flat, solid, pure magenta colour (#FF00FF) everywhere, with no gradient, no texture, no floor, no ground plane, no cast shadows on the background. Every object stands alone with a wide magenta gap around it (at least 80 px). No text, no labels. Light comes from the UPPER LEFT on every object.
+
+Paint exactly 8 objects in two rows of four, each one seen from the same isometric game camera as image 1:
+Row 1:
+1. A low mound of white jasmine flowers with dark green leaves, as grows on top of the cloister walls in image 1 (wide and low).
+2. A smaller, rounder clump of the same white flowers and leaves.
+3. A long trailing vine of the same flowers and leaves hanging straight down, as drapes over the walls' faces in image 1 (tall and narrow).
+4. A white-marble brazier bowl on a short fluted pedestal with gold trim, a bright warm orange-gold flame burning in it.
+Row 2:
+5. A small iron lantern with a warm candle glow, on top of a short white-marble post with a gold cap.
+6. A tall narrow hanging banner, deep navy blue cloth with a gold eight-pointed star and gold fringe, hanging from a gold rod.
+7. A white-marble praying statue of a hooded robed figure on a small square plinth.
+8. A flat round floor inlay seen in isometric (an ellipse twice as wide as tall): a thin gold ring with a small gold eight-pointed star in its middle, on a pale marble disc.

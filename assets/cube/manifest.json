@@ -1,0 +1,222 @@
+{
+ "arch": {
+  "size": [
+   101,
+   108
+  ],
+  "anchor": [
+   12,
+   102
+  ]
+ },
+ "banner_star": {
+  "size": [
+   17,
+   35
+  ],
+  "anchor": [
+   8,
+   32
+  ]
+ },
+ "believer_open_x": {
+  "size": [
+   97,
+   89
+  ],
+  "anchor": [
+   87,
+   85
+  ]
+ },
+ "believer_open_y": {
+  "size": [
+   95,
+   89
+  ],
+  "anchor": [
+   10,
+   84
+  ]
+ },
+ "believer_shut_x": {
+  "size": [
+   97,
+   89
+  ],
+  "anchor": [
+   87,
+   85
+  ]
+ },
+ "believer_shut_y": {
+  "size": [
+   92,
+   89
+  ],
+  "anchor": [
+   10,
+   84
+  ]
+ },
+ "brazier": {
+  "size": [
+   27,
+   44
+  ],
+  "anchor": [
+   13,
+   40
+  ]
+ },
+ "flowers_big": {
+  "size": [
+   47,
+   30
+  ],
+  "anchor": [
+   14,
+   26
+  ]
+ },
+ "flowers_small": {
+  "size": [
+   32,
+   31
+  ],
+  "anchor": [
+   16,
+   27
+  ]
+ },
+ "gate_up_x": {
+  "size": [
+   121,
+   115
+  ],
+  "anchor": [
+   101,
+   107
+  ]
+ },
+ "gate_up_y": {
+  "size": [
+   121,
+   115
+  ],
+  "anchor": [
+   20,
+   107
+  ]
+ },
+ "seat_ring": {
+  "size": [
+   39,
+   23
+  ],
+  "anchor": [
+   19,
+   20
+  ]
+ },
+ "statue": {
+  "size": [
+   32,
+   60
+  ],
+  "anchor": [
+   15,
+   56
+  ]
+ },
+ "stone_cold": {
+  "size": [
+   32,
+   60
+  ],
+  "anchor": [
+   15,
+   56
+  ]
+ },
+ "stone_lit": {
+  "size": [
+   32,
+   61
+  ],
+  "anchor": [
+   15,
+   56
+  ]
+ },
+ "tree_0": {
+  "size": [
+   58,
+   89
+  ],
+  "anchor": [
+   28,
+   81
+  ]
+ },
+ "tree_1": {
+  "size": [
+   99,
+   130
+  ],
+  "anchor": [
+   50,
+   122
+  ]
+ },
+ "tree_2": {
+  "size": [
+   128,
+   156
+  ],
+  "anchor": [
+   65,
+   149
+  ]
+ },
+ "tree_3": {
+  "size": [
+   171,
+   185
+  ],
+  "anchor": [
+   86,
+   178
+  ]
+ },
+ "tree_4": {
+  "size": [
+   223,
+   210
+  ],
+  "anchor": [
+   129,
+   203
+  ]
+ },
+ "vine": {
+  "size": [
+   19,
+   36
+  ],
+  "anchor": [
+   10,
+   32
+  ]
+ },
+ "wall_lantern": {
+  "size": [
+   16,
+   36
+  ],
+  "anchor": [
+   8,
+   33
+  ]
+ }
+}

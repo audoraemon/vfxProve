@@ -68,6 +68,10 @@ func setup(look_value, light: Texture2D = null) -> TownGrade:
 		var mix := TownLook.light_mix(look_value)
 		for k: String in mix:
 			mat.set_shader_parameter(k, mix[k])
+	# A pocket's own grade over its look's (the Cube's moonlit marble).
+	var own := City.current().look_grade()
+	for k: String in own:
+		mat.set_shader_parameter(k, own[k])
 	rect.material = mat
 	add_child(rect)
 	return self

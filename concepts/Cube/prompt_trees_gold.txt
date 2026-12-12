@@ -1,0 +1,12 @@
+Use the $imagegen skill to generate ONE image and save it in the current directory as trees_gold.png. Do not write code, do not edit any other file.
+
+The image is a GAME ASSET SHEET (not a scene) for a 2D isometric pixel-art game. Attached image 1 is the concept painting of this place: the sacred tree in the middle of its court is the subject. Match its style, palette and glow EXACTLY: a slender tree with a twisting trunk of living gold, golden glowing leaves, gold roots spreading over the floor, tiny gold motes. Attached image 2 is an earlier asset sheet from the same set: match its outline weight and pixel density.
+
+Background: one flat, solid, pure magenta colour (#FF00FF) everywhere, with no gradient, no texture, no floor, no ground plane, no cast shadows, no halo or glow painted on the background (the glow stays inside the tree's own pixels). Every tree stands alone with a wide magenta gap around it (at least 80 px). No text, no labels. Light comes from the UPPER LEFT.
+
+Paint exactly 5 trees in one row, the same tree at five growth stages, left to right, each standing directly on its gold roots (no planter, no pot, no base):
+1. A sapling: a thin golden stem a little taller than a person, a few golden leaves.
+2. A young tree: twice the sapling's height, a small golden crown.
+3. An elder tree: the tree of image 1, as in the concept.
+4. An ancient tree: taller and wider, a broad golden crown, thick twisting trunk.
+5. A world tree: the largest, a vast golden crown, roots spreading wide.

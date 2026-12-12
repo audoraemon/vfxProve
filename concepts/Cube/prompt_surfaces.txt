@@ -1,0 +1,10 @@
+Use the $imagegen skill to generate ONE image and save it in the current directory as surfaces.png. Do not write code, do not edit any other file.
+
+The image is a GAME TEXTURE SHEET (not a scene) for a 2D isometric pixel-art god game. Match the pixel-art style and pixel density of attached image 2 (in-game art shown at 4x zoom). Match the materials and palette of attached image 1 ("Starlit Cloister": pale carved white marble, thin gold inlay, moonlit blue shadows).
+
+Four separate rectangular texture swatches on a plain black background, arranged in a 2 x 2 grid with a black gap between them. No text, no labels, no objects, no people. Each swatch must be SEAMLESSLY TILEABLE (its left edge continues its right edge, its top edge continues its bottom edge). Clean pixel art, crisp, limited colours, no blur, no photographic noise.
+
+1. (top left) MARBLE FLOOR, seen at the 2:1 isometric angle: a regular grid of diamond-shaped pale worn marble floor tiles with thin darker grout lines; every fourth tile has a small gold star inlay. Fill the whole swatch evenly.
+2. (top right) WALL FACE, seen straight on (flat elevation, NOT isometric): a long, short horizontal strip of plain coursed white marble blocks, three courses high, with a thin carved band along the top edge. Mostly plain and calm.
+3. (bottom left) WALL TOP, seen at the 2:1 isometric angle from above: the flat top of a marble wall, smooth pale marble coping with a thin carved edge line. Fill the whole swatch evenly.
+4. (bottom right) CLOUD VOID: a deep night-blue sea of soft clouds seen from above with tiny scattered stars, dark and calm, for the empty space beyond the floating maze.

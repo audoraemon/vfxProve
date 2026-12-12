@@ -230,6 +230,8 @@ static func pools_for(town: Town) -> Array[Dictionary]:
 	# The look's extra lights (TownLookDecor, round 2): a pool round every wall-walk torch, house lantern and street lamp.
 	if is_instance_valid(town.look_decor):
 		out.append_array(town.look_decor.lights())
+	# A pocket's own lights (the Cube's lanterns, braziers and tree).
+	out.append_array(City.current().look_lights())
 	for s in env.structures():
 		if not is_instance_valid(s) or s.destroyed:
 			continue

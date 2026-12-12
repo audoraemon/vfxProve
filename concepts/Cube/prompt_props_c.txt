@@ -1,0 +1,11 @@
+Use the $imagegen skill to generate ONE image and save it in the current directory as props_c.png. Do not write code, do not edit any other file.
+
+The image is a GAME ASSET SHEET (not a scene) for a 2D isometric pixel-art god game. Attached image 1 is an earlier sheet from the same set: match its style, outline weight, pixel density, palette and materials EXACTLY. Attached image 2 shows the in-game pixel art at 4x zoom.
+
+Background: one flat, solid, pure magenta colour (#FF00FF) everywhere, with no gradient, no texture, no floor, no ground plane, no cast shadows on the background. Every object stands alone with a wide magenta gap around it (at least 80 px). No text, no labels.
+
+Light comes from the UPPER LEFT on every object.
+
+Paint exactly 2 objects side by side:
+1. BELIEVER GATE, CLOSED: the same small arched marble doorway in a short section of carved marble wall as in image 1 (bottom row, middle), gold star carving above the arch, two wooden doors with gold studs, closed, flowers on the wall top. BUT the wall section now runs along the isometric UPPER-LEFT to LOWER-RIGHT direction, so the doorway faces the viewer's LOWER-LEFT. Do not mirror the lighting: the light still comes from the upper left, so this front face is the lit face.
+2. BELIEVER GATE, OPEN: the same as object 1 with the doors swung open and a warm golden glow inside the arch.

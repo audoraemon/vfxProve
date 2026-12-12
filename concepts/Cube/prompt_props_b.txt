@@ -1,0 +1,20 @@
+Use the $imagegen skill to generate ONE image and save it in the current directory as props_b.png. Do not write code, do not edit any other file.
+
+The image is a GAME ASSET SHEET (not a scene) for a 2D isometric pixel-art god game. Match the pixel-art style, outline weight, pixel density and the 2:1 isometric camera angle of attached image 2 (in-game buildings shown at 4x zoom). Match the theme, materials and palette of attached image 1 ("Starlit Cloister": pale carved white marble with gold inlay, moonlit blue shadows, night-blue banners with gold stars, white flowers).
+
+Background: one flat, solid, pure magenta colour (#FF00FF) everywhere, with no gradient, no texture, no floor, no ground plane, no cast shadows on the background. Every object stands alone on the magenta with a wide magenta gap around it (at least 60 px). No text, no labels, no frames, no grid lines.
+
+Light comes from the UPPER LEFT on every object. Same isometric angle for every object.
+
+Lay out 9 objects on an invisible 3 x 3 grid, left to right, top to bottom:
+1. ENTRANCE ARCH: a tall carved marble archway, wide enough for three people to walk through side by side, gold keystone with a star, two short pillar-ends of wall either side. The arch's opening faces the viewer's lower-right (the arch spans the isometric lower-left to upper-right direction).
+2. GATE STONE, RAISED (A): a long, low, solid carved marble slab wall standing upright, about three people wide, plain sides with a gold star inlay in its middle, running along the isometric lower-left to upper-right direction.
+3. GATE STONE, RAISED (B): the same slab, running along the isometric upper-left to lower-right direction.
+4. GATE SLOT, LOWERED: the same slab sunk flush into the floor: a flat isometric marble floor plate, about three people wide, with a gold outline and a gold star inlay, seen from above at the isometric angle (flat, no height).
+5. CHANT SEAT: a small flat round prayer cushion of deep blue cloth with gold trim on a low round marble step (flat, low, small).
+6. LANTERN POST: a slim carved marble post with a small warm gold lantern on top.
+7. FLOWER URN: a carved marble urn overflowing with small white star-shaped flowers and dark green leaves.
+8. STAR BANNER: a hanging narrow night-blue cloth banner with a gold star and gold trim, hanging from a short gold rod (as it would hang on a wall face).
+9. ANGEL STATUE: a small marble statue of a robed praying figure on a square plinth.
+
+All objects are clean pixel art with crisp edges and limited colours, no blur, no photographic texture, no noise.

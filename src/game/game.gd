@@ -2223,6 +2223,7 @@ func _stage_cube(show: String) -> void:
 			if _mission._hud.banners().is_empty():
 				break
 			await get_tree().process_frame
+		_cube_look()
 		return
 	d.begin()
 	await _until(func() -> bool: return d.party() != null and d.party().lit(), 120.0)
@@ -2232,7 +2233,18 @@ func _stage_cube(show: String) -> void:
 		if _mission._hud.banners().is_empty():
 			break
 		await get_tree().process_frame
+	_cube_look()
 	await _pass(1.0)
+
+
+## The Cube art round's look photographs (dev only): --dev-zoom=Z and --cube-look=x,y (a ground point) frame any part of the chamber.
+func _cube_look() -> void:
+	var args := OS.get_cmdline_user_args()
+	_mission.apply_dev_zoom()
+	var look := Battlefield.arg_value(args, "--cube-look")
+	if look != "":
+		var xy := look.split(",")
+		_mission._bf.camera.position = Iso.ground_to_screen(Vector2(float(xy[0]), float(xy[1]))).round()
 
 
 ## The game's seconds pass (frames, so a fixed-fps capture counts game time) with the nodes alive.

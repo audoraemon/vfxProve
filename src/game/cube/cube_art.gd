@@ -82,7 +82,48 @@ const FIREFLIES := 46
 ## the tree bursts gold at every GROWTH_STEP percent; the Lantern stone flares and smoulders while lit; an opening Believer Gate
 ## flashes; the kneeling believers' chant rises to the tree as motes, rings of light pulse out from the tree while it grows; wisps
 ## drift down the corridors; stars twinkle and fall in the sky.
-const GATE_TIME := 0.45
+const GATE_TIME := 0.6
+## A moving gate stone sinks into a dark slot: drawn whole, shifted down by up to its wall height, and cut where it passes below its
+## footprint's front edges (GATE_CLIP), so it goes into the floor along the iso floor line, not a flat screen line.
+const GATE_SLOT := Color(0.07, 0.05, 0.14)
+const GATE_CLIP := """shader_type canvas_item;
+uniform vec2 d;
+uniform vec2 c;
+uniform vec2 b;
+uniform float clip = 0.0;
+varying vec2 lp;
+void vertex() { lp = VERTEX; }
+float front(float x) {
+	if (x <= c.x) { return mix(d.y, c.y, clamp((x - d.x) / max(c.x - d.x, 0.001), 0.0, 1.0)); }
+	return mix(c.y, b.y, clamp((x - c.x) / max(b.x - c.x, 0.001), 0.0, 1.0));
+}
+void fragment() {
+	if (clip > 0.5 && (lp.y > front(lp.x) + 0.5 || lp.x < d.x - 0.5 || lp.x > b.x + 0.5)) { discard; }
+}
+"""
+## The fog: the painted cloud sea drifting over the maze in two layers, a ground mist the walls rise out of (under the walls and the
+## people) and a thin veil over everything that thickens toward the screen's edges, so the court stays clear.
+const FOG_SHADER := """shader_type canvas_item;
+uniform vec2 drift1;
+uniform vec2 drift2;
+uniform float strength;
+uniform float edge;
+uniform vec3 tint;
+uniform vec2 court;
+uniform float clear_r;
+varying vec2 lp;
+void vertex() { lp = VERTEX; }
+void fragment() {
+	float a1 = texture(TEXTURE, UV * 0.45 + TIME * drift1).r;
+	float a2 = texture(TEXTURE, UV * 0.9 + vec2(0.37, 0.11) + TIME * drift2).r;
+	float dens = smoothstep(0.10, 0.26, a1) * 0.75 + smoothstep(0.12, 0.30, a2) * 0.45;
+	float rim = smoothstep(0.12, 0.72, length((SCREEN_UV - 0.5) * vec2(1.0, 1.3)) * 1.35);
+	float open = smoothstep(clear_r * 0.55, clear_r * 1.25, length((lp - court) * vec2(1.0, 2.0)));
+	COLOR = vec4(tint, clamp(dens * strength * mix(1.0, rim, edge) * open, 0.0, 1.0));
+}
+"""
+const MIST_LOW := 0.62
+const MIST_HIGH := 0.40
 const GATE_SHAKE := 1.0
 const GROWTH_STEP := 10.0
 const CHANT_MOTES := 3
@@ -185,6 +226,36 @@ class Part extends Node2D:
 			return
 		var t := Time.get_ticks_msec() * 0.001 + float(index) * 1.7
 		self_modulate = Color(1.0, 0.94 + 0.06 * sin(t * 7.0) * sin(t * 3.3), 0.9 + 0.1 * sin(t * 5.1), 1.0)
+
+
+## A fog layer: the cloud painting, drifting, in a pale lavender (see FOG_SHADER). `high`: the veil over everything, else the ground mist.
+class Fog extends Node2D:
+	var art: CubeArt
+	var high := false
+
+	func _ready() -> void:
+		var sh := Shader.new()
+		sh.code = FOG_SHADER
+		var mat := ShaderMaterial.new()
+		mat.shader = sh
+		mat.set_shader_parameter("drift1", Vector2(0.006, 0.002) if high else Vector2(-0.004, 0.003))
+		mat.set_shader_parameter("drift2", Vector2(-0.003, 0.004) if high else Vector2(0.005, -0.002))
+		mat.set_shader_parameter("strength", MIST_HIGH if high else MIST_LOW)
+		mat.set_shader_parameter("edge", 0.85 if high else 0.35)
+		mat.set_shader_parameter("tint", Vector3(0.86, 0.86, 1.0) if high else Vector3(0.80, 0.80, 0.98))
+		mat.set_shader_parameter("court", Iso.ground_to_screen(art.maze.court().get_center()))
+		mat.set_shader_parameter("clear_r", art.maze.court().size.x * 32.0)
+		material = mat
+
+	func _draw() -> void:
+		var clouds := CubeArt.texture("clouds")
+		if clouds == null:
+			return
+		var pts := CubeArt._poly(art.maze.chamber.map.grow(6.0))
+		var uvs := PackedVector2Array()
+		for q in pts:
+			uvs.append(q / (clouds.get_size() * 2.0))
+		draw_polygon(pts, PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE]), uvs, clouds)
 
 
 ## The chant: motes rising from each kneeling believer and arcing into the tree's crown while it grows (added light, one node).
@@ -409,6 +480,13 @@ func setup(m: CubeMaze) -> CubeArt:
 		var p := _add_part(&"gate", i, (maze.slots()[i].rect as Rect2).get_center())
 		p.on = false
 		p.z_index = FLAT_Z
+		var clip := ShaderMaterial.new()
+		clip.shader = _gate_clip()
+		var foot := _poly(maze.slots()[i].rect, p.position)
+		clip.set_shader_parameter("d", foot[3])
+		clip.set_shader_parameter("c", foot[2])
+		clip.set_shader_parameter("b", foot[1])
+		p.material = clip
 	for i in maze.believer_gates().size():
 		var bg := _add_part(&"believer", i, maze.believer_gates()[i])
 		var face := believer_face(i)
@@ -527,6 +605,14 @@ func _add_motion() -> void:
 	wisps.color_ramp = _fade(Color(0.62, 0.72, 1.0, 0.5))
 	wisps.material = add
 	add_child(wisps)
+	for high in [false, true]:
+		var fog := Fog.new()
+		fog.name = "FogHigh" if high else "FogLow"
+		fog.art = self
+		fog.high = high
+		fog.z_index = 4 if high else FLAT_Z + 1
+		fog.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+		add_child(fog)
 	var chant := Chant.new()
 	chant.name = "Chant"
 	chant.art = self
@@ -862,6 +948,16 @@ func burst(kind: StringName, at: Vector2, color: Color, amount: int, speed: floa
 	b.position = at
 	b.emitting = false
 	b.restart()
+
+
+static var _clip_shader: Shader
+
+
+static func _gate_clip() -> Shader:
+	if _clip_shader == null:
+		_clip_shader = Shader.new()
+		_clip_shader.code = GATE_CLIP
+	return _clip_shader
 
 
 ## A soft round light (the wisps' texture).
@@ -1391,14 +1487,21 @@ func _draw_gate(p: Part) -> void:
 	# Raised: the carved slab painted along the corridor's cut (its lowest corner on the rect's far corner).
 	var up_piece := "gate_up_x" if rect.size.x >= rect.size.y else "gate_up_y"
 	var moving := (p.on and p.lift < 0.999) or (not p.on and p.lift > 0.001)
+	var mat := p.material as ShaderMaterial
+	if mat != null:
+		mat.set_shader_parameter("clip", 1.0 if moving else 0.0)
 	if moving and p.is_processing() and texture(up_piece) != null:
-		# Rising or sinking: the plate under it, then the stone's top `k` of its height showing above the floor, shuddering.
-		p.draw_colored_polygon(_poly(rect, p.position), Color(PLATE, 0.9))
+		# The slot opens dark; the stone, whole, stands in it shifted down by what is still under the floor, shuddering, and is cut
+		# at the footprint's front edges (GATE_CLIP), so it rises out of the floor along the floor's own line.
+		var foot := _poly(rect, p.position)
+		p.draw_colored_polygon(foot, GATE_SLOT)
 		var k := smoothstep(0.0, 1.0, p.lift)
-		var tex := texture(up_piece)
-		var hgt := float(tex.get_height())
-		var at := _local(p, rect.end) - anchor(up_piece) + Vector2(roundf(sin(Time.get_ticks_msec() * 0.08) * GATE_SHAKE), roundf(hgt * (1.0 - k)))
-		p.draw_texture_rect_region(tex, Rect2(at, Vector2(tex.get_width(), hgt * k)), Rect2(Vector2.ZERO, Vector2(tex.get_width(), hgt * k)))
+		var shake := roundf(sin(Time.get_ticks_msec() * 0.09) * GATE_SHAKE) if k > 0.02 and k < 0.98 else 0.0
+		var at := _local(p, rect.end) - anchor(up_piece) + Vector2(shake, roundf((WALL_H + 2.0) * (1.0 - k)))
+		p.draw_texture(texture(up_piece), at)
+		var rim := foot.duplicate()
+		rim.append(rim[0])
+		p.draw_polyline(rim, Color(GOLD, 0.5 + 0.5 * (1.0 - k)), 1.0)
 		return
 	if p.on and _sprite(p, up_piece, rect.end):
 		# A rune breathing on the raised stone: a cold star and its glow.

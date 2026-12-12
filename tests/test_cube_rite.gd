@@ -221,7 +221,10 @@ static func _play_game(t, args: PackedStringArray) -> Game:
 	g.god_base = String(files.god)
 	Game.seed_play_settings()
 	g.settings_path = String(files.settings)
-	g._remove_gods()
+	# _remove_gods() deletes the god save files under god_base: only ever the test files (a hard guard, never the player's own).
+	assert(String(files.god).begins_with("user://test_"))
+	if String(files.god).begins_with("user://test_"):
+		g._remove_gods()
 	t.root.add_child(g)
 	await t.process_frame  # its _ready() (the title) runs once the tree is live
 	return g

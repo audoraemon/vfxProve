@@ -143,3 +143,21 @@ Rulings:
   that the clock holds for a second in Plan, that gate key 1 and Enter work and that the first party arrives within 3 s of Enter.
 - The old shows `first_taste-*` (RITE_SHOWS, `_stage_rite`, `_show_rite_loadout`) are deleted; `hub-awaken`, `prepare-rite`, `results-rite-*` and `pause-rite` stay, on `RiteBook.SAPLING`.
 - References: the 21 `first_taste_*` rows (none, and play for ruin, death, veil, passage, decree, dominion, seeds 1-3) are deleted from `tools/dev/refs/references.tsv`; no other row moved.
+
+## Task 12: every god type's proven route; the Cube gate
+- The gate: `bash tools/dev/cube_gate.sh --type=<type> [--with-none] [--save=<dir>]` (one type per call, `gate.sh cube_t1 --god=<type>:1 --extra=--dev-tree`) then `--judge=<dir>`;
+  last line `cube_gate tier=1 pass=K/6 none_lost=K/3 median=S PASS|FAIL`. PASS = every type wins at least 2/3, idle at most 45 s, the none runs lose 3/3. The median is printed, never judged (R0).
+- Ruling (the scripted player is `tools/dev/routes/cube_t1.gd`): in each Plan it raises `plan_gates()` (of the legal sets of at most 3 stones the one with the longest nearer road,
+  the same for every type), sets the open Believer Gate to the one farthest by road from the entrance the next party comes in by (free in Plan), and presses Begin. In the Fight it works the
+  party with its own two keys: ruin Smite (led ahead), Ember; death Death Mark, Raise; veil Silent Doom, Blight; passage Windfall across his road, Skylift toward the entrance (a soldier on
+  the ring is lifted off it first); decree Leaving Is Prohibited then Breathing Is Prohibited (the amber); dominion Mind Whisper (a soldier set on the inquisitor, the inquisitor whispered
+  off the stone) and Discord. No filler cast, no luck. `none` presses Begin in every Plan and nothing else.
+- Ruling (found while writing the dominion route): `CubeParty._soldier` took a soldier back from Mind Whisper's attack order at its next look (the order is a FIGHT mind with `_ordered`, which
+  `held_by_god()` does not cover), so a whispered soldier never struck. It now leaves a soldier on an ordered fight alone, as it leaves a whispered or confused one; the order lifts as it does
+  in the town (`stop_fighting`, `_wake`). Cube only.
+- Ruling (the Believer Gate switch in the Fight): the policies switch the open gate away from a blocker when `might.can_pay(chamber.switch_cost)`. A level-10 Tier 1 god with nothing bought
+  holds 6 Might (`TierBook.dp(1)`), the switch costs 10, so the scripted player never can; it moves the gate in Plan, where it is free. Nothing is tuned for it (switch cost is not in the brief's order).
+- Gate result (no number tuned, 0 rounds): every type wins 3/3 at 210.0 s, the fastest the tree can ripen (§5.3): the scripted player breaks or delays every party before its inquisitor lights the
+  stone, so the stone never burns. Idle (the longest stretch between two acts, Plan's Begin counted) 8-22 s. The none runs lose 3/3 at dawn (growth stopped by the party). The numbers (party
+  pace 1.1, parties 3/4/4/5, light_seconds 3, reserve 12, replace_gap 4, dawn 360) stand as the spec's first guesses.
+- References: `tools/dev/refs/cube_t1.tsv`, the 21 `cube_t1_*` rows (none seeds 1-3, play per type seeds 1-3), recorded here for the first time.

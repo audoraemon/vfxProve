@@ -269,8 +269,8 @@ func _role_of(p: Person) -> int:
 func _soldier(p: Person, force: bool) -> void:
 	var d := _d
 	var job: Dictionary = _job[p.get_instance_id()]
-	if p.held_by_god():
-		return  # the god's hand is on him: it gives him back to what he was doing (his saved order) when it lifts
+	if p.held_by_god() or (p.mind == Person.Mind.FIGHT and p._ordered):
+		return  # the god's hand is on him (Mind Whisper's attack order too, a fight he was set on): it gives him back to what he was doing (his saved order) when it lifts
 	if _inq_gone and int(job.role) != Role.RETREAT:
 		job.role = Role.RETREAT
 		force = true

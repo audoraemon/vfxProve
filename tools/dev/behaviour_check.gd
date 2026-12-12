@@ -501,6 +501,8 @@ const GOD_T1 := preload("res://tools/dev/routes/god_t1.gd")
 const GOD_HUNTS := preload("res://tools/dev/routes/god_hunts.gd")
 ## The per-type policies of the Tier 2 missions (Tier 2 gate): `--god=<type>:2` with no --route on one of GOD_T2.SCENARIOS; `--only-power=<key>` plays its one-power bot.
 const GOD_T2 := preload("res://tools/dev/routes/god_t2.gd")
+## The per-type policies of the Cube's Tier 1 rite (Cube Awaken Task 12): `--scenario=cube_t1 --god=<type>:1`, cases none and play.
+const CUBE_T1 := preload("res://tools/dev/routes/cube_t1.gd")
 
 ## The capital's evacuation (capital_evac): how long it runs after the alarm, and when the east stone bridge falls.
 const CAPITAL_EVAC_SECONDS := 180.0
@@ -771,7 +773,7 @@ func _run() -> void:
 		print("BEHAVIOUR god=%s:%d%s" % [god_type, god_tier, " route=god" if god_route else (" route=hunt" if hunt_route else "")])  # god P1, C6: the type and tier the loadout was held to; not in any checksum
 		var pool: MightPool = mission._rules.might
 		print("BEHAVIOUR might=%d/%d" % [int(pool.capacity), roundi(pool.refill_seconds)])  # the gauge the bots pay from; not in any checksum
-	if route == "b" or god_type != "" or Battlefield.arg_value(args, "--case") == "toll" or scenario in ["panic", "bread", "hunt", "bishop", "armoury", "eye", "heart"] or scenario in GOD_HUNTS.SCENARIOS:
+	if route == "b" or god_type != "" or Battlefield.arg_value(args, "--case") == "toll" or scenario in ["panic", "bread", "hunt", "bishop", "armoury", "eye", "heart", "cube_t1"] or scenario in GOD_HUNTS.SCENARIOS:
 		mission._bf.ctx.impact.hitstop_enabled = false  # v0.11 M3-M6: Smite's and Heaven Splitter's hit-stop is wall clock; an exact replay needs none
 	mission._intro_left = 0.0
 	mission._rules.set_process(true)
@@ -5797,10 +5799,29 @@ const CUBE_WATCH_MAX := 8.0
 
 
 func _cube_t1(which: String) -> void:
-	if which != "probe":
-		print("BEHAVIOUR cube_t1 no case=%s (cases: probe)" % which)
+	match which:
+		"probe":
+			await _cube_probe()
+		"none", "play":
+			await _cube_play(which)
+		_:
+			print("BEHAVIOUR cube_t1 no case=%s (cases: none, play, probe)" % which)
+
+
+## The gate's two cases (Task 12): the Cube played to the end through _scripted(), a look every LOOK_FRAMES. `none` presses Begin in every Plan and casts
+## nothing; `play` is CUBE_T1's policy of the `--god=<type>:1` (the loadout, hit-stop off and the gauge of a level-10 Tier 1 god with nothing bought, 6 Might,
+## are set before the night starts; the dawn is the chamber's 360 s).
+func _cube_play(which: String) -> void:
+	var god_type := String(Battlefield.arg_value(OS.get_cmdline_user_args(), "--god")).split(":")[0]
+	if which == "play" and not god_type in CUBE_T1.FILLED:
+		print("BEHAVIOUR refused scenario=cube_t1 case=play (needs --god=<type>:1, type one of %s)" % ",".join(CUBE_T1.FILLED))
 		return
-	await _cube_probe()
+	var memo := {}
+	await _scripted("cube_t1", "play",
+		func() -> String:
+			var ctx := _route_ctx(memo)
+			return CUBE_T1.act_none(self, ctx) if which == "none" else CUBE_T1.act(god_type, self, ctx),
+		func() -> String: return CUBE_T1.state(self, _route_ctx(memo)))
 
 
 func _cube_probe() -> void:

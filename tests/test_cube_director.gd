@@ -101,6 +101,7 @@ static func run(t) -> void:
 	t.near(rules.time_left, t0 - 5.0, 0.01, "the clock runs in Fight")
 	_def(t, def)
 	_done(s)
+	_bench(t)
 	_book(t)
 	City.use(&"aldermere")
 
@@ -199,6 +200,24 @@ static func _layer(t, s: Dictionary) -> void:
 	d.phase = CubeDirector.Phase.PLAN  # put the Plan back for the caller's Begin check
 	m._rules = null
 	m.free()
+
+
+## `--bench`: Begin at once, a new party the moment one ends, the growth held at 0, so the night never ends.
+static func _bench(t) -> void:
+	var s := _world()
+	var d: CubeDirector = s.d
+	d.bench()
+	t.check(d.phase == CubeDirector.Phase.FIGHT and d.parties_sent == 1 and d.party() != null, "bench: Begin at once, the first party sent")
+	d.growth.add(40.0)
+	d.step(1.0)
+	t.near(d.growth.value, 0.0, 0.0001, "bench: the growth is held at 0")
+	d._party = null  # the party is gone: the next comes at once
+	d.step(0.1)
+	t.check(d.phase == CubeDirector.Phase.FIGHT and d.parties_sent == 2 and d.party() != null, "bench: the parties keep coming (%d sent)" % d.parties_sent)
+	d.rules.time_left = 0.0
+	d.step(0.1)
+	t.check(d.phase == CubeDirector.Phase.FIGHT, "bench: dawn does not end the run")
+	_done(s)
 
 
 ## The Begin plate goes through the keys' gate: hidden and dead in the intro, live after it, freed with the layer (P4.1, P4.3).

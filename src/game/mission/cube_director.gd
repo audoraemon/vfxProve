@@ -52,6 +52,8 @@ var growth: CubeGrowth
 var believers: CubeBelievers
 ## Tests only: Begin sends no party, so a growth run is not disturbed by one.
 var quiet := false
+## The bench (`--bench`): Begin at once, a new party the moment one ends, the growth held at 0, so the night never ripens or ends.
+var benching := false
 ## The input and drawing layer (a child of the Cube's art), or null where there is no art (tests).
 var layer: CubeLayer
 
@@ -180,10 +182,29 @@ func step(delta: float) -> void:
 		return
 	if _party != null:
 		_party.step(delta)
+	if benching:
+		growth.value = 0.0
+		return _bench_step()
 	growth.step(delta, believers.chanting(), lit())
 	_settle()
 	if phase == Phase.FIGHT and _party != null and _party.ended():
 		_end_party()
+
+
+## The bench's step: the party walks on, and the next one comes the moment it is broken.
+func _bench_step() -> void:
+	if _party != null and _party.ended():
+		_end_party()
+	elif _party == null:
+		phase = Phase.PLAN
+	begin()
+
+
+## Bench aid (`--bench`, Task 13): begin at once and keep the parties coming with the growth held at 0, so the frames are timed
+## against a maze that is always busy. Called by mission.gd's bench path (the Vigil Flame's bench_beams() is the model).
+func bench() -> void:
+	benching = true
+	begin()
 
 
 ## The tree's size on screen, and the end of the rite when it ripened or dawn came.

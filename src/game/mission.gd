@@ -287,6 +287,8 @@ func _ready() -> void:
 		# get_tree().quit() and the run ends before a bench[...] line is ever printed.
 		var bench_act := Battlefield.arg_value(args, "--bench-act")
 		var label := "mission"
+		if _director is CubeDirector:
+			(_director as CubeDirector).bench()
 		if bench_act != "":
 			await _bench_jump(bench_act, args)
 			label = "night-" + bench_act

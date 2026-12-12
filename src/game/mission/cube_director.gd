@@ -211,6 +211,10 @@ func bench() -> void:
 func _settle() -> void:
 	if _art != null:
 		_art.set_stage(growth.value)
+		var at := PackedVector2Array()
+		for p in (believers.seated() if believers != null else []):
+			at.append(p.ground_pos)
+		_art.set_chant(at, phase == Phase.FIGHT and not lit())
 	if growth.ripe():
 		phase = Phase.WON
 	elif rules != null and rules.time_left <= 0.0:

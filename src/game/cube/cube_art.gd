@@ -78,6 +78,19 @@ const SEAT_CANDLE := Color(0.98, 0.94, 0.84)
 const RUNE := Color(0.62, 0.86, 1.0)
 ## Fireflies over the maze; the void's parallax (the share of the camera's travel it follows: farther looks slower).
 const FIREFLIES := 46
+## Round E, the Cube alive: a gate stone rises out of the floor (or sinks) over GATE_TIME seconds with a shudder and a puff of dust;
+## the tree bursts gold at every GROWTH_STEP percent; the Lantern stone flares and smoulders while lit; an opening Believer Gate
+## flashes; the kneeling believers' chant rises to the tree as motes, rings of light pulse out from the tree while it grows; wisps
+## drift down the corridors; stars twinkle and fall in the sky.
+const GATE_TIME := 0.45
+const GATE_SHAKE := 1.0
+const GROWTH_STEP := 10.0
+const CHANT_MOTES := 3
+const CHANT := Color(1.0, 0.86, 0.50)
+const RING_PERIOD := 2.6
+const WISPS := 10
+const TWINKLES := 48
+const SHOOT_PERIOD := 4.5
 ## Whether the hanging decor sways (a child a chunk: a draw call each).
 const SWAY := true
 const PARALLAX := 0.2
@@ -141,6 +154,11 @@ var _chunks: Array[Node2D] = []
 var _parts: Array[Part] = []
 var _percent := 0.0
 var _stone_lit := false
+## The kneeling believers' ground points and whether the tree grows (the director, CubeDirector._settle(); look only).
+var _chanters: PackedVector2Array = PackedVector2Array()
+var _growing := false
+## One-shot bursts by name (CubeArt.burst()).
+var _bursts := {}
 
 
 ## One piece that changes or sorts on its own: a gate, a Believer Gate, the tree, the stone, an arch or the seats.
@@ -152,17 +170,82 @@ class Part extends Node2D:
 	var on := false
 	## Redrawn every frame (candles, runes): set_process(true) with pulse.
 	var pulse := false
+	## A gate stone's height out of the floor, 0 (lowered) to 1 (raised), easing toward `on`.
+	var lift := 0.0
 
 	func _draw() -> void:
 		art._draw_part(self)
 
 	## A brazier's flame breathes (the light pool flickers with it, TownPools); a pulsing part redraws.
-	func _process(_delta: float) -> void:
+	func _process(delta: float) -> void:
+		if kind == &"gate":
+			lift = move_toward(lift, 1.0 if on else 0.0, delta / GATE_TIME)
 		if pulse:
 			queue_redraw()
 			return
 		var t := Time.get_ticks_msec() * 0.001 + float(index) * 1.7
 		self_modulate = Color(1.0, 0.94 + 0.06 * sin(t * 7.0) * sin(t * 3.3), 0.9 + 0.1 * sin(t * 5.1), 1.0)
+
+
+## The chant: motes rising from each kneeling believer and arcing into the tree's crown while it grows (added light, one node).
+class Chant extends Node2D:
+	var art: CubeArt
+
+	func _process(_delta: float) -> void:
+		if art._growing or visible:
+			queue_redraw()
+
+	func _draw() -> void:
+		if not art._growing:
+			return
+		var t := Time.get_ticks_msec() * 0.001
+		var grow := 0.35 + 0.65 * art._percent / 100.0
+		var crown := Iso.ground_to_screen(art.maze.tree_at() + Vector2(0.4, 0.4)) + Vector2(0.0, -52.0 * grow)
+		for i in art._chanters.size():
+			var head := Iso.ground_to_screen(art._chanters[i]) + Vector2(0.0, -12.0)
+			for k in CHANT_MOTES:
+				var f := fposmod(t * 0.33 + float(i) * 0.37 + float(k) / float(CHANT_MOTES), 1.0)
+				var at := head.lerp(crown, f) + Vector2(sin(f * TAU + float(i)) * 4.0, -sin(f * PI) * 26.0)
+				var a := sin(f * PI) * 0.8
+				var q := at.round()
+				draw_rect(Rect2(q - Vector2(1.0, 0.0), Vector2(3.0, 1.0)), Color(CHANT, a * 0.45))
+				draw_rect(Rect2(q - Vector2(0.0, 1.0), Vector2(1.0, 3.0)), Color(CHANT, a * 0.45))
+				draw_rect(Rect2(q, Vector2(1.0, 1.0)), Color(1.0, 0.97, 0.85, a))
+
+
+## The sky's life (a child of the Void, so it slides with it): stars twinkling over the clouds, and now and then a falling star.
+class Starfall extends Node2D:
+	var art: CubeArt
+
+	func _process(_delta: float) -> void:
+		queue_redraw()
+
+	func _draw() -> void:
+		var t := Time.get_ticks_msec() * 0.001
+		var m := art.maze.chamber.map.grow(30.0)
+		for k in TWINKLES:
+			var g := Vector2(m.position.x + m.size.x * fposmod(float(k) * 0.61803 * 3.0, 1.0),
+				m.position.y + m.size.y * fposmod(float(k) * 0.75487 * 7.0 + 0.11, 1.0))
+			var at := Iso.ground_to_screen(g).round()
+			var a := clampf(sin(t * (0.7 + 0.13 * float(k % 7)) + float(k) * 2.1), 0.0, 1.0)
+			if a < 0.05:
+				continue
+			var c := Color(0.92, 0.94, 1.0, a)
+			draw_rect(Rect2(at - Vector2(0.0, 2.0), Vector2(1.0, 5.0)), Color(c, a * 0.6))
+			draw_rect(Rect2(at - Vector2(2.0, 0.0), Vector2(5.0, 1.0)), Color(c, a * 0.6))
+			draw_rect(Rect2(at, Vector2(1.0, 1.0)), c)
+		var n := floorf(t / SHOOT_PERIOD)
+		var f := fposmod(t / SHOOT_PERIOD, 1.0)
+		if f < 0.22:
+			var h := CubeArt._hash(Vector2(n, n * 0.5))
+			var g0 := Vector2(m.position.x + m.size.x * float(h % 1000) / 1000.0, m.position.y + m.size.y * float((h / 1000) % 1000) / 1000.0)
+			var start := Iso.ground_to_screen(g0)
+			var dir := Vector2(-1.0, 0.42).normalized()
+			var head := start + dir * 900.0 * f
+			var a := sin(f / 0.22 * PI)
+			draw_line(head, head - dir * 70.0, Color(0.9, 0.92, 1.0, 0.0), 2.0)
+			draw_polygon(PackedVector2Array([head + Vector2(0, -1), head + Vector2(0, 1), head - dir * 70.0]),
+				PackedColorArray([Color(1, 1, 1, a), Color(1, 1, 1, a), Color(0.8, 0.85, 1.0, 0.0)]))
 
 
 ## The tree's radiance: soft rays and a glow, added over the night, swelling with the tree's growth and breathing.
@@ -424,6 +507,53 @@ func _add_motion() -> void:
 	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	flies.material = add
 	add_child(flies)
+	var wisps := CPUParticles2D.new()
+	wisps.name = "Wisps"
+	wisps.amount = WISPS
+	wisps.lifetime = 9.0
+	wisps.preprocess = 9.0
+	wisps.z_index = 2
+	wisps.texture = _soft_dot()
+	wisps.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	wisps.emission_rect_extents = Vector2(half * 64.0, half * 32.0)
+	wisps.position = Vector2(0.0, -10.0)
+	wisps.direction = Vector2(1.0, 0.5)
+	wisps.spread = 180.0
+	wisps.gravity = Vector2.ZERO
+	wisps.initial_velocity_min = 4.0
+	wisps.initial_velocity_max = 10.0
+	wisps.scale_amount_min = 0.5
+	wisps.scale_amount_max = 1.1
+	wisps.color_ramp = _fade(Color(0.62, 0.72, 1.0, 0.5))
+	wisps.material = add
+	add_child(wisps)
+	var chant := Chant.new()
+	chant.name = "Chant"
+	chant.art = self
+	chant.z_index = 3
+	chant.material = add
+	add_child(chant)
+	var stone := _part(&"stone", 0)
+	if stone != null:
+		var embers := CPUParticles2D.new()
+		embers.name = "Embers"
+		embers.amount = 18
+		embers.lifetime = 1.8
+		embers.position = Vector2(0.0, -34.0)
+		embers.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+		embers.emission_rect_extents = Vector2(8.0, 4.0)
+		embers.direction = Vector2(0.0, -1.0)
+		embers.spread = 25.0
+		embers.gravity = Vector2(0.0, -12.0)
+		embers.initial_velocity_min = 8.0
+		embers.initial_velocity_max = 20.0
+		embers.scale_amount_min = 1.0
+		embers.scale_amount_max = 1.8
+		embers.color_ramp = _fade(Color(1.0, 0.5, 0.2))
+		embers.material = add
+		embers.emitting = _stone_lit
+		embers.visible = _stone_lit
+		stone.add_child(embers)
 
 
 ## Dresses `who` as one of DRESS's groups (look only: a material on the person's node).
@@ -597,6 +727,9 @@ func set_stage(percent: float) -> void:
 	var p := snappedf(clampf(percent, 0.0, 100.0), 0.5)
 	if is_equal_approx(p, _percent):
 		return
+	if floorf(p / GROWTH_STEP) > floorf(_percent / GROWTH_STEP) and p > 0.0:
+		var big := tree_piece(0, p) != tree_piece(0, _percent)
+		burst(&"bloom", Iso.ground_to_screen(maze.tree_at()) + Vector2(0.0, -40.0), CHANT, 60 if big else 26, 60.0 if big else 34.0)
 	_percent = p
 	var tree := _part(&"tree", 0)
 	if tree != null:
@@ -611,6 +744,12 @@ func set_stone_lit(on: bool) -> void:
 	var p := _part(&"stone", 0)
 	if p == null:
 		return
+	if on:
+		burst(&"flare", Iso.ground_to_screen(maze.stone_at()) + Vector2(0.0, -30.0), Color(1.0, 0.55, 0.25), 40, 46.0)
+	var embers := p.get_node_or_null("Embers") as CPUParticles2D
+	if embers != null:
+		embers.emitting = on
+		embers.visible = on
 	p.on = on
 	p.queue_redraw()
 
@@ -622,6 +761,7 @@ func set_gate(i: int, raised: bool) -> void:
 		p.on = raised
 		p.z_index = 0 if raised else FLAT_Z  # a raised block stands, y-sorted; a lowered slab is ground
 		p.queue_redraw()
+		burst(&"dust", Iso.ground_to_screen((maze.slots()[i].rect as Rect2).get_center()), Color(0.86, 0.82, 0.92), 22, 26.0)
 
 
 ## Believer Gate `i` is the open one, the other shut; below 0, both shut.
@@ -632,6 +772,8 @@ func set_believer_gate(i: int) -> void:
 		if p != null and p.on != open:
 			p.on = open
 			p.queue_redraw()
+			if open:
+				burst(&"door", p.position + Vector2(0.0, -24.0), Color(1.0, 0.9, 0.6), 30, 40.0)
 
 
 # --- building ------------------------------------------------------------------------------------------------------------------
@@ -682,6 +824,59 @@ static func pieces(r: Rect2, max_len: float) -> Array[Rect2]:
 			x += w
 		y += h
 	return out
+
+
+## The kneeling believers (ground points) and whether the tree grows: the chant's motes and the court's rings (look only).
+func set_chant(chanters: PackedVector2Array, growing: bool) -> void:
+	_chanters = chanters
+	_growing = growing
+
+
+## A one-shot burst of `amount` sparks of `color` from `at` (screen), flung about `speed` px/s, then falling away; one node a name,
+## moved and restarted for each burst.
+func burst(kind: StringName, at: Vector2, color: Color, amount: int, speed: float) -> void:
+	var b: CPUParticles2D = _bursts.get(kind)
+	if b == null:
+		b = CPUParticles2D.new()
+		b.name = "Burst_%s" % kind
+		b.one_shot = true
+		b.explosiveness = 0.85
+		b.lifetime = 1.1
+		b.z_index = 3
+		b.direction = Vector2(0.0, -1.0)
+		b.spread = 180.0
+		b.gravity = Vector2(0.0, 40.0)
+		b.damping_min = 20.0
+		b.damping_max = 40.0
+		b.scale_amount_min = 1.0
+		b.scale_amount_max = 2.2
+		var add := CanvasItemMaterial.new()
+		add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+		b.material = add
+		add_child(b)
+		_bursts[kind] = b
+	b.amount = amount
+	b.initial_velocity_min = speed * 0.4
+	b.initial_velocity_max = speed
+	b.color_ramp = _fade(color)
+	b.position = at
+	b.emitting = false
+	b.restart()
+
+
+## A soft round light (the wisps' texture).
+static func _soft_dot() -> Texture2D:
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 1, 1))
+	g.set_color(1, Color(1, 1, 1, 0))
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(1.0, 0.5)
+	t.width = 32
+	t.height = 32
+	return t
 
 
 func _add_part(kind: StringName, index: int, at: Vector2) -> Part:
@@ -944,6 +1139,10 @@ class Void extends Node2D:
 		isl.name = "Islands"
 		isl.art = art
 		add_child(isl)
+		var sky := Starfall.new()
+		sky.name = "Sky"
+		sky.art = art
+		add_child(sky)
 
 	## Farther than the maze: it follows part of the camera's travel, so it slides slower than the floor.
 	func _process(_delta: float) -> void:
@@ -1190,7 +1389,18 @@ func _draw_arch(p: Part) -> void:
 func _draw_gate(p: Part) -> void:
 	var rect: Rect2 = maze.slots()[p.index].rect
 	# Raised: the carved slab painted along the corridor's cut (its lowest corner on the rect's far corner).
-	if p.on and _sprite(p, "gate_up_x" if rect.size.x >= rect.size.y else "gate_up_y", rect.end):
+	var up_piece := "gate_up_x" if rect.size.x >= rect.size.y else "gate_up_y"
+	var moving := (p.on and p.lift < 0.999) or (not p.on and p.lift > 0.001)
+	if moving and p.is_processing() and texture(up_piece) != null:
+		# Rising or sinking: the plate under it, then the stone's top `k` of its height showing above the floor, shuddering.
+		p.draw_colored_polygon(_poly(rect, p.position), Color(PLATE, 0.9))
+		var k := smoothstep(0.0, 1.0, p.lift)
+		var tex := texture(up_piece)
+		var hgt := float(tex.get_height())
+		var at := _local(p, rect.end) - anchor(up_piece) + Vector2(roundf(sin(Time.get_ticks_msec() * 0.08) * GATE_SHAKE), roundf(hgt * (1.0 - k)))
+		p.draw_texture_rect_region(tex, Rect2(at, Vector2(tex.get_width(), hgt * k)), Rect2(Vector2.ZERO, Vector2(tex.get_width(), hgt * k)))
+		return
+	if p.on and _sprite(p, up_piece, rect.end):
 		# A rune breathing on the raised stone: a cold star and its glow.
 		var t := Time.get_ticks_msec() * 0.001 + float(p.index) * 1.3
 		var c := _local(p, rect.get_center()) + Vector2(0.0, -WALL_H * 0.5)
@@ -1250,6 +1460,15 @@ func _draw_seats(p: Part) -> void:
 		var seats := maze.seats()
 		for s: Vector2 in seats:
 			_sprite(p, "seat_ring", s + Vector2(0.15, 0.15))
+		if _growing:
+			# Rings of light pulse out from the tree across the court while the chant holds.
+			var tc := _local(p, maze.tree_at() + Vector2(0.4, 0.4))
+			var reach := maze.court().size.x * 0.5 * 32.0
+			for j in 2:
+				var f := fposmod(t / RING_PERIOD + float(j) * 0.5, 1.0)
+				p.draw_set_transform(tc, 0.0, Vector2(1.0, 0.5))
+				p.draw_arc(Vector2.ZERO, 20.0 + reach * f, 0.0, TAU, 64, Color(RAY_GOLD, 0.55 * (1.0 - f)), 2.0)
+			p.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		# A warm halo where the believer kneels, and two candles at the ring's back, breathing.
 		for s: Vector2 in seats:
 			p.draw_set_transform(_local(p, s + Vector2(0.15, 0.15)), 0.0, Vector2(1.0, 0.5))

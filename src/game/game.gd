@@ -2224,8 +2224,28 @@ func _stage_cube(show: String) -> void:
 				break
 			await get_tree().process_frame
 		_cube_look()
+		if OS.get_cmdline_user_args().has("--cube-toggle"):
+			# Dev only (art round E's clip): the raised gate stone sinks, then rises again, on camera.
+			for i in d.maze.slots().size():
+				if d.raised[i] and d.maze.legal_sets(3).has([i]):
+					await _pass(1.0)
+					d.toggle_gate(i)
+					await _pass(1.5)
+					d.toggle_gate(i)
+					await _pass(1.5)
+					break
 		return
 	d.begin()
+	if OS.get_cmdline_user_args().has("--cube-early"):
+		# Dev only (art round E): a few seconds into the Fight, the believers chanting and the tree growing, the stone still cold.
+		await _pass(6.0)
+		_cube_look()
+		var hold := 1.0
+		for arg in OS.get_cmdline_user_args():
+			if arg.begins_with("--cube-hold="):
+				hold = float(arg.trim_prefix("--cube-hold="))
+		await _pass(hold)
+		return
 	await _until(func() -> bool: return d.party() != null and d.party().lit(), 120.0)
 	if not d.lit():
 		d._force_lit(true)

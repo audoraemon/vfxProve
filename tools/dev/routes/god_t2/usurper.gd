@@ -112,6 +112,9 @@ const GATHER_HOLD := 4.0
 const GATHER_START := 3
 ## The keys that take an arrest's wardens where they differ from FREE_KEYS (Dominion: no Madness -- a maddened warden kills about him).
 const ARREST_KEYS := {"dominion": [["wisp", 0.0], ["whisper", 0.0]]}
+## A second gathering light is lit only this many seconds before VOTE_AT (ENTHRALL burns 30 s and waits 75: a second one lit earlier burns out
+## before the judged vote, and the early vote fell in the Madness Bloom's frenzies; one lit now holds Oren and his supporters through VOTE_AT).
+const FINAL_LIGHT := 24.0
 ## Seconds before FREE_AT in which nothing but the march's wardens is cast at (their keys kept ready).
 const MARCH_KEEP := 8.0
 ## A sworn man this far from his rival is away (lured or sent off) and is not cast at.
@@ -427,7 +430,10 @@ static func _gather(bc, ctx: Dictionary, type: String, d: UsurperDirector) -> St
 		if not p.inside and p.ground_pos.distance_to(at) <= GATHER_HOLD:
 			held += 1
 	# (The light holds whoever comes within its reach while it burns: those whispered to him join it.)
-	if held >= GATHER_START and wisp_ready and _cast(ctx, "wisp", at, {"mode": "enthrall"}):
+	# One light before the final window may gather the council early; a second one, 75 s on, would burn out before VOTE_AT, so it waits for the window.
+	var early_ok: bool = not ctx.memo.get("gather_lit", false) or d._night >= UsurperDirector.VOTE_AT - FINAL_LIGHT
+	if held >= GATHER_START and wisp_ready and early_ok and _cast(ctx, "wisp", at, {"mode": "enthrall"}):
+		ctx.memo["gather_lit"] = true
 		return "wisp (enthrall) at the council's door"
 	return _whisper_to(bc, ctx, d, at, "the council's door")
 
@@ -588,6 +594,16 @@ static func _play(bc, ctx: Dictionary, type: String) -> String:
 			ctx.memo["seen"] = n
 			print("USURPERDBG t=%.1f oren_seen=%d (soldiers %d) at %s" % [_now(ctx), n, _oren_seen(ctx, d, true), d.oren.ground_pos])
 		return ""
+	# KAK_USURPER_COUNCIL=1: the council's state each 10 s (each second from 200 s and 95-125 s): who is maddened, who stands where, the vote's clock.
+	if OS.get_environment("KAK_USURPER_COUNCIL") != "" and (int(_now(ctx) * 4.0) % (4 if _now(ctx) > 200.0 or (_now(ctx) > 95.0 and _now(ctx) < 125.0) else 40) == 0):
+		var mad := 0
+		for q: Person in (ctx.crowd as Crowd).citizens:
+			if MissionDirector._alive(q) and q.statuses.has(MadnessManager.STATUS):
+				mad += 1
+		var rows := []
+		for c in d.councillors:
+			rows.append("%s%s%s@%s%s" % [d.kind_of_councillor(c) if is_instance_valid(c) else "?", "+" if d.supporters().has(c) else "", "" if MissionDirector._alive(c) else "DEAD", (c.ground_pos.snappedf(0.1) if is_instance_valid(c) else "-"), "M" if is_instance_valid(c) and c.statuses.has(MadnessManager.STATUS) else ""])
+		print("USURPERCNL t=%.1f mad=%d at_council=%s passes=%s door=%s night=%.1f due=%.1f tried=%s oren=%s march=%s %s" % [_now(ctx), mad, d.oren_at_council(), d.vote_passes(), d._council_at, d._night, d._vote_due, d._early_tried, d.oren.ground_pos.snappedf(0.1), d._march, " ".join(rows)])
 	var did := _free_oren(bc, ctx, type, d)
 	if did != "":
 		return did

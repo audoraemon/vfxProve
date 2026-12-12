@@ -1,9 +1,11 @@
 {
- "hash": "96e0308d7beba5c7",
- "updated": "2026-12-13T03:30:31+07:00",
+ "hash": "f56eb7531f8abd6b",
+ "updated": "2026-12-13T04:42:24+07:00",
  "changes": {
-  "date": "<t:1797107431:f>",
-  "items": []
+  "date": "<t:1797111744:f>",
+  "items": [
+   "New: The Cube comes alive: gate animation, fog, sound, counter-rite, dawn, torches"
+  ]
  },
  "snapshot": {
   "project": {
@@ -155,6 +157,15 @@
     "branch": "feat/cube-awaken",
     "updated": "2026-12-12",
     "order": 941
+   },
+   "cube-lively": {
+    "title": "The Cube comes alive: gate animation, fog, sound, counter-rite, dawn, torches",
+    "status": "done",
+    "area": "Town",
+    "needs_you": true,
+    "branch": "feat/cube-lively",
+    "updated": "2026-12-13",
+    "order": 944
    },
    "cube-playtest": {
     "title": "Play test the Cube (Tier 1)",
@@ -2439,20 +2450,20 @@
   },
   "branches": [
    {
-    "name": "feat/cube-lively",
-    "ahead": 7,
+    "name": "feat/staging",
+    "ahead": 12,
     "behind": 0,
     "date": "2026-12-13",
-    "subject": "feat: the Cube comes alive (gate stones rise and sink, chant motes, ritual rings, growth/stone/door bursts, embers, wisps, twinkling and falling stars)",
-    "pushed": false
+    "subject": "fix: no crickets, birds or far-off town in the Cube (CityDef.town_ambience); only its own wind and hum",
+    "pushed": true
    },
    {
-    "name": "feat/staging",
-    "ahead": 6,
+    "name": "feat/cube-lively",
+    "ahead": 12,
     "behind": 0,
     "date": "2026-12-13",
-    "subject": "feat: the Cube's art round 4 (wall rims and trim, moonlit faces, tree rays, vignette, seat candles, gate runes, sway, fireflies, far islands, mist)",
-    "pushed": true
+    "subject": "fix: no crickets, birds or far-off town in the Cube (CityDef.town_ambience); only its own wind and hum",
+    "pushed": false
    },
    {
     "name": "spike/cube-maze",

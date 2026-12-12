@@ -7,21 +7,21 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**11** in progress · **39** to do · **217** done\n**8** active branches besides Develop-Main",
+     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**11** in progress · **39** to do · **218** done\n**8** active branches besides Develop-Main\n\n**Since the last update** (<t:1797111744:f>)\n• New: The Cube comes alive: gate animation, fog, sound, counter-rite, dawn, torches",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-13T03:30:31+07:00"
-    },
-    {
-     "title": "feat/cube-lively",
-     "description": "7 commits not in Develop-Main · last commit today · local only\n> feat: the Cube comes alive (gate stones rise and sink, chant motes, ritual rings, growth/stone/door bursts, embers, wisps, twinkling and falling star…\n\n_No Ledger task points at this branch._",
-     "color": 5016537
+     "timestamp": "2026-12-13T04:42:24+07:00"
     },
     {
      "title": "feat/staging",
-     "description": "6 commits not in Develop-Main · last commit today\n> feat: the Cube's art round 4 (wall rims and trim, moonlit faces, tree rays, vignette, seat candles, gate runes, sway, fireflies, far islands, mist)\n\n**To do** (2)\n• Play test the Cube (Tier 1) — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
+     "description": "12 commits not in Develop-Main · last commit today\n> fix: no crickets, birds or far-off town in the Cube (CityDef.town_ambience); only its own wind and hum\n\n**To do** (2)\n• Play test the Cube (Tier 1) — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
+     "color": 5016537
+    },
+    {
+     "title": "feat/cube-lively",
+     "description": "12 commits not in Develop-Main · last commit today · local only\n> fix: no crickets, birds or far-off town in the Cube (CityDef.town_ambience); only its own wind and hum\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
@@ -68,7 +68,7 @@
    "embeds": [
     {
      "title": "Recently done",
-     "description": "• The Cube: Starlit Cloister art round (Codex) _(12-13)_\n• Tier 2 review: Mask walks + wrong-kill cost, Usurper loyal men + vote, Trial platform art + collapse fix _(12-13)_\n• The Cube: Awaken as a maze rite (Tier 1) _(12-12)_\n• Play test the Mission Info Panel _(12-12)_\n• Endless Night hides Tier 3-5 missions _(12-11)_\n• Mission Cards + Tier 2 scaling (Meaningful Mission Selection) _(12-11)_\n• Shared Wish Pool _(12-10)_\n• Mission Info Panel: build _(12-07)_",
+     "description": "• The Cube comes alive: gate animation, fog, sound, counter-rite, dawn, torches _(12-13)_\n• The Cube: Starlit Cloister art round (Codex) _(12-13)_\n• Tier 2 review: Mask walks + wrong-kill cost, Usurper loyal men + vote, Trial platform art + collapse fix _(12-13)_\n• The Cube: Awaken as a maze rite (Tier 1) _(12-12)_\n• Play test the Mission Info Panel _(12-12)_\n• Endless Night hides Tier 3-5 missions _(12-11)_\n• Mission Cards + Tier 2 scaling (Meaningful Mission Selection) _(12-11)_\n• Shared Wish Pool _(12-10)_",
      "color": 10185686
     }
    ]

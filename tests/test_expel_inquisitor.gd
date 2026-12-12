@@ -646,7 +646,8 @@ static func _death_last_leg(t) -> void:
 
 
 ## The door preps of the policies (review of Task 11, I1, M1, M2; Rulings P5-T11-R6, R7): a guard is struck at his door only in the last RUIN_PREP_LEAD seconds
-## of the wait (Ruin), only while he stands at it, and the Madness Bloom lands once for each target and never on a guard who has wandered off. The tour line.
+## of the wait (Ruin), only while he stands at it, and the Madness Bloom lands once, in the opening wait, never on a guard who has wandered off; a later
+## warden's guard gets Dominion's Discord in the last seconds of his wait instead. The tour line.
 static func _door_policies(t) -> void:
 	var s := _world()
 	var d := _ei(s)
@@ -681,10 +682,19 @@ static func _door_policies(t) -> void:
 	dn.quarries[0].dead = true
 	var second: Person = dn.quarries[1].guards[0]
 	Kit.arrive(second, dn.quarries[1].stop_doors[0] + Vector2(0.0, 1.0))
-	t.check(HUNT._bloom_aim(dn, memo4) != Vector2.INF and HUNT._bloom_aim(dn, memo4).distance_to(second.ground_pos) < 0.01,
-		"with the first done, the Bloom is for the second warden's guard")
-	HUNT._bloom_done(dn, memo4)
-	t.check(memo4.has("bloom_1") and HUNT._bloom_aim(dn, memo4) == Vector2.INF, "once for him too")
+	t.check(HUNT._bloom_aim(dn, memo4) == Vector2.INF,
+		"with the first done, no Bloom for the second warden's guard (only the opening wait is long enough for the frenzies to spend themselves)")
+	# His guard gets a Discord instead, once, and only in the last DOOR_DISCORD_LEAD seconds of the wait (fightfix).
+	var spy := SpyRules.new()
+	var ctx := _spy_ctx(n, spy, "dominion")
+	dn._clock = dn.out_at(1) - HUNT.DOOR_DISCORD_LEAD - 5.0
+	t.check(HUNT._door_discord(ctx) == Vector2.INF, "before the last %.0f s of his wait no Discord" % HUNT.DOOR_DISCORD_LEAD)
+	dn._clock = dn.out_at(1) - HUNT.DOOR_DISCORD_LEAD + 1.0
+	var calm := HUNT._door_discord(ctx)
+	t.check(calm != Vector2.INF and calm.distance_to(second.ground_pos) < DiscordFx.DISCORD_R, "in them, the Discord takes the second warden's guard at his door (%s)" % [calm])
+	ctx.memo["discord_1"] = true
+	t.check(HUNT._door_discord(ctx) == Vector2.INF, "once for him")
+	spy.free()
 	Kit.done(n)
 	# The tour line reads the first warden's time.
 	var w := _world()

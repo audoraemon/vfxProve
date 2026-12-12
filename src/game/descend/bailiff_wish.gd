@@ -293,6 +293,8 @@ func check(rules: Rules) -> Status:
 func hud_text(_rules: Rules) -> String:
 	if String(def.params.get("goal", "home")) == "gate":
 		return "%s before they reach the gate%s (+%d)" % [def.text, trait_tag(), reward]
+	if def.text.contains("door"):
+		return "%s%s (+%d)" % [def.text, trait_tag(), reward]  # the wish's own words already name the door (Shared Wish Pool spec §13)
 	return "%s before he reaches the door%s (+%d)" % [def.text, trait_tag(), reward]
 
 

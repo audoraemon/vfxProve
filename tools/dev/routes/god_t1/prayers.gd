@@ -33,6 +33,10 @@ const BEAR_GAZE := 60.0
 
 # --- the pieces every type uses ---
 
+## The pool wishes this policy pursues itself (WishPursuit.step skips them).
+const WISH_OWN: Array = []
+
+
 static func _t(ctx: Dictionary) -> float:
 	return (ctx.rules as Rules).elapsed()
 
@@ -43,7 +47,7 @@ static func _ready(bc, ctx: Dictionary, key: String) -> bool:
 
 ## Casts `key` at `at` (extra for the effect) and notes the second; the cast's words, or "" when the rules refused it.
 static func _cast(ctx: Dictionary, key: String, at: Vector2, words: String, extra := {}) -> String:
-	if ctx.rules.cast(int(ctx.slots[key]), at, extra) == null:
+	if WishPursuit.cast(ctx, ctx.rules, key, at, extra) == null:
 		return ""
 	ctx.memo["plast"] = _t(ctx)
 	return words
@@ -145,6 +149,9 @@ static func _kindling(ctx: Dictionary, far: float) -> Structure:
 # --- Ruin: Smite and Ember ---
 
 static func act_ruin(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	if ctx.d is PrayersBoardDirector:
 		return PrayersBoardPolicy.act_ruin(bc, ctx)
 	var d := ctx.d as FirstPrayersDirector
@@ -192,6 +199,9 @@ static func _alone(d: FirstPrayersDirector, p: Person, reach: float) -> bool:
 ## Temple the mark cannot stop in time (it is cooling, or its fuse outlasts his walk) is frightened off his run by one risen from a body on his way,
 ## where none of the poor stands in its reach.
 static func act_death(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	if ctx.d is PrayersBoardDirector:
 		return PrayersBoardPolicy.act_death(bc, ctx)
 	var d := ctx.d as FirstPrayersDirector
@@ -351,6 +361,9 @@ static func _blight_blocker(ctx: Dictionary) -> Person:
 
 
 static func act_veil(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	if ctx.d is PrayersBoardDirector:
 		return PrayersBoardPolicy.act_veil(bc, ctx)
 	var d := ctx.d as FirstPrayersDirector
@@ -422,6 +435,9 @@ const WALL_SPARE := 0.4
 
 
 static func act_passage(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	if ctx.d is PrayersBoardDirector:
 		return PrayersBoardPolicy.act_passage(bc, ctx)
 	var d := ctx.d as FirstPrayersDirector
@@ -695,6 +711,9 @@ static func _way_near(way: PackedVector2Array, at: Vector2, reach: float) -> boo
 ## While a prayer inside ends within RESERVE with nobody to see the door then, no Faithful is taken: the poor go in by themselves, and the
 ## cell's dead (a crowd may walk into the breath) could only cost the Gaze.
 static func act_decree(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	if ctx.d is PrayersBoardDirector:
 		return PrayersBoardPolicy.act_decree(bc, ctx)
 	var d := ctx.d as FirstPrayersDirector
@@ -840,6 +859,9 @@ const CELL_IN := 0.4
 # --- Dominion: Mind Whisper and Discord (loadout A's policy) ---
 
 static func act_dominion(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	if ctx.d is PrayersBoardDirector:
 		return PrayersBoardPolicy.act_dominion(bc, ctx)
 	var d := ctx.d as FirstPrayersDirector

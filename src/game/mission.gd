@@ -142,6 +142,9 @@ var bell_rang := false
 ## A night on the tier board (v0.11 M1): Game sets it before start() for every mission played outside the campaign. The
 ## mission is then TierBook.board()'s version with `descend`'s upgrades, and its night has a Descent.
 var board := false
+## Plays the board family at this tier's version (Mission Cards §8; 0: its own tier). A scripted run sets it before start(); --at-tier=N is the
+## command line's way (wanted_tier). Either one makes the night a board night.
+var at_tier := 0
 var descend: DescendState
 ## The seed the board night's wishes are drawn from (Descent.seed_for()): Game sets it, and an R restart keeps it.
 var wish_seed := 0
@@ -152,7 +155,7 @@ var traits_mode := "none"
 var forced_trait_defs: Array[TraitDef] = []
 ## Trait id -> Array[WishDef] a test or audit forces as that trait's options, its first pick at index 0 (Descent.forced_trait_wishes).
 var forced_trait_wishes := {}
-## The Tier 1 night's wishes a test or `--wishes=` forces (Descent.forced_mission_wishes): heard in place of the pick.
+## The night's wishes a test or `--wishes=` forces, on any tier (Descent.forced_mission_wishes): heard in place of the pick.
 var forced_mission_wishes: Array[WishDef] = []
 ## An Endless night (World Map + Conquer Progress): Game sets these before start(). `god_night` is any Endless night; `conquest` an
 ## ordinary one (not a rite, not a Hunt), which carries `carried` believers marked with `believer_seed`. All off: today's night, untouched.
@@ -165,6 +168,8 @@ var believer_seed := 0
 var levels := {}
 ## The bots' switch (Might gauge): above 0, every act's Rules gets MightPool.for_tier(might_tier), whatever the def says.
 var might_tier := 0
+## The harness's god type (behaviour_check --god): the night's wish draw uses it when the def carries none (Descent.god_override).
+var wish_god := ""
 ## Remembrance (Skill Tree wheel, Task 4): the power key to try, set before add_child. When non-empty the mission is the free memory of the
 ## capital (MissionBook.remembrance()): loadout [key], Rules.free_play, no score, no results, `finished` never emitted, a MemoryOverlay on top.
 var remembrance := ""
@@ -545,6 +550,7 @@ func start(powers: PackedStringArray, seed_value: int) -> void:
 	if _descent != null:
 		_descent.set_traits(_trait_defs())
 		_descent.forced_trait_wishes = forced_trait_wishes
+		_descent.god_override = wish_god
 		_descent.forced_mission_wishes = forced_mission_wishes
 	_night = NightState.new() if _def.has_acts() else null
 	_cast_before = PackedStringArray()
@@ -1185,17 +1191,18 @@ func _mission_def(args: PackedStringArray) -> MissionDef:
 	if night_def.is_valid():
 		return night_def.call()
 	var wanted_mission := Battlefield.arg_value(args, "--mission") if autostart else ""
-	return def_for(wanted_mission if wanted_mission != "" else mission_id, _on_board(args), descend)
+	return def_for(wanted_mission if wanted_mission != "" else mission_id, _on_board(args), descend, maxi(at_tier, wanted_tier(args)))
 
 
 ## The mission for `id` (v0.11 M1): on the board, its tier's version (TierBook.board(), with `state`'s upgrades); else
 ## MissionBook's -- the campaign's, a standalone run's, a scripted run's.
-static func def_for(id: String, on_board: bool, state: DescendState) -> MissionDef:
+## `at_tier` (Mission Cards §8) plays a board family at that tier's version (0: its own tier).
+static func def_for(id: String, on_board: bool, state: DescendState, at_tier := 0) -> MissionDef:
 	var parts := MissionBook.split_city(id)
 	if parts[1] != &"":
-		return MissionBook.in_city(def_for(parts[0], on_board, state), parts[1])
+		return MissionBook.in_city(def_for(parts[0], on_board, state, at_tier), parts[1])
 	if on_board and TierBook.board_tier(id) > 0:
-		return TierBook.board(id, state)
+		return TierBook.board(id, state, at_tier)
 	return MissionBook.get_mission(id)
 
 
@@ -1249,13 +1256,18 @@ static func has_descent(def: MissionDef, on_board: bool, any_town := false) -> b
 
 ## This is a board night (v0.11 M1): Game said so, or a standalone run was given --board.
 func _on_board(args: PackedStringArray) -> bool:
-	return board or (autostart and wants_board(args))
+	return board or at_tier > 0 or (autostart and wants_board(args))
 
 
 ## The command line asks for the board's version of the mission (v0.11 M1): `--mission=<id> --board --mission-test` (or --bench)
 ## plays the tier's clock, readiness and budget, its wishes and its ascent, as Game does.
 static func wants_board(args: PackedStringArray) -> bool:
-	return "--board" in args
+	return "--board" in args or wanted_tier(args) > 0
+
+
+## The command line asks for a board family at a tier (Mission Cards §8): `--at-tier=N`, 0 when absent. It implies --board.
+static func wanted_tier(args: PackedStringArray) -> int:
+	return int(Battlefield.arg_value(args, "--at-tier"))
 
 
 ## The drafted loadout: the command line's, or the mission's default. _ready() asks before start() has chosen the

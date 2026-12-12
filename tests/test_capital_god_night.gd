@@ -107,14 +107,14 @@ static func _tier3_drawn(t) -> void:
 			var s := _slot(3, seed_value)
 			s.night = night
 			var id := GodNight.draw(s, "capital")
-			if id == "" or not tier3.has(id) or not hosted.has(id):
+			if not _stand_in_ok(3, id):
 				bad += 1
 			else:
 				seen[id] = true
 	var s2 := _slot(3)
 	var one := GodNight.draw(s2, "capital")
-	t.check(one != "" and tier3.has(one), "a Tier 3 god night in the Capital draws a Tier 3 id (%s)" % one)
-	t.check(bad == 0 and seen.size() >= 2, "every Tier 3 draw over 60 slots is a hosted Tier 3 id, several distinct (%d bad, %s)" % [bad, seen.keys()])
+	t.check(_stand_in_ok(3, one), "a Tier 3 god night in the Capital draws a hosted Tier 1-2 id while Tiers 3-5 are hidden (%s)" % one)
+	t.check(bad == 0 and seen.size() >= 2, "every Tier 3 draw over 60 slots is a hosted Tier 1-2 id, several distinct (%d bad, %s)" % [bad, seen.keys()])
 	print("tier3 drawn ids: ", seen.keys())
 
 
@@ -129,14 +129,14 @@ static func _tier4_drawn(t) -> void:
 			var s := _slot(4, seed_value)
 			s.night = night
 			var id := GodNight.draw(s, "capital")
-			if id == "" or not tier4.has(id) or not hosted.has(id):
+			if not _stand_in_ok(4, id):
 				bad += 1
 			else:
 				seen[id] = true
 	var s2 := _slot(4)
 	var one := GodNight.draw(s2, "capital")
-	t.check(one != "" and tier4.has(one), "a Tier 4 god night in the Capital draws a Tier 4 id (%s)" % one)
-	t.check(bad == 0 and seen.size() >= 2, "every Tier 4 draw over 60 slots is a hosted Tier 4 id, several distinct (%d bad, %s)" % [bad, seen.keys()])
+	t.check(_stand_in_ok(4, one), "a Tier 4 god night in the Capital draws a hosted Tier 1-2 id while Tiers 3-5 are hidden (%s)" % one)
+	t.check(bad == 0 and seen.size() >= 2, "every Tier 4 draw over 60 slots is a hosted Tier 1-2 id, several distinct (%d bad, %s)" % [bad, seen.keys()])
 	print("tier4 drawn ids: ", seen.keys())
 
 
@@ -151,14 +151,14 @@ static func _tier5_drawn(t) -> void:
 			var s := _slot(5, seed_value)
 			s.night = night
 			var id := GodNight.draw(s, "capital")
-			if id == "" or not tier5.has(id) or not hosted.has(id):
+			if not _stand_in_ok(5, id):
 				bad += 1
 			else:
 				seen[id] = true
 	var s2 := _slot(5)
 	var one := GodNight.draw(s2, "capital")
-	t.check(one != "" and tier5.has(one), "a Tier 5 god night in the Capital draws a Tier 5 id (%s)" % one)
-	t.check(bad == 0 and seen.size() >= 2, "every Tier 5 draw over 60 slots is a hosted Tier 5 id, several distinct (%d bad, %s)" % [bad, seen.keys()])
+	t.check(_stand_in_ok(5, one), "a Tier 5 god night in the Capital draws a hosted Tier 1-2 id while Tiers 3-5 are hidden (%s)" % one)
+	t.check(bad == 0 and seen.size() >= 2, "every Tier 5 draw over 60 slots is a hosted Tier 1-2 id, several distinct (%d bad, %s)" % [bad, seen.keys()])
 	print("tier5 drawn ids: ", seen.keys())
 
 
@@ -174,12 +174,18 @@ static func _draw_every_tier(t) -> void:
 				var s := _slot(k, seed_value)
 				s.night = night
 				var id := GodNight.draw(s, "capital")
-				if id == "" or not hosted.has(id):
+				if id == "" or not (hosted.has(id) if k <= TierBook.ENDLESS_TOP else _stand_in_ok(k, id)):
 					bad += 1
 				else:
 					seen[id] = true
 		var one := GodNight.draw(_slot(k), "capital")
-		t.check(one != "" and hosted.has(one) and bad == 0, "Tier %d draws one of its hosted ids in the Capital (%s, %d bad, %d distinct)" % [k, one, bad, seen.size()])
+		t.check(one != "" and (hosted.has(one) if k <= TierBook.ENDLESS_TOP else _stand_in_ok(k, one)) and bad == 0, "Tier %d draws one of its hosted ids in the Capital (%s, %d bad, %d distinct)" % [k, one, bad, seen.size()])
+
+
+## A god night above TierBook.ENDLESS_TOP while the old Tier 3-5 missions are hidden: a Capital-hosted mission of Tiers 1-2 (live or retired).
+static func _stand_in_ok(_k: int, id: String) -> bool:
+	var tb := TierBook.board_tier(id)
+	return id != "" and tb >= 1 and tb <= TierBook.ENDLESS_TOP and GodNight.can_host("capital", id)
 
 
 static func _hunt_aldermere_only(t) -> void:
@@ -335,25 +341,63 @@ static func _world_action(t) -> void:
 	var map := WorldMap.new()
 	t.root.add_child(map)
 	map.setup(god)
+	map.action.connect(game._on_world_action.bind(map))
 	# The Capital.
 	map.selected = "capital"
-	game._on_world_action("descend", map)
+	map.press_descend()
+	map.pick_card(map.cards.size() - 1)
 	t.check(god.last_town == "capital" and game.night_town == "capital" and game.mission_id == GodNight.draw(god, "capital") and game.mission_id != "",
 		"Descend in the Capital sets the town and its night (%s, %s, %s)" % [god.last_town, game.night_town, game.mission_id])
-	t.check(game.screen == Game.Screen.PREPARE, "and opens Prepare")
+	t.check(game.screen == Game.Screen.PREPARE and game.mission_id == map.picked.id and game.night_tier == map.picked.tier, "and opens Prepare at the picked card's tier (%d)" % game.night_tier)
 	# Aldermere.
 	map.selected = "aldermere"
-	game._on_world_action("descend", map)
+	map.press_descend()
+	map.pick_card(map.cards.size() - 1)
 	t.check(god.last_town == "aldermere" and game.night_town == "aldermere" and game.mission_id == GodNight.draw(god, "aldermere"),
 		"Descend in Aldermere sets its town and night (%s, %s, %s)" % [god.last_town, game.night_town, game.mission_id])
 	# A refusal with a due Hunt in the Capital.
 	god.notice = 100
 	map.selected = "capital"
 	var keep_id := game.mission_id
-	game._on_world_action("descend", map)
-	t.check(god.last_town == "aldermere" and game.night_town == "aldermere" and game.mission_id == keep_id,
+	map._drawn_memo.clear()
+	map.press_descend()  # refused: the Capital hosts no card while the Hunt is due, so no fan opens
+	t.check(god.last_town == "aldermere" and game.night_town == "aldermere" and game.mission_id == keep_id and not map.fan_open,
 		"a Hunt due: the Capital is refused and nothing moves (%s, %s, %s)" % [god.last_town, game.night_town, game.mission_id])
 	map.free()
+	# A lower card plays the lower tier through Game; a raised card plays the floor's tier; the clock writes it and the file reads it back.
+	var god2 := _slot(2, 5)
+	game.god = god2
+	var map2 := WorldMap.new()
+	t.root.add_child(map2)
+	map2.setup(god2)
+	map2.action.connect(game._on_world_action.bind(map2))
+	map2.press_descend()
+	map2.pick_card(0)
+	var prep2 := game._screen_node as PrepareScreen
+	t.check(game.night_tier == 1 and game.mission_id == map2.cards[0].id and prep2 != null and prep2.mission.tier == 1,
+		"a tier-2 god picking card 0 plays Tier I through Game and Prepare (night_tier %d)" % game.night_tier)
+	game._in_endless = true
+	game._on_clock_started(null)
+	var back := GodSlot.read(GodSlot.path(1, BASE))
+	t.check(god2.in_night == game.mission_id and god2.in_night_tier == 1 and back != null and back.in_night_tier == 1 and back.in_night == game.mission_id,
+		"the clock's start writes in_night_tier and the file reads it back (%d)" % [back.in_night_tier if back != null else -1])
+	GodNight.forfeit(god2)
+	map2.free()
+	ScaleBook.force_supported = 2
+	god2.bought = {"difficulty": 1}
+	god2.set_floor(2)
+	god2.in_night = ""
+	var map3 := WorldMap.new()
+	t.root.add_child(map3)
+	map3.setup(god2)
+	map3.action.connect(game._on_world_action.bind(map3))
+	map3.press_descend()
+	map3.pick_card(0)
+	var prep3 := game._screen_node as PrepareScreen
+	t.check(map3.picked.raised and game.night_tier == 2 and prep3 != null and prep3.mission.tier == 2,
+		"floor 2 lifts card 0: the night and its Prepare are Tier II (night_tier %d)" % game.night_tier)
+	ScaleBook.force_supported = -1
+	map3.free()
 	game.free()
 	for f in [SAVE, SETTINGS, BASE + "1.cfg"]:
 		if FileAccess.file_exists(f):

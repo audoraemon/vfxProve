@@ -8,6 +8,8 @@ static func run(t) -> void:
 	GodTree.dev_fill = true
 	_faith_rows(t)
 	_faith_buy(t)
+	_dial(t)
+	_dial_fits(t)
 	GodTree.dev_fill = false
 
 
@@ -62,7 +64,7 @@ static func _slot(type := "ruin") -> GodSlot:
 static func _faith_rows(t) -> void:
 	var god := _slot()
 	var screen := FaithScreen.new().setup(god)
-	t.check(screen.rows() == PackedStringArray(["slot", "might", "clock", "respec"]), "the Faith rows, in order (%s)" % [screen.rows()])
+	t.check(screen.rows() == PackedStringArray(["slot", "might", "clock", "respec", "difficulty"]), "the Faith rows, in order (%s)" % [screen.rows()])
 	var bad := 0
 	var screen_rect := Rect2(0, 0, 640, 360)
 	for i in screen.rows().size():
@@ -111,4 +113,66 @@ static func _faith_buy(t) -> void:
 	screen.click(FaithScreen.BACK_RECT.get_center())
 	screen._unhandled_input(_key(KEY_ESCAPE))
 	t.check(emitted == ["back", "back"], "Back and Esc both go back (%s)" % [emitted])
+	screen.free()
+
+
+## Mission Cards §4: the difficulty row's floor dial.
+static func _dial(t) -> void:
+	var idx := 4
+	var god := _slot()
+	god.tier = 2
+	var screen := FaithScreen.new().setup(god)
+	t.check(screen.rows()[idx] == "difficulty", "dial: the fifth row is difficulty")
+	t.check(not screen.dial_shown(), "dial: hidden while no step is bought")
+	var got := []
+	screen.action.connect(func(what: String) -> void: got.append(what))
+	screen.click(FaithScreen.dial_rects(idx)[1].get_center())
+	t.check(got.is_empty() and god.difficulty_floor == 1, "dial: a click where the arrow would be does nothing unbought (%s)" % [got])
+	ScaleBook.force_supported = 1  # Tier 2 unsupported whatever the profile tables hold
+	screen.buy("difficulty")
+	t.check(screen.refused_reason.contains("scales past") and got.is_empty(), "dial: refusal line (%s)" % screen.refused_reason)
+	ScaleBook.force_supported = 2
+	god.faith = 9999
+	t.check(screen.buy("difficulty") and god.difficulty_floor == 2, "dial: a bought step raises the floor to II")
+	t.check(screen.dial_shown() and screen.effect_line("difficulty") == "Missions start at Tier II", "dial: shown, effect line (%s)" % screen.effect_line("difficulty"))
+	got.clear()
+	var arrows := FaithScreen.dial_rects(idx)
+	screen.click(arrows[0].get_center())
+	t.check(god.difficulty_floor == 1 and got == ["bought"] and screen.effect_line("difficulty") == "Missions start at Tier I", "dial: left lowers to 1 (%s)" % [got])
+	screen.click(arrows[1].get_center())
+	t.check(god.difficulty_floor == 2, "dial: right raises to 2")
+	got.clear()
+	screen.click(arrows[1].get_center())
+	t.check(god.difficulty_floor == 2 and got.is_empty(), "dial: right again stays at the cap")
+	screen._hover = "difficulty"
+	screen._unhandled_input(_key(KEY_LEFT))
+	t.check(god.difficulty_floor == 1, "dial: Left key over the row lowers it")
+	screen._unhandled_input(_key(KEY_RIGHT))
+	t.check(god.difficulty_floor == 2, "dial: Right key over the row raises it")
+	t.check(UiTheme.width(screen.row_line("difficulty"), UiTheme.SIZE_BODY) + 8.0 < FaithScreen.dial_rects(idx)[0].position.x - FaithScreen.row_rect(idx).position.x,
+		"dial: the row line clears the dial (%s)" % screen.row_line("difficulty"))
+	ScaleBook.force_supported = -1
+	screen.free()
+
+## The widest text the dial and its row can hold, in the real font: TIER III (the longest numeral a dial reaches) in its label, and the row line at its limit
+## (4 / 4 -- "All bought" shows instead at the limit, so the line at 3 steps with the longest price too) beside the arrows.
+static func _dial_fits(t) -> void:
+	var idx := 4
+	var label_room := FaithScreen.DIAL_LABEL_W
+	for n in [1, 2, 3, 4, 5]:
+		var w := UiTheme.width("TIER %s" % FaithScreen.roman(n), UiTheme.SIZE_BODY)
+		t.check(w <= label_room - 4.0, "dial fit: TIER %s (%.0f) fits the label (%.0f)" % [FaithScreen.roman(n), w, label_room])
+	var god := _slot()
+	god.tier = 5
+	var screen := FaithScreen.new().setup(god)
+	var room := FaithScreen.dial_rects(idx)[0].position.x - FaithScreen.row_rect(idx).position.x - 8.0 - 4.0
+	for bought in [1, 2, 3, 4]:
+		god.bought["difficulty"] = bought
+		var line := screen.row_line("difficulty")
+		t.check(UiTheme.width(line, UiTheme.SIZE_BODY) <= room, "dial fit: '%s' fits beside the dial (%.0f of %.0f)" % [line, UiTheme.width(line, UiTheme.SIZE_BODY), room])
+	var effect := "Missions start at Tier III"
+	t.check(UiTheme.width(effect, UiTheme.SIZE_SMALL) <= room, "dial fit: the effect line fits beside the dial")
+	for why in ["Awaken further first", "No mission yet scales past Tier 5", "None left to buy", "Not enough Faith"]:
+		t.check(UiTheme.width(String(FaithScreen.REFUSALS.get(why, why)), UiTheme.SIZE_SMALL) <= 632.0 - FaithScreen.BACK_RECT.end.x - 12.0,
+			"dial fit: the refusal '%s' fits beside Back" % why)
 	screen.free()

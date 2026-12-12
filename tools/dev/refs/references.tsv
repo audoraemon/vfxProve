@@ -120,12 +120,12 @@ heart_none_3	--scenario=heart --case=none --seed=3	-327994568	won=false reason=b
 heart_play_1	--scenario=heart --case=play --seed=1	-799916999	won=true reason=heart
 heart_play_2	--scenario=heart --case=play --seed=2	-348935265	won=true reason=heart
 heart_play_3	--scenario=heart --case=play --seed=3	-961057066	won=true reason=heart
-procession_none_1	--scenario=feast --path=procession --board --case=none --seed=1	-839427694	won=false reason=sailed
-procession_none_2	--scenario=feast --path=procession --board --case=none --seed=2	-577169910	won=false reason=sailed
-procession_none_3	--scenario=feast --path=procession --board --case=none --seed=3	949540477	won=false reason=sailed
-procession_play_1	--scenario=feast --path=procession --board --case=play --seed=1	-545785567	won=true reason=prince
-procession_play_2	--scenario=feast --path=procession --board --case=play --seed=2	-844920753	won=true reason=prince
-procession_play_3	--scenario=feast --path=procession --board --case=play --seed=3	453245001	won=true reason=prince
+procession_none_1	--scenario=feast --path=procession --board --case=none --seed=1	-244748515	won=false reason=sailed
+procession_none_2	--scenario=feast --path=procession --board --case=none --seed=2	-688716880	won=false reason=sailed
+procession_none_3	--scenario=feast --path=procession --board --case=none --seed=3	555932010	won=false reason=sailed
+procession_play_1	--scenario=feast --path=procession --board --case=play --seed=1	-958794348	won=true reason=prince
+procession_play_2	--scenario=feast --path=procession --board --case=play --seed=2	-840064060	won=true reason=prince
+procession_play_3	--scenario=feast --path=procession --board --case=play --seed=3	-462538255	won=true reason=prince
 # capital_calm, capital_evac: re-recorded when Last Judgement (the default mission these town scenarios start) got its Capital overrides (f716686d); the town and its crowd code did not change.
 capital_calm	--scenario=capital_calm --seconds=60	-751477481
 capital_evac	--scenario=capital_evac	937233043
@@ -210,9 +210,9 @@ expel_inquisitor_passage_play_3	--scenario=expel_inquisitor --case=play --seed=3
 expel_inquisitor_decree_play_1	--scenario=expel_inquisitor --case=play --seed=1 --god=decree:3 --dev-tree	-793208323	won=true reason=expelled
 expel_inquisitor_decree_play_2	--scenario=expel_inquisitor --case=play --seed=2 --god=decree:3 --dev-tree	-819696384	won=true reason=expelled
 expel_inquisitor_decree_play_3	--scenario=expel_inquisitor --case=play --seed=3 --god=decree:3 --dev-tree	-827540036	won=true reason=expelled
-expel_inquisitor_dominion_play_1	--scenario=expel_inquisitor --case=play --seed=1 --god=dominion:3 --dev-tree	582440565	won=true reason=expelled
-expel_inquisitor_dominion_play_2	--scenario=expel_inquisitor --case=play --seed=2 --god=dominion:3 --dev-tree	-576678848	won=true reason=expelled
-expel_inquisitor_dominion_play_3	--scenario=expel_inquisitor --case=play --seed=3 --god=dominion:3 --dev-tree	-201820046	won=true reason=expelled
+expel_inquisitor_dominion_play_1	--scenario=expel_inquisitor --case=play --seed=1 --god=dominion:3 --dev-tree	-314390958	won=true reason=expelled
+expel_inquisitor_dominion_play_2	--scenario=expel_inquisitor --case=play --seed=2 --god=dominion:3 --dev-tree	-825869935	won=true reason=expelled
+expel_inquisitor_dominion_play_3	--scenario=expel_inquisitor --case=play --seed=3 --god=dominion:3 --dev-tree	-610438085	won=true reason=expelled
 break_hunt_none_1	--scenario=break_hunt --case=none --seed=1	496033989	won=false reason=houses
 break_hunt_none_2	--scenario=break_hunt --case=none --seed=2	-376396901	won=false reason=houses
 break_hunt_none_3	--scenario=break_hunt --case=none --seed=3	-110354070	won=false reason=houses

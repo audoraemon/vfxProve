@@ -19,5 +19,5 @@ god_decree_warning_play_1	--scenario=warning --case=play --board --god=decree:1 
 god_decree_warning_play_2	--scenario=warning --case=play --board --god=decree:1 --seed=2	-890938588	won=true reason=warning
 god_decree_warning_play_3	--scenario=warning --case=play --board --god=decree:1 --seed=3	-647346991	won=true reason=warning
 god_dominion_warning_play_1	--scenario=warning --case=play --board --god=dominion:1 --seed=1	-556039785	won=true reason=warning
-god_dominion_warning_play_2	--scenario=warning --case=play --board --god=dominion:1 --seed=2	-48697387	won=true reason=warning
+god_dominion_warning_play_2	--scenario=warning --case=play --board --god=dominion:1 --seed=2	-867338951	won=true reason=warning
 god_dominion_warning_play_3	--scenario=warning --case=play --board --god=dominion:1 --seed=3	-938577654	won=true reason=warning

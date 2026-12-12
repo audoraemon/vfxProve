@@ -12,6 +12,12 @@ extends LostLambDirector
 ## The Church investigator (T1-R9) leaves the Temple door at 0:00, searches doorways while the acolyte hides, then walks to him; once the acolyte is on the
 ## move he pursues, faster than the acolyte walks. Seized, the acolyte is marched to the Temple as ever; win at either way's out; no 1:00 bolt, no watch
 ## change, no 2:30 searchers (L-R4).
+##
+## Tier 2 (Mission Cards §6.4, "three faithful and organized searches"): `faithful_count` charges, each hiding at his own drawn start (no two the same) and
+## leaving under the rules above, each on his own; `need` of them out wins, and the night is lost once fewer than `need` can still get out (a death or
+## a taking back), with a plain banner after the first such loss; `searchers` brings the Temple's searchers back (hunt_at, hunt_size), each after
+## his own faithful, and a searcher at a hidden one's door finds him as the investigator does. The one-acolyte state below is the focused charge's
+## (_look_at()): each charge's own lives in `_lambs` while another is looked at. At Tier 1 (`faithful` 1) `_lambs` is empty and nothing changes.
 
 ## The names a town's overrides may set on the board's Lamb (Overrides joins this list with LostLambDirector's): the Side Gate's mouth, its way out, its warden's post
 ## and the east patrol's beat. Aldermere's are the consts below; the Capital's are BOARD_TOWNS (so the single-star Lamb's capital override file, which these names are
@@ -76,6 +82,9 @@ const BEAT_SETS := [
 ]
 ## A test sets the night's stream (NightVariety.fixed()); null draws from the crowd's night seed.
 static var variety: NightVariety = null
+## The Tier 2 gate's `--layout=<i>` (Mission Cards R3, god_t2.force_layout): 0-2 plays STARTS[i], INV_STARTS[i] and BEAT_SETS[i] (the other
+## faithful's starts still drawn); -1 (the default) the night's own draw.
+static var forced_layout := -1
 ## Where the acolyte is, for the tags and the hint.
 enum State { HIDING, SETTING_OUT, HALTED, HIDDEN_IN_DOOR, BOLTING, GUIDED, SEIZED }
 
@@ -138,8 +147,26 @@ var _paced: Person = null
 ## The night's drawn layout (indices into STARTS, INV_STARTS, BEAT_SETS; [] where nothing was drawn, as in the Capital) and where the investigator sets
 ## out (Vector2.INF: the Temple's door).
 var layout: Array = []
+## Each faithful's start (indices into STARTS, in charge order; the first is layout[0]); [] where nothing was drawn.
+var starts: Array = []
 var inv_start := Vector2.INF
 var inv_start_name := ""
+
+## The tier's knobs (Mission Cards §6.4; ScaleBook sets them before setup; the spec's `faithful` is `faithful_count`, MissionDirector's `faithful` being
+## Halcyon's list): how many faithful hide, how many must get out, and whether the Temple's
+## searchers set out (EscortDirector.hunt_at / hunt_size; off on the Tier 1 board, L-R4).
+var faithful_count := 1
+var need := 1
+var searchers := false
+## The one-charge fields each faithful keeps for himself (Mission Cards §6.4): the focused charge's live in the fields, every other's in `_lambs`.
+const PER_LAMB := ["state", "target", "_stall", "_stall_at", "_replans", "_episode_at", "_door_limit", "_detour", "_detour_i", "_guided_left",
+	"_bolt_way", "_hide_house", "_door", "_hid_for", "_door_for", "_bad_houses", "_hide_after", "_paced", "bolting", "led", "fountain", "_wisp_watch",
+	"charge_start", "hideout_name"]
+## Each charge's own state by index (PER_LAMB), [] on a night of one (Tier 1: nothing is ever swapped).
+var _lambs: Array[Dictionary] = []
+## The charge the investigator is after (index), and how many losses the banner has told.
+var _quarry := 0
+var _losses_said := 0
 
 
 ## The Lamb's places, with the board's: no timers (L-R4), the Side Gate's warden, the east patrol.
@@ -149,7 +176,10 @@ func _plan() -> void:
 		_draw_layout()  # (Aldermere's; a town whose overrides set its own start keeps its places)
 	super()
 	watch_changes = false
-	hunt_at = -1.0
+	if not searchers:
+		hunt_at = -1.0  # (L-R4; Tier 2's organized searches keep the tuned hour, Mission Cards §6.4)
+	if faithful_count > 1:
+		charge_label = "FAITHFUL"
 	if not own.is_empty() and side_mouth == SIDE_MOUTH:
 		# (a town's own Side Gate, unless its overrides already set one: the names are LAMB_BOARD_TOWN_VARS)
 		side_mouth = own["side_mouth"]
@@ -178,6 +208,14 @@ func _draw_layout() -> void:
 	var set_: Array = BEAT_SETS[b]
 	beat_spots = [(set_[0] as Array).duplicate(), (set_[1] as Array).duplicate()]
 	east_beat = (set_[2] as Array).duplicate()
+	# (Mission Cards §6.4) every further faithful draws his own start from the ones left, after the three draws above: none shares one.
+	starts = [a]
+	var rest: Array = [0, 1, 2]
+	rest.erase(a)
+	while starts.size() < mini(faithful_count, STARTS.size()):
+		var k := int(v.pick(rest))
+		rest.erase(k)
+		starts.append(k)
 
 
 ## The night's variety stream: a test's `variety`, a dev run's `--lamb-variety=a,b,c` (forced picks; default off, never on a player's command line), else
@@ -185,6 +223,8 @@ func _draw_layout() -> void:
 func _variety() -> NightVariety:
 	if variety != null:
 		return variety
+	if forced_layout >= 0:
+		return NightVariety.fixed([forced_layout, forced_layout, forced_layout], crowd._seed, "lost_lamb")
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--lamb-variety="):
 			var picks: Array = []
@@ -202,6 +242,230 @@ func _inv_from() -> Vector2:
 ## The board's acolyte never bolts by the clock (L-R4): LostLambDirector's event is left off.
 func _bolt_timed() -> bool:
 	return false
+
+
+# --- many faithful (Mission Cards §6.4) ---------------------------------------------------------------------------------------------------
+
+## The one-charge fields now speak for charge `i` (theirs saved to `_lambs`, his loaded); the index looked at before, to hand back. Nothing on a
+## night of one.
+func _look_at(i: int) -> int:
+	var was := _focus
+	if _lambs.is_empty() or i == _focus or i < 0 or i >= _lambs.size():
+		return was
+	var cur := _lambs[_focus]
+	for k: String in PER_LAMB:
+		cur[k] = _kept(get(k))
+	_focus = i
+	var nxt := _lambs[i]
+	for k: String in PER_LAMB:
+		set(k, nxt[k])
+	return was
+
+
+## A value to keep for a charge: a freed body or place is kept as none (a typed field cannot take one back).
+static func _kept(v: Variant) -> Variant:
+	if typeof(v) == TYPE_OBJECT and not is_instance_valid(v):
+		return null
+	return v
+
+
+## The record the one-charge fields speak for (charges[0] on a night of one).
+func _cur() -> Charge:
+	return charges[_focus]
+
+
+## How many charges there are to look at (one on a night of one, even before setup).
+func _count() -> int:
+	return maxi(_lambs.size(), 1)
+
+
+## Charge `i`'s field `k`, whoever is looked at.
+func lamb_value(i: int, k: String) -> Variant:
+	if _lambs.is_empty() or i == _focus:
+		return get(k)
+	return _lambs[i][k]
+
+
+## The bots' public reads (tools/dev/routes/god_t2/lamb_t2.gd; test_god_routes: a policy reads no private member). Each forwards to the
+## private one of the same name.
+func clock() -> float:
+	return _clock
+
+
+func live() -> Array[int]:
+	return _live()
+
+
+## Focuses charge `i`'s per-lamb state, as _look_at(); returns the focus before.
+func look_at(i: int) -> int:
+	return _look_at(i)
+
+
+func looking(v: Variant) -> bool:
+	return _looking(v)
+
+
+func is_seizer(v: Variant) -> bool:
+	return _is_seizer(v)
+
+
+func walkable(g: Vector2) -> Vector2:
+	return _walkable(g)
+
+
+func quarry_index() -> int:
+	return _quarry
+
+
+## The charges still in play: not out, not taken back, alive (indices).
+func _live() -> Array[int]:
+	var out: Array[int] = []
+	for i in charges.size():
+		if not _resolved(charges[i]):
+			out.append(i)
+	return out
+
+
+## How many charges can no longer get out: taken back, or dead before they were out.
+func lost_count() -> int:
+	var n := 0
+	for c in charges:
+		if c.taken or (not c.escaped and not _alive(c.man)):
+			n += 1
+	return n
+
+
+## `v` is marching one of the charges back.
+func _is_seizer(v: Variant) -> bool:
+	if v == null:
+		return false
+	for c in charges:
+		if c.held and c.seizer == v:
+			return true
+	return false
+
+
+## Each faithful at his own drawn start (Mission Cards §6.4): the cleric nearest it, none taken twice. One on a night of one (Tier 1, as ever).
+func _appoint_charges() -> Array[Person]:
+	if faithful_count <= 1 or starts.size() <= 1:
+		return super()
+	var out: Array[Person] = []
+	var base := {}
+	for k: String in PER_LAMB:
+		base[k] = get(k)
+	for i in starts.size():
+		var at: Vector2 = STARTS[starts[i]]
+		var man := _citizen_near(at, CitizenProfile.Role.CLERGY, out)
+		if man == null:
+			continue
+		var own := base.duplicate()
+		own["_bad_houses"] = (base["_bad_houses"] as Array).duplicate()
+		own["charge_start"] = at
+		own["hideout_name"] = START_NAMES[starts[i]]
+		_lambs.append(own)
+		out.append(man)
+	if not _lambs.is_empty():
+		charge_start = _lambs[0]["charge_start"]
+		hideout_name = _lambs[0]["hideout_name"]
+	if out.size() < starts.size():
+		# Fewer clerics than starts (never in Aldermere): the night asks only what the town gave, never more out than there are faithful.
+		push_error("LambBoardDirector: %d of %d faithful appointed; need held to %d" % [out.size(), starts.size(), mini(need, out.size())])
+		faithful_count = out.size()
+		need = mini(need, out.size())
+		for o in rules.objectives:
+			if o is EscortObjective:
+				(o as EscortObjective).need = mini((o as EscortObjective).need, maxi(out.size(), 1))
+	return out
+
+
+## Each charge set down at his own start (the fields speak for him while LostLambDirector places him).
+func _place_charge(c: Charge) -> void:
+	var was := _look_at(charges.find(c))
+	super(c)
+	_look_at(was)
+
+
+## What startles, leads or lights one faithful reaches each of them (LostLambDirector's, looked at one by one).
+func _on_light(slot: int, key: String, at: Vector2) -> void:
+	for i in _count():
+		var was := _look_at(i)
+		super(slot, key, at)
+		_look_at(was)
+
+
+func _on_danger(key: String, points: Array[Vector2], radius := 0.0) -> void:
+	for i in _count():
+		var was := _look_at(i)
+		super(key, points, radius)
+		_look_at(was)
+
+
+func _on_killed(e: DummyEnemy, kind: StringName) -> void:
+	for i in _count():
+		var was := _look_at(i)
+		super(e, kind)
+		_look_at(was)
+
+
+func _on_blighted(s: Structure) -> void:
+	for i in _count():
+		var was := _look_at(i)
+		super(s)
+		_look_at(was)
+
+
+func _note_led(delta: float) -> void:
+	for i in _count():
+		var was := _look_at(i)
+		super(delta)
+		_look_at(was)
+
+
+## The Temple's searchers set out (Tier 2's organized searches, Mission Cards §6.4): EscortDirector's men, each after a faithful of his own.
+func _hunt() -> void:
+	if _lambs.is_empty():
+		super()
+		return
+	hunters.clear()
+	hunters = _appoint_hunters(charge, hunt_size)
+	_step_hunters()
+
+
+## Each searcher after his own faithful (the j-th of those in play and free, round again: they spread, so no one blow takes them all), walking to
+## where he is -- at a hidden one's door he finds him (_finder_at()). One in a mind not his own is left be. A night of one: EscortDirector's.
+func _step_hunters() -> void:
+	if _lambs.is_empty():
+		super()
+		return
+	var free: Array[int] = []
+	for i in _live():
+		if not charges[i].held and not (charges[i].man as Person).hidden_from_watch():
+			free.append(i)
+	if free.is_empty():
+		return
+	for j in hunters.size():
+		var v: Variant = hunters[j]
+		if not _alive(v) or _is_seizer(v):
+			continue
+		var h := v as Person
+		if h.soldier and h.held_by_god():
+			continue
+		var k := free[j % free.size()]
+		var man := charges[k].man as Person
+		var to := man.ground_pos
+		if man.inside and lamb_value(k, "_hide_house") != null:
+			to = lamb_value(k, "_door")  # (hidden behind a door: the door is searched)
+		if h.mind == Person.Mind.DUTY or h.mind in POST_MINDS:
+			if h.mind != Person.Mind.DUTY or h.anchor.distance_to(to) > 1.0:
+				h.go_duty(to)
+
+
+## Each start's ground: every faithful's.
+func _starts_at() -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for i in _count():
+		out.append(lamb_value(i, "charge_start"))
+	return out
 
 
 ## The setup, and then the two ways, the investigator's search and the wardens standing at their posts at 0:00.
@@ -253,9 +517,14 @@ func _appoint_watch(c: Person, n: int) -> Array[Person]:
 ## A patrol's men: the free soldiers nearest its first point who do not stand within START_CLEAR of the fountain (one who does would seize him at 0:00).
 func _appoint_patrol(c: Person, beat: PackedVector2Array, n: int) -> Array[Person]:
 	var skip := _in_use(c)
+	var at := _starts_at()  # (every faithful's start, Mission Cards §6.4)
 	for s in crowd.soldiers:
-		if is_instance_valid(s) and s.ground_pos.distance_to(charge_start) <= START_CLEAR:
-			skip.append(s)
+		if not is_instance_valid(s):
+			continue
+		for g in at:
+			if s.ground_pos.distance_to(g) <= START_CLEAR:
+				skip.append(s)
+				break
 	return _free_soldiers(beat[0], n, skip)
 
 
@@ -333,8 +602,11 @@ func _exit_reached(c: Charge) -> bool:
 
 ## Every frame: strays off the map, the dreaming, the investigator; then the Lamb's and the Escort's step.
 func step(delta: float) -> void:
-	if _paced != null and (not held or seizer != _paced):
-		_unpace_march()
+	for i in _count():
+		var was := _look_at(i)
+		if _paced != null and (not held or seizer != _paced):
+			_unpace_march()
+		_look_at(was)
 	if not charges.is_empty() and not _all_resolved():
 		send_off_watchers(_strays())
 		_note_dreams()
@@ -342,6 +614,52 @@ func step(delta: float) -> void:
 		_step_investigator(delta)
 	_step_leaving()
 	super(delta)
+	_note_losses()
+
+
+## A night of many (Mission Cards §6.4): the first faithful lost (taken back or dead) while the night still stands is said plainly -- one more loses it.
+func _note_losses() -> void:
+	if _lambs.is_empty():
+		return
+	var lost := lost_count()
+	if lost > _losses_said:
+		_losses_said = lost
+		if lost_reason() == "":
+			rules.banner.emit("A FAITHFUL IS LOST: %s" % ("ONE MORE LOST LOSES THE NIGHT" if charges.size() - lost - need <= 0 else "%d MORE MAY BE LOST" % (charges.size() - lost - need)))
+
+
+## Many faithful (Mission Cards §6.4): the night is lost once fewer than `need` can still get out -- "lamb_taken" if one was taken back, else
+## "lamb". "" on a night of one (EscortObjective judges him itself).
+func lost_reason() -> String:
+	if _lambs.is_empty():
+		return super()
+	if charges.size() - lost_count() >= need:
+		return ""
+	for c in charges:
+		if c.taken:
+			return "lamb_taken"
+	return "lamb"
+
+
+## How many more takings back lose the night (the loss warning, Mission Cards §6.4): every loss counts, a death too.
+func takings_to_lose() -> int:
+	if _lambs.is_empty():
+		return super()
+	return maxi(charges.size() - lost_count() - need + 1, 0)
+
+
+## The HUD's row on a night of many: how many are out and how many are lost, against the need.
+func hud_line() -> String:
+	if _lambs.is_empty():
+		return super()
+	return "Get %d of %d out: %d out, %d lost" % [need, charges.size(), out_count(), lost_count()]
+
+
+## The searchers set out while any faithful is still in play.
+func _hunt_due() -> bool:
+	if _lambs.is_empty():
+		return super()
+	return not _all_resolved()
 
 
 ## The watchers who have strayed: a warden away from his post, a patrol or the investigator, to be sent off the map if they stand outside the walls.
@@ -355,6 +673,7 @@ func _strays() -> Array:
 	for squad: Array in patrols:
 		out.append_array(squad)
 	out.append(investigator)
+	out.append_array(hunters)  # (Tier 2's searchers; none on the Tier 1 board)
 	return out
 
 
@@ -411,12 +730,18 @@ func _step_watch_posts() -> void:
 
 ## He is seized: the run is over, the road and the doorway forgotten.
 func _seize(c: Charge, by: Person) -> void:
+	var was := _look_at(charges.find(c))
+	_seize_one(c, by)
+	_look_at(was)
+
+
+func _seize_one(c: Charge, by: Person) -> void:
 	bolting = false
 	_hide_house = null
 	state = State.SEIZED
 	_detour = PackedVector2Array()
 	_guided_left = 0.0
-	super(c, by)
+	super._seize(c, by)
 	_pace_march()
 
 
@@ -440,16 +765,28 @@ func _unpace_march() -> void:
 ## Held: a seizer sent off the map (set down outside the walls, P4) or set down more than SEIZER_LOST from him (a banish inside the walls) has lost him:
 ## he is freed where he stands (design 3.3: a banished seizer frees him). The seizer is not called back on duty: he is let go as he is.
 func _step_held(c: Charge) -> void:
+	var was := _look_at(charges.find(c))
+	_step_held_one(c)
+	_look_at(was)
+
+
+func _step_held_one(c: Charge) -> void:
 	if _alive(c.seizer) and (is_leaving(c.seizer) or (c.seizer as Person).ground_pos.distance_to((c.man as Person).ground_pos) > SEIZER_LOST):
 		c.seizer = null
 		_release(c)
 		return
-	super(c)
+	super._step_held(c)
 
 
 ## Freed of his seizer: he looks for a way again at once.
 func _release(c: Charge) -> void:
-	super(c)
+	var was := _look_at(charges.find(c))
+	_release_one(c)
+	_look_at(was)
+
+
+func _release_one(c: Charge) -> void:
+	super._release(c)
 	_hide_house = null
 	state = State.HIDING
 	_stall = 0.0
@@ -472,6 +809,12 @@ func _guided() -> bool:
 
 ## Free: his own look. Inside a doorway or sheltering he is unseen; at a way's out he escapes unless a watcher sees him; seen, he is seized; else he decides.
 func _step_free(c: Charge) -> void:
+	var was := _look_at(charges.find(c))
+	_step_free_one(c)
+	_look_at(was)
+
+
+func _step_free_one(c: Charge) -> void:
 	var p := c.man as Person
 	if p.inside:
 		_step_inside(c)
@@ -821,18 +1164,30 @@ func _step_to_door(c: Charge) -> void:
 		_wait_here(c)
 
 
+## Who finds him behind the door at `door`: the investigator standing at it, else a searcher not marching another (Tier 2's organized searches,
+## Mission Cards §6.4); null for none.
+func _finder_at(door: Vector2) -> Person:
+	if _looking(investigator) and investigator.ground_pos.distance_to(door) <= SIGHT:
+		return investigator
+	for v: Variant in hunters:
+		if _looking(v) and not _is_seizer(v) and (v as Person).ground_pos.distance_to(door) <= SIGHT:
+			return v as Person
+	return null
+
+
 ## Indoors: found if the investigator stands at the door; he comes out as soon as a way is CLEAR and the road from the door is out of sight.
 func _step_inside(c: Charge) -> void:
 	var p := c.man as Person
 	if _hide_house == null:
 		return  # sheltering from a fright, as the base: nothing to do until he comes out
-	if _looking(investigator) and investigator.ground_pos.distance_to(_door) <= SIGHT:
+	var finder := _finder_at(_door)
+	if finder != null:
 		_bring_out(p, _door)
 		_hide_house = null
-		_seize(c, investigator)
+		_seize(c, finder)
 		return
 	_hid_for += TICK
-	if _hid_for >= HIDE_MIN:
+	if _hid_for >= HIDE_MIN and _focus == _quarry:
 		_inv_pursuing = false  # he is out of sight again: the investigator searches (spec: while the acolyte hides)
 	var clear := clear_ways()
 	if _hid_for < HIDE_MIN or clear.is_empty() or (_threat_close(_door) and _hid_for < INDOOR_MAX):
@@ -963,8 +1318,64 @@ func _acolyte_afoot() -> bool:
 ## One frame of the investigator: search the doorways, then walk to the acolyte; pursue once he is afoot. Held by the god, seizing or taken by the
 ## town, he is let be.
 func _step_investigator(delta: float) -> void:
+	var q := _pick_quarry()
+	if q < 0:
+		return
+	var was := _look_at(q)
+	_step_investigator_one(delta)
+	_look_at(was)
+
+
+## The charge the investigator is after (Mission Cards §6.4): on a night of one, him. Of many: none while the investigator marches one back; the
+## one he is after while that one is in play, free and afoot; else the nearest free one afoot; else the one he was after while still free; else the
+## nearest free one. A change of quarry starts him searching again (he pursues once the new one is afoot).
+func _pick_quarry() -> int:
+	if _lambs.is_empty():
+		return 0
+	if _is_seizer(investigator) or not _alive(investigator):
+		return -1
+	var free: Array[int] = []
+	for i in _live():
+		if not charges[i].held:
+			free.append(i)
+	if free.is_empty():
+		return -1
+	var at := (investigator as Person).ground_pos
+	var pick := -1
+	if free.has(_quarry) and _afoot(_quarry):
+		pick = _quarry
+	if pick < 0:
+		for i in free:
+			if _afoot(i) and (pick < 0 or _dist_to(i, at) < _dist_to(pick, at)):
+				pick = i
+	if pick < 0 and free.has(_quarry):
+		pick = _quarry
+	if pick < 0:
+		for i in free:
+			if pick < 0 or _dist_to(i, at) < _dist_to(pick, at):
+				pick = i
+	if pick != _quarry:
+		_quarry = pick
+		_inv_pursuing = false
+	return pick
+
+
+## Charge `i` is afoot, as the investigator reads it (_acolyte_afoot()).
+func _afoot(i: int) -> bool:
+	var was := _look_at(i)
+	var out := _acolyte_afoot()
+	_look_at(was)
+	return out
+
+
+## How far charge `i` stands from `at` (INF when his body is gone).
+func _dist_to(i: int, at: Vector2) -> float:
+	return (charges[i].man as Person).ground_pos.distance_to(at) if _alive(charges[i].man) else INF
+
+
+func _step_investigator_one(delta: float) -> void:
 	var who: Variant = investigator
-	if not _alive(who) or _resolved(charges[0]) or charges[0].held:
+	if not _alive(who) or _resolved(_cur()) or _cur().held:
 		return
 	var inv := who as Person
 	if inv.held_by_god() or inv.inside or not (inv.mind == Person.Mind.DUTY or inv.mind in POST_MINDS) or inv.corps != Person.Corps.NONE:
@@ -1011,7 +1422,7 @@ func _inv_speed() -> float:
 ## Mission seconds until he finds the acolyte hiding -- comes within BOLT_REACH of him, when he bolts and is seized a moment on: the walk to the doorway he
 ## is at, the searching still to do, the walks between and the last one to the fountain; INF once he pursues, is gone or the acolyte is held. Only reads.
 func find_eta() -> float:
-	if not _inv_after_him() or _inv_pursuing or charges.is_empty() or _resolved(charges[0]) or charges[0].held:
+	if not _inv_after_him() or _inv_pursuing or charges.is_empty() or _focus != _quarry or _resolved(_cur()) or _cur().held:
 		return INF
 	var v := _inv_speed()
 	var t := 0.0
@@ -1035,11 +1446,11 @@ func find_eta() -> float:
 ## Mission seconds until he catches the acolyte afoot: the road between them, less his sight, over how much faster he walks; INF when he gains
 ## nothing. Only reads.
 func catch_eta() -> float:
-	if not _alive(investigator) or not _alive(charge) or charges.is_empty() or _resolved(charges[0]):
+	if not _alive(investigator) or not _alive(charge) or charges.is_empty() or _focus != _quarry or _resolved(_cur()):
 		return INF
 	var vi := _inv_speed()
 	var gap := maxf(walk_left(investigator, charge.ground_pos) * vi - SIGHT, 0.0)
-	var va := charge.walk_speed if (charge.has_goal() and not charges[0].held and not charge.inside) else 0.0
+	var va := charge.walk_speed if (charge.has_goal() and not _cur().held and not charge.inside) else 0.0
 	var closing := vi - va
 	if closing <= 0.05:
 		return INF
@@ -1065,45 +1476,65 @@ func _status() -> String:
 	return "WAITS: BOTH GATES WATCHED"
 
 
-## His death loses (EscortObjective's "lamb"): the house he hides in is tagged ACOLYTE INSIDE - DO NOT DESTROY (t2review A).
+## His death loses when it leaves fewer faithful than the night needs (EscortObjective's "lamb"; one faithful at Tier 1): the house a faithful hides in is
+## tagged ACOLYTE INSIDE - DO NOT DESTROY then (t2review A, with the Tier 2 count: a night of three needs two).
 func loses_on_death(p: Person) -> bool:
-	return p == charge and not escaped and not taken
+	for c in charges:
+		if c.man == p:
+			return not _resolved(c) and charges.size() - lost_count() - 1 < need
+	return false
 
 
 func inside_name(_p: Person) -> String:
 	return charge_label
 
 
-## The map tags: the acolyte, each way with its state, the investigator with his count, and every soldier who would seize him.
+## The map tags: the acolyte (each faithful), each way with its state, each seizer and the Temple, the investigator with his count, the searchers, and
+## every soldier who would seize him.
 func tags() -> Array[MapTag]:
 	var out: Array[MapTag] = []
-	if escaped or taken or not _alive(charge) or ways.is_empty():
+	var live := _live()
+	if live.is_empty() or ways.is_empty():
 		return out
-	if held:
-		out.append(MapTag.person(charge, MARK_WATCHED, charge_label + " - CAUGHT", true))
-	elif charge.inside and _hide_house != null:
-		out.append(MapTag.place(_door, MARK_CHARGE, charge_label + " - HIDES", 0.0, true))
-	else:
-		out.append(MapTag.person(charge, MARK_CHARGE, "%s - %s" % [charge_label, _status()], true))
+	for i in live:
+		var was := _look_at(i)
+		if held:
+			out.append(MapTag.person(charge, MARK_WATCHED, charge_label + " - CAUGHT", true))
+		elif charge.inside and _hide_house != null:
+			out.append(MapTag.place(_door, MARK_CHARGE, charge_label + " - HIDES", 0.0, true))
+		else:
+			out.append(MapTag.person(charge, MARK_CHARGE, "%s - %s" % [charge_label, _status()], true))
+		_look_at(was)
 	for i in ways.size():
 		var clear := way_clear(i)
 		out.append(MapTag.place(ways[i].out, MARK_CLEAR if clear else MARK_WATCHED, ways[i].label + (" - CLEAR" if clear else " - WATCHED"), 0.0, true))
-	if held and _alive(seizer):
-		var back := march_eta(charges[0])
-		out.append(MapTag.person((seizer as Person), MARK_WATCHED, "TAKING HIM BACK" if back == INF else "TAKING HIM BACK - AT THE TEMPLE IN %s" % UiTheme.clock(back), true))
+	var marched := false
+	for i in live:
+		var was := _look_at(i)
+		if held and _alive(seizer):
+			var back := march_eta(_cur())
+			out.append(MapTag.person((seizer as Person), MARK_WATCHED, "TAKING HIM BACK" if back == INF else "TAKING HIM BACK - AT THE TEMPLE IN %s" % UiTheme.clock(back), true))
+			marched = true
+		_look_at(was)
+	if marched:
 		out.append(MapTag.place(return_to, MARK_WATCHED, return_label))
-	if _inv_after_him() and investigator != seizer and not investigator.inside:
+	var was_q := _look_at(_quarry)
+	if _inv_after_him() and not _is_seizer(investigator) and not investigator.inside:
 		var eta := catch_eta() if _inv_pursuing else find_eta()
 		var words := "CATCHES HIM IN " if _inv_pursuing else "FINDS HIM IN "
 		out.append(MapTag.person(investigator, MARK_WATCHED, "INVESTIGATOR" if eta == INF else "INVESTIGATOR - %s%s" % [words, UiTheme.clock(eta)], true))
+	_look_at(was_q)
+	for v: Variant in hunters:
+		if _alive(v) and not _is_seizer(v) and not (v as Person).inside:
+			out.append(MapTag.person((v as Person), MARK_WATCHED, "SEARCHER", true))
 	for squad: Array in patrols:
 		var named := false
 		for v: Variant in squad:
-			if _alive(v) and v != seizer and not (v as Person).inside:
+			if _alive(v) and not _is_seizer(v) and not (v as Person).inside:
 				out.append(MapTag.person((v as Person), MARK_WATCHED, "" if named else "PATROL"))
 				named = true
 	for v: Variant in watch:
-		if _alive(v) and v != seizer and not (v as Person).inside and not _forgotten(v):
+		if _alive(v) and not _is_seizer(v) and not (v as Person).inside and not _forgotten(v):
 			out.append(MapTag.person((v as Person), MARK_WATCHED))
 	return out
 
@@ -1113,13 +1544,43 @@ func _inv_after_him() -> bool:
 	return _alive(investigator) and not is_leaving(investigator)
 
 
-## The hint's phase: seized, pursued by the investigator, guided by the god, fleeing for a way, or hidden.
+## The hint's phase: seized, pursued by the investigator, guided by the god, fleeing for a way, or hidden -- of the faithful the hint speaks for
+## (_ui_lamb(): the most pressed).
 func hint_phase() -> String:
+	var was := _look_at(_ui_lamb())
+	var out := _hint_phase_one()
+	_look_at(was)
+	return out
+
+
+## The phases, most pressed first (the order _ui_lamb() ranks the faithful by).
+const PHASE_RANK := ["seized", "pursued", "fleeing", "guided", "hidden", "hidden_safe"]
+
+
+## The faithful the hint and the info card speak for (Mission Cards §6.4): the most pressed of those in play by PHASE_RANK, the first on a tie; the
+## one charge on a night of one.
+func _ui_lamb() -> int:
+	if _lambs.is_empty():
+		return 0
+	var best := -1
+	var rank := PHASE_RANK.size()
+	for i in _live():
+		var was := _look_at(i)
+		var r := PHASE_RANK.find(_hint_phase_one())
+		_look_at(was)
+		if r >= 0 and r < rank:
+			rank = r
+			best = i
+	return best if best >= 0 else 0
+
+
+## The phase of the faithful looked at.
+func _hint_phase_one() -> String:
 	if escaped or taken or not _alive(charge):
 		return ""
 	if held:
 		return "seized"
-	if _inv_pursuing and _inv_after_him() and catch_eta() < INF:
+	if _focus == _quarry and _inv_pursuing and _inv_after_him() and catch_eta() < INF:
 		return "pursued"
 	if state == State.GUIDED:
 		return "guided"
@@ -1128,7 +1589,7 @@ func hint_phase() -> String:
 	# Halted by a patrol (or on the way to a doorway) while a gate is CLEAR he is still making for it: his road is what is to be kept clear.
 	if target >= 0 and (state == State.HALTED or state == State.HIDDEN_IN_DOOR) and not clear_ways().is_empty():
 		return "fleeing"
-	return "hidden" if _inv_after_him() else "hidden_safe"
+	return "hidden" if _inv_after_him() and _focus == _quarry else "hidden_safe"
 
 
 func hint_phases() -> PackedStringArray:
@@ -1137,29 +1598,44 @@ func hint_phases() -> PackedStringArray:
 
 ## The seconds the hint counts down: to the find while he hides, to the catch while he is pursued.
 func hint_seconds() -> float:
-	match hint_phase():
+	var was := _look_at(_ui_lamb())
+	var out := 0.0
+	match _hint_phase_one():
 		"hidden":
 			var e := find_eta()
-			return e if e < INF else 0.0
+			out = e if e < INF else 0.0
 		"pursued":
 			var e := catch_eta() if _inv_after_him() else INF
-			return e if e < INF else 0.0
+			out = e if e < INF else 0.0
 		"seized":
-			var e := march_eta(charges[0])
-			return e if e < INF else 0.0
-	return 0.0
+			var e := march_eta(_cur())
+			out = e if e < INF else 0.0
+	_look_at(was)
+	return out
 
 
 ## Why a cast that reached one of his helpers or foes did not count (read-only). A seal on a watcher leaves him seeing, a banished warden set down inside the
 ## walls walks back, a banish on the acolyte onto a watched way is seen; a kill reaching him is never wanted; a spark on a watcher runs him burning.
 func why_not(key: String, at: Vector2) -> String:
+	var near := 0
+	for k in _live():
+		if _dist_to(k, at) < _dist_to(near, at) or _resolved(charges[near]):
+			near = k
+	var was := _look_at(near)
+	var out := _why_not_one(key, at)
+	_look_at(was)
+	return out
+
+
+## Why not, for the faithful looked at (the one nearest the cast).
+func _why_not_one(key: String, at: Vector2) -> String:
 	if escaped or taken or not _alive(charge) or ways.is_empty():
 		return ""
 	if charge.inside:
 		return collapse_why(key, at)  # t2review A: a cast that would bring his hiding house down on him
 	var verbs := MissionVerbs.verbs_of(key)
 	if held:
-		return super(key, at)
+		return super.why_not(key, at)
 	if "kill" in verbs and _may_kill(key, at, charge.ground_pos):
 		return "DO NOT KILL"
 	var seers: Array = []
@@ -1180,29 +1656,58 @@ func why_not(key: String, at: Vector2) -> String:
 		for v: Variant in seers:
 			if _cast_reaches(key, at, (v as Person).ground_pos):
 				return "HE STILL SEES"
-	return super(key, at)
+	return super.why_not(key, at)
 
 
-## The tour: him, the two gates, the Temple.
+## The tour: him (each faithful where he hides), the two gates, the investigator, the Temple (and its searchers' hour on a night that has them).
 func tour() -> Array:
 	var out := []
-	if _alive(charge):
-		out.append([charge.ground_pos, "The runaway acolyte hides by %s." % hideout_name])
+	if _lambs.is_empty():
+		if _alive(charge):
+			out.append([charge.ground_pos, "The runaway acolyte hides by %s." % hideout_name])
+	else:
+		for i in _live():
+			out.append([(charges[i].man as Person).ground_pos, "One of the faithful hides by %s." % String(lamb_value(i, "hideout_name"))])
 	for w in ways:
 		out.append([w.mouth, "The %s. A soldier on watch there sees him." % w.label.capitalize()])
 	if _alive(investigator):
 		out.append([investigator.ground_pos, "The investigator sets out from %s at once." % (inv_start_name if inv_start_name != "" else "the Temple's door")])
-	out.append([return_to, "The Temple, where a soldier takes him back."])
+	if hunt_at >= 0.0:
+		out.append([return_to, "The Temple. At %s it sends searchers after them." % UiTheme.clock(hunt_at)])
+	else:
+		out.append([return_to, "The Temple, where a soldier takes him back."])
 	return out
 
 
 func _opening_banner() -> String:
-	return "GET THE LOST LAMB OUT"
+	return "GET THE LOST LAMB OUT" if _lambs.is_empty() else "GET TWO OF THE FAITHFUL OUT" if need == 2 else "GET THE FAITHFUL OUT"
 
 
-## The chase while he runs or the investigator pursues.
+## The banners on a night of many speak of one faithful among them (Mission Cards §6.4); LostLambDirector's of the one lamb.
+func _caught_banner() -> String:
+	return super() if _lambs.is_empty() else "A FAITHFUL IS CAUGHT"
+
+
+func _freed_banner() -> String:
+	return super() if _lambs.is_empty() else "A FAITHFUL IS FREE"
+
+
+func _taken_banner() -> String:
+	return super() if _lambs.is_empty() else "A FAITHFUL IS TAKEN BACK"
+
+
+func _escape_banner() -> String:
+	return super() if _lambs.is_empty() else "A FAITHFUL IS OUT"
+
+
+## The chase while he runs (any faithful) or the investigator pursues, or the searchers are out.
 func music_mood() -> StringName:
-	return &"chase" if bolting or (_inv_pursuing and _alive(investigator)) else &""
+	var run := false
+	for i in _count():
+		run = run or bool(lamb_value(i, "bolting"))
+	if run or (_inv_pursuing and _alive(investigator)):
+		return &"chase"
+	return super.music_mood() if not hunters.is_empty() else &""
 
 
 # --- read-only accessors for the Tier 1 wishes (Wish Rework spec §9; no behaviour change) ---------------------------------------------------
@@ -1215,6 +1720,11 @@ func acolyte() -> Person:
 ## His drawn hiding place: where the night's layout set him down.
 func hide_spot() -> Vector2:
 	return charge_start
+
+
+## The wishes' focus (Shared Wish Pool): his hiding place alone.
+func wish_focus() -> Array[Vector2]:
+	return focus_clean([hide_spot()] as Array[Vector2])
 
 
 ## The men hunting him: each warden, each patrolman and the investigator (spec §9's `hunters()`; EscortDirector's own `hunters` is the searchers'
@@ -1237,6 +1747,8 @@ func pursuers() -> Array[Person]:
 func appointed() -> Array[Person]:
 	var out: Array[Person] = []
 	var all: Array = [charge]
+	for c in charges:
+		all.append(c.man)  # (every faithful, Mission Cards §6.4; the one acolyte again on a night of one)
 	all.append_array(pursuers())
 	all.append_array(watch)
 	for squad: Array in patrols:
@@ -1251,12 +1763,28 @@ func appointed() -> Array[Person]:
 ## The investigator is after him now: he has set out in pursuit and is on the errand and looking (not held by the god, blind, confused, indoors,
 ## sent off the map or dead). Searching the doorways is not pursuit.
 func pursuing() -> bool:
+	if not _lambs.is_empty():
+		# (Mission Cards §6.4: every faithful) the investigator after any of them, or a searcher on the errand and looking
+		for v: Variant in hunters:
+			if _looking(v):
+				return true
 	return _inv_pursuing and is_instance_valid(investigator) and _looking(investigator)
 
 
-## A seizer holds him now.
+## A seizer holds him now (any faithful, on a night of many).
 func seized() -> bool:
+	if not _lambs.is_empty():
+		for c in charges:
+			if c.held and not _resolved(c) and _alive(c.seizer):
+				return true
 	return held and _alive(seizer)
+
+
+## The Lost Lamb's wishes are worded for one acolyte and bound to him (his friend, his shelter, "him" in every text): on a night of many faithful
+## (Mission Cards §6.4) none of them is heard -- Descent drops one this answers false for, as a wish whose bind() fails. Every other def fits.
+## Tuned before the wishes are heard (`faithful_count`, MissionDef.make_director()), so a night of many never hears them at all (ruling R11).
+func wish_fits(def: WishDef) -> bool:
+	return (faithful_count <= 1 and _lambs.is_empty()) or def == null or def.mission_id != "lost_lamb"
 
 
 ## What the director adds to the results: the Escort's, and the board's state.
@@ -1265,12 +1793,22 @@ func report() -> Dictionary:
 	out["ways_clear"] = clear_ways().size()
 	out["investigator_alive"] = _alive(investigator)
 	out["state"] = State.keys()[state]
+	if not _lambs.is_empty():
+		out["out_count"] = out_count()
+		out["lost"] = lost_count()
 	return out
 
 
 ## Where an info card's picture looks (Mission Info Panel): "acolyte" (blue, or red when caught), "way:<i>" (a way out, green while CLEAR, else red),
-## "investigator" and "patrol" (red). Only what the tags mark; {} once he is out, taken or dead.
+## "investigator", "patrol" and "searcher" (red). Only what the tags mark; {} once he is out, taken or dead. Of many faithful, the one the hint speaks for.
 func info_spot(key: String) -> Dictionary:
+	var was := _look_at(_ui_lamb())
+	var out := _info_spot_one(key)
+	_look_at(was)
+	return out
+
+
+func _info_spot_one(key: String) -> Dictionary:
 	if escaped or taken or not _alive(charge) or ways.is_empty():
 		return {}
 	if key == "acolyte":
@@ -1285,13 +1823,18 @@ func info_spot(key: String) -> Dictionary:
 			return {}
 		return {"at": ways[i].out, "people": [], "color": MARK_CLEAR if way_clear(i) else MARK_WATCHED}
 	if key == "investigator":
-		if _inv_after_him() and investigator != seizer and not investigator.inside:
+		if _inv_after_him() and not _is_seizer(investigator) and not investigator.inside:
 			return {"at": investigator.ground_pos, "people": [investigator], "color": MARK_WATCHED}
 		return {}
 	if key == "patrol":
 		for squad: Array in patrols:
 			for v: Variant in squad:
-				if _alive(v) and v != seizer and not (v as Person).inside:
+				if _alive(v) and not _is_seizer(v) and not (v as Person).inside:
 					return {"at": (v as Person).ground_pos, "people": [v], "color": MARK_WATCHED}
 		return {}
-	return super(key)
+	if key == "searcher":
+		for v: Variant in hunters:
+			if _alive(v) and not _is_seizer(v) and not (v as Person).inside:
+				return {"at": (v as Person).ground_pos, "people": [v], "color": MARK_WATCHED}
+		return {}
+	return super.info_spot(key)

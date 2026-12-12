@@ -22,6 +22,11 @@ const READINESS := [1, 2, 3, 4, 4]
 const SLOTS := [3, 4, 4, 5, 6]
 ## The slots a retired mission keeps at its own tier, so no retired row (references, routes) moves with Tier 2's fourth slot.
 const RETIRED_SLOTS := 3
+## The highest tier whose missions and Hunt Endless Night deals (#ideas "Hide old Tier3 - Tier5 Missions", the user 2026-12-11): the old
+## Tier 3-5 missions are hidden from a god's nights while the missions are reworked. A god above it keeps one card per tier, the extra
+## cards dealt from Tiers 1..ENDLESS_TOP at their hardest version (MissionCards), and faces this tier's Hunt (GodNight.hunt_for). The
+## board, the campaign, the DEV board and --play still show and build every tier. Raise it as reworked tiers come back.
+const ENDLESS_TOP := 2
 const DP := [6, 8, 10, 13, 16]
 ## The clock (dawn) on each tier, in seconds.
 const CLOCKS := [300.0, 330.0, 360.0, 390.0, 420.0]
@@ -46,16 +51,25 @@ const TYPES := {"warning": "Intercept", "miras_house": "Cult", "broken_lanterns"
 	"heretic_hunt": "Protect", "bishop": "Kill", "armoury": "Destroy", "sermon": "Cult", "relic_run": "Cult",
 	"lantern_eye": "Anchors", "exodus": "Protect", "heart_of_faith": "Kill", "three_omens": "Omens",
 	"feud": "Feud", "mask": "Mask", "usurper": "Usurper", "trial": "Trial"}
+## Shared Wish Pool SP-4 (spec §7): wakes_town, seen_goal and kills_soldiers come from the probe audit and, where it had fewer than three
+## won rows, from the goal (docs/KAK_Wish_Rework_Rulings.md §9, SP-4).
 ## The tags a mission declares for the wishes to filter on (spec §5.1): a wish listing one of them is never drawn there.
 ## unaware_town is not declared: board() derives it from the town's readiness (v0.11 M2). The Civilization Traits filter on them
 ## too (TraitDef.tags): the Festival's director gathers the square itself (gathers_square, no Festival Night) and its objective
 ## needs the crowd (crowd_needed, no Curfew); The Long Night's Act II may be that Festival, and its traits are drawn before the act
 ## is chosen, so it declares both (the traits' mission audit, docs/KAK_Civilization_Traits_Rulings.md). No wish clashes with them.
-const MISSION_TAGS := {"miras_house": ["spares_houses"], "tax_collector": ["hunts_tax_collector"], "informer": ["hunts_informer"],
-	"crowns_bread": ["razes_bread"], "bishop": ["burns_temple"], "armoury": ["razes_barracks"], "exodus": ["shuts_gates"],
-	"heart_of_faith": ["burns_temple"], "festival": ["gathers_square", "crowd_needed"],
-	"long_night": ["gathers_square", "crowd_needed"],
-	"three_omens": ["crowd_needed"], "trial": ["gathers_square", "crowd_needed"]}
+## SP-11: the retired Tier 2 missions a Capital god night can host (GodNight.retired_hosted) hear the pool too: broken_lanterns (audit 3/3), bell_ringers and
+## market_panic (probe, seeds 1-3: bell_ringers soldiers dead 5/5/8, toll 0/0/0 and the alarm at Local Emergency on one run only; market_panic toll 3/3, alarm
+## 3/3, soldiers dead 1/6/9). miras_house and informer keep the tags they had (docs/KAK_Wish_Rework_Rulings.md, SP-11).
+const MISSION_TAGS := {"broken_lanterns": ["wakes_town", "kills_soldiers"], "bell_ringers": ["kills_soldiers"], "market_panic": ["wakes_town", "kills_soldiers"],
+	"miras_house": ["spares_houses"], "tax_collector": ["hunts_tax_collector"], "informer": ["hunts_informer"],
+	"crowns_bread": ["razes_bread", "wakes_town", "kills_soldiers"], "bishop": ["burns_temple", "wakes_town", "kills_soldiers"],
+	"armoury": ["razes_barracks"], "exodus": ["shuts_gates"],
+	"heart_of_faith": ["burns_temple", "wakes_town", "kills_soldiers"], "festival": ["gathers_square", "crowd_needed", "wakes_town"],
+	"long_night": ["gathers_square", "crowd_needed", "wakes_town", "kills_soldiers"],
+	"three_omens": ["crowd_needed", "seen_goal"], "feud": ["seen_goal"], "trial": ["gathers_square", "crowd_needed"],
+	"prisoner": ["wakes_town", "kills_soldiers"], "heretic_hunt": ["kills_soldiers"],
+	"last_judgement": ["wakes_town", "kills_soldiers"]}
 ## The tag every board mission in an Unaware town carries (v0.11 M2), and that readiness on ResponseProfile.level()'s scale.
 const UNAWARE_TAG := "unaware_town"
 const UNAWARE_LEVEL := 1
@@ -172,6 +186,7 @@ static func board(id: String, state: DescendState = null, at_tier := 0) -> Missi
 	if m == null:
 		return null
 	var own_clock := m.clock
+	var p := ScaleBook.profile(id, tier)
 	m.tier = tier
 	m.tier_floor = readiness(tier)
 	m.make_bonuses = Callable()
@@ -185,16 +200,16 @@ static func board(id: String, state: DescendState = null, at_tier := 0) -> Missi
 		m.stretch = m.clock / own_clock
 	match id:
 		"warning":
-			_warning(m)
+			_warning(m, p)
 		# The four reworked Tier 1 missions (Tier 1 rework, G3): each branch fills only its own <m>_board.gd (a no-op until then).
 		"tax_collector":
-			TributeBoard.apply(m)
+			TributeBoard.apply(m, p)
 		"spoiled_harvest":
-			HarvestBoard.apply(m)
+			HarvestBoard.apply(m, p)
 		"lost_lamb":
-			LambBoard.apply(m)
+			LambBoard.apply(m, p)
 		"first_prayers":
-			PrayersBoard.apply(m)
+			PrayersBoard.apply(m, p)
 		"festival":
 			_festival(m)
 		"procession":
@@ -270,7 +285,7 @@ static func _festival(m: MissionDef) -> void:
 
 ## The board's Warning (spec §7.2, reworked): one star, three watchmen (StarfallDirector), all three to stop. No stretch: the set-offs
 ## keep the spec's own times. v0.11.2: no mission narrows the draft, so the pool line v0.11.1 added (Death Mark) is gone.
-static func _warning(m: MissionDef) -> void:
+static func _warning(m: MissionDef, p: Dictionary) -> void:
 	m.director = StarfallDirector
 	m.lantern = LanternWatch.KIND_HERALD  # v0.11.2 (as MissionBook.warning())
 	m.stretch = 1.0
@@ -283,6 +298,7 @@ static func _warning(m: MissionDef) -> void:
 		return out
 	# (the Warning rework, W-R6) Unseen stays a bonus here: board() clears every board mission's bonuses; the shared reward (G7) puts it back.
 	with_unseen(m)
+	ScaleBook.install_knobs(m, p)
 
 
 ## The shared Unseen reward (Tier 1 rework G7, P13): `m` keeps its own bonuses and gains one UnseenObjective after them, once however often this

@@ -41,6 +41,10 @@ const WHISPER_HOP := 9.0
 
 # --- Shared pieces -----------------------------------------------------------------------------------------------------------
 
+## The pool wishes this policy pursues itself (WishPursuit.step skips them).
+const WISH_OWN: Array = ["bloodless_rebellion", "broken_authority", "corrupt_collector", "merchant_plea", "poor_fortune"]
+
+
 ## The collectors out in the open now: walking or fleeing, alive, not indoors.
 static func _street(d: AssassinateDirector) -> Array[AssassinateDirector.Quarry]:
 	var out: Array[AssassinateDirector.Quarry] = []
@@ -220,7 +224,7 @@ static func _sicken(bc, ctx: Dictionary) -> String:
 		var p: Person = q.target
 		if p.inside or p.home_sick:
 			continue
-		rules.cast(ctx.slots.blight, p.ground_pos)
+		WishPursuit.cast(ctx, rules, "blight", p.ground_pos)
 		return _did(ctx, "blight %s: he falls ill and goes home" % q.label)
 	return ""
 
@@ -307,12 +311,12 @@ static func _board_ruin(bc, ctx: Dictionary) -> String:
 	var row := _pick_kill(bc, ctx, "smite", SmiteFx.T_STRIKE, 10.0, 0.6)
 	if not row.is_empty():
 		var q: AssassinateDirector.Quarry = row.q
-		rules.cast(ctx.slots.smite, row.at)
+		WishPursuit.cast(ctx, rules, "smite", row.at)
 		return _did(ctx, "smite %s (%.0f s to secure)" % [q.label, (ctx.d as TributeDirector).secure_eta(q)])
 	if bc._slot_ready(rules, ctx.slots, "ember"):
 		var house := _spare_house(ctx.d, ctx)
 		if house != Vector2.INF:
-			rules.cast(ctx.slots.ember, house)
+			WishPursuit.cast(ctx, rules, "ember", house)
 			return _did(ctx, "ember a house ahead of the collector who secures soonest")
 	return ""
 
@@ -322,7 +326,7 @@ static func _board_death(bc, ctx: Dictionary) -> String:
 	var row := _pick_kill(bc, ctx, "deathmark", DeathMarkFx.MARK_TIME, 2.0, 0.0, DeathMarkFx.SLOW)
 	if not row.is_empty():
 		var q: AssassinateDirector.Quarry = row.q
-		rules.cast(ctx.slots.deathmark, row.at)
+		WishPursuit.cast(ctx, rules, "deathmark", row.at)
 		return _did(ctx, "death mark %s (%.0f s to secure)" % [q.label, (ctx.d as TributeDirector).secure_eta(q)])
 	return ""
 
@@ -335,12 +339,12 @@ static func _board_veil(bc, ctx: Dictionary) -> String:
 	var row := _pick_kill(bc, ctx, "doom", SilentDoom.T_STRIKE, 10.0, SilentDoom.RADIUS)
 	if not row.is_empty():
 		var q: AssassinateDirector.Quarry = row.q
-		rules.cast(ctx.slots.doom, row.at)
+		WishPursuit.cast(ctx, rules, "doom", row.at)
 		return _did(ctx, "doom %s (%.0f s to secure)" % [q.label, (ctx.d as TributeDirector).secure_eta(q)])
 	if bc._slot_ready(rules, ctx.slots, "blight"):
 		var house := _spare_house(ctx.d, ctx)
 		if house != Vector2.INF:
-			rules.cast(ctx.slots.blight, house)
+			WishPursuit.cast(ctx, rules, "blight", house)
 			return _did(ctx, "blight a house ahead of the collector who secures soonest")
 	return ""
 
@@ -375,7 +379,7 @@ static func _board_passage(bc, ctx: Dictionary) -> String:
 			var dir := (at - p.ground_pos).normalized()
 			if dir == Vector2.ZERO:
 				dir = Vector2.RIGHT
-			rules.cast(ctx.slots.windfall, at, {"dir": dir, "mode": "stone"})
+			WishPursuit.cast(ctx, rules, "windfall", at, {"dir": dir, "mode": "stone"})
 			taken[q.index] = now
 			return _did(ctx, "windfall of stone on %s at (%.1f, %.1f)" % [q.label, at.x, at.y])
 	return ""
@@ -393,7 +397,7 @@ static func _seal_ahead(bc, ctx: Dictionary) -> String:
 			continue
 		var eta := d.next_eta(q)
 		if eta <= NoLeaveFx.T_SEAL + LIP_LEAD and eta > 0.3:
-			rules.cast(int(ctx.slots.noleave), q.stop_doors[q.leg])
+			WishPursuit.cast(ctx, rules, "noleave", q.stop_doors[q.leg])
 			return _did(ctx, "leaving is prohibited over %s's next door as he comes to it: the house is lost" % q.label)
 	return ""
 
@@ -418,7 +422,7 @@ static func _board_decree(bc, ctx: Dictionary) -> String:
 		if spared.has(q) or (d.knocking(q) and d.knock_left(q) < 0.1):
 			continue
 		var aim: Dictionary = GOD.amber_aim(ctx.crowd, _stand(d, q, NoLeaveFx.T_SEAL), [p])
-		var fx := rules.cast(int(ctx.slots.noleave), aim.at) as NoLeaveFx
+		var fx := WishPursuit.cast(ctx, rules, "noleave", aim.at) as NoLeaveFx
 		if fx != null:
 			ctx.memo["amber"] = {"fx": fx, "who": [p]}
 			return _did(ctx, "leaving is prohibited round %s (%d others held): the breath follows" % [q.label, int(aim.others)])
@@ -447,7 +451,7 @@ static func _board_dominion(bc, ctx: Dictionary) -> String:
 					break
 			if hop == Vector2.INF or hop.distance_to(p.ground_pos) < 1.0:
 				continue
-			rules.cast(ctx.slots.whisper, p.ground_pos, {"target": p, "to": hop})
+			WishPursuit.cast(ctx, rules, "whisper", p.ground_pos, {"target": p, "to": hop})
 			return _did(ctx, "whisper %s %.1f toward the way off, to (%.1f, %.1f)" % [q.label, hop.distance_to(p.ground_pos), hop.x, hop.y])
 	if bc._slot_ready(rules, ctx.slots, "discord"):
 		var kept := _kept_houses(ctx)
@@ -455,7 +459,7 @@ static func _board_dominion(bc, ctx: Dictionary) -> String:
 			if not kept.is_empty() and not kept.has(q.stops[q.leg] if q.leg < q.stops.size() else null):
 				continue  # a wish: the confusion is for the kept door alone
 			if d.knocking(q) and d.knock_left(q) > 1.0 and d.house_coin(q.stops[q.leg]) > 0:
-				rules.cast(ctx.slots.discord, q.target.ground_pos)
+				WishPursuit.cast(ctx, rules, "discord", q.target.ground_pos)
 				return _did(ctx, "discord on %s at his door: the debtor shuts it" % q.label)
 	return ""
 
@@ -465,6 +469,9 @@ static func _board_dominion(bc, ctx: Dictionary) -> String:
 ## B's Smite without the Wisp: a bolt aimed where he will be, when nobody would see him fall, as a last chance, or once he has been in the
 ## street RUIN_PATIENCE seconds; Ember on the counting-house for the last one hiding; a Smite at the door smokes the next one out.
 static func act_ruin(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	if ctx.d is TributeDirector:
 		return _board_ruin(bc, ctx)
 	var rules: Rules = ctx.rules
@@ -487,7 +494,7 @@ static func act_ruin(bc, ctx: Dictionary) -> String:
 	for q in d.quarries:
 		if q.state == AssassinateDirector.State.VISITING and q.indoors_left <= RUIN_DOOR and q.indoors_left > 0.0 and smite_ready \
 				and MissionDirector._alive(q.target):
-			rules.cast(slots.smite, d._door_in(q))
+			WishPursuit.cast(ctx, rules, "smite", d._door_in(q))
 			return _did(ctx, "smite %s at the door as he comes out" % q.label)
 	var street := _street(d)
 	for q in d.quarries:
@@ -503,16 +510,16 @@ static func act_ruin(bc, ctx: Dictionary) -> String:
 		var street_for := _now(ctx) - float(ctx.memo["street_%d" % q.index])
 		var clean: bool = B._tax_smite_unseen(crowd, p, fall)
 		if smite_ready and (clean or B._tax_last_chance(d, crowd, q, alive, out_for) or street_for >= RUIN_PATIENCE):
-			rules.cast(slots.smite, fall)
+			WishPursuit.cast(ctx, rules, "smite", fall)
 			return _did(ctx, "smite %s%s" % [q.label, "" if clean else ", seen"])
 	var house := d.hideout
 	if alive == 1 and hiding == 1 and bc._slot_ready(rules, slots, "ember") and smite_ready and is_instance_valid(house) \
 			and not house.destroyed and not crowd.fires.is_burning(house):
-		rules.cast(slots.ember, house.center())
+		WishPursuit.cast(ctx, rules, "ember", house.center())
 		return _did(ctx, "ember the counting-house, to bring out the last one hiding")
 	var smoke := _smoke_spot(bc, ctx)
 	if smoke != Vector2.INF and smite_ready:
-		rules.cast(slots.smite, smoke)
+		WishPursuit.cast(ctx, rules, "smite", smoke)
 		return _did(ctx, "smite the door, smoking out the next collector")
 	return ""
 
@@ -523,6 +530,9 @@ static func act_ruin(bc, ctx: Dictionary) -> String:
 ## already marked is left to his fuse. A Death Mark at the door smokes the next one out. Raise the Dead has no work on this night: each
 ## collector's round leaves him time for the mark.
 static func act_death(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	if ctx.d is TributeDirector:
 		return _board_death(bc, ctx)
 	var rules: Rules = ctx.rules
@@ -538,11 +548,11 @@ static func act_death(bc, ctx: Dictionary) -> String:
 		var road := _road(ctx, q)
 		var left := _road_seconds(q, road, p.walk_speed * DeathMarkFx.SLOW)
 		if mark_ready and left >= DEATH_STREET:
-			rules.cast(slots.deathmark, p.ground_pos)
+			WishPursuit.cast(ctx, rules, "deathmark", p.ground_pos)
 			return _did(ctx, "death mark %s (%.0f s of street)" % [q.label, left])
 	var smoke := _smoke_spot(bc, ctx)
 	if smoke != Vector2.INF and mark_ready:
-		rules.cast(slots.deathmark, smoke)
+		WishPursuit.cast(ctx, rules, "deathmark", smoke)
 		return _did(ctx, "death mark at the door (nobody), smoking out the next collector")
 	return ""
 
@@ -552,6 +562,9 @@ static func act_death(bc, ctx: Dictionary) -> String:
 ## Blight the Bell Tower first: a cracked bell is never rung, so a seen death rings nothing. Then Silent Doom on a collector in the street
 ## where nobody would see (A's check), or on any once the bell is cracked; Doom at the door smokes the next one out.
 static func act_veil(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	if ctx.d is TributeDirector:
 		return _board_veil(bc, ctx)
 	var rules: Rules = ctx.rules
@@ -563,18 +576,18 @@ static func act_veil(bc, ctx: Dictionary) -> String:
 	var tower: Structure = crowd.bell.tower if crowd.bell != null else null
 	var cracked := tower == null or not is_instance_valid(tower) or tower.blighted or tower.destroyed
 	if not cracked and bc._slot_ready(rules, slots, "blight") and _now(ctx) >= 10.0:
-		rules.cast(slots.blight, tower.center())
+		WishPursuit.cast(ctx, rules, "blight", tower.center())
 		return _did(ctx, "blight the Bell Tower, so a seen death rings nothing")
 	var doom_ready: bool = bc._slot_ready(rules, slots, "doom")
 	if not doom_ready:
 		return ""
 	for q in _street(d):
 		if cracked or bc._tax_unseen(q.target, crowd):
-			rules.cast(slots.doom, q.target.ground_pos)
+			WishPursuit.cast(ctx, rules, "doom", q.target.ground_pos)
 			return _did(ctx, "doom %s%s" % [q.label, "" if bc._tax_unseen(q.target, crowd) else ", seen"])
 	var smoke := _smoke_spot(bc, ctx)
 	if smoke != Vector2.INF:
-		rules.cast(slots.doom, smoke)
+		WishPursuit.cast(ctx, rules, "doom", smoke)
 		return _did(ctx, "doom at the door, smoking out the next collector")
 	return ""
 
@@ -602,6 +615,9 @@ static func _exit_spot(ctx: Dictionary, from: Vector2) -> Vector2:
 ## beyond the nearest wall: out of the walls, he is stopped. Between collectors, with nothing cast for SMOKE_AFTER seconds, a Windfall of stone
 ## by the counting-house's door smokes the next one out.
 static func act_passage(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	if ctx.d is TributeDirector:
 		return _board_passage(bc, ctx)
 	var rules: Rules = ctx.rules
@@ -614,7 +630,7 @@ static func act_passage(bc, ctx: Dictionary) -> String:
 		# The line lies along the way out from the door, not across it.
 		var smoke := _smoke_spot(bc, ctx)
 		if smoke != Vector2.INF and bc._slot_ready(rules, slots, "windfall"):
-			rules.cast(slots.windfall, smoke, {"dir": (smoke - d.hide_door).normalized(), "mode": "stone"})
+			WishPursuit.cast(ctx, rules, "windfall", smoke, {"dir": (smoke - d.hide_door).normalized(), "mode": "stone"})
 			return _did(ctx, "windfall by the door, smoking out the next collector")
 		return ""
 	if not bc._slot_ready(rules, slots, "skylift"):
@@ -624,7 +640,7 @@ static func act_passage(bc, ctx: Dictionary) -> String:
 		var from: Vector2 = GOD.road_ahead(p, SkyliftFx.T_TAKE)
 		var to := _exit_spot(ctx, from)
 		if to != Vector2.INF:
-			rules.cast(slots.skylift, from, {"to": to})
+			WishPursuit.cast(ctx, rules, "skylift", from, {"to": to})
 			return _did(ctx, "skylift %s out of the walls, from (%.1f, %.1f) to (%.1f, %.1f)" % [q.label, from.x, from.y, to.x, to.y])
 	return ""
 
@@ -637,6 +653,9 @@ static func act_passage(bc, ctx: Dictionary) -> String:
 ## and he dies three seconds on with the guards at his side (seen: the bell tolls, the Lantern stirs, nothing is lost). Between collectors,
 ## with nothing cast for SMOKE_AFTER seconds, the cell laid at the counting-house's door smokes the next one out into it.
 static func act_decree(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	if ctx.d is TributeDirector:
 		return _board_decree(bc, ctx)
 	var d := ctx.d as TaxCollectorDirector
@@ -673,6 +692,9 @@ static func act_decree(bc, ctx: Dictionary) -> String:
 ## of where he stands. A new hop when he has reached the last (or was not whispered yet), always before the linger runs out, so he is never
 ## free to be whispered again (Person.SHAKE_OFF) and never turns back. A collector in the open whose whisper is ready is relayed on.
 static func act_dominion(bc, ctx: Dictionary) -> String:
+	var wish_cast := WishPursuit.step(bc, ctx, ctx.rules, ctx.slots, WISH_OWN)  # (shared pool) off without --wish-route
+	if wish_cast != "":
+		return wish_cast
 	if ctx.d is TributeDirector:
 		return _board_dominion(bc, ctx)
 	var rules: Rules = ctx.rules
@@ -696,7 +718,7 @@ static func act_dominion(bc, ctx: Dictionary) -> String:
 				break
 		if hop == Vector2.INF or hop.distance_to(p.ground_pos) < 1.0:
 			continue
-		rules.cast(slots.whisper, p.ground_pos, {"target": p, "to": hop})
+		WishPursuit.cast(ctx, rules, "whisper", p.ground_pos, {"target": p, "to": hop})
 		return _did(ctx, "whisper %s %.1f toward the way off, to (%.1f, %.1f)" % [q.label, hop.distance_to(p.ground_pos), hop.x, hop.y])
 	return ""
 

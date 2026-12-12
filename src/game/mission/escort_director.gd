@@ -100,48 +100,51 @@ var seizures := 0
 var watch_changes := true
 var gate_heard := true
 
+## The record the one-charge fields below read and write (Mission Cards §6.4): charges[0], unless a subclass of many charges looks at another
+## for a moment (LambBoardDirector._look_at()). Only the watch's change clock (change_in) stays the first record's.
+var _focus := 0
 ## The first charge, typed (v0.11 M6: an accessor over charges[0], the old field): null with none, or once his body is freed.
 var charge: Person:
 	get:
-		if charges.is_empty() or not is_instance_valid(charges[0].man):
+		if charges.is_empty() or not is_instance_valid(charges[_focus].man):
 			return null
-		return charges[0].man as Person
+		return charges[_focus].man as Person
 	set(v):
 		_first().man = v
 ## The first charge's state, as the old fields read it (v0.11 M6): each reads and writes charges[0], with the old default when there is none.
 var held: bool:
 	get:
-		return charges[0].held if not charges.is_empty() else false
+		return charges[_focus].held if not charges.is_empty() else false
 	set(v):
 		_first().held = v
 var seizer: Variant:
 	get:
-		return charges[0].seizer if not charges.is_empty() else null
+		return charges[_focus].seizer if not charges.is_empty() else null
 	set(v):
 		_first().seizer = v
 var escaped: bool:
 	get:
-		return charges[0].escaped if not charges.is_empty() else false
+		return charges[_focus].escaped if not charges.is_empty() else false
 	set(v):
 		_first().escaped = v
 var taken: bool:
 	get:
-		return charges[0].taken if not charges.is_empty() else false
+		return charges[_focus].taken if not charges.is_empty() else false
 	set(v):
 		_first().taken = v
 var bound: bool:
 	get:
-		return charges[0].bound if not charges.is_empty() else false
+		return charges[_focus].bound if not charges.is_empty() else false
 	set(v):
 		_first().bound = v
 var bound_lost: bool:
 	get:
-		return charges[0].bound_lost if not charges.is_empty() else false
+		return charges[_focus].bound_lost if not charges.is_empty() else false
 	set(v):
 		_first().bound_lost = v
 var freed_at: float:
 	get:
-		return charges[0].freed_at if not charges.is_empty() else -1.0
+		return charges[_focus].freed_at if not charges.is_empty() else -1.0
 	set(v):
 		_first().freed_at = v
 ## Seconds into the night (v0.11 M4), for the freeing.
@@ -152,14 +155,16 @@ var change_in: float:
 	get:
 		return charges[0].change_in if not charges.is_empty() else -1.0
 	set(v):
-		_first().change_in = v
+		if charges.is_empty():
+			charges.append(Charge.new())
+		charges[0].change_in = v
 var away_left := 0.0
 ## Each patrol's next point on its beat.
 var _beat_at: Array[int] = []
 ## Where the first charge holds (v0.11 M6: an accessor over charges[0].hold_at).
 var _hold_at: Vector2:
 	get:
-		return charges[0].hold_at if not charges.is_empty() else Vector2.INF
+		return charges[_focus].hold_at if not charges.is_empty() else Vector2.INF
 	set(v):
 		_first().hold_at = v
 var _tick_in := 0.0
@@ -177,7 +182,7 @@ func _begin() -> void:
 	timeline = _new_timeline()
 	timeline.fired.connect(func(_id: String, label: String) -> void: rules.banner.emit(label.to_upper()))
 	if hunt_at >= 0.0:
-		timeline.add(hunt_at, "hunt", _hunt_label(), _hunt, func() -> bool: return not escaped and not taken and _alive(charge))
+		timeline.add(hunt_at, "hunt", _hunt_label(), _hunt, _hunt_due)
 	for man in _appoint_charges():
 		var c := Charge.new()
 		c.man = man
@@ -204,6 +209,12 @@ func _begin() -> void:
 		for i in squad.size():
 			_post_to(squad[i], _ring_spot(b[0], 0.5, i, squad.size()), false)
 	rules.banner.emit(_opening_banner())
+
+
+## Virtual (Mission Cards §6.4): whether the searchers still set out at hunt_at -- the charge is in the town, alive and not taken back. A subclass of
+## many charges asks whether any is.
+func _hunt_due() -> bool:
+	return not escaped and not taken and _alive(charge)
 
 
 ## Virtual (v0.11 M2): the mission's places and numbers.
@@ -238,11 +249,12 @@ func _place_charge(c: Charge) -> void:
 	p.go_duty(at)
 
 
-## The first record, made if there is none (v0.11 M6: for the old fields' setters).
+## The first record, made if there is none (v0.11 M6: for the old fields' setters); the one in focus (Mission Cards §6.4: charges[0] but for a
+## subclass of many charges looking at another).
 func _first() -> Charge:
 	if charges.is_empty():
 		charges.append(Charge.new())
-	return charges[0]
+	return charges[_focus]
 
 
 ## The record whose man is `p`, or null (v0.11 M6). A Variant: `p` may be freed.

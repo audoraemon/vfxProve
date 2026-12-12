@@ -50,7 +50,7 @@ func _init() -> void:
 	var defs: Array[WishDef] = [
 		_def("omen", "Unheard Omen", "Let the Temple's warning go unheard", "Stop the rider before he reaches the Temple (look for the RIDER tag)", &"malice"),
 		_def("streets", "Peaceful Streets", "Keep the market quarter calm", "Keep every street quiet until you ascend", &"salvation", true)]
-	MissionWishes.register_for_test("warning", defs)
+	WishPool.register_for_test("warning", defs)
 	for f in 10:
 		await process_frame
 	var save := SaveFile.new()

@@ -29,7 +29,7 @@ static func _board(t) -> void:
 	t.check(Array(TierBook.missions(4)) == ["procession"] + NEW and TierBook.need(4) == 3
 		and DescendState.lock_text(5) == "Clear 3 Reckoning missions", "Reckoning: the ★ mission first, then the four new; three open Ascendance")
 	t.check(TierBook.type_of("bishop") == "Kill" and TierBook.type_of("armoury") == "Destroy" and TierBook.type_of("sermon") == "Cult"
-		and TierBook.type_of("relic_run") == "Cult" and Array(TierBook.board("bishop").mission_tags) == ["burns_temple"]
+		and TierBook.type_of("relic_run") == "Cult" and Array(TierBook.board("bishop").mission_tags) == ["burns_temple", "wakes_town", "kills_soldiers"]
 		and Array(TierBook.board("armoury").mission_tags) == ["razes_barracks"] and TierBook.board("sermon").mission_tags.is_empty()
 		and TierBook.board("relic_run").mission_tags.is_empty(), "each card's type; The Bishop and The Armoury keep their clashing wishes away")
 

@@ -25,15 +25,17 @@ const REST_ORDERS := [[0, 1], [1, 0]]
 const COLLECT := 8.0
 const KNOCK_R := 2.5
 ## Where each collector is set down at 0:00 (g): the counting-house's door, the north block, the east block by the barracks.
-const STARTS := [Vector2(11.5, 0.4), Vector2(3.5, -8.0), Vector2(6.2, 5.4)]
+## (Mission Cards §6.2) The 4th row is the Tier 2 team, the west block.
+const STARTS := [Vector2(11.5, 0.4), Vector2(3.5, -8.0), Vector2(6.2, 5.4), Vector2(-9.9, -5.4)]
 ## Each collector's round: the dwelling nearest each spot whose door the street reaches, in his order (design §3.1).
 const TRIBUTE_ROUNDS := [
 	[Vector2(6.5, 11.5), Vector2(-3.5, 12.5), Vector2(-8.0, 11.5)],
 	[Vector2(6.0, -10.4), Vector2(-3.4, -10.4), Vector2(-10.0, 2.5)],
 	[Vector2(6.2, 5.4), Vector2(-1.0, 8.0), Vector2(-7.6, 5.4)],
+	[Vector2(-9.9, -3.5), Vector2(-12.1, 0.2), Vector2(-9.9, 5.5)],
 ]
 ## The coin each round's houses hold, in order (a town with a longer round than this table gives DEFAULT_COIN a house).
-const COINS := [[15, 15, 10], [10, 10, 10], [10, 10, 10]]
+const COINS := [[15, 15, 10], [10, 10, 10], [10, 10, 10], [10, 10, 10]]
 const DEFAULT_COIN := 10
 ## The names a town's overrides may set besides the base's (Overrides: a subclass names its own list).
 const TRIBUTE_TOWN_VARS := ["starts", "coins"]
@@ -51,13 +53,35 @@ const B_SEALED := "NO ONE COMES TO THE DOOR"
 const B_IN := "THE TRIBUTE IS IN"
 const B_EMPTY := "HE REACHES THE TREASURY EMPTY-HANDED"
 const B_SICK := "A COLLECTOR GOES HOME SICK"
+const B_GUARD := "A GUARD TAKES UP THE SATCHEL"
+## How a guard's sight is judged when his collector falls: he sees it when he stands out of doors within his own reach of the spot (Crowd.witness_reach).
 
 var starts: Array = STARTS
 var coins: Array = COINS
+## Mission Cards §6.2 (tuned by ScaleBook at Tier 2, tuned or default): how many of the rounds walk (3, the 4th row of STARTS / TRIBUTE_ROUNDS / COINS is the Tier 2
+## team), how many soldiers walk with each collector (0; the base's _add_quarry guard count), and the coin the houses hold in all (100; 130 with the 4th team),
+## which the QUOTAS draw is scaled by when no quota is tuned.
+var teams := 3
+## `--layout=<i>` of the Tier 2 gate (god_t2.force_layout; -1: the seed's draw): the night plays one fixed set of draws, i % 3 the quota, and for team k the first house
+## (i + k) % 3 and the rest's order (i / 3 + k) % 2, so layouts 0-5 meet every first house and both orders.
+static var forced_layout := -1
+var guards_per_collector := 0
+var coin_total := 100
 ## The night's variety stream (T1-R14): set before setup by a test (NightVariety.fixed), else drawn from the crowd's night seed in _plan().
 var variety: NightVariety = null
 ## The quota tonight drew (QUOTAS), and each collector's drawn order as indices into his round as _plan() found it.
-var quota := QUOTA
+## `quota` is tuned-or-drawn (Mission Cards §6.2, R10 b): the Tier 2 profile sets it to the quota's ceiling (65 of 130) and the night draws
+## QUOTAS' offset below it (the dearest draw gives the ceiling), so the coin to stop is never under Tier 1's share; with none set, _plan() draws it as
+## QUOTAS scaled by coin_total / 100.
+var quota: int:
+	get:
+		return _quota
+	set(v):
+		_quota_cap = v
+		_quota_tuned = true
+var _quota := QUOTA
+var _quota_cap := QUOTA
+var _quota_tuned := false
 var round_orders: Array = []
 ## The coin ledger (quota `quota`): one source per house, carriers keyed by the collector's index.
 var ledger := QuotaLedger.new(QUOTA)
@@ -70,6 +94,9 @@ var _door_of := {}
 var _coin_of := {}
 ## Quarry indices already removed, and the ones whose doorstep ring is held now.
 var _removed := {}
+## Mission Cards R10 c ("limited replacements"): the teams a guard has taken over once already, by the fallen collector's index, and how many teams the night began with.
+var _replaced := {}
+var _teams_at_start := 0
 ## The collectors who reached the Treasury (TR-3), by index: done for the night.
 var _done := {}
 var _ringed := {}
@@ -104,11 +131,20 @@ func _plan() -> void:
 	safe_label = TREASURY_LABEL
 	_start_pts.clear()
 	if variety == null:
-		variety = NightVariety.of(crowd, "tax_collector")
-	quota = int(variety.pick(QUOTAS))  # (draw order: the quota, then each collector's first house and the order of the rest)
+		if forced_layout >= 0:
+			var picks: Array = [forced_layout % 3]
+			for k in 4:
+				@warning_ignore("integer_division")
+				picks.append_array([(forced_layout + k) % 3, (forced_layout / 3 + k) % 2])
+			variety = NightVariety.fixed(picks, crowd._seed if crowd != null else 0, "tax_collector")
+		else:
+			variety = NightVariety.of(crowd, "tax_collector")
+	var drawn := int(variety.pick(QUOTAS))
+	# (draw order: the quota, then each collector's first house and the order of the rest)
+	_quota = _quota_cap - (int(QUOTAS.max()) - drawn) if _quota_tuned else roundi(drawn * coin_total / 100.0)
 	round_orders.clear()
 	var taken: Array = []
-	for i in rounds.size():
+	for i in mini(teams, rounds.size()):
 		var start := _walkable(_raw_start(i))
 		_start_pts.append(start)
 		var stops: Array[Structure] = []
@@ -121,8 +157,37 @@ func _plan() -> void:
 				_coin_of[h.get_instance_id()] = _coin_for(i, j)
 			j += 1
 		stops = _drawn_order(stops)
-		var q := _add_quarry("COLLECTOR", 0.0, stops, 0)
+		var q := _add_quarry("COLLECTOR", 0.0, stops, (int(guards[i]) if i < guards.size() else 0) + guards_per_collector)
 		q.scheduled = false
+
+
+## The guards of the board night (Mission Cards §6.2): the base's _send_guards (a ring round the collector out of doors, round his door while he knocks indoors), except
+## that a collector on the move out of doors is followed hurried, so a man of the watch keeps his pace instead of strolling behind. Tier 1 has no guards: the base's own.
+func _send_guards() -> void:
+	if guards_per_collector <= 0:
+		super()
+		return
+	var slot := 0
+	for q in quarries:
+		var base := slot
+		slot += q.guards.size()
+		if q.dead or q.state == State.SAFE or q.state == State.OUT or not _alive(q.target):
+			continue
+		var out := not q.target.inside
+		var hurried := q.state == State.FLEEING or (out and q.state == State.WALKING)
+		for i in q.guards.size():
+			var g: Variant = q.guards[i]
+			if not _alive(g) or reserved.has(g) or not _tends(g as Person):
+				continue
+			var spot := _ring_spot(q.target.ground_pos, guard_r, i, q.guards.size(), 0.5) if out \
+				else _ring_spot(_door_in(q), DOOR_GUARD_R, base + i, _guard_total, 0.5)
+			if (g as Person).anchor.distance_to(spot) > GUARD_MOVE:
+				(g as Person).send_to_post(spot, false, hurried)
+
+
+## A collector's guards stand nearest his own start (the base's hideout door is none here).
+func _appoint_guards(q: Quarry, taken: Array) -> Array[Person]:
+	return _free_soldiers(_start_at(q), q.guard_count, taken)
 
 
 ## `stops` in tonight's order (T1-R14): the drawn first house, then the rest in the drawn order (as found, or reversed). Each house keeps its own coin.
@@ -172,6 +237,7 @@ func _appoint_target(q: Quarry) -> Person:
 
 func _begin() -> void:
 	super()
+	_teams_at_start = quarries.size()
 	_build_ledger()
 	_open_rings()
 	for q in quarries:
@@ -199,8 +265,8 @@ func _build_ledger() -> void:
 
 func _open_rings() -> void:
 	var spots: Array[Vector2] = []
-	for i in quarries.size():
-		spots.append(_start_pts[i] if i < _start_pts.size() else Vector2.ZERO)
+	for i in quarries.size() * (2 if guards_per_collector > 0 else 1):  # (a guard who takes up a fallen collector's round gets a ring of his own)
+		spots.append(_start_pts[i % _start_pts.size()] if not _start_pts.is_empty() else Vector2.ZERO)  # (a deputy slot waits at its team's start until his ring is moved to him)
 	_rings.held_by = _knocking_indices
 	_rings.is_mine = _is_collector
 	_rings.setup(self, spots, KNOCK_R)
@@ -462,6 +528,8 @@ func _check_removals() -> void:
 	for q in quarries:
 		if _removed.has(q.index) or _done.has(q.index):
 			continue  # (final review) one already in the Treasury is done for the night: a later death there removes nothing and banners nothing
+		if q.dead and q.state != State.OUT and _guard_takes_over(q):
+			continue
 		if q.dead or q.state == State.OUT:
 			_remove(q)
 		elif q.state != State.SAFE and _alive(q.target) and q.target.home_sick:
@@ -471,6 +539,44 @@ func _check_removals() -> void:
 			if timeline != null and q.index + 1 < quarries.size():
 				timeline.expect("out_%d" % (q.index + 1), out_at(q.index + 1))
 			_remove(q, true)
+
+
+## A collector killed in his guard's sight (Mission Cards R10 c, "limited replacements"): the guard takes up the satchel and finishes the round, once per team. The guard
+## becomes a collector of his own (a new quarry, tagged and ringed like the rest) with the fallen man's unvisited houses and his coin; true when one did. A guard who did
+## not see it, who fell with him, or a team that was replaced already, changes nothing: the ordinary removal follows.
+func _guard_takes_over(q: Quarry) -> bool:
+	if guards_per_collector <= 0 or q.index >= _teams_at_start or _replaced.has(q.index):
+		return false
+	var at: Vector2 = _where.get(q.index, safe_at)
+	var guard: Person = null
+	for g: Variant in q.guards:
+		if _alive(g) and not (g as Person).inside and (g as Person).ground_pos.distance_to(at) <= crowd.witness_reach(g as Person, true):
+			guard = g
+			break
+	if guard == null:
+		return false
+	var stops: Array[Structure] = []
+	var doors: Array[Vector2] = []
+	for i in range(q.leg, q.stops.size()):
+		var s := q.stops[i]
+		if is_instance_valid(s) and house_coin(s) > 0:
+			stops.append(s)
+			doors.append(q.stop_doors[i])
+	if stops.is_empty() and ledger.carried_by(q.index) <= 0:
+		return false  # nothing left to carry on
+	_removed[q.index] = true
+	_replaced[q.index] = true
+	var nq := _add_quarry("DEPUTY", 0.0, stops, 0)
+	nq.scheduled = false
+	nq.stop_doors = doors
+	nq.target = guard
+	nq.state = State.WALKING
+	ledger.hand_over(q.index, nq.index)
+	_where[nq.index] = guard.ground_pos
+	_rings.move_spot(nq.index, guard.ground_pos)
+	guard.go_duty(_leg_goal(nq))
+	rules.banner.emit(B_GUARD)
+	return true
 
 
 ## `q` is out of the night: his satchel is lost; his unvisited houses pass to the nearest collector still on his round, or all coin is lost with the last (TR-3, TR-4).

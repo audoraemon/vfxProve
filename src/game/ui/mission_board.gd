@@ -21,21 +21,23 @@ extends Node
 signal action(name: String)
 
 ## The tabs' row under the title: five tabs sharing the screen less its margins.
-const TAB_TOP := 34.0
+## The header (title, buttons, the mode line) fills this much of the top; the tabs keep the gap TAB_TOP - 22 under it (SP-5: the header moved up 6 px with the tabs).
+const HEADER_RECT := Rect2(0.0, 0.0, 640.0, 22.0)
+const TAB_TOP := 28.0
 const TAB_H := 18.0
 const TAB_GAP := 4.0
 const BOARD_MARGIN := 8.0
 ## A card at most CARD wide, the gap between cards, the top of their row (centred on the screen), and a card's padding.
 const CARD := Vector2(300.0, 230.0)
 const CARD_GAP := 12.0
-const CARD_TOP := 62.0
+const CARD_TOP := 56.0  # 6 px up from 62: the block's fourth row (SP-5) needs the room under the cards; the tabs, 6 px up too, end at 46
 const PAD := 8.0
 ## The most lines a card's brief may wrap to (v0.11 M2): five cards a tab are 115 px wide, and seven lines end above the rule
 ## in the worst case, a best that wraps to three lines (a cleared card with a wide time and wishes; card 230 high: two name
 ## lines, the type, then 15 px a line, which leaves 5 px).
 const BRIEF_LINES := 7
 ## Where the header's Upgrades button was (v0.11 M1). The test mode has none (god P1, spec §3): nothing is drawn or hit here.
-const UPGRADES_RECT := Rect2(548.0, 8.0, 84.0, 20.0)
+const UPGRADES_RECT := Rect2(548.0, 2.0, 84.0, 20.0)
 ## The header's line in the test mode (god P1, spec §3, ruling C3), where the night and the believers were.
 const TEST_HEADER := "TEST MODE: every tier, mission and power open"
 ## The hint under the cards.
@@ -47,13 +49,13 @@ const DEV_TIER := 6
 ## Row 1 of the DEV tab shows at most this many cards at a time (it holds the sandbox, every town's missions and the rite).
 const DEV_PAGE := 6
 ## The paging markers "< N" and "N >" above row 1's ends: where they are drawn and clicked (between the tabs and the cards).
-const MARK_Y := 52.0
+const MARK_Y := 47.0
 const MARK_W := 56.0
-const MARK_H := 10.0
-const DEV_RECT := Rect2(112.0, 8.0, 40.0, 20.0)
+const MARK_H := 8.0
+const DEV_RECT := Rect2(112.0, 2.0, 40.0, 20.0)
 ## The ENDLESS button (god P1, Ruling P14; --dev only), beside DEV in the header: it opens Endless Night's slot select. A card would need
 ## a fake MissionDef, so it is a button. A click emits "endless".
-const ENDLESS_RECT := Rect2(158.0, 8.0, 72.0, 20.0)
+const ENDLESS_RECT := Rect2(158.0, 2.0, 72.0, 20.0)
 
 ## The DEV tab's second row (god P5, plan Ruling C6, P5-22): the five Hunts' cards, equal across the screen under row 1 (CARD_TOP + CARD.y + 6),
 ## each DEV_ROW2_H high (36: the plan's 40 left the hint touching the cards; Ruling P5-T14-1), padded HUNT_PAD at the sides. On the DEV tab the hint is drawn at DEV_HINT_Y so it clears them.
@@ -65,14 +67,16 @@ const DEV_HINT_Y := 344.0
 ## TRAIT_BAND_ROWS lines), the hint moved down to TRAIT_HINT_Y, and the selected card's details (one line a trait) under it from TRAIT_DETAIL_Y.
 const TRAIT_BAND_Y := 12.0
 const TRAIT_BAND_ROWS := 2
-const TRAIT_HINT_Y := 330.0
-const TRAIT_DETAIL_Y := 342.0
+const TRAIT_HINT_Y := 322.0
+const TRAIT_DETAIL_Y := 334.0
 ## The selected card's wish row starts with this before each trait wish ("Wish: Ruin the festival"), drawn in Wish.COLOR (Trait Wishes).
 const WISH_PREFIX := "Wish: "
-## A Tier 1 card's wish row starts with this ("Wishes: Unheard Omen (Malice) · Peaceful Streets (Salvation)"), in Wish.COLOR (Wish Rework §10).
+## A card's ordinary wish row starts with this ("Wishes: Unheard Omen (Malice) · Peaceful Streets (Salvation)"), in Wish.COLOR (Wish Rework §10).
 const MISSION_WISH_PREFIX := "Wishes: "
-## The most rows the selected card's block (its trait details, then its wish row) may take: three 12 px rows end at the screen's foot.
-const TRAIT_BLOCK_ROWS := 3
+## The most rows the selected card's block (its trait details, then its wish row) may take: four 12 px rows from TRAIT_HINT_Y end at the screen's foot (358).
+const TRAIT_BLOCK_ROWS := 4
+## How far a block of all TRAIT_BLOCK_ROWS moves up from TRAIT_HINT_Y, so its last row (baseline 358 before) and its descender end inside the 360 canvas.
+const TRAIT_FULL_LIFT := 3.0
 ## The most lines a Hunt card's label may wrap to (god P5, MS §1).
 const HUNT_LINES := 2
 
@@ -80,6 +84,8 @@ const HUNT_LINES := 2
 var chosen := ""
 ## Whether the DEV tab shows (--dev, set before setup()).
 var dev := false
+## The god type of the night the cards stand for (Game.god.type; "" = unknown, as in a test board): the wishes a card shows are the ones that type may hear.
+var god_type := ""
 ## The tier whose tab is open (1-5, or DEV_TIER), and the selected card on it.
 var tier := 1
 var selected := 0
@@ -97,8 +103,8 @@ var _defs := {}
 var _trait_cache := {}
 ## trait_wish_defs() by "night|id".
 var _wish_cache := {}
-## mission_wish_defs() by "night|id".
-var _mission_wish_cache := {}
+## pool_wish_defs() by "night|id".
+var _pool_wish_cache := {}
 
 
 func setup(save: SaveFile, current: String) -> MissionBoard:
@@ -371,50 +377,93 @@ func trait_wish_row(id: String) -> String:
 	return " · ".join(parts)
 
 
-## The two wishes a Tier 1 card's night will hear (Wish Rework §10): the same MissionWishes.pick() the night makes, from the night's seed
-## and the card's powers (the mission's allowed set: the night's own loadout can only narrow it, and the plate says when the town fell
-## back). Empty on any other tier, the DEV tab, a town's, rite's or Hunt's card, and a family whose wishes are not switched on. Cached
-## per night and card like trait_wish_defs().
-func mission_wish_defs(id: String) -> Array[WishDef]:
+## The ordinary wishes a card's night will hear (Shared Wish Pool §9): the same WishPool draw the night makes, from the night's seed, the
+## card's powers (the mission's allowed set: the night's own loadout can only narrow it, and the plate says when the town fell back), the
+## town's caps and the shadows of the traits' first picks, as many as the tier hears less its traits. Any tier; empty on the DEV tab and
+## on a town's, rite's or Hunt's card. Cached per night and card like trait_wish_defs().
+func pool_wish_defs(id: String) -> Array[WishDef]:
 	var night := _state().night
 	var key := "%d|%s" % [night, id]
-	if _mission_wish_cache.has(key):
-		return _mission_wish_cache[key]
+	if _pool_wish_cache.has(key):
+		return _pool_wish_cache[key]
 	var out: Array[WishDef] = []
 	var def: MissionDef = _defs.get(id)
-	if def != null and def.tier == 1 and tier == 1 and MissionBook.split_city(id)[1] == &"" and not RiteBook.has(id) and not HuntBook.has(id) \
-			and MissionWishes.has(id):
-		out = MissionWishes.pick(id, Descent.seed_for(night, id), def.powers())
-	_mission_wish_cache[key] = out
+	if def != null and def.tier >= 1 and tier != DEV_TIER and MissionBook.split_city(id)[1] == &"" and not RiteBook.has(id) and not HuntBook.has(id):
+		var skip := PackedStringArray()
+		for w in trait_wish_defs(id):
+			skip.append_array(w.shadows)
+		var caps := WishPool.caps(id, def, City.by_id(def.city))
+		out = WishPool.pick(WishPool.ranked(Descent.seed_for(night, id), def.tier, def.mission_tags, def.powers(), caps, skip, id, god_type),
+				maxi(TierBook.wishes(def.tier) - trait_defs(id).size(), 0))
+	_pool_wish_cache[key] = out
 	return out
 
 
-## A Tier 1 card's wish row, "Wishes: Title (Type) · Title (Type)"; "" off Tier 1 or with none.
-func mission_wish_row(id: String) -> String:
+## A card's wish row. Tier 1-2: "Wishes: Title (Type) · Title (Type)". Tier 3-5: the ordinary picks, then the trait picks, in one row,
+## "Wishes: A (Type) · B (Type) · Wish: C" (each wish's own words, the wisher's prayer); with `types` false the ordinary picks lose their type, with `trait_prefix` false the trait
+## picks lose their "Wish: " (one "Wishes:" leads the row). "" with none.
+func pool_wish_row(id: String, types := true, trait_prefix := true) -> String:
 	var parts := PackedStringArray()
-	for d in mission_wish_defs(id):
-		parts.append("%s (%s)" % [d.title if d.title != "" else d.text, d.type_name()])
-	return "" if parts.is_empty() else MISSION_WISH_PREFIX + " · ".join(parts)
+	for d in pool_wish_defs(id):
+		parts.append("%s (%s)" % [d.text, d.type_name()] if types else d.text)
+	var traits := PackedStringArray()
+	for w in trait_wish_defs(id):
+		traits.append(WISH_PREFIX + w.text if trait_prefix else w.text)
+	if parts.is_empty() and traits.is_empty():
+		return ""
+	if traits.is_empty():
+		return MISSION_WISH_PREFIX + " · ".join(parts)
+	if parts.is_empty():
+		return (" · ".join(traits) if trait_prefix else MISSION_WISH_PREFIX + " · ".join(traits))
+	return MISSION_WISH_PREFIX + " · ".join(parts) + " · " + " · ".join(traits)
 
 
 ## The selected card's block under the cards: its trait detail rows, then the wish row, as [text, colour], each wrapped to the board's
-## width. At most TRAIT_BLOCK_ROWS (a wish's words are short enough that the test holds every night).
+## width. At most TRAIT_BLOCK_ROWS (Q2): the row's types are dropped when the block would pass it.
 func trait_block(id: String) -> Array[Array]:
+	return _block(id)[0]
+
+
+## How far trait_block() fell back (0 none, 1 types dropped, 2 and the trait prefix, 3 and the details cut to names).
+func block_level(id: String) -> int:
+	return _block(id)[1]
+
+
+func _block(id: String) -> Array:
 	var out: Array[Array] = []
-	for line in trait_detail_rows(id):
+	var details := trait_detail_rows(id)
+	var width := 640.0 - BOARD_MARGIN * 2.0
+	var row := pool_wish_row(id)
+	var lines := UiTheme.wrap(row, width, UiTheme.SIZE_SMALL) if row != "" else PackedStringArray()
+	var level := 0
+	if details.size() + lines.size() > TRAIT_BLOCK_ROWS and row != "":
+		level = 1
+		lines = UiTheme.wrap(pool_wish_row(id, false), width, UiTheme.SIZE_SMALL)
+		if details.size() + lines.size() > TRAIT_BLOCK_ROWS:
+			level = 2
+			lines = UiTheme.wrap(pool_wish_row(id, false, false), width, UiTheme.SIZE_SMALL)
+		if details.size() + lines.size() > TRAIT_BLOCK_ROWS:
+			level = 3
+			details = UiTheme.wrap(trait_line(id), width, UiTheme.SIZE_SMALL)  # last: the traits' names alone
+	for line in details:
 		out.append([line, UiTheme.COL_TEXT])
-	var row := trait_wish_row(id)
-	if row == "":
-		row = mission_wish_row(id)
-	for line in UiTheme.wrap(row, 640.0 - BOARD_MARGIN * 2.0, UiTheme.SIZE_SMALL) if row != "" else PackedStringArray():
+	for line in lines:
 		out.append([line, Wish.COLOR])
-	return out
+	return [out, level]
 
 
 ## Where the block's first baseline sits: TRAIT_DETAIL_Y under the hint, or, when the block takes all of TRAIT_BLOCK_ROWS, TRAIT_HINT_Y
 ## and no hint is drawn.
 func trait_block_top(rows: int) -> float:
+	if rows >= TRAIT_BLOCK_ROWS:
+		return TRAIT_HINT_Y - TRAIT_FULL_LIFT  # a full block is lifted so its last row's descender stays on the 360 canvas (SP-11)
 	return TRAIT_HINT_Y if rows > 2 else TRAIT_DETAIL_Y
+
+
+## The lowest pixel the block's last row can reach: its baseline, the font's descender and the text's 1 px shadow.
+func trait_block_bottom(rows: int) -> float:
+	var f := UiTheme.font_for(UiTheme.SIZE_SMALL)
+	return trait_block_top(rows) + UiTheme.LINE_SMALL * float(rows - 1) + ceilf(f.get_descent(UiTheme.SIZE_SMALL)) + 1.0
 
 
 ## A card's traits by name, " · " between ("Festival Night · Thunderstorm"); "" with none (Tier 1-2).
@@ -744,9 +793,9 @@ func click(point: Vector2) -> void:
 
 func _draw_ui() -> void:
 	_ui.draw_rect(UiScale.backdrop(_ui), Color(0.03, 0.03, 0.05, 1.0))
-	UiTheme.text(_ui, Vector2(8, 24), "THE TIERS", UiTheme.SIZE_BIG, UiTheme.COL_GOLD)
+	UiTheme.text(_ui, Vector2(8, 18), "THE TIERS", UiTheme.SIZE_BIG, UiTheme.COL_GOLD)
 	var head := header_text()
-	UiTheme.text(_ui, Vector2(632.0 - UiTheme.width(head, UiTheme.SIZE_SMALL), 22.0), head, UiTheme.SIZE_SMALL, UiTheme.COL_GOLD)
+	UiTheme.text(_ui, Vector2(632.0 - UiTheme.width(head, UiTheme.SIZE_SMALL), 16.0), head, UiTheme.SIZE_SMALL, UiTheme.COL_GOLD)
 	for i in TierBook.NAMES.size():
 		_draw_tab(i)
 	if dev:

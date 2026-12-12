@@ -4,6 +4,7 @@ extends RefCounted
 ## Fear (AtWinWish no_pursuer) -- and the LambBoardDirector's read-only accessors (acolyte, hide_spot, pursuers, appointed, pursuing, seized). Each runs in a
 ## stepped Aldermere board world with the wishes heard and bound through the Descent, as a night does it.
 
+const Wishes := preload("res://tests/test_wishes.gd")
 const Kit := preload("res://tests/test_tier2_groundwork.gd")
 const ClarityKit := preload("res://tests/clarity_kit.gd")
 
@@ -43,7 +44,7 @@ static func run(t) -> void:
 static func _night(ids: Array, seed_n := 7) -> Dictionary:
 	var defs: Array[WishDef] = []
 	for id: String in ids:
-		defs.append(MissionWishes.find(id))
+		defs.append(WishPool.find(id))  # the real defs (lamb_silent is an alias of unheard_omen)
 	var board := TierBook.board("lost_lamb")
 	var night := Descent.new().setup(board, seed_n)
 	night.forced_mission_wishes = defs
@@ -112,8 +113,8 @@ static func _out_point(s: Dictionary) -> Vector2:
 
 static func _defs(t) -> void:
 	var pool := MissionWishes.pool("lost_lamb")
-	t.check(pool.size() == 5 and MissionWishes.has("lost_lamb"), "the Lost Lamb has its five, live")
-	var want := {"lamb_friend": [&"freedom", 15, false, false], "lamb_silent": [&"devotion", 15, false, true],
+	t.check(pool.size() == 4 and not MissionWishes.pool("lost_lamb").is_empty(), "the Lost Lamb has its four, live (A Silent Departure is Unheard Omen's now)")
+	var want := {"lamb_friend": [&"freedom", 15, false, false],
 		"lamb_shelter": [&"prosperity", 10, true, false], "lamb_merciful": [&"salvation", 10, true, false],
 		"lamb_fearless": [&"freedom", 15, false, true]}
 	var powers := PackedStringArray()
@@ -128,7 +129,8 @@ static func _defs(t) -> void:
 			t.check(not said.contains(key), "%s names no power (%s)" % [d.id, key])
 	t.check(MissionWishes.find("lamb_friend").runner == MercyWish and MissionWishes.find("lamb_friend").params.get("mode") == "follow"
 		and MissionWishes.find("lamb_silent").params.get("rule") == "no_toll" and MissionWishes.find("lamb_fearless").params.get("rule") == "no_pursuer"
-		and MissionWishes.find("lamb_shelter").params.get("place") == "shelter" and MissionWishes.find("lamb_merciful").runner == KeepAliveWish,
+		and MissionWishes.find("lamb_shelter").params.get("place") == "house" and MissionWishes.find("lamb_merciful").runner == KeepAliveWish
+		and MissionWishes.find("lamb_merciful").params.get("group") == "soldiers",
 		"the runners the spec names")
 
 
@@ -142,21 +144,21 @@ static func _pairs(t) -> void:
 	for n in 120:
 		var seed_n := Descent.seed_for(n + 1, "lost_lamb")
 		for type: String in GodTree.RING:
-			var two := MissionWishes.pick("lost_lamb", seed_n, by[type])
+			var two := Wishes.pick_for("lost_lamb", seed_n, by[type], type)  # the whole pool and the night's type (P7): the family alone has one wish for Decree
 			always_two = always_two and two.size() == 2
 			if two.size() == 2 and not MissionWishes.compatible(two[0], two[1]):
 				bad += 1
 			for d in two:
-				if not WishBook.routable(d, by[type]):
+				if not Wishes.heard_by(d, type):
 					bad += 1
-				if (type == "ruin" and d.id in ["lamb_silent", "lamb_merciful"]) or (type == "death" and d.id == "lamb_merciful"):  # Death proved Silent (608f08b9)
+				if (type == "ruin" and d.id == "lamb_merciful") or (type == "death" and d.id == "lamb_merciful"):  # Death proved Silent (608f08b9)
 					bad += 1
-	t.check(always_two and bad == 0, "every pick for every starter loadout is two compatible, routable wishes (bad %d)" % bad)
+	t.check(always_two and bad == 0, "every pick for every god type is two compatible wishes it proved (bad %d)" % bad)
 	var ids := []
 	for n in 60:
-		for d in MissionWishes.pick("lost_lamb", n, PackedStringArray()):
+		for d in Wishes.pick_family("lost_lamb", n, PackedStringArray()):
 			ids.append(d.id)
-	t.check(ids.has("lamb_friend") and ids.has("lamb_silent") and ids.has("lamb_shelter") and ids.has("lamb_merciful") and ids.has("lamb_fearless"),
+	t.check(ids.has("lamb_friend") and not ids.has("lamb_silent") and ids.has("lamb_shelter") and ids.has("lamb_merciful") and ids.has("lamb_fearless"),
 		"with the loadout unknown every candidate is heard on some night")
 
 
@@ -366,7 +368,7 @@ static func _merciful_out(t) -> void:
 	var s := _night(["lamb_merciful"])
 	var d: LambBoardDirector = s.d
 	var w := _wish(s) as KeepAliveWish
-	t.check(w.bound and w.group.size() == d.pursuers().size() and w.group.size() >= 6 and w.held(), "bound to every hunter (%d), held from 0:00" % w.group.size())
+	t.check(w.bound and w.group.size() == (s.crowd as Crowd).soldiers.size() and w.group.size() >= 6 and w.held(), "bound to every soldier of the crowd (%d), held from 0:00" % w.group.size())
 	var warden := d.ways[SIDE].watchers[0] as Person
 	var outside := ClarityKit.outside_point(warden.ground_pos)
 	Kit.arrive(warden, outside)
@@ -542,7 +544,7 @@ static func _why_not(t) -> void:
 	t.check(k.why_not() == "", "shelter held: no reason")
 	k.target.hp -= 1.0
 	k.check(s3.rules)
-	t.check(k.why_not() == "The house that sheltered him was harmed", "shelter harmed: %s" % k.why_not())
+	t.check(k.why_not() == "The widow's house was harmed", "shelter harmed: %s" % k.why_not())
 	_done(s3)
 	var s4 := _night(["lamb_merciful"])
 	var m := _wish(s4) as KeepAliveWish
@@ -550,5 +552,5 @@ static func _why_not(t) -> void:
 	ClarityKit.apply(s4, "kill", ((s4.d as LambBoardDirector).patrols[1] as Array)[0])
 	m.step(s4.rules, DT)
 	m.check(s4.rules)
-	t.check(m.why_not() == "A soldier hunting him died", "a hunter died: %s" % m.why_not())
+	t.check(m.why_not() == "A soldier died", "a hunter died: %s" % m.why_not())
 	_done(s4)

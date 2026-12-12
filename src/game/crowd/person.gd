@@ -2715,9 +2715,13 @@ func stop_fighting() -> void:
 		_recover(rng.randf_range(2.0, 4.0))
 
 
-## Whether `p` is someone a fighter may go for.
-func _fightable(p: Person) -> bool:
-	if p == null or p == self or not is_instance_valid(p) or not p.is_alive() or p.inside or not p.visible:
+## Whether `p` is someone a fighter may go for. A Variant: a target freed mid-fight (a body taken away) is no one, and a typed
+## Person argument would throw on it before it could be asked.
+func _fightable(v: Variant) -> bool:
+	if v == null or not is_instance_valid(v):
+		return false
+	var p := v as Person
+	if p == null or p == self or not p.is_alive() or p.inside or not p.visible:
 		return false
 	if p.madness_proof and fight_kind == &"madness":
 		return false  # a madman passes over the madness-proof (a director's flag: the Usurper's council, Ruling V7.24) for the next person
@@ -2752,6 +2756,8 @@ func _fight_step(delta: float) -> void:
 		return
 	_retarget_in -= delta
 	_swing_in -= delta
+	if not is_instance_valid(fight_target):
+		fight_target = null  # freed mid-fight (a body taken away): nothing below reads it
 	if not _fightable(fight_target):
 		if _fight_rule == FightRule.TARGET_ONLY:
 			stop_fighting()  # the one it was set on is gone: nothing more to do

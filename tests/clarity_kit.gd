@@ -329,6 +329,9 @@ static func defs_for(id: String) -> Array[MissionDef]:
 	var board := TierBook.board(id)
 	if board != null:
 		out.append(board)
+		for tier in range(TierBook.board_tier(id) + 1, TierBook.NAMES.size() + 1):  # (Mission Cards: a family played at a higher tier, a registry line)
+			if not ScaleBook.profile(id, tier).is_empty():
+				out.append(TierBook.board(id, null, tier))
 	return out
 
 
@@ -373,6 +376,12 @@ static func board_only_phases(id: String) -> PackedStringArray:
 ## The step label and the how-to-win line a player reads in `phase` of `id`. A mission with a board step list (MissionSteps.board_steps()) reads that
 ## list in the phases only its board night has, and its own list in the others.
 static func texts(id: String, phase: String) -> PackedStringArray:
+	# (Mission Cards) a phase a tier's own board list claims ("<id>.board_t<n>", MissionSteps.night_steps) reads that step and its own line, nothing else.
+	for tier in range(2, TierBook.NAMES.size() + 1):
+		var tl: Array = MissionSteps.all().get(MissionBook.split_city(id)[0] + ".board_t%d" % tier, [])
+		var ti := MissionSteps.index_for(tl, phase)
+		if ti >= 0 and MissionSteps._claims(tl[ti], phase):
+			return PackedStringArray([String(tl[ti]["t"]), MissionHints.line(id, phase, true)])
 	# Tier 1 batch: one version of the four missions' edits. A board night's own steps (MissionSteps.board_steps) are read where they claim the
 	# phase; a phase only the board director plays reads the board list in place of the single-star one (the Broken Harvest); a phase the board's
 	# steps name is never read through the single-star default step (the Lost Lamb); the board's step is read too (the King's Tribute, First Prayers).

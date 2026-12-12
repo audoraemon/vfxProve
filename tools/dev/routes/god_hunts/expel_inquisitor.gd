@@ -13,8 +13,9 @@ extends RefCounted
 ##   decree   Leaving Is Prohibited over a man in the street (or at the door he is about to come out of), then Breathing Is Prohibited on him
 ##            where the cell holds him (the user's Decree tree, 2026-11-12; MS §9 open issue 1 found no route in the old keys); the same two on the
 ##            next warden's guard at his door.
-##   dominion Mind Whisper in relayed hops toward the way off the map, wardens and captain alike; Madness Bloom on the captain's company
-##            when the whisper is cooling; Discord on a watched gate's checkers as a whispered man nears it.
+##   dominion Mind Whisper in relayed hops toward the way off the map, wardens and captain alike; Madness Bloom on the first warden's
+##            company in the opening wait; in a later warden's wait, Discord on his guards at the door as he is about to step out;
+##            Discord on a watched gate's checkers as a whispered man nears it.
 
 ## The god types whose policy is written (all six).
 const FILLED := ["ruin", "death", "veil", "passage", "decree", "dominion"]
@@ -161,12 +162,16 @@ static func _door_guards(d: ExpelInquisitorDirector, lead := INF, reach := INF) 
 	return out
 
 
-## Where a Madness Bloom lands on the next target's guards at his door, or Vector2.INF: once for each target (`memo` keeps the ones done, _bloom_done()),
-## and only on a guard standing within DOOR_REACH of his door -- the bloom takes the men who would stand by him, not one who has wandered off. A Bloom
-## laid for any other reason is a filler (D38; review of Task 11, I1; Ruling P5-T11-R7).
+## Where a Madness Bloom lands on the next target's guards at his door, or Vector2.INF: once (`memo` keeps the ones done, _bloom_done()), and only on
+## a guard standing within DOOR_REACH of his door -- the bloom takes the men who would stand by him, not one who has wandered off. A Bloom
+## laid for any other reason is a filler (D38; review of Task 11, I1; Ruling P5-T11-R7). Only in the opening wait, on the first target's company
+## (fightfix, 2026-12-10): its frenzies (MadnessManager) have spent themselves before he steps out, ~40 s on. A later wait is shorter (24-36 s in
+## seeds 1-3), so the frenzies are still loose when he and the captain walk: they frighten both into hiding, and a soldier engaging one
+## cuts the warden down (seeds 2-3 then lost at dawn). Those wins had hung on Person._fightable throwing on a freed target, which froze each
+## frenzy on its first victim's faded body.
 static func _bloom_aim(d: ExpelInquisitorDirector, memo: Dictionary) -> Vector2:
 	var next := d._next_waiting()
-	if next == null or memo.has("bloom_%d" % next.index):
+	if next == null or next.index != 0 or memo.has("bloom_%d" % next.index):
 		return Vector2.INF
 	for g in _door_guards(d, INF, DOOR_REACH):
 		return g.ground_pos
@@ -548,7 +553,8 @@ static func _visiting(d: ExpelInquisitorDirector) -> Array[AssassinateDirector.Q
 
 ## Mind Whisper in hops of WHISPER_HOP toward the way off the map along the road the grid gives, on the first man in the street who is free:
 ## a new hop when he has reached the last, always before the linger runs out, so he never turns back (Person.SHAKE_OFF); out of the walls he
-## is stopped. With no one in the street, Madness Bloom once on the next target's guards at his door, while they stand at it (_bloom_aim()).
+## is stopped. In the opening wait, Madness Bloom once on the first target's guards at his door, while they stand at it (_bloom_aim()).
+## In a later warden's wait, Discord once on his guards at the door in its last seconds (_door_discord()).
 ## From Local Emergency the gates are watched: Discord on a gate's checkers as a whispered man nears it (_gate_discord()).
 static func act_dominion(bc, ctx: Dictionary) -> String:
 	var d := ctx.d as ExpelInquisitorDirector
@@ -564,6 +570,12 @@ static func act_dominion(bc, ctx: Dictionary) -> String:
 			_bloom_done(d, ctx.memo)
 			rules.cast(int(slots.madness), aim)
 			return "madness bloom on the guards at the door"
+	if street.is_empty() and bc._slot_ready(rules, slots, "discord"):
+		var calm := _door_discord(ctx)
+		if calm != Vector2.INF:
+			ctx.memo["discord_%d" % d._next_waiting().index] = true
+			rules.cast(int(slots.discord), calm)
+			return "discord the guards at the next warden's door, so they forget him as he steps out"
 	if bc._slot_ready(rules, slots, "discord"):
 		var blind := _gate_discord(crowd, street)
 		if blind != Vector2.INF:
@@ -589,6 +601,42 @@ static func act_dominion(bc, ctx: Dictionary) -> String:
 		rules.cast(int(slots.whisper), p.ground_pos, {"target": p, "to": hop})
 		return "whisper %s %.1f toward the way off, to (%.1f, %.1f)" % [q.label, hop.distance_to(p.ground_pos), hop.x, hop.y]
 	return ""
+
+
+## Dominion: where a Discord lands on the next warden's guards at his door, or Vector2.INF: in a wait after the opening one (that has the Bloom,
+## _bloom_aim()), once for each warden, in the last DOOR_DISCORD_LEAD seconds of it, on the spot within DISCORD_R of the most of his guards
+## standing at his door (a guard or their middle). Confused (no danger, no alarm), they forget him as he steps out. Never the captain's: the
+## Discord's 30 s cooldown must be ready for the watched gates when he walks (_gate_discord()). It also ends the wait's idle stretch, 48 s
+## without it (the Bloom in that wait lost seeds 2-3: _bloom_aim()).
+static func _door_discord(ctx: Dictionary) -> Vector2:
+	var d := ctx.d as ExpelInquisitorDirector
+	var next := d._next_waiting()
+	if next == null or next.index == 0 or d._is_captain(next) or ctx.memo.has("discord_%d" % next.index):
+		return Vector2.INF
+	var guards := _door_guards(d, DOOR_DISCORD_LEAD * _rate(ctx), DOOR_REACH)
+	if guards.is_empty():
+		return Vector2.INF
+	var tries: Array[Vector2] = []
+	var mid := Vector2.ZERO
+	for g in guards:
+		tries.append(g.ground_pos)
+		mid += g.ground_pos
+	tries.append(mid / float(guards.size()))
+	var best := Vector2.INF
+	var best_n := 0
+	for t in tries:
+		var n := 0
+		for g in guards:
+			if g.ground_pos.distance_to(t) <= DiscordFx.DISCORD_R - 0.1:
+				n += 1
+		if n > best_n:
+			best = t
+			best_n = n
+	return best
+
+
+## Dominion: the seconds of a warden's wait left when his door guards are confused (the forgetting, DISCORD_TIME 15, holds past his stepping out).
+const DOOR_DISCORD_LEAD := 10.0
 
 
 ## Dominion: from Local Emergency the gates are watched (GateCheck, "THE GATES ARE WATCHED"): a man in the god's hand at a gate's mouth is seen

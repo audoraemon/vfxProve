@@ -62,47 +62,8 @@ static func _pool(t) -> void:
 
 
 static func _draws(t) -> void:
-	MissionWishes.register_for_test("warning", [])  # (WR-5) the Warning hears its own five: these checks pin the ten
-	var s := Kit.world(TierBook.board("vigil_flame"), MissionDirector.new())
-	var same := true
-	var tiers := {"warning": 10, "miras_house": 12, "vigil_flame": 14}
-	for id: String in tiers:
-		var older: Array[WishDef] = []
-		older.assign(WishBook.pool().slice(0, int(tiers[id])))
-		var def := TierBook.board(id)
-		for n in 20:
-			var a := Descent.new().setup(def, Descent.seed_for(n, id))
-			a.hear(s.crowd, s.town)
-			var r := RandomNumberGenerator.new()
-			r.seed = Descent.seed_for(n, id)
-			var b := WishBook.draw(older, TierBook.wishes(def.tier), def.mission_tags, s.crowd, s.town, r)
-			same = same and _ids(a.wishes) == _ids(b)
-			for w in a.wishes:
-				w.release()
-			for w in b:
-				w.release()
-	t.check(same, "twenty Tier 1, 2 and 3 nights each hear exactly what the pool before Reckoning's gave them (the filter runs before the shuffle)")
-	MissionWishes.clear_test()
-	# Bites: drawn from all sixteen, the same seeds do shuffle differently, so the check above is not vacuous.
-	var all := WishBook.pool()
-	var differs := false
-	for n in 20:
-		var def := TierBook.board("vigil_flame")
-		var r1 := RandomNumberGenerator.new()
-		r1.seed = Descent.seed_for(n, "vigil_flame")
-		var r2 := RandomNumberGenerator.new()
-		r2.seed = r1.seed
-		var older: Array[WishDef] = []
-		older.assign(all.slice(0, 14))
-		var x := WishBook.draw(older, 3, def.mission_tags, s.crowd, s.town, r1)
-		var y := WishBook.draw(all, 3, def.mission_tags, s.crowd, s.town, r2)
-		differs = differs or _ids(x) != _ids(y)
-		for w in x:
-			w.release()
-		for w in y:
-			w.release()
-	t.check(differs, "unfiltered, the sixteen would have changed some Tier 3 night's draw")
-	Kit.done(s)
+	# Retired (Shared Wish Pool spec §10): "Tiers 1-3 hear exactly what the pool before Reckoning's gave them" and its bites check -- the shared pool
+	# moves every board night's draw by decision; the draw's own checks are in test_wish_pool.
 	var o := Kit.world(TierBook.board("procession"), MissionDirector.new())
 	var heard := {}
 	for n in 60:

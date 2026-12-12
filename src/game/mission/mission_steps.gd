@@ -43,6 +43,14 @@ const STEPS := {
 		{"t": "Kill, banish or lead him (gold)", "ph": ["running"], "c": "n"},
 		{"t": "Kill the ringer (gold) unseen", "ph": ["bell"], "c": "n"},
 	],
+	# The board Warning at Tier 2 (Mission Cards §6.1, night_steps()): each watchman has an escort, whose sight relays a kill.
+	"warning.board_t2": [
+		{"t": "Kill the messenger (gold) unseen"},
+		{"t": "Kill the witness (gold) unseen", "ph": ["relay"]},
+		{"t": "Confuse him, or kill both (gold)", "ph": ["posts", "broken"], "c": "s"},
+		{"t": "Kill or lead out both (gold)", "ph": ["running"], "c": "n"},
+		{"t": "Kill the ringer (gold) unseen", "ph": ["bell"], "c": "n"},
+	],
 	"omen": [
 		{"t": "Kill the messenger (gold) unseen"},
 		{"t": "Kill the witness (gold) unseen", "ph": ["relay"]},
@@ -387,6 +395,10 @@ static func board_steps(id: String) -> Array:
 
 ## The list the task line reads for `mission`: on a board night (tier_floor >= 0) with a board list, that list; else the mission's own steps, as ever.
 static func night_steps(mission: MissionDef) -> Array:
+	if mission.tier_floor >= 0 and mission.tier >= 2:
+		var tiered: Array = all().get(MissionBook.split_city(mission.id)[0] + ".board_t%d" % mission.tier, [])  # (Mission Cards: a tier's own board list, when it has one)
+		if not tiered.is_empty():
+			return tiered
 	if mission.tier_floor >= 0:
 		var board := board_steps(mission.id)
 		if not board.is_empty():

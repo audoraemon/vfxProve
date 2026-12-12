@@ -2,8 +2,8 @@ class_name KeepQuarterWish
 extends MissionWish
 ## A keep wish on a quarter of the town (spec §8.1, W5 Peaceful Streets): in a ring of QUARTER_R round a centre no building is harmed
 ## (Wish.harmed()) and no lay townsman dies, through the ascent. The mission's own men -- watchmen, the keeper, soldiers, clergy -- do not
-## count (NOT_LAY). The centre comes from bind(): params "at" (a Vector2, a test's) or the director's post_of(i) of a drawn post
-## (the Warning's). params: "label" for the tag.
+## count (NOT_LAY). The centre comes from bind(): params "at" (a Vector2, a test's) or a point of the director's wish_focus() drawn with the wish's rng
+## (the Warning's posts, else the mission's focus). After bind() places() lists the ring's standing structures. params: "label" for the tag.
 
 const QUARTER_R := 4.0
 ## Seconds between looks at the ring's buildings.
@@ -13,19 +13,50 @@ var centre := Vector2.INF
 var _harmed := false
 var _look := 0.0
 var _field: EnemyField
+var _ring: Array[Structure] = []
 
 
-func bind(director: MissionDirector) -> bool:
+func bind(director: MissionDirector, taken: Array = []) -> bool:
 	if def.params.has("at"):
 		centre = def.params.at
-	elif director.has_method("post_of") and director.stars_total() > 0:
-		centre = director.call("post_of", rng.randi_range(0, director.stars_total() - 1))
+		_ring = _ring_at(centre)
+	else:
+		# The drawn point first, then each other in turn (as KeepPlaceWish does): a point whose ring holds a building the mission must destroy
+		# (wants_down), one another wish took (`taken`) or one the director set aside is no quarter for a keep wish (SP-11, finding 1).
+		var focus := director.wish_focus()
+		var start := rng.randi_range(0, focus.size() - 1) if focus.size() > 1 else 0
+		for k in focus.size():
+			var at := focus[(start + k) % focus.size()]
+			if not at.is_finite():
+				continue
+			var ring := _ring_at(at)
+			if _ring_clean(ring, taken, director):
+				centre = at
+				_ring = ring
+				break
 	if centre == Vector2.INF:
 		return false
 	_listen_blight()
 	if _crowd != null and _crowd._field != null and not _crowd._field.enemy_killed.is_connected(_on_killed):
 		_field = _crowd._field
 		_field.enemy_killed.connect(_on_killed)
+	return true
+
+
+## The standing structures within QUARTER_R of `at`.
+func _ring_at(at: Vector2) -> Array[Structure]:
+	var out: Array[Structure] = []
+	for s: Structure in (_town._built if _town != null else []):
+		if is_instance_valid(s) and not s.destroyed and s.center().distance_to(at) <= QUARTER_R:
+			out.append(s)
+	return out
+
+
+## No structure of `ring` is one the mission must bring down, another wish's (`taken`) or a place the director set aside.
+func _ring_clean(ring: Array[Structure], taken: Array, director: MissionDirector) -> bool:
+	for s in ring:
+		if taken.has(s) or director.reserved_places.has(s) or director.wants_down(s):
+			return false
 	return true
 
 
@@ -58,6 +89,15 @@ func why_not() -> String:
 	if status == Status.DONE:
 		return ""
 	return "A house or a townsman in the quiet streets was harmed" if _harmed else "The quiet streets were not kept in peace to the end"
+
+
+## The ring's standing structures at bind (a Ruin wish heard later avoids them).
+func places() -> Array[Structure]:
+	var out := super()
+	for s in _ring:
+		if is_instance_valid(s) and not s.destroyed:
+			out.append(s)
+	return out
 
 
 func held() -> bool:

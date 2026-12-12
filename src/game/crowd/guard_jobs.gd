@@ -183,7 +183,7 @@ func pick(at: Vector2, reach: float, on_here: int, cap: int) -> Array[Person]:
 
 ## `spot`: where the job stands him (a dig spot); a guard dropped while still anchored there walks home.
 func take(p: Person, job: Variant, spot := Vector2.INF) -> void:
-	var old: Variant = _jobs.get(p)
+	var old: Variant = _rec(p)
 	_jobs[p] = job
 	if old is Job and old != job and (old as Job).kind == Kind.GATE:
 		# A gate checker taken by a higher job: his GATE record yields (his job is no longer his record, so he is not sent to his post).
@@ -199,7 +199,16 @@ func take(p: Person, job: Variant, spot := Vector2.INF) -> void:
 func job_of(p: Variant) -> Variant:
 	if not is_instance_valid(p):
 		return null
-	return _jobs.get(p, null)
+	return _rec(p)
+
+
+## `p`'s record; null for none, or for a fire job whose building was freed (taken off the map while it burned: Skylift lifting a
+## burning stall), which nothing may read -- not even with `is`.
+func _rec(p: Variant) -> Variant:
+	var rec: Variant = _jobs.get(p, null)
+	if typeof(rec) == TYPE_OBJECT and not is_instance_valid(rec):
+		return null
+	return rec
 
 
 func on_job(p: Variant) -> bool:
@@ -211,7 +220,7 @@ func on_job(p: Variant) -> bool:
 func release(p: Variant) -> void:
 	if not is_instance_valid(p):
 		return
-	var rec: Variant = _jobs.get(p)
+	var rec: Variant = _rec(p)
 	if rec is Job:
 		var job: Job = rec
 		job.crew.erase(p)
@@ -232,7 +241,10 @@ func prune() -> void:
 		var p: Person = k
 		if p.is_alive() and p.held_by_god():
 			continue
-		var rec: Variant = _jobs[k]
+		var rec: Variant = _rec(p)
+		if rec == null:
+			_drop(p, true)  # his fire's building was freed: the job is gone
+			continue
 		if rec is Job:
 			var job: Job = rec
 			if not p.is_alive() or p.mind == Person.Mind.FIGHT or (job.kind != Kind.CITADEL and mission_man(p)) \
@@ -312,7 +324,7 @@ func end_job(job: Job) -> void:
 func pullable(p: Variant) -> bool:
 	if not is_instance_valid(p) or not _jobs.has(p) or not (p as Person).is_alive():
 		return false
-	var rec: Variant = _jobs[p]
+	var rec: Variant = _rec(p)
 	if rec is Job:
 		var job: Job = rec
 		return job.kind != Kind.CITADEL and job.kind != Kind.SHELTER \
@@ -440,7 +452,7 @@ func close() -> void:
 	for k in _jobs.keys():
 		if is_instance_valid(k):
 			var p: Person = k
-			var job: Variant = _jobs[k]
+			var job: Variant = _rec(p)
 			if job is Structure and p.mind == Person.Mind.ASSIST and p.assist_fire == job:
 				p.stand_down()
 			elif job is PileManager.Pile:

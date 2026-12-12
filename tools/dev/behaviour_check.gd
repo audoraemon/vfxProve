@@ -625,6 +625,7 @@ func _run() -> void:
 		mission.mission_id = MissionBook.HEART_OF_FAITH
 	elif scenario in GOD_T2.SCENARIOS:
 		mission.mission_id = GOD_T2.MISSION_IDS[scenario]  # the default loadout, or the type's below (--god=<type>:2)
+		mission.at_tier = int(GOD_T2.AT_TIERS.get(scenario, 0))  # Mission Cards §8: a Tier 1 family played at its Tier 2 version
 	elif scenario == "first_taste":
 		# God P3 (plan Task 4, pre-flight G4): the rite's loadout is the def's own, or with --god=<type> the type's two Tier 1 keys (the real TABLE's;
 		# --dev-tree is only for a tree edited elsewhere). The --god parse below is not touched (R3): it reads the type itself.
@@ -730,6 +731,7 @@ func _run() -> void:
 			at[key] = int(level_arg)
 		mission.levels = at
 	if god_type != "":
+		mission.wish_god = god_type  # shared wish pool P7: the wish draw offers what this type proved
 		mission.might_tier = god_tier  # the Might gauge's bots pay: the tier's Divine Power as the gauge, only with --god
 	var traits_arg := Battlefield.arg_value(args, "--traits")
 	if traits_arg != "":
@@ -741,9 +743,9 @@ func _run() -> void:
 		mission.traits_mode = traits_arg
 	var wishes_arg := Battlefield.arg_value(args, "--wishes")
 	if wishes_arg != "":
-		# Wish Rework WR-4: force the Tier 1 night's wishes (MissionWishes.find()); only a board night hears any.
+		# Wish Rework WR-4, Shared Wish Pool SP-3: force the night's wishes on any tier (WishPool.find(); aliases resolve); only a board night hears any.
 		for id in wishes_arg.split(",", false):
-			var forced := MissionWishes.find(id)
+			var forced := WishPool.find(id)
 			if forced == null or not "--board" in args:
 				print("BEHAVIOUR refused --wishes=%s (%s)" % [wishes_arg, "unknown wish %s" % id if forced == null else "needs --board"])
 				quit(1)
@@ -755,6 +757,8 @@ func _run() -> void:
 		print("BEHAVIOUR refused scenario=%s %s" % [scenario, mission.refused])
 		quit(1)
 		return
+	if "--wish-probe" in args:
+		_wish_probe_arm()  # shared wish pool SP-0: one `BEHAVIOUR probe ...` line at the main win; nothing else changes
 	print("BEHAVIOUR city=%s" % City.current().id())  # v0.12: the town this run is played in (--city=, capital_*); not in any checksum
 	if "--wishes-only" in args:
 		# WR-0: only the wishes heard (tools/dev/wish_audit.sh); a night with no Descent prints an empty list at tier 0
@@ -2343,6 +2347,45 @@ func _board_line() -> void:
 	for w in night.wishes:
 		heard.append(w.def.id)
 	print("BEHAVIOUR board tier=%d wishes=%s" % [night.tier, ",".join(heard)])
+
+
+## `--wish-probe` (shared wish pool SP-0): measures the conditions the clash tags name (tools/dev/wish_clash_audit.sh). At the main win it
+## prints `BEHAVIOUR probe toll=<0|1> alarm=<stage name> temple=<whole|harmed|none> soldiers_dead=<n> mission=<id>` once. Read-only: the
+## temple's harm is latched from the start (Blight listened to as MissionWish._listen_blight does), soldiers are counted from enemy_killed.
+var _probe_blighted := {}
+var _probe_soldiers_dead := 0
+var _probe_printed := false
+
+
+func _wish_probe_arm() -> void:
+	var crowd: Crowd = mission._crowd
+	if crowd != null and crowd._env != null:
+		crowd._env.structure_blighted.connect(func(s: Structure) -> void: _probe_blighted[s] = true)
+	if crowd != null and crowd._field != null:
+		crowd._field.enemy_killed.connect(func(e: DummyEnemy, _kind: StringName) -> void:
+			if e is Person and (e as Person).soldier:
+				_probe_soldiers_dead += 1)
+	mission._rules.main_won.connect(_wish_probe_print)
+
+
+func _wish_probe_print() -> void:
+	if _probe_printed:
+		return
+	_probe_printed = true
+	var rules: Rules = mission._rules
+	var crowd: Crowd = mission._crowd
+	var temple: Structure = null
+	if mission._town != null:
+		for s: Structure in mission._town._built:
+			if is_instance_valid(s) and s.role == &"temple":
+				temple = s
+				break
+	var temple_word := "none"
+	if temple != null:
+		temple_word = "harmed" if Wish.harmed(crowd._env, crowd, temple, _probe_blighted) else "whole"
+	var stage: String = String(AlarmManager.NAMES[crowd.alarms.stage]).replace(" ", "_") if crowd.alarms != null else "none"
+	print("BEHAVIOUR probe toll=%d alarm=%s temple=%s soldiers_dead=%d mission=%s" % [1 if AtWinWish.broken("no_toll", rules) else 0,
+		stage, temple_word, _probe_soldiers_dead, mission.mission_id])
 
 
 ## The bell's state by name, or "none" for a town without one (v0.11 M2 reports).

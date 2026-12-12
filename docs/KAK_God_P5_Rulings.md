@@ -325,6 +325,8 @@ REBUILD, the Magnify CLAMP). Levers used in the brief's order; no new opposition
   both checks fail). `--only='^break_hunt_'`: 21/21 OK, no Decree row moved (the scripted Decree never Magnifies a steadied escort).
 - **P5-T17-R6 (task). The judge's band per Hunt:** `hunt_gate.sh` judges Hunt 1's pooled median against 140-200 s and every other Hunt's against
   180-240 s. Test `_gate_band` (Hunt 1 at 150 s passes and at 205 fails; Hunt 2 the other way round).
+  **Superseded 2026-12-12 (you): "Drop it for Hunts".** Hunts are short by design, so no length band gates them; `hunt_gate.sh --judge` prints
+  the pooled median and never judges it (C9's band goes too). Test `_gate_no_band` (100 s and 300 s pass on Hunt 1 and Hunt 2).
 - **P5-T17-R7 (task, lever 3). The hurry.** Once nothing can seize them -- the watch broken, no inquisitor alive and no relief left to come -- every
   believer still in the town walks on at a citizen's own pace (his pace without `HF_BELIEVER_PACE`), banner `NO ONE IS LEFT TO SEIZE THEM - THE
   FAITHFUL HURRY OUT`; the lamp's tag and the search's times use the new pace. Disclosed: it shortens the kill types' nights. Without it (round 1)

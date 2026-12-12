@@ -6,7 +6,7 @@ extends RefCounted
 ## when fewer than three of the poor remain or at dawn). Edit this file only (never TierBook).
 
 
-static func apply(m: MissionDef) -> void:
+static func apply(m: MissionDef, p: Dictionary) -> void:
 	m.director = PrayersBoardDirector
 	m.stretch = 1.0
 	m.brief = PackedStringArray(["The poor wait to be answered.", "Let three pray unseen at the old well."])
@@ -17,3 +17,4 @@ static func apply(m: MissionDef) -> void:
 		var out: Array[Objective] = [GazeObjective.new(), BelieversObjective.new()]
 		return out
 	TierBook.with_unseen(m)
+	ScaleBook.install_knobs(m, p)

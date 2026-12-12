@@ -127,7 +127,7 @@ static func _defs(t) -> void:
 	var lj := TierBook.board("last_judgement", state)
 	t.check(w.slots == 4 and w.dp_capacity == 8 and lj.slots == TierBook.MAX_SLOTS and lj.dp_capacity == 18,
 		"upgrades add to the base; six slots at most (%d)" % lj.slots)
-	t.check(Array(TierBook.board("warning").mission_tags) == ["unaware_town"] and Array(TierBook.board("festival").mission_tags) == ["gathers_square", "crowd_needed"],
+	t.check(Array(TierBook.board("warning").mission_tags) == ["unaware_town"] and Array(TierBook.board("festival").mission_tags) == ["gathers_square", "crowd_needed", "wakes_town"],
 		"each carries its mission tags")
 	var gazes := []
 	for o in lj.objectives():

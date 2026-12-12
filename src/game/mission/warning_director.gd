@@ -131,6 +131,28 @@ var _led_fails := 0
 ## The town's own bellkeeper, for the rope to go back to when a called bell is called off by the lie (D27; a Variant: he may be freed).
 var _town_keeper: Variant = null
 
+## Escorts (Mission Cards §6.1): soldiers who stand beside the watchman from 0:00 and run at his heels. `escort_count` of them are appointed by the
+## board's director (appoint_escorts(), after the quiet rings are open); none at Tier 1. An escort is no carrier: he is only one more pair of eyes, so a kill
+## he sees still relays through the seen-kill rule (_relay_witness). Let go when the watchman falls or the warning is over.
+const MARK_ESCORT := Color("e0e0c8")
+## An escort stands this far from the man he escorts, is closed up again when farther than ESCORT_FAR, and runs this much faster than a duty's pace.
+const ESCORT_BESIDE := 0.9
+const ESCORT_FAR := 1.6
+const ESCORT_PACE := 1.6
+## An escort takes the warning up only while he is within ESCORT_NEAR of his watchman and in none of these minds (confused, frightened, fighting, held).
+const ESCORT_NEAR := 6.0
+const ESCORT_SHAKEN := [Person.Mind.CONFUSED, Person.Mind.WHISPERED, Person.Mind.COMPELLED, Person.Mind.PANIC, Person.Mind.FLEE, Person.Mind.SHELTER,
+	Person.Mind.FIGHT, Person.Mind.ASLEEP]
+var escort_count := 0
+var escorts: Array[Person] = []
+## Each escort -> his own `post` before he was appointed (null for one raised for the night), given back when he is let go.
+var _escort_was := {}
+## The watchman's last place, to read which way he runs.
+var _escort_last := Vector2.INF
+## The escort has picked the warning up once (a limited replacement, Mission Cards R10 c): the watchman fell, was led out of the walls or dreamt it in his sight.
+var escort_replaced := false
+const ESCORT_TAKES_BANNER := "HIS ESCORT TAKES THE WARNING"
+
 
 func _begin() -> void:
 	var free := crowd._grid.nearest_walkable(post) if crowd._grid != null else post
@@ -178,6 +200,8 @@ func _appoint_watchman() -> Person:
 func step(delta: float) -> void:
 	if walls_stop:
 		_step_leaving()  # (god T1R) a leaver is walked off the map even after the warning is over
+	if not escorts.is_empty():
+		_tend_escorts()
 	if phase == Phase.OVER:
 		return
 	_clock += delta
@@ -217,6 +241,132 @@ func step(delta: float) -> void:
 				_tick_run(delta)  # the keeper who rang runs on as the Herald (v0.11.2)
 
 
+## Appoints this warning's escorts (Mission Cards §6.1): the `escort_count` free soldiers nearest the post, none of `taken`, each set down beside the
+## watchman before the first frame; a town with too few raises soldiers at the post. Once, after setup; nothing without a watchman.
+func appoint_escorts(taken: Array) -> void:
+	if escort_count <= 0 or not escorts.is_empty() or not _alive(watchman):
+		return
+	var pool := _free_soldiers(watchman.ground_pos, escort_count, taken, false)
+	for k in escort_count:
+		var at := _beside(k)
+		var e: Person
+		if k < pool.size():
+			e = pool[k]
+			take_soldier(e)
+			_escort_was[e] = e.post
+		else:
+			e = crowd.add_soldier(at)
+			_escort_was[e] = null
+		escorts.append(e)
+		e.ground_pos = at
+		e._path = PackedVector2Array()
+		e._target = at
+		e.post = at
+		e.send_to_post(at)
+		e.fearless_left = maxf(e.fearless_left, HarvestDirector.HOLD_POST)
+
+
+## Where escort `k` stands beside his watchman: ESCORT_BESIDE away on walkable ground inside the walls with a clear line to him, round the compass from the
+## inward side; the watchman's own spot when nothing fits. No RNG.
+func _beside(k: int) -> Vector2:
+	var grid := crowd._grid
+	for a in 16:
+		var v := gate_spot + Vector2.RIGHT.rotated(TAU * float(a + 4 * k) / 16.0) * ESCORT_BESIDE
+		if grid != null and (not grid.walkable(v) or not grid.clear_line(gate_spot, v)):
+			continue
+		if Walls.outside(v) or not City.current().town().has_point(v):
+			continue
+		return v
+	return gate_spot
+
+
+## Every frame: the escorts stay at the watchman's side (a post's, or at his heels once he runs). An escort who became the carrier is no longer tended; the
+## lot are let go once the watchman falls or the warning is over.
+func _tend_escorts() -> void:
+	if warning_dead or phase == Phase.OVER or not _alive(watchman) or messenger != watchman:
+		_release_escorts()
+		return
+	var run := phase == Phase.RUN or phase == Phase.DELIVERED
+	var heading := Vector2.ZERO
+	if _escort_last != Vector2.INF and watchman.ground_pos.distance_to(_escort_last) > 0.001:
+		heading = (watchman.ground_pos - _escort_last).normalized()
+	_escort_last = watchman.ground_pos
+	var k := 0
+	for e in escorts:
+		k += 1
+		if not _alive(e) or e.inside:
+			continue
+		e.fearless_left = maxf(e.fearless_left, HarvestDirector.HOLD_POST)
+		if e.held_by_god() or e.is_asleep() or e.is_down():
+			continue
+		var want := _beside(k - 1) if heading == Vector2.ZERO else _walkable(watchman.ground_pos - heading * ESCORT_BESIDE
+				+ heading.orthogonal() * (ESCORT_BESIDE * (0.5 if k % 2 == 0 else -0.5)))
+		var gap := e.ground_pos.distance_to(watchman.ground_pos)
+		if gap <= ESCORT_FAR and (not run or e.mind == Person.Mind.DUTY):
+			continue
+		e.pace = ESCORT_PACE if run else 1.0
+		if e.mind != Person.Mind.DUTY:
+			e.go_duty(want)
+		elif e.anchor.distance_to(want) > RETARGET_MOVE:
+			e.anchor = want
+			e.redirect(want)
+
+
+## The escorts go back to their posts (the ones raised for the night stand where they are), and are nobody's any more.
+func _release_escorts() -> void:
+	for e in escorts:
+		if not _alive(e) or e == messenger:
+			continue  # (a witness who carries the warning on is the errand's now)
+		e.pace = 1.0
+		var was: Variant = _escort_was.get(e)
+		if was != null:
+			e.post = was
+		if e.mind in [Person.Mind.POST, Person.Mind.HOLD, Person.Mind.DUTY, Person.Mind.CALM]:
+			e.back_to_post()
+	escorts.clear()
+	_escort_was.clear()
+
+
+## Limited replacement (Mission Cards R10 c, R12), once a night: the watchman is led or moved out of the walls (never dreamt: that stays a full stop) and an
+## escort of his, near him, on his feet inside the walls and neither confused nor frightened, takes the warning up and runs with it. True when he did; the
+## warning goes on, relays + 1.
+func _escort_takes_over() -> bool:
+	if escort_replaced or escorts.is_empty() or phase == Phase.OVER:
+		return false
+	for e in escorts:
+		if _alive(e) and not e.inside and not Walls.outside(e.ground_pos) and not e.held_by_god() and not e.is_asleep() and not e.is_down() and e != messenger \
+				and not e.mind in ESCORT_SHAKEN and e.ground_pos.distance_to(messenger.ground_pos) <= ESCORT_NEAR:
+			escort_replaced = true
+			messenger = e
+			relays += 1
+			killed_by = ""
+			_descend = 0.0
+			e.pace = 1.0
+			rules.banner.emit(ESCORT_TAKES_BANNER)
+			_sound(&"msn_bolt", e.ground_pos)
+			phase = Phase.RUN
+			_retarget_in = RETARGET
+			_run(true)
+			return true
+	return false
+
+
+## `p` is one of this warning's escorts, still tended.
+func is_escort(p: Variant) -> bool:
+	return is_instance_valid(p) and escorts.has(p)
+
+
+## Each escort's tag: ESCORT, pointed at from the edge once his watchman runs. Only reads.
+func escort_tags() -> Array[MapTag]:
+	var out: Array[MapTag] = []
+	if phase == Phase.OVER or warning_dead:
+		return out
+	for e in escorts:
+		if _alive(e) and not e.inside:
+			out.append(MapTag.person(e, MARK_ESCORT, "ESCORT", not at_post()))
+	return out
+
+
 ## The stare is over: the watchman runs.
 func _start_run() -> void:
 	phase = Phase.RUN
@@ -243,7 +393,7 @@ func at_post() -> bool:
 ## Confused at his post: he decides he dreamt it (`dreams_stop`). The warning stops for good; his day resumes once the confusion wears off.
 func _dreamt() -> void:
 	var gone := watchman
-	_end("dreamt")
+	_end("dreamt")  # (Mission Cards R12: a watchman who dreamt it stays a full stop; his escort follows him home, no hand-off)
 	gone.stay_left = 0.0
 	crowd.off_duty(gone)  # (a confused man is not on duty: this is a no-op, his day resumes through Person._come_to())
 	rules.banner.emit(DREAMT_BANNER)
@@ -489,12 +639,15 @@ func _out_of_walls() -> bool:
 	if not _alive(messenger) or messenger.inside or not Walls.outside(messenger.ground_pos):
 		return false
 	var gone := messenger
-	_end("out")
+	var handed := gone == watchman and _escort_takes_over()
+	if not handed:
+		_end("out")
 	_sound(&"msn_gate_out", gone.ground_pos)
 	if gone == _slowed:
 		gone.statuses.erase(&"slow")  # a Herald's pace is his errand's, and the errand is over
 	send_off(gone)
-	rules.banner.emit("THE WARNING LEAVES TOWN")
+	if not handed:  # (the escort's banner said what happened)
+		rules.banner.emit("THE WARNING LEAVES TOWN")
 	return true
 
 
@@ -745,7 +898,8 @@ func witness_tags() -> Array[MapTag]:
 		return out
 	if phase == Phase.RUN or phase == Phase.DELIVERED:
 		for p in witnesses():
-			out.append(MapTag.person(p, MARK_WATCHED))
+			if not is_escort(p):  # (an escort wears his own tag)
+				out.append(MapTag.person(p, MARK_WATCHED))
 	return out
 
 
@@ -945,6 +1099,7 @@ func report() -> Dictionary:
 
 
 func teardown() -> void:
+	_release_escorts()
 	if at_post():
 		watchman.stay_left = 0.0  # a night that ends with the post held lets him go (no 999 s stay left behind)
 	if is_instance_valid(crowd) and crowd._field != null and crowd._field.enemy_killed.is_connected(_on_killed):

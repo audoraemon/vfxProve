@@ -11,7 +11,7 @@ var quarry: AssassinateDirector.Quarry
 var _dir: TributeDirector
 
 
-func bind(director: MissionDirector) -> bool:
+func bind(director: MissionDirector, _taken: Array = []) -> bool:
 	var d := director as TributeDirector
 	if d == null:
 		return false

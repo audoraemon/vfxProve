@@ -158,6 +158,8 @@ const SUITES := [
 	"res://tests/test_flinch.gd",
 	"res://tests/test_trail_fire.gd",
 	"res://tests/test_fight_back.gd",
+	"res://tests/test_fight_freed.gd",
+	"res://tests/test_fire_removed.gd",
 	"res://tests/test_raise_dead.gd",
 	"res://tests/test_gravecall.gd",
 	"res://tests/test_guise.gd",
@@ -250,9 +252,11 @@ const SUITES := [
 	"res://tests/test_wish_types.gd",
 	"res://tests/test_wish_lifecycle.gd",
 	"res://tests/test_mission_wishes.gd",
+	"res://tests/test_wish_pool.gd",
 	"res://tests/test_wishes_tribute.gd",
 	"res://tests/test_wishes_lamb.gd",
 	"res://tests/test_wishes_warning.gd",
+	"res://tests/test_wish_general_modes.gd",
 	"res://tests/test_tier_board.gd",
 	"res://tests/test_board_nights.gd",
 	"res://tests/test_board_test_mode.gd",
@@ -335,6 +339,7 @@ const SUITES := [
 	"res://tests/test_clarity_assassinate.gd",
 	"res://tests/test_clarity_convert.gd",
 	"res://tests/test_clarity_prayers_board.gd",
+	"res://tests/test_clarity_prayers_t2.gd",
 	"res://tests/test_clarity_intercept.gd",
 	"res://tests/test_clarity_hunt.gd",
 	"res://tests/test_clarity_escort.gd",
@@ -386,6 +391,7 @@ const SUITES := [
 	"res://tests/test_ruin_twist_shatter.gd",
 	"res://tests/test_god_tree.gd",
 	"res://tests/test_god_slot.gd",
+	"res://tests/test_mission_cards.gd",
 	"res://tests/test_conquest.gd",
 	"res://tests/test_might_pool.gd",
 	"res://tests/test_rules_might.gd",
@@ -406,6 +412,8 @@ const SUITES := [
 	"res://tests/test_civ_traits_ui.gd",
 	"res://tests/test_god_draft_switch.gd",
 	"res://tests/test_ability_bar.gd",
+	"res://tests/test_scale_book.gd",
+	"res://tests/test_scale_launch.gd",
 	"res://tests/test_god_night.gd",
 	"res://tests/test_night_rules.gd",
 	"res://tests/test_god_lantern.gd",
@@ -492,6 +500,7 @@ const SUITES := [
 	# --- prayers ---
 	"res://tests/test_first_prayers_variety.gd",
 	"res://tests/test_wishes_prayers.gd",
+	"res://tests/test_scaled_wishes.gd",
 ]
 
 var failures := 0

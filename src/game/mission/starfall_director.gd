@@ -36,6 +36,12 @@ const RUN_BAND := 0.15
 const KEEPER_NEAR := 3.5
 ## A test sets the night's stream (NightVariety.fixed()); null draws from the crowd's night seed.
 static var variety: NightVariety = null
+## The Tier 2 gate (`--layout=<i>`, GOD_T2.force_layout): every draw of the night takes choice <i> of its list (0-2); -1 draws as usual.
+static var forced_layout := -1
+
+## Escorts at each watchman's side (Mission Cards §6.1): 0 at Tier 1, the profile's 1 at Tier 2 (ScaleBook, through MissionDef.tune). Each watchman has his
+## own, standing beside him at his own gate from 0:00, so the escorts are spread over the three gates and one strike never clears them all.
+var escorts_per_watchman := 0
 
 ## The mission second the one star falls over the town (first guess): each watchman looks up at it (STARE), then keeps his post.
 const OMEN_AT := 1.0
@@ -96,6 +102,7 @@ func _begin() -> void:
 		w.lead_key = true  # K2: a whisper led through the postern's key
 		w.bell_breaks = true  # W-R3: a blighted tower breaks the bell
 		w.broken_said = i > 0  # (W-R16) THE BELL IS BROKEN shows once: only the first warning says it
+		w.escort_count = escorts_per_watchman
 		stars.append(w)
 
 
@@ -134,6 +141,8 @@ func _variety(c: Crowd) -> NightVariety:
 	if variety != null:
 		return variety
 	var seed_value: int = c._seed if c != null else 0
+	if forced_layout >= 0:
+		return NightVariety.fixed([forced_layout, forced_layout, forced_layout, forced_layout], seed_value, "warning")
 	for arg: String in OS.get_cmdline_user_args():
 		if arg.begins_with("--warning-variety="):
 			var picks: Array = []
@@ -173,6 +182,7 @@ func step(delta: float) -> void:
 				w.reserved = _reserved_for(w)
 				w.setup(rules, crowd, town, ctx, night)
 		_open_rings()
+		_appoint_escorts()
 	for w in stars:
 		if w.rules != null:
 			w.step(delta)
@@ -185,6 +195,19 @@ func step(delta: float) -> void:
 	_rings.step(delta)
 
 
+## Each set-up warning appoints its escorts (Mission Cards §6.1), once the rings are open: no soldier a ring holds, none another warning has taken.
+func _appoint_escorts() -> void:
+	if escorts_per_watchman <= 0:
+		return
+	for w in stars:
+		if w.rules == null or w.warning_dead:
+			continue
+		var taken: Array = _rings._men.keys()
+		for o in stars:
+			taken.append_array(o.escorts)
+		w.appoint_escorts(taken)
+
+
 ## The places the wishes may not pick a person from (spec 4, I9): each post's ring, with its margin. Read before setup(), so the posts are the raw spots.
 func wish_keepout() -> Array[Vector3]:
 	var raw: Array[Vector2] = []
@@ -195,7 +218,15 @@ func wish_keepout() -> Array[Vector3]:
 
 ## `p` is one of the men this director holds for a post (the moved soldiers and the gate checkers): no town duty takes him (_holds_soldier).
 func busy(p: Person) -> bool:
-	return _rings.busy(p)
+	return _rings.busy(p) or _is_escort(p)
+
+
+## `p` is one of the watchmen's escorts (Mission Cards §6.1).
+func _is_escort(p: Variant) -> bool:
+	for w in stars:
+		if w.is_escort(p):
+			return true
+	return false
 
 
 ## The posts held now, by index: the watchman is at his post (not set off, not stopped). Only reads.
@@ -222,7 +253,7 @@ func _open_rings() -> void:
 ## Whether `p` is one of the three watchmen, a messenger of a warning or a leaver (never moved or turned away).
 func _is_watchman(p: Person) -> bool:
 	for w in stars:
-		if p == w.watchman or p == w.messenger or w.leaving.has(p):
+		if p == w.watchman or p == w.messenger or w.leaving.has(p) or w.is_escort(p):
 			return true
 	return false
 
@@ -351,6 +382,14 @@ func released(p: Variant) -> bool:
 	return WarningDirector._alive(p) and not carrying(p)
 
 
+## The wishes' focus (Shared Wish Pool): every star's post, in star order.
+func wish_focus() -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for i in star_falls.size():
+		out.append(post_of(i))
+	return focus_clean(out)
+
+
 ## Where star `i`'s watchman keeps his post (walkable ground); Vector2.INF for no such star.
 func post_of(i: int) -> Vector2:
 	if i < 0 or i >= star_falls.size():
@@ -366,6 +405,10 @@ func appointed() -> Array[Person]:
 		for p: Variant in [w.watchman, w.messenger]:
 			if is_instance_valid(p) and not out.has(p):
 				out.append(p as Person)
+	for w in stars:
+		for e in w.escorts:
+			if is_instance_valid(e) and not out.has(e):
+				out.append(e)
 	if is_instance_valid(_keeper_held) and not out.has(_keeper_held):
 		out.append(_keeper_held as Person)
 	return out
@@ -414,6 +457,9 @@ func tags() -> Array[MapTag]:
 		out.append(MapTag.place(lantern_door(), LanternWatch.MARK_TEMPLE, "TEMPLE", 0.0, false))
 	for w in live:
 		out.append_array(w.witness_tags())
+	for w in stars:
+		if w.rules != null:
+			out.append_array(w.escort_tags())
 	return out
 
 
@@ -586,6 +632,11 @@ func info_spot(key: String) -> Dictionary:
 		"keeper":
 			if bell != null and not herald and not broken and not live.is_empty() and not keeper_carries and WarningDirector._alive(bell.keeper) and not bell.keeper.inside:
 				return {"at": bell.keeper.ground_pos, "people": [bell.keeper], "color": WarningDirector.MARK_KEEPER}
+		"escort":
+			for w in live:
+				for e in w.escorts:
+					if WarningDirector._alive(e) and not e.inside:
+						return {"at": e.ground_pos, "people": [e], "color": WarningDirector.MARK_ESCORT}
 		"tower":
 			if bell != null and not herald and not broken and not live.is_empty() and is_instance_valid(bell.tower) and not bell.tower.destroyed:
 				return {"at": bell.tower.center(), "people": [], "color": WarningDirector.MARK_WATCHED}

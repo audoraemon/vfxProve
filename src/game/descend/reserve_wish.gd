@@ -11,7 +11,7 @@ var _failed := false
 var _early := false
 
 
-func bind(director: MissionDirector) -> bool:
+func bind(director: MissionDirector, _taken: Array = []) -> bool:
 	if not (director.has_method("secured") and director.has_method("attainable")):
 		return false
 	if int(director.call("secured")) > 0 or int(director.call("attainable")) <= 0:

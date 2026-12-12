@@ -66,6 +66,12 @@ func _holds_soldier(p: Person) -> bool:
 	return reserved.has(p) or busy(p)
 
 
+## Virtual (Mission Cards §6.4): whether this night can keep mission wish `def` true; false drops it as a failed bind() does (Descent._bind_mission).
+## Every wish fits by default; the Lost Lamb's many faithful refuse the wishes worded for one acolyte.
+func wish_fits(_def: WishDef) -> bool:
+	return true
+
+
 ## Virtual: called once before the wishes are heard (Descent.reserve(), before wish_keepout()), with the night's crowd: a director whose places vary from
 ## night to night (NightVariety) draws them here, so the places the wishes keep off are the drawn ones. Its setup() still draws when this never ran.
 func before_wishes(_c: Crowd) -> void:
@@ -105,6 +111,38 @@ func route_points() -> Array[Vector2]:
 		if is_instance_valid(s):
 			out.append(s.footprint.get_center())
 	return out
+
+
+## Virtual (Shared Wish Pool spec 6.3): the points a wish that chooses its own house or quarter treats as "in the mission's way": the tags'
+## points, then the centre of every place set aside. ONLY READS: no draw, no state, and the same list on every call.
+func wish_focus() -> Array[Vector2]:
+	return focus_clean(route_points())
+
+
+## `points` without the ones another wish's place is centred on (reserved_places) and the ones standing on a building the night wants down: what every
+## director's wish_focus() returns (its own overrides too), so a wish that keeps a house or a quarter whole never centres on what the night destroys
+## or on what another wish took. Order kept; only reads.
+func focus_clean(points: Array[Vector2]) -> Array[Vector2]:
+	var skip: Array[Vector2] = []
+	for s in reserved_places:
+		if is_instance_valid(s):
+			skip.append(s.footprint.get_center())
+	var out: Array[Vector2] = []
+	for p in points:
+		if not skip.has(p) and not _on_target(p):
+			out.append(p)
+	return out
+
+
+## Whether `p` is a point of a building the night wants down (wants_down(): the mission's own targets), so a wish that keeps a place whole
+## never centres there. Only reads.
+func _on_target(p: Vector2) -> bool:
+	if town == null:
+		return false
+	for s: Structure in town._built:
+		if is_instance_valid(s) and s.footprint.has_point(p) and wants_down(s):
+			return true
+	return false
 
 
 ## How far past a cast's reach a target may stand and still count as "reached" for a why-not banner (Mission clarity, spec 6.1).

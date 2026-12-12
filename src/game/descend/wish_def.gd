@@ -25,6 +25,9 @@ var how := ""
 ## Routes (Wish Rework spec §2): each a set of power keys one of which is enough to grant the wish; empty for a wish any route can
 ## reach (every wish today). WishBook.routable() skips a wish none of whose sets lie inside the night's loadout.
 var routes: Array[PackedStringArray] = []
+## The god types that proved the wish (Shared Wish Pool, ruling P7): a night whose MissionDef.god_type is one of them may hear it; an unknown
+## type ("": a test world, --god-draft) skips nothing, and an empty list is no filter. Set by WishPool from its PROVEN table.
+var gods := PackedStringArray()
 ## A keep wish (spec §6.2): never granted before the ascent; Descent.close() grants it then if Wish.held().
 var keep := false
 ## An at-win deed (spec §6.2): judged once, when the main objective is won.
@@ -43,6 +46,12 @@ var shadows := PackedStringArray()
 var absent := ""
 ## The wish names this trait's own people (its goers, preachers, workers): only such a wish may reach them (Descent.taken_for(), ruling R5).
 var targets_trait := false
+## The caps the wish needs (Shared Wish Pool spec §4, §5): town caps a CityDef or the mission def gives ("temple", "soldiers", ...) and
+## mission caps only one mission's director gives ("watchmen", "collectors", ...). Not the old power `needs` the Wish Rework removed.
+## WishPool.eligible() leaves a wish out of the draw when the night lacks one.
+var requires := PackedStringArray()
+## The mission this wish is proven on with every god (spec §8); "" for a trait wish.
+var home := ""
 
 
 static func make(p_id: String, p_text: String, p_category: StringName, p_reward: int, p_runner: GDScript, p_params := {},
@@ -63,6 +72,26 @@ static func make(p_id: String, p_text: String, p_category: StringName, p_reward:
 func with_how(p_how: String) -> WishDef:
 	how = p_how
 	return self
+
+
+## This def needing `p` (chained onto make()).
+func needs_caps(p: PackedStringArray) -> WishDef:
+	requires = p
+	return self
+
+
+## This def proven on mission `p` (chained onto make()).
+func homed(p: String) -> WishDef:
+	home = p
+	return self
+
+
+## No `requires` entry is a mission cap (WishPool.MISSION_CAP_WORDS): the wish can be heard on any board night whose town and tags allow it.
+func general() -> bool:
+	for c in requires:
+		if WishPool.MISSION_CAP_WORDS.has(c):
+			return false
+	return true
 
 
 ## This def as a trait's wish (chained onto make()): heard only from Tier 3, with its trait, the plate's fallback words

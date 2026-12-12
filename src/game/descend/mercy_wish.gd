@@ -106,7 +106,7 @@ func _pick_friend(crowd: Crowd, p_rng: RandomNumberGenerator, taken: Array) -> P
 
 ## `follow` mode: the friend is set down within FRIEND_NEAR of the director's drawn hiding place, beside the acolyte, before the first frame. It
 ## moves only the friend, who is the wish's own person: nothing of the director's. False when the director has no acolyte to follow.
-func bind(director: MissionDirector) -> bool:
+func bind(director: MissionDirector, _taken: Array = []) -> bool:
 	if not follow():
 		return true
 	if target == null or not director.has_method("acolyte") or not director.has_method("hide_spot"):

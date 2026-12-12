@@ -210,21 +210,30 @@ static func _steps(t) -> void:
 	t.check(dq.hint_phases().has("plan") and dq.hint_phases().has("stop"), "both phases are declared")
 
 
-## Task 11 fix I2: --play=cube_t1 end to end as Game takes it: play_id, the test files, _build_mission (no god, no Endless), the mission
-## started: a CubeDirector in its Plan at the chamber's 360 s.
+## Task 11 fix I2: --play=cube_t1 through Game's own entry, _play_begin -> _play_start -> go_to(MISSION) -> _build_mission, on the play files:
+## the resets, the test save (the player's kak_save.cfg bytes are what they were), then a CubeDirector in its Plan at the chamber's 360 s;
+## and with no --god the god select opens (no night yet).
 static func _play_night(t) -> void:
 	City.use(&"aldermere")
+	var real := FileAccess.get_file_as_bytes(SaveFile.PATH)
 	var args := PackedStringArray(["--play=cube_t1", "--god=ruin"])
-	t.check(Game.file_branch(args) == "play" and String(Game.play_files(args).god).begins_with("user://test_"), "the play run is on test files")
+	var files := Game.play_files(args)
+	t.check(Game.file_branch(args) == "play" and String(files.save).begins_with("user://test_") and String(files.god).begins_with("user://test_"),
+		"the play run is on test files")
 	var g := Game.new()
-	g.save = SaveFile.new()
 	t.root.add_child(g)
-	g._play_id = Game.play_id(Battlefield.arg_value(args, "--play"), "")
-	g._play_type = "ruin"
-	g.mission_id = g._play_id
-	g.loadout = GodTree.keys_for("ruin", Game.play_tier(g._play_id))
-	var m: Mission = g._build_mission()
-	t.check(m != null, "_build_mission builds the Cube night with no god")
+	await t.process_frame  # its _ready() (the title) runs once the tree is live
+	g.save_path = String(files.save)  # what _ready() sets for a --play run (the test process has no such argument)
+	g._in_campaign = true  # a stale state the start must clear
+	g._in_endless = true
+	g.levels = {"x": 1}
+	g._play_begin(args)
+	t.check(g._play_id == "cube_t1" and g._play_type == "ruin" and g.mission_id == "cube_t1", "_play_begin: the rite's id and the god's type (%s, %s)" % [g._play_id, g._play_type])
+	t.check(g.god == null and g.levels.is_empty() and not g._in_campaign and not g._in_endless, "_play_start: no god, no levels, no campaign, no Endless")
+	t.check(g.screen == Game.Screen.MISSION and g.save_path.begins_with("user://test_"), "straight into the night, the save path a test file (%s)" % g.save_path)
+	t.check(Array(g.loadout) == Array(GodTree.keys_for("ruin", 1)), "the god's Tier 1 keys are the loadout")
+	var m: Mission = g._mission
+	t.check(m != null, "the night is built from the rite's def")
 	if m != null:
 		for _i in 600:
 			if m._rules != null:
@@ -233,7 +242,14 @@ static func _play_night(t) -> void:
 		var r: Rules = m._rules
 		t.check(r != null and r.director is CubeDirector and (r.director as CubeDirector).phase == CubeDirector.Phase.PLAN and is_equal_approx(r.time_left, 360.0),
 			"--play=cube_t1: a CubeDirector in its Plan at 360 s (%s)" % [str(r.director) if r != null else "no rules"])
-		m.queue_free()
+	t.check(FileAccess.get_file_as_bytes(SaveFile.PATH) == real, "kak_save.cfg is untouched")
 	g.queue_free()
+	await t.process_frame
+	var h := Game.new()
+	t.root.add_child(h)
+	await t.process_frame
+	h._play_begin(PackedStringArray(["--play=cube_t1"]))
+	t.check(h._play_id == "cube_t1" and h.screen == Game.Screen.GOD_SELECT and h._mission == null, "without --god the god select opens first (screen %d)" % h.screen)
+	h.queue_free()
 	await t.process_frame
 	City.use(&"aldermere")

@@ -6,7 +6,7 @@ extends Node2D
 ## within it) and the Lantern stone. The pieces are Codex paintings fitted by tools/dev/ref_convert/cube_art.py (assets/cube/); a piece
 ## whose sprite is missing falls back to the round A shapes. Everything is drawn in screen space under the y-sorted world.
 
-const WALL_H := 30.0
+const WALL_H := 36.0
 const CARVED := 4.0
 const FLAT_Z := -8
 
@@ -48,6 +48,58 @@ const BANNER := 5
 const COURT_CORNER := 3.4
 ## The court corners that carry a piece: the back one the statue, the side ones braziers (the front one would stand on the wall).
 const COURT_PIECES := 3
+## The wall kit (art round C, cube_art.py wall_kit()): PANELS face panels of PANEL_W px over WALL_H rows, then the TOPS capstone
+## diamonds (64 x 32) from KIT_TOP_Y. PANEL_WEIGHT: how often each panel stands on a face, out of its sum (in the sheet's order:
+## statue niche, candle niche, angel, blind arches, star medallion, jasmine, sky window, plain).
+const PANEL_W := 32.0
+const PANELS := 8
+const KIT_TOP_Y := 40.0
+const TOPS := 4
+const PANEL_WEIGHT := [12, 10, 7, 12, 8, 9, 8, 34]
+## A wall end's pillar (out of 100 end pieces): a lantern pillar (lit), a flowered pillar, a domed pier.
+const PILLAR_LANTERN := 38
+const PILLAR_FLOWERS := 62
+const PILLAR_DOME := 80
+## The court's feature wall on its north wall's face (ground: the arm's lowest end, then its far end for the sort).
+const FEATURE_AT := Vector2(4.0, -4.0)
+const FEATURE_SORT := Vector2(0.0, -4.0)
+## Floor details, per maze cell out of 100 (its hash): a gold star plate at its centre, a gold ring, a rosette slab, a cracked
+## slab; a second roll scatters petals. Slabs are tinted into the night paving.
+const DETAIL_TINT := Color(0.82, 0.80, 0.86)
+## The Cube's people dressed for the cloister (art round C, step 6): every cloth pixel of the people atlas (not skin, not the
+## white silhouette pass) is mapped by its brightness onto a three-stop ramp. One shared material a group, so they still batch.
+const DRESS := {
+	&"believer": [Color(0.07, 0.08, 0.22), Color(0.18, 0.24, 0.52), Color(0.96, 0.80, 0.42)],
+	&"soldier": [Color(0.46, 0.48, 0.58), Color(0.80, 0.83, 0.92), Color(1.0, 1.0, 1.0)],
+	&"inquisitor": [Color(0.42, 0.38, 0.46), Color(0.86, 0.84, 0.88), Color(1.0, 1.0, 1.0)],
+}
+const DRESS_SHADER := """shader_type canvas_item;
+uniform vec3 dark;
+uniform vec3 mid;
+uniform vec3 light;
+vec3 hsv(vec3 c) {
+	vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
+	vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
+	vec4 q = mix(vec4(p.xyw, c.r), vec4(c.r, p.yzx), step(p.x, c.r));
+	float d = q.x - min(q.w, q.y);
+	return vec3(abs(q.z + (q.w - q.y) / (6.0 * d + 1e-10)), d / (q.x + 1e-10), q.x);
+}
+void fragment() {
+	vec4 t = texture(TEXTURE, UV);
+	vec3 h = hsv(t.rgb);
+	bool skin = h.x > 0.02 && h.x < 0.11 && h.y > 0.22 && h.y < 0.72 && h.z > 0.38;
+	bool blank = h.y < 0.03 && h.z > 0.97;
+	if (!skin && !blank) {
+		float l = clamp(dot(t.rgb, vec3(0.299, 0.587, 0.114)) * 1.5, 0.0, 1.0);
+		t.rgb = l < 0.6 ? mix(dark, mid, l / 0.6) : mix(mid, light, (l - 0.6) / 0.4);
+	}
+	COLOR = t * COLOR;
+}
+"""
+static var _dress := {}
+## The golden motes over the tree and the drifting petals.
+const MOTES := 26
+const PETALS := 70
 
 static var _tex := {}
 static var _man := {}
@@ -72,6 +124,11 @@ class Part extends Node2D:
 	func _draw() -> void:
 		art._draw_part(self)
 
+	## A brazier's flame breathes (the light pool flickers with it, TownPools).
+	func _process(_delta: float) -> void:
+		var t := Time.get_ticks_msec() * 0.001 + float(index) * 1.7
+		self_modulate = Color(1.0, 0.94 + 0.06 * sin(t * 7.0) * sin(t * 3.3), 0.9 + 0.1 * sin(t * 5.1), 1.0)
+
 
 ## One batch of wall pieces with the same front depth, y-sorted at depth `front` (see _build_chunks()). `band` is that front * 2.
 class Chunk extends Node2D:
@@ -85,9 +142,12 @@ class Chunk extends Node2D:
 	## The walls are static: every face of every prism in one mesh with vertex colours, one draw call a chunk (Task 13: five polygons a
 	## prism were five calls each).
 	func _draw() -> void:
-		var tex := CubeArt.texture("wall")
+		var kit := CubeArt.texture("wall_kit")
+		var tex := kit if kit != null else CubeArt.texture("wall")
 		if _mesh == null:
-			if tex != null:
+			if kit != null:
+				_mesh = CubeArt.kit_mesh(rects, WALL_H, Vector2(0.0, front * 16.0), kit.get_size())
+			elif tex != null:
 				_mesh = CubeArt.textured_mesh(rects, WALL_H, Vector2(0.0, front * 16.0), tex.get_size())
 			else:
 				_mesh = CubeArt.prism_mesh(rects, WALL_H, Vector2(0.0, front * 16.0), CubeArt.WALL_EAST, CubeArt.WALL_SOUTH, CubeArt.WALL_TOP, CubeArt.WALL_BAND)
@@ -142,6 +202,12 @@ func setup(m: CubeMaze) -> CubeArt:
 	floor_node.z_index = -9
 	floor_node.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	add_child(floor_node)
+	var void_node := Void.new()
+	void_node.name = "CubeVoid"
+	void_node.art = self
+	void_node.z_index = -10
+	void_node.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	add_child(void_node)
 	_build_chunks()
 	_add_part(&"arch", 0, Vector2(-maze_half(), maze.entrance_spawns()[0].y))
 	_add_part(&"arch", 1, Vector2(maze_half(), maze.entrance_spawns()[1].y))
@@ -161,8 +227,83 @@ func setup(m: CubeMaze) -> CubeArt:
 	_add_part(&"stone", 0, maze.stone_at())
 	var corners := court_corners(maze)
 	for i in COURT_PIECES:
-		_add_part(&"statue" if i == 0 else &"brazier", i, corners[i])
+		var piece := _add_part(&"statue" if i == 0 else &"brazier", i, corners[i])
+		piece.set_process(piece.kind == &"brazier")
+	if texture("feature_wall") != null:
+		var fw := _add_part(&"feature", 0, FEATURE_AT)
+		fw.position = Iso.ground_to_screen(FEATURE_SORT)
+	_add_motion()
 	return self
+
+
+## The Cube's slow life (art round C): golden motes rising from the tree, jasmine petals drifting over the maze. Two particle nodes.
+func _add_motion() -> void:
+	var tree := _part(&"tree", 0)
+	if tree != null:
+		var motes := CPUParticles2D.new()
+		motes.name = "Motes"
+		motes.amount = MOTES
+		motes.lifetime = 3.5
+		motes.preprocess = 3.5
+		motes.position = Vector2(0.0, -40.0)
+		motes.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+		motes.emission_rect_extents = Vector2(34.0, 30.0)
+		motes.direction = Vector2(0.0, -1.0)
+		motes.spread = 25.0
+		motes.gravity = Vector2(0.0, -6.0)
+		motes.initial_velocity_min = 4.0
+		motes.initial_velocity_max = 10.0
+		motes.scale_amount_min = 1.0
+		motes.scale_amount_max = 2.0
+		motes.color_ramp = _fade(Color(1.0, 0.86, 0.45))
+		tree.add_child(motes)
+	var petals := CPUParticles2D.new()
+	petals.name = "Petals"
+	petals.amount = PETALS
+	petals.lifetime = 9.0
+	petals.preprocess = 9.0
+	petals.z_index = 2
+	var half := maze_half()
+	petals.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	petals.emission_rect_extents = Vector2(half * 64.0, half * 32.0)
+	petals.position = Vector2(0.0, -60.0)
+	petals.direction = Vector2(0.6, 1.0)
+	petals.spread = 20.0
+	petals.gravity = Vector2(2.0, 4.0)
+	petals.initial_velocity_min = 3.0
+	petals.initial_velocity_max = 8.0
+	petals.angular_velocity_min = -60.0
+	petals.angular_velocity_max = 60.0
+	petals.scale_amount_min = 1.0
+	petals.scale_amount_max = 2.0
+	petals.color_ramp = _fade(Color(0.96, 0.94, 0.98))
+	add_child(petals)
+
+
+## Dresses `who` as one of DRESS's groups (look only: a material on the person's node).
+static func dress(who: CanvasItem, group: StringName) -> void:
+	if not DRESS.has(group):
+		return
+	if not _dress.has(group):
+		var sh := Shader.new()
+		sh.code = DRESS_SHADER
+		var mat := ShaderMaterial.new()
+		mat.shader = sh
+		var ramp: Array = DRESS[group]
+		mat.set_shader_parameter("dark", Vector3(ramp[0].r, ramp[0].g, ramp[0].b))
+		mat.set_shader_parameter("mid", Vector3(ramp[1].r, ramp[1].g, ramp[1].b))
+		mat.set_shader_parameter("light", Vector3(ramp[2].r, ramp[2].g, ramp[2].b))
+		_dress[group] = mat
+	who.material = _dress[group]
+
+
+static func _fade(c: Color) -> Gradient:
+	var g := Gradient.new()
+	g.set_color(0, Color(c, 0.0))
+	g.set_color(1, Color(c, 0.0))
+	g.add_point(0.2, Color(c, 0.9))
+	g.add_point(0.75, Color(c, 0.7))
+	return g
 
 
 ## The court's four corners inside its walls, back corner (the statue's) first.
@@ -180,11 +321,14 @@ static func wall_decor(rects: Array[Rect2], walls: Dictionary) -> Array[Dictiona
 	for r in rects:
 		var h := _hash(r.position)
 		var c := r.get_center()
-		var south := not walls.has(_key(r.position + Vector2(0.0, 1.0)))
-		var east := not walls.has(_key(r.position + Vector2(1.0, 0.0)))
-		var open_sides := int(not walls.has(_key(r.position + Vector2(-1.0, 0.0)))) + int(not walls.has(_key(r.position + Vector2(0.0, -1.0)))) \
+		var south := not _near(walls, r.position, Vector2(0.0, 1.0))
+		var east := not _near(walls, r.position, Vector2(1.0, 0.0))
+		var open_sides := int(not _near(walls, r.position, Vector2(-1.0, 0.0))) + int(not _near(walls, r.position, Vector2(0.0, -1.0))) \
 			+ int(east) + int(south)
-		if open_sides >= 3 and h % 100 < LANTERN:
+		if open_sides >= 3 and texture("pillar_lantern") != null and h % 100 < PILLAR_DOME:
+			var pillar := "pillar_lantern" if h % 100 < PILLAR_LANTERN else ("pillar_flowers" if h % 100 < PILLAR_FLOWERS else "pier_dome")
+			out.append({"piece": pillar, "g": c, "hang": false, "drop": 9, "tint": Color.WHITE, "light": pillar == "pillar_lantern"})
+		elif open_sides >= 3 and h % 100 < LANTERN:
 			out.append({"piece": "wall_lantern", "g": c, "hang": false, "drop": 6, "tint": Color.WHITE, "light": true})
 		elif h % 100 < FLOWERS_BIG:
 			out.append({"piece": "flowers_big", "g": c, "hang": false, "drop": 6, "tint": Color.WHITE, "light": false})
@@ -197,7 +341,29 @@ static func wall_decor(rects: Array[Rect2], walls: Dictionary) -> Array[Dictiona
 			out.append({"piece": "vine", "g": Vector2(r.end.x, c.y), "hang": true, "drop": -3, "tint": SHADE_FACE, "light": false})
 		elif south and h2 < VINE * 2 + BANNER:
 			out.append({"piece": "banner_star", "g": Vector2(c.x, r.end.y), "hang": true, "drop": 1, "tint": Color.WHITE, "light": false})
-	return out
+	# One pillar a wall end: a short end piece and its neighbour both read as ends, the nearer-to-camera one stays.
+	var kept: Array[Dictionary] = []
+	for d in out:
+		if String(d.piece).begins_with("pi"):
+			var clash := false
+			for e in out:
+				if e != d and String(e.piece).begins_with("pi") and (e.g as Vector2).distance_to(d.g) < 1.3 \
+						and (e.g.x + e.g.y > d.g.x + d.g.y or (e.g.x + e.g.y == d.g.x + d.g.y and e.g.x > d.g.x)):
+					clash = true
+			if clash:
+				continue
+		kept.append(d)
+	return kept
+
+
+## Whether a wall piece lies next to `at` toward `dir` (a unit step): also half a unit to either side, where two walls overlap at a
+## corner or a junction (their pieces start on different half lines).
+static func _near(walls: Dictionary, at: Vector2, dir: Vector2) -> bool:
+	var side := Vector2(dir.y, dir.x) * 0.5
+	for k: Vector2 in [at + dir, at + dir + side, at + dir - side, at + dir * 0.5 + side, at + dir * 0.5 - side]:
+		if walls.has(_key(k)):
+			return true
+	return false
 
 
 static func _key(g: Vector2) -> Vector2i:
@@ -221,7 +387,7 @@ static func lights(m: CubeMaze) -> Array[Dictionary]:
 		rects.append_array(pieces(r, m.chamber.wall))
 	for d in wall_decor(rects, walls):
 		if d.light:
-			var pos := Iso.ground_to_screen(d.g) + Vector2(0.0, -WALL_H - 18.0)
+			var pos := Iso.ground_to_screen(d.g) + Vector2(0.0, -WALL_H - (46.0 if d.piece == "pillar_lantern" else 18.0))
 			out.append({"pos": pos, "g": d.g, "radius": 44.0, "color": FLAME, "flicker": 0.6, "alpha": 0.55})
 	var corners := court_corners(m)
 	for i in range(1, COURT_PIECES):
@@ -230,6 +396,36 @@ static func lights(m: CubeMaze) -> Array[Dictionary]:
 	out.append({"pos": Iso.ground_to_screen(m.tree_at()) + Vector2(0.0, -20.0), "g": m.tree_at(), "radius": 96.0,
 		"color": Color(1.0, 0.82, 0.48), "flicker": 0.2, "alpha": 0.65})
 	return out
+
+
+## How far a wall's shadow falls (ground units, toward +x: away from the upper-left light) and how deep it is; the contact line's
+## width along the faces the camera sees.
+const SHADOW_LEN := 0.9
+const SHADOW := Color(0.10, 0.07, 0.22, 0.42)
+const CONTACT_W := 0.16
+const CONTACT := Color(0.06, 0.04, 0.14, 0.38)
+
+
+## Every wall's shadow and contact line as one vertex-coloured mesh (the Floor draws it over the paving, under the walls).
+static func shadow_mesh(walls: Array[Rect2]) -> ArrayMesh:
+	var verts := PackedVector2Array()
+	var cols := PackedColorArray()
+	for w in walls:
+		for f in [[Rect2(w.position + Vector2(w.size.x, 0.15), Vector2(SHADOW_LEN, w.size.y)), SHADOW],
+				[Rect2(Vector2(w.position.x, w.end.y), Vector2(w.size.x + SHADOW_LEN * 0.5, CONTACT_W)), CONTACT],
+				[Rect2(Vector2(w.end.x, w.position.y), Vector2(CONTACT_W, w.size.y)), CONTACT]]:
+			var q := _poly(f[0])
+			for i: int in [0, 1, 2, 0, 2, 3]:
+				verts.append(q[i])
+				cols.append(f[1])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_COLOR] = cols
+	var mesh := ArrayMesh.new()
+	if not verts.is_empty():
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
 
 
 ## Every wall piece's origin key (wall_decor()'s neighbour test).
@@ -320,7 +516,8 @@ func _build_chunks() -> void:
 			c.rects.append(r)
 		c.rects.sort_custom(func(a: Rect2, b: Rect2) -> bool: return a.end.x < b.end.x if a.end.x != b.end.x else a.end.y < b.end.y)
 		c.position = Vector2(0.0, c.front * 16.0)
-		c.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED  # the strip repeats along every wall
+		# The round B strip repeats along every wall; the kit is an atlas, each face mapped inside its panel.
+		c.texture_repeat = CanvasItem.TEXTURE_REPEAT_DISABLED if texture("wall_kit") != null else CanvasItem.TEXTURE_REPEAT_ENABLED
 		add_child(c)
 		_chunks.append(c)
 
@@ -448,6 +645,102 @@ static func textured_mesh(rects: Array[Rect2], h: float, base: Vector2, size: Ve
 	return mesh
 
 
+## The walls with the kit (round C): each piece's two seen faces show a panel picked by its hash (PANEL_WEIGHT), cut to the piece's
+## length; its top one of the capstone diamonds, mapped by ground position within the piece. Faces lit from the upper left.
+static func kit_mesh(rects: Array[Rect2], h: float, base: Vector2, size: Vector2) -> ArrayMesh:
+	var up := Vector2(0.0, -h)
+	var verts := PackedVector2Array()
+	var cols := PackedColorArray()
+	var uvs := PackedVector2Array()
+	var vb := h / size.y
+	for r in rects:
+		var a := Iso.ground_to_screen(r.position) - base
+		var b := Iso.ground_to_screen(Vector2(r.end.x, r.position.y)) - base
+		var c := Iso.ground_to_screen(r.end) - base
+		var d := Iso.ground_to_screen(Vector2(r.position.x, r.end.y)) - base
+		var hs := _hash(r.position)
+		var se := float(panel_of(hs)) * PANEL_W
+		var ee := float(panel_of(hs / 7 + 13)) * PANEL_W
+		var su := [(se + 0.01) / size.x, (se + r.size.x * PANEL_W - 0.01) / size.x]
+		var eu := [(ee + 0.01) / size.x, (ee + r.size.y * PANEL_W - 0.01) / size.x]
+		var top := Vector2(float((hs / 3) % TOPS) * 64.0 + 32.0, KIT_TOP_Y)
+		var tuv := func(fx: float, fy: float) -> Vector2:
+			return (top + Vector2((fx - fy) * 32.0, (fx + fy) * 16.0)) / size
+		var faces := [
+			[[b, c, c + up, b + up], [Vector2(eu[0], vb), Vector2(eu[1], vb), Vector2(eu[1], 0.0), Vector2(eu[0], 0.0)], SHADE_FACE],
+			[[d, c, c + up, d + up], [Vector2(su[0], vb), Vector2(su[1], vb), Vector2(su[1], 0.0), Vector2(su[0], 0.0)], LIT_FACE],
+			[[a + up, b + up, c + up, d + up], [tuv.call(0.0, 0.0), tuv.call(r.size.x, 0.0), tuv.call(r.size.x, r.size.y), tuv.call(0.0, r.size.y)], WALL_TOP]]
+		for f in faces:
+			var q: Array = f[0]
+			var uv: Array = f[1]
+			for i: int in [0, 1, 2, 0, 2, 3]:
+				verts.append(q[i])
+				uvs.append(uv[i])
+				cols.append(f[2])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_COLOR] = cols
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	var mesh := ArrayMesh.new()
+	if not verts.is_empty():
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
+## The panel a hash picks, by PANEL_WEIGHT.
+static func panel_of(h: int) -> int:
+	var total := 0
+	for w: int in PANEL_WEIGHT:
+		total += w
+	var k := absi(h) % total
+	for i in PANEL_WEIGHT.size():
+		k -= int(PANEL_WEIGHT[i])
+		if k < 0:
+			return i
+	return PANEL_WEIGHT.size() - 1
+
+
+## The floor's painted details (art round C): {piece, g (ground), tint}, fixed per maze cell by its hash; in the clearing, golden
+## leaves and petals round the tree.
+static func floor_details(m: CubeMaze) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var n := m.chamber.cells
+	var pitch := m.chamber.pitch
+	var half := float(n) * pitch * 0.5
+	var court := m.court()
+	for i in n:
+		for j in n:
+			var c := Vector2(-half + pitch * (i + 0.5), -half + pitch * (j + 0.5))
+			if court.has_point(c):
+				continue
+			var h := _hash(c + Vector2(0.25, 0.75))
+			var off := Vector2(float((h / 100) % 5) - 2.0, float((h / 500) % 5) - 2.0) * 0.45
+			var roll := h % 100
+			var piece := ""
+			var at := c
+			if roll < 14:
+				piece = "detail_star"
+			elif roll < 20:
+				piece = "detail_ring"
+			elif roll < 27:
+				piece = "detail_rosette"
+			elif roll < 38:
+				piece = "detail_cracks"
+				at = c + off
+			if piece != "":
+				out.append({"piece": piece, "g": at, "tint": DETAIL_TINT})
+			if (h / 2500) % 100 < 40:
+				out.append({"piece": "detail_petals", "g": c - off, "tint": Color.WHITE})
+	var t := m.tree_at()
+	for k in 7:
+		var ang := TAU * float(k) / 7.0 + 0.4
+		out.append({"piece": "detail_leaves" if k % 2 == 0 else "detail_petals", "g": t + Vector2(cos(ang), sin(ang)) * (1.9 + 0.25 * float(k % 3)),
+			"tint": Color.WHITE})
+	out.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return x.piece < y.piece)
+	return out
+
+
 static func _poly(rect: Rect2, base := Vector2.ZERO) -> PackedVector2Array:
 	return PackedVector2Array([Iso.ground_to_screen(rect.position) - base, Iso.ground_to_screen(Vector2(rect.end.x, rect.position.y)) - base,
 		Iso.ground_to_screen(rect.end) - base, Iso.ground_to_screen(Vector2(rect.position.x, rect.end.y)) - base])
@@ -461,9 +754,37 @@ static func _ring(centre: Vector2, radius: float, steps := 32) -> PackedVector2A
 	return out
 
 
+## The cloud sea under the Cube, drifting slowly (a shader moves its UVs; drawn once).
+class Void extends Node2D:
+	var art: CubeArt
+	const DRIFT := Vector2(0.004, 0.0015)
+
+	func _ready() -> void:
+		var sh := Shader.new()
+		sh.code = "shader_type canvas_item;\nuniform vec2 drift;\nvoid vertex() { UV += TIME * drift; }\n"
+		var mat := ShaderMaterial.new()
+		mat.shader = sh
+		mat.set_shader_parameter("drift", DRIFT)
+		material = mat
+
+	func _draw() -> void:
+		var clouds := CubeArt.texture("clouds")
+		if clouds == null:
+			return
+		var pts := CubeArt._poly(art.maze.chamber.map.grow(60.0))
+		draw_colored_polygon(pts, CubeArt.VOID_FAR)
+		var uvs := PackedVector2Array()
+		for q in pts:
+			uvs.append(q / clouds.get_size())
+		var tint := Color(0.85, 0.85, 0.95)
+		draw_polygon(pts, PackedColorArray([tint, tint, tint, tint]), uvs, clouds)
+
+
 ## The floor, the clearing's inlay and the cloud void with its stars.
 class Floor extends Node2D:
 	var art: CubeArt
+	var _shade: ArrayMesh
+	var _details: Array[Dictionary] = []
 
 	func _draw() -> void:
 		var m := art.maze.chamber.map
@@ -471,12 +792,11 @@ class Floor extends Node2D:
 		var floor_rect := Rect2(-half, -half, half * 2.0, half * 2.0)
 		var clouds := CubeArt.texture("clouds")
 		var tiles := CubeArt.texture("floor")
-		draw_colored_polygon(CubeArt._poly(m.grow(60.0)), CubeArt.VOID_FAR)
 		if clouds != null:
-			# The painted cloud sea, repeating in screen space under everything (texture_repeat is set in setup()).
-			_textured(CubeArt._poly(m.grow(60.0)), clouds, clouds.get_size(), Color(0.85, 0.85, 0.95))
+			# The painted cloud sea, drifting (CubeArt.Void, its own node under the floor); the stars over it.
 			_stars(m, half)
 		else:
+			draw_colored_polygon(CubeArt._poly(m.grow(60.0)), CubeArt.VOID_FAR)
 			draw_colored_polygon(CubeArt._poly(m), CubeArt.VOID_BLUE)
 			_stars(m, half)
 		# The floor, and the entrance lanes (the walkable strips from each arch out to the map's edge, between the lane walls).
@@ -498,15 +818,28 @@ class Floor extends Node2D:
 			else:
 				draw_colored_polygon(CubeArt._poly(r), CubeArt.MARBLE)
 		# The clearing: the same tiles a shade lighter, gold rings round the tree and through the seats.
-		if tiles != null:
+		var court_tiles := CubeArt.texture("court_floor")
+		if court_tiles != null:
+			_textured(CubeArt._poly(art.maze.court()), court_tiles, CubeArt.FLOOR_SIZE, Color(1.25, 1.18, 1.1))
+		elif tiles != null:
 			_textured(CubeArt._poly(art.maze.court()), tiles, CubeArt.FLOOR_SIZE, Color(1.3, 1.22, 1.12))
 		else:
 			draw_colored_polygon(CubeArt._poly(art.maze.court()), CubeArt.MARBLE_LIGHT)
+		if _details.is_empty():
+			_details = CubeArt.floor_details(art.maze)
+		for d: Dictionary in _details:
+			var t := CubeArt.texture(d.piece)
+			if t != null:
+				draw_texture(t, (Iso.ground_to_screen(d.g) - CubeArt.anchor(d.piece)).round(), d.tint)
 		var tree := art.maze.tree_at()
 		var ring := Color(CubeArt.GOLD, 0.75)
 		draw_polyline(CubeArt._ring(tree, CubeMaze.SEAT_RADIUS), ring, 2.0)
 		draw_polyline(CubeArt._ring(tree, 1.4), ring, 2.0)
 		draw_polyline(CubeArt._ring(tree, art.maze.court().size.x * 0.5 - 0.3), Color(CubeArt.GOLD, 0.5), 1.0)
+		# The walls' shadows on the floor (light from the upper left) and the dark line where each meets it: one mesh.
+		if _shade == null:
+			_shade = CubeArt.shadow_mesh(art.maze.walls())
+		draw_mesh(_shade, null)
 
 	## A polygon filled with `tex` repeating in screen space every `period` px (one draw call).
 	func _textured(pts: PackedVector2Array, tex: Texture2D, period: Vector2, tint: Color) -> void:
@@ -554,6 +887,7 @@ func _draw_part(p: Part) -> void:
 		&"stone": _draw_stone(p)
 		&"statue": _sprite(p, "statue", p.at)
 		&"brazier": _sprite(p, "brazier", p.at)
+		&"feature": _sprite(p, "feature_wall", p.at)
 
 
 func _local(p: Part, g: Vector2) -> Vector2:

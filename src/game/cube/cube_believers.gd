@@ -170,6 +170,7 @@ func _make(at: Vector2) -> Person:
 	p.profile = CitizenProfile.new()
 	p.profile.faith = CitizenProfile.Faith.BELIEVER  # the believer view counts the god's own chanters (Targeting.believers_in)
 	_d.crowd.citizens.append(p)
+	CubeArt.dress(p, &"believer")
 	return p
 
 

@@ -204,6 +204,7 @@ func _spawn(spec: Dictionary, i: int) -> void:
 		p.lure_reach = WillOWisp.LURE_REACH
 		p.go_duty(at)
 		inquisitor = p
+		CubeArt.dress(p, &"inquisitor")
 		_job[p.get_instance_id()] = {"role": -1, "k": 0, "left": false, "dry": 0.0, "look": 0.0}
 	else:
 		p = d.crowd.add_soldier(at)
@@ -211,6 +212,7 @@ func _spawn(spec: Dictionary, i: int) -> void:
 		p.corps = Person.Corps.NONE
 		p.tabard_tint = GOLD
 		soldiers.append(p)
+		CubeArt.dress(p, &"soldier")
 		p.send_to_post(at, false, true)
 		_job[p.get_instance_id()] = {"role": int(spec.role), "k": int(spec.k), "left": false, "dry": 0.0, "look": 0.0}
 	p.pace = d.chamber.pace

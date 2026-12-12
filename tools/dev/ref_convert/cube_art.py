@@ -56,6 +56,16 @@ PIECES = {
     "banner_star": ("props_d", 5, 0.085, 16),
     "statue": ("props_d", 6, 0.15, 24),
     "seat_ring": ("props_d", 7, 0.1, 16),
+    # The kit (art round C): pillars on wall ends, the court's feature wall, floor details.
+    "pillar_lantern": ("pillars", 0, 0.17, 28),
+    "pillar_flowers": ("pillars", 1, 0.17, 28),
+    "pier_dome": ("pillars", 2, 0.17, 24),
+    "detail_star": ("floor_details", 0, 0.17, 20),
+    "detail_petals": ("floor_details", 2, 0.12, 8),
+    "detail_leaves": ("floor_details", 3, 0.12, 10),
+    "detail_cracks": ("floor_details", 4, 0.17, 16),
+    "detail_ring": ("floor_details", 6, 0.17, 16),
+    "detail_rosette": ("floor_details", 7, 0.17, 16),
     "believer_open_x": ("props_c", 1, 0.138, 40),
     "arch": ("props_b", 0, 0.27, 40),
     "gate_up_y": ("props_b", 1, 0.42, 32),
@@ -252,6 +262,99 @@ def wall_strip():
     return c
 
 
+WALL_KIT_ROWS = 36  # CubeArt.WALL_H in round C
+CAP_ROWS = 4
+PANEL = 32  # one wall piece (a ground unit) a panel, CubeArt.PANEL_W
+PANELS = 8
+TOP_Y = 40  # where the wall-top tiles start in the atlas
+TOPS = 4
+
+
+def mode_down(a, w, h, colors):
+    """`a` (RGBA) shrunk to w x h by taking, in each target pixel's block, the most common colour of the piece's own palette:
+    painted pixel art keeps its crisp blocks and lines (Lanczos turned panels into speckle, round A)."""
+    im = Image.fromarray(a, "RGBA").convert("RGB")
+    q = im.quantize(colors=colors, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)
+    idx = np.array(q)
+    pal = np.array(q.getpalette()[:colors * 3]).reshape(-1, 3)
+    H, W = idx.shape
+    out = np.zeros((h, w, 3), np.uint8)
+    for y in range(h):
+        for x in range(w):
+            blk = idx[int(y * H / h):max(int((y + 1) * H / h), int(y * H / h) + 1), int(x * W / w):max(int((x + 1) * W / w), int(x * W / w) + 1)]
+            out[y, x] = pal[np.bincount(blk.ravel()).argmax()]
+    return out
+
+
+def _cap(c, x0, w):
+    c[0, x0:x0 + w, :3] = CAP_HI
+    c[1, x0:x0 + w, :3] = STONE
+    for x in range(x0, x0 + w):
+        c[2, x, :3] = STONE_MID if (x // 2) % 2 == 0 else STONE_DARK
+    c[3, x0:x0 + w, :3] = GOLD
+
+
+def _top_tile(c, x0, y0, k):
+    """A 64 x 32 wall-top diamond: capstones (two along each axis) with joints; k 1 a gold seam, 2 worn, 3 with a gold stud."""
+    for y in range(32):
+        for x in range(64):
+            gx = (x / 32 + (y + 0.5) / 16) / 2 - 0.5  # ground units from the tile's top corner
+            gy = ((y + 0.5) / 16 - x / 32) / 2 + 0.5
+            if not (0 <= gx < 1 and 0 <= gy < 1):
+                continue
+            col = STONE if (int(gx * 2) + int(gy * 2)) % 2 == 0 else STONE_MID
+            if min(gx * 2 % 1, gy * 2 % 1) < 0.07:
+                col = STONE_DARK
+            if k == 1 and 0.47 < gx < 0.53 and 0.15 < gy < 0.85:
+                col = GOLD
+            if k == 2 and 0.3 < gx < 0.45 and abs(gy - 0.55 - (gx - 0.3) * 1.5) < 0.04:
+                col = STONE_DARK
+            if k == 3 and (gx - 0.5) ** 2 + (gy - 0.5) ** 2 < 0.006:
+                col = GOLD_LIGHT
+            c[y0 + y, x0 + x, :3] = col
+            c[y0 + y, x0 + x, 3] = 255
+
+
+def wall_kit():
+    """The walls' atlas (CubeArt.textured_mesh(), round C), 256 x 72: rows 0..35 the faces, PANELS panels of PANEL px, each a cap
+    (CAP_ROWS: lip, dentils, gold line) over one of the Codex wall panels (wall_panels.png in reading order: statue niche, candle
+    niche, angel relief, blind arches, star medallion, jasmine, sky window, plain with a rosette) cut of its top and bottom courses
+    and shrunk by mode_down(); rows TOP_Y.. the wall tops, TOPS capstone diamonds of 64 x 32."""
+    w = PANEL * PANELS
+    c = np.zeros((TOP_Y + 32, w, 4), np.uint8)
+    for i in range(PANELS):
+        a = cut("wall_panels", i)
+        h, w0 = a.shape[:2]
+        a = a[int(h * 0.12):int(h * 0.97), int(w0 * 0.05):int(w0 * 0.95)].copy()  # the edge columns carry magenta fringe
+        r, g, b = (a[..., k].astype(int) for k in range(3))
+        a[(r - g > 45) & (b - g > 30), :3] = STONE_MID
+        a[..., 3] = 255
+        c[CAP_ROWS:WALL_KIT_ROWS, i * PANEL:(i + 1) * PANEL, :3] = mode_down(a, PANEL, WALL_KIT_ROWS - CAP_ROWS, 20)
+        c[:WALL_KIT_ROWS, i * PANEL:(i + 1) * PANEL, 3] = 255
+        _cap(c, i * PANEL, PANEL)
+    for k in range(TOPS):
+        _top_tile(c, k * 64, TOP_Y, k)
+    return c
+
+
+def court_floor():
+    """128 x 64, the clearing's paving: larger slabs (one a ground unit) in two warm tones (its gold is the rings round the tree)."""
+    w, h = 128, 64
+    c = np.zeros((h, w, 4), np.uint8)
+    c[..., 3] = 255
+    for y in range(h):
+        for x in range(w):
+            gx = (x / 32 + (y + 0.5) / 16) / 2
+            gy = ((y + 0.5) / 16 - x / 32) / 2
+            i, j = int(np.floor(gx)), int(np.floor(gy))
+            fx, fy = gx - i, gy - j
+            col = (150, 138, 140) if (i + j) % 2 == 0 else (140, 130, 136)
+            if min(fx, fy) < 0.03:
+                col = GROUT
+            c[y, x, :3] = col
+    return c
+
+
 def arcade():
     """64 x ARCADE_ROWS: the aqueduct the floating cloister stands on (the concept's arches over the clouds), hung under the
     floor's south and east edges: a cornice, then one tall round arch a period (two ground units) whose opening is clear (the
@@ -291,7 +394,17 @@ def clouds():
     return out
 
 
-SURFACES = {"floor": floor_tile, "wall": wall_strip, "arcade": arcade, "clouds": clouds}
+def feature_wall():
+    """The court's feature wall (CubeArt, the court's north wall): the right arm of the Codex screen wall (pillars.png, piece 3),
+    the face running from its back corner down to the lower right, fitted to 0.26. Its anchor is the arm's lowest right end."""
+    a = cut("pillars", 3)
+    a = a[:, a.shape[1] // 2 - 6:]
+    return fit(a, 0.26, 48)
+
+
+SURFACES = {"floor": floor_tile, "wall": wall_strip, "wall_kit": wall_kit, "court_floor": court_floor, "arcade": arcade,
+            "clouds": clouds}
+SPRITES = {"feature_wall": feature_wall}
 
 
 def preview(made, path):
@@ -332,13 +445,20 @@ def main():
     ap.add_argument("--out")
     ap.add_argument("--preview")
     a = ap.parse_args()
-    names = list(PIECES) + list(SURFACES) if a.pieces in ([], ["all"]) else a.pieces
+    names = list(PIECES) + list(SURFACES) + list(SPRITES) if a.pieces in ([], ["all"]) else a.pieces
     out = Path(a.out) if a.out else OUT
     out.mkdir(parents=True, exist_ok=True)
     man_path = out / "manifest.json"
     man = json.loads(man_path.read_text()) if man_path.exists() else {}
     made = []
     for n in names:
+        if n in SPRITES:
+            c = SPRITES[n]()
+            Image.fromarray(c, "RGBA").save(out / f"{n}.png")
+            man[n] = {"size": [c.shape[1], c.shape[0]], "anchor": anchor_of(c)}
+            made.append((n, c))
+            print(f"{n}: {c.shape[1]}x{c.shape[0]} anchor {man[n]['anchor']}")
+            continue
         if n in SURFACES:
             c = SURFACES[n]()
             Image.fromarray(c, "RGBA").save(out / f"{n}.png")

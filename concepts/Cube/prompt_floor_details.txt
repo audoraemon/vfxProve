@@ -1,0 +1,17 @@
+Use the $imagegen skill to generate ONE image and save it in the current directory as floor_details.png. Do not write code, do not edit any other file.
+
+The image is a GAME ASSET SHEET (not a scene) for a 2D isometric pixel-art game. Attached image 1 is the concept painting of this place: its paved floors are the subject (pale marble paving with gold inlays, moss in the joints, petals). Match its style and palette EXACTLY. Attached image 2 is an asset sheet from the same set: match its pixel density and isometric camera.
+
+Background: one flat, solid, pure magenta colour (#FF00FF) everywhere, no gradient, no ground plane round the objects, no shadows on the background. Each object stands alone with a wide magenta gap around it (at least 80 px). No text, no labels.
+
+Paint exactly 8 FLAT FLOOR DETAILS lying flat on the ground, seen from the isometric camera of image 1 (so each one is squashed to half its width in height), in 2 rows of 4:
+Row 1:
+1. A diamond-shaped pale marble floor plate with a gold border and a gold eight-pointed star in the middle.
+2. An irregular patch of dark green moss with a few tiny white flowers.
+3. A small scatter of white jasmine petals.
+4. A scatter of small golden leaves.
+Row 2:
+5. A cracked pale marble paving slab, the cracks thin and dark.
+6. Small tufts of grass growing out of a paving joint.
+7. A round gold inlay ring set in pale marble.
+8. A worn, slightly darker marble slab with a faint carved rosette.

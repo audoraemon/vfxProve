@@ -1,0 +1,18 @@
+Use the $imagegen skill to generate ONE image and save it in the current directory as wall_panels.png. Do not write code, do not edit any other file.
+
+The image is a GAME TEXTURE SHEET for a 2D pixel-art game. Attached image 1 is the concept painting of this place (a moonlit white-marble cloister with gold trim floating over night clouds): match its marble, gold, navy and jasmine palette and its carving style EXACTLY. Attached image 2 is an asset sheet from the same game: match its pixel-art look.
+
+Paint 8 WALL PANELS, seen straight from the front (a flat orthographic elevation, NOT isometric, no perspective). Every panel is a rectangle exactly 8 wide by 5 tall, filled edge to edge with wall (no border, no frame round the panel, no ground, no sky round it), so panels can stand side by side in a wall. Arrange them in 2 rows of 4 with wide gaps of one flat solid pure magenta (#FF00FF) between and around them. No text, no labels.
+
+Pixel art with a clean, chunky pixel grid: every art pixel is a crisp square block (about 1/32 of a panel's width), no blur, no gradients, no noise, a limited palette (about 16 colours per panel). Soft light from the upper left.
+
+Row 1:
+1. An arched niche holding a small white hooded praying statue.
+2. An arched niche with a lit candle and a small gold eight-pointed star above it.
+3. A relief carving of a kneeling angel with folded wings.
+4. A row of three small blind arches with gold keystones.
+Row 2:
+5. A round gold eight-pointed star medallion in a square carved frame.
+6. Marble block masonry half covered in dark green leaves and white jasmine flowers.
+7. A narrow arched window open to a deep navy night sky with two small stars.
+8. Plain marble block masonry with one small gold rosette in the middle.

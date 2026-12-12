@@ -1,0 +1,11 @@
+Use the $imagegen skill to generate ONE image and save it in the current directory as pillars.png. Do not write code, do not edit any other file.
+
+The image is a GAME ASSET SHEET (not a scene) for a 2D isometric pixel-art game. Attached image 1 is the concept painting of this place: match its style, palette, materials, flowers and lights EXACTLY. Attached image 2 is an asset sheet from the same set: match its outline weight, pixel density and isometric camera.
+
+Background: one flat, solid, pure magenta colour (#FF00FF) everywhere, no gradient, no floor, no ground plane, no cast shadows on the background. Every object stands alone with a wide magenta gap around it (at least 80 px). No text, no labels. Light from the UPPER LEFT.
+
+Paint exactly 4 objects, all seen from the same isometric camera as image 1:
+1. A square white-marble corner pillar, about one and a half times the height of the cloister walls of image 1, a gold eight-pointed star carved on each of its two visible faces, a moulded capital, and a small iron candle lantern burning warm on top.
+2. The same pillar with a mound of white jasmine and dark green leaves on its capital instead of the lantern.
+3. A shorter, thicker wall-end pier: a square marble post a little taller than the walls, with a gold band and a small gold dome on top.
+4. A TALL CARVED MARBLE SCREEN WALL shaped like the far corner of a room seen from inside it: two wall faces meet at a back corner at the top; one face runs from the corner down toward the lower left, the other from the corner down toward the lower right; we see the inner faces of both. Each face holds two tall arched niches with white hooded praying statues, a navy banner with a gold star between them, candles burning on the sills, jasmine trailing from the top. As in the back of the court in image 1. About twice as tall as the walls of image 1.

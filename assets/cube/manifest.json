@@ -69,6 +69,76 @@
    40
   ]
  },
+ "detail_cracks": {
+  "size": [
+   68,
+   40
+  ],
+  "anchor": [
+   34,
+   36
+  ]
+ },
+ "detail_leaves": {
+  "size": [
+   17,
+   15
+  ],
+  "anchor": [
+   12,
+   11
+  ]
+ },
+ "detail_petals": {
+  "size": [
+   18,
+   17
+  ],
+  "anchor": [
+   12,
+   13
+  ]
+ },
+ "detail_ring": {
+  "size": [
+   68,
+   39
+  ],
+  "anchor": [
+   34,
+   35
+  ]
+ },
+ "detail_rosette": {
+  "size": [
+   68,
+   39
+  ],
+  "anchor": [
+   34,
+   35
+  ]
+ },
+ "detail_star": {
+  "size": [
+   68,
+   40
+  ],
+  "anchor": [
+   34,
+   35
+  ]
+ },
+ "feature_wall": {
+  "size": [
+   139,
+   139
+  ],
+  "anchor": [
+   120,
+   133
+  ]
+ },
  "flowers_big": {
   "size": [
    47,
@@ -107,6 +177,36 @@
   "anchor": [
    20,
    107
+  ]
+ },
+ "pier_dome": {
+  "size": [
+   31,
+   53
+  ],
+  "anchor": [
+   15,
+   49
+  ]
+ },
+ "pillar_flowers": {
+  "size": [
+   36,
+   62
+  ],
+  "anchor": [
+   18,
+   58
+  ]
+ },
+ "pillar_lantern": {
+  "size": [
+   31,
+   66
+  ],
+  "anchor": [
+   15,
+   62
   ]
  },
  "seat_ring": {

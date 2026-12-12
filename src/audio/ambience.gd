@@ -147,6 +147,11 @@ func _process(delta: float) -> void:
 		for f: Dictionary in _crowd.fires.fires.values():
 			fire += float(f.get("intensity", 0.0))
 	var want := targets(night, _crowd.panic_level(), fire)
+	var city := City.current()
+	var town := city == null or city.town_ambience()
+	if not town:
+		want["amb_day"] = 0.0
+		want["amb_night"] = 0.0
 	for cue: StringName in _gain:
 		_gain[cue] = move_toward(_gain[cue], want[cue], (CROWD_EASE if String(cue).begins_with("crowd_") else EASE) * delta)
 		var p: AudioStreamPlayer = _players[cue]
@@ -161,6 +166,8 @@ func _process(delta: float) -> void:
 	_cries(delta, _crowd.panic_level())
 	if _fire != null:
 		_fire.step(delta)
+	if not town:
+		return
 	_animal_call(delta, night)
 	_child_call(delta, night)
 	_next_call -= delta

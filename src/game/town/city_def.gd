@@ -15,6 +15,9 @@ func pocket_art() -> Node2D: return null
 func look_grade() -> Dictionary: return {}
 ## A pocket's own light pools (TownPools, as pools_for()'s: pos, g, radius, color, flicker, alpha): drawn only, nothing reads them.
 func look_lights() -> Array[Dictionary]: return []
+## Whether the town's own sound plays here (Ambience: the day and night beds -- birds, crickets, the town far off -- and the calls of
+## birds, night creatures, dogs, cats and children). A place that is not a town (the Cube) keeps only its own atmosphere.
+func town_ambience() -> bool: return true
 func map() -> Rect2: return Rect2()
 func town() -> Rect2: return Rect2()                       # the walled core (Aldermere: TownLayout.TOWN)
 func rivers() -> Array[Rect2]: return []

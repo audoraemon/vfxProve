@@ -39,6 +39,8 @@ func look_grade() -> Dictionary:
 	return {"lift": Vector3(0.0, 0.01, 0.04), "gain": Vector3(0.74, 0.74, 0.86), "warm": Vector3(1.05, 1.0, 0.95),
 		"cool": Vector3(0.96, 0.99, 1.06), "calm": 0.0, "vignette": 0.55}
 func look_lights() -> Array[Dictionary]: return CubeArt.lights(maze)
+## No crickets, birds or town far off in the Cube: its atmosphere is its own (CubeSound's wind and hum).
+func town_ambience() -> bool: return false
 
 
 ## The walls, the tree's block and the cloud void: every solid cell of the Cube's ground.

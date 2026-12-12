@@ -1,11 +1,10 @@
 {
- "hash": "d159db5f6e05ecbb",
- "updated": "2026-12-13T02:03:42+07:00",
+ "hash": "3c5b4ccb8021412a",
+ "updated": "2026-12-13T02:36:51+07:00",
  "changes": {
-  "date": "<t:1797102222:f>",
+  "date": "<t:1797104211:f>",
   "items": [
-   "Done: Tier 2 review: Mask walks + wrong-kill cost, Usurper loyal men + vote, Trial platform art + collapse fix",
-   "New: Play test the Tier 2 review: Mask, Usurper, Trial"
+   "Done: The Cube: Starlit Cloister art round (Codex)"
   ]
  },
  "snapshot": {
@@ -143,11 +142,11 @@
    },
    "cube-art": {
     "title": "The Cube: Starlit Cloister art round (Codex)",
-    "status": "doing",
+    "status": "done",
     "area": "Town",
     "needs_you": false,
     "branch": "feat/cube-art",
-    "updated": "2026-12-12",
+    "updated": "2026-12-13",
     "order": 943
    },
    "cube-awaken": {
@@ -2443,26 +2442,18 @@
   "branches": [
    {
     "name": "feat/staging",
-    "ahead": 2,
+    "ahead": 6,
     "behind": 0,
     "date": "2026-12-13",
-    "subject": "docs: Tier 2 review rulings -- V7.41 Dominion night bot fix, V7.37 struck",
+    "subject": "feat: the Cube's art round 4 (wall rims and trim, moonlit faces, tree rays, vignette, seat candles, gate runes, sway, fireflies, far islands, mist)",
     "pushed": true
    },
    {
     "name": "feat/cube-art",
-    "ahead": 2,
+    "ahead": 6,
     "behind": 0,
     "date": "2026-12-13",
-    "subject": "feat: the Cube's art round 3 (wall kit, pillars, shadows, floor details, feature wall, motion, dressed people)",
-    "pushed": false
-   },
-   {
-    "name": "feat/tier2-review",
-    "ahead": 2,
-    "behind": 0,
-    "date": "2026-12-13",
-    "subject": "docs: Tier 2 review rulings -- V7.41 Dominion night bot fix, V7.37 struck",
+    "subject": "feat: the Cube's art round 4 (wall rims and trim, moonlit faces, tree rays, vignette, seat candles, gate runes, sway, fireflies, far islands, mist)",
     "pushed": false
    },
    {

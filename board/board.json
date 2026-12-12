@@ -1,8 +1,8 @@
 {
- "hash": "bba0a61d5b28a51d",
- "updated": "2026-12-12T09:43:34+07:00",
+ "hash": "b1c62d7fb891395c",
+ "updated": "2026-12-12T18:20:48+07:00",
  "changes": {
-  "date": "<t:1797043414:f>",
+  "date": "<t:1797074448:f>",
   "items": []
  },
  "snapshot": {
@@ -2412,28 +2412,28 @@
   },
   "branches": [
    {
-    "name": "feat/tier2-review",
-    "ahead": 40,
-    "behind": 101,
+    "name": "feat/staging",
+    "ahead": 44,
+    "behind": 0,
     "date": "2026-12-12",
-    "subject": "fix: the Mask -- one compulsion never leads both Eyes out (t2review compelled Eyes, V4.14)",
+    "subject": "fix: Usurper reads the market from Places, not Aldermere's TownLayout (test_city); bread_b rows re-recorded after the merge",
+    "pushed": true
+   },
+   {
+    "name": "feat/tier2-review",
+    "ahead": 44,
+    "behind": 0,
+    "date": "2026-12-12",
+    "subject": "fix: Usurper reads the market from Places, not Aldermere's TownLayout (test_city); bread_b rows re-recorded after the merge",
     "pushed": false
    },
    {
     "name": "feat/cube-awaken",
-    "ahead": 22,
+    "ahead": 29,
     "behind": 1,
     "date": "2026-12-12",
-    "subject": "feat: DEV and --play into the Cube; Cube photographs",
+    "subject": "fix: Cube final-review wave (gate clicks no longer swallow casts, believer profile, old-save forfeit, steps, comments)",
     "pushed": false
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 0,
-    "behind": 0,
-    "date": "2026-12-12",
-    "subject": "gate: hunt_gate.sh judges no pooled-median band for the Hunts (the user, 2026-12-12: \"Drop it for Hunts\")",
-    "pushed": true
    },
    {
     "name": "spike/cube-maze",

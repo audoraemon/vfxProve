@@ -12,21 +12,21 @@
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-12T09:43:34+07:00"
+     "timestamp": "2026-12-12T18:20:48+07:00"
+    },
+    {
+     "title": "feat/staging",
+     "description": "44 commits not in Develop-Main · last commit today\n> fix: Usurper reads the market from Places, not Aldermere's TownLayout (test_city); bread_b rows re-recorded after the merge\n\n**To do** (1)\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
+     "color": 5016537
     },
     {
      "title": "feat/tier2-review",
-     "description": "40 commits not in Develop-Main · last commit today · local only\n> fix: the Mask -- one compulsion never leads both Eyes out (t2review compelled Eyes, V4.14)\n\n**In progress** (1)\n• Tier 2 review: Mask walks + wrong-kill cost, Usurper loyal men + vote, Trial platform art + collapse fix",
+     "description": "44 commits not in Develop-Main · last commit today · local only\n> fix: Usurper reads the market from Places, not Aldermere's TownLayout (test_city); bread_b rows re-recorded after the merge\n\n**In progress** (1)\n• Tier 2 review: Mask walks + wrong-kill cost, Usurper loyal men + vote, Trial platform art + collapse fix",
      "color": 5016537
     },
     {
      "title": "feat/cube-awaken",
-     "description": "22 commits not in Develop-Main · last commit today · local only\n> feat: DEV and --play into the Cube; Cube photographs\n\n**In progress** (1)\n• The Cube: Awaken as a maze rite (Tier 1)",
-     "color": 5016537
-    },
-    {
-     "title": "feat/staging",
-     "description": "merged into Develop-Main · last commit today\n> gate: hunt_gate.sh judges no pooled-median band for the Hunts (the user, 2026-12-12: \"Drop it for Hunts\")\n\n**To do** (1)\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
+     "description": "29 commits not in Develop-Main · last commit today · local only\n> fix: Cube final-review wave (gate clicks no longer swallow casts, believer profile, old-save forfeit, steps, comments)\n\n**In progress** (1)\n• The Cube: Awaken as a maze rite (Tier 1)",
      "color": 5016537
     },
     {

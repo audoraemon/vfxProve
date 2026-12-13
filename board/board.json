@@ -1,18 +1,16 @@
 {
- "hash": "f56eb7531f8abd6b",
- "updated": "2026-12-13T04:42:24+07:00",
+ "hash": "a1321ce6659b9d73",
+ "updated": "2026-12-14T02:45:01+07:00",
  "changes": {
-  "date": "<t:1797111744:f>",
-  "items": [
-   "New: The Cube comes alive: gate animation, fog, sound, counter-rite, dawn, torches"
-  ]
+  "date": "<t:1797191101:f>",
+  "items": []
  },
  "snapshot": {
   "project": {
    "version": "v0.12",
    "tag": "kak-sight-calm",
    "tests": 26424,
-   "updated": "2026-12-13"
+   "updated": "2026-12-14"
   },
   "tasks": {
    "ability-icons-pixellab": {
@@ -2451,24 +2449,16 @@
   "branches": [
    {
     "name": "feat/staging",
-    "ahead": 12,
+    "ahead": 0,
     "behind": 0,
     "date": "2026-12-13",
     "subject": "fix: no crickets, birds or far-off town in the Cube (CityDef.town_ambience); only its own wind and hum",
     "pushed": true
    },
    {
-    "name": "feat/cube-lively",
-    "ahead": 12,
-    "behind": 0,
-    "date": "2026-12-13",
-    "subject": "fix: no crickets, birds or far-off town in the Cube (CityDef.town_ambience); only its own wind and hum",
-    "pushed": false
-   },
-   {
     "name": "spike/cube-maze",
     "ahead": 1,
-    "behind": 78,
+    "behind": 90,
     "date": "2026-12-11",
     "subject": "spike: the Cube maze tower-defence (CubeCity, CubeSpikeDirector, cube_spike mission)",
     "pushed": false
@@ -2476,7 +2466,7 @@
    {
     "name": "feat/descend-transition",
     "ahead": 0,
-    "behind": 280,
+    "behind": 292,
     "date": "2026-12-06",
     "subject": "fix: descend transition r23 review: procedural sound provenance checks the script writes and seeds its own cue; wind + whoosh lowered so their mix sits 3.5 dB under the battle music (gate tools/dev/descend_sound_check.py also rebuilds the WAVs byte for byte); dead rotation and shader axis paths dropped, split names renamed, constant layer orders, trails on the front layer's drawn edge",
     "pushed": false
@@ -2484,7 +2474,7 @@
    {
     "name": "feat/wish-clarity",
     "ahead": 3,
-    "behind": 687,
+    "behind": 699,
     "date": "2026-11-27",
     "subject": "test: re-record the 70 references the fair-life merge moves on the Veil landing",
     "pushed": false
@@ -2492,7 +2482,7 @@
    {
     "name": "feat/god-progression",
     "ahead": 0,
-    "behind": 1059,
+    "behind": 1071,
     "date": "2026-11-17",
     "subject": "test: the walker also credits Borrowed Life's kills",
     "pushed": true
@@ -2500,7 +2490,7 @@
    {
     "name": "fix/evac-recalm",
     "ahead": 1,
-    "behind": 1932,
+    "behind": 1944,
     "date": "2026-10-09",
     "subject": "fix: citizens who drop back to calm during an evacuation flee again",
     "pushed": false
@@ -2508,7 +2498,7 @@
    {
     "name": "feat/capital-city",
     "ahead": 0,
-    "behind": 1890,
+    "behind": 1902,
     "date": "2026-10-09",
     "subject": "docs: capital summary after polish 3",
     "pushed": true
@@ -2516,8 +2506,8 @@
   ],
   "main": {
    "name": "feat/Develop-Main",
-   "date": "2026-12-12",
-   "subject": "perf: the Cube benched against The Warning"
+   "date": "2026-12-13",
+   "subject": "fix: no crickets, birds or far-off town in the Cube (CityDef.town_ambience); only its own wind and hum"
   }
  }
 }

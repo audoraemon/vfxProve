@@ -5,7 +5,12 @@ extends Node2D
 ## (the Champion, a priest, a bearer, the Prophet, the ram, a straggler over WarSquad.STRAGGLE) carries its own ring; a turned or raised
 ## figure is added with a `side_of` Callable that is read each draw, so a whisper's end gives the gold back. Rings and pennants keep a
 ## fixed screen size (the world size is the pixel size over the camera's zoom). A god colour that clashes with gold (WarPalette.clashes)
-## gets a dark outline under each ring and a diamond glyph on each pennant. The buffers are reused: nothing is allocated per frame.
+## gets a dark outline under each of its rings and its pennant, and a diamond glyph on its pennant. The sides also differ by shape, not only
+## by hue: every Halcyon pennant carries the sun-cross glyph (art director's ruling, any god, any zoom). The buffers are reused: nothing is
+## allocated per frame.
+##
+## Place it at the ORIGIN of the figures' parent (position 0, no rotation or scale): the marks are in the same screen space as the figures'
+## own positions (Iso.ground_to_screen), below the figures and above the ground.
 
 const RING_PX_SQUAD := 28.0
 const RING_PX_FIGURE := 10.0
@@ -29,10 +34,15 @@ var _ring_px := PackedFloat32Array()
 var _ring_col := PackedColorArray()
 var _pen_pos := PackedVector2Array()
 var _pen_col := PackedColorArray()
+## Which rings and pennants take the dark outline (our marks under a god colour that clashes with gold), and each pennant's glyph.
+var _ring_outline := PackedByteArray()
+var _pen_outline := PackedByteArray()
+var _pen_glyph := PackedByteArray()
 var _tri := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 var _dia := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
-## How many times _draw has run (one a frame, however many marks).
-var draws := 0
+
+## The pennant glyphs: the sun-cross on Halcyon's, the diamond on ours under a clashing god colour, none otherwise.
+enum Glyph { NONE, SUN_CROSS, DIAMOND }
 
 
 func add_squad(s: WarSquad) -> void:
@@ -123,6 +133,10 @@ func _collect() -> void:
 	_ring_col.resize(0)
 	_pen_pos.resize(0)
 	_pen_col.resize(0)
+	_ring_outline.resize(0)
+	_pen_outline.resize(0)
+	_pen_glyph.resize(0)
+	var clash := WarPalette.clashes(WarPalette.god_colour())
 	for s in _squads:
 		var sum := Vector2.ZERO
 		var n := 0
@@ -139,6 +153,10 @@ func _collect() -> void:
 		_ring_col.append(col)
 		_pen_pos.append(Iso.ground_to_screen(c))
 		_pen_col.append(col)
+		var ours := s.side == WarSquad.SIDE_OURS
+		_pen_outline.append(1 if clash and ours else 0)
+		_pen_glyph.append(Glyph.SUN_CROSS if s.side == WarSquad.SIDE_HALCYON else (Glyph.DIAMOND if clash and ours else Glyph.NONE))
+		_ring_outline.append(1 if clash and ours else 0)
 		var lead := s.lead()
 		for p in s.roster():
 			if not is_instance_valid(p) or not p.is_alive():
@@ -146,7 +164,9 @@ func _collect() -> void:
 			if s.role_of(p) != "" or p.ground_pos.distance_to(lead) > WarSquad.STRAGGLE:
 				_ring_pos.append(Iso.ground_to_screen(p.ground_pos))
 				_ring_px.append(RING_PX_FIGURE)
-				_ring_col.append(WarPalette.side_colour(allegiance(p)))
+				var a := allegiance(p)
+				_ring_col.append(WarPalette.side_colour(a))
+				_ring_outline.append(1 if clash and a == WarSquad.SIDE_OURS else 0)
 	for i in _figs.size():
 		var f: Variant = _figs[i]
 		if not is_instance_valid(f) or not ("ground_pos" in f):
@@ -158,6 +178,24 @@ func _collect() -> void:
 		_ring_pos.append(Iso.ground_to_screen(f.ground_pos))
 		_ring_px.append(RING_PX_FIGURE)
 		_ring_col.append(WarPalette.side_colour(side))
+		_ring_outline.append(1 if clash and side == WarSquad.SIDE_OURS else 0)
+
+
+## The world radius ring `i` is drawn at: its screen pixels over the zoom (what _draw uses).
+func draw_radius(i: int) -> float:
+	return world_radius(_ring_px[i])
+
+
+func ring_outlined(i: int) -> bool:
+	return _ring_outline[i] != 0
+
+
+func pennant_glyph(i: int) -> int:
+	return _pen_glyph[i]
+
+
+func pennant_outlined(i: int) -> bool:
+	return _pen_outline[i] != 0
 
 
 func _process(_delta: float) -> void:
@@ -165,14 +203,12 @@ func _process(_delta: float) -> void:
 
 
 func _draw() -> void:
-	draws += 1
 	_collect()
 	var z := _zoom()
-	var clash := WarPalette.clashes(WarPalette.god_colour())
 	for i in _ring_pos.size():
-		var r := _ring_px[i] / z
+		var r := draw_radius(i)
 		draw_set_transform(_ring_pos[i], 0.0, Vector2(1.0, RING_FLAT))
-		if clash:
+		if _ring_outline[i] != 0:
 			draw_arc(Vector2.ZERO, r, 0.0, TAU, SEGMENTS, OUTLINE, (RING_LINE_PX + 2.0) / z)
 		draw_arc(Vector2.ZERO, r, 0.0, TAU, SEGMENTS, _ring_col[i], RING_LINE_PX / z)
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
@@ -180,19 +216,24 @@ func _draw() -> void:
 		var foot := _pen_pos[i]
 		var top := foot + Vector2(0.0, -PENNANT_POLE_PX / z)
 		var fl := PENNANT_FLAG_PX / z
-		if clash:
+		if _pen_outline[i] != 0:
 			draw_line(foot, top, OUTLINE, 3.0 / z)
 		draw_line(foot, top, _pen_col[i], 1.0 / z)
 		_tri[0] = top
 		_tri[1] = top + Vector2(fl.x, fl.y * 0.5)
 		_tri[2] = top + Vector2(0.0, fl.y)
 		draw_colored_polygon(_tri, _pen_col[i])
-		if clash:
-			# The god glyph: a dark diamond on the flag, so ours never reads as Halcyon's gold.
-			var m := top + Vector2(fl.x * 0.3, fl.y * 0.5)
-			var g := fl.y * 0.28
-			_dia[0] = m + Vector2(0.0, -g)
-			_dia[1] = m + Vector2(g, 0.0)
-			_dia[2] = m + Vector2(0.0, g)
-			_dia[3] = m + Vector2(-g, 0.0)
-			draw_colored_polygon(_dia, OUTLINE)
+		var m := top + Vector2(fl.x * 0.3, fl.y * 0.5)
+		match _pen_glyph[i]:
+			Glyph.SUN_CROSS:
+				# Halcyon's sun-cross: a dark cross on the gold flag, so the sides differ by shape at any god colour.
+				var g := fl.y * 0.3
+				draw_line(m - Vector2(g, 0.0), m + Vector2(g, 0.0), OUTLINE, 1.0 / z)
+				draw_line(m - Vector2(0.0, g), m + Vector2(0.0, g), OUTLINE, 1.0 / z)
+			Glyph.DIAMOND:
+				var g2 := fl.y * 0.28
+				_dia[0] = m + Vector2(0.0, -g2)
+				_dia[1] = m + Vector2(g2, 0.0)
+				_dia[2] = m + Vector2(0.0, g2)
+				_dia[3] = m + Vector2(-g2, 0.0)
+				draw_colored_polygon(_dia, OUTLINE)

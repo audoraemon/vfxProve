@@ -95,6 +95,7 @@ func _spawn(m: Dictionary, tint: Color, at: Vector2) -> Person:
 	p.corps = Person.Corps.NONE
 	p.side = side
 	p.design_wanted = str(m.design)
+	p.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST  # no green fringe at the key's edge
 	p.material = WarPalette.material()  # the one shared palette-key material (CW22): never one per figure
 	p.tabard_tint = tint
 	p.health = float(st.health)

@@ -10,8 +10,8 @@ const KEY := Color("3cff3c")
 const KEY_HUE_DEG := 120.0
 const KEY_TOLERANCE := Vector2(12.0, 0.7)
 const HALCYON_GOLD := Color("e8c040")
-## A god colour within this many degrees of gold, at a value this close and a saturation this high, clashes with Halcyon's (CW32).
-const CLASH_DEG := 25.0
+## A god colour within this many degrees of gold (35: ruin at 29 degrees outlines too, art director's ruling), at a value this close and a saturation this high, clashes with Halcyon's (CW32).
+const CLASH_DEG := 35.0
 const CLASH_VALUE := 0.3
 const CLASH_SAT := 0.25
 const SHADER_PATH := "res://src/game/war/war_figure.gdshader"

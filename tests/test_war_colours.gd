@@ -7,10 +7,8 @@ extends RefCounted
 const DT := 0.05
 const STRIP := Rect2(-28.0, -26.0, 56.0, 12.0)
 const PIN := 4242
-const GODS := {
-	"ruin": Color("e8602a"), "passage": Color("4a90e8"), "veil": Color("3ab8a8"),
-	"decree": Color("f0d890"), "death": Color("98d880"), "dominion": Color("a060e0"),
-}
+## The six gods' colours as the World Map has them (not copied: read from WorldMap.GOD_COL).
+const GODS := WorldMap.GOD_COL
 
 
 ## A thing with a ground_pos, as the ram (a DummyEnemy) or a risen Visitor has.
@@ -123,6 +121,11 @@ static func _materials(t) -> void:
 			n += 1
 			all_shared = all_shared and p.material == m
 	t.check(n == 20 and all_shared, "all 20 figures of two 10-figure squads hold the same material instance")
+	var nearest := true
+	for sq in [ours, theirs]:
+		for p in (sq as WarSquad).members():
+			nearest = nearest and p.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST
+	t.check(nearest, "every war figure samples with nearest filtering (no green fringe at the key edge)")
 	var town_none := true
 	for p in (s.crowd as Crowd).citizens:
 		town_none = town_none and p.material == null
@@ -240,43 +243,69 @@ static func _rings(t) -> void:
 	_done(s)
 
 
-## The ring's on-screen size is the same at the closest and the farthest zoom (+-1 px).
+## The ring's on-screen size, from the radius _draw uses (draw_radius), is the same at the closest and the farthest zoom (+-1 px).
 static func _zoom(t) -> void:
+	var s := _world()
+	WarPalette.set_god_colour(Color("4a90e8"))
 	var marks := WarMarks.new()
+	_squad(s, WarSquad.SIDE_OURS, [_melee("F1", "militia_spear", 3), _melee("F5", "prophet", 1, "prophet")], Vector2(-20.0, -20.0), marks)
 	var sizes: Array[float] = []
+	var worlds: Array[float] = []
 	for z in [0.5, 1.0, 2.0, 3.0]:
 		marks.zoom = z
-		sizes.append(marks.world_radius(WarMarks.RING_PX_SQUAD) * z)
-	var lo: float = sizes.min()
-	var hi: float = sizes.max()
-	t.check(hi - lo <= 1.0 and absf(sizes[0] - WarMarks.RING_PX_SQUAD) <= 1.0, "a ring is %.0f px on screen at zoom 0.5 and 3 (spread %.2f)" % [WarMarks.RING_PX_SQUAD, hi - lo])
-	marks.free()
-
-
-## Gold-like colours clash; the six gods' colours do not (Decree's pale gold does: its outline path is looked at).
-static func _clash(t) -> void:
-	t.check(WarPalette.clashes(Color("e8c040")) and WarPalette.clashes(Color("d8b030")) and WarPalette.clashes(Color("f0d060")), "gold-like colours clash with Halcyon's gold")
-	var clashing: Array[String] = []
-	for g in GODS:
-		if WarPalette.clashes(GODS[g]):
-			clashing.append(g)
-	t.check(not clashing.has("ruin") and not clashing.has("passage") and not clashing.has("veil") and not clashing.has("death") and not clashing.has("dominion"),
-		"no god's colour but (at most) Decree's pale gold clashes (clashing: %s)" % str(clashing))
-	# The outline path: with a clashing god colour the layer draws its outline and glyph; here the plan is the same, the colour is the god's.
-	var s := _world()
-	WarPalette.set_god_colour(GODS["decree"])
-	var marks := WarMarks.new()
-	marks.zoom = 1.0
-	_squad(s, WarSquad.SIDE_OURS, [_melee("F1", "militia_spear", 4)], Vector2(-20.0, -20.0), marks)
-	marks._collect()
-	t.check(WarPalette.clashes(WarPalette.god_colour()) == clashing.has("decree") and marks.ring_count() == 1
-		and marks.ring_colour(0).is_equal_approx(GODS["decree"]), "a clashing god colour still marks our squad in the god's colour (outline and glyph added in the draw)")
+		marks._collect()
+		for i in marks.ring_count():
+			sizes.append(marks.draw_radius(i) * z - marks.ring_px(i))
+		worlds.append(marks.draw_radius(0))
+	var worst := 0.0
+	for d in sizes:
+		worst = maxf(worst, absf(d))
+	t.check(sizes.size() == 8 and worst <= 1.0, "every ring is drawn at its fixed screen size at zoom 0.5 to 3 (worst %.3f px off)" % worst)
+	t.check(worlds[0] > worlds[3] * 5.0, "the world radius itself shrinks as the camera closes in (%.1f at 0.5, %.1f at 3)" % [worlds[0], worlds[3]])
 	marks.free()
 	_done(s)
+
+
+## Gold-like colours, Decree's pale gold and Ruin's orange clash; a far god does not. The plan carries Halcyon's sun-cross always, and
+## the outline (and our diamond) only under a clashing god.
+static func _clash(t) -> void:
+	t.check(WarPalette.clashes(Color("e8c040")) and WarPalette.clashes(Color("d8b030")) and WarPalette.clashes(Color("f0d060")), "gold-like colours clash with Halcyon's gold")
+	t.check(WarPalette.clashes(GODS["decree"]), "Decree's pale gold clashes")
+	t.check(WarPalette.clashes(GODS["ruin"]), "Ruin's orange (29 degrees from gold) clashes")
+	for g in ["passage", "veil", "death", "dominion"]:
+		t.check(not WarPalette.clashes(GODS[g]), "%s's colour does not clash" % g)
+	for g in ["decree", "ruin", "passage", "death"]:
+		var s := _world()
+		WarPalette.set_god_colour(GODS[g])
+		var marks := WarMarks.new()
+		marks.zoom = 1.0
+		_squad(s, WarSquad.SIDE_OURS, [_melee("F1", "militia_spear", 4)], Vector2(-20.0, -20.0), marks)
+		_squad(s, WarSquad.SIDE_HALCYON, [_melee("H1", "crusader_footman", 4)], Vector2(-8.0, -20.0), marks, 1)
+		marks._collect()
+		var clash := WarPalette.clashes(GODS[g])
+		var halcyon_cross := 0
+		var ours_outline := 0
+		var halcyon_outline := 0
+		var ours_diamond := 0
+		for i in marks.pennant_count():
+			var gold := marks.pennant_colour(i).is_equal_approx(WarPalette.HALCYON_GOLD)
+			if gold:
+				halcyon_cross += 1 if marks.pennant_glyph(i) == WarMarks.Glyph.SUN_CROSS else 0
+				halcyon_outline += 1 if marks.pennant_outlined(i) else 0
+			else:
+				ours_outline += 1 if marks.pennant_outlined(i) else 0
+				ours_diamond += 1 if marks.pennant_glyph(i) == WarMarks.Glyph.DIAMOND else 0
+		var ring_out := 0
+		for i in marks.ring_count():
+			ring_out += 1 if marks.ring_outlined(i) else 0
+		t.check(halcyon_cross == 1 and halcyon_outline == 0, "%s: Halcyon's pennant always carries the sun-cross and never an outline" % g)
+		t.check((ours_outline == 1) == clash and (ours_diamond == 1) == clash and (ring_out == 1) == clash, "%s: our outline and diamond are in the plan only when the colour clashes (%s)" % [g, str(clash)])
+		marks.free()
+		_done(s)
 	WarPalette.set_god_colour(Color("e8602a"))
 
 
-## 30 squads and 20 figure rings are one plan in one node: the same counts every time, buffers reused, one child.
+## 30 squads and 20 figure rings are one plan in one node: the same counts every time, no child node per mark.
 static func _budget(t) -> void:
 	var s := _world()
 	var marks := WarMarks.new()

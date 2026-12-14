@@ -63,3 +63,17 @@ Ruling: CW-P2 - The crusade's card is a `MissionCard` with a `crusade` flag; it 
 Ruling: CW-T2a - `GodNight.bank` and `forfeit` read the besieged town from `slot.last_town` (the World Map sets it on Descend and the save keeps it), so a crusade abandoned by quitting and loading is lost on the right town.
 Ruling: CW-T2b - A crusade's bank and forfeit move the night counter first, then call `Conquest.hold` / `Conquest.fall`, then `Conquest.plan_crusades`, so "next in 5" counts from the new night.
 Ruling: CW-T2c - The crusade's clock is `CrusadeBook.DAWN` (300 s) plus the Faith clock; the crusade def's brief names no power.
+
+## Task 7: the battle director
+
+Ruling: CW-P3 - A run with no muster on its def (dev, behaviour_check, the bench) musters Aldermere at 198 believers: 39 militia, 117 crusaders, 0 veterans (`CrusadeDirector.DEV_TOWN`, `DEV_BELIEVERS`).
+Ruling: CW-P4 - The Champion is felled by powers, not blades: his health is 40 (`CHAMPION_HEALTH`) so the militia cannot kill him unaided, three non-melee blows (`CHAMPION_WOUNDS`, through `Person.deathless`) or Death Mark's first blow kill him.
+Ruling: CW-P5 - Our archers stand in a rank 1.5 behind the spear line (not on the hill): crossbows reach 7, so on the hill the line was shot at unanswered. `WarField.archer_spots()` is unused by the director.
+Ruling: CW-P6 - Two balance knobs the headless sims needed: the militia's blows land half as often as a crusader's (`MILITIA_BLOW`, through `WarSquad.blow_base`) and crusader footmen have 2.5 times the unit table's health (`PLATE`). The unit tables are untouched.
+Ruling: CW-P7 - The militia's blades never choose the ram's crew (`WarSquad.prefer` returns `SKIP_RANK`); only a power stops the ram. Without this the line killed the crew at the gate and the ram stalled, so doing nothing could not lose by the gate. They take fighters before bearers, priests and the Champion.
+Ruling: CW-P8 - The spear line stands at x 31 (`LINE_X`), the archers 1.5 and the brawlers 2.5 behind it, the veterans (when the muster has any) at the gate front. Doing nothing loses by the gate at 232.0 s on seeds 1-3 (NIGHT look, Aldermere 39 v 117).
+Ruling: CW-P9 - Priests and bearers are single-figure GUARD squads that follow their host body squad (`_escort`): a priest 1.5 + depth behind and 2.5 aside by turns (so three neighbouring rings never fall within 3.2), a bearer 7 + depth behind (out of the blades' reach until the host breaks). The last priest stands with the Champion.
+Ruling: CW-P10 - The host breaks camp at 25 s (`HOST_MOVES_AT`); the brawlers (20 s) and the second wave (120 s) keep the spec's stage times, the knights and the Champion too (150 s, or crusade morale 50).
+Ruling: CW-P11 - New neutral director hooks `MissionDirector.row_marks()` and `row_colours()` (both `{}`); the Hud reads them to tick the four steps and to colour the two morale bars with the side colours. Other missions are unchanged.
+Ruling: CW-P12 - Small public additions: `Crowd.add_soldier(at, seeds)` (a figure's rng from the director's own generator, so the crowd's rng state is untouched), `WarSquad.hand_to`, `passive`, `prefer`, `blow_base`, `WarField.gate_rect()`.
+Ruling: CW-P13 - The camera only centres on the field: the whole 80 x 48 field does not fit on screen at zoom 0.85 (see the report).

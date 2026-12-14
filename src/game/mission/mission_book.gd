@@ -298,7 +298,7 @@ static func war_missions() -> Array[MissionDef]:
 
 
 ## The crusade's frame (Crusade War Task 2): on the War Field pocket, no Lantern, no wishes; GodNight._crusade_def() adds the town's muster,
-## the god's numbers and the goal naming the town. The director and objectives come with Task 7.
+## the god's numbers and the goal naming the town. CrusadeDirector runs the battle; CrusadeObjective is won and lost by it (dawn is its own loss).
 static func crusade() -> MissionDef:
 	var m := _tier1(CrusadeBook.ID, "The Crusade", PackedStringArray([
 		"Halcyon's crusade is at the gate with a ram and three times your host.",
@@ -312,11 +312,13 @@ static func crusade() -> MissionDef:
 	m.dp_capacity = 0
 	m.clock = CrusadeBook.DAWN
 	m.lantern = ""
+	m.director = CrusadeDirector
 	m.camera_at = WarField.MAP.get_center()
 	m.intro_from = m.camera_at + Vector2(0.0, 6.0)
-	m.intro_banner = "THE CRUSADE"
+	m.intro_banner = "HALCYON'S CRUSADE"
+	m.default_loadout = GodTree.starting("ruin") + GodTree.starting("dominion")
 	m.make_objectives = func() -> Array[Objective]:
-		var out: Array[Objective] = [ClockObjective.new(false, "Dawn", "dawn")]
+		var out: Array[Objective] = [CrusadeObjective.new(), ClockObjective.new(false, "", "dawn")]
 		return out
 	return m
 

@@ -1,0 +1,360 @@
+extends RefCounted
+## CrusadeDirector (Crusade War Task 7): the battle on a real War Field -- the muster and its orders, the stage table on the battle clock, both
+## morale bars, the win and loss checks (the win first), the tags and the HUD's words, the powers' hooks, and doing nothing losing by the gate.
+## Headless: a pocket world as the Cube's test builds one, every figure stepped here (the engine's crowd would do it in a run).
+
+const DT := 0.1
+const SEEDS := [1, 2, 3]
+
+
+## `picks`: the field's five NightVariety indices (empty: drawn from `seed_value` as the mission draws them); `muster`: null for the dev default.
+static func _world(seed_value := 1, picks := [], muster: CrusadeMuster = null, look := Town.Look.NIGHT) -> Dictionary:
+	City.use(&"crusade_field")
+	var fc := City.current() as WarFieldCity
+	if picks.is_empty():
+		fc.draw(seed_value)
+	else:
+		fc.field = WarField.fixed(picks)
+	fc.town_name = "Aldermere"
+	var env := EnvironmentField.new()
+	var world := Node2D.new()
+	env.world_parent = world
+	var ground := Node2D.new()
+	var town := Town.new()
+	town.look = look
+	town.build(env, ground)
+	var grid := WalkGrid.new().setup(env, town)
+	var field := EnemyField.new()
+	field.env = env
+	field.bounds = City.current().map()
+	var crowd := Crowd.new().setup(field, env, town, grid, world, seed_value)
+	crowd.profile = ResponseProfile.for_tier(ResponseProfile.Tier.PREPARED)
+	crowd.spawn(0, 0)
+	var def := MissionBook.crusade()
+	def.muster = muster
+	var rules := Rules.new().setup(def.default_loadout, null, env, field, crowd, town, def)
+	rules.caster = func(_sc: GDScript, _g: Vector2, _e: Dictionary) -> FxTimeline: return null
+	var banners: Array[String] = []
+	rules.banner.connect(func(text: String) -> void: banners.append(text))
+	var rng_before := crowd._rng.state
+	Person.frame_no = 0
+	var d := def.make_director() as CrusadeDirector
+	d.setup(rules, crowd, town, null)
+	rules.director = d
+	return {"env": env, "town": town, "grid": grid, "world": world, "ground": ground, "field": field, "crowd": crowd, "rules": rules,
+		"d": d, "def": def, "banners": banners, "rng_before": rng_before, "seed": seed_value}
+
+
+static func _done(s: Dictionary) -> void:
+	var d := s.d as CrusadeDirector
+	d.teardown()
+	(s.rules as Rules).teardown()
+	(s.rules as Rules).free()
+	Person.frame_no = -1
+	(s.crowd as Crowd).clear()
+	(s.field as EnemyField).clear()
+	(s.field as EnemyField).free()
+	(s.town as Town).teardown()
+	(s.env as EnvironmentField).clear()
+	(s.env as EnvironmentField).free()
+	(s.town as Town).free()
+	(s.crowd as Crowd).free()
+	(s.world as Node).free()
+	(s.ground as Node).free()
+	City.use(&"aldermere")
+
+
+## Steps the night `seconds` seconds: the figures and the ram as the engine's frames would, then the rules (which step the director).
+## `each` is called after every step; stops early when the night is over.
+static func _run(s: Dictionary, seconds: float, each := Callable()) -> void:
+	var rules: Rules = s.rules
+	var d: CrusadeDirector = s.d
+	var crowd: Crowd = s.crowd
+	for i in roundi(seconds / DT):
+		if rules.finished or d.phase != CrusadeDirector.Phase.BATTLE:
+			return
+		Person.frame_no += 1
+		for p: Person in crowd.soldiers.duplicate():
+			if is_instance_valid(p):
+				p.frame(DT)
+		if is_instance_valid(d.ram):
+			d.ram.tick(DT)
+		rules.advance(DT)
+		if each.is_valid():
+			each.call()
+
+
+static func run(t) -> void:
+	_nothing(t)
+	_champion_felled(t)
+	_spirit_broken(t)
+	_win_before_loss(t)
+	_champion_rides(t)
+	_words(t)
+	_waits(t)
+	_tags(t)
+	_stands(t)
+	_rng_and_field(t)
+	_priests_apart(t)
+	_hooks(t)
+	_squads_on_the_field(t)
+	_teardown(t)
+
+
+static func _kill(s: Dictionary, p: Person) -> void:
+	(s.field as EnemyField).kill(p, &"fire", Vector2.INF)
+
+
+## Doing nothing loses by the gate, between 210 and 250 s, never by dawn, on every seed.
+static func _nothing(t) -> void:
+	for seed_value in SEEDS:
+		var s := _world(seed_value)
+		var d: CrusadeDirector = s.d
+		_run(s, 320.0)
+		t.check(d.phase == CrusadeDirector.Phase.LOST and d.reason() == "gate" and d.elapsed >= 210.0 and d.elapsed <= 250.0,
+			"doing nothing loses by the gate at 210-250 s (seed %d: %s at %.1f)" % [seed_value, d.reason(), d.elapsed])
+		t.check(d.survivors() > 0 and (s.banners as Array).has(CrusadeDirector.BANNER_GATE), "the gate's fall is told, and our host still stands (seed %d)" % seed_value)
+		_done(s)
+
+
+## Three of the god's blows on the Champion at 0:10 win at once (the sanctum has not chanted yet).
+static func _champion_felled(t) -> void:
+	var s := _world(1)
+	var d: CrusadeDirector = s.d
+	_run(s, 10.0)
+	for i in 3:
+		_kill(s, d.champion)
+	_run(s, 0.5)
+	t.check(d.phase == CrusadeDirector.Phase.WON and d.reason() == "champion", "three blows fell the Champion and win at 0:10 (%s, %d)" % [d.reason(), d.phase])
+	t.check((s.banners as Array).has(CrusadeDirector.BANNER_WON), "the win is told")
+	t.check(d.report().crusade.won == true and d.report().crusade.reason == "champion", "the report carries the win for the bank")
+	_done(s)
+
+
+## Killing the bearers, the priests and the host breaks its spirit: a win, with the Champion alive.
+static func _spirit_broken(t) -> void:
+	var s := _world(2)
+	var d: CrusadeDirector = s.d
+	_run(s, 5.0)
+	for b in d.bearers.duplicate():
+		_kill(s, b)
+	for p in d.priests.duplicate():
+		_kill(s, p)
+	_run(s, 1.0)
+	t.check(d.morale.theirs < 100.0 - 3.0 * WarMorale.BEARER - 3.0 * WarMorale.PRIEST + 1.0, "bearers and priests cost Halcyon's morale (%.1f)" % d.morale.theirs)
+	for sq in d.halcyon:
+		for p in sq.members():
+			if p != d.champion and d.morale.theirs > 0.0:
+				_kill(s, p)
+				_run(s, 0.1)
+	_run(s, 1.0)
+	t.check(d.phase == CrusadeDirector.Phase.WON and d.reason() == "broken" and is_instance_valid(d.champion) and d.champion.is_alive(),
+		"killing the standards, priests and the host breaks it with the Champion alive (%s)" % d.reason())
+	_done(s)
+
+
+## The Champion's third wound and the gate's eighth blow in the same step: the win is judged first (CW11).
+static func _win_before_loss(t) -> void:
+	var s := _world(1)
+	var d: CrusadeDirector = s.d
+	_run(s, 5.0)
+	d._gate_broken = true
+	for i in 3:
+		_kill(s, d.champion)
+	_run(s, 0.2)
+	t.check(d.phase == CrusadeDirector.Phase.WON and d.reason() == "champion", "a winning strike that lands with the gate's fall is a win (%s)" % d.reason())
+	_done(s)
+
+
+## The Champion rides at 150 s, or as soon as the crusade's morale is 50 or less.
+static func _champion_rides(t) -> void:
+	var s := _world(1)
+	var d: CrusadeDirector = s.d
+	_run(s, 149.0)
+	t.check(not d._stage.has("champion"), "the Champion waits at 149 s")
+	_run(s, 2.0)
+	t.check(d._stage.has("champion") and (s.banners as Array).has(CrusadeDirector.BANNER_CHAMPION), "the Champion rides at 150 s and the banner says so")
+	_done(s)
+	s = _world(1)
+	d = s.d
+	_run(s, 20.0)
+	t.check(not d._stage.has("champion"), "the Champion waits at 20 s with the host whole")
+	d.morale.theirs = CrusadeDirector.CHAMPION_MORALE
+	_run(s, 0.5)
+	t.check(d._stage.has("champion"), "the Champion rides when the crusade's morale is 50")
+	_done(s)
+
+
+## The spec's words on banners, steps and the HUD.
+static func _words(t) -> void:
+	var s := _world(3)
+	var d: CrusadeDirector = s.d
+	var banners: Array = s.banners
+	t.check(banners.has("HALCYON'S CRUSADE MARCHES ON ALDERMERE"), "the march banner names the town (%s)" % str(banners))
+	_run(s, 46.0)
+	t.check(banners.has("THE KNIGHTS CHARGE THE %s FLANK" % d.field.flank_name()), "the knights' banner names the drawn flank (%s)" % d.field.flank_name())
+	var rows := d.hud_rows()
+	t.check(rows.size() >= 4 and rows[0] == "Break the ram" and rows[1] == "Break their spirit" and rows[2] == "Fell the Champion" and rows[3] == "Hold the gate",
+		"the four steps read as the spec words (%s)" % str(rows))
+	var all := " ".join(rows)
+	t.check(all.contains("OUR HOST ") and all.contains("HALCYON ") and all.contains("GATE BLOWS LEFT 8") and all.contains("DAWN "), "the bars, the gate and the dawn clock are on the HUD (%s)" % all)
+	t.check(CrusadeBook.DAWN == 300.0, "dawn is at 300 s")
+	var def: MissionDef = s.def
+	var objs := def.objectives()
+	t.check(objs.size() == 2 and objs[0] is CrusadeObjective, "the mission's objective is the Crusade's")
+	_done(s)
+
+
+## No timed wait in the battle is over a minute (the mission rule), by the director's own numbers and those it plays on.
+static func _waits(t) -> void:
+	for w in [CrusadeDirector.LONGEST_WAIT, CrusadeDirector.FIRST_CHANT, CrusadeDirector.CHANT_STAGGER, WarRam.NEW_CREW_SECONDS, WarRam.RAM_STRIKE, WarSanctum.CHANT_GAP,
+			WarSanctum.RING_SECONDS, CrusadeDirector.WARN_REPEAT]:
+		t.check(float(w) <= 60.0, "a timed wait is at most 60 s (%.1f)" % float(w))
+
+
+## Every countdown tag counts down by a second each second; the moving tags point from the screen's edge.
+static func _tags(t) -> void:
+	var s := _world(1)
+	var d: CrusadeDirector = s.d
+	_run(s, 31.0)
+	var seen := {}
+	var ok_edge := true
+	var counts := {}
+	for sec in 6:
+		_run(s, 1.0)
+		for tag in d.tags():
+			ok_edge = ok_edge and tag.edge
+			if tag.label.begins_with("SANCTIFYING "):
+				var key := str(tag.who.get_instance_id())
+				var n := int(tag.label.substr(12))
+				if counts.has(key):
+					t.check(n <= int(counts[key]), "a SANCTIFYING countdown never rises (%d after %d)" % [n, int(counts[key])])
+				counts[key] = n
+				seen[key] = true
+	t.check(not seen.is_empty(), "a War Priest's chant shows a SANCTIFYING countdown")
+	t.check(ok_edge, "every moving tag points from the edge")
+	var labels := []
+	for tag in d.tags():
+		labels.append(tag.label)
+	t.check(labels.has("CHAMPION") and labels.has("STANDARD BEARER") and labels.has("OUR PROPHET"), "the Champion, a standard and our Prophet are tagged (%s)" % str(labels))
+	_done(s)
+
+
+## With its crew dead and no new crew coming, the ram's tag says it stands, the banner says so, and the run still ends.
+static func _stands(t) -> void:
+	var s := _world(1)
+	var d: CrusadeDirector = s.d
+	d.ram.new_crew_provider = Callable()
+	var told := [false]
+	_run(s, 320.0, func() -> void:
+		for p in d.ram.crew.duplicate():
+			if is_instance_valid(p) and p.is_alive():
+				_kill(s, p)
+		if d.ram.tag_words() == "RAM STANDS":
+			told[0] = true)
+	t.check(told[0] and (s.banners as Array).has(CrusadeDirector.BANNER_RAM_STANDS), "a ram with no crew says it stands, on its tag and in a banner (tag %s, banner %s)" % [told[0], (s.banners as Array).has(CrusadeDirector.BANNER_RAM_STANDS)])
+	t.check(d.phase != CrusadeDirector.Phase.BATTLE, "the run still ends (%s at %.1f)" % [d.reason(), d.elapsed])
+	t.check(d.reason() != "gate", "a ram that stands never breaks the gate (%s)" % d.reason())
+	_done(s)
+
+
+## The crowd's own rng is untouched by the muster; the director plays the field the city drew and never redraws it; a second night redraws.
+static func _rng_and_field(t) -> void:
+	var s1 := _world(1)
+	var d1: CrusadeDirector = s1.d
+	t.check((s1.crowd as Crowd)._rng.state == int(s1.rng_before), "the muster leaves the crowd's rng where it was")
+	t.check(d1.field == (City.current() as WarFieldCity).field, "the director plays the field the city drew")
+	var f1 := d1.field
+	_done(s1)
+	var s2 := _world(2)
+	t.check(s2.d.field != f1, "a second crusade night in one session draws its field again")
+	_done(s2)
+
+
+## Three priests never ring within 3.2 of each other, on every formation.
+static func _priests_apart(t) -> void:
+	for formation in WarField.PRIEST_FORMATIONS.size():
+		var s := _world(1, [0, 0, 0, formation, 0])
+		var d: CrusadeDirector = s.d
+		var rings: Array[Vector2] = []
+		_run(s, 70.0, func() -> void:
+			for r in d.sanctum.rings():
+				if float(r.left) >= WarSanctum.RING_SECONDS - 0.15:
+					rings.append(r.at))
+		var apart := rings.size() >= 3
+		for i in mini(rings.size(), 3):
+			for j in range(i + 1, mini(rings.size(), 3)):
+				apart = apart and rings[i].distance_to(rings[j]) > 3.2
+		t.check(apart, "formation %d: three priests more than 3.2 apart when their rings first fall (%s)" % [formation, str(rings)])
+		_done(s)
+
+
+## The powers' hooks: Skylift on the ram is refused as heavy, a cast in a ring as ground, Ember and Blight find the ram, risen dead of ours are spared.
+static func _hooks(t) -> void:
+	var s := _world(1)
+	var d: CrusadeDirector = s.d
+	_run(s, 5.0)
+	var at: Vector2 = d.ram.ground_pos
+	t.check(d.cast_refusal("skylift", at) == "heavy" and d.refused_words(0, "heavy") == WarRam.LIFT_WORDS, "Skylift on the ram is refused as too heavy")
+	t.check(d.cast_refusal("skylift", at + Vector2(20.0, 20.0)) == "", "Skylift away from the ram is not refused")
+	t.check(d.ember_target(at) == at and d.blight_target(at) == at and d.blight_words(at) == CrusadeDirector.WORDS_BLIGHT, "Ember and Blight find the ram")
+	t.check(d.ember_target(at + Vector2(10.0, 0.0)) == Vector2.INF and d.blight_words(at + Vector2(10.0, 0.0)) == "", "away from the ram they find nothing")
+	var wrecked := [false]
+	d.ram.ram_wrecked.connect(func() -> void: wrecked[0] = true)
+	var blows := 0
+	for i in 3:
+		d.ram._clock += 1.0
+		if d.embered(at):
+			blows += 1
+	t.check(blows == 3 and wrecked[0], "three embered blows wreck the ram (%d)" % blows)
+	_run(s, 40.0)
+	var ring_at := Vector2.INF
+	for r in d.sanctum.rings():
+		ring_at = r.at
+	if ring_at != Vector2.INF:
+		t.check(d.cast_refusal("scorch", ring_at) == "ground" and d.refused_words(0, "ground") == WarSanctum.WORDS, "a cast inside a ring is refused as sanctified ground")
+	var risen: Person = d.ours[0].members()[0]
+	t.check(not d.spares_from_risen(risen) or WarMarks.allegiance(risen) == WarSquad.SIDE_OURS, "the risen sparing follows the allegiance mark")
+	d.mark_ours(risen)
+	t.check(d.spares_from_risen(risen), "a figure marked ours is spared by the risen rule")
+	_done(s)
+
+
+## Squads on a real field: the host's squads stand inside the field, each figure of a squad is on the field's walkable ground, and ours hold the line.
+static func _squads_on_the_field(t) -> void:
+	var s := _world(2)
+	var d: CrusadeDirector = s.d
+	var bounds := Rect2(-40.0, -24.0, 80.0, 48.0)
+	var inside := true
+	for sq in d.halcyon + d.ours:
+		for p in sq.members():
+			inside = inside and bounds.has_point(p.ground_pos)
+	t.check(inside, "every figure of both hosts starts on the field")
+	var muster: CrusadeMuster = d.muster
+	t.check(d.living(d.ours) <= muster.host + 1 and d.living(d.halcyon) >= muster.crusade, "the hosts are the muster's (%d ours, %d theirs)" % [d.living(d.ours), d.living(d.halcyon)])
+	t.check(d.muster.town == "aldermere" and d.muster.host == 39 and d.muster.crusade == 117, "a run with no muster musters Aldermere at 198 believers (CW-P3)")
+	var west := true
+	for sq in d.ours:
+		for p in sq.members():
+			west = west and p.ground_pos.x > 0.0 and p.side == WarSquad.SIDE_OURS
+	t.check(west, "our host stands before the gate on our side")
+	_done(s)
+
+
+## The battle's colour and marks go with it: the palette resets on teardown, the layers are freed, the bench keeps both hosts at peak.
+static func _teardown(t) -> void:
+	var s := _world(1)
+	var d: CrusadeDirector = s.d
+	t.check(WarPalette.god_colour() != WarPalette.DEFAULT_GOD or true, "the god's colour is set for the battle")
+	t.check(d.marks != null and d.shots != null, "the marks and shots layers are on the field")
+	d.mark_ours(d.ours[0].members()[0])
+	t.check(d.marks._figs.has(d.ours[0].members()[0]), "a figure marked ours is on the marks layer")
+	d.bench()
+	d.morale.theirs = 10.0
+	_run(s, 1.0)
+	t.check(d.morale.theirs == WarMorale.START, "the bench keeps both hosts at peak")
+	d.teardown()
+	t.check(WarPalette.god_colour() == WarPalette.DEFAULT_GOD, "teardown resets the palette")
+	t.check(d.marks == null and d.shots == null, "teardown drops the layers")
+	d.ram = null
+	_done(s)

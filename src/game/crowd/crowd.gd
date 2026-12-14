@@ -926,8 +926,9 @@ func _add_person(is_soldier: bool, at: Vector2, seeds: RandomNumberGenerator = n
 
 ## A soldier come mid-mission (v0.10 M3: Broken Lanterns' Lantern Knights), standing at `at` as its post: one of the
 ## town's soldiers from now on, after those spawned, with no corps until its caller gives it one.
-func add_soldier(at: Vector2) -> Person:
-	var p := _add_person(true, at)
+## `seeds` draws his rng's seed in place of the crowd's own (the War Field's squads: no figure moves the crowd's stream).
+func add_soldier(at: Vector2, seeds: RandomNumberGenerator = null) -> Person:
+	var p := _add_person(true, at, seeds)
 	p.post = at
 	soldiers.append(p)
 	return p

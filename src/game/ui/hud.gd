@@ -404,8 +404,13 @@ func objective_rows() -> Array:
 		if s != "":
 			rows.append([s, ""])
 	if _rules.director != null:
+		var marks := _rules.director.row_marks()
+		var colours := _rules.director.row_colours()
 		for line in _rules.director.hud_rows():  # a director's own lines (the Cube's); none for every other mission
-			rows.append([line, "", bar_fraction(line)])
+			var row := [line, String(marks.get(line, "")), bar_fraction(line)]
+			if colours.has(line):
+				row.append(colours[line])  # a fourth element only where the director gives the bar a colour (the War Field's sides)
+			rows.append(row)
 	for b in _rules.bonuses:
 		rows.append([b.hud_text(_rules), "x" if b.check(_rules) == Objective.Status.FAILED else "ok"])
 	return rows
@@ -1867,7 +1872,8 @@ func _draw_rows() -> void:
 		if row.size() > 2 and float(row[2]) >= 0.0:
 			var bar := Rect2(4.0, y - ROW_H + 3.0, panel.size.x - 8.0, ROW_H - 1.0)
 			draw_rect(bar, Color(0, 0, 0, 0.45))
-			draw_rect(Rect2(bar.position, Vector2(bar.size.x * float(row[2]), bar.size.y)), Color(UiTheme.COL_GOLD_DARK, 0.9))
+			var fill: Color = Color(row[3], 0.9) if row.size() > 3 else Color(UiTheme.COL_GOLD_DARK, 0.9)
+			draw_rect(Rect2(bar.position, Vector2(bar.size.x * float(row[2]), bar.size.y)), fill)
 		UiTheme.text(self, Vector2(6.0, y), text, UiTheme.TEXT_S)
 		if String(row[1]) != "":
 			UiTheme.mark(self, Vector2(6.0 + UiTheme.width(text, UiTheme.TEXT_S) + 5.0, y - 7.0), String(row[1]) == "ok")

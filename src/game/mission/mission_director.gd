@@ -354,6 +354,18 @@ func hud_rows() -> PackedStringArray:
 	return PackedStringArray()
 
 
+## Virtual (Crusade War): the tick or cross after a line of hud_rows() -- "ok" or "x" by line, as the objective panel's own rows carry one; a line
+## absent from the answer has none. None by default.
+func row_marks() -> Dictionary:
+	return {}
+
+
+## Virtual (Crusade War): the fill colour of a hud_rows() line's bar (the morale bars' side colours), by line; a line absent from the answer keeps the
+## panel's gold. None by default.
+func row_colours() -> Dictionary:
+	return {}
+
+
 ## Virtual (god P3, MS §3.4, plan Task 3): rows the HUD's strip merges with the timeline's and the Lantern's, soonest first -- dictionaries of
 ## {"in": seconds still to come, "label": String} as LanternWatch.strip_rows() gives them (a row may carry its own "clock" text instead of a
 ## countdown). The rite directors count down a clergy march with one. None by default, so no other mission's strip changes.

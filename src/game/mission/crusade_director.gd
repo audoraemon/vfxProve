@@ -1,0 +1,983 @@
+class_name CrusadeDirector
+extends MissionDirector
+## Halcyon's crusade at our gate (Crusade War spec 6, 7.1, CW10, CW11, CW19, CW31, CW32): the battle on the War Field. The host Halcyon sends
+## (CrusadeMuster) marches the road from its camp to the ford, the line and the gate with a ram and a Champion; our Faithful Host (the town's
+## believer militia) holds the line, the hill and the gate; the god turns it with powers. Everything on the field is a director-owned WarSquad of
+## Persons on two `side`s (no town duty), and the director runs the stage table (spec 6.1) on the battle clock, both morale bars (WarMorale),
+## the War Priests' Sanctified Ground (WarSanctum), the ram and our gate (WarRam) and the side marks and streaks (WarMarks, WarShots).
+## Won: Halcyon's morale at 0, or the Champion dead. Lost: the gate broken, our morale at 0, or dawn. The win is judged first in every step (CW11).
+## No random number is drawn here: squads, spawns, orders and the schedule are fixed; the field's NightVariety draw was made before the town
+## was built (WarFieldCity.draw()), and each figure's own rng is seeded from the director's own fixed generator, never the crowd's.
+##
+## Pace (WALK_SPEED 0.6 units/s, so the camp to the ford is 35 s at pace 1.0): the vanguard and the ram set out at 0:00, the crossbows
+## halt at the ford at 0:30 and shoot, the knights ride at 0:45, the second wave leaves the camp at 2:00 and the Champion at 2:30.
+## Unhindered, the ram stands at our gate at 200 s and the eighth blow falls at about 232 s.
+
+enum Phase { BATTLE, WON, LOST }
+
+# --- the stage table (spec 6.1), seconds on the battle clock -------------------------------------------------------------------------
+## The host breaks camp and starts down the road (the first thing it does; the muster forms up before).
+const HOST_MOVES_AT := 25.0
+const BRAWLERS_AT := 20.0
+const BOLTS_AT := 30.0
+const KNIGHTS_AT := 45.0
+const SECOND_WAVE_AT := 120.0
+const CHAMPION_AT := 150.0
+## The Champion rides as soon as the crusade's morale is this low.
+const CHAMPION_MORALE := 50.0
+## A crusader who reaches the west edge while Halcyon's morale is below this leaves the field (CW28).
+const LEAVE_MORALE := 30.0
+const CHAMPION_WOUNDS := 3
+## The Champion is felled by the god's powers (three wounds, or frail and then any blow), not by the militia's blades: his health is this many times a
+## soldier's two (CW-P4); the frail still fall to the first blow.
+const CHAMPION_HEALTH := 40.0
+## The first War Priest chants this long after the start; each next one CHANT_STAGGER later, so no two rings fall together.
+const FIRST_CHANT := 30.0
+const CHANT_STAGGER := 7.0
+## The footman squads that set out at 0:00 with the flagellants; the other footmen wait for the second wave.
+const VANGUARD_LINES := 2
+const RAM_REACH := 1.0
+const WARN_REPEAT := 10.0
+## The Champion within this of one of ours costs our morale (CHAMPION_PER_SECOND).
+const NEAR_LINE := 6.0
+## A god's kill within this of one of ours gives our morale back.
+const GOD_NEAR := 10.0
+const LOOK := 0.25
+## A dev or behaviour_check run with no muster on its def (CW-P3): Aldermere at 198 believers, no veterans.
+const DEV_TOWN := "aldermere"
+const DEV_BELIEVERS := 198
+## The director's own generator seeds each figure's rng (never the crowd's).
+const SEED := 20261214
+## Every timed wait of the battle is at most this (the spec's rule: no wait over 60 s).
+const LONGEST_WAIT := 60.0
+## Where our spear line stands across the road (x): before the gate, far enough past the ford that the host meets it in the open.
+const LINE_X := 31.0
+## The militia are farmers with spears: their blows land this share as often as a crusader's (CW-P6; balance knob).
+const MILITIA_BLOW := 0.5
+## Crusaders in plate: their health is this many times the unit table's, bearers and priests excepted (CW-P6; balance knob).
+const PLATE := 2.5
+## Each War Priest walks this far to one side of his escort's middle, by turns, so the rings of three neighbours' squads never touch.
+const PRIEST_ASIDE := 2.5
+
+# --- the words (spec 0, 3.2, 6.1, 6.2) ------------------------------------------------------------------------------------------------
+const STEP_RAM := "Break the ram"
+const STEP_SPIRIT := "Break their spirit"
+const STEP_CHAMPION := "Fell the Champion"
+const STEP_GATE := "Hold the gate"
+const BANNER_MARCH := "HALCYON'S CRUSADE MARCHES ON %s"
+const BANNER_KNIGHTS := "THE KNIGHTS CHARGE THE %s FLANK"
+const BANNER_SECOND := "THE SECOND WAVE CROSSES"
+const BANNER_CHAMPION := "THE CHAMPION RIDES"
+const BANNER_RAM_AT := "THE RAM IS AT THE GATE"
+const BANNER_RAM_WRECKED := "THE RAM IS WRECKED"
+const BANNER_RAM_STANDS := "THE RAM STANDS - ITS CREW IS GONE"
+const BANNER_DAWN := "DAWN - THE CRUSADE HOLDS THE FIELD"
+const BANNER_WON := "THE CRUSADE IS BROKEN"
+const BANNER_GATE := "THE GATE IS BROKEN"
+const BANNER_ROUTED := "THE HOST BREAKS"
+const TAG_RAM_BLOWS := "RAM - GATE %d"
+const TAG_CHAMPION := "CHAMPION"
+const TAG_PRIEST := "WAR PRIEST"
+const TAG_SANCTIFYING := "SANCTIFYING %d"
+const TAG_BEARER := "STANDARD BEARER"
+const TAG_PROPHET := "OUR PROPHET"
+const ROW_OURS := "OUR HOST %d%%"
+const ROW_THEIRS := "HALCYON %d%%"
+const ROW_GATE := "GATE BLOWS LEFT %d"
+const ROW_HOSTS := "FIGURES %d v %d"
+const ROW_DAWN := "DAWN %s"
+const WORDS_BLIGHT := "BLIGHT - THE RAM ROTS"
+
+var phase := Phase.BATTLE
+var field: WarField
+var muster: CrusadeMuster
+var morale := WarMorale.new()
+var sanctum := WarSanctum.new()
+var ram: WarRam
+var marks: WarMarks
+var shots: WarShots
+var champion: Person
+var prophet: Person
+var priests: Array[Person] = []
+var bearers: Array[Person] = []
+## Halcyon's squads and ours, in muster order (priests, bearers, the Champion and his guard are squads of their own).
+var halcyon: Array[WarSquad] = []
+var ours: Array[WarSquad] = []
+## Seconds on the battle clock.
+var elapsed := 0.0
+## The bench (`--bench`): nobody falls, both morale bars stay full, and the night never ends, so the frames are timed against the whole field.
+var benching := false
+
+var _art: WarFieldArt
+var _seeds := RandomNumberGenerator.new()
+var _reason := ""
+var _gate_broken := false
+## squad -> the muster's role for it ("line", "hold", "shoot", "vanguard", "flank", "guard", "crew", "priest", "bearer", "champion", "gate", ...).
+var _role := {}
+## squad -> {"pts": Array[Vector2], "i": int, "then": Order, "to": Variant}: the road a squad walks, a waypoint at a time.
+var _routes := {}
+var _wave := {}
+## priest or bearer squad -> the body squad he walks with (null: with the Champion).
+var _hosts := {}
+var _fig := {}
+var _stage := {}
+var _wounds := 0
+var _marked := {}
+var _fled := {}
+var _max_hp := {}
+var _crew_squad: WarSquad
+var _warn_in := 0.0
+var _warn_last := ""
+var _near_t := 0.0
+var _look_t := 0.0
+var _leave_t := 0.0
+var _heal_t := 0.0
+var _steps := {"ram": false, "spirit": false, "champion": false, "gate": false}
+var _killed_hooked := false
+
+
+func _begin() -> void:
+	var city := City.current()
+	field = (city as WarFieldCity).field if city is WarFieldCity else WarField.fixed([0, 0, 0, 0, 0])
+	var from_def: CrusadeMuster = rules.mission.muster if rules != null and rules.mission != null else null
+	muster = from_def if from_def != null else CrusadeMuster.make(DEV_TOWN, DEV_BELIEVERS, 0)
+	morale.setup(muster.host, muster.crusade)
+	_seeds.seed = SEED
+	WarPalette.set_god_colour(_god_colour())
+	if crowd != null:
+		crowd.flee_rule = _flee_rule
+		if is_instance_valid(crowd._field):
+			crowd._field.enemy_killed.connect(_on_killed)
+			_killed_hooked = true
+	if town != null and town.pocket_art is WarFieldArt:
+		_art = town.pocket_art as WarFieldArt
+		marks = WarMarks.new()
+		marks.name = "WarMarks"
+		marks.z_index = WarFieldArt.FLAT_Z + 1  # on the ground, under every figure
+		_art.add_child(marks)
+		shots = WarShots.new()
+		shots.name = "WarShots"
+		shots.z_index = 1
+		_art.add_child(shots)
+	_spawn_halcyon()
+	_spawn_ours()
+	_make_ram()
+	_wire_orders()
+	for p: Person in _fig.keys():
+		_max_hp[p] = p.health
+	_say(BANNER_MARCH % Conquest.town_name(muster.town).to_upper())
+
+
+func teardown() -> void:
+	if crowd != null and is_instance_valid(crowd):
+		crowd.flee_rule = Callable()
+		if _killed_hooked and is_instance_valid(crowd._field) and crowd._field.enemy_killed.is_connected(_on_killed):
+			crowd._field.enemy_killed.disconnect(_on_killed)
+	_killed_hooked = false
+	if is_instance_valid(ram):
+		if is_instance_valid(crowd) and is_instance_valid(crowd._field):
+			crowd._field.remove(ram)
+		if ram.is_inside_tree():
+			ram.queue_free()
+		else:
+			ram.free()
+	ram = null
+	for n: Node in [marks, shots]:
+		if is_instance_valid(n):
+			if n.is_inside_tree():
+				n.queue_free()
+			else:
+				n.free()
+	marks = null
+	shots = null
+	halcyon.clear()
+	ours.clear()
+	_routes.clear()
+	WarPalette.reset()  # the battle's god colour and material go with it, on a win, a loss or an abandon alike
+
+
+# --- the muster ----------------------------------------------------------------------------------------------------------------------
+
+func _god_colour() -> Color:
+	var type := rules.mission.god_type if rules != null and rules.mission != null else ""
+	return GodSelectScreen.GOD_COL.get(type, WarPalette.DEFAULT_GOD)
+
+
+static func _spec(unit: String, n: int, role: String, tint: Color) -> Dictionary:
+	return {"tint": tint, "members": [{"unit": unit, "design": WarUnits.design(unit), "n": n, "role": role, "stats": WarUnits.stats(unit)}]}
+
+
+func _squad(side: int, unit: String, n: int, role: String, at: Vector2, kind: String) -> WarSquad:
+	var tint := Color("e8d9a0") if side == WarSquad.SIDE_HALCYON else WarPalette.god_colour()
+	var sq := WarSquad.make(self, side, _spec(unit, n, role, tint), at, halcyon.size() + ours.size(), marks, _seeds)
+	_role[sq] = kind
+	(halcyon if side == WarSquad.SIDE_HALCYON else ours).append(sq)
+	for p in sq.members():
+		_fig[p] = true
+		if p.fight_reach > 1.0 and shots != null:
+			p.shot_layer = shots
+			p.shot_kind = WarShots.Kind.BOLT if unit == WarUnits.H3 else WarShots.Kind.ARROW
+		if side == WarSquad.SIDE_HALCYON and role == "":
+			p.health *= PLATE
+		if side == WarSquad.SIDE_HALCYON and role != "priest":
+			if role == "champion":
+				p.deathless = _champion_spares
+				p.deathless_all = false
+				p.fearless_left = 1.0e9  # the Champion ignores fear (spec 8)
+				p.health = CHAMPION_HEALTH
+			else:
+				sanctum.protect(p)
+	if side == WarSquad.SIDE_HALCYON:
+		sq.extra_aura = _aura_halcyon
+	else:
+		sq.extra_aura = _aura_ours
+		sq.blow_base = MILITIA_BLOW
+		sq.prefer = _prefer_fighter
+	sq.passive = kind == "crew"
+	return sq
+
+
+func _spawn_halcyon() -> void:
+	var starts := field.squad_starts()
+	var formation := field.formation()
+	var body: Array[WarSquad] = []
+	var priest_n := 0
+	var bearer_n := 0
+	var line_n := 0
+	var priest_total := muster.count(WarUnits.H6)
+	for e in muster.squads(CrusadeMuster.CRUSADE_SIDE):
+		var unit := String(e.unit)
+		var n := int(e.count)
+		var kind := String(e.role)
+		var sq: WarSquad
+		match kind:
+			"line", "hold", "shoot", "vanguard":
+				sq = _squad(WarSquad.SIDE_HALCYON, unit, n, "", starts[body.size() % starts.size()], kind)
+				body.append(sq)
+				var wave := 0
+				if kind == "line":
+					wave = 0 if line_n < VANGUARD_LINES else 1
+					line_n += 1
+				elif kind == "hold" or kind == "shoot":
+					wave = 1
+				_wave[sq] = wave
+				_routes[sq] = {"pts": _march_points(body.size() - 1), "i": 0, "then": WarSquad.Order.CHARGE, "to": Vector2(LINE_X - 1.5, 0.0), "live": false}
+			"flank":
+				sq = _squad(WarSquad.SIDE_HALCYON, unit, n, "", field.knight_line()[0], kind)
+				_wave[sq] = -1
+			"guard":
+				sq = _squad(WarSquad.SIDE_HALCYON, unit, n, "", field.champion_start() + Vector2(1.5, 0.0), kind)
+				_wave[sq] = -1
+			"crew":
+				sq = _squad(WarSquad.SIDE_HALCYON, unit, n, "", field.road()[0], kind)
+				_crew_squad = sq
+				_wave[sq] = -1
+			"priest":
+				var with_champion := priest_n == priest_total - 1
+				var at := field.champion_start() + Vector2(2.0, 0.0) if with_champion else field.priest_starts()[priest_n]
+				sq = _squad(WarSquad.SIDE_HALCYON, unit, 1, "priest", at, kind)
+				priests.append(sq.priest)
+				_wave[sq] = -1 if with_champion else -2
+				_hosts[sq] = null if with_champion else priest_n
+				priest_n += 1
+			"bearer":
+				sq = _squad(WarSquad.SIDE_HALCYON, unit, 1, "bearer", field.bearer_starts()[bearer_n], kind)
+				bearers.append(sq.bearer)
+				_wave[sq] = -2
+				_hosts[sq] = bearer_n
+				bearer_n += 1
+			"champion":
+				sq = _squad(WarSquad.SIDE_HALCYON, unit, 1, "champion", field.champion_start(), kind)
+				champion = sq.champion
+				_wave[sq] = -1
+	# Each priest and bearer walks with the body squad that stands on his formation slot (a squad index into the twelve starts).
+	for sq in halcyon:
+		if _hosts.has(sq) and _hosts[sq] != null:
+			var i := int(_hosts[sq])
+			var slots: Array = formation.priests if _role[sq] == "priest" else formation.bearers
+			var j := int(slots[i]) if i < slots.size() else i
+			_hosts[sq] = body[j % body.size()] if not body.is_empty() else null
+	# Priest chants, staggered so the rings never fall together; the Champion's priest is the last.
+	var k := 0
+	for sq in halcyon:
+		if _role[sq] == "priest":
+			var host: WarSquad = _hosts[sq] if _hosts[sq] != null else _champion_squad()
+			sanctum.add_priest(sq.priest, host, FIRST_CHANT + CHANT_STAGGER * float(k))
+			k += 1
+
+
+## The lead of the Champion's own squad (his priest stands with him and the ring settles the way he faces).
+func _champion_squad() -> WarSquad:
+	for sq in halcyon:
+		if _role[sq] == "champion":
+			return sq
+	return null
+
+
+func _spawn_ours() -> void:
+	var line_total := 0
+	var charge_total := 0
+	var shoot_total := 0
+	var entries := muster.squads(CrusadeMuster.OURS_SIDE)
+	for e in entries:
+		match String(e.role):
+			"line":
+				line_total += 1
+			"charge":
+				charge_total += 1
+			"shoot":
+				shoot_total += 1
+	var line_k := 0
+	var charge_k := 0
+	var shoot_k := 0
+	for e in entries:
+		var unit := String(e.unit)
+		var n := int(e.count)
+		var kind := String(e.role)
+		var sq: WarSquad
+		match kind:
+			"line":
+				var at := Vector2(LINE_X, lerpf(-9.0, 9.0, (float(line_k) + 0.5) / float(line_total)))
+				sq = _squad(WarSquad.SIDE_OURS, unit, n, "", at, kind)
+				sq.order(WarSquad.Order.HOLD, at)
+				line_k += 1
+			"shoot":
+				var at := Vector2(LINE_X + 1.5, lerpf(-8.0, 8.0, (float(shoot_k) + 0.5) / float(shoot_total)))
+				sq = _squad(WarSquad.SIDE_OURS, unit, n, "", at, kind)
+				sq.order(WarSquad.Order.SHOOT, at)
+				shoot_k += 1
+			"charge":
+				var at := Vector2(LINE_X + 2.5, lerpf(-7.0, 7.0, (float(charge_k) + 0.5) / float(charge_total)))
+				sq = _squad(WarSquad.SIDE_OURS, unit, n, "", at, kind)
+				sq.order(WarSquad.Order.HOLD, at)
+				charge_k += 1
+			"gate":
+				var at := field.gate_front() - Vector2(2.0, 0.0)
+				sq = _squad(WarSquad.SIDE_OURS, unit, n, "", at, kind)
+				sq.order(WarSquad.Order.HOLD, at)
+			"prophet":
+				var at := Vector2(LINE_X + 3.0, 0.0)
+				sq = _squad(WarSquad.SIDE_OURS, unit, 1, "prophet", at, kind)
+				sq.order(WarSquad.Order.HOLD, at)
+				prophet = sq.prophet
+
+
+func _make_ram() -> void:
+	var parent: Node = crowd._parent if crowd != null else null
+	var road := field.road()
+	ram = WarRam.new().setup(crowd._field if crowd != null else null, parent, road, crowd)
+	if crowd != null and crowd._grid != null:
+		ram.breach_with(crowd._grid, field.gate_rect())
+	ram.crew = _crew_squad.members() if _crew_squad != null else []
+	ram.new_crew_provider = _new_crew
+	ram.gate_struck.connect(_on_gate_struck)
+	ram.gate_broken.connect(func() -> void: _gate_broken = true)
+	ram.ram_wrecked.connect(_on_ram_wrecked)
+	if marks != null:
+		marks.add_figure(ram, func() -> int: return WarSquad.SIDE_HALCYON)
+
+
+## The first orders: Halcyon's host waits at its camp for its wave, the ram's crew rings the ram, the guard rings the Champion, the escorts walk.
+func _wire_orders() -> void:
+	for sq in halcyon:
+		match String(_role[sq]):
+			"crew":
+				sq.order(WarSquad.Order.CREW, ram)
+			"guard":
+				sq.order(WarSquad.Order.GUARD, champion)
+			"priest":
+				if _hosts[sq] == null:
+					sq.order(WarSquad.Order.GUARD, champion)
+				else:
+					sq.order(WarSquad.Order.GUARD, _escort(_hosts[sq], 1.5 + float(field.formation().depth), (float(priests.find(sq.priest) % 3) - 1.0) * PRIEST_ASIDE))
+			"bearer":
+				if _hosts[sq] != null:
+					sq.order(WarSquad.Order.GUARD, _escort(_hosts[sq], 7.0 + float(field.formation().depth)))
+				else:
+					sq.order(WarSquad.Order.HOLD, sq.lead())
+			_:
+				sq.order(WarSquad.Order.HOLD, sq.lead())
+
+
+## A Callable giving the point `behind` units behind `host`'s lead (negative: in front), as a single figure's guard slot wants it.
+func _escort(host: WarSquad, behind: float, aside := 0.0) -> Callable:
+	return func() -> Vector2:
+		if host.alive() == 0:
+			return Vector2.INF
+		return host.lead() - host.facing * behind - Vector2(1.5, aside)
+
+
+## The waypoints a body squad walks from the camp: the ford's west bank, its east bank, then our line (CHARGE). Lane `j` keeps the squads apart on the ford.
+func _march_points(j: int) -> Array[Vector2]:
+	var fy := field.ford_y()
+	var lane := (float(j % 5) - 2.0) * 0.4
+	var out: Array[Vector2] = [Vector2(WarField.STREAM_X - 3.0, fy + lane), Vector2(WarField.STREAM_X + WarField.STREAM_W + 3.0, fy + lane)]
+	return out
+
+
+## Squads of `wave` start their road (0: the vanguard at 0:00, 1: the second wave).
+func _start_wave(wave: int) -> void:
+	for sq in halcyon:
+		if int(_wave.get(sq, -1)) != wave or not _routes.has(sq):
+			continue
+		var kind := String(_role[sq])
+		if kind == "shoot":
+			_routes[sq].then = WarSquad.Order.SHOOT
+			_routes[sq].to = Vector2(LINE_X - 7.0, (float(halcyon.find(sq) % 5) - 2.0) * 2.5)
+		_begin_route(sq)
+
+
+func _begin_route(sq: WarSquad) -> void:
+	var r: Dictionary = _routes[sq]
+	r.live = true
+	r.i = 0
+	sq.order(WarSquad.Order.MARCH, (r.pts as Array)[0])
+
+
+func _follow_routes() -> void:
+	for sq: WarSquad in _routes.keys():
+		var r: Dictionary = _routes[sq]
+		if not bool(r.live) or sq.alive() == 0:
+			continue
+		var pts: Array = r.pts
+		var i := int(r.i)
+		if i >= pts.size():
+			continue
+		if sq.lead().distance_to(pts[i]) <= 1.2:
+			i += 1
+			r.i = i
+			if i < pts.size():
+				sq.order(WarSquad.Order.MARCH, pts[i])
+			else:
+				sq.order(r["then"], r["to"])
+
+
+# --- the aura, the new crew, the Champion, the flight ---------------------------------------------------------------------------------
+
+func _aura_halcyon(p: Person) -> float:
+	for b in bearers:
+		if is_instance_valid(b) and b.is_alive() and b != p and b.ground_pos.distance_to(p.ground_pos) <= WarSquad.AURA_R:
+			return float(WarUnits.stats(WarUnits.H7).aura.mult)
+	return 1.0
+
+
+func _aura_ours(p: Person) -> float:
+	if prophet != null and is_instance_valid(prophet) and prophet.is_alive() and prophet != p and prophet.ground_pos.distance_to(p.ground_pos) <= WarSquad.AURA_R:
+		return float(WarUnits.stats(WarUnits.F5).aura.mult)
+	return 1.0
+
+
+## The militia's blades never pick the ram's crew (they work behind the ram's pavis; only a power stops the ram: CW-P7), and take fighters before
+## bearers, priests and the Champion.
+func _prefer_fighter(q: Person) -> int:
+	if _crew_squad != null and _crew_squad.members().has(q):
+		return WarSquad.SKIP_RANK
+	return 2 if bearers.has(q) or priests.has(q) or q == champion else 0
+
+
+## The ram's fresh crew (WarRam asks after NEW_CREW_SECONDS): four from the footman squad nearest to it.
+func _new_crew() -> Array:
+	var best: WarSquad = null
+	var best_d := INF
+	for sq in halcyon:
+		if String(_role[sq]) != "line" or sq.alive() < 2:
+			continue
+		var d := sq.centre().distance_to(ram.ground_pos)
+		if d < best_d:
+			best_d = d
+			best = sq
+	var out: Array = []
+	if best != null:
+		out.append_array(best.hand_to(_crew_squad, mini(CrusadeMuster.CREW, best.alive() - 1)))
+	return out
+
+
+## The Champion's power wounds (spec 5.2): the first two are spared, the third kills; a ring spares the blow itself, a melee blow never is spared.
+func _champion_spares(p: Person, kind: StringName) -> bool:
+	if kind == &"frenzy":
+		return false
+	if sanctum.spares(p, kind):
+		return true
+	_wounds += 1
+	return _wounds < CHAMPION_WOUNDS
+
+
+func _champion_goal() -> Vector2:
+	if prophet != null and is_instance_valid(prophet) and prophet.is_alive():
+		return prophet.ground_pos
+	return field.gate_front()
+
+
+## Where a frightened figure runs: Halcyon's to the west edge, ours to the gate (CW28).
+func _flee_rule(p: Person, want: Vector2) -> Vector2:
+	if not _fig.has(p):
+		return want
+	var to := Vector2(field.west_edge() + 1.0, p.ground_pos.y) if p.side == WarSquad.SIDE_HALCYON else field.gate_front()
+	return _walkable(to)
+
+
+func _on_gate_struck(left: int) -> void:
+	morale.gate_struck()
+	if _art != null:
+		_art.set_gate(left)
+
+
+func _on_ram_wrecked() -> void:
+	morale.ram_wrecked()
+	_steps.ram = true
+	_say(BANNER_RAM_WRECKED)
+
+
+func _on_killed(e: DummyEnemy, kind: StringName) -> void:
+	if kind == &"frenzy" or phase != Phase.BATTLE:
+		return
+	var p := e as Person
+	if p == null or p.side != WarSquad.SIDE_HALCYON:
+		return
+	for sq in ours:
+		for q in sq.members():
+			if q.ground_pos.distance_to(p.ground_pos) <= GOD_NEAR:
+				morale.god_kill_near_host()
+				return
+
+
+# --- the step ------------------------------------------------------------------------------------------------------------------------
+
+func step(delta: float) -> void:
+	if phase != Phase.BATTLE or field == null:
+		return
+	elapsed += delta
+	_stages()
+	_follow_routes()
+	for sq in halcyon:
+		sq.step(delta)
+	for sq in ours:
+		sq.step(delta)
+	sanctum.step(delta)
+	_look_t += delta
+	if _look_t >= LOOK:
+		_look(_look_t)
+		_look_t = 0.0
+	_leave_t += delta
+	if _leave_t >= 0.5:
+		_leave_t = 0.0
+		_leave_field()
+	if benching:
+		_bench_step(delta)
+		return
+	_warn(delta)
+	_judge()
+
+
+## One look at the field a quarter second apart: the fallen into morale, the fled, the Champion's reach, whispers.
+func _look(dt: float) -> void:
+	for sq in halcyon:
+		for f in sq.take_fallen():
+			morale.crusader_died()
+			match String(f.role):
+				"bearer":
+					morale.bearer_fell()
+				"priest":
+					morale.priest_fell()
+		_count_fled(sq, false)
+	for sq in ours:
+		for f in sq.take_fallen():
+			morale.militia_died()
+			if String(f.role) == "prophet":
+				morale.prophet_fell()
+		_count_fled(sq, true)
+	_near_t += dt
+	if champion != null and is_instance_valid(champion) and champion.is_alive() and bool(_stage.get("champion", false)):
+		if _our_near(champion.ground_pos, NEAR_LINE):
+			morale.champion_near(_near_t)
+	_near_t = 0.0
+	_mark_whispers()
+
+
+func _count_fled(sq: WarSquad, our_side: bool) -> void:
+	var now := sq.fled()
+	var was := int(_fled.get(sq, 0))
+	if now > was:
+		morale.fled(now - was, our_side)
+	elif now < was:
+		morale.rallied(was - now, our_side)
+	_fled[sq] = now
+
+
+func _our_near(at: Vector2, reach: float) -> bool:
+	for sq in ours:
+		for q in sq.members():
+			if q.ground_pos.distance_to(at) <= reach:
+				return true
+	return false
+
+
+## A whispered crusader wears our mark while the order holds (CW31); his own gold comes back after.
+func _mark_whispers() -> void:
+	if marks == null:
+		return
+	for sq in halcyon:
+		for p in sq.members():
+			var held := p.whisper_held()
+			if held and not _marked.has(p):
+				_marked[p] = true
+				marks.add_figure(p, func() -> int: return WarMarks.allegiance(p))
+			elif not held and _marked.has(p):
+				_marked.erase(p)
+				marks.remove(p)
+
+
+## A turned crusader (a squad that swapped sides for good) or a raised dead wears our mark. `v` is any figure with a ground_pos.
+func mark_ours(v: Variant) -> void:
+	if v is Person:
+		(v as Person).war_side_mark = WarSquad.SIDE_OURS
+	if marks != null:
+		marks.add_figure(v, func() -> int: return WarSquad.SIDE_OURS)
+
+
+## Crusaders fleeing at the west edge with Halcyon's morale low leave the field (CW28); above LEAVE_MORALE they come back once calm.
+func _leave_field() -> void:
+	if morale.theirs >= LEAVE_MORALE:
+		return
+	for sq in halcyon:
+		for p in sq.members():
+			if (p.mind == Person.Mind.PANIC or p.mind == Person.Mind.FLEE) and p.ground_pos.x <= field.west_edge() + 3.0 and p != champion:
+				if crowd != null:
+					crowd._field.remove(p)
+					crowd.soldiers.erase(p)
+					crowd.citizens.erase(p)
+				_fig.erase(p)
+				p.queue_free()
+
+
+func _stages() -> void:
+	if elapsed >= HOST_MOVES_AT and not _stage.has("host"):
+		_stage["host"] = true
+		_start_wave(0)
+	if elapsed >= BRAWLERS_AT and not _stage.has("brawlers"):
+		_stage["brawlers"] = true
+		for sq in ours:
+			if String(_role[sq]) == "charge":
+				sq.order(WarSquad.Order.MARCH, _nearest_squad_of(sq))  # a march sees only 6 round it: a charge would run on into the camp
+	if elapsed >= BOLTS_AT and not _stage.has("bolts"):
+		_stage["bolts"] = true
+		for sq in halcyon:
+			if String(_role[sq]) == "shoot" and _routes.has(sq):
+				_routes[sq].live = false
+				sq.order(WarSquad.Order.SHOOT, _routes[sq].to)
+	if elapsed >= KNIGHTS_AT and not _stage.has("knights"):
+		_stage["knights"] = true
+		for sq in halcyon:
+			if String(_role[sq]) == "flank":
+				_ride_knights(sq)
+		_say(BANNER_KNIGHTS % field.flank_name())
+	if elapsed >= SECOND_WAVE_AT and not _stage.has("second"):
+		_stage["second"] = true
+		_start_wave(1)
+		_say(BANNER_SECOND)
+	if (elapsed >= CHAMPION_AT or morale.theirs <= CHAMPION_MORALE) and not _stage.has("champion"):
+		_stage["champion"] = true
+		_ride_champion()
+		_say(BANNER_CHAMPION)
+	if ram != null and ram.at_gate() and not _stage.has("ram_at"):
+		_stage["ram_at"] = true
+		_say(BANNER_RAM_AT)
+	if ram != null and not ram.wrecked() and ram.crews_left() == 0 and ram.crew_beside() < WarRam.CREW_MIN and not _stage.has("ram_stands"):
+		_stage["ram_stands"] = true
+		_say(BANNER_RAM_STANDS)
+
+
+## Our brawlers run at the nearest crusader squad that has reached the ford or crossed it (a Callable the squad reads each look).
+func _nearest_squad_of(mine: WarSquad) -> Callable:
+	return func() -> Vector2:
+		var best := Vector2.INF
+		var best_d := INF
+		var from := mine.centre()
+		for sq in halcyon:
+			if sq.alive() == 0 or sq.centre().x < WarField.STREAM_X:
+				continue
+			var kind := String(_role[sq])
+			if kind == "priest" or kind == "bearer" or kind == "crew" or kind == "guard":
+				continue
+			var d := sq.centre().distance_to(from)
+			if d < best_d:
+				best_d = d
+				best = sq.centre()
+		return best
+
+
+func _archer_centre() -> Vector2:
+	var sum := Vector2.ZERO
+	var n := 0
+	for sq in ours:
+		if String(_role[sq]) == "shoot":
+			for p in sq.members():
+				sum += p.ground_pos
+				n += 1
+	if n > 0:
+		return sum / float(n)
+	return prophet.ground_pos if prophet != null and is_instance_valid(prophet) else Vector2(LINE_X + 3.0, 0.0)
+
+
+## The knights ride the drawn flank at pace 1.6 (waypoints of WarField.knight_line()), then charge our archers.
+func _ride_knights(sq: WarSquad) -> void:
+	var line := field.knight_line()
+	var pts: Array[Vector2] = []
+	for i in range(1, line.size() - 1):
+		pts.append(line[i])
+	_routes[sq] = {"pts": pts, "i": 0, "then": WarSquad.Order.CHARGE, "to": _archer_centre, "live": true}
+	sq.order(WarSquad.Order.MARCH, pts[0])
+
+
+func _ride_champion() -> void:
+	var sq := _champion_squad()
+	if sq == null:
+		return
+	var fy := field.ford_y()
+	var pts: Array[Vector2] = [Vector2(WarField.STREAM_X - 3.0, fy), Vector2(WarField.STREAM_X + WarField.STREAM_W + 3.0, fy)]
+	_routes[sq] = {"pts": pts, "i": 0, "then": WarSquad.Order.MARCH, "to": _champion_goal, "live": true}
+	sq.order(WarSquad.Order.MARCH, pts[0])
+
+
+## Our morale warnings (no hidden losses): at 40 and 20, repeated every WARN_REPEAT seconds while it stays below.
+func _warn(delta: float) -> void:
+	var words := morale.warning()
+	if words == "":
+		_warn_last = ""
+		_warn_in = 0.0
+		return
+	_warn_in -= delta
+	if words != _warn_last or _warn_in <= 0.0:
+		_warn_last = words
+		_warn_in = WARN_REPEAT
+		_say(words)
+
+
+## Win checks first, then loss checks (CW11): a winning strike never also loses.
+func _judge() -> void:
+	if champion != null and (not is_instance_valid(champion) or not champion.is_alive()):
+		_steps.champion = true
+		_end(Phase.WON, "champion")
+	elif morale.routed_theirs():
+		_steps.spirit = true
+		_end(Phase.WON, "broken")
+	elif _gate_broken:
+		_end(Phase.LOST, "gate")
+	elif morale.routed_ours():
+		_end(Phase.LOST, "routed")
+	elif rules != null and rules.time_left <= 0.0:
+		_end(Phase.LOST, "dawn")
+
+
+func _end(to: Phase, why: String) -> void:
+	phase = to
+	_reason = why
+	if to == Phase.WON:
+		_steps.gate = true
+	match why:
+		"champion", "broken":
+			_say(BANNER_WON)
+		"gate":
+			_say(BANNER_GATE)
+		"routed":
+			_say(BANNER_ROUTED)
+		"dawn":
+			_say(BANNER_DAWN)
+
+
+func _say(text: String) -> void:
+	if rules != null:
+		rules.banner.emit(text)
+
+
+## The bench: every figure healed, both bars full, nothing ends.
+func _bench_step(delta: float) -> void:
+	morale.ours = WarMorale.START
+	morale.theirs = WarMorale.START
+	_heal_t += delta
+	if _heal_t < 1.0:
+		return
+	_heal_t = 0.0
+	for p: Person in _max_hp.keys():
+		if is_instance_valid(p) and p.is_alive():
+			p.health = float(_max_hp[p])
+
+
+## `--bench` (Mission): both hosts stay at peak and the field is never settled.
+func bench() -> void:
+	benching = true
+
+
+# --- the ending ----------------------------------------------------------------------------------------------------------------------
+
+## How the battle ended: "champion" or "broken" (won), "gate", "routed" or "dawn" (lost); "" while it runs.
+func reason() -> String:
+	return _reason
+
+
+func lost_reason() -> String:
+	return _reason if phase == Phase.LOST else ""
+
+
+func stages_done() -> bool:
+	return phase == Phase.WON
+
+
+## Our militia on their feet (the Prophet is not counted): the survivors the town keeps as veterans, up to a third of the host (GodNight reads it).
+func survivors() -> int:
+	var n := 0
+	for sq in ours:
+		if String(_role[sq]) != "prophet":
+			n += sq.alive()
+	return n
+
+
+func report() -> Dictionary:
+	return {"crusade": {"won": phase == Phase.WON, "survivors": survivors(), "reason": _reason, "town": muster.town if muster != null else "",
+		"host": muster.host if muster != null else 0, "crusaders": muster.crusade if muster != null else 0, "our_morale": int(morale.ours),
+		"their_morale": int(morale.theirs)}}
+
+
+func music_mood() -> StringName:
+	return &"battle"
+
+
+# --- the powers' hooks ---------------------------------------------------------------------------------------------------------------
+
+func spares_from_risen(p: Person) -> bool:
+	return p != null and WarMarks.allegiance(p) == WarSquad.SIDE_OURS
+
+
+func cast_refusal(key: String, at: Vector2, _extra := {}) -> String:
+	var why := ram.refusal_for(key, at) if ram != null else ""
+	if why == "" and sanctum.refusal(at) != "":
+		return "ground"
+	return why
+
+
+func refused_words(_slot: int, reason_code: String) -> String:
+	match reason_code:
+		"heavy":
+			return WarRam.LIFT_WORDS
+		"ground":
+			return WarSanctum.WORDS
+	return ""
+
+
+## Why a cast of `key` at `at` would fail now, in the HUD's words ("" when it would not).
+func why_not(key: String, at: Vector2) -> String:
+	return refused_words(0, cast_refusal(key, at))
+
+
+func ember_target(at: Vector2) -> Vector2:
+	return ram.takes(at, RAM_REACH) if ram != null else Vector2.INF
+
+
+func embered(at: Vector2) -> bool:
+	return ram != null and ram.takes(at, RAM_REACH) != Vector2.INF and ram.take_blow(&"fire")
+
+
+func blight_target(at: Vector2) -> Vector2:
+	return ram.takes(at, RAM_REACH) if ram != null else Vector2.INF
+
+
+func blighted(at: Vector2) -> bool:
+	return ram != null and ram.takes(at, RAM_REACH) != Vector2.INF and ram.take_blow(&"rot")
+
+
+func blight_words(at: Vector2) -> String:
+	return WORDS_BLIGHT if blight_target(at) != Vector2.INF else ""
+
+
+func busy(p: Person) -> bool:
+	return _fig.has(p)
+
+
+# --- what the player sees ------------------------------------------------------------------------------------------------------------
+
+func tags() -> Array[MapTag]:
+	var out: Array[MapTag] = []
+	if ram != null and is_instance_valid(ram) and not ram.wrecked():
+		out.append(MapTag.person(ram, LegendPanel.DANGER, ram.tag_words(), true))
+	if champion != null and is_instance_valid(champion) and champion.is_alive():
+		out.append(MapTag.person(champion, LegendPanel.DANGER, TAG_CHAMPION, true))
+	for p in priests:
+		if is_instance_valid(p) and p.is_alive():
+			var left := sanctum.chant_left(p)
+			out.append(MapTag.person(p, LegendPanel.DANGER, TAG_SANCTIFYING % ceili(left) if left > 0.0 else TAG_PRIEST, true))
+	for b in bearers:
+		if is_instance_valid(b) and b.is_alive():
+			out.append(MapTag.person(b, LegendPanel.DANGER, TAG_BEARER, true))
+	if prophet != null and is_instance_valid(prophet) and prophet.is_alive():
+		out.append(MapTag.person(prophet, LegendPanel.CLEAR, TAG_PROPHET, true))
+	return out
+
+
+func hud_rows() -> PackedStringArray:
+	var out := PackedStringArray([STEP_RAM, STEP_SPIRIT, STEP_CHAMPION, STEP_GATE])
+	out.append(ROW_OURS % ceili(morale.ours))
+	out.append(ROW_THEIRS % ceili(morale.theirs))
+	if ram != null:
+		out.append(ROW_GATE % ram.gate_left())
+	out.append(ROW_HOSTS % [living(ours), living(halcyon)])
+	out.append(ROW_DAWN % UiTheme.clock(rules.time_left if rules != null else CrusadeBook.DAWN))
+	return out
+
+
+func row_marks() -> Dictionary:
+	return {STEP_RAM: "ok" if _steps.ram else "", STEP_SPIRIT: "ok" if _steps.spirit else "", STEP_CHAMPION: "ok" if _steps.champion else "",
+		STEP_GATE: "ok" if _steps.gate else ""}
+
+
+func row_colours() -> Dictionary:
+	return {ROW_OURS % ceili(morale.ours): WarPalette.side_colour(WarSquad.SIDE_OURS), ROW_THEIRS % ceili(morale.theirs): WarPalette.HALCYON_GOLD}
+
+
+func living(list: Array[WarSquad]) -> int:
+	var n := 0
+	for sq in list:
+		n += sq.alive()
+	return n
+
+
+## The strip's rows: the stages still to come and the ram's arrival and the gate's fall, as `{"in": seconds, "label": words}`.
+func strip_rows() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if phase != Phase.BATTLE:
+		return out
+	for row in [[KNIGHTS_AT, "The knights charge"], [SECOND_WAVE_AT, "The second wave crosses"], [CHAMPION_AT, "The Champion rides"]]:
+		if elapsed < float(row[0]):
+			out.append({"in": float(row[0]) - elapsed, "label": String(row[1])})
+	if ram != null and not ram.wrecked():
+		var fall := gate_eta()
+		if fall > 0.0:
+			out.append({"in": fall, "label": "The gate falls"})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["in"]) < float(b["in"]))
+	return out
+
+
+## Seconds until the gate falls if nothing changes (the ram's way to the gate at its pace, then its blows), -1 once it is broken or the ram is gone.
+func gate_eta() -> float:
+	if ram == null or ram.wrecked() or ram.gate_is_broken():
+		return -1.0
+	var to_go := 0.0
+	if not ram.at_gate():
+		to_go = WarRam.ARRIVE_SECONDS * (1.0 - ram.road_progress() / maxf(ram.road_length(), 0.01))
+	return to_go + float(ram.gate_left()) * WarRam.RAM_STRIKE
+
+
+## The loss warning: the gate's fall inside the last minute.
+func threats() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var eta := gate_eta()
+	if phase == Phase.BATTLE and eta > 0.0 and eta <= LONGEST_WAIT and ram.at_gate():
+		out.append(NightThreat.make(&"gate", "THE GATE FALLS", "STOP THE RAM", eta, ram.ground_pos))
+	return out
+
+
+func tour() -> Array:
+	var out := []
+	out.append([field.camp().get_center(), "Halcyon's camp. Its host, a ram and its Champion march from here."])
+	out.append([field.ford().get_center(), "The ford. Everything crosses here, and the road runs on to your gate."])
+	out.append([field.gate_at(), "Your gate. The ram breaks it in eight blows. Your host holds the line before it."])
+	return out

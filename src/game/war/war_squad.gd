@@ -38,6 +38,15 @@ var prophet: Person
 var champion: Person
 ## A Callable(p: Person) -> float some other holder's aura answers (the Prophet's, over every squad of ours); empty: none.
 var extra_aura := Callable()
+## A squad whose figures only work (a ram's crew): they never pick a foe, so nothing draws them off their charge.
+var passive := false
+## How often this squad's blows land before any aura (1.0 = a full blow; the director sets less for untrained militia).
+var blow_base := 1.0
+## A Callable(foe: Person) -> int ranking the foes a figure may pick: a lower rank is taken first, however far (the militia leave the ram's crew for last, the
+## veterans take them first); empty: the nearest foe, as before.
+var prefer := Callable()
+## A rank at or above this is never chosen (the foe is skipped altogether, not merely taken last).
+const SKIP_RANK := 99
 
 var _d: MissionDirector
 var _members: Array[Person] = []
@@ -52,13 +61,16 @@ var _fled := 0
 var _rows := 2
 var _fallen: Array[Dictionary] = []
 var _started := 0
+## The rng that seeds each figure's own (the director's; null: the crowd's own stream).
+var _seeds: RandomNumberGenerator
 
 
 ## A squad of `spec` at `at` for `side`, in the order `index` (it looks at its orders every LOOK seconds, offset by its index); `marks`, when
 ## given, has the squad registered (the side ring and pennant, spec 10.1).
-static func make(d: MissionDirector, side_: int, spec: Dictionary, at: Vector2, index_: int, marks: WarMarks = null) -> WarSquad:
+static func make(d: MissionDirector, side_: int, spec: Dictionary, at: Vector2, index_: int, marks: WarMarks = null, seeds: RandomNumberGenerator = null) -> WarSquad:
 	var s := WarSquad.new()
 	s._d = d
+	s._seeds = seeds
 	s.side = side_
 	s.index = index_
 	s.facing = Vector2.RIGHT if side_ == SIDE_HALCYON else Vector2.LEFT
@@ -89,7 +101,7 @@ func _spawn(m: Dictionary, tint: Color, at: Vector2) -> Person:
 		var w := crowd._grid.nearest_walkable(at)
 		if w != Vector2.INF:
 			spot = w
-	var p := crowd.add_soldier(spot)
+	var p := crowd.add_soldier(spot, _seeds)
 	var st: Dictionary = m.stats
 	p.post_group = -1
 	p.corps = Person.Corps.NONE
@@ -215,7 +227,7 @@ func _look() -> void:
 			continue
 		var blow: float = _blow.get(p, 0.0)
 		var foe: Person = null
-		if blow > 0.0:
+		if blow > 0.0 and not passive:
 			foe = _nearest(p, foes)
 		if foe != null:
 			if p.mind != Person.Mind.FIGHT or p.fight_target != foe:
@@ -252,11 +264,18 @@ func _nearest(p: Person, foes: Array[Person]) -> Person:
 	var sight := _sight_for(p)
 	var best: Person = null
 	var best_d := sight * sight
+	var best_rank := 1 << 30
 	for q in foes:
 		if not is_instance_valid(q) or not q.is_alive():
 			continue
 		var d := q.ground_pos.distance_squared_to(p.ground_pos)
-		if d <= best_d:
+		if d > sight * sight:
+			continue
+		var rank := int(prefer.call(q)) if prefer.is_valid() else 0
+		if rank >= SKIP_RANK:
+			continue
+		if rank < best_rank or (rank == best_rank and d <= best_d):
+			best_rank = rank
 			best_d = d
 			best = q
 	return best
@@ -282,7 +301,7 @@ func _spread() -> float:
 ## The aura on figure `p` now: the best multiplier of a bearer or Prophet of this squad within AURA_R (their own stats), else
 ## `extra_aura`'s, else 1.0.
 func aura(p: Person) -> float:
-	var best := 1.0
+	var best := blow_base
 	for a in _auras:
 		var h: Person = a[0]
 		if is_instance_valid(h) and h.is_alive() and h != p and h.ground_pos.distance_to(p.ground_pos) <= float(a[1]):
@@ -328,6 +347,30 @@ func lead() -> Vector2:
 ## How many of its figures were running scared at the last look.
 func fled() -> int:
 	return _fled
+
+
+## `n` living figures with no role move to `other` (a ram's fresh crew sent from a footman squad): their blow, unit and sight go with them.
+## The figures handed over, fewer than `n` when the squad has fewer to spare.
+func hand_to(other: WarSquad, n: int) -> Array[Person]:
+	var out: Array[Person] = []
+	var keep: Array[Person] = []
+	for p in _members:
+		if out.size() < n and is_instance_valid(p) and p.is_alive() and str(_role.get(p, "")) == "":
+			out.append(p)
+		else:
+			keep.append(p)
+	_members = keep
+	for p in out:
+		other._members.append(p)
+		other._blow[p] = _blow.get(p, 0.0)
+		other._role[p] = ""
+		other._unit[p] = _unit.get(p, "")
+		other._sight[p] = _sight.get(p, SIGHT_MARCH)
+		_blow.erase(p)
+		_role.erase(p)
+		_unit.erase(p)
+		_sight.erase(p)
+	return out
 
 
 ## Figures that have fallen since the last call, [{unit, role}], for the director's morale: the list is cleared.

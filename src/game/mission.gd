@@ -289,6 +289,8 @@ func _ready() -> void:
 		var label := "mission"
 		if _director is CubeDirector:
 			(_director as CubeDirector).bench()
+		if _director is CrusadeDirector:
+			(_director as CrusadeDirector).bench()
 		if bench_act != "":
 			await _bench_jump(bench_act, args)
 			label = "night-" + bench_act
@@ -517,6 +519,11 @@ func start(powers: PackedStringArray, seed_value: int) -> void:
 	if town_id != _def.city:
 		_def = MissionBook.in_city(_def, town_id)
 	City.use(_def.city)
+	if City.current() is WarFieldCity:
+		# The War Field's layout is drawn every night (City.use returns early for the same id), before the town and its grid are built.
+		var fc := City.current() as WarFieldCity
+		fc.draw(seed_value)
+		fc.town_name = Conquest.town_name(_def.muster.town if _def.muster != null else CrusadeDirector.DEV_TOWN)
 	_bf.ctx.field.bounds = City.current().map()
 	_town = Town.new()
 	_town.name = "Town"

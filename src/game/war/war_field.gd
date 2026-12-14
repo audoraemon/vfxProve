@@ -97,6 +97,8 @@ func wood() -> Rect2: return WOOD
 func wall() -> Rect2: return WALL
 func gate_at() -> Vector2: return GATE_AT
 func gate_front() -> Vector2: return GATE_FRONT
+## The gate's opening in the wall (ground units): the ram's breach clears it in the WalkGrid, the wall stays solid round it.
+func gate_rect() -> Rect2: return Rect2(WALL.position.x, GATE_AT.y - 2.0, WALL.size.x, 4.0)
 func tents() -> Array[Rect2]: return TENTS.duplicate()
 ## "NORTH" or "SOUTH": the knights' banner reads it (never a fixed word for a drawn place).
 func flank_name() -> String: return "NORTH" if KNIGHT_FLANKS[_picks[2]] == 0 else "SOUTH"

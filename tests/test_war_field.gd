@@ -160,6 +160,36 @@ static func _world(t, look: Town.Look) -> void:
 	for blows in [8, 4, 0]:
 		art.set_gate(blows)
 	var grid := WalkGrid.new().setup(env, town)
+	var feet_ok := true
+	for g: Vector2 in WarFieldScenery.all_feet(city.field):
+		if WarField.MAP.has_point(g) and grid.walkable(g):
+			feet_ok = false
+			print("scenery on walkable ground: ", g)
+	t.check(feet_ok, "%s: every standing tree, rock and reed is off the walkable ground (the art stands only on solids or past the edge)" % tag)
+	var tents_ok := true
+	for r: Rect2 in WarField.OUR_TENTS:
+		if grid.walkable(r.get_center()):
+			tents_ok = false
+	t.check(tents_ok, "%s: our militia's tents are solid in the walk grid, like the art that stands on them" % tag)
+	var camp_ok := true
+	for d: Dictionary in art.camp_items():
+		var g: Vector2 = d.at
+		if d.set != "camp_fire" and d.set != "halcyon_standard" and d.set != "halcyon_rack" and grid.walkable(g):
+			camp_ok = false
+	t.check(camp_ok, "%s: every pavilion and tent stands on a blocker" % tag)
+	var tex_ok := WarFieldAtlas.texture() != null
+	for d: Dictionary in art.camp_items():
+		tex_ok = tex_ok and WarFieldAtlas.has(d.set)
+	for d: Dictionary in WarFieldScenery.back() + WarFieldScenery.front() + WarFieldScenery.wood() + WarFieldScenery.reeds(city.field):
+		tex_ok = tex_ok and WarFieldAtlas.has(d.set)
+	for n in ["citadel_wall", "citadel_tower", "citadel_gate", "citadel_gate_damaged", "citadel_gate_ruins"]:
+		tex_ok = tex_ok and WarFieldAtlas.has(n)
+	t.check(tex_ok, "%s: every sprite the field draws is in the one atlas" % tag)
+	t.check(WarFieldArt.gate_sprite(8) == "citadel_gate" and WarFieldArt.gate_sprite(5) == "citadel_gate" and WarFieldArt.gate_sprite(4) == "citadel_gate_damaged" \
+			and WarFieldArt.gate_sprite(1) == "citadel_gate_damaged" and WarFieldArt.gate_sprite(0) == "citadel_gate_ruins", "%s: the gate shows whole, scarred, then ruined as the blows land" % tag)
+	var fl := WarFieldFloor.new().setup(city.field, WarFieldArt.fires(city.field))
+	t.check(fl.lane(WarField.HILL.get_center()) == 0.0 and fl.lane(WarField.WOOD.get_center()) == 0.0, "%s: the battle lane's trampled earth stops at the hill and the wood" % tag)
+	fl.free()
 	var field := EnemyField.new()
 	field.env = env
 	field.bounds = City.current().map()
@@ -170,7 +200,7 @@ static func _world(t, look: Town.Look) -> void:
 	var lights := City.current().look_lights()
 	var grade := City.current().look_grade()
 	if look == Town.Look.NIGHT:
-		t.check(lights.size() == 6 and not grade.is_empty(), "%s: moonlight, three camp fires and three wall torches" % tag)
+		t.check(lights.size() == 8 and not grade.is_empty(), "%s: moonlight, five camp fires (three Halcyon, two of ours) and three wall torches" % tag)
 	else:
 		t.check(lights.is_empty() and grade.is_empty(), "%s: the look's own clear grade, no light pools" % tag)
 	var grade_nodes := 0

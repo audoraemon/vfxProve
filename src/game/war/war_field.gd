@@ -43,6 +43,9 @@ const CHAMPION_REARS := [Vector2(-37.0, -17.0), Vector2(-37.0, 17.0)]
 ## Where Halcyon's tents stand (blockers): the camp's west edge.
 const TENTS: Array[Rect2] = [Rect2(-39.6, -11.0, 1.8, 1.8), Rect2(-39.6, -6.0, 1.8, 1.8), Rect2(-39.6, -1.0, 1.8, 1.8),
 	Rect2(-39.6, 4.0, 1.8, 1.8), Rect2(-39.6, 9.0, 1.8, 1.8)]
+## Where our militia's camp stands (blockers too): two tents in each of the field's far corners by the wall, clear of every road, the
+## hill, the wood and the spear line (x 31), so the camp is solid ground the art can stand on and no layout is touched.
+const OUR_TENTS: Array[Rect2] = [Rect2(26.4, -22.6, 1.8, 1.8), Rect2(30.6, -20.2, 1.8, 1.8), Rect2(26.4, 20.8, 1.8, 1.8), Rect2(30.6, 18.4, 1.8, 1.8)]
 const SQUAD_COLS := [-35.0, -31.0]
 const SQUAD_ROWS := [-10.0, -6.0, -2.0, 2.0, 6.0, 10.0]
 
@@ -100,6 +103,7 @@ func gate_front() -> Vector2: return GATE_FRONT
 ## The gate's opening in the wall (ground units): the ram's breach clears it in the WalkGrid, the wall stays solid round it.
 func gate_rect() -> Rect2: return Rect2(WALL.position.x, GATE_AT.y - 2.0, WALL.size.x, 4.0)
 func tents() -> Array[Rect2]: return TENTS.duplicate()
+func our_tents() -> Array[Rect2]: return OUR_TENTS.duplicate()
 ## "NORTH" or "SOUTH": the knights' banner reads it (never a fixed word for a drawn place).
 func flank_name() -> String: return "NORTH" if KNIGHT_FLANKS[_picks[2]] == 0 else "SOUTH"
 func flank_north() -> bool: return KNIGHT_FLANKS[_picks[2]] == 0

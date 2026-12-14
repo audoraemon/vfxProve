@@ -165,6 +165,8 @@ func _begin() -> void:
 	WarPalette.set_god_colour(_god_colour())
 	if crowd != null:
 		crowd.flee_rule = _flee_rule
+		if crowd.remains != null:
+			crowd.remains.material = WarPalette.material()  # a militia corpse keeps the key-green swap (no raw #3cff3c on the dead)
 		if is_instance_valid(crowd._field):
 			crowd._field.enemy_killed.connect(_on_killed)
 			_killed_hooked = true
@@ -196,6 +198,8 @@ func _begin() -> void:
 func teardown() -> void:
 	if crowd != null and is_instance_valid(crowd):
 		crowd.flee_rule = Callable()
+		if crowd.remains != null:
+			crowd.remains.material = null
 		if _killed_hooked and is_instance_valid(crowd._field) and crowd._field.enemy_killed.is_connected(_on_killed):
 			crowd._field.enemy_killed.disconnect(_on_killed)
 	_killed_hooked = false

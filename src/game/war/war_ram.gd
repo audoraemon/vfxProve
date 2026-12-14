@@ -40,6 +40,9 @@ const CLOTH_EDGE := Color("c8a838")
 var crew: Array[Person] = []
 var new_crew_provider := Callable()
 var crowd: Crowd
+## A Callable() -> int, the number of the power cast now (the director counts Rules.cast_made): one cast is one blow however many times its fire, rot or
+## lightning lands (Crusade War Task 8). Empty: only BLOW_GAP separates blows.
+var cast_serial := Callable()
 
 var _road := PackedVector2Array()
 var _road_len := 0.0
@@ -52,6 +55,7 @@ var _new_in := -1.0
 var _crews_sent := 0
 var _clock := 0.0
 var _last_blow := -100.0
+var _last_cast := -1
 var _struck_show := 0.0
 var _broken := false
 
@@ -107,6 +111,10 @@ func breach_with(grid: WalkGrid, rect: Rect2) -> void:
 func take_blow(_kind: StringName = &"") -> bool:
 	if state == State.DEAD or _blows >= RAM_BLOWS or _clock - _last_blow < BLOW_GAP:
 		return false
+	var serial := int(cast_serial.call()) if cast_serial.is_valid() else 0
+	if serial > 0 and serial == _last_cast:
+		return false  # the same cast's later hits
+	_last_cast = serial
 	_last_blow = _clock
 	_blows += 1
 	_flash = 0.12

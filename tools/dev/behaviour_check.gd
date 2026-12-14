@@ -633,6 +633,11 @@ func _run() -> void:
 		var cube_type := String(Battlefield.arg_value(args, "--god")).split(":")[0]
 		powers = GodTree.keys_for(cube_type, 1) if cube_type in GodTree.RING else MissionBook.cube_t1().default_loadout
 		mission.mission_id = "cube_t1"
+	elif scenario == "crusade":
+		# Crusade War Task 8: the War Field with the type's keys up to the tier (--god=<type>:<tier>), else the def's own loadout.
+		var war_parts := String(Battlefield.arg_value(args, "--god")).split(":")
+		powers = GodTree.keys_for(war_parts[0], int(war_parts[1]) if war_parts.size() > 1 else 1) if war_parts[0] in GodTree.RING else MissionBook.crusade().default_loadout
+		mission.mission_id = CrusadeBook.ID
 	elif scenario in GOD_HUNTS.SCENARIOS:
 		# God P5 (plan Task 3): a Lantern Hunt is played by its id; its def's own loadout here, the type's below (the --god parse, hunt_route).
 		powers = MissionBook.get_mission(scenario).default_loadout
@@ -773,7 +778,7 @@ func _run() -> void:
 		print("BEHAVIOUR god=%s:%d%s" % [god_type, god_tier, " route=god" if god_route else (" route=hunt" if hunt_route else "")])  # god P1, C6: the type and tier the loadout was held to; not in any checksum
 		var pool: MightPool = mission._rules.might
 		print("BEHAVIOUR might=%d/%d" % [int(pool.capacity), roundi(pool.refill_seconds)])  # the gauge the bots pay from; not in any checksum
-	if route == "b" or god_type != "" or Battlefield.arg_value(args, "--case") == "toll" or scenario in ["panic", "bread", "hunt", "bishop", "armoury", "eye", "heart", "cube_t1"] or scenario in GOD_HUNTS.SCENARIOS:
+	if route == "b" or god_type != "" or Battlefield.arg_value(args, "--case") == "toll" or scenario in ["panic", "bread", "hunt", "bishop", "armoury", "eye", "heart", "cube_t1", "crusade"] or scenario in GOD_HUNTS.SCENARIOS:
 		mission._bf.ctx.impact.hitstop_enabled = false  # v0.11 M3-M6: Smite's and Heaven Splitter's hit-stop is wall clock; an exact replay needs none
 	mission._intro_left = 0.0
 	mission._rules.set_process(true)
@@ -875,6 +880,8 @@ func _run() -> void:
 			await _god_route(scenario, "", Battlefield.arg_value(args, "--case"), "")
 		"cube_t1":
 			await _cube_t1(Battlefield.arg_value(args, "--case"))
+		"crusade":
+			await _crusade(Battlefield.arg_value(args, "--case"))
 		"warning":
 			var case_arg := Battlefield.arg_value(args, "--case")
 			if WARNING_CASES.has(case_arg if case_arg != "" else "none"):
@@ -6037,3 +6044,248 @@ func _cube_line(d: CubeDirector, grid: WalkGrid, key: String, spot_name: String,
 	return "CUBEPROBE key=%s spot=%s cast=%s in_wall=%d closer_to_tree=%.1f walls_ok=%s gates_ok=%s marchers_hit=%d believers_hit=%d inq=%s soldiers=%s displaced=%d walled=%s" % [
 		key, spot_name, str(cast_ok).to_lower(), in_wall, closer / maxf(displaced, 1.0), str(opened == 0).to_lower(),
 		str(gates_open == 0).to_lower(), marchers_hit, believers_hit, inq, minds, displaced, ",".join(walled)]
+
+
+## Crusade War Task 8: the powers' audit. `--scenario=crusade --case=probe --god=<type>:<tier>` plays the battle with the type's keys up to the tier (free play: no
+## clock, no Might, no cooldown) and casts each key at six spots (a squad in a Sanctified ring, a War Priest, a squad in the open, our own line, the ram, the
+## Champion), one CRUSADEPROBE line a cast, after a control `none` that casts nothing. `--probe-keys=a,b` limits the keys (one key a process keeps the Champion
+## alive for the next). The probe stops when the battle ends (the Champion is cast at last). Not in any checksum.
+const CRUSADE_SPOTS := ["ring", "priest", "open", "own", "ram", "champion"]
+const CRUSADE_WATCH := 3.0
+const CRUSADE_WATCH_MAX := 8.0
+
+
+func _crusade(which: String) -> void:
+	match which:
+		"probe":
+			await _crusade_probe()
+		_:
+			print("BEHAVIOUR crusade no case=%s (cases: probe)" % which)
+
+
+func _crusade_probe() -> void:
+	var rules: Rules = mission._rules
+	var d := rules.director as CrusadeDirector
+	var crowd: Crowd = mission._crowd
+	var field: EnemyField = mission._bf.ctx.field
+	var grid: WalkGrid = crowd.walk_grid()
+	var slots := _slots(rules)
+	rules.free_play = true
+	var refused := [""]
+	rules.cast_refused.connect(func(_slot: int, reason: String) -> void: refused[0] = reason)
+	var only := String(Battlefield.arg_value(OS.get_cmdline_user_args(), "--probe-keys"))
+	var keys: Array[String] = ["none"]
+	for k: String in rules.loadout:
+		if k != "" and slots.has(k) and (only == "" or k in only.split(",", false)):
+			keys.append(k)
+	var wall_cells := _cube_cells(grid, [WarField.WALL])
+	print("CRUSADEPROBE look=%s" % ["night" if mission._town.look == Town.Look.NIGHT else "day"])
+	# The first rings settle at about 35 s: the audit starts once one lies.
+	var waited := 0
+	while d.sanctum.rings().is_empty() and waited < 90 * 60:
+		await _frames(30)
+		waited += 30
+	for key: String in keys:
+		for spot_name: String in CRUSADE_SPOTS:
+			if d.phase != CrusadeDirector.Phase.BATTLE or rules.finished:
+				print("CRUSADEPROBE key=%s spot=%s skipped (battle over: %s)" % [key, spot_name, d.reason()])
+				continue
+			var spot := _crusade_spot(d, spot_name)
+			if spot == Vector2.INF:
+				print("CRUSADEPROBE key=%s spot=%s skipped (nothing there: %s)" % [key, spot_name, _crusade_gone(d, spot_name)])
+				continue
+			if key == "raise" or key == "walker":
+				_crusade_body(field, d, spot)
+			var extra := {}
+			match key:
+				"skylift":
+					extra = {"to": Vector2(WarField.GATE_FRONT.x - 4.0, spot.y)}
+				"windfall":
+					extra = {"dir": Vector2(1, 0), "mode": "stone"}
+				"whisper":
+					extra = _crusade_whisper(d, spot)
+				"bound":
+					extra = {"to": _crusade_second(d, spot)}
+				_:
+					extra = {"to": spot + Vector2(3.0, 0.0), "dir": Vector2(1, 0)}
+			var idle := 0
+			while key != "none" and rules.busy_left() > 0.0 and idle < 20 * 60:  # a long power holds the lock: the next cast waits for it to end
+				await _frames(30)
+				idle += 30
+			spot = _crusade_spot(d, spot_name)
+			if spot == Vector2.INF:
+				print("CRUSADEPROBE key=%s spot=%s skipped (nothing there: %s)" % [key, spot_name, _crusade_gone(d, spot_name)])
+				continue
+			var before := _crusade_state(d, spot)
+			refused[0] = ""
+			var why := d.cast_refusal(key, spot, extra) if key != "none" else ""
+			var fx: FxTimeline = rules.cast(slots[key], spot, extra) if key != "none" else null
+			var cast_ok := fx != null
+			var watch := clampf(fx.duration + 0.5 if fx != null else CRUSADE_WATCH, CRUSADE_WATCH, CRUSADE_WATCH_MAX)
+			await _frames(roundi(watch * 60.0))
+			print(_crusade_line(d, grid, key, spot_name, cast_ok, why if why != "" else String(refused[0]), before, _crusade_state(d, spot), wall_cells, extra))
+			await _frames(60)
+	print("CRUSADEPROBE done phase=%d" % d.phase)
+
+
+## Where the spot's target stands now, or Vector2.INF when there is none (a ring has lifted, the Champion has fallen, the ram is burnt out).
+func _crusade_spot(d: CrusadeDirector, name: String) -> Vector2:
+	match name:
+		"ring":
+			var rings := d.sanctum.rings()
+			for r in rings:
+				for sq in d.halcyon:
+					for p in sq.members():
+						if p.is_alive() and p.ground_pos.distance_to(r.at) <= float(r.r) - 1.0 and not d.priests.has(p):
+							return p.ground_pos
+			return Vector2.INF
+		"priest":
+			for p in d.priests:
+				if is_instance_valid(p) and p.is_alive() and p != d._champion_squad().priest:
+					return p.ground_pos
+			return Vector2.INF
+		"open":
+			var best := Vector2.INF
+			for sq in d.halcyon:
+				if d._role[sq] == "line" and sq.alive() > 0 and not d.sanctum.in_ring(sq.centre()):
+					best = sq.centre() if best == Vector2.INF or sq.centre().x > best.x else best
+			return best
+		"own":
+			for sq in d.ours:
+				if d._role[sq] == "line" and sq.alive() > 0:
+					return sq.centre()
+			return Vector2.INF
+		"ram":
+			return d.ram.ground_pos if is_instance_valid(d.ram) and not d.ram.wrecked() else Vector2.INF
+		"champion":
+			return d.champion.ground_pos if is_instance_valid(d.champion) and d.champion.is_alive() else Vector2.INF
+	return Vector2.INF
+
+
+func _crusade_gone(d: CrusadeDirector, name: String) -> String:
+	return "rings=%d" % d.sanctum.rings().size() if name == "ring" else "gone"
+
+
+## Raise the Dead needs a body: the figure nearest the spot falls there (the battle's own fallen would do, but not at the right place or time).
+func _crusade_body(field: EnemyField, d: CrusadeDirector, spot: Vector2) -> void:
+	var best: Person = null
+	for v: Variant in d._fig.keys():
+		if is_instance_valid(v) and (v as Person).is_alive() and v != d.champion and (best == null or (v as Person).ground_pos.distance_to(spot) < best.ground_pos.distance_to(spot)):
+			best = v
+	if best != null:
+		field.kill(best, &"mob")
+
+
+## Bound in Law's second click: the nearest other figure to the first (the law binds one person to another within its reach).
+func _crusade_second(d: CrusadeDirector, spot: Vector2) -> Vector2:
+	var figs := _crusade_figs(d)
+	figs.sort_custom(func(a: Person, b: Person) -> bool: return a.ground_pos.distance_to(spot) < b.ground_pos.distance_to(spot))
+	return figs[1].ground_pos if figs.size() > 1 else spot + Vector2(1.0, 0.0)
+
+
+## Mind Whisper's attack order: the figure under the cast goes for the nearest other figure within reach, a crusader when one is there.
+func _crusade_whisper(d: CrusadeDirector, spot: Vector2) -> Dictionary:
+	var who: Person = null
+	for p in _crusade_figs(d):
+		if who == null or p.ground_pos.distance_to(spot) < who.ground_pos.distance_to(spot):
+			who = p
+	var foe: Person = null
+	if who != null:
+		for p in _crusade_figs(d):
+			if p != who and p.ground_pos.distance_to(who.ground_pos) <= MindWhisperFx.ATTACK_R:
+				if foe == null or (p.side == WarSquad.SIDE_HALCYON and foe.side != WarSquad.SIDE_HALCYON) or (p.side == foe.side and p.ground_pos.distance_to(who.ground_pos) < foe.ground_pos.distance_to(who.ground_pos)):
+					foe = p
+	if foe == null:
+		return {"to": spot + Vector2(3.0, 0.0)}
+	return {"order": "attack", "foe": foe}
+
+
+## What the cast could touch, counted before and after: both hosts alive, the ram's blows, the Champion's wounds, both bars, the fled, the sample's figures.
+func _crusade_state(d: CrusadeDirector, spot: Vector2) -> Dictionary:
+	var h := 0
+	var o := 0
+	var fled_h := 0
+	var fled_o := 0
+	for sq in d.halcyon:
+		h += sq.alive()
+		fled_h += sq.fled()
+	for sq in d.ours:
+		o += sq.alive()
+		fled_o += sq.fled()
+	var sample := {}
+	for p in _crusade_figs(d):
+		if p.ground_pos.distance_to(spot) <= 7.0:
+			sample[p] = {"at": p.ground_pos, "mind": p.mind, "side": p.side, "ringed": d.sanctum.in_ring(p.ground_pos) and not d.priests.has(p)}
+	var crew := 0
+	var crew_list: Array[Person] = d._crew_squad.members() if d._crew_squad != null else []
+	for p in crew_list:
+		if is_instance_valid(p) and p.is_alive():
+			crew += 1
+	var risen := 0
+	for p in _crusade_all():
+		if not d._fig.has(p):
+			risen += 1
+	return {"h": h, "o": o, "fled_h": fled_h, "fled_o": fled_o, "sample": sample, "blows": d.ram.blows_left() if is_instance_valid(d.ram) else -1,
+		"ram_at": d.ram.ground_pos if is_instance_valid(d.ram) else Vector2.ZERO, "wounds": d._wounds, "crew": crew, "risen": risen,
+		"champ": is_instance_valid(d.champion) and d.champion.is_alive(), "champ_at": d.champion.ground_pos if is_instance_valid(d.champion) else Vector2.ZERO,
+		"m_o": d.morale.ours, "m_h": d.morale.theirs, "ram_held": is_instance_valid(d.ram) and d.crowd.in_law(d.ram, LawZone.NO_LEAVING)}
+
+
+func _crusade_all() -> Array[Person]:
+	var out: Array[Person] = []
+	for list: Array in [mission._crowd.citizens, mission._crowd.soldiers]:
+		for v: Variant in list:
+			if is_instance_valid(v) and (v as Person).is_alive():
+				out.append(v)
+	return out
+
+
+## Every living figure of the battle (both hosts, the Prophet, the priests, the Champion).
+func _crusade_figs(d: CrusadeDirector) -> Array[Person]:
+	var out: Array[Person] = []
+	for v: Variant in d._fig.keys():
+		if is_instance_valid(v) and (v as Person).is_alive():
+			out.append(v)
+	return out
+
+
+func _crusade_line(d: CrusadeDirector, grid: WalkGrid, key: String, spot_name: String, cast_ok: bool, why: String, a: Dictionary, b: Dictionary,
+		wall_cells: Dictionary, extra: Dictionary) -> String:
+	var changed := 0
+	var moved_far := 0
+	var in_wall := 0
+	var gone_h := 0
+	var gone_o := 0
+	var ring_n := 0
+	var ring_dead := 0
+	var minds := {}
+	var sa: Dictionary = a.sample
+	for v: Variant in sa:
+		var was: Dictionary = sa[v]
+		var dead: bool = not is_instance_valid(v) or not (v as Person).is_alive()
+		var p: Person = v if not dead else null
+		if bool(was.ringed):
+			ring_n += 1
+			ring_dead += 1 if dead else 0
+		if dead:
+			if int(was.side) == WarSquad.SIDE_HALCYON:
+				gone_h += 1
+			else:
+				gone_o += 1
+			continue
+		if p.mind != was.mind:
+			changed += 1
+			var m: String = Person.Mind.keys()[p.mind]
+			minds[m] = int(minds.get(m, 0)) + 1
+		if p.ground_pos.distance_to(was.at) > 3.0:
+			moved_far += 1
+		if _cube_inside(grid, p.ground_pos) and not _cube_inside(grid, was.at):
+			in_wall += 1
+	var foe := ""
+	if extra.has("foe") and is_instance_valid(extra.foe):
+		foe = " foe_side=%d" % int((extra.foe as Person).side)
+	return "CRUSADEPROBE key=%s spot=%s cast=%s why=%s sample=%d dead_h=%d dead_o=%d total_h=%d total_o=%d fled_h=%d fled_o=%d ring=%d ring_dead=%d changed=%d minds=%s moved_far=%d in_wall=%d wall_ok=%s ram_blows=%d->%d ram_moved=%.1f ram_held=%s crew=%d->%d risen=%d->%d champ=%s wounds=%d->%d morale_o=%.1f->%.1f morale_h=%.1f->%.1f%s" % [
+		key, spot_name, str(cast_ok).to_lower(), why if why != "" else "-", sa.size(), gone_h, gone_o, int(a.h) - int(b.h), int(a.o) - int(b.o),
+		int(b.fled_h) - int(a.fled_h), int(b.fled_o) - int(a.fled_o), ring_n, ring_dead, changed, minds, moved_far, in_wall, str(_cube_opened(grid, wall_cells) == 0).to_lower(),
+		int(a.blows), int(b.blows), (b.ram_at as Vector2).distance_to(a.ram_at), str(b.ram_held).to_lower(), int(a.crew), int(b.crew), int(a.risen), int(b.risen),
+		"up" if b.champ else "down", int(a.wounds), int(b.wounds), float(a.m_o), float(b.m_o), float(a.m_h), float(b.m_h), foe]

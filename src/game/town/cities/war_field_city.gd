@@ -46,6 +46,10 @@ func pocket_art() -> Node2D: return WarFieldArt.new().setup(field, town_name)
 func roads() -> Array: return []
 
 
+## Nothing a power clears a street through (Eminent Domain, Erasing Distance): the same blockers.
+func fixed_solids() -> Array[Rect2]: return blockers()
+
+
 ## The stream (not its ford), the wood, the camp's tents and the wall.
 func blockers() -> Array[Rect2]:
 	var out: Array[Rect2] = []

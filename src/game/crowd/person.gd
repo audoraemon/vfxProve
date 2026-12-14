@@ -467,6 +467,8 @@ var side := 0
 ## wears by name ("": today's choice by role and corps), how far it strikes (a bow's), the seconds between its swings, the
 ## aura's multiplier on its blows, the size it is drawn at, and the streak layer a ranged swing draws into (WarShots).
 var design_wanted := ""
+## The allegiance the side marks show for a turned or raised figure (WarMarks; -1: none, the mark follows `side`, or a whisper's order).
+var war_side_mark := -1
 var fight_reach := FIGHT_REACH
 var fight_swing := FIGHT_SWING
 var blow_scale := 1.0
@@ -2914,6 +2916,11 @@ func whisper_fight(foe: Person, seconds: float, blow: float) -> bool:
 	fight(foe, seconds, blow, FightRule.TARGET_ONLY)
 	_ordered = true
 	return true
+
+
+## Whether a whisper's order is on him now (whispered, or the ordered fight it sets): the War Field's side marks read it (CW31).
+func whisper_held() -> bool:
+	return mind == Mind.WHISPERED or (mind == Mind.FIGHT and _ordered)
 
 
 ## Held String (Mind Whisper level 5): the whisper just laid on this person leaves no shake-off when it wears off, so they can be whispered

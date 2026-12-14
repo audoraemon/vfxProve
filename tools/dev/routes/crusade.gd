@@ -408,12 +408,10 @@ static func act_dominion(bc, ctx: Dictionary) -> String:
 	if d == null:
 		return ""
 	if ready(bc, ctx, "whisper"):
-		var turned := int(ctx.memo.get("turned", 0))  # the wave-1 bearer at 0:00, the next ones as their waves come on (1:00, 1:30)
-		for b in living(d.bearers):
-			if d.elapsed < [0.0, 60.0, 90.0, 120.0][mini(turned, 3)]:
-				break
+		for b in living(d.bearers):  # a bearer turns when his squad is on the field (wave 1 at 0:00, wave 2 as it leaves camp)
+			if not d.bearer_marching(b):
+				continue
 			if d.cast_refusal("whisper", b.ground_pos) == "" and not b.shaken() and _cast(ctx, "whisper", b.ground_pos, {"target": b, "to": b.ground_pos}):
-				ctx.memo["turned"] = turned + 1
 				return "whisper the bearer at %s: his squad turns" % _words(b)
 		if ram_alive(d):  # CW-W9b: one crewman turns the whole crew; the ram stands until a fresh crew walks up
 			for q in living(d.ram.crew):

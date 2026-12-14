@@ -96,13 +96,13 @@ Ruling: CW-W8 - (controller) The god's own powers never strike our host. Every f
 
 Task 9 (God routes, bot policies, the gate and references; `tools/dev/routes/crusade.gd`, `tools/dev/crusade_gate.sh`, `tests/test_crusade_routes.gd`):
 
-Ruling: CW-G1 - One scripted policy per god type, written as a player would work the field with the type's two Tier 1 keys and nothing else (no luck, no filler cast, no director internals; `tests/test_crusade_routes.gd` scans for all three). Targets are the tagged ones (ram, Champion, War Priests, Standard Bearers) and Halcyon's squads; an aim refused on Sanctified Ground is skipped for its priest (always legal), never waited out. Ruin: Ember and Smite the ram (three blows), then Smite bearers, priests and the Champion. Death: Death Mark bearers, priests and the Champion once he rides, Raise the fallen. Veil: Silent Doom bearers, priests, the Champion; Blight the ram between. Passage: Windfall on the ram, then the densest of Halcyon's host; Skylift a bearer or priest (with whoever stands about him) down among our spears. Decree: the amber cell and its breath on the ram's crew, then on the squad with the most morale in it. Dominion: Mind Whisper walks the Champion to our spear line a step a cast and holds him there (our blades fell him), a footman at a bearer or priest, Discord on a dense squad.
-Ruling: CW-G2 - The gate is `crusade_gate.sh` (one type per call, both looks, `--judge` over the saved lines); `gate.sh` is called as for the Cube with `--extra='--dev-tree --look=<day|night>'`. PASS needs every type 2/3 in each look with idle at most 45 s, the six none runs lost, and the pooled median of the winning runs 180-240 s (CW25). `--muster=capital` (the Capital's host at half its believers, 50 v 150) is printed and never judged.
+Ruling: CW-G1 - One scripted policy per god type, written as a player would work the field with the type's two Tier 1 keys and nothing else (no luck, no filler cast, no director internals; `tests/test_crusade_routes.gd` scans for all three; see CW-G1b for what a filler is). Targets are the tagged ones (ram, Champion, War Priests, Standard Bearers) and Halcyon's squads; an aim refused on Sanctified Ground is skipped for its priest (always legal), never waited out. Ruin: Ember and Smite the ram (three blows), then Smite bearers, priests and the Champion. Death: Death Mark bearers, priests and the Champion once he rides, Raise the fallen. Veil: Silent Doom bearers, priests, the Champion; Blight the ram between. Passage: Windfall on the ram, then the densest of Halcyon's host; Skylift a bearer or priest (with whoever stands about him) down among our spears. Decree: the amber cell and its breath on the ram's crew, then on the squad with the most morale in it. Dominion (CW-W9, CW-W9b, CW-W9c): Mind Whisper each Standard Bearer once his squad is on the field (the bearer and his squad turn to us), a ram crewman (the whole crew turns and the ram stands until a fresh crew walks up), then a footman at a War Priest; Discord the densest knot of a wave as it arrives.
+Ruling: CW-G2 - The gate is `crusade_gate.sh` (one type per call, both looks, `--judge` over the saved lines); `gate.sh` is called as for the Cube with `--extra='--dev-tree --look=<day|night>'`. PASS needs every type 2/3 in each look with idle at most 45 s, the six none runs lost, and the pooled median of the winning runs 150-240 s (CW-P19, widened from CW25's 180-240). `--muster=capital` (the Capital's host at half its believers, 50 v 150) is printed and never judged.
 
 ## Task 9b: pacing (waves)
 
 - **CW-P16, waves:** Halcyon comes in three waves, not one static siege. Wave 1 (the footmen squads and the ram) leaves at 0:00 and marches 2.5x its table pace;
-  wave 2 (pikes, crossbows, flagellants) leaves at 1:24, squads 8 s apart, at 2.0x; wave 3 (the knights, the Champion, his guard and his priest) arrives at 2:48.
+  wave 2 (pikes, crossbows, flagellants) leaves at 1:24 at 2.0x; in every wave the squads leave 8 s apart (the first at the wave's start); wave 3 (the knights, the Champion, his guard and his priest) arrives at 2:48.
   Every wave advances until it is engaged; the halt-short of CW-P14 (now 3.5 short of our line) applies only where a wave has reached it. Goal: no more than 30 s with
   no fight begun and no figure fallen while Halcyon still has unbroken squads (the director keeps `engage_gap()` for the gate).
 - **CW-P17:** the Champion, his guard and his priest are not on the field until wave 3. Nothing can target him earlier, so no power ends the battle at 0:00.
@@ -140,3 +140,13 @@ Ruling: CW-G2 - The gate is `crusade_gate.sh` (one type per call, both looks, `-
 
 - **CW-P21:** Halcyon's spirit floors at 1 (`WarMorale.theirs_floor`) until wave 3 is on the field, so it cannot break before the Champion arrives; the floor lifts when
   `_arrive_champion` runs. General rule, every god. The HUD row reads "HALCYON n% - A WAVE IS STILL COMING" while the floor holds. The step text "Break their spirit" is unchanged.
+
+## Task 9 review fixes
+
+- **CW-G1b, what a filler is:** a cast between the waves is allowed when it deals a real effect (a kill, a rout, a mark, a ram blow); a filler is a cast with no effect,
+  and none is allowed. The policies' `front_work` and `squad_work` are such casts (they aim at a living crusader). `tests/test_crusade_routes.gd` checks it by effect,
+  not by the `is_fill` text: every cast of a real battle must be aimed within reach of a crusader or the ram.
+- **CW-W9, success only:** a bearer's or a crewman's squad turns only when the whisper took (the figure is held by it at the next look, 2 s at most): a refused or
+  resisted whisper turns nothing. Turned figures take our side's settings (spared the god's own deaths, CW-W8, the militia's blow and target order).
+- A turn of the ram's crew after the ram is wrecked does nothing (no banner, no shock, no empty crew).
+- The knights are never pushed from camp before wave 3 (the CW-P20 push skips them until `KNIGHTS_AT`).

@@ -149,6 +149,8 @@ var _champ_down := false
 var _go_at := {}
 ## Squads of Halcyon's that a Mind Whisper turned to our side for good (CW-W9): their dead are no loss of ours.
 var _turned := {}
+## Mind Whisper casts on a bearer or a crewman waiting to be judged ({who, at}).
+var _pending_whispers: Array[Dictionary] = []
 ## Engagement (CW-P16): the last second a fight began or a figure fell, and the longest stretch with none while Halcyon still stood.
 var _last_engage := 0.0
 var _gap_max := 0.0
@@ -248,6 +250,7 @@ func teardown() -> void:
 	_routes.clear()
 	_go_at.clear()
 	_turned.clear()
+	_pending_whispers.clear()
 	WarPalette.reset()  # the battle's god colour and material go with it, on a win, a loss or an abandon alike
 
 
@@ -317,7 +320,7 @@ func _spawn_halcyon() -> void:
 				_wave[sq] = wave
 				for p in sq.members():
 					p.pace *= (WAVE_PACE * 1.25 if wave == 0 else WAVE_PACE)  # the wave closes the field in about a minute
-					p.walk_speed = p._mind_speed()
+					p.refresh_pace()
 				var lane_y := lerpf(-9.0, 9.0, (float((body.size() - 1) % 6) + 0.5) / 6.0)
 				_routes[sq] = {"pts": _march_points(body.size() - 1), "i": 0, "then": WarSquad.Order.MARCH, "to": Vector2(LINE_X - HOST_STANDS_SHORT - (2.0 if kind == "hold" else 0.0), lane_y), "live": false}
 			"flank":
@@ -581,19 +584,42 @@ func _champion_spares(p: Person, kind: StringName) -> bool:
 func cast_begin(key: String, at: Vector2, extra := {}) -> void:
 	_cast_no += 1
 	if key == "whisper":
-		_whisper_turns(at, extra)
+		_whisper_watch(at, extra)
 
 
-## CW-W9: a Mind Whisper on a Standard Bearer of Halcyon's turns him and the squad he leads to our side. Only a bearer: the Champion, his guard and every other
-## figure turn alone (one whispered figure), as the power says.
-func _whisper_turns(at: Vector2, extra: Dictionary) -> void:
+## CW-W9: a Mind Whisper on a Standard Bearer of Halcyon's turns him and the squad he leads to our side; on a ram crewman (CW-W9b) the whole crew. Only when the whisper
+## itself took: the cast is noted here and judged at the next look, when the whispered figure is held (the power's own success; its script is untouched). Nobody else
+## turns: the Champion, his guard, the priests and every footman are whispered one at a time as the power says.
+func _whisper_watch(at: Vector2, extra: Dictionary) -> void:
 	var who: Variant = extra.get("target")
 	if not (who is Person) or not is_instance_valid(who):
 		who = MindWhisperFx.pick(crowd._field, at) if crowd != null and is_instance_valid(crowd) and crowd._field != null else null
-	if who is Person and _crew_squad != null and ram != null and _crew_squad.members().has(who):
+	if not (who is Person) or (who as Person).whisper_held():
+		return  # (one already held cannot tell us this cast took)
+	var crew := _crew_squad != null and ram != null and _crew_squad.members().has(who)
+	if crew or bearers.has(who):
+		_pending_whispers.append({"who": who, "at": elapsed})
+
+
+## Judges the noted whispers: a figure now held by the whisper turns his squad; one not held within 2 s was not taken (resisted, shaken, inside).
+func _whisper_resolve() -> void:
+	var keep: Array[Dictionary] = []
+	for w in _pending_whispers:
+		var who: Variant = w.who
+		if not is_instance_valid(who) or not (who as Person).is_alive():
+			continue
+		if (who as Person).whisper_held():
+			_whisper_turns(who as Person)
+		elif elapsed - float(w.at) < 2.0:
+			keep.append(w)
+	_pending_whispers = keep
+
+
+func _whisper_turns(who: Person) -> void:
+	if _crew_squad != null and ram != null and _crew_squad.members().has(who):
 		_turn_crew()
 		return
-	if not (who is Person) or not bearers.has(who):
+	if not bearers.has(who):
 		return
 	for sq in halcyon:
 		if _role[sq] == "bearer" and sq.members().has(who):
@@ -614,6 +640,8 @@ func _whisper_turns(at: Vector2, extra: Dictionary) -> void:
 ## CW-W9b: a Mind Whisper on any ram crewman turns the whole crew to our side. The ram stands still (no crew beside it) until Halcyon pulls a fresh crew from the footman
 ## squad nearest to it (WarRam's own count: after NEW_CREW_SECONDS, walking up, at most NEW_CREWS times); the turned crew count as fled for Halcyon.
 func _turn_crew() -> void:
+	if ram == null or not is_instance_valid(ram) or ram.wrecked() or _crew_squad == null:
+		return
 	var old := _crew_squad
 	ram.crew = []
 	old.passive = false
@@ -646,6 +674,10 @@ func _turn(sq: WarSquad) -> void:
 	for p in sq.members():
 		p.side = WarSquad.SIDE_OURS
 		mark_ours(p)
+		p.deathless = Callable(self, "spares_from_god")  # CW-W8 holds for them too: the god's own casts never kill them
+		p.deathless_all = true
+	sq.blow_base = MILITIA_BLOW
+	sq.prefer = _prefer_fighter
 	sq.extra_aura = _aura_ours
 	morale.fled(n)
 	sq.order(WarSquad.Order.MARCH, Vector2(LINE_X - 4.0, clampf(sq.centre().y, -9.0, 9.0)))  # they join our shieldwall and meet the next wave with it
@@ -722,6 +754,7 @@ func step(delta: float) -> void:
 ## One look at the field a quarter second apart: the fallen into morale, the fled, the Champion's reach, whispers.
 func _look(dt: float) -> void:
 	var deaths := 0
+	var fighting := 0
 	for sq in halcyon:
 		for f in sq.take_fallen():
 			deaths += 1
@@ -733,6 +766,7 @@ func _look(dt: float) -> void:
 				"priest":
 					morale.priest_fell()
 		_count_fled(sq, false)
+		fighting += sq.fighting()
 	for sq in ours:
 		for f in sq.take_fallen():
 			deaths += 1
@@ -741,6 +775,7 @@ func _look(dt: float) -> void:
 			if String(f.role) == "prophet":
 				morale.prophet_fell()
 		_count_fled(sq, true)
+		fighting += sq.fighting()
 	var ringed := {}
 	for r in sanctum.rings():
 		var key := Vector2i(r.at)
@@ -748,7 +783,8 @@ func _look(dt: float) -> void:
 		if not _ringed.has(key):
 			cue.emit(WarSound.CHANT, r.at)
 	_ringed = ringed
-	_note_engagement(deaths)
+	_whisper_resolve()
+	_note_engagement(deaths, fighting)
 	_push()
 	if champion != null and not _champ_down and (not is_instance_valid(champion) or not champion.is_alive()):
 		_champ_down = true
@@ -765,13 +801,7 @@ func _look(dt: float) -> void:
 
 
 ## Engagement (CW-P16): a fight begun or a figure fallen restarts the gap; the longest gap while Halcyon still has figures standing is kept for the gate's report.
-func _note_engagement(deaths: int) -> void:
-	var now := 0
-	for list: Array[WarSquad] in [halcyon, ours]:
-		for sq in list:
-			for p in sq.members():
-				if p.mind == Person.Mind.FIGHT:
-					now += 1
+func _note_engagement(deaths: int, now: int) -> void:
 	if deaths > 0 or now > _fighting:
 		_last_engage = elapsed
 	_fighting = now
@@ -793,6 +823,8 @@ func _push() -> void:
 			continue
 		match String(_role[sq]):
 			"hold", "line", "vanguard", "flank", "champion":
+				if String(_role[sq]) == "flank" and elapsed < KNIGHTS_AT:
+					continue  # the knights ride with wave 3, never from camp before it
 				if _routes.has(sq) and not bool(_routes[sq].get("live", false)):
 					continue  # still in its camp waiting for its wave
 				sq.order(WarSquad.Order.CHARGE, Vector2(LINE_X - 2.0, clampf(sq.centre().y, -9.0, 9.0)))
@@ -801,6 +833,18 @@ func _push() -> void:
 ## The longest stretch so far with no fight begun and no figure fallen while Halcyon still stood (seconds).
 func engage_gap() -> float:
 	return _gap_max
+
+
+## Whether the squad `b` walks with has left its camp (its wave has started and its place in the stagger has come): a policy turns a bearer when his squad is on the field.
+func bearer_marching(b: Person) -> bool:
+	for sq in halcyon:
+		if String(_role[sq]) == "bearer" and sq.members().has(b):
+			var host: WarSquad = _hosts.get(sq)
+			if host == null:
+				return true
+			var started := 1 if _stage.has("second") else (0 if _stage.has("host") else -1)
+			return int(_wave.get(host, -1)) <= started and not _go_at.has(host)
+	return false
 
 
 func _count_fled(sq: WarSquad, our_side: bool) -> void:

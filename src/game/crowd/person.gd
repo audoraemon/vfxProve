@@ -963,6 +963,11 @@ func _think(delta: float) -> void:
 			sort_bias = sort_bias_for(ground_pos, _sort_candidates(), SORT_REACH)
 
 
+## Recompute the walking pace from the current pace and statuses (a director that rescales `pace` calls this after).
+func refresh_pace() -> void:
+	walk_speed = _mind_speed()
+
+
 func _mind_speed() -> float:
 	# A status may slow it too (Death Mark's "slow": the share of its pace it keeps), or a power's hold on its pace
 	# (pace_hold()): the stronger of the two.

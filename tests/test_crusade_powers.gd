@@ -16,6 +16,7 @@ static func run(t) -> void:
 	_cast_numbers(t)
 	_ram_blows(t)
 	_champion_wounds(t)
+	_icon_over_freed(t)
 	_ring_spares(t)
 	_risen(t)
 	_whisper(t)
@@ -396,3 +397,14 @@ static func _freed(t) -> void:
 	crew.step(0.5)
 	t.check(crew._point() == Vector2.INF, "a crew ordered to a freed ram has no point to walk to")
 	TD._done(s)
+
+
+## dominion_parts: an Icon over a thing that has since been freed frees itself, with no script error (`is` on a freed instance is an error).
+static func _icon_over_freed(t) -> void:
+	var icon := DominionParts.Icon.new()
+	var thing := Node2D.new()
+	icon.over = thing
+	thing.free()
+	icon._process(0.1)
+	t.check(icon.is_queued_for_deletion(), "an icon over a freed figure frees itself")
+	icon.free()

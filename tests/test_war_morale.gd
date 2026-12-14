@@ -3,6 +3,7 @@ extends RefCounted
 
 
 static func run(t) -> void:
+	_defection_and_floor(t)
 	var m := WarMorale.new().setup(50, 150)
 	t.check(m.ours == 100.0 and m.theirs == 100.0 and not m.routed_ours() and not m.routed_theirs() and m.warning() == "",
 		"both bars start at 100, nothing routed, no warning")
@@ -86,3 +87,26 @@ static func run(t) -> void:
 	t.check(m.warning() == "OUR HOST WILL BREAK", "20: OUR HOST WILL BREAK")
 	m.ours = 0.0
 	t.check(m.routed_ours() and m.warning() == "OUR HOST WILL BREAK", "0: routed")
+
+
+## CW-W9c, CW-P18, CW-P21 straight: the defection shock, the Champion's fall and the floor.
+static func _defection_and_floor(t) -> void:
+	var m := WarMorale.new().setup(50, 150)
+	m.defection()
+	t.near(m.theirs, 100.0 - WarMorale.DEFECTION_SHOCK, 0.0001, "a defection costs Halcyon the shock (10)")
+	t.check(m.ours == 100.0, "a defection costs our host nothing")
+	m = WarMorale.new().setup(50, 150)
+	m.champion_felled()
+	t.near(m.theirs, 100.0 - WarMorale.CHAMPION_FELLED, 0.0001, "the Champion's fall costs Halcyon 40")
+	t.check(not m.routed_theirs(), "the Champion's fall alone breaks nothing")
+	m = WarMorale.new().setup(50, 150)
+	m.theirs_floor = 1.0
+	for i in 40:
+		m.bearer_fell()
+	t.check(m.theirs == 1.0 and not m.routed_theirs(), "with the floor at 1 no blow takes Halcyon below 1 (%.2f)" % m.theirs)
+	m.defection()
+	m.champion_felled()
+	t.check(m.theirs == 1.0, "the shock and the fall stop at the floor too")
+	m.theirs_floor = 0.0
+	m.bearer_fell()
+	t.check(m.routed_theirs(), "the floor lifted, the next blow breaks it")

@@ -1,6 +1,6 @@
 extends RefCounted
 ## The Crusade's per-type routes (Crusade War Task 9; tools/dev/routes/crusade.gd): a policy lint. All six types have one; each casts only the two Tier 1 keys of its
-## type (a source scan, as test_cube_routes does); no filler cast remains; none casts nothing; a policy reads only what the world shows (no director internals);
+## type (a source scan, as test_cube_routes does); no filler cast: every cast is aimed at something it can change (CW-G1b); none casts nothing; a policy reads only what the world shows (no director internals);
 ## on a real battle each type casts something of its own in the first seconds, and nothing outside its pair. The gate itself (the six types winning, the none runs losing,
 ## the median) is tools/dev/crusade_gate.sh, not a suite.
 
@@ -56,7 +56,7 @@ static func _keys(t) -> void:
 		t.check(body != "", "act_%s exists" % type)
 		var own := GodTree.keys_for(type, 1)
 		var used := PackedStringArray()
-		for rx in ['_cast\\(ctx, "(\\w+)"', 'ready\\(bc, ctx, "(\\w+)"', 'champion_work\\(bc, ctx, "(\\w+)"', 'open_one\\(d, "(\\w+)"', 'densest\\(d, "(\\w+)"',
+		for rx in ['_cast\\(ctx, "(\\w+)"', 'ready\\(bc, ctx, "(\\w+)"', 'champion_work\\(bc, ctx, "(\\w+)"', 'squad_work\\(bc, ctx, "(\\w+)"', 'front_work\\(bc, ctx, "(\\w+)"', 'open_one\\(d, "(\\w+)"', 'densest\\(d, "(\\w+)"',
 				'cast_refusal\\("(\\w+)"']:
 			var re := RegEx.create_from_string(rx)
 			for m in re.search_all(body):
@@ -118,7 +118,15 @@ static func _battle(t) -> void:
 		for i in keys.size():
 			slots[String(keys[i])] = i
 		var casts: Array[String] = []
-		rules.cast_made.connect(func(_slot: int, key: String, _at: Vector2) -> void: casts.append(key))
+		var aimless := PackedStringArray()
+		rules.cast_made.connect(func(_slot: int, key: String, at: Vector2) -> void:
+			casts.append(key)
+			var hit := is_instance_valid(d.ram) and d.ram.ground_pos.distance_to(at) <= 4.0
+			for sq in d.halcyon:
+				for p in sq.members():
+					hit = hit or p.ground_pos.distance_to(at) <= 3.0
+			if not hit:
+				aimless.append("%s at %s" % [key, str(at)]))
 		var ctx := {"rules": rules, "slots": slots, "d": d, "crowd": s.crowd, "memo": {}, "mission": null}
 		var did := PackedStringArray()
 		for i in 120:
@@ -132,9 +140,5 @@ static func _battle(t) -> void:
 				outside.append(k)
 		t.check(not casts.is_empty(), "%s: the policy casts within 12 s (%s)" % [type, ",".join(did.slice(0, 2))])
 		t.check(outside.is_empty(), "%s: only its own pair is cast (outside: %s)" % [type, ",".join(outside)])
-		var fillers := 0
-		for w in did:
-			if GodT1.is_fill(w):
-				fillers += 1
-		t.check(fillers == 0, "%s: no filler among %d cast lines" % [type, did.size()])
+		t.check(aimless.is_empty(), "%s: every cast is aimed at a crusader or the ram, so each can change something (%d casts; aimless: %s)" % [type, casts.size(), ",".join(aimless)])
 		TD._done(s)

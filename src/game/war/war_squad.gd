@@ -312,6 +312,15 @@ func aura(p: Person) -> float:
 	return best
 
 
+## How many of the squad's living figures are fighting now (no list is built: the director counts engagement every look).
+func fighting() -> int:
+	var n := 0
+	for p in _members:
+		if is_instance_valid(p) and p.is_alive() and p.mind == Person.Mind.FIGHT:
+			n += 1
+	return n
+
+
 func members() -> Array[Person]:
 	var live: Array[Person] = []
 	for p in _members:

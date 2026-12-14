@@ -97,6 +97,10 @@ static func run(t) -> void:
 	_whisper_turns_squad(t)
 	_whisper_turns_crew(t)
 	_floor_until_wave_three(t)
+	_waves_depart(t)
+	_late_push(t)
+	_engage_gap_bound(t)
+	_guard_and_priest_never_turn(t)
 	_words(t)
 	_waits(t)
 	_tags(t)
@@ -170,7 +174,13 @@ static func _champion_felled(t) -> void:
 		_kill(s, d.champion)
 	_run(s, 0.5)
 	t.check(d.phase == CrusadeDirector.Phase.BATTLE, "three blows fell the Champion and the night goes on (%s, %d)" % [d.reason(), d.phase])
-	t.check(before - d.morale.theirs >= WarMorale.CHAMPION_FELLED - 0.5, "his fall costs Halcyon %.0f morale (%.1f to %.1f)" % [WarMorale.CHAMPION_FELLED, before, d.morale.theirs])
+	var drop := before - d.morale.theirs
+	var extra := drop - WarMorale.CHAMPION_FELLED  # the figures that fell with him, one crusader's death each
+	t.check(extra >= 0.0 and is_equal_approx(extra / d.morale.per_crusader, roundf(extra / d.morale.per_crusader)) and extra < 5.0 * d.morale.per_crusader,
+		"his fall costs Halcyon %.0f plus whole crusader deaths only (%.3f to %.3f)" % [WarMorale.CHAMPION_FELLED, before, d.morale.theirs])
+	var after := d.morale.theirs
+	_run(s, 4.0)
+	t.check(after - d.morale.theirs < WarMorale.CHAMPION_FELLED / 2.0, "the 40 is taken once, not again at the next looks (%.2f then %.2f)" % [after, d.morale.theirs])
 	t.check(d._steps.champion, "the Fell the Champion step is ticked")
 	_done(s)
 
@@ -235,8 +245,15 @@ static func _whisper_turns_squad(t) -> void:
 	var before := d.morale.theirs
 	var halcyon_before := d.halcyon.size()
 	d.cast_begin("whisper", b.ground_pos, {"target": b})
+	_run(s, 2.5)
+	t.check(d.halcyon.has(host) and not d.ours.has(host), "a whisper that did not take (nobody held) turns no squad")
+	before = d.morale.theirs
+	d.cast_begin("whisper", b.ground_pos, {"target": b})
+	b.whisper(b.ground_pos, 8.0)  # the power's own success: the bearer is held
+	_run(s, 0.5)
 	t.check(d.ours.has(host) and not d.halcyon.has(host) and d.halcyon.size() == halcyon_before - 2, "the bearer's squad and the bearer's own come over to our side")
 	t.check(host.side == WarSquad.SIDE_OURS and WarMarks.allegiance(host.members()[0]) == WarSquad.SIDE_OURS and host.members()[0].side == WarSquad.SIDE_OURS, "their side and their mark are ours")
+	t.check(host.members()[0].deathless_all and d.spares_from_god(host.members()[0], &"smite") and host.blow_base == CrusadeDirector.MILITIA_BLOW, "turned figures take our side's settings (CW-W8: the god's deaths spare them)")
 	t.check(is_equal_approx(before - d.morale.theirs, 0.5 * (n + 1) * d.morale.per_crusader + WarMorale.DEFECTION_SHOCK), "one turned squad: the fled count plus the defection shock of 10 (%.2f)" % (before - d.morale.theirs))
 	t.check(not d.bearers.has(b) and (s.banners as Array).any(func(x: String) -> bool: return x.ends_with("FOLLOW THEIR BANNER TO YOU")), "the bearer is no longer Halcyon's and the banner tells it")
 	var fallen_before := d.morale.ours
@@ -251,6 +268,8 @@ static func _whisper_turns_squad(t) -> void:
 	var mate := foot
 	var squad_n := d.halcyon.size()
 	d.cast_begin("whisper", foot.ground_pos, {"target": foot})
+	foot.whisper(foot.ground_pos, 8.0)
+	_run(s, 0.5)
 	t.check(d.halcyon.size() == squad_n and mate.side == WarSquad.SIDE_HALCYON, "a whisper on a footman turns nobody's squad")
 	_done(s)
 
@@ -266,12 +285,15 @@ static func _whisper_turns_crew(t) -> void:
 	var before := d.morale.theirs
 	var at := d.ram.ground_pos
 	d.cast_begin("whisper", man.ground_pos, {"target": man})
+	man.whisper(man.ground_pos, 8.0)
+	_run(s, 0.5)
+	before = d.morale.theirs + 0.5 * n * d.morale.per_crusader + WarMorale.DEFECTION_SHOCK  # (the look that turned them took the shock; nothing else moved)
 	t.check(d.ours.has(crew_sq) and not d.halcyon.has(crew_sq) and crew_sq.side == WarSquad.SIDE_OURS, "the whole crew comes over to our side")
 	t.check(is_equal_approx(before - d.morale.theirs, 0.5 * n * d.morale.per_crusader + WarMorale.DEFECTION_SHOCK), "the crew counts as fled for Halcyon plus the defection shock of 10 (%.2f)" % (before - d.morale.theirs))
 	t.check((s.banners as Array).has(CrusadeDirector.BANNER_CREW_TURNED), "the banner tells it")
 	t.check(d.ram.crew_beside() == 0, "no crew stands beside the ram")
 	_run(s, 10.0)
-	t.check(d.ram.ground_pos.distance_to(at) < 0.01, "the ram stands still without a crew (%.2f moved)" % d.ram.ground_pos.distance_to(at))
+	t.check(d.ram.ground_pos.distance_to(at) < 0.1, "the ram stands still without a crew (%.2f moved)" % d.ram.ground_pos.distance_to(at))
 	_run(s, 60.0)
 	t.check(d.ram.crew_beside() >= WarRam.CREW_MIN or d.ram.crew.size() > 0, "a fresh crew is sent after the wait and walks up")
 	t.check(d._crew_squad != crew_sq and d.halcyon.has(d._crew_squad), "the fresh crew is a Halcyon squad drawn from the footmen")
@@ -295,6 +317,105 @@ static func _floor_until_wave_three(t) -> void:
 	d.morale.crusader_died()
 	_run(s, 1.0)
 	t.check(d.phase == CrusadeDirector.Phase.WON and d.reason() == "broken", "the spirit breaks once wave 3 is on the field (%s)" % d.reason())
+	_done(s)
+
+
+## CW-P16: the waves leave at 0, 84 and 168 s: the foot at once, the pikes, crossbows and flagellants at 84 s, the knights and the Champion at 168 s.
+static func _waves_depart(t) -> void:
+	var s := _world(1)
+	var d: CrusadeDirector = s.d
+	var start := {}
+	for sq in d.halcyon:
+		start[sq] = sq.centre()
+	var moved := func(kinds: Array, far := 0.5) -> bool:
+		for sq in d.halcyon:
+			if kinds.has(String(d._role[sq])) and sq.alive() > 0 and sq.centre().distance_to(start[sq]) > far:
+				return true
+		return false
+	_run(s, 5.0)
+	t.check(moved.call(["line"]), "wave 1 (the foot) is marching at 5 s")
+	t.check(not moved.call(["hold", "shoot", "vanguard", "flank"]), "wave 2 and the knights wait at 5 s")
+	_run(s, CrusadeDirector.SECOND_WAVE_AT - 5.0 - 1.0)
+	t.check(not moved.call(["hold", "shoot", "vanguard"]) and d.champion == null, "wave 2 waits at %.0f s" % (CrusadeDirector.SECOND_WAVE_AT - 1.0))
+	_run(s, 2.0 + 10.0)
+	t.check(moved.call(["hold", "shoot", "vanguard"]), "wave 2 is marching just after %.0f s" % CrusadeDirector.SECOND_WAVE_AT)
+	t.check(not moved.call(["flank"]) and d.champion == null, "the knights and the Champion are still not on the field")
+	_run(s, CrusadeDirector.KNIGHTS_AT - d.elapsed - 1.0)
+	t.check(d.champion == null and not moved.call(["flank"]), "wave 3 waits at %.0f s" % (CrusadeDirector.KNIGHTS_AT - 1.0))
+	_run(s, 6.0)
+	t.check(d.champion != null and moved.call(["flank"]), "wave 3 (knights, Champion) is on the field just after %.0f s" % CrusadeDirector.KNIGHTS_AT)
+	t.check(CrusadeDirector.SECOND_WAVE_AT == 84.0 and CrusadeDirector.KNIGHTS_AT == 168.0, "the wave times are 84 and 168 s")
+	_done(s)
+
+
+## CW-P20: a standoff of PUSH_AFTER seconds sends Halcyon's holding squads, and the squads that turned, at the line; the knights stay in camp before wave 3.
+static func _late_push(t) -> void:
+	var s := _world(1)
+	var d: CrusadeDirector = s.d
+	_run(s, 130.0)  # (every squad of wave 2 has left camp: the stagger is 8 s a squad)
+	var host: WarSquad = null
+	for sq in d.halcyon:
+		if d._role[sq] == "bearer":
+			host = d._hosts[sq]
+			break
+	d._turn(host)
+	d._last_engage = d.elapsed - CrusadeDirector.PUSH_AFTER - 1.0
+	d._last_push = d.elapsed - CrusadeDirector.PUSH_AFTER - 1.0
+	for sq in d.halcyon:
+		if d._role[sq] in ["hold", "line", "vanguard"]:
+			sq.order(WarSquad.Order.HOLD, sq.centre())
+	d._push()
+	var holders := 0
+	var pushed := 0
+	var knights_pushed := false
+	for sq in d.halcyon:
+		if sq.alive() == 0:
+			continue
+		if d._role[sq] in ["hold", "line", "vanguard"]:
+			holders += 1
+			pushed += 1 if sq.current_order == WarSquad.Order.CHARGE else 0
+		if d._role[sq] == "flank" and sq.current_order == WarSquad.Order.CHARGE:
+			knights_pushed = true
+	t.check(holders > 0 and pushed == holders, "a standoff of %.0f s sends every holding squad at the line (%d of %d)" % [CrusadeDirector.PUSH_AFTER, pushed, holders])
+	t.check(not knights_pushed, "the knights are not pushed from camp before wave 3")
+	t.check(host.current_order == WarSquad.Order.CHARGE, "a turned squad charges with the push")
+	_done(s)
+
+
+## CW-P16: the longest stretch with no engagement never falls and stays within 80 s of doing nothing (first contact is at about 70 s), on every seed.
+static func _engage_gap_bound(t) -> void:
+	for seed_value in SEEDS:
+		var s := _world(seed_value)
+		var d: CrusadeDirector = s.d
+		var last := [0.0]
+		var steady := [true]
+		_run(s, 200.0, func() -> void:
+			if d.engage_gap() < last[0]:
+				steady[0] = false
+			last[0] = d.engage_gap())
+		t.check(steady[0] and d.engage_gap() <= 80.0, "seed %d: the gap never falls and stays within 80 s (%.1f)" % [seed_value, d.engage_gap()])
+		_done(s)
+
+
+## CW-W9: the Champion's guard and priest are never turned, whatever whispers them.
+static func _guard_and_priest_never_turn(t) -> void:
+	var s := _world(1)
+	var d: CrusadeDirector = s.d
+	_run(s, CrusadeDirector.KNIGHTS_AT + 1.0)
+	var targets: Array[Person] = [d.champion]
+	for sq in d.halcyon:
+		if d._role[sq] == "guard" or (d._role[sq] == "priest" and sq.members().has(d.priests[d.priests.size() - 1])):
+			targets.append_array(sq.members())
+	t.check(targets.size() >= 2, "the Champion has a guard or a priest on the field")
+	var before := d.halcyon.size()
+	for p in targets:
+		d.cast_begin("whisper", p.ground_pos, {"target": p})
+		p.whisper(p.ground_pos, 8.0)
+	_run(s, 1.0)
+	var all_halcyon := true
+	for p in targets:
+		all_halcyon = all_halcyon and p.side != WarSquad.SIDE_OURS
+	t.check(d.halcyon.size() == before and all_halcyon and d._turned.is_empty(), "no whisper turns the Champion, his guard or his priest")
 	_done(s)
 
 

@@ -229,7 +229,27 @@ static func act_ruin(bc, ctx: Dictionary) -> String:
 	var w := champion_work(bc, ctx, "smite", SMITE_LEAD)
 	if w != "":
 		return w
-	return squad_work(bc, ctx, "ember", 2.5, 3.0) if ready(bc, ctx, "ember") else ""
+	var knot := squad_work(bc, ctx, "ember", 2.5, 3.0) if ready(bc, ctx, "ember") else ""
+	if knot != "":
+		return knot
+	return front_work(bc, ctx, "smite", SMITE_LEAD)
+
+
+## Cast `key` on the foremost footman of Halcyon's (not a mark, not the Champion) every 20 s before wave 3: the route keeps working between the marks and the knights.
+static func front_work(bc, ctx: Dictionary, key: String, lead_secs: float) -> String:
+	var d: CrusadeDirector = ctx.d
+	var memo_key := "front_" + key
+	if d.elapsed >= CrusadeDirector.KNIGHTS_AT - 14.0 or d.elapsed - float(ctx.memo.get(memo_key, -99.0)) < 20.0 or not ready(bc, ctx, key):
+		return ""
+	var front: Person = null
+	var mk := marks(d)
+	for q in crusaders(d):
+		if not mk.has(q) and q != champion(d) and d.cast_refusal(key, q.ground_pos) == "" and (front == null or q.ground_pos.x > front.ground_pos.x):
+			front = q
+	if front != null and _cast(ctx, key, lead(ctx, front, lead_secs)):
+		ctx.memo[memo_key] = d.elapsed
+		return "%s the foremost footman at %s" % [key, _words(front)]
+	return ""
 
 
 ## Cast `key` on the densest knot of crusaders (at least `want` by weight, `r` wide) that stands near our line (a wave that has come to blows).
@@ -300,7 +320,7 @@ static func act_veil(bc, ctx: Dictionary) -> String:
 			return "doom the %s at %s" % [_kind(d, p), _words(p)]
 	if ram_alive(d) and ready(bc, ctx, "blight") and _cast(ctx, "blight", ram_ahead(d, 0.3)):
 		return "blight the ram"
-	return ""
+	return front_work(bc, ctx, "doom", SilentDoom.T_STRIKE)
 
 
 # --- passage ----------------------------------------------------------------------------------------------------------------

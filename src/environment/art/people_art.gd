@@ -36,8 +36,14 @@ const CITIZEN := [["resident_a", "resident_b"], ["merchant_a", "merchant_b"], ["
 ## an escort's white tabard until M5's PixelLab pass.
 ## The children (Children) wear the residents' looks until their own designs are in the atlas; Person then draws the
 ## stand-in smaller (Person.CHILD_STAND_IN_SCALE).
+## The Crusade War's 13 named figures (spec 10, CW22) stand in the same way until the war atlas is packed: Halcyon's people in the
+## escort's white tabard (Person.tabard_tint gives the gold), his priests the clergy's robe, our militia the townsfolk's own.
 const STAND_INS := {"watchman": "bellkeeper", "mayor": "merchant_a", "noble": "resident_a", "knight": "escort",
-	"child_a": "resident_a", "child_b": "resident_b", "child_c": "resident_a", "child_d": "resident_b"}
+	"child_a": "resident_a", "child_b": "resident_b", "child_c": "resident_a", "child_d": "resident_b",
+	"crusader_footman": "escort", "pikeman": "escort", "crossbowman": "rescue", "holy_knight": "escort",
+	"flagellant": "escort", "war_priest": "clergy", "standard_bearer": "escort", "champion": "marshal",
+	"militia_spear": "farmer", "militia_archer": "laborer", "zealot_brawler": "resident_b", "shield_veteran": "guard",
+	"prophet": "resident_b"}
 ## Each soldier's design, in Person.Corps order.
 const SOLDIER := ["guard", "marshal", "escort", "rescue", "knight"]
 ## Stand-ins while a design is not generated yet.
@@ -117,6 +123,16 @@ static func design_for(soldier: bool, role: int, corps: int, look: float) -> Str
 		var first: String = CITIZEN[clampi(role, 0, CITIZEN.size() - 1)][0]
 		if has(first):
 			return first
+	return FALLBACK_SOLDIER if soldier else FALLBACK_CITIZEN
+
+
+## The design a person wears when a director names one (Person.design_wanted): that design if the atlas has it, else the one
+## standing in for it (STAND_INS), else the soldier's or citizen's fallback.
+static func design_named(wanted_name: String, soldier: bool) -> String:
+	if has(wanted_name):
+		return wanted_name
+	if STAND_INS.has(wanted_name) and has(STAND_INS[wanted_name]):
+		return STAND_INS[wanted_name]
 	return FALLBACK_SOLDIER if soldier else FALLBACK_CITIZEN
 
 

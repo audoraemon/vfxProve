@@ -54,11 +54,23 @@ func setup(r: Rules, c: Crowd, t: Town, x: FxContext, n: NightState = null) -> M
 		c.mission_holds.append(_holds_soldier)
 		c.mission_points.append(route_points)
 		c.mission_keeps.append(keeps_alive)
+		c.mission_risen.append(spares_from_risen)
 		c.mission_watch.append(watches)
 		if is_instance_valid(c._env):
 			c._env.structure_destroyed.connect(_on_held_fall)
 	_begin()
 	return self
+
+
+## Virtual (Crusade War, CW20): whether Raise the Dead's risen pass `p` over when they pick prey (registered in Crowd.mission_risen,
+## asked by the zombie's target pick). False by default: they hunt the nearest living, as in a town.
+func spares_from_risen(_p: Person) -> bool:
+	return false
+
+
+## Virtual (Crusade War, CW31): the side the risen fight on (Person.side), 0 for none, the default.
+func risen_side() -> int:
+	return 0
 
 
 ## Whether this director holds soldier `p` (registered in Crowd.mission_holds): reserved by it, or busy with its work. No guard job takes him.

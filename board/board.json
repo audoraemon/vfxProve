@@ -1,9 +1,11 @@
 {
- "hash": "15d27621600138df",
- "updated": "2026-12-14T17:33:37+07:00",
+ "hash": "1c12770b9d6e98d2",
+ "updated": "2026-12-14T17:34:23+07:00",
  "changes": {
-  "date": "<t:1797244417:f>",
-  "items": []
+  "date": "<t:1797244463:f>",
+  "items": [
+   "Started: Crusade War: Halcyon retakes 90%+ towns"
+  ]
  },
  "snapshot": {
   "project": {
@@ -140,9 +142,10 @@
    },
    "crusade-war": {
     "title": "Crusade War: Halcyon retakes 90%+ towns",
-    "status": "todo",
-    "area": "Design",
+    "status": "doing",
+    "area": "Mission",
     "needs_you": false,
+    "branch": "feat/crusade-war",
     "updated": "2026-12-14",
     "order": 900
    },

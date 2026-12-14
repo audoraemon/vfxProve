@@ -196,6 +196,12 @@ func teardown() -> void:
 	WarPalette.reset()  # the battle's god colour and material go with it, on a win, a loss or an abandon alike
 
 
+## The Mission Info Panel's pictures on this night (the spots of MissionInfo.CRUSADE); anything else is the default's.
+func info_spot(key: String) -> Dictionary:
+	var s := CrusadeInfo.spot(self, key)
+	return s if not s.is_empty() else super.info_spot(key)
+
+
 # --- the muster ----------------------------------------------------------------------------------------------------------------------
 
 func _god_colour() -> Color:

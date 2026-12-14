@@ -105,8 +105,6 @@ func _card(index: int, c: Dictionary) -> Dictionary:
 	if key == "" or rules == null or rules.director == null:
 		return out
 	var spot: Dictionary = rules.director.info_spot(key)
-	if spot.is_empty() and rules.director is CrusadeDirector:  # the battle's spots (its director's own override is a merge to make)
-		spot = CrusadeInfo.spot(rules.director as CrusadeDirector, key)
 	if spot.is_empty():
 		return out
 	out["color"] = spot.get("color", Color.WHITE)

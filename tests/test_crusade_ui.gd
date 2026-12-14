@@ -8,18 +8,24 @@ const SIZES := [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(2560, 1080),
 
 
 static func run(t) -> void:
+	# Every case sets the tree-fill switch for itself and puts it back, so a case that stops early cannot leave it on for the suites after.
+	await _case(t, _plate_lines)
+	await _case(t, _symbol)
+	await _case(t, _pose)
+	await _case(t, _symbol_rect)
+	await _case(t, _window_sizes)
+	await _case(t, _besieged_pays_no_faith)
+	await _case(t, _card)
+	await _case(t, _hub)
+	await _case(t, _prepare)
+	await _case(t, _results)
+	await _case(t, _info)
+	GodTree.dev_fill = false
+
+
+static func _case(t, body: Callable) -> void:
 	GodTree.dev_fill = true
-	_plate_lines(t)
-	_symbol(t)
-	_pose(t)
-	_symbol_rect(t)
-	await _window_sizes(t)
-	_besieged_pays_no_faith(t)
-	await _card(t)
-	await _hub(t)
-	_prepare(t)
-	await _results(t)
-	_info(t)
+	await body.call(t)
 	GodTree.dev_fill = false
 
 
@@ -54,7 +60,15 @@ static func _plate_lines(t) -> void:
 		var lines := map.info_lines("aldermere")
 		t.check(lines.size() == 4 and lines[3] == want[left], "%d nights: the plate says '%s' (%s)" % [left, want[left], lines])
 		var rows := map.plate_rows("aldermere")
-		t.check(rows.size() == 2 and String(rows[0][0]) != "" and String(rows[1][0]) != "", "%d nights: the plate keeps two lower rows (%s)" % [left, rows])
+		var filled := true
+		for row: Array in rows:
+			filled = filled and String(row[0]) != ""
+		t.check(rows.size() == 2 and filled, "%d nights: the plate keeps two lower rows, the crusade and the pay (%s)" % [left, rows])
+		if left > 0:
+			var pays := false
+			for row: Array in rows:
+				pays = pays or String(row[0]).contains("Faith")
+			t.check(pays, "%d nights: the pay line is still there (%s)" % [left, rows])
 		var red := String(rows[0][1]) == "red" if left <= 2 else String(rows[1][1]) == "soft"
 		t.check(red, "%d nights: warned and besieged lines are red, a held one soft" % left)
 		var room := map.descend_rect().position.x - (WorldMap.PLATE.position.x + 18.0) - 2.0
@@ -177,15 +191,23 @@ static func _window_sizes(t) -> void:
 		for id in ["aldermere", "capital"]:
 			var r := WorldMap.symbol_rect(id)
 			t.check(back.encloses(r), "%s: the symbol of %s is on the screen" % [area, id])
-			# On screen it is at least 30 px square at every window: the frame scale is the integer-filled one.
-			var f: float = map._ui.scale.x
-			t.check(r.size.x * f >= 30.0, "%s: the symbol is %.0f px wide on screen" % [area, r.size.x * f])
+			# On screen it is at least 30 px square and inside the real screen rect at every window (the frame's own transform, not a scale guess).
+			var on_screen: Rect2 = map._ui.get_global_transform() * r
+			t.check(on_screen.size.x >= 30.0 and on_screen.size.y >= 30.0 and Rect2(Vector2.ZERO, Vector2(area)).grow(0.5).encloses(on_screen),
+				"%s: the symbol of %s is %s on the real screen" % [area, id, on_screen])
 		var rib := WorldMap.name_ribbon("aldermere", WorldMap.bold_width("ALDERMERE", WorldMap.NAME_SIZE))
 		t.check(not WorldMap.symbol_rect("aldermere").intersects(rib) and not WorldMap.symbol_rect("aldermere").intersects(WorldMap.PLATE),
 			"%s: off the ribbon and the plate" % area)
 		map._process(0.3)
 		await _frames()  # the layers really draw: the banner, the swords, their glow, at this window
 		map.free()
+		var prep := _crusade_prepare()
+		(Engine.get_main_loop() as SceneTree).root.add_child(prep)
+		await _frames()  # Prepare's briefing at this window: six rows that end above the hint line
+		var hint_lines := UiTheme.wrap(prep.hint_text(), PrepareScreen.PANEL.size.x - 8.0, UiTheme.SIZE_SMALL).size()
+		t.check(prep.brief_bottom() <= PrepareScreen.PANEL.end.y - 8.0 - UiTheme.LINE_SMALL * float(hint_lines),
+			"%s: Prepare's crusade rows end at %s, above the hint (%d lines)" % [area, prep.brief_bottom(), hint_lines])
+		prep.free()
 		UiScale.clear_test_area()
 	# The still symbol draws as well (warned).
 	var warned := _map(_in(2))
@@ -274,19 +296,24 @@ static func _hub(t) -> void:
 		UiScale.clear_test_area()
 
 
-static func _prepare(t) -> void:
+static func _crusade_prepare() -> PrepareScreen:
 	var s := _in(0)
 	var def := GodNight.def_for(s, CrusadeBook.ID, "aldermere", s.tier)
 	var prep := PrepareScreen.new()
 	prep.god = s
 	prep.setup(def, PackedStringArray())
+	return prep
+
+
+static func _prepare(t) -> void:
+	var prep := _crusade_prepare()
 	t.check(prep.header_text() == PrepareScreen.CRUSADE_HEADER, "Prepare's header is the crusade's (%s)" % prep.header_text())
 	var rows := prep.brief_rows()
 	var labels := PackedStringArray()
 	for r: Array in rows:
 		labels.append(String(r[0]))
 	t.check(labels == PackedStringArray(["BATTLE", "WIN", "LOSE", "HOSTS", "IF WON", "IF LOST"]), "the briefing is the battle's six rows (%s)" % [labels])
-	t.check(String(rows[3][1]) == "39 of yours, 0 veterans, v 117 crusaders", "the hosts row names both (%s)" % rows[3][1])
+	t.check(String(rows[3][1]) == "39 yours, 0 veterans; 117 crusaders", "the hosts row names both (%s)" % rows[3][1])
 	t.check(String(rows[5][1]).contains("falls to 50%") and String(rows[4][1]).contains("Faith +20"), "the stake and the pay are said before it is played")
 	prep.free()
 
@@ -316,13 +343,29 @@ static func _results(t) -> void:
 	l.veterans["aldermere"] = 5
 	var lost := GodNight.bank(l, CrusadeBook.ID, PackedStringArray(), {"crusade": {"won": false, "survivors": 0, "reason": "gate"}})
 	var lres := {"mission": "crusade", "won": false, "reason": "gate", "time": 232.0, "goal": {"label": "The crusade is driven off", "done": false}, "god": lost}
-	var ltext := "\n".join(ResultsScreen.god_lines(lres))
-	t.check(ltext.contains("ALDERMERE FALLS TO 50%  (from 90%)") and ltext.contains("veterans are lost") and ltext.contains("Faith +0, ")
-		and ltext.contains("No crusade until Aldermere passes 90% again"), "lost: the fall in percent, veterans lost, no Faith, no crusade (%s)" % ltext)
+	var llines := ResultsScreen.god_lines(lres)
+	var ltext := "\n".join(llines)
+	t.check(ltext.contains("ALDERMERE FALLS TO 50%  (from 90%)") and ltext.contains("veterans are lost")
+		and ltext.contains("No crusade until Aldermere passes 90% again"), "lost: the fall in percent, veterans lost, no crusade (%s)" % ltext)
+	t.check(not ltext.contains("Faith") and not ltext.contains("Divine Power") and ResultsScreen.crusade_lost(lres) and not ResultsScreen.crusade_lost(res),
+		"lost: no Faith and no Divine Power line at all (%s)" % ltext)
+	# A town already under the fall holds: the line says so and no percent falls.
+	var under := {"mission": "crusade", "won": false, "reason": "gate", "goal": {"label": "x", "done": false},
+		"god": {"divine_power": 0, "levels": PackedInt32Array(), "lost": 0, "capped": false, "night": 8, "faith": 0, "faith_total": 4,
+			"crusade": {"town": "aldermere", "won": false, "faith": 0, "veterans": 0, "percent_before": 40, "percent": 40, "next_in": -1}}}
+	var utext := "\n".join(ResultsScreen.god_lines(under))
+	t.check(utext.contains("Aldermere holds at 40%") and not utext.contains("FALLS"), "a town under 50%% holds at its percent (%s)" % utext)
+	# A seal that ran out and the Hunt that is due are said on a crusade night as on any other.
+	var sealed: Dictionary = under.god.duplicate(true)
+	sealed["unsealed"] = "tsunami"
+	sealed["hunt_next"] = true
+	var stext := "\n".join(ResultsScreen.god_lines({"god": sealed, "divine_power": 0, "mission": "crusade"}))
+	t.check(stext.contains("is no longer sealed") and stext.contains("THE LANTERN HUNTS") and stext.rfind("Night 8") > stext.find("THE LANTERN HUNTS"),
+		"a crusade night names a seal that ended and the Hunt due next (%s)" % stext)
 	for k: Array in [["gate", "THE GATE IS BROKEN"], ["routed", "THE HOST BREAKS"], ["dawn", "THE CRUSADE HOLDS THE FIELD"]]:
 		t.check(ResultsScreen.title_for(false, String(k[0]), MissionBook.crusade()) == k[1], "lost by %s reads %s" % [k[0], k[1]])
 	t.check(ResultsScreen.descend_rows(lres) == [["The crusade is driven off", "", "x", ""]], "the lost goal row is crossed")
-	t.check(ResultsScreen.god_line_color(String(ResultsScreen.god_lines(lres)[1])) == UiTheme.COL_BAD, "the fall is drawn red")
+	t.check(ResultsScreen.god_line_color(String(llines[0])) == UiTheme.COL_BAD, "the fall is drawn red")
 	await _draw(t, lres)
 	# Every title fits the panel at its size.
 	for title: String in ResultsScreen.CRUSADE_TITLES.values():
@@ -401,7 +444,19 @@ static func _info(t) -> void:
 	var priest: Dictionary = CrusadeInfo.spot(d, "priest")
 	t.check(not priest.is_empty() and (priest.people as Array).size() == 1 and priest.people[0] == d.priests[0], "the priest spot is the first living priest")
 	t.check(CrusadeInfo.spot(d, "nope").is_empty() and CrusadeInfo.spot(null, "ram").is_empty(), "an unknown key or no director answers nothing")
+	t.check(d.info_spot("ram") == CrusadeInfo.spot(d, "ram") and d.info_spot("@10,20").at == Vector2(10.0, 20.0) and d.info_spot("nope").is_empty(),
+		"the director answers its own spots and leaves the default's (the panel asks only the director)")
 	ip.free()
+	# The panel draws at the four windows, its header leaves the card row its room, and every card keeps its picture.
+	for area: Vector2i in SIZES:
+		UiScale.set_test_area(area)
+		var shown_ip := InfoPanel.new().setup(panel, rules, false)
+		(Engine.get_main_loop() as SceneTree).root.add_child(shown_ip)
+		await _frames()
+		t.check(shown_ip.header_shrink() <= InfoPanel.PIC_H - InfoPanel.MIN_PIC_H and shown_ip.header_bottom() < InfoPanel.FOOT_Y,
+			"%s: the Info Panel's header (%.0f) leaves the cards their room above the footer" % [area, shown_ip.header_bottom()])
+		shown_ip.free()
+		UiScale.clear_test_area()
 	d.teardown()
 	rules.teardown()
 	rules.free()

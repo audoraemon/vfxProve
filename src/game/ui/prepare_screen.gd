@@ -660,7 +660,7 @@ func brief_rows() -> Array:
 func _crusade_rows() -> Array:
 	var town := Conquest.town_name(mission.muster.town) if mission.muster != null else "the town"
 	var tier := maxi(god.tier, 1) if god != null else 1
-	var hosts := "%d of yours, %d veterans, v %d crusaders" % [mission.muster.host, mission.muster.veterans, mission.muster.crusade] if mission.muster != null else ""
+	var hosts := "%d yours, %d veterans; %d crusaders" % [mission.muster.host, mission.muster.veterans, mission.muster.crusade] if mission.muster != null else ""
 	return [
 		["BATTLE", mission.brief[0] if not mission.brief.is_empty() else mission.name],
 		["WIN", mission.goal],

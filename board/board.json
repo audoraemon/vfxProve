@@ -1,18 +1,16 @@
 {
- "hash": "8970b377568f8dd9",
- "updated": "2026-12-15T05:41:07+07:00",
+ "hash": "f5d9395ced332e09",
+ "updated": "2026-12-15T06:43:01+07:00",
  "changes": {
-  "date": "<t:1797288067:f>",
-  "items": [
-   "review: Crusade War: Halcyon retakes 90%+ towns"
-  ]
+  "date": "<t:1797291781:f>",
+  "items": []
  },
  "snapshot": {
   "project": {
    "version": "v0.12",
    "tag": "kak-sight-calm",
    "tests": 26424,
-   "updated": "2026-12-14"
+   "updated": "2026-12-15"
   },
   "tasks": {
    "ability-icons-pixellab": {
@@ -2460,7 +2458,7 @@
   "branches": [
    {
     "name": "feat/staging",
-    "ahead": 45,
+    "ahead": 0,
     "behind": 0,
     "date": "2026-12-15",
     "subject": "fix: crusade pause wiring pulled into PauseMenu.wire_crusade (god.last_town) and tested; doc and comment nits",
@@ -2468,7 +2466,7 @@
    },
    {
     "name": "feat/crusade-war",
-    "ahead": 45,
+    "ahead": 0,
     "behind": 0,
     "date": "2026-12-15",
     "subject": "fix: crusade pause wiring pulled into PauseMenu.wire_crusade (god.last_town) and tested; doc and comment nits",
@@ -2477,7 +2475,7 @@
    {
     "name": "spike/cube-maze",
     "ahead": 1,
-    "behind": 90,
+    "behind": 135,
     "date": "2026-12-11",
     "subject": "spike: the Cube maze tower-defence (CubeCity, CubeSpikeDirector, cube_spike mission)",
     "pushed": false
@@ -2485,7 +2483,7 @@
    {
     "name": "feat/descend-transition",
     "ahead": 0,
-    "behind": 292,
+    "behind": 337,
     "date": "2026-12-06",
     "subject": "fix: descend transition r23 review: procedural sound provenance checks the script writes and seeds its own cue; wind + whoosh lowered so their mix sits 3.5 dB under the battle music (gate tools/dev/descend_sound_check.py also rebuilds the WAVs byte for byte); dead rotation and shader axis paths dropped, split names renamed, constant layer orders, trails on the front layer's drawn edge",
     "pushed": false
@@ -2493,7 +2491,7 @@
    {
     "name": "feat/wish-clarity",
     "ahead": 3,
-    "behind": 699,
+    "behind": 744,
     "date": "2026-11-27",
     "subject": "test: re-record the 70 references the fair-life merge moves on the Veil landing",
     "pushed": false
@@ -2501,7 +2499,7 @@
    {
     "name": "feat/god-progression",
     "ahead": 0,
-    "behind": 1071,
+    "behind": 1116,
     "date": "2026-11-17",
     "subject": "test: the walker also credits Borrowed Life's kills",
     "pushed": true
@@ -2509,7 +2507,7 @@
    {
     "name": "fix/evac-recalm",
     "ahead": 1,
-    "behind": 1944,
+    "behind": 1989,
     "date": "2026-10-09",
     "subject": "fix: citizens who drop back to calm during an evacuation flee again",
     "pushed": false
@@ -2517,7 +2515,7 @@
    {
     "name": "feat/capital-city",
     "ahead": 0,
-    "behind": 1902,
+    "behind": 1947,
     "date": "2026-10-09",
     "subject": "docs: capital summary after polish 3",
     "pushed": true
@@ -2525,8 +2523,8 @@
   ],
   "main": {
    "name": "feat/Develop-Main",
-   "date": "2026-12-13",
-   "subject": "fix: no crickets, birds or far-off town in the Cube (CityDef.town_ambience); only its own wind and hum"
+   "date": "2026-12-15",
+   "subject": "fix: crusade pause wiring pulled into PauseMenu.wire_crusade (god.last_town) and tested; doc and comment nits"
   }
  }
 }

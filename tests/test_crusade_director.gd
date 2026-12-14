@@ -597,6 +597,17 @@ static func _teardown(t) -> void:
 	d.morale.theirs = 10.0
 	_run(s, 1.0)
 	t.check(d.morale.theirs == WarMorale.START, "the bench keeps both hosts at peak")
+	# A squad turned from Halcyon is no veteran of the town's: survivors() leaves it out (CW-F2).
+	var before_n := d.survivors()
+	var halcyon_sq: WarSquad = d.halcyon[0]
+	d.halcyon.erase(halcyon_sq)
+	d.ours.append(halcyon_sq)
+	d._turned[halcyon_sq] = true
+	t.check(halcyon_sq.alive() > 0 and d.survivors() == before_n, "a turned squad is not counted as a survivor (%d)" % d.survivors())
+	d._turned.erase(halcyon_sq)
+	t.check(d.survivors() == before_n + halcyon_sq.alive(), "the same squad counts once it is not marked turned")
+	d.ours.erase(halcyon_sq)
+	d.halcyon.append(halcyon_sq)
 	var focus: Dictionary = d.bench_focus()
 	t.check(int(focus.n) > 100 and (focus.at as Vector2).is_finite(), "the bench's view names the living figures (%d) and the middle of them" % int(focus.n))
 	var ghost := Person.new()
@@ -633,4 +644,15 @@ static func _second_night(t) -> void:
 	def.muster = null
 	Mission.draw_war_field(1, def)
 	t.check(fc.town_name == Conquest.town_name(CrusadeDirector.DEV_TOWN), "no muster names the dev town")
+	# A second crusade in one session: the palette of the first never carries over (CW-F, review 5).
+	var first_s := _world(1, [], null, Town.Look.NIGHT, "ruin")
+	t.check(WarPalette.god_colour() == GodSelectScreen.GOD_COL["ruin"], "the first crusade sets its god's colour")
+	_done(first_s)
+	t.check(WarPalette.god_colour() == WarPalette.DEFAULT_GOD, "the first crusade's end resets the palette")
+	var second_s := _world(2, [], null, Town.Look.NIGHT, "death")
+	t.check(WarPalette.god_colour() == GodSelectScreen.GOD_COL["death"] and (City.current() as WarFieldCity).field != null,
+		"the second crusade redraws its field and sets its own god's colour")
+	_done(second_s)
+	t.check(WarPalette.god_colour() == WarPalette.DEFAULT_GOD, "and resets it again")
+	City.use(&"crusade_field")
 	City.use(&"aldermere")

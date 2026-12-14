@@ -91,9 +91,6 @@ static func _layouts(t) -> void:
 			for j in range(i + 1, support.size()):
 				if support[i].distance_to(support[j]) <= 3.2:
 					bad_apart += 1
-		for p in f.archer_spots():
-			if not (grid.walkable(p) and f.hill().has_point(p)):
-				bad_spots += 1
 		for sp in f.host_line():
 			if not grid.walkable(sp):
 				bad_spots += 1
@@ -108,7 +105,7 @@ static func _layouts(t) -> void:
 	t.check(bad_knight == 0, "the knight line runs on open ground out of the camp (%d wrong)" % bad_knight)
 	t.check(bad_starts == 0, "squads, the Champion, priests and bearers start on open ground (%d wrong)" % bad_starts)
 	t.check(bad_apart == 0, "priests and bearers start more than 3.2 apart (%d wrong)" % bad_apart)
-	t.check(bad_spots == 0, "archer spots stand on the hill and the spear line on open ground (%d wrong)" % bad_spots)
+	t.check(bad_spots == 0, "the spear line stands on open ground (%d wrong)" % bad_spots)
 	t.check(roads.size() == 6, "road x ford give six different roads (%d)" % roads.size())
 	City.use(&"aldermere")
 

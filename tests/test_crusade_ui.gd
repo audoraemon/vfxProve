@@ -263,14 +263,20 @@ static func _card(t) -> void:  # (draws a frame with the fan up)
 	om.free()
 
 
+## The most pressing hub crusade line ("" when none): the first of crusade_lines().
+static func _hub_line(st: HubStatus) -> String:
+	var all := st.crusade_lines()
+	return "" if all.is_empty() else all[0]
+
+
 static func _hub(t) -> void:
 	var s := _in(0)
 	var st := HubStatus.new(s)
 	var map := _map(s)
-	t.check(st.crusade_line() == "Crusade at the gates of Aldermere" and st.crusade_line() == map.crusade_line("aldermere"),
-		"the hub line matches the plate (%s)" % st.crusade_line())
-	t.check(HubStatus.new(_in(2)).crusade_line() == "Crusade marches on Aldermere in 2 nights", "a warning: the marches line")
-	t.check(HubStatus.new(_in(5)).crusade_line() == "" and HubStatus.new(_slot()).crusade_line() == "", "held, or none: no hub line")
+	t.check(_hub_line(st) == "Crusade at the gates of Aldermere" and _hub_line(st) == map.crusade_line("aldermere"),
+		"the hub line matches the plate (%s)" % _hub_line(st))
+	t.check(_hub_line(HubStatus.new(_in(2))) == "Crusade marches on Aldermere in 2 nights", "a warning: the marches line")
+	t.check(_hub_line(HubStatus.new(_in(5))) == "" and _hub_line(HubStatus.new(_slot())) == "", "held, or none: no hub line")
 	var both := _slot()
 	both.crusade_at = {"aldermere": both.night + 1, "capital": both.night}
 	var lines := HubStatus.new(both).crusade_lines()
@@ -323,15 +329,15 @@ static func _results(t) -> void:
 	var s := _in(0)
 	s.last_town = "aldermere"
 	s.in_night = CrusadeBook.ID
-	var won := GodNight.bank(s, CrusadeBook.ID, PackedStringArray(), {"crusade": {"won": true, "survivors": 30, "reason": "champion"}})
-	var res := {"mission": "crusade", "won": true, "reason": "champion", "time": 200.0, "goal": {"label": "The crusade is driven off", "done": true}, "god": won}
+	var won := GodNight.bank(s, CrusadeBook.ID, PackedStringArray(), {"crusade": {"won": true, "survivors": 30, "reason": "cleared"}})
+	var res := {"mission": "crusade", "won": true, "reason": "cleared", "time": 200.0, "goal": {"label": "The crusade is driven off", "done": true}, "god": won}
 	var lines := ResultsScreen.god_lines(res)
 	var text := "\n".join(lines)
 	t.check(lines[0] == "Divine Power +%d" % (GodNight.MAIN_DP * s.tier), "won: the plate opens on Divine Power (%s)" % lines[0])
 	t.check(text.contains("Aldermere is held: 90% believe") and text.contains("Veterans kept for Aldermere: 13") and text.contains("Faith +20, ")
 		and text.contains("The next crusade: in 5 nights") and text.contains("Night %d" % s.night), "won: held percent, veterans, Faith, next crusade (%s)" % text)
 	t.check(not text.contains("Lantern Notice") and not text.contains("Believers"), "a crusade has no Notice or believers line")
-	t.check(ResultsScreen.title_for(true, "champion", MissionBook.crusade()) == "THE CRUSADE IS BROKEN"
+	t.check(ResultsScreen.title_for(true, "cleared", MissionBook.crusade()) == "THE FIELD IS CLEARED" and ResultsScreen.title_for(true, "broken", MissionBook.crusade()) == "THE CRUSADE IS BROKEN"
 		and ResultsScreen.title_for(true, "broken", MissionBook.crusade()) == "THE CRUSADE IS BROKEN", "won: THE CRUSADE IS BROKEN")
 	t.check(ResultsScreen.crusade_called(res) == "Halcyon's Crusade  -  Aldermere", "the mission line names the town (%s)" % ResultsScreen.crusade_called(res))
 	t.check(ResultsScreen.descend_rows(res) == [["The crusade is driven off", "", "ok", ""]], "the goal row is ticked (%s)" % [ResultsScreen.descend_rows(res)])
@@ -453,7 +459,7 @@ static func _info(t) -> void:
 	for c: Dictionary in (panel.cards as Array):
 		var rows: int = UiTheme.wrap(String(c.text), InfoPanel.CARD_W, UiTheme.TEXT_S).size()
 		t.check(rows <= InfoPanel.TEXT_LINES or String(c.spot) == "", "the card '%s' wraps to %d lines, within the card's %d" % [c.title, rows, InfoPanel.TEXT_LINES])
-	t.check(String(e.cards[1].text).length() > 0 and "defects" in String(e.cards[2].text) and "cannot break while a wave is still coming" in String(e.cards[5].text),
+	t.check(String(e.cards[1].text).length() > 0 and "defects" in String(e.cards[2].text) and "cannot break before wave 3" in String(e.cards[5].text),
 		"the cards carry the defection rule and the no-break-before-wave-3 rule")
 	var priest: Dictionary = CrusadeInfo.spot(d, "priest")
 	t.check(not priest.is_empty() and (priest.people as Array).size() == 1 and priest.people[0] == d.priests[0], "the priest spot is the first living priest")

@@ -302,7 +302,7 @@ static func war_missions() -> Array[MissionDef]:
 static func crusade() -> MissionDef:
 	var m := _tier1(CrusadeBook.ID, "The Crusade", PackedStringArray([
 		"Halcyon's crusade is at the gate with a ram and three times your host.",
-		"Break the ram and their spirit, or fell the Champion, before dawn.",
+		"Break their spirit, or clear the field, before dawn.",
 		"Your believers fight on their own; you turn the field."]))
 	m.goal = "Drive the crusade from the town before dawn"
 	m.goal_label = "The crusade is driven off"

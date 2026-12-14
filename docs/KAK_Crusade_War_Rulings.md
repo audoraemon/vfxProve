@@ -36,13 +36,13 @@ Ruling: CW29 - (user) Halcyon is white and gold with a gold sun-cross; our host 
 Ruling: CW30 - (user) Every squad has a ground ring and pennant of its side's colour (gold / god colour), fixed screen size, in one batched layer; figures away from their squad (Champion, priests, bearers, Prophet, ram, stragglers over 6 units) carry their own ring.
 Ruling: CW31 - (user) Turned crusaders and raised dead wear our mark while they fight for us; a whisper's end gives the gold mark back.
 Ruling: CW33 - (user, Q2) While a crusade is at the gates the World Map shows an animated crossed-swords symbol (two swords clashing, looping) beside the town; during the countdown a still symbol and the "marches in N nights" line.
-Ruling: CW32 - The morale bars use the side colours; a god colour within 25 degrees of gold gets a dark outline and a god glyph on our marks and bar.
+Ruling: CW32 - (the 25 is now 35, see CW-C1) The morale bars use the side colours; a god colour within 25 degrees of gold gets a dark outline and a god glyph on our marks and bar.
 
 ## Task 1: the crusade timer, veterans and the muster
 
 Ruling: CW-P1 - The timer is stored as the absolute god night of arrival, so a save left while besieged stays besieged on load.
 Ruling: CW-T1a - `Conquest.hold` and `Conquest.fall` are called after the night counter has moved on; `hold` plans the next crusade at `slot.night + CRUSADE_EVERY` as the slot then reads.
-Ruling: CW-T1b - `fall` sets believers to floor(population x 50%), so a town of odd size can show 49% (the Capital's 213 of 427); it never raises a town already lower.
+Ruling: CW-T1b - `fall` sets believers to ceil(population x 50%) (`ceili`), so a town of odd size shows at least 50% (the Capital's 214 of 427); it never raises a town already lower.
 Ruling: CW-T1c - `CrusadeMuster.veteran_cap(town)` with no believers given uses the whole population (the largest host the town can field), so a save never loses veterans earned at a larger muster; `hold` caps by the muster of the believers the town has.
 Ruling: CW-T1d - Squads split a unit into the most squads of at least 8 (so 8-12 each, or one squad up to 15: two squads of at least 8 need 16 figures); a unit of 13-15 stays one squad and a unit under 8 is one small squad. Priests, bearers, crew, the Champion and the knights' one squad are named singles.
 Ruling: CW-T1e - Crew (4, unit H8) and the guard (6) come out of Halcyon's footmen; the ram is not a figure and is not counted in C.
@@ -68,7 +68,7 @@ Ruling: CW-T2c - The crusade's clock is `CrusadeBook.DAWN` (300 s) plus the Fait
 
 Ruling: CW-P3 - A run with no muster on its def (dev, behaviour_check, the bench) musters Aldermere at 198 believers: 39 militia, 117 crusaders, 0 veterans (`CrusadeDirector.DEV_TOWN`, `DEV_BELIEVERS`).
 Ruling: CW-P4 - The Champion is felled by powers, not blades: his health is 40 (`CHAMPION_HEALTH`) so the militia cannot kill him unaided, three non-melee blows (`CHAMPION_WOUNDS`, through `Person.deathless`) or Death Mark's first blow kill him.
-Ruling: CW-P5 - Our archers stand in a rank 1.5 behind the spear line (not on the hill): crossbows reach 7, so on the hill the line was shot at unanswered. `WarField.archer_spots()` is unused by the director.
+Ruling: CW-P5 - Our archers stand in a rank 1.5 behind the spear line (not on the hill): crossbows reach 7, so on the hill the line was shot at unanswered. (`WarField.archer_spots()` was unused and is removed.)
 Ruling: CW-P6 - Two balance knobs the headless sims needed: the militia's blows land half as often as a crusader's (`MILITIA_BLOW`, through `WarSquad.blow_base`) and crusader footmen have 2.5 times the unit table's health (`PLATE`). The unit tables are untouched.
 Ruling: CW-P7 - The militia's blades never choose the ram's crew (`WarSquad.prefer` returns `SKIP_RANK`); only a power stops the ram. Without this the line killed the crew at the gate and the ram stalled, so doing nothing could not lose by the gate. They take fighters before bearers, priests and the Champion.
 Ruling: CW-P8 - The spear line stands at x 31 (`LINE_X`), the archers 1.5 and the brawlers 2.5 behind it, the veterans (when the muster has any) at the gate front. Doing nothing loses by the gate at 232.0 s on seeds 1-3 (NIGHT look, Aldermere 39 v 117).
@@ -159,7 +159,7 @@ Ruling: CW-G2 - The gate is `crusade_gate.sh` (one type per call, both looks, `-
 - **CW-G1b, what a filler is:** a cast between the waves is allowed when it deals a real effect (a kill, a rout, a mark, a ram blow); a filler is a cast with no effect,
   and none is allowed. The policies' `front_work` and `squad_work` are such casts (they aim at a living crusader). `tests/test_crusade_routes.gd` checks it by effect,
   not by the `is_fill` text: every cast of a real battle must be aimed within reach of a crusader or the ram.
-- **CW-W9, success only:** a bearer's or a crewman's squad turns only when the whisper took (the figure is held by it at the next look, 2 s at most): a refused or
+- **CW-W9d, success only:** a bearer's or a crewman's squad turns only when the whisper took (the figure is held by it at the next look, 2 s at most): a refused or
   resisted whisper turns nothing. Turned figures take our side's settings (spared the god's own deaths, CW-W8, the militia's blow and target order).
 - A turn of the ram's crew after the ram is wrecked does nothing (no banner, no shock, no empty crew).
 - The knights are never pushed from camp before wave 3 (the CW-P20 push skips them until `KNIGHTS_AT`).
@@ -176,3 +176,13 @@ Ruling: CW-G2 - The gate is `crusade_gate.sh` (one type per call, both looks, `-
   card, "Kill or turn its crew and it stops" on the ram's, "Theirs cannot break while a wave is still coming" on the spirit bars'. The Champion's card rings his rear place until wave 3 brings him.
 - **CW-B4, the night grade of the War Field's stream:** the field's own NIGHT grade no longer sets `calm`, so the look's 0.85 greys the dark blue water as the town's river is greyed.
 - **CW-B5, the launcher:** `--play=crusade [--god=<type>]` (Game.play_id) opens the crusade straight on `user://test_play.cfg`, with the dev muster (Aldermere, 198 believers).
+
+## Milestone review fix wave
+
+- **CW-C1, clash window:** `WarPalette.CLASH_DEG` is 35 degrees, replacing CW32's 25 (Dominion's and Decree's colours sit close to gold; the outline and glyph now cover them).
+- **CW-F1, abandoning a crusade:** the pause confirm says what really happens (`PauseMenu.CONFIRM_CRUSADE`): "Abandon and the crusade holds the field: <town> falls to N%, its veterans are lost."
+  A town already at or under the fall reads "stays at N%". No Notice moves. The hub's forfeit line (`GodNight.CRUSADE_ABANDONED`) names the town and its percent the same way.
+- **CW-F2, veterans:** squads turned from Halcyon (`_turned`) are not counted by `survivors()`: the town keeps only its own militia, up to a third of the host. Prepare says "survivors kept, up to N".
+- **CW-F3, endings:** the win reasons are "broken" (Halcyon's spirit) and "cleared" (the field after wave 3), "THE CRUSADE IS BROKEN" and "THE FIELD IS CLEARED". The unused "champion" reason is gone (CW-P18).
+  The cards and the mission text say "Break their spirit, or clear the field, before dawn." The spirit bars' card tells CW12 and CW28: spirit falls with every death and flight and a god's kill near the host lifts ours.
+- **CW-F4, risen on the War Field:** a zombie raised from a militia corpse on the War Field wears `WarPalette.material()` like every militia figure (no raw key green); Raise is not restricted.

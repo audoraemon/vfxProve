@@ -660,13 +660,14 @@ func brief_rows() -> Array:
 func _crusade_rows() -> Array:
 	var town := Conquest.town_name(mission.muster.town) if mission.muster != null else "the town"
 	var tier := maxi(god.tier, 1) if god != null else 1
+	var vet_cap := floori(mission.muster.host / 3.0) if mission.muster != null else 0
 	var hosts := "%d yours, %d veterans; %d crusaders" % [mission.muster.host, mission.muster.veterans, mission.muster.crusade] if mission.muster != null else ""
 	return [
 		["BATTLE", mission.brief[0] if not mission.brief.is_empty() else mission.name],
 		["WIN", mission.goal],
 		["LOSE", mission.lose],
 		["HOSTS", hosts],
-		["IF WON", "%s held, Faith +%d, +%d toward your next level; the militia kept" % [town, CrusadeBook.CRUSADE_FAITH * tier, GodNight.MAIN_DP * tier]],
+		["IF WON", "%s held, Faith +%d, +%d toward your next level; survivors kept, up to %d" % [town, CrusadeBook.CRUSADE_FAITH * tier, GodNight.MAIN_DP * tier, vet_cap]],
 		["IF LOST", "%s falls to %d%%; its veterans are lost" % [town, Conquest.FALL_PERCENT]],
 	]
 

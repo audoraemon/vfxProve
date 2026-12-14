@@ -103,9 +103,9 @@ const ACT_TITLES := {"festival": "THE FEAST IS BROKEN", "closed": "THE SQUARE IS
 	"standards": "THE STANDARDS ARE BROKEN", "houses": "THE HUNT TAKES THEIR HOUSES",
 	"freed": "THE PYRE STAYS COLD", "burned": "THE PYRE BURNS"}
 
-## Crusade War (spec 4): the crusade's endings by the director's reason. Won by the Champion's fall or the host's break reads THE CRUSADE IS BROKEN;
+## Crusade War (spec 4): the crusade's endings by the director's reason. Won by the host's break reads THE CRUSADE IS BROKEN, by clearing the field after wave 3 THE FIELD IS CLEARED;
 ## lost by the gate, the host or dawn reads as below.
-const CRUSADE_TITLES := {"broken": "THE CRUSADE IS BROKEN", "champion": "THE CRUSADE IS BROKEN", "gate": "THE GATE IS BROKEN",
+const CRUSADE_TITLES := {"broken": "THE CRUSADE IS BROKEN", "cleared": "THE FIELD IS CLEARED", "gate": "THE GATE IS BROKEN",
 	"routed": "THE HOST BREAKS", "dawn": "THE CRUSADE HOLDS THE FIELD"}
 
 ## The line across the top for each way a mission can end.

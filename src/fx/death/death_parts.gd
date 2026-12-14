@@ -76,6 +76,8 @@ static func zombie(v: Visitors, r: Remains.Remain, plague: bool, eyes := GRAVE_G
 	var a := v.summon(r.pos, Animal.Breed.ZOMBIE, ZOMBIE_BLOWS, mul, ZOMBIE_SEEK, ZOMBIE_BITE_R, ZOMBIE_BITE_EVERY, true)
 	a.chase_mul = ZOMBIE_CHASE
 	a.wear(r.design, r.facing, ZOMBIE_TINT, eyes)
+	if City.current() is WarFieldCity:
+		a.material = WarPalette.material()  # a militia corpse raised on the War Field keeps the key-green swap: no raw #3cff3c on the risen
 	v.give(a, {"knock_first": true, "spare_guise": true, "infect": plague or r.sick, "spares": v.spares_risen})
 	return a
 

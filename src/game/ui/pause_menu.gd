@@ -28,6 +28,10 @@ const CONFIRM_RITE_HUNT := "Abandon the rite and it is lost: Lantern Notice +%d%
 ## And when the Notice is full already (rise 0): no rise is promised.
 const CONFIRM_RITE_FULL := "Abandon the rite and it is lost. Lantern Notice is already 100%. The god stays capped. The Lantern Hunts next."
 ## And before the clock starts (the intro, Prepare's side of it): leaving costs nothing.
+## A crusade's Abandon confirm (Crusade War CW7): the town falls to Conquest.FALL_PERCENT and its veterans are lost; no Notice moves. `%s` is the town, `%d` its percent after.
+const CONFIRM_CRUSADE := "Abandon and the crusade holds the field: %s falls to %d%%, its veterans are lost."
+## The same when the town is already at or under that: it keeps what it has.
+const CONFIRM_CRUSADE_STAYS := "Abandon and the crusade holds the field: %s stays at %d%%, its veterans are lost."
 const CONFIRM_FREE := "The clock has not started: leaving is free."
 ## The confirm's text block: its width, its first baseline, and the row of buttons under it.
 ## (God P2: wide enough that a Hunt's three-line stake stays above the buttons; preflight R5.)
@@ -60,6 +64,10 @@ var _forfeits := false
 var hunt_stake := ""
 ## True while the night is an Awaken rite, set by Game before setup() (god P3, MS §1): Abandon then says the rite is lost and what it costs.
 var rite := false
+## The besieged town's name and its believers' percent, set by Game before setup() when the night is the crusade ("" for any other night): Abandon then says what the town falls to.
+var crusade_town := ""
+var crusade_percent := 0
+var crusade_count := 0
 ## The god's Lantern Notice now, set by Game before setup() (god P2 fix wave, M2): the lost-night confirm states the rise it will really cause.
 var notice := 0
 ## The rows the menu goes back to when Stay is pressed, and whether the confirm is up.
@@ -137,6 +145,14 @@ static func rite_line(at_notice: int) -> String:
 	return CONFIRM_RITE % rise
 
 
+## The crusade's confirm for `town` at `percent` (Conquest.fall(): to FALL_PERCENT, never raised). Static so a test can read it without a screen.
+static func crusade_line(town: String, percent: int, count: int, population: int) -> String:
+	var cap := ceili(population * Conquest.FALL_PERCENT / 100.0)
+	if count <= cap:
+		return CONFIRM_CRUSADE_STAYS % [town, percent]
+	return CONFIRM_CRUSADE % [town, Conquest.percent(cap, population)]
+
+
 ## What the confirm says: once the clock has started CONFIRM_RITE for a rite, CONFIRM_HUNT for the Hunt (it names the stake) or else lost_line(notice); before it,
 ## CONFIRM_FREE; "" while it is not up.
 func confirm_line() -> String:
@@ -146,6 +162,8 @@ func confirm_line() -> String:
 		return CONFIRM_FREE
 	if rite:
 		return rite_line(notice)
+	if crusade_town != "":
+		return crusade_line(Conquest.town_name(crusade_town), crusade_percent, crusade_count, Conquest.population(crusade_town))
 	return CONFIRM_HUNT % hunt_stake if hunt_stake != "" else lost_line(notice)
 
 

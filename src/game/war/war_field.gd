@@ -140,14 +140,6 @@ func host_line() -> PackedVector2Array:
 	return PackedVector2Array([Vector2(-4.0, -10.0), Vector2(-4.0, 10.0)])
 
 
-## Seven firing spots on the hill.
-func archer_spots() -> Array[Vector2]:
-	var out: Array[Vector2] = []
-	for i in 7:
-		out.append(Vector2(4.0 + float(i) * 1.6, -14.0 - float(i % 2) * 2.5))
-	return out
-
-
 ## Twelve squad starts in the camp: two columns of six, indexed column * 6 + row.
 func squad_starts() -> Array[Vector2]:
 	var out: Array[Vector2] = []

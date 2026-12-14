@@ -204,9 +204,32 @@ static func _forfeit(t) -> void:
 	var r := GodNight.forfeit(s)
 	t.check(s.night == night + 1 and s.in_night == "" and s.believers["aldermere"] == 110, "forfeit mid-crusade: counted, cleared, the town at 50%")
 	t.check(r.crusade.won == false and s.notice == 40 and s.last_mission == "keep_me", "forfeit: a loss, Notice and last_mission untouched")
-	t.check(String(r.line).contains("crusade"), "forfeit: the hub line says the crusade holds the field (%s)" % r.line)
+	t.check(String(r.line) == GodNight.CRUSADE_ABANDONED % [night + 1, "Aldermere", 50] and String(r.line).contains("Aldermere falls to 50%"),
+		"forfeit: the hub line says the crusade holds the field and what the town fell to (%s)" % r.line)
 	# Once: the open night is gone, so the game's guard (in_night == "") finds nothing to forfeit again.
 	t.check(s.in_night == "" and not Conquest.besieged(s, "aldermere"), "a second leave finds no open night and no siege")
+	# A town already under the fall stays where it is, and the line says so.
+	var low := _slot(80, 385)
+	_besiege(low, "aldermere")
+	low.in_night = CrusadeBook.ID
+	low.last_town = "aldermere"
+	var lr := GodNight.forfeit(low)
+	t.check(low.believers["aldermere"] == 80 and String(lr.line).contains("Aldermere stays at 36%"), "a town under 50%% stays: the line says so (%s)" % lr.line)
+	# A save left mid-crusade, opened by the game's load-time forfeit (Game.load_god).
+	var file := "user://test_crusade_night_load.cfg"
+	var left := _slot(220, 385)
+	_besiege(left, "aldermere")
+	left.in_night = CrusadeBook.ID
+	left.last_town = "aldermere"
+	left.veterans = {"aldermere": 20}
+	t.check(left.write(file) == OK, "the mid-crusade slot is written")
+	var got := Game.load_god(file)
+	var ls: GodSlot = got[0]
+	t.check(ls != null and ls.in_night == "" and ls.believers["aldermere"] == 110 and not ls.veterans.has("aldermere") and not Conquest.besieged(ls, "aldermere"),
+		"opened, the slot is forfeited: the town at 50%, veterans lost, no siege")
+	t.check(String(got[1]).contains("Aldermere falls to 50%") and String(got[1]).contains("the crusade holds the field"), "and the hub says so once (%s)" % got[1])
+	t.check(String(Game.load_god(file)[1]) == "", "opened again, nothing more is charged")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
 	var cap := _slot(220, 400)
 	_besiege(cap, "capital")
 	cap.last_town = "capital"

@@ -1073,7 +1073,7 @@ func _end(to: Phase, why: String) -> void:
 		_steps.gate = true
 		cue.emit(WarSound.WIN, field.gate_front())
 	match why:
-		"champion", "broken", "cleared":
+		"broken", "cleared":
 			_banner(BANNER_WON)
 		"gate":
 			_banner(BANNER_GATE)
@@ -1115,7 +1115,7 @@ func bench() -> void:
 
 # --- the ending ----------------------------------------------------------------------------------------------------------------------
 
-## How the battle ended: "champion" or "broken" (won), "gate", "routed" or "dawn" (lost); "" while it runs.
+## How the battle ended: "broken" or "cleared" (won), "gate", "routed" or "dawn" (lost); "" while it runs.
 func reason() -> String:
 	return _reason
 
@@ -1128,11 +1128,11 @@ func stages_done() -> bool:
 	return phase == Phase.WON
 
 
-## Our militia on their feet (the Prophet is not counted): the survivors the town keeps as veterans, up to a third of the host (GodNight reads it).
+## Our militia on their feet (the Prophet is not counted): the survivors the town keeps as veterans, up to a third of the host (GodNight reads it); squads turned from Halcyon do not count.
 func survivors() -> int:
 	var n := 0
 	for sq in ours:
-		if String(_role[sq]) != "prophet":
+		if String(_role[sq]) != "prophet" and not _turned.has(sq):  # a squad that came over from Halcyon is no veteran of the town's
 			n += sq.alive()
 	return n
 

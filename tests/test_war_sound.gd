@@ -72,7 +72,7 @@ static func _signals(t) -> void:
 	# The director's own moments reach it: the march at the start (before the node listened), a gate blow, a win.
 	d._on_gate_struck(5)
 	t.check(rec.count(&"msn_knock") == 1, "a ram blow on the gate knocks once")
-	d._end(CrusadeDirector.Phase.WON, "champion")
+	d._end(CrusadeDirector.Phase.WON, "broken")
 	t.check(rec.count(&"msn_cheer") == 1, "the win cheers once")
 	snd.free()
 	rec.free()

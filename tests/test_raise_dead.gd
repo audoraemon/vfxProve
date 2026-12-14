@@ -115,7 +115,32 @@ static func run(t) -> void:
 	_recalled(t, made)
 	_ring(t, made)
 	_exit(t, made)
+	_war_field_zombie(t, made)
 	_done(made)
+
+
+## On the War Field (CW-F4) a zombie raised from a militia corpse wears the palette material, so its key green never shows raw. Last: it switches the city.
+static func _war_field_zombie(t, made: Array) -> void:
+	_clear_all(made)
+	var crowd: Crowd = made[0]
+	var at := _empty(made)
+	var bodies: Array[Remains.Remain] = []
+	for n in range(0, crowd.citizens.size()):  # the citizens whose death leaves a body
+		var r := _body(made, n, at + Vector2(float(bodies.size()) * 2.0, 0.0))
+		if r != null:
+			bodies.append(r)
+		if bodies.size() == 2:
+			break
+	t.check(bodies.size() == 2, "two bodies to raise")
+	if bodies.size() < 2:
+		return
+	var fx := _cast(made, bodies[0].pos + Vector2(0.4, 0.0), "zombie")
+	_run(fx, RaiseTheDeadFx.T_RISE + 0.1)
+	City.use(&"crusade_field")
+	var war_zombie := DeathParts.zombie(fx.visitors, bodies[1], false)
+	City.use(&"aldermere")
+	t.check(war_zombie != null and war_zombie.material == WarPalette.material(), "a zombie raised on the War Field wears WarPalette.material()")
+	fx.end_now()
 
 
 ## The row, its tables, its icon.
@@ -162,6 +187,7 @@ static func _zombie(t, made: Array) -> void:
 	t.check(up.size() == 1 and up[0].breed == Animal.Breed.ZOMBIE and up[0].worn == design
 		and up[0].ground_pos.distance_to(at) < 0.05 and fx.raised == 1,
 		"at T_RISE it stands where it lay, wearing its own design (%d up)" % up.size())
+	t.check(up[0].material == null, "in the town a zombie draws with no material")
 	fx.end_now()
 
 

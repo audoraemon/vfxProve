@@ -33,6 +33,7 @@ static func run(t) -> void:
 	_god_lines_rite_lost(t)
 	_rite_called(t)
 	_pause_rite(t)
+	_pause_crusade(t)
 	_interlude_endless(t)
 	_refuse_and_card_cost(t)
 	GodTree.dev_fill = false
@@ -887,6 +888,33 @@ static func _rite_called(t) -> void:
 	t.check(lost == "Awakening Rite: The Sapling  -  Whisper", "a lost rite too (%s)" % lost)
 	t.check(ResultsScreen.rite_called({"god": _g()}) == "" and ResultsScreen.rite_called({}) == "" and ResultsScreen.hunt_called(_rite_result(t, true)) == "",
 		"a night, no god, or a rite for the Hunt's line: nothing")
+
+
+## The crusade's Abandon confirm (CW7, CW-F1): it names the town and what it falls to, never the ordinary lost night's Notice and Hunt.
+static func _pause_crusade(t) -> void:
+	t.check(PauseMenu.crusade_line("Aldermere", 100, 220, 220) == "Abandon and the crusade holds the field: Aldermere falls to 50%, its veterans are lost.", "the confirm's words")
+	t.check(PauseMenu.crusade_line("The Capital", 100, 427, 427) == "Abandon and the crusade holds the field: The Capital falls to 50%, its veterans are lost.", "an odd town falls to 50%")
+	t.check(PauseMenu.crusade_line("Aldermere", 40, 88, 220) == "Abandon and the crusade holds the field: Aldermere stays at 40%, its veterans are lost.", "a town already under 50% stays where it is")
+	var pause := PauseMenu.new()
+	pause.crusade_town = "aldermere"
+	pause.crusade_count = 198
+	pause.crusade_percent = 90
+	pause.notice = 40
+	pause.setup(false, Settings.new(), PATH, true, true)
+	pause._on_gui_input(_click((pause._menu.rect_of("abandon") as Rect2).get_center()))
+	var line := pause.confirm_line()
+	t.check(line == "Abandon and the crusade holds the field: Aldermere falls to 50%, its veterans are lost." and not line.contains("Notice") and not line.contains("Hunt"),
+		"the pause confirm of a crusade night is the crusade's (%s)" % line)
+	var lines := UiTheme.wrap(line, PauseMenu.CONFIRM_WIDTH, UiTheme.SIZE_BODY)
+	var row := pause._menu.rect_of("abandon") as Rect2
+	t.check(lines.size() <= 3 and row.position.y > PauseMenu.CONFIRM_Y + UiTheme.LINE_BODY * float(lines.size() - 1) + 3.0 and row.end.y < 360.0, "it fits: %d lines, buttons under them" % lines.size())
+	pause.free()
+	var free := PauseMenu.new()
+	free.crusade_town = "aldermere"
+	free.setup(false, Settings.new(), PATH, true, false)
+	free._on_gui_input(_click((free._menu.rect_of("abandon") as Rect2).get_center()))
+	t.check(free.confirm_line() == PauseMenu.CONFIRM_FREE, "before the clock starts leaving is free")
+	free.free()
 
 
 static func _pause_rite(t) -> void:

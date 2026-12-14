@@ -121,12 +121,6 @@ func crusade_lines() -> PackedStringArray:
 	return out
 
 
-## The most pressing crusade line, "" when none is marching (beside hunt_line()).
-func crusade_line() -> String:
-	var all := crusade_lines()
-	return "" if all.is_empty() else all[0]
-
-
 ## "Sealed by the Lantern: <ability>, <n> nights left" while an ability is sealed, else "" (god P2, spec §10.3).
 func seal_line() -> String:
 	if _slot.sealed == "" or _slot.seal_nights <= 0:

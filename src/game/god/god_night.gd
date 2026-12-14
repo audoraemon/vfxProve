@@ -47,7 +47,9 @@ const UNSEALED := "%s is no longer sealed."
 ## The line for a rite left once its clock had started (god P3, MS §1): `%d` is the night's number.
 const RITE_ABANDONED := "Night %d was abandoned: the rite is lost."
 ## The line for a crusade left once its clock had started: `%d` is the night's number.
-const CRUSADE_ABANDONED := "Night %d was abandoned: the crusade holds the field."
+const CRUSADE_ABANDONED := "Night %d was abandoned: the crusade holds the field, and %s falls to %d%%."
+## The same when the town was already at or under the fall.
+const CRUSADE_ABANDONED_STAYS := "Night %d was abandoned: the crusade holds the field, and %s stays at %d%%."
 ## The line for a Hunt left once its clock had started: `%d` is the night's number.
 const HUNT_ABANDONED := "Night %d was abandoned: the Hunt is lost."
 ## What a lost Hunt's forfeit says it sealed: the ability's name, the nights.
@@ -573,7 +575,8 @@ static func _forfeit_crusade(slot: GodSlot) -> Dictionary:
 		Conquest.fall(slot, town)
 	slot.faith += Conquest.bonus(slot)
 	var planned := Conquest.plan_crusades(slot)
-	var line := CRUSADE_ABANDONED % slot.night
+	var after := Conquest.percent_of(slot, town)
+	var line := (CRUSADE_ABANDONED if after < before else CRUSADE_ABANDONED_STAYS) % [slot.night, Conquest.town_name(town), after]
 	if unsealed != "":
 		line += " " + UNSEALED % PowerBook.get_power(unsealed).name
 	return {"night": slot.night, "line": line, "notice": slot.notice, "notice_change": slot.notice - notice_before, "hunt": {},

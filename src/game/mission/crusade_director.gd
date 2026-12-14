@@ -5,7 +5,7 @@ extends MissionDirector
 ## believer militia) holds the line, the hill and the gate; the god turns it with powers. Everything on the field is a director-owned WarSquad of
 ## Persons on two `side`s (no town duty), and the director runs the stage table (spec 6.1) on the battle clock, both morale bars (WarMorale),
 ## the War Priests' Sanctified Ground (WarSanctum), the ram and our gate (WarRam) and the side marks and streaks (WarMarks, WarShots).
-## Won: Halcyon's morale at 0, or the Champion dead. Lost: the gate broken, our morale at 0, or dawn. The win is judged first in every step (CW11).
+## Won: Halcyon's morale at 0, or the field cleared after wave 3. Lost: the gate broken, our morale at 0, or dawn. The win is judged first in every step (CW11).
 ## No random number is drawn here: squads, spawns, orders and the schedule are fixed; the field's NightVariety draw was made before the town
 ## was built (WarFieldCity.draw()), and each figure's own rng is seeded from the director's own fixed generator, never the crowd's.
 ##

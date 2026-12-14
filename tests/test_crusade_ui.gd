@@ -337,8 +337,7 @@ static func _results(t) -> void:
 	t.check(text.contains("Aldermere is held: 90% believe") and text.contains("Veterans kept for Aldermere: 13") and text.contains("Faith +20, ")
 		and text.contains("The next crusade: in 5 nights") and text.contains("Night %d" % s.night), "won: held percent, veterans, Faith, next crusade (%s)" % text)
 	t.check(not text.contains("Lantern Notice") and not text.contains("Believers"), "a crusade has no Notice or believers line")
-	t.check(ResultsScreen.title_for(true, "cleared", MissionBook.crusade()) == "THE FIELD IS CLEARED" and ResultsScreen.title_for(true, "broken", MissionBook.crusade()) == "THE CRUSADE IS BROKEN"
-		and ResultsScreen.title_for(true, "broken", MissionBook.crusade()) == "THE CRUSADE IS BROKEN", "won: THE CRUSADE IS BROKEN")
+	t.check(ResultsScreen.title_for(true, "cleared", MissionBook.crusade()) == "THE FIELD IS CLEARED" and ResultsScreen.title_for(true, "broken", MissionBook.crusade()) == "THE CRUSADE IS BROKEN", "won: THE CRUSADE IS BROKEN, or THE FIELD IS CLEARED")
 	t.check(ResultsScreen.crusade_called(res) == "Halcyon's Crusade  -  Aldermere", "the mission line names the town (%s)" % ResultsScreen.crusade_called(res))
 	t.check(ResultsScreen.descend_rows(res) == [["The crusade is driven off", "", "ok", ""]], "the goal row is ticked (%s)" % [ResultsScreen.descend_rows(res)])
 	await _draw(t, res)

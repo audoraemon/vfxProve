@@ -27,11 +27,11 @@ const CONFIRM_RITE := "Abandon the rite and it is lost: Lantern Notice +%d%%. Th
 const CONFIRM_RITE_HUNT := "Abandon the rite and it is lost: Lantern Notice +%d%%. The god stays capped. The Lantern Hunts next."
 ## And when the Notice is full already (rise 0): no rise is promised.
 const CONFIRM_RITE_FULL := "Abandon the rite and it is lost. Lantern Notice is already 100%. The god stays capped. The Lantern Hunts next."
-## And before the clock starts (the intro, Prepare's side of it): leaving costs nothing.
 ## A crusade's Abandon confirm (Crusade War CW7): the town falls to Conquest.FALL_PERCENT and its veterans are lost; no Notice moves. `%s` is the town, `%d` its percent after.
 const CONFIRM_CRUSADE := "Abandon and the crusade holds the field: %s falls to %d%%, its veterans are lost."
 ## The same when the town is already at or under that: it keeps what it has.
 const CONFIRM_CRUSADE_STAYS := "Abandon and the crusade holds the field: %s stays at %d%%, its veterans are lost."
+## And before the clock starts (the intro, Prepare's side of it): leaving costs nothing.
 const CONFIRM_FREE := "The clock has not started: leaving is free."
 ## The confirm's text block: its width, its first baseline, and the row of buttons under it.
 ## (God P2: wide enough that a Hunt's three-line stake stays above the buttons; preflight R5.)
@@ -143,6 +143,16 @@ static func rite_line(at_notice: int) -> String:
 	if at_notice + rise >= GodSlot.NOTICE_MAX:
 		return CONFIRM_RITE_HUNT % rise
 	return CONFIRM_RITE % rise
+
+
+## Sets `pause`'s crusade fields for a god's crusade night (Game calls it from _open_pause): the town is `god.last_town`, the one GodNight's forfeit falls, so the
+## confirm and the forfeit never name different towns. Nothing is set for any other night. Static so a test can prove the wiring without a Game.
+static func wire_crusade(pause: PauseMenu, god: GodSlot, mission_id: String, in_endless: bool) -> void:
+	if not (in_endless and god != null and CrusadeBook.is_crusade(mission_id)):
+		return
+	pause.crusade_town = god.last_town
+	pause.crusade_count = Conquest.count_of(god, god.last_town)
+	pause.crusade_percent = Conquest.percent_of(god, god.last_town)
 
 
 ## The crusade's confirm for `town` at `percent` (Conquest.fall(): to FALL_PERCENT, never raised). Static so a test can read it without a screen.

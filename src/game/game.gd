@@ -2713,10 +2713,7 @@ func _open_pause() -> void:
 	if _in_endless and god != null:
 		_pause.notice = god.notice  # the lost-night confirm states the rise it will really cause (god P2 fix wave, M2)
 	# Endless Night's menu (god P1, Ruling P9): no Restart, no Change powers, and Abandon night, which says whether it costs the night.
-	if _in_endless and god != null and CrusadeBook.is_crusade(mission_id):
-		_pause.crusade_town = night_town if night_town != "" else god.last_town  # the crusade: Abandon says what the town falls to (CW7)
-		_pause.crusade_count = Conquest.count_of(god, _pause.crusade_town)
-		_pause.crusade_percent = Conquest.percent_of(god, _pause.crusade_town)
+	PauseMenu.wire_crusade(_pause, god, mission_id, _in_endless)  # the crusade: Abandon says what the town falls to (CW7)
 	_pause.rite = _in_endless and god != null and GodNight.is_rite(mission_id)  # the lost-rite confirm (god P3, MS §1)
 	_pause.setup(_in_campaign, settings, settings_path, _in_endless, _in_endless and god != null and god.in_night != "")
 	UiSound.play(&"ui_pause")

@@ -895,7 +895,20 @@ static func _pause_crusade(t) -> void:
 	t.check(PauseMenu.crusade_line("Aldermere", 100, 220, 220) == "Abandon and the crusade holds the field: Aldermere falls to 50%, its veterans are lost.", "the confirm's words")
 	t.check(PauseMenu.crusade_line("The Capital", 100, 427, 427) == "Abandon and the crusade holds the field: The Capital falls to 50%, its veterans are lost.", "an odd town falls to 50%")
 	t.check(PauseMenu.crusade_line("Aldermere", 40, 88, 220) == "Abandon and the crusade holds the field: Aldermere stays at 40%, its veterans are lost.", "a town already under 50% stays where it is")
+	var g := GodSlot.make(1, "ruin", 7)
+	g.believers = {"aldermere": 198, "capital": 385}
+	g.last_town = "capital"
 	var pause := PauseMenu.new()
+	pause.notice = 40
+	PauseMenu.wire_crusade(pause, g, "warning", true)
+	t.check(pause.crusade_town == "" and not pause.confirm_line().contains("crusade"), "another night wires nothing")
+	PauseMenu.wire_crusade(pause, g, CrusadeBook.ID, false)
+	t.check(pause.crusade_town == "", "nor does a night outside Endless")
+	PauseMenu.wire_crusade(pause, g, CrusadeBook.ID, true)
+	t.check(pause.crusade_town == "capital" and pause.crusade_count == 385 and pause.crusade_percent == 90, "the crusade wires the god's own town (%s)" % pause.crusade_town)
+	t.check(String(FileAccess.get_file_as_string("res://src/game/game.gd")).contains("PauseMenu.wire_crusade(_pause, god, mission_id, _in_endless)"), "Game._open_pause calls the wiring")
+	pause.free()
+	pause = PauseMenu.new()
 	pause.crusade_town = "aldermere"
 	pause.crusade_count = 198
 	pause.crusade_percent = 90

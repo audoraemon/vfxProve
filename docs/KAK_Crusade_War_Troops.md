@@ -22,7 +22,7 @@ the game tints to the god's colour (one sprite set serves all six gods).
 | H6 | War Priest | Raises Sanctified Ground (a zone where god powers fizzle) and heals; the god's priority target | white and gold vestments, tall mitre, censer on a chain | idle, walk, chant, death |
 | H7 | Standard Bearer | Morale aura for nearby squads; his fall drops crusade morale | white surcoat, tall gold sun banner on a pole | idle, walk, death |
 | H8 | Battering Ram (+ 4 crew) | Siege; walks the road to our gate; lose if it breaks the gate | roofed wooden ram on wheels, white cloth roof with a sun (object, one facing) | roll, hit, wrecked |
-| H9 | Crusade Champion | Boss; one per battle; killing him breaks the crusade | tall paladin in gilded plate, white cape, greatsword, glowing halo (32 px) | idle, walk, cleave, death |
+| H9 | Crusade Champion | Boss; one per battle; killing him costs Halcyon 40 spirit | tall paladin in gilded plate, white cape, greatsword, glowing halo (32 px) | idle, walk, cleave, death |
 
 ## Our Faithful Host (believer militia, size from believers)
 

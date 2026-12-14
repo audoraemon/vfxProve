@@ -24,6 +24,9 @@ static func run(t) -> void:
 	_skylift(t)
 	_fear(t)
 	_wall(t)
+	_town_street(t)
+	_overlap(t)
+	_god_spares_ours(t)
 	_freed(t)
 
 
@@ -288,6 +291,84 @@ static func _wall(t) -> void:
 	City.use(&"aldermere")
 	var town_grid_ok := City.current().fixed_solids().is_empty()
 	t.check(town_grid_ok, "a town has no fixed solids")
+
+
+## Eminent Domain still clears a street through a town's own blockers (the War Field's fixed solids are the field's only).
+static func _town_street(t) -> void:
+	City.use(&"aldermere")
+	var env := EnvironmentField.new()
+	var town := Town.new()
+	town.build(env)
+	var grid := WalkGrid.new().setup(env, town)
+	var shut := Vector2.INF
+	for g: Rect2 in City.current().blockers():
+		if not grid.walkable(g.get_center()):
+			shut = g.get_center()
+			break
+	t.check(shut != Vector2.INF, "the town has a blocked yard to clear a street through")
+	if shut != Vector2.INF:
+		grid.open_street(shut - Vector2(3.0, 0.0), Vector2(1.0, 0.0), 6.0, 1.0)
+		t.check(grid.walkable(shut), "a street cleared through a town's yard opens it")
+	env.clear()
+	env.free()
+	town.free()
+
+
+## Overlapping casts (CW-W1b): a lingering effect counts toward the cast that is current when it lands, so cast 1's late hit during cast 3 is cast 3's
+## blow and wound, and cast 3's own hit after it counts for nothing.
+static func _overlap(t) -> void:
+	var s := TD._world(1)
+	var d: CrusadeDirector = s.d
+	var ram: WarRam = d.ram
+	TD._run(s, 5.0)
+	d.cast_begin("cinder", ram.ground_pos)  # cast 1
+	ram.die(&"fire")
+	ram.tick(0.5)
+	d.cast_begin("smite", ram.ground_pos)  # cast 2 (no hit on the ram)
+	ram.tick(0.5)
+	d.cast_begin("rot", ram.ground_pos)  # cast 3
+	ram.die(&"fire")  # cast 1's embers still burning
+	ram.tick(0.5)
+	ram.die(&"rot")  # cast 3's own hit
+	t.check(ram.blows_left() == 1, "a late hit of cast 1 uses cast 3's blow, and cast 3's own hit adds none (%d left)" % ram.blows_left())
+	TD._done(s)
+
+
+## CW-W8: the god's own powers never strike our host: Tempest and Evernight cast on our line leave every militiaman, veteran and the Prophet alive and our
+## morale unchanged; a crusader's blade still kills one of ours.
+static func _god_spares_ours(t) -> void:
+	for key in ["tempest", "evernight"]:
+		var s := TD._world(1)
+		var d: CrusadeDirector = s.d
+		var rules: Rules = s.rules
+		var bf := FxStage.make(7)
+		var ctx := bf.ctx
+		ctx.env = s.env
+		ctx.field = s.field
+		ctx.crowd = s.crowd
+		ctx.rules = rules
+		rules.free_play = true
+		rules.loadout = PackedStringArray([key])
+		rules.caster = func(sc: GDScript, g: Vector2, e: Dictionary) -> FxTimeline: return FxTimeline.cast(sc, ctx, g, e)
+		var line := Vector2.INF
+		for sq in d.ours:
+			if d._role[sq] == "line":
+				line = sq.centre()
+				break
+		var before := d.living(d.ours)
+		var morale := d.morale.ours
+		var fx: FxTimeline = rules.cast(0, line, {"to": line + Vector2(3.0, 0.0), "dir": Vector2(1.0, 0.0)})
+		t.check(fx != null, "%s casts on our line" % key)
+		if fx != null:
+			TD._run(s, minf(fx.duration + 2.0, 20.0), func() -> void: fx._process(TD.DT))
+		t.check(d.living(d.ours) == before and d.prophet.is_alive(), "%s leaves our whole host alive (%d of %d)" % [key, d.living(d.ours), before])
+		t.check(d.morale.ours == morale, "%s costs our morale nothing (%.1f -> %.1f)" % [key, morale, d.morale.ours])
+		if key == "tempest":
+			var mine: Person = d.ours[0].members()[0]
+			_kill(s, mine, &"frenzy")
+			t.check(not mine.is_alive(), "but a crusader's blade still kills one of ours")
+		FxStage.drop(bf)
+		TD._done(s)
 
 
 ## A priest or a ram a power burnt out and freed is no error for the sanctum or a crew's order.

@@ -246,6 +246,9 @@ func _squad(side: int, unit: String, n: int, role: String, at: Vector2, kind: St
 		sq.extra_aura = _aura_halcyon
 	else:
 		sq.extra_aura = _aura_ours
+		for p in sq.members():
+			p.deathless = Callable(self, "spares_from_god")  # the god's own casts never kill our host (CW-W8); a crusader's blade (frenzy) still does
+			p.deathless_all = true
 		sq.blow_base = MILITIA_BLOW
 		sq.prefer = _prefer_fighter
 	sq.passive = kind == "crew"
@@ -622,6 +625,8 @@ func _look(dt: float) -> void:
 
 
 func _count_fled(sq: WarSquad, our_side: bool) -> void:
+	if our_side:
+		return  # CW-W8: the god's own fear, Discord or whisper on our line costs our host no spirit
 	var now := sq.fled()
 	var was := int(_fled.get(sq, 0))
 	if now > was:
@@ -870,6 +875,11 @@ func music_mood() -> StringName:
 
 
 # --- the powers' hooks ---------------------------------------------------------------------------------------------------------------
+
+## CW-W8: our militia, veterans and Prophet are spared every death a power deals; only a crusader's blow (frenzy) kills them.
+func spares_from_god(p: Person, kind: StringName) -> bool:
+	return p != null and p.side == WarSquad.SIDE_OURS and kind != &"frenzy"
+
 
 func spares_from_risen(p: Person) -> bool:
 	return p != null and WarMarks.allegiance(p) == WarSquad.SIDE_OURS

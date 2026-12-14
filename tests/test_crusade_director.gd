@@ -597,6 +597,16 @@ static func _teardown(t) -> void:
 	d.morale.theirs = 10.0
 	_run(s, 1.0)
 	t.check(d.morale.theirs == WarMorale.START, "the bench keeps both hosts at peak")
+	var focus: Dictionary = d.bench_focus()
+	t.check(int(focus.n) > 100 and (focus.at as Vector2).is_finite(), "the bench's view names the living figures (%d) and the middle of them" % int(focus.n))
+	var ghost := Person.new()
+	d._max_hp[ghost] = 1.0
+	ghost.free()  # a freed figure is still a key of the director's table: the bench's heal must step over it
+	var hurt: Person = d.ours[1].members()[0]
+	var full := float(d._max_hp[hurt])
+	hurt.health = 1.0
+	_run(s, 1.0)
+	t.check(hurt.health == full, "the bench heals each frame and steps over a freed figure")
 	d.teardown()
 	t.check(WarPalette.god_colour() == WarPalette.DEFAULT_GOD, "teardown resets the palette")
 	t.check(d.marks == null and d.shots == null, "teardown drops the layers")

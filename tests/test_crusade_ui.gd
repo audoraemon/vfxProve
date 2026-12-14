@@ -438,9 +438,23 @@ static func _info(t) -> void:
 	t.check(bool(by["The ram"].picture) and bool(by["The Champion"].picture) and bool(by["The war priests"].picture) and bool(by["The gate"].picture),
 		"live pictures of the ram, a priest ring, the Champion and the gate (%d pictures of %s)" % [shown, keys])
 	t.check(bool(by["The standard bearers"].picture) and not bool(by["The spirit bars"].picture), "the bearers have a picture, the bars do not")
-	# The Champion's card rings him while he stands; once he is gone it answers the place alone.
-	var ring_at: Vector2 = by["The Champion"].ring_at
-	t.check(bool(by["The Champion"].ring) and ring_at.distance_to(d.champion.ground_pos) < 0.01, "the Champion's picture rings him (%s)" % ring_at)
+	# Before wave 3 the Champion is not on the field (CW-P17): his card rings the place he comes from. Once he has arrived it rings him.
+	var rear: Vector2 = by["The Champion"].ring_at
+	t.check(d.champion == null and bool(by["The Champion"].ring) and rear.distance_to(d.field.champion_start()) < 0.01,
+		"before wave 3 the Champion's picture rings his rear place (%s)" % rear)
+	d._arrive_champion()
+	var arrived := InfoPanel.new().setup(panel, rules, false)
+	var by2 := {}
+	for c: Dictionary in arrived.cards():
+		by2[String(c.title)] = c
+	var ring_at: Vector2 = by2["The Champion"].ring_at
+	t.check(d.champion != null and bool(by2["The Champion"].ring) and ring_at.distance_to(d.champion.ground_pos) < 0.01, "once he is on the field the picture rings him (%s)" % ring_at)
+	arrived.free()
+	for c: Dictionary in (panel.cards as Array):
+		var rows: int = UiTheme.wrap(String(c.text), InfoPanel.CARD_W, UiTheme.TEXT_S).size()
+		t.check(rows <= InfoPanel.TEXT_LINES or String(c.spot) == "", "the card '%s' wraps to %d lines, within the card's %d" % [c.title, rows, InfoPanel.TEXT_LINES])
+	t.check(String(e.cards[1].text).length() > 0 and "defects" in String(e.cards[2].text) and "cannot break while a wave is still coming" in String(e.cards[5].text),
+		"the cards carry the defection rule and the no-break-before-wave-3 rule")
 	var priest: Dictionary = CrusadeInfo.spot(d, "priest")
 	t.check(not priest.is_empty() and (priest.people as Array).size() == 1 and priest.people[0] == d.priests[0], "the priest spot is the first living priest")
 	t.check(CrusadeInfo.spot(d, "nope").is_empty() and CrusadeInfo.spot(null, "ram").is_empty(), "an unknown key or no director answers nothing")

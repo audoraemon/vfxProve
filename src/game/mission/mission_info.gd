@@ -130,12 +130,12 @@ const BOOK := {
 const CRUSADE := {
 	"purpose": "Halcyon marches on the town with a ram and three times your host. Break the ram and their spirit, or fell the Champion, before dawn.",
 	"cards": [
-		{"title": "The ram", "text": "It rolls the road to the gate and strikes it. Three wonders wreck it; blades never hurt it. Kill its crew and it stops.", "spot": "ram"},
+		{"title": "The ram", "text": "It rolls to the gate and strikes it. Three wonders wreck it; blades never hurt it. Kill or turn its crew and it stops.", "spot": "ram"},
 		{"title": "The war priests", "text": "Each walks behind a squad and raises holy ground. Fell him to lift it. Nothing cast into the ring lands.", "spot": "priest"},
-		{"title": "The standard bearers", "text": "Their banners spur the crusaders on. Fell one and the crusade's spirit drops.", "spot": "bearer"},
+		{"title": "The standard bearers", "text": "Their banners spur the crusaders on. Fell one and their spirit drops. Turn one and his squad defects: 10 more lost.", "spot": "bearer"},
 		{"title": "The Champion", "text": "He waits at the rear, then rides to the front. Three wonders fell him; blades alone never do.", "spot": "champion"},
 		{"title": "The gate", "text": "Eight ram blows break it, and the night is lost. Wreck the ram, or kill its crew, to hold it.", "spot": "gate"},
-		{"title": "The spirit bars", "text": "Each host has a spirit bar that only falls. Break theirs, or fell the Champion, before dawn; lose yours and you lose.", "spot": ""},
+		{"title": "The spirit bars", "text": "Each host's spirit only falls; lose yours and you lose. Theirs cannot break while a wave is still coming.", "spot": ""},
 	],
 }
 

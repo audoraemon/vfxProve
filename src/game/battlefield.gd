@@ -272,6 +272,7 @@ func bench(label: String, seconds := 9.0) -> void:
 	var worst := 0.0
 	var total := 0.0
 	var frames := 0
+	var times := PackedFloat32Array()  # every frame's ms after the first three, for the slowest 1% (Crusade War CW27)
 	# Draw calls and primitives do not depend on how busy the machine is, so they compare across runs when fps won't.
 	var calls := 0.0
 	var prims := 0.0
@@ -301,6 +302,7 @@ func bench(label: String, seconds := 9.0) -> void:
 		last = now
 		if frames > 2:
 			worst = maxf(worst, ms)
+			times.append(ms)
 		total += ms
 		frames += 1
 		calls += Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)
@@ -309,9 +311,17 @@ func bench(label: String, seconds := 9.0) -> void:
 			process_ms += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
 			render_cpu += RenderingServer.viewport_get_measured_render_time_cpu(vp)
 			render_gpu += RenderingServer.viewport_get_measured_render_time_gpu(vp)
-	print("bench[%s] frames=%d avg_ms=%.2f avg_fps=%.1f worst_ms=%.2f min_fps=%.1f draw_calls=%d primitives=%d" % [
+	# The slowest 1% of frames: their mean (low1_ms) and the median frame (med_ms).
+	times.sort()
+	var tail := maxi(times.size() / 100, 1)
+	var low_sum := 0.0
+	for i in tail:
+		low_sum += times[times.size() - 1 - i]
+	var low_ms := low_sum / tail if not times.is_empty() else 0.0
+	var med_ms := times[times.size() / 2] if not times.is_empty() else 0.0
+	print("bench[%s] frames=%d avg_ms=%.2f avg_fps=%.1f worst_ms=%.2f min_fps=%.1f draw_calls=%d primitives=%d med_ms=%.2f low1_ms=%.2f low1_fps=%.1f" % [
 		label, frames, total / frames, 1000.0 * frames / total, worst, 1000.0 / worst, roundi(calls / frames),
-		roundi(prims / frames)])
+		roundi(prims / frames), med_ms, low_ms, 1000.0 / maxf(low_ms, 0.001)])
 	if prof:
 		BenchProf.on = false
 		print("prof[%s] process=%.2fms render_cpu=%.2fms render_gpu=%.2fms %s" % [label, process_ms / frames,

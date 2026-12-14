@@ -291,6 +291,15 @@ func _ready() -> void:
 			(_director as CubeDirector).bench()
 		if _director is CrusadeDirector:
 			(_director as CrusadeDirector).bench()
+			# `--bench-after=SECONDS` (default 0): the battle runs this long before the frames are timed, so both waves are engaged and the Champion
+			# (wave 3, 168 s) is on the field: the peak (Crusade War CW27; the bench keeps every figure alive).
+			var crusade_after := Battlefield.arg_value(args, "--bench-after")
+			if crusade_after != "":
+				await get_tree().create_timer(float(crusade_after)).timeout
+			var focus: Dictionary = (_director as CrusadeDirector).bench_focus()
+			_bf.camera.position = Iso.ground_to_screen(focus.at).round()  # the camera on the fight, as a player plays it
+			_bf.camera.reset_smoothing()
+			label = "crusade-%dfigs" % int(focus.n)
 		if bench_act != "":
 			await _bench_jump(bench_act, args)
 			label = "night-" + bench_act

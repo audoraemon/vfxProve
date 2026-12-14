@@ -66,12 +66,12 @@ static func _night() -> bool:
 	return TownLook.active == Town.Look.NIGHT
 
 
-## NIGHT is moonlight, a little paler than the town's so the field reads; DAY keeps its look's own clear, slightly warm grade.
+## NIGHT is moonlight, a little paler than the town's so the field reads; DAY keeps its look's own clear, slightly warm grade. `calm` is left to the look's own (0.85), so the stream greys under the moon as the town's river does.
 func look_grade() -> Dictionary:
 	if not _night():
 		return {}
 	return {"lift": Vector3(0.0, 0.012, 0.045), "gain": Vector3(0.52, 0.56, 0.76), "warm": Vector3(1.08, 1.02, 0.95),
-		"cool": Vector3(0.96, 1.0, 1.07), "calm": 0.0, "vignette": 0.5}
+		"cool": Vector3(0.96, 1.0, 1.07), "vignette": 0.5}
 
 
 ## NIGHT: a fire among the tents, one more by the road in the camp, and a torch on the wall at the gate and either side of it.

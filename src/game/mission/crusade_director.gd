@@ -1088,17 +1088,24 @@ func _banner(text: String) -> void:
 		rules.banner.emit(text)
 
 
-## The bench: every figure healed, both bars full, nothing ends.
+## The bench: every figure healed each frame (the peak is all of them standing), both bars full, nothing ends.
 func _bench_step(delta: float) -> void:
 	morale.ours = WarMorale.START
 	morale.theirs = WarMorale.START
-	_heal_t += delta
-	if _heal_t < 1.0:
-		return
-	_heal_t = 0.0
-	for p: Person in _max_hp.keys():
-		if is_instance_valid(p) and p.is_alive():
-			p.health = float(_max_hp[p])
+	for k: Variant in _max_hp.keys():  # untyped: a freed figure is a key too, and assigning it to a typed loop variable errors
+		if is_instance_valid(k) and (k as Person).is_alive():
+			(k as Person).health = float(_max_hp[k])
+
+
+## The bench's view: the middle of every living figure and how many there are (the bench times the frames with the camera on the fight).
+func bench_focus() -> Dictionary:
+	var sum := Vector2.ZERO
+	var n := 0
+	for k: Variant in _fig.keys():
+		if is_instance_valid(k) and (k as Person).is_alive():
+			sum += (k as Person).ground_pos
+			n += 1
+	return {"at": sum / maxf(n, 1.0), "n": n}
 
 
 ## `--bench` (Mission): both hosts stay at peak and the field is never settled.

@@ -163,3 +163,16 @@ Ruling: CW-G2 - The gate is `crusade_gate.sh` (one type per call, both looks, `-
   resisted whisper turns nothing. Turned figures take our side's settings (spared the god's own deaths, CW-W8, the militia's blow and target order).
 - A turn of the ram's crew after the ram is wrecked does nothing (no banner, no shock, no empty crew).
 - The knights are never pushed from camp before wave 3 (the CW-P20 push skips them until `KNIGHTS_AT`).
+
+## Task 13: bench, integration, launcher
+
+- **CW-B1, no number tuned:** the bench met CW27 with room (below), the gate passed on the first full run (six types x DAY and NIGHT, 12 of 12, pooled median 177 s,
+  do-nothing lost 6/6), and the dressing's four camp solids moved no `crusade_*` reference (44 of 44 unchanged, no flip). No morale, pace, blow or health number changed.
+- **CW-B2, the bench's peak:** `--mission=crusade --bench --bench-after=185` lets the battle run 185 s (waves 1-3 and the Champion on the field) with the camera on the
+  middle of the living figures, then times 9 s. `--bench` heals every figure each frame (it used to heal once a second and, on a freed figure, errored). `bench[...]` now also prints
+  `med_ms`, `low1_ms` (the mean of the slowest 1% of frames) and `low1_fps`. The label names the living figures (`crusade-144figs`): 148 stand at 0:00 on the Capital
+  muster (50 v 150 believers by one figure in five), and a few fall in a bench despite the healing (overkill in one frame).
+- **CW-B3, Info Panel text (CW-W9c, CW-P21):** the Mind Whisper rule is told without naming the power (the book's verbs-only lint): "Turn one and his squad defects: 10 more lost" on the bearers'
+  card, "Kill or turn its crew and it stops" on the ram's, "Theirs cannot break while a wave is still coming" on the spirit bars'. The Champion's card rings his rear place until wave 3 brings him.
+- **CW-B4, the night grade of the War Field's stream:** the field's own NIGHT grade no longer sets `calm`, so the look's 0.85 greys the dark blue water as the town's river is greyed.
+- **CW-B5, the launcher:** `--play=crusade [--god=<type>]` (Game.play_id) opens the crusade straight on `user://test_play.cfg`, with the dev muster (Aldermere, 198 believers).

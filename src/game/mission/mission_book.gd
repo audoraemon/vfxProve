@@ -113,6 +113,9 @@ static func get_mission(id: String) -> MissionDef:
 	for m in rite_missions():
 		if m.id == id:
 			return m
+	for m in war_missions():  # Crusade War
+		if m.id == id:
+			return m
 	for m in hunt_missions():  # god P5 (MS §1)
 		if m.id == id:
 			return m
@@ -136,7 +139,7 @@ static func is_dev(id: String) -> bool:
 	for m in dev_missions():
 		if m.id == id:
 			return true
-	return RiteBook.has(id) or HuntBook.has(id)  # god P3 (Ruling P3-6): a rite on the board is dev-only too; god P5 (MS §1): so is a Hunt
+	return RiteBook.has(id) or HuntBook.has(id) or CrusadeBook.is_crusade(id)  # Crusade War: dev-only too; god P3 (Ruling P3-6): a rite on the board is dev-only too; god P5 (MS §1): so is a Hunt
 
 
 ## The id of mission `id` played in `city` (v0.12): `tax_collector@capital`. It rides through Game, Prepare, the board, Restart
@@ -285,6 +288,37 @@ static func remembrance() -> MissionDef:
 static func rite_missions() -> Array[MissionDef]:
 	var out: Array[MissionDef] = [cube_t1()]
 	return out
+
+
+## The Crusade War mission (the besieged town's night): reached by id from the god's draw and the DEV tab; never on the board, in the
+## campaign or in dev_missions().
+static func war_missions() -> Array[MissionDef]:
+	var out: Array[MissionDef] = [crusade()]
+	return out
+
+
+## The crusade's frame (Crusade War Task 2): on the War Field pocket, no Lantern, no wishes; GodNight._crusade_def() adds the town's muster,
+## the god's numbers and the goal naming the town. The director and objectives come with Task 7.
+static func crusade() -> MissionDef:
+	var m := _tier1(CrusadeBook.ID, "The Crusade", PackedStringArray([
+		"Halcyon's crusade is at the gate with a ram and three times your host.",
+		"Break the ram and their spirit, or fell the Champion, before dawn.",
+		"Your believers fight on their own; you turn the field."]))
+	m.goal = "Drive the crusade from the town before dawn"
+	m.goal_label = "The crusade is driven off"
+	m.lose = "The crusade holds the field."
+	m.city = CrusadeBook.FIELD
+	m.slots = 4
+	m.dp_capacity = 0
+	m.clock = CrusadeBook.DAWN
+	m.lantern = ""
+	m.camera_at = WarField.MAP.get_center()
+	m.intro_from = m.camera_at + Vector2(0.0, 6.0)
+	m.intro_banner = "THE CRUSADE"
+	m.make_objectives = func() -> Array[Objective]:
+		var out: Array[Objective] = [ClockObjective.new(false, "Dawn", "dawn")]
+		return out
+	return m
 
 
 ## The Lantern Hunts' missions (god P5, MS §1, Ruling P5-3): reached by id from the god's draw and from the board's DEV tab; never listed on

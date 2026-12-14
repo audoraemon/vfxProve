@@ -4,7 +4,7 @@ extends RefCounted
 ## difficulty floor where the family has a layout in the town. Pure: the same save gives the same cards until a night counts.
 
 
-## The cards for `slot` in `town`. A due Lantern Hunt is the only card, Aldermere's alone ([] elsewhere). Otherwise one card per tier
+## The cards for `slot` in `town`. A due Lantern Hunt is the only card, Aldermere's alone ([] elsewhere); then a besieged town's crusade is its only card. Otherwise one card per tier
 ## 1..slot.tier, a tier the town hosts nothing of left out.
 static func cards(slot: GodSlot, town := Conquest.HOME) -> Array[MissionCard]:
 	var out: Array[MissionCard] = []
@@ -14,6 +14,9 @@ static func cards(slot: GodSlot, town := Conquest.HOME) -> Array[MissionCard]:
 		var hid := String(hunt.id)
 		if hosts.call(hid):
 			out.append(MissionCard.make(hid, int(hunt.tier), int(hunt.tier), true))
+		return out
+	if Conquest.besieged(slot, town):  # Crusade War (CW3): the besieged town's night is the crusade, its only card
+		out.append(MissionCard.make(CrusadeBook.ID, slot.tier, slot.tier, false, true))
 		return out
 	for k in range(1, slot.tier + 1):
 		var id := pick(slot, k, hosts)

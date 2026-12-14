@@ -46,3 +46,20 @@ Ruling: CW-T1b - `fall` sets believers to floor(population x 50%), so a town of 
 Ruling: CW-T1c - `CrusadeMuster.veteran_cap(town)` with no believers given uses the whole population (the largest host the town can field), so a save never loses veterans earned at a larger muster; `hold` caps by the muster of the believers the town has.
 Ruling: CW-T1d - Squads split a unit into the most squads of at least 8 (so 8-12 each); a unit of 13-15 stays one squad and a unit under 8 is one small squad. Priests, bearers, crew, the Champion and the knights' one squad are named singles.
 Ruling: CW-T1e - Crew (4, unit H8) and the guard (6) come out of Halcyon's footmen; the ram is not a figure and is not counted in C.
+
+## Task 3: the War Field (from lane B)
+
+Ruling: CW17a - Day/Night: WarFieldCity.fixed_look() is -1; Mission.pick_look already honours the override, so no Mission change. The look roll is `WarField.look_roll(god_seed, night, town)` = hash([seed, night, town, "crusade", "look"]) < 0.5 DAY; `GodNight.look_for(slot, CrusadeBook.ID)` returns it (slot.seed, slot.night, the besieged town `slot.last_town`).
+Ruling: CW17b - Look-dependent grade/lights: CityDef.look_grade()/look_lights() take no look, so WarFieldCity reads the active look (`TownLook.active`, set by Town.build before TownGrade and TownPools read the city) instead of a new argument. NIGHT: moonlight grade + 3 camp fires + 3 wall torches; DAY: {} (the look's own clear grade), no pools.
+Ruling: CW17c - Order of the draw: the layout is needed before Town.build/WalkGrid, which come before Crowd.setup. Mission calls `(City.current() as WarFieldCity).draw(seed_value)` (and sets `town_name`) right after City.use() and before Town.build(); it uses NightVariety.seeded(seed, "crusade"), the same stream as NightVariety.of(crowd, "crusade"). Task 7 must do this every night.
+Ruling: CW17d - The wood is one solid blocker rect (not edge trees): an open interior no one can reach would be a pocket WalkGrid carves.
+Ruling: CW17e - WarFieldCity.roads() returns [] (CityDef.roads() is a Rect2 list read by town duties; the road is WarField.road()).
+Ruling: CW17f - Priest starts are `depth` behind their squad's start, bearers `depth` in front; all 72 layouts keep them more than 3.2 apart.
+Ruling: CW17g - The gate is closed ground (WarField.WALL is one solid rect); opening or breaching it must unstamp the WalkGrid cells itself (Task 6).
+
+## Task 2: the besieged town's night
+
+Ruling: CW-P2 - The crusade's card is a `MissionCard` with a `crusade` flag; it shows the town's tier as its tier and no "raised" badge.
+Ruling: CW-T2a - `GodNight.bank` and `forfeit` read the besieged town from `slot.last_town` (the World Map sets it on Descend and the save keeps it), so a crusade abandoned by quitting and loading is lost on the right town.
+Ruling: CW-T2b - A crusade's bank and forfeit move the night counter first, then call `Conquest.hold` / `Conquest.fall`, then `Conquest.plan_crusades`, so "next in 5" counts from the new night.
+Ruling: CW-T2c - The crusade's clock is `CrusadeBook.DAWN` (300 s) plus the Faith clock; the crusade def's brief names no power.

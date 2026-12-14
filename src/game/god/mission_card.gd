@@ -11,13 +11,16 @@ var tier := 1
 var raised := false
 ## True for the Lantern Hunt's single card.
 var hunt := false
+## True for a besieged town's crusade card (the World Map shows the swords, not a "raised" badge).
+var crusade := false
 
 
-static func make(p_id: String, p_own: int, p_tier: int, p_hunt := false) -> MissionCard:
+static func make(p_id: String, p_own: int, p_tier: int, p_hunt := false, p_crusade := false) -> MissionCard:
 	var c := MissionCard.new()
 	c.id = p_id
 	c.own_tier = p_own
 	c.tier = p_tier
 	c.raised = p_tier > p_own
 	c.hunt = p_hunt
+	c.crusade = p_crusade
 	return c

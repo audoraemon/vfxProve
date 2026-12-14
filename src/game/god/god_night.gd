@@ -46,6 +46,8 @@ const NOTICE_UP := "Lantern Notice +%d%%."
 const UNSEALED := "%s is no longer sealed."
 ## The line for a rite left once its clock had started (god P3, MS §1): `%d` is the night's number.
 const RITE_ABANDONED := "Night %d was abandoned: the rite is lost."
+## The line for a crusade left once its clock had started: `%d` is the night's number.
+const CRUSADE_ABANDONED := "Night %d was abandoned: the crusade holds the field."
 ## The line for a Hunt left once its clock had started: `%d` is the night's number.
 const HUNT_ABANDONED := "Night %d was abandoned: the Hunt is lost."
 ## What a lost Hunt's forfeit says it sealed: the ability's name, the nights.
@@ -65,6 +67,8 @@ const DAY_CHANCE := 0.35
 ## the god, its night and the mission -- stable across a quit and a return, and it consumes no other stream. Every mission rolls, Hunts and
 ## rites too; MissionBook.DAY_ONLY is always DAY.
 static func look_for(slot: GodSlot, id: String) -> Town.Look:
+	if CrusadeBook.is_crusade(id):  # Crusade War (CW17, Q6): 50/50 from its own stream, for the besieged town
+		return WarField.look_roll(slot.seed, slot.night, slot.last_town)
 	if MissionBook.day_only(id):
 		return Town.Look.DAY
 	if RiteBook.has(id):
@@ -146,6 +150,8 @@ static func notice_delta(d: Dictionary) -> int:
 ## hosted live mission of the tier but the last, then the tier's retired ones. The Hunt is Aldermere's alone: while it is due another town
 ## draws "" (no night waits there). "" too when the town hosts none of the tier's missions.
 static func draw(slot: GodSlot, town := "aldermere") -> String:
+	if hunt_for(slot).is_empty() and Conquest.besieged(slot, town):  # Crusade War (CW3, CW5): a due Hunt comes first
+		return CrusadeBook.ID
 	return draw_hosted(slot, func(id: String) -> bool: return can_host(town, id))
 
 
@@ -188,6 +194,8 @@ static func can_host(town: String, id: String) -> bool:
 ## A Lantern Hunt (god P5, MS §1, Ruling P5-2) is built from HuntBook at any Notice -- a stale `in_night` or a test asks for it by id -- on
 ## its own tier's frame (the Hunt's tier, not the god's: a Hunt is played at its own tier), then dressed with its title and banner.
 static func def_for(slot: GodSlot, id: String, town := "aldermere", at_tier := 0) -> MissionDef:
+	if CrusadeBook.is_crusade(id):  # before the move into `town` below: the crusade's city is the War Field pocket
+		return _crusade_def(slot, town)
 	if is_rite(id):
 		return _rite_def(slot, id)
 	var is_hunt := HuntBook.has(id)
@@ -227,6 +235,24 @@ static func _rite_def(slot: GodSlot, id: String) -> MissionDef:
 	def.clock = (CubeChamber.for_id(id).dawn if id == RiteBook.SAPLING else TierBook.clock(slot.tier)) + slot.extra_clock()
 	if id == RiteBook.SAPLING:
 		def.intro_banner = "THE SAPLING - DAWN IN %s" % UiTheme.clock(def.clock)
+	_carry_gifts(def, slot)
+	return def
+
+
+## The crusade at `town` as this god plays it (Crusade War, CW17-CW19): the frame on the War Field pocket with the town's muster, the god's
+## slots, Might and learned abilities, no Lantern, dawn at CrusadeBook.DAWN plus the Faith clock, and the goal naming the town.
+static func _crusade_def(slot: GodSlot, town: String) -> MissionDef:
+	var def := MissionBook.crusade()
+	var pool := pool_for(slot)
+	if pool.is_empty():
+		pool = PackedStringArray([NO_POWERS])
+	def.tier = slot.tier
+	_apply_god(def, slot, pool)
+	def.clock = CrusadeBook.DAWN + slot.extra_clock()
+	def.city = CrusadeBook.FIELD
+	def.lantern = ""
+	def.muster = CrusadeBook.muster_for(slot, town)
+	def.goal = "Drive the crusade from %s before dawn" % Conquest.town_name(town)
 	_carry_gifts(def, slot)
 	return def
 
@@ -307,6 +333,15 @@ static func divine_power(d: Dictionary) -> int:
 ## "hunt" ({} or {"tier", "id", "title", "won", "faith", "sealed", "seal_nights"}), "unsealed" (a key whose seal ended, or ""),
 ## "hunt_next"}. A rite (RiteBook.has(id)) goes to _bank_rite() instead, before the Hunt, and its result adds a "rite" key.
 static func bank(slot: GodSlot, id: String, cast: PackedStringArray, outcome: Dictionary) -> Dictionary:
+	if CrusadeBook.is_crusade(id):
+		return _bank_crusade(slot, slot.last_town, cast, outcome)
+	var result := _bank_night(slot, id, cast, outcome)
+	result["crusades_planned"] = Conquest.plan_crusades(slot)
+	return result
+
+
+## bank() for every night but the crusade's (the rite, the Hunt and the ordinary night).
+static func _bank_night(slot: GodSlot, id: String, cast: PackedStringArray, outcome: Dictionary) -> Dictionary:
 	if is_rite(id):
 		return _bank_rite(slot, id, cast, outcome)
 	var d: Dictionary = DescendState.fresh_outcome(slot.banked_wishes, outcome.get("descend", {}))  # a wish banks once (spec §6.3)
@@ -364,6 +399,46 @@ static func bank(slot: GodSlot, id: String, cast: PackedStringArray, outcome: Di
 		"notice": slot.notice, "notice_change": slot.notice - notice_before, "night": slot.night, "bests": bests,
 		"hunt": hunt_result, "unsealed": unsealed, "hunt_next": hunt.is_empty() and slot.hunt_due(), "conquest": conquest,
 		"conquer_faith": conquer_faith}
+
+
+## Banks a finished crusade (Crusade War, CW6-CW8): a seal ticks, the night counts, the abilities cast are carried; `last_mission`, the bags
+## and the Notice are left alone. Won (`outcome.crusade.won`): Faith CRUSADE_FAITH x tier, Divine Power MAIN_DP x tier, the town held with the
+## next crusade CRUSADE_EVERY nights out and the survivors kept as veterans. Lost: the town falls to FALL_PERCENT, no Faith, no Divine Power.
+## The conquered towns' bonus pays either way (a besieged town no longer counts). bank()'s keys plus "crusade" ({"town", "won", "faith",
+## "veterans", "percent_before", "percent", "next_in" (-1: none planned)}) and "crusades_planned".
+static func _bank_crusade(slot: GodSlot, town: String, cast: PackedStringArray, outcome: Dictionary) -> Dictionary:
+	var fought: Variant = outcome.get("crusade", {})
+	var won := bool((fought as Dictionary).get("won", false)) if fought is Dictionary else false
+	var survivors := int((fought as Dictionary).get("survivors", 0)) if fought is Dictionary else 0
+	var tier := maxi(slot.tier, 1)
+	var notice_before := slot.notice
+	var before := Conquest.percent_of(slot, town)
+	var unsealed := slot.tick_seal()
+	slot.night += 1
+	slot.in_night = ""
+	slot.in_night_tier = 0
+	_carry(slot, cast)
+	var held := {}
+	var gained := {"levels": PackedInt32Array(), "points": 0, "lost": 0, "capped": slot.capped()}
+	var faith := 0
+	var dp := 0
+	if won:
+		held = Conquest.hold(slot, town, survivors)
+		faith = CrusadeBook.CRUSADE_FAITH * tier
+		dp = MAIN_DP * tier
+		gained = slot.gain_dp(dp)
+	else:
+		Conquest.fall(slot, town)
+	var conquer_faith := Conquest.bonus(slot)
+	slot.faith += faith + conquer_faith
+	var planned := Conquest.plan_crusades(slot)
+	var crusade := {"town": town, "won": won, "faith": faith, "veterans": int(held.get("veterans", 0)), "percent_before": before,
+		"percent": Conquest.percent_of(slot, town), "next_in": Conquest.nights_to_crusade(slot, town)}
+	return {"divine_power": dp, "levels": gained.levels, "points": gained.points, "lost": gained.lost, "capped": gained.capped,
+		"level": slot.level, "bar": [slot.divine_power, slot.need()], "believers": 0, "faith": faith + conquer_faith, "faith_total": slot.faith,
+		"notice": slot.notice, "notice_change": slot.notice - notice_before, "night": slot.night, "bests": PackedStringArray(),
+		"hunt": {}, "unsealed": unsealed, "hunt_next": slot.hunt_due(), "conquest": {}, "conquer_faith": conquer_faith,
+		"crusade": crusade, "crusades_planned": planned}
 
 
 ## Banks a finished Awaken rite (god P3, MS §1 R2-R4, Ruling P3-4, P3-5): a seal ticks, the night counts, and nothing else of an ordinary
@@ -430,6 +505,15 @@ static func _keep_bests(slot: GodSlot, id: String, d: Dictionary) -> PackedStrin
 ## alive in the town when an ordinary night was left (Mission.carried_alive()); they become the town's count, and -1 keeps the saved one.
 ## The result's "conquest" is {"town", "count", "percent"} for an ordinary night, {} for the Hunt.
 static func forfeit(slot: GodSlot, alive := -1) -> Dictionary:
+	if CrusadeBook.is_crusade(slot.in_night):
+		return _forfeit_crusade(slot)
+	var result := _forfeit_night(slot, alive)
+	result["crusades_planned"] = Conquest.plan_crusades(slot)
+	return result
+
+
+## forfeit() for every night but the crusade's.
+static func _forfeit_night(slot: GodSlot, alive: int) -> Dictionary:
 	if is_rite(slot.in_night):
 		return _forfeit_rite(slot)
 	var hunt := _played_hunt(slot, slot.in_night)
@@ -469,6 +553,29 @@ static func forfeit(slot: GodSlot, alive := -1) -> Dictionary:
 		line = HUNT_ABANDONED % slot.night + " " + seals + " " + NOTICE_AT % slot.notice
 	return {"night": slot.night, "line": line, "notice": slot.notice, "notice_change": slot.notice - notice_before,
 		"hunt": hunt_result, "unsealed": unsealed, "hunt_next": hunt.is_empty() and slot.hunt_due(), "conquest": conquest}
+
+
+## A crusade left once its clock had started is a lost one (CW7): a seal ticks, the night counts, the town falls to FALL_PERCENT (never
+## raised), its veterans are lost and `in_night` is cleared, so a second leave finds no open night. The Notice does not move. Returns
+## forfeit()'s keys plus "crusade" (as bank()'s, never won) and "crusades_planned".
+static func _forfeit_crusade(slot: GodSlot) -> Dictionary:
+	var town := slot.last_town
+	var notice_before := slot.notice
+	var before := Conquest.percent_of(slot, town)
+	var unsealed := slot.tick_seal()
+	slot.night += 1
+	slot.in_night = ""
+	slot.in_night_tier = 0
+	Conquest.fall(slot, town)
+	slot.faith += Conquest.bonus(slot)
+	var planned := Conquest.plan_crusades(slot)
+	var line := CRUSADE_ABANDONED % slot.night
+	if unsealed != "":
+		line += " " + UNSEALED % PowerBook.get_power(unsealed).name
+	return {"night": slot.night, "line": line, "notice": slot.notice, "notice_change": slot.notice - notice_before, "hunt": {},
+		"unsealed": unsealed, "hunt_next": slot.hunt_due(), "conquest": {}, "crusades_planned": planned,
+		"crusade": {"town": town, "won": false, "faith": 0, "veterans": 0, "percent_before": before, "percent": Conquest.percent_of(slot, town),
+			"next_in": Conquest.nights_to_crusade(slot, town)}}
 
 
 ## An Awaken rite left once its clock had started is a lost one (god P3, MS §1 "a closed game is a lost rite", Ruling P3-4): a seal ticks,

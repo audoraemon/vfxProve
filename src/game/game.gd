@@ -1436,7 +1436,7 @@ func _build_mission() -> Mission:
 		mission.look_override = GodNight.look_for(god, mission_id)  # the night's roll: DAY or NIGHT (NightRules)
 		mission.god_night = true
 		mission.traits_mode = "none"  # no Civilization Traits on a God Night
-		mission.conquest = not GodNight.is_rite(mission_id) and not GodNight.is_hunt(mission_id)
+		mission.conquest = not GodNight.is_rite(mission_id) and not GodNight.is_hunt(mission_id) and not CrusadeBook.is_crusade(mission_id)
 		mission.carried = Conquest.count_of(god, night_town)
 		mission.believer_seed = GodNight.believer_seed(god, mission_id)
 		mission.restart_locked = true

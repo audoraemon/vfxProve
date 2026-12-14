@@ -5,6 +5,8 @@ extends RefCounted
 
 const ID := "crusade"
 const FIELD := &"crusade_field"
+## The crusade night's clock before the Faith clock (spec §6.1).
+const DAWN := 300.0
 ## Faith per tier of the town a crusade is broken at.
 const CRUSADE_FAITH := 20
 

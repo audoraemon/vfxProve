@@ -413,6 +413,8 @@ static func _bank_crusade(slot: GodSlot, town: String, cast: PackedStringArray, 
 	var tier := maxi(slot.tier, 1)
 	var notice_before := slot.notice
 	var before := Conquest.percent_of(slot, town)
+	var sieged := Conquest.besieged(slot, town)  # a hand-edited save cannot move a town that is not besieged
+	won = won and sieged
 	var unsealed := slot.tick_seal()
 	slot.night += 1
 	slot.in_night = ""
@@ -427,7 +429,7 @@ static func _bank_crusade(slot: GodSlot, town: String, cast: PackedStringArray, 
 		faith = CrusadeBook.CRUSADE_FAITH * tier
 		dp = MAIN_DP * tier
 		gained = slot.gain_dp(dp)
-	else:
+	elif sieged:
 		Conquest.fall(slot, town)
 	var conquer_faith := Conquest.bonus(slot)
 	slot.faith += faith + conquer_faith
@@ -562,11 +564,13 @@ static func _forfeit_crusade(slot: GodSlot) -> Dictionary:
 	var town := slot.last_town
 	var notice_before := slot.notice
 	var before := Conquest.percent_of(slot, town)
+	var sieged := Conquest.besieged(slot, town)  # a hand-edited save cannot drop a town that is not besieged
 	var unsealed := slot.tick_seal()
 	slot.night += 1
 	slot.in_night = ""
 	slot.in_night_tier = 0
-	Conquest.fall(slot, town)
+	if sieged:
+		Conquest.fall(slot, town)
 	slot.faith += Conquest.bonus(slot)
 	var planned := Conquest.plan_crusades(slot)
 	var line := CRUSADE_ABANDONED % slot.night

@@ -44,7 +44,7 @@ Ruling: CW-P1 - The timer is stored as the absolute god night of arrival, so a s
 Ruling: CW-T1a - `Conquest.hold` and `Conquest.fall` are called after the night counter has moved on; `hold` plans the next crusade at `slot.night + CRUSADE_EVERY` as the slot then reads.
 Ruling: CW-T1b - `fall` sets believers to floor(population x 50%), so a town of odd size can show 49% (the Capital's 213 of 427); it never raises a town already lower.
 Ruling: CW-T1c - `CrusadeMuster.veteran_cap(town)` with no believers given uses the whole population (the largest host the town can field), so a save never loses veterans earned at a larger muster; `hold` caps by the muster of the believers the town has.
-Ruling: CW-T1d - Squads split a unit into the most squads of at least 8 (so 8-12 each); a unit of 13-15 stays one squad and a unit under 8 is one small squad. Priests, bearers, crew, the Champion and the knights' one squad are named singles.
+Ruling: CW-T1d - Squads split a unit into the most squads of at least 8 (so 8-12 each, or one squad up to 15: two squads of at least 8 need 16 figures); a unit of 13-15 stays one squad and a unit under 8 is one small squad. Priests, bearers, crew, the Champion and the knights' one squad are named singles.
 Ruling: CW-T1e - Crew (4, unit H8) and the guard (6) come out of Halcyon's footmen; the ram is not a figure and is not counted in C.
 
 ## Task 3: the War Field (from lane B)

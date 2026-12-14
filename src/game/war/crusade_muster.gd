@@ -98,7 +98,7 @@ func total(side: int) -> int:
 	return sum
 
 
-## The squads of `side` in muster order: {"unit", "count", "role"}. Line units split into squads of 8-12 (a unit of 13-15 stays one
+## The squads of `side` in muster order: {"unit", "count", "role"}. Line units split into squads of 8-12, or one squad up to 15 (a unit of 13-15 stays one
 ## squad, one under 8 is one small squad); priests, bearers, the champion, the knights, the crew and the guard are named singles.
 func squads(side: int) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []

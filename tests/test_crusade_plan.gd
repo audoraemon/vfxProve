@@ -88,7 +88,7 @@ static func _fall(t) -> void:
 	t.check(low.believers["aldermere"] == 40, "fall never raises a town already lower (%d)" % low.believers["aldermere"])
 	var cap := _slot(0, 427)
 	Conquest.fall(cap, "capital")
-	t.check(cap.believers["capital"] == 213, "fall on the Capital: floor(427 x 50%%) = 213 (%d)" % cap.believers["capital"])
+	t.check(cap.believers["capital"] == 214 and Conquest.percent_of(cap, "capital") == 50, "fall on the Capital: ceil(427 x 50%%) = 214, shown as 50%% (%d)" % cap.believers["capital"])
 	t.check(Conquest.fall(s, "nowhere").is_empty(), "fall on an unknown town does nothing")
 
 

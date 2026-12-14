@@ -123,10 +123,27 @@ static func _look(t) -> void:
 		b.night = night
 		diff = diff or GodNight.look_for(a, CrusadeBook.ID) != GodNight.look_for(b, CrusadeBook.ID)
 	t.check(diff, "another god's seed rolls another sequence")
+	# last_town picks the roll: the Capital's differs from Aldermere's on some night, and equals WarField.look_roll for the Capital.
+	var cap := _slot()
+	var differs := false
+	var cap_ok := true
+	for night in 60:
+		cap.night = night
+		cap.last_town = "capital"
+		var in_cap := GodNight.look_for(cap, CrusadeBook.ID)
+		cap_ok = cap_ok and in_cap == WarField.look_roll(cap.seed, night, "capital")
+		cap.last_town = "aldermere"
+		differs = differs or in_cap != GodNight.look_for(cap, CrusadeBook.ID)
+	t.check(cap_ok and differs, "look_for reads slot.last_town: the Capital's roll is its own")
+	# An ordinary id keeps its old path: fixed values recorded from the branch before the crusade (seed 7, "warning"): DAY = 1, NIGHT = 2.
 	var tier1 := _slot()
-	tier1.night = 11
-	var want := GodNight.look_for(tier1, TierBook.missions(1)[0])
-	t.check(want == GodNight.look_for(tier1, TierBook.missions(1)[0]), "an ordinary id keeps its own path")
+	var nights := [0, 3, 7, 11, 12, 20, 33, 41]
+	var want := [1, 2, 2, 1, 2, 2, 2, 1]
+	var got := []
+	for night in nights:
+		tier1.night = night
+		got.append(int(GodNight.look_for(tier1, "warning")))
+	t.check(got == want, "an ordinary id keeps its old look rolls (%s)" % [got])
 
 
 static func _win(survivors: int) -> Dictionary:
@@ -195,7 +212,7 @@ static func _forfeit(t) -> void:
 	cap.last_town = "capital"
 	cap.in_night = CrusadeBook.ID
 	GodNight.forfeit(cap)
-	t.check(cap.believers["capital"] == 213 and cap.believers["aldermere"] == 220, "forfeit in the Capital falls the Capital only")
+	t.check(cap.believers["capital"] == 214 and cap.believers["aldermere"] == 220, "forfeit in the Capital falls the Capital only")
 
 
 static func _planning(t) -> void:

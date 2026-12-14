@@ -186,7 +186,7 @@ static func fall(slot: GodSlot, town: String) -> Dictionary:
 		return {}
 	var pop := population(town)
 	var before := count_of(slot, town)
-	var count := mini(before, floori(pop * FALL_PERCENT / 100.0))
+	var count := mini(before, ceili(pop * FALL_PERCENT / 100.0))
 	slot.believers[town] = count
 	slot.veterans.erase(town)
 	slot.crusade_at.erase(town)

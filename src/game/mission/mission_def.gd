@@ -66,9 +66,9 @@ var mission_tags := PackedStringArray()
 ## v0.11.2 (spec 4.1): which Lantern the bell's toll turns on this night -- "" none (the toll is only the town's alarm), "herald" (the
 ## bell's ringer runs for the Temple: Warning, Omen, Starfall, Bell-Ringers), "watch" (Tax Collector, Informer), "gaze" (the toll adds
 ## LanternWatch.GAZE_TOLL to the Gaze: Mira's House, the Vigil Flame, Broken Lanterns, the Relic Run, the Sermon). An ActDef inherits it.
+var lantern := ""
 ## Crusade War: the two hosts of a crusade night (neutral null; only GodNight._crusade_def sets it).
 var muster: CrusadeMuster = null
-var lantern := ""
 ## The results' title for a won night and, by reason, for a lost one (ResultsScreen.title_for); "" and {} change nothing.
 var win_title := ""
 var lose_titles := {}

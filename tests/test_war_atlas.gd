@@ -179,7 +179,7 @@ static func _ram(t) -> void:
 	var img := PeopleArt.war_atlas().get_image()
 	for clip in ["roll", "hit", "wrecked"]:
 		var n := int(sheet.rows[clip].frames)
-		t.check(n == (1 if clip == "roll" else 8), "the ram's %s has %d frame(s)" % [clip, n])
+		t.check(n == 8, "the ram's %s has %d frame(s)" % [clip, n])
 		for side in ["se", "sw"]:
 			var row := int(sheet.rows[clip][side])
 			var ok := true

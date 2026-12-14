@@ -224,16 +224,13 @@ def pack_people():
     print("atlas", atlas.size, "with", len(towns), "town designs and", len(new), "war designs")
 
 
-RAM_ROWS = [("roll", 1, "se"), ("roll", 1, "sw"), ("hit", 8, "se"), ("hit", 8, "sw"), ("wrecked", 8, "se"), ("wrecked", 8, "sw")]
+RAM_ROWS = [("roll", 8, "se"), ("roll", 8, "sw"), ("hit", 8, "se"), ("hit", 8, "sw"), ("wrecked", 8, "se"), ("wrecked", 8, "sw")]
 
 
 def ram_frames(clip, side):
-    """The ram's frames: the object's rotation image for "roll"; "hit" and "wrecked" (drawn south-west) without their
-    reference frame 0, flipped for the south-east side (the road runs east, which is south-east on the screen)."""
+    """The ram's frames: "roll", "hit" and "wrecked" (drawn south-west) minus their reference frame 0 (pack_war drops it), flipped for the
+    south-east side (the road runs east, which is south-east on the screen). Round 4: roll is an 8-frame wheel cycle, not the rotation image."""
     base = WAR_FRAMES / RAM_FOLDER
-    if clip == "roll":
-        frames = [Image.open(base / ("rot_south-%s.png" % ("east" if side == "se" else "west"))).convert("RGBA")]
-        return frames
     frames = [Image.open(p).convert("RGBA") for p in sorted(glob.glob(str(base / clip / "south-west_*.png")))]
     if side == "se":
         frames = [f.transpose(Image.FLIP_LEFT_RIGHT) for f in frames]
@@ -256,7 +253,7 @@ def pack_war():
         bb = rot.getchannel("A").getbbox()
         rows = {}
         for r, (clip, n, side) in enumerate(RAM_ROWS):
-            frames = ram_frames(clip, side)[1 if clip != "roll" else 0:][:n]
+            frames = ram_frames(clip, side)[1:][:n]
             if len(frames) != n:
                 sys.exit("ram %s %s has %d frames, wants %d" % (clip, side, len(frames), n))
             for fi, f in enumerate(frames):

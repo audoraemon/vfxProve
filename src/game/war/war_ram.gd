@@ -295,12 +295,13 @@ func _art_signature() -> int:
 	return int(_s * 6.0) * 31 + int(_struck_show * 24.0) * 7 + int(_flash * 40.0) + _blows * 100003 + int(state) + (SIDE_LEFT_SIG if _faces_left() else 0)
 
 
-## The PixelLab ram (the war atlas's object sheet, PeopleArt.ram_sheet()): its roll is the rotation image, a gate blow plays "hit" (the
+## The PixelLab ram (the war atlas's object sheet, PeopleArt.ram_sheet()): its roll is a short wheel cycle (turning while it moves), a gate blow plays "hit" (the
 ## log driven back and forth) across _struck_show, and its wreck plays "wrecked" as it burns out and fades. Drawn south-east (the road
 ## runs east, which is south-east on the screen) or, when the road bends back, the south-west sheet.
 const SIDE_LEFT_SIG := 1000000007
 const HIT_SHOW := 0.35
 const WRECK_FPS := 8.0
+const ROLL_FPS := 5.0  # the roll cycle (8 frames) turns while the ram moves (_anim only advances while it rolls)
 const SHEET_CELL := Vector2(48, 48)
 
 
@@ -317,7 +318,7 @@ func _faces_left() -> bool:
 func _draw_sprite(sheet: Dictionary) -> void:
 	var side := "sw" if _faces_left() else "se"
 	var clip := "roll"
-	var frame := 0
+	var frame := int(_anim * ROLL_FPS) % int(sheet.rows.roll.frames)
 	if state == State.DEAD:
 		clip = "wrecked"
 		frame = mini(int(_dead_time * WRECK_FPS), int(sheet.rows.wrecked.frames) - 1)

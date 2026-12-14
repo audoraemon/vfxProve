@@ -842,7 +842,7 @@ func _draw_zombie(tint: Color) -> void:
 		var cell: Vector2 = info[3]
 		var src := Rect2(info[0] + Vector2(frame * cell.x, (anim * 4 + f) * cell.y), cell)
 		var foot: Vector2 = info[2]
-		draw_texture_rect_region(PeopleArt.atlas(), Rect2(-foot, cell), src, col)
+		draw_texture_rect_region(info[6], Rect2(-foot, cell), src, col)
 		if not back and eyes.a > 0.0:
 			var ey := -(foot.y - 6.0)
 			draw_rect(Rect2(-1, ey, 1, 1), eyes)

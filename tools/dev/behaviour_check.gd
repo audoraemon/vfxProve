@@ -6069,6 +6069,8 @@ func _crusade(which: String) -> void:
 			await _crusade_probe()
 		"none", "play":
 			await _crusade_play(which)
+		"shots":
+			await _crusade_shots()
 		_:
 			print("BEHAVIOUR crusade no case=%s (cases: none, play, probe)" % which)
 
@@ -6087,6 +6089,73 @@ func _crusade_play(which: String) -> void:
 			var ctx := _route_ctx(memo)
 			return CRUSADE_ROUTES.act_none(self, ctx) if which == "none" else CRUSADE_ROUTES.act(god_type, self, ctx),
 		func() -> String: return CRUSADE_ROUTES.state(self, _route_ctx(memo)))
+
+
+## Art round 4: `--scenario=crusade --case=shots --out=<dir> [--look=night]` (windowed) photographs the War Field at zoom 3, 1 and 0.5 on the camp,
+## the knights, the ram and the Champion as the battle brings them up (PNGs <dir>/<day|night>_<what>_z<zoom>.png). Not in any checksum.
+func _crusade_shots() -> void:
+	var rules: Rules = mission._rules
+	var d := rules.director as CrusadeDirector
+	var bf: Battlefield = mission._bf
+	var out := String(Battlefield.arg_value(OS.get_cmdline_user_args(), "--out"))
+	DirAccess.make_dir_recursive_absolute(out)
+	var tag := "night" if mission._town.look == Town.Look.NIGHT else "day"
+	mission._hud.visible = false
+	rules.free_play = true
+	var shoot := func(what: String, at: Vector2, zooms: Array, tail: String = "") -> void:
+		for z: float in zooms:
+			bf.camera.zoom = Vector2.ONE * z
+			bf.camera.position = (Iso.ground_to_screen(at) + Vector2(0, -16)).round()
+			bf.camera.reset_smoothing()
+			await _frames(3)
+			await RenderingServer.frame_post_draw
+			bf.get_viewport().get_texture().get_image().save_png("%s/%s_%s_z%02d%s.png" % [out, tag, what, int(z * 10), tail])
+	var of_design := func(design: String) -> Person:
+		for p in _crusade_figs(d):
+			if p.design_wanted == design or str(p.get("drawn_design")) == design:
+				return p
+		return null
+	await _frames(60)
+	var camp := Vector2.ZERO
+	var n := 0
+	for sq in d.halcyon:
+		camp += sq.centre()
+		n += 1
+	await shoot.call("camp", camp / maxf(n, 1.0), [3.0, 1.0, 0.5])
+	var host := Vector2.ZERO
+	n = 0
+	for sq in d.ours:
+		host += sq.centre()
+		n += 1
+	await shoot.call("host", host / maxf(n, 1.0), [3.0, 1.0, 0.5])
+	if is_instance_valid(d.ram):
+		await shoot.call("ram", d.ram.ground_pos, [3.0, 1.0])
+	while d.elapsed < d.KNIGHTS_AT + 4.0 and d.phase == CrusadeDirector.Phase.BATTLE:
+		await _frames(30)
+	for i in 4:  # the charge: the knights over a few seconds
+		var k: Person = of_design.call("holy_knight")
+		if k != null:
+			await shoot.call("knight", k.ground_pos, [3.0] if i > 0 else [3.0, 1.0, 0.5], "_%d" % i)
+		await _frames(20)
+	while d.elapsed < 70.0 and d.phase == CrusadeDirector.Phase.BATTLE:
+		await _frames(30)
+	var mid := Vector2.ZERO  # first contact: the midpoint of the nearest pair, one of ours and one of theirs
+	var best := INF
+	for a in d.halcyon:
+		for b in d.ours:
+			if a.alive() > 0 and b.alive() > 0 and a.centre().distance_to(b.centre()) < best:
+				best = a.centre().distance_to(b.centre())
+				mid = (a.centre() + b.centre()) * 0.5
+	await shoot.call("fight", mid, [3.0, 1.0, 0.5])
+	if d.champion != null and is_instance_valid(d.champion):
+		await shoot.call("champ", d.champion.ground_pos, [3.0, 1.0, 0.5])
+	while d.elapsed < 150.0 and d.phase == CrusadeDirector.Phase.BATTLE and is_instance_valid(d.ram) and not d.ram.at_gate():
+		await _frames(60)
+	if is_instance_valid(d.ram):
+		for i in 3:
+			await shoot.call("ramgate", d.ram.ground_pos, [3.0], "_%d" % i)
+			await _frames(15)
+	print("CRUSADESHOTS done %s elapsed=%.1f" % [tag, d.elapsed])
 
 
 func _crusade_probe() -> void:

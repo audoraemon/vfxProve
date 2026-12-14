@@ -200,7 +200,7 @@ func draw(canvas: Node2D) -> void:
 		var foot: Vector2 = info[2]
 		var src := Rect2(info[0] + Vector2((n - 1) * cell.x, row * cell.y), cell)
 		var alpha := 1.0 if int(d.phase) == CARRY else clampf(float(d.fade_left) / DummyEnemy.DEATH_FADE, 0.0, 1.0)
-		canvas.draw_texture_rect_region(PeopleArt.atlas(), Rect2(Iso.ground_to_screen(_mid(job)) - foot, cell), src,
+		canvas.draw_texture_rect_region(info[6], Rect2(Iso.ground_to_screen(_mid(job)) - foot, cell), src,
 				Color(1.0, 1.0, 1.0, alpha))
 
 

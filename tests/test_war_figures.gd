@@ -55,12 +55,11 @@ static func run(t) -> void:
 	_done(made)
 
 
-## A named design wears its stand-in until the atlas has it, then its own; empty picks today's design for every role and corps.
+## A named design wears its own art (the war atlas has all 13 since Task 12); empty picks today's design for every role and corps.
 static func _designs(t) -> void:
-	t.check(PeopleArt.STAND_INS.size() >= 13 + 8, "the 13 war designs are in STAND_INS")
 	for n in NAMES:
-		t.check(PeopleArt.STAND_INS.has(n) and PeopleArt.has(PeopleArt.STAND_INS[n]), "'%s' stands in for a design the atlas has" % n)
-		t.check(PeopleArt.design_named(n, true) == PeopleArt.STAND_INS[n], "design_named('%s') is its stand-in while the atlas lacks it" % n)
+		t.check(PeopleArt.has(n) and not PeopleArt.STAND_INS.has(n), "'%s' is in an atlas and needs no stand-in" % n)
+		t.check(PeopleArt.design_named(n, true) == n, "design_named('%s') is its own design" % n)
 	t.check(PeopleArt.design_named("no_such_figure", true) == PeopleArt.FALLBACK_SOLDIER
 		and PeopleArt.design_named("no_such_figure", false) == PeopleArt.FALLBACK_CITIZEN, "an unknown name falls back to the soldier's or citizen's")
 	t.check(PeopleArt.design_named("guard", false) == "guard", "a design the atlas has is worn as it is")
@@ -69,15 +68,18 @@ static func _designs(t) -> void:
 	world.add_child(p)
 	p.soldier = true
 	p.design_wanted = "crusader_footman"
-	t.check(p._design() == "escort", "design_wanted 'crusader_footman' wears the escort while the atlas lacks it")
-	# A fixture manifest entry: the atlas gains the design (a copy of the escort's row).
+	t.check(p._design() == "crusader_footman", "design_wanted 'crusader_footman' wears its own design")
+	# A name the atlas lacks wears the soldier's fallback until it is there.
+	p.design_wanted = "no_such_figure"
+	t.check(p._design() == PeopleArt.FALLBACK_SOLDIER, "an unknown design_wanted wears the soldier's fallback")
 	var designs: Dictionary = PeopleArt.manifest().designs
-	designs["crusader_footman"] = designs["escort"]
+	designs["crusader_fixture"] = designs["escort"]
 	PeopleArt._info = {}
 	PeopleArt.generation += 1
-	t.check(PeopleArt.design_named("crusader_footman", true) == "crusader_footman", "once the atlas has it, design_named gives its own")
-	t.check(p._design() == "crusader_footman", "and the person wears it (the cache follows the wanted name)")
-	designs.erase("crusader_footman")
+	p.design_wanted = "crusader_fixture"
+	t.check(PeopleArt.design_named("crusader_fixture", true) == "crusader_fixture", "a fixture entry in the manifest is worn as its own")
+	t.check(p._design() == "crusader_fixture", "and the person wears it (the cache follows the wanted name)")
+	designs.erase("crusader_fixture")
 	PeopleArt._info = {}
 	PeopleArt.generation += 1
 	p.design_wanted = ""

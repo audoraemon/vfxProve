@@ -587,6 +587,11 @@ func cast(slot: int, ground: Vector2, extra := {}) -> FxTimeline:
 	if veil_why != "":
 		cast_refused.emit(slot, veil_why)  # refused: no cooldown starts
 		return null
+	# A mission's own ground a power may not be aimed at (the War Field's Sanctified Ground, a ram too heavy to lift): refused before payment.
+	var ground_why := director.cast_refusal(String(p.key), ground, told) if director != null else ""
+	if ground_why != "":
+		cast_refused.emit(slot, ground_why)
+		return null
 	if might != null and not free_play:
 		might.pay(PowerBook.might(String(p.key), int(told.level)))  # the level the cooldown below uses, as the cast is told it
 	if not cast_keys.has(String(p.key)):

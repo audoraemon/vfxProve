@@ -68,6 +68,23 @@ func spares_from_risen(_p: Person) -> bool:
 	return false
 
 
+## Virtual (Crusade War, CW13, CW21): why a cast of power `key` aimed at `at` is refused before anything is paid, as a reason code the HUD
+## words through refused_words() ("" for none, the default): Sanctified Ground ("ground"), a ram too heavy to lift ("heavy"). Rules.cast() asks it.
+func cast_refusal(_key: String, _at: Vector2, _extra := {}) -> String:
+	return ""
+
+
+## Virtual (Crusade War, CW21): a thing of this director's own that Ember can set alight within EmberFx.REACH of `at`, as the ground point it
+## lands on (Vector2.INF for none, the default). Only reads. EmberFx asks it when no person is under the spark, before any building.
+func ember_target(_at: Vector2) -> Vector2:
+	return Vector2.INF
+
+
+## Virtual (Crusade War, CW21): Ember landed on this director's thing at `at` (ember_target()). True when it took.
+func embered(_at: Vector2) -> bool:
+	return false
+
+
 ## Virtual (Crusade War, CW31): the side the risen fight on (Person.side), 0 for none, the default.
 func risen_side() -> int:
 	return 0

@@ -50,7 +50,7 @@ static func _world() -> Dictionary:
 	Person.frame_no = 0
 	var d := MissionDirector.new()
 	d.crowd = crowd
-	return {"env": env, "grid": grid, "field": field, "world": world, "crowd": crowd, "d": d, "all": [] as Array[Person], "squads": []}
+	return {"env": env, "town": town, "grid": grid, "field": field, "world": world, "crowd": crowd, "d": d, "all": [] as Array[Person], "squads": []}
 
 
 static func _done(s: Dictionary) -> void:

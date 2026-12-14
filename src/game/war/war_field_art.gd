@@ -1,44 +1,49 @@
 class_name WarFieldArt
 extends Node2D
-## The War Field's greybox art (Crusade War §9, §10): grass, camp ground, road, stream, ford, hill, wood, tents and the town's wall with
-## its gatehouse and banner. Two flat layers under the people and a handful of upright pieces (wall, gatehouse, wood, tents) that sort
-## with them: never a node per tent or tree. The real painting replaces it later (Task 12).
+## The War Field's art (Crusade War §9, §10, the dressing pass): the town's own look on a battlefield. A handful of nodes, each a batched layer, all
+## of it from ONE texture (WarFieldAtlas) except the baked ground:
+##   - ground: one baked texture (WarFieldFloor): meadow, the battle lane's trampled earth, camps, road, stream and ford, the hill, the wood's floor
+##     and the besieged town's cobbles behind the wall;
+##   - back / front: the trees, bushes, rocks and fences past the map's edge (north and west edge behind everyone, south edge in front of everyone:
+##     nobody walks there), drawn from the decor sets the town uses;
+##   - camp: Halcyon's white and gold pavilions, standards and armoury racks on the tent blockers, our militia's tents on theirs, and the camp fires;
+##   - wood / reeds: the wood's trees (solid ground) and the stream's reeds;
+##   - wall / gate: the besieged town's wall of the Citadel sprites (the town's own wall, mirrored to run along the east edge) with the gate in a node
+##     of its own that sorts behind the ram, so the gate blows can be seen: it shows the gate whole, scarred (4 blows left) and a ruin (broken).
+## Never a node per tuft, tree or tent. Every standing piece is on a blocker (WarFieldCity.blockers()) or on ground nobody walks.
 
 const WALL_H := 44.0
 const FLAT_Z := -9
-const GRASS := Color(0.36, 0.50, 0.26)
-const GRASS_DARK := Color(0.30, 0.43, 0.22)
-const CAMP_GROUND := Color(0.48, 0.42, 0.30)
-const ROAD := Color(0.62, 0.52, 0.36)
-const WATER := Color(0.28, 0.46, 0.66)
-const FORD_COLOR := Color(0.55, 0.55, 0.48)
-const HILL_COLOR := Color(0.42, 0.56, 0.30)
-const WOOD_COLOR := Color(0.14, 0.30, 0.16)
-const WOOD_LIGHT := Color(0.20, 0.40, 0.22)
-const TENT := Color(0.86, 0.82, 0.70)
-const TENT_SIDE := Color(0.64, 0.58, 0.46)
-const STONE_TOP := Color(0.72, 0.70, 0.66)
-const STONE_EAST := Color(0.52, 0.50, 0.50)
-const STONE_SOUTH := Color(0.62, 0.60, 0.58)
-const GATE_WOOD := Color(0.30, 0.20, 0.12)
-const CRACK := Color(0.08, 0.05, 0.03)
-const ROAD_W := 1.6
-## The gate's blows to break (Task 6's GATE_BLOWS; the cracks draw by how many are left of it).
+## North and west edge trees and the camps stand above the ground and under every figure.
+const BACK_Z := -8
 const GATE_BLOWS := 8
+## The wall's sprites: their front corner x (the wall's west face is WarField.WALL.position.x = 35), the segment length and the towers' front x.
+const WALL_FRONT_X := 35.6
+const TOWER_FRONT_X := 36.3
+const SEG := 2.8
+## The towers' front-corner y: off the gate bay, so the ram's sight line stays clear (north / south of the gate), then the mid and corner towers.
+const TOWER_Y := [-4.4, 6.8, -14.0, 14.0, -22.6, 24.6]
+## Which sprite stands on each of Halcyon's five tent blockers, and on each of ours.
+const PAVILIONS := ["halcyon_pavilion_b", "halcyon_pavilion_a", "halcyon_pavilion_large", "halcyon_pavilion_a", "halcyon_pavilion_b"]
+const MILITIA := ["militia_tent_a", "militia_tent_b", "militia_tent_b", "militia_tent_a"]
+## Standards beside the great pavilion and the armoury racks in the gaps between the tents (ground units).
+const STANDARDS := [Vector2(-36.9, -3.0), Vector2(-36.9, 3.0)]
+const RACKS := [Vector2(-38.7, -7.6), Vector2(-38.7, 7.6)]
 
 var field: WarField
 var town_name := ""
 var _blows_left := GATE_BLOWS
-var _gate_piece: Piece
+var _ground: WarFieldFloor
+var _gate_node: Bulk
 
 
-## One drawn layer or upright piece. `kind`: &"ground", &"water", &"wall", &"wood", &"tents".
-class Piece extends Node2D:
+## A batched layer: one node drawing a list of sprites (what it draws is `kind`).
+class Bulk extends Node2D:
 	var art: WarFieldArt
 	var kind: StringName
 
 	func _draw() -> void:
-		art._draw_piece(self)
+		art._draw_bulk(self)
 
 
 func setup(f: WarField, town := "") -> WarFieldArt:
@@ -46,133 +51,171 @@ func setup(f: WarField, town := "") -> WarFieldArt:
 	town_name = town
 	name = "WarFieldArt"
 	y_sort_enabled = true
-	_piece(&"ground", FLAT_Z, Vector2.ZERO)
-	# The wall and wood stand at their front edge's depth so people sort in front of and behind them.
-	_gate_piece = _piece(&"wall", 0, Iso.ground_to_screen(Vector2(WarField.WALL.end.x, WarField.WALL.end.y)))
-	_piece(&"wood", 0, Iso.ground_to_screen(WarField.WOOD.end))
-	_piece(&"tents", 0, Iso.ground_to_screen(Vector2(WarField.CAMP.position.x + 2.0, 12.0)))
+	_ground = WarFieldFloor.new().setup(f, WarFieldArt.fires(f))
+	_ground.z_index = FLAT_Z
+	add_child(_ground)
+	_bulk(&"back", BACK_Z, Vector2.ZERO)
+	_bulk(&"camp", BACK_Z, Vector2.ZERO)
+	# The wood's trees stand at the wood's north-east corner's depth: people north of it stand behind them, people east of it in front.
+	_bulk(&"wood", 0, Iso.ground_to_screen(Vector2(WarField.WOOD.end.x, WarField.WOOD.position.y)))
+	_bulk(&"reeds", 0, Iso.ground_to_screen(Vector2(WarField.STREAM_X, 24.0)))
+	# The wall stands at the far south-east: nobody stands east of it.
+	_bulk(&"wall", 0, Iso.ground_to_screen(Vector2(40.0, 27.0)))
+	# The gate's group sorts at its north end, so the ram (and the crew) at the gate stand in front of it and the blows can be seen.
+	_gate_node = _bulk(&"gate", 0, Iso.ground_to_screen(Vector2(WarField.WALL.position.x, -3.0)))
+	_bulk(&"front", 0, Iso.ground_to_screen(Vector2(34.0, 34.0)))
 	return self
 
 
-func _piece(kind: StringName, z: int, at: Vector2) -> Piece:
-	var p := Piece.new()
-	p.name = String(kind)
-	p.art = self
-	p.kind = kind
-	p.z_index = z
-	p.position = at
-	add_child(p)
-	return p
+func _bulk(kind: StringName, z: int, at: Vector2) -> Bulk:
+	var b := Bulk.new()
+	b.name = String(kind)
+	b.art = self
+	b.kind = kind
+	b.z_index = z
+	b.position = at
+	add_child(b)
+	return b
 
 
-## The besieged town's name on the gatehouse banner.
+## The besieged town's name on the gate's banner.
 func set_town(town: String) -> void:
 	town_name = town
-	if _gate_piece != null:
-		_gate_piece.queue_redraw()
+	if _gate_node != null:
+		_gate_node.queue_redraw()
 
 
-## Cracks on the gate by how many blows it has left.
+## The gate by how many blows it has left: whole, scarred, a ruin.
 func set_gate(blows_left: int) -> void:
 	_blows_left = clampi(blows_left, 0, GATE_BLOWS)
-	if _gate_piece != null:
-		_gate_piece.queue_redraw()
+	if _gate_node != null:
+		_gate_node.queue_redraw()
 
 
-## How many layers and pieces the field is drawn in (each a handful of batched draws): the greybox's draw budget.
+## Which still the gate wears with `blows_left` blows to break: whole above 4, scarred from 4 to 1, a ruin once it is broken.
+static func gate_sprite(blows_left: int) -> String:
+	if blows_left <= 0:
+		return "citadel_gate_ruins"
+	return "citadel_gate_damaged" if blows_left <= GATE_BLOWS / 2 else "citadel_gate"
+
+
+func gate_blows_left() -> int:
+	return _blows_left
+
+
+## How many layers the field is drawn in (each batched): the draw budget.
 func draw_layers() -> int:
 	return get_child_count()
 
 
-## Where the camp's fires burn (their light pools at NIGHT).
+## Where the camps' fires burn (their light pools at NIGHT): three in Halcyon's camp between the tents' row and the squads, one in each of our camps.
 static func fires(_f: WarField) -> Array[Vector2]:
-	return [Vector2(-34.0, -14.0), Vector2(-34.0, 0.0), Vector2(-34.0, 14.0)]
+	var out: Array[Vector2] = [Vector2(-36.3, -7.6), Vector2(-36.3, 2.4), Vector2(-36.3, 12.4)]
+	var tents := WarField.OUR_TENTS
+	for i in range(0, tents.size(), 2):
+		out.append((tents[i].get_center() + tents[i + 1].get_center()) * 0.5)
+	return out
 
 
 ## The wall's torches: the gate and either side.
 static func torches() -> Array[Vector2]:
-	return [Vector2(34.6, -8.0), Vector2(34.6, 0.0), Vector2(34.6, 8.0)]
+	return [Vector2(34.8, -8.0), Vector2(34.8, 0.0), Vector2(34.8, 8.0)]
 
 
-static func _poly(rect: Rect2) -> PackedVector2Array:
-	return PackedVector2Array([Iso.ground_to_screen(rect.position), Iso.ground_to_screen(Vector2(rect.end.x, rect.position.y)),
-		Iso.ground_to_screen(rect.end), Iso.ground_to_screen(Vector2(rect.position.x, rect.end.y))])
+## Every sprite the camp node draws: {set, at} (ground feet). Pavilions on the tent blockers, ours on theirs, the standards, racks and fires.
+func camp_items() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var tents := WarField.TENTS
+	for i in tents.size():
+		out.append({"set": PAVILIONS[i], "at": tents[i].get_center()})
+	for g: Vector2 in STANDARDS:
+		out.append({"set": "halcyon_standard", "at": g})
+	for g: Vector2 in RACKS:
+		out.append({"set": "halcyon_rack", "at": g})
+	var ours := WarField.OUR_TENTS
+	for i in ours.size():
+		out.append({"set": MILITIA[i], "at": ours[i].get_center()})
+	for g in WarFieldArt.fires(field):
+		out.append({"set": "camp_fire", "at": g})
+	return out
 
 
-static func _fill(c: CanvasItem, rect: Rect2, color: Color, offset := Vector2.ZERO) -> void:
-	var pts := _poly(rect)
-	for i in pts.size():
-		pts[i] += offset
-	c.draw_colored_polygon(pts, color)
-
-
-## A prism: top lifted by `h`, its south and east faces (the ones the camera sees), drawn relative to `offset`.
-static func _prism(c: CanvasItem, rect: Rect2, h: float, top: Color, south: Color, east: Color, offset := Vector2.ZERO) -> void:
-	var b := _poly(rect)
-	for i in b.size():
-		b[i] += offset
-	var lift := Vector2(0.0, -h)
-	# b: 0 north corner, 1 east corner, 2 south corner, 3 west corner
-	c.draw_colored_polygon(PackedVector2Array([b[3], b[2], b[2] + lift, b[3] + lift]), south)
-	c.draw_colored_polygon(PackedVector2Array([b[2], b[1], b[1] + lift, b[2] + lift]), east)
-	c.draw_colored_polygon(PackedVector2Array([b[0] + lift, b[1] + lift, b[2] + lift, b[3] + lift]), top)
-
-
-func _draw_piece(p: Piece) -> void:
-	match p.kind:
-		&"ground":
-			_draw_ground(p)
-		&"wall":
-			_draw_wall(p)
+func _draw_bulk(b: Bulk) -> void:
+	var o := b.position
+	match b.kind:
+		&"back":
+			_layer(b, WarFieldScenery.back(), WarFieldScenery.fences().filter(func(d: Dictionary) -> bool: return d.y < 0.0), o, true)
+		&"front":
+			_layer(b, WarFieldScenery.front(), WarFieldScenery.fences().filter(func(d: Dictionary) -> bool: return d.y > 0.0), o, false)
+		&"camp":
+			_layer(b, camp_items(), [], o, true)
 		&"wood":
-			var o := -p.position
-			_prism(p, WarField.WOOD, 26.0, WOOD_LIGHT, WOOD_COLOR, WOOD_COLOR.darkened(0.2), o)
-			# a few canopy domes on its top
-			for i in 9:
-				var g := WarField.WOOD.position + Vector2(2.5 + float(i) * 2.9, 2.0 + float(i % 3) * 2.5)
-				p.draw_circle(Iso.ground_to_screen(g) + o + Vector2(0.0, -30.0), 18.0, WOOD_LIGHT.lightened(0.05 * float(i % 3)))
-		&"tents":
-			for r in WarField.TENTS:
-				var c := Iso.ground_to_screen(r.get_center()) - p.position
-				p.draw_colored_polygon(PackedVector2Array([c + Vector2(-26, 8), c + Vector2(26, 8), c + Vector2(0, -34)]), TENT)
-				p.draw_colored_polygon(PackedVector2Array([c + Vector2(0, 8), c + Vector2(26, 8), c + Vector2(0, -34)]), TENT_SIDE)
+			_layer(b, WarFieldScenery.wood(), [], o, true)
+		&"reeds":
+			_layer(b, WarFieldScenery.reeds(field), [], o, true)
+		&"wall":
+			_draw_wall(b)
+		&"gate":
+			_draw_gate(b)
 
 
-func _draw_ground(p: Piece) -> void:
-	_fill(p, WarField.MAP.grow(6.0), GRASS_DARK)
-	_fill(p, WarField.MAP, GRASS)
-	_fill(p, field.camp(), CAMP_GROUND)
-	_fill(p, field.hill(), HILL_COLOR)
-	_fill(p, field.hill().grow(-1.5), HILL_COLOR.lightened(0.10))
-	for r in field.stream():
-		_fill(p, r, WATER)
-	_fill(p, field.ford(), FORD_COLOR)
-	var road := field.road()
-	var screen := PackedVector2Array()
-	for g in road:
-		screen.append(Iso.ground_to_screen(g))
-	p.draw_polyline(screen, ROAD, ROAD_W * 32.0, true)
+## One layer's pieces back to front (x + y): the fences' posts in front of the trees on the north edge and behind them on the south.
+func _layer(ci: CanvasItem, items: Array[Dictionary], fences: Array, origin: Vector2, fences_front: bool) -> void:
+	var posts: Array[Dictionary] = []
+	for f: Dictionary in fences:
+		var x: float = f.from
+		while x < f.to:
+			posts.append({"set": f.set, "at": Vector2(x, f.y)})
+			x += 0.5
+	var list: Array[Dictionary] = items.duplicate()
+	list.sort_custom(func(a: Dictionary, c: Dictionary) -> bool: return a.at.x + a.at.y < c.at.x + c.at.y)
+	if not fences_front:
+		for d: Dictionary in posts:
+			WarFieldAtlas.draw(ci, d.set, Iso.ground_to_screen(d.at) - origin)
+	for d: Dictionary in list:
+		WarFieldAtlas.draw(ci, d.set, Iso.ground_to_screen(d.at) - origin)
+	if fences_front:
+		for d: Dictionary in posts:
+			WarFieldAtlas.draw(ci, d.set, Iso.ground_to_screen(d.at) - origin)
 
 
-func _draw_wall(p: Piece) -> void:
-	var o := -p.position
-	var w := WarField.WALL
-	_prism(p, w, WALL_H, STONE_TOP, STONE_SOUTH, STONE_EAST, o)
-	# The gatehouse: a taller block round the gate, with the door on the east face and the cracks the blows leave.
-	var gh := Rect2(w.position.x, WarField.GATE_AT.y - 4.0, 2.5, 8.0)
-	_prism(p, gh, WALL_H + 22.0, STONE_TOP.lightened(0.06), STONE_SOUTH, STONE_EAST, o)
-	var door_a := Iso.ground_to_screen(Vector2(gh.end.x, WarField.GATE_AT.y + 1.6)) + o
-	var door_b := Iso.ground_to_screen(Vector2(gh.end.x, WarField.GATE_AT.y - 1.6)) + o
-	p.draw_colored_polygon(PackedVector2Array([door_a, door_b, door_b + Vector2(0, -30), door_a + Vector2(0, -30)]), GATE_WOOD)
-	var broken := GATE_BLOWS - _blows_left
-	for i in broken:
-		var t := float(i) / float(GATE_BLOWS)
-		var at := door_a.lerp(door_b, 0.15 + 0.7 * t) + Vector2(0.0, -4.0 - 22.0 * fmod(t * 3.7, 1.0))
-		p.draw_line(at, at + Vector2(5.0, -9.0), CRACK, 2.0)
-		p.draw_line(at + Vector2(5.0, -9.0), at + Vector2(-2.0, -16.0), CRACK, 2.0)
-	# The banner over the gate names the town.
+func _wall_piece(ci: CanvasItem, sprite: String, front: Vector2, origin: Vector2, flip: bool) -> void:
+	WarFieldAtlas.draw(ci, sprite, Iso.ground_to_screen(front) - origin, flip)
+
+
+## The far wall: the Citadel's wall piece every SEG along the east edge but the gate's, then the towers over it.
+func _draw_wall(b: Bulk) -> void:
+	var o := b.position
+	var m := WarField.MAP
+	var ys: Array[float] = []
+	var y := -1.5 * SEG
+	while y > m.position.y - SEG:
+		ys.append(y)
+		y -= SEG
+	y = 2.5 * SEG
+	while y < m.end.y + SEG * 1.5:
+		ys.append(y)
+		y += SEG
+	ys.sort()
+	for yy: float in ys:
+		_wall_piece(b, "citadel_wall", Vector2(WALL_FRONT_X, yy), o, true)
+	# the towers stand a little east of the wall's line (their front corner), so they stand over the pieces beside them
+	var towers: Array[float] = []
+	towers.assign(TOWER_Y)
+	towers.sort()
+	for ty: float in towers:
+		_wall_piece(b, "citadel_tower", Vector2(TOWER_FRONT_X, ty), o, false)
+
+
+## The gate and its two flanking pieces: whole, scarred, or ruined by the blows, with the town's name on a plate above it.
+func _draw_gate(b: Bulk) -> void:
+	var o := b.position
+	_wall_piece(b, "citadel_wall", Vector2(WALL_FRONT_X, -SEG * 0.5), o, true)
+	_wall_piece(b, "citadel_wall", Vector2(WALL_FRONT_X, SEG * 1.5), o, true)
+	_wall_piece(b, gate_sprite(_blows_left), Vector2(WALL_FRONT_X, SEG * 0.5), o, true)
 	if town_name != "":
-		var top := Iso.ground_to_screen(Vector2(gh.end.x, WarField.GATE_AT.y)) + o + Vector2(0.0, -WALL_H - 14.0)
-		p.draw_rect(Rect2(top + Vector2(-44.0, -18.0), Vector2(88.0, 22.0)), Color(0.45, 0.10, 0.10))
+		var top := Iso.ground_to_screen(Vector2(WALL_FRONT_X - 0.3, 0.0)) - o + Vector2(0.0, -WALL_H - 62.0)
+		b.draw_rect(Rect2(top + Vector2(-52.0, -18.0), Vector2(104.0, 22.0)), Color(0.45, 0.10, 0.10))
+		b.draw_rect(Rect2(top + Vector2(-52.0, -18.0), Vector2(104.0, 22.0)), Color(0.96, 0.88, 0.60), false, 1.0)
 		var font := ThemeDB.fallback_font
-		p.draw_string(font, top + Vector2(-40.0, -2.0), town_name.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 80.0, 14, Color(0.96, 0.88, 0.60))
+		b.draw_string(font, top + Vector2(-50.0, -2.0), town_name.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 100.0, 14, Color(0.96, 0.88, 0.60))

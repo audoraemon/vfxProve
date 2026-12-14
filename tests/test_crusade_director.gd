@@ -589,6 +589,8 @@ static func _teardown(t) -> void:
 	d = s.d
 	t.check(WarPalette.god_colour() == GodSelectScreen.GOD_COL["ruin"] and WarPalette.god_colour() != WarPalette.DEFAULT_GOD, "the god's colour is set for the battle")
 	t.check(d.marks != null and d.shots != null, "the marks and shots layers are on the field")
+	var rem: Remains = (s.crowd as Crowd).remains
+	t.check(rem != null and rem.material == WarPalette.material(), "the dead keep the palette material: a militia corpse never shows raw key green")
 	d.mark_ours(d.ours[0].members()[0])
 	t.check(d.marks._figs.has(d.ours[0].members()[0]), "a figure marked ours is on the marks layer")
 	d.bench()
@@ -598,6 +600,7 @@ static func _teardown(t) -> void:
 	d.teardown()
 	t.check(WarPalette.god_colour() == WarPalette.DEFAULT_GOD, "teardown resets the palette")
 	t.check(d.marks == null and d.shots == null, "teardown drops the layers")
+	t.check(rem.material == null, "teardown takes the palette material off the remains again")
 	d.ram = null
 	_done(s)
 

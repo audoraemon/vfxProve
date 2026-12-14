@@ -41,6 +41,30 @@ const TABLE_MAP := Rect2(215.0, 232.0, 200.0, 28.0)
 const RIBBON_H := 17.0
 const RIBBON_END := 12.0
 const RIBBON_CUT := 0.115
+## Crusade War (CW33): the crossed-swords symbol beside a town the crusade has marched on. A loop of SWORDS_LOOP seconds while it is at the
+## gates (the swords splay apart, strike, spark and settle), still while it is only warned. Drawn in the 640 x 360 design frame, so it is
+## crisp at every window size; SWORDS_BOX is its square, set to the right of the town's name ribbon.
+const SWORDS_LOOP := 1.2
+const SWORDS_BOX := 40.0
+## The half-angle between the two blades (radians from straight up; negative: splayed outward) at rest, at the wind-up, at the blow and
+## at the still pose of a warned town.
+const SWORD_REST := -0.10
+const SWORD_WIND := -0.20
+const SWORD_BLOW := 0.74
+const SWORD_CROSS := 0.62
+const SWORD_STILL := 0.52
+## The medallion's rim, and at the blow.
+const SWORDS_RIM := 2.0
+const SWORDS_RIM_HIT := 3.0
+## The two blades' sides (left, right), and the still pose of a warned town.
+const SWORD_SIDES: Array[float] = [-1.0, 1.0]
+const STILL_POSE := {"angle": SWORD_STILL, "spark": 0.0}
+const BANNER_EDGE := Color(0.10, 0.02, 0.02)
+const BANNER_CLOTH := Color(0.66, 0.09, 0.07)
+const BANNER_HEM := Color(0.88, 0.30, 0.22)
+const BANNER_WORDS := Color(1.0, 0.93, 0.80)
+const BESIEGED := "BESIEGED"
+const BESIEGED_LINE := "Besieged: pays no Faith"
 ## The lettering face and its sizes: names and title, and the card's heading.
 const NAME_FONT := "res://assets/fonts/Jersey10-Regular.ttf"
 const NAME_SIZE := 13
@@ -77,6 +101,7 @@ static var _flat: Texture2D
 static var _hole: Texture2D
 static var _bold: Font
 static var _visits := {}
+var _banners := {}
 
 var selected := ""
 ## The spot under the mouse ("" for none), and the button under it ("descend", "back" or "").
@@ -316,7 +341,8 @@ func _can_descend() -> bool:
 	return _descend_memo == 1
 
 
-## "sealed", "locked", "dim" (open, but no night is drawn there; a conquered town too), "conquered" or "open".
+## "sealed", "locked", "dim" (open, but no night is drawn there; a conquered town too), "besieged" (the crusade is at its gates and its night is
+## drawn), "conquered" or "open".
 func spot_state(id: String) -> String:
 	if not WorldLayout.is_town(id):
 		return "sealed"
@@ -324,13 +350,15 @@ func spot_state(id: String) -> String:
 		return "locked"
 	if drawn_in(id) == "":
 		return "dim"  # before "conquered" (spec 4.6): a conquered town with no night to go to is dim too
+	if Conquest.besieged(_slot, id):
+		return "besieged"  # before "conquered": a besieged 100% town is not conquered while it waits (CW4)
 	if Conquest.conquered(_slot, id):
 		return "conquered"
 	return "open"
 
 
 func selectable(id: String) -> bool:
-	return spot_state(id) in ["open", "dim", "conquered"]
+	return spot_state(id) in ["open", "dim", "conquered", "besieged"]
 
 
 func select(id: String) -> bool:
@@ -438,14 +466,22 @@ func card_text(card: MissionCard) -> Dictionary:
 	if goal == "":
 		goal = String(MissionInfo.entry(card.id, card.tier).get("purpose", ""))
 	var mult := TierBook.multiplier(card.tier)
+	var pay := "Believers ×%s · Divine Power ×%d" % [_num(mult), card.tier]
+	var type := "Lantern Hunt" if card.hunt else TierBook.type_of(card.id)
+	if card.crusade:  # the crusade pays Faith and Divine Power, and costs the town if lost (spec 4)
+		type = "Crusade"
+		pay = "Faith +%d · Divine Power +%d" % [CrusadeBook.CRUSADE_FAITH * card.tier, GodNight.MAIN_DP * card.tier]
+		var muster := def.muster if def != null else null
+		two = ["Your %d v their %d" % [muster.host, muster.crusade] if muster != null else "",
+			"If lost, the town falls to %d%%" % Conquest.FALL_PERCENT]
 	return {
-		"type": "Lantern Hunt" if card.hunt else TierBook.type_of(card.id),
+		"type": type,
 		"name": def.name if def != null and def.name != "" else card.id.capitalize(),
 		"badge": "TIER %s" % _roman(card.tier),
 		"raised": "▲ raised from %s" % _roman(card.own_tier) if card.raised else "",
 		"goal": goal,
 		"lines": two,
-		"pay": "Believers ×%s · Divine Power ×%d" % [_num(mult), card.tier],
+		"pay": pay,
 		"traits": MissionCards.trait_defs(card, _slot),
 	}
 
@@ -491,9 +527,105 @@ func info_lines(id: String) -> PackedStringArray:
 		_:
 			out.append("%d%%" % Conquest.percent_of(_slot, id))
 			out.append("%d / %d believers" % [Conquest.count_of(_slot, id), Conquest.population(id)])
-			if Conquest.conquered(_slot, id):
+			var crusade := crusade_line(id)
+			if crusade != "":
+				out.append(crusade)  # the crusade's word replaces "Conquered": a besieged town is not conquered while it waits (CW4)
+			elif Conquest.conquered(_slot, id):
 				out.append("Conquered")
 	return out
+
+
+## "" (none planned or not an open town), "held", "warned" or "besieged": where the town's crusade stands (Conquest.crusade_state).
+func crusade_state(id: String) -> String:
+	if not WorldLayout.is_town(id) or not Conquest.is_open(_slot, id):
+		return ""
+	return Conquest.crusade_state(_slot, id)
+
+
+## The plate's crusade line (spec 3.2): "Held - the next crusade in N nights", "Crusade marches on <town> in N nights", "Crusade at the gates of
+## <town>"; "" when no crusade is planned.
+func crusade_line(id: String) -> String:
+	var state := crusade_state(id)
+	if state == "":
+		return ""
+	return HubStatus.crusade_words(_slot, id, true)
+
+
+## The same line as the plate has room for it, the town left out (the plate's heading is the town): "Crusade at the gates", "Crusade in N
+## nights", "Next crusade in N nights".
+func crusade_plate_line(id: String) -> String:
+	var left := GodSlot.nights_text(Conquest.nights_to_crusade(_slot, id))
+	match crusade_state(id):
+		"besieged": return "Crusade at the gates"
+		"warned": return "Crusade in %s" % left
+		"held": return "Next crusade in %s" % left
+	return ""
+
+
+## The crossed-swords symbol beside a town (CW33): {"shown": a crusade is warned or at the gates, "animated": it is at the gates, "phase":
+## 0..1 of the SWORDS_LOOP cycle (it runs with the map's time and wraps; 0 when still)}. Never shown for a held town, a sealed or locked spot.
+func battle_symbol(id: String) -> Dictionary:
+	var state := crusade_state(id)
+	var animated := state == "besieged"
+	return {"shown": animated or state == "warned", "animated": animated, "phase": fposmod(_t / SWORDS_LOOP, 1.0) if animated else 0.0}
+
+
+## Where the symbol sits: the SWORDS_BOX square beside the town's name ribbon, to its right, else its left, else under it -- the first place that is on
+## the vellum and clear of every other spot's picture and ribbon, the plate, the title and the buttons. Worked out once per town.
+static func symbol_rect(id: String) -> Rect2:
+	var font_id := bold().get_instance_id()
+	if font_id != _symbol_font:  # the cache holds only for the font it was worked out with
+		_symbol_at.clear()
+		_symbol_font = font_id
+	if _symbol_at.has(id):
+		return _symbol_at[id]
+	var rib := name_ribbon(id, bold_width(WorldLayout.name_of(id).to_upper(), NAME_SIZE))
+	var y := roundf(rib.get_center().y - SWORDS_BOX * 0.5)
+	var options: Array[Rect2] = [Rect2(rib.end.x + 2.0, y, SWORDS_BOX, SWORDS_BOX), Rect2(rib.position.x - 2.0 - SWORDS_BOX, y, SWORDS_BOX, SWORDS_BOX),
+		Rect2(roundf(rib.get_center().x - SWORDS_BOX * 0.5), rib.end.y + 26.0, SWORDS_BOX, SWORDS_BOX)]
+	var pick := options[0]
+	for r in options:
+		if _symbol_clear(id, r):
+			pick = r
+			break
+	_symbol_at[id] = pick
+	return pick
+
+
+static var _symbol_at := {}
+static var _symbol_font := 0
+
+
+static func _symbol_clear(id: String, r: Rect2) -> bool:
+	if not WorldLayout.LAND.encloses(r) or r.intersects(PLATE) or r.intersects(BACK.grow(4.0)):
+		return false
+	if r.intersects(Rect2(WorldLayout.TITLE_AT - Vector2(120.0, 14.0), Vector2(240.0, 20.0))):
+		return false
+	for other in WorldLayout.ids():
+		if other == id:
+			continue
+		var orib := name_ribbon(other, bold_width(WorldLayout.name_of(other).to_upper(), NAME_SIZE)) if WorldLayout.is_town(other) else WorldLayout.ribbon(other)
+		if r.intersects(orib) or r.intersects(WorldLayout.spot_rect(other)):
+			return false
+	return true
+
+
+## The swords' pose at `phase` (0..1 of the loop): {"angle": the half-angle of the blades in radians (negative splayed apart, positive crossed),
+## "spark": 0..1 the flash where they meet}. Apart and winding up, a fast blow that overshoots the cross, a recoil, then the swing back apart.
+static func sword_pose(phase: float) -> Dictionary:
+	var p := fposmod(phase, 1.0)
+	var angle := SWORD_REST
+	if p < 0.35:
+		angle = lerpf(SWORD_REST, SWORD_WIND, smoothstep(0.0, 0.35, p))
+	elif p < 0.50:
+		var u := (p - 0.35) / 0.15
+		angle = lerpf(SWORD_WIND, SWORD_BLOW, u * u)
+	elif p < 0.60:
+		angle = lerpf(SWORD_BLOW, SWORD_CROSS, smoothstep(0.0, 1.0, (p - 0.50) / 0.10))
+	else:
+		angle = lerpf(SWORD_CROSS, SWORD_REST, smoothstep(0.0, 1.0, (p - 0.60) / 0.40))
+	var spark := clampf(1.0 - (p - 0.48) / 0.24, 0.0, 1.0) if p >= 0.48 else 0.0
+	return {"angle": angle, "spark": spark}
 
 
 ## What Descend would give in a town, for the card: the night drawn there, and what the town is worth. Empty for a spot that is no
@@ -508,6 +640,11 @@ func night_lines(id: String) -> PackedStringArray:
 	var drawn := drawn_in(id)
 	if drawn == "":
 		out.append("The Hunt is abroad" if not GodNight.hunt_for(_slot).is_empty() else NO_NIGHT)
+	elif Conquest.besieged(_slot, id):  # the crusade is the night, and a besieged town pays no Faith (CW3, CW4)
+		out.append("The crusade: %s" % Conquest.town_name(id))
+		out.append(BESIEGED_LINE)
+		_night_memo[id] = out
+		return out
 	elif GodNight.is_hunt(drawn):
 		var def := GodNight.def_for(_slot, drawn, id)
 		out.append("The Hunt: %s" % (def.name if def != null and def.name != "" else drawn.capitalize()))
@@ -516,6 +653,43 @@ func night_lines(id: String) -> PackedStringArray:
 	out.append(("Conquered: +%d Faith" if Conquest.conquered(_slot, id) else "When conquered: +%d Faith") % Conquest.CONQUER_FAITH)
 	_night_memo[id] = out
 	return out
+
+
+## The plate's two lower rows as [text, kind] ("red", "soft" or ""): the night and what it pays, or, where a crusade is planned, its line with
+## the night (held: after it, soft; warned: before it, red; besieged: the crusade's line and that the town pays no Faith, both of them).
+func plate_rows(id: String) -> Array:
+	var night := night_lines(id)
+	var rows: Array = []
+	var crusade := crusade_plate_line(id)
+	match crusade_state(id):
+		"besieged":
+			rows.append([crusade, "red"])
+			if night.size() >= 2:
+				rows.append([night[1], "soft"])
+			return rows
+		"warned":
+			rows.append([crusade, "red"])
+			rows.append(_second_row(id, night))
+			return rows
+		"held":
+			rows.append(_second_row(id, night))
+			rows.append([crusade, "soft"])
+			return rows
+	if night.size() >= 1:
+		rows.append([night[0], "red" if hunt_due(id) else ""])
+	if night.size() >= 2:
+		rows.append([night[1], "soft"])
+	return rows
+
+
+## The plate's other row beside a crusade line (the plate has room for two): what the town pays (`night[1]`: Faith when conquered), or, when the
+## Lantern hunts there, the Hunt, which must not be hidden. ("Tonight: choose one of N" gives way: Descend opens the cards.)
+func _second_row(id: String, night: PackedStringArray) -> Array:
+	if hunt_due(id) and night.size() >= 1:
+		return [night[0], "red"]
+	if night.size() >= 2:
+		return [night[1], "soft"]
+	return [night[0] if night.size() >= 1 else "", ""]
 
 
 ## True when the night drawn in a town is a Lantern Hunt.
@@ -1055,8 +1229,12 @@ func _draw_glow() -> void:
 	var god := god_color()
 	for id in WorldLayout.ids():
 		var p: Vector2 = WorldLayout.spot(id).place
-		if Conquest.is_town(id) and Conquest.conquered(_slot, id):
+		if Conquest.is_town(id) and Conquest.conquered(_slot, id) and not Conquest.besieged(_slot, id):
 			_stain(_glow, p, WorldLayout.span(id) * 3.0, Color(god.r, god.g, god.b, 0.22))
+		if crusade_state(id) == "besieged":  # a red light round the clashing swords
+			var box := symbol_rect(id)
+			var beat := 0.5 + 0.5 * sin(_t * TAU / SWORDS_LOOP) if moving else 0.5
+			_stain(_glow, box.get_center(), box.size * 2.2, Color(0.95, 0.12, 0.06, 0.20 + 0.12 * beat))
 		if id == selected:
 			var pulse := 0.5 + 0.5 * sin(_t * 2.0) if moving else 0.5
 			_stain(_glow, p, WorldLayout.span(id) * 3.4, Color(1.0, 0.80, 0.42, 0.20 + 0.07 * pulse))
@@ -1144,9 +1322,10 @@ func _draw_fan() -> void:
 		var r := card_rect(i, cards.size())
 		var lit := i == focus
 		var tx: Dictionary = _fan_text[i] if i < _fan_text.size() else card_text(c)
-		var ground := HUNT_GROUND if c.hunt else CARD
-		var ink := HUNT_GOLD if c.hunt else INK
-		var accent := HUNT_GOLD if c.hunt else WAX
+		var dark := c.hunt or c.crusade
+		var ground := HUNT_GROUND if dark else CARD
+		var ink := HUNT_GOLD if dark else INK
+		var accent := HUNT_GOLD if dark else WAX
 		_top.draw_rect(r, ground if lit else ground.darkened(0.25))
 		var art := Rect2(r.position + Vector2(3.0, 3.0), Vector2(r.size.x - 6.0, ART_H))
 		_top.draw_texture_rect(MissionCardArt.texture(c.id), art, false, Color.WHITE if lit else Color(0.75, 0.75, 0.75))
@@ -1170,7 +1349,7 @@ func _draw_fan() -> void:
 			_ink(Vector2(x, py), _clip(part, room), UiTheme.SIZE_SMALL, ink)
 			py += 12.0
 		var seal := Rect2(r.position.x + 8.0, r.end.y - SEAL_H - 6.0, r.size.x - 16.0, SEAL_H)
-		_top.draw_rect(seal, (HUNT_GOLD.darkened(0.45) if c.hunt else WAX) if lit else Color(0.42, 0.33, 0.24))
+		_top.draw_rect(seal, (HUNT_GOLD.darkened(0.45) if dark else WAX) if lit else Color(0.42, 0.33, 0.24))
 		var label := "DESCEND"
 		UiTheme.text(_top, Vector2(roundf(seal.get_center().x - UiTheme.width(label, UiTheme.SIZE_SMALL) * 0.5), seal.position.y + 10.5), label, UiTheme.SIZE_SMALL, UiTheme.COL_TEXT)
 
@@ -1296,11 +1475,82 @@ func _draw_spot(id: String) -> void:
 	_top.draw_rect(bar, Color(0.30, 0.20, 0.11))
 	var part := float(Conquest.percent_of(_slot, id)) / 100.0
 	_top.draw_rect(Rect2(bar.position, Vector2(roundf(bar.size.x * part), bar.size.y)), god)
-	if Conquest.conquered(_slot, id):  # the god's wax seal on the ribbon's end
+	if state == "besieged":
+		_draw_banner(id, rib)
+	var sym := battle_symbol(id)
+	if sym.shown:
+		_draw_swords(id, sym)
+	if Conquest.conquered(_slot, id) and state != "besieged":  # the god's wax seal on the ribbon's end
 		var at := Vector2(rib.end.x - 3.0, rib.get_center().y + 1.0)
 		_top.draw_circle(at, 5.5, god.darkened(0.55))
 		_top.draw_circle(at, 4.5, god.darkened(0.15))
 		_top.draw_arc(at, 2.6, 0.0, TAU, 16, god.lightened(0.35), 1.0)
+
+
+## The red banner hung over a besieged town's picture, under its name ribbon and people's bar: a swallow-tailed cloth with BESIEGED on it.
+func _draw_banner(id: String, rib: Rect2) -> void:
+	var g: Dictionary = _banners.get(id, {})
+	if g.is_empty() or g.rib != rib:  # worked out once per ribbon, not every frame
+		var w := maxf(UiTheme.width(BESIEGED, UiTheme.SIZE_SMALL) + 12.0, 52.0)
+		var top := rib.end.y + 8.0
+		var x := roundf(rib.get_center().x - w * 0.5)
+		var h := 13.0
+		g = {"rib": rib,
+			"out": PackedVector2Array([Vector2(x - 1.0, top - 1.0), Vector2(x + w + 1.0, top - 1.0), Vector2(x + w + 1.0, top + h + 3.0),
+				Vector2(x + w * 0.5, top + h - 2.0), Vector2(x - 1.0, top + h + 3.0)]),
+			"cloth": PackedVector2Array([Vector2(x, top), Vector2(x + w, top), Vector2(x + w, top + h + 1.0), Vector2(x + w * 0.5, top + h - 3.0),
+				Vector2(x, top + h + 1.0)]),
+			"edge": Rect2(x, top, w, 1.0),
+			"words": Vector2(roundf(x + w * 0.5 - UiTheme.width(BESIEGED, UiTheme.SIZE_SMALL) * 0.5), top + 10.0)}
+		_banners[id] = g
+	_top.draw_colored_polygon(g.out, BANNER_EDGE)
+	_top.draw_colored_polygon(g.cloth, BANNER_CLOTH)
+	_top.draw_rect(g.edge, BANNER_HEM)
+	UiTheme.text(_top, g.words, BESIEGED, UiTheme.SIZE_SMALL, BANNER_WORDS)
+
+
+## The crossed swords beside a town (CW33): a dark medallion, two blades with golden guards, and at the blow a spark. Warned: still, crossed, amber
+## rim. At the gates: the loop of sword_pose(), red rim, the medallion's rim pulsing with it. A handful of polygons: cheap every frame.
+func _draw_swords(id: String, sym: Dictionary) -> void:
+	var c := symbol_rect(id).get_center()
+	var k := SWORDS_BOX / 34.0  # the drawing is laid out on a 34-unit square
+	var live: bool = sym.animated
+	var pose := sword_pose(float(sym.phase) if moving else 0.52) if live else STILL_POSE
+	var a: float = pose.angle
+	var spark: float = pose.spark
+	var rim := UiTheme.COL_BAD if live else Color(0.86, 0.66, 0.24)
+	_top.draw_circle(c, 17.0 * k, Color(0.05, 0.02, 0.02, 0.96))
+	_top.draw_circle(c, 15.5 * k, Color(0.26, 0.05, 0.05) if live else Color(0.22, 0.14, 0.06))
+	if spark > 0.0:
+		_top.draw_arc(c, 16.0 * k, 0.0, TAU, 40, rim, SWORDS_RIM_HIT)
+	else:
+		_top.draw_arc(c, 16.0 * k, 0.0, TAU, 40, rim, SWORDS_RIM)
+	var meet := c + Vector2(0.0, 9.0 - 6.5 / tan(clampf(a, 0.3, 1.2))) * k
+	if spark > 0.0:  # the flash lies behind the blades, so the crossing still reads through it
+		var reach := (3.0 + 7.0 * spark) * k
+		for n in 8:
+			var ang := float(n) * TAU / 8.0 + 0.4
+			_top.draw_line(meet, meet + Vector2(cos(ang), sin(ang)) * (reach if n % 2 == 0 else reach * 0.6), Color(1.0, 0.85, 0.40, 0.4 + 0.6 * spark), 2.0)
+	for side in SWORD_SIDES:
+		_draw_sword(c + Vector2(side * 6.5, 9.0) * k, Vector2(-side * sin(a), -cos(a)), k)
+	if spark > 0.0:
+		_top.draw_circle(meet, (1.0 + 1.5 * spark) * k, Color(1.0, 0.98, 0.80, 0.55 + 0.45 * spark))
+
+
+## One blade from `hilt` along unit `dir`, `k` times the 34-unit drawing: grip, golden guard, a silver blade with a dark outline.
+func _draw_sword(hilt: Vector2, dir: Vector2, k: float) -> void:
+	var n := Vector2(-dir.y, dir.x)
+	var guard := hilt + dir * 3.5 * k
+	var tip := guard + dir * 21.0 * k
+	var shoulder := guard + dir * 17.0 * k
+	_top.draw_colored_polygon(PackedVector2Array([guard - n * 2.6 * k - dir, guard + n * 2.6 * k - dir, shoulder + n * 2.6 * k, tip + dir * 1.5, shoulder - n * 2.6 * k]),
+		Color(0.04, 0.03, 0.04))
+	_top.draw_colored_polygon(PackedVector2Array([guard - n * 1.6 * k, guard + n * 1.6 * k, shoulder + n * 1.6 * k, tip, shoulder - n * 1.6 * k]), Color(0.90, 0.93, 0.98))
+	_top.draw_line(guard, tip - dir * 1.5, Color(0.56, 0.61, 0.70), 1.0)
+	_top.draw_line(guard - n * 4.6 * k, guard + n * 4.6 * k, Color(0.04, 0.03, 0.04), 4.0)
+	_top.draw_line(guard - n * 4.0 * k, guard + n * 4.0 * k, UiTheme.COL_GOLD, 2.0)
+	_top.draw_line(hilt, guard, Color(0.36, 0.20, 0.10), 3.0)
+	_top.draw_circle(hilt - dir * 0.5, 2.0 * k, UiTheme.COL_GOLD)
 
 
 ## A tag hanging under a ribbon, with a line in ink.
@@ -1330,11 +1580,14 @@ func _draw_plate() -> void:
 	if lines.size() >= 3:  # an open town: its people on one line, then what waits there
 		var people := "%s   %s" % [lines[1], lines[2]]
 		_ink(Vector2(left, PLATE.position.y + 30.5), _clip(people, room), UiTheme.SIZE_SMALL, soft)
-	var night := night_lines(selected)
-	if night.size() >= 1:
-		_ink(Vector2(left, PLATE.position.y + 42.0), _clip(night[0], room), UiTheme.SIZE_SMALL, UiTheme.COL_BAD.darkened(0.25) if hunt_due(selected) else INK)
-	if night.size() >= 2:
-		_ink(Vector2(left, PLATE.position.y + 53.0), _clip(night[1], room), UiTheme.SIZE_SMALL, Color(soft.r, soft.g, soft.b, 0.85))
+	var rows := plate_rows(selected)
+	for k in mini(rows.size(), 2):
+		var row: Array = rows[k]
+		var col := INK
+		match String(row[1]):
+			"red": col = UiTheme.COL_BAD.darkened(0.25)
+			"soft": col = Color(soft.r, soft.g, soft.b, 0.85)
+		_ink(Vector2(left, PLATE.position.y + 42.0 + 11.0 * float(k)), _clip(String(row[0]), room), UiTheme.SIZE_SMALL, col)
 	var lit := _can_descend() and drawn_in(selected) != ""
 	var r := descend_rect()
 	var seal := piece("seal" if lit else "seal_off")

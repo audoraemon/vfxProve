@@ -50,12 +50,13 @@ func roads() -> Array: return []
 func fixed_solids() -> Array[Rect2]: return blockers()
 
 
-## The stream (not its ford), the wood, the camp's tents and the wall.
+## The stream (not its ford), the wood, both camps' tents and the wall.
 func blockers() -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	out.append_array(field.stream())
 	out.append(field.wood())
 	out.append_array(field.tents())
+	out.append_array(field.our_tents())
 	out.append(field.wall())
 	return out
 

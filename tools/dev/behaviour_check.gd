@@ -6071,6 +6071,8 @@ func _crusade(which: String) -> void:
 			await _crusade_play(which)
 		"shots":
 			await _crusade_shots()
+		"field":
+			await _crusade_field()
 		_:
 			print("BEHAVIOUR crusade no case=%s (cases: none, play, probe)" % which)
 
@@ -6156,6 +6158,46 @@ func _crusade_shots() -> void:
 			await shoot.call("ramgate", d.ram.ground_pos, [3.0], "_%d" % i)
 			await _frames(15)
 	print("CRUSADESHOTS done %s elapsed=%.1f" % [tag, d.elapsed])
+
+
+## The War Field's dressing pass: `--scenario=crusade --case=field --out=<dir> [--look=night]` (windowed) photographs the field's places at zoom 3, 1 and 0.5 (PNGs
+## <dir>/<day|night>_<place>_z<zoom>.png): the camp, the ford and stream, the hill, the wood, our two corner camps, the wall, and the gate with the ram at it
+## whole, scarred (4 blows left) and broken. The ram is put at the gate by hand. Not in any checksum.
+func _crusade_field() -> void:
+	var rules: Rules = mission._rules
+	var d := rules.director as CrusadeDirector
+	var bf: Battlefield = mission._bf
+	var out := String(Battlefield.arg_value(OS.get_cmdline_user_args(), "--out"))
+	DirAccess.make_dir_recursive_absolute(out)
+	var tag := "night" if mission._town.look == Town.Look.NIGHT else "day"
+	mission._hud.visible = false
+	rules.free_play = true
+	var f: WarField = d.field
+	var shoot := func(what: String, at: Vector2, zooms: Array) -> void:
+		for z: float in zooms:
+			bf.camera.zoom = Vector2.ONE * z
+			bf.camera.position = (Iso.ground_to_screen(at) + Vector2(0, -16)).round()
+			bf.camera.reset_smoothing()
+			await _frames(3)
+			await RenderingServer.frame_post_draw
+			bf.get_viewport().get_texture().get_image().save_png("%s/%s_%s_z%02d.png" % [out, tag, what, int(z * 10)])
+	await _frames(60)
+	var all := [3.0, 1.0, 0.5]
+	await shoot.call("camp", Vector2(-35.0, -2.0), all)
+	await shoot.call("ford", f.ford().get_center(), all)
+	await shoot.call("hill", WarField.HILL.get_center(), all)
+	await shoot.call("wood", WarField.WOOD.get_center(), all)
+	await shoot.call("ourne", Vector2(29.0, -19.5), all)
+	await shoot.call("ourse", Vector2(29.0, 19.5), all)
+	await shoot.call("wall", Vector2(32.0, -10.0), [1.0, 0.5])
+	await shoot.call("field", Vector2(0.0, 0.0), [0.5])
+	if is_instance_valid(d.ram):
+		d.ram._s = d.ram._road_len
+		d.ram.ground_pos = f.gate_front()
+		for blows in [8, 4, 0]:
+			d._art.set_gate(blows)
+			await shoot.call("gate%d" % blows, f.gate_front(), [3.0, 1.0])
+	print("CRUSADEFIELD done %s" % tag)
 
 
 func _crusade_probe() -> void:

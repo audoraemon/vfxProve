@@ -12,7 +12,7 @@ const TEXT_MAX := 120
 const PURPOSE_MAX := 200
 
 ## The ids the book is meant to cover (Tasks 3-4 fill them).
-const IDS := ["warning", "tax_collector", "spoiled_harvest", "lost_lamb", "first_prayers", "three_omens", "feud", "mask", "usurper", "trial"]
+const IDS := ["warning", "tax_collector", "spoiled_harvest", "lost_lamb", "first_prayers", "three_omens", "feud", "mask", "usurper", "trial", "crusade"]
 
 ## The entries, by mission id: {"purpose": String, "cards": [{"title", "text", "spot"}]}. A spot is a key the mission's director answers live
 ## (MissionDirector.info_spot); "" is a card with no picture. Tier 1 (Task 3) and Tier 2 (Task 4) are here.
@@ -126,6 +126,19 @@ const BOOK := {
 	},
 }
 
+## Crusade War (Task 10): the battle's own entry. Pictures are live (CrusadeInfo answers the spots: ram, priest, bearer, champion, gate).
+const CRUSADE := {
+	"purpose": "Halcyon marches on the town with a ram and three times your host. Break the ram and their spirit, or fell the Champion, before dawn.",
+	"cards": [
+		{"title": "The ram", "text": "It rolls the road to the gate and strikes it. Three wonders wreck it; blades never hurt it. Kill its crew and it stops.", "spot": "ram"},
+		{"title": "The war priests", "text": "Each walks behind a squad and raises holy ground. Fell him to lift it. Nothing cast into the ring lands.", "spot": "priest"},
+		{"title": "The standard bearers", "text": "Their banners spur the crusaders on. Fell one and the crusade's spirit drops.", "spot": "bearer"},
+		{"title": "The Champion", "text": "He waits at the rear, then rides to the front. Three wonders fell him; blades alone never do.", "spot": "champion"},
+		{"title": "The gate", "text": "Eight ram blows break it, and the night is lost. Wreck the ram, or kill its crew, to hold it.", "spot": "gate"},
+		{"title": "The spirit bars", "text": "Each host has a spirit bar that only falls. Break theirs, or fell the Champion, before dawn; lose yours and you lose.", "spot": ""},
+	],
+}
+
 ## Test hook: entries a test injects (they win over BOOK); clear with `extra.clear()`.
 static var extra := {}
 
@@ -138,6 +151,8 @@ static func entry(id: String, tier := 0) -> Dictionary:
 		base = extra[id]
 	elif BOOK.has(id):
 		base = BOOK[id]
+	elif CrusadeBook.is_crusade(id):
+		base = CRUSADE
 	if tier <= 0 or base.is_empty():
 		return base
 	var info: Dictionary = ScaleBook.profile(id, tier).get("info", {})
@@ -154,6 +169,7 @@ static func ids() -> PackedStringArray:
 	var out := PackedStringArray()
 	for k in BOOK:
 		out.append(String(k))
+	out.append(CrusadeBook.ID)
 	for k in extra:
 		if not out.has(String(k)):
 			out.append(String(k))

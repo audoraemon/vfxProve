@@ -685,6 +685,10 @@ func _ready() -> void:
 		"hub-awaken", "hub-unwritten", "hub-gifts", "prepare-rite", "prepare-gifts", "results-rite-won", "results-rite-lost", "pause-rite", "cube-plan", "cube-fight":
 			# The Awaken rite's screens (god P3, Task 8): the hub's fifth button, the dim one, the gifts line, the rite's Prepare and results.
 			_show_endless(show)
+		"world-crusade", "world-crusade-warned", "prepare-crusade", "results-crusade-won", "results-crusade-lost", "hub-crusade":
+			# The crusade on the World Map, the hub, Prepare and results (Crusade War, Task 10): Aldermere at 90%, the crusade at its gates
+			# (-warned: two nights out), on the fixture god in the show's own slot files.
+			_show_endless(show)
 		"bar-hidden", "bar-open":
 			# The Might gauge's ability bar in a Tier 5 god's night, hidden (the strip) and open.
 			_show_endless(show)
@@ -2024,6 +2028,11 @@ func _show_endless(show: String) -> void:
 		loadout = GodNight.night_loadout(god)
 	if show.begins_with("hub"):
 		_show_chamber_state(OS.get_cmdline_user_args())
+	if show.contains("crusade"):  # Aldermere at 90% and the Capital's people ready too, both towns open, the crusade at Aldermere's gates
+		god.believers = {"aldermere": 198, "capital": 385}
+		god.opened = PackedStringArray(["aldermere", "capital"])
+		god.crusade_at = {"aldermere": god.night + (2 if show == "world-crusade-warned" else 0), "capital": god.night + 3}
+		god.last_town = "aldermere"
 	_write_god()
 	match show:
 		"slots":
@@ -2037,6 +2046,24 @@ func _show_endless(show: String) -> void:
 		"hub", "hub-capped":
 			_hub_line = GodNight.ABANDONED % god.night if show == "hub" else ""
 			go_to(Screen.HUB)
+		"world-crusade", "world-crusade-warned":
+			go_to(Screen.WORLD)
+		"hub-crusade":
+			go_to(Screen.HUB)
+		"prepare-crusade":
+			mission_id = CrusadeBook.ID
+			night_town = "aldermere"
+			night_tier = god.tier
+			loadout = GodNight.night_loadout(god)
+			go_to(Screen.PREPARE)
+		"results-crusade-won", "results-crusade-lost":
+			god.in_night = CrusadeBook.ID
+			var won_show := show.ends_with("won")
+			var banked := GodNight.bank(god, CrusadeBook.ID, PackedStringArray(),
+				{"crusade": {"won": won_show, "survivors": 20, "reason": "champion" if won_show else "gate"}})
+			result = {"mission": CrusadeBook.ID, "won": won_show, "reason": "champion" if won_show else "gate", "time": 205.0,
+				"goal": {"label": "The crusade is driven off", "done": won_show}, "bonuses": [], "best": false, "god": banked}
+			go_to(Screen.RESULTS)
 		"world":
 			# The World Map on a fixture god with 132 of Aldermere's people (60%): the Capital is open (World Map + Conquer Progress, Task 5).
 			god.believers["aldermere"] = 132

@@ -1,0 +1,104 @@
+class_name WarSound
+extends Node
+## The Crusade's sound (Crusade War Task 11; look and listen only, the battle never reads it): the director's `cue` signal mapped to
+## existing catalog cues (Sfx.CATALOG; no new sound file, so nothing here brings a licence of its own), plus one melee bed.
+## The march starts with a fanfare, the knights' charge thunders in from the flank, a bearer's fall rings, a priest's chant is heard
+## where his ring lies (quiet), the ram's strike knocks, our morale warning is dismay, the win is a cheer. The melee bed is ONE voice
+## (`msn_mob`) at the middle of the fighting, replayed more often and louder the more figures are engaged -- never one per figure.
+## No marching drum or march loop (the user disliked the soldiers' march; removed in 836ad53a): the fanfare is a horn once.
+## Its own random numbers; silent on the bench.
+
+const MARCH := &"march"
+const KNIGHTS := &"knights"
+const BEARER := &"bearer"
+const CHANT := &"chant"
+const RAM := &"ram"
+const DISMAY := &"dismay"
+const WIN := &"win"
+
+## cue kind -> [catalog cue, dB over the cue's own level].
+const CUES := {
+	MARCH: [&"msn_fanfare", 0.0],
+	KNIGHTS: [&"msn_knights", 0.0],
+	BEARER: [&"msn_standard", 0.0],
+	CHANT: [&"msn_chant", -9.0],
+	RAM: [&"msn_knock", 0.0],
+	DISMAY: [&"msn_dismay", 0.0],
+	WIN: [&"msn_cheer", 0.0],
+}
+const MOB := &"msn_mob"
+## The melee bed: nothing under MOB_MIN engaged; from MOB_GAP.y seconds apart and MOB_LOW dB at MOB_MIN up to MOB_GAP.x and MOB_HIGH at MOB_FULL.
+const MOB_MIN := 3
+const MOB_FULL := 40
+const MOB_GAP := Vector2(1.5, 5.0)
+const MOB_LOW := -14.0
+const MOB_HIGH := -2.0
+## How often the engaged figures are counted (seconds).
+const COUNT_EVERY := 0.5
+
+var _dref: WeakRef
+var _ctx: FxContext
+var _rng := RandomNumberGenerator.new()
+var _mob_in := 0.0
+var _count_in := 0.0
+var _engaged := 0
+var _where := Vector2.INF
+## Every cue played so far, newest last ([kind or "mob", cue]); kept so a test can tell what sounded.
+var heard: Array = []
+
+
+func setup(d: CrusadeDirector, ctx: FxContext) -> WarSound:
+	name = "WarSound"
+	_dref = weakref(d)
+	_ctx = ctx
+	_rng.seed = 0x3A7C5
+	d.cue.connect(_on_cue)
+	return self
+
+
+func _director() -> CrusadeDirector:
+	return _dref.get_ref() as CrusadeDirector if _dref != null else null
+
+
+func _on_cue(kind: StringName, at: Vector2) -> void:
+	var d := _director()
+	if d == null or d.benching or not CUES.has(kind) or at == Vector2.INF:
+		return
+	var row: Array = CUES[kind]
+	heard.append([kind, row[0]])
+	_play(row[0], at, float(row[1]))
+
+
+## The bed's gap and level for `n` figures engaged: [gap seconds, dB], or an empty array under MOB_MIN.
+static func bed(n: int) -> Array:
+	if n < MOB_MIN:
+		return []
+	var k := clampf(float(n - MOB_MIN) / float(MOB_FULL - MOB_MIN), 0.0, 1.0)
+	return [lerpf(MOB_GAP.y, MOB_GAP.x, k), lerpf(MOB_LOW, MOB_HIGH, k)]
+
+
+func _process(delta: float) -> void:
+	var d := _director()
+	if d == null or d.benching or d.phase != CrusadeDirector.Phase.BATTLE:
+		return
+	_count_in -= delta
+	if _count_in <= 0.0:
+		_count_in = COUNT_EVERY
+		var m := d.engaged()
+		_engaged = int(m.n)
+		_where = m.at
+	var row := bed(_engaged)
+	if row.is_empty() or _where == Vector2.INF:
+		_mob_in = 0.0
+		return
+	_mob_in -= delta
+	if _mob_in <= 0.0:
+		_mob_in = float(row[0]) * _rng.randf_range(0.8, 1.2)
+		heard.append([&"mob", MOB])
+		_play(MOB, _where, float(row[1]))
+
+
+func _play(cue: StringName, at: Vector2, db: float) -> void:
+	if _ctx == null or _ctx.sfx == null or not Sfx.CATALOG.has(cue):
+		return
+	_ctx.play(cue, at, db)

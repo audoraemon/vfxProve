@@ -92,6 +92,9 @@ const ROW_HOSTS := "FIGURES %d v %d"
 const ROW_DAWN := "DAWN %s"
 const WORDS_BLIGHT := "BLIGHT - THE RAM ROTS"
 
+## A battle moment worth a sound (WarSound maps `kind` to a cue): WarSound's own kinds, and where it happens.
+signal cue(kind: StringName, at: Vector2)
+
 var phase := Phase.BATTLE
 var field: WarField
 var muster: CrusadeMuster
@@ -143,6 +146,9 @@ var _tags_cache: Array[MapTag] = []
 var _rows_cache := PackedStringArray()
 var _marks_cache := {}
 var _colours_cache := {}
+var _snd: WarSound
+## The priests whose ring lay at the last look (a new ring is a chant heard).
+var _ringed := {}
 
 
 func _begin() -> void:
@@ -169,6 +175,9 @@ func _begin() -> void:
 		shots.name = "WarShots"
 		shots.z_index = 1
 		_art.add_child(shots)
+		if ctx != null and ctx.sfx != null:
+			_snd = WarSound.new().setup(self, ctx)
+			_art.add_child(_snd)
 	_spawn_halcyon()
 	_spawn_ours()
 	_make_ram()
@@ -177,6 +186,7 @@ func _begin() -> void:
 		_max_hp[p] = p.health
 	_refresh_views()
 	_banner(BANNER_MARCH % Conquest.town_name(town_id).to_upper())
+	cue.emit(WarSound.MARCH, field.champion_start())
 
 
 ## Mission calls `_unhook_collapse()` (the base's own listener) just before this, at every start and every next night: teardown() does not call super.
@@ -202,6 +212,8 @@ func teardown() -> void:
 				n.free()
 	marks = null
 	shots = null
+	_snd = null
+	_ringed.clear()
 	halcyon.clear()
 	ours.clear()
 	_routes.clear()
@@ -529,6 +541,7 @@ func _flee_rule(p: Person, want: Vector2) -> Vector2:
 
 
 func _on_gate_struck(left: int) -> void:
+	cue.emit(WarSound.RAM, field.gate_front())
 	morale.gate_struck()
 	if _art != null:
 		_art.set_gate(left)
@@ -589,6 +602,7 @@ func _look(dt: float) -> void:
 			match String(f.role):
 				"bearer":
 					morale.bearer_fell()
+					cue.emit(WarSound.BEARER, sq.lead())
 				"priest":
 					morale.priest_fell()
 		_count_fled(sq, false)
@@ -598,6 +612,13 @@ func _look(dt: float) -> void:
 			if String(f.role) == "prophet":
 				morale.prophet_fell()
 		_count_fled(sq, true)
+	var ringed := {}
+	for r in sanctum.rings():
+		var key := Vector2i(r.at)
+		ringed[key] = true
+		if not _ringed.has(key):
+			cue.emit(WarSound.CHANT, r.at)
+	_ringed = ringed
 	_near_t += dt
 	if champion != null and is_instance_valid(champion) and champion.is_alive() and bool(_stage.get("champion", false)):
 		if _our_near(champion.ground_pos, NEAR_LINE):
@@ -684,6 +705,7 @@ func _stages() -> void:
 			if String(_role[sq]) == "flank":
 				_ride_knights(sq)
 		_banner(BANNER_KNIGHTS % field.flank_name())
+		cue.emit(WarSound.KNIGHTS, field.knight_line()[0])
 	if elapsed >= SECOND_WAVE_AT and not _stage.has("second"):
 		_stage["second"] = true
 		_start_wave(1)
@@ -764,6 +786,7 @@ func _warn(delta: float) -> void:
 		_warn_last = words
 		_warn_in = WARN_REPEAT
 		_banner(words)
+		cue.emit(WarSound.DISMAY, field.gate_front())
 
 
 ## Win checks first, then loss checks (CW11): a winning strike never also loses.
@@ -787,6 +810,7 @@ func _end(to: Phase, why: String) -> void:
 	_reason = why
 	if to == Phase.WON:
 		_steps.gate = true
+		cue.emit(WarSound.WIN, field.gate_front())
 	match why:
 		"champion", "broken":
 			_banner(BANNER_WON)
@@ -851,8 +875,22 @@ func report() -> Dictionary:
 		"their_morale": int(morale.theirs)}}
 
 
+## The chase stems play while the Champion rides (the spec's music line), the battle's own layers before and after.
 func music_mood() -> StringName:
-	return &"battle"
+	return &"chase" if phase == Phase.BATTLE and _stage.has("champion") else &""
+
+
+## How many figures are in a fight now, and the middle of them ({n, at}); `at` is INF with none. Sound only (WarSound counts twice a second).
+func engaged() -> Dictionary:
+	var n := 0
+	var sum := Vector2.ZERO
+	for list: Array[WarSquad] in [halcyon, ours]:
+		for sq in list:
+			for p in sq.members():
+				if p.mind == Person.Mind.FIGHT and p.is_alive():
+					n += 1
+					sum += p.ground_pos
+	return {"n": n, "at": sum / float(n) if n > 0 else Vector2.INF}
 
 
 # --- the powers' hooks ---------------------------------------------------------------------------------------------------------------

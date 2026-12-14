@@ -15,6 +15,12 @@ const FILL_CAUGHT := 3
 const FILL_CLEAN := 6
 ## The town whose percent opens the next: opener -> opened.
 const OPENS := {"aldermere": "capital"}
+## Crusade War (spec §3.1, §4): the percent at which Halcyon marches, the nights of warning, the nights between crusades after a
+## win, and the percent a lost town falls to.
+const CRUSADE_PERCENT := 90
+const WARN_NIGHTS := 2
+const CRUSADE_EVERY := 5
+const FALL_PERCENT := 50
 ## Display names.
 const TOWN_NAMES := {"aldermere": "Aldermere", "capital": "The Capital"}
 
@@ -76,7 +82,7 @@ static func conquered(slot: GodSlot, town: String) -> bool:
 static func conquered_towns(slot: GodSlot) -> PackedStringArray:
 	var out := PackedStringArray()
 	for town in towns():
-		if conquered(slot, town):
+		if conquered(slot, town) and not besieged(slot, town):
 			out.append(town)
 	return out
 
@@ -117,3 +123,71 @@ static func bank(slot: GodSlot, roll: Dictionary, main: bool) -> Dictionary:
 		"named": named, "fill": fill, "converts": maxi(count - clampi(int(roll.get("carried_alive", 0)), 0, pop), 0) if main else 0,
 		"lost": int(roll.get("lost", 0)), "opened": newly, "conquered": count >= pop and pop > 0,
 	}
+
+
+## Crusade War. A town is ready for a crusade at CRUSADE_PERCENT or more.
+static func crusade_ready(slot: GodSlot, town: String) -> bool:
+	return is_town(town) and percent_of(slot, town) >= CRUSADE_PERCENT
+
+
+## The god nights until `town`'s crusade arrives (0 or less once it is at the gates); -1 when none is planned.
+static func nights_to_crusade(slot: GodSlot, town: String) -> int:
+	if not slot.crusade_at.has(town):
+		return -1
+	return maxi(int(slot.crusade_at[town]) - slot.night, 0)
+
+
+## True when a crusade is planned and no nights are left: the town's next night is the battle.
+static func besieged(slot: GodSlot, town: String) -> bool:
+	return slot.crusade_at.has(town) and nights_to_crusade(slot, town) <= 0
+
+
+## "" (none planned), "held" (planned, more than WARN_NIGHTS away), "warned" (inside the warning), "besieged".
+static func crusade_state(slot: GodSlot, town: String) -> String:
+	if not slot.crusade_at.has(town):
+		return ""
+	var left := nights_to_crusade(slot, town)
+	if left <= 0:
+		return "besieged"
+	return "warned" if left <= WARN_NIGHTS else "held"
+
+
+## Looks at every town at the end of a banked or forfeited night (CW1, CW2): a ready town with none planned gets one WARN_NIGHTS
+## away; a far-off one (more than WARN_NIGHTS) is called off if the town fell under CRUSADE_PERCENT; one inside the warning stays.
+## Returns the towns newly planned.
+static func plan_crusades(slot: GodSlot) -> PackedStringArray:
+	var out := PackedStringArray()
+	for town in towns():
+		if slot.crusade_at.has(town):
+			if nights_to_crusade(slot, town) > WARN_NIGHTS and not crusade_ready(slot, town):
+				slot.crusade_at.erase(town)
+		elif crusade_ready(slot, town):
+			slot.crusade_at[town] = slot.night + WARN_NIGHTS
+			out.append(town)
+	return out
+
+
+## A won crusade (CW6): the next arrives CRUSADE_EVERY nights from `slot.night` (call after the night counter moved on); the
+## `survivors` of the militia are kept as veterans, at most a third of the host.
+static func hold(slot: GodSlot, town: String, survivors: int) -> Dictionary:
+	if not is_town(town):
+		return {}
+	var cap := CrusadeMuster.veteran_cap(town, count_of(slot, town))
+	var kept := clampi(survivors, 0, cap)
+	slot.crusade_at[town] = slot.night + CRUSADE_EVERY
+	slot.veterans[town] = kept
+	return {"town": town, "veterans": kept, "next_in": CRUSADE_EVERY, "next_at": int(slot.crusade_at[town])}
+
+
+## A lost or abandoned crusade (CW7): believers fall to FALL_PERCENT of the town's people (never raised), veterans are lost and no
+## crusade stays planned. Opened towns stay open.
+static func fall(slot: GodSlot, town: String) -> Dictionary:
+	if not is_town(town):
+		return {}
+	var pop := population(town)
+	var before := count_of(slot, town)
+	var count := mini(before, floori(pop * FALL_PERCENT / 100.0))
+	slot.believers[town] = count
+	slot.veterans.erase(town)
+	slot.crusade_at.erase(town)
+	return {"town": town, "before": before, "count": count, "percent": percent(count, pop)}

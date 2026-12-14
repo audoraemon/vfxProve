@@ -108,6 +108,10 @@ var believers := {}
 var opened := PackedStringArray(["aldermere"])
 ## The town the god last played in (an opened town).
 var last_town := "aldermere"
+## Crusade War: town id -> the god night its crusade arrives (absolute, so a save left while besieged stays besieged).
+var crusade_at := {}
+## Crusade War: town id -> the militia veterans kept for it (at most a third of its host).
+var veterans := {}
 ## The file's format version.
 var version := VERSION
 
@@ -280,6 +284,10 @@ static func read(file: String) -> GodSlot:
 		for town: Variant in believers_in:
 			if town is String and Conquest.is_town(town) and (believers_in[town] is int or believers_in[town] is float):
 				s.believers[town] = clampi(int(believers_in[town]), 0, Conquest.population(town))
+	_read_town_ints(cfg, "crusade_at", s.crusade_at, 0)
+	_read_town_ints(cfg, "veterans", s.veterans, 0)
+	for town: String in s.veterans.keys():
+		s.veterans[town] = clampi(int(s.veterans[town]), 0, CrusadeMuster.veteran_cap(town))
 	for town in _strings(cfg.get_value(SECTION, "opened", PackedStringArray())):
 		if Conquest.is_town(town) and not s.opened.has(town):
 			s.opened.append(town)
@@ -323,10 +331,22 @@ func write(file: String) -> Error:
 	cfg.set_value(SECTION, "loadout", loadout)
 	cfg.set_value(SECTION, "seed", seed)
 	cfg.set_value(SECTION, "believers", believers)
+	cfg.set_value(SECTION, "crusade_at", crusade_at)
+	cfg.set_value(SECTION, "veterans", veterans)
 	cfg.set_value(SECTION, "opened", opened)
 	cfg.set_value(SECTION, "last_town", last_town)
 	cfg.set_value(SECTION, "banked_wishes", banked_wishes)
 	return cfg.save(file)
+
+
+## Reads a town -> int dictionary: unknown towns and non-number values are dropped, numbers below `least` too.
+static func _read_town_ints(cfg: ConfigFile, key: String, into: Dictionary, least: int) -> void:
+	var raw: Variant = cfg.get_value(SECTION, key, {})
+	if not raw is Dictionary:
+		return
+	for town: Variant in raw:
+		if town is String and Conquest.is_town(town) and (raw[town] is int or raw[town] is float) and int(raw[town]) >= least:
+			into[town] = int(raw[town])
 
 
 ## Reads the shuffle bags from `cfg`: the `bags` dictionary, else an old file's single bag (`bag_tier`, `bag_round`, `bag_played`). Unknown,

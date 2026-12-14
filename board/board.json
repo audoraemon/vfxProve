@@ -1,11 +1,9 @@
 {
- "hash": "f146cbffb8edf222",
- "updated": "2026-12-14T12:15:38+07:00",
+ "hash": "15d27621600138df",
+ "updated": "2026-12-14T17:33:37+07:00",
  "changes": {
-  "date": "<t:1797225338:f>",
-  "items": [
-   "New: Crusade War: Halcyon retakes 90%+ towns"
-  ]
+  "date": "<t:1797244417:f>",
+  "items": []
  },
  "snapshot": {
   "project": {
@@ -2457,6 +2455,14 @@
    }
   },
   "branches": [
+   {
+    "name": "feat/crusade-war",
+    "ahead": 16,
+    "behind": 0,
+    "date": "2026-12-14",
+    "subject": "feat: the sides told apart: palette-key shader, side rings and pennants",
+    "pushed": false
+   },
    {
     "name": "feat/staging",
     "ahead": 0,

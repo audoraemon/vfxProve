@@ -85,11 +85,6 @@ func embered(_at: Vector2) -> bool:
 	return false
 
 
-## Virtual (Crusade War, CW31): the side the risen fight on (Person.side), 0 for none, the default.
-func risen_side() -> int:
-	return 0
-
-
 ## Whether this director holds soldier `p` (registered in Crowd.mission_holds): reserved by it, or busy with its work. No guard job takes him.
 func _holds_soldier(p: Person) -> bool:
 	return reserved.has(p) or busy(p)

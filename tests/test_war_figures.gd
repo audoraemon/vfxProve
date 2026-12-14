@@ -246,7 +246,7 @@ static func _risen(t, made: Array, at: Vector2) -> void:
 	v = Visitors.new().setup(made[3], crowd, made[2], made[4])
 	made[5] = v
 	var director := MissionDirector.new()
-	t.check(not director.spares_from_risen(c1) and director.risen_side() == 0, "a plain director spares nobody and gives the risen no side")
+	t.check(not director.spares_from_risen(c1), "a plain director spares nobody")
 	crowd.mission_risen.append(func(p: Person) -> bool: return p.side == 1)
 	z = DeathParts.zombie(v, r, false)
 	v.give(z, {"no_bite": true})

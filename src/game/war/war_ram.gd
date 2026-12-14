@@ -95,6 +95,14 @@ func wrap_to(_to: Vector2, _walk_on := true) -> bool:
 	return false
 
 
+## Our gate opens when it breaks: `rect` (the field's gate, ground units) is cleared in `grid` the moment gate_broken fires, so the
+## crusade can walk through. Field-agnostic: the caller passes the real gate rect (the wall stays solid around it).
+func breach_with(grid: WalkGrid, rect: Rect2) -> void:
+	if grid == null:
+		return
+	gate_broken.connect(func() -> void: grid.stamp(rect, false), CONNECT_ONE_SHOT)
+
+
 ## One blow of a power's (kind): counted unless it is melee (&"frenzy") or of the same cast as the last. True when it counted.
 func take_blow(_kind: StringName = &"") -> bool:
 	if state == State.DEAD or _blows >= RAM_BLOWS or _clock - _last_blow < BLOW_GAP:

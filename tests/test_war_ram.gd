@@ -78,6 +78,7 @@ static func run(t) -> void:
 	_crew_rule(t)
 	_hooks(t)
 	_law(t)
+	_breach(t)
 
 
 ## Unhindered, it is at the gate in 200 s and the gate falls to eight strikes four seconds apart.
@@ -233,4 +234,22 @@ static func _law(t) -> void:
 	crowd.remove_law(zone)
 	_go(s, 4.0)
 	t.check(ram.road_progress() > held + 0.2, "and rolls again when it lifts")
+	_done(s)
+
+
+## The gate breaking clears its cells: no path through the wall before, a path after.
+static func _breach(t) -> void:
+	var s := _ram_world(10.0)
+	var ram: WarRam = s.ram
+	var grid: WalkGrid = s.grid
+	grid.stamp(Rect2(0.0, -30.0, 1.0, 60.0), true)
+	var gate := Rect2(-0.5, -21.0, 2.0, 2.0)
+	var a := Vector2(-5.0, -20.0)
+	var b := Vector2(6.0, -20.0)
+	ram.breach_with(grid, gate)
+	t.check(grid.path(a, b).is_empty(), "before the gate breaks there is no path through the wall")
+	_go(s, 60.0)
+	t.check(not ram.gate_is_broken() and grid.path(a, b).is_empty(), "a ram still at work leaves the wall shut")
+	_go(s, 185.0)
+	t.check(ram.gate_is_broken() and not grid.path(a, b).is_empty(), "after gate_broken a path runs through the gate")
 	_done(s)

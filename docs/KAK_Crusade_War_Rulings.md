@@ -135,3 +135,8 @@ Ruling: CW-G2 - The gate is `crusade_gate.sh` (one type per call, both looks, `-
   of the fled count: seeing comrades defect breaks spirit. Turned squads also charge the nearest Halcyon squad whenever the CW-P20 push fires. The rule is told by the
   banner and must appear in the Crusade card/Info Panel text when that page lands (MissionInfo.CRUSADE is not on this branch; it is on feat/crusade-map):
   "A Mind Whisper on a Standard Bearer or a ram crewman turns his whole squad to you. Halcyon loses 10 more spirit each time a squad defects."
+
+## Task 9f: no break before wave 3
+
+- **CW-P21:** Halcyon's spirit floors at 1 (`WarMorale.theirs_floor`) until wave 3 is on the field, so it cannot break before the Champion arrives; the floor lifts when
+  `_arrive_champion` runs. General rule, every god. The HUD row reads "HALCYON n% - A WAVE IS STILL COMING" while the floor holds. The step text "Break their spirit" is unchanged.

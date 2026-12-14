@@ -98,6 +98,8 @@ const TAG_BEARER := "STANDARD BEARER"
 const TAG_PROPHET := "OUR PROPHET"
 const ROW_OURS := "OUR HOST %d%%"
 const ROW_THEIRS := "HALCYON %d%%"
+## The bar cannot empty while a wave is still coming (CW-P21).
+const ROW_THEIRS_FLOOR := "HALCYON %d%% - A WAVE IS STILL COMING"
 const ROW_GATE := "GATE BLOWS LEFT %d"
 const ROW_HOSTS := "FIGURES %d v %d"
 const ROW_DAWN := "DAWN %s"
@@ -184,6 +186,7 @@ func _begin() -> void:
 	muster = from_def if from_def != null else CrusadeMuster.make(DEV_TOWN, DEV_BELIEVERS, 0)
 	var town_id: String = muster.town if muster.town != "" else DEV_TOWN
 	morale.setup(muster.host, muster.crusade)
+	morale.theirs_floor = 1.0  # CW-P21: no break before wave 3 is on the field
 	_seeds.seed = SEED
 	WarPalette.set_god_colour(_god_colour())
 	if crowd != null:
@@ -893,6 +896,7 @@ func _stages() -> void:
 
 ## Wave 3 brings the Champion, his guard and his priest onto the field (CW-P17): until now none of them exists, so no power can strike them.
 func _arrive_champion() -> void:
+	morale.theirs_floor = 0.0  # wave 3 is on the field: the spirit can break now (CW-P21)
 	var guard_sq: WarSquad
 	var priest_sq: WarSquad
 	for e in _late:
@@ -1187,7 +1191,7 @@ func hud_rows() -> PackedStringArray:
 func _build_rows() -> PackedStringArray:
 	var out := PackedStringArray([STEP_RAM, STEP_SPIRIT, STEP_CHAMPION, STEP_GATE])
 	out.append(ROW_OURS % ceili(morale.ours))
-	out.append(ROW_THEIRS % ceili(morale.theirs))
+	out.append((ROW_THEIRS_FLOOR if morale.theirs_floor > 0.0 else ROW_THEIRS) % ceili(morale.theirs))
 	if ram != null:
 		out.append(ROW_GATE % ram.gate_left())
 	out.append(ROW_HOSTS % [living(ours), living(halcyon)])
@@ -1209,7 +1213,7 @@ func row_colours() -> Dictionary:
 
 
 func _build_colours() -> Dictionary:
-	return {ROW_OURS % ceili(morale.ours): WarPalette.side_colour(WarSquad.SIDE_OURS), ROW_THEIRS % ceili(morale.theirs): WarPalette.HALCYON_GOLD}
+	return {ROW_OURS % ceili(morale.ours): WarPalette.side_colour(WarSquad.SIDE_OURS), (ROW_THEIRS_FLOOR if morale.theirs_floor > 0.0 else ROW_THEIRS) % ceili(morale.theirs): WarPalette.HALCYON_GOLD}
 
 
 ## Rebuilds the HUD's tags, rows, marks and colours (the look tick, and once at the start).

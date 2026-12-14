@@ -96,6 +96,7 @@ static func run(t) -> void:
 	_champion_rides(t)
 	_whisper_turns_squad(t)
 	_whisper_turns_crew(t)
+	_floor_until_wave_three(t)
 	_words(t)
 	_waits(t)
 	_tags(t)
@@ -276,6 +277,24 @@ static func _whisper_turns_crew(t) -> void:
 	t.check(d._crew_squad != crew_sq and d.halcyon.has(d._crew_squad), "the fresh crew is a Halcyon squad drawn from the footmen")
 	_run(s, 40.0)
 	t.check(d.ram.ground_pos.distance_to(at) > 0.5, "the ram rolls again (%.1f moved)" % d.ram.ground_pos.distance_to(at))
+	_done(s)
+
+
+## CW-P21: Halcyon's spirit floors at 1 until wave 3 is on the field; with it driven to 0 early nothing breaks, and it breaks once wave 3 has arrived.
+static func _floor_until_wave_three(t) -> void:
+	var s := _world(1)
+	var d: CrusadeDirector = s.d
+	_run(s, 10.0)
+	for i in 30:
+		d.morale.bearer_fell()
+	_run(s, 1.0)
+	t.check(d.morale.theirs >= 1.0 and not d.morale.routed_theirs() and d.phase == CrusadeDirector.Phase.BATTLE, "spirit driven to 0 before wave 3 floors at 1 and breaks nothing (%.2f)" % d.morale.theirs)
+	t.check(" ".join(d.hud_rows()).contains("A WAVE IS STILL COMING"), "the bar says a wave is still coming")
+	_run(s, CrusadeDirector.CHAMPION_AT - 10.0 + 1.0)
+	t.check(d.champion != null and d.morale.theirs_floor == 0.0, "wave 3 on the field lifts the floor")
+	d.morale.crusader_died()
+	_run(s, 1.0)
+	t.check(d.phase == CrusadeDirector.Phase.WON and d.reason() == "broken", "the spirit breaks once wave 3 is on the field (%s)" % d.reason())
 	_done(s)
 
 

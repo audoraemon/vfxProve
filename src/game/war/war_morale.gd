@@ -32,6 +32,8 @@ const EMPTY := 0.01
 
 var ours := START
 var theirs := START
+## Halcyon's spirit cannot fall below this (CW-P21: 1 until wave 3 is on the field, so nothing breaks it before the Champion arrives; 0 after).
+var theirs_floor := 0.0
 ## What one death takes from each side, set by setup().
 var per_crusader := 0.0
 var per_militia := 0.0
@@ -135,4 +137,4 @@ func _ours(by: float) -> void:
 
 
 func _theirs(by: float) -> void:
-	theirs = maxf(theirs - by, 0.0)
+	theirs = maxf(theirs - by, theirs_floor)

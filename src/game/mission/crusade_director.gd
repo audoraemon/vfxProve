@@ -52,6 +52,10 @@ const SEED := 20261214
 const LONGEST_WAIT := 60.0
 ## Where our spear line stands across the road (x): before the gate, far enough past the ford that the host meets it in the open.
 const LINE_X := 31.0
+## The host halts this far short of our line, round the ram (a siege: it fights what comes within its sight, it does not storm the line).
+const HOST_STANDS_SHORT := 11.0
+## The brawlers run out only at a squad that has come this close to our line (alone in the open they are cut down for nothing).
+const BRAWL_REACH := 14.0
 ## The militia are farmers with spears: their blows land this share as often as a crusader's (CW-P6; balance knob).
 const MILITIA_BLOW := 0.5
 ## Crusaders in plate: their health is this many times the unit table's, bearers and priests excepted (CW-P6; balance knob).
@@ -134,6 +138,11 @@ var _leave_t := 0.0
 var _heal_t := 0.0
 var _steps := {"ram": false, "spirit": false, "champion": false, "gate": false}
 var _killed_hooked := false
+## The HUD's views, rebuilt on the look tick (they are asked for every frame).
+var _tags_cache: Array[MapTag] = []
+var _rows_cache := PackedStringArray()
+var _marks_cache := {}
+var _colours_cache := {}
 
 
 func _begin() -> void:
@@ -141,6 +150,7 @@ func _begin() -> void:
 	field = (city as WarFieldCity).field if city is WarFieldCity else WarField.fixed([0, 0, 0, 0, 0])
 	var from_def: CrusadeMuster = rules.mission.muster if rules != null and rules.mission != null else null
 	muster = from_def if from_def != null else CrusadeMuster.make(DEV_TOWN, DEV_BELIEVERS, 0)
+	var town_id: String = muster.town if muster.town != "" else DEV_TOWN
 	morale.setup(muster.host, muster.crusade)
 	_seeds.seed = SEED
 	WarPalette.set_god_colour(_god_colour())
@@ -165,9 +175,11 @@ func _begin() -> void:
 	_wire_orders()
 	for p: Person in _fig.keys():
 		_max_hp[p] = p.health
-	_say(BANNER_MARCH % Conquest.town_name(muster.town).to_upper())
+	_refresh_views()
+	_banner(BANNER_MARCH % Conquest.town_name(town_id).to_upper())
 
 
+## Mission calls `_unhook_collapse()` (the base's own listener) just before this, at every start and every next night: teardown() does not call super.
 func teardown() -> void:
 	if crowd != null and is_instance_valid(crowd):
 		crowd.flee_rule = Callable()
@@ -261,7 +273,7 @@ func _spawn_halcyon() -> void:
 				elif kind == "hold" or kind == "shoot":
 					wave = 1
 				_wave[sq] = wave
-				_routes[sq] = {"pts": _march_points(body.size() - 1), "i": 0, "then": WarSquad.Order.CHARGE, "to": Vector2(LINE_X - 1.5, 0.0), "live": false}
+				_routes[sq] = {"pts": _march_points(body.size() - 1), "i": 0, "then": WarSquad.Order.MARCH, "to": Vector2(LINE_X - HOST_STANDS_SHORT, 0.0), "live": false}
 			"flank":
 				sq = _squad(WarSquad.SIDE_HALCYON, unit, n, "", field.knight_line()[0], kind)
 				_wave[sq] = -1
@@ -503,8 +515,8 @@ func _champion_spares(p: Person, kind: StringName) -> bool:
 
 
 func _champion_goal() -> Vector2:
-	if prophet != null and is_instance_valid(prophet) and prophet.is_alive():
-		return prophet.ground_pos
+	if ram != null and is_instance_valid(ram) and not ram.wrecked():
+		return ram.ground_pos + Vector2(-2.5, 0.0)  # he rides to the ram and stands guard over it (the line is not his errand)
 	return field.gate_front()
 
 
@@ -525,7 +537,7 @@ func _on_gate_struck(left: int) -> void:
 func _on_ram_wrecked() -> void:
 	morale.ram_wrecked()
 	_steps.ram = true
-	_say(BANNER_RAM_WRECKED)
+	_banner(BANNER_RAM_WRECKED)
 
 
 func _on_killed(e: DummyEnemy, kind: StringName) -> void:
@@ -592,6 +604,7 @@ func _look(dt: float) -> void:
 			morale.champion_near(_near_t)
 	_near_t = 0.0
 	_mark_whispers()
+	_refresh_views()
 
 
 func _count_fled(sq: WarSquad, our_side: bool) -> void:
@@ -670,21 +683,21 @@ func _stages() -> void:
 		for sq in halcyon:
 			if String(_role[sq]) == "flank":
 				_ride_knights(sq)
-		_say(BANNER_KNIGHTS % field.flank_name())
+		_banner(BANNER_KNIGHTS % field.flank_name())
 	if elapsed >= SECOND_WAVE_AT and not _stage.has("second"):
 		_stage["second"] = true
 		_start_wave(1)
-		_say(BANNER_SECOND)
+		_banner(BANNER_SECOND)
 	if (elapsed >= CHAMPION_AT or morale.theirs <= CHAMPION_MORALE) and not _stage.has("champion"):
 		_stage["champion"] = true
 		_ride_champion()
-		_say(BANNER_CHAMPION)
+		_banner(BANNER_CHAMPION)
 	if ram != null and ram.at_gate() and not _stage.has("ram_at"):
 		_stage["ram_at"] = true
-		_say(BANNER_RAM_AT)
+		_banner(BANNER_RAM_AT)
 	if ram != null and not ram.wrecked() and ram.crews_left() == 0 and ram.crew_beside() < WarRam.CREW_MIN and not _stage.has("ram_stands"):
 		_stage["ram_stands"] = true
-		_say(BANNER_RAM_STANDS)
+		_banner(BANNER_RAM_STANDS)
 
 
 ## Our brawlers run at the nearest crusader squad that has reached the ford or crossed it (a Callable the squad reads each look).
@@ -694,7 +707,7 @@ func _nearest_squad_of(mine: WarSquad) -> Callable:
 		var best_d := INF
 		var from := mine.centre()
 		for sq in halcyon:
-			if sq.alive() == 0 or sq.centre().x < WarField.STREAM_X:
+			if sq.alive() == 0 or sq.centre().x < LINE_X - BRAWL_REACH:
 				continue
 			var kind := String(_role[sq])
 			if kind == "priest" or kind == "bearer" or kind == "crew" or kind == "guard":
@@ -725,7 +738,7 @@ func _ride_knights(sq: WarSquad) -> void:
 	var pts: Array[Vector2] = []
 	for i in range(1, line.size() - 1):
 		pts.append(line[i])
-	_routes[sq] = {"pts": pts, "i": 0, "then": WarSquad.Order.CHARGE, "to": _archer_centre, "live": true}
+	_routes[sq] = {"pts": pts, "i": 0, "then": WarSquad.Order.MARCH, "to": Vector2(minf(line[line.size() - 1].x, LINE_X - HOST_STANDS_SHORT), line[line.size() - 1].y), "live": false}
 	sq.order(WarSquad.Order.MARCH, pts[0])
 
 
@@ -750,7 +763,7 @@ func _warn(delta: float) -> void:
 	if words != _warn_last or _warn_in <= 0.0:
 		_warn_last = words
 		_warn_in = WARN_REPEAT
-		_say(words)
+		_banner(words)
 
 
 ## Win checks first, then loss checks (CW11): a winning strike never also loses.
@@ -776,16 +789,16 @@ func _end(to: Phase, why: String) -> void:
 		_steps.gate = true
 	match why:
 		"champion", "broken":
-			_say(BANNER_WON)
+			_banner(BANNER_WON)
 		"gate":
-			_say(BANNER_GATE)
+			_banner(BANNER_GATE)
 		"routed":
-			_say(BANNER_ROUTED)
+			_banner(BANNER_ROUTED)
 		"dawn":
-			_say(BANNER_DAWN)
+			_banner(BANNER_DAWN)
 
 
-func _say(text: String) -> void:
+func _banner(text: String) -> void:
 	if rules != null:
 		rules.banner.emit(text)
 
@@ -896,6 +909,14 @@ func busy(p: Person) -> bool:
 # --- what the player sees ------------------------------------------------------------------------------------------------------------
 
 func tags() -> Array[MapTag]:
+	for i in range(_tags_cache.size() - 1, -1, -1):
+		var who = _tags_cache[i].who
+		if who == null or not is_instance_valid(who) or (who is Person and not (who as Person).is_alive() and who != ram):
+			_tags_cache.remove_at(i)
+	return _tags_cache
+
+
+func _build_tags() -> Array[MapTag]:
 	var out: Array[MapTag] = []
 	if ram != null and is_instance_valid(ram) and not ram.wrecked():
 		out.append(MapTag.person(ram, LegendPanel.DANGER, ram.tag_words(), true))
@@ -914,6 +935,10 @@ func tags() -> Array[MapTag]:
 
 
 func hud_rows() -> PackedStringArray:
+	return _rows_cache
+
+
+func _build_rows() -> PackedStringArray:
 	var out := PackedStringArray([STEP_RAM, STEP_SPIRIT, STEP_CHAMPION, STEP_GATE])
 	out.append(ROW_OURS % ceili(morale.ours))
 	out.append(ROW_THEIRS % ceili(morale.theirs))
@@ -925,12 +950,28 @@ func hud_rows() -> PackedStringArray:
 
 
 func row_marks() -> Dictionary:
+	return _marks_cache
+
+
+func _build_marks() -> Dictionary:
 	return {STEP_RAM: "ok" if _steps.ram else "", STEP_SPIRIT: "ok" if _steps.spirit else "", STEP_CHAMPION: "ok" if _steps.champion else "",
 		STEP_GATE: "ok" if _steps.gate else ""}
 
 
 func row_colours() -> Dictionary:
+	return _colours_cache
+
+
+func _build_colours() -> Dictionary:
 	return {ROW_OURS % ceili(morale.ours): WarPalette.side_colour(WarSquad.SIDE_OURS), ROW_THEIRS % ceili(morale.theirs): WarPalette.HALCYON_GOLD}
+
+
+## Rebuilds the HUD's tags, rows, marks and colours (the look tick, and once at the start).
+func _refresh_views() -> void:
+	_tags_cache = _build_tags()
+	_rows_cache = _build_rows()
+	_marks_cache = _build_marks()
+	_colours_cache = _build_colours()
 
 
 func living(list: Array[WarSquad]) -> int:

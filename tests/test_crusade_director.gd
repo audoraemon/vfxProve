@@ -8,14 +8,17 @@ const SEEDS := [1, 2, 3]
 
 
 ## `picks`: the field's five NightVariety indices (empty: drawn from `seed_value` as the mission draws them); `muster`: null for the dev default.
-static func _world(seed_value := 1, picks := [], muster: CrusadeMuster = null, look := Town.Look.NIGHT) -> Dictionary:
+static func _world(seed_value := 1, picks := [], muster: CrusadeMuster = null, look := Town.Look.NIGHT, god := "") -> Dictionary:
 	City.use(&"crusade_field")
 	var fc := City.current() as WarFieldCity
+	var def := MissionBook.crusade()
+	def.muster = muster
+	def.god_type = god
 	if picks.is_empty():
-		fc.draw(seed_value)
+		Mission.draw_war_field(seed_value, def)  # the path a crusade night takes
 	else:
 		fc.field = WarField.fixed(picks)
-	fc.town_name = "Aldermere"
+		fc.town_name = "Aldermere"
 	var env := EnvironmentField.new()
 	var world := Node2D.new()
 	env.world_parent = world
@@ -30,8 +33,6 @@ static func _world(seed_value := 1, picks := [], muster: CrusadeMuster = null, l
 	var crowd := Crowd.new().setup(field, env, town, grid, world, seed_value)
 	crowd.profile = ResponseProfile.for_tier(ResponseProfile.Tier.PREPARED)
 	crowd.spawn(0, 0)
-	var def := MissionBook.crusade()
-	def.muster = muster
 	var rules := Rules.new().setup(def.default_loadout, null, env, field, crowd, town, def)
 	rules.caster = func(_sc: GDScript, _g: Vector2, _e: Dictionary) -> FxTimeline: return null
 	var banners: Array[String] = []
@@ -86,6 +87,9 @@ static func _run(s: Dictionary, seconds: float, each := Callable()) -> void:
 
 static func run(t) -> void:
 	_nothing(t)
+	_nothing_sizes(t)
+	_dawn(t)
+	_second_night(t)
 	_champion_felled(t)
 	_spirit_broken(t)
 	_win_before_loss(t)
@@ -105,16 +109,49 @@ static func _kill(s: Dictionary, p: Person) -> void:
 	(s.field as EnemyField).kill(p, &"fire", Vector2.INF)
 
 
-## Doing nothing loses by the gate, between 210 and 250 s, never by dawn, on every seed.
+## Doing nothing loses by the gate, between 210 and 250 s, never by dawn, in both looks, on every seed.
 static func _nothing(t) -> void:
-	for seed_value in SEEDS:
-		var s := _world(seed_value)
-		var d: CrusadeDirector = s.d
-		_run(s, 320.0)
-		t.check(d.phase == CrusadeDirector.Phase.LOST and d.reason() == "gate" and d.elapsed >= 210.0 and d.elapsed <= 250.0,
-			"doing nothing loses by the gate at 210-250 s (seed %d: %s at %.1f)" % [seed_value, d.reason(), d.elapsed])
-		t.check(d.survivors() > 0 and (s.banners as Array).has(CrusadeDirector.BANNER_GATE), "the gate's fall is told, and our host still stands (seed %d)" % seed_value)
-		_done(s)
+	for look in [Town.Look.NIGHT, Town.Look.DAY]:
+		for seed_value in SEEDS:
+			var s := _world(seed_value, [], null, look)
+			var d: CrusadeDirector = s.d
+			_run(s, 320.0)
+			t.check(d.phase == CrusadeDirector.Phase.LOST and d.reason() == "gate" and d.elapsed >= 210.0 and d.elapsed <= 250.0,
+				"doing nothing loses by the gate at 210-250 s (look %d, seed %d: %s at %.1f)" % [look, seed_value, d.reason(), d.elapsed])
+			t.check(d.survivors() > 0 and (s.banners as Array).has(CrusadeDirector.BANNER_GATE), "the gate's fall is told, and our host still stands (look %d, seed %d)" % [look, seed_value])
+			_done(s)
+
+
+## Doing nothing also loses by the gate, well before dawn and never by a rout, for a small muster (8 v 24) and the Capital's (50 v 150 with veterans).
+static func _nothing_sizes(t) -> void:
+	var sizes := {"small 8 v 24": CrusadeMuster.make("aldermere", 40, 0), "capital 50 v 150": CrusadeMuster.make("capital", 250, 10)}
+	for name in sizes:
+		var m: CrusadeMuster = sizes[name]
+		for seed_value in SEEDS:
+			var s := _world(seed_value, [], m)
+			var d: CrusadeDirector = s.d
+			_run(s, 320.0)
+			t.check(d.phase == CrusadeDirector.Phase.LOST and d.reason() == "gate" and d.elapsed <= 250.0,
+				"%s (%d v %d): doing nothing loses by the gate well before dawn, never routed (seed %d: %s at %.1f)" % [name, m.host, m.crusade, seed_value, d.reason(), d.elapsed])
+			t.check(not d.morale.routed_ours() and not d.morale.routed_theirs(), "%s: neither host is routed (seed %d)" % [name, seed_value])
+			_done(s)
+
+
+## Dawn with no win: the clock runs out and the loss reason is dawn (the ram is wrecked and the Champion lives, so nothing else ends the night).
+static func _dawn(t) -> void:
+	var s := _world(1)
+	var d: CrusadeDirector = s.d
+	var rules: Rules = s.rules
+	_run(s, 3.0)
+	for i in 3:
+		d.ram.take_blow(&"fire")
+		d.ram.tick(0.5)
+	d.morale.theirs = 100.0
+	rules.time_left = 0.5
+	_run(s, 2.0, func() -> void: d.morale.theirs = 100.0)
+	t.check(d.phase == CrusadeDirector.Phase.LOST and d.reason() == "dawn", "time_left reaching 0 with no win is a loss by dawn (%s)" % d.reason())
+	t.check((s.banners as Array).has(CrusadeDirector.BANNER_DAWN), "dawn is told")
+	_done(s)
 
 
 ## Three of the god's blows on the Champion at 0:10 win at once (the sanctum has not chanted yet).
@@ -303,7 +340,8 @@ static func _hooks(t) -> void:
 	d.ram.ram_wrecked.connect(func() -> void: wrecked[0] = true)
 	var blows := 0
 	for i in 3:
-		d.ram._clock += 1.0
+		d.ram.tick(1.0)
+		at = d.ram.ground_pos
 		if d.embered(at):
 			blows += 1
 	t.check(blows == 3 and wrecked[0], "three embered blows wreck the ram (%d)" % blows)
@@ -313,10 +351,10 @@ static func _hooks(t) -> void:
 		ring_at = r.at
 	if ring_at != Vector2.INF:
 		t.check(d.cast_refusal("scorch", ring_at) == "ground" and d.refused_words(0, "ground") == WarSanctum.WORDS, "a cast inside a ring is refused as sanctified ground")
-	var risen: Person = d.ours[0].members()[0]
-	t.check(not d.spares_from_risen(risen) or WarMarks.allegiance(risen) == WarSquad.SIDE_OURS, "the risen sparing follows the allegiance mark")
-	d.mark_ours(risen)
-	t.check(d.spares_from_risen(risen), "a figure marked ours is spared by the risen rule")
+	var foe: Person = d.halcyon[0].members()[0]
+	t.check(not d.spares_from_risen(foe), "a crusader is not spared by the risen rule before he is marked ours")
+	d.mark_ours(foe)
+	t.check(d.spares_from_risen(foe), "a figure marked ours is spared by the risen rule")
 	_done(s)
 
 
@@ -345,7 +383,10 @@ static func _squads_on_the_field(t) -> void:
 static func _teardown(t) -> void:
 	var s := _world(1)
 	var d: CrusadeDirector = s.d
-	t.check(WarPalette.god_colour() != WarPalette.DEFAULT_GOD or true, "the god's colour is set for the battle")
+	d.teardown()
+	s = _world(1, [], null, Town.Look.NIGHT, "ruin")
+	d = s.d
+	t.check(WarPalette.god_colour() == GodSelectScreen.GOD_COL["ruin"] and WarPalette.god_colour() != WarPalette.DEFAULT_GOD, "the god's colour is set for the battle")
 	t.check(d.marks != null and d.shots != null, "the marks and shots layers are on the field")
 	d.mark_ours(d.ours[0].members()[0])
 	t.check(d.marks._figs.has(d.ours[0].members()[0]), "a figure marked ours is on the marks layer")
@@ -358,3 +399,24 @@ static func _teardown(t) -> void:
 	t.check(d.marks == null and d.shots == null, "teardown drops the layers")
 	d.ram = null
 	_done(s)
+
+
+## A second crusade night in one session redraws the field and names its town, through the path Mission takes (City.use returns early for the same id).
+static func _second_night(t) -> void:
+	City.use(&"crusade_field")
+	var fc := City.current() as WarFieldCity
+	var def := MissionBook.crusade()
+	def.muster = CrusadeMuster.make("aldermere", 198, 0)
+	Mission.draw_war_field(1, def)
+	var first := fc.field
+	t.check(fc.town_name == Conquest.town_name("aldermere"), "the besieged town is named (%s)" % fc.town_name)
+	var changed := false
+	for seed_value in [2, 3, 4, 5]:
+		City.use(&"crusade_field")  # the same id: a no-op
+		Mission.draw_war_field(seed_value, def)
+		changed = changed or fc.field != first
+	t.check(changed and City.current() == fc, "a second night draws its own field on the same city")
+	def.muster = null
+	Mission.draw_war_field(1, def)
+	t.check(fc.town_name == Conquest.town_name(CrusadeDirector.DEV_TOWN), "no muster names the dev town")
+	City.use(&"aldermere")

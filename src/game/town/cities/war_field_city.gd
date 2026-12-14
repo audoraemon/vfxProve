@@ -1,0 +1,93 @@
+class_name WarFieldCity
+extends CityDef
+## The War Field as a pocket city (Crusade War §9): an 80 x 48 ground outside the besieged town's gate, nobody in it, and no fixed
+## look (each crusade rolls DAY or NIGHT, WarField.look_roll()). The stream, the wood, the tents and the wall are WalkGrid blockers,
+## never Structures, so no power can break one; the gate is the director's. The art is WarFieldArt (greybox).
+##
+## The layout depends on the night's NightVariety draw. NightVariety.of(crowd, "crusade") needs the crowd's seed, and that seed is the
+## one Mission.start() hands Crowd.setup(), known before the town and the walk grid are built; so the mission calls
+## draw(seed_value) (the same stream, NightVariety.seeded(seed, "crusade")) right after City.use() and before Town.build().
+## by_id() builds the default field (all choices 0) for any other reader.
+
+var field: WarField = WarField.fixed([0, 0, 0, 0, 0])
+## The town named on the gatehouse banner.
+var town_name := ""
+
+
+func _init(f: WarField = null) -> void:
+	if f != null:
+		field = f
+
+
+## The night's field, drawn from the stream NightVariety.of(crowd, "crusade") will be, given the same seed. Call before Town.build().
+func draw(seed_value: int) -> WarField:
+	field = WarField.drawn(NightVariety.seeded(seed_value, "crusade"))
+	return field
+
+
+func id() -> StringName: return &"crusade_field"
+func pocket() -> bool: return true
+## No fixed look: the crusade's roll (WarField.look_roll()) decides, like any night's.
+func fixed_look() -> int: return -1
+func map() -> Rect2: return WarField.MAP
+func town() -> Rect2: return WarField.MAP
+func citizens() -> int: return 0
+func soldiers() -> int: return 0
+func wishes() -> bool: return false
+func exits() -> Array[Vector2]: return []
+func long_steps() -> bool: return true
+func districts() -> Array: return []
+func structures() -> Array[Dictionary]: return []
+func border() -> float: return 0.0
+## Not a town: no crickets, birds or far-off bell (the battle's own sounds are the director's).
+func town_ambience() -> bool: return false
+func pocket_art() -> Node2D: return WarFieldArt.new().setup(field, town_name)
+## The drawn road is WarField.road() (a polyline); CityDef.roads() is a list of Rect2 that town duties read, and a pocket has none.
+func roads() -> Array: return []
+
+
+## The stream (not its ford), the wood, the camp's tents and the wall.
+func blockers() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	out.append_array(field.stream())
+	out.append(field.wood())
+	out.append_array(field.tents())
+	out.append(field.wall())
+	return out
+
+
+## The look being built (TownLook.active, set by Town.build() before the grade and the light pools read this city).
+static func _night() -> bool:
+	return TownLook.active == Town.Look.NIGHT
+
+
+## NIGHT is moonlight, a little paler than the town's so the field reads; DAY keeps its look's own clear, slightly warm grade.
+func look_grade() -> Dictionary:
+	if not _night():
+		return {}
+	return {"lift": Vector3(0.0, 0.012, 0.045), "gain": Vector3(0.52, 0.56, 0.76), "warm": Vector3(1.08, 1.02, 0.95),
+		"cool": Vector3(0.96, 1.0, 1.07), "calm": 0.0, "vignette": 0.5}
+
+
+## NIGHT: a fire among the tents, one more by the road in the camp, and a torch on the wall at the gate and either side of it.
+## DAY: no light map (TownLook.light_gain).
+func look_lights() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if not _night():
+		return out
+	for g in WarFieldArt.fires(field):
+		out.append({"pos": Iso.ground_to_screen(g) + Vector2(0.0, -10.0), "g": g, "radius": 70.0, "color": Color(1.0, 0.66, 0.30),
+			"flicker": 1.0, "alpha": 0.75})
+	for g in WarFieldArt.torches():
+		out.append({"pos": Iso.ground_to_screen(g) + Vector2(0.0, -WarFieldArt.WALL_H), "g": g, "radius": 54.0,
+			"color": Color(1.0, 0.74, 0.40), "flicker": 0.7, "alpha": 0.6})
+	return out
+
+
+func place(name: StringName) -> Vector2:
+	match name:
+		&"gate": return field.gate_at()
+		&"ford": return field.ford().get_center()
+		&"hill": return field.hill().get_center()
+		&"camp": return field.camp().get_center()
+	return Vector2.INF

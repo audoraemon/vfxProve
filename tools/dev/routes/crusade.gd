@@ -340,7 +340,9 @@ static func act_passage(bc, ctx: Dictionary) -> String:
 				and _cast(ctx, "windfall", lead(ctx, c, WindfallFx.T_DROP), {"dir": Vector2(0, 1), "mode": "stone"}):
 			return "windfall on the champion"
 		var best := densest(d, "windfall", 2.4)
-		if float(best.n) >= 3.0 and _cast(ctx, "windfall", best.at, {"dir": Vector2(0, 1), "mode": "stone"}):
+		if d.elapsed >= CrusadeDirector.KNIGHTS_AT - 28.0 and d.elapsed < CrusadeDirector.KNIGHTS_AT:
+			best = {"n": 0.0, "at": Vector2.INF}  # the stone waits for wave 3: it is ready as the knights ride in
+		if float(best.n) >= (2.0 if d.elapsed >= CrusadeDirector.KNIGHTS_AT - 8.0 else 3.0) and _cast(ctx, "windfall", best.at, {"dir": Vector2(0, 1), "mode": "stone"}):
 			return "windfall on %d of Halcyon's host" % int(best.n)
 	if ready(bc, ctx, "skylift"):
 		var drop := line_drop(d)
@@ -379,35 +381,27 @@ static func act_decree(bc, ctx: Dictionary) -> String:
 
 # --- dominion ---------------------------------------------------------------------------------------------------------------
 
-## Mind Whisper a footman of Halcyon's at his own Standard Bearer or War Priest (the attack order: a bearer is killed by blades, a priest too); then walk the Champion
-## to our spear line a step at a time (a whispered man is held and does not fight: our blades fell him); the ram's crew when the ram is about to break the gate (a
-## whispered man takes no crew job); Discord the squad that stands round the most morale when nothing else serves.
+## CW-W9: Mind Whisper each Standard Bearer in turn (he and the squad he leads come over to our side), the wave-1 bearer first and the wave-2 bearer when his squad
+## is on the field; then a footman at a War Priest; Discord the densest knot, wave 3 as it arrives.
 static func act_dominion(bc, ctx: Dictionary) -> String:
 	var d := _live_run(ctx)
 	if d == null:
 		return ""
 	if ready(bc, ctx, "whisper"):
-		var c := champion(d)
-		if c != null:
-			var guard := _whisper_hand(d, c)  # his own guard, turned on him (CW-P18: his fall is a blow of 40, not the win)
-			if guard != null and _cast(ctx, "whisper", guard.ground_pos, {"target": guard, "order": "attack", "foe": c}):
-				return "whisper a footman onto the champion at %s" % _words(c)
-		if c != null and not c.shaken() and d.cast_refusal("whisper", c.ground_pos) == "":
-			var goal := Vector2(CrusadeDirector.LINE_X - 1.0, clampf(c.ground_pos.y, -4.0, 4.0))
-			var step := c.ground_pos + (goal - c.ground_pos).limit_length(MindWhisperFx.REACH - 1.0)
-			var arrived := c.ground_pos.distance_to(goal) <= 1.5
-			var to := c.ground_pos if arrived else MindWhisperFx.clamp_to(ctx.crowd.walk_grid(), c.ground_pos, step)  # at our spears he is held where he stands
-			if _cast(ctx, "whisper", c.ground_pos, {"target": c, "to": to}):
-				return "whisper the champion %s at %s" % ["to stay among our spears" if arrived else "toward our spears", _words(c)]
-		for m in marks(d):
-			if d.cast_refusal("whisper", m.ground_pos) != "" and not d.priests.has(m):
-				continue
+		var turned := int(ctx.memo.get("turned", 0))  # the wave-1 bearer at 0:00, the next ones as their waves come on (1:00, 1:30)
+		for b in living(d.bearers):
+			if d.elapsed < [0.0, 60.0, 90.0, 120.0][mini(turned, 3)]:
+				break
+			if d.cast_refusal("whisper", b.ground_pos) == "" and not b.shaken() and _cast(ctx, "whisper", b.ground_pos, {"target": b, "to": b.ground_pos}):
+				ctx.memo["turned"] = turned + 1
+				return "whisper the bearer at %s: his squad turns" % _words(b)
+		for m in living(d.priests):
 			var hand := _whisper_hand(d, m)
-			if hand != null and _cast(ctx, "whisper", hand.ground_pos, {"target": hand, "order": "attack", "foe": m}):
-				return "whisper a footman onto the %s at %s" % [_kind(d, m), _words(m)]
+			if hand != null and d.cast_refusal("whisper", hand.ground_pos) == "" and _cast(ctx, "whisper", hand.ground_pos, {"target": hand, "order": "attack", "foe": m}):
+				return "whisper a footman onto the priest at %s" % _words(m)
 	if ready(bc, ctx, "discord"):
 		var best := densest(d, "discord", DiscordFx.DISCORD_R)
-		if float(best.n) >= 3.0 and _cast(ctx, "discord", best.at):
+		if float(best.n) >= 3.0 and (best.at as Vector2).x > -8.0 and _cast(ctx, "discord", best.at):  # a wave as it arrives, not in its camp
 			return "discord %d of Halcyon's host" % int(best.n)
 	return ""
 

@@ -94,6 +94,7 @@ static func run(t) -> void:
 	_spirit_broken(t)
 	_win_before_loss(t)
 	_champion_rides(t)
+	_whisper_turns_squad(t)
 	_words(t)
 	_waits(t)
 	_tags(t)
@@ -214,6 +215,41 @@ static func _champion_rides(t) -> void:
 	t.check(not d._stage.has("champion") and d.champion == null, "the Champion waits before wave 3")
 	_run(s, 2.0)
 	t.check(d._stage.has("champion") and d.champion != null and (s.banners as Array).has(CrusadeDirector.BANNER_CHAMPION), "the Champion rides at wave 3 and the banner says so")
+	_done(s)
+
+
+## CW-W9: a Mind Whisper on a Standard Bearer turns him and the squad he leads to our side (their mark flips, they count as fled for Halcyon); a whisper on a
+## footman, a priest or the Champion's guard turns no squad.
+static func _whisper_turns_squad(t) -> void:
+	var s := _world(1)
+	var d: CrusadeDirector = s.d
+	var b: Person = d.bearers[0]
+	var host: WarSquad = null
+	for sq in d.halcyon:
+		if d._role[sq] == "bearer" and sq.members().has(b):
+			host = d._hosts[sq]
+	t.check(host != null, "the bearer walks with a squad")
+	var n := host.alive()
+	var before := d.morale.theirs
+	var halcyon_before := d.halcyon.size()
+	d.cast_begin("whisper", b.ground_pos, {"target": b})
+	t.check(d.ours.has(host) and not d.halcyon.has(host) and d.halcyon.size() == halcyon_before - 2, "the bearer's squad and the bearer's own come over to our side")
+	t.check(host.side == WarSquad.SIDE_OURS and WarMarks.allegiance(host.members()[0]) == WarSquad.SIDE_OURS and host.members()[0].side == WarSquad.SIDE_OURS, "their side and their mark are ours")
+	t.check(is_equal_approx(before - d.morale.theirs, 0.5 * (n + 1) * d.morale.per_crusader), "they count as fled for Halcyon (half a death each: %.2f)" % (before - d.morale.theirs))
+	t.check(not d.bearers.has(b) and (s.banners as Array).any(func(x: String) -> bool: return x.ends_with("FOLLOW THEIR BANNER TO YOU")), "the bearer is no longer Halcyon's and the banner tells it")
+	var fallen_before := d.morale.ours
+	for p in host.members():
+		_kill(s, p)
+	_run(s, 1.0)
+	t.check(d.morale.ours == fallen_before, "a turned squad's dead cost our morale nothing")
+	var foot: Person = null
+	for sq in d.halcyon:
+		if d._role[sq] == "line" and foot == null and sq.alive() > 0:
+			foot = sq.members()[0]
+	var mate := foot
+	var squad_n := d.halcyon.size()
+	d.cast_begin("whisper", foot.ground_pos, {"target": foot})
+	t.check(d.halcyon.size() == squad_n and mate.side == WarSquad.SIDE_HALCYON, "a whisper on a footman turns nobody's squad")
 	_done(s)
 
 

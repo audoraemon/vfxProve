@@ -84,6 +84,9 @@ const BANNER_WON := "THE CRUSADE IS BROKEN"
 const BANNER_GATE := "THE GATE IS BROKEN"
 const BANNER_ROUTED := "THE HOST BREAKS"
 const BANNER_CHAMPION_DOWN := "THE CHAMPION IS FELLED"
+const BANNER_TURNED := "THE %s FOLLOW THEIR BANNER TO YOU"
+## What a turned squad is called in the banner, by its unit.
+const TURN_NAMES := {"H1": "CRUSADERS", "H2": "PIKEMEN", "H3": "CROSSBOWMEN", "H5": "ZEALOTS", "H4": "KNIGHTS"}
 const TAG_RAM_BLOWS := "RAM - GATE %d"
 const TAG_CHAMPION := "CHAMPION"
 const TAG_PRIEST := "WAR PRIEST"
@@ -139,6 +142,8 @@ var _late: Array[Dictionary] = []
 var _champ_down := false
 ## squad -> the battle second it leaves camp (its wave's start plus its place in the wave).
 var _go_at := {}
+## Squads of Halcyon's that a Mind Whisper turned to our side for good (CW-W9): their dead are no loss of ours.
+var _turned := {}
 ## Engagement (CW-P16): the last second a fight began or a figure fell, and the longest stretch with none while Halcyon still stood.
 var _last_engage := 0.0
 var _gap_max := 0.0
@@ -235,6 +240,7 @@ func teardown() -> void:
 	ours.clear()
 	_routes.clear()
 	_go_at.clear()
+	_turned.clear()
 	WarPalette.reset()  # the battle's god colour and material go with it, on a win, a loss or an abandon alike
 
 
@@ -565,8 +571,58 @@ func _champion_spares(p: Person, kind: StringName) -> bool:
 
 
 ## Rules.cast tells the director a power is about to take effect (before its first, instant hit): the cast's number.
-func cast_begin(_key: String, _at: Vector2) -> void:
+func cast_begin(key: String, at: Vector2, extra := {}) -> void:
 	_cast_no += 1
+	if key == "whisper":
+		_whisper_turns(at, extra)
+
+
+## CW-W9: a Mind Whisper on a Standard Bearer of Halcyon's turns him and the squad he leads to our side. Only a bearer: the Champion, his guard and every other
+## figure turn alone (one whispered figure), as the power says.
+func _whisper_turns(at: Vector2, extra: Dictionary) -> void:
+	var who: Variant = extra.get("target")
+	if not (who is Person) or not is_instance_valid(who):
+		who = MindWhisperFx.pick(crowd._field, at) if crowd != null and is_instance_valid(crowd) and crowd._field != null else null
+	if not (who is Person) or not bearers.has(who):
+		return
+	for sq in halcyon:
+		if _role[sq] == "bearer" and sq.members().has(who):
+			var host: WarSquad = _hosts.get(sq)
+			var name_of := ""
+			var squads: Array[WarSquad] = [sq]
+			if host != null and halcyon.has(host) and String(_role[host]) != "champion" and String(_role[host]) != "guard":
+				squads.append(host)
+				name_of = String(TURN_NAMES.get(_unit_of(host), "crusaders"))
+			for t in squads:
+				_turn(t)
+			bearers.erase(who)
+			_banner(BANNER_TURNED % (name_of if name_of != "" else "standard bearer's guard"))
+			return
+
+
+func _unit_of(sq: WarSquad) -> String:
+	for p in sq.members():
+		return String(sq._unit.get(p, ""))
+	return ""
+
+
+## `sq` goes over to our side for good: its figures and its mark, counted fled for Halcyon's morale (half a death each, never rallied), and it fights for us.
+func _turn(sq: WarSquad) -> void:
+	var n := sq.alive()
+	halcyon.erase(sq)
+	ours.append(sq)
+	sq.side = WarSquad.SIDE_OURS
+	sq.facing = Vector2.LEFT
+	_turned[sq] = true
+	_routes.erase(sq)
+	_go_at.erase(sq)
+	_fled.erase(sq)
+	for p in sq.members():
+		p.side = WarSquad.SIDE_OURS
+		mark_ours(p)
+	sq.extra_aura = _aura_ours
+	morale.fled(n)
+	sq.order(WarSquad.Order.MARCH, Vector2(LINE_X - 4.0, clampf(sq.centre().y, -9.0, 9.0)))  # they join our shieldwall and meet the next wave with it
 
 
 func _champion_goal() -> Vector2:
@@ -654,7 +710,8 @@ func _look(dt: float) -> void:
 	for sq in ours:
 		for f in sq.take_fallen():
 			deaths += 1
-			morale.militia_died()
+			if not _turned.has(sq):
+				morale.militia_died()
 			if String(f.role) == "prophet":
 				morale.prophet_fell()
 		_count_fled(sq, true)

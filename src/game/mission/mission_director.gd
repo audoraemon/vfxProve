@@ -70,7 +70,7 @@ func spares_from_god(_p: Person, _kind: StringName) -> bool:
 
 ## Virtual (Crusade War Task 8): a power is about to take effect (Rules.cast, after payment, before the effect is built): one number for the cast and every
 ## hit of it, so a director can count a cast once however many times it lands. Nothing by default.
-func cast_begin(_key: String, _at: Vector2) -> void:
+func cast_begin(_key: String, _at: Vector2, _extra := {}) -> void:
 	pass
 
 

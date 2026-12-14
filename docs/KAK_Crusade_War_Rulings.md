@@ -110,3 +110,12 @@ Ruling: CW-G2 - The gate is `crusade_gate.sh` (one type per call, both looks, `-
   ("broken") or the field cleared after wave 3 ("cleared"). Weights now: Standard Bearer 4, War Priest 2, ram wrecked 8; Halcyon's break is at 100% of the crusade
   fallen (`THEIRS_BREAK` 1.0), ours at 100% of the host (`OURS_BREAK` 1.0).
 - **CW-P19, target:** a scripted god wins in about 150-260 s (pooled median 150-240 s, widened by the controller). Doing nothing loses, by the gate or by our host's rout, before dawn.
+
+## Task 9c: Dominion turns squads
+
+- **CW-W9:** on the War Field a Mind Whisper cast on a Halcyon Standard Bearer turns the bearer and the squad he leads to our side. Their side marks flip
+  (`Person.war_side_mark` through `WarMarks.allegiance`), they fight for us and join our shieldwall at `LINE_X - 4`. It works on bearers only: the Champion, his guard,
+  the priests and every other figure are whispered one at a time as the power says. The squad counts as fled for Halcyon's morale (half a death each, never rallied),
+  the same as Discord; a turned figure's death costs our morale nothing. A banner says it ("THE <UNIT> FOLLOW THEIR BANNER TO YOU"). The hook is the director's
+  `cast_begin(key, at, extra)` (the power script is untouched; `Rules.cast` now passes the cast's extras). There is no Crusade page in the Info Panel yet, so the
+  rule is in this ruling and in the banner; when the Panel gets a Crusade page its Dominion line must state it.

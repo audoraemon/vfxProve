@@ -1,0 +1,422 @@
+extends RefCounted
+## The scripted policies of Halcyon's crusade (Crusade War Task 9, spec 0, 7.2, CW25): `behaviour_check --scenario=crusade --god=<type>:1` plays act_<type>
+## through _scripted() every LOOK_FRAMES with the type's two Tier 1 keys. (No class_name: preloaded as CRUSADE_ROUTES by behaviour_check.gd and the tests.)
+
+const GOD := preload("res://tools/dev/routes/god_t1.gd")
+
+const FILLED := ["ruin", "passage", "veil", "decree", "death", "dominion"]
+
+## Where a moving figure will stand: this many seconds along the way it has been walking (see `lead`).
+const SMITE_LEAD := 0.4
+
+
+# --- reads ------------------------------------------------------------------------------------------------------------------
+
+static func ready(bc, ctx: Dictionary, key: String) -> bool:
+	return bc._slot_ready(ctx.rules, ctx.slots, key)
+
+
+static func _alive(p: Variant) -> bool:
+	return is_instance_valid(p) and p is Person and (p as Person).is_alive()
+
+
+static func _cast(ctx: Dictionary, key: String, at: Vector2, extra := {}) -> bool:
+	var d: CrusadeDirector = ctx.d
+	if d.cast_refusal(key, at) != "":
+		return false
+	return ctx.rules.cast(int(ctx.slots[key]), at, extra) != null
+
+
+static func _words(p: Person) -> String:
+	return "(%.1f, %.1f)" % [p.ground_pos.x, p.ground_pos.y]
+
+
+## Where `p` will be `secs` from now at the velocity seen over the last look (kept in ctx.memo; a figure not seen before stands where he is).
+static func lead(ctx: Dictionary, p: Person, secs: float) -> Vector2:
+	var d: CrusadeDirector = ctx.d
+	var seen: Dictionary = ctx.memo.get("seen", {})
+	ctx.memo["seen"] = seen
+	var id := p.get_instance_id()
+	var out := p.ground_pos
+	if seen.has(id):
+		var before: Array = seen[id]
+		var dt := d.elapsed - float(before[1])
+		if dt > 0.05:
+			var v := (p.ground_pos - (before[0] as Vector2)) / dt
+			out = p.ground_pos + v * secs
+	return out
+
+
+## Remembers where every figure in `who` stands now, once a look, so `lead` can read a velocity.
+static func note(ctx: Dictionary, who: Array) -> void:
+	var d: CrusadeDirector = ctx.d
+	var seen: Dictionary = ctx.memo.get("seen", {})
+	ctx.memo["seen"] = seen
+	var tick: float = ctx.memo.get("tick", -1.0)
+	if d.elapsed - tick < 0.5:
+		return
+	ctx.memo["tick"] = d.elapsed
+	for v: Variant in who:
+		if _alive(v):
+			seen[(v as Person).get_instance_id()] = [(v as Person).ground_pos, d.elapsed]
+
+
+static func champion(d: CrusadeDirector) -> Person:
+	return d.champion if _alive(d.champion) else null
+
+
+## The living War Priest nearest the Champion, within 6 (his own: the one whose ring would lie over him), else null.
+static func champion_priest(d: CrusadeDirector) -> Person:
+	var c := champion(d)
+	if c == null:
+		return null
+	var best: Person = null
+	var best_d := 6.0
+	for v: Variant in d.priests:
+		if _alive(v) and (v as Person).ground_pos.distance_to(c.ground_pos) < best_d:
+			best_d = (v as Person).ground_pos.distance_to(c.ground_pos)
+			best = v
+	return best
+
+
+static func ram_alive(d: CrusadeDirector) -> bool:
+	return is_instance_valid(d.ram) and not d.ram.wrecked()
+
+
+## The ram's place `secs` on along the road it rolls (stopped, held or at the gate: where it stands).
+static func ram_ahead(d: CrusadeDirector, secs: float) -> Vector2:
+	var r := d.ram
+	if r.at_gate():
+		return r.ground_pos
+	var pts := d.field.road()
+	var s := r.road_progress() + secs * r.road_length() / WarRam.ARRIVE_SECONDS
+	var acc := 0.0
+	for i in range(1, pts.size()):
+		var seg := pts[i - 1].distance_to(pts[i])
+		if acc + seg >= s:
+			return pts[i - 1].lerp(pts[i], (s - acc) / maxf(seg, 0.001))
+		acc += seg
+	return pts[pts.size() - 1]
+
+
+## What the ram is doing: rolling (at least two crew beside it), or not.
+static func ram_rolls(d: CrusadeDirector) -> bool:
+	return ram_alive(d) and d.ram.crew_beside() >= WarRam.CREW_MIN and not d.ram.at_gate()
+
+
+## The living figures of a list.
+static func living(list: Array) -> Array[Person]:
+	var out: Array[Person] = []
+	for v: Variant in list:
+		if _alive(v):
+			out.append(v)
+	return out
+
+
+# --- the report line --------------------------------------------------------------------------------------------------------
+
+## The numbers the report lines print.
+static func state(_bc, ctx: Dictionary) -> String:
+	var d: CrusadeDirector = ctx.d
+	if d == null or d.field == null:
+		return "phase=none"
+	var ram_words := "ram=%d gate=%d" % [d.ram.blows_left(), d.ram.gate_left()] if is_instance_valid(d.ram) else "ram=gone gate=-"
+	return "%s ours=%d theirs=%d figs=%d/%d priests=%d bearers=%d champ=%s" % [ram_words, int(d.morale.ours),
+		int(d.morale.theirs), d.living(d.ours), d.living(d.halcyon), living(d.priests).size(), living(d.bearers).size(),
+		"dead" if champion(d) == null else "up"]
+
+
+# --- ruin -------------------------------------------------------------------------------------------------------------------
+
+## Halcyon's single figures that carry morale and can be struck one at a time: the Standard Bearers (12 each), then the War Priests (6 each); the Champion's own
+## priest last (his ring is the Champion's only cover).
+static func marks(d: CrusadeDirector) -> Array[Person]:
+	var out: Array[Person] = living(d.bearers)
+	var cp := champion_priest(d)
+	for p in living(d.priests):
+		if p != cp:
+			out.append(p)
+	if cp != null:
+		out.append(cp)
+	return out
+
+
+## The first of `who` a cast of `key` may be aimed at now (not on Sanctified Ground), or null.
+static func open_one(d: CrusadeDirector, key: String, who: Array[Person]) -> Person:
+	for p in who:
+		if d.cast_refusal(key, p.ground_pos) == "":
+			return p
+	return null
+
+
+## Halcyon's living figures of every squad (the ram's crew, guard, priests, bearers and the Champion too).
+static func crusaders(d: CrusadeDirector) -> Array[Person]:
+	var out: Array[Person] = []
+	for sq in d.halcyon:
+		out.append_array(sq.members())
+	return out
+
+
+## Where the most crusaders stand within `r` of a figure of theirs, a cast of `key` there not refused: {"at", "n", "who"}; "n" 0 when no aim takes any. A Standard Bearer
+## in reach counts 8 and a War Priest 4 (the morale they carry); `skip` names figures that are not wanted (the Champion's guard).
+static func densest(d: CrusadeDirector, key: String, r: float, skip := Callable()) -> Dictionary:
+	var all := crusaders(d)
+	var best := {"at": Vector2.INF, "n": 0.0, "who": []}
+	for c in all:
+		if d.cast_refusal(key, c.ground_pos) != "":
+			continue
+		var score := 0.0
+		var who: Array[Person] = []
+		for q in all:
+			if q.ground_pos.distance_to(c.ground_pos) <= r and not (skip.is_valid() and bool(skip.call(q))):
+				score += 8.0 if d.bearers.has(q) else (4.0 if d.priests.has(q) else 1.0)
+				who.append(q)
+		if score > float(best.n) + 0.0001:
+			best = {"at": c.ground_pos, "n": score, "who": who}
+	return best
+
+
+## The Champion has ridden (his stage, or Halcyon's spirit at his ride's mark): he is a target of the route.
+static func champion_rides(d: CrusadeDirector) -> bool:
+	return d.elapsed >= CrusadeDirector.CHAMPION_AT or d.morale.theirs <= CrusadeDirector.CHAMPION_MORALE
+
+
+## Smite-like cast at the Champion once he rides: his priest first (his ring is his cover), then himself; `key` is the killing power. "" when there is nothing to do.
+static func champion_work(bc, ctx: Dictionary, key: String, aim_lead: float) -> String:
+	var d: CrusadeDirector = ctx.d
+	var c := champion(d)
+	if c == null or not champion_rides(d) or not ready(bc, ctx, key):
+		return ""
+	var cp := champion_priest(d)
+	if cp != null and d.cast_refusal(key, c.ground_pos) != "":
+		if _cast(ctx, key, lead(ctx, cp, aim_lead)):
+			return "%s the champion's priest at %s" % [key, _words(cp)]
+		return ""
+	if _cast(ctx, key, lead(ctx, c, aim_lead)):
+		return "%s the champion at %s" % [key, _words(c)]
+	return ""
+
+
+static func _kind(d: CrusadeDirector, p: Person) -> String:
+	return "bearer" if d.bearers.has(p) else "priest"
+
+
+static func _live_run(ctx: Dictionary) -> CrusadeDirector:
+	var d: CrusadeDirector = ctx.d
+	if d == null or d.phase != CrusadeDirector.Phase.BATTLE:
+		return null
+	note(ctx, [d.ram, d.champion] + d.priests + d.bearers)
+	return d
+
+
+# --- ruin -------------------------------------------------------------------------------------------------------------------
+
+## Break the ram (Ember, Smite, Smite), then Smite the bearers and the priests as they stand alone behind their squads, then the Champion (his priest first).
+static func act_ruin(bc, ctx: Dictionary) -> String:
+	var d := _live_run(ctx)
+	if d == null:
+		return ""
+	if ram_alive(d):
+		if ready(bc, ctx, "ember") and _cast(ctx, "ember", ram_ahead(d, 1.0)):
+			return "ember the ram"
+		if ready(bc, ctx, "smite") and _cast(ctx, "smite", ram_ahead(d, SMITE_LEAD)):
+			return "smite the ram"
+		return ""
+	if ready(bc, ctx, "smite"):
+		var p := open_one(d, "smite", marks(d))
+		if p != null and _cast(ctx, "smite", lead(ctx, p, SMITE_LEAD)):
+			return "smite the %s at %s" % [_kind(d, p), _words(p)]
+	return champion_work(bc, ctx, "smite", SMITE_LEAD)
+
+
+# --- death ------------------------------------------------------------------------------------------------------------------
+
+## Death Mark the bearers and priests (a mark kills where it stands), the Champion when he rides (one blow kills him), Raise the fallen where Halcyon stands.
+static func act_death(bc, ctx: Dictionary) -> String:
+	var d := _live_run(ctx)
+	if d == null:
+		return ""
+	if ready(bc, ctx, "deathmark"):
+		var c := champion(d)
+		if c != null and champion_rides(d) and d.cast_refusal("deathmark", c.ground_pos) == "" and not DeathMarkFx.is_marked(c):
+			if _cast(ctx, "deathmark", c.ground_pos):
+				return "death mark the champion at %s" % _words(c)
+		var fresh: Array[Person] = []
+		for p in marks(d):
+			if not DeathMarkFx.is_marked(p):
+				fresh.append(p)
+		var p := open_one(d, "deathmark", fresh)
+		if p != null and _cast(ctx, "deathmark", p.ground_pos):
+			return "death mark the %s at %s" % [_kind(d, p), _words(p)]
+		var cp := champion_priest(d)
+		if cp != null and not DeathMarkFx.is_marked(cp) and _cast(ctx, "deathmark", cp.ground_pos):
+			return "death mark the champion's priest at %s" % _words(cp)
+	if ready(bc, ctx, "raise"):
+		for q in crusaders(d):
+			var body: Vector2 = GOD.body_near(ctx.crowd, q.ground_pos, 3.0)
+			if body != Vector2.INF and _cast(ctx, "raise", body):
+				return "raise the fallen among Halcyon's host at (%.1f, %.1f)" % [body.x, body.y]
+	return ""
+
+
+# --- veil -------------------------------------------------------------------------------------------------------------------
+
+## Silent Doom each Standard Bearer and War Priest in turn, Blight the ram between, then the Champion when he rides.
+static func act_veil(bc, ctx: Dictionary) -> String:
+	var d := _live_run(ctx)
+	if d == null:
+		return ""
+	if ready(bc, ctx, "doom"):
+		var c := champion(d)
+		var did := champion_work(bc, ctx, "doom", SilentDoom.T_STRIKE) if c != null and marks(d).size() <= 1 else ""
+		if did != "":
+			return did
+		var p := open_one(d, "doom", marks(d))
+		if p != null and _cast(ctx, "doom", lead(ctx, p, SilentDoom.T_STRIKE)):
+			return "doom the %s at %s" % [_kind(d, p), _words(p)]
+	if ram_alive(d) and ready(bc, ctx, "blight") and _cast(ctx, "blight", ram_ahead(d, 0.3)):
+		return "blight the ram"
+	return ""
+
+
+# --- passage ----------------------------------------------------------------------------------------------------------------
+
+## Our spear line's front: where a lifted squad is set down among our blades.
+static func line_drop(d: CrusadeDirector) -> Vector2:
+	var front := Vector2.INF
+	var n := 0
+	var sum := 0.0
+	for sq in d.ours:
+		for p in sq.members():
+			if p == d.prophet:
+				continue
+			if front == Vector2.INF or p.ground_pos.x < front.x:
+				front = p.ground_pos
+	for sq in d.ours:
+		for p in sq.members():
+			if p != d.prophet and absf(p.ground_pos.x - front.x) < 3.0:
+				sum += p.ground_pos.y
+				n += 1
+	return Vector2(front.x - 0.5, sum / float(maxi(n, 1))) if front != Vector2.INF else Vector2.INF
+
+
+## Windfall stone on the ram (a blow a cast), then on the densest crusaders; Skylift the Standard Bearers and War Priests, with whoever stands about them, down among
+## our spears.
+static func act_passage(bc, ctx: Dictionary) -> String:
+	var d := _live_run(ctx)
+	if d == null:
+		return ""
+	if ready(bc, ctx, "windfall"):
+		if ram_alive(d):
+			var at := ram_ahead(d, WindfallFx.T_DROP)
+			if _cast(ctx, "windfall", at, {"dir": Vector2(0, 1), "mode": "stone"}):
+				return "windfall across the ram's road"
+		var c := champion(d)
+		if c != null and champion_rides(d) and champion_priest(d) == null and d.cast_refusal("windfall", c.ground_pos) == "" \
+				and _cast(ctx, "windfall", lead(ctx, c, WindfallFx.T_DROP), {"dir": Vector2(0, 1), "mode": "stone"}):
+			return "windfall on the champion"
+		var best := densest(d, "windfall", 1.8)
+		if float(best.n) >= 4.0 and _cast(ctx, "windfall", best.at, {"dir": Vector2(0, 1), "mode": "stone"}):
+			return "windfall on %d of Halcyon's host" % int(best.n)
+	if ready(bc, ctx, "skylift"):
+		var drop := line_drop(d)
+		var p := open_one(d, "skylift", marks(d))
+		if p != null and drop != Vector2.INF and _cast(ctx, "skylift", lead(ctx, p, SkyliftFx.T_TAKE), {"to": drop}):
+			return "skylift the %s at %s into our spears" % [_kind(d, p), _words(p)]
+	return ""
+
+
+# --- decree -----------------------------------------------------------------------------------------------------------------
+
+## Leaving Is Prohibited and then Breathing Is Prohibited in its amber: the ram's crew first (a ram without crew cannot roll), then the squad with a bearer or a priest in it.
+static func act_decree(bc, ctx: Dictionary) -> String:
+	var d := _live_run(ctx)
+	if d == null:
+		return ""
+	var breath := String(GOD.amber_breath(bc, ctx))
+	if breath != "":
+		return breath
+	if GOD.amber_pending(ctx):
+		return ""
+	if not ready(bc, ctx, "noleave"):
+		return ""
+	if ram_alive(d) and d.ram.crew_beside() >= 1:
+		var near: Array[Person] = []
+		for p in crusaders(d):
+			if p.ground_pos.distance_to(d.ram.ground_pos) <= NoLeaveFx.RADIUS - 0.5:
+				near.append(p)
+		if not near.is_empty() and GOD.cast_amber(bc, ctx, d.ram.ground_pos, near):
+			return "leaving is prohibited round the ram's crew"
+	var best := densest(d, "noleave", NoLeaveFx.RADIUS - 0.6)
+	if float(best.n) >= 3.0 and GOD.cast_amber(bc, ctx, best.at, best.who):
+		return "leaving is prohibited on %d of Halcyon's host" % int(best.n)
+	return ""
+
+
+# --- dominion ---------------------------------------------------------------------------------------------------------------
+
+## Mind Whisper a footman of Halcyon's at his own Standard Bearer or War Priest (the attack order: a bearer is killed by blades, a priest too); then walk the Champion
+## to our spear line a step at a time (a whispered man is held and does not fight: our blades fell him); the ram's crew when the ram is about to break the gate (a
+## whispered man takes no crew job); Discord the squad that stands round the most morale when nothing else serves.
+static func act_dominion(bc, ctx: Dictionary) -> String:
+	var d := _live_run(ctx)
+	if d == null:
+		return ""
+	if ready(bc, ctx, "whisper"):
+		var c := champion(d)
+		if c != null and not c.shaken() and d.cast_refusal("whisper", c.ground_pos) == "":
+			var goal := Vector2(CrusadeDirector.LINE_X - 1.0, clampf(c.ground_pos.y, -4.0, 4.0))
+			var step := c.ground_pos + (goal - c.ground_pos).limit_length(MindWhisperFx.REACH - 1.0)
+			var arrived := c.ground_pos.distance_to(goal) <= 1.5
+			var to := c.ground_pos if arrived else MindWhisperFx.clamp_to(ctx.crowd.walk_grid(), c.ground_pos, step)  # at our spears he is held where he stands
+			if _cast(ctx, "whisper", c.ground_pos, {"target": c, "to": to}):
+				return "whisper the champion %s at %s" % ["to stay among our spears" if arrived else "toward our spears", _words(c)]
+		for m in marks(d):
+			if d.cast_refusal("whisper", m.ground_pos) != "" and not d.priests.has(m):
+				continue
+			var hand := _whisper_hand(d, m)
+			if hand != null and _cast(ctx, "whisper", hand.ground_pos, {"target": hand, "order": "attack", "foe": m}):
+				return "whisper a footman onto the %s at %s" % [_kind(d, m), _words(m)]
+	if ready(bc, ctx, "discord"):
+		var best := densest(d, "discord", DiscordFx.DISCORD_R)
+		if float(best.n) >= 5.0 and _cast(ctx, "discord", best.at):
+			return "discord %d of Halcyon's host" % int(best.n)
+	return ""
+
+
+## A crusader footman who can hear a whisper, within the whisper's reach of `m` and no figure with a role: the nearest to him.
+static func _whisper_hand(d: CrusadeDirector, m: Person) -> Person:
+	var best: Person = null
+	var best_d := MindWhisperFx.ATTACK_R - 0.3
+	for sq in d.halcyon:
+		for q in sq.members():
+			if q == m or not sq.role_of(q) == "" or q.shaken() or q.mind == Person.Mind.WHISPERED or q.held_by_god():
+				continue
+			var dist := q.ground_pos.distance_to(m.ground_pos)
+			if dist < best_d and d.cast_refusal("whisper", q.ground_pos) == "":
+				best_d = dist
+				best = q
+	return best
+
+
+## One look of the policy of `type`: what it did, or "".
+static func act(type: String, bc, ctx: Dictionary) -> String:
+	match type:
+		"ruin":
+			return act_ruin(bc, ctx)
+		"death":
+			return act_death(bc, ctx)
+		"veil":
+			return act_veil(bc, ctx)
+		"passage":
+			return act_passage(bc, ctx)
+		"decree":
+			return act_decree(bc, ctx)
+		"dominion":
+			return act_dominion(bc, ctx)
+	return ""
+
+
+## The no-op player: casts nothing.
+static func act_none(_bc, _ctx: Dictionary) -> String:
+	return ""

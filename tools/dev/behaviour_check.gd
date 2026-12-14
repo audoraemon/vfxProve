@@ -503,6 +503,8 @@ const GOD_HUNTS := preload("res://tools/dev/routes/god_hunts.gd")
 const GOD_T2 := preload("res://tools/dev/routes/god_t2.gd")
 ## The per-type policies of the Cube's Tier 1 rite (Cube Awaken Task 12): `--scenario=cube_t1 --god=<type>:1`, cases none and play.
 const CUBE_T1 := preload("res://tools/dev/routes/cube_t1.gd")
+## The per-type policies of Halcyon's crusade (Crusade War Task 9): `--scenario=crusade --god=<type>:1`, cases none and play (probe is Task 8's audit).
+const CRUSADE_ROUTES := preload("res://tools/dev/routes/crusade.gd")
 
 ## The capital's evacuation (capital_evac): how long it runs after the alarm, and when the east stone bridge falls.
 const CAPITAL_EVAC_SECONDS := 180.0
@@ -638,6 +640,12 @@ func _run() -> void:
 		var war_parts := String(Battlefield.arg_value(args, "--god")).split(":")
 		powers = GodTree.keys_for(war_parts[0], int(war_parts[1]) if war_parts.size() > 1 else 1) if war_parts[0] in GodTree.RING else MissionBook.crusade().default_loadout
 		mission.mission_id = CrusadeBook.ID
+		if Battlefield.arg_value(args, "--muster") == "capital":
+			# Task 9, report only: the Capital's host at half its believers (never judged).
+			mission.night_def = func() -> MissionDef:
+				var capital_def := MissionBook.crusade()
+				capital_def.muster = CrusadeMuster.make("capital", int(Conquest.population("capital") * 0.5), 0)
+				return capital_def
 	elif scenario in GOD_HUNTS.SCENARIOS:
 		# God P5 (plan Task 3): a Lantern Hunt is played by its id; its def's own loadout here, the type's below (the --god parse, hunt_route).
 		powers = MissionBook.get_mission(scenario).default_loadout
@@ -6059,8 +6067,26 @@ func _crusade(which: String) -> void:
 	match which:
 		"probe":
 			await _crusade_probe()
+		"none", "play":
+			await _crusade_play(which)
 		_:
-			print("BEHAVIOUR crusade no case=%s (cases: probe)" % which)
+			print("BEHAVIOUR crusade no case=%s (cases: none, play, probe)" % which)
+
+
+## The gate's two cases (Task 9): the battle played to the end through _scripted(), a look every LOOK_FRAMES. `none` casts nothing; `play` is
+## CRUSADE_ROUTES' policy of the `--god=<type>:1`. `--muster=capital` plays the Capital's host (report only, never judged).
+func _crusade_play(which: String) -> void:
+	var god_type := String(Battlefield.arg_value(OS.get_cmdline_user_args(), "--god")).split(":")[0]
+	if which == "play" and not god_type in CRUSADE_ROUTES.FILLED:
+		print("BEHAVIOUR refused scenario=crusade case=play (needs --god=<type>:1, type one of %s)" % ",".join(CRUSADE_ROUTES.FILLED))
+		return
+	print("BEHAVIOUR crusade look=%s" % ["night" if mission._town.look == Town.Look.NIGHT else "day"])
+	var memo := {}
+	await _scripted("crusade", "play",
+		func() -> String:
+			var ctx := _route_ctx(memo)
+			return CRUSADE_ROUTES.act_none(self, ctx) if which == "none" else CRUSADE_ROUTES.act(god_type, self, ctx),
+		func() -> String: return CRUSADE_ROUTES.state(self, _route_ctx(memo)))
 
 
 func _crusade_probe() -> void:

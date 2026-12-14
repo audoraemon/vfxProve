@@ -312,6 +312,8 @@ var footholds: Array[Structure] = []
 const SILENT_KINDS: Array[StringName] = [&"void", &"night", &"dreamt", &"shade", &"edge"]
 ## Who a mission's director keeps alive (MissionDirector.keeps_alive, registered by its setup()): spared() asks them.
 var mission_keeps: Array[Callable] = []
+## Who a mission's director has the risen pass over (MissionDirector.spares_from_risen, registered by its setup()): risen_spared() asks them.
+var mission_risen: Array[Callable] = []
 ## Who a mission's director counts as keeping watch beside the soldiers (MissionDirector.watches(), registered by its setup()): is_watch() asks.
 var mission_watch: Array[Callable] = []
 ## The Veil's Pale Eye ledger (PaleEye.mark() makes it on first use); null until a level-5 twist eyes someone. Cleared with the town.
@@ -2191,6 +2193,14 @@ func spared(p: Person) -> bool:
 	return false
 
 
+## Whether a mission's director has Raise the Dead's risen pass over `p` (any registered hook says so); false in a town.
+func risen_spared(p: Person) -> bool:
+	for c in mission_risen:
+		if c.is_valid() and c.call(p):
+			return true
+	return false
+
+
 ## Whether `p` keeps the town's watch (Veil, VL3): any soldier, or whoever a mission's director names (mission_watch).
 func is_watch(p: Person) -> bool:
 	if p == null or not is_instance_valid(p):
@@ -2799,6 +2809,7 @@ func clear_mission_hooks() -> void:
 	mission_holds.clear()
 	mission_points.clear()
 	mission_keeps.clear()
+	mission_risen.clear()
 	mission_watch.clear()
 
 

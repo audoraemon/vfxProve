@@ -463,6 +463,17 @@ var fearless_left := 0.0
 var _reassured_fled := false
 ## The side it has been set on (Divine Schism; 0: none): under FightRule.OTHER_SIDE a fighter goes for the other one.
 var side := 0
+## War figures (Crusade War, spec 5, 10, 11; a director sets them, every default leaves a town person as it was): the design it
+## wears by name ("": today's choice by role and corps), how far it strikes (a bow's), the seconds between its swings, the
+## aura's multiplier on its blows, the size it is drawn at, and the streak layer a ranged swing draws into (WarShots).
+var design_wanted := ""
+var fight_reach := FIGHT_REACH
+var fight_swing := FIGHT_SWING
+var blow_scale := 1.0
+var draw_scale := 1.0
+var shot_layer: WarShots = null
+var shot_kind := 0
+var _design_wanted_seen := ""
 ## A compulsion's pace (a run: Voice of God's Flee), its pose (&"kneel") and its mark's glyph.
 var _compel_run := false
 var compel_pose := &""
@@ -2792,7 +2803,7 @@ func _fight_step(delta: float) -> void:
 			_drift()
 	if fight_target == null:
 		return
-	if ground_pos.distance_to(fight_target.ground_pos) <= FIGHT_REACH:
+	if ground_pos.distance_to(fight_target.ground_pos) <= fight_reach:
 		_goal = Vector2.INF
 		_path = PackedVector2Array()
 		_leg = 0
@@ -2800,9 +2811,11 @@ func _fight_step(delta: float) -> void:
 		_facing = 1 if fight_target.ground_pos.x - fight_target.ground_pos.y > ground_pos.x - ground_pos.y else -1
 		# Under Decree's NO ARMS (LawZone) no guard strikes, in it or into it (Crowd.disarmed()): he stands over him.
 		if _swing_in <= 0.0 and not (crowd != null and LawMark.is_guard(self) and crowd.disarmed(self, fight_target)):
-			_swing_in = FIGHT_SWING
+			_swing_in = fight_swing
 			_swing_left = SWING_SHOW
-			fight_target.hurt(_fight_blow, self)
+			if shot_layer != null and fight_reach > 1.0:
+				shot_layer.add(ground_pos, fight_target.ground_pos, shot_kind)
+			fight_target.hurt(_fight_blow * blow_scale, self)
 
 
 ## Struck for `amount` of health by `by`: a flash and a shove, and death (damage kind frenzy) at none left. A struck
@@ -3712,9 +3725,13 @@ func _design() -> String:
 		_look = ArtKit.hash01(int(anchor.x * 64.0) * 73856093 ^ int(anchor.y * 64.0) * 19349663, 7)
 	var role := profile.role if profile != null else 0
 	var key := ((PeopleArt.generation * 64 + role) * 16 + corps) * 2 + (1 if soldier else 0)
+	if design_wanted != _design_wanted_seen:
+		_design_wanted_seen = design_wanted
+		_design_key = -1
 	if key != _design_key:
 		_design_key = key
-		_design_name = PeopleArt.design_for(soldier, role, corps, _look)
+		_design_name = PeopleArt.design_named(design_wanted, soldier) if design_wanted != "" \
+			else PeopleArt.design_for(soldier, role, corps, _look)
 		_design_info = PeopleArt.info(_design_name)
 	return _design_name
 
@@ -3899,7 +3916,7 @@ func _draw_sprite(lift: int, top_only: int) -> void:
 	var foot: Vector2 = _design_info[2]
 	var dst := Rect2(Vector2(-foot.x, -foot.y + lift), src.size)
 	# A child in a grown-up's design (its own not in the atlas yet): smaller, its feet where they were.
-	var sk := CHILD_STAND_IN_SCALE if is_child() and not _design_name.begins_with("child") else 1.0
+	var sk := CHILD_STAND_IN_SCALE if is_child() and not _design_name.begins_with("child") else draw_scale
 	if sk != 1.0:
 		dst = Rect2(Vector2(-foot.x * sk, -foot.y * sk + lift), src.size * sk)
 	if top_only != 0:

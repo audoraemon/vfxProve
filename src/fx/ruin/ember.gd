@@ -36,6 +36,8 @@ var victim: Person
 var _for_person := false
 ## Whether it took.
 var lit := false
+## A mission director's own thing it falls on (MissionDirector.ember_target(): the War Field's ram), or Vector2.INF.
+var _mine := Vector2.INF
 ## This cast's reach and the strength of the fire it starts: the ability level's (PowerBook.stat()), the consts at level 1.
 var lv_reach := REACH
 var lv_start_level := START_LEVEL
@@ -115,7 +117,10 @@ func _build() -> void:
 	victim = pick_person(ctx.field, origin)
 	_for_person = victim != null
 	if not _for_person:
-		fuel = target(ctx.env, origin, lv_reach)
+		if ctx.rules != null and ctx.rules.director != null:
+			_mine = ctx.rules.director.ember_target(origin)
+		if _mine == Vector2.INF:
+			fuel = target(ctx.env, origin, lv_reach)
 	at(T_LAND, _land)
 	ctx.play(&"q_ember", origin)
 	if DominionParts.staged(self):
@@ -127,6 +132,8 @@ func _build() -> void:
 
 ## Where it comes down.
 func landing() -> Vector2:
+	if _mine != Vector2.INF:
+		return _mine
 	if victim != null and is_instance_valid(victim):
 		return victim.ground_pos
 	return fuel.center() if fuel != null and is_instance_valid(fuel) else origin
@@ -154,6 +161,8 @@ func _land() -> void:
 			# click would have lit with nobody there, else gutters on the ground.
 			victim = null
 			fuel = target(ctx.env, origin, lv_reach)
+	if _mine != Vector2.INF and not lit and ctx.rules != null and ctx.rules.director != null:
+		lit = ctx.rules.director.embered(_mine)
 	var where := landing()
 	var lift := landing_lift()
 	if not lit and fuel != null and is_instance_valid(fuel) and not fuel.destroyed:

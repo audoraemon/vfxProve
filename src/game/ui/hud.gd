@@ -1560,6 +1560,10 @@ func _on_cast_refused(slot: int, reason: String) -> void:
 		# v0.11 M5 (the final review): a director that knows why says so in place of the plain words, in one banner.
 		var words := _rules.director.refused_words(slot, reason) if _rules.director != null else ""
 		push_banner(words if words != "" else "THEY SHAKE OFF THE WHISPER", true)
+	elif reason == "ground" or reason == "heavy":
+		# The War Field (Crusade War): a cast aimed into Sanctified Ground, or at the ram; the director words it.
+		var field_words := _rules.director.refused_words(slot, reason) if _rules.director != null else ""
+		push_banner(field_words if field_words != "" else "NOT THERE", true)
 	elif VEIL_REFUSALS.has(reason):
 		push_banner(String(VEIL_REFUSALS[reason]), true)
 	UiSound.play(&"ui_buzz")

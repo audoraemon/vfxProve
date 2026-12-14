@@ -76,7 +76,7 @@ static func zombie(v: Visitors, r: Remains.Remain, plague: bool, eyes := GRAVE_G
 	var a := v.summon(r.pos, Animal.Breed.ZOMBIE, ZOMBIE_BLOWS, mul, ZOMBIE_SEEK, ZOMBIE_BITE_R, ZOMBIE_BITE_EVERY, true)
 	a.chase_mul = ZOMBIE_CHASE
 	a.wear(r.design, r.facing, ZOMBIE_TINT, eyes)
-	v.give(a, {"knock_first": true, "spare_guise": true, "infect": plague or r.sick})
+	v.give(a, {"knock_first": true, "spare_guise": true, "infect": plague or r.sick, "spares": v.spares_risen})
 	return a
 
 

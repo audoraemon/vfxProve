@@ -183,6 +183,8 @@ class Rule extends RefCounted:
 	var touches := 0
 	var prefer_soldiers := false
 	var spare := Callable()
+	## give()'s `spares`: a Callable(p: Person) -> bool the hunt passes over when it answers true (the risen on a director's field).
+	var spares := Callable()
 	## An undead's hold on the citizen it hunts (corners()): whom it is near, and for how long without a break.
 	var corner_of: Person
 	var corner_t := 0.0
@@ -264,12 +266,19 @@ func give(a: Animal, traits: Dictionary) -> void:
 		r.prefer_soldiers = String(traits.prefer) == "soldiers"
 	if traits.has("spare"):
 		r.spare = traits.spare
+	if traits.has("spares"):
+		r.spares = traits.spares
 
 
 ## Whether visitor `a` is still on its march (give()'s `march`).
 func marching(a: Animal) -> bool:
 	var r: Rule = _rules.get(a)
 	return r != null and r.march != Vector2.INF
+
+
+## Whether a mission's director has the risen pass over `p` (Crowd.risen_spared()): the zombie's `spares` trait.
+func spares_risen(p: Person) -> bool:
+	return _crowd != null and _crowd.risen_spared(p)
 
 
 ## The visitors still on their feet.
@@ -609,6 +618,8 @@ func _go_home(a: Animal, r: Rule, delta: float) -> void:
 ## Whether visitor rule `r` may hunt `p` at all: not a guised person under spare_guise, not one withering already under
 ## `wither`, and a soldier under prey "soldiers".
 static func _fair(r: Rule, p: Person) -> bool:
+	if r.spares.is_valid() and r.spares.call(p):
+		return false
 	if r.spare_guise and p.guised():
 		return false
 	if r.wither > 0.0 and p.withered():

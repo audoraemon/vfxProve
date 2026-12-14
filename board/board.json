@@ -1,9 +1,11 @@
 {
- "hash": "a1321ce6659b9d73",
- "updated": "2026-12-14T02:45:01+07:00",
+ "hash": "f146cbffb8edf222",
+ "updated": "2026-12-14T12:15:38+07:00",
  "changes": {
-  "date": "<t:1797191101:f>",
-  "items": []
+  "date": "<t:1797225338:f>",
+  "items": [
+   "New: Crusade War: Halcyon retakes 90%+ towns"
+  ]
  },
  "snapshot": {
   "project": {
@@ -137,6 +139,14 @@
     "branch": "feat/Develop-Main",
     "updated": "2026-11-17",
     "order": 218
+   },
+   "crusade-war": {
+    "title": "Crusade War: Halcyon retakes 90%+ towns",
+    "status": "todo",
+    "area": "Design",
+    "needs_you": false,
+    "updated": "2026-12-14",
+    "order": 900
    },
    "cube-art": {
     "title": "The Cube: Starlit Cloister art round (Codex)",

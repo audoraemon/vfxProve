@@ -54,8 +54,9 @@ var _fallen: Array[Dictionary] = []
 var _started := 0
 
 
-## A squad of `spec` at `at` for `side`, in the order `index` (it looks at its orders every LOOK seconds, offset by its index).
-static func make(d: MissionDirector, side_: int, spec: Dictionary, at: Vector2, index_: int) -> WarSquad:
+## A squad of `spec` at `at` for `side`, in the order `index` (it looks at its orders every LOOK seconds, offset by its index); `marks`, when
+## given, has the squad registered (the side ring and pennant, spec 10.1).
+static func make(d: MissionDirector, side_: int, spec: Dictionary, at: Vector2, index_: int, marks: WarMarks = null) -> WarSquad:
 	var s := WarSquad.new()
 	s._d = d
 	s.side = side_
@@ -76,6 +77,8 @@ static func make(d: MissionDirector, side_: int, spec: Dictionary, at: Vector2, 
 				s._members.append(p)
 	s._started = s._members.size()
 	s._rows = 2
+	if marks != null:
+		marks.add_squad(s)
 	return s
 
 
@@ -92,6 +95,7 @@ func _spawn(m: Dictionary, tint: Color, at: Vector2) -> Person:
 	p.corps = Person.Corps.NONE
 	p.side = side
 	p.design_wanted = str(m.design)
+	p.material = WarPalette.material()  # the one shared palette-key material (CW22): never one per figure
 	p.tabard_tint = tint
 	p.health = float(st.health)
 	var reach := float(st.reach)
@@ -336,3 +340,13 @@ func take_fallen() -> Array[Dictionary]:
 ## Whether `p` is a straggler: away from the squad's lead by more than STRAGGLE (spec 10.1).
 func straggler(p: Person) -> bool:
 	return p.ground_pos.distance_to(_lead) > STRAGGLE
+
+
+## The role of `p` in this squad ("", "bearer", "priest", "prophet" or "champion").
+func role_of(p: Person) -> String:
+	return str(_role.get(p, ""))
+
+
+## The figures as placed, living or not (read only; the marks walk it without building an array).
+func roster() -> Array[Person]:
+	return _members

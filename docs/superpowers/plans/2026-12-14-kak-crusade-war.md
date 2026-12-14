@@ -470,19 +470,25 @@ Spec: §0, §7.2, CW25. Needs Task 8.
 
 ### Task 10: World Map, hub, Prepare, Info Panel and results (review)
 
-Spec: §3.2, §4, CW3, CW4. Needs Tasks 2 and 7. Parallel with Tasks 8 and 11.
+Spec: §3.2, §4, CW3, CW4, CW33 (the battle symbol, user Q2). Needs Tasks 2 and 7. Parallel with Tasks 8 and 11.
 
 **Files:**
 - Modify: `src/game/ui/world_map.gd` (`spot_state` :320 gains `"besieged"`; `info_lines` :484 the plate lines of spec §3.2;
   `night_lines` :501 `The crusade: <town>`; `card_text` the crusade card's type `Crusade`, goal and pay line; a red banner over a besieged
-  spot), `src/game/ui/hub_status.gd` (`crusade_line()` beside `hunt_line()` :88), `src/game/ui/god_chamber.gd` (the hub shows it),
+  spot; the **crossed-swords battle symbol** beside the spot: `func battle_symbol(id) -> Dictionary` (`{"shown": bool, "animated": bool,
+  "phase": float}`), animated (two swords clash in a ~1.2 s loop: apart, strike, spark, settle) while besieged, still while warned, none
+  when held or with no crusade; drawn procedurally in the map's layer through the `piece()` art hook (`map/swords` when painted), in
+  the 640 x 360 design units, placed so it never covers the spot's name ribbon or the plate), `src/game/ui/hub_status.gd` (`crusade_line()` beside `hunt_line()` :88), `src/game/ui/god_chamber.gd` (the hub shows it),
   `src/game/ui/results_screen.gd` (a crusade plate beside the Hunt's lines :462; ending titles `THE CRUSADE IS BROKEN`, `THE GATE IS
   BROKEN`, `THE HOST BREAKS`, `THE CRUSADE HOLDS THE FIELD`), `src/game/ui/prepare_screen.gd` (briefing from the def; no loadout
   change), `src/game/mission/mission_info.gd` (an entry for `crusade` per the Mission Info Panel's how-to; live pictures of the ram,
   a ring, the Champion), `src/game/game.gd` FLOW (a besieged-town step only if FLOW covers the World Map's Hunt step; else none).
 - Create: `tests/test_crusade_ui.gd`.
 
-- [ ] **Step 1: Write the failing test** `test_crusade_ui.gd`: the plate says each line of spec §3.2 at 5, 2, 1 and 0 nights; a besieged
+- [ ] **Step 1: Write the failing test** `test_crusade_ui.gd`: the plate says each line of spec §3.2 at 5, 2, 1 and 0 nights;
+  `battle_symbol()` is none when held, still at 2 and 1 nights, animated at 0 (its phase advances with `_process` time and wraps at the
+  loop length), shown for each besieged town when two are, never for a sealed or locked spot, and its rect stays inside the frame and
+  off the name ribbon at the four window sizes; a besieged
   100% town shows `Besieged: pays no Faith` and no conquered seal; Descend on it opens a fan of one crusade card; the hub line matches;
   the results plate for a win and a loss (percent before and after, veterans, Faith, Divine Power, next crusade); the Info Panel opens
   on the crusade without error; the four window sizes of `test_world_map` hold for the new banner.
@@ -544,8 +550,11 @@ Spec: §11, CW25, CW27. Needs every task.
 
 - [ ] **Step 1: Bench** on a quiet, plugged-in machine with `--always-on-top`, nothing else running (memory `kak-m1-perf-debt`):
   `bash /c/BURIN_NITRO/Godot/GIT/kak-tools/heavy.sh "crusade: bench" -- bash tools/dev/land.sh --bench-only --bench=HEAD
-  --pairs="crusade:crusade warning:warning"` plus the same with `--extra="--muster=capital"`. Read median frame, 1% low and draw calls.
-  Expected within CW27. Over budget: profile first (CPU vs draw calls), cut figure cost before figure count, re-bench.
+  --pairs="crusade:crusade warning:warning" --extra="--muster=capital"` (the 200-figure cap: 50 vs 150, the binding size since the
+  user's 1-per-5 answer, Q1), once with `--look=day` and once with `--look=night` (the grades differ), plus Aldermere's 156 for the
+  record. Read median frame, 1% low and draw calls. Expected within CW27 at 200 figures in both looks. Every battle is now 150-200
+  figures, so this is the milestone's main risk: if Task 5's squad test already shows Person cost scaling badly, bench early (after
+  Task 7) rather than waiting for Task 13. Over budget: profile first (CPU vs draw calls), cut figure cost before figure count, re-bench.
 - [ ] **Step 2: Tuning order** (only if the gate or the bench asks): the policy first; then stage times; then morale per death; then ram
   pace and gate blows; then unit blows and health; never the spread of priests and bearers (opposition is work). Each change re-runs the
   gate of the affected types and re-records only the `crusade_*` rows.

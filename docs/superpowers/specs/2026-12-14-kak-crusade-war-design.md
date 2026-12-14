@@ -393,6 +393,7 @@ The two hosts must read apart by symbol and colour at every zoom, including the 
 
 - The game is CPU and draw-call bound; Forward+ runs the town at about 116-124 fps today (memory: KAK frame rate). The battle is
   at most 200 figures plus the ram, fewer than Aldermere's 320 people, but every figure may be fighting.
+- With 1 soldier per 5 believers (Q1) every battle is 150-200 figures, so the bench runs at the 200 cap (50 vs 150) in both looks.
 - **Budget (binding at the bench, quiet machine, `--always-on-top`):** the War Field at its peak (every squad engaged, whole field in
   view) holds a median frame time no worse than 110% of Aldermere's quiet bench on the same build, and its 1% low stays above 60 fps.
   Draw calls no more than Aldermere's.

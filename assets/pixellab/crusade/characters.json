@@ -1,0 +1,36 @@
+{
+	"_note": "PixelLab character ids of the Crusade War troop designs (size 16 on the 24 canvas, standard mode, low top-down, medium shading, single black outline). Pilot of 2026-12-14; see docs/KAK_Crusade_War_Troops.md.",
+	"h1_footman": "4431ae68-81d4-4a94-9ee0-05e0452e40d3",
+	"_rejected": {
+		"h1_footman_size24": "8592ba3b-4446-4ea6-8e11-78df369e7e43",
+		"f1_spearman_size24": "18c7352e-c727-4305-904a-18110b8b5c40",
+		"f1_spearman_v1_gray": "c208ef07-680a-475f-9f8c-4df744847e60",
+		"h3_crossbowman_v1": "75b37bfd-f05f-46c0-bf02-d7c138a506e9",
+		"h7_standard_v1": "bfa94883-3230-4508-b3b3-9af180df2348",
+		"f4_veteran_v1": "b7e2dab7-ffa9-402e-b972-5daf2e9ffe43",
+		"f3_brawler_v1": "3e0ece98-22cf-43bd-b038-245186772be2",
+		"f3_brawler_v2": "71bb5f36-cc3b-4b88-80c0-fb8d30e6fa90",
+		"h5_flagellant_v1": "79018726-b6a9-48ca-bd49-a266c7b086a1",
+		"h9_champion_v1": "2ce940d8-d114-40b2-8681-0eeb1047a095",
+		"h9_champion_v2_blue": "1a8e5cae-09c6-4831-8fb0-58b4074f2da3"
+	},
+	"f2_archer": "2a235818-4d4d-4b12-894d-1c71be886d5c",
+	"f3_brawler": "bbe214b3-49d1-4bf8-9f23-bd682426bf4d",
+	"f4_veteran": "23fa9200-3986-4455-a1aa-dc3dbf234eec",
+	"f5_prophet": "030d27e2-2e7a-4224-b96b-017a45f3d5a0",
+	"h2_pikeman": "ebb889d0-140a-4a61-b1bb-e9020f67943d",
+	"h3_crossbowman": "223f66b6-1e97-4f68-93b5-d0fb9bbaa07a",
+	"h5_flagellant": "b1becf4a-a8be-4893-9330-7c4672640c23",
+	"h6_warpriest": "f33cf3ed-1c7c-437e-8e68-6b6cc3f9ae84",
+	"h7_standard": "fc5db666-2225-47c0-9452-d4a9cf01c380",
+	"h9_champion": "9db21585-eb15-4b70-aec5-9eb77e9fa4e3",
+	"f1_spearman": "089f7b2f-b423-4cfa-981c-2d679a4c2a8e",
+	"h4_holy_knight": {
+		"object_id": "453e9da3-ab5c-4905-aab5-839759bd1345",
+		"note": "rotations only, 32x32 object (create_object_pro_flash)"
+	},
+	"h8_battering_ram": {
+		"object_id": "87e28be3-079d-4808-8807-990afff44371",
+		"note": "48x48 object, roll/hit/wrecked on south-west only (mirror for south-east)"
+	}
+}

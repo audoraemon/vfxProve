@@ -391,6 +391,8 @@ var env: EnvironmentField
 var drawn_src := Rect2()
 var drawn_dst := Rect2()
 var drawn_upright := false
+## The atlas that frame is in (a 48 px war design is in the war atlas, not the people atlas): what an overlay of it draws from.
+var drawn_atlas: Texture2D
 ## This person's own speed multiplier, drawn from PACE_RANGE, so a crowd is not a marching column.
 var pace := 1.0
 ## Seconds until the next draw-order reading, staggered by instance so a crowd does not all re-sort together.
@@ -3932,7 +3934,8 @@ func _draw_sprite(lift: int, top_only: int) -> void:
 		src.size.y = keep
 		sil.size.y = keep
 		dst.size.y = keep * sk
-	var atlas := PeopleArt.atlas()
+	var atlas: Texture2D = _design_info[6]
+	drawn_atlas = atlas
 	drawn_src = src
 	drawn_dst = dst
 	drawn_upright = state != State.DEAD and _lift <= 8.0

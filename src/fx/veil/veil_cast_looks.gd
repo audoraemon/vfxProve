@@ -423,9 +423,9 @@ class Peel extends Node2D:
 			var feet := Iso.ground_to_screen(p.ground_pos)
 			draw_set_transform_matrix(Transform2D(Vector2(1, 0), Vector2(skew, ky), feet))
 			for d: Vector2 in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
-				draw_texture_rect_region(PeopleArt.atlas(), Rect2(p.drawn_dst.position + d, p.drawn_dst.size), sil,
+				draw_texture_rect_region(p.drawn_atlas, Rect2(p.drawn_dst.position + d, p.drawn_dst.size), sil,
 					Color(VeilParts.VEIL, 0.55 * a))
-			draw_texture_rect_region(PeopleArt.atlas(), p.drawn_dst, sil, Color(VeilParts.BLACK, a))
+			draw_texture_rect_region(p.drawn_atlas, p.drawn_dst, sil, Color(VeilParts.BLACK, a))
 		draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
@@ -434,12 +434,14 @@ class Peel extends Node2D:
 class ShadeFade extends Node2D:
 	var sil := Rect2()
 	var dst := Rect2()
+	var atlas: Texture2D
 	var clock := 0.0
 	const LIFE := 1.4
 
 	func take(p: Person, seed_value: int) -> void:
 		sil = ShadowPlayFx.sil_of(p)
 		dst = p.drawn_dst
+		atlas = p.drawn_atlas
 		position = Iso.ground_to_screen(p.ground_pos)
 		add_to_group(SolarisPit.GROUP)
 		var m := PixelParticles.new()
@@ -475,8 +477,8 @@ class ShadeFade extends Node2D:
 		var a := 1.0 - k
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(sx, sy))
 		for d: Vector2 in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
-			draw_texture_rect_region(PeopleArt.atlas(), Rect2(dst.position + d, dst.size), sil, Color(VeilCastLooks.SILVER, 0.9 * a))
-		draw_texture_rect_region(PeopleArt.atlas(), dst, sil, Color(VeilParts.BLACK, a))
+			draw_texture_rect_region(atlas, Rect2(dst.position + d, dst.size), sil, Color(VeilCastLooks.SILVER, 0.9 * a))
+		draw_texture_rect_region(atlas, dst, sil, Color(VeilParts.BLACK, a))
 		draw_set_transform(Vector2.ZERO)
 
 

@@ -236,7 +236,7 @@ static func _whisper_turns_squad(t) -> void:
 	d.cast_begin("whisper", b.ground_pos, {"target": b})
 	t.check(d.ours.has(host) and not d.halcyon.has(host) and d.halcyon.size() == halcyon_before - 2, "the bearer's squad and the bearer's own come over to our side")
 	t.check(host.side == WarSquad.SIDE_OURS and WarMarks.allegiance(host.members()[0]) == WarSquad.SIDE_OURS and host.members()[0].side == WarSquad.SIDE_OURS, "their side and their mark are ours")
-	t.check(is_equal_approx(before - d.morale.theirs, 0.5 * (n + 1) * d.morale.per_crusader), "they count as fled for Halcyon (half a death each: %.2f)" % (before - d.morale.theirs))
+	t.check(is_equal_approx(before - d.morale.theirs, 0.5 * (n + 1) * d.morale.per_crusader + WarMorale.DEFECTION_SHOCK), "one turned squad: the fled count plus the defection shock of 10 (%.2f)" % (before - d.morale.theirs))
 	t.check(not d.bearers.has(b) and (s.banners as Array).any(func(x: String) -> bool: return x.ends_with("FOLLOW THEIR BANNER TO YOU")), "the bearer is no longer Halcyon's and the banner tells it")
 	var fallen_before := d.morale.ours
 	for p in host.members():
@@ -266,7 +266,7 @@ static func _whisper_turns_crew(t) -> void:
 	var at := d.ram.ground_pos
 	d.cast_begin("whisper", man.ground_pos, {"target": man})
 	t.check(d.ours.has(crew_sq) and not d.halcyon.has(crew_sq) and crew_sq.side == WarSquad.SIDE_OURS, "the whole crew comes over to our side")
-	t.check(is_equal_approx(before - d.morale.theirs, 0.5 * n * d.morale.per_crusader), "the crew counts as fled for Halcyon (%.2f)" % (before - d.morale.theirs))
+	t.check(is_equal_approx(before - d.morale.theirs, 0.5 * n * d.morale.per_crusader + WarMorale.DEFECTION_SHOCK), "the crew counts as fled for Halcyon plus the defection shock of 10 (%.2f)" % (before - d.morale.theirs))
 	t.check((s.banners as Array).has(CrusadeDirector.BANNER_CREW_TURNED), "the banner tells it")
 	t.check(d.ram.crew_beside() == 0, "no crew stands beside the ram")
 	_run(s, 10.0)

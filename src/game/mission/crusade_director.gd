@@ -603,6 +603,7 @@ func _whisper_turns(at: Vector2, extra: Dictionary) -> void:
 			for t in squads:
 				_turn(t)
 			bearers.erase(who)
+			morale.defection()
 			_banner(BANNER_TURNED % (name_of if name_of != "" else "standard bearer's guard"))
 			return
 
@@ -615,6 +616,7 @@ func _turn_crew() -> void:
 	old.passive = false
 	_role[old] = "turned"
 	_turn(old)
+	morale.defection()
 	_crew_squad = _squad(WarSquad.SIDE_HALCYON, WarUnits.H8, 0, "", ram.ground_pos, "crew")
 	_wave[_crew_squad] = -1
 	_crew_squad.order(WarSquad.Order.CREW, ram)
@@ -780,6 +782,9 @@ func _push() -> void:
 	if elapsed < SECOND_WAVE_AT or elapsed - _last_engage < PUSH_AFTER or elapsed - _last_push < PUSH_AFTER:
 		return
 	_last_push = elapsed
+	for sq in ours:  # CW-W9c: a turned squad charges the nearest of Halcyon's with our line
+		if _turned.has(sq) and sq.alive() > 0:
+			sq.order(WarSquad.Order.CHARGE, _nearest_squad_of(sq))
 	for sq in halcyon:
 		if sq.alive() == 0:
 			continue

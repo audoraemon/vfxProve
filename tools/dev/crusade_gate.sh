@@ -11,7 +11,7 @@
 #   --save=<dir>      with --type: writes each look's gate lines to <dir>/crusade.<type>.<look>.txt
 #   --judge=<dir>     runs nothing: reads <dir>/crusade.<type>.<look>.txt for the six types and both looks and prints the table wins/median/idle per type and look and
 #                     `crusade_gate tier=1 pass=K/6 none_lost=K/6 median=S PASS|FAIL` (K: the types that PASSed in both looks). PASS iff every type's gate PASSed in each look (wins at least 2/3, idle at most 45 s),
-#                     none_lost is 6/6 (3 seeds x 2 looks, some saved type ran --with-none in both looks) and the pooled median of every winning play run is 180-240 s
+#                     none_lost is 6/6 (3 seeds x 2 looks, some saved type ran --with-none in both looks) and the pooled median of every winning play run is 150-240 s (CW-P19, widened)
 #                     (CW25). A missing file, or one whose gate line is not `route=god:<that type>`, is FAIL.
 #   --from-refs=FILE  with --type: passed to gate.sh, which reads the runs from refs_check.sh's per-row lines and runs nothing (CI)
 #   --jobs=N          passed to gate.sh (its default is 6 runs at once; 3 here, or 2 while another session runs Godot)
@@ -110,7 +110,7 @@ echo "wins/median/idle   (crusade, tier 1, six types x DAY and NIGHT)"
 printf '%s' "$rows"
 # none_lost: every none run of both looks (3 seeds x 2 looks) lost; a look with no none run saved is not proven
 [ "$none_looks" -ge 2 ] && [ "$none_lost" -eq $((none_looks * 3)) ] || allok=0
-case "$median" in ""|-|*[!0-9]*) allok=0;; *) { [ "$median" -lt 180 ] || [ "$median" -gt 240 ]; } && allok=0;; esac
+case "$median" in ""|-|*[!0-9]*) allok=0;; *) { [ "$median" -lt 150 ] || [ "$median" -gt 240 ]; } && allok=0;; esac
 verdict=PASS; [ "$allok" = 1 ] || verdict=FAIL
 echo "crusade_gate tier=1 pass=$pass/6 none_lost=$none_lost/$((none_looks * 3)) median=$median $verdict"
 [ "$verdict" = PASS ]

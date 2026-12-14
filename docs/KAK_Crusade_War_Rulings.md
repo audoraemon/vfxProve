@@ -109,7 +109,7 @@ Ruling: CW-G2 - The gate is `crusade_gate.sh` (one type per call, both looks, `-
 - **CW-P18, no instant win:** felling the Champion costs Halcyon 40 morale (`WarMorale.CHAMPION_FELLED`) and is a step, not a win. The wins are Halcyon's morale at 0
   ("broken") or the field cleared after wave 3 ("cleared"). Weights now: Standard Bearer 4, War Priest 2, ram wrecked 8; Halcyon's break is at 100% of the crusade
   fallen (`THEIRS_BREAK` 1.0), ours at 100% of the host (`OURS_BREAK` 1.0).
-- **CW-P19, target:** a scripted god wins in about 150-260 s (pooled median 150-240 s, widened by the controller). Doing nothing loses, by the gate or by our host's rout, before dawn.
+- **CW-P19, target:** a scripted god wins in about 150-260 s (pooled median 150-240 s). Doing nothing loses, by the gate or by our host's rout, before dawn.
 
 ## Task 9c: Dominion turns squads
 
@@ -128,3 +128,10 @@ Ruling: CW-G2 - The gate is `crusade_gate.sh` (one type per call, both looks, `-
   No blow count changed, no kill power given: the answer is time and morale.
 - **CW-P20, the late push:** when nothing has been engaged for 20 s (after wave 2 leaves) Halcyon's holding, line, vanguard and riding squads and the Champion charge
   our line, so no standoff outlasts 20 s while Halcyon has unbroken squads. Wave pressure only; no number changed.
+
+## Task 9e: the defection shock
+
+- **CW-W9c:** each time a whole squad turns (a bearer's squad under CW-W9, a ram crew under CW-W9b) Halcyon loses 10 more morale (`WarMorale.DEFECTION_SHOCK`) on top
+  of the fled count: seeing comrades defect breaks spirit. Turned squads also charge the nearest Halcyon squad whenever the CW-P20 push fires. The rule is told by the
+  banner and must appear in the Crusade card/Info Panel text when that page lands (MissionInfo.CRUSADE is not on this branch; it is on feat/crusade-map):
+  "A Mind Whisper on a Standard Bearer or a ram crewman turns his whole squad to you. Halcyon loses 10 more spirit each time a squad defects."

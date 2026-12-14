@@ -15,6 +15,8 @@ const PRIEST := 2.0
 const PROPHET := 25.0
 const RAM_WRECKED := 8.0
 const GATE_BLOW := 3.0
+## Seeing a whole squad defect to the god breaks Halcyon's spirit, on top of the fled count (CW-W9c).
+const DEFECTION_SHOCK := 10.0
 ## The Champion felled is a great blow to Halcyon's spirit, never a win by itself (CW-P18).
 const CHAMPION_FELLED := 40.0
 ## The Champion within 6 of our line costs this much a second.
@@ -66,6 +68,10 @@ func prophet_fell() -> void:
 
 func ram_wrecked() -> void:
 	_theirs(RAM_WRECKED)
+
+
+func defection() -> void:
+	_theirs(DEFECTION_SHOCK)
 
 
 func champion_felled() -> void:

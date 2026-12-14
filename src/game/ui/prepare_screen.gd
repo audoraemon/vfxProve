@@ -27,6 +27,8 @@ const REFUSE_SECONDS := 1.5
 const REFUSE_SEALED := "Sealed by the Lantern: %s left"
 ## The header while the Hunt is the night (god P2, spec §10.2, Ruling P2-5).
 const HUNT_HEADER := "THE LANTERN HUNT"
+## The header while a besieged town's crusade is the night (Crusade War, spec 3.2; red).
+const CRUSADE_HEADER := "HALCYON'S CRUSADE"
 ## The header while an Awaken rite is the night (god P3, MS §1; gold).
 const RITE_HEADER := "THE AWAKENING RITE"
 ## What the panel says when a pick is refused, by Draft.refusal()'s answer.
@@ -478,6 +480,8 @@ func _draw_ui() -> void:
 func header_text() -> String:
 	if is_rite():
 		return RITE_HEADER
+	if mission != null and CrusadeBook.is_crusade(mission.id):
+		return CRUSADE_HEADER
 	if god != null and not GodNight.hunt_for(god).is_empty():
 		return HUNT_HEADER
 	return "PREPARE THE MANIFESTATION"
@@ -491,7 +495,7 @@ func _draw_header() -> void:
 	# Body size only if the header (and the look after it) would meet the budget text at the right.
 	if 8.0 + UiTheme.width(s, size) + tail > 632.0 - UiTheme.width(budget_text(), UiTheme.SIZE_SMALL) - 8.0:
 		size = UiTheme.SIZE_BODY
-	UiTheme.text(_ui, Vector2(8, 24), s, size, UiTheme.COL_BAD if s == HUNT_HEADER else UiTheme.COL_GOLD)
+	UiTheme.text(_ui, Vector2(8, 24), s, size, UiTheme.COL_BAD if s == HUNT_HEADER or s == CRUSADE_HEADER else UiTheme.COL_GOLD)
 	if when != "":
 		UiTheme.text(_ui, Vector2(8.0 + UiTheme.width(s, size) + 10.0, 24.0), when, UiTheme.SIZE_SMALL, UiTheme.COL_DIM)
 
@@ -622,6 +626,8 @@ func brief_rows() -> Array:
 	var loadout := ["LOADOUT", "%d slots, %d Might to spend on them" % [draft.slots, draft.capacity]]
 	if is_rite():
 		return _rite_rows()
+	if mission != null and CrusadeBook.is_crusade(mission.id):
+		return _crusade_rows()
 	var hunt := GodNight.hunt_for(god) if god != null else {}
 	if not hunt.is_empty():
 		return [
@@ -646,6 +652,22 @@ func brief_rows() -> Array:
 		city,
 		loadout,
 		temple,
+	]
+
+
+## The crusade's briefing (Crusade War, spec 4): the battle, the win and the loss, the two hosts, and what winning and losing do to the town. The
+## loadout is the god's whole tree, so no row for it.
+func _crusade_rows() -> Array:
+	var town := Conquest.town_name(mission.muster.town) if mission.muster != null else "the town"
+	var tier := maxi(god.tier, 1) if god != null else 1
+	var hosts := "%d of yours, %d veterans, v %d crusaders" % [mission.muster.host, mission.muster.veterans, mission.muster.crusade] if mission.muster != null else ""
+	return [
+		["BATTLE", mission.brief[0] if not mission.brief.is_empty() else mission.name],
+		["WIN", mission.goal],
+		["LOSE", mission.lose],
+		["HOSTS", hosts],
+		["IF WON", "%s held, Faith +%d, +%d toward your next level; the militia kept" % [town, CrusadeBook.CRUSADE_FAITH * tier, GodNight.MAIN_DP * tier]],
+		["IF LOST", "%s falls to %d%%; its veterans are lost" % [town, Conquest.FALL_PERCENT]],
 	]
 
 

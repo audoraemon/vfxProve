@@ -103,9 +103,16 @@ const ACT_TITLES := {"festival": "THE FEAST IS BROKEN", "closed": "THE SQUARE IS
 	"standards": "THE STANDARDS ARE BROKEN", "houses": "THE HUNT TAKES THEIR HOUSES",
 	"freed": "THE PYRE STAYS COLD", "burned": "THE PYRE BURNS"}
 
+## Crusade War (spec 4): the crusade's endings by the director's reason. Won by the Champion's fall or the host's break reads THE CRUSADE IS BROKEN;
+## lost by the gate, the host or dawn reads as below.
+const CRUSADE_TITLES := {"broken": "THE CRUSADE IS BROKEN", "champion": "THE CRUSADE IS BROKEN", "gate": "THE GATE IS BROKEN",
+	"routed": "THE HOST BREAKS", "dawn": "THE CRUSADE HOLDS THE FIELD"}
+
 ## The line across the top for each way a mission can end.
 ## `def` (the mission's) may carry its own titles: a won night's win_title, a lost night's lose_titles[reason].
 static func title_for(won: bool, reason: String, def: MissionDef = null) -> String:
+	if def != null and CrusadeBook.is_crusade(def.id):
+		return String(CRUSADE_TITLES.get(reason, CRUSADE_TITLES.broken if won else CRUSADE_TITLES.dawn))
 	if def != null:
 		if won and def.win_title != "":
 			return def.win_title
@@ -370,6 +377,8 @@ static func descend_rows(result: Dictionary) -> Array:
 	if not rite_of(result).is_empty():
 		var rite_won := bool(result.get("won", false))
 		return [[String(goal.get("label", "")), "", "ok" if rite_won else "x", ""]]
+	if not crusade_of(result).is_empty():  # a crusade has no Descent: its goal row is ticked by the win and pays no believers
+		return [[String(goal.get("label", "")), "", "ok" if bool(result.get("won", false)) else "x", ""]]
 	var main := bool(d.get("main", false))
 	var rows := [[String(goal.get("label", "")), ("+%d" % int(d.get("main_reward", 0))) if main else "", "ok" if main else "x", ""]]
 	for w: Dictionary in d.get("wishes", []):
@@ -453,6 +462,8 @@ static func god_lines(result: Dictionary) -> PackedStringArray:
 		out.append("Level %d   +1 ability point" % level)
 	if int(g.get("lost", 0)) > 0:
 		out.append("%d Divine Power lost at the cap" % int(g.get("lost", 0)))
+	if not crusade_of(result).is_empty():
+		return _crusade_lines(out, g)
 	out.append("Believers %d   Faith +%d, %d now" % [int(g.get("believers", 0)), int(g.get("faith", 0)), int(g.get("faith_total", 0))])
 	var change := int(g.get("notice_change", 0))
 	if change == 0:
@@ -481,6 +492,38 @@ static func god_lines(result: Dictionary) -> PackedStringArray:
 		out.append(CONQUER_LINE % int(g.get("conquer_faith", 0)))
 	out.append("Night %d" % int(g.get("night", 0)))
 	return out
+
+
+## The crusade plate (Crusade War spec 4, CW6, CW7), after the Divine Power and level lines: won, the town held at its percent, the militia kept as
+## veterans, the Faith paid and the next crusade's night; lost, the town's fall in percent, the veterans lost, no Faith, and what brings the next one.
+static func _crusade_lines(out: PackedStringArray, g: Dictionary) -> PackedStringArray:
+	var c: Dictionary = g.crusade
+	var town := Conquest.town_name(String(c.get("town", "")))
+	var next := int(c.get("next_in", -1))
+	if bool(c.get("won", false)):
+		out.append("%s is held: %d%% believe" % [town, int(c.get("percent", 0))])
+		out.append("Veterans kept for %s: %d" % [town, int(c.get("veterans", 0))])
+		out.append("Faith +%d, %d now" % [int(g.get("faith", 0)), int(g.get("faith_total", 0))])
+		out.append("The next crusade: %s" % ("in %s" % GodSlot.nights_text(next) if next > 0 else "none planned"))
+	else:
+		out.append("%s FALLS TO %d%%  (from %d%%)" % [town.to_upper(), int(c.get("percent", 0)), int(c.get("percent_before", 0))])
+		out.append("The militia's veterans are lost")
+		out.append("Faith +%d, %d now" % [int(g.get("faith", 0)), int(g.get("faith_total", 0))])
+		out.append("No crusade until %s passes %d%% again" % [town, Conquest.CRUSADE_PERCENT])
+	out.append("Night %d" % int(g.get("night", 0)))
+	return out
+
+
+## The crusade's own dictionary in a result's god lines ({} for any other night).
+static func crusade_of(result: Dictionary) -> Dictionary:
+	var g := _god_of(result)
+	return g.crusade if g.get("crusade") is Dictionary and not (g.crusade as Dictionary).is_empty() else {}
+
+
+## "Halcyon's Crusade  -  <town>" when the night was a crusade, else "": results draw it in place of the mission line.
+static func crusade_called(result: Dictionary) -> String:
+	var c := crusade_of(result)
+	return "" if c.is_empty() else "Halcyon's Crusade  -  %s" % Conquest.town_name(String(c.get("town", "")))
 
 
 ## An Awaken rite's god lines (god P3, MS §5, Ruling P3-4, preflight G6), in order: the Divine Power it feeds (none), then won: the tier
@@ -520,8 +563,10 @@ static func god_line_color(line: String) -> Color:
 		return UiTheme.COL_BAD
 	if line.begins_with("The Lantern seals") or line.begins_with("The Lantern found nothing") or line.begins_with("THE LANTERN HUNTS") or line.ends_with("lost at the cap"):
 		return UiTheme.COL_BAD
-	if line.begins_with("The Hunt is broken"):
+	if line.begins_with("The Hunt is broken") or line.ends_with(" believe") or line.begins_with("The next crusade: in"):
 		return UiTheme.COL_GOLD
+	if line.contains(" FALLS TO ") or line.begins_with("No crusade until") or line.begins_with("The militia's veterans are lost"):
+		return UiTheme.COL_BAD
 	# A rite (god P3): the tier crossed into and the gift are gold, the god left capped is red.
 	if line.begins_with("The god is still capped"):
 		return UiTheme.COL_BAD
@@ -617,6 +662,8 @@ func _draw_descend() -> void:
 	var called := hunt_called(_result)
 	if called == "":
 		called = rite_called(_result)
+	if called == "":
+		called = crusade_called(_result)
 	if called == "":
 		var def := TierBook.board(String(_result.get("mission", "")))
 		called = "%s  -  %s" % [def.name if def != null else String(_result.get("mission", "")), TierBook.tier_name(int(d.get("tier", 1)))]

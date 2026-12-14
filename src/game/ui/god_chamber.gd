@@ -988,7 +988,10 @@ func _centred(text: String, baseline: float, size: int, col: Color) -> void:
 ## The Hunt and the seal, in red, centred under the bar.
 func _draw_under_bar() -> void:
 	var i := 0
-	for s: String in [status.hunt_line(), status.seal_line()]:
+	var shown: Array[String] = [status.hunt_line(), status.seal_line()]
+	for line in status.crusade_lines():
+		shown.append(line)
+	for s: String in shown:
 		if s != "":
 			_centred(s, under_bar_baseline(i), UiTheme.SIZE_BODY, UiTheme.COL_BAD_TEXT)
 			i += 1

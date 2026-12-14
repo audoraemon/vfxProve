@@ -10,6 +10,10 @@ const BLOCKED := "Nothing to cast: the tree's Tier 1 is not filled yet"
 const BLOCKED_DRAFT := "Nothing to draft: the tree's Tier 1 is not filled yet"
 ## What the hub says when the Hunt is next (god P2, spec §10.2, Ruling P2-11; *my call*): `%s` is the Hunt's title.
 const HUNT_DUE := "THE LANTERN HUNTS: the next night is the Hunt, %s"
+## What the hub and the World Map's plate say of a crusade (Crusade War spec 3.2): `%s` is the town, the second `%s` the nights left.
+const CRUSADE_GATES := "Crusade at the gates of %s"
+const CRUSADE_MARCHES := "Crusade marches on %s in %s"
+const CRUSADE_HELD := "Held - the next crusade in %s"
 ## What the hub says of a sealed ability (spec §10.3, Ruling P2-11; *my call*): its name, the nights left.
 const SEALED := "Sealed by the Lantern: %s, %s left"
 ## What the dev Awaken says while the Hunt is due (Ruling P2-4; *my call*).
@@ -88,6 +92,39 @@ func bar_fill() -> float:
 func hunt_line() -> String:
 	var hunt := GodNight.hunt_for(_slot)
 	return "" if hunt.is_empty() else HUNT_DUE % String(hunt.title)
+
+
+## The words for `town`'s crusade: "Crusade at the gates of <town>" when it is besieged, "Crusade marches on <town> in N nights" when warned, and
+## (only with `with_held`) "Held - the next crusade in N nights"; "" when none is planned or it is far off and `with_held` is false.
+static func crusade_words(slot: GodSlot, town: String, with_held := false) -> String:
+	var where := Conquest.town_name(town)
+	match Conquest.crusade_state(slot, town):
+		"besieged": return CRUSADE_GATES % where
+		"warned": return CRUSADE_MARCHES % [where, GodSlot.nights_text(Conquest.nights_to_crusade(slot, town))]
+		"held": return CRUSADE_HELD % GodSlot.nights_text(Conquest.nights_to_crusade(slot, town)) if with_held else ""
+	return ""
+
+
+## The hub's crusade lines, one per open town the crusade has marched on or reached: the besieged first, then the warned by nights left.
+func crusade_lines() -> PackedStringArray:
+	var out := PackedStringArray()
+	var warned: Array = []
+	for town in Conquest.towns():
+		if not Conquest.is_open(_slot, town):
+			continue
+		match Conquest.crusade_state(_slot, town):
+			"besieged": out.append(crusade_words(_slot, town))
+			"warned": warned.append([Conquest.nights_to_crusade(_slot, town), crusade_words(_slot, town)])
+	warned.sort_custom(func(x: Array, y: Array) -> bool: return int(x[0]) < int(y[0]))
+	for w: Array in warned:
+		out.append(String(w[1]))
+	return out
+
+
+## The most pressing crusade line, "" when none is marching (beside hunt_line()).
+func crusade_line() -> String:
+	var all := crusade_lines()
+	return "" if all.is_empty() else all[0]
 
 
 ## "Sealed by the Lantern: <ability>, <n> nights left" while an ability is sealed, else "" (god P2, spec §10.3).

@@ -144,7 +144,7 @@ class Icon extends Node2D:
 
 	func _process(delta: float) -> void:
 		_age += delta
-		if _age >= life or (over is Object and not is_instance_valid(over)):
+		if _age >= life or (typeof(over) == TYPE_OBJECT and not is_instance_valid(over)):
 			queue_free()
 			return
 		queue_redraw()

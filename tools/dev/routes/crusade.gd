@@ -121,9 +121,9 @@ static func state(_bc, ctx: Dictionary) -> String:
 	if d == null or d.field == null:
 		return "phase=none"
 	var ram_words := "ram=%d gate=%d" % [d.ram.blows_left(), d.ram.gate_left()] if is_instance_valid(d.ram) else "ram=gone gate=-"
-	return "%s ours=%d theirs=%d figs=%d/%d priests=%d bearers=%d champ=%s" % [ram_words, int(d.morale.ours),
+	return "%s ours=%d theirs=%d figs=%d/%d priests=%d bearers=%d gap=%d champ=%s" % [ram_words, int(d.morale.ours),
 		int(d.morale.theirs), d.living(d.ours), d.living(d.halcyon), living(d.priests).size(), living(d.bearers).size(),
-		"dead" if champion(d) == null else "up"]
+		roundi(d.engage_gap()), "up" if champion(d) != null else ("none" if d.champion == null else "dead")]
 
 
 # --- ruin -------------------------------------------------------------------------------------------------------------------
@@ -176,9 +176,9 @@ static func densest(d: CrusadeDirector, key: String, r: float, skip := Callable(
 	return best
 
 
-## The Champion has ridden (his stage, or Halcyon's spirit at his ride's mark): he is a target of the route.
+## The Champion is on the field (he arrives with wave 3, CW-P17): he is a target of the route.
 static func champion_rides(d: CrusadeDirector) -> bool:
-	return d.elapsed >= CrusadeDirector.CHAMPION_AT or d.morale.theirs <= CrusadeDirector.CHAMPION_MORALE
+	return champion(d) != null
 
 
 ## Smite-like cast at the Champion once he rides: his priest first (his ring is his cover), then himself; `key` is the killing power. "" when there is nothing to do.
@@ -226,7 +226,22 @@ static func act_ruin(bc, ctx: Dictionary) -> String:
 		var p := open_one(d, "smite", marks(d))
 		if p != null and _cast(ctx, "smite", lead(ctx, p, SMITE_LEAD)):
 			return "smite the %s at %s" % [_kind(d, p), _words(p)]
-	return champion_work(bc, ctx, "smite", SMITE_LEAD)
+	var w := champion_work(bc, ctx, "smite", SMITE_LEAD)
+	if w != "":
+		return w
+	return squad_work(bc, ctx, "ember", 2.5, 3.0) if ready(bc, ctx, "ember") else ""
+
+
+## Cast `key` on the densest knot of crusaders (at least `want` by weight, `r` wide) that stands near our line (a wave that has come to blows).
+static func squad_work(bc, ctx: Dictionary, key: String, r: float, want: float) -> String:
+	var d: CrusadeDirector = ctx.d
+	if not ready(bc, ctx, key):
+		return ""
+	var best := densest(d, key, r)
+	if float(best.n) >= want and (best.at as Vector2).x > CrusadeDirector.LINE_X - 16.0:
+		if _cast(ctx, key, best.at):
+			return "%s a knot of %d" % [key, int(best.n)]
+	return ""
 
 
 # --- death ------------------------------------------------------------------------------------------------------------------
@@ -251,6 +266,15 @@ static func act_death(bc, ctx: Dictionary) -> String:
 		var cp := champion_priest(d)
 		if cp != null and not DeathMarkFx.is_marked(cp) and _cast(ctx, "deathmark", cp.ground_pos):
 			return "death mark the champion's priest at %s" % _words(cp)
+	if ready(bc, ctx, "deathmark") and d.elapsed - float(ctx.memo.get("foot_mark", -99.0)) >= 8.0 and d.elapsed < CrusadeDirector.CHAMPION_AT - 10.0:
+		var front: Person = null  # the foremost footman: a mark that kills where he stands keeps the fighting going between the waves
+		for q in crusaders(d):
+			if not marks(d).has(q) and q != champion(d) and not DeathMarkFx.is_marked(q) and d.cast_refusal("deathmark", q.ground_pos) == "":
+				if front == null or q.ground_pos.x > front.ground_pos.x:
+					front = q
+		if front != null and _cast(ctx, "deathmark", front.ground_pos):
+			ctx.memo["foot_mark"] = d.elapsed
+			return "death mark a footman at %s" % _words(front)
 	if ready(bc, ctx, "raise"):
 		for q in crusaders(d):
 			var body: Vector2 = GOD.body_near(ctx.crowd, q.ground_pos, 3.0)
@@ -315,8 +339,8 @@ static func act_passage(bc, ctx: Dictionary) -> String:
 		if c != null and champion_rides(d) and champion_priest(d) == null and d.cast_refusal("windfall", c.ground_pos) == "" \
 				and _cast(ctx, "windfall", lead(ctx, c, WindfallFx.T_DROP), {"dir": Vector2(0, 1), "mode": "stone"}):
 			return "windfall on the champion"
-		var best := densest(d, "windfall", 1.8)
-		if float(best.n) >= 4.0 and _cast(ctx, "windfall", best.at, {"dir": Vector2(0, 1), "mode": "stone"}):
+		var best := densest(d, "windfall", 2.4)
+		if float(best.n) >= 3.0 and _cast(ctx, "windfall", best.at, {"dir": Vector2(0, 1), "mode": "stone"}):
 			return "windfall on %d of Halcyon's host" % int(best.n)
 	if ready(bc, ctx, "skylift"):
 		var drop := line_drop(d)
@@ -364,6 +388,10 @@ static func act_dominion(bc, ctx: Dictionary) -> String:
 		return ""
 	if ready(bc, ctx, "whisper"):
 		var c := champion(d)
+		if c != null:
+			var guard := _whisper_hand(d, c)  # his own guard, turned on him (CW-P18: his fall is a blow of 40, not the win)
+			if guard != null and _cast(ctx, "whisper", guard.ground_pos, {"target": guard, "order": "attack", "foe": c}):
+				return "whisper a footman onto the champion at %s" % _words(c)
 		if c != null and not c.shaken() and d.cast_refusal("whisper", c.ground_pos) == "":
 			var goal := Vector2(CrusadeDirector.LINE_X - 1.0, clampf(c.ground_pos.y, -4.0, 4.0))
 			var step := c.ground_pos + (goal - c.ground_pos).limit_length(MindWhisperFx.REACH - 1.0)
@@ -379,7 +407,7 @@ static func act_dominion(bc, ctx: Dictionary) -> String:
 				return "whisper a footman onto the %s at %s" % [_kind(d, m), _words(m)]
 	if ready(bc, ctx, "discord"):
 		var best := densest(d, "discord", DiscordFx.DISCORD_R)
-		if float(best.n) >= 5.0 and _cast(ctx, "discord", best.at):
+		if float(best.n) >= 3.0 and _cast(ctx, "discord", best.at):
 			return "discord %d of Halcyon's host" % int(best.n)
 	return ""
 

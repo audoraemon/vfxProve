@@ -109,20 +109,20 @@ static func _kill(s: Dictionary, p: Person) -> void:
 	(s.field as EnemyField).kill(p, &"fire", Vector2.INF)
 
 
-## Doing nothing loses by the gate, between 210 and 250 s, never by dawn, in both looks, on every seed.
+## Doing nothing loses, by the gate or by our host's rout, before dawn (CW-P19), in both looks, on every seed.
 static func _nothing(t) -> void:
 	for look in [Town.Look.NIGHT, Town.Look.DAY]:
 		for seed_value in SEEDS:
 			var s := _world(seed_value, [], null, look)
 			var d: CrusadeDirector = s.d
 			_run(s, 320.0)
-			t.check(d.phase == CrusadeDirector.Phase.LOST and d.reason() == "gate" and d.elapsed >= 210.0 and d.elapsed <= 250.0,
-				"doing nothing loses by the gate at 210-250 s (look %d, seed %d: %s at %.1f)" % [look, seed_value, d.reason(), d.elapsed])
-			t.check(d.survivors() > 0 and (s.banners as Array).has(CrusadeDirector.BANNER_GATE), "the gate's fall is told, and our host still stands (look %d, seed %d)" % [look, seed_value])
+			t.check(d.phase == CrusadeDirector.Phase.LOST and (d.reason() == "gate" or d.reason() == "routed") and d.elapsed <= 290.0,
+				"doing nothing loses by the gate or a rout before dawn (look %d, seed %d: %s at %.1f)" % [look, seed_value, d.reason(), d.elapsed])
+			t.check(d.reason() != "gate" or (s.banners as Array).has(CrusadeDirector.BANNER_GATE), "the gate's fall is told (look %d, seed %d)" % [look, seed_value])
 			_done(s)
 
 
-## Doing nothing also loses by the gate, well before dawn and never by a rout, for a small muster (8 v 24) and the Capital's (50 v 150 with veterans).
+## Doing nothing also loses (gate or rout), well before dawn, for a small muster (8 v 24) and the Capital's (50 v 150 with veterans).
 static func _nothing_sizes(t) -> void:
 	var sizes := {"small 8 v 24": CrusadeMuster.make("aldermere", 40, 0), "capital 50 v 150": CrusadeMuster.make("capital", 250, 10)}
 	for name in sizes:
@@ -131,9 +131,9 @@ static func _nothing_sizes(t) -> void:
 			var s := _world(seed_value, [], m)
 			var d: CrusadeDirector = s.d
 			_run(s, 320.0)
-			t.check(d.phase == CrusadeDirector.Phase.LOST and d.reason() == "gate" and d.elapsed <= 250.0,
-				"%s (%d v %d): doing nothing loses by the gate well before dawn, never routed (seed %d: %s at %.1f)" % [name, m.host, m.crusade, seed_value, d.reason(), d.elapsed])
-			t.check(not d.morale.routed_ours() and not d.morale.routed_theirs(), "%s: neither host is routed (seed %d)" % [name, seed_value])
+			t.check(d.phase == CrusadeDirector.Phase.LOST and (d.reason() == "gate" or d.reason() == "routed") and d.elapsed <= 290.0,
+				"%s (%d v %d): doing nothing loses before dawn (seed %d: %s at %.1f)" % [name, m.host, m.crusade, seed_value, d.reason(), d.elapsed])
+			t.check(not d.morale.routed_theirs(), "%s: Halcyon is not routed (seed %d)" % [name, seed_value])
 			_done(s)
 
 
@@ -154,17 +154,21 @@ static func _dawn(t) -> void:
 	_done(s)
 
 
-## Three of the god's blows on the Champion at 0:10 win at once (the sanctum has not chanted yet).
+## The Champion is not on the field before wave 3 (CW-P17); felled, he costs Halcyon 40 morale and the night goes on (CW-P18).
 static func _champion_felled(t) -> void:
 	var s := _world(1)
 	var d: CrusadeDirector = s.d
 	_run(s, 10.0)
+	t.check(d.champion == null, "no Champion on the field at 0:10")
+	_run(s, CrusadeDirector.CHAMPION_AT - 10.0 + 1.0)
+	t.check(d.champion != null and is_instance_valid(d.champion), "the Champion arrives with wave 3")
+	var before := d.morale.theirs
 	for i in 3:
 		_kill(s, d.champion)
 	_run(s, 0.5)
-	t.check(d.phase == CrusadeDirector.Phase.WON and d.reason() == "champion", "three blows fell the Champion and win at 0:10 (%s, %d)" % [d.reason(), d.phase])
-	t.check((s.banners as Array).has(CrusadeDirector.BANNER_WON), "the win is told")
-	t.check(d.report().crusade.won == true and d.report().crusade.reason == "champion", "the report carries the win for the bank")
+	t.check(d.phase == CrusadeDirector.Phase.BATTLE, "three blows fell the Champion and the night goes on (%s, %d)" % [d.reason(), d.phase])
+	t.check(before - d.morale.theirs >= WarMorale.CHAMPION_FELLED - 0.5, "his fall costs Halcyon %.0f morale (%.1f to %.1f)" % [WarMorale.CHAMPION_FELLED, before, d.morale.theirs])
+	t.check(d._steps.champion, "the Fell the Champion step is ticked")
 	_done(s)
 
 
@@ -172,13 +176,13 @@ static func _champion_felled(t) -> void:
 static func _spirit_broken(t) -> void:
 	var s := _world(2)
 	var d: CrusadeDirector = s.d
-	_run(s, 5.0)
+	_run(s, CrusadeDirector.CHAMPION_AT + 1.0)
 	for b in d.bearers.duplicate():
 		_kill(s, b)
 	for p in d.priests.duplicate():
 		_kill(s, p)
 	_run(s, 1.0)
-	t.check(d.morale.theirs < 100.0 - 3.0 * WarMorale.BEARER - 3.0 * WarMorale.PRIEST + 1.0, "bearers and priests cost Halcyon's morale (%.1f)" % d.morale.theirs)
+	t.check(d.morale.theirs < 100.0 - 3.0 * WarMorale.BEARER - 2.0 * WarMorale.PRIEST + 1.0, "bearers and priests cost Halcyon's morale (%.1f)" % d.morale.theirs)
 	for sq in d.halcyon:
 		for p in sq.members():
 			if p != d.champion and d.morale.theirs > 0.0:
@@ -196,29 +200,20 @@ static func _win_before_loss(t) -> void:
 	var d: CrusadeDirector = s.d
 	_run(s, 5.0)
 	d._gate_broken = true
-	for i in 3:
-		_kill(s, d.champion)
+	d.morale.theirs = 0.0
 	_run(s, 0.2)
-	t.check(d.phase == CrusadeDirector.Phase.WON and d.reason() == "champion", "a winning strike that lands with the gate's fall is a win (%s)" % d.reason())
+	t.check(d.phase == CrusadeDirector.Phase.WON and d.reason() == "broken", "a winning strike that lands with the gate's fall is a win (%s)" % d.reason())
 	_done(s)
 
 
-## The Champion rides at 150 s, or as soon as the crusade's morale is 50 or less.
+## The Champion rides in with wave 3 and the banner says so; not before.
 static func _champion_rides(t) -> void:
 	var s := _world(1)
 	var d: CrusadeDirector = s.d
-	_run(s, 149.0)
-	t.check(not d._stage.has("champion"), "the Champion waits at 149 s")
+	_run(s, CrusadeDirector.CHAMPION_AT - 1.0)
+	t.check(not d._stage.has("champion") and d.champion == null, "the Champion waits before wave 3")
 	_run(s, 2.0)
-	t.check(d._stage.has("champion") and (s.banners as Array).has(CrusadeDirector.BANNER_CHAMPION), "the Champion rides at 150 s and the banner says so")
-	_done(s)
-	s = _world(1)
-	d = s.d
-	_run(s, 20.0)
-	t.check(not d._stage.has("champion"), "the Champion waits at 20 s with the host whole")
-	d.morale.theirs = CrusadeDirector.CHAMPION_MORALE
-	_run(s, 0.5)
-	t.check(d._stage.has("champion"), "the Champion rides when the crusade's morale is 50")
+	t.check(d._stage.has("champion") and d.champion != null and (s.banners as Array).has(CrusadeDirector.BANNER_CHAMPION), "the Champion rides at wave 3 and the banner says so")
 	_done(s)
 
 
@@ -228,7 +223,7 @@ static func _words(t) -> void:
 	var d: CrusadeDirector = s.d
 	var banners: Array = s.banners
 	t.check(banners.has("HALCYON'S CRUSADE MARCHES ON ALDERMERE"), "the march banner names the town (%s)" % str(banners))
-	_run(s, 46.0)
+	_run(s, CrusadeDirector.KNIGHTS_AT + 1.0)
 	t.check(banners.has("THE KNIGHTS CHARGE THE %s FLANK" % d.field.flank_name()), "the knights' banner names the drawn flank (%s)" % d.field.flank_name())
 	var rows := d.hud_rows()
 	t.check(rows.size() >= 4 and rows[0] == "Break the ram" and rows[1] == "Break their spirit" and rows[2] == "Fell the Champion" and rows[3] == "Hold the gate",
@@ -270,6 +265,7 @@ static func _tags(t) -> void:
 				seen[key] = true
 	t.check(not seen.is_empty(), "a War Priest's chant shows a SANCTIFYING countdown")
 	t.check(ok_edge, "every moving tag points from the edge")
+	_run(s, CrusadeDirector.CHAMPION_AT - 36.0)
 	var labels := []
 	for tag in d.tags():
 		labels.append(tag.label)
@@ -308,7 +304,7 @@ static func _rng_and_field(t) -> void:
 	_done(s2)
 
 
-## Three priests never ring within 3.2 of each other, on every formation.
+## The two priests with the host never ring within 3.2 of each other, on every formation (the Champion's comes with wave 3).
 static func _priests_apart(t) -> void:
 	for formation in WarField.PRIEST_FORMATIONS.size():
 		var s := _world(1, [0, 0, 0, formation, 0])
@@ -318,9 +314,9 @@ static func _priests_apart(t) -> void:
 			for r in d.sanctum.rings():
 				if float(r.left) >= WarSanctum.RING_SECONDS - 0.15:
 					rings.append(r.at))
-		var apart := rings.size() >= 3
-		for i in mini(rings.size(), 3):
-			for j in range(i + 1, mini(rings.size(), 3)):
+		var apart := rings.size() >= 2
+		for i in mini(rings.size(), 2):
+			for j in range(i + 1, mini(rings.size(), 2)):
 				apart = apart and rings[i].distance_to(rings[j]) > 3.2
 		t.check(apart, "formation %d: three priests more than 3.2 apart when their rings first fall (%s)" % [formation, str(rings)])
 		_done(s)
@@ -369,7 +365,10 @@ static func _squads_on_the_field(t) -> void:
 			inside = inside and bounds.has_point(p.ground_pos)
 	t.check(inside, "every figure of both hosts starts on the field")
 	var muster: CrusadeMuster = d.muster
-	t.check(d.living(d.ours) <= muster.host + 1 and d.living(d.halcyon) >= muster.crusade, "the hosts are the muster's (%d ours, %d theirs)" % [d.living(d.ours), d.living(d.halcyon)])
+	var late := 0
+	for e in d._late:
+		late += int(e.count)
+	t.check(d.living(d.ours) <= muster.host + 1 and d.living(d.halcyon) + late >= muster.crusade, "the hosts are the muster's, the Champion's group (%d) arriving with wave 3 (%d ours, %d theirs)" % [late, d.living(d.ours), d.living(d.halcyon)])
 	t.check(d.muster.town == "aldermere" and d.muster.host == 39 and d.muster.crusade == 117, "a run with no muster musters Aldermere at 198 believers (CW-P3)")
 	var west := true
 	for sq in d.ours:

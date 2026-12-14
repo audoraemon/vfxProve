@@ -99,7 +99,7 @@ static func _none(t) -> void:
 			t.check(ROUTES.act_none(null, ctx) == "", "none: nothing at %d s" % i)
 	t.check(casts.is_empty(), "none: no cast in 30 s")
 	var line: String = ROUTES.state(null, ctx)
-	var re := RegEx.create_from_string("^ram=(\\d+ gate=\\d+|gone gate=-) ours=\\d+ theirs=\\d+ figs=\\d+/\\d+ priests=\\d+ bearers=\\d+ champ=(up|dead)$")
+	var re := RegEx.create_from_string("^ram=(\\d+ gate=\\d+|gone gate=-) ours=\\d+ theirs=\\d+ figs=\\d+/\\d+ priests=\\d+ bearers=\\d+ gap=\\d+ champ=(up|dead|none)$")
 	t.check(re.search(line) != null, "the state line has its shape (%s)" % line)
 	TD._done(s)
 

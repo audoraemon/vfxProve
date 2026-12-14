@@ -8,13 +8,15 @@ extends RefCounted
 ## runs and gives it back when he rallies. 0 = routed.
 
 const START := 100.0
-const THEIRS_BREAK := 0.6
-const OURS_BREAK := 0.7
-const BEARER := 12.0
-const PRIEST := 6.0
+const THEIRS_BREAK := 1.0
+const OURS_BREAK := 1.0
+const BEARER := 4.0
+const PRIEST := 2.0
 const PROPHET := 25.0
-const RAM_WRECKED := 20.0
+const RAM_WRECKED := 8.0
 const GATE_BLOW := 3.0
+## The Champion felled is a great blow to Halcyon's spirit, never a win by itself (CW-P18).
+const CHAMPION_FELLED := 40.0
 ## The Champion within 6 of our line costs this much a second.
 const CHAMPION_PER_SECOND := 0.5
 ## A crusader killed by a god power within 10 of our host gives this back (capped at START).
@@ -64,6 +66,10 @@ func prophet_fell() -> void:
 
 func ram_wrecked() -> void:
 	_theirs(RAM_WRECKED)
+
+
+func champion_felled() -> void:
+	_theirs(CHAMPION_FELLED)
 
 
 func gate_struck() -> void:

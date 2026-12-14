@@ -98,3 +98,15 @@ Task 9 (God routes, bot policies, the gate and references; `tools/dev/routes/cru
 
 Ruling: CW-G1 - One scripted policy per god type, written as a player would work the field with the type's two Tier 1 keys and nothing else (no luck, no filler cast, no director internals; `tests/test_crusade_routes.gd` scans for all three). Targets are the tagged ones (ram, Champion, War Priests, Standard Bearers) and Halcyon's squads; an aim refused on Sanctified Ground is skipped for its priest (always legal), never waited out. Ruin: Ember and Smite the ram (three blows), then Smite bearers, priests and the Champion. Death: Death Mark bearers, priests and the Champion once he rides, Raise the fallen. Veil: Silent Doom bearers, priests, the Champion; Blight the ram between. Passage: Windfall on the ram, then the densest of Halcyon's host; Skylift a bearer or priest (with whoever stands about him) down among our spears. Decree: the amber cell and its breath on the ram's crew, then on the squad with the most morale in it. Dominion: Mind Whisper walks the Champion to our spear line a step a cast and holds him there (our blades fell him), a footman at a bearer or priest, Discord on a dense squad.
 Ruling: CW-G2 - The gate is `crusade_gate.sh` (one type per call, both looks, `--judge` over the saved lines); `gate.sh` is called as for the Cube with `--extra='--dev-tree --look=<day|night>'`. PASS needs every type 2/3 in each look with idle at most 45 s, the six none runs lost, and the pooled median of the winning runs 180-240 s (CW25). `--muster=capital` (the Capital's host at half its believers, 50 v 150) is printed and never judged.
+
+## Task 9b: pacing (waves)
+
+- **CW-P16, waves:** Halcyon comes in three waves, not one static siege. Wave 1 (the footmen squads and the ram) leaves at 0:00 and marches 2.5x its table pace;
+  wave 2 (pikes, crossbows, flagellants) leaves at 1:24, squads 8 s apart, at 2.0x; wave 3 (the knights, the Champion, his guard and his priest) arrives at 2:48.
+  Every wave advances until it is engaged; the halt-short of CW-P14 (now 3.5 short of our line) applies only where a wave has reached it. Goal: no more than 30 s with
+  no fight begun and no figure fallen while Halcyon still has unbroken squads (the director keeps `engage_gap()` for the gate).
+- **CW-P17:** the Champion, his guard and his priest are not on the field until wave 3. Nothing can target him earlier, so no power ends the battle at 0:00.
+- **CW-P18, no instant win:** felling the Champion costs Halcyon 40 morale (`WarMorale.CHAMPION_FELLED`) and is a step, not a win. The wins are Halcyon's morale at 0
+  ("broken") or the field cleared after wave 3 ("cleared"). Weights now: Standard Bearer 4, War Priest 2, ram wrecked 8; Halcyon's break is at 100% of the crusade
+  fallen (`THEIRS_BREAK` 1.0), ours at 100% of the host (`OURS_BREAK` 1.0).
+- **CW-P19, target:** a scripted god wins in about 150-260 s (pooled median 150-240 s, widened by the controller). Doing nothing loses, by the gate or by our host's rout, before dawn.

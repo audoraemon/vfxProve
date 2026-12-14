@@ -88,6 +88,7 @@ static func _ram_blows(t) -> void:
 static func _champion_wounds(t) -> void:
 	var s := TD._world(1)
 	var d: CrusadeDirector = s.d
+	d._arrive_champion()  # he comes with wave 3 (CW-P17); the audit wants him now
 	var champ: Person = d.champion
 	d.cast_begin("cinder", champ.ground_pos)
 	for i in 5:
@@ -102,12 +103,14 @@ static func _champion_wounds(t) -> void:
 	TD._done(s)
 	s = TD._world(2)
 	d = s.d
+	d._arrive_champion()
 	d.cast_begin("deathmark", d.champion.ground_pos)
 	_kill(s, d.champion, &"deathmark")
 	t.check(not d.champion.is_alive(), "Death Mark's first blow kills the Champion (CW-P4)")
 	TD._done(s)
 	s = TD._world(3)
 	d = s.d
+	d._arrive_champion()
 	var gone: Person = d.champion
 	d.cast_begin("deep", gone.ground_pos)
 	_kill(s, gone, &"gone")
@@ -244,6 +247,7 @@ static func _skylift(t) -> void:
 	var ram_fx: FxTimeline = rules.cast(0, d.ram.ground_pos, {"to": d.ram.ground_pos + Vector2(4.0, 0.0)})
 	t.check(ram_fx == null and why[0] == "heavy" and d.refused_words(0, why[0]) == "TOO HEAVY TO LIFT", "Skylift on the ram is refused as too heavy (%s)" % why[0])
 	why[0] = ""
+	d._arrive_champion()
 	var fx: FxTimeline = rules.cast(0, d.champion.ground_pos, {"to": d.champion.ground_pos + Vector2(4.0, 0.0)})
 	t.check(fx != null and why[0] == "", "Skylift on the Champion is allowed")
 	if fx != null:
@@ -256,6 +260,7 @@ static func _skylift(t) -> void:
 static func _fear(t) -> void:
 	var s := TD._world(1)
 	var d: CrusadeDirector = s.d
+	d._arrive_champion()
 	var flagellant: Person = null
 	var footman: Person = null
 	for sq in d.halcyon:

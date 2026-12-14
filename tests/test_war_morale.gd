@@ -6,19 +6,19 @@ static func run(t) -> void:
 	var m := WarMorale.new().setup(50, 150)
 	t.check(m.ours == 100.0 and m.theirs == 100.0 and not m.routed_ours() and not m.routed_theirs() and m.warning() == "",
 		"both bars start at 100, nothing routed, no warning")
-	t.near(m.per_crusader, 100.0 / (0.6 * 150.0), 0.0001, "a crusader's death is an even share of the 60% that breaks the host")
-	t.near(m.per_militia, 100.0 / (0.7 * 50.0), 0.0001, "a militia death is an even share of the 70% that breaks ours")
+	t.near(m.per_crusader, 100.0 / (WarMorale.THEIRS_BREAK * 150.0), 0.0001, "a crusader's death is an even share of the share that breaks the host")
+	t.near(m.per_militia, 100.0 / (WarMorale.OURS_BREAK * 50.0), 0.0001, "a militia death is an even share of the share that breaks ours")
 	m.crusader_died()
 	m.militia_died()
 	t.near(m.theirs, 100.0 - m.per_crusader, 0.0001, "a crusader's death takes its share")
 	t.near(m.ours, 100.0 - m.per_militia, 0.0001, "a militia death takes its share")
 	m.setup(50, 150)
 	m.bearer_fell()
-	t.near(m.theirs, 88.0, 0.0001, "a Standard Bearer's fall: -12")
+	t.near(m.theirs, 100.0 - WarMorale.BEARER, 0.0001, "a Standard Bearer's fall costs WarMorale.BEARER")
 	m.priest_fell()
-	t.near(m.theirs, 82.0, 0.0001, "a War Priest's: -6")
+	t.near(m.theirs, 100.0 - WarMorale.BEARER - WarMorale.PRIEST, 0.0001, "a War Priest's costs WarMorale.PRIEST")
 	m.ram_wrecked()
-	t.near(m.theirs, 62.0, 0.0001, "the ram wrecked: -20")
+	t.near(m.theirs, 100.0 - WarMorale.BEARER - WarMorale.PRIEST - WarMorale.RAM_WRECKED, 0.0001, "the ram wrecked costs WarMorale.RAM_WRECKED")
 	m.prophet_fell()
 	t.near(m.ours, 75.0, 0.0001, "the Prophet's fall: -25 on ours")
 	m.gate_struck()
@@ -42,21 +42,23 @@ static func run(t) -> void:
 	m.fled(2, true)
 	t.near(m.ours, 100.0 - m.per_militia, 0.0001, "our own fleeing figures count half a death each too")
 
-	# Routs: 60% of C killed alone routs them; 70% of H routs us.
+	# Routs: THEIRS_BREAK of C killed alone routs them; OURS_BREAK of H routs us.
 	m.setup(50, 100)
-	for i in 59:
+	var c_need := ceili(WarMorale.THEIRS_BREAK * 100.0 - 0.0001)
+	for i in c_need - 1:
 		m.crusader_died()
-	t.check(not m.routed_theirs(), "59 of 100 crusaders dead: not yet")
+	t.check(not m.routed_theirs(), "%d of 100 crusaders dead: not yet" % (c_need - 1))
 	m.crusader_died()
-	t.check(m.routed_theirs() and not m.routed_ours(), "60 of 100 dead alone routs the crusade")
+	t.check(m.routed_theirs() and not m.routed_ours(), "%d of 100 dead alone routs the crusade" % c_need)
 	m.setup(50, 100)
-	for i in 34:
+	var m_need := ceili(WarMorale.OURS_BREAK * 50.0 - 0.0001)
+	for i in m_need - 1:
 		m.militia_died()
-	t.check(not m.routed_ours(), "34 of 50 militia dead: not yet")
+	t.check(not m.routed_ours(), "%d of 50 militia dead: not yet" % (m_need - 1))
 	m.militia_died()
-	t.check(m.routed_ours() and not m.routed_theirs(), "70% of our host dead alone routs us")
+	t.check(m.routed_ours() and not m.routed_theirs(), "%d of 50 militia dead alone routs us" % m_need)
 	m.setup(39, 117)
-	var need := ceili(0.6 * 117.0)
+	var need := ceili(WarMorale.THEIRS_BREAK * 117.0 - 0.0001)
 	for i in need - 1:
 		m.crusader_died()
 	t.check(not m.routed_theirs(), "Aldermere's 117: %d dead is short" % (need - 1))

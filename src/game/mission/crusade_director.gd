@@ -17,14 +17,17 @@ enum Phase { BATTLE, WON, LOST }
 
 # --- the stage table (spec 6.1), seconds on the battle clock -------------------------------------------------------------------------
 ## The host breaks camp and starts down the road (the first thing it does; the muster forms up before).
-const HOST_MOVES_AT := 25.0
+const HOST_MOVES_AT := 0.0
 const BRAWLERS_AT := 20.0
-const BOLTS_AT := 30.0
-const KNIGHTS_AT := 45.0
-const SECOND_WAVE_AT := 120.0
-const CHAMPION_AT := 150.0
-## The Champion rides as soon as the crusade's morale is this low.
-const CHAMPION_MORALE := 50.0
+## Halcyon comes in three waves (CW-P16): the foot and the ram at 0:00, the pikes, crossbows and flagellants at WAVE2_AT, the knights and the Champion with his
+## priest and guard at WAVE3_AT. Every wave advances until it is engaged.
+const SECOND_WAVE_AT := 84.0
+const KNIGHTS_AT := 168.0
+const CHAMPION_AT := 168.0
+## Halcyon's marching figures go this much faster than their unit table's pace (a wave crosses the field in about a minute).
+const WAVE_PACE := 2.0
+## The squads of a wave leave the camp this far apart, so the fights begin one after another (CW-P16: no long quiet while Halcyon stands).
+const WAVE_STAGGER := 8.0
 ## A crusader who reaches the west edge while Halcyon's morale is below this leaves the field (CW28).
 const LEAVE_MORALE := 30.0
 const CHAMPION_WOUNDS := 3
@@ -52,10 +55,11 @@ const SEED := 20261214
 const LONGEST_WAIT := 60.0
 ## Where our spear line stands across the road (x): before the gate, far enough past the ford that the host meets it in the open.
 const LINE_X := 31.0
-## The host halts this far short of our line, round the ram (a siege: it fights what comes within its sight, it does not storm the line).
-const HOST_STANDS_SHORT := 11.0
+## A wave advances to this far short of our line and fights what comes within its sight (CW-P16: it is engaged, not besieging; the halt-short of CW-P14 is
+## only where a wave has reached our line).
+const HOST_STANDS_SHORT := 3.5
 ## The brawlers run out only at a squad that has come this close to our line (alone in the open they are cut down for nothing).
-const BRAWL_REACH := 14.0
+const BRAWL_REACH := 26.0
 ## The militia are farmers with spears: their blows land this share as often as a crusader's (CW-P6; balance knob).
 const MILITIA_BLOW := 0.5
 ## Crusaders in plate: their health is this many times the unit table's, bearers and priests excepted (CW-P6; balance knob).
@@ -79,6 +83,7 @@ const BANNER_DAWN := "DAWN - THE CRUSADE HOLDS THE FIELD"
 const BANNER_WON := "THE CRUSADE IS BROKEN"
 const BANNER_GATE := "THE GATE IS BROKEN"
 const BANNER_ROUTED := "THE HOST BREAKS"
+const BANNER_CHAMPION_DOWN := "THE CHAMPION IS FELLED"
 const TAG_RAM_BLOWS := "RAM - GATE %d"
 const TAG_CHAMPION := "CHAMPION"
 const TAG_PRIEST := "WAR PRIEST"
@@ -129,6 +134,15 @@ var _hosts := {}
 var _fig := {}
 var _stage := {}
 var _wounds := 0
+## The squads that arrive with wave 3 (the Champion's guard, his priest and himself), not spawned until then (CW-P17), and whether he has been felled.
+var _late: Array[Dictionary] = []
+var _champ_down := false
+## squad -> the battle second it leaves camp (its wave's start plus its place in the wave).
+var _go_at := {}
+## Engagement (CW-P16): the last second a fight began or a figure fell, and the longest stretch with none while Halcyon still stood.
+var _last_engage := 0.0
+var _gap_max := 0.0
+var _fighting := 0
 ## Task 8: the number of the power cast now (cast_begin), and the cast that dealt the Champion's last wound: one cast is one wound, as it is one ram blow.
 var _cast_no := 0
 var _wound_cast := -1
@@ -220,6 +234,7 @@ func teardown() -> void:
 	halcyon.clear()
 	ours.clear()
 	_routes.clear()
+	_go_at.clear()
 	WarPalette.reset()  # the battle's god colour and material go with it, on a win, a loss or an abandon alike
 
 
@@ -284,27 +299,31 @@ func _spawn_halcyon() -> void:
 			"line", "hold", "shoot", "vanguard":
 				sq = _squad(WarSquad.SIDE_HALCYON, unit, n, "", starts[body.size() % starts.size()], kind)
 				body.append(sq)
-				var wave := 0
-				if kind == "line":
-					wave = 0 if line_n < VANGUARD_LINES else 1
-					line_n += 1
-				elif kind == "hold" or kind == "shoot":
-					wave = 1
+				var wave := 0 if kind == "line" else 1
+				line_n += 1
 				_wave[sq] = wave
-				_routes[sq] = {"pts": _march_points(body.size() - 1), "i": 0, "then": WarSquad.Order.MARCH, "to": Vector2(LINE_X - HOST_STANDS_SHORT, 0.0), "live": false}
+				for p in sq.members():
+					p.pace *= (WAVE_PACE * 1.25 if wave == 0 else WAVE_PACE)  # the wave closes the field in about a minute
+					p.walk_speed = p._mind_speed()
+				var lane_y := lerpf(-9.0, 9.0, (float((body.size() - 1) % 6) + 0.5) / 6.0)
+				_routes[sq] = {"pts": _march_points(body.size() - 1), "i": 0, "then": WarSquad.Order.MARCH, "to": Vector2(LINE_X - HOST_STANDS_SHORT - (2.0 if kind == "hold" else 0.0), lane_y), "live": false}
 			"flank":
 				sq = _squad(WarSquad.SIDE_HALCYON, unit, n, "", field.knight_line()[0], kind)
 				_wave[sq] = -1
 			"guard":
-				sq = _squad(WarSquad.SIDE_HALCYON, unit, n, "", field.champion_start() + Vector2(1.5, 0.0), kind)
-				_wave[sq] = -1
+				_late.append(e)  # arrives with wave 3 (CW-P17)
+				continue
 			"crew":
 				sq = _squad(WarSquad.SIDE_HALCYON, unit, n, "", field.road()[0], kind)
 				_crew_squad = sq
 				_wave[sq] = -1
 			"priest":
 				var with_champion := priest_n == priest_total - 1
-				var at := field.champion_start() + Vector2(2.0, 0.0) if with_champion else field.priest_starts()[priest_n]
+				if with_champion:
+					_late.append(e)
+					priest_n += 1
+					continue
+				var at := field.priest_starts()[priest_n]
 				sq = _squad(WarSquad.SIDE_HALCYON, unit, 1, "priest", at, kind)
 				priests.append(sq.priest)
 				_wave[sq] = -1 if with_champion else -2
@@ -317,9 +336,8 @@ func _spawn_halcyon() -> void:
 				_hosts[sq] = bearer_n
 				bearer_n += 1
 			"champion":
-				sq = _squad(WarSquad.SIDE_HALCYON, unit, 1, "champion", field.champion_start(), kind)
-				champion = sq.champion
-				_wave[sq] = -1
+				_late.append(e)
+				continue
 	# Each priest and bearer walks with the body squad that stands on his formation slot (a squad index into the twelve starts).
 	for sq in halcyon:
 		if _hosts.has(sq) and _hosts[sq] != null:
@@ -448,14 +466,18 @@ func _march_points(j: int) -> Array[Vector2]:
 
 ## Squads of `wave` start their road (0: the vanguard at 0:00, 1: the second wave).
 func _start_wave(wave: int) -> void:
+	var k := 0
 	for sq in halcyon:
 		if int(_wave.get(sq, -1)) != wave or not _routes.has(sq):
 			continue
+		_go_at[sq] = elapsed + WAVE_STAGGER * float(k)
+		k += 1
 		var kind := String(_role[sq])
 		if kind == "shoot":
 			_routes[sq].then = WarSquad.Order.SHOOT
 			_routes[sq].to = Vector2(LINE_X - 7.0, (float(halcyon.find(sq) % 5) - 2.0) * 2.5)
-		_begin_route(sq)
+		elif kind == "vanguard":
+			_routes[sq].then = WarSquad.Order.CHARGE
 
 
 func _begin_route(sq: WarSquad) -> void:
@@ -466,6 +488,10 @@ func _begin_route(sq: WarSquad) -> void:
 
 
 func _follow_routes() -> void:
+	for sq: WarSquad in _go_at.keys():
+		if elapsed >= float(_go_at[sq]):
+			_go_at.erase(sq)
+			_begin_route(sq)
 	for sq: WarSquad in _routes.keys():
 		var r: Dictionary = _routes[sq]
 		if not bool(r.live) or sq.alive() == 0:
@@ -613,8 +639,10 @@ func step(delta: float) -> void:
 
 ## One look at the field a quarter second apart: the fallen into morale, the fled, the Champion's reach, whispers.
 func _look(dt: float) -> void:
+	var deaths := 0
 	for sq in halcyon:
 		for f in sq.take_fallen():
+			deaths += 1
 			morale.crusader_died()
 			match String(f.role):
 				"bearer":
@@ -625,6 +653,7 @@ func _look(dt: float) -> void:
 		_count_fled(sq, false)
 	for sq in ours:
 		for f in sq.take_fallen():
+			deaths += 1
 			morale.militia_died()
 			if String(f.role) == "prophet":
 				morale.prophet_fell()
@@ -636,6 +665,12 @@ func _look(dt: float) -> void:
 		if not _ringed.has(key):
 			cue.emit(WarSound.CHANT, r.at)
 	_ringed = ringed
+	_note_engagement(deaths)
+	if champion != null and not _champ_down and (not is_instance_valid(champion) or not champion.is_alive()):
+		_champ_down = true
+		_steps.champion = true
+		morale.champion_felled()
+		_banner(BANNER_CHAMPION_DOWN)
 	_near_t += dt
 	if champion != null and is_instance_valid(champion) and champion.is_alive() and bool(_stage.get("champion", false)):
 		if _our_near(champion.ground_pos, NEAR_LINE):
@@ -643,6 +678,26 @@ func _look(dt: float) -> void:
 	_near_t = 0.0
 	_mark_whispers()
 	_refresh_views()
+
+
+## Engagement (CW-P16): a fight begun or a figure fallen restarts the gap; the longest gap while Halcyon still has figures standing is kept for the gate's report.
+func _note_engagement(deaths: int) -> void:
+	var now := 0
+	for list: Array[WarSquad] in [halcyon, ours]:
+		for sq in list:
+			for p in sq.members():
+				if p.mind == Person.Mind.FIGHT:
+					now += 1
+	if deaths > 0 or now > _fighting:
+		_last_engage = elapsed
+	_fighting = now
+	if living(halcyon) > 0:
+		_gap_max = maxf(_gap_max, elapsed - _last_engage)
+
+
+## The longest stretch so far with no fight begun and no figure fallen while Halcyon still stood (seconds).
+func engage_gap() -> float:
+	return _gap_max
 
 
 func _count_fled(sq: WarSquad, our_side: bool) -> void:
@@ -712,12 +767,10 @@ func _stages() -> void:
 		for sq in ours:
 			if String(_role[sq]) == "charge":
 				sq.order(WarSquad.Order.MARCH, _nearest_squad_of(sq))  # a march sees only 6 round it: a charge would run on into the camp
-	if elapsed >= BOLTS_AT and not _stage.has("bolts"):
-		_stage["bolts"] = true
-		for sq in halcyon:
-			if String(_role[sq]) == "shoot" and _routes.has(sq):
-				_routes[sq].live = false
-				sq.order(WarSquad.Order.SHOOT, _routes[sq].to)
+	if elapsed >= SECOND_WAVE_AT and not _stage.has("second"):
+		_stage["second"] = true
+		_start_wave(1)
+		_banner(BANNER_SECOND)
 	if elapsed >= KNIGHTS_AT and not _stage.has("knights"):
 		_stage["knights"] = true
 		for sq in halcyon:
@@ -725,12 +778,9 @@ func _stages() -> void:
 				_ride_knights(sq)
 		_banner(BANNER_KNIGHTS % field.flank_name())
 		cue.emit(WarSound.KNIGHTS, field.knight_line()[0])
-	if elapsed >= SECOND_WAVE_AT and not _stage.has("second"):
-		_stage["second"] = true
-		_start_wave(1)
-		_banner(BANNER_SECOND)
-	if (elapsed >= CHAMPION_AT or morale.theirs <= CHAMPION_MORALE) and not _stage.has("champion"):
+	if elapsed >= CHAMPION_AT and not _stage.has("champion"):
 		_stage["champion"] = true
+		_arrive_champion()
 		_ride_champion()
 		_banner(BANNER_CHAMPION)
 	if ram != null and ram.at_gate() and not _stage.has("ram_at"):
@@ -739,6 +789,40 @@ func _stages() -> void:
 	if ram != null and not ram.wrecked() and ram.crews_left() == 0 and ram.crew_beside() < WarRam.CREW_MIN and not _stage.has("ram_stands"):
 		_stage["ram_stands"] = true
 		_banner(BANNER_RAM_STANDS)
+
+
+## Wave 3 brings the Champion, his guard and his priest onto the field (CW-P17): until now none of them exists, so no power can strike them.
+func _arrive_champion() -> void:
+	var guard_sq: WarSquad
+	var priest_sq: WarSquad
+	for e in _late:
+		var unit := String(e.unit)
+		var n := int(e.count)
+		var kind := String(e.role)
+		var sq: WarSquad
+		match kind:
+			"guard":
+				sq = _squad(WarSquad.SIDE_HALCYON, unit, n, "", field.champion_start() + Vector2(1.5, 0.0), kind)
+				guard_sq = sq
+			"priest":
+				sq = _squad(WarSquad.SIDE_HALCYON, unit, 1, "priest", field.champion_start() + Vector2(2.0, 0.0), kind)
+				priests.append(sq.priest)
+				priest_sq = sq
+			"champion":
+				sq = _squad(WarSquad.SIDE_HALCYON, unit, 1, "champion", field.champion_start(), kind)
+				champion = sq.champion
+		_wave[sq] = -1
+		for p in sq.members():
+			_max_hp[p] = p.health
+	_late.clear()
+	if champion == null:
+		return
+	if guard_sq != null:
+		guard_sq.order(WarSquad.Order.GUARD, champion)
+	if priest_sq != null:
+		_hosts[priest_sq] = null
+		priest_sq.order(WarSquad.Order.GUARD, champion)
+		sanctum.add_priest(priest_sq.priest, _champion_squad(), FIRST_CHANT)
 
 
 ## Our brawlers run at the nearest crusader squad that has reached the ford or crossed it (a Callable the squad reads each look).
@@ -810,12 +894,12 @@ func _warn(delta: float) -> void:
 
 ## Win checks first, then loss checks (CW11): a winning strike never also loses.
 func _judge() -> void:
-	if champion != null and (not is_instance_valid(champion) or not champion.is_alive()):
-		_steps.champion = true
-		_end(Phase.WON, "champion")
-	elif morale.routed_theirs():
+	if morale.routed_theirs():
 		_steps.spirit = true
 		_end(Phase.WON, "broken")
+	elif _stage.has("champion") and living(halcyon) == 0:
+		_steps.spirit = true
+		_end(Phase.WON, "cleared")
 	elif _gate_broken:
 		_end(Phase.LOST, "gate")
 	elif morale.routed_ours():
@@ -831,7 +915,7 @@ func _end(to: Phase, why: String) -> void:
 		_steps.gate = true
 		cue.emit(WarSound.WIN, field.gate_front())
 	match why:
-		"champion", "broken":
+		"champion", "broken", "cleared":
 			_banner(BANNER_WON)
 		"gate":
 			_banner(BANNER_GATE)
@@ -1048,7 +1132,7 @@ func strip_rows() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if phase != Phase.BATTLE:
 		return out
-	for row in [[KNIGHTS_AT, "The knights charge"], [SECOND_WAVE_AT, "The second wave crosses"], [CHAMPION_AT, "The Champion rides"]]:
+	for row in [[SECOND_WAVE_AT, "The second wave crosses"], [KNIGHTS_AT, "The knights and the Champion arrive"]]:
 		if elapsed < float(row[0]):
 			out.append({"in": float(row[0]) - elapsed, "label": String(row[1])})
 	if ram != null and not ram.wrecked():

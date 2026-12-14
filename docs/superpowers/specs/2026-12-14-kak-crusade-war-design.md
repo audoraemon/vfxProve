@@ -5,6 +5,19 @@ Date: 2026-12-14. Status: DRAFT for the user's review. Branch `feat/crusade-war`
 Source: the user's Discord #ideas post "Crusade War - Halcyon strikes back" (1581901506842726450), the user's decisions of
 2026-12-14, and the troop roster `docs/KAK_Crusade_War_Troops.md`.
 
+## Decisions 2026-12-14 (the user's answers to §14's questions)
+
+| Q | Question | Decision |
+|---|---|---|
+| Q1 | Army size | **1 soldier per 5 believers** (at least 8), Halcyon 3x, **cap 200 figures** in all. Aldermere at 90%: 39 vs 117 = 156 (the user's rounded "38 vs 114 = 152"); the Capital is capped: 50 vs 150 = 200. The frame budget is checked at the 200 cap. |
+| Q2 | Timing | The crusade **waits for the player** (CW3 kept). New: while the crusade is at the gates, the World Map shows an **animated crossed-swords symbol** (two swords clashing, looping) beside the attacked town; during the countdown a still version of the symbol and the "marches in N nights" line. |
+| Q3 | Dawn | Dawn with no result is **a loss** (CW10 kept). |
+| Q4 | Lantern Notice | A lost crusade **does not** raise the Notice (CW8 kept). |
+| Q5 | Reward | **20 x tier Faith plus veterans** (CW6 kept). |
+| Q6 | Day or night | **50% DAY, 50% NIGHT per crusade**, seeded from the night seed; not always night (CW17 changed). The gate proves every god on both looks. |
+| Q7 | Big figures | The art session is drawing the knight and the Champion now; the **48 px second atlas** stays (CW23 kept). |
+| Q8 | Backdrop | **One gatehouse backdrop** for both towns, with the town's banner (CW17 kept). |
+
 Marks: **(user)** = the user decided it. **(draft)** = the brief's recommendation, kept. **(my call)** = the designer's proposal,
 recorded as a `Ruling:` line in §13. *first guess* = a number to tune in the gate and the play test.
 
@@ -21,7 +34,7 @@ recorded as a `Ruling:` line in §13. *first guess* = a number to tune in the ga
 | Three routes from 0:00 | Break the ram (Prevention), break their morale (Attrition), fell the Champion (Decapitation), all open at 0:00 (§7). |
 | Every god has one proven route with its own starters | §7.2: one route per god with `GodTree.keys_for(type, 1)`, proven by a scripted policy per type on seeds 1-3. |
 | Playstyle coverage | §7.3 covers the GDD's eight playstyles, gaps flagged. |
-| Night-to-night variety | `NightVariety.of(crowd, "crusade")` draws the field's road, ford, knight flank, priest formation and Champion's start from vetted lists (§9). The gate proves every god on seeds 1-3. |
+| Night-to-night variety | `NightVariety.of(crowd, "crusade")` draws the field's road, ford, knight flank, priest formation and Champion's start from vetted lists (§9), and each crusade rolls DAY or NIGHT. The gate proves every god on seeds 1-3 in both looks. |
 | Clarity | Ram, Champion, War Priests, Standard Bearers and our Prophet carry map tags with edge arrows; tags count down (chant, new crew, gate blows). The sides read apart at every zoom by colour and symbol (§10.1: gold sun-cross vs the god's colour, side rings under squads). Median clear 180-240 s is judged by the gate. |
 
 ## 1. Intent
@@ -31,7 +44,7 @@ raises its own militia from the believers and marches out to meet the siege. The
 battlefield map** **(user)**. Halcyon's host outnumbers ours about three to one **(draft)**, so the god must turn the battle with
 powers. Troops fight on their own; the god only casts **(user)**: no orders, no pause.
 
-Success looks like: a held town is something to defend, not a finished number; the battle reads clearly with 80-200 figures on
+Success looks like: a held town is something to defend, not a finished number; the battle reads clearly with 150-200 figures on
 screen; each god wins its own way; a loss hurts (the town falls to 50%) but never closes a town; the frame rate stays inside the
 budget in §11.
 
@@ -108,7 +121,12 @@ melee; a loss the player did not see coming; a frame-rate drop the town does not
 |---|---|---|
 | more than 2 | "Held - the next crusade in N nights" | none |
 | 2 or 1 | "Crusade marches on <town> in N nights" (red) | the same line |
-| 0 | "Crusade at the gates of <town>" (red, a banner over the spot) | the same line |
+| 0 | "Crusade at the gates of <town>" (red, a banner over the spot) and the **animated crossed swords** beside the spot | the same line |
+
+- **The battle symbol (user, Q2):** two crossed swords beside the attacked town's spot. While the crusade is at the gates they clash
+  in a loop (about a 1.2 s cycle: swing apart, strike, a small spark, settle), drawn in the World Map's own layer and art hook
+  (`ChamberArt`/`WorldMap.piece()` with a procedural stand-in until painted). During the countdown (2 or 1 nights) the symbol shows
+  still, beside the red line. A held town shows none.
 
 - At 0 the town is **besieged**. The next night played in that town is the crusade **(draft)**: its card fan holds the crusade card
   alone, as a due Hunt's does today (`mission_cards.gd:12-17`).
@@ -141,12 +159,12 @@ Faith and Divine Power, and the next crusade's night.
 
 ### 5.1 Sizes
 
-- **Our host** `H = floor(believers / BELIEVERS_PER_SOLDIER)` with `BELIEVERS_PER_SOLDIER` = 10 **(user, draft)**, at least `HOST_MIN`
+- **Our host** `H = floor(believers / BELIEVERS_PER_SOLDIER)` with `BELIEVERS_PER_SOLDIER` = 5 **(user, 2026-12-14, Q1)**, at least `HOST_MIN`
   (8) **(my call: a town besieged after falling below 90% still fields a squad)**.
 - **Halcyon's host** `C = round(H x ODDS)`, `ODDS` = 3.0 **(draft)**.
 - **Ceiling:** `H + C <= FIGURES_CAP` (200; the ram and its crew are extra) **(draft 150-200)**; above it H is cut to `floor(200 / 4)` = 50.
-- At 90%: Aldermere (220) -> 198 believers -> H 19, C 57, 76 figures. The Capital (427) -> 385 -> H 38, C 114, 152 figures. The
-  Aldermere battle is about half the draft's 150-200 (open question Q1).
+- At 90%: Aldermere (220) -> 198 believers -> H 39, C 117, 156 figures. The Capital (427) -> 385 -> H 77, C 231, over the cap, so
+  H 50, C 150, 200 figures. Every town at 90% now fights a 150-200 figure battle **(user, Q1)**.
 
 ### 5.2 Halcyon's crusade (roster H1-H9)
 
@@ -200,7 +218,7 @@ Crew, guard, priests, bearers and the Champion count inside C.
 | 2:00 | The second wave | Pikemen and the rear squads cross the ford. | "THE SECOND WAVE CROSSES" |
 | 2:30, or crusade morale <= 50 | The Champion rides | The Champion and his guard leave the rear and go for our Prophet, then the gate. | "THE CHAMPION RIDES" |
 | ~3:20 | The ram at the gate | If unhindered: 8 blows, one every 4 s. | "THE RAM IS AT THE GATE" |
-| 5:00 | Dawn | The crusade holds the field: lost. | "DAWN - THE CRUSADE HOLDS THE FIELD" |
+| 5:00 | Dawn (the battle's deadline in both looks) | The crusade holds the field: lost. | "DAWN - THE CRUSADE HOLDS THE FIELD" |
 
 ### 6.2 Morale
 
@@ -308,9 +326,12 @@ it a field rule, never a new ability. Known rules:
 
 ## 9. The War Field (map)
 
-- **A pocket city** `crusade_field` (`City.POCKETS`), 80 x 48 world units (*first guess*), fixed NIGHT look with its own grade
-  (moonlight plus camp fires and torches along our wall) **(my call: "before dawn"; readable figures come from the grade, as the Cube's
-  did)**. No citizens, no soldiers, no districts, no wishes, `town_ambience()` false.
+- **A pocket city** `crusade_field` (`City.POCKETS`), 80 x 48 world units (*first guess*), with **no fixed look**: each crusade rolls
+  DAY or NIGHT at 50% each **(user, Q6)** from a generator of its own seeded with the god's seed, its night and the town
+  (`GodNight.look_for()` gains a crusade branch beside the rite's at `god_night.gd:69-70`), so it is stable across a quit and consumes
+  no other stream. The field has its own grade for each look: NIGHT is moonlight plus camp fires and wall torches; DAY a clear,
+  slightly warm grade. Figures must read in both (§10.1 marks are look-independent). The deadline is called "dawn" in both looks
+  (in a DAY battle it reads as "the crusade's last hour"; the HUD clock is the same). No citizens, no soldiers, no districts, no wishes, `town_ambience()` false.
 - **Layout (west to east):** Halcyon's camp (tents, fires) on the west edge; the road; a stream crossed at a ford; a low hill beside
   the road on our side (our archers); a wood on one flank; our town's wall and gatehouse on the east edge, drawn as a backdrop strip,
   with the gate as a director object.
@@ -413,7 +434,7 @@ Ruling: CW5 - A due Lantern Hunt comes before a crusade; Awaken ignores crusades
 Ruling: CW6 - Won: town Held, Faith 20 x tier, Divine Power MAIN_DP x tier, surviving militia up to a third of the host kept as veterans.
 Ruling: CW7 - Lost or abandoned: believers to 50% of the population (never raised), veterans lost, no crusade planned until 90% again; opened towns stay open.
 Ruling: CW8 - A crusade night counts, ticks a seal, carries cast abilities and pays the conquered-towns bonus; it does not move the Notice, `last_mission` or the bags.
-Ruling: CW9 - Our host is floor(believers / 10), at least 8; Halcyon's is 3 x ours; both together at most 200 (host cut to 50).
+Ruling: CW9 - (user, Q1) Our host is floor(believers / 5), at least 8; Halcyon's is 3 x ours; both together at most 200 (host cut to 50).
 Ruling: CW10 - Dawn at 300 s plus the Faith clock is a loss ("the crusade holds the field").
 Ruling: CW11 - Win checks run before loss checks in the same step.
 Ruling: CW12 - No morale regenerates; a god kill within 10 of our host gives our morale +0.5.
@@ -421,7 +442,7 @@ Ruling: CW13 - A cast aimed into Sanctified Ground is refused before payment; cr
 Ruling: CW14 - The War Priest stands outside his own ring; his death lifts it.
 Ruling: CW15 - The ram takes 3 power blows; melee cannot hurt it; it rolls only with 2 crew; 2 new crews at most, 20 s each.
 Ruling: CW16 - Our gate is a director object with 8 ram blows, not a Structure; no power breaks it.
-Ruling: CW17 - The War Field is one pocket city, `crusade_field`, 80 x 48, fixed NIGHT, the town named on the gatehouse banner.
+Ruling: CW17 - (user, Q6, Q8) The War Field is one pocket city, `crusade_field`, 80 x 48, one gatehouse backdrop with the town named on its banner; each crusade rolls DAY or NIGHT 50/50, seeded from the god's seed, night and town.
 Ruling: CW18 - The new map and its classes are "War Field" / `War*`; `Battlefield` is the existing shared world node.
 Ruling: CW19 - No Suspicion (pocket), no Lantern (`lantern = ""`), the Might gauge as on any night.
 Ruling: CW20 - Raised dead hunt only Halcyon's side on the War Field.
@@ -429,25 +450,28 @@ Ruling: CW21 - Skylift cannot lift the ram; Leaving Is Prohibited holds it; Embe
 Ruling: CW22 - Placeholder figures are existing designs through `PeopleArt.STAND_INS` plus `tabard_tint`; all war figures share one palette-key material, never a material per figure.
 Ruling: CW23 - The mounted knight and the Champion go in a second atlas with 48 px cells.
 Ruling: CW24 - Arrows and bolts are streaks in one batched layer; ranged units are Person fighters with a longer reach.
-Ruling: CW25 - The gate binds Aldermere's size (H 19, C 57) on seeds 1-3 with the pooled median judged at 180-240 s; the Capital's size (H 38, C 114) is reported, not judged.
+Ruling: CW25 - The gate binds Aldermere's size (H 39, C 117) on seeds 1-3 in both looks (DAY and NIGHT) with the pooled median judged at 180-240 s; the capped size (H 50, C 150) is reported, not judged, and is the bench's size.
 Ruling: CW26 - Stealth is a deliberate gap on the War Field; Divine Patronage is the morale lift and the risen.
 Ruling: CW27 - Frame budget: peak median frame <= 110% of Aldermere's quiet bench, 1% low above 60 fps, draw calls no more than Aldermere's.
 Ruling: CW28 - Fear-broken crusaders leave the field only while crusade morale is below 30; above it they come back calm.
 Ruling: CW29 - (user) Halcyon is white and gold with a gold sun-cross; our host is peasant browns with a flat key green (about #3cff3c) that one shared palette-key shader swaps to the god's colour; the key green appears in no other troop or field sprite.
 Ruling: CW30 - (user) Every squad has a ground ring and pennant of its side's colour (gold / god colour), fixed screen size, in one batched layer; figures away from their squad (Champion, priests, bearers, Prophet, ram, stragglers over 6 units) carry their own ring.
 Ruling: CW31 - (user) Turned crusaders and raised dead wear our mark while they fight for us; a whisper's end gives the gold mark back.
+Ruling: CW33 - (user, Q2) While a crusade is at the gates the World Map shows an animated crossed-swords symbol (two swords clashing, looping) beside the town; during the countdown a still symbol and the "marches in N nights" line.
 Ruling: CW32 - The morale bars use the side colours; a god colour within 25 degrees of gold gets a dark outline and a god glyph on our marks and bar.
 
 ## 14. Open questions for the user
+
+All eight questions were answered on 2026-12-14 (see "Decisions 2026-12-14" at the top). The original questions stay below for the record.
 
 - Q1. Aldermere fields 19 militia against 57 (76 figures); the Capital 38 against 114. Keep 1 per 10, or raise Aldermere's battle
   toward the draft's 150-200 (for example 1 per 5 believers, or a fixed floor of 30)?
 - Q2. A besieged town waits for the god and pays no conquered Faith meanwhile (CW3, CW4). Or should the crusade be forced as the
   very next night wherever the god goes?
 - Q3. Dawn without a decision is a loss (CW10). Or a draw: nothing changes and the crusade returns next night?
+- Q6. Fixed night look (CW17): or let the battle roll DAY/NIGHT like other nights?
 - Q4. The crusade leaves the Lantern Notice alone (CW8). Should a lost crusade raise it as a lost night does (+25)?
 - Q5. Faith 20 x tier for a win, and veterans up to a third of the host (CW6): right size of reward?
-- Q6. Fixed night look (CW17): or let the battle roll DAY/NIGHT like other nights?
 - Q7. The mounted knight and the 32 px Champion need a bigger cell than the people atlas's 24 px: confirm with the PixelLab session
   that they come as 48 x 48 canvases (CW23).
 - Q8. Should Aldermere and the Capital get different gatehouse backdrops in the art round, or keep one field?
@@ -457,8 +481,8 @@ Ruling: CW32 - The morale bars use the side colours; a god colour within 25 degr
 - Unit suites: the trigger and countdown, save round-trips and old saves, the muster table, the card and draw override, bank and
   forfeit, the field's layout and NightVariety lists, squads and morale headless, Sanctified Ground refusals, the ram and gate,
   director stages and win/lose order, field power rules, World Map and hub lines, results plate, stand-in designs, sounds.
-- Scripted gate: `behaviour_check --scenario=crusade`, cases none (3 seeds, must lose 3/3) and play per god type (3 seeds each,
-  wins >= 2/3, idle <= 45 s), pooled median 180-240 s; new reference rows `crusade_*` in `tools/dev/refs/references.tsv`.
+- Scripted gate: `behaviour_check --scenario=crusade`, cases none (3 seeds x both looks, must lose 6/6) and play per god type (3 seeds
+  x DAY and NIGHT, wins >= 2/3 in each look, idle <= 45 s), pooled median 180-240 s; new reference rows `crusade_*` in `tools/dev/refs/references.tsv`.
 - No existing reference row moves.
 - Bench against Aldermere's on the same build (§11), and a play-test launcher "Play - Crusade War.bat".
 

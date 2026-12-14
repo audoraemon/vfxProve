@@ -5,7 +5,7 @@
 > (sonnet implementers, dispatch through `implementer.md`, no full code here, touched references per task, everything else at landing).
 
 **Goal:** A town at 90% or more draws Halcyon's crusade after a two-night warning; the next night in that town is a battle on a new War
-Field outside its gate, where the town's believer militia (1 per 10 believers) fights a host three times its size on its own and the god
+Field outside its gate, where the town's believer militia (1 per 5 believers, cap 200 figures in all) fights a host three times its size on its own and the god
 turns it with powers; a win holds the town (Faith, veterans, the next crusade in 5 nights), a loss drops it to 50%.
 
 **Architecture:** The War Field is a *pocket* `CityDef` (`WarFieldCity`, id `crusade_field`), the Cube's way of playing outside a town
@@ -75,7 +75,7 @@ Inputs the spec implies that no feature test would hit on its own. Each has its 
 | Name | Value | Spec |
 |---|---|---|
 | `CRUSADE_PERCENT` / `WARN_NIGHTS` / `CRUSADE_EVERY` / `FALL_PERCENT` | 90 / 2 / 5 / 50 | §3.1, §4 |
-| `BELIEVERS_PER_SOLDIER` / `HOST_MIN` / `ODDS` / `FIGURES_CAP` | 10 / 8 / 3.0 / 200 (host cut to 50) | §5.1 |
+| `BELIEVERS_PER_SOLDIER` / `HOST_MIN` / `ODDS` / `FIGURES_CAP` | 5 / 8 / 3.0 / 200 (host cut to 50) (user, Q1) | §5.1 |
 | `CRUSADE_FAITH` | 20 x tier | §4 |
 | Veterans kept | survivors, at most floor(H / 3) | §4, §5.3 |
 | Halcyon shares | pike 12%, crossbow 14%, knights 7% (>= 2), flagellants 9%, priests 3 (4 at C >= 90), bearers 3, crew 4, Champion 1 + guard 6, footmen the rest | §5.2 |
@@ -91,7 +91,8 @@ Inputs the spec implies that no feature test would hit on its own. Each has its 
 | Gate | `GATE_BLOWS` 8, `RAM_STRIKE` 4 s (gate falls ~230 s unhindered) | §6.4 |
 | Bearer / Prophet aura | r 6; x1.25 / x1.2 blow | §5.2, §5.3 |
 | Champion | health 8, blow 1.2, 3 power wounds | §5.2 |
-| Field | 80 x 48, pocket `crusade_field`, NIGHT | §9 |
+| Field | 80 x 48, pocket `crusade_field`, DAY or NIGHT 50/50 per crusade (user, Q6) | §9 |
+| Battle symbol on the World Map | crossed swords, ~1.2 s clash loop while besieged; still during the countdown (user, Q2) | §3.2 |
 | Squad look / figure retarget | 0.25 s staggered / Person's 0.6 s | §11 |
 | Frame budget | peak median <= 110% of Aldermere's quiet bench; 1% low > 60 fps; draw calls <= Aldermere's | §11 |
 
@@ -107,7 +108,9 @@ Inputs the spec implies that no feature test would hit on its own. Each has its 
   a director hook asked by the zombie's target pick, neutral `false`.
 - `Conquest.bonus()` (`conquest.gd:85`) counts every conquered town; a besieged one must not count (CW4).
 - The people atlas cell is 24 px (`make_people_atlas.py` `CELL`); the mounted knight and 32 px Champion need 48 px (CW23, Q7).
-- The draft's "150-200 figures" holds only for the Capital at 1 per 10 (Aldermere 76): open question Q1; the plan builds to the rule.
+- At 1 per 5 (user, Q1) Aldermere at 90% is 39 vs 117 (156); the Capital hits the 200 cap (50 vs 150). Every battle is 150-200 figures, so
+  the frame budget is proven at 200 (Task 13), not at Aldermere's size.
+- `GodNight.look_for()` (`god_night.gd:67`) rolls DAY at 35% and fixes rites to NIGHT; the crusade needs its own 50/50 branch (Q6).
 
 ## Parallel lanes
 
@@ -162,8 +165,8 @@ Spec: §3.1, §4, §5.1-§5.3, §13 CW1, CW2, CW4, CW6, CW7, CW9.
   keeps veterans capped; `fall` sets 50% (floor), never raises a town already lower, clears veterans and the timer; opened towns stay
   open after a fall (Capital stays open with Aldermere at 50%); `bonus()` skips a besieged 100% town; a save round-trips both keys; an
   old save (no keys) loads empty; an unknown town and a string count are dropped; veterans over the cap are clamped.
-  `test_crusade_muster.gd`: Aldermere 198 believers -> H 19, C 57; Capital 385 -> H 38, C 114; 50 believers -> H 8 (HOST_MIN), C 24;
-  H + C never above 200 (a 900-believer fixture town registered with `City.register` -> H 50, C 150); the unit counts sum exactly to H
+  `test_crusade_muster.gd`: Aldermere 198 believers -> H 39, C 117; Capital 385 -> H 50, C 150 (capped); 30 believers -> H 8 (HOST_MIN),
+  C 24; H + C never above 200; the unit counts sum exactly to H
   and C; every squad 8-12 apart from the named singles; priests 3 below C 90, 4 at or above; veterans never more than floor(H/3) and
   taken from the spearmen.
 - [ ] **Step 2: Run** both. Expected: FAIL (not declared).
@@ -191,6 +194,8 @@ Spec: §3.2, §4, CW3-CW8. Needs Task 1.
   `MissionCards.cards(slot, town)` gives the crusade card alone for a besieged town (`MissionCard.make(ID, tier, tier, false)` with a
   `crusade` flag the World Map reads); `GodNight.def_for(slot, ID, town)` branches before :213 to `_crusade_def(slot, town)`
   (the muster from Task 1 on the def, `city = CrusadeBook.FIELD`, the god's pool, Might and clock, `lantern = ""`);
+  `GodNight.look_for(slot, CrusadeBook.ID)` rolls DAY or NIGHT 50/50 from `hash([slot.seed, slot.night, slot.last_town, "crusade", "look"])`
+  (CW17, Q6), consuming no other stream;
   `GodNight.bank()` routes `CrusadeBook.is_crusade(id)` to `_bank_crusade(slot, town, cast, outcome)` returning bank()'s keys plus
   `"crusade": {"town", "won", "faith", "veterans", "percent_before", "percent", "next_in"}`; `forfeit()` routes an open crusade to
   `_forfeit_crusade(slot)` (a loss, same key). Every bank and forfeit ends with `Conquest.plan_crusades(slot)` (all night kinds,
@@ -201,7 +206,7 @@ Spec: §3.2, §4, CW3-CW8. Needs Task 1.
 - [ ] **Step 1: Write the failing test** `test_crusade_night.gd`: a besieged Aldermere draws `crusade` and deals one card; the Capital
   at the same time draws as usual; both besieged give each its own crusade card; a due Hunt draws the Hunt in Aldermere and the
   besieged Capital draws "" (as today); the next night after the Hunt draws the crusade; Awaken's target is unchanged by a siege;
-  `def_for(slot, "crusade", "capital")` has `city == &"crusade_field"`, the Capital's muster (H 38), the god's Might and `lantern == ""`;
+  `def_for(slot, "crusade", "capital")` has `city == &"crusade_field"`, the Capital's muster (H 50, capped), the god's Might and `lantern == ""`;
   bank won: night +1, Faith `20 x tier` + `MAIN_DP x tier` DP + the conquered bonus, Notice unchanged, `last_mission` and bags
   unchanged, town held with next crusade in 5, veterans capped; bank lost: town 50%, veterans 0, no DP; forfeit with `in_night ==
   "crusade"`: the same as lost, once (a second forfeit with `in_night == ""` changes nothing); `plan_crusades` runs after an ordinary
@@ -218,7 +223,7 @@ Ruling: CW-P2 - The crusade's card is a `MissionCard` with a `crusade` flag; it 
 
 ### Task 3: The War Field pocket, greybox (review)
 
-Spec: §9, CW17, CW18. Independent.
+Spec: §9, CW17 (DAY/NIGHT, Q6), CW18. Independent.
 
 **Files:**
 - Modify: `src/game/town/city.gd` (`POCKETS` :10 gains `&"crusade_field"`; `by_id` :54).
@@ -233,10 +238,12 @@ Spec: §9, CW17, CW18. Independent.
   Array[Rect2]`, `hill() -> Rect2`, `wood() -> Rect2`, `camp() -> Rect2`, `gate_at() -> Vector2`, `gate_front() -> Vector2`, `wall() ->
   Rect2`, `host_line() -> PackedVector2Array` (our spear line), `archer_spots() -> Array[Vector2]`, `squad_starts() -> Array[Vector2]`,
   `champion_start() -> Vector2`, `knight_line() -> PackedVector2Array`, `west_edge() -> float`.
-- Produces `class_name WarFieldCity extends CityDef`: `id()` `&"crusade_field"`, `pocket()` true, `fixed_look()` NIGHT, `citizens()` 0,
+- Produces `class_name WarFieldCity extends CityDef`: `id()` `&"crusade_field"`, `pocket()` true, `fixed_look()` -1 (the look is the night's roll, Q6; check `Mission.pick_look` honours a pocket with no fixed look, the
+  Cube always had one), `citizens()` 0,
   `soldiers()` 0, `wishes()` false, `districts()` [], `structures()` [], `town_ambience()` false, `long_steps()` true, `blockers()`
   (stream except the ford, wood edge trees as small rects, the wall, the camp's tents), `roads()` (the drawn road), `look_grade()` and
-  `look_lights()` (camp fires, wall torches), `pocket_art()` -> `WarFieldArt`, `place(name)` (`&"gate"`, `&"ford"`, `&"hill"`,
+  `look_lights()` for both looks (NIGHT: moonlight, camp fires, wall torches; DAY: clear, slightly warm; if `CityDef.look_grade()` cannot
+  see the look, add a neutral look argument or read the active look, the implementer's choice, recorded as a Ruling), `pocket_art()` -> `WarFieldArt`, `place(name)` (`&"gate"`, `&"ford"`, `&"hill"`,
   `&"camp"`). Because the layout depends on the night's draw, `WarFieldCity.new(field: WarField)`; `City.by_id(&"crusade_field")`
   builds the default (`WarField.fixed([0, 0, 0, 0, 0])`) and the director re-reads the drawn field (Task 7) before the grid is used.
   The implementer checks when `Crowd.setup` reads the city versus when `NightVariety.of(crowd, ...)` is available and picks the clean
@@ -249,8 +256,9 @@ Spec: §9, CW17, CW18. Independent.
   every `WarField` choice (walk every combination with `fixed`) gives one walkable region (WalkGrid finds the road connected camp ->
   ford -> gate), the hill reachable, the knight line on open ground, squad starts and the Champion start on open ground inside the camp,
   priests and bearers in each formation more than 3.2 apart at their start; `drawn()` with seeds 1-3 gives the same field twice per seed
-  and covers at least two different roads over the three seeds; a headless pocket world on this city has no Citadel, no citizens, no
-  soldiers, Suspicion off; the art node's draw-call count in the whole-field view is at most 12 (count with the rendering server's
+  and covers at least two different roads over the three seeds; `look_for` for the crusade is stable for one slot and night, and over
+  200 nights of a fixture slot lands DAY 40-60% (it is 50/50, not the town's 35%); a headless pocket world on this city has no Citadel, no citizens, no
+  soldiers, Suspicion off; the field builds and its grade applies in both DAY and NIGHT; the art node's draw-call count in the whole-field view is at most 12 (count with the rendering server's
   `get_rendering_info` in a short windowless check, or count draw layers if headless cannot measure).
 - [ ] **Step 2: Run.** Expected: FAIL.
 - [ ] **Step 3: Implement.**
@@ -435,17 +443,17 @@ Spec: §0, §7.2, CW25. Needs Task 8.
 - Create: `tools/dev/routes/crusade.gd` (no class_name, preloaded like `routes/cube_t1.gd`), `tools/dev/crusade_gate.sh` (the shape of
   `cube_gate.sh`: one type per call, `--judge`), `tests/test_crusade_routes.gd`.
 - Modify: `tools/dev/behaviour_check.gd` (scenario `crusade`, cases `none`, `play`, `probe`; `--muster=capital` for the report-only
-  Capital size), `tools/dev/refs/references.tsv` (21 new rows).
+  capped size; `--look=day|night` as the Tier 2 gate passes it), `tools/dev/refs/references.tsv` (42 new rows: both looks).
 
 **Interfaces:**
 - Produces in `routes/crusade.gd`: `const FILLED := ["ruin", "passage", "veil", "decree", "death", "dominion"]`, `static func act(type,
   bc, ctx) -> String`, `static func act_none(bc, ctx) -> String`, `static func state(bc, ctx) -> String`; per-type routes as spec §7.2,
   each working the opposition as a player would (lead moving targets, wait for a priest to leave his ring cover, recast on cooldown, never
   a filler cast to dodge idle).
-- Produces gate lines `crusade_gate tier=1 pass=K/6 none_lost=K/3 median=S PASS|FAIL`; PASS iff every type wins >= 2/3 with idle <= 45 s,
-  none lost 3/3, and the pooled median of winning runs is 180-240 s (judged, CW25). `--muster=capital` runs print and are never judged.
-- Produces reference rows `crusade_none_{1,2,3}` and `crusade_<type>_play_{1,2,3}` with `--scenario=crusade --case=... --seed=N
-  --god=<type>:1 --dev-tree`, recorded with `tools/dev/refs_record.sh`, outcome column filled.
+- Produces gate lines `crusade_gate tier=1 pass=K/6 none_lost=K/3 median=S PASS|FAIL`; PASS iff every type wins >= 2/3 in each look (DAY and NIGHT, Q6) with idle <= 45 s,
+  none lost 6/6 (3 seeds x 2 looks), and the pooled median of winning runs is 180-240 s (judged, CW25). `--muster=capital` runs print and are never judged.
+- Produces reference rows `crusade_{day,night}_none_{1,2,3}` and `crusade_{day,night}_<type>_play_{1,2,3}` (42) with `--scenario=crusade
+  --case=... --seed=N --look=<day|night> --god=<type>:1 --dev-tree`, recorded with `tools/dev/refs_record.sh`, outcome column filled.
 
 - [ ] **Step 1: Write the failing test** `test_crusade_routes.gd`: every type's policy uses only `GodTree.keys_for(type, 1)`; no policy
   keeps a filler cast; `act_none` casts nothing; policies read only what the world shows (no director internals beyond tags and public
@@ -454,9 +462,10 @@ Spec: §0, §7.2, CW25. Needs Task 8.
 - [ ] **Step 3: Implement** the policies, the scenario and the gate script.
 - [ ] **Step 4: Gate** through the lock, one type per call:
   `bash /c/BURIN_NITRO/Godot/GIT/kak-tools/heavy.sh --slots=3 "crusade: gate <type>" -- bash tools/dev/crusade_gate.sh --type=<type> --save=<dir> [--with-none]`
-  then `--judge=<dir>`. Expected PASS. A FAIL is fixed in the policy first; only then a number, in Task 13's order, with the change and the
+  then `--judge=<dir>`. Each `--type` call runs both looks (6 play runs; split per look with `--look=` if a call would pass 10
+  minutes). Expected PASS. A FAIL is fixed in the policy first; only then a number, in Task 13's order, with the change and the
   reason in the rulings doc.
-- [ ] **Step 5: References** record the 21 rows, then `refs_check.sh --only='^crusade_'`: `bad=0`. Suite. Commit
+- [ ] **Step 5: References** record the 42 rows, then `refs_check.sh --only='^crusade_'`: `bad=0`. Suite. Commit
   `feat: Crusade routes for all six gods, the gate and references`.
 
 ### Task 10: World Map, hub, Prepare, Info Panel and results (review)
@@ -591,9 +600,9 @@ Ruling: CW-P4 - The god colour is a uniform on the single shared war material, s
 
 ## Gate (what "done" means for the milestone)
 
-- All suites green; no existing reference row moved; 21 `crusade_*` rows recorded and OK.
-- `crusade_gate.sh --judge`: pass 6/6, none_lost 3/3, every type idle <= 45 s, pooled median 180-240 s.
-- Bench within CW27 at Aldermere's size; the Capital's size reported.
+- All suites green; no existing reference row moved; 42 `crusade_*` rows (both looks) recorded and OK.
+- `crusade_gate.sh --judge`: pass 6/6 in both looks, none_lost 6/6, every type idle <= 45 s, pooled median 180-240 s.
+- Bench within CW27 at the 200-figure cap (the Capital's size), in both looks; Aldermere's 156 reported.
 - The sides read apart at the far zoom (Task 14's capture, looked at by the reviewer).
 - Spec §0 table checked line by line in the milestone review; every `Ruling:` in `docs/KAK_Crusade_War_Rulings.md`.
-- Open questions Q1-Q8 answered by the user or left at the spec's rulings, said so in the rulings doc.
+- The user's Decisions 2026-12-14 (spec top table) copied into the rulings doc; the crossed-swords symbol seen on the World Map.

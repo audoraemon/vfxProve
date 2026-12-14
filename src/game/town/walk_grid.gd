@@ -383,6 +383,7 @@ func _open_street(st: Array, area: Rect2) -> void:
 	var dir: Vector2 = st[1]
 	var side := dir.orthogonal()
 	var rivers := City.current().rivers()
+	var fixed := City.current().fixed_solids()
 	version += 1
 	var c0 := world_to_id(box.position)
 	var c1 := world_to_id(box.end)
@@ -399,6 +400,8 @@ func _open_street(st: Array, area: Rect2) -> void:
 			var wet := false
 			for r: Rect2 in rivers:
 				wet = wet or r.has_point(g)
+			for r: Rect2 in fixed:
+				wet = wet or r.has_point(g)  # (a place's own solids no power opens: the War Field's wall and wood)
 			if not wet:
 				grid.set_point_solid(id, false)
 

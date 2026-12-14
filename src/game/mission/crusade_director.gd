@@ -126,6 +126,9 @@ var _hosts := {}
 var _fig := {}
 var _stage := {}
 var _wounds := 0
+## Task 8: the number of the power cast now (cast_begin), and the cast that dealt the Champion's last wound: one cast is one wound, as it is one ram blow.
+var _cast_no := 0
+var _wound_cast := -1
 var _marked := {}
 var _fled := {}
 var _max_hp := {}
@@ -234,7 +237,7 @@ func _squad(side: int, unit: String, n: int, role: String, at: Vector2, kind: St
 		if side == WarSquad.SIDE_HALCYON and role != "priest":
 			if role == "champion":
 				p.deathless = _champion_spares
-				p.deathless_all = false
+				p.deathless_all = true  # the pit's and the gate's deaths are wounds too, never one stroke
 				p.fearless_left = 1.0e9  # the Champion ignores fear (spec 8)
 				p.health = CHAMPION_HEALTH
 			else:
@@ -382,6 +385,7 @@ func _make_ram() -> void:
 		ram.breach_with(crowd._grid, field.gate_rect())
 	ram.crew = _crew_squad.members() if _crew_squad != null else []
 	ram.new_crew_provider = _new_crew
+	ram.cast_serial = func() -> int: return _cast_no
 	ram.gate_struck.connect(_on_gate_struck)
 	ram.gate_broken.connect(func() -> void: _gate_broken = true)
 	ram.ram_wrecked.connect(_on_ram_wrecked)
@@ -500,7 +504,7 @@ func _new_crew() -> Array:
 			best = sq
 	var out: Array = []
 	if best != null:
-		out.append_array(best.hand_to(_crew_squad, mini(CrusadeMuster.CREW, best.alive() - 1)))
+		out.append_array(best.hand_to(_crew_squad, mini(CrusadeMuster.CREW, best.alive() - 1), func(q: Person) -> bool: return q.held_by_god() or q.whisper_held()))
 	return out
 
 
@@ -510,8 +514,18 @@ func _champion_spares(p: Person, kind: StringName) -> bool:
 		return false
 	if sanctum.spares(p, kind):
 		return true
+	if kind == &"deathmark":
+		return false  # Death Mark's one blow kills him (CW-P4)
+	if _cast_no > 0 and _cast_no == _wound_cast:
+		return true  # the same cast's later hits (fire, rot, a storm's strokes) are no new wound
+	_wound_cast = _cast_no
 	_wounds += 1
 	return _wounds < CHAMPION_WOUNDS
+
+
+## Rules.cast tells the director a power is about to take effect (before its first, instant hit): the cast's number.
+func cast_begin(_key: String, _at: Vector2) -> void:
+	_cast_no += 1
 
 
 func _champion_goal() -> Vector2:

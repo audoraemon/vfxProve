@@ -155,7 +155,7 @@ func _point() -> Vector2:
 	if target is Callable:
 		var c: Callable = target
 		return c.call() if c.is_valid() else Vector2.INF
-	if target is Object and is_instance_valid(target) and "ground_pos" in target:
+	if typeof(target) == TYPE_OBJECT and is_instance_valid(target) and "ground_pos" in target:  # (a wrecked ram is freed: `is` on a freed instance is an error)
 		return target.ground_pos
 	return Vector2.INF
 
@@ -217,11 +217,11 @@ func _look() -> void:
 	for p in _members:
 		var slot := _lead + _slot(k, n)
 		k += 1
-		if p.mind == Person.Mind.PANIC or p.mind == Person.Mind.FLEE:
-			_fled += 1
+		if p.mind == Person.Mind.PANIC or p.mind == Person.Mind.FLEE or p.mind == Person.Mind.CONFUSED:
+			_fled += 1  # (Discord's confusion counts as flight: half a death, until it wears off, spec 8)
 			continue
-		if p.is_down() or p.held_by_god():
-			continue
+		if p.is_down() or p.held_by_god() or p.whisper_held():
+			continue  # a whisper's order (the attack order on a crusader foe) is the god's: the squad does not take him back
 		p.blow_scale = aura(p)
 		if current_order == Order.ROUT:
 			_run(p, _point() if _point() != Vector2.INF else slot)
@@ -351,12 +351,13 @@ func fled() -> int:
 
 
 ## `n` living figures with no role move to `other` (a ram's fresh crew sent from a footman squad): their blow, unit and sight go with them.
-## The figures handed over, fewer than `n` when the squad has fewer to spare.
-func hand_to(other: WarSquad, n: int) -> Array[Person]:
+## The figures handed over, fewer than `n` when the squad has fewer to spare; `skip` (a Callable(p) -> bool) names figures that are not to go.
+func hand_to(other: WarSquad, n: int, skip := Callable()) -> Array[Person]:
 	var out: Array[Person] = []
 	var keep: Array[Person] = []
 	for p in _members:
-		if out.size() < n and is_instance_valid(p) and p.is_alive() and str(_role.get(p, "")) == "":
+		var spared := skip.is_valid() and is_instance_valid(p) and bool(skip.call(p))  # (a figure the god holds takes no job)
+		if out.size() < n and not spared and is_instance_valid(p) and p.is_alive() and str(_role.get(p, "")) == "":
 			out.append(p)
 		else:
 			keep.append(p)

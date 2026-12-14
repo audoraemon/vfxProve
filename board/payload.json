@@ -7,51 +7,51 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**12** in progress · **39** to do · **218** done\n**8** active branches besides Develop-Main\n\n**Since the last update** (<t:1797244463:f>)\n• Started: Crusade War: Halcyon retakes 90%+ towns",
+     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**11** in progress · **39** to do · **218** done\n**8** active branches besides Develop-Main\n\n**Since the last update** (<t:1797288067:f>)\n• review: Crusade War: Halcyon retakes 90%+ towns",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-14T17:34:23+07:00"
-    },
-    {
-     "title": "feat/crusade-war",
-     "description": "16 commits not in Develop-Main · last commit today · local only\n> feat: the sides told apart: palette-key shader, side rings and pennants\n\n**In progress** (1)\n• Crusade War: Halcyon retakes 90%+ towns",
-     "color": 5016537
+     "timestamp": "2026-12-15T05:41:07+07:00"
     },
     {
      "title": "feat/staging",
-     "description": "merged into Develop-Main · last commit yesterday\n> fix: no crickets, birds or far-off town in the Cube (CityDef.town_ambience); only its own wind and hum\n\n**To do** (2)\n• Play test the Cube (Tier 1) — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
+     "description": "45 commits not in Develop-Main · last commit today\n> fix: crusade pause wiring pulled into PauseMenu.wire_crusade (god.last_town) and tested; doc and comment nits\n\n**To do** (2)\n• Play test the Cube (Tier 1) — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
+     "color": 5016537
+    },
+    {
+     "title": "feat/crusade-war",
+     "description": "45 commits not in Develop-Main · last commit today · local only\n> fix: crusade pause wiring pulled into PauseMenu.wire_crusade (god.last_town) and tested; doc and comment nits\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "spike/cube-maze",
-     "description": "1 commit not in Develop-Main · last commit 3 days ago · local only\n> spike: the Cube maze tower-defence (CubeCity, CubeSpikeDirector, cube_spike mission)\n\n_No Ledger task points at this branch._",
+     "description": "1 commit not in Develop-Main · last commit 4 days ago · local only\n> spike: the Cube maze tower-defence (CubeCity, CubeSpikeDirector, cube_spike mission)\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/descend-transition",
-     "description": "merged into Develop-Main · last commit 8 days ago · local only\n> fix: descend transition r23 review: procedural sound provenance checks the script writes and seeds its own cue; wind + whoosh lowered so their mix si…\n\n**To do** (1)\n• Descend transition polish pass (user picks 6-11)",
+     "description": "merged into Develop-Main · last commit 9 days ago · local only\n> fix: descend transition r23 review: procedural sound provenance checks the script writes and seeds its own cue; wind + whoosh lowered so their mix si…\n\n**To do** (1)\n• Descend transition polish pass (user picks 6-11)",
      "color": 7041664
     },
     {
      "title": "feat/wish-clarity",
-     "description": "3 commits not in Develop-Main · last commit 17 days ago · local only\n> test: re-record the 70 references the fair-life merge moves on the Veil landing\n\n_No Ledger task points at this branch._",
+     "description": "3 commits not in Develop-Main · last commit 18 days ago · local only\n> test: re-record the 70 references the fair-life merge moves on the Veil landing\n\n_No Ledger task points at this branch._",
      "color": 7041664
     },
     {
      "title": "feat/god-progression",
-     "description": "merged into Develop-Main · last commit 27 days ago\n> test: the walker also credits Borrowed Life's kills\n\n**To do** (5)\n• First Prayers x Passage and x Decree idle over the bar — **needs you**\n• Play the new Tier 1 routes by hand — **needs you**\n• Short Tier 1 wins reported: are these too quick? — **needs you**\n• Capital per-type Tier 1 rows: 22 of 30 pass — **needs you**\n• Level tables, batch 1: five levels and the level-5 twist — **needs you**",
+     "description": "merged into Develop-Main · last commit 28 days ago\n> test: the walker also credits Borrowed Life's kills\n\n**To do** (5)\n• First Prayers x Passage and x Decree idle over the bar — **needs you**\n• Play the new Tier 1 routes by hand — **needs you**\n• Short Tier 1 wins reported: are these too quick? — **needs you**\n• Capital per-type Tier 1 rows: 22 of 30 pass — **needs you**\n• Level tables, batch 1: five levels and the level-5 twist — **needs you**",
      "color": 7041664
     },
     {
      "title": "fix/evac-recalm",
-     "description": "1 commit not in Develop-Main · last commit 66 days ago · local only\n> fix: citizens who drop back to calm during an evacuation flee again\n\n**In progress** (1)\n• Fix: citizens who drop back to calm during an evacuation flee again — **needs you** _(quiet since 10-09)_",
+     "description": "1 commit not in Develop-Main · last commit 67 days ago · local only\n> fix: citizens who drop back to calm during an evacuation flee again\n\n**In progress** (1)\n• Fix: citizens who drop back to calm during an evacuation flee again — **needs you** _(quiet since 10-09)_",
      "color": 7041664
     },
     {
      "title": "feat/capital-city",
-     "description": "merged into Develop-Main · last commit 66 days ago\n> docs: capital summary after polish 3\n\n**In progress** (1)\n• The capital: second, larger city — **needs you** _(quiet since 10-09)_",
+     "description": "merged into Develop-Main · last commit 67 days ago\n> docs: capital summary after polish 3\n\n**In progress** (1)\n• The capital: second, larger city — **needs you** _(quiet since 10-09)_",
      "color": 7041664
     },
     {

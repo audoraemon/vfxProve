@@ -1,10 +1,10 @@
 {
- "hash": "1c12770b9d6e98d2",
- "updated": "2026-12-14T17:34:23+07:00",
+ "hash": "8970b377568f8dd9",
+ "updated": "2026-12-15T05:41:07+07:00",
  "changes": {
-  "date": "<t:1797244463:f>",
+  "date": "<t:1797288067:f>",
   "items": [
-   "Started: Crusade War: Halcyon retakes 90%+ towns"
+   "review: Crusade War: Halcyon retakes 90%+ towns"
   ]
  },
  "snapshot": {
@@ -142,11 +142,11 @@
    },
    "crusade-war": {
     "title": "Crusade War: Halcyon retakes 90%+ towns",
-    "status": "doing",
+    "status": "review",
     "area": "Mission",
-    "needs_you": false,
+    "needs_you": true,
     "branch": "feat/crusade-war",
-    "updated": "2026-12-14",
+    "updated": "2026-12-15",
     "order": 900
    },
    "cube-art": {
@@ -2459,20 +2459,20 @@
   },
   "branches": [
    {
-    "name": "feat/crusade-war",
-    "ahead": 16,
+    "name": "feat/staging",
+    "ahead": 45,
     "behind": 0,
-    "date": "2026-12-14",
-    "subject": "feat: the sides told apart: palette-key shader, side rings and pennants",
-    "pushed": false
+    "date": "2026-12-15",
+    "subject": "fix: crusade pause wiring pulled into PauseMenu.wire_crusade (god.last_town) and tested; doc and comment nits",
+    "pushed": true
    },
    {
-    "name": "feat/staging",
-    "ahead": 0,
+    "name": "feat/crusade-war",
+    "ahead": 45,
     "behind": 0,
-    "date": "2026-12-13",
-    "subject": "fix: no crickets, birds or far-off town in the Cube (CityDef.town_ambience); only its own wind and hum",
-    "pushed": true
+    "date": "2026-12-15",
+    "subject": "fix: crusade pause wiring pulled into PauseMenu.wire_crusade (god.last_town) and tested; doc and comment nits",
+    "pushed": false
    },
    {
     "name": "spike/cube-maze",

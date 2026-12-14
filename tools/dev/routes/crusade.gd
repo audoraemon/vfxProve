@@ -415,6 +415,10 @@ static func act_dominion(bc, ctx: Dictionary) -> String:
 			if d.cast_refusal("whisper", b.ground_pos) == "" and not b.shaken() and _cast(ctx, "whisper", b.ground_pos, {"target": b, "to": b.ground_pos}):
 				ctx.memo["turned"] = turned + 1
 				return "whisper the bearer at %s: his squad turns" % _words(b)
+		if ram_alive(d):  # CW-W9b: one crewman turns the whole crew; the ram stands until a fresh crew walks up
+			for q in living(d.ram.crew):
+				if d.cast_refusal("whisper", q.ground_pos) == "" and not q.shaken() and _cast(ctx, "whisper", q.ground_pos, {"target": q, "to": q.ground_pos}):
+					return "whisper a crewman at %s: the crew lays down the ram" % _words(q)
 		for m in living(d.priests):
 			var hand := _whisper_hand(d, m)
 			if hand != null and d.cast_refusal("whisper", hand.ground_pos) == "" and _cast(ctx, "whisper", hand.ground_pos, {"target": hand, "order": "attack", "foe": m}):

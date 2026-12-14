@@ -28,6 +28,8 @@ const CHAMPION_AT := 168.0
 const WAVE_PACE := 2.0
 ## The squads of a wave leave the camp this far apart, so the fights begin one after another (CW-P16: no long quiet while Halcyon stands).
 const WAVE_STAGGER := 8.0
+## Seconds with no engagement before Halcyon's holding squads close on our line (CW-P20).
+const PUSH_AFTER := 20.0
 ## A crusader who reaches the west edge while Halcyon's morale is below this leaves the field (CW28).
 const LEAVE_MORALE := 30.0
 const CHAMPION_WOUNDS := 3
@@ -84,6 +86,7 @@ const BANNER_WON := "THE CRUSADE IS BROKEN"
 const BANNER_GATE := "THE GATE IS BROKEN"
 const BANNER_ROUTED := "THE HOST BREAKS"
 const BANNER_CHAMPION_DOWN := "THE CHAMPION IS FELLED"
+const BANNER_CREW_TURNED := "THE RAM'S CREW LAY DOWN THE RAM"
 const BANNER_TURNED := "THE %s FOLLOW THEIR BANNER TO YOU"
 ## What a turned squad is called in the banner, by its unit.
 const TURN_NAMES := {"H1": "CRUSADERS", "H2": "PIKEMEN", "H3": "CROSSBOWMEN", "H5": "ZEALOTS", "H4": "KNIGHTS"}
@@ -148,6 +151,7 @@ var _turned := {}
 var _last_engage := 0.0
 var _gap_max := 0.0
 var _fighting := 0
+var _last_push := 0.0
 ## Task 8: the number of the power cast now (cast_begin), and the cast that dealt the Champion's last wound: one cast is one wound, as it is one ram blow.
 var _cast_no := 0
 var _wound_cast := -1
@@ -583,6 +587,9 @@ func _whisper_turns(at: Vector2, extra: Dictionary) -> void:
 	var who: Variant = extra.get("target")
 	if not (who is Person) or not is_instance_valid(who):
 		who = MindWhisperFx.pick(crowd._field, at) if crowd != null and is_instance_valid(crowd) and crowd._field != null else null
+	if who is Person and _crew_squad != null and ram != null and _crew_squad.members().has(who):
+		_turn_crew()
+		return
 	if not (who is Person) or not bearers.has(who):
 		return
 	for sq in halcyon:
@@ -598,6 +605,20 @@ func _whisper_turns(at: Vector2, extra: Dictionary) -> void:
 			bearers.erase(who)
 			_banner(BANNER_TURNED % (name_of if name_of != "" else "standard bearer's guard"))
 			return
+
+
+## CW-W9b: a Mind Whisper on any ram crewman turns the whole crew to our side. The ram stands still (no crew beside it) until Halcyon pulls a fresh crew from the footman
+## squad nearest to it (WarRam's own count: after NEW_CREW_SECONDS, walking up, at most NEW_CREWS times); the turned crew count as fled for Halcyon.
+func _turn_crew() -> void:
+	var old := _crew_squad
+	ram.crew = []
+	old.passive = false
+	_role[old] = "turned"
+	_turn(old)
+	_crew_squad = _squad(WarSquad.SIDE_HALCYON, WarUnits.H8, 0, "", ram.ground_pos, "crew")
+	_wave[_crew_squad] = -1
+	_crew_squad.order(WarSquad.Order.CREW, ram)
+	_banner(BANNER_CREW_TURNED)
 
 
 func _unit_of(sq: WarSquad) -> String:
@@ -723,6 +744,7 @@ func _look(dt: float) -> void:
 			cue.emit(WarSound.CHANT, r.at)
 	_ringed = ringed
 	_note_engagement(deaths)
+	_push()
 	if champion != null and not _champ_down and (not is_instance_valid(champion) or not champion.is_alive()):
 		_champ_down = true
 		_steps.champion = true
@@ -750,6 +772,22 @@ func _note_engagement(deaths: int) -> void:
 	_fighting = now
 	if living(halcyon) > 0:
 		_gap_max = maxf(_gap_max, elapsed - _last_engage)
+
+
+## CW-P20, the late push: when nothing has been engaged for PUSH_AFTER seconds (a standoff, a ram that stands, a wave halted short) Halcyon's holding and riding
+## squads and the Champion close on our line, so the battle never sits still while Halcyon has unbroken squads. Wave pressure, no number changed.
+func _push() -> void:
+	if elapsed < SECOND_WAVE_AT or elapsed - _last_engage < PUSH_AFTER or elapsed - _last_push < PUSH_AFTER:
+		return
+	_last_push = elapsed
+	for sq in halcyon:
+		if sq.alive() == 0:
+			continue
+		match String(_role[sq]):
+			"hold", "line", "vanguard", "flank", "champion":
+				if _routes.has(sq) and not bool(_routes[sq].get("live", false)):
+					continue  # still in its camp waiting for its wave
+				sq.order(WarSquad.Order.CHARGE, Vector2(LINE_X - 2.0, clampf(sq.centre().y, -9.0, 9.0)))
 
 
 ## The longest stretch so far with no fight begun and no figure fallen while Halcyon still stood (seconds).

@@ -119,3 +119,12 @@ Ruling: CW-G2 - The gate is `crusade_gate.sh` (one type per call, both looks, `-
   the same as Discord; a turned figure's death costs our morale nothing. A banner says it ("THE <UNIT> FOLLOW THEIR BANNER TO YOU"). The hook is the director's
   `cast_begin(key, at, extra)` (the power script is untouched; `Rules.cast` now passes the cast's extras). There is no Crusade page in the Info Panel yet, so the
   rule is in this ruling and in the banner; when the Panel gets a Crusade page its Dominion line must state it.
+
+## Task 9d: the ram's crew and the late push
+
+- **CW-W9b:** a Mind Whisper on any ram crewman turns the whole crew (the crew squad) to our side, as CW-W9 turns a bearer's squad: they join our shieldwall and count
+  as fled for Halcyon (half a death each, never rallied). Banner: "THE RAM'S CREW LAY DOWN THE RAM". The ram has no crew beside it and stands still; WarRam's own
+  rule then sends a fresh crew from the footman squad nearest to it after `NEW_CREW_SECONDS` (it walks up; at most `NEW_CREWS` times, then the ram stands for good).
+  No blow count changed, no kill power given: the answer is time and morale.
+- **CW-P20, the late push:** when nothing has been engaged for 20 s (after wave 2 leaves) Halcyon's holding, line, vanguard and riding squads and the Champion charge
+  our line, so no standoff outlasts 20 s while Halcyon has unbroken squads. Wave pressure only; no number changed.

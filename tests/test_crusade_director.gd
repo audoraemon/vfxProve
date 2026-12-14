@@ -95,6 +95,7 @@ static func run(t) -> void:
 	_win_before_loss(t)
 	_champion_rides(t)
 	_whisper_turns_squad(t)
+	_whisper_turns_crew(t)
 	_words(t)
 	_waits(t)
 	_tags(t)
@@ -250,6 +251,31 @@ static func _whisper_turns_squad(t) -> void:
 	var squad_n := d.halcyon.size()
 	d.cast_begin("whisper", foot.ground_pos, {"target": foot})
 	t.check(d.halcyon.size() == squad_n and mate.side == WarSquad.SIDE_HALCYON, "a whisper on a footman turns nobody's squad")
+	_done(s)
+
+
+## CW-W9b: a Mind Whisper on one ram crewman turns the whole crew; the ram stops; a fresh crew walks up from the nearest footman squad after 20 s; the ram resumes.
+static func _whisper_turns_crew(t) -> void:
+	var s := _world(1)
+	var d: CrusadeDirector = s.d
+	_run(s, 5.0)
+	var crew_sq := d._crew_squad
+	var man: Person = crew_sq.members()[0]
+	var n := crew_sq.alive()
+	var before := d.morale.theirs
+	var at := d.ram.ground_pos
+	d.cast_begin("whisper", man.ground_pos, {"target": man})
+	t.check(d.ours.has(crew_sq) and not d.halcyon.has(crew_sq) and crew_sq.side == WarSquad.SIDE_OURS, "the whole crew comes over to our side")
+	t.check(is_equal_approx(before - d.morale.theirs, 0.5 * n * d.morale.per_crusader), "the crew counts as fled for Halcyon (%.2f)" % (before - d.morale.theirs))
+	t.check((s.banners as Array).has(CrusadeDirector.BANNER_CREW_TURNED), "the banner tells it")
+	t.check(d.ram.crew_beside() == 0, "no crew stands beside the ram")
+	_run(s, 10.0)
+	t.check(d.ram.ground_pos.distance_to(at) < 0.01, "the ram stands still without a crew (%.2f moved)" % d.ram.ground_pos.distance_to(at))
+	_run(s, 60.0)
+	t.check(d.ram.crew_beside() >= WarRam.CREW_MIN or d.ram.crew.size() > 0, "a fresh crew is sent after the wait and walks up")
+	t.check(d._crew_squad != crew_sq and d.halcyon.has(d._crew_squad), "the fresh crew is a Halcyon squad drawn from the footmen")
+	_run(s, 40.0)
+	t.check(d.ram.ground_pos.distance_to(at) > 0.5, "the ram rolls again (%.1f moved)" % d.ram.ground_pos.distance_to(at))
 	_done(s)
 
 

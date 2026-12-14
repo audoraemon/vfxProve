@@ -1,0 +1,86 @@
+extends RefCounted
+## WarMorale (Crusade War spec 6.2, CW12, CW28): the arithmetic of both bars, row by row.
+
+
+static func run(t) -> void:
+	var m := WarMorale.new().setup(50, 150)
+	t.check(m.ours == 100.0 and m.theirs == 100.0 and not m.routed_ours() and not m.routed_theirs() and m.warning() == "",
+		"both bars start at 100, nothing routed, no warning")
+	t.near(m.per_crusader, 100.0 / (0.6 * 150.0), 0.0001, "a crusader's death is an even share of the 60% that breaks the host")
+	t.near(m.per_militia, 100.0 / (0.7 * 50.0), 0.0001, "a militia death is an even share of the 70% that breaks ours")
+	m.crusader_died()
+	m.militia_died()
+	t.near(m.theirs, 100.0 - m.per_crusader, 0.0001, "a crusader's death takes its share")
+	t.near(m.ours, 100.0 - m.per_militia, 0.0001, "a militia death takes its share")
+	m.setup(50, 150)
+	m.bearer_fell()
+	t.near(m.theirs, 88.0, 0.0001, "a Standard Bearer's fall: -12")
+	m.priest_fell()
+	t.near(m.theirs, 82.0, 0.0001, "a War Priest's: -6")
+	m.ram_wrecked()
+	t.near(m.theirs, 62.0, 0.0001, "the ram wrecked: -20")
+	m.prophet_fell()
+	t.near(m.ours, 75.0, 0.0001, "the Prophet's fall: -25 on ours")
+	m.gate_struck()
+	t.near(m.ours, 72.0, 0.0001, "each ram blow on the gate: -3")
+	m.champion_near(2.0)
+	t.near(m.ours, 71.0, 0.0001, "the Champion within 6 of our line: -0.5 a second")
+	m.god_kill_near_host()
+	t.near(m.ours, 71.5, 0.0001, "a god's kill within 10 of our host: +0.5")
+	for i in 100:
+		m.god_kill_near_host()
+	t.near(m.ours, 100.0, 0.0001, "capped at 100")
+
+	# Fear: a fleeing crusader counts half a death while he runs and gives it back when he rallies.
+	m.setup(50, 150)
+	m.fled(10)
+	t.near(m.theirs, 100.0 - 5.0 * m.per_crusader, 0.0001, "ten fleeing crusaders count five deaths")
+	m.rallied(4)
+	t.near(m.theirs, 100.0 - 3.0 * m.per_crusader, 0.0001, "four rally: two deaths back")
+	m.rallied(100)
+	t.near(m.theirs, 100.0, 0.0001, "never above 100")
+	m.fled(2, true)
+	t.near(m.ours, 100.0 - m.per_militia, 0.0001, "our own fleeing figures count half a death each too")
+
+	# Routs: 60% of C killed alone routs them; 70% of H routs us.
+	m.setup(50, 100)
+	for i in 59:
+		m.crusader_died()
+	t.check(not m.routed_theirs(), "59 of 100 crusaders dead: not yet")
+	m.crusader_died()
+	t.check(m.routed_theirs() and not m.routed_ours(), "60 of 100 dead alone routs the crusade")
+	m.setup(50, 100)
+	for i in 34:
+		m.militia_died()
+	t.check(not m.routed_ours(), "34 of 50 militia dead: not yet")
+	m.militia_died()
+	t.check(m.routed_ours() and not m.routed_theirs(), "70% of our host dead alone routs us")
+	m.setup(39, 117)
+	var need := ceili(0.6 * 117.0)
+	for i in need - 1:
+		m.crusader_died()
+	t.check(not m.routed_theirs(), "Aldermere's 117: %d dead is short" % (need - 1))
+	m.crusader_died()
+	t.check(m.routed_theirs(), "Aldermere's 117: %d dead routs them" % need)
+
+	# No regeneration: a minute idle changes nothing.
+	m.setup(50, 150)
+	m.militia_died()
+	var ours := m.ours
+	for i in 1200:
+		m.step(0.05)
+		m.champion_near(0.0)
+	t.check(m.ours == ours and m.theirs == 100.0, "no morale regenerates over 60 s idle")
+
+	# Warnings at 40 and 20.
+	m.setup(50, 150)
+	m.ours = 41.0
+	t.check(m.warning() == "", "41: nothing said")
+	m.ours = 40.0
+	t.check(m.warning() == "OUR HOST WAVERS", "40: OUR HOST WAVERS")
+	m.ours = 21.0
+	t.check(m.warning() == "OUR HOST WAVERS", "21: still wavering")
+	m.ours = 20.0
+	t.check(m.warning() == "OUR HOST WILL BREAK", "20: OUR HOST WILL BREAK")
+	m.ours = 0.0
+	t.check(m.routed_ours() and m.warning() == "OUR HOST WILL BREAK", "0: routed")

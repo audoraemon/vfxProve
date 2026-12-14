@@ -2502,6 +2502,1315 @@
     }
    },
    "own": 98303
+  },
+  "crusader_footman": {
+   "block": [
+    1152,
+    0
+   ],
+   "sil": [
+    1152,
+    1632
+   ],
+   "foot": [
+    12,
+    21
+   ],
+   "frames": {
+    "idle": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "walk": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "run": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "stumble": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "death": {
+     "south-east": 7,
+     "south-west": 7,
+     "north-east": 7,
+     "north-west": 7
+    },
+    "scream": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "lurch": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "swing": {
+     "south-east": 8,
+     "south-west": 8,
+     "north-east": 8,
+     "north-west": 8
+    },
+    "getup": {
+     "south-east": 7,
+     "south-west": 7,
+     "north-east": 7,
+     "north-west": 7
+    },
+    "pray": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "point": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "lookup": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "cower": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "talk": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "work": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "dig": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "douse": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    }
+   },
+   "own": 403
+  },
+  "pikeman": {
+   "block": [
+    1344,
+    0
+   ],
+   "sil": [
+    1344,
+    1632
+   ],
+   "foot": [
+    11,
+    22
+   ],
+   "frames": {
+    "idle": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "walk": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "run": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "stumble": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "death": {
+     "south-east": 7,
+     "south-west": 7,
+     "north-east": 7,
+     "north-west": 7
+    },
+    "scream": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "lurch": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "swing": {
+     "south-east": 8,
+     "south-west": 8,
+     "north-east": 8,
+     "north-west": 8
+    },
+    "getup": {
+     "south-east": 7,
+     "south-west": 7,
+     "north-east": 7,
+     "north-west": 7
+    },
+    "pray": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "point": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "lookup": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "cower": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "talk": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "work": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "dig": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "douse": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    }
+   },
+   "own": 403
+  },
+  "crossbowman": {
+   "block": [
+    1536,
+    0
+   ],
+   "sil": [
+    1536,
+    1632
+   ],
+   "foot": [
+    12,
+    21
+   ],
+   "frames": {
+    "idle": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "walk": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "run": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "stumble": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "death": {
+     "south-east": 7,
+     "south-west": 7,
+     "north-east": 7,
+     "north-west": 7
+    },
+    "scream": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "lurch": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "swing": {
+     "south-east": 8,
+     "south-west": 8,
+     "north-east": 8,
+     "north-west": 8
+    },
+    "getup": {
+     "south-east": 7,
+     "south-west": 7,
+     "north-east": 7,
+     "north-west": 7
+    },
+    "pray": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "point": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "lookup": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "cower": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "talk": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "work": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "dig": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "douse": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    }
+   },
+   "own": 403
+  },
+  "flagellant": {
+   "block": [
+    1728,
+    0
+   ],
+   "sil": [
+    1728,
+    1632
+   ],
+   "foot": [
+    12,
+    21
+   ],
+   "frames": {
+    "idle": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "walk": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "run": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "stumble": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "death": {
+     "south-east": 7,
+     "south-west": 7,
+     "north-east": 7,
+     "north-west": 7
+    },
+    "scream": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "lurch": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "swing": {
+     "south-east": 8,
+     "south-west": 8,
+     "north-east": 8,
+     "north-west": 8
+    },
+    "getup": {
+     "south-east": 7,
+     "south-west": 7,
+     "north-east": 7,
+     "north-west": 7
+    },
+    "pray": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "point": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "lookup": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "cower": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "talk": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "work": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "dig": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "douse": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    }
+   },
+   "own": 405
+  },
+  "war_priest": {
+   "block": [
+    1920,
+    0
+   ],
+   "sil": [
+    1920,
+    1632
+   ],
+   "foot": [
+    12,
+    22
+   ],
+   "frames": {
+    "idle": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "walk": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "run": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "stumble": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "death": {
+     "south-east": 7,
+     "south-west": 7,
+     "north-east": 7,
+     "north-west": 7
+    },
+    "scream": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "lurch": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "swing": {
+     "south-east": 8,
+     "south-west": 8,
+     "north-east": 8,
+     "north-west": 8
+    },
+    "getup": {
+     "south-east": 7,
+     "south-west": 7,
+     "north-east": 7,
+     "north-west": 7
+    },
+    "pray": {
+     "south-east": 8,
+     "south-west": 8,
+     "north-east": 8,
+     "north-west": 8
+    },
+    "point": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "lookup": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "cower": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "talk": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "work": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "dig": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "douse": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    }
+   },
+   "own": 915
+  },
+  "standard_bearer": {
+   "block": [
+    2112,
+    0
+   ],
+   "sil": [
+    2112,
+    1632
+   ],
+   "foot": [
+    12,
+    21
+   ],
+   "frames": {
+    "idle": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "walk": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "run": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "stumble": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "death": {
+     "south-east": 7,
+     "south-west": 7,
+     "north-east": 7,
+     "north-west": 7
+    },
+    "scream": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "lurch": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "swing": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "getup": {
+     "south-east": 7,
+     "south-west": 7,
+     "north-east": 7,
+     "north-west": 7
+    },
+    "pray": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "point": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "lookup": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "cower": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "talk": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "work": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "dig": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "douse": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    }
+   },
+   "own": 275
+  },
+  "militia_spear": {
+   "block": [
+    2304,
+    0
+   ],
+   "sil": [
+    2304,
+    1632
+   ],
+   "foot": [
+    13,
+    21
+   ],
+   "frames": {
+    "idle": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "walk": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "run": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "stumble": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "death": {
+     "south-east": 7,
+     "south-west": 7,
+     "north-east": 7,
+     "north-west": 7
+    },
+    "scream": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "lurch": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "swing": {
+     "south-east": 8,
+     "south-west": 8,
+     "north-east": 8,
+     "north-west": 8
+    },
+    "getup": {
+     "south-east": 7,
+     "south-west": 7,
+     "north-east": 7,
+     "north-west": 7
+    },
+    "pray": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "point": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "lookup": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "cower": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "talk": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "work": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "dig": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "douse": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    }
+   },
+   "own": 403
+  },
+  "militia_archer": {
+   "block": [
+    2496,
+    0
+   ],
+   "sil": [
+    2496,
+    1632
+   ],
+   "foot": [
+    12,
+    21
+   ],
+   "frames": {
+    "idle": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "walk": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "run": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "stumble": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "death": {
+     "south-east": 7,
+     "south-west": 7,
+     "north-east": 7,
+     "north-west": 7
+    },
+    "scream": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "lurch": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "swing": {
+     "south-east": 8,
+     "south-west": 8,
+     "north-east": 8,
+     "north-west": 8
+    },
+    "getup": {
+     "south-east": 7,
+     "south-west": 7,
+     "north-east": 7,
+     "north-west": 7
+    },
+    "pray": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "point": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "lookup": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "cower": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "talk": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "work": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "dig": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "douse": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    }
+   },
+   "own": 403
+  },
+  "zealot_brawler": {
+   "block": [
+    2688,
+    0
+   ],
+   "sil": [
+    2688,
+    1632
+   ],
+   "foot": [
+    13,
+    21
+   ],
+   "frames": {
+    "idle": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "walk": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "run": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "stumble": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "death": {
+     "south-east": 7,
+     "south-west": 7,
+     "north-east": 7,
+     "north-west": 7
+    },
+    "scream": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "lurch": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "swing": {
+     "south-east": 8,
+     "south-west": 8,
+     "north-east": 8,
+     "north-west": 8
+    },
+    "getup": {
+     "south-east": 7,
+     "south-west": 7,
+     "north-east": 7,
+     "north-west": 7
+    },
+    "pray": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "point": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "lookup": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "cower": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "talk": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "work": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "dig": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "douse": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    }
+   },
+   "own": 405
+  },
+  "shield_veteran": {
+   "block": [
+    2880,
+    0
+   ],
+   "sil": [
+    2880,
+    1632
+   ],
+   "foot": [
+    12,
+    21
+   ],
+   "frames": {
+    "idle": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "walk": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "run": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "stumble": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "death": {
+     "south-east": 7,
+     "south-west": 7,
+     "north-east": 7,
+     "north-west": 7
+    },
+    "scream": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "lurch": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "swing": {
+     "south-east": 8,
+     "south-west": 8,
+     "north-east": 8,
+     "north-west": 8
+    },
+    "getup": {
+     "south-east": 7,
+     "south-west": 7,
+     "north-east": 7,
+     "north-west": 7
+    },
+    "pray": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "point": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "lookup": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "cower": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "talk": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "work": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "dig": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "douse": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    }
+   },
+   "own": 403
+  },
+  "prophet": {
+   "block": [
+    3072,
+    0
+   ],
+   "sil": [
+    3072,
+    1632
+   ],
+   "foot": [
+    12,
+    21
+   ],
+   "frames": {
+    "idle": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "walk": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "run": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "stumble": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "death": {
+     "south-east": 7,
+     "south-west": 7,
+     "north-east": 7,
+     "north-west": 7
+    },
+    "scream": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "lurch": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "swing": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "getup": {
+     "south-east": 7,
+     "south-west": 7,
+     "north-east": 7,
+     "north-west": 7
+    },
+    "pray": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "point": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "lookup": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "cower": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "talk": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "work": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "dig": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    },
+    "douse": {
+     "south-east": 4,
+     "south-west": 4,
+     "north-east": 4,
+     "north-west": 4
+    }
+   },
+   "own": 275
   }
  },
  "white": [

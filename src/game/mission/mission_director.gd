@@ -62,6 +62,18 @@ func setup(r: Rules, c: Crowd, t: Town, x: FxContext, n: NightState = null) -> M
 	return self
 
 
+## Virtual (Crusade War, CW-W8): whether a death of `kind` that a power (the god's own cast) would deal `p` is spared. Asked through Person.deathless by
+## whoever the director registers it on. False by default.
+func spares_from_god(_p: Person, _kind: StringName) -> bool:
+	return false
+
+
+## Virtual (Crusade War Task 8): a power is about to take effect (Rules.cast, after payment, before the effect is built): one number for the cast and every
+## hit of it, so a director can count a cast once however many times it lands. Nothing by default.
+func cast_begin(_key: String, _at: Vector2) -> void:
+	pass
+
+
 ## Virtual (Crusade War, CW20): whether Raise the Dead's risen pass `p` over when they pick prey (registered in Crowd.mission_risen,
 ## asked by the zombie's target pick). False by default: they hunt the nearest living, as in a town.
 func spares_from_risen(_p: Person) -> bool:

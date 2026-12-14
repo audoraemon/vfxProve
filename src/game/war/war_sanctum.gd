@@ -39,7 +39,7 @@ func protect(p: Person) -> void:
 		return
 	_protected[p] = p.health
 	p.deathless = Callable(self, "spares")
-	p.deathless_all = false
+	p.deathless_all = true  # every power's death, the pit's and the gate's too (Person.die asks for those only with this)
 
 
 func _alive(p: Variant) -> bool:
@@ -49,9 +49,10 @@ func _alive(p: Variant) -> bool:
 func step(delta: float) -> void:
 	clock += delta
 	for pr in _priests:
-		var p: Person = pr.p
-		if not _alive(p):
+		var v: Variant = pr.p  # a priest a power killed is freed with his body: read him as a Variant, never assign him to a typed Person
+		if not _alive(v):
 			continue
+		var p: Person = v
 		if float(pr.chant) > 0.0:
 			pr.chant = maxf(float(pr.chant) - delta, 0.0)
 			if float(pr.chant) <= 0.0:
@@ -118,8 +119,8 @@ func next_chant_in(p: Person) -> float:
 ## Whether `at` is a living priest's (a cast aimed there is aimed at him).
 func at_priest(at: Vector2) -> bool:
 	for pr in _priests:
-		var p: Person = pr.p
-		if _alive(p) and p.ground_pos.distance_to(at) <= PRIEST_PICK:
+		var v: Variant = pr.p
+		if _alive(v) and (v as Person).ground_pos.distance_to(at) <= PRIEST_PICK:
 			return true
 	return false
 

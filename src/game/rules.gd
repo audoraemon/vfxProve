@@ -610,6 +610,8 @@ func cast(slot: int, ground: Vector2, extra := {}) -> FxTimeline:
 		_mode_cooldown.erase(slot)
 	# The power's last cast still running, if it gives way to a new one (give_way(): Walking Corpse's walker lies down, R26).
 	var before: FxTimeline = live_fx(String(p.key))
+	if director != null:
+		director.cast_begin(String(p.key), ground)
 	var fx: FxTimeline = caster.call(load(String(p.path)) as GDScript, ground, told)
 	if before != null and before != fx and is_instance_valid(before) and before.has_method("give_way"):
 		before.give_way()

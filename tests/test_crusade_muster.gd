@@ -75,7 +75,7 @@ static func _roster(t) -> void:
 	for u in WarUnits.HALCYON + WarUnits.OURS:
 		var st := WarUnits.stats(u)
 		t.check(WarUnits.known(u) and st.has("health") and st.has("blow") and st.has("reach") and st.has("swing") and st.has("pace") and st.has("fearless") and st.has("aura"), "%s has the full stat row" % u)
-		t.check(WarUnits.design(u) != "" and PeopleArt.has(WarUnits.stand_in(u)), "%s has a design name and an existing stand-in (%s)" % [u, WarUnits.stand_in(u)])
+		t.check(WarUnits.design(u) != "" and PeopleArt.has(WarUnits.design(u)), "%s has a design name the atlas holds (%s)" % [u, WarUnits.design(u)])
 	t.near(WarUnits.stats(WarUnits.H9).health, 8.0, 0.001, "the Champion has 8 health")
 	t.check(WarUnits.stats(WarUnits.H5).fearless and not WarUnits.stats(WarUnits.H1).fearless, "only the flagellants are fearless")
 	t.near(WarUnits.stats(WarUnits.H3).reach, 7.0, 0.001, "crossbows reach 7")

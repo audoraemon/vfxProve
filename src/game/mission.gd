@@ -521,9 +521,7 @@ func start(powers: PackedStringArray, seed_value: int) -> void:
 	City.use(_def.city)
 	if City.current() is WarFieldCity:
 		# The War Field's layout is drawn every night (City.use returns early for the same id), before the town and its grid are built.
-		var fc := City.current() as WarFieldCity
-		fc.draw(seed_value)
-		fc.town_name = Conquest.town_name(_def.muster.town if _def.muster != null else CrusadeDirector.DEV_TOWN)
+		draw_war_field(seed_value, _def)
 	_bf.ctx.field.bounds = City.current().map()
 	_town = Town.new()
 	_town.name = "Town"
@@ -1905,3 +1903,20 @@ func set_frozen(frozen: bool) -> void:
 		_bf.ui_parent().process_mode = Node.PROCESS_MODE_DISABLED if frozen else Node.PROCESS_MODE_INHERIT
 	if is_instance_valid(_crowd):
 		_crowd.pause_bed(frozen)
+
+
+## The War Field's night: the layout drawn from the night's seed and the besieged town's name set, on the city the mission just made current
+## (City.use returns early for the same id, so a second crusade night would otherwise replay the first's field). A no-op on any other city.
+static func draw_war_field(seed_value: int, def: MissionDef) -> void:
+	var fc := City.current() as WarFieldCity
+	if fc == null:
+		return
+	fc.draw(seed_value)
+	var town_id: String = def.muster.town if def != null and def.muster != null and def.muster.town != "" else CrusadeDirector.DEV_TOWN
+	fc.town_name = Conquest.town_name(town_id)
+
+
+## Leaving the night by quitting to the menu frees the mission without a new start: the battle's god colour goes with it.
+func _exit_tree() -> void:
+	if _director is CrusadeDirector:
+		WarPalette.reset()

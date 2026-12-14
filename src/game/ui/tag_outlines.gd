@@ -93,9 +93,10 @@ class Mask:
 class Copy extends Node2D:
 	var src := Rect2()
 	var dst := Rect2()
+	var atlas: Texture2D
 
 	func _draw() -> void:
-		var tex := PeopleArt.atlas()
+		var tex := atlas if atlas != null else PeopleArt.atlas()
 		if tex != null and src.has_area():
 			draw_texture_rect_region(tex, dst, src)
 
@@ -395,7 +396,8 @@ func _place(s: Slot) -> void:
 	var xf := p.get_global_transform() * Transform2D(0.0, p._draw_origin)
 	if s.copy.transform != xf:
 		s.copy.transform = xf
-	if s.copy.src != p.drawn_src or s.copy.dst != p.drawn_dst:
+	if s.copy.src != p.drawn_src or s.copy.dst != p.drawn_dst or s.copy.atlas != p.drawn_atlas:
+		s.copy.atlas = p.drawn_atlas
 		s.copy.src = p.drawn_src
 		s.copy.dst = p.drawn_dst
 		s.copy.queue_redraw()

@@ -40,6 +40,9 @@ const CLOTH_EDGE := Color("c8a838")
 var crew: Array[Person] = []
 var new_crew_provider := Callable()
 var crowd: Crowd
+## A Callable() -> int, the number of the power cast now (the director counts Rules.cast_made): one cast is one blow however many times its fire, rot or
+## lightning lands (Crusade War Task 8). Empty: only BLOW_GAP separates blows.
+var cast_serial := Callable()
 
 var _road := PackedVector2Array()
 var _road_len := 0.0
@@ -52,6 +55,7 @@ var _new_in := -1.0
 var _crews_sent := 0
 var _clock := 0.0
 var _last_blow := -100.0
+var _last_cast := -1
 var _struck_show := 0.0
 var _broken := false
 
@@ -107,6 +111,10 @@ func breach_with(grid: WalkGrid, rect: Rect2) -> void:
 func take_blow(_kind: StringName = &"") -> bool:
 	if state == State.DEAD or _blows >= RAM_BLOWS or _clock - _last_blow < BLOW_GAP:
 		return false
+	var serial := int(cast_serial.call()) if cast_serial.is_valid() else 0
+	if serial > 0 and serial == _last_cast:
+		return false  # the same cast's later hits
+	_last_cast = serial
 	_last_blow = _clock
 	_blows += 1
 	_flash = 0.12
@@ -284,12 +292,67 @@ func _in_view() -> bool:
 func _art_signature() -> int:
 	if state == State.DEAD:
 		return int(_dead_time * 1000.0) + 1
-	return int(_s * 6.0) * 31 + (1 if _struck_show > 0.0 else 0) * 7 + int(_flash * 40.0) + _blows * 100003 + int(state)
+	return int(_s * 6.0) * 31 + int(_struck_show * 24.0) * 7 + int(_flash * 40.0) + _blows * 100003 + int(state) + (SIDE_LEFT_SIG if _faces_left() else 0)
 
 
-## A box on wheels with a cloth roof and a ram's log slung under it, facing the gate (the road runs east): drawn with _px, no texture.
+## The PixelLab ram (the war atlas's object sheet, PeopleArt.ram_sheet()): its roll is a short wheel cycle (turning while it moves), a gate blow plays "hit" (the
+## log driven back and forth) across _struck_show, and its wreck plays "wrecked" as it burns out and fades. Drawn south-east (the road
+## runs east, which is south-east on the screen) or, when the road bends back, the south-west sheet.
+const SIDE_LEFT_SIG := 1000000007
+const HIT_SHOW := 0.35
+const WRECK_FPS := 8.0
+const ROLL_FPS := 5.0  # the roll cycle (8 frames) turns while the ram moves (_anim only advances while it rolls)
+const SHEET_CELL := Vector2(48, 48)
+
+
+## Whether the ram heads left on the screen, judged on the road leg under it (the road runs east: right).
+func _faces_left() -> bool:
+	if _road.size() < 2:
+		return false
+	var a := _point(maxf(_s - 0.2, 0.0))
+	var b := _point(minf(_s + 0.2, _road_len))
+	var d := b - a
+	return d.x - d.y < 0.0
+
+
+func _draw_sprite(sheet: Dictionary) -> void:
+	var side := "sw" if _faces_left() else "se"
+	var clip := "roll"
+	var frame := int(_anim * ROLL_FPS) % int(sheet.rows.roll.frames)
+	if state == State.DEAD:
+		clip = "wrecked"
+		frame = mini(int(_dead_time * WRECK_FPS), int(sheet.rows.wrecked.frames) - 1)
+	elif _struck_show > 0.0:
+		clip = "hit"
+		var n := int(sheet.rows.hit.frames)
+		frame = clampi(int((1.0 - _struck_show / HIT_SHOW) * float(n)), 0, n - 1)
+	var row := int(sheet.rows[clip][side])
+	var o: Array = sheet.origin
+	var so: Array = sheet.sil
+	var foot := Vector2(sheet.foot[0], sheet.foot[1])
+	var src := Rect2(Vector2(o[0], o[1]) + Vector2(frame, row) * SHEET_CELL, SHEET_CELL)
+	var dst := Rect2(-foot, SHEET_CELL)
+	var atlas := PeopleArt.war_atlas()
+	_draw_shadow(Rect2(-12, -2, 24, 4), COL_SHADOW)
+	draw_texture_rect_region(atlas, dst, src)
+	var over := Color(1, 1, 1, 0)
+	if _flash > 0.0:
+		over = Color.WHITE
+	elif is_frozen():
+		over = Color(COL_ICE, 0.6 * clampf(_frozen, 0.0, 1.0))  # (a wreck is drawn burnt already: no char overlay)
+	if over.a > 0.01:
+		draw_texture_rect_region(atlas, dst, Rect2(Vector2(so[0], so[1]) + Vector2(frame, row) * SHEET_CELL, SHEET_CELL), over)
+	if is_frozen() and state != State.DEAD:
+		_draw_ice_shell()
+
+
+## The art: the sheet's ram, else a box on wheels with a cloth roof and a ram's log slung under it, facing the gate (the road runs east):
+## drawn with _px, no texture.
 func _draw_all() -> void:
 	draw_set_transform(_draw_origin)
+	if SpriteArt.on() and PeopleArt.war_atlas() != null and not PeopleArt.ram_sheet().is_empty():
+		_draw_sprite(PeopleArt.ram_sheet())
+		return
 	if state == State.DEAD:
 		_draw_shadow(Rect2(-9, -1, 18, 3), COL_SHADOW)
 		_px(-8, -5, 16, 4, COL_CHAR)

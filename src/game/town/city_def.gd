@@ -21,6 +21,8 @@ func town_ambience() -> bool: return true
 func map() -> Rect2: return Rect2()
 func town() -> Rect2: return Rect2()                       # the walled core (Aldermere: TownLayout.TOWN)
 func rivers() -> Array[Rect2]: return []
+## Ground no power opens when it clears a street (Eminent Domain, Erasing Distance): empty in a town; the War Field's wall, stream, wood and tents.
+func fixed_solids() -> Array[Rect2]: return []
 func roads() -> Array: return []                           # polylines as in TownLayout.ROADS
 func exits() -> Array[Vector2]: return []
 func gate_exits() -> Array[Vector2]: return []             # the gates out of the walls (MercyWish's ways out)

@@ -7,6 +7,9 @@ extends RefCounted
 ## person stays in one draw batch. Shown while SpriteArt.on(): F7 and `-- --art=procedural` switch people too.
 
 const DIR := "res://assets/pixellab/people/"
+## The second atlas (tools/dev/make_people_atlas.py): the designs bigger than the people's 24 px cell, on 48 px cells, and the
+## Battering Ram's object sheet (manifest "ram"). Its designs are found by has(), info(), frame_rect() and the rest like any other.
+const WAR_DIR := "res://assets/pixellab/war/"
 const ANIMS := [&"idle", &"walk", &"run", &"stumble", &"death", &"scream", &"lurch", &"swing", &"getup", &"pray",
 	&"point", &"lookup", &"cower", &"talk", &"work", &"dig", &"douse"]
 ## Frames a second per animation.
@@ -36,14 +39,10 @@ const CITIZEN := [["resident_a", "resident_b"], ["merchant_a", "merchant_b"], ["
 ## an escort's white tabard until M5's PixelLab pass.
 ## The children (Children) wear the residents' looks until their own designs are in the atlas; Person then draws the
 ## stand-in smaller (Person.CHILD_STAND_IN_SCALE).
-## The Crusade War's 13 named figures (spec 10, CW22) stand in the same way until the war atlas is packed: Halcyon's people in the
-## escort's white tabard (Person.tabard_tint gives the gold), his priests the clergy's robe, our militia the townsfolk's own.
+## The Crusade War's 13 named figures (spec 10, CW22) have their own art now (Task 12): eleven in the people atlas beside the
+## town's blocks and the mounted knight and the Champion in the war atlas (WAR_DIR, 48 px cells), so they need no stand-in.
 const STAND_INS := {"watchman": "bellkeeper", "mayor": "merchant_a", "noble": "resident_a", "knight": "escort",
-	"child_a": "resident_a", "child_b": "resident_b", "child_c": "resident_a", "child_d": "resident_b",
-	"crusader_footman": "escort", "pikeman": "escort", "crossbowman": "rescue", "holy_knight": "escort",
-	"flagellant": "escort", "war_priest": "clergy", "standard_bearer": "escort", "champion": "marshal",
-	"militia_spear": "farmer", "militia_archer": "laborer", "zealot_brawler": "resident_b", "shield_veteran": "guard",
-	"prophet": "resident_b"}
+	"child_a": "resident_a", "child_b": "resident_b", "child_c": "resident_a", "child_d": "resident_b"}
 ## Each soldier's design, in Person.Corps order.
 const SOLDIER := ["guard", "marshal", "escort", "rescue", "knight"]
 ## Stand-ins while a design is not generated yet.
@@ -53,6 +52,8 @@ const FALLBACK_SOLDIER := "guard"
 static var _manifest := {}
 static var _loaded := false
 static var _atlas: Texture2D
+static var _war_manifest := {}
+static var _war_atlas: Texture2D
 ## ready(), worked out once per manifest load: every person asks it every frame.
 static var _ready := false
 ## Each design's frame table, read out of the manifest once (info()), and the manifest's load count, so a person that
@@ -73,6 +74,13 @@ static func manifest() -> Dictionary:
 		if ResourceLoader.exists(DIR + "atlas.png"):
 			_atlas = load(DIR + "atlas.png")
 		_ready = not _manifest.is_empty() and _atlas != null
+		_war_manifest = {}
+		_war_atlas = null
+		if FileAccess.file_exists(WAR_DIR + "manifest.json") and ResourceLoader.exists(WAR_DIR + "atlas.png"):
+			var war: Variant = JSON.parse_string(FileAccess.get_file_as_string(WAR_DIR + "manifest.json"))
+			if war is Dictionary:
+				_war_manifest = war
+				_war_atlas = load(WAR_DIR + "atlas.png")
 	return _manifest
 
 
@@ -95,12 +103,49 @@ static func atlas() -> Texture2D:
 
 
 static func has(design: String) -> bool:
-	return manifest().get("designs", {}).has(design)
+	return manifest().get("designs", {}).has(design) or _in_war(design)
 
 
+## Whether the design is one of the war atlas's (48 px cells).
+static func _in_war(design: String) -> bool:
+	return _war_atlas != null and _war_manifest.get("designs", {}).has(design)
+
+
+## The design's manifest entry, from whichever atlas holds it.
+static func _entry(design: String) -> Dictionary:
+	var d: Dictionary = manifest().get("designs", {})
+	return d[design] if d.has(design) else _war_manifest.designs[design]
+
+
+## The people atlas's cell (24 x 24).
 static func cell() -> Vector2:
 	var c: Array = manifest().get("cell", [24, 24])
 	return Vector2(c[0], c[1])
+
+
+## The cell the design is drawn on: the people atlas's, or the war atlas's 48 px.
+static func cell_of(design: String) -> Vector2:
+	if _in_war(design) and not manifest().get("designs", {}).has(design):
+		var c: Array = _war_manifest.get("cell", [48, 48])
+		return Vector2(c[0], c[1])
+	return cell()
+
+
+## The texture the design's frames and silhouettes are in.
+static func atlas_for(design: String) -> Texture2D:
+	manifest()
+	return _war_atlas if _in_war(design) and not _manifest.get("designs", {}).has(design) else _atlas
+
+
+## The war atlas's texture (null when it is not there) and its Battering Ram sheet ({} when there is none).
+static func war_atlas() -> Texture2D:
+	manifest()
+	return _war_atlas
+
+
+static func ram_sheet() -> Dictionary:
+	manifest()
+	return _war_manifest.get("ram", {}) if _war_atlas != null else {}
 
 
 ## The design a person should wear: its role's (its look, 0..1, picks between two), or its corps'.
@@ -137,47 +182,48 @@ static func design_named(wanted_name: String, soldier: bool) -> String:
 
 
 static func frame_count(design: String, anim: StringName, facing: int) -> int:
-	var d: Dictionary = manifest().designs[design]
+	var d: Dictionary = _entry(design)
 	return int(d.frames[String(anim)][DIR_NAMES[facing]])
 
 
 ## A design's frame table for drawing every frame of every person: [where its frames start, where its silhouettes
 ## start, its foot, the cell, its frame counts by ANIMS index * 4 + facing, its own-art bitmask (bit = ANIMS index: the row
-## is the design's own art, generated or mirrored, not its idle standing in)]. The same numbers as frame_rect(),
+## is the design's own art, generated or mirrored, not its idle standing in), the texture it is all in (the people atlas, or
+## the war atlas for a 48 px design)]. The same numbers as frame_rect(),
 ## silhouette_rect(), foot() and frame_count(), which look them up in the manifest's dictionaries call by call (and
 ## allocate their defaults): a person on screen needs them a few times a second, a crowd ~0.4 ms a frame.
 static func info(design: String) -> Array:
 	var got: Variant = _info.get(design)
 	if got != null:
 		return got
-	var d: Dictionary = manifest().designs[design]
+	var d: Dictionary = _entry(design)
 	var counts := PackedInt32Array()
 	for anim in ANIMS:
 		for f in DIR_NAMES.size():
 			counts.append(frame_count(design, anim, f))
-	var made := [Vector2(d.block[0], d.block[1]), Vector2(d.sil[0], d.sil[1]), foot(design), cell(), counts,
-		int(d.get("own", 0))]
+	var made := [Vector2(d.block[0], d.block[1]), Vector2(d.sil[0], d.sil[1]), foot(design), cell_of(design), counts,
+		int(d.get("own", 0)), atlas_for(design)]
 	_info[design] = made
 	return made
 
 
-static func _cell_offset(anim: StringName, facing: int, frame: int, n: int) -> Vector2:
-	var c := cell()
+static func _cell_offset(design: String, anim: StringName, facing: int, frame: int, n: int) -> Vector2:
+	var c := cell_of(design)
 	return Vector2((frame % n) * c.x, (ANIMS.find(anim) * 4 + facing) * c.y)
 
 
 ## The frame's rect in the atlas (frames wrap).
 static func frame_rect(design: String, anim: StringName, facing: int, frame: int) -> Rect2:
-	var d: Dictionary = manifest().designs[design]
+	var d: Dictionary = _entry(design)
 	var b := Vector2(d.block[0], d.block[1])
-	return Rect2(b + _cell_offset(anim, facing, frame, frame_count(design, anim, facing)), cell())
+	return Rect2(b + _cell_offset(design, anim, facing, frame, frame_count(design, anim, facing)), cell_of(design))
 
 
 ## The same frame's white silhouette.
 static func silhouette_rect(design: String, anim: StringName, facing: int, frame: int) -> Rect2:
-	var d: Dictionary = manifest().designs[design]
+	var d: Dictionary = _entry(design)
 	var b := Vector2(d.sil[0], d.sil[1])
-	return Rect2(b + _cell_offset(anim, facing, frame, frame_count(design, anim, facing)), cell())
+	return Rect2(b + _cell_offset(design, anim, facing, frame, frame_count(design, anim, facing)), cell_of(design))
 
 
 ## A pixel of the atlas's white square: flat shapes (a person's shadow) drawn from it, tinted, share the crowd's
@@ -189,5 +235,5 @@ static func white_rect() -> Rect2:
 
 ## Where the feet are in a cell: drawn at -foot, the feet stand on the person's ground point.
 static func foot(design: String) -> Vector2:
-	var f: Array = manifest().designs[design].foot
+	var f: Array = _entry(design).foot
 	return Vector2(f[0], f[1])

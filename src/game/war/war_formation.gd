@@ -16,6 +16,7 @@ const STYLES := {
 	"H2": {"ranks": 4, "files": 3, "gap_x": 0.8, "gap_y": 0.8, "engage": 2},
 	"H3": {"ranks": 2, "files": 3, "gap_x": 1.3, "gap_y": 1.0},
 	"H4": {"wedge": true, "files": 3, "gap_x": 1.2, "gap_y": 1.1, "engage": 2},
+	"H10": {"wedge": true, "files": 3, "gap_x": 1.2, "gap_y": 1.1, "engage": 2},
 	"H5": {"ranks": 2, "files": 4, "gap_x": 1.15, "gap_y": 1.0, "all": true},
 	"H8": {"ranks": 2, "files": 3, "gap_x": 0.9, "gap_y": 0.9},
 	"F1": {"ranks": 2, "files": 3, "gap_x": 0.7, "gap_y": 0.8, "engage": 2},

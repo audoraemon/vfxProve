@@ -220,6 +220,7 @@ static func def_for(slot: GodSlot, id: String, town := "aldermere", at_tier := 0
 	_carry_gifts(def, slot)
 	if StringName(town) != def.city and City.has(StringName(town)):  # played in another town: its overrides (rites ignore the town)
 		def = MissionBook.in_city(def, StringName(town))
+	def.trophies = clampi(int(slot.trophies.get(town, 0)), 0, Conquest.TROPHY_CAP)  # Crusade War 2: the banners on this town's walls
 	return def
 
 
@@ -254,6 +255,9 @@ static func _crusade_def(slot: GodSlot, town: String) -> MissionDef:
 	def.city = CrusadeBook.FIELD
 	def.lantern = ""
 	def.muster = CrusadeBook.muster_for(slot, town)
+	def.trophies = clampi(int(slot.trophies.get(town, 0)), 0, Conquest.TROPHY_CAP)
+	def.works_faith = slot.faith
+	def.deploy_last = (slot.deploy_last[town] as Dictionary).duplicate(true) if slot.deploy_last.has(town) else {}
 	def.goal = "Drive the crusade from %s before dawn" % Conquest.town_name(town)
 	_carry_gifts(def, slot)
 	return def
@@ -412,6 +416,12 @@ static func _bank_crusade(slot: GodSlot, town: String, cast: PackedStringArray, 
 	var fought: Variant = outcome.get("crusade", {})
 	var won := bool((fought as Dictionary).get("won", false)) if fought is Dictionary else false
 	var survivors := int((fought as Dictionary).get("survivors", 0)) if fought is Dictionary else 0
+	var report: Dictionary = fought if fought is Dictionary else {}
+	var fallen := maxi(int(report.get("fallen", 0)), 0)
+	var banners_won := maxi(int(report.get("banners", 0)), 0)
+	var champion_felled := bool(report.get("champion_felled", false))
+	var champion := int(report.get("champion", -1))
+	var deploy: Dictionary = report.get("deploy", {}) if report.get("deploy", {}) is Dictionary else {}
 	var tier := maxi(slot.tier, 1)
 	var notice_before := slot.notice
 	var before := Conquest.percent_of(slot, town)
@@ -423,11 +433,20 @@ static func _bank_crusade(slot: GodSlot, town: String, cast: PackedStringArray, 
 	slot.in_night_tier = 0
 	_carry(slot, cast)
 	var held := {}
+	var cost := {}
+	var banners := 0
+	var relic := ""
+	slot.crusades[town] = mini(int(slot.crusades.get(town, 0)) + 1, Conquest.TROPHY_CAP)  # every crusade fought counts (CW2-17), won or lost
+	_remember_deploy(slot, town, deploy)
 	var gained := {"levels": PackedInt32Array(), "points": 0, "lost": 0, "capped": slot.capped()}
 	var faith := 0
 	var dp := 0
 	if won:
 		held = Conquest.hold(slot, town, survivors)
+		cost = Conquest.fallen_cost(slot, town, fallen)
+		banners = Conquest.take_banners(slot, town, banners_won)
+		if champion_felled:
+			relic = Conquest.bear_relic(slot, champion)
 		faith = CrusadeBook.CRUSADE_FAITH * tier
 		dp = MAIN_DP * tier
 		gained = slot.gain_dp(dp)
@@ -438,11 +457,38 @@ static func _bank_crusade(slot: GodSlot, town: String, cast: PackedStringArray, 
 	var planned := Conquest.plan_crusades(slot)
 	var crusade := {"town": town, "won": won, "faith": faith, "veterans": int(held.get("veterans", 0)), "percent_before": before,
 		"percent": Conquest.percent_of(slot, town), "next_in": Conquest.nights_to_crusade(slot, town)}
+	_mark_results(crusade, slot, town, fallen, int(cost.get("lost", 0)), banners, relic, int(deploy.get("price", 0)))
 	return {"divine_power": dp, "levels": gained.levels, "points": gained.points, "lost": gained.lost, "capped": gained.capped,
 		"level": slot.level, "bar": [slot.divine_power, slot.need()], "believers": 0, "faith": faith + conquer_faith, "faith_total": slot.faith,
 		"notice": slot.notice, "notice_change": slot.notice - notice_before, "night": slot.night, "bests": PackedStringArray(),
 		"hunt": {}, "unsealed": unsealed, "hunt_next": slot.hunt_due(), "conquest": {}, "conquer_faith": conquer_faith,
 		"crusade": crusade, "crusades_planned": planned}
+
+
+## The marks of a crusade on the result's "crusade" dict (Crusade War 2, spec §5): the fallen and what they cost, banners, the relic, the works'
+## price, and what Halcyon brings at the town next (level and the tools its muster can man).
+static func _mark_results(crusade: Dictionary, slot: GodSlot, town: String, fallen: int, lost: int, banners: int, relic: String, price: int) -> void:
+	crusade["fallen"] = fallen
+	crusade["believers_lost"] = lost
+	crusade["banners"] = banners
+	crusade["trophies"] = int(slot.trophies.get(town, 0))
+	crusade["relic"] = relic
+	crusade["works_price"] = maxi(price, 0)
+	crusade["level_next"] = CrusadeBook.level_of(slot, town)
+	crusade["tools_next"] = CrusadeBook.muster_for(slot, town).tools
+
+
+## Keeps a played deploy as the town's default (CW2-11): a known position and works clamped to their most; anything else keeps the old one.
+static func _remember_deploy(slot: GodSlot, town: String, deploy: Dictionary) -> void:
+	var at: Variant = deploy.get("at", "")
+	if not (at is String and CrusadeBook.POSITIONS.has(at)):
+		return
+	var in_works: Variant = deploy.get("works", {})
+	var works := {}
+	for work: String in CrusadeBook.WORKS_MOST:
+		var n: Variant = in_works.get(work, 0) if in_works is Dictionary else 0
+		works[work] = clampi(int(n) if n is int or n is float else 0, 0, int(CrusadeBook.WORKS_MOST[work]))
+	slot.deploy_last[town] = {"at": at, "works": works}
 
 
 ## Banks a finished Awaken rite (god P3, MS §1 R2-R4, Ruling P3-4, P3-5): a seal ticks, the night counts, and nothing else of an ordinary
@@ -573,16 +619,18 @@ static func _forfeit_crusade(slot: GodSlot) -> Dictionary:
 	slot.in_night_tier = 0
 	if sieged:
 		Conquest.fall(slot, town)
+	slot.crusades[town] = mini(int(slot.crusades.get(town, 0)) + 1, Conquest.TROPHY_CAP)  # an abandoned crusade counts too (CW2-17)
 	slot.faith += Conquest.bonus(slot)
 	var planned := Conquest.plan_crusades(slot)
 	var after := Conquest.percent_of(slot, town)
 	var line := (CRUSADE_ABANDONED if after < before else CRUSADE_ABANDONED_STAYS) % [slot.night, Conquest.town_name(town), after]
 	if unsealed != "":
 		line += " " + UNSEALED % PowerBook.get_power(unsealed).name
+	var crusade := {"town": town, "won": false, "faith": 0, "veterans": 0, "percent_before": before, "percent": Conquest.percent_of(slot, town),
+		"next_in": Conquest.nights_to_crusade(slot, town)}
+	_mark_results(crusade, slot, town, 0, 0, 0, "", 0)
 	return {"night": slot.night, "line": line, "notice": slot.notice, "notice_change": slot.notice - notice_before, "hunt": {},
-		"unsealed": unsealed, "hunt_next": slot.hunt_due(), "conquest": {}, "crusades_planned": planned,
-		"crusade": {"town": town, "won": false, "faith": 0, "veterans": 0, "percent_before": before, "percent": Conquest.percent_of(slot, town),
-			"next_in": Conquest.nights_to_crusade(slot, town)}}
+		"unsealed": unsealed, "hunt_next": slot.hunt_due(), "conquest": {}, "crusades_planned": planned, "crusade": crusade}
 
 
 ## An Awaken rite left once its clock had started is a lost one (god P3, MS §1 "a closed game is a lost rite", Ruling P3-4): a seal ticks,

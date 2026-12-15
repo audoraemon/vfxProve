@@ -21,6 +21,10 @@ const CRUSADE_PERCENT := 90
 const WARN_NIGHTS := 2
 const CRUSADE_EVERY := 5
 const FALL_PERCENT := 50
+## Crusade War 2: the believers one fallen militia figure costs on a won crusade, the banners the town's walls show, and the most banners kept.
+const FALLEN_COST := 1
+const TROPHY_SHOW := 6
+const TROPHY_CAP := 99
 ## Display names.
 const TOWN_NAMES := {"aldermere": "Aldermere", "capital": "The Capital"}
 
@@ -191,3 +195,38 @@ static func fall(slot: GodSlot, town: String) -> Dictionary:
 	slot.veterans.erase(town)
 	slot.crusade_at.erase(town)
 	return {"town": town, "before": before, "count": count, "percent": percent(count, pop)}
+
+
+## A won crusade's fallen (CW2-13): each of `fallen` militia figures costs FALLEN_COST believers, never taking the town below FALL_PERCENT of its
+## people (a win never costs more than a loss would) and never raising it. Returns {"town", "lost", "percent_before", "percent"}; {} for an unknown town.
+static func fallen_cost(slot: GodSlot, town: String, fallen: int) -> Dictionary:
+	if not is_town(town):
+		return {}
+	var pop := population(town)
+	var before := count_of(slot, town)
+	var floor_count := mini(ceili(pop * FALL_PERCENT / 100.0), before)
+	var count := clampi(before - maxi(fallen, 0) * FALLEN_COST, floor_count, before)
+	slot.believers[town] = count
+	return {"town": town, "lost": before - count, "percent_before": percent(before, pop), "percent": percent(count, pop)}
+
+
+## A won crusade's banners (CW2-14): `n` more hang on `town`'s walls, up to TROPHY_CAP. Returns the number taken now (0 for an unknown town).
+static func take_banners(slot: GodSlot, town: String, n: int) -> int:
+	if not is_town(town):
+		return 0
+	var had := clampi(int(slot.trophies.get(town, 0)), 0, TROPHY_CAP)
+	var now := clampi(had + maxi(n, 0), 0, TROPHY_CAP)
+	slot.trophies[town] = now
+	return now - had
+
+
+## The felled Champion's relic (CW2-15): the id of `champion` (an index into CrusadeBook.CHAMPION_IDS) now in the Chamber, or "" if the index is out
+## of range or the relic is already held.
+static func bear_relic(slot: GodSlot, champion: int) -> String:
+	if champion < 0 or champion >= CrusadeBook.CHAMPION_IDS.size():
+		return ""
+	var id: String = CrusadeBook.CHAMPION_IDS[champion]
+	if slot.relics.has(id):
+		return ""
+	slot.relics.append(id)
+	return id

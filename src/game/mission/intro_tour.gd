@@ -9,6 +9,10 @@ extends RefCounted
 const MOVE_SECONDS := 1.0
 const HOLD_SECONDS := 2.4
 
+## This tour's own pace (a director may ask for a quicker one: MissionDirector.tour_pace()).
+var _move := MOVE_SECONDS
+var _hold := HOLD_SECONDS
+
 ## The tour's points in order -- where it opens, each stop, where play begins -- and each stop's caption.
 var _points: Array[Vector2] = []
 var _captions: Array[String] = []
@@ -17,7 +21,10 @@ var _t := 0.0
 
 
 ## `stops`: [ground point, caption] pairs, in order.
-func setup(from: Vector2, stops: Array, to: Vector2) -> IntroTour:
+func setup(from: Vector2, stops: Array, to: Vector2, pace := Vector2.ZERO) -> IntroTour:
+	if pace.x > 0.0 and pace.y > 0.0:
+		_move = pace.x
+		_hold = pace.y
 	_points.clear()
 	_captions.clear()
 	_points.append(from)
@@ -31,7 +38,7 @@ func setup(from: Vector2, stops: Array, to: Vector2) -> IntroTour:
 
 ## The whole tour: a move to each stop and one on to where play begins, and a hold at each stop.
 func seconds() -> float:
-	return float(_captions.size() + 1) * MOVE_SECONDS + float(_captions.size()) * HOLD_SECONDS
+	return float(_captions.size() + 1) * _move + float(_captions.size()) * _hold
 
 
 ## The tour runs on by `delta` seconds, to its end at most.
@@ -69,16 +76,16 @@ func caption() -> String:
 
 ## How far the zoom has come in, 0 to 1: over the first move, then held.
 func zoom_k() -> float:
-	var k := clampf(_t / MOVE_SECONDS, 0.0, 1.0)
+	var k := clampf(_t / _move, 0.0, 1.0)
 	return k * k * (3.0 - 2.0 * k)
 
 
 ## The leg under way: leg i runs from point i to point i + 1, a move and then (to a stop) a hold.
 func _leg() -> int:
-	return mini(floori(_t / (MOVE_SECONDS + HOLD_SECONDS)), _captions.size())
+	return mini(floori(_t / (_move + _hold)), _captions.size())
 
 
 ## How far along its move the leg under way is, 0 to 1 (1 while it holds).
 func _leg_k() -> float:
-	var into := _t - float(_leg()) * (MOVE_SECONDS + HOLD_SECONDS)
-	return clampf(into / MOVE_SECONDS, 0.0, 1.0)
+	var into := _t - float(_leg()) * (_move + _hold)
+	return clampf(into / _move, 0.0, 1.0)

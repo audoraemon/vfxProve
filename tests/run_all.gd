@@ -380,6 +380,7 @@ const SUITES := [
 	"res://tests/test_war_atlas.gd",
 	"res://tests/test_crusade_director.gd",
 	"res://tests/test_war_sound.gd",
+	"res://tests/test_war_scenes.gd",
 	"res://tests/test_crusade_powers.gd",
 	"res://tests/test_crusade_routes.gd",
 	"res://tests/test_death_twist_deathmark.gd",

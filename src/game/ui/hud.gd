@@ -1523,6 +1523,11 @@ func banner_up() -> bool:
 	return not _banners.is_empty()
 
 
+## Drops every banner waiting or showing (a skipped opening's lines).
+func drop_banners() -> void:
+	_banners.clear()
+
+
 func banners() -> PackedStringArray:
 	var out := PackedStringArray()
 	for b in _banners:

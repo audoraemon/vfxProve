@@ -80,6 +80,9 @@ const BANNER_MARCH := "HALCYON'S CRUSADE MARCHES ON %s"
 const BANNER_KNIGHTS := "THE KNIGHTS CHARGE THE %s FLANK"
 const BANNER_SECOND := "THE SECOND WAVE CROSSES"
 const BANNER_CHAMPION := "THE CHAMPION RIDES"
+## Said with the wave's horn and dust, TELEGRAPH seconds before it leaves camp.
+const BANNER_DUST_SECOND := "DUST ON THE ROAD - THE SECOND WAVE COMES"
+const BANNER_DUST_THIRD := "HORNS IN THE CAMP - THE KNIGHTS AND THE CHAMPION COME"
 const BANNER_RAM_AT := "THE RAM IS AT THE GATE"
 const BANNER_RAM_WRECKED := "THE RAM IS WRECKED"
 const BANNER_RAM_STANDS := "THE RAM STANDS - ITS CREW IS GONE"
@@ -100,6 +103,16 @@ const TAG_BEARER := "STANDARD BEARER"
 const TAG_PROPHET := "OUR PROPHET"
 const GOAL_UNNAMED := "from the town"
 const WORDS_BLIGHT := "BLIGHT - THE RAM ROTS"
+## Polish lane M: a wave's horn and dust plume sound this long before the wave leaves camp (the telegraph), and the music's heat for each tier of the battle
+## (Music.set_intensity: the base stem from 0.2, the drums from 0.33, the lead from 0.66; the chase stems play under 0.66 while the Champion rides).
+const TELEGRAPH := 8.0
+const HEAT_OPENING := 0.12
+const HEAT_WAVE_1 := 0.32
+const HEAT_WAVE_2 := 0.5
+const HEAT_WAVE_3 := 0.6
+const HEAT_AFTER_CHAMPION := 0.85
+## The militia cheer at most this often when the god casts (seconds on the battle clock).
+const CHEER_EVERY := 5.0
 
 ## A battle moment worth a sound (WarSound maps `kind` to a cue): WarSound's own kinds, and where it happens.
 signal cue(kind: StringName, at: Vector2)
@@ -175,6 +188,11 @@ var _rows_cache := PackedStringArray()
 var _marks_cache := {}
 var _bar_cache := {}
 var _snd: WarSound
+var _moments: WarMoments
+## The waves whose horn has sounded (1: the second, 2: the third), the squads that have routed, and when the militia last cheered.
+var _told := {}
+var _routed := {}
+var _cheer_at := -99.0
 ## The priests whose ring lay at the last look (a new ring is a chant heard).
 var _ringed := {}
 
@@ -219,6 +237,9 @@ func _begin() -> void:
 		if ctx != null and ctx.sfx != null:
 			_snd = WarSound.new().setup(self, ctx)
 			_art.add_child(_snd)
+		if ctx != null:
+			_moments = WarMoments.new().setup(self, ctx)
+			_art.add_child(_moments)
 	_spawn_halcyon()
 	_spawn_ours()
 	_make_ram()
@@ -247,7 +268,9 @@ func teardown() -> void:
 		else:
 			ram.free()
 	ram = null
-	for n: Node in [marks, shots, dust, banners]:
+	if is_instance_valid(_moments):
+		_moments.teardown()
+	for n: Node in [marks, shots, dust, banners, _moments]:
 		if is_instance_valid(n):
 			if n.is_inside_tree():
 				n.queue_free()
@@ -258,6 +281,9 @@ func teardown() -> void:
 	dust = null
 	banners = null
 	_snd = null
+	_moments = null
+	_told.clear()
+	_routed.clear()
 	_ringed.clear()
 	halcyon.clear()
 	ours.clear()
@@ -459,7 +485,9 @@ func _make_ram() -> void:
 	ram.new_crew_provider = _new_crew
 	ram.cast_serial = func() -> int: return _cast_no
 	ram.gate_struck.connect(_on_gate_struck)
-	ram.gate_broken.connect(func() -> void: _gate_broken = true)
+	ram.gate_broken.connect(func() -> void:
+		_gate_broken = true
+		cue.emit(WarSound.GATE_BREAK, field.gate_front()))
 	ram.ram_wrecked.connect(_on_ram_wrecked)
 	if marks != null:
 		marks.add_figure(ram, func() -> int: return WarSquad.SIDE_HALCYON)
@@ -606,6 +634,9 @@ func _champion_spares(p: Person, kind: StringName) -> bool:
 ## Rules.cast tells the director a power is about to take effect (before its first, instant hit): the cast's number.
 func cast_begin(key: String, at: Vector2, extra := {}) -> void:
 	_cast_no += 1
+	if elapsed - _cheer_at >= CHEER_EVERY and ours_centre() != Vector2.INF:
+		_cheer_at = elapsed
+		cue.emit(WarSound.CAST, ours_centre())
 	if key == "whisper":
 		_whisper_watch(at, extra)
 
@@ -875,6 +906,11 @@ func _count_fled(sq: WarSquad, our_side: bool) -> void:
 		return  # CW-W8: the god's own fear, Discord or whisper on our line costs our host no spirit
 	var now := sq.fled()
 	var was := int(_fled.get(sq, 0))
+	if now == 0:
+		_routed.erase(sq)
+	elif not _routed.has(sq) and now >= 2 and now * 2 >= sq.alive():
+		_routed[sq] = true  # a squad half in flight has broken: its banner falls and it cries out (look and sound only)
+		cue.emit(WarSound.ROUT, sq.lead())
 	if now > was:
 		morale.fled(now - was, our_side)
 	elif now < was:
@@ -929,6 +965,14 @@ func _leave_field() -> void:
 
 
 func _stages() -> void:
+	if elapsed >= SECOND_WAVE_AT - TELEGRAPH and not _told.has(1):
+		_told[1] = true
+		cue.emit(WarSound.HORN, field.camp().get_center())
+		_banner(BANNER_DUST_SECOND)
+	if elapsed >= KNIGHTS_AT - TELEGRAPH and not _told.has(2):
+		_told[2] = true
+		cue.emit(WarSound.HORN, field.champion_start())
+		_banner(BANNER_DUST_THIRD)
 	if elapsed >= HOST_MOVES_AT and not _stage.has("host"):
 		_stage["host"] = true
 		_start_wave(0)
@@ -953,6 +997,8 @@ func _stages() -> void:
 		_arrive_champion()
 		_ride_champion()
 		_banner(BANNER_CHAMPION)
+		_banner(WarScenes.champion_line(field))
+		cue.emit(WarSound.CHAMPION, field.champion_start())
 	if ram != null and ram.at_gate() and not _stage.has("ram_at"):
 		_stage["ram_at"] = true
 		_banner(BANNER_RAM_AT)
@@ -1085,6 +1131,8 @@ func _end(to: Phase, why: String) -> void:
 	if to == Phase.WON:
 		_steps.gate = true
 		cue.emit(WarSound.WIN, field.gate_front())
+	else:
+		cue.emit(WarSound.LOSE, field.gate_front())
 	match why:
 		"broken", "cleared":
 			_banner(BANNER_WON)
@@ -1380,7 +1428,84 @@ func threats() -> Array[Dictionary]:
 
 func tour() -> Array:
 	var out := []
-	out.append([field.camp().get_center(), "Halcyon's camp. Its host, a ram and its Champion march from here."])
-	out.append([field.ford().get_center(), "The ford. Everything crosses here, and the road runs on to your gate."])
-	out.append([field.gate_at(), "Your gate. The ram breaks it in eight blows. Your host holds the line before it."])
+	out.append([field.camp().get_center(), "Halcyon's host."])
+	out.append([Vector2(LINE_X, 0.0), "Your line."])
+	out.append([field.gate_at(), "Your gate."])
 	return out
+
+
+# --- the opening and ending scenes (polish lane M) -----------------------------------------------------------------------------------
+
+## The opening pan is quick: a 0.5 s move and a 0.667 s hold per stop, 4.0 s in all (Mission reads it as the tour's pace).
+func tour_pace() -> Vector2:
+	return Vector2(0.5, 2.0 / 3.0)
+
+
+## The herald's proclamation and our Prophet's answer, banner lines said after the pan while the clock still waits (Mission, intro only).
+func opening_lines() -> Array[String]:
+	var out: Array[String] = []
+	for l: String in WarScenes.proclamation(field):
+		out.append(l)
+	return out
+
+
+## Where the speaker of line `i` stands: the herald is the first Standard Bearer of Halcyon's host, the Prophet is our Prophet (the camp and our line when none is on the field).
+func opening_spot(i: int) -> Vector2:
+	if field == null:
+		return Vector2.INF
+	if i == 0:
+		for b in bearers:
+			if is_instance_valid(b) and b.is_alive():
+				return b.ground_pos
+		return field.camp().get_center()
+	if prophet != null and is_instance_valid(prophet):
+		return prophet.ground_pos
+	return Vector2(LINE_X, 0.0)
+
+
+## Mission says line `i`: the herald's trumpet, then our Prophet's reply, each where the speaker stands.
+func opening_said(i: int) -> void:
+	var at := opening_spot(i)
+	if at != Vector2.INF:
+		cue.emit(WarSound.HERALD if i == 0 else WarSound.PROPHET, at)
+
+
+## The camera rests on the speaker while a line is up.
+func opening_focus(i: int) -> Vector2:
+	return opening_spot(i)
+
+
+## Any key press skips the opening, not only Space, Enter and a click.
+func skip_on_any_key() -> bool:
+	return true
+
+
+## The ending plays a little longer than the usual slow motion: the banner needs its raise (real seconds).
+func ending_seconds() -> float:
+	return 5.5
+
+
+## The music's heat for the situation (Mission takes the greater of it and the city's own): the tiers of the battle.
+func music_heat() -> float:
+	if phase != Phase.BATTLE:
+		return HEAT_AFTER_CHAMPION if phase == Phase.WON else 0.0
+	if _champ_down:
+		return HEAT_AFTER_CHAMPION
+	if _stage.has("champion"):
+		return HEAT_WAVE_3  # under CHASE_UNTIL: the chase stems play (music_mood) while he rides
+	if _stage.has("second"):
+		return HEAT_WAVE_2
+	if elapsed > 0.0:
+		return HEAT_WAVE_1
+	return HEAT_OPENING
+
+
+## The middle of our living figures (the Prophet's squad included), Vector2.INF with none: where the militia cheer and raise their banner.
+func ours_centre() -> Vector2:
+	var sum := Vector2.ZERO
+	var n := 0
+	for sq in ours:
+		for p in sq.members():
+			sum += p.ground_pos
+			n += 1
+	return sum / float(n) if n > 0 else Vector2.INF

@@ -279,6 +279,42 @@ func refused_words(_slot: int, _reason: String) -> String:
 	return ""
 
 
+## Virtual (Crusade War polish): the opening tour's pace as (move seconds, hold seconds) for a mission that wants a quicker pan; Vector2.ZERO keeps IntroTour's own.
+func tour_pace() -> Vector2:
+	return Vector2.ZERO
+
+
+## Virtual (Crusade War polish): lines said on the banner after the tour while the clock still waits (a herald's proclamation); none by default. Mission calls
+## opening_said(i) as line i goes up, for a sound or a cue.
+func opening_lines() -> Array[String]:
+	var out: Array[String] = []
+	return out
+
+
+func opening_said(_i: int) -> void:
+	pass
+
+
+## Virtual (Crusade War polish): the ground point the camera rests on while opening line `i` is up (Vector2.INF: where the tour left it).
+func opening_focus(_i: int) -> Vector2:
+	return Vector2.INF
+
+
+## Virtual (Crusade War polish): any key press skips the opening (not only Space, Enter and a click).
+func skip_on_any_key() -> bool:
+	return false
+
+
+## Virtual (Crusade War polish): real seconds the ending plays before the results, when longer than Mission.ENDING_SECONDS (0: the usual).
+func ending_seconds() -> float:
+	return 0.0
+
+
+## Virtual (Crusade War polish): the music's heat this situation asks for, 0..1; Mission takes the greater of it and the city's own.
+func music_heat() -> float:
+	return 0.0
+
+
 ## Virtual (Cube Awaken): true while the plan holds the night's time still (clock, cooldowns, Might and growth do not move; step() still runs).
 func holds_time() -> bool:
 	return false

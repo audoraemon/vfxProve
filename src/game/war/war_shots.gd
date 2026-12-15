@@ -19,6 +19,8 @@ var _count := 0
 var _clock := 0.0
 ## How many times the layer has drawn (a test pins one call a frame).
 var draws := 0
+## Told where every streak lands (from, to, kind): WarMoments' sparks. Look only.
+var landed := Callable()
 
 
 func _init() -> void:
@@ -36,6 +38,8 @@ func add(from: Vector2, to: Vector2, kind: int = Kind.ARROW) -> void:
 	_kind[_head] = kind
 	_head = (_head + 1) % CAP
 	_count = mini(_count + 1, CAP)
+	if landed.is_valid():
+		landed.call(from, to, kind)
 	queue_redraw()
 
 

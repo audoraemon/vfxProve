@@ -963,6 +963,11 @@ func _think(delta: float) -> void:
 			sort_bias = sort_bias_for(ground_pos, _sort_candidates(), SORT_REACH)
 
 
+## Where in its walk cycle the figure stands, in walk-clock seconds (the war squads stagger their ranks, so a column steps as a ripple, not as one).
+func set_walk_phase(t: float) -> void:
+	_anim = t
+
+
 ## Recompute the walking pace from the current pace and statuses (a director that rescales `pace` calls this after).
 func refresh_pace() -> void:
 	walk_speed = _mind_speed()

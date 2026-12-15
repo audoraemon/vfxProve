@@ -360,15 +360,31 @@ static func act_passage(bc, ctx: Dictionary) -> String:
 				and _cast(ctx, "windfall", lead(ctx, c, WindfallFx.T_DROP), {"dir": Vector2(0, 1), "mode": "stone"}):
 			return "windfall on the champion"
 		var best := densest(d, "windfall", 2.4)
-		if d.elapsed >= CrusadeDirector.KNIGHTS_AT - 28.0 and d.elapsed < CrusadeDirector.KNIGHTS_AT:
+		if d.elapsed >= CrusadeDirector.KNIGHTS_AT - 6.0 and d.elapsed < CrusadeDirector.KNIGHTS_AT:
 			best = {"n": 0.0, "at": Vector2.INF}  # the stone waits for wave 3: it is ready as the knights ride in
-		if float(best.n) >= (2.0 if d.elapsed >= CrusadeDirector.KNIGHTS_AT - 8.0 else 3.0) and _cast(ctx, "windfall", best.at, {"dir": Vector2(0, 1), "mode": "stone"}):
+		if float(best.n) >= 2.0 and _cast(ctx, "windfall", best.at, {"dir": Vector2(0, 1), "mode": "stone"}):
 			return "windfall on %d of Halcyon's host" % int(best.n)
 	if ready(bc, ctx, "skylift"):
 		var drop := line_drop(d)
 		var p := open_one(d, "skylift", marks(d))
 		if p != null and drop != Vector2.INF and _cast(ctx, "skylift", lead(ctx, p, SkyliftFx.T_TAKE), {"to": drop}):
 			return "skylift the %s at %s into our spears" % [_kind(d, p), _words(p)]
+		if p == null and drop != Vector2.INF and d.elapsed >= 40.0:  # no mark to lift: a footman near our line, so the cast is never idle
+			var foot: Person = null
+			for want_shooter in [true, false]:  # the crossbows first: they outrange our spears, and in the spears they are lost
+				for sq in d.halcyon:
+					if (sq.unit() == "H3") != want_shooter:
+						continue
+					for q in sq.members():
+						if q.ground_pos.x > drop.x - 14.0 and d.cast_refusal("skylift", q.ground_pos) == "" and not q.held_by_god():
+							foot = q
+							break
+					if foot != null:
+						break
+				if foot != null:
+					break
+			if foot != null and _cast(ctx, "skylift", lead(ctx, foot, SkyliftFx.T_TAKE), {"to": drop}):
+				return "skylift a crusader into our spears"
 	return ""
 
 
@@ -423,7 +439,7 @@ static func act_dominion(bc, ctx: Dictionary) -> String:
 				return "whisper a footman onto the priest at %s" % _words(m)
 	if ready(bc, ctx, "discord"):
 		var best := densest(d, "discord", DiscordFx.DISCORD_R)
-		if float(best.n) >= 3.0 and (best.at as Vector2).x > -8.0 and _cast(ctx, "discord", best.at):  # a wave as it arrives, not in its camp
+		if float(best.n) >= 3.0 and ((best.at as Vector2).x > -8.0 or d.elapsed >= 60.0) and _cast(ctx, "discord", best.at):  # a wave as it arrives, not in its camp
 			return "discord %d of Halcyon's host" % int(best.n)
 	return ""
 

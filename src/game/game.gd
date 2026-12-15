@@ -541,6 +541,7 @@ func _ready() -> void:
 		add_child(DescendPreview.from_args(args, self))  # plays the transition into real nights (descend transition, Task 1)
 		return
 	var show := Battlefield.arg_value(args, "--show")
+	var shots_done := false  # --shots photographed the --play night itself (_capture_shots)
 	# The screen opens on the player's own save, read above; what it writes goes elsewhere (v0.10 M5 final review).
 	save_path = save_path_for(show, save_path)
 	match show:
@@ -802,7 +803,11 @@ func _ready() -> void:
 			# (the opening banners are waited out first when --hud-wait is 0), written as screen_<--capture-as>.png.
 			await _until(func() -> bool: return _mission.started(), 20.0)
 			_mission.skip_intro()
-			await _pass(float(Battlefield.arg_value(args, "--hud-wait")) if Battlefield.arg_value(args, "--hud-wait") != "" else 3.0)
+			if Battlefield.arg_value(args, "--shots") != "":
+				shots_done = true
+				await _capture_shots(Battlefield.arg_value(args, "--shots"))
+			else:
+				await _pass(float(Battlefield.arg_value(args, "--hud-wait")) if Battlefield.arg_value(args, "--hud-wait") != "" else 3.0)
 		if show in HUNT_SHOWS and is_instance_valid(_mission):
 			await _stage_hunt(show)
 		if show in DUTY_SHOWS and is_instance_valid(_mission):
@@ -892,7 +897,8 @@ func _ready() -> void:
 			(_screen_node as GodChamber).hold_hover(Battlefield.arg_value(args, "--chamber-hover"))
 			await get_tree().process_frame
 		var shot_as := Battlefield.arg_value(args, "--capture-as")
-		await _capture(("info_%s.png" if "--info" in args else "screen_%s.png") % (shot_as if shot_as != "" else (show if show != "" else "start")))
+		if not shots_done:
+			await _capture(("info_%s.png" if "--info" in args else "screen_%s.png") % (shot_as if shot_as != "" else (show if show != "" else "start")))
 		if show.begins_with("hub") and _screen_node is GodChamber and Battlefield.arg_value(args, "--chamber-strip") != "":
 			await _capture_chamber_strip(int(Battlefield.arg_value(args, "--chamber-strip")))
 		if show.begins_with("hub") and _screen_node is GodChamber and Battlefield.arg_value(args, "--chamber-transitions") != "":
@@ -2329,6 +2335,27 @@ func _cube_look() -> void:
 
 
 ## The game's seconds pass (frames, so a fixed-fps capture counts game time) with the nodes alive.
+## --shots=<name>:<battle second>:<view>,... (capture only, with --play=crusade): photographs the Crusade War night at each battle second, the camera on <view>
+## ("fight": the middle of every living figure; "host": Halcyon's marchers; "ours": our host; or "<x>x<y>" ground units), as screen_<name>.png at the play zoom
+## (--dev-zoom rests it elsewhere). The shots are in time order; a shot whose second has passed is taken at once.
+func _capture_shots(spec: String) -> void:
+	var dir := _mission.rules().director as CrusadeDirector if is_instance_valid(_mission) and _mission.rules() != null else null
+	if dir == null:
+		push_error("KAK --shots needs a --play=crusade night")
+		return
+	for entry in spec.split(","):
+		var f := entry.split(":")
+		if f.size() < 3:
+			continue
+		var at := float(f[1])
+		await _until(func() -> bool: return dir.elapsed >= at or dir.phase != CrusadeDirector.Phase.BATTLE, at + 60.0)
+		var ground := dir.focus_at(f[2])
+		if ground != Vector2.INF:
+			_mission.look_at_ground(ground)
+		await _pass(0.3)
+		await _capture("screen_%s.png" % f[0])
+
+
 func _pass(seconds: float) -> void:
 	await get_tree().create_timer(seconds).timeout
 

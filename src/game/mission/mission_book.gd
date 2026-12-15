@@ -3,6 +3,8 @@ extends RefCounted
 ## The missions (v0.08), the way PowerBook lists the powers, lowest Tier first: The Warning, the god's first stirring
 ## (Tier 1), The Long Night (v0.09, Tier 3), and Last Judgement, v0.07's mission as a Tier 5 Skirmish.
 
+## The zoom the Crusade War rests at (the other nights rest at Mission.PLAY_ZOOM, 0.85): closer, so the figures read bigger (polish round, lane F).
+const CRUSADE_ZOOM := 1.0
 const WARNING := "warning"
 const LONG_NIGHT := "long_night"
 const LAST_JUDGEMENT := "last_judgement"
@@ -316,6 +318,7 @@ static func crusade() -> MissionDef:
 	m.camera_at = WarField.MAP.get_center()
 	m.intro_from = m.camera_at + Vector2(0.0, 6.0)
 	m.intro_banner = "HALCYON'S CRUSADE"
+	m.play_zoom = CRUSADE_ZOOM
 	m.default_loadout = GodTree.starting("ruin") + GodTree.starting("dominion")
 	m.make_objectives = func() -> Array[Objective]:
 		var out: Array[Objective] = [CrusadeObjective.new(), ClockObjective.new(false, "", "dawn")]

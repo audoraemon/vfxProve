@@ -731,6 +731,7 @@ func _build_act(loadout: PackedStringArray) -> void:
 	_rules.banner.connect(hold)
 	var made := play.make_director()
 	if made != null:
+		made.god_hint = wish_god  # a --play night's def names no god; its director may still need the type (the crusade's colour)
 		if _descent != null:
 			# Before the director's setup() gathers or appoints anyone: the wishes are heard and their people reserved first.
 			_descent.reserve(_rules, made)
@@ -886,6 +887,12 @@ func _wire_once(manager: Object) -> bool:
 	return true
 
 
+## The zoom play rests at: the mission's own (the Crusade War's closer one), else PLAY_ZOOM.
+func _play_zoom(play: MissionDef = null) -> float:
+	var def: MissionDef = play if play != null else (_act if _act != null else _def)
+	return def.play_zoom if def != null and def.play_zoom > 0.0 else PLAY_ZOOM
+
+
 ## The camera, the intro sweep and its banner for the mission or act about to be played.
 func _begin_intro(play: MissionDef) -> void:
 	if _scripted or remembrance != "":
@@ -893,7 +900,7 @@ func _begin_intro(play: MissionDef) -> void:
 		# so their captures and numbers stay comparable: no intro for them.
 		_tour = null
 		_intro_left = 0.0
-		_bf.camera.zoom_to(PLAY_ZOOM)
+		_bf.camera.zoom_to(_play_zoom(play))
 		_bf.sim_zoom = SIM_PLAY_ZOOM
 		var framed := Vector2(0, -2) if play.id == MissionBook.LAST_JUDGEMENT else play.camera()
 		_bf.camera.position = Iso.ground_to_screen(framed).round()
@@ -1079,6 +1086,12 @@ func apply_dev_zoom() -> void:
 	_pan(Vector2.ZERO)
 
 
+## A photograph aid (Game --shots): the camera rests over the ground point `at`, kept on the drawn ground.
+func look_at_ground(at: Vector2) -> void:
+	_bf.camera.position = Iso.ground_to_screen(at).round()
+	_pan(Vector2.ZERO)
+
+
 ## The intro is over (v0.10 M6): the camera rests on the mission's own spot, the tour's caption goes, and the clock starts.
 func _land() -> void:
 	var play: MissionDef = _act if _act != null else _def
@@ -1086,7 +1099,7 @@ func _land() -> void:
 	_prayers_hold = 0.0
 	_tour = null
 	_bf.camera.position = Iso.ground_to_screen(play.camera()).round()
-	_bf.camera.zoom_to(PLAY_ZOOM)
+	_bf.camera.zoom_to(_play_zoom(play))
 	_bf.sim_zoom = SIM_PLAY_ZOOM
 	apply_dev_zoom()
 	if is_instance_valid(_hud):
@@ -1728,7 +1741,7 @@ func _process(delta: float) -> void:
 		if _tour != null:
 			_tour.step(step)
 			_bf.camera.position = Iso.ground_to_screen(_tour.camera()).round()
-			_bf.camera.zoom_to(lerpf(INTRO_FROM_ZOOM, PLAY_ZOOM, _tour.zoom_k()))
+			_bf.camera.zoom_to(lerpf(INTRO_FROM_ZOOM, _play_zoom(), _tour.zoom_k()))
 			_bf.sim_zoom = lerpf(SIM_INTRO_ZOOM, SIM_PLAY_ZOOM, _tour.zoom_k())
 			# One thing at a time (v0.11.1): a banner up means no caption (it is the HUD's one message).
 			_hud.set_caption("" if _hud.banner_up() else _tour.caption())
@@ -1737,7 +1750,7 @@ func _process(delta: float) -> void:
 			var smooth := k * k * (3.0 - 2.0 * k)  # not "ease": that is a global function, and shadowing it warns
 			var play: MissionDef = _act if _act != null else _def
 			_bf.camera.position = Iso.ground_to_screen(play.intro_from.lerp(play.camera(), smooth)).round()
-			_bf.camera.zoom_to(lerpf(INTRO_FROM_ZOOM, PLAY_ZOOM, smooth))
+			_bf.camera.zoom_to(lerpf(INTRO_FROM_ZOOM, _play_zoom(), smooth))
 			_bf.sim_zoom = lerpf(SIM_INTRO_ZOOM, SIM_PLAY_ZOOM, smooth)
 		if _intro_left <= 0.0:
 			_land()

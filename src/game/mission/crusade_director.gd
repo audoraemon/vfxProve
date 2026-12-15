@@ -27,7 +27,7 @@ const CHAMPION_AT := 168.0
 ## Halcyon's marching figures go this much faster than their unit table's pace (a wave crosses the field in about a minute).
 const WAVE_PACE := 2.0
 ## The squads of a wave leave the camp this far apart, so the fights begin one after another (CW-P16: no long quiet while Halcyon stands).
-const WAVE_STAGGER := 8.0
+const WAVE_STAGGER := 14.0
 ## Seconds with no engagement before Halcyon's holding squads close on our line (CW-P20).
 const PUSH_AFTER := 20.0
 ## A crusader who reaches the west edge while Halcyon's morale is below this leaves the field (CW28).
@@ -57,6 +57,8 @@ const SEED := 20261214
 const LONGEST_WAIT := 60.0
 ## Where our spear line stands across the road (x): before the gate, far enough past the ford that the host meets it in the open.
 const LINE_X := 31.0
+## Our veterans stand this far before the spear line, a shield rank across the road.
+const VET_FRONT := 1.8
 ## A wave advances to this far short of our line and fights what comes within its sight (CW-P16: it is engaged, not besieging; the halt-short of CW-P14 is
 ## only where a wave has reached our line).
 const HOST_STANDS_SHORT := 3.5
@@ -110,6 +112,8 @@ var sanctum := WarSanctum.new()
 var ram: WarRam
 var marks: WarMarks
 var shots: WarShots
+var dust: WarDust
+var banners: WarBanners
 var champion: Person
 var prophet: Person
 var priests: Array[Person] = []
@@ -204,6 +208,14 @@ func _begin() -> void:
 		shots.name = "WarShots"
 		shots.z_index = 1
 		_art.add_child(shots)
+		dust = WarDust.new().setup(self, town.look != Town.Look.DAY)
+		dust.name = "WarDust"
+		dust.z_index = WarFieldArt.FLAT_Z + 1  # on the ground, under every figure
+		_art.add_child(dust)
+		banners = WarBanners.new().setup(self)
+		banners.name = "WarBanners"
+		banners.z_index = 1  # above the figures: the colours lead the column
+		_art.add_child(banners)
 		if ctx != null and ctx.sfx != null:
 			_snd = WarSound.new().setup(self, ctx)
 			_art.add_child(_snd)
@@ -235,7 +247,7 @@ func teardown() -> void:
 		else:
 			ram.free()
 	ram = null
-	for n: Node in [marks, shots]:
+	for n: Node in [marks, shots, dust, banners]:
 		if is_instance_valid(n):
 			if n.is_inside_tree():
 				n.queue_free()
@@ -243,6 +255,8 @@ func teardown() -> void:
 				n.free()
 	marks = null
 	shots = null
+	dust = null
+	banners = null
 	_snd = null
 	_ringed.clear()
 	halcyon.clear()
@@ -264,6 +278,8 @@ func info_spot(key: String) -> Dictionary:
 
 func _god_colour() -> Color:
 	var type := rules.mission.god_type if rules != null and rules.mission != null else ""
+	if type == "":
+		type = god_hint  # a --play night's def names no god (the type came from the command line)
 	return GodSelectScreen.GOD_COL.get(type, WarPalette.DEFAULT_GOD)
 
 
@@ -301,6 +317,7 @@ func _squad(side: int, unit: String, n: int, role: String, at: Vector2, kind: St
 		sq.blow_base = MILITIA_BLOW
 		sq.prefer = _prefer_fighter
 	sq.passive = kind == "crew"
+	sq.rout_to = field.gate_front() if side == WarSquad.SIDE_OURS else field.road()[0]  # a broken squad runs home: ours to the gate, theirs back to the camp
 	return sq
 
 
@@ -422,7 +439,7 @@ func _spawn_ours() -> void:
 				sq.order(WarSquad.Order.HOLD, at)
 				charge_k += 1
 			"gate":
-				var at := field.gate_front() - Vector2(2.0, 0.0)
+				var at := Vector2(LINE_X - VET_FRONT, 0.0)  # the veterans are the shieldwall's front rank, before the militia's spears
 				sq = _squad(WarSquad.SIDE_OURS, unit, n, "", at, kind)
 				sq.order(WarSquad.Order.HOLD, at)
 			"prophet":
@@ -1102,6 +1119,46 @@ func bench_focus() -> Dictionary:
 			sum += (k as Person).ground_pos
 			n += 1
 	return {"at": sum / maxf(n, 1.0), "n": n}
+
+
+## A photograph aid (Game --shots): the ground point a view name means, INF for none: "fight" every living figure's middle, "host" Halcyon's, "ours" ours, or "<x>x<y>".
+func focus_at(view: String) -> Vector2:
+	if view == "fight":
+		return bench_focus().at
+	if view == "host" or view == "ours":
+		var side := WarSquad.SIDE_HALCYON if view == "host" else WarSquad.SIDE_OURS
+		var sum := Vector2.ZERO
+		var n := 0
+		for k: Variant in _fig.keys():
+			if is_instance_valid(k) and (k as Person).is_alive() and (k as Person).side == side:
+				sum += (k as Person).ground_pos
+				n += 1
+		return sum / float(n) if n > 0 else Vector2.INF
+	if view == "front" or view == "meet":
+		# "front": the middle of Halcyon's twelve leading figures; "meet": half way between the closest pair, one of each side.
+		var theirs: Array[Person] = []
+		var mine: Array[Person] = []
+		for k: Variant in _fig.keys():
+			if is_instance_valid(k) and (k as Person).is_alive() and not (k as Person).inside:
+				(theirs if (k as Person).side == WarSquad.SIDE_HALCYON else mine).append(k as Person)
+		if view == "front":
+			theirs.sort_custom(func(a: Person, b: Person) -> bool: return a.ground_pos.x > b.ground_pos.x)
+			var sum := Vector2.ZERO
+			var n := mini(12, theirs.size())
+			for i in n:
+				sum += theirs[i].ground_pos
+			return sum / float(n) if n > 0 else Vector2.INF
+		var best := INF
+		var at := Vector2.INF
+		for a: Person in theirs:
+			for b: Person in mine:
+				var d := a.ground_pos.distance_squared_to(b.ground_pos)
+				if d < best:
+					best = d
+					at = (a.ground_pos + b.ground_pos) * 0.5
+		return at
+	var xy := view.split("x")
+	return Vector2(float(xy[0]), float(xy[1])) if xy.size() == 2 else Vector2.INF
 
 
 ## `--bench` (Mission): both hosts stay at peak and the field is never settled.

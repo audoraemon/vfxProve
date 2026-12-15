@@ -111,6 +111,7 @@ static func run(t) -> void:
 	_hooks(t)
 	_squads_on_the_field(t)
 	_teardown(t)
+	_god_hint(t)
 
 
 static func _kill(s: Dictionary, p: Person) -> void:
@@ -316,6 +317,8 @@ static func _floor_until_wave_three(t) -> void:
 	_run(s, CrusadeDirector.CHAMPION_AT - 10.0 + 1.0)
 	t.check(d.champion != null and d.morale.theirs_floor == 0.0, "wave 3 on the field lifts the floor")
 	t.check(not bool(d.war_bar().locked), "and the lock goes")
+	for i in 30:  # the waves rallied his spirit over the 160 s: drive it down again
+		d.morale.bearer_fell()
 	d.morale.crusader_died()
 	_run(s, 1.0)
 	t.check(d.phase == CrusadeDirector.Phase.WON and d.reason() == "broken", "the spirit breaks once wave 3 is on the field (%s)" % d.reason())
@@ -357,9 +360,14 @@ static func _late_push(t) -> void:
 	_run(s, 130.0)  # (every squad of wave 2 has left camp: the stagger is 8 s a squad)
 	var host: WarSquad = null
 	for sq in d.halcyon:
-		if d._role[sq] == "bearer":
+		if d._role[sq] == "bearer" and d._hosts[sq] != null and (d._hosts[sq] as WarSquad).alive() > 0:
 			host = d._hosts[sq]
 			break
+	if host == null:
+		for sq in d.halcyon:  # (the bearers' own squads may all have fallen by now: any footman squad that stands will do)
+			if d._role[sq] in ["hold", "vanguard"] and sq.alive() > 0:
+				host = sq
+				break
 	d._turn(host)
 	d._last_engage = d.elapsed - CrusadeDirector.PUSH_AFTER - 1.0
 	d._last_push = d.elapsed - CrusadeDirector.PUSH_AFTER - 1.0
@@ -601,7 +609,7 @@ static func _hooks(t) -> void:
 	_run(s, 40.0)
 	var ring_at := Vector2.INF
 	for r in d.sanctum.rings():
-		ring_at = r.at
+		ring_at = (r.at as Vector2) + Vector2(1.6, 0.0)  # (a step off the middle: the priest himself is exempt from his own ring)
 	if ring_at != Vector2.INF:
 		t.check(d.cast_refusal("scorch", ring_at) == "ground" and d.refused_words(0, "ground") == WarSanctum.WORDS, "a cast inside a ring is refused as sanctified ground")
 	var foe: Person = d.halcyon[0].members()[0]
@@ -633,6 +641,23 @@ static func _squads_on_the_field(t) -> void:
 			west = west and p.ground_pos.x > 0.0 and p.side == WarSquad.SIDE_OURS
 	t.check(west, "our host stands before the gate on our side")
 	_done(s)
+
+
+## A --play night's def names no god: the director takes the type Mission hands it (god_hint), so our side wears that god's colour, not grey.
+static func _god_hint(t) -> void:
+	for type in ["ruin", "death", "veil"]:
+		var s := _world(1)
+		var d: CrusadeDirector = s.d
+		t.check(d.rules.mission.god_type == "", "a night with no def god (%s)" % type)
+		d.teardown()
+		d.god_hint = type
+		t.check(d._god_colour() == GodSelectScreen.GOD_COL[type] and d._god_colour() != WarPalette.DEFAULT_GOD, "the hint %s gives its god's colour" % type)
+		d.rules.mission.god_type = "decree"
+		t.check(d._god_colour() == GodSelectScreen.GOD_COL["decree"], "the def's own god wins over the hint")
+		_done(s)
+	var s2 := _world(1)
+	t.check((s2.d as CrusadeDirector)._god_colour() == WarPalette.DEFAULT_GOD, "no def god and no hint: the default grey")
+	_done(s2)
 
 
 ## The battle's colour and marks go with it: the palette resets on teardown, the layers are freed, the bench keeps both hosts at peak.

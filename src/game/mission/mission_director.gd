@@ -23,6 +23,8 @@ var reports_started := 0
 ## How much slower the director's timeline runs (v0.11 M1, spec §7.2): MissionDef.stretch, set before setup(); 1 off the
 ## board.
 var stretch := 1.0
+## The god type of a night whose def names none (a --play night: the type picked on the command line); the crusade reads it for the god's colour.
+var god_hint := ""
 ## People the night has set aside (v0.11 M1, spec §5): every wisher and wish target, and the runners of the stars already
 ## falling. A director that appoints someone mid-night skips them (StarfallDirector's later watchmen). Empty off the board.
 var reserved: Array[Person] = []

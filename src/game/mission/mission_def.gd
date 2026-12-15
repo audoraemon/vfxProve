@@ -43,6 +43,8 @@ var profile := ""
 var intro_from := Vector2(2.7, 12.0)
 var camera_at := Vector2.INF
 var intro_banner := "MANIFEST"
+## The camera zoom play rests at (0: Mission.PLAY_ZOOM). The Crusade War rests closer, so its figures read bigger; the simulation's view is untouched.
+var play_zoom := 0.0
 ## A score and a rank in the results (Last Judgement), rather than objectives ticked or crossed.
 var scored := false
 ## For runs with no Prepare screen (scripted runs, a standalone mission).

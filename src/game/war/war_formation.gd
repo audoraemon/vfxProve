@@ -1,0 +1,126 @@
+class_name WarFormation
+extends RefCounted
+## The slot grids of the War Field's squads (Crusade War polish round, lane F): where figure `k` of a squad of `n` stands, in the squad's own frame
+## (x across the front, to the squad's right; y back from the front rank), front rank first and centre-out within a rank, so a squad that loses
+## figures dresses by taking the first `alive` slots: the rear ranks step up and fill the front. Pure and static: no node, no RNG.
+##
+## Shapes: a LINE is `ranks` deep (pikes deep, footmen three ranks, archers one loose rank, our spears a two-rank shieldwall); a COLUMN is
+## `files` abreast on the march, as deep as it needs; a WEDGE is the knights' arrowhead, one at the point and one more each rank.
+
+enum Shape { LINE, COLUMN, WEDGE }
+
+## unit id (WarUnits) -> {ranks, files, gap_x, gap_y, wedge, all}: `ranks` of a LINE, `files` of a COLUMN, the spacing across and back,
+## `wedge` for the arrowhead, and `all` for a squad whose every figure fights (a loose mob, a shooting line) instead of the front ranks only.
+const STYLES := {
+	"H1": {"ranks": 3, "files": 3, "gap_x": 0.85, "gap_y": 0.85},
+	"H2": {"ranks": 4, "files": 3, "gap_x": 0.8, "gap_y": 0.8, "engage": 2},
+	"H3": {"ranks": 2, "files": 3, "gap_x": 1.3, "gap_y": 1.0},
+	"H4": {"wedge": true, "files": 3, "gap_x": 1.2, "gap_y": 1.1, "engage": 2},
+	"H5": {"ranks": 2, "files": 4, "gap_x": 1.15, "gap_y": 1.0, "all": true},
+	"H8": {"ranks": 2, "files": 3, "gap_x": 0.9, "gap_y": 0.9},
+	"F1": {"ranks": 2, "files": 3, "gap_x": 0.7, "gap_y": 0.8, "engage": 2},
+	"F2": {"ranks": 1, "files": 3, "gap_x": 1.3, "gap_y": 1.0, "all": true},
+	"F3": {"ranks": 2, "files": 4, "gap_x": 1.15, "gap_y": 1.0, "all": true},
+	"F4": {"ranks": 1, "files": 3, "gap_x": 0.75, "gap_y": 0.8},
+}
+const DEFAULT_STYLE := {"ranks": 2, "files": 3, "gap_x": 0.9, "gap_y": 0.9}
+## A long single rank of a loose unit folds into two ranks past this many figures.
+const LOOSE_FOLD := 10
+## The old spacing a squad's spread (the foe scan's radius) is sized with.
+const GAP_SPREAD := 0.7
+## The walk clock's stagger (seconds): each rank steps a little after the one before it, each file a little after its neighbour.
+const STAGGER_RANK := 0.19
+const STAGGER_FILE := 0.04
+
+
+static func style(unit: String) -> Dictionary:
+	return STYLES.get(unit, DEFAULT_STYLE)
+
+
+## The shape a squad of `unit` takes in a battle line or in a column: a wedge unit is a wedge in both.
+static func shape_for(unit: String, column: bool) -> int:
+	if bool(style(unit).get("wedge", false)):
+		return Shape.WEDGE
+	return Shape.COLUMN if column else Shape.LINE
+
+
+## How many ranks a LINE of `n` figures of `unit` stands.
+static func ranks_of(unit: String, n: int) -> int:
+	var st := style(unit)
+	var r := int(st.get("ranks", 2))
+	if r == 1 and n > LOOSE_FOLD:
+		r = 2
+	return clampi(r, 1, maxi(n, 1))
+
+
+## The `n` slots of `shape` for `unit`: (x across, y back), front rank first, centre-out within each rank.
+static func slots(unit: String, shape: int, n: int) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	if n <= 0:
+		return out
+	var st := style(unit)
+	var gx := float(st.gap_x)
+	var gy := float(st.gap_y)
+	if shape == Shape.WEDGE:
+		var placed := 0
+		var row := 0
+		while placed < n:
+			var width := row + 1
+			var in_row := mini(width, n - placed)
+			var rank_slots := _centre_out(width)
+			for j in in_row:
+				out.append(Vector2((float(rank_slots[j]) - float(width - 1) * 0.5) * gx, float(row) * gy))
+			placed += in_row
+			row += 1
+		return out
+	var cols: int
+	if shape == Shape.COLUMN:
+		cols = mini(int(st.get("files", 3)), n)
+		gx *= 0.9
+		gy *= 1.1
+	else:
+		cols = ceili(float(n) / float(ranks_of(unit, n)))
+	var placed2 := 0
+	var rank := 0
+	var order := _centre_out(cols)
+	while placed2 < n:
+		var in_rank := mini(cols, n - placed2)
+		for j in in_rank:
+			out.append(Vector2((float(order[j]) - float(cols - 1) * 0.5) * gx, float(rank) * gy))
+		placed2 += in_rank
+		rank += 1
+	return out
+
+
+## The columns 0..width-1 in the order a rank fills: the middle first, then alternately right and left.
+static func _centre_out(width: int) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var mid := (width - 1) / 2
+	out.append(mid)
+	for d in range(1, width):
+		if mid + d < width:
+			out.append(mid + d)
+		if mid - d >= 0:
+			out.append(mid - d)
+	out.resize(width)
+	return out
+
+
+## The rank (0 = the front) slot `k` of `shape` is in: the slot's back offset over the gap.
+static func rank_of(unit: String, shape: int, n: int, k: int) -> int:
+	var s := slots(unit, shape, n)
+	if k < 0 or k >= s.size():
+		return 0
+	var gy := float(style(unit).gap_y) * (1.1 if shape == Shape.COLUMN else 1.0)
+	return roundi(s[k].y / gy)
+
+
+## The walk-clock offset (seconds) of the figure in slot `k`: the rank's stagger plus the file's.
+static func stagger(unit: String, shape: int, n: int, k: int) -> float:
+	var s := slots(unit, shape, n)
+	if k < 0 or k >= s.size():
+		return 0.0
+	var st := style(unit)
+	var rank := roundi(s[k].y / (float(st.gap_y) * (1.1 if shape == Shape.COLUMN else 1.0)))
+	var file := roundi(s[k].x / float(st.gap_x) * 2.0)
+	return float(rank) * STAGGER_RANK + float(posmod(file, 5)) * STAGGER_FILE

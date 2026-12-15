@@ -14,10 +14,11 @@ enum Order { MARCH, HOLD, CHARGE, SHOOT, GUARD, CREW, ROUT }
 const SIDE_OURS := 1
 const SIDE_HALCYON := 2
 const LOOK := 0.25
-const GAP := 0.7
 ## How far a figure sees a foe, by order (a ranged figure sees its reach and a little over).
 const SIGHT_MARCH := 6.0
 const SIGHT_HOLD := 5.0
+## A standing melee figure goes out at a shooter this near (a line shot at from beyond its blades answers, never stands and dies).
+const SIGHT_SHOOTER := 9.0
 const SIGHT_CHARGE := 60.0
 const SIGHT_GUARD := 5.0
 const SIGHT_CREW := 4.0
@@ -25,6 +26,24 @@ const FIGHT_SECONDS := 30.0
 ## A figure further from its squad's lead than this is a straggler (the figure mark, spec 10.1).
 const STRAGGLE := 6.0
 const AURA_R := 6.0
+## A column forms a line facing the enemy when a foe is within FORM_RANGE of its middle, and goes back to column when none is within FORM_LEAVE.
+const FORM_RANGE := 16.0
+const FORM_LEAVE := 21.0
+## How fast a formation wheels to a new facing (radians a second).
+const TURN_RATE := 1.6
+## A figure further than this from its slot hurries (runs) to it; a squad whose figures are further than HOLD_BACK_AT from their slots on average
+## sets its lead's pace down to HOLD_BACK so the figures catch up (no blob drift).
+const CATCH_UP := 3.5
+const HOLD_BACK_AT := 2.2
+const HOLD_BACK := 1.0
+## A squad marching in step goes at this share of the pace its figures could each make: a column keeps its ranks, and a wave that arrives together hits harder than a straggling one.
+const MARCH_STEP := 0.8
+## A squad with this share of its living fled (panicked) breaks formation and scatters; it forms again when fewer than RALLY_SHARE are still fleeing.
+const BREAK_SHARE := 0.5
+const RALLY_SHARE := 0.2
+const BREAK_MIN := 4
+## A squad this size or more carries a banner at its front.
+const BANNER_MIN := 5
 
 var side := SIDE_HALCYON
 var index := 0
@@ -56,9 +75,31 @@ var _unit := {}
 var _sight := {}
 var _auras: Array = []
 var _lead := Vector2.ZERO
+## The way the figures are lined up front to back when the whole squad takes new slots (a change of shape).
+var _dir_for_sort := Vector2.ZERO
 var _look_in := 0.0
 var _fled := 0
-var _rows := 2
+## The formation: the squad's unit (its slot style), the shape now, the slots of that shape for the template size, and the slot index each figure holds.
+var _unit0 := ""
+
+
+## The unit code the squad was made from (its slot style): "H1".."H5", "F1".."F4".
+func unit() -> String:
+	return _unit0
+var _shape := WarFormation.Shape.LINE
+var _tmpl := PackedVector2Array()
+var _tmpl_n := 0
+var _slot_of := {}
+## Whether a foe is near enough that the squad stands as a line (with a margin back to column), and the way to the nearest foe (ZERO: none seen).
+var _formed := false
+var _foe_dir := Vector2.ZERO
+## The lead's pace share while figures straggle behind their slots.
+var _pace_scale := 1.0
+## A broken squad (its fled over BREAK_SHARE) runs for `rout_to` (INF: away from its facing) until it rallies; the order it had waits here.
+var rout_to := Vector2.INF
+var _broken := false
+var _saved_order := Order.HOLD
+var _saved_target: Variant = Vector2.INF
 var _fallen: Array[Dictionary] = []
 var _started := 0
 ## The rng that seeds each figure's own (the director's; null: the crowd's own stream).
@@ -80,15 +121,20 @@ static func make(d: MissionDirector, side_: int, spec: Dictionary, at: Vector2, 
 	var total := 0
 	for m in spec.members:
 		total += int(m.n)
+	s._unit0 = str(spec.members[0].unit) if not spec.members.is_empty() else ""
+	s._shape = WarFormation.shape_for(s._unit0, false)
+	s._tmpl_n = total
+	s._tmpl = WarFormation.slots(s._unit0, s._shape, total)
 	var k := 0
 	for m in spec.members:
 		for i in int(m.n):
-			var p := s._spawn(m, tint, at + s._slot(k, total))
-			k += 1
+			var p := s._spawn(m, tint, at + s._offset(k))
 			if p != null:
+				p.set_walk_phase(WarFormation.stagger(s._unit0, s._shape, total, k))  # a ripple down the ranks, not one stride
+				s._slot_of[p] = k
 				s._members.append(p)
+			k += 1
 	s._started = s._members.size()
-	s._rows = 2
 	if marks != null:
 		marks.add_squad(s)
 	return s
@@ -138,8 +184,13 @@ func _spawn(m: Dictionary, tint: Color, at: Vector2) -> Person:
 
 
 ## Set the squad's order: a point (Vector2), a thing with a ground_pos (a Person, the ram), or a Callable returning a point. A hold or a
-## shoot stands at once where it is told; a march, a charge, a guard and a crew move the lead point on in step().
+## shoot stands at once where it is told; a march, a charge, a guard and a crew move the lead point on in step(). A broken squad keeps its flight
+## and takes the order once it rallies.
 func order(o: Order, at: Variant = Vector2.INF) -> void:
+	if _broken and o != Order.ROUT:
+		_saved_order = o
+		_saved_target = at
+		return
 	current_order = o
 	target = at
 	if o == Order.HOLD or o == Order.SHOOT:
@@ -168,20 +219,33 @@ func step(delta: float) -> void:
 		_look()
 
 
-## The lead point moves: along a march or a charge at the squad's slowest pace, to a guarded or crewed thing at once, else it stays.
+## The lead point moves: along a march or a charge at the squad's slowest pace, to a guarded or crewed thing at once, else it stays. The formation wheels
+## to face the foe once it stands as a line, else the way it marches.
 func _advance(delta: float) -> void:
 	var to := _point()
+	var want := Vector2.ZERO
 	match current_order:
 		Order.MARCH, Order.CHARGE:
 			if to != Vector2.INF and _lead.distance_to(to) > 0.05:
 				var v := (to - _lead)
-				facing = v.normalized()
-				var pace := _slowest()
+				want = v.normalized()
+				var pace := _slowest() * _pace_scale * (MARCH_STEP if current_order == Order.MARCH else 1.0)
 				var speed := DummyEnemy.WALK_SPEED * pace * (Person.PANIC_SPEED if current_order == Order.CHARGE else 1.0)
 				_lead += v.normalized() * minf(speed * delta, v.length())
 		Order.GUARD, Order.CREW:
 			if to != Vector2.INF:
 				_lead = to
+	if _shape != WarFormation.Shape.COLUMN and _foe_dir != Vector2.ZERO and (current_order == Order.MARCH or current_order == Order.CHARGE):
+		want = _foe_dir
+	if want != Vector2.ZERO:
+		_turn(want, delta)
+
+
+## The facing wheels toward `want` at TURN_RATE.
+func _turn(want: Vector2, delta: float) -> void:
+	var diff := facing.angle_to(want)
+	var step := clampf(diff, -TURN_RATE * delta, TURN_RATE * delta)
+	facing = facing.rotated(step)
 
 
 func _slowest() -> float:
@@ -192,7 +256,7 @@ func _slowest() -> float:
 	return pace if pace < 99.0 else 1.0
 
 
-## One look: reap the fallen, count the fled, then each figure fights or takes its slot.
+## One look: reap the fallen, count the fled, pick the shape, dress the ranks, then each figure fights or takes its slot.
 func _look() -> void:
 	var live: Array[Person] = []
 	for p in _members:
@@ -205,44 +269,159 @@ func _look() -> void:
 	if _members.is_empty():
 		return
 	var foes: Array[Person] = []
-	var scan := _spread() + (SIGHT_CHARGE if current_order == Order.CHARGE else 12.0)
+	var scan := _spread() + (SIGHT_CHARGE if current_order == Order.CHARGE else FORM_LEAVE)
+	var at := centre()
 	if current_order != Order.ROUT and _d != null and _d.crowd != null and _d.crowd._field != null:
-		var at := centre()
 		for e in _d.crowd._field.in_radius(at, scan):
 			var q := e as Person
 			if q != null and q.side != 0 and q.side != side and q.is_alive() and not q.inside and not q.is_down():
 				foes.append(q)
-	var n := _members.size()
-	var k := 0
+	var active: Array[Person] = []
 	for p in _members:
-		var slot := _lead + _slot(k, n)
-		k += 1
 		if p.mind == Person.Mind.PANIC or p.mind == Person.Mind.FLEE or p.mind == Person.Mind.CONFUSED:
 			_fled += 1  # (Discord's confusion counts as flight: half a death, until it wears off, spec 8)
 			continue
 		if p.is_down() or p.held_by_god() or p.whisper_held():
 			continue  # a whisper's order (the attack order on a crusader foe) is the god's: the squad does not take him back
+		active.append(p)
+	_judge_break()
+	_pick_shape(foes, at)
+	_dress(active)
+	var behind := 0.0
+	var n_ring := active.size()
+	var k_ring := 0
+	for p in active:
 		p.blow_scale = aura(p)
+		if current_order == Order.MARCH:
+			if not is_equal_approx(float(p.pace_holds.get(get_instance_id(), 1.0)), MARCH_STEP):
+				p.hold_pace(get_instance_id(), MARCH_STEP)  # the whole column steps at one pace, the lead's
+		elif p.pace_holds.has(get_instance_id()):
+			p.free_pace(get_instance_id())
+		var slot := _slot_pos(p, k_ring, n_ring)
+		k_ring += 1
 		if current_order == Order.ROUT:
-			_run(p, _point() if _point() != Vector2.INF else slot)
+			_run(p, slot)
 			continue
+		behind += p.ground_pos.distance_to(slot)
 		var blow: float = _blow.get(p, 0.0)
 		var foe: Person = null
-		if blow > 0.0 and not passive:
+		if blow > 0.0 and not passive and _may_engage(p, foes):
 			foe = _nearest(p, foes)
 		if foe != null:
 			if p.mind != Person.Mind.FIGHT or p.fight_target != foe:
-				p.fight(foe, FIGHT_SECONDS, blow, Person.FightRule.TARGET_ONLY, _sight_for(p))
+				p.fight(foe, FIGHT_SECONDS, blow, Person.FightRule.TARGET_ONLY, maxf(_sight_for(p), SIGHT_SHOOTER if foe.fight_reach > 3.0 and p.fight_reach < 3.0 else 0.0))
 			continue
 		if p.mind == Person.Mind.FIGHT:
 			p.stop_fighting()
-		if p.mind != Person.Mind.POST or p.anchor.distance_to(slot) > 0.6:
-			p.send_to_post(slot, false, current_order == Order.CHARGE)
+		var off := p.anchor.distance_to(slot)
+		if p.mind != Person.Mind.POST or off > (0.4 if current_order == Order.MARCH else 0.6):
+			p.send_to_post(slot, false, current_order == Order.CHARGE or p.ground_pos.distance_to(slot) > CATCH_UP)
+	_pace_scale = HOLD_BACK if not active.is_empty() and behind / float(active.size()) > HOLD_BACK_AT and current_order == Order.MARCH else 1.0
+
+
+## A squad whose fled are BREAK_SHARE of its living breaks and runs; it forms again, under the order it had, once fewer than RALLY_SHARE are still fleeing.
+func _judge_break() -> void:
+	var n := _members.size()
+	if not _broken:
+		if n >= BREAK_MIN and float(_fled) >= float(n) * BREAK_SHARE and current_order != Order.GUARD and current_order != Order.CREW:
+			_broken = true
+			_saved_order = current_order
+			_saved_target = target
+			current_order = Order.ROUT
+			target = Vector2.INF
+			_formed = false
+			_foe_dir = Vector2.ZERO
+	elif float(_fled) < float(n) * RALLY_SHARE:
+		_broken = false
+		current_order = _saved_order
+		target = _saved_target
+		_slot_of.clear()
+		_look_in = 0.0
 
 
 func _run(p: Person, to: Vector2) -> void:
+	if p.mind == Person.Mind.FIGHT:
+		p.stop_fighting()
 	if p.mind != Person.Mind.POST or p.anchor.distance_to(to) > 0.6:
 		p.send_to_post(to, false, true)
+
+
+## The shape the squad stands in now (a wedge unit is always a wedge): a line when a foe is within FORM_RANGE (FORM_LEAVE once formed), else a
+## column on the march. A change of shape has the figures take their new slots front to back along the way they will face.
+func _pick_shape(foes: Array[Person], at: Vector2) -> void:
+	if current_order == Order.GUARD or current_order == Order.CREW or current_order == Order.ROUT:
+		_foe_dir = Vector2.ZERO
+		return
+	var near := INF
+	var near_pos := Vector2.INF
+	for q in foes:
+		var d := q.ground_pos.distance_to(at)
+		if d < near:
+			near = d
+			near_pos = q.ground_pos
+	_foe_dir = (near_pos - at).normalized() if near_pos != Vector2.INF and near <= FORM_LEAVE else Vector2.ZERO
+	_formed = near <= (FORM_LEAVE if _formed else FORM_RANGE)
+	var column := current_order == Order.MARCH and not _formed
+	var want_shape := WarFormation.shape_for(_unit0, column)
+	if want_shape != _shape:
+		_shape = want_shape
+		_tmpl_n = 0  # the slots of the new shape are made in _dress()
+		_slot_of.clear()
+		var to := _point()
+		_dir_for_sort = _foe_dir if _foe_dir != Vector2.ZERO else ((to - _lead).normalized() if current_order == Order.MARCH and to != Vector2.INF and to != _lead else facing)
+
+
+## Dress the ranks: the figures keep the slot they hold; a hole (a death, a fled figure, a figure that has left) is filled from the rear, the
+## figure of the highest slot taking the free slot nearest to him. A squad with no slots yet (a new shape) lines its figures up front to back
+## along the way it will face.
+func _dress(active: Array[Person]) -> void:
+	var n := active.size()
+	var size := maxi(maxi(_started, _members.size()), 1)
+	if _tmpl_n != size or _tmpl.size() != size:
+		if _tmpl_n == 0 or _tmpl.size() != size:
+			_tmpl = WarFormation.slots(_unit0, _shape, size)
+		_tmpl_n = size
+	for p: Person in _slot_of.keys():
+		if not active.has(p):
+			_slot_of.erase(p)
+	if _slot_of.is_empty() and n > 0:
+		var dir := _dir_for_sort if _dir_for_sort != Vector2.ZERO else facing
+		var across := Vector2(-dir.y, dir.x)
+		var mid := centre()
+		var order_: Array[Person] = active.duplicate()
+		order_.sort_custom(func(a: Person, b: Person) -> bool:
+			var da := (a.ground_pos - mid).dot(dir)
+			var db := (b.ground_pos - mid).dot(dir)
+			if absf(da - db) > 0.45:
+				return da > db
+			return absf((a.ground_pos - mid).dot(across)) < absf((b.ground_pos - mid).dot(across)))
+		for i in n:
+			_slot_of[order_[i]] = i
+		return
+	var held := {}
+	var pending: Array[Person] = []
+	for p in active:
+		var s: int = _slot_of.get(p, -1)
+		if s >= 0 and s < n and not held.has(s):
+			held[s] = true
+		else:
+			pending.append(p)
+	if pending.is_empty():
+		return
+	pending.sort_custom(func(a: Person, b: Person) -> bool: return int(_slot_of.get(a, 1 << 20)) < int(_slot_of.get(b, 1 << 20)))
+	for p in pending:
+		var best := -1
+		var best_d := INF
+		for s in n:
+			if held.has(s):
+				continue
+			var d := p.ground_pos.distance_squared_to(_slot_world(s))
+			if d < best_d:
+				best_d = d
+				best = s
+		if best >= 0:
+			held[best] = true
+			_slot_of[p] = best
 
 
 func _sight_for(p: Person) -> float:
@@ -261,6 +440,52 @@ func _sight_for(p: Person) -> float:
 	return base
 
 
+## Whether figure `p` may go for a foe now: in a line the front rank fights and the ranks behind hold their slots (unless a foe is at his own blade), a
+## loose unit and a shooting line all fight, and a guard, a crew or a march in column fight as ever.
+func _may_engage(p: Person, foes: Array[Person]) -> bool:
+	if _shape == WarFormation.Shape.COLUMN or current_order == Order.GUARD or current_order == Order.CREW or current_order == Order.CHARGE:
+		return true
+	var st := WarFormation.style(_unit0)
+	if bool(st.get("all", false)):
+		return true
+	var k: int = _slot_of.get(p, 0)
+	if WarFormation.rank_of(_unit0, _shape, _tmpl_n, k) < int(st.get("engage", 1)):
+		return true
+	for q in foes:
+		if is_instance_valid(q) and q.ground_pos.distance_squared_to(p.ground_pos) <= 2.6:
+			return true
+	return false
+
+
+## Where figure `p` (the `k`th of `n` active) stands now: a guard or a crew rings its charge, a broken squad's figure runs to its own scatter point, else the
+## slot he holds in the formation.
+func _slot_pos(p: Person, k: int, n: int) -> Vector2:
+	match current_order:
+		Order.GUARD, Order.CREW:
+			var a := TAU * float(k) / float(maxi(n, 1))
+			return _lead + Vector2.from_angle(a) * (1.5 if current_order == Order.GUARD else 1.2)
+		Order.ROUT:
+			var dest := rout_to if rout_to != Vector2.INF else _lead - facing * 40.0
+			var j: int = _slot_of.get(p, k)
+			return dest + Vector2.from_angle(float(j) * 2.399963) * (2.0 + float(j % 5) * 1.3)
+	return _slot_world(_slot_of.get(p, k))
+
+
+## Slot `s` of the template in the world: across the facing, back behind the front rank, round the lead point.
+func _slot_world(s: int) -> Vector2:
+	if s < 0 or s >= _tmpl.size():
+		return _lead
+	return _lead + _offset(s)
+
+
+## The template slot `s` as an offset from the lead for the facing now.
+func _offset(s: int) -> Vector2:
+	if s < 0 or s >= _tmpl.size():
+		return Vector2.ZERO
+	var across := Vector2(-facing.y, facing.x)
+	return across * _tmpl[s].x - facing * _tmpl[s].y
+
+
 func _nearest(p: Person, foes: Array[Person]) -> Person:
 	var sight := _sight_for(p)
 	var best: Person = null
@@ -270,7 +495,10 @@ func _nearest(p: Person, foes: Array[Person]) -> Person:
 		if not is_instance_valid(q) or not q.is_alive():
 			continue
 		var d := q.ground_pos.distance_squared_to(p.ground_pos)
-		if d > sight * sight:
+		var reach_sq := sight * sight
+		if current_order == Order.HOLD and q.fight_reach > 3.0 and p.fight_reach < 3.0:
+			reach_sq = maxf(reach_sq, SIGHT_SHOOTER * SIGHT_SHOOTER)
+		if d > reach_sq:
 			continue
 		var rank := int(prefer.call(q)) if prefer.is_valid() else 0
 		if rank >= SKIP_RANK:
@@ -282,21 +510,67 @@ func _nearest(p: Person, foes: Array[Person]) -> Person:
 	return best
 
 
-## The slot of figure `k` of `n` round the lead point: ranks across the facing, the bearer-less rest behind; a guard or a crew rings its charge.
-func _slot(k: int, n: int) -> Vector2:
-	if current_order == Order.GUARD or current_order == Order.CREW:
-		var a := TAU * float(k) / float(maxi(n, 1))
-		return Vector2.from_angle(a) * (1.5 if current_order == Order.GUARD else 1.2)
-	var rows := _rows if current_order == Order.HOLD or current_order == Order.SHOOT else 3
-	var cols := ceili(float(n) / float(rows))
-	var row := k / cols
-	var col := k % cols
-	var across := Vector2(-facing.y, facing.x)
-	return across * (float(col) - float(cols - 1) * 0.5) * GAP - facing * float(row) * GAP
-
-
 func _spread() -> float:
-	return GAP * ceilf(sqrt(float(maxi(_members.size(), 1)))) * 1.5
+	return WarFormation.GAP_SPREAD * ceilf(sqrt(float(maxi(_members.size(), 1)))) * 1.5
+
+
+## The shape the squad stands in now (WarFormation.Shape): a column on the march, a line facing the foe, the knights' wedge.
+func shape() -> int:
+	return _shape
+
+
+## Whether a foe is near enough that the squad stands formed (as a line facing him).
+func formed() -> bool:
+	return _formed
+
+
+## Whether the squad has broken and runs (its fled over BREAK_SHARE, until it rallies).
+func broken() -> bool:
+	return _broken
+
+
+## Whether its unit rides (the knights' squad: a charge of hooves raises more dust).
+func mounted() -> bool:
+	return _unit0 == WarUnits.H4
+
+
+## The rank (0: the front) of the slot `p` holds now; -1 for a figure with none (down, fled, held).
+func rank_of(p: Person) -> int:
+	if not _slot_of.has(p):
+		return -1
+	return WarFormation.rank_of(_unit0, _shape, _tmpl_n, int(_slot_of[p]))
+
+
+## The ground point `p`'s slot is at (INF for a figure with none).
+func slot_of(p: Person) -> Vector2:
+	if not _slot_of.has(p):
+		return Vector2.INF
+	return _slot_world(int(_slot_of[p]))
+
+
+## Where the squad's dust is kicked up (INF when it is not marching or charging): behind the last rank, so the trail follows the column.
+func dust_point() -> Vector2:
+	if _broken or _members.is_empty() or (current_order != Order.MARCH and current_order != Order.CHARGE) or _lead.distance_to(_point() if _point() != Vector2.INF else _lead) <= 0.05:
+		return Vector2.INF
+	var depth := 0.0
+	if not _tmpl.is_empty():
+		depth = _tmpl[_tmpl.size() - 1].y
+	return _lead - facing * (depth + 0.9)
+
+
+## The figure that carries the squad's banner (the one in the first slot) when the squad is a body of BANNER_MIN or more on the march or in line; null else.
+func banner_carrier() -> Person:
+	if _broken or _members.size() < BANNER_MIN or current_order == Order.GUARD or current_order == Order.CREW or current_order == Order.ROUT:
+		return null
+	var best: Person = null
+	var best_s := 1 << 30
+	for p in _members:
+		if is_instance_valid(p) and p.is_alive() and not p.is_down():
+			var k: int = _slot_of.get(p, 1 << 29)
+			if k < best_s:
+				best_s = k
+				best = p
+	return best
 
 
 ## The aura on figure `p` now: the best multiplier of a bearer or Prophet of this squad within AURA_R (their own stats), else
@@ -381,6 +655,7 @@ func hand_to(other: WarSquad, n: int, skip := Callable()) -> Array[Person]:
 		_role.erase(p)
 		_unit.erase(p)
 		_sight.erase(p)
+		_slot_of.erase(p)
 	return out
 
 

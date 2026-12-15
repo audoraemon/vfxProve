@@ -13,6 +13,7 @@ const H6 := "H6" ## War Priest
 const H7 := "H7" ## Standard Bearer
 const H8 := "H8" ## Ram crew (the ram itself is not a figure)
 const H9 := "H9" ## Crusade Champion
+const H10 := "H10" ## Halcyon Rider (Crusade War 2: the riders' flank; carved out of the footmen)
 ## Our Faithful Host.
 const F1 := "F1" ## Militia Spearman
 const F2 := "F2" ## Militia Archer
@@ -20,7 +21,7 @@ const F3 := "F3" ## Zealot Brawler
 const F4 := "F4" ## Shieldwall Veteran
 const F5 := "F5" ## Prophet
 
-const HALCYON: Array[String] = [H1, H2, H3, H4, H5, H6, H7, H8, H9]
+const HALCYON: Array[String] = [H1, H2, H3, H4, H5, H6, H7, H8, H9, H10]
 const OURS: Array[String] = [F1, F2, F3, F4, F5]
 
 ## Mounted knights' health (Person.HEALTH_KNIGHT, three soldiers).
@@ -38,6 +39,8 @@ const TABLE := {
 	"H6": {"design": "war_priest", "health": 1.0, "blow": 0.0, "reach": MELEE, "swing": 1.0, "pace": 1.0, "fearless": false, "aura": {}},
 	"H7": {"design": "standard_bearer", "health": 2.0, "blow": 0.0, "reach": MELEE, "swing": 1.0, "pace": 1.0, "fearless": false, "aura": {"r": 6.0, "mult": 1.25}},
 	"H8": {"design": "crusader_footman", "health": 2.0, "blow": 0.5, "reach": MELEE, "swing": 0.8, "pace": 1.0, "fearless": false, "aura": {}},
+	# H10 wears the knight's art until the rider's own sheet lands (spec §10 A3); the design name then becomes "halcyon_rider".
+	"H10": {"design": "holy_knight", "health": 4.0, "blow": 0.8, "reach": MELEE, "swing": 0.8, "pace": 1.8, "fearless": false, "aura": {}},
 	"H9": {"design": "champion", "health": 8.0, "blow": 1.2, "reach": MELEE, "swing": 0.8, "pace": 1.0, "fearless": false, "aura": {}},
 	"F1": {"design": "militia_spear", "health": 2.0, "blow": 0.5, "reach": 0.9, "swing": 0.8, "pace": 1.0, "fearless": false, "aura": {}},
 	"F2": {"design": "militia_archer", "health": 1.0, "blow": 0.35, "reach": 7.0, "swing": 2.0, "pace": 1.0, "fearless": false, "aura": {}},

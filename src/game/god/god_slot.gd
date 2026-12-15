@@ -112,6 +112,14 @@ var last_town := "aldermere"
 var crusade_at := {}
 ## Crusade War: town id -> the militia veterans kept for it (at most a third of its host).
 var veterans := {}
+## Crusade War 2 (CW2-16): town id -> the crusades fought there (won, lost or abandoned); Halcyon's level is one more.
+var crusades := {}
+## Crusade War 2: town id -> the Halcyon banners taken, which hang on its walls (0-99).
+var trophies := {}
+## Crusade War 2: the Champions felled in won crusades (CrusadeBook.CHAMPION_IDS); each one's relic rests in the God's Chamber.
+var relics := PackedStringArray()
+## Crusade War 2: town id -> the last deploy there, {"at": position, "works": {"stakes": n, "oil": n, "barricade": n}}; the Deploy panel's default.
+var deploy_last := {}
 ## The file's format version.
 var version := VERSION
 
@@ -288,6 +296,16 @@ static func read(file: String) -> GodSlot:
 	_read_town_ints(cfg, "veterans", s.veterans, 0)
 	for town: String in s.veterans.keys():
 		s.veterans[town] = clampi(int(s.veterans[town]), 0, CrusadeMuster.veteran_cap(town))
+	_read_town_ints(cfg, "crusades", s.crusades, 0)
+	_read_town_ints(cfg, "trophies", s.trophies, 0)
+	for town: String in s.crusades.keys():
+		s.crusades[town] = mini(int(s.crusades[town]), Conquest.TROPHY_CAP)
+	for town: String in s.trophies.keys():
+		s.trophies[town] = mini(int(s.trophies[town]), Conquest.TROPHY_CAP)
+	for id in _strings(cfg.get_value(SECTION, "relics", PackedStringArray())):
+		if CrusadeBook.CHAMPION_IDS.has(id) and not s.relics.has(id):
+			s.relics.append(id)
+	s._read_deploy_last(cfg)
 	for town in _strings(cfg.get_value(SECTION, "opened", PackedStringArray())):
 		if Conquest.is_town(town) and not s.opened.has(town):
 			s.opened.append(town)
@@ -333,6 +351,10 @@ func write(file: String) -> Error:
 	cfg.set_value(SECTION, "believers", believers)
 	cfg.set_value(SECTION, "crusade_at", crusade_at)
 	cfg.set_value(SECTION, "veterans", veterans)
+	cfg.set_value(SECTION, "crusades", crusades)
+	cfg.set_value(SECTION, "trophies", trophies)
+	cfg.set_value(SECTION, "relics", relics)
+	cfg.set_value(SECTION, "deploy_last", deploy_last)
 	cfg.set_value(SECTION, "opened", opened)
 	cfg.set_value(SECTION, "last_town", last_town)
 	cfg.set_value(SECTION, "banked_wishes", banked_wishes)
@@ -347,6 +369,37 @@ static func _read_town_ints(cfg: ConfigFile, key: String, into: Dictionary, leas
 	for town: Variant in raw:
 		if town is String and Conquest.is_town(town) and (raw[town] is int or raw[town] is float) and int(raw[town]) >= least:
 			into[town] = int(raw[town])
+
+
+## Reads `deploy_last`: a known town, a known position, and each known work clamped to its most (an unknown work is dropped); anything else is dropped.
+func _read_deploy_last(cfg: ConfigFile) -> void:
+	var raw: Variant = cfg.get_value(SECTION, "deploy_last", {})
+	if not raw is Dictionary:
+		return
+	for town: Variant in raw:
+		if not (town is String and Conquest.is_town(town) and raw[town] is Dictionary):
+			continue
+		var at: Variant = raw[town].get("at", "")
+		if not (at is String and CrusadeBook.POSITIONS.has(at)):
+			continue
+		var works := {}
+		var in_works: Variant = raw[town].get("works", {})
+		if in_works is Dictionary:
+			for work: String in CrusadeBook.WORKS_MOST:
+				if in_works.has(work) and (in_works[work] is int or in_works[work] is float):
+					works[work] = clampi(int(in_works[work]), 0, int(CrusadeBook.WORKS_MOST[work]))
+		for work: String in CrusadeBook.WORKS_MOST:
+			if not works.has(work):
+				works[work] = 0
+		deploy_last[town] = {"at": at, "works": works}
+
+
+## Pays `price` Faith for field works (Crusade War 2): false and nothing spent when the purse is smaller, or the price is below 0.
+func pay_works(price: int) -> bool:
+	if price < 0 or faith < price:
+		return false
+	faith -= price
+	return true
 
 
 ## Reads the shuffle bags from `cfg`: the `bags` dictionary, else an old file's single bag (`bag_tier`, `bag_round`, `bag_played`). Unknown,

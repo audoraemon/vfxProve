@@ -132,6 +132,11 @@ func die(kind: StringName, _source := Vector2.INF) -> void:
 	take_blow(kind)
 
 
+## The wreck itself (DummyEnemy's death, burnt out where it stands): a subclass with its own blow count (WarTower) calls it on its last blow.
+func _wreck() -> void:
+	super.die(&"fire")
+
+
 func blows_left() -> int:
 	return RAM_BLOWS - _blows
 

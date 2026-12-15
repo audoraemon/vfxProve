@@ -1,0 +1,315 @@
+class_name WarTower
+extends WarRam
+## Halcyon's siege tower (Crusade War 2 spec 6.2, CW2-19): a WarRam that rolls the ram's road to its last bend and then its own leg to the dock on our wall (TOWER_DOCK),
+## docks there TOWER_ARRIVE seconds into the night when it set out at TOWER_START (the director builds it with wave 2), and never strikes the gate itself: its work is the unbar.
+## Rolling it is a ram's: only while CREW_MIN of its crew stand beside it, one fresh crew (TOWER_NEW_CREWS) after NEW_CREW_SECONDS, then it stands for good.
+## Blows: TOWER_BLOWS power blows wreck it, one per cast, and a fire kind counts two (wood; a burning oil pot under it is fire); two burns of one cast count once, and a cast's fire
+## and its lightning count the heavier of the two. Melee never hurts it (the figures only pick Persons) and nothing lifts, shoves or folds it.
+## Docked (`docked`): LAND_SECONDS later its load (`load_provider`, 8 Persons the director carved from the footmen) stands on the wall walk (`landed(figures)`), a place only arrows
+## and powers reach. UNBAR_SECONDS count down while at least UNBAR_MIN of the load stand unbroken (`unbar_counts`: a fled, discorded or dead figure does not count); at 0
+## `unbarred(UNBAR_BLOWS)` fires once, and the director turns it into gate blows and takes the load down into the town. The crew is not needed once docked.
+##
+## The wall walk is solid ground in the WalkGrid (the wall is a blocker, and nothing here clears it): the load is set down on it and held (stationed), never sent anywhere. A figure
+## is placed with wrap_to(slot, false) and then hold_ground() (mind HOLD, no goal, no path) with its pace held at nothing, so even a squad that still lists it and sends it to a
+## slot cannot move it and no path is ever planned from it that it could walk.
+
+signal docked
+signal landed(figures: Array)
+signal unbarred(blows: int)
+signal tower_wrecked
+
+const TOWER_BLOWS := 3
+const TOWER_ARRIVE := 205.0
+const TOWER_START := 84.0
+const TOWER_NEW_CREWS := 1
+## Where it stands against the wall, north of the gate: the front of the wall (x 35), a little in front of it so the figure of the tower fills the wall's face.
+const TOWER_DOCK := Vector2(34.5, -7.0)
+const LAND_SECONDS := 6.0
+const UNBAR_SECONDS := 20.0
+const UNBAR_MIN := 3
+const UNBAR_BLOWS := 4
+## The load's size and its places on the wall walk: two ranks of four, behind the wall's face, clear of the gate's opening (y -2..2).
+const LOAD_SIZE := 8
+const SLOT_XS: Array[float] = [36.2, 37.6]
+const SLOT_DYS: Array[float] = [-1.8, -0.6, 0.6, 1.8]
+const FIRE_KINDS: Array[StringName] = [&"fire", &"burn"]
+## The one texture the art lane swaps in (a whole picture, feet at its bottom middle); none yet: the greybox below is drawn.
+const ART_PATH := "res://assets/pixellab/crusade/siege_tower.png"
+
+## Callable() -> Array[Person]: the load, fetched when it lands.
+var load_provider := Callable()
+## Callable(Person) -> bool: whether a figure of the load counts toward the unbar. Empty: alive and not fled, frightened or confused.
+var unbar_counts := Callable()
+
+var _tower_blows := 0
+var _cast_w := 0
+var _dock_clock := 0.0
+var _landed := false
+var _unbar_left := UNBAR_SECONDS
+var _unbarred := false
+var _over := false
+var _load: Array[Person] = []
+
+
+## The road to the tower's dock: the ram's `road` without its last point (the gate's front), which is where the last bend's leg to the gate would run on, and `dock` at the end.
+## `bend_road` is already the road to the last bend: the helper `road_to_bend()` makes it from a field's road.
+func setup_tower(field: EnemyField, parent: Node, bend_road: PackedVector2Array, dock: Vector2, crowd_: Crowd = null) -> WarTower:
+	var road := bend_road.duplicate()
+	road.append(dock)
+	setup(field, parent, road, crowd_)
+	_speed = _road_len / maxf(TOWER_ARRIVE - TOWER_START, 1.0)
+	name = "WarTower"
+	return self
+
+
+## A field's road to its last bend: the full road without the gate's front.
+static func road_to_bend(field: WarField) -> PackedVector2Array:
+	var road := field.road()
+	road.remove_at(road.size() - 1)
+	return road
+
+
+## The tower's road to its dock for a field (the road to the last bend, then the leg to TOWER_DOCK).
+static func road_for(field: WarField) -> PackedVector2Array:
+	var road := road_to_bend(field)
+	road.append(TOWER_DOCK)
+	return road
+
+
+## The load's n-th place on the wall walk for a tower docked at `dock`.
+static func wall_slot(i: int, dock: Vector2 = TOWER_DOCK) -> Vector2:
+	return Vector2(SLOT_XS[(i / SLOT_DYS.size()) % SLOT_XS.size()], dock.y + SLOT_DYS[i % SLOT_DYS.size()])
+
+
+# --- blows ---------------------------------------------------------------------------------------------------------------------
+
+## One blow of a power's (kind): melee never; a fire kind counts two; one cast counts once (the heavier of its hits). True when it counted.
+func take_blow(kind: StringName = &"") -> bool:
+	if state == State.DEAD or _tower_blows >= TOWER_BLOWS or kind == &"frenzy":
+		return false
+	var w := 2 if kind in FIRE_KINDS else 1
+	var serial := int(cast_serial.call()) if cast_serial.is_valid() else 0
+	var same := serial == _last_cast if serial > 0 else _clock - _last_blow < BLOW_GAP
+	var add := w
+	if same:
+		if w <= _cast_w:
+			return false
+		add = w - _cast_w
+	_last_cast = serial
+	_cast_w = w
+	_last_blow = _clock
+	_tower_blows = mini(_tower_blows + add, TOWER_BLOWS)
+	_blows = _tower_blows
+	_flash = 0.12
+	blow_taken.emit(blows_left())
+	if _tower_blows >= TOWER_BLOWS:
+		_wreck()
+		tower_wrecked.emit()
+	return true
+
+
+func blows_left() -> int:
+	return TOWER_BLOWS - _tower_blows
+
+
+func crews_left() -> int:
+	return TOWER_NEW_CREWS - _crews_sent if new_crew_provider.is_valid() else 0
+
+
+# --- the road, the dock, the load ---------------------------------------------------------------------------------------------------
+
+func is_docked() -> bool:
+	return at_gate()
+
+
+func has_landed() -> bool:
+	return _landed
+
+
+func is_unbarred() -> bool:
+	return _unbarred
+
+
+## The battle is over (the director calls it): the tower docks, lands and unbars nothing more.
+func halt() -> void:
+	_over = true
+
+
+## Seconds until it docks at its present pace (0 once docked).
+func eta() -> float:
+	if at_gate():
+		return 0.0
+	return (_road_len - _s) / maxf(_speed, 0.0001)
+
+
+## Seconds left on the unbar (UNBAR_SECONDS until the load has landed).
+func unbar_left() -> float:
+	return _unbar_left
+
+
+## The load on the wall (empty before it lands).
+func load_figures() -> Array[Person]:
+	return _load
+
+
+## How many of the load count toward the unbar now.
+func unbar_standing() -> int:
+	var n := 0
+	for p in _load:
+		if _counts(p):
+			n += 1
+	return n
+
+
+func _counts(p: Person) -> bool:
+	if not is_instance_valid(p) or not p.is_alive():
+		return false
+	if unbar_counts.is_valid():
+		return bool(unbar_counts.call(p))
+	return p.mind != Person.Mind.PANIC and p.mind != Person.Mind.FLEE and p.mind != Person.Mind.CONFUSED
+
+
+## Whether the unbar is counting down this moment.
+func unbar_running() -> bool:
+	return _landed and not _unbarred and state != State.DEAD and not _over and unbar_standing() >= UNBAR_MIN
+
+
+func step(delta: float) -> void:
+	if state == State.DEAD or _over or _unbarred:
+		return
+	if not at_gate():
+		var beside := crew_beside()
+		if beside < CREW_MIN:
+			_wait_for_crew(delta)
+		else:
+			_new_in = -1.0
+		if beside < CREW_MIN or _held_still():
+			return
+		_anim += delta
+		_s = minf(_s + _speed * delta, _road_len)
+		ground_pos = _point(_s)
+		if at_gate():
+			_new_in = -1.0
+			_dock_clock = 0.0
+			docked.emit()
+		return
+	_dock_clock += delta
+	if not _landed:
+		if _dock_clock >= LAND_SECONDS:
+			_land()
+		return
+	if unbar_standing() >= UNBAR_MIN:
+		_unbar_left = maxf(_unbar_left - delta, 0.0)
+		if _unbar_left <= 0.0:
+			_unbarred = true
+			unbarred.emit(UNBAR_BLOWS)
+
+
+func _land() -> void:
+	_landed = true
+	_load.clear()
+	if load_provider.is_valid():
+		var got: Variant = load_provider.call()
+		if got is Array:
+			for p in got:
+				if p is Person and is_instance_valid(p) and p.is_alive() and _load.size() < LOAD_SIZE:
+					_load.append(p)
+	var placed: Array[Person] = []
+	for i in _load.size():
+		if station(_load[i], wall_slot(i, _dock_point())):
+			placed.append(_load[i])
+	_load = placed
+	landed.emit(_load)
+
+
+func _dock_point() -> Vector2:
+	return _road[_road.size() - 1] if _road.size() > 0 else TOWER_DOCK
+
+
+## Set `p` down at `at` and hold him there: no goal, no path, no pace of his own. He is never sent to walk the wall (it is solid ground in the grid).
+func station(p: Person, at: Vector2) -> bool:
+	if not p.wrap_to(at, false):
+		return false
+	p.hold_ground()
+	p.hold_pace(get_instance_id(), 0.0)
+	return true
+
+
+## Let a figure of the load go (the director takes it down into the town).
+func let_go(p: Person) -> void:
+	if is_instance_valid(p):
+		p.free_pace(get_instance_id())
+
+
+# --- the words --------------------------------------------------------------------------------------------------------------------
+
+func tag_words() -> String:
+	if state == State.DEAD or _over:
+		return ""
+	if not at_gate():
+		if _new_in > 0.0:
+			return "NEW CREW %d" % ceili(_new_in)
+		if crew_beside() < CREW_MIN and crews_left() == 0:
+			return "TOWER STANDS"
+		return "TOWER - WALL IN ~%d s" % ceili(eta())
+	if _unbarred:
+		return ""
+	if not _landed:
+		return "LOAD LANDS %d" % ceili(maxf(LAND_SECONDS - _dock_clock, 0.0))
+	if unbar_standing() < UNBAR_MIN:
+		return "UNBAR HELD %d" % ceili(_unbar_left)
+	return "UNBARRING %d" % ceili(_unbar_left)
+
+
+# --- drawing ------------------------------------------------------------------------------------------------------------------------
+
+static var _art: Texture2D
+static var _art_tried := false
+
+
+## The swappable picture, or null while the art lane has none.
+static func art_texture() -> Texture2D:
+	if not _art_tried:
+		_art_tried = true
+		if ResourceLoader.exists(ART_PATH):
+			_art = load(ART_PATH) as Texture2D
+	return _art
+
+
+func _art_signature() -> int:
+	if state == State.DEAD:
+		return int(_dead_time * 1000.0) + 1
+	return int(_s * 6.0) * 31 + int(_flash * 40.0) + _tower_blows * 100003 + int(state) + (1 if _landed else 0) * 17 + (SIDE_LEFT_SIG if _faces_left() else 0)
+
+
+func _draw_all() -> void:
+	draw_set_transform(_draw_origin)
+	var tex := art_texture()
+	if tex != null and SpriteArt.on():
+		_draw_shadow(Rect2(-12, -2, 24, 4), COL_SHADOW)
+		draw_texture(tex, Vector2(-tex.get_width() * 0.5, -tex.get_height() + 2.0), Color(1, 1, 1, 0.35) if state == State.DEAD else Color.WHITE)
+		return
+	if state == State.DEAD:
+		_draw_shadow(Rect2(-9, -1, 18, 3), COL_SHADOW)
+		_px(-8, -5, 16, 4, COL_CHAR)
+		_px(-5, -9, 10, 4, COL_DARK)
+		return
+	_draw_shadow(Rect2(-10, -1, 20, 3), COL_SHADOW)
+	_px(-8, -4, 16, 3, WOOD_DARK)  # the base
+	_px(-7, -26, 14, 22, WOOD)  # the tall body
+	_px(-7, -26, 14, 1, WOOD_DARK)
+	_px(-7, -15, 14, 1, WOOD_DARK)  # its floors
+	_px(-6, -30, 12, 4, CLOTH)  # the cloth roof
+	_px(-6, -30, 12, 1, CLOTH_EDGE)
+	_px(-1, -31, 1, 3, CLOTH_EDGE)
+	if at_gate():
+		_px(7, -22, 6, 2, WOOD_DARK)  # the bridge laid on the wall
+	else:
+		_px(7, -22, 2, 6, WOOD_DARK)  # the bridge raised
+	var spoke := int(_s * 3.0) % 2
+	_px(-8, -3, 3, 3, COL_DARK)
+	_px(5, -3, 3, 3, COL_DARK)
+	_px(-7, -2 + spoke, 1, 1, IRON)
+	_px(6, -2 + spoke, 1, 1, IRON)
+	if is_frozen():
+		_draw_ice_shell()

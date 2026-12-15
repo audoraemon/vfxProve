@@ -159,11 +159,22 @@ static func crusaders(d: CrusadeDirector) -> Array[Person]:
 
 ## Where the most crusaders stand within `r` of a figure of theirs, a cast of `key` there not refused: {"at", "n", "who"}; "n" 0 when no aim takes any. A Standard Bearer
 ## in reach counts 8 and a War Priest 4 (the morale they carry); `skip` names figures that are not wanted (the Champion's guard).
-static func densest(d: CrusadeDirector, key: String, r: float, skip := Callable()) -> Dictionary:
+static func densest(d: CrusadeDirector, key: String, r: float, skip := Callable(), friend_clear := 0.0) -> Dictionary:
 	var all := crusaders(d)
+	var mine: Array[Person] = []
+	if friend_clear > 0.0:
+		for sq in d.ours:
+			mine.append_array(sq.members())
 	var best := {"at": Vector2.INF, "n": 0.0, "who": []}
 	for c in all:
 		if d.cast_refusal(key, c.ground_pos) != "":
+			continue
+		var friend := false
+		for f in mine:  # a stone that lands on our own line kills our own: aim where none of ours stand within `friend_clear`
+			if f.ground_pos.distance_to(c.ground_pos) <= friend_clear:
+				friend = true
+				break
+		if friend:
 			continue
 		var score := 0.0
 		var who: Array[Person] = []
@@ -359,32 +370,20 @@ static func act_passage(bc, ctx: Dictionary) -> String:
 		if c != null and champion_rides(d) and champion_priest(d) == null and d.cast_refusal("windfall", c.ground_pos) == "" \
 				and _cast(ctx, "windfall", lead(ctx, c, WindfallFx.T_DROP), {"dir": Vector2(0, 1), "mode": "stone"}):
 			return "windfall on the champion"
-		var best := densest(d, "windfall", 2.4)
-		if d.elapsed >= CrusadeDirector.KNIGHTS_AT - 6.0 and d.elapsed < CrusadeDirector.KNIGHTS_AT:
+		var best := densest(d, "windfall", 2.4, Callable(), 2.2)
+		if d.elapsed >= CrusadeDirector.KNIGHTS_AT - 20.0 and d.elapsed < CrusadeDirector.KNIGHTS_AT + 12.0:
 			best = {"n": 0.0, "at": Vector2.INF}  # the stone waits for wave 3: it is ready as the knights ride in
-		if float(best.n) >= 2.0 and _cast(ctx, "windfall", best.at, {"dir": Vector2(0, 1), "mode": "stone"}):
+		if float(best.n) >= 2.0 and _cast(ctx, "windfall", best.at, {"dir": Vector2(0, 1), "mode": "oil"}):
 			return "windfall on %d of Halcyon's host" % int(best.n)
 	if ready(bc, ctx, "skylift"):
 		var drop := line_drop(d)
 		var p := open_one(d, "skylift", marks(d))
 		if p != null and drop != Vector2.INF and _cast(ctx, "skylift", lead(ctx, p, SkyliftFx.T_TAKE), {"to": drop}):
 			return "skylift the %s at %s into our spears" % [_kind(d, p), _words(p)]
-		if p == null and drop != Vector2.INF and d.elapsed >= 40.0:  # no mark to lift: a footman near our line, so the cast is never idle
-			var foot: Person = null
-			for want_shooter in [true, false]:  # the crossbows first: they outrange our spears, and in the spears they are lost
-				for sq in d.halcyon:
-					if (sq.unit() == "H3") != want_shooter:
-						continue
-					for q in sq.members():
-						if q.ground_pos.x > drop.x - 14.0 and d.cast_refusal("skylift", q.ground_pos) == "" and not q.held_by_god():
-							foot = q
-							break
-					if foot != null:
-						break
-				if foot != null:
-					break
-			if foot != null and _cast(ctx, "skylift", lead(ctx, foot, SkyliftFx.T_TAKE), {"to": drop}):
-				return "skylift a crusader into our spears"
+		if p == null and drop != Vector2.INF and d.elapsed >= 100.0:  # no mark left to lift: the densest knot of them, all within the beam set down in our spears
+			var knot := densest(d, "skylift", SkyliftFx.RADIUS - 0.4)
+			if float(knot.n) >= 4.0 and _cast(ctx, "skylift", lead(ctx, (knot.who as Array)[0], SkyliftFx.T_TAKE), {"to": Vector2(-34.0, knot.at.y)}):
+				return "skylift %d of Halcyon's host back to their camp" % int(knot.n)
 	return ""
 
 

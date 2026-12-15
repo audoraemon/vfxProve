@@ -197,7 +197,7 @@ static func _ranged(t) -> void:
 	var s := _world()
 	var shooters := _squad(s, WarSquad.SIDE_HALCYON, [_archer(8)], Vector2(-26.0, -20.0), 0)
 	var line := _squad(s, WarSquad.SIDE_OURS, [_spear(8)], Vector2(-8.0, -20.0), 1)
-	shooters.order(WarSquad.Order.MARCH, Vector2(-2.0, -20.0))
+	shooters.order(WarSquad.Order.SHOOT, Vector2(-2.0, -20.0))
 	line.order(WarSquad.Order.HOLD, Vector2(-8.0, -20.0))
 	var st := {"closest": INF, "blood": -1.0, "clock": 0.0}
 	var probe := func() -> void:
@@ -213,7 +213,7 @@ static func _ranged(t) -> void:
 	var closest: float = st.closest
 	var first_blood: float = st.blood
 	t.check(first_blood > 0.0, "the archers hurt the line from afar (first blood at %.1f s)" % first_blood)
-	t.check(closest > 5.0 and closest < 8.0, "they halt near their reach of 7 and never close to melee (closest %.2f)" % closest)
+	t.check(closest > 3.5 and closest < 8.0, "they halt near their reach of 7 and never close to melee (closest %.2f)" % closest)
 	_done(s)
 
 

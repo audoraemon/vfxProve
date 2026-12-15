@@ -33,11 +33,15 @@ const FORM_LEAVE := 21.0
 const TURN_RATE := 1.6
 ## A figure further than this from its slot hurries (runs) to it; a squad whose figures are further than HOLD_BACK_AT from their slots on average
 ## sets its lead's pace down to HOLD_BACK so the figures catch up (no blob drift).
-const CATCH_UP := 3.5
-const HOLD_BACK_AT := 2.2
-const HOLD_BACK := 1.0
+const CATCH_UP := 0.8
+const HOLD_BACK_AT := 0.5
+const HOLD_BACK := 0.6
 ## A squad marching in step goes at this share of the pace its figures could each make: a column keeps its ranks, and a wave that arrives together hits harder than a straggling one.
 const MARCH_STEP := 0.8
+## The figures walk a little faster than the lead (they stop at their slots), so they close up on it without the lead waiting.
+const FIGURE_STEP := 1.0
+## How far ahead of its slot a marching figure aims (it stops within Person.GOAL_REACH of its post).
+const MARCH_LEAD := 0.85
 ## A squad with this share of its living fled (panicked) breaks formation and scatters; it forms again when fewer than RALLY_SHARE are still fleeing.
 const BREAK_SHARE := 0.5
 const RALLY_SHARE := 0.2
@@ -293,8 +297,8 @@ func _look() -> void:
 	for p in active:
 		p.blow_scale = aura(p)
 		if current_order == Order.MARCH:
-			if not is_equal_approx(float(p.pace_holds.get(get_instance_id(), 1.0)), MARCH_STEP):
-				p.hold_pace(get_instance_id(), MARCH_STEP)  # the whole column steps at one pace, the lead's
+			if not is_equal_approx(float(p.pace_holds.get(get_instance_id(), 1.0)), FIGURE_STEP):
+				p.hold_pace(get_instance_id(), FIGURE_STEP)  # the whole column steps at one pace, the lead's
 		elif p.pace_holds.has(get_instance_id()):
 			p.free_pace(get_instance_id())
 		var slot := _slot_pos(p, k_ring, n_ring)
@@ -313,10 +317,15 @@ func _look() -> void:
 			continue
 		if p.mind == Person.Mind.FIGHT:
 			p.stop_fighting()
-		var off := p.anchor.distance_to(slot)
-		if p.mind != Person.Mind.POST or off > (0.4 if current_order == Order.MARCH else 0.6):
-			p.send_to_post(slot, false, current_order == Order.CHARGE or p.ground_pos.distance_to(slot) > CATCH_UP)
-	_pace_scale = HOLD_BACK if not active.is_empty() and behind / float(active.size()) > HOLD_BACK_AT and current_order == Order.MARCH else 1.0
+		var aim := slot + (facing * MARCH_LEAD if current_order == Order.MARCH else Vector2.ZERO)  # a figure stops short of its post: aim a step ahead of a moving slot
+		var off := p.anchor.distance_to(aim)
+		if p.mind != Person.Mind.POST or off > (0.15 if current_order == Order.MARCH else 0.6):
+			p.send_to_post(aim, false, current_order == Order.CHARGE or p.ground_pos.distance_to(slot) > CATCH_UP)
+	_pace_scale = 1.0
+	if not active.is_empty() and current_order == Order.MARCH:
+		var mean := behind / float(active.size())
+		if mean > HOLD_BACK_AT:  # the lead waits for the ranks to dress: down to HOLD_BACK of its pace at 0.8 units of mean slot error
+			_pace_scale = lerpf(1.0, HOLD_BACK, clampf((mean - HOLD_BACK_AT) / 0.5, 0.0, 1.0))
 
 
 ## A squad whose fled are BREAK_SHARE of its living breaks and runs; it forms again, under the order it had, once fewer than RALLY_SHARE are still fleeing.

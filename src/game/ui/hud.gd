@@ -102,7 +102,7 @@ const HINT_COL := Color("e8d690")
 const TASK_PAD := 9.0
 ## The tour's caption (v0.10 M6, spec §5): its plate's top, above the slot row (SLOT_TOP), and the word under it.
 const CAPTION_TOP := 262.0
-const SKIP_TEXT := "SPACE TO SKIP"
+const SKIP_TEXT := "ANY KEY TO SKIP"
 ## The wishes (v0.11 M1, spec §5.2): a row each under the how-to-win plate, ROW_H tall, with an open box (WISH_BOX square), a
 ## tick once granted, or a cross and the words struck through once failed.
 const WISH_BOX := 7.0

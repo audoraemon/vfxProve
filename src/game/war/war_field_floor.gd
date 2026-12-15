@@ -37,11 +37,17 @@ const Z_STUBBLE := 10
 const Z_BURNT := 11
 
 ## The crops' colours (the town's own field sprites' golds and browns).
-const WHEAT: Array[Color] = [Color("d2b152"), Color("c29a3c"), Color("dec066"), Color("ad8532")]
-const PLOW: Array[Color] = [Color("6e4f35"), Color("5a3f2a"), Color("7c5a3d"), Color("4a3322")]
-const STUBBLE: Array[Color] = [Color("a89a58"), Color("95894c"), Color("b5a866"), Color("857a42")]
-const BURNT: Array[Color] = [Color("2f2a25"), Color("3d352c"), Color("25211d"), Color("4a4036")]
+const WHEAT_DAY: Array[Color] = [Color("d2b152"), Color("c29a3c"), Color("dec066"), Color("ad8532")]
+const PLOW_DAY: Array[Color] = [Color("6e4f35"), Color("5a3f2a"), Color("7c5a3d"), Color("4a3322")]
+const STUBBLE_DAY: Array[Color] = [Color("a89a58"), Color("95894c"), Color("b5a866"), Color("857a42")]
+const BURNT_DAY: Array[Color] = [Color("2f2a25"), Color("3d352c"), Color("25211d"), Color("4a4036")]
 
+## The crops' colours as this night's look has them: the ground's own grass is graded dark at NIGHT, so the gold and brown take the same moon-grade (DAY: as drawn).
+const CROP_NIGHT := Color(0.92, 0.88, 0.96)
+var _crop_wheat: Array[Color] = []
+var _crop_plow: Array[Color] = []
+var _crop_stubble: Array[Color] = []
+var _crop_burnt: Array[Color] = []
 var field: WarField
 var _texture: Texture2D
 var _origin := Vector2.ZERO
@@ -65,10 +71,22 @@ class DetailPaint extends Node2D:
 
 func setup(f: WarField, fires: Array[Vector2]) -> WarFieldFloor:
 	field = f
+	var k := CROP_NIGHT if TownLook.active == Town.Look.NIGHT else Color.WHITE
+	_crop_wheat = _toned(WHEAT_DAY, k)
+	_crop_plow = _toned(PLOW_DAY, k)
+	_crop_stubble = _toned(STUBBLE_DAY, k)
+	_crop_burnt = _toned(BURNT_DAY, k)
 	_road = f.road()
 	_fires = fires
 	name = "Ground"
 	return self
+
+
+static func _toned(base: Array[Color], k: Color) -> Array[Color]:
+	var out: Array[Color] = []
+	for c in base:
+		out.append(Color(c.r * k.r, c.g * k.g, c.b * k.b, c.a))
+	return out
 
 
 static func area() -> Rect2:
@@ -293,11 +311,11 @@ func _farmland(ci: CanvasItem) -> void:
 	for f: Dictionary in WarFarm.FIELDS:
 		var r: Rect2 = f.rect
 		var along_x := String(f.along) == "x"
-		var pal: Array[Color] = WHEAT
+		var pal: Array[Color] = _crop_wheat
 		match String(f.kind):
-			"plow": pal = PLOW
-			"stubble": pal = STUBBLE
-			"burnt": pal = BURNT
+			"plow": pal = _crop_plow
+			"stubble": pal = _crop_stubble
+			"burnt": pal = _crop_burnt
 		var big := r.grow(0.4)
 		var nx := int(big.size.x / CELL)
 		var ny := int(big.size.y / CELL)
@@ -339,11 +357,11 @@ func _farmland(ci: CanvasItem) -> void:
 ## The crop strips beside the road (WarFarm.STRIPS), furrows along the road, painted like the fields.
 func _strips(ci: CanvasItem) -> void:
 	for sp: Dictionary in WarFarm.STRIPS:
-		var pal: Array[Color] = WHEAT
+		var pal: Array[Color] = _crop_wheat
 		match String(sp.kind):
-			"plow": pal = PLOW
-			"stubble": pal = STUBBLE
-			"burnt": pal = BURNT
+			"plow": pal = _crop_plow
+			"stubble": pal = _crop_stubble
+			"burnt": pal = _crop_burnt
 		var x := float(sp.x0)
 		while x < float(sp.x1):
 			var ry := WarFarm.road_y(_road, x + CELL * 0.5)
@@ -577,7 +595,7 @@ func _crops(ci: CanvasItem) -> void:
 				if local > 0.36:  # the gap between rows
 					continue
 				var p := Iso.ground_to_screen(g).round()
-				var c: Color = WHEAT[h % 4]
+				var c: Color = _crop_wheat[h % 4]
 				ci.draw_rect(Rect2(p + Vector2(0, -1), Vector2(1, 3)), c.darkened(0.1))
 				ci.draw_rect(Rect2(p + Vector2(0, -2), Vector2(1, 1)), c.lightened(0.3))
 				if h % 41 == 0:
@@ -599,7 +617,7 @@ func _crops(ci: CanvasItem) -> void:
 				if not st.is_empty() and float(st.edge) > TownFloor._noise(g * 2.4 + Vector2(14, 6)) * 0.7 - 0.05 and lane(g) <= 0.25 and h % 7 != 0 \
 						and fposmod(float(st.d), 0.5) <= 0.36:
 					var p := Iso.ground_to_screen(g).round()
-					var c: Color = WHEAT[h % 4]
+					var c: Color = _crop_wheat[h % 4]
 					ci.draw_rect(Rect2(p + Vector2(0, -1), Vector2(1, 3)), c.darkened(0.1))
 					ci.draw_rect(Rect2(p + Vector2(0, -2), Vector2(1, 1)), c.lightened(0.3))
 					if h % 41 == 0:
@@ -662,20 +680,20 @@ func paint_detail(ci: CanvasItem) -> void:
 			Z_WHEAT:
 				# stalks: a golden tick with a pale head, thick enough to hide the furrows between rows
 				if hz % 5 < 4:
-					var wc: Color = WHEAT[hz % 4]
+					var wc: Color = _crop_wheat[hz % 4]
 					ci.draw_rect(Rect2(p, Vector2(1, 3)), wc.darkened(0.12))
 					ci.draw_rect(Rect2(p + Vector2(0, -1), Vector2(1, 1)), wc.lightened(0.22))
 			Z_PLOW:
 				if hz % 4 == 0:
-					ci.draw_rect(Rect2(p, Vector2(2, 1)), (PLOW[hz % 4] as Color).lightened(0.1))
+					ci.draw_rect(Rect2(p, Vector2(2, 1)), (_crop_plow[hz % 4] as Color).lightened(0.1))
 				elif hz % 11 == 0:
 					ci.draw_rect(Rect2(p, Vector2(2, 1)), TownFloor.PEBBLE[hz % 3])
 			Z_STUBBLE:
 				if hz % 3 == 0:
-					ci.draw_rect(Rect2(p, Vector2(1, 2)), (STUBBLE[hz % 4] as Color).lightened(0.08))
+					ci.draw_rect(Rect2(p, Vector2(1, 2)), (_crop_stubble[hz % 4] as Color).lightened(0.08))
 			Z_BURNT:
 				if hz % 3 == 0:
-					ci.draw_rect(Rect2(p, Vector2(1, 2)), BURNT[hz % 4])
+					ci.draw_rect(Rect2(p, Vector2(1, 2)), _crop_burnt[hz % 4])
 				elif hz % 13 == 0:
 					ci.draw_rect(Rect2(p, Vector2(2, 1)), Color(0.8, 0.45, 0.2, 0.8))  # a glowing ember in the ash
 			Z_WATER:

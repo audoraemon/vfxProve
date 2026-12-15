@@ -8,6 +8,7 @@ static func run(t) -> void:
 	_lists(t)
 	_layouts(t)
 	_farm(t)
+	_dressing(t)
 	_scars_and_dawn(t)
 	_draw_and_look(t)
 	_world(t, Town.Look.NIGHT)
@@ -280,6 +281,44 @@ static func _farm(t) -> void:
 
 
 ## The scars, the dawn and the believers on the wall.
+static func _dressing(t) -> void:
+	var worst_gap := 99
+	var bad_near := 0
+	var bad_place := 0
+	var tall_max := 0
+	for picks: Array in WarField.combinations():
+		var f := WarField.fixed(picks)
+		var road := f.road()
+		var items := WarFarm.dressing(f)
+		var tall := 0
+		for d: Dictionary in items:
+			var g: Vector2 = d.at
+			if d.tall:
+				tall += 1
+			if WarFarm.road_dist(road, g) < WarFarm.MIN_ROAD - 0.001:
+				bad_near += 1
+			if d.set != "gpt_watchtower_ruins" and not WarFarm.ok(f, road, g):
+				bad_place += 1
+			if not WarFieldAtlas.has(d.set):
+				bad_place += 1
+		tall_max = maxi(tall_max, tall)
+		# along the road, in every 10-unit window, at least 5 pieces of dressing within 14 of the road
+		var x := -24.0
+		while x < 14.0:
+			var n := 0
+			for d: Dictionary in items:
+				if d.at.x >= x and d.at.x < x + 10.0 and d.set not in WarFarm.FLOWERS:
+					n += 1
+			worst_gap = mini(worst_gap, n)
+			x += 5.0
+	t.check(bad_near == 0 and bad_place == 0, "the road's dressing in all 72 layouts: none within %.1f of the road, none in the stream, wood, hill, camps or on a blocker, every sprite in the atlas (%d, %d)" % [WarFarm.MIN_ROAD, bad_near, bad_place])
+	t.check(worst_gap >= 6, "every 10-unit window along the road holds at least 6 pieces besides flowers (worst %d)" % worst_gap)
+	t.check(tall_max <= 14, "at most 14 tall pieces take a node of their own (%d)" % tall_max)
+	var f0 := WarField.fixed([0, 0, 0, 0, 0])
+	t.check(not WarFarm.strip_at(f0.road(), Vector2(-20.0, WarFarm.road_y(f0.road(), -20.0) - 6.0)).is_empty(), "a crop strip lies beside the road")
+	t.check(WarFarm.strip_at(f0.road(), Vector2(-20.0, WarFarm.road_y(f0.road(), -20.0))).is_empty(), "never on the road itself")
+
+
 static func _scars_and_dawn(t) -> void:
 	var f := WarField.fixed([0, 0, 0, 0, 0])
 	var sc := WarScars.new().setup(f, null, null)
@@ -295,9 +334,14 @@ static func _scars_and_dawn(t) -> void:
 	t.check(c.scorch == 2 and c.craters == 2 and c.blight == 1, "fire and lightning scorch, smite and shatter crater, blight stains; a whisper or an off-map cast marks nothing (%s)" % str(c))
 	for i in 200:
 		sc.cast("smite", Vector2(float(i % 20) - 10.0, float(i % 7) - 3.0))
-		sc.lay_body(Vector2(float(i % 30) - 15.0, 0.0), "militia_spear", i % 4)
+		sc.lay_body(Vector2(-36.0 + float(i % 19) * 4.0, -22.0 + float(i / 19) * 4.0), "militia_spear", i % 4)
 	c = sc.counts()
 	t.check(c.scorch <= WarScars.CAP_SCORCH and c.craters <= WarScars.CAP_CRATERS and c.bodies == WarScars.CAP_BODIES, "every decal list is capped, the oldest lapsing first (%s)" % str(c))
+	var packed := WarScars.new().setup(f, null, null)
+	for i in 12:
+		packed.lay_body(Vector2(float(i) * 0.05, 0.0), "militia_spear", 0)
+	t.check(packed.counts().bodies == WarScars.CROWD_MAX, "bodies are not piled: at most %d within %.1f of each other (%d)" % [WarScars.CROWD_MAX, WarScars.CROWD_REACH, packed.counts().bodies])
+	packed.free()
 	sc._end_field()
 	t.check(sc.has_ended() and sc.crows() == WarScars.CROWS, "at the end the crows come: %d" % sc.crows())
 	sc.free()

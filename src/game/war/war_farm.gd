@@ -132,3 +132,200 @@ static func field_at(g: Vector2) -> Dictionary:
 		if (f.rect as Rect2).has_point(g):
 			return f
 	return {}
+
+
+# --- the road's side (polish round 2): what the game camera frames from the first second ----------------------------------------------------
+# The road is drawn per night (NightVariety), so what lies beside it is measured from the road: crop strips along it and, past them, a rhythm of
+# hedges, walls, rocks, fences, a wayside cross and a wagon. All of it is flat or visual-only (never a blocker, never nearer the road than MIN_ROAD),
+# so no route is touched and the refs do not move.
+
+## Crop strips beside the road: {x0, x1, side (-1 north, +1 south), d0, d1 (distance from the road), kind}. Furrows run along the road.
+const STRIPS: Array[Dictionary] = [
+	{"x0": -24.5, "x1": -14.5, "side": -1, "d0": 4.6, "d1": 9.0, "kind": "wheat"},
+	{"x0": -24.5, "x1": -14.5, "side": 1, "d0": 4.6, "d1": 8.4, "kind": "plow"},
+	{"x0": -6.5, "x1": 2.5, "side": 1, "d0": 4.8, "d1": 8.8, "kind": "wheat"},
+	{"x0": -6.5, "x1": 1.0, "side": -1, "d0": 4.6, "d1": 8.0, "kind": "stubble"},
+	{"x0": 6.0, "x1": 16.0, "side": 1, "d0": 4.8, "d1": 7.0, "kind": "wheat"},
+	{"x0": 19.0, "x1": 25.0, "side": -1, "d0": 4.5, "d1": 8.0, "kind": "burnt"},
+	{"x0": 19.0, "x1": 25.0, "side": 1, "d0": 4.6, "d1": 6.8, "kind": "wheat"},
+]
+## Nothing of the dressing stands nearer the road than this (a figure walks the road and its shoulders).
+const MIN_ROAD := 3.3
+
+
+static func road_y(road: PackedVector2Array, x: float) -> float:
+	for i in road.size() - 1:
+		var a := road[i]
+		var b := road[i + 1]
+		if x >= minf(a.x, b.x) and x <= maxf(a.x, b.x) and not is_equal_approx(a.x, b.x):
+			return lerpf(a.y, b.y, (x - a.x) / (b.x - a.x))
+	return road[0].y if x < road[0].x else road[road.size() - 1].y
+
+
+## How far `g` is from the road (the polyline's nearest point).
+static func road_dist(road: PackedVector2Array, g: Vector2) -> float:
+	var best := 1.0e9
+	for i in road.size() - 1:
+		var c := Geometry2D.get_closest_point_to_segment(g, road[i], road[i + 1])
+		best = minf(best, g.distance_to(c))
+	return best
+
+
+## The strip `g` lies in and how far inside its edge (<= 0: outside), or {}.
+static func strip_at(road: PackedVector2Array, g: Vector2) -> Dictionary:
+	for s: Dictionary in STRIPS:
+		if g.x < s.x0 or g.x > s.x1:
+			continue
+		var d := (g.y - road_y(road, g.x)) * float(s.side)
+		if d < s.d0 or d > s.d1:
+			continue
+		return {"strip": s, "edge": minf(minf(g.x - float(s.x0), float(s.x1) - g.x), minf(d - float(s.d0), float(s.d1) - d)), "d": d}
+	return {}
+
+
+## The landmark on the hill: a ruined watchtower (tall, sorted with the figures, visual only).
+const HILL_TOWER := Vector2(11.0, -14.6)
+
+## The kinds of cluster, in the order they repeat along the road. {kind, d (from the road), tall}.
+const RHYTHM: Array[String] = ["hedge", "cross", "rocks", "fence", "wall", "wagon", "hay", "hedge", "signs", "rocks", "wall", "fence", "ruin", "hedge", "cart", "rocks"]
+## A second ring farther out (9 to 13 from the road), phase-shifted, so the middle distance is dressed as well as the shoulders.
+const RHYTHM2: Array[String] = ["tree", "hay", "hedge", "tree", "rocks", "wall", "tree", "hedge", "fence", "tree", "hay", "rocks"]
+const RHYTHM_D := {"tree": 10.5, "hedge": 5.0, "cross": 3.8, "rocks": 4.6, "fence": 5.6, "wall": 6.2, "wagon": 4.6, "hay": 6.0, "signs": 3.8, "ruin": 8.0, "cart": 5.0}
+const FLOWERS := ["flowers_1", "flowers_2", "flowers_3", "flowerbed_1", "flowerbed_2"]
+## Sprites that stand tall (their own node, sorted with the figures).
+const TALL := ["gpt_wagon", "gpt_waysidecross", "gpt_farmhouse_ruins", "gpt_watchtower_ruins", "gpt_milestone"]
+
+
+static func _h(a: int, b: int) -> int:
+	return TownFloor._hash(a * 7 + 11, b * 13 + 3)
+
+
+## Whether a piece may stand at `g`: inside the map, off the road's shoulders, the stream, the camps, the wall, the wood and the hill.
+static func ok(f: WarField, road: PackedVector2Array, g: Vector2) -> bool:
+	if not WarField.MAP.grow(-1.8).has_point(g) or g.x < -25.0 or g.x > 25.6:
+		return false
+	if road_dist(road, g) < MIN_ROAD:
+		return false
+	if g.x > WarField.STREAM_X - 0.9 and g.x < WarField.STREAM_X + WarField.STREAM_W + 0.9:
+		return false
+	if WarField.WOOD.grow(0.6).has_point(g) or WarField.HILL.grow(0.6).has_point(g) or WarField.WALL.has_point(g):
+		return false
+	for r: Rect2 in f.tents() + f.our_tents():
+		if r.grow(1.4).has_point(g):
+			return false
+	for r: Rect2 in solids():
+		if r.grow(0.9).has_point(g):
+			return false
+	for s: Dictionary in STEADS:
+		if (s.at as Vector2).distance_to(g) < 2.6:
+			return false
+	return true
+
+
+## The road's dressing for this night's road: [{set, at, tall}], visual only.
+static func dressing(f: WarField) -> Array[Dictionary]:
+	var road := f.road()
+	var out: Array[Dictionary] = []
+	var slot := 0
+	var x := -24.5
+	while x <= 25.0:
+		var kind: String = RHYTHM[slot % RHYTHM.size()]
+		var h := _h(slot, 5)
+		var side := 1 if (slot + h % 3) % 2 == 0 else -1
+		var d: float = float(RHYTHM_D.get(kind, 5.0)) + float(h % 7) * 0.12
+		var base := Vector2(x, road_y(road, x) + float(side) * d)
+		_cluster(out, f, road, kind, base, h, side)
+		x += 2.7 + float(h % 9) * 0.1
+		slot += 1
+	slot = 0
+	x = -23.0
+	while x <= 25.0:  # the outer ring
+		var kind2: String = RHYTHM2[slot % RHYTHM2.size()]
+		var h2 := _h(slot + 40, 9)
+		var side2 := -1 if (slot + h2 % 3) % 2 == 0 else 1
+		var d2: float = (float(RHYTHM_D.get(kind2, 9.5)) if kind2 == "tree" else 9.0) + float(h2 % 7) * 0.3
+		_cluster(out, f, road, kind2, Vector2(x, road_y(road, x) + float(side2) * d2), h2, side2)
+		x += 3.0 + float(h2 % 9) * 0.12
+		slot += 1
+	# wildflowers, rocks and shrubs between: the grass is never flat
+	var k := 0
+	x = -24.8
+	while x <= 25.0:
+		for side in [-1, 1]:
+			var h := _h(k, 17 + side)
+			var g := Vector2(x + float(h % 10) * 0.1, road_y(road, x) + float(side) * (MIN_ROAD + 0.2 + float((h / 10) % 100) * 0.11))
+			if ok(f, road, g):
+				var pick := h % 9
+				var set: String = "rock_%d" % (1 + h % 3) if pick == 0 else ("shrub_%d" % (1 + h % 2) if pick == 1 else ("bush_%d" % (1 + h % 3) if pick == 2 else FLOWERS[h % FLOWERS.size()]))
+				out.append({"set": set, "at": g, "tall": false})
+		x += 0.5
+		k += 1
+	# trees and thickets in the middle distance (flat layer, 7+ from the road where nobody stands behind one)
+	x = -24.0
+	k = 0
+	while x <= 25.0:
+		for side in [-1, 1]:
+			var h := _h(k, 61 + side)
+			var g := Vector2(x + float(h % 10) * 0.2, road_y(road, x) + float(side) * (7.0 + float((h / 10) % 70) * 0.1))
+			if ok(f, road, g):
+				var pick := h % 7
+				var set: String = "forest_oak_%d" % (1 + h % 3) if pick < 3 else ("forest_pine_%d" % (1 + h % 2) if pick == 3 else ("bush_%d" % (1 + h % 3)))
+				out.append({"set": set, "at": g, "tall": false})
+		x += 1.7
+		k += 1
+	if WarField.HILL.has_point(HILL_TOWER):
+		out.append({"set": "gpt_watchtower_ruins", "at": HILL_TOWER, "tall": true})
+	return out
+
+
+static func _put(out: Array[Dictionary], f: WarField, road: PackedVector2Array, set: String, g: Vector2) -> void:
+	if ok(f, road, g):
+		out.append({"set": set, "at": g, "tall": TALL.has(set)})
+
+
+static func _cluster(out: Array[Dictionary], f: WarField, road: PackedVector2Array, kind: String, b: Vector2, h: int, side: int) -> void:
+	match kind:
+		"hedge":
+			for i in 4:
+				_put(out, f, road, "bush_%d" % (1 + (i + h) % 3), b + Vector2(float(i) * HEDGE_STEP, 0.0))
+			_put(out, f, road, "flowers_1", b + Vector2(0.5, -0.7 * float(side)))
+			_put(out, f, road, "flowers_3", b + Vector2(2.3, -0.7 * float(side)))
+		"wall":
+			for i in 3:
+				_put(out, f, road, "stone_wall_x", b + Vector2(float(i) * WALL_STEP, 0.0))
+			_put(out, f, road, "shrub_1", b + Vector2(0.4, 0.9 * float(side)))
+		"rocks":
+			_put(out, f, road, "rock_1", b)
+			_put(out, f, road, "rock_2", b + Vector2(0.9, 0.3))
+			_put(out, f, road, "rock_3", b + Vector2(1.7, -0.2))
+			_put(out, f, road, "flowers_2", b + Vector2(0.4, 0.8))
+			_put(out, f, road, "shrub_2", b + Vector2(2.1, 0.5))
+		"fence":
+			for i in 8:
+				_put(out, f, road, "fence_x", b + Vector2(float(i) * 0.5, 0.0))
+			_put(out, f, road, "flowers_1", b + Vector2(1.0, 0.8))
+		"hay":
+			_put(out, f, road, "haystack", b)
+			_put(out, f, road, "haystack", b + Vector2(1.4, 0.6))
+			_put(out, f, road, "flowers_2", b + Vector2(0.4, -0.9))
+		"wagon":
+			_put(out, f, road, "gpt_wagon", b)
+			_put(out, f, road, "logs_1", b + Vector2(1.8, 0.4))
+		"cross":
+			_put(out, f, road, "gpt_waysidecross", b)
+			_put(out, f, road, "flowerbed_1", b + Vector2(-0.6, 0.5))
+			_put(out, f, road, "flowerbed_2", b + Vector2(0.7, 0.4))
+		"signs":
+			_put(out, f, road, "signpost", b)
+			_put(out, f, road, "gpt_milestone", b + Vector2(1.6, 0.3))
+		"ruin":
+			_put(out, f, road, "gpt_farmhouse_ruins", b)
+			_put(out, f, road, "rock_2", b + Vector2(2.2, 0.6))
+		"tree":
+			var pine := h % 4 == 0
+			_put(out, f, road, ("forest_pine_%d" % (1 + h % 2)) if pine else ("forest_oak_%d" % (1 + h % 3)), b)
+			_put(out, f, road, "shrub_1", b + Vector2(0.9, 0.5))
+			_put(out, f, road, "flowers_3", b + Vector2(-0.8, 0.7))
+		"cart":
+			_put(out, f, road, "cart_1", b)
+			_put(out, f, road, "haystack", b + Vector2(1.8, 0.3))

@@ -6138,8 +6138,13 @@ func _crusade_snaps() -> Callable:
 			bf.camera.position = (Iso.ground_to_screen(focus) + Vector2(0, -16)).round()
 			bf.camera.reset_smoothing()
 			st.stage = 1
-		else:
+		elif int(st.stage) == 1:
 			bf.get_viewport().get_texture().get_image().save_png(fn + "_z10.png")
+			bf.camera.zoom = Vector2(0.5, 0.5)
+			bf.camera.reset_smoothing()
+			st.stage = 2
+		else:
+			bf.get_viewport().get_texture().get_image().save_png(fn + "_z05.png")
 			bf.camera.zoom = st.cam[0]
 			bf.camera.position = st.cam[1]
 			bf.camera.reset_smoothing()

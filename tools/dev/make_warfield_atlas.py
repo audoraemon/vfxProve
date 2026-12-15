@@ -7,7 +7,8 @@ import os
 from PIL import Image
 
 DECOR = ['forest_oak_1', 'forest_oak_2', 'forest_oak_3', 'forest_pine_1', 'forest_pine_2', 'bush_1', 'bush_2', 'bush_3',
-         'rock_1', 'rock_2', 'rock_3', 'fence_x', 'reeds_1', 'reeds_2']
+         'rock_1', 'rock_2', 'rock_3', 'fence_x', 'reeds_1', 'reeds_2', 'flowers_1', 'flowers_2', 'flowers_3', 'flowerbed_1',
+         'flowerbed_2', 'signpost', 'logs_1', 'shrub_1', 'shrub_2', 'cart_1']
 WAR = ['halcyon_pavilion_a', 'halcyon_pavilion_b', 'halcyon_pavilion_large', 'halcyon_standard', 'halcyon_rack', 'militia_tent_a',
        'militia_tent_b', 'camp_fire', 'militia_barricade', 'haystack']
 # Battle scars (polish lane B): flat decals drawn half size (nearest) and anchored at their middle.
@@ -15,7 +16,8 @@ DECALS = ['dropped_banner_halcyon', 'dropped_banner_ours', 'debris_halcyon', 'de
 BUILD = [('citadel_wall', 'intact'), ('citadel_tower', 'intact'), ('citadel_gate', 'intact'), ('citadel_gate', 'damaged'),
          ('citadel_gate', 'ruins'), ('gpt_farmhouse', 'intact'), ('gpt_farmhouse', 'damaged'), ('gpt_farmhouse', 'ruins'),
          ('barn', 'intact'), ('barn', 'damaged'), ('barn', 'ruins'), ('windmill', 'intact'), ('windmill', 'damaged'),
-         ('gpt_granary', 'intact'), ('gpt_granary', 'damaged'), ('torch_post', 'intact')]
+         ('gpt_granary', 'intact'), ('gpt_granary', 'damaged'), ('torch_post', 'intact'), ('gpt_wagon', 'intact'), ('gpt_waysidecross', 'intact'),
+         ('gpt_watchtower', 'ruins'), ('gpt_milestone', 'intact')]
 FOOT = 3
 
 entries = []  # (name, image, anchor)

@@ -39,6 +39,7 @@ var _blows_left := GATE_BLOWS
 var _ground: WarFieldFloor
 var _gate_node: Bulk
 ## The field's fire (flames, smoke columns, embers): one node.
+var dress: Array[Dictionary] = []
 var fire: WarFire
 ## The believers on the wall.
 var cheer: WarCheer
@@ -78,6 +79,12 @@ func setup(f: WarField, town := "") -> WarFieldArt:
 	_bulk(&"front", 0, Iso.ground_to_screen(Vector2(34.0, 34.0)))
 	# The farmland: the low flat things (hedges, walls, stakes, posts) under everyone; each steading and haystack stands in the sorted world at its own foot.
 	_bulk(&"farm", BACK_Z, Vector2.ZERO)
+	# The road's dressing (WarFarm.dressing): the low pieces in one flat layer, each tall one (wagon, cross, ruin, watchtower) sorted with the figures at its own foot.
+	dress = WarFarm.dressing(f)
+	_bulk(&"dress", BACK_Z, Vector2.ZERO)
+	for i in dress.size():
+		if dress[i].tall:
+			_bulk(&"tall", 0, Iso.ground_to_screen(dress[i].at), i)
 	for i in WarFarm.STEADS.size():
 		_bulk(&"stead", 0, Iso.ground_to_screen(WarFarm.STEADS[i].at), i)
 	for i in WarFarm.HAYSTACKS.size():
@@ -218,6 +225,14 @@ func _draw_bulk(b: Bulk) -> void:
 			_layer(b, WarFieldScenery.reeds(field), [], o, true)
 		&"farm":
 			_layer(b, farm_items(), [], o, true)
+		&"dress":
+			var low: Array[Dictionary] = []
+			for d: Dictionary in dress:
+				if not d.tall:
+					low.append(d)
+			_layer(b, low, [], o, true)
+		&"tall":
+			WarFieldAtlas.draw(b, dress[b.idx].set, Vector2.ZERO)
 		&"stead":
 			WarFieldAtlas.draw(b, WarFarm.stead_sprite(WarFarm.STEADS[b.idx]), Vector2.ZERO)
 		&"hay":

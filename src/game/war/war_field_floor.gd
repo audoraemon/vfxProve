@@ -176,6 +176,13 @@ func zone(g: Vector2) -> int:
 			"plow": return Z_PLOW
 			"stubble": return Z_STUBBLE
 			"burnt": return Z_BURNT
+	var st := WarFarm.strip_at(_road, g)
+	if not st.is_empty() and lane(g) < 0.3 and float(st.edge) > TownFloor._noise(g * 2.4 + Vector2(14, 6)) * 0.7 - 0.05:
+		match String(st.strip.kind):
+			"wheat": return Z_WHEAT
+			"plow": return Z_PLOW
+			"stubble": return Z_STUBBLE
+			"burnt": return Z_BURNT
 	if WarField.CAMP.has_point(g) and g.x < -29.0:
 		return Z_CAMP
 	for c: Vector2 in _camp_centres():
@@ -203,6 +210,7 @@ func paint_ground(ci: CanvasItem) -> void:
 	_forest_floor(ci)
 	_hill(ci)
 	_farmland(ci)
+	_strips(ci)
 	_lane(ci)
 	_camps(ci)
 	_road_paint(ci)
@@ -326,6 +334,41 @@ func _farmland(ci: CanvasItem) -> void:
 				2: p = Vector2(r.position.x - 0.15, r.position.y + t * r.size.y)
 				_: p = Vector2(r.end.x + 0.15, r.position.y + t * r.size.y)
 			ci.draw_rect(Rect2(p, Vector2(CELL, CELL)), (TownFloor.GRASS[4] as Color).darkened(0.12))
+
+
+## The crop strips beside the road (WarFarm.STRIPS), furrows along the road, painted like the fields.
+func _strips(ci: CanvasItem) -> void:
+	for sp: Dictionary in WarFarm.STRIPS:
+		var pal: Array[Color] = WHEAT
+		match String(sp.kind):
+			"plow": pal = PLOW
+			"stubble": pal = STUBBLE
+			"burnt": pal = BURNT
+		var x := float(sp.x0)
+		while x < float(sp.x1):
+			var ry := WarFarm.road_y(_road, x + CELL * 0.5)
+			var d := float(sp.d0)
+			while d < float(sp.d1):
+				var c := Vector2(x + CELL * 0.5, ry + float(sp.side) * (d + CELL * 0.5))
+				var edge := minf(minf(c.x - float(sp.x0), float(sp.x1) - c.x), minf(d + CELL * 0.5 - float(sp.d0), float(sp.d1) - d - CELL * 0.5))
+				if edge > TownFloor._noise(c * 2.4 + Vector2(14, 6)) * 0.7 - 0.05:
+					var local := fposmod(d, 0.5)
+					var n := TownFloor._noise(c * 1.6 + Vector2(31, 9))
+					var ridge := local < 0.25
+					var col: Color
+					if String(sp.kind) == "plow":
+						col = pal[0] if ridge else pal[3]
+						if ridge and n > 0.6:
+							col = pal[2]
+					else:
+						col = pal[0] if ridge else pal[3]
+						if n > 0.66:
+							col = pal[1]
+						elif n < 0.2:
+							col = pal[2]
+					ci.draw_rect(Rect2(Vector2(x, ry + float(sp.side) * (d + CELL * 0.5) - CELL * 0.5), Vector2(CELL, CELL)), col)
+				d += CELL
+			x += CELL
 
 
 ## The battle lane: trampled earth worn into the meadow, ragged, with worn grass (the palette's dry end) where it thins.
@@ -539,6 +582,32 @@ func _crops(ci: CanvasItem) -> void:
 				ci.draw_rect(Rect2(p + Vector2(0, -2), Vector2(1, 1)), c.lightened(0.3))
 				if h % 41 == 0:
 					ci.draw_rect(Rect2(p + Vector2(1, -2), Vector2(2, 2)), Color("b8402c"))  # a poppy
+	for sp: Dictionary in WarFarm.STRIPS:  # the wheat strips beside the road
+		if String(sp.kind) != "wheat":
+			continue
+		var step := 0.085
+		var x := float(sp.x0)
+		var i := 0
+		while x < float(sp.x1):
+			var ry := WarFarm.road_y(_road, x)
+			var d := float(sp.d0)
+			var j := 0
+			while d < float(sp.d1):
+				var h := TownFloor._hash(i * 7 + 5, j * 13 + roundi(float(sp.x0) * 5.0))
+				var g := Vector2(x + float(h % 5) * step * 0.2, ry + float(sp.side) * (d + float((h / 5) % 5) * step * 0.2))
+				var st := WarFarm.strip_at(_road, g)
+				if not st.is_empty() and float(st.edge) > TownFloor._noise(g * 2.4 + Vector2(14, 6)) * 0.7 - 0.05 and lane(g) <= 0.25 and h % 7 != 0 \
+						and fposmod(float(st.d), 0.5) <= 0.36:
+					var p := Iso.ground_to_screen(g).round()
+					var c: Color = WHEAT[h % 4]
+					ci.draw_rect(Rect2(p + Vector2(0, -1), Vector2(1, 3)), c.darkened(0.1))
+					ci.draw_rect(Rect2(p + Vector2(0, -2), Vector2(1, 1)), c.lightened(0.3))
+					if h % 41 == 0:
+						ci.draw_rect(Rect2(p + Vector2(1, -2), Vector2(2, 2)), Color("b8402c"))
+				d += step
+				j += 1
+			x += step
+			i += 1
 
 
 func paint_detail(ci: CanvasItem) -> void:

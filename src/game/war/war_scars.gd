@@ -17,14 +17,14 @@ const CAP_CELLS := 1600
 const CAP_SCORCH := 48
 const CAP_CRATERS := 16
 const CAP_BLIGHT := 16
-## The baked ground: half a screen pixel per texel, 4 x 4 chunks over the field's 4096 x 2048 px (only the chunks a mark touches exist).
-const TEXEL := 2
+## The baked ground: one screen pixel (one art pixel) per texel, 4 x 4 chunks over the field's 4096 x 2048 px (only the chunks a mark touches exist).
+const TEXEL := 1
 const ORIGIN := Vector2(-2048.0, -1024.0)
-const CHUNK_W := 512
-const CHUNK_H := 256
+const CHUNK_W := 1024
+const CHUNK_H := 512
 const CHUNKS_X := 4
 const CHUNKS_Y := 4
-const CAP_DEBRIS := 40
+const CAP_DEBRIS := 14
 const CAP_BANNERS := 14
 const CAP_BODIES := 180
 const CROWS := 11
@@ -34,7 +34,15 @@ const FIRE_KEYS := ["smite", "ember", "solaris", "dragon", "cinder", "tempest", 
 const CRATER_KEYS := ["tornado", "shatter", "tsunami", "scatter", "serpent"]
 const BLIGHT_KEYS := ["blight", "pestilence", "swallow", "gravetide"]
 ## One in this many bodies leaves a broken spear or shield behind.
-const DEBRIS_EVERY := 2
+const DEBRIS_EVERY := 5
+## A body or a piece of gear is not laid where this many already lie within this reach (the density per area is capped).
+const CROWD_REACH := 1.1
+const CROWD_MAX := 2
+## The persistent bodies and gear sit in the ground's values, never brighter than it.
+const BODY_TINT := Color(0.50, 0.45, 0.42)
+const FLAT_TINT := Color(0.62, 0.58, 0.55)
+## Feet wear only the road and its shoulders (a march path).
+const PATH_REACH := 4.2
 
 var director: MissionDirector
 var crowd: Crowd
@@ -64,6 +72,7 @@ var _flat: Layer
 var _body_layer: Layer
 var _crow_layer: Layer
 var _tex_ok := false
+var _road := PackedVector2Array()
 
 
 class Layer extends Node2D:
@@ -87,7 +96,10 @@ func setup(f: WarField, d: MissionDirector, c: Crowd) -> WarScars:
 	_body_layer = _layer(&"bodies")
 	_crow_layer = _layer(&"crows")
 	_crow_layer.z_index = 1
-	_body_layer.material = WarPalette.material()  # a militia body keeps the key-green swap
+	_body_layer.material = WarPalette.material()
+	_body_layer.modulate = BODY_TINT
+	_flat.modulate = FLAT_TINT
+	_road = f.road()  # a militia body keeps the key-green swap
 	if is_instance_valid(crowd) and is_instance_valid(crowd._field):
 		crowd._field.enemy_killed.connect(_on_killed)
 	return self
@@ -125,6 +137,15 @@ func cast(key: String, at: Vector2) -> void:
 		_paint_blight(_blight[-1])
 
 
+## Whether `max_n` of the list's pieces already lie within CROWD_REACH of `at`.
+static func _crowded(list: Array[Dictionary], key: String, at: Vector2, max_n := CROWD_MAX) -> bool:
+	var n := 0
+	for d: Dictionary in list:
+		if (d[key] as Vector2).distance_to(at) < CROWD_REACH:
+			n += 1
+	return n >= max_n
+
+
 static func _add(list: Array[Dictionary], d: Dictionary, cap: int) -> void:
 	list.append(d)
 	if list.size() > cap:
@@ -138,7 +159,7 @@ func _on_killed(e: DummyEnemy, _kind: StringName) -> void:
 	_deaths += 1
 	var at := p.ground_pos
 	var h := absi(hash([_deaths, roundi(at.x * 10.0)]))
-	if _deaths % DEBRIS_EVERY == 0:
+	if _deaths % DEBRIS_EVERY == 0 and not _crowded(_debris, "at", at, 1):
 		var ours := p.side == WarSquad.SIDE_OURS
 		_add(_debris, {"set": "debris_ours" if ours else "debris_halcyon", "at": at + Vector2(float(h % 7) - 3.0, float((h / 7) % 7) - 3.0) * 0.16}, CAP_DEBRIS)
 		_dirty_flat = true
@@ -166,10 +187,11 @@ func _process(delta: float) -> void:
 	_routs()
 	if not _ended and director is CrusadeDirector and (director as CrusadeDirector).phase != CrusadeDirector.Phase.BATTLE:
 		_end_field()
-	for k: Vector2i in _dirty_chunks:
+	if not _dirty_chunks.is_empty():  # one chunk's upload a tick (2 MB each): no frame carries them all
+		var k: Vector2i = _dirty_chunks.keys()[0]
 		var ch: Dictionary = _chunks[k]
 		(ch.tex as ImageTexture).update(ch.img)
-	_dirty_chunks.clear()
+		_dirty_chunks.erase(k)
 	if _dirty_flat:
 		_dirty_flat = false
 		_flat.queue_redraw()
@@ -192,7 +214,7 @@ func _trample() -> void:
 				var now := p.ground_pos
 				var was: Vector2 = _prev.get(id, now)
 				_prev[id] = now
-				if now.distance_to(was) < 0.12 or not WarField.MAP.has_point(now):
+				if now.distance_to(was) < 0.12 or not WarField.MAP.has_point(now) or WarFarm.road_dist(_road, now) > PATH_REACH:
 					continue
 				var key := Vector2i(floori(now.x / CELL), floori(now.y / CELL))
 				if not _cells.has(key) and _cells.size() >= CAP_CELLS:
@@ -217,7 +239,7 @@ func _remains() -> void:
 			continue
 		var t: Dictionary = _tracked[r]
 		_tracked.erase(r)
-		if rem.age(r) >= LEFT_LYING and WarField.MAP.has_point(t.pos):
+		if rem.age(r) >= LEFT_LYING and WarField.MAP.has_point(t.pos) and not _crowded(_bodies, "pos", t.pos):
 			_add(_bodies, t, CAP_BODIES)
 			_dirty_bodies = true
 
@@ -277,6 +299,8 @@ func counts() -> Dictionary:
 
 ## Records a body by hand (the tests, and a replay).
 func lay_body(at: Vector2, design: String, facing: int) -> void:
+	if _crowded(_bodies, "pos", at):
+		return
 	_add(_bodies, {"pos": at, "design": design, "facing": facing}, CAP_BODIES)
 	_dirty_bodies = true
 
@@ -294,7 +318,7 @@ func _draw_layer(l: Layer) -> void:
 
 
 # --- the baked ground ------------------------------------------------------------------------------------------------------------------
-# Worn ground, scorch, craters and stains are painted once, when they happen, into a few image chunks (half a screen pixel per texel, touched chunks only, each one
+# Worn ground, scorch, craters and stains are painted once, when they happen, into a few image chunks (one screen pixel (one art pixel) per texel, touched chunks only, each one
 # Sprite2D): a battle's hundreds of dabs cost a handful of draw calls and no per-frame replay.
 
 func _chunk(cx: int, cy: int) -> Dictionary:
@@ -338,7 +362,7 @@ func _r(r: Rect2, col: Color) -> void:
 			_dirty_chunks[Vector2i(cx, cy)] = true
 
 
-## A polygon (screen points) filled in 2-pixel scanlines.
+## A polygon (screen points) filled in 1-pixel scanlines.
 func _fill(pts: PackedVector2Array, col: Color) -> void:
 	var lo := pts[0].y
 	var hi := pts[0].y
@@ -355,8 +379,8 @@ func _fill(pts: PackedVector2Array, col: Color) -> void:
 				xs.append(a.x + (y - a.y) / (b.y - a.y) * (b.x - a.x))
 		xs.sort()
 		for k in range(0, xs.size() - 1, 2):
-			_r(Rect2(roundf(xs[k]), y, roundf(xs[k + 1]) - roundf(xs[k]), 2.0), col)
-		y += 2.0
+			_r(Rect2(roundf(xs[k]), y, roundf(xs[k + 1]) - roundf(xs[k]), 1.0), col)
+		y += 1.0
 
 
 func _blob(at: Vector2, r: float, seed_: int, col: Color, squash := 1.0) -> void:
@@ -368,24 +392,20 @@ func _blob(at: Vector2, r: float, seed_: int, col: Color, squash := 1.0) -> void
 	_fill(pts, col)
 
 
-## One more pair of feet on a cell: its n-th clod, and the soft dab under the third and the sixth.
+## One more pair of feet on a cell: fine grit at the art's pixel scale (single pixels of mud and boot-scuff), and under the second and fifth a faint damp tint.
 func _paint_cell(key: Vector2i, n: int) -> void:
 	var h := TownFloor._hash(key.x * 7 + 3, key.y * 13 + 5)
 	var c := (Vector2(key) + Vector2(0.5, 0.5)) * CELL
-	if n == 3 or n == 6:
-		var q := Iso.ground_to_screen(c + Vector2(float(h % 5) - 2.0, float((h / 5) % 5) - 2.0) * 0.05).round()
-		var sc := Color(0.19, 0.12, 0.07, 0.07 + float(n) * 0.01)
-		_r(Rect2(q + Vector2(-4, -3), Vector2(8, 2)), sc)
-		_r(Rect2(q + Vector2(-7, -1), Vector2(14, 2)), sc)
-		_r(Rect2(q + Vector2(-4, 1), Vector2(8, 2)), sc)
-	if n <= 4:
-		var k := n - 1
-		var hh := TownFloor._hash(h + k * 17, k * 5 + 3)
-		var p := Iso.ground_to_screen(c + Vector2(float(hh % 9) - 4.0, float((hh / 9) % 9) - 4.0) * 0.055).round()
-		var col := Color(0.20, 0.12, 0.07, 0.42 + float(k) * 0.06)
-		_r(Rect2(p, Vector2(2 + hh % 3, 1 + hh % 2)), col)
-		if hh % 4 == 0:
-			_r(Rect2(p + Vector2(1, -1), Vector2(2, 1)), col.lightened(0.18))
+	if n == 2 or n == 5:  # soft mud tint: scattered faint pixels over the cell's neighbourhood
+		for k in 16:
+			var hh := TownFloor._hash(h + k * 29 + n * 101, k * 7 + 3)
+			var g := c + Vector2(float(hh % 21) - 10.0, float((hh / 21) % 21) - 10.0) * 0.036
+			_r(Rect2(Iso.ground_to_screen(g).round(), Vector2.ONE), Color(0.30, 0.21, 0.12, 0.10 + float(hh % 5) * 0.02))
+	for k in 5:  # grit: this step's pixels
+		var hh := TownFloor._hash(h + (n * 5 + k) * 17, k * 5 + n)
+		var g := c + Vector2(float(hh % 17) - 8.0, float((hh / 17) % 17) - 8.0) * 0.03
+		var dark := hh % 3 == 0
+		_r(Rect2(Iso.ground_to_screen(g).round(), Vector2.ONE), Color(0.17, 0.11, 0.07, 0.34) if dark else Color(0.33, 0.24, 0.15, 0.30))
 
 
 func _paint_scorch(s: Dictionary) -> void:

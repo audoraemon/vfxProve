@@ -489,3 +489,10 @@ Ruling: CW2-22 - Gate sets: base (level 1, default deploy, both looks), position
 - Halcyon tools beyond the three; tools at a Tier other than the town's own.
 - Per-town gatehouse skins; a painted camp.
 - Tuning the Capital's crusade beyond the bench and the report.
+
+## User answers (2026-12-16)
+
+- **Q1, Q2 (escalation):** one tool per crusade (2nd: tower, 3rd: catapult, 4th: riders), then a rotating pair, never all three. As the spec's default.
+- **Q3 (a lost crusade):** still raises Halcyon's level at that town. As default.
+- **Q4 (fallen cost):** 1 believer per fallen militia figure on a win. It may drop the town under 90%, and the next crusade then waits until the town is back to 90%. As default.
+- **Q5 (works):** last one battle only. As default.

@@ -54,6 +54,8 @@ const CLEAR := Color("6e8230")
 ## The mission opens with the camera sweeping in under its banner (Last Judgement: to the Citadel, MANIFEST), and
 ## the clock only starts when it arrives (spec §1). Where it sweeps from and to is the mission's (MissionDef).
 const INTRO_SECONDS := 2.0
+## How long each of a director's opening lines (a herald's proclamation) holds before the next, after the tour (the HUD's banner stays 2.2 s).
+const SPEECH_GAP := 2.4
 ## The sweep starts as far out as the zoom goes.
 const INTRO_FROM_ZOOM := 0.85  # not the player's limit: the sweep is tuned from here
 ## A board night that heard wishes ends its first intro with one last hold at the play spot (v0.11.1, spec §2), showing only
@@ -238,6 +240,14 @@ var _prayers_hold := 0.0
 ## The intro's tour of a Night 2 mission's key places (v0.10 M6, spec §5), played in place of the sweep; null for a
 ## sweep, or once the camera has landed.
 var _tour: IntroTour
+## The director's opening lines (MissionDirector.opening_lines()), said on the banner once the tour is done while the clock still waits: the lines, the one
+## to say next, and the seconds until it. Empty for every mission but the Crusade's.
+var _speech: Array[String] = []
+var _speech_i := 0
+var _speech_t := 0.0
+## Where the camera rests while an opening line is up (a glide to the speaker), Vector2.INF when it rests where the tour left it.
+var _speech_focus := Vector2.INF
+var _speech_cam := Vector2.INF
 ## True from the last blow to Results: the slow-motion ending is playing out (note 9).
 var _ending := false
 ## The legend of marks (v0.11.1, spec §4) while it is open; null otherwise. The night waits while it is up.
@@ -905,8 +915,15 @@ func _begin_intro(play: MissionDef) -> void:
 		_bf.sim_zoom = SIM_INTRO_ZOOM
 		_bf.camera.position = Iso.ground_to_screen(play.intro_from).round()
 		var stops: Array = _director.tour() if _director != null else []
-		_tour = IntroTour.new().setup(play.intro_from, raised(stops), play.camera()) if not stops.is_empty() else null
+		var pace: Vector2 = _director.tour_pace() if _director != null else Vector2.ZERO
+		_tour = IntroTour.new().setup(play.intro_from, raised(stops), play.camera(), pace) if not stops.is_empty() else null
 		_intro_left = _tour.seconds() if _tour != null else INTRO_SECONDS
+		_speech = _director.opening_lines() if _director != null and _tour != null else ([] as Array[String])
+		_speech_i = 0
+		_speech_t = 0.0
+		_speech_focus = Vector2.INF
+		_speech_cam = Vector2.INF
+		_intro_left += float(_speech.size()) * SPEECH_GAP
 		if play.intro_banner != "":
 			_rules.banner.emit(play.intro_banner)
 
@@ -1065,6 +1082,8 @@ func touring() -> bool:
 ## Ends the intro at once (v0.10 M6): the sweep or the tour lands, and the clock starts.
 func skip_intro() -> void:
 	if in_intro():
+		if not _speech.is_empty() and is_instance_valid(_hud):
+			_hud.drop_banners()  # a skipped opening leaves none of its lines to appear over the play
 		_land()
 
 
@@ -1085,6 +1104,9 @@ func _land() -> void:
 	_intro_left = 0.0
 	_prayers_hold = 0.0
 	_tour = null
+	_speech = []
+	_speech_focus = Vector2.INF
+	_speech_cam = Vector2.INF
 	_bf.camera.position = Iso.ground_to_screen(play.camera()).round()
 	_bf.camera.zoom_to(PLAY_ZOOM)
 	_bf.sim_zoom = SIM_PLAY_ZOOM
@@ -1109,6 +1131,24 @@ func _intro_step(delta: float) -> float:
 		# Up to the hold's start, and no further; inside the hold nothing is spent while a banner hides the plate.
 		return minf(delta, maxf(_intro_left - _prayers_hold, 0.0))
 	return delta
+
+
+## The tour is done: the director's opening lines go up one after another (a herald, then our Prophet), SPEECH_GAP apart, while the clock waits.
+func _say_opening(dt: float) -> void:
+	if _speech_i >= _speech.size():
+		return
+	_speech_t -= dt
+	if _speech_t > 0.0:
+		return
+	_rules.banner.emit(_speech[_speech_i])
+	if _director != null:
+		_director.opening_said(_speech_i)
+	if _director != null:
+		_speech_focus = _director.opening_focus(_speech_i)
+		if _speech_cam == Vector2.INF and _tour != null:
+			_speech_cam = _tour.camera()
+	_speech_i += 1
+	_speech_t = SPEECH_GAP
 
 
 ## The HUD's view of the intro (v0.11.1): `intro` while it runs, and the prayers plate only in the last PRAYERS_SECONDS and with
@@ -1331,7 +1371,7 @@ func _play_ending() -> void:
 	if not _scripted:
 		# The scripted runs keep milestone 3's timing: no slow motion for them.
 		_bf.ctx.impact.set_base_time_scale(ENDING_TIME_SCALE)
-		var wait := ASCEND_SECONDS if _rules.ascended else (RITE_SECONDS if _rite_won() else ENDING_SECONDS)
+		var wait := ASCEND_SECONDS if _rules.ascended else (RITE_SECONDS if _rite_won() else maxf(ENDING_SECONDS, _rules.director.ending_seconds() if _rules.director != null else 0.0))
 		# Frame time counted from the next frame, each frame's share capped: a SceneTreeTimer made during _process is charged
 		# that whole frame's delta at once, so one long frame before the ending (a hitch on a loaded machine: 3 s and more)
 		# used to swallow the slow motion and report within the same frame -- before a Restart could come, or a fade-in end.
@@ -1434,7 +1474,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		set_believer_view(not believer_view)
 		return
 	if in_intro() and not (event is InputEventKey and event.physical_keycode == KEY_ESCAPE):
-		if skips_tour(event):  # a sweep and the prayers' hold skip as a tour does (v0.11.1, spec §2)
+		if skips_tour(event) or (_director != null and _director.skip_on_any_key() and event is InputEventKey and event.pressed and not event.echo):  # a sweep and the prayers' hold skip as a tour does (v0.11.1, spec §2)
 			if is_inside_tree():
 				get_viewport().set_input_as_handled()
 			skip_intro()
@@ -1714,6 +1754,8 @@ func _process(delta: float) -> void:
 			var stage: int = _crowd.alarms.stage if _crowd != null else 0
 			var panic := _crowd.panic_level() if _crowd != null else 0.0
 			_music_heat = Music.cool(_music_heat, Music.heat(1.0 - _rules.stability.total(), stage, panic), 0.5)
+			if _rules.director != null:
+				_music_heat = maxf(_music_heat, _rules.director.music_heat())  # the director's own tier (the Crusade's waves)
 			Music.set_intensity(_music_heat)
 			Music.set_mood(_mood())
 	_sync_intro_hud()
@@ -1732,6 +1774,11 @@ func _process(delta: float) -> void:
 			_bf.sim_zoom = lerpf(SIM_INTRO_ZOOM, SIM_PLAY_ZOOM, _tour.zoom_k())
 			# One thing at a time (v0.11.1): a banner up means no caption (it is the HUD's one message).
 			_hud.set_caption("" if _hud.banner_up() else _tour.caption())
+			if _tour.done():
+				_say_opening(step)
+				if _speech_focus != Vector2.INF and _speech_cam != Vector2.INF:
+					_speech_cam = _speech_cam.lerp(_speech_focus, 1.0 - exp(-step * 3.0))  # the camera glides to whoever speaks
+					_bf.camera.position = Iso.ground_to_screen(_speech_cam).round()
 		else:
 			var k := clampf(1.0 - maxf(_intro_left - _prayers_hold, 0.0) / INTRO_SECONDS, 0.0, 1.0)
 			var smooth := k * k * (3.0 - 2.0 * k)  # not "ease": that is a global function, and shadowing it warns

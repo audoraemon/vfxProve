@@ -13,6 +13,13 @@ class Rec extends Node:
 		played.append([cue, at, db])
 		return null
 
+	func cues_seen() -> Array:
+		var out := []
+		for r in played:
+			if not out.has(r[0]):
+				out.append(r[0])
+		return out
+
 	func count(cue: StringName) -> int:
 		var n := 0
 		for r in played:
@@ -33,10 +40,10 @@ static func run(t) -> void:
 static func _catalog(t) -> void:
 	for kind: StringName in WarSound.CUES:
 		var cue: StringName = WarSound.CUES[kind][0]
-		t.check(Sfx.CATALOG.has(cue) and Sfx.paths_for(cue).size() >= 2, "%s plays the existing cue %s" % [kind, cue])
+		t.check(Sfx.CATALOG.has(cue) and Sfx.paths_for(cue).size() >= (2 if kind in WarSound.TASK_11 else 1), "%s plays the existing cue %s" % [kind, cue])
 		t.check(cue != &"msn_mob" and not Sfx.CATALOG[cue].get("loop", false), "%s is a one-shot, not a loop" % kind)
 	t.check(Sfx.CATALOG.has(WarSound.MOB) and int(Sfx.CATALOG[WarSound.MOB].voices) == 1, "the melee bed is a one-voice cue")
-	t.check(WarSound.CUES.size() == 7 and not Sfx.CATALOG.has(&"war_march") and not Sfx.CATALOG.has(&"march_drum"), "seven cues, no march sound")
+	t.check(WarSound.CUES.size() == 16 and not Sfx.CATALOG.has(&"war_march") and not Sfx.CATALOG.has(&"march_drum"), "seven cues, no march sound")
 
 
 static func _bed(t) -> void:
@@ -58,7 +65,13 @@ static func _signals(t) -> void:
 	var snd := WarSound.new().setup(d, ctx)
 	for kind: StringName in WarSound.CUES:
 		d.cue.emit(kind, Vector2(5, 5))
-		t.check(rec.count(WarSound.CUES[kind][0]) == 1, "the %s cue plays its sound once" % kind)
+		t.check(rec.count(WarSound.CUES[kind][0]) >= 1, "the %s cue plays its sound" % kind)
+	for cue: StringName in rec.cues_seen():
+		var shared := 0  # kinds that map to the same catalog cue (the horn: wave and herald; the chant: ring and pulse; the fanfare: march and Champion)
+		for k: StringName in WarSound.CUES:
+			if WarSound.CUES[k][0] == cue:
+				shared += 1
+		t.check(rec.count(cue) == shared, "the cue %s sounds once for each of its %d kinds" % [cue, shared])
 	t.check(rec.played.size() == WarSound.CUES.size(), "each signal made exactly one sound (%d)" % rec.played.size())
 	for r in rec.played:
 		if r[0] == &"msn_chant":

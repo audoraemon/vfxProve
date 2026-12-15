@@ -186,3 +186,20 @@ Ruling: CW-G2 - The gate is `crusade_gate.sh` (one type per call, both looks, `-
 - **CW-F3, endings:** the win reasons are "broken" (Halcyon's spirit) and "cleared" (the field after wave 3), "THE CRUSADE IS BROKEN" and "THE FIELD IS CLEARED". The unused "champion" reason is gone (CW-P18).
   The cards and the mission text say "Break their spirit, or clear the field, before dawn." The spirit bars' card tells CW12 and CW28: spirit falls with every death and flight and a god's kill near the host lifts ours.
 - **CW-F4, risen on the War Field:** a zombie raised from a militia corpse on the War Field wears `WarPalette.material()` like every militia figure (no raw key green); Raise is not restricted.
+
+## Polish round, lane M: moments, scenes, feedback and music (2026-12-15)
+
+- **CW-M-1, the opening is intro time, not battle time:** the opening plays inside Mission's intro (`_rules.set_process(false)`), so `rules.time_left` and the director's `elapsed` (and with them the 300 s clock and
+  the wave times 0, 84 and 168 s) start only after it. It is the intro banner, a 4.0 s pan (`tour_pace()` 0.5 s a move, 0.667 s a hold; Halcyon's host, our line, our gate), then the herald's and our Prophet's lines
+  (`opening_lines()`, 2.4 s apart). Any key skips all of it (`skip_on_any_key()`) and drops its banners. A scripted run takes no intro at all (`_scripted`), and the gate and routes harness set `_intro_left = 0`, so no
+  `crusade_` reference row moved from the scenes (see the report).
+- **CW-M-2, the camera and the world are touched in real play only:** WarMoments' shake, kick, glide and hit-stop run only when `Impact.hitstop_enabled` (a gate or routes run turns it off; a bench is also excluded), so no replay
+  checksum can move through the camera's position (which steps off-screen people less often). The drawing (sparks, dust, rings, banners) always runs; it reads the battle and changes none of it.
+- **CW-M-3, the wave telegraph:** a horn (`town_horn`) sounds, a dust plume rises from the camp (or the Champion's rear) and the view is nudged toward it, 8 s before wave 2 (76 s) and wave 3 (160 s) leave camp. Wave 1 is
+  announced by the herald's horn in the opening.
+- **CW-M-4, the Champion's entrance:** at 168 s a one-second slow-down (hit-stop 1.0 s at 0.22), his name and title on a second banner (`WarScenes.CHAMPIONS`, one of six by the field's own draw), the fanfare, and the
+  `music_sting_start` sting. His chase stems (Task 11) play while he rides.
+- **CW-M-5, ram and gate:** a ram blow shakes the view (0.42) and stops the world 0.06 s; the gate giving way shakes 0.9, stops 0.16 s and bursts into dust. Both only when the gate is near the view.
+- **CW-M-6, the endings:** a win raises the god's banner over the survivors (the view glides to them); a loss raises Halcyon's sun banner over the gate. The ending plays 5.5 s (`ending_seconds()`) instead of 3.
+- **CW-M-7, music tiers (Music.set_intensity through `music_heat()`):** opening 0.12 (calm and tension), wave 1 0.32 (base stem), wave 2 0.5 (drums in), wave 3 0.6 (still under CHASE_UNTIL 0.66, so the Champion's chase
+  stems play), the Champion felled or the battle won 0.85 (all three stems, the lead too). No march drum and no march loop were added.

@@ -15,7 +15,20 @@ const CHANT := &"chant"
 const RAM := &"ram"
 const DISMAY := &"dismay"
 const WIN := &"win"
+## Polish lane M's moments: the wave's horn, the Champion's entrance, the gate giving way, a squad's rout cry, the militia's cheer when the god casts,
+## the loss, a priest ring's chant pulse (quiet), the herald's trumpet and our Prophet's answer.
+const HORN := &"horn"
+const CHAMPION := &"champion"
+const GATE_BREAK := &"gate_break"
+const ROUT := &"rout"
+const CAST := &"cast"
+const LOSE := &"lose"
+const PULSE := &"pulse"
+const HERALD := &"herald"
+const PROPHET := &"prophet"
 
+## Task 11's seven kinds (each has at least two takes to vary).
+const TASK_11 := [MARCH, KNIGHTS, BEARER, CHANT, RAM, DISMAY, WIN]
 ## cue kind -> [catalog cue, dB over the cue's own level].
 const CUES := {
 	MARCH: [&"msn_fanfare", 0.0],
@@ -25,6 +38,15 @@ const CUES := {
 	RAM: [&"msn_knock", 0.0],
 	DISMAY: [&"msn_dismay", 0.0],
 	WIN: [&"msn_cheer", 0.0],
+	HORN: [&"town_horn", 0.0],
+	CHAMPION: [&"msn_fanfare", 2.0],
+	GATE_BREAK: [&"collapse_timber", 2.0],
+	ROUT: [&"cit_shout", 6.0],
+	CAST: [&"sol_rally", 0.0],
+	LOSE: [&"msn_dismay", 2.0],
+	PULSE: [&"msn_chant", -14.0],
+	HERALD: [&"town_horn", 0.0],
+	PROPHET: [&"sol_order", 0.0],
 }
 const MOB := &"msn_mob"
 ## The melee bed: nothing under MOB_MIN engaged; from MOB_GAP.y seconds apart and MOB_LOW dB at MOB_MIN up to MOB_GAP.x and MOB_HIGH at MOB_FULL.

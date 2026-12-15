@@ -1,0 +1,247 @@
+class_name WarMoments
+extends Node2D
+## The Crusade's big moments and living feedback, seen (polish lane M; WarSound is the same moments heard): it answers the director's `cue(kind, at)` signal
+## and the field's blows, and owns the two pooled drawing nodes (WarFx: sparks, dust, rings, motes; WarFlags: banners). Look and feel only: it reads the
+## battle and never changes it, draws no number from the crowd, and the camera's shake, kick and hit-stop (everything that touches how the world is
+## stepped) are used only when the run is real play (Impact.hitstop_enabled; a gate or routes run turns it off), so a replay's checksum cannot move.
+##   - a wave's telegraph (`horn`): a dust plume from the camp for TELEGRAPH_SECONDS and a nudge of the view toward it;
+##   - the Champion's entrance (`champion`): a short slow-down and a sting;
+##   - a ram blow (`ram`) and the gate giving way (`gate_break`): a shake and a short hit-stop, the gate's dust;
+##   - blades and arrows: sparks; a squad's rout (`rout`): its banner dropped; the god's cast (`cast`): the militia's cheer motes;
+##   - a priest's ring: a chant pulse every PULSE_EVERY seconds;
+##   - the ending (`win`, `lose`): the survivors raise the god's banner, or Halcyon's sun banner rises over the gate, and the view glides to it.
+
+const TELEGRAPH_SECONDS := 8.0
+const PULSE_EVERY := 5.0
+## The nudge toward a wave, px, and the shake a ram blow and the gate's fall add (CameraShake trauma 0..1).
+const NUDGE_PX := 26.0
+const SHAKE_RAM := 0.42
+const SHAKE_GATE := 0.9
+const STOP_RAM := Vector2(0.06, 0.05)
+const STOP_GATE := Vector2(0.16, 0.04)
+const STOP_CHAMPION := Vector2(1.0, 0.22)
+## A blow's sparks come from one blow in this many (a melee of two hundred is a hail of them), and no clash is spawned off the screen.
+const CLASH_EVERY := 3
+const GLIDE_SECONDS := 1.6
+
+var fx: WarFx
+var flags: WarFlags
+## The kinds of cue answered, newest last (a test reads it).
+var heard: Array[StringName] = []
+
+var _dref: WeakRef
+var _ctx: FxContext
+var _clash_n := 0
+var _pulse := {}
+## The camera's moves of a moment: [{to, dur}] one after another (the Champion's entrance goes out, holds, comes back; the ending goes out and stays), from `_glide_from`.
+var _glide: Array[Dictionary] = []
+var _glide_from := Vector2.INF
+var _glide_t := 0.0
+var _stop_in := -1.0
+var _field_ref: WeakRef
+
+
+func setup(d: CrusadeDirector, ctx: FxContext) -> WarMoments:
+	name = "WarMoments"
+	_dref = weakref(d)
+	_ctx = ctx
+	fx = WarFx.new()
+	fx.name = "WarFx"
+	add_child(fx)
+	flags = WarFlags.new()
+	flags.name = "WarFlags"
+	flags.z_index = 3
+	add_child(flags)
+	d.cue.connect(_on_cue)
+	if d.shots != null:
+		d.shots.landed = _arrow_landed
+	if d.crowd != null and is_instance_valid(d.crowd._field):
+		_field_ref = weakref(d.crowd._field)
+		d.crowd._field.enemy_struck.connect(_on_struck)
+	return self
+
+
+func _director() -> CrusadeDirector:
+	return _dref.get_ref() as CrusadeDirector if _dref != null else null
+
+
+## Real play: the run's hit-stop is on. A gate or routes run, and a test with no context, are not. `--war-scenes` (a capture aid, user args) turns the camera
+## moments on for a scripted windowed run, so a win can be photographed without playing it.
+func _real() -> bool:
+	if _ctx == null or _ctx.impact == null:
+		return false
+	return _ctx.impact.hitstop_enabled or "--war-scenes" in OS.get_cmdline_user_args()
+
+
+func _arrow_landed(_from: Vector2, to: Vector2, kind: int) -> void:
+	fx.arrow_hit(to, kind == WarShots.Kind.BOLT)
+
+
+func _on_struck(e: DummyEnemy, by: DummyEnemy) -> void:
+	var a := e as Person
+	var b := by as Person
+	if a == null or b == null or a.side == 0 or b.side == 0 or a.side == b.side:
+		return
+	_clash_n += 1
+	if _clash_n % CLASH_EVERY != 0:
+		return
+	fx.clash((a.ground_pos + b.ground_pos) * 0.5)
+
+
+func _on_cue(kind: StringName, at: Vector2) -> void:
+	heard.append(kind)
+	var d := _director()
+	if d == null or at == Vector2.INF:
+		return
+	match kind:
+		&"horn":
+			fx.plume(_on_horizon(at), TELEGRAPH_SECONDS)
+			_nudge_toward(at)
+		&"champion":
+			if _real() and not d.benching:
+				_stop_in = 0.7  # the slow-down starts as the view arrives on him
+				_shot(at, [0.7, 1.0, 0.7], true)
+			if not d.benching:
+				Music.sting(&"music_sting_start")
+		&"ram":
+			_shake(at, SHAKE_RAM, STOP_RAM)
+		&"gate_break":
+			fx.burst(at)
+			_shake(at, SHAKE_GATE, STOP_GATE)
+		&"rout":
+			flags.drop(at, WarPalette.HALCYON_GOLD)
+		&"cast":
+			fx.cheer(at, WarPalette.god_colour().lightened(0.35))
+		&"herald":
+			fx.ring(at, 2.2, Color(WarPalette.HALCYON_GOLD, 0.95))
+		&"prophet":
+			fx.ring(at, 2.2, WarPalette.god_colour().lightened(0.3))
+		&"win":
+			var home := d.ours_centre()
+			var spot := home if home != Vector2.INF else at
+			flags.raise_god(spot, WarPalette.god_colour())
+			_shot(spot, [GLIDE_SECONDS], false)
+		&"lose":
+			flags.raise_sun(at)
+			_shot(at, [GLIDE_SECONDS], false)
+
+
+## The view is pushed toward `at` and springs back (CameraShake.kick), as a hand nudges a map.
+func _nudge_toward(at: Vector2) -> void:
+	var d := _director()
+	if not _real() or d == null or d.benching or _ctx.shake == null:
+		return
+	var dir := Iso.ground_to_screen(at) - _view_centre()
+	if dir.length() < 8.0:
+		return
+	_ctx.shake.kick(dir.normalized() * NUDGE_PX)
+
+
+## A blow's shake and stop, only for what is near the view (the gate far off the screen is heard, not felt).
+func _shake(at: Vector2, trauma: float, stop: Vector2) -> void:
+	var d := _director()
+	if not _real() or d == null or d.benching or _ctx.shake == null:
+		return
+	if not _in_view(at):
+		return
+	_ctx.shake.add_trauma(trauma)
+	_ctx.impact.hitstop(stop.x, stop.y)
+
+
+func _view_centre() -> Vector2:
+	var cam := _ctx.shake
+	return cam.get_screen_center_position() if cam.is_inside_tree() else cam.position
+
+
+## Whether ground point `at` is within a third more than the view (a camera out of the tree, as in a test, sees everywhere).
+func _in_view(at: Vector2) -> bool:
+	var cam := _ctx.shake
+	if not cam.is_inside_tree():
+		return true
+	var half := cam.get_viewport_rect().size * 0.5 / maxf(cam.zoom.x, 0.05)
+	var off := (Iso.ground_to_screen(at) - _view_centre()).abs()
+	return off.x <= half.x * 1.3 and off.y <= half.y * 1.3
+
+
+## The view goes to ground point `at` and holds, in the durations given (out, hold, back: the last returns to where it was when `back`), unless a pan key is pressed.
+func _shot(at: Vector2, durations: Array, back: bool) -> void:
+	var d := _director()
+	if not _real() or d == null or d.benching or _ctx.shake == null:
+		return
+	var cam := _ctx.shake
+	var size := cam.get_viewport_rect().size if cam.is_inside_tree() else Vector2(1280.0, 720.0)
+	var goal := Mission.clamp_view(Iso.ground_to_screen(at).round(), cam.zoom.x, size)
+	_glide_from = cam.position
+	_glide.clear()
+	for i in durations.size():
+		var to := _glide_from if (back and i == durations.size() - 1) else goal
+		_glide.append({"to": to, "dur": float(durations[i])})
+	_glide_t = 0.0
+
+
+## Where a far moment shows in the view: itself when it is on screen, else the point at the screen's edge toward it (dust on the horizon, rolling in).
+func _on_horizon(at: Vector2) -> Vector2:
+	if _ctx == null or _ctx.shake == null or not _ctx.shake.is_inside_tree():
+		return at
+	var cam := _ctx.shake
+	return horizon(at, _view_centre(), cam.get_viewport_rect().size * 0.5 / maxf(cam.zoom.x, 0.05) * 0.8)
+
+
+## Ground point `at` if its screen point is within `half` of the view's centre `c` (screen px), else the point on that box's edge toward it.
+static func horizon(at: Vector2, c: Vector2, half: Vector2) -> Vector2:
+	var v := Iso.ground_to_screen(at) - c
+	if absf(v.x) <= half.x and absf(v.y) <= half.y:
+		return at
+	var k := minf(half.x / maxf(absf(v.x), 0.001), half.y / maxf(absf(v.y), 0.001))
+	return Iso.screen_to_ground(c + v * k)
+
+
+func _process(delta: float) -> void:
+	var real := delta / maxf(Engine.time_scale, 0.05)
+	if not _glide.is_empty() and _ctx != null and _ctx.shake != null:
+		if Battlefield.key_pan_dir() != Vector2.ZERO:
+			_glide.clear()  # the player's own hand on the camera wins
+		else:
+			_glide_t += real
+			var leg: Dictionary = _glide[0]
+			var k := clampf(_glide_t / float(leg.dur), 0.0, 1.0)
+			_ctx.shake.position = _glide_from.lerp(leg.to, k * k * (3.0 - 2.0 * k)).round()
+			if _glide_t >= float(leg.dur):
+				_glide_from = leg.to
+				_glide_t = 0.0
+				_glide.remove_at(0)
+	if _stop_in >= 0.0:
+		_stop_in -= real
+		if _stop_in < 0.0 and _real():
+			_ctx.impact.hitstop(STOP_CHAMPION.x, STOP_CHAMPION.y)
+	var d := _director()
+	if d == null or d.phase != CrusadeDirector.Phase.BATTLE:
+		return
+	_pulses(d, delta)
+
+
+## A priest's ring pulses with his chant: a ring of gold widening from its middle, a soft chant with it.
+func _pulses(d: CrusadeDirector, delta: float) -> void:
+	var seen := {}
+	for r in d.sanctum.rings():
+		var key := Vector2i(r.at)
+		seen[key] = true
+		var left: float = _pulse.get(key, PULSE_EVERY * 0.5) - delta
+		if left <= 0.0:
+			left = PULSE_EVERY
+			fx.ring(r.at, float(r.r), Color(WarPalette.HALCYON_GOLD, 0.85))
+			d.cue.emit(WarSound.PULSE, r.at)
+		_pulse[key] = left
+	for key: Vector2i in _pulse.keys():
+		if not seen.has(key):
+			_pulse.erase(key)
+
+
+func teardown() -> void:
+	var f: Object = _field_ref.get_ref() if _field_ref != null else null
+	if f != null and (f as EnemyField).enemy_struck.is_connected(_on_struck):
+		(f as EnemyField).enemy_struck.disconnect(_on_struck)
+	var d := _director()
+	if d != null and d.shots != null and is_instance_valid(d.shots):
+		d.shots.landed = Callable()
+	_glide.clear()

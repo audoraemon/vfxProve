@@ -6088,11 +6088,92 @@ func _crusade_play(which: String) -> void:
 		return
 	print("BEHAVIOUR crusade look=%s" % ["night" if mission._town.look == Town.Look.NIGHT else "day"])
 	var memo := {}
+	var snaps := _crusade_snaps()
 	await _scripted("crusade", "play",
 		func() -> String:
+			snaps.call()
 			var ctx := _route_ctx(memo)
 			return CRUSADE_ROUTES.act_none(self, ctx) if which == "none" else CRUSADE_ROUTES.act(god_type, self, ctx),
 		func() -> String: return CRUSADE_ROUTES.state(self, _route_ctx(memo)))
+	if "--end-shot" in OS.get_cmdline_user_args():  # polish B: the field after the battle (crows, smoke, the dead), 8 s on
+		var d := mission._rules.director as CrusadeDirector
+		var bf: Battlefield = mission._bf
+		var out := String(Battlefield.arg_value(OS.get_cmdline_user_args(), "--out"))
+		await _frames(480)
+		bf.camera.zoom = Vector2.ONE
+		bf.camera.position = (Iso.ground_to_screen(_crusade_focus(d)) + Vector2(0, -16)).round()
+		bf.camera.reset_smoothing()
+		await _frames(4)
+		var tag := "night" if mission._town.look == Town.Look.NIGHT else "day"
+		bf.get_viewport().get_texture().get_image().save_png("%s/%s_end_z10.png" % [out, tag])
+		print("CRUSADEEND crows=%d" % d._art.scars.crows())
+
+
+## Polish lane B: `--shots-at=60,180 --out=<dir>` on the crusade's play/none cases photographs the field as the player sees it at those battle seconds
+## (HUD on, the game's own camera), then framed at zoom 1 on the middle of the fighting, once each (PNGs <dir>/<day|night>_t<second>_<view>.png). Returns the
+## callable the policy's act() calls every look; it does nothing without the flags. Not in any checksum.
+func _crusade_snaps() -> Callable:
+	var args := OS.get_cmdline_user_args()
+	var at: Array = []
+	for w in String(Battlefield.arg_value(args, "--shots-at")).split(",", false):
+		at.append(float(w))
+	var out := String(Battlefield.arg_value(args, "--out"))
+	var st := {"i": 0, "stage": 0}
+	if at.is_empty() or out == "":
+		return func() -> void: pass
+	DirAccess.make_dir_recursive_absolute(out)
+	var d := mission._rules.director as CrusadeDirector
+	var bf: Battlefield = mission._bf
+	var tag := "night" if mission._town.look == Town.Look.NIGHT else "day"
+	return func() -> void:
+		if int(st.i) >= at.size() or d == null:
+			return
+		var secs := int(at[int(st.i)])
+		if d.elapsed < float(secs):
+			return
+		var fn := "%s/%s_t%03d" % [out, tag, secs]
+		if int(st.stage) == 0:
+			bf.get_viewport().get_texture().get_image().save_png(fn + "_player.png")
+			var focus := _crusade_focus(d)
+			st.cam = [bf.camera.zoom, bf.camera.position]
+			bf.camera.zoom = Vector2.ONE
+			bf.camera.position = (Iso.ground_to_screen(focus) + Vector2(0, -16)).round()
+			bf.camera.reset_smoothing()
+			st.stage = 1
+		elif int(st.stage) == 1:
+			bf.get_viewport().get_texture().get_image().save_png(fn + "_z10.png")
+			bf.camera.zoom = Vector2(0.5, 0.5)
+			bf.camera.reset_smoothing()
+			st.stage = 2
+		else:
+			bf.get_viewport().get_texture().get_image().save_png(fn + "_z05.png")
+			bf.camera.zoom = st.cam[0]
+			bf.camera.position = st.cam[1]
+			bf.camera.reset_smoothing()
+			st.stage = 0
+			st.i = int(st.i) + 1
+
+
+## Where the scars are thickest (the bodies and the power marks), else the middle of the living squads: the camera's ground point for the polish shots.
+func _crusade_focus(d: CrusadeDirector) -> Vector2:
+	var sum := Vector2.ZERO
+	var n := 0
+	var scars: WarScars = d._art.scars if d._art != null else null
+	if scars != null:
+		for b: Dictionary in scars._bodies:
+			sum += b.pos
+			n += 1
+		for b: Dictionary in scars._scorch + scars._craters:
+			sum += b.at
+			n += 1
+	if n < 3:
+		sum = Vector2.ZERO
+		n = 0
+		for sq in d.halcyon + d.ours:
+			if sq.alive() > 0:
+				sum += sq.centre()
+				n += 1
+	return sum / maxf(n, 1.0)
 
 
 ## Art round 4: `--scenario=crusade --case=shots --out=<dir> [--look=night]` (windowed) photographs the War Field at zoom 3, 1 and 0.5 on the camp,
@@ -6191,6 +6272,13 @@ func _crusade_field() -> void:
 	await shoot.call("wood", WarField.WOOD.get_center(), all)
 	await shoot.call("ourne", Vector2(29.0, -19.5), all)
 	await shoot.call("ourse", Vector2(29.0, 19.5), all)
+	await shoot.call("farmne", Vector2(21.0, -17.0), all)
+	await shoot.call("farmse", Vector2(25.0, 15.0), all)
+	await shoot.call("wheat", Vector2(-20.0, -17.0), all)
+	await shoot.call("wheats", Vector2(-20.0, 17.0), all)
+	await shoot.call("stakes", Vector2(28.0, -5.0), all)
+	await shoot.call("post", Vector2(25.4, -8.2), [3.0])
+	await shoot.call("cheer", Vector2(33.0, -9.0), [3.0])
 	await shoot.call("wall", Vector2(32.0, -10.0), [1.0, 0.5])
 	await shoot.call("field", Vector2(0.0, 0.0), [0.5])
 	if is_instance_valid(d.ram):

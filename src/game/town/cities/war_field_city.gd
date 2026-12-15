@@ -58,6 +58,7 @@ func blockers() -> Array[Rect2]:
 	out.append_array(field.tents())
 	out.append_array(field.our_tents())
 	out.append(field.wall())
+	out.append_array(WarFarm.solids())
 	return out
 
 
@@ -86,6 +87,13 @@ func look_lights() -> Array[Dictionary]:
 	for g in WarFieldArt.torches():
 		out.append({"pos": Iso.ground_to_screen(g) + Vector2(0.0, -WarFieldArt.WALL_H), "g": g, "radius": 54.0,
 			"color": Color(1.0, 0.74, 0.40), "flicker": 0.7, "alpha": 0.6})
+	# the torch posts along both lines, and the two burning farmsteads (a wide flickering glow)
+	for g: Vector2 in WarFarm.TORCH_POSTS:
+		out.append({"pos": Iso.ground_to_screen(g) + WarFarm.POST_FLAME, "g": g, "radius": 52.0, "color": Color(1.0, 0.70, 0.34),
+			"flicker": 0.8, "alpha": 0.6})
+	for g: Vector2 in WarFarm.burning():
+		out.append({"pos": Iso.ground_to_screen(g) + Vector2(0.0, -34.0), "g": g, "radius": 110.0, "color": Color(1.0, 0.52, 0.2),
+			"flicker": 1.0, "alpha": 0.85})
 	return out
 
 

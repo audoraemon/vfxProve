@@ -7,6 +7,9 @@ static func run(t) -> void:
 	City.use(&"aldermere")
 	_lists(t)
 	_layouts(t)
+	_farm(t)
+	_dressing(t)
+	_scars_and_dawn(t)
 	_draw_and_look(t)
 	_world(t, Town.Look.NIGHT)
 	_world(t, Town.Look.DAY)
@@ -152,7 +155,8 @@ static func _world(t, look: Town.Look) -> void:
 	t.check(town.pocket_art is WarFieldArt and town.pocket_art.get_parent() == world, "%s: the field's art stands in the world" % tag)
 	t.check(town.citadel == null and env.structures().is_empty(), "%s: no Citadel, no structure to break" % tag)
 	var art: WarFieldArt = town.pocket_art
-	t.check(art.draw_layers() <= 12, "%s: the whole field is drawn in <= 12 layers (%d)" % [tag, art.draw_layers()])
+	t.check(art.draw_layers() <= 30, "%s: the whole field is drawn in <= 30 nodes, each a batch (%d)" % [tag, art.draw_layers()])
+	t.check(art.fire != null and art.cheer != null and art.fire.counts().flames <= 40 and art.fire.counts().smokes <= 6, "%s: one fire node (<= 40 flames, <= 6 smoke columns) and one cheer node" % tag)
 	art.set_town("Aldermere")
 	for blows in [8, 4, 0]:
 		art.set_gate(blows)
@@ -175,6 +179,12 @@ static func _world(t, look: Town.Look) -> void:
 			camp_ok = false
 	t.check(camp_ok, "%s: every pavilion and tent stands on a blocker" % tag)
 	var tex_ok := WarFieldAtlas.texture() != null
+	for d: Dictionary in WarFieldArt.farm_items():
+		tex_ok = tex_ok and WarFieldAtlas.has(d.set)
+	for st: Dictionary in WarFarm.STEADS:
+		tex_ok = tex_ok and WarFieldAtlas.has(WarFarm.stead_sprite(st))
+	for n in ["haystack", "windmill", "dropped_banner_halcyon", "dropped_banner_ours", "debris_halcyon", "debris_ours"]:
+		tex_ok = tex_ok and WarFieldAtlas.has(n)
 	for d: Dictionary in art.camp_items():
 		tex_ok = tex_ok and WarFieldAtlas.has(d.set)
 	for d: Dictionary in WarFieldScenery.back() + WarFieldScenery.front() + WarFieldScenery.wood() + WarFieldScenery.reeds(city.field):
@@ -197,7 +207,7 @@ static func _world(t, look: Town.Look) -> void:
 	var lights := City.current().look_lights()
 	var grade := City.current().look_grade()
 	if look == Town.Look.NIGHT:
-		t.check(lights.size() == 8 and not grade.is_empty(), "%s: moonlight, five camp fires (three Halcyon, two of ours) and three wall torches" % tag)
+		t.check(lights.size() == 20 and not grade.is_empty(), "%s: moonlight, five camp fires, three wall torches, ten torch posts and two burning farmsteads (%d)" % [tag, lights.size()])
 	else:
 		t.check(lights.is_empty() and grade.is_empty(), "%s: the look's own clear grade, no light pools" % tag)
 	var grade_nodes := 0
@@ -212,5 +222,167 @@ static func _world(t, look: Town.Look) -> void:
 	env.clear()
 	env.free()
 	town.free()
+	City.unregister(&"crusade_field")
+	City.use(&"aldermere")
+
+
+## The farmland (polish lane B): every standing piece is a blocker off every route, in every one of the 72 layouts; the fields keep off the camps and the stream.
+static func _farm(t) -> void:
+	var solids := WarFarm.solids()
+	t.check(solids.size() == WarFarm.STEADS.size() + WarFarm.HAYSTACKS.size() + WarFarm.HEDGES.size() + WarFarm.WALLS.size(), "one blocker for every steading, haystack, hedge and wall")
+	var inside := true
+	for r: Rect2 in solids:
+		inside = inside and WarField.MAP.encloses(r)
+	t.check(inside, "every farm blocker lies inside the map")
+	var bad_route := 0
+	var bad_open := 0
+	for picks: Array in WarField.combinations():
+		var f := WarField.fixed(picks)
+		var routes: Array[Vector2] = []
+		for p: Vector2 in f.road():
+			routes.append(p)
+		for i in range(1, f.road().size()):
+			for k in 8:
+				routes.append(f.road()[i - 1].lerp(f.road()[i], float(k) / 8.0))
+		for p: Vector2 in f.knight_line():
+			routes.append(p)
+		for p: Vector2 in f.squad_starts() + f.priest_starts() + f.bearer_starts():
+			routes.append(p)
+		routes.append(f.champion_start())
+		routes.append(f.gate_front())
+		routes.append(f.ford().get_center())
+		for y in range(-9, 10):  # our spear line
+			routes.append(Vector2(CrusadeDirector.LINE_X, float(y)))
+		for r: Rect2 in solids:
+			for p: Vector2 in routes:
+				if r.grow(0.8).has_point(p):
+					bad_route += 1
+		for h: Dictionary in WarFarm.HEDGES + WarFarm.WALLS:  # a hedge never closes the line between the camp and the gate
+			if (WarFarm._run_rect(h.from, h.to, 0.6) as Rect2).grow(1.0).has_point(f.ford().get_center()):
+				bad_open += 1
+	t.check(bad_route == 0, "no farm blocker within 0.8 of a road, the knight line, a squad start, the ford, the gate or our spear line (%d)" % bad_route)
+	t.check(bad_open == 0, "no hedge or wall stands at the ford")
+	var off := true
+	for fld: Dictionary in WarFarm.FIELDS:
+		var r: Rect2 = fld.rect
+		off = off and WarField.MAP.encloses(r) and not r.intersects(WarField.CAMP) and not r.intersects(Rect2(WarField.STREAM_X, -24.0, WarField.STREAM_W, 48.0)) \
+			and not r.intersects(WarField.WOOD) and not r.intersects(WarField.WALL)
+		for tent: Rect2 in WarField.OUR_TENTS + WarField.TENTS:
+			off = off and not r.intersects(tent)
+	t.check(off, "every field lies on open meadow: off the camp, the stream, the wood, the wall and the tents")
+	t.check(WarFarm.WINDMILL.y < WarField.MAP.position.y, "the windmill stands past the map's north edge, where nobody walks")
+	var trees_near := 0
+	for d: Dictionary in WarFieldScenery.back():
+		if d.set != "windmill" and (d.at as Vector2).distance_to(WarFarm.WINDMILL) <= WarFarm.WINDMILL_CLEAR:
+			trees_near += 1
+	t.check(trees_near == 0, "the trees at the windmill's foot are cleared")
+	t.check(WarFarm.burning().size() == 2 and WarFarm.stead_sprite(WarFarm.STEADS[1]) == "barn_damaged" and WarFarm.stead_sprite(WarFarm.STEADS[0]) == "gpt_farmhouse", "two steadings burn and wear their damaged sprite")
+	t.check(not WarFarm.field_at(Vector2(-20.0, -18.0)).is_empty() and WarFarm.field_at(Vector2(0.0, 0.0)).is_empty(), "the field lookup: wheat north-west, nothing on the lane")
+
+
+## The scars, the dawn and the believers on the wall.
+static func _dressing(t) -> void:
+	var worst_gap := 99
+	var bad_near := 0
+	var bad_place := 0
+	var tall_max := 0
+	for picks: Array in WarField.combinations():
+		var f := WarField.fixed(picks)
+		var road := f.road()
+		var items := WarFarm.dressing(f)
+		var tall := 0
+		for d: Dictionary in items:
+			var g: Vector2 = d.at
+			if d.tall:
+				tall += 1
+			if WarFarm.road_dist(road, g) < WarFarm.MIN_ROAD - 0.001:
+				bad_near += 1
+			if d.set != "gpt_watchtower_ruins" and not WarFarm.ok(f, road, g):
+				bad_place += 1
+			if not WarFieldAtlas.has(d.set):
+				bad_place += 1
+		tall_max = maxi(tall_max, tall)
+		# along the road, in every 10-unit window, at least 5 pieces of dressing within 14 of the road
+		var x := -24.0
+		while x < 14.0:
+			var n := 0
+			for d: Dictionary in items:
+				if d.at.x >= x and d.at.x < x + 10.0 and d.set not in WarFarm.FLOWERS:
+					n += 1
+			worst_gap = mini(worst_gap, n)
+			x += 5.0
+	t.check(bad_near == 0 and bad_place == 0, "the road's dressing in all 72 layouts: none within %.1f of the road, none in the stream, wood, hill, camps or on a blocker, every sprite in the atlas (%d, %d)" % [WarFarm.MIN_ROAD, bad_near, bad_place])
+	t.check(worst_gap >= 6, "every 10-unit window along the road holds at least 6 pieces besides flowers (worst %d)" % worst_gap)
+	t.check(tall_max <= 14, "at most 14 tall pieces take a node of their own (%d)" % tall_max)
+	var f0 := WarField.fixed([0, 0, 0, 0, 0])
+	t.check(not WarFarm.strip_at(f0.road(), Vector2(-20.0, WarFarm.road_y(f0.road(), -20.0) - 6.0)).is_empty(), "a crop strip lies beside the road")
+	t.check(WarFarm.strip_at(f0.road(), Vector2(-20.0, WarFarm.road_y(f0.road(), -20.0))).is_empty(), "never on the road itself")
+
+
+static func _scars_and_dawn(t) -> void:
+	var f := WarField.fixed([0, 0, 0, 0, 0])
+	var sc := WarScars.new().setup(f, null, null)
+	t.check(sc.counts().bodies == 0 and sc.counts().scorch == 0 and sc.crows() == 0, "the scars start clean")
+	sc.cast("ember", Vector2(0.0, 0.0))
+	sc.cast("smite", Vector2(3.0, 1.0))
+	sc.cast("tornado", Vector2(4.0, 3.0))
+	sc.cast("shatter", Vector2(-3.0, 1.0))
+	sc.cast("blight", Vector2(5.0, -2.0))
+	sc.cast("whisper", Vector2(6.0, 6.0))
+	sc.cast("ember", Vector2(500.0, 0.0))
+	var c := sc.counts()
+	t.check(c.scorch == 2 and c.craters == 2 and c.blight == 1, "fire and lightning scorch, smite and shatter crater, blight stains; a whisper or an off-map cast marks nothing (%s)" % str(c))
+	for i in 200:
+		sc.cast("smite", Vector2(float(i % 20) - 10.0, float(i % 7) - 3.0))
+		sc.lay_body(Vector2(-36.0 + float(i % 19) * 4.0, -22.0 + float(i / 19) * 4.0), "militia_spear", i % 4)
+	c = sc.counts()
+	t.check(c.scorch <= WarScars.CAP_SCORCH and c.craters <= WarScars.CAP_CRATERS and c.bodies == WarScars.CAP_BODIES, "every decal list is capped, the oldest lapsing first (%s)" % str(c))
+	var packed := WarScars.new().setup(f, null, null)
+	for i in 12:
+		packed.lay_body(Vector2(float(i) * 0.05, 0.0), "militia_spear", 0)
+	t.check(packed.counts().bodies == WarScars.CROWD_MAX, "bodies are not piled: at most %d within %.1f of each other (%d)" % [WarScars.CROWD_MAX, WarScars.CROWD_REACH, packed.counts().bodies])
+	packed.free()
+	sc._end_field()
+	t.check(sc.has_ended() and sc.crows() == WarScars.CROWS, "at the end the crows come: %d" % sc.crows())
+	sc.free()
+	var ch := WarCheer.new().setup()
+	t.check(ch.count() == WarFarm.WALL_CHEER_Y.size() and not ch.is_cheering_hard(), "the wall's believers stand ready")
+	ch.burst()
+	t.check(ch.is_cheering_hard(), "a cast makes the wall roar")
+	ch.free()
+	# The dawn: with no grade (headless, no town) it is inert; its values brighten through the night and the day.
+	var dn := WarDawn.new().setup(null, true)
+	dn.set_progress(0.5)
+	t.check(dn.grade == null and dn.progress() == 0.0, "the dawn with no grade is inert")
+	var town_env := EnvironmentField.new()
+	City.register(&"crusade_field", WarFieldCity.new(f))
+	City.use(&"crusade_field")
+	for night in [true, false]:
+		var town := Town.new()
+		town.look = Town.Look.NIGHT if night else Town.Look.DAY
+		TownLook.active = town.look
+		town.build(town_env)
+		var d2 := WarDawn.new().setup(town, night)
+		var tag := "NIGHT" if night else "DAY"
+		if d2.grade == null:
+			t.check(true, "%s: no grade node in this run" % tag)
+		else:
+			var a := d2.values_at(0.0)
+			var b := d2.values_at(1.0)
+			var m := d2.values_at(0.5)
+			t.check(not a.is_empty() and a.has("gain") and b.has("gain"), "%s: the dawn moves the grade's gain" % tag)
+			var lum := func(v: Vector3) -> float: return v.x * 0.3 + v.y * 0.5 + v.z * 0.2
+			if night:
+				t.check(lum.call(b.gain) > lum.call(m.gain) and lum.call(m.gain) > lum.call(a.gain), "NIGHT: the light only comes up (start %.2f, middle %.2f, end %.2f)" % [lum.call(a.gain), lum.call(m.gain), lum.call(b.gain)])
+				t.check((b.warm as Vector3).x > (a.warm as Vector3).x, "NIGHT: the dawn is warmer than the moon")
+			else:
+				t.check(lum.call(a.gain) < lum.call(m.gain) + 0.001 and (b.warm as Vector3).x > (m.warm as Vector3).x, "DAY: it begins hazier, clears, and ends warmer (golden)")
+			d2.set_progress(0.6)
+			t.check(absf(d2.progress() - 0.6) < 0.001, "%s: the dawn takes a progress" % tag)
+		town.teardown()
+		town.free()
+	TownLook.active = Town.Look.CURRENT
+	town_env.clear()
+	town_env.free()
 	City.unregister(&"crusade_field")
 	City.use(&"aldermere")

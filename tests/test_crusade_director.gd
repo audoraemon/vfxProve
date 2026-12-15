@@ -102,6 +102,7 @@ static func run(t) -> void:
 	_engage_gap_bound(t)
 	_guard_and_priest_never_turn(t)
 	_words(t)
+	_hud_clear(t)
 	_waits(t)
 	_tags(t)
 	_stands(t)
@@ -311,9 +312,10 @@ static func _floor_until_wave_three(t) -> void:
 		d.morale.bearer_fell()
 	_run(s, 1.0)
 	t.check(d.morale.theirs >= 1.0 and not d.morale.routed_theirs() and d.phase == CrusadeDirector.Phase.BATTLE, "spirit driven to 0 before wave 3 floors at 1 and breaks nothing (%.2f)" % d.morale.theirs)
-	t.check(" ".join(d.hud_rows()).contains("A WAVE IS STILL COMING"), "the bar says a wave is still coming")
+	t.check(bool(d.war_bar().locked), "the war bar's lock shows while a wave is still coming")
 	_run(s, CrusadeDirector.CHAMPION_AT - 10.0 + 1.0)
 	t.check(d.champion != null and d.morale.theirs_floor == 0.0, "wave 3 on the field lifts the floor")
+	t.check(not bool(d.war_bar().locked), "and the lock goes")
 	d.morale.crusader_died()
 	_run(s, 1.0)
 	t.check(d.phase == CrusadeDirector.Phase.WON and d.reason() == "broken", "the spirit breaks once wave 3 is on the field (%s)" % d.reason())
@@ -430,12 +432,65 @@ static func _words(t) -> void:
 	var rows := d.hud_rows()
 	t.check(rows.size() >= 4 and rows[0] == "Break the ram" and rows[1] == "Break their spirit" and rows[2] == "Fell the Champion" and rows[3] == "Hold the gate",
 		"the four steps read as the spec words (%s)" % str(rows))
-	var all := " ".join(rows)
-	t.check(all.contains("OUR HOST ") and all.contains("HALCYON ") and all.contains("GATE BLOWS LEFT 8") and all.contains("DAWN "), "the bars, the gate and the dawn clock are on the HUD (%s)" % all)
+	t.check(rows.size() == 4, "the rows are the four steps only; the bar, the gate and the figures are the war bar's (%s)" % str(rows))
+	var bar := d.war_bar()
+	t.check(is_equal_approx(float(bar.ours), d.morale.ours / 100.0) and is_equal_approx(float(bar.theirs), d.morale.theirs / 100.0) and int(bar.gate) == 8 and int(bar.gate_max) == 8 and int(bar.ours_n) == d.living(d.ours)
+		and int(bar.theirs_n) == d.living(d.halcyon) and bar.steps == [false, false, false, false], "the war bar carries both spirits, the gate's blows, the figures and the steps (%s)" % str(bar))
 	t.check(CrusadeBook.DAWN == 300.0, "dawn is at 300 s")
+	t.check(s.def.goal == "Drive the crusade from Aldermere before dawn", "a play night's goal names the muster's town, not 'the town' (%s)" % s.def.goal)
 	var def: MissionDef = s.def
 	var objs := def.objectives()
 	t.check(objs.size() == 2 and objs[0] is CrusadeObjective, "the mission's objective is the Crusade's")
+	_done(s)
+
+
+## The Crusade War's HUD (2026-12-15 review): the goal's lines, the one step in hand and the war block's bar, and every plate it draws clear of the clock,
+## the wave strip, the banner and each other at the narrowest screen and the wide ones, TAB on and off.
+static func _hud_clear(t) -> void:
+	var s := _world(3)
+	var d: CrusadeDirector = s.d
+	_run(s, 12.0)
+	var hud := Hud.new().setup(s.rules, s.crowd, s.town, null)
+	hud.push_banner("HALCYON'S SECOND WAVE CROSSES THE FORD")
+	for area: Vector2i in [Vector2i(640, 360), Vector2i(853, 360), Vector2i(1024, 768), Vector2i(1038, 614), Vector2i(960, 527), Vector2i(1920, 1080)]:
+		UiScale.set_test_area(area)
+		var w := float(area.x)
+		for details in [false, true]:
+			hud.details = details
+			var plates := {"clock": hud.clock_rect(w), "war": hud.war_block(w), "strip": hud.events_rect(w), "banner": hud.banner_rect(w)}
+			var panel := {"goal": hud.objective_rect(), "info": hud.info_button_rect(), "hint": hud.hint_rect(), "task": hud.task_rect(), "wishes": hud.wishes_rect()}
+			t.check(hud.war_block(w).has_area() and hud.war_block(w).end.y < hud.events_rect(w).position.y + 0.01, "%s: the war block is up and the wave strip sits under it" % area)
+			for pk: String in panel:
+				var r: Rect2 = panel[pk]
+				if not r.has_area():
+					continue
+				for ok: String in plates:
+					var o: Rect2 = plates[ok]
+					t.check(not o.has_area() or not r.grow(2.0).intersects(o), "%s TAB %s: the %s plate %s clears the %s %s" % [area, details, pk, r, ok, o])
+				t.check(Rect2(Vector2.ZERO, Vector2(area)).encloses(r), "%s: the %s plate is on the screen" % [area, pk])
+			for a: String in ["clock", "war", "strip", "banner"]:
+				for b: String in ["clock", "war", "strip", "banner"]:
+					if a < b and (plates[a] as Rect2).has_area() and (plates[b] as Rect2).has_area():
+						t.check(not (plates[a] as Rect2).intersects(plates[b]), "%s: the %s plate and the %s plate do not overlap" % [area, a, b])
+			t.check(hud.objective_rect().end.y < Hud.BANNER_TOP, "%s TAB %s: the goal panel ends (%.0f) above the banner row" % [area, details, hud.objective_rect().end.y])
+		UiScale.clear_test_area()
+	# What the panel says: the goal (one row a wrapped line), then the step in hand; TAB lists all four steps and drops the pips.
+	UiScale.set_test_area(Vector2i(640, 360))
+	hud.details = false
+	var rows := hud.rows_shown()
+	var goal_n := rows.size() - 1
+	t.check(goal_n >= 1 and String(rows[goal_n][0]) == CrusadeDirector.STEP_RAM and " ".join(rows.slice(0, goal_n).map(func(r: Array) -> String: return r[0])) == s.def.goal,
+		"collapsed: the goal's words, then the step in hand (%s)" % [rows])
+	t.check(hud._row_pad(rows[goal_n]) > 0.0 and hud._row_pad(rows[0]) == 0.0, "the pips sit before the step row only")
+	d._steps.ram = true
+	d._refresh_views()
+	rows = hud.rows_shown()
+	t.check(String(rows[rows.size() - 1][0]) == CrusadeDirector.STEP_SPIRIT and (d.war_bar().steps as Array)[0], "with the ram broken the next step is in hand and its pip is lit")
+	hud.details = true
+	t.check(hud.rows_shown().size() == goal_n + 4 and hud._row_pad(hud.rows_shown()[goal_n]) == 0.0, "TAB lists the goal and all four steps, no pips")
+	UiScale.clear_test_area()
+	Hud.details = false  # a static: put it back for the suites after
+	hud.free()
 	_done(s)
 
 

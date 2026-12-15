@@ -231,6 +231,8 @@ static func _warning(t, env: EnvironmentField, field: EnemyField, crowd: Crowd, 
 	var rows := hud.objective_rows()
 	t.check(rows == [["Stop the warning", ""], ["Dawn 2:00", ""], ["Unseen", "ok"]],
 		"The Warning's panel: the warning, dawn's clock (v0.11 M1), and Unseen ticked (%s)" % [rows])
+	t.check(director.war_bar().is_empty() and not hud.war_block(640.0).has_area() and hud._row_pad(rows[0]) == 0.0 and hud.rows_shown() == rows,
+		"no war bar, no pips and no wrapping outside the Crusade War: a normal mission's panel is as it was")
 	for i in AlarmManager.LOCAL_EVENTS:
 		crowd.alarms.incident(TownLayout.MARKET_SQUARE.get_center())
 	crowd.alarms.update(crowd.alarm, 0, 0.0)

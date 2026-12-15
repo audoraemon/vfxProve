@@ -127,6 +127,15 @@ const TRAITS_PANEL_WRAP := 220.0
 ## seconds when play begins and whenever its (unfilled) words change; the cue on the objective row says what TAB does.
 const HINT_FLASH := 8.0
 const MORE_TEXT := "TAB more"
+## The Crusade War's top-centre block (a director's war_bar(); no other mission has one): under the clock's plate (which ends at y 22), 160 wide so the left stack's
+## plates (which end at x 240 on the narrowest screen) clear it. Row one is the spirit tug-of-war bar, row two the gate's pips and the two hosts' figures.
+const WAR_BLOCK := Vector2(160.0, 33.0)
+const WAR_TOP := 24.0
+const WAR_BAR := Vector2(148.0, 12.0)
+const WAR_PIP := 5.0
+const WAR_PIP_GAP := 2.0
+## The four step pips before the current step's words (collapsed): width of the four and their gap to the words.
+const WAR_STEP_PIPS_W := 4.0 * 8.0 + 2.0
 const LESS_TEXT := "TAB less"
 ## A scored mission's objective panel collapsed: no colour legend row, the Escaped line moved up to ESCAPED_Y_SHORT.
 const OBJECTIVE_PANEL_SHORT := Rect2(2.0, 2.0, 236.0, 46.0)
@@ -166,6 +175,8 @@ var _aim: Targeting
 ## Banners waiting their turn: [text, seconds shown, heard]. A banner rings ui_notice as it comes on screen, unless it
 ## came with a sound of its own.
 var _banners: Array = []
+## How many of the objective rows are the goal's own lines (the Crusade War wraps its goal to the room beside the war bar): what the collapsed panel keeps.
+var _war_goal_n := 0
 ## The frame a slot last rang ui_ready on, so slots coming back on the same frame ring once.
 var _ready_rang := -1
 ## The Divine Surge rings ui_surge, and Rules sends its banner straight after: that next banner stays quiet.
@@ -399,18 +410,22 @@ func objective_text() -> String:
 ## to show (mark ""), then each bonus -- "ok" while it holds, "x" once it has failed.
 func objective_rows() -> Array:
 	var rows := []
+	var war := not _war().is_empty()
+	var room := _war_room() if war else 0.0
+	_war_goal_n = 0
 	for o in _rules.objectives:
 		var s := o.hud_text(_rules)
 		if s != "":
-			rows.append([s, ""])
+			if war:
+				for line in UiTheme.wrap(s, room, UiTheme.TEXT_S):  # the goal wraps to the room beside the war bar, one row a line
+					rows.append([line, ""])
+					_war_goal_n += 1
+			else:
+				rows.append([s, ""])
 	if _rules.director != null:
 		var marks := _rules.director.row_marks()
-		var colours := _rules.director.row_colours()
-		for line in _rules.director.hud_rows():  # a director's own lines (the Cube's); none for every other mission
-			var row := [line, String(marks.get(line, "")), bar_fraction(line)]
-			if colours.has(line):
-				row.append(colours[line])  # a fourth element only where the director gives the bar a colour (the War Field's sides)
-			rows.append(row)
+		for line in _rules.director.hud_rows():  # a director's own lines (the Cube's, the Crusade's steps); none for every other mission
+			rows.append([line, String(marks.get(line, "")), bar_fraction(line)])
 	for b in _rules.bonuses:
 		rows.append([b.hud_text(_rules), "x" if b.check(_rules) == Objective.Status.FAILED else "ok"])
 	return rows
@@ -503,6 +518,14 @@ func rows_shown() -> Array:
 	var rows := _rows_now()
 	if details or rows.size() <= 1:
 		return rows
+	if not _war().is_empty():
+		# The Crusade War collapsed: the goal's lines and the one step in hand (the four pips before it say how far the rest are); TAB lists all four.
+		var picked := rows.slice(0, _war_goal_n)
+		for r: Array in rows.slice(_war_goal_n):
+			if r.size() > 2 and String(r[1]) != "ok":
+				picked.append(r)
+				break
+		return picked
 	var kept := [rows[0]]
 	for r: Array in rows.slice(1):
 		if r.size() > 2:
@@ -615,7 +638,11 @@ func events_rect(w: float) -> Rect2:
 	# starts left of EVENTS_LEFT_MIN: with the wider spaces the how-to-win plate (HINT_W wide) would otherwise run into a wide strip and be pushed below it,
 	# deepening the left stack.
 	var left := maxf(roundf((w - wide) * 0.5) - 4.0, minf(EVENTS_LEFT_MIN, w - wide - 8.0))
-	return Rect2(left, EVENTS_TOP - 4.0, wide + 8.0, 5.0 + ROW_H * float(rows.size()))
+	var top := EVENTS_TOP - 4.0
+	var war := war_block(w)
+	if war.has_area():
+		top = maxf(top, war.end.y + 2.0)  # the Crusade War's block takes the strip's place under the clock; the strip sits just under it
+	return Rect2(left, top, wide + 8.0, 5.0 + ROW_H * float(rows.size()))
 
 
 ## Where the how-to-win plate starts (v0.10 M6): under the objective panel of a scored mission, else under the objective
@@ -675,7 +702,7 @@ func objective_rect() -> Rect2:
 	var wide := 0.0
 	var first_w := -1.0
 	for row: Array in rows:
-		var row_w := UiTheme.width(String(row[0]), UiTheme.TEXT_S) + (12.0 if String(row[1]) != "" else 0.0)
+		var row_w := UiTheme.width(String(row[0]), UiTheme.TEXT_S) + (12.0 if String(row[1]) != "" else 0.0) + _row_pad(row)
 		if first_w < 0.0:
 			first_w = row_w
 		wide = maxf(wide, row_w)
@@ -697,6 +724,34 @@ func cue_rect() -> Rect2:
 	if not plate.has_area():
 		return Rect2()
 	return Rect2(plate.end.x - 3.0 - box.x, 14.0 - (PLATE_H - 3.0), box.x, box.y)
+
+
+## The director's war bar (Crusade War), {} for every other mission.
+func _war() -> Dictionary:
+	return _rules.director.war_bar() if _rules != null and _rules.director != null else {}
+
+
+## The war block's rectangle on a screen `w` wide (centred under the clock), Rect2() for a mission without one.
+func war_block(w: float) -> Rect2:
+	if _war().is_empty():
+		return Rect2()
+	return Rect2(roundf((w - WAR_BLOCK.x) * 0.5), WAR_TOP, WAR_BLOCK.x, WAR_BLOCK.y)
+
+
+## The room a goal line has beside the war block: the objective plate (plus the "?" button's reach) ends 4 units left of the block -- and, with TAB
+## open (the plate is then tall enough to reach the wave strip's rows), left of where the strip can start -- and the first row shares its plate
+## with the TAB cue.
+func _war_room() -> float:
+	var reach := 4.0 + plate_size(INFO_KEY).x + 4.0
+	var edge := war_block(_view().x).position.x
+	if details:
+		edge = minf(edge, EVENTS_LEFT_MIN)
+	return edge - 4.0 - reach - 2.0 - 10.0 - _cue_width() - 4.0
+
+
+## The extra width a row takes: the step row's four pips (the Crusade War collapsed).
+func _row_pad(row: Array) -> float:
+	return WAR_STEP_PIPS_W if row.size() > 2 and not details and not _war().is_empty() else 0.0
 
 
 ## The "?" button (Mission Info Panel): a small plate right of the TAB cue, Rect2() while the play plates are not up. A click opens the panel.
@@ -1610,6 +1665,7 @@ func _signature() -> String:
 	out += "|" + clock_badge()  # v0.11.2: the Lantern's stage (the badge says which, the ring follows it)
 	out += "|" + (_hint_now() if hint_shown() else "")
 	out += "|" + _task_now()
+	out += "|" + str(_war())  # the Crusade War's bar (empty for every other mission)
 	out += "|" + _caption
 	out += "|%s" % intro
 	out += "|%s|%s|%s|%d" % [str(wish_rows()), ascend_shown(), praying, roundi(gaze_of(_rules) * 100.0)]
@@ -1874,10 +1930,71 @@ func _draw_rows() -> void:
 			draw_rect(bar, Color(0, 0, 0, 0.45))
 			var fill: Color = Color(row[3], 0.9) if row.size() > 3 else Color(UiTheme.COL_GOLD_DARK, 0.9)
 			draw_rect(Rect2(bar.position, Vector2(bar.size.x * float(row[2]), bar.size.y)), fill)
-		UiTheme.text(self, Vector2(6.0, y), text, UiTheme.TEXT_S)
+		var pad := _row_pad(row)
+		if pad > 0.0:
+			_draw_step_pips(Vector2(6.0, y - 7.0))
+		UiTheme.text(self, Vector2(6.0 + pad, y), text, UiTheme.TEXT_S)
 		if String(row[1]) != "":
-			UiTheme.mark(self, Vector2(6.0 + UiTheme.width(text, UiTheme.TEXT_S) + 5.0, y - 7.0), String(row[1]) == "ok")
+			UiTheme.mark(self, Vector2(6.0 + pad + UiTheme.width(text, UiTheme.TEXT_S) + 5.0, y - 7.0), String(row[1]) == "ok")
 		y += ROW_H
+
+
+## The four step pips at `at` (the Crusade War's collapsed panel): a step done is gold, the step in hand is bright, the rest are dim.
+func _draw_step_pips(at: Vector2) -> void:
+	var steps: Array = _war().get("steps", [])
+	var current := steps.find(false)
+	for i in steps.size():
+		var col := UiTheme.COL_GOLD if steps[i] else (UiTheme.COL_TEXT if i == current else Color(1.0, 1.0, 1.0, 0.25))
+		draw_rect(Rect2(at + Vector2(float(i) * 8.0, 1.0), Vector2(6.0, 6.0)), col)
+
+
+## The Crusade War's block under the clock: the spirit tug-of-war bar -- our host's half fills from the left in the god's colour, Halcyon's from the
+## right in gold, each side's percentage on its end, a lock on Halcyon's while a wave is still to come (CW-P21) -- and under it the gate's pips and
+## the two hosts' figures.
+func _draw_war(w: float) -> void:
+	var war := _war()
+	var block := war_block(w)
+	if war.is_empty() or not block.has_area():
+		return
+	draw_rect(block, UiTheme.COL_PANEL)
+	var bar := Rect2(block.position + Vector2(roundf((block.size.x - WAR_BAR.x) * 0.5), 3.0), WAR_BAR)
+	var half := bar.size.x * 0.5
+	draw_rect(bar, Color(0.0, 0.0, 0.0, 0.55))
+	draw_rect(Rect2(bar.position, Vector2(half * float(war.ours), bar.size.y)), Color(war.ours_col, 0.95))
+	draw_rect(Rect2(Vector2(bar.end.x - half * float(war.theirs), bar.position.y), Vector2(half * float(war.theirs), bar.size.y)), Color(war.theirs_col, 0.95))
+	draw_rect(Rect2(bar.position.x + half - 0.5, bar.position.y, 1.0, bar.size.y), Color(0.0, 0.0, 0.0, 0.85))
+	var base := bar.end.y - 2.5
+	var mine := "%d%%" % ceili(float(war.ours) * 100.0)
+	var theirs := "%d%%" % ceili(float(war.theirs) * 100.0)
+	var mine_w := UiTheme.width(mine, UiTheme.TEXT_S)
+	var theirs_w := UiTheme.width(theirs, UiTheme.TEXT_S)
+	draw_rect(Rect2(bar.position, Vector2(mine_w + 5.0, bar.size.y)), Color(0.0, 0.0, 0.0, 0.5))
+	UiTheme.text(self, Vector2(bar.position.x + 3.0, base), mine, UiTheme.TEXT_S)
+	var lock_w := 9.0 if bool(war.locked) else 0.0
+	draw_rect(Rect2(Vector2(bar.end.x - theirs_w - 5.0 - lock_w, bar.position.y), Vector2(theirs_w + 5.0 + lock_w, bar.size.y)), Color(0.0, 0.0, 0.0, 0.5))
+	UiTheme.text(self, Vector2(bar.end.x - theirs_w - 2.0, base), theirs, UiTheme.TEXT_S)
+	if lock_w > 0.0:
+		var lx := bar.end.x - theirs_w - 5.0 - lock_w + 3.0  # a padlock: the shackle over a body
+		draw_rect(Rect2(lx + 1.0, bar.position.y + 2.0, 1.0, 3.0), UiTheme.COL_GOLD)
+		draw_rect(Rect2(lx + 4.0, bar.position.y + 2.0, 1.0, 3.0), UiTheme.COL_GOLD)
+		draw_rect(Rect2(lx + 1.0, bar.position.y + 1.0, 4.0, 1.0), UiTheme.COL_GOLD)
+		draw_rect(Rect2(lx, bar.position.y + 5.0, 6.0, 5.0), UiTheme.COL_GOLD)
+	# Row two: the gate's blows left, one pip each, and the figures ("39 v 109", ours in the god's colour, theirs in gold).
+	var y := bar.end.y + 3.0
+	var gate_max := int(war.gate_max)
+	for i in gate_max:
+		var col := UiTheme.COL_TEXT if i < int(war.gate) else Color(1.0, 1.0, 1.0, 0.22)
+		draw_rect(Rect2(bar.position.x + float(i) * (WAR_PIP + WAR_PIP_GAP), y + 3.0, WAR_PIP, WAR_PIP), col)
+	var theirs_n := str(war.theirs_n)
+	var ours_n := str(war.ours_n)
+	var sep := " v "
+	var total := UiTheme.width(ours_n + sep + theirs_n, UiTheme.TEXT_S)
+	var fx := bar.end.x - total
+	UiTheme.text(self, Vector2(fx, y + 9.5), ours_n, UiTheme.TEXT_S, war.ours_col)
+	fx += UiTheme.width(ours_n, UiTheme.TEXT_S)
+	UiTheme.text(self, Vector2(fx, y + 9.5), sep, UiTheme.TEXT_S, UiTheme.COL_DIM)
+	fx += UiTheme.width(sep, UiTheme.TEXT_S)
+	UiTheme.text(self, Vector2(fx, y + 9.5), theirs_n, UiTheme.TEXT_S, war.theirs_col)
 
 
 ## The cue (v0.11.1 §1.1): "TAB more" / "TAB less" dim on a plate at the right end of the objective row.
@@ -1967,6 +2084,7 @@ func _draw_wishes() -> void:
 func _draw_play_plates(w: float) -> void:
 	_draw_gaze(w)
 	_draw_events(w)
+	_draw_war(w)
 	if _rules.mission.scored:
 		_draw_objectives()
 	else:
@@ -2351,7 +2469,7 @@ func overlay_rects() -> Array[Rect2]:
 	var w := _view().x
 	var out: Array[Rect2] = []
 	var playing := not intro and not rite_plate_up()  # the status line is a play plate: not drawn in the intro or under a rite's win plate
-	for r: Rect2 in [clock_rect(w), status_rect() if playing else Rect2(), suspicion_plate() if playing else Rect2(), banner_rect(w), subtitle_rect(w)]:
+	for r: Rect2 in [clock_rect(w), war_block(w) if playing else Rect2(), status_rect() if playing else Rect2(), suspicion_plate() if playing else Rect2(), banner_rect(w), subtitle_rect(w)]:
 		if r.has_area():
 			out.append(r)
 	return out

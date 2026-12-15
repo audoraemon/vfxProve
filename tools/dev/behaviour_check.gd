@@ -6071,6 +6071,8 @@ func _crusade(which: String) -> void:
 			await _crusade_play(which)
 		"shots":
 			await _crusade_shots()
+		"hud":
+			await _crusade_hud()
 		"field":
 			await _crusade_field()
 		_:
@@ -6426,3 +6428,19 @@ func _crusade_line(d: CrusadeDirector, grid: WalkGrid, key: String, spot_name: S
 		int(b.fled_h) - int(a.fled_h), int(b.fled_o) - int(a.fled_o), ring_n, ring_dead, changed, minds, moved_far, in_wall, str(_cube_opened(grid, wall_cells) == 0).to_lower(),
 		int(a.blows), int(b.blows), (b.ram_at as Vector2).distance_to(a.ram_at), str(b.ram_held).to_lower(), int(a.crew), int(b.crew), int(a.risen), int(b.risen),
 		"up" if b.champ else "down", int(a.wounds), int(b.wounds), float(a.m_o), float(b.m_o), float(a.m_h), float(b.m_h), foe]
+
+
+## `--scenario=crusade --case=hud --out=<dir> [--look=night]` (windowed): the battle as the player sees it, HUD on, the game's own camera,
+## at 5 s, 100 s (wave 2) and 175 s (wave 3), the director playing nothing (the HUD review, 2026-12-15).
+func _crusade_hud() -> void:
+	var rules: Rules = mission._rules
+	var d := rules.director as CrusadeDirector
+	var out := String(Battlefield.arg_value(OS.get_cmdline_user_args(), "--out"))
+	DirAccess.make_dir_recursive_absolute(out)
+	var tag := "night" if mission._town.look == Town.Look.NIGHT else "day"
+	for at: float in [5.0, 100.0, 175.0]:
+		while d.elapsed < at and d.phase == CrusadeDirector.Phase.BATTLE:
+			await _frames(10)
+		await _frames(3)
+		await RenderingServer.frame_post_draw
+		mission.get_viewport().get_texture().get_image().save_png("%s/%s_hud_%03d.png" % [out, tag, int(at)])

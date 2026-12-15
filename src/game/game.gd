@@ -797,6 +797,12 @@ func _ready() -> void:
 				if _mission._hud.banners().is_empty():
 					break
 				await get_tree().process_frame
+		if show == "" and Battlefield.arg_value(args, "--play") != "" and is_instance_valid(_mission):
+			# A --play night photographed (the Crusade War HUD review, 2026-12-15): the tour skipped, then --hud-wait=<seconds> of play before the shot
+			# (the opening banners are waited out first when --hud-wait is 0), written as screen_<--capture-as>.png.
+			await _until(func() -> bool: return _mission.started(), 20.0)
+			_mission.skip_intro()
+			await _pass(float(Battlefield.arg_value(args, "--hud-wait")) if Battlefield.arg_value(args, "--hud-wait") != "" else 3.0)
 		if show in HUNT_SHOWS and is_instance_valid(_mission):
 			await _stage_hunt(show)
 		if show in DUTY_SHOWS and is_instance_valid(_mission):
@@ -885,7 +891,8 @@ func _ready() -> void:
 		if show.begins_with("hub") and _screen_node is GodChamber and Battlefield.arg_value(args, "--chamber-hover") != "":
 			(_screen_node as GodChamber).hold_hover(Battlefield.arg_value(args, "--chamber-hover"))
 			await get_tree().process_frame
-		await _capture(("info_%s.png" if "--info" in args else "screen_%s.png") % (show if show != "" else "start"))
+		var shot_as := Battlefield.arg_value(args, "--capture-as")
+		await _capture(("info_%s.png" if "--info" in args else "screen_%s.png") % (shot_as if shot_as != "" else (show if show != "" else "start")))
 		if show.begins_with("hub") and _screen_node is GodChamber and Battlefield.arg_value(args, "--chamber-strip") != "":
 			await _capture_chamber_strip(int(Battlefield.arg_value(args, "--chamber-strip")))
 		if show.begins_with("hub") and _screen_node is GodChamber and Battlefield.arg_value(args, "--chamber-transitions") != "":
@@ -2777,7 +2784,7 @@ func _capture(file_name: String) -> void:
 	var dir := ProjectSettings.globalize_path("res://captures")
 	DirAccess.make_dir_recursive_absolute(dir)
 	img.save_png(dir.path_join(file_name))
-	print("captured ", dir.path_join(file_name))
+	print("captured ", dir.path_join(file_name), " root ", get_tree().root.size, " area ", UiScale.area(), " img ", img.get_size())
 
 
 ## Descend transition dev hook: `--show=prepare-endless --descend-real=<night|day>` plays the REAL way into a God Night -- the fixture god's

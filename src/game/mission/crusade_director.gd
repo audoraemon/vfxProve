@@ -96,13 +96,7 @@ const TAG_PRIEST := "WAR PRIEST"
 const TAG_SANCTIFYING := "SANCTIFYING %d"
 const TAG_BEARER := "STANDARD BEARER"
 const TAG_PROPHET := "OUR PROPHET"
-const ROW_OURS := "OUR HOST %d%%"
-const ROW_THEIRS := "HALCYON %d%%"
-## The bar cannot empty while a wave is still coming (CW-P21).
-const ROW_THEIRS_FLOOR := "HALCYON %d%% - A WAVE IS STILL COMING"
-const ROW_GATE := "GATE BLOWS LEFT %d"
-const ROW_HOSTS := "FIGURES %d v %d"
-const ROW_DAWN := "DAWN %s"
+const GOAL_UNNAMED := "from the town"
 const WORDS_BLIGHT := "BLIGHT - THE RAM ROTS"
 
 ## A battle moment worth a sound (WarSound maps `kind` to a cue): WarSound's own kinds, and where it happens.
@@ -175,7 +169,7 @@ var _killed_hooked := false
 var _tags_cache: Array[MapTag] = []
 var _rows_cache := PackedStringArray()
 var _marks_cache := {}
-var _colours_cache := {}
+var _bar_cache := {}
 var _snd: WarSound
 ## The priests whose ring lay at the last look (a new ring is a chant heard).
 var _ringed := {}
@@ -187,6 +181,8 @@ func _begin() -> void:
 	var from_def: CrusadeMuster = rules.mission.muster if rules != null and rules.mission != null else null
 	muster = from_def if from_def != null else CrusadeMuster.make(DEV_TOWN, DEV_BELIEVERS, 0)
 	var town_id: String = muster.town if muster.town != "" else DEV_TOWN
+	if rules != null and rules.mission != null and rules.mission.goal.contains(GOAL_UNNAMED):
+		rules.mission.goal = rules.mission.goal.replace(GOAL_UNNAMED, "from %s" % Conquest.town_name(town_id))  # a --play night has no GodNight def: name the muster's town
 	morale.setup(muster.host, muster.crusade)
 	morale.theirs_floor = 1.0  # CW-P21: no break before wave 3 is on the field
 	_seeds.seed = SEED
@@ -1250,14 +1246,7 @@ func hud_rows() -> PackedStringArray:
 
 
 func _build_rows() -> PackedStringArray:
-	var out := PackedStringArray([STEP_RAM, STEP_SPIRIT, STEP_CHAMPION, STEP_GATE])
-	out.append(ROW_OURS % ceili(morale.ours))
-	out.append((ROW_THEIRS_FLOOR if morale.theirs_floor > 0.0 else ROW_THEIRS) % ceili(morale.theirs))
-	if ram != null:
-		out.append(ROW_GATE % ram.gate_left())
-	out.append(ROW_HOSTS % [living(ours), living(halcyon)])
-	out.append(ROW_DAWN % UiTheme.clock(rules.time_left if rules != null else CrusadeBook.DAWN))
-	return out
+	return PackedStringArray([STEP_RAM, STEP_SPIRIT, STEP_CHAMPION, STEP_GATE])
 
 
 func row_marks() -> Dictionary:
@@ -1269,12 +1258,17 @@ func _build_marks() -> Dictionary:
 		STEP_GATE: "ok" if _steps.gate else ""}
 
 
-func row_colours() -> Dictionary:
-	return _colours_cache
+func war_bar() -> Dictionary:
+	return _bar_cache
 
 
-func _build_colours() -> Dictionary:
-	return {ROW_OURS % ceili(morale.ours): WarPalette.side_colour(WarSquad.SIDE_OURS), (ROW_THEIRS_FLOOR if morale.theirs_floor > 0.0 else ROW_THEIRS) % ceili(morale.theirs): WarPalette.HALCYON_GOLD}
+## The war bar's numbers (the HUD draws them at the top centre): each side's spirit as a share of its half, the god's colour and Halcyon's gold, the lock while
+## CW-P21's floor holds (a wave still to come), the gate's blows left of GATE_BLOWS, the two hosts' figures and the four steps' ticks.
+func _build_bar() -> Dictionary:
+	return {"ours": clampf(morale.ours / 100.0, 0.0, 1.0), "theirs": clampf(morale.theirs / 100.0, 0.0, 1.0),
+		"ours_col": WarPalette.side_colour(WarSquad.SIDE_OURS), "theirs_col": WarPalette.HALCYON_GOLD, "locked": morale.theirs_floor > 0.0,
+		"gate": ram.gate_left() if ram != null else 0, "gate_max": WarRam.GATE_BLOWS, "ours_n": living(ours), "theirs_n": living(halcyon),
+		"steps": [_steps.ram, _steps.spirit, _steps.champion, _steps.gate]}
 
 
 ## Rebuilds the HUD's tags, rows, marks and colours (the look tick, and once at the start).
@@ -1282,7 +1276,7 @@ func _refresh_views() -> void:
 	_tags_cache = _build_tags()
 	_rows_cache = _build_rows()
 	_marks_cache = _build_marks()
-	_colours_cache = _build_colours()
+	_bar_cache = _build_bar()
 
 
 func living(list: Array[WarSquad]) -> int:

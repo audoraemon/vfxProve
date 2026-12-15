@@ -372,9 +372,9 @@ func row_marks() -> Dictionary:
 	return {}
 
 
-## Virtual (Crusade War): the fill colour of a hud_rows() line's bar (the morale bars' side colours), by line; a line absent from the answer keeps the
-## panel's gold. None by default.
-func row_colours() -> Dictionary:
+## Virtual (Crusade War): the war bar the HUD draws at the top centre, as a dictionary (see CrusadeDirector.war_bar()); empty for every other mission,
+## which then draws exactly what it always did.
+func war_bar() -> Dictionary:
 	return {}
 
 

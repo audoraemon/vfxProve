@@ -17,6 +17,9 @@ signal prewarmed
 ## The clock starts (god P1, Ruling P9): once at the end of each intro, a mission's or an act's. Endless Night marks the god's night
 ## open on it, and a night left after this counts as lost.
 signal clock_started
+## The Crusade's deploy is over (Crusade War 2, CW2-5, CW2-8): the choice that stands ({at, works}) and its price in Faith (0 when the run has no god
+## slot to pay it). Emitted just before clock_started; Game pays the price and writes the choice when the clock starts, in the one write.
+signal deploy_done(d: Dictionary, price: int)
 ## Remembrance's DAY/NIGHT toggle was pressed (Skill Tree wheel, ruling R2): Game rebuilds the memory with the same power and level and the
 ## look flipped. `night` is the look asked for.
 signal memory_night_toggled(night: bool)
@@ -250,6 +253,14 @@ var _speech_focus := Vector2.INF
 var _speech_cam := Vector2.INF
 ## True from the last blow to Results: the slow-motion ending is playing out (note 9).
 var _ending := false
+## The Crusade's Deploy panel (Crusade War 2, CW2-5) while it is up, the ghosts of its choice on the field, and whether this night's deploy is over.
+## The deploy is intro time after the opening: `_intro_left` stays up and nothing steps but the panel's countdown, the camera and the keys.
+var _deploy: CrusadeDeploy
+var _ghosts: CrusadeDeploy.Ghosts
+var _deploy_done := false
+## The ground point the camera glides to after a position is picked (Vector2.INF: none; a pan by the player lets it go).
+var _deploy_focus := Vector2.INF
+var _deploy_at := ""
 ## The legend of marks (v0.11.1, spec §4) while it is open; null otherwise. The night waits while it is up.
 var _legend: LegendPanel
 ## The Mission Info Panel (spec 4) while it is open; null otherwise. The night waits while it is up, as for the legend.
@@ -486,6 +497,10 @@ func start(powers: PackedStringArray, seed_value: int) -> void:
 	RenderingServer.set_default_clear_color(CLEAR)
 	_close_legend()
 	_close_info()
+	_close_deploy()
+	_deploy_done = false
+	_deploy_at = ""
+	_deploy_focus = Vector2.INF
 	believer_view = false
 	if remembrance != "":
 		powers = PackedStringArray([remembrance])  # Remembrance plays its one power, whatever Game or an R restart passes
@@ -1088,7 +1103,7 @@ func touring() -> bool:
 
 ## Ends the intro at once (v0.10 M6): the sweep or the tour lands, and the clock starts.
 func skip_intro() -> void:
-	if in_intro():
+	if in_intro() and not deploy_open():  # the deploy is never skipped (CW2-5): Ready or its countdown ends it
 		if not _speech.is_empty() and is_instance_valid(_hud):
 			_hud.drop_banners()  # a skipped opening leaves none of its lines to appear over the play
 		_land()
@@ -1112,18 +1127,22 @@ func look_at_ground(at: Vector2) -> void:
 
 
 ## The intro is over (v0.10 M6): the camera rests on the mission's own spot, the tour's caption goes, and the clock starts.
-func _land() -> void:
+func _land(keep_camera := false) -> void:
 	var play: MissionDef = _act if _act != null else _def
+	if not _deploy_done and _deploy_wanted(play):
+		_begin_deploy(play)  # the opening is over; the deploy comes next, still intro time (CW2-5)
+		return
 	_intro_left = 0.0
 	_prayers_hold = 0.0
 	_tour = null
 	_speech = []
 	_speech_focus = Vector2.INF
 	_speech_cam = Vector2.INF
-	_bf.camera.position = Iso.ground_to_screen(play.camera()).round()
-	_bf.camera.zoom_to(_play_zoom(play))
-	_bf.sim_zoom = SIM_PLAY_ZOOM
-	apply_dev_zoom()
+	if not keep_camera:
+		_bf.camera.position = Iso.ground_to_screen(play.camera()).round()
+		_bf.camera.zoom_to(_play_zoom(play))
+		_bf.sim_zoom = SIM_PLAY_ZOOM
+		apply_dev_zoom()
 	if is_instance_valid(_hud):
 		_hud.set_caption("")
 		_hud.praying = false
@@ -1131,6 +1150,89 @@ func _land() -> void:
 		_hud.play_began()  # v0.11.1: the how-to-win line flashes once now
 	_rules.set_process(true)
 	clock_started.emit()
+
+
+## Whether this night opens with the Crusade's deploy: the director asks for it, the run is the player's (no scripted run, no memory) and has a god
+## slot to pay from (`works_faith` is -1 for a run with none: the gate, the bots and a --play night without a slot skip it and pay nothing).
+func _deploy_wanted(play: MissionDef) -> bool:
+	return not _scripted and remembrance == "" and _director != null and play.works_faith >= 0 and _director.wants_deploy()
+
+
+## Whether the deploy panel is up (the night's clock has not started; the opening's any-key skip never reaches it).
+func deploy_open() -> bool:
+	return is_instance_valid(_deploy)
+
+
+## The camera lands on the field and the panel opens over it with the last deploy (or the default) already applied, its ghosts on the ground.
+func _begin_deploy(play: MissionDef) -> void:
+	_tour = null
+	_speech = []
+	_speech_focus = Vector2.INF
+	_speech_cam = Vector2.INF
+	_prayers_hold = 0.0
+	_intro_left = 1.0  # intro time stays up for the whole deploy: it is never counted down (the step returns before it)
+	_bf.camera.position = Iso.ground_to_screen(play.camera()).round()
+	_bf.camera.zoom_to(_play_zoom(play))
+	_bf.sim_zoom = SIM_PLAY_ZOOM
+	apply_dev_zoom()
+	if is_instance_valid(_hud):
+		_hud.set_caption("")
+		_hud.praying = false
+		_hud.drop_banners()
+	var opts := _director.deploy_options()
+	if int(opts.get("believers", -1)) < 0:
+		opts["believers"] = carried
+		opts["vet_cap"] = CrusadeMuster.veteran_cap(String(opts.get("town", "aldermere")), carried)
+	_deploy = CrusadeDeploy.new().setup(opts)
+	_deploy.name = "CrusadeDeploy"
+	_deploy.changed.connect(_on_deploy_changed)
+	_deploy.deployed.connect(_on_deployed)
+	_bf.hud_layer.add_child(_deploy)
+	_ghosts = CrusadeDeploy.Ghosts.new()
+	_ghosts.name = "DeployGhosts"
+	_ghosts.z_index = 3  # the ground plane sits at -10 and the War Field's flat art at -9: on the ground, under every figure
+	_ghosts.col = GodSelectScreen.GOD_COL.get(play.god_type, Color("8fb8ff"))
+	_bf.ground_plane.add_child(_ghosts)
+	_on_deploy_changed(_deploy.choice())
+
+
+func _on_deploy_changed(d: Dictionary) -> void:
+	_director.apply_deploy(d)
+	var list := _director.deploy_ghosts()
+	if is_instance_valid(_ghosts):
+		_ghosts.show_items(list)
+	var at: String = String(d.get("at", "gate"))
+	if at != _deploy_at:
+		_deploy_at = at
+		_deploy_focus = deploy_focus_of(list)  # the camera glides over the line just chosen, so the ghost rings are on screen
+
+
+## The ground point the deploy's camera rests over: the middle of the chosen line's ghost (the row labelled "line"), Vector2.INF with none.
+static func deploy_focus_of(ghosts: Array) -> Vector2:
+	for g: Dictionary in ghosts:
+		if g.get("label", "") == "line" and not bool(g.get("faint", false)):
+			return ((g.a as Vector2) + (g.b as Vector2)) * 0.5
+	return Vector2.INF
+
+
+## Ready, or the countdown reached 0: the choice stands, the panel goes, the clock starts (Game pays when it does).
+func _on_deployed(d: Dictionary) -> void:
+	var play: MissionDef = _act if _act != null else _def
+	_director.apply_deploy(d)
+	_deploy_done = true
+	var price := WarDeploy.price(d) if play.works_faith >= 0 else 0
+	_close_deploy()
+	deploy_done.emit(WarDeploy.valid(d), price)
+	_land(true)
+
+
+func _close_deploy() -> void:
+	if is_instance_valid(_deploy):
+		_deploy.queue_free()
+	if is_instance_valid(_ghosts):
+		_ghosts.queue_free()
+	_deploy = null
+	_ghosts = null
 
 
 ## How much of this frame's `delta` the intro takes (v0.11.1, spec §2: one message at a time). The opening's banners come first:
@@ -1441,6 +1543,19 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if _ending:
 		return  # the mission is over; nothing to aim or pause
+	if deploy_open() and not (event is InputEventKey and event.physical_keycode == KEY_ESCAPE):
+		# The deploy (CW2-5): the panel takes its keys and clicks; the opening's any-key skip, the powers and every click wait for the clock. Only the
+		# camera (the middle button, the wheel; the arrow keys in _process) and Esc (the pause menu holds the countdown) pass.
+		if _deploy.handle(event):
+			if is_inside_tree():
+				get_viewport().set_input_as_handled()
+			return
+		if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_MIDDLE:
+			_deploy_focus = Vector2.INF
+			_pan(-event.relative / _bf.camera.zoom.x)
+		elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			wheel_zoom(event.button_index == MOUSE_BUTTON_WHEEL_UP)
+		return
 	if toggles_ui(event):
 		if is_inside_tree():
 			get_viewport().set_input_as_handled()
@@ -1777,6 +1892,23 @@ func _process(delta: float) -> void:
 		_bf.camera.zoom_to(zoom_min())
 		_bf.sim_zoom = _bf.camera.logical_zoom() * SIM_PLAY_ZOOM / PLAY_ZOOM
 		_pan(Vector2.ZERO)
+	if deploy_open():
+		# The deploy is intro time (CW2-5): nothing steps; the countdown runs while the night is not frozen (the pause menu freezes it), and the arrow
+		# keys pan (W, A, S and D are the panel's and the camera's both: the panel keeps W).
+		_deploy.step(delta)
+		if deploy_open() and _deploy_focus != Vector2.INF:
+			var goal := Iso.ground_to_screen(_deploy_focus)
+			_bf.camera.position = _bf.camera.position.lerp(goal, 1.0 - exp(-delta * 5.0)).round()
+			_pan(Vector2.ZERO)
+			if _bf.camera.position.distance_to(goal) < 1.5:
+				_deploy_focus = Vector2.INF
+		if deploy_open():
+			var arrows := Vector2(float(Input.is_physical_key_pressed(KEY_RIGHT)) - float(Input.is_physical_key_pressed(KEY_LEFT)),
+				float(Input.is_physical_key_pressed(KEY_DOWN)) - float(Input.is_physical_key_pressed(KEY_UP)))
+			if arrows != Vector2.ZERO:
+				_deploy_focus = Vector2.INF
+				_pan(arrows.normalized() * PAN_SPEED * delta / maxf(Engine.time_scale, 0.001) / _bf.camera.zoom.x)
+		return
 	if _intro_left > 0.0:
 		var step := _intro_step(delta)
 		_intro_left = maxf(0.0, _intro_left - step)

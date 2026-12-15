@@ -687,7 +687,7 @@ func _ready() -> void:
 		"hub-awaken", "hub-unwritten", "hub-gifts", "prepare-rite", "prepare-gifts", "results-rite-won", "results-rite-lost", "pause-rite", "cube-plan", "cube-fight":
 			# The Awaken rite's screens (god P3, Task 8): the hub's fifth button, the dim one, the gifts line, the rite's Prepare and results.
 			_show_endless(show)
-		"world-crusade", "world-crusade-warned", "prepare-crusade", "results-crusade-won", "results-crusade-lost", "hub-crusade":
+		"world-crusade", "world-crusade-warned", "prepare-crusade", "results-crusade-won", "results-crusade-lost", "hub-crusade", "crusade-ready":
 			# The crusade on the World Map, the hub, Prepare and results (Crusade War, Task 10): Aldermere at 90%, the crusade at its gates
 			# (-warned: two nights out), on the fixture god in the show's own slot files.
 			_show_endless(show)
@@ -2035,6 +2035,12 @@ func _show_endless(show: String) -> void:
 		god.opened = PackedStringArray(["aldermere", "capital"])
 		god.crusade_at = {"aldermere": god.night + (2 if show == "world-crusade-warned" else 0), "capital": god.night + 3}
 		god.last_town = "aldermere"
+	if show == "crusade-ready":
+		# A play test from the hub (2026-12-15): the --god-type god with only its own Tier 1 keys learned, so the crusade is played with
+		# the god's own kit (the fixture's smite/ember/deathmark belong to Ruin and Death).
+		god.learned = {}
+		for key in GodTree.keys_for(god.type, 1):
+			god.learned[key] = 1
 	_write_god()
 	match show:
 		"slots":
@@ -2050,7 +2056,7 @@ func _show_endless(show: String) -> void:
 			go_to(Screen.HUB)
 		"world-crusade", "world-crusade-warned":
 			go_to(Screen.WORLD)
-		"hub-crusade":
+		"hub-crusade", "crusade-ready":
 			go_to(Screen.HUB)
 		"prepare-crusade":
 			mission_id = CrusadeBook.ID

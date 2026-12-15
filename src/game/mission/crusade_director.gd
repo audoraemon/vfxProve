@@ -204,6 +204,7 @@ func _begin() -> void:
 		marks.name = "WarMarks"
 		marks.z_index = WarFieldArt.FLAT_Z + 1  # on the ground, under every figure
 		_art.add_child(marks)
+		_art.attach(town, self, crowd)  # polish B: the battle's scars and the sky to dawn
 		shots = WarShots.new()
 		shots.name = "WarShots"
 		shots.z_index = 1
@@ -593,6 +594,8 @@ func _champion_spares(p: Person, kind: StringName) -> bool:
 ## Rules.cast tells the director a power is about to take effect (before its first, instant hit): the cast's number.
 func cast_begin(key: String, at: Vector2, extra := {}) -> void:
 	_cast_no += 1
+	if _art != null:
+		_art.cast(key, at)  # polish B: its scorch or crater on the ground, the wall's cheer
 	if key == "whisper":
 		_whisper_watch(at, extra)
 
@@ -807,6 +810,8 @@ func _look(dt: float) -> void:
 			morale.champion_near(_near_t)
 	_near_t = 0.0
 	_mark_whispers()
+	if _art != null and rules != null:
+		_art.set_progress(1.0 - rules.time_left / CrusadeBook.DAWN)  # polish B: the light comes up as the clock runs out
 	_refresh_views()
 
 

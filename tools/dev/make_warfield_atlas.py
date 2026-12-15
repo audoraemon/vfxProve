@@ -9,9 +9,13 @@ from PIL import Image
 DECOR = ['forest_oak_1', 'forest_oak_2', 'forest_oak_3', 'forest_pine_1', 'forest_pine_2', 'bush_1', 'bush_2', 'bush_3',
          'rock_1', 'rock_2', 'rock_3', 'fence_x', 'reeds_1', 'reeds_2']
 WAR = ['halcyon_pavilion_a', 'halcyon_pavilion_b', 'halcyon_pavilion_large', 'halcyon_standard', 'halcyon_rack', 'militia_tent_a',
-       'militia_tent_b', 'camp_fire']
+       'militia_tent_b', 'camp_fire', 'militia_barricade', 'haystack']
+# Battle scars (polish lane B): flat decals drawn half size (nearest) and anchored at their middle.
+DECALS = ['dropped_banner_halcyon', 'dropped_banner_ours', 'debris_halcyon', 'debris_ours']
 BUILD = [('citadel_wall', 'intact'), ('citadel_tower', 'intact'), ('citadel_gate', 'intact'), ('citadel_gate', 'damaged'),
-         ('citadel_gate', 'ruins')]
+         ('citadel_gate', 'ruins'), ('gpt_farmhouse', 'intact'), ('gpt_farmhouse', 'damaged'), ('gpt_farmhouse', 'ruins'),
+         ('barn', 'intact'), ('barn', 'damaged'), ('barn', 'ruins'), ('windmill', 'intact'), ('windmill', 'damaged'),
+         ('gpt_granary', 'intact'), ('gpt_granary', 'damaged'), ('torch_post', 'intact')]
 FOOT = 3
 
 entries = []  # (name, image, anchor)
@@ -22,6 +26,32 @@ for n in DECOR:
 for n in WAR:
     im = Image.open('assets/pixellab/warfield/%s/intact.png' % n).convert('RGBA')
     entries.append((n, im, [round(im.width / 2), im.height - FOOT]))
+for n in DECALS:
+    im = Image.open('assets/pixellab/warfield/%s/intact.png' % n).convert('RGBA')
+    im = im.resize((im.width // 2, im.height // 2), Image.BOX)
+    # box-filtered halves leave soft alpha: snap it so the sprite stays hard-edged pixel art
+    px = im.load()
+    for yy in range(im.height):
+        for xx in range(im.width):
+            r, g, b, a = px[xx, yy]
+            px[xx, yy] = (r, g, b, 255 if a >= 128 else 0)
+    entries.append((n, im, [im.width // 2, im.height // 2]))
+# The field's stone wall, sheared to run along the iso axes (a front-facing wall: every column drops half a pixel per pixel across).
+sw = Image.open('assets/pixellab/warfield/stone_wall/intact.png').convert('RGBA')
+sw = sw.crop((0, 0, 56, sw.height))
+for name, flip in (('stone_wall_x', False), ('stone_wall_y', True)):
+    out_im = Image.new('RGBA', (sw.width, sw.height + sw.width // 2), (0, 0, 0, 0))
+    for xx in range(sw.width):
+        off = (sw.width - 1 - xx) // 2 if flip else xx // 2
+        out_im.paste(sw.crop((xx, 0, xx + 1, sw.height)), (xx, off))
+    anchor = [sw.width - 1, sw.height - 3] if flip else [0, sw.height - 3]
+    entries.append((name, out_im, anchor))
+# Our barricade, sheared the same way so it runs along the line (ground y, down-left on screen).
+bc = Image.open('assets/pixellab/warfield/militia_barricade/intact.png').convert('RGBA')
+out_im = Image.new('RGBA', (bc.width, bc.height + bc.width // 2), (0, 0, 0, 0))
+for xx in range(bc.width):
+    out_im.paste(bc.crop((xx, 0, xx + 1, bc.height)), (xx, (bc.width - 1 - xx) // 2))
+entries.append(('militia_barricade_y', out_im, [bc.width - 1, bc.height - 3]))
 bm = json.load(open('assets/pixellab/buildings/manifest.json', encoding='utf-8'))
 for n, still in BUILD:
     im = Image.open('assets/pixellab/buildings/%s/%s.png' % (n, still)).convert('RGBA')

@@ -10,6 +10,9 @@ extends Node2D
 ##   - wood / reeds: the wood's trees (solid ground) and the stream's reeds;
 ##   - wall / gate: the besieged town's wall of the Citadel sprites (the town's own wall, mirrored to run along the east edge) with the gate in a node
 ##     of its own that sorts behind the ram, so the gate blows can be seen: it shows the gate whole, scarred (4 blows left) and a ruin (broken).
+##   - farm (polish lane B): the farmland's low flat pieces under everyone (hedge bushes, stone walls, our stakes, the torch posts), a node of its own for each of the four
+##     steadings (two burning) and each haystack so they sort with the figures, the windmill in `back`, the fire (WarFire: flames, smoke columns, embers), the believers
+##     on the wall (WarCheer), and, from attach(), the battle's scars (WarScars) and the sky to dawn (WarDawn).
 ## Never a node per tuft, tree or tent. Every standing piece is on a blocker (WarFieldCity.blockers()) or on ground nobody walks.
 
 const WALL_H := 44.0
@@ -35,12 +38,21 @@ var town_name := ""
 var _blows_left := GATE_BLOWS
 var _ground: WarFieldFloor
 var _gate_node: Bulk
+## The field's fire (flames, smoke columns, embers): one node.
+var fire: WarFire
+## The believers on the wall.
+var cheer: WarCheer
+## The battle's scars and the sky to dawn, attached by the director (attach()).
+var scars: WarScars
+var dawn: WarDawn
 
 
 ## A batched layer: one node drawing a list of sprites (what it draws is `kind`).
 class Bulk extends Node2D:
 	var art: WarFieldArt
 	var kind: StringName
+	## Which steading or haystack (kinds &"stead" and &"hay").
+	var idx := -1
 
 	func _draw() -> void:
 		art._draw_bulk(self)
@@ -64,18 +76,51 @@ func setup(f: WarField, town := "") -> WarFieldArt:
 	# The gate's group sorts at its north end, so the ram (and the crew) at the gate stand in front of it and the blows can be seen.
 	_gate_node = _bulk(&"gate", 0, Iso.ground_to_screen(Vector2(WarField.WALL.position.x, -3.0)))
 	_bulk(&"front", 0, Iso.ground_to_screen(Vector2(34.0, 34.0)))
+	# The farmland: the low flat things (hedges, walls, stakes, posts) under everyone; each steading and haystack stands in the sorted world at its own foot.
+	_bulk(&"farm", BACK_Z, Vector2.ZERO)
+	for i in WarFarm.STEADS.size():
+		_bulk(&"stead", 0, Iso.ground_to_screen(WarFarm.STEADS[i].at), i)
+	for i in WarFarm.HAYSTACKS.size():
+		_bulk(&"hay", 0, Iso.ground_to_screen(WarFarm.HAYSTACKS[i] + Vector2(0.0, 0.3)), i)
+	fire = WarFire.new().setup(f, TownLook.active == Town.Look.NIGHT)
+	add_child(fire)
+	cheer = WarCheer.new().setup()
+	add_child(cheer)
 	return self
 
 
-func _bulk(kind: StringName, z: int, at: Vector2) -> Bulk:
+func _bulk(kind: StringName, z: int, at: Vector2, idx := -1) -> Bulk:
 	var b := Bulk.new()
-	b.name = String(kind)
+	b.name = String(kind) if idx < 0 else "%s_%d" % [kind, idx]
+	b.idx = idx
 	b.art = self
 	b.kind = kind
 	b.z_index = z
 	b.position = at
 	add_child(b)
 	return b
+
+
+## The director's one call at the start: the scars layer (reads the director and the crowd's Remains) and the dawn (moves the town grade). The grade belongs to the
+## town, which builds it before the art's first frame; a headless run has none and the dawn is inert.
+func attach(town: Town, director: MissionDirector, crowd: Crowd) -> void:
+	scars = WarScars.new().setup(field, director, crowd)
+	add_child(scars)
+	dawn = WarDawn.new().setup(town, TownLook.active == Town.Look.NIGHT)
+
+
+## The battle clock's progress to dawn, 0 at the start to 1 at the end (the sky brightens through the town grade).
+func set_progress(p: float) -> void:
+	if dawn != null:
+		dawn.set_progress(p)
+
+
+## A power was cast at `at`: its mark on the ground, and the wall roars.
+func cast(key: String, at: Vector2) -> void:
+	if scars != null:
+		scars.cast(key, at)
+	if cheer != null:
+		cheer.burst()
 
 
 ## The besieged town's name on the gate's banner.
@@ -140,6 +185,24 @@ func camp_items() -> Array[Dictionary]:
 	return out
 
 
+## Every low sprite of the farm layer: {set, at}. Hedge bushes, stone wall pieces, our stakes in front of the line and the torch posts.
+static func farm_items() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for h: Dictionary in WarFarm.HEDGES:
+		var i := 0
+		for g: Vector2 in WarFarm.hedge_points(h):
+			out.append({"set": "bush_%d" % (1 + posmod(i + roundi(g.x), 3)), "at": g})
+			i += 1
+	for w: Dictionary in WarFarm.WALLS:
+		for g: Vector2 in WarFarm.wall_points(w):
+			out.append({"set": "stone_wall_x" if w.axis == "x" else "stone_wall_y", "at": g})
+	for y: float in WarFarm.STAKE_YS:
+		out.append({"set": "militia_barricade_y", "at": Vector2(WarFarm.STAKE_X, y - 1.2)})
+	for g: Vector2 in WarFarm.TORCH_POSTS:
+		out.append({"set": "torch_post", "at": g})
+	return out
+
+
 func _draw_bulk(b: Bulk) -> void:
 	var o := b.position
 	match b.kind:
@@ -153,6 +216,12 @@ func _draw_bulk(b: Bulk) -> void:
 			_layer(b, WarFieldScenery.wood(), [], o, true)
 		&"reeds":
 			_layer(b, WarFieldScenery.reeds(field), [], o, true)
+		&"farm":
+			_layer(b, farm_items(), [], o, true)
+		&"stead":
+			WarFieldAtlas.draw(b, WarFarm.stead_sprite(WarFarm.STEADS[b.idx]), Vector2.ZERO)
+		&"hay":
+			WarFieldAtlas.draw(b, "haystack", Vector2.ZERO)
 		&"wall":
 			_draw_wall(b)
 		&"gate":

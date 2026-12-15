@@ -79,6 +79,9 @@ static func back() -> Array[Dictionary]:
 				out.append({"set": ROCKS[h % ROCKS.size()], "at": at})
 			else:
 				out.append({"set": TREES[h % TREES.size()], "at": at})
+	# the windmill behind the hill, with the trees that stood there cleared
+	out = out.filter(func(d: Dictionary) -> bool: return (d.at as Vector2).distance_to(WarFarm.WINDMILL) > WarFarm.WINDMILL_CLEAR)
+	out.append({"set": "windmill", "at": WarFarm.WINDMILL})
 	return out
 
 

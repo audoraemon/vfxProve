@@ -13,6 +13,8 @@ signal blow_taken(left: int)
 signal ram_wrecked
 signal gate_struck(left: int)
 signal gate_broken
+## Crusade War 2 (CW2-10): the engine struck whatever holds it on the road (a barricade), once per RAM_STRIKE.
+signal obstacle_struck
 
 const RAM_BLOWS := 3
 const GATE_BLOWS := 8
@@ -43,6 +45,9 @@ var crowd: Crowd
 ## A Callable() -> int, the number of the power cast now (the director counts Rules.cast_made): one cast is one blow however many times its fire, rot or
 ## lightning lands (Crusade War Task 8). Empty: only BLOW_GAP separates blows.
 var cast_serial := Callable()
+## Crusade War 2 (CW2-10): Callable() -> bool, true while something on the road holds the ram (a barricade): it stops and strikes it at RAM_STRIKE
+## (obstacle_struck) instead of rolling. Empty (the default): the road is clear and nothing here changes.
+var obstacle := Callable()
 
 var _road := PackedVector2Array()
 var _road_len := 0.0
@@ -58,6 +63,7 @@ var _last_blow := -100.0
 var _last_cast := -1
 var _struck_show := 0.0
 var _broken := false
+var _obstacle_held := false
 
 
 ## The ram on `road` (ground points, the first where it starts, the last at our gate), in `field`, drawn under `parent`.
@@ -234,6 +240,8 @@ func step(delta: float) -> void:
 		_new_in = -1.0
 	if beside < CREW_MIN or _held_still():
 		return
+	if _obstacle_step(delta):
+		return
 	if not at_gate():
 		_anim += delta
 		_s = minf(_s + _speed * delta, _road_len)
@@ -250,6 +258,23 @@ func step(delta: float) -> void:
 		if _gate <= 0:
 			_broken = true
 			gate_broken.emit()
+
+
+## Crusade War 2: held by an obstacle on the road, the engine strikes it every RAM_STRIKE (the first a full RAM_STRIKE after it was held) and does not roll.
+## True while held. With no obstacle Callable this is a no-op that never reads a thing.
+func _obstacle_step(delta: float) -> bool:
+	if not obstacle.is_valid() or at_gate() or not bool(obstacle.call()):
+		_obstacle_held = false
+		return false
+	if not _obstacle_held:
+		_obstacle_held = true
+		_strike_in = RAM_STRIKE
+	_strike_in -= delta
+	if _strike_in <= 0.0:
+		_strike_in = RAM_STRIKE
+		_struck_show = 0.35
+		obstacle_struck.emit()
+	return true
 
 
 func _wait_for_crew(delta: float) -> void:

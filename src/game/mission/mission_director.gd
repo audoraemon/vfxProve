@@ -99,6 +99,31 @@ func embered(_at: Vector2) -> bool:
 	return false
 
 
+## Virtual (Crusade War 2, CW2-8): whether this night opens with a deploy (the position and the field works), false by default. Only the crusade says yes.
+func wants_deploy() -> bool:
+	return false
+
+
+## Virtual (CW2-8): what the deploy panel offers, {} by default (the crusade answers with its positions, works and prices).
+func deploy_options() -> Dictionary:
+	return {}
+
+
+## Virtual (CW2-8): the deploy chosen, applied before the clock starts (WarDeploy.valid() clamps it). A no-op by default.
+func apply_deploy(_d: Dictionary) -> void:
+	pass
+
+
+## Virtual (CW2-8): the deploy this night stands on, {} for none.
+func deploy() -> Dictionary:
+	return {}
+
+
+## Virtual (CW2-8): the ghosts the deploy panel previews for a choice (rings of our blocks, outlines of works), [] by default.
+func deploy_ghosts() -> Array:
+	return []
+
+
 ## Whether this director holds soldier `p` (registered in Crowd.mission_holds): reserved by it, or busy with its work. No guard job takes him.
 func _holds_soldier(p: Person) -> bool:
 	return reserved.has(p) or busy(p)

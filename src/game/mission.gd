@@ -258,8 +258,8 @@ var _ending := false
 var _deploy: CrusadeDeploy
 var _ghosts: CrusadeDeploy.Ghosts
 var _deploy_done := false
-## The ground point the camera glides to after a position is picked (Vector2.INF: none; a pan by the player lets it go).
-var _deploy_focus := Vector2.INF
+## Where the camera glides to after a position is picked ({at: ground point, zoom}; empty: none; a pan by the player lets it go).
+var _deploy_focus := {}
 var _deploy_at := ""
 ## The legend of marks (v0.11.1, spec §4) while it is open; null otherwise. The night waits while it is up.
 var _legend: LegendPanel
@@ -500,7 +500,7 @@ func start(powers: PackedStringArray, seed_value: int) -> void:
 	_close_deploy()
 	_deploy_done = false
 	_deploy_at = ""
-	_deploy_focus = Vector2.INF
+	_deploy_focus = {}
 	believer_view = false
 	if remembrance != "":
 		powers = PackedStringArray([remembrance])  # Remembrance plays its one power, whatever Game or an R restart passes
@@ -1183,6 +1183,7 @@ func _begin_deploy(play: MissionDef) -> void:
 	if int(opts.get("believers", -1)) < 0:
 		opts["believers"] = carried
 		opts["vet_cap"] = CrusadeMuster.veteran_cap(String(opts.get("town", "aldermere")), carried)
+	_hide_gate_plate(true)
 	_deploy = CrusadeDeploy.new().setup(opts)
 	_deploy.name = "CrusadeDeploy"
 	_deploy.changed.connect(_on_deploy_changed)
@@ -1204,15 +1205,19 @@ func _on_deploy_changed(d: Dictionary) -> void:
 	var at: String = String(d.get("at", "gate"))
 	if at != _deploy_at:
 		_deploy_at = at
-		_deploy_focus = deploy_focus_of(list)  # the camera glides over the line just chosen, so the ghost rings are on screen
+		_deploy_focus = deploy_view(list)  # the camera glides over the position just chosen, framed whole between the docks
 
 
-## The ground point the deploy's camera rests over: the middle of the chosen line's ghost (the row labelled "line"), Vector2.INF with none.
-static func deploy_focus_of(ghosts: Array) -> Vector2:
-	for g: Dictionary in ghosts:
-		if g.get("label", "") == "line" and not bool(g.get("faint", false)):
-			return ((g.a as Vector2) + (g.b as Vector2)) * 0.5
-	return Vector2.INF
+## How the deploy's camera frames a ghost list: its middle, and the zoom at which all of it fits in the clear middle between the docks (never closer than
+## the play zoom, never further out than the furthest a player may go). {} with no ghosts.
+func deploy_view(ghosts: Array) -> Dictionary:
+	var v := CrusadeDeploy.view_of(ghosts)
+	if v.is_empty():
+		return {}
+	var size: Vector2 = v.size
+	var room := Vector2(CrusadeDeploy.VIEW.x - 2.0 * (CrusadeDeploy.EDGE + CrusadeDeploy.LEFT_W + 14.0), CrusadeDeploy.VIEW.y - 70.0)
+	var want := minf(room.x / maxf(size.x, 1.0), room.y / maxf(size.y, 1.0))
+	return {"at": v.at, "zoom": clampf(want, Settings.ZOOM_OUT_FAR, _play_zoom())}
 
 
 ## Ready, or the countdown reached 0: the choice stands, the panel goes, the clock starts (Game pays when it does).
@@ -1223,10 +1228,17 @@ func _on_deployed(d: Dictionary) -> void:
 	var price := WarDeploy.price(d) if play.works_faith >= 0 else 0
 	_close_deploy()
 	deploy_done.emit(WarDeploy.valid(d), price)
-	_land(true)
+	_land()  # the camera returns to the play framing as every night's does
+
+
+## The town's name plate over the War Field's gate is hidden while the deploy is up (it would sit behind the dock and tangle with the ghosts).
+func _hide_gate_plate(on: bool) -> void:
+	if _town != null and _town.pocket_art is WarFieldArt:
+		(_town.pocket_art as WarFieldArt).plate_hidden = on
 
 
 func _close_deploy() -> void:
+	_hide_gate_plate(false)
 	if is_instance_valid(_deploy):
 		_deploy.queue_free()
 	if is_instance_valid(_ghosts):
@@ -1551,7 +1563,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 			return
 		if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_MIDDLE:
-			_deploy_focus = Vector2.INF
+			_deploy_focus = {}
 			_pan(-event.relative / _bf.camera.zoom.x)
 		elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			wheel_zoom(event.button_index == MOUSE_BUTTON_WHEEL_UP)
@@ -1896,17 +1908,21 @@ func _process(delta: float) -> void:
 		# The deploy is intro time (CW2-5): nothing steps; the countdown runs while the night is not frozen (the pause menu freezes it), and the arrow
 		# keys pan (W, A, S and D are the panel's and the camera's both: the panel keeps W).
 		_deploy.step(delta)
-		if deploy_open() and _deploy_focus != Vector2.INF:
-			var goal := Iso.ground_to_screen(_deploy_focus)
-			_bf.camera.position = _bf.camera.position.lerp(goal, 1.0 - exp(-delta * 5.0)).round()
-			_pan(Vector2.ZERO)
-			if _bf.camera.position.distance_to(goal) < 1.5:
-				_deploy_focus = Vector2.INF
+		if deploy_open() and not _deploy_focus.is_empty():
+			# The glide may rest off the drawn ground's edge (the gate and the ford stand near it): the clear colour there is grass, under a dock.
+			var goal := Iso.ground_to_screen(_deploy_focus.at)
+			var k := 1.0 - exp(-delta * 5.0)
+			var z := lerpf(_bf.camera.logical_zoom(), float(_deploy_focus.zoom), k)
+			_bf.camera.zoom_to(z)
+			_bf.sim_zoom = z * SIM_PLAY_ZOOM / PLAY_ZOOM
+			_bf.camera.position = _bf.camera.position.lerp(goal, k).round()
+			if _bf.camera.position.distance_to(goal) < 1.5 and absf(z - float(_deploy_focus.zoom)) < 0.005:
+				_deploy_focus = {}
 		if deploy_open():
 			var arrows := Vector2(float(Input.is_physical_key_pressed(KEY_RIGHT)) - float(Input.is_physical_key_pressed(KEY_LEFT)),
 				float(Input.is_physical_key_pressed(KEY_DOWN)) - float(Input.is_physical_key_pressed(KEY_UP)))
 			if arrows != Vector2.ZERO:
-				_deploy_focus = Vector2.INF
+				_deploy_focus = {}
 				_pan(arrows.normalized() * PAN_SPEED * delta / maxf(Engine.time_scale, 0.001) / _bf.camera.zoom.x)
 		return
 	if _intro_left > 0.0:

@@ -93,16 +93,16 @@ static func _words(t) -> void:
 	t.check(seen > 500 and bad.is_empty(), "the panel's words never name a power (%d lines; %s)" % [seen, bad.slice(0, 3)])
 	var p := _panel(_slot())
 	var all := " ".join(p.texts())
-	for line in ["HALCYON BRINGS", "YOUR HOST", "Each who falls costs 1 believer of Aldermere (now 90%).", "Banners on your walls: 3", "Faith 120", "READY",
-			"THE GATE", "THE FORD", "THE HILL", "STAKES", "OIL POT", "BARRICADE", "Crusade 3"]:
+	for line in ["HALCYON BRINGS", "YOUR HOST", "Fall: -1 believer (90%)", "Banners on walls: 3", "Faith 120", "READY",
+			"THE GATE", "THE FORD", "THE HILL", "STAKES", "OIL POT", "BARRICADE", "Crusade 3 at Aldermere"]:
 		t.check(all.contains(line), "the panel says: %s" % line)
 	for tool: String in (_def(_slot()).muster as CrusadeMuster).tools:
 		var w := CrusadeBook.tool_words(tool)
-		t.check(all.contains(String(w.brings)) and all.contains(String(w.answer).substr(0, 20)), "the tool and its answer are shown: %s" % w.brings)
+		t.check(all.contains(String(w.brings)) and all.contains(String(CrusadeDeploy.TOOL_SHORT[tool])), "the tool and its answer are shown: %s" % w.brings)
 	var level_one := _panel(_slot(120, 0))
 	t.check(" ".join(level_one.texts()).contains(CrusadeDeploy.NOTHING_NEW), "level 1 says it brings nothing new")
 	var free := _panel(_slot(-1))
-	t.check("\n".join(free.texts()).contains("Works cost nothing here.") and "\n".join(free.texts()).contains("Faith: free"), "a run with no slot shows its works free")
+	t.check("\n".join(free.texts()).contains("Works cost nothing.") and "\n".join(free.texts()).contains("Faith: free"), "a run with no slot shows its works free")
 	p.free()
 	level_one.free()
 	free.free()
@@ -120,8 +120,10 @@ static func _layout(t) -> void:
 		t.check(Rect2(Vector2.ZERO, CrusadeDeploy.VIEW).encloses(left) and Rect2(Vector2.ZERO, CrusadeDeploy.VIEW).encloses(right),
 			"%s: both docks inside the 640 x 360 frame (%s, %s)" % [at, left, right])
 		var middle := right.position.x - left.end.x
-		t.check(middle >= 250.0, "%s: the middle the player chooses on stays clear (%.0f of 640)" % [at, middle])
-		t.check(left.end.y <= 358.0 and right.end.y <= 220.0, "%s: the docks are compact (%.0f, %.0f tall)" % [at, left.size.y, right.size.y])
+		t.check(middle >= 340.0 and left.size.x <= 640.0 * 0.22 and right.size.x <= 640.0 * 0.22,
+			"%s: each dock is at most 22%% wide and the middle stays clear (%.0f of 640)" % [at, middle])
+		t.check(left.size.y <= 245.0 and right.size.y <= 175.0, "%s: the docks are only as tall as they need (%.0f, %.0f)" % [at, left.size.y, right.size.y])
+		t.check(p.overflow().is_empty(), "%s: every line fits its dock (%s)" % [at, p.overflow()])
 		var inside := true
 		for h: Dictionary in r.hits:
 			inside = inside and left.encloses(h.rect)
@@ -255,25 +257,32 @@ static func _default(t) -> void:
 
 static func _ghosts(t) -> void:
 	var field := WarField.fixed([0, 0, 0, 0, 0])
-	var plain := CrusadeDeploy.ghosts_for(field, WarDeploy.DEFAULT)
-	var kinds := plain.map(func(g: Dictionary) -> String: return "%s%s" % [g.kind, "-faint" if g.get("faint", false) else ""])
-	t.check(kinds.count("row") == 3 and kinds.count("ring") == 2 and kinds.count("row-faint") == 3, "gate: our three rows, two rings, the other two lines and the host's front (%s)" % [kinds])
-	var a := WarDeploy.anchors(field, "gate")
-	var line_row: Dictionary = plain.filter(func(g: Dictionary) -> bool: return g.get("label", "") == "line")[0]
-	t.check(line_row.a.distance_to(a.line) > 8.0 and (line_row.a + line_row.b).distance_to(a.line * 2.0) < 0.001, "the line's ghost is centred on the position's anchor")
+	for at: String in WarDeploy.AT:
+		var plain := CrusadeDeploy.ghosts_for(field, {"at": at, "works": {}})
+		var kinds := plain.map(func(g: Dictionary) -> String: return g.kind)
+		t.check(kinds == ["row", "row", "row", "arrow"], "%s: three bands and one arrow, nothing else (%s)" % [at, kinds])
+		var a := WarDeploy.anchors(field, at)
+		var line_row: Dictionary = plain[0]
+		t.check(((line_row.a as Vector2) + (line_row.b as Vector2)).distance_to((a.line as Vector2) * 2.0) < 0.001, "%s: the first band is centred on the position's line" % at)
+		var arrow: Dictionary = plain[3]
+		t.check((arrow.b as Vector2).distance_to(a.line) < (arrow.a as Vector2).distance_to(a.line), "%s: the arrow points at the line from the foe's side" % at)
 	var full := CrusadeDeploy.ghosts_for(field, {"at": "ford", "works": {"stakes": 1, "oil": 2, "barricade": 1}})
 	var spots := WarDeploy.work_spots(field, "ford")
 	var labels := full.map(func(g: Dictionary) -> String: return String(g.label))
-	t.check(labels.count("stakes") == 1 and labels.count("oil") == 2 and labels.count("barricade") == 1, "every bought work has its outline (%s)" % [labels])
+	t.check(labels.count("stakes") == 1 and labels.count("oil") == 2 and labels.count("barricade") == 1 and full.size() == 8, "every bought work has its icon (%s)" % [labels])
 	var stakes: Dictionary = full.filter(func(g: Dictionary) -> bool: return g.label == "stakes")[0]
-	t.check(stakes.a == (spots.stakes as PackedVector2Array)[0] and stakes.b == (spots.stakes as PackedVector2Array)[1], "the stakes' outline is WarDeploy's spot")
+	t.check(stakes.a == (spots.stakes as PackedVector2Array)[0] and stakes.b == (spots.stakes as PackedVector2Array)[1], "the stakes' icon is WarDeploy's spot")
 	var one := CrusadeDeploy.ghosts_for(field, {"at": "hill", "works": {"oil": 1}})
-	t.check(one.filter(func(g: Dictionary) -> bool: return g.kind == "pot").size() == 1 and one.filter(func(g: Dictionary) -> bool: return g.kind == "line").is_empty(),
-		"one pot, no lines")
+	t.check(one.filter(func(g: Dictionary) -> bool: return g.kind == "pot").size() == 1 and one.size() == 5, "one pot")
 	var node := CrusadeDeploy.Ghosts.new()
 	node.show_items(full)
 	t.check(node.items.size() == full.size(), "the ghost node takes the list")
 	node.free()
+	# the camera's framing: the whole position fits the clear middle at the zoom the mission picks
+	for at: String in WarDeploy.AT:
+		var v := CrusadeDeploy.view_of(CrusadeDeploy.ghosts_for(field, {"at": at, "works": {"stakes": 1, "oil": 2, "barricade": 1}}))
+		t.check(not v.is_empty() and v.size.x > 0.0 and v.size.y > 0.0, "%s: the ghosts have a size to frame (%s)" % [at, v.get("size", "")])
+	t.check(CrusadeDeploy.view_of([]).is_empty(), "no ghosts, no framing")
 
 
 static func _settle(t) -> void:
@@ -317,6 +326,9 @@ static func _mission(t) -> void:
 	t.check(m._deploy.at() == "ford" and m._director.deploy() == {"at": "ford", "works": {"stakes": 1}}, "the panel opens on the last deploy, applied to the director")
 	var ghosts: Array = m._ghosts.items
 	t.check(not ghosts.is_empty() and ghosts == m._director.deploy_ghosts(), "its ghosts are on the field")
+	t.check(not m._deploy_focus.is_empty() and float(m._deploy_focus.zoom) <= m._play_zoom(), "the camera frames the position whole")
+	var fa := m._town.pocket_art as WarFieldArt
+	t.check(fa != null and fa.plate_hidden, "the town's name plate is hidden while the deploy is up")
 	m._unhandled_input(_key(KEY_X))
 	m._unhandled_input(_key(KEY_Z))
 	var click := InputEventMouseButton.new()
@@ -348,6 +360,7 @@ static func _mission(t) -> void:
 	var choice: Dictionary = m._deploy.choice()
 	t.check(m._director.deploy() == choice, "works bought are applied at once")
 	m._deploy.step(100.0)  # the countdown reaches 0: the current choice stands
+	t.check(not fa.plate_hidden, "and shown again when it ends")
 	t.check(not m.deploy_open() and not m.in_intro() and order.size() == 2 and order[0][0] == "deploy_done" and order[1][0] == "clock_started",
 		"the deploy ends, deploy_done then clock_started (%s)" % [order.map(func(o: Array) -> String: return o[0])])
 	t.check(order[0][1] == choice and int(order[0][2]) == WarDeploy.price(choice) and m._director.deploy() == choice,

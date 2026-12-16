@@ -35,6 +35,12 @@ const RACKS := [Vector2(-38.7, -7.6), Vector2(-38.7, 7.6)]
 
 var field: WarField
 var town_name := ""
+## The deploy panel hides the plate while it is up (Crusade War 2).
+var plate_hidden := false:
+	set(v):
+		plate_hidden = v
+		if _gate_node != null:
+			_gate_node.queue_redraw()
 var _blows_left := GATE_BLOWS
 var _ground: WarFieldFloor
 var _gate_node: Bulk
@@ -297,7 +303,7 @@ func _draw_gate(b: Bulk) -> void:
 	_wall_piece(b, "citadel_wall", Vector2(WALL_FRONT_X, -SEG * 0.5), o, true)
 	_wall_piece(b, "citadel_wall", Vector2(WALL_FRONT_X, SEG * 1.5), o, true)
 	_wall_piece(b, gate_sprite(_blows_left), Vector2(WALL_FRONT_X, SEG * 0.5), o, true)
-	if town_name != "":
+	if town_name != "" and not plate_hidden:
 		var top := Iso.ground_to_screen(Vector2(WALL_FRONT_X - 0.3, 0.0)) - o + Vector2(0.0, -WALL_H - 62.0)
 		b.draw_rect(Rect2(top + Vector2(-52.0, -18.0), Vector2(104.0, 22.0)), Color(0.45, 0.10, 0.10))
 		b.draw_rect(Rect2(top + Vector2(-52.0, -18.0), Vector2(104.0, 22.0)), Color(0.96, 0.88, 0.60), false, 1.0)

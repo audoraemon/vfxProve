@@ -23,6 +23,10 @@ const STYLES := {
 	"F3": {"ranks": 2, "files": 4, "gap_x": 1.15, "gap_y": 1.0, "all": true},
 	"F4": {"ranks": 1, "files": 3, "gap_x": 0.75, "gap_y": 0.8},
 }
+## A battalion's block stands close, one solid rectangle (Crusade War 2 round 2): the gaps across the files and back between the ranks, the same for every unit,
+## about 1.3 and 1.7 body widths (a body is 0.35 of a ground unit), in a line and in a column alike.
+const BLOCK_GAP_X := 0.45
+const BLOCK_GAP_Y := 0.6
 const DEFAULT_STYLE := {"ranks": 2, "files": 3, "gap_x": 0.9, "gap_y": 0.9}
 ## A long single rank of a loose unit folds into two ranks past this many figures.
 const LOOSE_FOLD := 10
@@ -54,13 +58,16 @@ static func ranks_of(unit: String, n: int) -> int:
 
 
 ## The `n` slots of `shape` for `unit`: (x across, y back), front rank first, centre-out within each rank.
-static func slots(unit: String, shape: int, n: int) -> PackedVector2Array:
+static func slots(unit: String, shape: int, n: int, block := false) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	if n <= 0:
 		return out
 	var st := style(unit)
 	var gx := float(st.gap_x)
 	var gy := float(st.gap_y)
+	if block:
+		gx = BLOCK_GAP_X
+		gy = BLOCK_GAP_Y
 	if shape == Shape.WEDGE:
 		var placed := 0
 		var row := 0
@@ -76,8 +83,9 @@ static func slots(unit: String, shape: int, n: int) -> PackedVector2Array:
 	var cols: int
 	if shape == Shape.COLUMN:
 		cols = mini(int(st.get("files", 3)), n)
-		gx *= 0.9
-		gy *= 1.1
+		if not block:
+			gx *= 0.9
+			gy *= 1.1
 	else:
 		cols = ceili(float(n) / float(ranks_of(unit, n)))
 	var placed2 := 0
@@ -93,8 +101,8 @@ static func slots(unit: String, shape: int, n: int) -> PackedVector2Array:
 
 
 ## The size (x across, y back) of the `n` slots of `shape` for `unit`: what a battalion needs to set whole grids side by side (a line) or end to end (a column).
-static func extent(unit: String, shape: int, n: int) -> Vector2:
-	var s := slots(unit, shape, n)
+static func extent(unit: String, shape: int, n: int, block := false) -> Vector2:
+	var s := slots(unit, shape, n, block)
 	if s.is_empty():
 		return Vector2.ZERO
 	var lo := s[0]
@@ -120,11 +128,11 @@ static func _centre_out(width: int) -> PackedInt32Array:
 
 
 ## The rank (0 = the front) slot `k` of `shape` is in: the slot's back offset over the gap.
-static func rank_of(unit: String, shape: int, n: int, k: int) -> int:
-	var s := slots(unit, shape, n)
+static func rank_of(unit: String, shape: int, n: int, k: int, block := false) -> int:
+	var s := slots(unit, shape, n, block)
 	if k < 0 or k >= s.size():
 		return 0
-	var gy := float(style(unit).gap_y) * (1.1 if shape == Shape.COLUMN else 1.0)
+	var gy := BLOCK_GAP_Y if block else float(style(unit).gap_y) * (1.1 if shape == Shape.COLUMN else 1.0)
 	return roundi(s[k].y / gy)
 
 

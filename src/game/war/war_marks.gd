@@ -148,15 +148,16 @@ func _collect() -> void:
 			continue
 		var c := sum / float(n)
 		var col := WarPalette.side_colour(s.side)
-		_ring_pos.append(Iso.ground_to_screen(c))
-		_ring_px.append(RING_PX_SQUAD)
-		_ring_col.append(col)
-		_pen_pos.append(Iso.ground_to_screen(c))
-		_pen_col.append(col)
 		var ours := s.side == WarSquad.SIDE_OURS
-		_pen_outline.append(1 if clash and ours else 0)
-		_pen_glyph.append(Glyph.SUN_CROSS if s.side == WarSquad.SIDE_HALCYON else (Glyph.DIAMOND if clash and ours else Glyph.NONE))
-		_ring_outline.append(1 if clash and ours else 0)
+		if not s.in_battalion():  # a block's member has no ring or pennant of its own: the block's one banner (WarBanners) is its mark (CW2 round 2)
+			_ring_pos.append(Iso.ground_to_screen(c))
+			_ring_px.append(RING_PX_SQUAD)
+			_ring_col.append(col)
+			_pen_pos.append(Iso.ground_to_screen(c))
+			_pen_col.append(col)
+			_pen_outline.append(1 if clash and ours else 0)
+			_pen_glyph.append(Glyph.SUN_CROSS if s.side == WarSquad.SIDE_HALCYON else (Glyph.DIAMOND if clash and ours else Glyph.NONE))
+			_ring_outline.append(1 if clash and ours else 0)
 		var lead := s.lead()
 		for p in s.roster():
 			if not is_instance_valid(p) or not p.is_alive():

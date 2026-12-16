@@ -75,19 +75,17 @@ static func offsets(units: PackedStringArray, ns: PackedInt32Array, arrangement:
 	if arrangement == COLUMN:
 		var back := 0.0
 		for i in count:
-			var st := WarFormation.style(units[i])
 			out.append(Vector2(0.0, back))
-			back += WarFormation.extent(units[i], WarFormation.Shape.COLUMN, ns[i]).y + float(st.gap_y) * 1.1
+			back += WarFormation.extent(units[i], WarFormation.Shape.COLUMN, ns[i], true).y + WarFormation.BLOCK_GAP_Y
 		return out
 	var left := 0.0
 	var spans := PackedFloat32Array()
 	for i in count:
-		var st := WarFormation.style(units[i])
-		var w := WarFormation.extent(units[i], WarFormation.Shape.LINE, ns[i]).x
+		var w := WarFormation.extent(units[i], WarFormation.Shape.LINE, ns[i], true).x
 		spans.append(w)
 		out.append(Vector2(left + w * 0.5, 0.0))
-		left += w + float(st.gap_x)
-	var total := left - float(WarFormation.style(units[count - 1]).gap_x)
+		left += w + WarFormation.BLOCK_GAP_X
+	var total := left - WarFormation.BLOCK_GAP_X
 	for i in count:
 		out[i].x -= total * 0.5
 	return out
@@ -124,6 +122,7 @@ static func make(members: Array[WarSquad], arrangement := ABREAST) -> WarBattali
 		m.face_with = b._face_of.bind(m)
 		m.shape_from = b._shape
 		m.dust_tail = true
+		m.reslot()
 	b._tails()
 	return b
 
@@ -252,6 +251,7 @@ func _plain(sq: WarSquad) -> void:
 	sq.shape_from = Callable()
 	sq.dust_tail = true
 	_off.erase(sq)
+	sq.reslot()
 
 
 ## Every member back to a plain squad (teardown: the Callables on the squads capture this battalion).

@@ -48,6 +48,8 @@ const RALLY_SHARE := 0.2
 const BREAK_MIN := 4
 ## A squad this size or more carries a banner at its front.
 const BANNER_MIN := 5
+## A block's figure this near its slot is held to it (_lock).
+const LOCK_REACH := 1.0
 
 var side := SIDE_HALCYON
 var index := 0
@@ -225,6 +227,8 @@ func _point() -> Vector2:
 
 func step(delta: float) -> void:
 	_advance(delta)
+	if anchor.is_valid():
+		_lock(delta)
 	_look_in -= delta
 	if _look_in <= 0.0:
 		_look_in = LOOK
@@ -256,6 +260,26 @@ func _advance(delta: float) -> void:
 		want = _foe_dir
 	if want != Vector2.ZERO:
 		_turn(want, delta)
+
+
+## A block's figure within one slot of its slot is pulled onto it (a lerp, then exactly): the block moves as one rectangle, no figure drifts about its post. A figure in melee
+## contact, one that has broken or one the god holds is left to himself.
+func _lock(delta: float) -> void:
+	if current_order == Order.ROUT or _broken:
+		return
+	var k := minf(1.0, 14.0 * delta)
+	for p in _members:
+		if not is_instance_valid(p) or p.mind != Person.Mind.POST or p.is_down() or p.held_by_god() or not p.is_alive():
+			continue
+		var s: int = _slot_of.get(p, -1)
+		if s < 0:
+			continue
+		var slot := _slot_world(s)
+		var d := p.ground_pos.distance_to(slot)
+		if d >= LOCK_REACH:
+			continue
+		p.ground_pos = slot if d < 0.06 else p.ground_pos.lerp(slot, k)
+		p._sync_position()
 
 
 ## The facing wheels toward `want` at TURN_RATE.
@@ -334,6 +358,8 @@ func _look() -> void:
 		var off := p.anchor.distance_to(aim)
 		if p.mind != Person.Mind.POST or off > (0.15 if current_order == Order.MARCH else 0.6):
 			p.send_to_post(aim, false, current_order == Order.CHARGE or p.ground_pos.distance_to(slot) > CATCH_UP)
+		if anchor.is_valid() and p.mind == Person.Mind.POST:
+			p.stand_face = facing  # a block's figure stands on its spot facing the block's way, never shifting about
 	_pace_scale = 1.0
 	if not active.is_empty() and current_order == Order.MARCH:
 		var mean := behind / float(active.size())
@@ -401,7 +427,7 @@ func _dress(active: Array[Person]) -> void:
 	var size := maxi(maxi(_started, _members.size()), 1)
 	if _tmpl_n != size or _tmpl.size() != size:
 		if _tmpl_n == 0 or _tmpl.size() != size:
-			_tmpl = WarFormation.slots(_unit0, _shape, size)
+			_tmpl = WarFormation.slots(_unit0, _shape, size, in_battalion())
 		_tmpl_n = size
 	for p: Person in _slot_of.keys():
 		if not active.has(p):
@@ -471,7 +497,7 @@ func _may_engage(p: Person, foes: Array[Person]) -> bool:
 	if bool(st.get("all", false)):
 		return true
 	var k: int = _slot_of.get(p, 0)
-	if WarFormation.rank_of(_unit0, _shape, _tmpl_n, k) < int(st.get("engage", 1)):
+	if WarFormation.rank_of(_unit0, _shape, _tmpl_n, k, in_battalion()) < int(st.get("engage", 1)):
 		return true
 	for q in foes:
 		if is_instance_valid(q) and q.ground_pos.distance_squared_to(p.ground_pos) <= 2.6:
@@ -560,7 +586,7 @@ func mounted() -> bool:
 func rank_of(p: Person) -> int:
 	if not _slot_of.has(p):
 		return -1
-	return WarFormation.rank_of(_unit0, _shape, _tmpl_n, int(_slot_of[p]))
+	return WarFormation.rank_of(_unit0, _shape, _tmpl_n, int(_slot_of[p]), in_battalion())
 
 
 ## The ground point `p`'s slot is at (INF for a figure with none).
@@ -639,6 +665,20 @@ func alive() -> int:
 ## How many were placed at the start.
 func started() -> int:
 	return _started
+
+
+## The slots again, for a block (close) or a plain squad (its own gaps): the figures stand where the new slots are at once (a battalion forming or letting go).
+func reslot() -> void:
+	var size := maxi(maxi(_started, _members.size()), 1)
+	_tmpl = WarFormation.slots(_unit0, _shape, size, in_battalion())
+	_tmpl_n = size
+	if in_battalion():
+		for p in _members:
+			if is_instance_valid(p) and p.is_alive() and p.mind != Person.Mind.FIGHT:
+				var k: int = _slot_of.get(p, -1)
+				if k >= 0:
+					p.ground_pos = _slot_world(k)
+					p._sync_position()
 
 
 ## Whether a battalion holds this squad in its block.

@@ -171,6 +171,7 @@ static func _champion_felled(t) -> void:
 	t.check(d.champion == null, "no Champion on the field at 0:10")
 	_run(s, CrusadeDirector.CHAMPION_AT - 10.0 + 1.0)
 	t.check(d.champion != null and is_instance_valid(d.champion), "the Champion arrives with wave 3")
+	d.morale.theirs = 100.0  # (blocks march at their full pace now, so wave 3 finds Halcyon lower than it used to: the 40 is read from a full bar)
 	var before := d.morale.theirs
 	for i in 3:
 		_kill(s, d.champion)

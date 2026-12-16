@@ -68,22 +68,21 @@ static func _plan(t) -> void:
 static func _offsets(t) -> void:
 	var units := PackedStringArray(["H1", "H1", "H1"])
 	var ns := PackedInt32Array([9, 9, 9])
-	var st := WarFormation.style("H1")
-	var line := WarFormation.extent("H1", WarFormation.Shape.LINE, 9)
+	var line := WarFormation.extent("H1", WarFormation.Shape.LINE, 9, true)
 	var abreast := WarBattalion.offsets(units, ns, WarBattalion.ABREAST)
-	t.near(abreast[1].x - abreast[0].x, line.x + float(st.gap_x), 0.001, "abreast, the next block stands one width plus one gap_x across")
-	t.near(abreast[2].x - abreast[1].x, line.x + float(st.gap_x), 0.001, "abreast, the third too")
+	t.near(abreast[1].x - abreast[0].x, line.x + WarFormation.BLOCK_GAP_X, 0.001, "abreast, the next block stands one width plus one block gap across (no seam: the gap of two files)")
+	t.near(abreast[2].x - abreast[1].x, line.x + WarFormation.BLOCK_GAP_X, 0.001, "abreast, the third too")
 	t.near(abreast[0].x + abreast[1].x + abreast[2].x, 0.0, 0.001, "abreast, the block is centred on its lead")
 	t.check(abreast[0].y == 0.0 and abreast[2].y == 0.0, "abreast, all stand level with the lead")
-	var col := WarFormation.extent("H1", WarFormation.Shape.COLUMN, 9)
+	var col := WarFormation.extent("H1", WarFormation.Shape.COLUMN, 9, true)
 	var column := WarBattalion.offsets(units, ns, WarBattalion.COLUMN)
-	t.near(column[1].y - column[0].y, col.y + float(st.gap_y) * 1.1, 0.001, "in column, the next block stands one depth plus one gap_y back")
-	t.near(column[2].y - column[1].y, col.y + float(st.gap_y) * 1.1, 0.001, "in column, the third too")
+	t.near(column[1].y - column[0].y, col.y + WarFormation.BLOCK_GAP_Y, 0.001, "in column, the next block stands one depth plus one rank gap back")
+	t.near(column[2].y - column[1].y, col.y + WarFormation.BLOCK_GAP_Y, 0.001, "in column, the third too")
 	t.check(column[0] == Vector2.ZERO and column[1].x == 0.0, "in column, the first is at the lead and all stand on one line")
 	var mix := WarBattalion.offsets(PackedStringArray(["F1", "F1"]), PackedInt32Array([10, 8]), WarBattalion.ABREAST)
-	var w0 := WarFormation.extent("F1", WarFormation.Shape.LINE, 10).x
-	var w1 := WarFormation.extent("F1", WarFormation.Shape.LINE, 8).x
-	t.near(mix[1].x - mix[0].x, (w0 + w1) * 0.5 + float(WarFormation.style("F1").gap_x), 0.001, "squads of unlike sizes are set by their own widths")
+	var w0 := WarFormation.extent("F1", WarFormation.Shape.LINE, 10, true).x
+	var w1 := WarFormation.extent("F1", WarFormation.Shape.LINE, 8, true).x
+	t.near(mix[1].x - mix[0].x, (w0 + w1) * 0.5 + WarFormation.BLOCK_GAP_X, 0.001, "squads of unlike sizes are set by their own widths")
 	t.check(WarBattalion.offsets(PackedStringArray(), PackedInt32Array(), WarBattalion.ABREAST).is_empty(), "no members, no offsets")
 	var pts := WarBattalion.points(units, ns, WarBattalion.ABREAST, Vector2(10.0, 5.0), Vector2.LEFT)
 	t.check(pts.size() == 3 and absf(pts[0].x - 10.0) < 0.001 and absf(pts[0].y - 5.0) > 0.0, "points turn the offsets to the facing (west: across is the y axis)")
@@ -151,7 +150,7 @@ static func _march(t) -> void:
 	for e in errs:
 		sum += float(e)
 	var mean := sum / float(maxi(errs.size(), 1))
-	t.check(errs.size() > 10 and mean <= 0.65, "the mean slot error of all 27 figures on the march is within the bound (0.6 for a 12-man squad; a lone squad of 27 reads 0.615 on this rig) (mean %.2f over %d samples)" % [mean, errs.size()])
+	t.check(errs.size() > 10 and mean <= 0.25 * WarFormation.BLOCK_GAP_X, "the mean slot error of all 27 figures on the march is under a quarter of a slot gap (mean %.3f over %d samples)" % [mean, errs.size()])
 	var xs := []
 	for m in b.members():
 		xs.append(m.centre().x)

@@ -18,6 +18,8 @@ const PRIESTS_BIG := 4
 const BIG_HOST := 90
 const BEARERS := 3
 const CREW := 4
+## Crusade War 2 (spec §6.1): a tool is brought only if this many line footmen remain after its figures are taken.
+const TOOL_FOOT_MIN := 16
 const GUARD := 6
 ## Our shares of H.
 const SPEAR_SHARE := 0.5
@@ -36,6 +38,13 @@ var crusade := 0
 var veterans := 0
 ## unit id (WarUnits) -> count, both sides.
 var units := {}
+## Crusade War 2: Halcyon's level at the town (1 = today's crusade), the tools this muster can man (CrusadeBook.TOOLS ids, in order) and the
+## Champion's index in WarScenes.CHAMPIONS (-1: the field's own pick).
+var level := 1
+var tools := PackedStringArray()
+var champion := -1
+## role -> {"unit", "n"}: the tool figures taken out of H1's count (the tower's crew and load, the catapult's crew); the riders are units[H10].
+var _tool_men := {}
 
 
 ## Our host for `believers`: floor(believers / 5), at least HOST_MIN, cut so both hosts fit FIGURES_CAP.
@@ -56,14 +65,65 @@ static func veteran_cap(p_town: String, believers := -1) -> int:
 	return floori(host_for(b) / 3.0)
 
 
-static func make(p_town: String, believers: int, p_veterans: int) -> CrusadeMuster:
+static func make(p_town: String, believers: int, p_veterans: int, p_level := 1, p_champion := -1) -> CrusadeMuster:
 	var m := CrusadeMuster.new()
 	m.town = p_town
+	m.level = maxi(p_level, 1)
+	m.champion = p_champion if p_champion >= 0 and p_champion < CrusadeBook.CHAMPION_IDS.size() else -1
 	m.host = host_for(believers)
 	m.crusade = crusade_for(m.host)
 	m.veterans = clampi(p_veterans, 0, veteran_cap(p_town, believers))
 	m._count()
+	m._carve_tools()
 	return m
+
+
+## The figures a tool takes out of the footmen: {unit id: count}, e.g. the tower {"H8": 4, "H1": 8}. {} for an unknown tool.
+static func tool_figures(tool: String) -> Dictionary:
+	match tool:
+		"tower":
+			return {WarUnits.H8: 4, WarUnits.H1: 8}
+		"catapult":
+			return {WarUnits.H8: 3}
+		"riders":
+			return {WarUnits.H10: 6}
+	return {}
+
+
+static func _figure_total(tool: String) -> int:
+	var sum := 0
+	var f := tool_figures(tool)
+	for u: String in f:
+		sum += int(f[u])
+	return sum
+
+
+## Takes the level's tools out of H1, in order, while TOOL_FOOT_MIN line footmen remain; the first that does not fit ends the list (the second of
+## a pair is dropped first). C and every other row stay as they were (CW2-18). Level 1 or no tool: nothing changes.
+func _carve_tools() -> void:
+	tools = PackedStringArray()
+	_tool_men = {}
+	var foot := count(WarUnits.H1)
+	for tool in CrusadeBook.tools_for(level):
+		var n := _figure_total(tool)
+		if maxi(foot - n - GUARD, 0) < TOOL_FOOT_MIN or foot - n < 0:
+			break
+		foot -= n
+		tools.append(tool)
+		match tool:
+			"tower":
+				_tool_men["tower_crew"] = {"unit": WarUnits.H8, "n": 4}
+				_tool_men["tower_load"] = {"unit": WarUnits.H1, "n": 8}
+			"catapult":
+				_tool_men["cat_crew"] = {"unit": WarUnits.H8, "n": 3}
+			"riders":
+				units[WarUnits.H10] = 6
+	units[WarUnits.H1] = foot
+
+
+## True when this muster brings `tool`.
+func brings(tool: String) -> bool:
+	return tools.has(tool)
 
 
 func _count() -> void:
@@ -95,6 +155,9 @@ func total(side: int) -> int:
 	var sum := 0
 	for u in (WarUnits.HALCYON if side == CRUSADE_SIDE else WarUnits.OURS):
 		sum += count(u)
+	if side == CRUSADE_SIDE:
+		for role: String in _tool_men:
+			sum += int(_tool_men[role].n)
 	return sum
 
 
@@ -111,6 +174,10 @@ func squads(side: int) -> Array[Dictionary]:
 		_one(out, WarUnits.H4, count(WarUnits.H4), "flank")
 		_one(out, WarUnits.H1, guard, "guard")
 		_one(out, WarUnits.H8, count(WarUnits.H8), "crew")
+		for role in ["tower_crew", "tower_load", "cat_crew"]:
+			if _tool_men.has(role):
+				_one(out, _tool_men[role].unit, int(_tool_men[role].n), role)
+		_one(out, WarUnits.H10, count(WarUnits.H10), "riders")
 		for i in count(WarUnits.H6):
 			_one(out, WarUnits.H6, 1, "priest")
 		for i in count(WarUnits.H7):

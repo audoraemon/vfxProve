@@ -95,29 +95,95 @@ func hunt_line() -> String:
 
 
 ## The words for `town`'s crusade: "Crusade at the gates of <town>" when it is besieged, "Crusade marches on <town> in N nights" when warned, and
-## (only with `with_held`) "Held - the next crusade in N nights"; "" when none is planned or it is far off and `with_held` is false.
+## (only with `with_held`) "Held - the next crusade in N nights"; "" when none is planned or it is far off and `with_held` is false. When the
+## muster brings a tool, the line ends "- it brings a siege tower" (Crusade War 2, spec 6.6: what is shown is what comes).
 static func crusade_words(slot: GodSlot, town: String, with_held := false) -> String:
 	var where := Conquest.town_name(town)
+	var words := ""
 	match Conquest.crusade_state(slot, town):
-		"besieged": return CRUSADE_GATES % where
-		"warned": return CRUSADE_MARCHES % [where, GodSlot.nights_text(Conquest.nights_to_crusade(slot, town))]
-		"held": return CRUSADE_HELD % GodSlot.nights_text(Conquest.nights_to_crusade(slot, town)) if with_held else ""
-	return ""
+		"besieged": words = CRUSADE_GATES % where
+		"warned": words = CRUSADE_MARCHES % [where, GodSlot.nights_text(Conquest.nights_to_crusade(slot, town))]
+		"held": words = CRUSADE_HELD % GodSlot.nights_text(Conquest.nights_to_crusade(slot, town)) if with_held else ""
+	if words == "":
+		return ""
+	var brings := tools_words(CrusadeBook.muster_for(slot, town).tools)
+	return words if brings == "" else "%s - it brings %s" % [words, brings]
+
+
+## "1st", "2nd", "3rd", "4th" ... "11th", "12th", "13th", "21st".
+static func ordinal(n: int) -> String:
+	var tail := n % 100
+	if tail >= 11 and tail <= 13:
+		return "%dth" % n
+	match n % 10:
+		1: return "%dst" % n
+		2: return "%dnd" % n
+		3: return "%drd" % n
+	return "%dth" % n
+
+
+## What a muster brings besides the ram, joined: "a siege tower", "a catapult and riders"; "" for none (CrusadeBook.TOOL_WORDS' names).
+static func tools_words(tools: PackedStringArray) -> String:
+	var names := PackedStringArray()
+	for tool in tools:
+		var w := CrusadeBook.tool_words(tool)
+		if not w.is_empty():
+			names.append(String(w.name))
+	return " and ".join(names)
+
+
+## The same tools as a list without articles, for the narrow rows: "siege tower, catapult" ("" for none).
+static func tools_list(tools: PackedStringArray) -> String:
+	var names := PackedStringArray()
+	for tool in tools:
+		var w := CrusadeBook.tool_words(tool)
+		if not w.is_empty():
+			names.append(String(w.name).trim_prefix("a "))
+	return ", ".join(names)
+
+
+## `n` and its noun, "1 veteran", "5 veterans".
+static func counted(n: int, noun: String) -> String:
+	return "%d %s%s" % [n, noun, "" if n == 1 else "s"]
+
+
+## What a crusade at `town` leaves standing between nights, as the hub says it (Crusade War 2, spec 5): Halcyon's level there, the veterans the
+## militia would field, the banners taken and what each fallen figure costs on a win. The one place the numbers are read for the hub's line.
+static func marks_line(slot: GodSlot, town: String) -> String:
+	var muster := CrusadeBook.muster_for(slot, town)
+	return "%s crusade here: %s, %s taken, each who falls costs %s" % [ordinal(muster.level), counted(muster.veterans, "veteran"),
+		counted(int(slot.trophies.get(town, 0)), "banner"), counted(Conquest.FALLEN_COST, "believer")]
 
 
 ## The hub's crusade lines, one per open town the crusade has marched on or reached: the besieged first, then the warned by nights left.
 func crusade_lines() -> PackedStringArray:
 	var out := PackedStringArray()
+	for pair: Array in crusade_pairs():
+		out.append(String(pair[0]))
+	return out
+
+
+## The same towns' marks lines (marks_line), in the same order: each sits under its crusade line on the hub.
+func crusade_marks() -> PackedStringArray:
+	var out := PackedStringArray()
+	for pair: Array in crusade_pairs():
+		out.append(String(pair[1]))
+	return out
+
+
+## [crusade line, marks line] per town, besieged first, then warned by nights left.
+func crusade_pairs() -> Array:
+	var out: Array = []
 	var warned: Array = []
 	for town in Conquest.towns():
 		if not Conquest.is_open(_slot, town):
 			continue
 		match Conquest.crusade_state(_slot, town):
-			"besieged": out.append(crusade_words(_slot, town))
-			"warned": warned.append([Conquest.nights_to_crusade(_slot, town), crusade_words(_slot, town)])
+			"besieged": out.append([crusade_words(_slot, town), marks_line(_slot, town)])
+			"warned": warned.append([Conquest.nights_to_crusade(_slot, town), [crusade_words(_slot, town), marks_line(_slot, town)]])
 	warned.sort_custom(func(x: Array, y: Array) -> bool: return int(x[0]) < int(y[0]))
 	for w: Array in warned:
-		out.append(String(w[1]))
+		out.append(w[1])
 	return out
 
 

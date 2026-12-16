@@ -52,6 +52,8 @@ const BADGE := 15.0
 const LABEL_GAP := 6.0
 ## The read-only briefing's panel hint, where a draft says how many powers to pick.
 const HINT_BRIEFING := "Every ability you have learned comes with you"
+## The same hint on a crusade's briefing, in one line: its rows leave room for one (Crusade War 2, Task 8).
+const HINT_CRUSADE := "Your whole tree comes with you"
 
 ## The mission being prepared (v0.08): its briefing, its slots and the powers it allows. Last Judgement until setup().
 var mission: MissionDef = MissionBook.last_judgement()
@@ -655,19 +657,29 @@ func brief_rows() -> Array:
 	]
 
 
-## The crusade's briefing (Crusade War, spec 4): the battle, the win and the loss, the two hosts, and what winning and losing do to the town. The
-## loadout is the god's whole tree, so no row for it.
+## The crusade's briefing (Crusade War, spec 4; Crusade War 2, spec 6.6): what Halcyon brings and which crusade it is, the win and the loss, the two
+## hosts with the veterans, what each fall costs with the banners taken, and what winning and losing do to the town. The loadout is the god's whole
+## tree, so no row for it, and the battle's own sentence gives way to BRINGS (the ram is its first word). Short forms: the panel is 126 px wide.
 func _crusade_rows() -> Array:
 	var town := Conquest.town_name(mission.muster.town) if mission.muster != null else "the town"
 	var tier := maxi(god.tier, 1) if god != null else 1
 	var vet_cap := floori(mission.muster.host / 3.0) if mission.muster != null else 0
 	var hosts := "%d yours, %d veterans; %d crusaders" % [mission.muster.host, mission.muster.veterans, mission.muster.crusade] if mission.muster != null else ""
+	var brings := "Ram"
+	var level := 1
+	if mission.muster != null:
+		level = mission.muster.level
+		var tools := HubStatus.tools_list(mission.muster.tools)
+		if tools != "":
+			brings += ", %s" % tools
+	var banners := int(god.trophies.get(mission.muster.town, 0)) if god != null and mission.muster != null else 0
 	return [
-		["BATTLE", mission.brief[0] if not mission.brief.is_empty() else mission.name],
+		["BRINGS", "%s; %s crusade" % [brings, HubStatus.ordinal(level)]],
 		["WIN", mission.goal],
 		["LOSE", mission.lose],
 		["HOSTS", hosts],
-		["IF WON", "%s held, Faith +%d, +%d toward your next level; survivors kept, up to %d" % [town, CrusadeBook.CRUSADE_FAITH * tier, GodNight.MAIN_DP * tier, vet_cap]],
+		["COST", "A fall costs %s; %s taken" % [HubStatus.counted(Conquest.FALLEN_COST, "believer"), HubStatus.counted(banners, "banner")]],
+		["IF WON", "Held: Faith +%d, +%d toward your next level; survivors kept up to %d" % [CrusadeBook.CRUSADE_FAITH * tier, GodNight.MAIN_DP * tier, vet_cap]],
 		["IF LOST", "%s falls to %d%%; its veterans are lost" % [town, Conquest.FALL_PERCENT]],
 	]
 
@@ -739,7 +751,7 @@ func brief_bottom() -> float:
 ## The panel's hint when no refusal is showing: how many powers within how much Might.
 func hint_text() -> String:
 	if read_only:
-		return HINT_BRIEFING
+		return HINT_CRUSADE if mission != null and CrusadeBook.is_crusade(mission.id) else HINT_BRIEFING
 	return "Pick up to %d powers within %d Might%s" % [draft.slots, draft.capacity,
 		". Click the L on a slot to set its level" if level_picker else ""]
 

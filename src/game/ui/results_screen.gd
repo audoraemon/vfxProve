@@ -501,22 +501,45 @@ static func god_lines(result: Dictionary) -> PackedStringArray:
 ## and a Hunt that is due next are said, as on any night, then the night.
 static func _crusade_lines(out: PackedStringArray, g: Dictionary) -> PackedStringArray:
 	var c: Dictionary = g.crusade
-	var town := Conquest.town_name(String(c.get("town", "")))
+	var id := String(c.get("town", ""))
+	var town := Conquest.town_name(id)
 	var next := int(c.get("next_in", -1))
+	var banners := int(c.get("banners", 0))
+	var on_walls := int(c.get("trophies", 0))
 	if bool(c.get("won", false)):
 		out.append("%s is held: %d%% believe" % [town, int(c.get("percent", 0))])
 		out.append("Veterans kept for %s: %d" % [town, int(c.get("veterans", 0))])
+		var fallen := int(c.get("fallen", 0))
+		if fallen > 0:  # each militia figure felled cost a believer, never below the fall's floor (CW2-13)
+			out.append("%d fell: -%s" % [fallen, HubStatus.counted(int(c.get("believers_lost", 0)), "believer")])
+		else:
+			out.append("No militia fell: no believers lost")
+		out.append("Banners taken: %d  (%d on %s's walls)" % [banners, on_walls, town])
+		var relic := String(c.get("relic", ""))
+		if relic != "" and CrusadeBook.RELICS.has(relic):
+			out.append("Relic: %s's %s rests in your Chamber" % [CrusadeBook.RELICS[relic].name, CrusadeBook.RELICS[relic].relic])
 		out.append("Faith +%d, %d now" % [int(g.get("faith", 0)), int(g.get("faith_total", 0))])
-		out.append("The next crusade: %s" % ("in %s" % GodSlot.nights_text(next) if next > 0 else "none planned"))
+		if next > 0:
+			out.append("The next crusade: in %s" % GodSlot.nights_text(next))
+		elif int(c.get("percent", 0)) < Conquest.CRUSADE_PERCENT:  # the fallen's cost took the town under the line (CW2-13)
+			out.append("No crusade until %s passes %d%% again" % [town, Conquest.CRUSADE_PERCENT])
+		else:
+			out.append("The next crusade: none planned")
 	else:
 		if int(c.get("percent", 0)) >= int(c.get("percent_before", 0)):  # already under the fall: nothing moved
 			out.append("%s holds at %d%%" % [town, int(c.get("percent", 0))])
 		else:
 			out.append("%s FALLS TO %d%%  (from %d%%)" % [town.to_upper(), int(c.get("percent", 0)), int(c.get("percent_before", 0))])
 		out.append("The militia's veterans are lost")
+		out.append("No banners taken%s" % ("; the %d on the walls stay" % on_walls if on_walls > 0 else ""))
 		if int(g.get("conquer_faith", 0)) > 0:  # the only Faith a lost crusade can pay: the conquered towns'
 			out.append(CONQUER_LINE % int(g.get("conquer_faith", 0)))
 		out.append("No crusade until %s passes %d%% again" % [town, Conquest.CRUSADE_PERCENT])
+	var level_next := int(c.get("level_next", 0))
+	if level_next > 0:  # what Halcyon sends then: the level it stands at and the tool it brings (the muster's own answer, saved by the bank)
+		var tools: Variant = c.get("tools_next", PackedStringArray())
+		var brings := HubStatus.tools_words(PackedStringArray(tools)) if tools is PackedStringArray or tools is Array else ""
+		out.append("Halcyon's next here: the %s crusade, %s" % [HubStatus.ordinal(level_next), "with %s" % brings if brings != "" else "the ram alone"])
 	var unsealed := String(g.get("unsealed", ""))
 	if unsealed != "":
 		out.append("%s is no longer sealed" % PowerBook.get_power(unsealed).name)
@@ -583,7 +606,9 @@ static func god_line_color(line: String) -> Color:
 		return UiTheme.COL_BAD
 	if line.begins_with("The Hunt is broken") or line.ends_with(" believe") or line.begins_with("The next crusade: in"):
 		return UiTheme.COL_GOLD
-	if line.contains(" FALLS TO ") or line.begins_with("THE LANTERN HUNTS") or line.begins_with("No crusade until") or line.begins_with("The militia's veterans are lost"):
+	if line.begins_with("Relic: "):
+		return UiTheme.COL_GOLD
+	if line.contains(" fell: ") or line.contains(" FALLS TO ") or line.begins_with("THE LANTERN HUNTS") or line.begins_with("No crusade until") or line.begins_with("The militia's veterans are lost"):
 		return UiTheme.COL_BAD
 	# A rite (god P3): the tier crossed into and the gift are gold, the god left capped is red.
 	if line.begins_with("The god is still capped"):

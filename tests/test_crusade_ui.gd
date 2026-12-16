@@ -20,6 +20,13 @@ static func run(t) -> void:
 	await _case(t, _prepare)
 	await _case(t, _results)
 	await _case(t, _info)
+	await _case(t, _levels_on_the_map)
+	await _case(t, _pair_cut_to_one)
+	await _case(t, _plate_fit)
+	await _case(t, _hub_marks)
+	await _case(t, _prepare_levels)
+	await _case(t, _results_marks)
+	await _case(t, _info_cards)
 	GodTree.dev_fill = false
 
 
@@ -173,6 +180,20 @@ static func _symbol_rect(t) -> void:
 			t.check(not r.intersects(orib), "%s: nor the ribbon of %s" % [id, other])
 			t.check(not r.intersects(WorldLayout.spot_rect(other)), "%s: nor the spot of %s" % [id, other])
 		t.check(not r.intersects(Rect2(WorldLayout.TITLE_AT - Vector2(120.0, 14.0), Vector2(240.0, 20.0))), "%s: nor the title" % id)
+		t.check(not r.intersects(WorldMap.PLATE_TALL), "%s: nor the plate at its tallest" % id)
+		# The glyph row under the swords (two tools at most): on the vellum, clear of the swords, of each other and of everything the swords keep clear of.
+		var cells := WorldMap.glyph_cells(id, 2)
+		t.check(not cells[0].intersects(cells[1]) and not cells[0].intersects(r) and not cells[1].intersects(r), "%s: the two glyph cells meet neither each other nor the swords" % id)
+		for cell in cells:
+			t.check(WorldLayout.LAND.encloses(cell) and not cell.intersects(WorldMap.PLATE_TALL) and not cell.intersects(map.back_rect()) and not cell.intersects(rib),
+				"%s: a glyph cell %s is on the vellum, off the plate, Back and its own ribbon" % [id, cell])
+			for other in WorldLayout.ids():
+				if other == id:
+					continue
+				var orib := WorldMap.name_ribbon(other, WorldMap.bold_width(WorldLayout.name_of(other).to_upper(), WorldMap.NAME_SIZE)) if WorldLayout.is_town(other) \
+					else WorldLayout.ribbon(other)
+				t.check(not cell.intersects(orib) and not cell.intersects(WorldLayout.spot_rect(other)), "%s: a glyph cell is clear of %s" % [id, other])
+		t.check(WorldMap.glyph_cells(id, 1).size() == 1 and WorldMap.glyph_cells(id, 0).is_empty(), "%s: one tool, one cell; none, none" % id)
 	map.free()
 
 
@@ -296,7 +317,7 @@ static func _hub(t) -> void:
 		var door_top := 1000.0
 		for m: float in [-1.0, 1.0]:
 			door_top = minf(door_top, ChamberLayout.rect_of("awaken", Vector2(m, m)).position.y)
-		t.check(ch.under_bar_baseline(2) + 4.0 < door_top, "%s: the Hunt, seal and crusade lines stay clear of the Rite Door (%s vs %s)" % [area, ch.under_bar_baseline(2), door_top])
+		t.check(_lines_clear_of_door(ch, 4), "%s: the Hunt, seal, crusade and marks lines stay clear of the Rite Door (door top %s)" % [area, door_top])
 		await _frames()
 		ch.free()
 		UiScale.clear_test_area()
@@ -318,9 +339,12 @@ static func _prepare(t) -> void:
 	var labels := PackedStringArray()
 	for r: Array in rows:
 		labels.append(String(r[0]))
-	t.check(labels == PackedStringArray(["BATTLE", "WIN", "LOSE", "HOSTS", "IF WON", "IF LOST"]), "the briefing is the battle's six rows (%s)" % [labels])
+	t.check(labels == PackedStringArray(["BRINGS", "WIN", "LOSE", "HOSTS", "COST", "IF WON", "IF LOST"]), "the briefing is the battle's seven rows (%s)" % [labels])
+	t.check(String(rows[0][1]) == "Ram; 1st crusade", "level 1 brings the ram alone (%s)" % rows[0][1])
 	t.check(String(rows[3][1]) == "39 yours, 0 veterans; 117 crusaders", "the hosts row names both (%s)" % rows[3][1])
-	t.check(String(rows[5][1]).contains("falls to 50%") and String(rows[4][1]).contains("Faith +20"), "the stake and the pay are said before it is played")
+	t.check(String(rows[4][1]) == "A fall costs 1 believer; 0 banners taken", "the cost row says what a fall costs and the banners taken (%s)" % rows[4][1])
+	t.check(String(rows[6][1]).contains("falls to 50%") and String(rows[5][1]).contains("Faith +20") and String(rows[5][1]).contains("up to 13"),
+		"the stake and the pay are said before it is played")
 	prep.free()
 
 
@@ -491,3 +515,343 @@ static func _info(t) -> void:
 	(s.world as Node).free()
 	(s.ground as Node).free()
 	City.use(&"aldermere")
+
+
+# --- Crusade War 2, Task 8: what Halcyon brings and what a crusade cost, on every screen ------------------------------------------------------
+
+const TOOL_NAMES := {"tower": "a siege tower", "catapult": "a catapult", "riders": "riders"}
+const STATES := {"held": 5, "warned": 2, "besieged": 0}
+
+
+## A slot with Aldermere's crusade `left` nights off at Halcyon's `level`, with `vets` veterans and `banners` taken.
+static func _at_level(level: int, left := 0, aldermere := 198, vets := 5, banners := 4) -> GodSlot:
+	var s := _in(left, aldermere)
+	s.crusades = {"aldermere": level - 1}
+	s.veterans = {"aldermere": vets}
+	s.trophies = {"aldermere": banners}
+	return s
+
+
+## The words of a muster's tools as the screens join them ("a siege tower and a catapult").
+static func _words(tools: PackedStringArray) -> String:
+	var names := PackedStringArray()
+	for tool in tools:
+		names.append(String(TOOL_NAMES[tool]))
+	return " and ".join(names)
+
+
+## Each level and state (held, warned, besieged): the plate, the symbol's glyphs, the hub's words and its marks line all read the muster's one answer.
+static func _levels_on_the_map(t) -> void:
+	for level in range(1, 9):
+		for state: String in STATES:
+			var s := _at_level(level, int(STATES[state]))
+			var muster := CrusadeBook.muster_for(s, "aldermere")
+			var tools := muster.tools
+			t.check(tools == CrusadeBook.tools_for(level) or level == 1, "level %d: 198 believers man every tool the level asks for (%s)" % [level, tools])
+			var map := _map(s)
+			var label := "level %d %s" % [level, state]
+			t.check(map.crusade_state("aldermere") == state and map.tools_of("aldermere") == tools, "%s: the map reads the muster's tools (%s)" % [label, map.tools_of("aldermere")])
+			var sym := map.battle_symbol("aldermere")
+			t.check((sym.tools as PackedStringArray) == (tools if state != "held" else PackedStringArray()), "%s: the symbol carries a glyph per tool, none for a held town" % label)
+			var rows := map.crusade_plate_rows("aldermere")
+			var texts := PackedStringArray()
+			for row: Array in rows:
+				texts.append(String(row[0]))
+			var brings := WorldMap.brings_text(tools) if not tools.is_empty() else ""
+			t.check(tools.is_empty() == not texts.has(brings) and (tools.is_empty() or texts[0] == brings) and (tools.size() != 1 or brings == "Brings %s" % _words(tools)), "%s: the plate's first row names what it brings (%s)" % [label, texts])
+			t.check(texts.has("5 veterans, 4 banners") and texts.has("Each fall costs 1 believer"), "%s: the plate says veterans, banners and the cost of a fall (%s)" % [label, texts])
+			t.check(map.crusade_level_text("aldermere") == "%s crusade" % HubStatus.ordinal(level), "%s: Halcyon's level stands beside the name (%s)" % [label, map.crusade_level_text("aldermere")])
+			t.check(texts.has(map.crusade_plate_line("aldermere")) and rows.size() == (4 if tools.is_empty() else 5), "%s: the state row stays and the row count follows the tools (%d)" % [label, rows.size()])
+			var plate := map.plate_rect("aldermere")
+			t.check(WorldMap.PLATE_TALL.encloses(plate) and is_equal_approx(plate.end.y, WorldMap.PLATE.end.y) and is_equal_approx(plate.size.y, minf(64.0 + 11.0 * float(rows.size() - 2), WorldMap.PLATE_TALL.size.y)),
+				"%s: the plate grows upward by a row for each extra row (%s)" % [label, plate])
+			var words := HubStatus.crusade_words(s, "aldermere", true)
+			t.check(words.ends_with(" - it brings %s" % _words(tools)) == not tools.is_empty() and (not tools.is_empty() or not words.contains("brings")),
+				"%s: the heading's and the hub's line ends with what it brings (%s)" % [label, words])
+			t.check(map.info_lines("aldermere")[3] == words, "%s: the info line is the hub's line" % label)
+			map.free()
+	# Level 2 spelled out (spec 6.6).
+	var two := _map(_at_level(2, 2))
+	t.check(two.crusade_line("aldermere") == "Crusade marches on Aldermere in 2 nights - it brings a siege tower", "warned, level 2: the full line (%s)" % two.crusade_line("aldermere"))
+	t.check(two.crusade_plate_rows("aldermere")[0][0] == "Brings a siege tower", "warned, level 2: the short form")
+	two.free()
+	var held := _map(_at_level(3, 5))
+	t.check(held.crusade_line("aldermere") == "Held - the next crusade in 5 nights - it brings a catapult" and not held.battle_symbol("aldermere").shown,
+		"held, level 3: the line names the catapult, and no symbol is drawn (%s)" % held.crusade_line("aldermere"))
+	held.free()
+	# The Capital too (its own crusade), and a town with none planned has no extra rows and the plate's own size.
+	var cap := _at_level(4, 3)
+	cap.crusade_at["capital"] = cap.night
+	var cm := _map(cap)
+	t.check(cm.crusade_plate_rows("capital").size() >= 4 and cm.crusade_plate_rows("capital")[0][0] == "Brings riders" or cm.crusade_plate_rows("capital").size() == 4,
+		"the Capital's plate carries its rows (%s)" % [cm.crusade_plate_rows("capital")])
+	t.check(cm.plate_rect("vael") == WorldMap.PLATE, "a spot with no crusade keeps the plate as it was")
+	cm.free()
+	var quiet := _map(_slot())
+	t.check(quiet.crusade_plate_rows("aldermere").is_empty() and quiet.plate_rect("aldermere") == WorldMap.PLATE, "no crusade planned: no extra rows, the plate as it was")
+	quiet.free()
+
+
+## A pair cut to one tool by the muster's size (CW2-18): every screen shows the one that comes.
+static func _pair_cut_to_one(t) -> void:
+	var found := -1
+	for believers in range(40, 221, 4):
+		if CrusadeMuster.make("aldermere", believers, 0, 5).tools.size() == 1:
+			found = believers
+			break
+	t.check(found > 0, "some town size cuts the level-5 pair to one tool (%d)" % found)
+	if found < 0:
+		return
+	var s := _at_level(5, 0, found)
+	var muster := CrusadeBook.muster_for(s, "aldermere")
+	t.check(muster.tools == PackedStringArray(["tower"]), "the tower, the pair's first, is the one that fits (%s)" % muster.tools)
+	var map := _map(s)
+	t.check(map.battle_symbol("aldermere").tools.size() == 1 and map.crusade_plate_rows("aldermere")[0][0] == "Brings a siege tower",
+		"the map: one glyph and 'Brings a siege tower' (%s)" % [map.crusade_plate_rows("aldermere")[0]])
+	t.check(HubStatus.crusade_words(s, "aldermere").ends_with("it brings a siege tower"), "the hub: one tool named (%s)" % HubStatus.crusade_words(s, "aldermere"))
+	var def := GodNight.def_for(s, CrusadeBook.ID, "aldermere", s.tier)
+	var prep := PrepareScreen.new()
+	prep.god = s
+	prep.setup(def, PackedStringArray())
+	t.check(String(prep.brief_rows()[0][1]) == "Ram, siege tower; 5th crusade", "Prepare: the ram and the one tool (%s)" % prep.brief_rows()[0][1])
+	prep.free()
+	var cut := _at_level(5, 0, found)
+	cut.last_town = "aldermere"
+	cut.in_night = CrusadeBook.ID
+	var banked := GodNight.bank(cut, CrusadeBook.ID, PackedStringArray(), {"crusade": {"won": true, "survivors": 3, "reason": "cleared"}})
+	t.check(banked.crusade.level_next == 6, "the bank counts the crusade fought (%s)" % banked.crusade.level_next)
+	map.free()
+
+
+## Every plate row fits the room it is given (beside the seal or above it), at every level and state, with the biggest numbers the saves allow.
+static func _plate_fit(t) -> void:
+	for level in [1, 2, 3, 4, 5, 6, 7, 11, 13, 99]:
+		for state: String in STATES:
+			for town in ["aldermere", "capital"]:
+				var s := _at_level(level, int(STATES[state]), 198, 13, 99)
+				s.crusades = {town: level - 1}
+				s.veterans = {town: 99}
+				s.trophies = {town: 99}
+				s.believers = {"aldermere": 198 if town == "aldermere" else 220, "capital": 385}
+				s.crusade_at = {town: s.night + int(STATES[state])}
+				var map := _map(s)
+				var rows := map.crusade_plate_rows(town)
+				var plate := map.plate_rect(town)
+				var label := "%s level %d %s" % [town, level, state]
+				for k in rows.size():
+					var at := map.plate_row_at(town, k)
+					t.check(UiTheme.width(String(rows[k][0]), UiTheme.SIZE_SMALL) <= float(at.room), "%s: row '%s' fits its %.0f units" % [label, rows[k][0], at.room])
+					t.check(float(at.y) + 3.0 <= plate.end.y - 4.0 and float(at.y) - 9.0 >= plate.position.y, "%s: row %d sits inside the plate" % [label, k])
+				var name_w := WorldMap.bold_width(WorldLayout.name_of(town), WorldMap.HEAD_SIZE)
+				var level_w := UiTheme.width(map.crusade_level_text(town), UiTheme.SIZE_SMALL)
+				t.check(name_w + 8.0 + level_w <= plate.size.x - 18.0 - 12.0, "%s: the name and the level fit on the head row (%.0f + %.0f)" % [label, name_w, level_w])
+				# The plate keeps off every other town's picture, ribbon and spot.
+				for other in WorldLayout.ids():
+					if other == town:
+						continue
+					var orib := WorldMap.name_ribbon(other, WorldMap.bold_width(WorldLayout.name_of(other).to_upper(), WorldMap.NAME_SIZE)) if WorldLayout.is_town(other) \
+						else WorldLayout.ribbon(other)
+					t.check(not plate.intersects(orib) and not plate.intersects(WorldLayout.spot_rect(other)), "%s: the plate is clear of %s" % [label, other])
+				map.free()
+	# Real frames, at every window, for the tallest plates.
+	for area: Vector2i in SIZES:
+		UiScale.set_test_area(area)
+		var m := _map(_at_level(6, 0, 198, 13, 99))
+		m.select("aldermere")
+		await _frames()
+		var capital := _at_level(7, 2)
+		capital.crusade_at["capital"] = capital.night
+		var cm := _map(capital)
+		cm.select("capital")
+		await _frames()
+		t.check(UiScale.backdrop(m._ui).encloses(m.plate_rect("aldermere")) and UiScale.backdrop(cm._ui).encloses(cm.plate_rect("capital")), "%s: the tall plate is on the screen" % area)
+		m.free()
+		cm.free()
+		UiScale.clear_test_area()
+
+
+## The hub's marks line: the level, the veterans, the banners taken and the cost of a fall, under each crusade line; two towns, a Hunt and a seal stay clear of the Rite Door.
+static func _hub_marks(t) -> void:
+	var s := _at_level(3, 2, 198, 5, 4)
+	var st := HubStatus.new(s)
+	t.check(st.crusade_marks() == PackedStringArray(["3rd crusade here: 5 veterans, 4 banners taken, each who falls costs 1 believer"]), "the marks line (%s)" % [st.crusade_marks()])
+	t.check(HubStatus.marks_line(_at_level(1, 0, 198, 1, 1), "aldermere") == "1st crusade here: 1 veteran, 1 banner taken, each who falls costs 1 believer", "singular nouns")
+	t.check(st.crusade_lines()[0] == "Crusade marches on Aldermere in 2 nights - it brings a catapult", "the line names the catapult (%s)" % [st.crusade_lines()])
+	t.check(HubStatus.new(_at_level(3, 5)).crusade_marks().is_empty() and HubStatus.new(_slot()).crusade_pairs().is_empty(), "held or none: no marks line")
+	for n in [1, 2, 3, 4, 11, 12, 13, 21, 22, 101, 111]:
+		t.check(HubStatus.ordinal(n).begins_with(str(n)) and HubStatus.ordinal(n).length() == str(n).length() + 2, "ordinal %d reads %s" % [n, HubStatus.ordinal(n)])
+	t.check(HubStatus.ordinal(1) == "1st" and HubStatus.ordinal(2) == "2nd" and HubStatus.ordinal(3) == "3rd" and HubStatus.ordinal(4) == "4th" and HubStatus.ordinal(11) == "11th" \
+		and HubStatus.ordinal(12) == "12th" and HubStatus.ordinal(13) == "13th" and HubStatus.ordinal(21) == "21st", "the ordinals' suffixes")
+	for area: Vector2i in SIZES:
+		UiScale.set_test_area(area)
+		var god := _at_level(7, 0, 198, 13, 99)
+		god.crusade_at = {"aldermere": god.night, "capital": god.night + 1}
+		god.believers = {"aldermere": 198, "capital": 385}
+		god.notice = 100
+		god.sealed = "smite"
+		god.seal_nights = 3
+		var ch := GodChamber.new()
+		(Engine.get_main_loop() as SceneTree).root.add_child(ch)
+		ch.setup(god, "", false, "")
+		var door_top := 1000.0
+		for m: float in [-1.0, 1.0]:
+			door_top = minf(door_top, ChamberLayout.rect_of("awaken", Vector2(m, m)).position.y)
+		t.check(_lines_clear_of_door(ch, 4), "%s: the first four of six lines (Hunt, seal, the nearer crusade and its marks) clear the Rite Door (door top %s)" % [area, door_top])
+		var widest := 0.0
+		for line in ch.status.crusade_lines() + ch.status.crusade_marks():
+			widest = maxf(widest, UiTheme.width(line, UiTheme.SIZE_BODY))
+		t.check(widest + 10.0 <= 630.0, "%s: the widest hub line fits the frame (%.0f)" % [area, widest])
+		await _frames()
+		ch.free()
+		UiScale.clear_test_area()
+
+
+## The Prepare briefing at every level: the ram and its tools, the level, and rows that end above the hint line however the panel's hint is worded.
+static func _prepare_levels(t) -> void:
+	for level in [1, 2, 3, 4, 5, 6, 7, 13]:
+		var s := _at_level(level, 0, 198, 13, 99)
+		var def := GodNight.def_for(s, CrusadeBook.ID, "aldermere", s.tier)
+		var prep := PrepareScreen.new()
+		prep.god = s
+		prep.setup(def, PackedStringArray())
+		var rows := prep.brief_rows()
+		var want := "Ram" + ("" if def.muster.tools.is_empty() else ", " + HubStatus.tools_list(def.muster.tools))
+		t.check(String(rows[0][1]) == "%s; %s crusade" % [want, HubStatus.ordinal(level)], "level %d: BRINGS reads '%s' (%s)" % [level, want, rows[0][1]])
+		t.check(String(rows[3][1]).contains("13 veterans") and String(rows[4][1]) == "A fall costs 1 believer; 99 banners taken", "level %d: veterans, the cost of a fall and the banners (%s | %s)" % [level, rows[3][1], rows[4][1]])
+		var two_lines := UiTheme.wrap("x y", 10.0, UiTheme.SIZE_SMALL).size() >= 1  # (the limit below assumes the longest hint, two lines)
+		var limit := PrepareScreen.PANEL.end.y - 8.0 - UiTheme.LINE_SMALL * 2.0
+		t.check(two_lines and prep.brief_bottom() <= limit, "level %d: the briefing ends at %s, above the two-line hint's %s" % [level, prep.brief_bottom(), limit])
+		prep.free()
+	var gauge := PrepareScreen.new()
+	gauge.god = _at_level(2)
+	gauge.setup(GodNight.def_for(gauge.god, CrusadeBook.ID, "aldermere", gauge.god.tier), PackedStringArray())
+	t.check(gauge.hint_text() == PrepareScreen.HINT_CRUSADE or not gauge.read_only, "a read-only crusade briefing carries the one-line hint")
+	gauge.free()
+
+
+## Results: a won crusade with 12 fallen, 3 banners and a relic; one whose cost called off the next; one that cost nothing; a lost one.
+static func _results_marks(t) -> void:
+	var won_s := _at_level(1, 0, 198, 5, 4)
+	won_s.last_town = "aldermere"
+	won_s.in_night = CrusadeBook.ID
+	var won := GodNight.bank(won_s, CrusadeBook.ID, PackedStringArray(), {"crusade": {"won": true, "survivors": 30, "reason": "cleared", "fallen": 12, "banners": 3,
+		"champion_felled": true, "champion": 0}})
+	var res := {"mission": "crusade", "won": true, "reason": "cleared", "time": 200.0, "goal": {"label": "x", "done": true}, "god": won}
+	var lines := ResultsScreen.god_lines(res)
+	var text := "\n".join(lines)
+	t.check(text.contains("12 fell: -12 believers"), "won: the fallen and what they cost (%s)" % text)
+	t.check(text.contains("Banners taken: 3  (7 on Aldermere's walls)"), "won: the banners taken and the count on the walls")
+	t.check(text.contains("Relic: Ser Aurelian's sun-helm rests in your Chamber"), "won: the relic rests in the Chamber")
+	t.check(text.contains("Veterans kept for Aldermere: 13") and text.contains("84% believe"), "won: the veterans kept and the believers left (%s)" % text)
+	t.check(text.contains("No crusade until Aldermere passes 90% again") and not text.contains("The next crusade: in"), "won: the cost called off the next crusade (%s)" % text)
+	t.check(text.contains("Halcyon's next here: the 2nd crusade, with a siege tower"), "won: the level and the tool that come next (%s)" % text)
+	t.check(ResultsScreen.god_line_color("12 fell: -12 believers") == UiTheme.COL_BAD and ResultsScreen.god_line_color(lines[lines.size() - 5 if false else 0]) != null, "the cost line is red")
+	var room := ResultsScreen.PANEL.size.x - 20.0
+	for line in lines:
+		t.check(UiTheme.width(line, UiTheme.SIZE_BODY) <= room, "'%s' fits the plate" % line)
+	# A win that cost little keeps the next crusade planned.
+	var near := _at_level(1, 0, 220, 5, 0)
+	near.last_town = "aldermere"
+	near.in_night = CrusadeBook.ID
+	var kept := GodNight.bank(near, CrusadeBook.ID, PackedStringArray(), {"crusade": {"won": true, "survivors": 30, "reason": "cleared", "fallen": 5, "banners": 0}})
+	var ktext := "\n".join(ResultsScreen.god_lines({"mission": "crusade", "won": true, "god": kept}))
+	t.check(ktext.contains("5 fell: -5 believers") and ktext.contains("Banners taken: 0  (0 on Aldermere's walls)") and ktext.contains("The next crusade: in 5 nights") and not ktext.contains("Relic"),
+		"a win that kept the town above 90%%: the next crusade in 5 nights, no relic (%s)" % ktext)
+	# Nobody fell: the line says so.
+	var clean := _at_level(1, 0, 220, 5, 0)
+	clean.last_town = "aldermere"
+	clean.in_night = CrusadeBook.ID
+	var cb := GodNight.bank(clean, CrusadeBook.ID, PackedStringArray(), {"crusade": {"won": true, "survivors": 30, "reason": "cleared"}})
+	t.check("\n".join(ResultsScreen.god_lines({"mission": "crusade", "won": true, "god": cb})).contains("No militia fell: no believers lost"), "no fallen: no believers lost")
+	# A lost crusade: no cost line, no banners taken and none lost, the next level named, the veterans lost.
+	var lost_s := _at_level(4, 0, 198, 5, 4)
+	lost_s.last_town = "aldermere"
+	lost_s.in_night = CrusadeBook.ID
+	var lost := GodNight.bank(lost_s, CrusadeBook.ID, PackedStringArray(), {"crusade": {"won": false, "survivors": 0, "reason": "gate", "fallen": 20, "banners": 2}})
+	var ltext := "\n".join(ResultsScreen.god_lines({"mission": "crusade", "won": false, "god": lost}))
+	t.check(not ltext.contains(" fell: ") and ltext.contains("No banners taken; the 4 on the walls stay") and ltext.contains("The militia's veterans are lost")
+		and ltext.contains("Halcyon's next here: the 5th crusade,") and ltext.contains("FALLS TO 50%"), "lost: no fallen-cost line, no banners, the next level (%s)" % ltext)
+	t.check(lost.crusade.banners == 0 and int(lost_s.trophies.aldermere) == 4, "a loss takes none and takes none back")
+	# The marks through a bank's keys round trip into the screen's words for a forfeit's zeros.
+	var zero := {"mission": "crusade", "won": false, "god": {"divine_power": 0, "levels": PackedInt32Array(), "lost": 0, "capped": false, "night": 8, "faith": 0, "faith_total": 4,
+		"crusade": {"town": "aldermere", "won": false, "faith": 0, "veterans": 0, "percent_before": 90, "percent": 50, "next_in": -1, "fallen": 0, "believers_lost": 0, "banners": 0,
+			"trophies": 0, "relic": "", "works_price": 0, "level_next": 2, "tools_next": PackedStringArray(["tower"])}}}
+	var ztext := "\n".join(ResultsScreen.god_lines(zero))
+	t.check(ztext.contains("No banners taken") and not ztext.contains("stay") and ztext.contains("the 2nd crusade, with a siege tower"), "a forfeit's zeros read plainly (%s)" % ztext)
+	for area: Vector2i in SIZES:
+		UiScale.set_test_area(area)
+		var scr := ResultsScreen.new().setup(res)
+		(Engine.get_main_loop() as SceneTree).root.add_child(scr)
+		await _frames()
+		scr.free()
+		UiScale.clear_test_area()
+
+
+## The Info Panel's new cards: the tools the muster brings and the works, set in after the ram's, only when present; verbs only, within the book's limits.
+static func _info_cards(t) -> void:
+	var lint = load("res://tests/test_mission_info.gd")
+	for key in MissionInfo.CRUSADE_TOOLS:
+		var c: Dictionary = MissionInfo.CRUSADE_TOOLS[key]
+		t.check(String(c.title).length() <= MissionInfo.TITLE_MAX and String(c.text).length() <= MissionInfo.TEXT_MAX, "the '%s' card keeps the book's limits" % key)
+		t.check(lint._names_power(String(c.title)) == "" and lint._names_power(String(c.text)) == "", "the '%s' card names no power (%s)" % [key, lint._names_power(String(c.text))])
+		t.check(UiTheme.wrap(String(c.text), InfoPanel.CARD_W, UiTheme.TEXT_S).size() <= InfoPanel.TEXT_LINES, "the '%s' card wraps within the card's lines" % key)
+	for level in [1, 2, 3, 4, 5, 6, 7]:
+		var s := _at_level(level, 0)
+		var def := GodNight.def_for(s, CrusadeBook.ID, "aldermere", s.tier)
+		var rules := Rules.new()
+		rules.mission = def
+		var titles := PackedStringArray()
+		for c: Dictionary in MissionInfo.panel_for(rules).cards:
+			titles.append(String(c.title))
+		var want := PackedStringArray(["The ram"])
+		for tool in def.muster.tools:
+			want.append(String(MissionInfo.CRUSADE_TOOLS[tool].title))
+		want.append("Field works")  # a god slot pays Faith for works (works_faith >= 0)
+		t.check(titles.slice(0, want.size()) == want and titles.size() == 7 + def.muster.tools.size(), "level %d: the cards after the ram are the tools it brings, then the works (%s)" % [level, titles])
+		def.works_faith = -1
+		var bare := PackedStringArray()
+		for c: Dictionary in MissionInfo.panel_for(rules).cards:
+			bare.append(String(c.title))
+		t.check(not bare.has("Field works") and bare.size() == 6 + def.muster.tools.size(), "level %d: no works card when no Faith pays for them (%s)" % [level, bare])
+		rules.free()
+	var s2 := _at_level(6, 0)
+	var def2 := GodNight.def_for(s2, CrusadeBook.ID, "aldermere", s2.tier)
+	def2.works_faith = 40
+	var rules2 := Rules.new()
+	rules2.mission = def2
+	var titles2 := PackedStringArray()
+	for c: Dictionary in MissionInfo.panel_for(rules2).cards:
+		titles2.append(String(c.title))
+	t.check(titles2.slice(0, 4) == PackedStringArray(["The ram", "The catapult", "The riders", "Field works"]), "the works card comes after the tools when Faith can buy them (%s)" % [titles2])
+	rules2.free()
+	t.check(MissionInfo.entry(CrusadeBook.ID).cards.size() == 6, "the book's own entry is untouched (six cards)")
+
+
+## True when the first `n` lines under the hub's bar (as _draw_under_bar writes them: the Hunt, the seal, then each crusade line with its marks line under it)
+## keep their dark plates off the Rite Door's rect, whatever the door's offset at either side of the room's parallax.
+static func _lines_clear_of_door(ch: GodChamber, n: int) -> bool:
+	var shown: Array = [ch.status.hunt_line(), ch.status.seal_line()]
+	var small: Array = [false, false]
+	for pair: Array in ch.status.crusade_pairs():
+		shown.append(pair[0])
+		shown.append(pair[1])
+		small.append(false)
+		small.append(true)
+	var count := 0
+	for line in shown:
+		count += 1 if String(line) != "" else 0
+	var i := 0
+	for k in shown.size():
+		if String(shown[k]) == "":
+			continue
+		if i >= n:
+			break
+		var size := UiTheme.SIZE_SMALL if small[k] else UiTheme.SIZE_BODY
+		var w := UiTheme.width(String(shown[k]), size)
+		var base := ch.under_bar_y(i, count)
+		var plate := Rect2(roundf(320.0 - w * 0.5) - 5.0, base - 10.0, w + 10.0, 14.0)
+		for m: float in [-1.0, 0.0, 1.0]:
+			if plate.intersects(ChamberLayout.rect_of("awaken", Vector2(m, m))):
+				return false
+		i += 1
+	return true

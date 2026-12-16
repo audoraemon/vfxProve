@@ -542,6 +542,7 @@ func start(powers: PackedStringArray, seed_value: int) -> void:
 		# The War Field's layout is drawn every night (City.use returns early for the same id), before the town and its grid are built.
 		draw_war_field(seed_value, _def)
 	_bf.ctx.field.bounds = City.current().map()
+	TownDecor.trophies = _def.trophies  # the banners taken from Halcyon hang on this town's walls (Crusade War 2); reset after the build
 	_town = Town.new()
 	_town.name = "Town"
 	_town.look = pick_look(City.current(), look_override, OS.get_cmdline_user_args())
@@ -549,6 +550,7 @@ func start(powers: PackedStringArray, seed_value: int) -> void:
 		_town.look = Town.Look.NIGHT if memory_night else Town.Look.DAY
 	add_child(_town)
 	_town.build(_bf.ctx.env, _bf.ground_plane, _bf.camera)
+	TownDecor.trophies = 0
 	_grid = WalkGrid.new().setup(_bf.ctx.env, _town)
 	_crowd = Crowd.new()
 	_crowd.name = "Crowd"

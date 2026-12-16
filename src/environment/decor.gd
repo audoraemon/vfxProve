@@ -7,9 +7,15 @@ extends Node2D
 enum Kind {
 	BARREL, CRATES, BENCH, FENCE, GARDEN, BUSH, ROCK, OAK, PINE, LAMP, BUNTING, SCARECROW, SIGNPOST, REEDS, FLOWERS,
 	TABLE, SHIP, BOAT, DOCK, SHEEP, COW, CART, LOGS, PILE,
+	## A captured Halcyon banner hung on a town wall (TownDecor.trophies; size.x names its cloth: 0 whole, 1 torn, 2 scorched).
+	BANNER,
 }
 ## Decor that belongs on the water, not the land.
 const ON_WATER := [Kind.SHIP, Kind.BOAT, Kind.DOCK]
+
+## A wall banner sorts SORT_NUDGE px lower than the ground point it hangs at, so the wall piece it hangs on (whose sort point is its front
+## corner, up to a piece's length further on) never draws over it; its drawing is shifted back, so it shows where its ground point says.
+const SORT_NUDGE := {Kind.BANNER: 20.0}
 
 ## A hit this strong (or any falling stone) knocks decor down; weaker hits char it by amount / CHAR_PER.
 const KNOCK_AT := 30.0
@@ -176,11 +182,17 @@ func setup(k: Kind, at_point: Vector2, extent: Vector2, s: int) -> Decor:
 	at = at_point
 	size = extent
 	seed_value = s
-	position = Iso.ground_to_screen(at)
+	position = _sort_position()
 	if kind == Kind.BUNTING:
 		# Strung high over the street: above the people walking under it.
 		z_index = 1
 	return self
+
+
+## The node's place: its ground point on screen, a SORT_NUDGE lower for a kind that has one (DecorArt paints about `position`, so the nudge
+## changes only what it sorts behind).
+func _sort_position() -> Vector2:
+	return Iso.ground_to_screen(at) + Vector2(0.0, float(SORT_NUDGE.get(kind, 0.0)))
 
 
 ## This decor's key in ArtTuning ("barrel", "oak").
@@ -271,7 +283,7 @@ func pile_parts_drawn() -> Array:
 ## Gate draws the goods along the street). A decor piece bars no walk grid, so nothing else needs to know.
 func shift(by: Vector2) -> void:
 	at += by
-	position = Iso.ground_to_screen(at)
+	position = _sort_position()
 	if not parts.is_empty():
 		# The parts are copied before they move: the town's layout may share the dictionaries.
 		var moved: Array = []

@@ -17,6 +17,7 @@ static func run(t) -> void:
 	_closed_door(t)
 	_rims(t)
 	_state(t)
+	_relics(t)
 	_frames(t)
 	_comfort(t)
 	_parallax(t)
@@ -157,6 +158,85 @@ static func _state(t) -> void:
 	t.check(life.st.high and _has(life.frame(0.5), "brazier_flame"), "Faith to spend: the brazier burns higher")
 	life.st = _st(_slot(2, 0, 0))
 	t.check(not life.st.high and not _has(life.frame(0.5), "brazier_flame"), "no Faith to spend: the brazier as painted")
+
+
+## Crusade War 2 (CW2-15): the Champions' relics rest in the niche, one piece each, on shelves that fit the painting.
+static func _relics(t) -> void:
+	var life := ChamberLife.new()
+	var g := _slot(3)
+	t.check(_st(g).relics == [], "no relic: the state names none")
+	life.st = _st(g)
+	var none := life.frame(0.0)
+	t.check(_relic_pieces(none) == 0 and not _has(none, "relic_plank"), "no relic: nothing on the shelves")
+	t.check(ChamberLife.RELIC_SHELF.size() == 6 and ChamberLife.RELIC_PLANKS.size() == 2, "six relic places and two planks")
+	g.relics = PackedStringArray(["aurelian"])
+	life.st = _st(g)
+	t.check(life.st.relics == ["aurelian"] and _relic_pieces(life.frame(0.0)) == 1 and not _has(life.frame(0.0), "relic_plank"),
+		"one relic: one piece on the sill, no plank")
+	g.relics = PackedStringArray(CrusadeBook.CHAMPION_IDS)
+	life.st = _st(g)
+	var f6 := life.frame(0.0)
+	t.check(life.st.relics.size() == 6 and _relic_pieces(f6) == 6, "six relics: six pieces (%d)" % _relic_pieces(f6))
+	var planks := 0
+	for p: Dictionary in f6:
+		planks += 1 if p.get("tex", "") == "relic_plank" else 0
+	t.check(planks == 2, "six relics: a plank under each of the two upper rows (%d)" % planks)
+	# Held, unknown and repeated ids: only the known, once each, in the order won.
+	g.relics = PackedStringArray(["gratia", "nobody", "gratia", "benedict"])
+	t.check(_st(g).relics == ["gratia", "benedict"], "unknown and repeated ids are left out (%s)" % [_st(g).relics])
+	# Each relic stands in its place, the whole piece inside the niche and clear of every station and its hover.
+	g.relics = PackedStringArray(CrusadeBook.CHAMPION_IDS)
+	life.st = _st(g)
+	var niche := Rect2(390, 133, 41, 85)
+	var bad := ""
+	var hovers: Array[Rect2] = []
+	for key: String in ChamberLayout.STATIONS:
+		hovers.append(ChamberLayout.STATIONS[key].rect)
+		for pre: String in ["hover_", "rim_"]:
+			if ChamberLife.FILES.has(pre + key):
+				hovers.append(ChamberLife.FILES[pre + key].rect)
+	for p: Dictionary in f6:
+		var tex: String = p.get("tex", "")
+		if not (tex.begins_with("relic_")):
+			continue
+		var r: Rect2 = p.rect
+		if not (niche.encloses(r) or (tex == "relic_plank" and Rect2(389, 133, 43, 85).encloses(r))):
+			bad += " %s outside the niche" % tex
+		for h in hovers:
+			if h.intersects(r):
+				bad += " %s on a station" % tex
+	t.check(bad == "", "relics and planks lie inside the niche and off every station (%s)" % bad)
+	var tidy := true
+	for i in 6:
+		for j in range(i + 1, 6):
+			tidy = tidy and not ChamberLife.RELIC_SHELF[i].intersects(ChamberLife.RELIC_SHELF[j])
+		tidy = tidy and ChamberLife.RELIC_SHELF[i].size == Vector2(16, 16)
+	t.check(tidy, "the six places are 16 x 16 and never overlap")
+	# The relics move nothing else: the frame less its relic pieces is the frame without relics.
+	var rest := []
+	for p: Dictionary in f6:
+		if not String(p.get("tex", "")).begins_with("relic_"):
+			rest.append(p)
+	t.check(str(rest) == str(none), "the relics add pieces and change none of the room's own")
+	# The line the hover shows.
+	GodChamber.transitions = false
+	var ch := GodChamber.new().setup(g)
+	t.check(ch.relics_line() == "Relics: sun-helm, hammer, gilded lance-head, white-road shield, noon gauntlet, mercy veil",
+		"six relics are named on hover (%s)" % ch.relics_line())
+	var plate := ch.relics_plate_rect()
+	t.check(ChamberLayout.FRAME.encloses(plate), "the relics' plate lies inside the frame (%s)" % plate)
+	ch.free()
+	var empty := GodChamber.new().setup(_slot(3))
+	t.check(empty.relics_line() == "", "no relic: no line")
+	empty.free()
+
+
+static func _relic_pieces(frame: Array) -> int:
+	var n := 0
+	for p: Dictionary in frame:
+		var tex := String(p.get("tex", ""))
+		n += 1 if tex.begins_with("relic_") and tex != "relic_plank" else 0
+	return n
 
 
 static func _sand_rows(frame: Array) -> int:

@@ -54,5 +54,8 @@
 	"town_oak_2": {"size": [24, 30], "anchor": [12, 27]},
 	"town_oak_3": {"size": [27, 35], "anchor": [13, 32]},
 	"town_pine_1": {"size": [21, 35], "anchor": [10, 32]},
-	"town_pine_2": {"size": [18, 31], "anchor": [8, 28]}
+	"town_pine_2": {"size": [18, 31], "anchor": [8, 28]},
+	"banner_1": {"size": [16, 32], "anchor": [8, 46]},
+	"banner_2": {"size": [16, 32], "anchor": [8, 46]},
+	"banner_3": {"size": [16, 32], "anchor": [8, 46]}
 }

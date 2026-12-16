@@ -139,6 +139,15 @@ const CRUSADE := {
 	],
 }
 
+## Crusade War 2 (Task 8): the cards a crusade adds when it brings a tool (CrusadeMuster.tools) or the god can buy field works (works_faith >= 0). Shown only
+## when present, after the ram's card; the director answers their spots when its tools exist (a spot it does not answer is a card without a picture).
+const CRUSADE_TOOLS := {
+	"tower": {"title": "The siege tower", "text": "It rolls to the wall and lands eight men who unbar the gate. Burn or break it first; fire counts double.", "spot": "tower"},
+	"catapult": {"title": "The catapult", "text": "It rolls into range and hurls a stone every 14 seconds; a shadow warns you first. Break it or its crew.", "spot": "catapult"},
+	"riders": {"title": "The riders", "text": "Six horsemen ride in from a side edge at 2:00, horn first, and go for your archers. Stakes and the hill blunt them.", "spot": "riders"},
+	"works": {"title": "Field works", "text": "Spend Faith before the clock starts on stakes, oil pots and a barricade. They last this one battle.", "spot": "works"},
+}
+
 ## Test hook: entries a test injects (they win over BOOK); clear with `extra.clear()`.
 static var extra := {}
 
@@ -192,6 +201,8 @@ static func panel_for(rules: Rules) -> Dictionary:
 		var cards: Array = []
 		for c: Dictionary in e.get("cards", []):
 			cards.append({"title": String(c.get("title", "")), "text": String(c.get("text", "")), "spot": String(c.get("spot", ""))})
+		if CrusadeBook.is_crusade(def.id):
+			cards = _with_crusade_cards(cards, def)
 		out["cards"] = cards
 		return out
 	out["fallback"] = true
@@ -203,3 +214,21 @@ static func panel_for(rules: Rules) -> Dictionary:
 			cards.append({"title": "", "text": String(stop[1]), "spot": "@%s,%s" % [at.x, at.y]})
 	out["cards"] = cards
 	return out
+
+
+## The crusade's cards with the tools its muster brings and the works card (when the god can pay for them) set in after the ram's.
+static func _with_crusade_cards(cards: Array, def: MissionDef) -> Array:
+	var extra_cards: Array = []
+	if def.muster != null:
+		for tool in def.muster.tools:
+			if CRUSADE_TOOLS.has(tool):
+				extra_cards.append(_card_of(CRUSADE_TOOLS[tool]))
+	if def.works_faith >= 0:
+		extra_cards.append(_card_of(CRUSADE_TOOLS["works"]))
+	if extra_cards.is_empty() or cards.is_empty():
+		return cards
+	return cards.slice(0, 1) + extra_cards + cards.slice(1)
+
+
+static func _card_of(c: Dictionary) -> Dictionary:
+	return {"title": String(c.title), "text": String(c.text), "spot": String(c.spot)}

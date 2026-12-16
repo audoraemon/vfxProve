@@ -688,7 +688,8 @@ func _ready() -> void:
 		"hub-awaken", "hub-unwritten", "hub-gifts", "prepare-rite", "prepare-gifts", "results-rite-won", "results-rite-lost", "pause-rite", "cube-plan", "cube-fight":
 			# The Awaken rite's screens (god P3, Task 8): the hub's fifth button, the dim one, the gifts line, the rite's Prepare and results.
 			_show_endless(show)
-		"world-crusade", "world-crusade-warned", "prepare-crusade", "results-crusade-won", "results-crusade-lost", "hub-crusade", "crusade-ready":
+		"world-crusade", "world-crusade-warned", "prepare-crusade", "results-crusade-won", "results-crusade-lost", "hub-crusade", "crusade-ready", \
+		"world-crusade-lv2", "world-crusade-lv6", "prepare-crusade-lv3", "results-crusade-won-marks", "results-crusade-lost-lv4", "hub-crusade-lv6":
 			# The crusade on the World Map, the hub, Prepare and results (Crusade War, Task 10): Aldermere at 90%, the crusade at its gates
 			# (-warned: two nights out), on the fixture god in the show's own slot files.
 			_show_endless(show)
@@ -2048,6 +2049,12 @@ func _show_endless(show: String) -> void:
 		god.opened = PackedStringArray(["aldermere", "capital"])
 		god.crusade_at = {"aldermere": god.night + (2 if show == "world-crusade-warned" else 0), "capital": god.night + 3}
 		god.last_town = "aldermere"
+	if show.contains("-lv") or show.ends_with("-marks"):
+		# Crusade War 2 (Task 8): Halcyon's level at Aldermere (`-lv<N>`: N-1 crusades fought), five veterans and four banners, for the screens' photographs.
+		var at_level := int(show.get_slice("-lv", 1)) if show.contains("-lv") else 2
+		god.crusades = {"aldermere": at_level - 1}
+		god.veterans = {"aldermere": 5}
+		god.trophies = {"aldermere": 4}
 	if show == "crusade-ready":
 		# A play test from the hub (2026-12-15): the --god-type god with only its own Tier 1 keys learned, so the crusade is played with
 		# the god's own kit (the fixture's smite/ember/deathmark belong to Ruin and Death).
@@ -2067,21 +2074,23 @@ func _show_endless(show: String) -> void:
 		"hub", "hub-capped":
 			_hub_line = GodNight.ABANDONED % god.night if show == "hub" else ""
 			go_to(Screen.HUB)
-		"world-crusade", "world-crusade-warned":
+		"world-crusade", "world-crusade-warned", "world-crusade-lv2", "world-crusade-lv6":
 			go_to(Screen.WORLD)
-		"hub-crusade", "crusade-ready":
+		"hub-crusade", "crusade-ready", "hub-crusade-lv6":
 			go_to(Screen.HUB)
-		"prepare-crusade":
+		"prepare-crusade", "prepare-crusade-lv3":
 			mission_id = CrusadeBook.ID
 			night_town = "aldermere"
 			night_tier = god.tier
 			loadout = GodNight.night_loadout(god)
 			go_to(Screen.PREPARE)
-		"results-crusade-won", "results-crusade-lost":
+		"results-crusade-won", "results-crusade-lost", "results-crusade-won-marks", "results-crusade-lost-lv4":
 			god.in_night = CrusadeBook.ID
-			var won_show := show.ends_with("won")
-			var banked := GodNight.bank(god, CrusadeBook.ID, PackedStringArray(),
-				{"crusade": {"won": won_show, "survivors": 20, "reason": "cleared" if won_show else "gate"}})
+			var won_show := show.begins_with("results-crusade-won")
+			var report := {"won": won_show, "survivors": 20, "reason": "cleared" if won_show else "gate"}
+			if show == "results-crusade-won-marks":  # twelve of ours fell, three banners and the first Champion taken: the new marks of a win
+				report.merge({"fallen": 12, "banners": 3, "champion_felled": true, "champion": 0})
+			var banked := GodNight.bank(god, CrusadeBook.ID, PackedStringArray(), {"crusade": report})
 			result = {"mission": CrusadeBook.ID, "won": won_show, "reason": "cleared" if won_show else "gate", "time": 205.0,
 				"goal": {"label": "The crusade is driven off", "done": won_show}, "bonuses": [], "best": false, "god": banked}
 			go_to(Screen.RESULTS)

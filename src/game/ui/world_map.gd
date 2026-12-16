@@ -18,6 +18,15 @@ const HINT_VISITS := 3
 const TITLE := "THE KNOWN WORLD"
 ## The parchment card on the map's calm vellum, the brass Back tab on the frame, and where the hint and a refusal's line are written.
 const PLATE := Rect2(229.0, 268.0, 214.0, 64.0)
+## Crusade War 2 (spec 6.6): a town the crusade has marched on needs more rows (the tool it brings, Halcyon's level, veterans, banners, what a fall costs),
+## so its plate grows upward by one row (PLATE_ROW) for each beyond the usual two, down to PLATE_TOP_MIN (Aldermere's spot ends at 238: the card keeps
+## clear of it, so its top margin shrinks a little at the most rows). PLATE_TALL is the most it grows, what no symbol may touch.
+const PLATE_ROW := 11.0
+const PLATE_TOP_MIN := 239.0
+const PLATE_TALL := Rect2(229.0, 239.0, 214.0, 93.0)
+## A tool's glyph (a square cell, design px) under the crossed swords, and the gap between two.
+const GLYPH := 18.0
+const GLYPH_GAP := 2.0
 const BACK := Rect2(18.0, 339.0, 46.0, 15.0)
 const HINT_Y := 357.0
 ## The fan's cards: width, height, gap, side margin and top (frame units): five fit the 640-wide page.
@@ -562,12 +571,96 @@ func crusade_plate_line(id: String) -> String:
 	return ""
 
 
+## "Brings a siege tower", "Brings a catapult and riders": the plate's first row, in the short list form ("Brings siege tower, catapult") when the words would not fit
+## the head's width.
+static func brings_text(tools: PackedStringArray) -> String:
+	var words := "Brings %s" % HubStatus.tools_words(tools)
+	if UiTheme.width(words, UiTheme.SIZE_SMALL) <= PLATE.size.x - 28.0:
+		return words
+	return "Brings %s" % HubStatus.tools_list(tools)
+
+
+## Halcyon's level at a crusade town, written beside its name on the plate: "2nd crusade"; "" when none is planned there.
+func crusade_level_text(id: String) -> String:
+	return "%s crusade" % HubStatus.ordinal(CrusadeBook.level_of(_slot, id)) if crusade_state(id) != "" else ""
+
+
+## The rows a crusade town's plate adds (Crusade War 2, spec 6.6, no hidden losses): as [text, kind] rows below the people line, in order -- what it
+## brings (only when it brings a tool), the crusade's state, the veterans and the banners taken, what each fall costs, and what the town pays (Halcyon's
+## level stands beside the name). Short forms: the plate is narrow. [] for a town with no crusade planned.
+func crusade_plate_rows(id: String) -> Array:
+	var state := crusade_state(id)
+	if state == "":
+		return []
+	var muster := CrusadeBook.muster_for(_slot, id)
+	var rows: Array = []
+	if not muster.tools.is_empty():
+		rows.append([brings_text(muster.tools), "red"])
+	rows.append([crusade_plate_line(id), "soft" if state == "held" else "red"])
+	rows.append(["%s, %s" % [HubStatus.counted(muster.veterans, "veteran"), HubStatus.counted(int(_slot.trophies.get(id, 0)), "banner")], ""])
+	rows.append(["Each fall costs %s" % HubStatus.counted(Conquest.FALLEN_COST, "believer"), ""])
+	var night := night_lines(id)
+	var pay := _second_row(id, night) if state != "besieged" else [night[1] if night.size() >= 2 else "", "soft"]
+	if String(pay[0]) != "":
+		rows.append(pay)
+	return rows
+
+
+## The plate's rectangle for the town chosen: PLATE, grown upward by a row for each crusade row beyond the usual two.
+func plate_rect(id: String) -> Rect2:
+	var top := maxf(PLATE.position.y - PLATE_ROW * float(_extra_rows(id)), PLATE_TOP_MIN)
+	return Rect2(PLATE.position.x, top, PLATE.size.x, PLATE.end.y - top)
+
+
+## How many rows the crusade adds to the usual two lower rows of the plate of `id`.
+func _extra_rows(id: String) -> int:
+	return maxi(crusade_plate_rows(id).size() - 2, 0)
+
+
+## The baseline of the plate's head row (the town's name) and of its people line: the content hangs from the bottom of the plate, so a taller plate
+## puts them higher by a row each, whatever the top margin the cap leaves.
+func plate_head_y(id: String) -> float:
+	return PLATE.position.y + 19.0 - PLATE_ROW * float(_extra_rows(id))
+
+
+## Where plate row `k` (0 = the first below the people line) of town `id` is written: {"y" the baseline, "room" the width it may take}. Beside the Descend
+## seal a row has only the room left of it; a row clear of the seal's height may run to the plate's right margin.
+func plate_row_at(id: String, k: int) -> Dictionary:
+	var r := plate_rect(id)
+	var y := PLATE.position.y + 42.0 + PLATE_ROW * float(k - _extra_rows(id))
+	var left := r.position.x + 18.0
+	var seal := descend_rect()
+	var seal_top := seal.get_center().y - 19.5
+	var beside := y + 2.0 > seal_top
+	return {"y": y, "room": (seal.position.x - left - 2.0) if beside else (r.end.x - 10.0 - left)}
+
+
+## The tools the crusade at `id` brings, as its muster can man them (the one answer, CrusadeBook.muster_for); none unless a crusade is planned there.
+func tools_of(id: String) -> PackedStringArray:
+	if crusade_state(id) == "":
+		return PackedStringArray()
+	return CrusadeBook.muster_for(_slot, id).tools
+
+
 ## The crossed-swords symbol beside a town (CW33): {"shown": a crusade is warned or at the gates, "animated": it is at the gates, "phase":
-## 0..1 of the SWORDS_LOOP cycle (it runs with the map's time and wraps; 0 when still)}. Never shown for a held town, a sealed or locked spot.
+## 0..1 of the SWORDS_LOOP cycle (it runs with the map's time and wraps; 0 when still), "tools": what it brings (a glyph each under the swords)}.
+## Never shown for a held town, a sealed or locked spot.
 func battle_symbol(id: String) -> Dictionary:
 	var state := crusade_state(id)
 	var animated := state == "besieged"
-	return {"shown": animated or state == "warned", "animated": animated, "phase": fposmod(_t / SWORDS_LOOP, 1.0) if animated else 0.0}
+	var shown := animated or state == "warned"
+	return {"shown": shown, "animated": animated, "phase": fposmod(_t / SWORDS_LOOP, 1.0) if animated else 0.0,
+		"tools": tools_of(id) if shown else PackedStringArray()}
+
+
+## The glyph cells under the swords of `id` for `n` tools: GLYPH squares, centred under the medallion, one beside the other.
+static func glyph_cells(id: String, n: int) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	var box := symbol_rect(id)
+	var total := GLYPH * float(n) + GLYPH_GAP * float(maxi(n - 1, 0))
+	for i in n:
+		out.append(Rect2(roundf(box.get_center().x - total * 0.5) + float(i) * (GLYPH + GLYPH_GAP), box.end.y + 1.0, GLYPH, GLYPH))
+	return out
 
 
 ## Where the symbol sits: the SWORDS_BOX square beside the town's name ribbon, to its right, else its left, else under it -- the first place that is on
@@ -596,8 +689,9 @@ static var _symbol_at := {}
 static var _symbol_font := 0
 
 
-static func _symbol_clear(id: String, r: Rect2) -> bool:
-	if not WorldLayout.LAND.encloses(r) or r.intersects(PLATE) or r.intersects(BACK.grow(4.0)):
+static func _symbol_clear(id: String, box: Rect2) -> bool:
+	var r := box.merge(Rect2(box.position.x, box.end.y, box.size.x, GLYPH + 2.0))  # the swords and the glyph row under them (two tools at most)
+	if not WorldLayout.LAND.encloses(r) or r.intersects(PLATE_TALL) or r.intersects(BACK.grow(4.0)):
 		return false
 	if r.intersects(Rect2(WorldLayout.TITLE_AT - Vector2(120.0, 14.0), Vector2(240.0, 20.0))):
 		return false
@@ -1480,6 +1574,7 @@ func _draw_spot(id: String) -> void:
 	var sym := battle_symbol(id)
 	if sym.shown:
 		_draw_swords(id, sym)
+		_draw_glyphs(id, sym)
 	if Conquest.conquered(_slot, id) and state != "besieged":  # the god's wax seal on the ribbon's end
 		var at := Vector2(rib.end.x - 3.0, rib.get_center().y + 1.0)
 		_top.draw_circle(at, 5.5, god.darkened(0.55))
@@ -1537,6 +1632,56 @@ func _draw_swords(id: String, sym: Dictionary) -> void:
 		_top.draw_circle(meet, (1.0 + 1.5 * spark) * k, Color(1.0, 0.98, 0.80, 0.55 + 0.45 * spark))
 
 
+## A small glyph under the swords for each tool the crusade brings (Crusade War 2, spec 6.6): a dark disc in the swords' rim colour and the tool drawn in
+## polygons on the 18-unit square of its cell -- the siege tower, the catapult, the riders' lance and pennant. Procedural like the swords.
+func _draw_glyphs(id: String, sym: Dictionary) -> void:
+	var tools: PackedStringArray = sym.tools
+	if tools.is_empty():
+		return
+	var cells := glyph_cells(id, tools.size())
+	var rim := UiTheme.COL_BAD if bool(sym.animated) else Color(0.86, 0.66, 0.24)
+	for i in tools.size():
+		var cell := cells[i]
+		var c := cell.get_center()
+		_top.draw_circle(c, GLYPH * 0.5, Color(0.05, 0.02, 0.02, 0.96))
+		_top.draw_circle(c, GLYPH * 0.5 - 1.0, Color(0.22, 0.14, 0.06))
+		_top.draw_arc(c, GLYPH * 0.5 - 0.5, 0.0, TAU, 20, rim, 1.0)
+		_draw_glyph(String(tools[i]), cell.position)
+
+
+## One tool's picture, `at` the cell's top left (the cell is GLYPH = 18 units).
+func _draw_glyph(tool: String, at: Vector2) -> void:
+	var wood := Color(0.62, 0.42, 0.20)
+	var dark := Color(0.06, 0.03, 0.03)
+	var steel := Color(0.90, 0.93, 0.98)
+	match tool:
+		"tower":  # a tall wooden keep on wheels with a crenelled top and a bridge slanting down its front
+			_top.draw_rect(Rect2(at + Vector2(5.0, 3.0), Vector2(8.0, 10.0)), dark)
+			_top.draw_rect(Rect2(at + Vector2(6.0, 4.0), Vector2(6.0, 9.0)), wood)
+			for x in [5.0, 8.0, 11.0]:
+				_top.draw_rect(Rect2(at + Vector2(x, 2.0), Vector2(2.0, 2.0)), wood.lightened(0.15))
+			_top.draw_rect(Rect2(at + Vector2(7.5, 7.0), Vector2(3.0, 4.0)), dark)
+			_top.draw_line(at + Vector2(5.0, 5.0), at + Vector2(2.0, 11.0), dark, 2.0)
+			_top.draw_circle(at + Vector2(6.5, 14.0), 1.8, dark)
+			_top.draw_circle(at + Vector2(11.5, 14.0), 1.8, dark)
+		"catapult":  # a frame, a wheel and the throwing arm cocked back with its stone in the sling
+			_top.draw_line(at + Vector2(3.0, 13.0), at + Vector2(15.0, 13.0), dark, 3.0)
+			_top.draw_line(at + Vector2(3.0, 13.0), at + Vector2(15.0, 13.0), wood, 1.0)
+			_top.draw_line(at + Vector2(7.0, 13.0), at + Vector2(10.0, 8.0), wood, 2.0)
+			_top.draw_line(at + Vector2(5.0, 12.0), at + Vector2(13.0, 3.5), dark, 3.0)
+			_top.draw_line(at + Vector2(5.0, 12.0), at + Vector2(13.0, 3.5), wood.lightened(0.1), 1.0)
+			_top.draw_circle(at + Vector2(13.5, 3.0), 2.0, Color(0.70, 0.70, 0.72))
+			_top.draw_circle(at + Vector2(7.0, 14.0), 2.0, dark)
+			_top.draw_circle(at + Vector2(7.0, 14.0), 0.8, wood)
+		"riders":  # a lance with a red pennant over a galloping horse's back and head
+			_top.draw_line(at + Vector2(2.0, 14.0), at + Vector2(15.0, 3.0), dark, 3.0)
+			_top.draw_line(at + Vector2(2.0, 14.0), at + Vector2(15.0, 3.0), steel, 1.0)
+			_top.draw_colored_polygon(PackedVector2Array([at + Vector2(12.0, 5.0), at + Vector2(8.0, 3.0), at + Vector2(9.0, 7.5)]), BANNER_CLOTH)
+			_top.draw_colored_polygon(PackedVector2Array([at + Vector2(3.0, 12.0), at + Vector2(11.0, 10.0), at + Vector2(14.0, 8.0), at + Vector2(15.0, 10.0),
+				at + Vector2(12.0, 12.0), at + Vector2(12.0, 15.0), at + Vector2(10.5, 15.0), at + Vector2(9.0, 13.0), at + Vector2(6.0, 13.5), at + Vector2(5.0, 15.5),
+				at + Vector2(3.5, 15.0)]), wood.darkened(0.1))
+
+
 ## One blade from `hilt` along unit `dir`, `k` times the 34-unit drawing: grip, golden guard, a silver blade with a dark outline.
 func _draw_sword(hilt: Vector2, dir: Vector2, k: float) -> void:
 	var n := Vector2(-dir.y, dir.x)
@@ -1565,29 +1710,37 @@ func _draw_tag(rib: Rect2, words: String) -> void:
 
 ## The info card, pinned on the calm vellum: the chosen town in ink, and the Descend seal.
 func _draw_plate() -> void:
+	var plate := plate_rect(selected)
 	var note := piece("note")
 	if note != null:
-		_top.draw_texture_rect(note, Rect2(PLATE.position + Vector2(1.5, 2.0), PLATE.size), false, Color(0.0, 0.0, 0.0, 0.35))
-		_top.draw_texture_rect(note, PLATE, false)
+		_top.draw_texture_rect(note, Rect2(plate.position + Vector2(1.5, 2.0), plate.size), false, Color(0.0, 0.0, 0.0, 0.35))
+		_top.draw_texture_rect(note, plate, false)
 	else:
-		_top.draw_rect(PLATE, CARD)
-		_top.draw_rect(PLATE, Color(0.36, 0.22, 0.10), false, 1.0)
+		_top.draw_rect(plate, CARD)
+		_top.draw_rect(plate, Color(0.36, 0.22, 0.10), false, 1.0)
 	var lines := info_lines(selected)
-	var left := PLATE.position.x + 18.0
+	var left := plate.position.x + 18.0
 	var room := descend_rect().position.x - left - 2.0
 	var soft := Color(0.30, 0.18, 0.09)
-	_ink(Vector2(left, PLATE.position.y + 19.0), lines[0], HEAD_SIZE, INK, bold())
+	var head_y := plate_head_y(selected)
+	_ink(Vector2(left, head_y), lines[0], HEAD_SIZE, INK, bold())
+	var level_text := crusade_level_text(selected)
+	if level_text != "":  # Halcyon's level, beside the name: the head row is above the seal, so it has the plate's width
+		var after := left + bold_width(lines[0], HEAD_SIZE) + 8.0
+		_ink(Vector2(after, head_y), _clip(level_text, plate.end.x - 12.0 - after), UiTheme.SIZE_SMALL, UiTheme.COL_BAD.darkened(0.25))
 	if lines.size() >= 3:  # an open town: its people on one line, then what waits there
 		var people := "%s   %s" % [lines[1], lines[2]]
-		_ink(Vector2(left, PLATE.position.y + 30.5), _clip(people, room), UiTheme.SIZE_SMALL, soft)
-	var rows := plate_rows(selected)
-	for k in mini(rows.size(), 2):
+		_ink(Vector2(left, head_y + 11.5), _clip(people, room), UiTheme.SIZE_SMALL, soft)
+	var crusade := crusade_plate_rows(selected)
+	var rows := crusade if not crusade.is_empty() else plate_rows(selected)
+	for k in (rows.size() if not crusade.is_empty() else mini(rows.size(), 2)):
 		var row: Array = rows[k]
 		var col := INK
 		match String(row[1]):
 			"red": col = UiTheme.COL_BAD.darkened(0.25)
 			"soft": col = Color(soft.r, soft.g, soft.b, 0.85)
-		_ink(Vector2(left, PLATE.position.y + 42.0 + 11.0 * float(k)), _clip(String(row[0]), room), UiTheme.SIZE_SMALL, col)
+		var at := plate_row_at(selected, k)
+		_ink(Vector2(left, float(at.y)), _clip(String(row[0]), float(at.room)), UiTheme.SIZE_SMALL, col)
 	var lit := _can_descend() and drawn_in(selected) != ""
 	var r := descend_rect()
 	var seal := piece("seal" if lit else "seal_off")

@@ -977,6 +977,14 @@ func under_bar_baseline(i: int) -> float:
 	return bar_rect().end.y + 14.0 + UiTheme.LINE_BODY * float(i)
 
 
+## The baseline of the i-th of `n` lines under the bar: as under_bar_baseline for up to three; with more (a crusade's marks line under its line, plus the Hunt
+## and the seal) the stack starts a little higher and steps by 13, so the fourth plate stays above the Rite Door (Crusade War 2, Task 8).
+func under_bar_y(i: int, n: int) -> float:
+	if n <= 3:
+		return under_bar_baseline(i)
+	return bar_rect().end.y + 11.0 + 13.0 * float(i)
+
+
 ## One centred line on a dark plate, so it reads over the painted room (the desk's papers sit under the bottom lines).
 func _centred(text: String, baseline: float, size: int, col: Color) -> void:
 	var w := UiTheme.width(text, size)
@@ -989,11 +997,18 @@ func _centred(text: String, baseline: float, size: int, col: Color) -> void:
 func _draw_under_bar() -> void:
 	var i := 0
 	var shown: Array[String] = [status.hunt_line(), status.seal_line()]
-	for line in status.crusade_lines():
-		shown.append(line)
-	for s: String in shown:
+	var from_marks := shown.size()  # the crusade lines follow, each with its marks line under it (the odd ones from here), dimmer than the warning
+	for pair: Array in status.crusade_pairs():
+		shown.append(String(pair[0]))
+		shown.append(String(pair[1]))
+	var count := 0
+	for line in shown:
+		count += 1 if line != "" else 0
+	for n in shown.size():
+		var s := shown[n]
 		if s != "":
-			_centred(s, under_bar_baseline(i), UiTheme.SIZE_BODY, UiTheme.COL_BAD_TEXT)
+			var marks := n >= from_marks and (n - from_marks) % 2 == 1
+			_centred(s, under_bar_y(i, count), UiTheme.SIZE_SMALL if marks else UiTheme.SIZE_BODY, UiTheme.COL_TEXT if marks else UiTheme.COL_BAD_TEXT)
 			i += 1
 
 

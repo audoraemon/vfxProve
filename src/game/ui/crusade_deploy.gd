@@ -513,6 +513,7 @@ class Ghosts extends Node2D:
 	const FOE := Color("e8d9a0")
 	const WIDTH := 0.07
 	const BAND := 0.22
+	const POT_R := 0.27
 	var items: Array = []
 	var col := Color("8fb8ff")
 
@@ -535,7 +536,7 @@ class Ghosts extends Node2D:
 			match String(g.get("kind", "")):
 				"row":
 					var pts := _band(g.a, g.b, BAND)
-					draw_colored_polygon(pts, Color(col.r, col.g, col.b, 0.16))
+					draw_colored_polygon(pts, Color(col.r, col.g, col.b, 0.14))
 					var closed := pts.duplicate()
 					closed.append(pts[0])
 					draw_polyline(closed, Color(col.r, col.g, col.b, 0.85), WIDTH)
@@ -559,7 +560,8 @@ class Ghosts extends Node2D:
 						var mid: Vector2 = (g.a as Vector2).lerp(g.b, t)
 						draw_line(mid - cross, mid + cross, Color(0.0, 0.0, 0.0, 0.7), 0.16)
 				"pot":
+					# a small translucent jar with a thin outline and a tiny flame inside: about one band wide
 					var at: Vector2 = g.at
-					draw_circle(at, 0.8, GOLD)
-					draw_arc(at, 0.8, 0.0, TAU, 20, Color(0.0, 0.0, 0.0, 0.8), 0.1)
-					draw_colored_polygon(PackedVector2Array([at + Vector2(0.0, -2.0), at + Vector2(0.5, -0.8), at + Vector2(-0.5, -0.8)]), Color("ff9a30"))
+					draw_circle(at, POT_R, Color(GOLD.r, GOLD.g, GOLD.b, 0.5))
+					draw_arc(at, POT_R, 0.0, TAU, 16, GOLD, WIDTH)
+					draw_colored_polygon(PackedVector2Array([at + Vector2(0.0, -0.3), at + Vector2(0.1, 0.0), at + Vector2(-0.1, 0.0)]), Color(1.0, 0.6, 0.19, 0.8))

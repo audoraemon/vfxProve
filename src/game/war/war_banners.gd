@@ -4,6 +4,8 @@ extends Node2D
 ## the sun-cross, our god's colour), carried by the figure in the squad's first slot so it leads the column and stands at the middle of the front rank
 ## when the squad forms a line. One node, one `_draw` a frame, above the figures. The flag streams behind the march and ripples; nothing is allocated per frame.
 
+## A battalion's one banner is drawn this much larger than a lone squad's (CW2-4): the block's colours read from afar.
+const BATTALION_BANNER_SCALE := 1.5
 const POLE_PX := 31.0
 const FLAG_W := 14.0
 const FLAG_H := 9.0
@@ -40,33 +42,39 @@ func _draw() -> void:
 	drawn = 0
 	if _d == null:
 		return
+	for b: WarBattalion in _d.battalions:
+		var m := b.members()
+		var p := b.banner_carrier()
+		if p == null or m.is_empty():
+			continue
+		drawn += 1
+		_banner(p, b.facing, m[0].side == WarSquad.SIDE_HALCYON, m[0].index, BATTALION_BANNER_SCALE)
 	for list: Array in [_d.halcyon, _d.ours]:
 		for sq: WarSquad in list:
-			var p := sq.banner_carrier()
+			var p := sq.banner_carrier()  # (null for a squad in a battalion: its block carries the banner)
 			if p == null:
 				continue
 			drawn += 1
-			_banner(p, sq)
+			_banner(p, sq.facing, sq.side == WarSquad.SIDE_HALCYON, sq.index, 1.0)
 
 
-func _banner(p: Person, sq: WarSquad) -> void:
+func _banner(p: Person, facing: Vector2, halcyon: bool, index: int, scale: float) -> void:
 	var feet := Iso.ground_to_screen(p.ground_pos)
-	var ahead := Iso.ground_to_screen(p.ground_pos + sq.facing) - feet
+	var ahead := Iso.ground_to_screen(p.ground_pos + facing) - feet
 	var stream := -1.0 if ahead.x >= 0.0 else 1.0  # the flag flies back from the way he faces
 	var base := feet + Vector2(4.0 * -stream, -5.0)
-	var top := base + Vector2(0.0, -POLE_PX)
-	var halcyon := sq.side == WarSquad.SIDE_HALCYON
+	var top := base + Vector2(0.0, -POLE_PX * scale)
 	var cloth := IVORY if halcyon else WarPalette.god_colour()
 	var edge := GOLD if halcyon else cloth.darkened(0.45)
-	draw_line(base, top, TRIM, 3.0)
-	draw_line(base, top, POLE, 1.0)
-	draw_circle(top + Vector2(0.0, -1.5), 1.6, GOLD)
+	draw_line(base, top, TRIM, 3.0 if scale <= 1.0 else 4.0)
+	draw_line(base, top, POLE, 1.0 if scale <= 1.0 else 2.0)
+	draw_circle(top + Vector2(0.0, -1.5), 1.6 * scale, GOLD)
 	for i in SEGMENTS + 1:
 		var f := float(i) / float(SEGMENTS)
-		var wave := sin(_t * 6.0 - f * 3.2 + float(sq.index)) * 1.6 * f
-		var x := stream * FLAG_W * f
+		var wave := sin(_t * 6.0 - f * 3.2 + float(index)) * 1.6 * f * scale
+		var x := stream * FLAG_W * scale * f
 		_poly[i] = top + Vector2(x, wave)
-		_poly[SEGMENTS * 2 + 1 - i] = top + Vector2(x, FLAG_H - f * 2.0 + wave)
+		_poly[SEGMENTS * 2 + 1 - i] = top + Vector2(x, (FLAG_H - f * 2.0) * scale + wave)
 	draw_colored_polygon(_poly, TRIM)
 	for i in _inner.size():
 		_inner[i] = top + (_poly[i] - top) * 0.86 + Vector2(0.0, 0.7)

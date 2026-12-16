@@ -59,6 +59,14 @@ var bearer: Person
 var priest: Person
 var prophet: Person
 var champion: Person
+## A battalion pins its member squads to one block (Crusade War 2, CW2-2): `anchor` () -> Vector2 is where this squad's lead stands, `face_with` () -> Vector2
+## its facing, `shape_from` () -> WarFormation.Shape the shape it takes. All empty (the default) is a plain squad, byte for byte what it was. The squad holds no
+## reference to the battalion but these Callables (WarBattalion.release clears them).
+var anchor := Callable()
+var face_with := Callable()
+var shape_from := Callable()
+## Whether this squad's march kicks up a trail (a battalion's column does it at its tail only).
+var dust_tail := true
 ## A Callable(p: Person) -> float some other holder's aura answers (the Prophet's, over every squad of ours); empty: none.
 var extra_aura := Callable()
 ## A squad whose figures only work (a ram's crew): they never pick a foe, so nothing draws them off their charge.
@@ -226,6 +234,11 @@ func step(delta: float) -> void:
 ## The lead point moves: along a march or a charge at the squad's slowest pace, to a guarded or crewed thing at once, else it stays. The formation wheels
 ## to face the foe once it stands as a line, else the way it marches.
 func _advance(delta: float) -> void:
+	if anchor.is_valid():  # a battalion's member: its lead and facing are the block's
+		_lead = anchor.call()
+		if face_with.is_valid():
+			facing = face_with.call()
+		return
 	var to := _point()
 	var want := Vector2.ZERO
 	match current_order:
@@ -371,7 +384,7 @@ func _pick_shape(foes: Array[Person], at: Vector2) -> void:
 	_foe_dir = (near_pos - at).normalized() if near_pos != Vector2.INF and near <= FORM_LEAVE else Vector2.ZERO
 	_formed = near <= (FORM_LEAVE if _formed else FORM_RANGE)
 	var column := current_order == Order.MARCH and not _formed
-	var want_shape := WarFormation.shape_for(_unit0, column)
+	var want_shape: int = int(shape_from.call()) if shape_from.is_valid() else WarFormation.shape_for(_unit0, column)
 	if want_shape != _shape:
 		_shape = want_shape
 		_tmpl_n = 0  # the slots of the new shape are made in _dress()
@@ -559,7 +572,7 @@ func slot_of(p: Person) -> Vector2:
 
 ## Where the squad's dust is kicked up (INF when it is not marching or charging): behind the last rank, so the trail follows the column.
 func dust_point() -> Vector2:
-	if _broken or _members.is_empty() or (current_order != Order.MARCH and current_order != Order.CHARGE) or _lead.distance_to(_point() if _point() != Vector2.INF else _lead) <= 0.05:
+	if not dust_tail or _broken or _members.is_empty() or (current_order != Order.MARCH and current_order != Order.CHARGE) or _lead.distance_to(_point() if _point() != Vector2.INF else _lead) <= 0.05:
 		return Vector2.INF
 	var depth := 0.0
 	if not _tmpl.is_empty():
@@ -569,7 +582,14 @@ func dust_point() -> Vector2:
 
 ## The figure that carries the squad's banner (the one in the first slot) when the squad is a body of BANNER_MIN or more on the march or in line; null else.
 func banner_carrier() -> Person:
-	if _broken or _members.size() < BANNER_MIN or current_order == Order.GUARD or current_order == Order.CREW or current_order == Order.ROUT:
+	if in_battalion() or _members.size() < BANNER_MIN:
+		return null  # a battalion's block carries one banner (WarBattalion.banner_carrier)
+	return front_figure()
+
+
+## The figure in the first slot (a living one that is not down), or null while the squad is broken, guarding or crewing: the block's banner stands on him.
+func front_figure() -> Person:
+	if _broken or current_order == Order.GUARD or current_order == Order.CREW or current_order == Order.ROUT:
 		return null
 	var best: Person = null
 	var best_s := 1 << 30
@@ -619,6 +639,33 @@ func alive() -> int:
 ## How many were placed at the start.
 func started() -> int:
 	return _started
+
+
+## Whether a battalion holds this squad in its block.
+func in_battalion() -> bool:
+	return anchor.is_valid()
+
+
+## What a battalion reads each frame (no array is built): the pace the slowest figure can make, the lead's pace share while figures straggle, the way to the
+## nearest foe seen at the last look (ZERO: none), and how many are alive.
+func slowest_pace() -> float:
+	return _slowest()
+
+
+func pace_scale() -> float:
+	return _pace_scale
+
+
+func foe_dir() -> Vector2:
+	return _foe_dir
+
+
+func living() -> int:
+	var n := 0
+	for p in _members:
+		if is_instance_valid(p) and p.is_alive():
+			n += 1
+	return n
 
 
 ## The squad's centre: the mean of its living (Vector2.ZERO when none).

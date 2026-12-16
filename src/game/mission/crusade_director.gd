@@ -15,6 +15,8 @@ extends MissionDirector
 
 enum Phase { BATTLE, WON, LOST }
 
+const BenchProf := preload("res://src/core/bench_prof.gd")
+
 # --- the stage table (spec 6.1), seconds on the battle clock -------------------------------------------------------------------------
 ## The host breaks camp and starts down the road (the first thing it does; the muster forms up before).
 const HOST_MOVES_AT := 0.0
@@ -28,6 +30,8 @@ const CHAMPION_AT := 168.0
 const WAVE_PACE := 2.0
 ## The squads of a wave leave the camp this far apart, so the fights begin one after another (CW-P16: no long quiet while Halcyon stands).
 const WAVE_STAGGER := 14.0
+## Battalions (CW2-4) leave the camp this far apart: the three squads of a block march as one, so a wave sends fewer, bigger fights, further apart than the lone squads did.
+const BATTALION_STAGGER := 28.0
 ## Seconds with no engagement before Halcyon's holding squads close on our line (CW-P20).
 const PUSH_AFTER := 20.0
 ## A crusader who reaches the west edge while Halcyon's morale is below this leaves the field (CW28).
@@ -134,6 +138,8 @@ var bearers: Array[Person] = []
 ## Halcyon's squads and ours, in muster order (priests, bearers, the Champion and his guard are squads of their own).
 var halcyon: Array[WarSquad] = []
 var ours: Array[WarSquad] = []
+## The blocks of both sides (CW2-1): up to three squads of one unit, one role and one wave under one banner. A squad outside every block is a plain squad.
+var battalions: Array[WarBattalion] = []
 ## Seconds on the battle clock.
 var elapsed := 0.0
 ## The bench (`--bench`): nobody falls, both morale bars stay full, and the night never ends, so the frames are timed against the whole field.
@@ -145,7 +151,7 @@ var _reason := ""
 var _gate_broken := false
 ## squad -> the muster's role for it ("line", "hold", "shoot", "vanguard", "flank", "guard", "crew", "priest", "bearer", "champion", "gate", ...).
 var _role := {}
-## squad -> {"pts": Array[Vector2], "i": int, "then": Order, "to": Variant}: the road a squad walks, a waypoint at a time.
+## squad or battalion -> {"pts": Array[Vector2], "i": int, "then": Order, "to": Variant}: the road a squad (or a block, under its first member) walks, a waypoint at a time.
 var _routes := {}
 var _wave := {}
 ## priest or bearer squad -> the body squad he walks with (null: with the Champion).
@@ -156,7 +162,7 @@ var _wounds := 0
 ## The squads that arrive with wave 3 (the Champion's guard, his priest and himself), not spawned until then (CW-P17), and whether he has been felled.
 var _late: Array[Dictionary] = []
 var _champ_down := false
-## squad -> the battle second it leaves camp (its wave's start plus its place in the wave).
+## squad or battalion -> the battle second it leaves camp (its wave's start plus its place in the wave).
 var _go_at := {}
 ## Squads of Halcyon's that a Mind Whisper turned to our side for good (CW-W9): their dead are no loss of ours.
 var _turned := {}
@@ -286,6 +292,9 @@ func teardown() -> void:
 	_told.clear()
 	_routed.clear()
 	_ringed.clear()
+	for b in battalions:
+		b.dissolve()  # the squads' Callables capture the block: break the cycle
+	battalions.clear()
 	halcyon.clear()
 	ours.clear()
 	_routes.clear()
@@ -356,14 +365,28 @@ func _spawn_halcyon() -> void:
 	var bearer_n := 0
 	var line_n := 0
 	var priest_total := muster.count(WarUnits.H6)
-	for e in muster.squads(CrusadeMuster.CRUSADE_SIDE):
+	var entries := muster.squads(CrusadeMuster.CRUSADE_SIDE)
+	var groups := WarBattalion.plan(entries)
+	var ats := {}
+	var body_n := 0
+	for i in entries.size():
+		if ["line", "hold", "shoot", "vanguard"].has(String(entries[i].role)):
+			ats[i] = starts[body_n % starts.size()]
+			body_n += 1
+	var block_at := _block_points(entries, groups, ats, Vector2.RIGHT)
+	var made := {}  # entry index -> its squad
+	var entry_i := -1
+	for e in entries:
+		entry_i += 1
 		var unit := String(e.unit)
 		var n := int(e.count)
 		var kind := String(e.role)
 		var sq: WarSquad
 		match kind:
 			"line", "hold", "shoot", "vanguard":
-				sq = _squad(WarSquad.SIDE_HALCYON, unit, n, "", starts[body.size() % starts.size()], kind)
+				var camp_at: Vector2 = block_at[entry_i] if block_at.has(entry_i) else starts[body.size() % starts.size()]
+				sq = _squad(WarSquad.SIDE_HALCYON, unit, n, "", camp_at, kind)
+				made[entry_i] = sq
 				body.append(sq)
 				var wave := 0 if kind == "line" else 1
 				line_n += 1
@@ -404,6 +427,20 @@ func _spawn_halcyon() -> void:
 			"champion":
 				_late.append(e)
 				continue
+	for g in groups:  # the blocks: one road, one lane, one start for the whole block, under its first member
+		var members: Array[WarSquad] = []
+		var lane := 0.0
+		for i in g:
+			members.append(made[i])
+			lane += float((_routes[made[i]].to as Vector2).y)
+		var route: Dictionary = _routes[members[0]]
+		route.to = Vector2((route.to as Vector2).x, lane / float(members.size()))
+		route.pts = _block_points_road(route.to)  # a block keeps to the road: the middle of the ford (a column fits its four units), then the road's bend
+		var block := WarBattalion.make(members)
+		battalions.append(block)
+		_routes[block] = route
+		for m in members:
+			_routes.erase(m)
 	# Each priest and bearer walks with the body squad that stands on his formation slot (a squad index into the twelve starts).
 	for sq in halcyon:
 		if _hosts.has(sq) and _hosts[sq] != null:
@@ -418,6 +455,52 @@ func _spawn_halcyon() -> void:
 			var host: WarSquad = _hosts[sq] if _hosts[sq] != null else _champion_squad()
 			sanctum.add_priest(sq.priest, host, FIRST_CHANT + CHANT_STAGGER * float(k))
 			k += 1
+
+
+## The start of every grouped entry (entry index -> lead point): a block stands abreast across `facing`, centred on the middle of the points `ats` (entry index -> where
+## the squad would stand alone) its members would have had one by one, one figure gap between its squads' grids.
+func _block_points(entries: Array, groups: Array[PackedInt32Array], ats: Dictionary, facing: Vector2) -> Dictionary:
+	var out := {}
+	for g in groups:
+		var units := PackedStringArray()
+		var ns := PackedInt32Array()
+		var sum := Vector2.ZERO
+		for i in g:
+			units.append(String(entries[i].unit))
+			ns.append(int(entries[i].count))
+			sum += ats[i]
+		var pts := WarBattalion.points(units, ns, WarBattalion.ABREAST, sum / float(g.size()), facing)
+		for k in g.size():
+			out[g[k]] = pts[k]
+	return out
+
+
+## The block `sq` stands in now (null for a plain squad, or one that has left).
+func block_of(sq: WarSquad) -> WarBattalion:
+	for b in battalions:
+		if b.has(sq):
+			return b
+	return null
+
+
+## What walks the road for `sq`: its block (while it is a member, even the last one, a plain squad now), else the squad.
+func _mover(sq: WarSquad) -> Variant:
+	for b in battalions:
+		if b.members().has(sq):
+			return b
+	return sq
+
+
+## A squad that left its block (it routed, was turned or handed figures to a crew) keeps the road the block walked, from where it was.
+func _collect_left() -> void:
+	for b in battalions:
+		for sq in b.take_left():
+			if not halcyon.has(sq) or _turned.has(sq):
+				continue
+			if _routes.has(b):
+				_routes[sq] = (_routes[b] as Dictionary).duplicate()
+			if _go_at.has(b):
+				_go_at[sq] = _go_at[b]
 
 
 ## The lead of the Champion's own squad (his priest stands with him and the ring settles the way he faces).
@@ -444,27 +527,40 @@ func _spawn_ours() -> void:
 	var line_k := 0
 	var charge_k := 0
 	var shoot_k := 0
-	for e in entries:
+	var ats := {}  # where each squad would stand alone, then where its block puts it
+	for i in entries.size():
+		match String(entries[i].role):
+			"line":
+				ats[i] = Vector2(LINE_X, lerpf(-9.0, 9.0, (float(line_k) + 0.5) / float(line_total)))
+				line_k += 1
+			"shoot":
+				ats[i] = Vector2(LINE_X + 1.5, lerpf(-8.0, 8.0, (float(shoot_k) + 0.5) / float(shoot_total)))
+				shoot_k += 1
+			"charge":
+				ats[i] = Vector2(LINE_X + 2.5, lerpf(-7.0, 7.0, (float(charge_k) + 0.5) / float(charge_total)))
+				charge_k += 1
+	var groups := WarBattalion.plan(entries)
+	var block_at := _block_points(entries, groups, ats, Vector2.LEFT)
+	var made := {}
+	for i in entries.size():
+		var e: Dictionary = entries[i]
 		var unit := String(e.unit)
 		var n := int(e.count)
 		var kind := String(e.role)
 		var sq: WarSquad
 		match kind:
 			"line":
-				var at := Vector2(LINE_X, lerpf(-9.0, 9.0, (float(line_k) + 0.5) / float(line_total)))
+				var at: Vector2 = block_at.get(i, ats[i])
 				sq = _squad(WarSquad.SIDE_OURS, unit, n, "", at, kind)
 				sq.order(WarSquad.Order.HOLD, at)
-				line_k += 1
 			"shoot":
-				var at := Vector2(LINE_X + 1.5, lerpf(-8.0, 8.0, (float(shoot_k) + 0.5) / float(shoot_total)))
+				var at: Vector2 = block_at.get(i, ats[i])
 				sq = _squad(WarSquad.SIDE_OURS, unit, n, "", at, kind)
 				sq.order(WarSquad.Order.SHOOT, at)
-				shoot_k += 1
 			"charge":
-				var at := Vector2(LINE_X + 2.5, lerpf(-7.0, 7.0, (float(charge_k) + 0.5) / float(charge_total)))
+				var at: Vector2 = block_at.get(i, ats[i])
 				sq = _squad(WarSquad.SIDE_OURS, unit, n, "", at, kind)
 				sq.order(WarSquad.Order.HOLD, at)
-				charge_k += 1
 			"gate":
 				var at := Vector2(LINE_X - VET_FRONT, 0.0)  # the veterans are the shieldwall's front rank, before the militia's spears
 				sq = _squad(WarSquad.SIDE_OURS, unit, n, "", at, kind)
@@ -474,6 +570,16 @@ func _spawn_ours() -> void:
 				sq = _squad(WarSquad.SIDE_OURS, unit, 1, "prophet", at, kind)
 				sq.order(WarSquad.Order.HOLD, at)
 				prophet = sq.prophet
+		made[i] = sq
+	for g in groups:  # our blocks hold where their squads would have: the middle of their old points
+		var members: Array[WarSquad] = []
+		var sum := Vector2.ZERO
+		for i in g:
+			members.append(made[i])
+			sum += ats[i]
+		var block := WarBattalion.make(members)
+		battalions.append(block)
+		block.order(members[0].current_order, sum / float(g.size()))
 
 
 func _make_ram() -> void:
@@ -513,7 +619,11 @@ func _wire_orders() -> void:
 				else:
 					sq.order(WarSquad.Order.HOLD, sq.lead())
 			_:
-				sq.order(WarSquad.Order.HOLD, sq.lead())
+				var block := block_of(sq)
+				if block == null:
+					sq.order(WarSquad.Order.HOLD, sq.lead())
+				elif block.members()[0] == sq:
+					block.order(WarSquad.Order.HOLD, block.lead())
 
 
 ## A Callable giving the point `behind` units behind `host`'s lead (negative: in front), as a single figure's guard slot wants it.
@@ -532,23 +642,37 @@ func _march_points(j: int) -> Array[Vector2]:
 	return out
 
 
+## The road a block walks to `to`: the ford's two banks on its middle line, then the road's bends short of the stop (the farm and the fields lie off the road, so the
+## column stays a column; a block cut across the open ground broke up on the farm's fences and stacks).
+func _block_points_road(to: Vector2) -> Array[Vector2]:
+	var out := _march_points(2)
+	var road := field.road()
+	for i in range(3, road.size() - 1):
+		if road[i].x < to.x - 6.0:
+			out.append(road[i])
+	return out
+
+
 ## Squads of `wave` start their road (0: the vanguard at 0:00, 1: the second wave).
 func _start_wave(wave: int) -> void:
 	var k := 0
 	for sq in halcyon:
-		if int(_wave.get(sq, -1)) != wave or not _routes.has(sq):
+		var mover: Variant = _mover(sq)
+		if mover is WarBattalion and (mover as WarBattalion).members()[0] != sq:
+			continue  # a block starts once, under its first member
+		if int(_wave.get(sq, -1)) != wave or not _routes.has(mover):
 			continue
-		_go_at[sq] = elapsed + WAVE_STAGGER * float(k)
+		_go_at[mover] = elapsed + (BATTALION_STAGGER if mover is WarBattalion else WAVE_STAGGER) * float(k)
 		k += 1
 		var kind := String(_role[sq])
 		if kind == "shoot":
-			_routes[sq].then = WarSquad.Order.SHOOT
-			_routes[sq].to = Vector2(LINE_X - 7.0, (float(halcyon.find(sq) % 5) - 2.0) * 2.5)
+			_routes[mover].then = WarSquad.Order.SHOOT
+			_routes[mover].to = Vector2(LINE_X - 7.0, (float(halcyon.find(sq) % 5) - 2.0) * 2.5)
 		elif kind == "vanguard":
-			_routes[sq].then = WarSquad.Order.CHARGE
+			_routes[mover].then = WarSquad.Order.CHARGE
 
 
-func _begin_route(sq: WarSquad) -> void:
+func _begin_route(sq: Variant) -> void:  # a squad, or a block (it answers `order` the same)
 	var r: Dictionary = _routes[sq]
 	r.live = true
 	r.i = 0
@@ -556,11 +680,11 @@ func _begin_route(sq: WarSquad) -> void:
 
 
 func _follow_routes() -> void:
-	for sq: WarSquad in _go_at.keys():
+	for sq: Variant in _go_at.keys():
 		if elapsed >= float(_go_at[sq]):
 			_go_at.erase(sq)
 			_begin_route(sq)
-	for sq: WarSquad in _routes.keys():
+	for sq: Variant in _routes.keys():
 		var r: Dictionary = _routes[sq]
 		if not bool(r.live) or sq.alive() == 0:
 			continue
@@ -614,6 +738,9 @@ func _new_crew() -> Array:
 	var out: Array = []
 	if best != null:
 		out.append_array(best.hand_to(_crew_squad, mini(CrusadeMuster.CREW, best.alive() - 1), func(q: Person) -> bool: return q.held_by_god() or q.whisper_held()))
+		var donor := block_of(best)
+		if donor != null and not out.is_empty():
+			donor.release(best)  # it gave figures to the crew: it fights on as a squad of its own
 	return out
 
 
@@ -728,6 +855,9 @@ func _turn(sq: WarSquad) -> void:
 	_routes.erase(sq)
 	_go_at.erase(sq)
 	_fled.erase(sq)
+	var block := block_of(sq)
+	if block != null:
+		block.release(sq)  # a turned squad leaves its block (CW2-2); the rest close up
 	for p in sq.members():
 		p.side = WarSquad.SIDE_OURS
 		mark_ours(p)
@@ -788,14 +918,21 @@ func step(delta: float) -> void:
 	elapsed += delta
 	_stages()
 	_follow_routes()
+	var t_squads := BenchProf.begin()
+	for b in battalions:
+		b.step(delta)  # the blocks first: each member's lead is read from its block
+	_collect_left()
 	for sq in halcyon:
 		sq.step(delta)
 	for sq in ours:
 		sq.step(delta)
+	BenchProf.add(&"war_squads", t_squads)
 	sanctum.step(delta)
 	_look_t += delta
 	if _look_t >= LOOK:
+		var t_look := BenchProf.begin()
 		_look(_look_t)
+		BenchProf.add(&"war_look", t_look)
 		_look_t = 0.0
 	_leave_t += delta
 	if _leave_t >= 0.5:
@@ -884,9 +1021,14 @@ func _push() -> void:
 			"hold", "line", "vanguard", "flank", "champion":
 				if String(_role[sq]) == "flank" and elapsed < KNIGHTS_AT:
 					continue  # the knights ride with wave 3, never from camp before it
-				if _routes.has(sq) and not bool(_routes[sq].get("live", false)):
+				var mover: Variant = _mover(sq)
+				if _routes.has(mover) and not bool(_routes[mover].get("live", false)):
 					continue  # still in its camp waiting for its wave
-				sq.order(WarSquad.Order.CHARGE, Vector2(LINE_X - 2.0, clampf(sq.centre().y, -9.0, 9.0)))
+				var block := block_of(sq)
+				if block == null:
+					sq.order(WarSquad.Order.CHARGE, Vector2(LINE_X - 2.0, clampf(sq.centre().y, -9.0, 9.0)))
+				elif block.members()[0] == sq:  # a block charges as one, once
+					block.order(WarSquad.Order.CHARGE, Vector2(LINE_X - 2.0, clampf(block.centre().y, -9.0, 9.0)))
 
 
 ## The longest stretch so far with no fight begun and no figure fallen while Halcyon still stood (seconds).
@@ -902,7 +1044,7 @@ func bearer_marching(b: Person) -> bool:
 			if host == null:
 				return true
 			var started := 1 if _stage.has("second") else (0 if _stage.has("host") else -1)
-			return int(_wave.get(host, -1)) <= started and not _go_at.has(host)
+			return int(_wave.get(host, -1)) <= started and not _go_at.has(_mover(host))
 	return false
 
 

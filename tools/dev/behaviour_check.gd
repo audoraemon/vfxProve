@@ -6156,6 +6156,11 @@ func _crusade_snaps() -> Callable:
 
 ## Where the scars are thickest (the bodies and the power marks), else the middle of the living squads: the camera's ground point for the polish shots.
 func _crusade_focus(d: CrusadeDirector) -> Vector2:
+	if String(Battlefield.arg_value(OS.get_cmdline_user_args(), "--focus")) == "block":  # CW2 task 2: follow Halcyon's first living block (the march, the line, the clash)
+		for b in d.battalions:
+			if b.alive() > 0 and not b.members().is_empty() and b.members()[0].side == WarSquad.SIDE_HALCYON:
+				return b.centre()
+
 	var sum := Vector2.ZERO
 	var n := 0
 	var scars: WarScars = d._art.scars if d._art != null else null

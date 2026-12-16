@@ -92,6 +92,19 @@ static func slots(unit: String, shape: int, n: int) -> PackedVector2Array:
 	return out
 
 
+## The size (x across, y back) of the `n` slots of `shape` for `unit`: what a battalion needs to set whole grids side by side (a line) or end to end (a column).
+static func extent(unit: String, shape: int, n: int) -> Vector2:
+	var s := slots(unit, shape, n)
+	if s.is_empty():
+		return Vector2.ZERO
+	var lo := s[0]
+	var hi := s[0]
+	for v in s:
+		lo = Vector2(minf(lo.x, v.x), minf(lo.y, v.y))
+		hi = Vector2(maxf(hi.x, v.x), maxf(hi.y, v.y))
+	return hi - lo
+
+
 ## The columns 0..width-1 in the order a rank fills: the middle first, then alternately right and left.
 static func _centre_out(width: int) -> PackedInt32Array:
 	var out := PackedInt32Array()

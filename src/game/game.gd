@@ -299,6 +299,8 @@ var god_slot := 0
 var _play_id := ""
 var _play_type := ""
 var god_base := GodSlot.PATH_BASE
+## The deploy the Crusade's player chose ({d, price}), waiting for the clock to start (Mission.deploy_done), empty otherwise.
+var _deploy_chosen := {}
 ## True from the slot select to the hub and its nights (god P1); false at the title and the board, as `_in_campaign` is. Prepare, the
 ## pause menu, the interlude and Results read it: a night is the god's, banked to its file and never to the board's save (C7).
 var _in_endless := false
@@ -688,9 +690,9 @@ func _ready() -> void:
 		"hub-awaken", "hub-unwritten", "hub-gifts", "prepare-rite", "prepare-gifts", "results-rite-won", "results-rite-lost", "pause-rite", "cube-plan", "cube-fight":
 			# The Awaken rite's screens (god P3, Task 8): the hub's fifth button, the dim one, the gifts line, the rite's Prepare and results.
 			_show_endless(show)
-		"world-crusade", "world-crusade-warned", "prepare-crusade", "results-crusade-won", "results-crusade-lost", "hub-crusade", "crusade-ready", \
+		"world-crusade", "world-crusade-warned", "prepare-crusade", "results-crusade-won", "results-crusade-lost", "hub-crusade", "crusade-ready", "crusade-deploy", \
 		"world-crusade-lv2", "world-crusade-lv6", "prepare-crusade-lv3", "results-crusade-won-marks", "results-crusade-lost-lv4", "hub-crusade-lv6":
-			# The crusade on the World Map, the hub, Prepare and results (Crusade War, Task 10): Aldermere at 90%, the crusade at its gates
+			# The crusade on the World Map, the hub, Prepare and results (Crusade War, Task 10; the Deploy panel, Crusade War 2 Task 7): Aldermere at 90%, the crusade at its gates
 			# (-warned: two nights out), on the fixture god in the show's own slot files.
 			_show_endless(show)
 		"bar-hidden", "bar-open":
@@ -809,6 +811,18 @@ func _ready() -> void:
 				await _capture_shots(Battlefield.arg_value(args, "--shots"))
 			else:
 				await _pass(float(Battlefield.arg_value(args, "--hud-wait")) if Battlefield.arg_value(args, "--hud-wait") != "" else 3.0)
+		if show == "crusade-deploy" and is_instance_valid(_mission):
+			# The Deploy panel's photograph: the opening skipped, the panel up, --deploy-at / --deploy-works (q,w,w,e = the keys pressed) applied as a player would.
+			await _until(func() -> bool: return _mission.started(), 20.0)
+			_mission.skip_intro()
+			await _until(func() -> bool: return _mission.deploy_open(), 5.0)
+			var pick := Battlefield.arg_value(args, "--deploy-at")
+			if pick != "" and _mission.deploy_open():
+				_mission._deploy.pick_position(pick)
+			for key in Battlefield.arg_value(args, "--deploy-works").split(","):
+				if key != "" and _mission.deploy_open():
+					_mission._deploy.press_work({"q": "stakes", "w": "oil", "e": "barricade"}.get(key, ""))
+			await _pass(1.5)
 		if show in HUNT_SHOWS and is_instance_valid(_mission):
 			await _stage_hunt(show)
 		if show in DUTY_SHOWS and is_instance_valid(_mission):
@@ -1462,6 +1476,8 @@ func _build_mission() -> Mission:
 		mission.restart_locked = true
 		mission.report_on_decision = true  # the night banks when it is decided, not after its ending (review M1)
 		mission.clock_started.connect(_on_clock_started.bind(mission))
+		mission.deploy_done.connect(_on_deploy_done)
+		_deploy_chosen = {}
 		mission.decided.connect(_on_night_decided)
 	WorldView.add_hosted(self, mission)  # a fresh view per mission (not headless); it frees itself with the mission
 	mission.finished.connect(_on_mission_finished)
@@ -1857,8 +1873,33 @@ func _on_clock_started(mission: Mission) -> void:
 		return
 	god.in_night = mission_id
 	god.in_night_tier = night_tier
+	settle_deploy(god, night_town, _deploy_chosen)  # the crusade's works are paid now, in this one write (Crusade War 2, CW2-8)
+	_deploy_chosen = {}
 	if _write_god() != "" and is_instance_valid(mission):
 		mission.announce(CLOCK_SAVE_FAILED)
+
+
+## The Crusade's deploy is over (Mission.deploy_done): kept until the clock starts, when it is paid and written. Nothing is spent or kept before then, so
+## leaving during the deploy costs nothing and the town stays besieged (CW2-5).
+func _on_deploy_done(d: Dictionary, price: int) -> void:
+	_deploy_chosen = {"d": d, "price": price}
+
+
+## Pays the works of `chosen` ({d, price}: Mission.deploy_done) from `slot`'s Faith and keeps the deploy as the town's last (Crusade War 2, CW2-8, CW2-11).
+## True when it paid or had nothing to pay. Nothing for an empty choice (any other night), and a price of 0 (a run with no slot: Mission sends 0) takes no
+## Faith; a purse the price outruns takes nothing and keeps nothing. The caller writes the slot once, with `in_night`.
+static func settle_deploy(slot: GodSlot, town: String, chosen: Dictionary) -> bool:
+	if slot == null or chosen.is_empty() or not Conquest.is_town(town):
+		return false
+	var d := WarDeploy.valid(chosen.get("d", {}))
+	var price := int(chosen.get("price", 0))
+	if price > 0 and not slot.pay_works(price):
+		return false
+	var works := {}
+	for work: String in CrusadeBook.WORKS_MOST:
+		works[work] = int(d.works.get(work, 0))
+	slot.deploy_last[town] = {"at": d.at, "works": works}
+	return true
 
 
 ## Writes the god in play to its slot's file: "" when saved, else the failure's line (also kept for the next hub).
@@ -2055,7 +2096,7 @@ func _show_endless(show: String) -> void:
 		god.crusades = {"aldermere": at_level - 1}
 		god.veterans = {"aldermere": 5}
 		god.trophies = {"aldermere": 4}
-	if show == "crusade-ready":
+	if show == "crusade-ready" or show == "crusade-deploy":
 		# A play test from the hub (2026-12-15): the --god-type god with only its own Tier 1 keys learned, so the crusade is played with
 		# the god's own kit (the fixture's smite/ember/deathmark belong to Ruin and Death).
 		god.learned = {}
@@ -2078,6 +2119,23 @@ func _show_endless(show: String) -> void:
 			go_to(Screen.WORLD)
 		"hub-crusade", "crusade-ready", "hub-crusade-lv6":
 			go_to(Screen.HUB)
+		"crusade-deploy":
+			# The Deploy panel (Crusade War 2, Task 7): the crusade at Aldermere's gates, the night begun, in_night still empty (the clock has not started).
+			# --crusades=<n> sets how many crusades Aldermere has fought (its level), --faith=<n> the purse.
+			var fought := Battlefield.arg_value(OS.get_cmdline_user_args(), "--crusades")
+			if fought != "":
+				god.crusades["aldermere"] = int(fought)
+			var purse := Battlefield.arg_value(OS.get_cmdline_user_args(), "--faith")
+			if purse != "":
+				god.faith = int(purse)
+			god.trophies["aldermere"] = 3
+			god.veterans["aldermere"] = 6
+			_write_god()
+			mission_id = CrusadeBook.ID
+			night_town = "aldermere"
+			night_tier = god.tier
+			loadout = GodNight.night_loadout(god)
+			go_to(Screen.MISSION)
 		"prepare-crusade", "prepare-crusade-lv3":
 			mission_id = CrusadeBook.ID
 			night_town = "aldermere"

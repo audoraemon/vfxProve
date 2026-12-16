@@ -1627,6 +1627,32 @@ func skip_on_any_key() -> bool:
 	return true
 
 
+# --- the deploy (Crusade War 2, Task 7: the panel's side; Task 5 gives the choice its effect on the field) ----------------------------------------------
+
+var _deploy := WarDeploy.DEFAULT.duplicate(true)
+
+
+## The crusade opens with a deploy for a player's run (Mission skips it for a scripted one and for one with no god slot).
+func wants_deploy() -> bool:
+	return true
+
+
+func deploy_options() -> Dictionary:
+	return CrusadeDeploy.options_for(rules.mission, -1)
+
+
+func apply_deploy(d: Dictionary) -> void:
+	_deploy = WarDeploy.valid(d)
+
+
+func deploy() -> Dictionary:
+	return _deploy
+
+
+func deploy_ghosts() -> Array:
+	return CrusadeDeploy.ghosts_for(field, _deploy)
+
+
 ## The ending plays a little longer than the usual slow motion: the banner needs its raise (real seconds).
 func ending_seconds() -> float:
 	return 5.5

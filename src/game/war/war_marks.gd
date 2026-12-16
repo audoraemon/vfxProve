@@ -9,6 +9,10 @@ extends Node2D
 ## by hue: every Halcyon pennant carries the sun-cross glyph (art director's ruling, any god, any zoom). The buffers are reused: nothing is
 ## allocated per frame.
 ##
+## Crusade War 2 (spec 6.3, 4.1): a catapult's ground shadow (add_shadow: a dark ellipse that darkens until its stone lands) and the deploy's ghosts (set_ghosts: rings and
+## work outlines the player has picked, cleared with []), both drawn in this node's one _draw, never a node each. The shadows are a ring buffer of SHADOW_CAP, the ghosts
+## are held to GHOST_CAP; the polygon points are one reused buffer.
+##
 ## Place it at the ORIGIN of the figures' parent (position 0, no rotation or scale): the marks are in the same screen space as the figures'
 ## own positions (Iso.ground_to_screen), below the figures and above the ground.
 
@@ -21,6 +25,12 @@ const PENNANT_POLE_PX := 14.0
 const PENNANT_FLAG_PX := Vector2(7.0, 5.0)
 const OUTLINE := Color(0.05, 0.04, 0.06, 0.9)
 const SEGMENTS := 24
+const SHADOW_CAP := 8
+const GHOST_CAP := 16
+const SHADOW_POINTS := 20
+const SHADOW_COL := Color(0.04, 0.03, 0.05)
+const SHADOW_RING := Color(0.86, 0.22, 0.18)
+const GHOST_COL := Color(1.0, 0.92, 0.55, 0.7)
 
 ## When above 0, the camera's zoom as given (tests, a capture); else read from the canvas transform.
 var zoom := 0.0
@@ -38,6 +48,14 @@ var _pen_col := PackedColorArray()
 var _ring_outline := PackedByteArray()
 var _pen_outline := PackedByteArray()
 var _pen_glyph := PackedByteArray()
+## The marks' own clock (seconds stepped), what add_shadow's `until` is read against (now()).
+var _clock := 0.0
+var _shadow_at := PackedVector2Array()
+var _shadow_r := PackedFloat32Array()
+var _shadow_from := PackedFloat32Array()
+var _shadow_until := PackedFloat32Array()
+var _ghosts: Array[Dictionary] = []
+var _poly := PackedVector2Array()
 var _tri := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 var _dia := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 
@@ -77,6 +95,82 @@ func clear() -> void:
 	_squads.clear()
 	_figs.clear()
 	_sides.clear()
+	_shadow_at.clear()
+	_shadow_r.clear()
+	_shadow_from.clear()
+	_shadow_until.clear()
+	_ghosts.clear()
+
+
+## The marks' clock now: add_shadow's `until` is a time on it (now() + the seconds to go).
+func now() -> float:
+	return _clock
+
+
+## Advance the clock (the layer's own _process does it; a test calls it).
+func step(delta: float) -> void:
+	_clock += delta
+	_drop_old_shadows()
+
+
+## A ground shadow of world radius `r` at `at` (a ground point) until `until` on now()'s clock: it darkens from now to then, and goes out at `until`. The oldest is dropped past SHADOW_CAP.
+func add_shadow(at: Vector2, r: float, until: float) -> void:
+	if _shadow_at.size() >= SHADOW_CAP:
+		_shadow_at.remove_at(0)
+		_shadow_r.remove_at(0)
+		_shadow_from.remove_at(0)
+		_shadow_until.remove_at(0)
+	_shadow_at.append(at)
+	_shadow_r.append(r)
+	_shadow_from.append(_clock)
+	_shadow_until.append(until)
+
+
+## Take the shadow at `at` off at once (a stone that will not fall: its catapult was wrecked, or the battle ended).
+func drop_shadow(at: Vector2) -> void:
+	var i := 0
+	while i < _shadow_at.size():
+		if _shadow_at[i].distance_to(at) < 0.01:
+			_shadow_at.remove_at(i)
+			_shadow_r.remove_at(i)
+			_shadow_from.remove_at(i)
+			_shadow_until.remove_at(i)
+		else:
+			i += 1
+
+
+func shadow_count() -> int:
+	return _shadow_at.size()
+
+
+func shadow_at(i: int) -> Vector2:
+	return _shadow_at[i]
+
+
+func _drop_old_shadows() -> void:
+	var i := 0
+	while i < _shadow_at.size():
+		if _clock >= _shadow_until[i]:
+			_shadow_at.remove_at(i)
+			_shadow_r.remove_at(i)
+			_shadow_from.remove_at(i)
+			_shadow_until.remove_at(i)
+		else:
+			i += 1
+
+
+## The deploy's ghosts: each `{"at": Vector2, "r": float}` a ring or `{"rect": Rect2}` an outline on the ground, optional `"col": Color`. Replaces the list; `[]` clears it. Past GHOST_CAP the rest are ignored.
+func set_ghosts(list: Array) -> void:
+	_ghosts.clear()
+	for g in list:
+		if _ghosts.size() >= GHOST_CAP:
+			break
+		if g is Dictionary and (g.has("rect") or (g.has("at") and g.has("r"))):
+			_ghosts.append(g)
+
+
+func ghost_count() -> int:
+	return _ghosts.size()
 
 
 ## The side a Person's mark shows now: an override a director set (turned, raised) first; a whisper's order makes him ours; else his side.
@@ -199,13 +293,49 @@ func pennant_outlined(i: int) -> bool:
 	return _pen_outline[i] != 0
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	step(delta)
 	queue_redraw()
+
+
+## A ground circle of world radius `r` at `at` as screen points in the reused buffer.
+func _ground_circle(at: Vector2, r: float) -> void:
+	_poly.resize(SHADOW_POINTS)
+	for k in SHADOW_POINTS:
+		var a := TAU * float(k) / float(SHADOW_POINTS)
+		_poly[k] = Iso.ground_to_screen(at + Vector2(cos(a), sin(a)) * r)
+
+
+func _draw_shadows_and_ghosts() -> void:
+	var z := _zoom()
+	for i in _shadow_at.size():
+		var span := maxf(_shadow_until[i] - _shadow_from[i], 0.001)
+		var u := clampf((_clock - _shadow_from[i]) / span, 0.0, 1.0)
+		_ground_circle(_shadow_at[i], _shadow_r[i])
+		draw_colored_polygon(_poly, Color(SHADOW_COL, lerpf(0.2, 0.6, u)))
+		_poly.append(_poly[0])
+		draw_polyline(_poly, Color(SHADOW_RING, lerpf(0.5, 1.0, u)), 1.5 / z)
+	for g in _ghosts:
+		var col: Color = g.get("col", GHOST_COL)
+		if g.has("rect"):
+			var rc: Rect2 = g.rect
+			_poly.resize(5)
+			_poly[0] = Iso.ground_to_screen(rc.position)
+			_poly[1] = Iso.ground_to_screen(Vector2(rc.end.x, rc.position.y))
+			_poly[2] = Iso.ground_to_screen(rc.end)
+			_poly[3] = Iso.ground_to_screen(Vector2(rc.position.x, rc.end.y))
+			_poly[4] = _poly[0]
+		else:
+			_ground_circle(g.at, float(g.r))
+			_poly.append(_poly[0])
+		draw_polyline(_poly, col, 1.5 / z)
 
 
 func _draw() -> void:
 	_collect()
 	var z := _zoom()
+	if not _shadow_at.is_empty() or not _ghosts.is_empty():
+		_draw_shadows_and_ghosts()
 	for i in _ring_pos.size():
 		var r := draw_radius(i)
 		draw_set_transform(_ring_pos[i], 0.0, Vector2(1.0, RING_FLAT))

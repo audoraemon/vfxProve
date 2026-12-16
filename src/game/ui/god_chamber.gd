@@ -94,6 +94,8 @@ var from := ""
 var _slot: GodSlot
 var _ui: Control
 var _hover := ""
+## `_hover` while the mouse is on the relic niche (no station): its plate shows relics_line().
+const RELICS_KEY := "relics"
 ## The mouse from the area's centre, -1..1 on each axis: what the parallax follows.
 var _mouse01 := Vector2.ZERO
 var _mode := Mode.REST
@@ -696,6 +698,8 @@ func _on_gui_input(event: InputEvent) -> void:
 		_follow_mouse(event.position)
 	if event is InputEventMouseMotion:
 		var h := _station_at(event.position)
+		if h == "" and relics_rect().has_point(event.position) and relics_line() != "":
+			h = RELICS_KEY  # the relic niche: its line, not a station (no click)
 		if h != _hover:
 			_hover = h
 			if h != "":
@@ -796,6 +800,8 @@ func _draw_room(back: Rect2) -> void:
 	for key: String in ChamberLayout.ORDER:
 		if _hover == key and station_state(key) != "closed":
 			_draw_plate(key)
+	if _hover == RELICS_KEY and relics_line() != "":
+		_draw_text_plate(relics_plate_rect(), relics_line())
 	for key: String in ChamberLayout.ORDER:
 		if badge(key):
 			_draw_badge(menu_rect(key))
@@ -863,9 +869,33 @@ func plate_rect(key: String) -> Rect2:
 
 
 func _draw_plate(key: String) -> void:
-	var plate := plate_rect(key)
+	_draw_text_plate(plate_rect(key), ChamberLayout.STATIONS[key].name)
+
+
+func _draw_text_plate(plate: Rect2, text: String) -> void:
 	_room.draw_rect(plate, Color(0.02, 0.02, 0.03, 0.85))
-	UiTheme.text(_room, Vector2(plate.position.x + 5.0, plate.position.y + 12.0), ChamberLayout.STATIONS[key].name, UiTheme.SIZE_SMALL, UiTheme.COL_GOLD)
+	UiTheme.text(_room, Vector2(plate.position.x + 5.0, plate.position.y + 12.0), text, UiTheme.SIZE_SMALL, UiTheme.COL_GOLD)
+
+
+## The Champions' relics the room holds, named (Crusade War 2): "Relics: sun-helm, hammer", or "" with none. Shown as a plate while the niche is
+## hovered.
+func relics_line() -> String:
+	var names: PackedStringArray = []
+	for id: String in _life.st.get("relics", []):
+		names.append(String(CrusadeBook.RELICS[id].relic))
+	return "" if names.is_empty() else "Relics: " + ", ".join(names)
+
+
+## The relic niche on screen (frame units), moved with the wall's parallax.
+func relics_rect() -> Rect2:
+	return _layer_rect(ChamberLife.RELIC_NICHE, "wall")
+
+
+## The relics' plate: under the niche, centred on it, kept inside the frame.
+func relics_plate_rect() -> Rect2:
+	var w := UiTheme.width(relics_line(), UiTheme.SIZE_SMALL) + 10.0
+	var r := relics_rect()
+	return Rect2(clampf(roundf(r.get_center().x - w * 0.5), 4.0, ChamberLayout.FRAME.size.x - w - 4.0), r.end.y + 3.0, w, 15.0)
 
 
 func _draw_badge(r: Rect2) -> void:

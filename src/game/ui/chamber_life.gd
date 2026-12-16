@@ -18,8 +18,9 @@ const GLOW_BOOST := 0.25
 ## Comfort limits (design section 3): no light changes faster than MAX_RATE times a second; no pulse is shorter than MIN_PERIOD.
 const MAX_RATE := 3
 const MIN_PERIOD := 2.0
-## The most pieces one frame draws (every state on, four candles out and smoking); about the design's 40 draw calls (measured 50).
-const MAX_PIECES := 56
+## The most pieces one frame draws (every state on, four candles out and smoking, six relics on their two planks); about the design's
+## 40 draw calls (measured 50 before the relics, 58 with them: six relics and two planks make eight draw calls more).
+const MAX_PIECES := 64
 const CANDLES := 5
 
 ## Every mask and patch file with its room rect and layer (measured on the built wall.png / desk.png; the build script has the same).
@@ -53,6 +54,13 @@ const FILES := {
 	"trophy_dull_0": {"layer": "wall", "rect": Rect2(489, 78, 28, 25)},
 	"trophy_glint_0": {"layer": "wall", "rect": Rect2(489, 78, 28, 25)},
 	"trophy_gold_1": {"layer": "wall", "rect": Rect2(521, 77, 28, 25)},
+	"relic_aurelian": {"layer": "wall", "rect": Rect2(394, 202, 16, 16)},
+	"relic_benedict": {"layer": "wall", "rect": Rect2(394, 202, 16, 16)},
+	"relic_cassian": {"layer": "wall", "rect": Rect2(394, 202, 16, 16)},
+	"relic_eudora": {"layer": "wall", "rect": Rect2(394, 202, 16, 16)},
+	"relic_florian": {"layer": "wall", "rect": Rect2(394, 202, 16, 16)},
+	"relic_gratia": {"layer": "wall", "rect": Rect2(394, 202, 16, 16)},
+	"relic_plank": {"layer": "wall", "rect": Rect2(392, 196, 38, 4)},
 	"trophy_dull_1": {"layer": "wall", "rect": Rect2(521, 77, 28, 25)},
 	"trophy_glint_1": {"layer": "wall", "rect": Rect2(521, 77, 28, 25)},
 	"window_red": {"layer": "wall", "rect": Rect2(280, 110, 75, 118)},
@@ -101,6 +109,18 @@ const SOURCES := [
 	{"name": "hourglass (the Hunt)", "tex": "hourglass_sand_glow", "rect": Rect2(606, 300, 30, 47), "period": 2.5, "alpha": Vector2(0.0, 1.0)},
 ]
 
+## The relics' shelves (Crusade War 2, CW2-15): the empty arched niche right of the window, room units. Its inside is 41 wide (x 390-431) and
+## its sill top is y 218; a relic is 16 x 16 (tools/dev/crusade_art/make_chamber_relics.py reduces the art lane's 32 x 32 to the painting's own
+## pixel density), two to a shelf, filling from the sill upward, left then right: the sill, then planks at y 196 and 174.
+const RELIC_SHELF: Array[Rect2] = [
+	Rect2(394, 202, 16, 16), Rect2(412, 202, 16, 16), Rect2(394, 180, 16, 16), Rect2(412, 180, 16, 16),
+	Rect2(394, 158, 16, 16), Rect2(412, 158, 16, 16),
+]
+## The planks under the second and third rows (a plank is drawn once a relic stands on it).
+const RELIC_PLANKS: Array[Rect2] = [Rect2(392, 196, 38, 4), Rect2(392, 174, 38, 4)]
+## The niche as the mouse finds it (GodChamber's "Relics" line while hovered), sill included.
+const RELIC_NICHE := Rect2(378, 133, 64, 93)
+
 ## Index of a source in SOURCES, for its alpha range.
 const BRAZIER := 0
 const UNLIT := 2
@@ -142,7 +162,7 @@ var st := {}
 
 
 ## The god's state as the room shows it: "lit" (candles, 1-5 by tier), "cups" (one per cup, in Conquest.towns() order: conquered),
-## "sand" (the lower bulb, the Notice's fill 0-1), "hunt" (the Hunt is due), "high" (the brazier: Faith to spend, the Faith badge's
+## "relics" (the Champions' relics held, as CrusadeBook.RELICS ids in the order won: the niche's shelves), "sand" (the lower bulb, the Notice's fill 0-1), "hunt" (the Hunt is due), "high" (the brazier: Faith to spend, the Faith badge's
 ## rule), "fast" (the runes: points to spend, the Tree badge's rule) and "door" ("lit", "dim" or "closed", as GodChamber draws it).
 static func state(slot: GodSlot, status: HubStatus) -> Dictionary:
 	var towns := Conquest.towns()
@@ -152,7 +172,11 @@ static func state(slot: GodSlot, status: HubStatus) -> Dictionary:
 	var door := "closed"
 	if status.awaken_shown():
 		door = "dim" if status.awaken_dim() else "lit"
-	return {"lit": clampi(slot.tier, 1, CANDLES), "cups": cups, "sand": status.notice_fill(), "hunt": not GodNight.hunt_for(slot).is_empty(),
+	var relics: Array = []
+	for id: String in slot.relics:
+		if CrusadeBook.RELICS.has(id) and not relics.has(id) and relics.size() < RELIC_SHELF.size():
+			relics.append(id)
+	return {"lit": clampi(slot.tier, 1, CANDLES), "cups": cups, "relics": relics, "sand": status.notice_fill(), "hunt": not GodNight.hunt_for(slot).is_empty(),
 		"high": status.faith_affordable(), "fast": slot.points > 0, "door": door}
 
 
@@ -185,6 +209,7 @@ func frame(t: float) -> Array:
 	for i in 2:
 		var gleams: bool = i < cups.size() and cups[i]
 		out.append(_tex(("trophy_gold_%d" if gleams else "trophy_dull_%d") % i, 1.0))
+	_relics(out)
 	out.append(_tex("hourglass_empty", 1.0))
 	_sand(out, t, float(st.get("sand", 0.0)), hunt)
 	if hunt:
@@ -226,6 +251,15 @@ func frame(t: float) -> Array:
 	for i in range(lit, CANDLES):
 		_smoke(out, t, i)
 	return out
+
+
+## The relics in the niche: one piece each at its place on the shelves, a plank under each row above the sill once a relic stands on it.
+func _relics(out: Array) -> void:
+	var held: Array = st.get("relics", [])
+	for k in mini(held.size(), RELIC_SHELF.size()):
+		if k >= 2 and k % 2 == 0:
+			out.append(_tex("relic_plank", 1.0, RELIC_PLANKS[k / 2 - 1]))
+		out.append(_tex("relic_" + String(held[k]), 1.0, RELIC_SHELF[k]))
 
 
 func _tex(name: String, alpha: float, rect := Rect2()) -> Dictionary:

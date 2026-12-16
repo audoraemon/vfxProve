@@ -75,6 +75,13 @@ static var _border_city: CityDef = null
 static var _border_trees: Array[Dictionary] = []
 
 
+## Banners taken from Halcyon and hung on this town's walls (Crusade War 2, CW2-14): Mission hands MissionDef.trophies here before the
+## town is built and puts 0 back after. Neutral at 0: the decor is exactly as it was. At most Conquest.TROPHY_SHOW hang.
+static var trophies := 0
+## The cloth of the banner on the k-th wall spot (0 whole, 1 torn, 2 scorched): the first is whole, so one banner reads as a trophy.
+const BANNER_CLOTH := [0, 1, 0, 2, 0, 1]
+
+
 static func spots() -> Array[Dictionary]:
 	# The layout's buildings, worked out once: every pass below needs them, and each working-out lays out the town.
 	var built := City.current().structures()
@@ -101,7 +108,13 @@ static func spots() -> Array[Dictionary]:
 	for d in out:
 		d.bake = _bakeable(d, boxes)
 	_bake_low(out, built)
-	return _merge_piles(out, built)
+	var merged := _merge_piles(out, built)
+	# The captured banners, after everything (so no other piece or seed moves): live pieces on the walls, never baked, since a wall
+	# would draw over them.
+	var hung := City.current().trophy_spots()
+	for k in mini(clampi(trophies, 0, Conquest.TROPHY_CAP), mini(Conquest.TROPHY_SHOW, hung.size())):
+		_add(merged, Decor.Kind.BANNER, hung[k], Vector2(BANNER_CLOTH[k % BANNER_CLOTH.size()], 0.0))
+	return merged
 
 
 ## Footprints that block walking: every standing non-walkable building, the Citadel's parts and the fountain.

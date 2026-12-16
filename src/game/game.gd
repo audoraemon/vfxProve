@@ -1934,11 +1934,15 @@ func _show_god(level: int, tier := 1) -> GodSlot:
 	g.last_mission = MissionBook.WARNING
 	g.loadout = PackedStringArray(["smite", "ember"])
 	g.divine_power = g.need() if g.capped() else 20
+	# --god-trophies=<n> (photographs only; Crusade War 2): n banners taken from Halcyon hang on every town's walls (the night's MissionDef.trophies).
+	var banners := int(Battlefield.arg_value(OS.get_cmdline_user_args(), "--god-trophies")) if Battlefield.arg_value(OS.get_cmdline_user_args(), "--god-trophies") != "" else 0
+	for town: String in Conquest.towns():
+		g.trophies[town] = clampi(banners, 0, Conquest.TROPHY_CAP)
 	return g
 
 
 ## Photographs of the God's Chamber's state objects (step 7; --show=hub* only): --god-tier=<1-5> (the candles), --god-faith=<n> (the
-## brazier), --god-notice=<n> (the hourglass), --god-conquer=<town,town> (the cups: those towns' people all believe).
+## brazier), --god-notice=<n> (the hourglass), --god-relics=<n> (the relic niche), --god-conquer=<town,town> (the cups: those towns' people all believe).
 func _show_chamber_state(args: PackedStringArray) -> void:
 	if Battlefield.arg_value(args, "--god-tier") != "":
 		var capped := god.capped()
@@ -1948,6 +1952,10 @@ func _show_chamber_state(args: PackedStringArray) -> void:
 		god.faith = int(Battlefield.arg_value(args, "--god-faith"))
 	if Battlefield.arg_value(args, "--god-notice") != "":
 		god.notice = clampi(int(Battlefield.arg_value(args, "--god-notice")), 0, GodSlot.NOTICE_MAX)
+	# --god-relics=<n> (Crusade War 2): the first n Champions' relics rest on the niche's shelves.
+	var relics := int(Battlefield.arg_value(args, "--god-relics")) if Battlefield.arg_value(args, "--god-relics") != "" else 0
+	for k in mini(relics, CrusadeBook.CHAMPION_IDS.size()):
+		god.relics.append(CrusadeBook.CHAMPION_IDS[k])
 	for town in Battlefield.arg_value(args, "--god-conquer").split(",", false):
 		god.believers[town] = Conquest.population(town)
 		if not god.opened.has(town):

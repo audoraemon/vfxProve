@@ -26,7 +26,7 @@ const BASE := {
 	Decor.Kind.BUNTING: "bunting", Decor.Kind.SCARECROW: "scarecrow", Decor.Kind.SIGNPOST: "signpost",
 	Decor.Kind.REEDS: "reeds", Decor.Kind.FLOWERS: "flowers", Decor.Kind.TABLE: "table", Decor.Kind.SHIP: "ship",
 	Decor.Kind.BOAT: "boat", Decor.Kind.SHEEP: "sheep", Decor.Kind.COW: "cow", Decor.Kind.CART: "cart",
-	Decor.Kind.LOGS: "logs",
+	Decor.Kind.LOGS: "logs", Decor.Kind.BANNER: "banner",
 }
 static var _manifest := {}
 static var _loaded := false
@@ -186,6 +186,10 @@ static func name_for(kind: int, seed_value: int, size: Vector2, at := Vector2.IN
 	if (not force and not SpriteArt.on()) or not BASE.has(kind):
 		return ""
 	var base: String = BASE[kind]
+	if kind == Decor.Kind.BANNER:
+		# A captured banner's cloth is named by its size.x (0 whole, 1 torn, 2 scorched), not picked by seed.
+		var cloth := "%s_%d" % [base, clampi(int(size.x), 0, 2) + 1]
+		return cloth if manifest().has(cloth) else ""
 	if kind == Decor.Kind.BOAT and at != Vector2.INF:
 		var b := "boat_2" if City.current().landmark(&"river_west").has_point(at) else "boat_1"
 		return b if manifest().has(b) else ""

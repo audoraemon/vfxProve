@@ -1194,6 +1194,18 @@ func ship_at() -> Vector2:
 	return Vector2(DOCK.get_center().x, DOCK.end.y + 0.75)
 
 
+## Captured Halcyon banners (Crusade War 2), in the order they fill: on the outer face of the new town's south wall west of the barbican
+## (its east side is crowded by a wall tower and the grandstand) and of the old town's east wall north of the harbour gate, each on a
+## plain wall piece clear of every tower and gate.
+const TROPHY_SPOTS := [
+	Vector2(3.6, 34.05), Vector2(18.05, -14.6), Vector2(2.5, 34.05), Vector2(18.05, -15.8), Vector2(1.4, 34.05), Vector2(18.05, -17.0),
+]
+
+
+func trophy_spots() -> Array[Vector2]:
+	return _vectors(TROPHY_SPOTS)
+
+
 ## Added to the decor last, so no other piece's seed (SEED + index * 7919) moves for it.
 func ship_last() -> bool:
 	return true

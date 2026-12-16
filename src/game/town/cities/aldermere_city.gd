@@ -132,6 +132,20 @@ func ship_at() -> Vector2:
 	return TownLayout.SHIP_AT
 
 
+## Captured Halcyon banners (Crusade War 2): on the outer faces of the south and east walls, which the camera sees, beside the Main Gate
+## (its towers stand at x 0.1-1.7 and 3.7-5.3) and the Side Gate (towers at y 6.4-8.0 and 10.0-11.6), clear of the wall towers.
+const TROPHY_SPOTS := [
+	Vector2(-0.9, 16.05), Vector2(6.5, 16.05), Vector2(16.05, 5.2), Vector2(16.05, 12.5), Vector2(-2.2, 16.05), Vector2(16.05, 4.0),
+]
+
+
+func trophy_spots() -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for p: Vector2 in TROPHY_SPOTS:
+		out.append(p)
+	return out
+
+
 ## Exactly the rects TownFloor painted from TownLayout before the city format, in the same order.
 func floor_areas() -> Dictionary:
 	var building_yards: Array[Rect2] = [TownLayout.TEMPLE.grow(0.35), TownLayout.SMITHY.grow(0.3),

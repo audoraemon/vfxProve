@@ -29,6 +29,12 @@ const CLEAR := Color("6e8230")
 ## [file, ground point to look at, zoom] for --capture-town.
 const TOWN_SHOTS := [
 	["town_overview.png", Vector2(0, 2), 0.3],
+	# Captured Halcyon banners on the walls (--trophies=N): Aldermere's two gates and the Capital's barbican and harbour gate.
+	["trophy_gate_main.png", Vector2(2.7, 15.5), 1.0],
+	["trophy_gate_side.png", Vector2(16.0, 9.0), 1.0],
+	["trophy_aldermere_wide.png", Vector2(9.0, 13.0), 0.55],
+	["trophy_capital_south.png", Vector2(2.5, 33.5), 1.2],
+	["trophy_capital_east.png", Vector2(18.0, -15.0), 1.2],
 	# The whole capital (--city=capital): its 80x80 map at a glance.
 	["capital_overview.png", Vector2(0, 0), 0.17],
 	# Its east stone bridge and the third bridge, between the two wall rings.
@@ -279,6 +285,8 @@ func _rebuild(seed_value: int) -> void:
 	_bf.ctx.field.bounds = City.current().map()
 	# The GPT showcase district is laid out round Aldermere's walls (TownLayout): Aldermere only.
 	var showcase := GptShowcase.wanted(args) and City.current().id() == &"aldermere"
+	# --trophies=<n> (photographs): n captured Halcyon banners hang on the walls (Crusade War 2; TownDecor.trophies, 0 in play outside a mission).
+	TownDecor.trophies = int(Battlefield.arg_value(args, "--trophies")) if Battlefield.arg_value(args, "--trophies") != "" else 0
 	_town = Town.new()
 	_town.name = "Town"
 	_town.look = _look

@@ -172,12 +172,20 @@ static func _tower_unbars(t) -> void:
 	_go(s, 1.0)
 	t.check(d.tower.is_docked() and d._tower_load.alive() == load_n and not d._tower_load.stationed, "docked: the load has not landed yet")
 	_go(s, WarTower.LAND_SECONDS)
-	t.check(int(logged.landed) == 8 and d._tower_load.stationed, "after LAND_SECONDS the load of 8 stands on the wall walk, set down")
+	t.check(int(logged.landed) == 8 and d._tower_load.stationed, "after LAND_SECONDS the load of 8 steps off the ramp, set down")
+	var on_ramp := 0
+	for p in d._tower_load.members():
+		on_ramp += 1 if is_equal_approx(p.ground_pos.x, WarTower.RAMP_X) or p.ground_pos.x < WarTower.SLOT_XS[0] else 0
+	t.check(on_ramp >= 6 and (d._tower_load.members()[0] as Person).deck_h < WarTower.WALK_H, "(they start at the ramp's foot on the ground, %d of 8)" % on_ramp)
+	_go(s, WarTower.CROSS_SECONDS + 0.2)
 	var on_wall := 0
+	var risen := 0
 	for p in d._tower_load.members():
 		if d._on_wall(p.ground_pos) and p.ground_pos.x >= WarTower.SLOT_XS[0] - 0.1:
 			on_wall += 1
+		risen += 1 if is_equal_approx(p.deck_h, WarTower.WALK_H) and p.z_index == WarTower.DOCKED_Z else 0
 	t.check(on_wall == 8, "all eight are on the wall's places (%d)" % on_wall)
+	t.check(risen == 8, "drawn on the wall walk, WALK_H up, above the wall's sprite (%d)" % risen)
 	t.check((s.banners as Array).has(CrusadeDirector.BANNER_TOWER_LANDED), "the landing is told")
 	var counting := ""
 	for tag in d.tags():
@@ -485,13 +493,13 @@ static func _oil_under_the_tower(t) -> void:
 	_roll_tower(d, 0.05)
 	_go(s, 1.0)
 	t.check(d.tower.is_docked(), "docked at the pot's place")
-	var dock := WarTower.TOWER_DOCK
-	t.check((d.works._spots.oil as Array).has(dock), "the gate's second pot stands at the dock")
+	var dock_pot := WarDeploy.DOCK_POT
+	t.check((d.works._spots.oil as Array).has(dock_pot) and not (d.works._spots.oil as Array).has(WarTower.TOWER_DOCK), "the gate's second pot stands in front of the dock, not under the tower")
+	t.check(dock_pot.distance_to(WarTower.TOWER_DOCK) <= WarWorks.OIL_R and dock_pot.distance_to(WarTower.wall_slot(0)) > WarWorks.OIL_R, "its fire reaches the tower and not the load on the wall")
 	var ram_before := d.ram.blows_left()
 	d._cast_no += 1
-	d.cast_begin("ember", dock, {})
-	t.check(d.works.lit().size() == 1, "the cast lit the pot under the tower")
-	t.check(d.embered(dock), "Ember falls on the tower")
+	d.cast_begin("ember", dock_pot, {})
+	t.check(d.works.lit().size() == 1, "the cast lit the pot before the tower")
 	_go(s, 5.0)
 	t.check(d.tower.blows_left() == WarTower.TOWER_BLOWS - 2, "two blows on the tower from one cast, however long it burns (%d left)" % d.tower.blows_left())
 	t.check(d.ram.blows_left() == ram_before, "no ram blow (it is not in the fire)")

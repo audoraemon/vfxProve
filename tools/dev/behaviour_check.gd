@@ -6338,22 +6338,38 @@ func _crusade_field() -> void:
 	print("CRUSADEFIELD done %s" % tag)
 
 
-## Crusade War 2 Task 6 (windowed, with `--crusade-level=N`, `--out=<dir>`): the director's own flow, photographed full screen with the HUD on: the tower rolling, docked, its load landed; the catapult's shadow and
-## its stone; the riders' banner and charge. The tower and the catapult are set at their dock and emplacement by hand (a real clock would be 200 s), the rest is real. Never judged.
+## Crusade War 2 Task 6 (windowed, with `--crusade-level=N`, `--out=<dir>`, `--prefix=<file prefix>`, `--screen`): the director's own flow photographed: the tower rolling, docked, its load stepping off the ramp onto the
+## wall walk; the catapult's shadow and its stone; the riders' banner and gallop. The tower and the catapult are set at their dock and emplacement by hand (a real clock would be 200 s), the rest is real. Never judged.
+## Every shot is a viewport PNG (<prefix><name>.png) with the HUD on; with `--screen` it also asks an outside script for a real screen capture: it writes <out>/want_<name>.txt and waits (at most 8 s) for
+## <out>/done_<name>.txt (tools/dev/screen_grab.ps1 takes it from the window with CopyFromScreen).
 func _crusade_cw2play() -> void:
 	var rules: Rules = mission._rules
 	var d := rules.director as CrusadeDirector
 	var bf: Battlefield = mission._bf
-	var out := String(Battlefield.arg_value(OS.get_cmdline_user_args(), "--out"))
+	var args := OS.get_cmdline_user_args()
+	var out := String(Battlefield.arg_value(args, "--out"))
+	var prefix := String(Battlefield.arg_value(args, "--prefix"))
+	var screen := "--screen" in args
 	DirAccess.make_dir_recursive_absolute(out)
 	var lv := d.muster.level
+	if prefix == "":
+		prefix = "l%d_" % lv
+	mission._hud.visible = true
 	var shoot := func(what: String, at: Vector2, zoom: float) -> void:
 		bf.camera.zoom = Vector2.ONE * zoom
 		bf.camera.position = (Iso.ground_to_screen(at) + Vector2(0, -16)).round()
 		bf.camera.reset_smoothing()
 		await _frames(4)
 		await RenderingServer.frame_post_draw
-		bf.get_viewport().get_texture().get_image().save_png("%s/l%d_%s.png" % [out, lv, what])
+		bf.get_viewport().get_texture().get_image().save_png("%s/%s%s.png" % [out, prefix, what])
+		if screen:
+			var f := FileAccess.open("%s/want_%s.txt" % [out, what], FileAccess.WRITE)
+			f.store_string(what)
+			f.close()
+			var waited := 0
+			while not FileAccess.file_exists("%s/done_%s.txt" % [out, what]) and waited < 480:
+				await _frames(1)
+				waited += 1
 		print("CW2PLAY shot %s at t=%.1f" % [what, d.elapsed])
 	var done := {}
 	var warned := [Vector2.INF]
@@ -6364,25 +6380,35 @@ func _crusade_cw2play() -> void:
 		d.morale.ours = maxf(d.morale.ours, 60.0)  # (kept in the fight: the lines photographed are the tools')
 		d.morale.theirs = 100.0
 		if is_instance_valid(d.tower) and not d.tower.wrecked():
-			if not done.has("roll") and d.tower.crew_beside() > 0 and d.elapsed > 85.0:
+			var tw := d.tower
+			if not done.has("roll") and tw.crew_beside() > 0 and d.elapsed > 85.0:
 				done["roll"] = true
-				d.tower._s = d.tower._road_len * 0.8
-				d.tower.ground_pos = d.tower._point(d.tower._s)
-				for p in d.tower.crew:
-					p.ground_pos = d.tower.ground_pos
-				await shoot.call("tower_rolling", d.tower.ground_pos, 1.6)
-				d.tower._s = maxf(d.tower._road_len - 0.05, 0.0)
-				d.tower.ground_pos = d.tower._point(d.tower._s)
-				for p in d.tower.crew:
-					p.ground_pos = d.tower.ground_pos
-			elif done.has("roll") and not done.has("dock") and d.tower.is_docked():
+				tw._s = tw._road_len * 0.8
+				tw.ground_pos = tw._point(tw._s)
+				for p in tw.crew:
+					p.ground_pos = tw.ground_pos
+				await shoot.call("tower_rolling", tw.ground_pos, 1.6)
+				tw._s = maxf(tw._road_len - 0.05, 0.0)
+				tw.ground_pos = tw._point(tw._s)
+				for p in tw.crew:
+					p.ground_pos = tw.ground_pos
+			elif done.has("roll") and not done.has("dock") and tw.is_docked():
 				done["dock"] = true
 				await _frames(30)
-				await shoot.call("tower_docked", d.tower.ground_pos, 1.6)
-			elif done.has("dock") and not done.has("load") and d.tower.has_landed():
-				done["load"] = true
-				await _frames(90)
-				await shoot.call("tower_load_on_wall", d._tower_load.centre() if d._tower_load != null and d._tower_load.alive() > 0 else d.tower.ground_pos, 2.0)
+				await shoot.call("tower_docked", tw.ground_pos, 1.6)
+				tw.z_index = 0  # (what the wall's single sprite does to a tower sorted by its foot alone)
+				await shoot.call("tower_docked_z0", tw.ground_pos, 1.6)
+				tw.z_index = WarTower.DOCKED_Z
+			elif done.has("dock") and not done.has("land") and tw.has_landed():
+				done["land"] = true
+				var focus := tw.ground_pos + Vector2(1.5, 0.0)
+				await shoot.call("land_a", focus, 2.0)
+				await shoot.call("land_b", focus, 2.0)
+				await _frames(60)
+				await shoot.call("land_c", focus, 2.0)
+				await _frames(120)
+				await shoot.call("land_d", focus, 2.0)
+				await shoot.call("land_wide", tw.ground_pos, 1.0)
 		if is_instance_valid(d.catapult) and not d.catapult.wrecked():
 			var cat := d.catapult
 			if not done.has("cat") and cat.crew_beside() > 0 and d.elapsed > 85.0:
@@ -6394,20 +6420,27 @@ func _crusade_cw2play() -> void:
 				cat.throw_warned.connect(func(at: Vector2, _eta: float) -> void: warned[0] = at)
 			if warned[0] != Vector2.INF and not done.has("shadow"):
 				done["shadow"] = true
+				await _frames(30)
+				await shoot.call("catapult_shadow", warned[0], 1.2)
 				await _frames(20)
-				await shoot.call("catapult_shadow", (warned[0] as Vector2).lerp(cat.ground_pos, 0.35), 1.0)
-			if done.has("shadow") and not done.has("stone") and d.shots != null:
+				await shoot.call("catapult_shadow_late", warned[0], 1.2)
+			if done.has("shadow") and not done.has("stone"):
 				done["stone"] = true
-				await _frames(45)
-				await shoot.call("catapult_after_throw", cat.ground_pos, 1.6)
-		if d.riders != null or d.elapsed >= WarRiders.RIDERS_AT - WarRiders.TELEGRAPH:
-			if not done.has("banner") and d.elapsed >= WarRiders.RIDERS_AT - WarRiders.TELEGRAPH + 0.3 and not d._riders_entry.is_empty():
+				await _frames(30)
+				await shoot.call("catapult_after_throw", cat.ground_pos, 1.4)
+		if not d._riders_entry.is_empty():
+			if not done.has("banner") and d.elapsed >= WarRiders.RIDERS_AT - WarRiders.TELEGRAPH + 0.3:
 				done["banner"] = true
 				await shoot.call("riders_banner", WarRiders.entry(d.field).from, 0.8)
-			if d.riders != null and not done.has("charge") and d.elapsed >= WarRiders.RIDERS_AT + 6.0:
-				done["charge"] = true
-				await shoot.call("riders_charge", d.riders.centre(), 1.6)
-		if done.has("charge") and (lv < 2 or (done.has("load") or not d.muster.tools.has("tower"))) and (not d.muster.tools.has("catapult") or done.has("stone")):
+			for at_s: float in [123.0, 127.0, 131.0]:
+				var key := "gallop%d" % int(at_s)
+				if d.riders != null and not done.has(key) and d.elapsed >= at_s:
+					done[key] = true
+					await shoot.call("riders_" + key, d.riders.centre(), 1.4)
+		var need_tower := d.muster.tools.has("tower") and not done.has("land")
+		var need_cat := d.muster.tools.has("catapult") and not done.has("stone")
+		var need_riders := d.muster.tools.has("riders") and not done.has("gallop131")
+		if not need_tower and not need_cat and not need_riders:
 			break
 	print("CW2PLAY done %s t=%.1f phase=%d" % [str(done.keys()), d.elapsed, d.phase])
 

@@ -616,7 +616,7 @@ func _draw_all() -> void:
 		_draw_body(7, 0)
 		draw_set_transform(_draw_origin)
 		return
-	_draw_shadow(Rect2(-4, -1, 9, 2), COL_SHADOW)
+	_draw_shadow(Rect2(-4, -1 - roundf(deck_h), 9, 2), COL_SHADOW)  # (a figure on a raised deck or the wall walk casts his shadow up there, not on the ground below)
 	_draw_body(-int(round(_lift + deck_h)), 0)
 	if is_frozen():
 		_draw_ice_shell()

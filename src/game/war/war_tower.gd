@@ -22,16 +22,22 @@ const TOWER_BLOWS := 3
 const TOWER_ARRIVE := 205.0
 const TOWER_START := 84.0
 const TOWER_NEW_CREWS := 1
-## Where it stands against the wall, north of the gate: the front of the wall (x 35), a little in front of it so the figure of the tower fills the wall's face.
-const TOWER_DOCK := Vector2(34.5, -7.0)
+## Where it stands against the wall, north of the gate, against the plain curtain between the wall towers at y -14 and -4.4 (CW2-T6p): the front of the wall (x 35), a little in front of it, its wheels on the grass.
+const TOWER_DOCK := Vector2(34.5, -9.2)
 const LAND_SECONDS := 6.0
 const UNBAR_SECONDS := 20.0
 const UNBAR_MIN := 3
 const UNBAR_BLOWS := 4
-## The load's size and its places on the wall walk: two ranks of four, behind the wall's face, clear of the gate's opening (y -2..2).
+## The load's size and its places on the wall walk: two ranks of four on the walk (ground x at the walk's front, WALK_H px above the ground), clear of the gate's opening (y -2..2). The figures step off the ramp
+## (RAMP_X, at the ramp's top) and walk to their places over CROSS_SECONDS: drawn WALK_H px up (`deck_h`) and above the wall's single sprite (z_index 1), their feet on the ground x the logic reads.
 const LOAD_SIZE := 8
-const SLOT_XS: Array[float] = [36.2, 37.6]
-const SLOT_DYS: Array[float] = [-1.8, -0.6, 0.6, 1.8]
+const SLOT_XS: Array[float] = [36.2, 36.9]
+const SLOT_DYS: Array[float] = [-1.35, -0.45, 0.45, 1.35]
+const WALK_H := 72.0
+const RAMP_X := 35.1
+const CROSS_SECONDS := 1.5
+## They come out of the tower's door at the ramp's top, this share of the walk's height, and walk along the walk to their places.
+const RAMP_TOP := 0.8
 const FIRE_KINDS: Array[StringName] = [&"fire", &"burn"]
 ## Its sheet (the war atlas's "tower" object sheet, PeopleArt.tower_sheet(), drawn south-west and mirrored south-east like the ram's): the roll cycle turns while it moves, the docked
 ## still (bridge down) shows once it stands at the wall, and the wreck plays "wrecked" and holds its last frame. The greybox below is drawn while the atlas has none.
@@ -47,6 +53,8 @@ var unbar_counts := Callable()
 var _tower_blows := 0
 var _cast_w := 0
 var _dock_clock := 0.0
+## Seconds the load has been crossing its ramp (CROSS_SECONDS: arrived).
+var _cross := 99.0
 var _landed := false
 var _unbar_left := UNBAR_SECONDS
 var _unbarred := false
@@ -202,6 +210,8 @@ func step(delta: float) -> void:
 		if _dock_clock >= LAND_SECONDS:
 			_land()
 		return
+	if _cross < CROSS_SECONDS:
+		_cross_ramp(delta)
 	if unbar_standing() >= UNBAR_MIN:
 		_unbar_left = maxf(_unbar_left - delta, 0.0)
 		if _unbar_left <= 0.0:
@@ -220,10 +230,30 @@ func _land() -> void:
 					_load.append(p)
 	var placed: Array[Person] = []
 	for i in _load.size():
-		if station(_load[i], wall_slot(i, _dock_point())):
+		var slot := wall_slot(i, _dock_point())
+		if station(_load[i], Vector2(RAMP_X, slot.y)):
+			_load[i].z_index = DOCKED_Z
+			_load[i].deck_h = WALK_H * RAMP_TOP
 			placed.append(_load[i])
 	_load = placed
+	_cross = 0.0
 	landed.emit(_load)
+
+
+## The load crossing the ramp onto the wall walk: each figure glides from the ramp foot to his place, rising to the walk's height as he goes.
+func _cross_ramp(delta: float) -> void:
+	_cross = minf(_cross + delta, CROSS_SECONDS)
+	var k := smoothstep(0.0, 1.0, _cross / CROSS_SECONDS)
+	for i in _load.size():
+		var p := _load[i]
+		if not is_instance_valid(p) or not p.is_alive():
+			continue
+		var slot := wall_slot(i, _dock_point())
+		if p.ground_pos.distance_to(Vector2(p.ground_pos.x, slot.y)) > 1.0 or p.ground_pos.x < RAMP_X - 0.6:
+			continue  # a figure a power carried off the ramp is not walked back
+		p.ground_pos = Vector2(lerpf(RAMP_X, slot.x, k), slot.y)
+		p._sync_position()
+		p.deck_h = WALK_H * lerpf(RAMP_TOP, 1.0, k)
 
 
 func _dock_point() -> Vector2:
@@ -243,6 +273,8 @@ func station(p: Person, at: Vector2) -> bool:
 func let_go(p: Person) -> void:
 	if is_instance_valid(p):
 		p.free_pace(get_instance_id())
+		p.deck_h = 0.0
+		p.z_index = 0
 
 
 # --- the words --------------------------------------------------------------------------------------------------------------------

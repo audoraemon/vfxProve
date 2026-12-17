@@ -813,7 +813,7 @@ func _follow_routes() -> void:
 			i += 1
 			r.i = i
 			if i < pts.size():
-				sq.order(WarSquad.Order.MARCH, pts[i])
+				sq.order(WarSquad.Order.CHARGE if bool(r.get("gallop", false)) else WarSquad.Order.MARCH, pts[i])
 			else:
 				sq.order(r["then"], r["to"])
 
@@ -2312,8 +2312,8 @@ func _ride_riders() -> void:
 	var pts: Array[Vector2] = []
 	for i in range(1, lane.size()):
 		pts.append(lane[i])
-	_routes[sq] = {"pts": pts, "i": 0, "then": WarSquad.Order.CHARGE, "to": _rider_goal, "live": true}
-	sq.order(WarSquad.Order.MARCH, pts[0])
+	_routes[sq] = {"pts": pts, "i": 0, "then": WarSquad.Order.CHARGE, "to": _rider_goal, "live": true, "gallop": true}  # the riders ride the lane at the charge's pace, not the column's march (CW2-T6q)
+	sq.order(WarSquad.Order.CHARGE, pts[0])
 	cue.emit(WarSound.KNIGHTS, e.from)
 
 

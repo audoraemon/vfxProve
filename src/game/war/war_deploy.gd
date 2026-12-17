@@ -37,8 +37,11 @@ const UPHILL_PACE := 0.7
 const STAKES_LEN := 6.0
 const STAKES_AHEAD := 2.5
 const BARRICADE_LEN := 5.0
-## The tower's dock at the wall (WarTower, Task 4): the gate's second oil pot stands there.
-const TOWER_DOCK := Vector2(34.5, -7.0)
+## The tower's dock at the wall (WarTower, Task 4; moved to the plain curtain, CW2-T6p) and the gate's second oil pot, DOCK_POT_BACK in front of it (on the grass, not under the tower, clear of the load on the wall walk:
+## the pot is inside the tower's burn reach OIL_R 2.5 but its fire does not reach the wall, CW2-T6a).
+const TOWER_DOCK := Vector2(34.5, -9.2)
+const DOCK_POT_BACK := 2.2
+const DOCK_POT := Vector2(34.5 - DOCK_POT_BACK, -9.2)
 ## The barricade and the oil pots stand where the road runs through this x (the stretch every engine path shares), per position.
 const BARRICADE_X := {"gate": 14.0, "ford": -13.5, "hill": 10.0}
 const OIL_X := {"gate": [24.0], "hill": [7.0, 13.0]}
@@ -140,7 +143,7 @@ static func work_spots(field: WarField, at: String) -> Dictionary:
 			var fy := field.ford_y()
 			oil = [Vector2(WarField.STREAM_X - 0.5, fy), Vector2(WarField.STREAM_X + WarField.STREAM_W + 0.5, fy)]
 		"gate":
-			oil = [road_at_x(road, float(OIL_X.gate[0])).point, TOWER_DOCK]
+			oil = [road_at_x(road, float(OIL_X.gate[0])).point, DOCK_POT]
 		"hill":
 			oil = [road_at_x(road, float(OIL_X.hill[0])).point, road_at_x(road, float(OIL_X.hill[1])).point]
 	var hit := road_at_x(road, float(BARRICADE_X[pos]))

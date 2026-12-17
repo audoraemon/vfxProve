@@ -29,9 +29,10 @@ const BARRICADE_HALF_W := 0.8
 const BARRICADE_HOLD := 0.5
 ## Designs that ride: only these take a stake's hurt.
 const MOUNTED := ["holy_knight", "halcyon_rider"]
-## One texture per work: used whole, centred on the work's foot, when the file exists (the art lane, Task 11); else the shapes.
-const TEXTURES := {"stakes": "res://assets/pixellab/crusade/works/stakes.png", "oil": "res://assets/pixellab/crusade/works/oil.png",
-	"barricade": "res://assets/pixellab/crusade/works/barricade.png"}
+## The works' sprites are in the War Field atlas (WarFieldAtlas, from assets/pixellab/crusade/cw2/field): stakes_a / stakes_b (32 x 24 segments laid along the row), oil_pot_unlit and
+## oil_pot_lit (the lit one has the wick's flame; the burn on the ground is GroundFire's), barricade_whole / barricade_broken. Greybox shapes while the atlas lacks them.
+const STAKE_SEGMENT := 26.0  # screen px between segment centres along the row (the sprite is 32 wide)
+const SPENT_TINT := Color(0.62, 0.56, 0.52)
 
 const WOOD := Color("5a3f28")
 const WOOD_DARK := Color("3a2818")
@@ -51,7 +52,6 @@ var _barricade := false
 var _strikes := 0
 var _road := PackedVector2Array()
 var _fence: Node2D
-var _textures := {}
 
 
 ## The works of `d` (WarDeploy.valid() clamps it) on `f`.
@@ -199,14 +199,6 @@ static func _mounted(p: Person) -> bool:
 	return String(p.design_wanted) in MOUNTED
 
 
-## The one swappable texture of a work, or null for the greybox (loaded once).
-func texture_of(work: String) -> Texture2D:
-	if not _textures.has(work):
-		var path := String(TEXTURES[work])
-		_textures[work] = load(path) if ResourceLoader.exists(path) else null
-	return _textures[work]
-
-
 func _process(_delta: float) -> void:
 	if is_inside_tree() and not _pots.is_empty():
 		queue_redraw()
@@ -222,16 +214,22 @@ func _draw() -> void:
 
 func _draw_stakes() -> void:
 	var s: PackedVector2Array = _spots.stakes
-	var tex := texture_of("stakes")
-	var n := maxi(int(s[0].distance_to(s[1]) / 0.6), 1)
 	var spent := _uses <= 0
-	for i in n + 1:
-		var g := s[0].lerp(s[1], float(i) / float(n))
+	if WarFieldAtlas.has("stakes_a"):
+		var a := Iso.ground_to_screen(s[0])
+		var b := Iso.ground_to_screen(s[1])
+		var n := maxi(roundi(a.distance_to(b) / STAKE_SEGMENT), 1)
+		var order: Array[int] = []
+		for i in n:
+			order.append(i)
+		order.sort_custom(func(x: int, y: int) -> bool: return a.lerp(b, (float(x) + 0.5) / float(n)).y < a.lerp(b, (float(y) + 0.5) / float(n)).y)
+		for i in order:
+			WarFieldAtlas.draw(self, "stakes_a" if i % 2 == 0 else "stakes_b", a.lerp(b, (float(i) + 0.5) / float(n)), false, SPENT_TINT if spent else Color.WHITE)
+		return
+	var m := maxi(int(s[0].distance_to(s[1]) / 0.6), 1)
+	for i in m + 1:
+		var g := s[0].lerp(s[1], float(i) / float(m))
 		var foot := Iso.ground_to_screen(g)
-		if tex != null:
-			if i == n / 2:
-				draw_texture(tex, foot - tex.get_size() * Vector2(0.5, 1.0))
-			continue
 		var col := WOOD_DARK if spent else WOOD
 		draw_line(foot, foot + Vector2(1.5, -9.0), col, 2.0)
 		draw_line(foot + Vector2(1.5, -9.0), foot + Vector2(2.0, -11.0), IRON, 1.5)
@@ -239,12 +237,13 @@ func _draw_stakes() -> void:
 
 func _draw_pot(pot: Dictionary) -> void:
 	var foot := Iso.ground_to_screen(pot.at)
-	var tex := texture_of("oil")
-	if tex != null:
-		draw_texture(tex, foot - tex.get_size() * Vector2(0.5, 1.0))
-	else:
-		draw_rect(Rect2(foot + Vector2(-4.0, -7.0), Vector2(8.0, 7.0)), WOOD)
-		draw_rect(Rect2(foot + Vector2(-4.0, -7.0), Vector2(8.0, 2.0)), PITCH)
+	if WarFieldAtlas.has("oil_pot_lit"):
+		# Unlit until a cast lights it; lit while it burns (the wick's flame is in the sprite); a spent pot is the unlit one, scorched.
+		var burning := float(pot.lit) > 0.0
+		WarFieldAtlas.draw(self, "oil_pot_lit" if burning else "oil_pot_unlit", foot, false, SPENT_TINT if bool(pot.spent) or float(pot.lit) == 0.0 else Color.WHITE)
+		return
+	draw_rect(Rect2(foot + Vector2(-4.0, -7.0), Vector2(8.0, 7.0)), WOOD)
+	draw_rect(Rect2(foot + Vector2(-4.0, -7.0), Vector2(8.0, 2.0)), PITCH)
 	if float(pot.lit) > 0.0:
 		var f := 5.0 + sin(Time.get_ticks_msec() * 0.014 + foot.x) * 1.5
 		draw_circle(foot + Vector2(0.0, -9.0), f, Color(FLAME, 0.85))
@@ -269,11 +268,10 @@ class _Fence extends Node2D:
 		return self
 
 	func _draw() -> void:
-		var tex := works.texture_of("barricade")
-		if tex != null:
-			draw_texture(tex, -tex.get_size() * Vector2(0.5, 1.0))
-			return
 		var broken := works._strikes < WarWorks.BARRICADE_STRIKES
+		if WarFieldAtlas.has("barricade_whole"):
+			WarFieldAtlas.draw(self, "barricade_broken" if broken else "barricade_whole", Vector2.ZERO)
+			return
 		var up := Vector2(0.0, -10.0 + (3.0 if broken else 0.0))
 		draw_line(a, b, WarWorks.WOOD_DARK, 3.0)
 		draw_line(a + up, b + up, WarWorks.WOOD, 3.0)

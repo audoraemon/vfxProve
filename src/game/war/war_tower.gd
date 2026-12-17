@@ -33,8 +33,11 @@ const LOAD_SIZE := 8
 const SLOT_XS: Array[float] = [36.2, 37.6]
 const SLOT_DYS: Array[float] = [-1.8, -0.6, 0.6, 1.8]
 const FIRE_KINDS: Array[StringName] = [&"fire", &"burn"]
-## The one texture the art lane swaps in (a whole picture, feet at its bottom middle); none yet: the greybox below is drawn.
-const ART_PATH := "res://assets/pixellab/crusade/siege_tower.png"
+## Its sheet (the war atlas's "tower" object sheet, PeopleArt.tower_sheet(), drawn south-west and mirrored south-east like the ram's): the roll cycle turns while it moves, the docked
+## still (bridge down) shows once it stands at the wall, and the wreck plays "wrecked" and holds its last frame. The greybox below is drawn while the atlas has none.
+const DOCKED_Z := 1
+const ROLL_FPS_T := 6.0
+const WRECK_FPS_T := 12.0
 
 ## Callable() -> Array[Person]: the load, fetched when it lands.
 var load_provider := Callable()
@@ -191,6 +194,7 @@ func step(delta: float) -> void:
 		if at_gate():
 			_new_in = -1.0
 			_dock_clock = 0.0
+			z_index = DOCKED_Z  # it leans on the wall, in front of the wall pieces' towers beside it (their sort point is nearer the camera than the dock's)
 			docked.emit()
 		return
 	_dock_clock += delta
@@ -263,31 +267,47 @@ func tag_words() -> String:
 
 # --- drawing ------------------------------------------------------------------------------------------------------------------------
 
-static var _art: Texture2D
-static var _art_tried := false
-
-
-## The swappable picture, or null while the art lane has none.
-static func art_texture() -> Texture2D:
-	if not _art_tried:
-		_art_tried = true
-		if ResourceLoader.exists(ART_PATH):
-			_art = load(ART_PATH) as Texture2D
-	return _art
+## One frame of the sheet: wrecked once dead, the docked still at the wall, else the roll cycle (frame index from _anim, which only advances while it rolls).
+func _draw_sheet(sheet: Dictionary) -> void:
+	var side := "sw" if _faces_left() else "se"
+	var clip := "docked" if at_gate() else "roll"
+	var frame := 0
+	if state == State.DEAD:
+		clip = "wrecked"
+		frame = mini(int(_dead_time * WRECK_FPS_T), int(sheet.rows.wrecked.frames) - 1)
+	elif clip == "roll":
+		frame = int(_anim * ROLL_FPS_T) % int(sheet.rows.roll.frames)
+	var cell := Vector2(sheet.cell[0], sheet.cell[1])
+	var row := int(sheet.rows[clip][side])
+	var o: Array = sheet.origin
+	var foot := Vector2(sheet.foot[0], sheet.foot[1])
+	var src := Rect2(Vector2(o[0], o[1]) + Vector2(frame, row) * cell, cell)
+	var dst := Rect2(-foot, cell)
+	var atlas := PeopleArt.war_atlas()
+	_draw_shadow(Rect2(-12, -2, 24, 4), COL_SHADOW)
+	draw_texture_rect_region(atlas, dst, src)
+	var over := Color(1, 1, 1, 0)
+	if _flash > 0.0:
+		over = Color.WHITE
+	elif is_frozen():
+		over = Color(COL_ICE, 0.6 * clampf(_frozen, 0.0, 1.0))
+	if over.a > 0.01:
+		var so: Array = sheet.sil
+		draw_texture_rect_region(atlas, dst, Rect2(Vector2(so[0], so[1]) + Vector2(frame, row) * cell, cell), over)
+	if is_frozen() and state != State.DEAD:
+		_draw_ice_shell()
 
 
 func _art_signature() -> int:
 	if state == State.DEAD:
 		return int(_dead_time * 1000.0) + 1
-	return int(_s * 6.0) * 31 + int(_flash * 40.0) + _tower_blows * 100003 + int(state) + (1 if _landed else 0) * 17 + (SIDE_LEFT_SIG if _faces_left() else 0)
+	return int(_s * 6.0) * 31 + int(_anim * ROLL_FPS_T) * 7919 + int(_flash * 40.0) + _tower_blows * 100003 + int(state) + (1 if _landed else 0) * 17 + (SIDE_LEFT_SIG if _faces_left() else 0)
 
 
 func _draw_all() -> void:
 	draw_set_transform(_draw_origin)
-	var tex := art_texture()
-	if tex != null and SpriteArt.on():
-		_draw_shadow(Rect2(-12, -2, 24, 4), COL_SHADOW)
-		draw_texture(tex, Vector2(-tex.get_width() * 0.5, -tex.get_height() + 2.0), Color(1, 1, 1, 0.35) if state == State.DEAD else Color.WHITE)
+	if SpriteArt.on() and PeopleArt.war_atlas() != null and not PeopleArt.tower_sheet().is_empty():
+		_draw_sheet(PeopleArt.tower_sheet())
 		return
 	if state == State.DEAD:
 		_draw_shadow(Rect2(-9, -1, 18, 3), COL_SHADOW)

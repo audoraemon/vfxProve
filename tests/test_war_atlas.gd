@@ -6,9 +6,9 @@ extends RefCounted
 ## are as they were. Headless: it reads the imported textures, so the key pixels are checked after the engine's own import.
 
 const WAR_NAMES := ["crusader_footman", "pikeman", "crossbowman", "holy_knight", "flagellant", "war_priest", "standard_bearer",
-	"champion", "militia_spear", "militia_archer", "zealot_brawler", "shield_veteran", "prophet"]
+	"champion", "militia_spear", "militia_archer", "zealot_brawler", "shield_veteran", "prophet", "halcyon_rider", "halcyon_rider_captain"]
 const MILITIA := ["militia_spear", "militia_archer", "zealot_brawler", "shield_veteran", "prophet"]
-const BIG := ["holy_knight", "champion"]
+const BIG := ["holy_knight", "champion", "halcyon_rider", "halcyon_rider_captain"]
 ## The clips every war design must hold in all four facings (the animations Person plays for a soldier on the field).
 const CLIPS := [&"idle", &"walk", &"run", &"swing", &"death", &"getup"]
 ## Designs with art of their own for the attack (the swing row): the standard bearer and the Prophet carry banners and never strike.
@@ -27,6 +27,8 @@ static func run(t) -> void:
 	_keys(t)
 	_person(t)
 	_ram(t)
+	_objects(t)
+	_riders(t)
 
 
 static func _resolve(t) -> void:
@@ -71,7 +73,7 @@ static func _clips(t) -> void:
 			t.check((own >> PeopleArt.ANIMS.find(a)) & 1 == 1, "'%s' has its own %s" % [n, a])
 		# A design drawn only walking runs with it, and one drawn only running (the flagellant, the brawler, the knight's gallop) walks with it.
 		t.check((own >> PeopleArt.ANIMS.find(&"walk")) & 1 == 1 or (own >> PeopleArt.ANIMS.find(&"run")) & 1 == 1, "'%s' has its own walk or run" % n)
-		t.check(BIG.has(n) and n == "holy_knight" or (own >> PeopleArt.ANIMS.find(&"idle")) & 1 == 1, "'%s' has its own idle (the knight, drawn mounted and moving only, stands on its rotation image)" % n)
+		t.check((BIG.has(n) and n == "holy_knight") or (own >> PeopleArt.ANIMS.find(&"idle")) & 1 == 1, "'%s' has its own idle (the knight, drawn mounted and moving only, stands on its rotation image)" % n)
 		t.check(((own >> PeopleArt.ANIMS.find(&"swing")) & 1 == 1) == not NO_SWING.has(n), "'%s' has its own swing unless it carries a banner" % n)
 	t.check((int(PeopleArt.info("war_priest")[5]) >> PeopleArt.ANIMS.find(&"pray")) & 1 == 1, "the war priest's chant is his pray")
 	# The art is there, not blank: an own row's last frame has opaque pixels.
@@ -154,8 +156,8 @@ static func _keys(t) -> void:
 	var img := PeopleArt.war_atlas().get_image()
 	img.convert(Image.FORMAT_RGBA8)
 	var acc := {"count": 0, "off": 0}
-	_count_keys(img.get_data(), img.get_width(), Rect2i(Vector2i(sheet.origin[0], 0), Vector2i(384, img.get_height())), acc)
-	t.check(acc.count == 0, "the ram's sheet has no key-green pixel (%d)" % acc.count)
+	_count_keys(img.get_data(), img.get_width(), Rect2i(Vector2i(sheet.origin[0], 0), Vector2i(img.get_width() - int(sheet.origin[0]), img.get_height())), acc)
+	t.check(acc.count == 0, "the object sheets (ram, tower, catapult) have no key-green pixel (%d)" % acc.count)
 	for s in KEY_SHADES:
 		var px := Color8(s.x, s.y, s.z)
 		t.check(WarPalette.is_key(px), "the key shade %s is a key pixel" % [s])
@@ -194,3 +196,64 @@ static func _ram(t) -> void:
 	ram.setup(null, null, PackedVector2Array([Vector2(0, 0), Vector2(10, 0)]))
 	t.check(not ram._faces_left(), "a ram on the road east faces the south-east sheet")
 	ram.free()
+
+
+## CW2 art (spec 10 A1, A2): the siege tower's and the catapult's object sheets: every clip and side in the atlas, drawn, with a silhouette under it.
+static func _objects(t) -> void:
+	var size := Vector2i(PeopleArt.war_atlas().get_size())
+	var img := PeopleArt.war_atlas().get_image()
+	var want := {"tower": [Vector2i(64, 64), {"roll": 9, "wrecked": 9, "docked": 1}], "catapult": [Vector2i(48, 48), {"loaded": 1, "throw": 9, "wrecked": 9}]}
+	for name in want:
+		var sheet: Dictionary = PeopleArt.tower_sheet() if name == "tower" else PeopleArt.catapult_sheet()
+		t.check(not sheet.is_empty(), "the war atlas has the %s's sheet" % name)
+		if sheet.is_empty():
+			continue
+		var cell: Vector2i = want[name][0]
+		t.check(Vector2i(int(sheet.cell[0]), int(sheet.cell[1])) == cell, "the %s's cell is %s" % [name, cell])
+		for clip in want[name][1]:
+			t.check(int(sheet.rows[clip].frames) == want[name][1][clip], "the %s's %s has %d frame(s)" % [name, clip, want[name][1][clip]])
+			for side in ["se", "sw"]:
+				var row := int(sheet.rows[clip][side])
+				var ok := true
+				for i in int(sheet.rows[clip].frames):
+					var r := Rect2i(Vector2i(sheet.origin[0], sheet.origin[1]) + Vector2i(i, row) * cell, cell)
+					var s := Rect2i(Vector2i(sheet.sil[0], sheet.sil[1]) + Vector2i(i, row) * cell, cell)
+					ok = ok and Rect2i(Vector2i.ZERO, size).encloses(r) and Rect2i(Vector2i.ZERO, size).encloses(s) \
+						and not img.get_region(r).is_invisible() and not img.get_region(s).is_invisible()
+				t.check(ok, "the %s's %s (%s) frames and silhouettes are in the atlas and drawn" % [name, clip, side])
+		t.check(float(sheet.foot[1]) > cell.y * 0.6 and float(sheet.foot[1]) < cell.y, "the %s's foot is on its base (%s)" % [name, sheet.foot])
+	# The works' sprites are in the War Field atlas, the lit pot bottom-aligned with the unlit.
+	for n in ["stakes_a", "stakes_b", "oil_pot_unlit", "oil_pot_lit", "barricade_whole", "barricade_broken"]:
+		t.check(WarFieldAtlas.has(n) and WarFieldAtlas.rect(n).size.x > 0.0, "the War Field atlas has '%s'" % n)
+	t.check(WarFieldAtlas.rect("oil_pot_lit").size.y - WarFieldAtlas.anchor("oil_pot_lit").y == WarFieldAtlas.rect("oil_pot_unlit").size.y - WarFieldAtlas.anchor("oil_pot_unlit").y,
+		"the lit pot stands on the same foot as the unlit")
+	t.check(WarFieldAtlas.rect("oil_pot_lit").size.y > WarFieldAtlas.rect("oil_pot_unlit").size.y, "the lit pot is the taller (it holds the wick's flame)")
+	# The sides are mirrors: the south-east tower's still is the south-west's flipped.
+	var sheet: Dictionary = PeopleArt.tower_sheet()
+	var a := img.get_region(Rect2i(Vector2i(sheet.origin[0], sheet.origin[1]) + Vector2i(0, int(sheet.rows.docked.sw)) * 64, Vector2i(64, 64)))
+	var b := img.get_region(Rect2i(Vector2i(sheet.origin[0], sheet.origin[1]) + Vector2i(0, int(sheet.rows.docked.se)) * 64, Vector2i(64, 64)))
+	b.flip_x()
+	var same := true
+	for y in 64:
+		for x in 64:
+			var pa := a.get_pixel(x, y)
+			var pb := b.get_pixel(x, y)
+			same = same and (pa.a == 0.0 and pb.a == 0.0 or pa.is_equal_approx(pb))
+	t.check(same, "the tower's south-east side is its south-west flipped")
+
+
+## CW2 art (A3, A4): the riders' clips in the 48 px war atlas, eight frames, charge and death distinct from the gallop, both diagonals drawn.
+static func _riders(t) -> void:
+	for n in ["halcyon_rider", "halcyon_rider_captain"]:
+		for anim in [&"idle", &"run", &"swing", &"death"]:
+			for f in [PeopleArt.Facing.SE, PeopleArt.Facing.NE]:
+				t.check(PeopleArt.frame_count(n, anim, f) == 8, "'%s' %s %s has 8 frames" % [n, anim, PeopleArt.DIR_NAMES[f]])
+		var img := PeopleArt.atlas_for(n).get_image()
+		var run := img.get_region(Rect2i(PeopleArt.frame_rect(n, &"run", PeopleArt.Facing.NE, 3)))
+		var charge := img.get_region(Rect2i(PeopleArt.frame_rect(n, &"swing", PeopleArt.Facing.NE, 7)))
+		t.check(run.get_data() != charge.get_data(), "'%s' charge (swing) is not the gallop" % n)
+		var last := img.get_region(Rect2i(PeopleArt.frame_rect(n, &"death", PeopleArt.Facing.SE, 7)))
+		var first := img.get_region(Rect2i(PeopleArt.frame_rect(n, &"death", PeopleArt.Facing.SE, 0)))
+		t.check(last.get_used_rect().size.y < first.get_used_rect().size.y, "'%s' death ends lying down (%s, standing %s)" % [n, last.get_used_rect().size.y, first.get_used_rect().size.y])
+		# Facing west: the south-west clip is the south-east flipped (the mirror is the atlas's, the foot stays in the cell).
+		t.check(PeopleArt.frame_count(n, &"swing", PeopleArt.Facing.SW) == 8 and PeopleArt.frame_count(n, &"swing", PeopleArt.Facing.NW) == 8, "'%s' faces west on the mirrored rows" % n)

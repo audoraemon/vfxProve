@@ -148,6 +148,17 @@ static func ram_sheet() -> Dictionary:
 	return _war_manifest.get("ram", {}) if _war_atlas != null else {}
 
 
+## The Crusade War 2 siege tower's and catapult's object sheets ({} when there are none): {origin, sil, cell, foot, rows {clip: {frames, se, sw}}}.
+static func tower_sheet() -> Dictionary:
+	manifest()
+	return _war_manifest.get("tower", {}) if _war_atlas != null else {}
+
+
+static func catapult_sheet() -> Dictionary:
+	manifest()
+	return _war_manifest.get("catapult", {}) if _war_atlas != null else {}
+
+
 ## The design a person should wear: its role's (its look, 0..1, picks between two), or its corps'.
 static func wanted(soldier: bool, role: int, corps: int, look: float) -> String:
 	if soldier:

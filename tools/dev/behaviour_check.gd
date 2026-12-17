@@ -6075,6 +6075,8 @@ func _crusade(which: String) -> void:
 			await _crusade_hud()
 		"field":
 			await _crusade_field()
+		"cw2art":
+			await _crusade_cw2art()
 		_:
 			print("BEHAVIOUR crusade no case=%s (cases: none, play, probe)" % which)
 
@@ -6293,6 +6295,118 @@ func _crusade_field() -> void:
 			d._art.set_gate(blows)
 			await shoot.call("gate%d" % blows, f.gate_front(), [3.0, 1.0])
 	print("CRUSADEFIELD done %s" % tag)
+
+
+## Crusade War 2 art import (Task 11): `--scenario=crusade --case=cw2art --out=<dir> [--look=night]` (windowed) stages the tower, the catapult, the works and the riders by hand
+## on the War Field and photographs them at zoom 3, 1 and 0.5 (PNGs <dir>/<day|night>_<what>_z<zoom>.png). Not in any checksum; the director's own flow is untouched.
+func _crusade_cw2art() -> void:
+	var rules: Rules = mission._rules
+	var d := rules.director as CrusadeDirector
+	var bf: Battlefield = mission._bf
+	var out := String(Battlefield.arg_value(OS.get_cmdline_user_args(), "--out"))
+	DirAccess.make_dir_recursive_absolute(out)
+	var tag := "night" if mission._town.look == Town.Look.NIGHT else "day"
+	mission._hud.visible = false
+	rules.free_play = true
+	var f: WarField = d.field
+	var crowd: Crowd = mission._crowd
+	var parent: Node = crowd._parent
+	var shoot := func(what: String, at: Vector2, zooms: Array) -> void:
+		for z: float in zooms:
+			bf.camera.zoom = Vector2.ONE * z
+			bf.camera.position = (Iso.ground_to_screen(at) + Vector2(0, -16)).round()
+			bf.camera.reset_smoothing()
+			await _frames(3)
+			await RenderingServer.frame_post_draw
+			bf.get_viewport().get_texture().get_image().save_png("%s/%s_%s_z%02d.png" % [out, tag, what, int(z * 10)])
+	await _frames(30)
+	var all := [3.0, 1.0, 0.5]
+	# The works, as a Capital deploy would place them at the gate: stakes, two pots (one lit), a barricade (whole then struck).
+	var works := WarWorks.new().setup(f, {"at": "gate", "works": {"stakes": 1, "oil": 2, "barricade": 1}})
+	parent.add_child(works)
+	var spots := WarDeploy.work_spots(f, "gate")
+	await shoot.call("pot_unlit", spots.oil[0], all)
+	await shoot.call("pot_dock_unlit", spots.oil[1], [3.0, 1.0])
+	await shoot.call("stakes", (spots.stakes[0] as Vector2).lerp(spots.stakes[1], 0.5), all)
+	await shoot.call("barricade_whole", (spots.barricade[0] as Vector2).lerp(spots.barricade[1], 0.5), all)
+	works.light_near(spots.oil[0], 1)
+	await shoot.call("pot_lit", spots.oil[0], all)
+	works._strikes = 1
+	works._fence.queue_redraw()
+	await shoot.call("barricade_broken", (spots.barricade[0] as Vector2).lerp(spots.barricade[1], 0.5), [3.0, 1.0])
+	# The tower: rolling on the road (three wheel frames), docked at the wall, and wrecked.
+	var tw := WarTower.new().setup_tower(crowd._field, parent, WarTower.road_to_bend(f), WarTower.TOWER_DOCK, crowd)
+	tw._s = tw._road_len * 0.5
+	tw.ground_pos = tw._point(tw._s)
+	for k in 3:
+		tw._anim = float(k) * 0.4
+		await shoot.call("tower_roll%d" % k, tw.ground_pos, all if k == 0 else [3.0])
+	tw._s = tw._road_len
+	tw.ground_pos = WarTower.TOWER_DOCK
+	tw.z_index = WarTower.DOCKED_Z
+	await shoot.call("tower_docked", tw.ground_pos, all)
+	await shoot.call("tower_docked_wall", tw.ground_pos, [0.5])
+	# (a wreck is freed by the field 1.6 s after it falls: its stages are photographed as the clock runs)
+	tw._s = tw._road_len * 0.6
+	tw.ground_pos = tw._point(tw._s)
+	tw.z_index = 0
+	tw._wreck()
+	var wreck_at := tw.ground_pos
+	for k in 4:
+		if is_instance_valid(tw):
+			await shoot.call("tower_wreck%d" % k, wreck_at, [3.0] if k > 0 else all)
+	# The catapult emplaced behind our line: loaded, the throw's frames, spent, wrecked.
+	var road := f.road()
+	var at := WarCatapult.emplacement(f, Vector2(24.0, 0.0))
+	var cat := WarCatapult.new().setup(crowd._field, parent, road, at, crowd)
+	cat._s = cat._road_end_s
+	cat.ground_pos = at
+	cat._emplaced = true
+	cat._next_in = 1.0
+	await shoot.call("catapult_loaded", at, all)
+	cat._has_thrown = true
+	for k in 4:
+		cat._throw_show = 0.5 - 0.12 * float(k) - 0.02
+		await shoot.call("catapult_throw%d" % k, at, [3.0] if k > 0 else [3.0, 1.0])
+	cat._throw_show = 0.0
+	cat._next_in = 9.0
+	await shoot.call("catapult_spent", at, [3.0, 1.0])
+	cat._wreck()
+	for k in 4:
+		if is_instance_valid(cat):
+			await shoot.call("catapult_wreck%d" % k, at, [3.0] if k > 0 else all)
+	# The ram, a tower and a catapult on one patch of road (scale).
+	var row := f.gate_front() + Vector2(-8.0, 6.0)
+	if is_instance_valid(d.ram):
+		d.ram.ground_pos = row
+	var tw2 := WarTower.new().setup_tower(crowd._field, parent, WarTower.road_to_bend(f), WarTower.TOWER_DOCK, crowd)
+	tw2._s = tw2._road_len * 0.5
+	tw2.ground_pos = row + Vector2(4.0, 0.0)
+	var cat2 := WarCatapult.new().setup(crowd._field, parent, road, at, crowd)
+	cat2._s = cat2._road_end_s
+	cat2.ground_pos = row + Vector2(8.0, 0.0)
+	cat2._emplaced = true
+	await shoot.call("scale_ram_tower_catapult", row + Vector2(4.0, 0.0), [3.0, 2.0, 1.0])
+	# The riders: the knights' charge, worn as riders (and one captain).
+	while d.elapsed < d.KNIGHTS_AT + 3.0 and d.phase == CrusadeDirector.Phase.BATTLE:
+		await _frames(30)
+	var riders: Array[Person] = []
+	for p in _crusade_figs(d):
+		if p.design_wanted == "holy_knight":
+			riders.append(p)
+	for i in riders.size():
+		riders[i].design_wanted = "halcyon_rider_captain" if i == 0 else "halcyon_rider"
+	for i in 5:
+		if not riders.is_empty() and is_instance_valid(riders[0]):
+			await shoot.call("riders_%d" % i, riders[0].ground_pos, [3.0, 1.0] if i < 2 else [3.0])
+		await _frames(15)
+	if riders.size() > 3 and is_instance_valid(riders[2]):
+		riders[2].die(&"lightning")
+		for i in 3:
+			await _frames(20)
+			if is_instance_valid(riders[2]):
+				await shoot.call("rider_death_%d" % i, riders[2].ground_pos, [3.0])
+	print("CRUSADECW2ART done %s riders=%d" % [tag, riders.size()])
 
 
 func _crusade_probe() -> void:

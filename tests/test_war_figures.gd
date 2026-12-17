@@ -6,7 +6,7 @@ extends RefCounted
 const DT := 0.05
 const PIN := 4242
 const NAMES := ["crusader_footman", "pikeman", "crossbowman", "holy_knight", "flagellant", "war_priest", "standard_bearer",
-	"champion", "militia_spear", "militia_archer", "zealot_brawler", "shield_veteran", "prophet"]
+	"champion", "militia_spear", "militia_archer", "zealot_brawler", "shield_veteran", "prophet", "halcyon_rider", "halcyon_rider_captain"]
 
 
 static func _setup() -> Array:

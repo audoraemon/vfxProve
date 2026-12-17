@@ -15,6 +15,10 @@ const PRIEST := 2.0
 const PROPHET := 25.0
 const RAM_WRECKED := 8.0
 const GATE_BLOW := 3.0
+## Crusade War 2 (CW2-19, CW2-20): the siege tower docking shakes our host; the tower and the catapult wrecked shake Halcyon's.
+const TOWER_SHOCK := 10.0
+const TOWER_WRECKED := 6.0
+const CATAPULT_WRECKED := 4.0
 ## Seeing a whole squad defect to the god breaks Halcyon's spirit, on top of the fled count (CW-W9c).
 const DEFECTION_SHOCK := 10.0
 ## The Champion felled is a great blow to Halcyon's spirit, never a win by itself (CW-P18).
@@ -70,6 +74,18 @@ func prophet_fell() -> void:
 
 func ram_wrecked() -> void:
 	_theirs(RAM_WRECKED)
+
+
+func tower_docked() -> void:
+	_ours(TOWER_SHOCK)
+
+
+func tower_wrecked() -> void:
+	_theirs(TOWER_WRECKED)
+
+
+func catapult_wrecked() -> void:
+	_theirs(CATAPULT_WRECKED)
 
 
 func defection() -> void:

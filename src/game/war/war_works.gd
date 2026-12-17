@@ -28,7 +28,7 @@ const STAKES_HALF_W := 0.9
 const BARRICADE_HALF_W := 0.8
 const BARRICADE_HOLD := 0.5
 ## Designs that ride: only these take a stake's hurt.
-const MOUNTED := ["holy_knight", "halcyon_rider"]
+const MOUNTED := ["holy_knight", "halcyon_rider", "halcyon_rider_captain"]
 ## The works' sprites are in the War Field atlas (WarFieldAtlas, from assets/pixellab/crusade/cw2/field): stakes_a / stakes_b (32 x 24 segments laid along the row), oil_pot_unlit and
 ## oil_pot_lit (the lit one has the wick's flame; the burn on the ground is GroundFire's), barricade_whole / barricade_broken. Greybox shapes while the atlas lacks them.
 const STAKE_SEGMENT := 26.0  # screen px between segment centres along the row (the sprite is 32 wide)
@@ -150,6 +150,14 @@ func strike_barricade() -> bool:
 			_fence = null
 		return true
 	return false
+
+
+## Whether a stone landing at `at` (radius `r`) falls on the standing barricade (the director takes one strike off it).
+func barricade_within(at: Vector2, r: float) -> bool:
+	if not _barricade or _strikes <= 0:
+		return false
+	var s: PackedVector2Array = _spots.barricade
+	return _seg_dist(at, s[0], s[1]) <= r + BARRICADE_HALF_W
 
 
 ## What stands: {stakes: uses left (0: none or spent), oil: pots not yet lit, lit: pots burning, barricade: strikes left (0: none or broken)}.

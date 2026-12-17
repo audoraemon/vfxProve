@@ -3,7 +3,8 @@ extends RefCounted
 ## What the Mission Info Panel's pictures look at on a crusade night (Crusade War Task 10): the spots of MissionInfo.CRUSADE, read from the
 ## director's public members. Read only; the same things the night's tags already mark, so nothing hidden is named. A spot whose figures are all
 ## gone answers the place alone (the panel draws no ring on a dead man).
-## Spots: "ram", "priest" (the first living one, else the first), "bearer", "champion", "gate".
+## Spots: "ram", "priest" (the first living one, else the first), "bearer", "champion", "gate"; Crusade War 2: "tower", "catapult" (the engines; the place they come from before they roll),
+## "riders" (the riders' captain, else the entry point they ride in at), "works" (the first of the field works laid).
 
 
 static func spot(d: CrusadeDirector, key: String) -> Dictionary:
@@ -25,6 +26,25 @@ static func spot(d: CrusadeDirector, key: String) -> Dictionary:
 		"gate":
 			if d.field != null:
 				return {"at": d.field.gate_rect().get_center(), "people": [], "color": LegendPanel.DANGER}
+		"tower":
+			if d.tower != null and is_instance_valid(d.tower):
+				return _one(d.tower)
+			if d.field != null:
+				return {"at": WarTower.TOWER_DOCK, "people": [], "color": LegendPanel.DANGER}  # where it will dock
+		"catapult":
+			if d.catapult != null and is_instance_valid(d.catapult):
+				return _one(d.catapult)
+			if d.field != null:
+				return {"at": WarCatapult.emplacement(d.field, d._anchors.line), "people": [], "color": LegendPanel.DANGER}
+		"riders":
+			if d.captain != null and is_instance_valid(d.captain):
+				return _one(d.captain)
+			if d.field != null:
+				return {"at": WarRiders.entry(d.field).from, "people": [], "color": LegendPanel.DANGER}
+		"works":
+			if d.works != null and is_instance_valid(d.works) and d.field != null:
+				var spots := WarDeploy.work_spots(d.field, String(d.deploy().at))
+				return {"at": (spots.stakes as PackedVector2Array)[0].lerp((spots.stakes as PackedVector2Array)[1], 0.5), "people": [], "color": LegendPanel.CLEAR}
 	return {}
 
 

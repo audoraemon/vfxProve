@@ -40,4 +40,14 @@ static func proclamation(field: WarField) -> Array:
 
 
 static func champion_line(field: WarField) -> String:
-	return CHAMPIONS[_pick(field, 11, CHAMPIONS.size())]
+	return CHAMPIONS[champion_index(field)]
+
+
+## The index of the Champion this night's field names when the muster names none (CrusadeBook.CHAMPION_IDS has the same order).
+static func champion_index(field: WarField) -> int:
+	return _pick(field, 11, CHAMPIONS.size())
+
+
+## The banner of Champion `i` (a muster's `champion`); the field's own pick for an index out of range.
+static func champion_line_at(i: int, field: WarField = null) -> String:
+	return CHAMPIONS[i] if i >= 0 and i < CHAMPIONS.size() else champion_line(field)

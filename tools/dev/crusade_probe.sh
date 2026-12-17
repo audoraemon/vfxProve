@@ -1,6 +1,8 @@
 #!/bin/bash
 # Crusade War Task 8: the powers' audit, one process a key (so a Champion a power killed does not carry over). Prints the CRUSADEPROBE lines of every key
 # of the type up to the tier, grouped by key, to <outdir>/<type>.txt.
+# Crusade War 2 Task 6: the tools audit is the same call with the extra arg "--crusade-level=7 --probe-spots=tools" (Halcyon's level 7 muster; the spots are the tower rolling and docked, its load,
+# the catapult and its crew, a rider and the captain, an unlit and a lit pot, the barricade and the stakes).
 # usage: bash tools/dev/crusade_probe.sh <type> <tier> <outdir> [jobs=3] [level] [extra arg, e.g. --look=night]     (from the project root; G= overrides the Godot path)
 G=${G:-/c/BURIN_NITRO/Godot/Godot_v4.7.2-stable_win64_console.exe}
 TYPE=$1; TIER=$2; OUT=$3; JOBS=${4:-3}; LEVEL=${5:-}; EXTRA=${6:-}

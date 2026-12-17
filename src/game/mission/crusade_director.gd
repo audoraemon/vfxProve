@@ -98,7 +98,7 @@ const BANNER_CHAMPION_DOWN := "THE CHAMPION IS FELLED"
 const BANNER_CREW_TURNED := "THE RAM'S CREW LAY DOWN THE RAM"
 const BANNER_TURNED := "THE %s FOLLOW THEIR BANNER TO YOU"
 ## What a turned squad is called in the banner, by its unit.
-const TURN_NAMES := {"H1": "CRUSADERS", "H2": "PIKEMEN", "H3": "CROSSBOWMEN", "H5": "ZEALOTS", "H4": "KNIGHTS"}
+const TURN_NAMES := {"H1": "CRUSADERS", "H2": "PIKEMEN", "H3": "CROSSBOWMEN", "H5": "ZEALOTS", "H4": "KNIGHTS", "H10": "RIDERS"}
 const TAG_RAM_BLOWS := "RAM - GATE %d"
 const TAG_CHAMPION := "CHAMPION"
 const TAG_PRIEST := "WAR PRIEST"
@@ -107,6 +107,21 @@ const TAG_BEARER := "STANDARD BEARER"
 const TAG_PROPHET := "OUR PROPHET"
 const GOAL_UNNAMED := "from the town"
 const WORDS_BLIGHT := "BLIGHT - THE RAM ROTS"
+## Crusade War 2 (Task 6): Halcyon's tools. No power is named in any of them (MissionVerbs).
+const BANNER_TOWER_ROLLS := "A SIEGE TOWER ROLLS WITH THE SECOND WAVE"
+const BANNER_CATAPULT_ROLLS := "A CATAPULT ROLLS UP THE ROAD"
+const BANNER_TOWER_DOCKED := "THE SIEGE TOWER IS AT THE WALL"
+const BANNER_TOWER_LANDED := "ITS LOAD STANDS ON THE WALL"
+const BANNER_UNBAR := "THE LOAD UNBARS THE GATE"
+const BANNER_TOWER_WRECKED := "THE SIEGE TOWER IS WRECKED"
+const BANNER_TOWER_CREW_TURNED := "THE TOWER'S CREW LAY IT DOWN"
+const BANNER_CATAPULT_WRECKED := "THE CATAPULT IS WRECKED"
+const BANNER_CATAPULT_TURNED := "THE CATAPULT'S CREW TURN IT ON HALCYON"
+const TAG_RIDERS := "RIDERS %d"
+const TAG_CAPTAIN := "RIDERS' CAPTAIN"
+## The wall walk where the tower's load stands: a figure of it within this of the dock, at or past the wall's face, counts for the unbar (one lifted off the wall does not).
+const WALL_X := 35.0
+const WALL_REACH := 3.5
 ## Polish lane M: a wave's horn and dust plume sound this long before the wave leaves camp (the telegraph), and the music's heat for each tier of the battle
 ## (Music.set_intensity: the base stem from 0.2, the drums from 0.33, the lead from 0.66; the chase stems play under 0.66 while the Champion rides).
 const TELEGRAPH := 8.0
@@ -213,6 +228,21 @@ var _oil_heat := {}
 var _paid := 0
 var _bolt_men := {}
 var _hold_key := 0
+## Crusade War 2 (Task 6), Halcyon's tools: the siege tower and the catapult (engines in the crowd's field like the ram), the riders' squad and its captain, the squads that man them,
+## the tool squads waiting for wave 2 and the riders waiting for their hour, the gate's blows left (the ram's and the tower's unbar share it), and the figures no militia blade
+## picks (person -> {"engine": the engine they serve, "load": whether they are the tower's load}).
+var tower: WarTower
+var catapult: WarCatapult
+var riders: WarSquad
+var captain: Person
+var _tower_crew: WarSquad
+var _tower_load: WarSquad
+var _cat_crew: WarSquad
+var _tools_late: Array[Dictionary] = []
+var _riders_entry := {}
+var _gate := WarRam.GATE_BLOWS
+var _guarded := {}
+var _plume_t := 0.0
 
 
 func _begin() -> void:
@@ -295,6 +325,24 @@ func teardown() -> void:
 		else:
 			works.free()
 	works = null
+	for engine: Variant in [tower, catapult]:
+		if is_instance_valid(engine):
+			if is_instance_valid(crowd) and is_instance_valid(crowd._field):
+				crowd._field.remove(engine)
+			if (engine as Node).is_inside_tree():
+				(engine as Node).queue_free()
+			else:
+				(engine as Node).free()
+	tower = null
+	catapult = null
+	riders = null
+	captain = null
+	_tower_crew = null
+	_tower_load = null
+	_cat_crew = null
+	_tools_late.clear()
+	_riders_entry = {}
+	_guarded.clear()
 	_oil_heat.clear()
 	_ours_plan.clear()
 	_bolt_men.clear()
@@ -378,8 +426,8 @@ func _squad(side: int, unit: String, n: int, role: String, at: Vector2, kind: St
 			p.deathless = Callable(self, "spares_from_god")  # the god's own casts never kill our host (CW-W8); a crusader's blade (frenzy) still does
 			p.deathless_all = true
 		sq.blow_base = MILITIA_BLOW
-		sq.prefer = _prefer_fighter
-	sq.passive = kind == "crew"
+		sq.prefer = _prefer_archer if unit == WarUnits.F2 else _prefer_fighter
+	sq.passive = kind == "crew" or kind == "tower_crew" or kind == "tower_load" or kind == "cat_crew"
 	sq.rout_to = field.gate_front() if side == WarSquad.SIDE_OURS else field.road()[0]  # a broken squad runs home: ours to the gate, theirs back to the camp
 	return sq
 
@@ -431,6 +479,12 @@ func _spawn_halcyon() -> void:
 				_wave[sq] = -1
 			"guard":
 				_late.append(e)  # arrives with wave 3 (CW-P17)
+				continue
+			"tower_crew", "tower_load", "cat_crew":
+				_tools_late.append(e)  # the tools leave camp with wave 2 (CW2-19, CW2-20)
+				continue
+			"riders":
+				_riders_entry = e  # the riders ride in at WarRiders.RIDERS_AT (CW2-21)
 				continue
 			"crew":
 				sq = _squad(WarSquad.SIDE_HALCYON, unit, n, "", field.road()[0], kind)
@@ -633,9 +687,7 @@ func _make_ram() -> void:
 		if works != null:
 			works.strike_barricade())
 	ram.gate_struck.connect(_on_gate_struck)
-	ram.gate_broken.connect(func() -> void:
-		_gate_broken = true
-		cue.emit(WarSound.GATE_BREAK, field.gate_front()))
+	ram.gate_broken.connect(_break_gate)
 	ram.ram_wrecked.connect(_on_ram_wrecked)
 	if marks != null:
 		marks.add_figure(ram, func() -> int: return WarSquad.SIDE_HALCYON)
@@ -784,8 +836,24 @@ func _aura_ours(p: Person) -> float:
 ## The militia's blades never pick the ram's crew (they work behind the ram's pavis; only a power stops the ram: CW-P7), and take fighters before
 ## bearers, priests and the Champion.
 func _prefer_fighter(q: Person) -> int:
+	return _rank_for(q, false)
+
+
+## The archers' ranking: the same, except that they reach the wall walk and pick the tower's load once it has landed (nobody else can reach it, and a spear never walks at it).
+func _prefer_archer(q: Person) -> int:
+	return _rank_for(q, true)
+
+
+func _rank_for(q: Person, archer: bool) -> int:
 	if _crew_squad != null and _crew_squad.members().has(q):
 		return WarSquad.SKIP_RANK
+	if not _guarded.is_empty() and _guarded.has(q):
+		var g: Dictionary = _guarded[q]
+		if bool(g.load):
+			if not archer or not is_instance_valid(tower) or not tower.has_landed():
+				return WarSquad.SKIP_RANK  # on the road beside the tower, or up on the wall where only an arrow reaches: not a spear's (CW2-19)
+		elif is_instance_valid(g.engine) and not (g.engine as DummyEnemy).wrecked():
+			return WarSquad.SKIP_RANK  # an engine's crew works behind its pavis: only a power stops the engine (CW-P7, CW2-19, CW2-20)
 	return 2 if bearers.has(q) or priests.has(q) or q == champion else 0
 
 
@@ -848,7 +916,7 @@ func _whisper_watch(at: Vector2, extra: Dictionary) -> void:
 	if not (who is Person) or (who as Person).whisper_held():
 		return  # (one already held cannot tell us this cast took)
 	var crew := _crew_squad != null and ram != null and _crew_squad.members().has(who)
-	if crew or bearers.has(who):
+	if crew or bearers.has(who) or _tool_crew_kind(who as Person) != "" or (captain != null and who == captain):
 		_pending_whispers.append({"who": who, "at": elapsed})
 
 
@@ -869,6 +937,13 @@ func _whisper_resolve() -> void:
 func _whisper_turns(who: Person) -> void:
 	if _crew_squad != null and ram != null and _crew_squad.members().has(who):
 		_turn_crew()
+		return
+	var tool_kind := _tool_crew_kind(who)
+	if tool_kind != "":
+		_turn_tool_crew(tool_kind)
+		return
+	if captain != null and who == captain and riders != null:
+		_turn_riders()
 		return
 	if not bearers.has(who):
 		return
@@ -960,11 +1035,30 @@ func _flee_rule(p: Person, want: Vector2) -> Vector2:
 	return _walkable(to)
 
 
-func _on_gate_struck(left: int) -> void:
-	cue.emit(WarSound.RAM, field.gate_front())
+func _on_gate_struck(_left: int) -> void:
+	_gate_blow(false)
+
+
+## One blow on our gate: the ram's own strike, or one of the siege tower's unbar (`quiet`: no ram sound). The gate's blows left are counted here, so the ram and the tower
+## share them (the ram's own count is read only by the ram), and the gate falls the moment they are gone however it fell.
+func _gate_blow(quiet: bool) -> void:
+	if not quiet:
+		cue.emit(WarSound.RAM, field.gate_front())
 	morale.gate_struck()
+	_gate = maxi(_gate - 1, 0)
 	if _art != null:
-		_art.set_gate(left)
+		_art.set_gate(_gate)
+	if _gate <= 0:
+		_break_gate()
+
+
+func _break_gate() -> void:
+	if _gate_broken:
+		return
+	_gate_broken = true
+	if crowd != null and crowd._grid != null:
+		crowd._grid.stamp(field.gate_rect(), false)  # (the ram's own breach does it too; the tower's unbar has no ram to)
+	cue.emit(WarSound.GATE_BREAK, field.gate_front())
 
 
 func _on_ram_wrecked() -> void:
@@ -1059,6 +1153,7 @@ func _look(dt: float) -> void:
 			cue.emit(WarSound.CHANT, r.at)
 	_ringed = ringed
 	_whisper_resolve()
+	_tools_look()
 	_note_engagement(deaths, fighting)
 	_push()
 	if champion != null and not _champ_down and (not is_instance_valid(champion) or not champion.is_alive()):
@@ -1093,7 +1188,7 @@ func _push() -> void:
 		return
 	_last_push = elapsed
 	for sq in ours:  # CW-W9c: a turned squad charges the nearest of Halcyon's with our line
-		if _turned.has(sq) and sq.alive() > 0:
+		if _turned.has(sq) and sq.alive() > 0 and sq != _cat_crew:  # (a turned catapult crew keeps working it, for us)
 			sq.order(WarSquad.Order.CHARGE, _nearest_squad_of(sq))
 	for sq in halcyon:
 		if sq.alive() == 0:
@@ -1213,6 +1308,7 @@ func _stages() -> void:
 		_stage["second"] = true
 		_start_wave(1)
 		_banner(BANNER_SECOND)
+		_arrive_tools()
 	if elapsed >= KNIGHTS_AT and not _stage.has("knights"):
 		_stage["knights"] = true
 		for sq in halcyon:
@@ -1225,7 +1321,7 @@ func _stages() -> void:
 		_arrive_champion()
 		_ride_champion()
 		_banner(BANNER_CHAMPION)
-		_banner(WarScenes.champion_line(field))
+		_banner(WarScenes.champion_line_at(muster.champion, field) if muster != null and muster.champion >= 0 else WarScenes.champion_line(field))
 		cue.emit(WarSound.CHAMPION, field.champion_start())
 	if ram != null and ram.at_gate() and not _stage.has("ram_at"):
 		_stage["ram_at"] = true
@@ -1233,6 +1329,8 @@ func _stages() -> void:
 	if ram != null and not ram.wrecked() and ram.crews_left() == 0 and ram.crew_beside() < WarRam.CREW_MIN and not _stage.has("ram_stands"):
 		_stage["ram_stands"] = true
 		_banner(BANNER_RAM_STANDS)
+	if not _riders_entry.is_empty():
+		_riders_stage()
 
 
 ## Wave 3 brings the Champion, his guard and his priest onto the field (CW-P17): until now none of them exists, so no power can strike them.
@@ -1280,7 +1378,7 @@ func _nearest_squad_of(mine: WarSquad) -> Callable:
 			if sq.alive() == 0 or (sq.centre() - _anchors.line).dot(_anchors.facing) > BRAWL_REACH:
 				continue
 			var kind := String(_role[sq])
-			if kind == "priest" or kind == "bearer" or kind == "crew" or kind == "guard":
+			if kind == "priest" or kind == "bearer" or kind == "crew" or kind == "guard" or kind == "tower_crew" or kind == "tower_load" or kind == "cat_crew":
 				continue
 			var d := sq.centre().distance_to(from)
 			if d < best_d:
@@ -1359,6 +1457,10 @@ func _judge() -> void:
 func _end(to: Phase, why: String) -> void:
 	phase = to
 	_reason = why
+	if is_instance_valid(tower):
+		tower.halt()  # it docks, lands and unbars nothing more
+	if is_instance_valid(catapult):
+		catapult.stand_down()  # no more stones, no shadow left to fall
 	if to == Phase.WON:
 		_steps.gate = true
 		cue.emit(WarSound.WIN, field.gate_front())
@@ -1473,7 +1575,10 @@ func report() -> Dictionary:
 	return {"crusade": {"won": phase == Phase.WON, "survivors": survivors(), "reason": _reason, "town": muster.town if muster != null else "",
 		"host": muster.host if muster != null else 0, "crusaders": muster.crusade if muster != null else 0, "our_morale": int(morale.ours),
 		"their_morale": int(morale.theirs), "fallen": _fallen_ours, "banners": _banners_taken if phase == Phase.WON else 0,
-		"deploy": {"at": String(_deploy.at), "works": (_deploy.works as Dictionary).duplicate(), "price": _paid}}}
+		"deploy": {"at": String(_deploy.at), "works": (_deploy.works as Dictionary).duplicate(), "price": _paid},
+		"level": muster.level if muster != null else 1, "tools": Array(muster.tools) if muster != null else [],
+		"champion": muster.champion if muster != null and muster.champion >= 0 else WarScenes.champion_index(field),
+		"champion_felled": _champ_down or (champion != null and not (is_instance_valid(champion) and champion.is_alive()))}}
 
 
 ## The chase stems play while the Champion rides (the spec's music line), the battle's own layers before and after.
@@ -1506,7 +1611,12 @@ func spares_from_risen(p: Person) -> bool:
 
 
 func cast_refusal(key: String, at: Vector2, _extra := {}) -> String:
-	var why := ram.refusal_for(key, at) if ram != null else ""
+	var why := ""
+	for e: Variant in [ram, tower, catapult]:  # Skylift cannot take up any engine (CW21, CW2-19, CW2-20)
+		if is_instance_valid(e):
+			why = String(e.refusal_for(key, at))
+			if why != "":
+				break
 	if why == "" and sanctum.refusal(at) != "":
 		return "ground"
 	return why
@@ -1526,20 +1636,37 @@ func why_not(key: String, at: Vector2) -> String:
 	return refused_words(0, cast_refusal(key, at))
 
 
+## The nearest engine (the ram, the siege tower, the catapult) a power's point `at` falls on, or null (the ram first at a tie).
+func _engine_at(at: Vector2) -> Variant:
+	var best: Variant = null
+	var best_d := INF
+	for e: Variant in [ram, tower, catapult]:
+		if is_instance_valid(e) and (e.takes(at, RAM_REACH) as Vector2) != Vector2.INF:
+			var d := (e.ground_pos as Vector2).distance_to(at)
+			if d < best_d:
+				best_d = d
+				best = e
+	return best
+
+
 func ember_target(at: Vector2) -> Vector2:
-	return ram.takes(at, RAM_REACH) if ram != null else Vector2.INF
+	var e: Variant = _engine_at(at)
+	return e.ground_pos if e != null else Vector2.INF
 
 
 func embered(at: Vector2) -> bool:
-	return ram != null and ram.takes(at, RAM_REACH) != Vector2.INF and ram.take_blow(&"fire")
+	var e: Variant = _engine_at(at)
+	return e != null and e.take_blow(&"fire")  # a burn is two blows on the tower (wood)
 
 
 func blight_target(at: Vector2) -> Vector2:
-	return ram.takes(at, RAM_REACH) if ram != null else Vector2.INF
+	var e: Variant = _engine_at(at)
+	return e.ground_pos if e != null else Vector2.INF
 
 
 func blighted(at: Vector2) -> bool:
-	return ram != null and ram.takes(at, RAM_REACH) != Vector2.INF and ram.take_blow(&"rot")
+	var e: Variant = _engine_at(at)
+	return e != null and e.take_blow(&"rot")
 
 
 func blight_words(at: Vector2) -> String:
@@ -1555,7 +1682,9 @@ func busy(p: Person) -> bool:
 func tags() -> Array[MapTag]:
 	for i in range(_tags_cache.size() - 1, -1, -1):
 		var who = _tags_cache[i].who
-		if who == null or not is_instance_valid(who) or (who is Person and not (who as Person).is_alive() and who != ram):
+		if who == null:
+			continue  # a place's tag (the riders' entry) marks no one
+		if not is_instance_valid(who) or (who is Person and not (who as Person).is_alive() and who != ram):
 			_tags_cache.remove_at(i)
 	return _tags_cache
 
@@ -1564,6 +1693,13 @@ func _build_tags() -> Array[MapTag]:
 	var out: Array[MapTag] = []
 	if ram != null and is_instance_valid(ram) and not ram.wrecked():
 		out.append(MapTag.person(ram, LegendPanel.DANGER, ram.tag_words(), true))
+	for engine: Variant in [tower, catapult]:
+		if is_instance_valid(engine) and not (engine as DummyEnemy).wrecked() and String(engine.tag_words()) != "":
+			out.append(MapTag.person(engine, LegendPanel.DANGER, String(engine.tag_words()), true))
+	if not _riders_entry.is_empty() and not _stage.has("riders") and elapsed >= WarRiders.RIDERS_AT - WarRiders.TELEGRAPH:
+		out.append(MapTag.place(WarRiders.entry(field).from, LegendPanel.DANGER, TAG_RIDERS % ceili(WarRiders.RIDERS_AT - elapsed), 0.0, true))
+	if captain != null and is_instance_valid(captain) and captain.is_alive() and riders != null and not _turned.has(riders):
+		out.append(MapTag.person(captain, LegendPanel.DANGER, TAG_CAPTAIN, true))
 	if champion != null and is_instance_valid(champion) and champion.is_alive():
 		out.append(MapTag.person(champion, LegendPanel.DANGER, TAG_CHAMPION, true))
 	for p in priests:
@@ -1604,7 +1740,7 @@ func war_bar() -> Dictionary:
 func _build_bar() -> Dictionary:
 	return {"ours": clampf(morale.ours / 100.0, 0.0, 1.0), "theirs": clampf(morale.theirs / 100.0, 0.0, 1.0),
 		"ours_col": WarPalette.side_colour(WarSquad.SIDE_OURS), "theirs_col": WarPalette.HALCYON_GOLD, "locked": morale.theirs_floor > 0.0,
-		"gate": ram.gate_left() if ram != null else 0, "gate_max": WarRam.GATE_BLOWS, "ours_n": living(ours), "theirs_n": living(halcyon),
+		"gate": _gate if tower != null else (ram.gate_left() if ram != null else 0), "gate_max": WarRam.GATE_BLOWS, "ours_n": living(ours), "theirs_n": living(halcyon),
 		"steps": [_steps.ram, _steps.spirit, _steps.champion, _steps.gate]}
 
 
@@ -1635,6 +1771,10 @@ func strip_rows() -> Array[Dictionary]:
 		var fall := gate_eta()
 		if fall > 0.0:
 			out.append({"in": fall, "label": "The gate falls"})
+	if is_instance_valid(tower) and not tower.wrecked() and not tower.is_docked():
+		out.append({"in": tower.eta(), "label": "The siege tower reaches the wall"})
+	if not _riders_entry.is_empty() and elapsed < WarRiders.RIDERS_AT:
+		out.append({"in": WarRiders.RIDERS_AT - elapsed, "label": "The riders ride in"})
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a["in"]) < float(b["in"]))
 	return out
 
@@ -1655,6 +1795,8 @@ func threats() -> Array[Dictionary]:
 	var eta := gate_eta()
 	if phase == Phase.BATTLE and eta > 0.0 and eta <= LONGEST_WAIT and ram.at_gate():
 		out.append(NightThreat.make(&"gate", "THE GATE FALLS", "STOP THE RAM", eta, ram.ground_pos))
+	if phase == Phase.BATTLE and is_instance_valid(tower) and tower.unbar_running():
+		out.append(NightThreat.make(&"unbar", "THE LOAD UNBARS THE GATE", "BREAK THE TOWER OR ITS LOAD", tower.unbar_left(), tower.ground_pos))
 	return out
 
 
@@ -1875,8 +2017,8 @@ func _burn_oil(dt: float) -> void:
 			var p := e as Person
 			if p != null and (p.inside or p.side != WarSquad.SIDE_HALCYON or spares_from_risen(p)):
 				continue
-			if p == null and e != ram:
-				continue
+			if p == null and not (e == ram or e == tower or e == catapult):
+				continue  # (the engines burn: the ram, the tower, the catapult)
 			inside[e] = true
 			var heat := float(_oil_heat.get(e, 0.0)) + dt
 			if p != null and not _oil_heat.has(e):
@@ -1891,6 +2033,364 @@ func _burn_oil(dt: float) -> void:
 	for e in _oil_heat.keys():
 		if not inside.has(e):
 			_oil_heat.erase(e)
+
+
+# --- Halcyon's tools (Crusade War 2: CW2-17 to CW2-21) -------------------------------------------------------------------------------------
+
+## Wave 2 brings the level's engines out of camp: the siege tower with its crew and its load, the catapult with its crew. They are made now, not at the start, so no power finds
+## them before they roll (as the Champion, CW-P17).
+func _arrive_tools() -> void:
+	if _tools_late.is_empty():
+		return
+	for e in _tools_late:
+		var role := String(e.role)
+		var sq := _squad(WarSquad.SIDE_HALCYON, String(e.unit), int(e.count), "", field.road()[0], role)
+		_wave[sq] = -1
+		for p in sq.members():
+			_max_hp[p] = p.health
+		match role:
+			"tower_crew":
+				_tower_crew = sq
+			"tower_load":
+				_tower_load = sq
+			"cat_crew":
+				_cat_crew = sq
+	_tools_late.clear()
+	var parent: Node = crowd._parent if crowd != null else null
+	if _tower_crew != null and _tower_load != null:
+		_make_tower(parent)
+	if _cat_crew != null:
+		_make_catapult(parent)
+
+
+func _make_tower(parent: Node) -> void:
+	tower = WarTower.new().setup_tower(crowd._field if crowd != null else null, parent, WarTower.road_to_bend(field), WarTower.TOWER_DOCK, crowd)
+	tower.crew = _tower_crew.members()
+	tower.new_crew_provider = func() -> Array: return _fresh_crew(tower, _tower_crew, CrusadeMuster.CREW)
+	tower.cast_serial = func() -> int: return _cast_no
+	var road := WarTower.road_for(field)
+	tower.obstacle = func() -> bool: return works != null and works.holds(tower.road_progress(), road)  # the barricade holds every engine (CW2-10)
+	tower.obstacle_struck.connect(func() -> void:
+		if works != null:
+			works.strike_barricade())
+	tower.load_provider = func() -> Array: return _tower_load.members() if _tower_load != null else []
+	tower.unbar_counts = _load_counts
+	tower.docked.connect(_on_tower_docked)
+	tower.landed.connect(_on_tower_landed)
+	tower.unbarred.connect(_on_unbarred)
+	tower.tower_wrecked.connect(_on_tower_wrecked)
+	for p in _tower_crew.members():
+		_guarded[p] = {"engine": tower, "load": false}
+	for p in _tower_load.members():
+		_guarded[p] = {"engine": tower, "load": true}
+	_tower_crew.order(WarSquad.Order.CREW, tower)
+	_tower_load.order(WarSquad.Order.GUARD, tower)  # the load walks beside it (its crew rings it closer)
+	if marks != null:
+		marks.add_figure(tower, func() -> int: return WarSquad.SIDE_HALCYON)
+	_banner(BANNER_TOWER_ROLLS)
+
+
+func _make_catapult(parent: Node) -> void:
+	var at := WarCatapult.emplacement(field, _anchors.line)
+	catapult = WarCatapult.new().setup(crowd._field if crowd != null else null, parent, field.road(), at, crowd)
+	catapult.crew = _cat_crew.members()
+	catapult.new_crew_provider = func() -> Array: return _fresh_crew(catapult, _cat_crew, CrusadeMuster.CAT_CREW)
+	catapult.cast_serial = func() -> int: return _cast_no
+	catapult.target_provider = _stone_target
+	catapult.hurt_at = _stone_hurts
+	var road := field.road()
+	catapult.obstacle = func() -> bool: return works != null and works.holds(catapult.road_progress(), road)
+	catapult.obstacle_struck.connect(func() -> void:
+		if works != null:
+			works.strike_barricade())
+	catapult.throw_warned.connect(func(to: Vector2, eta: float) -> void:
+		if marks != null:
+			marks.add_shadow(to, WarCatapult.STONE_R, marks.now() + eta))  # the stone's shadow: no hidden hit
+	catapult.stone_thrown.connect(func(from: Vector2, to: Vector2, flight: float) -> void:
+		if shots != null:
+			shots.add(from, to, WarShots.Kind.STONE, flight))
+	catapult.throw_cancelled.connect(func(to: Vector2) -> void:
+		if marks != null:
+			marks.drop_shadow(to))
+	catapult.stone_landed.connect(func(to: Vector2) -> void: cue.emit(WarSound.RAM, to))
+	catapult.catapult_wrecked.connect(_on_catapult_wrecked)
+	for p in _cat_crew.members():
+		_guarded[p] = {"engine": catapult, "load": false}
+	_cat_crew.order(WarSquad.Order.CREW, catapult)
+	if marks != null:
+		marks.add_figure(catapult, func() -> int: return WarSquad.SIDE_HALCYON)
+	_banner(BANNER_CATAPULT_ROLLS)
+
+
+## A fresh crew of `n` for `engine` from the footman squad nearest to it, handed into `into` (the engine's crew squad); they are no militia's to pick while it stands.
+func _fresh_crew(engine: DummyEnemy, into: WarSquad, n: int) -> Array:
+	var best: WarSquad = null
+	var best_d := INF
+	for sq in halcyon:
+		if String(_role[sq]) != "line" or sq.alive() < 2:
+			continue
+		var d := sq.centre().distance_to(engine.ground_pos)
+		if d < best_d:
+			best_d = d
+			best = sq
+	var out: Array = []
+	if best != null:
+		out.append_array(best.hand_to(into, mini(n, best.alive() - 1), func(q: Person) -> bool: return q.held_by_god() or q.whisper_held()))
+		var donor := block_of(best)
+		if donor != null and not out.is_empty():
+			donor.release(best)
+	for p in out:
+		_guarded[p] = {"engine": engine, "load": false}
+	return out
+
+
+## Which engine's crew `p` is on ("tower", "catapult", "" for neither or one whose engine is wrecked).
+func _tool_crew_kind(p: Person) -> String:
+	if p == null:
+		return ""
+	if _tower_crew != null and is_instance_valid(tower) and not tower.wrecked() and _tower_crew.members().has(p):
+		return "tower"
+	if _cat_crew != null and is_instance_valid(catapult) and not catapult.wrecked() and not catapult.turned and _cat_crew.members().has(p):
+		return "catapult"
+	return ""
+
+
+## CW-W9b for the tools: a Mind Whisper that took on a crewman turns the whole crew. The tower's crew lay it down (it stands still until Halcyon pulls a fresh crew, once); the
+## catapult's keep working it, for us, and it throws at Halcyon's densest block (CW2-20).
+func _turn_tool_crew(kind: String) -> void:
+	if kind == "tower":
+		var old := _tower_crew
+		tower.crew = []
+		old.passive = false
+		_role[old] = "turned"
+		for p in old.members():
+			_guarded.erase(p)
+		_turn(old)
+		morale.defection()
+		_tower_crew = _squad(WarSquad.SIDE_HALCYON, WarUnits.H8, 0, "", tower.ground_pos, "tower_crew")
+		_wave[_tower_crew] = -1
+		_tower_crew.order(WarSquad.Order.CREW, tower)
+		_banner(BANNER_TOWER_CREW_TURNED)
+	else:
+		var old := _cat_crew
+		_role[old] = "turned"
+		_turn(old)
+		old.order(WarSquad.Order.CREW, catapult)  # they stay at the arm
+		catapult.turned = true
+		catapult.new_crew_provider = Callable()  # no crew of Halcyon's takes it back
+		morale.defection()
+		_banner(BANNER_CATAPULT_TURNED)
+
+
+func _turn_riders() -> void:
+	_turn(riders)
+	morale.defection()
+	_banner(BANNER_TURNED % String(TURN_NAMES.get(WarUnits.H10, "RIDERS")))
+
+
+## Whether a figure of the tower's load counts for the unbar: standing, in his right mind, and on the wall walk (one lifted off it does not).
+func _load_counts(p: Variant) -> bool:
+	if p == null or not is_instance_valid(p) or not p.is_alive() or p.inside:
+		return false
+	if p.mind == Person.Mind.PANIC or p.mind == Person.Mind.FLEE or p.mind == Person.Mind.CONFUSED:
+		return false
+	return _on_wall(p.ground_pos)
+
+
+func _on_wall(at: Vector2) -> bool:
+	return at.x >= WALL_X and absf(at.y - WarTower.TOWER_DOCK.y) <= WALL_REACH
+
+
+func _on_tower_docked() -> void:
+	morale.tower_docked()
+	_banner(BANNER_TOWER_DOCKED)
+	cue.emit(WarSound.KNIGHTS, tower.ground_pos)
+
+
+func _on_tower_landed(_figures: Array) -> void:
+	if _tower_load != null:
+		_tower_load.stationed = true  # set down on the wall: no goal, no pace, no post (the squad only reaps and counts them)
+	_banner(BANNER_TOWER_LANDED)
+
+
+## The load's unbar: the gate loses UNBAR_BLOWS and the load climbs down into the town and leaves the field (not dead, not fled).
+func _on_unbarred(blows: int) -> void:
+	_banner(BANNER_UNBAR)
+	cue.emit(WarSound.RAM, field.gate_front())
+	for i in blows:
+		_gate_blow(true)
+	if _tower_load == null:
+		return
+	var going := _tower_load.members()
+	_tower_load.release_figures(going)
+	for p in going:
+		tower.let_go(p)
+		_guarded.erase(p)
+		_fig.erase(p)
+		if crowd != null:
+			crowd._field.remove(p)
+			crowd.soldiers.erase(p)
+			crowd.citizens.erase(p)
+		if p.is_inside_tree():
+			p.queue_free()
+		else:
+			p.free()
+
+
+func _on_tower_wrecked() -> void:
+	morale.tower_wrecked()
+	_banner(BANNER_TOWER_WRECKED)
+	if tower.has_landed():
+		return  # the load stays set down on the wall (CW2-T4-3)
+	for sq: WarSquad in [_tower_crew, _tower_load]:  # before it docked: its men come off it and fight as the line does
+		if sq == null:
+			continue
+		for p in sq.members():
+			_guarded.erase(p)
+		sq.passive = false
+		sq.order(WarSquad.Order.CHARGE, _front_point(2.0, sq.centre()))
+
+
+func _on_catapult_wrecked() -> void:
+	morale.catapult_wrecked()
+	_banner(BANNER_CATAPULT_WRECKED)
+
+
+## A figure of the load lifted off the wall (Skylift) is no longer set down: his pace is his own, and he walks back to a squad of the host.
+func _free_load(p: Person) -> void:
+	tower.let_go(p)
+	_guarded.erase(p)
+	var best: WarSquad = null
+	var best_d := INF
+	for sq in halcyon:
+		var kind := String(_role[sq])
+		if (kind == "line" or kind == "hold") and sq.alive() > 0:
+			var d := sq.centre().distance_to(p.ground_pos)
+			if d < best_d:
+				best_d = d
+				best = sq
+	if best != null:
+		_tower_load.hand_to(best, 1, func(q: Person) -> bool: return q != p)
+
+
+func _tools_look() -> void:
+	if is_instance_valid(tower) and tower.has_landed() and _tower_load != null and _tower_load.stationed:
+		var lifted: Array[Person] = []
+		for p in _tower_load.members():
+			if not _on_wall(p.ground_pos):
+				lifted.append(p)
+		for p in lifted:
+			_free_load(p)
+	if dust != null and not _riders_entry.is_empty() and not _stage.has("riders") and elapsed >= WarRiders.RIDERS_AT - WarRiders.TELEGRAPH:
+		dust.add(WarRiders.entry(field).from, true)  # the plume at the edge (the telegraph)
+
+
+## The telegraph (CW-M-3): the horn, the banner and the plume TELEGRAPH seconds before; then the riders enter.
+func _riders_stage() -> void:
+	if elapsed >= WarRiders.RIDERS_AT - WarRiders.TELEGRAPH and not _told.has(3):
+		_told[3] = true
+		cue.emit(WarSound.HORN, WarRiders.entry(field).from)
+		_banner(WarRiders.banner_words(field))
+	if elapsed >= WarRiders.RIDERS_AT and not _stage.has("riders"):
+		_stage["riders"] = true
+		_ride_riders()
+
+
+## Six riders enter from the edge opposite the knights' flank and ride the lane to our side, then charge our archers, then the Prophet, then our nearest block; one carries the pennant.
+func _ride_riders() -> void:
+	var e := WarRiders.entry(field)
+	var lane: PackedVector2Array = e.lane
+	var sq := _squad(WarSquad.SIDE_HALCYON, String(_riders_entry.unit), int(_riders_entry.count), "", e.from, "riders")
+	_wave[sq] = -1
+	riders = sq
+	for p in sq.members():
+		_max_hp[p] = p.health
+	var first := sq.members()
+	if not first.is_empty():
+		captain = first[0]
+		captain.design_wanted = "halcyon_rider_captain"  # the taller pennant (WarUnits H10's note)
+	var pts: Array[Vector2] = []
+	for i in range(1, lane.size()):
+		pts.append(lane[i])
+	_routes[sq] = {"pts": pts, "i": 0, "then": WarSquad.Order.CHARGE, "to": _rider_goal, "live": true}
+	sq.order(WarSquad.Order.MARCH, pts[0])
+	cue.emit(WarSound.KNIGHTS, e.from)
+
+
+## Where the riders go: our archers' middle while any live, else our Prophet, else our nearest block.
+func _rider_goal() -> Vector2:
+	var sum := Vector2.ZERO
+	var n := 0
+	for sq in ours:
+		if String(_role[sq]) == "shoot":
+			for p in sq.members():
+				sum += p.ground_pos
+				n += 1
+	if n > 0:
+		return sum / float(n)
+	if prophet != null and is_instance_valid(prophet) and prophet.is_alive():
+		return prophet.ground_pos
+	var from: Vector2 = riders.centre() if riders != null and riders.alive() > 0 else _anchors.line
+	var best := Vector2(_anchors.line)
+	var best_d := INF
+	for sq in ours:
+		if sq.alive() > 0:
+			var d := sq.centre().distance_to(from)
+			if d < best_d:
+				best_d = d
+				best = sq.centre()
+	return best
+
+
+## The ground the catapult's next stone should land on: the middle of the block with the most living figures within CATAPULT_REACH of it (ours; Halcyon's own once its crew has turned),
+## placed on the figure of that block nearest its middle so the stone falls on someone. INF for none in reach.
+func _stone_target(for_halcyon: bool) -> Vector2:
+	var best := Vector2.INF
+	var best_n := 0
+	var seen := {}
+	for sq in (halcyon if for_halcyon else ours):
+		if sq.alive() == 0 or seen.has(sq):
+			continue
+		var kind := String(_role[sq])
+		if for_halcyon and (kind == "tower_crew" or kind == "tower_load" or kind == "cat_crew" or kind == "crew" or kind == "priest" or kind == "bearer"):
+			continue
+		var group: Array[WarSquad] = [sq]
+		var block := block_of(sq)
+		if block != null:
+			group = block.members()
+		var n := 0
+		var sum := Vector2.ZERO
+		for g in group:
+			seen[g] = true
+			n += g.alive()
+			sum += g.centre() * float(g.alive())
+		if n == 0:
+			continue
+		var mid := sum / float(n)
+		if mid.distance_to(catapult.ground_pos) > WarCatapult.CATAPULT_REACH or n <= best_n:
+			continue
+		var on := mid
+		var on_d := INF
+		for g in group:
+			for p in g.members():
+				var d := p.ground_pos.distance_to(mid)
+				if d < on_d:
+					on_d = d
+					on = p.ground_pos
+		best_n = n
+		best = on
+	return best
+
+
+## A stone lands: every figure of the side it falls on within `r` takes `hurt` (a crusader's blow: it kills, the god's spares do not apply, CW-W8); one on the barricade takes a strike.
+func _stone_hurts(at: Vector2, r: float, hurt: float) -> void:
+	var turned_arm := is_instance_valid(catapult) and catapult.turned
+	for sq in (halcyon if turned_arm else ours):
+		for p in sq.members():
+			if not p.inside and p.ground_pos.distance_to(at) <= r:
+				p.hurt(hurt, null)
+	if not turned_arm and works != null and works.barricade_within(at, r):
+		works.strike_barricade()
 
 
 ## The ending plays a little longer than the usual slow motion: the banner needs its raise (real seconds).

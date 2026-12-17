@@ -19,6 +19,8 @@ signal stone_landed(at: Vector2)
 ## A shadow shown for a stone that will never fall (the catapult was wrecked first).
 signal throw_cancelled(at: Vector2)
 signal emplaced
+## Crusade War 2 (CW2-10): the engine struck what holds it on the road (a barricade), once per OBSTACLE_STRIKE.
+signal obstacle_struck
 
 const CATAPULT_RANGE := 20.0
 const CATAPULT_REACH := 26.0
@@ -27,6 +29,7 @@ const CATAPULT_BLOWS := 2
 const CATAPULT_NEW_CREWS := 1
 ## The catapult's pace on the road in ground units a second (the ram's is about a third of it): from camp it is in place well before the gate falls.
 const CATAPULT_PACE := 0.7
+const OBSTACLE_STRIKE := 4.0
 const STONE_WARN := 2.5
 const STONE_FLIGHT := 0.9
 const STONE_R := 1.6
@@ -60,6 +63,8 @@ var hurt_at := Callable()
 ## Callable(Person) -> bool: whether a crewman is free to work (not held). Empty: not inside a Leaving Is Prohibited cell.
 var crew_free := Callable()
 var turned := false
+## Crusade War 2 (CW2-10): Callable() -> bool, true while something on the road holds it (a barricade): it stops and strikes it every OBSTACLE_STRIKE instead of rolling. Empty: the road is clear.
+var obstacle := Callable()
 
 var _road := PackedVector2Array()
 var _road_end_s := 0.0
@@ -78,6 +83,8 @@ var _emplaced := false
 var _throw_show := 0.0
 var _has_thrown := false  # drawing only: the arm is spent until the next stone is loaded
 var _over := false
+var _obstacle_held := false
+var _obstacle_in := OBSTACLE_STRIKE
 
 
 ## The point the catapult stands at for our line's centre (pure): on the road CATAPULT_RANGE back from the road's point nearest `line_centre`, walking back toward the camp until it is
@@ -340,6 +347,8 @@ func step(delta: float) -> void:
 		_new_in = -1.0
 	if not _emplaced:
 		if beside >= CREW_MIN and not _held_still():
+			if _obstacle_step(delta):
+				return
 			_anim += delta
 			_s = minf(_s + _speed * delta, _road_end_s)
 			ground_pos = _point_on(_road, _s)
@@ -349,6 +358,21 @@ func step(delta: float) -> void:
 				emplaced.emit()
 		return
 	_throw(delta, beside >= CREW_MIN and not _held_still())
+
+
+## Held by an obstacle on its road: it strikes it every OBSTACLE_STRIKE (the first a full OBSTACLE_STRIKE after it was held) and does not roll. True while held.
+func _obstacle_step(delta: float) -> bool:
+	if not obstacle.is_valid() or not bool(obstacle.call()):
+		_obstacle_held = false
+		return false
+	if not _obstacle_held:
+		_obstacle_held = true
+		_obstacle_in = OBSTACLE_STRIKE
+	_obstacle_in -= delta
+	if _obstacle_in <= 0.0:
+		_obstacle_in = OBSTACLE_STRIKE
+		obstacle_struck.emit()
+	return true
 
 
 func _throw(delta: float, working: bool) -> void:

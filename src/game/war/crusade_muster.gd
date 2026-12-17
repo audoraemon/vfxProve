@@ -18,6 +18,8 @@ const PRIESTS_BIG := 4
 const BIG_HOST := 90
 const BEARERS := 3
 const CREW := 4
+## The catapult's crew (Crusade War 2, spec 6.1).
+const CAT_CREW := 3
 ## Crusade War 2 (spec §6.1): a tool is brought only if this many line footmen remain after its figures are taken.
 const TOOL_FOOT_MIN := 16
 const GUARD := 6

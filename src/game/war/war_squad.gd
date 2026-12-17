@@ -75,6 +75,9 @@ var extra_aura := Callable()
 var blow_cut := Callable()
 ## A squad whose figures only work (a ram's crew): they never pick a foe, so nothing draws them off their charge.
 var passive := false
+## Crusade War 2: a squad whose figures are set down where they stand (the siege tower's load on the wall walk): its look only reaps the fallen and counts the fled; it never dresses
+## ranks, picks a foe or sends a figure anywhere. False (the default) is every squad as it was.
+var stationed := false
 ## How often this squad's blows land before any aura (1.0 = a full blow; the director sets less for untrained militia).
 var blow_base := 1.0
 ## A Callable(foe: Person) -> int ranking the foes a figure may pick: a lower rank is taken first, however far (the militia leave the ram's crew for last, the
@@ -312,6 +315,11 @@ func _look() -> void:
 	_fled = 0
 	if _members.is_empty():
 		return
+	if stationed:
+		for p in _members:
+			if p.mind == Person.Mind.PANIC or p.mind == Person.Mind.FLEE or p.mind == Person.Mind.CONFUSED:
+				_fled += 1
+		return
 	var foes: Array[Person] = []
 	var scan := _spread() + (SIGHT_CHARGE if current_order == Order.CHARGE else FORM_LEAVE)
 	var at := centre()
@@ -432,9 +440,12 @@ func _dress(active: Array[Person]) -> void:
 		if _tmpl_n == 0 or _tmpl.size() != size:
 			_tmpl = WarFormation.slots(_unit0, _shape, size, in_battalion())
 		_tmpl_n = size
-	for p: Person in _slot_of.keys():
-		if not active.has(p):
-			_slot_of.erase(p)
+	for pv: Variant in _slot_of.keys():  # (untyped: a crew the powers killed whole is freed before its squad dresses again)
+		if not is_instance_valid(pv):
+			_slot_of.erase(pv)
+			continue
+		if not active.has(pv):
+			_slot_of.erase(pv)
 	if _slot_of.is_empty() and n > 0:
 		var dir := _dir_for_sort if _dir_for_sort != Vector2.ZERO else facing
 		var across := Vector2(-dir.y, dir.x)
@@ -582,7 +593,7 @@ func broken() -> bool:
 
 ## Whether its unit rides (the knights' squad: a charge of hooves raises more dust).
 func mounted() -> bool:
-	return _unit0 == WarUnits.H4
+	return _unit0 == WarUnits.H4 or _unit0 == WarUnits.H10
 
 
 ## The rank (0: the front) of the slot `p` holds now; -1 for a figure with none (down, fled, held).
@@ -791,6 +802,21 @@ func hand_to(other: WarSquad, n: int, skip := Callable()) -> Array[Person]:
 		_sight.erase(p)
 		_slot_of.erase(p)
 	return out
+
+
+## `list` leave the squad quietly: no fall is recorded for them (the load that climbs down the wall is not dead; a figure lifted off the wall goes back to a squad of the host).
+func release_figures(list: Array) -> void:
+	var keep: Array[Person] = []
+	for p in _members:
+		if list.has(p):
+			_blow.erase(p)
+			_role.erase(p)
+			_unit.erase(p)
+			_sight.erase(p)
+			_slot_of.erase(p)
+		else:
+			keep.append(p)
+	_members = keep
 
 
 ## Figures that have fallen since the last call, [{unit, role}], for the director's morale: the list is cleared.

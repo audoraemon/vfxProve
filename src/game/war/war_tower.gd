@@ -158,13 +158,13 @@ func load_figures() -> Array[Person]:
 ## How many of the load count toward the unbar now.
 func unbar_standing() -> int:
 	var n := 0
-	for p in _load:
+	for p: Variant in _load:
 		if _counts(p):
 			n += 1
 	return n
 
 
-func _counts(p: Person) -> bool:
+func _counts(p: Variant) -> bool:  # (untyped: a figure that climbed down and was freed is still in the landed list)
 	if not is_instance_valid(p) or not p.is_alive():
 		return false
 	if unbar_counts.is_valid():

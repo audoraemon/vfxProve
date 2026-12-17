@@ -386,6 +386,7 @@ const SUITES := [
 	"res://tests/test_war_colours.gd",
 	"res://tests/test_war_atlas.gd",
 	"res://tests/test_crusade_director.gd",
+	"res://tests/test_crusade_tools.gd",
 	"res://tests/test_war_sound.gd",
 	"res://tests/test_war_scenes.gd",
 	"res://tests/test_crusade_powers.gd",

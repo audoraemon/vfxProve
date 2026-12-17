@@ -177,7 +177,7 @@ static func _layouts(t) -> void:
 			if oil.size() != 2:
 				bad_oil += 1
 			for p: Vector2 in oil:
-				var best := p.distance_to(WarDeploy.TOWER_DOCK)
+				var best := p.distance_to(WarDeploy.DOCK_POT)
 				for i in range(1, road.size()):
 					best = minf(best, Geometry2D.get_closest_point_to_segment(p, road[i - 1], road[i]).distance_to(p))
 				if best > 0.05 or not _off(p, blockers, 0.0):

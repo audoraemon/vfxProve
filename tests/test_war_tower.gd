@@ -70,7 +70,7 @@ static func run(t) -> void:
 
 static func _numbers(t) -> void:
 	t.check(WarTower.TOWER_BLOWS == 3 and WarTower.TOWER_ARRIVE == 205.0 and WarTower.TOWER_NEW_CREWS == 1 and WarTower.LAND_SECONDS == 6.0 and WarTower.UNBAR_SECONDS == 20.0 \
-			and WarTower.UNBAR_MIN == 3 and WarTower.UNBAR_BLOWS == 4 and WarTower.TOWER_DOCK == Vector2(34.5, -7.0), "the tower's numbers are the spec's")
+			and WarTower.UNBAR_MIN == 3 and WarTower.UNBAR_BLOWS == 4 and WarTower.TOWER_DOCK == Vector2(34.5, -9.2), "the tower's numbers are the spec's")
 	var slots := {}
 	var on_wall := true
 	for i in WarTower.LOAD_SIZE:
@@ -241,7 +241,11 @@ static func _dock_sequence(t) -> void:
 		var p: Person = figs[i]
 		on_wall = on_wall and p.ground_pos == WarTower.wall_slot(i) and WarField.WALL.has_point(p.ground_pos)
 		solid = solid and not (s.grid as WalkGrid).walkable(p.ground_pos)
+	var risen := true
+	for p: Person in figs:
+		risen = risen and is_equal_approx(p.deck_h, WarTower.WALK_H) and p.z_index == WarTower.DOCKED_Z
 	t.check(on_wall and solid, "eight figures stand on the wall walk (solid ground in the grid, so they are placed, not walked)")
+	t.check(risen, "they are drawn on the walk (WALK_H up, above the wall sprite)")
 	t.check((s.log.unbarred as Array).size() == 1 and s.log.unbarred[0][1] == 4 and absf(float(s.log.unbarred[0][0]) - float(s.log.landed[0][0]) - WarTower.UNBAR_SECONDS) < 0.6,
 		"with all eight standing the unbar falls %d s after the landing: 4 gate blows" % int(WarTower.UNBAR_SECONDS))
 	_dock_done(s)

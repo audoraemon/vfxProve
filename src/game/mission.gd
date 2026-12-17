@@ -1186,6 +1186,8 @@ func _begin_deploy(play: MissionDef) -> void:
 		opts["believers"] = carried
 		opts["vet_cap"] = CrusadeMuster.veteran_cap(String(opts.get("town", "aldermere")), carried)
 	_hide_gate_plate(true)
+	if is_instance_valid(_hud):
+		_hud.deploy_up = true  # the director's edge arrows wait for the clock
 	_deploy = CrusadeDeploy.new().setup(opts)
 	_deploy.name = "CrusadeDeploy"
 	_deploy.changed.connect(_on_deploy_changed)
@@ -1228,6 +1230,7 @@ func _on_deployed(d: Dictionary) -> void:
 	_director.apply_deploy(d)
 	_deploy_done = true
 	var price := WarDeploy.price(d) if play.works_faith >= 0 else 0
+	_director.deploy_paid(price)
 	_close_deploy()
 	deploy_done.emit(WarDeploy.valid(d), price)
 	_land()  # the camera returns to the play framing as every night's does
@@ -1241,6 +1244,8 @@ func _hide_gate_plate(on: bool) -> void:
 
 func _close_deploy() -> void:
 	_hide_gate_plate(false)
+	if is_instance_valid(_hud):
+		_hud.deploy_up = false
 	if is_instance_valid(_deploy):
 		_deploy.queue_free()
 	if is_instance_valid(_ghosts):

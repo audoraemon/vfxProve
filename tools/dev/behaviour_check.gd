@@ -6067,7 +6067,7 @@ func _crusade(which: String) -> void:
 	match which:
 		"probe":
 			await _crusade_probe()
-		"none", "play":
+		"none", "play", "none_works":
 			await _crusade_play(which)
 		"shots":
 			await _crusade_shots()
@@ -6076,7 +6076,7 @@ func _crusade(which: String) -> void:
 		"field":
 			await _crusade_field()
 		_:
-			print("BEHAVIOUR crusade no case=%s (cases: none, play, probe)" % which)
+			print("BEHAVIOUR crusade no case=%s (cases: none, play, none_works, probe)" % which)
 
 
 ## The gate's two cases (Task 9): the battle played to the end through _scripted(), a look every LOOK_FRAMES. `none` casts nothing; `play` is
@@ -6086,6 +6086,8 @@ func _crusade_play(which: String) -> void:
 	if which == "play" and not god_type in CRUSADE_ROUTES.FILLED:
 		print("BEHAVIOUR refused scenario=crusade case=play (needs --god=<type>:1, type one of %s)" % ",".join(CRUSADE_ROUTES.FILLED))
 		return
+	if not _crusade_deploy(which == "none_works"):
+		return
 	print("BEHAVIOUR crusade look=%s" % ["night" if mission._town.look == Town.Look.NIGHT else "day"])
 	var memo := {}
 	var snaps := _crusade_snaps()
@@ -6093,7 +6095,7 @@ func _crusade_play(which: String) -> void:
 		func() -> String:
 			snaps.call()
 			var ctx := _route_ctx(memo)
-			return CRUSADE_ROUTES.act_none(self, ctx) if which == "none" else CRUSADE_ROUTES.act(god_type, self, ctx),
+			return CRUSADE_ROUTES.act_none(self, ctx) if which != "play" else CRUSADE_ROUTES.act(god_type, self, ctx),
 		func() -> String: return CRUSADE_ROUTES.state(self, _route_ctx(memo)))
 	if "--end-shot" in OS.get_cmdline_user_args():  # polish B: the field after the battle (crows, smoke, the dead), 8 s on
 		var d := mission._rules.director as CrusadeDirector
@@ -6107,6 +6109,33 @@ func _crusade_play(which: String) -> void:
 		var tag := "night" if mission._town.look == Town.Look.NIGHT else "day"
 		bf.get_viewport().get_texture().get_image().save_png("%s/%s_end_z10.png" % [out, tag])
 		print("CRUSADEEND crows=%d" % d._art.scars.crows())
+
+
+## Crusade War 2 (Task 5): the deploy a scripted crusade stands on, applied before the clock (no panel, no Faith, never `deploy_last`): `--deploy=<gate|ford|hill>` (default gate) and
+## `--works=<stakes,oil,oil,barricade>` (default none). The `none_works` case buys all four at the position (the anti-goal: it must lose). `auto` (the type's table) is Task 10's.
+## False when the arguments are refused (one BEHAVIOUR refused line).
+func _crusade_deploy(all_works: bool) -> bool:
+	var args := OS.get_cmdline_user_args()
+	var at := String(Battlefield.arg_value(args, "--deploy"))
+	var works_arg := String(Battlefield.arg_value(args, "--works"))
+	if all_works and works_arg == "":
+		works_arg = "stakes,oil,oil,barricade"
+	if at == "auto":
+		print("BEHAVIOUR refused scenario=crusade --deploy=auto (the per-type table comes with the gate's deploys)")
+		return false
+	if at != "" and not at in WarDeploy.AT:
+		print("BEHAVIOUR refused scenario=crusade --deploy=%s (one of %s)" % [at, ",".join(WarDeploy.AT)])
+		return false
+	var works := {}
+	for w in works_arg.split(",", false):
+		if not WarDeploy.WORKS.has(w):
+			print("BEHAVIOUR refused scenario=crusade --works=%s (%s is no work)" % [works_arg, w])
+			return false
+		works[w] = int(works.get(w, 0)) + 1
+	var d := mission._rules.director as CrusadeDirector
+	d.apply_deploy({"at": at if at != "" else "gate", "works": works})
+	print("BEHAVIOUR crusade deploy=%s works=%s" % [d.deploy().at, d.deploy().works])
+	return true
 
 
 ## Polish lane B: `--shots-at=60,180 --out=<dir>` on the crusade's play/none cases photographs the field as the player sees it at those battle seconds

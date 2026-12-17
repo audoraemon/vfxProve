@@ -215,6 +215,19 @@ func step(delta: float) -> void:
 		facing = facing.rotated(clampf(diff, -WarSquad.TURN_RATE * delta, WarSquad.TURN_RATE * delta))
 
 
+## The block stands at `lead_` facing `face` at once, abreast, every member's figures set on their slots (the deploy: placed, never walked).
+func place_at(lead_: Vector2, face: Vector2) -> void:
+	facing = face.normalized() if face != Vector2.ZERO else facing
+	_lead = lead_
+	_arr = ABREAST
+	_dirty = true
+	_rebuild()
+	_seed_trail()
+	for m in _members:
+		if m.in_battalion():
+			m.snap(_anchor_of(m), _face_of(m))
+
+
 ## Members that routed or fell out leave; with one member left it is a plain squad.
 func _cull() -> void:
 	var gone: WarSquad = null  # (the common frame has none: nothing is built)

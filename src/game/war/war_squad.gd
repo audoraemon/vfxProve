@@ -71,6 +71,8 @@ var shape_from := Callable()
 var dust_tail := true
 ## A Callable(p: Person) -> float some other holder's aura answers (the Prophet's, over every squad of ours); empty: none.
 var extra_aura := Callable()
+## A share of the blow a figure keeps (Callable(Person) -> float, at most 1.0): the wade and the climb of a position (Crusade War 2). Empty: none, nothing changes.
+var blow_cut := Callable()
 ## A squad whose figures only work (a ram's crew): they never pick a foe, so nothing draws them off their charge.
 var passive := false
 ## How often this squad's blows land before any aura (1.0 = a full blow; the director sets less for untrained militia).
@@ -118,6 +120,7 @@ var _fallen: Array[Dictionary] = []
 var _started := 0
 ## The rng that seeds each figure's own (the director's; null: the crowd's own stream).
 var _seeds: RandomNumberGenerator
+var _reach0 := {}
 
 
 ## A squad of `spec` at `at` for `side`, in the order `index` (it looks at its orders every LOOK seconds, offset by its index); `marks`, when
@@ -638,6 +641,8 @@ func aura(p: Person) -> float:
 			best = maxf(best, float(a[2]))
 	if extra_aura.is_valid():
 		best = maxf(best, float(extra_aura.call(p)))
+	if blow_cut.is_valid():
+		best *= float(blow_cut.call(p))
 	return best
 
 
@@ -679,6 +684,39 @@ func reslot() -> void:
 				if k >= 0:
 					p.ground_pos = _slot_world(k)
 					p._sync_position()
+
+
+## The squad stands at `lead_` facing `face` at once (the deploy places our blocks, it never walks them): every living figure is set on the slot it holds
+## (the nearest walkable spot to it), at rest at his post.
+func snap(lead_: Vector2, face: Vector2) -> void:
+	_lead = lead_
+	facing = face.normalized() if face != Vector2.ZERO else facing
+	var grid: WalkGrid = _d.crowd._grid if _d != null and _d.crowd != null else null
+	for p in _members:
+		if not is_instance_valid(p) or not p.is_alive():
+			continue
+		var k: int = _slot_of.get(p, -1)
+		if k < 0:
+			continue
+		var at := _slot_world(k)
+		if grid != null:
+			var w := grid.nearest_walkable(at)
+			if w != Vector2.INF:
+				at = w
+		p.ground_pos = at
+		p._sync_position()
+		p.anchor = at
+
+
+## The reach of every figure gains `extra` over what it was made with (the hill's archers, spec 4.2): the sight follows it. 0 puts it back.
+func set_reach_bonus(extra: float) -> void:
+	for p in _members:
+		if not is_instance_valid(p):
+			continue
+		if not _reach0.has(p):
+			_reach0[p] = p.fight_reach
+		p.fight_reach = float(_reach0[p]) + extra
+		_sight[p] = maxf(p.fight_reach + 2.0, SIGHT_MARCH) if p.fight_reach > 1.0 else SIGHT_MARCH
 
 
 ## Whether a battalion holds this squad in its block.

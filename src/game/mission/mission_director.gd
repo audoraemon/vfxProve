@@ -114,6 +114,11 @@ func apply_deploy(_d: Dictionary) -> void:
 	pass
 
 
+## Virtual (CW2-8): Mission tells the Faith the deploy's works cost when the clock starts (0 for a run that pays nothing). A no-op by default.
+func deploy_paid(_price: int) -> void:
+	pass
+
+
 ## Virtual (CW2-8): the deploy this night stands on, {} for none.
 func deploy() -> Dictionary:
 	return {}

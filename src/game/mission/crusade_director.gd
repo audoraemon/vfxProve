@@ -201,6 +201,18 @@ var _routed := {}
 var _cheer_at := -99.0
 ## The priests whose ring lay at the last look (a new ring is a chant heard).
 var _ringed := {}
+## Crusade War 2 (Task 5): the position our host stands at now (WarDeploy.anchors), its perks, the works on the field (null for none), our squads' places
+## in it (for placing them again), the fallen and the banners counted for the report, the oil's heat, what the Faith paid for the works, the pace-hold key.
+var _anchors := {}
+var _perks := {}
+var works: WarWorks
+var _ours_plan: Array[Dictionary] = []
+var _fallen_ours := 0
+var _banners_taken := 0
+var _oil_heat := {}
+var _paid := 0
+var _bolt_men := {}
+var _hold_key := 0
 
 
 func _begin() -> void:
@@ -247,6 +259,8 @@ func _begin() -> void:
 		if ctx != null:
 			_moments = WarMoments.new().setup(self, ctx)
 			_art.add_child(_moments)
+	_hold_key = get_instance_id()
+	_anchors = WarDeploy.anchors(field, "gate")  # the host stands at the gate until a deploy says otherwise (Mission applies the player's choice before the clock)
 	_spawn_halcyon()
 	_spawn_ours()
 	_make_ram()
@@ -275,6 +289,15 @@ func teardown() -> void:
 		else:
 			ram.free()
 	ram = null
+	if is_instance_valid(works):
+		if works.is_inside_tree():
+			works.queue_free()
+		else:
+			works.free()
+	works = null
+	_oil_heat.clear()
+	_ours_plan.clear()
+	_bolt_men.clear()
 	if is_instance_valid(_moments):
 		_moments.teardown()
 	for n: Node in [marks, shots, dust, banners, _moments]:
@@ -345,6 +368,10 @@ func _squad(side: int, unit: String, n: int, role: String, at: Vector2, kind: St
 				sanctum.protect(p)
 	if side == WarSquad.SIDE_HALCYON:
 		sq.extra_aura = _aura_halcyon
+		sq.blow_cut = _cut_halcyon
+		if unit == WarUnits.H3:
+			for p in sq.members():
+				_bolt_men[p] = true
 	else:
 		sq.extra_aura = _aura_ours
 		for p in sq.members():
@@ -394,8 +421,11 @@ func _spawn_halcyon() -> void:
 				for p in sq.members():
 					p.pace *= (WAVE_PACE * 1.25 if wave == 0 else WAVE_PACE)  # the wave closes the field in about a minute
 					p.refresh_pace()
-				var lane_y := lerpf(-9.0, 9.0, (float((body.size() - 1) % 6) + 0.5) / 6.0)
-				_routes[sq] = {"pts": _march_points(body.size() - 1), "i": 0, "then": WarSquad.Order.MARCH, "to": Vector2(LINE_X - HOST_STANDS_SHORT - (2.0 if kind == "hold" else 0.0), lane_y), "live": false}
+				var lane_t := (float((body.size() - 1) % 6) + 0.5) / 6.0
+				var route := {"pts": [], "i": 0, "then": WarSquad.Order.MARCH, "to": Vector2.ZERO, "live": false, "ts": [lane_t], "back": 2.0 if kind == "hold" else 0.0, "j": body.size() - 1, "block": false}
+				route.to = _route_to(route)
+				route.pts = _route_pts(route)
+				_routes[sq] = route
 			"flank":
 				sq = _squad(WarSquad.SIDE_HALCYON, unit, n, "", field.knight_line()[0], kind)
 				_wave[sq] = -1
@@ -429,13 +459,15 @@ func _spawn_halcyon() -> void:
 				continue
 	for g in groups:  # the blocks: one road, one lane, one start for the whole block, under its first member
 		var members: Array[WarSquad] = []
-		var lane := 0.0
+		var lane_ts := []
 		for i in g:
 			members.append(made[i])
-			lane += float((_routes[made[i]].to as Vector2).y)
+			lane_ts.append_array((_routes[made[i]] as Dictionary).ts)
 		var route: Dictionary = _routes[members[0]]
-		route.to = Vector2((route.to as Vector2).x, lane / float(members.size()))
-		route.pts = _block_points_road(route.to)  # a block keeps to the road: the middle of the ford (a column fits its four units), then the road's bend
+		route.ts = lane_ts
+		route.block = true
+		route.to = _route_to(route)
+		route.pts = _route_pts(route)  # a block keeps to the road: the middle of the ford (a column fits its four units), then the road's bend
 		var block := WarBattalion.make(members)
 		battalions.append(block)
 		_routes[block] = route
@@ -528,17 +560,20 @@ func _spawn_ours() -> void:
 	var charge_k := 0
 	var shoot_k := 0
 	var ats := {}  # where each squad would stand alone, then where its block puts it
+	var rows := {}  # entry index -> {row, k, total}: its place in the position's rows (WarDeploy.place), kept to place it again
 	for i in entries.size():
 		match String(entries[i].role):
 			"line":
-				ats[i] = Vector2(LINE_X, lerpf(-9.0, 9.0, (float(line_k) + 0.5) / float(line_total)))
+				rows[i] = {"row": "line", "k": line_k, "total": line_total}
 				line_k += 1
 			"shoot":
-				ats[i] = Vector2(LINE_X + 1.5, lerpf(-8.0, 8.0, (float(shoot_k) + 0.5) / float(shoot_total)))
+				rows[i] = {"row": "archers", "k": shoot_k, "total": shoot_total}
 				shoot_k += 1
 			"charge":
-				ats[i] = Vector2(LINE_X + 2.5, lerpf(-7.0, 7.0, (float(charge_k) + 0.5) / float(charge_total)))
+				rows[i] = {"row": "brawlers", "k": charge_k, "total": charge_total}
 				charge_k += 1
+		if rows.has(i):
+			ats[i] = WarDeploy.place(_anchors, rows[i].row, int(rows[i].k), int(rows[i].total))
 	var groups := WarBattalion.plan(entries)
 	var block_at := _block_points(entries, groups, ats, Vector2.LEFT)
 	var made := {}
@@ -562,15 +597,17 @@ func _spawn_ours() -> void:
 				sq = _squad(WarSquad.SIDE_OURS, unit, n, "", at, kind)
 				sq.order(WarSquad.Order.HOLD, at)
 			"gate":
-				var at := Vector2(LINE_X - VET_FRONT, 0.0)  # the veterans are the shieldwall's front rank, before the militia's spears
+				var at: Vector2 = _anchors.veterans  # the veterans are the shieldwall's front rank, before the militia's spears
 				sq = _squad(WarSquad.SIDE_OURS, unit, n, "", at, kind)
 				sq.order(WarSquad.Order.HOLD, at)
 			"prophet":
-				var at := Vector2(LINE_X + 3.0, 0.0)
+				var at: Vector2 = _anchors.prophet
 				sq = _squad(WarSquad.SIDE_OURS, unit, 1, "prophet", at, kind)
 				sq.order(WarSquad.Order.HOLD, at)
 				prophet = sq.prophet
 		made[i] = sq
+		_ours_plan.append({"sq": sq, "kind": kind, "row": String(rows[i].row) if rows.has(i) else "", "k": int(rows[i].k) if rows.has(i) else 0,
+				"total": int(rows[i].total) if rows.has(i) else 0})
 	for g in groups:  # our blocks hold where their squads would have: the middle of their old points
 		var members: Array[WarSquad] = []
 		var sum := Vector2.ZERO
@@ -591,6 +628,10 @@ func _make_ram() -> void:
 	ram.crew = _crew_squad.members() if _crew_squad != null else []
 	ram.new_crew_provider = _new_crew
 	ram.cast_serial = func() -> int: return _cast_no
+	ram.obstacle = func() -> bool: return works != null and works.holds(ram.road_progress(), field.road())  # the barricade holds every engine (CW2-10)
+	ram.obstacle_struck.connect(func() -> void:
+		if works != null:
+			works.strike_barricade())
 	ram.gate_struck.connect(_on_gate_struck)
 	ram.gate_broken.connect(func() -> void:
 		_gate_broken = true
@@ -642,6 +683,29 @@ func _march_points(j: int) -> Array[Vector2]:
 	return out
 
 
+## Where Halcyon's route `r` ends: the position's front less HOST_STANDS_SHORT (and `back` more for the squads that hold), spread along the line by the lane shares `ts`
+## (the mean of the block's members' lanes); a shooter's route (`shoot_i`) ends 7 before the line, spread five ways. At the gate this is the numbers it always was.
+func _route_to(r: Dictionary) -> Vector2:
+	var a := _anchors
+	var side := WarDeploy.side_of(a.facing)
+	if r.has("shoot_i"):
+		return a.line + a.facing * 7.0 + side * ((float(int(r.shoot_i)) - 2.0) * 2.5)
+	var y := 0.0
+	for t in (r.ts as Array):
+		y += lerpf(-float(a.line_span), float(a.line_span), float(t))
+	y /= float((r.ts as Array).size())
+	return a.line + a.facing * (HOST_STANDS_SHORT + float(r.back)) + side * y
+
+
+## The waypoints of route `r` to its end: a block keeps to the road (_block_points_road), a plain squad to its lane of the ford; at the FORD position the host stops in the
+## water, so the east bank is no waypoint.
+func _route_pts(r: Dictionary) -> Array[Vector2]:
+	var out: Array[Vector2] = _block_points_road(r.to) if bool(r.block) else _march_points(int(r.j))
+	if String(_anchors.at) == "ford" and out.size() > 1:
+		out.remove_at(1)
+	return out
+
+
 ## The road a block walks to `to`: the ford's two banks on its middle line, then the road's bends short of the stop (the farm and the fields lie off the road, so the
 ## column stays a column; a block cut across the open ground broke up on the farm's fences and stacks).
 func _block_points_road(to: Vector2) -> Array[Vector2]:
@@ -667,7 +731,8 @@ func _start_wave(wave: int) -> void:
 		var kind := String(_role[sq])
 		if kind == "shoot":
 			_routes[mover].then = WarSquad.Order.SHOOT
-			_routes[mover].to = Vector2(LINE_X - 7.0, (float(halcyon.find(sq) % 5) - 2.0) * 2.5)
+			_routes[mover].shoot_i = halcyon.find(sq) % 5
+			_routes[mover].to = _route_to(_routes[mover])
 		elif kind == "vanguard":
 			_routes[mover].then = WarSquad.Order.CHARGE
 
@@ -762,6 +827,8 @@ func _champion_spares(p: Person, kind: StringName) -> bool:
 ## Rules.cast tells the director a power is about to take effect (before its first, instant hit): the cast's number.
 func cast_begin(key: String, at: Vector2, extra := {}) -> void:
 	_cast_no += 1
+	if works != null:
+		works.light_near(at, _cast_no)  # a cast aimed within 1.5 of an oil pot fires it (CW2-9); its burn is this cast's
 	if elapsed - _cheer_at >= CHEER_EVERY and ours_centre() != Vector2.INF:
 		_cheer_at = elapsed
 		cue.emit(WarSound.CAST, ours_centre())
@@ -816,6 +883,7 @@ func _whisper_turns(who: Person) -> void:
 			for t in squads:
 				_turn(t)
 			bearers.erase(who)
+			_banners_taken += 1  # a bearer turned is a banner taken (CW2-14)
 			morale.defection()
 			_banner(BANNER_TURNED % (name_of if name_of != "" else "standard bearer's guard"))
 			return
@@ -867,7 +935,15 @@ func _turn(sq: WarSquad) -> void:
 	sq.prefer = _prefer_fighter
 	sq.extra_aura = _aura_ours
 	morale.fled(n)
-	sq.order(WarSquad.Order.MARCH, Vector2(LINE_X - 4.0, clampf(sq.centre().y, -9.0, 9.0)))  # they join our shieldwall and meet the next wave with it
+	sq.order(WarSquad.Order.MARCH, _front_point(4.0, sq.centre()))  # they join our shieldwall where it stands and meet the next wave with it
+
+
+## A point `ahead` before our line, level with `c` along it (kept within the line's span): where a squad that comes over, or a block that charges, goes.
+func _front_point(ahead: float, c: Vector2) -> Vector2:
+	var a := _anchors
+	var side := WarDeploy.side_of(a.facing)
+	var span := float(a.line_span)
+	return a.line + a.facing * ahead + side * clampf((c - a.line).dot(side), -span, span)
 
 
 func _champion_goal() -> Vector2:
@@ -918,6 +994,8 @@ func step(delta: float) -> void:
 	elapsed += delta
 	_stages()
 	_follow_routes()
+	if works != null:
+		works.tick(delta)
 	var t_squads := BenchProf.begin()
 	for b in battalions:
 		b.step(delta)  # the blocks first: each member's lead is read from its block
@@ -947,6 +1025,7 @@ func step(delta: float) -> void:
 
 ## One look at the field a quarter second apart: the fallen into morale, the fled, the Champion's reach, whispers.
 func _look(dt: float) -> void:
+	_work_effects(dt)
 	var deaths := 0
 	var fighting := 0
 	for sq in halcyon:
@@ -955,6 +1034,7 @@ func _look(dt: float) -> void:
 			morale.crusader_died()
 			match String(f.role):
 				"bearer":
+					_banners_taken += 1  # a bearer felled is a banner taken, if the crusade is won (CW2-14)
 					morale.bearer_fell()
 					cue.emit(WarSound.BEARER, sq.lead())
 				"priest":
@@ -966,6 +1046,7 @@ func _look(dt: float) -> void:
 			deaths += 1
 			if not _turned.has(sq):
 				morale.militia_died()
+				_fallen_ours += 1  # each costs a believer of the town on a won crusade (CW2-13); the Prophet counts, a turned squad's figures do not
 			if String(f.role) == "prophet":
 				morale.prophet_fell()
 		_count_fled(sq, true)
@@ -1026,9 +1107,9 @@ func _push() -> void:
 					continue  # still in its camp waiting for its wave
 				var block := block_of(sq)
 				if block == null:
-					sq.order(WarSquad.Order.CHARGE, Vector2(LINE_X - 2.0, clampf(sq.centre().y, -9.0, 9.0)))
+					sq.order(WarSquad.Order.CHARGE, _front_point(2.0, sq.centre()))
 				elif block.members()[0] == sq:  # a block charges as one, once
-					block.order(WarSquad.Order.CHARGE, Vector2(LINE_X - 2.0, clampf(block.centre().y, -9.0, 9.0)))
+					block.order(WarSquad.Order.CHARGE, _front_point(2.0, block.centre()))
 
 
 ## The longest stretch so far with no fight begun and no figure fallen while Halcyon still stood (seconds).
@@ -1196,7 +1277,7 @@ func _nearest_squad_of(mine: WarSquad) -> Callable:
 		var best_d := INF
 		var from := mine.centre()
 		for sq in halcyon:
-			if sq.alive() == 0 or sq.centre().x < LINE_X - BRAWL_REACH:
+			if sq.alive() == 0 or (sq.centre() - _anchors.line).dot(_anchors.facing) > BRAWL_REACH:
 				continue
 			var kind := String(_role[sq])
 			if kind == "priest" or kind == "bearer" or kind == "crew" or kind == "guard":
@@ -1218,7 +1299,7 @@ func _archer_centre() -> Vector2:
 				n += 1
 	if n > 0:
 		return sum / float(n)
-	return prophet.ground_pos if prophet != null and is_instance_valid(prophet) else Vector2(LINE_X + 3.0, 0.0)
+	return prophet.ground_pos if prophet != null and is_instance_valid(prophet) else _anchors.prophet
 
 
 ## The knights ride the drawn flank at pace 1.6 (waypoints of WarField.knight_line()), then charge our archers.
@@ -1227,7 +1308,10 @@ func _ride_knights(sq: WarSquad) -> void:
 	var pts: Array[Vector2] = []
 	for i in range(1, line.size() - 1):
 		pts.append(line[i])
-	_routes[sq] = {"pts": pts, "i": 0, "then": WarSquad.Order.MARCH, "to": Vector2(minf(line[line.size() - 1].x, LINE_X - HOST_STANDS_SHORT), line[line.size() - 1].y), "live": false}
+	var charge_to := Vector2(minf(line[line.size() - 1].x, LINE_X - HOST_STANDS_SHORT), line[line.size() - 1].y)
+	if String(_anchors.at) != "gate":
+		charge_to = _anchors.archers  # at the ford and the hill the knights ride at the archers (spec 4.2)
+	_routes[sq] = {"pts": pts, "i": 0, "then": WarSquad.Order.MARCH, "to": charge_to, "live": false}
 	sq.order(WarSquad.Order.MARCH, pts[0])
 
 
@@ -1388,7 +1472,8 @@ func survivors() -> int:
 func report() -> Dictionary:
 	return {"crusade": {"won": phase == Phase.WON, "survivors": survivors(), "reason": _reason, "town": muster.town if muster != null else "",
 		"host": muster.host if muster != null else 0, "crusaders": muster.crusade if muster != null else 0, "our_morale": int(morale.ours),
-		"their_morale": int(morale.theirs)}}
+		"their_morale": int(morale.theirs), "fallen": _fallen_ours, "banners": _banners_taken if phase == Phase.WON else 0,
+		"deploy": {"at": String(_deploy.at), "works": (_deploy.works as Dictionary).duplicate(), "price": _paid}}}
 
 
 ## The chase stems play while the Champion rides (the spec's music line), the battle's own layers before and after.
@@ -1576,7 +1661,7 @@ func threats() -> Array[Dictionary]:
 func tour() -> Array:
 	var out := []
 	out.append([field.camp().get_center(), "Halcyon's host."])
-	out.append([Vector2(LINE_X, 0.0), "Your line."])
+	out.append([_anchors.line if not _anchors.is_empty() else Vector2(LINE_X, 0.0), "Your line."])
 	out.append([field.gate_at(), "Your gate."])
 	return out
 
@@ -1607,7 +1692,7 @@ func opening_spot(i: int) -> Vector2:
 		return field.camp().get_center()
 	if prophet != null and is_instance_valid(prophet):
 		return prophet.ground_pos
-	return Vector2(LINE_X, 0.0)
+	return _anchors.line if not _anchors.is_empty() else Vector2(LINE_X, 0.0)
 
 
 ## Mission says line `i`: the herald's trumpet, then our Prophet's reply, each where the speaker stands.
@@ -1627,7 +1712,7 @@ func skip_on_any_key() -> bool:
 	return true
 
 
-# --- the deploy (Crusade War 2, Task 7: the panel's side; Task 5 gives the choice its effect on the field) ----------------------------------------------
+# --- the deploy (Crusade War 2: the panel's side is Task 7's, the choice's effect on the field is here) ------------------------------------------------------
 
 var _deploy := WarDeploy.DEFAULT.duplicate(true)
 
@@ -1637,12 +1722,35 @@ func wants_deploy() -> bool:
 	return true
 
 
+## What the panel offers (CrusadeDeploy.options_for's keys, and the positions with their words, the works with their prices and the banners on the walls). `believers`
+## stays -1 (Mission fills it with the carried believers, so the panel can say what each fallen costs).
 func deploy_options() -> Dictionary:
-	return CrusadeDeploy.options_for(rules.mission, -1)
+	var o := CrusadeDeploy.options_for(rules.mission, -1)
+	var positions: Array[Dictionary] = []
+	for at: String in WarDeploy.AT:
+		positions.append({"at": at, "words": WarDeploy.words(at)})
+	o["positions"] = positions
+	o["works"] = WarDeploy.WORKS
+	o["veteran_cap"] = o.get("vet_cap", 0)
+	o["banners"] = int(o.get("trophies", 0))
+	o["town_percent"] = -1
+	return o
 
 
+## The player's choice (WarDeploy.valid clamps it), applied any number of times before the clock: the last stands. Our blocks are placed (never walked) at the position's
+## anchors, Halcyon's host is told where to meet them, the works are laid; once the clock has run it is refused.
 func apply_deploy(d: Dictionary) -> void:
+	if elapsed > 0.0 or phase != Phase.BATTLE or field == null:
+		return
 	_deploy = WarDeploy.valid(d)
+	if String(_deploy.at) != String(_anchors.at):
+		_stand_at(String(_deploy.at))
+	_lay_works()
+
+
+## The Faith the works cost this night, told by Mission when the clock starts (0 for a run that pays nothing): the report's deploy price.
+func deploy_paid(price: int) -> void:
+	_paid = price
 
 
 func deploy() -> Dictionary:
@@ -1651,6 +1759,138 @@ func deploy() -> Dictionary:
 
 func deploy_ghosts() -> Array:
 	return CrusadeDeploy.ghosts_for(field, _deploy)
+
+
+## Our host stands at position `at`: every squad of ours is placed on its row there and faces the foe, the hill's archers reach farther, and Halcyon's routes end at the
+## position's front (a host not yet on the road).
+func _stand_at(at: String) -> void:
+	_anchors = WarDeploy.anchors(field, at)
+	_perks = WarDeploy.perks(at)
+	var lone := {}  # squad -> where it would stand alone
+	for e in _ours_plan:
+		var sq: WarSquad = e.sq
+		match String(e.kind):
+			"gate":
+				lone[sq] = _anchors.veterans
+			"prophet":
+				lone[sq] = _anchors.prophet
+			_:
+				lone[sq] = WarDeploy.place(_anchors, String(e.row), int(e.k), int(e.total))
+	var done := {}
+	for b in battalions:
+		var mem := b.members()
+		if mem.is_empty() or not lone.has(mem[0]):
+			continue  # (one of Halcyon's)
+		var sum := Vector2.ZERO
+		for sq in mem:
+			sum += lone[sq]
+			done[sq] = true
+		var centre := sum / float(mem.size())
+		b.order(mem[0].current_order, centre)
+		b.place_at(centre, _anchors.facing)
+	for sq: WarSquad in lone:
+		if done.has(sq):
+			continue
+		sq.order(sq.current_order, lone[sq])
+		sq.snap(lone[sq], _anchors.facing)
+	for e in _ours_plan:
+		if String(e.kind) == "shoot":
+			(e.sq as WarSquad).set_reach_bonus(float(_perks.get("hill_reach", 0.0)))
+	for r: Dictionary in _routes.values():
+		if r.has("ts"):
+			r.to = _route_to(r)
+			r.pts = _route_pts(r)
+
+
+## The works of the deploy laid on the field (the old ones taken up); none for a deploy that buys none.
+func _lay_works() -> void:
+	if is_instance_valid(works):
+		if works.is_inside_tree():
+			works.get_parent().remove_child(works)
+		works.free()
+	works = null
+	if (_deploy.works as Dictionary).is_empty():
+		return
+	works = WarWorks.new().setup(field, _deploy)
+	if _art != null:
+		_art.add_child(works)
+
+
+## The share of its blow a Halcyon figure keeps now: the wade in the ford (FORD), a crossbowman's bolt at a figure on the hill (HILL). 1.0 elsewhere and at the gate.
+func _cut_halcyon(p: Person) -> float:
+	if _perks.is_empty():
+		return 1.0
+	var cut := 1.0
+	if _perks.has("wade_blow") and field.ford().has_point(p.ground_pos):
+		cut *= float(_perks.wade_blow)
+	if _perks.has("uphill_bolt") and _bolt_men.has(p):
+		var foe := p.fight_target
+		if foe != null and is_instance_valid(foe) and field.hill().has_point(foe.ground_pos):
+			cut *= float(_perks.uphill_bolt)
+	return cut
+
+
+## The works and the position's perks on Halcyon's figures, at each look: the pace shares (stakes and the barricade x0.5, the wade and the hill x0.7), the mounted figures
+## the stakes hurt, and the oil burning. Nothing at all when there are none (the gate with no works: every run as it was).
+func _work_effects(dt: float) -> void:
+	if works == null and _perks.is_empty():
+		return
+	var stakes := works != null and int(works.standing().stakes) > 0
+	var ford := field.ford()
+	var hill := field.hill()
+	for sq in halcyon:
+		for p in sq.members():
+			var share := works.pace_mult(p, true) if works != null else 1.0
+			if _perks.has("wade_pace") and ford.has_point(p.ground_pos):
+				share *= float(_perks.wade_pace)
+			if _perks.has("uphill_pace") and hill.has_point(p.ground_pos):
+				share *= float(_perks.uphill_pace)
+			if not is_equal_approx(float(p.pace_holds.get(_hold_key, 1.0)), share):
+				if is_equal_approx(share, 1.0):
+					p.free_pace(_hold_key)
+				else:
+					p.hold_pace(_hold_key, share)
+			if stakes:
+				var hurt := works.touch(p)
+				if hurt > 0.0:
+					p.hurt(hurt, null)  # the row's point, a crusader blow: it never kills as a power does
+	_burn_oil(dt)
+
+
+## The oil that burns (WarWorks.lit): each Halcyon figure and engine standing in a patch is scorched, and falls to the fire after GroundFire.BURN_KILL seconds in it. The patch's
+## burn is its cast's (CW-W1): the cast's number is the director's while it burns, so one cast is one blow on an engine and one wound on the Champion however long it burns.
+## Our host and the risen are spared (CW-W8), a figure inside a Sanctified ring is spared by the ring itself.
+func _burn_oil(dt: float) -> void:
+	if works == null or crowd == null or crowd._field == null:
+		return
+	var lit := works.lit()
+	if lit.is_empty():
+		_oil_heat.clear()
+		return
+	var saved := _cast_no
+	var inside := {}
+	for patch: Dictionary in lit:
+		_cast_no = int(patch.cast)
+		for e in crowd._field.in_radius(patch.at, float(patch.r)):
+			var p := e as Person
+			if p != null and (p.inside or p.side != WarSquad.SIDE_HALCYON or spares_from_risen(p)):
+				continue
+			if p == null and e != ram:
+				continue
+			inside[e] = true
+			var heat := float(_oil_heat.get(e, 0.0)) + dt
+			if p != null and not _oil_heat.has(e):
+				p.panic(patch.at, float(patch.r) + GroundFire.THREAT_PAD, &"fire", false)
+			if p != null:
+				p.scorched_left = GroundFire.SCORCH_SHOW
+			if heat >= GroundFire.BURN_KILL - 0.001:
+				heat = 0.0
+				crowd._field.kill(e, &"fire", patch.at)
+			_oil_heat[e] = heat
+	_cast_no = saved
+	for e in _oil_heat.keys():
+		if not inside.has(e):
+			_oil_heat.erase(e)
 
 
 ## The ending plays a little longer than the usual slow motion: the banner needs its raise (real seconds).

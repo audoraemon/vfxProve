@@ -246,6 +246,12 @@ func _draw_pot(pot: Dictionary) -> void:
 		draw_rect(Rect2(foot + Vector2(-4.0, -7.0), Vector2(8.0, 7.0)), WOOD)
 		draw_rect(Rect2(foot + Vector2(-4.0, -7.0), Vector2(8.0, 2.0)), PITCH)
 	if float(pot.lit) > 0.0:
+		var ring := PackedVector2Array()  # the burning ground, OIL_R across
+		for i in 24:
+			ring.append(Iso.ground_to_screen((pot.at as Vector2) + Vector2.from_angle(TAU * float(i) / 24.0) * OIL_R))
+		draw_colored_polygon(ring, Color(FLAME, 0.22))
+		ring.append(ring[0])
+		draw_polyline(ring, Color(FLAME, 0.7), 1.0)
 		var f := 5.0 + sin(Time.get_ticks_msec() * 0.014 + foot.x) * 1.5
 		draw_circle(foot + Vector2(0.0, -9.0), f, Color(FLAME, 0.85))
 		draw_circle(foot + Vector2(0.0, -10.0), f * 0.55, Color(1.0, 0.9, 0.5, 0.9))

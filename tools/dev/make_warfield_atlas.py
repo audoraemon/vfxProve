@@ -19,6 +19,8 @@ BUILD = [('citadel_wall', 'intact'), ('citadel_tower', 'intact'), ('citadel_gate
          ('gpt_granary', 'intact'), ('gpt_granary', 'damaged'), ('torch_post', 'intact'), ('gpt_wagon', 'intact'), ('gpt_waysidecross', 'intact'),
          ('gpt_watchtower', 'ruins'), ('gpt_milestone', 'intact')]
 FOOT = 3
+# Crusade War 2 works (assets/pixellab/crusade/cw2/field/<name>.png): anchored at the bottom middle (the lit pot is 4 px taller, bottom-aligned with the unlit).
+CW2_FIELD = ['stakes_a', 'stakes_b', 'oil_pot_unlit', 'oil_pot_lit', 'barricade_whole', 'barricade_broken']
 
 entries = []  # (name, image, anchor)
 dm = json.load(open('assets/pixellab/decor/manifest.json', encoding='utf-8'))
@@ -28,6 +30,9 @@ for n in DECOR:
 for n in WAR:
     im = Image.open('assets/pixellab/warfield/%s/intact.png' % n).convert('RGBA')
     entries.append((n, im, [round(im.width / 2), im.height - FOOT]))
+for n in CW2_FIELD:
+    im = Image.open('assets/pixellab/crusade/cw2/field/%s.png' % n).convert('RGBA')
+    entries.append((n, im, [im.width // 2, im.height - 1]))
 for n in DECALS:
     im = Image.open('assets/pixellab/warfield/%s/intact.png' % n).convert('RGBA')
     im = im.resize((im.width // 2, im.height // 2), Image.BOX)
@@ -75,5 +80,5 @@ for name, im, anchor, px, py in placed:
     atlas.paste(im, (px, py))
     out[name] = {'rect': [px, py, im.width, im.height], 'anchor': [anchor[0], anchor[1]]}
 atlas.save('assets/pixellab/warfield/atlas.png')
-json.dump(out, open('assets/pixellab/warfield/atlas.json', 'w', encoding='utf-8'), indent=1)
+json.dump(out, open('assets/pixellab/warfield/atlas.json', 'w', encoding='utf-8', newline='\n'), indent=1)
 print('atlas', atlas.size, len(out), 'sprites')

@@ -56,11 +56,11 @@ static func anchor(n: String) -> Vector2:
 
 ## Draws sprite `n` with its foot at screen point `at` on `ci`; `flip` mirrors it about the foot (a negative width flips the picture and draws it from
 ## its position to the right, so the rect starts at the mirrored left edge).
-static func draw(ci: CanvasItem, n: String, at: Vector2, flip := false) -> void:
+static func draw(ci: CanvasItem, n: String, at: Vector2, flip := false, mod := Color.WHITE) -> void:
 	_load()
 	if _tex == null or not _map.has(n):
 		return
 	var src := rect(n)
 	var a := anchor(n)
 	var dst := Rect2(Vector2(at.x + a.x - src.size.x, at.y - a.y), Vector2(-src.size.x, src.size.y)) if flip else Rect2(at - a, src.size)
-	ci.draw_texture_rect_region(_tex, dst, src)
+	ci.draw_texture_rect_region(_tex, dst, src, mod)

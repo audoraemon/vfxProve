@@ -54,14 +54,17 @@ WAR_DESIGNS = {"crusader_footman": "h1_footman", "pikeman": "h2_pikeman", "cross
                "holy_knight": "h4_holy_knight", "flagellant": "h5_flagellant", "war_priest": "h6_warpriest",
                "standard_bearer": "h7_standard", "champion": "h9_champion", "militia_spear": "f1_spearman",
                "militia_archer": "f2_archer", "zealot_brawler": "f3_brawler", "shield_veteran": "f4_veteran",
-               "prophet": "f5_prophet"}
-BIG = ["holy_knight", "champion"]  # the 48 cell; the rest are the people atlas's (in this order beside the town's blocks)
+               "prophet": "f5_prophet",
+               # Crusade War 2 (art lane, assets/pixellab/crusade/cw2): the riders, 40 px canvas, 9 frames a clip, south-east and north-east drawn.
+               "halcyon_rider": "cw2/halcyon_rider", "halcyon_rider_captain": "cw2/halcyon_rider_captain"}
+RIDERS = ["halcyon_rider", "halcyon_rider_captain"]
+BIG = ["holy_knight", "champion"] + RIDERS  # the 48 cell; the rest are the people atlas's (in this order beside the town's blocks)
 SMALL = [d for d in WAR_DESIGNS if d not in BIG]
 RAM_FOLDER = "h8_battering_ram"
 # The art session's clip folders -> the engine templates they fill (spec 10: attack, strike, thrust, chop, shoot, flail, cleave and
 # charge -> swing; gallop and run -> run; chant -> pray). The priest's chant also stands for his swing, so he shows it whatever asks;
 # the knight's gallop is his walk too (state_frames below: a design with a run and no walk walks with the run, and the reverse).
-CLIP_TEMPLATES = {"breathing-idle": ["breathing-idle"], "walking-4-frames": ["walking-4-frames"],
+CLIP_TEMPLATES = {"idle": ["breathing-idle"], "breathing-idle": ["breathing-idle"], "walking-4-frames": ["walking-4-frames"],
                   "running-4-frames": ["running-4-frames"], "falling-back-death": ["falling-back-death"], "death": ["falling-back-death"],
                   "swing": ["swing"], "shoot": ["swing"], "charge": ["swing"], "chant": ["pray", "swing"],
                   "gallop": ["running-4-frames"]}
@@ -237,6 +240,51 @@ def ram_frames(clip, side):
     return frames
 
 
+CW2 = CRUSADE / "cw2"
+# The CW2 object sheets (art lane, drawn south-west; the south-east rows are their mirror, as the ram's): (folder, cell, rows) where a row is
+# (clip, frame count, source). A source is a clip folder (frames south-west_NN.png) or a single still (a path ending .png).
+OBJECTS = {
+    "tower": ("siege_tower", 64, [("roll", 9, "roll"), ("wrecked", 9, "wrecked"), ("docked", 1, "docked_south-west.png")]),
+    "catapult": ("catapult", 48, [("loaded", 1, "loaded_south-west.png"), ("throw", 9, "throw"), ("wrecked", 9, "wrecked")]),
+}
+
+
+def object_frames(folder, src):
+    base = CW2 / folder
+    if src.endswith(".png"):
+        return [Image.open(base / src).convert("RGBA")]
+    return [Image.open(p).convert("RGBA") for p in sorted(glob.glob(str(base / src / "south-west_*.png")))]
+
+
+def pack_object(atlas, name, x0):
+    """One CW2 object sheet at x0: rows (clip, side) se then sw, 64 or 48 px cells, silhouettes below. Returns (manifest entry, width)."""
+    folder, cell, clips = OBJECTS[name]
+    n_rows = len(clips) * 2
+    cols = max(n for _, n, _ in clips)
+    rows = {}
+    for ci, (clip, n, src) in enumerate(clips):
+        frames = object_frames(folder, src)
+        if len(frames) != n:
+            sys.exit("%s %s has %d frames, wants %d" % (name, clip, len(frames), n))
+        for side_i, side in enumerate(("se", "sw")):
+            r = ci * 2 + side_i
+            for fi, f in enumerate(frames):
+                if f.size != (cell, cell):
+                    sys.exit("%s %s frame %d is %s, not %dx%d" % (name, clip, fi, f.size, cell, cell))
+                if side == "se":
+                    f = f.transpose(Image.FLIP_LEFT_RIGHT)
+                atlas.paste(f, (x0 + fi * cell, r * cell))
+                white = Image.new("RGBA", f.size, (255, 255, 255, 255))
+                white.putalpha(f.getchannel("A"))
+                atlas.paste(white, (x0 + fi * cell, (n_rows + r) * cell))
+            rows.setdefault(clip, {"frames": n})[side] = r
+    still = object_frames(folder, clips[-1][2] if name == "tower" else clips[0][2])[0]
+    bb = still.getchannel("A").getbbox()
+    # the cell's middle: both sides share one foot (a mirrored sheet is mirrored about the cell)
+    foot = [cell // 2, 56 if name == "tower" else bb[3]]  # the tower's wheels end at 55 (its bridge lies lower, at 58): the foot is on the wheels
+    return {"origin": [x0, 0], "sil": [x0, n_rows * cell], "cell": [cell, cell], "foot": foot, "rows": rows}, cols * cell
+
+
 def pack_war():
     """assets/pixellab/war/atlas.png: the big designs on 48 cells (blocks side by side, their silhouettes under them), then the ram's sheet."""
     designs = [d for d in BIG if (WAR_FRAMES / d).is_dir()]
@@ -244,7 +292,9 @@ def pack_war():
     block_h = BLOCK_ROWS * WAR_CELL
     ram_x = len(designs) * block_w
     ram_rows = len(RAM_ROWS) * 2
-    atlas = Image.new("RGBA", (ram_x + block_w, max(block_h * 2, ram_rows * WAR_CELL)), (0, 0, 0, 0))
+    tower_x = ram_x + block_w
+    catapult_x = tower_x + 9 * 64
+    atlas = Image.new("RGBA", (catapult_x + 9 * WAR_CELL, max(block_h * 2, ram_rows * WAR_CELL)), (0, 0, 0, 0))
     manifest = {"cell": [WAR_CELL, WAR_CELL], "designs": {}}
     for j, design in enumerate(designs):
         manifest["designs"][design] = pack_design(design, atlas, (j * block_w, 0), (j * block_w, block_h))
@@ -264,6 +314,9 @@ def pack_war():
             rows.setdefault(clip, {"frames": n})[side] = r
         manifest["ram"] = {"origin": [ram_x, 0], "sil": [ram_x, len(RAM_ROWS) * WAR_CELL], "foot": [(bb[0] + bb[2]) // 2, bb[3]],
                            "rows": rows}
+    if CW2.is_dir():
+        manifest["tower"], _ = pack_object(atlas, "tower", tower_x)
+        manifest["catapult"], _ = pack_object(atlas, "catapult", catapult_x)
     WAR.mkdir(parents=True, exist_ok=True)
     atlas.save(WAR / "atlas.png")
     write_manifest(WAR / "manifest.json", manifest)
@@ -305,6 +358,14 @@ def key_check():
             faults += 1
             print("FAULT %s has no key pixel at all" % d)
         print("%-18s %s key pixels %d" % (d, "militia" if militia else "halcyon", total))
+    # CW2 art that is not a figure (tower, catapult, works, banners, relics): no key pixel at all (spec 10).
+    for f in sorted(glob.glob(str(CW2 / "**" / "*.png"), recursive=True)):
+        if "halcyon_rider" in f:
+            continue  # checked above as designs
+        kp = key_pixels(Image.open(f))
+        if kp:
+            faults += 1
+            print("FAULT %s: %d key pixels" % (os.path.relpath(f, ROOT), len(kp)))
     ram = sum(len(key_pixels(Image.open(f))) for f in glob.glob(str(CRUSADE / RAM_FOLDER / "**" / "*.png"), recursive=True))
     print("ram key pixels", ram)
     faults += 1 if ram else 0
@@ -327,7 +388,7 @@ def key_check():
             kp = key_pixels(atlas.crop((manifest["ram"]["origin"][0], 0, atlas.width, atlas.height)))
             if kp:
                 faults += 1
-                print("FAULT the ram's sheet holds %d key pixels" % len(kp))
+                print("FAULT the object sheets (ram, tower, catapult) hold %d key pixels" % len(kp))
     print("key check:", "OK" if faults == 0 else "%d faults" % faults)
     return faults
 
@@ -368,7 +429,9 @@ def import_war(design):
             idle = Image.open(idle_files[0]).convert("RGBA") if idle_files else rots["rot_%s.png" % d]
             ref = frames[0].size != (canvas, canvas) or list(frames[0].getdata()) == list(rots["rot_%s.png" % d].getdata())
             shift = (0, 0)
-            if ref:
+            if design in RIDERS:
+                frames = frames[1:]  # 9 frames a clip, the atlas holds 8: frame 0 (the standing reference) is dropped; the canvas is shared, no shift
+            elif ref:
                 fx, fy = _foot(frames[0])
                 ix, iy = _foot(idle)
                 shift = (ix - fx, iy - fy)
@@ -401,6 +464,9 @@ def main():
         if a == "--import":
             design, _, src = args[i + 1].partition("=")
             import_character(design, src)
+    if "--riders" in args:
+        for design in RIDERS:
+            import_war(design)
     if "--war" in args:
         for design in WAR_DESIGNS:
             import_war(design)

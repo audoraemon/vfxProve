@@ -37,8 +37,11 @@ const NEW_CREW_SECONDS := 20.0
 const BLOW_GAP := 0.4
 const LIFT_REFUSAL_R := 3.0
 const LIFT_WORDS := "TOO HEAVY TO LIFT"
-## The one texture the art lane swaps in (a whole-picture sheet, feet at its bottom middle); none yet: the greybox below is drawn.
-const ART_PATH := "res://assets/pixellab/crusade/catapult.png"
+## Its sheet (the war atlas's "catapult" object sheet, PeopleArt.catapult_sheet(), drawn south-west, mirrored south-east): the loaded still (stone in the cup), "throw" (frames 3 to 8 play across
+## the 0.5 s after the stone leaves: the arm swings up and over, the stone is gone) and then the arm stays spent while it reloads, the loaded still returning at the warning; "wrecked" holds its last
+## frame. The greybox below is drawn while the atlas has none. The stone's flight is WarShots'.
+const THROW_FIRST := 3
+const WRECK_FPS_C := 12.0
 
 const WOOD := Color("5a3f28")
 const WOOD_DARK := Color("3a2818")
@@ -73,6 +76,7 @@ var _aim := Vector2.INF
 var _flown := false
 var _emplaced := false
 var _throw_show := 0.0
+var _has_thrown := false  # drawing only: the arm is spent until the next stone is loaded
 var _over := false
 
 
@@ -368,6 +372,7 @@ func _throw(delta: float, working: bool) -> void:
 	if not _flown and _next_in <= STONE_FLIGHT:
 		_flown = true
 		_throw_show = 0.5
+		_has_thrown = true
 		stone_thrown.emit(ground_pos, _aim, STONE_FLIGHT)
 	if _next_in <= 0.0:
 		var at := _aim
@@ -401,19 +406,6 @@ func _held_still() -> bool:
 
 # --- drawing ------------------------------------------------------------------------------------------------------------------
 
-static var _art: Texture2D
-static var _art_tried := false
-
-
-## The swappable picture, or null while the art lane has none.
-static func art_texture() -> Texture2D:
-	if not _art_tried:
-		_art_tried = true
-		if ResourceLoader.exists(ART_PATH):
-			_art = load(ART_PATH) as Texture2D
-	return _art
-
-
 func _in_view() -> bool:
 	return true
 
@@ -425,18 +417,56 @@ func _faces_left() -> bool:
 	return d.x - d.y < 0.0
 
 
+## Whether the arm is spent: it has thrown and the next stone is not yet loaded (loaded again at the throw's warning mark).
+func _spent() -> bool:
+	return _has_thrown and _aim == Vector2.INF and _next_in > STONE_WARN and state != State.DEAD
+
+
+func _draw_sheet(sheet: Dictionary) -> void:
+	var side := "sw" if _faces_left() else "se"
+	var clip := "loaded"
+	var frame := 0
+	if state == State.DEAD:
+		clip = "wrecked"
+		frame = mini(int(_dead_time * WRECK_FPS_C), int(sheet.rows.wrecked.frames) - 1)
+	elif _throw_show > 0.0:
+		clip = "throw"
+		var n := int(sheet.rows.throw.frames)
+		frame = clampi(THROW_FIRST + int((1.0 - _throw_show / 0.5) * float(n - THROW_FIRST)), THROW_FIRST, n - 1)
+	elif _spent():
+		clip = "throw"
+		frame = int(sheet.rows.throw.frames) - 1
+	var cell := Vector2(sheet.cell[0], sheet.cell[1])
+	var row := int(sheet.rows[clip][side])
+	var o: Array = sheet.origin
+	var foot := Vector2(sheet.foot[0], sheet.foot[1])
+	var src := Rect2(Vector2(o[0], o[1]) + Vector2(frame, row) * cell, cell)
+	var dst := Rect2(-foot, cell)
+	var atlas := PeopleArt.war_atlas()
+	_draw_shadow(Rect2(-12, -2, 24, 4), COL_SHADOW)
+	draw_texture_rect_region(atlas, dst, src)
+	var over := Color(1, 1, 1, 0)
+	if _flash > 0.0:
+		over = Color.WHITE
+	elif is_frozen():
+		over = Color(COL_ICE, 0.6 * clampf(_frozen, 0.0, 1.0))
+	if over.a > 0.01:
+		var so: Array = sheet.sil
+		draw_texture_rect_region(atlas, dst, Rect2(Vector2(so[0], so[1]) + Vector2(frame, row) * cell, cell), over)
+	if is_frozen() and state != State.DEAD:
+		_draw_ice_shell()
+
+
 func _art_signature() -> int:
 	if state == State.DEAD:
 		return int(_dead_time * 1000.0) + 1
-	return int(_s * 6.0) * 31 + int(_throw_show * 24.0) * 7 + int(_flash * 40.0) + _blows * 100003 + int(state) + (1000000007 if _faces_left() else 0)
+	return int(_s * 6.0) * 31 + int(_throw_show * 24.0) * 7 + (3 if _spent() else 0) + int(_flash * 40.0) + _blows * 100003 + int(state) + (1000000007 if _faces_left() else 0)
 
 
 func _draw_all() -> void:
 	draw_set_transform(_draw_origin)
-	var tex := art_texture()
-	if tex != null and SpriteArt.on():
-		_draw_shadow(Rect2(-12, -2, 24, 4), COL_SHADOW)
-		draw_texture(tex, Vector2(-tex.get_width() * 0.5, -tex.get_height() + 2.0), Color(1, 1, 1, 0.35) if state == State.DEAD else Color.WHITE)
+	if SpriteArt.on() and PeopleArt.war_atlas() != null and not PeopleArt.catapult_sheet().is_empty():
+		_draw_sheet(PeopleArt.catapult_sheet())
 		return
 	if state == State.DEAD:
 		_draw_shadow(Rect2(-9, -1, 18, 3), COL_SHADOW)

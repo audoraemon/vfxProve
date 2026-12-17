@@ -39,8 +39,8 @@ const TABLE := {
 	"H6": {"design": "war_priest", "health": 1.0, "blow": 0.0, "reach": MELEE, "swing": 1.0, "pace": 1.0, "fearless": false, "aura": {}},
 	"H7": {"design": "standard_bearer", "health": 2.0, "blow": 0.0, "reach": MELEE, "swing": 1.0, "pace": 1.0, "fearless": false, "aura": {"r": 6.0, "mult": 1.25}},
 	"H8": {"design": "crusader_footman", "health": 2.0, "blow": 0.5, "reach": MELEE, "swing": 0.8, "pace": 1.0, "fearless": false, "aura": {}},
-	# H10 wears the knight's art until the rider's own sheet lands (spec §10 A3); the design name then becomes "halcyon_rider".
-	"H10": {"design": "holy_knight", "health": 4.0, "blow": 0.8, "reach": MELEE, "swing": 0.8, "pace": 1.8, "fearless": false, "aura": {}},
+	# H10 is the Halcyon Rider (spec §10 A3; its captain, "halcyon_rider_captain", is the same unit with the taller pennant, for the director to give to one rider).
+	"H10": {"design": "halcyon_rider", "health": 4.0, "blow": 0.8, "reach": MELEE, "swing": 0.8, "pace": 1.8, "fearless": false, "aura": {}},
 	"H9": {"design": "champion", "health": 8.0, "blow": 1.2, "reach": MELEE, "swing": 0.8, "pace": 1.0, "fearless": false, "aura": {}},
 	"F1": {"design": "militia_spear", "health": 2.0, "blow": 0.5, "reach": 0.9, "swing": 0.8, "pace": 1.0, "fearless": false, "aura": {}},
 	"F2": {"design": "militia_archer", "health": 1.0, "blow": 0.35, "reach": 7.0, "swing": 2.0, "pace": 1.0, "fearless": false, "aura": {}},

@@ -137,7 +137,7 @@ static func _h10(t) -> void:
 	t.near(st.pace, 1.8, 0.001, "the rider's pace is 1.8")
 	t.check(st.reach == WarUnits.MELEE and not st.fearless, "the rider is melee and not fearless")
 	t.check(WarUnits.HALCYON.has(WarUnits.H10) and WarUnits.is_halcyon(WarUnits.H10), "H10 is Halcyon's")
-	t.check(WarUnits.design(WarUnits.H10) == "holy_knight" and PeopleArt.has(WarUnits.design(WarUnits.H10)), "the rider wears the knight's art until its own lands")
+	t.check(WarUnits.design(WarUnits.H10) == "halcyon_rider" and PeopleArt.has(WarUnits.design(WarUnits.H10)) and PeopleArt.has("halcyon_rider_captain"), "the rider wears its own art (and the captain's design is in the atlas)")
 	t.check(WarFormation.STYLES.has("H10") and WarFormation.STYLES["H10"] == WarFormation.STYLES["H4"], "the rider's slots are the knights' wedge")
 
 

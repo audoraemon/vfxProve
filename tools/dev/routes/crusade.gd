@@ -113,6 +113,140 @@ static func living(list: Array) -> Array[Person]:
 	return out
 
 
+# --- Halcyon's tools: what the policies read and cast at (Crusade War 2 spec 6.5, CW-G1b: every cast is aimed at a live crusader, engine or pot) ---------------------
+
+## A tower is answered once its ETA is under this many seconds (or once docked); the catapult once it stands emplaced (spec 6.5's priority: an unbar running, a tower under 60 s, the
+## emplaced catapult, riders tagged; then today's routes).
+const TOWER_URGENT := 60.0
+## An unlit oil pot is lit when this much stands in it (a footman 1, a War Priest 4, a Standard Bearer 8, an engine 6).
+const POT_WANT := 4.0
+
+
+static func _wv(v: Vector2) -> String:
+	return "(%.1f, %.1f)" % [v.x, v.y]
+
+
+## An engine of Halcyon's (the ram, the tower, the catapult) that stands: not freed, not wrecked.
+static func tool_alive(e: Variant) -> bool:
+	return is_instance_valid(e) and not e.wrecked()
+
+
+## The tools that call for an answer now, the most urgent first: a docked tower (its unbar running or to come), a tower whose ETA is under TOWER_URGENT, the emplaced catapult.
+static func urgent(d: CrusadeDirector) -> Array:
+	var out := []
+	if tool_alive(d.tower) and (d.tower.is_docked() or d.tower.eta() < TOWER_URGENT):
+		out.append(d.tower)
+	if tool_alive(d.catapult) and d.catapult.is_emplaced():
+		out.append(d.catapult)
+	return out
+
+
+## The riders that live (none before they ride in).
+static func rider_list(d: CrusadeDirector) -> Array[Person]:
+	return living(d.riders.members()) if is_instance_valid(d.riders) else living([])
+
+
+## Cast `key` at the first urgent engine it is not refused at; an engine rolls at a walk, so it is struck where it stands. "" when there is none or the key is not ready.
+static func engine_work(bc, ctx: Dictionary, key: String, extra := {}) -> String:
+	var d: CrusadeDirector = ctx.d
+	if not ready(bc, ctx, key):
+		return ""
+	for e: Variant in urgent(d):
+		var at: Vector2 = e.ground_pos
+		if d.cast_refusal(key, at) == "" and _cast(ctx, key, at, extra):
+			return "%s the %s at %s" % [key, "tower" if e == d.tower else "catapult", _wv(at)]
+	return ""
+
+
+## Cast `key` at a living crewman of the tower or the catapult (so the engine stands, spec 6.5) that `skip` does not name (already marked, lifted...).
+static func crew_work(bc, ctx: Dictionary, key: String, skip := Callable(), extra := {}) -> String:
+	var d: CrusadeDirector = ctx.d
+	if not ready(bc, ctx, key):
+		return ""
+	for e: Variant in [d.tower, d.catapult]:
+		if not tool_alive(e):
+			continue
+		for q in living(e.crew):
+			if skip.is_valid() and bool(skip.call(q)):
+				continue
+			if d.cast_refusal(key, q.ground_pos) == "" and _cast(ctx, key, q.ground_pos, extra):
+				return "%s a crewman of the %s at %s" % [key, "tower" if e == d.tower else "catapult", _words(q)]
+	return ""
+
+
+## Cast `key` at the riders' captain (the pennant; one whisper turns the riders) while he lives and `skip` does not name him.
+static func captain_work(bc, ctx: Dictionary, key: String, lead_secs: float, skip := Callable(), extra := {}) -> String:
+	var d: CrusadeDirector = ctx.d
+	if not _alive(d.captain) or not ready(bc, ctx, key) or (skip.is_valid() and bool(skip.call(d.captain))):
+		return ""
+	if d.cast_refusal(key, d.captain.ground_pos) == "" and _cast(ctx, key, lead(ctx, d.captain, lead_secs), extra):
+		return "%s the riders' captain at %s" % [key, _words(d.captain)]
+	return ""
+
+
+## Cast `key` at the nearest rider `skip` does not name (one at a time: a mark, a doom).
+static func rider_single(bc, ctx: Dictionary, key: String, lead_secs: float, skip := Callable()) -> String:
+	var d: CrusadeDirector = ctx.d
+	if not ready(bc, ctx, key):
+		return ""
+	for q in rider_list(d):
+		if skip.is_valid() and bool(skip.call(q)):
+			continue
+		if d.cast_refusal(key, q.ground_pos) == "" and _cast(ctx, key, lead(ctx, q, lead_secs)):
+			return "%s a rider at %s" % [key, _words(q)]
+	return ""
+
+
+## The densest knot of riders (`r` wide, at least `want` of them) as {"at", "n", "who"}; "n" 0 for none a cast of `key` is not refused at.
+static func rider_knot(d: CrusadeDirector, key: String, r: float) -> Dictionary:
+	var rs := rider_list(d)
+	var best := {"at": Vector2.INF, "n": 0, "who": []}
+	for c in rs:
+		if d.cast_refusal(key, c.ground_pos) != "":
+			continue
+		var who: Array[Person] = []
+		for q in rs:
+			if q.ground_pos.distance_to(c.ground_pos) <= r:
+				who.append(q)
+		if who.size() > int(best.n):
+			best = {"at": c.ground_pos, "n": who.size(), "who": who}
+	return best
+
+
+## Cast `key` on the densest knot of riders (at least `want`, `r` wide), a little ahead of where they ride.
+static func rider_work(bc, ctx: Dictionary, key: String, r: float, want: int, lead_secs: float, extra := {}) -> String:
+	var d: CrusadeDirector = ctx.d
+	if not ready(bc, ctx, key):
+		return ""
+	var knot := rider_knot(d, key, r)
+	if int(knot.n) >= want and _cast(ctx, key, lead(ctx, (knot.who as Array)[0], lead_secs), extra):
+		return "%s a knot of %d riders" % [key, int(knot.n)]
+	return ""
+
+
+## What stands in an oil pot's burning reach (WarWorks.OIL_R): footmen 1, priests 4, bearers 8, an engine 6.
+static func pot_weight(d: CrusadeDirector, at: Vector2) -> float:
+	var w := 0.0
+	for e: Variant in [d.ram, d.tower, d.catapult]:
+		if tool_alive(e) and (e.ground_pos as Vector2).distance_to(at) <= WarWorks.OIL_R:
+			w += 6.0
+	for q in crusaders(d):
+		if q.ground_pos.distance_to(at) <= WarWorks.OIL_R:
+			w += 8.0 if d.bearers.has(q) else (4.0 if d.priests.has(q) else 1.0)
+	return w
+
+
+## Cast `key` at an unlit oil pot with POT_WANT of Halcyon's standing in its reach (any cast within WarWorks.OIL_LIGHT_R of a pot lights it). "" when none.
+static func pot_work(bc, ctx: Dictionary, key: String) -> String:
+	var d: CrusadeDirector = ctx.d
+	if d.works == null or not ready(bc, ctx, key):
+		return ""
+	for at: Vector2 in d.works.unlit_spots():
+		if pot_weight(d, at) >= POT_WANT and d.cast_refusal(key, at) == "" and _cast(ctx, key, at):
+			return "%s the oil pot at %s" % [key, _wv(at)]
+	return ""
+
+
 # --- the report line --------------------------------------------------------------------------------------------------------
 
 ## The numbers the report lines print.
@@ -216,7 +350,7 @@ static func _live_run(ctx: Dictionary) -> CrusadeDirector:
 	var d: CrusadeDirector = ctx.d
 	if d == null or d.phase != CrusadeDirector.Phase.BATTLE:
 		return null
-	note(ctx, [d.ram, d.champion] + d.priests + d.bearers)
+	note(ctx, [d.champion, d.captain] + d.priests + d.bearers + rider_list(d))
 	return d
 
 
@@ -227,6 +361,9 @@ static func act_ruin(bc, ctx: Dictionary) -> String:
 	var d := _live_run(ctx)
 	if d == null:
 		return ""
+	var tw := tools_ruin(bc, ctx)
+	if tw != "":
+		return tw
 	if ram_alive(d):
 		if ready(bc, ctx, "ember") and _cast(ctx, "ember", ram_ahead(d, 1.0)):
 			return "ember the ram"
@@ -244,6 +381,22 @@ static func act_ruin(bc, ctx: Dictionary) -> String:
 	if knot != "":
 		return knot
 	return front_work(bc, ctx, "smite", SMITE_LEAD)
+
+
+## Ruin's answers (spec 6.5): Ember then Smite the tower (fire counts two) or the catapult once they call for it, light the oil pots under a crowd, Ember the riders' knot, Smite it once bunched.
+static func tools_ruin(bc, ctx: Dictionary) -> String:
+	var w := engine_work(bc, ctx, "ember")
+	if w == "":
+		w = engine_work(bc, ctx, "smite")
+	if w == "":
+		w = pot_work(bc, ctx, "ember")
+	if w == "":
+		w = pot_work(bc, ctx, "smite")
+	if w == "":
+		w = rider_work(bc, ctx, "ember", 2.5, 3, 1.0)
+	if w == "":
+		w = rider_work(bc, ctx, "smite", 2.0, 2, SMITE_LEAD)
+	return w
 
 
 ## Cast `key` on the foremost footman of Halcyon's (not a mark, not the Champion) every 20 s before wave 3: the route keeps working between the marks and the knights.
@@ -277,11 +430,27 @@ static func squad_work(bc, ctx: Dictionary, key: String, r: float, want: float) 
 
 # --- death ------------------------------------------------------------------------------------------------------------------
 
+## Death's answers (spec 6.5): Mark the tower's and the catapult's crew until the engine stands, Mark the riders' captain and then the riders, light the oil pot under a crowd with a mark.
+static func tools_death(bc, ctx: Dictionary) -> String:
+	var unmarked := func(q: Person) -> bool: return DeathMarkFx.is_marked(q)
+	var w := crew_work(bc, ctx, "deathmark", unmarked)
+	if w == "":
+		w = captain_work(bc, ctx, "deathmark", 0.0, unmarked)
+	if w == "":
+		w = rider_single(bc, ctx, "deathmark", 0.0, unmarked)
+	if w == "":
+		w = pot_work(bc, ctx, "deathmark")
+	return w
+
+
 ## Death Mark the bearers and priests (a mark kills where it stands), the Champion when he rides (one blow kills him), Raise the fallen where Halcyon stands.
 static func act_death(bc, ctx: Dictionary) -> String:
 	var d := _live_run(ctx)
 	if d == null:
 		return ""
+	var tw := tools_death(bc, ctx)
+	if tw != "":
+		return tw
 	if ready(bc, ctx, "deathmark"):
 		var c := champion(d)
 		if c != null and champion_rides(d) and d.cast_refusal("deathmark", c.ground_pos) == "" and not DeathMarkFx.is_marked(c):
@@ -316,11 +485,28 @@ static func act_death(bc, ctx: Dictionary) -> String:
 
 # --- veil -------------------------------------------------------------------------------------------------------------------
 
+## Veil's answers (spec 6.5): Blight then Silent Doom the tower or the catapult (a blow each), Silent Doom the riders' captain and the riders, the oil pot under a crowd.
+static func tools_veil(bc, ctx: Dictionary) -> String:
+	var w := engine_work(bc, ctx, "blight")
+	if w == "":
+		w = engine_work(bc, ctx, "doom")
+	if w == "":
+		w = captain_work(bc, ctx, "doom", SilentDoom.T_STRIKE)
+	if w == "":
+		w = rider_single(bc, ctx, "doom", SilentDoom.T_STRIKE)
+	if w == "":
+		w = pot_work(bc, ctx, "doom")
+	return w
+
+
 ## Silent Doom each Standard Bearer and War Priest in turn, Blight the ram between, then the Champion when he rides.
 static func act_veil(bc, ctx: Dictionary) -> String:
 	var d := _live_run(ctx)
 	if d == null:
 		return ""
+	var tw := tools_veil(bc, ctx)
+	if tw != "":
+		return tw
 	if ready(bc, ctx, "doom"):
 		var c := champion(d)
 		var did := champion_work(bc, ctx, "doom", SilentDoom.T_STRIKE) if c != null and marks(d).size() <= 1 else ""
@@ -355,12 +541,30 @@ static func line_drop(d: CrusadeDirector) -> Vector2:
 	return Vector2(front.x - 0.5, sum / float(maxi(n, 1))) if front != Vector2.INF else Vector2.INF
 
 
+## Passage's answers (spec 6.5): Windfall oil on the tower or the catapult (a burning line: fire counts two on the tower), Skylift a catapult's or a tower's crew back to their camp (the
+## engine stands till they walk back), Skylift the riders' knot back to their edge, the oil pot under a crowd. (Skylift is refused on the tower and the load beside it: "too heavy".)
+static func tools_passage(bc, ctx: Dictionary) -> String:
+	var d: CrusadeDirector = ctx.d
+	var w := engine_work(bc, ctx, "windfall", {"dir": Vector2(0, 1), "mode": "oil"})
+	if w == "":
+		var lifted := func(q: Person) -> bool: return q.ground_pos.x < -30.0
+		w = crew_work(bc, ctx, "skylift", lifted, {"to": Vector2(-34.0, 0.0)})
+	if w == "":
+		w = rider_work(bc, ctx, "skylift", SkyliftFx.RADIUS - 0.4, 3, SkyliftFx.T_TAKE, {"to": WarRiders.entry(d.field).from})
+	if w == "":
+		w = pot_work(bc, ctx, "windfall")
+	return w
+
+
 ## Windfall stone on the ram (a blow a cast), then on the densest crusaders; Skylift the Standard Bearers and War Priests, with whoever stands about them, down among
 ## our spears.
 static func act_passage(bc, ctx: Dictionary) -> String:
 	var d := _live_run(ctx)
 	if d == null:
 		return ""
+	var tw := tools_passage(bc, ctx)
+	if tw != "":
+		return tw
 	if ready(bc, ctx, "windfall"):
 		if ram_alive(d):
 			var at := ram_ahead(d, WindfallFx.T_DROP)
@@ -401,13 +605,21 @@ static func act_decree(bc, ctx: Dictionary) -> String:
 		return ""
 	if not ready(bc, ctx, "noleave"):
 		return ""
-	if ram_alive(d) and d.ram.crew_beside() >= 1:
+	for e: Variant in [d.tower, d.catapult, d.ram]:  # a held crew cannot roll or load (the tower first once it calls for an answer, then the catapult, the ram)
+		if not tool_alive(e) or e.crew_beside() < 1:
+			continue
 		var near: Array[Person] = []
 		for p in crusaders(d):
-			if p.ground_pos.distance_to(d.ram.ground_pos) <= NoLeaveFx.RADIUS - 0.5:
+			if p.ground_pos.distance_to(e.ground_pos) <= NoLeaveFx.RADIUS - 0.5:
 				near.append(p)
-		if not near.is_empty() and GOD.cast_amber(bc, ctx, d.ram.ground_pos, near):
-			return "leaving is prohibited round the ram's crew"
+		if not near.is_empty() and GOD.cast_amber(bc, ctx, e.ground_pos, near):
+			return "leaving is prohibited round %s's crew" % ("the ram" if e == d.ram else ("the tower" if e == d.tower else "the catapult"))
+	var knot := rider_knot(d, "noleave", NoLeaveFx.RADIUS - 0.6)
+	if int(knot.n) >= 3 and GOD.cast_amber(bc, ctx, knot.at, knot.who):
+		return "leaving is prohibited on a knot of %d riders" % int(knot.n)
+	var pot := pot_work(bc, ctx, "noleave")
+	if pot != "":
+		return pot
 	var best := densest(d, "noleave", NoLeaveFx.RADIUS - 0.6)
 	if float(best.n) >= 3.0 and GOD.cast_amber(bc, ctx, best.at, best.who):
 		return "leaving is prohibited on %d of Halcyon's host" % int(best.n)
@@ -428,10 +640,15 @@ static func act_dominion(bc, ctx: Dictionary) -> String:
 				continue
 			if d.cast_refusal("whisper", b.ground_pos) == "" and not b.shaken() and _cast(ctx, "whisper", b.ground_pos, {"target": b, "to": b.ground_pos}):
 				return "whisper the bearer at %s: his squad turns" % _words(b)
-		if ram_alive(d):  # CW-W9b: one crewman turns the whole crew; the ram stands until a fresh crew walks up
-			for q in living(d.ram.crew):
+		var cap := d.captain
+		if _alive(cap) and d.cast_refusal("whisper", cap.ground_pos) == "" and not cap.shaken() and _cast(ctx, "whisper", lead(ctx, cap, 0.2), {"target": cap, "to": cap.ground_pos}):
+			return "whisper the riders' captain at %s: the riders turn" % _words(cap)
+		for e: Variant in [d.tower, d.catapult, d.ram]:  # CW-W9b: one crewman turns the whole crew; the engine stands until a fresh crew walks up (the catapult then throws at Halcyon)
+			if not tool_alive(e):
+				continue
+			for q in living(e.crew):
 				if d.cast_refusal("whisper", q.ground_pos) == "" and not q.shaken() and _cast(ctx, "whisper", q.ground_pos, {"target": q, "to": q.ground_pos}):
-					return "whisper a crewman at %s: the crew lays down the ram" % _words(q)
+					return "whisper a crewman at %s: the crew lays down the engine" % _words(q)
 		for m in living(d.priests):
 			var hand := _whisper_hand(d, m)
 			if hand != null and d.cast_refusal("whisper", hand.ground_pos) == "" and _cast(ctx, "whisper", hand.ground_pos, {"target": hand, "order": "attack", "foe": m}):
@@ -479,3 +696,28 @@ static func act(type: String, bc, ctx: Dictionary) -> String:
 ## The no-op player: casts nothing.
 static func act_none(_bc, _ctx: Dictionary) -> String:
 	return ""
+
+# --- the scripted deploys (Crusade War 2 spec 7.1, CW2-22) ------------------------------------------------------------------
+
+## The table (tune per gate): each god's level-1 deploy (a position and its works), and what each tool in the level adds (works only; a cell left empty adds nothing).
+const DEPLOYS := {
+	"ruin": {"at": "ford", "works": {"oil": 2}, "tower": {}, "catapult": {}, "riders": {"stakes": 1}},
+	"death": {"at": "hill", "works": {"stakes": 1}, "tower": {"oil": 1}, "catapult": {}, "riders": {}},
+	"veil": {"at": "hill", "works": {"barricade": 1}, "tower": {"oil": 2}, "catapult": {}, "riders": {}},
+	"passage": {"at": "ford", "works": {"barricade": 1}, "tower": {}, "catapult": {}, "riders": {"stakes": 1}},
+	"decree": {"at": "gate", "works": {"barricade": 1}, "tower": {}, "catapult": {}, "riders": {"stakes": 1}},
+	"dominion": {"at": "gate", "works": {"stakes": 1}, "tower": {"oil": 1}, "catapult": {}, "riders": {}},
+}
+
+
+## The deploy of `type` at Halcyon's `level`: {"at", "works"}, always `WarDeploy.valid`; an unknown type stands at the default (no luck: a fixed table).
+static func deploy_for(type: String, level: int) -> Dictionary:
+	if not DEPLOYS.has(type):
+		return WarDeploy.valid(WarDeploy.DEFAULT)
+	var row: Dictionary = DEPLOYS[type]
+	var works: Dictionary = (row.works as Dictionary).duplicate()
+	for tool in CrusadeBook.tools_for(level):
+		for k: String in (row[tool] as Dictionary):
+			works[k] = int(works.get(k, 0)) + int((row[tool] as Dictionary)[k])
+	return WarDeploy.valid({"at": row.at, "works": works})
+

@@ -118,6 +118,15 @@ func light_near(at: Vector2, cast_no: int) -> Array:
 	return out
 
 
+## Where the pots stand that are not lit yet (a cast within OIL_LIGHT_R of one lights it); the scripted policies read it to aim.
+func unlit_spots() -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for pot in _pots:
+		if float(pot.lit) < 0.0 and not bool(pot.spent):
+			out.append(pot.at)
+	return out
+
+
 ## The patches burning now: {at, r, cast, left}.
 func lit() -> Array:
 	var out: Array = []

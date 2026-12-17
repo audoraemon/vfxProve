@@ -6126,7 +6126,7 @@ func _crusade_play(which: String) -> void:
 
 
 ## Crusade War 2 (Task 5): the deploy a scripted crusade stands on, applied before the clock (no panel, no Faith, never `deploy_last`): `--deploy=<gate|ford|hill>` (default gate) and
-## `--works=<stakes,oil,oil,barricade>` (default none). The `none_works` case buys all four at the position (the anti-goal: it must lose). `auto` (the type's table) is Task 10's.
+## `--works=<stakes,oil,oil,barricade>` (default none). The `none_works` case buys all four at the position (the anti-goal: it must lose). `auto` is the type's table (Task 10).
 ## False when the arguments are refused (one BEHAVIOUR refused line).
 func _crusade_deploy(all_works: bool) -> bool:
 	var args := OS.get_cmdline_user_args()
@@ -6134,9 +6134,22 @@ func _crusade_deploy(all_works: bool) -> bool:
 	var works_arg := String(Battlefield.arg_value(args, "--works"))
 	if all_works and works_arg == "":
 		works_arg = "stakes,oil,oil,barricade"
-	if at == "auto":
-		print("BEHAVIOUR refused scenario=crusade --deploy=auto (the per-type table comes with the gate's deploys)")
+	# Task 10: `--deploy=auto` is the type's own table row (CRUSADE_ROUTES.deploy_for(type, --crusade-level)); `--works=auto` its works at a forced position. A run that
+	# casts nothing (the none case) stands on the default deploy (spec 7.1): auto gives it the gate and no works, a forced position keeps the position.
+	var is_play := String(Battlefield.arg_value(args, "--case")) == "play"
+	var god_type := String(Battlefield.arg_value(args, "--god")).split(":")[0]
+	if (at == "auto" or works_arg == "auto") and is_play and not god_type in CRUSADE_ROUTES.FILLED:
+		print("BEHAVIOUR refused scenario=crusade --deploy=auto needs --god=<type>:1 with case play")
 		return false
+	var table: Dictionary = CRUSADE_ROUTES.deploy_for(god_type, maxi(int(Battlefield.arg_value(args, "--crusade-level")), 1)) if is_play else WarDeploy.DEFAULT
+	var table_works: Dictionary = (table.works as Dictionary).duplicate()
+	if at == "auto":
+		at = String(table.at)
+	if works_arg == "auto":
+		works_arg = ""
+		for k: String in table_works:
+			for i in int(table_works[k]):
+				works_arg += ("," if works_arg != "" else "") + k
 	if at != "" and not at in WarDeploy.AT:
 		print("BEHAVIOUR refused scenario=crusade --deploy=%s (one of %s)" % [at, ",".join(WarDeploy.AT)])
 		return false

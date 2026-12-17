@@ -7,6 +7,7 @@ extends RefCounted
 const ROUTES := preload("res://tools/dev/routes/crusade.gd")
 const TD := preload("res://tests/test_crusade_director.gd")
 const GodT1 := preload("res://tools/dev/routes/god_t1.gd")
+const TOOLS := preload("res://tests/test_crusade_tools.gd")
 const PATH := "res://tools/dev/routes/crusade.gd"
 
 
@@ -23,10 +24,12 @@ class FakeBc:
 
 static func run(t) -> void:
 	_filled(t)
+	_deploys(t)
 	_keys(t)
 	_reads(t)
 	_none(t)
 	_battle(t)
+	_answers(t)
 	City.use(&"aldermere")
 
 
@@ -35,6 +38,26 @@ static func _filled(t) -> void:
 		t.check(type in ROUTES.FILLED, "%s has a Crusade policy" % type)
 	t.check(ROUTES.FILLED.size() == GodTree.RING.size(), "FILLED is exactly the six types (%d)" % ROUTES.FILLED.size())
 	t.check(ROUTES.act("nobody", null, {}) == "", "an unknown type does nothing")
+
+
+## The scripted deploys (spec 7.1): valid for every type at every level 1-13, at most 46 Faith, only what a deploy may hold; the none player and an unknown type stand on the default.
+static func _deploys(t) -> void:
+	for type: String in GodTree.RING:
+		var ok := true
+		var worst := 0
+		var l1: Dictionary = ROUTES.deploy_for(type, 1)
+		t.check(l1.at in WarDeploy.AT and not (l1.works as Dictionary).is_empty(), "%s: a level-1 deploy stands at a position and buys a work (%s)" % [type, str(l1)])
+		for level in range(1, 14):
+			var d: Dictionary = ROUTES.deploy_for(type, level)
+			var valid := WarDeploy.valid(d)
+			ok = ok and d == valid and d.at == l1.at
+			worst = maxi(worst, WarDeploy.price(d))
+		t.check(ok, "%s: deploy_for is WarDeploy.valid at every level 1-13 and keeps its position" % type)
+		t.check(worst <= 46, "%s: the dearest deploy costs %d Faith, at most 46" % [type, worst])
+		t.check(WarDeploy.price(ROUTES.deploy_for(type, 1)) <= WarDeploy.price(ROUTES.deploy_for(type, 13)), "%s: a later level never buys less than level 1" % type)
+	t.check(ROUTES.deploy_for("none", 3) == WarDeploy.valid(WarDeploy.DEFAULT), "an unknown type (and the none player) stands on WarDeploy.DEFAULT")
+	t.check(int(ROUTES.deploy_for("ruin", 4).works.get("stakes", 0)) == 1 and int(ROUTES.deploy_for("ruin", 2).works.get("stakes", 0)) == 0, "ruin buys stakes only where the riders come (level 4, not 2)")
+	t.check(int(ROUTES.deploy_for("death", 2).works.get("oil", 0)) == 1 and int(ROUTES.deploy_for("death", 4).works.get("oil", 0)) == 0, "death buys its oil pot where the tower comes (level 2, not 4)")
 
 
 ## The source of one policy: from its `static func act_<type>(` to the next section rule or function that is not its own.
@@ -57,7 +80,8 @@ static func _keys(t) -> void:
 		var own := GodTree.keys_for(type, 1)
 		var used := PackedStringArray()
 		for rx in ['_cast\\(ctx, "(\\w+)"', 'ready\\(bc, ctx, "(\\w+)"', 'champion_work\\(bc, ctx, "(\\w+)"', 'squad_work\\(bc, ctx, "(\\w+)"', 'front_work\\(bc, ctx, "(\\w+)"', 'open_one\\(d, "(\\w+)"', 'densest\\(d, "(\\w+)"',
-				'cast_refusal\\("(\\w+)"']:
+				'cast_refusal\\("(\\w+)"', 'engine_work\\(bc, ctx, "(\\w+)"', 'crew_work\\(bc, ctx, "(\\w+)"', 'captain_work\\(bc, ctx, "(\\w+)"', 'rider_single\\(bc, ctx, "(\\w+)"',
+				'rider_work\\(bc, ctx, "(\\w+)"', 'pot_work\\(bc, ctx, "(\\w+)"']:
 			var re := RegEx.create_from_string(rx)
 			for m in re.search_all(body):
 				var key := m.get_string(1)
@@ -142,3 +166,47 @@ static func _battle(t) -> void:
 		t.check(outside.is_empty(), "%s: only its own pair is cast (outside: %s)" % [type, ",".join(outside)])
 		t.check(aimless.is_empty(), "%s: every cast is aimed at a crusader or the ram, so each can change something (%d casts; aimless: %s)" % [type, casts.size(), ",".join(aimless)])
 		TD._done(s)
+
+
+## Each type answers the tools its level brings (spec 6.5): on the pocket War Field of the level, staged where the tool calls for an answer (the tower 20 units from its dock, the catapult
+## emplaced, the riders ridden in; the standard bearers gone so the policy has nothing else to do), the type's policy looked at once with a caster that makes nothing says the words of its
+## answer. [type, level, stage, a word of the answer].
+static func _answers(t) -> void:
+	var cases := [["ruin", 2, "tower", "the tower"], ["veil", 2, "tower", "the tower"], ["passage", 2, "tower", "the tower"], ["death", 2, "tower", "crewman of the tower"],
+		["dominion", 2, "tower", "crewman at"], ["ruin", 3, "catapult", "the catapult"], ["veil", 3, "catapult", "the catapult"], ["passage", 3, "catapult", "the catapult"],
+		["death", 3, "catapult", "crewman of the catapult"], ["dominion", 3, "catapult", "crewman at"], ["veil", 4, "riders", "rider"], ["death", 4, "riders", "rider"],
+		["dominion", 4, "riders", "riders' captain"], ["ruin", 4, "riders", "riders"], ["passage", 4, "riders", "riders"]]
+	for c: Array in cases:
+		var type: String = c[0]
+		var keys := GodTree.keys_for(type, 1)
+		var s := TOOLS._world(int(c[1]))
+		var d: CrusadeDirector = s.d
+		var rules: Rules = s.rules
+		rules.free_play = true
+		rules.loadout = PackedStringArray(keys)
+		rules.caster = func(_sc: GDScript, _g: Vector2, _e: Dictionary) -> FxTimeline: return FxTimeline.new()
+		var slots := {}
+		for i in keys.size():
+			slots[String(keys[i])] = i
+		var ctx := {"rules": rules, "slots": slots, "d": d, "crowd": s.crowd, "memo": {}, "mission": null}
+		match String(c[2]):
+			"tower":
+				TOOLS._go(s, CrusadeDirector.SECOND_WAVE_AT + 0.5)
+				TOOLS._roll_tower(d, 20.0)
+			"catapult":
+				TOOLS._go(s, CrusadeDirector.SECOND_WAVE_AT + 0.5)
+				var cat := d.catapult
+				cat._s = cat._road_end_s - 0.05
+				cat.ground_pos = cat._point_on(cat._road, cat._s)
+				for p in cat.crew:
+					p.ground_pos = cat.ground_pos
+					p._sync_position()
+				TOOLS._go(s, 1.0)
+			"riders":
+				TOOLS._go(s, WarRiders.RIDERS_AT + 3.0)
+		d.bearers.clear()
+		d.priests.clear()
+		TOOLS._wreck_ram(d)
+		var one: String = ROUTES.act(type, FakeBc.new(), ctx)
+		t.check(one.contains(String(c[3])), "%s at level %d, the %s staged: answers with \"%s\" (did: %s)" % [type, int(c[1]), c[2], c[3], one])
+		TOOLS._done(s)

@@ -3,6 +3,7 @@
 # and prints one verdict line, so fifty gates need not be read by hand.
 # usage: bash tools/dev/gate.sh <scenario> [--route=b] [--board] [--extra='--path=festival ...'] [--jobs=N]
 #        [--case=toll]   (v0.11.2, D32: a Lantern night's toll case; see below)
+#        [--case=none_works]   (Crusade War 2: the three none_works runs only; PASS iff all three lose; `gate crusade case=none_works lost=K/3 idle_max=S PASS|FAIL`)
 #        [--city=<id>]   (v0.12, D23: appended to every run, e.g. --city=capital; the verdict line then reads `gate <scenario> city=<id> route=...`)
 #        [--with-none]   (v0.12, D23: with --route=b also runs the three none cases and judges none_lost 3/3, FAIL otherwise; route a always does)
 #        [--god=<type>:<tier>]   (god T1R, spec 9: the per-type gate -- every run plays that god type's own policy with its Tier 1 powers
@@ -10,6 +11,7 @@
 #        [--only-power=<key>]   (Tier 2 gate: with --god=<type>:2, every run plays the one-power bot, loadout [key]; the verdict line reads
 #                         `route=god:<type>:only:<key>`; see god_gate.sh --one-power)
 #        [--layout=<i>]  (Tier 2 gate: the Tier 2 scenario plays its director's LAYOUTS[i] in every run, S16)
+#        [--look-alt]    (Crusade War 2, CW2-22: every run plays DAY on an odd seed and NIGHT on an even one, passed to behaviour_check as --look=day|night)
 #        [--look=night]  (Tier 2 gate: every run plays the night look, passed to behaviour_check; the verdict line is unchanged)
 #        [--wins=N]      (Tier 1 rework G3: the wins a --god gate needs, default 2; a board mission's per-type gate passes 3, the W-R5 bar)
 #        [--idle-max=N]  (god T1R: the longest idle stretch a play run may have, default 45; Prayers x Death's per-type gate passes 60, D34,
@@ -31,7 +33,7 @@
 # D33); no idle stretch over 45 s in a play run. A play run whose result line has no idle= makes idle_max ? and the gate FAIL.
 set -u
 G=${G:-/c/BURIN_NITRO/Godot/Godot_v4.7.2-stable_win64_console.exe}
-S=""; ROUTE=a; BOARD=""; EXTRA=""; JOBS=6; RARG=""; ONLYCASE=""; CITY=""; CARG=""; WITHNONE=0; FROM=""; GOD=""; GARG=""; ONLYP=""; XARG=""; IDLE_MAX_OK=45; ROUTE_A=0; WINS_NEED=2
+S=""; ROUTE=a; BOARD=""; EXTRA=""; JOBS=6; RARG=""; ONLYCASE=""; CITY=""; CARG=""; WITHNONE=0; FROM=""; GOD=""; GARG=""; ONLYP=""; XARG=""; IDLE_MAX_OK=45; ROUTE_A=0; WINS_NEED=2; LOOKALT=0
 for a in "$@"; do case "$a" in
   --route=b) ROUTE=b; RARG="--route=b";;
   --route=a) ROUTE=a; ROUTE_A=1;;
@@ -39,12 +41,14 @@ for a in "$@"; do case "$a" in
   --only-power=*) ONLYP="${a#--only-power=}"; XARG="$XARG --only-power=$ONLYP";;
   --layout=*) XARG="$XARG --layout=${a#--layout=}";;
   --look=night) XARG="$XARG --look=night";;
+  --look-alt) LOOKALT=1;;
   --idle-max=*) IDLE_MAX_OK="${a#--idle-max=}";;
   --wins=*) WINS_NEED="${a#--wins=}";;
   --board) BOARD="--board";;
   --extra=*) EXTRA="${a#--extra=}";;
   --jobs=*) JOBS="${a#--jobs=}";;
   --case=toll) ONLYCASE=toll;;
+  --case=none_works) ONLYCASE=none_works;;
   --city=*) CITY="${a#--city=}"; CARG="--city=$CITY";;
   --with-none) WITHNONE=1;;
   --from-refs=*) FROM="${a#--from-refs=}";;
@@ -60,11 +64,12 @@ CASES="none play"; { [ "$ROUTE" = b ] || [ "$ROUTE" = god ]; } && [ "$WITHNONE" 
 [ -n "$ONLYCASE" ] && CASES="$ONLYCASE"  # --case=toll: the three toll runs only
 : > "$T/jobs"
 for c in $CASES; do for n in 1 2 3; do echo "$c $n" >> "$T/jobs"; done; done
-export G S BOARD RARG EXTRA CARG GARG XARG T
+export G S BOARD RARG EXTRA CARG GARG XARG T LOOKALT
 run_one() { # case seed
-  local c="$1" n="$2" o
+  local c="$1" n="$2" o la=""
+  [ "$LOOKALT" = 1 ] && { [ $((n % 2)) = 1 ] && la="--look=day" || la="--look=night"; }
   o=$(timeout 600 "$G" --headless --path . --fixed-fps 60 --audio-driver Dummy -s tools/dev/behaviour_check.gd -- \
-    --scenario="$S" --case="$c" --seed="$n" $BOARD $RARG $GARG $XARG $CARG $EXTRA 2>&1)
+    --scenario="$S" --case="$c" --seed="$n" $BOARD $RARG $GARG $XARG $la $CARG $EXTRA 2>&1)
   echo "$o" > "$T/$c.$n.log"
   echo "$o" | grep -a "BEHAVIOUR" | grep -a -E " (result|end) .*won=" | tail -1 > "$T/$c.$n.res"
   echo "$o" | grep -a -o 'checksum=-\?[0-9]*' | tail -1 > "$T/$c.$n.sum"
@@ -77,7 +82,8 @@ if [ -n "$FROM" ]; then
   [ -f "$FROM" ] || { echo "gate.sh: --from-refs=$FROM is not a file" >&2; exit 2; }
   cat tools/dev/refs/*.tsv | tr -d '\r' | grep -v '^#' | awk -F'\t' 'NF>=3 {print $1 "\t" $2}' | norm_args > "$T/index"
   while read -r c n; do
-    a="--scenario=$S --case=$c --seed=$n $BOARD $RARG $GARG $XARG $CARG $EXTRA"
+    la=""; [ "$LOOKALT" = 1 ] && { [ $((n % 2)) = 1 ] && la="--look=day" || la="--look=night"; }
+    a="--scenario=$S --case=$c --seed=$n $BOARD $RARG $GARG $XARG $la $CARG $EXTRA"
     key=$(printf 'x\t%s\n' "$a" | norm_args | cut -f2)
     name=$(awk -F'\t' -v k="$key" '$2 == k {print $1; exit}' "$T/index")
     if [ -z "$name" ] && [ "$c" = none ]; then  # a none run casts nothing: the row without the god
@@ -106,7 +112,7 @@ for c in $CASES; do for n in 1 2 3; do
     tail -n 8 "$T/$c.$n.log" >&2
   fi
   echo "$S $c seed=$n won=${won:-?} reason=${reason:-?} time=${tm:-?} idle=${idle:-?} ${casts:+$casts }${sum:-checksum=?}"
-  if [ "$c" = none ]; then
+  if [ "$c" = none ] || [ "$c" = none_works ]; then
     [ "$won" = false ] && lost=$((lost+1))
   else
     if [ "$won" = true ]; then
@@ -145,6 +151,13 @@ if [ "$idle_ok" -eq 0 ]; then idle_show="?"; verdict=FAIL; else
 fi
 # The toll case (v0.11.2, D32): the policy waits for the toll on purpose, so only the wins are judged (at least 2 of 3); the idle stretch and the
 # median are reported, not judged.
+if [ "$ONLYCASE" = none_works ]; then
+  verdict=PASS; [ "$lost" -ne 3 ] && verdict=FAIL
+  [ "$refused" = 1 ] && verdict=FAIL
+  echo "gate $S case=none_works lost=$lost/3 $verdict"
+  [ "$verdict" = PASS ]
+  exit
+fi
 if [ -n "$ONLYCASE" ]; then
   verdict=PASS; [ "$wins" -lt 2 ] && verdict=FAIL
   [ "$refused" = 1 ] && verdict=FAIL

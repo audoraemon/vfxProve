@@ -7,7 +7,7 @@ N=${1:-8}
 G=${G:-/c/BURIN_NITRO/Godot/Godot_v4.7.2-stable_win64_console.exe}
 LOG=$(mktemp -d "${TMPDIR:-/tmp}/kak_suite.XXXX")
 for i in $(seq 1 "$N"); do
-  ( timeout 1800 "$G" --headless --path . --script res://tests/run_part.gd -- --part=$i --of=$N > "$LOG/part_$i.log" 2>&1 ) &
+  ( timeout 3600 "$G" --headless --path . --script res://tests/run_part.gd -- --part=$i --of=$N > "$LOG/part_$i.log" 2>&1 ) &
 done
 wait
 total=0; fails=0; bad=0

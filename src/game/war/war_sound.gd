@@ -47,7 +47,24 @@ const CUES := {
 	PULSE: [&"msn_chant", -14.0],
 	HERALD: [&"town_horn", 0.0],
 	PROPHET: [&"sol_order", 0.0],
+	TOWER_LEAVES: [&"giant_step", -6.0],
+	TOWER_DOCKS: [&"collapse_timber", 2.0],
+	UNBAR: [&"cg_shut", -3.0],
+	CATAPULT_THROW: [&"jg_windup", -4.0],
+	STONE_LANDS: [&"collapse_stone", 1.0],
+	RIDERS_HORN: [&"town_horn", 2.0],
+	RIDERS_HOOVES: [&"msn_knights", 0.0],
 }
+## Crusade War 2's tools (one-shots only: no loop, no drum, no rolling bed for the engines): the tower leaves camp, docks on the wall, the load unbars
+## the gate, the catapult throws, the stone lands, the riders' horn at the telegraph and their hooves once at the charge.
+const TOWER_LEAVES := &"tower_leaves"
+const TOWER_DOCKS := &"tower_docks"
+const UNBAR := &"unbar"
+const CATAPULT_THROW := &"catapult_throw"
+const STONE_LANDS := &"stone_lands"
+const RIDERS_HORN := &"riders_horn"
+const RIDERS_HOOVES := &"riders_hooves"
+const CW2 := [TOWER_LEAVES, TOWER_DOCKS, UNBAR, CATAPULT_THROW, STONE_LANDS, RIDERS_HORN, RIDERS_HOOVES]
 const MOB := &"msn_mob"
 ## The melee bed: nothing under MOB_MIN engaged; from MOB_GAP.y seconds apart and MOB_LOW dB at MOB_MIN up to MOB_GAP.x and MOB_HIGH at MOB_FULL.
 const MOB_MIN := 3

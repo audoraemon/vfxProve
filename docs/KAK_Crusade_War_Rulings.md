@@ -274,3 +274,83 @@ Ruling: CW-G2 - The gate is `crusade_gate.sh` (one type per call, both looks, `-
 - **CW2-T10f (a public read of the pots).** `WarWorks.unlit_spots()` (new, neutral) gives the places of the pots not yet lit, so the policies aim at what the field shows and never at a private member.
 - **CW2-T10g (`--deploy=auto`, `--works=auto`).** `behaviour_check` reads the type's `deploy_for` at `--crusade-level` for `--deploy=auto` (position and works) or `--works=auto` (works at a forced position); only the play case reads it, so a none run is the default deploy (or the forced position with no works). `--case=none_works` in `gate.sh`/`crusade_gate.sh` runs the anti-goal's three seeds and judges them lost.
 - **CW2-T10h (what the gate showed before the answers).** With `deploy_for` and the level-1 policies unchanged, five of 51 calls failed: Ruin at levels 5 and 6 (1/3, 0/3) and Passage at levels 4, 6 and 7 (1/3 each); every position set and `none_works` already passed. The answers above (Ruin: the tower, the catapult; Passage: the engines and the riders' knot) took all five to 2/3 or better. No Halcyon number was touched; no deploy cell was changed.
+
+## Crusade War 2, spec §13 (CW2-1 to CW2-22; CW2-1 to CW2-4 are also under Task 2 with the build's wording; marked (user) = the user decided)
+
+- **CW2-1.** (user) A battalion is up to three squads of one unit, one role and one wave under one banner, on both sides; Halcyon's line footmen and crossbows and our spears and archers form them.
+- **CW2-2.** A battalion is a grid of squads, not one bigger squad: each member keeps its slots, look, rout and turn; a member that routs, turns or is handed to a crew leaves it and does not rejoin.
+- **CW2-3.** A marching battalion is a column of its members one behind another; formed, holding or shooting it stands its members abreast; the offset between members is one figure gap.
+- **CW2-4.** Waves send battalions BATTALION_STAGGER (28 s) apart; one banner per battalion, members draw none.
+- **CW2-5.** (user) The deploy is intro time after the opening, at most 20 s, Ready starts the clock, the opening's any-key skip never skips it; leaving before the clock spends and forfeits nothing.
+- **CW2-6.** (user) Three positions, GATE (default, today's numbers), FORD and HILL, with the gains and costs of spec §4.2; engines are the god's job at every position (CW-P7 extended to every engine and crew).
+- **CW2-7.** Position anchors move to clear the farm's solids; the farm never moves for a position.
+- **CW2-8.** (user) Works are stakes (10 Faith), up to two oil pots (8 each) and a barricade (20), paid when the clock starts in the same write as `in_night`; a run with no god slot pays nothing; abandoning refunds nothing.
+- **CW2-9.** An oil pot fires only from a god cast aimed within 1.5; its burn is that cast's (CW-W1); a ring and CW-W8 apply.
+- **CW2-10.** The barricade is no WalkGrid blocker: figures cross it slowed, engines stop and strike it three times.
+- **CW2-11.** The bots' default deploy is GATE with no works; scripted deploys are the fixed table in `routes/crusade.gd`; the player's default is their last deploy at that town.
+- **CW2-12.** (user) Survivors stay veterans as CW6 and CW-F2 say; Deploy shows them.
+- **CW2-13.** (user) On a won crusade each militia figure killed costs one believer of the town, never below 50%; a lost crusade costs nothing beyond its fall.
+- **CW2-14.** (user) Every Standard Bearer felled or turned in a won crusade is a banner taken; they hang on the town's walls (six shown), added after every other decor piece; a loss takes none and none back.
+- **CW2-15.** (user) A won crusade whose Champion fell sends his relic to the God's Chamber; each crusade's Champion is the first of the six this god has not felled.
+- **CW2-16.** New `GodSlot` keys `crusades`, `trophies`, `relics`, `deploy_last` load empty from old saves, drop unknown towns and ids, clamp counts; no version bump.
+- **CW2-17.** (user) The level is one plus the crusades fought at that town (won, lost or abandoned): 2 tower, 3 catapult, 4 riders, then the pairs tower+catapult, catapult+riders, tower+riders in turn; never all three.
+- **CW2-18.** (user) Every tool's figures come from Halcyon's footmen; C, the shares and H1-H9 never change; a tool that would leave fewer than 16 line footmen is not brought, and every screen shows what the muster brings.
+- **CW2-19.** The tower takes 3 power blows (fire two), docks to cost our morale 10 and lands 8 on the wall walk, who unbar 4 gate blows after 20 s while 3 stand.
+- **CW2-20.** The catapult throws every 14 s at our largest block with a 2.5 s shadow; its stone is a crusader blow; 2 power blows wreck it; a turned crew throws at Halcyon.
+- **CW2-21.** The riders (6, H10) ride in at 120 s from the edge opposite the knights' flank, telegraphed 8 s ahead; their captain's turn turns them.
+- **CW2-22.** Gate sets: base (level 1, default deploy, both looks), positions (FORD and HILL forced, level 1), none_works (every position), and levels 2-7 (scripted deploys); position and level rows use DAY on odd seeds and NIGHT on even.
+
+## Crusade War 2, Task 1: save, levels, muster and the fallen cost
+
+- **CW2-T1a.** A tool that does not fit ends the level's list: the first that fails the 16-line-footmen test drops itself and every tool after it (a pair keeps its first only when the first fits).
+- **CW2-T1b.** Tool figures leave H1 (`units[H1]` is reduced); the tower's crew, its load and the catapult's crew are tracked as named roles, not in `units[H8]`/`units[H1]` again; the riders are `units[H10]`. `total(CRUSADE_SIDE)` still equals C.
+- **CW2-T1c.** H10 wears the holy_knight design until its own art lands (PeopleArt has no halcyon_rider yet; test_crusade_muster requires every roster design in the atlas).
+- **CW2-T1d.** `Conquest.fallen_cost` mutates the slot like `hold`/`fall`; `take_banners` returns the number taken now; a forfeit's crusade dict carries the same new keys with zeros.
+- **CW2-T1e.** `deploy_last` is saved from `crusade.deploy` on a bank (won or lost); the forfeit has no outcome and keeps the old one. `crusades` is capped at 99 like trophies.
+
+## Crusade War 2, Task 3: deploy data (positions, works, perks)
+
+- **CW2-12.** Position anchors that cannot fit a muster's widest row move as data: the ford's archers lean 1.3 toward the field's middle and its stakes sit 2.0 ahead, 4 long (CW2-7 applied).
+
+## Crusade War 2, Task 4: the tower, the catapult and the riders, headless
+
+- **CW2-T4-1.** The riders' lane runs at x 29.4 (between our two tents on either edge), not 22: the farm's solids (haystack, stone wall, barn, farmhouses) close x 22 on both edges; x 29.4 is clear of every blocker, the hill and the wood in all 72 layouts.
+- **CW2-T4-2.** TOWER_ARRIVE 205 s is the absolute docking time for a tower set out at TOWER_START 84 s (121 s of road); the director builds it with wave 2.
+- **CW2-T4-3.** One cast counts once on the tower, with the heavier of its hits (fire 2); a docked tower needs no crew (crew turned or killed after docking changes nothing); a wreck stops the unbar for good and leaves the load stationed on the wall for the director.
+- **CW2-T4-4.** The tower's load is stationed, never pathed (wall is solid); an unbar counts a figure only if alive and not fled, frightened or confused; fewer than 3 pauses the count (tag "UNBAR HELD n").
+- **CW2-T4-5.** The catapult's first stone lands CATAPULT_EVERY after it is emplaced; a stone under its shadow is committed unless the catapult is wrecked or the battle ends; no target holds the countdown at the warning mark ("CATAPULT - HOLDS"). Catapult pace 0.7 u/s (in place about 23 s after setting out on a 16-unit road; tune).
+
+## Crusade War 2, Task 7: the Deploy panel
+
+- **CW2-T7a.** The panel's finished signal is `deployed(d)`, not `ready` (Node already has a `ready` signal); `changed(d)` is as planned.
+- **CW2-T7b.** W is the oil pot key and also a pan key, so while the panel is up the arrow keys pan and WASD do not (the pan resumes with the clock).
+- **CW2-T7c.** A night with no god slot (`works_faith == -1`) opens no panel at all (the plan's "no slot pays nothing" read as "no deploy"); the panel itself also shows works free if ever given -1.
+- **CW2-T7d.** The deploy keeps `_intro_left` up (intro time: nothing steps, the clock stays stopped); the camera glides over the chosen position's line, and a pan by the player lets the glide go.
+- **CW2-T7e.** Ghost list format (director's `deploy_ghosts()`): {kind: row|ring|line|pot, a, b | at, r, faint, foe, label}; built by `CrusadeDeploy.ghosts_for(field, choice)`.
+- **CW2-T7f.** A dock is at most 22% of the screen's width; the town name plate over the gate is hidden during the deploy.
+
+## Crusade War 2, Task 8: World Map, Prepare, Info and Results words
+
+- **CW2-T8a.** A crusade town's map plate grows upward one row per extra row, capped at a top of 239 (Aldermere's click area ends at 238); the content hangs from the plate's bottom.
+- **CW2-T8b.** Halcyon's level ("2nd crusade") is written beside the town's name on the plate; the plate's rows are the tool (a pair is shortened to a list when too wide), the state, veterans and banners, the cost of a fall, and the pay.
+- **CW2-T8c.** Prepare's BATTLE row gives way to BRINGS (the ram is its first word) and COST is added; a crusade briefing has a one-line hint so the rows clear it.
+- **CW2-T8d.** The hub's marks line is drawn in small text under its crusade line; with four or more lines the stack starts higher and steps by 13.
+- **CW2-T8e.** The works card shows whenever `works_faith >= 0` (a god slot); its spot key is answered by the director in Task 7.
+
+## Crusade War 2, Task 9: banners on the town walls, relics in the Chamber
+
+- **CW2-T9a.** Relics are 16x16 in the Chamber (the room draws 2 px per unit, so 32 would be twice as fine as the painting and 64 wide); the niche holds six in 2 columns x 3 rows. Filled from the sill up.
+- **CW2-T9b.** A banner's decor node sorts SORT_NUDGE (20 px) lower than its ground point (drawing unchanged), because wall pieces' sort point is their front corner.
+- **CW2-T9c.** Banner cloth order by spot: whole, torn, whole, scorched, whole, torn (one banner reads whole).
+
+## Crusade War 2, Task 11: art
+
+- **CW2-T11a (art review).** The art lane's sheets were judged against spec §10's bar (`.superpowers/sdd/2026-12-16-cw2/art/00_quality_bar.md`; sheets 01-06 beside it); the tower and catapult are object sheets in the 48 px war atlas drawn like the ram, the riders are 9-frame clips (frame 0 dropped), the works are War Field atlas cells; banners and relics came in with Task 9.
+
+## Crusade War 2, Task 12: sounds, bench, launchers and the gate (2026-12-17)
+- **CW2-T12a (the tools' sounds).** Seven one-shot kinds in `WarSound` (`CW2`): TOWER_LEAVES (`giant_step`, -6 dB, once as the tower leaves camp), TOWER_DOCKS (`collapse_timber`, +2), UNBAR (`cg_shut`, -3), CATAPULT_THROW (`jg_windup`, -4, at the stone's release), STONE_LANDS (`collapse_stone`, +1), RIDERS_HORN (`town_horn`, +2, at the 8 s telegraph) and RIDERS_HOOVES (`msn_knights`, once as the riders enter at the charge). Existing `Sfx.CATALOG` cues only; none loops; no march drum, no march loop, no rolling bed for the engines (the user disliked the soldiers' march). `test_war_sound` checks each kind maps to an existing non-loop cue.
+- **CW2-T12b (the bench).** `--bench` on the crusade now reads `--muster=capital`, `--crusade-level=N` (Mission) and `--bench-works` (every work laid: one stakes, two oil pots, the barricade, at the gate). Bench rows are judged on the median of runs when one run shows a 1% low just under 60 fps: the DAY rows swing (one of three runs of the same row read 56 fps, the other two 69 and 90).
+- **CW2-T12c (the play launchers).** `--play=crusade` takes `--crusade-level=N` (the dev muster at Halcyon's level N) and `--faith=N` (a purse so the Deploy panel opens; there is no god slot, so nothing is paid or saved). `Play - Crusade Deploy.bat` uses `--show=crusade-deploy` (a real slot on user://test_show*.cfg: veterans, banners, Faith paid on Ready).
+- **CW2-T12d (the CI judge from refs).** `gate.sh --from-refs` looks a none run up without its `--god` first (the crusade's none rows keep `--dev-tree`), then without `--dev-tree` as before. Only seed 1 has a reference row for the new sets, so the CI judge reads seed 1 of them.
+- **CW2-T12e (user answers to spec section 14, 2026-12-16).** Q1, Q2: one tool per crusade, then a rotating pair, never all three. Q3: a lost crusade still raises Halcyon's level. Q4: one believer per fallen figure on a win, which may drop the town under 90% (the next crusade then waits until the town is back to 90%). Q5: works last one battle only.
+- **CW2-T12f (suite part timeout).** `run_suite_parallel.sh` stops a part after 3600 s, not 1800: part 5 runs longer than 30 minutes on this machine (the base branch too), and the old cap killed it with no result line.

@@ -2088,6 +2088,7 @@ func _make_tower(parent: Node) -> void:
 	if marks != null:
 		marks.add_figure(tower, func() -> int: return WarSquad.SIDE_HALCYON)
 	_banner(BANNER_TOWER_ROLLS)
+	cue.emit(WarSound.TOWER_LEAVES, field.road()[0])
 
 
 func _make_catapult(parent: Node) -> void:
@@ -2107,12 +2108,13 @@ func _make_catapult(parent: Node) -> void:
 		if marks != null:
 			marks.add_shadow(to, WarCatapult.STONE_R, marks.now() + eta))  # the stone's shadow: no hidden hit
 	catapult.stone_thrown.connect(func(from: Vector2, to: Vector2, flight: float) -> void:
+		cue.emit(WarSound.CATAPULT_THROW, from)
 		if shots != null:
 			shots.add(from, to, WarShots.Kind.STONE, flight))
 	catapult.throw_cancelled.connect(func(to: Vector2) -> void:
 		if marks != null:
 			marks.drop_shadow(to))
-	catapult.stone_landed.connect(func(to: Vector2) -> void: cue.emit(WarSound.RAM, to))
+	catapult.stone_landed.connect(func(to: Vector2) -> void: cue.emit(WarSound.STONE_LANDS, to))
 	catapult.catapult_wrecked.connect(_on_catapult_wrecked)
 	for p in _cat_crew.members():
 		_guarded[p] = {"engine": catapult, "load": false}
@@ -2204,7 +2206,7 @@ func _on_wall(at: Vector2) -> bool:
 func _on_tower_docked() -> void:
 	morale.tower_docked()
 	_banner(BANNER_TOWER_DOCKED)
-	cue.emit(WarSound.KNIGHTS, tower.ground_pos)
+	cue.emit(WarSound.TOWER_DOCKS, tower.ground_pos)
 
 
 func _on_tower_landed(_figures: Array) -> void:
@@ -2216,7 +2218,7 @@ func _on_tower_landed(_figures: Array) -> void:
 ## The load's unbar: the gate loses UNBAR_BLOWS and the load climbs down into the town and leaves the field (not dead, not fled).
 func _on_unbarred(blows: int) -> void:
 	_banner(BANNER_UNBAR)
-	cue.emit(WarSound.RAM, field.gate_front())
+	cue.emit(WarSound.UNBAR, field.gate_front())
 	for i in blows:
 		_gate_blow(true)
 	if _tower_load == null:
@@ -2289,7 +2291,7 @@ func _tools_look() -> void:
 func _riders_stage() -> void:
 	if elapsed >= WarRiders.RIDERS_AT - WarRiders.TELEGRAPH and not _told.has(3):
 		_told[3] = true
-		cue.emit(WarSound.HORN, WarRiders.entry(field).from)
+		cue.emit(WarSound.RIDERS_HORN, WarRiders.entry(field).from)
 		_banner(WarRiders.banner_words(field))
 	if elapsed >= WarRiders.RIDERS_AT and not _stage.has("riders"):
 		_stage["riders"] = true
@@ -2314,7 +2316,7 @@ func _ride_riders() -> void:
 		pts.append(lane[i])
 	_routes[sq] = {"pts": pts, "i": 0, "then": WarSquad.Order.CHARGE, "to": _rider_goal, "live": true, "gallop": true}  # the riders ride the lane at the charge's pace, not the column's march (CW2-T6q)
 	sq.order(WarSquad.Order.CHARGE, pts[0])
-	cue.emit(WarSound.KNIGHTS, e.from)
+	cue.emit(WarSound.RIDERS_HOOVES, e.from)  # a short one-shot at the charge, never a loop
 
 
 ## Where the riders go: our archers' middle while any live, else our Prophet, else our nearest block.

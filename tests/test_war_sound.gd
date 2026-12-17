@@ -42,8 +42,11 @@ static func _catalog(t) -> void:
 		var cue: StringName = WarSound.CUES[kind][0]
 		t.check(Sfx.CATALOG.has(cue) and Sfx.paths_for(cue).size() >= (2 if kind in WarSound.TASK_11 else 1), "%s plays the existing cue %s" % [kind, cue])
 		t.check(cue != &"msn_mob" and not Sfx.CATALOG[cue].get("loop", false), "%s is a one-shot, not a loop" % kind)
+	for kind: StringName in WarSound.CW2:
+		t.check(WarSound.CUES.has(kind) and Sfx.CATALOG.has(WarSound.CUES[kind][0]) and not Sfx.CATALOG[WarSound.CUES[kind][0]].get("loop", false), "CW2 kind %s maps to an existing one-shot cue" % kind)
+	t.check(WarSound.CW2.size() == 7 and WarSound.CUES[WarSound.RIDERS_HOOVES][0] != &"msn_mob", "seven CW2 kinds; the hooves are one shot at the charge")
 	t.check(Sfx.CATALOG.has(WarSound.MOB) and int(Sfx.CATALOG[WarSound.MOB].voices) == 1, "the melee bed is a one-voice cue")
-	t.check(WarSound.CUES.size() == 16 and not Sfx.CATALOG.has(&"war_march") and not Sfx.CATALOG.has(&"march_drum"), "seven cues, no march sound")
+	t.check(WarSound.CUES.size() == 23 and not Sfx.CATALOG.has(&"war_march") and not Sfx.CATALOG.has(&"march_drum"), "seven cues, no march sound")
 
 
 static func _bed(t) -> void:

@@ -312,6 +312,8 @@ func _ready() -> void:
 			(_director as CubeDirector).bench()
 		if _director is CrusadeDirector:
 			(_director as CrusadeDirector).bench()
+			if "--bench-works" in args:
+				(_director as CrusadeDirector).apply_deploy({"at": "gate", "works": {"stakes": 1, "oil": 2, "barricade": 1}})  # every work laid (Crusade War 2 bench)
 			# `--bench-after=SECONDS` (default 0): the battle runs this long before the frames are timed, so both waves are engaged and the Champion
 			# (wave 3, 168 s) is on the field: the peak (Crusade War CW27; the bench keeps every figure alive).
 			var crusade_after := Battlefield.arg_value(args, "--bench-after")
@@ -1322,7 +1324,15 @@ func _mission_def(args: PackedStringArray) -> MissionDef:
 	if night_def.is_valid():
 		return night_def.call()
 	var wanted_mission := Battlefield.arg_value(args, "--mission") if autostart else ""
-	return def_for(wanted_mission if wanted_mission != "" else mission_id, _on_board(args), descend, maxi(at_tier, wanted_tier(args)))
+	var chosen := def_for(wanted_mission if wanted_mission != "" else mission_id, _on_board(args), descend, maxi(at_tier, wanted_tier(args)))
+	if "--bench" in args and chosen != null and chosen.director == CrusadeDirector:
+		# The crusade's bench (Crusade War 2, spec 11): `--muster=capital` the Capital's host at half its believers, `--crusade-level=N` Halcyon's level there.
+		var bench_level := maxi(int(Battlefield.arg_value(args, "--crusade-level")), 1)
+		if Battlefield.arg_value(args, "--muster") == "capital":
+			chosen.muster = CrusadeMuster.make("capital", int(Conquest.population("capital") * 0.5), 0, bench_level)
+		elif bench_level > 1:
+			chosen.muster = CrusadeMuster.make(CrusadeDirector.DEV_TOWN, CrusadeDirector.DEV_BELIEVERS, 0, bench_level)
+	return chosen
 
 
 ## The mission for `id` (v0.11 M1): on the board, its tier's version (TierBook.board(), with `state`'s upgrades); else

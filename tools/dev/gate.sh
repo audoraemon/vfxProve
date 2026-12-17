@@ -86,10 +86,13 @@ if [ -n "$FROM" ]; then
     a="--scenario=$S --case=$c --seed=$n $BOARD $RARG $GARG $XARG $la $CARG $EXTRA"
     key=$(printf 'x\t%s\n' "$a" | norm_args | cut -f2)
     name=$(awk -F'\t' -v k="$key" '$2 == k {print $1; exit}' "$T/index")
-    if [ -z "$name" ] && [ "$c" = none ]; then  # a none run casts nothing: the row without the god
-      a2=$(printf '%s\n' $a | grep -v -e '^--god=' -e '^--dev-tree$' | tr '\n' ' ')
-      key=$(printf 'x\t%s\n' "$a2" | norm_args | cut -f2)
-      name=$(awk -F'\t' -v k="$key" '$2 == k {print $1; exit}' "$T/index")
+    if [ -z "$name" ] && [ "$c" = none ]; then  # a none run casts nothing: the row without the god (the crusade's none rows keep --dev-tree; older rows drop it too)
+      for drop in '^--god=' '^(--god=.*|--dev-tree)$'; do
+        a2=$(printf '%s\n' $a | grep -v -E "$drop" | tr '\n' ' ')
+        key=$(printf 'x\t%s\n' "$a2" | norm_args | cut -f2)
+        name=$(awk -F'\t' -v k="$key" '$2 == k {print $1; exit}' "$T/index")
+        [ -n "$name" ] && break
+      done
     fi
     line=""; [ -n "$name" ] && line=$(grep -a "^$name: " "$FROM" | tail -1)
     echo "${name:-no reference row} (--from-refs): ${line:-no result line in $FROM}" > "$T/$c.$n.log"

@@ -1461,6 +1461,19 @@ func _build_mission() -> Mission:
 	if play_tier_now > 0:
 		mission.might_tier = play_tier_now  # a --play night plays one god's gauge of the mission's tier, as the gates' bots do (behaviour_check --god)
 	mission.wish_god = play_wish_god(_play_type, _in_campaign, _in_endless)  # and draws the wishes that god type proved (P7), as --god does
+	if _play_id != "" and CrusadeBook.is_crusade(_play_id):
+		# A crusade play test (Crusade War 2 Task 12): `--crusade-level=N` musters Halcyon at that level (its tools), `--faith=N` gives the Deploy panel a purse
+		# (no god slot: nothing is paid or saved). Without either flag the dev muster plays as before.
+		var play_args := OS.get_cmdline_user_args()
+		var play_level := maxi(int(Battlefield.arg_value(play_args, "--crusade-level")), 1)
+		var play_purse := Battlefield.arg_value(play_args, "--faith")
+		if play_level > 1 or play_purse != "":
+			mission.night_def = func() -> MissionDef:
+				var d := MissionBook.crusade()
+				d.muster = CrusadeMuster.make(CrusadeDirector.DEV_TOWN, CrusadeDirector.DEV_BELIEVERS, 0, play_level)
+				if play_purse != "":
+					d.works_faith = maxi(int(play_purse), 0)
+				return d
 	if _in_endless and god != null:
 		# Endless Night's night (god P1, spec §9.1): the god's version of the drawn mission, its learned levels, wishes seeded by the
 		# god and its night (the same after a quit and a return), no restart, and the clock's start is written to the god's file (P9).

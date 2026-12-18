@@ -443,9 +443,13 @@ static func _bank_crusade(slot: GodSlot, town: String, cast: PackedStringArray, 
 	var gained := {"levels": PackedInt32Array(), "points": 0, "lost": 0, "capped": slot.capped()}
 	var faith := 0
 	var dp := 0
+	var named := {}
 	if won:
 		cost = Conquest.fallen_cost(slot, town, fallen)  # first: the veterans' cap reads the believers that are left
 		held = Conquest.hold(slot, town, survivors)
+		var fought_won := report.duplicate()
+		fought_won["won"] = true
+		named = Conquest.name_veterans(slot, town, fought_won)  # after the veterans are kept (CW3-28)
 		banners = Conquest.take_banners(slot, town, banners_won)
 		if champion_felled:
 			relic = Conquest.bear_relic(slot, champion)
@@ -454,12 +458,14 @@ static func _bank_crusade(slot: GodSlot, town: String, cast: PackedStringArray, 
 		gained = slot.gain_dp(dp)
 	elif sieged:
 		Conquest.fall(slot, town)
+		named = Conquest.name_veterans(slot, town, {"won": false})  # every named veteran is lost with the veterans (CW3-29)
 	var conquer_faith := Conquest.bonus(slot)
 	slot.faith += faith + conquer_faith
 	var planned := Conquest.plan_crusades(slot)
 	var crusade := {"town": town, "won": won, "faith": faith, "veterans": int(held.get("veterans", 0)), "percent_before": before,
 		"percent": Conquest.percent_of(slot, town), "next_in": Conquest.nights_to_crusade(slot, town)}
 	_mark_results(crusade, slot, town, fallen, int(cost.get("lost", 0)), banners, relic, int(deploy.get("price", 0)))
+	_mark_named(crusade, named)
 	return {"divine_power": dp, "levels": gained.levels, "points": gained.points, "lost": gained.lost, "capped": gained.capped,
 		"level": slot.level, "bar": [slot.divine_power, slot.need()], "believers": 0, "faith": faith + conquer_faith, "faith_total": slot.faith,
 		"notice": slot.notice, "notice_change": slot.notice - notice_before, "night": slot.night, "bests": PackedStringArray(),
@@ -478,6 +484,16 @@ static func _mark_results(crusade: Dictionary, slot: GodSlot, town: String, fall
 	crusade["works_price"] = maxi(price, 0)
 	crusade["level_next"] = CrusadeBook.level_of(slot, town)
 	crusade["tools_next"] = CrusadeBook.muster_for(slot, town).tools
+
+
+## The named veterans' marks on the result's "crusade" dict (Crusade War 3, CW3-29, spec §7.4): `named_fell`, `named_new`, `named_promoted`, `named_lost`
+## and `named_living`, each a list of {"id", "name", "kills", "battles", "rank"} (`res` is Conquest.name_veterans()'s answer, {} when nothing changed).
+static func _mark_named(crusade: Dictionary, res: Dictionary) -> void:
+	crusade["named_fell"] = res.get("fell", [])
+	crusade["named_new"] = res.get("new", [])
+	crusade["named_promoted"] = res.get("promoted", [])
+	crusade["named_lost"] = res.get("lost", [])
+	crusade["named_living"] = res.get("living", [])
 
 
 ## Keeps a played deploy as the town's default (CW2-11): a known position and works clamped to their most; anything else keeps the old one.
@@ -623,8 +639,10 @@ static func _forfeit_crusade(slot: GodSlot) -> Dictionary:
 	slot.in_night = ""
 	slot.in_night_tier = 0
 	slot.in_night_works = 0
+	var named := {}
 	if sieged:
 		Conquest.fall(slot, town)
+		named = Conquest.name_veterans(slot, town, {"won": false})
 	slot.crusades[town] = mini(int(slot.crusades.get(town, 0)) + 1, Conquest.TROPHY_CAP)  # an abandoned crusade counts too (CW2-17)
 	slot.faith += Conquest.bonus(slot)
 	var planned := Conquest.plan_crusades(slot)
@@ -635,6 +653,7 @@ static func _forfeit_crusade(slot: GodSlot) -> Dictionary:
 	var crusade := {"town": town, "won": false, "faith": 0, "veterans": 0, "percent_before": before, "percent": Conquest.percent_of(slot, town),
 		"next_in": Conquest.nights_to_crusade(slot, town)}
 	_mark_results(crusade, slot, town, 0, 0, 0, "", works_paid)
+	_mark_named(crusade, named)
 	return {"night": slot.night, "line": line, "notice": slot.notice, "notice_change": slot.notice - notice_before, "hunt": {},
 		"unsealed": unsealed, "hunt_next": slot.hunt_due(), "conquest": {}, "crusades_planned": planned, "crusade": crusade}
 

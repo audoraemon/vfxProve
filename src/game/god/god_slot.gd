@@ -114,6 +114,11 @@ var last_town := "aldermere"
 var crusade_at := {}
 ## Crusade War: town id -> the militia veterans kept for it (at most a third of its host).
 var veterans := {}
+## Crusade War 3 (CW3-26): town id -> the named veterans, at most Conquest.NAMED_MAX and never more than `veterans[town]`: Array of
+## {"id": int, "kills": int, "battles": int}. The name is never stored (CrusadeBook.veteran_name); an old file has none.
+var named := {}
+## Crusade War 3: town id -> the next named-veteran id there (never reused, so a name is not given twice).
+var named_serial := {}
 ## Crusade War 2 (CW2-16): town id -> the crusades fought there (won, lost or abandoned); Halcyon's level is one more.
 var crusades := {}
 ## Crusade War 2: town id -> the Halcyon banners taken, which hang on its walls (0-99).
@@ -299,6 +304,7 @@ static func read(file: String) -> GodSlot:
 	_read_town_ints(cfg, "veterans", s.veterans, 0)
 	for town: String in s.veterans.keys():
 		s.veterans[town] = clampi(int(s.veterans[town]), 0, CrusadeMuster.veteran_cap(town))
+	s._read_named(cfg)
 	_read_town_ints(cfg, "crusades", s.crusades, 0)
 	_read_town_ints(cfg, "trophies", s.trophies, 0)
 	for town: String in s.crusades.keys():
@@ -355,6 +361,8 @@ func write(file: String) -> Error:
 	cfg.set_value(SECTION, "believers", believers)
 	cfg.set_value(SECTION, "crusade_at", crusade_at)
 	cfg.set_value(SECTION, "veterans", veterans)
+	cfg.set_value(SECTION, "named", named)
+	cfg.set_value(SECTION, "named_serial", named_serial)
 	cfg.set_value(SECTION, "crusades", crusades)
 	cfg.set_value(SECTION, "trophies", trophies)
 	cfg.set_value(SECTION, "relics", relics)
@@ -373,6 +381,38 @@ static func _read_town_ints(cfg: ConfigFile, key: String, into: Dictionary, leas
 	for town: Variant in raw:
 		if town is String and Conquest.is_town(town) and (raw[town] is int or raw[town] is float) and int(raw[town]) >= least:
 			into[town] = int(raw[town])
+
+
+## Reads `named` and `named_serial` (CW3-30; call after `veterans` is read): a known town, entries that are dictionaries with a whole id (0 up) not seen
+## before, kills clamped 0-999 and battles 0-99, at most NAMED_MAX and never more than the town's veterans (cut from the end); an unknown town
+## or a non-list is dropped. The serial is at least one past the highest id kept, so an id is never reused.
+func _read_named(cfg: ConfigFile) -> void:
+	var raw: Variant = cfg.get_value(SECTION, "named", {})
+	if raw is Dictionary:
+		for town: Variant in raw:
+			if not (town is String and Conquest.is_town(town) and raw[town] is Array):
+				continue
+			var most := mini(Conquest.NAMED_MAX, int(veterans.get(town, 0)))
+			var seen := {}
+			var list: Array = []
+			for e: Variant in raw[town]:
+				if list.size() >= most:
+					break
+				if not (e is Dictionary and (e.get("id") is int or e.get("id") is float)):
+					continue
+				var id := int(e.get("id"))
+				if id < 0 or seen.has(id):
+					continue
+				seen[id] = true
+				list.append({"id": id, "kills": clampi(_int(e.get("kills", 0)), 0, 999), "battles": clampi(_int(e.get("battles", 0)), 0, 99)})
+			if not list.is_empty():
+				named[town] = list
+	_read_town_ints(cfg, "named_serial", named_serial, 0)
+	for town: String in named.keys():
+		var top := 0
+		for e: Dictionary in named[town]:
+			top = maxi(top, int(e.id) + 1)
+		named_serial[town] = maxi(int(named_serial.get(town, 0)), top)
 
 
 ## Reads `deploy_last`: a known town, a known position, and each known work clamped to its most (an unknown work is dropped); anything else is dropped.

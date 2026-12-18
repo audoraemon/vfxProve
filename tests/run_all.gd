@@ -432,6 +432,7 @@ const SUITES := [
 	"res://tests/test_crusade_plan.gd",
 	"res://tests/test_crusade_muster.gd",
 	"res://tests/test_crusade_marks.gd",
+	"res://tests/test_crusade_named.gd",
 	"res://tests/test_crusade_levels.gd",
 	"res://tests/test_crusade_night.gd",
 	"res://tests/test_might_pool.gd",

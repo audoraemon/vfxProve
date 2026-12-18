@@ -38,6 +38,8 @@ var town := ""
 var host := 0
 var crusade := 0
 var veterans := 0
+## Crusade War 3 (CW3-26): the town's named veterans ({"id", "kills", "battles"}), clipped to `veterans` and to Conquest.NAMED_MAX.
+var named: Array = []
 ## unit id (WarUnits) -> count, both sides.
 var units := {}
 ## Crusade War 2: Halcyon's level at the town (1 = today's crusade), the tools this muster can man (CrusadeBook.TOOLS ids, in order) and the
@@ -67,7 +69,7 @@ static func veteran_cap(p_town: String, believers := -1) -> int:
 	return floori(host_for(b) / 3.0)
 
 
-static func make(p_town: String, believers: int, p_veterans: int, p_level := 1, p_champion := -1) -> CrusadeMuster:
+static func make(p_town: String, believers: int, p_veterans: int, p_level := 1, p_champion := -1, p_named := []) -> CrusadeMuster:
 	var m := CrusadeMuster.new()
 	m.town = p_town
 	m.level = maxi(p_level, 1)
@@ -75,6 +77,9 @@ static func make(p_town: String, believers: int, p_veterans: int, p_level := 1, 
 	m.host = host_for(believers)
 	m.crusade = crusade_for(m.host)
 	m.veterans = clampi(p_veterans, 0, veteran_cap(p_town, believers))
+	for v: Variant in p_named:
+		if v is Dictionary and m.named.size() < mini(m.veterans, Conquest.NAMED_MAX):
+			m.named.append((v as Dictionary).duplicate())
 	m._count()
 	m._carve_tools()
 	return m

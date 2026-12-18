@@ -21,6 +21,9 @@ var _to := PackedVector2Array()
 var _born := PackedFloat32Array()
 var _kind := PackedInt32Array()
 var _life := PackedFloat32Array()
+## How many screen pixels up a streak starts and ends (a shooter on the wall walk, a target on it): 0 for every ground-level shot.
+var _up_from := PackedFloat32Array()
+var _up_to := PackedFloat32Array()
 var _head := 0
 var _count := 0
 var _clock := 0.0
@@ -36,13 +39,18 @@ func _init() -> void:
 	_born.resize(CAP)
 	_kind.resize(CAP)
 	_life.resize(CAP)
+	_up_from.resize(CAP)
+	_up_to.resize(CAP)
 
 
 ## A streak from `from` to `to` (ground points) of `kind`; the oldest is overwritten past CAP. A STONE flies `life` seconds (an arrow's LIFE otherwise) and
 ## `landed` is not told of it: the catapult says when it comes down.
-func add(from: Vector2, to: Vector2, kind: int = Kind.ARROW, life := 0.0) -> void:
+## `up_from` and `up_to` raise the two ends on the screen by that many pixels (a figure on the wall walk, CW3-16): 0 at the ground.
+func add(from: Vector2, to: Vector2, kind: int = Kind.ARROW, life := 0.0, up_from := 0.0, up_to := 0.0) -> void:
 	_from[_head] = from
 	_to[_head] = to
+	_up_from[_head] = up_from
+	_up_to[_head] = up_to
 	_born[_head] = _clock
 	_kind[_head] = kind
 	_life[_head] = life if kind == Kind.STONE and life > 0.0 else LIFE
@@ -80,8 +88,8 @@ func segments() -> PackedVector2Array:
 		var age := _clock - _born[i]
 		if age >= _life[i]:
 			continue
-		var a := Iso.ground_to_screen(_from[i])
-		var b := Iso.ground_to_screen(_to[i])
+		var a := Iso.ground_to_screen(_from[i]) - Vector2(0.0, _up_from[i])
+		var b := Iso.ground_to_screen(_to[i]) - Vector2(0.0, _up_to[i])
 		if _kind[i] == Kind.STONE:
 			_stone_segments(out, a, b, clampf(age / _life[i], 0.0, 1.0))
 			continue

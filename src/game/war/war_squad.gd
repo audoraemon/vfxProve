@@ -926,6 +926,11 @@ func aura(p: Person) -> float:
 	return best
 
 
+## The blow figure `p` strikes with now: his unit's blow times his aura and the director's cut (what a fight of his would deal; CW3-20's deck melee uses it).
+func blow_of(p: Person) -> float:
+	return float(_blow.get(p, 0.0)) * aura(p)
+
+
 ## How many of the squad's living figures are fighting now (no list is built: the director counts engagement every look).
 func fighting() -> int:
 	var n := 0

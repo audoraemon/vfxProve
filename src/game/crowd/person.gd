@@ -574,6 +574,8 @@ var dig_shown := 0.0
 var _life_t := 0.0
 ## Crusade War 3 (CW3-24): a figure a director moves by hand (the tower's ramp, the wall walk) shows its walk clip while `_life_t` is below this (neutral 0: the clip choice is unchanged).
 var walk_anim_until := 0.0
+## Crusade War 3 (CW3-16, CW3-20): a figure set down on the wall walk is not shoved by a blow (the wall is solid ground to the grid: a shove would walk him off the walk). Neutral false.
+var braced := false
 var _look := -1.0
 ## The design _design() picked, its PeopleArt.info() table, and what it was picked for (manifest load, role, corps).
 var _design_key := -1
@@ -2858,7 +2860,7 @@ func _fight_step(delta: float) -> void:
 			_swing_in = fight_swing
 			_swing_left = SWING_SHOW
 			if shot_layer != null and fight_reach > 1.0:
-				shot_layer.add(ground_pos, fight_target.ground_pos, shot_kind)
+				shot_layer.add(ground_pos, fight_target.ground_pos, shot_kind, 0.0, deck_h, fight_target.deck_h)
 			fight_target.hurt(_fight_blow * blow_scale, self)
 
 
@@ -2879,7 +2881,7 @@ func hurt(amount: float, by: Person) -> void:
 		health = 0.0  # the frail fall to any blow (Death Mark)
 	flash(0.08)
 	var lying := is_down()  # already on the ground: struck again, it neither slides nor rises sooner
-	if by != null and is_instance_valid(by) and not lying:
+	if by != null and is_instance_valid(by) and not lying and not braced:
 		var away := ground_pos - by.ground_pos
 		knock((away.normalized() if away.length() > 0.01 else Vector2.RIGHT) * 1.2)
 	if health <= 0.0:

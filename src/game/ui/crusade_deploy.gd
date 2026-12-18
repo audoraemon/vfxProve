@@ -37,7 +37,7 @@ const NOTHING_NEW := "Nothing new."
 const SHORT := {
 	"gate": {"name": "THE GATE", "gives": "Wall at your back.", "costs": "Late first fight."},
 	"ford": {"name": "THE FORD", "gives": "Slow, weak in water.", "costs": "Tower lands free."},
-	"hill": {"name": "THE HILL", "gives": "Archers reach more.", "costs": "Road to gate is open."},
+	"hill": {"name": "THE HILL", "gives": "Slow, weak uphill.", "costs": "Road to gate is open."},
 }
 const WORK_SHORT := {"stakes": "Slow foes, hurt riders.", "oil": "Light it with fire.", "barricade": "Halts engines a while."}
 const TOOL_SHORT := {"tower": "Burn or break it.", "catapult": "Break it or its crew.", "riders": "Stakes blunt them."}
@@ -109,10 +109,12 @@ static func ghosts_for(field: WarField, choice: Dictionary) -> Array:
 	var out: Array = []
 	var a := WarDeploy.anchors(field, d.at)
 	var side := WarDeploy.side_of(a.facing)
-	for row: String in ["line", "archers", "brawlers"]:
+	for row: String in ["line", "brawlers"]:
 		var centre: Vector2 = a.line if row == "line" else a[row]
 		var span := float(a.line_span) if row == "line" else float(a["%s_span" % row])
 		out.append({"kind": "row", "a": centre - side * span, "b": centre + side * span, "label": row})
+	# CW3-16: the archers' band lies along the wall walk (WarWallWalk), at every position
+	out.append({"kind": "row", "a": Vector2(WarWallWalk.FRONT_X, -WarWallWalk.Y_LAST), "b": Vector2(WarWallWalk.FRONT_X, WarWallWalk.Y_LAST), "label": "archers"})
 	var tip: Vector2 = a.line + a.facing * (WarDeploy.HOST_STANDS_SHORT + 0.8)
 	out.append({"kind": "arrow", "a": tip + a.facing * ARROW_LEN, "b": tip, "label": "host"})
 	var spots := WarDeploy.work_spots(field, d.at)

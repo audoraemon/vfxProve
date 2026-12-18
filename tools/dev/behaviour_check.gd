@@ -6068,6 +6068,8 @@ func _cube_line(d: CubeDirector, grid: WalkGrid, key: String, spot_name: String,
 const CRUSADE_SPOTS := ["ring", "priest", "open", "own", "ram", "champion"]
 ## Crusade War 2 Task 6 (`--probe-spots=tools`, with `--crusade-level=N`): the tools and the works, staged by hand at the start (the director's own flow would show them minutes in): the tower
 ## rolling, the tower docked, its load on the wall, the catapult, its crew, a rider, the riders' captain, an unlit oil pot, the same pot lit, the barricade, the stakes.
+## Crusade War 3 Task 3 (`--probe-spots=wall`, with `--crusade-level=N` of a level that brings the tower): the wall walk's two spots, one of our archers on it and the tower's landed load beside him.
+const CRUSADE_WALL_SPOTS := ["wall_archer", "wall_load"]
 const CRUSADE_TOOL_SPOTS := ["tower_roll", "tower_dock", "load", "catapult", "cat_crew", "rider", "captain", "pot_unlit", "pot_lit", "barricade", "stakes"]
 const CRUSADE_WATCH := 3.0
 const CRUSADE_WATCH_MAX := 8.0
@@ -6089,6 +6091,8 @@ func _crusade(which: String) -> void:
 			await _crusade_cw2art()
 		"cw2play":
 			await _crusade_cw2play()
+		"wallshots":
+			await _crusade_wallshots()
 		_:
 			print("BEHAVIOUR crusade no case=%s (cases: none, play, none_works, probe)" % which)
 
@@ -6463,6 +6467,88 @@ func _crusade_cw2play() -> void:
 	print("CW2PLAY done %s t=%.1f phase=%d" % [str(done.keys()), d.elapsed, d.phase])
 
 
+## Crusade War 3 Task 3: `--scenario=crusade --case=wallshots --crusade-level=5 --out=<dir> [--look=night] [--prefix=<p>]` (windowed) photographs the wall walk: our archers lined up (both sides,
+## and wide), the archers shooting the contact, the tower docked and its load landed among them, and a catapult stone on the walk. The battle runs on with our spirit held. Not in any checksum.
+func _crusade_wallshots() -> void:
+	var rules: Rules = mission._rules
+	var d := rules.director as CrusadeDirector
+	var bf: Battlefield = mission._bf
+	var args := OS.get_cmdline_user_args()
+	var out := String(Battlefield.arg_value(args, "--out"))
+	var prefix := String(Battlefield.arg_value(args, "--prefix"))
+	DirAccess.make_dir_recursive_absolute(out)
+	mission._hud.visible = false
+	var shoot := func(what: String, at: Vector2, zoom: float) -> void:
+		bf.camera.zoom = Vector2.ONE * zoom
+		bf.camera.position = (Iso.ground_to_screen(at) + Vector2(0, -16 - WarWallWalk.WALK_H * 0.5)).round()
+		bf.camera.reset_smoothing()
+		await _frames(3)
+		await RenderingServer.frame_post_draw
+		bf.get_viewport().get_texture().get_image().save_png("%s/%s%s.png" % [out, prefix, what])
+		print("WALLSHOT %s at t=%.1f archers=%d" % [what, d.elapsed, d.archers_on_wall()])
+	await _frames(30)
+	await shoot.call("wall_north", Vector2(36.0, -6.0), 2.0)
+	await shoot.call("wall_south", Vector2(36.0, 6.0), 2.0)
+	await shoot.call("wall_wide", WarField.GATE_AT, 1.0)
+	var done := {}
+	var warned := [Vector2.INF]
+	var landed := [Vector2.INF]
+	var guard := 0
+	while d.phase == CrusadeDirector.Phase.BATTLE and not rules.finished and guard < 200 * 60 * 3:
+		guard += 1
+		await _frames(1)
+		d.morale.ours = maxf(d.morale.ours, 60.0)
+		d.morale.theirs = 100.0
+		var firing := 0
+		for sq in d.wall_archers:
+			for p in sq.members():
+				firing += 1 if p.mind == Person.Mind.FIGHT else 0
+		if firing >= 2 and d.shots != null and d.shots.live() > 0 and int(done.get("fire", 0)) < 3:
+			done["fire"] = int(done.get("fire", 0)) + 1
+			await shoot.call("fire_%d" % int(done.fire), Vector2(34.0, -4.0), 2.0)
+			await _frames(5)
+		if is_instance_valid(d.tower) and not d.tower.wrecked():
+			var tw := d.tower
+			if not done.has("roll") and tw.crew_beside() > 0 and d.elapsed > 85.0:
+				done["roll"] = true
+				tw._s = maxf(tw._road_len - 0.05, 0.0)
+				tw.ground_pos = tw._point(tw._s)
+				for p in tw.crew:
+					p.ground_pos = tw.ground_pos
+			elif done.has("roll") and not done.has("dock") and tw.is_docked():
+				done["dock"] = true
+				await _frames(60)
+				await shoot.call("tower_giving_way", Vector2(35.5, -9.0), 2.0)
+			elif done.has("dock") and not done.has("land") and tw.has_landed():
+				done["land"] = true
+				for i in 4:
+					await shoot.call("land_%d" % i, Vector2(36.0, -9.0), 2.0)
+					await _frames(60)
+		if is_instance_valid(d.catapult) and not d.catapult.wrecked():
+			var cat := d.catapult
+			if not done.has("cat") and cat.crew_beside() > 0 and d.elapsed > 85.0:
+				done["cat"] = true
+				cat._s = cat._road_end_s - 0.05
+				cat.ground_pos = cat._point_on(cat._road, cat._s)
+				for p in cat.crew:
+					p.ground_pos = cat.ground_pos
+				cat.throw_warned.connect(func(at: Vector2, _eta: float) -> void: warned[0] = at)
+				cat.stone_landed.connect(func(at: Vector2) -> void: landed[0] = at)
+			if warned[0] != Vector2.INF and not done.has("shadow"):
+				done["shadow"] = true
+				await shoot.call("stone_shadow", warned[0], 2.0)
+			if landed[0] != Vector2.INF and not done.has("stone"):
+				done["stone"] = true
+				await shoot.call("stone_landed", landed[0], 2.0)
+				await _frames(20)
+				await shoot.call("stone_after", landed[0], 2.0)
+		var need_tower := d.muster.tools.has("tower") and not done.has("land")
+		var need_cat := d.muster.tools.has("catapult") and not done.has("stone")
+		if not need_tower and not need_cat and int(done.get("fire", 0)) >= 3:
+			break
+	print("WALLSHOTS done %s t=%.1f phase=%d" % [str(done.keys()), d.elapsed, d.phase])
+
+
 ## Crusade War 2 art import (Task 11): `--scenario=crusade --case=cw2art --out=<dir> [--look=night]` (windowed) stages the tower, the catapult, the works and the riders by hand
 ## on the War Field and photographs them at zoom 3, 1 and 0.5 (PNGs <dir>/<day|night>_<what>_z<zoom>.png). Not in any checksum; the director's own flow is untouched.
 func _crusade_cw2art() -> void:
@@ -6591,8 +6677,9 @@ func _crusade_probe() -> void:
 		if k != "" and slots.has(k) and (only == "" or k in only.split(",", false)):
 			keys.append(k)
 	var wall_cells := _cube_cells(grid, [WarField.WALL])
-	var tools_pass := String(Battlefield.arg_value(OS.get_cmdline_user_args(), "--probe-spots")) == "tools"
-	var spot_names: Array = CRUSADE_TOOL_SPOTS if tools_pass else CRUSADE_SPOTS
+	var spots_arg := String(Battlefield.arg_value(OS.get_cmdline_user_args(), "--probe-spots"))
+	var tools_pass := spots_arg == "tools" or spots_arg == "wall"
+	var spot_names: Array = CRUSADE_WALL_SPOTS if spots_arg == "wall" else (CRUSADE_TOOL_SPOTS if tools_pass else CRUSADE_SPOTS)
 	print("CRUSADEPROBE look=%s" % ["night" if mission._town.look == Town.Look.NIGHT else "day"])
 	var waited := 0
 	var late0: Array = []
@@ -6666,10 +6753,16 @@ func _crusade_spot(d: CrusadeDirector, name: String) -> Vector2:
 			return d.tower.ground_pos if is_instance_valid(d.tower) and not d.tower.wrecked() and not d.tower.is_docked() else Vector2.INF
 		"tower_dock":
 			return d.tower.ground_pos if is_instance_valid(d.tower) and not d.tower.wrecked() and d.tower.is_docked() else Vector2.INF
-		"load":
+		"load", "wall_load":
 			if d._tower_load != null:
 				for p in d._tower_load.members():
 					return p.ground_pos
+			return Vector2.INF
+		"wall_archer":
+			for sq in d.wall_archers:
+				for p in sq.members():
+					if is_instance_valid(p) and p.is_alive():
+						return p.ground_pos
 			return Vector2.INF
 		"catapult":
 			return d.catapult.ground_pos if is_instance_valid(d.catapult) and not d.catapult.wrecked() else Vector2.INF
@@ -6739,7 +6832,7 @@ func _crusade_spot(d: CrusadeDirector, name: String) -> Vector2:
 ## The tools probe's staging before a spot: the tower docked and landed, the catapult emplaced, and a lit pot for "pot_lit" (a cast anywhere within 1.5 of a pot lights it, so "pot_unlit" has).
 func _crusade_prepare(d: CrusadeDirector, name: String) -> void:
 	match name:
-		"tower_dock", "load":
+		"tower_dock", "load", "wall_load":
 			if is_instance_valid(d.tower) and not d.tower.wrecked():
 				if not d.tower.is_docked():
 					d.tower._s = maxf(d.tower._road_len - 0.05, 0.0)
@@ -6749,7 +6842,7 @@ func _crusade_prepare(d: CrusadeDirector, name: String) -> void:
 							p.ground_pos = d.tower.ground_pos
 							p._sync_position()
 					await _frames(30)
-				if name == "load" and not d.tower.has_landed():
+				if (name == "load" or name == "wall_load") and not d.tower.has_landed():
 					d.tower._dock_clock = WarTower.LAND_SECONDS
 					await _frames(30)
 		"catapult", "cat_crew":
@@ -6767,7 +6860,7 @@ func _crusade_prepare(d: CrusadeDirector, name: String) -> void:
 func _crusade_restage(d: CrusadeDirector, name: String, late0: Array) -> void:
 	var want := ""
 	match name:
-		"tower_roll", "tower_dock", "load":
+		"tower_roll", "tower_dock", "load", "wall_load":
 			var t := d.tower
 			var spent := t == null or not is_instance_valid(t) or t.wrecked() or (name == "tower_roll" and (t.is_docked() or t.road_progress() > 0.5))
 			if spent and not late0.is_empty():

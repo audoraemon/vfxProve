@@ -296,6 +296,9 @@ static func _catapult_throws(t) -> void:
 	_go(s, 1.6)
 	t.check(log.warned.size() == 1 and d.marks.shadow_count() == 1, "the shadow comes first (%d)" % d.marks.shadow_count())
 	var aim: Vector2 = log.warned[0][0]
+	t.check(WarWallWalk.on_walk(aim), "the first stone is the wall's (CW3-21: every second throw, the first included): aimed on the walk %s" % str(aim))
+	d.catapult._aimed = 1  # the second of the rota keeps CW2's target
+	aim = d._stone_target(false)
 	# the target is the block with the most living figures
 	var best_n := 0
 	var best_block: Array = []
@@ -326,24 +329,21 @@ static func _catapult_throws(t) -> void:
 	_done(s)
 
 
-## A stone: figures within STONE_R take STONE_HURT as a crusader's blow (it kills an archer, hurts a spear, spares one 2 away), and one on the barricade takes a strike.
+## A stone: figures within STONE_R take STONE_HURT as a crusader's blow (it kills a weak figure, hurts a spear, spares one 2 away), and one on the barricade takes a strike.
 static func _stone_effects(t) -> void:
 	var s := _world(3)
 	var d: CrusadeDirector = s.d
 	d.apply_deploy({"at": "gate", "works": {"barricade": 1}})
 	_go(s, CrusadeDirector.SECOND_WAVE_AT + 0.5)
-	var archer: Person = null
+	var archer: Person = null  # (a figure of one health on the ground: CW3-16 put every archer on the wall, where a stone has its own rule, test_crusade_wall)
 	var spear: Person = null
-	for sq in d.ours:
-		if String(d._role[sq]) == "shoot" and archer == null:
-			archer = sq.members()[0]
-		if String(d._role[sq]) == "line" and spear == null:
-			spear = sq.members()[0]
 	var far: Person = null
 	for sq in d.ours:
-		if String(d._role[sq]) == "line" and sq.alive() > 2:
+		if String(d._role[sq]) == "line" and sq.alive() > 3 and archer == null:
+			archer = sq.members()[0]
+			spear = sq.members()[1]
 			far = sq.members()[2]
-			break
+	archer.health = 1.0
 	var at := archer.ground_pos
 	spear.ground_pos = at + Vector2(0.6, 0.0)
 	spear._sync_position()
@@ -353,7 +353,7 @@ static func _stone_effects(t) -> void:
 		far.ground_pos = at + Vector2(2.4, 0.0)
 		far._sync_position()
 	d._stone_hurts(at, WarCatapult.STONE_R, WarCatapult.STONE_HURT)
-	t.check(not archer.is_alive(), "a stone kills an archer (one blow of 1.5 on one health)")
+	t.check(not archer.is_alive(), "a stone kills a figure of one health (one blow of 1.5)")
 	t.check(spear.is_alive() and is_equal_approx(spear.health, spear_hp - WarCatapult.STONE_HURT), "and wounds a spear beside him (%.1f of %.1f)" % [spear.health, spear_hp])
 	t.check(far == null or is_equal_approx(far.health, far_hp), "one 2.4 away is untouched")
 	var bar: Vector2 = ((d.works._spots.barricade as PackedVector2Array)[0] + (d.works._spots.barricade as PackedVector2Array)[1]) * 0.5
@@ -408,10 +408,10 @@ static func _riders_come(t) -> void:
 	t.check(captains == 1, "only one captain")
 	_go(s, 60.0)
 	var nearest := INF
-	var archers: Vector2 = d._archer_centre()
+	var prophet_at: Vector2 = d.prophet.ground_pos
 	for p in d.riders.members():
-		nearest = minf(nearest, p.ground_pos.distance_to(archers))
-	t.check(d.riders.alive() == 0 or nearest < 14.0, "they ride at our archers (%.1f from them after 60 s, %d left)" % [nearest, d.riders.alive()])
+		nearest = minf(nearest, p.ground_pos.distance_to(prophet_at))
+	t.check(d.riders.alive() == 0 or nearest < 14.0, "they ride at our Prophet (%.1f from him after 60 s, %d left; CW3-23)" % [nearest, d.riders.alive()])
 	_done(s)
 
 
@@ -686,7 +686,7 @@ static func _militia_picks(t) -> void:
 	var cc: Person = d._cat_crew.members()[0]
 	var ld: Person = d._tower_load.members()[0]
 	for q in [tc, cc, ld]:
-		t.check(d._prefer_fighter(q) == WarSquad.SKIP_RANK and d._prefer_archer(q) == WarSquad.SKIP_RANK, "a tool's man is nobody's to pick on the road")
+		t.check(d._prefer_fighter(q) == WarSquad.SKIP_RANK and d._prefer_wall_archer(q) == WarSquad.SKIP_RANK, "a tool's man is nobody's to pick on the road")
 	var spear_prefer := 0
 	for sq in d.ours:
 		if String(d._role[sq]) == "line":
@@ -696,7 +696,7 @@ static func _militia_picks(t) -> void:
 	_roll_tower(d, 0.05)
 	_wreck_ram(d)
 	_go(s, WarTower.LAND_SECONDS + 1.0)
-	t.check(d._prefer_archer(ld) == 0 and d._prefer_fighter(ld) == WarSquad.SKIP_RANK, "on the wall: only an archer may pick the load")
+	t.check(d._prefer_wall_archer(ld) == 0 and d._prefer_fighter(ld) == WarSquad.SKIP_RANK, "on the wall: only an archer may pick the load")
 	var archer_prefers := false
 	for sq in d.ours:
 		if String(d._role[sq]) == "shoot":

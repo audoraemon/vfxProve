@@ -832,7 +832,7 @@ static func _deploy_works(t) -> void:
 	_done(b)
 
 
-## The perks act inside their rects only: the wade (pace and blow), the hill (pace, bolts, the archers' reach), the stakes' pace and their hurt.
+## The perks act inside their rects only: the wade (pace and blow), the hill (pace and every blow), the wall (reach, cover), the stakes' pace and their hurt.
 static func _deploy_perks(t) -> void:
 	var s := _world(1)
 	var d: CrusadeDirector = s.d
@@ -850,26 +850,28 @@ static func _deploy_perks(t) -> void:
 	foot.ground_pos = ford.get_center() + Vector2(20.0, 0.0)
 	d._work_effects(0.25)
 	t.check(not foot.pace_holds.has(d._hold_key) and d._cut_halcyon(foot) == 1.0, "out of the water the pace and the blow come back")
-	var archers: WarSquad = null
-	for e in d._ours_plan:
-		if String(e.kind) == "shoot":
-			archers = e.sq
-	var base_reach := archers.members()[0].fight_reach
+	# CW3-16, CW3-19: the archers stand on the wall at every position and keep their reach; the hill cuts every blow at a figure on it
+	var base_reach: float = d.wall_archers[0].members()[0].fight_reach
+	t.check(is_equal_approx(base_reach, 7.0 + WarDeploy.WALL_REACH_BONUS), "the wall archers reach %.1f farther than their unit row" % WarDeploy.WALL_REACH_BONUS)
 	d.apply_deploy({"at": "hill", "works": {}})
 	var hill: Rect2 = d.field.hill()
-	t.check(is_equal_approx(archers.members()[0].fight_reach, base_reach + WarDeploy.HILL_REACH), "the hill's archers reach %.1f farther" % WarDeploy.HILL_REACH)
+	t.check(is_equal_approx(d.wall_archers[0].members()[0].fight_reach, base_reach), "at the hill the archers' reach is the same: they stay on the wall")
 	foot.ground_pos = hill.get_center()
 	d._work_effects(0.25)
 	t.check(is_equal_approx(float(foot.pace_holds.get(d._hold_key, 1.0)), WarDeploy.UPHILL_PACE), "a foe on the hill climbs at x0.7")
 	var bow := _foe(d, WarUnits.H3)
-	if bow != null:
+	var blade := _foe(d, WarUnits.H2)
+	if bow != null and blade != null:
 		bow.fight_target = foot
-		t.check(is_equal_approx(d._cut_halcyon(bow), WarDeploy.UPHILL_BOLT), "a bolt at a figure on the hill lands at x0.75")
+		t.check(is_equal_approx(d._cut_halcyon(bow), WarDeploy.UPHILL_BLOW), "a bolt at a figure on the hill lands at x0.75")
+		blade.fight_target = foot
+		t.check(is_equal_approx(d._cut_halcyon(blade), WarDeploy.UPHILL_BLOW), "so does a blade's blow (CW3-19: every blow)")
 		foot.ground_pos = hill.get_center() + Vector2(0.0, 30.0)
-		t.check(d._cut_halcyon(bow) == 1.0, "and a bolt at one off the hill at its own strength")
+		t.check(d._cut_halcyon(bow) == 1.0 and d._cut_halcyon(blade) == 1.0, "and a blow at one off the hill at its own strength")
 		bow.fight_target = null
+		blade.fight_target = null
 	d.apply_deploy({"at": "gate", "works": {}})
-	t.check(is_equal_approx(archers.members()[0].fight_reach, base_reach), "back at the gate the archers' reach is their own")
+	t.check(is_equal_approx(d.wall_archers[0].members()[0].fight_reach, base_reach), "back at the gate the archers' reach is the same")
 	# stakes
 	d.apply_deploy({"at": "gate", "works": {"stakes": 1}})
 	var sp: PackedVector2Array = WarDeploy.work_spots(d.field, "gate").stakes

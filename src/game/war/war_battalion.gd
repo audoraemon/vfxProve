@@ -13,9 +13,9 @@ const BATTALION_SQUADS := 3
 ## How a block stands: its members one behind another, or side by side.
 const COLUMN := 0
 const ABREAST := 1
-## Which (unit, role) pairs of the muster form blocks: Halcyon's line footmen, pikes and crossbows, our spears and archers. The loose mobs (flagellants, brawlers), the
+## Which (unit, role) pairs of the muster form blocks: Halcyon's line footmen, pikes and crossbows, our spears (our archers stand on the wall walk, CW3-16, and form no block). The loose mobs (flagellants, brawlers), the
 ## single figures, the crews, the guard, the knights and the veterans are never grouped.
-const GROUPED := ["H1:line", "H2:hold", "H3:shoot", "F1:line", "F2:shoot"]
+const GROUPED := ["H1:line", "H2:hold", "H3:shoot", "F1:line"]
 
 ## A column follows its lead's trail: the lead drops a point every TRAIL_STEP of ground it covers (TRAIL_POINTS of them, a ring), and a member `back` units behind the lead stands
 ## where the trail is that far back, so the column bends round a corner as a snake does instead of swinging like a rod.

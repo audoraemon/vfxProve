@@ -215,7 +215,7 @@ static func _world(t) -> void:
 			joined = joined and grid.reaches(grid.nearest_walkable(ends[0]), grid.nearest_walkable(g))
 		for at: String in WarDeploy.AT:
 			var a := WarDeploy.anchors(f, at)
-			joined = joined and grid.reaches(grid.nearest_walkable(ends[0]), grid.nearest_walkable(a.line)) and grid.reaches(grid.nearest_walkable(ends[0]), grid.nearest_walkable(a.archers))
+			joined = joined and grid.reaches(grid.nearest_walkable(ends[0]), grid.nearest_walkable(a.line)) and grid.reaches(grid.nearest_walkable(ends[0]), grid.nearest_walkable(a.brawlers))
 		t.check(joined, "%s: the grid still joins the camp to the road's bends, the gate, the rider lane and each position's line" % tag)
 		var low_nodes := 0
 		var wreck_nodes := 0

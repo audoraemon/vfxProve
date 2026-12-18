@@ -37,7 +37,7 @@ static func _figures(m: CrusadeMuster, a: Dictionary) -> Array[Vector2]:
 		var at: Vector2
 		match role:
 			"line": at = WarDeploy.place(a, "line", k, int(totals[role]))
-			"shoot": at = WarDeploy.place(a, "archers", k, int(totals[role]))
+			"shoot": continue  # CW3-16: the archers stand on the wall walk, not on a row of the position
 			"charge":
 				# CW3-10: the flank guard, two halves behind the line's two ends
 				var n_all := int(e.count)
@@ -67,15 +67,24 @@ static func _gate_numbers(t) -> void:
 	for total in range(1, 5):
 		for k in total:
 			ok = ok and WarDeploy.place(a, "line", k, total) == Vector2(31.0, lerpf(-9.0, 9.0, (float(k) + 0.5) / float(total))) \
-				and WarDeploy.place(a, "archers", k, total) == Vector2(31.0 + 1.5, lerpf(-8.0, 8.0, (float(k) + 0.5) / float(total))) \
 				and WarDeploy.place(a, "brawlers", k, total) == Vector2(31.0 + 2.5, lerpf(-7.0, 7.0, (float(k) + 0.5) / float(total)))
-	t.check(ok, "GATE's anchors are today's numbers exactly (LINE_X 31, +1.5, +2.5, +3; the veterans a rank gap before the line, CW3-9)")
+	t.check(ok, "GATE's anchors are today's numbers exactly (LINE_X 31, +2.5, +3; the veterans a rank gap before the line, CW3-9)")
+	for at: String in WarDeploy.AT:
+		var w := WarDeploy.anchors(f, at)
+		t.check(w.archers == Vector2(WarWallWalk.FRONT_X, 0.0) and is_equal_approx(float(w.archers_span), WarWallWalk.Y_LAST), "%s: the archers' anchor is the wall walk's middle (CW3-16)" % at)
 	var h: bool = true
 	for lane in 6:
 		h = h and WarDeploy.host_target(f, "gate", lane) == Vector2(31.0 - 3.5, lerpf(-9.0, 9.0, (float(lane) + 0.5) / 6.0))
 	t.check(h, "GATE's host marches to today's lane points (front less 3.5)")
-	t.check(WarDeploy.perks("gate").is_empty() and WarDeploy.perks("nowhere").is_empty(), "the gate has no perk")
-	t.check(not WarDeploy.perks("ford").is_empty() and not WarDeploy.perks("hill").is_empty(), "the ford and the hill have perks")
+	var gp := WarDeploy.perks("gate")
+	t.check(gp.size() == 2 and gp.wall_reach == WarDeploy.WALL_REACH_BONUS and gp.wall_cover == WarDeploy.WALL_COVER and WarDeploy.perks("nowhere") == gp, "the gate has the wall's two perks only (reach 3.0, cover 0.6)")
+	var fp := WarDeploy.perks("ford")
+	var hp := WarDeploy.perks("hill")
+	t.check(fp.has("wade_pace") and fp.has("wade_blow") and fp.has("wall_reach") and fp.has("wall_cover") and not fp.has("uphill_blow"), "the ford: wade pace and blow, and the wall's perks")
+	t.check(hp.has("uphill_blow") and hp.has("uphill_pace") and hp.has("wall_reach") and hp.has("wall_cover") and not hp.has("hill_reach") and not hp.has("uphill_bolt"),
+		"the hill: every blow uphill, climbing slow, the wall's perks; no archers' reach, no bolt-only cut")
+	t.check(WarDeploy.HILL_LINE == Vector2(9.0, -12.6) and WarField.HILL.has_point(WarDeploy.HILL_LINE) and WarDeploy.UPHILL_BLOW == 0.75 and WarDeploy.UPHILL_PACE == 0.7, "HILL_LINE is the south crest, inside the hill; uphill blow 0.75, pace 0.7")
+	t.check(WarDeploy.FLANK_SHOT == [Vector2(31.5, -12.8), Vector2(31.5, 12.8)], "the crossbows' flank stands")
 
 
 static func _valid_price(t) -> void:
@@ -136,7 +145,7 @@ static func _layouts(t) -> void:
 		var road := field.road()
 		for at: String in WarDeploy.AT:
 			var a := WarDeploy.anchors(field, at)
-			for key in ["line", "archers", "brawlers", "prophet", "veterans"]:
+			for key in ["line", "brawlers", "prophet", "veterans"]:
 				if not _off(a[key], blockers, CLEAR) or field.ford().grow(CLEAR).has_point(a[key]):
 					bad_anchor += 1
 					first = first if first != "" else "anchor %s %s at %s picks %s" % [at, key, str(a[key]), str(picks)]
@@ -149,7 +158,7 @@ static func _layouts(t) -> void:
 			if at == "ford" and not (is_equal_approx(a.line.y, field.ford_y()) and a.facing == Vector2(-1.0, 0.0) \
 					and is_equal_approx(a.line.x, WarField.STREAM_X + WarField.STREAM_W + WarDeploy.FORD_LINE)):
 				bad_face += 1
-			if at == "hill" and not WarField.HILL.has_point(a.archers):
+			if at == "hill" and not (WarField.HILL.has_point(a.line) and WarField.HILL.has_point(a.veterans)):
 				bad_hill += 1
 			for m: CrusadeMuster in musters:
 				for p in _figures(m, a):
@@ -159,23 +168,24 @@ static func _layouts(t) -> void:
 					for b in bends:
 						if p.distance_to(b) < BEND_CLEAR:
 							bad_bend += 1
-			# the archers' figures on the hill stand inside it
+			# CW3-19: the line's figures (the spears, the veterans) on the hill stand on its crest, inside it
 			if at == "hill":
-				var m2: CrusadeMuster = musters[2]
-				var entries := m2.squads(CrusadeMuster.OURS_SIDE)
-				var shoots := 0
-				for e in entries:
-					shoots += 1 if e.role == "shoot" else 0
-				var k := 0
-				for e in entries:
-					if e.role != "shoot":
-						continue
-					var at_p := WarDeploy.place(a, "archers", k, shoots)
-					k += 1
-					for s in WarFormation.slots(String(e.unit), WarFormation.Shape.LINE, int(e.count)):
-						var f: Vector2 = a.facing
-						if not WarField.HILL.has_point(at_p + Vector2(-f.y, f.x) * s.x - f * s.y):
-							bad_hill += 1
+				for m3: CrusadeMuster in musters:
+					var totals3 := {}
+					for e in m3.squads(CrusadeMuster.OURS_SIDE):
+						totals3[e.role] = int(totals3.get(e.role, 0)) + 1
+					var ks3 := {}
+					for e in m3.squads(CrusadeMuster.OURS_SIDE):
+						var role3 := String(e.role)
+						var k3 := int(ks3.get(role3, 0))
+						ks3[role3] = k3 + 1
+						if role3 != "line" and role3 != "gate":
+							continue
+						var at3: Vector2 = WarDeploy.place(a, "line", k3, int(totals3[role3])) if role3 == "line" else a.veterans
+						var f3: Vector2 = a.facing
+						for sl in WarFormation.slots(String(e.unit), WarFormation.Shape.LINE, int(e.count)):
+							if not WarField.HILL.has_point(at3 + Vector2(-f3.y, f3.x) * sl.x - f3 * sl.y):
+								bad_hill += 1
 			var w := WarDeploy.work_spots(field, at)
 			var st: PackedVector2Array = w.stakes
 			var centre := (st[0] + st[1]) * 0.5
@@ -206,7 +216,7 @@ static func _layouts(t) -> void:
 	t.check(bad_slot == 0, "every figure slot of our blocks off the blockers and the ford, on the map (%d bad; %s)" % [bad_slot, first])
 	t.check(bad_bend == 0, "no figure slot on a road bend (%d)" % bad_bend)
 	t.check(bad_face == 0, "the ford's line faces west at ford_y on the east bank (%d)" % bad_face)
-	t.check(bad_hill == 0, "the hill's archers (anchor and every figure) stand inside HILL (%d)" % bad_hill)
+	t.check(bad_hill == 0, "the hill's line (anchor and every spear and veteran slot) stands on the crest, inside HILL (%d)" % bad_hill)
 	t.check(bad_stakes == 0, "stakes lie before the line, on the map, off the blockers and the ford (%d)" % bad_stakes)
 	t.check(bad_barricade == 0, "every barricade crosses the road, 5 long, off the blockers (%d)" % bad_barricade)
 	t.check(bad_oil == 0, "two oil spots on an engine road or the dock, off the blockers (%d; %s)" % [bad_oil, first])

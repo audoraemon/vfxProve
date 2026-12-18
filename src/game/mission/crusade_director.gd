@@ -121,6 +121,7 @@ const BANNER_UNBAR := "THE LOAD UNBARS THE GATE"
 const BANNER_TOWER_WRECKED := "THE SIEGE TOWER IS WRECKED"
 const BANNER_TOWER_CREW_TURNED := "THE TOWER'S CREW LAY IT DOWN"
 const BANNER_CATAPULT_WRECKED := "THE CATAPULT IS WRECKED"
+const BANNER_CATAPULT_WALL := "THE CATAPULT TURNS ON THE WALL"
 const BANNER_CATAPULT_TURNED := "THE CATAPULT'S CREW TURN IT ON HALCYON"
 const TAG_RIDERS := "RIDERS %d"
 const TAG_CAPTAIN := "RIDERS' CAPTAIN"
@@ -235,6 +236,16 @@ var _banners_taken := 0
 var _oil_heat := {}
 var _paid := 0
 var _bolt_men := {}
+## Crusade War 3 (CW3-16 to CW3-23): our archers on the wall walk in two perched squads (north, south of the gate), each figure's slot on it, the figures gliding along it to a new slot
+## (figure -> slot), when each figure of the deck melee may strike again, whether the tower's give-way has been called, whether the catapult's turn on the wall was told, and the mounted
+## figures of Halcyon's (the archers shoot a rider or a knight before a footman).
+var wall_archers: Array[WarSquad] = []
+var _wall_slot := {}
+var _gliding := {}
+var _deck_next := {}
+var _gave_way := false
+var _wall_told := false
+var _mounted := {}
 var _hold_key := 0
 ## How far a tool crewman stands from any living War Priest or Standard Bearer (spec 0: three neighbouring rings never fall within 3.2).
 const RING_APART := 3.2
@@ -300,6 +311,7 @@ func _begin() -> void:
 			_moments = WarMoments.new().setup(self, ctx)
 			_art.add_child(_moments)
 	_hold_key = get_instance_id()
+	_perks = WarDeploy.perks("gate")  # (the wall's reach and cover hold at every position)
 	_anchors = WarDeploy.anchors(field, "gate")  # the host stands at the gate until a deploy says otherwise (Mission applies the player's choice before the clock)
 	_spawn_halcyon()
 	_spawn_ours()
@@ -362,6 +374,11 @@ func teardown() -> void:
 	_press_to.clear()
 	_line_broken.clear()
 	_bolt_men.clear()
+	wall_archers.clear()
+	_wall_slot.clear()
+	_gliding.clear()
+	_deck_next.clear()
+	_mounted.clear()
 	if is_instance_valid(_moments):
 		_moments.teardown()
 	for n: Node in [marks, shots, dust, banners, _moments]:
@@ -436,13 +453,17 @@ func _squad(side: int, unit: String, n: int, role: String, at: Vector2, kind: St
 		if unit == WarUnits.H3:
 			for p in sq.members():
 				_bolt_men[p] = true
+			sq.prefer = _prefer_crossbow
+		elif unit == WarUnits.H4 or unit == WarUnits.H10:
+			for p in sq.members():
+				_mounted[p] = true
 	else:
 		sq.extra_aura = _aura_ours
 		for p in sq.members():
 			p.deathless = Callable(self, "spares_from_god")  # the god's own casts never kill our host (CW-W8); a crusader's blade (frenzy) still does
 			p.deathless_all = true
 		sq.blow_base = MILITIA_BLOW
-		sq.prefer = _prefer_archer if unit == WarUnits.F2 else _prefer_fighter
+		sq.prefer = _prefer_wall_archer if unit == WarUnits.F2 else _prefer_fighter
 	sq.passive = kind == "crew" or kind == "tower_crew" or kind == "tower_load" or kind == "cat_crew"
 	# CW3-3, CW3-8: our spears and veterans and Halcyon's line footmen and pikes hold a shield line; the flagellants charge as a loose mob; our brawlers are the flank guard (loose, leashed to FLANK_REACH)
 	sq.hold_line = (side == WarSquad.SIDE_OURS and (kind == "line" or kind == "gate")) or (side == WarSquad.SIDE_HALCYON and (kind == "line" or kind == "hold"))
@@ -620,16 +641,11 @@ func _champion_squad() -> WarSquad:
 
 func _spawn_ours() -> void:
 	var line_total := 0
-	var shoot_total := 0
 	var entries := muster.squads(CrusadeMuster.OURS_SIDE)
 	for e in entries:
-		match String(e.role):
-			"line":
-				line_total += 1
-			"shoot":
-				shoot_total += 1
+		if String(e.role) == "line":
+			line_total += 1
 	var line_k := 0
-	var shoot_k := 0
 	var flank_i := 0  # CW3-10: the brawlers are the flank guard, two halves behind the line's two ends, so they have no row
 	var ats := {}  # where each squad would stand alone, then where its block puts it
 	var rows := {}  # entry index -> {row, k, total}: its place in the position's rows (WarDeploy.place), kept to place it again
@@ -638,9 +654,6 @@ func _spawn_ours() -> void:
 			"line":
 				rows[i] = {"row": "line", "k": line_k, "total": line_total}
 				line_k += 1
-			"shoot":
-				rows[i] = {"row": "archers", "k": shoot_k, "total": shoot_total}
-				shoot_k += 1
 		if rows.has(i):
 			ats[i] = WarDeploy.place(_anchors, rows[i].row, int(rows[i].k), int(rows[i].total))
 	var groups := WarBattalion.plan(entries)
@@ -658,9 +671,7 @@ func _spawn_ours() -> void:
 				sq = _squad(WarSquad.SIDE_OURS, unit, n, "", at, kind)
 				sq.order(WarSquad.Order.HOLD, at)
 			"shoot":
-				var at: Vector2 = block_at.get(i, ats[i])
-				sq = _squad(WarSquad.SIDE_OURS, unit, n, "", at, kind)
-				sq.order(WarSquad.Order.SHOOT, at)
+				continue  # CW3-16: every archer stands on the wall walk, spawned together below
 			"charge":
 				var halves: Array[int] = []
 				halves.append(n - n / 2 if n >= 4 else n)
@@ -686,6 +697,7 @@ func _spawn_ours() -> void:
 		made[i] = sq
 		_ours_plan.append({"sq": sq, "kind": kind, "row": String(rows[i].row) if rows.has(i) else "", "k": int(rows[i].k) if rows.has(i) else 0,
 				"total": int(rows[i].total) if rows.has(i) else 0})
+	_spawn_wall_archers(entries)
 	for g in groups:  # our blocks hold where their squads would have: the middle of their old points
 		var members: Array[WarSquad] = []
 		var sum := Vector2.ZERO
@@ -695,6 +707,55 @@ func _spawn_ours() -> void:
 		var block := WarBattalion.make(members)
 		battalions.append(block)
 		block.order(members[0].current_order, sum / float(g.size()))
+
+
+## CW3-16, CW3-17: every archer of ours stands on the wall walk, at every position, in two perched squads: the north side's and the south side's. The first `n` slots of WarWallWalk fill
+## front rank first, nearest the gate first, north and south in turn, so ten archers stand five a side. A figure is set down (never pathed) drawn WarWallWalk.deck_h up.
+func _spawn_wall_archers(entries: Array) -> void:
+	var total := 0
+	var unit := WarUnits.F2
+	for e in entries:
+		if String(e.role) == "shoot":
+			total += int(e.count)
+			unit = String(e.unit)
+	if total <= 0:
+		return
+	var slots := WarWallWalk.slots()
+	var mine: Array[Array] = [[], []]  # [north slots, south slots]
+	for i in total:
+		var slot: Vector2 = slots[i % slots.size()]
+		mine[0 if slot.y < 0.0 else 1].append(slot)
+	for side in 2:
+		var at_slots: Array = mine[side]
+		if at_slots.is_empty():
+			continue
+		var sq := _squad(WarSquad.SIDE_OURS, unit, at_slots.size(), "", at_slots[0], "shoot")
+		sq.perched = true
+		sq.order(WarSquad.Order.HOLD, at_slots[0])
+		var figures := sq.members()
+		for j in mini(figures.size(), at_slots.size()):
+			_perch(figures[j], at_slots[j])
+		sq.set_reach_bonus(float(_perks.get("wall_reach", 0.0)))
+		wall_archers.append(sq)
+
+
+## Set `p` down on the wall walk at `slot`: no goal, no path, no pace (his squad holds it), drawn up on the walk, never shoved by a blow.
+func _perch(p: Person, slot: Vector2) -> void:
+	_wall_slot[p] = slot
+	p.wrap_to(slot, false)
+	p.hold_ground()
+	p.braced = true
+	p.deck_h = WarWallWalk.deck_h(slot.y)
+	p.z_index = WarTower.DOCKED_Z
+	p.post = slot
+
+
+## How many of our archers stand on the wall walk now (alive).
+func archers_on_wall() -> int:
+	var n := 0
+	for sq in wall_archers:
+		n += sq.alive()
+	return n
 
 
 func _make_ram() -> void:
@@ -838,10 +899,144 @@ func _follow_routes() -> void:
 			r.i = i
 			if i < pts.size():
 				sq.order(WarSquad.Order.CHARGE if bool(r.get("gallop", false)) else WarSquad.Order.MARCH, pts[i])
+			elif r.has("shoot_i") and String(_anchors.at) == "gate":
+				_split_to_stands(sq)  # CW3-22: at the gate the crossbows part to the two flank stands
 			else:
 				sq.order(r["then"], r["to"])
 				if bool(r.get("press", false)) and r["to"] is Vector2:
 					_press_after(sq, "line", r["to"])
+
+
+## CW3-22: Halcyon's crossbow block (or the one squad of them) has reached its last waypoint at the gate: each squad walks to one of the two FLANK_SHOT stands, the first of the block to the
+## north one, the last to the south one, a middle one to the nearer, a second at the same stand a pace behind the first; there it shoots.
+func _split_to_stands(mover: Variant) -> void:
+	var members: Array[WarSquad] = []
+	if mover is WarBattalion:
+		members.append_array((mover as WarBattalion).members())
+	else:
+		members.append(mover)
+	members.sort_custom(func(a: WarSquad, b: WarSquad) -> bool: return a.centre().y < b.centre().y)
+	var used := [0, 0]
+	for k in members.size():
+		var m := members[k]
+		var stand := 0 if m.centre().y < 0.0 else 1
+		if members.size() > 1:
+			if k == 0:
+				stand = 0
+			elif k == members.size() - 1:
+				stand = 1
+		var at: Vector2 = WarDeploy.FLANK_SHOT[stand] + Vector2(1.5 * float(used[stand]), 0.0)
+		used[stand] = int(used[stand]) + 1
+		if mover is WarBattalion:
+			(mover as WarBattalion).release(m)
+			(mover as WarBattalion).take_left()  # (the squads that part here walk the stands, not the block's old road: _collect_left must not hand them it)
+		_routes[m] = {"pts": [at], "i": 0, "then": WarSquad.Order.SHOOT, "to": at, "live": true}
+		m.order(WarSquad.Order.MARCH, at)
+
+
+# --- the wall walk: the archers' glide, the deck melee ---------------------------------------------------------------------------------
+
+## Each frame the figures giving way glide along the walk at DECK_PACE, their walk clip shown (CW3-17, CW3-24).
+func _wall_step(delta: float) -> void:
+	if _gliding.is_empty():
+		return
+	for k in _gliding.keys():
+		if not is_instance_valid(k) or not (k as Person).is_alive():
+			_gliding.erase(k)
+			continue
+		var p: Person = k
+		var to: Vector2 = _gliding[k]
+		var d := to - p.ground_pos
+		var step := WarWallWalk.DECK_PACE * delta
+		if d.length() <= step:
+			p.ground_pos = to
+			p.post = to
+			_gliding.erase(k)
+		else:
+			p.ground_pos += d.normalized() * step
+			p.show_walk(WarTower.WALK_SHOW)
+		p._sync_position()
+
+
+## One look at the wall: the tower docked makes the archers near its dock give way (once), and the landed load and the archers trade blows where they stand within reach.
+func _wall_look() -> void:
+	if wall_archers.is_empty():
+		return
+	if not _gave_way and is_instance_valid(tower) and tower.is_docked():
+		_gave_way = true
+		_give_way(WarTower.TOWER_DOCK)
+	_deck_melee()
+
+
+## CW3-20: every archer whose slot lies within GIVE_WAY of `dock` (or on the load's places) glides to the nearest free slot toward the gate (WarWallWalk.give_way).
+func _give_way(dock: Vector2) -> void:
+	var taken: Array[Vector2] = []
+	var who := {}  # slot -> the archer on it
+	for sq in wall_archers:
+		for p in sq.members():
+			if _wall_slot.has(p):
+				var slot: Vector2 = _wall_slot[p]
+				taken.append(slot)
+				who[slot] = p
+	var moves := WarWallWalk.give_way(taken, dock)
+	for old: Vector2 in moves:
+		var p: Person = who[old]
+		var to: Vector2 = moves[old]
+		_wall_slot[p] = to
+		_gliding[p] = to
+
+
+## CW3-20: a figure of the landed load and an archer on the walk within DECK_REACH trade blows: each strikes the nearest of the other side at his swing rate for his unit's blow, with no path
+## and no Person fight.
+func _deck_melee() -> void:
+	if _tower_load == null or not is_instance_valid(tower) or not tower.has_landed():
+		return
+	var load_figs: Array[Person] = []
+	for p in _tower_load.members():
+		if is_instance_valid(p) and p.is_alive() and not p.inside and WarWallWalk.on_walk(p.ground_pos):
+			load_figs.append(p)
+	if load_figs.is_empty():
+		return
+	var archers: Array[Person] = []
+	var squad_of := {}
+	for sq in wall_archers:
+		for p in sq.members():
+			if is_instance_valid(p) and p.is_alive() and not p.inside and WarWallWalk.on_walk(p.ground_pos):
+				archers.append(p)
+				squad_of[p] = sq
+	if archers.is_empty():
+		return
+	var blows: Array = []  # [striker, struck, striker's squad]
+	for a in archers:
+		var foe := _nearest_within(a, load_figs, WarWallWalk.DECK_REACH)
+		if foe != null:
+			blows.append([a, foe, squad_of[a]])
+	for l in load_figs:
+		var foe := _nearest_within(l, archers, WarWallWalk.DECK_REACH)
+		if foe != null:
+			blows.append([l, foe, _tower_load])
+	for b: Array in blows:
+		var striker: Person = b[0]
+		var struck: Person = b[1]
+		if not is_instance_valid(striker) or not striker.is_alive() or not is_instance_valid(struck) or not struck.is_alive():
+			continue
+		if elapsed < float(_deck_next.get(striker, 0.0)):
+			continue
+		_deck_next[striker] = elapsed + striker.fight_swing
+		struck.hurt((b[2] as WarSquad).blow_of(striker), null)
+
+
+func _nearest_within(p: Person, among: Array[Person], reach: float) -> Person:
+	var best: Person = null
+	var best_d := reach
+	for q in among:
+		if not is_instance_valid(q) or not q.is_alive():
+			continue
+		var d := q.ground_pos.distance_to(p.ground_pos)
+		if d <= best_d:
+			best_d = d
+			best = q
+	return best
 
 
 # --- the aura, the new crew, the Champion, the flight ---------------------------------------------------------------------------------
@@ -865,9 +1060,31 @@ func _prefer_fighter(q: Person) -> int:
 	return _rank_for(q, false)
 
 
-## The archers' ranking: the same, except that they reach the wall walk and pick the tower's load once it has landed (nobody else can reach it, and a spear never walks at it).
-func _prefer_archer(q: Person) -> int:
-	return _rank_for(q, true)
+## The wall archers' ranking (CW3-18, spec 5.2): the tower's landed load first (nobody else can reach it, and a spear never walks at it), then a crossbowman, then a rider or a knight, then
+## the foe in contact with our line (the nearest of the rest). Engine crews stay skipped (CW-P7, CW2-T6d).
+func _prefer_wall_archer(q: Person) -> int:
+	var r := _rank_for(q, true)
+	if r >= WarSquad.SKIP_RANK:
+		return r
+	if not _guarded.is_empty() and _guarded.has(q) and bool((_guarded[q] as Dictionary).load):
+		return 0
+	if _bolt_men.has(q):
+		return 1
+	if _mounted.has(q):
+		return 2
+	return 3 + r
+
+
+## Halcyon's crossbows at the gate (CW3-22): the wall archers first, then the figures at the ends of our line, then the rest; anywhere else as every blade (CW2).
+func _prefer_crossbow(q: Person) -> int:
+	var r := _rank_for(q, false)
+	if r >= WarSquad.SKIP_RANK or String(_anchors.at) != "gate":
+		return r
+	if _wall_slot.has(q):
+		return 0
+	if absf((q.ground_pos - _anchors.line).dot(WarDeploy.side_of(_anchors.facing))) >= float(_anchors.line_span) - 2.0:
+		return 1 + r
+	return 2 + r
 
 
 func _rank_for(q: Person, archer: bool) -> int:
@@ -1145,6 +1362,7 @@ func step(delta: float) -> void:
 	_hold_stone_shadow()
 	_stages()
 	_follow_routes()
+	_wall_step(delta)
 	if works != null:
 		works.tick(delta)
 	var t_squads := BenchProf.begin()
@@ -1220,6 +1438,7 @@ func _look(dt: float) -> void:
 	_ringed = ringed
 	_whisper_resolve()
 	_tools_look()
+	_wall_look()
 	_press_look()
 	_line_look()
 	_note_engagement(deaths, fighting)
@@ -1489,30 +1708,38 @@ func _nearest_squad_of(mine: WarSquad) -> Callable:
 		return best
 
 
+## The middle of our living archers (they stand on the wall walk), else the Prophet's place.
 func _archer_centre() -> Vector2:
 	var sum := Vector2.ZERO
 	var n := 0
-	for sq in ours:
-		if String(_role[sq]) == "shoot":
-			for p in sq.members():
-				sum += p.ground_pos
-				n += 1
+	for sq in wall_archers:
+		for p in sq.members():
+			sum += p.ground_pos
+			n += 1
 	if n > 0:
 		return sum / float(n)
 	return prophet.ground_pos if prophet != null and is_instance_valid(prophet) else _anchors.prophet
 
 
-## The knights ride the drawn flank at pace 1.6 (waypoints of WarField.knight_line()), then charge our archers.
+## The knights ride the drawn flank at pace 1.6 (waypoints of WarField.knight_line()), then charge: at the gate our line as before, at the ford and the hill the nearer end of our line (CW3-23;
+## the archers are on the wall, out of their reach).
 func _ride_knights(sq: WarSquad) -> void:
 	var line := field.knight_line()
 	var pts: Array[Vector2] = []
 	for i in range(1, line.size() - 1):
 		pts.append(line[i])
-	var charge_to := Vector2(minf(line[line.size() - 1].x, LINE_X - HOST_STANDS_SHORT), line[line.size() - 1].y)
+	var charge_to: Variant = Vector2(minf(line[line.size() - 1].x, LINE_X - HOST_STANDS_SHORT), line[line.size() - 1].y)
 	if String(_anchors.at) != "gate":
-		charge_to = _anchors.archers  # at the ford and the hill the knights ride at the archers (spec 4.2)
+		charge_to = _knight_goal(sq)  # at the ford and the hill the knights ride at the nearer end of our line (CW3-23)
 	_routes[sq] = {"pts": pts, "i": 0, "then": WarSquad.Order.MARCH, "to": charge_to, "live": false}
 	sq.order(WarSquad.Order.MARCH, pts[0])
+
+
+## Where the knights of `sq` charge at the ford and the hill: the rear of the nearer end of our line, followed as the fight moves (our line's centre when none stands).
+func _knight_goal(sq: WarSquad) -> Callable:
+	return func() -> Vector2:
+		var g := _line_end_goal(sq.centre())
+		return g if g != Vector2.INF else Vector2(_anchors.line)
 
 
 func _ride_champion() -> void:
@@ -2011,7 +2238,7 @@ func deploy_ghosts() -> Array:
 	return CrusadeDeploy.ghosts_for(field, _deploy)
 
 
-## Our host stands at position `at`: every squad of ours is placed on its row there and faces the foe, the hill's archers reach farther, and Halcyon's routes end at the
+## Our host stands at position `at`: every squad of ours but the archers (they stay on the wall walk) is placed on its row there and faces the foe, and Halcyon's routes end at the
 ## position's front (a host not yet on the road).
 func _stand_at(at: String) -> void:
 	_anchors = WarDeploy.anchors(field, at)
@@ -2045,9 +2272,8 @@ func _stand_at(at: String) -> void:
 			continue
 		sq.order(sq.current_order, lone[sq])
 		sq.snap(lone[sq], _anchors.facing)
-	for e in _ours_plan:
-		if String(e.kind) == "shoot":
-			(e.sq as WarSquad).set_reach_bonus(float(_perks.get("hill_reach", 0.0)))
+	for sq in wall_archers:  # (the archers never move: they are on the wall at every position, CW3-16)
+		sq.set_reach_bonus(float(_perks.get("wall_reach", 0.0)))
 	for r: Dictionary in _routes.values():
 		if r.has("ts"):
 			r.to = _route_to(r)
@@ -2068,24 +2294,27 @@ func _lay_works() -> void:
 		_art.add_child(works)
 
 
-## The share of its blow a Halcyon figure keeps now: the wade in the ford (FORD), a crossbowman's bolt at a figure on the hill (HILL). 1.0 elsewhere and at the gate.
+## The share of its blow a Halcyon figure keeps now: the wade in the ford (FORD), every blow at a figure on the hill (HILL, CW3-19), a bolt at a figure on the wall walk (the merlons,
+## every position, CW3-22). 1.0 elsewhere.
 func _cut_halcyon(p: Person) -> float:
 	if _perks.is_empty():
 		return 1.0
 	var cut := 1.0
 	if _perks.has("wade_blow") and field.ford().has_point(p.ground_pos):
 		cut *= float(_perks.wade_blow)
-	if _perks.has("uphill_bolt") and _bolt_men.has(p):
-		var foe := p.fight_target
-		if foe != null and is_instance_valid(foe) and field.hill().has_point(foe.ground_pos):
-			cut *= float(_perks.uphill_bolt)
+	var foe := p.fight_target
+	if foe != null and is_instance_valid(foe):
+		if _perks.has("uphill_blow") and field.hill().has_point(foe.ground_pos):
+			cut *= float(_perks.uphill_blow)
+		if _perks.has("wall_cover") and _bolt_men.has(p) and WarWallWalk.on_walk(foe.ground_pos):
+			cut *= float(_perks.wall_cover)
 	return cut
 
 
 ## The works and the position's perks on Halcyon's figures, at each look: the pace shares (stakes and the barricade x0.5, the wade and the hill x0.7), the mounted figures
 ## the stakes hurt, and the oil burning. Nothing at all when there are none (the gate with no works: every run as it was).
 func _work_effects(dt: float) -> void:
-	if works == null and _perks.is_empty():
+	if works == null and not _perks.has("wade_pace") and not _perks.has("uphill_pace"):
 		return
 	var stakes := works != null and int(works.standing().stakes) > 0
 	var ford := field.ford()
@@ -2221,7 +2450,7 @@ func _make_catapult(parent: Node) -> void:
 	catapult.stone_thrown.connect(func(from: Vector2, to: Vector2, flight: float) -> void:
 		cue.emit(WarSound.CATAPULT_THROW, from)
 		if shots != null:
-			shots.add(from, to, WarShots.Kind.STONE, flight))
+			shots.add(from, to, WarShots.Kind.STONE, flight, 0.0, WarWallWalk.deck_h(to.y) if WarWallWalk.on_walk(to) else 0.0))
 	catapult.throw_cancelled.connect(func(to: Vector2) -> void:
 		if marks != null:
 			marks.drop_shadow(to))
@@ -2470,24 +2699,18 @@ func _ride_riders() -> void:
 	cue.emit(WarSound.RIDERS_HOOVES, e.from)  # a short one-shot at the charge, never a loop
 
 
-## Where the riders go: our archers' middle while any live, else our Prophet, else our nearest block.
+## Where the riders go (CW3-23): our Prophet while he lives, then the rear rank of our line's nearer end, then our nearest block (the archers are on the wall, out of their reach).
 func _rider_goal() -> Vector2:
-	var sum := Vector2.ZERO
-	var n := 0
-	for sq in ours:
-		if String(_role[sq]) == "shoot":
-			for p in sq.members():
-				sum += p.ground_pos
-				n += 1
-	if n > 0:
-		return sum / float(n)
 	if prophet != null and is_instance_valid(prophet) and prophet.is_alive():
 		return prophet.ground_pos
 	var from: Vector2 = riders.centre() if riders != null and riders.alive() > 0 else _anchors.line
+	var end := _line_end_goal(from)
+	if end != Vector2.INF:
+		return end
 	var best := Vector2(_anchors.line)
 	var best_d := INF
 	for sq in ours:
-		if sq.alive() > 0:
+		if sq.alive() > 0 and not wall_archers.has(sq):
 			var d := sq.centre().distance_to(from)
 			if d < best_d:
 				best_d = d
@@ -2495,9 +2718,64 @@ func _rider_goal() -> Vector2:
 	return best
 
 
+## A figure of the rear rank of our line (the spears and the veterans; the archers are on the wall) nearest to `from`: the end of the line nearer to it. INF with none standing.
+func _line_end_goal(from: Vector2) -> Vector2:
+	var back := -INF
+	for sq in ours:
+		if wall_archers.has(sq) or (String(_role[sq]) != "line" and String(_role[sq]) != "gate"):
+			continue
+		for p in sq.members():
+			back = maxf(back, (_anchors.line - p.ground_pos).dot(_anchors.facing))
+	var best := Vector2.INF
+	var best_d := INF
+	for sq in ours:
+		if wall_archers.has(sq) or (String(_role[sq]) != "line" and String(_role[sq]) != "gate"):
+			continue
+		for p in sq.members():
+			if (_anchors.line - p.ground_pos).dot(_anchors.facing) < back - 0.5:
+				continue  # (the rear rank only)
+			var d := p.ground_pos.distance_to(from)
+			if d < best_d:
+				best_d = d
+				best = p.ground_pos
+	return best
+
+
+## CW3-21: the wall's stone: the side of the gate (north, south) with the most living archers within CATAPULT_REACH of the catapult (the north on a tie), aimed at the archer of that side nearest
+## the side's middle. INF with no archer on the walk in reach.
+func _wall_stone_target() -> Vector2:
+	var sides: Array[Array] = [[], []]
+	for sq in wall_archers:
+		for p in sq.members():
+			if p.is_alive() and p.ground_pos.distance_to(catapult.ground_pos) <= WarCatapult.CATAPULT_REACH:
+				sides[0 if p.ground_pos.y < 0.0 else 1].append(p)
+	var pick: Array = sides[0] if sides[0].size() >= sides[1].size() else sides[1]
+	if pick.is_empty():
+		return Vector2.INF
+	var mid := Vector2.ZERO
+	for p: Person in pick:
+		mid += p.ground_pos
+	mid /= float(pick.size())
+	var best := Vector2.INF
+	var best_d := INF
+	for p: Person in pick:
+		var d := p.ground_pos.distance_to(mid)
+		if d < best_d - 0.0001:
+			best_d = d
+			best = p.ground_pos
+	return best
+
+
 ## The ground the catapult's next stone should land on: the middle of the block with the most living figures within CATAPULT_REACH of it (ours; Halcyon's own once its crew has turned),
 ## placed on the figure of that block nearest its middle so the stone falls on someone. INF for none in reach.
 func _stone_target(for_halcyon: bool) -> Vector2:
+	if not for_halcyon and is_instance_valid(catapult) and catapult.wall_turn():
+		var wall := _wall_stone_target()
+		if wall != Vector2.INF:
+			if not _wall_told:
+				_wall_told = true
+				_banner(BANNER_CATAPULT_WALL)
+			return wall
 	var best := Vector2.INF
 	var best_n := 0
 	var seen := {}
@@ -2537,6 +2815,13 @@ func _stone_target(for_halcyon: bool) -> Vector2:
 
 ## A stone lands: every figure of the side it falls on within `r` takes `hurt` (a crusader's blow: it kills, the god's spares do not apply, CW-W8); one on the barricade takes a strike.
 func _stone_hurts(at: Vector2, r: float, hurt: float) -> void:
+	if WarWallWalk.on_walk(at):  # CW3-21: a stone on the wall walk hurts every figure up there within the radius, the landed load as well as the archers
+		for sides in [halcyon, ours]:
+			for sq in sides:
+				for p in sq.members():
+					if not p.inside and WarWallWalk.on_walk(p.ground_pos) and p.ground_pos.distance_to(at) <= r:
+						p.hurt(hurt, null)
+		return
 	var turned_arm := is_instance_valid(catapult) and catapult.turned
 	for sq in (halcyon if turned_arm else ours):
 		for p in sq.members():

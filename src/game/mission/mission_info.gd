@@ -134,7 +134,7 @@ const CRUSADE := {
 		{"title": "The war priests", "text": "Each walks behind a squad and raises holy ground. Fell him to lift it. Nothing cast into the ring lands.", "spot": "priest"},
 		{"title": "The standard bearers", "text": "Their banners spur the crusaders on. Fell one and their spirit drops. Turn one and his squad defects: 10 more lost.", "spot": "bearer"},
 		{"title": "The Champion", "text": "He waits at the rear, then rides to the front. Three wonders fell him; blades alone never do.", "spot": "champion"},
-		{"title": "The gate", "text": "Eight ram blows break it, and the night is lost. Wreck the ram, or kill its crew, to hold it.", "spot": "gate"},
+		{"title": "The gate", "text": "Eight ram blows break it, and the night is lost. Your archers shoot from the wall above it.", "spot": "gate"},
 		{"title": "The spirit bars", "text": "Spirit falls with each death and flight; your god's kill near your host lifts yours. Theirs cannot break before wave 3.", "spot": ""},
 	],
 }
@@ -144,7 +144,7 @@ const CRUSADE := {
 const CRUSADE_TOOLS := {
 	"tower": {"title": "The siege tower", "text": "It rolls to the wall and lands eight men who unbar the gate. Burn or break it first; fire counts double.", "spot": "tower"},
 	"catapult": {"title": "The catapult", "text": "It rolls into range and hurls a stone every 14 seconds; a shadow warns you first. Break it or its crew.", "spot": "catapult"},
-	"riders": {"title": "The riders", "text": "Six horsemen ride in from a side edge at 2:00, horn first, and go for your archers. Stakes and the hill blunt them.", "spot": "riders"},
+	"riders": {"title": "The riders", "text": "Six horsemen ride in from a side edge at 2:00, horn first, and go for your Prophet and your line. Stakes blunt them.", "spot": "riders"},
 	"works": {"title": "Field works", "text": "Spend Faith before the clock starts on stakes, oil pots and a barricade. They last this one battle.", "spot": "works"},
 }
 

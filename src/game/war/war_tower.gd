@@ -270,6 +270,7 @@ func station(p: Person, at: Vector2) -> bool:
 		return false
 	p.hold_ground()
 	p.hold_pace(get_instance_id(), 0.0)
+	p.braced = true  # (CW3-20: a blow on the wall walk does not shove him off it)
 	return true
 
 
@@ -277,6 +278,7 @@ func station(p: Person, at: Vector2) -> bool:
 func let_go(p: Person) -> void:
 	if is_instance_valid(p):
 		p.free_pace(get_instance_id())
+		p.braced = false
 		p.deck_h = 0.0
 		p.z_index = 0
 

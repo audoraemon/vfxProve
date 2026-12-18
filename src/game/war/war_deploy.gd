@@ -18,23 +18,23 @@ const GATE_LINE_X := 31.0
 ## Crusade War 3 (CW3-9): the veterans are the centre of the front rank, half a step before the spears beside them and behind them (was 1.8, a shield rank before the line). Small enough that a foe
 ## one reach before the veterans is still within a spear's leash and reach at the line's ends.
 const VET_FRONT := 0.3
-const ARCHERS_BACK := 1.5
 const BRAWLERS_BACK := 2.5
 const PROPHET_BACK := 3.0
 ## How far short of our front rank Halcyon's host stands (CrusadeDirector.HOST_STANDS_SHORT).
 const HOST_STANDS_SHORT := 3.5
-## FORD: the line's distance east of the stream's east bank; HILL: the line and the archers' spot (tune, spec 9).
+## FORD: the line's distance east of the stream's east bank; HILL: the line, on the hill's south crest (Crusade War 3, CW3-19: the archers no longer stand here, they are on the wall).
 const FORD_LINE := 2.5
-const FORD_ARCHERS_LEAN := 1.3
-const HILL_LINE := Vector2(9.0, -10.5)
-const HILL_ARCHERS := Vector2(9.0, -15.5)
-## The perks (tune). Wade and uphill paces and the wade blow are shares of the foe's own; reach is added to our archers'; the bolt share is what a
-## bolt shot at a figure on the hill keeps.
+const HILL_LINE := Vector2(9.0, -12.6)
+## The perks (tune). Wade and uphill paces and the wade blow are shares of the foe's own; `UPHILL_BLOW` is what every Halcyon blow at a figure on the hill keeps (was bolts only).
 const WADE_PACE := 0.7
 const WADE_BLOW := 0.75
-const HILL_REACH := 2.0
-const UPHILL_BOLT := 0.75
+const UPHILL_BLOW := 0.75
 const UPHILL_PACE := 0.7
+## Crusade War 3 (CW3-18, CW3-22): the wall archers reach this much farther than their unit row (at every position); a bolt at a figure on the wall walk keeps WALL_COVER (the merlons);
+## Halcyon's crossbows stand at FLANK_SHOT at the gate, beside the line's two ends, and shoot the wall archers first.
+const WALL_REACH_BONUS := 3.0
+const WALL_COVER := 0.6
+const FLANK_SHOT: Array[Vector2] = [Vector2(31.5, -12.8), Vector2(31.5, 12.8)]
 ## The works (tune).
 const STAKES_LEN := 6.0
 const STAKES_AHEAD := 2.5
@@ -79,29 +79,26 @@ static func price(d: Dictionary) -> int:
 
 
 ## Where our blocks stand at `at`. `line`: the shieldwall's centre and `facing`: the way it looks (toward Halcyon); each row is a centre and a
-## half-span along the line's across axis: `line_span`, `archers`/`archers_span`, `brawlers`/`brawlers_span`; `prophet` and `veterans` are single
+## half-span along the line's across axis: `line_span`, `brawlers`/`brawlers_span` (`archers`/`archers_span` are the wall walk's middle and half length, not a row); `prophet` and `veterans` are single
 ## spots (the veterans a front rank before the line, so `veterans` is toward the foe from `line`).
 static func anchors(field: WarField, at: String) -> Dictionary:
 	var line := Vector2(GATE_LINE_X, 0.0)
 	var facing := Vector2(-1.0, 0.0)
-	var spans := [9.0, 8.0, 7.0]  # line, archers, brawlers
-	var archers_centre := Vector2.INF
+	var spans := [9.0, 7.0]  # line, brawlers
 	match _clean(at):
 		"ford":
 			line = Vector2(WarField.STREAM_X + WarField.STREAM_W + FORD_LINE, field.ford_y())
-			spans = [3.6, 3.6, 3.2]
-			# ten archers in one loose rank are 11.7 wide: the row leans to the field's middle, off the wall (north) and the wood (south) (CW2-7)
-			archers_centre = line - facing * ARCHERS_BACK + Vector2(0.0, -signf(field.ford_y()) * FORD_ARCHERS_LEAN)
+			spans = [3.6, 3.2]
 		"hill":
 			line = HILL_LINE
 			facing = Vector2(0.0, 1.0)
-			spans = [6.0, 5.0, 4.0]
-			archers_centre = HILL_ARCHERS
+			spans = [6.0, 4.0]
 	var a := {"at": _clean(at), "line": line, "facing": facing, "line_span": float(spans[0])}
-	a["archers"] = archers_centre if archers_centre != Vector2.INF else line - facing * ARCHERS_BACK
-	a["archers_span"] = float(spans[1])
+	# CW3-16: the archers stand on the wall walk at every position (WarWallWalk's slots, never a row of the line's rows): `archers` is the walk's middle and `archers_span` its half length along y
+	a["archers"] = Vector2(WarWallWalk.FRONT_X, 0.0)
+	a["archers_span"] = WarWallWalk.Y_LAST
 	a["brawlers"] = line - facing * BRAWLERS_BACK
-	a["brawlers_span"] = float(spans[2])
+	a["brawlers_span"] = float(spans[1])
 	a["prophet"] = line - facing * PROPHET_BACK
 	a["veterans"] = line + facing * VET_FRONT
 	return a
@@ -122,7 +119,7 @@ static func side_of(facing: Vector2) -> Vector2:
 	return Vector2(facing.y, -facing.x)
 
 
-## Square `k` of `total` of the row `row` ("line", "archers", "brawlers") of anchors `a`: today's lerp(-span, span, (k + 0.5) / total) along the row.
+## Square `k` of `total` of the row `row` ("line", "brawlers") of anchors `a`: today's lerp(-span, span, (k + 0.5) / total) along the row.
 static func place(a: Dictionary, row: String, k: int, total: int) -> Vector2:
 	var span := float(a["%s_span" % row]) if row != "line" else float(a.line_span)
 	var centre: Vector2 = a.line if row == "line" else a[row]
@@ -198,31 +195,34 @@ static func road_s(road: PackedVector2Array, p: Vector2) -> float:
 	return best_s
 
 
-## What the position does to the fight (every number a share of the foe's own, or a distance): {} for the gate.
-## Ford: `wade_pace`, `wade_blow` (in the ford rect). Hill: `hill_reach` (our archers on the hill), `uphill_bolt` (a bolt at a figure on the hill
-## keeps this share), `uphill_pace` (a foe walking the hill keeps this share of his pace).
+## What the position does to the fight (every number a share of the foe's own, or a distance). Every position: `wall_reach` (our wall archers reach this much farther) and `wall_cover`
+## (a bolt at a figure on the wall walk keeps this share). Ford: `wade_pace`, `wade_blow` (in the ford rect). Hill: `uphill_blow` (every blow at a figure on the hill keeps this share),
+## `uphill_pace` (a foe walking the hill keeps this share of his pace).
 static func perks(at: String) -> Dictionary:
+	var out := {"wall_reach": WALL_REACH_BONUS, "wall_cover": WALL_COVER}
 	match _clean(at):
 		"ford":
-			return {"wade_pace": WADE_PACE, "wade_blow": WADE_BLOW}
+			out["wade_pace"] = WADE_PACE
+			out["wade_blow"] = WADE_BLOW
 		"hill":
-			return {"hill_reach": HILL_REACH, "uphill_bolt": UPHILL_BOLT, "uphill_pace": UPHILL_PACE}
-	return {}
+			out["uphill_blow"] = UPHILL_BLOW
+			out["uphill_pace"] = UPHILL_PACE
+	return out
 
 
-## The panel's lines for `at` (verbs only, no power named): {name, gives, costs}.
+## The panel's lines for `at` (verbs only, no power named): {name, gives, costs}. The archers are on the wall at every position (CW3-16), so the words say where they are.
 static func words(at: String) -> Dictionary:
 	match _clean(at):
 		"ford":
 			return {"name": "THE FORD",
 				"gives": "Stand on the east bank. They cross in a narrow column, wade slowly, and fight weaker in the water.",
-				"costs": "The gate is far behind you. The tower lands unopposed, and routed squads run a long way."}
+				"costs": "The gate is far behind you. The tower lands unopposed, and routed squads run a long way. Your archers stay on the wall, far behind the line."}
 		"hill":
 			return {"name": "THE HILL",
-				"gives": "Archers shoot from the hilltop and reach farther. Foes climb slowly, and bolts at them land weaker.",
-				"costs": "The road to the gate lies open beside your line. The tower lands unopposed, and the knights ride straight at you."}
+				"gives": "Stand on the crest: foes climb slowly and fight weaker uphill.",
+				"costs": "The road to the gate lies open beside your line. The tower lands unopposed, and the knights ride straight at you. Your archers stay on the wall, far behind the line."}
 	return {"name": "THE GATE",
-		"gives": "The wall stands at your back. Squads that land from the tower fall within reach of your archers.",
+		"gives": "Archers shoot from the wall over your line.",
 		"costs": "They have the whole field to form up in. The first fight comes late."}
 
 

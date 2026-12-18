@@ -179,7 +179,7 @@ static func _clear_of(field: WarField) -> Array[Dictionary]:
 		var a := WarDeploy.anchors(field, at)
 		var side := WarDeploy.side_of(a.facing)
 		# each block row is a strip a body deep: its centre line, padded by half the row's depth
-		for row: String in ["line", "archers", "brawlers"]:
+		for row: String in ["line", "brawlers"]:
 			var c: Vector2 = a.line if row == "line" else a[row]
 			var span := float(a.line_span) if row == "line" else float(a["%s_span" % row])
 			out.append(_path([c - side * span, c + side * span], 0.7))

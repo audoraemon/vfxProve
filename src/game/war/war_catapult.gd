@@ -33,6 +33,8 @@ const OBSTACLE_STRIKE := 4.0
 const STONE_WARN := 2.5
 const STONE_FLIGHT := 0.9
 const STONE_R := 1.6
+## Crusade War 3 (CW3-21): while archers stand on the wall walk in reach, every WALL_EVERY-th throw (the first included) is aimed at the wall; the rest keep CW2's largest block.
+const WALL_EVERY := 2
 const STONE_HURT := 1.5
 const CREW_MIN := 2
 const CREW_NEAR := 2.5
@@ -78,6 +80,8 @@ var _new_in := -1.0
 var _crews_sent := 0
 var _next_in := -1.0
 var _aim := Vector2.INF
+## Stones aimed so far (the wall rota's count: `wall_turn()` reads it, `_throw` moves it when a stone is aimed).
+var _aimed := 0
 var _flown := false
 var _emplaced := false
 var _throw_show := 0.0
@@ -283,6 +287,12 @@ func road_progress() -> float:
 
 
 ## Seconds until the next stone lands, or -1 when no countdown runs (rolling, wrecked, or stopped).
+## Whether the stone to be aimed next is one of the wall's (the 1st, 3rd, ... of the rota): the director asks its `target_provider` question with this in hand. The count moves when a stone is
+## aimed (never when the provider is only asked), so asking again and again in a frame or a wait answers the same.
+func wall_turn() -> bool:
+	return _aimed % WALL_EVERY == 0
+
+
 func next_in() -> float:
 	return _next_in
 
@@ -388,6 +398,7 @@ func _throw(delta: float, working: bool) -> void:
 		if at == Vector2.INF:
 			return  # nothing in reach: it holds
 		_aim = at
+		_aimed += 1
 		_flown = false
 		_next_in = STONE_WARN
 		throw_warned.emit(at, STONE_WARN)

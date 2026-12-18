@@ -19,6 +19,15 @@ BUILD = [('citadel_wall', 'intact'), ('citadel_tower', 'intact'), ('citadel_gate
          ('gpt_granary', 'intact'), ('gpt_granary', 'damaged'), ('torch_post', 'intact'), ('gpt_wagon', 'intact'), ('gpt_waysidecross', 'intact'),
          ('gpt_watchtower', 'ruins'), ('gpt_milestone', 'intact')]
 FOOT = 3
+# Crusade War 3 dressing (assets/pixellab/warfield/cw3/<name>.png, trimmed, foot = bottom middle): every name of WarFieldDressing.STAND_IN, plus the extras. A name with no file
+# yet is skipped (the field then draws its stand-in, CW3-14); the finished art is packed the day its files are copied in.
+CW3 = ['tuft_1', 'tuft_2', 'tuft_3', 'tuft_4', 'stones_1', 'stones_2', 'stones_3', 'shield_halcyon_1', 'shield_halcyon_2', 'shield_ours_1', 'shield_ours_2',
+       'spears_1', 'spears_2', 'spears_3', 'helm_1', 'helm_2', 'bones_1', 'bones_2', 'puddle_1', 'puddle_2', 'mud_1', 'ash_pile', 'stump_1', 'stump_2',
+       'rock_small_1', 'rock_small_2', 'reeds_bank_1', 'reeds_bank_2', 'reeds_bank_3', 'grave_mound_1', 'grave_mound_2', 'fence_down_1', 'fence_down_2',
+       'standard_pole_down', 'logs_pile', 'cart_broken', 'cart_overturned', 'fence_broken_1', 'fence_broken_2', 'fence_broken_3', 'boulder_1', 'boulder_2',
+       'boulder_3', 'bush_big_1', 'bush_big_2', 'bush_big_3', 'tent_ruined_ours', 'tent_torn_halcyon', 'haystack_2', 'haystack_3', 'tree_lone_oak', 'tree_dead',
+       'tree_birch', 'tree_lone_pine', 'graves_1', 'graves_2', 'graves_3', 'siege_debris_1', 'siege_debris_2', 'siege_debris_3', 'siege_debris_4',
+       'stump_burnt_1', 'stump_burnt_2']
 # Crusade War 2 works (assets/pixellab/crusade/cw2/field/<name>.png): anchored at the bottom middle (the lit pot is 4 px taller, bottom-aligned with the unlit).
 CW2_FIELD = ['stakes_a', 'stakes_b', 'oil_pot_unlit', 'oil_pot_lit', 'barricade_whole', 'barricade_broken']
 
@@ -33,6 +42,11 @@ for n in WAR:
 for n in CW2_FIELD:
     im = Image.open('assets/pixellab/crusade/cw2/field/%s.png' % n).convert('RGBA')
     entries.append((n, im, [im.width // 2, im.height - 1]))
+for n in CW3:
+    f = 'assets/pixellab/warfield/cw3/%s.png' % n
+    if os.path.exists(f):
+        im = Image.open(f).convert('RGBA')
+        entries.append((n, im, [im.width // 2, im.height - 1]))
 for n in DECALS:
     im = Image.open('assets/pixellab/warfield/%s/intact.png' % n).convert('RGBA')
     im = im.resize((im.width // 2, im.height // 2), Image.BOX)

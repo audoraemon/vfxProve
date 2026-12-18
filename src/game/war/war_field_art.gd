@@ -10,6 +10,8 @@ extends Node2D
 ##   - wood / reeds: the wood's trees (solid ground) and the stream's reeds;
 ##   - wall / gate: the besieged town's wall of the Citadel sprites (the town's own wall, mirrored to run along the east edge) with the gate in a node
 ##     of its own that sorts behind the ram, so the gate blows can be seen: it shows the gate whole, scarred (4 blows left) and a ruin (broken).
+##   - litter / wreck (CW3): the dressing's low pieces in one flat layer, and each tall piece (broken cart, fence, boulder, tent, tree, graves) a node of its own
+##     that sorts with the figures; the flat litter is baked into the ground (WarFieldFloor.DecalPaint);
 ##   - farm (polish lane B): the farmland's low flat pieces under everyone (hedge bushes, stone walls, our stakes, the torch posts), a node of its own for each of the four
 ##     steadings (two burning) and each haystack so they sort with the figures, the windmill in `back`, the fire (WarFire: flames, smoke columns, embers), the believers
 ##     on the wall (WarCheer), and, from attach(), the battle's scars (WarScars) and the sky to dawn (WarDawn).
@@ -99,6 +101,11 @@ func setup(f: WarField, town := "") -> WarFieldArt:
 	for i in dress.size():
 		if dress[i].tall:
 			_bulk(&"tall", 0, Iso.ground_to_screen(dress[i].at), i)
+	# The dressing (CW3 Task 5): the low pieces in one flat layer under everyone, each tall wreck, tree and grave cluster sorted with the figures at its own foot.
+	_bulk(&"litter", BACK_Z, Vector2.ZERO)
+	var wrecks := WarFieldDressing.tall(f)
+	for i in wrecks.size():
+		_bulk(&"wreck", 0, Iso.ground_to_screen(wrecks[i].at), i)
 	for i in WarFarm.STEADS.size():
 		_bulk(&"stead", 0, Iso.ground_to_screen(WarFarm.STEADS[i].at), i)
 	for i in WarFarm.HAYSTACKS.size():
@@ -254,6 +261,12 @@ func _draw_bulk(b: Bulk) -> void:
 			_layer(b, low, [], o, true)
 		&"tall":
 			WarFieldAtlas.draw(b, dress[b.idx].set, Vector2.ZERO)
+		&"litter":
+			for d: Dictionary in WarFieldDressing.low(field):
+				WarFieldAtlas.draw(b, d.set, Iso.ground_to_screen(d.at) - o, d.flip)
+		&"wreck":
+			var w: Dictionary = WarFieldDressing.tall(field)[b.idx]
+			WarFieldAtlas.draw(b, w.set, Vector2.ZERO, w.flip)
 		&"stead":
 			WarFieldAtlas.draw(b, WarFarm.stead_sprite(WarFarm.STEADS[b.idx]), Vector2.ZERO)
 		&"hay":

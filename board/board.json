@@ -1,8 +1,8 @@
 {
- "hash": "a51e7386bc679dea",
- "updated": "2026-12-18T16:09:33+07:00",
+ "hash": "4b5c8e4ff1c0d2c5",
+ "updated": "2026-12-18T18:37:33+07:00",
  "changes": {
-  "date": "<t:1797584973:f>",
+  "date": "<t:1797593853:f>",
   "items": []
  },
  "snapshot": {
@@ -2467,6 +2467,46 @@
   "branches": [
    {
     "name": "feat/crusade-war-3",
+    "ahead": 30,
+    "behind": 0,
+    "date": "2026-12-18",
+    "subject": "docs: Crusade War 3 design and plan (steady pace, hold the line, archers on the wall, textured field, named veterans, commanders)",
+    "pushed": false
+   },
+   {
+    "name": "feat/cw3-cmd",
+    "ahead": 30,
+    "behind": 0,
+    "date": "2026-12-18",
+    "subject": "docs: Crusade War 3 design and plan (steady pace, hold the line, archers on the wall, textured field, named veterans, commanders)",
+    "pushed": false
+   },
+   {
+    "name": "feat/cw3-ground",
+    "ahead": 30,
+    "behind": 0,
+    "date": "2026-12-18",
+    "subject": "docs: Crusade War 3 design and plan (steady pace, hold the line, archers on the wall, textured field, named veterans, commanders)",
+    "pushed": false
+   },
+   {
+    "name": "feat/cw3-named",
+    "ahead": 30,
+    "behind": 0,
+    "date": "2026-12-18",
+    "subject": "docs: Crusade War 3 design and plan (steady pace, hold the line, archers on the wall, textured field, named veterans, commanders)",
+    "pushed": false
+   },
+   {
+    "name": "feat/cw3-pace",
+    "ahead": 30,
+    "behind": 0,
+    "date": "2026-12-18",
+    "subject": "docs: Crusade War 3 design and plan (steady pace, hold the line, archers on the wall, textured field, named veterans, commanders)",
+    "pushed": false
+   },
+   {
+    "name": "feat/cw3-wall",
     "ahead": 30,
     "behind": 0,
     "date": "2026-12-18",

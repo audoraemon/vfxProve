@@ -300,6 +300,18 @@ func pennant_outlined(i: int) -> bool:
 	return _pen_outline[i] != 0
 
 
+var _over: WallOver
+
+
+func _ready() -> void:
+	_over = WallOver.new()
+	_over.name = "WallOver"
+	_over.marks = self
+	_over.z_as_relative = false
+	_over.z_index = 1
+	add_child(_over)
+
+
 func _process(delta: float) -> void:
 	step(delta)
 	queue_redraw()
@@ -313,19 +325,38 @@ func _ground_circle(at: Vector2, r: float) -> void:
 		_poly[k] = Iso.ground_to_screen(at + Vector2(cos(a), sin(a)) * r)
 
 
-func _draw_shadows_and_ghosts() -> void:
+## Whether a ground point stands on or behind the wall's front face: its marks would sit under the wall's sprite, so they are drawn on the wall walk instead.
+static func on_wall(at: Vector2) -> bool:
+	return at.x >= WarField.WALL.position.x
+
+
+## A node over the wall's sprite (z_index 1) that draws the shadows and ghosts lying on the wall at the walk's height (CW3 Task 12: the wall sprite hid them).
+class WallOver:
+	extends Node2D
+	var marks: WarMarks
+
+	func _draw() -> void:
+		draw_set_transform(Vector2(0.0, -WarWallWalk.WALK_H))
+		marks._draw_shadows_and_ghosts(self, true)
+
+
+func _draw_shadows_and_ghosts(c: CanvasItem, wall: bool) -> void:
 	var z := _zoom()
 	for i in _shadow_at.size():
+		if on_wall(_shadow_at[i]) != wall:
+			continue
 		var span := maxf(_shadow_until[i] - _shadow_from[i], 0.001)
 		var u := clampf((_clock - _shadow_from[i]) / span, 0.0, 1.0)
 		_ground_circle(_shadow_at[i], _shadow_r[i])
-		draw_colored_polygon(_poly, Color(SHADOW_COL, lerpf(0.2, 0.6, u)))
+		c.draw_colored_polygon(_poly, Color(SHADOW_COL, lerpf(0.2, 0.6, u)))
 		_poly.append(_poly[0])
-		draw_polyline(_poly, Color(SHADOW_RING, lerpf(0.5, 1.0, u)), 1.5 / z)
+		c.draw_polyline(_poly, Color(SHADOW_RING, lerpf(0.5, 1.0, u)), 1.5 / z)
 	for g in _ghosts:
 		var col: Color = g.get("col", GHOST_COL)
 		if g.has("rect"):
 			var rc: Rect2 = g.rect
+			if on_wall(rc.position) != wall:
+				continue
 			_poly.resize(5)
 			_poly[0] = Iso.ground_to_screen(rc.position)
 			_poly[1] = Iso.ground_to_screen(Vector2(rc.end.x, rc.position.y))
@@ -333,16 +364,20 @@ func _draw_shadows_and_ghosts() -> void:
 			_poly[3] = Iso.ground_to_screen(Vector2(rc.position.x, rc.end.y))
 			_poly[4] = _poly[0]
 		else:
+			if on_wall(g.at) != wall:
+				continue
 			_ground_circle(g.at, float(g.r))
 			_poly.append(_poly[0])
-		draw_polyline(_poly, col, 1.5 / z)
+		c.draw_polyline(_poly, col, 1.5 / z)
 
 
 func _draw() -> void:
 	_collect()
 	var z := _zoom()
 	if not _shadow_at.is_empty() or not _ghosts.is_empty():
-		_draw_shadows_and_ghosts()
+		_draw_shadows_and_ghosts(self, false)
+	if _over != null:
+		_over.queue_redraw()
 	for i in _ring_pos.size():
 		var r := draw_radius(i)
 		draw_set_transform(_ring_pos[i], 0.0, Vector2(1.0, RING_FLAT))

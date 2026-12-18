@@ -7,9 +7,9 @@ render_mode unshaded;
 uniform sampler2D zone_map : filter_nearest, repeat_disable;
 uniform sampler2D swatches : filter_nearest, repeat_disable, source_color;
 // x, y, w, h in atlas pixels, by terrain id.
-uniform vec4 swatch_rects[16];
+uniform vec4 swatch_rects[19];
 // w = 1 for the crops, which take crop_night at night.
-uniform vec4 swatch_crop[16];
+uniform vec4 swatch_crop[19];
 uniform vec3 crop_night = vec3(0.92, 0.88, 0.96);
 uniform vec2 area_origin;
 uniform float cell = 0.25;
@@ -65,7 +65,12 @@ void fragment() {
 	} else if (hash(s + 17.0) < (reach - d.y) * 2.2) {
 		id = id_at(ic + ivec2(0, st.y));
 	}
-	vec3 col = swatch(id, s);
+	// The broad grounds mix a second picture in by a hash of the cell block (6 x 6 cells), so their tone patches never line up.
+	int pick = id;
+	if ((id == 1 || id == 8) && hash(floor(cc / 6.0) + 7.0) < 0.5) {
+		pick = id == 1 ? 16 : 17;
+	}
+	vec3 col = swatch(pick, s);
 	// Wear: the meadow trodden toward trampled earth, by a dithered threshold (the lane fades out as it did in CW2).
 	if (id == 1) {
 		float w = z.g * 1.5 - 0.25 + (z.b - 0.5) * 0.8;

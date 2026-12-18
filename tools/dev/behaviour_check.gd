@@ -6369,6 +6369,11 @@ func _crusade_field() -> void:
 		for blows in [8, 4, 0]:
 			d._art.set_gate(blows)
 			await shoot.call("gate%d" % blows, f.gate_front(), [3.0, 1.0])
+	if d.marks != null:
+		# CW3 Task 12: a stone's shadow and a deploy ghost row on the wall walk must show over the wall's sprite (WarMarks.WallOver).
+		d.marks.add_shadow(Vector2(36.0, -6.0), WarCatapult.STONE_R, d.marks.now() + 999.0)
+		d.marks.set_ghosts([{"rect": Rect2(35.6, 2.0, 0.8, 4.0)}, {"at": Vector2(36.0, 9.0), "r": 1.0}])
+		await shoot.call("wallmarks", Vector2(36.0, -1.0), [2.0, 1.0])
 	print("CRUSADEFIELD done %s" % tag)
 
 

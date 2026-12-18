@@ -209,6 +209,8 @@ static func _wreck_cancels(t) -> void:
 	marks.add_shadow(shadow, 1.6, marks.now() + 2.5)
 	marks.drop_shadow(shadow)
 	t.check(marks.shadow_count() == 0, "and the shadow can be taken off the ground")
+	t.check(WarMarks.on_wall(Vector2(WarField.WALL.position.x + 0.5, 0.0)) and not WarMarks.on_wall(Vector2(WarField.WALL.position.x - 0.5, 0.0)),
+		"a mark on the wall's footprint is drawn over the wall sprite (WallOver), one in front of it on the ground")
 	marks.free()
 	# stand_down: a battle won with a stone under its shadow.
 	var s2 := _world()

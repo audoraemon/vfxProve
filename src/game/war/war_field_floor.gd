@@ -275,7 +275,7 @@ func _terrain_quad(size: Vector2i, origin: Vector2) -> TerrainPaint:
 	var rects: Array[Vector4] = []
 	var crops: Array[Vector4] = []
 	for id in WarFieldTerrain.SLOTS:
-		var r := WarFieldTerrain.rect(id) if id >= 1 and id <= WarFieldTerrain.T_COBBLE else Rect2(0, 0, 1, 1)
+		var r := WarFieldTerrain.rect(id) if (id >= 1 and id <= WarFieldTerrain.T_COBBLE) or WarFieldTerrain.VARIANTS.has(id) else Rect2(0, 0, 1, 1)
 		rects.append(Vector4(r.position.x, r.position.y, r.size.x, r.size.y))
 		crops.append(Vector4(0, 0, 0, 1.0 if id in WarFieldTerrain.CROPS else 0.0))
 	var a := area()

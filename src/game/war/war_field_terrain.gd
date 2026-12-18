@@ -30,19 +30,29 @@ const NAMES := {
 	T_MEADOW: "meadow", T_TRAMPLED: "trampled", T_FOREST: "forest", T_BANK: "bank", T_WATER: "water", T_FORD: "ford", T_ROAD: "road",
 	T_HILL: "hill", T_WHEAT: "wheat", T_PLOW: "plow", T_STUBBLE: "stubble", T_BURNT: "burnt", T_CAMP: "camp",
 }
+## Second pictures for the two broad grounds (spec 13.2 variants): the bake mixes each with its base by a hash of the cell block, so the soft tone
+## patches of one picture never line up. They take shader slots of their own and fall back to the base picture when the file is absent.
+const V_MEADOW_C := 16
+const V_HILL_B := 17
+## The stream's glint layer (an RGBA picture, alpha where a glint lies): the water overlay scrolls it over the water, from the same atlas.
+const V_WATER_FLOW := 18
+const VARIANTS := {V_MEADOW_C: "meadow_c", V_HILL_B: "hill_b", V_WATER_FLOW: "water_flow"}
+const VARIANT_BASE := {V_MEADOW_C: T_MEADOW, V_HILL_B: T_HILL, V_WATER_FLOW: T_WATER}
 ## The crops: NIGHT tones them by WarFieldFloor.CROP_NIGHT (the grass is graded by the town's own grade, the golds and browns are not).
 const CROPS := [T_WHEAT, T_PLOW, T_STUBBLE, T_BURNT]
 ## A swatch's usual size in screen pixels (a finished file may be any larger power of two).
 const SWATCH := Vector2i(256, 128)
 const DIR := "res://assets/pixellab/warfield/terrain/"
-## The shader's id table size (ids 0..15).
-const SLOTS := 16
+## The shader's id table size (ids 0..15 and the variants 16..18).
+const SLOTS := 19
 
 ## Where the files are read from (a test points it elsewhere through use_folder to try the fallbacks).
 static var folder := DIR
 static var _loaded := false
 ## id -> Image (RGBA8) of every finished file that passed the checks.
 static var _files := {}
+## variant id -> Image of the variant files that passed the same checks.
+static var _variants := {}
 ## id -> why a file was refused (not a power of two, unreadable).
 static var rejected := {}
 static var _atlas: Image
@@ -61,6 +71,7 @@ static func use_folder(path: String) -> void:
 static func reload() -> void:
 	_loaded = false
 	_files = {}
+	_variants = {}
 	rejected = {}
 	_atlas = null
 	_texture = null
@@ -81,6 +92,12 @@ static func _load() -> void:
 			continue
 		img.convert(Image.FORMAT_RGBA8)
 		_files[id] = img
+	for id: int in VARIANTS:
+		var vimg := _read("%s%s.png" % [folder, VARIANTS[id]])
+		if vimg == null or not _pot(vimg.get_width()) or not _pot(vimg.get_height()) or vimg.get_width() < 16 or vimg.get_height() < 16:
+			continue
+		vimg.convert(Image.FORMAT_RGBA8)
+		_variants[id] = vimg
 
 
 static func _pot(n: int) -> bool:
@@ -96,6 +113,12 @@ static func _read(path: String) -> Image:
 	if FileAccess.file_exists(path):
 		return Image.load_from_file(path)
 	return null
+
+
+## Whether the variant file `id` (V_*) is there (else rect() answers with its base picture).
+static func has_variant(id: int) -> bool:
+	_load()
+	return _variants.has(id)
 
 
 ## Whether any finished texture file is there: false means WarFieldFloor paints CW2's palette fills instead.
@@ -130,6 +153,8 @@ static func rect(id: int) -> Rect2:
 	_build()
 	if id == T_COBBLE:
 		id = T_MEADOW
+	if VARIANTS.has(id) and not _rects.has(id):
+		id = VARIANT_BASE[id]
 	return _rects.get(id, _rects[T_MEADOW])
 
 
@@ -145,9 +170,15 @@ static func _build() -> void:
 		pics[id] = img
 		w = maxi(w, img.get_width())
 		h += img.get_height()
+	for vid: int in _variants:
+		var vimg: Image = _variants[vid]
+		pics[vid] = vimg
+		w = maxi(w, vimg.get_width())
+		h += vimg.get_height()
 	_atlas = Image.create(w, h, false, Image.FORMAT_RGBA8)
 	var y := 0
-	for id: int in NAMES:
+	var order: Array = NAMES.keys() + _variants.keys()
+	for id: int in order:
 		var img: Image = pics[id]
 		_atlas.blit_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i(0, y))
 		_rects[id] = Rect2(0, y, img.get_width(), img.get_height())

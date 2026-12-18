@@ -38,6 +38,9 @@ func setup(f: WarField) -> WarFieldWater:
 		mat.shader = preload("res://src/game/war/war_field_water.gdshader")
 		mat.set_shader_parameter("swatches", WarFieldTerrain.texture())
 		mat.set_shader_parameter("water_rect", _rect_vec())
+		var fr := WarFieldTerrain.rect(WarFieldTerrain.V_WATER_FLOW)
+		mat.set_shader_parameter("flow_rect", Vector4(fr.position.x, fr.position.y, fr.size.x, fr.size.y))
+		mat.set_shader_parameter("has_flow", 1.0 if WarFieldTerrain.has_variant(WarFieldTerrain.V_WATER_FLOW) else 0.0)
 		mat.set_shader_parameter("flow", WATER_FLOW)
 		material = mat
 	return self

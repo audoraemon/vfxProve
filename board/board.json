@@ -1,8 +1,8 @@
 {
- "hash": "d5b42b472ca16e5a",
- "updated": "2026-12-18T21:54:53+07:00",
+ "hash": "f772b143f04c8fdf",
+ "updated": "2026-12-19T00:43:32+07:00",
  "changes": {
-  "date": "<t:1797605693:f>",
+  "date": "<t:1797615812:f>",
   "items": []
  },
  "snapshot": {
@@ -10,7 +10,7 @@
    "version": "v0.12",
    "tag": "kak-sight-calm",
    "tests": 26424,
-   "updated": "2026-12-18"
+   "updated": "2026-12-19"
   },
   "tasks": {
    "ability-icons-pixellab": {
@@ -2466,16 +2466,16 @@
   },
   "branches": [
    {
-    "name": "feat/crusade-war-3",
-    "ahead": 46,
+    "name": "feat/cw3-cmd-battle",
+    "ahead": 23,
     "behind": 0,
-    "date": "2026-12-18",
-    "subject": "feat: the War Field dressed: litter baked in, low pieces underfoot, standing wrecks, graves and trees off the lane",
+    "date": "2026-12-19",
+    "subject": "feat: Halcyon's commanders lead: the Zealot charges early, the Siege-master waits for his engines, the Hunter goes for our leaders",
     "pushed": false
    },
    {
     "name": "feat/staging",
-    "ahead": 30,
+    "ahead": 0,
     "behind": 0,
     "date": "2026-12-18",
     "subject": "fix: test_crusade_ui frees the two plate-line World Maps it made inline",
@@ -2483,8 +2483,8 @@
    },
    {
     "name": "feat/crusade-war-2",
-    "ahead": 29,
-    "behind": 0,
+    "ahead": 0,
+    "behind": 1,
     "date": "2026-12-18",
     "subject": "fix: the crew nudge skips freed War Priests and Standard Bearers before typing them",
     "pushed": false
@@ -2492,7 +2492,7 @@
    {
     "name": "feat/crusade-war",
     "ahead": 0,
-    "behind": 0,
+    "behind": 30,
     "date": "2026-12-15",
     "subject": "feat: Crusade War round 2: tight marching ranks, Passage 3/3, NIGHT crop tone, ANY KEY caption",
     "pushed": false
@@ -2500,7 +2500,7 @@
    {
     "name": "spike/cube-maze",
     "ahead": 1,
-    "behind": 144,
+    "behind": 174,
     "date": "2026-12-11",
     "subject": "spike: the Cube maze tower-defence (CubeCity, CubeSpikeDirector, cube_spike mission)",
     "pushed": false
@@ -2508,7 +2508,7 @@
    {
     "name": "feat/descend-transition",
     "ahead": 0,
-    "behind": 346,
+    "behind": 376,
     "date": "2026-12-06",
     "subject": "fix: descend transition r23 review: procedural sound provenance checks the script writes and seeds its own cue; wind + whoosh lowered so their mix sits 3.5 dB under the battle music (gate tools/dev/descend_sound_check.py also rebuilds the WAVs byte for byte); dead rotation and shader axis paths dropped, split names renamed, constant layer orders, trails on the front layer's drawn edge",
     "pushed": false
@@ -2516,7 +2516,7 @@
    {
     "name": "feat/wish-clarity",
     "ahead": 3,
-    "behind": 753,
+    "behind": 783,
     "date": "2026-11-27",
     "subject": "test: re-record the 70 references the fair-life merge moves on the Veil landing",
     "pushed": false
@@ -2524,7 +2524,7 @@
    {
     "name": "feat/god-progression",
     "ahead": 0,
-    "behind": 1125,
+    "behind": 1155,
     "date": "2026-11-17",
     "subject": "test: the walker also credits Borrowed Life's kills",
     "pushed": true
@@ -2532,7 +2532,7 @@
    {
     "name": "fix/evac-recalm",
     "ahead": 1,
-    "behind": 1998,
+    "behind": 2028,
     "date": "2026-10-09",
     "subject": "fix: citizens who drop back to calm during an evacuation flee again",
     "pushed": false
@@ -2540,7 +2540,7 @@
    {
     "name": "feat/capital-city",
     "ahead": 0,
-    "behind": 1956,
+    "behind": 1986,
     "date": "2026-10-09",
     "subject": "docs: capital summary after polish 3",
     "pushed": true
@@ -2548,8 +2548,8 @@
   ],
   "main": {
    "name": "feat/Develop-Main",
-   "date": "2026-12-15",
-   "subject": "feat: Crusade War round 2: tight marching ranks, Passage 3/3, NIGHT crop tone, ANY KEY caption"
+   "date": "2026-12-18",
+   "subject": "fix: test_crusade_ui frees the two plate-line World Maps it made inline"
   }
  }
 }

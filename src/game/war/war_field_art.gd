@@ -73,6 +73,9 @@ func setup(f: WarField, town := "") -> WarFieldArt:
 	_ground = WarFieldFloor.new().setup(f, WarFieldArt.fires(f))
 	_ground.z_index = FLAT_Z
 	add_child(_ground)
+	# The stream's flowing water, a child of the ground so it draws just above the bake and below everything else (textured ground only).
+	if _ground.uses_fills() == false and DisplayServer.get_name() != "headless":
+		_ground.add_child(WarFieldWater.new().setup(f))
 	_bulk(&"back", BACK_Z, Vector2.ZERO)
 	_bulk(&"camp", BACK_Z, Vector2.ZERO)
 	# The wood's trees stand at the wood's north-east corner's depth: people north of it stand behind them, people east of it in front.

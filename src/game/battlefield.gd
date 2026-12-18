@@ -319,9 +319,9 @@ func bench(label: String, seconds := 9.0) -> void:
 		low_sum += times[times.size() - 1 - i]
 	var low_ms := low_sum / tail if not times.is_empty() else 0.0
 	var med_ms := times[times.size() / 2] if not times.is_empty() else 0.0
-	print("bench[%s] frames=%d avg_ms=%.2f avg_fps=%.1f worst_ms=%.2f min_fps=%.1f draw_calls=%d primitives=%d med_ms=%.2f low1_ms=%.2f low1_fps=%.1f" % [
+	print("bench[%s] frames=%d avg_ms=%.2f avg_fps=%.1f worst_ms=%.2f min_fps=%.1f draw_calls=%d primitives=%d med_ms=%.2f low1_ms=%.2f low1_fps=%.1f bake_ms=%.0f" % [
 		label, frames, total / frames, 1000.0 * frames / total, worst, 1000.0 / worst, roundi(calls / frames),
-		roundi(prims / frames), med_ms, low_ms, 1000.0 / maxf(low_ms, 0.001)])
+		roundi(prims / frames), med_ms, low_ms, 1000.0 / maxf(low_ms, 0.001), WarFieldFloor.last_bake_ms])
 	if prof:
 		BenchProf.on = false
 		print("prof[%s] process=%.2fms render_cpu=%.2fms render_gpu=%.2fms %s" % [label, process_ms / frames,

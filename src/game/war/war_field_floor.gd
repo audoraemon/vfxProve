@@ -15,6 +15,8 @@ const PIXEL_AA := preload("res://src/core/pixel_aa.gdshader")
 const MARGIN := 8.0
 const CELL := 0.25
 const DETAIL_COUNT := 76000
+## The tufts and flowers when the textures carry the grass (tune).
+const DETAIL_TEXTURED := 24000
 const DETAIL_AREA := 80.0 * 48.0 * 1.45
 ## The cobbles start where the wall's west face is (the wall's own foot is the dark stone under its sprites).
 const WALL_X := 35.0
@@ -53,6 +55,10 @@ var _texture: Texture2D
 var _origin := Vector2.ZERO
 var _road := PackedVector2Array()
 var _fires: Array[Vector2] = []
+## Whether the ground is painted from texture files (WarFieldTerrain.ready()) and not CW2's palette fills.
+var _tex := false
+## How long the last bake took on the CPU in ms (the zone map and the nodes; the GPU draw is not counted): the bench line prints it.
+static var last_bake_ms := 0.0
 
 
 class GroundPaint extends Node2D:
@@ -60,6 +66,14 @@ class GroundPaint extends Node2D:
 
 	func _draw() -> void:
 		floor_node.paint_ground(self)
+
+
+## One screen-space quad under the strokes, drawn by the terrain shader (the textured ground).
+class TerrainPaint extends Node2D:
+	var size := Vector2.ZERO
+
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO, size), Color.WHITE)
 
 
 class DetailPaint extends Node2D:
@@ -78,6 +92,7 @@ func setup(f: WarField, fires: Array[Vector2]) -> WarFieldFloor:
 	_crop_burnt = _toned(BURNT_DAY, k)
 	_road = f.road()
 	_fires = fires
+	_tex = WarFieldTerrain.ready()
 	name = "Ground"
 	return self
 
@@ -104,6 +119,7 @@ func baked() -> bool:
 
 
 func _bake() -> void:
+	var t0 := Time.get_ticks_usec()
 	var bounds := _iso_bounds(area())
 	var vp := SubViewport.new()
 	vp.name = "FloorBake"
@@ -112,6 +128,8 @@ func _bake() -> void:
 	vp.transparent_bg = false
 	vp.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
 	vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+	if _tex:
+		vp.add_child(_terrain_quad(vp.size, bounds.position))
 	var ground := GroundPaint.new()
 	ground.floor_node = self
 	ground.transform = Transform2D.IDENTITY.translated(-bounds.position) * Iso.BASIS
@@ -127,6 +145,7 @@ func _bake() -> void:
 	mat.shader = PIXEL_AA
 	material = mat
 	queue_redraw()
+	last_bake_ms = float(Time.get_ticks_usec() - t0) / 1000.0
 
 
 func _draw() -> void:
@@ -221,15 +240,207 @@ func _camp_centres() -> Array[Vector2]:
 	return out
 
 
+# --- The zone map (the textured ground's CPU half) ---------------------------------------------------
+
+## Whether the CW2 palette fills run (no texture file): the fallback look, byte for byte.
+func uses_fills() -> bool:
+	return not _tex
+
+
+## The terrain quad: the shader that paints every pixel from the zone map and the swatches. `origin` is the bake's top-left in screen pixels.
+func _terrain_quad(size: Vector2i, origin: Vector2) -> TerrainPaint:
+	var q := TerrainPaint.new()
+	q.name = "TerrainPaint"
+	q.size = Vector2(size)
+	var night: bool = TownLook.active == Town.Look.NIGHT
+	var rects: Array[Vector4] = []
+	var crops: Array[Vector4] = []
+	for id in WarFieldTerrain.SLOTS:
+		var r := WarFieldTerrain.rect(id) if id >= 1 and id <= WarFieldTerrain.T_COBBLE else Rect2(0, 0, 1, 1)
+		rects.append(Vector4(r.position.x, r.position.y, r.size.x, r.size.y))
+		crops.append(Vector4(0, 0, 0, 1.0 if id in WarFieldTerrain.CROPS else 0.0))
+	var a := area()
+	var mat := ShaderMaterial.new()
+	mat.shader = preload("res://src/game/war/war_field_terrain.gdshader")
+	mat.set_shader_parameter("zone_map", ImageTexture.create_from_image(zone_map()))
+	mat.set_shader_parameter("swatches", WarFieldTerrain.texture())
+	mat.set_shader_parameter("swatch_rects", rects)
+	mat.set_shader_parameter("swatch_crop", crops)
+	mat.set_shader_parameter("crop_night", Vector3(CROP_NIGHT.r, CROP_NIGHT.g, CROP_NIGHT.b))
+	mat.set_shader_parameter("area_origin", a.position)
+	mat.set_shader_parameter("cell", CELL)
+	mat.set_shader_parameter("area_cells", Vector2(roundi(a.size.x / CELL), roundi(a.size.y / CELL)))
+	mat.set_shader_parameter("screen_origin", origin)
+	mat.set_shader_parameter("night", 1.0 if night else 0.0)
+	q.material = mat
+	return q
+
+
+## The ground as a picture of ids: one texel per CELL over area(), R = the terrain (WarFieldTerrain.T_*), G = wear (lane(), 0..1 as 0..255), B = edge
+## noise. Pure and deterministic per layout (a headless test reads it); the shader dithers the ids' borders and wears the meadow by G.
+## Everything that depends only on the column (the lane, the crops, camps and hill that reach it) is worked out once per column.
+func zone_map() -> Image:
+	var a := area()
+	var nx := roundi(a.size.x / CELL)
+	var ny := roundi(a.size.y / CELL)
+	var data := PackedByteArray()
+	data.resize(nx * ny * 3)
+	var road_mask := _road_mask(a, nx, ny)
+	var ford := field.ford()
+	var ford_g := ford.grow(0.1)
+	var m := WarField.MAP
+	var camps := _camp_centres()
+	var hill := WarField.HILL
+	var hill_big := hill.grow(1.4)
+	var hill_lane := hill.grow(0.5)
+	var wood := WarField.WOOD
+	var wood_near := wood.grow(1.1)
+	var sx := WarField.STREAM_X
+	var sw := WarField.STREAM_W
+	for i in nx:
+		var cx := a.position.x + (float(i) + 0.5) * CELL
+		var ry := road_y(cx)
+		var lane_on := cx >= -31.0 and cx <= WALL_X - 0.2
+		var half := LANE_HALF + (TownFloor._noise(Vector2(cx * 0.3, 3.0)) - 0.5) * 5.0
+		var ends := smoothstep(-31.0, -26.0, cx) * (1.0 - smoothstep(32.0, WALL_X - 0.2, cx) * 0.55)
+		var in_cobble := cx >= COBBLE_X
+		var in_stream := cx >= sx and cx <= sx + sw
+		var on_bank := (cx >= sx - 0.35 and cx < sx) or (cx > sx + sw and cx <= sx + sw + 0.35)
+		var hill_col := cx >= hill_big.position.x and cx <= hill_big.end.x
+		var hill_lane_col := cx >= hill_lane.position.x and cx <= hill_lane.end.x
+		var wood_col := cx >= wood.position.x and cx <= wood.end.x
+		var wood_near_col := cx >= wood_near.position.x and cx <= wood_near.end.x
+		var out_x := maxf(m.position.x - cx, cx - m.end.x)
+		var fields_here: Array[Dictionary] = []
+		for f: Dictionary in WarFarm.FIELDS:
+			var fr: Rect2 = f.rect
+			if cx >= fr.position.x and cx <= fr.end.x:
+				fields_here.append(f)
+		var strips_here: Array[Dictionary] = []
+		for sp: Dictionary in WarFarm.STRIPS:
+			if cx >= float(sp.x0) and cx <= float(sp.x1):
+				strips_here.append(sp)
+		var camps_here: Array[Vector2] = []
+		for cc: Vector2 in camps:
+			if absf(cx - cc.x) < 2.6:
+				camps_here.append(cc)
+		var camp_col := cx < -29.0 and cx >= WarField.CAMP.position.x and cx <= WarField.CAMP.end.x
+		for j in ny:
+			var cy := a.position.y + (float(j) + 0.5) * CELL
+			var c := Vector2(cx, cy)
+			var wear := 0.0
+			var id := 0
+			var out := maxf(out_x, maxf(m.position.y - cy, cy - m.end.y))
+			if in_cobble:
+				id = WarFieldTerrain.T_COBBLE
+			elif in_stream and not ford.has_point(c):
+				id = WarFieldTerrain.T_WATER
+			elif in_stream and ford_g.has_point(c):
+				id = WarFieldTerrain.T_FORD
+			elif on_bank and (cy < ford_g.position.y or cy > ford_g.end.y):
+				id = WarFieldTerrain.T_BANK
+			elif out >= 1.26:
+				id = WarFieldTerrain.T_FOREST
+			elif road_mask[j * nx + i] != 0:
+				id = WarFieldTerrain.T_ROAD
+			else:
+				if lane_on and not (hill_lane_col and hill_lane.has_point(c)) and not (wood_col and wood.has_point(c)):
+					wear = clampf((1.0 - absf(cy - ry) / half) * ends * 1.15, 0.0, 1.0)
+				if wear > 0.55:
+					id = WarFieldTerrain.T_TRAMPLED
+				if id == 0 and wear < 0.3:
+					for f: Dictionary in fields_here:
+						if (f.rect as Rect2).has_point(c):
+							var fr: Rect2 = f.rect
+							var fd := minf(minf(cx - fr.position.x, fr.end.x - cx), minf(cy - fr.position.y, fr.end.y - cy))
+							# _in_field's own test, the noise only in the 0.65 band where it can decide (its threshold lies in -0.05..0.65)
+							if fd > 0.65 or _in_field(fr, c):
+								id = _crop_id(String(f.kind))
+							break
+					if id == 0:
+						for sp: Dictionary in strips_here:
+							var d := (cy - ry) * float(sp.side)
+							if d < float(sp.d0) or d > float(sp.d1):
+								continue
+							var edge := minf(minf(cx - float(sp.x0), float(sp.x1) - cx), minf(d - float(sp.d0), float(sp.d1) - d))
+							if edge > 0.65 or edge > TownFloor._noise(c * 2.4 + Vector2(14, 6)) * 0.7 - 0.05:
+								id = _crop_id(String(sp.kind))
+							break
+				if id == 0:
+					if hill_col and (hill.has_point(c) or (hill_big.has_point(c) and TownFloor._noise(c * 2.3 + Vector2(5, 5)) > 0.52)):
+						id = WarFieldTerrain.T_HILL
+					elif camp_col and WarField.CAMP.has_point(c):
+						id = WarFieldTerrain.T_CAMP
+					else:
+						for cc: Vector2 in camps_here:
+							if c.distance_to(cc) < 2.6:
+								id = WarFieldTerrain.T_CAMP
+								break
+				if id == 0:
+					id = WarFieldTerrain.T_MEADOW if out < 0.3 and not wood_near_col else _ground_or_forest(c, out, wood_near_col)
+			var o := (j * nx + i) * 3
+			data[o] = id
+			if wear > 0.0:
+				data[o + 1] = clampi(int(wear * 255.0 + 0.5), 0, 255)
+			data[o + 2] = ((i * 73856093) ^ (j * 19349663)) & 255
+	return Image.create_from_data(nx, ny, false, Image.FORMAT_RGB8, data)
+
+
+## Forest or meadow at `c` (what _forest_floor lays: the wood and a ragged ring round the map's edge; noise only where it can decide).
+func _ground_or_forest(c: Vector2, out: float, wood_near_col: bool) -> int:
+	if wood_near_col:
+		var wd := _outside(WarField.WOOD, c)
+		if wd <= 0.0 or (wd < 1.1 and TownFloor._noise(c * 2.2 + Vector2(2, 8)) > 0.38 + wd * 0.5):
+			return WarFieldTerrain.T_FOREST
+	if out < 0.3:
+		return WarFieldTerrain.T_MEADOW
+	if out >= 1.26 or out >= 0.3 + TownFloor._noise(c * 1.7) * 1.6 * 0.6:
+		return WarFieldTerrain.T_FOREST
+	return WarFieldTerrain.T_MEADOW
+
+
+## The cells within ROAD_HALF of the road's polyline (1 for road), stamped segment by segment.
+func _road_mask(a: Rect2, nx: int, ny: int) -> PackedByteArray:
+	var mask := PackedByteArray()
+	mask.resize(nx * ny)
+	for k in _road.size() - 1:
+		var p := _road[k]
+		var q := _road[k + 1]
+		var lo := Vector2(minf(p.x, q.x), minf(p.y, q.y)) - Vector2(ROAD_HALF, ROAD_HALF)
+		var hi := Vector2(maxf(p.x, q.x), maxf(p.y, q.y)) + Vector2(ROAD_HALF, ROAD_HALF)
+		var i0 := maxi(floori((lo.x - a.position.x) / CELL), 0)
+		var i1 := mini(ceili((hi.x - a.position.x) / CELL), nx - 1)
+		var j0 := maxi(floori((lo.y - a.position.y) / CELL), 0)
+		var j1 := mini(ceili((hi.y - a.position.y) / CELL), ny - 1)
+		for j in range(j0, j1 + 1):
+			for i in range(i0, i1 + 1):
+				var c := a.position + Vector2((float(i) + 0.5) * CELL, (float(j) + 0.5) * CELL)
+				if TownFloor._seg_dist(c, p, q) < ROAD_HALF:
+					mask[j * nx + i] = 1
+	return mask
+
+
+static func _crop_id(kind: String) -> int:
+	match kind:
+		"wheat": return WarFieldTerrain.T_WHEAT
+		"plow": return WarFieldTerrain.T_PLOW
+		"stubble": return WarFieldTerrain.T_STUBBLE
+	return WarFieldTerrain.T_BURNT
+
+
 # --- Ground-unit layer ------------------------------------------------------------------------------
 
 func paint_ground(ci: CanvasItem) -> void:
-	_meadow(ci)
-	_forest_floor(ci)
-	_hill(ci)
+	# With textures the terrain quad under this layer has painted the meadow, forest, hill, crops, lane, camp ground, road, water and gravel:
+	# what is left here are the strokes a texture cannot place (verges, scorch, ruts, banks' pebbles, stepping stones, the cobbles).
+	if uses_fills():
+		_meadow(ci)
+		_forest_floor(ci)
+		_hill(ci)
 	_farmland(ci)
-	_strips(ci)
-	_lane(ci)
+	if uses_fills():
+		_strips(ci)
+		_lane(ci)
 	_camps(ci)
 	_road_paint(ci)
 	_stream(ci)
@@ -317,7 +528,7 @@ func _farmland(ci: CanvasItem) -> void:
 			"stubble": pal = _crop_stubble
 			"burnt": pal = _crop_burnt
 		var big := r.grow(0.4)
-		var nx := int(big.size.x / CELL)
+		var nx := int(big.size.x / CELL) if uses_fills() else 0
 		var ny := int(big.size.y / CELL)
 		for j in ny:
 			for i in nx:
@@ -419,7 +630,7 @@ func _lane(ci: CanvasItem) -> void:
 func _camps(ci: CanvasItem) -> void:
 	var camp := WarField.CAMP.grow(0.0)
 	var a := Rect2(camp.position.x - 2.0, camp.position.y - 1.5, camp.size.x + 5.0, camp.size.y + 3.0)
-	var nx := int(a.size.x / CELL)
+	var nx := int(a.size.x / CELL) if uses_fills() else 0
 	var ny := int(a.size.y / CELL)
 	for j in ny:
 		for i in nx:
@@ -439,6 +650,8 @@ func _camps(ci: CanvasItem) -> void:
 			ci.draw_rect(Rect2(g, Vector2(CELL, CELL)), (pal[int(clampf(n * 1.3, 0.0, 0.999) * pal.size())] as Color).lerp(TownFloor.GRASS[4], 0.18))
 	# Our camps: trodden earth round each pair of tents, a ragged disc.
 	for c: Vector2 in _camp_centres():
+		if not uses_fills():
+			break
 		var rad := 3.4
 		var n0 := int(rad * 2.0 / CELL)
 		for j in n0:
@@ -467,6 +680,8 @@ func _stream(ci: CanvasItem) -> void:
 	var pieces: Array[Rect2] = [Rect2(x0, a.position.y, w, field.ford().position.y - a.position.y),
 		Rect2(x0, field.ford().end.y, w, a.end.y - field.ford().end.y)]
 	for p in pieces:
+		if not uses_fills():
+			continue
 		ci.draw_rect(Rect2(p.position.x - 0.35, p.position.y, p.size.x + 0.7, p.size.y), TownFloor.BANK)
 		ci.draw_rect(Rect2(p.position.x - 0.12, p.position.y, p.size.x + 0.24, p.size.y), TownFloor.BANK.darkened(0.2))
 		ci.draw_rect(p, TownFloor.WATER[0])
@@ -485,8 +700,9 @@ func _stream(ci: CanvasItem) -> void:
 			if (h + side) % 3 == 0:
 				ci.draw_circle(Vector2(px, y), 0.1 + float((h + side) % 4) * 0.04, TownFloor.PEBBLE[(h + side) % 3])
 	# The ford: a bed of gravel across the gap (the road runs on over it), the water just showing in the gaps, flat stepping stones on it.
-	ci.draw_rect(fr, TownFloor.WATER[0])
-	var nx := int(fr.size.x / 0.2)
+	if uses_fills():
+		ci.draw_rect(fr, TownFloor.WATER[0])
+	var nx := int(fr.size.x / 0.2) if uses_fills() else 0
 	var ny := int(fr.size.y / 0.2)
 	for j in ny:
 		for i in nx:
@@ -507,7 +723,7 @@ func _stream(ci: CanvasItem) -> void:
 ## The road: a dark rim first, then the lighter tread, discs of ragged size along it, and the wheel ruts.
 func _road_paint(ci: CanvasItem) -> void:
 	var width := ROAD_HALF
-	for pass_i in 2:
+	for pass_i in (2 if uses_fills() else 0):
 		for k in _road.size() - 1:
 			var a := _road[k]
 			var b := _road[k + 1]
@@ -631,7 +847,7 @@ func _crops(ci: CanvasItem) -> void:
 func paint_detail(ci: CanvasItem) -> void:
 	_crops(ci)
 	var a := area()
-	var count := roundi(DETAIL_COUNT * a.get_area() / DETAIL_AREA)
+	var count := roundi((DETAIL_TEXTURED if _tex else DETAIL_COUNT) * a.get_area() / DETAIL_AREA)
 	for i in count:
 		var hx := TownFloor._hash(i * 3 + 1, i * 7 + 5)
 		var hy := TownFloor._hash(i * 11 + 3, i * 5 + 9)

@@ -83,6 +83,15 @@ class DetailPaint extends Node2D:
 		floor_node.paint_detail(self)
 
 
+## The baked litter: WarFieldDressing.baked() stamped from the one atlas, over everything the bake painted.
+class DecalPaint extends Node2D:
+	var floor_node: WarFieldFloor
+
+	func _draw() -> void:
+		for d: Dictionary in WarFieldDressing.baked(floor_node.field):
+			WarFieldAtlas.draw(self, d.set, Iso.ground_to_screen(d.at).round(), d.flip)
+
+
 func setup(f: WarField, fires: Array[Vector2]) -> WarFieldFloor:
 	field = f
 	var k := CROP_NIGHT if TownLook.active == Town.Look.NIGHT else Color.WHITE
@@ -138,6 +147,11 @@ func _bake() -> void:
 	detail.floor_node = self
 	detail.position = -bounds.position
 	vp.add_child(detail)
+	# The flat litter (shields, spears, bones, tufts, puddles) stamped over the ground and its strokes, last (CW3 Task 5).
+	var decals := DecalPaint.new()
+	decals.floor_node = self
+	decals.position = -bounds.position
+	vp.add_child(decals)
 	add_child(vp)
 	_texture = vp.get_texture()
 	_origin = bounds.position
@@ -175,10 +189,15 @@ func road_y(x: float) -> float:
 ## How trampled the ground is at `g`, 0..1: worn round the road between the camp and the wall, thinning out toward the lane's edge, the camp and
 ## the wall, ragged by noise. The hill and the wood are never trampled.
 func lane(g: Vector2) -> float:
+	return lane_on(_road, g)
+
+
+## lane() for a road (pure, no floor needed): the dressing places its tall pieces off the trampled lane with it.
+static func lane_on(road: PackedVector2Array, g: Vector2) -> float:
 	if g.x < -31.0 or g.x > WALL_X - 0.2 or WarField.HILL.grow(0.5).has_point(g) or WarField.WOOD.has_point(g):
 		return 0.0
 	var half := LANE_HALF + (TownFloor._noise(Vector2(g.x * 0.3, 3.0)) - 0.5) * 5.0
-	var d := absf(g.y - road_y(g.x)) / half
+	var d := absf(g.y - WarFarm.road_y(road, g.x)) / half
 	var ends := smoothstep(-31.0, -26.0, g.x) * (1.0 - smoothstep(32.0, WALL_X - 0.2, g.x) * 0.55)
 	return clampf((1.0 - d) * ends * 1.15, 0.0, 1.0)
 

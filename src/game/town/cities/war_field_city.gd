@@ -59,6 +59,7 @@ func blockers() -> Array[Rect2]:
 	out.append_array(field.our_tents())
 	out.append(field.wall())
 	out.append_array(WarFarm.solids())
+	out.append_array(WarFieldDressing.solids(field))
 	return out
 
 

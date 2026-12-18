@@ -14,6 +14,9 @@ const TREES := ["forest_oak_1", "forest_oak_2", "forest_oak_3", "forest_pine_1",
 const BUSHES := ["bush_1", "bush_2", "bush_3"]
 const ROCKS := ["rock_1", "rock_2", "rock_3"]
 const REEDS := ["reeds_1", "reeds_2"]
+## The edge's new standing pieces (CW3 Task 5): a lone oak, a birch, a pine and a dead tree for the rows' trees, boulders for their rocks (stand-ins until the art lands).
+const NEW_TREES := ["tree_lone_oak", "tree_birch", "tree_lone_pine", "tree_dead"]
+const NEW_ROCKS := ["boulder_1", "boulder_2", "boulder_3"]
 ## The edge rows: how far past the map's edge the first row stands, the row gap, and the column step along the edge.
 const ROW_FIRST := 1.4
 const ROW_GAP := 2.9
@@ -51,9 +54,9 @@ static func _row(out: Array[Dictionary], y0: float, row: int, salt: int) -> void
 		if _stream_x(at.x) or h % 13 == 0:
 			continue
 		if h % 7 == 0:
-			out.append({"set": ROCKS[h % ROCKS.size()], "at": at})
+			out.append({"set": NEW_ROCKS[h % NEW_ROCKS.size()] if h % 3 == 0 else ROCKS[h % ROCKS.size()], "at": at})
 			continue
-		out.append({"set": TREES[h % TREES.size()], "at": at})
+		out.append({"set": NEW_TREES[(h / 5) % NEW_TREES.size()] if h % 6 == 1 else TREES[h % TREES.size()], "at": at})
 		if h % 5 < 2:
 			out.append({"set": BUSHES[(h / 3) % BUSHES.size()], "at": at + Vector2(0.9 + _unit(h, 3), 0.5)})
 
@@ -76,9 +79,9 @@ static func back() -> Array[Dictionary]:
 			if h % 11 == 0:
 				continue
 			if h % 9 == 0:
-				out.append({"set": ROCKS[h % ROCKS.size()], "at": at})
+				out.append({"set": NEW_ROCKS[h % NEW_ROCKS.size()] if h % 2 == 0 else ROCKS[h % ROCKS.size()], "at": at})
 			else:
-				out.append({"set": TREES[h % TREES.size()], "at": at})
+				out.append({"set": NEW_TREES[(h / 5) % NEW_TREES.size()] if h % 6 == 1 else TREES[h % TREES.size()], "at": at})
 	# the windmill behind the hill, with the trees that stood there cleared
 	out = out.filter(func(d: Dictionary) -> bool: return (d.at as Vector2).distance_to(WarFarm.WINDMILL) > WarFarm.WINDMILL_CLEAR)
 	out.append({"set": "windmill", "at": WarFarm.WINDMILL})
@@ -126,7 +129,7 @@ static func wood() -> Array[Dictionary]:
 	return out
 
 
-## Reeds standing in the stream's west edge (the stream is solid water: no one walks into them), away from the ford.
+## Reeds standing in the stream's two edges (the stream is solid water: no one walks into them), away from the ford. The east bank's are staggered between the west's.
 static func reeds(f: WarField) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var fy := f.ford_y()
@@ -136,9 +139,11 @@ static func reeds(f: WarField) -> Array[Dictionary]:
 			continue
 		var h := _h(i * 53, 91)
 		i += 1
-		# on the west edge only: people on the west bank stand behind them, and the east bank's are too far across to overlap
 		var at := Vector2(WarField.STREAM_X + 0.35, y + (_unit(h) - 0.5) * 0.8)
 		out.append({"set": REEDS[h % REEDS.size()], "at": at})
+		var ye := y + 1.6 + (_unit(h, 4) - 0.5) * 0.8
+		if absf(ye - fy) >= 3.4:
+			out.append({"set": REEDS[(h / 2) % REEDS.size()], "at": Vector2(WarField.STREAM_X + WarField.STREAM_W - 0.35, ye)})
 	return out
 
 

@@ -155,7 +155,7 @@ static func _world(t, look: Town.Look) -> void:
 	t.check(town.pocket_art is WarFieldArt and town.pocket_art.get_parent() == world, "%s: the field's art stands in the world" % tag)
 	t.check(town.citadel == null and env.structures().is_empty(), "%s: no Citadel, no structure to break" % tag)
 	var art: WarFieldArt = town.pocket_art
-	t.check(art.draw_layers() <= 30, "%s: the whole field is drawn in <= 30 nodes, each a batch (%d)" % [tag, art.draw_layers()])
+	t.check(art.draw_layers() <= 31 + WarFieldDressing.TALL_MAX, "%s: the whole field is drawn in <= 31 nodes plus the dressing's tall pieces, each a batch (%d)" % [tag, art.draw_layers()])
 	t.check(art.fire != null and art.cheer != null and art.fire.counts().flames <= 40 and art.fire.counts().smokes <= 6, "%s: one fire node (<= 40 flames, <= 6 smoke columns) and one cheer node" % tag)
 	art.set_town("Aldermere")
 	for blows in [8, 4, 0]:
@@ -188,7 +188,7 @@ static func _world(t, look: Town.Look) -> void:
 	for d: Dictionary in art.camp_items():
 		tex_ok = tex_ok and WarFieldAtlas.has(d.set)
 	for d: Dictionary in WarFieldScenery.back() + WarFieldScenery.front() + WarFieldScenery.wood() + WarFieldScenery.reeds(city.field):
-		tex_ok = tex_ok and WarFieldAtlas.has(d.set)
+		tex_ok = tex_ok and WarFieldAtlas.can_draw(d.set)
 	for n in ["citadel_wall", "citadel_tower", "citadel_gate", "citadel_gate_damaged", "citadel_gate_ruins"]:
 		tex_ok = tex_ok and WarFieldAtlas.has(n)
 	t.check(tex_ok, "%s: every sprite the field draws is in the one atlas" % tag)

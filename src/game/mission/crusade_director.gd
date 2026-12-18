@@ -67,6 +67,7 @@ const VET_FRONT := WarDeploy.VET_FRONT
 const CONTACT_GAP := 0.9
 const FLANK_REACH := 5.0
 const BANNER_LINE_BREAKS := "THE LINE BREAKS %s"
+const BANNER_NAMED_FALLS := "%s FALLS"
 const LINE_PLACES := {"left": "ON THE LEFT", "centre": "IN THE CENTRE", "right": "ON THE RIGHT"}
 ## A wave advances to this far short of our line and fights what comes within its sight (CW-P16: it is engaged, not besieging; the halt-short of CW-P14 is
 ## only where a wave has reached our line).
@@ -232,6 +233,10 @@ var _ours_plan: Array[Dictionary] = []
 var _press_to := {}
 var _line_broken := {}
 var _fallen_ours := 0
+## Crusade War 3 (Task 8): the ids of the named veterans who fell (once each), who stands where (id -> Person), and the ledger our squads share so a foe is credited once.
+var _named_fell: Array[int] = []
+var _named_at := {}
+var _kill_ledger := {}
 var _banners_taken := 0
 var _oil_heat := {}
 var _paid := 0
@@ -464,6 +469,7 @@ func _squad(side: int, unit: String, n: int, role: String, at: Vector2, kind: St
 			p.deathless = Callable(self, "spares_from_god")  # the god's own casts never kill our host (CW-W8); a crusader's blade (frenzy) still does
 			p.deathless_all = true
 		sq.blow_base = MILITIA_BLOW
+		sq.kill_ledger = _kill_ledger
 		sq.prefer = _prefer_wall_archer if unit == WarUnits.F2 else _prefer_fighter
 	sq.passive = kind == "crew" or kind == "tower_crew" or kind == "tower_load" or kind == "cat_crew"
 	# CW3-3, CW3-8: our spears and veterans and Halcyon's line footmen and pikes hold a shield line; the flagellants charge as a loose mob; our brawlers are the flank guard (loose, leashed to FLANK_REACH)
@@ -690,6 +696,7 @@ func _spawn_ours() -> void:
 				var at: Vector2 = _anchors.veterans  # the veterans are the centre of the line's front rank (CW3-9)
 				sq = _squad(WarSquad.SIDE_OURS, unit, n, "", at, kind)
 				sq.order(WarSquad.Order.HOLD, at)
+				_stand_named(sq)
 			"prophet":
 				var at: Vector2 = _anchors.prophet
 				sq = _squad(WarSquad.SIDE_OURS, unit, 1, "prophet", at, kind)
@@ -708,6 +715,89 @@ func _spawn_ours() -> void:
 		var block := WarBattalion.make(members)
 		battalions.append(block)
 		block.order(members[0].current_order, sum / float(g.size()))
+
+
+## Crusade War 3 (CW3-9, spec 7.3): the town's named veterans are the first figures of the veterans' squad, whose first slots are the front rank's centre, highest rank in the middle. Each carries his
+## rank in pips and a pennant in the god's colour (Person.rank_pips, vet_colour); the muster's list is clipped to the veterans, so no one is left without a place.
+func _stand_named(sq: WarSquad) -> void:
+	if muster == null or muster.named.is_empty():
+		return
+	var order_: Array[int] = []
+	for i in muster.named.size():
+		order_.append(i)
+	order_.sort_custom(func(a: int, b: int) -> bool:
+		var va: Dictionary = muster.named[a]
+		var vb: Dictionary = muster.named[b]
+		var ra := CrusadeBook.rank_of(va)
+		var rb := CrusadeBook.rank_of(vb)
+		if ra != rb:
+			return ra > rb
+		if int(va.get("kills", 0)) != int(vb.get("kills", 0)):
+			return int(va.get("kills", 0)) > int(vb.get("kills", 0))
+		return int(va.get("id", 0)) < int(vb.get("id", 0)))
+	var figures := sq.members()
+	for j in mini(order_.size(), figures.size()):
+		var v: Dictionary = muster.named[order_[j]]
+		var p := figures[j]
+		sq.named[p] = int(v.get("id", 0))
+		_named_at[int(v.get("id", 0))] = p
+		p.rank_pips = CrusadeBook.rank_of(v)
+		p.vet_colour = WarPalette.god_colour()
+
+
+## The name of the named veteran with `id` ("" for none).
+func named_name(id: int) -> String:
+	if muster == null:
+		return ""
+	var words := muster.named_words()
+	for i in muster.named.size():
+		if int(muster.named[i].get("id", -1)) == id and i < words.size():
+			return words[i]
+	return ""
+
+
+## The named veterans on their feet: [{"id", "name", "rank", "kills" (this battle), "person"}], in the muster's order.
+func named_living() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if muster == null:
+		return out
+	var words := muster.named_words()
+	for i in muster.named.size():
+		var id := int(muster.named[i].get("id", -1))
+		var p: Variant = _named_at.get(id)
+		if p != null and is_instance_valid(p) and (p as Person).is_alive():
+			out.append({"id": id, "name": words[i] if i < words.size() else "", "rank": CrusadeBook.rank_of(muster.named[i]), "kills": _battle_kills(p), "person": p})
+	return out
+
+
+func _battle_kills(p: Person) -> int:
+	for sq in ours:
+		if sq.named.has(p):
+			return sq.kills_of(p)
+	return 0
+
+
+## The ids of the named veterans who have fallen: the ones a squad's look has told of, and any that is dead now but not yet seen by a look (the battle's last quarter second), so the report hides no loss.
+func named_fell() -> Array[int]:
+	var out := _named_fell.duplicate()
+	for id: int in _named_at:
+		var p: Variant = _named_at[id]
+		if not out.has(id) and (not is_instance_valid(p) or not (p as Person).is_alive()):
+			out.append(id)
+	out.sort()
+	return out
+
+
+## Every figure of our own militia with his kills this battle: {"<squad index>:<slot>": {"kills", "named_id" (-1 none), "unit", "alive", "slot"}} for Conquest.name_veterans (a squad turned from Halcyon and
+## the Prophet's own are left out: they are no veteran of the town's).
+func kills_report() -> Dictionary:
+	var out := {}
+	for sq in ours:
+		if _turned.has(sq) or String(_role.get(sq, "")) == "prophet":
+			continue
+		for row in sq.tally():
+			out["%d:%d" % [sq.index, int(row.k)]] = {"kills": int(row.kills), "named_id": int(row.named_id), "unit": sq.unit(), "alive": bool(row.alive), "slot": int(row.k)}
+	return out
 
 
 ## CW3-16, CW3-17: every archer of ours stands on the wall walk, at every position, in two perched squads: the north side's and the south side's. The first `n` slots of WarWallWalk fill
@@ -1430,6 +1520,11 @@ func _look(dt: float) -> void:
 				_fallen_ours += 1  # each costs a believer of the town on a won crusade (CW2-13); the Prophet counts, a turned squad's figures do not
 			if String(f.role) == "prophet":
 				morale.prophet_fell()
+			var fell := int(f.get("named_id", -1))
+			if fell >= 0 and not _named_fell.has(fell):
+				_named_fell.append(fell)
+				_banner(BANNER_NAMED_FALLS % named_name(fell).to_upper())
+				cue.emit(WarSound.HORN, sq.lead())
 		_count_fled(sq, true)
 		fighting += sq.fighting()
 	var ringed := {}
@@ -1910,7 +2005,8 @@ func report() -> Dictionary:
 		"deploy": {"at": String(_deploy.at), "works": (_deploy.works as Dictionary).duplicate(), "price": _paid},
 		"level": muster.level if muster != null else 1, "tools": Array(muster.tools) if muster != null else [],
 		"champion": muster.champion if muster != null and muster.champion >= 0 else WarScenes.champion_index(field),
-		"champion_felled": _champ_down or (champion != null and not (is_instance_valid(champion) and champion.is_alive()))}}
+		"champion_felled": _champ_down or (champion != null and not (is_instance_valid(champion) and champion.is_alive())),
+		"kills": kills_report(), "named_fell": named_fell()}}
 
 
 ## The chase stems play while the Champion rides (the spec's music line), the battle's own layers before and after.

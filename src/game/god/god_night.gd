@@ -487,13 +487,14 @@ static func _mark_results(crusade: Dictionary, slot: GodSlot, town: String, fall
 
 
 ## The named veterans' marks on the result's "crusade" dict (Crusade War 3, CW3-29, spec §7.4): `named_fell`, `named_new`, `named_promoted`, `named_lost`
-## and `named_living`, each a list of {"id", "name", "kills", "battles", "rank"} (`res` is Conquest.name_veterans()'s answer, {} when nothing changed).
+## `named_living` and `named_released` (named beyond the veterans the town kept: no longer named), each a list of {"id", "name", "kills", "battles", "rank"} (`res` is Conquest.name_veterans()'s answer, {} when nothing changed).
 static func _mark_named(crusade: Dictionary, res: Dictionary) -> void:
 	crusade["named_fell"] = res.get("fell", [])
 	crusade["named_new"] = res.get("new", [])
 	crusade["named_promoted"] = res.get("promoted", [])
 	crusade["named_lost"] = res.get("lost", [])
 	crusade["named_living"] = res.get("living", [])
+	crusade["named_released"] = res.get("released", [])
 
 
 ## Keeps a played deploy as the town's default (CW2-11): a known position and works clamped to their most; anything else keeps the old one.

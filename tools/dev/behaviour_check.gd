@@ -646,6 +646,18 @@ func _run() -> void:
 				var capital_def := MissionBook.crusade()
 				capital_def.muster = CrusadeMuster.make("capital", int(Conquest.population("capital") * 0.5), 0, maxi(int(Battlefield.arg_value(args, "--crusade-level")), 1))
 				return capital_def
+		elif int(Battlefield.arg_value(args, "--veterans")) > 0:
+			# Crusade War 3 Task 8: the dev muster with N veterans, K of them named (`--veterans=6 --named=3`), at Halcyon's level (--crusade-level, default 1). Ranks run 1, 2, 3, 1, 2 so the pips differ.
+			var vets := int(Battlefield.arg_value(args, "--veterans"))
+			var named_n := mini(int(Battlefield.arg_value(args, "--named")), 5)
+			var vet_level := maxi(int(Battlefield.arg_value(args, "--crusade-level")), 1)
+			var named_list: Array = []
+			for i in named_n:
+				named_list.append({"id": i, "kills": [2, 14, 5, 13, 4][i], "battles": [1, 3, 4, 1, 3][i]})
+			mission.night_def = func() -> MissionDef:
+				var vet_def := MissionBook.crusade()
+				vet_def.muster = CrusadeMuster.make(CrusadeDirector.DEV_TOWN, CrusadeDirector.DEV_BELIEVERS, vets, vet_level, -1, named_list)
+				return vet_def
 		elif int(Battlefield.arg_value(args, "--crusade-level")) > 1:
 			# Crusade War 2 Task 6: the dev muster (Aldermere, 198 believers, no veterans) at Halcyon's level N (1-13): 2 the tower, 3 the catapult, 4 the riders, 5-7 the pairs.
 			var crusade_level := int(Battlefield.arg_value(args, "--crusade-level"))
@@ -6093,6 +6105,8 @@ func _crusade(which: String) -> void:
 			await _crusade_cw2play()
 		"wallshots":
 			await _crusade_wallshots()
+		"named":
+			await _crusade_named_shots()
 		_:
 			print("BEHAVIOUR crusade no case=%s (cases: none, play, none_works, probe)" % which)
 
@@ -6465,6 +6479,61 @@ func _crusade_cw2play() -> void:
 		if not need_tower and not need_cat and not need_riders:
 			break
 	print("CW2PLAY done %s t=%.1f phase=%d" % [str(done.keys()), d.elapsed, d.phase])
+
+
+## Crusade War 3 Task 8: `--scenario=crusade --case=named --veterans=6 --named=3 --out=<dir> [--look=night] [--prefix=<p>]` (windowed) photographs the named veterans' pips and pennants: the line before the
+## contact at two zooms, then in the fight, then the fall of one of them (the banner up). The battle runs on with our spirit held. Not in any checksum.
+func _crusade_named_shots() -> void:
+	var rules: Rules = mission._rules
+	var d := rules.director as CrusadeDirector
+	var bf: Battlefield = mission._bf
+	var args := OS.get_cmdline_user_args()
+	var out := String(Battlefield.arg_value(args, "--out"))
+	var prefix := String(Battlefield.arg_value(args, "--prefix"))
+	DirAccess.make_dir_recursive_absolute(out)
+	var shoot := func(what: String, at: Vector2, zoom: float) -> void:
+		bf.camera.zoom = Vector2.ONE * zoom
+		bf.camera.position = Iso.ground_to_screen(at).round()
+		bf.camera.reset_smoothing()
+		await _frames(3)
+		await RenderingServer.frame_post_draw
+		bf.get_viewport().get_texture().get_image().save_png("%s/%s%s.png" % [out, prefix, what])
+		print("NAMEDSHOT %s at t=%.1f named=%d" % [what, d.elapsed, d.named_living().size()])
+	var line_at := func() -> Vector2:
+		var living := d.named_living()
+		return (living[0].person as Person).ground_pos if not living.is_empty() else WarField.GATE_AT
+	await _frames(30)
+	await shoot.call("line_z3", line_at.call(), 3.0)
+	await shoot.call("line_z2", line_at.call(), 2.0)
+	await shoot.call("line_z1", line_at.call(), 1.0)
+	var done := {}
+	var guard := 0
+	while d.phase == CrusadeDirector.Phase.BATTLE and not rules.finished and guard < 200 * 60 * 3:
+		guard += 1
+		await _frames(1)
+		d.morale.ours = maxf(d.morale.ours, 60.0)
+		d.morale.theirs = 100.0
+		var living := d.named_living()
+		if living.is_empty():
+			break
+		var fighting := 0  # (a foe within 4 of a named veteran: the fight is at his rank)
+		for v: Dictionary in living:
+			for sq in d.halcyon:
+				for q in sq.members():
+					fighting += 1 if q.ground_pos.distance_to((v.person as Person).ground_pos) <= 4.0 else 0
+		if fighting >= 1 and int(done.get("fight", 0)) < 2 and d.elapsed > float(done.get("fight_at", 0.0)):
+			done["fight"] = int(done.get("fight", 0)) + 1
+			done["fight_at"] = d.elapsed + 4.0
+			await shoot.call("fight_%d" % int(done.fight), line_at.call(), 3.0)
+		if int(done.get("fight", 0)) >= 2 and not done.has("fall"):
+			done["fall"] = true
+			var victim: Person = living[living.size() - 1].person
+			victim.blow_side = WarSquad.SIDE_HALCYON
+			d.crowd._field.kill(victim, &"frenzy", Vector2.INF)
+			await _frames(30)
+			await shoot.call("fall", line_at.call(), 3.0)
+			break
+	print("NAMEDSHOT done %s t=%.1f living=%d fell=%s" % [str(done.keys()), d.elapsed, d.named_living().size(), str(d.report().crusade.named_fell)])
 
 
 ## Crusade War 3 Task 3: `--scenario=crusade --case=wallshots --crusade-level=5 --out=<dir> [--look=night] [--prefix=<p>]` (windowed) photographs the wall walk: our archers lined up (both sides,

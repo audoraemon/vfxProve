@@ -155,6 +155,14 @@ var _started := 0
 ## The rng that seeds each figure's own (the director's; null: the crowd's own stream).
 var _seeds: RandomNumberGenerator
 var _reach0 := {}
+## Crusade War 3 (CW3-27, Task 8): a named veteran of ours (Person -> his id in the town's list), and the kills the figures have made. A figure keeps the number of the template slot he was made in
+## (`_k_of`), the key his kills are tallied under, so a figure that has fallen still has his count. `_on` is what the last look saw: foe instance id -> {"foe", "k"} (the lowest slot of the figures that
+## were on him); at the next look a foe that is dead is credited to that figure. `kill_ledger` (shared by the director over all our squads) keeps a foe from being credited twice.
+var named := {}
+var kill_ledger := {}
+var _k_of := {}
+var _kills := {}
+var _on := {}
 
 
 ## A squad of `spec` at `at` for `side`, in the order `index` (it looks at its orders every LOOK seconds, offset by its index); `marks`, when
@@ -183,6 +191,7 @@ static func make(d: MissionDirector, side_: int, spec: Dictionary, at: Vector2, 
 			if p != null:
 				p.set_walk_phase(WarFormation.stagger(s._unit0, s._shape, total, k))  # a ripple down the ranks, not one stride
 				s._slot_of[p] = k
+				s._k_of[p] = k
 				s._members.append(p)
 			k += 1
 	s._started = s._members.size()
@@ -343,12 +352,13 @@ func _slowest() -> float:
 
 ## One look: reap the fallen, count the fled, pick the shape, dress the ranks, then each figure fights or takes its slot.
 func _look() -> void:
+	credit_kills()
 	var live: Array[Person] = []
 	for p in _members:
 		if is_instance_valid(p) and p.is_alive():
 			live.append(p)
 		else:
-			_fallen.append({"unit": _unit.get(p, ""), "role": _role.get(p, "")})
+			_fallen.append({"unit": _unit.get(p, ""), "role": _role.get(p, ""), "named_id": int(named.get(p, -1))})
 	_members = live
 	_fled = 0
 	if _members.is_empty():
@@ -415,6 +425,7 @@ func _look() -> void:
 		if blow > 0.0 and not passive and _may_engage(p, foes):
 			foe = _nearest(p, foes, slot, lash + p.fight_reach if lash >= 0.0 else -1.0)
 		if foe != null:
+			_note_on(p, foe)
 			_cap(p, WarPace.dress_cap(gallop) if gallop > 0.0 else WarPace.contact_cap(march))
 			if p.mind != Person.Mind.FIGHT or p.fight_target != foe:
 				p.fight(foe, FIGHT_SECONDS, blow, Person.FightRule.TARGET_ONLY, maxf(_sight_for(p), SIGHT_SHOOTER if foe.fight_reach > 3.0 and p.fight_reach < 3.0 else 0.0))
@@ -474,6 +485,7 @@ func _look_perched() -> void:
 		if blow > 0.0 and not passive:
 			foe = _nearest(p, foes)
 		if foe != null:
+			_note_on(p, foe)
 			if p.mind != Person.Mind.FIGHT or p.fight_target != foe:
 				p.fight(foe, FIGHT_SECONDS, blow, Person.FightRule.TARGET_ONLY, _sight_for(p))
 			continue
@@ -481,6 +493,44 @@ func _look_perched() -> void:
 			p.stop_fighting()
 		if p.mind != Person.Mind.HOLD:
 			p.hold_ground()
+
+
+## Notes that `p` is on `foe` at this look: the foe's credit, if he falls before the next look, goes to the lowest slot of the figures on him.
+func _note_on(p: Person, foe: Person) -> void:
+	var k: int = _k_of.get(p, -1)
+	if k < 0:
+		return
+	var id := foe.get_instance_id()
+	if not _on.has(id) or int(_on[id].k) > k:
+		_on[id] = {"foe": foe, "k": k}
+
+
+## Credits the foes the last look saw us on that are dead now (a freed foe is dead), each to the figure that was on him (the lower slot when two were), once over every squad of ours; then
+## forgets them. An arrow counts the same: the archer was on the foe at the last look.
+func credit_kills() -> void:
+	for id: int in _on:
+		var foe: Variant = _on[id].foe
+		var dead: bool = not is_instance_valid(foe) or not (foe as Person).is_alive()
+		if dead and not kill_ledger.has(id):
+			kill_ledger[id] = true
+			var k := int(_on[id].k)
+			_kills[k] = int(_kills.get(k, 0)) + 1
+	_on.clear()
+
+
+## How many foes `p` (of this squad, living or fallen) has brought down.
+func kills_of(p: Person) -> int:
+	return int(_kills.get(_k_of.get(p, -1), 0))
+
+
+## The tally of every figure the squad was made with: [{"k": slot, "kills": n, "named_id": id or -1, "alive": bool}] (a fallen figure's too; its Person is not read after it is freed).
+func tally() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for p: Variant in _k_of:
+		var alive := is_instance_valid(p) and (p as Person).is_alive()
+		out.append({"k": int(_k_of[p]), "kills": int(_kills.get(_k_of[p], 0)), "named_id": int(named.get(p, -1)), "alive": alive})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.k) < int(b.k))
+	return out
 
 
 ## A squad whose fled are BREAK_SHARE of its living breaks and runs; it forms again, under the order it had, once fewer than RALLY_SHARE are still fleeing.

@@ -694,7 +694,7 @@ func _ready() -> void:
 			_show_endless(show)
 		"world-crusade", "world-crusade-warned", "prepare-crusade", "results-crusade-won", "results-crusade-lost", "hub-crusade", "crusade-ready", "crusade-deploy", \
 		"world-crusade-lv2", "world-crusade-lv6", "prepare-crusade-lv3", "results-crusade-won-marks", "results-crusade-lost-lv4", "hub-crusade-lv6", \
-		"world-crusade-zealot", "prepare-crusade-hunter", "crusade-deploy-siege":
+		"world-crusade-zealot", "prepare-crusade-hunter", "crusade-deploy-siege", "crusade-deploy-named", "results-crusade-named", "prepare-crusade-named":
 			# The crusade on the World Map, the hub, Prepare and results (Crusade War, Task 10; the Deploy panel, Crusade War 2 Task 7): Aldermere at 90%, the crusade at its gates
 			# (-warned: two nights out), on the fixture god in the show's own slot files.
 			_show_endless(show)
@@ -2126,6 +2126,14 @@ func _show_endless(show: String) -> void:
 		god.crusades = {"aldermere": at_level - 1}
 		god.veterans = {"aldermere": 5}
 		god.trophies = {"aldermere": 4}
+	if show.ends_with("-named"):
+		# Crusade War 3 (Task 8): six veterans, five of them named (three ranks), for the Deploy, Prepare and Results photographs.
+		god.crusades = {"aldermere": 3}
+		god.veterans = {"aldermere": 8}
+		god.trophies = {"aldermere": 2}
+		god.named = {"aldermere": [{"id": 0, "kills": 14, "battles": 3}, {"id": 1, "kills": 5, "battles": 1}, {"id": 2, "kills": 9, "battles": 4},
+			{"id": 3, "kills": 3, "battles": 1}, {"id": 4, "kills": 13, "battles": 1}]}
+		god.named_serial = {"aldermere": 5}
 	if show.begins_with("world-crusade-") or show.begins_with("prepare-crusade-") or show.begins_with("crusade-deploy-"):
 		# Crusade War 3 (Task 7): `-zealot`, `-hunter`, `-siege` set the crusades fought at Aldermere to the first count whose commander is that temperament.
 		var want := show.get_slice("-", show.get_slice_count("-") - 1)
@@ -2157,7 +2165,7 @@ func _show_endless(show: String) -> void:
 			go_to(Screen.WORLD)
 		"hub-crusade", "crusade-ready", "hub-crusade-lv6":
 			go_to(Screen.HUB)
-		"crusade-deploy", "crusade-deploy-siege":
+		"crusade-deploy", "crusade-deploy-siege", "crusade-deploy-named":
 			# The Deploy panel (Crusade War 2, Task 7): the crusade at Aldermere's gates, the night begun, in_night still empty (the clock has not started).
 			# --crusades=<n> sets how many crusades Aldermere has fought (its level), --faith=<n> the purse.
 			var fought := Battlefield.arg_value(OS.get_cmdline_user_args(), "--crusades")
@@ -2167,23 +2175,28 @@ func _show_endless(show: String) -> void:
 			if purse != "":
 				god.faith = int(purse)
 			god.trophies["aldermere"] = 3
-			god.veterans["aldermere"] = 6
+			if not show.ends_with("-named"):
+				god.veterans["aldermere"] = 6
 			_write_god()
 			mission_id = CrusadeBook.ID
 			night_town = "aldermere"
 			night_tier = god.tier
 			loadout = GodNight.night_loadout(god)
 			go_to(Screen.MISSION)
-		"prepare-crusade", "prepare-crusade-lv3", "prepare-crusade-hunter":
+		"prepare-crusade", "prepare-crusade-lv3", "prepare-crusade-hunter", "prepare-crusade-named":
 			mission_id = CrusadeBook.ID
 			night_town = "aldermere"
 			night_tier = god.tier
 			loadout = GodNight.night_loadout(god)
 			go_to(Screen.PREPARE)
-		"results-crusade-won", "results-crusade-lost", "results-crusade-won-marks", "results-crusade-lost-lv4":
+		"results-crusade-won", "results-crusade-lost", "results-crusade-won-marks", "results-crusade-lost-lv4", "results-crusade-named":
 			god.in_night = CrusadeBook.ID
-			var won_show := show.begins_with("results-crusade-won")
+			var won_show := show.begins_with("results-crusade-won") or show == "results-crusade-named"
 			var report := {"won": won_show, "survivors": 20, "reason": "cleared" if won_show else "gate"}
+			if show == "results-crusade-named":  # named 1 fell; 0, 2 and 4 killed on; two militia earned a name (kills 4 and 3); three more of the veterans' survivors had none
+				report.merge({"fallen": 3, "kills": {"1:0": {"kills": 4, "named_id": 0, "unit": "F4", "alive": true, "slot": 0}, "1:1": {"kills": 2, "named_id": 1, "unit": "F4", "alive": false, "slot": 1},
+					"1:2": {"kills": 3, "named_id": 2, "unit": "F4", "alive": true, "slot": 2}, "1:3": {"kills": 0, "named_id": 4, "unit": "F4", "alive": true, "slot": 3},
+					"0:5": {"kills": 4, "named_id": -1, "unit": "F1", "alive": true, "slot": 5}, "0:6": {"kills": 3, "named_id": -1, "unit": "F1", "alive": true, "slot": 6}}, "named_fell": [1]})
 			if show == "results-crusade-won-marks":  # twelve of ours fell, three banners and the first Champion taken: the new marks of a win
 				report.merge({"fallen": 12, "banners": 3, "champion_felled": true, "champion": 0})
 			var banked := GodNight.bank(god, CrusadeBook.ID, PackedStringArray(), {"crusade": report})

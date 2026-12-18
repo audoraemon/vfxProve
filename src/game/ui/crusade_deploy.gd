@@ -92,7 +92,14 @@ static func options_for(def: MissionDef, believers := -1) -> Dictionary:
 			if not w.is_empty():
 				tools.append({"brings": String(w.brings), "answer": String(w.answer), "short": String(TOOL_SHORT.get(tool, w.answer))})
 	var lead := m.commander if m != null else WarCommander.MARSHAL
-	return {"town": town, "town_name": Conquest.town_name(town), "level": m.level if m != null else 1, "tools": tools,
+	var named: Array = []  # CW3 Task 8: the named veterans, highest rank first as they stand in the front rank's centre
+	if m != null:
+		var words := m.named_words()
+		for i in m.named.size():
+			var v: Dictionary = m.named[i]
+			named.append({"name": words[i] if i < words.size() else "", "rank": CrusadeBook.rank_of(v), "kills": int(v.get("kills", 0)), "battles": int(v.get("battles", 0))})
+		named.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.rank) > int(b.rank))
+	return {"named": named, "town": town, "town_name": Conquest.town_name(town), "level": m.level if m != null else 1, "tools": tools,
 		"commander": lead, "commander_name": m.commander_name if m != null else "", "commander_title": String(WarCommander.words(lead).title),
 		"commander_tell": String(WarCommander.words(lead).tell),
 		"host": m.host if m != null else 0, "veterans": m.veterans if m != null else 0,
@@ -497,6 +504,23 @@ func _build_right() -> void:
 	y += ROW
 	_text(x, y, "Host %d, veterans %d/%d" % [int(options.get("host", 0)), int(options.get("veterans", 0)), int(options.get("vet_cap", 0))], UiTheme.COL_TEXT, right)
 	y += LINE + 1.0
+	var named: Array = options.get("named", [])
+	if not named.is_empty():  # Crusade War 3 (spec 7.4): pips then name, then kills and battles under it; a dock that would run off the screen with them (the highest levels) gives one line each
+		var tall := float(named.size()) * (2.0 * LINE - 1.0) + LINE + 1.0
+		var roomy := y + tall + (LINE + 1.0) * 2.0 + PAD <= VIEW.y - EDGE
+		for v: Dictionary in named:
+			for i in int(v.rank):
+				_box(Rect2(x + float(i) * 4.0, y + 3.0, 3.0, 3.0), UiTheme.COL_GOLD)
+			_text(x + 12.0, y, String(v.name), UiTheme.COL_TEXT, right)
+			y += LINE - 1.0
+			if roomy:
+				_text(x + 12.0, y, "%s, %s" % [HubStatus.counted(int(v.kills), "kill"), HubStatus.counted(int(v.battles), "battle")], UiTheme.COL_DIM, right)  # (the pips are the rank: the title and the counts do not fit one line of a dock)
+				y += LINE
+		if roomy:
+			_text(x, y, "They hold the centre.", UiTheme.COL_DIM, right)
+			y += LINE + 1.0
+		else:
+			y += 2.0
 	var cost := int(options.get("fallen_cost", 1))
 	var line := "Fall: -%d believer%s" % [cost, "" if cost == 1 else "s"]
 	var believers := int(options.get("believers", -1))

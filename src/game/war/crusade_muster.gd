@@ -40,6 +40,8 @@ var crusade := 0
 var veterans := 0
 ## Crusade War 3 (CW3-26): the town's named veterans ({"id", "kills", "battles"}), clipped to `veterans` and to Conquest.NAMED_MAX.
 var named: Array = []
+## Their names, in the same order (CrusadeBook.names_of; a dev muster with no god makes them from seed 0 on first ask: see `named_words()`).
+var named_names := PackedStringArray()
 ## unit id (WarUnits) -> count, both sides.
 var units := {}
 ## Crusade War 2: Halcyon's level at the town (1 = today's crusade), the tools this muster can man (CrusadeBook.TOOLS ids, in order) and the
@@ -87,6 +89,13 @@ static func make(p_town: String, believers: int, p_veterans: int, p_level := 1, 
 	m._count()
 	m._carve_tools()
 	return m
+
+
+## The names of the named veterans, in `named` order: the god's own when the book saved them with the muster, else made from seed 0 (a dev run).
+func named_words() -> PackedStringArray:
+	if named_names.size() == named.size():
+		return named_names
+	return CrusadeBook.names_of(0, town, named)
 
 
 ## The figures a tool takes out of the footmen: {unit id: count}, e.g. the tower {"H8": 4, "H1": 8}. {} for an unknown tool.

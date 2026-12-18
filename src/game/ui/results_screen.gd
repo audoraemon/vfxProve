@@ -495,6 +495,40 @@ static func god_lines(result: Dictionary) -> PackedStringArray:
 	return out
 
 
+## The named veterans' lines (Crusade War 3, spec 7.4, CW3-29: no hidden losses), from the result's `named_*` lists: won, each who fell (kills and battles), each new name, each promotion, the other survivors'
+## kills this battle, and each named veteran the town had no veteran's place left for; lost, each named veteran lost with the veterans. Nothing at all when the town had no named veteran.
+static func _named_lines(out: PackedStringArray, c: Dictionary) -> void:
+	if bool(c.get("won", false)):
+		for r: Dictionary in _rows(c, "named_fell"):
+			out.append("Fell: %s (%s, %s)" % [r.name, HubStatus.counted(int(r.kills), "kill"), HubStatus.counted(int(r.battles), "battle")])
+		var fresh := {}
+		for r: Dictionary in _rows(c, "named_new"):
+			fresh[int(r.id)] = true
+			out.append("Named: %s (%s)" % [r.name, HubStatus.counted(int(r.kills), "kill")])
+		var risen := {}
+		for r: Dictionary in _rows(c, "named_promoted"):
+			risen[int(r.id)] = true
+			out.append("Rises to %s: %s" % [CrusadeBook.rank_title(int(r.rank)), r.name])
+		for r: Dictionary in _rows(c, "named_living"):
+			if not fresh.has(int(r.id)) and not risen.has(int(r.id)):
+				out.append("%s %s: %s this battle" % [CrusadeBook.rank_title(int(r.rank)), r.name, HubStatus.counted(int(r.battle), "kill")])
+		for r: Dictionary in _rows(c, "named_released"):
+			out.append("No longer named (no veteran's place): %s" % r.name)
+	else:
+		for r: Dictionary in _rows(c, "named_lost"):
+			out.append("Lost with the veterans: %s (%s, %s)" % [r.name, HubStatus.counted(int(r.kills), "kill"), HubStatus.counted(int(r.battles), "battle")])
+
+
+static func _rows(c: Dictionary, key: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var list: Variant = c.get(key, [])
+	if list is Array:
+		for r: Variant in list:
+			if r is Dictionary:
+				out.append(r)
+	return out
+
+
 ## The works' price in Faith, said when any was paid (won, lost or forfeited: the Faith is gone either way).
 static func _works_line(out: PackedStringArray, c: Dictionary) -> void:
 	var price := int(c.get("works_price", 0))
@@ -521,6 +555,7 @@ static func _crusade_lines(out: PackedStringArray, g: Dictionary) -> PackedStrin
 			out.append("%d fell: -%s" % [fallen, HubStatus.counted(int(c.get("believers_lost", 0)), "believer")])
 		else:
 			out.append("No militia fell: no believers lost")
+		_named_lines(out, c)
 		out.append("Banners taken: %d  (%d on %s's walls)" % [banners, on_walls, town])
 		_works_line(out, c)
 		var relic := String(c.get("relic", ""))
@@ -539,6 +574,7 @@ static func _crusade_lines(out: PackedStringArray, g: Dictionary) -> PackedStrin
 		else:
 			out.append("%s FALLS TO %d%%  (from %d%%)" % [town.to_upper(), int(c.get("percent", 0)), int(c.get("percent_before", 0))])
 		out.append("The militia's veterans are lost")
+		_named_lines(out, c)
 		out.append("No banners taken%s" % ("; the %d on the walls stay" % on_walls if on_walls > 0 else ""))
 		_works_line(out, c)
 		if int(g.get("conquer_faith", 0)) > 0:  # the only Faith a lost crusade can pay: the conquered towns'
@@ -616,6 +652,10 @@ static func god_line_color(line: String) -> Color:
 	if line.begins_with("The Hunt is broken") or line.ends_with(" believe") or line.begins_with("The next crusade: in"):
 		return UiTheme.COL_GOLD
 	if line.begins_with("Relic: "):
+		return UiTheme.COL_GOLD
+	if line.begins_with("Fell: ") or line.begins_with("Lost with the veterans: ") or line.begins_with("No longer named"):
+		return UiTheme.COL_BAD
+	if line.begins_with("Named: ") or line.begins_with("Rises to "):
 		return UiTheme.COL_GOLD
 	if line.contains(" fell: ") or line.contains(" FALLS TO ") or line.begins_with("THE LANTERN HUNTS") or line.begins_with("No crusade until") or line.begins_with("The militia's veterans are lost"):
 		return UiTheme.COL_BAD

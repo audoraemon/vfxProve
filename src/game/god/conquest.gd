@@ -277,19 +277,19 @@ static func name_veterans(slot: GodSlot, town: String, fought: Dictionary) -> Di
 		var total := clampi(int(v.kills) + int(gained.get(int(v.id), 0)), 0, 999)
 		if gone.has(int(v.id)):
 			v.kills = total
-			out.fell.append(_named_row(v, names[i]))
+			out.fell.append(_named_row(v, names[i], int(gained.get(int(v.id), 0))))
 			continue
 		var before := CrusadeBook.rank_of(v)
 		v.kills = total
 		v.battles = mini(int(v.battles) + 1, 99)
 		keep.append(v)
 		if CrusadeBook.rank_of(v) > before:
-			out.promoted.append(_named_row(v, names[i]))
+			out.promoted.append(_named_row(v, names[i], int(gained.get(int(v.id), 0))))
 	var room := mini(NAMED_MAX, int(slot.veterans.get(town, 0)))
 	if keep.size() > room:
 		keep.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.kills) > int(b.kills) or (int(a.kills) == int(b.kills) and int(a.id) < int(b.id)))
 		for v: Dictionary in keep.slice(room):
-			out.released.append(_named_row(v, CrusadeBook.veteran_name(slot.seed, town, int(v.id))))
+			out.released.append(_named_row(v, CrusadeBook.veteran_name(slot.seed, town, int(v.id)), int(gained.get(int(v.id), 0))))
 		keep = keep.slice(0, room)
 		keep.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.id) < int(b.id))
 	var pool: Array = []
@@ -319,7 +319,7 @@ static func name_veterans(slot: GodSlot, town: String, fought: Dictionary) -> Di
 	keep.append_array(fresh)
 	var final_names := CrusadeBook.names_of(slot.seed, town, keep)
 	for i in keep.size():
-		var row := _named_row(keep[i], final_names[i])
+		var row := _named_row(keep[i], final_names[i], int(gained.get(int(keep[i].id), 0)) if i < keep.size() - fresh.size() else int(keep[i].kills))
 		out.living.append(row)
 		if i >= keep.size() - fresh.size():
 			out.new.append(row)
@@ -335,5 +335,5 @@ static func name_veterans(slot: GodSlot, town: String, fought: Dictionary) -> Di
 	return out
 
 
-static func _named_row(v: Dictionary, name: String) -> Dictionary:
-	return {"id": int(v.id), "name": name, "kills": int(v.kills), "battles": int(v.battles), "rank": CrusadeBook.rank_of(v)}
+static func _named_row(v: Dictionary, name: String, battle := 0) -> Dictionary:
+	return {"id": int(v.id), "name": name, "kills": int(v.kills), "battles": int(v.battles), "rank": CrusadeBook.rank_of(v), "battle": battle}

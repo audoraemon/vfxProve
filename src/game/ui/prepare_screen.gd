@@ -676,16 +676,40 @@ func _crusade_rows() -> Array:
 	var lead_id: String = mission.muster.commander if mission.muster != null else WarCommander.MARSHAL
 	var lead_name: String = mission.muster.commander_name if mission.muster != null else ""
 	var lead_title := String(WarCommander.words(lead_id).title)
-	return [
+	var rows := [
 		["BRINGS", "%s; %s crusade" % [brings, HubStatus.ordinal(level)]],
 		["LEADER", "%s%s" % [lead_name + ", " if lead_name != "" else "", lead_title]],
 		["WIN", mission.goal.replace(" from %s" % town, " off")],  # the town is named by IF LOST; a shorter row leaves LEADER its place
 		["LOSE", mission.lose],
 		["HOSTS", hosts],
-		["COST", "A fall costs %s; %s taken" % [HubStatus.counted(Conquest.FALLEN_COST, "believer"), HubStatus.counted(banners, "banner")]],
-		["IF WON", "Held: Faith +%d, +%d toward next level; survivors kept up to %d" % [CrusadeBook.CRUSADE_FAITH * tier, GodNight.MAIN_DP * tier, vet_cap]],
-		["IF LOST", "%s falls to %d%%; its veterans are lost" % [town, Conquest.FALL_PERCENT]],
 	]
+	var named := _named_row()
+	if named != "":
+		rows.append(["NAMED", named])
+	rows.append_array([
+		["COST", "A fall costs %s; %s taken" % [HubStatus.counted(Conquest.FALLEN_COST, "believer"), HubStatus.counted(banners, "banner")]],
+		["IF WON", "Held: Faith +%d, +%d toward next level; veterans up to %d" % [CrusadeBook.CRUSADE_FAITH * tier, GodNight.MAIN_DP * tier, vet_cap]],
+		["IF LOST", "%s falls to %d%%; its veterans are lost" % [town, Conquest.FALL_PERCENT]],
+	])
+	return rows
+
+
+## Crusade War 3 (spec 7.4): the NAMED row: the highest rank's name and, when it fits the same line, how many more ("Maud the Steady +4"); "" when the town has no named veteran. One line: the briefing's
+## eight rows already fill the plate to the hint line, so a ninth is held to one line (the rows sit a pixel closer then, and IF WON is a line shorter); Deploy lists every name.
+func _named_row() -> String:
+	if mission.muster == null or mission.muster.named.is_empty():
+		return ""
+	var words := mission.muster.named_words()
+	var best := 0
+	for i in mission.muster.named.size():
+		if CrusadeBook.rank_of(mission.muster.named[i]) > CrusadeBook.rank_of(mission.muster.named[best]):
+			best = i
+	var line: String = words[best] if best < words.size() else ""
+	var room := PANEL.size.x - roundf(UiTheme.width("IF LOST", UiTheme.SIZE_SMALL) + 4.0 + LABEL_GAP) - 4.0
+	var more := " +%d" % (words.size() - 1)
+	if words.size() > 1 and UiTheme.width(line + more, UiTheme.SIZE_SMALL) <= room:
+		line += more
+	return line
 
 
 ## What the god's stolen gifts do, one effect line each (god P3, MS §4 "Shown"); empty without a god or gifts.
@@ -740,6 +764,8 @@ func _brief_layout() -> Dictionary:
 	value_x = roundf(value_x + 4.0 + LABEL_GAP)
 	var y := PANEL.position.y + 10.0
 	var gap := 2.0 if mission != null and CrusadeBook.is_crusade(mission.id) else 3.0  # the crusade's eight rows (Crusade War 3 added LEADER) sit a pixel closer
+	if gap == 2.0 and brief.size() > 8:
+		gap = 1.0  # (and a ninth, NAMED, closer still)
 	var rows := []
 	for pair: Array in brief:
 		var lines := UiTheme.wrap(String(pair[1]), PANEL.size.x - value_x - 4.0, UiTheme.SIZE_SMALL)

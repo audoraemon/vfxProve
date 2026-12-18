@@ -73,6 +73,7 @@ static func muster_for(slot: GodSlot, town: String) -> CrusadeMuster:
 	var lead := commander_of(slot, town)
 	m.commander = String(lead.id)
 	m.commander_name = String(lead.name)
+	m.named_names = names_of(slot.seed, town, m.named)  # (the names are never stored: the muster carries them to the battle and the screens)
 	return m
 
 

@@ -579,6 +579,10 @@ var braced := false
 ## Crusade War 3 (CW-W8): the side of the figure whose blow is killing this one, only while `hurt()` hands the death on (0 otherwise: a power, an animal's bite, a shard, a blow with no
 ## attacker). A director's `deathless` reads it to tell a crusader's blade from the god's own power.
 var blow_side := 0
+## Crusade War 3 (Task 8, spec 7.3): a named veteran's rank in pips (1-3; 0, every other figure, draws nothing) and the colour of his thin pennant (alpha 0: none). Only the crusade director sets them;
+## they are drawn in this figure's own body, over his head, so the figures in front of him cover them as they cover him.
+var rank_pips := 0
+var vet_colour := Color(0, 0, 0, 0)
 var _look := -1.0
 ## The design _design() picked, its PeopleArt.info() table, and what it was picked for (manifest load, role, corps).
 var _design_key := -1
@@ -3711,6 +3715,8 @@ func _flame_frame() -> int:
 ## What a power has laid on it, over the head: a compulsion's mark (its glyph, drifting up and down with its steps,
 ## and a ring of the same light at the feet) and, above that, a badge. Each on a dark plate, to read on any ground.
 func _draw_marks(lift: int) -> void:
+	if rank_pips > 0:
+		_draw_rank(lift)
 	var y := (-25 if soldier else -22) + lift - (int(_anim * 2.0) % 2)
 	if mind == Mind.ASLEEP:
 		_draw_sleep(lift)
@@ -3722,6 +3728,25 @@ func _draw_marks(lift: int) -> void:
 		y -= 8
 	if badge_left > 0.0:
 		_glyph(badge_glyph, y, badge_color)
+
+
+## A named veteran's rank (Crusade War 3, Task 8): gold pips in a short dark bar over his head, and a thin pennant on a pole at his shoulder in his god's colour, untinted and unlit
+## (fire_colour) so they read at night. Small on purpose: three pixels a pip, a flag four by three. Drawing only.
+func _draw_rank(lift: int) -> void:
+	var n := clampi(rank_pips, 1, 3)
+	var top := (-26 if soldier else -23) + lift
+	var w := n * 4 + 1
+	var x0 := -w / 2
+	draw_rect(Rect2(x0, top, w, 5), fire_colour(Color(0.04, 0.03, 0.05, 0.85)))
+	for i in n:
+		draw_rect(Rect2(x0 + 1 + i * 4, top + 1, 3, 3), fire_colour(Color(1.0, 0.82, 0.26)))
+	if vet_colour.a > 0.0:  # the pennant: a pole at his shoulder, its flag at head height (under the pips), so it stays well below the block banners
+		var px := 5
+		var fy := top + 6
+		draw_rect(Rect2(px - 1, fy, 3, 21), fire_colour(Color(0.04, 0.03, 0.05, 0.9)))
+		draw_rect(Rect2(px, fy, 1, 20), fire_colour(Color(0.78, 0.74, 0.66)))
+		draw_rect(Rect2(px + 1, fy - 1, 6, 5), fire_colour(Color(0.04, 0.03, 0.05, 0.9)))
+		draw_rect(Rect2(px + 1, fy, 5, 3), fire_colour(vet_colour))
 
 
 ## A five-by-five glyph centred over the head at height `y`, on a dark plate.

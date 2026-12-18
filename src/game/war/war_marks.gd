@@ -126,6 +126,13 @@ func add_shadow(at: Vector2, r: float, until: float) -> void:
 	_shadow_until.append(until)
 
 
+## Keep the shadow at `at` up until at least `until` (a stone whose catapult is frozen has not fallen: its shadow waits with it).
+func extend_shadow(at: Vector2, until: float) -> void:
+	for i in _shadow_at.size():
+		if _shadow_at[i].distance_to(at) < 0.01:
+			_shadow_until[i] = maxf(_shadow_until[i], until)
+
+
 ## Take the shadow at `at` off at once (a stone that will not fall: its catapult was wrecked, or the battle ended).
 func drop_shadow(at: Vector2) -> void:
 	var i := 0

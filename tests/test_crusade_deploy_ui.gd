@@ -292,6 +292,7 @@ static func _settle(t) -> void:
 	t.check(s.deploy_last["aldermere"] == {"at": "ford", "works": {"stakes": 1, "oil": 1, "barricade": 0}}, "and kept as the town's last deploy (%s)" % [s.deploy_last])
 	var poor := _slot(5)
 	t.check(not Game.settle_deploy(poor, "aldermere", chosen) and poor.faith == 5 and poor.deploy_last.is_empty(), "a purse smaller than the price: nothing taken, nothing kept")
+	t.check(s.in_night_works == 18 and poor.in_night_works == 0, "the price paid is kept with the open night; a refusal keeps none (%d, %d)" % [s.in_night_works, poor.in_night_works])
 	var free := _slot(100)
 	t.check(Game.settle_deploy(free, "aldermere", {"d": {"at": "hill", "works": {}}, "price": 0}) and free.faith == 100 and free.deploy_last["aldermere"].at == "hill",
 		"price 0 (a run with no purse): nothing taken, the position kept")

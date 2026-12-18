@@ -14,6 +14,7 @@ static func run(t) -> void:
 	_bank_win(t)
 	_bank_floor_and_loss(t)
 	_forfeit(t)
+	_review(t)
 	_def(t)
 
 
@@ -206,3 +207,23 @@ static func _def(t) -> void:
 	t.check(night != null and night.trophies == 4, "every town night carries the town's banners")
 	var no_slot := GodNight.def_for(_slot(100), "warning", "aldermere")
 	t.check(no_slot.trophies == 0, "a town without banners draws none")
+
+
+## Crusade War 2 review: the veterans' cap reads the believers left after the fallen's cost; a forfeit keeps the works' price paid at the clock; the paid price round-trips.
+static func _review(t) -> void:
+	var s := _slot(198)
+	var r := GodNight.bank(s, CrusadeBook.ID, PackedStringArray(), _won({"survivors": 500, "fallen": 40}))
+	var cap_after := CrusadeMuster.veteran_cap("aldermere", int(s.believers["aldermere"]))
+	t.check(CrusadeMuster.veteran_cap("aldermere", 198) != cap_after, "(the cap moves with the believers: %d at 198, %d after)" % [CrusadeMuster.veteran_cap("aldermere", 198), cap_after])
+	t.check(int(r.crusade.veterans) == cap_after and int(s.veterans["aldermere"]) == cap_after, "veterans are capped by the believers that are left (%d)" % int(r.crusade.veterans))
+	var f := _slot(198)
+	f.in_night = CrusadeBook.ID
+	f.in_night_works = 18
+	var file := FILE % "works"
+	t.check(f.write(file) == OK and GodSlot.read(file).in_night_works == 18, "the works paid at the clock are saved with the open night")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
+	var out := GodNight.forfeit(f)
+	t.check(int(out.crusade.works_price) == 18 and f.in_night_works == 0, "a forfeit reports the price paid and clears it (%s)" % [out.crusade])
+	var n := _slot(198)
+	n.in_night = CrusadeBook.ID
+	t.check(int(GodNight.forfeit(n).crusade.works_price) == 0, "a forfeit with nothing paid reports 0")

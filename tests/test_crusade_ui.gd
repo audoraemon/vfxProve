@@ -378,6 +378,17 @@ static func _results(t) -> void:
 		and ltext.contains("No crusade until Aldermere passes 90% again"), "lost: the fall in percent, veterans lost, no crusade (%s)" % ltext)
 	t.check(not ltext.contains("Faith") and not ltext.contains("Divine Power") and ResultsScreen.crusade_lost(lres) and not ResultsScreen.crusade_lost(res),
 		"lost: no Faith and no Divine Power line at all (%s)" % ltext)
+	# The works' price shows in Results, won, lost or forfeited, only when some was paid.
+	t.check(not text.contains("Works:") and not ltext.contains("Works:"), "no works paid: no Works line")
+	var paid := {"mission": "crusade", "won": true, "reason": "cleared", "goal": {"label": "x", "done": true},
+		"god": {"divine_power": 0, "levels": PackedInt32Array(), "lost": 0, "capped": false, "night": 8, "faith": 20, "faith_total": 40,
+			"crusade": {"town": "aldermere", "won": true, "faith": 20, "veterans": 3, "percent_before": 90, "percent": 90, "next_in": 5, "works_price": 18}}}
+	t.check("\n".join(ResultsScreen.god_lines(paid)).contains("Works: -18 Faith"), "won: the works' price is told")
+	var paid_lost: Dictionary = (paid.god as Dictionary).duplicate(true)
+	paid_lost.crusade.won = false
+	paid_lost.crusade.percent = 50
+	t.check("\n".join(ResultsScreen.god_lines({"mission": "crusade", "won": false, "reason": "gate", "goal": {"label": "x", "done": false}, "god": paid_lost})).contains("Works: -18 Faith"),
+		"lost or forfeited: the works' price is told too")
 	# A town already under the fall holds: the line says so and no percent falls.
 	var under := {"mission": "crusade", "won": false, "reason": "gate", "goal": {"label": "x", "done": false},
 		"god": {"divine_power": 0, "levels": PackedInt32Array(), "lost": 0, "capped": false, "night": 8, "faith": 0, "faith_total": 4,
@@ -742,7 +753,7 @@ static func _results_marks(t) -> void:
 	t.check(text.contains("12 fell: -12 believers"), "won: the fallen and what they cost (%s)" % text)
 	t.check(text.contains("Banners taken: 3  (7 on Aldermere's walls)"), "won: the banners taken and the count on the walls")
 	t.check(text.contains("Relic: Ser Aurelian's sun-helm rests in your Chamber"), "won: the relic rests in the Chamber")
-	t.check(text.contains("Veterans kept for Aldermere: 13") and text.contains("84% believe"), "won: the veterans kept and the believers left (%s)" % text)
+	t.check(text.contains("Veterans kept for Aldermere: %d" % CrusadeMuster.veteran_cap("aldermere", 186)) and text.contains("84% believe"), "won: the veterans kept and the believers left (%s)" % text)
 	t.check(text.contains("No crusade until Aldermere passes 90% again") and not text.contains("The next crusade: in"), "won: the cost called off the next crusade (%s)" % text)
 	t.check(text.contains("Halcyon's next here: the 2nd crusade, with a siege tower"), "won: the level and the tool that come next (%s)" % text)
 	t.check(ResultsScreen.god_line_color("12 fell: -12 believers") == UiTheme.COL_BAD and ResultsScreen.god_line_color(lines[lines.size() - 5 if false else 0]) != null, "the cost line is red")

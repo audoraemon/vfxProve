@@ -277,6 +277,8 @@ func dissolve() -> void:
 
 ## The squads that left since the last call (the list is cleared).
 func take_left() -> Array[WarSquad]:
+	if _left.is_empty():
+		return _left  # (the usual frame: nothing to hand over, nothing allocated)
 	var out := _left
 	_left = []
 	return out

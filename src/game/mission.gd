@@ -1156,6 +1156,12 @@ func _land(keep_camera := false) -> void:
 	clock_started.emit()
 
 
+## The Faith for the works fell short when the clock started (Game could not pay): the position stands, the works come down and the night's price is 0 (Crusade War 2 review).
+func works_refused() -> void:
+	if _director is CrusadeDirector:
+		(_director as CrusadeDirector).refuse_works()
+
+
 ## Whether this night opens with the Crusade's deploy: the director asks for it, the run is the player's (no scripted run, no memory) and has a god
 ## slot to pay from (`works_faith` is -1 for a run with none: the gate, the bots and a --play night without a slot skip it and pay nothing).
 func _deploy_wanted(play: MissionDef) -> bool:

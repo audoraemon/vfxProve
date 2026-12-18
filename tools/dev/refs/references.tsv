@@ -282,7 +282,7 @@ crusade_pos_ford_death_play_1	--scenario=crusade --case=play --seed=1 --look=day
 crusade_pos_ford_veil_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=veil:1 --dev-tree --deploy=ford --works=auto	-941875737	won=true reason=broken
 crusade_pos_ford_passage_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=passage:1 --dev-tree --deploy=ford --works=auto	-964134638	won=false reason=routed
 crusade_pos_ford_decree_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=decree:1 --dev-tree --deploy=ford --works=auto	-984832791	won=true reason=broken
-crusade_pos_ford_dominion_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=dominion:1 --dev-tree --deploy=ford --works=auto	-42737083	won=true reason=broken
+crusade_pos_ford_dominion_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=dominion:1 --dev-tree --deploy=ford --works=auto	-709290260	won=true reason=broken
 crusade_pos_hill_none_1	--scenario=crusade --case=none --seed=1 --look=day --dev-tree --deploy=hill --works=auto	242245907	won=false reason=routed
 crusade_pos_hill_ruin_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=ruin:1 --dev-tree --deploy=hill --works=auto	801645732	won=true reason=broken
 crusade_pos_hill_death_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=death:1 --dev-tree --deploy=hill --works=auto	189129238	won=true reason=broken
@@ -301,9 +301,9 @@ crusade_lv2_passage_play_1	--scenario=crusade --case=play --seed=1 --look=day --
 crusade_lv2_decree_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=decree:1 --dev-tree --crusade-level=2 --deploy=auto --works=auto	-911625664	won=true reason=broken
 crusade_lv2_dominion_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=dominion:1 --dev-tree --crusade-level=2 --deploy=auto --works=auto	942472115	won=true reason=broken
 crusade_lv3_none_1	--scenario=crusade --case=none --seed=1 --look=day --dev-tree --crusade-level=3 --deploy=auto --works=auto	475042525	won=false reason=routed
-crusade_lv3_ruin_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=ruin:1 --dev-tree --crusade-level=3 --deploy=auto --works=auto	-827351677	won=true reason=broken
+crusade_lv3_ruin_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=ruin:1 --dev-tree --crusade-level=3 --deploy=auto --works=auto	-172705194	won=true reason=broken
 crusade_lv3_death_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=death:1 --dev-tree --crusade-level=3 --deploy=auto --works=auto	479208301	won=true reason=broken
-crusade_lv3_veil_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=veil:1 --dev-tree --crusade-level=3 --deploy=auto --works=auto	142818961	won=true reason=broken
+crusade_lv3_veil_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=veil:1 --dev-tree --crusade-level=3 --deploy=auto --works=auto	728905710	won=true reason=broken
 crusade_lv3_passage_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=passage:1 --dev-tree --crusade-level=3 --deploy=auto --works=auto	-914960817	won=true reason=broken
 crusade_lv3_decree_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=decree:1 --dev-tree --crusade-level=3 --deploy=auto --works=auto	-643106260	won=true reason=broken
 crusade_lv3_dominion_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=dominion:1 --dev-tree --crusade-level=3 --deploy=auto --works=auto	-356472198	won=true reason=broken
@@ -315,17 +315,17 @@ crusade_lv4_passage_play_1	--scenario=crusade --case=play --seed=1 --look=day --
 crusade_lv4_decree_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=decree:1 --dev-tree --crusade-level=4 --deploy=auto --works=auto	-40121431	won=true reason=broken
 crusade_lv4_dominion_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=dominion:1 --dev-tree --crusade-level=4 --deploy=auto --works=auto	-407413939	won=true reason=broken
 crusade_lv5_none_1	--scenario=crusade --case=none --seed=1 --look=day --dev-tree --crusade-level=5 --deploy=auto --works=auto	147229375	won=false reason=routed
-crusade_lv5_ruin_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=ruin:1 --dev-tree --crusade-level=5 --deploy=auto --works=auto	-726494200	won=true reason=broken
+crusade_lv5_ruin_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=ruin:1 --dev-tree --crusade-level=5 --deploy=auto --works=auto	-517117264	won=true reason=broken
 crusade_lv5_death_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=death:1 --dev-tree --crusade-level=5 --deploy=auto --works=auto	101270908	won=true reason=broken
-crusade_lv5_veil_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=veil:1 --dev-tree --crusade-level=5 --deploy=auto --works=auto	275414490	won=true reason=broken
-crusade_lv5_passage_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=passage:1 --dev-tree --crusade-level=5 --deploy=auto --works=auto	-876611303	won=true reason=broken
+crusade_lv5_veil_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=veil:1 --dev-tree --crusade-level=5 --deploy=auto --works=auto	670246385	won=true reason=broken
+crusade_lv5_passage_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=passage:1 --dev-tree --crusade-level=5 --deploy=auto --works=auto	-797661628	won=true reason=broken
 crusade_lv5_decree_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=decree:1 --dev-tree --crusade-level=5 --deploy=auto --works=auto	196431352	won=true reason=broken
 crusade_lv5_dominion_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=dominion:1 --dev-tree --crusade-level=5 --deploy=auto --works=auto	991430848	won=true reason=broken
 crusade_lv6_none_1	--scenario=crusade --case=none --seed=1 --look=day --dev-tree --crusade-level=6 --deploy=auto --works=auto	856175648	won=false reason=routed
-crusade_lv6_ruin_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=ruin:1 --dev-tree --crusade-level=6 --deploy=auto --works=auto	-741748063	won=true reason=broken
+crusade_lv6_ruin_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=ruin:1 --dev-tree --crusade-level=6 --deploy=auto --works=auto	-670876793	won=true reason=broken
 crusade_lv6_death_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=death:1 --dev-tree --crusade-level=6 --deploy=auto --works=auto	387590075	won=true reason=broken
-crusade_lv6_veil_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=veil:1 --dev-tree --crusade-level=6 --deploy=auto --works=auto	360056590	won=true reason=broken
-crusade_lv6_passage_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=passage:1 --dev-tree --crusade-level=6 --deploy=auto --works=auto	-789946412	won=true reason=broken
+crusade_lv6_veil_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=veil:1 --dev-tree --crusade-level=6 --deploy=auto --works=auto	780852621	won=true reason=broken
+crusade_lv6_passage_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=passage:1 --dev-tree --crusade-level=6 --deploy=auto --works=auto	-209609487	won=true reason=broken
 crusade_lv6_decree_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=decree:1 --dev-tree --crusade-level=6 --deploy=auto --works=auto	-643207704	won=true reason=broken
 crusade_lv6_dominion_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=dominion:1 --dev-tree --crusade-level=6 --deploy=auto --works=auto	890393662	won=true reason=broken
 crusade_lv7_none_1	--scenario=crusade --case=none --seed=1 --look=day --dev-tree --crusade-level=7 --deploy=auto --works=auto	14786644	won=false reason=routed

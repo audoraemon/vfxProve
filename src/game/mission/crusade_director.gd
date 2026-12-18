@@ -228,6 +228,8 @@ var _oil_heat := {}
 var _paid := 0
 var _bolt_men := {}
 var _hold_key := 0
+## How far a tool crewman stands from any living War Priest or Standard Bearer (spec 0: three neighbouring rings never fall within 3.2).
+const RING_APART := 3.2
 ## Crusade War 2 (Task 6), Halcyon's tools: the siege tower and the catapult (engines in the crowd's field like the ram), the riders' squad and its captain, the squads that man them,
 ## the tool squads waiting for wave 2 and the riders waiting for their hour, the gate's blows left (the ram's and the tower's unbar share it), and the figures no militia blade
 ## picks (person -> {"engine": the engine they serve, "load": whether they are the tower's load}).
@@ -1001,7 +1003,13 @@ func _turn(sq: WarSquad) -> void:
 	var block := block_of(sq)
 	if block != null:
 		block.release(sq)  # a turned squad leaves its block (CW2-2); the rest close up
+	var carrier: Variant = _mover(sq)
+	if carrier is WarBattalion:  # the block's last member (a plain squad already, so release did nothing): the block's road is not ours to walk
+		_routes.erase(carrier)
+		_go_at.erase(carrier)
+		(carrier as WarBattalion).dissolve()
 	for p in sq.members():
+		p.free_pace(_hold_key)  # (the stakes and the wade slow Halcyon's figures only: ours walk free)
 		p.side = WarSquad.SIDE_OURS
 		mark_ours(p)
 		p.deathless = Callable(self, "spares_from_god")  # CW-W8 holds for them too: the god's own casts never kill them
@@ -1086,6 +1094,7 @@ func step(delta: float) -> void:
 	if phase != Phase.BATTLE or field == null:
 		return
 	elapsed += delta
+	_hold_stone_shadow()
 	_stages()
 	_follow_routes()
 	if works != null:
@@ -1115,6 +1124,15 @@ func step(delta: float) -> void:
 		return
 	_warn(delta)
 	_judge()
+
+
+## A stone's shadow stays while the stone is still to fall: a frozen catapult's countdown waits, and its shadow waits with it (it would drop an unshadowed stone otherwise).
+func _hold_stone_shadow() -> void:
+	if marks == null or not is_instance_valid(catapult):
+		return
+	var aim := catapult.aim()
+	if aim != Vector2.INF and catapult.next_in() > 0.0:
+		marks.extend_shadow(aim, marks.now() + catapult.next_in())
 
 
 ## One look at the field a quarter second apart: the fallen into morale, the fled, the Champion's reach, whispers.
@@ -1740,7 +1758,7 @@ func war_bar() -> Dictionary:
 func _build_bar() -> Dictionary:
 	return {"ours": clampf(morale.ours / 100.0, 0.0, 1.0), "theirs": clampf(morale.theirs / 100.0, 0.0, 1.0),
 		"ours_col": WarPalette.side_colour(WarSquad.SIDE_OURS), "theirs_col": WarPalette.HALCYON_GOLD, "locked": morale.theirs_floor > 0.0,
-		"gate": _gate if tower != null else (ram.gate_left() if ram != null else 0), "gate_max": WarRam.GATE_BLOWS, "ours_n": living(ours), "theirs_n": living(halcyon),
+		"gate": _gate, "gate_max": WarRam.GATE_BLOWS, "ours_n": living(ours), "theirs_n": living(halcyon),
 		"steps": [_steps.ram, _steps.spirit, _steps.champion, _steps.gate]}
 
 
@@ -1786,7 +1804,7 @@ func gate_eta() -> float:
 	var to_go := 0.0
 	if not ram.at_gate():
 		to_go = WarRam.ARRIVE_SECONDS * (1.0 - ram.road_progress() / maxf(ram.road_length(), 0.01))
-	return to_go + float(ram.gate_left()) * WarRam.RAM_STRIKE
+	return to_go + float(_gate) * WarRam.RAM_STRIKE
 
 
 ## The loss warning: the gate's fall inside the last minute.
@@ -1893,6 +1911,12 @@ func apply_deploy(d: Dictionary) -> void:
 ## The Faith the works cost this night, told by Mission when the clock starts (0 for a run that pays nothing): the report's deploy price.
 func deploy_paid(price: int) -> void:
 	_paid = price
+
+
+## The works could not be paid when the clock started: the position stands, no work is laid and the report's price is 0 (apply_deploy is still open at the clock's first moment).
+func refuse_works() -> void:
+	apply_deploy({"at": _deploy.at, "works": {}})
+	_paid = 0
 
 
 func deploy() -> Dictionary:
@@ -2048,6 +2072,7 @@ func _arrive_tools() -> void:
 		_wave[sq] = -1
 		for p in sq.members():
 			_max_hp[p] = p.health
+			_nudge_from_rings(p)
 		match role:
 			"tower_crew":
 				_tower_crew = sq
@@ -2114,7 +2139,10 @@ func _make_catapult(parent: Node) -> void:
 	catapult.throw_cancelled.connect(func(to: Vector2) -> void:
 		if marks != null:
 			marks.drop_shadow(to))
-	catapult.stone_landed.connect(func(to: Vector2) -> void: cue.emit(WarSound.STONE_LANDS, to))
+	catapult.stone_landed.connect(func(to: Vector2) -> void:
+		if marks != null:
+			marks.drop_shadow(to)  # (it has fallen: the shadow goes with it, the clock's end being only the least it lasts)
+		cue.emit(WarSound.STONE_LANDS, to))
 	catapult.catapult_wrecked.connect(_on_catapult_wrecked)
 	for p in _cat_crew.members():
 		_guarded[p] = {"engine": catapult, "load": false}
@@ -2143,7 +2171,34 @@ func _fresh_crew(engine: DummyEnemy, into: WarSquad, n: int) -> Array:
 			donor.release(best)
 	for p in out:
 		_guarded[p] = {"engine": engine, "load": false}
+		_nudge_from_rings(p)
 	return out
+
+
+## Spec 0: nobody of a tool crew stands within RING_APART of a living War Priest or Standard Bearer (their rings and Silent Doom's radius never fall together). A figure that comes
+## out of camp or from a footman squad is moved the short way off any such figure, to the nearest walkable spot clear of all of them.
+func _nudge_from_rings(p: Person) -> void:
+	for _i in 8:
+		var worst: Person = null
+		var worst_d := RING_APART
+		for q: Person in priests + bearers:
+			if q == null or not is_instance_valid(q) or not q.is_alive() or q == p:
+				continue
+			var d := q.ground_pos.distance_to(p.ground_pos)
+			if d <= worst_d:
+				worst_d = d
+				worst = q
+		if worst == null:
+			return
+		var away := p.ground_pos - worst.ground_pos
+		away = away.normalized() if away.length() > 0.01 else Vector2.LEFT
+		var to := worst.ground_pos + away * (RING_APART + 0.15)
+		if crowd != null and crowd._grid != null:
+			var w := crowd._grid.nearest_walkable(to)
+			if w != Vector2.INF:
+				to = w
+		p.ground_pos = to
+		p._sync_position()
 
 
 ## Which engine's crew `p` is on ("tower", "catapult", "" for neither or one whose engine is wrecked).
@@ -2243,19 +2298,26 @@ func _on_tower_wrecked() -> void:
 	morale.tower_wrecked()
 	_banner(BANNER_TOWER_WRECKED)
 	if tower.has_landed():
-		return  # the load stays set down on the wall (CW2-T4-3)
+		_release_crew(_tower_crew)  # the load stays set down on the wall (CW2-T4-3); the crew that rolled it has no engine to work: it fights
+		return
 	for sq: WarSquad in [_tower_crew, _tower_load]:  # before it docked: its men come off it and fight as the line does
-		if sq == null:
-			continue
-		for p in sq.members():
-			_guarded.erase(p)
-		sq.passive = false
-		sq.order(WarSquad.Order.CHARGE, _front_point(2.0, sq.centre()))
+		_release_crew(sq)
+
+
+## An engine's men whose engine is wrecked: no longer passive or guarded, they charge to our line as the footmen do (CW2-R fix: they stood idle and a cleared field never won).
+func _release_crew(sq: WarSquad) -> void:
+	if sq == null:
+		return
+	for p in sq.members():
+		_guarded.erase(p)
+	sq.passive = false
+	sq.order(WarSquad.Order.CHARGE, _front_point(2.0, sq.centre()))
 
 
 func _on_catapult_wrecked() -> void:
 	morale.catapult_wrecked()
 	_banner(BANNER_CATAPULT_WRECKED)
+	_release_crew(_cat_crew)
 
 
 ## A figure of the load lifted off the wall (Skylift) is no longer set down: his pace is his own, and he walks back to a squad of the host.

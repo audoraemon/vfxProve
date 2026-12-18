@@ -363,6 +363,7 @@ static func _bank_night(slot: GodSlot, id: String, cast: PackedStringArray, outc
 	slot.bag_mark(id)  # the mission rotation (the user, 2026-12-04): a Hunt leaves the bag alone
 	slot.in_night = ""
 	slot.in_night_tier = 0
+	slot.in_night_works = 0
 	var earned := maxi(int(d.get("earned", 0)), 0)
 	var faith := earned * GodSlot.FAITH_PER_BELIEVER
 	var dp := divine_power(d)
@@ -431,6 +432,7 @@ static func _bank_crusade(slot: GodSlot, town: String, cast: PackedStringArray, 
 	slot.night += 1
 	slot.in_night = ""
 	slot.in_night_tier = 0
+	slot.in_night_works = 0
 	_carry(slot, cast)
 	var held := {}
 	var cost := {}
@@ -442,8 +444,8 @@ static func _bank_crusade(slot: GodSlot, town: String, cast: PackedStringArray, 
 	var faith := 0
 	var dp := 0
 	if won:
+		cost = Conquest.fallen_cost(slot, town, fallen)  # first: the veterans' cap reads the believers that are left
 		held = Conquest.hold(slot, town, survivors)
-		cost = Conquest.fallen_cost(slot, town, fallen)
 		banners = Conquest.take_banners(slot, town, banners_won)
 		if champion_felled:
 			relic = Conquest.bear_relic(slot, champion)
@@ -504,6 +506,7 @@ static func _bank_rite(slot: GodSlot, id: String, cast: PackedStringArray, outco
 	slot.night += 1
 	slot.in_night = ""
 	slot.in_night_tier = 0
+	slot.in_night_works = 0
 	_carry(slot, cast)
 	var stolen := ""
 	if won:
@@ -577,6 +580,7 @@ static func _forfeit_night(slot: GodSlot, alive: int) -> Dictionary:
 		slot.bag_mark(slot.in_night)  # a lost night was still played (the user, 2026-12-04); a Hunt leaves the bag alone
 	slot.in_night = ""
 	slot.in_night_tier = 0
+	slot.in_night_works = 0
 	var hunt_result := {}
 	var conquest := {}
 	var line := ""
@@ -610,6 +614,7 @@ static func _forfeit_night(slot: GodSlot, alive: int) -> Dictionary:
 ## forfeit()'s keys plus "crusade" (as bank()'s, never won) and "crusades_planned".
 static func _forfeit_crusade(slot: GodSlot) -> Dictionary:
 	var town := slot.last_town
+	var works_paid := slot.in_night_works  # the works were paid when the clock started (a forfeit keeps that cost)
 	var notice_before := slot.notice
 	var before := Conquest.percent_of(slot, town)
 	var sieged := Conquest.besieged(slot, town)  # a hand-edited save cannot drop a town that is not besieged
@@ -617,6 +622,7 @@ static func _forfeit_crusade(slot: GodSlot) -> Dictionary:
 	slot.night += 1
 	slot.in_night = ""
 	slot.in_night_tier = 0
+	slot.in_night_works = 0
 	if sieged:
 		Conquest.fall(slot, town)
 	slot.crusades[town] = mini(int(slot.crusades.get(town, 0)) + 1, Conquest.TROPHY_CAP)  # an abandoned crusade counts too (CW2-17)
@@ -628,7 +634,7 @@ static func _forfeit_crusade(slot: GodSlot) -> Dictionary:
 		line += " " + UNSEALED % PowerBook.get_power(unsealed).name
 	var crusade := {"town": town, "won": false, "faith": 0, "veterans": 0, "percent_before": before, "percent": Conquest.percent_of(slot, town),
 		"next_in": Conquest.nights_to_crusade(slot, town)}
-	_mark_results(crusade, slot, town, 0, 0, 0, "", 0)
+	_mark_results(crusade, slot, town, 0, 0, 0, "", works_paid)
 	return {"night": slot.night, "line": line, "notice": slot.notice, "notice_change": slot.notice - notice_before, "hunt": {},
 		"unsealed": unsealed, "hunt_next": slot.hunt_due(), "conquest": {}, "crusades_planned": planned, "crusade": crusade}
 
@@ -643,6 +649,7 @@ static func _forfeit_rite(slot: GodSlot) -> Dictionary:
 	slot.night += 1
 	slot.in_night = ""
 	slot.in_night_tier = 0
+	slot.in_night_works = 0
 	var change := slot.add_notice(NOTICE_LOST_RITE)
 	var line := RITE_ABANDONED % slot.night
 	if change > 0:

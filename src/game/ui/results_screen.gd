@@ -495,6 +495,13 @@ static func god_lines(result: Dictionary) -> PackedStringArray:
 	return out
 
 
+## The works' price in Faith, said when any was paid (won, lost or forfeited: the Faith is gone either way).
+static func _works_line(out: PackedStringArray, c: Dictionary) -> void:
+	var price := int(c.get("works_price", 0))
+	if price > 0:
+		out.append("Works: -%d Faith" % price)
+
+
 ## The crusade plate (Crusade War spec 4, CW6, CW7), after the Divine Power and level lines: won, the town held at its percent, the militia kept as
 ## veterans, the Faith paid and the next crusade's night; lost, the town's fall in percent (or that it holds, when it was already under the
 ## fall), the veterans lost and what brings the next one: no Faith and no Divine Power line, for none was paid. Either way a seal that ran out
@@ -515,6 +522,7 @@ static func _crusade_lines(out: PackedStringArray, g: Dictionary) -> PackedStrin
 		else:
 			out.append("No militia fell: no believers lost")
 		out.append("Banners taken: %d  (%d on %s's walls)" % [banners, on_walls, town])
+		_works_line(out, c)
 		var relic := String(c.get("relic", ""))
 		if relic != "" and CrusadeBook.RELICS.has(relic):
 			out.append("Relic: %s's %s rests in your Chamber" % [CrusadeBook.RELICS[relic].name, CrusadeBook.RELICS[relic].relic])
@@ -532,6 +540,7 @@ static func _crusade_lines(out: PackedStringArray, g: Dictionary) -> PackedStrin
 			out.append("%s FALLS TO %d%%  (from %d%%)" % [town.to_upper(), int(c.get("percent", 0)), int(c.get("percent_before", 0))])
 		out.append("The militia's veterans are lost")
 		out.append("No banners taken%s" % ("; the %d on the walls stay" % on_walls if on_walls > 0 else ""))
+		_works_line(out, c)
 		if int(g.get("conquer_faith", 0)) > 0:  # the only Faith a lost crusade can pay: the conquered towns'
 			out.append(CONQUER_LINE % int(g.get("conquer_faith", 0)))
 		out.append("No crusade until %s passes %d%% again" % [town, Conquest.CRUSADE_PERCENT])

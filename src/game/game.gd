@@ -392,6 +392,8 @@ static func load_god(file: String) -> Array:
 const WRITE_FAILED := "The god could not be saved (error %d): progress since the last save may be lost."
 ## The night's banner when the clock's start could not be written (review M4): a quit from here would escape the Notice unseen otherwise.
 const CLOCK_SAVE_FAILED := "THE GOD COULD NOT BE SAVED"
+## Said when the Faith for the works fell short as the clock started: the works stay down and nothing is paid.
+const WORKS_REFUSED := "NOT ENOUGH FAITH: THE WORKS ARE NOT LAID"
 
 
 ## Writes `slot` to `file` (god P2, Ruling P2-13): "" when saved, else WRITE_FAILED's line. A forfeit costs Notice now, so a quit that
@@ -1886,7 +1888,10 @@ func _on_clock_started(mission: Mission) -> void:
 		return
 	god.in_night = mission_id
 	god.in_night_tier = night_tier
-	settle_deploy(god, night_town, _deploy_chosen)  # the crusade's works are paid now, in this one write (Crusade War 2, CW2-8)
+	var settled := settle_deploy(god, night_town, _deploy_chosen)  # the crusade's works are paid now, in this one write (Crusade War 2, CW2-8)
+	if not settled and int(_deploy_chosen.get("price", 0)) > 0 and Conquest.is_town(night_town) and is_instance_valid(mission):
+		mission.works_refused()  # the purse fell short: the works are not laid and the night's report names no price
+		mission.announce(WORKS_REFUSED)
 	_deploy_chosen = {}
 	if _write_god() != "" and is_instance_valid(mission):
 		mission.announce(CLOCK_SAVE_FAILED)
@@ -1906,8 +1911,11 @@ static func settle_deploy(slot: GodSlot, town: String, chosen: Dictionary) -> bo
 		return false
 	var d := WarDeploy.valid(chosen.get("d", {}))
 	var price := int(chosen.get("price", 0))
-	if price > 0 and not slot.pay_works(price):
-		return false
+	slot.in_night_works = 0
+	if price > 0:
+		if not slot.pay_works(price):
+			return false
+		slot.in_night_works = price
 	var works := {}
 	for work: String in CrusadeBook.WORKS_MOST:
 		works[work] = int(d.works.get(work, 0))

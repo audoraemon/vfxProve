@@ -90,6 +90,8 @@ var bags := {}
 var difficulty_floor := 1
 ## The tier the open night (`in_night`) was started at, 0 for the mission's own tier (an old file, or a night started before the dial).
 var in_night_tier := 0
+## The Faith the open crusade's works cost, paid when its clock started (0: none, or no crusade open); a forfeit's results tell it.
+var in_night_works := 0
 ## Stolen gifts won by Awaken rites (P3-P4); ids as strings.
 var gifts := PackedStringArray()
 ## Per-mission bests for this god: mission id -> {"cleared": bool, "fastest": float, "most_wishes": int}.
@@ -261,6 +263,7 @@ static func read(file: String) -> GodSlot:
 		open = RiteBook.SAPLING  # a game closed mid-First-Taste (the retired rite): the Sapling's lost rite, with its forfeit
 	s.in_night = open if TierBook.known(open) or RiteBook.has(open) or HuntBook.has(open) or CrusadeBook.is_crusade(open) else ""  # god P3, pre-flight B1: a closed game mid-rite is a lost rite; god P5 (R4): and mid-Hunt a lost Hunt
 	s.in_night_tier = clampi(_int(cfg.get_value(SECTION, "in_night_tier", 0)), 0, TierBook.NAMES.size()) if s.in_night != "" else 0
+	s.in_night_works = maxi(_int(cfg.get_value(SECTION, "in_night_works", 0)), 0) if s.in_night != "" else 0
 	s.gifts = _strings(cfg.get_value(SECTION, "gifts", PackedStringArray()))
 	for key in _strings(cfg.get_value(SECTION, "loadout", PackedStringArray())):
 		if _is_power(key):
@@ -341,6 +344,7 @@ func write(file: String) -> Error:
 	cfg.set_value(SECTION, "before_hunt", before_hunt)
 	cfg.set_value(SECTION, "in_night", in_night)
 	cfg.set_value(SECTION, "in_night_tier", in_night_tier)
+	cfg.set_value(SECTION, "in_night_works", in_night_works)
 	cfg.set_value(SECTION, "bags", bags)
 	cfg.set_value(SECTION, "difficulty_floor", difficulty_floor)
 	cfg.set_value(SECTION, "gifts", gifts)

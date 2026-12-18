@@ -98,6 +98,7 @@ static func run(t) -> void:
 	_catapult_turned(t)
 	_wrecks(t)
 	_militia_picks(t)
+	_review_fixes(t)
 	_endings(t)
 	_report_and_options(t)
 
@@ -767,3 +768,149 @@ static func _report_and_options(t) -> void:
 	t.check((one.d as CrusadeDirector).deploy_options().tools.is_empty(), "level 1: no tool in the deploy options")
 	_done(one)
 	_done(p)
+
+
+## Crusade War 2 review fixes: the gate's countdown on the shared count, the stone's shadow through a freeze, a block's last member turned, crews of a wrecked engine, and the crews' spacing.
+static func _review_fixes(t) -> void:
+	# 1: the countdown and the bar read the gate's shared count (the tower's unbar lowers it, the ram's own count does not follow)
+	var g := _world(2)
+	var gd: CrusadeDirector = g.d
+	_go(g, 1.0)
+	gd._gate = 5
+	var e5 := gd.gate_eta()
+	gd._gate = 2
+	var e2 := gd.gate_eta()
+	t.check(is_equal_approx(e5 - e2, 3.0 * WarRam.RAM_STRIKE) and gd.ram.gate_left() == WarRam.GATE_BLOWS, "gate_eta counts the shared gate (%.1f s apart for 3 blows)" % (e5 - e2))
+	gd._refresh_views()
+	t.check(int(gd._build_bar().gate) == 2, "and the bar shows the shared count")
+	_done(g)
+	# 2: a stone's shadow stays up through a freeze and goes when the stone falls
+	var c := _world(3)
+	var cd: CrusadeDirector = c.d
+	_go(c, CrusadeDirector.SECOND_WAVE_AT + 0.5)
+	var cat := cd.catapult
+	cat._s = cat._road_end_s - 0.05
+	cat.ground_pos = cat._point_on(cat._road, cat._s)
+	for p in cat.crew:
+		p.ground_pos = cat.ground_pos
+		p._sync_position()
+	var guard := 0
+	while cat.aim() == Vector2.INF and guard < 400:
+		_go(c, 0.1)
+		guard += 1
+	t.check(cat.aim() != Vector2.INF and cd.marks.shadow_count() == 1, "the stone is under its shadow")
+	_go(c, 1.0)
+	cat.freeze(2.0)
+	_go(c, 2.2)  # (past the old 2.5 s timer from the warning)
+	t.check(cd.marks.shadow_count() == 1, "frozen: the shadow waits with the stone")
+	guard = 0
+	while cat.next_in() > 0.35 and cat.aim() != Vector2.INF and guard < 100:
+		_go(c, 0.1)
+		guard += 1
+	t.check(cat.aim() != Vector2.INF and cd.marks.shadow_count() == 1, "thawed: the shadow is up as the stone lands (%.2f s to go)" % cat.next_in())
+	_go(c, 0.8)
+	t.check(cat.aim() == Vector2.INF and cd.marks.shadow_count() == 0, "and gone once it has fallen")
+	_done(c)
+	# 3: a block's last member turned takes the block's road with it
+	var b := _world(1)
+	var bd: CrusadeDirector = b.d
+	_go(b, 2.0)
+	var block: WarBattalion = null
+	for x in bd.battalions:
+		if x.members().size() >= 2 and bd._routes.has(x):
+			block = x
+			break
+	t.check(block != null, "a block of Halcyon's walks a road")
+	if block != null:
+		var ms: Array[WarSquad] = block.members().duplicate()
+		for m in ms.slice(1):
+			block.release(m)
+		var last: WarSquad = ms[0]
+		t.check(block.members().has(last) and bd._mover(last) == block, "(the last member is still the block's, a plain squad)")
+		bd._turn(last)
+		t.check(not bd._routes.has(block) and not bd._go_at.has(block) and block.members().is_empty() and not bd._routes.has(last), "turned: the block's road and start are gone and the block is dissolved")
+	_done(b)
+	# 4: the crews of a wrecked catapult, and of a tower wrecked after it landed, fight on
+	var w := _world(5)
+	var wd: CrusadeDirector = w.d
+	_calm(wd)
+	_go(w, CrusadeDirector.SECOND_WAVE_AT + 0.5)
+	var cc: WarSquad = wd._cat_crew
+	for i in WarCatapult.CATAPULT_BLOWS:
+		wd._cast_no += 1
+		wd.catapult.take_blow(&"rot")
+		_go(w, 0.5)
+	t.check(wd.catapult.wrecked() and not cc.passive and not wd._guarded.has(cc.members()[0]), "a wrecked catapult's crew is no longer passive or guarded")
+	_done(w)
+	var l := _world(2)
+	var ld: CrusadeDirector = l.d
+	_calm(ld)
+	_go(l, CrusadeDirector.SECOND_WAVE_AT + 0.5)
+	_wreck_ram(ld)
+	_roll_tower(ld, 0.05)
+	_go(l, WarTower.LAND_SECONDS + 1.0)
+	for i in WarTower.TOWER_BLOWS:
+		ld._cast_no += 1
+		ld.tower.take_blow(&"rot")
+	t.check(not ld._tower_crew.passive and ld._tower_load.stationed, "a tower wrecked after the landing: its crew fights, its load stays on the wall")
+	_done(l)
+	# 5 and 6: works refused at the clock come down with no price; a squad turned inside the stakes walks free
+	var k := _world(1)
+	var kd: CrusadeDirector = k.d
+	kd.apply_deploy({"at": "gate", "works": {"stakes": 1, "oil": 1}})
+	kd.deploy_paid(18)
+	t.check(kd.works != null and int(kd.report().crusade.deploy.price) == 18, "works laid and priced")
+	kd.refuse_works()
+	t.check(kd.works == null and kd.deploy().at == "gate" and int(kd.report().crusade.deploy.price) == 0 and (kd.deploy().works as Dictionary).values().all(func(v: Variant) -> bool: return int(v) == 0),
+		"refused: the position stands, no work, price 0")
+	var turned: WarSquad = kd.halcyon[0]
+	for p in turned.members():
+		p.hold_pace(kd._hold_key, 0.5)
+	kd._turn(turned)
+	var held := 0
+	for p in turned.members():
+		held += 1 if p.pace_holds.has(kd._hold_key) else 0
+	t.check(held == 0, "a squad turned inside the stakes keeps no pace hold of Halcyon's works")
+	_done(k)
+	# 10: no tool crewman stands within 3.2 of a living priest or bearer when the crews arrive (every priest formation, levels 2-7)
+	for f in 3:
+		for level in range(2, 8):
+			var r := Dir._world(1, [0, 0, 0, f, 0], _muster(level))
+			var rd: CrusadeDirector = r.d
+			rd.marks = WarMarks.new()
+			rd.shots = WarShots.new()
+			_go(r, CrusadeDirector.SECOND_WAVE_AT + 0.05)
+			t.check(_ring_gap(rd) > CrusadeDirector.RING_APART, "formation %d, level %d: the crews stand clear of the rings (%.2f)" % [f, level, _ring_gap(rd)])
+			_done(r)
+	# and a crew pulled fresh from a footman squad
+	var fr := _world(5)
+	var fd: CrusadeDirector = fr.d
+	_calm(fd)
+	_go(fr, CrusadeDirector.SECOND_WAVE_AT + 0.5)
+	var priest: Person = fd.priests[0]
+	for sq in fd.halcyon:
+		if String(fd._role[sq]) == "line" and sq.alive() > 1:
+			for p in sq.members():
+				p.ground_pos = priest.ground_pos + Vector2(0.5, 0.0)
+				p._sync_position()
+	var fresh := fd._fresh_crew(fd.catapult, fd._cat_crew, 3)
+	var near := 0
+	for p: Person in fresh:
+		for q: Person in fd.priests + fd.bearers:
+			if q.is_alive() and q.ground_pos.distance_to(p.ground_pos) <= CrusadeDirector.RING_APART:
+				near += 1
+	t.check(fresh.size() > 0 and near == 0, "a fresh crew is set clear of every ring too (%d of %d near)" % [near, fresh.size()])
+	_done(fr)
+
+
+## The least distance between a tool crewman and a living priest or bearer.
+static func _ring_gap(d: CrusadeDirector) -> float:
+	var least := INF
+	for sq: WarSquad in [d._tower_crew, d._tower_load, d._cat_crew]:
+		if sq == null:
+			continue
+		for p in sq.members():
+			for q: Person in d.priests + d.bearers:
+				if q.is_alive():
+					least = minf(least, q.ground_pos.distance_to(p.ground_pos))
+	return least

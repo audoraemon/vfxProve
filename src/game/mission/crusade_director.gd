@@ -2181,8 +2181,11 @@ func _nudge_from_rings(p: Person) -> void:
 	for _i in 8:
 		var worst: Person = null
 		var worst_d := RING_APART
-		for q: Person in priests + bearers:
-			if q == null or not is_instance_valid(q) or not q.is_alive() or q == p:
+		for o in priests + bearers:
+			if o == null or not is_instance_valid(o) or o == p:
+				continue
+			var q := o as Person
+			if q == null or not q.is_alive():
 				continue
 			var d := q.ground_pos.distance_to(p.ground_pos)
 			if d <= worst_d:

@@ -21,6 +21,7 @@ static func run(t) -> void:
 	_neutral(t)
 	_director_line(t)
 	_flank_guard(t)
+	_march_formed(t)
 
 
 ## Our line: a block of two ten-man spear squads (rank 0 at LINE_AT) and the veterans (four) a rank gap before it, all hold_line.
@@ -400,3 +401,37 @@ static func _flank_guard(t) -> void:
 			still = still and (e.sq as WarSquad).current_order == WarSquad.Order.HOLD
 	t.check(still, "at 20 s the brawlers do not run out any more")
 	Dir._done(s)
+
+
+## CW3 review: Halcyon's blocks march formed. Over the approach (first 60 s of the march, sampled each second after a 10 s settle) every living Halcyon foot block's mean slot error stays
+## under FORMED_MEAN at levels 1, 5 and 7 (the worst block's mean over the window is checked, not a single instant).
+const FORMED_MEAN := 0.6
+
+
+static func _march_formed(t) -> void:
+	for level in [1, 5, 7]:
+		var s: Dictionary = Dir._world(1, [], CrusadeMuster.make("aldermere", 198, 0, level))
+		var d: CrusadeDirector = s.d
+		var sum := {}
+		var cnt := {}
+		Dir._run(s, 10.0)
+		for sec in 50:
+			Dir._run(s, 1.0)
+			for sq in d.halcyon:
+				if sq.alive() < 3 or sq.current_order != WarSquad.Order.MARCH or sq._rides():
+					continue
+				var err := 0.0
+				var n := 0
+				for p in sq.members():
+					var sl := sq.slot_of(p)
+					if sl != Vector2.INF:
+						err += p.ground_pos.distance_to(sl)
+						n += 1
+				if n > 0:
+					sum[sq] = float(sum.get(sq, 0.0)) + err / n
+					cnt[sq] = int(cnt.get(sq, 0)) + 1
+		var worst := 0.0
+		for sq in sum:
+			worst = maxf(worst, float(sum[sq]) / float(cnt[sq]))
+		t.check(not sum.is_empty() and worst < FORMED_MEAN, "level %d: every Halcyon block marches formed (worst mean slot error %.2f over %d blocks)" % [level, worst, sum.size()])
+		Dir._done(s)

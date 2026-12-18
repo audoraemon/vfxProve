@@ -426,7 +426,7 @@ func _look() -> void:
 		elif current_order == Order.CREW:
 			_cap(p, WarPace.crew_cap(_lead_speed, DummyEnemy.WALK_SPEED * p.pace, p.ground_pos.distance_to(_lead)))
 		else:
-			_cap(p, WarPace.dress_cap(_lead_speed, march))
+			_cap(p, WarPace.dress_cap(_lead_speed, march, p.ground_pos.distance_to(slot)))
 		var aim := slot + (facing * MARCH_LEAD if current_order == Order.MARCH else Vector2.ZERO)  # a figure stops short of its post: aim a step ahead of a moving slot
 		var off := p.anchor.distance_to(aim)
 		if p.mind != Person.Mind.POST or off > (0.15 if current_order == Order.MARCH else 0.6):

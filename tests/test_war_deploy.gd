@@ -38,7 +38,19 @@ static func _figures(m: CrusadeMuster, a: Dictionary) -> Array[Vector2]:
 		match role:
 			"line": at = WarDeploy.place(a, "line", k, int(totals[role]))
 			"shoot": at = WarDeploy.place(a, "archers", k, int(totals[role]))
-			"charge": at = WarDeploy.place(a, "brawlers", k, int(totals[role]))
+			"charge":
+				# CW3-10: the flank guard, two halves behind the line's two ends
+				var n_all := int(e.count)
+				var halves: Array[int] = []
+				halves.append(n_all - n_all / 2 if n_all >= 4 else n_all)
+				if n_all >= 4:
+					halves.append(n_all / 2)
+				var end := 0
+				for half in halves:
+					for s in WarFormation.slots(String(e.unit), WarFormation.Shape.LINE, half):
+						out.append(WarDeploy.flank_post(a, end, 0) + across * s.x - f * s.y)
+					end += 1
+				continue
 			"gate": at = a.veterans
 			_: at = a.prophet
 		var n := int(e.count)
@@ -50,14 +62,14 @@ static func _figures(m: CrusadeMuster, a: Dictionary) -> Array[Vector2]:
 static func _gate_numbers(t) -> void:
 	var f := WarField.fixed([0, 0, 0, 0, 0])
 	var a := WarDeploy.anchors(f, "gate")
-	var ok: bool = a.line == Vector2(31.0, 0.0) and a.facing == Vector2(-1.0, 0.0) and a.veterans == Vector2(31.0 - 1.8, 0.0) \
+	var ok: bool = a.line == Vector2(31.0, 0.0) and a.facing == Vector2(-1.0, 0.0) and a.veterans == Vector2(31.0 - WarDeploy.VET_FRONT, 0.0) \
 		and a.prophet == Vector2(34.0, 0.0) and a.line_span == 9.0
 	for total in range(1, 5):
 		for k in total:
 			ok = ok and WarDeploy.place(a, "line", k, total) == Vector2(31.0, lerpf(-9.0, 9.0, (float(k) + 0.5) / float(total))) \
 				and WarDeploy.place(a, "archers", k, total) == Vector2(31.0 + 1.5, lerpf(-8.0, 8.0, (float(k) + 0.5) / float(total))) \
 				and WarDeploy.place(a, "brawlers", k, total) == Vector2(31.0 + 2.5, lerpf(-7.0, 7.0, (float(k) + 0.5) / float(total)))
-	t.check(ok, "GATE's anchors are today's numbers exactly (LINE_X 31, +1.5, +2.5, -1.8, +3)")
+	t.check(ok, "GATE's anchors are today's numbers exactly (LINE_X 31, +1.5, +2.5, +3; the veterans a rank gap before the line, CW3-9)")
 	var h: bool = true
 	for lane in 6:
 		h = h and WarDeploy.host_target(f, "gate", lane) == Vector2(31.0 - 3.5, lerpf(-9.0, 9.0, (float(lane) + 0.5) / 6.0))
@@ -128,6 +140,12 @@ static func _layouts(t) -> void:
 				if not _off(a[key], blockers, CLEAR) or field.ford().grow(CLEAR).has_point(a[key]):
 					bad_anchor += 1
 					first = first if first != "" else "anchor %s %s at %s picks %s" % [at, key, str(a[key]), str(picks)]
+			for end in 2:
+				for depth in 1:  # (a muster's brawlers are one squad at most: two halves, one at each end)
+					var fp := WarDeploy.flank_post(a, end, depth)
+					if not _off(fp, blockers, CLEAR) or field.ford().grow(CLEAR).has_point(fp) or not WarField.MAP.has_point(fp):
+						bad_anchor += 1
+						first = first if first != "" else "flank post %s end %d depth %d at %s picks %s" % [at, end, depth, str(fp), str(picks)]
 			if at == "ford" and not (is_equal_approx(a.line.y, field.ford_y()) and a.facing == Vector2(-1.0, 0.0) \
 					and is_equal_approx(a.line.x, WarField.STREAM_X + WarField.STREAM_W + WarDeploy.FORD_LINE)):
 				bad_face += 1

@@ -26,6 +26,8 @@ const LOSE := &"lose"
 const PULSE := &"pulse"
 const HERALD := &"herald"
 const PROPHET := &"prophet"
+## Crusade War 3 (CW3-7): a member of our line breaks (an existing one-shot, the dismay of the militia).
+const LINE_BREAKS := &"line_breaks"
 
 ## Task 11's seven kinds (each has at least two takes to vary).
 const TASK_11 := [MARCH, KNIGHTS, BEARER, CHANT, RAM, DISMAY, WIN]
@@ -47,6 +49,7 @@ const CUES := {
 	PULSE: [&"msn_chant", -14.0],
 	HERALD: [&"town_horn", 0.0],
 	PROPHET: [&"sol_order", 0.0],
+	LINE_BREAKS: [&"msn_dismay", -2.0],
 	TOWER_LEAVES: [&"giant_step", -6.0],
 	TOWER_DOCKS: [&"collapse_timber", 2.0],
 	UNBAR: [&"cg_shut", -3.0],

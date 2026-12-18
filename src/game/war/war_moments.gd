@@ -17,6 +17,8 @@ const PULSE_EVERY := 5.0
 const NUDGE_PX := 26.0
 const SHAKE_RAM := 0.42
 const SHAKE_GATE := 0.9
+## Crusade War 3 (CW3-7): the shake of a member of our line breaking (as a ram blow, real play only).
+const SHAKE_LINE := 0.42
 const STOP_RAM := Vector2(0.06, 0.05)
 const STOP_GATE := Vector2(0.16, 0.04)
 const STOP_CHAMPION := Vector2(1.0, 0.22)
@@ -110,6 +112,8 @@ func _on_cue(kind: StringName, at: Vector2) -> void:
 			_shake(at, SHAKE_GATE, STOP_GATE)
 		&"rout":
 			flags.drop(at, WarPalette.HALCYON_GOLD)
+		&"line_breaks":
+			_shake(at, SHAKE_LINE, STOP_RAM)
 		&"cast":
 			fx.cheer(at, WarPalette.god_colour().lightened(0.35))
 		&"herald":

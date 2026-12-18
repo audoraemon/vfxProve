@@ -709,7 +709,7 @@ static func _deploy_positions(t) -> void:
 		var off_post := 0
 		for e in d._ours_plan:
 			var sq: WarSquad = e.sq
-			var near: Vector2 = WarDeploy.place(a, String(e.row), int(e.k), int(e.total)) if String(e.row) != "" else (a.veterans if String(e.kind) == "gate" else a.prophet)
+			var near: Vector2 = WarDeploy.place(a, String(e.row), int(e.k), int(e.total)) if String(e.row) != "" else (WarDeploy.flank_post(a, int(e.k) % 2, int(e.k) / 2) if String(e.kind) == "charge" else (a.veterans if String(e.kind) == "gate" else a.prophet))
 			t.check(sq.facing.is_equal_approx(a.facing), "%s: %s faces the foe" % [at, e.kind])
 			if not sq.in_battalion():
 				t.check(sq.lead().is_equal_approx(near), "%s: the lone %s squad's lead is its anchor" % [at, e.kind])
@@ -753,7 +753,7 @@ static func _deploy_positions(t) -> void:
 	for r: Dictionary in fd._routes.values():
 		if r.has("ts"):
 			routes += 1
-			ok = ok and ((r.to as Vector2) - fa.line).dot(fa.facing) >= 3.4 and (r.pts as Array).size() >= 1
+			ok = ok and ((r.to as Vector2) - fa.line).dot(fa.facing) >= CrusadeDirector.CONTACT_GAP - 0.001 and (r.pts as Array).size() >= 1
 	t.check(routes > 0 and ok, "at the ford Halcyon's host marches to the ford's front (%d routes)" % routes)
 	var g := _world(1)
 	var gd: CrusadeDirector = g.d

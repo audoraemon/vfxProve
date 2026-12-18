@@ -366,3 +366,12 @@ Ruling: CW-G2 - The gate is `crusade_gate.sh` (one type per call, both looks, `-
 - **CW2-R8 (works in Results).** Results say "Works: -N Faith" whenever works were paid, on a win, a loss and a forfeit. The slot saves the price paid at the clock (`in_night_works`, cleared with the night) so a forfeit can tell it.
 - **CW2-R9 (take_left).** `WarBattalion.take_left` returns at once when nobody has left (no allocation per block per frame).
 - **CW2-R10 (crews and the rings).** Spec 0 holds for the tools' crews: a tool crewman who comes out of camp, or is pulled fresh from a footman squad, is set the short way off any living War Priest or Standard Bearer until he stands more than 3.2 from all of them (`RING_APART`).
+
+## Crusade War 3
+
+- **CW3-3 (rank-1 lean).** In a held line the front rank fights with the side's leash (ours 0.5, Halcyon 0.8); rank 1 may engage with a leash of `REAR_LEAN` 0.25; deeper ranks wait in slot and step up (file first).
+- **CW3-9 (veterans).** `VET_FRONT` is 0.3 (was 1.8): the veterans are the front rank's centre, half a step before the spears. A foe at contact is then still in reach of the line's ends.
+- **CW3-10 (flank guard).** The charge brawlers are two half-squads, one behind each end of the line (0.85 of the brawlers' span), with `loose_leash` `FLANK_REACH` 5.0.
+- **CW3-T1 (standing dress).** A halted lead (under 0.05 u/s) lets figures dress at `DRESS_CAP` x march, never under `DRESS_MIN`, so a line forms in seconds. `LONE_DIGEST` re-pinned.
+- **CW3-T2 (leash and blows).** A figure with a leash does not turn on its attacker by itself (`hurt()`); the leash decides who fights. Plain `hold_line` squads are locked like anchored ones.
+- **CW3-T3 (contact).** Halcyon's foot halts `CONTACT_GAP` 0.9 before our front rank (`VET_FRONT` + gap when veterans stand). The old `back` key of the pikes and `WarDeploy.host_target` are stale.

@@ -15,7 +15,9 @@ const WORKS := {"stakes": {"faith": 10, "most": 1}, "oil": {"faith": 8, "most": 
 
 ## GATE: today's line (CrusadeDirector.LINE_X and its offsets).
 const GATE_LINE_X := 31.0
-const VET_FRONT := 1.8
+## Crusade War 3 (CW3-9): the veterans are the centre of the front rank, half a step before the spears beside them and behind them (was 1.8, a shield rank before the line). Small enough that a foe
+## one reach before the veterans is still within a spear's leash and reach at the line's ends.
+const VET_FRONT := 0.3
 const ARCHERS_BACK := 1.5
 const BRAWLERS_BACK := 2.5
 const PROPHET_BACK := 3.0
@@ -103,6 +105,16 @@ static func anchors(field: WarField, at: String) -> Dictionary:
 	a["prophet"] = line - facing * PROPHET_BACK
 	a["veterans"] = line + facing * VET_FRONT
 	return a
+
+
+## Crusade War 3 (CW3-10): where the flank guard stands, behind each end of our line: `end` 0 or 1 (the row's two ends), `depth` the half-squad's turn at that end (each further one stands FLANK_DEEP back).
+const FLANK_SHARE := 0.85
+const FLANK_DEEP := 1.6
+
+
+static func flank_post(a: Dictionary, end: int, depth := 0) -> Vector2:
+	var sign := -1.0 if end == 0 else 1.0
+	return a.brawlers + side_of(a.facing) * sign * float(a.brawlers_span) * FLANK_SHARE - a.facing * FLANK_DEEP * float(depth)
 
 
 ## The across axis of a row of `facing`: (0, 1) when facing west, so a gate row runs south as its index grows.

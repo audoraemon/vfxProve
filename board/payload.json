@@ -7,46 +7,21 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**11** in progress · **39** to do · **218** done\n**15** active branches besides Develop-Main",
+     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**11** in progress · **39** to do · **218** done\n**10** active branches besides Develop-Main",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-18T18:37:33+07:00"
+     "timestamp": "2026-12-18T21:54:53+07:00"
     },
     {
      "title": "feat/crusade-war-3",
-     "description": "30 commits not in Develop-Main · last commit today · local only\n> docs: Crusade War 3 design and plan (steady pace, hold the line, archers on the wall, textured field, named veterans, commanders)\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
-    {
-     "title": "feat/cw3-cmd",
-     "description": "30 commits not in Develop-Main · last commit today · local only\n> docs: Crusade War 3 design and plan (steady pace, hold the line, archers on the wall, textured field, named veterans, commanders)\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
-    {
-     "title": "feat/cw3-ground",
-     "description": "30 commits not in Develop-Main · last commit today · local only\n> docs: Crusade War 3 design and plan (steady pace, hold the line, archers on the wall, textured field, named veterans, commanders)\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
-    {
-     "title": "feat/cw3-named",
-     "description": "30 commits not in Develop-Main · last commit today · local only\n> docs: Crusade War 3 design and plan (steady pace, hold the line, archers on the wall, textured field, named veterans, commanders)\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
-    {
-     "title": "feat/cw3-pace",
-     "description": "30 commits not in Develop-Main · last commit today · local only\n> docs: Crusade War 3 design and plan (steady pace, hold the line, archers on the wall, textured field, named veterans, commanders)\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
-    {
-     "title": "feat/cw3-wall",
-     "description": "30 commits not in Develop-Main · last commit today · local only\n> docs: Crusade War 3 design and plan (steady pace, hold the line, archers on the wall, textured field, named veterans, commanders)\n\n_No Ledger task points at this branch._",
+     "description": "46 commits not in Develop-Main · last commit today · local only\n> feat: the War Field dressed: litter baked in, low pieces underfoot, standing wrecks, graves and trees off the lane\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/staging",
-     "description": "29 commits not in Develop-Main · last commit today\n> fix: the crew nudge skips freed War Priests and Standard Bearers before typing them\n\n**To do** (2)\n• Play test the Cube (Tier 1) — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
+     "description": "30 commits not in Develop-Main · last commit today\n> fix: test_crusade_ui frees the two plate-line World Maps it made inline\n\n**To do** (2)\n• Play test the Cube (Tier 1) — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
      "color": 5016537
     },
     {
@@ -58,14 +33,7 @@
      "title": "feat/crusade-war",
      "description": "merged into Develop-Main · last commit 3 days ago · local only\n> feat: Crusade War round 2: tight marching ranks, Passage 3/3, NIGHT crop tone, ANY KEY caption\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    }
-   ]
-  },
-  {
-   "allowed_mentions": {
-    "parse": []
-   },
-   "embeds": [
+    },
     {
      "title": "spike/cube-maze",
      "description": "1 commit not in Develop-Main · last commit 7 days ago · local only\n> spike: the Cube maze tower-defence (CubeCity, CubeSpikeDirector, cube_spike mission)\n\n_No Ledger task points at this branch._",
@@ -90,7 +58,14 @@
      "title": "fix/evac-recalm",
      "description": "1 commit not in Develop-Main · last commit 70 days ago · local only\n> fix: citizens who drop back to calm during an evacuation flee again\n\n**In progress** (1)\n• Fix: citizens who drop back to calm during an evacuation flee again — **needs you** _(quiet since 10-09)_",
      "color": 7041664
-    },
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
     {
      "title": "feat/capital-city",
      "description": "merged into Develop-Main · last commit 70 days ago\n> docs: capital summary after polish 3\n\n**In progress** (1)\n• The capital: second, larger city — **needs you** _(quiet since 10-09)_",

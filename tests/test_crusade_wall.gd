@@ -18,6 +18,7 @@ static func run(t) -> void:
 	_deck_melee(t)
 	_stone_rota(t)
 	_stone_on_the_walk(t)
+	_god_spares_the_wall(t)
 	_riders_and_knights(t)
 	_doing_nothing(t)
 
@@ -372,7 +373,9 @@ static func _stone_rota(t) -> void:
 				kill.append(p)
 	for i in kill.size() - 1:
 		kill[i].health = 0.0
+		d._weapon_blow = true  # (a crusader's blow: a power's death would spare him, CW-W8)
 		kill[i].hurt(1.0, null)
+		d._weapon_blow = false
 	cat._aimed = 0
 	var side: Vector2 = d._stone_target(false)
 	t.check(side != Vector2.INF and side.y > 0.0, "the side with the most living archers is the south's (%s; %d north left)" % [str(side), north_n - kill.size() + 1])
@@ -424,6 +427,71 @@ static func _stone_on_the_walk(t) -> void:
 	Tools._done(s)
 
 
+## CW-W8 on the wall: every death a power of any god can deal (each damage kind of Rules.POWER_KINDS, a power's own frenzy kill, a hound's bite, a maddened friend's blow) leaves every
+## archer on the walk alive at level 7, while Halcyon's blade, his stone and the deck blow still kill one, and a power still kills Halcyon's landed load.
+static func _god_spares_the_wall(t) -> void:
+	var s := Tools._world(7, 1, CrusadeMuster.make("capital", 250, 10, 7))
+	var d: CrusadeDirector = s.d
+	var field: EnemyField = s.field
+	Tools._go(s, CrusadeDirector.SECOND_WAVE_AT + 0.5)
+	Tools._roll_tower(d, 0.05)
+	Tools._wreck_ram(d)
+	Tools._go(s, WarTower.LAND_SECONDS + 3.0)
+	var kinds := {&"frenzy": true}
+	for key: String in Rules.POWER_KINDS:
+		for k: StringName in Rules.POWER_KINDS[key]:
+			kinds[k] = true
+	var archers: Array[Person] = []
+	for sq in d.wall_archers:
+		for p in sq.members():
+			archers.append(p)
+	t.check(archers.size() >= 4, "archers stand on the walk (%d)" % archers.size())
+	var spared := 0
+	var tried := 0
+	for k: StringName in kinds:
+		if k == &"pit" or k == &"gone" or k == &"rite":
+			continue  # (the pit, the gate and a rite are the field's own, not a power's blow)
+		for a in archers:
+			if not a.is_alive():
+				continue
+			a.health = 50.0
+			field.kill(a, k, a.ground_pos + Vector2(0.0, 1.0))
+			tried += 1
+			spared += 1 if a.is_alive() else 0
+			if a.is_alive():
+				a.stand_up()
+	t.check(spared == tried and tried > 0, "no power's death kills an archer on the walk (%d of %d spared, %d kinds)" % [spared, tried, kinds.size()])
+	var a0: Person = archers[0]
+	a0.health = 0.5
+	a0.hurt_from(5.0, a0.ground_pos + Vector2(0.0, 2.0))
+	t.check(a0.is_alive(), "a hound's lethal bite spares an archer")
+	a0.health = 0.5
+	var friend: Person = d.ours[0].members()[0]
+	a0.hurt(5.0, friend)
+	t.check(a0.is_alive(), "a maddened friend's lethal blow spares an archer")
+	var foe: Person = null
+	for sq in d.halcyon:
+		for p in sq.members():
+			if foe == null and p.is_alive():
+				foe = p
+	a0.health = 0.5
+	a0.hurt(5.0, foe)
+	t.check(not a0.is_alive(), "but Halcyon's own blade still kills one")
+	var a1: Person = archers[1]
+	a1.health = 0.5
+	d._stone_hurts(a1.ground_pos, WarCatapult.STONE_R, 5.0)
+	t.check(not a1.is_alive(), "and so does his stone")
+	var load_fig: Person = null
+	for p in d._tower_load.members():
+		if is_instance_valid(p) and p.is_alive():
+			load_fig = p
+			break
+	if load_fig != null:
+		field.kill(load_fig, &"smite", load_fig.ground_pos)
+		t.check(not load_fig.is_alive(), "a power still kills Halcyon's landed load")
+	Tools._done(s)
+
+
 ## The riders ride at our Prophet first; with him gone, the rear of the line's nearer end; the knights at the ford and the hill likewise, followed.
 static func _riders_and_knights(t) -> void:
 	var s := Tools._world(7, 1, CrusadeMuster.make("capital", 250, 10, 7))
@@ -431,7 +499,9 @@ static func _riders_and_knights(t) -> void:
 	var goal: Vector2 = d._rider_goal()
 	t.check(d.prophet != null and goal.distance_to(d.prophet.ground_pos) < 0.01, "the riders ride at our Prophet first")
 	d.prophet.health = 0.0
+	d._weapon_blow = true
 	d.prophet.hurt(1.0, null)
+	d._weapon_blow = false
 	var end: Vector2 = d._rider_goal()
 	var archers_mid := d._archer_centre()
 	var on_line := false

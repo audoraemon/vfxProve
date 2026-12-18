@@ -246,6 +246,7 @@ var _deck_next := {}
 var _gave_way := false
 var _wall_told := false
 var _mounted := {}
+var _weapon_blow := false  # true while a stone or a deck blow of Halcyon's is being dealt: its frenzy death is a crusader's
 var _hold_key := 0
 ## How far a tool crewman stands from any living War Priest or Standard Bearer (spec 0: three neighbouring rings never fall within 3.2).
 const RING_APART := 3.2
@@ -1023,7 +1024,9 @@ func _deck_melee() -> void:
 		if elapsed < float(_deck_next.get(striker, 0.0)):
 			continue
 		_deck_next[striker] = elapsed + striker.fight_swing
+		_weapon_blow = true
 		struck.hurt((b[2] as WarSquad).blow_of(striker), null)
+		_weapon_blow = false
 
 
 func _nearest_within(p: Person, among: Array[Person], reach: float) -> Person:
@@ -1932,7 +1935,11 @@ func engaged() -> Dictionary:
 
 ## CW-W8: our militia, veterans and Prophet are spared every death a power deals; only a crusader's blow (frenzy) kills them.
 func spares_from_god(p: Person, kind: StringName) -> bool:
-	return p != null and p.side == WarSquad.SIDE_OURS and kind != &"frenzy"
+	if p == null or p.side != WarSquad.SIDE_OURS:
+		return false
+	# a frenzy death is a crusader's blade only when Halcyon's figure struck it, or his stone or deck blow (`_weapon_blow`); a hound's bite, a maddened friend's blow or any power's own
+	# frenzy kill (the Grave Tide's slam) is the god's, and spares (CW3 task 3)
+	return kind != &"frenzy" or not (p.blow_side == WarSquad.SIDE_HALCYON or _weapon_blow)
 
 
 func spares_from_risen(p: Person) -> bool:
@@ -2820,13 +2827,17 @@ func _stone_hurts(at: Vector2, r: float, hurt: float) -> void:
 			for sq in sides:
 				for p in sq.members():
 					if not p.inside and WarWallWalk.on_walk(p.ground_pos) and p.ground_pos.distance_to(at) <= r:
+						_weapon_blow = true
 						p.hurt(hurt, null)
+						_weapon_blow = false
 		return
 	var turned_arm := is_instance_valid(catapult) and catapult.turned
 	for sq in (halcyon if turned_arm else ours):
 		for p in sq.members():
 			if not p.inside and p.ground_pos.distance_to(at) <= r:
+				_weapon_blow = true
 				p.hurt(hurt, null)
+				_weapon_blow = false
 	if not turned_arm and works != null and works.barricade_within(at, r):
 		works.strike_barricade()
 

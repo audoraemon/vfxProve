@@ -371,7 +371,13 @@ static func _god_spares_ours(t) -> void:
 		t.check(d.morale.ours == morale, "%s costs our morale nothing (%.1f -> %.1f)" % [key, morale, d.morale.ours])
 		if key == "tempest":
 			var mine: Person = d.ours[0].members()[0]
-			_kill(s, mine, &"frenzy")
+			mine.health = 0.5
+			var blade: Person = null
+			for hs in d.halcyon:
+				for hp in hs.members():
+					if blade == null and hp.is_alive():
+						blade = hp
+			mine.hurt(5.0, blade)
 			t.check(not mine.is_alive(), "but a crusader's blade still kills one of ours")
 		FxStage.drop(bf)
 		TD._done(s)

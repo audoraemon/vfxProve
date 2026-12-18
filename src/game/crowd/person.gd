@@ -576,6 +576,9 @@ var _life_t := 0.0
 var walk_anim_until := 0.0
 ## Crusade War 3 (CW3-16, CW3-20): a figure set down on the wall walk is not shoved by a blow (the wall is solid ground to the grid: a shove would walk him off the walk). Neutral false.
 var braced := false
+## Crusade War 3 (CW-W8): the side of the figure whose blow is killing this one, only while `hurt()` hands the death on (0 otherwise: a power, an animal's bite, a shard, a blow with no
+## attacker). A director's `deathless` reads it to tell a crusader's blade from the god's own power.
+var blow_side := 0
 var _look := -1.0
 ## The design _design() picked, its PeopleArt.info() table, and what it was picked for (manifest load, role, corps).
 var _design_key := -1
@@ -2886,7 +2889,9 @@ func hurt(amount: float, by: Person) -> void:
 		knock((away.normalized() if away.length() > 0.01 else Vector2.RIGHT) * 1.2)
 	if health <= 0.0:
 		if field != null:
+			blow_side = int(by.side) if by != null and is_instance_valid(by) else 0
 			field.kill(self, &"frenzy", by.ground_pos if by != null and is_instance_valid(by) else Vector2.INF)
+			blow_side = 0
 		return
 	if by == null or not is_instance_valid(by) or mind == Mind.FIGHT or lying:
 		return

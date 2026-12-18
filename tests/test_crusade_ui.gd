@@ -85,9 +85,13 @@ static func _plate_lines(t) -> void:
 		t.check(fit, "%d nights: both plate rows fit beside the seal, nothing clipped (%s in %.0f u)" % [left, rows, room])
 		map.free()
 	var short := _map(_in(0))
-	t.check(short.crusade_plate_line("aldermere") == "Crusade at the gates" and _map(_in(2)).crusade_plate_line("aldermere") == "Crusade in 2 nights"
-		and _map(_in(5)).crusade_plate_line("aldermere") == "Next crusade in 5 nights", "the plate's short forms drop the town, its heading names it")
+	var in_two := _map(_in(2))
+	var in_five := _map(_in(5))
+	t.check(short.crusade_plate_line("aldermere") == "Crusade at the gates" and in_two.crusade_plate_line("aldermere") == "Crusade in 2 nights"
+		and in_five.crusade_plate_line("aldermere") == "Next crusade in 5 nights", "the plate's short forms drop the town, its heading names it")
 	short.free()
+	in_two.free()  # freed like every other map: a WorldMap left in the root eats later suites' clicks and keys (test_ui_scale, test_world_view)
+	in_five.free()
 	var none := _map(_slot())
 	t.check(none.info_lines("aldermere").size() == 3 and none.crusade_line("aldermere") == "", "no crusade planned: no crusade line")
 	none.free()

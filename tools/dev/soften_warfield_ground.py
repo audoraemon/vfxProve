@@ -40,11 +40,46 @@ def lowpass(a, sigma):
     return np.array(img).astype(float)[h:2 * h, w:2 * w]
 
 
+def ford(a):
+    """The ford: the stepping stones kept (neutral grey, no pink), the broken stone flecks dropped, the water tone drawn to the stream's blue, a little lighter (shallow)."""
+    from collections import deque
+    h, w = a.shape[:2]
+    stone = (a[..., 0] > 110) & (a[..., 0] - a[..., 1] >= 6)
+    seen = np.zeros((h, w), bool)
+    keep = np.zeros((h, w), bool)
+    for y0 in range(h):
+        for x0 in range(w):
+            if not stone[y0, x0] or seen[y0, x0]:
+                continue
+            comp, q = [], deque([(y0, x0)])
+            seen[y0, x0] = True
+            while q:
+                y, x = q.popleft()
+                comp.append((y, x))
+                for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, -1), (1, -1), (-1, 1)):
+                    yy, xx = (y + dy) % h, (x + dx) % w
+                    if stone[yy, xx] and not seen[yy, xx]:
+                        seen[yy, xx] = True
+                        q.append((yy, xx))
+            if len(comp) >= 90:
+                for y, x in comp:
+                    keep[y, x] = True
+    out = a.copy()
+    water = np.array([40.0, 112.0, 164.0])
+    base = a - a[~stone].mean(0) + water + np.array([10.0, 10.0, 6.0])
+    base[stone & ~keep] = water + np.array([14.0, 12.0, 6.0])
+    out = base
+    out[keep] = np.array([150.0, 154.0, 156.0]) + (a[keep][:, 0:1] - 164) * 0.5
+    return np.clip(out, 0, 255)
+
+
 def main():
     for out, (stem, sigma, keep, colours) in MAP.items():
         img = Image.open(os.path.join(SRC, stem + ".png")).convert("RGB")
         a = np.array(img).astype(float)
-        if sigma > 0:
+        if out == "ford":
+            a = ford(a)
+        elif sigma > 0:
             lo = lowpass(a, sigma)
             mean = lo.mean((0, 1))
             a = np.clip(a - (1.0 - keep) * (lo - mean), 0, 255)

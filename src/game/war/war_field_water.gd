@@ -8,6 +8,8 @@ extends Node2D
 const WATER_FLOW := 6.0
 ## How far the quads stay inside the stream's edge, so the bake's ragged bank shows at the border.
 const INSET := 0.1
+## The strip each half runs on into the ford, fading to nothing, so the moving water melts into the ford's shallows (no hard edge).
+const FEATHER := 1.1
 
 var field: WarField
 var _mesh: ArrayMesh
@@ -19,18 +21,20 @@ func setup(f: WarField) -> WarFieldWater:
 	name = "Water"
 	var verts := PackedVector2Array()
 	var idx := PackedInt32Array()
-	for r in pieces(f):
-		var base := verts.size()
-		verts.append(Iso.ground_to_screen(r.position))
-		verts.append(Iso.ground_to_screen(Vector2(r.end.x, r.position.y)))
-		verts.append(Iso.ground_to_screen(r.end))
-		verts.append(Iso.ground_to_screen(Vector2(r.position.x, r.end.y)))
-		idx.append_array(PackedInt32Array([base, base + 1, base + 2, base, base + 2, base + 3]))
+	var cols := PackedColorArray()
+	var ps := pieces(f)
+	for k in ps.size():
+		var r := ps[k]
+		_quad(verts, idx, cols, r, 1.0, 1.0)
+		# The feather: past the piece's end toward (into) the ford, opaque at the piece, clear at the far end.
+		var strip := Rect2(r.position.x, r.end.y, r.size.x, FEATHER) if k == 0 else Rect2(r.position.x, r.position.y - FEATHER, r.size.x, FEATHER)
+		_quad(verts, idx, cols, strip, 1.0 if k == 0 else 0.0, 0.0 if k == 0 else 1.0)
 		_quads += 1
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_INDEX] = idx
+	arrays[Mesh.ARRAY_COLOR] = cols
 	_mesh = ArrayMesh.new()
 	_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	if DisplayServer.get_name() != "headless" and WarFieldTerrain.ready():
@@ -44,6 +48,20 @@ func setup(f: WarField) -> WarFieldWater:
 		mat.set_shader_parameter("flow", WATER_FLOW)
 		material = mat
 	return self
+
+
+## One quad of the mesh: `a` is the alpha at the rect's north (low y) edge, `b` at its south edge.
+static func _quad(verts: PackedVector2Array, idx: PackedInt32Array, cols: PackedColorArray, r: Rect2, a: float, b: float) -> void:
+	var base := verts.size()
+	verts.append(Iso.ground_to_screen(r.position))
+	verts.append(Iso.ground_to_screen(Vector2(r.end.x, r.position.y)))
+	verts.append(Iso.ground_to_screen(r.end))
+	verts.append(Iso.ground_to_screen(Vector2(r.position.x, r.end.y)))
+	cols.append(Color(1, 1, 1, a))
+	cols.append(Color(1, 1, 1, a))
+	cols.append(Color(1, 1, 1, b))
+	cols.append(Color(1, 1, 1, b))
+	idx.append_array(PackedInt32Array([base, base + 1, base + 2, base, base + 2, base + 3]))
 
 
 static func _rect_vec() -> Vector4:

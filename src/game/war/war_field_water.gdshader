@@ -13,9 +13,11 @@ uniform float flow = 6.0;
 uniform vec2 flow_dir = vec2(-0.894427, 0.447214);
 
 varying vec2 vpos;
+varying float va;
 
 void vertex() {
 	vpos = VERTEX;
+	va = COLOR.a;
 }
 
 float hash(vec2 p) {
@@ -46,5 +48,5 @@ void fragment() {
 			}
 		}
 	}
-	COLOR = vec4(c, 1.0);
+	COLOR = vec4(c, va);
 }

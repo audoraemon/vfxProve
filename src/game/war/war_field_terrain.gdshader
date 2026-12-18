@@ -65,6 +65,15 @@ void fragment() {
 	} else if (hash(s + 17.0) < (reach - d.y) * 2.2) {
 		id = id_at(ic + ivec2(0, st.y));
 	}
+	// The ford melts into the stream: within four cells of the water up or down the stream a ford pixel is water, more often the nearer it lies.
+	if (id == 6) {
+		for (int k = 1; k <= 4; k++) {
+			if ((id_at(ic + ivec2(0, -k)) == 5 || id_at(ic + ivec2(0, k)) == 5) && hash(s + 29.0) < 1.0 - float(k - 1) / 4.0 - 0.2) {
+				id = 5;
+				break;
+			}
+		}
+	}
 	// The broad grounds mix a second picture in by a hash of the cell block (6 x 6 cells), so their tone patches never line up.
 	int pick = id;
 	if ((id == 1 || id == 8) && hash(floor(cc / 6.0) + 7.0) < 0.5) {

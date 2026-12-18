@@ -63,6 +63,7 @@ static func run(t) -> void:
 	_crew_rule(t)
 	_refusals(t)
 	_dock_sequence(t)
+	_cross_walk(t)
 	_wall_walk(t)
 	_wrecks(t)
 	_halt_and_crew(t)
@@ -269,6 +270,41 @@ static func _dock_sequence(t) -> void:
 	_go(s2, 30.0, 0.25)
 	t.check((s2.log.unbarred as Array).size() == 1 and tw2.tag_words() == "", "and never again")
 	_dock_done(s2)
+
+
+## The load crossing the ramp shows its walk clip (a director's move is no step of his own, CW3-24); standing on the walk it does not; a Person never shown a walk is unchanged.
+static func _cross_walk(t) -> void:
+	var s := _dock_world()
+	var tw: WarTower = s.tower
+	var guard := 0
+	while not tw.has_landed() and guard < 2000:
+		_go(s, 0.25, 0.25)
+		guard += 1
+	var figs: Array = s.log.landed[0][1] if not (s.log.landed as Array).is_empty() else []
+	t.check(figs.size() == 8, "the load landed (%d)" % figs.size())
+	var stranger := (s.crowd as Crowd).add_soldier(Vector2(20.0, 25.0))
+	var before := stranger._sprite_pose_code()
+	var walking := 0
+	var seen := 0
+	for i in 4:
+		_go(s, 0.25, 0.25)
+		Person.frame_no += 1
+		for p: Person in figs:
+			p.tick(0.25)
+			seen += 1
+			walking += 1 if p._sprite_pose()[0] == &"walk" else 0
+	t.check(walking == seen and seen == 32, "while the load crosses the ramp every figure shows his walk clip (%d of %d)" % [walking, seen])
+	_go(s, 3.0, 0.25)
+	var still := 0
+	for i in 8:
+		Person.frame_no += 1
+		for p: Person in figs:
+			p.tick(0.25)
+	for p: Person in figs:
+		still += 1 if p._sprite_pose()[0] == &"idle" or p._sprite_pose()[0] == &"talk" else 0
+	t.check(still == 8, "standing on the walk again they do not walk (%d idle of 8)" % still)
+	t.check(stranger.walk_anim_until == 0.0 and stranger._sprite_pose_code() == before, "a Person never given a walk shows what he showed before")
+	_dock_done(s)
 
 
 static func s_index(p: Person) -> int:

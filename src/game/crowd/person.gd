@@ -567,6 +567,8 @@ var look_up := false
 var dig_shown := 0.0
 ## Seconds since it was set up, for the soldier's talk at its post (drawing only, never reset).
 var _life_t := 0.0
+## Crusade War 3 (CW3-24): a figure a director moves by hand (the tower's ramp, the wall walk) shows its walk clip while `_life_t` is below this (neutral 0: the clip choice is unchanged).
+var walk_anim_until := 0.0
 var _look := -1.0
 ## The design _design() picked, its PeopleArt.info() table, and what it was picked for (manifest load, role, corps).
 var _design_key := -1
@@ -800,6 +802,8 @@ func die(kind: StringName, source := Vector2.INF) -> void:
 ## For the people sprites only: whether it stepped this tick, and whether toward the back of the screen.
 func _track_stride(d: Vector2, delta: float) -> void:
 	_stride = d.length_squared() > 1e-10
+	if not _stride and _life_t < walk_anim_until:
+		_anim += delta  # moved by a director's glide: the walk cycle runs though his own step is nothing
 	_still_t = 0.0 if _stride else _still_t + delta
 	dig_shown = maxf(dig_shown - delta, 0.0)
 	_life_t += delta
@@ -963,6 +967,11 @@ func _think(delta: float) -> void:
 			_sort_feet = ground_pos
 			_sort_epoch = env.destroy_epoch
 			sort_bias = sort_bias_for(ground_pos, _sort_candidates(), SORT_REACH)
+
+
+## Show the walk clip for the next `seconds` though no step of his own is taken (a director's glide moves him; CW3-24). Call it every tick of the glide.
+func show_walk(seconds: float) -> void:
+	walk_anim_until = _life_t + seconds
 
 
 ## Where in its walk cycle the figure stands, in walk-clock seconds (the war squads stagger their ranks, so a column steps as a ripple, not as one).
@@ -3796,6 +3805,7 @@ func _sprite_pose_code() -> int:
 		facing = PeopleArt.Facing.NE if _facing > 0 else PeopleArt.Facing.NW
 	else:
 		facing = PeopleArt.Facing.SE if _facing > 0 else PeopleArt.Facing.SW
+	var striding := _stride or _life_t < walk_anim_until
 	var anim := 0
 	var t := _anim
 	var span := 0.0
@@ -3817,7 +3827,7 @@ func _sprite_pose_code() -> int:
 	elif _stumble > 0.0 or mind == Mind.ASLEEP:
 		anim = 3
 		t = STUMBLE_SECONDS - _stumble if _stumble > 0.0 else STUMBLE_SECONDS  # asleep: down, and staying down
-	elif crouching and not _stride:
+	elif crouching and not striding:
 		anim = 3
 		t = STUMBLE_SECONDS  # the stumble's last frame, held
 	elif _swing_left > 0.0 and state == State.WANDER:
@@ -3840,25 +3850,25 @@ func _sprite_pose_code() -> int:
 			anim = 12
 		span = startle_seconds()
 		t = span - _startle_left
-	elif not _stride and _prays():
+	elif not striding and _prays():
 		anim = 9
 		t = _still_t
-	elif not _stride and mind == Mind.OBSERVE and look_up and _own_art(11):
+	elif not striding and mind == Mind.OBSERVE and look_up and _own_art(11):
 		anim = 11
 		t = _still_t
-	elif not _stride and dig_shown > 0.0 and _own_art(15):
+	elif not striding and dig_shown > 0.0 and _own_art(15):
 		anim = 15
 		t = _still_t
-	elif not _stride and mind == Mind.ASSIST and assist_fire != null and assist_full and not has_goal() \
+	elif not striding and mind == Mind.ASSIST and assist_fire != null and assist_full and not has_goal() \
 			and _own_art(16):
 		# At the fire's edge with a full bucket: the throw plays across the wait before the douse.
 		anim = 16
 		span = FireManager.ACT
 		t = span - clampf(assist_wait, 0.0, span)
-	elif not _stride and _interact_anim() >= 0:
+	elif not striding and _interact_anim() >= 0:
 		anim = _interact_anim()
 		t = _still_t
-	elif _stride:
+	elif striding:
 		# is_frozen() and is_running(), inline: it is not dead here.
 		anim = 2 if mind == Mind.PANIC or mind == Mind.FLEE or (mind == Mind.RALLY and corps != Corps.NONE) else 1
 		if (mind == Mind.FIGHT and fight_kind == &"madness") or (anim == 1 and guised()):

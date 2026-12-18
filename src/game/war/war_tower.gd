@@ -36,6 +36,8 @@ const SLOT_DYS: Array[float] = [-1.35, -0.45, 0.45, 1.35]
 const WALK_H := WarWallWalk.WALK_H
 const RAMP_X := 35.1
 const CROSS_SECONDS := 1.5
+## How long a crossing figure keeps showing his walk clip after each step of the crossing (Person.show_walk), longer than a frame so the clip never flickers.
+const WALK_SHOW := 0.4
 ## They come out of the tower's door at the ramp's top, this share of the walk's height, and walk along the walk to their places.
 const RAMP_TOP := 0.8
 const FIRE_KINDS: Array[StringName] = [&"fire", &"burn"]
@@ -254,6 +256,8 @@ func _cross_ramp(delta: float) -> void:
 		p.ground_pos = Vector2(lerpf(RAMP_X, slot.x, k), slot.y)
 		p._sync_position()
 		p.deck_h = WALK_H * lerpf(RAMP_TOP, 1.0, k)
+		if _cross < CROSS_SECONDS:
+			p.show_walk(WALK_SHOW)  # the ramp is a walk, not a glide: he shows his walk clip (CW3-24)
 
 
 func _dock_point() -> Vector2:

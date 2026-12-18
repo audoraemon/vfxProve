@@ -6441,6 +6441,10 @@ func _crusade_cw2play() -> void:
 				done["stone"] = true
 				await _frames(30)
 				await shoot.call("catapult_after_throw", cat.ground_pos, 1.4)
+		if not done.has("plate") and d.elapsed >= 20.0:
+			done["plate"] = true  # CW3 Task 10: the town's plate on the gatehouse lintel
+			await shoot.call("plate_z3", WarField.GATE_AT, 3.0)
+			await shoot.call("plate_z1", WarField.GATE_AT, 1.2)
 		if not d._riders_entry.is_empty():
 			if not done.has("banner") and d.elapsed >= WarRiders.RIDERS_AT - WarRiders.TELEGRAPH + 0.3:
 				done["banner"] = true
@@ -6450,6 +6454,7 @@ func _crusade_cw2play() -> void:
 				if d.riders != null and not done.has(key) and d.elapsed >= at_s:
 					done[key] = true
 					await shoot.call("riders_" + key, d.riders.centre(), 1.4)
+					await shoot.call("gate_" + key, WarField.GATE_AT, 1.6)
 		var need_tower := d.muster.tools.has("tower") and not done.has("land")
 		var need_cat := d.muster.tools.has("catapult") and not done.has("stone")
 		var need_riders := d.muster.tools.has("riders") and not done.has("gallop131")

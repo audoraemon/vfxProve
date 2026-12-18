@@ -26,6 +26,11 @@ const TOWER_FRONT_X := 36.3
 const SEG := 2.8
 ## The towers' front-corner y: off the gate bay, so the ram's sight line stays clear (north / south of the gate), then the mid and corner towers.
 const TOWER_Y := [-4.4, 6.8, -14.0, 14.0, -22.6, 24.6]
+## The town's name plate (Crusade War 3 §4.3): on the gatehouse lintel, `PLATE_LIFT` px above the gate's middle at its foot, PLATE_SIZE big, in the gate's own node (it sorts with the gate).
+const PLATE_LIFT := 30.0
+const PLATE_SIZE := Vector2(76.0, 14.0)
+## The arch stands this many px east (screen) of the gate's middle ground point; the plate is centred on the arch (measured in a capture).
+const PLATE_SHIFT := 10.0
 ## Which sprite stands on each of Halcyon's five tent blockers, and on each of ours.
 const PAVILIONS := ["halcyon_pavilion_b", "halcyon_pavilion_a", "halcyon_pavilion_large", "halcyon_pavilion_a", "halcyon_pavilion_b"]
 const MILITIA := ["militia_tent_a", "militia_tent_b", "militia_tent_b", "militia_tent_a"]
@@ -151,6 +156,13 @@ func set_gate(blows_left: int) -> void:
 	_blows_left = clampi(blows_left, 0, GATE_BLOWS)
 	if _gate_node != null:
 		_gate_node.queue_redraw()
+
+
+## The plate's rectangle in screen pixels, relative to the gate node (where `_draw_gate` draws it).
+static func plate_rect() -> Rect2:
+	var node := Iso.ground_to_screen(Vector2(WarField.WALL.position.x, -3.0))
+	var mid := Iso.ground_to_screen(Vector2(WALL_FRONT_X - 0.3, 0.0)) - node
+	return Rect2(mid + Vector2(PLATE_SHIFT - PLATE_SIZE.x * 0.5, -PLATE_LIFT - PLATE_SIZE.y), PLATE_SIZE)
 
 
 ## Which still the gate wears with `blows_left` blows to break: whole above 4, scarred from 4 to 1, a ruin once it is broken.
@@ -307,8 +319,8 @@ func _draw_gate(b: Bulk) -> void:
 	_wall_piece(b, "citadel_wall", Vector2(WALL_FRONT_X, SEG * 1.5), o, true)
 	_wall_piece(b, gate_sprite(_blows_left), Vector2(WALL_FRONT_X, SEG * 0.5), o, true)
 	if town_name != "" and not plate_hidden:
-		var top := Iso.ground_to_screen(Vector2(WALL_FRONT_X - 0.3, 0.0)) - o + Vector2(0.0, -WALL_H - 62.0)
-		b.draw_rect(Rect2(top + Vector2(-52.0, -18.0), Vector2(104.0, 22.0)), Color(0.45, 0.10, 0.10))
-		b.draw_rect(Rect2(top + Vector2(-52.0, -18.0), Vector2(104.0, 22.0)), Color(0.96, 0.88, 0.60), false, 1.0)
+		var r := plate_rect()
+		b.draw_rect(r, Color(0.45, 0.10, 0.10))
+		b.draw_rect(r, Color(0.96, 0.88, 0.60), false, 1.0)
 		var font := ThemeDB.fallback_font
-		b.draw_string(font, top + Vector2(-50.0, -2.0), town_name.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, 100.0, 14, Color(0.96, 0.88, 0.60))
+		b.draw_string(font, r.position + Vector2(1.0, PLATE_SIZE.y - 3.0), town_name.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, PLATE_SIZE.x - 2.0, 10, Color(0.96, 0.88, 0.60))

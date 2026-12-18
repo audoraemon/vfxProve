@@ -91,6 +91,7 @@ const BANNER_SECOND := "THE SECOND WAVE CROSSES"
 const BANNER_CHAMPION := "THE CHAMPION RIDES"
 ## Said with the wave's horn and dust, TELEGRAPH seconds before it leaves camp.
 const BANNER_DUST_SECOND := "DUST ON THE ROAD - THE SECOND WAVE COMES"
+const BANNER_DUST_ZEALOT := "THE ZEALOT SOUNDS HIS HORNS EARLY - THE SECOND WAVE COMES"
 const BANNER_DUST_THIRD := "HORNS IN THE CAMP - THE KNIGHTS AND THE CHAMPION COME"
 const BANNER_RAM_AT := "THE RAM IS AT THE GATE"
 const BANNER_RAM_WRECKED := "THE RAM IS WRECKED"
@@ -110,6 +111,14 @@ const TAG_PRIEST := "WAR PRIEST"
 const TAG_SANCTIFYING := "SANCTIFYING %d"
 const TAG_BEARER := "STANDARD BEARER"
 const TAG_PROPHET := "OUR PROPHET"
+## Crusade War 3 (Task 9): the commanders' tags (WarCommander.TAGS is the family); each counts or names what he is about to do.
+const TAG_EARLY := "EARLY CHARGE %d"
+const TAG_ESCORT := "ESCORT"
+const TAG_SIEGE_HOLDS := "SIEGE HOLDS %d"
+const TAG_HUNTERS := "HUNTERS - %s"
+const BANNER_SIEGE_GOES := "THE ENGINES STRIKE - THE SIEGE-MASTER'S HOST ADVANCES"
+const BANNER_HUNT := "THE HUNTERS RUN FOR %s"
+const EARLY_TAG_SECONDS := 10.0
 const GOAL_UNNAMED := "from the town"
 const WORDS_BLIGHT := "BLIGHT - THE RAM ROTS"
 ## Crusade War 2 (Task 6): Halcyon's tools. No power is named in any of them (MissionVerbs).
@@ -265,6 +274,18 @@ var _riders_entry := {}
 var _gate := WarRam.GATE_BLOWS
 var _guarded := {}
 var _plume_t := 0.0
+## Crusade War 3 (Task 9, CW3-31 to CW3-36): the commander's plan (WarCommander.plan, read once at _begin; the Marshal's is CW2's numbers), when wave 2 leaves, the Siege-master's escorts
+## (squad -> the engine it walks beside), his halted movers, the clock of his wait (-1: no mover has halted yet), whether it is over and how many stones the catapult has thrown; the
+## Hunter's quarry among our named veterans ({"p", "rank"}, best first) and which of Halcyon's squads the hunt has gathered.
+var _plan := {}
+var _second_at := SECOND_WAVE_AT
+var _escorts := {}
+var _held := {}
+var _siege_clock := -1.0
+var _siege_done := false
+var _stones := 0
+var _quarry_named: Array[Dictionary] = []
+var _hunted := {}
 
 
 func _begin() -> void:
@@ -275,6 +296,8 @@ func _begin() -> void:
 	var town_id: String = muster.town if muster.town != "" else DEV_TOWN
 	if rules != null and rules.mission != null and rules.mission.goal.contains(GOAL_UNNAMED):
 		rules.mission.goal = rules.mission.goal.replace(GOAL_UNNAMED, "from %s" % Conquest.town_name(town_id))  # a --play night has no GodNight def: name the muster's town
+	_plan = WarCommander.plan(muster.commander)  # CW3-31: every knob of the temperament is read here, once
+	_second_at = float(_plan.second_wave_at)
 	morale.setup(muster.host, muster.crusade)
 	morale.theirs_floor = 1.0  # CW-P21: no break before wave 3 is on the field
 	_seeds.seed = SEED
@@ -322,10 +345,14 @@ func _begin() -> void:
 			r.pts = _route_pts(r)
 	_make_ram()
 	_wire_orders()
+	_name_quarry()
+	_escort_ram()
 	for p: Person in _fig.keys():
 		_max_hp[p] = p.health
 	_refresh_views()
 	_banner(BANNER_MARCH % Conquest.town_name(town_id).to_upper())
+	if commander() != WarCommander.MARSHAL:
+		_banner(WarCommander.led_by(commander(), muster.commander_name).to_upper())  # the leader, so the player sees whose battle this is
 	cue.emit(WarSound.MARCH, field.champion_start())
 
 
@@ -514,6 +541,8 @@ func _spawn_halcyon() -> void:
 					p.refresh_pace()
 				var lane_t := (float((body.size() - 1) % 6) + 0.5) / 6.0
 				var route := {"pts": [], "i": 0, "then": WarSquad.Order.MARCH, "to": Vector2.ZERO, "live": false, "ts": [lane_t], "back": 2.0 if kind == "hold" else 0.0, "j": body.size() - 1, "block": false, "press": kind != "shoot"}
+				if bool(_plan.siege_hold) and kind != "shoot":
+					route["hold"] = true  # the Siege-master's foot halts short of our line until an engine strikes (CW3-35)
 				route.to = _route_to(route)
 				route.pts = _route_pts(route)
 				_routes[sq] = route
@@ -832,7 +861,8 @@ func _route_to(r: Dictionary) -> Vector2:
 	for t in (r.ts as Array):
 		y += lerpf(-float(a.line_span), float(a.line_span), float(t))
 	y /= float((r.ts as Array).size())
-	return a.line + a.facing * (_vet_front() + CONTACT_GAP) + side * y  # CW3-8: the foot's front rank ends one reach before ours (the veterans' rank at the centre)
+	var short := float(_plan.halt_short) if bool(r.get("hold", false)) and not _siege_done else CONTACT_GAP
+	return a.line + a.facing * (_vet_front() + short) + side * y  # CW3-8: the foot's front rank ends one reach before ours (the veterans' rank at the centre)
 
 
 ## The waypoints of route `r` to its end: a block keeps to the road (_block_points_road), a plain squad to its lane of the ford; at the FORD position the host stops in the
@@ -858,7 +888,16 @@ func _block_points_road(to: Vector2) -> Array[Vector2]:
 ## Squads of `wave` start their road (0: the vanguard at 0:00, 1: the second wave).
 func _start_wave(wave: int) -> void:
 	var k := 0
-	for sq in halcyon:
+	var walk: Array[WarSquad] = halcyon
+	if bool(_plan.vanguard_first):  # the Zealot's flagellants lead each wave (CW3-36)
+		walk = []
+		for sq in halcyon:
+			if String(_role[sq]) == "vanguard":
+				walk.append(sq)
+		for sq in halcyon:
+			if String(_role[sq]) != "vanguard":
+				walk.append(sq)
+	for sq in walk:
 		var mover: Variant = _mover(sq)
 		if mover is WarBattalion and (mover as WarBattalion).members()[0] != sq:
 			continue  # a block starts once, under its first member
@@ -873,6 +912,14 @@ func _start_wave(wave: int) -> void:
 			_routes[mover].to = _route_to(_routes[mover])
 		elif kind == "vanguard":
 			_routes[mover].then = WarSquad.Order.CHARGE
+		elif bool(_plan.press_at_once) and (kind == "line" or kind == "hold"):
+			_routes[mover].then = WarSquad.Order.CHARGE  # the Zealot's blocks go on at the charge and press where they come (CW3-36)
+		if bool(_routes[mover].get("hold", false)):
+			_routes[mover].then = WarSquad.Order.HOLD  # a halted mover of the Siege-master stands at his halt (CW3-35)
+			_routes[mover].press = false
+		elif _plan.hunt.has("vanguard") and kind == "vanguard":
+			_routes[mover].to = _hunt_goal(_front_goal(mover))  # the hunt's flagellants run at our leaders (CW3-34)
+			_routes[mover].press = false
 
 
 func _begin_route(sq: Variant) -> void:  # a squad, or a block (it answers `order` the same)
@@ -900,11 +947,15 @@ func _follow_routes() -> void:
 			r.i = i
 			if i < pts.size():
 				sq.order(WarSquad.Order.CHARGE if bool(r.get("gallop", false)) else WarSquad.Order.MARCH, pts[i])
-			elif r.has("shoot_i") and String(_anchors.at) == "gate":
-				_split_to_stands(sq)  # CW3-22: at the gate the crossbows part to the two flank stands
+			elif r.has("shoot_i") and (String(_anchors.at) == "gate" or bool(_plan.crossbow_flanks)):
+				_split_to_stands(sq)  # CW3-22: at the gate (the Siege-master's at every position) the crossbows part to the two flank stands
 			else:
 				sq.order(r["then"], r["to"])
-				if bool(r.get("press", false)) and r["to"] is Vector2:
+				if bool(r.get("hold", false)) and not _siege_done:
+					_held[sq] = true  # CW3-35: halted before our line; the wait's clock starts with the first
+					if _siege_clock < 0.0:
+						_siege_clock = elapsed
+				elif bool(r.get("press", false)) and r["to"] is Vector2:
 					_press_after(sq, "line", r["to"])
 
 
@@ -926,13 +977,259 @@ func _split_to_stands(mover: Variant) -> void:
 				stand = 0
 			elif k == members.size() - 1:
 				stand = 1
-		var at: Vector2 = WarDeploy.FLANK_SHOT[stand] + Vector2(1.5 * float(used[stand]), 0.0)
+		var at: Vector2 = _flank_stand(stand) + Vector2(1.5 * float(used[stand]), 0.0)
 		used[stand] = int(used[stand]) + 1
 		if mover is WarBattalion:
 			(mover as WarBattalion).release(m)
 			(mover as WarBattalion).take_left()  # (the squads that part here walk the stands, not the block's old road: _collect_left must not hand them it)
 		_routes[m] = {"pts": [at], "i": 0, "then": WarSquad.Order.SHOOT, "to": at, "live": true}
 		m.order(WarSquad.Order.MARCH, at)
+
+
+## The crossbows' stand `i` (0 north, 1 south): FLANK_SHOT at the gate; elsewhere (only the Siege-master's crossbows go) a pace before the line's end, just past it.
+func _flank_stand(i: int) -> Vector2:
+	if String(_anchors.at) == "gate":
+		return WarDeploy.FLANK_SHOT[i]
+	return _anchors.line + _anchors.facing * 0.5 + WarDeploy.side_of(_anchors.facing) * ((-1.0 if i == 0 else 1.0) * (float(_anchors.line_span) + 1.0))
+
+
+# --- Halcyon's commander (Crusade War 3, Task 9; CW3-31 to CW3-36) ----------------------------------------------------------------------
+
+## The commander's WarCommander id (the Marshal for a muster that names none).
+func commander() -> String:
+	return WarCommander.valid(muster.commander) if muster != null else WarCommander.MARSHAL
+
+
+## Our leaders the Hunter runs for, best first: each named veteran of the muster paired with a figure of the veterans' squad (Task 8 will name the figures; until then the first living ones stand
+## for them) and ranked by CrusadeBook.rank_of, then by kills. Nothing for any other commander.
+func _name_quarry() -> void:
+	_quarry_named = []
+	if commander() != WarCommander.HUNTER:
+		return
+	var vets: Array[Person] = []
+	for sq in ours:
+		if String(_role[sq]) == "gate":
+			vets.append_array(sq.members())
+	var list: Array = muster.named
+	for i in mini(list.size(), vets.size()):
+		var v: Dictionary = list[i]
+		_quarry_named.append({"p": vets[i], "rank": CrusadeBook.rank_of(v), "kills": int(v.get("kills", 0)), "i": i})
+	_quarry_named.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if int(a.rank) != int(b.rank):
+			return int(a.rank) > int(b.rank)
+		if int(a.kills) != int(b.kills):
+			return int(a.kills) > int(b.kills)
+		return int(a.i) < int(b.i))
+
+
+## Whether `q` is one of our leaders the Hunter hunts (the Prophet, a named veteran).
+func _is_quarry(q: Person) -> bool:
+	if q == prophet:
+		return true
+	for n in _quarry_named:
+		if n.p == q:
+			return true
+	return false
+
+
+## The Hunter's quarry now: our Prophet while he lives, then the named veterans by rank; null when none stands (the party goes where CW2 sent it).
+func _quarry() -> Person:
+	if prophet != null and is_instance_valid(prophet) and prophet.is_alive():
+		return prophet
+	for q in _quarry_named:
+		var p: Person = q.p if is_instance_valid(q.p) else null
+		if p != null and p.is_alive():
+			return p
+	return null
+
+
+## The quarry's words for a tag: "OUR PROPHET", or "A SERGEANT" for a named veteran of that rank.
+func _quarry_words() -> String:
+	var q := _quarry()
+	if q == null:
+		return ""
+	if q == prophet:
+		return TAG_PROPHET
+	for n in _quarry_named:
+		if n.p == q:
+			return "A %s" % CrusadeBook.rank_title(int(n.rank)).to_upper()
+	return ""
+
+
+## A goal for the hunting party: where our quarry stands, else `fallback`'s answer (a Callable returning a point, CW2's target).
+func _hunt_goal(fallback: Callable) -> Callable:
+	return func() -> Vector2:
+		var q := _quarry()
+		return q.ground_pos if q != null else fallback.call()
+
+
+func _front_goal(mover: Variant) -> Callable:
+	return func() -> Vector2:
+		return _front_point(CONTACT_GAP, mover.centre() if is_instance_valid(mover) and mover.alive() > 0 else Vector2(_anchors.line))
+
+
+## Where the late push sends `sq`: the hunting party at our leaders (a goal), every other at the front point nearest `c`.
+func _push_goal(sq: WarSquad, c: Vector2) -> Variant:
+	var role := String(_role[sq])
+	if (role == "flank" and _plan.hunt.has("flank")) or (role == "vanguard" and _plan.hunt.has("vanguard")):
+		return _hunt_goal(func() -> Vector2: return _front_point(CONTACT_GAP, c))
+	return _front_point(CONTACT_GAP, c)
+
+
+## The party's marks for the tags: the figures the hunt has gathered (its knights, its riders, its flagellants).
+func _hunting(sq: WarSquad) -> bool:
+	var role := String(_role[sq])
+	return (role == "flank" and _plan.hunt.has("flank")) or (role == "riders" and _plan.hunt.has("riders")) or (role == "vanguard" and _plan.hunt.has("vanguard")) or (role == "guard" and bool(_plan.hunt_guard) and _hunted.has(sq))
+
+
+## Whether a hunter of the party has left its camp (the tags show only a party that is hunting).
+func _on_the_field(sq: WarSquad) -> bool:
+	match String(_role[sq]):
+		"flank":
+			return _stage.has("knights")
+		"vanguard":
+			var mover: Variant = _mover(sq)
+			return not _routes.has(mover) or bool(_routes[mover].get("live", false))
+	return true
+
+
+## Wave 3: the Champion's guard leaves him to join the hunt (the Champion still has his priest).
+func _hunt_guard() -> void:
+	if not bool(_plan.hunt_guard):
+		return
+	for sq in halcyon:
+		if String(_role[sq]) == "guard" and sq.alive() > 0:
+			_hunted[sq] = true
+			sq.order(WarSquad.Order.CHARGE, _hunt_goal(_front_goal(sq)))
+	if _quarry() != null:
+		_banner(BANNER_HUNT % _quarry_words())
+
+
+## The Siege-master's first escort: the first footman block (or squad) of wave 1 walks beside the ram.
+func _escort_ram() -> void:
+	if not _plan.escort.has("ram") or ram == null:
+		return
+	_escort_with("line", ram, "ram")
+
+
+## The Siege-master's second escort, with wave 2: the first pike block walks beside the tower, else the catapult.
+func _escort_engine() -> void:
+	if not _plan.escort.has("engine"):
+		return
+	var engine: Variant = tower if is_instance_valid(tower) else catapult
+	if is_instance_valid(engine):
+		_escort_with("hold", engine, "tower" if engine == tower else "catapult")
+
+
+## The first mover (block or squad) of Halcyon's foot of `role` that has not set out stops marching the road and rings `engine` at ESCORT_OFFSET beside it, at the engine's own pace.
+func _escort_with(role: String, engine: DummyEnemy, _what: String) -> void:
+	var movers: Array = []
+	for sq in halcyon:
+		if String(_role[sq]) != role or sq.alive() == 0 or _escorts.has(sq):
+			continue
+		var mover: Variant = _mover(sq)
+		if mover is WarBattalion and (mover as WarBattalion).members()[0] != sq:
+			continue
+		if not _routes.has(mover) or bool(_routes[mover].get("live", false)):
+			continue
+		movers.append(mover)
+		break
+	if movers.is_empty():
+		return
+	var mover: Variant = movers[0]
+	var squads: Array[WarSquad] = []
+	if mover is WarBattalion:
+		squads.append_array((mover as WarBattalion).members())
+		(mover as WarBattalion).dissolve()
+		battalions.erase(mover)
+	else:
+		squads.append(mover)
+	_routes.erase(mover)
+	_go_at.erase(mover)
+	var k := 0
+	for sq in squads:
+		_escorts[sq] = engine
+		sq.order(WarSquad.Order.GUARD, _escort_point(engine, k))
+		k += 1
+
+
+## A point ESCORT_OFFSET beside `engine` (the `k`th escort squad: north, south, then behind it), as a goal the guard follows.
+func _escort_point(engine: DummyEnemy, k: int) -> Callable:
+	return func() -> Vector2:
+		if not is_instance_valid(engine) or engine.wrecked():
+			return Vector2.INF
+		var side := WarCommander.ESCORT_OFFSET * (1.0 if k % 2 == 0 else -1.0)
+		var back := WarCommander.ESCORT_OFFSET * float(k / 2)
+		return engine.ground_pos + Vector2(-back, side)
+
+
+## The escorts of an engine that is gone charge our line (looked at on the look tick).
+func _escort_look() -> void:
+	for sq: WarSquad in _escorts.keys():
+		var engine: Variant = _escorts[sq]
+		if is_instance_valid(engine) and not (engine as DummyEnemy).wrecked():
+			continue
+		_escorts.erase(sq)
+		if sq.alive() > 0 and not _turned.has(sq):
+			sq.order(WarSquad.Order.CHARGE, _front_point(CONTACT_GAP, sq.centre()))
+			_press_after(sq, String(_role[sq]), _front_point(CONTACT_GAP, sq.centre()))
+
+
+## The Siege-master's wait ends (CW3-35): an engine struck, or SIEGE_WAIT passed since the first mover halted. Every halted mover goes on at our line and every later one goes straight to contact.
+func _siege_release(by_engine: bool) -> void:
+	if _siege_done or not bool(_plan.siege_hold):
+		return
+	_siege_done = true
+	for mover: Variant in _held.keys():
+		if is_instance_valid(mover) and mover.alive() > 0:
+			var sq: WarSquad = mover.members()[0] if mover is WarBattalion else mover
+			mover.order(WarSquad.Order.CHARGE, _front_point(CONTACT_GAP, mover.centre()))
+			_press_after(mover, String(_role[sq]), _front_point(CONTACT_GAP, mover.centre()))
+	_held.clear()
+	for mover: Variant in _routes.keys():  # the movers still marching: their road ends at contact now
+		var r: Dictionary = _routes[mover]
+		if bool(r.get("hold", false)):
+			r.hold = false
+			r.press = true
+			r.then = WarSquad.Order.MARCH
+			r.to = _route_to(r)
+	if by_engine:
+		_banner(BANNER_SIEGE_GOES)
+
+
+func _siege_step() -> void:
+	if _siege_clock >= 0.0 and not _siege_done and elapsed - _siege_clock >= WarCommander.SIEGE_WAIT:
+		_siege_release(false)
+	if _siege_done:
+		_held.clear()
+
+
+## The commanders' tags: the Zealot's countdown on each block 10 s before it leaves, the Siege-master's ESCORT and SIEGE HOLDS n, the Hunter's party with its quarry.
+func _commander_tags(out: Array[MapTag]) -> void:
+	match commander():
+		WarCommander.ZEALOT:
+			for mover: Variant in _routes.keys():  # a block still in camp: its charge is its wave's hour until the wave starts, then its own place in it
+				if not is_instance_valid(mover) or mover.alive() == 0 or bool(_routes[mover].get("live", false)):
+					continue
+				var left: float = float(_go_at[mover]) - elapsed if _go_at.has(mover) else _second_at - elapsed
+				if left > 0.0 and left <= EARLY_TAG_SECONDS:
+					out.append(MapTag.place(mover.lead(), LegendPanel.DANGER, TAG_EARLY % ceili(left), 0.0, true))
+		WarCommander.SIEGE:
+			for sq: WarSquad in _escorts.keys():
+				if sq.alive() > 0:
+					out.append(MapTag.place(sq.lead(), LegendPanel.DANGER, TAG_ESCORT, 0.0, true))
+			if _siege_clock >= 0.0 and not _siege_done:
+				var left := ceili(WarCommander.SIEGE_WAIT - (elapsed - _siege_clock))
+				for mover: Variant in _held.keys():
+					if is_instance_valid(mover) and mover.alive() > 0:
+						out.append(MapTag.place(mover.lead(), LegendPanel.DANGER, TAG_SIEGE_HOLDS % maxi(left, 1), 0.0, true))
+		WarCommander.HUNTER:
+			var words := _quarry_words()
+			if words == "":
+				return
+			for sq in halcyon:
+				if sq.alive() > 0 and _hunting(sq) and _on_the_field(sq):
+					out.append(MapTag.place(sq.lead(), LegendPanel.DANGER, TAG_HUNTERS % words, 0.0, true))
 
 
 # --- the wall walk: the archers' glide, the deck melee ---------------------------------------------------------------------------------
@@ -1081,6 +1378,8 @@ func _prefer_wall_archer(q: Person) -> int:
 ## Halcyon's crossbows at the gate (CW3-22): the wall archers first, then the figures at the ends of our line, then the rest; anywhere else as every blade (CW2).
 func _prefer_crossbow(q: Person) -> int:
 	var r := _rank_for(q, false)
+	if r < WarSquad.SKIP_RANK and not _plan.hunt.is_empty() and _is_quarry(q):
+		return -1  # the Hunter's crossbows take our Prophet and our named veterans before anyone (CW3-34)
 	if r >= WarSquad.SKIP_RANK or String(_anchors.at) != "gate":
 		return r
 	if _wall_slot.has(q):
@@ -1312,6 +1611,7 @@ func _flee_rule(p: Person, want: Vector2) -> Vector2:
 
 
 func _on_gate_struck(_left: int) -> void:
+	_siege_release(true)
 	_gate_blow(false)
 
 
@@ -1441,6 +1741,8 @@ func _look(dt: float) -> void:
 	_ringed = ringed
 	_whisper_resolve()
 	_tools_look()
+	_escort_look()
+	_siege_step()
 	_wall_look()
 	_press_look()
 	_line_look()
@@ -1511,7 +1813,8 @@ func _line_look() -> void:
 ## CW-P20, the late push: when nothing has been engaged for PUSH_AFTER seconds (a standoff, a ram that stands, a wave halted short) Halcyon's holding and riding
 ## squads and the Champion close on our line, so the battle never sits still while Halcyon has unbroken squads. Wave pressure, no number changed.
 func _push() -> void:
-	if elapsed < SECOND_WAVE_AT or elapsed - _last_engage < PUSH_AFTER or elapsed - _last_push < PUSH_AFTER:
+	var after := float(_plan.push_after)
+	if elapsed < _second_at or elapsed - _last_engage < after or elapsed - _last_push < after:
 		return
 	_last_push = elapsed
 	for sq in ours:  # CW-W9c: a turned squad charges the nearest of Halcyon's with our line
@@ -1527,12 +1830,14 @@ func _push() -> void:
 				var mover: Variant = _mover(sq)
 				if _routes.has(mover) and not bool(_routes[mover].get("live", false)):
 					continue  # still in its camp waiting for its wave
+				if _escorts.has(sq) or _held.has(mover):
+					continue  # CW3-35: an escort walks with its engine, a halted mover waits for the siege's release
 				var block := block_of(sq)
 				if block == null:
-					sq.order(WarSquad.Order.CHARGE, _front_point(CONTACT_GAP, sq.centre()))
+					sq.order(WarSquad.Order.CHARGE, _push_goal(sq, sq.centre()))
 					_press_after(sq, String(_role[sq]), _front_point(CONTACT_GAP, sq.centre()))
 				elif block.members()[0] == sq:  # a block charges as one, once
-					block.order(WarSquad.Order.CHARGE, _front_point(CONTACT_GAP, block.centre()))
+					block.order(WarSquad.Order.CHARGE, _push_goal(sq, block.centre()))
 					_press_after(block, String(_role[sq]), _front_point(CONTACT_GAP, block.centre()))
 
 
@@ -1617,10 +1922,10 @@ func _leave_field() -> void:
 
 
 func _stages() -> void:
-	if elapsed >= SECOND_WAVE_AT - TELEGRAPH and not _told.has(1):
+	if elapsed >= _second_at - TELEGRAPH and not _told.has(1):
 		_told[1] = true
 		cue.emit(WarSound.HORN, field.camp().get_center())
-		_banner(BANNER_DUST_SECOND)
+		_banner(BANNER_DUST_ZEALOT if commander() == WarCommander.ZEALOT else BANNER_DUST_SECOND)
 	if elapsed >= KNIGHTS_AT - TELEGRAPH and not _told.has(2):
 		_told[2] = true
 		cue.emit(WarSound.HORN, field.champion_start())
@@ -1628,11 +1933,12 @@ func _stages() -> void:
 	if elapsed >= HOST_MOVES_AT and not _stage.has("host"):
 		_stage["host"] = true
 		_start_wave(0)
-	if elapsed >= SECOND_WAVE_AT and not _stage.has("second"):
+	if elapsed >= _second_at and not _stage.has("second"):
 		_stage["second"] = true
 		_start_wave(1)
 		_banner(BANNER_SECOND)
 		_arrive_tools()
+		_escort_engine()
 	if elapsed >= KNIGHTS_AT and not _stage.has("knights"):
 		_stage["knights"] = true
 		for sq in halcyon:
@@ -1686,6 +1992,7 @@ func _arrive_champion() -> void:
 		return
 	if guard_sq != null:
 		guard_sq.order(WarSquad.Order.GUARD, champion)
+		_hunt_guard()  # the Hunter's guard leaves the Champion to join the hunt
 	if priest_sq != null:
 		_hosts[priest_sq] = null
 		priest_sq.order(WarSquad.Order.GUARD, champion)
@@ -1731,9 +2038,12 @@ func _ride_knights(sq: WarSquad) -> void:
 	var pts: Array[Vector2] = []
 	for i in range(1, line.size() - 1):
 		pts.append(line[i])
-	var charge_to: Variant = Vector2(minf(line[line.size() - 1].x, LINE_X - HOST_STANDS_SHORT), line[line.size() - 1].y)
+	var charge_to: Variant = Vector2(minf(line[line.size() - 1].x, LINE_X - minf(float(_plan.halt_short), HOST_STANDS_SHORT)), line[line.size() - 1].y)
 	if String(_anchors.at) != "gate":
 		charge_to = _knight_goal(sq)  # at the ford and the hill the knights ride at the nearer end of our line (CW3-23)
+	if _plan.hunt.has("flank"):  # the Hunter's knights ride at our leaders first, then where they would have gone (CW3-34)
+		var fixed: Variant = charge_to
+		charge_to = _hunt_goal(fixed if fixed is Callable else func() -> Vector2: return fixed)
 	_routes[sq] = {"pts": pts, "i": 0, "then": WarSquad.Order.MARCH, "to": charge_to, "live": false}
 	sq.order(WarSquad.Order.MARCH, pts[0])
 
@@ -2047,6 +2357,7 @@ func _build_tags() -> Array[MapTag]:
 			out.append(MapTag.person(b, LegendPanel.DANGER, TAG_BEARER, true))
 	if prophet != null and is_instance_valid(prophet) and prophet.is_alive():
 		out.append(MapTag.person(prophet, LegendPanel.CLEAR, TAG_PROPHET, true))
+	_commander_tags(out)
 	return out
 
 
@@ -2100,7 +2411,7 @@ func strip_rows() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if phase != Phase.BATTLE:
 		return out
-	for row in [[SECOND_WAVE_AT, "The second wave crosses"], [KNIGHTS_AT, "The knights and the Champion arrive"]]:
+	for row in [[_second_at, "The second wave crosses"], [KNIGHTS_AT, "The knights and the Champion arrive"]]:
 		if elapsed < float(row[0]):
 			out.append({"in": float(row[0]) - elapsed, "label": String(row[1])})
 	if ram != null and not ram.wrecked():
@@ -2454,7 +2765,11 @@ func _make_catapult(parent: Node) -> void:
 	catapult.throw_warned.connect(func(to: Vector2, eta: float) -> void:
 		if marks != null:
 			marks.add_shadow(to, WarCatapult.STONE_R, marks.now() + eta))  # the stone's shadow: no hidden hit
+	catapult.wall_every = int(_plan.wall_every)
 	catapult.stone_thrown.connect(func(from: Vector2, to: Vector2, flight: float) -> void:
+		_stones += 1
+		if _stones >= 2:
+			_siege_release(true)  # the catapult's second stone is an engine's strike (CW3-35)
 		cue.emit(WarSound.CATAPULT_THROW, from)
 		if shots != null:
 			shots.add(from, to, WarShots.Kind.STONE, flight, 0.0, WarWallWalk.deck_h(to.y) if WarWallWalk.on_walk(to) else 0.0))
@@ -2584,6 +2899,7 @@ func _on_wall(at: Vector2) -> bool:
 
 
 func _on_tower_docked() -> void:
+	_siege_release(true)
 	morale.tower_docked()
 	_banner(BANNER_TOWER_DOCKED)
 	cue.emit(WarSound.TOWER_DOCKS, tower.ground_pos)
@@ -2708,6 +3024,10 @@ func _ride_riders() -> void:
 
 ## Where the riders go (CW3-23): our Prophet while he lives, then the rear rank of our line's nearer end, then our nearest block (the archers are on the wall, out of their reach).
 func _rider_goal() -> Vector2:
+	if _plan.hunt.has("riders"):  # the Hunter's riders: the Prophet, then the named by rank
+		var q := _quarry()
+		if q != null:
+			return q.ground_pos
 	if prophet != null and is_instance_valid(prophet) and prophet.is_alive():
 		return prophet.ground_pos
 	var from: Vector2 = riders.centre() if riders != null and riders.alive() > 0 else _anchors.line

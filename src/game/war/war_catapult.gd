@@ -82,6 +82,8 @@ var _next_in := -1.0
 var _aim := Vector2.INF
 ## Stones aimed so far (the wall rota's count: `wall_turn()` reads it, `_throw` moves it when a stone is aimed).
 var _aimed := 0
+## Every n-th stone falls on the wall (the Siege-master's commander sets 1: every one while archers stand there).
+var wall_every := WALL_EVERY
 var _flown := false
 var _emplaced := false
 var _throw_show := 0.0
@@ -290,7 +292,7 @@ func road_progress() -> float:
 ## Whether the stone to be aimed next is one of the wall's (the 1st, 3rd, ... of the rota): the director asks its `target_provider` question with this in hand. The count moves when a stone is
 ## aimed (never when the provider is only asked), so asking again and again in a frame or a wait answers the same.
 func wall_turn() -> bool:
-	return _aimed % WALL_EVERY == 0
+	return _aimed % maxi(wall_every, 1) == 0
 
 
 func next_in() -> float:

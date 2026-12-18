@@ -477,6 +477,7 @@ const SUITES := [
 	"res://tests/test_hub_status.gd",
 	"res://tests/test_crusade_ui.gd",
 	"res://tests/test_crusade_commander.gd",
+	"res://tests/test_crusade_commander_battle.gd",
 	"res://tests/test_crusade_deploy_ui.gd",
 	"res://tests/test_chamber_life.gd",
 	"res://tests/test_descend_transition.gd",

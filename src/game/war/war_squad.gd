@@ -114,6 +114,10 @@ var _formed := false
 var _foe_dir := Vector2.ZERO
 ## The lead's pace share while figures straggle behind their slots.
 var _pace_scale := 1.0
+## Crusade War 3 (CW3-1, CW3-2): how fast the lead moved last frame (a guard's or crew's lead is its thing, so it is measured), and, for a battalion's member, the block's march
+## speed (-1: not set, the squad's own). The figures' speed caps are made from them at each look.
+var _lead_speed := 0.0
+var _block_march := -1.0
 ## A broken squad (its fled over BREAK_SHARE) runs for `rout_to` (INF: away from its facing) until it rallies; the order it had waits here.
 var rout_to := Vector2.INF
 var _broken := false
@@ -251,17 +255,24 @@ func _advance(delta: float) -> void:
 		return
 	var to := _point()
 	var want := Vector2.ZERO
+	var moved := 0.0
 	match current_order:
 		Order.MARCH, Order.CHARGE:
 			if to != Vector2.INF and _lead.distance_to(to) > 0.05:
 				var v := (to - _lead)
 				want = v.normalized()
-				var pace := _slowest() * _pace_scale * (MARCH_STEP if current_order == Order.MARCH else 1.0)
-				var speed := DummyEnemy.WALK_SPEED * pace * (Person.PANIC_SPEED if current_order == Order.CHARGE else 1.0)
-				_lead += v.normalized() * minf(speed * delta, v.length())
+				var speed := WarPace.lead_speed(_slowest(), _pace_scale, current_order, _rides(), v.length())
+				moved = minf(speed * delta, v.length())
+				_lead += want * moved
+			_lead_speed = moved / delta if delta > 0.0 else 0.0
 		Order.GUARD, Order.CREW:
 			if to != Vector2.INF:
+				moved = _lead.distance_to(to)
 				_lead = to
+			if delta > 0.0:
+				_lead_speed = lerpf(_lead_speed, moved / delta, minf(1.0, 6.0 * delta))  # (the thing's own step, a little smoothed: it moves in its own frames)
+		_:
+			_lead_speed = 0.0
 	if _shape != WarFormation.Shape.COLUMN and _foe_dir != Vector2.ZERO and (current_order == Order.MARCH or current_order == Order.CHARGE):
 		want = _foe_dir
 	if want != Vector2.ZERO:
@@ -332,8 +343,10 @@ func _look() -> void:
 	for p in _members:
 		if p.mind == Person.Mind.PANIC or p.mind == Person.Mind.FLEE or p.mind == Person.Mind.CONFUSED:
 			_fled += 1  # (Discord's confusion counts as flight: half a death, until it wears off, spec 8)
+			_cap(p, INF)
 			continue
 		if p.is_down() or p.held_by_god() or p.whisper_held():
+			_cap(p, INF)
 			continue  # a whisper's order (the attack order on a crusader foe) is the god's: the squad does not take him back
 		active.append(p)
 	_judge_break()
@@ -342,6 +355,8 @@ func _look() -> void:
 	var behind := 0.0
 	var n_ring := active.size()
 	var k_ring := 0
+	var march := march_speed()  # (CW3-2: the caps below are made from the squad's march speed, its lead's speed now and, for riders, its gallop)
+	var gallop := WarPace.gallop_speed(_slowest(), _pace_scale) if _rides() else 0.0
 	for p in active:
 		p.blow_scale = aura(p)
 		if current_order == Order.MARCH:
@@ -352,6 +367,7 @@ func _look() -> void:
 		var slot := _slot_pos(p, k_ring, n_ring)
 		k_ring += 1
 		if current_order == Order.ROUT:
+			_cap(p, WarPace.rout_speed(gallop if gallop > 0.0 else march))
 			_run(p, slot)
 			continue
 		behind += p.ground_pos.distance_to(slot)
@@ -360,15 +376,26 @@ func _look() -> void:
 		if blow > 0.0 and not passive and _may_engage(p, foes):
 			foe = _nearest(p, foes)
 		if foe != null:
+			_cap(p, WarPace.dress_cap(gallop) if gallop > 0.0 else WarPace.contact_cap(march))
 			if p.mind != Person.Mind.FIGHT or p.fight_target != foe:
 				p.fight(foe, FIGHT_SECONDS, blow, Person.FightRule.TARGET_ONLY, maxf(_sight_for(p), SIGHT_SHOOTER if foe.fight_reach > 3.0 and p.fight_reach < 3.0 else 0.0))
 			continue
 		if p.mind == Person.Mind.FIGHT:
 			p.stop_fighting()
+		if gallop > 0.0:
+			_cap(p, WarPace.dress_cap(gallop))
+		elif current_order == Order.CREW:
+			_cap(p, WarPace.crew_cap(_lead_speed, DummyEnemy.WALK_SPEED * p.pace, p.ground_pos.distance_to(_lead)))
+		else:
+			_cap(p, WarPace.dress_cap(_lead_speed))
 		var aim := slot + (facing * MARCH_LEAD if current_order == Order.MARCH else Vector2.ZERO)  # a figure stops short of its post: aim a step ahead of a moving slot
 		var off := p.anchor.distance_to(aim)
 		if p.mind != Person.Mind.POST or off > (0.15 if current_order == Order.MARCH else 0.6):
-			p.send_to_post(aim, false, current_order == Order.CHARGE or p.ground_pos.distance_to(slot) > CATCH_UP)
+			var hurried: bool = current_order == Order.CHARGE or p.ground_pos.distance_to(slot) > CATCH_UP
+			if p.mind == Person.Mind.POST and p.nudge_post(aim):  # (CW3-2: a slot that moved a little moves the route's last point; a new route starts at the cell behind him, and a figure no longer sprints to make that up)
+				p.hurrying = hurried
+			else:
+				p.send_to_post(aim, false, hurried)
 		if anchor.is_valid() and p.mind == Person.Mind.POST:
 			p.stand_face = facing  # a block's figure stands on its spot facing the block's way, never shifting about
 	_pace_scale = 1.0
@@ -396,6 +423,13 @@ func _judge_break() -> void:
 		target = _saved_target
 		_slot_of.clear()
 		_look_in = 0.0
+
+
+## Figure `p` goes at most `v` a second from now on (INF: no cap); his walking pace follows at once.
+func _cap(p: Person, v: float) -> void:
+	if p.speed_cap != v:
+		p.speed_cap = v
+		p.refresh_pace()
 
 
 func _run(p: Person, to: Vector2) -> void:
@@ -594,6 +628,29 @@ func broken() -> bool:
 ## Whether its unit rides (the knights' squad: a charge of hooves raises more dust).
 func mounted() -> bool:
 	return _unit0 == WarUnits.H4 or _unit0 == WarUnits.H10
+
+
+## Whether its lead gallops on a charge (CW3-1): the riders and the Champion.
+func _rides() -> bool:
+	return mounted() or _unit0 == WarUnits.H9
+
+
+## The squad's lead's speed on a march now (CW3-2): a block's member reads the block's.
+func march_speed() -> float:
+	if anchor.is_valid() and _block_march >= 0.0:
+		return _block_march
+	return WarPace.march_speed(_slowest(), _pace_scale)
+
+
+## How fast the lead moved last frame.
+func lead_speed_now() -> float:
+	return _lead_speed
+
+
+## A battalion tells its member how fast the block's lead moved this frame and what the block's march speed is.
+func set_block_speeds(now: float, march: float) -> void:
+	_lead_speed = now
+	_block_march = march
 
 
 ## The rank (0: the front) of the slot `p` holds now; -1 for a figure with none (down, fled, held).
@@ -809,6 +866,8 @@ func release_figures(list: Array) -> void:
 	var keep: Array[Person] = []
 	for p in _members:
 		if list.has(p):
+			if is_instance_valid(p):
+				p.speed_cap = INF
 			_blow.erase(p)
 			_role.erase(p)
 			_unit.erase(p)

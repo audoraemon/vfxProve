@@ -8,7 +8,8 @@ const Rig := preload("res://tests/test_war_squad.gd")
 const Dir := preload("res://tests/test_crusade_director.gd")
 const DT := 0.05
 ## The digest of a lone squad's march-and-hold (positions rounded to 1/100) on the tree before the battalion hooks existed (ca3f753a).
-const LONE_DIGEST := -673131
+## Crusade War 3 Task 1 re-pinned it (-673131 before): the lone squad now marches and fights at the pace model's speeds (WarPace), so its figures stand elsewhere at 30 s.
+const LONE_DIGEST := -206266
 
 
 static func run(t) -> void:

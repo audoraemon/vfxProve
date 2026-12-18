@@ -503,6 +503,8 @@ var _turn_left := 0.0
 var dread_balked_at := -INF
 ## Powers' holds on its pace, by the power's instance id -> the share kept (hold_pace()).
 var pace_holds := {}
+## The most this figure walks a second (units a second), set by his War Field squad at each look (WarSquad); INF (the default, every figure outside the War Field) is no cap.
+var speed_cap := INF
 ## Decree's law on it (LawMark), while one holds it; null for none. Only LawMark sets it: ask LawMark, never this.
 var law: LawMark
 ## The field this person is in, for blows that kill (null for one made on its own).
@@ -977,7 +979,12 @@ func _mind_speed() -> float:
 	# A status may slow it too (Death Mark's "slow": the share of its pace it keeps), or a power's hold on its pace
 	# (pace_hold()): the stronger of the two.
 	var v := _base_speed() * (SICK_PACE if sick_left > 0.0 else 1.0) * minf(float(statuses.get(&"slow", 1.0)), pace_hold())
-	return v * grid.pace_at(ground_pos) if grid != null else v
+	if grid != null:
+		v *= grid.pace_at(ground_pos)
+	# Crusade War 3 (CW3-2): the War Field's squad caps its figure's speed, last of all, so no status or hold ever raises it; a power's panic and flight are the god's, never capped.
+	if speed_cap != INF and mind != Mind.PANIC and mind != Mind.FLEE:
+		v = minf(v, speed_cap)
+	return v
 
 
 ## A power holds its pace (`share` of it kept, 0 for no step of its own), under its own `source` (the power's instance id):
@@ -3432,6 +3439,24 @@ func send_to_post(at: Vector2, rally := false, hurried := false) -> void:
 	hurrying = hurried
 	walk_speed = _mind_speed()
 	set_goal(at)
+
+
+## Crusade War 3 (CW3-2): a soldier walking a route to his post whose post has moved a little (a marching slot) has the route's last point follow it, so no new route starts at the
+## cell behind him (at a walk a figure sent anew every look went back and forth and got nowhere). False when he has no route under way past its last turn or the post moved
+## more than NUDGE_MAX: send_to_post() then. Only the War Field's squads call it.
+const NUDGE_MAX := 2.0
+
+
+func nudge_post(at: Vector2) -> bool:
+	if grid == null or _goal == Vector2.INF or _path.is_empty() or _leg >= _path.size() or at.distance_to(_goal) > NUDGE_MAX:
+		return false
+	var cell := grid.nearest_walkable(at)
+	if cell == Vector2.INF:
+		return false
+	anchor = at
+	_goal = at
+	_path[_path.size() - 1] = cell
+	return true
 
 
 ## An ordinary guard standing at the post the town gave him (GuardJobs' "standing at his post"): alive, POST or HOLD,

@@ -197,19 +197,24 @@ func step(delta: float) -> void:
 	if _dirty:
 		_rebuild()
 	var want := Vector2.ZERO
+	var moved := 0.0
 	if _order == WarSquad.Order.MARCH or _order == WarSquad.Order.CHARGE:
 		var to := _point()
 		if to != Vector2.INF and _lead.distance_to(to) > 0.05:
 			var v := to - _lead
 			want = v.normalized()
-			var pace := (slowest if slowest < 99.0 else 1.0) * scale * (WarSquad.MARCH_STEP if _order == WarSquad.Order.MARCH else 1.0)
-			var speed := DummyEnemy.WALK_SPEED * pace * (Person.PANIC_SPEED if _order == WarSquad.Order.CHARGE else 1.0)
-			_lead += want * minf(speed * delta, v.length())
+			var speed := WarPace.lead_speed(slowest if slowest < 99.0 else 1.0, scale, _order, false, v.length())
+			moved = minf(speed * delta, v.length())
+			_lead += want * moved
 			if _lead.distance_squared_to(_trail[_trail_head]) >= TRAIL_STEP * TRAIL_STEP:
 				_trail_head = (_trail_head + 1) % TRAIL_POINTS
 				_trail[_trail_head] = _lead
 		if _arr != COLUMN and foe != Vector2.ZERO:
 			want = foe
+	var now := moved / delta if delta > 0.0 else 0.0  # (CW3-2: the members cap their figures' dressing and contact by the block's speed)
+	var march := WarPace.march_speed(slowest if slowest < 99.0 else 1.0, scale)
+	for m in _members:
+		m.set_block_speeds(now, march)
 	if want != Vector2.ZERO:
 		var diff := facing.angle_to(want)
 		facing = facing.rotated(clampf(diff, -WarSquad.TURN_RATE * delta, WarSquad.TURN_RATE * delta))

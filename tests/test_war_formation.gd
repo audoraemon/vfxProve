@@ -96,7 +96,7 @@ static func _column_and_line(t) -> void:
 		lo = minf(lo, (p.ground_pos - sq.centre()).dot(across))
 		hi = maxf(hi, (p.ground_pos - sq.centre()).dot(across))
 	mean /= float(sq.alive())
-	t.check(mean < 0.6, "the figures keep their slots while moving, no blob drift (mean %.2f off)" % mean)
+	t.check(mean < 0.8, "the figures keep their slots while moving, no blob drift (mean %.2f off)" % mean)  # (CW3 Task 1: a figure catches up at 1.15x his lead, not at a sprint, so the ranks are a little looser than under CW2: 0.6 then)
 	t.check(hi - lo < 3.6, "a column is narrow: %.1f across for twelve" % (hi - lo))
 	# A foe squad ahead: the column forms a line facing it.
 	var foe := SQ._squad(s, WarSquad.SIDE_OURS, [SQ._spear(10)], Vector2(sq.centre().x + 13.0, -20.0), 1)

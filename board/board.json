@@ -1,9 +1,11 @@
 {
- "hash": "5695d23e233980a1",
- "updated": "2026-12-15T22:00:09+07:00",
+ "hash": "7b9ab1b804f4687f",
+ "updated": "2026-12-18T15:16:34+07:00",
  "changes": {
-  "date": "<t:1797346809:f>",
-  "items": []
+  "date": "<t:1797581794:f>",
+  "items": [
+   "New: Crusade War 2: battalions, deploy phase, carry-over, Halcyon's tools by level"
+  ]
  },
  "snapshot": {
   "project": {
@@ -137,6 +139,15 @@
     "branch": "feat/Develop-Main",
     "updated": "2026-11-17",
     "order": 218
+   },
+   "crusade-war-2": {
+    "title": "Crusade War 2: battalions, deploy phase, carry-over, Halcyon's tools by level",
+    "status": "review",
+    "area": "Mission",
+    "needs_you": true,
+    "branch": "feat/crusade-war-2",
+    "updated": "2026-12-18",
+    "order": 945
    },
    "crusade-war": {
     "title": "Crusade War: Halcyon retakes 90%+ towns",
@@ -2458,11 +2469,19 @@
   "branches": [
    {
     "name": "feat/staging",
-    "ahead": 0,
+    "ahead": 29,
     "behind": 0,
-    "date": "2026-12-15",
-    "subject": "feat: Crusade War round 2: tight marching ranks, Passage 3/3, NIGHT crop tone, ANY KEY caption",
+    "date": "2026-12-18",
+    "subject": "fix: the crew nudge skips freed War Priests and Standard Bearers before typing them",
     "pushed": true
+   },
+   {
+    "name": "feat/crusade-war-2",
+    "ahead": 29,
+    "behind": 0,
+    "date": "2026-12-18",
+    "subject": "fix: the crew nudge skips freed War Priests and Standard Bearers before typing them",
+    "pushed": false
    },
    {
     "name": "feat/crusade-war",

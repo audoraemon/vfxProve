@@ -74,6 +74,7 @@ static func _roll_tower(d: CrusadeDirector, left: float) -> void:
 static func _wreck_ram(d: CrusadeDirector) -> void:
 	for i in WarRam.RAM_BLOWS:
 		d._cast_no += 1
+		d.ram._clock += WarRam.BLOW_GAP + 0.1  # blows of one frame count once (BLOW_GAP): the helper lets the ram's clock pass between them
 		d.ram.take_blow(&"fire")
 
 

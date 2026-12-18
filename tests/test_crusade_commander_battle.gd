@@ -208,6 +208,14 @@ static func _hunter(t) -> void:
 	t.check(d._quarry() == d.prophet, "the Prophet is the first quarry")
 	var ranks: Array = d._quarry_named.map(func(q: Dictionary) -> int: return int(q.rank))
 	t.check(ranks[0] >= ranks[1] and ranks[1] >= ranks[2], "the named follow by rank (%s)" % [ranks])
+	var named_ok := true
+	for q: Dictionary in d._quarry_named:
+		var id := -1
+		for sq in d.ours:
+			if sq.named.has(q.p):
+				id = int(sq.named[q.p])
+		named_ok = named_ok and id >= 0 and String(q.name) != "" and d.named_name(id) == String(q.name)
+	t.check(named_ok, "each quarry is the figure carrying a named veteran's name, and keeps that name")
 	# crossbows prefer the quarry
 	var near: Person = d.prophet
 	t.check(d._prefer_crossbow(near) < d._prefer_crossbow(d._quarry_named[0].p) + 1 and d._prefer_crossbow(near) == -1 and d._prefer_crossbow(d._quarry_named[1].p) == -1, "crossbows prefer the Prophet and the named")

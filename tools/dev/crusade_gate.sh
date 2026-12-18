@@ -24,6 +24,11 @@
 #                     Every type's gate line must say route=god:<that type> (a file under another type's name is not judged); a missing file is FAIL.
 #   --from-refs=FILE  with --type: passed to gate.sh, which reads the runs from refs_check.sh's per-row lines and runs nothing (CI)
 #   --jobs=N          passed to gate.sh (its default is 6 runs at once; 3 here, or 2 while another session runs Godot)
+#   --commander=<marshal|zealot|siege|hunter>  (CW3, default marshal) Halcyon's commander for the run (a run with a commander is the cmd set: saved as alt.<deploy>.cmd-<id>.lv<N>)
+#   --veterans=N --named=K  (CW3) the muster brings N veterans, K of them named (the hunter set: --deploy=auto --level=4 --commander=hunter --veterans=6 --named=3)
+#   --deploy=gate --works=auto  (CW3 wall set) the gate with the type's own works bought, at --level=N (2 = the tower, 3 = the catapult on the wall); saved as alt.gate.wall.lv<N>
+#   --bar=2|3         the wins a type needs per set (CW3 default 3; --bar=2 reproduces CW2's judge); passed to gate.sh --wins= and used again by --judge
+#   --judge --set=cmd | wall   the CW3 sets: cmd:zealot (level 1), cmd:siege (level 5), cmd:hunter (level 4), wall:2, wall:3; the base set also prints drift=<median-177> and FAILs past +-MEDIAN_DRIFT (15)
 # A call with neither --type, --case nor --judge is refused (exit 2). Exit 1 on FAIL.
 set -u
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -31,6 +36,8 @@ TYPES="ruin death veil passage decree dominion"
 LOOKS="day night"
 SCEN=crusade
 LVS="2 3 4 5 6 7"
+MEDIAN_DRIFT=15; BASE_MEDIAN=177
+CMD=""; VETS=""; NAMED=""; WORKS=""; BAR=3
 TYPE=""; WITHNONE=0; SAVE=""; JUDGE=""; JOBS=""; FROM=""; ONELOOK=""; MUSTER=""; DEPLOY=gate; LEVEL=1; CASE=""; SET=all
 for a in "$@"; do case "$a" in
   --type=*) TYPE="${a#--type=}";;
@@ -44,6 +51,11 @@ for a in "$@"; do case "$a" in
   --deploy=*) DEPLOY="${a#--deploy=}";;
   --level=*) LEVEL="${a#--level=}";;
   --case=*) CASE="${a#--case=}";;
+  --commander=*) CMD="${a#--commander=}";;
+  --veterans=*) VETS="${a#--veterans=}";;
+  --named=*) NAMED="${a#--named=}";;
+  --works=*) WORKS="${a#--works=}";;
+  --bar=*) BAR="${a#--bar=}";;
   --from-refs=*) FROM="${a#--from-refs=}";;
   *) echo "crusade_gate.sh: unknown option $a" >&2; exit 2;;
 esac; done
@@ -65,7 +77,11 @@ fi
 if [ -n "$MUSTER" ] && [ "$MUSTER" != capital ]; then echo "crusade_gate.sh: --muster=$MUSTER is not capital" >&2; exit 2; fi
 if [ -n "$SAVE" ] && [ -z "$TYPE" ] && [ -z "$CASE" ]; then echo "crusade_gate.sh: --save only goes with a run" >&2; exit 2; fi
 if [ "$WITHNONE" = 1 ] && [ -z "$TYPE" ]; then echo "crusade_gate.sh: --with-none only goes with --type" >&2; exit 2; fi
-case "$SET" in base|pos|works|lv|all) :;; *) echo "crusade_gate.sh: --set=$SET is not base, pos, works, lv or all" >&2; exit 2;; esac
+case "$BAR" in 2|3) :;; *) echo "crusade_gate.sh: --bar=$BAR is not 2 or 3" >&2; exit 2;; esac
+case "$CMD" in ""|marshal|zealot|siege|hunter) :;; *) echo "crusade_gate.sh: --commander=$CMD is not marshal, zealot, siege or hunter" >&2; exit 2;; esac
+[ -z "$WORKS" ] || [ "$WORKS" = auto ] || { echo "crusade_gate.sh: --works=$WORKS is not auto" >&2; exit 2; }
+[ "$CMD" = marshal ] && CMD=""
+case "$SET" in base|pos|works|lv|cmd|wall|all) :;; *) echo "crusade_gate.sh: --set=$SET is not base, pos, works, lv, cmd, wall or all" >&2; exit 2;; esac
 
 if [ -n "$CASE" ]; then
   # --- none_works: every work bought at the position, nothing cast; day odd / night even
@@ -89,13 +105,16 @@ fi
 if [ -n "$TYPE" ]; then
   # --- run one type: its gate.sh call per look (base) or one alt-look call (a position or a level), nothing around them
   rc_all=0
-  if [ "$DEPLOY" = gate ] && [ "$LEVEL" = 1 ]; then
+  if [ "$DEPLOY" = gate ] && [ "$LEVEL" = 1 ] && [ -z "$CMD" ] && [ -z "$WORKS" ]; then
     runs="${ONELOOK:-$LOOKS}"
   else
     [ -n "$ONELOOK" ] && { echo "crusade_gate.sh: --look is for the base set (a position or level set plays day odd / night even)" >&2; exit 2; }
     [ -n "$MUSTER" ] && { echo "crusade_gate.sh: --muster is for the base set" >&2; exit 2; }
     runs="alt"
-    key="alt"; [ "$DEPLOY" != gate ] && key="$key.$DEPLOY"; [ "$LEVEL" -gt 1 ] && key="$key.lv$LEVEL"
+    key="alt"; [ "$DEPLOY" != gate ] && key="$key.$DEPLOY"
+    [ -n "$CMD" ] && key="$key.cmd-$CMD"
+    [ -n "$WORKS" ] && [ "$DEPLOY" = gate ] && key="$key.gate.wall"
+    { [ "$LEVEL" -gt 1 ] || [ -n "$CMD" ]; } && key="$key.lv$LEVEL"
   fi
   for look in $runs; do
     extra="--dev-tree"
@@ -104,12 +123,16 @@ if [ -n "$TYPE" ]; then
       case "$DEPLOY" in
         ford|hill) extra="$extra --deploy=$DEPLOY --works=auto";;
         auto) extra="$extra --deploy=auto --works=auto";;
+        gate) [ -n "$WORKS" ] && extra="$extra --deploy=gate --works=auto";;
       esac
+      [ -n "$CMD" ] && extra="$extra --commander=$CMD"
+      [ -n "$VETS" ] && extra="$extra --veterans=$VETS"
+      [ -n "$NAMED" ] && extra="$extra --named=$NAMED"
     else
       extra="$extra --look=$look"
     fi
     [ -n "$MUSTER" ] && extra="$extra --muster=$MUSTER"
-    args=("$SCEN" "--god=$TYPE:1" "--extra=$extra")
+    args=("$SCEN" "--god=$TYPE:1" "--extra=$extra" "--wins=$BAR")
     [ "$look" = alt ] && args+=("--look-alt")
     [ "$WITHNONE" = 1 ] && args+=("--with-none")
     [ -n "$JOBS" ] && args+=("--jobs=$JOBS")
@@ -155,6 +178,9 @@ judge_set() {
       verdict=$(echo "$line" | awk '{print $NF}')
       nl=$(echo "$line" | grep -a -o 'none_lost=[0-9]*/3' | cut -d= -f2)
       if [ -n "$nl" ]; then none_lost=$((none_lost + ${nl%%/*})); none_files=$((none_files + 1)); fi
+      # the bar is the judge's: a saved line that failed only for its 2/3 passes at --bar=2 (idle and the rest still judged)
+      if [ "$verdict" != PASS ] && [ "$BAR" = 2 ] && [ "${wins%%/*}" = 2 ] && [ -n "$idle" ] && ! awk -v a="$idle" 'BEGIN{exit !(a>45)}'; then verdict=PASS; fi
+      if [ "${wins%%/*}" -lt "$BAR" ] 2>/dev/null; then verdict=FAIL; fi
       if [ "$verdict" != PASS ]; then allok=0; type_ok=0; fi
       case "$idle" in ""|*[!0-9.]*) :;; *) idle_all=$(awk -v a="$idle_all" -v b="$idle" 'BEGIN{print (b>a)?b:a}');; esac
       t=$(grep -a "^$SCEN play seed=" "$f" | grep -a 'won=true' | grep -a -o 'time=[0-9.]*' | cut -d= -f2)
@@ -176,10 +202,17 @@ judge_set() {
   if [ "$judge_median" = 1 ]; then
     case "$median" in ""|-|*[!0-9]*) allok=0;; *) { [ "$median" -lt 150 ] || [ "$median" -gt 240 ]; } && allok=0;; esac
   fi
+  local drift="-"
+  if [ "$label" = base ]; then
+    case "$median" in ""|-|*[!0-9]*) allok=0;; *)
+      drift=$((median - BASE_MEDIAN))
+      { [ "$drift" -gt "$MEDIAN_DRIFT" ] || [ "$drift" -lt "-$MEDIAN_DRIFT" ]; } && allok=0;;
+    esac
+  fi
   SET_OK=$allok
   local v=PASS; [ "$allok" = 1 ] || v=FAIL
   if [ "$label" = base ]; then
-    echo "crusade_gate set=base pass=$pass/6 none_lost=$none_lost/$((none_files * 3)) median=$median $v"
+    echo "crusade_gate set=base pass=$pass/6 none_lost=$none_lost/$((none_files * 3)) median=$median drift=$drift $v"
   else
     echo "crusade_gate set=$label pass=$pass/6 none_lost=$none_lost/$((none_files * 3)) median=$median idle=$idle_all $v"
   fi
@@ -215,6 +248,12 @@ case "$SET" in pos|all)
 esac
 case "$SET" in works|all) run_set judge_works;; esac
 case "$SET" in lv|all) for n in $LVS; do run_set judge_set "lv:$n" "alt.auto.lv$n" 0; done;; esac
+case "$SET" in cmd|all)
+  run_set judge_set cmd:zealot "alt.auto.cmd-zealot.lv1" 0
+  run_set judge_set cmd:siege "alt.auto.cmd-siege.lv5" 0
+  run_set judge_set cmd:hunter "alt.auto.cmd-hunter.lv4" 0;;
+esac
+case "$SET" in wall|all) for n in 2 3; do run_set judge_set "wall:$n" "alt.gate.wall.lv$n" 0; done;; esac
 if [ "$SET" = all ]; then
   if [ "$all_ok" = 1 ]; then echo "crusade_gate set=all PASS"; else echo "crusade_gate set=all FAIL"; fi
 fi

@@ -1090,20 +1090,19 @@ func commander() -> String:
 	return WarCommander.valid(muster.commander) if muster != null else WarCommander.MARSHAL
 
 
-## Our leaders the Hunter runs for, best first: each named veteran of the muster paired with a figure of the veterans' squad (Task 8 will name the figures; until then the first living ones stand
-## for them) and ranked by CrusadeBook.rank_of, then by kills. Nothing for any other commander.
+## Our leaders the Hunter runs for, best first: each named veteran of the muster, the figure `_stand_named` gave his name to (`_named_at`), ranked by CrusadeBook.rank_of, then by kills.
+## Nothing for any other commander.
 func _name_quarry() -> void:
 	_quarry_named = []
 	if commander() != WarCommander.HUNTER:
 		return
-	var vets: Array[Person] = []
-	for sq in ours:
-		if String(_role[sq]) == "gate":
-			vets.append_array(sq.members())
-	var list: Array = muster.named
-	for i in mini(list.size(), vets.size()):
-		var v: Dictionary = list[i]
-		_quarry_named.append({"p": vets[i], "rank": CrusadeBook.rank_of(v), "kills": int(v.get("kills", 0)), "i": i})
+	var words := muster.named_words()
+	for i in muster.named.size():
+		var v: Dictionary = muster.named[i]
+		var p: Variant = _named_at.get(int(v.get("id", -1)))
+		if p == null or not is_instance_valid(p):
+			continue
+		_quarry_named.append({"p": p, "rank": CrusadeBook.rank_of(v), "kills": int(v.get("kills", 0)), "i": i, "name": words[i] if i < words.size() else ""})
 	_quarry_named.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if int(a.rank) != int(b.rank):
 			return int(a.rank) > int(b.rank)
@@ -1133,7 +1132,7 @@ func _quarry() -> Person:
 	return null
 
 
-## The quarry's words for a tag: "OUR PROPHET", or "A SERGEANT" for a named veteran of that rank.
+## The quarry's words for a tag: "OUR PROPHET", or the named veteran's own name (his rank and name as the Results screen has them).
 func _quarry_words() -> String:
 	var q := _quarry()
 	if q == null:
@@ -1142,7 +1141,7 @@ func _quarry_words() -> String:
 		return TAG_PROPHET
 	for n in _quarry_named:
 		if n.p == q:
-			return "A %s" % CrusadeBook.rank_title(int(n.rank)).to_upper()
+			return String(n.name).to_upper() if String(n.name) != "" else "A %s" % CrusadeBook.rank_title(int(n.rank)).to_upper()
 	return ""
 
 

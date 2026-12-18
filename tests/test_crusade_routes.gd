@@ -30,6 +30,7 @@ static func run(t) -> void:
 	_none(t)
 	_battle(t)
 	_answers(t)
+	_gate_fixes(t)
 	City.use(&"aldermere")
 
 
@@ -193,6 +194,7 @@ static func _answers(t) -> void:
 			"tower":
 				TOOLS._go(s, CrusadeDirector.SECOND_WAVE_AT + 0.5)
 				TOOLS._roll_tower(d, 20.0)
+				TOOLS._go(s, 0.5)  # a step, so the tower's pace (WarPace, CW3 Task 1) is set and its ETA is real
 			"catapult":
 				TOOLS._go(s, CrusadeDirector.SECOND_WAVE_AT + 0.5)
 				var cat := d.catapult
@@ -206,7 +208,58 @@ static func _answers(t) -> void:
 				TOOLS._go(s, WarRiders.RIDERS_AT + 3.0)
 		d.bearers.clear()
 		d.priests.clear()
+		d.sanctum._priests.clear()  # (the priests' rings hold a cast at the wall off; none stands in this staging)
+		d.sanctum._rings.clear()
 		TOOLS._wreck_ram(d)
 		var one: String = ROUTES.act(type, FakeBc.new(), ctx)
 		t.check(one.contains(String(c[3])), "%s at level %d, the %s staged: answers with \"%s\" (did: %s)" % [type, int(c[1]), c[2], c[3], one])
 		TOOLS._done(s)
+
+
+## Crusade War 3 Task 11 (the gate's policy fixes): a ctx for one key of a type in a level-1 world.
+static func _ctx_for(s: Dictionary, type: String, only: Array) -> Dictionary:
+	var keys := GodTree.keys_for(type, 1)
+	var rules: Rules = s.rules
+	rules.free_play = true
+	rules.loadout = PackedStringArray(keys)
+	rules.caster = func(_sc: GDScript, _g: Vector2, _e: Dictionary) -> FxTimeline: return FxTimeline.new()
+	var slots := {}
+	for i in keys.size():
+		if String(keys[i]) in only:
+			slots[String(keys[i])] = i
+	return {"rules": rules, "slots": slots, "d": s.d, "crowd": s.crowd, "memo": {}, "mission": null}
+
+
+static func _gate_fixes(t) -> void:
+	# Passage lifts only a mark with at most LIFT_LONE of Halcyon's within the beam: a crowd is not set down in our spears (seed 3 at the ford, seeds 2 and 3 on the hill)
+	var s := TOOLS._world(1)
+	var d: CrusadeDirector = s.d
+	TOOLS._go(s, 0.5)
+	var lone := false
+	var crowded := false
+	for m in ROUTES.marks(d):
+		if ROUTES.neighbours(d, m) <= ROUTES.LIFT_LONE:
+			lone = true
+		else:
+			crowded = true
+	var one: String = ROUTES.act("passage", FakeBc.new(), _ctx_for(s, "passage", ["skylift"]))
+	t.check(one.begins_with("skylift the") == lone, "passage lifts a mark exactly when one stands with at most %d about him (lone %s, crowded %s, did: %s)" % [ROUTES.LIFT_LONE, lone, crowded, one])
+	t.check(ROUTES.neighbours(d, d.bearers[0]) >= 0 and ROUTES.LIFT_LONE >= 1, "neighbours counts figures within the beam")
+	TOOLS._done(s)
+	# the champion is down only after wave 3 came and he is gone
+	var c := TOOLS._world(1)
+	t.check(not ROUTES.champion_down(c.d), "before wave 3 the Champion is not 'down'")
+	TOOLS._go(c, CrusadeDirector.CHAMPION_AT + 3.0)
+	var alive_champ: bool = ROUTES.champion(c.d) != null
+	t.check(ROUTES.champion_down(c.d) == (not alive_champ), "after wave 3 the Champion is down exactly when he stands no more")
+	TOOLS._done(c)
+	# Death fells the Champion before it marks any crew, and marks the ram's crew once he is down
+	var w := TOOLS._world(1)
+	TOOLS._go(w, CrusadeDirector.CHAMPION_AT + 6.0)
+	w.d.bearers.clear()
+	w.d.priests.clear()
+	w.d.sanctum._priests.clear()
+	w.d.sanctum._rings.clear()
+	var dm: String = ROUTES.act("death", FakeBc.new(), _ctx_for(w, "death", ["deathmark"]))
+	t.check(ROUTES.champion(w.d) == null or dm.contains("champion"), "death marks the Champion first when he rides (did: %s)" % dm)
+	TOOLS._done(w)

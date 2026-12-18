@@ -1,18 +1,16 @@
 {
- "hash": "7b9ab1b804f4687f",
- "updated": "2026-12-18T15:16:34+07:00",
+ "hash": "a51e7386bc679dea",
+ "updated": "2026-12-18T16:09:33+07:00",
  "changes": {
-  "date": "<t:1797581794:f>",
-  "items": [
-   "New: Crusade War 2: battalions, deploy phase, carry-over, Halcyon's tools by level"
-  ]
+  "date": "<t:1797584973:f>",
+  "items": []
  },
  "snapshot": {
   "project": {
    "version": "v0.12",
    "tag": "kak-sight-calm",
    "tests": 26424,
-   "updated": "2026-12-15"
+   "updated": "2026-12-18"
   },
   "tasks": {
    "ability-icons-pixellab": {
@@ -2467,6 +2465,14 @@
    }
   },
   "branches": [
+   {
+    "name": "feat/crusade-war-3",
+    "ahead": 30,
+    "behind": 0,
+    "date": "2026-12-18",
+    "subject": "docs: Crusade War 3 design and plan (steady pace, hold the line, archers on the wall, textured field, named veterans, commanders)",
+    "pushed": false
+   },
    {
     "name": "feat/staging",
     "ahead": 29,

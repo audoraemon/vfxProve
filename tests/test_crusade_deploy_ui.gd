@@ -122,7 +122,7 @@ static func _layout(t) -> void:
 		var middle := right.position.x - left.end.x
 		t.check(middle >= 340.0 and left.size.x <= 640.0 * 0.22 and right.size.x <= 640.0 * 0.22,
 			"%s: each dock is at most 22%% wide and the middle stays clear (%.0f of 640)" % [at, middle])
-		t.check(left.size.y <= 245.0 and right.size.y <= 175.0, "%s: the docks are only as tall as they need (%.0f, %.0f)" % [at, left.size.y, right.size.y])
+		t.check(left.size.y <= 245.0 and right.size.y <= 240.0, "%s: the docks are only as tall as they need (%.0f, %.0f)" % [at, left.size.y, right.size.y])
 		t.check(p.overflow().is_empty(), "%s: every line fits its dock (%s)" % [at, p.overflow()])
 		var inside := true
 		for h: Dictionary in r.hits:

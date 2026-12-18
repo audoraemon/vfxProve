@@ -557,7 +557,7 @@ func crusade_line(id: String) -> String:
 	var state := crusade_state(id)
 	if state == "":
 		return ""
-	return HubStatus.crusade_words(_slot, id, true)
+	return HubStatus.crusade_words(_slot, id, true, true)
 
 
 ## The same line as the plate has room for it, the town left out (the plate's heading is the town): "Crusade at the gates", "Crusade in N
@@ -571,13 +571,34 @@ func crusade_plate_line(id: String) -> String:
 	return ""
 
 
-## "Brings a siege tower", "Brings a catapult and riders": the plate's first row, in the short list form ("Brings siege tower, catapult") when the words would not fit
-## the head's width.
-static func brings_text(tools: PackedStringArray) -> String:
+## "Brings a siege tower", "Brings a catapult and riders": the plate's tool row, in the short list form ("Brings siege tower, catapult") and then with the tower's
+## "siege" dropped when the words would not fit `room` (the plate's full width by default).
+static func brings_text(tools: PackedStringArray, room := PLATE.size.x - 28.0) -> String:
 	var words := "Brings %s" % HubStatus.tools_words(tools)
-	if UiTheme.width(words, UiTheme.SIZE_SMALL) <= PLATE.size.x - 28.0:
+	if UiTheme.width(words, UiTheme.SIZE_SMALL) <= room:
 		return words
-	return "Brings %s" % HubStatus.tools_list(tools)
+	words = "Brings %s" % HubStatus.tools_list(tools)
+	if UiTheme.width(words, UiTheme.SIZE_SMALL) <= room:
+		return words
+	return words.replace("siege tower", "tower")
+
+
+## The plate's leader row (Crusade War 3, spec 8.5): "Led by <name>, the <Temperament>" or the longest shorter form that fits `room`.
+static func leader_text(commander: String, p_name: String, room: float) -> String:
+	var forms := WarCommander.led_forms(commander, p_name)
+	for f in forms:
+		if UiTheme.width(f, UiTheme.SIZE_SMALL) <= room:
+			return f
+	return forms[forms.size() - 1]
+
+
+## The width a row has beside the Descend seal, and the width a row above its top has (row 0 of the crusade plate).
+func seal_room() -> float:
+	return descend_rect().position.x - (PLATE.position.x + 18.0) - 2.0
+
+
+func full_room() -> float:
+	return PLATE.end.x - 10.0 - (PLATE.position.x + 18.0)
 
 
 ## Halcyon's level at a crusade town, written beside its name on the plate: "2nd crusade"; "" when none is planned there.
@@ -585,24 +606,30 @@ func crusade_level_text(id: String) -> String:
 	return "%s crusade" % HubStatus.ordinal(CrusadeBook.level_of(_slot, id)) if crusade_state(id) != "" else ""
 
 
-## The rows a crusade town's plate adds (Crusade War 2, spec 6.6, no hidden losses): as [text, kind] rows below the people line, in order -- what it
-## brings (only when it brings a tool), the crusade's state, the veterans and the banners taken, what each fall costs, and what the town pays (Halcyon's
-## level stands beside the name). Short forms: the plate is narrow. [] for a town with no crusade planned.
+## The rows a crusade town's plate adds (Crusade War 2, spec 6.6, no hidden losses; Crusade War 3, spec 8.5): who leads Halcyon (the one row clear of the
+## seal), what it brings (only when it brings a tool), the crusade's state, the veterans and the banners taken, what each fall costs, and what the town pays
+## (Halcyon's level stands beside the name). Short forms: the plate is narrow, and it grows no taller than five rows (the town's spot ends above it): a
+## muster with a tool has no pay row, and a besieged one says "Besieged: pays no Faith" in the state's place. [] for a town with no crusade planned.
 func crusade_plate_rows(id: String) -> Array:
 	var state := crusade_state(id)
 	if state == "":
 		return []
 	var muster := CrusadeBook.muster_for(_slot, id)
 	var rows: Array = []
+	rows.append([leader_text(muster.commander, muster.commander_name, full_room()), ""])
 	if not muster.tools.is_empty():
-		rows.append([brings_text(muster.tools), "red"])
-	rows.append([crusade_plate_line(id), "soft" if state == "held" else "red"])
+		rows.append([brings_text(muster.tools, seal_room()), "red"])
+	var night := night_lines(id)
+	if state == "besieged" and not muster.tools.is_empty():
+		rows.append([BESIEGED_LINE, "red"])
+	else:
+		rows.append([crusade_plate_line(id), "soft" if state == "held" else "red"])
 	rows.append(["%s, %s" % [HubStatus.counted(muster.veterans, "veteran"), HubStatus.counted(int(_slot.trophies.get(id, 0)), "banner")], ""])
 	rows.append(["Each fall costs %s" % HubStatus.counted(Conquest.FALLEN_COST, "believer"), ""])
-	var night := night_lines(id)
-	var pay := _second_row(id, night) if state != "besieged" else [night[1] if night.size() >= 2 else "", "soft"]
-	if String(pay[0]) != "":
-		rows.append(pay)
+	if rows.size() < 5:
+		var pay := _second_row(id, night) if state != "besieged" else [night[1] if night.size() >= 2 else "", "soft"]
+		if String(pay[0]) != "":
+			rows.append(pay)
 	return rows
 
 

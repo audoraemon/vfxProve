@@ -657,7 +657,7 @@ func brief_rows() -> Array:
 	]
 
 
-## The crusade's briefing (Crusade War, spec 4; Crusade War 2, spec 6.6): what Halcyon brings and which crusade it is, the win and the loss, the two
+## The crusade's briefing (Crusade War, spec 4; Crusade War 2, spec 6.6; Crusade War 3, spec 8.5): what Halcyon brings and which crusade it is, who leads him and what he does, the win and the loss, the two
 ## hosts with the veterans, what each fall costs with the banners taken, and what winning and losing do to the town. The loadout is the god's whole
 ## tree, so no row for it, and the battle's own sentence gives way to BRINGS (the ram is its first word). Short forms: the panel is 126 px wide.
 func _crusade_rows() -> Array:
@@ -673,13 +673,17 @@ func _crusade_rows() -> Array:
 		if tools != "":
 			brings += ", %s" % tools
 	var banners := int(god.trophies.get(mission.muster.town, 0)) if god != null and mission.muster != null else 0
+	var lead_id: String = mission.muster.commander if mission.muster != null else WarCommander.MARSHAL
+	var lead_name: String = mission.muster.commander_name if mission.muster != null else ""
+	var lead_title := String(WarCommander.words(lead_id).title)
 	return [
 		["BRINGS", "%s; %s crusade" % [brings, HubStatus.ordinal(level)]],
-		["WIN", mission.goal],
+		["LEADER", "%s%s" % [lead_name + ", " if lead_name != "" else "", lead_title]],
+		["WIN", mission.goal.replace(" from %s" % town, " off")],  # the town is named by IF LOST; a shorter row leaves LEADER its place
 		["LOSE", mission.lose],
 		["HOSTS", hosts],
 		["COST", "A fall costs %s; %s taken" % [HubStatus.counted(Conquest.FALLEN_COST, "believer"), HubStatus.counted(banners, "banner")]],
-		["IF WON", "Held: Faith +%d, +%d toward your next level; survivors kept up to %d" % [CrusadeBook.CRUSADE_FAITH * tier, GodNight.MAIN_DP * tier, vet_cap]],
+		["IF WON", "Held: Faith +%d, +%d toward next level; survivors kept up to %d" % [CrusadeBook.CRUSADE_FAITH * tier, GodNight.MAIN_DP * tier, vet_cap]],
 		["IF LOST", "%s falls to %d%%; its veterans are lost" % [town, Conquest.FALL_PERCENT]],
 	]
 
@@ -735,11 +739,12 @@ func _brief_layout() -> Dictionary:
 		value_x = maxf(value_x, UiTheme.width(String(pair[0]), UiTheme.SIZE_SMALL))
 	value_x = roundf(value_x + 4.0 + LABEL_GAP)
 	var y := PANEL.position.y + 10.0
+	var gap := 2.0 if mission != null and CrusadeBook.is_crusade(mission.id) else 3.0  # the crusade's eight rows (Crusade War 3 added LEADER) sit a pixel closer
 	var rows := []
 	for pair: Array in brief:
 		var lines := UiTheme.wrap(String(pair[1]), PANEL.size.x - value_x - 4.0, UiTheme.SIZE_SMALL)
 		rows.append({"label": String(pair[0]), "y": y, "lines": lines})
-		y += UiTheme.LINE_SMALL * float(lines.size()) + 3.0
+		y += UiTheme.LINE_SMALL * float(lines.size()) + gap
 	return {"value_x": value_x, "rows": rows, "bottom": y}
 
 

@@ -25,7 +25,7 @@ const BASE_SECOND_WAVE_AT := 84.0
 const BASE_HALT_SHORT := 3.5
 const BASE_PUSH_AFTER := 20.0
 ## The catapult's stone rota (spec §5.4): every second throw falls on the wall while archers stand there; the Siege-master throws every one at it.
-const BASE_WALL_EVERY := 2
+const BASE_WALL_EVERY := WarCatapult.WALL_EVERY
 
 ## id -> {"title", "tell", "counter"}: the words, in verbs only (no power is named). `tell` is what the player reads before the battle; `counter` what answers him.
 const WORDS := {

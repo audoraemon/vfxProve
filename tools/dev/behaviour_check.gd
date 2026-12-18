@@ -656,14 +656,17 @@ func _run() -> void:
 				named_list.append({"id": i, "kills": [2, 14, 5, 13, 4][i], "battles": [1, 3, 4, 1, 3][i]})
 			mission.night_def = func() -> MissionDef:
 				var vet_def := MissionBook.crusade()
-				vet_def.muster = CrusadeMuster.make(CrusadeDirector.DEV_TOWN, CrusadeDirector.DEV_BELIEVERS, vets, vet_level, -1, named_list)
+				vet_def.muster = CrusadeMuster.make(CrusadeDirector.DEV_TOWN, CrusadeDirector.DEV_BELIEVERS, vets, vet_level, -1, named_list,
+					WarCommander.valid(String(Battlefield.arg_value(args, "--commander"))))
 				return vet_def
-		elif int(Battlefield.arg_value(args, "--crusade-level")) > 1:
+		elif int(Battlefield.arg_value(args, "--crusade-level")) > 1 or Battlefield.arg_value(args, "--commander") != "":
 			# Crusade War 2 Task 6: the dev muster (Aldermere, 198 believers, no veterans) at Halcyon's level N (1-13): 2 the tower, 3 the catapult, 4 the riders, 5-7 the pairs.
-			var crusade_level := int(Battlefield.arg_value(args, "--crusade-level"))
+			# Crusade War 3 Task 9: `--commander=<marshal|zealot|siege|hunter>` leads it (the Marshal when absent).
+			var crusade_level := maxi(int(Battlefield.arg_value(args, "--crusade-level")), 1)
+			var commander_id := WarCommander.valid(String(Battlefield.arg_value(args, "--commander")))
 			mission.night_def = func() -> MissionDef:
 				var level_def := MissionBook.crusade()
-				level_def.muster = CrusadeMuster.make(CrusadeDirector.DEV_TOWN, CrusadeDirector.DEV_BELIEVERS, 0, crusade_level)
+				level_def.muster = CrusadeMuster.make(CrusadeDirector.DEV_TOWN, CrusadeDirector.DEV_BELIEVERS, 0, crusade_level, -1, [], commander_id)
 				return level_def
 	elif scenario in GOD_HUNTS.SCENARIOS:
 		# God P5 (plan Task 3): a Lantern Hunt is played by its id; its def's own loadout here, the type's below (the --god parse, hunt_route).

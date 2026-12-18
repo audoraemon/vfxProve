@@ -47,6 +47,9 @@ var units := {}
 var level := 1
 var tools := PackedStringArray()
 var champion := -1
+## Crusade War 3 (spec §8): who leads Halcyon's host (a WarCommander id; the Marshal when nothing says) and his name ("" in a dev run).
+var commander := "marshal"
+var commander_name := ""
 ## role -> {"unit", "n"}: the tool figures taken out of H1's count (the tower's crew and load, the catapult's crew); the riders are units[H10].
 var _tool_men := {}
 
@@ -69,9 +72,10 @@ static func veteran_cap(p_town: String, believers := -1) -> int:
 	return floori(host_for(b) / 3.0)
 
 
-static func make(p_town: String, believers: int, p_veterans: int, p_level := 1, p_champion := -1, p_named := []) -> CrusadeMuster:
+static func make(p_town: String, believers: int, p_veterans: int, p_level := 1, p_champion := -1, p_named := [], p_commander := "marshal") -> CrusadeMuster:
 	var m := CrusadeMuster.new()
 	m.town = p_town
+	m.commander = WarCommander.valid(p_commander)
 	m.level = maxi(p_level, 1)
 	m.champion = p_champion if p_champion >= 0 and p_champion < CrusadeBook.CHAMPION_IDS.size() else -1
 	m.host = host_for(believers)

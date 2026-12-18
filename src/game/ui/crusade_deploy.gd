@@ -9,7 +9,8 @@ extends Control
 ## handle(), applies `changed` to the director and shows the director's ghosts. Nothing here reads a node but its own state.
 ##
 ## Options (CrusadeDeploy.options_for(def); the director's deploy_options() answers with it): {town, town_name, level, tools: [{brings, answer}], host,
-## veterans, vet_cap, fallen_cost, believers (-1: unknown), trophies, faith (-1: free), seconds, default {at, works}}.
+## veterans, vet_cap, fallen_cost, believers (-1: unknown), trophies, faith (-1: free), seconds, default {at, works}, commander (a WarCommander id),
+## commander_name ("" in a dev run), commander_title ("the Zealot"), commander_tell (what he does, a sentence)}.
 
 ## The panel's choice moved (a position, or a work count): Mission applies it to the director.
 signal changed(d: Dictionary)
@@ -90,7 +91,10 @@ static func options_for(def: MissionDef, believers := -1) -> Dictionary:
 			var w := CrusadeBook.tool_words(tool)
 			if not w.is_empty():
 				tools.append({"brings": String(w.brings), "answer": String(w.answer), "short": String(TOOL_SHORT.get(tool, w.answer))})
+	var lead := m.commander if m != null else WarCommander.MARSHAL
 	return {"town": town, "town_name": Conquest.town_name(town), "level": m.level if m != null else 1, "tools": tools,
+		"commander": lead, "commander_name": m.commander_name if m != null else "", "commander_title": String(WarCommander.words(lead).title),
+		"commander_tell": String(WarCommander.words(lead).tell),
 		"host": m.host if m != null else 0, "veterans": m.veterans if m != null else 0,
 		"vet_cap": CrusadeMuster.veteran_cap(town, believers) if m != null else 0, "fallen_cost": Conquest.FALLEN_COST, "believers": believers,
 		"trophies": def.trophies, "faith": def.works_faith, "seconds": DEPLOY_SECONDS,
@@ -456,6 +460,22 @@ func _build_right() -> void:
 	var right := x + w
 	var y := EDGE + PAD
 	var first := _items.size()
+	# Crusade War 3 (spec 8.5): who leads Halcyon and what he does, before what he brings.
+	_text(x, y, "HALCYON'S COMMANDER", UiTheme.COL_GOLD, right)
+	y += LINE
+	var lead_id := String(options.get("commander", WarCommander.MARSHAL))
+	var lead_name := String(options.get("commander_name", ""))
+	var lead_title := String(options.get("commander_title", WarCommander.words(lead_id).title))
+	var shown := lead_title.substr(0, 1).to_upper() + lead_title.substr(1)
+	if lead_name != "":  # the name on one line, the temperament under it (a dock is 130 wide: both together run past its edge)
+		_text(x, y, lead_name, UiTheme.COL_TEXT, right)
+		y += LINE
+	_text(x, y, shown, UiTheme.COL_BAD_TEXT if lead_id != WarCommander.MARSHAL else UiTheme.COL_TEXT, right)
+	y += LINE
+	for line in UiTheme.wrap(String(options.get("commander_tell", WarCommander.words(lead_id).tell)), w, UiTheme.SIZE_SMALL):
+		_text(x + 2.0, y, line, UiTheme.COL_DIM, right)
+		y += LINE
+	y += 4.0
 	_text(x, y, "HALCYON BRINGS", UiTheme.COL_GOLD, right)
 	y += LINE
 	var town := String(options.get("town_name", ""))

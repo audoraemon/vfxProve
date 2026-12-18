@@ -693,7 +693,8 @@ func _ready() -> void:
 			# The Awaken rite's screens (god P3, Task 8): the hub's fifth button, the dim one, the gifts line, the rite's Prepare and results.
 			_show_endless(show)
 		"world-crusade", "world-crusade-warned", "prepare-crusade", "results-crusade-won", "results-crusade-lost", "hub-crusade", "crusade-ready", "crusade-deploy", \
-		"world-crusade-lv2", "world-crusade-lv6", "prepare-crusade-lv3", "results-crusade-won-marks", "results-crusade-lost-lv4", "hub-crusade-lv6":
+		"world-crusade-lv2", "world-crusade-lv6", "prepare-crusade-lv3", "results-crusade-won-marks", "results-crusade-lost-lv4", "hub-crusade-lv6", \
+		"world-crusade-zealot", "prepare-crusade-hunter", "crusade-deploy-siege":
 			# The crusade on the World Map, the hub, Prepare and results (Crusade War, Task 10; the Deploy panel, Crusade War 2 Task 7): Aldermere at 90%, the crusade at its gates
 			# (-warned: two nights out), on the fixture god in the show's own slot files.
 			_show_endless(show)
@@ -813,7 +814,7 @@ func _ready() -> void:
 				await _capture_shots(Battlefield.arg_value(args, "--shots"))
 			else:
 				await _pass(float(Battlefield.arg_value(args, "--hud-wait")) if Battlefield.arg_value(args, "--hud-wait") != "" else 3.0)
-		if show == "crusade-deploy" and is_instance_valid(_mission):
+		if show.begins_with("crusade-deploy") and is_instance_valid(_mission):
 			# The Deploy panel's photograph: the opening skipped, the panel up, --deploy-at / --deploy-works (q,w,w,e = the keys pressed) applied as a player would.
 			await _until(func() -> bool: return _mission.started(), 20.0)
 			_mission.skip_intro()
@@ -2125,7 +2126,15 @@ func _show_endless(show: String) -> void:
 		god.crusades = {"aldermere": at_level - 1}
 		god.veterans = {"aldermere": 5}
 		god.trophies = {"aldermere": 4}
-	if show == "crusade-ready" or show == "crusade-deploy":
+	if show.begins_with("world-crusade-") or show.begins_with("prepare-crusade-") or show.begins_with("crusade-deploy-"):
+		# Crusade War 3 (Task 7): `-zealot`, `-hunter`, `-siege` set the crusades fought at Aldermere to the first count whose commander is that temperament.
+		var want := show.get_slice("-", show.get_slice_count("-") - 1)
+		if WarCommander.IDS.has(want) and want != WarCommander.MARSHAL:
+			for fought in range(1, 60):
+				if CrusadeBook.commander_for(god.seed, "aldermere", fought) == want:
+					god.crusades["aldermere"] = fought
+					break
+	if show == "crusade-ready" or show.begins_with("crusade-deploy"):
 		# A play test from the hub (2026-12-15): the --god-type god with only its own Tier 1 keys learned, so the crusade is played with
 		# the god's own kit (the fixture's smite/ember/deathmark belong to Ruin and Death).
 		god.learned = {}
@@ -2144,11 +2153,11 @@ func _show_endless(show: String) -> void:
 		"hub", "hub-capped":
 			_hub_line = GodNight.ABANDONED % god.night if show == "hub" else ""
 			go_to(Screen.HUB)
-		"world-crusade", "world-crusade-warned", "world-crusade-lv2", "world-crusade-lv6":
+		"world-crusade", "world-crusade-warned", "world-crusade-lv2", "world-crusade-lv6", "world-crusade-zealot":
 			go_to(Screen.WORLD)
 		"hub-crusade", "crusade-ready", "hub-crusade-lv6":
 			go_to(Screen.HUB)
-		"crusade-deploy":
+		"crusade-deploy", "crusade-deploy-siege":
 			# The Deploy panel (Crusade War 2, Task 7): the crusade at Aldermere's gates, the night begun, in_night still empty (the clock has not started).
 			# --crusades=<n> sets how many crusades Aldermere has fought (its level), --faith=<n> the purse.
 			var fought := Battlefield.arg_value(OS.get_cmdline_user_args(), "--crusades")
@@ -2165,7 +2174,7 @@ func _show_endless(show: String) -> void:
 			night_tier = god.tier
 			loadout = GodNight.night_loadout(god)
 			go_to(Screen.MISSION)
-		"prepare-crusade", "prepare-crusade-lv3":
+		"prepare-crusade", "prepare-crusade-lv3", "prepare-crusade-hunter":
 			mission_id = CrusadeBook.ID
 			night_town = "aldermere"
 			night_tier = god.tier

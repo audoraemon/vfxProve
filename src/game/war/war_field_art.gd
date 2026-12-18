@@ -26,9 +26,9 @@ const TOWER_FRONT_X := 36.3
 const SEG := 2.8
 ## The towers' front-corner y: off the gate bay, so the ram's sight line stays clear (north / south of the gate), then the mid and corner towers.
 const TOWER_Y := [-4.4, 6.8, -14.0, 14.0, -22.6, 24.6]
-## The town's name plate (Crusade War 3 §4.3): on the gatehouse lintel, `PLATE_LIFT` px above the gate's middle at its foot, PLATE_SIZE big, in the gate's own node (it sorts with the gate).
-const PLATE_LIFT := 30.0
-const PLATE_SIZE := Vector2(76.0, 14.0)
+## The town's name plate (Crusade War 3 §4.3): on the gatehouse's front face just over the arch, under the crenellations (a carved lintel sign), `PLATE_LIFT` px above the gate's middle at its foot, PLATE_SIZE big, in the gate's own node (it sorts with the gate).
+const PLATE_LIFT := 21.0
+const PLATE_SIZE := Vector2(53.0, 10.0)
 ## The arch stands this many px east (screen) of the gate's middle ground point; the plate is centred on the arch (measured in a capture).
 const PLATE_SHIFT := 10.0
 ## Which sprite stands on each of Halcyon's five tent blockers, and on each of ours.
@@ -323,4 +323,4 @@ func _draw_gate(b: Bulk) -> void:
 		b.draw_rect(r, Color(0.45, 0.10, 0.10))
 		b.draw_rect(r, Color(0.96, 0.88, 0.60), false, 1.0)
 		var font := ThemeDB.fallback_font
-		b.draw_string(font, r.position + Vector2(1.0, PLATE_SIZE.y - 3.0), town_name.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, PLATE_SIZE.x - 2.0, 10, Color(0.96, 0.88, 0.60))
+		b.draw_string(font, r.position + Vector2(1.0, PLATE_SIZE.y - 2.0), town_name.to_upper(), HORIZONTAL_ALIGNMENT_CENTER, PLATE_SIZE.x - 2.0, 7, Color(0.96, 0.88, 0.60))

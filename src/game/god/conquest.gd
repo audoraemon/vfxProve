@@ -25,6 +25,12 @@ const FALL_PERCENT := 50
 const FALLEN_COST := 1
 const TROPHY_SHOW := 6
 const TROPHY_CAP := 99
+## Crusade War 3 (CW3-26, CW3-28): the most named veterans a town keeps, the number a won crusade fills to when the town keeps that many
+## veterans, and the kills that earn a free name. The units whose survivors may be named (the militia: spearmen, archers, veterans).
+const NAMED_MAX := 5
+const NAMED_MIN := 3
+const NAME_KILLS := 3
+const NAMEABLE := ["F1", "F2", "F4"]
 ## Display names.
 const TOWN_NAMES := {"aldermere": "Aldermere", "capital": "The Capital"}
 
@@ -230,3 +236,104 @@ static func bear_relic(slot: GodSlot, champion: int) -> String:
 		return ""
 	slot.relics.append(id)
 	return id
+
+
+## Named veterans after a crusade (CW3-26 to CW3-30; spec §7.2). `fought` is the outcome's "crusade" dict: "won" (bool), "kills"
+## {figure key -> {"kills": int, "named_id": int (-1 for an unnamed figure), "unit": String, "alive": bool (default true), "slot": int (tie order)}}
+## and "named_fell" (ids). Call after `fallen_cost` and `hold`, so `slot.veterans[town]` is the veterans kept. Pure: no node, no RNG.
+## A won crusade: the named who fell are gone for good ("fell"); the living gain a battle and this battle's kills and may rise in rank
+## ("promoted"); free places (NAMED_MAX, and never more than the veterans kept) go to surviving militia (NAMEABLE units) with NAME_KILLS kills, most
+## kills first, then the lower slot, then the key; if that leaves fewer than NAMED_MIN and the town keeps at least NAMED_MIN veterans, the next best
+## survivors by kills fill to NAMED_MIN ("new"). Named beyond the veterans kept are released ("released", fewest kills first). A lost or abandoned
+## crusade ("won" false) loses every named veteran ("lost") and clears the list. Every entry is {"id", "name", "kills", "battles", "rank"};
+## "living" is the list after. An unknown town returns {} and changes nothing.
+static func name_veterans(slot: GodSlot, town: String, fought: Dictionary) -> Dictionary:
+	if not is_town(town):
+		return {}
+	var list: Array = []
+	for v: Dictionary in slot.named.get(town, []):
+		list.append(v.duplicate())
+	var names := CrusadeBook.names_of(slot.seed, town, list)
+	var out := {"fell": [], "new": [], "promoted": [], "living": [], "lost": [], "released": []}
+	if not bool(fought.get("won", false)):
+		for i in list.size():
+			out.lost.append(_named_row(list[i], names[i]))
+		slot.named.erase(town)
+		return out
+	var kills: Dictionary = fought.get("kills", {}) if fought.get("kills", {}) is Dictionary else {}
+	var gone := {}
+	for id: Variant in fought.get("named_fell", []):
+		if id is int or id is float:
+			gone[int(id)] = true
+	var gained := {}  # named id -> kills this battle
+	for key: Variant in kills:
+		var k: Variant = kills[key]
+		if k is Dictionary and (k.get("named_id", -1) is int or k.get("named_id", -1) is float) and int(k.get("named_id", -1)) >= 0:
+			var nid := int(k.get("named_id", -1))
+			gained[nid] = int(gained.get(nid, 0)) + clampi(int(k.get("kills", 0)), 0, 999)
+	var keep: Array = []
+	for i in list.size():
+		var v: Dictionary = list[i]
+		var total := clampi(int(v.kills) + int(gained.get(int(v.id), 0)), 0, 999)
+		if gone.has(int(v.id)):
+			v.kills = total
+			out.fell.append(_named_row(v, names[i]))
+			continue
+		var before := CrusadeBook.rank_of(v)
+		v.kills = total
+		v.battles = mini(int(v.battles) + 1, 99)
+		keep.append(v)
+		if CrusadeBook.rank_of(v) > before:
+			out.promoted.append(_named_row(v, names[i]))
+	var room := mini(NAMED_MAX, int(slot.veterans.get(town, 0)))
+	if keep.size() > room:
+		keep.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.kills) > int(b.kills) or (int(a.kills) == int(b.kills) and int(a.id) < int(b.id)))
+		for v: Dictionary in keep.slice(room):
+			out.released.append(_named_row(v, CrusadeBook.veteran_name(slot.seed, town, int(v.id))))
+		keep = keep.slice(0, room)
+		keep.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.id) < int(b.id))
+	var pool: Array = []
+	for key: Variant in kills:
+		var k: Variant = kills[key]
+		if not (k is Dictionary) or int(k.get("named_id", -1)) >= 0 or not bool(k.get("alive", true)) or not NAMEABLE.has(str(k.get("unit", ""))):
+			continue
+		pool.append({"key": str(key), "kills": clampi(int(k.get("kills", 0)), 0, 999), "slot": int(k.get("slot", 0))})
+	pool.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if a.kills != b.kills:
+			return a.kills > b.kills
+		return a.slot < b.slot if a.slot != b.slot else a.key < b.key)
+	var free := room - keep.size()
+	var earned := 0
+	while earned < pool.size() and earned < free and int(pool[earned].kills) >= NAME_KILLS:
+		earned += 1
+	var take := earned
+	if keep.size() + earned < NAMED_MIN and room >= NAMED_MIN:
+		take = mini(mini(NAMED_MIN - keep.size(), free), pool.size())
+	var serial := int(slot.named_serial.get(town, 0))
+	for v: Dictionary in keep:
+		serial = maxi(serial, int(v.id) + 1)
+	var fresh: Array = []
+	for i in take:
+		fresh.append({"id": serial, "kills": int(pool[i].kills), "battles": 1})
+		serial += 1
+	keep.append_array(fresh)
+	var final_names := CrusadeBook.names_of(slot.seed, town, keep)
+	for i in keep.size():
+		var row := _named_row(keep[i], final_names[i])
+		out.living.append(row)
+		if i >= keep.size() - fresh.size():
+			out.new.append(row)
+	for p: Dictionary in out.promoted:
+		for row: Dictionary in out.living:
+			if int(row.id) == int(p.id):
+				p.name = row.name
+	if keep.is_empty():
+		slot.named.erase(town)
+	else:
+		slot.named[town] = keep
+	slot.named_serial[town] = serial
+	return out
+
+
+static func _named_row(v: Dictionary, name: String) -> Dictionary:
+	return {"id": int(v.id), "name": name, "kills": int(v.kills), "battles": int(v.battles), "rank": CrusadeBook.rank_of(v)}

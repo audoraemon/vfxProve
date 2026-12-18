@@ -20,7 +20,7 @@ const BenchProf := preload("res://src/core/bench_prof.gd")
 # --- the stage table (spec 6.1), seconds on the battle clock -------------------------------------------------------------------------
 ## The host breaks camp and starts down the road (the first thing it does; the muster forms up before).
 const HOST_MOVES_AT := 0.0
-const BRAWLERS_AT := 20.0
+## (CW3-10: the brawlers no longer run out at 20 s; they are the flank guard and hold their posts.)
 ## Halcyon comes in three waves (CW-P16): the foot and the ram at 0:00, the pikes, crossbows and flagellants at WAVE2_AT, the knights and the Champion with his
 ## priest and guard at WAVE3_AT. Every wave advances until it is engaged.
 const SECOND_WAVE_AT := 84.0
@@ -61,8 +61,13 @@ const SEED := 20261214
 const LONGEST_WAIT := 60.0
 ## Where our spear line stands across the road (x): before the gate, far enough past the ford that the host meets it in the open.
 const LINE_X := 31.0
-## Our veterans stand this far before the spear line, a shield rank across the road.
-const VET_FRONT := 1.8
+## Our veterans stand this far before the spear line, the centre of the front rank (CW3-9; was a shield rank before the line).
+const VET_FRONT := WarDeploy.VET_FRONT
+## Crusade War 3 (CW3-8, CW3-10, CW3-7): where Halcyon's front rank halts before ours (one spear's reach), how far from its post a flank guard goes out, and the banner of a broken member.
+const CONTACT_GAP := 0.9
+const FLANK_REACH := 5.0
+const BANNER_LINE_BREAKS := "THE LINE BREAKS %s"
+const LINE_PLACES := {"left": "ON THE LEFT", "centre": "IN THE CENTRE", "right": "ON THE RIGHT"}
 ## A wave advances to this far short of our line and fights what comes within its sight (CW-P16: it is engaged, not besieging; the halt-short of CW-P14 is
 ## only where a wave has reached our line).
 const HOST_STANDS_SHORT := 3.5
@@ -222,6 +227,9 @@ var _anchors := {}
 var _perks := {}
 var works: WarWorks
 var _ours_plan: Array[Dictionary] = []
+## Crusade War 3: a block or squad of Halcyon's foot on its way to the point where it presses our line (mover -> point; it takes the PRESS order on arriving), and our squads whose line has broken (squad -> true).
+var _press_to := {}
+var _line_broken := {}
 var _fallen_ours := 0
 var _banners_taken := 0
 var _oil_heat := {}
@@ -295,6 +303,10 @@ func _begin() -> void:
 	_anchors = WarDeploy.anchors(field, "gate")  # the host stands at the gate until a deploy says otherwise (Mission applies the player's choice before the clock)
 	_spawn_halcyon()
 	_spawn_ours()
+	for r: Dictionary in _routes.values():  # (CW3-8: where Halcyon's foot halts depends on whether our front rank has its veterans: the routes are made again now that ours stands)
+		if r.has("ts"):
+			r.to = _route_to(r)
+			r.pts = _route_pts(r)
 	_make_ram()
 	_wire_orders()
 	for p: Person in _fig.keys():
@@ -347,6 +359,8 @@ func teardown() -> void:
 	_guarded.clear()
 	_oil_heat.clear()
 	_ours_plan.clear()
+	_press_to.clear()
+	_line_broken.clear()
 	_bolt_men.clear()
 	if is_instance_valid(_moments):
 		_moments.teardown()
@@ -430,6 +444,11 @@ func _squad(side: int, unit: String, n: int, role: String, at: Vector2, kind: St
 		sq.blow_base = MILITIA_BLOW
 		sq.prefer = _prefer_archer if unit == WarUnits.F2 else _prefer_fighter
 	sq.passive = kind == "crew" or kind == "tower_crew" or kind == "tower_load" or kind == "cat_crew"
+	# CW3-3, CW3-8: our spears and veterans and Halcyon's line footmen and pikes hold a shield line; the flagellants charge as a loose mob; our brawlers are the flank guard (loose, leashed to FLANK_REACH)
+	sq.hold_line = (side == WarSquad.SIDE_OURS and (kind == "line" or kind == "gate")) or (side == WarSquad.SIDE_HALCYON and (kind == "line" or kind == "hold"))
+	sq.loose = kind == "vanguard" or (side == WarSquad.SIDE_OURS and kind == "charge")
+	if side == WarSquad.SIDE_OURS and kind == "charge":
+		sq.loose_leash = FLANK_REACH
 	sq.rout_to = field.gate_front() if side == WarSquad.SIDE_OURS else field.road()[0]  # a broken squad runs home: ours to the gate, theirs back to the camp
 	return sq
 
@@ -472,7 +491,7 @@ func _spawn_halcyon() -> void:
 					p.pace *= (WAVE_PACE * 1.25 if wave == 0 else WAVE_PACE)  # the wave closes the field in about a minute
 					p.refresh_pace()
 				var lane_t := (float((body.size() - 1) % 6) + 0.5) / 6.0
-				var route := {"pts": [], "i": 0, "then": WarSquad.Order.MARCH, "to": Vector2.ZERO, "live": false, "ts": [lane_t], "back": 2.0 if kind == "hold" else 0.0, "j": body.size() - 1, "block": false}
+				var route := {"pts": [], "i": 0, "then": WarSquad.Order.MARCH, "to": Vector2.ZERO, "live": false, "ts": [lane_t], "back": 2.0 if kind == "hold" else 0.0, "j": body.size() - 1, "block": false, "press": kind != "shoot"}
 				route.to = _route_to(route)
 				route.pts = _route_pts(route)
 				_routes[sq] = route
@@ -601,20 +620,17 @@ func _champion_squad() -> WarSquad:
 
 func _spawn_ours() -> void:
 	var line_total := 0
-	var charge_total := 0
 	var shoot_total := 0
 	var entries := muster.squads(CrusadeMuster.OURS_SIDE)
 	for e in entries:
 		match String(e.role):
 			"line":
 				line_total += 1
-			"charge":
-				charge_total += 1
 			"shoot":
 				shoot_total += 1
 	var line_k := 0
-	var charge_k := 0
 	var shoot_k := 0
+	var flank_i := 0  # CW3-10: the brawlers are the flank guard, two halves behind the line's two ends, so they have no row
 	var ats := {}  # where each squad would stand alone, then where its block puts it
 	var rows := {}  # entry index -> {row, k, total}: its place in the position's rows (WarDeploy.place), kept to place it again
 	for i in entries.size():
@@ -625,9 +641,6 @@ func _spawn_ours() -> void:
 			"shoot":
 				rows[i] = {"row": "archers", "k": shoot_k, "total": shoot_total}
 				shoot_k += 1
-			"charge":
-				rows[i] = {"row": "brawlers", "k": charge_k, "total": charge_total}
-				charge_k += 1
 		if rows.has(i):
 			ats[i] = WarDeploy.place(_anchors, rows[i].row, int(rows[i].k), int(rows[i].total))
 	var groups := WarBattalion.plan(entries)
@@ -649,11 +662,20 @@ func _spawn_ours() -> void:
 				sq = _squad(WarSquad.SIDE_OURS, unit, n, "", at, kind)
 				sq.order(WarSquad.Order.SHOOT, at)
 			"charge":
-				var at: Vector2 = block_at.get(i, ats[i])
-				sq = _squad(WarSquad.SIDE_OURS, unit, n, "", at, kind)
-				sq.order(WarSquad.Order.HOLD, at)
+				var halves: Array[int] = []
+				halves.append(n - n / 2 if n >= 4 else n)
+				if n >= 4:
+					halves.append(n / 2)
+				for half in halves:
+					var post := WarDeploy.flank_post(_anchors, flank_i % 2, flank_i / 2)
+					var guard := _squad(WarSquad.SIDE_OURS, unit, half, "", post, kind)
+					guard.order(WarSquad.Order.HOLD, post)
+					_ours_plan.append({"sq": guard, "kind": kind, "row": "", "k": flank_i, "total": 0})
+					made[i] = guard
+					flank_i += 1
+				continue
 			"gate":
-				var at: Vector2 = _anchors.veterans  # the veterans are the shieldwall's front rank, before the militia's spears
+				var at: Vector2 = _anchors.veterans  # the veterans are the centre of the line's front rank (CW3-9)
 				sq = _squad(WarSquad.SIDE_OURS, unit, n, "", at, kind)
 				sq.order(WarSquad.Order.HOLD, at)
 			"prophet":
@@ -748,7 +770,7 @@ func _route_to(r: Dictionary) -> Vector2:
 	for t in (r.ts as Array):
 		y += lerpf(-float(a.line_span), float(a.line_span), float(t))
 	y /= float((r.ts as Array).size())
-	return a.line + a.facing * (HOST_STANDS_SHORT + float(r.back)) + side * y
+	return a.line + a.facing * (_vet_front() + CONTACT_GAP) + side * y  # CW3-8: the foot's front rank ends one reach before ours (the veterans' rank at the centre)
 
 
 ## The waypoints of route `r` to its end: a block keeps to the road (_block_points_road), a plain squad to its lane of the ford; at the FORD position the host stops in the
@@ -818,6 +840,8 @@ func _follow_routes() -> void:
 				sq.order(WarSquad.Order.CHARGE if bool(r.get("gallop", false)) else WarSquad.Order.MARCH, pts[i])
 			else:
 				sq.order(r["then"], r["to"])
+				if bool(r.get("press", false)) and r["to"] is Vector2:
+					_press_after(sq, "line", r["to"])
 
 
 # --- the aura, the new crew, the Champion, the flight ---------------------------------------------------------------------------------
@@ -999,6 +1023,7 @@ func _turn(sq: WarSquad) -> void:
 	_turned[sq] = true
 	_routes.erase(sq)
 	_go_at.erase(sq)
+	_press_to.erase(sq)
 	_fled.erase(sq)
 	var block := block_of(sq)
 	if block != null:
@@ -1018,15 +1043,38 @@ func _turn(sq: WarSquad) -> void:
 	sq.prefer = _prefer_fighter
 	sq.extra_aura = _aura_ours
 	morale.fled(n)
-	sq.order(WarSquad.Order.MARCH, _front_point(4.0, sq.centre()))  # they join our shieldwall where it stands and meet the next wave with it
+	var kind := String(_role.get(sq, ""))
+	if kind == "line" or kind == "hold":
+		sq.hold_line = true  # CW3-8: a turned footmen's squad stands as a block at the nearer end of our line (a crew never does: CW-W9b)
+		sq.loose = false
+		sq.order(WarSquad.Order.MARCH, _line_end(sq.centre()))
+	else:
+		sq.order(WarSquad.Order.MARCH, _front_point(4.0, sq.centre()))  # they join our shieldwall where it stands and meet the next wave with it
 
 
-## A point `ahead` before our line, level with `c` along it (kept within the line's span): where a squad that comes over, or a block that charges, goes.
-func _front_point(ahead: float, c: Vector2) -> Vector2:
+## The point `gap` before our front rank (the veterans' at the centre), level with `c` along the line (kept within its span): where a block that charges stands to press (CW3-8).
+func _front_point(gap: float, c: Vector2) -> Vector2:
 	var a := _anchors
 	var side := WarDeploy.side_of(a.facing)
 	var span := float(a.line_span)
-	return a.line + a.facing * ahead + side * clampf((c - a.line).dot(side), -span, span)
+	return a.line + a.facing * (_vet_front() + gap) + side * clampf((c - a.line).dot(side), -span, span)
+
+
+## How far the front rank's centre stands before the spear line: the veterans' half step when our host has veterans, else nothing (the spears are the front rank).
+func _vet_front() -> float:
+	for e in _ours_plan:
+		if String(e.kind) == "gate":
+			return VET_FRONT
+	return 0.0
+
+
+## The point behind the end of our line nearer to `c` (a turned squad stands there as a block, a rallied member of the line comes back to it).
+func _line_end(c: Vector2) -> Vector2:
+	var a := _anchors
+	var side := WarDeploy.side_of(a.facing)
+	var span := float(a.line_span) + 1.5
+	var out := signf((c - a.line).dot(side))
+	return a.line - a.facing * 1.5 + side * (out if out != 0.0 else 1.0) * span
 
 
 func _champion_goal() -> Vector2:
@@ -1172,6 +1220,8 @@ func _look(dt: float) -> void:
 	_ringed = ringed
 	_whisper_resolve()
 	_tools_look()
+	_press_look()
+	_line_look()
 	_note_engagement(deaths, fighting)
 	_push()
 	if champion != null and not _champ_down and (not is_instance_valid(champion) or not champion.is_alive()):
@@ -1199,6 +1249,43 @@ func _note_engagement(deaths: int, now: int) -> void:
 		_gap_max = maxf(_gap_max, elapsed - _last_engage)
 
 
+## Halcyon's foot `mover` (a block or a squad of `role`) presses our line once it stands at `to` (CW3-8); other roles never press.
+func _press_after(mover: Variant, role: String, to: Vector2) -> void:
+	if role == "line" or role == "hold" or role == "vanguard":
+		_press_to[mover] = to
+
+
+## The movers that have reached the point they press take the PRESS order there: hold formed, front rank fights from its slots, the rear waits (the lead stands, it is not sent).
+func _press_look() -> void:
+	if _press_to.is_empty():
+		return
+	for mover: Variant in _press_to.keys():
+		if not is_instance_valid(mover) or mover.alive() == 0:
+			_press_to.erase(mover)
+			continue
+		var to: Vector2 = _press_to[mover]
+		if mover.lead().distance_to(to) <= 0.6:
+			mover.order(WarSquad.Order.PRESS, to)
+			_press_to.erase(mover)
+
+
+## A member of our line that breaks (CW-L5, half its living fled) is a visible event (CW3-7): the banner names where it broke, a cue and a shake; a rallied member comes back to stand behind the
+## line's nearer end as a plain squad (no rejoin, CW2-2).
+func _line_look() -> void:
+	for sq in ours:
+		if not sq.hold_line or _turned.has(sq):
+			continue
+		if sq.broken():
+			if not _line_broken.has(sq) and sq.alive() > 0:
+				_line_broken[sq] = true
+				_banner(BANNER_LINE_BREAKS % String(LINE_PLACES.get(sq.place_in_block(), "IN THE CENTRE")))
+				cue.emit(WarSound.LINE_BREAKS, sq.centre())
+		elif _line_broken.has(sq):
+			_line_broken.erase(sq)
+			if sq.alive() > 0 and not sq.in_battalion():
+				sq.order(WarSquad.Order.HOLD, _line_end(sq.centre()))
+
+
 ## CW-P20, the late push: when nothing has been engaged for PUSH_AFTER seconds (a standoff, a ram that stands, a wave halted short) Halcyon's holding and riding
 ## squads and the Champion close on our line, so the battle never sits still while Halcyon has unbroken squads. Wave pressure, no number changed.
 func _push() -> void:
@@ -1220,9 +1307,11 @@ func _push() -> void:
 					continue  # still in its camp waiting for its wave
 				var block := block_of(sq)
 				if block == null:
-					sq.order(WarSquad.Order.CHARGE, _front_point(2.0, sq.centre()))
+					sq.order(WarSquad.Order.CHARGE, _front_point(CONTACT_GAP, sq.centre()))
+					_press_after(sq, String(_role[sq]), _front_point(CONTACT_GAP, sq.centre()))
 				elif block.members()[0] == sq:  # a block charges as one, once
-					block.order(WarSquad.Order.CHARGE, _front_point(2.0, block.centre()))
+					block.order(WarSquad.Order.CHARGE, _front_point(CONTACT_GAP, block.centre()))
+					_press_after(block, String(_role[sq]), _front_point(CONTACT_GAP, block.centre()))
 
 
 ## The longest stretch so far with no fight begun and no figure fallen while Halcyon still stood (seconds).
@@ -1317,11 +1406,6 @@ func _stages() -> void:
 	if elapsed >= HOST_MOVES_AT and not _stage.has("host"):
 		_stage["host"] = true
 		_start_wave(0)
-	if elapsed >= BRAWLERS_AT and not _stage.has("brawlers"):
-		_stage["brawlers"] = true
-		for sq in ours:
-			if String(_role[sq]) == "charge":
-				sq.order(WarSquad.Order.MARCH, _nearest_squad_of(sq))  # a march sees only 6 round it: a charge would run on into the camp
 	if elapsed >= SECOND_WAVE_AT and not _stage.has("second"):
 		_stage["second"] = true
 		_start_wave(1)
@@ -1940,6 +2024,8 @@ func _stand_at(at: String) -> void:
 				lone[sq] = _anchors.veterans
 			"prophet":
 				lone[sq] = _anchors.prophet
+			"charge":
+				lone[sq] = WarDeploy.flank_post(_anchors, int(e.k) % 2, int(e.k) / 2)
 			_:
 				lone[sq] = WarDeploy.place(_anchors, String(e.row), int(e.k), int(e.total))
 	var done := {}
@@ -2314,7 +2400,7 @@ func _release_crew(sq: WarSquad) -> void:
 	for p in sq.members():
 		_guarded.erase(p)
 	sq.passive = false
-	sq.order(WarSquad.Order.CHARGE, _front_point(2.0, sq.centre()))
+	sq.order(WarSquad.Order.CHARGE, _front_point(CONTACT_GAP, sq.centre()))
 
 
 func _on_catapult_wrecked() -> void:

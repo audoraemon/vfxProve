@@ -505,6 +505,11 @@ var dread_balked_at := -INF
 var pace_holds := {}
 ## The most this figure walks a second (units a second), set by his War Field squad at each look (WarSquad); INF (the default, every figure outside the War Field) is no cap.
 var speed_cap := INF
+## Crusade War 3 (CW3-4): a fighter tethered to his slot, `{"at": Vector2, "r": float}` (empty: none, every figure outside the War Field). A leashed fighter never sets a goal farther than `r` from `at`,
+## and a target beyond `r + fight_reach + LEASH_SLACK` of `at` ends the fight (he goes back to his post). A figure the god holds, a whisper's order, a panic or a flight ignores it. Only WarSquad sets it.
+var leash := {}
+## How far past `r + fight_reach` a foe may drift from the leash's point before the fighter lets him go (no flapping at the edge).
+const LEASH_SLACK := 0.4
 ## Decree's law on it (LawMark), while one holds it; null for none. Only LawMark sets it: ask LawMark, never this.
 var law: LawMark
 ## The field this person is in, for blows that kill (null for one made on its own).
@@ -2804,6 +2809,10 @@ func _fight_step(delta: float) -> void:
 			stop_fighting()  # the one it was set on is gone: nothing more to do
 			return
 		fight_target = null
+	var tethered := not leash.is_empty() and not _ordered  # (CW3-4: a fight in the god's hand, a whisper's order, is never on a leash; held_by_god() minds are not fighting)
+	if tethered and fight_target != null and (fight_target.ground_pos).distance_to(leash.at) > float(leash.r) + fight_reach + LEASH_SLACK:
+		stop_fighting()  # his foe has drawn off beyond the leash: back to his slot, he never chases
+		return
 	if fight_target == null or _retarget_in <= 0.0:
 		_retarget_in = FIGHT_RETARGET
 		# A frenzy turns on whoever is nearest now; the rest keep the one they have until it is gone. Under Decree's
@@ -2827,8 +2836,13 @@ func _fight_step(delta: float) -> void:
 			fight_target = best
 		if fight_target != null:
 			# A new path only when they have moved: a street of fighters must not all ask for one every look.
-			if _goal == Vector2.INF or _goal.distance_to(fight_target.ground_pos) > 0.75:
-				set_goal(fight_target.ground_pos)
+			var go := fight_target.ground_pos
+			if tethered:
+				var off: Vector2 = go - Vector2(leash.at)
+				if off.length() > float(leash.r):
+					go = Vector2(leash.at) + off.normalized() * float(leash.r)  # (the edge of the leash, toward him: close enough to strike a foe within `r + reach`)
+			if _goal == Vector2.INF or _goal.distance_to(go) > 0.75:
+				set_goal(go)
 		elif _goal == Vector2.INF:
 			_drift()
 	if fight_target == null:
@@ -2875,7 +2889,8 @@ func hurt(amount: float, by: Person) -> void:
 	if by == null or not is_instance_valid(by) or mind == Mind.FIGHT or lying:
 		return
 	if soldier:
-		fight(by, 20.0, SOLDIER_BLOW, FightRule.HOSTILES)
+		if leash.is_empty():  # (CW3-4: a leashed War Field figure fights only where his squad sends him, so a rear rank struck from afar never turns on its own)
+			fight(by, 20.0, SOLDIER_BLOW, FightRule.HOSTILES)
 	else:
 		# A bystander is frightened as before, and knocked flat: it lies there, and runs when it is up.
 		panic(by.ground_pos, 0.5, &"frenzy")

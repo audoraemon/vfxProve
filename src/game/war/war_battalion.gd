@@ -156,7 +156,7 @@ func order(o: WarSquad.Order, at: Variant = Vector2.INF) -> void:
 	_target = at
 	for m in _members:
 		m.order(o, at)
-	if (o == WarSquad.Order.HOLD or o == WarSquad.Order.SHOOT) and not _members.is_empty() and _members[0].in_battalion():
+	if (o == WarSquad.Order.HOLD or o == WarSquad.Order.SHOOT or o == WarSquad.Order.PRESS) and not _members.is_empty() and _members[0].in_battalion():
 		var to := _point()
 		_lead = to if to != Vector2.INF else _lead
 
@@ -211,6 +211,8 @@ func step(delta: float) -> void:
 				_trail[_trail_head] = _lead
 		if _arr != COLUMN and foe != Vector2.ZERO:
 			want = foe
+	elif _order == WarSquad.Order.PRESS and _arr != COLUMN and foe != Vector2.ZERO:
+		want = foe  # (CW3-8: a block that presses wheels to face our line, so contact reads as two lines)
 	var now := moved / delta if delta > 0.0 else 0.0  # (CW3-2: the members cap their figures' dressing and contact by the block's speed)
 	var march := WarPace.march_speed(slowest if slowest < 99.0 else 1.0, scale)
 	for m in _members:
@@ -393,6 +395,8 @@ func _rebuild() -> void:
 	_off.clear()
 	for i in _members.size():
 		_off[_members[i]] = offs[i]
+		if _arr == ABREAST:  # (CW3-7: where the member stands in the line, for the banner of a line that breaks; across runs from the block's left to its right)
+			_members[i].block_place = "left" if i == 0 else ("right" if i == _members.size() - 1 else "centre")
 	_tails()
 
 

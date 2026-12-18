@@ -13,8 +13,8 @@ const WINDOW := 2
 const SLACK := 1.05
 ## A blow's recoil and the crowd's push-apart move a figure a little without his pace (the CW2 figures this audit fails ran 2 to 4 u/s over).
 const PUSH := 0.45
-## One step moving this far is a jump, not a walk (7 u/s at 0.1 s a step).
-const JUMP := 0.7
+## One step moving this far is a jump, not a walk (3 u/s at 0.1 s a step; the fastest walk is a gallop of about 2): a block re-forming sets its figures on their new slots in one step.
+const JUMP := 0.3
 ## A routed squad's figures run at most this times the march speed (WarPace.ROUT_MULT).
 const ROUT := 1.3
 
@@ -50,6 +50,8 @@ static func _battle(t, level: int, look: int) -> void:
 	var lead_at := {}
 	var lead_path := {}  # squad -> the ground its lead has covered so far (a guarded thing that dances in a fight covers more than its net move)
 	var jumped := {}
+	var blown := {}
+	var hp := {}  # each figure's health last step: a blow knocks its victim back 1.2 (Person.hurt), which is no pace, so a window with a blow in it is skipped like a jump
 	var prev_ls := {}  # each squad's lead speed over the window before (a guard's cap follows a smoothed measure, which trails the thing's stops by a moment)
 	var step := [0]
 	var worst := [0.0, ""]
@@ -68,7 +70,12 @@ static func _battle(t, level: int, look: int) -> void:
 				var id := p.get_instance_id()
 				if last.has(id) and (last[id] as Vector2).distance_to(p.ground_pos) > JUMP:
 					jumped[id] = step[0]
+					jumped[sq] = step[0]  # (the neighbours a jumped figure lands among are pushed apart for a moment: no pace either)
 				last[id] = p.ground_pos
+				if hp.has(id) and p.health < float(hp[id]):
+					jumped[id] = step[0]
+					blown[sq] = step[0]  # (a blow in the squad also shoves the ones beside the victim)
+				hp[id] = p.health
 		if step[0] % STRIDE != 0:
 			return
 		var snap := {}
@@ -94,7 +101,7 @@ static func _battle(t, level: int, look: int) -> void:
 			prev_ls[sq] = now_ls
 			for p in sq.members():
 				var id := p.get_instance_id()
-				if not then.has(id) or int(jumped.get(id, -99)) >= start:
+				if not then.has(id) or int(jumped.get(id, -99)) >= start or int(jumped.get(sq, -99)) >= start or int(blown.get(sq, -99)) >= start - 4:
 					continue
 				var v := (then[id] as Vector2).distance_to(p.ground_pos) / secs
 				var cap := _allowed(sq, p, ls) + PUSH

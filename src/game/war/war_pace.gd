@@ -44,9 +44,16 @@ static func lead_speed(slowest_pace: float, pace_scale: float, order: int, mount
 	return 0.0
 
 
-## The fastest a figure goes to its slot while his lead goes `lead_now`.
-static func dress_cap(lead_now: float) -> float:
-	return maxf(DRESS_MIN, DRESS_CAP * lead_now)
+## The fastest a figure goes to its slot while his lead goes `lead_now`; a lead that stands (under STANDING) lets him dress at DRESS_CAP times the squad's march speed `march` instead (a halted
+## block closes its ranks at the pace it marched, not at a crawl), never under DRESS_MIN.
+const STANDING := 0.05
+## A figure behind his slot may go faster, by CLOSE_GAIN of his lead's speed per unit he is behind (up to CLOSE_MAX units), so a straggler closes a gap while the block still marches.
+const CLOSE_GAIN := 0.25
+const CLOSE_MAX := 2.0
+static func dress_cap(lead_now: float, march := 0.0, behind := 0.0) -> float:
+	if lead_now < STANDING:  # (a standing block closes at the march pace: no extra for the ones behind)
+		return maxf(DRESS_MIN, DRESS_CAP * maxf(lead_now, march))
+	return maxf(DRESS_MIN, (DRESS_CAP + CLOSE_GAIN * clampf(behind, 0.0, CLOSE_MAX)) * lead_now)
 
 
 ## The fastest a figure goes in contact (a fight), for a squad that marches at `march`.

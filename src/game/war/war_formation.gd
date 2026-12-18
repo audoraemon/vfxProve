@@ -137,6 +137,40 @@ static func rank_of(unit: String, shape: int, n: int, k: int, block := false) ->
 	return roundi(s[k].y / gy)
 
 
+## The file (0 = the squad's left, counting across its front) slot `k` of `shape` is in: the slot's across offset over the gap, from the leftmost. Crusade War 3 (CW3-5): the man behind a fallen
+## front-rank man in the same file steps up first. A column and a line of the same squad have different files; a wedge has none worth the name (its rows are its ranks): the slot's offset rounded.
+static func file_of(unit: String, shape: int, n: int, k: int, block := false) -> int:
+	var f := files_of(unit, shape, n, block)
+	return int(f[k]) if k >= 0 and k < f.size() else 0
+
+
+## `file_of` for every slot of the shape at once (one `slots()` call).
+static func files_of(unit: String, shape: int, n: int, block := false) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var s := slots(unit, shape, n, block)
+	if s.is_empty():
+		return out
+	var gx := BLOCK_GAP_X if block else float(style(unit).gap_x)
+	if shape == Shape.COLUMN and not block:
+		gx *= 0.9
+	var lo := s[0].x
+	for v in s:
+		lo = minf(lo, v.x)
+	for v in s:
+		out.append(roundi((v.x - lo) / gx))
+	return out
+
+
+## The rank (0 = the front) of every slot of the shape at once (one `slots()` call; `rank_of` for all).
+static func ranks_of_slots(unit: String, shape: int, n: int, block := false) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var s := slots(unit, shape, n, block)
+	var gy := BLOCK_GAP_Y if block else float(style(unit).gap_y) * (1.1 if shape == Shape.COLUMN else 1.0)
+	for v in s:
+		out.append(roundi(v.y / gy))
+	return out
+
+
 ## The walk-clock offset (seconds) of the figure in slot `k`: the rank's stagger plus the file's.
 static func stagger(unit: String, shape: int, n: int, k: int) -> float:
 	var s := slots(unit, shape, n)

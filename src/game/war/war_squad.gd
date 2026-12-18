@@ -8,7 +8,8 @@ extends RefCounted
 ## "n": 10, "role": ""|"bearer"|"priest"|"prophet"|"champion", "stats": WarUnits.stats(unit)}, ...]} -- stats keys health, blow,
 ## reach (0: melee), swing, pace, fearless, aura {} or {"r", "mult"}. The members stand rank by rank in the order given.
 
-enum Order { MARCH, HOLD, CHARGE, SHOOT, GUARD, CREW, ROUT }
+## PRESS (Crusade War 3, CW3-8): hold the lead where it is told (as HOLD does), formed as a line facing the foe, the front rank fighting from its slots: Halcyon's foot at contact with our line.
+enum Order { MARCH, HOLD, CHARGE, SHOOT, GUARD, CREW, ROUT, PRESS }
 
 ## The two sides' numbers on Person.side.
 const SIDE_OURS := 1
@@ -50,6 +51,15 @@ const BREAK_MIN := 4
 const BANNER_MIN := 5
 ## A block's figure this near its slot is held to it (_lock).
 const LOCK_REACH := 1.0
+## Crusade War 3 (spec 3.2, 3.3; CW3-4 to CW3-6): the leash of a front-rank fighter round his slot (ours, Halcyon's, a loose mob's), the lean of the ranks behind him that still strike (a spear over the shoulder),
+## and how a pressed file bends back: BEND_PRESS foes within reach make it step back BEND_STEP a look, at most BEND_MAX, and ease forward the same way when the pressure goes.
+const LEASH_OURS := 0.5
+const LEASH_THEIRS := 0.8
+const LEASH_LOOSE := 1.2
+const REAR_LEAN := 0.25
+const BEND_PRESS := 2
+const BEND_STEP := 0.3
+const BEND_MAX := 1.2
 
 var side := SIDE_HALCYON
 var index := 0
@@ -81,6 +91,15 @@ var stationed := false
 ## Crusade War 3: a set-down squad (as `stationed`: no dress, no path, no slot sends, pace held at nothing) whose figures DO pick foes within their own sight from where they stand and
 ## shoot (ranged) or strike (WarWallWalk.DECK_REACH) without moving: the archers on the wall walk. False (the default) is every squad as it was.
 var perched := false
+## Crusade War 3 (CW3-3 to CW3-6): a squad that holds a shield line. Its front rank fights from its slots within a leash, the ranks that strike behind them lean no more than REAR_LEAN, every rank further
+## back waits and steps up where a man falls (file by file), and a pressed file bends. Nobody chases. False (the default) is every squad as it was.
+var hold_line := false
+## Crusade War 3 (CW3-8): a loose mob (the flagellants) charges as one and fights at contact, tethered to its slots by LEASH_LOOSE. False (the default) is every squad as it was.
+var loose := false
+## How far a loose figure may go from his slot (LEASH_LOOSE; our brawlers, the flank guard, go out as far as the director says).
+var loose_leash := LEASH_LOOSE
+## Where this squad stands in its block, for the line-break banner ("left", "centre" or "right"; the block sets it when it forms, and it stays after the squad leaves).
+var block_place := "centre"
 ## How often this squad's blows land before any aura (1.0 = a full blow; the director sets less for untrained militia).
 var blow_base := 1.0
 ## A Callable(foe: Person) -> int ranking the foes a figure may pick: a lower rank is taken first, however far (the militia leave the ram's crew for last, the
@@ -111,6 +130,11 @@ func unit() -> String:
 var _shape := WarFormation.Shape.LINE
 var _tmpl := PackedVector2Array()
 var _tmpl_n := 0
+## The file and the rank of every slot of the template (made when first asked for, after the template changes) and how far each file is bent back now (CW3-6).
+var _files := PackedInt32Array()
+var _ranks := PackedInt32Array()
+var _indexed := false
+var _bend := {}
 var _slot_of := {}
 ## Whether a foe is near enough that the squad stands as a line (with a margin back to column), and the way to the nearest foe (ZERO: none seen).
 var _formed := false
@@ -220,7 +244,7 @@ func order(o: Order, at: Variant = Vector2.INF) -> void:
 		return
 	current_order = o
 	target = at
-	if o == Order.HOLD or o == Order.SHOOT:
+	if o == Order.HOLD or o == Order.SHOOT or o == Order.PRESS:
 		var to := _point()
 		_lead = to if to != Vector2.INF else centre()
 	_look_in = 0.0
@@ -240,7 +264,7 @@ func _point() -> Vector2:
 
 func step(delta: float) -> void:
 	_advance(delta)
-	if anchor.is_valid():
+	if anchor.is_valid() or hold_line:  # (CW3-3: a shield line keeps its figures on their slots as a block does, so a blow's shove is made good at once)
 		_lock(delta)
 	_look_in -= delta
 	if _look_in <= 0.0:
@@ -276,7 +300,7 @@ func _advance(delta: float) -> void:
 				_lead_speed = lerpf(_lead_speed, moved / delta, minf(1.0, 6.0 * delta))  # (the thing's own step, a little smoothed: it moves in its own frames)
 		_:
 			_lead_speed = 0.0
-	if _shape != WarFormation.Shape.COLUMN and _foe_dir != Vector2.ZERO and (current_order == Order.MARCH or current_order == Order.CHARGE):
+	if _shape != WarFormation.Shape.COLUMN and _foe_dir != Vector2.ZERO and (current_order == Order.MARCH or current_order == Order.CHARGE or current_order == Order.PRESS):
 		want = _foe_dir
 	if want != Vector2.ZERO:
 		_turn(want, delta)
@@ -350,14 +374,17 @@ func _look() -> void:
 		if p.mind == Person.Mind.PANIC or p.mind == Person.Mind.FLEE or p.mind == Person.Mind.CONFUSED:
 			_fled += 1  # (Discord's confusion counts as flight: half a death, until it wears off, spec 8)
 			_cap(p, INF)
+			_unleash(p)
 			continue
 		if p.is_down() or p.held_by_god() or p.whisper_held():
 			_cap(p, INF)
+			_unleash(p)
 			continue  # a whisper's order (the attack order on a crusader foe) is the god's: the squad does not take him back
 		active.append(p)
 	_judge_break()
 	_pick_shape(foes, at)
 	_dress(active)
+	_update_bend(active, foes)
 	var behind := 0.0
 	var n_ring := active.size()
 	var k_ring := 0
@@ -374,13 +401,19 @@ func _look() -> void:
 		k_ring += 1
 		if current_order == Order.ROUT:
 			_cap(p, WarPace.rout_speed(gallop if gallop > 0.0 else march))
+			_unleash(p)
 			_run(p, slot)
 			continue
 		behind += p.ground_pos.distance_to(slot)
 		var blow: float = _blow.get(p, 0.0)
 		var foe: Person = null
+		var lash := _leash_for(p)  # (CW3-4: -1 for a figure that is not tethered; else how far from his slot he may go)
+		if lash >= 0.0:
+			p.leash = {"at": slot, "r": lash}
+		elif not p.leash.is_empty():
+			p.leash = {}
 		if blow > 0.0 and not passive and _may_engage(p, foes):
-			foe = _nearest(p, foes)
+			foe = _nearest(p, foes, slot, lash + p.fight_reach if lash >= 0.0 else -1.0)
 		if foe != null:
 			_cap(p, WarPace.dress_cap(gallop) if gallop > 0.0 else WarPace.contact_cap(march))
 			if p.mind != Person.Mind.FIGHT or p.fight_target != foe:
@@ -393,7 +426,7 @@ func _look() -> void:
 		elif current_order == Order.CREW:
 			_cap(p, WarPace.crew_cap(_lead_speed, DummyEnemy.WALK_SPEED * p.pace, p.ground_pos.distance_to(_lead)))
 		else:
-			_cap(p, WarPace.dress_cap(_lead_speed))
+			_cap(p, WarPace.dress_cap(_lead_speed, march, p.ground_pos.distance_to(slot)))
 		var aim := slot + (facing * MARCH_LEAD if current_order == Order.MARCH else Vector2.ZERO)  # a figure stops short of its post: aim a step ahead of a moving slot
 		var off := p.anchor.distance_to(aim)
 		if p.mind != Person.Mind.POST or off > (0.15 if current_order == Order.MARCH else 0.6):
@@ -504,6 +537,8 @@ func _pick_shape(foes: Array[Person], at: Vector2) -> void:
 	if want_shape != _shape:
 		_shape = want_shape
 		_tmpl_n = 0  # the slots of the new shape are made in _dress()
+		_indexed = false
+		_bend.clear()
 		_slot_of.clear()
 		var to := _point()
 		_dir_for_sort = _foe_dir if _foe_dir != Vector2.ZERO else ((to - _lead).normalized() if current_order == Order.MARCH and to != Vector2.INF and to != _lead else facing)
@@ -518,6 +553,7 @@ func _dress(active: Array[Person]) -> void:
 	if _tmpl_n != size or _tmpl.size() != size:
 		if _tmpl_n == 0 or _tmpl.size() != size:
 			_tmpl = WarFormation.slots(_unit0, _shape, size, in_battalion())
+			_indexed = false
 		_tmpl_n = size
 	for pv: Variant in _slot_of.keys():  # (untyped: a crew the powers killed whole is freed before its squad dresses again)
 		if not is_instance_valid(pv):
@@ -538,6 +574,9 @@ func _dress(active: Array[Person]) -> void:
 			return absf((a.ground_pos - mid).dot(across)) < absf((b.ground_pos - mid).dot(across)))
 		for i in n:
 			_slot_of[order_[i]] = i
+		return
+	if hold_line:
+		_dress_files(active, n)
 		return
 	var held := {}
 	var pending: Array[Person] = []
@@ -570,7 +609,7 @@ func _sight_for(p: Person) -> float:
 		return p.fight_reach + 0.5 if p.fight_reach > 1.0 else WarWallWalk.DECK_REACH
 	var base: float = _sight.get(p, SIGHT_MARCH)
 	match current_order:
-		Order.HOLD:
+		Order.HOLD, Order.PRESS:
 			return minf(base, maxf(SIGHT_HOLD, p.fight_reach + 0.5))
 		Order.CHARGE:
 			return SIGHT_CHARGE
@@ -586,6 +625,11 @@ func _sight_for(p: Person) -> float:
 ## Whether figure `p` may go for a foe now: in a line the front rank fights and the ranks behind hold their slots (unless a foe is at his own blade), a
 ## loose unit and a shooting line all fight, and a guard, a crew or a march in column fight as ever.
 func _may_engage(p: Person, foes: Array[Person]) -> bool:
+	if hold_line and current_order != Order.GUARD and current_order != Order.CREW:
+		# CW3-3: the line's front rank fights, and so does a second rank that strikes over its shoulder (engage 2: spears and pikes, from the slot); every rank behind waits, whatever stands at its blade
+		_index()
+		var kk: int = _slot_of.get(p, 0)
+		return kk >= 0 and kk < _ranks.size() and _ranks[kk] < int(WarFormation.style(_unit0).get("engage", 1))
 	if _shape == WarFormation.Shape.COLUMN or current_order == Order.GUARD or current_order == Order.CREW or current_order == Order.CHARGE:
 		return true
 	var st := WarFormation.style(_unit0)
@@ -626,11 +670,16 @@ func _offset(s: int) -> Vector2:
 	if s < 0 or s >= _tmpl.size():
 		return Vector2.ZERO
 	var across := Vector2(-facing.y, facing.x)
-	return across * _tmpl[s].x - facing * _tmpl[s].y
+	var back: float = _tmpl[s].y
+	if not _bend.is_empty():
+		_index()
+		back += float(_bend.get(_files[s], 0.0))  # (CW3-6: a pressed file steps back, all its ranks together)
+	return across * _tmpl[s].x - facing * back
 
 
-func _nearest(p: Person, foes: Array[Person]) -> Person:
+func _nearest(p: Person, foes: Array[Person], slot := Vector2.INF, lim := -1.0) -> Person:
 	var sight := _sight_for(p)
+	var lim_sq := lim * lim
 	var best: Person = null
 	var best_d := sight * sight
 	var best_rank := 1 << 30
@@ -643,6 +692,8 @@ func _nearest(p: Person, foes: Array[Person]) -> Person:
 			reach_sq = maxf(reach_sq, SIGHT_SHOOTER * SIGHT_SHOOTER)
 		if d > reach_sq:
 			continue
+		if lim >= 0.0 and q.ground_pos.distance_squared_to(slot) > lim_sq:
+			continue  # (CW3-4: a leashed figure takes only a foe within reach of his slot's leash, whatever else he sees)
 		var rank := int(prefer.call(q)) if prefer.is_valid() else 0
 		if rank >= SKIP_RANK:
 			continue
@@ -651,6 +702,120 @@ func _nearest(p: Person, foes: Array[Person]) -> Person:
 			best_d = d
 			best = q
 	return best
+
+
+## The file and the rank of every slot of the template now (made when the template changes).
+func _index() -> void:
+	if _indexed and _files.size() == _tmpl.size():
+		return
+	var n := maxi(_tmpl_n, _tmpl.size())
+	_files = WarFormation.files_of(_unit0, _shape, n, in_battalion())
+	_ranks = WarFormation.ranks_of_slots(_unit0, _shape, n, in_battalion())
+	_indexed = true
+
+
+## How far from his slot figure `p` may go (CW3-4), or -1 for a figure that is not tethered: a loose mob's LEASH_LOOSE, a line's front rank its side's leash, the ranks behind it that strike REAR_LEAN.
+func _leash_for(p: Person) -> float:
+	if not (hold_line or loose) or current_order == Order.GUARD or current_order == Order.CREW or current_order == Order.ROUT:
+		return -1.0
+	if loose:
+		return loose_leash
+	_index()
+	var k: int = _slot_of.get(p, 0)
+	if k >= 0 and k < _ranks.size() and _ranks[k] > 0:
+		return REAR_LEAN
+	return LEASH_OURS if side == SIDE_OURS else LEASH_THEIRS
+
+
+func _unleash(p: Person) -> void:
+	if not p.leash.is_empty():
+		p.leash = {}
+
+
+## Dress a line file by file (CW3-5): the figure behind a gap in the same file steps up first (the file closes forward, every rank), then the figures that hold no place (a rank that has gone, a
+## figure that has left) take the holes that remain, front rank first, the nearest to each. With none left behind, the line shortens from its ends (the template is centre-out).
+func _dress_files(active: Array[Person], n: int) -> void:
+	_index()
+	var by_slot := {}
+	var pending: Array[Person] = []
+	for p in active:
+		var k: int = _slot_of.get(p, -1)
+		if k >= 0 and k < n and not by_slot.has(k):
+			by_slot[k] = p
+		else:
+			pending.append(p)
+	var per_file := {}
+	for k in n:
+		var f: int = _files[k] if k < _files.size() else 0
+		if not per_file.has(f):
+			per_file[f] = []
+		(per_file[f] as Array).append(k)
+	for f: int in per_file:
+		var ks: Array = per_file[f]
+		var figs: Array[Person] = []
+		for k: int in ks:
+			if by_slot.has(k):
+				figs.append(by_slot[k])
+		for i in ks.size():
+			var k2: int = ks[i]
+			if i < figs.size():
+				by_slot[k2] = figs[i]
+				_slot_of[figs[i]] = k2
+			else:
+				by_slot.erase(k2)
+	for k in n:
+		if by_slot.has(k) or pending.is_empty():
+			continue
+		var best := 0
+		var best_d := INF
+		var at := _slot_world(k)
+		for i in pending.size():
+			var d := pending[i].ground_pos.distance_squared_to(at)
+			if d < best_d:
+				best_d = d
+				best = i
+		var q: Person = pending[best]
+		pending.remove_at(best)
+		by_slot[k] = q
+		_slot_of[q] = k
+
+
+## A pressed file bends back, an eased one comes forward (CW3-6): each front-rank figure counts the foes within his reach (and a half step) at this look; BEND_PRESS of them step his file back
+## BEND_STEP, fewer ease it forward BEND_STEP, between 0 and BEND_MAX. Only a standing line bends (a march, a charge, a rout straighten it).
+func _update_bend(active: Array[Person], foes: Array[Person]) -> void:
+	if not hold_line or _shape != WarFormation.Shape.LINE or (current_order != Order.HOLD and current_order != Order.PRESS) or foes.is_empty():
+		if not _bend.is_empty():
+			_bend.clear()
+		return
+	_index()
+	var pressed := {}
+	for p in active:
+		var k: int = _slot_of.get(p, -1)
+		if k < 0 or k >= _ranks.size() or _ranks[k] != 0:
+			continue
+		var near := 0
+		var reach_sq := (p.fight_reach + 0.5) * (p.fight_reach + 0.5)
+		for q in foes:
+			if is_instance_valid(q) and q.ground_pos.distance_squared_to(p.ground_pos) <= reach_sq:
+				near += 1
+		pressed[_files[k]] = near >= BEND_PRESS
+	var next := {}
+	for f: int in pressed:
+		var b: float = _bend.get(f, 0.0)
+		b = minf(b + BEND_STEP, BEND_MAX) if bool(pressed[f]) else b - BEND_STEP
+		if b > 0.001:
+			next[f] = b
+	_bend = next
+
+
+## How far file `file` is bent back now (0: none).
+func file_bend(file: int) -> float:
+	return float(_bend.get(file, 0.0))
+
+
+## Where this squad stands in its block: "left", "centre" or "right" (the banner of a broken line names it).
+func place_in_block() -> String:
+	return block_place
 
 
 func _spread() -> float:
@@ -792,6 +957,7 @@ func reslot() -> void:
 	var size := maxi(maxi(_started, _members.size()), 1)
 	_tmpl = WarFormation.slots(_unit0, _shape, size, in_battalion())
 	_tmpl_n = size
+	_indexed = false
 	if in_battalion():
 		for p in _members:
 			if is_instance_valid(p) and p.is_alive() and p.mind != Person.Mind.FIGHT:
@@ -915,6 +1081,7 @@ func release_figures(list: Array) -> void:
 		if list.has(p):
 			if is_instance_valid(p):
 				p.speed_cap = INF
+				p.leash = {}
 			_blow.erase(p)
 			_role.erase(p)
 			_unit.erase(p)

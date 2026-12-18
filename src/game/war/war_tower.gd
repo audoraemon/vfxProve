@@ -31,9 +31,9 @@ const UNBAR_BLOWS := 4
 ## The load's size and its places on the wall walk: two ranks of four on the walk (ground x at the walk's front, WALK_H px above the ground), clear of the gate's opening (y -2..2). The figures step off the ramp
 ## (RAMP_X, at the ramp's top) and walk to their places over CROSS_SECONDS: drawn WALK_H px up (`deck_h`) and above the wall's single sprite (z_index 1), their feet on the ground x the logic reads.
 const LOAD_SIZE := 8
-const SLOT_XS: Array[float] = [36.2, 36.9]
+const SLOT_XS: Array[float] = [WarWallWalk.FRONT_X, WarWallWalk.BACK_X]
 const SLOT_DYS: Array[float] = [-1.35, -0.45, 0.45, 1.35]
-const WALK_H := 72.0
+const WALK_H := WarWallWalk.WALK_H
 const RAMP_X := 35.1
 const CROSS_SECONDS := 1.5
 ## They come out of the tower's door at the ramp's top, this share of the walk's height, and walk along the walk to their places.

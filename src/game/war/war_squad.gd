@@ -78,6 +78,9 @@ var passive := false
 ## Crusade War 2: a squad whose figures are set down where they stand (the siege tower's load on the wall walk): its look only reaps the fallen and counts the fled; it never dresses
 ## ranks, picks a foe or sends a figure anywhere. False (the default) is every squad as it was.
 var stationed := false
+## Crusade War 3: a set-down squad (as `stationed`: no dress, no path, no slot sends, pace held at nothing) whose figures DO pick foes within their own sight from where they stand and
+## shoot (ranged) or strike (WarWallWalk.DECK_REACH) without moving: the archers on the wall walk. False (the default) is every squad as it was.
+var perched := false
 ## How often this squad's blows land before any aura (1.0 = a full blow; the director sets less for untrained militia).
 var blow_base := 1.0
 ## A Callable(foe: Person) -> int ranking the foes a figure may pick: a lower rank is taken first, however far (the militia leave the ram's crew for last, the
@@ -331,6 +334,9 @@ func _look() -> void:
 			if p.mind == Person.Mind.PANIC or p.mind == Person.Mind.FLEE or p.mind == Person.Mind.CONFUSED:
 				_fled += 1
 		return
+	if perched:
+		_look_perched()
+		return
 	var foes: Array[Person] = []
 	var scan := _spread() + (SIGHT_CHARGE if current_order == Order.CHARGE else FORM_LEAVE)
 	var at := centre()
@@ -403,6 +409,45 @@ func _look() -> void:
 		var mean := behind / float(active.size())
 		if mean > HOLD_BACK_AT:  # the lead waits for the ranks to dress: down to HOLD_BACK of its pace at 0.8 units of mean slot error
 			_pace_scale = lerpf(1.0, HOLD_BACK, clampf((mean - HOLD_BACK_AT) / 0.5, 0.0, 1.0))
+
+
+## A perched squad's look: the figures stay where they were set down (pace held at nothing, no goal, no path) and each picks a foe within his own sight and shoots or strikes it.
+func _look_perched() -> void:
+	var id := get_instance_id()
+	var at := centre()
+	var far := 0.0
+	var reach := 0.0
+	for p in _members:
+		far = maxf(far, p.ground_pos.distance_to(at))
+		reach = maxf(reach, p.fight_reach)
+	var foes: Array[Person] = []
+	if _d != null and _d.crowd != null and _d.crowd._field != null:
+		for e in _d.crowd._field.in_radius(at, far + reach + 1.0):
+			var q := e as Person
+			if q != null and q.side != 0 and q.side != side and q.is_alive() and not q.inside and not q.is_down():
+				foes.append(q)
+	for p in _members:
+		if p.mind == Person.Mind.PANIC or p.mind == Person.Mind.FLEE or p.mind == Person.Mind.CONFUSED:
+			_fled += 1
+			continue
+		if p.is_down() or p.held_by_god() or p.whisper_held():
+			continue
+		if not p.pace_holds.has(id):
+			p.hold_pace(id, 0.0)
+			p.post = p.ground_pos  # (a fight's end sends him back to his post: it is where he stands)
+		p.blow_scale = aura(p)
+		var blow: float = _blow.get(p, 0.0)
+		var foe: Person = null
+		if blow > 0.0 and not passive:
+			foe = _nearest(p, foes)
+		if foe != null:
+			if p.mind != Person.Mind.FIGHT or p.fight_target != foe:
+				p.fight(foe, FIGHT_SECONDS, blow, Person.FightRule.TARGET_ONLY, _sight_for(p))
+			continue
+		if p.mind == Person.Mind.FIGHT:
+			p.stop_fighting()
+		if p.mind != Person.Mind.HOLD:
+			p.hold_ground()
 
 
 ## A squad whose fled are BREAK_SHARE of its living breaks and runs; it forms again, under the order it had, once fewer than RALLY_SHARE are still fleeing.
@@ -521,6 +566,8 @@ func _dress(active: Array[Person]) -> void:
 
 
 func _sight_for(p: Person) -> float:
+	if perched:
+		return p.fight_reach + 0.5 if p.fight_reach > 1.0 else WarWallWalk.DECK_REACH
 	var base: float = _sight.get(p, SIGHT_MARCH)
 	match current_order:
 		Order.HOLD:

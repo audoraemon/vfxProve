@@ -26,10 +26,14 @@ const HOST_STANDS_SHORT := 3.5
 const FORD_LINE := 2.5
 const HILL_LINE := Vector2(9.0, -12.6)
 ## The perks (tune). Wade and uphill paces and the wade blow are shares of the foe's own; `UPHILL_BLOW` is what every Halcyon blow at a figure on the hill keeps (was bolts only).
-const WADE_PACE := 0.7
-const WADE_BLOW := 0.75
-const UPHILL_BLOW := 0.75
-const UPHILL_PACE := 0.7
+const WADE_PACE := 0.45
+const WADE_BLOW := 0.5
+const UPHILL_BLOW := 0.5
+const UPHILL_PACE := 0.55
+## CW3 fix wave: what a figure of ours on the hill's crest multiplies his own blow by (our favour only; no Halcyon number is lowered for it).
+const CREST_BLOW := 1.5
+## CW3 fix wave: a stone that lands on a figure of ours on the crest hurts him this share (the rise and the ground; the stone's own number is unchanged).
+const CREST_COVER := 0.5
 ## Crusade War 3 (CW3-18, CW3-22): the wall archers reach this much farther than their unit row (at every position); a bolt at a figure on the wall walk keeps WALL_COVER (the merlons);
 ## Halcyon's crossbows stand at FLANK_SHOT at the gate, beside the line's two ends, and shoot the wall archers first.
 const WALL_REACH_BONUS := 3.0
@@ -197,7 +201,7 @@ static func road_s(road: PackedVector2Array, p: Vector2) -> float:
 
 ## What the position does to the fight (every number a share of the foe's own, or a distance). Every position: `wall_reach` (our wall archers reach this much farther) and `wall_cover`
 ## (a bolt at a figure on the wall walk keeps this share). Ford: `wade_pace`, `wade_blow` (in the ford rect). Hill: `uphill_blow` (every blow at a figure on the hill keeps this share),
-## `uphill_pace` (a foe walking the hill keeps this share of his pace).
+## `uphill_pace` (a foe walking the hill keeps this share of his pace), `crest_blow` (a figure of ours on the hill multiplies his blow by it) and `crest_cover` (a stone on one of ours there keeps this share of its hurt).
 static func perks(at: String) -> Dictionary:
 	var out := {"wall_reach": WALL_REACH_BONUS, "wall_cover": WALL_COVER}
 	match _clean(at):
@@ -207,6 +211,8 @@ static func perks(at: String) -> Dictionary:
 		"hill":
 			out["uphill_blow"] = UPHILL_BLOW
 			out["uphill_pace"] = UPHILL_PACE
+			out["crest_blow"] = CREST_BLOW
+			out["crest_cover"] = CREST_COVER
 	return out
 
 
@@ -219,7 +225,7 @@ static func words(at: String) -> Dictionary:
 				"costs": "The gate is far behind you. The tower lands unopposed, and routed squads run a long way. Your archers stay on the wall, far behind the line."}
 		"hill":
 			return {"name": "THE HILL",
-				"gives": "Stand on the crest: foes climb slowly and fight weaker uphill.",
+				"gives": "Stand on the crest: foes climb slowly and fight weaker uphill; your line strikes harder and stones fall softer there.",
 				"costs": "The road to the gate lies open beside your line. The tower lands unopposed, and the knights ride straight at you. Your archers stay on the wall, far behind the line."}
 	return {"name": "THE GATE",
 		"gives": "Archers shoot from the wall over your line.",

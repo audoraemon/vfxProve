@@ -425,6 +425,10 @@ var carried_laws := {}
 ## Party to the Bond (Bound in Law, level 5; shared hook): who struck this person last, and the crowd clock when (-1.0: never).
 var struck_by: WeakRef = null
 var struck_at := -1.0
+## Counts every time code set this figure down somewhere (wrap_to, a block forming, a slot lock, a ring-apart): the speed audit reads it to tell a placement from a walk.
+var warps := 0
+## Instance ids of figures a blade or an arrow struck dead (a figure's `hurt` with a striker, or a deck blow the director marks): the War Field credits a kill only for these, never for a god's power or a stone.
+static var blade_kills := {}
 ## Deathless (Corpse Guise, level 5; shared hook): asked as `deathless.call(self, kind)` before a death; true cancels it (the
 ## person is knocked down where they stand and nothing else happens). Empty: no one is spared. Never asked for &"pit", &"gone" or &"rite"
 ## unless `deathless_all`.
@@ -1831,6 +1835,7 @@ func wrap_to(to: Vector2, walk_on := true) -> bool:
 		_unstick_way = PackedVector2Array()
 		step_margin = STEP_MARGIN
 	ground_pos = to
+	warps += 1
 	_sync_position()
 	if not walk_on:
 		return true
@@ -2893,6 +2898,8 @@ func hurt(amount: float, by: Person) -> void:
 		knock((away.normalized() if away.length() > 0.01 else Vector2.RIGHT) * 1.2)
 	if health <= 0.0:
 		if field != null:
+			if by != null and is_instance_valid(by):
+				blade_kills[get_instance_id()] = true
 			blow_side = int(by.side) if by != null and is_instance_valid(by) else 0
 			field.kill(self, &"frenzy", by.ground_pos if by != null and is_instance_valid(by) else Vector2.INF)
 			blow_side = 0
@@ -3730,6 +3737,14 @@ func _draw_marks(lift: int) -> void:
 		_glyph(badge_glyph, y, badge_color)
 
 
+## One solid rect of a rank mark, drawn from the people atlas's white square like the shadow (CW3 fix wave: an untextured rect would split the crowd's draw batch for each named veteran).
+func _rank_rect(r: Rect2, c: Color) -> void:
+	if SpriteArt.on() and PeopleArt.ready():
+		draw_texture_rect_region(PeopleArt.atlas(), r, PeopleArt.white_rect(), c)
+	else:
+		draw_rect(r, c)
+
+
 ## A named veteran's rank (Crusade War 3, Task 8): gold pips in a short dark bar over his head, and a thin pennant on a pole at his shoulder in his god's colour, untinted and unlit
 ## (fire_colour) so they read at night. Small on purpose: three pixels a pip, a flag four by three. Drawing only.
 func _draw_rank(lift: int) -> void:
@@ -3737,16 +3752,16 @@ func _draw_rank(lift: int) -> void:
 	var top := (-26 if soldier else -23) + lift
 	var w := n * 4 + 1
 	var x0 := -w / 2
-	draw_rect(Rect2(x0, top, w, 5), fire_colour(Color(0.04, 0.03, 0.05, 0.85)))
+	_rank_rect(Rect2(x0, top, w, 5), fire_colour(Color(0.04, 0.03, 0.05, 0.85)))
 	for i in n:
-		draw_rect(Rect2(x0 + 1 + i * 4, top + 1, 3, 3), fire_colour(Color(1.0, 0.82, 0.26)))
+		_rank_rect(Rect2(x0 + 1 + i * 4, top + 1, 3, 3), fire_colour(Color(1.0, 0.82, 0.26)))
 	if vet_colour.a > 0.0:  # the pennant: a pole at his shoulder, its flag at head height (under the pips), so it stays well below the block banners
 		var px := 5
 		var fy := top + 6
-		draw_rect(Rect2(px - 1, fy, 3, 21), fire_colour(Color(0.04, 0.03, 0.05, 0.9)))
-		draw_rect(Rect2(px, fy, 1, 20), fire_colour(Color(0.78, 0.74, 0.66)))
-		draw_rect(Rect2(px + 1, fy - 1, 6, 5), fire_colour(Color(0.04, 0.03, 0.05, 0.9)))
-		draw_rect(Rect2(px + 1, fy, 5, 3), fire_colour(vet_colour))
+		_rank_rect(Rect2(px - 1, fy, 3, 21), fire_colour(Color(0.04, 0.03, 0.05, 0.9)))
+		_rank_rect(Rect2(px, fy, 1, 20), fire_colour(Color(0.78, 0.74, 0.66)))
+		_rank_rect(Rect2(px + 1, fy - 1, 6, 5), fire_colour(Color(0.04, 0.03, 0.05, 0.9)))
+		_rank_rect(Rect2(px + 1, fy, 5, 3), fire_colour(vet_colour))
 
 
 ## A five-by-five glyph centred over the head at height `y`, on a dark plate.

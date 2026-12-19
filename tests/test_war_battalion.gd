@@ -7,10 +7,6 @@ extends RefCounted
 const Rig := preload("res://tests/test_war_squad.gd")
 const Dir := preload("res://tests/test_crusade_director.gd")
 const DT := 0.05
-## The digest of a lone squad's march-and-hold (positions rounded to 1/100) on the tree before the battalion hooks existed (ca3f753a).
-## Crusade War 3 Task 1 re-pinned it (-673131 before): the lone squad now marches and fights at the pace model's speeds (WarPace), so its figures stand elsewhere at 30 s.
-## Task 2 re-pinned it again (-206266 before): a halted lead lets its figures dress at 1.15 x the march speed, not at DRESS_MIN.
-const LONE_DIGEST := -454400
 
 
 static func run(t) -> void:
@@ -231,25 +227,37 @@ static func _banner(t) -> void:
 	Rig._done(s)
 
 
-## A squad with every hook empty is the squad it was: its march and hold from a fixed start leave the same positions as before the hooks existed.
-static func lone_digest() -> int:
+## The digest of a lone squad's march-and-hold over 30 s (positions rounded to 1/100) over the lone squad and its foe only; `with_block` also stands a battalion elsewhere on the strip
+## and steps it every frame, so its hooks run in the same tree while the lone squad is held by none.
+static func lone_digest(with_block := false) -> int:
 	var s := Rig._world()
 	var sq: WarSquad = Rig._squad(s, WarSquad.SIDE_HALCYON, [Rig._melee("H1", "crusader_footman", 10)], Vector2(-24.0, -20.0))
 	var foe: WarSquad = Rig._squad(s, WarSquad.SIDE_OURS, [Rig._spear(8)], Vector2(-2.0, -20.0), 1)
 	foe.order(WarSquad.Order.HOLD, Vector2(-2.0, -20.0))
 	sq.order(WarSquad.Order.MARCH, Vector2(-6.0, -20.0))
-	Rig._run(s, 30.0)
+	var block: WarBattalion = null
+	if with_block:
+		block = _block(s, WarSquad.SIDE_HALCYON, Vector2(26.0, -22.0), 9, 2, "H1")
+		block.order(WarSquad.Order.HOLD, Vector2(26.0, -22.0))
+	var blocks: Array = [block] if block != null else []
+	_run(s, blocks, 30.0)
 	var h := 17
-	for p: Person in s.all:
+	var seen: Array[Person] = []
+	seen.append_array(sq.members())
+	seen.append_array(foe.members())
+	for p: Person in seen:
 		h = (h * 31 + roundi(p.ground_pos.x * 100.0)) % 1000003
 		h = (h * 31 + roundi(p.ground_pos.y * 100.0)) % 1000003
 	Rig._done(s)
 	return h
 
 
+## A squad no battalion holds is untouched by one: the same march and hold, with and without a block stepping on the strip.
 static func _lone_squad(t) -> void:
-	var d := lone_digest()
-	t.check(d == LONE_DIGEST, "a lone squad marches and fights as it did before the hooks (digest %d)" % d)
+	var plain := lone_digest()
+	var with_hooks := lone_digest(true)
+	t.check(plain == lone_digest(), "the lone squad's run is deterministic (%d)" % plain)
+	t.check(with_hooks == plain, "a lone squad marches and fights the same with a battalion stepping beside it as without one (%d against %d)" % [with_hooks, plain])
 
 
 ## The director: Aldermere's wave 0 is two blocks, the crossbows one, the spears one; the road, the start and the stagger belong to a block.

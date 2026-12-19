@@ -308,7 +308,7 @@ static func read(file: String) -> GodSlot:
 	_read_town_ints(cfg, "crusades", s.crusades, 0)
 	_read_town_ints(cfg, "trophies", s.trophies, 0)
 	for town: String in s.crusades.keys():
-		s.crusades[town] = mini(int(s.crusades[town]), Conquest.TROPHY_CAP)
+		s.crusades[town] = mini(int(s.crusades[town]), Conquest.CRUSADES_CAP)
 	for town: String in s.trophies.keys():
 		s.trophies[town] = mini(int(s.trophies[town]), Conquest.TROPHY_CAP)
 	for id in _strings(cfg.get_value(SECTION, "relics", PackedStringArray())):

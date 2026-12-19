@@ -1,8 +1,9 @@
 extends RefCounted
 ## The speed audit (Crusade War 3 Task 1, spec 3.1 and 12): over a whole headless battle nobody on the War Field outruns his block. Every living foot figure of a squad goes
 ## at most 1.2 x his lead's speed over any one-second window (a routed squad: ROUT_MULT x the march speed, plus 5%); riders at most GALLOP_MULT x their gallop; crews and
-## guards at most CREW_CAP x their lead's speed; a window with a jump in it (a block forming sets its figures on their slots) is skipped. Levels 1, 5 and 7, DAY and NIGHT.
-## Nothing here casts a power, so no panic is exempt.
+## guards at most CREW_CAP x their lead's speed. A window is skipped only for a figure the code set down in it (Person.warps: wrap_to, a block forming, a slot lock, a ring-apart); contact
+## windows are kept. The lead's speed counts at most at what WarPace allows it (march, or CHARGE_MULT x on a foot charge), so a lead that sprints cannot carry its block with it. Levels 1, 5
+## and 7, DAY and NIGHT. Nothing here casts a power, so no panic is exempt. A canary runs one battle with CW2's charge put back and expects the audit to fail.
 
 const CD := preload("res://tests/test_crusade_director.gd")
 const LEVELS := [1, 5, 7]
@@ -11,10 +12,12 @@ const SECONDS := 240.0
 const STRIDE := 5
 const WINDOW := 2
 const SLACK := 1.05
-## A blow's recoil and the crowd's push-apart move a figure a little without his pace (the CW2 figures this audit fails ran 2 to 4 u/s over).
-const PUSH := 0.45
-## One step moving this far is a jump, not a walk (3 u/s at 0.1 s a step; the fastest walk is a gallop of about 2): a block re-forming sets its figures on their new slots in one step.
-const JUMP := 0.3
+## A blow's recoil moves the figure it struck (Person.hurt knocks him 1.2 back): only a figure struck in the window gets this slack (the CW2 figures this audit fails ran 2 to 4 u/s over).
+const PUSH := 0.6
+## A little for the crowd's push-apart on a figure nobody struck.
+const NUDGE := 0.1
+## How far behind his slot a straggler may be taken to be when the audit allows him WarPace's catch-up (the code's own most is CLOSE_MAX, 2).
+const STRAGGLE := 1.5
 ## A routed squad's figures run at most this times the march speed (WarPace.ROUT_MULT).
 const ROUT := 1.3
 
@@ -23,24 +26,38 @@ static func run(t) -> void:
 	for level in LEVELS:
 		for look in [Town.Look.DAY, Town.Look.NIGHT]:
 			_battle(t, level, look)
+	# the canary: CW2's charge back in WarPace must trip the audit
+	WarPace.cw2_charge = true
+	var over := _battle(t, 5, Town.Look.DAY, true)
+	WarPace.cw2_charge = false
+	t.check(over > 0, "the audit fails when CW2's charge speed is put back (%d windows over)" % over)
 
 
 ## The most a figure of `sq` may cover in a window whose lead went `lead_speed`.
 static func _allowed(sq: WarSquad, p: Person, lead_speed: float) -> float:
 	var pace := sq.slowest_pace()
 	var march := DummyEnemy.WALK_SPEED * pace * WarSquad.MARCH_STEP
-	var ref := maxf(lead_speed, march)
 	if sq.broken():
 		return ROUT * march * SLACK + 0.05
+	if sq.current_order == WarSquad.Order.CREW or sq.current_order == WarSquad.Order.GUARD:
+		var at := maxf(lead_speed, march)  # (the lead of a guard or a crew is the engine or the guarded thing: its own speed)
+		return maxf(maxf(1.25 * at, DummyEnemy.WALK_SPEED * p.pace), _closing(at, march, WarPace.CLOSE_MAX)) * SLACK + 0.05
 	if sq.mounted() or sq.unit() == WarUnits.H9:
 		var gallop := DummyEnemy.WALK_SPEED * pace * 1.6
-		return 1.6 * maxf(lead_speed, gallop) * SLACK
-	if sq.current_order == WarSquad.Order.CREW or sq.current_order == WarSquad.Order.GUARD:
-		return maxf(1.25 * ref, DummyEnemy.WALK_SPEED * p.pace) * SLACK + 0.05
-	return 1.2 * ref * SLACK
+		return 1.6 * maxf(minf(lead_speed, gallop), gallop) * SLACK
+	var ref := maxf(minf(lead_speed, march * WarPace.CHARGE_MULT), march)  # (a foot lead goes at most CHARGE_MULT x march: a lead that sprints cannot carry its block)
+	return maxf(1.2 * ref, _closing(ref, march, STRAGGLE)) * SLACK  # (a figure behind his slot closes at up to the dress cap, WarPace.CLOSE_GAIN per unit behind)
 
 
-static func _battle(t, level: int, look: int) -> void:
+## What WarPace.dress_cap allows a figure `behind` units behind his slot, written out here so the canary's switch (which makes dress_cap infinite) cannot loosen the audit.
+static func _closing(lead_now: float, march: float, behind: float) -> float:
+	if lead_now < WarPace.STANDING:
+		return maxf(WarPace.DRESS_MIN, WarPace.DRESS_CAP * maxf(lead_now, march))
+	return maxf(WarPace.DRESS_MIN, (WarPace.DRESS_CAP + WarPace.CLOSE_GAIN * clampf(behind, 0.0, WarPace.CLOSE_MAX)) * lead_now)
+
+
+## Returns the number of windows over the cap; reports through `t` unless `quiet`.
+static func _battle(t, level: int, look: int, quiet := false) -> int:
 	var m := CrusadeMuster.make("aldermere", 198, 0, level)
 	var s := CD._world(1, [], m, look)
 	var d: CrusadeDirector = s.d
@@ -50,8 +67,9 @@ static func _battle(t, level: int, look: int) -> void:
 	var lead_at := {}
 	var lead_path := {}  # squad -> the ground its lead has covered so far (a guarded thing that dances in a fight covers more than its net move)
 	var jumped := {}
-	var blown := {}
-	var hp := {}  # each figure's health last step: a blow knocks its victim back 1.2 (Person.hurt), which is no pace, so a window with a blow in it is skipped like a jump
+	var struck := {}  # figure id -> the last step he lost health (a blow knocks its victim back 1.2, which is no pace)
+	var warps := {}  # figure id -> Person.warps last step
+	var hp := {}
 	var prev_ls := {}  # each squad's lead speed over the window before (a guard's cap follows a smoothed measure, which trails the thing's stops by a moment)
 	var step := [0]
 	var worst := [0.0, ""]
@@ -68,13 +86,11 @@ static func _battle(t, level: int, look: int) -> void:
 			lead_at[sq] = sq.lead()
 			for p in sq.members():
 				var id := p.get_instance_id()
-				if last.has(id) and (last[id] as Vector2).distance_to(p.ground_pos) > JUMP:
-					jumped[id] = step[0]
-					jumped[sq] = step[0]  # (the neighbours a jumped figure lands among are pushed apart for a moment: no pace either)
-				last[id] = p.ground_pos
+				if warps.has(id) and p.warps != int(warps[id]):
+					jumped[id] = step[0]  # (the code set him down: a block forming, a slot lock, a ring-apart, a wrap)
+				warps[id] = p.warps
 				if hp.has(id) and p.health < float(hp[id]):
-					jumped[id] = step[0]
-					blown[sq] = step[0]  # (a blow in the squad also shoves the ones beside the victim)
+					struck[id] = step[0]
 				hp[id] = p.health
 		if step[0] % STRIDE != 0:
 			return
@@ -101,10 +117,10 @@ static func _battle(t, level: int, look: int) -> void:
 			prev_ls[sq] = now_ls
 			for p in sq.members():
 				var id := p.get_instance_id()
-				if not then.has(id) or int(jumped.get(id, -99)) >= start or int(jumped.get(sq, -99)) >= start or int(blown.get(sq, -99)) >= start - 4:
+				if not then.has(id) or int(jumped.get(id, -99)) >= start:
 					continue
 				var v := (then[id] as Vector2).distance_to(p.ground_pos) / secs
-				var cap := _allowed(sq, p, ls) + PUSH
+				var cap := _allowed(sq, p, ls) + (PUSH if int(struck.get(id, -99)) >= start else NUDGE)
 				windows[0] += 1
 				if v > cap:
 					bad[0] += 1
@@ -114,7 +130,9 @@ static func _battle(t, level: int, look: int) -> void:
 		if snaps.size() > WINDOW + 2:
 			snaps.pop_front()
 			leads.pop_front())
-	t.check(windows[0] > 500, "level %d look %d: the audit sampled %d figure windows" % [level, look, windows[0]])
-	t.check(bad[0] == 0, "level %d look %d: no figure outran his block (%d of %d windows over; worst %s)" % [level, look, bad[0], windows[0], worst[1]])
+	if not quiet:
+		t.check(windows[0] > 500, "level %d look %d: the audit sampled %d figure windows" % [level, look, windows[0]])
+		t.check(bad[0] == 0, "level %d look %d: no figure outran his block (%d of %d windows over; worst %s)" % [level, look, bad[0], windows[0], worst[1]])
 	CD._done(s)
+	return bad[0]
 

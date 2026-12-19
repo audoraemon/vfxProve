@@ -438,7 +438,7 @@ static func _bank_crusade(slot: GodSlot, town: String, cast: PackedStringArray, 
 	var cost := {}
 	var banners := 0
 	var relic := ""
-	slot.crusades[town] = mini(int(slot.crusades.get(town, 0)) + 1, Conquest.TROPHY_CAP)  # every crusade fought counts (CW2-17), won or lost
+	slot.crusades[town] = mini(int(slot.crusades.get(town, 0)) + 1, Conquest.CRUSADES_CAP)  # every crusade fought counts (CW2-17), won or lost
 	_remember_deploy(slot, town, deploy)
 	var gained := {"levels": PackedInt32Array(), "points": 0, "lost": 0, "capped": slot.capped()}
 	var faith := 0
@@ -644,7 +644,7 @@ static func _forfeit_crusade(slot: GodSlot) -> Dictionary:
 	if sieged:
 		Conquest.fall(slot, town)
 		named = Conquest.name_veterans(slot, town, {"won": false})
-	slot.crusades[town] = mini(int(slot.crusades.get(town, 0)) + 1, Conquest.TROPHY_CAP)  # an abandoned crusade counts too (CW2-17)
+	slot.crusades[town] = mini(int(slot.crusades.get(town, 0)) + 1, Conquest.CRUSADES_CAP)  # an abandoned crusade counts too (CW2-17)
 	slot.faith += Conquest.bonus(slot)
 	var planned := Conquest.plan_crusades(slot)
 	var after := Conquest.percent_of(slot, town)

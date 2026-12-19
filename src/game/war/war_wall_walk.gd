@@ -74,7 +74,7 @@ static func on_walk(at: Vector2) -> bool:
 
 
 ## A tower docked at `dock` takes the walk's slots within GIVE_WAY of it (and the load's own places): every slot in `taken` that lies there moves to the nearest free slot
-## toward the gate on its side (the front rank first, the back rank when the front is full; a full side sends it to the nearest free slot clear of the dock). Returns {old slot: new slot} for the slots that move; a slot with nowhere to go
+## toward the gate on its side (the front rank first, the back rank when the front is full; a full side sends it to the nearest free slot clear of the dock on his own side). Returns {old slot: new slot} for the slots that move; a slot with nowhere to go
 ## stays out of it. Deterministic: the slots nearest the gate move first.
 static func give_way(taken: Array[Vector2], dock: Vector2) -> Dictionary:
 	var out := {}
@@ -101,9 +101,9 @@ static func give_way(taken: Array[Vector2], dock: Vector2) -> Dictionary:
 				best_rank = rank
 				best_d = d
 				best = c
-		if best == Vector2.INF:  # that side is full toward the gate: the nearest free slot anywhere clear of the dock (the other side's, say)
+		if best == Vector2.INF:  # that side is full toward the gate: the nearest free slot on his own side clear of the dock (never across the gate: the glide would cross the dock, and his squad is that side's)
 			for c in all:
-				if used.has(c) or _in_the_way(c, dock):
+				if used.has(c) or _in_the_way(c, dock) or side_of(c.y) != side_of(s.y):
 					continue
 				var d := c.distance_to(s)
 				if d < best_d - 0.0001:

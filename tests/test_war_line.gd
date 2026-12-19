@@ -14,6 +14,7 @@ const LINE_AT := Vector2(8.0, -20.0)
 static func run(t) -> void:
 	_leash_on_a_person(t)
 	_contact(t)
+	_rear_strikes_back(t)
 	_step_up(t)
 	_bend(t)
 	_one_rank_shortens(t)
@@ -168,6 +169,37 @@ static func _contact(t) -> void:
 	for m in theirs.members():
 		hurt += m.started() - m.alive()
 	t.check(hurt > 0, "the line strikes: footmen fall (%d down after 90 s)" % hurt)
+	Rig._done(s)
+
+
+## CW3 fix wave: foes that come at the back of a holding line (riders and knights go to the rear rank of the nearer end) meet blows from the rear rank, which never stands and dies unanswered.
+static func _rear_strikes_back(t) -> void:
+	var s := Rig._world()
+	var vets: WarSquad = Rig._squad(s, WarSquad.SIDE_OURS, [Rig._melee("H2", "militia_spear", 12)], LINE_AT, 0)
+	vets.hold_line = true
+	vets.order(WarSquad.Order.HOLD, LINE_AT)
+	Rig._run(s, 2.0)
+	var rear := 0
+	for p in vets.members():
+		if vets.rank_of(p) >= 2:
+			rear += 1
+	t.check(rear >= 3, "twelve spears in four ranks stand with a rear rank (%d)" % rear)
+	var raid: WarSquad = Rig._squad(s, WarSquad.SIDE_HALCYON, [Rig._melee("H1", "crusader_footman", 6)], LINE_AT + Vector2(12.0, 0.0), 1)
+	raid.order(WarSquad.Order.CHARGE, LINE_AT + Vector2(3.0, 0.0))
+	var st := {"rear_fights": 0, "rear_hits": 0}
+	var hp := {}
+	Rig._run(s, 40.0, func() -> void:
+		for p in vets.members():
+			if vets.rank_of(p) >= 2 and p.mind == Person.Mind.FIGHT:
+				st.rear_fights += 1
+		for q in raid.members():
+			var was: float = hp.get(q, q.health)
+			if q.health < was:
+				st.rear_hits += 1
+			hp[q] = q.health)
+	var down: int = raid.started() - raid.alive()
+	t.check(st.rear_fights > 0, "the rear rank of a holding line fights a foe that came at its back (%d fight frames)" % st.rear_fights)
+	t.check(down > 0 or st.rear_hits > 0, "the rear rank lands blows on the raiders (%d down, %d hits)" % [down, st.rear_hits])
 	Rig._done(s)
 
 

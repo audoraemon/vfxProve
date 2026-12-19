@@ -56,6 +56,13 @@ static func _pick(t) -> void:
 			or CrusadeBook.commander_for(7, "aldermere", n) != CrusadeBook.commander_for(8, "aldermere", n)
 	t.check(differ, "towns and seeds do not share one sequence")
 	t.check(CrusadeBook.commander_for(7, "aldermere", -3) == "marshal" and CrusadeBook.commander_for(7, "aldermere", 500) != "marshal", "a negative count is the first crusade; a huge one still answers")
+	# past the banners' 99: the count the god keeps goes on past it, and the pick never repeats there
+	t.check(Conquest.CRUSADES_CAP > Conquest.TROPHY_CAP + 50, "the crusades fought are counted past the banners' 99 (cap %d)" % Conquest.CRUSADES_CAP)
+	var repeats := 0
+	for n in range(90, 140):
+		if CrusadeBook.commander_for(7, "aldermere", n) == CrusadeBook.commander_for(7, "aldermere", n - 1):
+			repeats += 1
+	t.check(repeats == 0, "the commander never repeats across crusades 90 to 139 (%d repeats)" % repeats)
 
 
 static func _names(t) -> void:
@@ -86,6 +93,13 @@ static func _words(t) -> void:
 			t.check(lint._names_power(String(w[key])) == "", "%s's %s names no power (%s)" % [id, key, lint._names_power(String(w[key]))])
 	t.check(WarCommander.words("marshal").tell == "He fights by the book." and WarCommander.words("zealot").title == "the Zealot" and WarCommander.words("siege").title == "the Siege-master"
 		and WarCommander.words("hunter").title == "the Hunter", "the spec's words")
+	for god in GodTree.RING:
+		for id in ["zealot", "siege", "hunter"]:
+			var line := String(WarCommander.words(id, god).counter)
+			t.check(line != "" and lint._names_power(line) == "", "%s vs %s: a counter in verbs that names no power (%s)" % [god, id, line])
+			if god != "ruin":
+				t.check(line != String(WarCommander.words(id).counter), "%s vs %s: the counter is not Ruin's (%s)" % [god, id, line])
+	t.check(WarCommander.words("zealot", "decree").counter != WarCommander.words("zealot", "dominion").counter and WarCommander.words("zealot", "nogod").counter == WarCommander.words("zealot").counter, "the counter follows the god; no god keeps the default")
 	t.check(WarCommander.words("nope") == WarCommander.words("marshal") and WarCommander.valid("") == "marshal", "an unknown id is the Marshal")
 	t.check(WarCommander.led_by("zealot", "Brother Osric") == "Led by Brother Osric, the Zealot" and WarCommander.led_clause("hunter", "") == "led by the Hunter"
 		and WarCommander.tell_clause("zealot") == "he charges early: stakes and a held line blunt him", "the led-by forms and the tell's clause")

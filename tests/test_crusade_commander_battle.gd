@@ -189,8 +189,15 @@ static func _siege(t) -> void:
 	var n := _world(1, "siege")
 	var nd: CrusadeDirector = n.d
 	TOOLS._wreck_ram(nd)
-	TOOLS._go(n, 130.0)
-	t.check(nd._siege_done or nd._held.is_empty(), "with the ram wrecked the hold still ends (the cap) and the push can fire")
+	var st := {"halted": false, "done_at": -1.0}
+	TOOLS._go(n, 240.0, func() -> void:
+		st.halted = st.halted or not nd._held.is_empty()
+		if nd._siege_done and float(st.done_at) < 0.0:
+			st.done_at = nd.elapsed)
+	var waited: float = float(st.done_at) - nd._siege_clock
+	t.check(st.halted, "with the ram wrecked a block still halted before our line (the hold began)")
+	t.check(nd._siege_done and nd._stones == 0 and nd._siege_clock >= 0.0 and waited >= WarCommander.SIEGE_WAIT - 0.5,
+		"the hold ended by the wait alone: %.1f s after the first halt (the cap %.0f)" % [waited, WarCommander.SIEGE_WAIT])
 	TOOLS._done(n)
 
 

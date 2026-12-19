@@ -121,6 +121,22 @@ static func _names(t) -> void:
 		uniq[n] = true
 	t.check(names.size() == 5 and uniq.size() == 5, "a town's named veterans never share a name")
 	t.check(not names[0].contains("0"), "plain names")
+	# a clash: the later id steps past the earlier one, and keeps that name when the earlier one is gone from the list
+	var clash_seed := -1
+	var hi := 0
+	for sd in 3000:
+		for b in range(1, 6):
+			for lo in b:
+				if clash_seed < 0 and CrusadeBook.veteran_name(sd, "aldermere", lo) == CrusadeBook.veteran_name(sd, "aldermere", b):
+					clash_seed = sd
+					hi = b
+	t.check(clash_seed >= 0, "a name clash exists to test (seed %d, id %d)" % [clash_seed, hi])
+	var full := []
+	for i in hi + 1:
+		full.append({"id": i, "kills": 0, "battles": 0})
+	var with_all := CrusadeBook.names_of(clash_seed, "aldermere", full)
+	var alone := CrusadeBook.names_of(clash_seed, "aldermere", [{"id": hi, "kills": 0, "battles": 0}])
+	t.check(alone[0] == with_all[hi] and CrusadeBook.name_of_id(clash_seed, "aldermere", hi) == with_all[hi], "a veteran's name is the same once the id he clashed with has fallen (%s)" % with_all[hi])
 
 
 static func _rank(t) -> void:

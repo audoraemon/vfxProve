@@ -25,6 +25,8 @@ const FALL_PERCENT := 50
 const FALLEN_COST := 1
 const TROPHY_SHOW := 6
 const TROPHY_CAP := 99
+## The crusades fought at one town are counted this far (the commander walk reads the count, so it must not stop at the banners' 99).
+const CRUSADES_CAP := 999
 ## Crusade War 3 (CW3-26, CW3-28): the most named veterans a town keeps, the number a won crusade fills to when the town keeps that many
 ## veterans, and the kills that earn a free name. The units whose survivors may be named (the militia: spearmen, archers, veterans).
 const NAMED_MAX := 5
@@ -289,7 +291,7 @@ static func name_veterans(slot: GodSlot, town: String, fought: Dictionary) -> Di
 	if keep.size() > room:
 		keep.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.kills) > int(b.kills) or (int(a.kills) == int(b.kills) and int(a.id) < int(b.id)))
 		for v: Dictionary in keep.slice(room):
-			out.released.append(_named_row(v, CrusadeBook.veteran_name(slot.seed, town, int(v.id)), int(gained.get(int(v.id), 0))))
+			out.released.append(_named_row(v, CrusadeBook.name_of_id(slot.seed, town, int(v.id)), int(gained.get(int(v.id), 0))))
 		keep = keep.slice(0, room)
 		keep.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return int(a.id) < int(b.id))
 	var pool: Array = []

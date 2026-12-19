@@ -286,6 +286,10 @@ var _plan := {}
 var _second_at := SECOND_WAVE_AT
 var _escorts := {}
 var _held := {}
+## The rear rank of our line, looked up every REAR_LOOK seconds for the riders' and knights' goals (positions), and when it was looked up.
+var _rear_cache: Array[Vector2] = []
+var _rear_at := -1.0
+const REAR_LOOK := 0.5
 var _siege_clock := -1.0
 var _siege_done := false
 var _stones := 0
@@ -406,6 +410,16 @@ func teardown() -> void:
 	_ours_plan.clear()
 	_press_to.clear()
 	_line_broken.clear()
+	_escorts.clear()
+	_held.clear()
+	_rear_cache.clear()
+	_rear_at = -1.0
+	_hunted.clear()
+	_quarry_named.clear()
+	_named_at.clear()
+	_named_fell.clear()
+	_kill_ledger.clear()
+	Person.blade_kills.clear()
 	_bolt_men.clear()
 	wall_archers.clear()
 	_wall_slot.clear()
@@ -480,6 +494,8 @@ func _squad(side: int, unit: String, n: int, role: String, at: Vector2, kind: St
 				p.health = CHAMPION_HEALTH
 			else:
 				sanctum.protect(p)
+	if side == WarSquad.SIDE_OURS:
+		sq.blow_cut = _crest_edge
 	if side == WarSquad.SIDE_HALCYON:
 		sq.extra_aura = _aura_halcyon
 		sq.blow_cut = _cut_halcyon
@@ -841,6 +857,7 @@ func _spawn_wall_archers(entries: Array) -> void:
 	if total <= 0:
 		return
 	var slots := WarWallWalk.slots()
+	total = mini(total, slots.size())  # (CW3 fix wave: one archer to a slot; a muster of more than the walk holds sends the rest to the line)
 	var mine: Array[Array] = [[], []]  # [north slots, south slots]
 	for i in total:
 		var slot: Vector2 = slots[i % slots.size()]
@@ -1411,7 +1428,10 @@ func _deck_melee() -> void:
 			continue
 		_deck_next[striker] = elapsed + striker.fight_swing
 		_weapon_blow = true
+		(b[2] as WarSquad)._note_on(striker, struck)  # (a deck blow counts for its striker like any blade's)
 		struck.hurt((b[2] as WarSquad).blow_of(striker), null)
+		if not struck.is_alive():
+			Person.blade_kills[struck.get_instance_id()] = true
 		_weapon_blow = false
 
 
@@ -2707,6 +2727,13 @@ func _lay_works() -> void:
 		_art.add_child(works)
 
 
+## CW3 fix wave (the hill's own defence, in place of the archers it lost): a figure of ours standing on the hill strikes `crest_blow` times as hard. 1.0 elsewhere and at the other positions.
+func _crest_edge(p: Person) -> float:
+	if not _perks.has("crest_blow") or not field.hill().has_point(p.ground_pos):
+		return 1.0
+	return float(_perks.crest_blow)
+
+
 ## The share of its blow a Halcyon figure keeps now: the wade in the ford (FORD), every blow at a figure on the hill (HILL, CW3-19), a bolt at a figure on the wall walk (the merlons,
 ## every position, CW3-22). 1.0 elsewhere.
 func _cut_halcyon(p: Person) -> float:
@@ -2933,6 +2960,7 @@ func _nudge_from_rings(p: Person) -> void:
 			if w != Vector2.INF:
 				to = w
 		p.ground_pos = to
+		p.warps += 1
 		p._sync_position()
 
 
@@ -3142,24 +3170,28 @@ func _rider_goal() -> Vector2:
 
 ## A figure of the rear rank of our line (the spears and the veterans; the archers are on the wall) nearest to `from`: the end of the line nearer to it. INF with none standing.
 func _line_end_goal(from: Vector2) -> Vector2:
-	var back := -INF
-	for sq in ours:
-		if wall_archers.has(sq) or (String(_role[sq]) != "line" and String(_role[sq]) != "gate"):
-			continue
-		for p in sq.members():
-			back = maxf(back, (_anchors.line - p.ground_pos).dot(_anchors.facing))
+	if _rear_at < 0.0 or elapsed - _rear_at >= REAR_LOOK or elapsed < _rear_at:  # (CW3 fix wave: the rear rank is looked for twice a second, not on every frame of every rider's goal)
+		_rear_at = elapsed
+		_rear_cache.clear()
+		var back := -INF
+		for sq in ours:
+			if wall_archers.has(sq) or (String(_role[sq]) != "line" and String(_role[sq]) != "gate"):
+				continue
+			for p in sq.members():
+				back = maxf(back, (_anchors.line - p.ground_pos).dot(_anchors.facing))
+		for sq in ours:
+			if wall_archers.has(sq) or (String(_role[sq]) != "line" and String(_role[sq]) != "gate"):
+				continue
+			for p in sq.members():
+				if (_anchors.line - p.ground_pos).dot(_anchors.facing) >= back - 0.5:
+					_rear_cache.append(p.ground_pos)  # (the rear rank only)
 	var best := Vector2.INF
 	var best_d := INF
-	for sq in ours:
-		if wall_archers.has(sq) or (String(_role[sq]) != "line" and String(_role[sq]) != "gate"):
-			continue
-		for p in sq.members():
-			if (_anchors.line - p.ground_pos).dot(_anchors.facing) < back - 0.5:
-				continue  # (the rear rank only)
-			var d := p.ground_pos.distance_to(from)
-			if d < best_d:
-				best_d = d
-				best = p.ground_pos
+	for at in _rear_cache:
+		var d := at.distance_to(from)
+		if d < best_d:
+			best_d = d
+			best = at
 	return best
 
 
@@ -3204,6 +3236,8 @@ func _stone_target(for_halcyon: bool) -> Vector2:
 	for sq in (halcyon if for_halcyon else ours):
 		if sq.alive() == 0 or seen.has(sq):
 			continue
+		if not for_halcyon and wall_archers.has(sq):
+			continue  # (CW3 fix wave: the wall's turn aims at the walk, every other stone goes to the ground)
 		var kind := String(_role[sq])
 		if for_halcyon and (kind == "tower_crew" or kind == "tower_load" or kind == "cat_crew" or kind == "crew" or kind == "priest" or kind == "bearer"):
 			continue
@@ -3251,7 +3285,7 @@ func _stone_hurts(at: Vector2, r: float, hurt: float) -> void:
 		for p in sq.members():
 			if not p.inside and p.ground_pos.distance_to(at) <= r:
 				_weapon_blow = true
-				p.hurt(hurt, null)
+				p.hurt(hurt * (float(_perks.crest_cover) if not turned_arm and _perks.has("crest_cover") and field.hill().has_point(p.ground_pos) else 1.0), null)
 				_weapon_blow = false
 	if not turned_arm and works != null and works.barricade_within(at, r):
 		works.strike_barricade()

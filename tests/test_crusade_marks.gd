@@ -84,14 +84,14 @@ static func _old_and_odd_saves(t) -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
 	t.check(old != null and old.crusades.is_empty() and old.trophies.is_empty() and old.relics.is_empty() and old.deploy_last.is_empty(), "an old save loads the four keys empty")
 	var odd := _read_with(t, {
-		"crusades": {"aldermere": 500, "atlantis": 2, "capital": -3},
+		"crusades": {"aldermere": 5000, "atlantis": 2, "capital": -3},
 		"trophies": {"aldermere": 120, "capital": "many", "atlantis": 1},
 		"relics": PackedStringArray(["gratia", "gratia", "nobody", "aurelian"]),
 		"deploy_last": {
 			"aldermere": {"at": "hill", "works": {"stakes": 9, "oil": 5, "barricade": -2, "moat": 3}},
 			"capital": {"at": "the moon", "works": {}},
 			"atlantis": {"at": "gate", "works": {}}}}, "odd")
-	t.check(odd.crusades == {"aldermere": 99}, "crusades: unknown town and negative dropped, 500 clamped to 99 (%s)" % [odd.crusades])
+	t.check(odd.crusades == {"aldermere": Conquest.CRUSADES_CAP}, "crusades: unknown town and negative dropped, 5000 clamped to the cap of %d (%s)" % [Conquest.CRUSADES_CAP, odd.crusades])
 	t.check(odd.trophies == {"aldermere": 99}, "trophies: unknown town and non-number dropped, 120 clamped to 99 (%s)" % [odd.trophies])
 	t.check(odd.relics == PackedStringArray(["gratia", "aurelian"]), "relics: an unknown id and a repeat dropped (%s)" % [odd.relics])
 	t.check(odd.deploy_last.size() == 1 and odd.deploy_last["aldermere"].at == "hill", "deploy_last: an unknown position and an unknown town dropped (%s)" % [odd.deploy_last])

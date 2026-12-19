@@ -57,6 +57,8 @@ const LEASH_OURS := 0.5
 const LEASH_THEIRS := 0.8
 const LEASH_LOOSE := 1.2
 const REAR_LEAN := 0.25
+## How long after a blow a rank behind the front remembers who struck him (CW3 fix wave).
+const THREAT_MEMORY := 2.0
 const BEND_PRESS := 2
 const BEND_STEP := 0.3
 const BEND_MAX := 1.2
@@ -259,6 +261,11 @@ func order(o: Order, at: Variant = Vector2.INF) -> void:
 	_look_in = 0.0
 
 
+## The next look comes in `seconds` (a battalion staggers its members' looks over a few frames after a block-wide order, so their figures do not all path in one frame).
+func delay_look(seconds: float) -> void:
+	_look_in = maxf(seconds, 0.0)
+
+
 ## Where the order points now (INF for none): a point as it is, a thing's ground_pos, a Callable's answer.
 func _point() -> Vector2:
 	if target is Vector2:
@@ -332,6 +339,7 @@ func _lock(delta: float) -> void:
 		if d >= LOCK_REACH:
 			continue
 		p.ground_pos = slot if d < 0.06 else p.ground_pos.lerp(slot, k)
+		p.warps += 1
 		p._sync_position()
 
 
@@ -422,8 +430,13 @@ func _look() -> void:
 			p.leash = {"at": slot, "r": lash}
 		elif not p.leash.is_empty():
 			p.leash = {}
-		if blow > 0.0 and not passive and _may_engage(p, foes):
-			foe = _nearest(p, foes, slot, lash + p.fight_reach if lash >= 0.0 else -1.0)
+		if blow > 0.0 and not passive:
+			if _may_engage(p, foes):
+				foe = _nearest(p, foes, slot, lash + p.fight_reach if lash >= 0.0 else -1.0)
+			elif hold_line:
+				var threats := _threats(p, foes)  # (CW3 fix wave: a rank behind the front still strikes back at a foe at his own blade who came from behind or the flank, or who has just hit him)
+				if not threats.is_empty():
+					foe = _nearest(p, threats, slot, lash + p.fight_reach if lash >= 0.0 else -1.0)
 		if foe != null:
 			_note_on(p, foe)
 			_cap(p, WarPace.dress_cap(gallop) if gallop > 0.0 else WarPace.contact_cap(march))
@@ -513,6 +526,8 @@ func credit_kills() -> void:
 		var dead: bool = not is_instance_valid(foe) or not (foe as Person).is_alive()
 		if dead and not kill_ledger.has(id):
 			kill_ledger[id] = true
+			if not Person.blade_kills.has(id):
+				continue  # (CW3 fix wave: a god's power, a stone or a bite felled him: no veteran's credit)
 			var k := int(_on[id].k)
 			_kills[k] = int(_kills.get(k, 0)) + 1
 	_on.clear()
@@ -692,6 +707,27 @@ func _may_engage(p: Person, foes: Array[Person]) -> bool:
 		if is_instance_valid(q) and q.ground_pos.distance_squared_to(p.ground_pos) <= 2.6:
 			return true
 	return false
+
+
+## The foes a rank that may not engage still answers (CW3 fix wave): one within his own reach who stands behind him or on his flank (more than 60 degrees off the squad's facing),
+## or who struck him within the last two seconds.
+func _threats(p: Person, foes: Array[Person]) -> Array[Person]:
+	var out: Array[Person] = []
+	var reach := p.fight_reach + 0.6
+	var now: float = _d.crowd.clock() if _d != null and _d.crowd != null else 0.0
+	var hitter: Person = null
+	if p.struck_by != null and now - p.struck_at <= THREAT_MEMORY:
+		hitter = p.struck_by.get_ref() as Person
+	for q in foes:
+		if not is_instance_valid(q) or not q.is_alive():
+			continue
+		var off := q.ground_pos - p.ground_pos
+		var d := off.length()
+		if d > reach:
+			continue
+		if q == hitter or off.dot(facing) < 0.5 * d:
+			out.append(q)
+	return out
 
 
 ## Where figure `p` (the `k`th of `n` active) stands now: a guard or a crew rings its charge, a broken squad's figure runs to its own scatter point, else the
@@ -1019,6 +1055,7 @@ func reslot() -> void:
 				var k: int = _slot_of.get(p, -1)
 				if k >= 0:
 					p.ground_pos = _slot_world(k)
+					p.warps += 1
 					p._sync_position()
 
 
@@ -1040,6 +1077,7 @@ func snap(lead_: Vector2, face: Vector2) -> void:
 			if w != Vector2.INF:
 				at = w
 		p.ground_pos = at
+		p.warps += 1
 		p._sync_position()
 		p.anchor = at
 

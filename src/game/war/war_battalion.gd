@@ -9,6 +9,8 @@ extends RefCounted
 ## The block's own decisions read the members' looks (formed, foe direction, pace share) and move once a frame; nothing is allocated in `step` except when the members change.
 ## Pure of the director: no node, no RNG. The squads' Callables capture the battalion, so a battalion no one will use again must be `dissolve`d (the director does at teardown).
 
+## How much later each member of a block takes a block-wide order up than the one before (seconds), so the block does not path in one frame.
+const LOOK_STAGGER := 0.05
 const BATTALION_SQUADS := 3
 ## How a block stands: its members one behind another, or side by side.
 const COLUMN := 0
@@ -154,8 +156,11 @@ func target() -> Variant:
 func order(o: WarSquad.Order, at: Variant = Vector2.INF) -> void:
 	_order = o
 	_target = at
+	var k := 0
 	for m in _members:
 		m.order(o, at)
+		m.delay_look(float(k) * LOOK_STAGGER)  # (CW3 fix wave: a block-wide order is taken up one member a few frames after the next)
+		k += 1
 	if (o == WarSquad.Order.HOLD or o == WarSquad.Order.SHOOT or o == WarSquad.Order.PRESS) and not _members.is_empty() and _members[0].in_battalion():
 		var to := _point()
 		_lead = to if to != Vector2.INF else _lead

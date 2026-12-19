@@ -229,13 +229,13 @@ static func _with_crusade_cards(cards: Array, def: MissionDef) -> Array:
 		return cards
 	var lead := def.muster.commander if def.muster != null else WarCommander.MARSHAL
 	var out: Array = cards.slice(0, 1) + extra_cards + cards.slice(1)
-	out.append(commander_card(lead))
+	out.append(commander_card(lead, def.god_type))
 	return out
 
 
 ## Crusade War 3 (spec 8.5): the commander's card, last in the panel: what he does (the tell) and what answers him, in verbs only. No spot: it has no picture.
-static func commander_card(id: String) -> Dictionary:
-	var w := WarCommander.words(id)
+static func commander_card(id: String, god_type := "") -> Dictionary:
+	var w := WarCommander.words(id, god_type)
 	return {"title": String(w.title).substr(0, 1).to_upper() + String(w.title).substr(1), "text": "%s %s" % [w.tell, w.counter], "spot": ""}
 
 

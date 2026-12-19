@@ -17,6 +17,7 @@
 #                     none_works: <dir>/crusade.noneworks.<deploy>.txt
 #   --judge=<dir>     runs nothing: reads the saved files and prints one line per set (--set, default all):
 #                       crusade_gate set=base pass=K/6 none_lost=K/6 median=S PASS|FAIL        (both looks; PASS iff every type PASSes in each look, none lost 6/6, pooled median of the winning runs 150-240 s)
+#                       (CW3 fix wave: also pos:ford:lv5, pos:hill:lv5, pos:ford:siege, pos:hill:siege = --deploy=ford|hill --level=5 [--commander=siege], one with --with-none)
 #                       crusade_gate set=pos:ford pass=K/6 none_lost=K/3 median=S idle=S PASS|FAIL   (also pos:hill; wins >= 2/3 per type, one type's none runs lost 3/3; median only reported)
 #                       crusade_gate set=works lost=K/9 PASS|FAIL                              (none_works at gate, ford and hill, all nine lost)
 #                       crusade_gate set=lv:N pass=K/6 none_lost=K/3 median=S idle=S PASS|FAIL      (N = 2..7)
@@ -244,7 +245,12 @@ SET_OK=1
 case "$SET" in base|all) run_set judge_set base "$LOOKS" 1;; esac
 case "$SET" in pos|all)
   run_set judge_set pos:ford "alt.ford" 0
-  run_set judge_set pos:hill "alt.hill" 0;;
+  run_set judge_set pos:hill "alt.hill" 0
+  # CW3 fix wave: the position held at level 5 and against the Siege-master (level 5), so the hill and the ford are proven above level 1 for every type
+  run_set judge_set pos:ford:lv5 "alt.ford.lv5" 0
+  run_set judge_set pos:hill:lv5 "alt.hill.lv5" 0
+  run_set judge_set pos:ford:siege "alt.ford.cmd-siege.lv5" 0
+  run_set judge_set pos:hill:siege "alt.hill.cmd-siege.lv5" 0;;
 esac
 case "$SET" in works|all) run_set judge_works;; esac
 case "$SET" in lv|all) for n in $LVS; do run_set judge_set "lv:$n" "alt.auto.lv$n" 0; done;; esac

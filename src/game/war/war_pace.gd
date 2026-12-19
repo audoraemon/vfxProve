@@ -21,6 +21,10 @@ const CREW_FAR := 3.0
 const ROUT_MULT := 1.3
 
 
+## Test-only: true puts CW2's charge back (a foot lead charges at Person.PANIC_SPEED times its walk, and no figure is capped), so the speed audit can be shown to fail on the bug it guards.
+static var cw2_charge := false
+
+
 ## The speed a foot lead makes on the march: DummyEnemy.WALK_SPEED x the slowest figure's pace x the pace share while figures straggle x MARCH_STEP.
 static func march_speed(slowest_pace: float, pace_scale: float) -> float:
 	return DummyEnemy.WALK_SPEED * slowest_pace * pace_scale * WarSquad.MARCH_STEP
@@ -39,6 +43,8 @@ static func lead_speed(slowest_pace: float, pace_scale: float, order: int, mount
 	if order == WarSquad.Order.CHARGE:
 		if mounted:
 			return gallop_speed(slowest_pace, pace_scale)
+		if cw2_charge:
+			return DummyEnemy.WALK_SPEED * slowest_pace * pace_scale * Person.PANIC_SPEED
 		var v := march_speed(slowest_pace, pace_scale)
 		return v * CHARGE_MULT if to_target <= CHARGE_STRETCH else v
 	return 0.0
@@ -51,6 +57,8 @@ const STANDING := 0.05
 const CLOSE_GAIN := 0.25
 const CLOSE_MAX := 2.0
 static func dress_cap(lead_now: float, march := 0.0, behind := 0.0) -> float:
+	if cw2_charge:
+		return INF
 	if lead_now < STANDING:  # (a standing block closes at the march pace: no extra for the ones behind)
 		return maxf(DRESS_MIN, DRESS_CAP * maxf(lead_now, march))
 	return maxf(DRESS_MIN, (DRESS_CAP + CLOSE_GAIN * clampf(behind, 0.0, CLOSE_MAX)) * lead_now)
@@ -58,6 +66,8 @@ static func dress_cap(lead_now: float, march := 0.0, behind := 0.0) -> float:
 
 ## The fastest a figure goes in contact (a fight), for a squad that marches at `march`.
 static func contact_cap(march: float) -> float:
+	if cw2_charge:
+		return INF
 	return CONTACT_CAP * march
 
 

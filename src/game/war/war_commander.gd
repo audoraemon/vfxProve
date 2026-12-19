@@ -34,6 +34,36 @@ const WORDS := {
 	"siege": {"title": "the Siege-master", "tell": "He waits for his engines: break them and his host stands idle.", "counter": "Break the ram through its guard."},
 	"hunter": {"title": "the Hunter", "tell": "He hunts your leaders: guard the Prophet and your named veterans.", "counter": "Burn the knights' lane; stop the wedge."},
 }
+## CW3 fix wave (spec 8.4): the counter in each god's own verbs, by temperament. A god with no row (a dev run, no god) and the Marshal read WORDS' own counter, which is Ruin's.
+## Verbs only: no power is named.
+const COUNTERS := {
+	"ruin": {},
+	"death": {
+		"zealot": "Weaken the bearers as his blocks run in early.",
+		"siege": "Cut down the crew through the escort; turn the fallen against the ram.",
+		"hunter": "Weaken the knights' and riders' leaders; stand the dead before the Prophet.",
+	},
+	"veil": {
+		"zealot": "Rot the bearers in the early wave; wreck the ram.",
+		"siege": "Rot the escorted ram: the escort does not stop rot.",
+		"hunter": "Rot the hunting party's leaders.",
+	},
+	"passage": {
+		"zealot": "Send his front block back to camp as it charges.",
+		"siege": "Send the escort off the ram, then break it.",
+		"hunter": "Send the hunting party back to its edge.",
+	},
+	"decree": {
+		"zealot": "Pen the first block at the stakes.",
+		"siege": "Pen the escort and the crew together.",
+		"hunter": "Pen the wedge before the line.",
+	},
+	"dominion": {
+		"zealot": "Turn a bearer: the early block turns on the next.",
+		"siege": "Turn a crewman: the escort's ram stands.",
+		"hunter": "Turn the riders' captain: the hunt turns.",
+	},
+}
 ## The tags that show a temperament on the field (Task 9 draws them).
 const TAGS := {"zealot": "EARLY CHARGE", "siege": "SIEGE HOLDS", "hunter": "HUNTERS"}
 
@@ -48,9 +78,13 @@ static func valid(id: String) -> String:
 	return id if IDS.has(id) else MARSHAL
 
 
-## One temperament's words: {"title" "the Zealot", "tell", "counter"}; the Marshal's for an unknown id.
-static func words(id: String) -> Dictionary:
-	return (WORDS[valid(id)] as Dictionary).duplicate()
+## One temperament's words: {"title" "the Zealot", "tell", "counter"}; the Marshal's for an unknown id. `god_type` words the counter in that god's own verbs (COUNTERS).
+static func words(id: String, god_type := "") -> Dictionary:
+	var w: Dictionary = (WORDS[valid(id)] as Dictionary).duplicate()
+	var row: Dictionary = (COUNTERS[god_type] as Dictionary) if COUNTERS.has(god_type) else {}
+	if row.has(valid(id)):
+		w["counter"] = String(row[valid(id)])
+	return w
 
 
 ## The knobs the director reads for `id`'s battle. Every key is present for every id; the Marshal's are CW2's numbers.

@@ -17,6 +17,7 @@ static func run(t) -> void:
 	_give_way(t)
 	_deck_melee(t)
 	_stone_rota(t)
+	_off_turn_leaves_the_walk(t)
 	_stone_on_the_walk(t)
 	_god_spares_the_wall(t)
 	_riders_and_knights(t)
@@ -262,7 +263,8 @@ static func _give_way(t) -> void:
 			if absf(p.ground_pos.y - dock.y) <= WarWallWalk.GIVE_WAY and p.ground_pos.x >= WarWallWalk.FRONT_X - 0.1:
 				left += 1
 			all_alive += 1
-	t.check(left == 0, "when the load lands no archer stands within %.1f of the dock (%d do)" % [WarWallWalk.GIVE_WAY, left])
+	# (CW3 fix wave: nobody crosses the gate any more. Thirteen archers fill the north end so that the walk has three free slots clear of the dock on that side for four who must give way: the fourth stays, and trades blows with the load)
+	t.check(left <= 1, "when the load lands at most one archer, whose side has no room, still stands within %.1f of the dock (%d do)" % [WarWallWalk.GIVE_WAY, left])
 	var shown := false
 	for sq in d.wall_archers:
 		for p in sq.members():
@@ -279,6 +281,17 @@ static func _give_way(t) -> void:
 			seen[i] = true
 	t.check(on_slots, "they stand each on a slot of his own again (%d of %d)" % [seen.size(), all_alive])
 	Tools._done(s)
+	# CW3 fix wave: nobody is sent across the gate, whatever the load of the walk (every slot taken, the dock at each of a few places)
+	var every: Array[Vector2] = []
+	for c in WarWallWalk.slots():
+		every.append(c)
+	var crossed := 0
+	for dy in [-9.0, -7.5, -5.0, 0.0, 5.0, 7.5, 9.0]:
+		var moves := WarWallWalk.give_way(every, Vector2(WarTower.TOWER_DOCK.x, dy))
+		for from: Vector2 in moves:
+			if WarWallWalk.side_of(from.y) != WarWallWalk.side_of((moves[from] as Vector2).y):
+				crossed += 1
+	t.check(crossed == 0, "give_way never sends an archer to the other side of the gate (%d crossed)" % crossed)
 
 
 ## A load figure and an archer 1.0 apart on the walk trade blows; 1.3 apart they do not.
@@ -392,6 +405,28 @@ static func _stone_rota(t) -> void:
 	c._aimed = 2
 	t.check(c.wall_turn(), "the third is")
 	c.free()
+
+
+## CW3 fix wave: with the line blocks out of reach and only the wall's archers in it, a stone that is not the wall's turn lands on no one up there.
+static func _off_turn_leaves_the_walk(t) -> void:
+	var s := Tools._world(6, 1, CrusadeMuster.make("capital", 250, 10, 6))
+	var d: CrusadeDirector = s.d
+	Tools._go(s, CrusadeDirector.SECOND_WAVE_AT + 0.5)
+	var cat := d.catapult
+	cat.ground_pos = Vector2(14.0, 0.0)
+	for sq in d.ours:
+		if d.wall_archers.has(sq):
+			continue
+		for p in sq.members():
+			p.ground_pos += Vector2(-60.0, 0.0)  # (far out of the catapult's reach)
+			p._sync_position()
+	cat._aimed = 0
+	var wall: Vector2 = d._stone_target(false)
+	t.check(wall != Vector2.INF and WarWallWalk.on_walk(wall), "the wall's turn aims at the walk (%s)" % str(wall))
+	cat._aimed = 1
+	var off: Vector2 = d._stone_target(false)
+	t.check(off == Vector2.INF or not WarWallWalk.on_walk(off), "an off turn with only archers in reach aims at no one on the walk (%s)" % str(off))
+	Tools._done(s)
 
 
 ## A stone on the walk hurts every figure up there within STONE_R: an archer, a load figure beside him; none on the ground below it.

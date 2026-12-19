@@ -154,12 +154,27 @@ static func veteran_name(seed: int, town: String, id: int, living_names := Packe
 	return "%s %s" % [VET_GIVEN[g], VET_EPITHET[e]]
 
 
-## The names of `list` (a town's named veterans: {"id", "kills", "battles"}), in list order. Each steps past the names of those before it, so
-## two named veterans of a town never share a name.
+## The name of the veteran with `id` as every id issued below it (alive, fallen or released) holds it: a name steps past all of them, so it is the same
+## in every battle, on the Deploy screen and in the Results, whoever else has fallen since. Ids are serials from 0 (a town's `named_serial`).
+static func name_of_id(seed: int, town: String, id: int) -> String:
+	var given := PackedStringArray()
+	for i in maxi(id, 0) + 1:
+		given.append(veteran_name(seed, town, i, given))
+	return given[maxi(id, 0)]
+
+
+## The names of `list` (a town's named veterans: {"id", "kills", "battles"}), in list order. Each steps past every id issued below it, so
+## two named veterans of a town never share a name and a name is his for good (CW3 fix wave).
 static func names_of(seed: int, town: String, list: Array) -> PackedStringArray:
+	var top := 0
+	for v: Dictionary in list:
+		top = maxi(top, int(v.get("id", 0)))
+	var given := PackedStringArray()
+	for i in top + 1:
+		given.append(veteran_name(seed, town, i, given))
 	var out := PackedStringArray()
 	for v: Dictionary in list:
-		out.append(veteran_name(seed, town, int(v.get("id", 0)), out))
+		out.append(given[maxi(int(v.get("id", 0)), 0)])
 	return out
 
 

@@ -88,7 +88,7 @@ static func _give_way(t) -> void:
 			load_ok = load_ok and WarTower.wall_slot(i, dock).distance_to(to) > 0.05
 	t.check(in_zone > 0 and ok, "every archer within 2.4 of the dock moves to a free slot toward the gate, nobody else (%d moved)" % in_zone)
 	t.check(load_ok, "none moves onto the load's places")
-	# the whole walk's north end full: a full side still moves everyone, to the nearest free slot clear of the dock
+	# the whole walk's north end full: a full side moves what it has room for on its own side (CW3 fix wave: never across the gate), and the rest stay where they stand
 	var crowd_n: Array[Vector2] = []
 	for i in 16:
 		crowd_n.append(all[i])
@@ -96,7 +96,10 @@ static func _give_way(t) -> void:
 	var zone_n := 0
 	for s in crowd_n:
 		zone_n += 1 if absf(s.y - dock.y) <= WarWallWalk.GIVE_WAY else 0
-	t.check(m3.size() == zone_n, "sixteen archers with the north end full still all find a place (%d of %d)" % [m3.size(), zone_n])
+	var crossed := 0
+	for s: Vector2 in m3:
+		crossed += 1 if WarWallWalk.side_of(s.y) != WarWallWalk.side_of((m3[s] as Vector2).y) else 0
+	t.check(m3.size() > 0 and m3.size() <= zone_n and crossed == 0, "sixteen archers with the north end full move on their own side only (%d of %d move, %d crossed)" % [m3.size(), zone_n, crossed])
 	var sparse: Array[Vector2] = [all[6], all[8], all[10]]  # front -7, -8, -9: the slots nearer the gate are free
 	var m4 := WarWallWalk.give_way(sparse, dock)
 	var front_only := m4.size() == 3
@@ -169,18 +172,20 @@ static func _perched(t) -> void:
 	SQ._done(s2)
 
 
-## `perched` false is every squad as it was: the same duel falls the same way with it set or not.
+## `perched` false is the default and the squad's old path: the same duel falls the same way twice with it left alone, and it falls differently once the squads are perched (so the flag is live
+## and the default is the path that was not perched).
 static func _unperched(t) -> void:
 	var seen: Array[String] = []
-	for k in 2:
+	for k in 3:
 		var s := SQ._duel_world()
-		if k == 1:
+		if k == 2:
 			for sq: WarSquad in s.squads:
-				sq.perched = false
+				sq.perched = true
 		SQ._run(s, 30.0)
 		var hp := PackedStringArray()
 		for p: Person in s.all:
 			hp.append("%.2f@%.2f,%.2f" % [(p.health if p.is_alive() else -1.0), p.ground_pos.x, p.ground_pos.y])
 		seen.append(",".join(hp))
 		SQ._done(s)
-	t.check(seen[0] == seen[1] and not (WarSquad.new() as WarSquad).perched, "a squad that is not perched has the same 30 s checksum")
+	t.check(seen[0] == seen[1] and not (WarSquad.new() as WarSquad).perched, "a squad left unperched falls the same 30 s checksum twice, and perched is false by default")
+	t.check(seen[2] != seen[0], "the same duel with the squads perched is another fight (the flag is live)")

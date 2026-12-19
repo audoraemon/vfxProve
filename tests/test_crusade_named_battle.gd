@@ -10,6 +10,7 @@ const Tools := preload("res://tests/test_crusade_tools.gd")
 static func run(t) -> void:
 	_in_the_front_rank(t)
 	_credit(t)
+	_credit_blade_only(t)
 	_a_battle(t)
 	_a_fall(t)
 	_results(t)
@@ -34,7 +35,35 @@ static func _gate(d: CrusadeDirector) -> WarSquad:
 
 
 static func _kill(s: Dictionary, p: Person) -> void:
-	(s.field as EnemyField).kill(p, &"fire", Vector2.INF)
+	Person.blade_kills[p.get_instance_id()] = true  # (a blade's kill: Person.hurt marks it so when a striker's blow fells him)
+	(s.field as EnemyField).kill(p, &"frenzy", Vector2.INF)
+
+
+## A god's power (fire) or a stone fells him: no kill is credited; a blow from one of ours that fells him is.
+static func _credit_blade_only(t) -> void:
+	var s := Tools._world(1, 1, _muster(6, 3))
+	var d: CrusadeDirector = s.d
+	var gate := _gate(d)
+	var foes: Array[Person] = []
+	for sq in d.halcyon:
+		for p in sq.members():
+			foes.append(p)
+	var mine := gate.members()
+	gate._note_on(mine[0], foes[0])
+	(s.field as EnemyField).kill(foes[0], &"fire", Vector2.INF)  # a god's fire
+	gate.credit_kills()
+	t.check(gate.kills_of(mine[0]) == 0, "a foe the god's fire felled credits no one (%d)" % gate.kills_of(mine[0]))
+	gate._note_on(mine[0], foes[1])
+	foes[1].health = 0.01
+	foes[1].hurt(5.0, null)  # a stone's blow: no striker
+	gate.credit_kills()
+	t.check(gate.kills_of(mine[0]) == 0, "a foe a stone felled credits no one (%d)" % gate.kills_of(mine[0]))
+	gate._note_on(mine[0], foes[2])
+	foes[2].health = 0.01
+	foes[2].hurt(5.0, mine[0])  # a blade
+	gate.credit_kills()
+	t.check(gate.kills_of(mine[0]) == 1, "a foe our figure's blow felled credits him (%d)" % gate.kills_of(mine[0]))
+	Tools._done(s)
 
 
 ## Rank 1..3 of the muster's three: ids 0 (1 pip), 1 (3 pips), 2 (2 pips). The best stands in the middle; all three are in rank 0 and nearer the centre than the unnamed; no node or mark is added.

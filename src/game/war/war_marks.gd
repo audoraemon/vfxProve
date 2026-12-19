@@ -301,6 +301,7 @@ func pennant_outlined(i: int) -> bool:
 
 
 var _over: WallOver
+var _over_drawn := false
 
 
 func _ready() -> void:
@@ -340,6 +341,17 @@ class WallOver:
 		marks._draw_shadows_and_ghosts(self, true)
 
 
+## Whether any shadow or ghost lies on the wall now.
+func _on_wall_any() -> bool:
+	for at in _shadow_at:
+		if on_wall(at):
+			return true
+	for g in _ghosts:
+		if on_wall(g.rect.position if g.has("rect") else g.at):
+			return true
+	return false
+
+
 func _draw_shadows_and_ghosts(c: CanvasItem, wall: bool) -> void:
 	var z := _zoom()
 	for i in _shadow_at.size():
@@ -377,7 +389,10 @@ func _draw() -> void:
 	if not _shadow_at.is_empty() or not _ghosts.is_empty():
 		_draw_shadows_and_ghosts(self, false)
 	if _over != null:
-		_over.queue_redraw()
+		var lying := _on_wall_any()
+		if lying or _over_drawn:  # (CW3 fix wave: the layer over the wall redraws only while something lies on the wall, and once more to clear)
+			_over.queue_redraw()
+		_over_drawn = lying
 	for i in _ring_pos.size():
 		var r := draw_radius(i)
 		draw_set_transform(_ring_pos[i], 0.0, Vector2(1.0, RING_FLAT))

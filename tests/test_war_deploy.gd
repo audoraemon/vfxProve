@@ -83,7 +83,9 @@ static func _gate_numbers(t) -> void:
 	t.check(fp.has("wade_pace") and fp.has("wade_blow") and fp.has("wall_reach") and fp.has("wall_cover") and not fp.has("uphill_blow"), "the ford: wade pace and blow, and the wall's perks")
 	t.check(hp.has("uphill_blow") and hp.has("uphill_pace") and hp.has("wall_reach") and hp.has("wall_cover") and not hp.has("hill_reach") and not hp.has("uphill_bolt"),
 		"the hill: every blow uphill, climbing slow, the wall's perks; no archers' reach, no bolt-only cut")
-	t.check(WarDeploy.HILL_LINE == Vector2(9.0, -12.6) and WarField.HILL.has_point(WarDeploy.HILL_LINE) and WarDeploy.UPHILL_BLOW == 0.75 and WarDeploy.UPHILL_PACE == 0.7, "HILL_LINE is the south crest, inside the hill; uphill blow 0.75, pace 0.7")
+	t.check(float(hp.crest_blow) > 1.0 and float(hp.crest_cover) < 1.0 and not WarDeploy.perks("gate").has("crest_blow") and not WarDeploy.perks("ford").has("crest_blow"),
+		"the hill alone gives our line a crest edge (blow x%.1f, stones x%.1f)" % [hp.crest_blow, hp.crest_cover])
+	t.check(WarDeploy.HILL_LINE == Vector2(9.0, -12.6) and WarField.HILL.has_point(WarDeploy.HILL_LINE) and WarDeploy.UPHILL_BLOW <= 0.6 and WarDeploy.UPHILL_PACE <= 0.55, "HILL_LINE is the south crest, inside the hill; the crest keeps its own defence (uphill blow %.2f, pace %.2f; CW3 fix wave, in place of the archers it lost)" % [WarDeploy.UPHILL_BLOW, WarDeploy.UPHILL_PACE])
 	t.check(WarDeploy.FLANK_SHOT == [Vector2(31.5, -12.8), Vector2(31.5, 12.8)], "the crossbows' flank stands")
 
 

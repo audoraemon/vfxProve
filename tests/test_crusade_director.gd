@@ -1001,7 +1001,17 @@ static func _teardown(t) -> void:
 	hurt.health = 1.0
 	_run(s, 1.0)
 	t.check(hurt.health == full, "the bench heals each frame and steps over a freed figure")
+	d._escorts[ghost] = 1
+	d._held[ghost] = 1
+	d._hunted[ghost] = 1
+	d._named_at[3] = ghost
+	d._named_fell.append(3)
+	d._kill_ledger[7] = true
+	d._line_broken[ghost] = true
+	d._quarry_named.append({"p": ghost, "rank": 1})
 	d.teardown()
+	t.check(d._escorts.is_empty() and d._held.is_empty() and d._hunted.is_empty() and d._named_at.is_empty() and d._named_fell.is_empty() and d._kill_ledger.is_empty() \
+			and d._line_broken.is_empty() and d._quarry_named.is_empty(), "teardown clears the commander's and the named veterans' state")
 	t.check(WarPalette.god_colour() == WarPalette.DEFAULT_GOD, "teardown resets the palette")
 	t.check(d.marks == null and d.shots == null, "teardown drops the layers")
 	t.check(rem.material == null, "teardown takes the palette material off the remains again")

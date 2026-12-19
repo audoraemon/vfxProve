@@ -129,6 +129,11 @@ const RAM_HOLD_FROM := 130.0
 ## Death raises the dead of the field (before its marks on the foot) from this many seconds in, while our spirit is under RAISE_BELOW.
 const RAISE_FROM := 6.0
 const RAISE_BELOW := 55.0
+## Death: from LATE_RAISE_FROM s a line under LATE_RAISE_BELOW is raised for before anything else; the ram's crew is marked from RAM_MARK_FROM s once the gate has RAM_MARK_GATE blows left or fewer.
+const LATE_RAISE_FROM := 100.0
+const LATE_RAISE_BELOW := 60.0
+const RAM_MARK_FROM := 170.0
+const RAM_MARK_GATE := 8
 
 
 static func _wv(v: Vector2) -> String:
@@ -467,6 +472,15 @@ static func act_death(bc, ctx: Dictionary) -> String:
 		if c != null and champion_rides(d) and d.cast_refusal("deathmark", c.ground_pos) == "" and not DeathMarkFx.is_marked(c):
 			if _cast(ctx, "deathmark", c.ground_pos):
 				return "death mark the champion at %s" % _words(c)
+	if d.elapsed >= LATE_RAISE_FROM and d.morale.ours < LATE_RAISE_BELOW and ready(bc, ctx, "raise"):  # the line is giving way: the risen fight on our side before the engines' crews are marked
+		for q in crusaders(d):
+			var body_late: Vector2 = GOD.body_near(ctx.crowd, q.ground_pos, 3.0)
+			if body_late != Vector2.INF and _cast(ctx, "raise", body_late):
+				return "raise the fallen among Halcyon's host at (%.1f, %.1f)" % [body_late.x, body_late.y]
+	if d.elapsed >= RAM_MARK_FROM and ready(bc, ctx, "deathmark") and ram_alive(d) and d.ram.gate_left() <= RAM_MARK_GATE and d.ram.crew_beside() >= WarRam.CREW_MIN:  # the ram's crew: a ram with fewer than two crew does not roll
+		for q in living(d.ram.crew):
+			if not DeathMarkFx.is_marked(q) and d.cast_refusal("deathmark", q.ground_pos) == "" and _cast(ctx, "deathmark", q.ground_pos):
+				return "death mark a crewman of the ram at %s" % _words(q)
 	var tw := tools_death(bc, ctx)
 	if tw != "":
 		return tw
@@ -500,6 +514,14 @@ static func act_death(bc, ctx: Dictionary) -> String:
 			var body: Vector2 = GOD.body_near(ctx.crowd, q.ground_pos, 3.0)
 			if body != Vector2.INF and _cast(ctx, "raise", body):
 				return "raise the fallen among Halcyon's host at (%.1f, %.1f)" % [body.x, body.y]
+	if champion_down(d) and ready(bc, ctx, "deathmark"):  # nothing else to do: the gauge is not kept for later, a footman falls where he stands
+		var any: Person = null
+		for q in crusaders(d):
+			if not DeathMarkFx.is_marked(q) and d.cast_refusal("deathmark", q.ground_pos) == "":
+				if any == null or q.ground_pos.x > any.ground_pos.x:
+					any = q
+		if any != null and _cast(ctx, "deathmark", any.ground_pos):
+			return "death mark a footman at %s" % _words(any)
 	return ""
 
 
@@ -735,7 +757,7 @@ static func act_none(_bc, _ctx: Dictionary) -> String:
 ## The table (tune per gate): each god's level-1 deploy (a position and its works), and what each tool in the level adds (works only; a cell left empty adds nothing).
 const DEPLOYS := {
 	"ruin": {"at": "ford", "works": {"oil": 2}, "tower": {}, "catapult": {}, "riders": {"stakes": 1}},
-	"death": {"at": "hill", "works": {"stakes": 1}, "tower": {"oil": 1}, "catapult": {}, "riders": {}},
+	"death": {"at": "hill", "works": {"stakes": 1, "barricade": 1}, "tower": {"oil": 1}, "catapult": {}, "riders": {}},
 	"veil": {"at": "hill", "works": {"barricade": 1}, "tower": {"oil": 2}, "catapult": {}, "riders": {}},
 	"passage": {"at": "ford", "works": {"barricade": 1}, "tower": {}, "catapult": {}, "riders": {"stakes": 1}},
 	"decree": {"at": "gate", "works": {"barricade": 1}, "tower": {}, "catapult": {}, "riders": {"stakes": 1}},

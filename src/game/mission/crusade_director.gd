@@ -1823,7 +1823,7 @@ func _look(dt: float) -> void:
 			if fell >= 0 and not _named_fell.has(fell):
 				_named_fell.append(fell)
 				_banner(BANNER_NAMED_FALLS % named_name(fell).to_upper())
-				cue.emit(WarSound.HORN, sq.lead())
+				cue.emit(WarSound.NAMED_FALLS, sq.lead())
 		_count_fled(sq, true)
 		fighting += sq.fighting()
 	var ringed := {}
@@ -2018,7 +2018,7 @@ func _leave_field() -> void:
 func _stages() -> void:
 	if elapsed >= _second_at - TELEGRAPH and not _told.has(1):
 		_told[1] = true
-		cue.emit(WarSound.HORN, field.camp().get_center())
+		cue.emit(WarSound.COMMANDER_HORN if commander() == WarCommander.ZEALOT else WarSound.HORN, field.camp().get_center())
 		_banner(BANNER_DUST_ZEALOT if commander() == WarCommander.ZEALOT else BANNER_DUST_SECOND)
 	if elapsed >= KNIGHTS_AT - TELEGRAPH and not _told.has(2):
 		_told[2] = true

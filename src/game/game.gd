@@ -1470,10 +1470,16 @@ func _build_mission() -> Mission:
 		var play_args := OS.get_cmdline_user_args()
 		var play_level := maxi(int(Battlefield.arg_value(play_args, "--crusade-level")), 1)
 		var play_purse := Battlefield.arg_value(play_args, "--faith")
-		if play_level > 1 or play_purse != "":
+		# Crusade War 3 Task 13: `--commander=<marshal|zealot|siege|hunter>` leads it, `--veterans=N --named=K` brings veterans (K of them named), as the bench's flags do.
+		var play_commander := WarCommander.valid(String(Battlefield.arg_value(play_args, "--commander")))
+		var play_vets := maxi(int(Battlefield.arg_value(play_args, "--veterans")), 0)
+		var play_named: Array = []
+		for i in mini(int(Battlefield.arg_value(play_args, "--named")), 5):
+			play_named.append({"id": i, "kills": [2, 14, 5, 13, 4][i], "battles": [1, 3, 4, 1, 3][i]})
+		if play_level > 1 or play_purse != "" or play_vets > 0 or play_commander != WarCommander.MARSHAL:
 			mission.night_def = func() -> MissionDef:
 				var d := MissionBook.crusade()
-				d.muster = CrusadeMuster.make(CrusadeDirector.DEV_TOWN, CrusadeDirector.DEV_BELIEVERS, 0, play_level)
+				d.muster = CrusadeMuster.make(CrusadeDirector.DEV_TOWN, CrusadeDirector.DEV_BELIEVERS, play_vets, play_level, -1, play_named, play_commander)
 				if play_purse != "":
 					d.works_faith = maxi(int(play_purse), 0)
 				return d

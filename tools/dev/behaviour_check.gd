@@ -6238,6 +6238,9 @@ func _crusade_focus(d: CrusadeDirector) -> Vector2:
 			if b.alive() > 0 and not b.members().is_empty() and b.members()[0].side == WarSquad.SIDE_HALCYON:
 				return b.centre()
 
+	if String(Battlefield.arg_value(OS.get_cmdline_user_args(), "--focus")) == "gate":  # CW3 task 13: the gate and its wall walk (the archers, the tower's dock, the stones)
+		return d.field.gate_front() + Vector2(-3.0, 0.0)
+
 	var sum := Vector2.ZERO
 	var n := 0
 	var scars: WarScars = d._art.scars if d._art != null else null

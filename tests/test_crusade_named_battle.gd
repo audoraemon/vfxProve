@@ -191,7 +191,7 @@ static func _a_fall(t) -> void:
 	Tools._go(s, 1.0)
 	var said := banners.filter(func(b: String) -> bool: return b == "%s FALLS" % name.to_upper())
 	t.check(said.size() == 1, "one banner names him on his fall (%s)" % [banners])
-	t.check(WarSound.HORN in cues, "his fall sounds the horn")
+	t.check(WarSound.NAMED_FALLS in cues, "his fall sounds its own note")
 	Tools._go(s, 2.0)
 	said = banners.filter(func(b: String) -> bool: return b == "%s FALLS" % name.to_upper())
 	var rep: Dictionary = d.report().crusade

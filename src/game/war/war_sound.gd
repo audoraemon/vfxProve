@@ -28,6 +28,9 @@ const HERALD := &"herald"
 const PROPHET := &"prophet"
 ## Crusade War 3 (CW3-7): a member of our line breaks (an existing one-shot, the dismay of the militia).
 const LINE_BREAKS := &"line_breaks"
+## A named veteran falls (one low standard-bearer note) and the Zealot's horns for his early wave (the town horn, louder than the plain one). Both existing one-shots.
+const NAMED_FALLS := &"named_falls"
+const COMMANDER_HORN := &"commander_horn"
 
 ## Task 11's seven kinds (each has at least two takes to vary).
 const TASK_11 := [MARCH, KNIGHTS, BEARER, CHANT, RAM, DISMAY, WIN]
@@ -50,6 +53,8 @@ const CUES := {
 	HERALD: [&"town_horn", 0.0],
 	PROPHET: [&"sol_order", 0.0],
 	LINE_BREAKS: [&"msn_dismay", -2.0],
+	NAMED_FALLS: [&"msn_standard", -3.0],
+	COMMANDER_HORN: [&"town_horn", 3.0],
 	TOWER_LEAVES: [&"giant_step", -6.0],
 	TOWER_DOCKS: [&"collapse_timber", 2.0],
 	UNBAR: [&"cg_shut", -3.0],

@@ -411,3 +411,52 @@ Ruling: CW-G2 - The gate is `crusade_gate.sh` (one type per call, both looks, `-
 - CW3-T11h: Death's remaining cells below 3/3 (level 3, 5, 6, Siege-master, Hunter) and Passage against the Zealot seed 3 stay open with the numbers in the Task 11 report; no Halcyon number was touched.
 - CW3-T11i: the crusade_lv5_death_play_1 flip (won -> lost, gate) came from CW3 Task 3 (b7f128a7, archers on the wall walk, hill crest): bisect at level 5 seed 1 won on 38f20bc9, fb03655f, 0cd2c914, bd8523d4 and lost identically from b7f128a7 to ad754648. Not the Death policy (the 0c4f0d10 policy lost it too). The hill is now the weakest place for Death; the scripted Death deploy stands at the gate (Death 15/15 cells at the gate in the cell test, ford lost two level 5 runs).
 - CW3-T11j: scripted deploys of Death and Passage move to the gate (the table, not Halcyon): Passage against the Zealot seed 3 won with 89 spirit at the gate (lost at the ford and the hill); explicit `--deploy=ford|hill` sets still run their own position.
+
+### Crusade War 3, spec section 14 (the design rulings, as binding text; 2026-12-18)
+Ruling: CW3-1 - (user) Foot squads march at the steady pace of today and charge at 1.2x only for the last 6 units; mounted figures (knights, the Champion, riders) gallop at 1.6x; overrides the charge pace in CW-P20 and CW-P16's push.
+Ruling: CW3-2 - Every War Field figure's speed is capped through a neutral Person.speed_cap set by its squad: dressing at 1.15x its lead, fighting at its squad's march speed, crews at 1.25x their engine, a rout at 1.3x the march; a power's panic is not capped.
+Ruling: CW3-3 - (user) Our footmen hold one shield line: the front rank fights, the spears' second rank strikes from its slots, every rank behind waits; overrides CW-L2's "a foe at a rear figure's blade draws him out" for our line.
+Ruling: CW3-4 - A fighter on the War Field is leashed to his slot (ours 0.5, Halcyon's 0.8, loose units 1.2) and never chases beyond it.
+Ruling: CW3-5 - A hole in the front rank is filled by the man behind it in the same file first; with no rear left the line shortens from its ends.
+Ruling: CW3-6 - A pressed front file bends back up to 1.2 and eases forward when the pressure goes; bend moves slots only, no fight number.
+Ruling: CW3-7 - (user) A broken line is a visible event: a member squad that breaks (CW-L5) raises "THE LINE BREAKS ON THE LEFT/IN THE CENTRE/ON THE RIGHT", a cue and a shake; the block closes up; a rallied member stands behind the block's end and does not rejoin.
+Ruling: CW3-8 - Halcyon's foot ends every march and charge in line with its front rank 0.9 before ours and holds there under PRESS; overrides the CW-P20 push's end point (it no longer aims inside our line).
+Ruling: CW3-9 - Our veterans are the centre of the front rank; overrides CW-L6's "a shield rank before the spear line".
+Ruling: CW3-10 - Our brawlers are the line's flank guard, two halves behind its ends, going out only at a foe within 5 of their post; overrides CW-P10's brawler stage and CW-P14's BRAWL_REACH run-out.
+Ruling: CW3-11 - (user) The ground is textured from PixelLab isometric floor tiles assembled into seamless screen-space swatches and painted in the one bake by a shader over a CPU zone map; the CW2 palette painting is the fallback when no swatch file exists.
+Ruling: CW3-12 - The stream's water scrolls in one overlay quad (one draw); the ford and the baked water under it stay still.
+Ruling: CW3-13 - (user) The field's dressing is baked (flat litter), low (one layer under every figure, no blocker) or tall (sorted, a WalkGrid blocker off the battle lane), within the budgets 600 / 160 / 24; a piece that fails a clearance is dropped, never a road or a layout moved.
+Ruling: CW3-14 - New dressing set names draw through stand-ins from the existing atlas until their art lands.
+Ruling: CW3-15 - The town's name plate sits on the gatehouse lintel (30 px up, 76 x 14), sorted with the gate.
+Ruling: CW3-16 - (user) Every archer of ours stands on the wall walk beside and above the gate at every deploy position; archers form no block; overrides CW2-1 for our archers, CW-P5, CW-P8's archer rank and CW-L9's archer line.
+Ruling: CW3-17 - The wall walk is WarWallWalk's slots (x 36.2 and 36.9, y +-3 to +-11 step 1, clear of the wall towers), drawn 72 px up; its figures are set down, never pathed; moves along it are the director's glide.
+Ruling: CW3-18 - Wall archers reach 3.0 farther and shoot a landed load, crossbows, riders and knights before the line's contact; engine crews stay skipped (CW-P7, CW2-T6d).
+Ruling: CW3-19 - (my call) Deploy positions place the footmen only; HILL's line stands on the hill's south crest at (9, -12.6) where every Halcyon blow at a figure on the hill keeps 0.75 and climbing keeps 0.7; HILL_ARCHERS and HILL_REACH are gone; overrides CW2-6's hill row.
+Ruling: CW3-20 - (user) A docked tower makes the archers near its dock give way along the walk; its landed load and the archers next to it trade blows on the walk (director-run, reach 1.1).
+Ruling: CW3-21 - (user) While archers stand on the walk in its reach, every second stone (the first included) falls on the wall side with the most archers; overrides CW2-20's target and CW2-T6h.
+Ruling: CW3-22 - (user) At the gate Halcyon's crossbows split to two flank stands at (31.5, +-12.8) and shoot the wall archers first; a bolt at a figure on the walk keeps 0.6.
+Ruling: CW3-23 - The riders ride at our Prophet, then the rear of our line's nearer end, then our nearest block; the knights at the ford and the hill charge the line's nearer end; overrides CW2-21's archer target and CW2-T5c's knights clause.
+Ruling: CW3-24 - A figure moved by a director's glide (the ramp, the wall walk) shows its walk clip through a neutral Person.walk_anim_until.
+Ruling: CW3-25 - Passage reaches 3/3 at the ford, the hill and level 7 through its scripted policy only (no number, no deploy cell unless the trace names the deploy).
+Ruling: CW3-26 - (user) Up to five veterans of a town are named; names are derived from the slot's seed, the town and an id, never stored; rank pips come from battles and kills.
+Ruling: CW3-27 - A kill is credited to the figure of ours that was on the foe at the last look before he fell (the lower slot if two were); arrows count the same.
+Ruling: CW3-28 - A survivor with 3 or more kills earns a free name at a won crusade, most kills first; at least three are named when the town keeps three veterans; new names come out of the veteran count.
+Ruling: CW3-29 - (user) A named veteran who falls is gone for good: a banner names him in battle and Results list him; a lost or abandoned crusade loses every named veteran with the veterans and Results name them.
+Ruling: CW3-30 - New GodSlot keys `named` and `named_serial` load empty from old saves, drop unknown towns, keep ids unique, clamp kills and battles, and never hold more named than veterans; no version bump.
+Ruling: CW3-31 - (user, extended) Halcyon's commander is a Marshal (CW2's battle), a Zealot, a Siege-master or a Hunter; a temperament changes orders, targets and stage times only, never a figure's numbers or a morale weight.
+Ruling: CW3-32 - The first crusade at a town is led by a Marshal; each later one by one of the three temperaments other than the last, picked by a fixed hash of the seed, the town and the crusade count; never twice in a row; no saved key.
+Ruling: CW3-33 - The level still decides what Halcyon brings (CW2-17, CW2-18); the temperament decides how it is used and never adds or removes a tool.
+Ruling: CW3-34 - The Hunter hunts our leaders (the Prophet, then the named veterans by rank) with his knights, riders and vanguard, and his guard joins the hunt at wave 3.
+Ruling: CW3-35 - The Siege-master's host waits at 9 before our line until an engine strikes or 30 s pass, then pushes as CW-P20 says; his escorts walk with the ram and the tower.
+Ruling: CW3-36 - The Zealot's wave 2 leaves 14 s early (its telegraph with it), his blocks do not halt short, his push waits 10 s.
+Ruling: CW3-37 - Gate sets add cmd:zealot (level 1), cmd:siege (level 5), cmd:hunter (level 4, six veterans, three named) on the type's scripted deploy, and wall:2, wall:3 (the gate with the type's works); every type must win 3/3 in every set (raised from 2/3); the base set's median must also stay within 15 s of 177.
+Ruling: CW3-38 - All 101 crusade reference rows are re-recorded once after the last battle-changing task; 35 new rows (seed 1 of each new case) make 136.
+
+### Crusade War 3, Task 12 (art)
+- CW3-T12a: variants are shader slots and atlas entries, not more terrain ids (zone map unchanged); meadow and hill pick their variant per 6x6-cell block, 50/50; `water_flow` scrolls at alpha x0.55 in the one water mesh.
+- CW3-T12b: marks at or past the wall (catapult shadows, deploy ghosts) draw in a child WallOver, lifted by `WarWallWalk.WALK_H`, so they sit where the archers stand.
+- CW3-T12c: the ford swatch is recoloured to the stream blue and its two ends feather into the water (vertex alpha, dither within 4 cells of the stream); one draw.
+
+### Crusade War 3, Task 13 (sounds, bench, launchers, gate)
+- CW3-T13a (sounds): two new one-shot kinds in `WarSound`, both existing catalog cues, neither a loop: `NAMED_FALLS` (`msn_standard`, -3 dB) at a named veteran's fall (it used the plain `HORN`), `COMMANDER_HORN` (`town_horn`, +3 dB) at the Zealot's early wave telegraph (other commanders keep `HORN`). `LINE_BREAKS` (`msn_dismay`, -2 dB, Task 2) stays. No march drum, no march loop, no Sonniss file. `WarSound.CUES` holds 26 kinds; the old test pin (23) was already stale and failed on the branch before this task.
+- CW3-T13b (launchers): `--play=crusade` also takes `--commander=<id>`, `--veterans=N` and `--named=K` (the bench's flags, same dev muster and named table), so the Zealot, Siege and Hunter launchers need no show fixture. Six launchers in `Desktop\KAK Test Builds` (Line, Wall, Zealot, Siege, Hunter, Named Results) on `user://test_play.cfg` / `test_show*.cfg`.

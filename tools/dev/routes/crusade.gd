@@ -735,9 +735,9 @@ static func act_none(_bc, _ctx: Dictionary) -> String:
 ## The table (tune per gate): each god's level-1 deploy (a position and its works), and what each tool in the level adds (works only; a cell left empty adds nothing).
 const DEPLOYS := {
 	"ruin": {"at": "ford", "works": {"oil": 2}, "tower": {}, "catapult": {}, "riders": {"stakes": 1}},
-	"death": {"at": "hill", "works": {"stakes": 1}, "tower": {"oil": 1}, "catapult": {}, "riders": {}},
+	"death": {"at": "gate", "works": {"stakes": 1}, "tower": {"oil": 1}, "catapult": {}, "riders": {}},
 	"veil": {"at": "hill", "works": {"barricade": 1}, "tower": {"oil": 2}, "catapult": {}, "riders": {}},
-	"passage": {"at": "ford", "works": {"barricade": 1}, "tower": {}, "catapult": {}, "riders": {"stakes": 1}},
+	"passage": {"at": "gate", "works": {"barricade": 1}, "tower": {}, "catapult": {}, "riders": {"stakes": 1}},
 	"decree": {"at": "gate", "works": {"barricade": 1}, "tower": {}, "catapult": {}, "riders": {"stakes": 1}},
 	"dominion": {"at": "gate", "works": {"stakes": 1}, "tower": {"oil": 1}, "catapult": {}, "riders": {}},
 }

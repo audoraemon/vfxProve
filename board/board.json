@@ -1,9 +1,11 @@
 {
- "hash": "f772b143f04c8fdf",
- "updated": "2026-12-19T00:43:32+07:00",
+ "hash": "2fbcae3a86d97086",
+ "updated": "2026-12-20T10:15:16+07:00",
  "changes": {
-  "date": "<t:1797615812:f>",
-  "items": []
+  "date": "<t:1797736516:f>",
+  "items": [
+   "New: Crusade War 3: march pace, held lines, wall archers, textured field, named veterans, Halcyon's commanders"
+  ]
  },
  "snapshot": {
   "project": {
@@ -146,6 +148,15 @@
     "branch": "feat/crusade-war-2",
     "updated": "2026-12-18",
     "order": 945
+   },
+   "crusade-war-3": {
+    "title": "Crusade War 3: march pace, held lines, wall archers, textured field, named veterans, Halcyon's commanders",
+    "status": "review",
+    "area": "Mission",
+    "needs_you": true,
+    "branch": "feat/crusade-war-3",
+    "updated": "2026-12-20",
+    "order": 946
    },
    "crusade-war": {
     "title": "Crusade War: Halcyon retakes 90%+ towns",
@@ -2466,20 +2477,20 @@
   },
   "branches": [
    {
-    "name": "feat/cw3-cmd-battle",
-    "ahead": 23,
+    "name": "feat/staging",
+    "ahead": 36,
     "behind": 0,
-    "date": "2026-12-19",
-    "subject": "feat: Halcyon's commanders lead: the Zealot charges early, the Siege-master waits for his engines, the Hunter goes for our leaders",
-    "pushed": false
+    "date": "2026-12-20",
+    "subject": "fix: Passage stones the Champion first once he has ridden 30 s and Halcyon is still strong; pos:hill:siege green",
+    "pushed": true
    },
    {
-    "name": "feat/staging",
-    "ahead": 0,
+    "name": "feat/crusade-war-3",
+    "ahead": 36,
     "behind": 0,
-    "date": "2026-12-18",
-    "subject": "fix: test_crusade_ui frees the two plate-line World Maps it made inline",
-    "pushed": true
+    "date": "2026-12-20",
+    "subject": "fix: Passage stones the Champion first once he has ridden 30 s and Halcyon is still strong; pos:hill:siege green",
+    "pushed": false
    },
    {
     "name": "feat/crusade-war-2",

@@ -472,6 +472,12 @@ static func play_tier(id: String) -> int:
 	return MissionBook.get_mission(id).tier
 
 
+## The tier of powers and gauge a --play night of `id` gives its god: the mission's (play_tier()), or with `--all-powers` the top one, so a play test has
+## the god's whole path (ten abilities, at level 1) and the gauge to pay for it. Play tests only: the missions are balanced for their own tier.
+static func play_power_tier(id: String, args: PackedStringArray) -> int:
+	return GodTree.TIERS if "--all-powers" in args else play_tier(id)
+
+
 ## The Might tier a --play night plays (0 = leave the default): the mission's tier for a --play run, nothing in a campaign or Endless night.
 static func play_might_tier(play_id: String, play_type: String, in_campaign: bool, in_endless: bool) -> int:
 	if play_type == "" or in_campaign or in_endless:
@@ -814,6 +820,8 @@ func _ready() -> void:
 				await _capture_shots(Battlefield.arg_value(args, "--shots"))
 			else:
 				await _pass(float(Battlefield.arg_value(args, "--hud-wait")) if Battlefield.arg_value(args, "--hud-wait") != "" else 3.0)
+			if "--bar-open" in args:
+				_mission._hud.bar.open = true  # the photograph shows the god's whole ability bar (--all-powers)
 		if show.begins_with("crusade-deploy") and is_instance_valid(_mission):
 			# The Deploy panel's photograph: the opening skipped, the panel up, --deploy-at / --deploy-works (q,w,w,e = the keys pressed) applied as a player would.
 			await _until(func() -> bool: return _mission.started(), 20.0)
@@ -1462,7 +1470,7 @@ func _build_mission() -> Mission:
 	mission.bell_rang = _in_campaign and save.campaign != null and save.campaign.bell_rang
 	var play_tier_now := play_might_tier(_play_id, _play_type, _in_campaign, _in_endless)
 	if play_tier_now > 0:
-		mission.might_tier = play_tier_now  # a --play night plays one god's gauge of the mission's tier, as the gates' bots do (behaviour_check --god)
+		mission.might_tier = play_power_tier(_play_id, OS.get_cmdline_user_args())  # a --play night plays one god's gauge of the mission's tier, as the gates' bots do (behaviour_check --god)
 	mission.wish_god = play_wish_god(_play_type, _in_campaign, _in_endless)  # and draws the wishes that god type proved (P7), as --god does
 	if _play_id != "" and CrusadeBook.is_crusade(_play_id):
 		# A crusade play test (Crusade War 2 Task 12): `--crusade-level=N` musters Halcyon at that level (its tools), `--faith=N` gives the Deploy panel a purse
@@ -1551,7 +1559,7 @@ func _play_start(type: String) -> void:
 	_play_type = type
 	mission_id = _play_id
 	levels = {}
-	loadout = GodTree.keys_for(type, play_tier(_play_id))
+	loadout = GodTree.keys_for(type, play_power_tier(_play_id, OS.get_cmdline_user_args()))  # --all-powers: the whole path
 	_in_endless = false
 	_in_campaign = false
 	god = null

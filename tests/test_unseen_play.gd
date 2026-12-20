@@ -124,6 +124,13 @@ static func _play(t) -> void:
 	t.check(Game.play_might_tier("tax_collector", "", false, false) == 0, "play_might_tier: no --play type -> 0")
 	t.check(Game.play_might_tier(MissionBook.THREE_OMENS, "ruin", true, false) == 0 and Game.play_might_tier(MissionBook.THREE_OMENS, "ruin", false, true) == 0,
 		"play_might_tier: a campaign or endless night -> 0")
+	# --all-powers (play tests, 2026-12-21): the god's whole path and the top tier's gauge, whatever the mission's tier.
+	var every := PackedStringArray(["--play=crusade", "--all-powers"])
+	t.check(Game.play_power_tier("crusade", PackedStringArray(["--play=crusade"])) == 1 and Game.play_power_tier(MissionBook.THREE_OMENS, PackedStringArray()) == 2,
+		"play_power_tier: without --all-powers, the mission's tier")
+	t.check(Game.play_power_tier("crusade", every) == GodTree.TIERS, "play_power_tier: --all-powers plays the top tier")
+	for type: String in GodTree.RING:
+		t.check(GodTree.keys_for(type, Game.play_power_tier("crusade", every)).size() == GodTree.TIERS * GodTree.PER_TIER, "--all-powers gives %s its whole path" % type)
 	t.check(Game.play_wish_god("ruin", false, false) == "ruin" and Game.play_wish_god("", false, false) == "" and Game.play_wish_god("ruin", true, false) == ""
 		and Game.play_wish_god("ruin", false, true) == "", "play_wish_god: --play=<mission> --god=ruin draws ruin's wishes; none in a campaign or Endless night (SP-11)")
 	# SP-11 follow-up: the mission Game._build_mission() builds for a --play night carries the type (reverting the assignment fails this)

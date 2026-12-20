@@ -1,18 +1,16 @@
 {
- "hash": "2fbcae3a86d97086",
- "updated": "2026-12-20T10:15:16+07:00",
+ "hash": "27e32c7819144072",
+ "updated": "2026-12-21T02:03:39+07:00",
  "changes": {
-  "date": "<t:1797736516:f>",
-  "items": [
-   "New: Crusade War 3: march pace, held lines, wall archers, textured field, named veterans, Halcyon's commanders"
-  ]
+  "date": "<t:1797793419:f>",
+  "items": []
  },
  "snapshot": {
   "project": {
    "version": "v0.12",
    "tag": "kak-sight-calm",
    "tests": 26424,
-   "updated": "2026-12-19"
+   "updated": "2026-12-21"
   },
   "tasks": {
    "ability-icons-pixellab": {
@@ -2478,11 +2476,19 @@
   "branches": [
    {
     "name": "feat/staging",
-    "ahead": 36,
+    "ahead": 37,
     "behind": 0,
-    "date": "2026-12-20",
-    "subject": "fix: Passage stones the Champion first once he has ridden 30 s and Halcyon is still strong; pos:hill:siege green",
+    "date": "2026-12-21",
+    "subject": "feat: --all-powers gives a --play night its god's whole path and the top tier's gauge; --bar-open photographs the bar",
     "pushed": true
+   },
+   {
+    "name": "feat/play-all-powers",
+    "ahead": 37,
+    "behind": 0,
+    "date": "2026-12-21",
+    "subject": "feat: --all-powers gives a --play night its god's whole path and the top tier's gauge; --bar-open photographs the bar",
+    "pushed": false
    },
    {
     "name": "feat/crusade-war-3",

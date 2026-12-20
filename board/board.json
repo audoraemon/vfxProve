@@ -1,9 +1,11 @@
 {
- "hash": "36315737b0345609",
- "updated": "2026-12-21T03:46:16+07:00",
+ "hash": "0c899f9e073c4222",
+ "updated": "2026-12-21T04:17:23+07:00",
  "changes": {
-  "date": "<t:1797799576:f>",
-  "items": []
+  "date": "<t:1797801443:f>",
+  "items": [
+   "New: Crusade War 4 (round 1 of 3): the Great Host, hazards and bridges, living engines, the captains' works"
+  ]
  },
  "snapshot": {
   "project": {
@@ -151,10 +153,19 @@
     "title": "Crusade War 3: march pace, held lines, wall archers, textured field, named veterans, Halcyon's commanders",
     "status": "review",
     "area": "Mission",
-    "needs_you": true,
+    "needs_you": false,
     "branch": "feat/crusade-war-3",
-    "updated": "2026-12-20",
+    "updated": "2026-12-21",
     "order": 946
+   },
+   "crusade-war-4": {
+    "title": "Crusade War 4 (round 1 of 3): the Great Host, hazards and bridges, living engines, the captains' works",
+    "status": "design",
+    "area": "Mission",
+    "needs_you": true,
+    "branch": "feat/crusade-war-4",
+    "updated": "2026-12-21",
+    "order": 947
    },
    "crusade-war": {
     "title": "Crusade War: Halcyon retakes 90%+ towns",
@@ -2481,6 +2492,14 @@
     "date": "2026-12-21",
     "subject": "test: nightly re-record of the references staging moved (e220460e)",
     "pushed": true
+   },
+   {
+    "name": "feat/crusade-war-4",
+    "ahead": 0,
+    "behind": 1,
+    "date": "2026-12-21",
+    "subject": "feat: --all-powers gives a --play night its god's whole path and the top tier's gauge; --bar-open photographs the bar",
+    "pushed": false
    },
    {
     "name": "feat/crusade-war-3",

@@ -318,7 +318,7 @@ crusade_lv5_none_1	--scenario=crusade --case=none --seed=1 --look=day --dev-tree
 crusade_lv5_ruin_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=ruin:1 --dev-tree --crusade-level=5 --deploy=auto --works=auto	-88763911	won=true reason=broken
 crusade_lv5_death_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=death:1 --dev-tree --crusade-level=5 --deploy=auto --works=auto	-417675144	won=true reason=broken
 crusade_lv5_veil_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=veil:1 --dev-tree --crusade-level=5 --deploy=auto --works=auto	935675326	won=true reason=broken
-crusade_lv5_passage_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=passage:1 --dev-tree --crusade-level=5 --deploy=auto --works=auto	-12735056	won=true reason=broken
+crusade_lv5_passage_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=passage:1 --dev-tree --crusade-level=5 --deploy=auto --works=auto	-980230501	won=true reason=broken
 crusade_lv5_decree_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=decree:1 --dev-tree --crusade-level=5 --deploy=auto --works=auto	872197083	won=true reason=broken
 crusade_lv5_dominion_play_1	--scenario=crusade --case=play --seed=1 --look=day --god=dominion:1 --dev-tree --crusade-level=5 --deploy=auto --works=auto	791493470	won=true reason=broken
 crusade_lv6_none_1	--scenario=crusade --case=none --seed=1 --look=day --dev-tree --crusade-level=6 --deploy=auto --works=auto	161340925	won=false reason=routed

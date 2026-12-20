@@ -129,6 +129,9 @@ const RAM_HOLD_FROM := 130.0
 ## Death raises the dead of the field (before its marks on the foot) from this many seconds in, while our spirit is under RAISE_BELOW.
 const RAISE_FROM := 6.0
 const RAISE_BELOW := 55.0
+## Passage stones the Champion before anything else once he has ridden this long (s after wave 3) and still stands.
+const CHAMPION_STONE_AFTER := 30.0
+const CHAMPION_STONE_ABOVE := 25.0  # and only while Halcyon is still strong: the last of his spirit is the host's to finish, not a stone that may miss
 ## Death: from LATE_RAISE_FROM s a line under LATE_RAISE_BELOW is raised for before anything else; the ram's crew is marked from RAM_MARK_FROM s once the gate has RAM_MARK_GATE blows left or fewer.
 const LATE_RAISE_FROM := 100.0
 const LATE_RAISE_BELOW := 60.0
@@ -613,6 +616,11 @@ static func act_passage(bc, ctx: Dictionary) -> String:
 	var d := _live_run(ctx)
 	if d == null:
 		return ""
+	if d.elapsed >= CrusadeDirector.CHAMPION_AT + CHAMPION_STONE_AFTER and ready(bc, ctx, "windfall"):  # the Champion first: one stone is 40 of Halcyon's spirit, his priest or not (seed 3 hill vs the Siege-master lost at dawn with him alive)
+		var cp0 := champion(d)
+		if cp0 != null and champion_rides(d) and d.morale.theirs > CHAMPION_STONE_ABOVE and d.cast_refusal("windfall", cp0.ground_pos) == "" \
+				and _cast(ctx, "windfall", lead(ctx, cp0, WindfallFx.T_DROP), {"dir": Vector2(0, 1), "mode": "stone"}):
+			return "windfall on the champion"
 	var tw := tools_passage(bc, ctx)
 	if tw != "":
 		return tw

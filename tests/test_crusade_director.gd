@@ -965,7 +965,9 @@ static func _deploy_arrows(t) -> void:
 
 ## The battle's colour and marks go with it: the palette resets on teardown, the layers are freed, the bench keeps both hosts at peak.
 static func _teardown(t) -> void:
+	Person.blade_kills[123456789] = true  # a stale id from a battle that never tore down
 	var s := _world(1)
+	t.check(not Person.blade_kills.has(123456789), "a new battle starts with no stale blade-kill ids")
 	var d: CrusadeDirector = s.d
 	d.teardown()
 	s = _world(1, [], null, Town.Look.NIGHT, "ruin")

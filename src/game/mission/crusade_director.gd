@@ -346,6 +346,7 @@ func _begin() -> void:
 	_hold_key = get_instance_id()
 	_perks = WarDeploy.perks("gate")  # (the wall's reach and cover hold at every position)
 	_anchors = WarDeploy.anchors(field, "gate")  # the host stands at the gate until a deploy says otherwise (Mission applies the player's choice before the clock)
+	Person.blade_kills.clear()  # (a battle that ended with no teardown leaves no stale ids to the next)
 	_spawn_halcyon()
 	_spawn_ours()
 	for r: Dictionary in _routes.values():  # (CW3-8: where Halcyon's foot halts depends on whether our front rank has its veterans: the routes are made again now that ours stands)
@@ -857,7 +858,8 @@ func _spawn_wall_archers(entries: Array) -> void:
 	if total <= 0:
 		return
 	var slots := WarWallWalk.slots()
-	total = mini(total, slots.size())  # (CW3 fix wave: one archer to a slot; a muster of more than the walk holds sends the rest to the line)
+	var surplus := maxi(total - slots.size(), 0)  # one archer to a slot; the rest of a muster that outgrows the walk stands in the line (no hidden loss)
+	total -= surplus
 	var mine: Array[Array] = [[], []]  # [north slots, south slots]
 	for i in total:
 		var slot: Vector2 = slots[i % slots.size()]
@@ -874,6 +876,11 @@ func _spawn_wall_archers(entries: Array) -> void:
 			_perch(figures[j], at_slots[j])
 		sq.set_reach_bonus(float(_perks.get("wall_reach", 0.0)))
 		wall_archers.append(sq)
+	if surplus > 0:
+		var at: Vector2 = _anchors.veterans
+		var rest := _squad(WarSquad.SIDE_OURS, unit, surplus, "", at, "line")
+		rest.order(WarSquad.Order.HOLD, at)
+		_ours_plan.append({"sq": rest, "kind": "line", "row": "", "k": 0, "total": 0})
 
 
 ## Set `p` down on the wall walk at `slot`: no goal, no path, no pace (his squad holds it), drawn up on the walk, never shoved by a blow.

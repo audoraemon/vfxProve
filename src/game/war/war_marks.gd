@@ -100,6 +100,7 @@ func clear() -> void:
 	_shadow_from.clear()
 	_shadow_until.clear()
 	_ghosts.clear()
+	_wall_dirty = true
 
 
 ## The marks' clock now: add_shadow's `until` is a time on it (now() + the seconds to go).
@@ -115,6 +116,7 @@ func step(delta: float) -> void:
 
 ## A ground shadow of world radius `r` at `at` (a ground point) until `until` on now()'s clock: it darkens from now to then, and goes out at `until`. The oldest is dropped past SHADOW_CAP.
 func add_shadow(at: Vector2, r: float, until: float) -> void:
+	_wall_dirty = true
 	if _shadow_at.size() >= SHADOW_CAP:
 		_shadow_at.remove_at(0)
 		_shadow_r.remove_at(0)
@@ -136,6 +138,7 @@ func extend_shadow(at: Vector2, until: float) -> void:
 ## Take the shadow at `at` off at once (a stone that will not fall: its catapult was wrecked, or the battle ended).
 func drop_shadow(at: Vector2) -> void:
 	var i := 0
+	_wall_dirty = true
 	while i < _shadow_at.size():
 		if _shadow_at[i].distance_to(at) < 0.01:
 			_shadow_at.remove_at(i)
@@ -158,6 +161,7 @@ func _drop_old_shadows() -> void:
 	var i := 0
 	while i < _shadow_at.size():
 		if _clock >= _shadow_until[i]:
+			_wall_dirty = true
 			_shadow_at.remove_at(i)
 			_shadow_r.remove_at(i)
 			_shadow_from.remove_at(i)
@@ -169,6 +173,7 @@ func _drop_old_shadows() -> void:
 ## The deploy's ghosts: each `{"at": Vector2, "r": float}` a ring or `{"rect": Rect2}` an outline on the ground, optional `"col": Color`. Replaces the list; `[]` clears it. Past GHOST_CAP the rest are ignored.
 func set_ghosts(list: Array) -> void:
 	_ghosts.clear()
+	_wall_dirty = true
 	for g in list:
 		if _ghosts.size() >= GHOST_CAP:
 			break
@@ -302,6 +307,9 @@ func pennant_outlined(i: int) -> bool:
 
 var _over: WallOver
 var _over_drawn := false
+## Whether the shadows or ghosts changed since the wall count was taken (every add, drop and clear sets it); _wall_count is how many of them lie on the wall.
+var _wall_dirty := true
+var _wall_count := 0
 
 
 func _ready() -> void:
@@ -343,13 +351,16 @@ class WallOver:
 
 ## Whether any shadow or ghost lies on the wall now.
 func _on_wall_any() -> bool:
-	for at in _shadow_at:
-		if on_wall(at):
-			return true
-	for g in _ghosts:
-		if on_wall(g.rect.position if g.has("rect") else g.at):
-			return true
-	return false
+	if _wall_dirty:  # (a count kept until something is added or dropped: no loop on a frame that changed nothing)
+		_wall_dirty = false
+		_wall_count = 0
+		for at in _shadow_at:
+			if on_wall(at):
+				_wall_count += 1
+		for g in _ghosts:
+			if on_wall(g.rect.position if g.has("rect") else g.at):
+				_wall_count += 1
+	return _wall_count > 0
 
 
 func _draw_shadows_and_ghosts(c: CanvasItem, wall: bool) -> void:

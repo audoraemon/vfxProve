@@ -59,6 +59,10 @@ const LEASH_LOOSE := 1.2
 const REAR_LEAN := 0.25
 ## How long after a blow a rank behind the front remembers who struck him (CW3 fix wave).
 const THREAT_MEMORY := 2.0
+## A slot lock that moves a figure farther than this in one step set him down (Person.warps); a smaller pull is no jump.
+const LOCK_JUMP := 0.3
+## Paths started per frame by one squad (a look queues every figure's route; step() starts this many a frame, so a block's figures do not all path in one frame).
+const SENDS_PER_STEP := 4
 const BEND_PRESS := 2
 const BEND_STEP := 0.3
 const BEND_MAX := 1.2
@@ -121,6 +125,9 @@ var _lead := Vector2.ZERO
 ## The way the figures are lined up front to back when the whole squad takes new slots (a change of shape).
 var _dir_for_sort := Vector2.ZERO
 var _look_in := 0.0
+var _scratch: Array[Person] = []  # _threats' answer (one array, cleared each call: read it before the next call)
+var _send_to: Array = []  # [[Person, Vector2, hurried]] routes waiting to start (_queue_send)
+var _send_at := {}  # Person -> its row in _send_to
 var _fled := 0
 ## The formation: the squad's unit (its slot style), the shape now, the slots of that shape for the template size, and the slot index each figure holds.
 var _unit0 := ""
@@ -286,6 +293,7 @@ func step(delta: float) -> void:
 	if _look_in <= 0.0:
 		_look_in = LOOK
 		_look()
+	_drain_sends()
 
 
 ## The lead point moves: along a march or a charge at the squad's slowest pace, to a guarded or crewed thing at once, else it stays. The formation wheels
@@ -324,6 +332,37 @@ func _advance(delta: float) -> void:
 
 ## A block's figure within one slot of its slot is pulled onto it (a lerp, then exactly): the block moves as one rectangle, no figure drifts about its post. A figure in melee
 ## contact, one that has broken or one the god holds is left to himself.
+## Queue figure `p`'s route to `to` (a figure queued twice keeps his newest): started by _drain_sends a few a frame.
+func _queue_send(p: Person, to: Vector2, hurried: bool) -> void:
+	if _send_at.has(p):
+		_send_to[_send_at[p]] = [p, to, hurried]
+		return
+	_send_at[p] = _send_to.size()
+	_send_to.append([p, to, hurried])
+
+
+## Start up to SENDS_PER_STEP queued routes (a figure that died since is skipped).
+func _drain_sends() -> void:
+	if _send_to.is_empty():
+		return
+	var n := mini(SENDS_PER_STEP, _send_to.size())
+	for i in n:
+		var row: Array = _send_to[i]
+		var p: Person = row[0] if is_instance_valid(row[0]) else null
+		if p != null and p.is_alive():
+			p.send_to_post(row[1], false, bool(row[2]))
+	_send_to = _send_to.slice(n)
+	_send_at.clear()
+	for i in _send_to.size():
+		if is_instance_valid(_send_to[i][0]):
+			_send_at[_send_to[i][0]] = i
+
+
+## How many routes wait to be started (a test reads it).
+func sends_waiting() -> int:
+	return _send_to.size()
+
+
 func _lock(delta: float) -> void:
 	if current_order == Order.ROUT or _broken:
 		return
@@ -339,7 +378,8 @@ func _lock(delta: float) -> void:
 		if d >= LOCK_REACH:
 			continue
 		p.ground_pos = slot if d < 0.06 else p.ground_pos.lerp(slot, k)
-		p.warps += 1
+		if d > LOCK_JUMP:  # only a real jump is a warp: the audit still sees a locked figure's pace
+			p.warps += 1
 		p._sync_position()
 
 
@@ -458,7 +498,7 @@ func _look() -> void:
 			if p.mind == Person.Mind.POST and p.nudge_post(aim):  # (CW3-2: a slot that moved a little moves the route's last point; a new route starts at the cell behind him, and a figure no longer sprints to make that up)
 				p.hurrying = hurried
 			else:
-				p.send_to_post(aim, false, hurried)
+				_queue_send(p, aim, hurried)
 		if anchor.is_valid() and p.mind == Person.Mind.POST:
 			p.stand_face = facing  # a block's figure stands on its spot facing the block's way, never shifting about
 	_pace_scale = 1.0
@@ -579,7 +619,7 @@ func _run(p: Person, to: Vector2) -> void:
 	if p.mind == Person.Mind.FIGHT:
 		p.stop_fighting()
 	if p.mind != Person.Mind.POST or p.anchor.distance_to(to) > 0.6:
-		p.send_to_post(to, false, true)
+		_queue_send(p, to, true)
 
 
 ## The shape the squad stands in now (a wedge unit is always a wedge): a line when a foe is within FORM_RANGE (FORM_LEAVE once formed), else a
@@ -712,22 +752,24 @@ func _may_engage(p: Person, foes: Array[Person]) -> bool:
 ## The foes a rank that may not engage still answers (CW3 fix wave): one within his own reach who stands behind him or on his flank (more than 60 degrees off the squad's facing),
 ## or who struck him within the last two seconds.
 func _threats(p: Person, foes: Array[Person]) -> Array[Person]:
-	var out: Array[Person] = []
+	_scratch.clear()
 	var reach := p.fight_reach + 0.6
+	var reach2 := reach * reach
 	var now: float = _d.crowd.clock() if _d != null and _d.crowd != null else 0.0
 	var hitter: Person = null
 	if p.struck_by != null and now - p.struck_at <= THREAT_MEMORY:
 		hitter = p.struck_by.get_ref() as Person
+	var at := p.ground_pos
 	for q in foes:
-		if not is_instance_valid(q) or not q.is_alive():
+		if not is_instance_valid(q):
 			continue
-		var off := q.ground_pos - p.ground_pos
-		var d := off.length()
-		if d > reach:
+		var off := q.ground_pos - at
+		var d2 := off.length_squared()
+		if d2 > reach2 or not q.is_alive():
 			continue
-		if q == hitter or off.dot(facing) < 0.5 * d:
-			out.append(q)
-	return out
+		if q == hitter or off.dot(facing) < 0.5 * sqrt(d2):
+			_scratch.append(q)
+	return _scratch
 
 
 ## Where figure `p` (the `k`th of `n` active) stands now: a guard or a crew rings its charge, a broken squad's figure runs to its own scatter point, else the

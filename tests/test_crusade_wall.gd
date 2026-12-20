@@ -10,6 +10,7 @@ const Deploy := preload("res://tests/test_war_deploy.gd")
 
 static func run(t) -> void:
 	_on_the_wall(t)
+	_surplus_archers(t)
 	_reach_and_cover(t)
 	_the_plate(t)
 	_stand_layouts(t)
@@ -34,6 +35,25 @@ static func _slot_of(d: CrusadeDirector, p: Person) -> int:
 		if p.ground_pos.distance_to(slots[i]) < 0.02:
 			return i
 	return -1
+
+
+## A muster of more archers than the wall has slots loses none: one to a slot on the walk, the rest a line squad (no hidden loss).
+static func _surplus_archers(t) -> void:
+	var s := Tools._world(1, 1, _muster(1))
+	var d: CrusadeDirector = s.d
+	var cap := WarWallWalk.slots().size()
+	var before := d.ours.size()
+	var alive0 := 0
+	for sq in d.ours:
+		alive0 += sq.living()
+	d._spawn_wall_archers([{"role": "shoot", "count": cap + 5, "unit": WarUnits.F2}])
+	var alive1 := 0
+	for sq in d.ours:
+		alive1 += sq.living()
+	var rest: WarSquad = d.ours[d.ours.size() - 1]
+	t.check(alive1 - alive0 == cap + 5, "%d archers asked for on a walk of %d slots: all %d are spawned (%d new)" % [cap + 5, cap, cap + 5, alive1 - alive0])
+	t.check(d.ours.size() - before == 3 and rest.living() == 5 and not d.wall_archers.has(rest) and rest.hold_line, "the five over stand in a line squad, not on the wall")
+	Tools._done(s)
 
 
 ## Every F2 figure stands on a wall slot from the start, at every position, for two musters; no archer block; north and south in turn; nothing paths over 20 s.

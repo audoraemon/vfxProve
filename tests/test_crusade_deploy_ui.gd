@@ -15,6 +15,7 @@ static func run(t) -> void:
 	_keys(t)
 	_clock(t)
 	_default(t)
+	_archer_warning(t)
 	_ghosts(t)
 	_settle(t)
 	await _mission(t)
@@ -240,6 +241,22 @@ static func _clock(t) -> void:
 		var z := _panel(_slot())
 		z.step(15.0)
 		return z.texts()).call(), "the countdown is drawn as a clock")
+
+
+static func _archer_warning(t) -> void:
+	var s := _slot(15)
+	var warn := "Archers stay on wall."
+	var gate := _panel(s)
+	t.check(gate.at() == "gate" and not warn in gate.texts().duplicate(), "the gate: no warning about the archers")
+	gate.free()
+	for at in ["hill", "ford"]:
+		s.deploy_last = {"aldermere": {"at": at, "works": {}}}
+		var p := _panel(s)
+		var has := false
+		for line in p.texts():
+			has = has or String(line).contains(warn)
+		t.check(p.at() == at and has, "a remembered %s: one line says the archers stay on wall" % at)
+		p.free()
 
 
 static func _default(t) -> void:

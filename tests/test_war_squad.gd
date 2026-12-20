@@ -87,6 +87,7 @@ static func run(t) -> void:
 	_fear(t)
 	_ranged(t)
 	_deterministic(t)
+	_routes_spread(t)
 
 
 ## Spawn: ten in formation, on a side, no town duty.
@@ -231,3 +232,26 @@ static func _deterministic(t) -> void:
 		seen.append("%d %d %s" % [a.alive(), b.alive(), ",".join(hp)])
 		_done(s)
 	t.check(seen[0] == seen[1], "the same squads fight to the same end twice: %s" % seen[0].substr(0, 40))
+
+
+## A lone squad of 24 told to march starts its figures' routes a few a frame (SENDS_PER_STEP), not all in the one look frame; every one is on his way inside the second.
+static func _routes_spread(t) -> void:
+	var s := _world()
+	var sq := _squad(s, WarSquad.SIDE_OURS, [_spear(24)], Vector2(-20.0, -20.0))
+	sq.order(WarSquad.Order.MARCH, Vector2(0.0, -20.0))
+	var st := {"first": -1, "gone": -1.0, "t": 0.0}
+	_run(s, 1.0, func() -> void:
+		st.t += DT
+		var w := sq.sends_waiting()
+		if int(st.first) < 0 and w > 0:
+			st.first = w
+		if float(st.gone) < 0.0 and int(st.first) > 0 and w == 0:
+			st.gone = st.t)
+	var waiting0 := int(st.first)
+	var gone := float(st.gone)
+	var routed := 0
+	for p in sq.members():
+		routed += 1 if p.mind == Person.Mind.POST and p.anchor != Vector2.INF else 0
+	t.check(waiting0 > WarSquad.SENDS_PER_STEP, "a look queues the whole squad's routes (%d waiting), not sent in one frame" % waiting0)
+	t.check(gone > 0.0 and gone <= 0.6 and routed >= 20, "and every figure is on his way within %.2f s (%d of 24 routed)" % [gone, routed])
+	_done(s)

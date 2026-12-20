@@ -36,8 +36,8 @@ const NOTHING_NEW := "Nothing new."
 ## The short lines the docks show (verbs only, one line each): what a position gives and costs, what a work does, what answers a tool.
 const SHORT := {
 	"gate": {"name": "THE GATE", "gives": "Wall at your back.", "costs": "Late first fight."},
-	"ford": {"name": "THE FORD", "gives": "Slow, weak in water.", "costs": "Tower lands free."},
-	"hill": {"name": "THE HILL", "gives": "Slow, weak uphill.", "costs": "Road to gate is open."},
+	"ford": {"name": "THE FORD", "gives": "Slow, weak in water.", "costs": "Tower lands free.", "warns": "Archers stay on wall."},
+	"hill": {"name": "THE HILL", "gives": "Slow, weak uphill.", "costs": "Road to gate is open.", "warns": "Archers stay on wall."},
 }
 const WORK_SHORT := {"stakes": "Slow foes, hurt riders.", "oil": "Light it with fire.", "barricade": "Halts engines a while."}
 const TOOL_SHORT := {"tower": "Burn or break it.", "catapult": "Break it or its crew.", "riders": "Stakes blunt them."}
@@ -416,6 +416,9 @@ func _build_left() -> void:
 			_text(x + 2.0, y, "+ " + String(words.gives), UiTheme.COL_TEXT, right)
 			y += LINE
 			_text(x + 2.0, y, "- " + String(words.costs), UiTheme.COL_BAD_TEXT, right)
+			if words.has("warns"):  # (CW3 fix wave: off the gate the archers still shoot from the wall walk, far from the line)
+				y += LINE
+				_text(x + 2.0, y, "! " + String(words.warns), UiTheme.COL_DIM, right)
 			y += LINE + 2.0
 	y += 2.0
 	_text(x, y, "WORKS", UiTheme.COL_DIM)

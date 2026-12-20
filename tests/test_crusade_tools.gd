@@ -514,6 +514,8 @@ static func _oil_under_the_tower(t) -> void:
 	_until(c, CrusadeDirector.CHAMPION_AT + 3.0)
 	var pot: Vector2 = cd.works._spots.oil[0]
 	t.check(cd.champion != null, "the Champion is on the field")
+	cd.sanctum._priests.clear()  # no priest's ring over the pot: a ring spares the blow itself (CW-P3), and where the priests walk is no business of this check
+	cd.sanctum._rings.clear()
 	var wounds := cd._wounds
 	cd.cast_begin("scorch", pot, {})
 	_go(c, 5.0, func() -> void:

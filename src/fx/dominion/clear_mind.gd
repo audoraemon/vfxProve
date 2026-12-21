@@ -76,6 +76,7 @@ func can_follow_up() -> bool:
 func follow_up(at_pos: Vector2, _extra: Dictionary) -> bool:
 	if not can_follow_up():
 		return false
+	_drop_freed(walkers)
 	var list := _sendable()
 	list.sort_custom(func(a: Person, b: Person) -> bool:
 		return a.ground_pos.distance_squared_to(at_pos) < b.ground_pos.distance_squared_to(at_pos))
@@ -127,9 +128,18 @@ func _hypnotize() -> void:
 	wave.life = 0.8
 
 
+## Drops the people freed since from `book` (person -> anything). Called before anyone joins it: two freed people who stood at one address are equal
+## keys, so a loop over a book holding both would never end, and those alive together never share one.
+static func _drop_freed(book: Dictionary) -> void:
+	for p: Variant in book.keys():
+		if not is_instance_valid(p):
+			book.erase(p)
+
+
 ## Whoever stands inside and is not yet entranced is taken, for what is left of the trance.
 func _join() -> void:
 	var left := maxf(T_CAST + lv_trance_time - t, 0.5)
+	_drop_freed(entranced)
 	if ctx.crowd != null and ctx.crowd.animals != null:
 		for a in ctx.crowd.animals.in_radius(origin, lv_radius):
 			if a.state != Animal.State.TRANCE:

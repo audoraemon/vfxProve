@@ -186,9 +186,9 @@ static func _stolen(t) -> void:
 	thief.compel(elsewhere, 30.0, Person.WILL_ABSOLUTE, Color.WHITE, false, &"")
 	fx.follow_up(at + Vector2.RIGHT * 4.0, {})
 	fx._process(1.0)
-	t.check(thief.anchor == elsewhere and thief.goal().distance_to(elsewhere) < 0.6 and not fx._held.has(thief),
+	t.check(thief.anchor == elsewhere and thief.goal().distance_to(elsewhere) < 0.6 and not fx._held.has(thief.get_instance_id()),
 		"a held person re-compelled elsewhere is left alone by the moving light")
-	t.check(group[1].anchor.distance_to(fx.light_at) < 5.1 and fx._held.has(group[1]), "and the others still follow it")
+	t.check(group[1].anchor.distance_to(fx.light_at) < 5.1 and fx._held.has(group[1].get_instance_id()), "and the others still follow it")
 	fx._process(1.0)
 	t.check(thief.anchor == elsewhere, "and is not taken again at the next scan")
 	fx.end_now()

@@ -88,7 +88,8 @@ var lv_duration := DURATION
 ## Turn the Tide: whether this cast has it, and how many it has turned.
 var turns := 0
 var _tide := false
-## When each was set on its side (the effect's clock), for its thread; the sides' sparkles, by side.
+## When each was set on its side (the effect's clock), for its thread, by instance id (never by the person: Spreading draws newcomers in after some
+## were freed, and two freed people who stood at one address are equal keys, so a loop would never end); the sides' sparkles, by side.
 var _joined := {}
 var _sparkles: Array = [null, null, null]
 var _sky: QuadFx
@@ -246,7 +247,7 @@ func _enlist(p: Person, s: int) -> void:
 	var left := maxf(lv_duration - (t - T_BREAK), 0.5)
 	p.side = s
 	members.append(p)
-	_joined[p] = t
+	_joined[p.get_instance_id()] = t
 	counts[s] += 1
 	_lay_side(p, s, left)
 
@@ -599,12 +600,14 @@ class Threads extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
-		for p: Variant in fx._joined:
-			var k := 1.0 - (fx.t - float(fx._joined[p])) / THREAD_SECONDS
-			if k <= 0.0 or not is_instance_valid(p) or not (p as Person).is_alive() or (p as Person).side == 0:
+		for id: int in fx._joined:
+			var k := 1.0 - (fx.t - float(fx._joined[id])) / THREAD_SECONDS
+			if k <= 0.0:
 				continue
-			draw_line(Iso.ground_to_screen((p as Person).ground_pos) + Vector2(0, -14), fx.half_point((p as Person).side),
-				Color(SIDE_COLORS[(p as Person).side], 0.55 * k), 1.0)
+			var p := instance_from_id(id) as Person
+			if p == null or not p.is_alive() or p.side == 0:
+				continue
+			draw_line(Iso.ground_to_screen(p.ground_pos) + Vector2(0, -14), fx.half_point(p.side), Color(SIDE_COLORS[p.side], 0.55 * k), 1.0)
 
 
 ## F4: the region, the sides' numbers and the seconds left.

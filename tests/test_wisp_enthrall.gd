@@ -27,11 +27,11 @@ static func _place(list: Array, at: Vector2, reach: float) -> void:
 			p.mind = Person.Mind.CALM
 
 
-## `list` as a skip Dictionary.
+## `list` as a skip Dictionary (by instance id).
 static func spots_of(list: Array) -> Dictionary:
 	var out := {}
 	for p in list:
-		out[p] = true
+		out[p.get_instance_id()] = true
 	return out
 
 

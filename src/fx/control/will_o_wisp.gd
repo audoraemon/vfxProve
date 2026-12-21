@@ -42,7 +42,9 @@ const TAKE_GAP := 0.4
 
 var _light: QuadFx
 var _enthrall := false
-## ENTHRALL: the held, person -> ring spot; the seconds since the last look; the ring spots made so far (ring by ring).
+## ENTHRALL: the held, instance id -> ring spot (never keyed by the person: newcomers are taken after some of the held were freed, and two freed
+## people who stood at one address are equal keys, so a loop would never end); the seconds since the last look; the ring spots made so far
+## (ring by ring).
 var _held := {}
 ## ENTHRALL: those seen staring at a light (lured()) -- a director's pull, not a walk in on his own road -- and so never taken; person -> true.
 var _skipped := {}
@@ -90,7 +92,7 @@ static func drawn(field: EnemyField, at: Vector2, cap := LURE_MAX) -> Array[Pers
 	return out.slice(0, cap)
 
 
-## Who ENTHRALL would take from `at` that is not in `skip` (a Dictionary keyed by person): the living in the open within ENTHRALL_R,
+## Who ENTHRALL would take from `at` that is not in `skip` (a Dictionary keyed by instance id): the living in the open within ENTHRALL_R,
 ## nearest first (ties in field order). Not a fighter, a sleeper or one who resists; a charge only within its lure_reach; a soldier
 ## only at his post or holding, and not hurrying; not one staring at a light (Person.lured(): a director has pulled him in from afar,
 ## v0.11.1) -- such a one is put in `lured_out` (a Dictionary the caller keeps) and left out from then on, even when the lure ends.
@@ -99,7 +101,7 @@ static func enthralled(field: EnemyField, at: Vector2, skip := {}, lured_out := 
 	var order := 0
 	for e in field.in_radius(at, ENTHRALL_R):
 		var p := e as Person
-		if p == null or skip.has(p) or lured_out.has(p) or not p.is_alive() or p.inside or p.resists_mind() \
+		if p == null or skip.has(p.get_instance_id()) or lured_out.has(p) or not p.is_alive() or p.inside or p.resists_mind() \
 				or p.mind == Person.Mind.FIGHT or p.mind == Person.Mind.ASLEEP:
 			continue
 		if p.lured():
@@ -192,16 +194,17 @@ func _take() -> void:
 		_regoal()
 	var left := maxf(duration - t, 0.5)
 	var used := {}
-	for q in _held:
-		if is_instance_valid(q) and q.mind == Person.Mind.COMPELLED:
-			used[_held[q]] = true
+	for id: int in _held:
+		var q := instance_from_id(id) as Person
+		if q != null and q.mind == Person.Mind.COMPELLED:
+			used[_held[id]] = true
 	_cursor = 0
 	for p in enthralled(ctx.field, light_at, _held, _skipped):
 		var spot := _next_spot(p, used)
 		if spot == Vector2.INF:
 			continue
 		if p.compel(spot, left, Person.WILL_ABSOLUTE, GLOW[1], false, &""):
-			_held[p] = spot
+			_held[p.get_instance_id()] = spot
 			used[spot] = true
 			if t >= _next_take:
 				_next_take = t + TAKE_GAP
@@ -247,8 +250,9 @@ func _make_ring() -> void:
 
 ## The light goes out (or is cut short): everyone still held by it is released; the dead stay dead.
 func _release_all() -> void:
-	for p in _held:
-		if is_instance_valid(p) and p.is_alive() and p.mind == Person.Mind.COMPELLED and p.anchor == _held[p]:
+	for id: int in _held:
+		var p := instance_from_id(id) as Person
+		if p != null and p.is_alive() and p.mind == Person.Mind.COMPELLED and p.anchor == _held[id]:
 			p.release_compulsion()
 	_held.clear()
 
@@ -280,17 +284,18 @@ func _regoal() -> void:
 		var slice := _regoal_n % REGOAL_SLICES
 		_regoal_n += 1
 		var i := -1
-		for p in _held.keys():
+		for id: int in _held.keys():
 			i += 1
-			if not is_instance_valid(p) or not p.is_alive() or p.mind != Person.Mind.COMPELLED:
+			var p := instance_from_id(id) as Person
+			if p == null or not p.is_alive() or p.mind != Person.Mind.COMPELLED:
 				continue
-			if p.anchor != _held[p]:
+			if p.anchor != _held[id]:
 				# Another power has compelled them since (the same guard as _release_all()): no longer ours, and not taken again.
-				_held.erase(p)
+				_held.erase(id)
 				_skipped[p] = true
 				continue
-			var spot: Vector2 = _held[p] + d
-			_held[p] = spot
+			var spot: Vector2 = _held[id] + d
+			_held[id] = spot
 			p.anchor = spot
 			if not arrived and i % REGOAL_SLICES != slice:
 				continue  # one A* per person every REGOAL_SLICES ticks, not every tick

@@ -1,11 +1,9 @@
 {
- "hash": "0c899f9e073c4222",
- "updated": "2026-12-21T04:17:23+07:00",
+ "hash": "10d7aec8c999c7e6",
+ "updated": "2026-12-21T15:38:24+07:00",
  "changes": {
-  "date": "<t:1797801443:f>",
-  "items": [
-   "New: Crusade War 4 (round 1 of 3): the Great Host, hazards and bridges, living engines, the captains' works"
-  ]
+  "date": "<t:1797842304:f>",
+  "items": []
  },
  "snapshot": {
   "project": {
@@ -2486,25 +2484,57 @@
   },
   "branches": [
    {
+    "name": "feat/cw4-engines",
+    "ahead": 11,
+    "behind": 2,
+    "date": "2026-12-21",
+    "subject": "fix: CW4 C3 fix round 1 - crew glide skips unsteerable figures and unwalkable cells, tower never hauls, rope anchored on the drawn log, loader at the cup",
+    "pushed": false
+   },
+   {
+    "name": "feat/cw4-captains",
+    "ahead": 8,
+    "behind": 2,
+    "date": "2026-12-21",
+    "subject": "fix: D3 builders walk the same at every frame step; Faith and builder-fate tests; minors",
+    "pushed": false
+   },
+   {
+    "name": "feat/cw4-hazards",
+    "ahead": 7,
+    "behind": 2,
+    "date": "2026-12-21",
+    "subject": "feat: when a pit closes the only way, Halcyon's crew carries timber and bridges it; the god can break the bridge",
+    "pushed": false
+   },
+   {
+    "name": "feat/cw4-host",
+    "ahead": 6,
+    "behind": 2,
+    "date": "2026-12-21",
+    "subject": "fix: a broken squad wakes no ranks; tests for the step-up on a column bend and a cast's toll through the director",
+    "pushed": false
+   },
+   {
+    "name": "feat/crusade-war-4",
+    "ahead": 3,
+    "behind": 2,
+    "date": "2026-12-21",
+    "subject": "chore: Crusade War 4 workspace, headless baseline and the director's lane seams",
+    "pushed": false
+   },
+   {
     "name": "feat/staging",
     "ahead": 0,
     "behind": 0,
     "date": "2026-12-21",
-    "subject": "test: nightly re-record of the references staging moved (e220460e)",
+    "subject": "docs: no personal user name in the plans' paths",
     "pushed": true
-   },
-   {
-    "name": "feat/crusade-war-4",
-    "ahead": 0,
-    "behind": 1,
-    "date": "2026-12-21",
-    "subject": "feat: --all-powers gives a --play night its god's whole path and the top tier's gauge; --bar-open photographs the bar",
-    "pushed": false
    },
    {
     "name": "feat/crusade-war-3",
     "ahead": 0,
-    "behind": 2,
+    "behind": 4,
     "date": "2026-12-20",
     "subject": "fix: Passage stones the Champion first once he has ridden 30 s and Halcyon is still strong; pos:hill:siege green",
     "pushed": false
@@ -2512,7 +2542,7 @@
    {
     "name": "feat/crusade-war-2",
     "ahead": 0,
-    "behind": 39,
+    "behind": 41,
     "date": "2026-12-18",
     "subject": "fix: the crew nudge skips freed War Priests and Standard Bearers before typing them",
     "pushed": false
@@ -2520,7 +2550,7 @@
    {
     "name": "feat/crusade-war",
     "ahead": 0,
-    "behind": 68,
+    "behind": 70,
     "date": "2026-12-15",
     "subject": "feat: Crusade War round 2: tight marching ranks, Passage 3/3, NIGHT crop tone, ANY KEY caption",
     "pushed": false
@@ -2528,7 +2558,7 @@
    {
     "name": "spike/cube-maze",
     "ahead": 1,
-    "behind": 212,
+    "behind": 214,
     "date": "2026-12-11",
     "subject": "spike: the Cube maze tower-defence (CubeCity, CubeSpikeDirector, cube_spike mission)",
     "pushed": false
@@ -2536,7 +2566,7 @@
    {
     "name": "feat/descend-transition",
     "ahead": 0,
-    "behind": 414,
+    "behind": 416,
     "date": "2026-12-06",
     "subject": "fix: descend transition r23 review: procedural sound provenance checks the script writes and seeds its own cue; wind + whoosh lowered so their mix sits 3.5 dB under the battle music (gate tools/dev/descend_sound_check.py also rebuilds the WAVs byte for byte); dead rotation and shader axis paths dropped, split names renamed, constant layer orders, trails on the front layer's drawn edge",
     "pushed": false
@@ -2544,7 +2574,7 @@
    {
     "name": "feat/wish-clarity",
     "ahead": 3,
-    "behind": 821,
+    "behind": 823,
     "date": "2026-11-27",
     "subject": "test: re-record the 70 references the fair-life merge moves on the Veil landing",
     "pushed": false
@@ -2552,7 +2582,7 @@
    {
     "name": "feat/god-progression",
     "ahead": 0,
-    "behind": 1193,
+    "behind": 1195,
     "date": "2026-11-17",
     "subject": "test: the walker also credits Borrowed Life's kills",
     "pushed": true
@@ -2560,7 +2590,7 @@
    {
     "name": "fix/evac-recalm",
     "ahead": 1,
-    "behind": 2066,
+    "behind": 2068,
     "date": "2026-10-09",
     "subject": "fix: citizens who drop back to calm during an evacuation flee again",
     "pushed": false
@@ -2568,7 +2598,7 @@
    {
     "name": "feat/capital-city",
     "ahead": 0,
-    "behind": 2024,
+    "behind": 2026,
     "date": "2026-10-09",
     "subject": "docs: capital summary after polish 3",
     "pushed": true
@@ -2577,7 +2607,7 @@
   "main": {
    "name": "feat/Develop-Main",
    "date": "2026-12-21",
-   "subject": "test: nightly re-record of the references staging moved (e220460e)"
+   "subject": "docs: no personal user name in the plans' paths"
   }
  }
 }

@@ -33,6 +33,8 @@ Each set has `intact.png`, `damaged.png`, `ruins.png`, and often `idle.png` (a s
 
 ### The bell tower (from `feat/ref-re-texture`)
 
+The first three scripts need `--work DIR`: the scratch folder that holds their input crops and takes their output PNGs.
+
 | Script | Does |
 |---|---|
 | `convert_bell.py` | First conversion of the sheet's bell tower |

@@ -1,9 +1,16 @@
-"""Convert the reference sheet's bell tower (TownMap_Component4) into a game sprite for the 1.1 x 1.1 plot."""
+"""Convert the reference sheet's bell tower (TownMap_Component4) into a game sprite for the 1.1 x 1.1 plot.
+Usage: python tools/dev/ref_convert/convert_bell.py --work DIR   (DIR holds bell_crop.png; the results go there too)
+"""
+import argparse
+import os
 from collections import deque
 import numpy as np
 from PIL import Image, ImageFilter
 
-S = "C:/Users/dorae/AppData/Local/Temp/claude/C--BURIN-NITRO-Godot-GIT-vfxProve-pixellab/64321455-71f5-4ef9-84ed-ba260def80dc/scratchpad/conv/"
+ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+ap.add_argument("--work", required=True, metavar="DIR",
+                help="folder with bell_crop.png; bell_intact*.png are written there")
+S = os.path.join(ap.parse_args().work, "")               # with a trailing separator: S + "name.png"
 src = Image.open(S + "bell_crop.png").convert("RGBA")
 a = np.array(src)
 h, w = a.shape[:2]

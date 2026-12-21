@@ -1,11 +1,18 @@
 """Finish the bell tower: arch frames round the window and door (intact), then the damaged and ruins states drawn
-from it, all on the same canvas and anchor."""
+from it, all on the same canvas and anchor.
+Usage: python tools/dev/ref_convert/finish_bell.py --work DIR   (DIR holds bell_retex.png from retexture_bell.py)
+"""
+import argparse
+import os
 import random
 from collections import deque
 import numpy as np
 from PIL import Image
 
-S = "C:/Users/dorae/AppData/Local/Temp/claude/C--BURIN-NITRO-Godot-GIT-vfxProve-pixellab/64321455-71f5-4ef9-84ed-ba260def80dc/scratchpad/conv/"
+ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+ap.add_argument("--work", required=True, metavar="DIR",
+                help="folder with bell_retex.png; the review sheet bell_states.png is written there")
+S = os.path.join(ap.parse_args().work, "")               # with a trailing separator: S + "name.png"
 D = "C:/BURIN_NITRO/Godot/GIT/vfxProve-gpt/assets/pixellab/buildings/bell_tower/"
 AX, AY, HALF, Z_TOP = 73, 200, 35.2, 80
 L_BRICK, L_MORT = (160, 150, 137), (92, 79, 74)

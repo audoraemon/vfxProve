@@ -1,9 +1,16 @@
 """Repaint the bell tower's stone walls with the town tower's own brick pattern (flat lit/shaded faces, mortar every
-5 px along each face's 2:1 slope, staggered joints); keep the banner, window, door, their arch stones and the bushes."""
+5 px along each face's 2:1 slope, staggered joints); keep the banner, window, door, their arch stones and the bushes.
+Usage: python tools/dev/ref_convert/retexture_bell.py --work DIR   (DIR holds bell_blend3.png; the results go there too)
+"""
+import argparse
+import os
 import numpy as np
 from PIL import Image
 
-S = "C:/Users/dorae/AppData/Local/Temp/claude/C--BURIN-NITRO-Godot-GIT-vfxProve-pixellab/64321455-71f5-4ef9-84ed-ba260def80dc/scratchpad/conv/"
+ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+ap.add_argument("--work", required=True, metavar="DIR",
+                help="folder with bell_blend3.png; bell_retex.png and retex_cmp.png are written there")
+S = os.path.join(ap.parse_args().work, "")               # with a trailing separator: S + "name.png"
 im = Image.open(S + "bell_blend3.png").convert("RGBA")   # mirrored (lit from the left), stone toned
 a = np.array(im)
 h, w = a.shape[:2]

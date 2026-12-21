@@ -7,113 +7,113 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**11** in progress · **39** to do · **219** done\n**19** active branches besides Develop-Main",
+     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**11** in progress · **39** to do · **219** done\n**21** active branches besides Develop-Main",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-21T19:20:54+07:00"
+     "timestamp": "2026-12-22T01:08:11+07:00"
     },
     {
-     "title": "feat/cw4-engines",
-     "description": "16 commits not in Develop-Main · last commit today · local only\n> test: the shared town of the corps suites is freed whole\n\n_No Ledger task points at this branch._",
+     "title": "ci/fix-freed-keys",
+     "description": "1 commit not in Develop-Main · last commit today\n> fix: loops and sorts over freed people no longer stop or go wrong\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "feat/staging",
+     "description": "1 commit not in Develop-Main · last commit today\n> fix: loops and sorts over freed people no longer stop or go wrong\n\n**To do** (2)\n• Play test the Cube (Tier 1) — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
+     "color": 5016537
+    },
+    {
+     "title": "fix/freed-keys",
+     "description": "1 commit not in Develop-Main · last commit today · local only\n> fix: loops and sorts over freed people no longer stop or go wrong\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/cw4-host",
-     "description": "16 commits not in Develop-Main · last commit today · local only\n> fix: nobody waits for ever behind a short march, and a full wall makes room for the tower's load\n\n_No Ledger task points at this branch._",
+     "description": "18 commits not in Develop-Main · last commit yesterday · local only\n> feat: every power reaches the ranks: a query wakes the ranks in its area from a pool, quiet ones fall back in; Voice moves whole blocks\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/cw4-host-a3",
-     "description": "16 commits not in Develop-Main · last commit today · local only\n> fix: nobody waits for ever behind a short march, and a full wall makes room for the tower's load\n\n_No Ledger task points at this branch._",
+     "description": "18 commits not in Develop-Main · last commit yesterday · local only\n> feat: every power reaches the ranks: a query wakes the ranks in its area from a pool, quiet ones fall back in; Voice moves whole blocks\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "feat/cw4-engines",
+     "description": "16 commits not in Develop-Main · last commit yesterday · local only\n> test: the shared town of the corps suites is freed whole\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/cw4-captains",
-     "description": "13 commits not in Develop-Main · last commit today · local only\n> fix: D3 builders are held to the floor along their own route; volley serial; builder hand-back by role\n\n_No Ledger task points at this branch._",
+     "description": "13 commits not in Develop-Main · last commit yesterday · local only\n> fix: D3 builders are held to the floor along their own route; volley serial; builder hand-back by role\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/cw4-hazards",
-     "description": "13 commits not in Develop-Main · last commit today · local only\n> fix: B3 round 2: nobody rests between the pit's fall line and its drawn rim; crew fallback, relative pace, own detours only, no stale file limits\n\n_No Ledger task points at this branch._",
+     "description": "13 commits not in Develop-Main · last commit yesterday · local only\n> fix: B3 round 2: nobody rests between the pit's fall line and its drawn rim; crew fallback, relative pace, own detours only, no stale file limits\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/crusade-war-4",
-     "description": "8 commits not in Develop-Main · last commit today · local only\n> docs: CW4 plan - the full suite runs on GitHub, not on the laptop\n\n_No Ledger task points at this branch._",
+     "description": "8 commits not in Develop-Main · last commit yesterday · local only\n> docs: CW4 plan - the full suite runs on GitHub, not on the laptop\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    },
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
     {
      "title": "ci/cw4-captains",
-     "description": "1 commit not in Develop-Main · last commit today\n> ci: check run of cw4 captains\n\n_No Ledger task points at this branch._",
+     "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: check run of cw4 captains\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "ci/cw4-hazards",
-     "description": "1 commit not in Develop-Main · last commit today\n> ci: check run of cw4 hazards\n\n_No Ledger task points at this branch._",
+     "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: check run of cw4 hazards\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "ci/cw4-host",
-     "description": "1 commit not in Develop-Main · last commit today\n> ci: check run of cw4 host\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    }
-   ]
-  },
-  {
-   "allowed_mentions": {
-    "parse": []
-   },
-   "embeds": [
-    {
-     "title": "feat/staging",
-     "description": "merged into Develop-Main · last commit today\n> fix: Wisp, Clear Mind and Schism no longer loop for ever over freed people\n\n**To do** (2)\n• Play test the Cube (Tier 1) — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
+     "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: check run of cw4 host\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/crusade-war-3",
-     "description": "merged into Develop-Main · last commit yesterday · local only\n> fix: Passage stones the Champion first once he has ridden 30 s and Halcyon is still strong; pos:hill:siege green\n\n_No Ledger task points at this branch._",
+     "description": "merged into Develop-Main · last commit 2 days ago · local only\n> fix: Passage stones the Champion first once he has ridden 30 s and Halcyon is still strong; pos:hill:siege green\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/crusade-war-2",
-     "description": "merged into Develop-Main · last commit 3 days ago · local only\n> fix: the crew nudge skips freed War Priests and Standard Bearers before typing them\n\n_No Ledger task points at this branch._",
+     "description": "merged into Develop-Main · last commit 4 days ago · local only\n> fix: the crew nudge skips freed War Priests and Standard Bearers before typing them\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/crusade-war",
-     "description": "merged into Develop-Main · last commit 6 days ago · local only\n> feat: Crusade War round 2: tight marching ranks, Passage 3/3, NIGHT crop tone, ANY KEY caption\n\n_No Ledger task points at this branch._",
+     "description": "merged into Develop-Main · last commit 7 days ago · local only\n> feat: Crusade War round 2: tight marching ranks, Passage 3/3, NIGHT crop tone, ANY KEY caption\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "spike/cube-maze",
-     "description": "1 commit not in Develop-Main · last commit 10 days ago · local only\n> spike: the Cube maze tower-defence (CubeCity, CubeSpikeDirector, cube_spike mission)\n\n_No Ledger task points at this branch._",
+     "description": "1 commit not in Develop-Main · last commit 11 days ago · local only\n> spike: the Cube maze tower-defence (CubeCity, CubeSpikeDirector, cube_spike mission)\n\n_No Ledger task points at this branch._",
      "color": 7041664
     },
     {
      "title": "feat/descend-transition",
-     "description": "merged into Develop-Main · last commit 15 days ago · local only\n> fix: descend transition r23 review: procedural sound provenance checks the script writes and seeds its own cue; wind + whoosh lowered so their mix si…\n\n**To do** (1)\n• Descend transition polish pass (user picks 6-11)",
+     "description": "merged into Develop-Main · last commit 16 days ago · local only\n> fix: descend transition r23 review: procedural sound provenance checks the script writes and seeds its own cue; wind + whoosh lowered so their mix si…\n\n**To do** (1)\n• Descend transition polish pass (user picks 6-11)",
      "color": 7041664
     },
     {
      "title": "feat/wish-clarity",
-     "description": "3 commits not in Develop-Main · last commit 24 days ago · local only\n> test: re-record the 70 references the fair-life merge moves on the Veil landing\n\n_No Ledger task points at this branch._",
+     "description": "3 commits not in Develop-Main · last commit 25 days ago · local only\n> test: re-record the 70 references the fair-life merge moves on the Veil landing\n\n_No Ledger task points at this branch._",
      "color": 7041664
     },
     {
      "title": "feat/god-progression",
-     "description": "merged into Develop-Main · last commit 34 days ago\n> test: the walker also credits Borrowed Life's kills\n\n**To do** (5)\n• First Prayers x Passage and x Decree idle over the bar — **needs you**\n• Play the new Tier 1 routes by hand — **needs you**\n• Short Tier 1 wins reported: are these too quick? — **needs you**\n• Capital per-type Tier 1 rows: 22 of 30 pass — **needs you**\n• Level tables, batch 1: five levels and the level-5 twist — **needs you**",
-     "color": 7041664
-    },
-    {
-     "title": "fix/evac-recalm",
-     "description": "1 commit not in Develop-Main · last commit 73 days ago · local only\n> fix: citizens who drop back to calm during an evacuation flee again\n\n**In progress** (1)\n• Fix: citizens who drop back to calm during an evacuation flee again — **needs you** _(quiet since 10-09)_",
-     "color": 7041664
-    },
-    {
-     "title": "feat/capital-city",
-     "description": "merged into Develop-Main · last commit 73 days ago\n> docs: capital summary after polish 3\n\n**In progress** (1)\n• The capital: second, larger city — **needs you** _(quiet since 10-09)_",
+     "description": "merged into Develop-Main · last commit 35 days ago\n> test: the walker also credits Borrowed Life's kills\n\n**To do** (5)\n• First Prayers x Passage and x Decree idle over the bar — **needs you**\n• Play the new Tier 1 routes by hand — **needs you**\n• Short Tier 1 wins reported: are these too quick? — **needs you**\n• Capital per-type Tier 1 rows: 22 of 30 pass — **needs you**\n• Level tables, batch 1: five levels and the level-5 twist — **needs you**",
      "color": 7041664
     }
    ]
@@ -123,6 +123,16 @@
     "parse": []
    },
    "embeds": [
+    {
+     "title": "fix/evac-recalm",
+     "description": "1 commit not in Develop-Main · last commit 74 days ago · local only\n> fix: citizens who drop back to calm during an evacuation flee again\n\n**In progress** (1)\n• Fix: citizens who drop back to calm during an evacuation flee again — **needs you** _(quiet since 10-09)_",
+     "color": 7041664
+    },
+    {
+     "title": "feat/capital-city",
+     "description": "merged into Develop-Main · last commit 74 days ago\n> docs: capital summary after polish 3\n\n**In progress** (1)\n• The capital: second, larger city — **needs you** _(quiet since 10-09)_",
+     "color": 7041664
+    },
     {
      "title": "feat/Develop-Main",
      "description": "Main line · last commit 2026-12-21\n> fix: Wisp, Clear Mind and Schism no longer loop for ever over freed people\n\n**In progress** (9)\n• Walkers stuck in alleys (hounds, pets, people) — **needs you** _(quiet since 11-10)_\n• Dominion Tier III and IV (seven powers) — **needs you** _(quiet since 10-04)_\n• Voice of God and Divine Schism (Tier 5 Dominion) — **needs you** _(quiet since 10-03)_\n• Madness Bloom (new power) — **needs you** _(quiet since 10-03)_\n• Divine Congregation (new power) — **needs you** _(quiet since 10-03)_\n• Mirrorfold Passage (new power) — **needs you** _(quiet since 10-03)_\n• Light of Solaris (new power) — **needs you** _(quiet since 10-03)_\n• Move work to the new laptop (BURIN_NITRO) — **needs you** _(quiet since 10-03)_\n• Death's Path: winnable Tier 1 (Spoiled Harvest, The Warning) + Death Mark tune _(quiet since 11-20)_\n\n**To do** (31)\n• Play test the Tier 2 review: Mask, Usurper, Trial — **needs you**\n• Play test: Endless Night with Tier 3-5 hidden — **needs you**\n• Play test Mission Cards + Tier 2 families — **needs you**\n• Play test Tier 2: Feud, Mask, Usurper, Trial — **needs you**\n• Playtest v0.12: Tier 1 in the Capital — **needs you**\n• Playtest v0.11.2 (and listen) — **needs you**\n• Playtest v0.11.1 — **needs you**\n• Natural sound: listen, and the steps only you can do — **needs you**\n• v0.10 decisions for you (a)-(i) — **needs you**\n• Judge the ComfyUI cottage drafts; decide local drafts vs PixelLab generate — **needs you**\n• Playtest v0.07.1: Pestilence and Silent Doom — **needs you**\n• VFX branch conflicts with Develop-Main (person.gd) — **needs you**\n• Playtest the v0.08 loadout model (M2) — **needs you**\n• Playtest v0.08: The Warning and the loadout — **needs you**\n• Playtest v0.09: The Long Night — **needs you**\n• Decide: v0.09.1 follow-ups — **needs you**\n• Mission Cards follow-ups\n• Capital hosts the new Tier 2 five\n• Gaze banner understates rise from multi-death strikes\n• Soldier duties: frame-rate bench on a quiet machine\n• Fix Sermon B (Capital) at 0/3 scripted wins\n• Covered-outline: win back the 12-17% fps\n• Bake the whole UI font into one bitmap atlas (win back ~3-6% fps)\n• Re-roll people clips (after PixelLab refill)\n• Enemy heroes and defenses that fight back\n• Elemental combos and building materials\n• More maps and civilization ages\n• World map, progression and upgrades\n• More town responses\n• More abilities: Dread, Mire, Veil of Silence, False Omen, Gorgon's Gaze, Soul Harvest\n• Profile and cache the HUD keepout (v0.11 frame cost)",
@@ -130,7 +140,7 @@
     },
     {
      "title": "Recently done",
-     "description": "• Freed people as dictionary keys: Wisp, Clear Mind and Schism could loop for ever _(12-21)_\n• The Cube comes alive: gate animation, fog, sound, counter-rite, dawn, torches _(12-13)_\n• The Cube: Starlit Cloister art round (Codex) _(12-13)_\n• Tier 2 review: Mask walks + wrong-kill cost, Usurper loyal men + vote, Trial platform art + collapse fix _(12-13)_\n• The Cube: Awaken as a maze rite (Tier 1) _(12-12)_\n• Play test the Mission Info Panel _(12-12)_\n• Endless Night hides Tier 3-5 missions _(12-11)_\n• Mission Cards + Tier 2 scaling (Meaningful Mission Selection) _(12-11)_",
+     "description": "• Freed people in lists: loops that never ended, stopped half way or sorted wrong (Wisp, Clear Mind, Schism, Sa… _(12-22)_\n• The Cube comes alive: gate animation, fog, sound, counter-rite, dawn, torches _(12-13)_\n• The Cube: Starlit Cloister art round (Codex) _(12-13)_\n• Tier 2 review: Mask walks + wrong-kill cost, Usurper loyal men + vote, Trial platform art + collapse fix _(12-13)_\n• The Cube: Awaken as a maze rite (Tier 1) _(12-12)_\n• Play test the Mission Info Panel _(12-12)_\n• Endless Night hides Tier 3-5 missions _(12-11)_\n• Mission Cards + Tier 2 scaling (Meaningful Mission Selection) _(12-11)_",
      "color": 10185686
     }
    ]

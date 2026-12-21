@@ -1,8 +1,8 @@
 {
- "hash": "90348cb87823e798",
- "updated": "2026-12-21T19:20:54+07:00",
+ "hash": "e052e7cf649e9692",
+ "updated": "2026-12-22T01:08:11+07:00",
  "changes": {
-  "date": "<t:1797855654:f>",
+  "date": "<t:1797876491:f>",
   "items": []
  },
  "snapshot": {
@@ -512,12 +512,12 @@
     "order": 300
    },
    "freed-dictionary-keys": {
-    "title": "Freed people as dictionary keys: Wisp, Clear Mind and Schism could loop for ever",
+    "title": "Freed people in lists: loops that never ended, stopped half way or sorted wrong (Wisp, Clear Mind, Schism, Sanctuary, Saint, First Prayers)",
     "status": "done",
     "area": "Powers",
     "needs_you": false,
-    "branch": "feat/staging bbdf7942",
-    "updated": "2026-12-21",
+    "branch": "feat/staging 33ea9511",
+    "updated": "2026-12-22",
     "order": 948
    },
    "gaze-banner-multi-death": {
@@ -2493,27 +2493,51 @@
   },
   "branches": [
    {
+    "name": "ci/fix-freed-keys",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-22",
+    "subject": "fix: loops and sorts over freed people no longer stop or go wrong",
+    "pushed": true
+   },
+   {
+    "name": "feat/staging",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-22",
+    "subject": "fix: loops and sorts over freed people no longer stop or go wrong",
+    "pushed": true
+   },
+   {
+    "name": "fix/freed-keys",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-22",
+    "subject": "fix: loops and sorts over freed people no longer stop or go wrong",
+    "pushed": false
+   },
+   {
+    "name": "feat/cw4-host",
+    "ahead": 18,
+    "behind": 3,
+    "date": "2026-12-21",
+    "subject": "feat: every power reaches the ranks: a query wakes the ranks in its area from a pool, quiet ones fall back in; Voice moves whole blocks",
+    "pushed": false
+   },
+   {
+    "name": "feat/cw4-host-a3",
+    "ahead": 18,
+    "behind": 3,
+    "date": "2026-12-21",
+    "subject": "feat: every power reaches the ranks: a query wakes the ranks in its area from a pool, quiet ones fall back in; Voice moves whole blocks",
+    "pushed": false
+   },
+   {
     "name": "feat/cw4-engines",
     "ahead": 16,
     "behind": 3,
     "date": "2026-12-21",
     "subject": "test: the shared town of the corps suites is freed whole",
-    "pushed": false
-   },
-   {
-    "name": "feat/cw4-host",
-    "ahead": 16,
-    "behind": 3,
-    "date": "2026-12-21",
-    "subject": "fix: nobody waits for ever behind a short march, and a full wall makes room for the tower's load",
-    "pushed": false
-   },
-   {
-    "name": "feat/cw4-host-a3",
-    "ahead": 16,
-    "behind": 3,
-    "date": "2026-12-21",
-    "subject": "fix: nobody waits for ever behind a short march, and a full wall makes room for the tower's load",
     "pushed": false
    },
    {
@@ -2562,14 +2586,6 @@
     "behind": 3,
     "date": "2026-12-21",
     "subject": "ci: check run of cw4 host",
-    "pushed": true
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 0,
-    "behind": 0,
-    "date": "2026-12-21",
-    "subject": "fix: Wisp, Clear Mind and Schism no longer loop for ever over freed people",
     "pushed": true
    },
    {

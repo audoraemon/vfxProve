@@ -1,8 +1,8 @@
 {
- "hash": "e052e7cf649e9692",
- "updated": "2026-12-22T01:08:11+07:00",
+ "hash": "5b209de35457c7fe",
+ "updated": "2026-12-22T03:32:55+07:00",
  "changes": {
-  "date": "<t:1797876491:f>",
+  "date": "<t:1797885175:f>",
   "items": []
  },
  "snapshot": {
@@ -10,7 +10,7 @@
    "version": "v0.12",
    "tag": "kak-sight-calm",
    "tests": 26424,
-   "updated": "2026-12-21"
+   "updated": "2026-12-22"
   },
   "tasks": {
    "ability-icons-pixellab": {
@@ -516,7 +516,7 @@
     "status": "done",
     "area": "Powers",
     "needs_you": false,
-    "branch": "feat/staging 33ea9511",
+    "branch": "feat/Develop-Main 33ea9511",
     "updated": "2026-12-22",
     "order": 948
    },
@@ -2493,81 +2493,41 @@
   },
   "branches": [
    {
-    "name": "ci/fix-freed-keys",
-    "ahead": 1,
-    "behind": 0,
+    "name": "feat/crusade-war-4",
+    "ahead": 61,
+    "behind": 4,
     "date": "2026-12-22",
-    "subject": "fix: loops and sorts over freed people no longer stop or go wrong",
-    "pushed": true
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 1,
-    "behind": 0,
-    "date": "2026-12-22",
-    "subject": "fix: loops and sorts over freed people no longer stop or go wrong",
-    "pushed": true
-   },
-   {
-    "name": "fix/freed-keys",
-    "ahead": 1,
-    "behind": 0,
-    "date": "2026-12-22",
-    "subject": "fix: loops and sorts over freed people no longer stop or go wrong",
+    "subject": "fix: woken ranks go back to their places, ranks look like the fighters beside them, and a squad rallies as a whole",
     "pushed": false
    },
    {
     "name": "feat/cw4-host",
-    "ahead": 18,
-    "behind": 3,
-    "date": "2026-12-21",
-    "subject": "feat: every power reaches the ranks: a query wakes the ranks in its area from a pool, quiet ones fall back in; Voice moves whole blocks",
+    "ahead": 20,
+    "behind": 4,
+    "date": "2026-12-22",
+    "subject": "fix: a released figure finds his own row of the roll, a man back at his place forgets where he stood, a freed sleeper is passed over, the ranks' shadows and light follow a change of look at once",
     "pushed": false
    },
    {
-    "name": "feat/cw4-host-a3",
-    "ahead": 18,
-    "behind": 3,
-    "date": "2026-12-21",
-    "subject": "feat: every power reaches the ranks: a query wakes the ranks in its area from a pool, quiet ones fall back in; Voice moves whole blocks",
-    "pushed": false
+    "name": "ci/cw4-host",
+    "ahead": 1,
+    "behind": 4,
+    "date": "2026-12-22",
+    "subject": "ci: check run of cw4 host",
+    "pushed": true
    },
    {
-    "name": "feat/cw4-engines",
-    "ahead": 16,
-    "behind": 3,
-    "date": "2026-12-21",
-    "subject": "test: the shared town of the corps suites is freed whole",
-    "pushed": false
-   },
-   {
-    "name": "feat/cw4-captains",
-    "ahead": 13,
-    "behind": 3,
-    "date": "2026-12-21",
-    "subject": "fix: D3 builders are held to the floor along their own route; volley serial; builder hand-back by role",
-    "pushed": false
-   },
-   {
-    "name": "feat/cw4-hazards",
-    "ahead": 13,
-    "behind": 3,
-    "date": "2026-12-21",
-    "subject": "fix: B3 round 2: nobody rests between the pit's fall line and its drawn rim; crew fallback, relative pace, own detours only, no stale file limits",
-    "pushed": false
-   },
-   {
-    "name": "feat/crusade-war-4",
-    "ahead": 8,
-    "behind": 3,
-    "date": "2026-12-21",
-    "subject": "docs: CW4 plan - the full suite runs on GitHub, not on the laptop",
-    "pushed": false
+    "name": "feat/staging",
+    "ahead": 0,
+    "behind": 0,
+    "date": "2026-12-22",
+    "subject": "fix: loops and sorts over freed people no longer stop or go wrong",
+    "pushed": true
    },
    {
     "name": "ci/cw4-captains",
     "ahead": 1,
-    "behind": 3,
+    "behind": 4,
     "date": "2026-12-21",
     "subject": "ci: check run of cw4 captains",
     "pushed": true
@@ -2575,23 +2535,15 @@
    {
     "name": "ci/cw4-hazards",
     "ahead": 1,
-    "behind": 3,
+    "behind": 4,
     "date": "2026-12-21",
     "subject": "ci: check run of cw4 hazards",
     "pushed": true
    },
    {
-    "name": "ci/cw4-host",
-    "ahead": 1,
-    "behind": 3,
-    "date": "2026-12-21",
-    "subject": "ci: check run of cw4 host",
-    "pushed": true
-   },
-   {
     "name": "feat/crusade-war-3",
     "ahead": 0,
-    "behind": 5,
+    "behind": 6,
     "date": "2026-12-20",
     "subject": "fix: Passage stones the Champion first once he has ridden 30 s and Halcyon is still strong; pos:hill:siege green",
     "pushed": false
@@ -2599,7 +2551,7 @@
    {
     "name": "feat/crusade-war-2",
     "ahead": 0,
-    "behind": 42,
+    "behind": 43,
     "date": "2026-12-18",
     "subject": "fix: the crew nudge skips freed War Priests and Standard Bearers before typing them",
     "pushed": false
@@ -2607,7 +2559,7 @@
    {
     "name": "feat/crusade-war",
     "ahead": 0,
-    "behind": 71,
+    "behind": 72,
     "date": "2026-12-15",
     "subject": "feat: Crusade War round 2: tight marching ranks, Passage 3/3, NIGHT crop tone, ANY KEY caption",
     "pushed": false
@@ -2615,7 +2567,7 @@
    {
     "name": "spike/cube-maze",
     "ahead": 1,
-    "behind": 215,
+    "behind": 216,
     "date": "2026-12-11",
     "subject": "spike: the Cube maze tower-defence (CubeCity, CubeSpikeDirector, cube_spike mission)",
     "pushed": false
@@ -2623,7 +2575,7 @@
    {
     "name": "feat/descend-transition",
     "ahead": 0,
-    "behind": 417,
+    "behind": 418,
     "date": "2026-12-06",
     "subject": "fix: descend transition r23 review: procedural sound provenance checks the script writes and seeds its own cue; wind + whoosh lowered so their mix sits 3.5 dB under the battle music (gate tools/dev/descend_sound_check.py also rebuilds the WAVs byte for byte); dead rotation and shader axis paths dropped, split names renamed, constant layer orders, trails on the front layer's drawn edge",
     "pushed": false
@@ -2631,7 +2583,7 @@
    {
     "name": "feat/wish-clarity",
     "ahead": 3,
-    "behind": 824,
+    "behind": 825,
     "date": "2026-11-27",
     "subject": "test: re-record the 70 references the fair-life merge moves on the Veil landing",
     "pushed": false
@@ -2639,7 +2591,7 @@
    {
     "name": "feat/god-progression",
     "ahead": 0,
-    "behind": 1196,
+    "behind": 1197,
     "date": "2026-11-17",
     "subject": "test: the walker also credits Borrowed Life's kills",
     "pushed": true
@@ -2647,7 +2599,7 @@
    {
     "name": "fix/evac-recalm",
     "ahead": 1,
-    "behind": 2069,
+    "behind": 2070,
     "date": "2026-10-09",
     "subject": "fix: citizens who drop back to calm during an evacuation flee again",
     "pushed": false
@@ -2655,7 +2607,7 @@
    {
     "name": "feat/capital-city",
     "ahead": 0,
-    "behind": 2027,
+    "behind": 2028,
     "date": "2026-10-09",
     "subject": "docs: capital summary after polish 3",
     "pushed": true
@@ -2663,8 +2615,8 @@
   ],
   "main": {
    "name": "feat/Develop-Main",
-   "date": "2026-12-21",
-   "subject": "fix: Wisp, Clear Mind and Schism no longer loop for ever over freed people"
+   "date": "2026-12-22",
+   "subject": "fix: loops and sorts over freed people no longer stop or go wrong"
   }
  }
 }

@@ -362,11 +362,20 @@ func _recruit() -> void:
 			_enlist(f[0], f[1])
 
 
+## Tumult: how many of the struck still stand, by state (MAD, FROZEN, PANIC).
+func struck_standing() -> Array[int]:
+	var left: Array[int] = [0, 0, 0]
+	for p in states:  # untyped: a typed loop variable errors on a freed one
+		if is_instance_valid(p) and p.is_alive():
+			left[states[p]] += 1
+	return left
+
+
 ## The schism lifts: the sides are gone, and those still fighting come round.
 func _end() -> void:
 	_pending.clear()
 	_panicked.clear()
-	for p: Person in states:
+	for p in states:  # untyped: a typed loop variable errors on a freed one
 		if not is_instance_valid(p):
 			continue
 		p.clear_badge()
@@ -623,10 +632,7 @@ class Debug extends Node2D:
 			pts.append(c + Vector2(cos(a) * axes.x, sin(a) * axes.y))
 		draw_polyline(pts, Color(1.0, 0.4, 0.3, 0.7), 1.0)
 		if fx.mode == "tumult":
-			var left := [0, 0, 0]
-			for p: Person in fx.states:
-				if is_instance_valid(p) and p.is_alive():
-					left[fx.states[p]] += 1
+			var left := fx.struck_standing()
 			UiTheme.text(self, c + Vector2(10, -60), "Schism (tumult): %d mad, %d frozen, %d panicked standing of %d / %d / %d, %.0f s" % [
 				left[0], left[1], left[2], fx.counts_tumult[0], fx.counts_tumult[1], fx.counts_tumult[2],
 				maxf(T_BREAK + fx.lv_duration - fx.t, 0.0)], UiTheme.SIZE_SMALL, CRIMSON)

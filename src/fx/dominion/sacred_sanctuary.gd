@@ -201,7 +201,7 @@ func _fx_process(delta: float) -> void:
 		return
 	_rethink_in = RETHINK
 	# Those under it who have left are under it no longer: coming back, they are strangers.
-	for p: Person in sheltered.keys():
+	for p in sheltered.keys():  # untyped: one who fled the town is freed at once, and a typed loop variable errors on him
 		if not is_instance_valid(p) or not p.is_alive() or not inside(shape, site, p.ground_pos):
 			sheltered.erase(p)
 	# A guard drives an intruder out, no farther: once its quarry is outside (or down) it lets go. And a guard that
@@ -231,7 +231,7 @@ func _fx_process(delta: float) -> void:
 		if sheltered.has(p) or not inside(shape, site, p.ground_pos):
 			continue
 		var set := 0
-		var order := guards.duplicate()
+		var order := guards.filter(func(g) -> bool: return is_instance_valid(g))  # a freed guard would upset the sort
 		order.sort_custom(func(a: Person, b: Person) -> bool:
 			return a.ground_pos.distance_squared_to(p.ground_pos) < b.ground_pos.distance_squared_to(p.ground_pos))
 		var already := 0

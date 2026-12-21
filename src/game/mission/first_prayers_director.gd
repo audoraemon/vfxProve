@@ -274,7 +274,8 @@ func _line_door(pool: Array[Person], spots: Array, seconds: float) -> void:
 		_line_spots[pool[i]] = spots[i]
 	_liners_left = seconds
 	# F2: one the fire had already pulled is a liner now and walks to the door; struck off the pulled, the fire pulls him again as a liner.
-	_pulled.assign(_pulled.filter(func(p: Person) -> bool: return not liners.has(p)))
+	# (Untyped, and the freed dropped: a typed lambda errors on a freed one, and filter() then gives back nobody.)
+	_pulled.assign(_pulled.filter(func(p) -> bool: return is_instance_valid(p) and not liners.has(p)))
 
 
 ## One step (god T1R): the lie first (the line is stood down and the reports dropped before one can be delivered), then Mira's step,

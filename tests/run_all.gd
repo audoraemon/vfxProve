@@ -109,6 +109,7 @@ const SUITES := [
 	"res://tests/test_schism.gd",
 	"res://tests/test_schism_tumult.gd",
 	"res://tests/test_freed_keys.gd",
+	"res://tests/test_freed_typed_loops.gd",
 	"res://tests/test_dominion_tiers.gd",
 	"res://tests/test_dominion_levels.gd",
 	"res://tests/test_follow_up.gd",

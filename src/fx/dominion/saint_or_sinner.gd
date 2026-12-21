@@ -152,7 +152,7 @@ func _guard() -> void:
 		if not (foe.mind == Person.Mind.FIGHT and foe.fight_target == chosen):
 			continue
 		var set := 0
-		var guards := people.duplicate()
+		var guards := people.filter(func(g) -> bool: return is_instance_valid(g))  # a freed guard would upset the sort
 		guards.sort_custom(func(a: Person, b: Person) -> bool:
 			return a.ground_pos.distance_squared_to(foe.ground_pos) < b.ground_pos.distance_squared_to(foe.ground_pos))
 		for g in guards:

@@ -1,9 +1,11 @@
 {
- "hash": "10d7aec8c999c7e6",
- "updated": "2026-12-21T15:38:24+07:00",
+ "hash": "2c4db4fa4efe71dc",
+ "updated": "2026-12-21T18:02:10+07:00",
  "changes": {
-  "date": "<t:1797842304:f>",
-  "items": []
+  "date": "<t:1797850930:f>",
+  "items": [
+   "New: Freed people as dictionary keys: Wisp, Clear Mind and Schism could loop for ever"
+  ]
  },
  "snapshot": {
   "project": {
@@ -510,6 +512,15 @@
     "branch": "feat/Develop-Main",
     "updated": "2026-11-10",
     "order": 300
+   },
+   "freed-dictionary-keys": {
+    "title": "Freed people as dictionary keys: Wisp, Clear Mind and Schism could loop for ever",
+    "status": "done",
+    "area": "Powers",
+    "needs_you": false,
+    "branch": "feat/staging bbdf7942",
+    "updated": "2026-12-21",
+    "order": 948
    },
    "gaze-banner-multi-death": {
     "title": "Gaze banner understates rise from multi-death strikes",
@@ -2485,51 +2496,67 @@
   "branches": [
    {
     "name": "feat/cw4-engines",
-    "ahead": 11,
+    "ahead": 15,
     "behind": 2,
     "date": "2026-12-21",
-    "subject": "fix: CW4 C3 fix round 1 - crew glide skips unsteerable figures and unwalkable cells, tower never hauls, rope anchored on the drawn log, loader at the cup",
-    "pushed": false
-   },
-   {
-    "name": "feat/cw4-captains",
-    "ahead": 8,
-    "behind": 2,
-    "date": "2026-12-21",
-    "subject": "fix: D3 builders walk the same at every frame step; Faith and builder-fate tests; minors",
-    "pushed": false
-   },
-   {
-    "name": "feat/cw4-hazards",
-    "ahead": 7,
-    "behind": 2,
-    "date": "2026-12-21",
-    "subject": "feat: when a pit closes the only way, Halcyon's crew carries timber and bridges it; the god can break the bridge",
+    "subject": "fix: CW4 C3 fix round 2 - a crew is set down on its points (a warp) when its engine first rolls, the later glide stays within a walking pace, crew_slots keyed by instance id",
     "pushed": false
    },
    {
     "name": "feat/cw4-host",
-    "ahead": 6,
+    "ahead": 14,
     "behind": 2,
     "date": "2026-12-21",
-    "subject": "fix: a broken squad wakes no ranks; tests for the step-up on a column bend and a cast's toll through the director",
+    "subject": "test: 40 parts by default, not 24",
+    "pushed": false
+   },
+   {
+    "name": "feat/cw4-captains",
+    "ahead": 11,
+    "behind": 2,
+    "date": "2026-12-21",
+    "subject": "test: 40 parts by default, not 24",
+    "pushed": false
+   },
+   {
+    "name": "feat/cw4-hazards",
+    "ahead": 11,
+    "behind": 2,
+    "date": "2026-12-21",
+    "subject": "test: 40 parts by default, not 24",
     "pushed": false
    },
    {
     "name": "feat/crusade-war-4",
-    "ahead": 3,
+    "ahead": 6,
     "behind": 2,
     "date": "2026-12-21",
-    "subject": "chore: Crusade War 4 workspace, headless baseline and the director's lane seams",
+    "subject": "test: 40 parts by default, not 24",
     "pushed": false
    },
    {
-    "name": "feat/staging",
-    "ahead": 0,
+    "name": "ci/fix-freed-keys",
+    "ahead": 1,
     "behind": 0,
     "date": "2026-12-21",
-    "subject": "docs: no personal user name in the plans' paths",
+    "subject": "fix: Wisp, Clear Mind and Schism no longer loop for ever over freed people",
     "pushed": true
+   },
+   {
+    "name": "feat/staging",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-21",
+    "subject": "fix: Wisp, Clear Mind and Schism no longer loop for ever over freed people",
+    "pushed": true
+   },
+   {
+    "name": "fix/freed-keys",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-21",
+    "subject": "fix: Wisp, Clear Mind and Schism no longer loop for ever over freed people",
+    "pushed": false
    },
    {
     "name": "feat/crusade-war-3",

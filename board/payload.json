@@ -7,56 +7,56 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**11** in progress · **39** to do · **218** done\n**15** active branches besides Develop-Main",
+     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**11** in progress · **39** to do · **219** done\n**17** active branches besides Develop-Main\n\n**Since the last update** (<t:1797850930:f>)\n• New: Freed people as dictionary keys: Wisp, Clear Mind and Schism could loop for ever",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-21T15:38:24+07:00"
+     "timestamp": "2026-12-21T18:02:10+07:00"
     },
     {
      "title": "feat/cw4-engines",
-     "description": "11 commits not in Develop-Main · last commit today · local only\n> fix: CW4 C3 fix round 1 - crew glide skips unsteerable figures and unwalkable cells, tower never hauls, rope anchored on the drawn log, loader at the…\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
-    {
-     "title": "feat/cw4-captains",
-     "description": "8 commits not in Develop-Main · last commit today · local only\n> fix: D3 builders walk the same at every frame step; Faith and builder-fate tests; minors\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
-    {
-     "title": "feat/cw4-hazards",
-     "description": "7 commits not in Develop-Main · last commit today · local only\n> feat: when a pit closes the only way, Halcyon's crew carries timber and bridges it; the god can break the bridge\n\n_No Ledger task points at this branch._",
+     "description": "15 commits not in Develop-Main · last commit today · local only\n> fix: CW4 C3 fix round 2 - a crew is set down on its points (a warp) when its engine first rolls, the later glide stays within a walking pace, crew_sl…\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/cw4-host",
-     "description": "6 commits not in Develop-Main · last commit today · local only\n> fix: a broken squad wakes no ranks; tests for the step-up on a column bend and a cast's toll through the director\n\n_No Ledger task points at this branch._",
+     "description": "14 commits not in Develop-Main · last commit today · local only\n> test: 40 parts by default, not 24\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "feat/cw4-captains",
+     "description": "11 commits not in Develop-Main · last commit today · local only\n> test: 40 parts by default, not 24\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "feat/cw4-hazards",
+     "description": "11 commits not in Develop-Main · last commit today · local only\n> test: 40 parts by default, not 24\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/crusade-war-4",
-     "description": "3 commits not in Develop-Main · last commit today · local only\n> chore: Crusade War 4 workspace, headless baseline and the director's lane seams\n\n_No Ledger task points at this branch._",
+     "description": "6 commits not in Develop-Main · last commit today · local only\n> test: 40 parts by default, not 24\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "ci/fix-freed-keys",
+     "description": "1 commit not in Develop-Main · last commit today\n> fix: Wisp, Clear Mind and Schism no longer loop for ever over freed people\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/staging",
-     "description": "merged into Develop-Main · last commit today\n> docs: no personal user name in the plans' paths\n\n**To do** (2)\n• Play test the Cube (Tier 1) — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
+     "description": "1 commit not in Develop-Main · last commit today\n> fix: Wisp, Clear Mind and Schism no longer loop for ever over freed people\n\n**To do** (2)\n• Play test the Cube (Tier 1) — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
+     "color": 5016537
+    },
+    {
+     "title": "fix/freed-keys",
+     "description": "1 commit not in Develop-Main · last commit today · local only\n> fix: Wisp, Clear Mind and Schism no longer loop for ever over freed people\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/crusade-war-3",
      "description": "merged into Develop-Main · last commit yesterday · local only\n> fix: Passage stones the Champion first once he has ridden 30 s and Halcyon is still strong; pos:hill:siege green\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
-    {
-     "title": "feat/crusade-war-2",
-     "description": "merged into Develop-Main · last commit 3 days ago · local only\n> fix: the crew nudge skips freed War Priests and Standard Bearers before typing them\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
-    {
-     "title": "feat/crusade-war",
-     "description": "merged into Develop-Main · last commit 6 days ago · local only\n> feat: Crusade War round 2: tight marching ranks, Passage 3/3, NIGHT crop tone, ANY KEY caption\n\n_No Ledger task points at this branch._",
      "color": 5016537
     }
    ]
@@ -66,6 +66,16 @@
     "parse": []
    },
    "embeds": [
+    {
+     "title": "feat/crusade-war-2",
+     "description": "merged into Develop-Main · last commit 3 days ago · local only\n> fix: the crew nudge skips freed War Priests and Standard Bearers before typing them\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "feat/crusade-war",
+     "description": "merged into Develop-Main · last commit 6 days ago · local only\n> feat: Crusade War round 2: tight marching ranks, Passage 3/3, NIGHT crop tone, ANY KEY caption\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
     {
      "title": "spike/cube-maze",
      "description": "1 commit not in Develop-Main · last commit 10 days ago · local only\n> spike: the Cube maze tower-defence (CubeCity, CubeSpikeDirector, cube_spike mission)\n\n_No Ledger task points at this branch._",
@@ -103,7 +113,7 @@
     },
     {
      "title": "Recently done",
-     "description": "• The Cube comes alive: gate animation, fog, sound, counter-rite, dawn, torches _(12-13)_\n• The Cube: Starlit Cloister art round (Codex) _(12-13)_\n• Tier 2 review: Mask walks + wrong-kill cost, Usurper loyal men + vote, Trial platform art + collapse fix _(12-13)_\n• The Cube: Awaken as a maze rite (Tier 1) _(12-12)_\n• Play test the Mission Info Panel _(12-12)_\n• Endless Night hides Tier 3-5 missions _(12-11)_\n• Mission Cards + Tier 2 scaling (Meaningful Mission Selection) _(12-11)_\n• Shared Wish Pool _(12-10)_",
+     "description": "• Freed people as dictionary keys: Wisp, Clear Mind and Schism could loop for ever _(12-21)_\n• The Cube comes alive: gate animation, fog, sound, counter-rite, dawn, torches _(12-13)_\n• The Cube: Starlit Cloister art round (Codex) _(12-13)_\n• Tier 2 review: Mask walks + wrong-kill cost, Usurper loyal men + vote, Trial platform art + collapse fix _(12-13)_\n• The Cube: Awaken as a maze rite (Tier 1) _(12-12)_\n• Play test the Mission Info Panel _(12-12)_\n• Endless Night hides Tier 3-5 missions _(12-11)_\n• Mission Cards + Tier 2 scaling (Meaningful Mission Selection) _(12-11)_",
      "color": 10185686
     }
    ]

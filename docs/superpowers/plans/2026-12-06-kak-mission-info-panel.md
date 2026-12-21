@@ -91,6 +91,6 @@
 
 ### Task 5: Records and launcher
 
-- [ ] Launcher `C:/Users/dorae/OneDrive/Desktop/KAK Test Builds/Play - Mission Info Panel.bat` (bare `--` before game args; plays The Mask: `--play=mask`), play-checked once.
+- [ ] Launcher `%USERPROFILE%/OneDrive/Desktop/KAK Test Builds/Play - Mission Info Panel.bat` (bare `--` before game args; plays The Mask: `--play=mask`), play-checked once.
 - [ ] Ledger task `mission-info-panel` -> done note + a `needs_you` play-test card; #board refresh; Discord #ideas post 1579067297103089735 stays PROGRESS until the user's play test, then DONE + closed.
 - [ ] Land via `bash /c/BURIN_NITRO/Godot/GIT/kak-tools/stage.sh "infopanel: mission info panel" --tests=test_mission_info,test_info_panel,test_legend,test_mission_steps,test_mission_hints --refs='<Tasks 3+4 regexes joined>'` after `ci.sh --seat=infopanel --wait` is green and FLOW alone passes.

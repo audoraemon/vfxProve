@@ -28,7 +28,7 @@
 - **Commits:** stage by name, never `git commit -a`. Messages end with a blank line, then `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - **Shell:**
   - `G=C:/BURIN_NITRO/Godot/Godot_v4.7.2-stable_win64_console.exe`
-  - `PY=/c/Users/dorae/AppData/Local/Programs/Python/Python312/python.exe`
+  - `PY=$HOME/AppData/Local/Programs/Python/Python312/python.exe`
 - **Reference sheets:** `concepts/TOWN REF/TownMap_Component1.png` through `TownMap_Component4.png` (1448×1086, transparent backgrounds).
 - **Blend rules (user feedback):**
   - Light comes from the left (mirror when the sheet lights from the right).

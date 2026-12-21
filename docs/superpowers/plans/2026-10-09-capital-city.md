@@ -45,9 +45,9 @@
   - Push only `feat/capital-city`. Merging into Develop-Main is the user's call.
 - **Shell:**
   - `G=C:/BURIN_NITRO/Godot/Godot_v4.7.2-stable_win64_console.exe`
-  - `PY=/c/Users/dorae/AppData/Local/Programs/Python/Python312/python.exe`
-  - Scratch: `C:\Users\dorae\AppData\Local\Temp\claude\C--BURIN-NITRO-Godot-GIT-vfxProve-pixellab\64321455-71f5-4ef9-84ed-ba260def80dc\scratchpad\capital\`
-- **Desktop:** the user's desktop is `C:\Users\dorae\OneDrive\Desktop`. Test shortcuts go in `KAK Tests\<n> <build>\`.
+  - `PY=$HOME/AppData/Local/Programs/Python/Python312/python.exe`
+  - Scratch: `%USERPROFILE%\AppData\Local\Temp\claude\C--BURIN-NITRO-Godot-GIT-vfxProve-pixellab\64321455-71f5-4ef9-84ed-ba260def80dc\scratchpad\capital\`
+- **Desktop:** the user's desktop is `%USERPROFILE%\OneDrive\Desktop`. Test shortcuts go in `KAK Tests\<n> <build>\`.
 
 ## Review focus
 

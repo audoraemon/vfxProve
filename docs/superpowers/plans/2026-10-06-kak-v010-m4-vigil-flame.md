@@ -2421,7 +2421,7 @@ Spec §7: "the searchlight with two beams over the full town stays within 5 fps 
 - [ ] **Step 2: The old build in a scratch worktree.** In Git Bash, from this checkout:
 
 ```bash
-S=/c/Users/dorae/AppData/Local/Temp/kak-bench    # any scratch folder outside the repository
+S=$HOME/AppData/Local/Temp/kak-bench    # any scratch folder outside the repository
 mkdir -p "$S"
 git worktree add "$S/v009" kak-v0.09
 cp -r .godot "$S/v009/"

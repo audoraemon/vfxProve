@@ -1666,7 +1666,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 - [ ] **Step 5: Write `docs/KAK_Version_0.10_Summary.md`** in the style of `docs/KAK_Version_0.09_Summary.md`. You may delegate it to one subagent, giving it these sources:
   - the spec;
   - the five v0.10 plans;
-  - the scratchpad ledgers `deferred_m1_m2.txt`, `rulings_m3.txt` and `ledger_m4.txt`, in `C:/Users/dorae/AppData/Local/Temp/claude/C--BURIN-NITRO-Godot-GIT-vfxProve--claude-worktrees-game-concept-story-review-636208/ee5d1a0f-c279-4b75-b42b-362859dd24e0/scratchpad/`;
+  - the scratchpad ledgers `deferred_m1_m2.txt`, `rulings_m3.txt` and `ledger_m4.txt`, in `%USERPROFILE%/AppData/Local/Temp/claude/C--BURIN-NITRO-Godot-GIT-vfxProve--claude-worktrees-game-concept-story-review-636208/ee5d1a0f-c279-4b75-b42b-362859dd24e0/scratchpad/`;
   - `git log --oneline kak-v0.09..HEAD`;
   - each milestone's gate reports.
 

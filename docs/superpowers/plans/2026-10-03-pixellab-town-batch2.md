@@ -21,7 +21,7 @@
 - Commits: stage files by name, never `git commit -a`. Messages end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - Shell paths on this laptop (Git Bash):
   - `G=C:/BURIN_NITRO/Godot/Godot_v4.7.2-stable_win64_console.exe` (Godot console exe)
-  - `PY=/c/Users/dorae/AppData/Local/Programs/Python/Python312/python.exe` (Bash's `python` is the Store stub; always use `$PY`)
+  - `PY=$HOME/AppData/Local/Programs/Python/Python312/python.exe` (Bash's `python` is the Store stub; always use `$PY`)
   - Tests: `GODOT=$G bash tools/test.sh 2>&1 | tail -3` and `GODOT=$G bash tools/test.sh 2>&1 | grep -c "SCRIPT ERROR"` (must print `0`).
   - Digest: `"$G" --headless --path . -s tools/dev/state_digest.gd 2>&1 | tail -1`
 - Never print or paste the PixelLab key.

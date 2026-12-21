@@ -27,8 +27,8 @@
 - **Commits:** stage by name, never `git commit -a`. Messages end with a blank line, then `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - **Shell:**
   - `G=C:/BURIN_NITRO/Godot/Godot_v4.7.2-stable_win64_console.exe`
-  - `PY=/c/Users/dorae/AppData/Local/Programs/Python/Python312/python.exe` (Git Bash `python` is a stub)
-- **Scratch:** `C:\Users\dorae\AppData\Local\Temp\claude\C--BURIN-NITRO-Godot-GIT-vfxProve-pixellab\64321455-71f5-4ef9-84ed-ba260def80dc\scratchpad\decor\`
+  - `PY=$HOME/AppData/Local/Programs/Python/Python312/python.exe` (Git Bash `python` is a stub)
+- **Scratch:** `%USERPROFILE%\AppData\Local\Temp\claude\C--BURIN-NITRO-Godot-GIT-vfxProve-pixellab\64321455-71f5-4ef9-84ed-ba260def80dc\scratchpad\decor\`
 - **Manifest format:** one entry per line, tab indent, LF newlines.
 - **Art rules (user feedback):**
   - Light from the left.

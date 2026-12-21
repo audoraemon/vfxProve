@@ -46,8 +46,8 @@ All of it runs on the shared idle clock, with no per-piece CPU work.
   - Message ends with a blank line, then `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - **Shell:**
   - `G=C:/BURIN_NITRO/Godot/Godot_v4.7.2-stable_win64_console.exe`
-  - `PY=/c/Users/dorae/AppData/Local/Programs/Python/Python312/python.exe`
-  - Scratch: `C:\Users\dorae\AppData\Local\Temp\claude\C--BURIN-NITRO-Godot-GIT-vfxProve-pixellab\64321455-71f5-4ef9-84ed-ba260def80dc\scratchpad\anim\`
+  - `PY=$HOME/AppData/Local/Programs/Python/Python312/python.exe`
+  - Scratch: `%USERPROFILE%\AppData\Local\Temp\claude\C--BURIN-NITRO-Godot-GIT-vfxProve-pixellab\64321455-71f5-4ef9-84ed-ba260def80dc\scratchpad\anim\`
 - **Captures:** `GODOT=$G SCENE=res://scenes/town_debug.tscn bash tools/capture.sh --capture-town --only=<shot> [--frames …]`. Check `town_debug.gd` for the multi-frame option batch 3 used, and Read every capture.
 
 ## Review focus

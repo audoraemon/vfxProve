@@ -106,7 +106,7 @@ The model for format and test style is plan 1: `docs/superpowers/plans/2026-12-0
       res://scenes/game.tscn -- --flow-test`. Expected: `FLOW result ... failures=0`.
   - Full suite and all references: **only on GitHub**, `bash $H/ci.sh --seat=tier2 --wait`. Expected: no real FAIL. Frame-time
     FAILs, MISMATCH and FLIP lines are report-only and are read by hand. Never run `run_suite_parallel.sh` locally.
-- **Play launchers.** Each mission gets `C:/Users/dorae/OneDrive/Desktop/KAK Test Builds/Play - <Mission>.bat`:
+- **Play launchers.** Each mission gets `%USERPROFILE%/OneDrive/Desktop/KAK Test Builds/Play - <Mission>.bat`:
   ```
   @echo off
   start "" "C:\BURIN_NITRO\Godot\Godot_v4.7.2-stable_win64.exe" --path "<worktree, backslashes>" -- --play=<id>
@@ -510,7 +510,7 @@ either.)
 **Files:**
 - Modify: `tools/dev/routes/god_t2/feud.gd`
 - Create: `tools/dev/refs/god_t2_feud.tsv`
-- Create: `C:/Users/dorae/OneDrive/Desktop/KAK Test Builds/Play - The Feud.bat`
+- Create: `%USERPROFILE%/OneDrive/Desktop/KAK Test Builds/Play - The Feud.bat`
   (`... --path "C:\BURIN_NITRO\Godot\GIT\vfxProve-t2-feud" -- --play=feud`)
 
 **Interfaces:** `act_<type>(bc, ctx)` for six types, `FILLED` (all six), `state`, `one_power_targets`. Targets: for each unbrawled

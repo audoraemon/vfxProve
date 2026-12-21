@@ -26,7 +26,7 @@
 - Words: verbs only (MissionVerbs; no power name or key in hints, steps, why-nots, banners or the info book). Info book: card text <= 120, title <= 24, purpose <= 200, 3-6 cards.
 - Gates per mission: `god_gate.sh --only=<m>` `pass=6/6 none_lost=1/1 PASS`; every `--layout=<i>`; Usurper and Trial also `--look=night`; `--one-power` `one_power_lost=24/24 PASS`. A one-power win **stops the task**: report to the user, never ship with a note.
 - Refs re-recorded only for the rows the task changes on purpose, reason in the commit: "t2review: the rules changed on purpose (decisions 2026-12-07)". Any other moved row is a bug until explained.
-- Launchers in `C:/Users/dorae/OneDrive/Desktop/KAK Test Builds/` (bare `--` before game args): `@echo off` / `start "" "C:\BURIN_NITRO\Godot\Godot_v4.7.2-stable_win64.exe" --path "C:\BURIN_NITRO\Godot\GIT\vfxProve-t2review" -- --play=<id>`. Scripted windowed runs use `user://test_*` saves only.
+- Launchers in `%USERPROFILE%/OneDrive/Desktop/KAK Test Builds/` (bare `--` before game args): `@echo off` / `start "" "C:\BURIN_NITRO\Godot\Godot_v4.7.2-stable_win64.exe" --path "C:\BURIN_NITRO\Godot\GIT\vfxProve-t2review" -- --play=<id>`. Scripted windowed runs use `user://test_*` saves only.
 - Rulings go in `docs/KAK_Tier2_Review_Rulings.md` (new, one line each: what -- why -- cost if wrong; numbered V1, V2, ...).
 - Commit trailer: `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 

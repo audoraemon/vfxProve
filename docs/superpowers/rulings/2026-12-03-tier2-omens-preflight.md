@@ -41,7 +41,7 @@ Tree scanned: `feat/tier2-omens` @ 09559099 (read-only; no file but this one cha
 | `GodTree.keys_for`, `RING` | Exist. Ruin T1-2 = smite, ember, tornado, scatter, so the test's `["sky","fire","earth"]` is right. There is no `GodTree.TREE`; the constant is `TABLE`, and the plan does not use TREE | OK |
 | `tools/dev/refs/references.tsv` | Exists, but **the god rows live in per-scenario files `god_t1_<scenario>.tsv`**, named `god_<type>_<scenario>_<case>_<seed>` | S20 |
 | `tests/run_all.gd` SUITES | Paths list. `run_part --only` is a **substring** match (`--only=test_lantern` runs four suites) | Fine (F-note in S14) |
-| `Desktop\KAK Test Builds` | **Does not exist.** The real folder is `C:/Users/dorae/OneDrive/Desktop/KAK Test Builds/`. Its launchers are `start "" "<godot>.exe" --path "<worktree>" --play=<id>` | S21 |
+| `Desktop\KAK Test Builds` | **Does not exist.** The real folder is `%USERPROFILE%/OneDrive/Desktop/KAK Test Builds/`. Its launchers are `start "" "<godot>.exe" --path "<worktree>" --play=<id>` | S21 |
 | Look (DAY/NIGHT) in gate and --play | `look_override` is -1, so the look is `CURRENT` and `sight_scale` is 1.0. Only Endless Night rolls NIGHT | S24 |
 
 ---
@@ -218,7 +218,7 @@ Format: **finding**. Ruling. Why. Cost if the ruling is wrong.
   - `_tier2` sets `slots = 3` against four powers.
   - *Ruling:* `play_id` accepts `TIER2_NEW`, `_play_start` loads `keys_for(type, def.tier)`, `might_tier = def.tier`, and `three_omens()` sets `m.slots = 4`. *Cost:* none. Otherwise the play test differs from the gate.
 - **S20 (T8; Global "References").** Rows belong in a new `tools/dev/refs/god_t2_omens.tsv`, named `god_<type>_omens_<play|none>_<seed>`, as with `god_t1_*`. `references.tsv` stays untouched. *Cost:* none. Wrong naming would only confuse `--only` filters.
-- **S21 (T8).** Write the launcher to `C:/Users/dorae/OneDrive/Desktop/KAK Test Builds/Play - The Three Omens.bat`, in the existing shape (`start "" "...\Godot_v4.7.2-stable_win64.exe" --path "C:\BURIN_NITRO\Godot\GIT\vfxProve-tier2" --play=three_omens`). With no `--god`, the god select is the type prompt. *Cost:* none.
+- **S21 (T8).** Write the launcher to `%USERPROFILE%/OneDrive/Desktop/KAK Test Builds/Play - The Three Omens.bat`, in the existing shape (`start "" "...\Godot_v4.7.2-stable_win64.exe" --path "C:\BURIN_NITRO\Godot\GIT\vfxProve-tier2" --play=three_omens`). With no `--god`, the god select is the type prompt. *Cost:* none.
 - **S22 (T2/T5).**
   - WitnessLog connects to `cast_made`, `danger_landed` and `enemy_killed` but has no `teardown()`. *Ruling:* add `teardown()`, which disconnects all three; the director calls it from `teardown()`.
   - Rename the director var `log` to `witness_log`, because it shadows `@GlobalScope.log()`.

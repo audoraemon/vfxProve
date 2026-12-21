@@ -85,9 +85,9 @@ dive scales `WorldView.display`. A threaded `MissionPrewarm` starts at the click
 - [ ] Add `--transition-preview[=night|day]`, which loops the transition over a stand-in screen, and
   `--capture-descend`, which writes PNG frames (about 12 per beat) to `res://captures/descend/`.
 - [ ] Run the capture windowed. Read the frames yourself and compare them with the concepts in
-  `C:/Users/dorae/AppData/Local/Temp/claude/b7689555ff9a3849/3b003759-3050-4a07-95f0-5f29d0c7db52/scratchpad/descend_concepts/`.
+  `%USERPROFILE%/AppData/Local/Temp/claude/b7689555ff9a3849/3b003759-3050-4a07-95f0-5f29d0c7db52/scratchpad/descend_concepts/`.
   Iterate on looks until they read well. Copy the final frames to
-  `C:/Users/dorae/AppData/Local/Temp/claude/b7689555ff9a3849/3b003759-3050-4a07-95f0-5f29d0c7db52/scratchpad/descend_caps/t1/`.
+  `%USERPROFILE%/AppData/Local/Temp/claude/b7689555ff9a3849/3b003759-3050-4a07-95f0-5f29d0c7db52/scratchpad/descend_caps/t1/`.
 - [ ] Run `test_ui_scale` and the new suite. Then commit.
 
 ### Task 2: Game wiring + MissionPrewarm + never-green + setting
@@ -143,7 +143,7 @@ Files: `src/game/ui/descend_transition.gd`, its shaders, the sound catalog entri
 ### Task 4: Real-game captures, launcher, FLOW
 
 - [ ] `--capture-descend` through the real path (MANIFEST from a god-flow Prepare, NIGHT and DAY) into
-  `C:/Users/dorae/AppData/Local/Temp/claude/b7689555ff9a3849/3b003759-3050-4a07-95f0-5f29d0c7db52/scratchpad/descend_caps/real/`.
+  `%USERPROFILE%/AppData/Local/Temp/claude/b7689555ff9a3849/3b003759-3050-4a07-95f0-5f29d0c7db52/scratchpad/descend_caps/real/`.
 - [ ] Write `Play - Descend transition.bat` in the user's `Desktop\KAK Test Builds\`. The desktop is OneDrive-redirected:
   get it with `[Environment]::GetFolderPath('Desktop')`.
 - [ ] Run FLOW alone with a seat, through heavy.sh, exclusive.

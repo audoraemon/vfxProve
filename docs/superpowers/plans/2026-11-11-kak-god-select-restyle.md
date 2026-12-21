@@ -147,7 +147,7 @@ may be drawn by hand with `pixelart_workbench` (free).
 - [ ] **Step 5: Contact sheet for the user**
 
 Compose all pieces over the background at their Task 1 positions into one PNG (a throwaway script or Pillow; Python is
-`/c/Users/dorae/AppData/Local/Programs/Python/Python312/python.exe`). Show it to the user and get a yes before Task 3. Re-roll
+`$HOME/AppData/Local/Programs/Python/Python312/python.exe`). Show it to the user and get a yes before Task 3. Re-roll
 only what they reject, within the budget.
 
 - [ ] **Step 6: Import and commit**

@@ -356,7 +356,7 @@ static func run(t) -> void:
 - Modify: `tools/dev/refs/references.tsv`. Add `omens_*` rows only.
 - Modify: `src/game/game.gd`. `--play=<id>` also accepts a `MissionBook.TIER2_NEW` id, and the run plays the god type's
   `GodTree.keys_for(type, def.tier)`.
-- Create: `C:/Users/dorae/Desktop/KAK Test Builds/Play - The Three Omens.bat`, in the existing launchers' shape:
+- Create: `%USERPROFILE%/Desktop/KAK Test Builds/Play - The Three Omens.bat`, in the existing launchers' shape:
   `--play=three_omens --god=<type>`, plus a type prompt or six lines.
 
 - [ ] **Step 1: Write each policy.** Ruin's must close each crowd with a natural pair (spec §5.1 sketch).

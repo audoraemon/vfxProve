@@ -674,7 +674,7 @@ Spec: all; Review Focus below.
 
 Spec: §8 ("the user sees it in the play test"), §12 (test saves).
 
-- [ ] **Step 1:** Write `C:\Users\dorae\OneDrive\Desktop\KAK Test Builds\Play - The Cube (Tier 1).bat` (CRLF), in the style of
+- [ ] **Step 1:** Write `%USERPROFILE%\OneDrive\Desktop\KAK Test Builds\Play - The Cube (Tier 1).bat` (CRLF), in the style of
   `Play - Cube Maze spike.bat`:
 
 ```bat

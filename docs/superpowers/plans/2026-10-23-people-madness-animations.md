@@ -30,8 +30,8 @@
 - **Commits:** stage by name, including `.uid` and `.import` files. End each message with a blank line and `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Never `git commit -a`. Don't push until Task 5.
 - **Shell:**
   - `G=C:/BURIN_NITRO/Godot/Godot_v4.7.2-stable_win64_console.exe`
-  - `PY=/c/Users/dorae/AppData/Local/Programs/Python/Python312/python.exe`
-  - Scratch: `C:\Users\dorae\AppData\Local\Temp\claude\C--BURIN-NITRO-Godot-GIT-vfxProve-pixellab\64321455-71f5-4ef9-84ed-ba260def80dc\scratchpad\people\`
+  - `PY=$HOME/AppData/Local/Programs/Python/Python312/python.exe`
+  - Scratch: `%USERPROFILE%\AppData\Local\Temp\claude\C--BURIN-NITRO-Godot-GIT-vfxProve-pixellab\64321455-71f5-4ef9-84ed-ba260def80dc\scratchpad\people\`
 
 ## Review focus
 

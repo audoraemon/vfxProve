@@ -99,6 +99,7 @@ static func run(t) -> void:
 	await _chain(t)
 	await _kinds(t)
 	await _gone_and_off(t)
+	await _real_overlay(t)
 	await _replay_and_again(t)
 	_saves(t)
 	Tips.reset()
@@ -106,7 +107,7 @@ static func run(t) -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(f))
 
 
-static func _make(t, god: GodSlot = null, overlay: Overlay = null) -> Array:
+static func _make(t, god: GodSlot = null, overlay: TipOverlay = null) -> Array:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SETTINGS))
 	var s := Settings.new()
 	var tips := Tips.new().setup(s, SETTINGS, overlay)
@@ -448,6 +449,59 @@ static func _kinds(t) -> void:
 	tips.advance(0.1)
 	t.check(Tips.current() == &"" and Tips.seen(&"m_tags"), "it closes itself when tip_done(until) turns true")
 	_done(t, tips, host)
+
+
+## The real TipOverlay on a real Tips: its signals drive Next and turn-off, and the closing click or key never reaches the town.
+static func _real_overlay(t) -> void:
+	var god := GodSlot.make(1, "ruin", 5)
+	var o := TipOverlay.new()
+	var made := await _make(t, god, o)
+	var tips: Tips = made[0]
+	var host := Host.new()
+	host.rects = {&"bar": Rect2(0, 0, 50, 10), &"station:descend": Rect2(10, 10, 20, 20)}
+	Tips.screen_ready(host, &"chamber")
+	tips.advance(0.1)
+	t.check(Tips.current() == &"ch_room" and o.is_up(), "real overlay: the card is up")
+	o.next_pressed.emit()
+	t.check(Tips.current() == &"" and Tips.seen(&"ch_room") and not o.is_up(), "next_pressed closes the card and marks it seen")
+	t.check(o.handle(_press(KEY_SPACE)) and o.handle(_click_press()), "the closing frame swallows a press (key and click)")
+	t.check(o.handle(_release(KEY_SPACE)) and not o.handle(_release(KEY_W)), "the swallowed press's release is swallowed; another key's release passes")
+	await t.process_frame
+	t.check(Tips.current() == &"ch_bar" and o.is_up(), "a frame later the next card is up (Tips runs on its own)")
+	tips.advance(0.1)
+	t.check(Tips.current() == &"ch_bar" and o.is_up(), "the next card shows")
+	# A key that closes the card: Enter on the overlay itself.
+	var enter := _press(KEY_ENTER)
+	t.check(o.handle(enter) and Tips.current() == &"" and Tips.seen(&"ch_bar"), "Enter closes the card through Tips")
+	t.check(o.handle(_press(KEY_ENTER, true)) and o.handle(_release(KEY_ENTER)) and not o.handle(_release(KEY_ENTER)), "its echo and release are swallowed, once")
+	tips.advance(0.1)
+	t.check(Tips.current() == &"ch_table", "the third card shows")
+	o.skip_confirmed.emit()
+	t.check(Tips.current() == &"" and host.offs == 1 and not Tips.on() and not o.is_up() and not Settings.new().load_from(SETTINGS).tips, "skip_confirmed turns tips off: saved, card closed, host told")
+	_done(t, tips, host, o)
+
+
+static func _press(code: Key, echo := false) -> InputEventKey:
+	var e := InputEventKey.new()
+	e.keycode = code
+	e.physical_keycode = code
+	e.pressed = true
+	e.echo = echo
+	return e
+
+
+static func _release(code: Key) -> InputEventKey:
+	var e := _press(code)
+	e.pressed = false
+	return e
+
+
+static func _click_press() -> InputEventMouseButton:
+	var e := InputEventMouseButton.new()
+	e.position = Vector2(5, 5)
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.pressed = true
+	return e
 
 
 static func _gone_and_off(t) -> void:

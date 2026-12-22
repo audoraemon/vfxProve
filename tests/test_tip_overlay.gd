@@ -11,7 +11,9 @@ static func run(t) -> void:
 	_passes(t)
 	await _input(t)
 	await _confirm(t)
+	await _releases(t)
 	await _mapping(t)
+	await _resize(t)
 
 
 static func _key(code: Key, pressed := true, echo := false) -> InputEventKey:
@@ -214,23 +216,74 @@ static func _confirm(t) -> void:
 	o.free()
 
 
+static func _releases(t) -> void:
+	# A press from before the card opened ends normally: its release is the town's. A card-owned press's release is swallowed.
+	var cases := [[_card(&"explain", &""), "explain"], [_card(&"action", &"target", [KEY_1]), "target"], [_card(&"action", &"all"), "all"]]
+	for c in cases:
+		var o := _up(t, c[0], Rect2(300, 150, 40, 20))
+		var name: String = c[1]
+		t.check(not o.handle(_key(KEY_CTRL, false)) and not o.handle(_key(KEY_W, false)) and not o.handle(_key(KEY_Q, false)), "%s: a key released with no card-owned press passes" % name)
+		t.check(not o.handle(_click(Vector2(5, 5), false)) and not o.handle(_click(Vector2(320, 160), false, MOUSE_BUTTON_RIGHT)), "%s: a mouse release with no card-owned press passes" % name)
+		t.check(not o.handle(_key(KEY_ENTER, false)) and not o.handle(_key(KEY_ESCAPE, false)), "%s: an Enter or Esc release the card did not take passes" % name)
+		if name != "all":
+			t.check(o.handle(_move(Vector2(5, 5))) and o.handle(_click(Vector2(5, 5))), "%s: motion and presses outside are still swallowed" % name)
+		o.hide_card()
+		o.free()
+	var e := _up(t, _card(&"explain", &""), Rect2(300, 150, 40, 20))
+	e.handle(_key(KEY_ENTER))
+	t.check(e.handle(_key(KEY_ENTER, false)) and not e.handle(_key(KEY_ENTER, false)), "a card-owned Enter's release is swallowed once, then it is the town's")
+	var nr: Rect2 = e._buttons()[0]
+	e.handle(_click(nr.get_center()))
+	t.check(e.handle(_click(nr.get_center(), false)) and not e.handle(_click(nr.get_center(), false)), "a card-owned click's release is swallowed once")
+	e.free()
+
+
 static func _mapping(t) -> void:
-	UiScale.set_test_area(Vector2i(960, 540))
 	var o := TipOverlay.new()
 	t.root.add_child(o)
 	var host_layer := CanvasLayer.new()
 	host_layer.layer = 10
 	t.root.add_child(host_layer)
-	var frame := UiScale.design_frame(host_layer, Control.MOUSE_FILTER_STOP)
-	await t.process_frame
 	var r := Rect2(10, 20, 30, 40)
-	var got := o.map_rect(r, frame)
-	var f := UiScale.frame_scale()
-	var off := UiScale.design_offset()
-	var want := Rect2(off + r.position * f, r.size * f)
-	t.check(is_equal_approx(f, 1.5) and absf(got.position.x - want.position.x) < 0.01 and absf(got.position.y - want.position.y) < 0.01
-		and absf(got.size.x - want.size.x) < 0.01 and absf(got.size.y - want.size.y) < 0.01, "to_overlay: a design-frame rect at 960x540 maps by frame_scale and design_offset (%s vs %s)" % [got, want])
-	t.check(TipOverlay.to_overlay(r, frame, o.surface()).is_equal_approx(got) and o.map_rect(Rect2(), frame) == Rect2(), "to_overlay is what map_rect does; an empty rect stays empty")
+	for area: Vector2i in [Vector2i(640, 360), Vector2i(960, 540), Vector2i(1920, 1080)]:
+		UiScale.set_test_area(area)
+		var frame := UiScale.design_frame(host_layer, Control.MOUSE_FILTER_STOP)
+		await t.process_frame
+		var got := o.map_rect(r, frame)
+		var f := UiScale.frame_scale()
+		var off := UiScale.design_offset()
+		var want := Rect2(off + r.position * f, r.size * f)
+		t.check(absf(got.position.x - want.position.x) < 0.01 and absf(got.position.y - want.position.y) < 0.01
+			and absf(got.size.x - want.size.x) < 0.01 and absf(got.size.y - want.size.y) < 0.01, "to_overlay at %s maps by frame_scale %s and design_offset (%s vs %s)" % [area, f, got, want])
+		t.check(TipOverlay.to_overlay(r, frame, o.surface()).is_equal_approx(got) and o.map_rect(Rect2(), frame) == Rect2(), "to_overlay is what map_rect does at %s; empty stays empty" % area)
+		frame.get_parent().free()
 	UiScale.clear_test_area()
 	host_layer.free()
+	o.free()
+
+
+## The window changes size while a card is up: the card stays inside the area and off the hole.
+static func _resize(t) -> void:
+	UiScale.set_test_area(Vector2i(1920, 1080))
+	var o := _up(t, _card(&"explain", &""), Rect2(1500, 900, 200, 60))
+	var bad := 0
+	for area: Vector2i in [Vector2i(640, 360), Vector2i(960, 540), Vector2i(1920, 1080), Vector2i(640, 360)]:
+		UiScale.set_test_area(area)
+		await t.process_frame
+		var a := Vector2(area)
+		o.update_target(Rect2(a.x * 0.7, a.y * 0.8, 60, 30))  # the host re-measures its target for the new area
+		var rect: Rect2 = o._rect
+		if not (Rect2(Vector2.ZERO, a).encloses(rect) and not rect.intersects(o._hole)) or o.surface().size != a:
+			bad += 1
+			printerr("resize: area %s card %s hole %s surface %s" % [a, rect, o._hole, o.surface().size])
+	t.check(bad == 0, "a resize with a card up: the card stays inside the area and off the hole, the surface follows (bad=%d)" % bad)
+	# Without the host re-measuring: the overlay re-places the card itself from its last target.
+	UiScale.set_test_area(Vector2i(1920, 1080))
+	await t.process_frame
+	var big: Rect2 = o._rect
+	UiScale.set_test_area(Vector2i(640, 360))
+	await t.process_frame
+	var small: Rect2 = o._rect
+	t.check(Rect2(Vector2.ZERO, Vector2(640, 360)).encloses(small) and big != small and o.surface().size == Vector2(640, 360), "the overlay re-places its card on a resize by itself")
+	UiScale.clear_test_area()
 	o.free()

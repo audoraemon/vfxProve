@@ -306,6 +306,9 @@ func handle(event: InputEvent) -> bool:
 			_eat(key, button)  # a second press in the frame the card closed
 			return true
 		return false
+	# A release the card does not own is the town's: its press came before the card (a held Ctrl, a camera drag) and must still end.
+	if (key != null and not key.pressed) or (button != null and not button.pressed):
+		return false
 	var motion := ev as InputEventMouseMotion
 	if motion != null:
 		_set_hover(_button_at(motion.position))

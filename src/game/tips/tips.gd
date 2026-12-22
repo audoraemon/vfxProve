@@ -9,8 +9,8 @@ extends Node
 ##   tip_done(cond) -> bool          tips_blocked() -> bool          tip_clock() -> float (INF off a clock)
 ##   tip_sequence() -> Array[StringName] (non-empty on the guided night only)       tip_god_type() -> String
 ##   tip_freeze(on, paused)          tip_shown(id)                    tips_off()
-## Overlay contract (TipOverlay, Task 3): show_card(card, target, last), update_target(target), hide_card(), is_up(). The target Rect2 goes to the
-## overlay as the host gave it; mapping tip_canvas() to the overlay's coordinates is the overlay's job.
+## Overlay (TipOverlay): show_card(card, target, last), update_target(target), hide_card(); its next_pressed and skip_confirmed signals call
+## next() and turn_off(). A host rect is mapped from tip_canvas() to the overlay's coordinates (TipOverlay.map_rect) before it goes there.
 
 ## The most event cards one mission night shows, and the least time between two of them (waived while a tip_sequence() runs).
 const EVENT_CAP := 3
@@ -30,7 +30,7 @@ static var _live: Tips = null
 
 var _settings: Settings
 var _settings_path := ""
-var _overlay: CanvasLayer
+var _overlay: TipOverlay
 var _slot: GodSlot
 var _write := Callable()
 var _host: Object
@@ -78,10 +78,15 @@ static func reset() -> void:
 	game_paused = Callable()
 
 
-func setup(s: Settings, settings_path: String, overlay: CanvasLayer = null) -> Tips:
+func setup(s: Settings, settings_path: String, overlay: TipOverlay = null) -> Tips:
 	_settings = s
 	_settings_path = settings_path
 	_overlay = overlay
+	if overlay != null:
+		if not overlay.next_pressed.is_connected(Tips.next):
+			overlay.next_pressed.connect(Tips.next)
+		if not overlay.skip_confirmed.is_connected(Tips.turn_off):
+			overlay.skip_confirmed.connect(Tips.turn_off)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	return self
 
@@ -348,7 +353,13 @@ func _rect(card: Dictionary) -> Rect2:
 	if target == &"" or not _host.has_method("tip_rect"):
 		return Rect2()
 	var r: Rect2 = _host.call("tip_rect", target)
-	return r if r.has_area() else Rect2()
+	if not r.has_area():
+		return Rect2()
+	if _overlay != null and _host.has_method("tip_canvas"):
+		var from: Variant = _host.call("tip_canvas")  # the host's canvas -> the overlay's (TUT-12)
+		if from is CanvasItem and is_instance_valid(from):
+			return _overlay.map_rect(r, from)
+	return r
 
 
 ## The next card that may show: the sequence's first unseen card (it shows centred when its target has no area), else the queue's first card whose
@@ -392,7 +403,7 @@ func _show(id: StringName) -> void:
 	if c.kind == &"explain" and _host.has_method("tip_freeze"):
 		_host.call("tip_freeze", true, false)
 	if _overlay != null:
-		_overlay.call("show_card", c, _rect(c), _is_last())
+		_overlay.show_card(c, _rect(c), _is_last())
 	if _host.has_method("tip_shown"):
 		_host.call("tip_shown", id)
 
@@ -412,7 +423,7 @@ func _step_current() -> void:
 		return
 	var rect := _rect(_current_card)
 	if _overlay != null:
-		_overlay.call("update_target", rect)
+		_overlay.update_target(rect)
 	if _current_card.kind == &"action" and _host.has_method("tip_done") and bool(_host.call("tip_done", _current_card.until)):
 		_finish()
 
@@ -433,7 +444,7 @@ func _hide(host_alive: bool) -> void:
 	_current = &""
 	_current_card = {}
 	if _overlay != null:
-		_overlay.call("hide_card")
+		_overlay.hide_card()
 	if was_explain and host_alive and is_instance_valid(_host) and _host.has_method("tip_freeze"):
 		_host.call("tip_freeze", false, game_paused.is_valid() and bool(game_paused.call()))
 

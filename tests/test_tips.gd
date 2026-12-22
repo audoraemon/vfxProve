@@ -46,7 +46,7 @@ class Host extends Node:
 
 
 ## An overlay that records what would show.
-class Overlay extends CanvasLayer:
+class Overlay extends TipOverlay:
 	var cards := []
 	var targets := []
 	var hides := 0

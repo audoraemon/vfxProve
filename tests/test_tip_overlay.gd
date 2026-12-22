@@ -1,0 +1,236 @@
+extends RefCounted
+## TipOverlay (Task 3): the hole and the card's place at three window sizes, the pulse, the layer, the input each card kind lets through, the close-frame
+## swallow, the Esc confirm, and the host-to-overlay mapping (TUT-12).
+
+const SIZES := [Vector2(640, 360), Vector2(960, 540), Vector2(1920, 1080)]
+
+
+static func run(t) -> void:
+	_geometry(t)
+	_pulse_and_layer(t)
+	_passes(t)
+	await _input(t)
+	await _confirm(t)
+	await _mapping(t)
+
+
+static func _key(code: Key, pressed := true, echo := false) -> InputEventKey:
+	var e := InputEventKey.new()
+	e.keycode = code
+	e.physical_keycode = code
+	e.pressed = pressed
+	e.echo = echo
+	return e
+
+
+static func _click(p: Vector2, pressed := true, btn := MOUSE_BUTTON_LEFT) -> InputEventMouseButton:
+	var e := InputEventMouseButton.new()
+	e.position = p
+	e.button_index = btn
+	e.pressed = pressed
+	return e
+
+
+static func _move(p: Vector2) -> InputEventMouseMotion:
+	var e := InputEventMouseMotion.new()
+	e.position = p
+	return e
+
+
+static func _card(kind: StringName, allow: StringName, keys: Array = []) -> Dictionary:
+	return {"id": &"x", "title": "A title", "text": "Some words to read.", "kind": kind, "allow": allow, "keys": keys, "target": &"t"}
+
+
+static func _geometry(t) -> void:
+	t.check(TipOverlay.hole(Rect2(10, 10, 20, 20)) == Rect2(6, 6, 28, 28) and TipOverlay.hole(Rect2()) == Rect2(), "hole: grown 4, empty stays empty")
+	var card := _card(&"explain", &"")
+	card["text"] = "A line of text that is long enough to wrap onto a second line of the plate here."
+	var size := TipOverlay.card_size(card)
+	t.check(size.x == TipOverlay.CARD_W and size.y > 60.0 and size.y < 140.0, "card_size: 280 wide, a plate under 140 high (%s)" % size)
+	var longer := _card(&"explain", &"")
+	longer["text"] = ""
+	t.check(TipOverlay.card_size(longer).y < size.y, "card_size: no text, a shorter plate")
+	var bad := 0
+	var cases := 0
+	for area: Vector2 in SIZES:
+		UiScale.set_test_area(Vector2i(area))
+		var w := area.x
+		var h := area.y
+		var targets: Array[Rect2] = [
+			Rect2(0, 0, 30, 20), Rect2(w - 30, 0, 30, 20), Rect2(0, h - 20, 30, 20), Rect2(w - 30, h - 20, 30, 20),
+			Rect2(w * 0.5 - 15, 0, 30, 20), Rect2(w * 0.5 - 15, h - 20, 30, 20), Rect2(0, h * 0.5 - 10, 30, 20), Rect2(w - 30, h * 0.5 - 10, 30, 20),
+			Rect2(w * 0.5 - 15, h * 0.5 - 10, 30, 20), Rect2(w * 0.2, 0, w * 0.6, 24),
+		]
+		for target in targets:
+			var hole := TipOverlay.hole(target)
+			var c := TipOverlay.card_rect(hole, size, area)
+			cases += 1
+			if not (Rect2(Vector2.ZERO, area).encloses(c) and not c.intersects(hole)):
+				bad += 1
+				printerr("card_rect: area %s target %s -> %s" % [area, target, c])
+		t.check(TipOverlay.card_rect(Rect2(), size, area).get_center().distance_to(area * 0.5) < 1.0, "no target: centred at %s" % area)
+		UiScale.clear_test_area()
+	t.check(bad == 0 and cases == 30, "card_rect: inside the area and off the hole, %d cases at three sizes (bad=%d)" % [cases, bad])
+	# Tries below first; a hole that fills the bottom pushes the card above it.
+	var area := Vector2(640, 360)
+	var below := TipOverlay.card_rect(TipOverlay.hole(Rect2(300, 100, 40, 20)), size, area)
+	t.check(is_equal_approx(below.position.y, TipOverlay.hole(Rect2(300, 100, 40, 20)).end.y + TipOverlay.GAP), "card_rect: below the hole, GAP away")
+	var above := TipOverlay.card_rect(TipOverlay.hole(Rect2(300, 300, 40, 40)), size, area)
+	t.check(above.end.y <= 296.0, "card_rect: no room below, above")
+	var squeezed := TipOverlay.card_rect(Rect2(0, 0, 640, 340), size, area)  # nothing fits: the side with most room, clamped inside
+	t.check(Rect2(Vector2.ZERO, area).encloses(squeezed), "card_rect: no side fits, still inside the area")
+
+
+static func _pulse_and_layer(t) -> void:
+	var lo := 9.0
+	var hi := -9.0
+	var periodic := true
+	for i in 121:
+		var x := i * 0.01
+		var p := TipOverlay.pulse(x)
+		lo = minf(lo, p)
+		hi = maxf(hi, p)
+		if absf(p - TipOverlay.pulse(x + 1.2)) > 0.0001:
+			periodic = false
+	t.check(TipOverlay.pulse(0.0) >= 0.55 and lo >= 0.55 - 0.0001 and lo < 0.56 and hi <= 1.0 + 0.0001 and hi > 0.99, "pulse spans 0.55..1.0 (%f..%f)" % [lo, hi])
+	t.check(periodic, "pulse: period 1.2")
+	t.check(TipOverlay.LAYER == 15 and TipOverlay.LAYER > ThreatAlert.LAYER and TipOverlay.LAYER < 20 and TipOverlay.LAYER < ChamberPageFade.LAYER, "layer 15: over the loss warning, under pause and the page fade")
+
+
+static func _passes(t) -> void:
+	var hole := Rect2(100, 100, 40, 40)
+	var inside := _click(Vector2(120, 120))
+	var outside := _click(Vector2(10, 10))
+	var explain := _card(&"explain", &"")
+	t.check(not TipOverlay.passes(explain, hole, inside) and not TipOverlay.passes(explain, hole, outside) and not TipOverlay.passes(explain, hole, _key(KEY_A)), "explain: nothing passes, not even the hole")
+	var target := _card(&"action", &"target", [KEY_1, KEY_Z])
+	t.check(TipOverlay.passes(target, hole, inside) and not TipOverlay.passes(target, hole, outside), "target: a click in the hole passes, one outside does not")
+	t.check(TipOverlay.passes(target, hole, _key(KEY_1)) and TipOverlay.passes(target, hole, _key(KEY_Z)) and not TipOverlay.passes(target, hole, _key(KEY_Q)), "target: the card's keys pass, KEY_Q does not")
+	t.check(TipOverlay.passes(target, hole, _key(KEY_1, false)) and not TipOverlay.passes(target, hole, _key(KEY_1, true, true)), "target: a key's release passes, its echo never")
+	var all := _card(&"action", &"all")
+	t.check(TipOverlay.passes(all, hole, outside) and TipOverlay.passes(all, hole, _move(Vector2(5, 5))) and TipOverlay.passes(all, hole, _click(Vector2(5, 5), true, MOUSE_BUTTON_WHEEL_UP)), "all: drags, clicks and the wheel pass")
+	t.check(TipOverlay.passes(all, hole, _key(KEY_W)) and not TipOverlay.passes(all, hole, _key(KEY_ENTER)) and not TipOverlay.passes(all, hole, _key(KEY_SPACE))
+		and not TipOverlay.passes(all, hole, _key(KEY_ESCAPE)) and not TipOverlay.passes(all, hole, _key(KEY_W, true, true)), "all: every key but Enter, Space, Esc; an echo never")
+	var keyless := _card(&"action", &"target")
+	keyless.erase("keys")
+	t.check(not TipOverlay.passes(keyless, hole, _key(KEY_1)) and TipOverlay.passes(keyless, hole, inside), "target with no keys: none pass")
+
+
+## A node tree for the overlay: it sits on the test's root so its Control has a canvas.
+static func _up(t, card: Dictionary, target := Rect2(100, 100, 40, 40), last := false) -> TipOverlay:
+	var o := TipOverlay.new()
+	t.root.add_child(o)
+	o.show_card(card, target, last)
+	return o
+
+
+static func _input(t) -> void:
+	await t.process_frame
+	UiSound.asked.clear()
+	var o := _up(t, _card(&"explain", &""), Rect2(300, 150, 40, 20))
+	t.check(o.is_up() and o.visible and UiSound.asked.has(&"ui_notice"), "show_card: up, visible, ui_notice")
+	var nexts := [0]
+	o.next_pressed.connect(func() -> void: nexts[0] += 1)
+	t.check(o.handle(_key(KEY_ENTER)), "explain: Enter is swallowed")
+	t.check(nexts[0] == 1, "explain: Enter emits next_pressed once")
+	for i in 2:
+		o.handle(_key(KEY_ENTER, true, true))
+	o.handle(_key(KEY_ENTER, false))
+	t.check(nexts[0] == 1, "explain: two frames of Enter echo and the release emit nothing more (%d)" % nexts[0])
+	t.check(o.handle(_key(KEY_SPACE)) and nexts[0] == 2, "explain: Space is a Next as well")
+	o.handle(_key(KEY_SPACE, false))
+	# Close by the Next button: the press and its release never reach the town, nor a second press in the closing frame.
+	var next_rect: Rect2 = o._buttons()[0]
+	t.check(next_rect.has_area() and o.handle(_click(next_rect.get_center())) and nexts[0] == 3, "explain: the Next button emits and swallows its click")
+	o.hide_card()
+	t.check(not o.is_up() and not o.visible, "hide_card: down")
+	t.check(o.handle(_click(next_rect.get_center(), false)), "the click's release is swallowed after the card closed")
+	t.check(o.handle(_click(Vector2(5, 5))), "a press in the frame a card closed is swallowed")
+	await t.process_frame
+	t.check(not o.handle(_click(Vector2(5, 5))) and not o.handle(_key(KEY_ENTER, false)), "a frame later, with no card, nothing is swallowed")
+	# The last card says Got it.
+	o.show_card(_card(&"explain", &""), Rect2(300, 150, 40, 20), true)
+	t.check(o._buttons()[0].has_area() and o._buttons()[0].size.x != next_rect.size.x, "the last card's button is Got it (wider than Next)")
+	o.hide_card()
+	o.free()
+
+	# An action card has no Next: Enter and Space do nothing; Skip tips and Esc stay.
+	var a := _up(t, _card(&"action", &"all"), Rect2())
+	var presses := [0]
+	a.next_pressed.connect(func() -> void: presses[0] += 1)
+	t.check(a.handle(_key(KEY_ENTER)) and a.handle(_key(KEY_SPACE)) and presses[0] == 0, "action card: Enter and Space swallowed, no Next")
+	t.check(not a._buttons()[0].has_area() and a._buttons()[1].has_area(), "action card: no Next button, Skip tips stays")
+	# F10: on an `all` card the Control takes only the plate; a drag and the wheel elsewhere reach the unhandled input.
+	var plate: Rect2 = a._rect
+	var far := Vector2(2, 2) if not plate.has_point(Vector2(2, 2)) else plate.end + Vector2(5, 5)
+	t.check(a.has_point(plate.get_center()) and not a.has_point(far), "F10, all: the Control takes the plate only")
+	t.check(not a.handle(_move(far)) and not a.handle(_click(far, true, MOUSE_BUTTON_WHEEL_UP)) and not a.handle(_click(far)), "F10, all: a drag, the wheel and a click pass")
+	t.check(not a.handle(_key(KEY_W)), "all: other keys pass")
+	a.free()
+	var tg := _up(t, _card(&"action", &"target", [KEY_1]), Rect2(300, 150, 40, 20))
+	t.check(tg.has_point(Vector2(5, 5)) and not tg.has_point(Vector2(320, 160)), "F10, target: the Control takes everything but the hole")
+	t.check(not tg.handle(_click(Vector2(320, 160))) and tg.handle(_click(Vector2(5, 5))) and not tg.handle(_key(KEY_1)) and tg.handle(_key(KEY_Q)), "target: the hole's click and its keys pass, the rest is swallowed")
+	tg.free()
+	var ex := _up(t, _card(&"explain", &""), Rect2(300, 150, 40, 20))
+	t.check(ex.has_point(Vector2(5, 5)) and ex.has_point(Vector2(320, 160)), "explain: the Control takes everywhere")
+	ex.free()
+	var none := TipOverlay.new()
+	t.root.add_child(none)
+	t.check(not none.has_point(Vector2(5, 5)) and not none.handle(_key(KEY_ENTER)) and not none.handle(_key(KEY_ESCAPE)), "no card: no point, nothing swallowed")
+	none.free()
+
+
+static func _confirm(t) -> void:
+	var o := _up(t, _card(&"explain", &""), Rect2(300, 150, 40, 20))
+	var log := []
+	o.answered.connect(func(yes: bool) -> void: log.append(["answered", yes]))
+	o.skip_confirmed.connect(func() -> void: log.append(["skip"]))
+	t.check(o.handle(_key(KEY_ESCAPE)) and o._mode == TipOverlay.Mode.CONFIRM, "Esc on a card asks to turn tips off")
+	t.check(o.handle(_key(KEY_ESCAPE, false)), "Esc's release is swallowed")
+	t.check(o.handle(_key(KEY_ESCAPE)) and o._mode == TipOverlay.Mode.CARD and log == [["answered", false]], "Esc again is No: back to the card, no skip")
+	o.handle(_key(KEY_ESCAPE, false))
+	log.clear()
+	o.handle(_key(KEY_ESCAPE))
+	o.handle(_key(KEY_ESCAPE, false))
+	var yes: Rect2 = o._buttons()[2]
+	t.check(yes.has_area() and o.handle(_click(yes.get_center())) and log == [["answered", true], ["skip"]], "the Yes button: answered(true) then skip_confirmed (%s)" % [log])
+	o.handle(_click(yes.get_center(), false))
+	log.clear()
+	o.handle(_move(Vector2(5, 5)))
+	o.handle(_key(KEY_ESCAPE))
+	o.handle(_key(KEY_ESCAPE, false))
+	t.check(o.handle(_key(KEY_ENTER)) and log == [["answered", true], ["skip"]], "Enter on the confirm is Yes")
+	o.hide_card()
+	# show_choice: Enter = yes, Esc = no, no skip signal.
+	log.clear()
+	o.show_choice("Pick", "One of two.", "Go", "Stay")
+	t.check(o.is_up() and o.handle(_key(KEY_ENTER)) and log == [["answered", true]] and not o.is_up(), "show_choice: Enter = yes, closes, no skip_confirmed")
+	o.handle(_key(KEY_ENTER, false))
+	log.clear()
+	o.show_choice("Pick", "One of two.", "Go", "Stay")
+	t.check(o.handle(_key(KEY_ESCAPE)) and log == [["answered", false]] and not o.is_up(), "show_choice: Esc = no")
+	o.handle(_key(KEY_ESCAPE, false))
+	t.check(o.handle(_click(Vector2(1, 1))) == false, "no choice up: a click passes")
+	o.free()
+
+
+static func _mapping(t) -> void:
+	UiScale.set_test_area(Vector2i(960, 540))
+	var o := TipOverlay.new()
+	t.root.add_child(o)
+	var host_layer := CanvasLayer.new()
+	host_layer.layer = 10
+	t.root.add_child(host_layer)
+	var frame := UiScale.design_frame(host_layer, Control.MOUSE_FILTER_STOP)
+	await t.process_frame
+	var r := Rect2(10, 20, 30, 40)
+	var got := o.map_rect(r, frame)
+	var f := UiScale.frame_scale()
+	var off := UiScale.design_offset()
+	var want := Rect2(off + r.position * f, r.size * f)
+	t.check(is_equal_approx(f, 1.5) and absf(got.position.x - want.position.x) < 0.01 and absf(got.position.y - want.position.y) < 0.01
+		and absf(got.size.x - want.size.x) < 0.01 and absf(got.size.y - want.size.y) < 0.01, "to_overlay: a design-frame rect at 960x540 maps by frame_scale and design_offset (%s vs %s)" % [got, want])
+	t.check(TipOverlay.to_overlay(r, frame, o.surface()).is_equal_approx(got) and o.map_rect(Rect2(), frame) == Rect2(), "to_overlay is what map_rect does; an empty rect stays empty")
+	UiScale.clear_test_area()
+	host_layer.free()
+	o.free()

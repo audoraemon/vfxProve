@@ -91,6 +91,7 @@ static func run(t) -> void:
 	await _chamber(t)
 	await _after_and_global(t)
 	await _two_gods(t)
+	await _twice(t)
 	await _blocked_and_stale(t)
 	await _targets(t)
 	await _sequence(t)
@@ -214,6 +215,24 @@ static func _two_gods(t) -> void:
 	Tips.screen_ready(host, &"slots")
 	tips.advance(0.1)
 	t.check(Tips.current() == &"", "and not again for the other god")
+	_done(t, tips, host)
+
+
+static func _twice(t) -> void:
+	var god := GodSlot.make(1, "ruin", 5)
+	var made := await _make(t, god)
+	var tips: Tips = made[0]
+	var host := Host.new()
+	host.rects = {&"bar": Rect2(0, 0, 9, 9), &"station:descend": Rect2(0, 0, 9, 9)}
+	Tips.screen_ready(host, &"chamber")
+	tips.advance(0.1)
+	Tips.screen_ready(host, &"chamber")
+	Tips.screen_ready(host, &"chamber")
+	t.check(Tips.current() == &"ch_room", "the card stays up through a second screen_ready")
+	Tips.next()
+	tips.advance(0.1)
+	tips.advance(0.1)
+	t.check(Tips.current() == &"ch_bar" and Tips.history() == [&"ch_room", &"ch_bar"], "a closed card does not show again after a repeated screen_ready")
 	_done(t, tips, host)
 
 
@@ -360,7 +379,7 @@ static func _chain(t) -> void:
 	var made := await _make(t, god)
 	var tips: Tips = made[0]
 	var host := Host.new()
-	host.rects = {&"objectives": Rect2(0, 0, 9, 9), &"task": Rect2(0, 0, 9, 9), &"clock": Rect2(0, 0, 9, 9), &"wishes": Rect2(0, 0, 9, 9)}
+	host.rects = {&"objectives": Rect2(0, 0, 9, 9), &"task": Rect2(0, 0, 9, 9), &"clock": Rect2(0, 0, 9, 9), &"wishes": Rect2(0, 0, 9, 9), &"traits": Rect2(0, 0, 9, 9), &"gaze": Rect2(0, 0, 9, 9), &"keeper": Rect2(0, 0, 9, 9)}
 	Tips.screen_ready(host, &"mission")
 	Tips.event(&"intro_done")
 	tips.advance(0.1)
@@ -379,7 +398,21 @@ static func _chain(t) -> void:
 	_step(tips, 5.0)
 	Tips.event(&"first_wish")
 	tips.advance(0.1)
-	t.check(Tips.current() == &"m_wishes", "a separate event 5 s later is still allowed (the chain counted once)")
+	t.check(Tips.current() == &"", "an event 5 s after the chain closed is held back: the gap starts when its last card closes (it is not queued, as in the cap test)")
+	_step(tips, 16.0)
+	Tips.event(&"first_wish")
+	tips.advance(0.1)
+	t.check(Tips.current() == &"m_wishes", "21 s after the chain closed the next event shows: the chain took one cap slot, not three")
+	Tips.next()
+	_step(tips, 25.0)
+	Tips.event(&"first_traits")
+	Tips.event(&"first_gaze")
+	tips.advance(0.1)
+	Tips.next()
+	_step(tips, 25.0)
+	Tips.event(&"keeper_sent")
+	tips.advance(0.1)
+	t.check(Tips.current() == &"" and Tips.history().size() == 5, "the cap holds: chain + two more events fill EVENT_CAP (history %s)" % [Tips.history()])
 	_done(t, tips, host)
 
 

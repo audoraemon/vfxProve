@@ -41,6 +41,7 @@ var _dropped := {}  ## ids dropped or skipped for this visit
 var _replayed := {}  ## ids queued by replay(): they may drop like events
 var _session_seen := {}  ## non-global ids seen with no god open
 var _current := &""
+var _current_follow := false  ## the card up is a follow-up in a chain
 var _current_card := {}
 var _history: Array[StringName] = []
 var _now := 0.0
@@ -207,7 +208,7 @@ func _open(host: Node, key: StringName) -> void:
 	_night_last = -INF
 	_last_closed = &""
 	for c: Dictionary in TipBook.for_screen(key):
-		if c.trigger == &"enter" and not _is_seen(c.id):
+		if c.trigger == &"enter" and not _is_seen(c.id) and c.id != _current:
 			_queue.append(c.id)
 
 
@@ -381,9 +382,10 @@ func _show(id: StringName) -> void:
 	_queue.erase(id)
 	_waited.erase(id)
 	_current = id
+	_current_follow = follow
 	_current_card = c
 	if _counts(c) and not follow:
-		_night_events += 1  # only the head of a chain counts; its gap clock starts with a card that has no follow-up behind it
+		_night_events += 1  # a chain counts once (its head); its gap clock starts when its last card closes (_finish)
 		if not _has_follower(id):
 			_night_last = _now
 	_history.append(id)
@@ -418,6 +420,8 @@ func _step_current() -> void:
 ## Mark the card seen and close it.
 func _finish() -> void:
 	var id := _current
+	if _current_follow and _counts(_current_card) and not _has_follower(id):
+		_night_last = _now  # the chain's last card closes: the gap starts
 	_hide(true)
 	_mark(id)
 	_last_closed = id

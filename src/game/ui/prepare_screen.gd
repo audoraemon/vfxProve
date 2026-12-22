@@ -163,7 +163,43 @@ func setup(def: MissionDef, preselect: PackedStringArray, tier := ResponseProfil
 	_ui = UiScale.design_frame(layer, Control.MOUSE_FILTER_STOP)  # today's 640x360 coordinates, centred in the area
 	_ui.draw.connect(_draw_ui)
 	_ui.gui_input.connect(_on_gui_input)
+	if god != null:  # the tutorial's cards belong to a god's night, not to the board's test mode
+		Tips.screen_ready(self, &"prepare")
+		if read_only:
+			Tips.event(&"gauge_night")
+		if god.sealed != "":
+			Tips.event(&"first_sealed")
 	return self
+
+
+func _exit_tree() -> void:
+	Tips.screen_gone(self)
+
+
+## The tutorial's host contract (Tips): the rect of a card's target in tip_canvas(), Rect2() when it is not on screen.
+func tip_rect(target: StringName) -> Rect2:
+	match target:
+		&"briefing":
+			return PANEL
+		&"might":
+			return LOADOUT_BAR if read_only else Rect2()
+		&"manifest":
+			return MANIFEST_RECT
+		&"sealed":
+			if god == null or god.sealed == "":
+				return Rect2()
+			var keys := shown()
+			var at := keys.find(god.sealed)
+			if at >= 0:
+				return cell_rect(at, keys.size())
+			var count := tabs().size()  # the barred power is on another tab: the tab that holds it
+			var tab_at := tabs().find(_tab_of(god.sealed))
+			return tab_rect(tab_at, count) if tab_at >= 0 else Rect2()
+	return Rect2()
+
+
+func tip_canvas() -> CanvasItem:
+	return _ui
 
 
 ## What setup() reads, for ChamberPrewarm (the Rite Door's zoom opens this screen): every power's two icons and its preview clip.

@@ -202,7 +202,38 @@ func setup(slot: GodSlot, p_dev := false) -> WorldMap:
 	_top = _layer(_draw_top)
 	_top.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	set_process(moving)
+	Tips.screen_ready(self, &"world")
 	return self
+
+
+func _exit_tree() -> void:
+	Tips.screen_gone(self)
+
+
+## The tutorial's host contract (Tips): the rect of a card's target in tip_canvas(), Rect2() when it is not on screen. The cards are drawn
+## only while the fan is open (TUT-11).
+func tip_rect(target: StringName) -> Rect2:
+	if not fan_open or cards.is_empty():
+		return Rect2()
+	match target:
+		&"first_card":
+			return card_rect(0, cards.size())
+		&"card_pay":
+			return card_pay_rect(0, cards.size())
+		&"tier_mark":
+			for i in cards.size():
+				if cards[i].tier >= 2:
+					return card_badge_rect(i, cards.size())
+	return Rect2()
+
+
+func tip_canvas() -> CanvasItem:
+	return _ui
+
+
+## No card while a town's opening scene plays or the page rises or sinks.
+func tips_blocked() -> bool:
+	return busy()
 
 
 func _layer(draw_fn: Callable) -> Control:
@@ -441,6 +472,11 @@ func open_fan() -> void:
 	focus = cards.size() - 1
 	UiSound.play(&"ui_click")
 	_redraw()
+	Tips.event(&"fan_open")
+	for c in cards:
+		if c.tier >= 2:
+			Tips.event(&"first_tier2_card")
+			break
 
 
 ## Folds the fan away without a pick.
@@ -504,6 +540,22 @@ static func card_rect(i: int, n: int) -> Rect2:
 	var w := minf(CARD_W, (640.0 - 2.0 * CARD_MARGIN - CARD_GAP * float(n - 1)) / float(maxi(n, 1)))
 	var total := w * float(n) + CARD_GAP * float(n - 1)
 	return Rect2(roundf(320.0 - total * 0.5) + float(i) * (w + CARD_GAP), CARD_Y, w, CARD_H)
+
+
+## Where card `i`'s pay lines (Believers, Divine Power) are drawn: under the trait band, as _draw_fan() writes them.
+static func card_pay_rect(i: int, n: int) -> Rect2:
+	var r := card_rect(i, n)
+	var band := band_rect(r)
+	return Rect2(r.position.x + 4.0, band.end.y + 1.0, r.size.x - 8.0, 26.0)
+
+
+## Where card `i`'s tier badge ("TIER II") is drawn: the top right of the text block, as _body() writes it.
+func card_badge_rect(i: int, n: int) -> Rect2:
+	var r := card_rect(i, n)
+	var badge := "TIER %s" % _roman(cards[i].tier) if i < cards.size() else "TIER I"
+	var w := UiTheme.width(badge, UiTheme.SIZE_SMALL)
+	var base := r.position.y + 3.0 + ART_H + 13.0
+	return Rect2(r.end.x - 6.0 - w - 2.0, base - 10.0, w + 4.0, 13.0)
 
 
 ## The card under a frame point, or -1.

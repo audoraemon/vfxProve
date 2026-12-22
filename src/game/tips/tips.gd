@@ -201,7 +201,9 @@ func advance(delta: float) -> void:
 
 
 func _open(host: Node, key: StringName) -> void:
-	if _screen != &"" and (host != _host or key != _screen):
+	if _screen != &"" and host == _host and key == _screen:
+		return  # the same screen again: nothing changes (the night's cap, gap and chain stay)
+	if _screen != &"":
 		_close_host()
 	_connect_host(host)
 	_screen = key

@@ -158,11 +158,46 @@ func setup(slot: GodSlot, p_line := "", p_dev := false, p_from := "") -> GodCham
 	_sync_canvas()
 	if transitions:
 		_prewarm()
+	Tips.screen_ready(self, &"chamber")
+	_raise_tips()
 	return self
 
 
 func _exit_tree() -> void:
 	_pending = ""  # a room torn down mid-zoom sends nothing
+	Tips.screen_gone(self)
+
+
+## The tutorial's first-time events, raised as the room opens (Tips shows only the cards of this screen, and each only once).
+func _raise_tips() -> void:
+	if _slot.points > 0:
+		Tips.event(&"first_point")
+	if status.faith_affordable():
+		Tips.event(&"first_faith")
+	if status.awaken_shown() and not status.awaken_dim():
+		Tips.event(&"awaken_ready")
+	if _slot.notice > 50:
+		Tips.event(&"notice_half")
+
+
+## The tutorial's host contract (Tips): the rect of a card's target in tip_canvas(), Rect2() when it is not on screen.
+func tip_rect(target: StringName) -> Rect2:
+	if target == &"bar":
+		return bar_rect()
+	if target == &"notice":
+		return bar_parts().notice
+	if String(target).begins_with("station:"):
+		return menu_rect(String(target).substr(8))
+	return Rect2()
+
+
+func tip_canvas() -> CanvasItem:
+	return _ui
+
+
+## No card while the room zooms into or out of a station.
+func tips_blocked() -> bool:
+	return in_transition()
 
 
 ## Called once from setup() where transitions play. The stations' pages and the transition's sounds start loading on other threads

@@ -387,6 +387,11 @@ func phase() -> Phase:
 	return _phase
 
 
+## True while the vortex, the cloud sky or the dive is up (the tutorial's cards wait).
+func busy() -> bool:
+	return _phase != Phase.IDLE
+
+
 ## Seconds into the current phase (real time: the time scale never stretches it).
 func clock() -> float:
 	return _t

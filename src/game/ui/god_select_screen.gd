@@ -114,7 +114,29 @@ func setup() -> GodSelectScreen:
 	for k in SPARK_COUNT:
 		_sparks.append(PackedFloat32Array([float(k) / SPARK_COUNT + rng.randf_range(-0.04, 0.04),
 			ORBIT_RX + rng.randf_range(-3.0, 3.0), ORBIT_RY + rng.randf_range(-1.5, 1.5)]))
+	Tips.screen_ready(self, &"god_select")
 	return self
+
+
+func _exit_tree() -> void:
+	Tips.screen_gone(self)
+
+
+## The tutorial's host contract (Tips): the rect of a card's target in tip_canvas(), Rect2() when it is not on screen.
+func tip_rect(target: StringName) -> Rect2:
+	match target:
+		&"ring":
+			var r := ring_rect(0)
+			for i in range(1, GodTree.RING.size()):
+				r = r.merge(ring_rect(i))
+			return r
+		&"detail":
+			return INFO_RECT
+	return Rect2()
+
+
+func tip_canvas() -> CanvasItem:
+	return _ui
 
 
 func _process(delta: float) -> void:

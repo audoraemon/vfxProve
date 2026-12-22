@@ -44,7 +44,30 @@ func setup(base := GodSlot.PATH_BASE) -> SlotScreen:
 	_ui = UiScale.design_frame(layer, Control.MOUSE_FILTER_STOP)  # today's 640x360 coordinates, centred in the area
 	_ui.draw.connect(_draw_ui)
 	_ui.gui_input.connect(_on_gui_input)
+	Tips.screen_ready(self, &"slots")
 	return self
+
+
+func _exit_tree() -> void:
+	Tips.screen_gone(self)
+
+
+## The tutorial's host contract (Tips): the rect of a card's target in tip_canvas(), Rect2() when it is not on screen.
+func tip_rect(target: StringName) -> Rect2:
+	if target == &"new_slot":
+		for i in GodSlot.COUNT:
+			if god(i) == null:
+				return button_rect(i, "new")
+	return Rect2()
+
+
+func tip_canvas() -> CanvasItem:
+	return _ui
+
+
+## No card over the delete / overwrite question.
+func tips_blocked() -> bool:
+	return pending != ""
 
 
 ## Slot `i`'s row (0-2).

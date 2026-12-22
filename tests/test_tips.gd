@@ -92,6 +92,7 @@ static func run(t) -> void:
 	await _after_and_global(t)
 	await _two_gods(t)
 	await _twice(t)
+	await _twice_night(t)
 	await _blocked_and_stale(t)
 	await _targets(t)
 	await _sequence(t)
@@ -204,6 +205,9 @@ static func _two_gods(t) -> void:
 	t.check(a.tips_seen.has("ch_room") and Tips.seen(&"ch_room"), "A has seen ch_room")
 	Tips.set_god(b, func() -> void: b.write(GOD))
 	t.check(not Tips.seen(&"ch_room"), "B has not")
+	host.free()  # a new god comes with a new screen (a repeated screen_ready of the same host changes nothing)
+	host = Host.new()
+	host.rects = {&"new_slot": Rect2(0, 0, 10, 10), &"bar": Rect2(0, 0, 10, 10), &"station:descend": Rect2(0, 0, 10, 10)}
 	Tips.screen_ready(host, &"chamber")
 	tips.advance(0.1)
 	t.check(Tips.current() == &"ch_room", "B sees ch_room")
@@ -234,6 +238,48 @@ static func _twice(t) -> void:
 	tips.advance(0.1)
 	tips.advance(0.1)
 	t.check(Tips.current() == &"ch_bar" and Tips.history() == [&"ch_room", &"ch_bar"], "a closed card does not show again after a repeated screen_ready")
+	_done(t, tips, host)
+
+
+## A repeated screen_ready of the open host and key must not reset the night's cap or gap.
+static func _twice_night(t) -> void:
+	var god := GodSlot.make(1, "ruin", 5)
+	var made := await _make(t, god)
+	var tips: Tips = made[0]
+	var host := Host.new()
+	host.rects = {&"wishes": Rect2(0, 0, 9, 9), &"traits": Rect2(0, 0, 9, 9), &"banner": Rect2(0, 0, 9, 9), &"gaze": Rect2(0, 0, 9, 9), &"keeper": Rect2(0, 0, 9, 9)}
+	Tips.screen_ready(host, &"mission")
+	var shown := []
+	for name: StringName in [&"first_wish", &"first_traits", &"first_why_not"]:
+		Tips.event(name)
+		tips.advance(0.01)
+		if Tips.current() != &"":
+			shown.append(Tips.current())
+			Tips.next()
+		_step(tips, 30.0)
+	t.check(shown.size() == Tips.EVENT_CAP, "the night's three event cards showed: %s" % [shown])
+	Tips.screen_ready(host, &"mission")  # again, with the same host and key
+	_step(tips, 30.0)
+	Tips.event(&"first_gaze")
+	tips.advance(0.01)
+	t.check(Tips.current() == &"", "a repeated screen_ready does not reset the night's cap: the fourth event stays out")
+	_done(t, tips, host)
+
+	# The gap too: an event 5 s after a card, with a repeated screen_ready between, is still held back.
+	god = GodSlot.make(1, "ruin", 5)
+	made = await _make(t, god)
+	tips = made[0]
+	host = Host.new()
+	host.rects = {&"wishes": Rect2(0, 0, 9, 9), &"traits": Rect2(0, 0, 9, 9)}
+	Tips.screen_ready(host, &"mission")
+	Tips.event(&"first_wish")
+	tips.advance(0.01)
+	Tips.next()
+	_step(tips, 5.0)
+	Tips.screen_ready(host, &"mission")
+	Tips.event(&"first_traits")
+	tips.advance(0.01)
+	t.check(Tips.current() == &"", "a repeated screen_ready does not reset the gap")
 	_done(t, tips, host)
 
 
@@ -273,6 +319,9 @@ static func _blocked_and_stale(t) -> void:
 	host.blocked = false
 	tips.advance(0.1)
 	t.check(Tips.current() == &"" and not Tips.seen(&"m_wishes") and god.tips_seen.is_empty(), "an event blocked 21 s is dropped and not marked")
+	host.free()  # the next visit is a new screen
+	host = Host.new()
+	host.rects = {&"wishes": Rect2(0, 0, 30, 30)}
 	Tips.screen_ready(host, &"mission")
 	Tips.event(&"first_wish")
 	tips.advance(0.1)

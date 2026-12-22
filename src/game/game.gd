@@ -296,7 +296,10 @@ var levels := {}
 ## --dev (capital plan, Task 15): the board shows its DEV tab, the dev-only missions (MissionBook.dev_missions()).
 var dev := false
 ## Endless Night's god (god P1, spec §4): the slot being played, read or made from the slot select. null outside Endless Night.
-var god: GodSlot = null
+var god: GodSlot = null:
+	set(value):
+		god = value
+		Tips.set_god(god, Callable(self, "_write_god"))  # the open god keeps the tip cards it has seen (no-op without a Tips node)
 ## Which of the three slots (1-3) `god` is, and where the slots' files live: GodSlot.PATH_BASE, FLOW_TEST_GOD under --flow-test, SHOW_GOD under --show.
 var god_slot := 0
 ## A --play run (Tier 1 rework G7): the board id it starts ("" outside it) and the god type whose two starters it plays.
@@ -559,6 +562,7 @@ func _ready() -> void:
 	add_child(_fader)
 	_transition = DescendTransition.new()
 	add_child(_transition)
+	_make_tips(args)
 	MissionPrewarm.disabled = "--no-mission-prewarm" in args  # to measure descend_build_ms without it
 	if preview:
 		add_child(DescendPreview.from_args(args, self))  # plays the transition into real nights (descend transition, Task 1)
@@ -952,6 +956,29 @@ func _ready() -> void:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
 		_remove_gods()
 		await _quit_cleanly()
+
+
+## The tutorial's two nodes, only where Tips.allowed (a window on the player's files or the tips test's own: never a scripted run). They are
+## Game's children, never a Mission's, so they outlive every screen and night.
+func _make_tips(args: PackedStringArray, headless := DisplayServer.get_name() == "headless") -> void:
+	if not Tips.allowed(args, headless):
+		return
+	var overlay := TipOverlay.new()
+	overlay.name = "TipOverlay"
+	add_child(overlay)
+	var tips := Tips.new()
+	tips.name = "Tips"
+	add_child(tips)
+	tips.setup(settings, settings_path, overlay)
+	Tips.global_block = _tips_blocked
+	Tips.game_paused = func() -> bool: return is_instance_valid(_pause)
+	Tips.set_god(god, Callable(self, "_write_god"))
+
+
+## No card while the pause menu is up, the fader is not clear, a page fades or the descend transition plays.
+func _tips_blocked() -> bool:
+	return is_instance_valid(_pause) or (is_instance_valid(_fader) and not _fader.is_clear()) \
+		or (is_instance_valid(_page_fade) and _page_fade.busy()) or (is_instance_valid(_transition) and _transition.busy())
 
 
 ## Put up a screen, taking down whatever was there.

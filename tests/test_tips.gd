@@ -95,6 +95,7 @@ static func run(t) -> void:
 	await _targets(t)
 	await _sequence(t)
 	await _clock_and_cap(t)
+	await _chain(t)
 	await _kinds(t)
 	await _gone_and_off(t)
 	await _replay_and_again(t)
@@ -352,6 +353,34 @@ static func _clock_and_cap(t) -> void:
 				Tips.next()
 		t.check(shown == ([0, 1, 2, 3, 4] if waived else [0, 3, 4]), "five mission events: %s (waived %s)" % [shown, waived])
 		_done(t, tips, host)
+
+
+static func _chain(t) -> void:
+	var god := GodSlot.make(1, "ruin", 5)
+	var made := await _make(t, god)
+	var tips: Tips = made[0]
+	var host := Host.new()
+	host.rects = {&"objectives": Rect2(0, 0, 9, 9), &"task": Rect2(0, 0, 9, 9), &"clock": Rect2(0, 0, 9, 9), &"wishes": Rect2(0, 0, 9, 9)}
+	Tips.screen_ready(host, &"mission")
+	Tips.event(&"intro_done")
+	tips.advance(0.1)
+	t.check(Tips.current() == &"m_goal", "a normal night: intro_done shows the chain's head")
+	Tips.next()
+	tips.advance(0.1)
+	t.check(Tips.current() == &"m_task", "the follow-up shows as soon as the head closes, gap ignored")
+	Tips.next()
+	tips.advance(0.1)
+	t.check(Tips.current() == &"m_clock", "and the next one")
+	_step(tips, 25.0, 1.0)  # a long read: STALE never drops a chain's card while it runs
+	t.check(Tips.current() == &"m_clock", "still up")
+	Tips.next()
+	tips.advance(0.1)
+	t.check(Tips.current() == &"" and Tips.history() == [&"m_goal", &"m_task", &"m_clock"], "back to back, in order")
+	_step(tips, 5.0)
+	Tips.event(&"first_wish")
+	tips.advance(0.1)
+	t.check(Tips.current() == &"m_wishes", "a separate event 5 s later is still allowed (the chain counted once)")
+	_done(t, tips, host)
 
 
 static func _kinds(t) -> void:

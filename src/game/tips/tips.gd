@@ -46,6 +46,7 @@ var _history: Array[StringName] = []
 var _now := 0.0
 var _night_events := 0  ## mission event cards shown this visit
 var _night_last := -INF
+var _last_closed := &""  ## the card Next / its condition closed last: the one a follow-up card's `after` names
 var _seq: Array = []  ## the host's tip_sequence(), read once a step
 
 
@@ -204,6 +205,7 @@ func _open(host: Node, key: StringName) -> void:
 	_replayed.clear()
 	_night_events = 0
 	_night_last = -INF
+	_last_closed = &""
 	for c: Dictionary in TipBook.for_screen(key):
 		if c.trigger == &"enter" and not _is_seen(c.id):
 			_queue.append(c.id)
@@ -283,9 +285,28 @@ func _replay(screen: StringName) -> void:
 
 ## Event and replayed cards drop; an enter card waits as long as its screen is up; a sequence card never drops.
 func _droppable(id: StringName) -> bool:
-	if _seq.has(id):
+	if _seq.has(id) or _in_chain(id):
 		return false
 	return _replayed.has(id) or TipBook.card(id).trigger != &"enter"
+
+
+## A follow-up: its `after` is the card just closed, on this screen. It shows as soon as that one closes, ignores EVENT_GAP, is not an event
+## card of its own (not counted toward EVENT_CAP).
+func _follows(c: Dictionary) -> bool:
+	return c.after != &"" and c.after == _last_closed and c.screen == _screen
+
+
+## True while the card's chain is still running: the card it follows is up, queued or just closed.
+func _in_chain(id: StringName) -> bool:
+	var after: StringName = TipBook.card(id).after
+	return after != &"" and (after == _current or after == _last_closed or _queue.has(after))
+
+
+func _has_follower(id: StringName) -> bool:
+	for q in _queue:
+		if TipBook.card(q).after == id:
+			return true
+	return false
 
 
 func _drop_stale() -> void:
@@ -348,7 +369,8 @@ func _next_candidate() -> StringName:
 
 func _show(id: StringName) -> void:
 	var c := TipBook.resolved(id, _god_type())
-	if _counts(c) and _seq.is_empty() and not _replayed.has(id):
+	var follow := _follows(c)
+	if _counts(c) and _seq.is_empty() and not _replayed.has(id) and not follow:
 		if _night_events >= EVENT_CAP:
 			_queue.erase(id)  # another card took the night's last place
 			_waited.erase(id)
@@ -360,9 +382,10 @@ func _show(id: StringName) -> void:
 	_waited.erase(id)
 	_current = id
 	_current_card = c
-	if _counts(c):
-		_night_events += 1
-		_night_last = _now
+	if _counts(c) and not follow:
+		_night_events += 1  # only the head of a chain counts; its gap clock starts with a card that has no follow-up behind it
+		if not _has_follower(id):
+			_night_last = _now
 	_history.append(id)
 	if c.kind == &"explain" and _host.has_method("tip_freeze"):
 		_host.call("tip_freeze", true, false)
@@ -397,6 +420,7 @@ func _finish() -> void:
 	var id := _current
 	_hide(true)
 	_mark(id)
+	_last_closed = id
 
 
 ## Close the card without marking it. `host_alive`: the host may be called (its freeze is undone).

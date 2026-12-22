@@ -107,6 +107,10 @@ const PLAY_GOD := "user://test_play_god_"
 const PLAY_SETTINGS := "user://test_play_settings.cfg"
 ## Where a --show photograph keeps its god slots: the player's `user://kak_god_<n>.cfg` is neither read nor written by a photograph.
 const SHOW_GOD := "user://test_show_god_"
+## A --tips-test run (the tutorial's play test, Tips.allowed): its own save, settings and god slots, removed at start, never the player's.
+const TIPS_SAVE := "user://test_tips_play.cfg"
+const TIPS_SETTINGS := "user://test_tips_play_settings.cfg"
+const TIPS_GOD := "user://test_tips_play_god_"
 
 ## The --show names of the soldier duties' photographs (soldier duties Task 9): a board night with one duty staged through the crowd's own calls.
 const DUTY_SHOWS := ["duty-guard", "duty-beat", "duty-corpse", "duty-cordon", "duty-sweep", "duty-gate", "duty-escort"]
@@ -443,8 +447,8 @@ static func seed_play_settings() -> Error:
 	return err
 
 
-## Which test-file branch _ready() takes, in its order: "flow" (--flow-test), else "play" (--play), else "show" (--show), else "". A static so a suite can
-## prove --play with --show or --mission stays on test files.
+## Which test-file branch _ready() takes, in its order: "flow" (--flow-test), else "play" (--play), else "show" (--show), else "tips" (--tips-test: the
+## tutorial's own play test, tips on), else "". A static so a suite can prove --play with --show or --mission stays on test files.
 static func file_branch(args: PackedStringArray) -> String:
 	if "--flow-test" in args:
 		return "flow"
@@ -452,6 +456,8 @@ static func file_branch(args: PackedStringArray) -> String:
 		return "play"
 	if Battlefield.arg_value(args, "--show") != "":
 		return "show"
+	if "--tips-test" in args:
+		return "tips"
 	return ""
 
 
@@ -519,6 +525,13 @@ func _ready() -> void:
 		# The player's settings are read once into the play file; writes then go there, never to kak_settings.cfg.
 		seed_play_settings()
 		settings_path = PLAY_SETTINGS  # on a failed copy too: the player's file is still never written
+	elif branch == "tips":
+		save_path = TIPS_SAVE  # a fresh save, settings and gods of its own (F22): the player's files are neither read nor written
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
+		settings_path = TIPS_SETTINGS
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(settings_path))
+		god_base = TIPS_GOD
+		_remove_gods()
 	elif branch == "show":
 		settings_path = SHOW_SETTINGS
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(settings_path))
@@ -730,6 +743,8 @@ func _ready() -> void:
 		_:
 			if Battlefield.arg_value(args, "--play") != "":
 				_play_begin(args)  # --play=<board id>: straight into that board night (Tier 1 rework G7)
+			elif branch == "tips":
+				go_to(Screen.SLOTS)  # --tips-test: the empty slot screen, where a new player's first card shows
 			else:
 				go_to(Screen.TITLE)
 	if show in ["legend", "legend-2"] and is_instance_valid(_mission):

@@ -245,6 +245,7 @@ const SUITES := [
 	"res://tests/test_mission_steps.gd",
 	"res://tests/test_mission_info.gd",
 	"res://tests/test_tip_book.gd",
+	"res://tests/test_tips.gd",
 	"res://tests/test_info_panel.gd",
 	"res://tests/test_mission_text.gd",
 	"res://tests/test_quota.gd",
@@ -591,6 +592,7 @@ func _reset_world() -> void:
 	Settings.live_zoom_out = Settings.ZOOM_OUT_NEAR  # the zoom-out limit a suite set
 	TownLook.active = Town.Look.CURRENT
 	Town._look_owner = 0
+	Tips.reset()  # the tutorial's statics (live node, seen cache, hooks): a suite that made a Tips must not leak it
 
 
 func _initialize() -> void:

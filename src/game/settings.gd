@@ -17,7 +17,12 @@ var zoom_out := ZOOM_OUT_DEFAULT
 ## Short transitions (descend transition, Options): no vortex and no dive into a night, and the clouds stay only while the town loads.
 var short_transitions := false
 
+## The tutorial's tip cards: on until the player turns them off (Options, or the card's own Esc), and the account-wide cards seen (TipBook.GLOBAL).
+var tips := true
+var tips_seen := PackedStringArray()
+
 const VIEW_SECTION := "view"
+const TIPS_SECTION := "tips"
 const ZOOM_OUT_NEAR := 0.85
 const ZOOM_OUT_FAR := 0.35
 ## The default limit (the user's pick, 2026-11-18): a bigger picture than the old 0.85 cap.
@@ -36,6 +41,8 @@ func load_from(path := PATH) -> Settings:
 	ui = 1.0
 	zoom_out = ZOOM_OUT_DEFAULT
 	short_transitions = false
+	tips = true
+	tips_seen = PackedStringArray()
 	var cf := ConfigFile.new()
 	if cf.load(path) != OK:
 		return self
@@ -44,6 +51,13 @@ func load_from(path := PATH) -> Settings:
 		zoom_out = clean_zoom_out(float(z))
 	var st: Variant = cf.get_value(VIEW_SECTION, "short_transitions", false)
 	short_transitions = st if typeof(st) == TYPE_BOOL else false  # anything but a bool is damage: the default
+	var tp: Variant = cf.get_value(VIEW_SECTION, "tips", true)
+	tips = tp if typeof(tp) == TYPE_BOOL else true  # anything but a bool is damage: on
+	var seen: Variant = cf.get_value(TIPS_SECTION, "seen", PackedStringArray())
+	if seen is PackedStringArray or seen is Array:
+		for id: Variant in seen:
+			if id is String and not tips_seen.has(id):
+				tips_seen.append(id)
 	for key: String in BUSES:
 		var v: Variant = cf.get_value(SECTION, key, 1.0)
 		if typeof(v) == TYPE_FLOAT or typeof(v) == TYPE_INT:
@@ -58,6 +72,8 @@ func save_to(path := PATH) -> void:
 		cf.set_value(SECTION, key, snappedf(float(get(key)), 0.001))
 	cf.set_value(VIEW_SECTION, "zoom_out", snappedf(zoom_out, 0.001))
 	cf.set_value(VIEW_SECTION, "short_transitions", short_transitions)
+	cf.set_value(VIEW_SECTION, "tips", tips)
+	cf.set_value(TIPS_SECTION, "seen", tips_seen)
 	cf.save(path)
 
 

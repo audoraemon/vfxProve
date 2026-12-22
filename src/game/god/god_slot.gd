@@ -127,6 +127,10 @@ var trophies := {}
 var relics := PackedStringArray()
 ## Crusade War 2: town id -> the last deploy there, {"at": position, "works": {"stakes": n, "oil": n, "barricade": n}}; the Deploy panel's default.
 var deploy_last := {}
+## The tutorial's tip cards this god has seen (TipBook ids; the account-wide ones live in Settings.tips_seen). An old file has none.
+var tips_seen := PackedStringArray()
+## Where the guided first night stands (TutorialNight states). A new god is pending; any other value, or none (an old god), reads done.
+var tutorial_night := TutorialNight.DONE
 ## The file's format version.
 var version := VERSION
 
@@ -225,6 +229,7 @@ static func make(n: int, god_type: String, p_seed: int) -> GodSlot:
 	s.index = n
 	s.type = god_type
 	s.seed = p_seed
+	s.tutorial_night = TutorialNight.PENDING
 	s.ensure_starting()
 	return s
 
@@ -321,6 +326,9 @@ static func read(file: String) -> GodSlot:
 	var town_last := _string(cfg.get_value(SECTION, "last_town", Conquest.HOME))
 	s.last_town = town_last if Conquest.is_town(town_last) and s.opened.has(town_last) else Conquest.HOME
 	s.set_floor(_int(cfg.get_value(SECTION, "difficulty_floor", 1), 1))
+	s.tips_seen = _strings(cfg.get_value(SECTION, "tips_seen", PackedStringArray()))
+	var tn := _string(cfg.get_value(SECTION, "tutorial_night", TutorialNight.DONE))
+	s.tutorial_night = tn if TutorialNight.STATES.has(tn) else TutorialNight.DONE  # an old god is never sent back to the tutorial
 	s.banked_wishes = _strings(cfg.get_value(SECTION, "banked_wishes", PackedStringArray()))
 	while s.banked_wishes.size() > DescendState.BANKED_LIMIT:
 		s.banked_wishes.remove_at(0)
@@ -370,6 +378,8 @@ func write(file: String) -> Error:
 	cfg.set_value(SECTION, "opened", opened)
 	cfg.set_value(SECTION, "last_town", last_town)
 	cfg.set_value(SECTION, "banked_wishes", banked_wishes)
+	cfg.set_value(SECTION, "tips_seen", tips_seen)
+	cfg.set_value(SECTION, "tutorial_night", tutorial_night)
 	return cfg.save(file)
 
 

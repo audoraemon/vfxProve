@@ -1194,3 +1194,26 @@ static func clip(key: String) -> Texture2D:
 ## Where frame `i` sits in a sheet.
 static func clip_frame(i: int) -> Rect2:
 	return Rect2(Vector2(float(i % CLIP_COLUMNS) * CLIP_SIZE.x, float(i / CLIP_COLUMNS) * CLIP_SIZE.y), Vector2(CLIP_SIZE))
+
+
+## A power's key or name standing in `text` as a whole word, any case: the word found, or "". The one copy of the copy sweep
+## (Mission Info's book, the tutorial's tip cards).
+static func named_in(text: String) -> String:
+	for p: Dictionary in POWERS:
+		for word in [String(p.get("key", "")), String(p.get("name", ""))]:
+			if word == "":
+				continue
+			var re := RegEx.create_from_string("(?i)\\b" + _escape(word) + "\\b")
+			if re.search(text) != null:
+				return word
+	return ""
+
+
+## A regex-safe copy of `word` (a power's key or name may hold a metacharacter, as Will-o'-Wisp's hyphen or a dot).
+static func _escape(word: String) -> String:
+	var out := ""
+	for ch in word:
+		if "\\^$.|?*+()[]{}-".contains(ch):
+			out += "\\"
+		out += ch
+	return out

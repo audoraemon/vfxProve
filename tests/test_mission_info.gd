@@ -48,26 +48,14 @@ static func run(t) -> void:
 	UiScale.clear_test_area()
 
 
-## A regex-safe copy of `word` (a power's key or name may hold a metacharacter, as Will-o'-Wisp's hyphen or a dot).
-static func _escape(word: String) -> String:
-	var out := ""
-	for ch in word:
-		if "\\^$.|?*+()[]{}-".contains(ch):
-			out += "\\"
-		out += ch
-	return out
-
-
-## A power's name or key as a whole word, case-insensitively, in any text the book shows.
+## A power's name or key as a whole word in any text the book shows: the one sweep, PowerBook.named_in.
 static func _names_power(text: String) -> String:
-	for p: Dictionary in PowerBook.POWERS:
-		for word in [String(p.get("key", "")), String(p.get("name", ""))]:
-			if word == "":
-				continue
-			var re := RegEx.create_from_string("(?i)\\b" + _escape(word) + "\\b")
-			if re.search(text) != null:
-				return word
-	return ""
+	return PowerBook.named_in(text)
+
+
+## A regex-safe copy of `word`: PowerBook's.
+static func _escape(word: String) -> String:
+	return PowerBook._escape(word)
 
 
 ## Every rule the book holds, for `ids`: ids the book may hold, purpose within its limit, 3-6 cards, title and text lengths, and no power named

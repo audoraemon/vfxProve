@@ -126,7 +126,31 @@ func setup(slot: GodSlot, p_state := {}) -> SkillTreeScreen:
 	_ui.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_ui.draw.connect(_draw_ui)
 	_ui.gui_input.connect(_on_gui_input)
+	Tips.screen_ready(self, &"tree")
 	return self
+
+
+func _exit_tree() -> void:
+	Tips.screen_gone(self)
+
+
+## The tutorial's host contract (Tips): the rect of a card's target in tip_canvas(), Rect2() when it is not on screen.
+## `learned` is the first learned power's node on the column that is on the wheel.
+func tip_rect(target: StringName) -> Rect2:
+	match target:
+		&"points":
+			return points_rect()
+		&"learned":
+			for tier in range(1, GodTree.TIERS + 1):
+				for i in GodTree.PER_TIER:
+					if node_state(centred, tier, i) == "learned":
+						var r := TreeWheel.NODE_R + 4.0
+						return Rect2(TreeWheel.node_at(tier, i) - Vector2(r, r), Vector2(r, r) * 2.0)
+	return Rect2()
+
+
+func tip_canvas() -> CanvasItem:
+	return _ui
 
 
 ## What the screen will read when it opens for `slot` (ChamberPrewarm, from the Chamber): {"paths": every shown spot's two icons and the

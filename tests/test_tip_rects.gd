@@ -19,6 +19,9 @@ static func run(t) -> void:
 	await _chamber(t)
 	await _world(t)
 	await _prepare(t)
+	await _results(t)
+	await _tree(t)
+	await _faith(t)
 	await _mapping(t)
 	_game(t)
 	UiScale.clear_test_area()
@@ -222,6 +225,97 @@ static func _prepare(t) -> void:
 	plain.setup(TierBook.board("warning"), PackedStringArray())
 	t.check(plain.tip_rect(&"might") == Rect2() and plain.tip_rect(&"sealed") == Rect2(), "prepare: no god, no might or sealed rect")
 	plain.free()
+
+
+## A won god night's results; `wishes` rows between the goal row and the Divine Power line.
+static func _god_result(wishes: Array) -> Dictionary:
+	return {"mission": "warning", "won": true, "reason": "warning", "time": 80.0,
+		"goal": {"label": "Stop the three warnings", "done": true},
+		"descend": {"tier": 1, "main": true, "main_reward": 10, "wishes": wishes, "earned": 30, "ascended": true},
+		"god": {"divine_power": 120, "levels": PackedInt32Array([2, 3]), "points": 2, "lost": 0, "capped": false, "level": 3,
+			"bar": [20, 50], "believers": 30, "faith": 30, "faith_total": 45, "notice": 0, "notice_change": 0, "night": 1,
+			"bests": PackedStringArray()}}
+
+
+static func _results(t) -> void:
+	var god := GodSlot.make(1, "ruin", 5)
+	var tips := await _tips(t, god)
+	var two := [{"text": "Burn the moneylender's house", "reward": 10, "state": "granted", "lost": false, "type": "fire"},
+		{"text": "Show me a sign", "reward": 5, "state": "failed", "lost": false, "type": "sign"}]
+	var screen := ResultsScreen.new().setup(_god_result(two))
+	t.root.add_child(screen)
+	var gain: Rect2 = screen.tip_rect(&"gain")
+	var wishes: Rect2 = screen.tip_rect(&"wish_rows")
+	t.check(gain.has_area() and DESIGN.encloses(gain) and wishes.has_area() and DESIGN.encloses(wishes), "results: gain and wish_rows have area inside the design frame (%s, %s)" % [gain, wishes])
+	# The Divine Power line is drawn under the board rows (_draw_descend), so the rows' rect is the one above on screen.
+	t.check(wishes.end.y <= gain.position.y + 2.0 and wishes.size.y > ResultsScreen.DESCEND_ROW, "results: the two wish rows lie over the Divine Power line, not on it (%s, %s)" % [wishes, gain])
+	t.check(screen.tip_canvas() == screen._ui and screen.tip_rect(&"nope") == Rect2(), "results: tip_canvas is the design frame, an unknown target is Rect2()")
+	var seen := _drain(tips)
+	t.check(seen == [&"rs_gain", &"rs_wishes"], "results: both cards show, gain first (%s)" % [seen])
+	screen.free()
+	var bare := ResultsScreen.new().setup(_god_result([]))
+	t.root.add_child(bare)
+	t.check(bare.tip_rect(&"gain").has_area() and bare.tip_rect(&"wish_rows") == Rect2(), "results: with no wishes wish_rows is Rect2() and gain still has area")
+	bare.free()
+	tips.free()
+	Tips.reset()
+	tips = await _tips(t, GodSlot.make(1, "ruin", 5))
+	var again := ResultsScreen.new().setup(_god_result([]))
+	t.root.add_child(again)
+	t.check(_drain(tips) == [&"rs_gain"], "results: a night without wishes shows the gain card only")
+	again.free()
+	tips.free()
+	Tips.reset()
+	# A board night with no god (no Divine Power): no hooks, no cards.
+	tips = await _tips(t, god)
+	var board := ResultsScreen.new().setup({"mission": "warning", "won": true, "reason": "warning", "time": 80.0,
+		"goal": {"label": "Stop the three warnings", "done": true}, "descend": {"tier": 1, "main": true, "main_reward": 10, "wishes": [], "earned": 10}})
+	t.root.add_child(board)
+	t.check(board.tip_rect(&"gain") == Rect2() and _drain(tips).is_empty(), "results: a board night (no god) gives no rects and no cards")
+	board.free()
+	tips.free()
+	Tips.reset()
+
+
+static func _tree(t) -> void:
+	var god := GodSlot.make(1, "ruin", 5)
+	var tips := await _tips(t, god)
+	var screen := SkillTreeScreen.new()
+	t.root.add_child(screen)
+	screen.setup(god)
+	_cards_have_rects(t, screen, &"tree", [], "tree")
+	var node := screen.tip_rect(&"learned")
+	t.check(screen.tip_rect(&"points") == screen.points_rect() and node.has_area() and screen.tip_canvas() == screen._ui, "tree: points is the points box, learned has area")
+	var first := Vector2i(-1, -1)
+	for tier in range(1, GodTree.TIERS + 1):
+		for i in GodTree.PER_TIER:
+			if first.x < 0 and screen.node_state(screen.centred, tier, i) == "learned":
+				first = Vector2i(tier, i)
+	t.check(first.x > 0 and node.get_center().is_equal_approx(TreeWheel.node_at(first.x, first.y)), "tree: learned is the first learned power's node on the wheel (%s)" % [first])
+	# Another column with nothing learned in it: no learned rect.
+	screen.centre((screen.centred + 1) % screen.columns().size())
+	t.check(screen.tip_rect(&"learned") == Rect2() and screen.tip_rect(&"points").has_area(), "tree: a column with nothing learned has no learned rect")
+	screen.centre(maxi(screen.columns().find(god.type), 0))
+	var seen := _drain(tips)
+	t.check(seen == [&"tr_points", &"tr_level"], "tree: both cards show, points first (%s)" % [seen])
+	screen.free()
+	t.check(Tips.current() == &"", "tree: freeing the screen leaves the runner quiet")
+	tips.free()
+	Tips.reset()
+
+
+static func _faith(t) -> void:
+	var god := GodSlot.make(1, "ruin", 5)
+	var tips := await _tips(t, god)
+	var screen := FaithScreen.new().setup(god)
+	t.root.add_child(screen)
+	_cards_have_rects(t, screen, &"faith", [], "faith")
+	t.check(screen.tip_rect(&"first_row") == FaithScreen.row_rect(0) and screen.tip_canvas() == screen._ui and screen.tip_rect(&"nope") == Rect2(), "faith: first_row is the first row")
+	var seen := _drain(tips)
+	t.check(seen == [&"fa_buy"], "faith: the card shows (%s)" % [seen])
+	screen.free()
+	tips.free()
+	Tips.reset()
 
 
 ## At a 960x540 area the overlay's rect is the design rect scaled by the frame and moved by the offset.

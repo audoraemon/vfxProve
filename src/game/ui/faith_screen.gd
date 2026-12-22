@@ -39,7 +39,21 @@ func setup(slot: GodSlot) -> FaithScreen:
 	_ui = UiScale.design_frame(layer, Control.MOUSE_FILTER_STOP)  # today's 640x360 coordinates, centred in the area
 	_ui.draw.connect(_draw_ui)
 	_ui.gui_input.connect(_on_gui_input)
+	Tips.screen_ready(self, &"faith")
 	return self
+
+
+func _exit_tree() -> void:
+	Tips.screen_gone(self)
+
+
+## The tutorial's host contract (Tips): the rect of a card's target in tip_canvas(), Rect2() when it is not on screen.
+func tip_rect(target: StringName) -> Rect2:
+	return row_rect(0) if target == &"first_row" else Rect2()
+
+
+func tip_canvas() -> CanvasItem:
+	return _ui
 
 
 ## The keys of GodSlot.FAITH, in order: one row each.

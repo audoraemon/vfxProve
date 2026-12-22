@@ -171,7 +171,37 @@ func setup(result: Dictionary) -> ResultsScreen:
 	else:
 		_menu = Menu.row(["replay", "change", "missions"], ["Replay", "Change powers", "Missions"], 320.0,
 			PANEL.end.y - 28.0, 120.0)
+	if endless:  # the tutorial's cards belong to a god's night, not to the board's
+		Tips.screen_ready(self, &"results")
 	return self
+
+
+func _exit_tree() -> void:
+	Tips.screen_gone(self)
+
+
+## The tutorial's host contract (Tips): the rect of a card's target in tip_canvas(), Rect2() when it is not on screen.
+## `gain` is the Divine Power line with its bar; `wish_rows` the board rows under the goal row (Rect2() when the night had no wishes).
+func tip_rect(target: StringName) -> Rect2:
+	if not endless:
+		return Rect2()
+	var rows := descend_rows(_result).size()
+	match target:
+		&"gain":
+			if crusade_lost(_result) or god_lines(_result).is_empty():
+				return Rect2()
+			var y := DESCEND_TOP + DESCEND_ROW * float(rows) + 4.0  # the line's baseline (_draw_god_lines)
+			var w := maxf(UiTheme.width(god_lines(_result)[0], UiTheme.SIZE_BODY), BAR_WIDTH) + 8.0
+			return Rect2(roundf(320.0 - w * 0.5), y - 12.0, w, 12.0 + 4.0 + BAR_HEIGHT + 2.0)
+		&"wish_rows":
+			if rows < 2:
+				return Rect2()
+			return Rect2(DESCEND_L - 4.0, DESCEND_TOP + DESCEND_ROW - 12.0, DESCEND_R - DESCEND_L + 8.0, DESCEND_ROW * float(rows - 1))
+	return Rect2()
+
+
+func tip_canvas() -> CanvasItem:
+	return _ui
 
 
 func _unhandled_input(event: InputEvent) -> void:

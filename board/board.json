@@ -1,9 +1,11 @@
 {
- "hash": "5b209de35457c7fe",
- "updated": "2026-12-22T03:32:55+07:00",
+ "hash": "a3951357edb58ff5",
+ "updated": "2026-12-23T03:15:21+07:00",
  "changes": {
-  "date": "<t:1797885175:f>",
-  "items": []
+  "date": "<t:1797970521:f>",
+  "items": [
+   "New: Tutorial: spotlight cards + guided first night (in progress)"
+  ]
  },
  "snapshot": {
   "project": {
@@ -1718,6 +1720,15 @@
     "updated": "2026-11-23",
     "order": 917
    },
+   "tutorial": {
+    "title": "Tutorial: spotlight cards + guided first night",
+    "status": "doing",
+    "area": "UI",
+    "needs_you": false,
+    "branch": "feat/tutorial",
+    "updated": "2026-12-23",
+    "order": 950
+   },
    "ui-font-atlas": {
     "title": "Bake the whole UI font into one bitmap atlas (win back ~3-6% fps)",
     "status": "todo",
@@ -2494,18 +2505,18 @@
   "branches": [
    {
     "name": "feat/crusade-war-4",
-    "ahead": 61,
+    "ahead": 88,
     "behind": 4,
-    "date": "2026-12-22",
-    "subject": "fix: woken ranks go back to their places, ranks look like the fighters beside them, and a squad rallies as a whole",
+    "date": "2026-12-23",
+    "subject": "feat: idle front men rest as ranks and wake when a foe comes near (CW4 A6)",
     "pushed": false
    },
    {
-    "name": "feat/cw4-host",
-    "ahead": 20,
-    "behind": 4,
-    "date": "2026-12-22",
-    "subject": "fix: a released figure finds his own row of the roll, a man back at his place forgets where he stood, a freed sleeper is passed over, the ranks' shadows and light follow a change of look at once",
+    "name": "feat/tutorial",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-23",
+    "subject": "docs: design for the tutorial (spotlight cards, guided first night on The Warning)",
     "pushed": false
    },
    {
@@ -2514,6 +2525,22 @@
     "behind": 4,
     "date": "2026-12-22",
     "subject": "ci: check run of cw4 host",
+    "pushed": true
+   },
+   {
+    "name": "ci/cw4-merged",
+    "ahead": 1,
+    "behind": 4,
+    "date": "2026-12-22",
+    "subject": "ci: check run of cw4 merged",
+    "pushed": true
+   },
+   {
+    "name": "ci/cw4-probe",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-22",
+    "subject": "ci: check run of cw4 probe",
     "pushed": true
    },
    {

@@ -93,11 +93,6 @@ const PROFILE_RIGHT := 626.0
 const COLUMN_GAP := 8.0
 
 var _ui: Control
-var _portrait_art: Control  # the chosen card's painting (mipmapped), under its numeral
-var _portrait_ink: Control  # and the numeral, nearest
-var _portrait_face := {}
-var _portrait_fx := {"no_text": true}
-var _portrait_at := Rect2()
 ## A god's draft (god P1): type -> its draftable keys in spot order, made in setup() (empty for every other mission).
 var _god_tabs := {}
 ## Both icon sizes, loaded once here and never inside _draw() (a texture loaded while drawing can reach the
@@ -168,21 +163,6 @@ func setup(def: MissionDef, preselect: PackedStringArray, tier := ResponseProfil
 	_ui = UiScale.design_frame(layer, Control.MOUSE_FILTER_STOP)  # today's 640x360 coordinates, centred in the area
 	_ui.draw.connect(_draw_ui)
 	_ui.gui_input.connect(_on_gui_input)
-	if god != null and mission != null:
-		_portrait_face = TarotCard.face(MissionCard.make(mission.id, mission.tier, mission.tier, HuntBook.has(mission.id),
-			CrusadeBook.is_crusade(mission.id)), mission.name, {}, god.type, false, false)
-		_portrait_art = Control.new()
-		_portrait_art.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_portrait_art.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		_portrait_art.visible = false
-		_portrait_art.draw.connect(_draw_portrait_art)
-		_ui.add_child(_portrait_art)
-		_portrait_ink = Control.new()
-		_portrait_ink.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_portrait_ink.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		_portrait_ink.visible = false
-		_portrait_ink.draw.connect(_draw_portrait_ink)
-		_ui.add_child(_portrait_ink)
 	if god != null:  # the tutorial's cards belong to a god's night, not to the board's test mode
 		Tips.screen_ready(self, &"prepare")
 		if read_only:
@@ -525,61 +505,12 @@ func _draw_ui() -> void:
 	_draw_header()
 	_draw_budget()
 	_draw_panel()
-	_sync_portrait()
 	_draw_tabs()
 	var keys := shown()
 	for i in keys.size():
 		_draw_card(i, String(keys[i]))
 	_draw_loadout()
 	_draw_profile()
-
-
-## The free room in the panel under the briefing's last row and above the hint: the chosen card's art-only portrait (Tarot Mission Cards
-## Task 7). Whole units, centred; Rect2() on a night with no god, or when under 72 u of it is left.
-func portrait_rect() -> Rect2:
-	if god == null or mission == null:
-		return Rect2()
-	var hint := refused_reason if refused_reason != "" else hint_text()
-	var n := UiTheme.wrap(hint, PANEL.size.x - 8.0, UiTheme.SIZE_SMALL).size() if hint != "" else 0
-	return portrait_in(brief_bottom(), n)
-
-
-## The portrait's rect when the briefing ends at `top` and the hint takes `hint_lines` lines at the panel's foot (Rect2() under 72 u tall).
-static func portrait_in(top: float, hint_lines: int) -> Rect2:
-	var floor_y := PANEL.end.y - 8.0 - UiTheme.LINE_SMALL * float(hint_lines) if hint_lines > 0 else PANEL.end.y
-	var free := floor_y - top
-	var h := roundf(minf(free - 6.0, 126.0))
-	if h < 72.0:
-		return Rect2()
-	var w := roundf(h / TarotCard.TAROT)
-	return Rect2(roundf(PANEL.get_center().x - w * 0.5), roundf(top + (free - h) * 0.5), w, h)
-
-
-## Shows the portrait where portrait_rect() puts it, unless a power's card fills the panel.
-func _sync_portrait() -> void:
-	if _portrait_art == null:
-		return
-	var r := Rect2()
-	if PowerBook.get_power(_hover_key()).is_empty():
-		r = portrait_rect()
-	var on := r != Rect2()
-	if r != _portrait_at:
-		_portrait_at = r
-		if on:
-			for c: Control in [_portrait_art, _portrait_ink]:
-				c.position = r.position
-				c.size = r.size
-				c.queue_redraw()
-	_portrait_art.visible = on
-	_portrait_ink.visible = on
-
-
-func _draw_portrait_art() -> void:
-	TarotCard.draw_front_art(_portrait_art, Rect2(Vector2.ZERO, _portrait_art.size), _portrait_face, _portrait_fx)
-
-
-func _draw_portrait_ink() -> void:
-	TarotCard.draw_front_ink(_portrait_ink, Rect2(Vector2.ZERO, _portrait_ink.size), _portrait_face, _portrait_fx)
 
 
 ## The header: THE AWAKENING RITE (gold) while a rite is the night (god P3, MS §1), THE LANTERN HUNT (red) while the Hunt is, else "PREPARE THE

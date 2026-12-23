@@ -20,7 +20,6 @@ static func run(t) -> void:
 	_frames(t)
 	_results(t)
 	_upgrades(t)
-	_portrait(t)
 
 
 ## UI resolution Task 6b: the Upgrades screen draws in a 640x360 design frame centred in the area, holds the wide spaces while it lives, and no power's name is cut to another's.
@@ -139,26 +138,3 @@ static func _upgrades(t) -> void:
 	up.click(UpgradesScreen.BACK_RECT.get_center())
 	t.check(emitted.back() == "back", "to the tier board")
 	up.free()
-
-
-## Tarot Mission Cards Task 7: the chosen card's portrait sits in Prepare's free room, clear of every briefing row.
-static func _portrait(t) -> void:
-	var god := GodSlot.make(1, "ruin", 7)
-	god.learned = {"smite": 3, "ember": 1, "deathmark": 1}
-	var prep := PrepareScreen.new()
-	prep.god = god
-	prep.setup(GodNight.def_for(god, "warning"), GodNight.night_loadout(god))
-	# Today's god-night briefings fill the panel (the Warning's ends at 272 of 314): the portrait waits for room, never overlaps a row.
-	var layout := prep._brief_layout()
-	var r := prep.portrait_rect()
-	t.check(r == Rect2() or (PrepareScreen.PANEL.encloses(r) and r.position.y >= float(layout.bottom) - 1.0), "prepare-endless: the portrait is empty or clear of every row (%s, bottom %s)" % [r, layout.bottom])
-	for top in [120.0, 200.0]:
-		var q := PrepareScreen.portrait_in(top, 1)
-		t.check(q != Rect2() and PrepareScreen.PANEL.encloses(q) and q.position.y >= top and q.size.y <= 126.0 and q.size == q.size.round()
-			and absf(q.size.x - roundf(q.size.y / TarotCard.TAROT)) < 0.01, "with the briefing ending at %d the portrait fits the free room (%s)" % [top, q])
-	t.check(PrepareScreen.portrait_in(272.0, 1) == Rect2() and PrepareScreen.portrait_in(200.0, 4) == Rect2(), "under 72 u of room: no portrait")
-	prep.free()
-	var plain := PrepareScreen.new()
-	plain.setup(MissionBook.warning(), PackedStringArray())
-	t.check(plain.portrait_rect() == Rect2(), "no god, no portrait")
-	plain.free()

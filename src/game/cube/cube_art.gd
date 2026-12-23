@@ -1040,6 +1040,11 @@ func set_torches(at: PackedVector2Array) -> void:
 	_torches = at
 
 
+## The tree passed a quarter of its growth (1 to 3): see round G.
+func set_quarter(_q: int) -> void:
+	pass
+
+
 ## The rite is over: dawn with the tree ripe (`won`) or unripe.
 func set_end(won: bool) -> void:
 	if _end != 0:

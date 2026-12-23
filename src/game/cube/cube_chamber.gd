@@ -17,11 +17,14 @@ var wall := 1.0
 ## The first seed (from 20261211 upward) whose layout passes CubeMaze's checks; pinned by test_cube_maze.
 var maze_seed := 20261211
 var seats := 8
-var reserve := 12
+var reserve := 16
 var replace_gap := 4.0
-var stones := 3
+var stones := 4
+## Gate slots (first review, 2026-12-24: seven, was four): the shortcuts a raised gate closes, and one on each entrance's own way.
+var shortcuts := 5
+var route_slots := 2
 var dawn := 360.0
-var full_seconds := 210.0
+var full_seconds := 240.0
 ## Might the Believer Gate switch costs in the Fight (§6.4): 3, so a level-10 Tier 1 god (6 Might) can reach the escape twice over a night.
 var switch_cost := 3
 var light_seconds := 3.0
@@ -31,9 +34,14 @@ var spawn_gap := 0.5
 ## over 210 s at 0.9 and so the tree ripens before the first inquisitor arrives and doing nothing would win (Task 7, `test_cube_party._none_loses`).
 var pace := 1.1
 var stuck_seconds := 8.0
-## Soldiers per party and the entrance they come in by (0 = west, 1 = east); the list repeats (§6.2).
+## Each Begin's wave (first review, 2026-12-24: one party alone was too easy): the first group's soldiers and the entrance it comes in by (0 = west,
+## 1 = east), then the groups that `follow` it, each an inquisitor of its own and `soldiers`, `after` seconds of the Fight behind the first (by the
+## same entrance unless it names one). The list repeats (§6.2).
 var parties: Array[Dictionary] = [
-	{"entrance": 0, "soldiers": 3}, {"entrance": 1, "soldiers": 4}, {"entrance": 0, "soldiers": 4}, {"entrance": 1, "soldiers": 5}]
+	{"entrance": 0, "soldiers": 3, "follow": [{"after": 14.0, "soldiers": 3}, {"after": 28.0, "soldiers": 3}]},
+	{"entrance": 1, "soldiers": 3, "follow": [{"after": 14.0, "soldiers": 3}, {"after": 28.0, "soldiers": 3}]},
+	{"entrance": 0, "soldiers": 3, "follow": [{"after": 14.0, "soldiers": 3}, {"after": 28.0, "soldiers": 4}]},
+	{"entrance": 1, "soldiers": 4, "follow": [{"after": 14.0, "soldiers": 3}, {"after": 28.0, "soldiers": 4}]}]
 
 
 static func for_id(chamber_id: String) -> CubeChamber:
@@ -44,6 +52,15 @@ static func for_id(chamber_id: String) -> CubeChamber:
 
 func party_at(n: int) -> Dictionary:
 	return parties[n % parties.size()]
+
+
+## Wave `n`'s groups in the order they come in: [{"entrance", "soldiers", "after"}], the first `after` 0.
+func groups_at(n: int) -> Array[Dictionary]:
+	var first := party_at(n)
+	var out: Array[Dictionary] = [{"entrance": int(first.entrance), "soldiers": int(first.soldiers), "after": 0.0}]
+	for f: Dictionary in first.get("follow", []):
+		out.append({"entrance": int(f.get("entrance", first.entrance)), "soldiers": int(f.soldiers), "after": float(f.after)})
+	return out
 
 
 ## Growth (percent of the tree) per second per chanter: a full ring of seats ripens the tree in `full_seconds`.

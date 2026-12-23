@@ -24,43 +24,52 @@ const GATE_REACH := 4.0
 const STONE_NEAR := 9.0
 ## A whispered soldier fights an inquisitor within this (MindWhisperFx.ATTACK_R).
 const WHISPER_ATTACK := 5.5
+## The soldier set on an inquisitor stands within this of him.
+const WHISPER_CLOSE := 2.5
 ## Skylift is cast on an inquisitor once he is within this many units of the stone (road), so the lift is spent where it keeps him from lighting it.
 const LIFT_NEAR := 30.0
 ## The Windfall's line lies across his road this far ahead of him (the stones fall WindfallFx.T_DROP after the cast).
 const FALL_LEAD := 0.9
-static var _gates: Array[int] = []
+static var _gates := {}
 
 
-## The gate slots raised in every Plan: of the legal sets (at most `stones` slots, the tree still reachable) the one whose nearer entrance has the
-## longest road to the clearing, then the longer sum of both roads, then the lowest slots. Fixed by the layout, no luck; the same for every type.
-static func plan_gates(_type: String) -> Array[int]:
-	if _gates.is_empty():
+## The gate slots raised in the Plan before a wave by `entrance` (0 west, 1 east): of the legal sets (at most `stones` slots, the tree still reachable)
+## the one with the longest road from that entrance to the clearing, then the longer other road, then the lowest slots. Fixed by the layout, no luck; the
+## same for every type. (First review: no set lengthens both roads, so the plan is made again for each wave.)
+static func plan_gates(_type: String, entrance := 0) -> Array[int]:
+	if not _gates.has(entrance):
 		var chamber := CubeChamber.for_id(CubeChamber.T1)
 		var maze := CubeMaze.of(chamber)
 		var best: Array = []
-		var best_min := -1
-		var best_sum := -1
+		var best_road := -1
+		var best_other := -1
 		for set: Array in maze.legal_sets(chamber.stones):
 			var steps := maze.steps_with(set)
-			var lo := mini(steps[0], steps[1])
-			var sum := steps[0] + steps[1]
-			if lo > best_min or (lo == best_min and sum > best_sum):
+			var road: int = steps[entrance]
+			var other: int = steps[1 - entrance]
+			if road > best_road or (road == best_road and other > best_other):
 				best = set
-				best_min = lo
-				best_sum = sum
+				best_road = road
+				best_other = other
+		var picked: Array[int] = []
 		for i in best:
-			_gates.append(int(i))
-	return _gates.duplicate()
+			picked.append(int(i))
+		_gates[entrance] = picked
+	return (_gates[entrance] as Array[int]).duplicate()
 
 
 # --- the night ------------------------------------------------------------------------------------------------------------------
 
-## In the Plan: the gates up (those that are not up yet), the open Believer Gate set away from the entrance the next party comes in by, and Begin.
+## In the Plan: the gates of the coming wave up and the others down, the open Believer Gate set away from the entrance the next party comes in by, and Begin.
 ## The words name what was done; Begin is the act every Plan ends with.
 static func plan(_bc, ctx: Dictionary, type: String) -> String:
 	var d: CubeDirector = ctx.d
 	var raised := PackedStringArray()
-	for i in plan_gates(type):
+	var want := plan_gates(type, d.next_entrance())
+	for i in d.raised.size():
+		if d.raised[i] and not want.has(i):
+			d.toggle_gate(i)
+	for i in want:
 		if not d.raised[i] and d.toggle_gate(i) == "":
 			raised.append(str(i + 1))
 	var gate := _far_gate(d)
@@ -92,8 +101,8 @@ static func gate_switch(ctx: Dictionary) -> String:
 		return ""
 	var open := d.maze.believer_gates()[d.believers.open_gate]
 	var blocked := false
-	for s in party.soldiers:
-		if is_instance_valid(s) and s.is_alive() and s.ground_pos.distance_to(open) <= GATE_REACH:
+	for s in soldiers_of(d):
+		if s.ground_pos.distance_to(open) <= GATE_REACH:
 			blocked = true
 	if not blocked:
 		return ""
@@ -102,25 +111,29 @@ static func gate_switch(ctx: Dictionary) -> String:
 	return "switch the believer gate to %d" % (other + 1)
 
 
-## The inquisitor when he is in the maze and walking (set off from his lane), else null.
+## The inquisitor to work now: of every group's, in the maze and walking (set off from his lane), the one with the shortest road to the stone; else null.
 static func hunted(d: CubeDirector) -> Person:
-	var party := d.party()
-	if party == null or not party.inquisitor_here():
-		return null
-	var inq := party.inquisitor
-	for spawn in d.maze.entrance_spawns():
-		if inq.ground_pos.distance_to(spawn) <= IN_THE_MAZE:
-			return null
-	return inq
+	var best: Person = null
+	var best_road := INF
+	for g in d.parties():
+		if not g.inquisitor_here():
+			continue
+		var inq := g.inquisitor
+		if d.maze.entrance_spawns().any(func(spawn: Vector2) -> bool: return inq.ground_pos.distance_to(spawn) <= IN_THE_MAZE):
+			continue
+		var road := d._road(inq.ground_pos, d.maze.stone_at())
+		if road >= 0.0 and road < best_road - 0.0001:
+			best_road = road
+			best = inq
+	return best
 
 
 ## The soldiers still in the maze.
 static func soldiers_of(d: CubeDirector) -> Array[Person]:
 	var out: Array[Person] = []
-	var party := d.party()
-	if party != null:
-		for p in party.members():
-			if p != party.inquisitor:
+	for g in d.parties():
+		for p in g.members():
+			if p != g.inquisitor:
 				out.append(p)
 	return out
 
@@ -239,7 +252,7 @@ static func act_passage(bc, ctx: Dictionary) -> String:
 	# The inquisitor first; with him gone (or lifted out of sight) the soldiers still in the maze, who walk out the long way: a player ends the party
 	# sooner by working them than by watching them go.
 	var inq := hunted(d)
-	if inq == null and d.party() != null and d.party().inquisitor_here():
+	if inq == null and d.parties().any(func(g: CubeParty) -> bool: return g.inquisitor_here()):
 		return ""  # the party is still setting off from its lane
 	# A soldier on the ring is lifted off it first (he kills chanters there; the stones would fall on them too); then the inquisitor, then the rest.
 	var ring := ring_soldiers(d)
@@ -315,11 +328,12 @@ static func act_dominion(bc, ctx: Dictionary) -> String:
 			if out != Vector2.INF and _cast(ctx, "whisper", inq.ground_pos, {"target": inq, "to": MindWhisperFx.clamp_to(ctx.crowd._grid, inq.ground_pos, out)}):
 				return "whisper the inquisitor off the stone at %s" % _words(inq)
 		# 2. A soldier set on the inquisitor (the attack order): a cleric dies of the soldier's blows, and the party is broken with him.
+		#    The nearest one: they all walk at one pace, so a man several steps behind never catches him.
 		if inq != null:
-			for s in soldiers:
-				if _free(s) and s.ground_pos.distance_to(inq.ground_pos) <= WHISPER_ATTACK \
-						and _cast(ctx, "whisper", s.ground_pos, {"target": s, "order": "attack", "foe": inq}):
-					return "whisper a soldier onto the inquisitor at %s" % _words(inq)
+			var hand := _nearest_free(soldiers, inq.ground_pos)
+			if hand != null and hand.ground_pos.distance_to(inq.ground_pos) <= WHISPER_CLOSE \
+					and _cast(ctx, "whisper", hand.ground_pos, {"target": hand, "order": "attack", "foe": inq}):
+				return "whisper a soldier onto the inquisitor at %s" % _words(inq)
 		# 3. At the ring, a soldier set on another soldier (one fewer to kill chanters while it lasts).
 		var pair := _pair(ring_soldiers(d), d)
 		if not pair.is_empty() and _cast(ctx, "whisper", (pair[0] as Person).ground_pos, {"target": pair[0], "order": "attack", "foe": pair[1]}):
@@ -341,6 +355,15 @@ static func _free(p: Person) -> bool:
 	return is_instance_valid(p) and p.is_alive() and not p.shaken() and p.mind != Person.Mind.WHISPERED
 
 
+## The one of `men` who can hear a whisper and stands nearest `at`, or null.
+static func _nearest_free(men: Array[Person], at: Vector2) -> Person:
+	var best: Person = null
+	for s in men:
+		if _free(s) and (best == null or s.ground_pos.distance_to(at) < best.ground_pos.distance_to(at) - 0.0001):
+			best = s
+	return best
+
+
 ## Two soldiers within a whisper's attack reach of each other, the pair nearest the tree first ([attacker, foe]); [] for none.
 static func _pair(soldiers: Array[Person], d: CubeDirector) -> Array:
 	var best := []
@@ -360,14 +383,12 @@ static func _pair(soldiers: Array[Person], d: CubeDirector) -> Array:
 
 ## The party's densest knot of three or more within a discord's reach, else Vector2.INF.
 static func _knot(d: CubeDirector) -> Vector2:
-	var party := d.party()
-	if party == null:
-		return Vector2.INF
+	var men := d.marchers()
 	var best := Vector2.INF
 	var best_n := 2
-	for p in party.members():
+	for p in men:
 		var n := 0
-		for q in party.members():
+		for q in men:
 			if p.ground_pos.distance_to(q.ground_pos) <= DiscordFx.DISCORD_R:
 				n += 1
 		if n > best_n:
@@ -385,8 +406,11 @@ static func state(_bc, ctx: Dictionary) -> String:
 	if d == null or d.growth == null:
 		return "growth=0 lit=false party=0/0 chanting=0 reserve=0 phase=none"
 	var party := d.party()
-	var left := party.left() if party != null else 0
-	var size := (1 + int(d.chamber.party_at(maxi(d.parties_sent - 1, 0)).soldiers)) if party != null else 0
+	var left := d.marchers().size()
+	var size := 0
+	if party != null:
+		for g in d.chamber.groups_at(maxi(d.parties_sent - 1, 0)):
+			size += 1 + int(g.soldiers)
 	return "growth=%d lit=%s party=%d/%d chanting=%d reserve=%d phase=%s" % [int(d.growth.value), str(d.lit()).to_lower(), left, size,
 		d.believers.chanting(), d.believers.reserve, CubeDirector.Phase.keys()[d.phase].to_lower()]
 

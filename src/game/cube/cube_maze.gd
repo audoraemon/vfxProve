@@ -1,8 +1,8 @@
 class_name CubeMaze
 extends RefCounted
 ## The Cube's Tier 1 layout as data (Cube Awaken §4, §7.1): a 12 x 12 overgrown maze of 3.5-wide corridors (4.5 pitch, 1.0 walls)
-## round the tree's court, two entrances in the outer wall (0 west, 1 east), four gate slots (three shortcuts a raised gate closes and
-## one on the west entrance's way), two Believer Gates near the court, a ring of eight seats and the counter-ritual stone.
+## round the tree's court, two entrances in the outer wall (0 west, 1 east), seven gate slots (five shortcuts a raised gate closes and
+## one on each entrance's own way), two Believer Gates near the court, a ring of eight seats and the counter-ritual stone.
 ## The seeded RNG runs only while the layout is built, once per chamber; reachability is judged on the maze's own cell graph.
 ## Every wall edge sits on a half-cell (0.5) line, so WalkGrid blockers grown 0.25 per side leave corridors 3.0 wide.
 
@@ -87,7 +87,7 @@ func entrance_spawns() -> Array[Vector2]:
 	return [Vector2(map.position.x + 1.5, _cell_centre(_entrance_w).y), Vector2(map.end.x - 1.5, _cell_centre(_entrance_e).y)]
 
 
-## Indices 0-2 are the shortcuts, 3 is the route slot.
+## Indices 0-2 are the first shortcuts, 3 the west entrance's route slot, then the further shortcuts and last the east entrance's route slot.
 func slots() -> Array[Dictionary]:
 	return _slots
 
@@ -132,7 +132,12 @@ func gate_steps_with(raised: Array) -> Array[int]:
 
 ## Cells from each entrance to the court over the open edges with these slots raised: [west, east]; -1 where it cannot reach.
 func steps_with(raised: Array) -> Array[int]:
-	var d := _bfs_court(_raised_edges(raised))
+	return _entrance_steps(_raised_edges(raised))
+
+
+## steps_with() for a set of closed edges.
+func _entrance_steps(shut: Dictionary) -> Array[int]:
+	var d := _bfs_court(shut)
 	var out: Array[int] = []
 	for e: Vector2i in [_entrance_w, _entrance_e]:
 		out.append(int(d[e]) if d.has(e) else -1)
@@ -219,11 +224,17 @@ func _build(c: CubeChamber, seed_value: int) -> CubeMaze:
 	for e: Vector3i in [Vector3i(lo, lo, 0), Vector3i(lo, lo + 1, 0), Vector3i(lo, lo, 1), Vector3i(lo + 1, lo, 1)]:
 		_walls[e] = false
 	var tree := _bfs_full(_court_cells(), {})
-	# Three shortcut slots, greedily: the interior wall whose opening shortens the entrances' routes the most (summed over both),
-	# at least 7 from the tree and 8 apart from the ones already chosen.
+	# The shortcut slots, greedily: the interior wall whose opening shortens the entrances' routes the most (summed over both),
+	# at least 7 from the tree and 8 apart from the ones already chosen. From the fourth on they are judged with the first three shut, so
+	# raising those three is no longer the whole answer: the gates left open matter, and which road to lengthen changes with the entrance.
 	var chosen: Array[Vector2] = []
-	for _round in 3:
-		var base := steps_with([])
+	var cuts: Array[Dictionary] = []
+	for _round in c.shortcuts:
+		var shut := {}
+		if _round >= 3:
+			for k in 3:
+				shut[cuts[k].edge] = true
+		var base := _entrance_steps(shut)
 		var best_edge := Vector3i(-1, -1, -1)
 		var best_gain := -1
 		var keys: Array = _walls.keys()
@@ -241,7 +252,7 @@ func _build(c: CubeChamber, seed_value: int) -> CubeMaze:
 			if near:
 				continue
 			_walls[e] = false
-			var now := steps_with([])
+			var now := _entrance_steps(shut)
 			_walls[e] = true
 			var gain := (base[0] - now[0]) + (base[1] - now[1])
 			if gain > best_gain:
@@ -252,19 +263,39 @@ func _build(c: CubeChamber, seed_value: int) -> CubeMaze:
 			return self
 		_walls[best_edge] = false
 		chosen.append(_edge_mid(best_edge))
-		_slots.append({"edge": best_edge, "rect": _rect_of_edge(best_edge), "at": _edge_mid(best_edge), "kind": "shortcut"})
-	# The route slot: a corridor on the west entrance's way to the court, at 40% of it.
-	var parent: Dictionary = tree.parent
-	var way: Array[Vector2i] = [_entrance_w]
-	while parent.has(way.back()):
-		way.append(parent[way.back()])
-	var at_i := int(way.size() * 0.4)
-	var re := _edge_between(way[at_i], way[at_i + 1])
-	_slots.append({"edge": re, "rect": _rect_of_edge(re), "at": _edge_mid(re), "kind": "route"})
+		cuts.append({"edge": best_edge, "rect": _rect_of_edge(best_edge), "at": _edge_mid(best_edge), "kind": "shortcut"})
+	# The route slots: a corridor on each entrance's own way to the court, at 40% of it (the west one keeps its old place, slot 3).
+	for i in cuts.size():
+		if i == 3:
+			_slots.append(_route_slot(tree.parent, _entrance_w))
+		_slots.append(cuts[i])
+	if c.route_slots > 1:
+		# The east one stands on the road the east party walks once the player has shut the two shortcuts that lengthen it most, so it is
+		# a further answer there and not a gate on a road nobody takes.
+		var pair := {}
+		var longest := -1
+		for a in cuts.size():
+			for b in a:
+				var shut := {cuts[a].edge: true, cuts[b].edge: true}
+				var len := _entrance_steps(shut)[1]
+				if len > longest:
+					longest = len
+					pair = shut
+		_slots.append(_route_slot(_bfs_full(_court_cells(), pair).parent, _entrance_e))
 	_make_believer_gates()
 	_make_seats()
 	ok = _valid()
 	return self
+
+
+## A slot on the way from `entrance` to the court (`parent`: each cell's next one toward it), at 40% of it.
+func _route_slot(parent: Dictionary, entrance: Vector2i) -> Dictionary:
+	var way: Array[Vector2i] = [entrance]
+	while parent.has(way.back()):
+		way.append(parent[way.back()])
+	var at_i := int(way.size() * 0.4)
+	var e := _edge_between(way[at_i], way[at_i + 1])
+	return {"edge": e, "rect": _rect_of_edge(e), "at": _edge_mid(e), "kind": "route"}
 
 
 ## Two Believer Gates on corridor cells 2-3 steps from the court, one north and one south of it.
@@ -304,18 +335,19 @@ func _make_seats() -> void:
 
 
 func _valid() -> bool:
-	if _slots.size() != 4 or _believer.size() != 2:
+	var n := chamber.shortcuts + chamber.route_slots
+	if _slots.size() != n or _believer.size() != 2:
 		return false
 	if not reaches_with([]):
 		return false
-	for i in 4:
+	for i in n:
 		if not reaches_with([i]):
 			return false
 	var legal := legal_sets(chamber.stones)
 	var all := 0
-	for mask in 1 << 4:
+	for mask in 1 << n:
 		var count := 0
-		for i in 4:
+		for i in n:
 			if mask & (1 << i):
 				count += 1
 		if count <= chamber.stones:

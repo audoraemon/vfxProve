@@ -1,11 +1,13 @@
 class_name CubeParty
 extends RefCounted
-## One of Halcyon's parties in the Cube (Cube Awaken §6.2, §6.3): an inquisitor and soldiers who come in at an entrance and march the maze.
+## One of Halcyon's parties in the Cube (Cube Awaken §6.2, §6.3): an inquisitor and soldiers who come in at an entrance and march the maze. Since the
+## first review (2026-12-24) a wave is several of them, one behind the other (CubeChamber.groups_at()); each is broken on its own.
 ## The inquisitor walks to the Lantern stone and, standing beside it for `light_seconds`, lights a counter-ritual (the tree stops growing while
 ## it burns; if he leaves, is frightened off or dies it goes out). The soldiers go to the clearing by the maze's own roads: one or two stand at
 ## the open Believer Gate and kill the replacements as they step in, the rest stand the ring and kill the chanting believers. A frightened
 ## inquisitor runs out along the road to the nearest entrance and leaves alive (the director's flee rule); calm again before he gets there, he
-## marches again. With him gone the soldiers retreat to the nearest entrance. The party is ended when nobody is left in the maze.
+## marches again. With the last inquisitor of the wave gone the soldiers retreat to the nearest entrance;
+## while another still walks they fight on. The party is ended when nobody is left in the maze.
 ## Cube roles, not town ones (§11): post_group -1, corps NONE, no guard job, no duty of the town takes them. No random number is drawn here:
 ## the spawn spots, the pace and every assignment are fixed (§3).
 
@@ -19,9 +21,10 @@ const BESIDE := 1.8
 const BESIDE_STAY := 2.4
 ## Within this of an entrance's spawn a man who is leaving is out.
 const LEAVE_REACH := 2.0
-## The ring the soldiers stand on round the tree, from the tree's middle, and the angles of its places (clear of the stone, south).
+## The ring the soldiers stand on round the tree, from the tree's middle, and the angles of its places (clear of the stone, south). A following group
+## takes the places after the groups before it.
 const RING_R := 3.4
-const RING_ANGLES := [200.0, 340.0, 270.0, 160.0, 20.0, 110.0]
+const RING_ANGLES := [200.0, 340.0, 270.0, 160.0, 20.0, 110.0, 235.0, 305.0, 180.0, 0.0, 252.0, 288.0]
 ## A ring man goes for the chanters once he is within this of the tree (he marches, hurrying, until then).
 const ENGAGE := 8.0
 ## The sideways spread of the party's places in the entrance lane (one apart).
@@ -38,12 +41,16 @@ enum Role { BLOCK, RING, RETREAT }
 
 var inquisitor: Person
 var soldiers: Array[Person] = []
+## Which group of its wave it is (0 = the first).
+var group := 0
 
 var _dref: WeakRef
 var _d: CubeDirector:
 	get:
 		return _dref.get_ref() as CubeDirector if _dref != null else null
 var _entrance := 0
+## Its first soldier's place on the ring (RING_ANGLES), after the groups before it.
+var _ring_from := 0
 var _order: Array[Dictionary] = []
 var _spawned := 0
 var _clock := 0.0
@@ -60,11 +67,15 @@ var _version := -1
 var _dirty: Array = []
 
 
-## Party number `n` (0-based; the chamber's schedule repeats): its first member is already at the entrance.
-static func make(d: CubeDirector, n: int) -> CubeParty:
+## Group `g` of wave number `n` (0-based; the chamber's schedule repeats): its first member is already at the entrance.
+static func make(d: CubeDirector, n: int, g := 0) -> CubeParty:
 	var p := CubeParty.new()
 	p._dref = weakref(d)
-	var spec := d.chamber.party_at(n)
+	var groups := d.chamber.groups_at(n)
+	var spec := groups[g]
+	p.group = g
+	for k in g:
+		p._ring_from += int(groups[k].soldiers) - _blockers(int(groups[k].soldiers))
 	p._entrance = int(spec.entrance)
 	p._plan(int(spec.soldiers))
 	p._version = d._grid.version if d._grid != null else -1
@@ -72,16 +83,21 @@ static func make(d: CubeDirector, n: int) -> CubeParty:
 	return p
 
 
+## How many of a group's soldiers stand at the open Believer Gate.
+static func _blockers(soldiers_n: int) -> int:
+	return 2 if soldiers_n >= 5 else 1
+
+
 ## The file: soldier, inquisitor, then the other soldiers.
 func _plan(soldiers_n: int) -> void:
-	var blockers := 2 if soldiers_n >= 5 else 1
+	var blockers := _blockers(soldiers_n)
 	var k := 0
 	for i in soldiers_n + 1:
 		if i == 1:
 			_order.append({"who": "inquisitor"})
 			continue
 		var role := Role.BLOCK if k < blockers else Role.RING
-		_order.append({"who": "soldier", "role": role, "k": k if role == Role.BLOCK else k - blockers})
+		_order.append({"who": "soldier", "role": role, "k": k + group if role == Role.BLOCK else _ring_from + k - blockers})
 		k += 1
 
 
@@ -120,6 +136,11 @@ func ended() -> bool:
 ## Whether the inquisitor is on his feet and in the maze.
 func inquisitor_here() -> bool:
 	return _here(inquisitor)
+
+
+## Whether the inquisitor is dead or out of the maze for good.
+func inquisitor_gone() -> bool:
+	return _inq_gone
 
 
 ## Whether he ran out of an entrance (not killed).
@@ -273,7 +294,7 @@ func _soldier(p: Person, force: bool) -> void:
 	var job: Dictionary = _job[p.get_instance_id()]
 	if p.held_by_god() or (p.mind == Person.Mind.FIGHT and p._ordered):
 		return  # the god's hand is on him (Mind Whisper's attack order too, a fight he was set on): it gives him back to what he was doing (his saved order) when it lifts
-	if _inq_gone and int(job.role) != Role.RETREAT:
+	if _inq_gone and int(job.role) != Role.RETREAT and d.wave_broken():
 		job.role = Role.RETREAT
 		force = true
 	elif int(job.role) == Role.RETREAT and not job.has("exit"):

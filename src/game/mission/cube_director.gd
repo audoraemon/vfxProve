@@ -7,6 +7,8 @@ extends MissionDirector
 ## (§7.1: they move only in Plan). The believers' chant grows the tree in the Fight (CubeGrowth, CubeBelievers); a ripe tree is WON, dawn with
 ## the tree unripe is LOST. Each Begin sends Halcyon's next party (CubeParty): it marches the maze, an inquisitor lights the Lantern stone (the tree
 ## stops growing while it burns) and soldiers kill chanters, stand the ring and block the open Believer Gate; an ended party returns the night to PLAN.
+## Since the first review (2026-12-24) a Begin sends a wave: the party and one or two more behind it, each with its own inquisitor; the wave is over when
+## every group is. The tree's growth is announced at every quarter.
 ## No random number is drawn anywhere here (§3: no luck).
 
 enum Phase { PLAN, FIGHT, WON, LOST }
@@ -15,7 +17,7 @@ const NO_STONES := "NO GATE STONES LEFT"
 const NO_ROUTE := "THE TREE MUST STAY REACHABLE"
 const PLAN_ONLY := "GATES MOVE ONLY WHILE YOU PLAN"
 const PLANNING := "PLANNING - PRESS ENTER TO BEGIN"
-const PLAN_BANNER := "PLAN - RAISE GATE STONES (1-4), THEN PRESS ENTER"
+const PLAN_BANNER := "PLAN - RAISE GATE STONES (1-7), THEN PRESS ENTER"
 ## The HUD's words for a power tried in Plan (Rules.cast refuses with "plan" before anything is paid).
 const PLAN_REFUSED := "NO POWERS WHILE YOU PLAN - PRESS ENTER"
 const TAG_IN := "IN"
@@ -27,7 +29,16 @@ const NO_MIGHT := "NOT ENOUGH MIGHT"
 const GATE_DRAFT := "THE BELIEVER GATE MOVES ONLY WHILE YOU PLAN"
 const WHY_LIT := "THE LANTERN STONE BURNS"
 const PARTY_BANNER := "THE LANTERN SENDS PARTY %d - AN INQUISITOR AND %d SOLDIERS"
+## The wave's banner when more than one group comes: wave, groups, soldiers in all.
+const WAVE_BANNER := "THE LANTERN SENDS PARTY %d - %d GROUPS, %d SOLDIERS"
+const FOLLOW_BANNER := "ANOTHER GROUP FOLLOWS - AN INQUISITOR AND %d SOLDIERS"
 const BROKEN_BANNER := "THE PARTY IS BROKEN - PLAN THE NEXT"
+## The strip's row while a group is still to come in, and the Plan's line about the next wave (groups, soldiers, entrance).
+const FOLLOW_ROW := "Another group enters"
+const NEXT_LINE := "NEXT: %d GROUPS, %d SOLDIERS FROM THE %s"
+const NEXT_ONE := "NEXT: 1 GROUP, %d SOLDIERS FROM THE %s"
+## The tree's quarters (first review): the banner as it passes 25, 50 and 75 percent.
+const QUARTER_BANNERS := ["THE SEED WAKES - 25% GROWN", "THE RITE IS HALF DONE - 50% GROWN", "THE TREE IS NEARLY RIPE - 75% GROWN"]
 const LIT_BANNER := "THE LANTERN STONE BURNS"
 const OUT_BANNER := "THE LANTERN STONE GOES OUT"
 const TAG_INQUISITOR := "INQUISITOR"
@@ -52,6 +63,10 @@ var growth: CubeGrowth
 var believers: CubeBelievers
 ## Tests only: Begin sends no party, so a growth run is not disturbed by one.
 var quiet := false
+## Tests only: a wave is its first group alone, so a single party's march is not disturbed by the next.
+var lone := false
+## The quarters of the growth passed so far (0 to 3).
+var quarter := 0
 ## The bench (`--bench`): Begin at once, a new party the moment one ends, the growth held at 0, so the night never ripens or ends.
 var benching := false
 ## The input and drawing layer (a child of the Cube's art), or null where there is no art (tests).
@@ -63,8 +78,22 @@ var _routes: Array[PackedVector2Array] = [PackedVector2Array(), PackedVector2Arr
 var _forced_lit := false
 ## The Cube's sound (look and listen only).
 var _snd: CubeSound
-## The party in the maze now (null in Plan).
-var _party: CubeParty
+## The wave's groups that have come in, and those still to come ([{"g", "after"}], in order), and the seconds since the wave began.
+var _groups: Array[CubeParty] = []
+var _to_come: Array[Dictionary] = []
+var _wave_clock := 0.0
+## The group in front (the first not yet ended), or null: the one party() gives. Set to null it lets the whole wave go (tests, teardown).
+var _party: CubeParty:
+	get:
+		for g in _groups:
+			if not g.ended():
+				return g
+		return _groups.back() if not _groups.is_empty() else null
+	set(value):
+		_groups.clear()
+		_to_come.clear()
+		if value != null:
+			_groups.append(value)
 
 
 func _begin() -> void:
@@ -157,17 +186,77 @@ func begin() -> bool:
 	phase = Phase.FIGHT
 	if not quiet:
 		_party = CubeParty.make(self, parties_sent)
+		_wave_clock = 0.0
+		var groups := _wave(parties_sent)
+		var men := 0
+		for g in groups.size():
+			men += int(groups[g].soldiers)
+			if g > 0:
+				_to_come.append({"g": g, "after": float(groups[g].after)})
 		parties_sent += 1
 		if rules != null:
-			rules.banner.emit(PARTY_BANNER % [parties_sent, int(chamber.party_at(parties_sent - 1).soldiers)])
+			rules.banner.emit(WAVE_BANNER % [parties_sent, groups.size(), men] if groups.size() > 1 else PARTY_BANNER % [parties_sent, men])
 	if layer != null:
 		layer.sync()
 	return true
 
 
-## The party in the maze, or null (in Plan).
+## The group in front, or null (in Plan).
 func party() -> CubeParty:
 	return _party
+
+
+## Every group of the wave that has come in and is not ended.
+func parties() -> Array[CubeParty]:
+	var out: Array[CubeParty] = []
+	for g in _groups:
+		if not g.ended():
+			out.append(g)
+	return out
+
+
+## Every man of the wave still in the maze.
+func marchers() -> Array[Person]:
+	var out: Array[Person] = []
+	for g in _groups:
+		out.append_array(g.members())
+	return out
+
+
+## Seconds until the next group comes in, or -1 when none is to come.
+func next_group_in() -> float:
+	return maxf(float(_to_come[0].after) - _wave_clock, 0.0) if not _to_come.is_empty() else -1.0
+
+
+## Wave `n`'s groups (the first alone in a `lone` test).
+func _wave(n: int) -> Array[Dictionary]:
+	var groups := chamber.groups_at(n)
+	return groups.slice(0, 1) if lone else groups
+
+
+## The wave's step: every group walks, and the next comes in at its time, or at once when nobody is left in the maze (no quiet stretch).
+func _step_wave(delta: float) -> void:
+	_wave_clock += delta
+	for g in _groups:
+		if not g.ended():
+			g.step(delta)
+	while not _to_come.is_empty() and (_wave_clock >= float(_to_come[0].after) or parties().is_empty()):
+		var next: Dictionary = _to_come.pop_front()
+		var p := CubeParty.make(self, parties_sent - 1, int(next.g))
+		_groups.append(p)
+		if rules != null:
+			rules.banner.emit(FOLLOW_BANNER % int(chamber.groups_at(parties_sent - 1)[int(next.g)].soldiers))
+
+
+## Whether the wave has lost its last inquisitor and no group is still to come: its soldiers give up and walk out (first review: one kill
+## used to send a whole escort home while the next inquisitor was already on the road).
+func wave_broken() -> bool:
+	return _to_come.is_empty() and _groups.all(func(g: CubeParty) -> bool: return g.inquisitor_gone())
+
+
+## Whether the whole wave is over: every group in, every group ended.
+func _wave_over() -> bool:
+	return not _groups.is_empty() and _to_come.is_empty() and parties().is_empty()
 
 
 ## Where the party of entrance `k` (0 west, 1 east) walks now: the walk grid's way from its spawn to the tree. Empty with no grid.
@@ -188,12 +277,11 @@ func step(delta: float) -> void:
 	believers.step(delta, phase == Phase.PLAN)
 	if phase != Phase.FIGHT:
 		return
-	if _party != null:
-		_party.step(delta)
+	_step_wave(delta)
 	if _art != null:
 		# The party's torches (look only).
 		var torches := PackedVector2Array()
-		for p in (_party.members() if _party != null else []):
+		for p in marchers():
 			torches.append(p.ground_pos)
 		_art.set_torches(torches)
 	if benching:
@@ -201,13 +289,13 @@ func step(delta: float) -> void:
 		return _bench_step()
 	growth.step(delta, believers.chanting(), lit())
 	_settle()
-	if phase == Phase.FIGHT and _party != null and _party.ended():
+	if phase == Phase.FIGHT and _wave_over():
 		_end_party()
 
 
 ## The bench's step: the party walks on, and the next one comes the moment it is broken.
 func _bench_step() -> void:
-	if _party != null and _party.ended():
+	if _wave_over():
 		_end_party()
 	elif _party == null:
 		phase = Phase.PLAN
@@ -229,6 +317,14 @@ func _settle() -> void:
 		for p in (believers.seated() if believers != null else []):
 			at.append(p.ground_pos)
 		_art.set_chant(at, phase == Phase.FIGHT and not lit())
+	var q := mini(int(growth.value / 25.0), QUARTER_BANNERS.size())
+	if q > quarter:
+		quarter = q
+		if not growth.ripe():
+			if rules != null:
+				rules.banner.emit(QUARTER_BANNERS[q - 1])
+			if _art != null:
+				_art.set_quarter(q)
 	if growth.ripe():
 		phase = Phase.WON
 	elif rules != null and rules.time_left <= 0.0:
@@ -252,7 +348,7 @@ func grow(amount: float) -> void:
 
 ## Whether the counter-ritual burns (the Lantern stone is lit): the party's inquisitor lights it (or a test does).
 func lit() -> bool:
-	return _forced_lit or (_party != null and _party.lit())
+	return _forced_lit or _groups.any(func(g: CubeParty) -> bool: return g.lit())
 
 
 ## The party's inquisitor has lit the stone (CubeParty calls it).
@@ -269,7 +365,7 @@ func stone_lit() -> void:
 func stone_out() -> void:
 	if _art != null:
 		_art.set_stone_lit(lit())
-	if rules != null:
+	if rules != null and not lit():  # another group's inquisitor may still hold it
 		rules.banner.emit(OUT_BANNER)
 
 
@@ -423,6 +519,8 @@ func hud_lines() -> PackedStringArray:
 	out.append("%s %d%%" % [chamber.stage.to_upper(), int(growth.value)])
 	out.append("GATE STONES %d/%d" % [stones_free(), chamber.stones])
 	out.append("BELIEVERS IN RESERVE %d" % believers.reserve)
+	if phase == Phase.PLAN and not quiet:
+		out.append(next_line())
 	if phase == Phase.WON or phase == Phase.LOST:
 		return out
 	var why := not_growing()
@@ -431,6 +529,16 @@ func hud_lines() -> PackedStringArray:
 	if phase == Phase.FIGHT and not growth.ripe() and not will_ripen():
 		out.append(PACE_WARNING)
 	return out
+
+
+## The Plan's line about the next wave: how many groups and soldiers, and from where.
+func next_line() -> String:
+	var groups := _wave(parties_sent)
+	var men := 0
+	for g in groups:
+		men += int(g.soldiers)
+	var side := "WEST" if next_entrance() == 0 else "EAST"
+	return NEXT_LINE % [groups.size(), men, side] if groups.size() > 1 else NEXT_ONE % [men, side]
 
 
 func hud_rows() -> PackedStringArray:
@@ -461,16 +569,22 @@ func set_open_gate(i: int) -> String:
 
 ## The people of this night that are the rite's own: the believers (no Lantern-Bearer errand takes them).
 func busy(p: Person) -> bool:
-	return (believers != null and believers.owns(p)) or (_party != null and _party.is_member(p))
+	return (believers != null and believers.owns(p)) or _groups.any(func(g: CubeParty) -> bool: return g.is_member(p))
 
 
-## The strip's row while the inquisitor lights the stone: the seconds until it burns.
+## The strip's rows: the seconds until the stone burns while an inquisitor lights it, and until the next group comes in.
 func strip_rows() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	if _party != null:
-		var left := _party.lighting_left()
-		if left > 0.0:
-			out.append({"in": left, "label": LIGHTING_ROW})
+	if not lit():
+		var soonest := INF
+		for g in _groups:
+			var left := g.lighting_left()
+			if left > 0.0:
+				soonest = minf(soonest, left)
+		if soonest < INF:
+			out.append({"in": soonest, "label": LIGHTING_ROW})
+	if next_group_in() > 0.0:
+		out.append({"in": next_group_in(), "label": FOLLOW_ROW})
 	return out
 
 
@@ -515,17 +629,17 @@ func tags() -> Array[MapTag]:
 		return out
 	out.append(MapTag.place(maze.tree_at(), LegendPanel.TARGET, TAG_TREE, 0.0, true))
 	out.append(MapTag.place(maze.stone_at(), LegendPanel.DANGER, TAG_BURNING if lit() else TAG_STONE, 0.0, false))
-	if _party != null:
-		var inq := _party.inquisitor
-		if _party.inquisitor_here():
+	for g in _groups:
+		var inq := g.inquisitor
+		if g.inquisitor_here():
 			var t := MapTag.person(inq, LegendPanel.DANGER, TAG_INQUISITOR, true)
-			var left := _party.lighting_left()
+			var left := g.lighting_left()
 			if left > 0.0:
 				t.ring = clampf(1.0 - left / chamber.light_seconds, 0.0, 1.0)
-			elif _party.lit():
+			elif g.lit():
 				t.ring = 1.0
 			out.append(t)
-		for p in _party.members():
+		for p in g.members():
 			if p != inq:
 				out.append(MapTag.pip(p, LegendPanel.DANGER))
 	var spawns := maze.entrance_spawns()
@@ -543,7 +657,7 @@ func tour() -> Array:
 	out.append([maze.tree_at(), "The Sapling. Your believers chant round it and it grows. Ripen it before dawn."])
 	out.append([maze.stone_at(), "The Lantern stone. An inquisitor lights a counter-ritual here, and the tree stops growing."])
 	var spawns := maze.entrance_spawns()
-	out.append([spawns[0], "Halcyon's parties walk in from both ends. Raise gate stones to lengthen their road."])
+	out.append([spawns[0], "Halcyon's parties walk in from both ends, one group behind another. Raise gate stones to lengthen their road."])
 	out.append([maze.believer_gates()[believers.open_gate], "The Believer Gates. Replacement believers step in at the open one. Press G or click a gate to open the other."])
 	return out
 

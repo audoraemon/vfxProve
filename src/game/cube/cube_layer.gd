@@ -15,8 +15,8 @@ const SLOT_PICK := 0.8
 const GATE_PICK := 1.8
 ## The key that opens the other Believer Gate (R5; B stays Mission's believer view).
 const GATE_KEY := KEY_G
-## The keys of gate slots 1..4 (Mission.SLOT_KEYS' first four).
-const SLOT_KEYS := [KEY_1, KEY_2, KEY_3, KEY_4]
+## The keys of gate slots 1..7.
+const SLOT_KEYS := [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7]
 
 var director: CubeDirector
 ## func() -> Vector2: the ground point under the mouse (Battlefield.mouse_ground); unset in tests.

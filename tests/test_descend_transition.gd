@@ -24,6 +24,9 @@ static func run(t) -> void:
 	_time_scale(t)
 	DescendTransition.test_force = false
 	_info_line(t)
+	for area in [Vector2(1920, 1080), Vector2(1280, 720), Vector2(2560, 1080)]:
+		var cr := DescendTransition.chamber_card_rect(area)
+		t.check(Rect2(Vector2.ZERO, area).encloses(cr) and cr.get_center().distance_to(area * DescendTransition.CENTRE_CHAMBER) < 1.0, "the card sits at the vortex centre in %s (%s)" % [area, cr])
 	_fall(t)
 	_zoom(t)
 	_pieces(t)

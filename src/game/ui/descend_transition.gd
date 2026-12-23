@@ -254,6 +254,9 @@ var _vignette: GradientTexture2D
 var _top: Control
 var _chamber_vp: SubViewport
 var _chamber_pic: Control
+var _chamber_card: Control  # the chosen mission card, spun with the room
+var _card_face := {}
+var _card_fx := {}
 var _source: Texture2D
 var _src_scale := 1.0
 var _vortex_mat: ShaderMaterial
@@ -632,6 +635,11 @@ func _build() -> void:
 	_chamber_pic = Control.new()
 	_chamber_pic.draw.connect(_draw_chamber)
 	_chamber_vp.add_child(_chamber_pic)
+	_chamber_card = Control.new()
+	_chamber_card.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	_chamber_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_chamber_card.draw.connect(_draw_chamber_card)
+	_chamber_vp.add_child(_chamber_card)
 	_vortex = ColorRect.new()
 	_vortex.name = "Vortex"
 	_vortex_mat = ShaderMaterial.new()
@@ -709,7 +717,7 @@ func _build() -> void:
 
 ## Every full-area Control of the art viewport.
 func _controls() -> Array[Control]:
-	var out: Array[Control] = [_vortex, _pull_fx, _sky, _shade, _haze, _clouds, _wisps, _top, _chamber_pic]
+	var out: Array[Control] = [_vortex, _pull_fx, _sky, _shade, _haze, _clouds, _wisps, _top, _chamber_pic, _chamber_card]
 	for p: Dictionary in _pieces:
 		out.append(p.ctrl)
 	return out
@@ -760,6 +768,7 @@ func _take_source() -> void:
 	if _chamber:
 		_chamber_vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 		_chamber_pic.queue_redraw()
+		_chamber_card.queue_redraw()
 		_source = _chamber_vp.get_texture()
 	else:
 		var img := get_viewport().get_texture().get_image()
@@ -862,6 +871,28 @@ func _draw_chamber() -> void:
 			var right := maxf(r.end.x, back.end.x)
 			ChamberArt.draw(c, "desk", Rect2(left, r.position.y, right - left, r.size.y))
 	c.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+
+## Where the chosen card lies in the Chamber's picture: its 1-card front size at the frame's scale, centred on the vortex's centre.
+static func chamber_card_rect(area: Vector2) -> Rect2:
+	var size := (WorldMap.card_rect(0, 1).size * UiScale.frame_scale_for(area)).round()
+	return Rect2((area * CENTRE_CHAMBER - size * 0.5).round(), size)
+
+
+func _draw_chamber_card() -> void:
+	if not _info.has("card"):
+		return
+	var c: Dictionary = _info.card
+	var f: float = UiScale.frame_scale_for(_area())
+	var r := chamber_card_rect(_area())
+	var dark := bool(c.dark)
+	_card_face = TarotCard.face(MissionCard.make(String(c.id), int(c.tier), int(c.tier), dark, false), String(c.name), {}, String(c.god), false, false)
+	# The front is laid out for a 1x card: draw it at the 1x size under the frame's scale.
+	var one := WorldMap.card_rect(0, 1)
+	_chamber_card.draw_set_transform(r.position, 0.0, Vector2(f, f))
+	TarotCard.draw_front_art(_chamber_card, Rect2(Vector2.ZERO, one.size), _card_face, _card_fx)
+	TarotCard.draw_front_ink(_chamber_card, Rect2(Vector2.ZERO, one.size), _card_face, _card_fx)
+	_chamber_card.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
 ## A sky layer's rect, from its own texture size: one uniform scale so the texture covers the area times LAYER_COVER on both axes (the

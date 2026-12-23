@@ -234,8 +234,11 @@ static func _info(t) -> void:
 	t.check(bool(night.chamber) and int(night.look) == look and String(night.line).ends_with("Ashka")
 		and String(night.title) == GodNight.def_for(god, MissionBook.WARNING, game.night_town).name,
 		"a God Night: the Chamber cut, the night's rolled look and the god's name (%s)" % [night])
+	t.check(night.has("card") and String(night.card.id) == game.mission_id and int(night.card.tier) == game.night_tier,
+		"a God Night carries its chosen card (%s)" % [night.get("card")])
 	game._in_endless = false
 	game.god = null
+	t.check(not game.descend_info().has("card"), "a board night carries none")
 	game._remembering = "smite"
 	game._memory_night = true
 	var memory := game.descend_info()

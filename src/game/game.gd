@@ -1435,7 +1435,11 @@ func descend_info() -> Dictionary:
 		if def != null:
 			title = def.name
 			tier = def.tier
-	return {"title": title, "line": DescendTransition.info_line(look, tier, god_name), "look": look, "chamber": _in_endless}
+	var info := {"title": title, "line": DescendTransition.info_line(look, tier, god_name), "look": look, "chamber": _in_endless}
+	if _in_endless and god != null and mission_id != "":
+		info["card"] = {"id": mission_id, "tier": night_tier, "dark": HuntBook.has(mission_id) or CrusadeBook.is_crusade(mission_id),
+			"god": god.type, "name": title}
+	return info
 
 
 ## Never green (descend transition spec): the battlefield's bare clear colour (CLEAR, a grass green) is not what shows while a night is

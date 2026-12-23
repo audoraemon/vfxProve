@@ -7,11 +7,13 @@ extends RefCounted
 ## Casts that destroy, burn, rot or kill: the ones allowed() holds back near what a wish keeps.
 const HARM_KEYS := ["smite", "ember", "tornado", "hellspark", "hellfire", "doom", "blight", "breath", "deathmark", "pestilence", "raise", "madness",
 	"houndgate", "discord", "scatter", "redefine"]
-## Loud casts: a wish that wants the alarm kept low ("no_alarm") holds these back.
+## Loud casts: a wish that wants the alarm kept low ("no_alarm") holds these back where someone would see them (seen()).
 const LOUD_KEYS := ["smite", "ember", "tornado", "hellspark", "hellfire", "breath", "raise", "madness", "houndgate", "scatter", "discord"]
 ## How near (tiles) a harming cast may land to a structure or a person a wish keeps.
 const KEEP_RADIUS := 3.0
 const KEEP_PERSON_RADIUS := 2.0
+## Who stands this near (tiles) where a loud cast lands is the one it strikes, not a witness to it (Smite's blow is 0.7).
+const STRUCK_R := 1.0
 
 
 ## The kinds' steps: {the wish's script: Callable(bc, ctx, rules, slots, wish) -> String}. SP-7b (deeds) and SP-7c (signs) add one line each here.
@@ -49,7 +51,10 @@ static func pursued(ctx: Dictionary) -> bool:
 	return bool(ctx.get("wish_route", false)) and ctx.get("mission") != null and (ctx.mission as Mission).descent() != null
 
 
-## The night's open wishes.
+## The night's open wishes the policy works on. A run that names its wishes (`--wishes=`, Mission.forced_mission_wishes) works on those
+## only: a wish heard beside them (a trait's late wish) is neither pursued nor kept (2026-12-23: a Ruin Warning night forced to Eyes of the
+## Crown spent its Smite scaring the trait wish's brother to the gate once the named wish was granted, and the Lantern won). A run that
+## names none works on every open wish, as before.
 static func open_wishes(ctx: Dictionary) -> Array[Wish]:
 	var out: Array[Wish] = []
 	if not pursued(ctx):
@@ -57,6 +62,23 @@ static func open_wishes(ctx: Dictionary) -> Array[Wish]:
 	for w in (ctx.mission as Mission).descent().wishes:
 		if w.status == Objective.Status.PENDING:
 			out.append(w)
+	var named := named_ids(ctx)
+	if named.is_empty():
+		return out
+	var aim: Array[Wish] = []
+	for w in out:
+		if w.def.id in named:
+			aim.append(w)
+	return aim
+
+
+## The ids of the wishes the run forces (`--wishes=`), empty when the night drew its own.
+static func named_ids(ctx: Dictionary) -> PackedStringArray:
+	var out := PackedStringArray()
+	if ctx.get("mission") == null:
+		return out
+	for d: WishDef in (ctx.mission as Mission).forced_mission_wishes:
+		out.append(d.id)
 	return out
 
 
@@ -80,12 +102,14 @@ static func step(bc, ctx: Dictionary, rules: Rules, slots: Dictionary, own: Arra
 	return ""
 
 
-## May a cast of `key` land at `at` (on `target`, a Person or null) without harming what the open wishes keep?
+## May a cast of `key` land at `at` (on `target`, a Person or null) without harming what the open wishes keep? A loud cast breaks a quiet wish
+## ("no_alarm") only where someone would see it: unseen, it raises no alarm (2026-12-23: held back everywhere, Ruin -- Smite and Ember, both
+## loud -- could cast nothing on a Warning night forced to Unheard Omen, the watchman set off, and the bell it should keep silent rang).
 static func allowed(ctx: Dictionary, key: String, at: Vector2, target = null) -> bool:
 	if not pursued(ctx) or not key in HARM_KEYS:
 		return true
 	var keep := avoid(ctx)
-	if bool(keep.get("no_alarm", false)) and key in LOUD_KEYS:
+	if bool(keep.get("no_alarm", false)) and key in LOUD_KEYS and seen(ctx, at, target):
 		return false
 	for s: Structure in keep.structures:
 		if is_instance_valid(s) and not s.destroyed and s.distance_to(at) <= KEEP_RADIUS:
@@ -94,6 +118,21 @@ static func allowed(ctx: Dictionary, key: String, at: Vector2, target = null) ->
 		if p == target or (is_instance_valid(p) and p.ground_pos.distance_to(at) <= KEEP_PERSON_RADIUS):
 			return false
 	return true
+
+
+## Someone would see a cast land at `at` (Crowd.nearest_witness): `target` and whoever stands within STRUCK_R of `at` (the one struck)
+## are no witness. No crowd: seen, so a quiet wish holds the cast back.
+static func seen(ctx: Dictionary, at: Vector2, target = null) -> bool:
+	var crowd = ctx.get("crowd")
+	if crowd == null or not is_instance_valid(crowd):
+		return true
+	var c := crowd as Crowd
+	var skip := {}
+	for group: Array[Person] in [c.citizens, c.soldiers]:
+		for p in group:
+			if is_instance_valid(p) and p.ground_pos.distance_to(at) <= STRUCK_R:
+				skip[p.get_instance_id()] = true
+	return c.nearest_witness(at, target as Person if target is Person else null, skip) != null
 
 
 ## The policies' cast: rules.cast of the slot `key`, refused (null) when a wish keeps what it would harm. Off (no --wish-route) it is rules.cast.

@@ -1,9 +1,12 @@
 {
- "hash": "affe3a1cef481fc5",
- "updated": "2026-12-23T19:09:50+07:00",
+ "hash": "fb38e25ab509ba4c",
+ "updated": "2026-12-23T19:57:01+07:00",
  "changes": {
-  "date": "<t:1798027790:f>",
-  "items": []
+  "date": "<t:1798030621:f>",
+  "items": [
+   "Done: Tarot Mission Cards",
+   "New: Play test: Tarot Mission Cards"
+  ]
  },
  "snapshot": {
   "project": {
@@ -1616,12 +1619,21 @@
     "updated": "2026-11-17",
     "order": 217
    },
+   "tarot-cards-playtest": {
+    "title": "Play test: Tarot Mission Cards",
+    "status": "todo",
+    "area": "UI",
+    "needs_you": true,
+    "branch": "feat/staging",
+    "updated": "2026-12-23",
+    "order": 2
+   },
    "tarot-mission-cards": {
     "title": "Tarot Mission Cards",
-    "status": "doing",
+    "status": "done",
     "area": "UI",
     "needs_you": false,
-    "branch": "feat/tarot-cards",
+    "branch": "feat/staging",
     "updated": "2026-12-23",
     "order": 1
    },
@@ -2528,20 +2540,20 @@
     "pushed": false
    },
    {
-    "name": "feat/tarot-cards",
-    "ahead": 19,
+    "name": "feat/staging",
+    "ahead": 30,
     "behind": 0,
     "date": "2026-12-23",
-    "subject": "fix: final review of the Tarot cards: vortex card's own symbol, hit tests and tips follow the lifted card, lettering on the pixel grid, deal/Enter/redraw/glyph fixes",
-    "pushed": false
+    "subject": "art(cards): tarot paintings for the dealt missions, tier-metal kit, living touches",
+    "pushed": true
    },
    {
-    "name": "feat/staging",
-    "ahead": 9,
+    "name": "feat/tarot-cards",
+    "ahead": 30,
     "behind": 0,
     "date": "2026-12-23",
-    "subject": "refs: re-record 15 board wish rows moved by the shared pool and the wish pursuit fix",
-    "pushed": true
+    "subject": "art(cards): tarot paintings for the dealt missions, tier-metal kit, living touches",
+    "pushed": false
    },
    {
     "name": "feat/tutorial",

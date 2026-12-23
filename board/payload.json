@@ -7,12 +7,12 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**13** in progress · **39** to do · **220** done\n**19** active branches besides Develop-Main",
+     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**12** in progress · **40** to do · **221** done\n**19** active branches besides Develop-Main\n\n**Since the last update** (<t:1798030621:f>)\n• Done: Tarot Mission Cards\n• New: Play test: Tarot Mission Cards",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-23T19:09:50+07:00"
+     "timestamp": "2026-12-23T19:57:01+07:00"
     },
     {
      "title": "feat/crusade-war-4",
@@ -20,13 +20,13 @@
      "color": 5016537
     },
     {
-     "title": "feat/tarot-cards",
-     "description": "19 commits not in Develop-Main · last commit today · local only\n> fix: final review of the Tarot cards: vortex card's own symbol, hit tests and tips follow the lifted card, lettering on the pixel grid, deal/Enter/re…\n\n**In progress** (1)\n• Tarot Mission Cards",
+     "title": "feat/staging",
+     "description": "30 commits not in Develop-Main · last commit today\n> art(cards): tarot paintings for the dealt missions, tier-metal kit, living touches\n\n**To do** (3)\n• Play test the Cube (Tier 1) — **needs you**\n• Play test: Tarot Mission Cards — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
      "color": 5016537
     },
     {
-     "title": "feat/staging",
-     "description": "9 commits not in Develop-Main · last commit today\n> refs: re-record 15 board wish rows moved by the shared pool and the wish pursuit fix\n\n**To do** (2)\n• Play test the Cube (Tier 1) — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
+     "title": "feat/tarot-cards",
+     "description": "30 commits not in Develop-Main · last commit today · local only\n> art(cards): tarot paintings for the dealt missions, tier-metal kit, living touches\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
@@ -130,7 +130,7 @@
     },
     {
      "title": "Recently done",
-     "description": "• Wish reference rows were never checked; the wish bot lost nights for its extra wishes _(12-23)_\n• Freed people in lists: loops that never ended, stopped half way or sorted wrong (Wisp, Clear Mind, Schism, Sa… _(12-22)_\n• The Cube comes alive: gate animation, fog, sound, counter-rite, dawn, torches _(12-13)_\n• The Cube: Starlit Cloister art round (Codex) _(12-13)_\n• Tier 2 review: Mask walks + wrong-kill cost, Usurper loyal men + vote, Trial platform art + collapse fix _(12-13)_\n• The Cube: Awaken as a maze rite (Tier 1) _(12-12)_\n• Play test the Mission Info Panel _(12-12)_\n• Endless Night hides Tier 3-5 missions _(12-11)_",
+     "description": "• Wish reference rows were never checked; the wish bot lost nights for its extra wishes _(12-23)_\n• Tarot Mission Cards _(12-23)_\n• Freed people in lists: loops that never ended, stopped half way or sorted wrong (Wisp, Clear Mind, Schism, Sa… _(12-22)_\n• The Cube comes alive: gate animation, fog, sound, counter-rite, dawn, torches _(12-13)_\n• The Cube: Starlit Cloister art round (Codex) _(12-13)_\n• Tier 2 review: Mask walks + wrong-kill cost, Usurper loyal men + vote, Trial platform art + collapse fix _(12-13)_\n• The Cube: Awaken as a maze rite (Tier 1) _(12-12)_\n• Play test the Mission Info Panel _(12-12)_",
      "color": 10185686
     }
    ]

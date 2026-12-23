@@ -1,11 +1,9 @@
 {
- "hash": "a3951357edb58ff5",
- "updated": "2026-12-23T03:15:21+07:00",
+ "hash": "41029b3a5e2fdb58",
+ "updated": "2026-12-23T13:58:26+07:00",
  "changes": {
-  "date": "<t:1797970521:f>",
-  "items": [
-   "New: Tutorial: spotlight cards + guided first night (in progress)"
-  ]
+  "date": "<t:1798009106:f>",
+  "items": []
  },
  "snapshot": {
   "project": {
@@ -1724,7 +1722,7 @@
     "title": "Tutorial: spotlight cards + guided first night",
     "status": "doing",
     "area": "UI",
-    "needs_you": false,
+    "needs_you": true,
     "branch": "feat/tutorial",
     "updated": "2026-12-23",
     "order": 950
@@ -2505,19 +2503,43 @@
   "branches": [
    {
     "name": "feat/crusade-war-4",
-    "ahead": 88,
+    "ahead": 89,
     "behind": 4,
     "date": "2026-12-23",
-    "subject": "feat: idle front men rest as ranks and wake when a foe comes near (CW4 A6)",
+    "subject": "fix: the front at rest is shot, wakes nearest first and wakes at its tether",
     "pushed": false
    },
    {
-    "name": "feat/tutorial",
-    "ahead": 1,
+    "name": "ci/feat-tutorial",
+    "ahead": 21,
     "behind": 0,
     "date": "2026-12-23",
-    "subject": "docs: design for the tutorial (spotlight cards, guided first night on The Warning)",
+    "subject": "docs: Tutorial rulings",
+    "pushed": true
+   },
+   {
+    "name": "feat/staging",
+    "ahead": 21,
+    "behind": 0,
+    "date": "2026-12-23",
+    "subject": "docs: Tutorial rulings",
+    "pushed": true
+   },
+   {
+    "name": "feat/tutorial",
+    "ahead": 21,
+    "behind": 0,
+    "date": "2026-12-23",
+    "subject": "docs: Tutorial rulings",
     "pushed": false
+   },
+   {
+    "name": "ci/cw4-merged",
+    "ahead": 1,
+    "behind": 4,
+    "date": "2026-12-23",
+    "subject": "ci: check run of cw4 merged",
+    "pushed": true
    },
    {
     "name": "ci/cw4-host",
@@ -2528,27 +2550,11 @@
     "pushed": true
    },
    {
-    "name": "ci/cw4-merged",
-    "ahead": 1,
-    "behind": 4,
-    "date": "2026-12-22",
-    "subject": "ci: check run of cw4 merged",
-    "pushed": true
-   },
-   {
     "name": "ci/cw4-probe",
     "ahead": 1,
     "behind": 0,
     "date": "2026-12-22",
     "subject": "ci: check run of cw4 probe",
-    "pushed": true
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 0,
-    "behind": 0,
-    "date": "2026-12-22",
-    "subject": "fix: loops and sorts over freed people no longer stop or go wrong",
     "pushed": true
    },
    {

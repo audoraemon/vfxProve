@@ -24,6 +24,10 @@ static func run(t) -> void:
 	_views_freed(t)
 	_focus_reaches_views(t)
 	_click_flips_one(t)
+	_motion_timing(t)
+	_enter_during_motion_emits_once(t)
+	_short_skips_motion(t)
+	_motion_state(t)
 	_esc_backs(t)
 	_arrows(t)
 	_blocked(t)
@@ -655,3 +659,54 @@ static func _click_flips_one(t) -> void:
 	map._on_gui_input(_click(WorldMap.card_rect(1, 2).get_center()))
 	t.check(map.flipped == -1 and not map.views[0].showing_back() and not map.views[1].showing_back(), "click B again: none turned")
 	map.free()
+
+
+static func _motion_timing(t) -> void:
+	t.check(WorldMap.deal_seconds(5) <= 1.2 and WorldMap.deal_seconds(1) == WorldMap.DEAL_FLY + WorldMap.DEAL_TURN, "the deal ends by 1.2 s with five cards (%.2f)" % WorldMap.deal_seconds(5))
+	t.check(WorldMap.deal_state(0.0, 0) == Vector2.ZERO and WorldMap.deal_state(WorldMap.deal_seconds(5), 4) == Vector2.ONE, "the deal starts down and ends up")
+	t.check(WorldMap.deal_state(0.1, 1).x == 0.0, "card 1 waits its stagger")
+	t.check(WorldMap.curl_at(0.0) == 0.0 and WorldMap.curl_at(0.15 + WorldMap.CURL_SECONDS * 0.5) > 0.5 and WorldMap.curl_at(0.15 + WorldMap.CURL_EVERY + WorldMap.CURL_SECONDS * 0.5) > 0.5, "the corner curl comes and repeats")
+	t.check(WorldMap.glint_at(1.5) == -1.0, "no glint between sweeps")
+	t.check(WorldMap.glint_at(0.15 + WorldMap.GLINT_SECONDS * 0.5) > 0.4 and WorldMap.glint_at(0.15 + WorldMap.GLINT_SECONDS * 0.5) < 0.6, "the glint sweeps in step with the curl")
+
+
+static func _enter_during_motion_emits_once(t) -> void:  # Review Focus 2
+	WorldMap.moving = true
+	var got := []
+	var map := _fan(2, got, false, true)  # moving: the deal runs
+	t.check(map._deal_t >= 0.0 and map.views[0].deal_fly < 1.0, "moving: the deal runs (cards below the page, face down)")
+	map._unhandled_input(_key(KEY_ENTER))  # during the deal
+	t.check(map.choosing and got.is_empty() and map._deal_t < 0.0, "Enter during the deal picks at once and the rise begins")
+	map._unhandled_input(_key(KEY_ENTER))  # during the rise: skips it
+	map._unhandled_input(_key(KEY_ENTER))
+	t.check(got == ["descend"], "one descend, however many Enters (%s)" % [got])
+	WorldMap.moving = false
+
+
+static func _short_skips_motion(t) -> void:
+	WorldMap.moving = true
+	var got := []
+	var map := _fan(2, got, true, true)  # short transitions
+	t.check(map.views[0].deal_fly == 1.0 and map.views[0].flip_k == 0.0, "short: cards appear face up, no deal")
+	map.pick_card(0)
+	t.check(got == ["descend"] and not map.choosing, "short: the pick descends at once")
+	WorldMap.moving = false
+
+
+static func _motion_state(t) -> void:
+	var got := []
+	var map := _fan(3, got, false, true)
+	map._advance_views(0.5)
+	t.check(map.views[2].deal_fly == 0.0 or map.views[2].deal_fly < 1.0, "mid-deal: the last card still flies")
+	map._advance_views(2.0)
+	t.check(map._deal_t < 0.0 and map.views[0].deal_turn == 1.0 and map.views[0].flip_k == 0.0, "the deal ends: face up")
+	map._advance_views(0.5)
+	t.check(map.views[2].lit == 1.0 and map.views[0].lit == 0.0, "the focused card is lit after HOVER_IN")
+	var rest := map.views[2].drawn_rect()
+	t.check(rest.position.y < WorldMap.card_rect(2, 3).position.y and rest.size.x > WorldMap.card_rect(2, 3).size.x, "the lit card lifts and grows")
+	map.pick_card(2)
+	map._advance_views(0.25)
+	t.check(map.choosing and map.views[0].leaving and map.views[2].choose_k > 0.4 and got.is_empty(), "choosing: the others fall away, no descend yet")
+	map._advance_views(0.5)
+	t.check(got == ["descend"], "the rise ends with one descend (%s)" % [got])
+	WorldMap.moving = false

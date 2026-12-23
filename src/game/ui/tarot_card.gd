@@ -226,6 +226,8 @@ static func draw_back_art(on: CanvasItem, r: Rect2, f: Dictionary, fx: Dictionar
 		var gcol: Color = WorldMap.GOD_COL.get(String(f.god), UiTheme.COL_GOLD)
 		on.draw_texture_rect(em, Rect2(r.get_center() - Vector2(side, side) * 0.5, Vector2(side, side)), false, Color(gcol.r, gcol.g, gcol.b, 0.14))
 	_frame(on, r, roundf(r.size.x * BACK_BORDER_K), metal, mid)
+	if fx.get("bare", false):
+		return  # the dealt card's plain back: the frame and the emblem, none of the words' furniture
 	var accent := WorldMap.HUNT_GOLD if dark else WorldMap.WAX
 	on.draw_rect(L.band, Color(0.0, 0.0, 0.0, 0.14))
 	for chip: Array in _chips(L.band, f.tx):

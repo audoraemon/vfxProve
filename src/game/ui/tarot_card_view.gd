@@ -17,6 +17,10 @@ var deal_fly := 1.0
 var deal_turn := 1.0
 var choose_k := 0.0
 var leaving := false
+## Where the picked card rises to (choose_k 0..1 carries it there).
+var rise_to := Rect2()
+## The lit goal: `lit` eases to it over WorldMap.HOVER_IN while the map moves, and jumps there at rest.
+var lit_goal := 0.0
 ## Another card lies over this one, or the card is hidden: its living touches rest.
 var covered := false
 
@@ -30,6 +34,8 @@ var _was_back := false
 var _applied := Rect2()
 var _fx := {}
 var _last_px := -1.0
+## Seconds this card has been the focused one (the curl and glint come from it).
+var _hover := 0.0
 
 
 func setup(p_face: Dictionary, i: int) -> TarotCardView:
@@ -71,17 +77,48 @@ func showing_back() -> bool:
 	return flip_k >= 0.5
 
 
-## Where the card is drawn now: the front's rect easing to the back's as it turns (the deal and pick offsets come with Task 5).
+## True while the deal's flight or turn is still running for this card.
+func dealing() -> bool:
+	return deal_fly < 1.0 or deal_turn < 1.0
+
+
+## Where the card is drawn now: the front's rect easing to the back's as it turns, lifted and grown when lit, risen to the page's
+## centre when picked, slid down when left behind, and below the page while it waits to be dealt.
 func drawn_rect() -> Rect2:
-	var u := smoothstep(0.0, 1.0, flip_k)
-	return Rect2(_front.position.lerp(_back.position, u), _front.size.lerp(_back.size, u))
+	var dl := dealing()
+	var u := 0.0 if dl else smoothstep(0.0, 1.0, flip_k)
+	var pos := _front.position.lerp(_back.position, u)
+	var sz := _front.size.lerp(_back.size, u)
+	if WorldMap.moving and lit > 0.0:
+		var w := lit * (1.0 - u)
+		var grown := sz * (1.0 + 0.04 * w)
+		pos += (sz - grown) * 0.5 - Vector2(0.0, 5.0 * w)
+		sz = grown
+	if choose_k > 0.0 and not leaving and rise_to.size.x > 0.0:
+		var e := smoothstep(0.0, 1.0, choose_k)
+		pos = pos.lerp(rise_to.position, e)
+		sz = sz.lerp(rise_to.size, e)
+	if leaving:
+		pos.y += 60.0 * choose_k
+	if deal_fly < 1.0:
+		pos.y += (1.0 - (1.0 - pow(1.0 - deal_fly, 3.0))) * 240.0
+	return Rect2(pos, sz)
 
 
 ## `flip_seconds` <= 0 jumps.
 func advance(delta: float, flip_seconds: float) -> void:
-	if flip_k != flip_to:
+	var dl := dealing()
+	if dl:
+		flip_k = 1.0 - deal_turn  # the deal turns the card face up: back (1) to front (0)
+		_dirty = true
+	elif flip_k != flip_to:
 		flip_k = flip_to if flip_seconds <= 0.0 else move_toward(flip_k, flip_to, delta / flip_seconds)
 		_dirty = true
+	var moving := WorldMap.moving
+	if lit != lit_goal:
+		var nl := lit_goal if not moving else move_toward(lit, lit_goal, delta / WorldMap.HOVER_IN)
+		set_lit(nl)
+	visible = deal_fly > 0.0
 	var back := showing_back()
 	if pointer_x != _last_px:
 		_last_px = pointer_x
@@ -89,6 +126,13 @@ func advance(delta: float, flip_seconds: float) -> void:
 	if back != _was_back:
 		_was_back = back
 		_dirty = true
+	var alive := not back and not covered and not leaving and not dl and moving and flip_k == flip_to
+	if alive:
+		_t += delta
+		if lit_goal > 0.0:
+			_hover += delta
+	if lit_goal <= 0.0:
+		_hover = 0.0
 	var r := drawn_rect()
 	if r != _applied:
 		_applied = r
@@ -98,11 +142,14 @@ func advance(delta: float, flip_seconds: float) -> void:
 			_art.size = r.size
 			_ink.size = r.size
 			_dirty = true
-		pivot_offset = r.size * 0.5
-	scale.x = maxf(0.02, absf(cos(PI * flip_k)))
-	var alive := not back and not covered and WorldMap.moving and flip_k == flip_to
-	if alive:
-		_t += delta
+	pivot_offset = r.size * 0.5
+	var sx := maxf(0.02, absf(cos(PI * flip_k)))
+	if moving and not dl and pointer_x >= 0.0 and lit > 0.0 and flip_k == 0.0 and not leaving:
+		var tilt := WorldMap.TILT_MAX * absf(pointer_x - 0.5) * 2.0
+		sx *= 1.0 - tilt
+		pivot_offset.x = r.size.x if pointer_x < 0.5 else 0.0
+	scale.x = sx
+	modulate.a = 1.0 - choose_k if leaving else 1.0
 	if _dirty or alive:
 		_dirty = false
 		_art.queue_redraw()
@@ -110,9 +157,17 @@ func advance(delta: float, flip_seconds: float) -> void:
 
 
 func _fx_now() -> Dictionary:
+	var curl := 0.0
+	var glint := -1.0
+	if WorldMap.moving and lit_goal > 0.0 and not showing_back():
+		curl = WorldMap.curl_at(_hover)
+		glint = WorldMap.glint_at(_hover)
 	_fx["t"] = _t
 	_fx["lit"] = lit
-	_fx["shine"] = pointer_x
+	_fx["curl"] = curl
+	_fx["glint"] = glint
+	_fx["shine"] = pointer_x if pointer_x >= 0.0 else glint
+	_fx["bare"] = dealing()  # a card still face down in the deal shows the plain back: the emblem side
 	return _fx
 
 
@@ -122,11 +177,17 @@ func _draw_art() -> void:
 		TarotCard.draw_back_art(_art, r, face, _fx_now())
 	else:
 		TarotCard.draw_front_art(_art, r, face, _fx_now())
+		if choose_k > 0.0 and not leaving:  # the picked card's rim glows once as it rises
+			var a := sin(clampf(choose_k, 0.0, 1.0) * PI)
+			for k in 3:
+				_art.draw_rect(r.grow(float(k) + 1.0), Color(1.0, 0.85, 0.45, a * (0.55 - 0.15 * float(k))), false, 1.0)
 
 
 func _draw_ink() -> void:
 	var r := Rect2(Vector2.ZERO, size)
 	if showing_back():
+		if dealing():
+			return
 		TarotCard.draw_back_ink(_ink, r, face, _fx_now())
 	else:
 		TarotCard.draw_front_ink(_ink, r, face, _fx_now())

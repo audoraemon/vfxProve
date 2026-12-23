@@ -39,6 +39,19 @@ const CARD_MARGIN := 12.0
 ## A flip's seconds, and with the Short transitions option.
 const FLIP_SECONDS := 0.35
 const FLIP_SHORT := 0.1
+## The deal (Tarot Mission Cards §4): each card flies up face down DEAL_FLY after the one before's DEAL_STAGGER, then turns face up in DEAL_TURN.
+const DEAL_STAGGER := 0.12
+const DEAL_FLY := 0.30
+const DEAL_TURN := 0.25
+## The pick: the card rises to the page's centre and the rest fall away in CHOOSE_SECONDS; a turned card turns back this fast meanwhile.
+const CHOOSE_SECONDS := 0.5
+const CHOOSE_TURN := 0.12
+## Hover: the focused card eases lit in HOVER_IN; its corner curls (and a glint crosses) every CURL_EVERY from 0.15 s on; a pointer tilts it.
+const HOVER_IN := 0.12
+const CURL_EVERY := 2.4
+const CURL_SECONDS := 0.6
+const GLINT_SECONDS := 0.5
+const TILT_MAX := 0.03
 ## The Lantern Hunt's card: its ember ground and gold.
 const HUNT_GROUND := Color(0.20, 0.07, 0.06)
 const HUNT_GOLD := Color("d8b23a")
@@ -143,6 +156,11 @@ var flipped := -1
 var views: Array[TarotCardView] = []
 ## Whether the Short transitions option is on (set by setup), and whether a card was turned over on this map yet.
 var short := false
+## The pick's rise is running (input is ignored but a key or click, which skips it), and the deal / rise clocks (-1 not running).
+var choosing := false
+var _deal_t := -1.0
+var _choose_t := -1.0
+var _descended := false
 var _flipped_once := false
 ## "slot:mission" -> the seal on that mission's card was cracked by a flip this session (not saved).
 static var _cracked := {}
@@ -480,7 +498,13 @@ func open_fan() -> void:
 	fan_open = true
 	focus = cards.size() - 1
 	flipped = -1
+	choosing = false
+	_descended = false
+	_choose_t = -1.0
 	_build_views()
+	if moving and not short:
+		_deal_t = 0.0
+		_advance_views(0.0)
 	UiSound.play(&"ui_click")
 	_redraw()
 	Tips.event(&"fan_open")
@@ -499,14 +523,86 @@ func close_fan() -> void:
 
 ## Takes card `i`: the fan closes and the map says "descend" (`picked` is the night).
 func pick_card(i: int) -> void:
-	if i < 0 or i >= cards.size():
+	if i < 0 or i >= cards.size() or choosing:
 		return
 	picked = cards[i]
+	UiSound.play(&"ui_click")
+	if moving and not short and i < views.size():
+		_end_deal()
+		choosing = true
+		_choose_t = 0.0
+		focus = i
+		var target := card_rect(0, 1)
+		for k in views.size():
+			var v := views[k]
+			v.pointer_x = -1.0
+			v.leaving = k != i
+			v.rise_to = target
+			if k == i:
+				v.flip_to = 0.0
+		_ui.move_child(views[i], -1)
+		_advance_views(0.0)
+		_redraw()
+		return
+	_finish_pick()
+
+
+## The fan closes on the picked card and the map says "descend" (once).
+func _finish_pick() -> void:
 	fan_open = false
 	_free_views()
-	UiSound.play(&"ui_click")
 	_redraw()
-	action.emit("descend")
+	if not _descended:
+		_descended = true
+		action.emit("descend")
+
+
+## Ends the deal at once (cards face up, at rest); when the pick's rise is running, ends it and says "descend" (only once).
+func skip_motion() -> void:
+	_end_deal()
+	if choosing and not _descended:
+		_choose_t = CHOOSE_SECONDS
+		_finish_pick()
+
+
+func _end_deal() -> void:
+	if _deal_t < 0.0:
+		return
+	_deal_t = -1.0
+	for v in views:
+		v.deal_fly = 1.0
+		v.deal_turn = 1.0
+		v.flip_k = v.flip_to
+	if fan_open:
+		_advance_views(0.0)
+
+
+## Where card `i`'s deal is at deal clock `t`: x the flight 0..1, y the turn 0..1.
+static func deal_state(t: float, i: int) -> Vector2:
+	var s := t - float(i) * DEAL_STAGGER
+	var fly := clampf(s / DEAL_FLY, 0.0, 1.0)
+	var turn := 1.0 if s >= DEAL_FLY + DEAL_TURN - 0.00001 else clampf((s - DEAL_FLY) / DEAL_TURN, 0.0, 1.0)
+	return Vector2(fly, turn)
+
+
+static func deal_seconds(n: int) -> float:
+	return float(n - 1) * DEAL_STAGGER + DEAL_FLY + DEAL_TURN
+
+
+## The corner curl 0..1 at hover time `ht`: a bump of CURL_SECONDS from 0.15 s on, repeating every CURL_EVERY.
+static func curl_at(ht: float) -> float:
+	if ht < 0.15:
+		return 0.0
+	var u := (fposmod(ht, CURL_EVERY) - 0.15) / CURL_SECONDS
+	return sin(u * PI) if u >= 0.0 and u <= 1.0 else 0.0
+
+
+## The glint's sweep 0..1 in step with the curl (it starts with it, GLINT_SECONDS long), -1 between sweeps.
+static func glint_at(ht: float) -> float:
+	if ht < 0.15:
+		return -1.0
+	var u := (fposmod(ht, CURL_EVERY) - 0.15) / GLINT_SECONDS
+	return u if u >= 0.0 and u <= 1.0 else -1.0
 
 
 ## What a card says (Mission Cards §3): {type, name, badge, raised, goal, lines (2), pay, traits}. The pay line is honest: Believers follow
@@ -602,6 +698,8 @@ func seal_state(i: int) -> int:
 func _flip_time() -> float:
 	if not moving:
 		return 0.0
+	if choosing:
+		return CHOOSE_TURN
 	return FLIP_SHORT if short else FLIP_SECONDS
 
 
@@ -669,16 +767,33 @@ func _free_views() -> void:
 			v.queue_free()
 	views.clear()
 	flipped = -1
+	_deal_t = -1.0
 
 
 func _advance_views(delta: float) -> void:
+	if _deal_t >= 0.0 and delta > 0.0:
+		_deal_t += delta
+		if _deal_t >= deal_seconds(views.size()):
+			_end_deal()
+	if _deal_t >= 0.0:
+		for i in views.size():
+			var d := deal_state(_deal_t, i)
+			views[i].deal_fly = d.x
+			views[i].deal_turn = d.y
 	for i in views.size():
 		var v := views[i]
-		v.set_lit(1.0 if i == focus else 0.0)
+		v.lit_goal = 1.0 if i == focus else 0.0
 		if i != focus:
 			v.pointer_x = -1.0  # only the focused card carries the pointer's shine
 		v.covered = flipped >= 0 and i != flipped
 		v.advance(delta, _flip_time())
+	if choosing and _choose_t >= 0.0 and delta > 0.0:
+		_choose_t += delta
+		var k := clampf(_choose_t / CHOOSE_SECONDS, 0.0, 1.0)
+		for v in views:
+			v.choose_k = k
+		if k >= 1.0:
+			_finish_pick()
 
 
 ## The turned card lies over its neighbours; the rest keep their order.
@@ -996,6 +1111,8 @@ func hunt_due(id: String) -> bool:
 
 ## The mouse at a frame point: which spot (its picture or its ribbon) and which button lie under it.
 func hover(point: Vector2) -> void:
+	if choosing:
+		return
 	if fan_open:
 		var over := card_at(point)
 		for i in views.size():
@@ -1027,6 +1144,10 @@ func hover(point: Vector2) -> void:
 func click(point: Vector2) -> void:
 	if busy():
 		return
+	if choosing or _deal_t >= 0.0:
+		skip_motion()  # a click during the deal ends it, one during the rise skips it; the click is then handled as usual
+		if choosing:
+			return
 	if fan_open:
 		var hit := card_at(point)
 		if hit < 0:
@@ -1065,6 +1186,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if busy():
 		return
+	if choosing or _deal_t >= 0.0:
+		skip_motion()
+		if choosing:
+			return
 	if fan_open:
 		match event.physical_keycode:
 			KEY_LEFT:

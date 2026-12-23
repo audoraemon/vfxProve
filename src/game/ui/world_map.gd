@@ -633,7 +633,16 @@ func _turn_back() -> void:
 	if flipped >= 0 and flipped < views.size():
 		views[flipped].flip_to = 0.0
 	flipped = -1
+
+
+## Keyboard focus moves to card `i`: the old card turns back, no card tilts to a pointer, the views follow at once.
+func _key_focus(i: int) -> void:
+	_turn_back()
+	focus = i
+	for v in views:
+		v.pointer_x = -1.0
 	_advance_views(0.0)
+	_redraw()
 
 
 func _face(i: int) -> Dictionary:
@@ -666,6 +675,8 @@ func _advance_views(delta: float) -> void:
 	for i in views.size():
 		var v := views[i]
 		v.set_lit(1.0 if i == focus else 0.0)
+		if i != focus:
+			v.pointer_x = -1.0  # only the focused card carries the pointer's shine
 		v.covered = flipped >= 0 and i != flipped
 		v.advance(delta, _flip_time())
 
@@ -993,6 +1004,7 @@ func hover(point: Vector2) -> void:
 		if over >= 0 and over != focus:
 			focus = over
 			UiSound.play(&"ui_hover")
+		_advance_views(0.0)
 		_redraw()
 		return
 	var spot := WorldLayout.at(point)
@@ -1056,13 +1068,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if fan_open:
 		match event.physical_keycode:
 			KEY_LEFT:
-				_turn_back()
-				focus = maxi(focus - 1, 0)
-				_redraw()
+				_key_focus(maxi(focus - 1, 0))
 			KEY_RIGHT:
-				_turn_back()
-				focus = mini(focus + 1, cards.size() - 1)
-				_redraw()
+				_key_focus(mini(focus + 1, cards.size() - 1))
 			KEY_SPACE: flip(focus)
 			KEY_ENTER, KEY_KP_ENTER: pick_card(focus)
 			KEY_ESCAPE: close_fan()

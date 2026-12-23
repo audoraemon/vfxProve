@@ -22,6 +22,8 @@ static func run(t) -> void:
 	_descend_from_either_side(t)
 	_seal(t)
 	_views_freed(t)
+	_focus_reaches_views(t)
+	_click_flips_one(t)
 	_esc_backs(t)
 	_arrows(t)
 	_blocked(t)
@@ -629,3 +631,27 @@ static func _views_freed(t) -> void:
 	map.free()
 	t.check(true, "freeing the map with the fan open is clean")
 	WorldMap.moving = false
+
+
+## Not moving (no _process): focus, lit and the pointer's shine still reach the views.
+static func _focus_reaches_views(t) -> void:
+	var map := _fan(2)
+	t.check(not WorldMap.moving and map.views[1].lit == 1.0 and map.views[0].lit == 0.0, "open: the focused card (the last) is the lit one")
+	map.hover(WorldMap.card_rect(0, 2).get_center())
+	t.check(map.focus == 0 and map.views[0].lit == 1.0 and map.views[1].lit == 0.0 and map.views[0].pointer_x >= 0.0, "hover lights the card under the pointer")
+	map._unhandled_input(_key(KEY_RIGHT))
+	t.check(map.views[1].lit == 1.0 and map.views[0].lit == 0.0, "KEY_RIGHT lights card 1 only")
+	t.check(map.views[0].pointer_x == -1.0 and map.views[1].pointer_x == -1.0, "keyboard focus clears the pointer's shine")
+	map.free()
+
+
+## Click A, B, B through the input path: one card turned at a time, ending turned back.
+static func _click_flips_one(t) -> void:
+	var map := _fan(2)
+	map._on_gui_input(_click(WorldMap.card_rect(0, 2).get_center()))
+	t.check(map.flipped == 0, "click A: A is turned")
+	map._on_gui_input(_click(WorldMap.card_rect(1, 2).get_center()))
+	t.check(map.flipped == 1 and not map.views[0].showing_back() and map.views[1].showing_back(), "click B: B turned, A back")
+	map._on_gui_input(_click(WorldMap.card_rect(1, 2).get_center()))
+	t.check(map.flipped == -1 and not map.views[0].showing_back() and not map.views[1].showing_back(), "click B again: none turned")
+	map.free()

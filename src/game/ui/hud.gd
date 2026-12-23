@@ -242,6 +242,8 @@ var _frame_lines: Variant = null
 var _frame_task: Variant = null
 ## The last why-not banner pushed (Mission Info Panel), "" once the task step changes.
 var last_why_not := ""
+## How many why-not banners have shown this night (the tutorial's first_why_not edge).
+var why_count := 0
 var _why_step := ""
 ## The wish rows taken once per advance() as well (v0.11.1 fix round): the signature and the keepout read them several times a frame.
 var _frame_wishes: Variant = null
@@ -1723,6 +1725,7 @@ func _on_cast_why(_slot: int, key: String, at: Vector2) -> void:
 	var text := _rules.director.why_not(key, at)
 	if _why.allow(text, _why_clock):
 		last_why_not = text
+		why_count += 1
 		push_banner(text, true)
 
 

@@ -275,6 +275,8 @@ var _tip_zoom := 0.0
 var _tip_stones := 0
 ## The slot of the last cast (the cooldown card points at it once the cast has let go of the aim), -1 before one.
 var _tip_cast := -1
+## The first-time events' poller: built at the intro's end only while tips are on, on a god night that is not the Crusade War; null otherwise.
+var _mission_tips: MissionTips = null
 
 
 func _ready() -> void:
@@ -503,6 +505,7 @@ func start(powers: PackedStringArray, seed_value: int) -> void:
 	# shader prewarm (~80 frames) with no town, and on a path with no Fader over it the bare green showed all that time; Game leaves the
 	# night sky up until here (descend transition, never green). A mission started from _ready() (autostart) sets it in the same frame.
 	RenderingServer.set_default_clear_color(CLEAR)
+	_mission_tips = null
 	Tips.screen_gone(self)  # a restart is a new night for the tips: the old one's card closes, the next intro's end opens it again
 	_close_legend()
 	_close_info()
@@ -1991,6 +1994,11 @@ func _process(delta: float) -> void:
 		_pan(pan.normalized() * PAN_SPEED * real_delta / _bf.camera.zoom.x)
 	if not _scripted:
 		_aim.hover(_bf.mouse_ground())
+	if _mission_tips != null:
+		if Tips.on():
+			_mission_tips.step()  # (each event reaches Tips.event() on its own edge)
+		else:
+			_mission_tips = null  # tips turned off: the poller goes
 
 
 func _on_view_resized() -> void:
@@ -2192,6 +2200,8 @@ func _tips_ready() -> void:
 		return
 	Tips.screen_ready(self, &"cube" if _director is CubeDirector else &"mission")
 	Tips.event(&"intro_done")
+	if _mission_tips == null and Tips.on():
+		_mission_tips = MissionTips.new().setup(self)
 
 
 func tip_canvas() -> CanvasItem:

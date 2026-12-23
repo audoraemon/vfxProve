@@ -958,6 +958,18 @@ func _ready() -> void:
 		await _quit_cleanly()
 
 
+## The tutorial's spotlight (null where Tips is not allowed): the guided night's offer is asked on it.
+var _tip_overlay: TipOverlay = null
+## The guided night's offer is up (Descend was pressed once; its answer opens the World Map).
+var _offer_up := false
+
+## The Chamber's offer of the guided first night (tutorial spec 7).
+const GUIDED_ASK := "A guided first night?"
+const GUIDED_TEXT := "One easy night on The Warning that shows you every part of the screen."
+const GUIDED_YES := "Yes"
+const GUIDED_NO := "Skip"
+
+
 ## The tutorial's two nodes, only where Tips.allowed (a window on the player's files or the tips test's own: never a scripted run). They are
 ## Game's children, never a Mission's, so they outlive every screen and night.
 func _make_tips(args: PackedStringArray, headless := DisplayServer.get_name() == "headless") -> void:
@@ -965,6 +977,7 @@ func _make_tips(args: PackedStringArray, headless := DisplayServer.get_name() ==
 		return
 	var overlay := TipOverlay.new()
 	overlay.name = "TipOverlay"
+	_tip_overlay = overlay
 	add_child(overlay)
 	var tips := Tips.new()
 	tips.name = "Tips"
@@ -1557,7 +1570,7 @@ func _build_mission() -> Mission:
 	mission.pause_pressed.connect(_open_pause)
 	# Its _ready() is still compiling the effect shaders into the effect layers a frame or two after
 	# add_child(), and start() clears those layers -- starting now freed the prewarm's nodes under it.
-	var seed_value := Time.get_ticks_usec()
+	var seed_value := TutorialNight.SEED if _in_endless and TutorialNight.is_id(mission_id) else Time.get_ticks_usec()  # the guided night's crowd is fixed (TUT-9)
 	var begin := func() -> void:
 		var t0 := Time.get_ticks_msec()
 		mission.start(loadout, seed_value)
@@ -1823,6 +1836,8 @@ static func awaken_target(slot: GodSlot) -> String:
 func _on_hub_action(what: String) -> void:
 	match what:
 		"descend":
+			if _ask_guided_night():
+				return
 			on_action("hub:descend")  # the World Map; it draws the night and says why one cannot be had
 		"awaken":
 			var target := awaken_target(god)
@@ -1839,6 +1854,36 @@ func _on_hub_action(what: String) -> void:
 			go_to(Screen.HUB)
 		_:
 			on_action("hub:" + what)
+
+
+## The first Descend of a new god with tips on asks "A guided first night?" (TUT-6): true while the question is up (the Descend waits for the answer).
+func _ask_guided_night() -> bool:
+	if _offer_up:
+		return true
+	if not Tips.on() or not is_instance_valid(_tip_overlay) or not TutorialNight.offer_due(god):
+		return false
+	_offer_up = true
+	_tip_overlay.answered.connect(_on_guided_offer, CONNECT_ONE_SHOT)
+	_tip_overlay.show_choice(GUIDED_ASK, GUIDED_TEXT, GUIDED_YES, GUIDED_NO)
+	return true
+
+
+## Yes takes the guided night, Skip (or Esc) never asks again; either way the god is written and the Descend goes on to the World Map.
+func _on_guided_offer(yes: bool) -> void:
+	_offer_up = false
+	if god == null or screen != Screen.HUB:
+		return
+	_answer_guided(yes)
+	on_action("hub:descend")
+
+
+## The offer's answer written to the god.
+func _answer_guided(yes: bool) -> void:
+	if yes:
+		TutorialNight.accept(god)
+	else:
+		TutorialNight.skip(god)
+	_write_god()
 
 
 ## The Skill Tree: a point spent is written at once; Back is the hub.

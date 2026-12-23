@@ -143,6 +143,8 @@ static var extra_rows := {}
 
 ## The row of `id` at `tier`: a copy, {} when there is none (an empty row counts as none).
 static func profile(id: String, tier: int) -> Dictionary:
+	if TutorialNight.is_id(id):
+		id = MissionBook.WARNING  # the guided night reads The Warning's rows (F26)
 	var rows: Dictionary = PROFILES.get(id, {})
 	var row: Dictionary = rows.get(tier, {})
 	if extra_rows.has(id) and (extra_rows[id] as Dictionary).has(tier):

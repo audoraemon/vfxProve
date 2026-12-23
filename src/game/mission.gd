@@ -275,6 +275,8 @@ var _tip_zoom := 0.0
 var _tip_stones := 0
 ## The slot of the last cast (the cooldown card points at it once the cast has let go of the aim), -1 before one.
 var _tip_cast := -1
+## Whether the guided sequence carries m_wishes: -1 undecided (decided once the intro is over), 0 left out (no wishes plate), 1 in.
+var _tip_wishes := -1
 ## The first-time events' poller: built at the intro's end only while tips are on, on a god night that is not the Crusade War; null otherwise.
 var _mission_tips: MissionTips = null
 
@@ -506,6 +508,7 @@ func start(powers: PackedStringArray, seed_value: int) -> void:
 	# night sky up until here (descend transition, never green). A mission started from _ready() (autostart) sets it in the same frame.
 	RenderingServer.set_default_clear_color(CLEAR)
 	_mission_tips = null
+	_tip_wishes = -1
 	Tips.screen_gone(self)  # a restart is a new night for the tips: the old one's card closes, the next intro's end opens it again
 	_close_legend()
 	_close_info()
@@ -773,6 +776,8 @@ func _build_act(loadout: PackedStringArray) -> void:
 	var made := play.make_director()
 	if made != null:
 		made.god_hint = wish_god  # a --play night's def names no god; its director may still need the type (the crusade's colour)
+		if made is TutorialNightDirector:
+			(made as TutorialNightDirector).guided = Tips.on()  # before the first step: the guided night waits for its card (TUT-8); no tips = a plain Warning
 		if _descent != null:
 			# Before the director's setup() gathers or appoints anyone: the wishes are heard and their people reserved first.
 			_descent.reserve(_rules, made)
@@ -1994,11 +1999,15 @@ func _process(delta: float) -> void:
 		_pan(pan.normalized() * PAN_SPEED * real_delta / _bf.camera.zoom.x)
 	if not _scripted:
 		_aim.hover(_bf.mouse_ground())
+	var held := _director as TutorialNightDirector
+	if held != null and held.guided and not held.night_released and Tips.seen(TipBook.RELEASE_ON):
+		held.release()  # the stop's card was already seen: nothing is left to show that would end the hold (never held for good)
 	if _mission_tips != null:
 		if Tips.on():
 			_mission_tips.step()  # (each event reaches Tips.event() on its own edge)
 		else:
 			_mission_tips = null  # tips turned off: the poller goes
+			tips_off()  # (Tips told the host already; a settings change that did not reaches it here)
 
 
 func _on_view_resized() -> void:
@@ -2186,6 +2195,8 @@ func _exit_tree() -> void:
 
 ## How far the camera must move (ground units) before a "move the camera" card counts it.
 const CAM_PAN := 3.0
+## Half the side (ground units) of the square round the out-of-walls spot Passage's m_cast card points at.
+const OUT_HALF := Vector2(2.0, 2.0)
 
 
 ## Whether this night gets tutorial cards: a god's Endless night, never the Crusade War (F19; the DEV board, the Sandbox and the test Board
@@ -2198,6 +2209,8 @@ static func tips_wanted(is_god_night: bool, id: String) -> bool:
 func _tips_ready() -> void:
 	if not tips_wanted(god_night, mission_id):
 		return
+	if not Tips.on():
+		tips_off()  # tips went off during the intro, before this host was told: a guided night is released (Review Focus 3)
 	Tips.screen_ready(self, &"cube" if _director is CubeDirector else &"mission")
 	Tips.event(&"intro_done")
 	if _mission_tips == null and Tips.on():
@@ -2284,8 +2297,20 @@ func tip_rect(target: StringName) -> Rect2:
 			return _hud.nearest_tag_rect()
 		&"keeper":
 			return _hud.mark_rect(_crowd.bell.keeper if is_instance_valid(_crowd) and _crowd.bell != null else null)
-		&"watchman", &"watchman_out":
+		&"watchman":
 			return _hud.mark_rect(_tip_watchman())
+		&"watchman_out":  # Passage's: the watchman and the ground outside his gate (the card says: click him, then ground outside the walls)
+			var mark := _hud.mark_rect(_tip_watchman())
+			var td := _director as TutorialNightDirector
+			if td == null:
+				return mark
+			var spot := td.out_spot()
+			if spot == Vector2.INF:
+				return mark
+			var out := _hud.world_rect(Rect2(spot - OUT_HALF, OUT_HALF * 2.0))
+			if not mark.has_area():
+				return out
+			return mark.merge(out) if out.has_area() else mark
 		&"maze", &"gate_spot", &"tree":
 			return _tip_cube_rect(target)
 	if want.begins_with("tile:"):
@@ -2318,12 +2343,39 @@ func _tip_cube_rect(target: StringName) -> Rect2:
 
 
 ## What the card showed against: the camera, the zoom, the free stones.
-func tip_shown(_id: StringName) -> void:
+func tip_shown(id: StringName) -> void:
+	if id == TipBook.RELEASE_ON and _director is TutorialNightDirector:
+		(_director as TutorialNightDirector).release()  # the card that teaches the stop is up: the guided night's hold ends (TUT-8)
 	if _bf != null and is_instance_valid(_bf) and _bf.camera != null:
 		_tip_cam = Iso.screen_to_ground(_bf.camera.position)
 		_tip_zoom = _bf.camera.logical_zoom()
 	var d := _director as CubeDirector
 	_tip_stones = d.stones_free() if d != null and d.chamber != null else 0
+
+
+## The guided first night's cards, in order (TipBook.GUIDED), empty on any other night. m_wishes goes when the night shows no wishes plate (decided
+## once, as the intro ends, so the order never changes under a card).
+func tip_sequence() -> Array[StringName]:
+	var out: Array[StringName] = []
+	var d := _director as TutorialNightDirector
+	if d == null or not d.guided:
+		return out
+	if _tip_wishes < 0 and started() and not in_intro() and is_instance_valid(_hud):
+		_tip_wishes = 1 if _hud.wishes_rect().has_area() else 0
+	for id: StringName in TipBook.GUIDED:
+		if id == &"m_wishes" and _tip_wishes == 0:
+			continue
+		out.append(id)
+	return out
+
+
+## Tips went off (Esc then Yes, or Options): a guided night is released at once and plays as a normal one-watchman Warning (Review Focus 3).
+## The freeze of an explain card was undone by Tips (tip_freeze) before this is called.
+func tips_off() -> void:
+	var d := _director as TutorialNightDirector
+	if d != null:
+		d.guided = false
+		d.release()
 
 
 ## Whether an action card's condition is met.

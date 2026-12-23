@@ -69,6 +69,8 @@ const DAY_CHANCE := 0.35
 ## the god, its night and the mission -- stable across a quit and a return, and it consumes no other stream. Every mission rolls, Hunts and
 ## rites too; MissionBook.DAY_ONLY is always DAY.
 static func look_for(slot: GodSlot, id: String) -> Town.Look:
+	if TutorialNight.is_id(id):  # the guided first night is always NIGHT (TUT-9)
+		return Town.Look.NIGHT
 	if CrusadeBook.is_crusade(id):  # Crusade War (CW17, Q6): 50/50 from its own stream, for the besieged town
 		return WarField.look_roll(slot.seed, slot.night, slot.last_town)
 	if MissionBook.day_only(id):
@@ -82,6 +84,8 @@ static func look_for(slot: GodSlot, id: String) -> Town.Look:
 
 ## The seed of the night's wishes for mission `id` (Ruling P17): stable for the same slot, night and mission.
 static func wish_seed(slot: GodSlot, id: String) -> int:
+	if TutorialNight.is_id(id):  # the guided first night's wishes are the same for every god (TUT-9)
+		return hash([TutorialNight.SEED, id])
 	return hash([slot.seed, slot.night, id])
 
 
@@ -320,6 +324,8 @@ static func _apply_god(def: MissionDef, slot: GodSlot, pool: PackedStringArray) 
 
 ## The seed of the night's carried believers for mission `id` (World Map + Conquer Progress): its own, so no other stream is touched.
 static func believer_seed(slot: GodSlot, id: String) -> int:
+	if TutorialNight.is_id(id):
+		return hash([TutorialNight.SEED, id, BelieverRoll.SEED_TAG])
 	return hash([slot.seed, slot.night, id, BelieverRoll.SEED_TAG])
 
 
@@ -343,8 +349,11 @@ static func divine_power(d: Dictionary) -> int:
 ## "hunt_next"}. A rite (RiteBook.has(id)) goes to _bank_rite() instead, before the Hunt, and its result adds a "rite" key.
 static func bank(slot: GodSlot, id: String, cast: PackedStringArray, outcome: Dictionary) -> Dictionary:
 	if CrusadeBook.is_crusade(id):
-		return _bank_crusade(slot, slot.last_town, cast, outcome)
+		var crusade := _bank_crusade(slot, slot.last_town, cast, outcome)
+		TutorialNight.resolve(slot)
+		return crusade
 	var result := _bank_night(slot, id, cast, outcome)
+	TutorialNight.resolve(slot)  # any banked night ends the offer (TUT-6)
 	result["crusades_planned"] = Conquest.plan_crusades(slot)
 	return result
 
@@ -362,8 +371,9 @@ static func _bank_night(slot: GodSlot, id: String, cast: PackedStringArray, outc
 	var unsealed := slot.tick_seal()
 	slot.night += 1
 	slot.before_hunt = "" if hunt.is_empty() else slot.last_mission  # review M3
-	slot.last_mission = id
-	slot.bag_mark(id)  # the mission rotation (the user, 2026-12-04): a Hunt leaves the bag alone
+	if not TutorialNight.is_id(id):  # the guided night counts as a Tier 1 night but leaves the rotation alone
+		slot.last_mission = id
+		slot.bag_mark(id)  # the mission rotation (the user, 2026-12-04): a Hunt leaves the bag alone
 	slot.in_night = ""
 	slot.in_night_tier = 0
 	slot.in_night_works = 0
@@ -372,7 +382,7 @@ static func _bank_night(slot: GodSlot, id: String, cast: PackedStringArray, outc
 	var dp := divine_power(d)
 	var gained := slot.gain_dp(dp)
 	var bests := PackedStringArray()
-	if hunt.is_empty():  # a Hunt keeps no best (Ruling P2-10)
+	if hunt.is_empty() and not TutorialNight.is_id(id):  # a Hunt keeps no best (Ruling P2-10); nor does the guided night
 		bests = _keep_bests(slot, id, d)
 	_carry(slot, cast)
 	var hunt_result := {}
@@ -579,8 +589,11 @@ static func _keep_bests(slot: GodSlot, id: String, d: Dictionary) -> PackedStrin
 ## The result's "conquest" is {"town", "count", "percent"} for an ordinary night, {} for the Hunt.
 static func forfeit(slot: GodSlot, alive := -1) -> Dictionary:
 	if CrusadeBook.is_crusade(slot.in_night):
-		return _forfeit_crusade(slot)
+		var crusade := _forfeit_crusade(slot)
+		TutorialNight.resolve(slot)
+		return crusade
 	var result := _forfeit_night(slot, alive)
+	TutorialNight.resolve(slot)
 	result["crusades_planned"] = Conquest.plan_crusades(slot)
 	return result
 
@@ -595,7 +608,7 @@ static func _forfeit_night(slot: GodSlot, alive: int) -> Dictionary:
 	var unsealed := slot.tick_seal()
 	slot.night += 1
 	slot.before_hunt = "" if hunt.is_empty() else slot.last_mission  # review M3
-	if slot.in_night != "":
+	if slot.in_night != "" and not TutorialNight.is_id(slot.in_night):
 		slot.last_mission = slot.in_night
 		slot.bag_mark(slot.in_night)  # a lost night was still played (the user, 2026-12-04); a Hunt leaves the bag alone
 	slot.in_night = ""

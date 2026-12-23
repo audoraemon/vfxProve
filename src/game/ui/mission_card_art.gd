@@ -23,6 +23,8 @@ static var _cache := {}
 
 ## The card's picture: the painting when present, else the tinted crop. Never null.
 static func texture(id: String) -> Texture2D:
+	if TutorialNight.is_id(id):
+		id = MissionBook.WARNING  # the guided night wears The Warning's picture (F26)
 	if _cache.has(id):
 		return _cache[id]
 	var tex: Texture2D = null

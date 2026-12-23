@@ -9,6 +9,9 @@ extends RefCounted
 static func cards(slot: GodSlot, town := Conquest.HOME) -> Array[MissionCard]:
 	var out: Array[MissionCard] = []
 	var hosts := func(id: String) -> bool: return GodNight.can_host(town, id)
+	if slot.tutorial_night == TutorialNight.GUIDED and town == Conquest.HOME:  # the guided first night is the only card (TUT-6)
+		out.append(TutorialNight.card())
+		return out
 	var hunt := GodNight.hunt_for(slot)
 	if not hunt.is_empty():
 		var hid := String(hunt.id)

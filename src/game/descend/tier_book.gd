@@ -154,6 +154,8 @@ static func all() -> PackedStringArray:
 
 
 static func type_of(id: String) -> String:
+	if TutorialNight.is_id(id):
+		id = MissionBook.WARNING  # the guided night is The Warning's family (F26)
 	return String(TYPES.get(id, ""))
 
 

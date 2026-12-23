@@ -513,6 +513,9 @@ func card_text(card: MissionCard) -> Dictionary:
 	var mult := TierBook.multiplier(card.tier)
 	var pay := "Believers ×%s · Divine Power ×%d" % [_num(mult), card.tier]
 	var type := "Lantern Hunt" if card.hunt else TierBook.type_of(card.id)
+	if TutorialNight.is_id(card.id):  # the guided first night: its own type and lines (the art and the family stay The Warning's, F26)
+		type = "Guided night"
+		two = ["One watchman, held at his post", "Unaware town · a guided night"]
 	if card.crusade:  # the crusade pays Faith and Divine Power, and costs the town if lost (spec 4)
 		type = "Crusade"
 		pay = "Faith +%d · Divine Power +%d" % [CrusadeBook.CRUSADE_FAITH * card.tier, GodNight.MAIN_DP * card.tier]

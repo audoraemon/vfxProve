@@ -12,11 +12,20 @@ const TEXT_MAX := 120
 const PURPOSE_MAX := 200
 
 ## The ids the book is meant to cover (Tasks 3-4 fill them).
-const IDS := ["warning", "tax_collector", "spoiled_harvest", "lost_lamb", "first_prayers", "three_omens", "feud", "mask", "usurper", "trial", "crusade"]
+const IDS := ["warning", "tax_collector", "spoiled_harvest", "lost_lamb", "first_prayers", "three_omens", "feud", "mask", "usurper", "trial", "crusade", "tutorial_warning"]
 
 ## The entries, by mission id: {"purpose": String, "cards": [{"title", "text", "spot"}]}. A spot is a key the mission's director answers live
 ## (MissionDirector.info_spot); "" is a card with no picture. Tier 1 (Task 3) and Tier 2 (Task 4) are here.
 const BOOK := {
+	"tutorial_warning": {  # TutorialNight.ID: the guided first night, one watchman (panel_for reads it when the director is a TutorialNightDirector)
+		"purpose": "One watchman saw the star and means to wake the bell. Stop him before he reaches the Temple, and the night is won.",
+		"cards": [
+			{"title": "The watchman", "text": "He waits at his post, then runs for the bellkeeper. Stop him before he gets there.", "spot": "watchman"},
+			{"title": "The bellkeeper", "text": "A warning that reaches him rings the bell, and then he runs for the Temple himself.", "spot": "keeper"},
+			{"title": "The Temple", "text": "A warning that reaches its door loses the night. Stop the runner before it.", "spot": "temple"},
+			{"title": "The clock", "text": "Dawn comes slowly tonight. If the warning is still alive at dawn, the night is lost.", "spot": ""},
+		],
+	},
 	"warning": {
 		"purpose": "A star falls, and three watchmen mean to wake the bell. If a warning reaches the Temple, the night is lost. Stop each one before it gets there.",
 		"cards": [
@@ -195,7 +204,7 @@ static func panel_for(rules: Rules) -> Dictionary:
 	out["name"] = def.name
 	out["goal"] = def.goal
 	out["lose"] = def.lose
-	var e := entry(def.id, def.tier)
+	var e := entry(TutorialNight.ID if rules.director is TutorialNightDirector else def.id, def.tier)  # the guided night reads its own entry (TUT-7)
 	if not e.is_empty():
 		out["purpose"] = String(e.get("purpose", ""))
 		var cards: Array = []

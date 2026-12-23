@@ -8,6 +8,20 @@ const FILE := "user://test_guided_night_god.cfg"
 const SETTINGS := "user://test_guided_night_settings.cfg"
 
 
+## A Game that records the actions instead of changing screens.
+class Recorder extends Game:
+	var actions: Array[String] = []
+
+	func on_action(action: String) -> void:
+		actions.append(action)
+
+
+## A Chamber stand-in for Tips: one target with an area.
+class Chamber extends Node:
+	func tip_rect(_target: StringName) -> Rect2:
+		return Rect2(10.0, 10.0, 40.0, 20.0)
+
+
 static func run(t) -> void:
 	Tips.reset()
 	await t.process_frame
@@ -19,6 +33,7 @@ static func run(t) -> void:
 	_seeds(t)
 	_doors(t)
 	_offer(t)
+	await _offer_signal(t)
 	_card_art(t)
 	_info(t)
 	_targets(t)
@@ -276,6 +291,69 @@ static func _offer(t) -> void:
 	t.check(not game._ask_guided_night(), "offer: tips off, no question and the state stays PENDING (%s)" % [game.god.tutorial_night])
 	game.free()
 	Host._gone(tips, overlay)
+
+
+## The offer through the real signal path (the overlay's `answered`), and against a Chamber card raised over the question.
+static func _offer_signal(t) -> void:
+	for yes in [true, false]:
+		var overlay := TipOverlay.new()
+		var tips := Host._tips(t, overlay)
+		await t.process_frame
+		var g := Recorder.new()
+		g._tip_overlay = overlay
+		g.god = _slot()
+		g.god_slot = 0
+		g.screen = Game.Screen.HUB
+		g._on_hub_action("descend")
+		t.check(g._offer_up and overlay.choice_up() and g.actions.is_empty(), "signal: Descend asks and opens no screen yet")
+		overlay.answered.emit(yes)
+		var want := TutorialNight.GUIDED if yes else TutorialNight.SKIPPED
+		t.check(not g._offer_up and g.god.tutorial_night == want and g.actions == ["hub:descend"],
+			"signal: answered(%s) clears the offer, the state is %s and exactly one hub:descend ran (%s)" % [yes, want, g.actions])
+		overlay.answered.emit(yes)
+		t.check(g.actions.size() == 1, "signal: a stray second answer does nothing")
+		g._on_hub_action("descend")
+		t.check(g.actions.size() == 2 and not g._offer_up, "signal: the next Descend goes straight on")
+		g.free()
+		Host._gone(tips, overlay)
+	# A Chamber event while the question is up raises no card; the Descend works afterwards.
+	var overlay2 := TipOverlay.new()
+	var tips2 := Host._tips(t, overlay2)
+	await t.process_frame
+	var g2 := Recorder.new()
+	g2._tip_overlay = overlay2
+	g2.god = _slot()
+	g2.god_slot = 0
+	g2.screen = Game.Screen.HUB
+	Tips.global_block = Callable(g2, "_tips_blocked")
+	var chamber := Chamber.new()
+	t.root.add_child(chamber)
+	Tips.screen_ready(chamber, &"chamber")
+	g2._on_hub_action("descend")
+	Tips.event(&"first_point")
+	for i in 5:
+		tips2.advance(0.2)
+	t.check(Tips.current() == &"" and overlay2.choice_up() and g2._offer_up, "signal: a Chamber card is not raised over the question (%s)" % [Tips.current()])
+	overlay2.answered.emit(true)
+	t.check(g2.actions == ["hub:descend"] and not g2._offer_up and g2.god.tutorial_night == TutorialNight.GUIDED, "signal: and the answer still opens the map once")
+	# Recovery: the question taken down with no answer (as Tips._hide would) asks again at the next Descend.
+	var g3 := Recorder.new()
+	g3._tip_overlay = overlay2
+	g3.god = _slot()
+	g3.god_slot = 0
+	g3.screen = Game.Screen.HUB
+	g3._on_hub_action("descend")
+	overlay2.hide_card()
+	t.check(g3._offer_up and not overlay2.choice_up(), "recover: the question is gone with no answer")
+	g3._on_hub_action("descend")
+	t.check(g3._offer_up and overlay2.choice_up() and g3.actions.is_empty(), "recover: the next Descend asks again")
+	overlay2.answered.emit(false)
+	t.check(g3.actions == ["hub:descend"] and g3.god.tutorial_night == TutorialNight.SKIPPED and overlay2.answered.get_connections().size() == 0,
+		"recover: one answer, one hub:descend, no stale connection (%s)" % [g3.actions])
+	g3.free()
+	g2.free()
+	chamber.free()
+	Host._gone(tips2, overlay2)
 
 
 ## F26: the card's art, lines and type resolve to The Warning's; its own type word; no placeholder.

@@ -216,6 +216,11 @@ func hide_card() -> void:
 	_surface.queue_redraw()
 
 
+## A show_choice() question is on screen (not a card, not the skip confirm).
+func choice_up() -> bool:
+	return _mode == Mode.CHOICE
+
+
 func is_up() -> bool:
 	return _mode != Mode.NONE
 

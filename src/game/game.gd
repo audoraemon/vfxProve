@@ -988,9 +988,9 @@ func _make_tips(args: PackedStringArray, headless := DisplayServer.get_name() ==
 	Tips.set_god(god, Callable(self, "_write_god"))
 
 
-## No card while the pause menu is up, the fader is not clear, a page fades or the descend transition plays.
+## No card while the guided night's question is up, the pause menu is up, the fader is not clear, a page fades or the descend transition plays.
 func _tips_blocked() -> bool:
-	return is_instance_valid(_pause) or (is_instance_valid(_fader) and not _fader.is_clear()) \
+	return _offer_up or is_instance_valid(_pause) or (is_instance_valid(_fader) and not _fader.is_clear()) \
 		or (is_instance_valid(_page_fade) and _page_fade.busy()) or (is_instance_valid(_transition) and _transition.busy())
 
 
@@ -1859,7 +1859,12 @@ func _on_hub_action(what: String) -> void:
 ## The first Descend of a new god with tips on asks "A guided first night?" (TUT-6): true while the question is up (the Descend waits for the answer).
 func _ask_guided_night() -> bool:
 	if _offer_up:
-		return true
+		if is_instance_valid(_tip_overlay) and _tip_overlay.choice_up():
+			return true
+		# The question was taken down without an answer (a card replaced it): forget it and ask again.
+		if is_instance_valid(_tip_overlay) and _tip_overlay.answered.is_connected(_on_guided_offer):
+			_tip_overlay.answered.disconnect(_on_guided_offer)
+		_offer_up = false
 	if not Tips.on() or not is_instance_valid(_tip_overlay) or not TutorialNight.offer_due(god):
 		return false
 	_offer_up = true

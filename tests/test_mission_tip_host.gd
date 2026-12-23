@@ -190,6 +190,7 @@ static func run(t) -> void:
 	_hosts(t)
 	_conditions(t)
 	await _real_click(t)
+	await _stale_hud(t)
 	UiScale.clear_test_area()
 	Tips.reset()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SETTINGS))
@@ -494,6 +495,7 @@ static func _real_click(t) -> void:
 	tips.advance(0.1)
 	t.check(Tips.current() == &"m_goal" and overlay.is_up() and m._tip_explain_up(), "click: the goal card is up on the real night (%s)" % [Tips.current()])
 	m.focus_slot(0)
+	overlay.advance(1.0)  # a press during the opening only finishes it: let the card be open
 	var next: Rect2 = overlay._buttons()[0]
 	t.check(next.has_area(), "click: the card has its Next button")
 	var pos := next.get_center()
@@ -507,6 +509,33 @@ static func _real_click(t) -> void:
 	t.check(m._pressing, "click control: a press with no card up is the town's")
 	m._unhandled_input(_click(Vector2(320.0, 200.0), false))
 	t.check(not m._pressing and casts == [0], "click control: its release casts the focused power (%s)" % [casts])
+	m.queue_free()
+	await t.process_frame
+	_gone(tips, overlay)
+
+
+## A skipped intro opens the goal card in the frame the intro lands, before the HUD has had a frame: the frozen HUD must still show the play picture
+## (the objectives plate under the hole), not the intro's last drawing. Every CanvasItem the freeze disables is queued for a redraw.
+static func _stale_hud(t) -> void:
+	var god := GodSlot.make(1, TYPE, 5)
+	for k in GodTree.keys_for(TYPE, 2):
+		god.learned[k] = 1
+	var overlay := TipOverlay.new()
+	var tips := _tips(t, overlay)
+	await t.process_frame
+	var m: Mission = await _start(t, god, "warning")
+	for i in 3:
+		await t.process_frame
+	t.check(m._hud.intro, "stale HUD: the night opens in its intro (%s)" % [m._hud.intro])
+	var drew: Array[bool] = []
+	m._hud.draw.connect(func() -> void: drew.append(m._hud.intro))
+	m.skip_intro()
+	m._hud.drop_banners()
+	tips.advance(0.1)  # in the same frame, before the HUD's process: the card opens and the night freezes
+	t.check(Tips.current() == &"m_goal" and _frozen(m) and not m._hud.intro, "stale HUD: the goal card is up and the night frozen in the landing frame (%s)" % [Tips.current()])
+	await t.process_frame
+	await t.process_frame
+	t.check(not drew.is_empty() and not drew.back(), "stale HUD: the frozen HUD drew the play picture, not the intro (draws %s)" % [drew])
 	m.queue_free()
 	await t.process_frame
 	_gone(tips, overlay)

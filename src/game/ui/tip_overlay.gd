@@ -404,10 +404,14 @@ func handle(event: InputEvent) -> bool:
 	var ev := _local(event)
 	var key := ev as InputEventKey
 	var button := ev as InputEventMouseButton
-	# A press during the open, a glide or a close: the animation is over at once, then the press acts as it always did (fast players lose no time).
-	if not _suspended and (_ph == Ph.OPEN or _ph == Ph.GLIDE or _ph == Ph.CLOSE) \
-			and ((key != null and key.pressed and not key.echo) or (button != null and button.pressed and button.button_index <= MOUSE_BUTTON_MIDDLE)) \
-			and not (_ph == Ph.CLOSE and _pt < HOLD):  # a close in its HOLD still waits for a chained card
+	# A press during the open or a glide only ends the animation and is swallowed whole (its repeat and release too): a player mashing a key to skip
+	# something before the card came must not close it unread. The next press acts. A press during a close ends the close and goes on.
+	var pressed := not _suspended and ((key != null and key.pressed and not key.echo) or (button != null and button.pressed and button.button_index <= MOUSE_BUTTON_MIDDLE))
+	if pressed and (_ph == Ph.OPEN or _ph == Ph.GLIDE):
+		_finish()
+		_eat(key, button)
+		return true
+	if pressed and _ph == Ph.CLOSE and _pt >= HOLD:  # a close in its HOLD still waits for a chained card
 		_finish()
 	# What closed a card is swallowed whole: the key's repeat and release, the click's release (the town sees none of them).
 	if key != null and _eat_keys.has(key.keycode):

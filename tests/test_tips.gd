@@ -520,6 +520,7 @@ static func _real_overlay(t) -> void:
 	t.check(Tips.current() == &"ch_bar" and o.is_up(), "a frame later the next card is up (Tips runs on its own)")
 	tips.advance(0.1)
 	t.check(Tips.current() == &"ch_bar" and o.is_up(), "the next card shows")
+	o.advance(1.0)  # a press during the opening only finishes it
 	# A key that closes the card: Enter on the overlay itself.
 	var enter := _press(KEY_ENTER)
 	t.check(o.handle(enter) and Tips.current() == &"" and Tips.seen(&"ch_bar"), "Enter closes the card through Tips")

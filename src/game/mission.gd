@@ -2177,8 +2177,22 @@ func set_frozen(frozen: bool) -> void:
 	# (the legend is PROCESS_MODE_ALWAYS and the pause menu is Game's, so both keep running).
 	if _bf != null and is_instance_valid(_bf) and _bf.ui_parent() != _bf:
 		_bf.ui_parent().process_mode = Node.PROCESS_MODE_DISABLED if frozen else Node.PROCESS_MODE_INHERIT
+	if frozen and _bf != null and is_instance_valid(_bf):
+		_redraw_ui(_bf.ui_parent() if _bf.ui_parent() != _bf else _bf.hud_layer)  # unhosted, the HUD's layer is all of the ui there is
 	if is_instance_valid(_crowd):
 		_crowd.pause_bed(frozen)
+
+
+## A frozen HUD redraws only from its own process, which the freeze stops: a card that opens in the frame the intro lands (or between two chained
+## cards) would freeze the intro's last picture. queue_redraw works on a disabled node, so every CanvasItem the freeze disables draws the current state once.
+static func _redraw_ui(node: Node) -> void:
+	if node == null:
+		return
+	var item := node as CanvasItem
+	if item != null:
+		item.queue_redraw()
+	for child in node.get_children():
+		_redraw_ui(child)
 
 
 ## The War Field's night: the layout drawn from the night's seed and the besieged town's name set, on the city the mission just made current

@@ -182,6 +182,7 @@ static func _input(t) -> void:
 	t.check(not a.handle(_key(KEY_W)), "all: other keys pass")
 	a.free()
 	var tg := _up(t, _card(&"action", &"target", [KEY_1]), Rect2(300, 150, 40, 20))
+	tg.advance(1.0)  # a press during the opening only finishes it
 	t.check(tg.has_point(Vector2(5, 5)) and not tg.has_point(Vector2(320, 160)), "F10, target: the Control takes everything but the hole")
 	t.check(not tg.handle(_click(Vector2(320, 160))) and tg.handle(_click(Vector2(5, 5))) and not tg.handle(_key(KEY_1)) and tg.handle(_key(KEY_Q)), "target: the hole's click and its keys pass, the rest is swallowed")
 	tg.free()
@@ -208,6 +209,7 @@ static func _input(t) -> void:
 
 static func _confirm(t) -> void:
 	var o := _up(t, _card(&"explain", &""), Rect2(300, 150, 40, 20))
+	o.advance(1.0)
 	var log := []
 	o.answered.connect(func(yes: bool) -> void: log.append(["answered", yes]))
 	o.skip_confirmed.connect(func() -> void: log.append(["skip"]))
@@ -421,15 +423,17 @@ static func _anim(t) -> void:
 	ch.advance(0.4)
 	t.check(UiSound.asked.has(&"ui_notice"), "suspend before landing: the chime rings at the replayed landing")
 	ch.free()
-	# snap: a press during the open acts at once
+	# snap: a press during the open only finishes it; the next press acts
 	var s := _up(t, _card(&"explain", &""), a_t)
 	var nexts := [0]
 	var lands := [0]
 	s.next_pressed.connect(func() -> void: nexts[0] += 1)
 	s.landed.connect(func() -> void: lands[0] += 1)
 	s.advance(0.1)
-	t.check(s.handle(_key(KEY_ENTER)) and nexts[0] == 1, "snap: Enter during the open is one Next")
+	t.check(s.handle(_key(KEY_ENTER)) and nexts[0] == 0, "snap: Enter during the open is swallowed and is no Next")
 	t.check(not s.animating() and s.hole_drawn() == ha and lands[0] == 1 and is_equal_approx(s.dim_alpha(), TipOverlay.DIM) and s.card_alpha() == 1.0, "snap: the open is over at once, landed once")
+	t.check(s.handle(_key(KEY_ENTER, true, true)) and s.handle(_key(KEY_ENTER, false)) and nexts[0] == 0, "snap: the press's echo and release are swallowed, still no Next")
+	t.check(s.handle(_key(KEY_ENTER)) and nexts[0] == 1, "snap: the next press is the one Next")
 	s.free()
 	# a press during a glide
 	var sg := _up(t, _card(&"explain", &""), a_t)
@@ -442,8 +446,18 @@ static func _anim(t) -> void:
 	var sgl := [0]
 	sg.landed.connect(func() -> void: sgl[0] += 1)
 	sg.handle(_click(sg._buttons()[0].get_center()))
-	t.check(gn[0] == 1 and sg.hole_drawn() == hb and not sg.animating() and sgl[0] == 1, "snap: a click on Next during a glide is one Next, the glide is over, landed once")
+	t.check(gn[0] == 0 and sg.hole_drawn() == hb and not sg.animating() and sgl[0] == 1, "snap: a click on Next during a glide only ends the glide, landed once, no Next")
+	t.check(sg.handle(_click(sg._buttons()[0].get_center(), false)) and gn[0] == 0, "snap: the click's release is swallowed")
+	sg.handle(_click(sg._buttons()[0].get_center()))
+	t.check(gn[0] == 1, "snap: the next click is the one Next")
 	sg.free()
+	# an action card's allowed key during the open: finish only, then it acts
+	var ak := _up(t, _card(&"action", &"target", [KEY_CTRL]), a_t)
+	ak.advance(0.1)
+	t.check(ak.handle(_key(KEY_CTRL)) and not ak.animating(), "snap: an action card's allowed key during the open only ends the open and is swallowed")
+	ak.handle(_key(KEY_CTRL, false))
+	t.check(not ak.handle(_key(KEY_CTRL)), "snap: the next press of the allowed key passes")
+	ak.free()
 	# suspend
 	var su := _up(t, _card(&"explain", &""), a_t)
 	su.advance(0.1)

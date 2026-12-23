@@ -1,9 +1,11 @@
 {
- "hash": "01b1b71c71ff076d",
- "updated": "2026-12-24T02:20:09+07:00",
+ "hash": "a9bb073f3ee65843",
+ "updated": "2026-12-24T03:00:13+07:00",
  "changes": {
-  "date": "<t:1798053609:f>",
-  "items": []
+  "date": "<t:1798056013:f>",
+  "items": [
+   "Done: Tutorial: spotlight cards + guided first night"
+  ]
  },
  "snapshot": {
   "project": {
@@ -1747,9 +1749,9 @@
    },
    "tutorial": {
     "title": "Tutorial: spotlight cards + guided first night",
-    "status": "doing",
+    "status": "done",
     "area": "UI",
-    "needs_you": true,
+    "needs_you": false,
     "branch": "feat/tutorial",
     "updated": "2026-12-24",
     "order": 950
@@ -2554,14 +2556,6 @@
    },
    {
     "name": "feat/staging",
-    "ahead": 0,
-    "behind": 0,
-    "date": "2026-12-23",
-    "subject": "test: FLOW flips the guided card so the wishes card (now on the first flip) shows",
-    "pushed": true
-   },
-   {
-    "name": "feat/tutorial",
     "ahead": 0,
     "behind": 0,
     "date": "2026-12-23",

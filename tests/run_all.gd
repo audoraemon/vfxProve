@@ -248,6 +248,7 @@ const SUITES := [
 	"res://tests/test_tips.gd",
 	"res://tests/test_tip_overlay.gd",
 	"res://tests/test_tip_rects.gd",
+	"res://tests/test_mission_tip_host.gd",
 	"res://tests/test_info_panel.gd",
 	"res://tests/test_mission_text.gd",
 	"res://tests/test_quota.gd",

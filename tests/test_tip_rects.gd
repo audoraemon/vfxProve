@@ -7,6 +7,8 @@ extends RefCounted
 const SETTINGS := "user://test_tip_rects_settings.cfg"
 const BASE := "user://test_tip_rects_god_"
 const DESIGN := Rect2(Vector2.ZERO, Vector2(640.0, 360.0))
+const Host := preload("res://tests/test_mission_tip_host.gd")
+const CubeKit := preload("res://tests/test_cube_director.gd")
 
 
 static func run(t) -> void:
@@ -24,6 +26,8 @@ static func run(t) -> void:
 	await _faith(t)
 	await _mapping(t)
 	_game(t)
+	await _mission(t)
+	await _cube(t)
 	UiScale.clear_test_area()
 	GodTree.dev_fill = false
 	Tips.reset()
@@ -371,3 +375,119 @@ static func _game(t) -> void:
 	t.check(not bool(Tips.global_block.call()) and not bool(Tips.game_paused.call()), "game: nothing blocks and nothing is paused at rest")
 	w.free()
 	Tips.reset()
+
+
+## The god types of a card's own variants ("" for a card with none).
+static func _types_of(c: Dictionary) -> Array:
+	var types: Array = (c.types as Dictionary).keys()
+	return types if not types.is_empty() else [""]
+
+
+## Every card of `screen` with a target: the target resolves (by each god type the card has a variant for) to a rect with area inside the view.
+static func _cards_resolve(t, s: Dictionary, screen: StringName, what: String, look: Callable) -> void:
+	var m: Mission = s.m
+	var view := Rect2(Vector2.ZERO, s.view)
+	for c: Dictionary in TipBook.for_screen(screen):
+		for type: String in _types_of(c):
+			var rc := TipBook.resolved(c.id, type)
+			if rc.target == &"":
+				continue
+			look.call(rc.target)
+			var r := m.tip_rect(rc.target)
+			t.check(r.has_area() and view.encloses(r), "%s: %s%s -> %s has a rect inside the view (%s)" % [what, c.id, ("/" + type) if type != "" else "", rc.target, r])
+
+
+static func _mission(t) -> void:
+	for view: Vector2 in [Vector2(640.0, 360.0), Vector2(1920.0, 1080.0)]:
+		var s := Host.world(t, view, null, Host.god_loadout())
+		var m: Mission = s.m
+		var hud: Hud = s.hud
+		var d: StarfallDirector = s.d
+		var crowd: Crowd = s.crowd
+		var rules: Rules = s.rules
+		var tag := "mission %dx%d" % [view.x, view.y]
+		Host.step(s, 3.0)
+		var man: Person = d.watchman(0)
+		var keeper: Person = crowd.bell.keeper
+		Host.look(t, s, man.ground_pos)
+		# The state each card's trigger needs, all at once.
+		hud.push_banner("A WISH FAILED")
+		crowd.suspicion.value = 0.5
+		s.descent.tier = TraitBook.TIER  # (traits are a Tier 3 thing; the card is the HUD's plate wherever they come from)
+		s.descent.set_traits([TraitBook.by_id("thunderstorm")] as Array[TraitDef])
+		hud.play_began()
+		rules.main_done = true
+		d.gaze = GazeMeter.new()
+		m._tip_cast = 0
+		var first_key: String = rules.key(0)
+		var look := func(target: StringName) -> void:
+			Host.look(t, s, keeper.ground_pos if target == &"keeper" else man.ground_pos)
+		# The brief's list at both sizes.
+		var view_r := Rect2(Vector2.ZERO, view)
+		for target: StringName in [&"objectives", &"task", &"clock", &"bar", StringName("tile:" + first_key), &"watchman"]:
+			look.call(target)
+			var r := m.tip_rect(target)
+			t.check(r.has_area() and view_r.encloses(r), "%s: %s has area inside the view (%s)" % [tag, target, r])
+		t.check(m.tip_rect(&"gaze").has_area() and d.gaze != null, "%s: with a Gaze kept the gaze bar has a rect" % tag)
+		d.gaze = null
+		t.check(m.tip_rect(&"gaze") == Rect2() and hud.gaze_rect() == Rect2(), "%s: gaze is Rect2() on The Warning (TUT-4: it keeps no Gaze)" % tag)
+		d.gaze = GazeMeter.new()
+		# Every card of the screen: the watchman at his post, the bar a strip; the bar open; the watchman running.
+		_cards_resolve(t, s, &"mission", tag + " (post, strip)", look)
+		hud.bar.open = true
+		_cards_resolve(t, s, &"mission", tag + " (post, bar open)", look)
+		t.check(m.tip_rect(&"first_tile") == hud.bar.tile_rect(0, view) and m.tip_rect(StringName("tile:" + first_key)) == hud.bar.tile_rect(hud.bar.digit_of(0), view), "%s: the open bar's tiles are the tiles" % tag)
+		hud.bar.open = false
+		t.check(m.tip_rect(&"first_tile") == hud.bar.rect(view) and m.tip_rect(&"bar") == hud.bar.rect(view), "%s: a shut bar's first tile is the strip" % tag)
+		Host.step(s, 18.0)
+		d.stars[0].set_off()
+		Host.step(s, 0.3)
+		t.check(not d.at_post(0) and d.running() != null, "%s: the first watchman has set off" % tag)
+		man = d.running().messenger
+		crowd.suspicion.value = 0.5  # (the crowd's steps let it fall)
+		_cards_resolve(t, s, &"mission", tag + " (running)", look)
+		# The cast tile follows the picked slot first, the last cast after it.
+		(s.aim as Targeting).slot = 1
+		t.check(m.tip_rect(&"cast_tile") == hud.bar.armed_rect(1, view), "%s: cast_tile is the picked slot's tile" % tag)
+		(s.aim as Targeting).slot = -1
+		t.check(m.tip_rect(&"cast_tile") == hud.bar.armed_rect(0, view), "%s: with nothing picked, the last cast's" % tag)
+		m._tip_cast = -1
+		t.check(m.tip_rect(&"cast_tile") == Rect2(), "%s: before any cast there is none" % tag)
+		# m_arm on a night of no god type: first_tile, armed.
+		m.god_night = false
+		var arm := TipBook.resolved(&"m_arm", m.tip_god_type())
+		t.check(arm.target == &"first_tile" and arm.until == &"armed" and m.tip_rect(arm.target).has_area(), "%s: m_arm of no god type points at the first tile and waits for any armed slot" % tag)
+		(s.aim as Targeting).slot = 2
+		t.check(m.tip_done(&"armed"), "%s: armed is any picked slot" % tag)
+		(s.aim as Targeting).slot = -1
+		m.god_night = true
+		# Targets that are gone: the card re-centres (Rect2()).
+		t.check(m.tip_rect(&"nope") == Rect2() and m.tip_rect(&"tile:nothing") == Rect2(), "%s: an unknown target is Rect2()" % tag)
+		rules.main_done = false
+		t.check(m.tip_rect(&"ascend") == Rect2(), "%s: the ascend plate is gone before the objective is done" % tag)
+		Host.done(t, s)
+	await t.process_frame
+
+
+static func _cube(t) -> void:
+	for view: Vector2 in [Vector2(640.0, 360.0), Vector2(1920.0, 1080.0)]:
+		var core := CubeKit._world()
+		core["free"] = func() -> void: CubeKit._done(core)
+		var s := Host.attach(t, core, view)
+		var m: Mission = s.m
+		var d: CubeDirector = s.d
+		var tag := "cube %dx%d" % [view.x, view.y]
+		var look := func(target: StringName) -> void:
+			Host.look(t, s, d.maze.slots()[0].at if target == &"gate_spot" else d.maze.tree_at())
+		_cards_resolve(t, s, &"cube", tag, look)
+		# gate_spot is the first gate still free; with gate 0 raised it is gate 1's.
+		var first := m.tip_rect(&"gate_spot")
+		m.tip_shown(&"cu_gate")
+		t.check(not m.tip_done(&"gate_set"), "%s: gate_set is false before a stone is placed" % tag)
+		t.check(d.toggle_gate(0) == "" and m.tip_done(&"gate_set"), "%s: gate_set is true once a stone is raised" % tag)
+		Host.look(t, s, d.maze.slots()[1].at)
+		t.check(m.tip_rect(&"gate_spot").has_area() and m.tip_rect(&"gate_spot") != first, "%s: gate_spot moves on to the next free gate" % tag)
+		t.check(m.tip_rect(&"maze").has_area() and Rect2(Vector2.ZERO, view).encloses(m.tip_rect(&"maze")), "%s: the maze is on screen" % tag)
+		Host.done(t, s)
+	City.use(&"aldermere")
+	await t.process_frame

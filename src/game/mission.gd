@@ -269,6 +269,12 @@ var _info: InfoPanel
 var _info_from_pause := false
 ## Seconds until the battle's layers are next fed how far the city has fallen.
 var _music_in := 0.0
+## What the tutorial's action cards compare against: the camera's ground point, its zoom and the Cube's free stones when the card showed (tip_shown()).
+var _tip_cam := Vector2.ZERO
+var _tip_zoom := 0.0
+var _tip_stones := 0
+## The slot of the last cast (the cooldown card points at it once the cast has let go of the aim), -1 before one.
+var _tip_cast := -1
 
 
 func _ready() -> void:
@@ -497,6 +503,7 @@ func start(powers: PackedStringArray, seed_value: int) -> void:
 	# shader prewarm (~80 frames) with no town, and on a path with no Fader over it the bare green showed all that time; Game leaves the
 	# night sky up until here (descend transition, never green). A mission started from _ready() (autostart) sets it in the same frame.
 	RenderingServer.set_default_clear_color(CLEAR)
+	Tips.screen_gone(self)  # a restart is a new night for the tips: the old one's card closes, the next intro's end opens it again
 	_close_legend()
 	_close_info()
 	_close_deploy()
@@ -754,6 +761,8 @@ func _build_act(loadout: PackedStringArray) -> void:
 	_bf.ctx.rules = _rules
 	_rules.over.connect(_on_over)
 	_rules.main_won.connect(func() -> void: Music.sting(&"music_sting_objective"))
+	_tip_cast = -1
+	_rules.cast_made.connect(func(slot: int, _key: String, _at: Vector2) -> void: _tip_cast = slot)
 	# Nothing shows a banner until the HUD below is made: the director's setup and the town's responses may raise some.
 	var held: Array[String] = []
 	var hold := func(text: String) -> void: held.append(text)
@@ -1154,6 +1163,7 @@ func _land(keep_camera := false) -> void:
 		_hud.play_began()  # v0.11.1: the how-to-win line flashes once now
 	_rules.set_process(true)
 	clock_started.emit()
+	_tips_ready()
 
 
 ## The Faith for the works fell short when the clock started (Game could not pay): the position stands, the works come down and the night's price is 0 (Crusade War 2 review).
@@ -1816,7 +1826,8 @@ func open_legend() -> void:
 
 
 func _on_legend_closed() -> void:
-	set_frozen(false)
+	if not _tip_explain_up():
+		set_frozen(false)  # an explain card still up keeps the night frozen (its close lets go: tip_freeze())
 	if is_instance_valid(_legend):
 		_legend.queue_free()
 	_legend = null
@@ -1867,7 +1878,7 @@ func open_info(from_pause := false) -> InfoPanel:
 
 
 func _on_info_closed() -> void:
-	if not _info_from_pause:
+	if not _info_from_pause and not _tip_explain_up():
 		set_frozen(false)
 	if is_instance_valid(_info):
 		_info.queue_free()
@@ -2158,5 +2169,210 @@ static func draw_war_field(seed_value: int, def: MissionDef) -> void:
 
 ## Leaving the night by quitting to the menu frees the mission without a new start: the battle's god colour goes with it.
 func _exit_tree() -> void:
+	Tips.screen_gone(self)
 	if _director is CrusadeDirector:
 		WarPalette.reset()
+
+
+# --- The tutorial's host contract (Tips, spec §5, §6): what a card points at, when an action card's condition is met, what holds a card back. ---
+
+## How far the camera must move (ground units) before a "move the camera" card counts it.
+const CAM_PAN := 3.0
+
+
+## Whether this night gets tutorial cards: a god's Endless night, never the Crusade War (F19; the DEV board, the Sandbox and the test Board
+## are no god night and so get none).
+static func tips_wanted(is_god_night: bool, id: String) -> bool:
+	return is_god_night and not CrusadeBook.is_crusade(id)
+
+
+## The intro is over: the night is a host for its screen's cards (the Cube's own while its rite runs) and the first ones are raised.
+func _tips_ready() -> void:
+	if not tips_wanted(god_night, mission_id):
+		return
+	Tips.screen_ready(self, &"cube" if _director is CubeDirector else &"mission")
+	Tips.event(&"intro_done")
+
+
+func tip_canvas() -> CanvasItem:
+	return _hud if is_instance_valid(_hud) else null
+
+
+## The card up is an explain card: it holds the night frozen until it closes.
+func _tip_explain_up() -> bool:
+	var id := Tips.current()
+	return id != &"" and TipBook.card(id).get("kind", &"") == &"explain"
+
+
+## The slot holding power `key` in this night's loadout, -1 for none.
+func _slot_of(key: String) -> int:
+	if not started():
+		return -1
+	for i in _rules.loadout.size():
+		if _rules.key(i) == key:
+			return i
+	return -1
+
+
+## The slot the HUD shows picked: the aim's, -1 for none.
+func _picked_slot() -> int:
+	return _aim.slot if is_instance_valid(_aim) else -1
+
+
+## The god's own watchman as the card means him: star 0's while he holds his post, else the live carrier of the warning on its way. A Variant: either
+## may be freed or null between frames (Rect2() from Hud.mark_rect()).
+func _tip_watchman() -> Variant:
+	if not (_director is StarfallDirector):
+		return null
+	var sd := _director as StarfallDirector
+	if sd.at_post(0):
+		return sd.watchman(0)
+	var running := sd.running()
+	return running.messenger if running != null else null
+
+
+## The rect a card's target names, in the HUD's canvas (tip_canvas()); Rect2() = not on screen now. Each target is spelled out (F11).
+func tip_rect(target: StringName) -> Rect2:
+	if not is_instance_valid(_hud) or not started():
+		return Rect2()
+	var view := _hud.view_size()
+	var bar := _hud.bar
+	var want := String(target)
+	match target:
+		&"objectives":
+			return _hud.objective_rect()
+		&"task":
+			return _hud.task_rect()
+		&"clock":
+			return _hud.clock_rect(view.x)
+		&"suspicion":
+			return _hud.suspicion_plate()
+		&"traits":
+			return _hud.traits_plate_rect()
+		&"banner":
+			return _hud.banner_rect(view.x)
+		&"wishes", &"struck_wish":
+			return _hud.wishes_rect()
+		&"ascend":
+			return _hud.ascend_rect() if _hud.ascend_shown() else Rect2()
+		&"rule_plate":
+			return _hud.status_rect()
+		&"bar":
+			return bar.rect(view) if bar != null else _hud.slots_rect()
+		&"first_tile":
+			if bar == null:
+				return _hud.slot_rect(0)
+			return bar.tile_rect(0, view) if bar.open else bar.rect(view)
+		&"cast_tile":
+			var slot := _picked_slot() if _picked_slot() >= 0 else _tip_cast
+			if slot < 0:
+				return Rect2()
+			return bar.armed_rect(slot, view) if bar != null else _hud.slot_rect(slot)
+		&"gaze":
+			return _hud.gaze_rect()
+		&"nearest_tag":
+			return _hud.nearest_tag_rect()
+		&"keeper":
+			return _hud.mark_rect(_crowd.bell.keeper if is_instance_valid(_crowd) and _crowd.bell != null else null)
+		&"watchman", &"watchman_out":
+			return _hud.mark_rect(_tip_watchman())
+		&"maze", &"gate_spot", &"tree":
+			return _tip_cube_rect(target)
+	if want.begins_with("tile:"):
+		var slot := _slot_of(want.substr(5))
+		if slot < 0:
+			return Rect2()
+		if bar == null:
+			return _hud.slot_rect(slot)
+		return bar.tile_rect(bar.digit_of(slot), view) if bar.open and bar.page_of(slot) == bar.page else bar.rect(view)
+	return Rect2()
+
+
+## The Cube's targets: the maze's ground, the first gate stone still free, the sacred tree's court.
+func _tip_cube_rect(target: StringName) -> Rect2:
+	var d := _director as CubeDirector
+	if d == null or d.maze == null:
+		return Rect2()
+	match target:
+		&"maze":
+			var half := d.chamber.cells * d.chamber.pitch * 0.5
+			return _hud.world_rect(Rect2(Vector2(-half, -half), Vector2(half, half) * 2.0))
+		&"gate_spot":
+			for i in d.raised.size():
+				if not d.raised[i]:
+					return _hud.world_rect((d.maze.slots()[i].rect as Rect2).grow(1.0))
+			return Rect2()
+		&"tree":
+			return _hud.world_rect(Rect2(d.maze.tree_at() - Vector2(2.0, 2.0), Vector2(4.0, 4.0)))
+	return Rect2()
+
+
+## What the card showed against: the camera, the zoom, the free stones.
+func tip_shown(_id: StringName) -> void:
+	if _bf != null and is_instance_valid(_bf) and _bf.camera != null:
+		_tip_cam = Iso.screen_to_ground(_bf.camera.position)
+		_tip_zoom = _bf.camera.logical_zoom()
+	var d := _director as CubeDirector
+	_tip_stones = d.stones_free() if d != null and d.chamber != null else 0
+
+
+## Whether an action card's condition is met.
+func tip_done(cond: StringName) -> bool:
+	if not started():
+		return false
+	var want := String(cond)
+	match cond:
+		&"camera_moved":
+			return _bf != null and _bf.camera != null and Iso.screen_to_ground(_bf.camera.position).distance_to(_tip_cam) >= CAM_PAN
+		&"watchman_seen":
+			if _bf == null or _bf.camera == null or absf(_bf.camera.logical_zoom() - _tip_zoom) < 0.001:
+				return false
+			var seen := _hud.mark_rect(_tip_watchman()) if _director is StarfallDirector else _hud.nearest_tag_rect()
+			return seen.has_area()  # both rects are cut to the view: an area is on screen
+		&"bar_open":
+			return _hud.bar == null or _hud.bar.open  # a night with no gauge has no bar to open
+		&"armed":
+			return _picked_slot() >= 0
+		&"main_done":
+			return _rules.main_done
+		&"gate_set":
+			var d := _director as CubeDirector
+			return d != null and d.chamber != null and d.stones_free() < _tip_stones
+	if want.begins_with("armed:"):
+		var slot := _slot_of(want.substr(6))
+		return slot >= 0 and _picked_slot() == slot
+	return false
+
+
+## What holds a card back: the loss warning, the intro, Mission Info, the legend, the ending, a banner, the deploy panel (and a hidden interface).
+func tips_blocked() -> bool:
+	if not started():
+		return true
+	if is_instance_valid(_alert) and _alert.card_shown():
+		return true
+	return in_intro() or info_open() or legend_open() or _ending or ui_hidden or deploy_open() \
+		or (is_instance_valid(_hud) and _hud.banner_up())
+
+
+## Seconds left on the night's clock; INF with no clock (a free-play night) or before the rules exist.
+func tip_clock() -> float:
+	if not started() or _rules.free_play:
+		return INF
+	return _rules.time_left
+
+
+## The god's type on a god night, "" off one.
+func tip_god_type() -> String:
+	if not god_night:
+		return ""
+	var play: MissionDef = _act if _act != null else _def
+	return play.god_type if play != null else ""
+
+
+## An explain card holds the night still while it is up; its close lets go -- but never past the pause menu, Mission Info or the legend (the
+## _on_info_closed rule).
+func tip_freeze(on: bool, paused: bool) -> void:
+	if on:
+		set_frozen(true)
+	elif not paused and not info_open() and not legend_open():
+		set_frozen(false)

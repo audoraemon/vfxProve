@@ -992,6 +992,81 @@ func gaze_bar_shown() -> bool:
 	return gaze_of(_rules) >= 0.0 and rite_text() == ""
 
 
+## The Gaze bar's box, a little grown; Rect2() while it is not shown (a tutorial card points at it). TUT-4: The Warning keeps none.
+func gaze_rect() -> Rect2:
+	if _rules == null or not gaze_bar_shown():
+		return Rect2()
+	return _on_view(Rect2(Vector2(roundf((_view().x - GAZE_BAR.x) * 0.5), GAZE_TOP), GAZE_BAR).grow(3.0))
+
+
+## The screen size this HUD lays out for (the area): what the tutorial hands the plate functions that take a width.
+func view_size() -> Vector2:
+	return _view()
+
+
+## `r` cut to the screen; Rect2() when nothing of it is on screen.
+func _on_view(r: Rect2) -> Rect2:
+	var cut := Rect2(Vector2.ZERO, _view()).intersection(r)
+	return cut if cut.has_area() else Rect2()
+
+
+## Half the width of a person's mark box (the diamond and the body under it), and how far under the diamond's tip the body goes (screen px).
+const MARK_BOX_HALF := 12.0
+const MARK_BODY := 26.0
+
+
+## A person's mark on screen as a box: the diamond over the head and the body under it. Rect2() for null, a freed or dead person, one whose
+## body is not drawn (indoors, faded) or one off screen. `p` is a Variant: a freed Object is read through is_instance_valid() only.
+func mark_rect(p: Variant) -> Rect2:
+	if not is_instance_valid(p) or not (p is DummyEnemy):
+		return Rect2()
+	var who := p as DummyEnemy
+	if not who.is_alive() or not who.tag_drawn():
+		return Rect2()
+	var c := tag_point(MapTag.person(who, Color.WHITE), _world_xf())
+	return _on_view(Rect2(c - Vector2(MARK_BOX_HALF, MARK_R + 3.0), Vector2(MARK_BOX_HALF * 2.0, MARK_R * 2.0 + 3.0 + MARK_BODY)))
+
+
+## A ground rectangle's box on screen (its four corners through the camera); Rect2() when it is empty or off screen.
+func world_rect(ground: Rect2) -> Rect2:
+	if not ground.has_area():
+		return Rect2()
+	var xf := _world_xf()
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for corner: Vector2 in [ground.position, Vector2(ground.end.x, ground.position.y), ground.end, Vector2(ground.position.x, ground.end.y)]:
+		var s := xf * Iso.ground_to_screen(corner)
+		lo = lo.min(s)
+		hi = hi.max(s)
+	return _on_view(Rect2(lo, hi - lo))
+
+
+## The tag on the map nearest the view's centre in this frame's layout: its diamond and, if its label shows, the label. Rect2() with none on screen.
+func nearest_tag_rect() -> Rect2:
+	if _rules == null:
+		return Rect2()
+	var layout: Array = _layout if not _layout.is_empty() else _lay_out_tags()
+	var mid := _view() * 0.5
+	var best := Rect2()
+	var best_d := INF
+	for e: Dictionary in layout:
+		if String(e.mode) != "map":
+			continue
+		var c: Vector2 = e.c
+		var d := c.distance_to(mid)
+		if d >= best_d:
+			continue
+		var t: MapTag = e.tag
+		var box := Rect2(c - Vector2.ONE * t.size, Vector2.ONE * t.size * 2.0).grow(3.0)
+		if bool(e.show):
+			box = box.merge(e.label as Rect2)
+		var cut := _on_view(box)
+		if cut.has_area():
+			best = cut
+			best_d = d
+	return best
+
+
 ## "Gaze 12%" for a scored mission's panel (v0.11 M1: Tier 5's Gaze in Last Judgement and Act III); "" with no Gaze.
 func gaze_readout() -> String:
 	var f := gaze_of(_rules)

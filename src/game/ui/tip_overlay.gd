@@ -743,8 +743,14 @@ func _sync_card() -> void:
 	_cards.position.y = 0.0 if _showing_old() else (_card_dy if _mode == Mode.CARD else 0.0)
 
 
+## A frame `width` px thick centred on `r`'s edge, drawn as four filled bands (the flash varies the width; an outline needs a constant one).
 func _frame(c: Control, r: Rect2, a: float, width: float, col: Color) -> void:
-	c.draw_rect(r.grow(width * 0.5), Color(col.r, col.g, col.b, a), false, width)
+	var o := r.grow(width * 0.5)
+	var k := Color(col.r, col.g, col.b, a)
+	c.draw_rect(Rect2(o.position, Vector2(o.size.x, width)), k)
+	c.draw_rect(Rect2(o.position.x, o.end.y - width, o.size.x, width), k)
+	c.draw_rect(Rect2(o.position.x, o.position.y + width, width, o.size.y - 2.0 * width), k)
+	c.draw_rect(Rect2(o.end.x - width, o.position.y + width, width, o.size.y - 2.0 * width), k)
 
 
 ## The action card's arrow: two gold chevrons pointing at the hole from the side away from the card, bobbing toward it. Each is three points;

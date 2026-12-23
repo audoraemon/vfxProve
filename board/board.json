@@ -1,8 +1,8 @@
 {
- "hash": "cb5fb9ba2f15d750",
- "updated": "2026-12-23T23:16:45+07:00",
+ "hash": "8126fdb82891f545",
+ "updated": "2026-12-24T00:35:24+07:00",
  "changes": {
-  "date": "<t:1798042605:f>",
+  "date": "<t:1798047324:f>",
   "items": []
  },
  "snapshot": {
@@ -1751,7 +1751,7 @@
     "area": "UI",
     "needs_you": true,
     "branch": "feat/tutorial",
-    "updated": "2026-12-23",
+    "updated": "2026-12-24",
     "order": 950
    },
    "ui-font-atlas": {
@@ -2537,28 +2537,28 @@
     "pushed": false
    },
    {
-    "name": "feat/staging",
-    "ahead": 30,
+    "name": "ci/feat-tutorial",
+    "ahead": 35,
     "behind": 0,
     "date": "2026-12-23",
-    "subject": "art(cards): tarot paintings for the dealt missions, tier-metal kit, living touches",
+    "subject": "test: FLOW flips the guided card so the wishes card (now on the first flip) shows",
     "pushed": true
    },
    {
-    "name": "feat/tarot-cards",
-    "ahead": 30,
+    "name": "feat/staging",
+    "ahead": 35,
     "behind": 0,
     "date": "2026-12-23",
-    "subject": "art(cards): tarot paintings for the dealt missions, tier-metal kit, living touches",
-    "pushed": false
+    "subject": "test: FLOW flips the guided card so the wishes card (now on the first flip) shows",
+    "pushed": true
    },
    {
     "name": "feat/tutorial",
-    "ahead": 12,
+    "ahead": 35,
     "behind": 0,
     "date": "2026-12-23",
-    "subject": "test: FLOW clicks Got it once the card has landed (a press during the opening only finishes it)",
-    "pushed": false
+    "subject": "test: FLOW flips the guided card so the wishes card (now on the first flip) shows",
+    "pushed": true
    },
    {
     "name": "ci/cw4-merged",

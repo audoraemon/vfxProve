@@ -5,19 +5,19 @@ extends RefCounted
 
 const UNKNOWN := "unknown"
 
-## Each line fits two lines at the 5-card width (at most 42 characters).
+## Every line must fit two lines on the 5-card fate plate (test_tarot_card._names_fit guards it).
 const FATE := {
 	"warning": "A star falls. Who will wake the bell?",
 	"tax_collector": "The crown counts its coin tonight.",
 	"spoiled_harvest": "Bread for the crown, or rot?",
-	"lost_lamb": "A lamb strays from the fold.",
+	"lost_lamb": "A lamb strays from the Temple.",
 	"first_prayers": "The poor pray, unwatched.",
 	"three_omens": "Three crowds wait for a sign.",
 	"feud": "One spark, and the truce burns.",
 	"mask": "Two Eyes in twelve faces.",
 	"usurper": "A captain falls. Who rises?",
-	"trial": "The town will judge. Let it?",
-	"hide_faithful": "The Inquisition knocks.",
+	"trial": "Will you let the town judge?",
+	"hide_faithful": "The Inquisition tries every door.",
 	"silence_witness": "Four mouths carry your name.",
 	"crusade": "Halcyon's host is at the gate.",
 	"miras_house": "Her journal waits for the grieving.",

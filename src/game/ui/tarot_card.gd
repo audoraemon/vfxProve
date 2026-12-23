@@ -23,6 +23,9 @@ const METAL_COL := {
 const LIT_OFF := Color(0.42, 0.33, 0.24)
 
 static var _clipped := false
+static var _layouts := {}
+static var _widths := {}
+static var _fates := {}
 
 
 ## What a card face needs: the card's ids and metal, its symbol and fate line, the god, and the card text (`tx` is WorldMap.card_text()).
@@ -41,6 +44,22 @@ static func face(card: MissionCard, name: String, tx: Dictionary, god_type: Stri
 ## the symbol and the seal on the art's bottom corners, and the gem on the bottom border. `no_text` lays out the art-only face: no banner,
 ## no plate, the art grows into their room.
 static func front_layout(r: Rect2, name: String, no_text := false) -> Dictionary:
+	var key := "%s|%s|%s" % [r.size, name, no_text]
+	if not _layouts.has(key):
+		if _layouts.size() > 256:
+			_layouts.clear()
+		var raw := _front_layout_at(Rect2(Vector2.ZERO, r.size), name, no_text)
+		_layouts[key] = raw
+	var rel: Dictionary = _layouts[key]
+	var out := {"border": rel.border, "name_lines": rel.name_lines}
+	for part in ["medallion", "banner", "art", "plate", "symbol", "seal", "gem"]:
+		var q: Rect2 = rel[part]
+		out[part] = q if q == Rect2() else Rect2(q.position + r.position, q.size)
+	return out
+
+
+## front_layout() measured for a card at the origin (cached by size, name and variant: the layout has no position).
+static func _front_layout_at(r: Rect2, name: String, no_text: bool) -> Dictionary:
 	var b := roundf(r.size.x * BORDER_K)
 	var d := roundf(r.size.x * MEDALLION_K)
 	var inner_x := r.position.x + b
@@ -69,7 +88,7 @@ static func front_layout(r: Rect2, name: String, no_text := false) -> Dictionary
 
 ## A card name in the bold lettering: at most two lines, the last cut with ".." when it still does not fit.
 static func name_lines(name: String, room: float) -> PackedStringArray:
-	var lines := TarotCard.wrap(name, room, WorldMap.NAME_SIZE, WorldMap.bold())
+	var lines := TarotCard.wrap_lines(name, room, WorldMap.NAME_SIZE, WorldMap.bold())
 	if lines.size() <= NAME_LINES:
 		return lines
 	var last := " ".join(lines.slice(NAME_LINES - 1))
@@ -112,12 +131,23 @@ static func draw_front_art(on: CanvasItem, r: Rect2, f: Dictionary, fx: Dictiona
 		_star(on, art.position + Vector2(art.size.x * glint, art.size.y * 0.3), 7.0, 0.9 * sin(glint * PI))
 	_frame(on, r, float(L.border), metal, mid)
 	if not no_text:
-		_piece_or(on, "banner", L.banner, func() -> void: _plate_fallback(on, L.banner, ground, mid))
-		_piece_or(on, "plate", L.plate, func() -> void: _plate_fallback(on, L.plate, ground, mid))
+		var btex := MissionCardArt.piece("banner_%s" % metal)
+		if btex != null:
+			on.draw_texture_rect(btex, L.banner, false)
+		else:
+			_plate_fallback(on, L.banner, ground, mid)
+		var ptex := MissionCardArt.piece("plate_%s" % metal)
+		if ptex != null:
+			on.draw_texture_rect(ptex, L.plate, false)
+		else:
+			_plate_fallback(on, L.plate, ground, mid)
 	var med: Rect2 = L.medallion
-	_piece_or(on, "medallion", med, func() -> void:
+	var mtex := MissionCardArt.piece("medallion_%s" % metal)
+	if mtex != null:
+		on.draw_texture_rect(mtex, med, false)
+	else:
 		on.draw_circle(med.get_center(), med.size.x * 0.5, mid)
-		on.draw_circle(med.get_center(), med.size.x * 0.5 - 2.0, ground))
+		on.draw_circle(med.get_center(), med.size.x * 0.5 - 2.0, ground)
 	var gcol: Color = WorldMap.GOD_COL.get(String(f.god), UiTheme.COL_GOLD)
 	var gem: Rect2 = L.gem
 	var gtex := MissionCardArt.piece("gem")
@@ -161,18 +191,18 @@ static func draw_front_ink(on: CanvasItem, r: Rect2, f: Dictionary, fx: Dictiona
 	var ink := _ink_col(f)
 	var med: Rect2 = L.medallion
 	var numeral := WorldMap._roman(int(f.tier))
-	_ink(on, Vector2(roundf(med.get_center().x - _width(numeral, WorldMap.NAME_SIZE, WorldMap.bold()) * 0.5), med.get_center().y + 5.0), numeral, WorldMap.NAME_SIZE, ink, WorldMap.bold())
+	_ink(on, Vector2(roundf(med.get_center().x - _cwidth(numeral, WorldMap.NAME_SIZE, true) * 0.5), med.get_center().y + 5.0), numeral, WorldMap.NAME_SIZE, ink, WorldMap.bold())
 	if not no_text:
 		var banner: Rect2 = L.banner
 		var k := 0
 		for line in L.name_lines:
-			_ink(on, Vector2(roundf(banner.get_center().x - _width(line, WorldMap.NAME_SIZE, WorldMap.bold()) * 0.5), banner.position.y + 13.0 + NAME_STEP * float(k)), line, WorldMap.NAME_SIZE, ink, WorldMap.bold())
+			_ink(on, Vector2(roundf(banner.get_center().x - _cwidth(line, WorldMap.NAME_SIZE, true) * 0.5), banner.position.y + 13.0 + NAME_STEP * float(k)), line, WorldMap.NAME_SIZE, ink, WorldMap.bold())
 			k += 1
 		var plate: Rect2 = L.plate
-		var fate := TarotCard.wrap(String(f.fate), plate.size.x - 6.0, UiTheme.SIZE_SMALL, null)
+		var fate := _fate_lines(String(f.fate), plate.size.x - 6.0)
 		for j in mini(fate.size(), FATE_LINES):
 			var line := fate[j]
-			_ink(on, Vector2(roundf(plate.get_center().x - _width(line, UiTheme.SIZE_SMALL, null) * 0.5), plate.position.y + 12.0 + UiTheme.LINE_SMALL * float(j)), line, UiTheme.SIZE_SMALL, ink)
+			_ink(on, Vector2(roundf(plate.get_center().x - _cwidth(line, UiTheme.SIZE_SMALL, false) * 0.5), plate.position.y + 12.0 + UiTheme.LINE_SMALL * float(j)), line, UiTheme.SIZE_SMALL, ink)
 	var curl: float = fx.get("curl", 0.0)
 	if curl > 0.0:
 		_ink(on, Vector2(r.end.x - 16.0, r.end.y - 5.0), "↻", UiTheme.SIZE_SMALL, ink)
@@ -264,7 +294,7 @@ static func _body(on: CanvasItem, text: Rect2, tx: Dictionary, ink: Color, accen
 ## `face` (the lettering) is drawn at NAME_SIZE.
 static func _para(on: CanvasItem, x: float, y: float, s: String, room: float, max_lines: int, col: Color, face: Font, limit: float) -> float:
 	var size := UiTheme.SIZE_SMALL if face == null else WorldMap.NAME_SIZE
-	var lines := TarotCard.wrap(s, room, size, face)
+	var lines := TarotCard.wrap_lines(s, room, size, face)
 	var step := UiTheme.LINE_SMALL if face == null else float(WorldMap.NAME_SIZE) + 1.0
 	var fit := mini(lines.size(), max_lines)
 	while fit > 0 and y + step * float(fit) > limit + 2.0:
@@ -285,7 +315,7 @@ static func _para(on: CanvasItem, x: float, y: float, s: String, room: float, ma
 
 
 ## `s` broken into lines no wider than `room` at word boundaries (`face` null: the UI font at `size`).
-static func wrap(s: String, room: float, size: int, face: Font) -> PackedStringArray:
+static func wrap_lines(s: String, room: float, size: int, face: Font) -> PackedStringArray:
 	var out := PackedStringArray()
 	var line := ""
 	for word in s.split(" ", false):
@@ -298,6 +328,26 @@ static func wrap(s: String, room: float, size: int, face: Font) -> PackedStringA
 	if line != "":
 		out.append(line)
 	return out
+
+
+## A line's width, measured once (the front's centred lines are drawn every frame).
+static func _cwidth(s: String, size: int, bold: bool) -> float:
+	var key := "%s|%d|%s" % [s, size, bold]
+	if not _widths.has(key):
+		if _widths.size() > 512:
+			_widths.clear()
+		_widths[key] = _width(s, size, WorldMap.bold() if bold else null)
+	return _widths[key]
+
+
+## A fate line wrapped to `room`, measured once.
+static func _fate_lines(fate: String, room: float) -> PackedStringArray:
+	var key := "%s|%s" % [fate, room]
+	if not _fates.has(key):
+		if _fates.size() > 128:
+			_fates.clear()
+		_fates[key] = TarotCard.wrap_lines(fate, room, UiTheme.SIZE_SMALL, null)
+	return _fates[key]
 
 
 static func _width(s: String, size: int, face: Font) -> float:
@@ -333,15 +383,6 @@ static func _cover(on: CanvasItem, tex: Texture2D, dst: Rect2) -> void:
 	on.draw_texture_rect_region(tex, dst, Rect2((ts - src_size) * 0.5, src_size))
 
 
-## The kit piece `name` drawn into `dst`, or `fallback` run when the piece is missing.
-static func _piece_or(on: CanvasItem, name: String, dst: Rect2, fallback: Callable) -> void:
-	var tex := MissionCardArt.piece(name)
-	if tex != null:
-		on.draw_texture_rect(tex, dst, false)
-	else:
-		fallback.call()
-
-
 static func _plate_fallback(on: CanvasItem, dst: Rect2, ground: Color, mid: Color) -> void:
 	on.draw_rect(dst, ground)
 	on.draw_rect(dst, mid, false, 1.0)
@@ -356,9 +397,10 @@ static func _frame(on: CanvasItem, r: Rect2, b: float, metal: String, mid: Color
 		on.draw_rect(Rect2(r.position + Vector2(0.0, b), Vector2(b, r.size.y - 2.0 * b)), mid)
 		on.draw_rect(Rect2(Vector2(r.end.x - b, r.position.y + b), Vector2(b, r.size.y - 2.0 * b)), mid)
 		return
-	var s := float(MissionCardArt.FRAME_SLICE_PX)
 	var tw := float(tex.get_width())
 	var th := float(tex.get_height())
+	var s := minf(float(MissionCardArt.FRAME_SLICE_PX), minf(tw, th) / 3.0)  # never past a third of the picture
+	b = minf(b, minf(r.size.x, r.size.y) / 3.0)  # nor of the target
 	var sx := PackedFloat32Array([0.0, s, tw - s, tw])
 	var sy := PackedFloat32Array([0.0, s, th - s, th])
 	var dx := PackedFloat32Array([r.position.x, r.position.x + b, r.end.x - b, r.end.x])

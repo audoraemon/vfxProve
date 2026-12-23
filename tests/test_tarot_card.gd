@@ -88,7 +88,7 @@ static func _names_fit(t) -> void:
 		var name := MissionBook.get_mission(id).name
 		var L := TarotCard.front_layout(r, name)
 		t.check(L.name_lines.size() >= 1 and L.name_lines.size() <= 2, "%s: name in 1-2 lines at the 5-card width (%s)" % [id, L.name_lines])
-		t.check(TarotCard.wrap(CardLore.fate(id), L.plate.size.x - 6.0, UiTheme.SIZE_SMALL, null).size() <= 2, "%s: fate line in 2 lines" % id)
+		t.check(TarotCard.wrap_lines(CardLore.fate(id), L.plate.size.x - 6.0, UiTheme.SIZE_SMALL, null).size() <= 2, "%s: fate line in 2 lines" % id)
 
 
 static func _back_fits(t) -> void:

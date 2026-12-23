@@ -1,8 +1,8 @@
 {
- "hash": "8126fdb82891f545",
- "updated": "2026-12-24T00:35:24+07:00",
+ "hash": "01b1b71c71ff076d",
+ "updated": "2026-12-24T02:20:09+07:00",
  "changes": {
-  "date": "<t:1798047324:f>",
+  "date": "<t:1798053609:f>",
   "items": []
  },
  "snapshot": {
@@ -10,7 +10,7 @@
    "version": "v0.12",
    "tag": "kak-sight-calm",
    "tests": 26424,
-   "updated": "2026-12-23"
+   "updated": "2026-12-24"
   },
   "tasks": {
    "ability-icons-pixellab": {
@@ -2531,39 +2531,15 @@
    {
     "name": "feat/crusade-war-4",
     "ahead": 91,
-    "behind": 25,
+    "behind": 60,
     "date": "2026-12-23",
     "subject": "feat: Crusade War 4 wrap: Halcyon's overhang goes round our line's ends and attacks",
     "pushed": false
    },
    {
-    "name": "ci/feat-tutorial",
-    "ahead": 35,
-    "behind": 0,
-    "date": "2026-12-23",
-    "subject": "test: FLOW flips the guided card so the wishes card (now on the first flip) shows",
-    "pushed": true
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 35,
-    "behind": 0,
-    "date": "2026-12-23",
-    "subject": "test: FLOW flips the guided card so the wishes card (now on the first flip) shows",
-    "pushed": true
-   },
-   {
-    "name": "feat/tutorial",
-    "ahead": 35,
-    "behind": 0,
-    "date": "2026-12-23",
-    "subject": "test: FLOW flips the guided card so the wishes card (now on the first flip) shows",
-    "pushed": true
-   },
-   {
     "name": "ci/cw4-merged",
     "ahead": 1,
-    "behind": 25,
+    "behind": 60,
     "date": "2026-12-23",
     "subject": "ci: check run of cw4 merged",
     "pushed": true
@@ -2571,15 +2547,31 @@
    {
     "name": "spike/tip-anim",
     "ahead": 1,
-    "behind": 0,
+    "behind": 35,
     "date": "2026-12-23",
     "subject": "spike: --tip-anim=now|a|b|c and --tip-demo",
     "pushed": false
    },
    {
+    "name": "feat/staging",
+    "ahead": 0,
+    "behind": 0,
+    "date": "2026-12-23",
+    "subject": "test: FLOW flips the guided card so the wishes card (now on the first flip) shows",
+    "pushed": true
+   },
+   {
+    "name": "feat/tutorial",
+    "ahead": 0,
+    "behind": 0,
+    "date": "2026-12-23",
+    "subject": "test: FLOW flips the guided card so the wishes card (now on the first flip) shows",
+    "pushed": true
+   },
+   {
     "name": "ci/cw4-host",
     "ahead": 1,
-    "behind": 25,
+    "behind": 60,
     "date": "2026-12-22",
     "subject": "ci: check run of cw4 host",
     "pushed": true
@@ -2587,7 +2579,7 @@
    {
     "name": "ci/cw4-probe",
     "ahead": 1,
-    "behind": 21,
+    "behind": 56,
     "date": "2026-12-22",
     "subject": "ci: check run of cw4 probe",
     "pushed": true
@@ -2595,7 +2587,7 @@
    {
     "name": "ci/cw4-captains",
     "ahead": 1,
-    "behind": 25,
+    "behind": 60,
     "date": "2026-12-21",
     "subject": "ci: check run of cw4 captains",
     "pushed": true
@@ -2603,7 +2595,7 @@
    {
     "name": "ci/cw4-hazards",
     "ahead": 1,
-    "behind": 25,
+    "behind": 60,
     "date": "2026-12-21",
     "subject": "ci: check run of cw4 hazards",
     "pushed": true
@@ -2611,7 +2603,7 @@
    {
     "name": "feat/crusade-war-3",
     "ahead": 0,
-    "behind": 27,
+    "behind": 62,
     "date": "2026-12-20",
     "subject": "fix: Passage stones the Champion first once he has ridden 30 s and Halcyon is still strong; pos:hill:siege green",
     "pushed": false
@@ -2619,7 +2611,7 @@
    {
     "name": "feat/crusade-war-2",
     "ahead": 0,
-    "behind": 64,
+    "behind": 99,
     "date": "2026-12-18",
     "subject": "fix: the crew nudge skips freed War Priests and Standard Bearers before typing them",
     "pushed": false
@@ -2627,7 +2619,7 @@
    {
     "name": "feat/crusade-war",
     "ahead": 0,
-    "behind": 93,
+    "behind": 128,
     "date": "2026-12-15",
     "subject": "feat: Crusade War round 2: tight marching ranks, Passage 3/3, NIGHT crop tone, ANY KEY caption",
     "pushed": false
@@ -2635,7 +2627,7 @@
    {
     "name": "spike/cube-maze",
     "ahead": 1,
-    "behind": 237,
+    "behind": 272,
     "date": "2026-12-11",
     "subject": "spike: the Cube maze tower-defence (CubeCity, CubeSpikeDirector, cube_spike mission)",
     "pushed": false
@@ -2643,7 +2635,7 @@
    {
     "name": "feat/descend-transition",
     "ahead": 0,
-    "behind": 439,
+    "behind": 474,
     "date": "2026-12-06",
     "subject": "fix: descend transition r23 review: procedural sound provenance checks the script writes and seeds its own cue; wind + whoosh lowered so their mix sits 3.5 dB under the battle music (gate tools/dev/descend_sound_check.py also rebuilds the WAVs byte for byte); dead rotation and shader axis paths dropped, split names renamed, constant layer orders, trails on the front layer's drawn edge",
     "pushed": false
@@ -2651,7 +2643,7 @@
    {
     "name": "feat/wish-clarity",
     "ahead": 3,
-    "behind": 846,
+    "behind": 881,
     "date": "2026-11-27",
     "subject": "test: re-record the 70 references the fair-life merge moves on the Veil landing",
     "pushed": false
@@ -2659,7 +2651,7 @@
    {
     "name": "feat/god-progression",
     "ahead": 0,
-    "behind": 1218,
+    "behind": 1253,
     "date": "2026-11-17",
     "subject": "test: the walker also credits Borrowed Life's kills",
     "pushed": true
@@ -2667,7 +2659,7 @@
    {
     "name": "fix/evac-recalm",
     "ahead": 1,
-    "behind": 2091,
+    "behind": 2126,
     "date": "2026-10-09",
     "subject": "fix: citizens who drop back to calm during an evacuation flee again",
     "pushed": false
@@ -2675,7 +2667,7 @@
    {
     "name": "feat/capital-city",
     "ahead": 0,
-    "behind": 2049,
+    "behind": 2084,
     "date": "2026-10-09",
     "subject": "docs: capital summary after polish 3",
     "pushed": true
@@ -2684,7 +2676,7 @@
   "main": {
    "name": "feat/Develop-Main",
    "date": "2026-12-23",
-   "subject": "docs: Tutorial rulings"
+   "subject": "test: FLOW flips the guided card so the wishes card (now on the first flip) shows"
   }
  }
 }

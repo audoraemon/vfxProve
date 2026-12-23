@@ -1,0 +1,19 @@
+# Card art kit (Tarot Mission Cards)
+
+Codex CLI paints full images only (no alpha), so kit pieces are painted on flat #FF00FF and keyed in the fit step.
+Paths below are from the repo root; raw output lives outside every repo in `C:/BURIN_NITRO/Godot/card_art_raw/`.
+
+1. Prompts: edit the briefs in `make_prompts.py`, run it; it writes `prompts/<name>.txt` (19 scenes, frame, banner, medallion, plate, seal_gem, symbols, back).
+2. Paint: `bash tools/dev/card_art/paint.sh <raw dir> <name>...` (3 at once; give at most 6 names per call, ~2-3 min each).
+   Existing `<raw>/<name>/<name>.png` is skipped.
+3. Re-roll one piece: `bash tools/dev/card_art/paint.sh --again <raw dir> <name>` (replaces its png; the old one is gone, copy it first to keep it).
+   seal, seal_cracked and gem come from the one `seal_gem` sheet; symbol_* from `symbols`.
+4. Fit: `python tools/dev/card_art/fit_cards.py <raw dir> <raw dir>/fitted` writes scenes (512x768, 128 colours), `kit/` pieces
+   (6 metals via `METAL_STOPS`, medallion capped at 192 px) and prints `FRAME_SLICE_PX`.
+5. Contact sheet: `python tools/dev/card_art/contact_sheet.py <raw dir>/fitted <raw dir>/contact_sheet.png`.
+
+Python needs PIL, numpy, scipy; read/write text files with encoding='utf-8'. Codex's `-o last.txt` is written inside each name's raw folder.
+Keying reuses `is_key`/`key_mask`/`despill` from `tools/dev/descend_art/fit_layers.py`.
+
+Source overrides: `<raw dir>/overrides/gem/seal_gem.png`, if present, replaces the gem only (seal and seal_cracked still come from
+`seal_gem/seal_gem.png`). Currently it holds the first-round sheet (crisp white diamond). Delete the file to use the new sheet's gem.

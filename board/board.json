@@ -1,10 +1,10 @@
 {
- "hash": "d0175b3b67849781",
- "updated": "2026-12-23T16:01:01+07:00",
+ "hash": "99d3fe84ef410953",
+ "updated": "2026-12-23T19:08:54+07:00",
  "changes": {
-  "date": "<t:1798016461:f>",
+  "date": "<t:1798027734:f>",
   "items": [
-   "New: Tarot Mission Cards (in progress)"
+   "New: Wish reference rows were never checked; the wish bot lost nights for its extra wishes"
   ]
  },
  "snapshot": {
@@ -31,6 +31,15 @@
     "needs_you": false,
     "updated": "2026-10-07",
     "order": 1
+   },
+   "board-wish-rows": {
+    "title": "Wish reference rows were never checked; the wish bot lost nights for its extra wishes",
+    "status": "done",
+    "area": "Tools",
+    "needs_you": false,
+    "branch": "feat/staging 34a62f54",
+    "updated": "2026-12-23",
+    "order": 951
    },
    "bread-play-3-ref": {
     "title": "bread_play_3 reference mismatch on Develop-Main",
@@ -2514,34 +2523,50 @@
   "branches": [
    {
     "name": "feat/crusade-war-4",
-    "ahead": 90,
+    "ahead": 91,
     "behind": 25,
     "date": "2026-12-23",
-    "subject": "test: the conquest night's indoors are read at each night's start",
+    "subject": "feat: Crusade War 4 wrap: Halcyon's overhang goes round our line's ends and attacks",
     "pushed": false
    },
    {
-    "name": "ci/fix-refs-board-rows",
-    "ahead": 2,
+    "name": "feat/tarot-cards",
+    "ahead": 19,
     "behind": 0,
     "date": "2026-12-23",
-    "subject": "tools: wish pursuit works on the named wishes, and a quiet wish holds back only seen loud casts",
+    "subject": "fix: final review of the Tarot cards: vortex card's own symbol, hit tests and tips follow the lifted card, lettering on the pixel grid, deal/Enter/redraw/glyph fixes",
+    "pushed": false
+   },
+   {
+    "name": "ci/feat-tutorial",
+    "ahead": 4,
+    "behind": 0,
+    "date": "2026-12-23",
+    "subject": "fix: the spotlight frame draws as filled bands, so its outline has no variable width (UI outline rule)",
     "pushed": true
    },
    {
-    "name": "feat/tarot-cards",
-    "ahead": 2,
+    "name": "feat/staging",
+    "ahead": 4,
     "behind": 0,
     "date": "2026-12-23",
-    "subject": "docs: Tarot Mission Cards implementation plan",
+    "subject": "refs: re-record 15 board wish rows moved by the shared pool and the wish pursuit fix",
+    "pushed": true
+   },
+   {
+    "name": "feat/tutorial",
+    "ahead": 4,
+    "behind": 0,
+    "date": "2026-12-23",
+    "subject": "fix: the spotlight frame draws as filled bands, so its outline has no variable width (UI outline rule)",
     "pushed": false
    },
    {
     "name": "fix/refs-board-rows",
-    "ahead": 2,
+    "ahead": 4,
     "behind": 0,
     "date": "2026-12-23",
-    "subject": "tools: wish pursuit works on the named wishes, and a quiet wish holds back only seen loud casts",
+    "subject": "refs: re-record 15 board wish rows moved by the shared pool and the wish pursuit fix",
     "pushed": false
    },
    {
@@ -2553,28 +2578,12 @@
     "pushed": true
    },
    {
-    "name": "feat/tutorial",
-    "ahead": 1,
-    "behind": 0,
-    "date": "2026-12-23",
-    "subject": "docs: tutorial spotlight animation (style B) design and plan",
-    "pushed": false
-   },
-   {
     "name": "spike/tip-anim",
     "ahead": 1,
     "behind": 0,
     "date": "2026-12-23",
     "subject": "spike: --tip-anim=now|a|b|c and --tip-demo",
     "pushed": false
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 0,
-    "behind": 0,
-    "date": "2026-12-23",
-    "subject": "docs: Tutorial rulings",
-    "pushed": true
    },
    {
     "name": "ci/cw4-host",

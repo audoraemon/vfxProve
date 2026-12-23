@@ -2935,7 +2935,8 @@ func _watch_bearer_act(rules: Rules, slots: Dictionary, crowd: Crowd) -> String:
 ## A Tier 2 mission's scripted night (v0.11 M3, shared by ringers, panic and informer): its board line; then, until it ends or its
 ## main objective is done, every LOOK_FRAMES with `play` the policy's move (`act.call()`: what it cast, or ""), printed; a report
 ## every 10 s (`state.call()`); then the result, with the longest stretch between two casts as `idle` (the gate: 45 s or less). A filler cast
-## (words starting GOD_T1.FILL, god T1R D38) is printed but ends no stretch, so `idle` is the real wait. `none` casts nothing.
+## (words starting GOD_T1.FILL, god T1R D38) is printed but ends no stretch, so `idle` is the real wait. `none` casts nothing. On a look whose
+## move was "" or a filler, a wish heard beside the --wishes= ones gets its step (WishPursuit.extras_step(), off without --wish-route).
 func _scripted(label: String, which: String, act: Callable, state: Callable) -> void:
 	var rules: Rules = mission._rules
 	_board_line()
@@ -2946,6 +2947,7 @@ func _scripted(label: String, which: String, act: Callable, state: Callable) -> 
 	var acts := {"last": 0.0, "longest": 0.0}
 	var after := _ascend_after()
 	var won_at := -1.0
+	var extras_memo := {}  # the extras' pursuit keeps its own notes (WishPursuit.extras_step())
 	while not rules.finished and frames < max_frames and (not rules.main_done or (after > 0.0 and won_at >= 0.0 and t - won_at < after and _deed_open())):
 		await process_frame
 		frames += 1
@@ -2960,6 +2962,12 @@ func _scripted(label: String, which: String, act: Callable, state: Callable) -> 
 		var did := _toll_hunt(rules) if which == "toll" else ""
 		if did == "":
 			did = String(act.call())
+		if did == "" or did.begins_with(GOD_T1.FILL):  # (2026-12-23) a look the mission left free goes to the wishes heard beside --wishes=
+			var extra := WishPursuit.extras_step(self, _route_ctx(extras_memo))
+			if extra != "":
+				if did != "":
+					print("BEHAVIOUR %s t=%.1f %s" % [label, t, did])
+				did = extra
 		if did != "":
 			print("BEHAVIOUR %s t=%.1f %s" % [label, t, did])
 			GOD_T1.note_cast(acts, t, did)  # (god T1R, D38) a filler ("fill: ...") is printed but does not end an idle stretch

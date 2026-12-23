@@ -51,9 +51,9 @@ static func pursued(ctx: Dictionary) -> bool:
 	return bool(ctx.get("wish_route", false)) and ctx.get("mission") != null and (ctx.mission as Mission).descent() != null
 
 
-## The night's open wishes the policy works on. A run that names its wishes (`--wishes=`, Mission.forced_mission_wishes) works on those
-## only: a wish heard beside them (a trait's late wish) is neither pursued nor kept (2026-12-23: a Ruin Warning night forced to Eyes of the
-## Crown spent its Smite scaring the trait wish's brother to the gate once the named wish was granted, and the Lantern won). A run that
+## The night's open wishes the policy works on first. A run that names its wishes (`--wishes=`, Mission.forced_mission_wishes) works on those:
+## a wish heard beside them (a trait's late wish) is not kept and is pursued only through extras_step(), on a look the mission left free
+## (2026-12-23: pursued first, it cost Ruin Warning nights to the Lantern -- the Smite went to scaring the brother to the gate). A run that
 ## names none works on every open wish, as before.
 static func open_wishes(ctx: Dictionary) -> Array[Wish]:
 	var out: Array[Wish] = []
@@ -72,6 +72,18 @@ static func open_wishes(ctx: Dictionary) -> Array[Wish]:
 	return aim
 
 
+## The open wishes heard beside the named ones (empty when the run names none: open_wishes() has them all then).
+static func extras(ctx: Dictionary) -> Array[Wish]:
+	var out: Array[Wish] = []
+	var named := named_ids(ctx)
+	if not pursued(ctx) or named.is_empty():
+		return out
+	for w in (ctx.mission as Mission).descent().wishes:
+		if w.status == Objective.Status.PENDING and not w.def.id in named:
+			out.append(w)
+	return out
+
+
 ## The ids of the wishes the run forces (`--wishes=`), empty when the night drew its own.
 static func named_ids(ctx: Dictionary) -> PackedStringArray:
 	var out := PackedStringArray()
@@ -82,15 +94,27 @@ static func named_ids(ctx: Dictionary) -> PackedStringArray:
 	return out
 
 
+## One look for the extras (behaviour_check._scripted(), when the policy's own look cast nothing or only a filler): the first extra wish whose
+## kind has a registered step and whose step cast something; its words, or "". The mission comes first, so an extra waits for a free look.
+static func extras_step(bc, ctx: Dictionary) -> String:
+	return _first_step(bc, ctx, ctx.rules, ctx.slots, extras(ctx), [])
+
+
 ## One look: the first open wish (not in `own`, the ids the policy handles itself) whose kind has a registered step and whose step cast something.
 ## Returns that cast's words, "" when nothing was cast (or the run does not pursue wishes).
 static func step(bc, ctx: Dictionary, rules: Rules, slots: Dictionary, own: Array = []) -> String:
 	if not pursued(ctx):
 		return ""
+	return _first_step(bc, ctx, rules, slots, open_wishes(ctx), own)
+
+
+static func _first_step(bc, ctx: Dictionary, rules: Rules, slots: Dictionary, wishes: Array[Wish], own: Array) -> String:
+	if wishes.is_empty():
+		return ""
 	var reg := registry()
 	if reg.is_empty():
 		return ""
-	for w in open_wishes(ctx):
+	for w in wishes:
 		if w.def.id in own:
 			continue
 		var script: Script = w.get_script()

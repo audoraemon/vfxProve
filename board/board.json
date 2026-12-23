@@ -1,12 +1,9 @@
 {
- "hash": "fb38e25ab509ba4c",
- "updated": "2026-12-23T19:57:01+07:00",
+ "hash": "cb5fb9ba2f15d750",
+ "updated": "2026-12-23T23:16:45+07:00",
  "changes": {
-  "date": "<t:1798030621:f>",
-  "items": [
-   "Done: Tarot Mission Cards",
-   "New: Play test: Tarot Mission Cards"
-  ]
+  "date": "<t:1798042605:f>",
+  "items": []
  },
  "snapshot": {
   "project": {
@@ -2557,10 +2554,10 @@
    },
    {
     "name": "feat/tutorial",
-    "ahead": 9,
+    "ahead": 12,
     "behind": 0,
     "date": "2026-12-23",
-    "subject": "refs: re-record 15 board wish rows moved by the shared pool and the wish pursuit fix",
+    "subject": "test: FLOW clicks Got it once the card has landed (a press during the opening only finishes it)",
     "pushed": false
    },
    {

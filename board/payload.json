@@ -7,12 +7,12 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**12** in progress · **40** to do · **221** done\n**19** active branches besides Develop-Main\n\n**Since the last update** (<t:1798030621:f>)\n• Done: Tarot Mission Cards\n• New: Play test: Tarot Mission Cards",
+     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**12** in progress · **40** to do · **221** done\n**19** active branches besides Develop-Main",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-23T19:57:01+07:00"
+     "timestamp": "2026-12-23T23:16:45+07:00"
     },
     {
      "title": "feat/crusade-war-4",
@@ -31,7 +31,7 @@
     },
     {
      "title": "feat/tutorial",
-     "description": "9 commits not in Develop-Main · last commit today · local only\n> refs: re-record 15 board wish rows moved by the shared pool and the wish pursuit fix\n\n**In progress** (1)\n• Tutorial: spotlight cards + guided first night — **needs you**",
+     "description": "12 commits not in Develop-Main · last commit today · local only\n> test: FLOW clicks Got it once the card has landed (a press during the opening only finishes it)\n\n**In progress** (1)\n• Tutorial: spotlight cards + guided first night — **needs you**",
      "color": 5016537
     },
     {

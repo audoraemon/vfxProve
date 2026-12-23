@@ -7,36 +7,46 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**12** in progress · **39** to do · **219** done\n**18** active branches besides Develop-Main",
+     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**12** in progress · **39** to do · **219** done\n**20** active branches besides Develop-Main",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-23T13:58:26+07:00"
+     "timestamp": "2026-12-23T15:46:11+07:00"
     },
     {
      "title": "feat/crusade-war-4",
-     "description": "89 commits not in Develop-Main · last commit today · local only\n> fix: the front at rest is shot, wakes nearest first and wakes at its tether\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
-    {
-     "title": "ci/feat-tutorial",
-     "description": "21 commits not in Develop-Main · last commit today\n> docs: Tutorial rulings\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
-    {
-     "title": "feat/staging",
-     "description": "21 commits not in Develop-Main · last commit today\n> docs: Tutorial rulings\n\n**To do** (2)\n• Play test the Cube (Tier 1) — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
-     "color": 5016537
-    },
-    {
-     "title": "feat/tutorial",
-     "description": "21 commits not in Develop-Main · last commit today · local only\n> docs: Tutorial rulings\n\n**In progress** (1)\n• Tutorial: spotlight cards + guided first night — **needs you**",
+     "description": "90 commits not in Develop-Main · last commit today · local only\n> test: the conquest night's indoors are read at each night's start\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "ci/cw4-merged",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: check run of cw4 merged\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "feat/tarot-cards",
+     "description": "1 commit not in Develop-Main · last commit today · local only\n> docs: Tarot Mission Cards design (flip card, tier frames, living card, card-to-descent, concepts)\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "fix/refs-board-rows",
+     "description": "1 commit not in Develop-Main · last commit today · local only\n> tools: refs_check runs every --board row headless, with the scenario rows\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "spike/tip-anim",
+     "description": "1 commit not in Develop-Main · last commit today · local only\n> spike: --tip-anim=now|a|b|c and --tip-demo\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "feat/staging",
+     "description": "merged into Develop-Main · last commit today\n> docs: Tutorial rulings\n\n**To do** (2)\n• Play test the Cube (Tier 1) — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
+     "color": 5016537
+    },
+    {
+     "title": "feat/tutorial",
+     "description": "merged into Develop-Main · last commit today · local only\n> docs: Tutorial rulings\n\n**In progress** (1)\n• Tutorial: spotlight cards + guided first night — **needs you**",
      "color": 5016537
     },
     {
@@ -48,7 +58,14 @@
      "title": "ci/cw4-probe",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: check run of cw4 probe\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    },
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
     {
      "title": "ci/cw4-captains",
      "description": "1 commit not in Develop-Main · last commit 2 days ago\n> ci: check run of cw4 captains\n\n_No Ledger task points at this branch._",
@@ -58,14 +75,7 @@
      "title": "ci/cw4-hazards",
      "description": "1 commit not in Develop-Main · last commit 2 days ago\n> ci: check run of cw4 hazards\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    }
-   ]
-  },
-  {
-   "allowed_mentions": {
-    "parse": []
-   },
-   "embeds": [
+    },
     {
      "title": "feat/crusade-war-3",
      "description": "merged into Develop-Main · last commit 3 days ago · local only\n> fix: Passage stones the Champion first once he has ridden 30 s and Halcyon is still strong; pos:hill:siege green\n\n_No Ledger task points at this branch._",
@@ -105,16 +115,6 @@
      "title": "fix/evac-recalm",
      "description": "1 commit not in Develop-Main · last commit 75 days ago · local only\n> fix: citizens who drop back to calm during an evacuation flee again\n\n**In progress** (1)\n• Fix: citizens who drop back to calm during an evacuation flee again — **needs you** _(quiet since 10-09)_",
      "color": 7041664
-    },
-    {
-     "title": "feat/capital-city",
-     "description": "merged into Develop-Main · last commit 75 days ago\n> docs: capital summary after polish 3\n\n**In progress** (1)\n• The capital: second, larger city — **needs you** _(quiet since 10-09)_",
-     "color": 7041664
-    },
-    {
-     "title": "feat/Develop-Main",
-     "description": "Main line · last commit 2026-12-22\n> fix: loops and sorts over freed people no longer stop or go wrong\n\n**In progress** (9)\n• Walkers stuck in alleys (hounds, pets, people) — **needs you** _(quiet since 11-10)_\n• Dominion Tier III and IV (seven powers) — **needs you** _(quiet since 10-04)_\n• Voice of God and Divine Schism (Tier 5 Dominion) — **needs you** _(quiet since 10-03)_\n• Madness Bloom (new power) — **needs you** _(quiet since 10-03)_\n• Divine Congregation (new power) — **needs you** _(quiet since 10-03)_\n• Mirrorfold Passage (new power) — **needs you** _(quiet since 10-03)_\n• Light of Solaris (new power) — **needs you** _(quiet since 10-03)_\n• Move work to the new laptop (BURIN_NITRO) — **needs you** _(quiet since 10-03)_\n• Death's Path: winnable Tier 1 (Spoiled Harvest, The Warning) + Death Mark tune _(quiet since 11-20)_\n\n**To do** (31)\n• Play test the Tier 2 review: Mask, Usurper, Trial — **needs you**\n• Play test: Endless Night with Tier 3-5 hidden — **needs you**\n• Play test Mission Cards + Tier 2 families — **needs you**\n• Play test Tier 2: Feud, Mask, Usurper, Trial — **needs you**\n• Playtest v0.12: Tier 1 in the Capital — **needs you**\n• Playtest v0.11.2 (and listen) — **needs you**\n• Playtest v0.11.1 — **needs you**\n• Natural sound: listen, and the steps only you can do — **needs you**\n• v0.10 decisions for you (a)-(i) — **needs you**\n• Judge the ComfyUI cottage drafts; decide local drafts vs PixelLab generate — **needs you**\n• Playtest v0.07.1: Pestilence and Silent Doom — **needs you**\n• VFX branch conflicts with Develop-Main (person.gd) — **needs you**\n• Playtest the v0.08 loadout model (M2) — **needs you**\n• Playtest v0.08: The Warning and the loadout — **needs you**\n• Playtest v0.09: The Long Night — **needs you**\n• Decide: v0.09.1 follow-ups — **needs you**\n• Mission Cards follow-ups\n• Capital hosts the new Tier 2 five\n• Gaze banner understates rise from multi-death strikes\n• Soldier duties: frame-rate bench on a quiet machine\n• Fix Sermon B (Capital) at 0/3 scripted wins\n• Covered-outline: win back the 12-17% fps\n• Bake the whole UI font into one bitmap atlas (win back ~3-6% fps)\n• Re-roll people clips (after PixelLab refill)\n• Enemy heroes and defenses that fight back\n• Elemental combos and building materials\n• More maps and civilization ages\n• World map, progression and upgrades\n• More town responses\n• More abilities: Dread, Mire, Veil of Silence, False Omen, Gorgon's Gaze, Soul Harvest\n• Profile and cache the HUD keepout (v0.11 frame cost)",
-     "color": 3908956
     }
    ]
   },
@@ -123,6 +123,16 @@
     "parse": []
    },
    "embeds": [
+    {
+     "title": "feat/capital-city",
+     "description": "merged into Develop-Main · last commit 75 days ago\n> docs: capital summary after polish 3\n\n**In progress** (1)\n• The capital: second, larger city — **needs you** _(quiet since 10-09)_",
+     "color": 7041664
+    },
+    {
+     "title": "feat/Develop-Main",
+     "description": "Main line · last commit 2026-12-23\n> docs: Tutorial rulings\n\n**In progress** (9)\n• Walkers stuck in alleys (hounds, pets, people) — **needs you** _(quiet since 11-10)_\n• Dominion Tier III and IV (seven powers) — **needs you** _(quiet since 10-04)_\n• Voice of God and Divine Schism (Tier 5 Dominion) — **needs you** _(quiet since 10-03)_\n• Madness Bloom (new power) — **needs you** _(quiet since 10-03)_\n• Divine Congregation (new power) — **needs you** _(quiet since 10-03)_\n• Mirrorfold Passage (new power) — **needs you** _(quiet since 10-03)_\n• Light of Solaris (new power) — **needs you** _(quiet since 10-03)_\n• Move work to the new laptop (BURIN_NITRO) — **needs you** _(quiet since 10-03)_\n• Death's Path: winnable Tier 1 (Spoiled Harvest, The Warning) + Death Mark tune _(quiet since 11-20)_\n\n**To do** (31)\n• Play test the Tier 2 review: Mask, Usurper, Trial — **needs you**\n• Play test: Endless Night with Tier 3-5 hidden — **needs you**\n• Play test Mission Cards + Tier 2 families — **needs you**\n• Play test Tier 2: Feud, Mask, Usurper, Trial — **needs you**\n• Playtest v0.12: Tier 1 in the Capital — **needs you**\n• Playtest v0.11.2 (and listen) — **needs you**\n• Playtest v0.11.1 — **needs you**\n• Natural sound: listen, and the steps only you can do — **needs you**\n• v0.10 decisions for you (a)-(i) — **needs you**\n• Judge the ComfyUI cottage drafts; decide local drafts vs PixelLab generate — **needs you**\n• Playtest v0.07.1: Pestilence and Silent Doom — **needs you**\n• VFX branch conflicts with Develop-Main (person.gd) — **needs you**\n• Playtest the v0.08 loadout model (M2) — **needs you**\n• Playtest v0.08: The Warning and the loadout — **needs you**\n• Playtest v0.09: The Long Night — **needs you**\n• Decide: v0.09.1 follow-ups — **needs you**\n• Mission Cards follow-ups\n• Capital hosts the new Tier 2 five\n• Gaze banner understates rise from multi-death strikes\n• Soldier duties: frame-rate bench on a quiet machine\n• Fix Sermon B (Capital) at 0/3 scripted wins\n• Covered-outline: win back the 12-17% fps\n• Bake the whole UI font into one bitmap atlas (win back ~3-6% fps)\n• Re-roll people clips (after PixelLab refill)\n• Enemy heroes and defenses that fight back\n• Elemental combos and building materials\n• More maps and civilization ages\n• World map, progression and upgrades\n• More town responses\n• More abilities: Dread, Mire, Veil of Silence, False Omen, Gorgon's Gaze, Soul Harvest\n• Profile and cache the HUD keepout (v0.11 frame cost)",
+     "color": 3908956
+    },
     {
      "title": "Recently done",
      "description": "• Freed people in lists: loops that never ended, stopped half way or sorted wrong (Wisp, Clear Mind, Schism, Sa… _(12-22)_\n• The Cube comes alive: gate animation, fog, sound, counter-rite, dawn, torches _(12-13)_\n• The Cube: Starlit Cloister art round (Codex) _(12-13)_\n• Tier 2 review: Mask walks + wrong-kill cost, Usurper loyal men + vote, Trial platform art + collapse fix _(12-13)_\n• The Cube: Awaken as a maze rite (Tier 1) _(12-12)_\n• Play test the Mission Info Panel _(12-12)_\n• Endless Night hides Tier 3-5 missions _(12-11)_\n• Mission Cards + Tier 2 scaling (Meaningful Mission Selection) _(12-11)_",

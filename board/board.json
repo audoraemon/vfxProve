@@ -1,8 +1,8 @@
 {
- "hash": "41029b3a5e2fdb58",
- "updated": "2026-12-23T13:58:26+07:00",
+ "hash": "12f8bead4fb84df4",
+ "updated": "2026-12-23T15:46:11+07:00",
  "changes": {
-  "date": "<t:1798009106:f>",
+  "date": "<t:1798015571:f>",
   "items": []
  },
  "snapshot": {
@@ -10,7 +10,7 @@
    "version": "v0.12",
    "tag": "kak-sight-calm",
    "tests": 26424,
-   "updated": "2026-12-22"
+   "updated": "2026-12-23"
   },
   "tasks": {
    "ability-icons-pixellab": {
@@ -2503,23 +2503,47 @@
   "branches": [
    {
     "name": "feat/crusade-war-4",
-    "ahead": 89,
-    "behind": 4,
+    "ahead": 90,
+    "behind": 25,
     "date": "2026-12-23",
-    "subject": "fix: the front at rest is shot, wakes nearest first and wakes at its tether",
+    "subject": "test: the conquest night's indoors are read at each night's start",
     "pushed": false
    },
    {
-    "name": "ci/feat-tutorial",
-    "ahead": 21,
-    "behind": 0,
+    "name": "ci/cw4-merged",
+    "ahead": 1,
+    "behind": 25,
     "date": "2026-12-23",
-    "subject": "docs: Tutorial rulings",
+    "subject": "ci: check run of cw4 merged",
     "pushed": true
    },
    {
+    "name": "feat/tarot-cards",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-23",
+    "subject": "docs: Tarot Mission Cards design (flip card, tier frames, living card, card-to-descent, concepts)",
+    "pushed": false
+   },
+   {
+    "name": "fix/refs-board-rows",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-23",
+    "subject": "tools: refs_check runs every --board row headless, with the scenario rows",
+    "pushed": false
+   },
+   {
+    "name": "spike/tip-anim",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-23",
+    "subject": "spike: --tip-anim=now|a|b|c and --tip-demo",
+    "pushed": false
+   },
+   {
     "name": "feat/staging",
-    "ahead": 21,
+    "ahead": 0,
     "behind": 0,
     "date": "2026-12-23",
     "subject": "docs: Tutorial rulings",
@@ -2527,24 +2551,16 @@
    },
    {
     "name": "feat/tutorial",
-    "ahead": 21,
+    "ahead": 0,
     "behind": 0,
     "date": "2026-12-23",
     "subject": "docs: Tutorial rulings",
     "pushed": false
    },
    {
-    "name": "ci/cw4-merged",
-    "ahead": 1,
-    "behind": 4,
-    "date": "2026-12-23",
-    "subject": "ci: check run of cw4 merged",
-    "pushed": true
-   },
-   {
     "name": "ci/cw4-host",
     "ahead": 1,
-    "behind": 4,
+    "behind": 25,
     "date": "2026-12-22",
     "subject": "ci: check run of cw4 host",
     "pushed": true
@@ -2552,7 +2568,7 @@
    {
     "name": "ci/cw4-probe",
     "ahead": 1,
-    "behind": 0,
+    "behind": 21,
     "date": "2026-12-22",
     "subject": "ci: check run of cw4 probe",
     "pushed": true
@@ -2560,7 +2576,7 @@
    {
     "name": "ci/cw4-captains",
     "ahead": 1,
-    "behind": 4,
+    "behind": 25,
     "date": "2026-12-21",
     "subject": "ci: check run of cw4 captains",
     "pushed": true
@@ -2568,7 +2584,7 @@
    {
     "name": "ci/cw4-hazards",
     "ahead": 1,
-    "behind": 4,
+    "behind": 25,
     "date": "2026-12-21",
     "subject": "ci: check run of cw4 hazards",
     "pushed": true
@@ -2576,7 +2592,7 @@
    {
     "name": "feat/crusade-war-3",
     "ahead": 0,
-    "behind": 6,
+    "behind": 27,
     "date": "2026-12-20",
     "subject": "fix: Passage stones the Champion first once he has ridden 30 s and Halcyon is still strong; pos:hill:siege green",
     "pushed": false
@@ -2584,7 +2600,7 @@
    {
     "name": "feat/crusade-war-2",
     "ahead": 0,
-    "behind": 43,
+    "behind": 64,
     "date": "2026-12-18",
     "subject": "fix: the crew nudge skips freed War Priests and Standard Bearers before typing them",
     "pushed": false
@@ -2592,7 +2608,7 @@
    {
     "name": "feat/crusade-war",
     "ahead": 0,
-    "behind": 72,
+    "behind": 93,
     "date": "2026-12-15",
     "subject": "feat: Crusade War round 2: tight marching ranks, Passage 3/3, NIGHT crop tone, ANY KEY caption",
     "pushed": false
@@ -2600,7 +2616,7 @@
    {
     "name": "spike/cube-maze",
     "ahead": 1,
-    "behind": 216,
+    "behind": 237,
     "date": "2026-12-11",
     "subject": "spike: the Cube maze tower-defence (CubeCity, CubeSpikeDirector, cube_spike mission)",
     "pushed": false
@@ -2608,7 +2624,7 @@
    {
     "name": "feat/descend-transition",
     "ahead": 0,
-    "behind": 418,
+    "behind": 439,
     "date": "2026-12-06",
     "subject": "fix: descend transition r23 review: procedural sound provenance checks the script writes and seeds its own cue; wind + whoosh lowered so their mix sits 3.5 dB under the battle music (gate tools/dev/descend_sound_check.py also rebuilds the WAVs byte for byte); dead rotation and shader axis paths dropped, split names renamed, constant layer orders, trails on the front layer's drawn edge",
     "pushed": false
@@ -2616,7 +2632,7 @@
    {
     "name": "feat/wish-clarity",
     "ahead": 3,
-    "behind": 825,
+    "behind": 846,
     "date": "2026-11-27",
     "subject": "test: re-record the 70 references the fair-life merge moves on the Veil landing",
     "pushed": false
@@ -2624,7 +2640,7 @@
    {
     "name": "feat/god-progression",
     "ahead": 0,
-    "behind": 1197,
+    "behind": 1218,
     "date": "2026-11-17",
     "subject": "test: the walker also credits Borrowed Life's kills",
     "pushed": true
@@ -2632,7 +2648,7 @@
    {
     "name": "fix/evac-recalm",
     "ahead": 1,
-    "behind": 2070,
+    "behind": 2091,
     "date": "2026-10-09",
     "subject": "fix: citizens who drop back to calm during an evacuation flee again",
     "pushed": false
@@ -2640,7 +2656,7 @@
    {
     "name": "feat/capital-city",
     "ahead": 0,
-    "behind": 2028,
+    "behind": 2049,
     "date": "2026-10-09",
     "subject": "docs: capital summary after polish 3",
     "pushed": true
@@ -2648,8 +2664,8 @@
   ],
   "main": {
    "name": "feat/Develop-Main",
-   "date": "2026-12-22",
-   "subject": "fix: loops and sorts over freed people no longer stop or go wrong"
+   "date": "2026-12-23",
+   "subject": "docs: Tutorial rulings"
   }
  }
 }

@@ -9,6 +9,7 @@ static func run(t) -> void:
 	_front_layout(t)
 	_names_fit(t)
 	_fan_banners(t)
+	_hover_keeps_wrap(t)
 	_back_fits(t)
 	_every_dealt_card_painted(t)
 	await _draw_smoke(t)
@@ -107,6 +108,32 @@ static func _fan_banners(t) -> void:
 		same = same and is_equal_approx(a.position.y, first.position.y) and is_equal_approx(a.size.y, first.size.y)
 	t.check(same, "one banner height across the fan: equal art tops and heights")
 	t.check(TarotCard.front_layout(WorldMap.card_rect(0, n), "The Trial").art.size.y > first.size.y, "a single card keeps its own count")
+
+
+## Hover grows the lit card 4 %: its lettering keeps the wrap it has at rest (the face's wrap_w), so the name and the fate line are only
+## centred in more room, never re-wrapped to the grown edge. A card drawn narrower than its rest wraps to what it has.
+static func _hover_keeps_wrap(t) -> void:
+	var regrown := PackedStringArray()
+	var squeezed := PackedStringArray()
+	for n in range(1, 6):
+		var rest := WorldMap.card_rect(0, n)
+		var grown := Rect2(rest.position - Vector2(2.0, 5.0), rest.size * 1.04)
+		var narrow := Rect2(rest.position, rest.size * 0.8)
+		for id: String in Array(MissionCardArt.PAINTED):
+			var f := {"name": MissionBook.get_mission(id).name, "fate": CardLore.fate(id), "wrap_w": rest.size.x}
+			var at_rest := TarotCard.front_layout(rest, f.name, false, 0, f.wrap_w)
+			var lifted := TarotCard.front_layout(grown, f.name, false, 0, f.wrap_w)
+			if lifted.name_lines != at_rest.name_lines or TarotCard.front_fate_lines(grown, f) != TarotCard.front_fate_lines(rest, f):
+				regrown.append("%s@%d" % [id, n])
+			var thin := TarotCard.front_layout(narrow, f.name, false, 0, f.wrap_w)
+			if TarotCard.front_fate_lines(narrow, f) != TarotCard.wrap_lines(f.fate, TarotCard.fate_room(thin.plate.size.x), UiTheme.SIZE_SMALL, null):
+				squeezed.append("%s@%d" % [id, n])
+	t.check(regrown.is_empty(), "a lit (grown) card keeps its resting wrap: name and fate line (%s)" % [regrown])
+	t.check(squeezed.is_empty(), "a card drawn narrower than its rest wraps to its own plate (%s)" % [squeezed])
+	var harvest := {"name": "The Broken Harvest", "fate": CardLore.fate("spoiled_harvest"), "wrap_w": WorldMap.card_rect(0, 2).size.x}
+	var r2 := WorldMap.card_rect(0, 2)
+	t.check(TarotCard.front_fate_lines(Rect2(r2.position, r2.size * 1.04), harvest) == TarotCard.front_fate_lines(r2, harvest),
+		"the reported case: 'Bread for the crown, or rot?' keeps its two lines when lit (%s)" % [TarotCard.front_fate_lines(r2, harvest)])
 
 
 static func _names_fit(t) -> void:

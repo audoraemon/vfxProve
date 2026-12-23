@@ -48,14 +48,16 @@ static func face(card: MissionCard, name: String, tx: Dictionary, god_type: Stri
 
 ## The front's parts inside `r`: border, medallion (top, over the border), banner (1-2 name lines), art window, fate plate (2 lines),
 ## the symbol and the seal on the art's bottom corners, and the gem on the bottom border. `no_text` lays out the art-only face: no banner,
-## no plate, the art grows into their room.
-static func front_layout(r: Rect2, name: String, no_text := false, lines_min := 0) -> Dictionary:
+## no plate, the art grows into their room. `wrap_w` > 0 (the card's resting width) wraps the name as at rest while the card is drawn
+## larger (see _wrap_width).
+static func front_layout(r: Rect2, name: String, no_text := false, lines_min := 0, wrap_w := 0.0) -> Dictionary:
 	var sz := r.size.round()  # a card mid-motion has a fractional size: the layout is measured (and cached) on whole units
-	var key := "%d|%d|%s|%s|%s|%d" % [int(sz.x), int(sz.y), name, no_text, MissionCardArt.kit_ready(), lines_min]
+	var ww := _wrap_width(sz.x, wrap_w)
+	var key := "%d|%d|%s|%s|%s|%d|%d" % [int(sz.x), int(sz.y), name, no_text, MissionCardArt.kit_ready(), lines_min, int(ww)]
 	if not _layouts.has(key):
 		if _layouts.size() > 256:
 			_layouts.clear()
-		var raw := _front_layout_at(Rect2(Vector2.ZERO, sz), name, no_text, lines_min)
+		var raw := _front_layout_at(Rect2(Vector2.ZERO, sz), name, no_text, lines_min, ww)
 		_layouts[key] = raw
 	var rel: Dictionary = _layouts[key]
 	var out := {"border": rel.border, "name_lines": rel.name_lines}
@@ -66,7 +68,7 @@ static func front_layout(r: Rect2, name: String, no_text := false, lines_min := 
 
 
 ## front_layout() measured for a card at the origin (cached by size, name and variant: the layout has no position).
-static func _front_layout_at(r: Rect2, name: String, no_text: bool, lines_min: int) -> Dictionary:
+static func _front_layout_at(r: Rect2, name: String, no_text: bool, lines_min: int, wrap_w: float) -> Dictionary:
 	var b := roundf(r.size.x * BORDER_K)
 	var d := roundf(r.size.x * MEDALLION_K)
 	var inner_x := r.position.x + b
@@ -79,7 +81,7 @@ static func _front_layout_at(r: Rect2, name: String, no_text: bool, lines_min: i
 	if no_text:
 		art = Rect2(inner_x, r.position.y + b, inner_w, r.size.y - 2.0 * b)
 	else:
-		lines = name_lines(name, name_room(inner_w))
+		lines = name_lines(name, name_room(wrap_w - 2.0 * roundf(wrap_w * BORDER_K)))  # wrapped at the resting width: see _wrap_width
 		var rows := maxi(lines.size(), lines_min)  # a fan keeps one banner height; a shorter name is centred in it
 		banner = Rect2(inner_x, medallion.end.y, inner_w, NAME_STEP * float(rows) + (10.0 + 4.0 * float(rows - 1) if MissionCardArt.kit_ready() else 4.0))
 		var ph := ceilf(UiTheme.LINE_SMALL * float(FATE_LINES) / (MissionCardArt.PLATE_BAND.y - MissionCardArt.PLATE_BAND.x)) if MissionCardArt.kit_ready() else UiTheme.LINE_SMALL * float(FATE_LINES) + 4.0
@@ -137,7 +139,7 @@ static func back_layout(r: Rect2) -> Dictionary:
 static func draw_front_art(on: CanvasItem, r: Rect2, f: Dictionary, fx: Dictionary) -> void:
 	var no_text: bool = fx.get("no_text", false)
 	var t: float = fx.get("t", 0.0)
-	var L := front_layout(r, String(f.name), no_text, int(f.get("name_min", 0)))
+	var L := front_layout(r, String(f.name), no_text, int(f.get("name_min", 0)), float(f.get("wrap_w", 0.0)))
 	var metal: String = f.metal
 	var mid: Color = METAL_COL.get(metal, METAL_COL["bronze"])
 	var dark: bool = f.dark
@@ -219,7 +221,7 @@ static func draw_front_art(on: CanvasItem, r: Rect2, f: Dictionary, fx: Dictiona
 
 static func draw_front_ink(on: CanvasItem, r: Rect2, f: Dictionary, fx: Dictionary) -> void:
 	var no_text: bool = fx.get("no_text", false)
-	var L := front_layout(r, String(f.name), no_text, int(f.get("name_min", 0)))
+	var L := front_layout(r, String(f.name), no_text, int(f.get("name_min", 0)), float(f.get("wrap_w", 0.0)))
 	var pair := _ink_pair("medallion_%s" % f.metal, String(f.metal))
 	var ink: Color = pair[0]
 	var shade: Color = pair[1]
@@ -236,7 +238,7 @@ static func draw_front_ink(on: CanvasItem, r: Rect2, f: Dictionary, fx: Dictiona
 		var plate: Rect2 = L.plate
 		var ppair := _ink_pair("plate_%s" % f.metal, String(f.metal))
 		var band_top := plate.position.y + (plate.size.y * MissionCardArt.PLATE_BAND.x if MissionCardArt.kit_ready() else 2.0)
-		var fate := _fate_lines(String(f.fate), fate_room(plate.size.x))
+		var fate := front_fate_lines(r, f)
 		for j in mini(fate.size(), FATE_LINES):
 			var line := fate[j]
 			_ink(on, Vector2(roundf(plate.get_center().x - _cwidth(line, UiTheme.SIZE_SMALL, false) * 0.5), band_top + 10.0 + UiTheme.LINE_SMALL * float(j)), line, UiTheme.SIZE_SMALL, ppair[0], null, ppair[1])
@@ -391,6 +393,17 @@ static func _cwidth(s: String, size: int, bold: bool) -> float:
 			_widths.clear()
 		_widths[key] = _width(s, size, WorldMap.bold() if bold else null)
 	return _widths[key]
+
+
+## The fate line's rows on a front drawn in `r` (its plate is the card's width less 2), wrapped as _wrap_width says.
+static func front_fate_lines(r: Rect2, f: Dictionary) -> PackedStringArray:
+	return _fate_lines(String(f.fate), fate_room(_wrap_width(roundf(r.size.x), float(f.get("wrap_w", 0.0))) - 2.0))
+
+
+## The width a front's lettering is wrapped at: the card's resting width (the face's wrap_w) while it is drawn larger (lit, rising), so
+## hover only centres the name and the fate line in more room and never re-wraps them to the grown edge; its own width when smaller.
+static func _wrap_width(w: float, rest: float) -> float:
+	return minf(roundf(rest), w) if rest > 0.0 else w
 
 
 ## A fate line wrapped to `room`, measured once.

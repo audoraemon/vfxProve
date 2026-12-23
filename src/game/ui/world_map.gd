@@ -46,12 +46,11 @@ const DEAL_TURN := 0.25
 ## The pick: the card rises to the page's centre and the rest fall away in CHOOSE_SECONDS; a turned card turns back this fast meanwhile.
 const CHOOSE_SECONDS := 0.5
 const CHOOSE_TURN := 0.12
-## Hover: the focused card eases lit in HOVER_IN; its corner curls (and a glint crosses) every CURL_EVERY from 0.15 s on; a pointer tilts it.
+## Hover: the focused card eases lit in HOVER_IN; its corner curls (and a glint crosses) every CURL_EVERY from 0.15 s on; a shine follows the pointer.
 const HOVER_IN := 0.12
 const CURL_EVERY := 2.4
 const CURL_SECONDS := 0.6
 const GLINT_SECONDS := 0.5
-const TILT_MAX := 0.03
 ## The Lantern Hunt's card: its ember ground and gold.
 const HUNT_GROUND := Color(0.20, 0.07, 0.06)
 const HUNT_GOLD := Color("d8b23a")
@@ -786,7 +785,7 @@ func _turn_back() -> void:
 	flipped = -1
 
 
-## Keyboard focus moves to card `i`: the old card turns back, no card tilts to a pointer, the views follow at once.
+## Keyboard focus moves to card `i`: the old card turns back, no card keeps the pointer's shine, the views follow at once.
 func _key_focus(i: int) -> void:
 	_turn_back()
 	focus = i
@@ -800,6 +799,7 @@ func _face(i: int) -> Dictionary:
 	var tx: Dictionary = _fan_text[i] if i < _fan_text.size() else card_text(cards[i])
 	var f := TarotCard.face(cards[i], _fan_names[i], tx, _slot.type, seal_state(i) > 0, seal_state(i) == 2)
 	f["name_min"] = _fan_lines
+	f["wrap_w"] = card_rect(i, cards.size()).size.x  # the lettering keeps its resting wrap while the card is lit and grown
 	return f
 
 

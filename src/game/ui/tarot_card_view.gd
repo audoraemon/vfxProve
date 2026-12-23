@@ -147,13 +147,7 @@ func advance(delta: float, flip_seconds: float) -> void:
 			_dirty = true
 	pivot_offset = r.size * 0.5
 	scale.x = maxf(0.02, absf(cos(PI * flip_k)))
-	# The pointer's tilt narrows the painting only: the lettering is never scaled off the pixel grid.
-	var tilt_sx := 1.0
-	_art.pivot_offset = Vector2(r.size.x * 0.5, 0.0)
-	if moving and not dl and pointer_x >= 0.0 and lit > 0.0 and flip_k == 0.0 and not leaving:
-		tilt_sx = 1.0 - WorldMap.TILT_MAX * absf(pointer_x - 0.5) * 2.0
-		_art.pivot_offset.x = r.size.x if pointer_x < 0.5 else 0.0
-	_art.scale.x = tilt_sx
+	# No pointer tilt: narrowing the painting alone slid it out from under the lettering (the pointer's shine says "lift me" instead).
 	modulate.a = 1.0 - choose_k if leaving else 1.0
 	var curling := _curl_now() > 0.0
 	var ink_dirty := _dirty or curling != _was_curling

@@ -107,6 +107,8 @@ The user approved their look (2026-12-23: "looks good").
 
 - **Hover (mouse) or focus (keyboard):** the card lifts, tilts slightly toward the pointer, a glint sweeps across the frame, and one
   corner curls a little with a small "↻" mark and settles back. The curl repeats gently while hovered, so it reads as "this flips".
+  *(2026-12-24: the tilt is dropped. Narrowing the painting alone slid it out from under the lettering; the lifted card also keeps
+  its resting wrap, so hover never re-wraps the name or the fate line.)*
 - **Flip:**
   - Click, or Space on the focused card, turns it over in about 0.35 s (a fake-3D turn, scale x through 0), with a paper sound.
   - Click again or Space turns it back.

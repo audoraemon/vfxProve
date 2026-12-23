@@ -30,6 +30,7 @@ static func run(t) -> void:
 	_motion_state(t)
 	_card_sounds(t)
 	_lifted_card_hits(t)
+	_hover_lettering_stays(t)
 	_deal_clicks_and_enter(t)
 	_esc_backs(t)
 	_arrows(t)
@@ -759,6 +760,23 @@ static func _lifted_card_hits(t) -> void:
 	one._advance_views(0.5)
 	t.check(one.tip_rect(&"first_card") == one.views[0].drawn_rect(), "the first-card spotlight follows the drawn card")
 	one.free()
+	WorldMap.moving = false
+
+
+## The pointer at a lit card's edge: the painting is not narrowed under the lettering (it once tilted, and the text slid off the plate),
+## and the face carries the fan's resting width for the lettering's wrap.
+static func _hover_lettering_stays(t) -> void:
+	WorldMap.moving = true
+	var map := _fan(2, [], false, true)
+	map._advance_views(3.0)
+	var rest := WorldMap.card_rect(0, 2)
+	map.hover(rest.position + Vector2(1.0, rest.size.y * 0.5))
+	map._advance_views(0.5)
+	var v: TarotCardView = map.views[0]
+	t.check(map.focus == 0 and v.lit == 1.0 and v.pointer_x >= 0.0 and v.pointer_x < 0.05, "the pointer sits at card 0's left edge (%.2f)" % v.pointer_x)
+	t.check(v._art.scale.x == 1.0 and v._art.size.is_equal_approx(v.size), "the painting keeps the card's full width under the pointer (scale %.3f)" % v._art.scale.x)
+	t.check(is_equal_approx(float(v.face.get("wrap_w", 0.0)), rest.size.x), "the face wraps its lettering at the fan's resting width (%s)" % [v.face.get("wrap_w")])
+	map.free()
 	WorldMap.moving = false
 
 

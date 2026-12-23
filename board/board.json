@@ -1,11 +1,9 @@
 {
- "hash": "99d3fe84ef410953",
- "updated": "2026-12-23T19:08:54+07:00",
+ "hash": "affe3a1cef481fc5",
+ "updated": "2026-12-23T19:09:50+07:00",
  "changes": {
-  "date": "<t:1798027734:f>",
-  "items": [
-   "New: Wish reference rows were never checked; the wish bot lost nights for its extra wishes"
-  ]
+  "date": "<t:1798027790:f>",
+  "items": []
  },
  "snapshot": {
   "project": {
@@ -2538,16 +2536,8 @@
     "pushed": false
    },
    {
-    "name": "ci/feat-tutorial",
-    "ahead": 4,
-    "behind": 0,
-    "date": "2026-12-23",
-    "subject": "fix: the spotlight frame draws as filled bands, so its outline has no variable width (UI outline rule)",
-    "pushed": true
-   },
-   {
     "name": "feat/staging",
-    "ahead": 4,
+    "ahead": 9,
     "behind": 0,
     "date": "2026-12-23",
     "subject": "refs: re-record 15 board wish rows moved by the shared pool and the wish pursuit fix",
@@ -2555,15 +2545,7 @@
    },
    {
     "name": "feat/tutorial",
-    "ahead": 4,
-    "behind": 0,
-    "date": "2026-12-23",
-    "subject": "fix: the spotlight frame draws as filled bands, so its outline has no variable width (UI outline rule)",
-    "pushed": false
-   },
-   {
-    "name": "fix/refs-board-rows",
-    "ahead": 4,
+    "ahead": 9,
     "behind": 0,
     "date": "2026-12-23",
     "subject": "refs: re-record 15 board wish rows moved by the shared pool and the wish pursuit fix",

@@ -4379,6 +4379,10 @@ func _flow_tutorial(step: Callable) -> void:
 		return
 	map.press_descend()
 	var world: Array = await walk.call(10.0, 2.0)
+	# The wishes card waits for the first flip (Tarot cards): turn the guided card over, as a player does, then back.
+	map.flip(0)
+	world.append_array(await walk.call(5.0, 2.0))
+	map.flip(0)
 	step.call(map.fan_open and map.cards.size() == 1 and map.cards[0].id == TutorialNight.ID,
 		"tutorial: Yes deals the one guided card (%d card, %s)" % [map.cards.size(), map.cards[0].id if not map.cards.is_empty() else "-"])
 	step.call(world == [&"wm_card", &"wm_wishes"], "tutorial: the map's cards in order (%s)" % [world])

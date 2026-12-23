@@ -159,6 +159,8 @@ var short := false
 ## The pick's rise is running (input is ignored but a key or click, which skips it), and the deal / rise clocks (-1 not running).
 var choosing := false
 var _deal_t := -1.0
+## How many cards have landed in the running deal (each lands with a card_deal swish).
+var _deal_landed := 0
 var _choose_t := -1.0
 var _descended := false
 var _flipped_once := false
@@ -504,6 +506,7 @@ func open_fan() -> void:
 	_build_views()
 	if moving and not short:
 		_deal_t = 0.0
+		_deal_landed = 0
 		_advance_views(0.0)
 	UiSound.play(&"ui_click")
 	_redraw()
@@ -526,7 +529,7 @@ func pick_card(i: int) -> void:
 	if i < 0 or i >= cards.size() or choosing:
 		return
 	picked = cards[i]
-	UiSound.play(&"ui_click")
+	UiSound.play(&"card_choose")
 	if moving and not short and i < views.size():
 		_end_deal()
 		choosing = true
@@ -717,7 +720,7 @@ func flip(i: int) -> void:
 		views[i].flip_to = 1.0
 		_cracked["%d:%s" % [_slot.index, cards[i].id]] = true
 		views[i].set_face(_face(i))
-	UiSound.play(&"ui_click")
+	UiSound.play(&"card_flip")
 	_stack_views()
 	_advance_views(0.0)
 	_redraw()
@@ -770,9 +773,17 @@ func _free_views() -> void:
 	_deal_t = -1.0
 
 
+## A card_deal swish for each card whose flight has just ended (they land DEAL_STAGGER apart).
+func _play_landings() -> void:
+	while _deal_landed < views.size() and _deal_t - float(_deal_landed) * DEAL_STAGGER >= DEAL_FLY:
+		_deal_landed += 1
+		UiSound.play(&"card_deal")
+
+
 func _advance_views(delta: float) -> void:
 	if _deal_t >= 0.0 and delta > 0.0:
 		_deal_t += delta
+		_play_landings()
 		if _deal_t >= deal_seconds(views.size()):
 			_end_deal()
 	if _deal_t >= 0.0:

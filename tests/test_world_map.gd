@@ -28,6 +28,7 @@ static func run(t) -> void:
 	_enter_during_motion_emits_once(t)
 	_short_skips_motion(t)
 	_motion_state(t)
+	_card_sounds(t)
 	_esc_backs(t)
 	_arrows(t)
 	_blocked(t)
@@ -709,4 +710,23 @@ static func _motion_state(t) -> void:
 	t.check(map.choosing and map.views[0].leaving and map.views[2].choose_k > 0.4 and got.is_empty(), "choosing: the others fall away, no descend yet")
 	map._advance_views(0.5)
 	t.check(got == ["descend"], "the rise ends with one descend (%s)" % [got])
+	WorldMap.moving = false
+
+
+static func _card_sounds(t) -> void:  # Tarot cards Task 6: deal / flip / choose
+	WorldMap.moving = true
+	var map := _fan(3, [], false, true)
+	UiSound.asked.clear()
+	map._advance_views(0.2)
+	t.check(UiSound.asked.count(&"card_deal") == 0, "no card has landed 0.2 s in: no deal swish")
+	map._advance_views(0.15)
+	t.check(UiSound.asked.count(&"card_deal") == 1, "the first card lands at 0.3 s: one swish")
+	map._advance_views(2.0)
+	t.check(UiSound.asked.count(&"card_deal") == 3, "one swish per card, once each (%d)" % UiSound.asked.count(&"card_deal"))
+	UiSound.asked.clear()
+	map.flip(1)
+	t.check(UiSound.asked == [&"card_flip"], "a flip plays card_flip (%s)" % [UiSound.asked])
+	UiSound.asked.clear()
+	map.pick_card(1)
+	t.check(UiSound.asked.has(&"card_choose") and not UiSound.asked.has(&"ui_click"), "the pick plays card_choose")
 	WorldMap.moving = false

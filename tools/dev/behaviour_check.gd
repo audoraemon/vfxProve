@@ -15,6 +15,10 @@ extends SceneTree
 ##          that type's own policy for the mission (god_t1/<scenario>.gd act_<type>) with the real tree's two Tier 1 keys, hit-stop off, printing
 ##          `BEHAVIOUR god=<type>:1 route=god` and the gate's result line (`--board` for warning, as route b needs it). `--god` with
 ##          --route=a|b, or on another scenario, refuses a loadout outside the type as above. Every --god run turns hit-stop off.
+##          Tutorial (Task 8, TUT-14): `--scenario=tutorial --case=none|play --god=<type>:1 --seed=N` plays the guided first night as a fresh god of
+##          that type plays it (GodNight.def_for(GodSlot.make(1, type, N), TutorialNight.ID): one watchman, TutorialNightDirector) in Aldermere,
+##          a board night (its wishes seeded from TutorialNight.SEED) at the NIGHT look (TUT-9), not guided (released on the first step), by
+##          god_t1/warning.gd's act_<type>; the result line is the Warning's (`BEHAVIOUR tutorial result won=.. reason=..`).
 ##          God P5 (the Lantern Hunts, MS §7, R37-R38): `--scenario=<hunt id>` (hide_faithful, silence_witness, expel_inquisitor, break_hunt,
 ##          face_halcyon) is one of tools/dev/routes/god_hunts.gd's SCENARIOS and takes --case=none|play. Play without --god casts the Hunt's
 ##          shared plan (god_hunts/<id>.gd act_shared) with the def's own loadout; `--god=<type>:<tier> --dev-tree` plays that type's policy
@@ -630,6 +634,16 @@ func _run() -> void:
 	elif scenario in GOD_T2.SCENARIOS:
 		mission.mission_id = GOD_T2.MISSION_IDS[scenario]  # the default loadout, or the type's below (--god=<type>:2)
 		mission.at_tier = int(GOD_T2.AT_TIERS.get(scenario, 0))  # Mission Cards §8: a Tier 1 family played at its Tier 2 version
+	elif scenario == "tutorial":
+		# Tutorial Task 8 (TUT-14): the guided first night as a fresh god of the --god type plays it, not guided (released on the first step); the loadout
+		# is the type's Tier 1 keys (the god route below). A board night as Game's is, its wishes seeded from TutorialNight.SEED, at the NIGHT look (TUT-9).
+		var tut_type := String(Battlefield.arg_value(args, "--god")).split(":")[0]
+		var tut_seed := int(seed_arg) if seed_arg != "" else SEED
+		mission.mission_id = MissionBook.WARNING
+		mission.board = true
+		mission.wish_seed = GodNight.wish_seed(GodSlot.make(1, tut_type, TutorialNight.SEED), TutorialNight.ID)
+		mission.look_override = Town.Look.NIGHT
+		mission.night_def = func() -> MissionDef: return GodNight.def_for(GodSlot.make(1, tut_type, tut_seed), TutorialNight.ID)
 	elif scenario == "cube_t1":
 		# Cube Awaken Task 9: the Sapling with the type's Tier 1 keys (--god=<type>:1), else the def's own loadout.
 		var cube_type := String(Battlefield.arg_value(args, "--god")).split(":")[0]
@@ -720,9 +734,14 @@ func _run() -> void:
 			return
 	# God T1R: --god with no --route on a Tier 1 mission plays that type's own policy (GOD_T1) and drafts exactly its Tier 1 keys (the real
 	# tree). With --route=a|b, or on another scenario, the check below refuses a loadout outside the type, as before.
-	var god_route := god_type != "" and god_tier == 1 and route == "" and scenario in GOD_T1.SCENARIOS
+	# (Tutorial Task 8) `tutorial` is the guided Warning: the Warning's policy (_god_route()), never one of GOD_T1.SCENARIOS (their table is asserted).
+	var god_route := god_type != "" and god_tier == 1 and route == "" and (scenario in GOD_T1.SCENARIOS or scenario == "tutorial")
 	if god_route:
 		powers = GOD_T1.loadout(god_type)
+	elif scenario == "tutorial":
+		print("BEHAVIOUR refused scenario=tutorial (it takes --god=<type>:1 and no --route)")
+		quit(1)
+		return
 	# Tier 2 gate: --god=<type>:2 on a Tier 2 mission of GOD_T2 plays that type's policy with its Tier 1 + Tier 2 keys; --only-power=<key> limits the
 	# loadout to that key (the one-power bot: the Rules refuse any other), which must be one of them (GodTree.outside() below refuses another).
 	if god_type != "" and god_tier == 2 and route == "" and scenario in GOD_T2.SCENARIOS:
@@ -959,12 +978,13 @@ func _route_b(scenario: String, case_arg: String) -> void:
 func _god_route(scenario: String, type: String, case_arg: String, only_power := "") -> void:
 	var memo := {}
 	var tier2 := scenario in GOD_T2.SCENARIOS  # a Tier 2 mission's policies are GOD_T2's (--only-power: its one-power bot)
+	var policy := "warning" if scenario == "tutorial" else scenario  # (Tutorial Task 8) the guided night is played by the Warning's policy
 	await _scripted(scenario, case_arg if case_arg != "" else "play",
 		func() -> String:
 			if tier2:
 				return GOD_T2.act_only(scenario, only_power, self, _route_ctx(memo)) if only_power != "" else GOD_T2.act(scenario, type, self, _route_ctx(memo))
-			return GOD_T1.act(scenario, type, self, _route_ctx(memo)),
-		func() -> String: return (GOD_T2 if tier2 else GOD_T1).state(scenario, self, _route_ctx(memo)))
+			return GOD_T1.act(policy, type, self, _route_ctx(memo)),
+		func() -> String: return (GOD_T2 if tier2 else GOD_T1).state(policy, self, _route_ctx(memo)))
 
 
 ## A Lantern Hunt (god P5, MS §7, R37-R38) played through _scripted(): GOD_HUNTS' act(scenario, type, ...) with `type` "" for the shared plan

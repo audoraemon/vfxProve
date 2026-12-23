@@ -196,6 +196,9 @@ static func can_host(town: String, id: String) -> bool:
 ## A Lantern Hunt (god P5, MS §1, Ruling P5-2) is built from HuntBook at any Notice -- a stale `in_night` or a test asks for it by id -- on
 ## its own tier's frame (the Hunt's tier, not the god's: a Hunt is played at its own tier), then dressed with its title and banner.
 static func def_for(slot: GodSlot, id: String, town := "aldermere", at_tier := 0) -> MissionDef:
+	if TutorialNight.is_id(id):  # the guided first night (TUT-7): The Warning as this god plays it, re-dressed for one watchman
+		var warning := def_for(slot, MissionBook.WARNING, town, at_tier)
+		return TutorialNight.dress(warning, slot) if warning != null else null
 	if CrusadeBook.is_crusade(id):  # before the move into `town` below: the crusade's city is the War Field pocket
 		return _crusade_def(slot, town)
 	if is_rite(id):

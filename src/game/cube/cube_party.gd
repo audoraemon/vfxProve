@@ -138,9 +138,9 @@ func inquisitor_here() -> bool:
 	return _here(inquisitor)
 
 
-## Whether the inquisitor is dead or out of the maze for good.
+## Whether the inquisitor is dead or out of the maze for good. A group wiped out at one blow is never stepped again, so the roster answers too.
 func inquisitor_gone() -> bool:
-	return _inq_gone
+	return _inq_gone or (_spawned > 1 and not inquisitor_here())
 
 
 ## Whether he ran out of an entrance (not killed).
@@ -480,6 +480,12 @@ func _goal_of(p: Person, job: Dictionary) -> Vector2:
 		var out: Vector2 = job.get("exit", Vector2.INF)
 		return out if out != Vector2.INF else _d.maze.entrance_spawns()[0]
 	return _spot(p)
+
+
+## The wave is broken: whoever is still in the maze slips away into the clouds (CubeChamber.rout_seconds after the last inquisitor).
+func rout() -> void:
+	for p in members():
+		_leave(p)
 
 
 ## `p` is out of the Cube alive (an entrance reached): off the field, off the rosters.

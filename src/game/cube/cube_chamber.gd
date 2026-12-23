@@ -31,17 +31,20 @@ var light_seconds := 3.0
 var spawn_gap := 0.5
 ## The march pace of every member of a party (a multiplier of the people's run, Person.PANIC_SPEED; a marcher covers about 0.72 of that along the
 ## road, 1.27 units a second at 1.1). The spike's 0.62 is far too slow here: with the longest legal gate set the west road to the stone is 240 units,
-## over 210 s at 0.9 and so the tree ripens before the first inquisitor arrives and doing nothing would win (Task 7, `test_cube_party._none_loses`).
+## over 210 s at 0.9 and so the tree (210 s then) ripens before the first inquisitor arrives and doing nothing would win (Task 7, `test_cube_party._none_loses`).
 var pace := 1.1
 var stuck_seconds := 8.0
+## Seconds a broken wave's last soldiers still run before they are gone and the Plan returns (first review: one straggler left alive held the Plan off
+## while the tree grew for free).
+var rout_seconds := 8.0
 ## Each Begin's wave (first review, 2026-12-24: one party alone was too easy): the first group's soldiers and the entrance it comes in by (0 = west,
 ## 1 = east), then the groups that `follow` it, each an inquisitor of its own and `soldiers`, `after` seconds of the Fight behind the first (by the
-## same entrance unless it names one). The list repeats (§6.2).
+## same entrance unless it names one). West, then east, then both sides at once: no set of stones lengthens both roads. The list repeats (§6.2).
 var parties: Array[Dictionary] = [
-	{"entrance": 0, "soldiers": 3, "follow": [{"after": 14.0, "soldiers": 3}, {"after": 28.0, "soldiers": 3}]},
-	{"entrance": 1, "soldiers": 3, "follow": [{"after": 14.0, "soldiers": 3}, {"after": 28.0, "soldiers": 3}]},
-	{"entrance": 0, "soldiers": 3, "follow": [{"after": 14.0, "soldiers": 3}, {"after": 28.0, "soldiers": 4}]},
-	{"entrance": 1, "soldiers": 4, "follow": [{"after": 14.0, "soldiers": 3}, {"after": 28.0, "soldiers": 4}]}]
+	{"entrance": 0, "soldiers": 3, "follow": [{"after": 14.0, "entrance": 0, "soldiers": 3}, {"after": 28.0, "entrance": 0, "soldiers": 3}]},
+	{"entrance": 1, "soldiers": 3, "follow": [{"after": 14.0, "entrance": 1, "soldiers": 3}, {"after": 28.0, "entrance": 1, "soldiers": 3}]},
+	{"entrance": 0, "soldiers": 3, "follow": [{"after": 14.0, "entrance": 1, "soldiers": 3}, {"after": 28.0, "entrance": 0, "soldiers": 3}]},
+	{"entrance": 1, "soldiers": 4, "follow": [{"after": 14.0, "entrance": 0, "soldiers": 3}, {"after": 28.0, "entrance": 1, "soldiers": 3}, {"after": 42.0, "entrance": 0, "soldiers": 3}]}]
 
 
 static func for_id(chamber_id: String) -> CubeChamber:

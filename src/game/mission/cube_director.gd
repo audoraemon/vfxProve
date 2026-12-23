@@ -39,6 +39,7 @@ const NEXT_LINE := "NEXT: %d GROUPS, %d SOLDIERS FROM THE %s"
 const NEXT_ONE := "NEXT: 1 GROUP, %d SOLDIERS FROM THE %s"
 ## The tree's quarters (first review): the banner as it passes 25, 50 and 75 percent.
 const QUARTER_BANNERS := ["THE SEED WAKES - 25% GROWN", "THE RITE IS HALF DONE - 50% GROWN", "THE TREE IS NEARLY RIPE - 75% GROWN"]
+const ROUT_DUST := Color(0.62, 0.60, 0.70)
 const LIT_BANNER := "THE LANTERN STONE BURNS"
 const OUT_BANNER := "THE LANTERN STONE GOES OUT"
 const TAG_INQUISITOR := "INQUISITOR"
@@ -65,6 +66,8 @@ var believers: CubeBelievers
 var quiet := false
 ## Tests only: a wave is its first group alone, so a single party's march is not disturbed by the next.
 var lone := false
+## Dev only (--cube-god=<type>): the god the awakening shows, whoever's night it is.
+var awaken_as := ""
 ## The quarters of the growth passed so far (0 to 3).
 var quarter := 0
 ## The bench (`--bench`): Begin at once, a new party the moment one ends, the growth held at 0, so the night never ripens or ends.
@@ -82,6 +85,8 @@ var _snd: CubeSound
 var _groups: Array[CubeParty] = []
 var _to_come: Array[Dictionary] = []
 var _wave_clock := 0.0
+## Seconds since the wave lost its last inquisitor.
+var _broken_for := 0.0
 ## The group in front (the first not yet ended), or null: the one party() gives. Set to null it lets the whole wave go (tests, teardown).
 var _party: CubeParty:
 	get:
@@ -187,6 +192,7 @@ func begin() -> bool:
 	if not quiet:
 		_party = CubeParty.make(self, parties_sent)
 		_wave_clock = 0.0
+		_broken_for = 0.0
 		var groups := _wave(parties_sent)
 		var men := 0
 		for g in groups.size():
@@ -237,6 +243,13 @@ func _wave(n: int) -> Array[Dictionary]:
 ## The wave's step: every group walks, and the next comes in at its time, or at once when nobody is left in the maze (no quiet stretch).
 func _step_wave(delta: float) -> void:
 	_wave_clock += delta
+	_broken_for = _broken_for + delta if wave_broken() else 0.0
+	if _broken_for >= chamber.rout_seconds:
+		for p in marchers():
+			if _art != null:
+				_art.burst(&"rout", Iso.ground_to_screen(p.ground_pos) + Vector2(0.0, -8.0), ROUT_DUST, 14, 26.0)
+		for g in _groups:
+			g.rout()
 	for g in _groups:
 		if not g.ended():
 			g.step(delta)
@@ -264,7 +277,16 @@ func route(k: int) -> PackedVector2Array:
 	return _routes[k] if k >= 0 and k < _routes.size() else PackedVector2Array()
 
 
-## The entrance the next party comes in by.
+## Every entrance the next wave comes in by.
+func next_entrances() -> Array:
+	var out := []
+	for g in _wave(parties_sent):
+		if not out.has(int(g.entrance)):
+			out.append(int(g.entrance))
+	return out
+
+
+## The entrance the next wave's first group comes in by.
 func next_entrance() -> int:
 	return int(chamber.party_at(parties_sent).entrance)
 
@@ -275,6 +297,8 @@ func step(delta: float) -> void:
 	if believers == null or phase == Phase.WON or phase == Phase.LOST:
 		return
 	believers.step(delta, phase == Phase.PLAN)
+	if _art != null:
+		_art.set_kneelers(believers.by_seat())
 	if phase != Phase.FIGHT:
 		return
 	_step_wave(delta)
@@ -537,7 +561,7 @@ func next_line() -> String:
 	var men := 0
 	for g in groups:
 		men += int(g.soldiers)
-	var side := "WEST" if next_entrance() == 0 else "EAST"
+	var side := "WEST AND EAST" if next_entrances().size() > 1 else ("WEST" if next_entrance() == 0 else "EAST")
 	return NEXT_LINE % [groups.size(), men, side] if groups.size() > 1 else NEXT_ONE % [men, side]
 
 
@@ -597,6 +621,16 @@ func rite_id() -> String:
 	return chamber.id
 
 
+## A won rite ends in the awakening (CubeAwakening): the tree given up to the light, the god risen from it.
+func ending_scene(bf: Battlefield, god_type: String, lines: PackedStringArray) -> Node:
+	if _art == null or phase != Phase.WON:
+		return null
+	var sound := func(cue: StringName, db: float) -> void:
+		if is_instance_valid(_snd):
+			_snd.cue(cue, maze.tree_at(), db)
+	return CubeAwakening.make(_art, bf, god_type if awaken_as == "" else awaken_as, lines, sound)
+
+
 ## Where the win's light rises: the tree.
 func rite_light() -> Vector2:
 	return maze.tree_at() if maze != null else Vector2.INF
@@ -643,9 +677,9 @@ func tags() -> Array[MapTag]:
 			if p != inq:
 				out.append(MapTag.pip(p, LegendPanel.DANGER))
 	var spawns := maze.entrance_spawns()
-	var next := next_entrance()
+	var next := next_entrances()
 	for k in spawns.size():
-		out.append(MapTag.place(spawns[k], LegendPanel.DANGER, TAG_NEXT if k == next else TAG_IN, 0.0, true))
+		out.append(MapTag.place(spawns[k], LegendPanel.DANGER, TAG_NEXT if next.has(k) else TAG_IN, 0.0, true))
 	if phase == Phase.PLAN:
 		for i in maze.slots().size():
 			out.append(MapTag.place(maze.slots()[i].at, LegendPanel.PLACE, "%d%s" % [i + 1, " UP" if raised[i] else ""], 0.0, false))

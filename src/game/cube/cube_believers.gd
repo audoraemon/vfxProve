@@ -28,6 +28,8 @@ var _seat_of: Array = []
 ## Walkers on their way: [Person, seat index, seconds with no road to the seat, seconds since the road was last looked at].
 var _walking: Array = []
 var _timer := 0.0
+## Believers made so far (their looks go round CubeChant.LOOKS).
+var _made := 0
 var _held := false
 
 
@@ -52,6 +54,11 @@ func seated() -> Array[Person]:
 		if _alive(p):
 			out.append(p)
 	return out
+
+
+## The seats' kneelers for the art, by seat ([Person or null]).
+func by_seat() -> Array:
+	return _seat_of
 
 
 func chanting() -> int:
@@ -170,6 +177,8 @@ func _make(at: Vector2) -> Person:
 	p.profile = CitizenProfile.new()
 	p.profile.faith = CitizenProfile.Faith.BELIEVER  # the believer view counts the god's own chanters (Targeting.believers_in)
 	_d.crowd.citizens.append(p)
+	p.design_wanted = CubeChant.LOOKS[_made % CubeChant.LOOKS.size()]
+	_made += 1
 	CubeArt.dress(p, &"believer")
 	return p
 

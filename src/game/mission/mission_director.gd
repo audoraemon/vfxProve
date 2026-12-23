@@ -340,6 +340,12 @@ func ending_seconds() -> float:
 	return 0.0
 
 
+## Virtual (the Cube, first review): the scene a won rite ends in, already playing, or null for the plain ending. Mission waits until its done() and
+## hands it every press (its press()). `god_type` is the night's god, `lines` the win plate's.
+func ending_scene(_bf: Battlefield, _god_type: String, _lines: PackedStringArray) -> Node:
+	return null
+
+
 ## Virtual (Crusade War polish): the music's heat this situation asks for, 0..1; Mission takes the greater of it and the city's own.
 func music_heat() -> float:
 	return 0.0

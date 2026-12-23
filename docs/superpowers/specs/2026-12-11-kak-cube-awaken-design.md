@@ -279,3 +279,22 @@ What goes: the town rite missions (The First Taste and the unbuilt three) and th
 - The exact HUD layout, within today's UI theme.
 - All numbers marked *first guess*, tuned with the per-type proof policies.
 - The scripted policies that prove each god type's route.
+
+## 14. First review (2026-12-23), as built
+
+The user played Tier 1 and asked for six things. These replace the numbers above where they differ.
+
+- **Waves.** Each Begin sends a wave: three groups 14 s apart (the fourth wave four), each an inquisitor and 3 or 4 soldiers. The
+  first wave comes from the west, the second from the east, the third and fourth from both sides; then the list repeats. The strip
+  counts down to the next group; an empty maze calls it in at once. Soldiers fight on until the wave's last inquisitor is dead or
+  gone; then the rest rout and the Plan is back within 8 s (a straggler left alive used to buy free growth). The Plan names the next
+  wave and its side.
+- **Gates.** Seven slots, keys 1 to 7: shortcuts 1, 2, 3, 5 and 6, the west road 4, the east road 7. Four gate stones. No set of four
+  lengthens both roads, so the plan changes with the side the wave comes from. Gate stones still move only in the Plan.
+- **Numbers.** A full ring ripens the tree in 240 s (was 210 s); 16 believers in reserve (was 12). Dawn stays at 6:00.
+- **Notices.** 25%, 50% and 75% each have a banner, a wave of light over the court, a sound, and the whole ring rises.
+- **Believers.** The chant goes round the ring: each rises, lifts their face to the tree, kneels and bows. They cower while the
+  Lantern stone burns. Look only (`CubeChant`).
+- **Awakening.** A won rite ends in a scene of about ten seconds (`CubeAwakening`): the tree comes apart into light, the god rises
+  from it in their own colour with their emblem, and the new tier is named. A key or a click skips it. Look only.
+- **Bug.** The court's feature wall was drawn under the wall behind it; it is now cut into strips that sort one by one.

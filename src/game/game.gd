@@ -2538,6 +2538,19 @@ func _stage_cube(show: String) -> void:
 		if arg.begins_with("--cube-end="):
 			# Dev only (art round F): the rite's end, ripe (`won`) or unripe at dawn (`lost`), a moment after it comes.
 			await _pass(3.0)
+			if arg.ends_with("awaken"):
+				# Dev only (first review): the rite won for real, with the awakening scene that follows it.
+				_cube_look()
+				d.awaken_as = Battlefield.arg_value(OS.get_cmdline_user_args(), "--cube-god")
+				d.grow(100.0)
+				await _pass(_cube_hold(13.0))
+				return
+			if arg.ends_with("quarter"):
+				# Dev only (first review): half the growth passed, its light over the court and the ring risen.
+				_cube_look()
+				d.grow(47.0)
+				await _pass(_cube_hold(5.0))
+				return
 			# The art's end only (the rite goes on), so the photograph is not covered by the results.
 			if arg.ends_with("won"):
 				d.grow(85.0)
@@ -2572,6 +2585,14 @@ func _stage_cube(show: String) -> void:
 		if arg.begins_with("--cube-hold="):
 			hold = float(arg.trim_prefix("--cube-hold="))  # dev only: a longer look for a clip
 	await _pass(hold)
+
+
+## The seconds a Cube clip holds (dev only, --cube-hold=N), `usual` without the flag.
+func _cube_hold(usual: float) -> float:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--cube-hold="):
+			return float(arg.trim_prefix("--cube-hold="))
+	return usual
 
 
 ## The Cube art round's look photographs (dev only): --dev-zoom=Z and --cube-look=x,y (a ground point) frame any part of the chamber.
@@ -4990,7 +5011,7 @@ func _flow_rite(step: Callable) -> void:
 	step.call(won_file != null and won_file.tier == 2 and won_file.gifts == god.gifts and won_file.points == god.points and won_file.in_night == ""
 		and won_file.notice == 50 and won_file.night == night0 + 1,
 		"and the god's file agrees the moment it is decided (a window closed during the ending keeps the rite)")
-	var up := await _until(func() -> bool: return screen == Screen.RESULTS, 12.0)
+	var up := await _until(func() -> bool: return screen == Screen.RESULTS, 24.0)
 	var banked: Dictionary = result.get("god", {})
 	var rite: Dictionary = banked.get("rite", {})
 	var lines := ResultsScreen.god_lines(result)

@@ -8,7 +8,7 @@ const RIPE_AT := 99.999
 
 var value := 0.0
 ## Percent a second one chanter gives.
-var per_chanter := 100.0 / (8.0 * 210.0)
+var per_chanter := 100.0 / (8.0 * 240.0)
 
 
 static func of(chamber: CubeChamber) -> CubeGrowth:

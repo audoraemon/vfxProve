@@ -61,7 +61,7 @@ static func _retired(t) -> void:
 	p.free()
 	t.check(not Mission.new().has_method("chains") and not Mission.new().has_method("chain_pressed") and not Hud.new().has_method("chain_rect"),
 		"no chain key, aim or plate")
-	t.check(MissionHints.line("cube_t1", "") == "Raise gate stones (1-4), then press Enter. Stop the inquisitor (red) before he lights the Lantern stone.",
+	t.check(MissionHints.line("cube_t1", "") == "Raise gate stones (1-7), then press Enter. Stop each inquisitor (red) before he lights the Lantern stone.",
 		"the Cube's hint")
 	var steps := PackedStringArray()
 	for st: Dictionary in MissionSteps.STEPS["cube_t1"]:

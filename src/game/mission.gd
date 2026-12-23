@@ -253,6 +253,8 @@ var _speech_focus := Vector2.INF
 var _speech_cam := Vector2.INF
 ## True from the last blow to Results: the slow-motion ending is playing out (note 9).
 var _ending := false
+## The scene a won rite ends in (MissionDirector.ending_scene()), while it plays.
+var _ending_scene: Node
 ## The Crusade's Deploy panel (Crusade War 2, CW2-5) while it is up, the ghosts of its choice on the field, and whether this night's deploy is over.
 ## The deploy is intro time after the opening: `_intro_left` stays up and nothing steps but the panel's countdown, the camera and the keys.
 var _deploy: CrusadeDeploy
@@ -1527,6 +1529,11 @@ func _rite_won() -> bool:
 	return started() and _rules.won and _rules.director != null and _rules.director.rite_id() != ""
 
 
+## The night's god's type ("" without one).
+func _mission_god() -> String:
+	return tip_god_type()
+
+
 func _play_ending() -> void:
 	_ending = true
 	set_ui_hidden(false)  # the ending's banner and the result are never hidden
@@ -1545,8 +1552,14 @@ func _play_ending() -> void:
 		# used to swallow the slow motion and report within the same frame -- before a Restart could come, or a fade-in end.
 		# Frames, not the wall clock: at --fixed-fps 60 it is 180 frames (ascent 120), as the timer was, so references stay
 		# deterministic. The delta is scaled by Engine.time_scale (the ending's 0.3, a hit's dip): dividing gives the real step.
+		if _rite_won() and _rules.director != null:
+			_ending_scene = _rules.director.ending_scene(_bf, _mission_god(), RiteBook.plate_lines(_rules.director.rite_id()))
+		if _ending_scene != null:
+			wait = INF  # the scene says when it is over, or a press does
 		var left := wait
 		while left > ENDING_EPSILON:
+			if wait == INF and (not is_instance_valid(_ending_scene) or bool(_ending_scene.call(&"done"))):
+				break
 			await get_tree().process_frame
 			if not is_inside_tree():
 				return  # taken down during its ending: nothing to report to
@@ -1595,6 +1608,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not started():
 		return
 	if _ending:
+		if is_instance_valid(_ending_scene) and bool(_ending_scene.call(&"press", event)):
+			get_viewport().set_input_as_handled()
 		return  # the mission is over; nothing to aim or pause
 	if deploy_open() and not (event is InputEventKey and event.physical_keycode == KEY_ESCAPE):
 		# The deploy (CW2-5): the panel takes its keys and clicks; the opening's any-key skip, the powers and every click wait for the clock. Only the

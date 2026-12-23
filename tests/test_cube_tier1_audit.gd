@@ -49,6 +49,7 @@ static func _slot(s: Dictionary, key: String) -> int:
 static func _world(key: String, rule_on: bool) -> Dictionary:
 	var s := CW._world([key])
 	var d: CubeDirector = s.d
+	d.lone = true  # one party, not disturbed by the next
 	d.begin()
 	var party := d.party()
 	CP._run(s, 3.0)

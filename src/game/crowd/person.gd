@@ -452,6 +452,9 @@ var _confused_swirl := true
 var _compel_left := 0.0
 var compel_will := 0.0
 var compel_mark := Color(1.0, 0.85, 0.4)
+## The sprite a kneeling believer of the Cube shows (CubeChant.pose(): frame << 7 | animation << 2 | facing), below 0 for the pray clip itself. With one
+## set the compulsion's mark is not drawn over the head: the ring is the sign. Drawing only.
+var rite_pose := -1
 ## Fighting (Mind.FIGHT, Intent.FRENZY): seconds left, the one gone for (null: whoever is nearest), the blow dealt, and
 ## the timers. A soldier engaging the maddened picks only among hostiles; a frenzied citizen goes for anyone.
 var fight_target: Person
@@ -3727,7 +3730,7 @@ func _draw_marks(lift: int) -> void:
 	var y := (-25 if soldier else -22) + lift - (int(_anim * 2.0) % 2)
 	if mind == Mind.ASLEEP:
 		_draw_sleep(lift)
-	if mind == Mind.COMPELLED:
+	if mind == Mind.COMPELLED and rite_pose < 0:
 		_glyph(compel_glyph, y, compel_mark)
 		draw_set_transform(_draw_origin, 0.0, Vector2(1.0, 0.5))
 		draw_arc(Vector2.ZERO, 7.0, 0.0, TAU, 12, Color(compel_mark, 0.85), 1.0)
@@ -3913,6 +3916,8 @@ func _sprite_pose_code() -> int:
 		span = startle_seconds()
 		t = span - _startle_left
 	elif not striding and _prays():
+		if rite_pose >= 0:
+			return rite_pose
 		anim = 9
 		t = _still_t
 	elif not striding and mind == Mind.OBSERVE and look_up and _own_art(11):

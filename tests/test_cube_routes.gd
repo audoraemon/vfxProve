@@ -75,13 +75,13 @@ static func _gates(t) -> void:
 	for type: String in GodTree.RING:
 		var set := CUBE_T1.plan_gates(type)
 		t.check(not set.is_empty() and set.size() <= chamber.stones and maze.reaches_with(set), "%s: plan_gates %s is a legal set" % [type, set])
-		t.check(set == CUBE_T1.plan_gates(type), "%s: plan_gates is the same every time" % type)
-	var longest := 0
+		t.check(set == CUBE_T1.plan_gates(type) and CUBE_T1.plan_gates(type, 1) == CUBE_T1.plan_gates(type, 1), "%s: plan_gates is the same every time" % type)
+	var longest := [0, 0]
 	for set: Array in maze.legal_sets(chamber.stones):
-		var steps := maze.steps_with(set)
-		longest = maxi(longest, mini(steps[0], steps[1]))
-	var picked := maze.steps_with(CUBE_T1.plan_gates("ruin"))
-	t.check(mini(picked[0], picked[1]) == longest, "the Plan's set gives the longest nearer road of any legal set (%d cells)" % longest)
+		for k in 2:
+			longest[k] = maxi(longest[k], int(maze.steps_with(set)[k]))
+	for k in 2:
+		t.check(maze.steps_with(CUBE_T1.plan_gates("ruin", k))[k] == longest[k], "the Plan's set for a wave from entrance %d gives the longest road of any legal set (%d cells)" % [k, longest[k]])
 
 
 ## A Plan look of each type raises the Plan's gates, presses Begin and sends the first party; the state line has its shape.

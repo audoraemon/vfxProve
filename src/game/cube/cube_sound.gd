@@ -32,8 +32,10 @@ const BURN_DB := -8.0
 const RISE := &"cg_rise"
 const SINK := &"hg_sink"
 const GATE_DB := -4.0
-## The tree's next form.
+## The tree's next form, and a quarter of its growth passed.
 const FORM := &"msn_relight"
+const QUARTER := [&"chamber_chime", &"chamber_swell"]
+const QUARTER_DB := 9.0
 ## The end: dawn with the tree ripe, or dawn with it unripe.
 const WON := [&"hd_swell", &"sky_clear"]
 const LOST := [&"msn_light_out", &"msn_doom"]
@@ -51,6 +53,7 @@ var _gust_in := 0.0
 var _lit := false
 var _ended := false
 var _form := ""
+var _quarter := 0
 
 
 func setup(d: CubeDirector, ctx: FxContext) -> CubeSound:
@@ -70,6 +73,11 @@ func _director() -> CubeDirector:
 ## A gate stone grinding up out of the floor or sinking into it (CubeDirector._after_gate()).
 func gate(at: Vector2, raised: bool) -> void:
 	_play(RISE if raised else SINK, at, GATE_DB)
+
+
+## One cue at `at` (the awakening's).
+func cue(name_: StringName, at: Vector2, db: float) -> void:
+	_play(name_, at, db)
 
 
 func _process(delta: float) -> void:
@@ -124,6 +132,11 @@ func _process(delta: float) -> void:
 		if _form != "":
 			_play(FORM, tree, 0.0)
 		_form = form
+	if d.quarter > _quarter:
+		_quarter = d.quarter
+		if d.phase == CubeDirector.Phase.FIGHT:
+			for cue_: StringName in QUARTER:
+				_play(cue_, tree, QUARTER_DB)
 	# The end.
 	if not _ended and (d.phase == CubeDirector.Phase.WON or d.phase == CubeDirector.Phase.LOST):
 		_ended = true

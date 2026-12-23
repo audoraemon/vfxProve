@@ -10,6 +10,7 @@ const DT := 0.1
 
 static func run(t) -> void:
 	_growth(t)
+	_quarters(t)
 	_hopeless(t)
 	_replacement(t)
 	_held(t)
@@ -26,7 +27,7 @@ static func _growth(t) -> void:
 	var d: CubeDirector = s.d
 	var rules: Rules = s.rules
 	d.quiet = true
-	t.check(d.hud_lines() == PackedStringArray(["DAWN 6:00", "SAPLING 0%", "GATE STONES 3/3", "BELIEVERS IN RESERVE 12"]), "HUD at the start: %s" % [d.hud_lines()])
+	t.check(d.hud_lines() == PackedStringArray(["DAWN 6:00", "SAPLING 0%", "GATE STONES 4/4", "BELIEVERS IN RESERVE 16"]), "HUD at the start: %s" % [d.hud_lines()])
 	t.check(d.believers.chanting() == 8 and d.believers.seated().all(func(p: Person) -> bool: return p.is_alive()), "the ring starts full (§6.1)")
 	var chanter: Person = d.believers.seated()[0]
 	t.check(chanter.profile != null and chanter.profile.faith == CitizenProfile.Faith.BELIEVER and d.busy(chanter), "M8: a believer wears the BELIEVER profile and the director keeps him busy (town jobs skip him)")
@@ -36,10 +37,10 @@ static func _growth(t) -> void:
 	t.check(d.begin(), "Begin")
 	var low := [0.0]
 	var last := [0.0]
-	_run(s, 210.0, func() -> void:
+	_run(s, 240.0, func() -> void:
 		low[0] = minf(low[0], d.growth.value - last[0])
 		last[0] = d.growth.value)
-	t.near(d.growth.value, 100.0, 0.5, "8 chanters ripen in about 3:30 (§5.3)")
+	t.near(d.growth.value, 100.0, 0.5, "8 chanters ripen in about 4:00 (§5.3, first review)")
 	t.check(rules.won and rules.result().reason == "ripened" and d.phase == CubeDirector.Phase.WON, "ripe is the win")
 	t.check(low[0] >= 0.0, "growth never goes down")
 	t.check(d.report() == {"rite": {"id": "cube_t1", "growth": 100, "stage": "Sapling", "parties": 0}}, "report() has the rite's shape (R4): %s" % [d.report()])
@@ -54,7 +55,7 @@ static func _growth(t) -> void:
 	d.begin()
 	for i in 4:
 		d.believers.seated()[0].die(&"smite")
-	_run(s, 105.0)
+	_run(s, 120.0)
 	t.check(d.believers.chanting() == 4, "four chant")
 	t.near(d.growth.value, 25.0, 0.5, "half the ring, half the rate")
 	d._force_lit(true)
@@ -80,6 +81,31 @@ static func _growth(t) -> void:
 	d.grow(100.0)
 	_run(s, 0.2)
 	t.check(rules.won and rules.result().reason == "ripened" and d.growth.value == 100.0, "grow() ripens the tree the way a step does")
+	CD._done(s)
+
+
+## Every quarter of the growth says so once, and in order (first review); the art has its salute.
+static func _quarters(t) -> void:
+	var s := CD._world()
+	var d: CubeDirector = s.d
+	var banners: Array[String] = s.banners
+	d.quiet = true
+	d.begin()
+	var said := func() -> Array: return CubeDirector.QUARTER_BANNERS.filter(func(b: String) -> bool: return banners.has(b))
+	d.grow(24.0)
+	_run(s, 0.1)
+	t.check(said.call().is_empty() and d.quarter == 0, "nothing is said before 25%")
+	d.grow(2.0)
+	_run(s, 0.1)
+	t.check(said.call() == [CubeDirector.QUARTER_BANNERS[0]] and d.quarter == 1, "25% is announced")
+	if d._art != null:
+		t.check(d._art._salute > 0.0, "and the ring salutes it")
+	d.grow(25.0)
+	_run(s, 5.0)
+	t.check(said.call().size() == 2 and banners.count(CubeDirector.QUARTER_BANNERS[1]) == 1, "50% once, however long it stands there")
+	d.grow(25.0)
+	_run(s, 0.1)
+	t.check(said.call().size() == 3 and d.quarter == 3, "and 75%")
 	CD._done(s)
 
 
@@ -114,10 +140,10 @@ static func _replacement(t) -> void:
 	var dead := d.believers.seated()[0]
 	dead.die(&"smite")
 	_run(s, 3.5)
-	t.check(d.believers.walkers().is_empty() and d.believers.reserve == 12 and d.believers.chanting() == 7, "no replacement before the gap")
+	t.check(d.believers.walkers().is_empty() and d.believers.reserve == 16 and d.believers.chanting() == 7, "no replacement before the gap")
 	_run(s, 0.8)
 	var w := d.believers.walkers()
-	t.check(w.size() == 1 and d.believers.reserve == 11, "4.0 s later one arrives (reserve 11)")
+	t.check(w.size() == 1 and d.believers.reserve == 15, "4.0 s later one arrives (reserve 15)")
 	if w.size() == 1:
 		t.check(w[0].ground_pos.distance_to(gate) < 3.0, "at the open Believer Gate (%.1f away)" % w[0].ground_pos.distance_to(gate))
 	var walker: Person = w[0] if w.size() == 1 else null
@@ -159,7 +185,7 @@ static func _held(t) -> void:
 	d.quiet = true
 	d.believers.seated()[0].die(&"smite")
 	_run(s, 10.0)
-	t.check(d.believers.walkers().is_empty() and d.believers.reserve == 12, "a death in Plan spawns nobody")
+	t.check(d.believers.walkers().is_empty() and d.believers.reserve == 16, "a death in Plan spawns nobody")
 	d.begin()
 	_run(s, 4.3)
 	var w := d.believers.walkers()
@@ -198,7 +224,7 @@ static func _cut_off(t) -> void:
 	t.check(not d._grid.reaches(d.maze.believer_gates()[0], seats[0]) and not d._grid.reaches(d.maze.believer_gates()[1], seats[0]), "the forced cut: no gate reaches a seat")
 	d.believers.seated()[0].die(&"smite")
 	_run(s, 12.0)
-	t.check(d.believers.walkers().is_empty() and d.believers.reserve == 12 and d.believers.chanting() == 7, "cut off: no spawn, the reserve is unchanged")
+	t.check(d.believers.walkers().is_empty() and d.believers.reserve == 16 and d.believers.chanting() == 7, "cut off: no spawn, the reserve is unchanged")
 	CD._done(s)
 	s = CD._world()
 	d = s.d
@@ -207,13 +233,13 @@ static func _cut_off(t) -> void:
 	d.believers.seated()[0].die(&"smite")
 	_run(s, 4.3)
 	var w := d.believers.walkers()
-	t.check(w.size() == 1 and d.believers.reserve == 11, "a walker is on his way")
+	t.check(w.size() == 1 and d.believers.reserve == 15, "a walker is on his way")
 	var walker: Person = w[0] if w.size() == 1 else null
 	_seal(d)
 	_run(s, 7.0)
-	t.check(d.believers.walkers().size() == 1 and d.believers.reserve == 11, "his road cut, he waits (not yet stuck_seconds)")
+	t.check(d.believers.walkers().size() == 1 and d.believers.reserve == 15, "his road cut, he waits (not yet stuck_seconds)")
 	_run(s, 2.0)
-	t.check(d.believers.walkers().is_empty() and d.believers.reserve == 12 and walker != null and not walker.is_alive(), "after 8 s he leaves, his seat is free and the reserve refunded")
+	t.check(d.believers.walkers().is_empty() and d.believers.reserve == 16 and walker != null and not walker.is_alive(), "after 8 s he leaves, his seat is free and the reserve refunded")
 	t.check(d.believers.chanting() == 7, "the ring is a believer short, nothing else changed")
 	CD._done(s)
 
@@ -284,10 +310,10 @@ static func _hud(t) -> void:
 	var hud := Hud.new().setup(rules, s.crowd, s.town, null)
 	var rows := hud.objective_rows()
 	var texts: Array = rows.map(func(r: Array) -> String: return r[0])
-	t.check(texts.has("DAWN 6:00") and texts.has("SAPLING 0%") and texts.has("GATE STONES 3/3") and texts.has("BELIEVERS IN RESERVE 12"), "the HUD's rows carry the lines: %s" % [texts])
+	t.check(texts.has("DAWN 6:00") and texts.has("SAPLING 0%") and texts.has("GATE STONES 4/4") and texts.has("BELIEVERS IN RESERVE 16"), "the HUD's rows carry the lines: %s" % [texts])
 	t.check(rows[0][0] == CubeDirector.PLANNING, "the objective's row comes first")
 	hud.details = false
-	t.check(hud.rows_shown().size() == 5, "collapsed, the lines still show (%d rows)" % hud.rows_shown().size())
+	t.check(hud.rows_shown().size() == 6, "collapsed, the lines still show (%d rows)" % hud.rows_shown().size())
 	t.near(Hud.bar_fraction("SAPLING 12%"), 0.12, 0.0001, "the growth line is a bar")
 	t.check(Hud.bar_fraction("DAWN 6:00") == -1.0 and Hud.bar_fraction("Destroy the Royal Citadel - 60% left") == -1.0 and Hud.bar_fraction("BELIEVERS IN RESERVE 12") == -1.0, "other lines are no bars")
 	hud.free()

@@ -9,7 +9,7 @@ static func run(t) -> void:
 	var rules: Rules = s.rules
 	var banners: Array[String] = s.banners
 	var def: MissionDef = s.def
-	t.check(d.phase == CubeDirector.Phase.PLAN and d.holds_time() and not d.casts_open() and d.stones_free() == 3, "starts in Plan")
+	t.check(d.phase == CubeDirector.Phase.PLAN and d.holds_time() and not d.casts_open() and d.stones_free() == 4, "starts in Plan")
 	t.check(banners.has(CubeDirector.PLAN_BANNER), "the Plan's banner is up")
 	var before0 := _len(d.route(0))
 	var before1 := _len(d.route(1))
@@ -22,54 +22,55 @@ static func run(t) -> void:
 			lengthens = i
 			break
 	t.check(lengthens >= 0, "a legal gate exists")
-	t.check(d.toggle_gate(lengthens) == "" and d.raised[lengthens] and d.stones_free() == 2, "a gate rises, a stone is used")
+	t.check(d.toggle_gate(lengthens) == "" and d.raised[lengthens] and d.stones_free() == 3, "a gate rises, a stone is used")
 	t.check(_len(d.route(0)) >= before0 and _len(d.route(1)) >= before1, "the drawn routes update live (never shorter)")
 	t.check(d._art.get_node("gate%d" % lengthens).z_index == 0, "the art shows the gate up")
-	t.check(d.toggle_gate(lengthens) == "" and not d.raised[lengthens] and d.stones_free() == 3, "lowering gives the stone back")
+	t.check(d.toggle_gate(lengthens) == "" and not d.raised[lengthens] and d.stones_free() == 4, "lowering gives the stone back")
 	t.near(_len(d.route(0)), before0, 0.001, "and the route is as it was")
 	t.check(d._art.get_node("gate%d" % lengthens).z_index == CubeArt.FLAT_Z, "the art shows the gate down")
-	# Three legal gates, then a fourth.
-	var three: Array = []
-	for set: Array in d.maze.legal_sets(3):
-		if set.size() == 3:
-			three = set
+	# As many legal gates as there are stones, then one more.
+	var full: Array = []
+	for set: Array in d.maze.legal_sets(d.chamber.stones):
+		if set.size() == d.chamber.stones:
+			full = set
 			break
-	t.check(three.size() == 3, "a legal set of three exists")
-	for i in three:
+	t.check(full.size() == 4, "a legal set of four exists")
+	for i in full:
 		d.toggle_gate(i)
-	_restamp(t, d, s.grid, three)
+	_restamp(t, d, s.grid, full)
 	var spare := -1
 	for i in d.raised.size():
 		if not d.raised[i]:
 			spare = i
-	t.check(d.stones_free() == 0 and spare >= 0 and d.toggle_gate(spare) == CubeDirector.NO_STONES and banners[-1] == CubeDirector.NO_STONES, "no fourth stone, and the banner says so")
-	for i in three:
+	t.check(d.stones_free() == 0 and spare >= 0 and d.toggle_gate(spare) == CubeDirector.NO_STONES and banners[-1] == CubeDirector.NO_STONES, "no fifth stone, and the banner says so")
+	for i in full:
 		d.toggle_gate(i)
-	# A refused set: two of its gates up, the third would leave the tree unreachable.
+	# A refused set: all but its last gate up, the last would leave the tree unreachable.
 	var bad: Array = []
 	for mask in 1 << d.raised.size():
-		var set: Array[int] = []
+		var set: Array = []
 		for i in d.raised.size():
 			if mask & (1 << i):
 				set.append(i)
-		if set.size() == 3 and not d.maze.reaches_with(set):
+		if set.size() >= 2 and set.size() <= d.chamber.stones and not d.maze.reaches_with(set) and d.maze.legal_sets(d.chamber.stones).has(set.slice(0, -1)):
 			bad = set
 			break
-	t.check(bad.size() == 3, "a three-gate set that seals the tree exists")
-	if bad.size() == 3:
-		for k in 2:
-			t.check(d.toggle_gate(bad[k]) == "", "gate %d of the sealing set is fine alone" % bad[k])
-		t.check(d.toggle_gate(bad[2]) == CubeDirector.NO_ROUTE and not d.raised[bad[2]] and banners[-1] == CubeDirector.NO_ROUTE, "refused, banner")
-		t.check(d.stones_free() == 1, "a refused gate costs no stone")
-		for k in 2:
-			d.toggle_gate(bad[k])
-	t.check(d.stones_free() == 3 and d.toggle_gate(99) == "" and d.toggle_gate(-1) == "", "all stones back; an unknown slot does nothing")
+	t.check(bad.size() >= 2, "a set of gates that seals the tree exists")
+	if bad.size() >= 2:
+		var last: int = bad.pop_back()
+		for i in bad:
+			t.check(d.toggle_gate(i) == "", "gate %d of the sealing set is fine without the last" % i)
+		t.check(d.toggle_gate(last) == CubeDirector.NO_ROUTE and not d.raised[last] and banners[-1] == CubeDirector.NO_ROUTE, "refused, banner")
+		t.check(d.stones_free() == 4 - bad.size(), "a refused gate costs no stone")
+		for i in bad:
+			d.toggle_gate(i)
+	t.check(d.stones_free() == 4 and d.toggle_gate(99) == "" and d.toggle_gate(-1) == "", "all stones back; an unknown slot does nothing")
 	_agree(t, d, s.grid)
 	# Tags: the tree, the stone, both entrances (the next one NEXT), the gates in Plan.
 	var labels: Array[String] = []
 	for tag in d.tags():
 		labels.append(tag.label)
-	t.check(labels.has("SAPLING") and labels.has("LANTERN STONE") and labels.has("NEXT") and labels.has("IN") and labels.has("1") and labels.has("4"), "tags: %s" % str(labels))
+	t.check(labels.has("SAPLING") and labels.has("LANTERN STONE") and labels.has("NEXT") and labels.has("IN") and labels.has("1") and labels.has("7"), "tags: %s" % str(labels))
 	var edges := 0
 	for tag in d.tags():
 		if tag.label in ["IN", "NEXT"] and tag.edge:
@@ -135,10 +136,11 @@ static func _layer(t, s: Dictionary) -> void:
 	t.check(layer.accepts_input() and layer.handle(a) and d.raised[0], "Plan: KEY_1 raises gate 1 (n -> slot n-1) and is handled")
 	t.check(layer.handle(_key(KEY_1)) and not d.raised[0], "KEY_1 again lowers it")
 	var four := layer.handle(_key(KEY_4))
-	t.check(four and d.raised[3] == (d.stones_free() == 2) and (d.raised[3] or d.stones_free() == 3), "KEY_4 acts on slot 4 (up, or refused if it seals the tree) and is handled")
+	t.check(four and d.raised[3] == (d.stones_free() == 3) and (d.raised[3] or d.stones_free() == 4), "KEY_4 acts on slot 4 (up, or refused if it seals the tree) and is handled")
 	if d.raised[3]:
 		d.toggle_gate(3)
-	t.check(not layer.handle(_key(KEY_5)) and not layer.handle(_key(KEY_A)), "other keys are not the layer's")
+	t.check(layer.handle(_key(KEY_7)) and d.raised[6] and layer.handle(_key(KEY_7)) and not d.raised[6], "KEY_7 is the last slot's (first review)")
+	t.check(not layer.handle(_key(KEY_8)) and not layer.handle(_key(KEY_A)), "other keys are not the layer's")
 	var echo := _key(KEY_1)
 	echo.echo = true
 	t.check(not layer.handle(echo) and not d.raised[0], "an echo changes nothing")
@@ -304,15 +306,15 @@ static func _plate(t, s: Dictionary) -> void:
 	m.free()
 
 
-## Three gates up, the middle one lowered: its own cells open, every other gate and every wall still shut (the restamp branch of _stamp()).
+## Every stone up, the second one lowered: its own cells open, every other gate and every wall still shut (the restamp branch of _stamp()).
 static func _restamp(t, d: CubeDirector, grid: WalkGrid, three: Array) -> void:
 	var mid: int = three[1]
-	t.check(d.toggle_gate(mid) == "" and not d.raised[mid], "the middle gate of three comes down")
+	t.check(d.toggle_gate(mid) == "" and not d.raised[mid], "one of the raised gates comes down")
 	var others_shut := true
 	for k in d.raised.size():
 		if d.raised[k]:
 			others_shut = others_shut and not grid.walkable((d.maze.slots()[k].rect as Rect2).get_center())
-	t.check(others_shut and d.raised[three[0]] and d.raised[three[2]], "the other two gates' cells stay shut")
+	t.check(others_shut and d.raised[three[0]] and d.raised[three[2]], "the other gates' cells stay shut")
 	t.check(grid.walkable((d.maze.slots()[mid].rect as Rect2).get_center()), "the lowered gate's own cells are open")
 	var walls_open := 0
 	for w: Rect2 in d.maze.walls():
@@ -336,7 +338,7 @@ static func _len(path: PackedVector2Array) -> float:
 	return n
 
 
-## The grid's stamps agree with the maze: for every set of up to 3 slots, raised through the director's own stamping, the tree is reachable from
+## The grid's stamps agree with the maze: for every set of up to 4 slots, raised through the director's own stamping, the tree is reachable from
 ## both entrances on the walk grid exactly when CubeMaze.reaches_with() says so; lowered again, the grid is as it began.
 static func _agree(t, d: CubeDirector, grid: WalkGrid) -> void:
 	var spawns := d.maze.entrance_spawns()
@@ -349,7 +351,7 @@ static func _agree(t, d: CubeDirector, grid: WalkGrid) -> void:
 		for i in d.maze.slots().size():
 			if mask & (1 << i):
 				set.append(i)
-		if set.size() > 3:
+		if set.size() > d.chamber.stones:
 			continue
 		for i in set:
 			d._stamp(i, true)
@@ -363,7 +365,7 @@ static func _agree(t, d: CubeDirector, grid: WalkGrid) -> void:
 		for i in set:
 			d._stamp(i, false)
 		after_ok = after_ok and grid.reaches(spawns[0], tree) and grid.reaches(spawns[1], tree)
-	t.check(checked > 8 and wrong == 0, "maze.reaches_with == grid.reaches from both entrances for every set of <= 3 gates (%d sets, %d wrong)" % [checked, wrong])
+	t.check(checked > 8 and wrong == 0, "maze.reaches_with == grid.reaches from both entrances for every set of <= 4 gates (%d sets, %d wrong)" % [checked, wrong])
 	t.check(after_ok, "lowering every gate leaves the grid open from both entrances")
 	var open := 0
 	var shut := 0

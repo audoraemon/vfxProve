@@ -76,6 +76,11 @@ const RAYS := 9
 const RAY_GOLD := Color(1.0, 0.82, 0.46)
 const SEAT_CANDLE := Color(0.98, 0.94, 0.84)
 const RUNE := Color(0.62, 0.86, 1.0)
+## A quarter's salute (seconds the whole ring stands) and its wave of light over the court.
+const SALUTE := 3.2
+## The walk grid's cell (ground units).
+const WALK_CELL := 0.5
+const SALUTE_WAVE := 1.6
 ## Fireflies over the maze; the void's parallax (the share of the camera's travel it follows: farther looks slower).
 const FIREFLIES := 46
 ## Round E, the Cube alive: a gate stone rises out of the floor (or sinks) over GATE_TIME seconds with a shudder and a puff of dust;
@@ -160,14 +165,17 @@ const MIST := Color(0.66, 0.66, 0.90)
 const FEATURE_CANDLES := [Vector2(33, 85), Vector2(90, 98)]
 ## The court's feature wall on its north wall's face (ground: the arm's lowest end, then its far end for the sort).
 const FEATURE_AT := Vector2(4.0, -4.0)
-const FEATURE_SORT := Vector2(0.0, -4.0)
+## It is cut where the wall pieces behind it are (on the half-unit lines), each strip sorted where it stands (first review: sorted whole at its
+## middle, its near half was drawn under the tops of the wall pieces behind it). FEATURE_LIFT: over the piece behind it (one unit back), under
+## anyone who stands 0.3 before it.
+const FEATURE_LIFT := -0.9
 ## Floor details, per maze cell out of 100 (its hash): a gold star plate at its centre, a gold ring, a rosette slab, a cracked
 ## slab; a second roll scatters petals. Slabs are tinted into the night paving.
 const DETAIL_TINT := Color(0.82, 0.80, 0.86)
 ## The Cube's people dressed for the cloister (art round C, step 6): every cloth pixel of the people atlas (not skin, not the
 ## white silhouette pass) is mapped by its brightness onto a three-stop ramp. One shared material a group, so they still batch.
 const DRESS := {
-	&"believer": [Color(0.07, 0.08, 0.22), Color(0.18, 0.24, 0.52), Color(0.96, 0.80, 0.42)],
+	&"believer": [Color(0.17, 0.19, 0.46), Color(0.40, 0.48, 0.86), Color(1.0, 0.87, 0.52)],
 	&"soldier": [Color(0.46, 0.48, 0.58), Color(0.80, 0.83, 0.92), Color(1.0, 1.0, 1.0)],
 	&"inquisitor": [Color(0.42, 0.38, 0.46), Color(0.86, 0.84, 0.88), Color(1.0, 1.0, 1.0)],
 }
@@ -175,6 +183,12 @@ const DRESS_SHADER := """shader_type canvas_item;
 uniform vec3 dark;
 uniform vec3 mid;
 uniform vec3 light;
+// 1: the ramp's own colours (the believers); 0: the ramp over the painting's (COLOR holds the texture already), as the Lantern's men were tuned.
+uniform float whole = 0.0;
+varying vec4 tone;
+void vertex() {
+	tone = COLOR;
+}
 vec3 hsv(vec3 c) {
 	vec4 K = vec4(0.0, -1.0 / 3.0, 2.0 / 3.0, -1.0);
 	vec4 p = mix(vec4(c.bg, K.wz), vec4(c.gb, K.xy), step(c.b, c.g));
@@ -191,7 +205,7 @@ void fragment() {
 		float l = clamp(dot(t.rgb, vec3(0.299, 0.587, 0.114)) * 1.5, 0.0, 1.0);
 		t.rgb = l < 0.6 ? mix(dark, mid, l / 0.6) : mix(mid, light, (l - 0.6) / 0.4);
 	}
-	COLOR = t * COLOR;
+	COLOR = t * mix(COLOR, tone, whole);
 }
 """
 static var _dress := {}
@@ -215,16 +229,24 @@ var _growing := false
 ## One-shot bursts by name (CubeArt.burst()).
 var _bursts := {}
 ## Round F: the counter-rite's reach (0 to 1), the tree's drawn percent, the painting it fades from and how far (0 to 1), the end
-## (0 none, 1 dawn ripe, -1 dawn unripe) and its start (ms), the party's torches (ground points).
+## (0 none, 1 dawn ripe, -1 dawn unripe) and its age (_end_t), the party's torches (ground points).
 var _blight := 0.0
 var _shown := 0.0
 var _form_from := ""
 var _form_t := 1.0
 var _form_now := ""
 var _end := 0
-var _end_ms := 0
 var _torches := PackedVector2Array()
 var _last_ms := 0
+## The first review's round: the kneelers by seat (Person or null; CubeBelievers.by_seat()), the chant's clock, the ring's mood and when it began,
+## the seconds left of a quarter's salute, and the awakening scene (CubeAwakening) that takes the tree apart.
+var _kneelers: Array = []
+var _chant_t := 0.0
+var _mood := CubeChant.Mood.REST
+var _mood_t := 0.0
+var _salute := 0.0
+var _end_t := 0.0
+var awakening: CubeAwakening
 
 
 ## One piece that changes or sorts on its own: a gate, a Believer Gate, the tree, the stone, an arch or the seats.
@@ -373,7 +395,18 @@ class Chant extends Node2D:
 		var grow := 0.35 + 0.65 * art._percent / 100.0
 		var crown := Iso.ground_to_screen(art.maze.tree_at() + Vector2(0.4, 0.4)) + Vector2(0.0, -52.0 * grow)
 		for i in art._chanters.size():
-			var head := Iso.ground_to_screen(art._chanters[i]) + Vector2(0.0, -12.0)
+			var up := CubeChant.height(CubeChant.round_at(i, art._chant_t)) if art._salute <= 0.0 else 1.0
+			var head := Iso.ground_to_screen(art._chanters[i]) + Vector2(0.0, -12.0 - 12.0 * up)
+			if up > 0.05:
+				# The one whose turn it is: light between the hands and a thread of it running up into the crown.
+				for j in 3:
+					draw_circle(head, (9.0 - 2.5 * float(j)) * up, Color(CHANT, 0.10 * up))
+				var from := head
+				for s in 12:
+					var fs := float(s + 1) / 12.0
+					var to := head.lerp(crown, fs) + Vector2(0.0, -sin(fs * PI) * 26.0)
+					draw_line(from, to, Color(CHANT, 0.32 * up * (0.7 + 0.3 * sin(t * 9.0 - fs * 9.0))), 1.0)
+					from = to
 			for k in CHANT_MOTES:
 				var f := fposmod(t * 0.33 + float(i) * 0.37 + float(k) / float(CHANT_MOTES), 1.0)
 				var at := head.lerp(crown, f) + Vector2(sin(f * TAU + float(i)) * 4.0, -sin(f * PI) * 26.0)
@@ -435,7 +468,7 @@ class Radiance extends Node2D:
 		var grow := (0.35 + 0.65 * art._shown / 100.0) * (1.0 - BLIGHT_DIM * art._blight) * (0.0 if art._end < 0 else 1.0)
 		var t := Time.get_ticks_msec() * 0.001
 		var c := Vector2(0.0, -46.0 * grow)
-		if art._end > 0:
+		if art._end > 0 and art.awakening == null:
 			# Dawn with the tree ripe: a pillar of light rises from it and holds, the rays doubled.
 			var f := clampf(art.end_age() / END_TIME, 0.0, 1.0)
 			var h := 900.0 * smoothstep(0.0, 0.5, f)
@@ -613,10 +646,11 @@ func setup(m: CubeMaze) -> CubeArt:
 		var piece := _add_part(&"statue" if i == 0 else &"brazier", i, corners[i])
 		piece.set_process(piece.kind == &"brazier")
 	if texture("feature_wall") != null:
-		var fw := _add_part(&"feature", 0, FEATURE_AT)
-		fw.position = Iso.ground_to_screen(FEATURE_SORT)
-		fw.pulse = true
-		fw.set_process(true)
+		for i in feature_cuts().size() - 1:
+			var fw := _add_part(&"feature", i, FEATURE_AT)
+			fw.position = Iso.ground_to_screen(feature_sort(i))
+			fw.pulse = true
+			fw.set_process(true)
 	for k: StringName in [&"seats", &"gate", &"tree"]:
 		for c in get_children():
 			if c is Part and (c as Part).kind == k:
@@ -778,6 +812,7 @@ static func dress(who: CanvasItem, group: StringName) -> void:
 		mat.set_shader_parameter("dark", Vector3(ramp[0].r, ramp[0].g, ramp[0].b))
 		mat.set_shader_parameter("mid", Vector3(ramp[1].r, ramp[1].g, ramp[1].b))
 		mat.set_shader_parameter("light", Vector3(ramp[2].r, ramp[2].g, ramp[2].b))
+		mat.set_shader_parameter("whole", 1.0 if group == &"believer" else 0.0)
 		_dress[group] = mat
 	who.material = _dress[group]
 
@@ -1041,8 +1076,46 @@ func set_torches(at: PackedVector2Array) -> void:
 
 
 ## The tree passed a quarter of its growth (1 to 3): see round G.
-func set_quarter(_q: int) -> void:
-	pass
+func set_quarter(q: int) -> void:
+	_salute = SALUTE
+	_mood_t = 0.0
+	var tree := Iso.ground_to_screen(maze.tree_at())
+	burst(&"quarter", tree + Vector2(0.0, -46.0), CHANT, 60 + 30 * q, 90.0 + 20.0 * float(q))
+
+
+## The believers on their seats, by seat (Person or null).
+func set_kneelers(by_seat: Array) -> void:
+	_kneelers = by_seat
+
+
+## The ring's look (CubeChant): called each frame with the real seconds passed.
+func _step_chant(dt: float) -> void:
+	_chant_t += dt
+	_salute = maxf(_salute - dt, 0.0)
+	var mood := CubeChant.Mood.REST
+	if _end > 0 or _salute > 0.0:
+		mood = CubeChant.Mood.RISEN
+	elif _end < 0 or _stone_lit:
+		mood = CubeChant.Mood.COWER
+	elif _growing:
+		mood = CubeChant.Mood.CHANT
+	if mood != _mood:
+		_mood = mood
+		_mood_t = 0.0
+	_mood_t += dt
+	if awakening != null and awakening.bowed():
+		mood = CubeChant.Mood.COWER
+	if not PeopleArt.ready():
+		return
+	for i in _kneelers.size():
+		var v: Variant = _kneelers[i]
+		if v == null or not is_instance_valid(v):
+			continue
+		var p := v as Person
+		var facing := CubeChant.facing_to(p.ground_pos, maze.tree_at())
+		var frames: Array = PeopleArt.info(p._design())[4]
+		p.rite_pose = CubeChant.pose(mood, CubeChant.round_at(i, _chant_t), _mood_t, _chant_t, facing,
+			int(frames[CubeChant.PRAY * 4 + facing]), int(frames[CubeChant.LOOKUP * 4 + facing]))
 
 
 ## The rite is over: dawn with the tree ripe (`won`) or unripe.
@@ -1050,7 +1123,7 @@ func set_end(won: bool) -> void:
 	if _end != 0:
 		return
 	_end = 1 if won else -1
-	_end_ms = Time.get_ticks_msec()
+	_end_t = 0.0
 	var tree := Iso.ground_to_screen(maze.tree_at())
 	if won:
 		burst(&"bloom", tree + Vector2(0.0, -50.0), CHANT, 140, 120.0)
@@ -1064,11 +1137,16 @@ func set_end(won: bool) -> void:
 
 ## Seconds since the end (real time, so the ending's slow motion does not stretch it).
 func end_age() -> float:
-	return float(Time.get_ticks_msec() - _end_ms) * 0.001 if _end != 0 else 0.0
+	return _end_t if _end != 0 else 0.0
 
 
 ## Round F's easing, in real time: the counter-rite's reach, the tree's drawn percent and its painting's fade.
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	var real := delta / maxf(Engine.time_scale, 0.001)
+	if _end != 0:
+		_end_t += real
+	if maze != null:
+		_step_chant(real)
 	var now := Time.get_ticks_msec()
 	var dt := clampf(float(now - _last_ms) * 0.001, 0.0, 0.1) if _last_ms > 0 else 0.0
 	_last_ms = now
@@ -1507,7 +1585,7 @@ class Floor extends Node2D:
 				draw_texture(t, (Iso.ground_to_screen(d.g) - CubeArt.anchor(d.piece)).round(), d.tint)
 		var tree := art.maze.tree_at()
 		var ring := Color(CubeArt.GOLD, 0.75)
-		draw_polyline(CubeArt._ring(tree, CubeMaze.SEAT_RADIUS), ring, 2.0)
+		draw_polyline(CubeArt._ring(tree, CubeArt.seat_spot(art.maze.seats()[0]).distance_to(tree)), ring, 2.0)
 		draw_polyline(CubeArt._ring(tree, 1.4), ring, 2.0)
 		draw_polyline(CubeArt._ring(tree, art.maze.court().size.x * 0.5 - 0.3), Color(CubeArt.GOLD, 0.5), 1.0)
 		# The walls' shadows on the floor (light from the upper left) and the dark line where each meets it: one mesh.
@@ -1580,12 +1658,45 @@ func _draw_part(p: Part) -> void:
 		&"feature": _draw_feature(p)
 
 
+## The ground x at column `px` of the feature wall's painting.
+static func _feature_x(px: float) -> float:
+	return (Iso.ground_to_screen(FEATURE_AT).x - anchor("feature_wall").x + px) / 32.0 + FEATURE_AT.y
+
+
+## The columns the feature wall is cut at, from its far end: its edges and every half-unit line between.
+static func feature_cuts() -> PackedFloat32Array:
+	var wide := float(texture("feature_wall").get_width())
+	var out := PackedFloat32Array([0.0])
+	var first := _feature_x(0.0)
+	var line := floorf(first + 0.5) + 0.5
+	while (line - first) * 32.0 < wide - 0.5:
+		if (line - first) * 32.0 > 0.5:
+			out.append((line - first) * 32.0)
+		line += 1.0
+	out.append(wide)
+	return out
+
+
+## Where strip `i` sorts (the ground x of its near end, FEATURE_LIFT along).
+static func feature_sort(i: int) -> Vector2:
+	var near := ceilf(_feature_x(feature_cuts()[i + 1]) - 0.5 - 0.02) + 0.5
+	return Vector2(near + FEATURE_LIFT, FEATURE_AT.y)
+
+
 func _draw_feature(p: Part) -> void:
-	if not _sprite(p, "feature_wall", p.at):
+	var tex := texture("feature_wall")
+	if tex == null:
 		return
+	var cuts := feature_cuts()
+	var x0 := cuts[p.index]
+	var x1 := cuts[p.index + 1]
+	var src := Rect2(x0, 0.0, x1 - x0, tex.get_height())
+	p.draw_texture_rect_region(tex, Rect2(_local(p, p.at) - anchor("feature_wall") + src.position, src.size), src)
 	var t := Time.get_ticks_msec() * 0.001
 	var origin := _local(p, p.at) - anchor("feature_wall")
 	for k in FEATURE_CANDLES.size():
+		if FEATURE_CANDLES[k].x < x0 or FEATURE_CANDLES[k].x >= x1:
+			continue
 		var at: Vector2 = origin + FEATURE_CANDLES[k]
 		var f := 0.75 + 0.25 * sin(t * 6.3 + float(k) * 2.1) * sin(t * 2.9 + float(k))
 		for j in 3:
@@ -1731,12 +1842,18 @@ func _draw_believer(p: Part) -> void:
 		prism(p, Rect2(p.at + Vector2(-h, -0.15), Vector2(h * 2.0, 0.3)), WALL_H * 0.7, p.position, COLD.darkened(0.1), COLD.darkened(0.25), COLD, COLD.lightened(0.2))
 
 
+## Where the believer of the seat at `s` kneels: the middle of the seat's walk cell, where the road to it ends (first review: the inlays were
+## painted on the seat's own point, a third of a unit off, and the believers knelt beside them).
+static func seat_spot(s: Vector2) -> Vector2:
+	return (s / WALK_CELL).floor() * WALK_CELL + Vector2.ONE * WALK_CELL * 0.5
+
+
 func _draw_seats(p: Part) -> void:
 	if texture("seat_ring") != null:
 		# The believers kneel on gold-ringed inlays (the concept's court), flush with the floor.
 		# Grouped by kind (the rings, then the untextured halos and candles), so the seats stay a few draw calls.
 		var t := Time.get_ticks_msec() * 0.001
-		var seats := maze.seats()
+		var seats := maze.seats().map(seat_spot)
 		for s: Vector2 in seats:
 			_sprite(p, "seat_ring", s + Vector2(0.15, 0.15))
 		if _growing:
@@ -1747,6 +1864,13 @@ func _draw_seats(p: Part) -> void:
 				var f := fposmod(t / RING_PERIOD + float(j) * 0.5, 1.0)
 				p.draw_set_transform(tc, 0.0, Vector2(1.0, 0.5))
 				p.draw_arc(Vector2.ZERO, 20.0 + reach * f, 0.0, TAU, 64, Color(RAY_GOLD, 0.55 * (1.0 - f)), 2.0)
+			if _salute > SALUTE - SALUTE_WAVE:
+				# A quarter grown: a broad wave of light rolls out over the court.
+				var w := 1.0 - (_salute - (SALUTE - SALUTE_WAVE)) / SALUTE_WAVE
+				p.draw_set_transform(tc, 0.0, Vector2(1.0, 0.5))
+				p.draw_circle(Vector2.ZERO, reach * 1.3 * w, Color(RAY_GOLD, 0.16 * (1.0 - w)))
+				for j in 3:
+					p.draw_arc(Vector2.ZERO, reach * 1.3 * w * (1.0 - 0.07 * float(j)), 0.0, TAU, 64, Color(RAY_GOLD, 0.8 * (1.0 - w) / float(j + 1)), 4.0)
 			p.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 		# A warm halo where the believer kneels, and two candles at the ring's back, breathing.
 		for s: Vector2 in seats:
@@ -1782,7 +1906,9 @@ func _draw_tree(p: Part) -> void:
 		if _end < 0:
 			tint = tint.lerp(WITHER, clampf(end_age() / END_TIME, 0.0, 1.0))
 			sc *= 1.0 - 0.06 * clampf(end_age() / END_TIME, 0.0, 1.0)
-		if _form_t < 1.0 and _form_from != "" and texture(_form_from) != null:
+		if awakening != null:
+			awakening.draw_tree(p, texture(piece), _local(p, p.at + Vector2(0.4, 0.4)), anchor(piece), sc)
+		elif _form_t < 1.0 and _form_from != "" and texture(_form_from) != null:
 			_sprite(p, _form_from, p.at + Vector2(0.4, 0.4), sc * 1.25, Color(tint, 1.0 - _form_t))
 			_sprite(p, piece, p.at + Vector2(0.4, 0.4), sc * lerpf(0.85, 1.0, _form_t), Color(tint, _form_t))
 		else:

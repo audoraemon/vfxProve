@@ -10,6 +10,7 @@ const DT := 0.1
 
 static func run(t) -> void:
 	_march(t)
+	_waves(t)
 	_fled(t)
 	_bent(t)
 	_stay(t)
@@ -26,7 +27,7 @@ static func run(t) -> void:
 
 ## Plan -> Begin -> the party in -> to the stone -> lit -> the gate and the ring -> the inquisitor dies -> the soldiers retreat -> Plan.
 static func _march(t) -> void:
-	var s := CD._world()
+	var s := _lone()
 	var d: CubeDirector = s.d
 	var banners: Array[String] = s.banners
 	var crowd: Crowd = s.crowd
@@ -82,7 +83,7 @@ static func _march(t) -> void:
 	_run(s, 40.0, watch)
 	t.check(_at_gate(d, party) == 1 and _on_ring(d, party) == 2, "1 blocker for 3 soldiers (%d at the gate, %d on the ring)" % [_at_gate(d, party), _on_ring(d, party)])
 	t.check(d.believers.chanting() < 8, "soldiers kill chanting believers (%d chant)" % d.believers.chanting())
-	t.check(died_at.any(func(v: Vector2) -> bool: return v.distance_to(gate) < 6.0) and d.believers.reserve < 12, "a blocker kills a replacement as it steps in (%s died, reserve %d)" % [died_at, d.believers.reserve])
+	t.check(died_at.any(func(v: Vector2) -> bool: return v.distance_to(gate) < 6.0) and d.believers.reserve < d.chamber.reserve, "a blocker kills a replacement as it steps in (%s died, reserve %d)" % [died_at, d.believers.reserve])
 	# He dies: the soldiers go out.
 	party.inquisitor.die(&"smite")
 	_run(s, 1.0)
@@ -91,20 +92,21 @@ static func _march(t) -> void:
 	t.check(not d.lit(), "and the stone goes out")
 	var t_end := _until(s, 200.0, func() -> bool: return d.phase == CubeDirector.Phase.PLAN)
 	t.check(t_end >= 0.0 and d.holds_time() and banners.has(CubeDirector.BROKEN_BANNER) and d.party() == null, "back to Plan (%.0f s)" % t_end)
-	t.check(d.chamber.party_at(d.parties_sent).soldiers == 4, "the next Begin sends party 2")
+	t.check(d.chamber.party_at(d.parties_sent).soldiers == 3 and d.next_entrance() == 1, "the next Begin sends party 2, from the east")
 	d.begin()
-	t.check(d.party() != null and d.parties_sent == 2 and banners.has(CubeDirector.PARTY_BANNER % [2, 4]), "party 2 comes in with 4 soldiers")
+	t.check(d.party() != null and d.parties_sent == 2 and banners.has(CubeDirector.PARTY_BANNER % [2, 3]), "party 2 comes in with 3 soldiers")
 	_run(s, 3.0)
-	t.check(d.party().members().size() == 5 and d.party().members().all(func(p: Person) -> bool: return p.ground_pos.distance_to(d.maze.entrance_spawns()[1]) < 3.0), "at the east entrance")
+	t.check(d.party().members().size() == 4 and d.party().members().all(func(p: Person) -> bool: return p.ground_pos.distance_to(d.maze.entrance_spawns()[1]) < 3.0), "at the east entrance")
 	CD._done(s)
 	# Two builds: the same spots, the same paces (no luck).
 	var a := _positions_after(12.0)
 	var b := _positions_after(12.0)
 	t.check(not a.is_empty() and a == b, "same spots and paces in two builds: %s" % [a])
 	# Five soldiers: two block the open gate, three stand the ring; the blockers move when the player switches the gate.
-	s = CD._world()
+	s = _lone()
 	d = s.d
 	d.parties_sent = 3
+	d.chamber.parties[3] = {"entrance": 1, "soldiers": 5}  # a bigger escort than Tier 1 sends
 	d.begin()
 	party = d.party()
 	_run(s, 3.0)
@@ -119,11 +121,72 @@ static func _march(t) -> void:
 	CD._done(s)
 
 
+## A wave (first review): three groups in one Begin, each at its time with a banner and a countdown; one inquisitor's death sends nobody home while
+## another is about, the last one's sends them all; the Plan comes back only when every group is gone, and a cleared maze calls the next group in at once.
+static func _waves(t) -> void:
+	var s := CD._world()
+	var d: CubeDirector = s.d
+	var banners: Array[String] = s.banners
+	var groups := d.chamber.groups_at(0)
+	t.check(d.next_line() == CubeDirector.NEXT_LINE % [3, 9, "WEST"] and d.hud_lines().has(d.next_line()), "the Plan says what comes, and from where (%s)" % d.next_line())
+	d.begin()
+	t.check(d.parties().size() == 1 and banners.has(CubeDirector.WAVE_BANNER % [1, 3, 9]), "Begin sends the first group and names the wave: %s" % [banners])
+	t.near(d.next_group_in(), float(groups[1].after), 0.11, "the next group is counted down")
+	t.check(d.strip_rows().any(func(r: Dictionary) -> bool: return absf(float(r["in"]) - d.next_group_in()) < 0.01), "on the strip")
+	_run(s, float(groups[1].after) - 1.0)
+	t.check(d.parties().size() == 1, "not before its time")
+	_run(s, 2.0)
+	t.check(d.parties().size() == 2 and banners.has(CubeDirector.FOLLOW_BANNER % int(groups[1].soldiers)), "at its time it comes in and is announced")
+	_run(s, float(groups[2].after) - float(groups[1].after) + 3.0)
+	t.check(d.parties().size() == 3 and d.next_group_in() < 0.0 and d.marchers().size() == 12, "three groups: 3 inquisitors and 9 soldiers (%d)" % d.marchers().size())
+	var three := d.parties()
+	three[0].inquisitor.die(&"smite")
+	_run(s, 1.0)
+	t.check(not d.wave_broken() and three[0].soldiers.all(func(p: Person) -> bool: return three[0]._role_of(p) != CubeParty.Role.RETREAT), "one inquisitor dead: his soldiers fight on")
+	three[1].inquisitor.die(&"smite")
+	three[2].inquisitor.die(&"smite")
+	_run(s, 1.0)
+	t.check(d.wave_broken() and d.marchers().all(func(p: Person) -> bool: return p.goal() == d.nearest_entrance(p.ground_pos) or _near(p.ground_pos, d.maze.entrance_spawns())), "the last one dead: every soldier walks out")
+	t.check(d.phase == CubeDirector.Phase.FIGHT, "the Fight lasts until they are gone")
+	var out := _until(s, 200.0, func() -> bool: return d.phase == CubeDirector.Phase.PLAN)
+	t.check(out >= 0.0 and out <= d.chamber.rout_seconds and d.party() == null and d.parties_sent == 1 and banners.has(CubeDirector.BROKEN_BANNER), "the rest rout and the Plan is back within rout_seconds: no straggler buys free growth (%.1f s)" % out)
+	CD._done(s)
+	# A wave from both sides: the Plan says so and marks both entrances.
+	s = CD._world()
+	d = s.d
+	d.parties_sent = 2
+	t.check(d.next_entrances() == [0, 1] and d.next_line() == CubeDirector.NEXT_LINE % [3, 9, "WEST AND EAST"], "both sides are announced (%s)" % d.next_line())
+	t.check(d.tags().filter(func(g: MapTag) -> bool: return g.label == CubeDirector.TAG_NEXT).size() == 2, "and both entrances are tagged NEXT")
+	d.begin()
+	_run(s, 16.0)
+	t.check(d.parties().size() == 2 and d.parties()[1].inquisitor.ground_pos.distance_to(d.maze.entrance_spawns()[1]) < 4.0, "the second group comes in from the east")
+	# A whole group dead at one blow still counts: the wave breaks when the others' inquisitors fall.
+	_run(s, 15.0)
+	var last := d.parties()
+	for g in last:
+		for p in g.members():
+			if g != last[0] or p == g.inquisitor:
+				p.die(&"smite")
+	_run(s, 0.3)
+	t.check(d.wave_broken(), "groups wiped out at one blow break the wave too")
+	CD._done(s)
+	# The first group wiped out at the door: no waiting, the next one comes at once.
+	s = CD._world()
+	d = s.d
+	d.begin()
+	_run(s, 3.0)
+	for p in d.party().members():
+		p.die(&"smite")
+	_run(s, 1.0)
+	t.check(d.parties().size() == 1 and d.parties()[0].group == 1 and d.phase == CubeDirector.Phase.FIGHT, "an empty maze calls the next group in at once")
+	CD._done(s)
+
+
 ## A frightened inquisitor runs along the walk grid to the nearest entrance, never closer to the tree by road, and leaves alive; his soldiers
 ## retreat, leave, and the party is ended.
 static func _fled(t) -> void:
 	for how in ["panic", "flee"]:
-		var s := CD._world()
+		var s := _lone()
 		var d: CubeDirector = s.d
 		d.begin()
 		var party := d.party()
@@ -170,7 +233,7 @@ static func crowd_flee_ok(d: CubeDirector, p: Person) -> bool:
 ## The flee rule is the one authority: with the west way out sealed, the nearest road out runs by the court (toward the tree), and a frightened
 ## inquisitor in the FLEE mind never gets closer to the tree by road; he holds or leaves by a road that does not.
 static func _bent(t) -> void:
-	var s := CD._world()
+	var s := _lone()
 	var d: CubeDirector = s.d
 	var grid: WalkGrid = s.grid
 	d.begin()
@@ -200,7 +263,7 @@ static func _bent(t) -> void:
 
 ## The stay: every road out goes closer to the tree, so the rule answers where he stands, and a frightened inquisitor's road to the tree never drops.
 static func _stay(t) -> void:
-	var s := CD._world()
+	var s := _lone()
 	var d: CubeDirector = s.d
 	d.begin()
 	var party := d.party()
@@ -230,7 +293,7 @@ static func _stay(t) -> void:
 
 ## Soldiers do not panic: a cast's fright and a fear beside them leave them marching, then fighting.
 static func _soldiers_steady(t) -> void:
-	var s := CD._world()
+	var s := _lone()
 	var d: CubeDirector = s.d
 	d.begin()
 	var party := d.party()
@@ -253,7 +316,7 @@ static func _soldiers_steady(t) -> void:
 
 ## Fright that wears off before an entrance: he marches again.
 static func _calm_resumes(t) -> void:
-	var s := CD._world()
+	var s := _lone()
 	var d: CubeDirector = s.d
 	d.begin()
 	var party := d.party()
@@ -276,7 +339,7 @@ static func _calm_resumes(t) -> void:
 
 ## After party 4 is ended, party 5 is party 1's shape (3 soldiers, west).
 static func _repeat(t) -> void:
-	var s := CD._world()
+	var s := _lone()
 	var d: CubeDirector = s.d
 	d.parties_sent = 4
 	d.begin()
@@ -293,7 +356,7 @@ static func _none_loses(t) -> void:
 	var rules: Rules = s.rules
 	var best: Array = []
 	var best_sum := -1
-	for set: Array in d.maze.legal_sets(3):
+	for set: Array in d.maze.legal_sets(d.chamber.stones):
 		var sum := 0
 		for n in d.maze.steps_with(set):
 			sum += n
@@ -325,7 +388,7 @@ static func _none_loses(t) -> void:
 
 ## A member with no road to where he goes leaves within stuck_seconds + 1 s: walking out when an entrance has a road, gone when it has none.
 static func _stuck(t) -> void:
-	var s := CD._world()
+	var s := _lone()
 	var d: CubeDirector = s.d
 	d.begin()
 	var party := d.party()
@@ -359,7 +422,7 @@ static func _stuck(t) -> void:
 
 ## A temporary stamp across the route stops the march; unstamped, every member moves again within 1 s.
 static func _sealed(t) -> void:
-	var s := CD._world()
+	var s := _lone()
 	var d: CubeDirector = s.d
 	var grid: WalkGrid = s.grid
 	d.begin()
@@ -385,6 +448,13 @@ static func _sealed(t) -> void:
 		every = every and still[i].distance_to(free[i]) > 0.3
 	t.check(every, "unstamped, every member moves again within 1 s")
 	CD._done(s)
+
+
+## A night whose waves are their first group alone, so one party's march is not disturbed by the next (CubeDirector.lone).
+static func _lone() -> Dictionary:
+	var s := CD._world()
+	(s.d as CubeDirector).lone = true
+	return s
 
 
 # --- helpers ---------------------------------------------------------------------------------------------------------------------
@@ -459,7 +529,7 @@ static func _seal(grid: WalkGrid, rect: Rect2, on: bool, cells: Array = []) -> A
 
 ## The members' spots after `seconds` of a fresh night (for the no-luck check).
 static func _positions_after(seconds: float) -> Array:
-	var s := CD._world()
+	var s := _lone()
 	var d: CubeDirector = s.d
 	d.begin()
 	_run(s, seconds)
@@ -506,7 +576,7 @@ static func _in_the_walls(t) -> void:
 
 ## Mind Whisper's attack order (Person.whisper_fight) is a FIGHT mind the party must not take back at its next look; a fight that is no order still is.
 static func _ordered_fight(t) -> void:
-	var s := CD._world()
+	var s := _lone()
 	var d: CubeDirector = s.d
 	d.begin()
 	var party := d.party()

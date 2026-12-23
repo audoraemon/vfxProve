@@ -185,3 +185,17 @@ static func _every_dealt_card_painted(t) -> void:  # Review Focus 4
 	for id: String in MissionCardArt.PAINTED:
 		var n: int = CardLore.life(id).size()
 		t.check(n >= 1 and n <= 4, "%s has 1-4 touches" % id)
+	for id: String in MissionCardArt.PAINTED + [MissionCardArt.UNKNOWN]:
+		for it: Dictionary in CardLore.life(id):
+			var at := Vector2(it.at)
+			t.check(at.x >= 0.0 and at.x <= 1.0 and at.y >= 0.0 and at.y <= 1.0 and float(it.period) > 0.0, "%s touch is in the painting and has a period" % id)
+	# one painting point lands on the same painted spot in a 5-card and a 1-card art window
+	var ts := Vector2(512, 768)
+	var p := Vector2(0.62, 0.41)
+	for dst: Rect2 in [Rect2(66, 426, 300, 268), Rect2(40, 90, 380, 300)]:
+		var m := TarotCard.cover_point(ts, dst, p)
+		t.check(m.inside, "the point is inside the %s window" % dst.size)
+		var k := maxf(dst.size.x / ts.x, dst.size.y / ts.y)
+		var back: Vector2 = (m.at - dst.position) / k + (ts - dst.size / k) * 0.5
+		t.check(back.distance_to(p * ts) <= 1.0, "cover_point round-trips in the %s window" % dst.size)
+	t.check(not TarotCard.cover_point(ts, Rect2(0, 0, 300, 268), Vector2(0.5, 0.05)).inside, "a point the crop hides is outside")

@@ -453,6 +453,14 @@ static func _cover(on: CanvasItem, tex: Texture2D, dst: Rect2) -> void:
 	on.draw_texture_rect_region(tex, dst, Rect2((ts - src_size) * 0.5, src_size))
 
 
+## Where painting point `p` (0..1 of the painting) lands in `dst` under _cover's cropping; `inside` is false when the crop hides it.
+static func cover_point(ts: Vector2, dst: Rect2, p: Vector2) -> Dictionary:
+	var k := maxf(dst.size.x / ts.x, dst.size.y / ts.y)
+	var src_size := dst.size / k
+	var at := dst.position + (p * ts - (ts - src_size) * 0.5) * k
+	return {"at": at, "inside": dst.has_point(at)}
+
+
 static func _plate_fallback(on: CanvasItem, dst: Rect2, ground: Color, mid: Color) -> void:
 	on.draw_rect(dst, ground)
 	on.draw_rect(dst, mid, false, 1.0)
@@ -482,19 +490,27 @@ static func _frame(on: CanvasItem, r: Rect2, b: float, metal: String, mid: Color
 			on.draw_texture_rect_region(tex, Rect2(dx[i], dy[j], dx[i + 1] - dx[i], dy[j + 1] - dy[j]), Rect2(sx[i], sy[j], sx[i + 1] - sx[i], sy[j + 1] - sy[j]))
 
 
-## The living touches of a mission's painting (CardLore.life) at time `t`.
+## The living touches of a mission's painting (CardLore.life, points in painting space) at time `t`. A point is mapped through the same
+## cover crop as the art; one the crop hides is skipped, and the shape is kept inside the art window.
 static func _living(on: CanvasItem, art: Rect2, id: String, t: float) -> void:
+	var tex := MissionCardArt.texture(id)
+	var ts := Vector2(tex.get_width(), tex.get_height())
 	for it: Dictionary in CardLore.life(id):
-		var at: Vector2 = art.position + Vector2(it.at) * art.size
-		var size: float = float(it.size) * art.size.x
+		var m := cover_point(ts, art, Vector2(it.at))
+		if not m.inside:
+			continue
+		var at: Vector2 = m.at
+		var edge := minf(minf(at.x - art.position.x, art.end.x - at.x), minf(at.y - art.position.y, art.end.y - at.y))
+		var size := float(it.size) * art.size.x
 		var ph := t / float(it.period) * TAU
 		match String(it.kind):
 			"glint":
-				_star(on, at, size, maxf(0.0, sin(ph)))
+				_star(on, at, minf(size, edge), maxf(0.0, sin(ph)))
 			"flicker":
-				on.draw_circle(at, size * 0.5, Color(1.0, 0.8, 0.4, 0.18 + 0.12 * sin(ph * 7.0 + at.x)))
+				on.draw_circle(at, minf(size * 0.5, edge), Color(1.0, 0.8, 0.4, 0.18 + 0.12 * sin(ph * 7.0 + at.x)))
 			"drift":
-				on.draw_circle(at + Vector2(sin(ph) * size * 0.4, 0.0), size * 0.5, Color(1.0, 1.0, 1.0, 0.07))
+				var r := minf(size * 0.5, edge * 0.7)
+				on.draw_circle(at + Vector2(sin(ph) * r * 0.8, 0.0), r, Color(1.0, 1.0, 1.0, 0.07))
 
 
 ## A four-point glint of reach `size` and strength `a`.

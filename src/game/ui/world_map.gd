@@ -138,6 +138,11 @@ var _glow: Control
 var _top: Control
 var _dev := false
 var _t := 0.0
+## --fan-demo (dev only): a scripted fan timeline for videos; _demo_t runs from the fan's opening, _demo_step counts the beats fired.
+var _demo := false
+var _demo_t := -1.0
+var _demo_step := 0
+const DEMO_BEATS := [1.6, 3.0, 5.0, 5.6, 6.2, 8.5]
 ## Seconds left of the scene that plays when a town has just opened (input waits), and of the Descend seal's press.
 var _scene := 0.0
 var _press := 0.0
@@ -192,6 +197,7 @@ func setup(slot: GodSlot, p_dev := false, p_short := false) -> WorldMap:
 	if WorldLayout.is_town(slot.last_town) and Conquest.is_open(slot, slot.last_town) and GodNight.draw(slot, slot.last_town) != "":
 		selected = slot.last_town
 	var args := OS.get_cmdline_user_args()
+	_demo = "--fan-demo" in args
 	if "--flow-test" in args or "--capture" in args or DisplayServer.get_name() == "headless":
 		moving = false
 	_note_opened()
@@ -364,6 +370,8 @@ func _pose(u: float) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
+	if _demo:
+		_run_demo(delta)
 	if _page_sound:
 		_page_sound = false
 		UiSound.play(&"chamber_page")  # the map is unrolled (not on the way in from the table: the Chamber's own unroll is heard)
@@ -515,6 +523,31 @@ func open_fan() -> void:
 		if c.tier >= 2:
 			Tips.event(&"first_tier2_card")
 			break
+
+
+## The scripted fan timeline (--fan-demo): the deal, hover and flip card 0 and back, hover and flip card 1, pick it. Public paths only.
+func _run_demo(delta: float) -> void:
+	if not fan_open or views.is_empty():
+		return
+	if _demo_t < 0.0:
+		_demo_t = 0.0
+		_demo_step = 0
+	_demo_t += delta
+	while _demo_step < DEMO_BEATS.size() and _demo_t >= DEMO_BEATS[_demo_step]:
+		match _demo_step:
+			0:
+				_key_focus(0)
+				views[0].pointer_x = 0.7
+			1, 2:
+				flip(0)
+			3:
+				_key_focus(1)
+				views[1].pointer_x = 0.7
+			4:
+				flip(1)
+			5:
+				pick_card(1)
+		_demo_step += 1
 
 
 ## Folds the fan away without a pick.

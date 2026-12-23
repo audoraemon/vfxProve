@@ -8,6 +8,7 @@ static func run(t) -> void:
 	_art_lookups(t)
 	_front_layout(t)
 	_names_fit(t)
+	_fan_banners(t)
 	_back_fits(t)
 	await _draw_smoke(t)
 
@@ -77,9 +78,30 @@ static func _front_layout(t) -> void:
 		for key in ["medallion", "banner", "art", "plate", "symbol", "seal", "gem"]:
 			t.check(r.grow(2.0).encloses(L[key]), "%d wide: %s inside the card (%s)" % [w, key, L[key]])
 		t.check(not L.banner.intersects(L.art) and not L.art.intersects(L.plate) and L.art.size.y > r.size.y * 0.45, "%d wide: banner, art, plate stacked; art is the card's bulk" % w)
-		t.check(L.art.encloses(L.symbol) and L.art.encloses(L.seal), "%d wide: symbol and seal sit on the art" % w)
+		t.check(L.art.encloses(L.symbol.grow(4.0)) and L.art.encloses(L.seal), "%d wide: symbol and seal sit on the art" % w)
 		var bare := TarotCard.front_layout(r, "The Broken Harvest", true)
 		t.check(bare.art.size.y > L.art.size.y and bare.banner == Rect2() and bare.plate == Rect2() and r.grow(2.0).encloses(bare.art), "%d wide: the art-only face grows the art, banner and plate empty" % w)
+
+
+## A fan whose names need 1 and 2 lines: every card's art window has the same top and height.
+static func _fan_banners(t) -> void:
+	var n := 5
+	var w := WorldMap.card_rect(0, n).size.x
+	var names := ["The Trial", "The Broken Harvest", "The Three Omens"]
+	var lines := 0
+	for nm in names:
+		lines = maxi(lines, TarotCard.name_line_count(w, nm))
+	t.check(TarotCard.name_line_count(w, "The Trial") == 1 and lines == 2, "the sample names need 1 and 2 lines (%d)" % lines)
+	var first := Rect2()
+	var same := true
+	for i in names.size():
+		var nm: String = names[i]
+		var a: Rect2 = TarotCard.front_layout(WorldMap.card_rect(i, n), nm, false, lines).art
+		if first == Rect2():
+			first = a
+		same = same and is_equal_approx(a.position.y, first.position.y) and is_equal_approx(a.size.y, first.size.y)
+	t.check(same, "one banner height across the fan: equal art tops and heights")
+	t.check(TarotCard.front_layout(WorldMap.card_rect(0, n), "The Trial").art.size.y > first.size.y, "a single card keeps its own count")
 
 
 static func _names_fit(t) -> void:

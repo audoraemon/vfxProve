@@ -374,14 +374,53 @@ static func _anim(t) -> void:
 	o.advance(0.08 + 0.2)
 	t.check(o.dim_alpha() == 0.0 and not o.visible and not o.animating(), "close: after HOLD + CLOSE_T the dim is gone and the overlay invisible")
 	o.free()
-	# a close past HOLD, then a card: a fresh open, not a glide
+	# a close past HOLD (or one frame of 100 ms), then a card: the hole turns round, the dim never pops to 0
 	var late := _up(t, _card(&"explain", &""), a_t)
 	late.advance(1.0)
 	late.hide_card()
 	late.advance(0.15)
 	late.show_card(_card(&"explain", &""), b_t, false)
-	t.check(late.dim_alpha() == 0.0 and late.hole_drawn() == area, "a card after the HOLD opens afresh")
+	var ld := late.dim_alpha()
+	t.check(ld > 0.0 and ld < TipOverlay.DIM and late.animating(), "a card after the HOLD glides on from the partly closed spotlight, dim kept (%f)" % ld)
+	late.advance(0.3)
+	t.check(late.hole_drawn() == hb and is_equal_approx(late.dim_alpha(), TipOverlay.DIM), "... and lands on the new hole")
 	late.free()
+	var big := _up(t, _card(&"explain", &""), a_t)
+	big.advance(1.0)
+	big.hide_card()
+	big.advance(0.1)  # one frame of 100 ms: HOLD is over, the close has barely begun
+	big.show_card(_card(&"explain", &""), b_t, false)
+	t.check(big.dim_alpha() >= 0.85 * TipOverlay.DIM, "a 100 ms frame after hide_card still chains: the dim holds (%f)" % big.dim_alpha())
+	big.free()
+	# no-target cards: the dim never dips, the spotlight irises shut and open
+	for pair in [[a_t, Rect2()], [Rect2(), a_t], [Rect2(), Rect2()]]:
+		var nt := _up(t, _card(&"explain", &""), pair[0])
+		nt.advance(1.0)
+		nt.hide_card()
+		nt.advance(0.03)
+		UiSound.asked.clear()
+		nt.show_card(_card(&"explain", &""), pair[1], false)
+		var nt_dips := 0
+		var shrank := false
+		for i in 12:
+			nt.advance(0.025)
+			if not is_equal_approx(nt.dim_alpha(), TipOverlay.DIM):
+				nt_dips += 1
+			if i == 5 and nt.hole_drawn().has_area():
+				shrank = true
+		t.check(nt_dips == 0 and nt.hole_drawn() == TipOverlay.hole(pair[1]) and UiSound.asked.count(&"ui_notice") == 1,
+			"glide with a missing target (%s -> %s): dim steady, ends on the target, one chime (dips=%d)" % [pair[0], pair[1], nt_dips])
+		t.check(shrank == (pair[0].has_area() or pair[1].has_area()), "glide with a missing target: the hole is %s half way" % ("mid-size" if shrank else "absent"))
+		nt.free()
+	# the chime still owed when a block lifts before the first landing
+	var ch := _up(t, _card(&"explain", &""), a_t)
+	ch.advance(0.1)
+	ch.suspend(true)
+	ch.suspend(false)
+	UiSound.asked.clear()
+	ch.advance(0.4)
+	t.check(UiSound.asked.has(&"ui_notice"), "suspend before landing: the chime rings at the replayed landing")
+	ch.free()
 	# snap: a press during the open acts at once
 	var s := _up(t, _card(&"explain", &""), a_t)
 	var nexts := [0]
@@ -400,8 +439,10 @@ static func _anim(t) -> void:
 	sg.advance(0.1)
 	var gn := [0]
 	sg.next_pressed.connect(func() -> void: gn[0] += 1)
+	var sgl := [0]
+	sg.landed.connect(func() -> void: sgl[0] += 1)
 	sg.handle(_click(sg._buttons()[0].get_center()))
-	t.check(gn[0] == 1 and sg.hole_drawn() == hb and not sg.animating(), "snap: a click on Next during a glide is one Next, the glide is over")
+	t.check(gn[0] == 1 and sg.hole_drawn() == hb and not sg.animating() and sgl[0] == 1, "snap: a click on Next during a glide is one Next, the glide is over, landed once")
 	sg.free()
 	# suspend
 	var su := _up(t, _card(&"explain", &""), a_t)
@@ -420,6 +461,45 @@ static func _anim(t) -> void:
 	mv.advance(0.2)
 	t.check(mv.hole_drawn() == hb, "moving target: the open ends on the live target's hole")
 	mv.free()
+	# a resize mid-open ends on the live target
+	var rz := _up(t, _card(&"explain", &""), a_t)
+	rz.advance(0.1)
+	UiScale.set_test_area(Vector2i(640, 360))
+	var small_t := Rect2(200, 100, 40, 20)
+	rz.update_target(small_t)
+	rz.advance(0.1)
+	UiScale.set_test_area(Vector2i(960, 540))
+	rz.update_target(b_t)
+	rz.advance(0.3)
+	rz.advance(TipOverlay.RIPPLE_T)
+	t.check(rz.hole_drawn() == hb and not rz.animating(), "resize and a new target mid-open: the open ends on the live hole")
+	rz.free()
+	# the wheel is no click; a press in the HOLD does not end the close
+	var wh := _up(t, _card(&"explain", &""), a_t)
+	wh.advance(0.1)
+	var wev := _click(Vector2(5, 5), true, MOUSE_BUTTON_WHEEL_UP)
+	wh.handle(wev)
+	t.check(wh.animating() and wh.dim_alpha() < TipOverlay.DIM, "a wheel turn does not snap the open")
+	wh.advance(1.0)
+	wh.hide_card()
+	wh.advance(0.02)
+	wh.handle(_key(KEY_A))
+	t.check(wh.animating() and is_equal_approx(wh.dim_alpha(), TipOverlay.DIM), "a press inside the HOLD does not end the close")
+	wh.free()
+	# the arrow keeps its side while it bobs, near an edge
+	var edge := _up(t, _card(&"action", &"target"), Rect2(300, 24, 40, 20))
+	edge.advance(1.0)
+	var side := 0
+	var flips := 0
+	for i in 40:
+		edge.advance(0.017)
+		var ar := edge.arrow_rect()
+		var sd := 0 if not ar.has_area() else (1 if ar.get_center().y < edge._hole.get_center().y else 2)
+		if i > 0 and sd != side:
+			flips += 1
+		side = sd
+	t.check(flips == 0, "arrow: near the top edge it keeps one side through a whole bob (flips=%d)" % flips)
+	edge.free()
 	# a question: the plain dim, not an animation
 	var q := TipOverlay.new()
 	t.root.add_child(q)

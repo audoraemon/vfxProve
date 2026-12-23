@@ -240,10 +240,8 @@ func show_card(card: Dictionary, target: Rect2, last: bool) -> void:
 	if _mode == Mode.CARD and _ph != Ph.NONE and not _suspended:
 		_stash_old()
 		can_glide = true
-	elif _mode == Mode.NONE and _ph == Ph.CLOSE and _pt <= HOLD + 0.0001:
-		can_glide = true
-	elif _ph == Ph.CLOSE:
-		_end_close()
+	elif _mode == Mode.NONE and _ph == Ph.CLOSE:
+		can_glide = true  # any close in progress: the hole turns round from where it is, the dim stays where it is
 	_card = card
 	_last = last
 	_mode = Mode.CARD
@@ -252,7 +250,7 @@ func show_card(card: Dictionary, target: Rect2, last: bool) -> void:
 	_closed_frame = -1
 	_place(target)
 	_open()
-	_begin(can_glide and from.has_area() and _hole.has_area(), from, true)
+	_begin(can_glide, from, true)
 
 
 ## A yes / no question with no target: Enter = yes, Esc = no. answered(yes) tells which.
@@ -278,7 +276,7 @@ func suspend(on: bool) -> void:
 	if on and _mode == Mode.NONE:
 		_end_close()  # a closing card has nothing left to show once a block holds
 	elif not on and _mode == Mode.CARD:
-		_begin(false, Rect2(), false)  # the block lifted: the open plays again (its chime already rang)
+		_begin(false, Rect2(), _chime_due)  # the block lifted: the open plays again; the chime still owed rings at its landing
 	_surface.queue_redraw()
 
 
@@ -408,7 +406,8 @@ func handle(event: InputEvent) -> bool:
 	var button := ev as InputEventMouseButton
 	# A press during the open, a glide or a close: the animation is over at once, then the press acts as it always did (fast players lose no time).
 	if not _suspended and (_ph == Ph.OPEN or _ph == Ph.GLIDE or _ph == Ph.CLOSE) \
-			and ((key != null and key.pressed and not key.echo) or (button != null and button.pressed)):
+			and ((key != null and key.pressed and not key.echo) or (button != null and button.pressed and button.button_index <= MOUSE_BUTTON_MIDDLE)) \
+			and not (_ph == Ph.CLOSE and _pt < HOLD):  # a close in its HOLD still waits for a chained card
 		_finish()
 	# What closed a card is swallowed whole: the key's repeat and release, the click's release (the town sees none of them).
 	if key != null and _eat_keys.has(key.keycode):
@@ -623,7 +622,7 @@ func advance(dt: float) -> void:
 			var u := clampf(_pt / GLIDE_T, 0.0, 1.0)
 			_dim_k = lerpf(_dim0, 1.0, u)
 			_card_k = 0.0
-			_hole_d = _lerp_rect(_from, _hole, _ease_io(u))
+			_hole_d = _glide_rect(_ease_io(u))
 			_fade_old()
 			if _pt >= GLIDE_T - 0.0001:
 				_land()
@@ -647,6 +646,16 @@ func advance(dt: float) -> void:
 	_sync_card()
 	_surface.queue_redraw()
 	_cards.queue_redraw()
+
+
+## The hole of a glide at progress `k`. A side with no hole is a point at the other side's centre: the spotlight irises open from it or
+## shuts down to it; no hole on either side, no hole and the dim stays.
+func _glide_rect(k: float) -> Rect2:
+	if not _from.has_area() and not _hole.has_area():
+		return Rect2()
+	var a := _from if _from.has_area() else Rect2(_hole.get_center(), Vector2.ZERO)
+	var b := _hole if _hole.has_area() else Rect2(_from.get_center(), Vector2.ZERO)
+	return _lerp_rect(a, b, k)
 
 
 func _fade_old() -> void:
@@ -756,22 +765,33 @@ func _arrow_points() -> Array[PackedVector2Array]:
 		dirs = [Vector2(-1, 0), Vector2(0, -1), Vector2(0, 1)]
 	else:
 		dirs = [Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]
-	var inside := _bounds().grow(-2.0)
+	# The side is chosen with the bob at both ends, so it never flips while the arrow bobs.
 	for d in dirs:
-		var edge := Vector2(h.get_center().x, h.position.y if d.y < 0.0 else h.end.y) if d.y != 0.0 else Vector2(h.position.x if d.x < 0.0 else h.end.x, h.get_center().y)
-		var tip := edge + d * (9.0 + bob)
-		var side := Vector2(-d.y, d.x) * ARROW
-		var pts: Array[PackedVector2Array] = []
-		for k in 2:
-			var o := d * ARROW * 0.9 * float(k)
-			pts.append(PackedVector2Array([tip + o + d * ARROW + side, tip + o, tip + o + d * ARROW - side]))
-		var ok := true
-		for ch in pts:
-			for p in ch:
-				ok = ok and inside.has_point(p)
-		if ok and not _arrow_bounds(pts).intersects(cr):
-			return pts
+		if _arrow_fits(d, BOB) and _arrow_fits(d, -BOB):
+			return _chevrons(d, bob)
 	return out
+
+
+func _chevrons(d: Vector2, bob: float) -> Array[PackedVector2Array]:
+	var h := _hole
+	var edge := Vector2(h.get_center().x, h.position.y if d.y < 0.0 else h.end.y) if d.y != 0.0 else Vector2(h.position.x if d.x < 0.0 else h.end.x, h.get_center().y)
+	var tip := edge + d * (9.0 + bob)
+	var side := Vector2(-d.y, d.x) * ARROW
+	var pts: Array[PackedVector2Array] = []
+	for k in 2:
+		var o := d * ARROW * 0.9 * float(k)
+		pts.append(PackedVector2Array([tip + o + d * ARROW + side, tip + o, tip + o + d * ARROW - side]))
+	return pts
+
+
+func _arrow_fits(d: Vector2, bob: float) -> bool:
+	var pts := _chevrons(d, bob)
+	var inside := _bounds().grow(-2.0)
+	for ch in pts:
+		for p in ch:
+			if not inside.has_point(p):
+				return false
+	return not _arrow_bounds(pts).intersects(_rect)
 
 
 static func _arrow_bounds(pts: Array[PackedVector2Array]) -> Rect2:

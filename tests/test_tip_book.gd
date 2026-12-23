@@ -32,6 +32,7 @@ static func run(t) -> void:
 	t.check(PowerBook.named_in("Spend a point to raise it") == "raise" and PowerBook.named_in(TipBook.card(&"pr_sealed").text) == "", "F1, F3: one sweep")
 	t.check(TipBook.card(&"m_gaze").trigger == &"first_gaze" and not TipBook.GUIDED.has(&"m_gaze"), "TUT-4")
 	t.check(TipBook.card(&"wm_card").trigger == &"fan_open" and TipBook.card(&"wm_wishes").target == &"card_pay", "TUT-11")
+	t.check(TipBook.card(&"wm_wishes").trigger == &"card_flipped" and TipBook.card(&"wm_wishes").after == &"wm_card", "wm_wishes waits for a flip, after wm_card")
 	t.check(TipBook.card(&"m_cast").trigger == &"guided" and TipBook.RELEASE_ON == &"m_cast", "TUT-5")
 	t.check(TipBook.for_screen(&"chamber")[0].id == &"ch_room", "a screen's cards come in order")
 	t.check(TipBook.for_event(&"first_tag").size() == 4 and TipBook.for_event(&"nothing").is_empty(), "an event raises its cards")

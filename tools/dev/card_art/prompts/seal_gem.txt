@@ -1,0 +1,3 @@
+Use the $imagegen skill to generate ONE image and save it in the current directory as seal_gem.png (square, 1024x1024). Do not write code, do not edit any other file.
+
+Three objects side by side in one row on a flat pure #FF00FF background, nothing else on it: an unbroken round red wax seal stamped with an eight-rayed star inside a plain ring (no other emblem, no scales), the same seal cracked across, a small clear white faceted gem. Leave clear magenta space between them. No text. Highly detailed pixel-art painting in exactly the style of the attached references (the first two are finished cards, shown only for their painting style; the third is a map painting in the same world); dark-fantasy medieval kingdom; light from the upper left. 

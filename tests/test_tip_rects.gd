@@ -166,21 +166,25 @@ static func _world(t) -> void:
 	map.setup(god)
 	var n := 0
 	t.check(map.tip_rect(&"first_card") == Rect2() and map.tip_rect(&"card_pay") == Rect2() and map.tip_rect(&"tier_mark") == Rect2(), "world: with the fan shut there are no card rects")
-	var seen := _drain(tips)
-	t.check(seen.is_empty(), "world: nothing shows before the fan opens (%s)" % [seen])
+	var seen0 := _drain(tips)
+	t.check(seen0.is_empty(), "world: nothing shows before the fan opens (%s)" % [seen0])
 	map.open_fan()
 	n = map.cards.size()
 	t.check(n == 2 and map.tip_canvas() == map._ui, "world: a tier 2 god deals two cards")
-	t.check(map.tip_rect(&"first_card") == WorldMap.card_rect(0, n) and map.tip_rect(&"card_pay") == WorldMap.card_pay_rect(0, n), "world: first_card and card_pay are card 0's")
-	_cards_have_rects(t, map, &"world", [], "world")
+	t.check(map.tip_rect(&"first_card") == WorldMap.card_rect(0, n) and map.tip_rect(&"card_pay") == Rect2(), "world: first_card is card 0's front; card_pay waits for a flip")
 	var tier2 := -1
 	for i in n:
 		if tier2 < 0 and map.cards[i].tier >= 2:
 			tier2 = i
 	t.check(tier2 >= 0 and map.tip_rect(&"tier_mark") == map.card_badge_rect(tier2, n), "world: tier_mark is the first Tier 2 card's badge (card %d)" % tier2)
-	t.check(WorldMap.card_rect(0, n).encloses(WorldMap.card_pay_rect(0, n)) and WorldMap.card_rect(tier2, n).encloses(map.card_badge_rect(tier2, n)), "world: the pay and badge rects lie on their card")
+	t.check(WorldMap.card_rect(tier2, n).encloses(map.card_badge_rect(tier2, n)), "world: the badge lies on its card")
+	var seen := _drain(tips)
+	t.check(seen == [&"wm_card", &"wm_tier"], "world: fan_open shows the card, and first_tier2_card the badge (%s)" % [seen])
+	map.flip(0)
+	t.check(map.tip_rect(&"card_pay") == WorldMap.card_pay_rect(0, n) and WorldMap.card_back_rect(0, n).encloses(WorldMap.card_pay_rect(0, n)), "world: after a flip card_pay is the back's pay lines")
+	_cards_have_rects(t, map, &"world", [], "world")
 	seen = _drain(tips)
-	t.check(seen == [&"wm_card", &"wm_wishes", &"wm_tier"], "world: fan_open shows the card, then its pay line, and first_tier2_card the badge (%s)" % [seen])
+	t.check(seen == [&"wm_card", &"wm_tier", &"wm_wishes"], "world: the first flip shows the wishes card (%s)" % [seen])
 	map.close_fan()
 	t.check(map.tip_rect(&"first_card") == Rect2(), "world: a folded fan has no card rect again")
 	map.free()

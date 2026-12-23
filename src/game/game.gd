@@ -706,7 +706,7 @@ func _ready() -> void:
 			mission_id = show.get_slice("-", 0)
 			loadout = MissionBook.get_mission(mission_id).default_loadout
 			go_to(Screen.MISSION)
-		"slots", "god-select", "hub", "hub-capped", "world", "tree", "faith", "faith-dial", "cards-fan", "cards-fan-raised", "results-endless", "prepare-endless", "pause-endless", "remembrance":
+		"slots", "god-select", "hub", "hub-capped", "world", "tree", "faith", "faith-dial", "cards-fan", "cards-fan-raised", "cards-fan-flipped", "cards-fan-five", "cards-fan-hunt", "results-endless", "prepare-endless", "pause-endless", "remembrance":
 			# Endless Night's screens (god P1), for the photographs: a fixture god on the dev fill, in the show's own slot files.
 			_show_endless(show)
 		"hub-hunt", "hub-sealed", "prepare-hunt", "prepare-sealed", "results-hunt-won", "results-hunt-lost", "pause-hunt":
@@ -1173,7 +1173,7 @@ func go_to(to: int) -> void:
 			var world := WorldMap.new()
 			world.name = "World"
 			add_child(world)
-			world.setup(god, dev)
+			world.setup(god, dev, settings != null and settings.short_transitions)
 			world.action.connect(_on_world_action.bind(world))
 			_screen_node = world
 		_:
@@ -1435,7 +1435,22 @@ func descend_info() -> Dictionary:
 		if def != null:
 			title = def.name
 			tier = def.tier
-	return {"title": title, "line": DescendTransition.info_line(look, tier, god_name), "look": look, "chamber": _in_endless}
+	var info := {"title": title, "line": DescendTransition.info_line(look, tier, god_name), "look": look, "chamber": _in_endless}
+	if _in_endless and god != null and mission_id != "":
+		info["card"] = {"id": mission_id, "tier": night_tier, "dark": HuntBook.has(mission_id) or CrusadeBook.is_crusade(mission_id),
+			"god": god.type, "name": title, "type": _card_type(mission_id)}
+	return info
+
+
+## The card's type line, as WorldMap.card_text() words it (the vortex card's symbol comes from it).
+func _card_type(id: String) -> String:
+	if CrusadeBook.is_crusade(id):
+		return "Crusade"
+	if TutorialNight.is_id(id):
+		return "Guided night"
+	if HuntBook.has(id):
+		return "Lantern Hunt"
+	return TierBook.type_of(id)
 
 
 ## Never green (descend transition spec): the battlefield's bare clear colour (CLEAR, a grass green) is not what shows while a night is
@@ -2338,9 +2353,12 @@ func _show_endless(show: String) -> void:
 			god.set_floor(2)
 			_write_god()
 			go_to(Screen.FAITH)
-		"cards-fan", "cards-fan-raised":
+		"cards-fan", "cards-fan-raised", "cards-fan-flipped", "cards-fan-five", "cards-fan-hunt":
 			# The card fan of a Tier 2 god in Aldermere (Mission Cards §3); -raised: floor 2 on a Tier 2 supported layout, so the tag shows.
-			god = _show_god(10, 2)
+			# -flipped: card 1 turned to its back; -five: a Tier 5 god's five cards; -hunt: a due Hunt, the one dark card.
+			god = _show_god(10, 5 if show == "cards-fan-five" else 2)
+			if show == "cards-fan-hunt":
+				god.notice = GodSlot.NOTICE_MAX
 			if show == "cards-fan-raised":
 				god.bought["difficulty"] = 1
 				ScaleBook.force_supported = 2
@@ -2348,6 +2366,9 @@ func _show_endless(show: String) -> void:
 			_write_god()
 			go_to(Screen.WORLD)
 			(_screen_node as WorldMap).open_fan()
+			if show == "cards-fan-flipped":
+				(_screen_node as WorldMap).flip(1)
+				(_screen_node as WorldMap).skip_motion()
 		"results-endless":
 			result = SAMPLE_ENDLESS_RESULT.duplicate(true)
 			go_to(Screen.RESULTS)

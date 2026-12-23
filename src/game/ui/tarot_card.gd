@@ -1,0 +1,563 @@
+class_name TarotCard
+extends RefCounted
+## One mission card as a tarot card (Tarot Mission Cards): the face geometry, the front (art, then ink on top), the back (parchment with the
+## text a card has always carried) and the text fitting. All static: the fan (Task 4), Prepare and the Descend vortex draw cards with it.
+## `fx` (all keys optional): t seconds, lit 0..1, shine -1 or 0..1, curl 0..1, glint -1 or 0..1, no_text (the art-only face).
+
+## The drift swings 0.8 r sideways, so its reach from its point is 1.8 r.
+const DRIFT_REACH := 1.8
+
+## Height divided by width.
+const TAROT := 1.7
+const NAME_LINES := 2
+const FATE_LINES := 2
+const NAME_STEP := 14.0
+const MEDALLION_K := 0.17
+const BORDER_K := 0.07
+const BACK_BORDER_K := 0.05
+const BAND_H := 18.0
+const PAY_H := 26.0
+const BUTTON_H := 14.0
+## The frame's colour per metal where the kit art is missing.
+const METAL_COL := {
+	"bronze": Color("a06a3a"), "silver": Color("b4bcc8"), "gold": Color("d8b23a"), "gilded": Color("e8c24a"),
+	"radiant": Color("f6e08a"), "dark": Color("5a3a34"),
+}
+## Ink on the dark metal (Hunt, Crusade).
+const INK_ON_DARK := Color(0.94, 0.886, 0.769)
+const LIT_OFF := Color(0.42, 0.33, 0.24)
+
+static var _clipped := false
+static var _layouts := {}
+static var _widths := {}
+static var _fates := {}
+static var _inks := {}
+
+
+## What a card face needs: the card's ids and metal, its symbol and fate line, the god, and the card text (`tx` is WorldMap.card_text()).
+static func face(card: MissionCard, name: String, tx: Dictionary, god_type: String, unplayed: bool, cracked: bool) -> Dictionary:
+	var dark := card.hunt or card.crusade
+	return {
+		"id": card.id, "name": name, "tier": card.tier, "own_tier": card.own_tier, "dark": dark,
+		"metal": MissionCardArt.metal(card.tier, dark), "symbol": MissionCardArt.symbol_slug(String(tx.get("type", ""))),
+		"fate": CardLore.fate(card.id), "god": god_type, "unplayed": unplayed, "cracked": cracked, "tx": tx,
+	}
+
+
+# ---------------------------------------------------------------- geometry
+
+## The front's parts inside `r`: border, medallion (top, over the border), banner (1-2 name lines), art window, fate plate (2 lines),
+## the symbol and the seal on the art's bottom corners, and the gem on the bottom border. `no_text` lays out the art-only face: no banner,
+## no plate, the art grows into their room.
+static func front_layout(r: Rect2, name: String, no_text := false, lines_min := 0) -> Dictionary:
+	var sz := r.size.round()  # a card mid-motion has a fractional size: the layout is measured (and cached) on whole units
+	var key := "%d|%d|%s|%s|%s|%d" % [int(sz.x), int(sz.y), name, no_text, MissionCardArt.kit_ready(), lines_min]
+	if not _layouts.has(key):
+		if _layouts.size() > 256:
+			_layouts.clear()
+		var raw := _front_layout_at(Rect2(Vector2.ZERO, sz), name, no_text, lines_min)
+		_layouts[key] = raw
+	var rel: Dictionary = _layouts[key]
+	var out := {"border": rel.border, "name_lines": rel.name_lines}
+	for part in ["medallion", "banner", "art", "plate", "symbol", "seal", "gem"]:
+		var q: Rect2 = rel[part]
+		out[part] = q if q == Rect2() else Rect2(q.position + r.position, q.size)
+	return out
+
+
+## front_layout() measured for a card at the origin (cached by size, name and variant: the layout has no position).
+static func _front_layout_at(r: Rect2, name: String, no_text: bool, lines_min: int) -> Dictionary:
+	var b := roundf(r.size.x * BORDER_K)
+	var d := roundf(r.size.x * MEDALLION_K)
+	var inner_x := r.position.x + b
+	var inner_w := r.size.x - 2.0 * b
+	var medallion := Rect2(roundf(r.get_center().x - d * 0.5), r.position.y + 1.0, d, d)
+	var banner := Rect2()
+	var plate := Rect2()
+	var lines := PackedStringArray()
+	var art := Rect2()
+	if no_text:
+		art = Rect2(inner_x, r.position.y + b, inner_w, r.size.y - 2.0 * b)
+	else:
+		lines = name_lines(name, name_room(inner_w))
+		var rows := maxi(lines.size(), lines_min)  # a fan keeps one banner height; a shorter name is centred in it
+		banner = Rect2(inner_x, medallion.end.y, inner_w, NAME_STEP * float(rows) + (10.0 + 4.0 * float(rows - 1) if MissionCardArt.kit_ready() else 4.0))
+		var ph := ceilf(UiTheme.LINE_SMALL * float(FATE_LINES) / (MissionCardArt.PLATE_BAND.y - MissionCardArt.PLATE_BAND.x)) if MissionCardArt.kit_ready() else UiTheme.LINE_SMALL * float(FATE_LINES) + 4.0
+		plate = Rect2(r.position.x + 1.0, r.end.y - b - 1.0 - ph, r.size.x - 2.0, ph)
+		var top := banner.end.y + 1.0
+		art = Rect2(inner_x, top, inner_w, plate.position.y - 1.0 - top)
+	return {
+		"border": b, "medallion": medallion, "banner": banner, "name_lines": lines, "art": art, "plate": plate,
+		"symbol": Rect2(art.position + Vector2(8.0, art.size.y - 22.0), Vector2(14.0, 14.0)),  # its roundel (grown 4) sits 4 u inside the art
+		"seal": Rect2(art.position + Vector2(art.size.x - 22.0, art.size.y - 24.0), Vector2(20.0, 22.0)),
+		"gem": Rect2(roundf(r.get_center().x - 5.0), r.end.y - roundf(b * 0.5) - 5.0, 10.0, 10.0),
+	}
+
+
+## The room a banner of width `w` gives its name: between the painted ends (6 u of padding when the kit is not installed).
+static func name_room(w: float) -> float:
+	return w * (1.0 - 2.0 * MissionCardArt.BANNER_FLAT) if MissionCardArt.kit_ready() else w - 6.0
+
+
+## The room a plate of width `w` gives its fate line.
+static func fate_room(w: float) -> float:
+	return w * (1.0 - 2.0 * MissionCardArt.PLATE_FLAT) if MissionCardArt.kit_ready() else w - 6.0
+
+
+## How many banner lines `name` needs on a card `w` wide (1 or 2): a fan passes its largest to every card (front_layout's lines_min).
+static func name_line_count(w: float, name: String) -> int:
+	return name_lines(name, name_room(w - 2.0 * roundf(w * BORDER_K))).size()
+
+
+## A card name in the bold lettering: at most two lines, the last cut with ".." when it still does not fit.
+static func name_lines(name: String, room: float) -> PackedStringArray:
+	var lines := TarotCard.wrap_lines(name, room, WorldMap.NAME_SIZE, WorldMap.bold())
+	if lines.size() <= NAME_LINES:
+		return lines
+	var last := " ".join(lines.slice(NAME_LINES - 1))
+	while last.length() > 3 and _width(last + "..", WorldMap.NAME_SIZE, WorldMap.bold()) > room:
+		last = last.substr(0, last.length() - 1)
+	return PackedStringArray([lines[0], last.strip_edges() + ".."])
+
+
+## The back's parts inside `r`: the text room, the trait band (the same height on every card), the pay lines and the DESCEND button.
+static func back_layout(r: Rect2) -> Dictionary:
+	var b := roundf(r.size.x * BACK_BORDER_K)
+	var x := r.position.x + b + 2.0
+	var w := r.size.x - 2.0 * (b + 2.0)
+	var descend := Rect2(x, r.end.y - b - 4.0 - BUTTON_H, w, BUTTON_H)
+	var pay := Rect2(x, descend.position.y - 3.0 - PAY_H, w, PAY_H)
+	var band := Rect2(x, pay.position.y - 1.0 - BAND_H, w, BAND_H)
+	var top := r.position.y + b + 2.0
+	return {"text": Rect2(x, top, w, band.position.y - 2.0 - top), "band": band, "pay": pay, "descend": descend}
+
+
+# ---------------------------------------------------------------- front
+
+static func draw_front_art(on: CanvasItem, r: Rect2, f: Dictionary, fx: Dictionary) -> void:
+	var no_text: bool = fx.get("no_text", false)
+	var t: float = fx.get("t", 0.0)
+	var L := front_layout(r, String(f.name), no_text, int(f.get("name_min", 0)))
+	var metal: String = f.metal
+	var mid: Color = METAL_COL.get(metal, METAL_COL["bronze"])
+	var dark: bool = f.dark
+	var ground := WorldMap.HUNT_GROUND if dark else WorldMap.CARD
+	var art: Rect2 = L.art
+	var stock := MissionCardArt.piece("back")
+	if stock != null:
+		on.draw_texture_rect(stock, r, false, Color(0.5, 0.2, 0.2) if dark else Color.WHITE)  # the same card stock as the back
+	else:
+		on.draw_rect(r, ground)
+	_cover(on, MissionCardArt.texture(String(f.id)), art)
+	_living(on, art, String(f.id), t)
+	var shine: float = fx.get("shine", -1.0)
+	if shine >= 0.0:
+		_shine(on, art, shine)
+	var glint: float = fx.get("glint", -1.0)
+	if glint >= 0.0:
+		_star(on, art.position + Vector2(art.size.x * glint, art.size.y * 0.3), 7.0, 0.9 * sin(glint * PI))
+	_frame(on, r, float(L.border), metal, mid)
+	if not no_text:
+		var btex := MissionCardArt.piece("banner_%s" % metal)
+		if btex != null:
+			on.draw_texture_rect(btex, L.banner, false)
+		else:
+			_plate_fallback(on, L.banner, ground, mid)
+		var ptex := MissionCardArt.piece("plate_%s" % metal)
+		if ptex != null:
+			on.draw_texture_rect(ptex, L.plate, false)
+		else:
+			_plate_fallback(on, L.plate, ground, mid)
+	var med: Rect2 = L.medallion
+	var mtex := MissionCardArt.piece("medallion_%s" % metal)
+	if mtex != null:
+		on.draw_texture_rect(mtex, med, false)
+	else:
+		on.draw_circle(med.get_center(), med.size.x * 0.5, mid)
+		on.draw_circle(med.get_center(), med.size.x * 0.5 - 2.0, ground)
+	var gcol: Color = WorldMap.GOD_COL.get(String(f.god), UiTheme.COL_GOLD)
+	var gem: Rect2 = L.gem
+	var gtex := MissionCardArt.piece("gem")
+	if gtex != null:
+		on.draw_texture_rect(gtex, gem, false, gcol)
+	else:
+		on.draw_circle(gem.get_center(), gem.size.x * 0.5, gcol)
+	var sym := MissionCardArt.piece("symbol_%s" % f.symbol)
+	var sr: Rect2 = L.symbol
+	var disc := sr.grow(4.0)  # a roundel under the symbol, so it reads on a busy painting
+	if mtex != null:
+		on.draw_texture_rect(mtex, disc, false)
+	else:
+		on.draw_circle(disc.get_center(), disc.size.x * 0.5, Color(0.0, 0.0, 0.0, 0.7))
+	if sym != null:
+		on.draw_texture_rect(sym, sr, false)
+	else:
+		_diamond(on, sr.get_center(), sr.size.x * 0.5, mid)
+	if f.unplayed:
+		var seal: Rect2 = L.seal
+		var stex := MissionCardArt.piece("seal_cracked" if f.cracked else "seal")
+		if stex != null:
+			on.draw_texture_rect(stex, seal, false)
+		else:
+			on.draw_circle(seal.get_center(), 10.0, WorldMap.WAX)
+			if f.cracked:
+				on.draw_line(seal.get_center() + Vector2(-3.0, -8.0), seal.get_center() + Vector2(2.0, 8.0), Color(0.12, 0.03, 0.02), 1.5)
+	if metal == "gilded":
+		for c: Vector2 in [r.position, Vector2(r.end.x, r.position.y), Vector2(r.position.x, r.end.y), r.end]:
+			on.draw_circle(c, 3.0, mid.lightened(0.3))
+	elif metal == "radiant":
+		var pulse := 0.5 + 0.5 * sin(t * 2.4)
+		for k in 3:
+			on.draw_rect(r.grow(float(k) + 1.0), Color(mid.r, mid.g, mid.b, (0.22 - 0.06 * float(k)) * (0.5 + pulse)), false, 1.0)
+	var curl: float = fx.get("curl", 0.0)
+	if curl > 0.0:
+		var s := 6.0 + 18.0 * curl
+		var corner := r.end
+		on.draw_colored_polygon(PackedVector2Array([corner, corner + Vector2(-s, 0.0), corner + Vector2(0.0, -s)]), Color(0.0, 0.0, 0.0, 0.35))
+		on.draw_colored_polygon(PackedVector2Array([corner + Vector2(-s, 0.0), corner + Vector2(-s, -s), corner + Vector2(0.0, -s)]), ground.lightened(0.25))
+
+
+static func draw_front_ink(on: CanvasItem, r: Rect2, f: Dictionary, fx: Dictionary) -> void:
+	var no_text: bool = fx.get("no_text", false)
+	var L := front_layout(r, String(f.name), no_text, int(f.get("name_min", 0)))
+	var pair := _ink_pair("medallion_%s" % f.metal, String(f.metal))
+	var ink: Color = pair[0]
+	var shade: Color = pair[1]
+	var med: Rect2 = L.medallion
+	var numeral := WorldMap._roman(int(f.tier))
+	_ink(on, Vector2(roundf(med.get_center().x - _cwidth(numeral, WorldMap.NAME_SIZE, true) * 0.5), med.get_center().y + 5.0), numeral, WorldMap.NAME_SIZE, ink, WorldMap.bold(), shade)
+	if not no_text:
+		var banner: Rect2 = L.banner
+		var bpair := _ink_pair("banner_%s" % f.metal, String(f.metal))
+		var k := 0
+		for line in L.name_lines:
+			_ink(on, Vector2(roundf(banner.get_center().x - _cwidth(line, WorldMap.NAME_SIZE, true) * 0.5), banner.position.y + roundf((banner.size.y - NAME_STEP * float(L.name_lines.size())) * 0.5) + 11.0 + NAME_STEP * float(k)), line, WorldMap.NAME_SIZE, bpair[0], WorldMap.bold(), bpair[1])
+			k += 1
+		var plate: Rect2 = L.plate
+		var ppair := _ink_pair("plate_%s" % f.metal, String(f.metal))
+		var band_top := plate.position.y + (plate.size.y * MissionCardArt.PLATE_BAND.x if MissionCardArt.kit_ready() else 2.0)
+		var fate := _fate_lines(String(f.fate), fate_room(plate.size.x))
+		for j in mini(fate.size(), FATE_LINES):
+			var line := fate[j]
+			_ink(on, Vector2(roundf(plate.get_center().x - _cwidth(line, UiTheme.SIZE_SMALL, false) * 0.5), band_top + 10.0 + UiTheme.LINE_SMALL * float(j)), line, UiTheme.SIZE_SMALL, ppair[0], null, ppair[1])
+	var curl: float = fx.get("curl", 0.0)
+	if curl > 0.0:
+		_curl_arrow(on, Vector2(r.end.x - 12.0, r.end.y - 9.0), ink, shade)
+
+
+## A small turn-over arrow (three quarters of a circle and a head) at `c`, drawn in lines: the font has no such glyph. Shadowed 1 u down-right.
+static func _curl_arrow(on: CanvasItem, c: Vector2, ink: Color, shade: Color) -> void:
+	for pass_i in 2:
+		var o := Vector2.ONE if pass_i == 0 else Vector2.ZERO
+		var col := shade if pass_i == 0 else ink
+		if col.a <= 0.0:
+			continue
+		on.draw_arc(c + o, 3.5, -PI * 0.5, PI, 10, col, 1.0)
+		var tip := c + o + Vector2(-3.5, 0.0)
+		on.draw_colored_polygon(PackedVector2Array([tip + Vector2(-2.5, 0.5), tip + Vector2(2.5, 0.5), tip + Vector2(0.0, -3.0)]), col)
+
+
+# ---------------------------------------------------------------- back
+
+static func draw_back_art(on: CanvasItem, r: Rect2, f: Dictionary, fx: Dictionary) -> void:
+	var L := back_layout(r)
+	var dark: bool = f.dark
+	var metal: String = f.metal
+	var mid: Color = METAL_COL.get(metal, METAL_COL["bronze"])
+	var back := MissionCardArt.piece("back")
+	if back != null:
+		on.draw_texture_rect(back, r, false, Color(0.5, 0.2, 0.2) if dark else Color.WHITE)
+	else:
+		on.draw_rect(r, WorldMap.HUNT_GROUND if dark else WorldMap.CARD)
+	var em := MissionCardArt.emblem(String(f.god))
+	if em != null:
+		var side := minf(r.size.x * 0.8, r.size.y * 0.5)
+		var gcol: Color = WorldMap.GOD_COL.get(String(f.god), UiTheme.COL_GOLD)
+		on.draw_texture_rect(em, Rect2(r.get_center() - Vector2(side, side) * 0.5, Vector2(side, side)), false, Color(gcol.r, gcol.g, gcol.b, 0.14))
+	_frame(on, r, roundf(r.size.x * BACK_BORDER_K), metal, mid)
+	if fx.get("bare", false):
+		return  # the dealt card's plain back: the frame and the emblem, none of the words' furniture
+	var accent := WorldMap.HUNT_GOLD if dark else WorldMap.WAX
+	var chips := _chips(L.band, f.tx)
+	if not chips.is_empty():  # the band keeps its room; it is filled only when there is something on it
+		on.draw_rect(L.band, Color(0.0, 0.0, 0.0, 0.14))
+	for chip: Array in chips:
+		on.draw_rect(chip[0], accent.darkened(0.2))
+	var lit: float = fx.get("lit", 0.0)
+	var btn: Rect2 = L.descend
+	on.draw_rect(btn, (WorldMap.HUNT_GOLD.darkened(0.45) if dark else WorldMap.WAX) if lit > 0.5 else LIT_OFF)
+
+
+static func draw_back_ink(on: CanvasItem, r: Rect2, f: Dictionary, fx: Dictionary) -> void:
+	var L := back_layout(r)
+	var tx: Dictionary = f.tx
+	var dark: bool = f.dark
+	var ink := _ink_col(f)
+	var accent := WorldMap.HUNT_GOLD if dark else WorldMap.WAX
+	_body(on, L.text, tx, ink, accent)
+	for chip: Array in _chips(L.band, tx):
+		var cr: Rect2 = chip[0]
+		_ink(on, Vector2(cr.position.x + 3.0, cr.position.y + 10.5), WorldMap._clip(String(chip[1]), cr.size.x - 4.0), UiTheme.SIZE_SMALL, UiTheme.COL_TEXT)
+	var pay: Rect2 = L.pay
+	var py := pay.position.y + 10.0
+	for part in String(tx.pay).split(" · "):
+		_ink(on, Vector2(pay.position.x, py), WorldMap._clip(part, pay.size.x), UiTheme.SIZE_SMALL, ink)
+		py += 12.0
+	var btn: Rect2 = L.descend
+	var label := "DESCEND"
+	UiTheme.text(on, Vector2(roundf(btn.get_center().x - UiTheme.width(label, UiTheme.SIZE_SMALL) * 0.5), btn.position.y + 10.5), label, UiTheme.SIZE_SMALL, UiTheme.COL_TEXT)
+
+
+## True when the back at `r` holds `tx` with no line dropped for want of room (measures, draws nothing).
+static func back_text_fits(r: Rect2, tx: Dictionary) -> bool:
+	_body(null, back_layout(r).text, tx, Color.WHITE, Color.WHITE)
+	return not _clipped
+
+
+## The back's text: type and badge, name, raised tag, goal and the tier lines in their line budgets, clipped to the room (a line that
+## would cross the band is dropped, the last kept one ending in ".."). `on` null only measures; `_clipped` says whether the room cut anything.
+static func _body(on: CanvasItem, text: Rect2, tx: Dictionary, ink: Color, accent: Color) -> float:
+	_clipped = false
+	var x := text.position.x
+	var room := text.size.x
+	var limit := text.end.y
+	var y := text.position.y + 11.0
+	var badge: String = tx.badge
+	var bw := UiTheme.width(badge, UiTheme.SIZE_SMALL)
+	if on != null:
+		_ink(on, Vector2(x, y), WorldMap._clip(String(tx.type).to_upper(), room - bw - 4.0), UiTheme.SIZE_SMALL, ink)
+		_ink(on, Vector2(text.end.x - bw, y), badge, UiTheme.SIZE_SMALL, accent)
+	y += 13.0
+	y = _para(on, x, y, String(tx.name), room, 2, ink, WorldMap.bold(), limit)
+	var raised: String = tx.raised
+	if raised != "":
+		if on != null:
+			_ink(on, Vector2(x, y + 1.0), raised, UiTheme.SIZE_SMALL, accent)
+		y += 12.0
+	y += 3.0
+	y = _para(on, x, y, String(tx.goal), room, 6, ink, null, limit)
+	y += 3.0
+	for line in tx.lines:
+		if line != "":
+			y = _para(on, x, y, "+ " + String(line), room, 3, ink, null, limit)
+	return y
+
+
+## `s` wrapped to `room` and written from baseline `y` in at most `max_lines` lines (the last cut with ".."); returns the y under it. A
+## `face` (the lettering) is drawn at NAME_SIZE.
+static func _para(on: CanvasItem, x: float, y: float, s: String, room: float, max_lines: int, col: Color, face: Font, limit: float) -> float:
+	var size := UiTheme.SIZE_SMALL if face == null else WorldMap.NAME_SIZE
+	var lines := TarotCard.wrap_lines(s, room, size, face)
+	var step := UiTheme.LINE_SMALL if face == null else float(WorldMap.NAME_SIZE) + 1.0
+	var fit := mini(lines.size(), max_lines)
+	while fit > 0 and y + step * float(fit) > limit + 2.0:
+		fit -= 1
+	if fit < mini(lines.size(), max_lines):
+		_clipped = true
+	var cut := fit < lines.size()
+	for k in fit:
+		var line := lines[k]
+		if k == fit - 1 and cut:
+			line += " .."
+			while line.length() > 3 and _width(line, size, face) > room:
+				line = line.substr(0, line.length() - 3).strip_edges() + " .."
+		if on != null:
+			_ink(on, Vector2(x, y), line, size, col, face)
+		y += step
+	return y
+
+
+## `s` broken into lines no wider than `room` at word boundaries (`face` null: the UI font at `size`).
+static func wrap_lines(s: String, room: float, size: int, face: Font) -> PackedStringArray:
+	var out := PackedStringArray()
+	var line := ""
+	for word in s.split(" ", false):
+		var tried: String = word if line == "" else line + " " + word
+		if line != "" and _width(tried, size, face) > room:
+			out.append(line)
+			line = word
+		else:
+			line = tried
+	if line != "":
+		out.append(line)
+	return out
+
+
+## A line's width, measured once (the front's centred lines are drawn every frame).
+static func _cwidth(s: String, size: int, bold: bool) -> float:
+	var key := "%s|%d|%s" % [s, size, bold]
+	if not _widths.has(key):
+		if _widths.size() > 512:
+			_widths.clear()
+		_widths[key] = _width(s, size, WorldMap.bold() if bold else null)
+	return _widths[key]
+
+
+## A fate line wrapped to `room`, measured once.
+static func _fate_lines(fate: String, room: float) -> PackedStringArray:
+	var key := "%s|%s" % [fate, room]
+	if not _fates.has(key):
+		if _fates.size() > 128:
+			_fates.clear()
+		_fates[key] = TarotCard.wrap_lines(fate, room, UiTheme.SIZE_SMALL, null)
+	return _fates[key]
+
+
+static func _width(s: String, size: int, face: Font) -> float:
+	return UiTheme.width(s, size) if face == null else face.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+
+
+## The front's lettering on a kit piece: dark ink when the piece's middle is light (luminance > 0.45), cream when it is dark; the shadow
+## (1 u down-right) is the opposite tone. Sampled once per piece; no piece: by the metal's name. Returns [ink, shadow].
+static func _ink_pair(piece: String, metal: String) -> Array:
+	if _inks.has(piece):
+		return _inks[piece]
+	var light := metal != "dark"
+	var tex := MissionCardArt.piece(piece)
+	if tex != null:
+		var img := tex.get_image()
+		if img != null and not img.is_empty():
+			if img.is_compressed() and img.decompress() != OK:
+				img = null  # unreadable: the metal's name decides
+		if img != null and not img.is_empty():
+			var w := img.get_width()
+			var h := img.get_height()
+			var sum := 0.0
+			var n := 0
+			for y in range(int(h * 0.35), int(h * 0.65), maxi(1, int(h / 16.0))):
+				for x in range(int(w * 0.35), int(w * 0.65), maxi(1, int(w / 32.0))):
+					var c := img.get_pixel(x, y)
+					if c.a > 0.5:
+						sum += c.get_luminance()
+						n += 1
+			if n > 0:
+				light = sum / float(n) > 0.45
+	var pair := [WorldMap.INK, Color(0.97, 0.92, 0.78, 0.55)] if light else [INK_ON_DARK, Color(0.0, 0.0, 0.0, 0.7)]
+	_inks[piece] = pair
+	return pair
+
+
+static func _ink(on: CanvasItem, at: Vector2, s: String, size: int, col: Color, face: Font = null, shade := Color(0.0, 0.0, 0.0, 0.0)) -> void:
+	if shade.a > 0.0:
+		on.draw_string(face if face != null else UiTheme.font_for(size), at + Vector2.ONE, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, shade)
+	on.draw_string(face if face != null else UiTheme.font_for(size), at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
+
+
+static func _ink_col(f: Dictionary) -> Color:
+	return WorldMap.HUNT_GOLD if f.dark else WorldMap.INK
+
+
+## The trait chips on the band: [Rect2, name] each.
+static func _chips(band: Rect2, tx: Dictionary) -> Array:
+	var out := []
+	var cx := band.position.x + 2.0
+	for d: TraitDef in tx.get("traits", []):
+		var w := minf(UiTheme.width(d.name, UiTheme.SIZE_SMALL) + 6.0, band.end.x - cx - 2.0)
+		out.append([Rect2(cx, band.position.y + 2.0, w, band.size.y - 4.0), d.name])
+		cx += w + 3.0
+	return out
+
+
+# ---------------------------------------------------------------- drawing helpers
+
+## The painting cropped to fill `dst` (cover), centred.
+static func _cover(on: CanvasItem, tex: Texture2D, dst: Rect2) -> void:
+	var ts := Vector2(tex.get_width(), tex.get_height())
+	var k := maxf(dst.size.x / ts.x, dst.size.y / ts.y)
+	var src_size := dst.size / k
+	on.draw_texture_rect_region(tex, dst, Rect2((ts - src_size) * 0.5, src_size))
+
+
+## Where painting point `p` (0..1 of the painting) lands in `dst` under _cover's cropping (visible when `dst.has_point` of it).
+static func cover_point(ts: Vector2, dst: Rect2, p: Vector2) -> Vector2:
+	var k := maxf(dst.size.x / ts.x, dst.size.y / ts.y)
+	return dst.position + (p * ts - (ts - dst.size / k) * 0.5) * k
+
+
+## Radius of a living touch of `kind` and nominal `size` (px) so that its whole reach stays within `edge` px of the art's nearest side.
+static func touch_radius(kind: String, size: float, edge: float) -> float:
+	match kind:
+		"glint":
+			return minf(size, edge)
+		"drift":
+			return minf(size * 0.5, edge / DRIFT_REACH)
+	return minf(size * 0.5, edge)
+
+
+## The farthest a touch of `kind` and radius `r` reaches from its point (a drift also swings sideways).
+static func touch_reach(kind: String, r: float) -> float:
+	return r * DRIFT_REACH if kind == "drift" else r
+
+
+static func _plate_fallback(on: CanvasItem, dst: Rect2, ground: Color, mid: Color) -> void:
+	on.draw_rect(dst, ground)
+	on.draw_rect(dst, mid, false, 1.0)
+
+
+## The metal frame: the nine-slice from the kit, or four border strips in the metal's mid colour.
+static func _frame(on: CanvasItem, r: Rect2, b: float, metal: String, mid: Color) -> void:
+	var tex := MissionCardArt.piece("frame_%s" % metal)
+	if tex == null:
+		on.draw_rect(Rect2(r.position, Vector2(r.size.x, b)), mid)
+		on.draw_rect(Rect2(Vector2(r.position.x, r.end.y - b), Vector2(r.size.x, b)), mid)
+		on.draw_rect(Rect2(r.position + Vector2(0.0, b), Vector2(b, r.size.y - 2.0 * b)), mid)
+		on.draw_rect(Rect2(Vector2(r.end.x - b, r.position.y + b), Vector2(b, r.size.y - 2.0 * b)), mid)
+		return
+	var tw := float(tex.get_width())
+	var th := float(tex.get_height())
+	var s := minf(float(MissionCardArt.FRAME_SLICE_PX), minf(tw, th) / 3.0)  # never past a third of the picture
+	b = minf(b, minf(r.size.x, r.size.y) / 3.0)  # nor of the target
+	var sx := PackedFloat32Array([0.0, s, tw - s, tw])
+	var sy := PackedFloat32Array([0.0, s, th - s, th])
+	var dx := PackedFloat32Array([r.position.x, r.position.x + b, r.end.x - b, r.end.x])
+	var dy := PackedFloat32Array([r.position.y, r.position.y + b, r.end.y - b, r.end.y])
+	for j in 3:
+		for i in 3:
+			if i == 1 and j == 1:
+				continue
+			on.draw_texture_rect_region(tex, Rect2(dx[i], dy[j], dx[i + 1] - dx[i], dy[j + 1] - dy[j]), Rect2(sx[i], sy[j], sx[i + 1] - sx[i], sy[j + 1] - sy[j]))
+
+
+## The living touches of a mission's painting (CardLore.life, points in painting space) at time `t`. A point is mapped through the same
+## cover crop as the art; one the crop hides is skipped, and the shape is kept inside the art window.
+static func _living(on: CanvasItem, art: Rect2, id: String, t: float) -> void:
+	var tex := MissionCardArt.texture(id)
+	var ts := Vector2(tex.get_width(), tex.get_height())
+	for it: Dictionary in CardLore.life(id):
+		var at := cover_point(ts, art, Vector2(it.at))
+		if not art.has_point(at):
+			continue
+		var edge := minf(minf(at.x - art.position.x, art.end.x - at.x), minf(at.y - art.position.y, art.end.y - at.y))
+		var kind := String(it.kind)
+		var r := touch_radius(kind, float(it.size) * art.size.x, edge)
+		var ph := t / float(it.period) * TAU
+		match kind:
+			"glint":
+				_star(on, at, r, maxf(0.0, sin(ph)))
+			"flicker":
+				on.draw_circle(at, r, Color(1.0, 0.8, 0.4, 0.18 + 0.12 * sin(ph * 7.0 + at.x)))
+			"drift":
+				on.draw_circle(at + Vector2(sin(ph) * r * (DRIFT_REACH - 1.0), 0.0), r, Color(1.0, 1.0, 1.0, 0.07))
+
+
+## A four-point glint of reach `size` and strength `a`.
+static func _star(on: CanvasItem, at: Vector2, size: float, a: float) -> void:
+	if a <= 0.0:
+		return
+	var col := Color(1.0, 0.97, 0.85, clampf(a, 0.0, 1.0))
+	on.draw_line(at - Vector2(size, 0.0), at + Vector2(size, 0.0), col, 1.0)
+	on.draw_line(at - Vector2(0.0, size), at + Vector2(0.0, size), col, 1.0)
+	on.draw_circle(at, maxf(1.0, size * 0.18), col)
+
+
+## The foil shine: a slanted light band sweeping over the art, `u` 0..1.
+static func _shine(on: CanvasItem, art: Rect2, u: float) -> void:
+	var x := art.position.x - art.size.y * 0.5 + u * (art.size.x + art.size.y)
+	var band := PackedVector2Array([Vector2(x, art.end.y), Vector2(x + art.size.y * 0.5, art.position.y), Vector2(x + art.size.y * 0.5 + 14.0, art.position.y), Vector2(x + 14.0, art.end.y)])
+	var box := PackedVector2Array([art.position, Vector2(art.end.x, art.position.y), art.end, Vector2(art.position.x, art.end.y)])
+	for poly: PackedVector2Array in Geometry2D.intersect_polygons(band, box):
+		on.draw_colored_polygon(poly, Color(1.0, 1.0, 1.0, 0.22))
+
+
+static func _diamond(on: CanvasItem, c: Vector2, s: float, col: Color) -> void:
+	on.draw_colored_polygon(PackedVector2Array([c + Vector2(0.0, -s), c + Vector2(s, 0.0), c + Vector2(0.0, s), c + Vector2(-s, 0.0)]), col)

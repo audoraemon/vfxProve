@@ -566,6 +566,12 @@ const CATALOG := {
 	&"descend_wind": {"path": "res://assets/audio/descend/descend_wind.wav", "db": -17.0},
 	&"descend_part": {"path": "res://assets/audio/descend/descend_part.wav", "db": -17.5},
 	&"descend_land": {"path": "res://assets/audio/descend/descend_land.wav", "db": -14.0},
+	# The World Map's tarot card fan (Tarot Mission Cards; WorldMap plays them through UiSound; procedural, noise and oscillators only, by
+	# tools/audio/procedural/cards/<cue>.py): a soft paper swish as each card lands in the deal, a paper flip when one turns over, a low
+	# warm chime when one is chosen.
+	&"card_deal": {"path": "res://assets/audio/cards/card_deal.wav", "db": -20.0},
+	&"card_flip": {"path": "res://assets/audio/cards/card_flip.wav", "db": -16.0},
+	&"card_choose": {"path": "res://assets/audio/cards/card_choose.wav", "db": -14.0},
 	# The God's Chamber (step 7, ChamberSound plays them on the Ambience bus; tools/audio/foley/chamber/): the room's bed -- the brazier's
 	# crackle over a soft room tone -- the occasional room sounds, and the chime and swell of a state first seen.
 	&"chamber_bed": {"path": "res://assets/audio/chamber/chamber_bed.wav", "db": -10.0, "loop": true},

@@ -1173,7 +1173,7 @@ func go_to(to: int) -> void:
 			var world := WorldMap.new()
 			world.name = "World"
 			add_child(world)
-			world.setup(god, dev)
+			world.setup(god, dev, settings != null and settings.short_transitions)
 			world.action.connect(_on_world_action.bind(world))
 			_screen_node = world
 		_:

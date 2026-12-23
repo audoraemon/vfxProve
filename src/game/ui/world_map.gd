@@ -12,7 +12,7 @@ const LOCK_LINE := "Conquer %d%% of %s"
 const NO_NIGHT := "No night waits there yet"
 const HINT := "Arrows: choose   Enter: Descend   Esc: Back"
 ## The hint while the card fan is open: Esc folds the fan, not leaves the map.
-const FAN_HINT := "Arrows: choose   Enter: Descend   Esc: Fold"
+const FAN_HINT := "Arrows: choose   Space: flip   Enter: Descend   Esc: Fold"
 ## The key hint is shown on a god slot's first few maps of a session only.
 const HINT_VISITS := 3
 const TITLE := "THE KNOWN WORLD"
@@ -29,18 +29,16 @@ const GLYPH := 18.0
 const GLYPH_GAP := 2.0
 const BACK := Rect2(18.0, 339.0, 46.0, 15.0)
 const HINT_Y := 357.0
-## The fan's cards: width, height, gap, side margin and top (frame units): five fit the 640-wide page.
-const CARD_W := 112.0
-const CARD_H := 300.0
-const CARD_GAP := 6.0
-## A card's back at its fixed size (TarotCard.back_layout fits every card's text in it).
+## The fan's tarot cards (frame units): a front is at most FRONT_MAX_W wide (tarot proportions, TarotCard.TAROT), FAN_GAP apart, centred on
+## FAN_CY; the back it turns to is BACK_SIZE (TarotCard.back_layout fits every card's text in it); CARD_MARGIN keeps both off the page's edge.
+const FRONT_MAX_W := 150.0
+const FAN_GAP := 8.0
+const FAN_CY := 176.0
 const BACK_SIZE := Vector2(156.0, 300.0)
 const CARD_MARGIN := 12.0
-const CARD_Y := 26.0
-## A card's picture strip (the top of the card), the trait band's height (kept on every card), and the Descend seal's.
-const ART_H := 46.0
-const BAND_H := 18.0
-const SEAL_H := 14.0
+## A flip's seconds, and with the Short transitions option.
+const FLIP_SECONDS := 0.35
+const FLIP_SHORT := 0.1
 ## The Lantern Hunt's card: its ember ground and gold.
 const HUNT_GROUND := Color(0.20, 0.07, 0.06)
 const HUNT_GOLD := Color("d8b23a")
@@ -91,8 +89,6 @@ const REVEAL_SECONDS := 2.6
 const INK := Color(0.20, 0.11, 0.05)
 const CARD := Color(0.86, 0.70, 0.44)
 ## Card outline widths in UI units (lit / unlit); named so the outline lint sees an explicit positive width.
-const CARD_LINE_LIT := 1.5
-const CARD_LINE := 1.0
 const WAX := Color(0.56, 0.11, 0.08)
 const WOOD := Color(0.145, 0.07, 0.094)
 const GOD_COL := {
@@ -142,6 +138,14 @@ var _fan_names: PackedStringArray = []
 ## Each card's words (`card_text`), built once per fan open with the names.
 var _fan_text: Array[Dictionary] = []
 var picked: MissionCard = null
+## The card turned over (-1 none), and one view per card while the fan is open (children of _ui, above the map).
+var flipped := -1
+var views: Array[TarotCardView] = []
+## Whether the Short transitions option is on (set by setup), and whether a card was turned over on this map yet.
+var short := false
+var _flipped_once := false
+## "slot:mission" -> the seal on that mission's card was cracked by a flip this session (not saved).
+static var _cracked := {}
 var _drawn_memo := {}
 var _night_memo := {}
 var _descend_memo := -1
@@ -158,8 +162,9 @@ var _page_sound := true
 var _reveal := {}
 
 
-func setup(slot: GodSlot, p_dev := false) -> WorldMap:
+func setup(slot: GodSlot, p_dev := false, p_short := false) -> WorldMap:
 	_slot = slot
+	short = p_short
 	_dev = p_dev
 	status = HubStatus.new(slot)
 	# The town last played, when it is open and a night is drawn there (a Hunt due, or a tier it hosts nothing of, would only buzz).
@@ -209,6 +214,7 @@ func setup(slot: GodSlot, p_dev := false) -> WorldMap:
 
 
 func _exit_tree() -> void:
+	_free_views()
 	Tips.screen_gone(self)
 
 
@@ -221,7 +227,7 @@ func tip_rect(target: StringName) -> Rect2:
 		&"first_card":
 			return card_rect(0, cards.size())
 		&"card_pay":
-			return card_pay_rect(0, cards.size())
+			return card_pay_rect(flipped, cards.size()) if flipped >= 0 else Rect2()
 		&"tier_mark":
 			for i in cards.size():
 				if cards[i].tier >= 2:
@@ -366,6 +372,7 @@ func _process(delta: float) -> void:
 			_reveal.erase(id)
 	if _faith != null:
 		(_faith.material as ShaderMaterial).set_shader_parameter("time", _t)
+	_advance_views(delta)
 	_redraw()
 
 
@@ -472,6 +479,8 @@ func open_fan() -> void:
 		_fan_text.append(card_text(c))
 	fan_open = true
 	focus = cards.size() - 1
+	flipped = -1
+	_build_views()
 	UiSound.play(&"ui_click")
 	_redraw()
 	Tips.event(&"fan_open")
@@ -484,6 +493,7 @@ func open_fan() -> void:
 ## Folds the fan away without a pick.
 func close_fan() -> void:
 	fan_open = false
+	_free_views()
 	_redraw()
 
 
@@ -493,6 +503,7 @@ func pick_card(i: int) -> void:
 		return
 	picked = cards[i]
 	fan_open = false
+	_free_views()
 	UiSound.play(&"ui_click")
 	_redraw()
 	action.emit("descend")
@@ -540,35 +551,132 @@ static func _num(x: float) -> String:
 	return str(int(x)) if is_equal_approx(x, roundf(x)) else str(x)
 
 
-## Where card `i` of `n` lies on the page: up to five fit side by side, centred.
+## Where card `i` of `n` lies on the page, face up: up to five fit side by side, centred on FAN_CY, in whole units.
 static func card_rect(i: int, n: int) -> Rect2:
-	var w := minf(CARD_W, (640.0 - 2.0 * CARD_MARGIN - CARD_GAP * float(n - 1)) / float(maxi(n, 1)))
-	var total := w * float(n) + CARD_GAP * float(n - 1)
-	return Rect2(roundf(320.0 - total * 0.5) + float(i) * (w + CARD_GAP), CARD_Y, w, CARD_H)
+	var w := floorf(minf(FRONT_MAX_W, (640.0 - 2.0 * CARD_MARGIN - FAN_GAP * float(n - 1)) / float(maxi(n, 1))))
+	var h := roundf(w * TarotCard.TAROT)
+	var total := w * float(n) + FAN_GAP * float(n - 1)
+	return Rect2(roundf(320.0 - total * 0.5) + float(i) * (w + FAN_GAP), roundf(FAN_CY - h * 0.5), w, h)
 
 
-## Where card `i`'s pay lines (Believers, Divine Power) are drawn: under the trait band, as _draw_fan() writes them.
+## Where card `i`'s back lies when it is turned over: BACK_SIZE on the front's centre, kept inside the page's margins.
+static func card_back_rect(i: int, n: int) -> Rect2:
+	var c := card_rect(i, n).get_center()
+	var x := clampf(roundf(c.x - BACK_SIZE.x * 0.5), CARD_MARGIN, 640.0 - CARD_MARGIN - BACK_SIZE.x)
+	return Rect2(x, roundf(c.y - BACK_SIZE.y * 0.5), BACK_SIZE.x, BACK_SIZE.y)
+
+
+## Where card `i`'s pay lines (Believers, Divine Power) are on its back.
 static func card_pay_rect(i: int, n: int) -> Rect2:
-	var r := card_rect(i, n)
-	var band := band_rect(r)
-	return Rect2(r.position.x + 4.0, band.end.y + 1.0, r.size.x - 8.0, 26.0)
+	return TarotCard.back_layout(card_back_rect(i, n)).pay
 
 
-## Where card `i`'s tier badge ("TIER II") is drawn: the top right of the text block, as _body() writes it.
+## Where card `i`'s DESCEND button is on its back.
+static func card_descend_rect(i: int, n: int) -> Rect2:
+	return TarotCard.back_layout(card_back_rect(i, n)).descend
+
+
+## Where card `i`'s tier medallion (the numeral) is on its front.
 func card_badge_rect(i: int, n: int) -> Rect2:
-	var r := card_rect(i, n)
-	var badge := "TIER %s" % _roman(cards[i].tier) if i < cards.size() else "TIER I"
-	var w := UiTheme.width(badge, UiTheme.SIZE_SMALL)
-	var base := r.position.y + 3.0 + ART_H + 13.0
-	return Rect2(r.end.x - 6.0 - w - 2.0, base - 10.0, w + 4.0, 13.0)
+	return TarotCard.front_layout(card_rect(i, n), _fan_names[i] if i < _fan_names.size() else "").medallion
 
 
-## The card under a frame point, or -1.
+## The card under a frame point, or -1: the turned-over card's back first (it lies over its neighbours), then the fronts.
 func card_at(point: Vector2) -> int:
+	if flipped >= 0 and flipped < cards.size() and card_back_rect(flipped, cards.size()).has_point(point):
+		return flipped
 	for i in cards.size():
 		if card_rect(i, cards.size()).has_point(point):
 			return i
 	return -1
+
+
+## 0 when the mission was played (a loss counts), 1 an intact seal, 2 a seal cracked by a flip this session.
+func seal_state(i: int) -> int:
+	if i < 0 or i >= cards.size() or _slot.bests.has(cards[i].id):
+		return 0
+	return 2 if _cracked.has("%d:%s" % [_slot.index, cards[i].id]) else 1
+
+
+## A flip's seconds: none in headless and scripted runs (they flip at once).
+func _flip_time() -> float:
+	if not moving:
+		return 0.0
+	return FLIP_SHORT if short else FLIP_SECONDS
+
+
+## Turns card `i` over, or back when it is the turned one; another turned card turns back first. Cracks the seal.
+func flip(i: int) -> void:
+	if i < 0 or i >= cards.size() or i >= views.size():
+		return
+	focus = i
+	if flipped >= 0 and flipped < views.size():
+		views[flipped].flip_to = 0.0
+	if flipped == i:
+		flipped = -1
+	else:
+		flipped = i
+		views[i].flip_to = 1.0
+		_cracked["%d:%s" % [_slot.index, cards[i].id]] = true
+		views[i].set_face(_face(i))
+	UiSound.play(&"ui_click")
+	_stack_views()
+	_advance_views(0.0)
+	_redraw()
+	if flipped == i and not _flipped_once:
+		_flipped_once = true
+		Tips.event(&"card_flipped")
+
+
+## Turns the turned card back without a sound (the arrows move on).
+func _turn_back() -> void:
+	if flipped >= 0 and flipped < views.size():
+		views[flipped].flip_to = 0.0
+	flipped = -1
+	_advance_views(0.0)
+
+
+func _face(i: int) -> Dictionary:
+	var tx: Dictionary = _fan_text[i] if i < _fan_text.size() else card_text(cards[i])
+	return TarotCard.face(cards[i], _fan_names[i], tx, _slot.type, seal_state(i) > 0, seal_state(i) == 2)
+
+
+func _build_views() -> void:
+	_free_views()
+	var n := cards.size()
+	for i in n:
+		var v := TarotCardView.new().setup(_face(i), i)
+		v.place(card_rect(i, n), card_back_rect(i, n))
+		_ui.add_child(v)
+		views.append(v)
+	_advance_views(0.0)
+
+
+func _free_views() -> void:
+	for v in views:
+		if is_instance_valid(v):
+			if v.get_parent() != null:
+				v.get_parent().remove_child(v)
+			v.queue_free()
+	views.clear()
+	flipped = -1
+
+
+func _advance_views(delta: float) -> void:
+	for i in views.size():
+		var v := views[i]
+		v.set_lit(1.0 if i == focus else 0.0)
+		v.covered = flipped >= 0 and i != flipped
+		v.advance(delta, _flip_time())
+
+
+## The turned card lies over its neighbours; the rest keep their order.
+func _stack_views() -> void:
+	for i in views.size():
+		if i != flipped:
+			_ui.move_child(views[i], -1)
+	if flipped >= 0 and flipped < views.size():
+		_ui.move_child(views[flipped], -1)
 
 
 ## The Back tab, on the frame's bottom left.
@@ -879,10 +987,13 @@ func hunt_due(id: String) -> bool:
 func hover(point: Vector2) -> void:
 	if fan_open:
 		var over := card_at(point)
+		for i in views.size():
+			var rect := card_back_rect(i, cards.size()) if i == flipped else card_rect(i, cards.size())
+			views[i].pointer_x = clampf((point.x - rect.position.x) / maxf(rect.size.x, 1.0), 0.0, 1.0) if i == over else -1.0
 		if over >= 0 and over != focus:
 			focus = over
 			UiSound.play(&"ui_hover")
-			_redraw()
+		_redraw()
 		return
 	var spot := WorldLayout.at(point)
 	if spot == "":
@@ -906,10 +1017,12 @@ func click(point: Vector2) -> void:
 		return
 	if fan_open:
 		var hit := card_at(point)
-		if hit >= 0:
+		if hit < 0:
+			close_fan()
+		elif hit == flipped and card_descend_rect(hit, cards.size()).has_point(point):
 			pick_card(hit)
 		else:
-			close_fan()
+			flip(hit)
 		return
 	if back_rect().has_point(point):
 		UiSound.play(&"ui_click")
@@ -943,11 +1056,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	if fan_open:
 		match event.physical_keycode:
 			KEY_LEFT:
+				_turn_back()
 				focus = maxi(focus - 1, 0)
 				_redraw()
 			KEY_RIGHT:
+				_turn_back()
 				focus = mini(focus + 1, cards.size() - 1)
 				_redraw()
+			KEY_SPACE: flip(focus)
 			KEY_ENTER, KEY_KP_ENTER: pick_card(focus)
 			KEY_ESCAPE: close_fan()
 		return
@@ -1490,126 +1606,9 @@ func _draw_top() -> void:
 		UiTheme.text(_top, Vector2(pill.position.x + 6.0, LINE_Y), line, UiTheme.SIZE_SMALL, UiTheme.COL_BAD_TEXT)
 
 
-## The card fan over the map: a dim sheet, then each card (Mission Cards §3): art, type and tier badge, name, the raised tag, the goal, two
-## lines of what the tier adds, the trait band (its height kept empty), the pay line and DESCEND. Text wraps to the card and is clipped
-## with ".." at its own line budget; the card never grows.
+## The card fan over the map: the dim sheet. The cards are views (TarotCardView) above it.
 func _draw_fan() -> void:
 	_top.draw_rect(Rect2(0.0, 0.0, 640.0, 360.0), Color(0.04, 0.02, 0.02, 0.62))
-	for i in cards.size():
-		var c := cards[i]
-		var r := card_rect(i, cards.size())
-		var lit := i == focus
-		var tx: Dictionary = _fan_text[i] if i < _fan_text.size() else card_text(c)
-		var dark := c.hunt or c.crusade
-		var ground := HUNT_GROUND if dark else CARD
-		var ink := HUNT_GOLD if dark else INK
-		var accent := HUNT_GOLD if dark else WAX
-		_top.draw_rect(r, ground if lit else ground.darkened(0.25))
-		var art := Rect2(r.position + Vector2(3.0, 3.0), Vector2(r.size.x - 6.0, ART_H))
-		_top.draw_texture_rect(MissionCardArt.texture(c.id), art, false, Color.WHITE if lit else Color(0.75, 0.75, 0.75))
-		if lit:
-			_top.draw_rect(r, UiTheme.COL_GOLD, false, CARD_LINE_LIT)
-		else:
-			_top.draw_rect(r, Color(0.36, 0.22, 0.10), false, CARD_LINE)
-		var x := r.position.x + 6.0
-		var room := r.size.x - 12.0
-		_body(r, tx, ink, accent, true)
-		var band := band_rect(r)
-		_top.draw_rect(band, Color(0.0, 0.0, 0.0, 0.14))
-		var cx := band.position.x + 2.0
-		for d: TraitDef in tx.traits:
-			var w := minf(UiTheme.width(d.name, UiTheme.SIZE_SMALL) + 6.0, band.end.x - cx - 2.0)
-			_top.draw_rect(Rect2(cx, band.position.y + 2.0, w, BAND_H - 4.0), accent.darkened(0.2))
-			_ink(Vector2(cx + 3.0, band.position.y + 12.5), _clip(d.name, w - 4.0), UiTheme.SIZE_SMALL, UiTheme.COL_TEXT)
-			cx += w + 3.0
-		var py := band.end.y + 10.0
-		for part in String(tx.pay).split(" · "):
-			_ink(Vector2(x, py), _clip(part, room), UiTheme.SIZE_SMALL, ink)
-			py += 12.0
-		var seal := Rect2(r.position.x + 8.0, r.end.y - SEAL_H - 6.0, r.size.x - 16.0, SEAL_H)
-		_top.draw_rect(seal, (HUNT_GOLD.darkened(0.45) if dark else WAX) if lit else Color(0.42, 0.33, 0.24))
-		var label := "DESCEND"
-		UiTheme.text(_top, Vector2(roundf(seal.get_center().x - UiTheme.width(label, UiTheme.SIZE_SMALL) * 0.5), seal.position.y + 10.5), label, UiTheme.SIZE_SMALL, UiTheme.COL_TEXT)
-
-
-## The trait band of a card: a strip above the pay lines, the same height on every card whatever it holds.
-static func band_rect(r: Rect2) -> Rect2:
-	return Rect2(r.position.x + 4.0, r.end.y - SEAL_H - 6.0 - 30.0 - BAND_H, r.size.x - 8.0, BAND_H)
-
-
-## The card's text above the band: type and badge, name, raised tag, goal and the tier lines, in their line budgets and clipped to the
-## room above the band (a line that would cross it is dropped, the last kept one ending in ".."). `draw` false only measures. Returns
-## the y under the text; `_body_clipped` says whether the room cut anything.
-var _body_clipped := false
-
-
-func _body(r: Rect2, tx: Dictionary, ink: Color, accent: Color, draw: bool) -> float:
-	_body_clipped = false
-	var x := r.position.x + 6.0
-	var room := r.size.x - 12.0
-	var limit := band_rect(r).position.y - 2.0
-	var y := r.position.y + 3.0 + ART_H + 13.0
-	var badge: String = tx.badge
-	if draw:
-		_ink(Vector2(x, y), _clip(String(tx.type).to_upper(), room - UiTheme.width(badge, UiTheme.SIZE_SMALL) - 4.0), UiTheme.SIZE_SMALL, ink)
-		_ink(Vector2(r.end.x - 6.0 - UiTheme.width(badge, UiTheme.SIZE_SMALL), y), badge, UiTheme.SIZE_SMALL, accent)
-	y += 13.0
-	y = _para(x, y, String(tx.name), room, 2, ink, bold(), draw, limit)
-	var raised: String = tx.raised
-	if raised != "":
-		if draw:
-			_ink(Vector2(x, y + 1.0), raised, UiTheme.SIZE_SMALL, accent)
-		y += 12.0
-	y += 3.0
-	y = _para(x, y, String(tx.goal), room, 6, ink, null, draw, limit)
-	y += 3.0
-	for line in tx.lines:
-		if line != "":
-			y = _para(x, y, "+ " + String(line), room, 3, ink, null, draw, limit)
-	return y
-
-
-## `s` wrapped to `room` and written from `y` in at most `max_lines` lines (the last cut with ".."); returns the y under it. `face` (the
-## lettering) is drawn at NAME_SIZE.
-func _para(x: float, y: float, s: String, room: float, max_lines: int, col: Color, face: Font = null, draw := true, limit := INF) -> float:
-	var size := UiTheme.SIZE_SMALL if face == null else NAME_SIZE
-	var lines := _wrap(s, room, size, face)
-	var step := UiTheme.LINE_SMALL if face == null else float(NAME_SIZE) + 1.0
-	var fit := mini(lines.size(), max_lines)
-	while fit > 0 and y + step * float(fit) > limit + 2.0:  # the room above the band
-		fit -= 1
-	if fit < mini(lines.size(), max_lines):
-		_body_clipped = true
-	var cut := fit < lines.size()
-	for k in fit:
-		var line := lines[k]
-		if k == fit - 1 and cut:
-			line += " .."
-			while line.length() > 3 and _width(line, size, face) > room:
-				line = line.substr(0, line.length() - 3).strip_edges() + " .."
-		if draw:
-			_ink(Vector2(x, y), line, size, col, face)
-		y += step
-	return y
-
-
-static func _width(s: String, size: int, face: Font) -> float:
-	return UiTheme.width(s, size) if face == null else face.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
-
-
-static func _wrap(s: String, room: float, size: int, face: Font) -> PackedStringArray:
-	var out := PackedStringArray()
-	var line := ""
-	for word in s.split(" ", false):
-		var tried := word if line == "" else line + " " + word
-		if line != "" and _width(tried, size, face) > room:
-			out.append(line)
-			line = word
-		else:
-			line = tried
-	if line != "":
-		out.append(line)
-	return out
 
 
 ## A spot's writing: its name on a ribbon wide enough for it (a sealed spot keeps its painted ribbon, blank), the people's bar under

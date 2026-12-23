@@ -24,7 +24,7 @@ const GUIDED := [&"m_goal", &"m_task", &"m_clock", &"m_wishes", &"m_keys", &"m_t
 ## The card whose showing releases the guided night's hold (TUT-8).
 const RELEASE_ON := &"m_cast"
 ## Every trigger name but &"enter" (the screen opens) and &"guided" (the guided night asks for it).
-const EVENTS := [&"first_point", &"first_faith", &"awaken_ready", &"notice_half", &"fan_open", &"first_tier2_card", &"gauge_night",
+const EVENTS := [&"first_point", &"first_faith", &"awaken_ready", &"notice_half", &"fan_open", &"card_flipped", &"first_tier2_card", &"gauge_night",
 	&"first_sealed", &"intro_done", &"first_tag", &"first_cast", &"first_why_not", &"first_gaze", &"keeper_sent", &"first_suspicion",
 	&"first_wish", &"first_traits", &"threat_cleared", &"ascend_shown", &"cube_plan", &"first_day", &"first_tier2_night",
 	&"first_hunt", &"wish_failed"]
@@ -42,8 +42,8 @@ const CARDS: Array = [
 	{"id": &"ch_faith", "screen": &"chamber", "trigger": &"first_faith", "target": &"station:faith", "title": "The Faith Altar", "text": "Believers give Faith. Spend it here on lasting gifts.", "kind": &"explain", "order": 5, "after": &"", "until": &"", "allow": &"", "keys": [], "types": {}},
 	{"id": &"ch_door", "screen": &"chamber", "trigger": &"awaken_ready", "target": &"station:awaken", "title": "The Rite Door", "text": "Your god can awaken to a higher tier. The rite is fought here.", "kind": &"explain", "order": 6, "after": &"", "until": &"", "allow": &"", "keys": [], "types": {}},
 	{"id": &"ch_notice", "screen": &"chamber", "trigger": &"notice_half", "target": &"notice", "title": "The Lantern watches", "text": "Lose nights and the Lantern's notice grows. When it fills, the Lantern hunts you.", "kind": &"explain", "order": 7, "after": &"", "until": &"", "allow": &"", "keys": [], "types": {}},
-	{"id": &"wm_card", "screen": &"world", "trigger": &"fan_open", "target": &"first_card", "title": "Choose a night", "text": "Each card is a night in a town: its goal, its tier, and day or night.", "kind": &"explain", "order": 1, "after": &"", "until": &"", "allow": &"", "keys": [], "types": {}},
-	{"id": &"wm_wishes", "screen": &"world", "trigger": &"enter", "target": &"card_pay", "title": "The town's wishes", "text": "Grant wishes during the night for extra believers.", "kind": &"explain", "order": 2, "after": &"wm_card", "until": &"", "allow": &"", "keys": [], "types": {}},
+	{"id": &"wm_card", "screen": &"world", "trigger": &"fan_open", "target": &"first_card", "title": "Choose a night", "text": "Each card is a night in a town. Turn it over (click or Space) to read its goal, its tier and its pay.", "kind": &"explain", "order": 1, "after": &"", "until": &"", "allow": &"", "keys": [], "types": {}},
+	{"id": &"wm_wishes", "screen": &"world", "trigger": &"card_flipped", "target": &"card_pay", "title": "The town's wishes", "text": "Grant wishes during the night for extra believers.", "kind": &"explain", "order": 2, "after": &"wm_card", "until": &"", "allow": &"", "keys": [], "types": {}},
 	{"id": &"wm_tier", "screen": &"world", "trigger": &"first_tier2_card", "target": &"tier_mark", "title": "Harder nights", "text": "A higher tier is a harder night with more to gain.", "kind": &"explain", "order": 3, "after": &"", "until": &"", "allow": &"", "keys": [], "types": {}},
 	{"id": &"pr_brief", "screen": &"prepare", "trigger": &"enter", "target": &"briefing", "title": "Read the night", "text": "What the town will do, and what you must stop or make happen.", "kind": &"explain", "order": 1, "after": &"", "until": &"", "allow": &"", "keys": [], "types": {}},
 	{"id": &"pr_might", "screen": &"prepare", "trigger": &"gauge_night", "target": &"might", "title": "Might", "text": "Every power costs Might. It refills over the night.", "kind": &"explain", "order": 2, "after": &"", "until": &"", "allow": &"", "keys": [], "types": {}},

@@ -3,6 +3,9 @@ extends RefCounted
 ## last town, Enter and Esc, the arrows, the blocked and dim lines, the conquered seal, and the page at four window shapes.
 
 
+const Tarot := preload("res://tests/test_tarot_card.gd")
+
+
 static func run(t) -> void:
 	GodTree.dev_fill = true
 	_six_spots(t)
@@ -13,6 +16,12 @@ static func run(t) -> void:
 	_enter_descends(t)
 	_cards_fan(t)
 	_card_content(t)
+	_tarot_layout(t)
+	_flip_one_at_a_time(t)
+	_space_flips_focus(t)
+	_descend_from_either_side(t)
+	_seal(t)
+	_views_freed(t)
 	_esc_backs(t)
 	_arrows(t)
 	_blocked(t)
@@ -142,12 +151,15 @@ static func _enter_descends(t) -> void:
 	got.clear()
 	map._on_gui_input(_click(WorldLayout.spot("aldermere").place))
 	map._on_gui_input(_click(WorldMap.card_rect(0, 1).get_center()))
-	t.check(got == ["descend"], "a click on the selected spot opens the fan, a click on the card descends (%s)" % [got])
+	t.check(got.is_empty() and map.flipped == 0, "a click on the selected spot opens the fan, a click on the card flips it (%s)" % [got])
+	map._on_gui_input(_click(WorldMap.card_descend_rect(0, 1).get_center()))
+	t.check(got == ["descend"], "a click on the back's DESCEND descends (%s)" % [got])
 	got.clear()
 	map._on_gui_input(_click(map.descend_rect().get_center()))
 	t.check(map.fan_open and got.is_empty(), "the Descend button opens the fan (%s)" % [got])
 	map._on_gui_input(_click(WorldMap.card_rect(0, 1).get_center()))
-	t.check(got == ["descend"], "and the card picks (%s)" % [got])
+	map._on_gui_input(_click(WorldMap.card_descend_rect(0, 1).get_center()))
+	t.check(got == ["descend"], "and the turned card picks (%s)" % [got])
 	map.free()
 
 
@@ -223,36 +235,19 @@ static func _card_content(t) -> void:
 			every = every and (tx.lines as Array).size() == 2 and tx.lines[0] != "" and tx.type == TierBook.type_of(id) and tx.name != "" and tx.goal != ""
 	t.check(every and seen == 10, "_card_lines_two: two lines, a type, a name and a goal on every Tier 1-2 card (%d)" % seen)
 	t.check(raised.traits.is_empty(), "_trait_band_empty: no traits on a Tier 2 card")
-	var god1 := _slot()
-	var map1: WorldMap = _make(god1)[0]
-	map1.open_fan()
-	map.open_fan()
-	var b1 := WorldMap.band_rect(WorldMap.card_rect(0, map1.cards.size()))
-	var b2 := WorldMap.band_rect(WorldMap.card_rect(0, map.cards.size()))
-	t.check(is_equal_approx(b1.position.y, b2.position.y) and is_equal_approx(b1.size.y, b2.size.y) and b1.size.y > 0.0,
-		"_trait_band_empty: the band keeps its y and height on a tier-1 and a tier-2 fan (%s, %s)" % [b1, b2])
-	map1.free()
-	# The text never reaches the band: every card at its own tier, and every ScaleBook row, measured unclipped.
-	var r := WorldMap.card_rect(0, 5)
-	var tops := WorldMap.band_rect(r).position.y
-	var worst := 0.0
-	var clipped := 0
-	var jobs: Array = []
-	for k in [1, 2]:
-		for id in TierBook.missions(k):
-			jobs.append([id, k, k])
-	for id in ScaleBook.PROFILES:
-		for tier: int in ScaleBook.PROFILES[id]:
-			if not ScaleBook.profile(id, tier).is_empty():
-				jobs.append([id, TierBook.board_tier(id), tier])
+	# The back holds every card's text (the layout is Task 3's; the fan's back is BACK_SIZE on every fan).
+	var back := Rect2(Vector2.ZERO, WorldMap.BACK_SIZE)
+	var jobs := Tarot._all_card_jobs()
+	var bad := []
 	for j in jobs:
-		var tx := map.card_text(MissionCard.make(j[0], j[1], j[2]))
-		var bottom := map._body(r, tx, Color.WHITE, Color.WHITE, false)
-		worst = maxf(worst, bottom)
-		if map._body_clipped or bottom > tops:
-			clipped += 1
-	t.check(clipped == 0 and not jobs.is_empty(), "_text_above_band: %d cards, text bottom %.0f vs band %.0f, %d clipped" % [jobs.size(), worst, tops, clipped])
-	t.check(is_equal_approx(WorldMap.card_rect(0, 1).size.y, WorldMap.card_rect(2, 5).size.y) and WorldMap.BAND_H > 0.0, "the card keeps its height, band included, across fans")
+		if not TarotCard.back_text_fits(back, map.card_text(MissionCard.make(j[0], j[1], j[2]))):
+			bad.append("%s@%d" % [j[0], j[2]])
+	t.check(bad.is_empty() and not jobs.is_empty(), "_text_fits_back: %d cards, none cut (%s)" % [jobs.size(), bad])
+	var bands := []
+	for n in [1, 2, 5]:
+		bands.append(TarotCard.back_layout(WorldMap.card_back_rect(0, n)).band.size)
+	t.check(bands[0] == bands[1] and bands[1] == bands[2] and bands[0].y > 0.0, "_trait_band_empty: the back's band keeps its height on every fan (%s)" % [bands])
+	t.check(WorldMap.card_rect(0, 1).size.y > WorldMap.card_rect(0, 5).size.y and WorldMap.card_back_rect(0, 1).size == WorldMap.card_back_rect(0, 5).size, "a front scales with the fan, a back does not")
 	var hunt := map.card_text(MissionCard.make("warning", 2, 2, true))
 	t.check(hunt.type == "Lantern Hunt", "a Hunt card names itself (%s)" % hunt.type)
 	t.check(MissionCardArt.texture("warning") != null and MissionCardArt.texture("warning") == MissionCardArt.texture("warning"), "_art_fallback: a cached placeholder")
@@ -539,3 +534,98 @@ static func _painted_map(t) -> void:
 
 	m2.free()
 
+
+
+## A map of a god of `n` cards (tier n, up to 2 here; 5 cards at tier 5) with the fan open: [map, got] when `got` is a given array, else the map.
+## `motion` turns the map's motion on after setup (R3); tests restore WorldMap.moving = false.
+static func _fan(n: int, got := [], short := false, motion := false) -> WorldMap:
+	var god := _slot()
+	god.tier = n
+	var map := WorldMap.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(map)
+	map.setup(god, false, short)
+	map.action.connect(func(what: String) -> void: got.append(what))
+	WorldMap.moving = motion
+	map.open_fan()
+	return map
+
+
+static func _tarot_layout(t) -> void:
+	for n in range(1, 6):
+		for i in n:
+			var r := WorldMap.card_rect(i, n)
+			t.check(Rect2(0, 0, 640, 360).encloses(r) and is_equal_approx(r.size.y, roundf(r.size.x * TarotCard.TAROT)), "%d/%d: a tarot front on the page (%s)" % [i, n, r])
+			t.check(Rect2(0, 0, 640, 360).encloses(WorldMap.card_back_rect(i, n)) and WorldMap.card_back_rect(i, n).size == WorldMap.BACK_SIZE, "%d/%d: the back on the page" % [i, n])
+	t.check(WorldMap.card_rect(0, 1).size.x == WorldMap.FRONT_MAX_W and WorldMap.card_rect(0, 5).size.x < WorldMap.FRONT_MAX_W, "fewer cards are larger")
+
+
+static func _flip_one_at_a_time(t) -> void:
+	var map := _fan(2)
+	map.flip(0)
+	t.check(map.flipped == 0 and map.views[0].flip_to == 1.0 and map.views[0].showing_back(), "flip(0) turns card 0 over (instant headless)")
+	map.flip(1)
+	t.check(map.flipped == 1 and map.views[0].flip_to == 0.0 and map.views[1].flip_to == 1.0, "flipping card 1 turns card 0 back")
+	map.flip(1)
+	t.check(map.flipped == -1 and map.views[1].flip_to == 0.0, "flipping the flipped card turns it back")
+	map.free()
+
+
+static func _space_flips_focus(t) -> void:
+	var map := _fan(2)
+	map.hover(WorldMap.card_rect(0, 2).get_center())
+	map._unhandled_input(_key(KEY_RIGHT))
+	t.check(map.focus == 1, "arrows move the focus off the hovered card")
+	map._unhandled_input(_key(KEY_SPACE))
+	t.check(map.flipped == 1, "Space flips the focused card, not the hovered one")
+	map._unhandled_input(_key(KEY_LEFT))
+	t.check(map.flipped == -1 and map.focus == 0 and not map.views[1].showing_back(), "an arrow turns the flipped card back and moves on")
+	map._unhandled_input(_key(KEY_SPACE))
+	map._unhandled_input(_key(KEY_ENTER))
+	t.check(map.picked != null and map.picked.id == map.cards[0].id, "Enter descends from the back too")
+	map.free()
+
+
+static func _descend_from_either_side(t) -> void:
+	var got := []
+	var map := _fan(2, got)
+	map._unhandled_input(_key(KEY_ENTER))
+	t.check(got == ["descend"] and map.picked.id == map.cards[1].id, "Enter descends from the front")
+	var got2 := []
+	var m2 := _fan(2, got2)
+	m2._on_gui_input(_click(WorldMap.card_rect(0, 2).get_center()))
+	t.check(got2.is_empty() and m2.flipped == 0, "a click on a card flips it, no descend")
+	m2._on_gui_input(_click(WorldMap.card_descend_rect(0, 2).get_center()))
+	t.check(got2 == ["descend"] and m2.picked.id == m2.cards[0].id, "the back's DESCEND descends")
+	var m3 := _fan(2)
+	m3.flip(0)
+	m3._on_gui_input(_click(WorldMap.card_back_rect(0, 2).position + Vector2(20.0, 30.0)))
+	t.check(m3.flipped == -1 and m3.fan_open, "a click on another part of the back turns it back")
+	m3._on_gui_input(_click(Vector2(2.0, 2.0)))
+	t.check(not m3.fan_open, "a click outside every card folds the fan")
+	map.free()
+	m2.free()
+	m3.free()
+
+
+static func _seal(t) -> void:
+	WorldMap._cracked.clear()
+	var map := _fan(2)
+	t.check(map.seal_state(0) == 1, "a never-played mission wears an intact seal")
+	map.flip(0)
+	t.check(map.seal_state(0) == 2, "flipping cracks it")
+	map._slot.bests[map.cards[1].id] = {"cleared": false, "fastest": 0.0, "most_wishes": 0}
+	t.check(map.seal_state(1) == 0, "a played mission (lost counts) has no seal")
+	map.free()
+	WorldMap._cracked.clear()
+
+
+static func _views_freed(t) -> void:
+	var map := _fan(2)
+	var v: TarotCardView = map.views[0]
+	t.check(map.views.size() == 2 and v.get_parent() == map._ui and v.mouse_filter == Control.MOUSE_FILTER_IGNORE, "the fan has a view per card, off the mouse")
+	map.close_fan()
+	t.check(map.views.is_empty() and map.flipped == -1, "folding the fan frees the views")
+	map.open_fan()
+	map.free()
+	t.check(true, "freeing the map with the fan open is clean")
+	WorldMap.moving = false

@@ -54,6 +54,8 @@ var _ui: Control
 var _menu: Menu
 var _hover := ""
 var _panel: OptionsPanel
+## What Options' "Show tips again" calls on Yes (Game's, with the open god).
+var _tips_reset := Callable()
 var _settings: Settings
 var _settings_path := Settings.PATH
 ## Endless Night's menu (god P1): the rows are Resume, Options and Abandon night, and Abandon asks first.
@@ -81,7 +83,9 @@ var _confirm := false
 ## "abandon"; `forfeits` says the clock has started, so the confirm warns that the night is lost (Ruling P9) rather than that
 ## leaving is free.
 ## `memory` (Skill Tree wheel, Task 5): Remembrance's pause -- Resume and Leave, which emits "leave_memory" at once (nothing is at stake).
-func setup(campaign := false, settings: Settings = null, path := Settings.PATH, endless := false, forfeits := false, memory := false) -> PauseMenu:
+func setup(campaign := false, settings: Settings = null, path := Settings.PATH, endless := false, forfeits := false, memory := false,
+		tips_reset := Callable()) -> PauseMenu:
+	_tips_reset = tips_reset
 	_settings = settings if settings != null else Settings.new().load_from(path)
 	_settings_path = path
 	_endless = endless
@@ -198,7 +202,7 @@ func options_open() -> bool:
 func _open_options() -> void:
 	if options_open():
 		return
-	_panel = OptionsPanel.new().setup(_settings, _settings_path)
+	_panel = OptionsPanel.new().setup(_settings, _settings_path, _tips_reset)
 	_panel.closed.connect(_on_options_closed)
 	_ui.add_child(_panel)
 

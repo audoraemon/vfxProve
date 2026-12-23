@@ -10,6 +10,8 @@ extends Control
 signal closed
 ## H was pressed: the legend is wanted instead; the mission closes this and opens it.
 signal legend_asked
+## The footer's "Replay tips" was clicked: the night's tip cards are wanted again (Tips.replay); the mission closes this and asks.
+signal replay_asked
 
 ## The design frame the panel is laid out in (the legend's), centred in the UI area; the dimmer fills the whole area.
 const VIEW := Vector2(640.0, 360.0)
@@ -31,6 +33,7 @@ const FOOT_Y := 318.0
 const PER_PAGE := 4
 const SHOT_PX := Vector2i(320, 240)
 const KEYS := "Left/Right more cards   I or Esc close   the night waits"
+const REPLAY := "Replay tips"
 const NO_CARDS := "No more to show for this night."
 
 const TARGET := Color("d8b23a")
@@ -190,6 +193,29 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_RIGHT:
 			_handled()
 			turn(1)
+
+
+## The footer's "Replay tips" line in the control's own pixels (where a click lands): Rect2() unless tips are on.
+func replay_rect() -> Rect2:
+	if not Tips.on():
+		return Rect2()
+	var r := _replay_design()
+	var sc := UiScale.frame_scale_for(_area())
+	return Rect2(UiScale.frame_offset_for(_area()) + r.position * sc, r.size * sc)
+
+
+## The same line in the design frame: under the keys, at the panel's right edge.
+func _replay_design() -> Rect2:
+	var w := UiTheme.width(REPLAY, UiTheme.TEXT_S)
+	var y := FOOT_Y + 14.0 + UiTheme.LINE_S
+	return Rect2(PANEL.end.x - 14.0 - w, y - UiTheme.LINE_S + 4.0, w, UiTheme.LINE_S)
+
+
+func _gui_input(event: InputEvent) -> void:
+	if _open and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT \
+			and replay_rect().grow(3.0).has_point(event.position):
+		replay_asked.emit()
+	accept_event()
 
 
 func _handled() -> void:
@@ -415,4 +441,8 @@ func _draw_footer() -> void:
 			if how != "":
 				hows.append(how)
 		if not hows.is_empty():
-			UiTheme.text(self, Vector2(LEFT, y + UiTheme.LINE_S), _clip("To do: " + "  /  ".join(hows), INNER_W), UiTheme.TEXT_S, UiTheme.COL_DIM)
+			var room := INNER_W - (UiTheme.width(REPLAY, UiTheme.TEXT_S) + 16.0 if Tips.on() else 0.0)
+			UiTheme.text(self, Vector2(LEFT, y + UiTheme.LINE_S), _clip("To do: " + "  /  ".join(hows), room), UiTheme.TEXT_S, UiTheme.COL_DIM)
+	if Tips.on():
+		var rr := _replay_design()
+		UiTheme.text(self, Vector2(rr.position.x, rr.end.y - 4.0), REPLAY, UiTheme.TEXT_S, UiTheme.COL_GOLD)

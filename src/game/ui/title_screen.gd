@@ -26,6 +26,7 @@ var _ui: Control
 var _menu: Menu
 var _hover := ""
 var _panel: OptionsPanel
+var _tips_reset := Callable()
 var _settings: Settings
 var _settings_path := Settings.PATH
 var _best_score := 0
@@ -33,7 +34,9 @@ var _best_rank := ""
 var _t := 0.0
 
 
-func setup(best_score: int, best_rank: String, settings: Settings = null, path := Settings.PATH) -> TitleScreen:
+func setup(best_score: int, best_rank: String, settings: Settings = null, path := Settings.PATH,
+		tips_reset := Callable()) -> TitleScreen:
+	_tips_reset = tips_reset
 	_settings = settings if settings != null else Settings.new().load_from(path)
 	_settings_path = path
 	_best_score = best_score
@@ -66,7 +69,7 @@ func options_open() -> bool:
 func _open_options() -> void:
 	if options_open():
 		return
-	_panel = OptionsPanel.new().setup(_settings, _settings_path)
+	_panel = OptionsPanel.new().setup(_settings, _settings_path, _tips_reset)
 	_panel.closed.connect(_on_options_closed)
 	_ui.add_child(_panel)
 

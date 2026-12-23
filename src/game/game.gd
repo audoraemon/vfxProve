@@ -1039,7 +1039,7 @@ func go_to(to: int) -> void:
 			var title := TitleScreen.new()
 			title.name = "Title"
 			add_child(title)
-			title.setup(save.best_score, save.best_rank, settings, settings_path)
+			title.setup(save.best_score, save.best_rank, settings, settings_path, _tips_reset())
 			title.action.connect(_on_title_action)
 			_screen_node = title
 		Screen.BOARD:
@@ -2958,6 +2958,11 @@ func _flow_key(code: Key) -> InputEventKey:
 	return e
 
 
+## Options' "Show tips again" (F21): every card unseen, ever and for the god open when it is asked (Tips.show_again reads `god` then).
+func _tips_reset() -> Callable:
+	return func() -> void: Tips.show_again(god)
+
+
 func _open_pause() -> void:
 	if is_instance_valid(_pause) or not is_instance_valid(_mission):
 		return
@@ -2967,7 +2972,7 @@ func _open_pause() -> void:
 	_pause.name = "Pause"
 	add_child(_pause)
 	if _remembering != "":
-		_pause.setup(false, settings, settings_path, false, false, true)  # Resume and Leave only; nothing is at stake
+		_pause.setup(false, settings, settings_path, false, false, true, _tips_reset())  # Resume and Leave only; nothing is at stake
 		UiSound.play(&"ui_pause")
 		Music.set_ducked(true)
 		_pause.action.connect(_on_pause_action)
@@ -2979,7 +2984,7 @@ func _open_pause() -> void:
 	# Endless Night's menu (god P1, Ruling P9): no Restart, no Change powers, and Abandon night, which says whether it costs the night.
 	PauseMenu.wire_crusade(_pause, god, mission_id, _in_endless)  # the crusade: Abandon says what the town falls to (CW7)
 	_pause.rite = _in_endless and god != null and GodNight.is_rite(mission_id)  # the lost-rite confirm (god P3, MS §1)
-	_pause.setup(_in_campaign, settings, settings_path, _in_endless, _in_endless and god != null and god.in_night != "")
+	_pause.setup(_in_campaign, settings, settings_path, _in_endless, _in_endless and god != null and god.in_night != "", false, _tips_reset())
 	UiSound.play(&"ui_pause")
 	Music.set_ducked(true)
 	_pause.action.connect(_on_pause_action)

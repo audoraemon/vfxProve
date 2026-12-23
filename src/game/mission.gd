@@ -1880,9 +1880,17 @@ func open_info(from_pause := false) -> InfoPanel:
 	_bf.hud_layer.add_child(_info)
 	_info.closed.connect(_on_info_closed)
 	_info.legend_asked.connect(open_legend)
+	_info.replay_asked.connect(_on_replay_asked)
 	UiSound.play(&"ui_click")
 	set_frozen(true)
 	return _info
+
+
+## Mission Info's "Replay tips": the panel closes (the night goes on as it does after I) and this night's cards queue again.
+func _on_replay_asked() -> void:
+	if is_instance_valid(_info):
+		_info.close()
+	Tips.replay(&"cube" if _director is CubeDirector else &"mission")
 
 
 func _on_info_closed() -> void:

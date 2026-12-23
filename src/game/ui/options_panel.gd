@@ -8,15 +8,21 @@ signal closed
 
 const TITLE := "OPTIONS"
 ## [settings key, label]
-const ROWS := [["music", "Music"], ["sfx", "Sounds"], ["ui", "Interface"], ["zoom_out", "Zoom out"], ["short_transitions", "Short transitions"]]
+const ROWS := [["music", "Music"], ["sfx", "Sounds"], ["ui", "Interface"], ["zoom_out", "Zoom out"], ["short_transitions", "Short transitions"],
+	["tips", "Tips"], ["tips_reset", "Show tips again"]]
 ## The rows that are a tick box (a Settings bool), not a bar: a click on the row's box or Enter flips it.
-const TOGGLES := ["short_transitions"]
+const TOGGLES := ["short_transitions", "tips"]
+## The rows that are a button, not a bar or a tick box: Enter or a click asks first (ASK), and only Yes does it.
+const ACTIONS := ["tips_reset"]
+const ASK := "Show every tip again?"
+const ASK_PAD := 12.0  ## the question starts this far into the bar column, clear of the row's label
+const ASK_BOX := Vector2(34.0, 16.0)
 const STEPS := 10
 const FOOTER := "Click or Left/Right   Enter ticks   Up/Down   Esc back"
-const PANEL := Rect2(120.0, 70.0, 400.0, 220.0)
+const PANEL := Rect2(120.0, 42.0, 400.0, 276.0)
 const BAR_LEFT := 250.0
 const BAR_WIDTH := 220.0
-const BAR_TOP := 120.0
+const BAR_TOP := 92.0
 const BAR_HEIGHT := 14.0
 const ROW_GAP := 28.0
 
@@ -28,6 +34,12 @@ var _path := Settings.PATH
 var _open := true
 var _was_ducked := false
 var _dragging := false
+## The reset the Yes of "Show tips again" calls (Game builds it: Tips.show_again with the open god, if any).
+var _reset := Callable()
+## The action row asks "Yes / No": `_asking`, with `ask_yes` the answer Enter gives (No to begin with).
+var _asking := false
+var ask_yes := false
+var _did := false
 
 
 func _init() -> void:
@@ -35,9 +47,10 @@ func _init() -> void:
 
 
 ## `path` is where closing saves (Game's; a test's own file).
-func setup(s: Settings, path := Settings.PATH) -> OptionsPanel:
+func setup(s: Settings, path := Settings.PATH, reset := Callable()) -> OptionsPanel:
 	_settings = s
 	_path = path
+	_reset = reset
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	# The pause duck would bury the very thing the Music bar sets.
@@ -64,6 +77,51 @@ static func is_toggle(i: int) -> bool:
 	return i >= 0 and i < ROWS.size() and String(ROWS[i][0]) in TOGGLES
 
 
+static func is_action(i: int) -> bool:
+	return i >= 0 and i < ROWS.size() and String(ROWS[i][0]) in ACTIONS
+
+
+func asking() -> bool:
+	return _asking
+
+
+## While an action row asks: its Yes and No boxes at the bars' right end (No left of Yes).
+func yes_rect() -> Rect2:
+	var r := bar_rect(row)
+	return Rect2(r.end.x - ASK_BOX.x, r.position.y - 1.0, ASK_BOX.x, ASK_BOX.y)
+
+
+func no_rect() -> Rect2:
+	var y := yes_rect()
+	return Rect2(y.position.x - 6.0 - ASK_BOX.x, y.position.y, ASK_BOX.x, ASK_BOX.y)
+
+
+## Enter or a click on an action row: asks, and does nothing yet.
+func ask() -> void:
+	if not is_action(row):
+		return
+	_asking = true
+	ask_yes = false
+	_did = false
+	UiSound.play(&"ui_click")
+	queue_redraw()
+
+
+## The answer: Yes calls the reset, No (or Esc) only puts the question away.
+func answer(yes: bool) -> void:
+	if not _asking:
+		return
+	_asking = false
+	if yes:
+		if _reset.is_valid():
+			_reset.call()
+		_did = true
+		UiSound.play(&"ui_click")
+	else:
+		UiSound.play(&"ui_back")
+	queue_redraw()
+
+
 ## Whether row `i`'s tick box is ticked (false for a bar).
 func ticked(i: int) -> bool:
 	return is_toggle(i) and bool(_settings.get(String(ROWS[i][0])))
@@ -74,15 +132,18 @@ func toggle() -> void:
 	if not is_toggle(row):
 		return
 	var key := String(ROWS[row][0])
-	_settings.set(key, not bool(_settings.get(key)))
+	var now := not bool(_settings.get(key))
+	_settings.set(key, now)
 	_settings.save_to(_path)
+	if key == "tips" and not now:
+		Tips.turn_off()  # the card closes, the host is told: a guided night held for its cards is let go (F8)
 	UiSound.play(&"ui_click")
 	queue_redraw()
 
 
 ## One step of the chosen row's bar: -1 quieter, +1 louder. Plays the row's check sound when the level moved. Nothing on a tick box.
 func step(dir: int) -> void:
-	if is_toggle(row):
+	if is_toggle(row) or is_action(row):
 		return
 	var key := String(ROWS[row][0])
 	_set_step(key, _step_of(key) + dir)
@@ -129,6 +190,21 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not _open or not (event is InputEventKey) or not event.pressed:
 		return
 	var code: Key = event.physical_keycode
+	if _asking:
+		_handled()
+		if event.echo:
+			return
+		match code:
+			KEY_ESCAPE, KEY_N:
+				answer(false)
+			KEY_Y:
+				answer(true)
+			KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN:
+				ask_yes = not ask_yes
+				queue_redraw()
+			KEY_ENTER, KEY_KP_ENTER:
+				answer(ask_yes)
+		return
 	match code:
 		KEY_ESCAPE:
 			_handled()
@@ -151,7 +227,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_ENTER, KEY_KP_ENTER:
 			_handled()
 			if not event.echo:
-				toggle()
+				if is_action(row):
+					ask()
+				else:
+					toggle()
 		_:
 			# Nothing else reaches the menu below while this is up (Enter would start the Missions board from the title).
 			_handled()
@@ -160,10 +239,21 @@ func _unhandled_input(event: InputEvent) -> void:
 func _gui_input(event: InputEvent) -> void:
 	if not _open:
 		return
+	if _asking:
+		if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:
+			if yes_rect().grow(4.0).has_point(event.position):
+				answer(true)
+			elif no_rect().grow(4.0).has_point(event.position):
+				answer(false)
+		accept_event()
+		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		var at := _bar_at(event.position)
-		_dragging = event.pressed and at >= 0 and not is_toggle(at)
-		if event.pressed and is_toggle(at):
+		_dragging = event.pressed and at >= 0 and not is_toggle(at) and not is_action(at)
+		if event.pressed and is_action(at):
+			row = at
+			ask()
+		elif event.pressed and is_toggle(at):
 			row = at
 			toggle()
 		elif event.pressed:
@@ -182,7 +272,7 @@ func _bar_at(p: Vector2) -> int:
 
 func _pick(p: Vector2) -> void:
 	var i := _bar_at(p)
-	if i < 0 or is_toggle(i):
+	if i < 0 or is_toggle(i) or is_action(i):
 		return
 	row = i
 	var r := bar_rect(i)
@@ -205,6 +295,9 @@ func _draw() -> void:
 			UiTheme.COL_GOLD if chosen else UiTheme.COL_TEXT)
 		if is_toggle(i):
 			_draw_tick(i, chosen)
+			continue
+		if is_action(i):
+			_draw_action(i)
 			continue
 		var level := _step_of(String(ROWS[i][0]))
 		draw_rect(r, Color(0.04, 0.04, 0.06, 0.9))
@@ -231,3 +324,20 @@ func _draw_tick(i: int, chosen: bool) -> void:
 	UiTheme.frame(self, box, chosen)
 	UiTheme.text(self, Vector2(box.end.x + 10.0, box.position.y + 11.0), "On" if on else "Off", UiTheme.SIZE_SMALL,
 		UiTheme.COL_GOLD if on else UiTheme.COL_DIM)
+
+
+## An action row: "Enter" beside its label, and once asked the question with its Yes and No boxes (the chosen one gold).
+func _draw_action(i: int) -> void:
+	var r := bar_rect(i)
+	if not (_asking and i == row):
+		var words := "Done" if _did else "Enter to ask"
+		UiTheme.text(self, Vector2(r.end.x - UiTheme.width(words, UiTheme.SIZE_SMALL), r.position.y + 11.0), words, UiTheme.SIZE_SMALL,
+			UiTheme.COL_GOLD if _did else UiTheme.COL_DIM)
+		return
+	UiTheme.text(self, Vector2(r.position.x + ASK_PAD, r.position.y + 11.0), ASK, UiTheme.SIZE_SMALL, UiTheme.COL_TEXT)
+	for pair in [[no_rect(), "No", not ask_yes], [yes_rect(), "Yes", ask_yes]]:
+		var box: Rect2 = pair[0]
+		draw_rect(box, Color(0.04, 0.04, 0.06, 0.9))
+		UiTheme.frame(self, box, bool(pair[2]))
+		UiTheme.text(self, Vector2(box.position.x + roundf((box.size.x - UiTheme.width(pair[1], UiTheme.SIZE_SMALL)) * 0.5), box.position.y + 11.0),
+			pair[1], UiTheme.SIZE_SMALL, UiTheme.COL_GOLD if bool(pair[2]) else UiTheme.COL_TEXT)

@@ -33,6 +33,7 @@ static func run(t) -> void:
 	await _frozen_clock(t)
 	await _freed_after_close(t)
 	_question_click_sound(t)
+	await _replay_line(t)
 	MissionInfo.extra.clear()
 	UiScale.clear_test_area()
 
@@ -405,3 +406,46 @@ static func _question_click_sound(t) -> void:
 	t.check(not m.info_open() and UiSound.asked.is_empty(), "where the panel will not open the ? click is silent (%s)" % [UiSound.asked])
 	m._ending = false
 	_drop(m)
+
+
+## Mission Info's "Replay tips" line (Task 10): none without a Tips node (or with tips off), a click on it asks once, inside the panel at every size.
+static func _replay_line(t) -> void:
+	Tips.reset()
+	var m := _mission()
+	m._unhandled_input(_key(KEY_I))
+	var panel := m._info
+	var none: bool = not Tips.on() and panel.replay_rect() == Rect2()
+	var asked := [0]
+	panel.replay_asked.connect(func() -> void: asked[0] += 1)
+	panel._gui_input(_click(Vector2(500.0, 340.0)))
+	t.check(none and asked[0] == 0, "no Tips node: no replay line, and no click asks")
+	m._info.close()
+	_drop(m)
+	var settings_path := "user://test_info_tips.cfg"
+	var tips := Tips.new().setup(Settings.new(), settings_path)
+	t.root.add_child(tips)
+	await t.process_frame
+	m = _mission()
+	m._unhandled_input(_key(KEY_I))
+	panel = m._info
+	asked[0] = 0
+	panel.replay_asked.connect(func() -> void: asked[0] += 1)
+	t.check(Tips.on() and panel.replay_rect().has_area(), "with Tips on the line has a rectangle")
+	for area in [Vector2i(640, 360), Vector2i(960, 540), Vector2i(1920, 1080)]:
+		UiScale.set_test_area(area)
+		panel.size = Vector2(area)
+		var r := panel.replay_rect()
+		t.check(Rect2(Vector2.ZERO, Vector2(area)).encloses(r) and r.has_area(), "%s: the line is inside the area" % [area])
+		var frame_in := UiScale.frame_offset_for(Vector2(area)) + InfoPanel.PANEL.end * UiScale.frame_scale_for(Vector2(area))
+		t.check(r.end.x <= frame_in.x + 0.01 and r.end.y <= frame_in.y + 0.01, "%s: and inside the panel" % [area])
+	UiScale.set_test_area(Vector2i(640, 360))
+	panel.size = Vector2(640, 360)
+	panel._gui_input(_click(Vector2(5.0, 5.0)))
+	t.check(asked[0] == 0 and m.info_open(), "a click elsewhere does not ask")
+	panel._gui_input(_click(panel.replay_rect().get_center()))
+	t.check(asked[0] == 1, "a click on the line emits replay_asked once (%d)" % asked[0])
+	t.check(not m.info_open(), "and the mission closes the panel (then Tips.replay queues the night's cards)")
+	_drop(m)
+	tips.free()
+	Tips.reset()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(settings_path))

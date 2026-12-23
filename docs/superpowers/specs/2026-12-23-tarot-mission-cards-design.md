@@ -302,3 +302,26 @@ card and the deal.
 - The colour count of the fit.
 - How Prepare shows the portrait.
 - The fallback painting's subject.
+
+## Addendum 2026-12-24: full-card art, margins, tonight's sky, the laurel [user]
+
+The user: the painting looked cut out and pasted on the middle of the card. Mockups of three treatments were shown; the user picked B.
+
+- **Approaches:** A, set in (arched window, metal rim, inner shadow, parchment kept); **B, full card (picked)**: no rectangle is left to look
+  pasted, and the art grows; C, printed on the paper (worn edges, faded ink; loses colour and detail).
+- **Full card:** the painting covers the whole front, 1 u inside a dark rim. It is warmed a little (`WARM`) and darkened toward the frame,
+  under the medallion and banner and round the plate (`_edges`); a Hunt's or a crusade's edges are ember red. The metal frame is drawn at
+  `FRAME_K`, its corner leaves over the painting. The parchment stays on the back. Flickers and drifts are soft lights, not discs.
+- **Margins:** every name and fate line stands `TEXT_PAD` (2 u) clear of the painted ends, in every fan, at rest and lit.
+- **Tonight's sky:** a sun or a moon beside the medallion, from the night's own roll (`GodNight.look_for`; a crusade's is rolled for the
+  town the card is dealt in). It states the night, not the painting: each mission has one painting.
+- **The record:** a conquered mission wears a gold laurel in the seal's corner, with this god's fastest clear on a ribbon. A lost one has
+  neither seal nor laurel. The Descend vortex shows the same card.
+- **No stretched pieces:** the banner is one line in every fan, as wide as the plate, always in the art's own proportions (`BANNER_ASPECT`).
+  Before, a name that needed two lines at the 5-card width made it 2.7 times too tall. A fan with a name too long for one line at size 13 is
+  lettered at 10, all its cards alike. The plate's riveted ends keep their proportions too (`_ends_kept`).
+- **The phrase:** two short beats, one to a row ("Rich eat... / Poor feed..."). The first is a scene, the second turns it and hints at what
+  the mission asks, without saying it. The table is `CardLore.FATE`; it replaces the fate lines of the plan.
+- **Metal that serves the art (art review, 2026-12-24):** the silver is aged and darker, so the painting is the brightest thing on the card.
+  The Hunt and crusade metal is near-black iron with pale ink. The mission symbol sits on dark enamel (`SYMBOL_ENAMEL`), like the moon's disc.
+  The Hunts' titles have capitals like every other mission's ("Hide the Faithful").

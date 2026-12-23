@@ -25,7 +25,7 @@ const COPY := [
 		"lose": "Two believers burn, Halcyon's Gaze fills, or dawn comes"},
 ]
 ## P2's titles and plates (GodNight.HUNTS before P5): the real Hunts keep them (open issue 9, ruling C9).
-const TITLES := ["Hide the faithful", "Silence the witness", "Expel the inquisitor", "Break the hunt", "Face Halcyon"]
+const TITLES := ["Hide the Faithful", "Silence the Witness", "Expel the Inquisitor", "Break the Hunt", "Face Halcyon"]
 const PLATES := ["Lead your believers out before the inquisitors reach them", "Stop the runner carrying word of you to the Lantern",
 	"Drive out or kill the Lantern's captain in the town", "Smash their standards before they reach your believers",
 	"His Gaze is on the whole town, and a seen death fills it"]

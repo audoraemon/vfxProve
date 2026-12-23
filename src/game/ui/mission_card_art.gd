@@ -22,6 +22,10 @@ const DAY := ["three_omens", "feud", "mask", "usurper", "trial", "festival", "ma
 const PAINTED := ["warning", "tax_collector", "spoiled_harvest", "lost_lamb", "first_prayers", "three_omens", "feud", "mask", "usurper",
 	"trial", "hide_faithful", "silence_witness", "crusade", "miras_house", "broken_lanterns", "bell_ringers", "market_panic", "informer"]
 const UNKNOWN := "unknown"
+## The missions painted twice, and the light of the second painting. The Three Omens, the Feud and the Mask always play by day: they need no twin.
+const TWINS := {"warning": "day", "tax_collector": "day", "spoiled_harvest": "day", "lost_lamb": "day", "first_prayers": "day", "hide_faithful": "day",
+	"silence_witness": "day", "crusade": "day", "miras_house": "day", "broken_lanterns": "day", "bell_ringers": "day", "market_panic": "day",
+	"informer": "day", "usurper": "night", "trial": "night"}
 ## The frame metal per tier (I..V), and the dark one for a Hunt or a Crusade.
 const METALS := ["bronze", "silver", "gold", "gilded", "radiant"]
 const DARK := "dark"
@@ -34,6 +38,9 @@ const FRAME_SLICE_PX := 136
 ## Both measured on the painted pieces by the art track (my own read of banner_silver.png's alpha: the curls end at 15.7% / 15.3%).
 const BANNER_FLAT := 0.13
 const PLATE_FLAT := 0.055
+## Width divided by height of the banner and plate pieces (test_tarot_card checks them against the files).
+const BANNER_ASPECT := 483.0 / 75.0
+const PLATE_ASPECT := 468.0 / 79.0
 ## The plate's text band, as fractions of its height.
 const PLATE_BAND := Vector2(0.15, 0.86)
 
@@ -42,22 +49,29 @@ static var _pieces := {}
 static var _MISS := RefCounted.new()  # a kit piece known to be missing
 
 
-## The card's picture: the painting when present, else the tinted crop. Never null.
-static func texture(id: String) -> Texture2D:
+## The card's picture by tonight's `look` ("day", "night", "" when unknown): the scene painted by that light (`<id>_day.png`, `<id>_night.png`) when
+## there is one, else the mission's one painting, else the unknown card's, else the tinted crop. Never null.
+static func texture(id: String, look := "") -> Texture2D:
 	if TutorialNight.is_id(id):
 		id = MissionBook.WARNING  # the guided night wears The Warning's picture (F26)
-	if _cache.has(id):
-		return _cache[id]
+	var key := "%s_%s" % [id, look] if has_twin(id, look) else id
+	if _cache.has(key):
+		return _cache[key]
 	var tex: Texture2D = null
-	var path := DIR % id
+	var path := DIR % key
 	if ResourceLoader.exists(path):
 		tex = load(path) as Texture2D
 	if tex == null and ResourceLoader.exists(DIR % UNKNOWN):
 		tex = load(DIR % UNKNOWN) as Texture2D
 	if tex == null:
 		tex = _placeholder(id)
-	_cache[id] = tex
+	_cache[key] = tex
 	return tex
+
+
+## Whether mission `id` has a painting of its own for `look` beside its first one.
+static func has_twin(id: String, look: String) -> bool:
+	return look != "" and TWINS.get(id, "") == look and ResourceLoader.exists(DIR % ("%s_%s" % [id, look]))
 
 
 ## Forgets the cache (a test, or paintings dropped in while the game runs).

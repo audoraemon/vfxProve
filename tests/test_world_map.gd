@@ -31,6 +31,7 @@ static func run(t) -> void:
 	_card_sounds(t)
 	_lifted_card_hits(t)
 	_hover_lettering_stays(t)
+	_card_marks(t)
 	_deal_clicks_and_enter(t)
 	_esc_backs(t)
 	_arrows(t)
@@ -778,6 +779,33 @@ static func _hover_lettering_stays(t) -> void:
 	t.check(is_equal_approx(float(v.face.get("wrap_w", 0.0)), rest.size.x), "the face wraps its lettering at the fan's resting width (%s)" % [v.face.get("wrap_w")])
 	map.free()
 	WorldMap.moving = false
+
+
+## The card tells tonight's sky (the night's own roll, GodNight.look_for) and what this god has done there: the laurel and the fastest
+## clear once conquered, neither when only lost.
+static func _card_marks(t) -> void:
+	var seen := {}
+	for night in range(1, 40):
+		var god := _slot()
+		god.tier = 2
+		god.night = night
+		var map := WorldMap.new()
+		(Engine.get_main_loop() as SceneTree).root.add_child(map)
+		map.setup(god, false, false)
+		map.open_fan()
+		for i in map.cards.size():
+			var want := "day" if GodNight.look_for(god, map.cards[i].id) == Town.Look.DAY else "night"
+			seen[map.views[i].face.look == want] = true
+			seen[want] = true
+		map.free()
+	t.check(seen.has("day") and seen.has("night") and not seen.has(false), "every card's sun or moon is the night's own roll (%s)" % [seen.keys()])
+	var map := _fan(2)
+	t.check(not map._face(0).cleared and map._face(0).best == "", "a never-played mission has no laurel")
+	map._slot.bests[map.cards[0].id] = {"cleared": false, "fastest": 0.0, "most_wishes": 1}
+	map._slot.bests[map.cards[1].id] = {"cleared": true, "fastest": 271.4, "most_wishes": 0}
+	t.check(not map._face(0).cleared and not map._face(0).unplayed, "a lost mission has neither seal nor laurel")
+	t.check(map._face(1).cleared and map._face(1).best == UiTheme.clock(271.4) and not map._face(1).unplayed, "a conquered one wears the laurel and its fastest clear (%s)" % map._face(1).best)
+	map.free()
 
 
 ## Final review M2/M3: a missed click during the deal only skips it; Enter picks the turned card, not the hovered neighbour.

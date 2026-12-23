@@ -73,8 +73,8 @@ var _t := 0.0
 ## v0.11 M4: Wrath's new missions' endings, each under the mission's own reason keys.
 ## v0.11 M5: Reckoning's new missions' endings, each under the mission's own reason keys.
 ## v0.11 M6: Ascendance's new missions' endings, each under the mission's own reason keys.
-## God P5 (MS §1, R43): the Lantern Hunts' endings, won then lost for each of the five (Hide the faithful, Silence the witness, Expel the inquisitor,
-## Break the hunt, Face Halcyon), so no Hunt ends on THE CITY HAS FALLEN or MANIFESTATION ENDED. Dawn and the Gaze keep their titles.
+## God P5 (MS §1, R43): the Lantern Hunts' endings, won then lost for each of the five (Hide the Faithful, Silence the Witness, Expel the Inquisitor,
+## Break the Hunt, Face Halcyon), so no Hunt ends on THE CITY HAS FALLEN or MANIFESTATION ENDED. Dawn and the Gaze keep their titles.
 ## Cube Awaken (R10): an Awaken rite's ending, `ripened` (the Sapling is full grown, won); a rite that dawn ends reads "dawn".
 const ACT_TITLES := {"festival": "THE FEAST IS BROKEN", "closed": "THE SQUARE IS CLOSED", "prince": "THE PRINCE IS DEAD",
 	"sailed": "THE PRINCE HAS SAILED", "tide": "THE TIDE HAS TURNED", "held": "THE NIGHT PASSES",

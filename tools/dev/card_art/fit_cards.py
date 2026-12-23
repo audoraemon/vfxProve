@@ -26,17 +26,23 @@ CARD = (512, 768)
 SCENES = ["warning", "tax_collector", "spoiled_harvest", "lost_lamb", "first_prayers", "three_omens", "feud", "mask", "usurper",
           "trial", "hide_faithful", "silence_witness", "crusade", "miras_house", "broken_lanterns", "bell_ringers",
           "market_panic", "informer", "unknown"]
+# A scene painted again by the other light (make_prompts.RELIGHT): <id>_day.png or <id>_night.png beside <id>.png.
+TWINS = ["warning_day", "tax_collector_day", "spoiled_harvest_day", "lost_lamb_day", "first_prayers_day", "hide_faithful_day", "silence_witness_day",
+         "crusade_day", "miras_house_day", "broken_lanterns_day", "bell_ringers_day", "market_panic_day", "informer_day", "usurper_night", "trial_night"]
 METALS = ["bronze", "silver", "gold", "gilded", "radiant", "dark"]
 METAL_PIECES = ["frame", "banner", "medallion", "plate"]
 # metal -> (shadow, mid, highlight) RGB stops of the luminance gradient map
 METAL_STOPS = {
     "bronze": ((38, 20, 10), (146, 88, 44), (232, 168, 108)),
-    "silver": ((44, 50, 62), (160, 168, 182), (246, 249, 255)),
+    "silver": ((38, 37, 42), (132, 132, 136), (212, 208, 198)),  # aged silver, a little warm: never brighter than the painting
     "gold": ((58, 36, 6), (204, 152, 24), (255, 230, 110)),  # warm yellow gold
     "gilded": ((46, 8, 14), (176, 82, 58), (240, 160, 124)),  # deeper red-gold, rose undertone, dark shadows
     "radiant": ((130, 108, 78), (240, 224, 186), (255, 253, 244)),  # pale white-gold, near-ivory, highest value
     "dark": ((12, 10, 20), (56, 50, 74), (222, 176, 72)),  # near-black iron with gold highlights
 }
+# The dark metal's lettered pieces: the luminance is bent, so their flat middles stay near-black iron (pale ink reads on it) and only the engraved
+# highlights turn gold.
+DARK_BEND = {"banner": 4.0, "plate": 4.0, "medallion": 3.4}
 SYMBOLS = ["intercept", "kill", "destroy", "protect", "cult", "omens", "feud", "mask", "usurper", "trial", "anchors", "break",
            "three_acts", "hunt", "crusade"]
 SYMBOL_PX = 64
@@ -76,12 +82,12 @@ def trim(img: Image.Image) -> Image.Image:
     return img.crop(box) if box else img
 
 
-def recolour(img: Image.Image, stops) -> Image.Image:
+def recolour(img: Image.Image, stops, bend=1.0) -> Image.Image:
     a = np.asarray(img).astype(np.float32)
     lum = (0.299 * a[..., 0] + 0.587 * a[..., 1] + 0.114 * a[..., 2])
     solid = a[..., 3] > 0
     lo, hi = np.percentile(lum[solid], [2, 98]) if solid.any() else (0, 255)
-    t = np.clip((lum - lo) / max(hi - lo, 1.0), 0, 1)
+    t = np.clip((lum - lo) / max(hi - lo, 1.0), 0, 1) ** bend
     s = np.array(stops, dtype=np.float32)
     rgb = np.where((t < 0.5)[..., None], s[0] + (s[1] - s[0]) * (t * 2)[..., None], s[1] + (s[2] - s[1]) * ((t - 0.5) * 2)[..., None])
     out = np.dstack([rgb, a[..., 3]]).clip(0, 255).astype(np.uint8)
@@ -143,6 +149,37 @@ def cut_seal_gem(im: Image.Image, only, kit: Path) -> bool:
     return True
 
 
+
+MARKS = [("mark_day", 64), ("mark_night", 64), ("laurel", 96)]
+
+
+def cut_marks(im: Image.Image, kit: Path) -> list:
+    """Cut the sun, the moon and the laurel (left to right, one third of the sheet each) into square pieces; return the names not found."""
+    rgb = im.convert("RGB")
+    op = key_alpha(rgb)
+    lab, n = components(op, 5)
+    thirds = {}
+    for i in range(1, n + 1):
+        m = lab == i
+        if m.sum() >= 200:
+            thirds.setdefault(min(2, int(ndimage.center_of_mass(m)[1] // (rgb.width / 3))), []).append(i)
+    full = cut(rgb, 1.0)
+    lost = []
+    for k, (name, px) in enumerate(MARKS):
+        if k not in thirds:
+            lost.append(name)
+            continue
+        m = ndimage.binary_dilation(np.isin(lab, thirds[k]), iterations=5) & (np.asarray(full.getchannel("A")) > 0)
+        piece = full.copy()
+        piece.putalpha(Image.fromarray((m * 255).astype(np.uint8), "L"))
+        piece = trim(piece)
+        piece = cut_scaled(piece, (px - 4) / max(piece.size))
+        canvas = Image.new("RGBA", (px, px), (0, 0, 0, 0))
+        canvas.paste(piece, ((px - piece.width) // 2, (px - piece.height) // 2))
+        quantize(canvas).save(kit / f"{name}.png")
+    return lost
+
+
 def main():
     raw, out = Path(sys.argv[1]), Path(sys.argv[2])
     kit = out / "kit"
@@ -156,7 +193,7 @@ def main():
         missing.append(n)
         return None
 
-    for n in SCENES:
+    for n in SCENES + TWINS:
         im = src(n)
         if im is not None:
             quantize(im.convert("RGB").resize(CARD, Image.Resampling.BOX)).convert("RGB").save(out / f"{n}.png")
@@ -173,7 +210,7 @@ def main():
             master = master.resize(CARD, Image.Resampling.NEAREST) if master.size != CARD else master
             slice_px = frame_slice_px(master)
         for m in METALS:
-            recolour(master, METAL_STOPS[m]).save(kit / f"{p}_{m}.png")
+            recolour(master, METAL_STOPS[m], DARK_BEND.get(p, 1.0) if m == "dark" else 1.0).save(kit / f"{p}_{m}.png")
 
     im = src("seal_gem")
     if im is not None:
@@ -213,6 +250,10 @@ def main():
             canvas = Image.new("RGBA", (SYMBOL_PX, SYMBOL_PX), (0, 0, 0, 0))
             canvas.paste(piece, ((SYMBOL_PX - piece.width) // 2, (SYMBOL_PX - piece.height) // 2))
             quantize(canvas).save(kit / f"symbol_{slug}.png")
+
+    im = src("marks")
+    if im is not None:
+        missing += cut_marks(im, kit)
 
     im = src("back")
     if im is not None:

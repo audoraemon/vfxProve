@@ -213,7 +213,7 @@ const SAMPLE_ENDLESS_RESULT := {
 	"god": {"divine_power": 120, "levels": [7, 8], "points": 2, "lost": 0, "capped": false, "level": 8, "bar": [20, 50], "believers": 30,
 		"faith": 30, "faith_total": 210, "notice": 0, "notice_change": 0, "night": 7, "bests": ["Fastest clear 3:21"]},
 }
-## What --show=results-hunt-won displays (god P2, spec §10.3; god P5: the real Tier 1 Hunt): Hide the faithful, won -- the main objective done, the
+## What --show=results-hunt-won displays (god P2, spec §10.3; god P5: the real Tier 1 Hunt): Hide the Faithful, won -- the main objective done, the
 ## Notice back to 0 (from 100) and the Hunt's Faith bonus paid. Shaped like GodNight.bank()'s result.
 const SAMPLE_HUNT_WON := {
 	"mission": "hide_faithful", "won": true, "reason": "faithful_out", "time": 188.0, "goal": {"label": "The faithful are hidden", "done": true},
@@ -222,7 +222,7 @@ const SAMPLE_HUNT_WON := {
 		"earned": 10, "kept": 0, "wishes": []},
 	"god": {"divine_power": 80, "levels": [8], "points": 1, "lost": 0, "capped": false, "level": 8, "bar": [15, 50], "believers": 10,
 		"faith": 10, "faith_total": 240, "notice": 0, "notice_change": -100, "night": 7, "bests": [],
-		"hunt": {"tier": 1, "id": "hide_faithful", "title": "Hide the faithful", "won": true, "faith": 50, "sealed": "", "seal_nights": 0},
+		"hunt": {"tier": 1, "id": "hide_faithful", "title": "Hide the Faithful", "won": true, "faith": 50, "sealed": "", "seal_nights": 0},
 		"unsealed": "", "hunt_next": false},
 }
 ## What --show=results-hunt-lost displays (god P2, spec §10.3): the same Hunt lost -- two believers taken -- the Notice set to 50 and the
@@ -234,7 +234,7 @@ const SAMPLE_HUNT_LOST := {
 		"earned": 0, "kept": 0, "wishes": []},
 	"god": {"divine_power": 0, "levels": [], "points": 0, "lost": 0, "capped": false, "level": 7, "bar": [20, 50], "believers": 0,
 		"faith": 0, "faith_total": 180, "notice": 50, "notice_change": -50, "night": 7, "bests": [],
-		"hunt": {"tier": 1, "id": "hide_faithful", "title": "Hide the faithful", "won": false, "faith": 0, "sealed": "smite", "seal_nights": 3},
+		"hunt": {"tier": 1, "id": "hide_faithful", "title": "Hide the Faithful", "won": false, "faith": 0, "sealed": "smite", "seal_nights": 3},
 		"unsealed": "", "hunt_next": false},
 }
 
@@ -731,7 +731,7 @@ func _ready() -> void:
 			# The Lantern Hunts' Prepare screens and nights (god P5, Task 14): the fixture god at the Hunt's tier, on the dev fill.
 			_show_endless(show)
 		"board-dev-hunts":
-			# The DEV tab with its second row, the Hunts' cards (god P5, Task 14): opens on the third, Expel the inquisitor.
+			# The DEV tab with its second row, the Hunts' cards (god P5, Task 14): opens on the third, Expel the Inquisitor.
 			dev = true
 			mission_id = MissionBook.EXPEL_INQUISITOR
 			go_to(Screen.BOARD)
@@ -1439,6 +1439,7 @@ func descend_info() -> Dictionary:
 	if _in_endless and god != null and mission_id != "":
 		info["card"] = {"id": mission_id, "tier": night_tier, "dark": HuntBook.has(mission_id) or CrusadeBook.is_crusade(mission_id),
 			"god": god.type, "name": title, "type": _card_type(mission_id)}
+		(info["card"] as Dictionary).merge(TarotCard.marks(god, mission_id, night_town))
 	return info
 
 
@@ -4627,7 +4628,7 @@ func _flow_title_endless(step: Callable) -> void:
 ## 2. A fixture: Notice 75%, the first starting key carried 4 nights and the second 1 (so the Lantern's target is clear), a seed whose night
 ##    is neither the last night nor the Hunt (god P5: the Hunt is the real `hide_faithful`; the stand-in clauses of P2 are gone).
 ## 3. Descend, play into the night, Abandon: a lost night, Notice 100%, the hub says the Hunt is next, the file agrees; dev A is refused.
-## 4. Descend: the real Tier 1 Hunt (`hide_faithful`, "Hide the faithful", THE LANTERN HUNT, the stake in IF LOST); in the night: the Hunt's def
+## 4. Descend: the real Tier 1 Hunt (`hide_faithful`, "Hide the Faithful", THE LANTERN HUNT, the stake in IF LOST); in the night: the Hunt's def
 ##    (Tier 1, the watch Lantern) and its director (a HideFaithfulDirector); the pause confirm names the stake, and Stay / Resume return to it.
 ## 5. The Hunt lost through the real ending (`force_end(false, "dawn")`; wins are the references'): results show the Dawn's title, the Notice
 ##    change and the seal; the god and its file (`last_mission == "hide_faithful"` in both, R4): the key sealed 3 nights, Notice 50%,
@@ -4762,9 +4763,9 @@ func _flow_lantern(step: Callable) -> void:
 		return
 	var def_now := _mission.rules().mission
 	var hunt_director: Variant = _mission.rules().director
-	step.call(god.in_night == "hide_faithful" and mission_id == "hide_faithful" and def_now.name == "Hide the faithful" and def_now.tier == 1
+	step.call(god.in_night == "hide_faithful" and mission_id == "hide_faithful" and def_now.name == "Hide the Faithful" and def_now.tier == 1
 		and def_now.lantern == LanternWatch.KIND_WATCH and hunt_director is HideFaithfulDirector,
-		"the Hunt is the real Hide the faithful (%s, Tier %d, the %s lantern, a %s)" % [def_now.name, def_now.tier, def_now.lantern,
+		"the Hunt is the real Hide the Faithful (%s, Tier %d, the %s lantern, a %s)" % [def_now.name, def_now.tier, def_now.lantern,
 		hunt_director.get_script().get_global_name() if hunt_director != null else "no director"])
 	_open_pause()
 	ask = ""

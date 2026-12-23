@@ -18,8 +18,13 @@ paint_one() {
   if [ -f "$dir/$n.png" ] && [ "$AGAIN" = 0 ]; then echo "skip $n (exists)"; return; fi
   [ "$AGAIN" = 1 ] && rm -f "$dir/$n.png"
   mkdir -p "$dir"; cp -f "$RAW"/_refs/ref_*.png "$dir/"
+  local refs=(-i ref_concept_warning.png -i ref_concept_trial.png -i ref_map.png) base="${n%_day}"; base="${base%_night}"
+  if [ "$base" != "$n" ]; then  # a scene by the other light is painted over the finished scene
+    [ -f "$RAW/$base/$base.png" ] || { echo "MISSING $n (paint $base first)"; return; }
+    rm -f "$dir"/ref_*.png; cp -f "$RAW/$base/$base.png" "$dir/ref_scene.png"; refs=(-i ref_scene.png)
+  fi
   echo "paint $n"
-  codex exec --skip-git-repo-check -s workspace-write -C "$dir" -i ref_concept_warning.png -i ref_concept_trial.png -i ref_map.png -o "$dir/last.txt" - < "$HERE/prompts/$n.txt" > "$dir/codex.log" 2>&1
+  codex exec --skip-git-repo-check -s workspace-write -C "$dir" "${refs[@]}" -o "$dir/last.txt" - < "$HERE/prompts/$n.txt" > "$dir/codex.log" 2>&1
   if [ -f "$dir/$n.png" ]; then echo "done $n"; else echo "MISSING $n (see $dir/codex.log, $dir/last.txt)"; fi
 }
 for n in "$@"; do

@@ -151,7 +151,7 @@ var fan_open := false
 var focus := 0
 ## Each card's mission name, built once per fan open (the fan is redrawn many times a second).
 var _fan_names: PackedStringArray = []
-var _fan_lines := 0  # the most banner lines any card of the fan needs: every card's banner is that tall
+var _fan_size := NAME_SIZE  # the fan's name lettering: one size for all its cards, so the longest name stands on one banner line
 ## Each card's words (`card_text`), built once per fan open with the names.
 var _fan_text: Array[Dictionary] = []
 var picked: MissionCard = null
@@ -513,9 +513,7 @@ func open_fan() -> void:
 		var def := GodNight.def_for(_slot, c.id, selected, c.tier)
 		_fan_names.append(def.name if def != null and def.name != "" else c.id.capitalize())
 		_fan_text.append(card_text(c))
-	_fan_lines = 0
-	for nm in _fan_names:
-		_fan_lines = maxi(_fan_lines, TarotCard.name_line_count(card_rect(0, cards.size()).size.x, nm))
+	_fan_size = TarotCard.name_size(_fan_names, TarotCard.name_room(card_rect(0, cards.size()).size.x - 2.0))
 	fan_open = true
 	focus = cards.size() - 1
 	flipped = -1
@@ -566,7 +564,6 @@ func close_fan() -> void:
 	fan_open = false
 	_demo_t = -1.0
 	_demo_step = 0
-	_fan_lines = 0
 	_free_views()
 	_redraw()
 
@@ -798,7 +795,8 @@ func _key_focus(i: int) -> void:
 func _face(i: int) -> Dictionary:
 	var tx: Dictionary = _fan_text[i] if i < _fan_text.size() else card_text(cards[i])
 	var f := TarotCard.face(cards[i], _fan_names[i], tx, _slot.type, seal_state(i) > 0, seal_state(i) == 2)
-	f["name_min"] = _fan_lines
+	f.merge(TarotCard.marks(_slot, cards[i].id, selected), true)
+	f["name_size"] = _fan_size
 	f["wrap_w"] = card_rect(i, cards.size()).size.x  # the lettering keeps its resting wrap while the card is lit and grown
 	return f
 

@@ -7,17 +7,17 @@ extends RefCounted
 
 ## The Hunts, index = god tier - 1 (MS §1): `tier`, the MissionBook `id`, the Hunt's `title` and the Prepare `plate`.
 const HUNTS := [
-	{"tier": 1, "id": MissionBook.HIDE_FAITHFUL, "title": "Hide the faithful", "plate": "Lead your believers out before the inquisitors reach them"},
-	{"tier": 2, "id": MissionBook.SILENCE_WITNESS, "title": "Silence the witness", "plate": "Stop the runner carrying word of you to the Lantern"},
-	{"tier": 3, "id": MissionBook.EXPEL_INQUISITOR, "title": "Expel the inquisitor", "plate": "Drive out or kill the Lantern's captain in the town"},
-	{"tier": 4, "id": MissionBook.BREAK_HUNT, "title": "Break the hunt", "plate": "Smash their standards before they reach your believers"},
+	{"tier": 1, "id": MissionBook.HIDE_FAITHFUL, "title": "Hide the Faithful", "plate": "Lead your believers out before the inquisitors reach them"},
+	{"tier": 2, "id": MissionBook.SILENCE_WITNESS, "title": "Silence the Witness", "plate": "Stop the runner carrying word of you to the Lantern"},
+	{"tier": 3, "id": MissionBook.EXPEL_INQUISITOR, "title": "Expel the Inquisitor", "plate": "Drive out or kill the Lantern's captain in the town"},
+	{"tier": 4, "id": MissionBook.BREAK_HUNT, "title": "Break the Hunt", "plate": "Smash their standards before they reach your believers"},
 	{"tier": 5, "id": MissionBook.FACE_HALCYON, "title": "Face Halcyon", "plate": "His Gaze is on the whole town, and a seen death fills it"},
 ]
 
 
 ## The clash tags a Hunt declares (SP-11, from the probe audit, one winning run each: docs/KAK_Wish_Rework_Rulings.md): the alarm rose to Local
-## Emergency or more and the toll rang on every Hunt probed (wakes_town); the Lantern's captain dies on Expel the inquisitor (kills_soldiers, by
-## its goal and 6 and 8 soldiers dead on the two types probed). Break the hunt lost no soldier on one type, the others' single rows are too thin to tag.
+## Emergency or more and the toll rang on every Hunt probed (wakes_town); the Lantern's captain dies on Expel the Inquisitor (kills_soldiers, by
+## its goal and 6 and 8 soldiers dead on the two types probed). Break the Hunt lost no soldier on one type, the others' single rows are too thin to tag.
 const TAGS := {
 	MissionBook.HIDE_FAITHFUL: ["wakes_town"], MissionBook.SILENCE_WITNESS: ["wakes_town"],
 	MissionBook.EXPEL_INQUISITOR: ["wakes_town", "kills_soldiers"], MissionBook.BREAK_HUNT: ["wakes_town"], MissionBook.FACE_HALCYON: ["wakes_town"],

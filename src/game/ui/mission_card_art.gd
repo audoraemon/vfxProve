@@ -30,6 +30,13 @@ const EMBLEM := "res://assets/pixellab/god_select/emblem_%s_1.png"
 ## The nine-slice corner in frame texture pixels; Task 9 sets the real value from the fit script.
 const FRAME_SLICE_PX := 96
 
+## The share of a banner's / plate's drawn width, per side, taken by its painted end ornament; text keeps to the flat between them.
+## Both measured on the painted pieces by the art track (my own read of banner_silver.png's alpha: the curls end at 15.7% / 15.3%).
+const BANNER_FLAT := 0.13
+const PLATE_FLAT := 0.055
+## The plate's text band, as fractions of its height.
+const PLATE_BAND := Vector2(0.15, 0.86)
+
 static var _cache := {}
 static var _pieces := {}
 static var _MISS := RefCounted.new()  # a kit piece known to be missing
@@ -73,6 +80,11 @@ static func piece(name: String) -> Texture2D:
 	var tex: Texture2D = load(path) as Texture2D if ResourceLoader.exists(path) else null
 	_pieces[name] = tex if tex != null else _MISS
 	return tex
+
+
+## True when the painted kit is installed (the text rooms follow the pieces' flats; without it, a plain 6 u padding).
+static func kit_ready() -> bool:
+	return piece("banner_silver") != null
 
 
 ## The symbol file name for a card type ("Three acts" -> "three_acts"; a Hunt has no type).

@@ -84,11 +84,12 @@ static func _front_layout(t) -> void:
 
 static func _names_fit(t) -> void:
 	var r := Rect2(0.0, 0.0, 116.0, roundf(116.0 * TarotCard.TAROT))
-	for id: String in MissionCardArt.PAINTED:
-		var name := MissionBook.get_mission(id).name
+	for id: String in Array(MissionCardArt.PAINTED) + [MissionCardArt.UNKNOWN]:
+		var name := "The Unknown Night" if id == MissionCardArt.UNKNOWN else MissionBook.get_mission(id).name
 		var L := TarotCard.front_layout(r, name)
 		t.check(L.name_lines.size() >= 1 and L.name_lines.size() <= 2, "%s: name in 1-2 lines at the 5-card width (%s)" % [id, L.name_lines])
-		t.check(TarotCard.wrap_lines(CardLore.fate(id), L.plate.size.x - 6.0, UiTheme.SIZE_SMALL, null).size() <= 2, "%s: fate line in 2 lines" % id)
+		t.check(not String(L.name_lines[-1]).ends_with(".."), "%s: the name is not cut (%s)" % [id, L.name_lines])
+		t.check(TarotCard.wrap_lines(CardLore.fate(id), TarotCard.fate_room(L.plate.size.x), UiTheme.SIZE_SMALL, null).size() <= 2, "%s: fate line in 2 lines" % id)
 
 
 static func _back_fits(t) -> void:

@@ -1,10 +1,10 @@
 {
- "hash": "a9bb073f3ee65843",
- "updated": "2026-12-24T03:00:13+07:00",
+ "hash": "621dac52c2ad6d8b",
+ "updated": "2026-12-24T03:10:16+07:00",
  "changes": {
-  "date": "<t:1798056013:f>",
+  "date": "<t:1798056616:f>",
   "items": [
-   "Done: Tutorial: spotlight cards + guided first night"
+   "New: Fix: hover slid tarot card text off the plate"
   ]
  },
  "snapshot": {
@@ -1624,8 +1624,17 @@
     "area": "UI",
     "needs_you": true,
     "branch": "feat/staging",
-    "updated": "2026-12-23",
+    "updated": "2026-12-24",
     "order": 2
+   },
+   "tarot-hover-text-fix": {
+    "title": "Fix: hover slid tarot card text off the plate",
+    "status": "done",
+    "area": "UI",
+    "needs_you": false,
+    "branch": "feat/staging",
+    "updated": "2026-12-24",
+    "order": 1
    },
    "tarot-mission-cards": {
     "title": "Tarot Mission Cards",
@@ -2531,6 +2540,22 @@
   },
   "branches": [
    {
+    "name": "feat/staging",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-24",
+    "subject": "fix(cards): hover never slides the lettering off the card",
+    "pushed": true
+   },
+   {
+    "name": "feat/tarot-cards",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-24",
+    "subject": "fix(cards): hover never slides the lettering off the card",
+    "pushed": false
+   },
+   {
     "name": "feat/crusade-war-4",
     "ahead": 91,
     "behind": 60,
@@ -2553,14 +2578,6 @@
     "date": "2026-12-23",
     "subject": "spike: --tip-anim=now|a|b|c and --tip-demo",
     "pushed": false
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 0,
-    "behind": 0,
-    "date": "2026-12-23",
-    "subject": "test: FLOW flips the guided card so the wishes card (now on the first flip) shows",
-    "pushed": true
    },
    {
     "name": "ci/cw4-host",

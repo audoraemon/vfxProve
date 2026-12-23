@@ -640,10 +640,11 @@ func _run() -> void:
 		var tut_type := String(Battlefield.arg_value(args, "--god")).split(":")[0]
 		var tut_seed := int(seed_arg) if seed_arg != "" else SEED
 		mission.mission_id = MissionBook.WARNING
-		mission.board = true
-		mission.wish_seed = GodNight.wish_seed(GodSlot.make(1, tut_type, TutorialNight.SEED), TutorialNight.ID)
-		mission.look_override = Town.Look.NIGHT
-		mission.night_def = func() -> MissionDef: return GodNight.def_for(GodSlot.make(1, tut_type, tut_seed), TutorialNight.ID)
+		if tut_type in GodTree.RING:  # (an empty or unknown --god is refused cleanly below, before any start)
+			mission.board = true
+			mission.wish_seed = GodNight.wish_seed(GodSlot.make(1, tut_type, TutorialNight.SEED), TutorialNight.ID)
+			mission.look_override = Town.Look.NIGHT
+			mission.night_def = func() -> MissionDef: return GodNight.def_for(GodSlot.make(1, tut_type, tut_seed), TutorialNight.ID)
 	elif scenario == "cube_t1":
 		# Cube Awaken Task 9: the Sapling with the type's Tier 1 keys (--god=<type>:1), else the def's own loadout.
 		var cube_type := String(Battlefield.arg_value(args, "--god")).split(":")[0]

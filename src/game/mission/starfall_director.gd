@@ -265,10 +265,15 @@ func _omen() -> void:
 	if ctx != null:
 		FxTimeline.cast(FallingStarFx, ctx, at + Vector2(0.0, 0.8))
 	rules.banner.emit("A STAR FALLS OVER THE TOWN")
-	rules.banner.emit("STOP THE WARNINGS")
+	rules.banner.emit(_stop_banner())
 	for w in stars:
 		if w.rules != null and not w.warning_dead and not w.omen_fallen:
 			w._omen()
+
+
+## The omen's second banner: what the player must do (one warning for each watchman). Virtual (the guided night has one).
+func _stop_banner() -> String:
+	return "STOP THE WARNINGS"
 
 
 ## THE BELL IS BROKEN, once (W-R16): the first warning says it in its own step; if it has been stopped by then (it never steps again), the director does.

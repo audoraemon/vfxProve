@@ -62,17 +62,9 @@ func refused_words(_slot: int, reason: String) -> String:
 	return REFUSED if reason == "plan" and not night_released else ""
 
 
-## StarfallDirector._omen() with the banner for one warning.
-func _omen() -> void:
-	_omen_done = true
-	var at := _walkable(star_falls[mini(1, star_falls.size() - 1)][1])
-	if ctx != null:
-		FxTimeline.cast(FallingStarFx, ctx, at + Vector2(0.0, 0.8))
-	rules.banner.emit("A STAR FALLS OVER THE TOWN")
-	rules.banner.emit(STOP_BANNER)
-	for w in stars:
-		if w.rules != null and not w.warning_dead and not w.omen_fallen:
-			w._omen()
+## The omen's banner for one warning (F27).
+func _stop_banner() -> String:
+	return STOP_BANNER
 
 
 ## The base's tags; while held his countdown tag reads HELD_TAG (he has no set-off yet).

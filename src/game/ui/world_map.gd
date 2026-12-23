@@ -33,6 +33,8 @@ const HINT_Y := 357.0
 const CARD_W := 112.0
 const CARD_H := 300.0
 const CARD_GAP := 6.0
+## A card's back at its fixed size (TarotCard.back_layout fits every card's text in it).
+const BACK_SIZE := Vector2(156.0, 300.0)
 const CARD_MARGIN := 12.0
 const CARD_Y := 26.0
 ## A card's picture strip (the top of the card), the trait band's height (kept on every card), and the Descend seal's.

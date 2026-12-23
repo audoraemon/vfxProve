@@ -1,11 +1,15 @@
 extends RefCounted
-## Tarot mission cards: the lore and the art lookups (Task 1).
+## Tarot mission cards: the lore and the art lookups (Task 1); TarotCard's geometry, text fitting and drawing (Task 3).
 
 
 static func run(t) -> void:
 	_lore(t)
 	_fallbacks(t)
 	_art_lookups(t)
+	_front_layout(t)
+	_names_fit(t)
+	_back_fits(t)
+	await _draw_smoke(t)
 
 
 static func _lore(t) -> void:
@@ -36,3 +40,95 @@ static func _art_lookups(t) -> void:
 	t.check(MissionCardArt.piece("no_such_piece") == null and MissionCardArt.piece("no_such_piece") == null, "a missing kit piece is null, twice")
 	t.check(MissionCardArt.emblem("ruin") != null and MissionCardArt.emblem("no_god") == null, "god emblem lookup")
 	t.check(MissionCardArt.is_day("trial") and not MissionCardArt.is_day("warning"), "day list")
+
+
+static func _slot(tier: int) -> GodSlot:
+	var god := GodSlot.make(1, "ruin", 5)
+	god.tier = tier
+	return god
+
+
+static func _map(t, tier: int) -> WorldMap:
+	var map := WorldMap.new()
+	t.root.add_child(map)  # setup() needs the tree
+	map.setup(_slot(tier))
+	return map
+
+
+## [id, own_tier, tier]: every Tier 1-2 card at its own tier, every painted mission, and every ScaleBook profile row.
+static func _all_card_jobs() -> Array:
+	var jobs: Array = []
+	for k in [1, 2]:
+		for id in TierBook.missions(k):
+			jobs.append([id, k, k])
+	for id in MissionCardArt.PAINTED:
+		jobs.append([id, TierBook.board_tier(id), TierBook.board_tier(id)])
+	for id in ScaleBook.PROFILES:
+		for tier: int in ScaleBook.PROFILES[id]:
+			if not ScaleBook.profile(id, tier).is_empty():
+				jobs.append([id, TierBook.board_tier(id), tier])
+	return jobs
+
+
+static func _front_layout(t) -> void:
+	for w in [116.0, 150.0]:
+		var r := Rect2(100.0, 50.0, w, roundf(w * TarotCard.TAROT))
+		var L := TarotCard.front_layout(r, "The Broken Harvest")
+		for key in ["medallion", "banner", "art", "plate", "symbol", "seal", "gem"]:
+			t.check(r.grow(2.0).encloses(L[key]), "%d wide: %s inside the card (%s)" % [w, key, L[key]])
+		t.check(not L.banner.intersects(L.art) and not L.art.intersects(L.plate) and L.art.size.y > r.size.y * 0.45, "%d wide: banner, art, plate stacked; art is the card's bulk" % w)
+		t.check(L.art.encloses(L.symbol) and L.art.encloses(L.seal), "%d wide: symbol and seal sit on the art" % w)
+		var bare := TarotCard.front_layout(r, "The Broken Harvest", true)
+		t.check(bare.art.size.y > L.art.size.y and bare.banner == Rect2() and bare.plate == Rect2() and r.grow(2.0).encloses(bare.art), "%d wide: the art-only face grows the art, banner and plate empty" % w)
+
+
+static func _names_fit(t) -> void:
+	var r := Rect2(0.0, 0.0, 116.0, roundf(116.0 * TarotCard.TAROT))
+	for id: String in MissionCardArt.PAINTED:
+		var name := MissionBook.get_mission(id).name
+		var L := TarotCard.front_layout(r, name)
+		t.check(L.name_lines.size() >= 1 and L.name_lines.size() <= 2, "%s: name in 1-2 lines at the 5-card width (%s)" % [id, L.name_lines])
+		t.check(TarotCard.wrap(CardLore.fate(id), L.plate.size.x - 6.0, UiTheme.SIZE_SMALL, null).size() <= 2, "%s: fate line in 2 lines" % id)
+
+
+static func _back_fits(t) -> void:
+	# Every Tier 1-2 card at its own tier and every ScaleBook row, on the back at its fixed size (WorldMap.BACK_SIZE): nothing clipped.
+	var map := _map(t, 2)
+	var r := Rect2(Vector2(240.0, 26.0), WorldMap.BACK_SIZE)
+	var bad := PackedStringArray()
+	var jobs := _all_card_jobs()
+	for job in jobs:
+		if not TarotCard.back_text_fits(r, map.card_text(MissionCard.make(job[0], job[1], job[2]))):
+			bad.append("%s@%d" % [job[0], job[2]])
+	t.check(bad.is_empty() and not jobs.is_empty(), "the back fits every card's text (%d cards; %s)" % [jobs.size(), bad])
+	var L := TarotCard.back_layout(r)
+	t.check(r.encloses(L.text) and r.encloses(L.band) and r.encloses(L.pay) and r.encloses(L.descend) and L.text.end.y <= L.band.position.y and L.band.end.y <= L.pay.position.y and L.pay.end.y <= L.descend.position.y, "the back's parts are inside the card and stacked")
+	map.free()
+
+
+static func _draw_smoke(t) -> void:
+	# All four draw calls run on a plain canvas, with or without kit art, for a plain, a dark, a raised and an unknown card.
+	# A script error in them fails the run (the runner's ScriptErrorLog); the counter proves they ran to the end.
+	var map := _map(t, 2)
+	var faces := []
+	for c: MissionCard in [MissionCard.make("warning", 1, 1), MissionCard.make("hide_faithful", 1, 1, true), MissionCard.make("warning", 1, 2), MissionCard.make("long_night", 3, 3)]:
+		faces.append(TarotCard.face(c, "A Name", map.card_text(c), "ruin", true, c.id == "warning"))
+	t.check(faces[1].dark and faces[1].metal == "dark" and faces[0].metal == "bronze" and faces[2].metal == "silver" and faces[0].fate == CardLore.fate("warning"), "face(): metal, dark and fate")
+	var canvas := Control.new()
+	t.root.add_child(canvas)
+	var drawn := [0]
+	var fx := {"t": 1.0, "lit": 1.0, "shine": 0.4, "curl": 0.5, "glint": 0.5}
+	canvas.draw.connect(func() -> void:
+		for f: Dictionary in faces:
+			TarotCard.draw_front_art(canvas, Rect2(0, 0, 116, 197), f, fx)
+			TarotCard.draw_front_ink(canvas, Rect2(0, 0, 116, 197), f, fx)
+			TarotCard.draw_back_art(canvas, Rect2(Vector2.ZERO, WorldMap.BACK_SIZE), f, fx)
+			TarotCard.draw_back_ink(canvas, Rect2(Vector2.ZERO, WorldMap.BACK_SIZE), f, fx)
+			TarotCard.draw_front_art(canvas, Rect2(0, 0, 116, 197), f, {"no_text": true})
+			TarotCard.draw_front_ink(canvas, Rect2(0, 0, 116, 197), f, {"no_text": true})
+			drawn[0] += 1)
+	canvas.queue_redraw()
+	await (Engine.get_main_loop() as SceneTree).process_frame
+	t.check(drawn[0] == 4, "all four faces drew front and back (%d)" % drawn[0])
+	canvas.free()
+	map.free()

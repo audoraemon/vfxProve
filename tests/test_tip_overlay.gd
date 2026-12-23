@@ -14,6 +14,7 @@ static func run(t) -> void:
 	await _releases(t)
 	await _mapping(t)
 	await _resize(t)
+	_anim(t)
 
 
 static func _key(code: Key, pressed := true, echo := false) -> InputEventKey:
@@ -131,7 +132,9 @@ static func _input(t) -> void:
 	await t.process_frame
 	UiSound.asked.clear()
 	var o := _up(t, _card(&"explain", &""), Rect2(300, 150, 40, 20))
-	t.check(o.is_up() and o.visible and UiSound.asked.has(&"ui_notice"), "show_card: up, visible, ui_notice")
+	t.check(o.is_up() and o.visible and not UiSound.asked.has(&"ui_notice"), "show_card: up, visible, no chime before the spotlight lands")
+	o.advance(0.4)
+	t.check(UiSound.asked.has(&"ui_notice"), "the spotlight landing: ui_notice")
 	var nexts := [0]
 	o.next_pressed.connect(func() -> void: nexts[0] += 1)
 	t.check(o.handle(_key(KEY_ENTER)), "explain: Enter is swallowed")
@@ -146,7 +149,9 @@ static func _input(t) -> void:
 	var next_rect: Rect2 = o._buttons()[0]
 	t.check(next_rect.has_area() and o.handle(_click(next_rect.get_center())) and nexts[0] == 3, "explain: the Next button emits and swallows its click")
 	o.hide_card()
-	t.check(not o.is_up() and not o.visible, "hide_card: down")
+	t.check(not o.is_up() and o.visible, "hide_card: down for input, the spotlight still closing")
+	o.advance(0.5)
+	t.check(not o.visible, "hide_card: invisible once the close ends")
 	t.check(o.handle(_click(next_rect.get_center(), false)), "the click's release is swallowed after the card closed")
 	t.check(o.handle(_click(Vector2(5, 5))), "a press in the frame a card closed is swallowed")
 	await t.process_frame
@@ -306,3 +311,119 @@ static func _resize(t) -> void:
 	t.check(Rect2(Vector2.ZERO, Vector2(640, 360)).encloses(small) and big != small and o.surface().size == Vector2(640, 360), "the overlay re-places its card on a resize by itself")
 	UiScale.clear_test_area()
 	o.free()
+
+
+## The spotlight's animation (spec: style B): driven by advance(), never by wall time (no await in here: _process must not run).
+static func _anim(t) -> void:
+	UiScale.set_test_area(Vector2i(960, 540))
+	var area := Rect2(Vector2.ZERO, Vector2(960, 540))
+	var a_t := Rect2(300, 150, 40, 20)
+	var b_t := Rect2(700, 400, 60, 30)
+	var ha := TipOverlay.hole(a_t)
+	var hb := TipOverlay.hole(b_t)
+	# open
+	UiSound.asked.clear()
+	var o := _up(t, _card(&"explain", &""), a_t)
+	var landed := [0]
+	o.landed.connect(func() -> void: landed[0] += 1)
+	t.check(o.dim_alpha() == 0.0 and o.hole_drawn() == area and o.card_alpha() == 0.0 and o.animating(), "open: starts undimmed, the hole the whole area, no card, animating")
+	o.advance(0.175)
+	var mid := o.hole_drawn()
+	t.check(area.encloses(mid) and mid != area and mid.encloses(ha) and mid != ha, "open: half way the hole lies between the area and the target (%s)" % mid)
+	t.check(o.dim_alpha() > 0.0 and o.dim_alpha() < TipOverlay.DIM and landed[0] == 0, "open: the dim is part way and nothing has landed")
+	o.advance(0.175)
+	t.check(o.hole_drawn() == ha and is_equal_approx(o.dim_alpha(), TipOverlay.DIM) and landed[0] == 1, "open: lands exactly on the hole, full dim, landed once")
+	t.check(o.card_alpha() == 0.0 and UiSound.asked.has(&"ui_notice"), "open: the card is not in yet, the chime plays at landing")
+	o.advance(0.15)
+	t.check(o.card_alpha() == 1.0 and o.animating(), "open: the card is in after CARD_IN (the ripple still runs)")
+	o.advance(TipOverlay.RIPPLE_T)
+	t.check(not o.animating() and landed[0] == 1, "open: nothing animates after the ripple; landed stays once")
+	# glide: a chained card inside HOLD
+	var dips := 0
+	o.hide_card()
+	t.check(not o.is_up() and not o.has_point(Vector2(5, 5)) and not o.choice_up(), "close: is_up, has_point false the moment hide_card is called")
+	o.advance(0.05)
+	if not is_equal_approx(o.dim_alpha(), TipOverlay.DIM):
+		dips += 1
+	UiSound.asked.clear()
+	o.show_card(_card(&"action", &"target"), b_t, false)
+	t.check(o.is_up() and is_equal_approx(o.dim_alpha(), TipOverlay.DIM) and o.animating(), "glide: a card inside HOLD glides: the dim stays, animating")
+	for i in 6:
+		o.advance(0.025)
+		if not is_equal_approx(o.dim_alpha(), TipOverlay.DIM):
+			dips += 1
+	var g := o.hole_drawn()
+	t.check(g != ha and g != hb and g.position.x > ha.position.x and g.position.x < hb.position.x, "glide: at +0.15 the hole lies between the old and the new (%s)" % g)
+	for i in 6:
+		o.advance(0.025)
+		if not is_equal_approx(o.dim_alpha(), TipOverlay.DIM):
+			dips += 1
+	t.check(o.hole_drawn() == hb and landed[0] == 2 and dips == 0, "glide: at +0.3 on the new hole, landed once more, the dim never dipped (dips=%d)" % dips)
+	t.check(UiSound.asked.count(&"ui_notice") == 1, "glide: one chime for the one landing")
+	# arrow
+	o.advance(0.2)
+	var arrow := o.arrow_rect()
+	t.check(arrow.has_area() and not arrow.intersects(o._rect) and not arrow.intersects(hb), "arrow: an action card's arrow has area, off the card and off the hole (%s)" % arrow)
+	var ex := _up(t, _card(&"explain", &""), a_t)
+	ex.advance(1.0)
+	t.check(ex.arrow_rect() == Rect2(), "arrow: an explain card has none")
+	ex.free()
+	# close
+	o.hide_card()
+	t.check(not o.is_up(), "close: down for input at once")
+	o.advance(0.08 + 0.2)
+	t.check(o.dim_alpha() == 0.0 and not o.visible and not o.animating(), "close: after HOLD + CLOSE_T the dim is gone and the overlay invisible")
+	o.free()
+	# a close past HOLD, then a card: a fresh open, not a glide
+	var late := _up(t, _card(&"explain", &""), a_t)
+	late.advance(1.0)
+	late.hide_card()
+	late.advance(0.15)
+	late.show_card(_card(&"explain", &""), b_t, false)
+	t.check(late.dim_alpha() == 0.0 and late.hole_drawn() == area, "a card after the HOLD opens afresh")
+	late.free()
+	# snap: a press during the open acts at once
+	var s := _up(t, _card(&"explain", &""), a_t)
+	var nexts := [0]
+	var lands := [0]
+	s.next_pressed.connect(func() -> void: nexts[0] += 1)
+	s.landed.connect(func() -> void: lands[0] += 1)
+	s.advance(0.1)
+	t.check(s.handle(_key(KEY_ENTER)) and nexts[0] == 1, "snap: Enter during the open is one Next")
+	t.check(not s.animating() and s.hole_drawn() == ha and lands[0] == 1 and is_equal_approx(s.dim_alpha(), TipOverlay.DIM) and s.card_alpha() == 1.0, "snap: the open is over at once, landed once")
+	s.free()
+	# a press during a glide
+	var sg := _up(t, _card(&"explain", &""), a_t)
+	sg.advance(1.0)
+	sg.hide_card()
+	sg.show_card(_card(&"explain", &""), b_t, false)
+	sg.advance(0.1)
+	var gn := [0]
+	sg.next_pressed.connect(func() -> void: gn[0] += 1)
+	sg.handle(_click(sg._buttons()[0].get_center()))
+	t.check(gn[0] == 1 and sg.hole_drawn() == hb and not sg.animating(), "snap: a click on Next during a glide is one Next, the glide is over")
+	sg.free()
+	# suspend
+	var su := _up(t, _card(&"explain", &""), a_t)
+	su.advance(0.1)
+	su.suspend(true)
+	su.advance(1.0)
+	t.check(not su.visible and su.is_up() and su.dim_alpha() < TipOverlay.DIM, "suspend: mid-open nothing is drawn and the clock stands")
+	su.suspend(false)
+	t.check(su.visible and su.dim_alpha() == 0.0 and su.animating() and su.hole_drawn() == area, "suspend: resuming restarts the open")
+	su.free()
+	# a moving target
+	var mv := _up(t, _card(&"explain", &""), a_t)
+	mv.advance(0.1)
+	mv.update_target(b_t)
+	mv.advance(0.1)
+	mv.advance(0.2)
+	t.check(mv.hole_drawn() == hb, "moving target: the open ends on the live target's hole")
+	mv.free()
+	# a question: the plain dim, not an animation
+	var q := TipOverlay.new()
+	t.root.add_child(q)
+	q.show_choice("Q?", "text", "Yes", "No")
+	t.check(q.choice_up() and is_equal_approx(q.dim_alpha(), TipOverlay.DIM) and not q.animating(), "show_choice: drawn at once, nothing animates")
+	q.free()
+	UiScale.clear_test_area()

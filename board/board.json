@@ -1,9 +1,11 @@
 {
- "hash": "12f8bead4fb84df4",
- "updated": "2026-12-23T15:46:11+07:00",
+ "hash": "d0175b3b67849781",
+ "updated": "2026-12-23T16:01:01+07:00",
  "changes": {
-  "date": "<t:1798015571:f>",
-  "items": []
+  "date": "<t:1798016461:f>",
+  "items": [
+   "New: Tarot Mission Cards (in progress)"
+  ]
  },
  "snapshot": {
   "project": {
@@ -1607,6 +1609,15 @@
     "updated": "2026-11-17",
     "order": 217
    },
+   "tarot-mission-cards": {
+    "title": "Tarot Mission Cards",
+    "status": "doing",
+    "area": "UI",
+    "needs_you": false,
+    "branch": "feat/tarot-cards",
+    "updated": "2026-12-23",
+    "order": 1
+   },
    "task-line": {
     "title": "HUD task line: short 'do this now' step with live counter",
     "status": "done",
@@ -2510,6 +2521,30 @@
     "pushed": false
    },
    {
+    "name": "ci/fix-refs-board-rows",
+    "ahead": 2,
+    "behind": 0,
+    "date": "2026-12-23",
+    "subject": "tools: wish pursuit works on the named wishes, and a quiet wish holds back only seen loud casts",
+    "pushed": true
+   },
+   {
+    "name": "feat/tarot-cards",
+    "ahead": 2,
+    "behind": 0,
+    "date": "2026-12-23",
+    "subject": "docs: Tarot Mission Cards implementation plan",
+    "pushed": false
+   },
+   {
+    "name": "fix/refs-board-rows",
+    "ahead": 2,
+    "behind": 0,
+    "date": "2026-12-23",
+    "subject": "tools: wish pursuit works on the named wishes, and a quiet wish holds back only seen loud casts",
+    "pushed": false
+   },
+   {
     "name": "ci/cw4-merged",
     "ahead": 1,
     "behind": 25,
@@ -2518,19 +2553,11 @@
     "pushed": true
    },
    {
-    "name": "feat/tarot-cards",
+    "name": "feat/tutorial",
     "ahead": 1,
     "behind": 0,
     "date": "2026-12-23",
-    "subject": "docs: Tarot Mission Cards design (flip card, tier frames, living card, card-to-descent, concepts)",
-    "pushed": false
-   },
-   {
-    "name": "fix/refs-board-rows",
-    "ahead": 1,
-    "behind": 0,
-    "date": "2026-12-23",
-    "subject": "tools: refs_check runs every --board row headless, with the scenario rows",
+    "subject": "docs: tutorial spotlight animation (style B) design and plan",
     "pushed": false
    },
    {
@@ -2548,14 +2575,6 @@
     "date": "2026-12-23",
     "subject": "docs: Tutorial rulings",
     "pushed": true
-   },
-   {
-    "name": "feat/tutorial",
-    "ahead": 0,
-    "behind": 0,
-    "date": "2026-12-23",
-    "subject": "docs: Tutorial rulings",
-    "pushed": false
    },
    {
     "name": "ci/cw4-host",

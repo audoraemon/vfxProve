@@ -1,10 +1,11 @@
 {
- "hash": "621dac52c2ad6d8b",
- "updated": "2026-12-24T03:10:16+07:00",
+ "hash": "4c470002d703bfd3",
+ "updated": "2026-12-24T05:03:23+07:00",
  "changes": {
-  "date": "<t:1798056616:f>",
+  "date": "<t:1798063403:f>",
   "items": [
-   "New: Fix: hover slid tarot card text off the plate"
+   "New: Tarot cards: day and night paintings (in progress)",
+   "New: Tarot cards: full-card look, phrases, sky and record marks"
   ]
  },
  "snapshot": {
@@ -1627,6 +1628,24 @@
     "updated": "2026-12-24",
     "order": 2
    },
+   "tarot-day-night-paintings": {
+    "title": "Tarot cards: day and night paintings",
+    "status": "doing",
+    "area": "UI",
+    "needs_you": true,
+    "branch": "feat/tarot-cards",
+    "updated": "2026-12-24",
+    "order": 1
+   },
+   "tarot-full-card-look": {
+    "title": "Tarot cards: full-card look, phrases, sky and record marks",
+    "status": "done",
+    "area": "UI",
+    "needs_you": false,
+    "branch": "feat/staging",
+    "updated": "2026-12-24",
+    "order": 1
+   },
    "tarot-hover-text-fix": {
     "title": "Fix: hover slid tarot card text off the plate",
     "status": "done",
@@ -2540,27 +2559,27 @@
   },
   "branches": [
    {
+    "name": "feat/crusade-war-4",
+    "ahead": 92,
+    "behind": 60,
+    "date": "2026-12-24",
+    "subject": "feat: Crusade War 4 rebalance after the wrap: every god 3/3 at levels 1-7, at the Capital and over a pit, but Death at the level 5 siege (2/3); doing nothing loses",
+    "pushed": false
+   },
+   {
     "name": "feat/staging",
-    "ahead": 1,
+    "ahead": 2,
     "behind": 0,
     "date": "2026-12-24",
-    "subject": "fix(cards): hover never slides the lettering off the card",
+    "subject": "feat(cards): full-card paintings, two-beat phrases, tonight's sky and record",
     "pushed": true
    },
    {
     "name": "feat/tarot-cards",
-    "ahead": 1,
+    "ahead": 2,
     "behind": 0,
     "date": "2026-12-24",
-    "subject": "fix(cards): hover never slides the lettering off the card",
-    "pushed": false
-   },
-   {
-    "name": "feat/crusade-war-4",
-    "ahead": 91,
-    "behind": 60,
-    "date": "2026-12-23",
-    "subject": "feat: Crusade War 4 wrap: Halcyon's overhang goes round our line's ends and attacks",
+    "subject": "feat(cards): full-card paintings, two-beat phrases, tonight's sky and record",
     "pushed": false
    },
    {

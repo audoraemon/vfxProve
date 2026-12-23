@@ -13,6 +13,7 @@ warning_doom	--scenario=warning --case=doom	-159395490	won=true reason=warning
 warning_whisper	--scenario=warning --case=whisper	76077633	won=false reason=dawn
 warning_discord	--scenario=warning --case=discord	873564964	won=false reason=dawn
 warning_mix	--scenario=warning --case=mix	-445853447	won=true reason=warning
+tutorial_death_play	--scenario=tutorial --case=play --god=death:1 --seed=1	-498796937	won=true reason=warning
 miras_play	--scenario=miras --case=play	684598186	won=true reason=believers
 lanterns_none	--scenario=lanterns --case=none --seed=1	-91412707	won=false reason=relit
 flame_play	--scenario=flame --case=play --seed=1	-90630143	won=true reason=flame

@@ -975,6 +975,11 @@ const GUIDED_NO := "Skip"
 func _make_tips(args: PackedStringArray, headless := DisplayServer.get_name() == "headless") -> void:
 	if not Tips.allowed(args, headless):
 		return
+	_add_tips()
+
+
+## The overlay and the runner, as Game's children (FLOW's guided night builds them itself, tips being off in every other scripted run).
+func _add_tips() -> void:
 	var overlay := TipOverlay.new()
 	overlay.name = "TipOverlay"
 	_tip_overlay = overlay
@@ -3176,6 +3181,7 @@ func _flow_test() -> void:
 	await _flow_tier5(step)
 	await _flow_dev_town(step)
 	await _flow_endless(step)
+	await _flow_tutorial(step)
 	_flow_world(step)
 	await _flow_lantern(step)
 	await _flow_rite(step)
@@ -4274,6 +4280,248 @@ func _flow_endless(step: Callable) -> void:
 	out.call()
 	step.call(screen == Screen.BOARD and _screen_node is MissionBoard and not (_screen_node as MissionBoard).dev and not GodTree.dev_fill,
 		"the board is rebuilt without the DEV tab, the dev fill off")
+
+
+## FLOW (tutorial spec 9): the guided first night, walked as a player meets it, on slot 3's new Death god (slot 3 and the test files only; the
+## god file is removed at the end). Tips are off in every other FLOW step, so this one makes its own Tips node and overlay (Game's children,
+## freed at the end) on the FLOW settings with tips on.
+## 1. The Chamber's cards in order; Descend asks "A guided first night?" and Yes deals the one guided card; the map's and Prepare's cards.
+## 2. The night: the cards of TipBook.GUIDED in order (explain cards through Tips.next(), action cards met by the camera, the bar, the picked
+##    Death Mark and the cast); the watchman holds his post until m_cast (set-off INF before, ~40 s after); the night is won within 30 s of the cast.
+## 3. A real click on an explain card's Next goes through the tree (Input.parse_input_event): the card closes and nothing is cast on that frame.
+## 4. Results: rs_gain and rs_wishes; Continue opens the Chamber; the god file reads done, night 1, no last_mission, the bag as it was.
+func _flow_tutorial(step: Callable) -> void:
+	var had_tips := settings.tips
+	var had_seen := settings.tips_seen.duplicate()
+	var out := func() -> void:
+		if is_instance_valid(_tip_overlay):
+			_tip_overlay.hide_card()
+		var node := get_node_or_null("Tips")
+		if node != null:
+			remove_child(node)
+			node.free()
+		if is_instance_valid(_tip_overlay):
+			remove_child(_tip_overlay)
+			_tip_overlay.free()
+		_tip_overlay = null
+		_offer_up = false
+		Tips.reset()
+		settings.tips = had_tips
+		settings.tips_seen = had_seen
+		DirAccess.remove_absolute(ProjectSettings.globalize_path(GodSlot.path(3, god_base)))
+		god = null
+		go_to(Screen.BOARD)
+	var god_file := func() -> GodSlot: return GodSlot.read(GodSlot.path(3, god_base))
+	# The cards of the screen that is up, each closed through Tips.next(), until none shows for `idle` seconds (the first may take `first`).
+	var walk := func(first: float, idle: float) -> Array:
+		var shown := []
+		var wait := first
+		while await _until(func() -> bool: return Tips.current() != &"", wait):
+			var id := Tips.current()
+			if shown.has(id) or TipBook.card(id).kind != &"explain":
+				break
+			shown.append(id)
+			Tips.next()
+			await get_tree().process_frame
+			wait = idle
+		return shown
+
+	settings.tips = true
+	settings.tips_seen = PackedStringArray()
+	_add_tips()
+	step.call(Tips.on() and is_instance_valid(_tip_overlay), "the guided night's FLOW makes its own tips on the FLOW settings")
+	god_slot = 3
+	god = GodSlot.make(3, "death", 1)
+	_write_god()
+	var bags_before: Dictionary = god.bags.duplicate(true)
+	go_to(Screen.HUB)
+	var hub := _screen_node as GodChamber
+	if hub == null:
+		step.call(false, "a new Death god opens the hub")
+		out.call()
+		return
+	var h0 := Tips.history().size()
+	var chamber: Array = await walk.call(10.0, 2.0)
+	step.call(chamber == [&"ch_room", &"ch_bar", &"ch_table"], "tutorial: the Chamber's cards in order (%s)" % [chamber])
+
+	# The offer, then the one guided card.
+	hub.click(hub.menu_rect("descend").get_center())
+	step.call(screen == Screen.HUB and _offer_up and _tip_overlay.choice_up() and god.tutorial_night == TutorialNight.PENDING,
+		"tutorial: Descend asks \"A guided first night?\" and the map waits for the answer")
+	_tip_overlay.handle(_flow_key(KEY_ENTER))  # Yes
+	var map := _screen_node as WorldMap
+	step.call(screen == Screen.WORLD and map != null and god.tutorial_night == TutorialNight.GUIDED and not _offer_up
+		and god_file.call().tutorial_night == TutorialNight.GUIDED,
+		"tutorial: Yes sets the guided state, writes it and opens the map")
+	if map == null:
+		out.call()
+		return
+	map.press_descend()
+	var world: Array = await walk.call(10.0, 2.0)
+	step.call(map.fan_open and map.cards.size() == 1 and map.cards[0].id == TutorialNight.ID,
+		"tutorial: Yes deals the one guided card (%d card, %s)" % [map.cards.size(), map.cards[0].id if not map.cards.is_empty() else "-"])
+	step.call(world == [&"wm_card", &"wm_wishes"], "tutorial: the map's cards in order (%s)" % [world])
+	_flow_pick_card(map, 0)
+	var prep := _screen_node as PrepareScreen
+	if prep == null:
+		step.call(false, "the guided card opens Prepare")
+		out.call()
+		return
+	var prepare: Array = await walk.call(10.0, 2.0)
+	var in_order := true
+	for i in range(1, prepare.size()):
+		in_order = in_order and int(TipBook.card(prepare[i]).order) > int(TipBook.card(prepare[i - 1]).order)
+	step.call(prepare.has(&"pr_brief") and prepare.has(&"pr_go") and in_order and mission_id == TutorialNight.ID,
+		"tutorial: Prepare's cards in TipBook order (%s)" % [prepare])
+	var h1 := Tips.history().size()
+	step.call(Tips.history().slice(h0) == chamber + world + prepare, "tutorial: Tips.history() holds exactly those cards")
+
+	# The night.
+	_on_prepare_action("manifest", prep)
+	await _until(func() -> bool: return _mission_up(null), 15.0)
+	if not is_instance_valid(_mission) or _mission.rules() == null:
+		step.call(false, "MANIFEST starts the guided night")
+		out.call()
+		return
+	var sd := _mission.rules().director as TutorialNightDirector
+	step.call(sd != null and sd.guided and not sd.night_released and god.in_night == "", "tutorial: the guided director holds the night, the clock not started")
+	await _past_intro()
+	var next_id := func(want: StringName, secs: float) -> bool:
+		return await _until(func() -> bool: return Tips.current() == want, secs)
+	var explain := func(want: StringName) -> bool:
+		var up: bool = await next_id.call(want, 20.0)
+		if up:
+			Tips.next()
+			await get_tree().process_frame
+		return up
+	var ok := true
+	for id: StringName in [&"m_goal", &"m_task", &"m_clock"]:
+		ok = ok and await explain.call(id)
+	step.call(ok and sd.sets_off_in(0) == INF, "tutorial: goal, task and clock cards show in order; the watchman has no set-off yet")
+	var wishes := _mission.tip_sequence().has(&"m_wishes")
+	if wishes:
+		ok = ok and await explain.call(&"m_wishes")
+	ok = ok and await explain.call(&"m_keys")
+	# m_tags: the camera moves CAM_PAN + 1 ground units.
+	var up_tags: bool = await next_id.call(&"m_tags", 20.0)
+	if up_tags:
+		var cam := _mission._bf.camera
+		var here := Iso.screen_to_ground(cam.position)
+		for dir: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+			_mission._pan(Iso.ground_to_screen(here + dir * (Mission.CAM_PAN + 1.0)) - cam.position)
+			if _mission.tip_done(&"camera_moved"):
+				break
+			_mission._pan(Iso.ground_to_screen(here) - cam.position)
+	var moved: bool = up_tags and await _until(func() -> bool: return Tips.current() == &"m_camera", 5.0)
+	step.call(moved, "tutorial: the camera card waits for the camera to move %.0f units, then the zoom card follows" % (Mission.CAM_PAN + 1.0))
+	# m_camera: a zoom step, the watchman on screen.
+	if moved:
+		var z0: float = _mission._bf.camera.logical_zoom()
+		_mission.wheel_zoom(true)
+		if absf(_mission._bf.camera.logical_zoom() - z0) < 0.001:
+			_mission.wheel_zoom(false)
+		var man := sd.watchman(0)
+		if is_instance_valid(man):
+			_mission._pan(Iso.ground_to_screen(man.ground_pos) - _mission._bf.camera.position)
+	var bar_up: bool = moved and await next_id.call(&"m_bar", 5.0)
+	step.call(bar_up, "tutorial: a zoom step with the watchman on screen closes the zoom card; the powers card follows")
+	if bar_up:
+		_mission._hud.bar.toggle()
+	var arm_up: bool = bar_up and await next_id.call(&"m_arm", 5.0)
+	var slot: int = _mission._slot_of("deathmark")
+	step.call(arm_up and slot >= 0, "tutorial: opening the bar shows the Ready-a-power card on the Death Mark tile (slot %d)" % slot)
+	step.call(sd.sets_off_in(0) == INF and not sd.night_released, "tutorial: the watchman holds his post until m_cast (sets_off_in(0) is INF)")
+	if arm_up and slot >= 0:
+		_mission._pick(slot)
+	var cast_up: bool = arm_up and await next_id.call(&"m_cast", 5.0)
+	var off := sd.sets_off_in(0)
+	step.call(cast_up and sd.night_released and off > 35.0 and off <= 40.5, "tutorial: m_cast releases the night; his set-off is ~40 s (%.1f)" % off)
+	if not cast_up:
+		out.call()
+		return
+	var rules := _mission.rules()
+	var man := sd.watchman(0)
+	var cast_count := rules.cast_keys.size()
+	if is_instance_valid(man):
+		rules.cast(slot, man.ground_pos)
+	step.call(rules.cast_keys.size() == cast_count + 1 and rules.cast_keys[cast_count] == "deathmark", "tutorial: Death Mark is cast on the watchman's ground")
+	var won := await _until(func() -> bool: return rules.main_done, 30.0)
+	step.call(won and rules.main_time > 0.0, "tutorial: the watchman dies and the night is won within 30 s of the cast")
+	var asc: bool = await next_id.call(&"m_ascend", 10.0)
+	step.call(asc and _mission._hud.ascend_shown(), "tutorial: m_ascend shows with the Ascend plate")
+	var slice: Array = Tips.history().slice(h1)
+	var m_at := slice.find(&"m_ascend")
+	var want: Array = []
+	for id: StringName in TipBook.GUIDED:
+		if id != &"m_wishes" or wishes:
+			want.append(id)
+	step.call(m_at >= 0 and slice.slice(0, m_at + 1) == want, "tutorial: the night's cards are TipBook.GUIDED in order (%s)" % [slice])
+
+	# A real click on Next, through the tree: it closes the card and casts nothing on that frame.
+	var raise_slot: int = _mission._slot_of("raise")
+	if raise_slot >= 0:
+		_mission._pick(raise_slot)
+	var casts := rules.cast_keys.size()
+	var picked: int = _mission._picked_slot()
+	# A parsed event is in window pixels (the engine takes the stretch and the canvas transform off it again): the button's centre goes through both.
+	var next_at: Vector2 = get_viewport().get_final_transform() * (_tip_overlay.surface().get_global_transform_with_canvas() * _tip_overlay._buttons()[0].get_center())
+	var press := InputEventMouseButton.new()
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	press.position = next_at
+	press.global_position = next_at
+	press.button_mask = MOUSE_BUTTON_MASK_LEFT
+	# The engine buffers a parsed event and dispatches it with the next frame's input: the press and its frame are checked together.
+	Input.parse_input_event(press)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var closed := Tips.current() != &"m_ascend"
+	var cast_now := rules.cast_keys.size() != casts
+	var release := press.duplicate() as InputEventMouseButton
+	release.pressed = false
+	release.button_mask = 0
+	Input.parse_input_event(release)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	step.call(closed and not cast_now and rules.cast_keys.size() == casts and raise_slot >= 0 and picked == raise_slot
+		and _mission._picked_slot() == picked,
+		"tutorial: a real left click on Got it (Input.parse_input_event) closes the card and casts nothing (casts %d -> %d, armed slot kept; closed %s, raise %d, armed %d -> %d, at %s)" % [
+			casts, rules.cast_keys.size(), closed, raise_slot, picked, _mission._picked_slot(), next_at])
+	if not closed and Tips.current() == &"m_ascend":  # the click missed the button: the Enter press is the other real input (it closes an explain card)
+		var enter := _flow_key(KEY_ENTER)
+		Input.parse_input_event(enter)
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var enter_up := enter.duplicate() as InputEventKey
+		enter_up.pressed = false
+		Input.parse_input_event(enter_up)
+		await get_tree().process_frame
+		step.call(Tips.current() != &"m_ascend" and rules.cast_keys.size() == casts,
+			"tutorial: a real Enter press (Input.parse_input_event) closes the card and casts nothing")
+	# Whatever the first cast queued (the cooldown card) is read, so F is not swallowed.
+	await walk.call(1.0, 1.0)
+
+	# Results.
+	Input.parse_input_event(_flow_key(KEY_F))
+	var on_results := await _until(func() -> bool: return screen == Screen.RESULTS, 8.0)
+	var res := _screen_node as ResultsScreen
+	step.call(on_results and res != null and res.endless, "tutorial: F ascends to the results")
+	if res == null:
+		out.call()
+		return
+	var results: Array = await walk.call(10.0, 2.0)
+	step.call(results == [&"rs_gain", &"rs_wishes"] or results == [&"rs_gain"],
+		"tutorial: Results show rs_gain then rs_wishes (%s; a night with no wishes shows no wish rows)" % [results])
+	res.action.emit("continue")
+	await get_tree().process_frame
+	var saved: GodSlot = god_file.call()
+	step.call(screen == Screen.HUB and _screen_node is GodChamber, "tutorial: Continue opens the Chamber")
+	step.call(saved != null and saved.tutorial_night == TutorialNight.DONE and saved.night == 1 and saved.last_mission == ""
+		and saved.bags == bags_before and god.tutorial_night == TutorialNight.DONE,
+		"tutorial: the god file reads tutorial_night done, night 1, no last_mission, the bag as it was")
+	out.call()
+	step.call(Tips.live() == null and screen == Screen.BOARD and not FileAccess.file_exists(GodSlot.path(3, god_base)),
+		"tutorial: the tips are freed and slot 3's file is removed")
 
 
 ## FLOW (god T1R, D7): the title's first row, Endless Night, with the real tree (no dev fill). The slots are three Empty; New, then the

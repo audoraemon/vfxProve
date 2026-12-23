@@ -458,6 +458,11 @@ static func _anim(t) -> void:
 	ak.handle(_key(KEY_CTRL, false))
 	t.check(not ak.handle(_key(KEY_CTRL)), "snap: the next press of the allowed key passes")
 	ak.free()
+	# Esc is never lost: during an action card's open it ends the open and passes to the game (pause stays reachable)
+	var ae := _up(t, _card(&"action", &"all"), a_t)
+	ae.advance(0.1)
+	t.check(not ae.handle(_key(KEY_ESCAPE)) and not ae.animating() and ae._mode == TipOverlay.Mode.CARD, "snap: Esc during an action card's open ends it and passes to the game")
+	ae.free()
 	# suspend
 	var su := _up(t, _card(&"explain", &""), a_t)
 	su.advance(0.1)

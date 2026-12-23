@@ -407,10 +407,13 @@ func handle(event: InputEvent) -> bool:
 	# A press during the open or a glide only ends the animation and is swallowed whole (its repeat and release too): a player mashing a key to skip
 	# something before the card came must not close it unread. The next press acts. A press during a close ends the close and goes on.
 	var pressed := not _suspended and ((key != null and key.pressed and not key.echo) or (button != null and button.pressed and button.button_index <= MOUSE_BUTTON_MIDDLE))
-	if pressed and (_ph == Ph.OPEN or _ph == Ph.GLIDE):
+	var esc := key != null and key.keycode == KEY_ESCAPE  # Esc is never lost: it ends the animation and acts (the skip confirm, or pause past an action card)
+	if pressed and (_ph == Ph.OPEN or _ph == Ph.GLIDE) and not esc:
 		_finish()
 		_eat(key, button)
 		return true
+	if pressed and esc and (_ph == Ph.OPEN or _ph == Ph.GLIDE):
+		_finish()
 	if pressed and _ph == Ph.CLOSE and _pt >= HOLD:  # a close in its HOLD still waits for a chained card
 		_finish()
 	# What closed a card is swallowed whole: the key's repeat and release, the click's release (the town sees none of them).

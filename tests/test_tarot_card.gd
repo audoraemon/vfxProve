@@ -192,10 +192,21 @@ static func _every_dealt_card_painted(t) -> void:  # Review Focus 4
 	# one painting point lands on the same painted spot in a 5-card and a 1-card art window
 	var ts := Vector2(512, 768)
 	var p := Vector2(0.62, 0.41)
-	for dst: Rect2 in [Rect2(66, 426, 300, 268), Rect2(40, 90, 380, 300)]:
+	var windows: Array[Rect2] = [Rect2(66, 426, 300, 268), Rect2(40, 90, 380, 300)]
+	for dst: Rect2 in windows:
 		var m := TarotCard.cover_point(ts, dst, p)
-		t.check(m.inside, "the point is inside the %s window" % dst.size)
+		t.check(dst.has_point(m), "the point is inside the %s window" % dst.size)
 		var k := maxf(dst.size.x / ts.x, dst.size.y / ts.y)
-		var back: Vector2 = (m.at - dst.position) / k + (ts - dst.size / k) * 0.5
+		var back: Vector2 = (m - dst.position) / k + (ts - dst.size / k) * 0.5
 		t.check(back.distance_to(p * ts) <= 1.0, "cover_point round-trips in the %s window" % dst.size)
-	t.check(not TarotCard.cover_point(ts, Rect2(0, 0, 300, 268), Vector2(0.5, 0.05)).inside, "a point the crop hides is outside")
+	t.check(not Rect2(0, 0, 300, 268).has_point(TarotCard.cover_point(ts, Rect2(0, 0, 300, 268), Vector2(0.5, 0.05))), "a point the crop hides is outside")
+	# every touch's worst-case extent stays inside the art rect
+	for id: String in MissionCardArt.PAINTED + [MissionCardArt.UNKNOWN]:
+		for dst: Rect2 in windows:
+			for it: Dictionary in CardLore.life(id):
+				var at := TarotCard.cover_point(ts, dst, Vector2(it.at))
+				if not dst.has_point(at):
+					continue
+				var edge := minf(minf(at.x - dst.position.x, dst.end.x - at.x), minf(at.y - dst.position.y, dst.end.y - at.y))
+				var r := TarotCard.touch_radius(String(it.kind), float(it.size) * dst.size.x, edge)
+				t.check(TarotCard.touch_reach(String(it.kind), r) <= edge + 0.001, "%s %s touch stays in the %s art" % [id, it.kind, dst.size])

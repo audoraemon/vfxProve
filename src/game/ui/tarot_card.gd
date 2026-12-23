@@ -4,6 +4,9 @@ extends RefCounted
 ## text a card has always carried) and the text fitting. All static: the fan (Task 4), Prepare and the Descend vortex draw cards with it.
 ## `fx` (all keys optional): t seconds, lit 0..1, shine -1 or 0..1, curl 0..1, glint -1 or 0..1, no_text (the art-only face).
 
+## A drift swings sideways by this much less one radius, so its reach from the point is DRIFT_REACH radii.
+const DRIFT_REACH := 1.8
+
 ## Height divided by width.
 const TAROT := 1.7
 const NAME_LINES := 2
@@ -453,12 +456,25 @@ static func _cover(on: CanvasItem, tex: Texture2D, dst: Rect2) -> void:
 	on.draw_texture_rect_region(tex, dst, Rect2((ts - src_size) * 0.5, src_size))
 
 
-## Where painting point `p` (0..1 of the painting) lands in `dst` under _cover's cropping; `inside` is false when the crop hides it.
-static func cover_point(ts: Vector2, dst: Rect2, p: Vector2) -> Dictionary:
+## Where painting point `p` (0..1 of the painting) lands in `dst` under _cover's cropping (visible when `dst.has_point` of it).
+static func cover_point(ts: Vector2, dst: Rect2, p: Vector2) -> Vector2:
 	var k := maxf(dst.size.x / ts.x, dst.size.y / ts.y)
-	var src_size := dst.size / k
-	var at := dst.position + (p * ts - (ts - src_size) * 0.5) * k
-	return {"at": at, "inside": dst.has_point(at)}
+	return dst.position + (p * ts - (ts - dst.size / k) * 0.5) * k
+
+
+## Radius of a living touch of `kind` and nominal `size` (px) so that its whole reach stays within `edge` px of the art's nearest side.
+static func touch_radius(kind: String, size: float, edge: float) -> float:
+	match kind:
+		"glint":
+			return minf(size, edge)
+		"drift":
+			return minf(size * 0.5, edge / DRIFT_REACH)
+	return minf(size * 0.5, edge)
+
+
+## The farthest a touch of `kind` and radius `r` reaches from its point (a drift also swings sideways).
+static func touch_reach(kind: String, r: float) -> float:
+	return r * DRIFT_REACH if kind == "drift" else r
 
 
 static func _plate_fallback(on: CanvasItem, dst: Rect2, ground: Color, mid: Color) -> void:
@@ -496,21 +512,20 @@ static func _living(on: CanvasItem, art: Rect2, id: String, t: float) -> void:
 	var tex := MissionCardArt.texture(id)
 	var ts := Vector2(tex.get_width(), tex.get_height())
 	for it: Dictionary in CardLore.life(id):
-		var m := cover_point(ts, art, Vector2(it.at))
-		if not m.inside:
+		var at := cover_point(ts, art, Vector2(it.at))
+		if not art.has_point(at):
 			continue
-		var at: Vector2 = m.at
 		var edge := minf(minf(at.x - art.position.x, art.end.x - at.x), minf(at.y - art.position.y, art.end.y - at.y))
-		var size := float(it.size) * art.size.x
+		var kind := String(it.kind)
+		var r := touch_radius(kind, float(it.size) * art.size.x, edge)
 		var ph := t / float(it.period) * TAU
-		match String(it.kind):
+		match kind:
 			"glint":
-				_star(on, at, minf(size, edge), maxf(0.0, sin(ph)))
+				_star(on, at, r, maxf(0.0, sin(ph)))
 			"flicker":
-				on.draw_circle(at, minf(size * 0.5, edge), Color(1.0, 0.8, 0.4, 0.18 + 0.12 * sin(ph * 7.0 + at.x)))
+				on.draw_circle(at, r, Color(1.0, 0.8, 0.4, 0.18 + 0.12 * sin(ph * 7.0 + at.x)))
 			"drift":
-				var r := minf(size * 0.5, edge * 0.7)
-				on.draw_circle(at + Vector2(sin(ph) * r * 0.8, 0.0), r, Color(1.0, 1.0, 1.0, 0.07))
+				on.draw_circle(at + Vector2(sin(ph) * r * (DRIFT_REACH - 1.0), 0.0), r, Color(1.0, 1.0, 1.0, 0.07))
 
 
 ## A four-point glint of reach `size` and strength `a`.

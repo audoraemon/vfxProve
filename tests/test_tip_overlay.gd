@@ -112,7 +112,8 @@ static func _passes(t) -> void:
 	var all := _card(&"action", &"all")
 	t.check(TipOverlay.passes(all, hole, outside) and TipOverlay.passes(all, hole, _move(Vector2(5, 5))) and TipOverlay.passes(all, hole, _click(Vector2(5, 5), true, MOUSE_BUTTON_WHEEL_UP)), "all: drags, clicks and the wheel pass")
 	t.check(TipOverlay.passes(all, hole, _key(KEY_W)) and not TipOverlay.passes(all, hole, _key(KEY_ENTER)) and not TipOverlay.passes(all, hole, _key(KEY_SPACE))
-		and not TipOverlay.passes(all, hole, _key(KEY_ESCAPE)) and not TipOverlay.passes(all, hole, _key(KEY_W, true, true)), "all: every key but Enter, Space, Esc; an echo never")
+		and TipOverlay.passes(all, hole, _key(KEY_ESCAPE)) and not TipOverlay.passes(all, hole, _key(KEY_W, true, true)), "all: every key but Enter and Space (Esc is the game's); an echo never")
+	t.check(TipOverlay.passes(target, hole, _key(KEY_ESCAPE)) and not TipOverlay.passes(explain, hole, _key(KEY_ESCAPE)), "Esc passes on an action card (target too), never on an explain card")
 	var keyless := _card(&"action", &"target")
 	keyless.erase("keys")
 	t.check(not TipOverlay.passes(keyless, hole, _key(KEY_1)) and TipOverlay.passes(keyless, hole, inside), "target with no keys: none pass")
@@ -156,12 +157,18 @@ static func _input(t) -> void:
 	o.hide_card()
 	o.free()
 
-	# An action card has no Next: Enter and Space do nothing; Skip tips and Esc stay.
+	# An action card has no Next: Enter and Space do nothing; Skip tips stays on its button, Esc is the game's.
 	var a := _up(t, _card(&"action", &"all"), Rect2())
 	var presses := [0]
 	a.next_pressed.connect(func() -> void: presses[0] += 1)
 	t.check(a.handle(_key(KEY_ENTER)) and a.handle(_key(KEY_SPACE)) and presses[0] == 0, "action card: Enter and Space swallowed, no Next")
 	t.check(not a._buttons()[0].has_area() and a._buttons()[1].has_area(), "action card: no Next button, Skip tips stays")
+	t.check(not a.handle(_key(KEY_ESCAPE)) and not a.handle(_key(KEY_ESCAPE, false)) and a._mode == TipOverlay.Mode.CARD, "I1, action card: Esc and its release pass to the game, no confirm")
+	var skip: Rect2 = a._buttons()[1]
+	t.check(a.handle(_click(skip.get_center())) and a._mode == TipOverlay.Mode.CONFIRM, "I1, action card: the Skip tips button still asks to turn tips off")
+	a.handle(_click(skip.get_center(), false))
+	t.check(a.handle(_key(KEY_ESCAPE)) and a._mode == TipOverlay.Mode.CARD, "I1: with the confirm up Esc is No (the confirm is modal)")
+	a.handle(_key(KEY_ESCAPE, false))
 	# F10: on an `all` card the Control takes only the plate; a drag and the wheel elsewhere reach the unhandled input.
 	var plate: Rect2 = a._rect
 	var far := Vector2(2, 2) if not plate.has_point(Vector2(2, 2)) else plate.end + Vector2(5, 5)
@@ -176,6 +183,18 @@ static func _input(t) -> void:
 	var ex := _up(t, _card(&"explain", &""), Rect2(300, 150, 40, 20))
 	t.check(ex.has_point(Vector2(5, 5)) and ex.has_point(Vector2(320, 160)), "explain: the Control takes everywhere")
 	ex.free()
+	# C1: a suspended card draws nothing, takes nothing and swallows nothing; it keeps its mode and comes back.
+	for kind in [[&"explain", &""], [&"action", &"all"], [&"action", &"target"]]:
+		var s := _up(t, _card(kind[0], kind[1], [KEY_1]), Rect2(300, 150, 40, 20))
+		s.suspend(true)
+		t.check(s.is_up() and s.is_suspended() and not s.visible and not s.has_point(Vector2(5, 5)) and not s.has_point(s._rect.get_center()), "%s/%s: suspended: not visible, no point" % kind)
+		t.check(not s.handle(_click(Vector2(5, 5))) and not s.handle(_key(KEY_ENTER)) and not s.handle(_key(KEY_ESCAPE)) and not s.handle(_move(Vector2(5, 5))), "%s/%s: suspended: every event passes" % kind)
+		s.suspend(false)
+		t.check(s.visible and not s.is_suspended() and s.has_point(Vector2(5, 5)) == (kind[0] == &"explain" or kind[1] == &"target"), "%s/%s: back when the block lifts" % kind)
+		s.suspend(true)
+		s.hide_card()
+		t.check(not s.is_suspended() and not s.is_up(), "%s/%s: hide_card clears the suspension" % kind)
+		s.free()
 	var none := TipOverlay.new()
 	t.root.add_child(none)
 	t.check(not none.has_point(Vector2(5, 5)) and not none.handle(_key(KEY_ENTER)) and not none.handle(_key(KEY_ESCAPE)), "no card: no point, nothing swallowed")

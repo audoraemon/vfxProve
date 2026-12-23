@@ -345,8 +345,9 @@ static func _offer_signal(t) -> void:
 	g3._on_hub_action("descend")
 	overlay2.hide_card()
 	t.check(g3._offer_up and not overlay2.choice_up(), "recover: the question is gone with no answer")
+	t.check(not g3._tips_blocked(), "recover: with the question gone the hub tips are not held")
 	g3._on_hub_action("descend")
-	t.check(g3._offer_up and overlay2.choice_up() and g3.actions.is_empty(), "recover: the next Descend asks again")
+	t.check(g3._offer_up and overlay2.choice_up() and g3.actions.is_empty() and g3._tips_blocked(), "recover: the next Descend asks again (and holds the hub tips)")
 	overlay2.answered.emit(false)
 	t.check(g3.actions == ["hub:descend"] and g3.god.tutorial_night == TutorialNight.SKIPPED and overlay2.answered.get_connections().size() == 0,
 		"recover: one answer, one hub:descend, no stale connection (%s)" % [g3.actions])

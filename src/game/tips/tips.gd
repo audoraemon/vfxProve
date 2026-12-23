@@ -49,6 +49,8 @@ var _night_events := 0  ## mission event cards shown this visit
 var _night_last := -INF
 var _last_closed := &""  ## the card Next / its condition closed last: the one a follow-up card's `after` names
 var _seq: Array = []  ## the host's tip_sequence(), read once a step
+var _hidden := false  ## the card up is hidden while a block holds (it is neither closed nor marked)
+var _visit_shown := {}  ## ids shown on this host visit: what Replay tips brings back
 
 
 ## Whether a run gets tips: a window (not headless), on the player's files or the tips test's own, never a scripted run.
@@ -207,6 +209,7 @@ func _open(host: Node, key: StringName) -> void:
 		_close_host()
 	_connect_host(host)
 	_screen = key
+	_visit_shown.clear()
 	_queue.clear()
 	_waited.clear()
 	_dropped.clear()
@@ -242,6 +245,7 @@ func _close_host() -> void:
 	_waited.clear()
 	_dropped.clear()
 	_replayed.clear()
+	_visit_shown.clear()
 
 
 func _raise(name: StringName) -> void:
@@ -284,8 +288,8 @@ func _replay(screen: StringName) -> void:
 		return
 	for c: Dictionary in TipBook.for_screen(screen):
 		var id: StringName = c.id
-		if c.trigger == &"guided" or id == _current or _queue.has(id):
-			continue
+		if c.trigger == &"guided" or id == _current or _queue.has(id) or not _visit_shown.has(id):
+			continue  # only the cards that showed on this visit come back
 		_dropped.erase(id)
 		_replayed[id] = true
 		_insert(id)
@@ -402,6 +406,7 @@ func _show(id: StringName) -> void:
 		if not _has_follower(id):
 			_night_last = _now
 	_history.append(id)
+	_visit_shown[id] = true
 	if c.kind == &"explain" and _host.has_method("tip_freeze"):
 		_host.call("tip_freeze", true, false)
 	if _overlay != null:
@@ -423,11 +428,28 @@ func _step_current() -> void:
 	if _settings == null or not _settings.tips:
 		_hide(true)
 		return
-	var rect := _rect(_current_card)
-	if _overlay != null:
-		_overlay.update_target(rect)
+	var blocked := _blocked()
+	if blocked != _hidden:
+		_set_hidden(blocked)
+	if not blocked:
+		var rect := _rect(_current_card)
+		if _overlay != null:
+			_overlay.update_target(rect)
 	if _current_card.kind == &"action" and _host.has_method("tip_done") and bool(_host.call("tip_done", _current_card.until)):
 		_finish()
+
+
+## A block holds (the loss warning, Mission Info, the legend, a banner, the last seconds, pause): the card hides, input passes and an explain
+## card lets the night go; the block lifts: the card is back and an explain card freezes the night again. Nothing is closed or marked.
+func _set_hidden(on: bool) -> void:
+	_hidden = on
+	if _overlay != null:
+		_overlay.suspend(on)
+	if _current_card.get("kind", &"") == &"explain" and is_instance_valid(_host) and _host.has_method("tip_freeze"):
+		if on:
+			_host.call("tip_freeze", false, game_paused.is_valid() and bool(game_paused.call()))
+		else:
+			_host.call("tip_freeze", true, false)
 
 
 ## Mark the card seen and close it.
@@ -443,6 +465,7 @@ func _finish() -> void:
 ## Close the card without marking it. `host_alive`: the host may be called (its freeze is undone).
 func _hide(host_alive: bool) -> void:
 	var was_explain: bool = _current_card.get("kind", &"") == &"explain"
+	_hidden = false
 	_current = &""
 	_current_card = {}
 	if _overlay != null:

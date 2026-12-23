@@ -180,7 +180,7 @@ Wording below is a first draft for review, inside the limits of §5.2. `A` = act
 | m_goal | intro tour ends | objectives | Your goal | This is what wins the night. Read it first. |
 | m_task | after m_goal | task line | Do this now | The gold line says the next thing to do. It changes as you go. |
 | m_clock | after m_task | clock | Dawn | The night ends at dawn. Win before the clock runs out. |
-| m_tags (A) | first tag | the nearest tag | Marked people | Gold marks show who matters. Move the camera to find them: drag or use the edges. |
+| m_tags (A) | first tag | the nearest tag | Marked people | Gold marks show who matters. Pan the camera: WASD, arrows or middle-button drag. |
 | m_camera (A) | after m_tags | none | Look around | Zoom with the wheel. Pan until the marked one is on screen. |
 | m_bar (A) | after m_camera | bar | Your powers | Press Ctrl to open your powers. Z and X turn the page. |
 | m_arm (A) | after m_bar | first tile | Ready a power | Press its number, or click it. Your aim follows the mouse. |

@@ -52,6 +52,7 @@ var _hover := -1
 var _eat_keys := {}  ## keycodes whose repeat and release are swallowed: they closed a card
 var _eat_buttons := {}
 var _closed_frame := -1
+var _suspended := false  ## hidden while a block holds (Tips._set_hidden): it draws nothing and takes no input
 
 
 ## The surface the overlay draws on and takes input from (a full-area Control).
@@ -148,9 +149,11 @@ static func passes(card: Dictionary, hole_rect: Rect2, event: InputEvent) -> boo
 	var key := event as InputEventKey
 	if key != null and key.echo:
 		return false
+	if key != null and key.keycode == KEY_ESCAPE:
+		return true  # Esc is the game's on an action card: pause and Abandon stay reachable while the night runs
 	var allow := String(card.get("allow", &""))
 	if allow == "all":
-		return key == null or not (_is_enter(key) or key.keycode == KEY_SPACE or key.keycode == KEY_ESCAPE)
+		return key == null or not (_is_enter(key) or key.keycode == KEY_SPACE)
 	if allow != "target":
 		return false
 	if key != null:
@@ -184,6 +187,7 @@ func show_card(card: Dictionary, target: Rect2, last: bool) -> void:
 	_last = last
 	_mode = Mode.CARD
 	_under = false
+	_suspended = false
 	_closed_frame = -1
 	_place(target)
 	_open()
@@ -202,7 +206,21 @@ func update_target(target: Rect2) -> void:
 	_surface.queue_redraw()
 
 
+## Hide the card while a block holds, or bring it back: nothing is closed, the mode and the card stay. Input passes while hidden.
+func suspend(on: bool) -> void:
+	if _suspended == on:
+		return
+	_suspended = on
+	visible = _mode != Mode.NONE and not on
+	_surface.queue_redraw()
+
+
+func is_suspended() -> bool:
+	return _suspended
+
+
 func hide_card() -> void:
+	_suspended = false
 	if _mode == Mode.NONE:
 		return
 	if _card.get("kind", &"") == &"explain":
@@ -259,7 +277,7 @@ func _answer(yes: bool) -> void:
 	_under = false
 	_choice = {}
 	_hover = -1
-	visible = _mode != Mode.NONE
+	visible = _mode != Mode.NONE and not _suspended
 	_surface.queue_redraw()
 	answered.emit(yes)
 	if was_confirm and yes:
@@ -270,6 +288,8 @@ func _answer(yes: bool) -> void:
 
 ## Whether a point (overlay coordinates) belongs to the overlay's Control: it takes the click there; elsewhere the click goes on to the screen.
 func has_point(p: Vector2) -> bool:
+	if _suspended:
+		return false
 	match _mode:
 		Mode.NONE:
 			return false
@@ -311,6 +331,8 @@ func handle(event: InputEvent) -> bool:
 			_eat(key, button)  # a second press in the frame the card closed
 			return true
 		return false
+	if _suspended:
+		return false  # hidden under a block: every event goes on to the screen
 	# A release the card does not own is the town's: its press came before the card (a held Ctrl, a camera drag) and must still end.
 	if (key != null and not key.pressed) or (button != null and not button.pressed):
 		return false
@@ -343,6 +365,8 @@ func _handle_choice(key: InputEventKey, button: InputEventMouseButton) -> bool:
 
 func _handle_card(ev: InputEvent, key: InputEventKey, button: InputEventMouseButton) -> bool:
 	var explain := String(_card.get("kind", &"")) == "explain"
+	if key != null and key.keycode == KEY_ESCAPE and not explain:
+		return false  # an action card leaves Esc to the game (pause, cancel an aim); Skip tips stays on its button
 	if key != null and (_is_enter(key) or key.keycode == KEY_SPACE or key.keycode == KEY_ESCAPE):
 		if key.pressed and not key.echo:
 			_eat(key, null)

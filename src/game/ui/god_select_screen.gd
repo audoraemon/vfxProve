@@ -602,6 +602,8 @@ func _draw_leaves() -> void:
 
 ## The selected type's lines in the top panel: name, verbs in the god's colour, flavour, then Tier 1 and Neighbours each on its own line.
 func _draw_info() -> void:
+	if Tips.current() == &"god_ring":
+		return  # the first tip card sits where this panel is: no second frame behind it (the next card points at the panel)
 	var type: String = GodTree.RING[selected]
 	var lines := type_lines(type)
 	var w := INFO_INNER_W

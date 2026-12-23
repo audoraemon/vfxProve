@@ -52,7 +52,7 @@ const CARDS: Array = [
 	{"id": &"m_goal", "screen": &"mission", "trigger": &"intro_done", "target": &"objectives", "title": "Your goal", "text": "This is what wins the night. Read it first.", "kind": &"explain", "order": 1, "after": &"", "until": &"", "allow": &"", "keys": [], "types": {}},
 	{"id": &"m_task", "screen": &"mission", "trigger": &"intro_done", "target": &"task", "title": "Do this now", "text": "The gold line says the next thing to do. It changes as you go.", "kind": &"explain", "order": 2, "after": &"m_goal", "until": &"", "allow": &"", "keys": [], "types": {}},
 	{"id": &"m_clock", "screen": &"mission", "trigger": &"intro_done", "target": &"clock", "title": "Dawn", "text": "The night ends at dawn. Win before the clock runs out.", "kind": &"explain", "order": 3, "after": &"m_task", "until": &"", "allow": &"", "keys": [], "types": {}},
-	{"id": &"m_tags", "screen": &"mission", "trigger": &"first_tag", "target": &"nearest_tag", "title": "Marked people", "text": "Gold marks show who matters. Move the camera to find them: drag or use the edges.", "kind": &"action", "order": 4, "after": &"", "until": &"camera_moved", "allow": &"all", "keys": [], "types": {}},
+	{"id": &"m_tags", "screen": &"mission", "trigger": &"first_tag", "target": &"nearest_tag", "title": "Marked people", "text": "Gold marks show who matters. Pan the camera: WASD, arrows or middle-button drag.", "kind": &"action", "order": 4, "after": &"", "until": &"camera_moved", "allow": &"all", "keys": [], "types": {}},
 	{"id": &"m_camera", "screen": &"mission", "trigger": &"first_tag", "target": &"", "title": "Look around", "text": "Zoom with the wheel. Pan until the marked one is on screen.", "kind": &"action", "order": 5, "after": &"m_tags", "until": &"watchman_seen", "allow": &"all", "keys": [], "types": {}},
 	{"id": &"m_bar", "screen": &"mission", "trigger": &"first_tag", "target": &"bar", "title": "Your powers", "text": "Press Ctrl to open your powers. Z and X turn the page.", "kind": &"action", "order": 6, "after": &"m_camera", "until": &"bar_open", "allow": &"target", "keys": [KEY_CTRL], "types": {}},
 	{"id": &"m_arm", "screen": &"mission", "trigger": &"first_tag", "target": &"first_tile", "title": "Ready a power", "text": "Ready it: press its number or click it. Aim with the mouse.", "kind": &"action", "order": 7, "after": &"m_bar", "until": &"armed", "allow": &"target", "keys": [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0, KEY_Z, KEY_X],
@@ -184,7 +184,7 @@ static func violations(cards: Array) -> PackedStringArray:
 				out.append("%s: an action card needs allow target or all" % who)
 		if not (c.get("keys", null) is Array):
 			out.append("%s: keys is missing (an Array of Key codes, [] by default)" % who)
-		elif NEEDS_KEYS.has(id) and (c.keys as Array).is_empty():
+		elif NEEDS_KEYS.has(id) and (c["keys"] as Array).is_empty():
 			out.append("%s: keys must name the keys it lets through" % who)
 		_check_title(out, who, String(c.get("title", "")))
 		_check_text(out, who, String(c.get("text", "")))

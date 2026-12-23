@@ -995,7 +995,7 @@ func _add_tips() -> void:
 
 ## No card while the guided night's question is up, the pause menu is up, the fader is not clear, a page fades or the descend transition plays.
 func _tips_blocked() -> bool:
-	return _offer_up or is_instance_valid(_pause) or (is_instance_valid(_fader) and not _fader.is_clear()) \
+	return (_offer_up and _tip_overlay != null and _tip_overlay.choice_up()) or is_instance_valid(_pause) or (is_instance_valid(_fader) and not _fader.is_clear()) \
 		or (is_instance_valid(_page_fade) and _page_fade.busy()) or (is_instance_valid(_transition) and _transition.busy())
 
 

@@ -101,6 +101,7 @@ static func run(t) -> void:
 	await _kinds(t)
 	await _gone_and_off(t)
 	await _real_overlay(t)
+	await _hidden_under_block(t)
 	await _replay_and_again(t)
 	_saves(t)
 	Tips.reset()
@@ -584,21 +585,83 @@ static func _gone_and_off(t) -> void:
 	_done(t, tips, host, o)
 
 
+## C1: a card already up hides while a block holds, then comes back; nothing is closed or marked; an explain card lets the night go meanwhile.
+static func _hidden_under_block(t) -> void:
+	var god := GodSlot.make(1, "ruin", 5)
+	var o := TipOverlay.new()
+	var made := await _make(t, god, o)
+	var tips: Tips = made[0]
+	var host := Host.new()
+	host.rects = {&"nearest_tag": Rect2(20, 20, 30, 30)}
+	Tips.screen_ready(host, &"mission")
+	Tips.event(&"first_tag")
+	tips.advance(0.1)
+	t.check(Tips.current() == &"m_tags" and o.visible and not o.is_suspended(), "C1: an action card is up")
+	var click := _click_press()
+	click.position = Vector2(5, 5)
+	host.blocked = true  # the loss warning, Mission Info, the legend, a banner...
+	tips.advance(0.1)
+	t.check(Tips.current() == &"m_tags" and not Tips.seen(&"m_tags") and not o.visible and o.is_suspended(), "C1: a block hides the card, it is neither closed nor marked")
+	t.check(not o.has_point(Vector2(5, 5)) and not o.handle(click) and not o.handle(_press(KEY_ESCAPE)) and host.freezes.is_empty(), "C1: hidden, input passes and nothing is frozen")
+	host.blocked = false
+	tips.advance(0.1)
+	t.check(Tips.current() == &"m_tags" and o.visible and not o.is_suspended(), "C1: the block lifts, the card is back")
+	host.clock = 10.0  # the last 15 s of the clock
+	tips.advance(0.1)
+	t.check(o.is_suspended() and Tips.current() == &"m_tags", "C1: the last 15 s hide it too")
+	host.clock = INF
+	var paused := [true]
+	Tips.global_block = func() -> bool: return paused[0]
+	tips.advance(0.1)
+	t.check(o.is_suspended(), "C1: pause hides it")
+	host.done[&"camera_moved"] = true  # its condition is met while it is hidden: it closes, marked
+	tips.advance(0.1)
+	t.check(Tips.current() != &"m_tags" and Tips.seen(&"m_tags") and not o.is_suspended(), "C1: a condition met while hidden still closes the card")
+	_done(t, tips, host, o)
+
+	# An explain card under pause: the night is let go while it hides, frozen again when it is back (the pause's resume unfreezes it).
+	god = GodSlot.make(1, "ruin", 5)
+	o = TipOverlay.new()
+	made = await _make(t, god, o)
+	tips = made[0]
+	host = Host.new()
+	Tips.screen_ready(host, &"chamber")
+	tips.advance(0.1)
+	t.check(Tips.current() == &"ch_room" and host.freezes == [[true, false]], "C1: an explain card freezes the night")
+	var pause := [true]
+	Tips.global_block = func() -> bool: return pause[0]
+	Tips.game_paused = func() -> bool: return pause[0]
+	tips.advance(0.1)
+	t.check(o.is_suspended() and Tips.current() == &"ch_room" and not Tips.seen(&"ch_room") and host.freezes.back() == [false, true], "C1: hidden under pause: the card lets go of the freeze (paused stays true)")
+	pause[0] = false
+	tips.advance(0.1)
+	t.check(o.visible and not o.is_suspended() and host.freezes.back() == [true, false], "C1: back from pause: the night is frozen by the card again")
+	Tips.next()
+	t.check(Tips.seen(&"ch_room") and host.freezes.back() == [false, false], "C1: Next closes it and lets the night go")
+	_done(t, tips, host, o)
+
+
+## I2: Replay tips brings back only the cards that showed on this visit.
 static func _replay_and_again(t) -> void:
 	var god := GodSlot.make(1, "ruin", 5)
-	god.tips_seen = PackedStringArray(["m_goal", "m_task", "m_clock"])
 	var made := await _make(t, god)
 	var tips: Tips = made[0]
 	var s: Settings = made[1]
 	var host := Host.new()
 	host.rects = {&"objectives": Rect2(0, 0, 9, 9), &"task": Rect2(0, 0, 9, 9), &"clock": Rect2(0, 0, 9, 9)}
 	Tips.screen_ready(host, &"mission")
+	Tips.event(&"intro_done")
+	for id in [&"m_goal", &"m_task", &"m_clock"]:
+		tips.advance(0.1)
+		Tips.next()
+	t.check(Tips.history() == [&"m_goal", &"m_task", &"m_clock"] and Tips.seen(&"m_clock"), "replay: the night showed three cards")
 	Tips.replay(&"mission")
 	tips.advance(0.1)
-	t.check(Tips.current() == &"m_goal", "replay: seen mission cards queue again for this visit")
-	Tips.next()
-	tips.advance(0.1)
-	t.check(Tips.current() == &"m_task", "in order")
+	t.check(Tips.current() == &"m_goal", "replay: the cards shown tonight queue again for this visit")
+	for i in 40:
+		Tips.next()
+		tips.advance(0.5)
+	t.check(Tips.history() == [&"m_goal", &"m_task", &"m_clock", &"m_goal", &"m_task", &"m_clock"], "replay: only tonight's cards come back, not every mission card (%s)" % [Tips.history()])
 	Tips.replay(&"chamber")
 	_done(t, tips, host)
 

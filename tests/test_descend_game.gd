@@ -236,6 +236,9 @@ static func _info(t) -> void:
 		"a God Night: the Chamber cut, the night's rolled look and the god's name (%s)" % [night])
 	t.check(night.has("card") and String(night.card.id) == game.mission_id and int(night.card.tier) == game.night_tier,
 		"a God Night carries its chosen card (%s)" % [night.get("card")])
+	t.check(String(night.card.get("type", "")) == TierBook.type_of(game.mission_id) and String(night.card.type) != "",
+		"the chosen card carries its type line (%s)" % [night.card.get("type")])
+	t.check(game._card_type(CrusadeBook.ID) == "Crusade", "the crusade's card type is Crusade")
 	game._in_endless = false
 	game.god = null
 	t.check(not game.descend_info().has("card"), "a board night carries none")

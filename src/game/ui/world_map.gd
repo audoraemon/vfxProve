@@ -101,7 +101,6 @@ const REVEAL_SECONDS := 2.6
 ## Ink on parchment, the parchment card, the wax of the Descend seal, the wood outside the painting.
 const INK := Color(0.20, 0.11, 0.05)
 const CARD := Color(0.86, 0.70, 0.44)
-## Card outline widths in UI units (lit / unlit); named so the outline lint sees an explicit positive width.
 const WAX := Color(0.56, 0.11, 0.08)
 const WOOD := Color(0.145, 0.07, 0.094)
 const GOD_COL := {
@@ -252,13 +251,13 @@ func tip_rect(target: StringName) -> Rect2:
 		return Rect2()
 	match target:
 		&"first_card":
-			return card_rect(0, cards.size())
+			return _shown_rect(0)
 		&"card_pay":
 			return card_pay_rect(flipped, cards.size()) if flipped >= 0 else Rect2()
 		&"tier_mark":
 			for i in cards.size():
 				if cards[i].tier >= 2:
-					return card_badge_rect(i, cards.size())
+					return TarotCard.front_layout(_shown_rect(i), _fan_names[i] if i < _fan_names.size() else "").medallion
 	return Rect2()
 
 
@@ -266,9 +265,16 @@ func tip_canvas() -> CanvasItem:
 	return _ui
 
 
-## No card while a town's opening scene plays or the page rises or sinks.
+## No card while a town's opening scene plays, the page rises or sinks, the cards are dealt, or a card is picked.
 func tips_blocked() -> bool:
-	return busy()
+	return busy() or _deal_t >= 0.0 or choosing
+
+
+## Where card `i` is drawn now (the focused card lifts and grows while the map moves), its resting rect when it has no view.
+func _shown_rect(i: int) -> Rect2:
+	if i >= 0 and i < views.size():
+		return views[i].drawn_rect()
+	return card_rect(i, cards.size())
 
 
 func _layer(draw_fn: Callable) -> Control:
@@ -502,6 +508,8 @@ func open_fan() -> void:
 		return
 	_fan_names = PackedStringArray()
 	_fan_text = []
+	_demo_t = -1.0
+	_demo_step = 0
 	for c in cards:
 		var def := GodNight.def_for(_slot, c.id, selected, c.tier)
 		_fan_names.append(def.name if def != null and def.name != "" else c.id.capitalize())
@@ -557,6 +565,9 @@ func _run_demo(delta: float) -> void:
 ## Folds the fan away without a pick.
 func close_fan() -> void:
 	fan_open = false
+	_demo_t = -1.0
+	_demo_step = 0
+	_fan_lines = 0
 	_free_views()
 	_redraw()
 
@@ -721,6 +732,8 @@ func card_badge_rect(i: int, n: int) -> Rect2:
 func card_at(point: Vector2) -> int:
 	if flipped >= 0 and flipped < cards.size() and card_back_rect(flipped, cards.size()).has_point(point):
 		return flipped
+	if focus >= 0 and focus < views.size() and views[focus].drawn_rect().has_point(point):
+		return focus  # the focused card is drawn lifted and grown: its drawn rect counts as well as its resting one
 	for i in cards.size():
 		if card_rect(i, cards.size()).has_point(point):
 			return i
@@ -1194,14 +1207,16 @@ func hover(point: Vector2) -> void:
 func click(point: Vector2) -> void:
 	if busy():
 		return
-	if choosing or _deal_t >= 0.0:
+	var dealing := _deal_t >= 0.0
+	if choosing or dealing:
 		skip_motion()  # a click during the deal ends it, one during the rise skips it; the click is then handled as usual
 		if choosing:
 			return
 	if fan_open:
 		var hit := card_at(point)
 		if hit < 0:
-			close_fan()
+			if not dealing:  # a missed click during the deal only skips it
+				close_fan()
 		elif hit == flipped and card_descend_rect(hit, cards.size()).has_point(point):
 			pick_card(hit)
 		else:
@@ -1247,7 +1262,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_RIGHT:
 				_key_focus(mini(focus + 1, cards.size() - 1))
 			KEY_SPACE: flip(focus)
-			KEY_ENTER, KEY_KP_ENTER: pick_card(focus)
+			KEY_ENTER, KEY_KP_ENTER: pick_card(flipped if flipped >= 0 else focus)  # the turned card is the one being read
 			KEY_ESCAPE: close_fan()
 		return
 	match event.physical_keycode:

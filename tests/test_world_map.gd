@@ -29,6 +29,8 @@ static func run(t) -> void:
 	_short_skips_motion(t)
 	_motion_state(t)
 	_card_sounds(t)
+	_lifted_card_hits(t)
+	_deal_clicks_and_enter(t)
 	_esc_backs(t)
 	_arrows(t)
 	_blocked(t)
@@ -681,6 +683,7 @@ static func _enter_during_motion_emits_once(t) -> void:  # Review Focus 2
 	map._unhandled_input(_key(KEY_ENTER))  # during the rise: skips it
 	map._unhandled_input(_key(KEY_ENTER))
 	t.check(got == ["descend"], "one descend, however many Enters (%s)" % [got])
+	map.free()
 	WorldMap.moving = false
 
 
@@ -691,6 +694,7 @@ static func _short_skips_motion(t) -> void:
 	t.check(map.views[0].deal_fly == 1.0 and map.views[0].flip_k == 0.0, "short: cards appear face up, no deal")
 	map.pick_card(0)
 	t.check(got == ["descend"] and not map.choosing, "short: the pick descends at once")
+	map.free()
 	WorldMap.moving = false
 
 
@@ -710,6 +714,7 @@ static func _motion_state(t) -> void:
 	t.check(map.choosing and map.views[0].leaving and map.views[2].choose_k > 0.4 and got.is_empty(), "choosing: the others fall away, no descend yet")
 	map._advance_views(0.5)
 	t.check(got == ["descend"], "the rise ends with one descend (%s)" % [got])
+	map.free()
 	WorldMap.moving = false
 
 
@@ -729,4 +734,49 @@ static func _card_sounds(t) -> void:  # Tarot cards Task 6: deal / flip / choose
 	UiSound.asked.clear()
 	map.pick_card(1)
 	t.check(UiSound.asked.has(&"card_choose") and not UiSound.asked.has(&"ui_click"), "the pick plays card_choose")
+	map.free()
 	WorldMap.moving = false
+
+
+## Final review I2: the focused card is drawn lifted and grown while the map moves; the hit test and the tutorial's rects follow the drawing.
+static func _lifted_card_hits(t) -> void:
+	WorldMap.moving = true
+	var map := _fan(2, [], false, true)
+	t.check(map.tips_blocked(), "the deal runs: the tutorial's tips wait")
+	map._advance_views(3.0)
+	map._advance_views(0.5)
+	t.check(not map.tips_blocked() and map.focus == 1 and map.views[1].lit == 1.0, "the deal over: tips may show, the last card is lit")
+	var drawn := map.views[1].drawn_rect()
+	var rest := WorldMap.card_rect(1, 2)
+	t.check(drawn.position.y < rest.position.y, "the lit card is drawn above its resting top")
+	var top := Vector2(drawn.get_center().x, drawn.position.y + 1.0)  # the lifted medallion's top: outside the resting rect
+	t.check(not rest.has_point(top) and map.card_at(top) == 1, "a point on the lifted top belongs to the focused card (%s)" % [map.card_at(top)])
+	map._on_gui_input(_click(top))
+	t.check(map.fan_open and map.flipped == 1, "a click on the lifted top turns the card, it does not fold the fan")
+	map.free()
+	var one := _fan(1, [], false, true)
+	one._advance_views(3.0)
+	one._advance_views(0.5)
+	t.check(one.tip_rect(&"first_card") == one.views[0].drawn_rect(), "the first-card spotlight follows the drawn card")
+	one.free()
+	WorldMap.moving = false
+
+
+## Final review M2/M3: a missed click during the deal only skips it; Enter picks the turned card, not the hovered neighbour.
+static func _deal_clicks_and_enter(t) -> void:
+	WorldMap.moving = true
+	var map := _fan(2, [], false, true)
+	t.check(map._deal_t >= 0.0, "the deal runs")
+	map._on_gui_input(_click(Vector2(2.0, 2.0)))
+	t.check(map.fan_open and map._deal_t < 0.0, "a missed click during the deal skips it and keeps the fan")
+	map._on_gui_input(_click(Vector2(2.0, 2.0)))
+	t.check(not map.fan_open, "a missed click at rest folds the fan")
+	map.free()
+	WorldMap.moving = false
+	var got := []
+	var m2 := _fan(2, got)
+	m2.flip(0)
+	m2.focus = 1  # the pointer moved over the neighbour
+	m2._unhandled_input(_key(KEY_ENTER))
+	t.check(m2.picked != null and m2.picked.id == m2.cards[0].id, "Enter picks the turned card, not the hovered neighbour")
+	m2.free()

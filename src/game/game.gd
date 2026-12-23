@@ -1438,8 +1438,19 @@ func descend_info() -> Dictionary:
 	var info := {"title": title, "line": DescendTransition.info_line(look, tier, god_name), "look": look, "chamber": _in_endless}
 	if _in_endless and god != null and mission_id != "":
 		info["card"] = {"id": mission_id, "tier": night_tier, "dark": HuntBook.has(mission_id) or CrusadeBook.is_crusade(mission_id),
-			"god": god.type, "name": title}
+			"god": god.type, "name": title, "type": _card_type(mission_id)}
 	return info
+
+
+## The card's type line, as WorldMap.card_text() words it (the vortex card's symbol comes from it).
+func _card_type(id: String) -> String:
+	if CrusadeBook.is_crusade(id):
+		return "Crusade"
+	if TutorialNight.is_id(id):
+		return "Guided night"
+	if HuntBook.has(id):
+		return "Lantern Hunt"
+	return TierBook.type_of(id)
 
 
 ## Never green (descend transition spec): the battlefield's bare clear colour (CLEAR, a grass green) is not what shows while a night is

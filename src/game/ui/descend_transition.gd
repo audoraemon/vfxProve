@@ -879,14 +879,20 @@ static func chamber_card_rect(area: Vector2) -> Rect2:
 	return Rect2((area * CENTRE_CHAMBER - size * 0.5).round(), size)
 
 
+## The chosen card's face from descend_info()["card"]: its own symbol comes from the card's type line.
+static func chamber_face(c: Dictionary) -> Dictionary:
+	var dark := bool(c.dark)
+	return TarotCard.face(MissionCard.make(String(c.id), int(c.tier), int(c.tier), dark, false), String(c.name),
+		{"type": String(c.get("type", ""))}, String(c.god), false, false)
+
+
 func _draw_chamber_card() -> void:
 	if not _info.has("card"):
 		return
 	var c: Dictionary = _info.card
 	var f: float = UiScale.frame_scale_for(_area())
 	var r := chamber_card_rect(_area())
-	var dark := bool(c.dark)
-	_card_face = TarotCard.face(MissionCard.make(String(c.id), int(c.tier), int(c.tier), dark, false), String(c.name), {}, String(c.god), false, false)
+	_card_face = chamber_face(c)
 	# The front is laid out for a 1x card: draw it at the 1x size under the frame's scale.
 	var one := WorldMap.card_rect(0, 1)
 	_chamber_card.draw_set_transform(r.position, 0.0, Vector2(f, f))

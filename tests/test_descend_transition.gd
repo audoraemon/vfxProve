@@ -12,6 +12,7 @@ static func run(t) -> void:
 	DescendTransition.test_force = true
 	_phases(t)
 	_chamber_hold(t)
+	_chamber_card_symbol(t)
 	_minimum(t)
 	_short(t)
 	_skip(t)
@@ -99,6 +100,22 @@ static func _chamber_hold(t) -> void:
 	t.check(d.phase() == DescendTransition.Phase.PULL, "the god flow's Chamber hold comes before the vortex")
 	_run_for(d, DescendTransition.CHAMBER_HOLD)
 	t.check(d.phase() == DescendTransition.Phase.SKY, "then the sky after hold + pull")
+	d.free()
+
+
+## The vortex card wears the mission's own symbol (not the Hunt's), and its control is one of the art viewport's full-area controls.
+static func _chamber_card_symbol(t) -> void:
+	var d := _make()
+	var info := _info(Town.Look.NIGHT, true)
+	info["card"] = {"id": "warning", "tier": 1, "dark": false, "god": "ruin", "name": "The Warning", "type": TierBook.type_of("warning")}
+	d.pull_up(info)
+	d._build()  # headless pull_up builds nothing: build the art viewport by hand
+	t.check(d._chamber_card != null and d._controls().has(d._chamber_card), "the chamber card exists and is one of the art controls")
+	var f := DescendTransition.chamber_face(info.card)
+	t.check(f.symbol == "intercept", "the Warning's vortex card wears its own symbol (%s)" % [f.symbol])
+	var crusade := {"id": "warning", "tier": 1, "dark": true, "god": "ruin", "name": "Crusade", "type": "Crusade"}
+	t.check(DescendTransition.chamber_face(crusade).symbol == "crusade", "a crusade card wears the crusade symbol")
+	d.skip()
 	d.free()
 
 

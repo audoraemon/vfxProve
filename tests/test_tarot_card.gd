@@ -73,6 +73,10 @@ static func _all_card_jobs() -> Array:
 
 
 static func _front_layout(t) -> void:
+	var base := WorldMap.card_rect(0, 3)
+	var frac := Rect2(base.position + Vector2(0.3, -2.7), base.size + Vector2(0.4, 0.4))
+	t.check(TarotCard.front_layout(frac, "The Trial").art.size == TarotCard.front_layout(Rect2(frac.position, frac.size.round()), "The Trial").art.size,
+		"a fractional card size lays out on whole units")
 	for w in [116.0, 150.0]:
 		var r := Rect2(100.0, 50.0, w, roundf(w * TarotCard.TAROT))
 		var L := TarotCard.front_layout(r, "The Broken Harvest")

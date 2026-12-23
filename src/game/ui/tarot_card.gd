@@ -4,7 +4,7 @@ extends RefCounted
 ## text a card has always carried) and the text fitting. All static: the fan (Task 4), Prepare and the Descend vortex draw cards with it.
 ## `fx` (all keys optional): t seconds, lit 0..1, shine -1 or 0..1, curl 0..1, glint -1 or 0..1, no_text (the art-only face).
 
-## A drift swings sideways by this much less one radius, so its reach from the point is DRIFT_REACH radii.
+## The drift swings 0.8 r sideways, so its reach from its point is 1.8 r.
 const DRIFT_REACH := 1.8
 
 ## Height divided by width.
@@ -50,11 +50,12 @@ static func face(card: MissionCard, name: String, tx: Dictionary, god_type: Stri
 ## the symbol and the seal on the art's bottom corners, and the gem on the bottom border. `no_text` lays out the art-only face: no banner,
 ## no plate, the art grows into their room.
 static func front_layout(r: Rect2, name: String, no_text := false, lines_min := 0) -> Dictionary:
-	var key := "%s|%s|%s|%s|%d" % [r.size, name, no_text, MissionCardArt.kit_ready(), lines_min]
+	var sz := r.size.round()  # a card mid-motion has a fractional size: the layout is measured (and cached) on whole units
+	var key := "%d|%d|%s|%s|%s|%d" % [int(sz.x), int(sz.y), name, no_text, MissionCardArt.kit_ready(), lines_min]
 	if not _layouts.has(key):
 		if _layouts.size() > 256:
 			_layouts.clear()
-		var raw := _front_layout_at(Rect2(Vector2.ZERO, r.size), name, no_text, lines_min)
+		var raw := _front_layout_at(Rect2(Vector2.ZERO, sz), name, no_text, lines_min)
 		_layouts[key] = raw
 	var rel: Dictionary = _layouts[key]
 	var out := {"border": rel.border, "name_lines": rel.name_lines}
@@ -219,11 +220,9 @@ static func draw_front_art(on: CanvasItem, r: Rect2, f: Dictionary, fx: Dictiona
 static func draw_front_ink(on: CanvasItem, r: Rect2, f: Dictionary, fx: Dictionary) -> void:
 	var no_text: bool = fx.get("no_text", false)
 	var L := front_layout(r, String(f.name), no_text, int(f.get("name_min", 0)))
-	var ink := INK_ON_DARK
-	var shade := Color.BLACK
 	var pair := _ink_pair("medallion_%s" % f.metal, String(f.metal))
-	ink = pair[0]
-	shade = pair[1]
+	var ink: Color = pair[0]
+	var shade: Color = pair[1]
 	var med: Rect2 = L.medallion
 	var numeral := WorldMap._roman(int(f.tier))
 	_ink(on, Vector2(roundf(med.get_center().x - _cwidth(numeral, WorldMap.NAME_SIZE, true) * 0.5), med.get_center().y + 5.0), numeral, WorldMap.NAME_SIZE, ink, WorldMap.bold(), shade)
@@ -243,7 +242,19 @@ static func draw_front_ink(on: CanvasItem, r: Rect2, f: Dictionary, fx: Dictiona
 			_ink(on, Vector2(roundf(plate.get_center().x - _cwidth(line, UiTheme.SIZE_SMALL, false) * 0.5), band_top + 10.0 + UiTheme.LINE_SMALL * float(j)), line, UiTheme.SIZE_SMALL, ppair[0], null, ppair[1])
 	var curl: float = fx.get("curl", 0.0)
 	if curl > 0.0:
-		_ink(on, Vector2(r.end.x - 16.0, r.end.y - 5.0), "↻", UiTheme.SIZE_SMALL, ink, null, shade)
+		_curl_arrow(on, Vector2(r.end.x - 12.0, r.end.y - 9.0), ink, shade)
+
+
+## A small turn-over arrow (three quarters of a circle and a head) at `c`, drawn in lines: the font has no such glyph. Shadowed 1 u down-right.
+static func _curl_arrow(on: CanvasItem, c: Vector2, ink: Color, shade: Color) -> void:
+	for pass_i in 2:
+		var o := Vector2.ONE if pass_i == 0 else Vector2.ZERO
+		var col := shade if pass_i == 0 else ink
+		if col.a <= 0.0:
+			continue
+		on.draw_arc(c + o, 3.5, -PI * 0.5, PI, 10, col, 1.0)
+		var tip := c + o + Vector2(-3.5, 0.0)
+		on.draw_colored_polygon(PackedVector2Array([tip + Vector2(-2.5, 0.5), tip + Vector2(2.5, 0.5), tip + Vector2(0.0, -3.0)]), col)
 
 
 # ---------------------------------------------------------------- back
@@ -406,14 +417,15 @@ static func _ink_pair(piece: String, metal: String) -> Array:
 	if tex != null:
 		var img := tex.get_image()
 		if img != null and not img.is_empty():
-			if img.is_compressed():
-				img.decompress()
+			if img.is_compressed() and img.decompress() != OK:
+				img = null  # unreadable: the metal's name decides
+		if img != null and not img.is_empty():
 			var w := img.get_width()
 			var h := img.get_height()
 			var sum := 0.0
 			var n := 0
-			for y in range(int(h * 0.35), int(h * 0.65), maxi(1, h / 16)):
-				for x in range(int(w * 0.35), int(w * 0.65), maxi(1, w / 32)):
+			for y in range(int(h * 0.35), int(h * 0.65), maxi(1, int(h / 16.0))):
+				for x in range(int(w * 0.35), int(w * 0.65), maxi(1, int(w / 32.0))):
 					var c := img.get_pixel(x, y)
 					if c.a > 0.5:
 						sum += c.get_luminance()

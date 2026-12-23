@@ -34,6 +34,7 @@ var _was_back := false
 var _applied := Rect2()
 var _fx := {}
 var _last_px := -1.0
+var _was_curling := false
 ## Seconds this card has been the focused one (the curl and glint come from it).
 var _hover := 0.0
 
@@ -137,30 +138,41 @@ func advance(delta: float, flip_seconds: float) -> void:
 	if r != _applied:
 		_applied = r
 		position = r.position
+		# The lettering stays on whole units (size and place), however the card grows or lifts.
+		_ink.position = r.position.round() - r.position
 		if r.size != size:
 			size = r.size
 			_art.size = r.size
-			_ink.size = r.size
+			_ink.size = r.size.round()
 			_dirty = true
 	pivot_offset = r.size * 0.5
-	var sx := maxf(0.02, absf(cos(PI * flip_k)))
+	scale.x = maxf(0.02, absf(cos(PI * flip_k)))
+	# The pointer's tilt narrows the painting only: the lettering is never scaled off the pixel grid.
+	var tilt_sx := 1.0
+	_art.pivot_offset = Vector2(r.size.x * 0.5, 0.0)
 	if moving and not dl and pointer_x >= 0.0 and lit > 0.0 and flip_k == 0.0 and not leaving:
-		var tilt := WorldMap.TILT_MAX * absf(pointer_x - 0.5) * 2.0
-		sx *= 1.0 - tilt
-		pivot_offset.x = r.size.x if pointer_x < 0.5 else 0.0
-	scale.x = sx
+		tilt_sx = 1.0 - WorldMap.TILT_MAX * absf(pointer_x - 0.5) * 2.0
+		_art.pivot_offset.x = r.size.x if pointer_x < 0.5 else 0.0
+	_art.scale.x = tilt_sx
 	modulate.a = 1.0 - choose_k if leaving else 1.0
+	var curling := _curl_now() > 0.0
+	var ink_dirty := _dirty or curling != _was_curling
+	_was_curling = curling
 	if _dirty or alive:
-		_dirty = false
 		_art.queue_redraw()
+	if ink_dirty:
 		_ink.queue_redraw()
+	_dirty = false
+
+
+func _curl_now() -> float:
+	return WorldMap.curl_at(_hover) if WorldMap.moving and lit_goal > 0.0 and not showing_back() else 0.0
 
 
 func _fx_now() -> Dictionary:
-	var curl := 0.0
+	var curl := _curl_now()
 	var glint := -1.0
 	if WorldMap.moving and lit_goal > 0.0 and not showing_back():
-		curl = WorldMap.curl_at(_hover)
 		glint = WorldMap.glint_at(_hover)
 	_fx["t"] = _t
 	_fx["lit"] = lit
@@ -184,7 +196,7 @@ func _draw_art() -> void:
 
 
 func _draw_ink() -> void:
-	var r := Rect2(Vector2.ZERO, size)
+	var r := Rect2(Vector2.ZERO, _ink.size)
 	if showing_back():
 		if dealing():
 			return

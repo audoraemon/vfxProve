@@ -483,6 +483,7 @@ const SUITES := [
 	"res://tests/test_god_chamber.gd",
 	"res://tests/test_chamber_transitions.gd",
 	"res://tests/test_world_map.gd",
+	"res://tests/test_tarot_card.gd",
 	"res://tests/test_capital_god_night.gd",
 	"res://tests/test_chamber_layout.gd",
 	"res://tests/test_hub_status.gd",

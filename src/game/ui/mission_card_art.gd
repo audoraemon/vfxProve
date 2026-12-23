@@ -18,7 +18,21 @@ const EMBER := Color("e0a030")
 ## Missions drawn by day (the rest are night's work): the Tier 2 five are crowds at dawn.
 const DAY := ["three_omens", "feud", "mask", "usurper", "trial", "festival", "market_panic"]
 
+## The eighteen painted missions (Tarot Mission Cards); any other id wears the unknown card.
+const PAINTED := ["warning", "tax_collector", "spoiled_harvest", "lost_lamb", "first_prayers", "three_omens", "feud", "mask", "usurper",
+	"trial", "hide_faithful", "silence_witness", "crusade", "miras_house", "broken_lanterns", "bell_ringers", "market_panic", "informer"]
+const UNKNOWN := "unknown"
+## The frame metal per tier (I..V), and the dark one for a Hunt or a Crusade.
+const METALS := ["bronze", "silver", "gold", "gilded", "radiant"]
+const DARK := "dark"
+const KIT := "res://assets/cards/kit/%s.png"
+const EMBLEM := "res://assets/pixellab/god_select/emblem_%s_1.png"
+## The nine-slice corner in frame texture pixels; Task 9 sets the real value from the fit script.
+const FRAME_SLICE_PX := 96
+
 static var _cache := {}
+static var _pieces := {}
+static var _MISS := RefCounted.new()  # a kit piece known to be missing
 
 
 ## The card's picture: the painting when present, else the tinted crop. Never null.
@@ -31,6 +45,8 @@ static func texture(id: String) -> Texture2D:
 	var path := DIR % id
 	if ResourceLoader.exists(path):
 		tex = load(path) as Texture2D
+	if tex == null and ResourceLoader.exists(DIR % UNKNOWN):
+		tex = load(DIR % UNKNOWN) as Texture2D
 	if tex == null:
 		tex = _placeholder(id)
 	_cache[id] = tex
@@ -40,6 +56,43 @@ static func texture(id: String) -> Texture2D:
 ## Forgets the cache (a test, or paintings dropped in while the game runs).
 static func clear() -> void:
 	_cache.clear()
+	_pieces.clear()
+
+
+## The frame metal for a tier (1..5, clamped); dark for a Hunt or a Crusade.
+static func metal(tier: int, dark: bool) -> String:
+	return DARK if dark else METALS[clampi(tier, 1, 5) - 1]
+
+
+## A kit piece (frame, back, seal, ...) or null when the file is missing; a miss is remembered too.
+static func piece(name: String) -> Texture2D:
+	if _pieces.has(name):
+		var hit: Variant = _pieces[name]
+		return null if hit == _MISS else hit as Texture2D
+	var path := KIT % name
+	var tex: Texture2D = load(path) as Texture2D if ResourceLoader.exists(path) else null
+	_pieces[name] = tex if tex != null else _MISS
+	return tex
+
+
+## The symbol file name for a card type ("Three acts" -> "three_acts"; a Hunt has no type).
+static func symbol_slug(card_type: String) -> String:
+	match card_type:
+		"", "Lantern Hunt":
+			return "hunt"
+		"Guided night":
+			return "intercept"
+	return card_type.to_lower().replace(" ", "_")
+
+
+## A god's emblem, or null.
+static func emblem(god_type: String) -> Texture2D:
+	var path := EMBLEM % god_type
+	return load(path) as Texture2D if ResourceLoader.exists(path) else null
+
+
+static func is_day(id: String) -> bool:
+	return DAY.has(id)
 
 
 static func _placeholder(id: String) -> Texture2D:

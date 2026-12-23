@@ -4463,6 +4463,8 @@ func _flow_tutorial(step: Callable) -> void:
 		_mission._pick(raise_slot)
 	var casts := rules.cast_keys.size()
 	var picked: int = _mission._picked_slot()
+	# A press during the card's opening only finishes it (a player mashing a key must not close a card unread): click once it has landed, as a reader does.
+	await _until(func() -> bool: return not _tip_overlay.animating(), 3.0)
 	# A parsed event is in window pixels (the engine takes the stretch and the canvas transform off it again): the button's centre goes through both.
 	var next_at: Vector2 = get_viewport().get_final_transform() * (_tip_overlay.surface().get_global_transform_with_canvas() * _tip_overlay._buttons()[0].get_center())
 	var press := InputEventMouseButton.new()

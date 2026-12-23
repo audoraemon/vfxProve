@@ -10,6 +10,7 @@ static func run(t) -> void:
 	_names_fit(t)
 	_fan_banners(t)
 	_back_fits(t)
+	_every_dealt_card_painted(t)
 	await _draw_smoke(t)
 
 
@@ -155,3 +156,32 @@ static func _draw_smoke(t) -> void:
 	t.check(drawn[0] == 4, "all four faces drew front and back (%d)" % drawn[0])
 	canvas.free()
 	map.free()
+
+
+static func _every_dealt_card_painted(t) -> void:  # Review Focus 4
+	for id: String in Array(MissionCardArt.PAINTED) + [MissionCardArt.UNKNOWN]:
+		t.check(ResourceLoader.exists(MissionCardArt.DIR % id), "%s has its painting" % id)
+	for metal: String in MissionCardArt.METALS + [MissionCardArt.DARK]:
+		for part in ["frame", "banner", "medallion", "plate"]:
+			t.check(MissionCardArt.piece("%s_%s" % [part, metal]) != null, "kit: %s_%s" % [part, metal])
+	for p in ["gem", "seal", "seal_cracked", "back"]:
+		t.check(MissionCardArt.piece(p) != null, "kit: %s" % p)
+	for type: String in TierBook.TYPES.values() + ["Lantern Hunt", "Crusade"]:
+		t.check(MissionCardArt.piece("symbol_" + MissionCardArt.symbol_slug(type)) != null, "kit: symbol for %s" % type)
+	# every card the deal can make today has its own painting
+	var ids := {}
+	for k in [1, 2]:
+		for id: String in TierBook.missions(k):
+			ids[id] = true  # the tier's live missions, as MissionCards.pick() draws them
+	for id: String in TierBook.RETIRED:
+		ids[id] = true
+	for k in [1, 2]:
+		ids[String(HuntBook.at_tier(k).id)] = true
+	ids[CrusadeBook.ID] = true
+	for id: String in ids:
+		t.check(MissionCardArt.PAINTED.has(id), "%s is dealt and painted" % id)
+	for id: String in MissionCardArt.PAINTED:
+		t.check(not CardLore.life(id).is_empty() and CardLore.life(id) != CardLore.LIFE["unknown"], "%s has its own living touches" % id)
+	for id: String in MissionCardArt.PAINTED:
+		var n: int = CardLore.life(id).size()
+		t.check(n >= 1 and n <= 4, "%s has 1-4 touches" % id)

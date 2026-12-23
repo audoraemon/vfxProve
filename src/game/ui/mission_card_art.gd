@@ -28,7 +28,7 @@ const DARK := "dark"
 const KIT := "res://assets/cards/kit/%s.png"
 const EMBLEM := "res://assets/pixellab/god_select/emblem_%s_1.png"
 ## The nine-slice corner in frame texture pixels; Task 9 sets the real value from the fit script.
-const FRAME_SLICE_PX := 96
+const FRAME_SLICE_PX := 136
 
 ## The share of a banner's / plate's drawn width, per side, taken by its painted end ornament; text keeps to the flat between them.
 ## Both measured on the painted pieces by the art track (my own read of banner_silver.png's alpha: the curls end at 15.7% / 15.3%).

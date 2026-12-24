@@ -163,10 +163,19 @@ static func ramp_frame(t_since_dock: float) -> int:
 ## the stone, lifts it and carries it: the table is read off the drawn frames (south-east, north-east for a back view).
 const STONE_HANDS_FRONT := [Vector2(3, -9), Vector2(4, -9), Vector2(1, -6), Vector2(3, -8), Vector2(4, -9)]
 const STONE_HANDS_BACK := [Vector2(2, -8), Vector2(3, -8), Vector2(0, -5), Vector2(2, -7), Vector2(3, -8)]
+## The same of the sharper footman (PeopleArt.in_hd), at the size he is drawn: he takes the stone off the ground, lifts it to his chest, and from LOAD_LIFT on his arms are out and empty.
+const STONE_HANDS_FRONT_HD := [Vector2(3.5, -2.5), Vector2(3, -5), Vector2(3, -9.5), Vector2(5, -8), Vector2(5, -8)]
+const STONE_HANDS_BACK_HD := [Vector2(5.5, -4.5), Vector2(4.5, -4.5), Vector2(3.5, -12.5), Vector2(7, -9), Vector2(8, -10.5)]
+
+
+static func stone_hands(back: bool) -> Array:
+	if PeopleArt.in_hd("crusader_footman"):
+		return STONE_HANDS_BACK_HD if back else STONE_HANDS_FRONT_HD
+	return STONE_HANDS_BACK if back else STONE_HANDS_FRONT
 
 
 static func stone_hand(frame: int, n: int, back: bool) -> Vector2:
-	var table: Array = STONE_HANDS_BACK if back else STONE_HANDS_FRONT
+	var table := stone_hands(back)
 	return table[clampi(frame * table.size() / maxi(n, 1), 0, table.size() - 1)]
 
 
@@ -182,7 +191,7 @@ const HAND_TOUCH := 2.0
 static func hand_px(kind: StringName, left: bool) -> Vector2:
 	var h := HAND_HAUL if kind == &"haul" else HAND_PUSH
 	if kind == &"load":
-		h = STONE_HANDS_FRONT[STONE_HANDS_FRONT.size() - 1]  # the clip's last frame: the stone on its way into the cup
+		h = stone_hands(false).back()  # the clip's last frame: the stone on its way into the cup
 	return Vector2(-h.x if left else h.x, h.y)
 
 

@@ -1,22 +1,29 @@
 extends RefCounted
 ## The sharper people (2026-12-25): off (`-- --sprites=today`), the game reads the people atlas exactly as before; on, the whole town (TOWN) is
-## drawn from its own atlas on 32 px cells, the war's figures and the prophet are not touched, and every frame is inside the atlas, solid (no
-## half-transparent pixels) and standing on its foot. Whoever has a move of his own today has it in the sharper art too.
+## and the war's foot soldiers (WAR) are drawn from their own atlas on 32 px cells, the war's big figures are not touched, and every frame is
+## inside the atlas, solid (no half-transparent pixels) and standing on its foot. Whoever has a move of his own today has it in the sharper art too.
 
 const CITIZENS := ["resident_a", "resident_b", "merchant_a", "merchant_b", "craft_a", "craft_b", "laborer", "caregiver_a", "caregiver_b",
 	"farmer", "bellkeeper", "engineer", "clergy"]
 const SOLDIERS := ["guard", "marshal", "escort", "rescue"]
 const CHILDREN := ["child_a", "child_b", "child_c", "child_d"]
 const TOWN := CITIZENS + SOLDIERS + CHILDREN
-const TODAY := ["prophet", "crossbowman"]
+const HOST := ["crusader_footman", "pikeman", "crossbowman", "flagellant", "war_priest", "standard_bearer"]
+const MILITIA := ["shield_veteran", "militia_spear", "militia_archer", "zealot_brawler", "prophet"]
+const WAR := HOST + MILITIA
+const ALL := TOWN + WAR
+const TODAY := ["holy_knight", "champion"]
 const MUST := [&"idle", &"walk", &"run", &"death", &"getup"]
+const MUST_WAR := [&"idle", &"death", &"getup"]
+## The war's foot soldiers are drawn smaller than the town: they stand in ranks (user, 2026-12-25).
+const WAR_SCALE := 0.65
 
 
 static func run(t) -> void:
 	var was := PeopleArt.hd
 	PeopleArt.set_hd(false)
 	var plain := {}
-	for d in TOWN + TODAY:
+	for d in ALL + TODAY:
 		plain[d] = [PeopleArt.info(d), PeopleArt.atlas_for(d), PeopleArt.cell_of(d), _own(d)]
 		t.check(not PeopleArt.in_hd(d) and PeopleArt.extra_height(d) == 0, "%s wears today's art while the sharper people are off" % d)
 	_set_hd(true)
@@ -27,7 +34,7 @@ static func run(t) -> void:
 	var img: Image = PeopleArt.atlas_for("resident_a").get_image()
 	if img.is_compressed():
 		img.decompress()
-	for d in TOWN:
+	for d in ALL:
 		_design(t, d, plain[d], img)
 	_animals(t)
 	_tag(t)
@@ -35,6 +42,7 @@ static func run(t) -> void:
 	_light(t)
 	_one_batch(t)
 	_no_key(t, img)
+	_key(t, img)
 	_set_hd(was)
 
 
@@ -78,7 +86,7 @@ static func _design(t, d: String, plain: Array, img: Image) -> void:
 	t.check(filled, "%s: no frame of its own is empty" % d)
 	t.check(stands, "%s stands on its foot" % d)
 	t.check(solid, "%s has no half-transparent pixels" % d)
-	for a in MUST:
+	for a in (MUST_WAR if d in WAR else MUST):
 		t.check(PeopleArt.has_anim(d, PeopleArt.ANIMS.find(a)), "%s has its own %s" % [d, a])
 	var lost := []
 	for i in PeopleArt.ANIMS.size():
@@ -117,22 +125,23 @@ static func _size(t) -> void:
 	t.check(is_equal_approx(PeopleArt.HD_SCALE, 0.75), "the sharper people are drawn at three quarters")
 	var was_scale := PeopleArt.hd_scale
 	PeopleArt.set_hd_scale(PeopleArt.HD_SCALE)
-	for d in TOWN:
+	for d in ALL:
 		var info := PeopleArt.info(d)
+		var scale := WAR_SCALE if d in WAR else 0.75
 		var at := Vector2(40, 60)
 		var r := PeopleArt.dst(info, at)
-		t.check(r.size.is_equal_approx((info[3] as Vector2) * 0.75), "%s: the cell is drawn at three quarters" % d)
-		t.check((r.position + (info[2] as Vector2) * 0.75).is_equal_approx(at) and Person.sprite_dst(d, at) == r, "%s: his feet stay on the spot" % d)
+		t.check(r.size.is_equal_approx((info[3] as Vector2) * float(info[7])) and absf(float(info[7]) - scale) < 0.001, "%s: the cell is drawn at %.2f" % [d, scale])
+		t.check((r.position + (info[2] as Vector2) * float(info[7])).is_equal_approx(at) and Person.sprite_dst(d, at) == r, "%s: his feet stay on the spot" % d)
 		# (The captain's plume and the escort's cap stand three pixels over today's heads; everyone else is as tall as before.)
 		t.check(PeopleArt.extra_height(d) <= (3 if d in SOLDIERS else 1), "%s: his marks sit where today's do (%d)" % [d, PeopleArt.extra_height(d)])
-	t.check(PeopleArt.scale_of("prophet") == 1.0 and PeopleArt.info("prophet")[7] == 1.0, "today's art keeps its own size")
+	t.check(PeopleArt.scale_of("champion") == 1.0 and PeopleArt.info("champion")[7] == 1.0, "today's art keeps its own size")
 	PeopleArt.set_hd_scale(was_scale)
 
 
 ## His shadow and his rank are painted from the atlas his body is in: from another texture each would split the crowd's draw batch
 ## (+170 draw calls in the mission bench, 2026-12-25).
 static func _one_batch(t) -> void:
-	for d in TOWN + TODAY:
+	for d in ALL + TODAY:
 		var paint := PeopleArt.paint_of(d)
 		var tex: Texture2D = paint[0]
 		var war: bool = PeopleArt.atlas_for(d) == PeopleArt.war_atlas()
@@ -148,9 +157,28 @@ static func _one_batch(t) -> void:
 	_set_hd(true)
 
 
-## No townsman holds the war's key green: a Crusade paints it in the god's colour (WarPalette), the living and the dead alike.
+## Our militia hold the war's key green in every frame of theirs, front and back, standing and dead: it is where a Crusade paints the god's colour.
+static func _key(t, img: Image) -> void:
+	for d in MILITIA:
+		var without := []
+		for anim in [&"idle", &"walk", &"run", &"swing", &"death"]:
+			if not PeopleArt.has_anim(d, PeopleArt.ANIMS.find(anim)):
+				continue
+			for f in [PeopleArt.Facing.SE, PeopleArt.Facing.NE]:
+				for k in PeopleArt.frame_count(d, anim, f):
+					var cut := img.get_region(Rect2i(PeopleArt.frame_rect(d, anim, f, k)))
+					var held := 0
+					for y in cut.get_height():
+						for x in cut.get_width():
+							held += int(WarPalette.is_key(cut.get_pixel(x, y)))
+					if held < 3:
+						without.append("%s %d %d" % [anim, f, k])
+		t.check(without.is_empty(), "%s wears the god's colour in every frame (not in: %s)" % [d, without])
+
+
+## No townsman and none of Halcyon's host holds the war's key green: a Crusade paints it in the god's colour (WarPalette), the living and the dead alike.
 static func _no_key(t, img: Image) -> void:
-	for d in TOWN:
+	for d in TOWN + HOST:
 		var held := 0
 		for anim in [&"walk", &"run", &"death"]:
 			for f in [PeopleArt.Facing.SE, PeopleArt.Facing.NE]:

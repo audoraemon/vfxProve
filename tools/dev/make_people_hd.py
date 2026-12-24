@@ -12,6 +12,7 @@ frames, and its white silhouettes beside it. A direction not drawn is its partne
 left out of `own`, so a person keeps the fallbacks it has today.
 """
 import argparse
+import colorsys
 import glob
 import json
 import os
@@ -39,11 +40,15 @@ DIRS = ["south-east", "south-west", "north-east", "north-west"]
 MIRROR = {"south-east": "south-west", "south-west": "south-east", "north-east": "north-west", "north-west": "north-east"}
 # Atlas rows kept: push, haul and load are never drawn here (PeopleArt takes the work row for them), and they are the last three.
 PACKED = ANIMS[:17]
+CREW = ANIMS[17:]  # (but a design with a siege crew's moves has their rows too: the slot under its own is kept free for them)
 ACROSS = 6  # designs side by side in the atlas
 LOOSE = ("douse", "dig")  # moves with drops of water or earth in the air: their loose pixels stay
 # design -> state -> [(clip name in the download, frames kept)], the first one that is there. None keeps all but the reference frame.
 # A design may name a cast instead ("citizen", "spearman", "child", "dog"), and "+design" adds to or replaces its states.
 CLIPS = json.loads((Path(__file__).with_suffix(".json")).read_text(encoding="utf-8"))
+# The war's foot soldiers: `size` against the town's own (smaller: they stand in ranks), Halcyon's `host` in pale steel, and our `militia` with
+# its sash in the key green a Crusade paints in the god's colour (make_people_atlas.py's KEY_SHADES).
+WAR = CLIPS["war"]
 
 
 def clips_of(design):
@@ -72,6 +77,79 @@ def off_key(im):
                 low = -(-g * 32 // 100)  # (saturation 0.68: just under the key's floor)
                 px[x, y] = (max(r, low), g, max(b, low), a) if g > 8 else (0, 0, 0, a)
     return im
+
+
+def pale(im):
+    """Steel and mail brighter and a little warm: from far off the host reads white and gold, not black."""
+    px = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = px[x, y]
+            h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            if a and (s < 0.22 or (s < 0.5 and 190 <= h * 360 <= 260)) and 0.2 < v < 0.85:  # (blue-grey mail too)
+                v = 0.58 + (v - 0.2) * 0.6
+                px[x, y] = (int(255 * v), int(250 * v), int(238 * v), a)
+    return im
+
+
+def in_key(im):
+    """Every green of the figure as one of the key's three shades."""
+    px = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = px[x, y]
+            h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            if a and 70 <= h * 360 <= 170 and s > 0.3 and v > 0.2:
+                px[x, y] = ((60, 255, 60) if v > 0.6 else (40, 200, 40) if v > 0.4 else (25, 140, 25)) + (a,)
+    return im
+
+
+def sashed(im):
+    """A key-green band round the waist of a figure drawn without one (the spearman's back): across his tunic, on the side away from his hat, so that
+    it follows him to the ground."""
+    px = im.load()
+    tan = set()
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = px[x, y]
+            h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            if a and 22 <= h * 360 <= 46 and s > 0.3 and v > 0.4:
+                tan.add((x, y))
+    parts = []
+    while tan:
+        todo = [tan.pop()]
+        part = []
+        while todo:
+            cx, cy = todo.pop()
+            part.append((cx, cy))
+            for at in [(cx + i, cy + j) for i in (-1, 0, 1) for j in (-1, 0, 1)]:
+                if at in tan:
+                    tan.remove(at)
+                    todo.append(at)
+        parts.append(part)
+    parts = sorted(parts, key=len, reverse=True)[:2]  # his hat and his tunic
+    if len(parts) < 2:
+        return im
+    mid = [(sum(x for x, _ in q) / len(q), sum(y for _, y in q) / len(q)) for q in parts]
+    hat = min((0, 1), key=lambda i: mid[i][1] - 0.6 * mid[i][0])  # (he stands, or falls to the right: the hat is the higher and the further right)
+    tunic = parts[1 - hat]
+    dx, dy = mid[1 - hat][0] - mid[hat][0], mid[1 - hat][1] - mid[hat][1]
+    n = max((dx * dx + dy * dy) ** 0.5, 0.001)
+    along = sorted(((x * dx + y * dy) / n, x, y) for x, y in tunic)
+    near, far = along[0][0], along[-1][0]
+    for d, x, y in along:
+        if 0.5 <= (d - near) / max(far - near, 0.001) <= 0.8:
+            r, g, b, a = px[x, y]
+            px[x, y] = ((60, 255, 60) if max(r, g, b) > 170 else (40, 200, 40)) + (a,)
+    return im
+
+
+def dressed(design, im):
+    """A frame in the colours it is packed in."""
+    if design in WAR["militia"]:
+        im = in_key(im.copy())
+        return sashed(im) if design in WAR["sash"] and sum(is_key(*c) for c in im.get_flattened_data()) < 3 else im
+    return off_key(pale(im.copy()) if design in WAR["host"] else im.copy())
 
 
 def whole(im):
@@ -148,6 +226,13 @@ def import_design(design, src, root=FRAMES):
                 if not files:
                     continue
                 frames = [solid(Image.open(f)) for f in files]
+                # A frame may be another clip's: "push:3" is the push's frame 3 (the loader's empty arms, once the stone has left them).
+                for n, i in enumerate(keep or []):
+                    if isinstance(i, str):
+                        other, at = i.split(":")
+                        from_ = [str(base / "animations" / (other + e) / d / ("frame_%03d.png" % int(at))) for e in ("_ne", "")]
+                        frames.append(solid(Image.open(next(f for f in from_ if os.path.exists(f)))))
+                        keep = keep[:n] + [len(frames) - 1] + keep[n + 1:]
                 if state not in LOOSE:
                     frames = [whole(f) for f in frames]
                 first = 1 if is_reference(frames[0], rots[d]) else 0
@@ -207,15 +292,22 @@ def rotation(design, d):
 def pack():
     designs = sorted(p.name for p in FRAMES.iterdir() if p.is_dir())
     block_w, block_h = COLS * CELL, len(PACKED) * 4 * CELL
-    down = -(-(len(designs) + 1) // ACROSS)  # (one more for the white square: shadows are painted from the atlas itself, so a crowd stays one draw batch)
+    slots, taken, k = {}, set(), 0
+    for design in sorted(designs, key=lambda d: not (FRAMES / d / "push").is_dir()) + ["white"]:  # (the white square: shadows are painted from the atlas
+        while k in taken:                                                                        # itself, so a crowd stays one draw batch)
+            k += 1
+        slots[design] = k
+        taken |= {k, k + ACROSS} if design != "white" and (FRAMES / design / "push").is_dir() else {k}
+    down = -(-(max(taken) + 1) // ACROSS)
     atlas = Image.new("RGBA", (min(len(designs), ACROSS) * 2 * block_w, down * block_h), (0, 0, 0, 0))
     today = json.loads((ROOT / "assets/pixellab/people/manifest.json").read_text(encoding="utf-8"))["designs"]
     manifest = {"cell": [CELL, CELL], "designs": {}}
-    for k, design in enumerate(designs):
+    for design in designs:
+        k = slots[design]
         x, y = (k % ACROSS) * 2 * block_w, (k // ACROSS) * block_h
         block, sil = (x, y), (x + block_w, y)
         counts, own = {}, 0
-        for si, state in enumerate(PACKED):
+        for si, state in enumerate(ANIMS if (FRAMES / design / "push").is_dir() else PACKED):
             drawn = [own_frames(design, state, d) for d in DIRS]
             if all(drawn):
                 own |= 1 << si
@@ -223,7 +315,7 @@ def pack():
             for dj, d in enumerate(DIRS):
                 frames = (drawn[dj] if all(drawn) else own_frames(design, "idle", d) or [rotation(design, d)])[:COLS]
                 for fi, f in enumerate(frames):
-                    f = off_key(f.copy())
+                    f = dressed(design, f)
                     at = (fi * CELL, (si * 4 + dj) * CELL)
                     atlas.paste(f, (block[0] + at[0], block[1] + at[1]))
                     white = Image.new("RGBA", f.size, (255, 255, 255, 255))
@@ -234,8 +326,10 @@ def pack():
         old = today.get(design)
         manifest["designs"][design] = {"block": list(block), "sil": list(sil), "foot": list(FOOT), "frames": counts, "own": own,
                                        "taller": max(0, (bb[3] - bb[1]) - 17) if old else 0}
+        if design in WAR["host"] + WAR["militia"]:
+            manifest["designs"][design]["size"] = WAR["size"]
         print("packed", design, "own", [a for i, a in enumerate(ANIMS) if own >> i & 1], "taller", manifest["designs"][design]["taller"])
-    k = len(designs)
+    k = slots["white"]
     white = ((k % ACROSS) * 2 * block_w, (k // ACROSS) * block_h)
     atlas.paste(Image.new("RGBA", (8, 8), (255, 255, 255, 255)), white)
     manifest["white"] = list(white)

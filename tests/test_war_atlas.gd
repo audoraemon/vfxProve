@@ -19,6 +19,8 @@ const TOWN_DIGEST := 1264447354
 
 
 static func run(t) -> void:
+	var was := PeopleArt.hd
+	PeopleArt.set_hd(false)  # (this suite is about today's two atlases; the sharper foot soldiers are test_people_hd's)
 	_resolve(t)
 	_cells(t)
 	_clips(t)
@@ -30,6 +32,7 @@ static func run(t) -> void:
 	_ram(t)
 	_objects(t)
 	_riders(t)
+	PeopleArt.set_hd(was)
 
 
 static func _resolve(t) -> void:

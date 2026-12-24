@@ -1,10 +1,11 @@
 {
- "hash": "f332091c7c3089fd",
- "updated": "2026-12-24T15:28:30+07:00",
+ "hash": "8323950c89db998e",
+ "updated": "2026-12-24T16:21:19+07:00",
  "changes": {
-  "date": "<t:1798100910:f>",
+  "date": "<t:1798104079:f>",
   "items": [
-   "Done: Tarot cards: day and night paintings, Almendra lettering"
+   "New: Play test: storybook lettering",
+   "New: Storybook lettering on every screen"
   ]
  },
  "snapshot": {
@@ -1480,6 +1481,24 @@
     "updated": "2026-12-11",
     "order": 935
    },
+   "storybook-font-playtest": {
+    "title": "Play test: storybook lettering",
+    "status": "todo",
+    "area": "UI",
+    "needs_you": true,
+    "branch": "feat/staging",
+    "updated": "2026-12-24",
+    "order": 2
+   },
+   "storybook-font": {
+    "title": "Storybook lettering on every screen",
+    "status": "done",
+    "area": "UI",
+    "needs_you": false,
+    "branch": "feat/staging",
+    "updated": "2026-12-24",
+    "order": 1
+   },
    "suite-runtime-error-gate": {
     "title": "Test runner fails a suite that hits a GDScript runtime error",
     "status": "done",
@@ -2558,27 +2577,51 @@
   },
   "branches": [
    {
-    "name": "feat/cw4-fix-engines-hole",
-    "ahead": 128,
+    "name": "feat/cw4-land",
+    "ahead": 133,
     "behind": 0,
     "date": "2026-12-24",
-    "subject": "fix(crusade): no engine stands for good at a hole",
+    "subject": "feat(ui): storybook lettering on every screen (Almendra, with Caudex's digits)",
     "pushed": false
    },
    {
     "name": "feat/crusade-war-4",
-    "ahead": 126,
+    "ahead": 131,
     "behind": 0,
     "date": "2026-12-24",
-    "subject": "docs: the scripted players of Ruin and Death, and where the gate is judged",
+    "subject": "docs: rulings on an engine at a hole",
     "pushed": false
    },
    {
     "name": "feat/cube-review1",
-    "ahead": 2,
+    "ahead": 3,
     "behind": 1,
     "date": "2026-12-24",
-    "subject": "feat(cube): the first review - two-sided waves, living believers, 25% notices, the awakening scene",
+    "subject": "feat(cube): the second review - the rite is lost when its believers cannot finish it, the statue wall is gone",
+    "pushed": true
+   },
+   {
+    "name": "ci/cw4-lab-g2",
+    "ahead": 2,
+    "behind": 0,
+    "date": "2026-12-24",
+    "subject": "ci: battle lab g2",
+    "pushed": true
+   },
+   {
+    "name": "ci/cw4-merged",
+    "ahead": 2,
+    "behind": 0,
+    "date": "2026-12-24",
+    "subject": "ci: check run of cw4 merged",
+    "pushed": true
+   },
+   {
+    "name": "feat/staging",
+    "ahead": 2,
+    "behind": 0,
+    "date": "2026-12-24",
+    "subject": "feat(ui): storybook lettering on every screen (Almendra, with Caudex's digits)",
     "pushed": true
    },
    {
@@ -2644,30 +2687,6 @@
     "date": "2026-12-24",
     "subject": "ci: battle lab p",
     "pushed": true
-   },
-   {
-    "name": "ci/cw4-merged",
-    "ahead": 1,
-    "behind": 0,
-    "date": "2026-12-24",
-    "subject": "ci: check run of cw4 merged",
-    "pushed": true
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 1,
-    "behind": 0,
-    "date": "2026-12-24",
-    "subject": "feat(cards): day and night paintings, Almendra lettering, whole Hunt names",
-    "pushed": true
-   },
-   {
-    "name": "feat/tarot-cards",
-    "ahead": 1,
-    "behind": 0,
-    "date": "2026-12-24",
-    "subject": "feat(cards): day and night paintings, Almendra lettering, whole Hunt names",
-    "pushed": false
    },
    {
     "name": "spike/tip-anim",

@@ -7,26 +7,41 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**11** in progress · **40** to do · **225** done\n**28** active branches besides Develop-Main\n\n**Since the last update** (<t:1798100910:f>)\n• Done: Tarot cards: day and night paintings, Almendra lettering",
+     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**11** in progress · **41** to do · **226** done\n**28** active branches besides Develop-Main\n\n**Since the last update** (<t:1798104079:f>)\n• New: Play test: storybook lettering\n• New: Storybook lettering on every screen",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-24T15:28:30+07:00"
+     "timestamp": "2026-12-24T16:21:19+07:00"
     },
     {
-     "title": "feat/cw4-fix-engines-hole",
-     "description": "128 commits not in Develop-Main · last commit today · local only\n> fix(crusade): no engine stands for good at a hole\n\n_No Ledger task points at this branch._",
+     "title": "feat/cw4-land",
+     "description": "133 commits not in Develop-Main · last commit today · local only\n> feat(ui): storybook lettering on every screen (Almendra, with Caudex's digits)\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/crusade-war-4",
-     "description": "126 commits not in Develop-Main · last commit today · local only\n> docs: the scripted players of Ruin and Death, and where the gate is judged\n\n_No Ledger task points at this branch._",
+     "description": "131 commits not in Develop-Main · last commit today · local only\n> docs: rulings on an engine at a hole\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/cube-review1",
-     "description": "2 commits not in Develop-Main · last commit today\n> feat(cube): the first review - two-sided waves, living believers, 25% notices, the awakening scene\n\n_No Ledger task points at this branch._",
+     "description": "3 commits not in Develop-Main · last commit today\n> feat(cube): the second review - the rite is lost when its believers cannot finish it, the statue wall is gone\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "ci/cw4-lab-g2",
+     "description": "2 commits not in Develop-Main · last commit today\n> ci: battle lab g2\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "ci/cw4-merged",
+     "description": "2 commits not in Develop-Main · last commit today\n> ci: check run of cw4 merged\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "feat/staging",
+     "description": "2 commits not in Develop-Main · last commit today\n> feat(ui): storybook lettering on every screen (Almendra, with Caudex's digits)\n\n**To do** (4)\n• Play test the Cube (Tier 1) — **needs you**\n• Play test: storybook lettering — **needs you**\n• Play test: Tarot Mission Cards — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
      "color": 5016537
     },
     {
@@ -43,7 +58,14 @@
      "title": "ci/cw4-lab-c",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab c\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    },
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
     {
      "title": "ci/cw4-lab-d",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab d\n\n_No Ledger task points at this branch._",
@@ -58,14 +80,7 @@
      "title": "ci/cw4-lab-g1",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab g1\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    }
-   ]
-  },
-  {
-   "allowed_mentions": {
-    "parse": []
-   },
-   "embeds": [
+    },
     {
      "title": "ci/cw4-lab-o",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab o\n\n_No Ledger task points at this branch._",
@@ -74,21 +89,6 @@
     {
      "title": "ci/cw4-lab-p",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab p\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
-    {
-     "title": "ci/cw4-merged",
-     "description": "1 commit not in Develop-Main · last commit today\n> ci: check run of cw4 merged\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
-    {
-     "title": "feat/staging",
-     "description": "1 commit not in Develop-Main · last commit today\n> feat(cards): day and night paintings, Almendra lettering, whole Hunt names\n\n**To do** (3)\n• Play test the Cube (Tier 1) — **needs you**\n• Play test: Tarot Mission Cards — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
-     "color": 5016537
-    },
-    {
-     "title": "feat/tarot-cards",
-     "description": "1 commit not in Develop-Main · last commit today · local only\n> feat(cards): day and night paintings, Almendra lettering, whole Hunt names\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
@@ -182,7 +182,7 @@
    "embeds": [
     {
      "title": "Recently done",
-     "description": "• Tutorial: spotlight cards + guided first night _(12-24)_\n• Tarot cards: day and night paintings, Almendra lettering _(12-24)_\n• Tarot cards: full-card look, phrases, sky and record marks _(12-24)_\n• Fix: hover slid tarot card text off the plate _(12-24)_\n• Wish reference rows were never checked; the wish bot lost nights for its extra wishes _(12-23)_\n• Tarot Mission Cards _(12-23)_\n• Freed people in lists: loops that never ended, stopped half way or sorted wrong (Wisp, Clear Mind, Schism, Sa… _(12-22)_\n• The Cube comes alive: gate animation, fog, sound, counter-rite, dawn, torches _(12-13)_",
+     "description": "• Tutorial: spotlight cards + guided first night _(12-24)_\n• Storybook lettering on every screen _(12-24)_\n• Tarot cards: day and night paintings, Almendra lettering _(12-24)_\n• Tarot cards: full-card look, phrases, sky and record marks _(12-24)_\n• Fix: hover slid tarot card text off the plate _(12-24)_\n• Wish reference rows were never checked; the wish bot lost nights for its extra wishes _(12-23)_\n• Tarot Mission Cards _(12-23)_\n• Freed people in lists: loops that never ended, stopped half way or sorted wrong (Wisp, Clear Mind, Schism, Sa… _(12-22)_",
      "color": 10185686
     }
    ]

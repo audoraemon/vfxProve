@@ -3844,10 +3844,17 @@ func _draw_marks(lift: int) -> void:
 		_glyph(badge_glyph, y, badge_color)
 
 
-## One solid rect of a rank mark, drawn from the people atlas's white square like the shadow (CW3 fix wave: an untextured rect would split the crowd's draw batch for each named veteran).
+## What his shadow and his rank are painted from, [texture, white pixel]: his body's own atlas (PeopleArt.paint_of()).
+func paint() -> Array:
+	_design()
+	return _design_info[8]
+
+
+## One solid rect of a rank mark, drawn from his atlas's white square like the shadow (CW3 fix wave: an untextured rect would split the crowd's draw batch for each named veteran).
 func _rank_rect(r: Rect2, c: Color) -> void:
 	if SpriteArt.on() and PeopleArt.ready():
-		draw_texture_rect_region(PeopleArt.atlas(), r, PeopleArt.white_rect(), c)
+		var from := paint()
+		draw_texture_rect_region(from[0], r, from[1], c)
 	else:
 		draw_rect(r, c)
 
@@ -3901,7 +3908,7 @@ func _mark_signature() -> int:
 		+ (8 if compel_pose == &"kneel" else 0) + 16 * (side % 3) + (64 if marked and int(_anim * 2.0) % 2 == 1 else 0)
 
 
-## With the people sprites, the shadow comes from the atlas's white square: an untextured rect between two atlas draws
+## With the people sprites, the shadow comes from his own atlas's white square: an untextured rect between two atlas draws
 ## would split the crowd into a draw batch a person (+~190 calls in the mission bench).
 func _draw_shadow(r: Rect2, c: Color) -> void:
 	# CURRENT (the contact shadow on): as given, with no look array built per draw.
@@ -3910,7 +3917,8 @@ func _draw_shadow(r: Rect2, c: Color) -> void:
 		r = look_shadow[0]
 		c = look_shadow[1]
 	if SpriteArt.on() and PeopleArt.ready():
-		draw_texture_rect_region(PeopleArt.atlas(), r, PeopleArt.white_rect(), c)
+		var from := paint()
+		draw_texture_rect_region(from[0], r, from[1], c)
 	else:
 		super(r, c)
 

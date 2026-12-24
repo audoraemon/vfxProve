@@ -1,7 +1,7 @@
 class_name MissionPrewarm
 extends RefCounted
 ## The descend transition (spec "Game wiring", step 1): what a night's build reads from disk on the main thread -- the mission scene, the
-## buildings' and the decor's sprite sets, the people's atlas and the animals' sheets, which Town.build and Crowd load() synchronously
+## buildings' and the decor's sprite sets, the people's atlases and the animals' sheets, which Town.build and Crowd load() synchronously
 ## (SpriteArt.sprite(), DecorSprites.decor_set(), PeopleArt.manifest(), Animal.sheet()) -- asked for on other threads the moment the player
 ## commits (MANIFEST, Again, Restart, Remember), so the frozen frame of the build mostly finds them loaded. Modelled on ChamberPrewarm.
 ## A load() of a path still loading here waits for that load instead of starting its own, and one already loaded is served from the cache
@@ -33,6 +33,8 @@ static func paths() -> PackedStringArray:
 	if not _paths.is_empty():
 		return _paths
 	var out := PackedStringArray([Game.MISSION_SCENE, PeopleArt.DIR + "atlas.png"])
+	if PeopleArt.hd:
+		out.append(PeopleArt.HD_DIR + "atlas.png")
 	for n: String in SpriteArt.manifest():
 		var dir := SpriteArt.DIR + n + "/"
 		for st: StringName in SpriteArt.STILLS + SpriteArt.BANNER_STILLS:
@@ -42,8 +44,8 @@ static func paths() -> PackedStringArray:
 	for n: String in DecorSprites.manifest():
 		out.append(DecorSprites.DIR + n + "/intact.png")
 		out.append(DecorSprites.DIR + n + "/stump.png")
-	for path: String in Animal.SHEETS.values():
-		out.append(path)
+	for b: Animal.Breed in Animal.SHEETS:
+		out.append(Animal.sheet_path(b))
 	_paths = PackedStringArray()
 	for path in out:
 		if ResourceLoader.exists(path):

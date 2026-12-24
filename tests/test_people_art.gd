@@ -1,10 +1,13 @@
 extends RefCounted
-## PeopleArt: which design a citizen or soldier wears, and where its frames sit in the people atlas.
+## PeopleArt: which design a citizen or soldier wears, and where its frames sit in the people atlas. Measured with the sharper people off
+## (test_people_hd.gd has theirs): this atlas is still the war's, and `-- --sprites=today`'s.
 
 const R := CitizenProfile.Role
 
 
 static func run(t) -> void:
+	var was := PeopleArt.hd
+	PeopleArt.set_hd(false)
 	_designs(t)
 	_frames(t)
 	_poses(t)
@@ -18,7 +21,11 @@ static func run(t) -> void:
 	_pack(t)
 	_phase2(t)
 	_interact(t)
-	t.check(_crowd_run(true) == _crowd_run(false), "people sprites on or off, the crowd does exactly the same")
+	var today := _crowd_run(true)
+	t.check(today == _crowd_run(false), "people sprites on or off, the crowd does exactly the same")
+	PeopleArt.set_hd(true)
+	t.check(today == _crowd_run(true), "and the same in the sharper art")
+	PeopleArt.set_hd(was)
 	SpriteArt.set_enabled(true)
 
 

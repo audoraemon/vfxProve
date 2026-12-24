@@ -192,6 +192,8 @@ static func _design_keys(n: String) -> Dictionary:
 	var data := img.get_data()
 	var acc := {"count": 0, "off": 0}
 	for anim in PeopleArt.ANIMS:
+		if not PeopleArt._entry(n).frames.has(String(anim)):
+			continue  # no such row in his atlas: Person draws another move for it (has_anim())
 		for f in 4:
 			for i in PeopleArt.frame_count(n, anim, f):
 				_count_keys(data, img.get_width(), Rect2i(PeopleArt.frame_rect(n, anim, f, i)), acc)

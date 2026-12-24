@@ -675,10 +675,7 @@ static func sheet(b: Breed) -> Dictionary:
 	if _sheets.has(b):
 		return _sheets[b]
 	var out := {}
-	var path: String = SHEETS.get(b, "")
-	# The sharper animals (pilot, `-- --sprites=hd`): a breed whose new sheet is there wears it.
-	if PeopleArt.hd and path != "" and ResourceLoader.exists(PeopleArt.HD_DIR + path.get_file()):
-		path = PeopleArt.HD_DIR + path.get_file()
+	var path := sheet_path(b)
 	if path != "" and ResourceLoader.exists(path) and FileAccess.file_exists(path + ".json"):
 		var meta: Variant = JSON.parse_string(FileAccess.get_file_as_string(path + ".json"))
 		if meta is Dictionary:
@@ -686,6 +683,14 @@ static func sheet(b: Breed) -> Dictionary:
 				"frames": meta.frames, "hd": path.begins_with(PeopleArt.HD_DIR)}
 	_sheets[b] = out
 	return out
+
+
+## The breed's sheet ("" without one): the sharper animals' (off with `-- --sprites=today`) where the breed has one.
+static func sheet_path(b: Breed) -> String:
+	var path: String = SHEETS.get(b, "")
+	if PeopleArt.hd and path != "" and ResourceLoader.exists(PeopleArt.HD_DIR + path.get_file()):
+		return PeopleArt.HD_DIR + path.get_file()
+	return path
 
 
 ## How large the sheet is drawn: the sharper animals at the sharper people's size (PeopleArt.hd_scale).

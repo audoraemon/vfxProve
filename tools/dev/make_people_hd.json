@@ -1,43 +1,41 @@
 {
- "resident_a": {
-  "walk": [["walk_ne", null], ["walk", null]],
-  "run": [["panic_ne", [4, 5, 6, 7, 8]], ["panic_run", [4, 5, 6, 7, 8]]],
-  "scream": [["panic_ne", [1, 2, 3, 4, 5]], ["panic_run", [1, 2, 3, 4, 5]]],
-  "stumble": [["cower_ne", [1, 2, 3, 4]], ["cower", [1, 2, 3, 4]]],
-  "death": [["falling_backward", null]],
-  "pray": [["pray_ne", null], ["pray", null]],
-  "cower": [["cower_ne", null], ["cower", null]],
+ "_citizen": {
+  "walk": [["walk", null]],
+  "run": [["panic", [4, 5, 6, 7, 8]]],
+  "scream": [["panic", [1, 2, 3, 4, 5]]],
+  "stumble": [["cower", [1, 2, 3, 4]]],
+  "death": [["fall", null], ["falling_backward", null]],
+  "pray": [["pray", null]],
+  "cower": [["cower", null]],
   "point": [["point", null]],
   "lookup": [["lookup", null]],
   "talk": [["talk", null]],
-  "work": [["work", null]]
+  "work": [["work", null]],
+  "lurch": [["lurch2", [2, 3, 4, 5, 6, 7, 8]], ["lurch", null]],
+  "swing": [["swing2", null], ["swing", null]],
+  "douse": [["douse2", null], ["douse", null]]
  },
- "guard": {
-  "walk": [["run", null]],
-  "run": [["run", null]],
-  "death": [["falling_backward", null]],
-  "swing": [["swing", null]],
-  "stumble": [["afraid_ne", [1, 2, 3, 4]], ["afraid", [1, 2, 3, 4]]],
-  "scream": [["afraid_ne", null], ["afraid", null]],
-  "cower": [["afraid_ne", null], ["afraid", null]]
+ "_spearman": {
+  "walk": [["walk", null]],
+  "run": [["srun", null]],
+  "death": [["fall2", null], ["fall", null], ["falling_backward", null]],
+  "swing": [["sswing", null]],
+  "stumble": [["afraid", [1, 2, 3, 4]]],
+  "scream": [["afraid", null]],
+  "cower": [["afraid", null]],
+  "talk": [["talk", null]],
+  "dig": [["sdig2", null], ["sdig", null]],
+  "douse": [["sdouse2", null], ["sdouse", null]]
  },
- "clergy": {
-  "walk": [["walking", null]],
-  "run": [["run", [4, 5, 6, 7, 8]]],
-  "death": [["falling_backward", null]],
-  "pray": [["pray", null]],
-  "point": [["accuse_ne", null], ["accuse", null]],
-  "scream": [["accuse_ne", null], ["accuse", null]]
- },
- "child_a": {
-  "walk": [["walking", null]],
-  "run": [["panic2", [6, 7, 8, 7]], ["panic", [3, 4, 5, 6, 7, 8]]],
-  "scream": [["panic2", [1, 2, 6, 7, 8]], ["panic", [1, 2, 3, 4, 5]]],
-  "death": [["falling_backward", null]],
+ "_child": {
+  "walk": [["walk", null]],
+  "run": [["panic", [4, 5, 6, 7, 8]], ["panic2", [4, 5, 6, 7, 8]]],
+  "scream": [["panic", [1, 2, 3, 4, 5]], ["panic2", [1, 2, 3, 4, 5]]],
+  "death": [["fall", null], ["falling_backward", null]],
   "stumble": [["cower", [1, 2, 3, 4]]],
   "cower": [["cower", null]]
  },
- "hound": {
+ "_dog": {
   "walk": [["walk", null], ["walk_6_frames", null]],
   "idle": [["idle", null]],
   "bark": [["bark", null]],
@@ -45,11 +43,97 @@
   "lie": [["lie", null]],
   "sniff": [["sniff", null]]
  },
+ "resident_a": {
+  "walk": [["walk", null]],
+  "run": [["panic_ne", [4, 5, 6, 7, 8]], ["panic_run", [4, 5, 6, 7, 8]]],
+  "scream": [["panic_ne", [1, 2, 3, 4, 5]], ["panic_run", [1, 2, 3, 4, 5]]],
+  "stumble": [["cower", [1, 2, 3, 4]]],
+  "death": [["fall", null], ["falling_backward", null]],
+  "pray": [["pray", null]],
+  "cower": [["cower", null]],
+  "point": [["point", null]],
+  "lookup": [["lookup", null]],
+  "talk": [["talk", null]],
+  "work": [["work", null]],
+  "lurch": [["lurch2", [2, 3, 4, 5, 6, 7, 8]], ["lurch", null]],
+  "swing": [["swing2", null], ["swing", null]],
+  "douse": [["douse2", null], ["douse", null]]
+ },
+ "guard": {
+  "walk": [["run", null]],
+  "run": [["run", null]],
+  "death": [["fall2", null], ["fall", null], ["falling_backward", null]],
+  "swing": [["swing2", null], ["swing", null]],
+  "stumble": [["afraid", [1, 2, 3, 4]]],
+  "scream": [["afraid", null]],
+  "cower": [["afraid", null]],
+  "talk": [["talk", null]],
+  "dig": [["sdig2", null], ["sdig", null]],
+  "douse": [["sdouse2", null], ["sdouse", null]]
+ },
+ "clergy": {
+  "walk": [["walking", null]],
+  "run": [["run", [4, 5, 6, 7, 8]]],
+  "death": [["fall", null], ["falling_backward", null]],
+  "pray": [["pray", null]],
+  "point": [["accuse", null]],
+  "scream": [["accuse", null]],
+  "lurch": [["lurch2", [2, 3, 4, 5, 6, 7, 8]], ["lurch", null]],
+  "swing": [["swing2", null], ["swing", null]],
+  "douse": [["douse2", null], ["douse", null]],
+  "lookup": [["lookup", null]],
+  "talk": [["talk", null]],
+  "work": [["work", null]],
+  "cower": [["cower", null]],
+  "stumble": [["cower", [1, 2, 3, 4]]]
+ },
+ "child_a": {
+  "walk": [["walking", null]],
+  "run": [["panic2", [6, 7, 8, 7]], ["panic", [3, 4, 5, 6, 7, 8]]],
+  "scream": [["panic2", [1, 2, 6, 7, 8]], ["panic", [1, 2, 3, 4, 5]]],
+  "death": [["fall", null], ["falling_backward", null]],
+  "stumble": [["cower", [1, 2, 3, 4]]],
+  "cower": [["cower", null]]
+ },
+ "hound": "dog",
  "tabby": {
   "walk": [["walk", null], ["walk_6_frames", null]],
   "idle": [["idle", null]],
   "bark": [["hiss", null]],
   "sit": [["sit2", null]],
   "lie": [["lie", null]]
+ },
+ "resident_b": "citizen",
+ "merchant_a": "citizen",
+ "merchant_b": "citizen",
+ "craft_a": "citizen",
+ "craft_b": "citizen",
+ "laborer": "citizen",
+ "caregiver_a": "citizen",
+ "caregiver_b": "citizen",
+ "farmer": "citizen",
+ "bellkeeper": "citizen",
+ "engineer": "citizen",
+ "marshal": "spearman",
+ "escort": "spearman",
+ "rescue": {
+  "walk": [["walk", null]],
+  "run": [["run", null]],
+  "death": [["fall", null], ["falling_backward", null]],
+  "swing": [["swing2", null], ["swing", null]],
+  "stumble": [["cower", [1, 2, 3, 4]]],
+  "cower": [["cower", null]],
+  "talk": [["talk", null]],
+  "dig": [["dig", null]],
+  "douse": [["douse2", null], ["douse", null]]
+ },
+ "child_b": "child",
+ "child_c": "child",
+ "child_d": "child",
+ "terrier": "dog",
+ "wolfhound": "dog",
+ "spaniel": "dog",
+ "+terrier": {
+  "lie": [["lie2", null]]
  }
 }

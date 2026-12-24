@@ -1,34 +1,49 @@
 extends RefCounted
-## The sharper people (pilot, 2026-12-25): off, the game reads the people atlas exactly as before; on (`-- --sprites=hd`), the designs in
-## assets/pixellab/people_hd are drawn from their own atlas on 32 px cells, everyone else is not touched, and every frame is inside the atlas,
-## solid (no half-transparent pixels) and standing on its foot.
+## The sharper people (2026-12-25): off (`-- --sprites=today`), the game reads the people atlas exactly as before; on, the whole town (TOWN) is
+## drawn from its own atlas on 32 px cells, the war's figures and the prophet are not touched, and every frame is inside the atlas, solid (no
+## half-transparent pixels) and standing on its foot. Whoever has a move of his own today has it in the sharper art too.
 
-const PILOT := ["resident_a", "guard", "clergy", "child_a"]
-const MUST := [&"idle", &"walk", &"run", &"death", &"getup", &"scream"]
+const CITIZENS := ["resident_a", "resident_b", "merchant_a", "merchant_b", "craft_a", "craft_b", "laborer", "caregiver_a", "caregiver_b",
+	"farmer", "bellkeeper", "engineer", "clergy"]
+const SOLDIERS := ["guard", "marshal", "escort", "rescue"]
+const CHILDREN := ["child_a", "child_b", "child_c", "child_d"]
+const TOWN := CITIZENS + SOLDIERS + CHILDREN
+const TODAY := ["prophet", "crossbowman"]
+const MUST := [&"idle", &"walk", &"run", &"death", &"getup"]
 
 
 static func run(t) -> void:
 	var was := PeopleArt.hd
 	PeopleArt.set_hd(false)
 	var plain := {}
-	for d in PILOT + ["merchant_a", "champion"]:
-		plain[d] = [PeopleArt.info(d), PeopleArt.atlas_for(d), PeopleArt.cell_of(d)]
+	for d in TOWN + TODAY:
+		plain[d] = [PeopleArt.info(d), PeopleArt.atlas_for(d), PeopleArt.cell_of(d), _own(d)]
 		t.check(not PeopleArt.in_hd(d) and PeopleArt.extra_height(d) == 0, "%s wears today's art while the sharper people are off" % d)
 	_set_hd(true)
-	for d in ["merchant_a", "champion"]:
+	for d in TODAY:
 		t.check(PeopleArt.atlas_for(d) == plain[d][1] and PeopleArt.info(d)[0] == plain[d][0][0] and PeopleArt.cell_of(d) == plain[d][2],
 			"%s, who has no sharper art, keeps today's" % d)
 	t.check(PeopleArt.cell() == Vector2(24, 24), "the people atlas's own cell stays 24")
 	var img: Image = PeopleArt.atlas_for("resident_a").get_image()
 	if img.is_compressed():
 		img.decompress()
-	for d in PILOT:
+	for d in TOWN:
 		_design(t, d, plain[d], img)
 	_animals(t)
 	_tag(t)
 	_size(t)
 	_light(t)
+	_one_batch(t)
+	_no_key(t, img)
 	_set_hd(was)
+
+
+## The moves `d` has art of his own for, one bit each.
+static func _own(d: String) -> int:
+	var bits := 0
+	for i in PeopleArt.ANIMS.size():
+		bits |= int(PeopleArt.has_anim(d, i)) << i
+	return bits
 
 
 static func _set_hd(on: bool) -> void:
@@ -65,10 +80,15 @@ static func _design(t, d: String, plain: Array, img: Image) -> void:
 	t.check(solid, "%s has no half-transparent pixels" % d)
 	for a in MUST:
 		t.check(PeopleArt.has_anim(d, PeopleArt.ANIMS.find(a)), "%s has its own %s" % [d, a])
+	var lost := []
+	for i in PeopleArt.ANIMS.size():
+		if int(plain[3]) >> i & 1 and not PeopleArt.has_anim(d, i):
+			lost.append(PeopleArt.ANIMS[i])
+	t.check(lost.is_empty(), "%s keeps every move he has today (lost: %s)" % [d, lost])
 
 
 static func _animals(t) -> void:
-	for b in [Animal.Breed.HOUND, Animal.Breed.TABBY]:
+	for b in Animal.DOGS + Animal.CATS:
 		var sh := Animal.sheet(b)
 		t.check(not sh.is_empty() and sh.tex.resource_path.begins_with(PeopleArt.HD_DIR), "breed %d wears its sharper sheet" % b)
 		t.check(int(sh.frames[Animal.Row.WALK_SE]) > 1 and int(sh.frames[Animal.Row.WALK_NE]) > 1 and int(sh.frames[Animal.Row.LIE]) > 1,
@@ -97,15 +117,50 @@ static func _size(t) -> void:
 	t.check(is_equal_approx(PeopleArt.HD_SCALE, 0.75), "the sharper people are drawn at three quarters")
 	var was_scale := PeopleArt.hd_scale
 	PeopleArt.set_hd_scale(PeopleArt.HD_SCALE)
-	for d in PILOT:
+	for d in TOWN:
 		var info := PeopleArt.info(d)
 		var at := Vector2(40, 60)
 		var r := PeopleArt.dst(info, at)
 		t.check(r.size.is_equal_approx((info[3] as Vector2) * 0.75), "%s: the cell is drawn at three quarters" % d)
 		t.check((r.position + (info[2] as Vector2) * 0.75).is_equal_approx(at) and Person.sprite_dst(d, at) == r, "%s: his feet stay on the spot" % d)
-		t.check(PeopleArt.extra_height(d) <= 1, "%s: his marks sit where today's do (%d)" % [d, PeopleArt.extra_height(d)])
-	t.check(PeopleArt.scale_of("resident_b") == 1.0 and PeopleArt.info("resident_b")[7] == 1.0, "today's art keeps its own size")
+		# (The captain's plume and the escort's cap stand three pixels over today's heads; everyone else is as tall as before.)
+		t.check(PeopleArt.extra_height(d) <= (3 if d in SOLDIERS else 1), "%s: his marks sit where today's do (%d)" % [d, PeopleArt.extra_height(d)])
+	t.check(PeopleArt.scale_of("prophet") == 1.0 and PeopleArt.info("prophet")[7] == 1.0, "today's art keeps its own size")
 	PeopleArt.set_hd_scale(was_scale)
+
+
+## His shadow and his rank are painted from the atlas his body is in: from another texture each would split the crowd's draw batch
+## (+170 draw calls in the mission bench, 2026-12-25).
+static func _one_batch(t) -> void:
+	for d in TOWN + TODAY:
+		var paint := PeopleArt.paint_of(d)
+		var tex: Texture2D = paint[0]
+		var war: bool = PeopleArt.atlas_for(d) == PeopleArt.war_atlas()
+		t.check(tex == (PeopleArt.atlas() if war else PeopleArt.atlas_for(d)), "%s: his shadow is painted from his body's atlas" % d)
+		var at: Rect2 = paint[1]
+		t.check(tex.get_image().get_pixelv(Vector2i(at.position)) == Color.WHITE, "%s: and from a white pixel of it" % d)
+	var p := Person.new()
+	p.soldier = true
+	t.check(p.paint()[0] == PeopleArt.atlas_for(p._design()), "a guard paints from the sharper atlas")
+	_set_hd(false)
+	t.check(p.paint()[0] == PeopleArt.atlas(), "and from today's without the sharper art")
+	p.free()
+	_set_hd(true)
+
+
+## No townsman holds the war's key green: a Crusade paints it in the god's colour (WarPalette), the living and the dead alike.
+static func _no_key(t, img: Image) -> void:
+	for d in TOWN:
+		var held := 0
+		for anim in [&"walk", &"run", &"death"]:
+			for f in [PeopleArt.Facing.SE, PeopleArt.Facing.NE]:
+				for k in PeopleArt.frame_count(d, anim, f):
+					var r := Rect2i(PeopleArt.frame_rect(d, anim, f, k))
+					var cut := img.get_region(r)
+					for y in r.size.y:
+						for x in r.size.x:
+							held += int(WarPalette.is_key(cut.get_pixel(x, y)))
+		t.check(held == 0, "%s holds none of the war's key green (%d)" % [d, held])
 
 
 ## Lamplight on a figure: untouched while dim, eased near a lamp, the lamp's side still the warmer one.

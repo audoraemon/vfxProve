@@ -112,14 +112,7 @@ static func _face(path: String, space: int) -> Font:
 	var key := "%s|%d" % [path, space]
 	if not _faces.has(key):
 		if ResourceLoader.exists(path):
-			var f: FontFile = load(path)
-			f.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
-			f.hinting = TextServer.HINTING_NONE
-			f.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_ONE_QUARTER
-			var v := FontVariation.new()
-			v.base_font = f
-			v.spacing_space = space
-			_faces[key] = v
+			_faces[key] = UiTheme.story_face(path == FACE_BOLD, space)
 		else:
 			_faces[key] = WorldMap.bold() if path == FACE_BOLD else UiTheme.font_for(UiTheme.SIZE_SMALL)
 	return _faces[key]

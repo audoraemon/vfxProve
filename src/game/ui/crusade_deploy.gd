@@ -361,9 +361,9 @@ var _over := PackedStringArray()
 
 
 func _text(x: float, top: float, s: String, col := UiTheme.COL_TEXT, edge := INF) -> void:
-	_items.append({"t": "text", "p": Vector2(x, top + ASCENT), "s": s, "c": col})
+	_items.append({"t": "text", "p": Vector2(x, top + ASCENT), "s": s, "c": col, "room": edge - x})
 	_texts.append(s)
-	if edge != INF and x + UiTheme.width(s, UiTheme.SIZE_SMALL) > edge + 0.5:
+	if edge != INF and x + UiTheme.width_in(s, UiTheme.SIZE_SMALL, edge - x) > edge + 0.5:
 		_over.append(s)
 
 
@@ -551,7 +551,7 @@ func _draw() -> void:
 			else:
 				draw_rect(it.r, it.c, false, 1.0)
 		else:
-			UiTheme.text(self, it.p, it.s, UiTheme.SIZE_SMALL, it.c)
+			UiTheme.text_in(self, it.p, it.s, it.room, UiTheme.SIZE_SMALL, it.c)
 
 
 ## The ghosts on the field (a node of the ground plane, drawn in ground units: the plane's basis turns them into the iso view). `items` is a director's

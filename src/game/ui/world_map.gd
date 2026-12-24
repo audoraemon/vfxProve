@@ -1427,8 +1427,8 @@ class Warm extends Control:
 				draw_texture_rect(tex, Rect2(0.0, 0.0, 2.0, 2.0), false, faint)
 		var letters := "ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 %/:+"
 		for size: int in [WorldMap.NAME_SIZE, WorldMap.HEAD_SIZE]:
-			draw_string(WorldMap.bold(), Vector2(0.0, 2.0), letters, HORIZONTAL_ALIGNMENT_LEFT, -1, size, faint)
-		draw_string(UiTheme.font_for(UiTheme.SIZE_SMALL), Vector2(0.0, 2.0), letters, HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.SIZE_SMALL, faint)
+			draw_string(WorldMap.bold(), Vector2(0.0, 2.0), letters, HORIZONTAL_ALIGNMENT_LEFT, -1, WorldMap.bold_px(size), faint)
+		draw_string(UiTheme.font_for(UiTheme.SIZE_SMALL), Vector2(0.0, 2.0), letters, HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.px(UiTheme.SIZE_SMALL), faint)
 
 
 ## Asks for a night in each town once, for a throw-away god: the first asking builds the mission tables, which the map's first frame
@@ -1497,6 +1497,8 @@ static func _stain(on: CanvasItem, c: Vector2, size: Vector2, col: Color) -> voi
 ## The map's lettering face (Jersey 10: its C, G and O read apart, which Pixelify Sans's do not), for town names, the title and the
 ## card's heading; drawn like the pixel font, with every smoothing trick off. The pixel font when the file is missing.
 static func bold() -> Font:
+	if UiTheme.lettering == UiTheme.STORY:
+		return UiTheme.font_for(HEAD_SIZE)
 	if _bold == null:
 		if ResourceLoader.exists(NAME_FONT):
 			var f: FontFile = load(NAME_FONT)
@@ -1510,7 +1512,12 @@ static func bold() -> Font:
 
 
 static func bold_width(s: String, size: int) -> float:
-	return bold().get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	return bold().get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, bold_px(size)).x
+
+
+## The size bold() is drawn at for lettering of `size`: Almendra is wider than Jersey 10, so a step smaller.
+static func bold_px(size: int) -> int:
+	return size - 1 if UiTheme.lettering == UiTheme.STORY else size
 
 
 ## The painting. It is drawn with mipmaps and a linear filter, so it is smooth at any window without resampling it here (that froze the
@@ -1758,16 +1765,16 @@ func _draw_ribbon(rect: Rect2, tint := Color.WHITE) -> void:
 
 ## `s` cut to fit `room` at the small size, ".." where it was cut.
 static func _clip(s: String, room: float) -> String:
-	if UiTheme.width(s, UiTheme.SIZE_SMALL) <= room:
+	if UiTheme.width_in(s, UiTheme.SIZE_SMALL, room) <= room:
 		return s
 	var out := s
-	while out.length() > 1 and UiTheme.width(out + "..", UiTheme.SIZE_SMALL) > room:
+	while out.length() > 1 and UiTheme.width_in(out + "..", UiTheme.SIZE_SMALL, room) > room:
 		out = out.substr(0, out.length() - 1)
 	return out.strip_edges() + ".."
 
 
-func _ink(at: Vector2, s: String, size: int, col := INK, face: Font = null) -> void:
-	_top.draw_string(face if face != null else UiTheme.font_for(size), at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
+func _ink(at: Vector2, s: String, size: int, col := INK, face: Font = null, room := INF) -> void:
+	_top.draw_string(face if face != null else UiTheme.font_for(size), at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, bold_px(size) if face != null else UiTheme.px_in(s, size, room), col)
 
 
 static func _roman(n: int) -> String:
@@ -2010,10 +2017,10 @@ func _draw_plate() -> void:
 	var level_text := crusade_level_text(selected)
 	if level_text != "":  # Halcyon's level, beside the name: the head row is above the seal, so it has the plate's width
 		var after := left + bold_width(lines[0], HEAD_SIZE) + 8.0
-		_ink(Vector2(after, head_y), _clip(level_text, plate.end.x - 12.0 - after), UiTheme.SIZE_SMALL, UiTheme.COL_BAD.darkened(0.25))
+		_ink(Vector2(after, head_y), _clip(level_text, plate.end.x - 12.0 - after), UiTheme.SIZE_SMALL, UiTheme.COL_BAD.darkened(0.25), null, plate.end.x - 12.0 - after)
 	if lines.size() >= 3:  # an open town: its people on one line, then what waits there
 		var people := "%s   %s" % [lines[1], lines[2]]
-		_ink(Vector2(left, head_y + 11.5), _clip(people, room), UiTheme.SIZE_SMALL, soft)
+		_ink(Vector2(left, head_y + 11.5), _clip(people, room), UiTheme.SIZE_SMALL, soft, null, room)
 	var crusade := crusade_plate_rows(selected)
 	var rows := crusade if not crusade.is_empty() else plate_rows(selected)
 	for k in (rows.size() if not crusade.is_empty() else mini(rows.size(), 2)):
@@ -2023,7 +2030,7 @@ func _draw_plate() -> void:
 			"red": col = UiTheme.COL_BAD.darkened(0.25)
 			"soft": col = Color(soft.r, soft.g, soft.b, 0.85)
 		var at := plate_row_at(selected, k)
-		_ink(Vector2(left, float(at.y)), _clip(String(row[0]), float(at.room)), UiTheme.SIZE_SMALL, col)
+		_ink(Vector2(left, float(at.y)), _clip(String(row[0]), float(at.room)), UiTheme.SIZE_SMALL, col, null, float(at.room))
 	var lit := _can_descend() and drawn_in(selected) != ""
 	var r := descend_rect()
 	var seal := piece("seal" if lit else "seal_off")

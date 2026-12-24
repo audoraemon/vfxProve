@@ -94,7 +94,7 @@ static func _frames(t) -> void:
 	var name_room := PrepareScreen.CARD.x - (crowded_h - 8.0) - 14.0
 	var worst_name := 0.0
 	for p: Dictionary in PowerBook.POWERS:
-		worst_name = maxf(worst_name, UiTheme.width(UpgradesScreen.cell_name(String(p.name), name_room), UiTheme.SIZE_SMALL))
+		worst_name = maxf(worst_name, UiTheme.width_in(UpgradesScreen.cell_name(String(p.name), name_room), UiTheme.SIZE_SMALL, name_room))
 	t.check(worst_name <= name_room, "prepare: every power's name fits one line of a five-row card (%.0f of %.0f u)" % [worst_name, name_room])
 	prep.free()
 

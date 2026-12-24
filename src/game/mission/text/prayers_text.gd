@@ -26,7 +26,7 @@ const STEPS := {
 	],
 }
 const LINES := {
-	"first_prayers.needs": "The poor (gold) need something. Strike, burn or rot a building near one, or kill, lead or banish the Faithful (red) keeping him.",
+	"first_prayers.needs": "The poor (gold) need help. Strike, burn or rot a building near one, or kill, lead or banish the Faithful (red) keeping him.",
 	"first_prayers.guarded": "The guards (red) watch the well. Burn or rot something near, lure or confuse them, or kill them: the poor slip past unseen.",
 	"first_prayers.waiting": "The poor (gold) wait by the well. Lead or banish one in, or burn, lure or confuse to turn the guards (red) away.",
 	"first_prayers.praying": "They pray below (gold) for {n} s. Kill, lure, scare or confuse any guard (red) who comes back.",

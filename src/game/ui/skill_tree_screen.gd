@@ -297,7 +297,7 @@ func chip_rect(col: int) -> Rect2:
 	var widths: Array[float] = []
 	var total := 3.0 * (cols.size() - 1)
 	for c in cols.size():
-		var w := UiTheme.width(_chip_title(c), SIZE_CHIP) + (28.0 if c == centred else 18.0)
+		var w := UiTheme.width(_chip_title(c), SIZE_CHIP) + (28.0 if c == centred else 18.0) - (8.0 if UiTheme.lettering == UiTheme.STORY else 0.0)
 		if c != centred and cols[c] != _slot.type:
 			w += UiTheme.width(" x2", SIZE_CHIP)
 		widths.append(w)
@@ -860,7 +860,8 @@ func _draw_top_bar() -> void:
 	_text_centred(BACK_RECT.get_center().x, BACK_RECT.position.y + 13.0, "< BACK", SMALL_PX,
 		UiTheme.COL_GOLD if _hover == "back" else UiTheme.COL_TEXT)
 	UiTheme.text(_ui, Vector2(64.0, 17.0), "SKILL TREE", SMALL_PX, UiTheme.COL_GOLD)
-	UiTheme.text(_ui, Vector2(64.0 + UiTheme.width("SKILL TREE", SMALL_PX) + 8.0, 17.0), "Tier %d . level %d" % [_slot.tier, _slot.level],
+	var tier_x := 64.0 + UiTheme.width("SKILL TREE", SMALL_PX) + 8.0
+	UiTheme.text_in(_ui, Vector2(tier_x, 17.0), "Tier %d . level %d" % [_slot.tier, _slot.level], chip_rect(0).position.x - 4.0 - tier_x,
 		SMALL_PX, UiTheme.COL_DIM)
 	var cols := columns()
 	for c in cols.size():

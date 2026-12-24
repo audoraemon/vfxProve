@@ -45,7 +45,7 @@ static func _frames(t) -> void:
 		var full := String(PowerBook.get_power(key).name)
 		var room := cell_w - UiTheme.width("%d" % DescendState.unlock_price(key), UiTheme.SIZE_SMALL) - 14.0
 		var shown := UpgradesScreen.cell_name(full, room)
-		if UiTheme.width(shown, UiTheme.SIZE_SMALL) > room + 0.01:
+		if UiTheme.width_in(shown, UiTheme.SIZE_SMALL, room) > room + 0.01:
 			bad.append(key)
 		if shown != full:
 			cut += 1

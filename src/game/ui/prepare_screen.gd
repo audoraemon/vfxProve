@@ -618,22 +618,22 @@ func _draw_profile() -> void:
 			var r := arrow_rect(side)
 			_ui.draw_rect(r, Color(0.1, 0.09, 0.07, 0.9) if _hover == ("diff_prev" if side < 0 else "diff_next") else Color(0, 0, 0, 0.5))
 			UiTheme.text(_ui, r.position + Vector2(4.0, 11.0), "<" if side < 0 else ">", UiTheme.SIZE_SMALL, UiTheme.COL_GOLD)
-	UiTheme.text(_ui, Vector2(STRIP.position.x + 6.0, STRIP.position.y + 9.0), "DIFFICULTY" if chooses else "THE TOWN",
+	UiTheme.text(_ui, Vector2(STRIP.position.x + 6.0, STRIP.position.y + 11.0), "DIFFICULTY" if chooses else "THE TOWN",
 		UiTheme.SIZE_SMALL, UiTheme.COL_DIM)
 	var name := profile.tier_name().to_upper()
 	var mid := (arrow_rect(-1).end.x + arrow_rect(1).position.x) * 0.5
-	UiTheme.text(_ui, Vector2(roundf(mid - UiTheme.width(name, UiTheme.SIZE_SMALL) * 0.5), STRIP.position.y + 23.0), name,
+	UiTheme.text(_ui, Vector2(roundf(mid - UiTheme.width(name, UiTheme.SIZE_SMALL) * 0.5), STRIP.position.y + 25.0), name,
 		UiTheme.SIZE_SMALL, UiTheme.COL_GOLD)
 	# The Defense Profile right of the selector: its label and the tier's blurb, then the responses in three columns.
 	var x0 := PROFILE_LEFT
 	var label := "DEFENSE PROFILE"
-	UiTheme.text(_ui, Vector2(x0, STRIP.position.y + 9.0), label, UiTheme.SIZE_SMALL, UiTheme.COL_GOLD)
-	UiTheme.text(_ui, Vector2(x0 + UiTheme.width(label, UiTheme.SIZE_SMALL) + 8.0, STRIP.position.y + 9.0),
+	UiTheme.text(_ui, Vector2(x0, STRIP.position.y + 11.0), label, UiTheme.SIZE_SMALL, UiTheme.COL_GOLD)
+	UiTheme.text(_ui, Vector2(x0 + UiTheme.width(label, UiTheme.SIZE_SMALL) + 8.0, STRIP.position.y + 11.0),
 		profile.blurb(), UiTheme.SIZE_SMALL, UiTheme.COL_DIM)
 	var lines := profile.lines()
 	var cols := profile_columns(lines, PROFILE_LEFT, PROFILE_RIGHT)
 	for i in lines.size():
-		UiTheme.text(_ui, Vector2(cols[i % 3], STRIP.position.y + 9.0 + UiTheme.LINE_SMALL * float(1 + i / 3)),
+		UiTheme.text(_ui, Vector2(cols[i % 3], STRIP.position.y + 11.0 + UiTheme.LINE_SMALL * float(1 + i / 3)),
 			lines[i], UiTheme.SIZE_SMALL)
 
 
@@ -681,7 +681,7 @@ func brief_rows() -> Array:
 		city = ["GIFTS", "; ".join(gift_effects())]
 	var temple := ["TEMPLE", "Its fall resets every cooldown, once"]
 	if read_only:
-		loadout = ["LOADOUT", "All your abilities, each cast paid in Might"]  # a gauge night drafts nothing
+		loadout = ["LOADOUT", "Every ability, each cast paid in Might"]  # a gauge night drafts nothing
 		temple = ["TEMPLE", "Its fall resets every cooldown and refills your Might, once"]
 	return [
 		["TARGET", mission.brief[0] if not mission.brief.is_empty() else mission.name],
@@ -902,12 +902,12 @@ func _draw_card(i: int, key: String) -> void:
 		# one line of whole words and an ellipsis; the whole name shows over the card while it is hovered.
 		lines = PackedStringArray([UpgradesScreen.cell_name(String(p.name), name_room)])
 	for k in mini(lines.size(), 2):
-		UiTheme.text(_ui, Vector2(tx, ty), lines[k], UiTheme.SIZE_SMALL,
+		UiTheme.text_in(_ui, Vector2(tx, ty), lines[k], name_room, UiTheme.SIZE_SMALL,
 			UiTheme.COL_GOLD if slot > 0 else (UiTheme.COL_DIM if refused else UiTheme.COL_TEXT))
 		ty += UiTheme.LINE_SMALL - (1.0 if compact else 0.0)
 	# A locked power (v0.11 M1, spec §3.4) shows its unlocking price instead.
 	var cost := card_cost_text(key)
-	UiTheme.text(_ui, Vector2(tx, r.end.y - (3.0 if compact else 5.0)), cost, UiTheme.SIZE_SMALL, UiTheme.COL_BAD if sealed else UiTheme.COL_DIM)
+	UiTheme.text_in(_ui, Vector2(tx, r.end.y - (3.0 if compact else 5.0)), cost, r.end.x - 3.0 - tx, UiTheme.SIZE_SMALL, UiTheme.COL_BAD if sealed else UiTheme.COL_DIM)
 	if sealed:
 		# The Lantern's seal (god P2): a red cross over the icon, drawn shapes only (C4).
 		var at: Vector2 = icon_box.rect.position

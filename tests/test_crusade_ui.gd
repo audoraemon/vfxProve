@@ -81,7 +81,7 @@ static func _plate_lines(t) -> void:
 		var room := map.descend_rect().position.x - (WorldMap.PLATE.position.x + 18.0) - 2.0
 		var fit := true
 		for row: Array in rows:
-			fit = fit and UiTheme.width(String(row[0]), UiTheme.SIZE_SMALL) <= room
+			fit = fit and UiTheme.width_in(String(row[0]), UiTheme.SIZE_SMALL, room) <= room
 		t.check(fit, "%d nights: both plate rows fit beside the seal, nothing clipped (%s in %.0f u)" % [left, rows, room])
 		map.free()
 	var short := _map(_in(0))
@@ -656,7 +656,7 @@ static func _plate_fit(t) -> void:
 				var label := "%s level %d %s" % [town, level, state]
 				for k in rows.size():
 					var at := map.plate_row_at(town, k)
-					t.check(UiTheme.width(String(rows[k][0]), UiTheme.SIZE_SMALL) <= float(at.room), "%s: row '%s' fits its %.0f units" % [label, rows[k][0], at.room])
+					t.check(UiTheme.width_in(String(rows[k][0]), UiTheme.SIZE_SMALL, float(at.room)) <= float(at.room), "%s: row '%s' fits its %.0f units" % [label, rows[k][0], at.room])
 					t.check(float(at.y) + 3.0 <= plate.end.y - 4.0 and float(at.y) - 9.0 >= plate.position.y, "%s: row %d sits inside the plate" % [label, k])
 				var name_w := WorldMap.bold_width(WorldLayout.name_of(town), WorldMap.HEAD_SIZE)
 				var level_w := UiTheme.width(map.crusade_level_text(town), UiTheme.SIZE_SMALL)

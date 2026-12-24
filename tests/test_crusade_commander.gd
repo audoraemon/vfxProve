@@ -198,7 +198,7 @@ static func _screens(t) -> void:
 			t.check(rows.size() == 5, "%s %s: the plate stays at five rows (%d)" % [id, town, rows.size()])
 			for k in rows.size():
 				var at := map.plate_row_at(town, k)
-				t.check(UiTheme.width(String(rows[k][0]), UiTheme.SIZE_SMALL) <= float(at.room), "%s %s: row '%s' fits its %.0f units" % [id, town, rows[k][0], at.room])
+				t.check(UiTheme.width_in(String(rows[k][0]), UiTheme.SIZE_SMALL, float(at.room)) <= float(at.room), "%s %s: row '%s' fits its %.0f units" % [id, town, rows[k][0], at.room])
 			t.check(float(map.plate_row_at(town, 0).room) >= map.full_room() - 0.5, "the leader row has the full width")
 		map.free()
 		# Prepare's LEADER row.

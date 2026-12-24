@@ -5,6 +5,23 @@ extends RefCounted
 
 const FONT_PATH := "res://assets/fonts/PixelifySans-Variable.ttf"
 
+## The game's lettering: STORY (Almendra, smooth: the user's try-out, 2026-12-24) or PIXEL (Pixelify Sans, and Jersey 10 on the World Map, as
+## it was: git tag kak-pixel-font). Everything written goes through font_for() and px(), so the whole game follows this one value.
+## `--font=pixel` on the command line plays with the old one.
+const STORY := "story"
+const PIXEL := "pixel"
+const STORY_TEXT := "res://assets/fonts/Almendra-Regular.ttf"
+const STORY_BOLD := "res://assets/fonts/Almendra-Bold.ttf"
+const STORY_DIGITS := "res://assets/fonts/KakDigits-Regular.ttf"
+const STORY_DIGITS_BOLD := "res://assets/fonts/KakDigits-Bold.ttf"
+## Almendra is drawn larger than the size asked for, so a line is as wide as the pixel font's and every box still holds it. From SIZE_BIG up
+## (headings) it is the bold cut, which is wider.
+const STORY_K := 1.16
+const STORY_BOLD_K := 1.09
+## A little more ink on the regular cut: its thin strokes are lost over a busy town.
+const STORY_INK := 0.35
+static var lettering := PIXEL if "--font=pixel" in OS.get_cmdline_user_args() else STORY
+
 const COL_TEXT := Color("e8e2d0")
 const COL_DIM := Color("9a9484")
 const COL_GOLD := Color("d8b23a")
@@ -180,13 +197,72 @@ static func digit_font(size := TEXT_S) -> FontFile:
 	return _digits[cache_key]
 
 
-## The pixel font as the UI draws it at `size`: the digit bitmaps and a wider space (digit_font) in front of the file.
+## The font text of `size` is drawn with, at px(size). STORY: Almendra, regular or (headings) bold, its narrow space widened, the pixel font
+## behind it for a character it lacks. PIXEL: the digit bitmaps and a wider space (digit_font) in front of the pixel font.
 static func font_for(size := TEXT_S) -> FontVariation:
-	if not _variations.has(size):
+	var key := "%s|%d" % [lettering, size]
+	if not _variations.has(key):
 		var v := FontVariation.new()
-		v.base_font = digit_font(size)
-		_variations[size] = v
-	return _variations[size]
+		if lettering == STORY:
+			v = story_face(size >= SIZE_BIG, space_extra(size), STORY_INK)
+		else:
+			v.base_font = digit_font(size)
+		_variations[key] = v
+	return _variations[key]
+
+
+## The size to hand to draw_string (with font_for(size)) for text of `size`: the lettering's own.
+static func px(size: int) -> int:
+	if lettering != STORY:
+		return size
+	return roundi(float(size) * (STORY_BOLD_K if size >= SIZE_BIG else STORY_K))
+
+
+## Almendra (its bold cut with `bold`) with clear digits: the KAK Digits file (Caudex's 0-9, tools/dev/story_digits.py) stands in front of
+## it, because Almendra's own 0 and 1 read as "o" and "I"; the pixel font is behind it for a character neither has. `space` is added to the
+## word space, `ink` thickens the strokes.
+static func story_face(bold := false, space := 0, ink := 0.0) -> FontVariation:
+	var letters := FontVariation.new()
+	letters.base_font = story_font(STORY_BOLD if bold else STORY_TEXT)
+	letters.variation_embolden = 0.0 if bold else ink  # the bold cut is heavy enough: there only the digits need it
+	letters.fallbacks = [base_font()]
+	var v := FontVariation.new()
+	v.base_font = story_font(STORY_DIGITS_BOLD if bold else STORY_DIGITS)
+	v.variation_embolden = ink
+	v.fallbacks = [letters]
+	v.spacing_space = space
+	var ts := TextServerManager.get_primary_interface()
+	v.opentype_features = {ts.name_to_tag("liga"): 0, ts.name_to_tag("clig"): 0}  # its joined "st" and "ct" read as other letters
+	return v
+
+
+## The size to draw `s` at inside `room`: px(size), or down to `size` itself when the line is too wide for its place.
+static func px_in(s: String, size: int, room: float) -> int:
+	var p := px(size)
+	while p > size and font_for(size).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, p).x > room:
+		p -= 1
+	return p
+
+
+## How wide `s` is drawn inside `room` (px_in).
+static func width_in(s: String, size: int, room: float) -> float:
+	return font_for(size).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px_in(s, size, room)).x
+
+
+## text() for a line that has only `room` to stand in: drawn smaller (px_in) before it runs out of it.
+static func text_in(on: CanvasItem, at: Vector2, s: String, room: float, size := SIZE_BODY, col := COL_TEXT) -> void:
+	var p := px_in(s, size, room)
+	on.draw_string(font_for(size), at + Vector2.ONE, s, HORIZONTAL_ALIGNMENT_LEFT, -1, p, shadow_color(1.0))
+	on.draw_string(font_for(size), at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, p, col)
+
+
+## A story lettering file, smooth and evenly spaced at any window size.
+static func story_font(path: String) -> FontFile:
+	var f: FontFile = load(path)
+	f.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
+	f.hinting = TextServer.HINTING_NONE
+	f.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_ONE_QUARTER
+	return f
 
 
 ## The font for 11 u text (what callers without a size draw with).
@@ -210,13 +286,13 @@ static func shadow_color(fade := 1.0) -> Color:
 ## fades passes the same fade as `shadow_a` (v0.10 M5: Cael's lines), or its shadow shows bare before the words come up and
 ## stays behind as they go.
 static func text(on: CanvasItem, at: Vector2, s: String, size := SIZE_BODY, col := COL_TEXT, shadow_a := 1.0) -> void:
-	on.draw_string(font_for(size), at + Vector2.ONE, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, shadow_color(shadow_a))
-	on.draw_string(font_for(size), at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
+	on.draw_string(font_for(size), at + Vector2.ONE, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px(size), shadow_color(shadow_a))
+	on.draw_string(font_for(size), at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px(size), col)
 
 
 ## How wide that text will be, for right-aligned and centred lines.
 static func width(s: String, size := SIZE_BODY) -> float:
-	return font_for(size).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	return font_for(size).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px(size)).x
 
 
 ## A string broken into lines no wider than `width`, at word boundaries. A single word wider than the line is

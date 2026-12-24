@@ -69,7 +69,7 @@ static func _frames(t) -> void:
 	var src := FileAccess.get_file_as_string("res://src/game/ui/god_select_screen.gd")
 	t.check(not src.contains("size -= 1"), "god select: no text is made smaller than 11 u (the carved names were 10 u when wide)")
 	for type in GodTree.RING:
-		t.check(UiTheme.width(PowerBook.authority_title(type), UiTheme.SIZE_SMALL) <= 60.0, "god select: %s's carved name fits its platform at 11 u" % type)
+		t.check(UiTheme.width_in(PowerBook.authority_title(type), UiTheme.SIZE_SMALL, GodSelectScreen.NAME_ROOM) <= 60.0, "god select: %s's carved name fits its platform at 11 u" % type)
 	select.free()
 	UiScale.clear_test_area()
 

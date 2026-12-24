@@ -1,7 +1,7 @@
 extends RefCounted
 ## The Cube's tree growth, believers and Believer Gate (Cube Awaken Task 6): the chant grows the Sapling (§5.3), a lit stone halts it, growth
 ## never goes down, the pace and the "not growing" lines, the ring of seats, replacements through the open gate (§6.1), the Plan holding them,
-## the Believer Gate switch and its Might cost (§6.4, R15), fearless believers who still die, a hopeless rite that runs to dawn, and the HUD's
+## the Believer Gate switch and its Might cost (§6.4, R15), fearless believers who still die, a hopeless rite that ends at once, and the HUD's
 ## lines drawn as rows.
 
 const CD := preload("res://tests/test_cube_director.gd")
@@ -46,12 +46,13 @@ static func _growth(t) -> void:
 	t.check(d.report() == {"rite": {"id": "cube_t1", "growth": 100, "stage": "Sapling", "parties": 0}}, "report() has the rite's shape (R4): %s" % [d.report()])
 	CD._done(s)
 
-	# Four chanters killed (no reserve): half the ring, half the rate (R3).
+	# Four chanters killed (their replacements held off; with the reserve spent the rite would be lost): half the ring, half the rate (R3).
 	s = CD._world()
 	d = s.d
 	rules = s.rules
 	d.quiet = true
-	d.believers.reserve = 0
+	var gap := d.chamber.replace_gap  # the chamber is shared: put back below
+	d.chamber.replace_gap = 9999.0
 	d.begin()
 	for i in 4:
 		d.believers.seated()[0].die(&"smite")
@@ -81,6 +82,7 @@ static func _growth(t) -> void:
 	d.grow(100.0)
 	_run(s, 0.2)
 	t.check(rules.won and rules.result().reason == "ripened" and d.growth.value == 100.0, "grow() ripens the tree the way a step does")
+	d.chamber.replace_gap = gap
 	CD._done(s)
 
 
@@ -109,23 +111,45 @@ static func _quarters(t) -> void:
 	CD._done(s)
 
 
-## Every believer dead and no reserve: nothing grows, the rite runs to dawn (§5.2) and is lost there.
+## With the reserve spent the rite is lost the moment its believers cannot ripen the tree (second review): none left, or too few for the time left;
+## while a believer is in reserve, or those left can still do it, it goes on.
 static func _hopeless(t) -> void:
 	var s := CD._world()
 	var d: CubeDirector = s.d
 	var rules: Rules = s.rules
+	var banners: Array[String] = []
+	rules.banner.connect(func(b: String) -> void: banners.append(b))
 	d.quiet = true
-	d.believers.reserve = 0
+	d.believers.reserve = 1
 	d.begin()
 	for p in d.believers.seated():
 		p.die(&"smite")
 	_run(s, 0.2)
-	t.check(d.not_growing() == "NO BELIEVER CHANTS" and not d.will_ripen() and "THE TREE IS NOT GROWING - NO BELIEVER CHANTS" in d.hud_lines(), "no believer chants: said so")
-	rules.time_left = 6.0
-	_run(s, 4.0)
-	t.check(not rules.finished and d.growth.value == 0.0, "the rite is not over before dawn")
-	_run(s, 3.0)
-	t.check(rules.finished and not rules.won and rules.result().reason == "dawn" and d.phase == CubeDirector.Phase.LOST, "lost at dawn, for dawn")
+	t.check(d.not_growing() == "NO BELIEVER CHANTS" and "THE TREE IS NOT GROWING - NO BELIEVER CHANTS" in d.hud_lines(), "no believer chants: said so")
+	t.check(not rules.finished and d.hopeless() == "" and not banners.has(CubeDirector.LAST_BANNER), "one still in reserve: the rite goes on")
+	d.believers.reserve = 0
+	_run(s, 0.2)
+	t.check(rules.finished and not rules.won and rules.result().reason == CubeDirector.LOST_NONE and d.phase == CubeDirector.Phase.LOST, "none left: lost at once (%s)" % [rules.result().reason])
+	CD._done(s)
+	# Three left: enough for the last 5% in the time left, never for the whole tree.
+	s = CD._world()
+	d = s.d
+	rules = s.rules
+	banners = []
+	rules.banner.connect(func(b: String) -> void: banners.append(b))
+	d.quiet = true
+	d.growth.add(95.0)
+	d.believers.reserve = 0
+	d.begin()
+	var ring := d.believers.seated()
+	for i in ring.size() - 3:
+		ring[i].die(&"smite")
+	_run(s, 0.5)
+	t.check(not rules.finished and d.hopeless() == "" and banners.count(CubeDirector.LAST_BANNER) == 1, "three can still ripen the last of it: the rite goes on, the empty reserve is said once")
+	rules.time_left = 5.0
+	_run(s, 0.2)
+	t.check(rules.finished and not rules.won and rules.result().reason == CubeDirector.LOST_FEW, "not by dawn: lost at once (%s)" % [rules.result().reason])
+	t.check(ResultsScreen.title_for(false, CubeDirector.LOST_FEW, MissionBook.get_mission("cube_t1")) == "TOO FEW ARE LEFT TO CHANT", "the results say why")
 	CD._done(s)
 
 

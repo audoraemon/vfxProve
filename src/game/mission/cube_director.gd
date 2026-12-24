@@ -5,7 +5,7 @@ extends MissionDirector
 ## (grid stamps on the slot rects, refused when they would leave the clearing out of reach from an entrance) while both entrances' routes are
 ## drawn live on the floor. Begin (Enter, Space or the button) starts the FIGHT: the clock runs and the powers open; the gates stay as they are
 ## (§7.1: they move only in Plan). The believers' chant grows the tree in the Fight (CubeGrowth, CubeBelievers); a ripe tree is WON, dawn with
-## the tree unripe is LOST. Each Begin sends Halcyon's next party (CubeParty): it marches the maze, an inquisitor lights the Lantern stone (the tree
+## the tree unripe is LOST, and so is a rite with too few believers left to ripen it (second review). Each Begin sends Halcyon's next party (CubeParty): it marches the maze, an inquisitor lights the Lantern stone (the tree
 ## stops growing while it burns) and soldiers kill chanters, stand the ring and block the open Believer Gate; an ended party returns the night to PLAN.
 ## Since the first review (2026-12-24) a Begin sends a wave: the party and one or two more behind it, each with its own inquisitor; the wave is over when
 ## every group is. The tree's growth is announced at every quarter.
@@ -48,6 +48,11 @@ const TAG_BURNING := "BURNING"
 const LIGHTING_ROW := "The Lantern stone is lit"
 const WHY_NONE := "NO BELIEVER CHANTS"
 const NOT_GROWING := "THE TREE IS NOT GROWING - "
+## The reserve is spent (second review): said once, for from here every chanter lost is lost for good.
+const LAST_BANNER := "NO BELIEVERS IN RESERVE - KEEP THE LAST ONES ALIVE"
+## lost_reason()'s two: no believer lives, or those who do cannot ripen the tree by dawn.
+const LOST_NONE := "chant_none"
+const LOST_FEW := "chant_few"
 const PACE_WARNING := "AT THIS PACE THE TREE WILL NOT RIPEN"
 ## A power that moves someone no further than this (the most the law sets a man back at its edge, LawZone.CARRIED) only has to put him on ground; further, the road to the tree is judged too.
 const SEND_NUDGE := LawZone.CARRIED
@@ -70,6 +75,9 @@ var lone := false
 var awaken_as := ""
 ## The quarters of the growth passed so far (0 to 3).
 var quarter := 0
+## Why the believers can no longer ripen the tree (LOST_NONE, LOST_FEW), "" while they can or when the rite ended another way.
+var _hopeless := ""
+var _last_said := false
 ## The bench (`--bench`): Begin at once, a new party the moment one ends, the growth held at 0, so the night never ripens or ends.
 var benching := false
 ## The input and drawing layer (a child of the Cube's art), or null where there is no art (tests).
@@ -292,7 +300,7 @@ func next_entrance() -> int:
 
 
 ## One step of the night (Rules calls it in Plan too): the believers walk or wait, and in the Fight the chant grows the tree. Ripe is
-## WON; dawn with the tree unripe is LOST (the only way to lose, §5.2).
+## WON; dawn with the tree unripe is LOST, and so is a rite its believers can no longer finish (hopeless()).
 func step(delta: float) -> void:
 	if believers == null or phase == Phase.WON or phase == Phase.LOST:
 		return
@@ -353,12 +361,36 @@ func _settle() -> void:
 		phase = Phase.WON
 	elif rules != null and rules.time_left <= 0.0:
 		phase = Phase.LOST
+	elif hopeless() != "":
+		_hopeless = hopeless()
+		phase = Phase.LOST
 	else:
+		if believers.reserve <= 0 and not _last_said and phase == Phase.FIGHT:
+			_last_said = true
+			if rules != null:
+				rules.banner.emit(LAST_BANNER)
 		return
 	if _art != null:
 		_art.set_end(phase == Phase.WON)
 	if layer != null:
 		layer.sync()
+
+
+## Why the tree can no longer ripen (second review), "" while it can: nothing but the chant grows it, so with the reserve spent the rite is over
+## when no believer lives, or when those who do could not ripen it by dawn even chanting unbroken.
+func hopeless() -> String:
+	if believers == null or believers.reserve > 0 or growth.ripe():
+		return ""
+	var left := believers.all().size()
+	if left == 0:
+		return LOST_NONE
+	if rules != null and not CubeGrowth.will_ripen(growth.value, growth.rate(left), rules.time_left + 1.0):
+		return LOST_FEW
+	return ""
+
+
+func lost_reason() -> String:
+	return _hopeless
 
 
 ## Growth by `amount` percent through the real path (tests and FLOW): the tree's size and a ripening are settled as in a step.

@@ -1,6 +1,6 @@
 extends RefCounted
-## The Cube's first review (2026-12-24), the looks: the ring's chant (CubeChant), the believers on their seats' middles, the feature wall in strips over
-## the wall behind it, and the awakening a won rite ends in (CubeAwakening): its scenes in time, the skip, and what it puts back.
+## The Cube's first review (2026-12-24), the looks: the ring's chant (CubeChant), the believers on their seats' middles, and the
+## awakening a won rite ends in (CubeAwakening): its scenes in time, the skip, and what it puts back.
 
 const CD := preload("res://tests/test_cube_director.gd")
 const CP := preload("res://tests/test_cube_party.gd")
@@ -9,7 +9,6 @@ const CP := preload("res://tests/test_cube_party.gd")
 static func run(t) -> void:
 	_chant(t)
 	_ring(t)
-	_feature(t)
 	_scene(t)
 	City.use(&"aldermere")
 
@@ -66,23 +65,6 @@ static func _ring(t) -> void:
 		art._step_chant(0.1)
 		t.check(true, "a dead one is passed over")
 	CD._done(s)
-
-
-## The strips cover the painting with no gap or overlap, and sort over the wall piece behind them and under someone in front (the review's screenshot).
-static func _feature(t) -> void:
-	if CubeArt.texture("feature_wall") == null:
-		return
-	var cuts := CubeArt.feature_cuts()
-	var rising := true
-	for i in cuts.size() - 1:
-		rising = rising and cuts[i + 1] > cuts[i] and cuts[i + 1] - cuts[i] <= 32.01
-	t.check(rising and cuts[0] == 0.0 and is_equal_approx(cuts[-1], float(CubeArt.texture("feature_wall").get_width())), "the strips cover the wall: %s" % [cuts])
-	var ok := true
-	for i in cuts.size() - 1:
-		var at := CubeArt.feature_sort(i)
-		var near := CubeArt._feature_x(cuts[i + 1])
-		ok = ok and at.x + at.y > near - 1.0 + CubeArt.FEATURE_AT.y - 0.5 and at.x + at.y < near + CubeArt.FEATURE_AT.y + 0.3
-	t.check(ok, "each strip sorts at its own place along the wall")
 
 
 ## The awakening over the art alone: the tree's parting, the flash, the god; a press skips it after its first moment; the director gives one only for a win.

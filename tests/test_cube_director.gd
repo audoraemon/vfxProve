@@ -112,11 +112,11 @@ static func run(t) -> void:
 static func _def(t, def: MissionDef) -> void:
 	t.check(def.clock == 360.0 and def.brief.size() == 3, "the def's clock and three rule lines (§5.1 item 1)")
 	t.check(def.id == "cube_t1" and def.name == "The Sapling" and def.tier == 1 and def.city == &"cube_t1" and def.director == CubeDirector, "id, name, tier, city, director")
-	t.check(def.goal == "Grow the Sapling before dawn" and def.lose == "Dawn comes before the Sapling ripens." and def.intro_banner == "THE SAPLING", "R8's copy")
+	t.check(def.goal == "Grow the Sapling before dawn" and def.lose == "Dawn comes, or too few believers are left." and def.intro_banner == "THE SAPLING", "R8's copy")
 	t.check(def.lantern == "" and def.camera() == Vector2.ZERO, "no Lantern, the camera on the tree")
 	t.check(def.default_loadout == GodTree.starting("ruin") + GodTree.starting("dominion"), "the default loadout")
 	var objs := def.make_objectives.call() as Array
-	t.check(objs.map(func(o: Objective) -> String: return o.reason) == ["ripened", "dawn"], "won by ripening, lost only at dawn (§5.2)")
+	t.check(objs.map(func(o: Objective) -> String: return o.reason) == ["ripened", "dawn"], "won by ripening, lost at dawn")
 	t.check(objs[0] is CubeObjective and objs[1] is ClockObjective and (objs[1] as ClockObjective).label == "" and not (objs[1] as ClockObjective).succeeds, "the clock's label is empty (R7) and it only loses")
 	t.check(MissionNeeds.of("cube_t1") == PackedStringArray(["temple"]), "its needs row is the base director's Temple (the scan counts it); its home city hosts it")
 

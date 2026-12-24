@@ -56,7 +56,7 @@ PIECES = {
     "banner_star": ("props_d", 5, 0.085, 16),
     "statue": ("props_d", 6, 0.15, 24),
     "seat_ring": ("props_d", 7, 0.1, 16),
-    # The kit (art round C): pillars on wall ends, the court's feature wall, floor details.
+    # The kit (art round C): pillars on wall ends, floor details.
     "pillar_lantern": ("pillars", 0, 0.17, 28),
     "pillar_flowers": ("pillars", 1, 0.17, 28),
     "pier_dome": ("pillars", 2, 0.17, 24),
@@ -401,17 +401,9 @@ def clouds():
     return out
 
 
-def feature_wall():
-    """The court's feature wall (CubeArt, the court's north wall): the right arm of the Codex screen wall (pillars.png, piece 3),
-    the face running from its back corner down to the lower right, fitted to 0.26. Its anchor is the arm's lowest right end."""
-    a = cut("pillars", 3)
-    a = a[:, a.shape[1] // 2 - 6:]
-    return fit(a, 0.26, 48)
-
-
 SURFACES = {"floor": floor_tile, "wall": wall_strip, "wall_kit": wall_kit, "court_floor": court_floor, "arcade": arcade,
             "clouds": clouds}
-SPRITES = {"feature_wall": feature_wall}
+SPRITES = {}
 
 
 def preview(made, path):

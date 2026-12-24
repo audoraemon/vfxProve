@@ -1170,7 +1170,7 @@ static func feast(act_id: String) -> MissionDef:
 
 ## The Cube's Tier 1 rite, The Sapling (Cube Awaken §5, R1: a rite mission, reached by id and from the DEV tab): a maze round a sacred tree, a Plan
 ## that holds the night while gate stones are raised, then the Fight until the tree ripens or dawn comes. Won by CubeObjective (growth, Task 6),
-## lost only at dawn (§5.2). The dawn clock's own line is the HUD rows' (Task 6), so its objective carries no label (R7).
+## lost at dawn or with too few believers left to ripen it (§5.2). The dawn clock's own line is the HUD rows' (Task 6), so its objective carries no label (R7).
 static func cube_t1() -> MissionDef:
 	var chamber := CubeChamber.for_id(CubeChamber.T1)
 	var m := _tier1(CubeChamber.T1, "The Sapling", PackedStringArray([
@@ -1179,7 +1179,8 @@ static func cube_t1() -> MissionDef:
 		"Grow the Sapling before dawn. Gates move only while you plan."]))
 	m.goal = "Grow the Sapling before dawn"
 	m.goal_label = "The Sapling ripens"
-	m.lose = "Dawn comes before the Sapling ripens."
+	m.lose = "Dawn comes, or too few believers are left."
+	m.lose_titles = {CubeDirector.LOST_NONE: "NO BELIEVER IS LEFT", CubeDirector.LOST_FEW: "TOO FEW ARE LEFT TO CHANT"}
 	m.city = &"cube_t1"
 	m.slots = 4  # the default loadout is two keys of each of two types
 	m.dp_capacity = 0

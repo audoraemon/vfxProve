@@ -54,7 +54,7 @@ static func _rite_book(t) -> void:
 	t.check(RiteBook.row("x") == {}, "row of an unknown id is empty")
 	var r := RiteBook.row("cube_t1")
 	t.check(r.gift == RiteBook.WATCHFUL_BELL and r.level == 10 and r.name == "The Sapling" and r.stage == "Sapling" and not r.has("shards")
-		and r.plate == "Plant the seed in the Cube. Grow a Sapling before dawn." and r.lose_line == "Dawn comes before the Sapling ripens.",
+		and r.plate == "Plant the seed in the Cube. Grow a Sapling before dawn." and r.lose_line == "Dawn comes, or too few believers are left.",
 		"the first rite's row (%s)" % [r])
 	r["stage"] = "x"
 	t.check(String(RiteBook.row("cube_t1").stage) == "Sapling", "row() is a copy")
@@ -271,7 +271,7 @@ static func _rite_beats_hunt_flag(t) -> void:
 static func _mission_book_rite(t) -> void:
 	var m := MissionBook.get_mission("cube_t1")
 	t.check(m.id == "cube_t1" and m.tier == 1 and m.slots == 4 and m.dp_capacity == 0, "get_mission finds the rite's frame")
-	t.check(m.goal_label == "The Sapling ripens" and m.director == CubeDirector and m.lose == "Dawn comes before the Sapling ripens.", "its goal label, director and lose line")
+	t.check(m.goal_label == "The Sapling ripens" and m.director == CubeDirector and m.lose == "Dawn comes, or too few believers are left.", "its goal label, director and lose line")
 	t.check(m.objectives().size() == 2, "the tree's growth and Dawn")
 	t.check(MissionBook.is_dev("cube_t1") and MissionBook.is_dev("capital_sandbox") and not MissionBook.is_dev("warning"), "is_dev: the rite and the sandbox")
 	t.check(MissionBook.rite_missions().map(func(d: MissionDef) -> String: return d.id) == ["cube_t1"], "rite_missions is the Cube alone")

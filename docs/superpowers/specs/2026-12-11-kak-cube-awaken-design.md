@@ -112,7 +112,7 @@ The rite is played in **one sitting** **(user)**: there is no carry-over between
   today's rite (`extra_clock()`).
 - **Win:** the tree's growth bar reaches 100% of the stage before dawn. The god **consumes the tree**: today's win plate
   and rise-of-light effect (spec §11.5), now drawn from the tree into the god.
-- **Lose:** dawn comes first. That is the only way to lose. Dead believers and lit counter-rituals never end the rite on
+- **Lose:** dawn comes first. That is the only way to lose (until the second review: §15). Dead believers and lit counter-rituals never end the rite on
   their own; they only slow the growth, so the player runs out of time.
 - The HUD always shows: `DAWN m:ss`, the growth bar with the stage name and percent, gate stones, believers in reserve,
   and a warning when growth has stopped (`THE TREE IS NOT GROWING - <reason>`).
@@ -298,3 +298,10 @@ The user played Tier 1 and asked for six things. These replace the numbers above
 - **Awakening.** A won rite ends in a scene of about ten seconds (`CubeAwakening`): the tree comes apart into light, the god rises
   from it in their own colour with their emblem, and the new tier is named. A key or a click skips it. Look only.
 - **Bug.** The court's feature wall was drawn under the wall behind it; it is now cut into strips that sort one by one.
+
+## 15. Second review (2026-12-24)
+
+- **Losing.** The rite is also lost the moment its believers cannot finish it: the reserve is spent and nobody is left ("NO BELIEVER IS
+  LEFT"), or those left could not ripen the tree by dawn even chanting unbroken ("TOO FEW ARE LEFT TO CHANT"). This replaces §5.2's
+  "dawn is the only way to lose". An empty reserve is announced once, before it is too late.
+- **Court.** The statue wall on the court's north side is removed (the user's request).

@@ -16,7 +16,7 @@ const WATCHFUL_CLIMB := 1.2
 ## into, `gift` the gift id won, `plate` the Prepare briefing and `lose_line` how it is lost. P4 appends 20/30/40.
 const RITES := [
 	{"level": 10, "id": SAPLING, "name": "The Sapling", "stage": "Sapling", "gift": WATCHFUL_BELL,
-		"plate": "Plant the seed in the Cube. Grow a Sapling before dawn.", "lose_line": "Dawn comes before the Sapling ripens."},
+		"plate": "Plant the seed in the Cube. Grow a Sapling before dawn.", "lose_line": "Dawn comes, or too few believers are left."},
 ]
 
 ## The gifts a rite steals: the name the hub and results show, the effect line, what the plate says was stolen and the numbers it carries.

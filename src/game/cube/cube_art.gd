@@ -161,14 +161,6 @@ const ISLANDS := [["island_0", Vector2(-0.6, 1.0), 300.0, 1.0], ["island_2", Vec
 	["island_3", Vector2(-1.0, -0.3), -150.0, 0.8], ["island_1", Vector2(-0.3, -1.0), -170.0, 0.8]]
 const ISLAND_TINT := Color(0.80, 0.84, 1.0, 0.92)
 const MIST := Color(0.66, 0.66, 0.90)
-## The feature wall's candle clusters (its painting's pixels) that breathe.
-const FEATURE_CANDLES := [Vector2(33, 85), Vector2(90, 98)]
-## The court's feature wall on its north wall's face (ground: the arm's lowest end, then its far end for the sort).
-const FEATURE_AT := Vector2(4.0, -4.0)
-## It is cut where the wall pieces behind it are (on the half-unit lines), each strip sorted where it stands (first review: sorted whole at its
-## middle, its near half was drawn under the tops of the wall pieces behind it). FEATURE_LIFT: over the piece behind it (one unit back), under
-## anyone who stands 0.3 before it.
-const FEATURE_LIFT := -0.9
 ## Floor details, per maze cell out of 100 (its hash): a gold star plate at its centre, a gold ring, a rosette slab, a cracked
 ## slab; a second roll scatters petals. Slabs are tinted into the night paving.
 const DETAIL_TINT := Color(0.82, 0.80, 0.86)
@@ -645,12 +637,6 @@ func setup(m: CubeMaze) -> CubeArt:
 	for i in COURT_PIECES:
 		var piece := _add_part(&"statue" if i == 0 else &"brazier", i, corners[i])
 		piece.set_process(piece.kind == &"brazier")
-	if texture("feature_wall") != null:
-		for i in feature_cuts().size() - 1:
-			var fw := _add_part(&"feature", i, FEATURE_AT)
-			fw.position = Iso.ground_to_screen(feature_sort(i))
-			fw.pulse = true
-			fw.set_process(true)
 	for k: StringName in [&"seats", &"gate", &"tree"]:
 		for c in get_children():
 			if c is Part and (c as Part).kind == k:
@@ -1655,52 +1641,6 @@ func _draw_part(p: Part) -> void:
 		&"stone": _draw_stone(p)
 		&"statue": _sprite(p, "statue", p.at)
 		&"brazier": _sprite(p, "brazier", p.at)
-		&"feature": _draw_feature(p)
-
-
-## The ground x at column `px` of the feature wall's painting.
-static func _feature_x(px: float) -> float:
-	return (Iso.ground_to_screen(FEATURE_AT).x - anchor("feature_wall").x + px) / 32.0 + FEATURE_AT.y
-
-
-## The columns the feature wall is cut at, from its far end: its edges and every half-unit line between.
-static func feature_cuts() -> PackedFloat32Array:
-	var wide := float(texture("feature_wall").get_width())
-	var out := PackedFloat32Array([0.0])
-	var first := _feature_x(0.0)
-	var line := floorf(first + 0.5) + 0.5
-	while (line - first) * 32.0 < wide - 0.5:
-		if (line - first) * 32.0 > 0.5:
-			out.append((line - first) * 32.0)
-		line += 1.0
-	out.append(wide)
-	return out
-
-
-## Where strip `i` sorts (the ground x of its near end, FEATURE_LIFT along).
-static func feature_sort(i: int) -> Vector2:
-	var near := ceilf(_feature_x(feature_cuts()[i + 1]) - 0.5 - 0.02) + 0.5
-	return Vector2(near + FEATURE_LIFT, FEATURE_AT.y)
-
-
-func _draw_feature(p: Part) -> void:
-	var tex := texture("feature_wall")
-	if tex == null:
-		return
-	var cuts := feature_cuts()
-	var x0 := cuts[p.index]
-	var x1 := cuts[p.index + 1]
-	var src := Rect2(x0, 0.0, x1 - x0, tex.get_height())
-	p.draw_texture_rect_region(tex, Rect2(_local(p, p.at) - anchor("feature_wall") + src.position, src.size), src)
-	var t := Time.get_ticks_msec() * 0.001
-	var origin := _local(p, p.at) - anchor("feature_wall")
-	for k in FEATURE_CANDLES.size():
-		if FEATURE_CANDLES[k].x < x0 or FEATURE_CANDLES[k].x >= x1:
-			continue
-		var at: Vector2 = origin + FEATURE_CANDLES[k]
-		var f := 0.75 + 0.25 * sin(t * 6.3 + float(k) * 2.1) * sin(t * 2.9 + float(k))
-		for j in 3:
-			p.draw_circle(at, (16.0 - 5.0 * float(j)) * f, Color(FLAME, 0.05 + 0.04 * float(j)))
 
 
 func _local(p: Part, g: Vector2) -> Vector2:

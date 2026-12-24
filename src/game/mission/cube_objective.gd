@@ -1,7 +1,7 @@
 class_name CubeObjective
 extends Objective
-## The Cube's win (Cube Awaken §5.2): the Sapling ripens before dawn; until then it stays PENDING, so dawn is the only loss. While the plan
-## holds the night its line says so (the HUD's one place for it).
+## The Cube's win (Cube Awaken §5.2): the Sapling ripens before dawn; until then it stays PENDING, and it fails
+## with the director's own loss (CubeDirector.lost_reason(): too few believers left to ripen it). While the plan holds the night its line says so (the HUD's one place for it).
 
 
 func _init() -> void:
@@ -11,7 +11,16 @@ func _init() -> void:
 
 func check(rules: Rules) -> Status:
 	var d := rules.director as CubeDirector if rules != null else null
-	return Status.DONE if d != null and d.growth != null and d.growth.ripe() else Status.PENDING
+	if d == null or d.growth == null:
+		return Status.PENDING
+	if d.growth.ripe():
+		reason = "ripened"
+		return Status.DONE
+	var lost := d.lost_reason()
+	if lost != "":
+		reason = lost
+		return Status.FAILED
+	return Status.PENDING
 
 
 func hud_text(rules: Rules) -> String:

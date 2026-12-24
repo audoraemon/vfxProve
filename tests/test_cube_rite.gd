@@ -79,7 +79,7 @@ static func _prepare(t) -> void:
 		labels.append(row[0])
 	t.check(labels == ["RITE", "WIN", "LOSE", "IF WON", "IF LOST"], "Prepare's rite rows, no CHAIN (%s)" % [labels])
 	var rows := prep.brief_rows()
-	t.check(String(rows[0][1]) == "The Sapling" and String(rows[1][1]) == "Grow the Sapling before dawn" and String(rows[2][1]) == "Dawn comes before the Sapling ripens.",
+	t.check(String(rows[0][1]) == "The Sapling" and String(rows[1][1]) == "Grow the Sapling before dawn" and String(rows[2][1]) == "Dawn comes, or too few believers are left.",
 		"RITE, WIN and LOSE are the Cube's (%s)" % [rows])
 	prep.free()
 

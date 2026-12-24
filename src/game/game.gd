@@ -2551,6 +2551,15 @@ func _stage_cube(show: String) -> void:
 				d.grow(47.0)
 				await _pass(_cube_hold(5.0))
 				return
+			if arg.ends_with("silent"):
+				# Dev only (second review): the reserve spent and the last believers dead: the rite is lost there and then.
+				_cube_look()
+				d.believers.reserve = 0
+				await _pass(1.5)
+				for p in d.believers.all():
+					p.die(&"smite")
+				await _pass(_cube_hold(6.0))
+				return
 			# The art's end only (the rite goes on), so the photograph is not covered by the results.
 			if arg.ends_with("won"):
 				d.grow(85.0)

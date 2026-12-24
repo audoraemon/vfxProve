@@ -7,7 +7,10 @@ Paths below are from the repo root; raw output lives outside every repo in `C:/B
 2. Paint: `bash tools/dev/card_art/paint.sh <raw dir> <name>...` (3 at once; give at most 6 names per call, ~2-3 min each).
    Existing `<raw>/<name>/<name>.png` is skipped.
 3. Re-roll one piece: `bash tools/dev/card_art/paint.sh --again <raw dir> <name>` (replaces its png; the old one is gone, copy it first to keep it).
-   seal, seal_cracked and gem come from the one `seal_gem` sheet; symbol_* from `symbols`; mark_day, mark_night and laurel from `marks`.
+   seal, seal_cracked and gem come from the one `seal_gem` sheet; symbol_* from `symbols`; laurel from `marks` (its sun and moon are not used).
+   Day and night: `<id>_day` / `<id>_night` are the finished `<id>` repainted by the other light (paint.sh hands the finished painting over as
+   the reference), so paint `<id>` first. Every mission needs both, unless it always plays by day; list it in `MissionCardArt.TWINS`.
+   `market_panic.png` itself is the `market_panic_night` repaint: its first painting had a dusk sky.
 4. Fit: `python tools/dev/card_art/fit_cards.py <raw dir> <raw dir>/fitted` writes scenes (512x768, 128 colours), `kit/` pieces
    (6 metals via `METAL_STOPS`, medallion capped at 192 px) and prints `FRAME_SLICE_PX`.
 5. Contact sheet: `python tools/dev/card_art/contact_sheet.py <raw dir>/fitted <raw dir>/contact_sheet.png`.

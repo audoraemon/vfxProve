@@ -44,7 +44,7 @@ func setup(p_face: Dictionary, i: int) -> TarotCardView:
 	index = i
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_art = _child(CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS, _draw_art)
-	_ink = _child(CanvasItem.TEXTURE_FILTER_NEAREST, _draw_ink)
+	_ink = _child(CanvasItem.TEXTURE_FILTER_LINEAR, _draw_ink)  # smooth lettering, not the pages' pixel font
 	return self
 
 

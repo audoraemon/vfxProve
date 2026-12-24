@@ -1011,7 +1011,7 @@ func plate_row_at(id: String, k: int) -> Dictionary:
 	var seal := descend_rect()
 	var seal_top := seal.get_center().y - 19.5
 	var beside := y + 2.0 > seal_top
-	return {"y": y, "room": (seal.position.x - left - 2.0) if beside else (r.end.x - 10.0 - left)}
+	return {"y": y, "room": (seal.position.x - left) if beside else (r.end.x - 10.0 - left)}
 
 
 ## The tools the crusade at `id` brings, as its muster can man them (the one answer, CrusadeBook.muster_for); none unless a crusade is planned there.
@@ -1101,6 +1101,10 @@ static func sword_pose(phase: float) -> Dictionary:
 	return {"angle": angle, "spark": spark}
 
 
+## The town plate's line for a due Hunt. Short: the row shares its width with the descend seal, and the longest Hunt name must stand whole.
+const HUNT_LINE := "Hunt: %s"
+
+
 ## What Descend would give in a town, for the card: the night drawn there, and what the town is worth. Empty for a spot that is no
 ## open town.
 func night_lines(id: String) -> PackedStringArray:
@@ -1120,7 +1124,7 @@ func night_lines(id: String) -> PackedStringArray:
 		return out
 	elif GodNight.is_hunt(drawn):
 		var def := GodNight.def_for(_slot, drawn, id)
-		out.append("The Hunt: %s" % (def.name if def != null and def.name != "" else drawn.capitalize()))
+		out.append(HUNT_LINE % (def.name if def != null and def.name != "" else drawn.capitalize()))
 	else:
 		out.append("Tonight: choose one of %d" % MissionCards.cards(_slot, id).size())
 	out.append(("Conquered: +%d Faith" if Conquest.conquered(_slot, id) else "When conquered: +%d Faith") % Conquest.CONQUER_FAITH)

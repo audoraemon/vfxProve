@@ -1,6 +1,7 @@
 extends SceneTree
 ## Every painted mission card on one sheet, drawn by TarotCard as the World Map draws it (art review).
 ## usage: godot --path . --script res://tools/dev/card_art/gallery.gd -- --out=<file.png> --look=night|day   (every card that can be dealt by it)
+## --fan=<n> draws the cards at the size of an n-card fan (default 1); --no-ink leaves the lettering out and prints where it goes.
 ## The marks are samples, so each state is on show: seal, broken seal, laurel with and without a time, lost.
 
 const SCALE := 2.0
@@ -15,12 +16,18 @@ func _initialize() -> void:
 func _run() -> void:
 	var out := ""
 	var look := "night"
+	var fan := 1
+	var inked := true
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			out = a.trim_prefix("--out=")
 		if a.begins_with("--look="):
 			look = a.trim_prefix("--look=")
-	var size := WorldMap.card_rect(0, 1).size
+		if a.begins_with("--fan="):
+			fan = int(a.trim_prefix("--fan="))
+		if a == "--no-ink":
+			inked = false
+	var size := WorldMap.card_rect(0, fan).size
 	var faces: Array[Dictionary] = []
 	var god := GodSlot.make(1, "ruin", 77)
 	var ids: Array = Array(MissionCardArt.PAINTED).filter(func(id: String) -> bool: return look == "day" or not MissionBook.day_only(id))
@@ -50,9 +57,12 @@ func _run() -> void:
 	vp.add_child(ground)
 	for k in faces.size():
 		var at := Vector2(k % COLS, k / COLS) * (size + Vector2(GAP, GAP)) + Vector2(GAP, GAP)
-		for ink in [false, true]:
+		if not inked:
+			var L := TarotCard.front_layout(Rect2(at, size), String(faces[k].name), false, TarotCard.NAME_SIZE, size.x)
+			print("place|%s|%s|%s|%s|%s" % [faces[k].name, String(faces[k].fate).replace("\n", "/"), faces[k].metal, L.banner, L.plate])
+		for ink in ([false, true] if inked else [false]):
 			var c := Control.new()
-			c.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST if ink else CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			c.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR if ink else CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			c.position = at * SCALE
 			c.scale = Vector2(SCALE, SCALE)
 			var f := faces[k]

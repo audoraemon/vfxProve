@@ -313,15 +313,23 @@ The user: the painting looked cut out and pasted on the middle of the card. Mock
   under the medallion and banner and round the plate (`_edges`); a Hunt's or a crusade's edges are ember red. The metal frame is drawn at
   `FRAME_K`, its corner leaves over the painting. The parchment stays on the back. Flickers and drifts are soft lights, not discs.
 - **Margins:** every name and fate line stands `TEXT_PAD` (2 u) clear of the painted ends, in every fan, at rest and lit.
-- **Tonight's sky:** a sun or a moon beside the medallion, from the night's own roll (`GodNight.look_for`; a crusade's is rolled for the
-  town the card is dealt in). It states the night, not the painting: each mission has one painting.
+- **Tonight's sky:** the painting itself shows it, day or night, by the night's own roll (`GodNight.look_for`; a crusade's is rolled for the
+  town the card is dealt in). A sun and moon badge did this until every mission had both paintings; it was removed on 2026-12-24.
 - **The record:** a conquered mission wears a gold laurel in the seal's corner, with this god's fastest clear on a ribbon. A lost one has
   neither seal nor laurel. The Descend vortex shows the same card.
 - **No stretched pieces:** the banner is one line in every fan, as wide as the plate, always in the art's own proportions (`BANNER_ASPECT`).
-  Before, a name that needed two lines at the 5-card width made it 2.7 times too tall. A fan with a name too long for one line at size 13 is
-  lettered at 10, all its cards alike. The plate's riveted ends keep their proportions too (`_ends_kept`).
+  Before, a name that needed two lines at the 5-card width made it 2.7 times too tall. A fan is lettered at the largest size at which each
+  of its names stands on one line, all its cards alike. The plate's riveted ends keep their proportions too (`_ends_kept`).
 - **The phrase:** two short beats, one to a row ("Rich eat... / Poor feed..."). The first is a scene, the second turns it and hints at what
   the mission asks, without saying it. The table is `CardLore.FATE`; it replaces the fate lines of the plan.
 - **Metal that serves the art (art review, 2026-12-24):** the silver is aged and darker, so the painting is the brightest thing on the card.
-  The Hunt and crusade metal is near-black iron with pale ink. The mission symbol sits on dark enamel (`SYMBOL_ENAMEL`), like the moon's disc.
+  The Hunt and crusade metal is near-black iron with pale ink. The mission symbol sits on dark enamel (`SYMBOL_ENAMEL`).
   The Hunts' titles have capitals like every other mission's ("Hide the Faithful").
+- **Painted by both lights:** every mission that can play by day and by night has two paintings, the second painted over the first with only the
+  light changed (`<id>_day.png`, `<id>_night.png`; `MissionCardArt.TWINS`), so the picture always shows the night that is played. The Three
+  Omens, the Feud and the Mask always play by day and have one. By day only the fires painted burning flicker (`"by_day"` in `CardLore.LIFE`).
+- **One image at a glance:** The Warning (a great bell, a hand reaching for its rope, the falling star) and Silence the Witness (four
+  frightened faces) were painted again: both were wide night towns with a white runner, alike on a small card.
+- **Lettering (the user, 2026-12-24: the pixel font does not go with the paintings):** both sides of the card are lettered in Almendra (OFL,
+  `assets/fonts/Almendra-*.ttf`): bold for names, numerals, phrases and times, regular for the back's text. It is smooth, while the pages round
+  the cards keep the pixel font. The user chose it from four candidates drawn on the real cards.

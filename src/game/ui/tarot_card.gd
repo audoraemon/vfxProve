@@ -10,8 +10,26 @@ const DRIFT_REACH := 1.8
 ## Height divided by width.
 const TAROT := 1.7
 const FATE_LINES := 2
-## A fan with a name too long for one banner line is lettered at this size: the font's own grid (at 11 and 12 its word gaps close up).
-const NAME_SIZE_MIN := 10
+## The cards' own lettering, front and back (the user, 2026-12-24: the pixel font does not go with the paintings). Smooth, unlike the pages
+## round them: Almendra (OFL), bold for names, numerals and phrases, regular for the back's text.
+const FACE_BOLD := "res://assets/fonts/Almendra-Bold.ttf"
+const FACE_TEXT := "res://assets/fonts/Almendra-Regular.ttf"
+## A capital's height, as a fraction of the lettering's size.
+const CAP_K := 0.66
+## A fan's names are lettered at the largest size from NAME_SIZE down to NAME_SIZE_MIN at which each stands on one banner line.
+const NAME_SIZE := 14
+## ...and never taller than the ribbon's flat strip holds: this much of the name's room (the banner's height follows its width).
+const NAME_ROOM_K := 0.15
+const NAME_SIZE_MIN := 8
+## The phrases likewise, all missions' alike for a card's width.
+const FATE_SIZE := 13
+const FATE_SIZE_MIN := 8
+const NUMERAL_SIZE := 13
+const TIME_SIZE := 12
+## The back's text, its line step, and its mission name.
+const BACK_SIZE := 13
+const BACK_LINE := 13.0
+const BACK_NAME_SIZE := 17
 const MEDALLION_K := 0.17
 const BORDER_K := 0.07
 ## The metal frame is drawn this much of the card's width (its corner leaves reach over the painting).
@@ -38,11 +56,8 @@ const METAL_COL := {
 ## Ink on the dark metal (Hunt, Crusade).
 const INK_ON_DARK := Color(0.94, 0.886, 0.769)
 const LAUREL := Color("d8b23a")
-## The sky inside the sun's and the moon's disc (a silver moon is lost on silver metal), and their colour where the kit art is missing.
-const LOOK_SKY := {"day": Color("4f86b8"), "night": Color("141a3a")}
 ## The dark enamel under the mission symbol: silver on silver is a grey dot on a small card.
 const SYMBOL_ENAMEL := Color("2a1420")
-const LOOK_COL := {"day": Color("f2c14e"), "night": Color("c9d4ea")}
 const LIT_OFF := Color(0.42, 0.33, 0.24)
 
 static var _clipped := false
@@ -51,6 +66,8 @@ static var _widths := {}
 static var _fates := {}
 static var _inks := {}
 static var _soft: GradientTexture2D
+static var _faces := {}
+static var _fate_sizes := {}
 
 
 ## What a card face needs: the card's ids and metal, its symbol and fate line, the god, and the card text (`tx` is WorldMap.card_text()).
@@ -64,7 +81,7 @@ static func face(card: MissionCard, name: String, tx: Dictionary, god_type: Stri
 	}
 
 
-## What a face adds for this god: tonight's sky over the mission ("day" / "night", the night's own roll) and its record there (conquered,
+## What a face adds for this god: tonight's sky over the mission ("day" / "night", the night's own roll: it picks the painting) and its record there (conquered,
 ## and the fastest clear as text). `town` is the town the card is dealt in: a crusade's sky is rolled for it.
 static func marks(slot: GodSlot, id: String, town: String) -> Dictionary:
 	var look := WarField.look_roll(slot.seed, slot.night, town) if CrusadeBook.is_crusade(id) else GodNight.look_for(slot, id)
@@ -75,14 +92,52 @@ static func marks(slot: GodSlot, id: String, town: String) -> Dictionary:
 		"best": UiTheme.clock(fastest) if cleared and fastest > 0.0 else ""}
 
 
+# ---------------------------------------------------------------- lettering
+
+## The cards' faces, set up once: smooth, evenly spaced at any window size. The page's own faces where a file is missing. The font's own
+## space is narrow (two short words run together in a phrase or the back's text), so it is 1 u wider there; a name keeps it only where its line has no room for more.
+static func name_face() -> Font:
+	return _face(FACE_BOLD, 0)
+
+
+static func bold_face() -> Font:
+	return _face(FACE_BOLD, 1)
+
+
+static func text_face() -> Font:
+	return _face(FACE_TEXT, 1)
+
+
+static func _face(path: String, space: int) -> Font:
+	var key := "%s|%d" % [path, space]
+	if not _faces.has(key):
+		if ResourceLoader.exists(path):
+			var f: FontFile = load(path)
+			f.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
+			f.hinting = TextServer.HINTING_NONE
+			f.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_ONE_QUARTER
+			var v := FontVariation.new()
+			v.base_font = f
+			v.spacing_space = space
+			_faces[key] = v
+		else:
+			_faces[key] = WorldMap.bold() if path == FACE_BOLD else UiTheme.font_for(UiTheme.SIZE_SMALL)
+	return _faces[key]
+
+
+## The baseline that stands capitals of `size` with their middle at `y`.
+static func _base(y: float, size: int) -> float:
+	return y + CAP_K * 0.5 * float(size)
+
+
 # ---------------------------------------------------------------- geometry
 
-## The front's parts inside `r`: the painting (`art`, the whole card), and over it the medallion (top), the sun or moon beside it (`look`),
+## The front's parts inside `r`: the painting (`art`, the whole card), and over it the medallion (top),
 ## the banner (1-2 name lines), the open `window` between banner and plate, the fate plate (2 lines), the symbol and the seal (or the laurel
 ## of a conquered mission) in the window's bottom corners, and the gem on the bottom border. `no_text` lays out the art-only face: no
 ## banner, no plate, the window opens into their room. `wrap_w` > 0 (the card's resting width) wraps the name as at rest while it is drawn
 ## larger (see _wrap_width).
-static func front_layout(r: Rect2, name: String, no_text := false, size_max := WorldMap.NAME_SIZE, wrap_w := 0.0) -> Dictionary:
+static func front_layout(r: Rect2, name: String, no_text := false, size_max := NAME_SIZE, wrap_w := 0.0) -> Dictionary:
 	var sz := r.size.round()  # a card mid-motion has a fractional size: the layout is measured (and cached) on whole units
 	var ww := _wrap_width(sz.x, wrap_w)
 	var key := "%d|%d|%s|%s|%s|%d|%d" % [int(sz.x), int(sz.y), name, no_text, MissionCardArt.kit_ready(), size_max, int(ww)]
@@ -92,8 +147,8 @@ static func front_layout(r: Rect2, name: String, no_text := false, size_max := W
 		var raw := _front_layout_at(Rect2(Vector2.ZERO, sz), name, no_text, size_max, ww)
 		_layouts[key] = raw
 	var rel: Dictionary = _layouts[key]
-	var out := {"border": rel.border, "name": rel.name, "name_size": rel.name_size}
-	for part in ["medallion", "look", "banner", "art", "window", "plate", "symbol", "seal", "laurel", "gem"]:
+	var out := {"border": rel.border, "name": rel.name, "name_size": rel.name_size, "name_wide": rel.name_wide}
+	for part in ["medallion", "banner", "art", "window", "plate", "symbol", "seal", "laurel", "gem"]:
 		var q: Rect2 = rel[part]
 		out[part] = q if q == Rect2() else Rect2(q.position + r.position, q.size)
 	return out
@@ -110,6 +165,7 @@ static func _front_layout_at(r: Rect2, name: String, no_text: bool, size_max: in
 	var plate := Rect2()
 	var size := size_max
 	var words := ""
+	var wide := false
 	var window := Rect2()
 	if no_text:
 		window = Rect2(inner_x, r.position.y + b, inner_w, r.size.y - 2.0 * b)
@@ -117,6 +173,7 @@ static func _front_layout_at(r: Rect2, name: String, no_text: bool, size_max: in
 		var room := name_room(wrap_w - 2.0)  # measured at the resting width: see _wrap_width
 		size = name_size(PackedStringArray([name]), room, size_max)
 		words = name_cut(name, size, room)
+		wide = _width(words, size, bold_face()) <= room  # room for the wider word gap at this size
 		# One line, as wide as the plate, always in the art's own proportions: a taller banner stretches its scroll ends.
 		var bw := r.size.x - 2.0
 		banner = Rect2(r.position.x + 1.0, medallion.end.y, bw, roundf(bw / MissionCardArt.BANNER_ASPECT))
@@ -125,9 +182,8 @@ static func _front_layout_at(r: Rect2, name: String, no_text: bool, size_max: in
 		var top := banner.end.y + 1.0
 		window = Rect2(inner_x, top, inner_w, plate.position.y - 1.0 - top)
 	return {
-		"border": b, "medallion": medallion, "banner": banner, "name": words, "name_size": size, "plate": plate,
+		"border": b, "medallion": medallion, "banner": banner, "name": words, "name_size": size, "name_wide": wide, "plate": plate,
 		"art": r.grow(-1.0), "window": window,  # the painting stops 1 u short: the dark rim shows
-		"look": Rect2(roundf((medallion.end.x + r.end.x - b) * 0.5 - 7.0), roundf(medallion.get_center().y - 7.0), 14.0, 14.0),
 		"symbol": Rect2(window.position + Vector2(8.0, window.size.y - 22.0), Vector2(14.0, 14.0)),  # its roundel (grown 4) sits 4 u inside
 		"seal": Rect2(window.position + Vector2(window.size.x - 22.0, window.size.y - 24.0), Vector2(20.0, 22.0)),
 		"laurel": Rect2(window.position + Vector2(window.size.x - 26.0, window.size.y - 28.0), Vector2(24.0, 24.0)),
@@ -157,25 +213,46 @@ static func plate_end() -> float:
 ## The dark ribbon that carries a conquered mission's fastest clear `best`, its right end behind the laurel (`L` is front_layout()'s).
 static func best_rect(L: Dictionary, best: String) -> Rect2:
 	var wreath: Rect2 = L.laurel
-	var w := ceilf(_cwidth(best, UiTheme.SIZE_SMALL, false)) + 6.0
+	var w := ceilf(_cwidth(best, TIME_SIZE, bold_face())) + 6.0
 	return Rect2(wreath.position.x - w + 2.0, wreath.get_center().y - 6.0, w, 13.0)
 
 
-## The lettering at which every one of `names` stands on one banner line of `room`: `size_max`, or NAME_SIZE_MIN when one is too long for
-## that. A fan passes all its names, so its cards are lettered alike.
-static func name_size(names: PackedStringArray, room: float, size_max := WorldMap.NAME_SIZE) -> int:
-	for name in names:
-		if _cwidth(name, size_max, true) > room:
-			return mini(size_max, NAME_SIZE_MIN)
-	return size_max
+## The largest lettering, `size_max` down to NAME_SIZE_MIN, at which every one of `names` stands on one banner line of `room`. A fan passes
+## all its names, so its cards are lettered alike.
+static func name_size(names: PackedStringArray, room: float, size_max := NAME_SIZE) -> int:
+	return _largest(names, room, clampi(int(room * NAME_ROOM_K), NAME_SIZE_MIN, size_max), NAME_SIZE_MIN, name_face())
+
+
+## The phrases' lettering on a plate with `room` for a line: the largest at which no mission's phrase needs a third line.
+static func fate_size(room: float) -> int:
+	if not _fate_sizes.has(room):
+		var beats := PackedStringArray()
+		for phrase: String in CardLore.FATE.values():
+			beats.append_array(phrase.split("\n", false))
+		_fate_sizes[room] = _largest(beats, room, FATE_SIZE, FATE_SIZE_MIN, bold_face())
+	return _fate_sizes[room]
+
+
+## The largest size of `face`, `from` down to `to`, at which each of `lines` fits `room` (`to` when none does).
+static func _largest(lines: PackedStringArray, room: float, from: int, to: int, face: Font) -> int:
+	var size := from
+	for s in lines:
+		while size > to and _width(s, size, face) > room:
+			size -= 1
+	return size
 
 
 ## `name` on one line of `room`: cut with ".." when even its size does not fit it.
 static func name_cut(name: String, size: int, room: float) -> String:
-	if _cwidth(name, size, true) <= room:
-		return name
-	var last := name
-	while last.length() > 3 and _width(last + "..", size, WorldMap.bold()) > room:
+	return _cut(name, size, name_face(), room)
+
+
+## `s` on one line of `room`, ".." where it was cut.
+static func _cut(s: String, size: int, face: Font, room: float) -> String:
+	if _width(s, size, face) <= room:
+		return s
+	var last := s
+	while last.length() > 3 and _width(last + "..", size, face) > room:
 		last = last.substr(0, last.length() - 1)
 	return last.strip_edges() + ".."
 
@@ -197,7 +274,7 @@ static func back_layout(r: Rect2) -> Dictionary:
 static func draw_front_art(on: CanvasItem, r: Rect2, f: Dictionary, fx: Dictionary) -> void:
 	var no_text: bool = fx.get("no_text", false)
 	var t: float = fx.get("t", 0.0)
-	var L := front_layout(r, String(f.name), no_text, int(f.get("name_size", WorldMap.NAME_SIZE)), float(f.get("wrap_w", 0.0)))
+	var L := front_layout(r, String(f.name), no_text, int(f.get("name_size", NAME_SIZE)), float(f.get("wrap_w", 0.0)))
 	var metal: String = f.metal
 	var mid: Color = METAL_COL.get(metal, METAL_COL["bronze"])
 	var dark: bool = f.dark
@@ -242,8 +319,6 @@ static func draw_front_art(on: CanvasItem, r: Rect2, f: Dictionary, fx: Dictiona
 	else:
 		on.draw_circle(gem.get_center(), gem.size.x * 0.5, gcol)
 	_roundel(on, L.symbol, 4.0, mtex, MissionCardArt.piece("symbol_%s" % f.symbol), mid, SYMBOL_ENAMEL)  # a disc under the symbol, so it reads on a busy painting
-	if tonight != "":
-		_roundel(on, L.look, 3.0, mtex, MissionCardArt.piece("mark_%s" % tonight), LOOK_COL[tonight], LOOK_SKY[tonight])
 	if f.unplayed:
 		var seal: Rect2 = L.seal
 		var stex := MissionCardArt.piece("seal_cracked" if f.cracked else "seal")
@@ -282,27 +357,31 @@ static func draw_front_art(on: CanvasItem, r: Rect2, f: Dictionary, fx: Dictiona
 
 static func draw_front_ink(on: CanvasItem, r: Rect2, f: Dictionary, fx: Dictionary) -> void:
 	var no_text: bool = fx.get("no_text", false)
-	var L := front_layout(r, String(f.name), no_text, int(f.get("name_size", WorldMap.NAME_SIZE)), float(f.get("wrap_w", 0.0)))
+	var L := front_layout(r, String(f.name), no_text, int(f.get("name_size", NAME_SIZE)), float(f.get("wrap_w", 0.0)))
 	var pair := _ink_pair("medallion_%s" % f.metal, String(f.metal))
 	var ink: Color = pair[0]
 	var shade: Color = pair[1]
 	var med: Rect2 = L.medallion
 	var numeral := WorldMap._roman(int(f.tier))
-	_ink(on, Vector2(roundf(med.get_center().x - _cwidth(numeral, WorldMap.NAME_SIZE, true) * 0.5), med.get_center().y + 5.0), numeral, WorldMap.NAME_SIZE, ink, WorldMap.bold(), shade)
+	_ink(on, Vector2(med.get_center().x - _cwidth(numeral, NUMERAL_SIZE, bold_face()) * 0.5, _base(med.get_center().y, NUMERAL_SIZE)), numeral, NUMERAL_SIZE, ink, bold_face(), shade)
 	if not no_text:
 		var banner: Rect2 = L.banner
 		var bpair := _ink_pair("banner_%s" % f.metal, String(f.metal))
-		_ink(on, Vector2(roundf(banner.get_center().x - _cwidth(L.name, L.name_size, true) * 0.5), roundf(banner.position.y + banner.size.y * BANNER_MID + float(L.name_size) * 0.3)), L.name, L.name_size, bpair[0], WorldMap.bold(), bpair[1])
+		var nface := bold_face() if L.name_wide else name_face()
+		_ink(on, Vector2(banner.get_center().x - _cwidth(L.name, L.name_size, nface) * 0.5, _base(banner.position.y + banner.size.y * BANNER_MID, L.name_size)), L.name, L.name_size, bpair[0], nface, bpair[1])
 		var plate: Rect2 = L.plate
 		var ppair := _ink_pair("plate_%s" % f.metal, String(f.metal))
-		var band_top := plate.position.y + (plate.size.y * MissionCardArt.PLATE_BAND.x if MissionCardArt.kit_ready() else 2.0)
+		var band_mid := plate.position.y + plate.size.y * ((MissionCardArt.PLATE_BAND.x + MissionCardArt.PLATE_BAND.y) * 0.5 if MissionCardArt.kit_ready() else 0.5)
 		var fate := front_fate_lines(r, f)
-		for j in mini(fate.size(), FATE_LINES):
+		var fsize := fate_size(_front_fate_room(r, f))
+		var rows := mini(fate.size(), FATE_LINES)
+		for j in rows:
 			var line := fate[j]
-			_ink(on, Vector2(roundf(plate.get_center().x - _cwidth(line, UiTheme.SIZE_SMALL, false) * 0.5), band_top + 10.0 + UiTheme.LINE_SMALL * float(j)), line, UiTheme.SIZE_SMALL, ppair[0], null, ppair[1])
+			var mid := band_mid + UiTheme.LINE_SMALL * (float(j) - float(rows - 1) * 0.5)
+			_ink(on, Vector2(plate.get_center().x - _cwidth(line, fsize, bold_face()) * 0.5, _base(mid, fsize)), line, fsize, ppair[0], bold_face(), ppair[1])
 	if f.get("cleared", false) and String(f.best) != "" and not f.unplayed:
 		var ribbon := best_rect(L, String(f.best))
-		_ink(on, ribbon.position + Vector2(3.0, 10.0), String(f.best), UiTheme.SIZE_SMALL, INK_ON_DARK)
+		_ink(on, Vector2(ribbon.position.x + 3.0, _base(ribbon.get_center().y, TIME_SIZE)), String(f.best), TIME_SIZE, INK_ON_DARK, bold_face())
 	var curl: float = fx.get("curl", 0.0)
 	if curl > 0.0:
 		_curl_arrow(on, Vector2(r.end.x - 12.0, r.end.y - 9.0), ink, shade)
@@ -360,15 +439,15 @@ static func draw_back_ink(on: CanvasItem, r: Rect2, f: Dictionary, fx: Dictionar
 	_body(on, L.text, tx, ink, accent)
 	for chip: Array in _chips(L.band, tx):
 		var cr: Rect2 = chip[0]
-		_ink(on, Vector2(cr.position.x + 3.0, cr.position.y + 10.5), WorldMap._clip(String(chip[1]), cr.size.x - 4.0), UiTheme.SIZE_SMALL, UiTheme.COL_TEXT)
+		_ink(on, Vector2(cr.position.x + 3.0, _base(cr.get_center().y, BACK_SIZE)), _cut(String(chip[1]), BACK_SIZE, text_face(), cr.size.x - 4.0), BACK_SIZE, UiTheme.COL_TEXT)
 	var pay: Rect2 = L.pay
 	var py := pay.position.y + 10.0
 	for part in String(tx.pay).split(" · "):
-		_ink(on, Vector2(pay.position.x, py), WorldMap._clip(part, pay.size.x), UiTheme.SIZE_SMALL, ink)
+		_ink(on, Vector2(pay.position.x, py), _cut(part, BACK_SIZE, text_face(), pay.size.x), BACK_SIZE, ink)
 		py += 12.0
 	var btn: Rect2 = L.descend
 	var label := "DESCEND"
-	UiTheme.text(on, Vector2(roundf(btn.get_center().x - UiTheme.width(label, UiTheme.SIZE_SMALL) * 0.5), btn.position.y + 10.5), label, UiTheme.SIZE_SMALL, UiTheme.COL_TEXT)
+	_ink(on, Vector2(btn.get_center().x - _cwidth(label, BACK_SIZE, bold_face()) * 0.5, _base(btn.get_center().y, BACK_SIZE)), label, BACK_SIZE, UiTheme.COL_TEXT, bold_face(), Color(0.0, 0.0, 0.0, 0.6))
 
 
 ## True when the back at `r` holds `tx` with no line dropped for want of room (measures, draws nothing).
@@ -386,32 +465,34 @@ static func _body(on: CanvasItem, text: Rect2, tx: Dictionary, ink: Color, accen
 	var limit := text.end.y
 	var y := text.position.y + 11.0
 	var badge: String = tx.badge
-	var bw := UiTheme.width(badge, UiTheme.SIZE_SMALL)
+	var bw := _width(badge, BACK_SIZE, bold_face())
 	if on != null:
-		_ink(on, Vector2(x, y), WorldMap._clip(String(tx.type).to_upper(), room - bw - 4.0), UiTheme.SIZE_SMALL, ink)
-		_ink(on, Vector2(text.end.x - bw, y), badge, UiTheme.SIZE_SMALL, accent)
-	y += 13.0
-	y = _para(on, x, y, String(tx.name), room, 2, ink, WorldMap.bold(), limit)
+		_ink(on, Vector2(x, y), _cut(String(tx.type).to_upper(), BACK_SIZE, text_face(), room - bw - 4.0), BACK_SIZE, ink)
+		_ink(on, Vector2(text.end.x - bw, y), badge, BACK_SIZE, accent, bold_face())
+	y += 16.0
+	y = _para(on, x, y, String(tx.name), room, 2, ink, bold_face(), limit)
 	var raised: String = tx.raised
 	if raised != "":
 		if on != null:
-			_ink(on, Vector2(x, y + 1.0), raised, UiTheme.SIZE_SMALL, accent)
+			# the face has no such glyph: the "raised" triangle is drawn
+			on.draw_colored_polygon(PackedVector2Array([Vector2(x, y), Vector2(x + 7.0, y), Vector2(x + 3.5, y - 6.0)]), accent)
+			_ink(on, Vector2(x + 10.0, y + 1.0), raised.trim_prefix("▲").strip_edges(), BACK_SIZE, accent)
 		y += 12.0
 	y += 3.0
 	y = _para(on, x, y, String(tx.goal), room, 6, ink, null, limit)
 	y += 3.0
 	for line in tx.lines:
 		if line != "":
-			y = _para(on, x, y, "+ " + String(line), room, 3, ink, null, limit)
+			y = _para(on, x, y, "+ " + String(line).replace("dawn ", "dawn\u00a0"), room, 3, ink, null, limit)  # the hour stays with its word
 	return y
 
 
 ## `s` wrapped to `room` and written from baseline `y` in at most `max_lines` lines (the last cut with ".."); returns the y under it. A
-## `face` (the lettering) is drawn at NAME_SIZE.
+## `face` (the mission's name) is drawn at BACK_NAME_SIZE.
 static func _para(on: CanvasItem, x: float, y: float, s: String, room: float, max_lines: int, col: Color, face: Font, limit: float) -> float:
-	var size := UiTheme.SIZE_SMALL if face == null else WorldMap.NAME_SIZE
+	var size := BACK_SIZE if face == null else BACK_NAME_SIZE
 	var lines := TarotCard.wrap_lines(s, room, size, face)
-	var step := UiTheme.LINE_SMALL if face == null else float(WorldMap.NAME_SIZE) + 1.0
+	var step := BACK_LINE if face == null else float(BACK_NAME_SIZE) - 1.0
 	var fit := mini(lines.size(), max_lines)
 	while fit > 0 and y + step * float(fit) > limit + 2.0:
 		fit -= 1
@@ -430,7 +511,7 @@ static func _para(on: CanvasItem, x: float, y: float, s: String, room: float, ma
 	return y
 
 
-## `s` broken into lines no wider than `room` at word boundaries (`face` null: the UI font at `size`).
+## `s` broken into lines no wider than `room` at word boundaries (`face` null: the back's text face).
 static func wrap_lines(s: String, room: float, size: int, face: Font) -> PackedStringArray:
 	var out := PackedStringArray()
 	var line := ""
@@ -447,18 +528,22 @@ static func wrap_lines(s: String, room: float, size: int, face: Font) -> PackedS
 
 
 ## A line's width, measured once (the front's centred lines are drawn every frame).
-static func _cwidth(s: String, size: int, bold: bool) -> float:
-	var key := "%s|%d|%s" % [s, size, bold]
+static func _cwidth(s: String, size: int, face: Font) -> float:
+	var key := "%s|%d|%d" % [s, size, face.get_instance_id()]
 	if not _widths.has(key):
 		if _widths.size() > 512:
 			_widths.clear()
-		_widths[key] = _width(s, size, WorldMap.bold() if bold else null)
+		_widths[key] = _width(s, size, face)
 	return _widths[key]
 
 
 ## The fate line's rows on a front drawn in `r` (its plate is the card's width less 2): each beat of the phrase on its own row, wrapped as _wrap_width says only if it is too long for one.
 static func front_fate_lines(r: Rect2, f: Dictionary) -> PackedStringArray:
-	return _fate_lines(String(f.fate), fate_room(_wrap_width(roundf(r.size.x), float(f.get("wrap_w", 0.0))) - 2.0))
+	return _fate_lines(String(f.fate), _front_fate_room(r, f))
+
+
+static func _front_fate_room(r: Rect2, f: Dictionary) -> float:
+	return fate_room(_wrap_width(roundf(r.size.x), float(f.get("wrap_w", 0.0))) - 2.0)
 
 
 ## The width a front's lettering is wrapped at: the card's resting width (the face's wrap_w) while it is drawn larger (lit, rising), so
@@ -475,17 +560,17 @@ static func _fate_lines(fate: String, room: float) -> PackedStringArray:
 			_fates.clear()
 		var rows := PackedStringArray()
 		for beat in fate.split("\n", false):
-			rows.append_array(TarotCard.wrap_lines(beat, room, UiTheme.SIZE_SMALL, null))
+			rows.append_array(TarotCard.wrap_lines(beat, room, fate_size(room), bold_face()))
 		_fates[key] = rows
 	return _fates[key]
 
 
 static func _width(s: String, size: int, face: Font) -> float:
-	return UiTheme.width(s, size) if face == null else face.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	return (text_face() if face == null else face).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
 
 
 ## The front's lettering on a kit piece: dark ink when the piece's middle is light (luminance > 0.45), cream when it is dark; the shadow
-## (1 u down-right) is the opposite tone. Sampled once per piece; no piece: by the metal's name. Returns [ink, shadow].
+## (half a unit down-right) is the opposite tone. Sampled once per piece; no piece: by the metal's name. Returns [ink, shadow].
 static func _ink_pair(piece: String, metal: String) -> Array:
 	if _inks.has(piece):
 		return _inks[piece]
@@ -515,9 +600,10 @@ static func _ink_pair(piece: String, metal: String) -> Array:
 
 
 static func _ink(on: CanvasItem, at: Vector2, s: String, size: int, col: Color, face: Font = null, shade := Color(0.0, 0.0, 0.0, 0.0)) -> void:
+	var by := face if face != null else text_face()
 	if shade.a > 0.0:
-		on.draw_string(face if face != null else UiTheme.font_for(size), at + Vector2.ONE, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, shade)
-	on.draw_string(face if face != null else UiTheme.font_for(size), at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
+		on.draw_string(by, at + Vector2(0.5, 0.5), s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, shade)
+	on.draw_string(by, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
 
 
 static func _ink_col(f: Dictionary) -> Color:
@@ -529,7 +615,7 @@ static func _chips(band: Rect2, tx: Dictionary) -> Array:
 	var out := []
 	var cx := band.position.x + 2.0
 	for d: TraitDef in tx.get("traits", []):
-		var w := minf(UiTheme.width(d.name, UiTheme.SIZE_SMALL) + 6.0, band.end.x - cx - 2.0)
+		var w := minf(_width(d.name, BACK_SIZE, null) + 6.0, band.end.x - cx - 2.0)
 		out.append([Rect2(cx, band.position.y + 2.0, w, band.size.y - 4.0), d.name])
 		cx += w + 3.0
 	return out

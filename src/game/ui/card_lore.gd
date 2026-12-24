@@ -33,10 +33,10 @@ const FATE := {
 ## Points are read off the fitted paintings, on the real light sources; the unknown card's are placed by eye.
 const LIFE := {
 	"warning": [
-		{"kind": "flicker", "at": Vector2(0.62, 0.362), "size": 0.07, "period": 1.7},
-		{"kind": "flicker", "at": Vector2(0.16, 0.559), "size": 0.06, "period": 2.1},
-		{"kind": "flicker", "at": Vector2(0.80, 0.529), "size": 0.06, "period": 1.9},
-		{"kind": "drift", "at": Vector2(0.46, 0.470), "size": 0.3, "period": 13.0},
+		{"kind": "flicker", "at": Vector2(0.17, 0.635), "size": 0.09, "period": 1.7},
+		{"kind": "flicker", "at": Vector2(0.80, 0.690), "size": 0.06, "period": 2.1},
+		{"kind": "glint", "at": Vector2(0.758, 0.580), "size": 0.09, "period": 3.2},
+		{"kind": "drift", "at": Vector2(0.62, 0.480), "size": 0.2, "period": 13.0},
 	],
 	"tax_collector": [
 		{"kind": "flicker", "at": Vector2(0.30, 0.315), "size": 0.08, "period": 1.8},
@@ -95,10 +95,8 @@ const LIFE := {
 		{"kind": "drift", "at": Vector2(0.30, 0.300), "size": 0.24, "period": 12.0},
 	],
 	"silence_witness": [
-		{"kind": "flicker", "at": Vector2(0.25, 0.470), "size": 0.07, "period": 1.9},
-		{"kind": "flicker", "at": Vector2(0.62, 0.583), "size": 0.08, "period": 2.1},
-		{"kind": "flicker", "at": Vector2(0.91, 0.505), "size": 0.06, "period": 2.5},
-		{"kind": "drift", "at": Vector2(0.48, 0.428), "size": 0.26, "period": 11.0},
+		{"kind": "flicker", "at": Vector2(0.52, 0.800), "size": 0.17, "period": 1.6},
+		{"kind": "drift", "at": Vector2(0.36, 0.255), "size": 0.3, "period": 9.0},
 	],
 	"crusade": [
 		{"kind": "flicker", "at": Vector2(0.53, 0.416), "size": 0.1, "period": 0.9, "by_day": true},

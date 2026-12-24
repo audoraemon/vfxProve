@@ -150,11 +150,11 @@ def cut_seal_gem(im: Image.Image, only, kit: Path) -> bool:
 
 
 
-MARKS = [("mark_day", 64), ("mark_night", 64), ("laurel", 96)]
+MARKS = {2: ("laurel", 96)}  # by third of the sheet; the sun and the moon on it are not used
 
 
 def cut_marks(im: Image.Image, kit: Path) -> list:
-    """Cut the sun, the moon and the laurel (left to right, one third of the sheet each) into square pieces; return the names not found."""
+    """Cut the sheet's pieces in MARKS (one third of the sheet each) into square pictures; return the names not found."""
     rgb = im.convert("RGB")
     op = key_alpha(rgb)
     lab, n = components(op, 5)
@@ -165,7 +165,7 @@ def cut_marks(im: Image.Image, kit: Path) -> list:
             thirds.setdefault(min(2, int(ndimage.center_of_mass(m)[1] // (rgb.width / 3))), []).append(i)
     full = cut(rgb, 1.0)
     lost = []
-    for k, (name, px) in enumerate(MARKS):
+    for k, (name, px) in MARKS.items():
         if k not in thirds:
             lost.append(name)
             continue

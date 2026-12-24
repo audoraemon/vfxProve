@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dm1xktbh12isx"
-path="res://.godot/imported/mark_day.png-a8d382d1e5483f57a033c54d755b1d36.ctex"
+uid="uid://08nlikglu67w"
+path="res://.godot/imported/hide_faithful_day.png-317dc999df59e7f9ca7ab77b882588ce.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/cards/kit/mark_day.png"
-dest_files=["res://.godot/imported/mark_day.png-a8d382d1e5483f57a033c54d755b1d36.ctex"]
+source_file="res://assets/cards/hide_faithful_day.png"
+dest_files=["res://.godot/imported/hide_faithful_day.png-317dc999df59e7f9ca7ab77b882588ce.ctex"]
 
 [params]
 

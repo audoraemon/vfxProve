@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://df4tvwn24jyk8"
-path="res://.godot/imported/mark_night.png-cb16752424844377610c30acabde936d.ctex"
+uid="uid://cbvv2sthuvhft"
+path="res://.godot/imported/tax_collector_day.png-b02caa4e2342c7ae0c103aa1c9c419f2.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/cards/kit/mark_night.png"
-dest_files=["res://.godot/imported/mark_night.png-cb16752424844377610c30acabde936d.ctex"]
+source_file="res://assets/cards/tax_collector_day.png"
+dest_files=["res://.godot/imported/tax_collector_day.png-b02caa4e2342c7ae0c103aa1c9c419f2.ctex"]
 
 [params]
 

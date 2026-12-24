@@ -512,7 +512,12 @@ static func _painted_map(t) -> void:
 	var hunted := _open_both()
 	hunted.notice = 100
 	var m3: WorldMap = _make(hunted)[0]
-	t.check(m3.hunt_due("aldermere") and m3.night_lines("aldermere")[0].begins_with("The Hunt: "), "a due Hunt is named on the card (%s)" % [m3.night_lines("aldermere")])
+	t.check(m3.hunt_due("aldermere") and m3.night_lines("aldermere")[0].begins_with(WorldMap.HUNT_LINE.left(-2)), "a due Hunt is named on the card (%s)" % [m3.night_lines("aldermere")])
+	for id in HuntBook.ids():
+		var line: String = WorldMap.HUNT_LINE % String(HuntBook.row(id).title)
+		for k in 2:
+			var row_room: float = m3.plate_row_at("aldermere", k).room
+			t.check(WorldMap._clip(line, row_room) == line, "row %d of the plate shows the whole of '%s' (%.0f of %.0f u)" % [k, line, UiTheme.width(line, UiTheme.SIZE_SMALL), row_room])
 	t.check(m3.night_lines("capital")[0] == "The Hunt is abroad", "and the Capital says why no night waits there")
 	m3.free()
 	var held: WorldMap = _make(_open_both())[0]

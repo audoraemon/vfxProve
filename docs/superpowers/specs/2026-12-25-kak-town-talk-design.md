@@ -1,6 +1,6 @@
 # Town Talk: the town remembers (design)
 
-Date: 2026-12-25. Status: waiting for the user's approval. Nothing is built.
+Date: 2026-12-25. Status: approved by the user on 2026-12-25 ("I approve the design").
 From the #ideas post "Adding some conversation text on citizen npc". Mock-up pictures are in that post.
 A fresh reader checked this document against the code; its seven questions and two corrections are settled in the text.
 
@@ -176,8 +176,8 @@ and change any line.
 
 - **Decoration only.** Talk never moves a person, never changes a mind, a timer, the bell, Suspicion or a mission, and
   never draws from the game's own random numbers. Proof: a run with talk on and the same run with talk off give the same
-  state digest. This needs a small new tool: `tools/dev/state_digest.gd` has no people in it, and `crowd_check.gd` knows
-  only Aldermere and no real powers. Hitstop is off in it, because it reads the wall clock.
+  checksums. (Changed while planning: no new tool. `behaviour_check.gd` plays whole missions with real powers in both
+  towns, so with talk on it must give the checksums already recorded.)
 - **Off** in the reference tools, the test runner, FLOW, scripted runs and captures, as the town's animals are, unless a
   run asks for it with an argument.
 - **Frame rate** is bound by draw calls. Budget: within 1 frame a second of talk off, and at most 6 extra draw calls far
@@ -220,7 +220,7 @@ and its bubble closes. Nobody waits for a line to finish.
 
 ## 9. Done means
 
-1. Same digest with talk on and off, with powers cast in the run, in Aldermere and the Capital.
+1. The recorded checksums again with talk on, with powers cast in the run, in Aldermere and the Capital.
 2. The full suite and all references pass on GitHub with no reference changed.
 3. Frame rate inside the budget of section 7, numbers written down.
 4. Tests: every line fits two rows; no line repeats while others are left; every memory line needs its recorded fact;

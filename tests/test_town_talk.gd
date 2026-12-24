@@ -35,6 +35,7 @@ static func run(t) -> void:
 	_one_a_step(t)
 	_listed_role(t)
 	_roof(t)
+	_third_frame(t)
 	TownTalk.open_all = false
 
 
@@ -513,4 +514,20 @@ static func _roof(t) -> void:
 	talk.attach(null, null)
 	t.check(env.structure_destroyed.get_connections().all(func(c: Dictionary) -> bool: return (c.callable as Callable).get_object() != talk), "and let go")
 	old.free()
+	_end(w)
+
+
+## In the game the brain is stepped every third frame, with the time of all three.
+static func _third_frame(t) -> void:
+	var w := _town()
+	var talk: TownTalk = w[2]
+	_run(talk, 3.0)
+	t.check(talk.talks.size() == 1, "third frame: they talk")
+	var one: TownTalk.Talk = talk.talks[0]
+	var age := one.age
+	talk._process(1.0 / 60.0)
+	talk._process(1.0 / 60.0)
+	t.check(one.age == age, "two frames step nothing")
+	talk._process(1.0 / 60.0)
+	t.near(one.age, age + 3.0 / 60.0, 0.000001, "the third steps the time of all three")
 	_end(w)

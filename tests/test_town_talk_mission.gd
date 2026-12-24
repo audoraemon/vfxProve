@@ -169,7 +169,7 @@ static func _pause(t) -> void:
 	var layer := m._talk_layer
 	var before: float = talk.talks[0].age
 	var first: TownTalk.Talk = talk.talks[0]
-	for i in 3:
+	for i in 3 * TownTalk.STEP_FRAMES:  # the talk is stepped every third frame
 		await t.process_frame
 	t.check(first.age > before, "unfrozen, the talk ages by itself")
 	for order: Array in [[true, false], [false, true]]:

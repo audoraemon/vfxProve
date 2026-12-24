@@ -34,6 +34,9 @@ static func run(t) -> void:
 	_freed(t, w)
 	_open_after_place(t, w)
 	_plate_reads(t, w)
+	_ten_a_second(t, w)
+	_at_once(t, w)
+	_panning(t, w)
 	_done(w)
 
 
@@ -206,6 +209,9 @@ static func _fresh(w: Dictionary) -> TalkLayer:
 	(w.camera as CameraShake).zoom_to(0.85)
 	layer.advance(1.0)
 	layer.advance(1.0)
+	layer.shown = func() -> bool: return false
+	layer.advance(0.001)  # a change of the shown state: the next frame thinks, however short it is
+	layer.shown = Callable()
 	return layer
 
 
@@ -307,16 +313,17 @@ static func _hover(t, w: Dictionary) -> void:
 	layer.advance(0.1)
 	layer.advance(0.1)
 	t.check(_of(layer, TalkLayer.BUBBLE).is_empty() and talk.lines.is_empty(), "0.2 s of rest opens nothing")
-	layer.advance(0.06)
+	layer.advance(0.1)
 	t.check(_of(layer, TalkLayer.BUBBLE).size() == 1 and not talk.lines.is_empty(), "0.25 s opens it, at any zoom")
 	t.check(other.lines.is_empty(), "and only it")
 	WorldView.test_mouse = on + Vector2(0, -20)
 	layer.advance(1.0)
 	t.check(_of(layer, TalkLayer.BUBBLE).size() == 1, "the mouse may move onto its words")
 	WorldView.test_mouse = AWAY
-	layer.advance(0.3)
+	for i in 3:
+		layer.advance(0.1)
 	t.check(_of(layer, TalkLayer.BUBBLE).size() == 1, "it stays 0.3 s after the mouse leaves")
-	layer.advance(0.11)
+	layer.advance(0.1)
 	t.check(layer.drawn().filter(func(i: TalkLayer.Item) -> bool: return i.kind == TalkLayer.BUBBLE and i.wanted).is_empty(), "and closes after 0.4 s")
 	layer.advance(1.0)
 	WorldView.test_mouse = on
@@ -326,9 +333,10 @@ static func _hover(t, w: Dictionary) -> void:
 	WorldView.test_mouse = Vector2(100, 192)
 	layer.advance(1.0)
 	t.check(other.lines.is_empty(), "its talk gone, the next mark under the mouse does not open at once")
-	layer.advance(0.2)
+	layer.advance(0.1)
+	layer.advance(0.1)
 	t.check(other.lines.is_empty(), "its rest starts from nothing")
-	layer.advance(0.06)
+	layer.advance(0.1)
 	t.check(not other.lines.is_empty(), "and opens in its own time")
 
 
@@ -446,8 +454,8 @@ static func _still(t, w: Dictionary) -> void:
 	t.check(layer.redraws == redraws, "two frames with nothing changed ask for no redraw")
 	var p: Person = (w.talk as TownTalk).talks[0].people[0]
 	p.position.x += 3.0
-	layer.advance(0.016)
-	layer.advance(0.016)
+	layer.advance(0.1)
+	layer.advance(0.1)
 	t.check(layer.redraws == redraws + 1, "a mark that moved asks for one")
 	t.check(layer.mouse_filter == Control.MOUSE_FILTER_IGNORE, "the layer leaves the mouse alone")
 
@@ -522,13 +530,96 @@ static func _plate_reads(t, w: Dictionary) -> void:
 	_talk(w, Vector2(300, 200))
 	layer.advance(1.0)
 	var reads := layer.plate_reads
-	for i in 10:
-		layer.advance(0.016)
-	t.check(layer.plate_reads == reads, "not measured again within 0.2 s")
 	var tag := MapTag.new()
 	hud._layout = [{"tag": tag, "c": Vector2(300, 192), "mode": "map", "label": Rect2(), "show": false}]
-	layer.advance(0.016)
-	t.check(_of(layer, TalkLayer.MARK).is_empty(), "a tag is kept clear of at once")
+	layer.advance(0.1)
+	t.check(_of(layer, TalkLayer.MARK).is_empty(), "a tag is kept clear of at the next thought")
+	t.check(layer.plate_reads == reads, "the HUD's own not measured again within 0.2 s")
 	hud._layout = []
-	layer.advance(0.05)
-	t.check(layer.plate_reads == reads + 1, "and measured again after 0.2 s")
+	layer.advance(0.1)
+	t.check(layer.plate_reads == reads + 1, "and measured again after it")
+
+
+## The layer thinks ten times a second; a still picture in between costs nothing and asks for nothing.
+static func _ten_a_second(t, w: Dictionary) -> void:
+	var layer := _fresh(w)
+	_talk(w, Vector2(300, 200))
+	for i in 30:
+		layer.advance(1.0 / 60.0)
+	var thoughts := layer.thoughts
+	var redraws := layer.redraws
+	for i in 60:
+		layer.advance(1.0 / 60.0)
+	t.check(absi(layer.thoughts - thoughts - 10) <= 1, "a second of a still picture takes ten thoughts (%d)" % (layer.thoughts - thoughts))
+	t.check(layer.redraws == redraws, "and no redraw")
+	layer = _fresh(w)
+	_talk(w, Vector2(300, 200))
+	var steps: Array = []
+	for i in 8:
+		layer.advance(1.0 / 60.0)
+		steps.append(_of(layer, TalkLayer.MARK)[0].alpha())
+	t.check(steps[0] < steps[1] and steps[1] < steps[2] and steps[7] == 1.0, "a fade moves every frame, thought or not (%s)" % [steps])
+	(w.talk as TownTalk).talks.clear()
+	for i in 30:
+		layer.advance(1.0 / 60.0)
+	t.check(layer.drawn().is_empty() and layer._items.is_empty(), "and what has faded out goes")
+
+
+## What the player does is answered on the next frame.
+static func _at_once(t, w: Dictionary) -> void:
+	var layer := _fresh(w)
+	_talk(w, Vector2(300, 200))
+	layer.advance(1.0)
+	var thoughts := layer.thoughts
+	layer.advance(0.001)
+	t.check(layer.thoughts == thoughts, "a short frame with nothing new does not think")
+	(w.camera as CameraShake).zoom_to(1.2)
+	layer.advance(0.001)
+	var opened: bool = not (w.talk as TownTalk).talks[0].lines.is_empty()
+	t.check(layer.thoughts == thoughts + 1 and opened, "the zoom crossing ZOOM_OPEN: at once, its words asked for")
+	layer.folded = func() -> bool: return true
+	layer.advance(0.001)
+	t.check(layer.thoughts == thoughts + 2, "a power picked: at once")
+	layer.folded = Callable()
+	layer.advance(0.001)
+	t.check(layer.thoughts == thoughts + 3, "and let go")
+	(w.screen as Control).size = Vector2(700, 360)
+	layer.advance(0.001)
+	t.check(layer.thoughts == thoughts + 4, "the view's size changed: at once")
+	(w.screen as Control).size = VIEW
+	layer.advance(0.001)
+
+
+## Between thoughts the marks go with the camera; a bubble, held inside the screen, is placed anew.
+static func _panning(t, w: Dictionary) -> void:
+	var view: SubViewport = w.view
+	var layer := _fresh(w)
+	var talk := _talk(w, Vector2(300, 200))
+	for i in 30:
+		layer.advance(1.0 / 60.0)
+	var thoughts := layer.thoughts
+	var over := true
+	for i in 60:
+		view.canvas_transform = Transform2D(0.0, Vector2(-i - 1, 0))
+		layer.advance(1.0 / 60.0)
+		var marks := _of(layer, TalkLayer.MARK)
+		var p: Person = talk.people[0]
+		var tip := (view.canvas_transform * p.tag_top()).round() - Vector2(0, 1)
+		over = over and marks.size() == 1 and marks[0].box == Rect2(tip - Vector2(7, 16), Vector2(15, 16))
+	t.check(over, "a panning camera: every frame the mark is over the head")
+	t.check(absi(layer.thoughts - thoughts - 10) <= 1, "with no more thoughts than a still one (%d)" % (layer.thoughts - thoughts))
+	view.canvas_transform = Transform2D.IDENTITY
+	layer = _fresh(w)
+	_talk(w, Vector2(90, 200))
+	(w.camera as CameraShake).zoom_to(1.2)
+	layer.advance(1.0)
+	var inside := true
+	var held := false
+	for i in 70:
+		view.canvas_transform = Transform2D(0.0, Vector2(-i - 1, 0))
+		layer.advance(1.0 / 60.0)
+		var bubbles := _of(layer, TalkLayer.BUBBLE)
+		inside = inside and bubbles.size() == 1 and Rect2(Vector2.ZERO, VIEW).encloses(bubbles[0].box)
+		held = held or (bubbles.size() == 1 and bubbles[0].box.position.x == 0.0)
+	t.check(inside and held, "near: a bubble at the screen's edge stays inside it on every frame")
+	view.canvas_transform = Transform2D.IDENTITY

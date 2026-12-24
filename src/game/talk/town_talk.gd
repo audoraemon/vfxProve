@@ -36,6 +36,8 @@ const QUIET := 3
 const SEED_OFFSET := 73
 ## How far outside the camera's rect a person still counts as in view, in pixels.
 const VIEW_MARGIN := 64.0
+## The game steps the talk every this many frames, with the time of all of them: nothing in a talk needs every frame.
+const STEP_FRAMES := 3
 ## The mark a danger's or a deed's look is drawn with.
 const LOOK_MARKS := {&"lightning": &"lightning", &"fire": &"fire", &"storm": &"wind", &"flood": &"water", &"quake": &"crack",
 	&"miasma": &"sick", Suspicion.UNNATURAL: &"eye", Suspicion.NOISE: &"eye"}
@@ -131,6 +133,9 @@ var _since := SCAN_EVERY
 var _tags_age := SCAN_EVERY
 ## Where the looking over of talks has got to.
 var _check := 0
+## Frames since the last step, and their time.
+var _frames := 0
+var _owed := 0.0
 
 
 func _init() -> void:
@@ -158,6 +163,8 @@ func setup(crowd: Crowd, memory: TownMemory, seed_value: int) -> TownTalk:
 	_rng.seed = seed_value + SEED_OFFSET
 	_used.clear()
 	started = 0
+	_frames = 0
+	_owed = 0.0
 	crowd.danger_landed.connect(_on_danger_landed)
 	return self
 
@@ -191,7 +198,14 @@ func clear() -> void:
 
 
 func _process(delta: float) -> void:
-	step(delta)
+	_owed += delta
+	_frames += 1
+	if _frames < STEP_FRAMES:
+		return
+	var due := _owed
+	_frames = 0
+	_owed = 0.0
+	step(due)
 
 
 func _exit_tree() -> void:

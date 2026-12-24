@@ -3,7 +3,9 @@ extends Control
 ## Town Talk on screen: a small mark over each talking group (TalkMarks), and its words in a bubble when the player zooms
 ## in or rests the mouse on the mark. It reads TownTalk and the camera, asks a talk for its words (open()) when they are to
 ## be shown, and lies under the HUD. It covers no plate and no tag, no two of its boxes lie on each other, it takes no
-## click, and it redraws only when what it shows has changed.
+## click, and it redraws only when what it shows has changed. It thinks ten times a second (who gets a mark, what opens,
+## what is in the way) and at once when the player changes something; in between, a frame only moves what is shown with
+## the camera and the fades, and does nothing when neither changed.
 
 ## Marks on screen at most, and bubbles.
 const MARKS_MAX := 14
@@ -24,6 +26,10 @@ const FADE_STEPS := 8.0
 const PLATES_EVERY := 0.2
 ## Rows a line takes at most (the words are written to fit).
 const ROWS_MAX := 2
+## Seconds from one thought to the next when nothing asks for one sooner.
+const THINK_EVERY := 0.1
+## Frames' times are added up in floats: six of 1/60 are a hair under 0.1.
+const _HAIR := 0.001
 const FILL := {&"daily": Color("f2e8cf"), &"worry": Color("f0c868"), &"fear": Color("e8604f"), &"faith": Color("b79ae8")}
 const INK := Color("1a1420")
 
@@ -71,6 +77,8 @@ var shown := Callable()
 var redraws := 0
 ## Times the HUD's own plates have been measured.
 var plate_reads := 0
+## Times it has thought.
+var thoughts := 0
 
 var _talk: TownTalk
 var _hud: Hud
@@ -79,6 +87,18 @@ var _camera: CameraShake
 var _fixed: Array[Rect2] = []
 var _fixed_age := PLATES_EVERY
 var _near := false
+## What the last thought was made with, and how long ago: a change to any of it asks for another at once.
+var _since := THINK_EVERY
+var _xf := Transform2D.IDENTITY
+var _view := Vector2.ZERO
+var _folding := false
+## A bubble is wanted: it is held inside the screen, so a camera that moves has it placed anew.
+var _boxed := false
+## Something is still growing or fading.
+var _fading := false
+## The plates and bubbles of the last thought, which a fading item gives way to.
+var _plates: Array[Rect2] = []
+var _taken: Array[Rect2] = []
 ## [talk's instance id, kind] -> its Item.
 var _items := {}
 ## What was drawn last, to tell whether anything changed.
@@ -101,6 +121,8 @@ func setup(talk: TownTalk, hud: Hud, camera: CameraShake) -> TalkLayer:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE  # the player is aiming at the town
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_since = THINK_EVERY  # a later act's Hud: look again at once
+	_fixed_age = PLATES_EVERY
 	return self
 
 
@@ -166,18 +188,45 @@ func advance(delta: float) -> void:
 	if not _showing():
 		_items.clear()
 		_spots = []
+		_since = THINK_EVERY
 		_fixed_age = PLATES_EVERY
+		_boxed = false
+		_fading = false
 		_hover_reset()
 		_redraw_if_changed()
 		return
 	var view := _hud.view_size()
 	var xf := _hud.world_xf()
-	_near = near_open(_near, _camera.logical_zoom())
-	var cands := _candidates(xf, view)
+	var near := near_open(_near, _camera.logical_zoom())
+	var folding: bool = folded.is_valid() and folded.call()
+	var moved := xf != _xf
+	_since += delta
 	_fixed_age += delta
+	var think := _since >= THINK_EVERY - _HAIR or near != _near or folding != _folding or view != _view or (moved and _boxed)
+	_near = near
+	_folding = folding
+	_view = view
+	_xf = xf
+	if think:
+		_think(xf, view)
+	elif not moved and not _fading:
+		return
+	elif moved:
+		for item: Item in _items.values():
+			item.box.position = _tip(xf, item.world) + item.offset
+	_fade(delta, xf)
+	_redraw_if_changed()
+
+
+## Who gets a mark, whose words are wanted, what is in the way: the wanted items and where they stand.
+func _think(xf: Transform2D, view: Vector2) -> void:
+	var since := _since  # the mouse has rested, or been away, this long
+	_since = 0.0
+	thoughts += 1
+	var cands := _candidates(xf, view)
 	var plates: Array[Rect2] = []
 	if not cands.is_empty() or not _items.is_empty():  # read only when there is something to keep off them
-		if _fixed_age >= PLATES_EVERY:
+		if _fixed_age >= PLATES_EVERY - _HAIR:
 			_fixed = _hud.fixed_plates()
 			_fixed_age = 0.0
 			plate_reads += 1
@@ -186,16 +235,15 @@ func advance(delta: float) -> void:
 	cands = cands.filter(func(c: Dictionary) -> bool: return not _meets(_mark_box(c.at), plates))
 	var chosen := choose(cands, view, MARKS_MAX)
 	_spots = chosen
-	var folding: bool = folded.is_valid() and folded.call()
-	if folding:
+	if _folding:
 		_hover_reset()
 	else:
-		hover(WorldView.mouse_in_view(self), delta)
+		hover(WorldView.mouse_in_view(self), since)
 	for item: Item in _items.values():
 		item.wanted = false
 	var taken: Array[Rect2] = []  # every bubble placed, its tail with it
 	var opened := {}  # talk id -> its bubble
-	if not folding:
+	if not _folding:
 		for c: Dictionary in _to_open(chosen, view):
 			_place_bubble(c, xf, view, plates, taken, opened)
 		# The lines before go in after every present line, which they give way to.
@@ -208,8 +256,9 @@ func advance(delta: float) -> void:
 			_put(item, c.head, c.at, _mark_box(c.at))
 			item.mark = t.mark
 			item.mood = t.mood
-	_fade(delta, xf, plates, taken)
-	_redraw_if_changed()
+	_plates = plates
+	_taken = taken
+	_boxed = not opened.is_empty()
 
 
 func _showing() -> bool:
@@ -350,9 +399,10 @@ static func _put(item: Item, head: Vector2, tip: Vector2, box: Rect2) -> void:
 	item.wanted = true
 
 
-## Those wanted grow stronger; the others follow the camera while they fade, and go at once when they would lie on a plate
+## Every frame's share of the fades. Those wanted grow stronger; the others follow the camera while they fade, and go at once when they would lie on a plate
 ## or on something now shown. A closing bubble may fade over its own talk's mark, which comes in under it.
-func _fade(delta: float, xf: Transform2D, plates: Array[Rect2], taken: Array[Rect2]) -> void:
+func _fade(delta: float, xf: Transform2D) -> void:
+	_fading = false
 	var marks: Array = []  # the wanted ones
 	for item: Item in _items.values():
 		if item.wanted and item.kind == MARK:
@@ -361,12 +411,15 @@ func _fade(delta: float, xf: Transform2D, plates: Array[Rect2], taken: Array[Rec
 		var item: Item = _items[key]
 		if item.wanted:
 			item.strength = minf(item.strength + delta / FADE_IN, 1.0)
+			_fading = _fading or item.strength < 1.0
 			continue
 		item.strength = maxf(item.strength - delta / FADE_OUT, 0.0)
 		item.box.position = _tip(xf, item.world) + item.offset
 		var covers := marks.any(func(m: Item) -> bool: return (item.kind == MARK or m.talk != item.talk) and m.box.intersects(item.box))
-		if item.strength <= 0.0 or covers or _meets(item.box, plates) or _meets(item.box, taken):
+		if item.strength <= 0.0 or covers or _meets(item.box, _plates) or _meets(item.box, _taken):
 			_items.erase(key)
+		else:
+			_fading = true
 
 
 ## Rests the mouse on a mark to open it, at any zoom: HOVER_IN to open, HOVER_OUT after leaving to close. The open one's

@@ -1,8 +1,8 @@
 {
- "hash": "0d0bff911ff1485f",
- "updated": "2026-12-25T05:00:31+07:00",
+ "hash": "269edbfdc256e992",
+ "updated": "2026-12-25T05:06:36+07:00",
  "changes": {
-  "date": "<t:1798149631:f>",
+  "date": "<t:1798149996:f>",
   "items": []
  },
  "snapshot": {
@@ -1821,7 +1821,7 @@
     "title": "Town Talk: citizens talk, and talk about what you did",
     "status": "doing",
     "area": "Town",
-    "needs_you": true,
+    "needs_you": false,
     "branch": "feat/town-talk",
     "updated": "2026-12-25",
     "order": 1
@@ -2635,18 +2635,18 @@
    },
    {
     "name": "feat/town-talk",
-    "ahead": 3,
+    "ahead": 4,
     "behind": 0,
     "date": "2026-12-25",
-    "subject": "docs: Town Talk design approved; the build plan",
+    "subject": "feat(talk): the words' format, and which facts a line needs",
     "pushed": false
    },
    {
     "name": "feat/people-hd",
-    "ahead": 2,
+    "ahead": 3,
     "behind": 0,
     "date": "2026-12-25",
-    "subject": "feat(people): sharper people drawn at three quarters, lamplight on people eased",
+    "subject": "feat(people): the whole town in the sharper art, on by default",
     "pushed": false
    },
    {

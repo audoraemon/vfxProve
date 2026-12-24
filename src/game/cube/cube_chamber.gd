@@ -18,7 +18,12 @@ var wall := 1.0
 var maze_seed := 20261211
 var seats := 8
 var reserve := 16
-var replace_gap := 4.0
+## Replacements come out together: up to `replace_group` of them, every `replace_gap` seconds while a seat is empty (third review: one every 4 s
+## walked out alone, straight onto a waiting soldier's blade).
+var replace_gap := 10.0
+var replace_group := 4
+## They wait inside while a soldier who can strike stands within this of the open gate.
+var gate_watch := 4.0
 var stones := 4
 ## Gate slots (first review, 2026-12-24: seven, was four): the shortcuts a raised gate closes, and one on each entrance's own way.
 var shortcuts := 5

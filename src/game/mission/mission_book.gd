@@ -1180,7 +1180,8 @@ static func cube_t1() -> MissionDef:
 	m.goal = "Grow the Sapling before dawn"
 	m.goal_label = "The Sapling ripens"
 	m.lose = "Dawn comes, or too few believers are left."
-	m.lose_titles = {CubeDirector.LOST_NONE: "NO BELIEVER IS LEFT", CubeDirector.LOST_FEW: "TOO FEW ARE LEFT TO CHANT"}
+	m.lose_titles = {CubeDirector.LOST_NONE: "NO BELIEVER IS LEFT", CubeDirector.LOST_FEW: "TOO FEW ARE LEFT TO CHANT",
+		CubeDirector.LOST_LATE: "DAWN IS TOO NEAR"}
 	m.city = &"cube_t1"
 	m.slots = 4  # the default loadout is two keys of each of two types
 	m.dp_capacity = 0

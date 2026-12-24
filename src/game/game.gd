@@ -2551,6 +2551,21 @@ func _stage_cube(show: String) -> void:
 				d.grow(47.0)
 				await _pass(_cube_hold(5.0))
 				return
+			if arg.ends_with("gate"):
+				# Dev only (third review): six seats empty and a soldier at the open Believer Gate; he falls, and four believers come out together.
+				_cube_look()
+				var door: Vector2 = d.maze.believer_gates()[d.believers.open_gate]
+				var guard: Person = d.party().soldiers[0]
+				guard.ground_pos = d.snap(door)
+				guard.send_to_post(d.snap(door), false, true)
+				var ring := d.believers.seated()
+				for i in 6:
+					ring[i].die(&"smite")
+				await _pass(11.5)
+				if is_instance_valid(guard):
+					guard.die(&"smite")
+				await _pass(_cube_hold(12.0))
+				return
 			if arg.ends_with("stone"):
 				# Dev only (second review): an inquisitor at the court's far corner walks to the Lantern stone and lights it.
 				_cube_look()

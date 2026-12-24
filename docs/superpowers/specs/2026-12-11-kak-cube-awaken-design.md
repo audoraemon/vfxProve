@@ -306,4 +306,9 @@ The user played Tier 1 and asked for six things. These replace the numbers above
   "dawn is the only way to lose". An empty reserve is announced once, before it is too late.
 - **Lantern stone.** Its rule is unchanged. It has no label until an inquisitor walks into the court; then "STOPS THE TREE IN n" counts his
   walk and the 3 s of lighting, and red dashes run from the stone to the tree. While it burns it reads "THE TREE IS STOPPED".
+- **Replacements (third review).** Up to 4 believers come out together, 10 s after a seat empties and every 10 s after that (was one every 4 s).
+  They wait inside while a soldier who can strike stands within 4 units of the open gate, or while nobody chants and soldiers stand in the
+  court; the wait counts, so they come out as soon as it is clear. The gate shows "4 COME IN n", "GATE HELD" or "WAITING - CLEAR THE COURT".
+  Measured over four nights with the player idle for 110 s: 3 die on the walk (24 with the gate rule alone).
+- **Too late.** With believers in reserve the rite is lost as soon as even a full ring could not ripen the tree by dawn ("DAWN IS TOO NEAR").
 - **Court.** The statue wall on the court's north side is removed (the user's request).

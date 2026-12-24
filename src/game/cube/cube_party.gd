@@ -129,6 +129,20 @@ func stone_in() -> float:
 	return walk + _d.chamber.light_seconds
 
 
+## Whether one of its soldiers could strike whoever steps out at `at`: within `reach`, still working (not walking out) and with his wits about him
+## (not frightened, asleep, held or lured).
+func guards(at: Vector2, reach: float) -> bool:
+	for v in soldiers:
+		if not _here(v):
+			continue
+		var p: Person = v
+		if p.ground_pos.distance_to(at) > reach or p.held_by_god() or int((_job[p.get_instance_id()] as Dictionary).role) == Role.RETREAT:
+			continue
+		if not p.mind in [Person.Mind.PANIC, Person.Mind.FLEE, Person.Mind.ASLEEP]:
+			return true
+	return false
+
+
 ## Every member still in the maze and alive.
 func members() -> Array[Person]:
 	var out: Array[Person] = []

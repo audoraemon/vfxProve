@@ -67,12 +67,12 @@ static func _growth(t) -> void:
 	d._force_lit(false)
 	_run(s, 10.0)
 	t.check(d.growth.value > g and d.not_growing() == "", "put out, it grows again")
-	# Pace: two chanters, 100 s of dawn left.
+	# Pace: two chanters, 200 s of dawn left (a full ring could still do it).
 	for i in 2:
 		d.believers.seated()[0].die(&"smite")
 	_run(s, 0.2)
-	rules.time_left = 100.0
-	t.check(d.believers.chanting() == 2 and not d.will_ripen() and "AT THIS PACE THE TREE WILL NOT RIPEN" in d.hud_lines(), "loss warned in advance")
+	rules.time_left = 200.0
+	t.check(d.believers.chanting() == 2 and d.hopeless() == "" and not d.will_ripen() and "AT THIS PACE THE TREE WILL NOT RIPEN" in d.hud_lines(), "loss warned in advance")
 	t.check(CubeGrowth.will_ripen(50.0, 1.0, 50.0) and not CubeGrowth.will_ripen(50.0, 1.0, 49.0), "the pace arithmetic")
 	# And in Plan the pace line is not shown.
 	d.phase = CubeDirector.Phase.PLAN
@@ -120,6 +120,7 @@ static func _hopeless(t) -> void:
 	var banners: Array[String] = []
 	rules.banner.connect(func(b: String) -> void: banners.append(b))
 	d.quiet = true
+	d.growth.add(99.0)  # one believer alone can still do the last of it
 	d.believers.reserve = 1
 	d.begin()
 	for p in d.believers.seated():
@@ -149,11 +150,18 @@ static func _hopeless(t) -> void:
 	rules.time_left = 5.0
 	_run(s, 0.2)
 	t.check(rules.finished and not rules.won and rules.result().reason == CubeDirector.LOST_FEW, "not by dawn: lost at once (%s)" % [rules.result().reason])
+	var late := CD._world()
+	late.d.quiet = true
+	late.d.begin()
+	late.rules.time_left = 230.0
+	_run(late, 0.2)
+	t.check(late.rules.finished and late.rules.result().reason == CubeDirector.LOST_LATE, "a full ring and a full reserve, but dawn too near for a new tree: lost at once")
+	CD._done(late)
 	t.check(ResultsScreen.title_for(false, CubeDirector.LOST_FEW, MissionBook.get_mission("cube_t1")) == "TOO FEW ARE LEFT TO CHANT", "the results say why")
 	CD._done(s)
 
 
-## A seated believer killed in the Fight: 4.0 s later a replacement appears at the open gate, walks to that seat and kneels; two deaths at
+## A seated believer killed in the Fight: 10 s later (third review) a replacement appears at the open gate, walks to that seat and kneels; two deaths at
 ## once give arrivals 4.0 s apart.
 static func _replacement(t) -> void:
 	var s := CD._world()
@@ -163,31 +171,40 @@ static func _replacement(t) -> void:
 	var gate := d.maze.believer_gates()[d.believers.open_gate]
 	var dead := d.believers.seated()[0]
 	dead.die(&"smite")
-	_run(s, 3.5)
+	_run(s, 9.5)
+	t.check(d.believers.waiting() == 1 and d.tags().any(func(g: MapTag) -> bool: return g.label == CubeDirector.TAG_COMING % [1, 1]), "the open gate counts down to him")
 	t.check(d.believers.walkers().is_empty() and d.believers.reserve == 16 and d.believers.chanting() == 7, "no replacement before the gap")
 	_run(s, 0.8)
 	var w := d.believers.walkers()
-	t.check(w.size() == 1 and d.believers.reserve == 15, "4.0 s later one arrives (reserve 15)")
+	t.check(w.size() == 1 and d.believers.reserve == 15, "10 s later one arrives (reserve 15)")
 	if w.size() == 1:
 		t.check(w[0].ground_pos.distance_to(gate) < 3.0, "at the open Believer Gate (%.1f away)" % w[0].ground_pos.distance_to(gate))
 	var walker: Person = w[0] if w.size() == 1 else null
 	_run(s, 40.0)
 	t.check(d.believers.chanting() == 8 and d.believers.walkers().is_empty() and walker != null and d.believers.seated().has(walker), "he walks to the empty seat and kneels")
 	t.check(walker != null and walker.compel_pose == &"kneel" and walker.ground_pos.distance_to(d.maze.seats()[0]) < 0.6, "kneeling on that seat")
-	# Two at once.
+	# Six at once: four come out together, side by side, the other two 10 s after them.
 	var seated := d.believers.seated()
-	seated[0].die(&"smite")
-	seated[1].die(&"smite")
-	var arrivals: Array[float] = []
+	for i in 6:
+		seated[i].die(&"smite")
+	var arrivals: Array = []
 	var left := d.believers.reserve
 	var clock := 0.0
-	for i in 220:
+	for i in 440:
 		_run(s, 0.05)
 		clock += 0.05
 		if d.believers.reserve < left:
-			arrivals.append(clock)
+			arrivals.append([snappedf(clock, 0.1), left - d.believers.reserve])
 			left = d.believers.reserve
-	t.check(arrivals.size() == 2 and absf((arrivals[1] - arrivals[0]) - 4.0) < 0.15 and absf(arrivals[0] - 4.0) < 0.15, "two deaths: arrivals 4.0 s apart (%s)" % [arrivals])
+			if arrivals.size() == 1:
+				var out := d.believers.walkers()
+				var apart := true
+				for a in out.size():
+					for b in a:
+						apart = apart and out[a].ground_pos.distance_to(out[b].ground_pos) > 0.3
+				t.check(apart, "they step out side by side")
+	t.check(arrivals.size() == 2 and arrivals[0][1] == 4 and arrivals[1][1] == 2 and absf(arrivals[0][0] - 10.0) < 0.2 and absf(arrivals[1][0] - arrivals[0][0] - 10.0) < 0.2,
+		"six deaths: 4 come after 10 s, 2 after 10 more (%s)" % [arrivals])
 	CD._done(s)
 	# The reserve ends the replacements.
 	s = CD._world()
@@ -197,7 +214,7 @@ static func _replacement(t) -> void:
 	d.believers.reserve = 1
 	d.believers.seated()[0].die(&"smite")
 	d.believers.seated()[1].die(&"smite")
-	_run(s, 30.0)
+	_run(s, 45.0)
 	t.check(d.believers.reserve == 0 and d.believers.chanting() == 7, "an empty reserve: one replacement, one seat stays empty")
 	CD._done(s)
 
@@ -211,7 +228,7 @@ static func _held(t) -> void:
 	_run(s, 10.0)
 	t.check(d.believers.walkers().is_empty() and d.believers.reserve == 16, "a death in Plan spawns nobody")
 	d.begin()
-	_run(s, 4.3)
+	_run(s, 10.3)
 	var w := d.believers.walkers()
 	t.check(w.size() == 1, "after Begin the replacement comes")
 	if w.size() == 1:
@@ -247,7 +264,7 @@ static func _cut_off(t) -> void:
 	_seal(d)
 	t.check(not d._grid.reaches(d.maze.believer_gates()[0], seats[0]) and not d._grid.reaches(d.maze.believer_gates()[1], seats[0]), "the forced cut: no gate reaches a seat")
 	d.believers.seated()[0].die(&"smite")
-	_run(s, 12.0)
+	_run(s, 14.0)
 	t.check(d.believers.walkers().is_empty() and d.believers.reserve == 16 and d.believers.chanting() == 7, "cut off: no spawn, the reserve is unchanged")
 	CD._done(s)
 	s = CD._world()
@@ -255,7 +272,7 @@ static func _cut_off(t) -> void:
 	d.quiet = true
 	d.begin()
 	d.believers.seated()[0].die(&"smite")
-	_run(s, 4.3)
+	_run(s, 10.3)
 	var w := d.believers.walkers()
 	t.check(w.size() == 1 and d.believers.reserve == 15, "a walker is on his way")
 	var walker: Person = w[0] if w.size() == 1 else null
@@ -300,7 +317,7 @@ static func _switch(t) -> void:
 	# The replacement uses the open gate.
 	d.phase = CubeDirector.Phase.FIGHT
 	d.believers.seated()[0].die(&"smite")
-	_run(s, 4.3)
+	_run(s, 10.3)
 	var w := d.believers.walkers()
 	t.check(w.size() == 1 and w[0].ground_pos.distance_to(d.maze.believer_gates()[1]) < 3.0, "the walker came in at the gate that was open")
 	CD._done(s)

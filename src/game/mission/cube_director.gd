@@ -51,9 +51,20 @@ const WHY_NONE := "NO BELIEVER CHANTS"
 const NOT_GROWING := "THE TREE IS NOT GROWING - "
 ## The reserve is spent (second review): said once, for from here every chanter lost is lost for good.
 const LAST_BANNER := "NO BELIEVERS IN RESERVE - KEEP THE LAST ONES ALIVE"
-## lost_reason()'s two: no believer lives, or those who do cannot ripen the tree by dawn.
+## lost_reason()'s first two: no believer lives, or those who do cannot ripen the tree by dawn.
 const LOST_NONE := "chant_none"
 const LOST_FEW := "chant_few"
+## And a third: even a full ring from now on could not ripen it by dawn.
+const LOST_LATE := "chant_late"
+## The open Believer Gate while seats wait for believers (third review): how many come out and when, or that they
+## wait inside for the soldiers at the gate, or in a court where nobody chants any more, to be cleared.
+const TAG_COMING := "%d COME IN %d"
+const TAG_HELD := "GATE HELD"
+const HELD_BANNER := "SOLDIERS HOLD THE BELIEVER GATE - CLEAR IT, OR PRESS G"
+const WHY_HELD := "SOLDIERS HOLD THE BELIEVER GATE"
+const TAG_COURT := "WAITING - CLEAR THE COURT"
+const COURT_BANNER := "SOLDIERS HOLD THE COURT - CLEAR IT AND YOUR BELIEVERS COME"
+const WHY_COURT := "SOLDIERS HOLD THE COURT"
 const PACE_WARNING := "AT THIS PACE THE TREE WILL NOT RIPEN"
 ## A power that moves someone no further than this (the most the law sets a man back at its edge, LawZone.CARRIED) only has to put him on ground; further, the road to the tree is judged too.
 const SEND_NUDGE := LawZone.CARRIED
@@ -79,6 +90,9 @@ var quarter := 0
 ## Why the believers can no longer ripen the tree (LOST_NONE, LOST_FEW), "" while they can or when the rite ended another way.
 var _hopeless := ""
 var _last_said := false
+## The gate's hold said; said again only after believers have come out.
+var _held_said := false
+var _reserve_seen := 0
 ## The bench (`--bench`): Begin at once, a new party the moment one ends, the growth held at 0, so the night never ripens or ends.
 var benching := false
 ## The input and drawing layer (a child of the Cube's art), or null where there is no art (tests).
@@ -322,6 +336,7 @@ func step(delta: float) -> void:
 		growth.value = 0.0
 		return _bench_step()
 	growth.step(delta, believers.chanting(), lit())
+	_say_held()
 	_settle()
 	if phase == Phase.FIGHT and _wave_over():
 		_end_party()
@@ -378,17 +393,45 @@ func _settle() -> void:
 		layer.sync()
 
 
-## Why the tree can no longer ripen (second review), "" while it can: nothing but the chant grows it, so with the reserve spent the rite is over
-## when no believer lives, or when those who do could not ripen it by dawn even chanting unbroken.
+## Why the tree can no longer ripen (second review), "" while it can: nothing but the chant grows it, so the rite is over when no believer lives or
+## is in reserve, or when the most who could chant from now on (a full ring at best) could not ripen it by dawn.
 func hopeless() -> String:
-	if believers == null or believers.reserve > 0 or growth.ripe():
+	if believers == null or growth.ripe():
 		return ""
-	var left := believers.all().size()
-	if left == 0:
+	var left := mini(believers.all().size() + believers.reserve, maze.seats().size())
+	if left <= 0:
 		return LOST_NONE
 	if rules != null and not CubeGrowth.will_ripen(growth.value, growth.rate(left), rules.time_left + 1.0):
-		return LOST_FEW
+		return LOST_LATE if left >= maze.seats().size() else LOST_FEW
 	return ""
+
+
+## Whether a soldier who can strike stands at the open Believer Gate (third review: the believers wait inside while one does).
+func gate_guarded() -> bool:
+	var at := maze.believer_gates()[believers.open_gate]
+	return _groups.any(func(g: CubeParty) -> bool: return g.guards(at, chamber.gate_watch))
+
+
+## Why the replacements wait inside (WHY_HELD, WHY_COURT), "" while they may come: a soldier at the open gate, or the ring dead and soldiers in
+## the court (with nobody left on a seat they hunt whoever walks in, CubeParty._foe()). Believers who still chant keep them busy.
+func why_waiting() -> String:
+	if gate_guarded():
+		return WHY_HELD
+	if believers.chanting() == 0 and _groups.any(func(g: CubeParty) -> bool: return g.guards(maze.tree_at(), CubeParty.ENGAGE)):
+		return WHY_COURT
+	return ""
+
+
+## Says why they wait inside, once until believers have come out again.
+func _say_held() -> void:
+	if believers.reserve < _reserve_seen:
+		_held_said = false
+	_reserve_seen = believers.reserve
+	var why := why_waiting() if not _held_said and believers.waiting() > 0 else ""
+	if why != "":
+		_held_said = true
+		if rules != null:
+			rules.banner.emit(HELD_BANNER if why == WHY_HELD else COURT_BANNER)
 
 
 func lost_reason() -> String:
@@ -562,7 +605,7 @@ func not_growing() -> String:
 	if lit():
 		return WHY_LIT
 	if believers.chanting() == 0:
-		return WHY_NONE
+		return why_waiting() if believers.waiting() > 0 and why_waiting() != "" else WHY_NONE
 	return ""
 
 
@@ -724,6 +767,13 @@ func tags() -> Array[MapTag]:
 	var next := next_entrances()
 	for k in spawns.size():
 		out.append(MapTag.place(spawns[k], LegendPanel.DANGER, TAG_NEXT if next.has(k) else TAG_IN, 0.0, true))
+	if phase == Phase.FIGHT and believers.waiting() > 0:
+		var door := maze.believer_gates()[believers.open_gate]
+		var why := why_waiting()
+		if why != "":
+			out.append(MapTag.place(door, LegendPanel.DANGER, TAG_HELD if why == WHY_HELD else TAG_COURT, 0.0, true))
+		else:
+			out.append(MapTag.place(door, LegendPanel.TARGET, TAG_COMING % [believers.waiting(), maxi(ceili(believers.next_in()), 1)], 0.0, false))
 	if phase == Phase.PLAN:
 		for i in maze.slots().size():
 			out.append(MapTag.place(maze.slots()[i].at, LegendPanel.PLACE, "%d%s" % [i + 1, " UP" if raised[i] else ""], 0.0, false))
@@ -736,7 +786,7 @@ func tour() -> Array:
 	out.append([maze.stone_at(), "The Lantern stone. An inquisitor who stands here for 3 seconds stops the tree until he dies or leaves."])
 	var spawns := maze.entrance_spawns()
 	out.append([spawns[0], "Halcyon's parties walk in from both ends, one group behind another. Raise gate stones to lengthen their road."])
-	out.append([maze.believer_gates()[believers.open_gate], "The Believer Gates. Replacement believers step in at the open one. Press G or click a gate to open the other."])
+	out.append([maze.believer_gates()[believers.open_gate], "The Believer Gates. Up to 4 replacements come out of the open one every 10 seconds, never into a soldier's reach. Press G or click a gate to open the other."])
 	return out
 
 

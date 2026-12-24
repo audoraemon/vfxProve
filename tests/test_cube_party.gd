@@ -93,7 +93,25 @@ static func _march(t) -> void:
 	_run(s, 40.0, watch)
 	t.check(_at_gate(d, party) == 1 and _on_ring(d, party) == 2, "1 blocker for 3 soldiers (%d at the gate, %d on the ring)" % [_at_gate(d, party), _on_ring(d, party)])
 	t.check(d.believers.chanting() < 8, "soldiers kill chanting believers (%d chant)" % d.believers.chanting())
-	t.check(died_at.any(func(v: Vector2) -> bool: return v.distance_to(gate) < 6.0) and d.believers.reserve < d.chamber.reserve, "a blocker kills a replacement as it steps in (%s died, reserve %d)" % [died_at, d.believers.reserve])
+	t.check(d.gate_guarded() and not died_at.any(func(v: Vector2) -> bool: return v.distance_to(gate) < 6.0) and d.believers.reserve >= d.chamber.reserve - d.chamber.replace_group,
+		"while he holds the gate the replacements wait inside (%s died, reserve %d)" % [died_at, d.believers.reserve])
+	t.check(d.believers.waiting() > 0 and banners.count(CubeDirector.HELD_BANNER) == 1 and d.tags().any(func(g: MapTag) -> bool: return g.label == CubeDirector.TAG_HELD), "and the gate says so")
+	var blocker: Person = null
+	for p in party.soldiers:
+		if p.is_alive() and p.ground_pos.distance_to(gate) < 4.5:
+			blocker = p
+	var kept := d.believers.reserve
+	if blocker != null:
+		blocker.die(&"smite")
+	_run(s, 0.3)
+	if d.believers.chanting() == 0:
+		t.check(d.why_waiting() == CubeDirector.WHY_COURT and d.believers.reserve == kept and d.tags().any(func(g: MapTag) -> bool: return g.label == CubeDirector.TAG_COURT),
+			"the ring dead and soldiers in the court: they still wait, and the gate says why")
+		for p in party.soldiers:
+			if p.is_alive():
+				p.die(&"smite")
+		_run(s, 0.3)
+	t.check(blocker != null and d.why_waiting() == "" and d.believers.reserve < kept, "cleared, those who waited come out at once (%d -> %d)" % [kept, d.believers.reserve])
 	# He dies: the soldiers go out.
 	party.inquisitor.die(&"smite")
 	_run(s, 1.0)

@@ -947,6 +947,11 @@ func legend_tags() -> Array[MapTag]:
 	return all_tags(false)
 
 
+## World pixels to the interface's units: where the tags, and what else is drawn over the town (TalkLayer), find their people.
+func world_xf() -> Transform2D:
+	return _world_xf()
+
+
 ## The camera's canvas transform of the world the HUD marks (ground-side screen points to HUD px).
 func _world_xf() -> Transform2D:
 	if world_viewport != null and is_instance_valid(world_viewport) and world_viewport.is_inside_tree():
@@ -2582,24 +2587,37 @@ func overlay_rects() -> Array[Rect2]:
 	return out
 
 
-## Every plate and shown tag on screen, for what must keep off them all (TalkLayer): overlay_rects(), the events strip, the slot bar,
-## the left stack, the Gaze bar, the "?" button, and each tag's label and diamond (or edge arrow) as last laid out.
+## Every plate and shown tag on screen, for what must keep off them all (TalkLayer).
 func plates() -> Array[Rect2]:
+	var out := fixed_plates()
+	out.append_array(tag_plates())
+	return out
+
+
+## The HUD's own: overlay_rects(), the events strip, the slot bar, the left stack, the Gaze bar and the "?" button; empty ones left
+## out. Dear to measure (words are wrapped), and they change seldom.
+func fixed_plates() -> Array[Rect2]:
 	var all := overlay_rects()
 	all.append_array([events_rect(_view().x), slots_rect(), stack_rect(), gaze_rect(), info_button_rect()])
-	for e: Dictionary in _layout:
-		var t: MapTag = e.tag
-		if bool(e.show):
-			all.append(e.label)
-		if String(e.mode) == "map":
-			all.append(Rect2((e.c as Vector2) - Vector2.ONE * t.size, Vector2.ONE * t.size * 2.0))
-		elif String(e.mode) == "arrow":
-			var disc: Vector2 = (e.arrow as Vector2) - (e.dir as Vector2) * 5.0
-			all.append(Rect2(disc - Vector2.ONE * ARROW_PAD, Vector2.ONE * ARROW_PAD * 2.0))
 	var out: Array[Rect2] = []
 	for r in all:
 		if r.has_area():
 			out.append(r)
+	return out
+
+
+## Each tag's label and diamond (or edge arrow) as last laid out: cheap, and they follow their people every frame.
+func tag_plates() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for e: Dictionary in _layout:
+		var t: MapTag = e.tag
+		if bool(e.show):
+			out.append(e.label)
+		if String(e.mode) == "map":
+			out.append(Rect2((e.c as Vector2) - Vector2.ONE * t.size, Vector2.ONE * t.size * 2.0))
+		elif String(e.mode) == "arrow":
+			var disc: Vector2 = (e.arrow as Vector2) - (e.dir as Vector2) * 5.0
+			out.append(Rect2(disc - Vector2.ONE * ARROW_PAD, Vector2.ONE * ARROW_PAD * 2.0))
 	return out
 
 

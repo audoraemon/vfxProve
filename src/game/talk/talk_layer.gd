@@ -20,6 +20,10 @@ const WORDS_W := 118.0
 const FADE_IN := 0.12
 const FADE_OUT := 0.2
 const FADE_STEPS := 8.0
+## The HUD's own plates are measured again after this long (the tags are read every frame).
+const PLATES_EVERY := 0.2
+## Rows a line takes at most (the words are written to fit).
+const ROWS_MAX := 2
 const FILL := {&"daily": Color("f2e8cf"), &"worry": Color("f0c868"), &"fear": Color("e8604f"), &"faith": Color("b79ae8")}
 const INK := Color("1a1420")
 
@@ -65,10 +69,15 @@ var folded := Callable()
 var shown := Callable()
 ## Times a redraw has been asked for.
 var redraws := 0
+## Times the HUD's own plates have been measured.
+var plate_reads := 0
 
 var _talk: TownTalk
 var _hud: Hud
 var _camera: CameraShake
+## The HUD's own plates as last measured, and how long ago.
+var _fixed: Array[Rect2] = []
+var _fixed_age := PLATES_EVERY
 var _near := false
 ## [talk's instance id, kind] -> its Item.
 var _items := {}
@@ -157,16 +166,23 @@ func advance(delta: float) -> void:
 	if not _showing():
 		_items.clear()
 		_spots = []
+		_fixed_age = PLATES_EVERY
 		_hover_reset()
 		_redraw_if_changed()
 		return
 	var view := _hud.view_size()
-	var xf := _hud._world_xf()
+	var xf := _hud.world_xf()
 	_near = near_open(_near, _camera.logical_zoom())
-	var cands := _candidates(xf)
+	var cands := _candidates(xf, view)
+	_fixed_age += delta
 	var plates: Array[Rect2] = []
-	if not cands.is_empty() or not _items.is_empty():
-		plates = _hud.plates()  # measured only when there is something to keep off them
+	if not cands.is_empty() or not _items.is_empty():  # read only when there is something to keep off them
+		if _fixed_age >= PLATES_EVERY:
+			_fixed = _hud.fixed_plates()
+			_fixed_age = 0.0
+			plate_reads += 1
+		plates = _fixed.duplicate()
+		plates.append_array(_hud.tag_plates())
 	cands = cands.filter(func(c: Dictionary) -> bool: return not _meets(_mark_box(c.at), plates))
 	var chosen := choose(cands, view, MARKS_MAX)
 	_spots = chosen
@@ -200,8 +216,10 @@ func _showing() -> bool:
 	return is_instance_valid(_hud) and is_instance_valid(_talk) and _hud.tag_layer_on() and (not shown.is_valid() or shown.call())
 
 
-## Every talk and shout whose speaker can be seen: {talk, topic, head (world pixels), at (the tail's tip on screen)}.
-func _candidates(xf: Transform2D) -> Array:
+## Every talk and shout whose speaker is on screen and can be seen: {talk, topic, head (world pixels), at (the tail's tip
+## on screen)}.
+func _candidates(xf: Transform2D, view: Vector2) -> Array:
+	var screen := Rect2(Vector2.ZERO, view)
 	var out: Array = []
 	for list: Array in [_talk.talks, _talk.shouts]:
 		for t: TownTalk.Talk in list:
@@ -209,7 +227,9 @@ func _candidates(xf: Transform2D) -> Array:
 			if p == null or not p.tag_drawn():
 				continue
 			var head: Vector2 = p.tag_top()
-			out.append({"talk": t, "topic": t.topic, "head": head, "at": _tip(xf, head)})
+			var at := _tip(xf, head)
+			if screen.has_point(at):
+				out.append({"talk": t, "topic": t.topic, "head": head, "at": at})
 	return out
 
 
@@ -242,16 +262,21 @@ func _to_open(chosen: Array, view: Vector2) -> Array:
 	return out
 
 
-## Opens `c`'s talk and places its bubble; left as a mark when it has no words, or its bubble would cover a plate, a tag or
-## a bubble placed before it.
+## Places `c`'s bubble, opening its talk first if need be; left as a mark when it has no words, or its bubble would cover a
+## plate, a tag or a bubble placed before it. A talk is opened only once it is sure of a place, so none spends a row unseen.
 func _place_bubble(c: Dictionary, xf: Transform2D, view: Vector2, plates: Array[Rect2], taken: Array[Rect2], opened: Dictionary) -> void:
 	var t: TownTalk.Talk = c.talk
-	_talk.open(t)
+	if t.lines.is_empty() and not t.shout:
+		if not _room_for_any(t, xf, view, plates, taken):
+			return
+		_talk.open(t)
 	var p: Variant = t.speaker()  # opening may give the first line to another of them
 	if p == null or t.text() == "":
 		return
 	var head: Vector2 = p.tag_top()
 	var tip := _tip(xf, head)
+	c.head = head  # a mark, should it come to that, is over the same one
+	c.at = tip
 	var cut := _words(t.text())
 	var box := bubble(cut[1], tip, view)
 	var full := box.grow_side(SIDE_BOTTOM, _TAIL)
@@ -263,6 +288,17 @@ func _place_bubble(c: Dictionary, xf: Transform2D, view: Vector2, plates: Array[
 	item.rows = cut[0]
 	item.mood = t.mood
 	opened[t.get_instance_id()] = {"talk": t, "box": box, "head": head, "at": tip}
+
+
+## Whether the largest bubble would fit over any of them: its words are not known before it is opened, nor who says them.
+func _room_for_any(t: TownTalk.Talk, xf: Transform2D, view: Vector2, plates: Array[Rect2], taken: Array[Rect2]) -> bool:
+	for one: Variant in t.people:
+		if not is_instance_valid(one):
+			return false
+		var most := bubble(Vector2(WORDS_W, UiTheme.LINE_S * ROWS_MAX), _tip(xf, one.tag_top()), view).grow_side(SIDE_BOTTOM, _TAIL)
+		if _meets(most, plates) or _meets(most, taken):
+			return false
+	return true
 
 
 ## The line before, right above the present one and a little to its own speaker's side; left out where it would cover
@@ -401,38 +437,39 @@ func _draw() -> void:
 					UiTheme.TEXT_S, Color(INK, item.alpha()), 0.0)
 
 
-## A bubble's box as the marks' are drawn: flat, a one-unit dark edge, cut corners, and the present line's small stepped
-## tail. No two pieces overlap, so a faded one is faded evenly.
-func _draw_box(atlas: Texture2D, item: Item) -> void:
-	var x := item.box.position.x
-	var y := item.box.position.y
-	var w := item.box.size.x
-	var h := item.box.size.y
-	var ink := Color(INK, item.alpha())
-	var fill := Color(FILL[item.mood], item.alpha())
+## A bubble's box as the marks' are drawn, as [rect, whether it is the dark edge]: flat, a one-unit edge, cut corners,
+## and with `tail` the marks' small stepped tail, its tip in the column `tip`. No two pieces overlap, so a faded one is
+## faded evenly.
+static func box_pieces(box: Rect2, tip: float, tail: bool) -> Array:
+	var x := box.position.x
+	var y := box.position.y
+	var w := box.size.x
+	var h := box.size.y
 	var bottom := y + h - 1.0
-	_flat(atlas, Rect2(x + 1, y, w - 2, 1), ink)
-	_flat(atlas, Rect2(x, y + 1, 1, h - 2), ink)
-	_flat(atlas, Rect2(x + w - 1, y + 1, 1, h - 2), ink)
+	var out: Array = [[Rect2(x + 1, y, w - 2, 1), true], [Rect2(x, y + 1, 1, h - 2), true], [Rect2(x + w - 1, y + 1, 1, h - 2), true]]
 	for corner: Vector2 in [Vector2(x + 1, y + 1), Vector2(x + w - 2, y + 1), Vector2(x + 1, bottom - 1), Vector2(x + w - 2, bottom - 1)]:
-		_flat(atlas, Rect2(corner, Vector2.ONE), ink)
-	_flat(atlas, Rect2(x + 2, y + 1, w - 4, 1), fill)
-	_flat(atlas, Rect2(x + 1, y + 2, w - 2, h - 4), fill)
-	_flat(atlas, Rect2(x + 2, bottom - 1, w - 4, 1), fill)
-	if item.kind == BEFORE:
-		_flat(atlas, Rect2(x + 1, bottom, w - 2, 1), ink)
-		return
-	# The column of the tail's tip: under the speaker, as near as the box reaches.
-	var tip := clampf(x - item.offset.x, x + 5, x + w - 6)
-	_flat(atlas, Rect2(x + 1, bottom, tip - 2 - (x + 1), 1), ink)
-	_flat(atlas, Rect2(tip + 3, bottom, x + w - 1 - (tip + 3), 1), ink)
+		out.append([Rect2(corner, Vector2.ONE), true])
+	out.append_array([[Rect2(x + 2, y + 1, w - 4, 1), false], [Rect2(x + 1, y + 2, w - 2, h - 4), false],
+		[Rect2(x + 2, bottom - 1, w - 4, 1), false]])
+	if not tail:
+		out.append([Rect2(x + 1, bottom, w - 2, 1), true])
+		return out
+	out.append([Rect2(x + 1, bottom, tip - 2 - (x + 1), 1), true])
+	out.append([Rect2(tip + 3, bottom, x + w - 1 - (tip + 3), 1), true])
 	for i in 3:
 		var half := 2 - i
-		_flat(atlas, Rect2(tip - half, bottom + i, half * 2 + 1, 1), fill)
-		_flat(atlas, Rect2(tip - half - 1, bottom + i + 1, 1, 1), ink)
-		_flat(atlas, Rect2(tip + half + 1, bottom + i + 1, 1, 1), ink)
-	_flat(atlas, Rect2(tip, bottom + 3, 1, 1), ink)
+		out.append([Rect2(tip - half, bottom + i, half * 2 + 1, 1), false])
+		if i < 2:  # the edge steps in a pixel a row, two wide so that no gap opens at the steps
+			out.append([Rect2(tip - half - 1, bottom + i + 1, 2, 1), true])
+			out.append([Rect2(tip + half, bottom + i + 1, 2, 1), true])
+	out.append([Rect2(tip - 1, bottom + 3, 3, 1), true])
+	return out
 
 
-func _flat(atlas: Texture2D, r: Rect2, colour: Color) -> void:
-	draw_texture_rect_region(atlas, r, TalkMarks.WHITE, colour)
+## The present line's box has the tail, its column under the speaker as near as the box reaches.
+func _draw_box(atlas: Texture2D, item: Item) -> void:
+	var ink := Color(INK, item.alpha())
+	var fill := Color(FILL[item.mood], item.alpha())
+	var tip := clampf(item.box.position.x - item.offset.x, item.box.position.x + 5, item.box.end.x - 6)
+	for piece: Array in box_pieces(item.box, tip, item.kind == BUBBLE):
+		draw_texture_rect_region(atlas, piece[0], TalkMarks.WHITE, ink if piece[1] else fill)

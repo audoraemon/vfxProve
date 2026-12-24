@@ -18,6 +18,7 @@ static func run(t) -> void:
 	_on_screen(t)
 	_choose(t)
 	_atlas(t)
+	_tail(t)
 	var w := _world(t)
 	_hud_plates(t, w)
 	_places(t, w)
@@ -31,6 +32,8 @@ static func run(t) -> void:
 	_still(t, w)
 	_hidden(t, w)
 	_freed(t, w)
+	_open_after_place(t, w)
+	_plate_reads(t, w)
 	_done(w)
 
 
@@ -100,6 +103,29 @@ static func _atlas(t) -> void:
 	t.check(image.get_pixelv(tip).is_equal_approx(TalkLayer.INK) and image.get_pixelv(tip - Vector2i(0, 1)).is_equal_approx(TalkLayer.FILL[&"worry"]),
 		"the tail ends in the bottom middle of the cell")
 	t.check(TalkMarks.atlas() == TalkMarks.atlas() and TalkMarks.atlas().get_size() == Vector2(image.get_size()), "one atlas, made once")
+
+
+## A bubble 15 wide with its tip in the middle is the dots' mark without its dots: the same edge, corners and tail.
+static func _tail(t) -> void:
+	var cell := TalkMarks.region(&"dots", &"daily")
+	var mark := TalkMarks.image().get_region(Rect2i(cell))
+	var painted := Image.create_empty(TalkMarks.CELL.x, TalkMarks.CELL.y, false, Image.FORMAT_RGBA8)
+	var twice := 0
+	for piece: Array in TalkLayer.box_pieces(Rect2(0, 4, 15, 9), 7.0, true):
+		var r := Rect2i(piece[0])
+		for y in range(r.position.y, r.end.y):
+			for x in range(r.position.x, r.end.x):
+				if painted.get_pixel(x, y).a > 0.0:
+					twice += 1
+				painted.set_pixel(x, y, TalkLayer.INK if piece[1] else TalkLayer.FILL[&"daily"])
+	var dots := Rect2i(3, 7, 8, 2)  # the mark's picture
+	var wrong: Array = []
+	for y in TalkMarks.CELL.y:
+		for x in TalkMarks.CELL.x:
+			if not dots.has_point(Vector2i(x, y)) and not painted.get_pixel(x, y).is_equal_approx(mark.get_pixel(x, y)):
+				wrong.append(Vector2i(x, y))
+	t.check(wrong.is_empty(), "a bubble's edge and tail are the mark's, pixel for pixel (differs at %s)" % [wrong])
+	t.check(twice == 0, "and no pixel is painted twice, so a faded one is even (%d)" % twice)
 
 
 ## A HUD on a 640 x 360 screen over a town, and the layer before it. The world is shown one world pixel to one unit.
@@ -197,11 +223,18 @@ static func _hud_plates(t, w: Dictionary) -> void:
 	var tag := MapTag.new()
 	hud._layout = [{"tag": tag, "c": Vector2(200, 200), "mode": "map", "label": Rect2(180, 180, 40, 10), "show": true},
 		{"tag": tag, "c": Vector2(400, 200), "mode": "map", "label": Rect2(380, 180, 40, 10), "show": false},
-		{"tag": tag, "c": Vector2(900, 200), "mode": "", "label": Rect2(880, 180, 40, 10), "show": false}]
+		{"tag": tag, "c": Vector2(900, 200), "mode": "", "label": Rect2(880, 180, 40, 10), "show": false},
+		{"tag": tag, "c": Vector2(900, 120), "mode": "arrow", "arrow": Vector2(636, 120), "dir": Vector2.RIGHT,
+			"label": Rect2(580, 116, 40, 10), "show": true}]
 	plates = hud.plates()
 	var diamond := Rect2(Vector2(200, 200) - Vector2.ONE * tag.size, Vector2.ONE * tag.size * 2.0)
 	t.check(plates.has(Rect2(180, 180, 40, 10)) and plates.has(diamond), "a tag's label and diamond are plates")
 	t.check(not plates.has(Rect2(380, 180, 40, 10)) and not plates.has(Rect2(880, 180, 40, 10)), "a label that is not shown is none")
+	var disc := Rect2(Vector2(631, 120) - Vector2.ONE * Hud.ARROW_PAD, Vector2.ONE * Hud.ARROW_PAD * 2.0)
+	t.check(plates.has(disc) and plates.has(Rect2(580, 116, 40, 10)), "an arrow at the edge and its label are plates")
+	t.check(hud.tag_plates().has(disc) and not hud.fixed_plates().has(disc) and hud.fixed_plates().has(hud.slots_rect())
+		and plates.size() == hud.fixed_plates().size() + hud.tag_plates().size(), "plates() is the HUD's own and the tags'")
+	t.check(hud.world_xf() == hud._world_xf(), "the world's transform has a name of its own")
 	hud._layout = []
 
 
@@ -323,6 +356,7 @@ static func _keep_clear(t, w: Dictionary) -> void:
 	(w.camera as CameraShake).zoom_to(1.2)
 	layer.advance(1.0)
 	t.check(_of(layer, TalkLayer.BUBBLE).is_empty(), "a bubble that would cover a plate is not drawn")
+	t.check((w.talk as TownTalk).talks[0].lines.is_empty(), "and its talk has spent no words on it")
 	var marks := _of(layer, TalkLayer.MARK)
 	t.check(marks.size() == 1 and not marks[0].box.intersects(clock), "it is drawn as its mark; a mark on a plate is not drawn (%d)" % marks.size())
 
@@ -336,7 +370,7 @@ static func _apart(t, w: Dictionary) -> void:
 	var bubbles := _of(layer, TalkLayer.BUBBLE)
 	t.check(bubbles.size() == 1, "two bubbles never lie on each other (%d)" % bubbles.size())
 	t.check(_of(layer, TalkLayer.MARK).is_empty(), "and a mark under a bubble is not drawn")
-	t.check(not a.lines.is_empty() and not b.lines.is_empty(), "both were opened")
+	t.check(not a.lines.is_empty() and b.lines.is_empty(), "only the one with a bubble was opened")
 	var first: TalkLayer.Item = _of(layer, TalkLayer.BUBBLE)[0]
 	var box := first.box
 	WorldView.test_mouse = Vector2(350, 180)  # where the hidden mark is, under the other's words
@@ -454,3 +488,47 @@ static func _freed(t, w: Dictionary) -> void:
 	layer.advance(1.0)
 	layer.advance(1.0)
 	t.check(layer.drawn().is_empty(), "and a talk whose speaker is freed shows nothing")
+
+
+## A talk is opened only when it is sure of its bubble: a refused one spends no row, and its mark stays where it was
+## even when its row would have had the other one speak first.
+static func _open_after_place(t, w: Dictionary) -> void:
+	var layer := _fresh(w)
+	var talk: TownTalk = w.talk
+	talk.rows = [{"topic": &"daily", "by": [1, 0], "lines": ["Fine.", "Yes."]}]
+	var clock := (w.hud as Hud).clock_rect(VIEW.x)
+	var t1 := _talk(w, Vector2(clock.get_center().x, clock.end.y + 18.0))
+	layer.advance(1.0)
+	var mark: Rect2 = _of(layer, TalkLayer.MARK)[0].box
+	(w.camera as CameraShake).zoom_to(1.2)
+	layer.advance(1.0)
+	var marks := _of(layer, TalkLayer.MARK)
+	t.check(t1.lines.is_empty() and marks.size() == 1 and marks[0].box == mark, "refused: no row spent, no jump of the mark")
+	var p0: Person = t1.people[0]
+	var p1: Person = t1.people[1]
+	_stand(p0, Vector2(320, 200))
+	_stand(p1, Vector2(327, 200))
+	layer.advance(1.0)
+	var bubbles := _of(layer, TalkLayer.BUBBLE)
+	t.check(t1.speaker() == p1 and bubbles.size() == 1 and absf(bubbles[0].box.get_center().x - 327.0) <= 0.5,
+		"placed: it opens, over whoever speaks (%s)" % [bubbles[0].box if bubbles else null])
+	talk.rows = ROWS
+
+
+## The HUD's own plates are measured a few times a second, the tags every frame.
+static func _plate_reads(t, w: Dictionary) -> void:
+	var layer := _fresh(w)
+	var hud: Hud = w.hud
+	_talk(w, Vector2(300, 200))
+	layer.advance(1.0)
+	var reads := layer.plate_reads
+	for i in 10:
+		layer.advance(0.016)
+	t.check(layer.plate_reads == reads, "not measured again within 0.2 s")
+	var tag := MapTag.new()
+	hud._layout = [{"tag": tag, "c": Vector2(300, 192), "mode": "map", "label": Rect2(), "show": false}]
+	layer.advance(0.016)
+	t.check(_of(layer, TalkLayer.MARK).is_empty(), "a tag is kept clear of at once")
+	hud._layout = []
+	layer.advance(0.05)
+	t.check(layer.plate_reads == reads + 1, "and measured again after 0.2 s")

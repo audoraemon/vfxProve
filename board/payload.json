@@ -7,16 +7,16 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**12** in progress · **40** to do · **228** done\n**16** active branches besides Develop-Main",
+     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**12** in progress · **40** to do · **229** done\n**16** active branches besides Develop-Main\n\n**Since the last update** (<t:1798137596:f>)\n• New: Mission Cards repainted in oil and gold leaf",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-25T00:55:26+07:00"
+     "timestamp": "2026-12-25T01:39:56+07:00"
     },
     {
      "title": "feat/bl-column",
-     "description": "12 commits not in Develop-Main · last commit today · local only\n> docs: the battle line's plan after Task 2 (a bent column, the pots, the wrap's cases)\n\n_No Ledger task points at this branch._",
+     "description": "13 commits not in Develop-Main · last commit today · local only\n> fix(crusade): a bent column straightens before it forms its line\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
@@ -30,6 +30,11 @@
      "color": 5016537
     },
     {
+     "title": "feat/staging",
+     "description": "2 commits not in Develop-Main · last commit today\n> feat(cards): Mission Cards repainted in oil and gold leaf, night and day\n\n**To do** (3)\n• Play test: the new UI font — **needs you**\n• Play test: Tarot Mission Cards (oil paintings) — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
+     "color": 5016537
+    },
+    {
      "title": "feat/oil-cards",
      "description": "2 commits not in Develop-Main · last commit today · local only\n> feat(cards): Mission Cards repainted in oil and gold leaf, night and day\n\n_No Ledger task points at this branch._",
      "color": 5016537
@@ -37,11 +42,6 @@
     {
      "title": "feat/crusade-war-4",
      "description": "136 commits not in Develop-Main · last commit yesterday · local only\n> fix(ui): six checks the storybook lettering broke on the full run\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
-    {
-     "title": "feat/staging",
-     "description": "1 commit not in Develop-Main · last commit yesterday\n> feat(ui): Alegreya Sans for the UI text; Almendra stays for titles and the Tarot cards\n\n**To do** (3)\n• Play test: the new UI font — **needs you**\n• Play test: Tarot Mission Cards — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
      "color": 5016537
     },
     {
@@ -108,7 +108,7 @@
     },
     {
      "title": "Recently done",
-     "description": "• Storybook lettering, with Alegreya Sans for the UI text _(12-25)_\n• Tutorial: spotlight cards + guided first night _(12-24)_\n• The Cube: play test reviews 1-3 _(12-24)_\n• Play test the Cube (Tier 1) _(12-24)_\n• Tarot cards: day and night paintings, Almendra lettering _(12-24)_\n• Tarot cards: full-card look, phrases, sky and record marks _(12-24)_\n• Fix: hover slid tarot card text off the plate _(12-24)_\n• Wish reference rows were never checked; the wish bot lost nights for its extra wishes _(12-23)_",
+     "description": "• Mission Cards repainted in oil and gold leaf _(12-25)_\n• Storybook lettering, with Alegreya Sans for the UI text _(12-25)_\n• Tutorial: spotlight cards + guided first night _(12-24)_\n• The Cube: play test reviews 1-3 _(12-24)_\n• Play test the Cube (Tier 1) _(12-24)_\n• Tarot cards: day and night paintings, Almendra lettering _(12-24)_\n• Tarot cards: full-card look, phrases, sky and record marks _(12-24)_\n• Fix: hover slid tarot card text off the plate _(12-24)_",
      "color": 10185686
     }
    ]

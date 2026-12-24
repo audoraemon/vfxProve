@@ -1,9 +1,11 @@
 {
- "hash": "cdb1b0d48644791f",
- "updated": "2026-12-25T00:55:26+07:00",
+ "hash": "7c47831c3896c92e",
+ "updated": "2026-12-25T01:39:56+07:00",
  "changes": {
-  "date": "<t:1798134926:f>",
-  "items": []
+  "date": "<t:1798137596:f>",
+  "items": [
+   "New: Mission Cards repainted in oil and gold leaf"
+  ]
  },
  "snapshot": {
   "project": {
@@ -1062,6 +1064,15 @@
     "updated": "2026-10-15",
     "order": 34
    },
+   "oil-mission-cards": {
+    "title": "Mission Cards repainted in oil and gold leaf",
+    "status": "done",
+    "area": "UI",
+    "needs_you": false,
+    "branch": "feat/staging",
+    "updated": "2026-12-25",
+    "order": 949
+   },
    "p01": {
     "title": "Project dashboard",
     "status": "done",
@@ -1653,12 +1664,12 @@
     "order": 217
    },
    "tarot-cards-playtest": {
-    "title": "Play test: Tarot Mission Cards",
+    "title": "Play test: Tarot Mission Cards (oil paintings)",
     "status": "todo",
     "area": "UI",
     "needs_you": true,
     "branch": "feat/staging",
-    "updated": "2026-12-24",
+    "updated": "2026-12-25",
     "order": 2
    },
    "tarot-day-night-paintings": {
@@ -2593,10 +2604,10 @@
   "branches": [
    {
     "name": "feat/bl-column",
-    "ahead": 12,
+    "ahead": 13,
     "behind": 0,
     "date": "2026-12-25",
-    "subject": "docs: the battle line's plan after Task 2 (a bent column, the pots, the wrap's cases)",
+    "subject": "fix(crusade): a bent column straightens before it forms its line",
     "pushed": false
    },
    {
@@ -2609,6 +2620,14 @@
    },
    {
     "name": "ci/feat-oil-cards",
+    "ahead": 2,
+    "behind": 0,
+    "date": "2026-12-25",
+    "subject": "feat(cards): Mission Cards repainted in oil and gold leaf, night and day",
+    "pushed": true
+   },
+   {
+    "name": "feat/staging",
     "ahead": 2,
     "behind": 0,
     "date": "2026-12-25",
@@ -2630,14 +2649,6 @@
     "date": "2026-12-24",
     "subject": "fix(ui): six checks the storybook lettering broke on the full run",
     "pushed": false
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 1,
-    "behind": 0,
-    "date": "2026-12-24",
-    "subject": "feat(ui): Alegreya Sans for the UI text; Almendra stays for titles and the Tarot cards",
-    "pushed": true
    },
    {
     "name": "spike/tip-anim",

@@ -12,7 +12,7 @@
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-25T04:46:42+07:00"
+     "timestamp": "2026-12-25T05:00:31+07:00"
     },
     {
      "title": "feat/bl-pace",
@@ -30,6 +30,11 @@
      "color": 5016537
     },
     {
+     "title": "feat/town-talk",
+     "description": "3 commits not in Develop-Main · last commit today · local only\n> docs: Town Talk design approved; the build plan\n\n**In progress** (1)\n• Town Talk: citizens talk, and talk about what you did — **needs you**",
+     "color": 5016537
+    },
+    {
      "title": "feat/people-hd",
      "description": "2 commits not in Develop-Main · last commit today · local only\n> feat(people): sharper people drawn at three quarters, lamplight on people eased\n\n_No Ledger task points at this branch._",
      "color": 5016537
@@ -37,11 +42,6 @@
     {
      "title": "ci/battle-line",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: check run of the battle-line\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
-    {
-     "title": "feat/town-talk",
-     "description": "1 commit not in Develop-Main · last commit today · local only\n> docs: Town Talk design, for approval\n\n**In progress** (1)\n• Town Talk: citizens talk, and talk about what you did — **needs you**",
      "color": 5016537
     },
     {

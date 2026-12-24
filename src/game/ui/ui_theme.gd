@@ -5,20 +5,23 @@ extends RefCounted
 
 const FONT_PATH := "res://assets/fonts/PixelifySans-Variable.ttf"
 
-## The game's lettering: STORY (Almendra, smooth: the user's try-out, 2026-12-24) or PIXEL (Pixelify Sans, and Jersey 10 on the World Map, as
-## it was: git tag kak-pixel-font). Everything written goes through font_for() and px(), so the whole game follows this one value.
+## The game's lettering: STORY (smooth: Almendra for headings and the Tarot cards, Alegreya Sans for everything read during play; the user,
+## 2026-12-24: Almendra in the small UI text looked strange) or PIXEL (Pixelify Sans, and Jersey 10 on the World Map, as it was: git tag
+## kak-pixel-font). Everything written goes through font_for() and px(), so the whole game follows this one value.
 ## `--font=pixel` on the command line plays with the old one.
 const STORY := "story"
 const PIXEL := "pixel"
 const STORY_TEXT := "res://assets/fonts/Almendra-Regular.ttf"
 const STORY_BOLD := "res://assets/fonts/Almendra-Bold.ttf"
+const STORY_UI := "res://assets/fonts/AlegreyaSans-Medium.ttf"
+const STORY_UI_BOLD := "res://assets/fonts/AlegreyaSans-ExtraBold.ttf"
 const STORY_DIGITS := "res://assets/fonts/KakDigits-Regular.ttf"
 const STORY_DIGITS_BOLD := "res://assets/fonts/KakDigits-Bold.ttf"
-## Almendra is drawn larger than the size asked for, so a line is as wide as the pixel font's and every box still holds it. From SIZE_BIG up
-## (headings) it is the bold cut, which is wider.
+## Both are drawn larger than the size asked for, so a line is as wide as the pixel font's and every box still holds it. From SIZE_BIG up
+## (headings) it is Almendra's bold cut, which is wider.
 const STORY_K := 1.16
 const STORY_BOLD_K := 1.09
-## A little more ink on the regular cut: its thin strokes are lost over a busy town.
+## A little more ink on a heading's digits: Caudex's strokes are thinner than Almendra's bold ones.
 const STORY_INK := 0.35
 static var lettering := PIXEL if "--font=pixel" in OS.get_cmdline_user_args() else STORY
 
@@ -197,14 +200,14 @@ static func digit_font(size := TEXT_S) -> FontFile:
 	return _digits[cache_key]
 
 
-## The font text of `size` is drawn with, at px(size). STORY: Almendra, regular or (headings) bold, its narrow space widened, the pixel font
-## behind it for a character it lacks. PIXEL: the digit bitmaps and a wider space (digit_font) in front of the pixel font.
+## The font text of `size` is drawn with, at px(size). STORY: Alegreya Sans, from SIZE_BIG up (headings) Almendra bold, its narrow space
+## widened; the pixel font behind them for a character they lack. PIXEL: the digit bitmaps and a wider space (digit_font) in front of the pixel font.
 static func font_for(size := TEXT_S) -> FontVariation:
 	var key := "%s|%d" % [lettering, size]
 	if not _variations.has(key):
 		var v := FontVariation.new()
 		if lettering == STORY:
-			v = story_face(size >= SIZE_BIG, space_extra(size), STORY_INK)
+			v = story_face(true, space_extra(size), STORY_INK) if size >= SIZE_BIG else ui_face(false, space_extra(size))
 		else:
 			v.base_font = digit_font(size)
 		_variations[key] = v
@@ -216,6 +219,37 @@ static func px(size: int) -> int:
 	if lettering != STORY:
 		return size
 	return roundi(float(size) * (STORY_BOLD_K if size >= SIZE_BIG else STORY_K))
+
+
+## Alegreya Sans, the face of everything read during play, with figures as high as its capitals (its own are old-style). `bold` is the heavy
+## cut, for numbers that stand alone (number()): there every figure is as wide as the next, so a running clock does not shake. `space` is added to the word space.
+static func ui_face(bold := false, space := 0) -> FontVariation:
+	var v := FontVariation.new()
+	v.base_font = story_font(STORY_UI_BOLD if bold else STORY_UI)
+	v.fallbacks = [base_font()]
+	v.spacing_space = space
+	var ts := TextServerManager.get_primary_interface()
+	v.opentype_features = {ts.name_to_tag("lnum"): 1, ts.name_to_tag("tnum"): 1 if bold else 0}
+	return v
+
+
+## The font of a large number that stands alone (the clock, a cooldown, a score), at px(size): a heading's font would set it in book figures.
+static func number_font(size := TEXT_L) -> FontVariation:
+	if lettering != STORY:
+		return font_for(size)
+	if not _variations.has("number"):
+		_variations["number"] = ui_face(true)
+	return _variations["number"]
+
+
+static func number_width(s: String, size := TEXT_L) -> float:
+	return number_font(size).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px(size)).x
+
+
+## text() for such a number.
+static func number(on: CanvasItem, at: Vector2, s: String, size := TEXT_L, col := COL_TEXT) -> void:
+	on.draw_string(number_font(size), at + Vector2.ONE, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px(size), shadow_color())
+	on.draw_string(number_font(size), at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px(size), col)
 
 
 ## Almendra (its bold cut with `bold`) with clear digits: the KAK Digits file (Caudex's 0-9, tools/dev/story_digits.py) stands in front of

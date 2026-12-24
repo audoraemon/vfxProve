@@ -1895,10 +1895,10 @@ func _draw_clock(w: float) -> void:
 	if _rules.time_left <= HURRY_AT:
 		# One pulse a second, so the last half minute is felt without a tween.
 		col = UiTheme.COL_BAD if fmod(_rules.time_left, 1.0) > 0.5 else Color("ff8a72")
-	var x := roundf((w - UiTheme.width(s, UiTheme.TEXT_L)) * 0.5)
-	draw_rect(Rect2(x - 7.0, 2.0, UiTheme.width(s, UiTheme.TEXT_L) + 14.0, CLOCK_PLATE_H), UiTheme.COL_PANEL)  # a plate: 22 u digits over busy roofs read as 8s
-	UiTheme.text(self, Vector2(x, CLOCK_BASE), s, UiTheme.TEXT_L, col)
-	_draw_clock_lantern(x, UiTheme.width(s, UiTheme.TEXT_L))
+	var x := roundf((w - UiTheme.number_width(s)) * 0.5)
+	draw_rect(Rect2(x - 7.0, 2.0, UiTheme.number_width(s) + 14.0, CLOCK_PLATE_H), UiTheme.COL_PANEL)  # a plate: 22 u digits over busy roofs read as 8s
+	UiTheme.number(self, Vector2(x, CLOCK_BASE), s, UiTheme.TEXT_L, col)
+	_draw_clock_lantern(x, UiTheme.number_width(s))
 
 
 ## The badge beside the clock while the Lantern hastens dawn (v0.11.2, spec 5.1): "x1.5" Stirring, "x2.0" Burning, with the multiplication sign
@@ -2556,7 +2556,7 @@ func subtitle_rect(w: float) -> Rect2:
 func clock_rect(w: float) -> Rect2:
 	if _rules == null or not clock_shown():
 		return Rect2()
-	var wide := UiTheme.width(UiTheme.clock(_rules.time_left), UiTheme.TEXT_L)
+	var wide := UiTheme.number_width(UiTheme.clock(_rules.time_left))
 	return Rect2(roundf((w - wide) * 0.5) - 7.0, 2.0, wide + 14.0, CLOCK_PLATE_H)
 
 
@@ -2682,7 +2682,7 @@ func _draw_slots(_w: float) -> void:
 			# Another power is still playing: a light shade and its seconds left, in gold.
 			draw_rect(icon_box, Color(0, 0, 0, 0.35))  # the icon only: the words beside it stay readable
 			var wait := "%d" % ceili(_rules.busy_left())
-			UiTheme.text(self, icon_box.get_center() + Vector2(-UiTheme.width(wait, UiTheme.TEXT_L) * 0.5, 8.0), wait, UiTheme.TEXT_L,
+			UiTheme.number(self, icon_box.get_center() + Vector2(-UiTheme.number_width(wait) * 0.5, 8.0), wait, UiTheme.TEXT_L,
 				UiTheme.COL_GOLD)
 		if state == "cooldown":
 			# The cooldown as a shade falling away from the top of the card, its seconds over the icon.
@@ -2690,7 +2690,7 @@ func _draw_slots(_w: float) -> void:
 			var frac := clampf(left / maxf(_rules.cooldown_of(i), 0.001), 0.0, 1.0)
 			draw_rect(Rect2(icon_box.position, Vector2(icon_box.size.x, SLOT_SIZE * frac)), Color(0, 0, 0, 0.6))
 			var secs := "%d" % ceili(left)
-			UiTheme.text(self, icon_box.get_center() + Vector2(-UiTheme.width(secs, UiTheme.TEXT_L) * 0.5, 8.0), secs, UiTheme.TEXT_L,
+			UiTheme.number(self, icon_box.get_center() + Vector2(-UiTheme.number_width(secs) * 0.5, 8.0), secs, UiTheme.TEXT_L,
 				UiTheme.COL_GOLD if follow else UiTheme.COL_TEXT)
 
 

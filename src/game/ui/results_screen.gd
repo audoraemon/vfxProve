@@ -297,7 +297,7 @@ func _draw_rank() -> void:
 	UiTheme.text(_ui, Vector2(64.0, 162.0), rank, UiTheme.TEXT_XXL, UiTheme.COL_GOLD)
 	UiTheme.text(_ui, Vector2(66.0, 176.0), "RANK", UiTheme.SIZE_SMALL, UiTheme.COL_DIM)
 	UiTheme.text(_ui, Vector2(132.0, 102.0), "SCORE", UiTheme.SIZE_SMALL, UiTheme.COL_DIM)
-	UiTheme.text(_ui, Vector2(130.0, 132.0), thousands(int(_result.get("score", 0))), UiTheme.TEXT_XL)
+	UiTheme.number(_ui, Vector2(130.0, 132.0), thousands(int(_result.get("score", 0))), UiTheme.TEXT_XL)
 	if bool(_result.get("best", false)):
 		UiTheme.text(_ui, Vector2(132.0, 154.0), "NEW BEST!", UiTheme.SIZE_BIG, UiTheme.COL_GOLD)
 

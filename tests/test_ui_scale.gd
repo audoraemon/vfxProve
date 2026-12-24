@@ -534,16 +534,26 @@ static func _digits(t) -> void:
 	UiTheme.lettering = was
 
 
-## The storybook lettering: Almendra with Caudex's digits in front (Almendra's 0 and 1 read as "o" and "I"), drawn a little larger than asked so
-## a line is about as wide as the pixel font's; one value turns it back to the pixel font; a line short of room is drawn smaller, never below its size.
+## The smooth lettering: Alegreya Sans for all that is read during play, and for headings Almendra with Caudex's digits in front (Almendra's 0 and
+## 1 read as "o" and "I"); both drawn a little larger than asked so a line is about as wide as the pixel font's; one value turns it back to the pixel font; a line short of room is drawn smaller, never below its size.
 static func _story(t) -> void:
 	var was := UiTheme.lettering
 	UiTheme.lettering = UiTheme.STORY
-	var ink := UiTheme.story_font(UiTheme.STORY_TEXT)
-	for size in [UiTheme.SIZE_SMALL, UiTheme.SIZE_BODY, UiTheme.SIZE_BIG, UiTheme.SIZE_TITLE]:
-		var bold: bool = size >= UiTheme.SIZE_BIG
+	var ink := UiTheme.story_font(UiTheme.STORY_BOLD)
+	var plain := UiTheme.story_font(UiTheme.STORY_UI)
+	for size in [UiTheme.SIZE_SMALL, UiTheme.SIZE_BODY]:
 		var f := UiTheme.font_for(size)
-		var digits := UiTheme.story_font(UiTheme.STORY_DIGITS_BOLD if bold else UiTheme.STORY_DIGITS)
+		t.check(f.base_font == plain and UiTheme.px(size) > size, "%d u: Alegreya Sans, letters and digits, drawn larger (%d)" % [size, UiTheme.px(size)])
+		for c in "09Az .:-%/()":
+			t.check(plain.has_char(c.unicode_at(0)), "it has '%s'" % c)
+		t.check(f.has_char(0xB7) and f.has_char(0xD7) and f.has_char(0x2026), "%d u: and the signs the game writes" % size)
+		var at := Vector2i(UiTheme.px(size), 0)
+		var gap := plain.get_glyph_index(at.x, 32, 0)
+		plain.render_glyph(0, at, gap)
+		t.check(gap > 0 and plain.get_glyph_texture_idx(0, at, gap) == -1, "%d u: its space has no texture" % size)
+	for size in [UiTheme.SIZE_BIG, UiTheme.SIZE_TITLE]:
+		var f := UiTheme.font_for(size)
+		var digits := UiTheme.story_font(UiTheme.STORY_DIGITS_BOLD)
 		t.check(f.base_font == digits, "%d u: the clear digits stand in front" % size)
 		for c in "0123456789 ":
 			t.check(digits.has_char(c.unicode_at(0)), "the digits file has '%s'" % c)
@@ -555,7 +565,8 @@ static func _story(t) -> void:
 		var gap := digits.get_glyph_index(at.x, 32, 0)
 		digits.render_glyph(0, at, gap)
 		t.check(gap > 0 and digits.get_glyph_texture_idx(0, at, gap) == -1, "%d u: the space has no texture" % size)
-	t.check(ink.antialiasing == TextServer.FONT_ANTIALIASING_GRAY, "it is smooth")
+	t.check(ink.antialiasing == TextServer.FONT_ANTIALIASING_GRAY and plain.antialiasing == TextServer.FONT_ANTIALIASING_GRAY, "both are smooth")
+	t.check(is_equal_approx(UiTheme.number_width("1:11"), UiTheme.number_width("4:08")), "a running clock keeps its width")
 	var line := "Marshals x3, Escorts x0, Rescue x3"
 	var full := UiTheme.width(line, UiTheme.SIZE_SMALL)
 	t.check(UiTheme.px_in(line, UiTheme.SIZE_SMALL, full) == UiTheme.px(UiTheme.SIZE_SMALL), "with room a line keeps its size")
@@ -563,6 +574,7 @@ static func _story(t) -> void:
 	t.check(UiTheme.px_in(line, UiTheme.SIZE_SMALL, 5.0) == UiTheme.SIZE_SMALL, "never under its own size")
 	UiTheme.lettering = UiTheme.PIXEL
 	t.check((UiTheme.font_for(11).base_font as FontFile).antialiasing == TextServer.FONT_ANTIALIASING_NONE and UiTheme.px(11) == 11, "one value brings the pixel font back")
+	t.check(UiTheme.number_font() == UiTheme.font_for(UiTheme.TEXT_L), "the clock's too")
 	UiTheme.lettering = was
 
 

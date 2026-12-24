@@ -45,6 +45,8 @@ static func _march(t) -> void:
 	t.check(party.soldiers.all(func(p: Person) -> bool: return p.tabard_tint.a > 0.0) and party.inquisitor.profile.role == CitizenProfile.Role.CLERGY, "gold tabards, a cleric's robe")
 	t.check(d.tags().any(func(g: MapTag) -> bool: return g.label == CubeDirector.TAG_INQUISITOR and g.edge and g.who == party.inquisitor), "the inquisitor is tagged and edge-arrowed")
 	t.check(d.strip_rows().is_empty() and party.lighting_left() == -1.0, "nothing is lit or counted yet")
+	var stone_tag := func() -> Array: return d.tags().filter(func(g: MapTag) -> bool: return g.at == d.maze.stone_at())
+	t.check(stone_tag.call().is_empty() and d.stone_in() == -1.0, "the stone has no label while no inquisitor is in the court (second review)")
 	# To the stone, watching the replacements that come in while the soldiers work.
 	var stone := d.maze.stone_at()
 	var gate := d.maze.believer_gates()[d.believers.open_gate]
@@ -57,10 +59,18 @@ static func _march(t) -> void:
 		for w in seen:
 			if is_instance_valid(w) and not w.is_alive() and not died_at.has(w.ground_pos):
 				died_at.append(w.ground_pos)
+	var warned := [-1.0]
+	var waited := [0.0]
 	var t_stone := _until(s, 160.0, func() -> bool:
 		watch.call()
+		if warned[0] < 0.0 and d.stone_in() >= 0.0:
+			warned[0] = d.stone_in()
+			t.check(stone_tag.call().size() == 1 and stone_tag.call()[0].label == CubeDirector.TAG_STONE % ceili(d.stone_in()) and stone_tag.call()[0].edge, "the label says what he will stop, and when")
+		elif warned[0] >= 0.0:
+			waited[0] += DT
 		return party.lighting_left() > 0.0)
 	t.check(t_stone > 0.0 and t_stone < 120.0, "he reaches the stone (%.0f s)" % t_stone)
+	t.check(warned[0] > d.chamber.light_seconds and absf(warned[0] - waited[0] - d.chamber.light_seconds) < 1.5, "warned from the court's edge, and truly: %.1f s said, %.1f s walked + 3" % [warned[0], waited[0]])
 	t.check(party.lighting_left() > 0.0 and d.strip_rows().size() == 1 and absf(float(d.strip_rows()[0]["in"]) - party.lighting_left()) < 0.001, "lighting counts down on the strip")
 	t.check(d.tags().any(func(g: MapTag) -> bool: return g.label == CubeDirector.TAG_INQUISITOR and g.ring >= 0.0), "a ring on his tag while he lights")
 	var g0 := d.growth.value
@@ -68,7 +78,7 @@ static func _march(t) -> void:
 		watch.call()
 		return d.lit())
 	t.check(t_lit > 2.5 and t_lit < 4.0 and banners.has(CubeDirector.LIT_BANNER) and party.lighting_left() == -1.0, "lit after 3 s (%.1f)" % t_lit)
-	t.check(d.tags().any(func(g: MapTag) -> bool: return g.label == CubeDirector.TAG_BURNING), "the stone reads BURNING")
+	t.check(d.tags().any(func(g: MapTag) -> bool: return g.label == CubeDirector.TAG_BURNING), "the stone says the tree is stopped")
 	var g1 := d.growth.value
 	_run(s, 5.0, watch)
 	t.check(d.growth.value == g1 and d.not_growing() == CubeDirector.WHY_LIT, "the tree stands still while it burns (%.2f -> %.2f -> %.2f)" % [g0, g1, d.growth.value])

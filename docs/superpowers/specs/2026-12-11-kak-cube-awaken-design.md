@@ -304,4 +304,6 @@ The user played Tier 1 and asked for six things. These replace the numbers above
 - **Losing.** The rite is also lost the moment its believers cannot finish it: the reserve is spent and nobody is left ("NO BELIEVER IS
   LEFT"), or those left could not ripen the tree by dawn even chanting unbroken ("TOO FEW ARE LEFT TO CHANT"). This replaces §5.2's
   "dawn is the only way to lose". An empty reserve is announced once, before it is too late.
+- **Lantern stone.** Its rule is unchanged. It has no label until an inquisitor walks into the court; then "STOPS THE TREE IN n" counts his
+  walk and the 3 s of lighting, and red dashes run from the stone to the tree. While it burns it reads "THE TREE IS STOPPED".
 - **Court.** The statue wall on the court's north side is removed (the user's request).

@@ -23,7 +23,8 @@ const PLAN_REFUSED := "NO POWERS WHILE YOU PLAN - PRESS ENTER"
 const TAG_IN := "IN"
 const TAG_NEXT := "NEXT"
 const TAG_TREE := "SAPLING"
-const TAG_STONE := "LANTERN STONE"
+## The Lantern stone's label (second review): none until an inquisitor walks into the court, then what he is about to do and when.
+const TAG_STONE := "STOPS THE TREE IN %d"
 const NO_MIGHT := "NOT ENOUGH MIGHT"
 ## The Believer Gate in a Fight with no Might gauge (the old draft mode, GodNight.draft): there is nothing to pay with, so it moves only in Plan.
 const GATE_DRAFT := "THE BELIEVER GATE MOVES ONLY WHILE YOU PLAN"
@@ -40,12 +41,12 @@ const NEXT_ONE := "NEXT: 1 GROUP, %d SOLDIERS FROM THE %s"
 ## The tree's quarters (first review): the banner as it passes 25, 50 and 75 percent.
 const QUARTER_BANNERS := ["THE SEED WAKES - 25% GROWN", "THE RITE IS HALF DONE - 50% GROWN", "THE TREE IS NEARLY RIPE - 75% GROWN"]
 const ROUT_DUST := Color(0.62, 0.60, 0.70)
-const LIT_BANNER := "THE LANTERN STONE BURNS"
-const OUT_BANNER := "THE LANTERN STONE GOES OUT"
+const LIT_BANNER := "THE LANTERN STONE BURNS - THE TREE STOPS GROWING"
+const OUT_BANNER := "THE STONE GOES OUT - THE TREE GROWS AGAIN"
 const TAG_INQUISITOR := "INQUISITOR"
-const TAG_BURNING := "BURNING"
-## The strip's row while the inquisitor lights the stone.
-const LIGHTING_ROW := "The Lantern stone is lit"
+const TAG_BURNING := "THE TREE IS STOPPED"
+## The strip's row while an inquisitor is in the court on his way to the stone, or lights it.
+const LIGHTING_ROW := "The tree stops growing"
 const WHY_NONE := "NO BELIEVER CHANTS"
 const NOT_GROWING := "THE TREE IS NOT GROWING - "
 ## The reserve is spent (second review): said once, for from here every chanter lost is lost for good.
@@ -316,6 +317,7 @@ func step(delta: float) -> void:
 		for p in marchers():
 			torches.append(p.ground_pos)
 		_art.set_torches(torches)
+		_art.set_stone_warn(stone_in() >= 0.0)
 	if benching:
 		growth.value = 0.0
 		return _bench_step()
@@ -430,6 +432,7 @@ func _end_party() -> void:
 	_party = null
 	phase = Phase.PLAN
 	if _art != null:
+		_art.set_stone_warn(false)
 		_art.set_stone_lit(lit())
 	if rules != null:
 		rules.banner.emit(BROKEN_BANNER)
@@ -628,17 +631,23 @@ func busy(p: Person) -> bool:
 	return (believers != null and believers.owns(p)) or _groups.any(func(g: CubeParty) -> bool: return g.is_member(p))
 
 
-## The strip's rows: the seconds until the stone burns while an inquisitor lights it, and until the next group comes in.
+## Seconds until the first inquisitor in the court has the stone burning (CubeParty.stone_in()), or -1.
+func stone_in() -> float:
+	if lit() or phase != Phase.FIGHT:
+		return -1.0
+	var soonest := INF
+	for g in _groups:
+		var left := g.stone_in()
+		if left >= 0.0:
+			soonest = minf(soonest, left)
+	return soonest if soonest < INF else -1.0
+
+
+## The strip's rows: the seconds until the stone burns while an inquisitor is in the court, and until the next group comes in.
 func strip_rows() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	if not lit():
-		var soonest := INF
-		for g in _groups:
-			var left := g.lighting_left()
-			if left > 0.0:
-				soonest = minf(soonest, left)
-		if soonest < INF:
-			out.append({"in": soonest, "label": LIGHTING_ROW})
+	if stone_in() >= 0.0:
+		out.append({"in": stone_in(), "label": LIGHTING_ROW})
 	if next_group_in() > 0.0:
 		out.append({"in": next_group_in(), "label": FOLLOW_ROW})
 	return out
@@ -694,7 +703,10 @@ func tags() -> Array[MapTag]:
 	if maze == null:
 		return out
 	out.append(MapTag.place(maze.tree_at(), LegendPanel.TARGET, TAG_TREE, 0.0, true))
-	out.append(MapTag.place(maze.stone_at(), LegendPanel.DANGER, TAG_BURNING if lit() else TAG_STONE, 0.0, false))
+	if lit():
+		out.append(MapTag.place(maze.stone_at(), LegendPanel.DANGER, TAG_BURNING, 0.0, true))
+	elif stone_in() >= 0.0:
+		out.append(MapTag.place(maze.stone_at(), LegendPanel.DANGER, TAG_STONE % maxi(ceili(stone_in()), 1), 0.0, true))
 	for g in _groups:
 		var inq := g.inquisitor
 		if g.inquisitor_here():
@@ -721,7 +733,7 @@ func tags() -> Array[MapTag]:
 func tour() -> Array:
 	var out := []
 	out.append([maze.tree_at(), "The Sapling. Your believers chant round it and it grows. Ripen it before dawn."])
-	out.append([maze.stone_at(), "The Lantern stone. An inquisitor lights a counter-ritual here, and the tree stops growing."])
+	out.append([maze.stone_at(), "The Lantern stone. An inquisitor who stands here for 3 seconds stops the tree until he dies or leaves."])
 	var spawns := maze.entrance_spawns()
 	out.append([spawns[0], "Halcyon's parties walk in from both ends, one group behind another. Raise gate stones to lengthen their road."])
 	out.append([maze.believer_gates()[believers.open_gate], "The Believer Gates. Replacement believers step in at the open one. Press G or click a gate to open the other."])

@@ -223,6 +223,9 @@ var _bursts := {}
 ## Round F: the counter-rite's reach (0 to 1), the tree's drawn percent, the painting it fades from and how far (0 to 1), the end
 ## (0 none, 1 dawn ripe, -1 dawn unripe) and its age (_end_t), the party's torches (ground points).
 var _blight := 0.0
+## An inquisitor in the court makes for the stone (second review): a dashed red line marches from it to the tree. _warn: 0 to 1, eased.
+var _stone_warn := false
+var _warn := 0.0
 var _shown := 0.0
 var _form_from := ""
 var _form_t := 1.0
@@ -311,17 +314,19 @@ class Blight extends Node2D:
 	var art: CubeArt
 
 	func _process(_delta: float) -> void:
-		if art._blight > 0.0 or visible:
-			visible = art._blight > 0.001
+		if art._blight > 0.0 or art._warn > 0.0 or visible:
+			visible = art._blight > 0.001 or art._warn > 0.001
 			queue_redraw()
 
 	func _draw() -> void:
 		var b := art._blight
-		if b <= 0.001:
-			return
 		var t := Time.get_ticks_msec() * 0.001
 		var tree := Iso.ground_to_screen(art.maze.tree_at())
 		var stone := Iso.ground_to_screen(art.maze.stone_at())
+		if art._warn > 0.001:
+			_threat(stone, tree, t, art._warn * (1.0 - b))
+		if b <= 0.001:
+			return
 		var reach := art.maze.court().size.x * 0.5 * 32.0
 		draw_set_transform(tree, 0.0, Vector2(1.0, 0.5))
 		draw_circle(Vector2.ZERO, reach * 1.1, Color(0.22, 0.02, 0.12, 0.22 * b))
@@ -343,6 +348,25 @@ class Blight extends Node2D:
 				var f := fposmod(t * 0.4 + float(k) / 10.0, 1.0) * b
 				var at := stone.lerp(tree, f) + side * sin(f * 9.0 + t * 2.0) * 7.0 * sin(f * PI)
 				draw_rect(Rect2(at.round() - Vector2(1, 1), Vector2(2, 2)), Color(1.0, 0.45, 0.45, 0.9 * sin(f / maxf(b, 0.01) * PI)))
+
+
+	## What the stone would do, before it burns: red dashes marching from it to the tree, a ring at each end.
+	func _threat(stone: Vector2, tree: Vector2, t: float, a: float) -> void:
+		var beat := 0.75 + 0.25 * sin(t * 7.0)
+		var long := stone.distance_to(tree)
+		var dir := (tree - stone) / maxf(long, 0.001)
+		var at := fposmod(t * 26.0, 14.0) - 14.0
+		while at < long:
+			var from := maxf(at, 0.0)
+			var to := minf(at + 8.0, long)
+			if to > from:
+				draw_line(stone + dir * from, stone + dir * to, Color(0.16, 0.0, 0.05, 0.6 * a), 5.0)
+				draw_line(stone + dir * from, stone + dir * to, Color(BLIGHT, 0.95 * a * beat), 3.0)
+			at += 14.0
+		for end: Vector2 in [stone, tree]:
+			draw_set_transform(end, 0.0, Vector2(1.0, 0.5))
+			draw_arc(Vector2.ZERO, 26.0 + 3.0 * sin(t * 7.0), 0.0, TAU, 40, Color(BLIGHT, 0.8 * a * beat), 2.5)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
 ## The party's torches: a warm pool of light under each (over walls and people alike, added light) and a small flame at the hand.
@@ -984,6 +1008,11 @@ func set_stone_lit(on: bool) -> void:
 	p.queue_redraw()
 
 
+## Whether an inquisitor in the court makes for the stone: the dashed line that says what he is about to stop.
+func set_stone_warn(on: bool) -> void:
+	_stone_warn = on
+
+
 ## Gate slot `i` raised (a block closing the corridor) or lowered (a floor slab).
 func set_gate(i: int, raised: bool) -> void:
 	var p := _part(&"gate", i)
@@ -1136,6 +1165,7 @@ func _process(delta: float) -> void:
 	var now := Time.get_ticks_msec()
 	var dt := clampf(float(now - _last_ms) * 0.001, 0.0, 0.1) if _last_ms > 0 else 0.0
 	_last_ms = now
+	_warn = move_toward(_warn, 1.0 if _stone_warn and _end == 0 else 0.0, dt / 0.35)
 	_blight = move_toward(_blight, 1.0 if _stone_lit and _end == 0 else 0.0, dt / BLIGHT_TIME)
 	_shown = move_toward(_shown, _percent, maxf(SHOWN_RATE, absf(_percent - _shown) * 2.0) * dt)
 	_form_t = move_toward(_form_t, 1.0, dt / FORM_TIME)

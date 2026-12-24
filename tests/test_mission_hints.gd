@@ -177,7 +177,7 @@ const SPEC := [
 	["relic_run.bell", "The bellkeeper (red) runs to ring the bell: it raises the Gaze by 40 and turns the Lantern. Kill him, unseen."],
 	["broken_lanterns", "Strike a lantern (gold) down, then lead the flame-bearer (gold) away from it for 20 s while it drains. Drain all six."],
 	["broken_lanterns.knights", "A Knight (blue) shields the lantern he stands by, held or not. Kill him, or lead him away, then strike."],
-	["cube_t1", "Raise gate stones (1-7), then press Enter. Stop each inquisitor (red) before he lights the Lantern stone."],
+	["cube_t1", "Raise gate stones (1-7), then press Enter. Stop each inquisitor (red): at the Lantern stone he stops the tree."],
 
 	# --- the rest (free play, the Lantern campaign) ---
 ]

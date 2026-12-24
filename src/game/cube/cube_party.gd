@@ -115,6 +115,20 @@ func lighting_left() -> float:
 	return maxf(_d.chamber.light_seconds - _light, 0.0)
 
 
+## Seconds until the stone would burn, from the moment the inquisitor walks into the court: his walk to it and the lighting (second review: the
+## stone's label and its red line show only now). -1 when he is not in the court, is not on his way (frightened, held, lured) or it burns.
+func stone_in() -> float:
+	var p := inquisitor
+	if _lit or not _marching or not _here(p):
+		return -1.0
+	if _lighting():
+		return lighting_left()
+	if p.mind != Person.Mind.DUTY or p.held_by_god() or not _d.maze.court().has_point(p.ground_pos):
+		return -1.0
+	var walk := maxf(p.ground_pos.distance_to(_d.maze.stone_at()) - BESIDE, 0.0) / maxf(p.walk_speed, 0.1)
+	return walk + _d.chamber.light_seconds
+
+
 ## Every member still in the maze and alive.
 func members() -> Array[Person]:
 	var out: Array[Person] = []

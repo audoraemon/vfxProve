@@ -2551,6 +2551,14 @@ func _stage_cube(show: String) -> void:
 				d.grow(47.0)
 				await _pass(_cube_hold(5.0))
 				return
+			if arg.ends_with("stone"):
+				# Dev only (second review): an inquisitor at the court's far corner walks to the Lantern stone and lights it.
+				_cube_look()
+				var who := d.party().inquisitor
+				who.ground_pos = d.snap(Vector2(d.maze.court().position.x + 1.0, d.maze.court().position.y + 1.0))
+				who.go_duty(d.snap(d.maze.stone_at()))
+				await _pass(_cube_hold(13.0))
+				return
 			if arg.ends_with("silent"):
 				# Dev only (second review): the reserve spent and the last believers dead: the rite is lost there and then.
 				_cube_look()

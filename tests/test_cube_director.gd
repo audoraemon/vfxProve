@@ -70,7 +70,7 @@ static func run(t) -> void:
 	var labels: Array[String] = []
 	for tag in d.tags():
 		labels.append(tag.label)
-	t.check(labels.has("SAPLING") and labels.has("LANTERN STONE") and labels.has("NEXT") and labels.has("IN") and labels.has("1") and labels.has("7"), "tags: %s" % str(labels))
+	t.check(labels.has("SAPLING") and not labels.any(func(l: String) -> bool: return l.begins_with("STOPS THE TREE")) and labels.has("NEXT") and labels.has("IN") and labels.has("1") and labels.has("7"), "tags: %s" % str(labels))
 	var edges := 0
 	for tag in d.tags():
 		if tag.label in ["IN", "NEXT"] and tag.edge:

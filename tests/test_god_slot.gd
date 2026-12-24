@@ -25,6 +25,7 @@ static func run(t) -> void:
 	_floor_cap(t)
 	_floor_buy_and_dial(t)
 	_old_in_night(t)
+	_old_deploy_keys(t)
 	_refill(t)
 	_faith_short(t)
 	_respec(t)
@@ -184,6 +185,21 @@ static func _old_in_night(t) -> void:
 	var line := String(GodNight.forfeit(s).line)
 	t.check(line != "" and s.in_night == "" and s.last_mission == "warning" and not s.bag_left(1).has("warning"),
 		"and forfeits as a night of its own tier, with no crash (%s)" % line)
+
+
+## Crusade War 4 (D1): an old save with `deploy_last` and `in_night_works` loads, spends no Faith, and writes neither key back.
+static func _old_deploy_keys(t) -> void:
+	var s := _read_with("olddeploy", {"type": "ruin", "faith": 77, "in_night": "crusade",
+		"deploy_last": {"aldermere": {"at": "hill", "works": {"stakes": 1}}}, "in_night_works": 20})
+	t.check(s != null and s.faith == 77, "an old save with deploy_last and in_night_works loads, Faith unchanged (%s)" % [s.faith if s != null else -1])
+	if s == null:
+		return
+	var file := _file("olddeploy_out")
+	t.check(s.write(file) == OK, "and writes")
+	var cfg := ConfigFile.new()
+	cfg.load(file)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
+	t.check(not cfg.has_section_key(GodSlot.SECTION, "deploy_last") and not cfg.has_section_key(GodSlot.SECTION, "in_night_works"), "the round trip writes neither key")
 
 
 static func _bad_file(t) -> void:

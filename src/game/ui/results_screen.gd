@@ -559,11 +559,13 @@ static func _rows(c: Dictionary, key: String) -> Array[Dictionary]:
 	return out
 
 
-## The works' price in Faith, said when any was paid (won, lost or forfeited: the Faith is gone either way).
+## What the captains chose, said after the battle (won or lost): the line Prepare showed. An outcome from before the captains has none.
 static func _works_line(out: PackedStringArray, c: Dictionary) -> void:
-	var price := int(c.get("works_price", 0))
-	if price > 0:
-		out.append("Works: -%d Faith" % price)
+	var caps: Variant = c.get("captains", {})
+	if caps is Dictionary:
+		var line := String((caps as Dictionary).get("line", ""))
+		if line != "":
+			out.append(line)
 
 
 ## The crusade plate (Crusade War spec 4, CW6, CW7), after the Divine Power and level lines: won, the town held at its percent, the militia kept as
@@ -581,7 +583,7 @@ static func _crusade_lines(out: PackedStringArray, g: Dictionary) -> PackedStrin
 		out.append("%s is held: %d%% believe" % [town, int(c.get("percent", 0))])
 		out.append("Veterans kept for %s: %d" % [town, int(c.get("veterans", 0))])
 		var fallen := int(c.get("fallen", 0))
-		if fallen > 0:  # each militia figure felled cost a believer, never below the fall's floor (CW2-13)
+		if fallen > 0:  # every FALLEN_PER_BELIEVER militia felled cost a believer (rounded up), never below the fall's floor (CW2-13, CW4 5.1)
 			out.append("%d fell: -%s" % [fallen, HubStatus.counted(int(c.get("believers_lost", 0)), "believer")])
 		else:
 			out.append("No militia fell: no believers lost")

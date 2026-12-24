@@ -48,7 +48,12 @@ static func _catalog(t) -> void:
 	for kind: StringName in [WarSound.LINE_BREAKS, WarSound.NAMED_FALLS, WarSound.COMMANDER_HORN]:
 		t.check(WarSound.CUES.has(kind) and Sfx.CATALOG.has(WarSound.CUES[kind][0]) and not Sfx.CATALOG[WarSound.CUES[kind][0]].get("loop", false), "CW3 kind %s maps to an existing one-shot cue" % kind)
 	t.check(Sfx.CATALOG.has(WarSound.MOB) and int(Sfx.CATALOG[WarSound.MOB].voices) == 1, "the melee bed is a one-voice cue")
-	t.check(WarSound.CUES.size() == 26 and not Sfx.CATALOG.has(&"war_march") and not Sfx.CATALOG.has(&"march_drum"), "26 cues, no march sound")
+	for kind: StringName in WarSound.CW4:
+		t.check(WarSound.CUES.has(kind) and Sfx.CATALOG.has(WarSound.CUES[kind][0]) and not Sfx.CATALOG[WarSound.CUES[kind][0]].get("loop", false), "CW4 kind %s maps to an existing one-shot cue" % kind)
+	for kind: StringName in WarSound.CW4_ENGINES:
+		t.check(WarSound.CUES.has(kind) and Sfx.CATALOG.has(WarSound.CUES[kind][0]) and not Sfx.CATALOG[WarSound.CUES[kind][0]].get("loop", false), "CW4 engine kind %s maps to an existing one-shot cue" % kind)
+	t.check(WarSound.CW4_ENGINES.size() == 3 and not WarSound.CUES.has(&"roll") and not WarSound.CUES.has(&"engine_roll"), "three engine cues (ratchet, arm slam, ramp thud) and no rolling sound")
+	t.check(WarSound.CUES.size() == 35 and not Sfx.CATALOG.has(&"war_march") and not Sfx.CATALOG.has(&"march_drum"), "35 cues (26 and three each for the works, the bridge and the engines), no march sound")
 
 
 static func _bed(t) -> void:

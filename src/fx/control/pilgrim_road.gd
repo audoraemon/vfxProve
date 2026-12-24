@@ -129,6 +129,7 @@ func _fx_process(delta: float) -> void:
 	if ctx.crowd != null and ctx.crowd.is_frozen():
 		return  # time stands still: the road with it
 	var side := _dir.orthogonal()
+	ctx.field.wake_lane(origin, _dir, HALF, 0.0, LENGTH)
 	for e in ctx.field.alive():
 		var p := e as Person
 		if p == null or p.inside or p.is_frozen():

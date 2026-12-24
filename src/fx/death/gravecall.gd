@@ -190,6 +190,7 @@ func _freeze_soldiers(a: Animal) -> void:
 	if ctx.crowd == null:
 		return
 	var seen: Dictionary = _passed[a]
+	ctx.field.wake_radius(a.ground_pos, PASS_R)
 	for s: Person in ctx.crowd.soldiers:
 		if not is_instance_valid(s) or not s.is_alive() or seen.has(s):
 			continue

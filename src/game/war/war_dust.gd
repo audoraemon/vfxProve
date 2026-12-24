@@ -78,19 +78,28 @@ func step(delta: float) -> void:
 	if _d != null:
 		for list: Array in [_d.halcyon, _d.ours]:
 			for sq: WarSquad in list:
+				if _clock < float(_next.get(sq, 0.0)):
+					continue  # (its next puff is not due: where it would rise is not asked, a walk down a column's trail; Crusade War 4 A5. This skip holds only while dust_point() is a pure read, with no side effect: one added there would stop when no puff is due.)
 				var at := sq.dust_point()
 				if at == Vector2.INF:
 					continue
-				if _clock >= float(_next.get(sq, 0.0)):
-					var charge := sq.current_order == WarSquad.Order.CHARGE or sq.mounted()
-					_next[sq] = _clock + (EMIT * 0.5 if charge else EMIT)
-					add(at, charge)
-	if live() > 0:
+				var charge := sq.current_order == WarSquad.Order.CHARGE or sq.mounted()
+				_next[sq] = _clock + (EMIT * 0.5 if charge else EMIT)
+				add(at, charge)
+	if _any_live():
 		queue_redraw()
 
 
 func _process(delta: float) -> void:
 	step(delta)
+
+
+## Whether any puff is alive now (live() > 0, stopping at the first: asked every frame; Crusade War 4 A5).
+func _any_live() -> bool:
+	for i in _count:
+		if _clock - _born[i] < LIFE:
+			return true
+	return false
 
 
 ## How many puffs are alive now.

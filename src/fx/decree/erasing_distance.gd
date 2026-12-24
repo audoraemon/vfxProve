@@ -411,6 +411,10 @@ func _catch() -> void:
 			_bodies += 1
 			if p != null:
 				p.scream(T_FOLD + 0.1)
+	if not ctx.field.wide.is_empty():  # (a war's bridge: the line across any part of it)
+		for e in ctx.field.wide_in(EnemyField.strip_poly(origin, origin + dir * length, lv_crush_w)):
+			if not caught.has(e):
+				caught[e] = [e.ground_pos, k, _bodies]
 
 
 ## The fold shuts: the caught are crushed at the press, the buildings that slid there are brought down and taken away

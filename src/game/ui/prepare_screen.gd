@@ -50,10 +50,13 @@ const PANEL := Rect2(8.0, 40.0, 180.0, 274.0)
 const BADGE := 15.0
 ## The gap between the briefing's widest label and its values.
 const LABEL_GAP := 6.0
+## Where the captains' line ends in the header; it starts this far after the title and the look's word.
+const CAPTION_GAP := 10.0
+const CAPTION_RIGHT := 632.0
 ## The read-only briefing's panel hint, where a draft says how many powers to pick.
 const HINT_BRIEFING := "Every ability you have learned comes with you"
 ## The same hint on a crusade's briefing, in one line: its rows leave room for one (Crusade War 2, Task 8).
-const HINT_CRUSADE := "Your whole tree comes with you"
+const HINT_CRUSADE := "You bring your whole tree"
 
 ## The mission being prepared (v0.08): its briefing, its slots and the powers it allows. Last Judgement until setup().
 var mission: MissionDef = MissionBook.last_judgement()
@@ -525,17 +528,53 @@ func header_text() -> String:
 	return "PREPARE THE MANIFESTATION"
 
 
+## The header's size: body size only if it (and the look after it) would meet the budget text at the right.
+func _header_size() -> int:
+	if _header_width(UiTheme.SIZE_BIG) > 632.0 - UiTheme.width(budget_text(), UiTheme.SIZE_SMALL) - 8.0:
+		return UiTheme.SIZE_BODY
+	return UiTheme.SIZE_BIG
+
+
+## Where the header drawn at `size` ends, with the look's word after it.
+func _header_width(size: int) -> float:
+	var when := look_text()
+	return 8.0 + UiTheme.width(header_text(), size) + (UiTheme.width(when, UiTheme.SIZE_SMALL) + 10.0 if when != "" else 0.0)
+
+
+## Where the header (and the look's word) ends.
+func header_end() -> float:
+	return _header_width(_header_size())
+
+
+## The captains' line in the header's free right-hand space: {left, lines}; one line, drawn a little smaller where that is enough, else two.
+func caption_layout() -> Dictionary:
+	var caption := captains_caption()
+	var left := roundf(header_end() + CAPTION_GAP)
+	var room := CAPTION_RIGHT - left
+	if caption == "" or UiTheme.width_in(caption, UiTheme.SIZE_SMALL, room) <= room:
+		return {"left": left, "lines": PackedStringArray([caption] if caption != "" else [])}
+	return {"left": left, "lines": UiTheme.wrap(caption, room, UiTheme.SIZE_SMALL)}
+
+
 func _draw_header() -> void:
 	var s := header_text()
-	var size := UiTheme.SIZE_BIG
+	var size := _header_size()
 	var when := look_text()
-	var tail := UiTheme.width(when, UiTheme.SIZE_SMALL) + 10.0 if when != "" else 0.0  # the look's word sits after the header
-	# Body size only if the header (and the look after it) would meet the budget text at the right.
-	if 8.0 + UiTheme.width(s, size) + tail > 632.0 - UiTheme.width(budget_text(), UiTheme.SIZE_SMALL) - 8.0:
-		size = UiTheme.SIZE_BODY
 	UiTheme.text(_ui, Vector2(8, 24), s, size, UiTheme.COL_BAD if s == HUNT_HEADER or s == CRUSADE_HEADER else UiTheme.COL_GOLD)
 	if when != "":
 		UiTheme.text(_ui, Vector2(8.0 + UiTheme.width(s, size) + 10.0, 24.0), when, UiTheme.SIZE_SMALL, UiTheme.COL_DIM)
+	var caption := caption_layout()  # (CW4-D2) up here the briefing panel keeps all its rows
+	var lines: PackedStringArray = caption.lines
+	for i in mini(lines.size(), 2):
+		UiTheme.text_in(_ui, Vector2(caption.left, (24.0 if lines.size() == 1 else 18.0) + UiTheme.LINE_SMALL * float(i)), lines[i], CAPTION_RIGHT - float(caption.left),
+				UiTheme.SIZE_SMALL, UiTheme.COL_GOLD)
+
+
+## Crusade War 4 (D2): what the captains will do, from what Halcyon brings (WarCaptains, the table the battle uses, so Results says the same line after); "" off a crusade.
+func captains_caption() -> String:
+	if mission == null or mission.muster == null or not CrusadeBook.is_crusade(mission.id):
+		return ""
+	return String(WarCaptains.choose(mission.muster.commander, Array(mission.muster.tools), mission.muster.host, mission.muster.crusade).line)
 
 
 ## "Day" or "Night" for an Endless Night's rolled look; "" when no look is set.
@@ -700,7 +739,7 @@ func _crusade_rows() -> Array:
 	var town := Conquest.town_name(mission.muster.town) if mission.muster != null else "the town"
 	var tier := maxi(god.tier, 1) if god != null else 1
 	var vet_cap := floori(mission.muster.host / 3.0) if mission.muster != null else 0
-	var hosts := "%d yours, %d veterans; %d crusaders" % [mission.muster.host, mission.muster.veterans, mission.muster.crusade] if mission.muster != null else ""
+	var hosts := "%d (%d veterans) vs %d crusaders" % [mission.muster.host, mission.muster.veterans, mission.muster.crusade] if mission.muster != null else ""
 	var brings := "Ram"
 	var level := 1
 	if mission.muster != null:
@@ -723,15 +762,15 @@ func _crusade_rows() -> Array:
 	if named != "":
 		rows.append(["NAMED", named])
 	rows.append_array([
-		["COST", "A fall costs %s; %s taken" % [HubStatus.counted(Conquest.FALLEN_COST, "believer"), HubStatus.counted(banners, "banner")]],
+		["COST", "%s; %s taken" % [HubStatus.fallen_words(0.0), HubStatus.counted(banners, "banner")]],
 		["IF WON", "Held: Faith +%d, +%d toward next level; veterans up to %d" % [CrusadeBook.CRUSADE_FAITH * tier, GodNight.MAIN_DP * tier, vet_cap]],
-		["IF LOST", "%s falls to %d%%; its veterans are lost" % [town, Conquest.FALL_PERCENT]],
+		["IF LOST", "%s falls to %d%%; veterans lost" % [town, Conquest.FALL_PERCENT]],
 	])
 	return rows
 
 
 ## Crusade War 3 (spec 7.4): the NAMED row: the highest rank's name and, when it fits the same line, how many more ("Maud the Steady +4"); "" when the town has no named veteran. One line: the briefing's
-## eight rows already fill the plate to the hint line, so a ninth is held to one line (the rows sit a pixel closer then, and IF WON is a line shorter); Deploy lists every name.
+## eight rows already fill the plate to the hint line, so a ninth is held to one line (the rows sit a pixel closer then, and IF WON is a line shorter).
 func _named_row() -> String:
 	if mission.muster == null or mission.muster.named.is_empty():
 		return ""

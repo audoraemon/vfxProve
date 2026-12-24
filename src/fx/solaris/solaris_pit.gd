@@ -29,7 +29,12 @@ var radius := 1.0
 var armed := false
 ## How many have fallen in.
 var fallen := 0
+## Crusade War 4 (B3): Callable(g: Vector2) -> bool, set by the War Field's hazard registry while a bridge stands over the pit: whoever stands on the bridge is not taken. Invalid (the default): no bridge.
+var bridged := Callable()
 
+## A number of its own for the War Field's hazard registry (hazard_area()): one more for every pit made.
+static var _made := 0
+var _hazard_id := 0
 var _field: EnemyField
 var _quad: QuadFx
 var _age := 0.0
@@ -43,6 +48,8 @@ func setup(field: EnemyField, at: Vector2, r: float, seed_value: float) -> Solar
 	_field = field
 	center = at
 	radius = r
+	_made += 1
+	_hazard_id = 1000000 + _made
 	add_to_group(GROUP)
 	_rng.seed = int(seed_value * 1000.0)
 	# Sorted by its far rim: the node sits there, and the quad hangs the hole's radius below it (screen-down is the
@@ -100,6 +107,14 @@ func _on_structure_destroyed(s: Structure, _kind: StringName) -> void:
 		s.visible = false
 
 
+## What the War Field's hazard registry reads (WarHazards): the hole as a circle, once it is armed. A pure read; {} before.
+func hazard_area() -> Dictionary:
+	if not armed:
+		return {}
+	return {"id": _hazard_id, "kind": &"pit", "shape": &"circle", "at": center, "r": radius * FALL_SHARE,
+		"a": center, "b": center, "half": 0.0}
+
+
 ## Whether `g` is over the hole.
 func over(g: Vector2) -> bool:
 	return g.distance_to(center) <= radius * FALL_SHARE
@@ -110,11 +125,15 @@ func swallow() -> int:
 	if not is_instance_valid(_field):
 		return 0
 	var took := 0
-	for e in _field.in_radius(center, radius * FALL_SHARE):
+	if not _field.rank_hosts.is_empty():
+		_field.wake_falling(center, radius * FALL_SHARE, func(g: Vector2) -> bool: return not (bridged.is_valid() and bool(bridged.call(g))))
+	for e in _field.fighters_in_radius(center, radius * FALL_SHARE):
 		var p := e as Person
 		if p != null and p.inside:
 			continue
 		var at := e.ground_pos
+		if bridged.is_valid() and bool(bridged.call(at)):
+			continue
 		if _field.kill(e, &"pit", center):
 			took += 1
 			_crumble(at)

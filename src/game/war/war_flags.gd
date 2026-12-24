@@ -22,6 +22,8 @@ var _t: Array[float] = []
 var _rise: Array[float] = []
 var _life: Array[float] = []
 var draws := 0
+## Callable(at) -> bool: whether the ground at `at` has fallen away (WarMoments sets it): a dropped banner goes down with it, none is laid there.
+var gone := Callable()
 
 
 ## The god's banner going up at `at` over `seconds` real seconds, in the god's colour.
@@ -36,6 +38,8 @@ func raise_sun(at: Vector2, seconds := 2.2) -> void:
 
 ## A banner dropped at `at` by a routing squad, lying there `life` seconds then gone.
 func drop(at: Vector2, colour: Color, life := 24.0) -> void:
+	if gone.is_valid() and bool(gone.call(at)):
+		return
 	_add(Kind.FALLEN, at, colour, 0.0, life)
 
 
@@ -63,6 +67,7 @@ func _remove(i: int) -> void:
 	_t.remove_at(i)
 	_rise.remove_at(i)
 	_life.remove_at(i)
+	queue_redraw()  # (the last one too: step() asks for no picture of an empty list)
 
 
 func count() -> int:
@@ -94,7 +99,7 @@ func step(delta: float) -> void:
 	var i := 0
 	while i < _kind.size():
 		_t[i] += delta
-		if _life[i] >= 0.0 and _t[i] >= _life[i]:
+		if _life[i] >= 0.0 and (_t[i] >= _life[i] or (_kind[i] == Kind.FALLEN and gone.is_valid() and bool(gone.call(_at[i])))):
 			_remove(i)
 			continue
 		i += 1

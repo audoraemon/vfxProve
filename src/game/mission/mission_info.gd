@@ -137,7 +137,7 @@ const BOOK := {
 
 ## Crusade War (Task 10): the battle's own entry. Pictures are live (CrusadeInfo answers the spots: ram, priest, bearer, champion, gate).
 const CRUSADE := {
-	"purpose": "Halcyon marches on the town with a ram and three times your host. Break their spirit, or clear the field, before dawn.",
+	"purpose": "Halcyon marches on the town with a ram and a host many times yours. Break their spirit, or clear the field, before dawn.",
 	"cards": [
 		{"title": "The ram", "text": "It rolls to the gate and strikes it. Three wonders wreck it; blades never hurt it. Kill or turn its crew and it stops.", "spot": "ram"},
 		{"title": "The war priests", "text": "Each walks behind a squad and raises holy ground. Fell him to lift it. Nothing cast into the ring lands.", "spot": "priest"},
@@ -148,14 +148,16 @@ const CRUSADE := {
 	],
 }
 
-## Crusade War 2 (Task 8): the cards a crusade adds when it brings a tool (CrusadeMuster.tools) or the god can buy field works (works_faith >= 0). Shown only
-## when present, after the ram's card; the director answers their spots when its tools exist (a spot it does not answer is a card without a picture).
+## Crusade War 2 (Task 8): the cards a crusade adds when it brings a tool (CrusadeMuster.tools), after the ram's card; the director answers their spots when its tools exist (a spot it does not answer is a card without a picture).
 const CRUSADE_TOOLS := {
 	"tower": {"title": "The siege tower", "text": "It rolls to the wall and lands eight men who unbar the gate. Burn or break it first; fire counts double.", "spot": "tower"},
 	"catapult": {"title": "The catapult", "text": "It rolls into range and hurls a stone every 14 seconds; a shadow warns you first. Break it or its crew.", "spot": "catapult"},
-	"riders": {"title": "The riders", "text": "Six horsemen ride in from a side edge at 2:00, horn first, and go for your Prophet and your line. Stakes blunt them.", "spot": "riders"},
-	"works": {"title": "Field works", "text": "Spend Faith before the clock starts on stakes, oil pots and a barricade. They last this one battle.", "spot": "works"},
+	"riders": {"title": "The riders", "text": "At 2:00 a horn sounds and six horsemen ride in from a side edge at your Prophet and line. Strike them as they come.", "spot": "riders"},
+	"bridge": {"title": "The bridge", "text": "A pit that shuts the ford is bridged by Halcyon's crew under a countdown. Break the planks or fell the crew.", "spot": "bridge"},
 }
+
+## Crusade War 4 (D2): the captains' card, before the commander's: they choose the position and the works from what Halcyon brings, and say so on a banner.
+const CAPTAINS_CARD := {"title": "Your captains", "text": "They read what Halcyon brings, choose where the host stands and build: stakes, oil or a barricade.", "spot": "works"}
 
 ## Test hook: entries a test injects (they win over BOOK); clear with `extra.clear()`.
 static var extra := {}
@@ -212,6 +214,8 @@ static func panel_for(rules: Rules) -> Dictionary:
 			cards.append({"title": String(c.get("title", "")), "text": String(c.get("text", "")), "spot": String(c.get("spot", ""))})
 		if CrusadeBook.is_crusade(def.id):
 			cards = _with_crusade_cards(cards, def)
+			if rules.director != null and rules.director.has_method(&"bridge_live") and bool(rules.director.call(&"bridge_live")) and not cards.is_empty():
+				cards.insert(1, _card_of(CRUSADE_TOOLS["bridge"]))  # (CW4 B3: while a bridge is called or stands, the card after the ram's tells of it)
 		out["cards"] = cards
 		return out
 	out["fallback"] = true
@@ -225,19 +229,18 @@ static func panel_for(rules: Rules) -> Dictionary:
 	return out
 
 
-## The crusade's cards with the tools its muster brings and the works card (when the god can pay for them) set in after the ram's.
+## The crusade's cards with the tools its muster brings set in after the ram's; the captains' card and the commander's come last.
 static func _with_crusade_cards(cards: Array, def: MissionDef) -> Array:
 	var extra_cards: Array = []
 	if def.muster != null:
 		for tool in def.muster.tools:
 			if CRUSADE_TOOLS.has(tool):
 				extra_cards.append(_card_of(CRUSADE_TOOLS[tool]))
-	if def.works_faith >= 0:
-		extra_cards.append(_card_of(CRUSADE_TOOLS["works"]))
 	if cards.is_empty():
 		return cards
 	var lead := def.muster.commander if def.muster != null else WarCommander.MARSHAL
 	var out: Array = cards.slice(0, 1) + extra_cards + cards.slice(1)
+	out.append(_card_of(CAPTAINS_CARD))
 	out.append(commander_card(lead, def.god_type))
 	return out
 

@@ -36,18 +36,12 @@ const PLATE_SHIFT := 10.0
 ## Which sprite stands on each of Halcyon's five tent blockers, and on each of ours.
 const PAVILIONS := ["halcyon_pavilion_b", "halcyon_pavilion_a", "halcyon_pavilion_large", "halcyon_pavilion_a", "halcyon_pavilion_b"]
 const MILITIA := ["militia_tent_a", "militia_tent_b", "militia_tent_b", "militia_tent_a"]
-## Standards beside the great pavilion and the armoury racks in the gaps between the tents (ground units).
-const STANDARDS := [Vector2(-36.9, -3.0), Vector2(-36.9, 3.0)]
+## Two standards either side of the road where it runs through the camp (Crusade War 4: the later waves come on between them) and the armoury racks in the gaps between the tents (ground units).
+const STANDARDS := [Vector2(-36.9, -2.9), Vector2(-36.9, 2.9)]
 const RACKS := [Vector2(-38.7, -7.6), Vector2(-38.7, 7.6)]
 
 var field: WarField
 var town_name := ""
-## The deploy panel hides the plate while it is up (Crusade War 2).
-var plate_hidden := false:
-	set(v):
-		plate_hidden = v
-		if _gate_node != null:
-			_gate_node.queue_redraw()
 var _blows_left := GATE_BLOWS
 var _ground: WarFieldFloor
 var _gate_node: Bulk
@@ -190,7 +184,7 @@ func draw_layers() -> int:
 
 ## Where the camps' fires burn (their light pools at NIGHT): three in Halcyon's camp between the tents' row and the squads, one in each of our camps.
 static func fires(_f: WarField) -> Array[Vector2]:
-	var out: Array[Vector2] = [Vector2(-36.3, -7.6), Vector2(-36.3, 2.4), Vector2(-36.3, 12.4)]
+	var out: Array[Vector2] = [Vector2(-36.3, -7.6), Vector2(-36.3, 3.8), Vector2(-36.3, 12.4)]
 	var tents := WarField.OUR_TENTS
 	for i in range(0, tents.size(), 2):
 		out.append((tents[i].get_center() + tents[i + 1].get_center()) * 0.5)
@@ -331,7 +325,7 @@ func _draw_gate(b: Bulk) -> void:
 	_wall_piece(b, "citadel_wall", Vector2(WALL_FRONT_X, -SEG * 0.5), o, true)
 	_wall_piece(b, "citadel_wall", Vector2(WALL_FRONT_X, SEG * 1.5), o, true)
 	_wall_piece(b, gate_sprite(_blows_left), Vector2(WALL_FRONT_X, SEG * 0.5), o, true)
-	if town_name != "" and not plate_hidden:
+	if town_name != "":
 		var r := plate_rect()
 		b.draw_rect(r, Color(0.45, 0.10, 0.10))
 		b.draw_rect(r, Color(0.96, 0.88, 0.60), false, 1.0)

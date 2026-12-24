@@ -9,9 +9,8 @@ extends Node2D
 ## by hue: every Halcyon pennant carries the sun-cross glyph (art director's ruling, any god, any zoom). The buffers are reused: nothing is
 ## allocated per frame.
 ##
-## Crusade War 2 (spec 6.3, 4.1): a catapult's ground shadow (add_shadow: a dark ellipse that darkens until its stone lands) and the deploy's ghosts (set_ghosts: rings and
-## work outlines the player has picked, cleared with []), both drawn in this node's one _draw, never a node each. The shadows are a ring buffer of SHADOW_CAP, the ghosts
-## are held to GHOST_CAP; the polygon points are one reused buffer.
+## Crusade War 2 (spec 6.3, 4.1): a catapult's ground shadow (add_shadow: a dark ellipse that darkens until its stone lands), drawn in this node's one _draw, never a node each.
+## The shadows are a ring buffer of SHADOW_CAP; the polygon points are one reused buffer.
 ##
 ## Place it at the ORIGIN of the figures' parent (position 0, no rotation or scale): the marks are in the same screen space as the figures'
 ## own positions (Iso.ground_to_screen), below the figures and above the ground.
@@ -26,11 +25,9 @@ const PENNANT_FLAG_PX := Vector2(7.0, 5.0)
 const OUTLINE := Color(0.05, 0.04, 0.06, 0.9)
 const SEGMENTS := 24
 const SHADOW_CAP := 8
-const GHOST_CAP := 16
 const SHADOW_POINTS := 20
 const SHADOW_COL := Color(0.04, 0.03, 0.05)
 const SHADOW_RING := Color(0.86, 0.22, 0.18)
-const GHOST_COL := Color(1.0, 0.92, 0.55, 0.7)
 
 ## When above 0, the camera's zoom as given (tests, a capture); else read from the canvas transform.
 var zoom := 0.0
@@ -54,8 +51,11 @@ var _shadow_at := PackedVector2Array()
 var _shadow_r := PackedFloat32Array()
 var _shadow_from := PackedFloat32Array()
 var _shadow_until := PackedFloat32Array()
-var _ghosts: Array[Dictionary] = []
 var _poly := PackedVector2Array()
+## One squad's figures that carry a ring of their own, while its roster is walked (reused).
+var _fig_at := PackedVector2Array()
+var _fig_side := PackedInt32Array()
+var _fig_out := PackedInt32Array()  # (his rank place, -1 for a man of the front, -2 for a ring whatever: whether he straggles is asked once the squad is known to have a mark)
 var _tri := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 var _dia := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 
@@ -99,7 +99,6 @@ func clear() -> void:
 	_shadow_r.clear()
 	_shadow_from.clear()
 	_shadow_until.clear()
-	_ghosts.clear()
 	_wall_dirty = true
 
 
@@ -170,21 +169,6 @@ func _drop_old_shadows() -> void:
 			i += 1
 
 
-## The deploy's ghosts: each `{"at": Vector2, "r": float}` a ring or `{"rect": Rect2}` an outline on the ground, optional `"col": Color`. Replaces the list; `[]` clears it. Past GHOST_CAP the rest are ignored.
-func set_ghosts(list: Array) -> void:
-	_ghosts.clear()
-	_wall_dirty = true
-	for g in list:
-		if _ghosts.size() >= GHOST_CAP:
-			break
-		if g is Dictionary and (g.has("rect") or (g.has("at") and g.has("r"))):
-			_ghosts.append(g)
-
-
-func ghost_count() -> int:
-	return _ghosts.size()
-
-
 ## The side a Person's mark shows now: an override a director set (turned, raised) first; a whisper's order makes him ours; else his side.
 static func allegiance(p: Person) -> int:
 	if p.war_side_mark >= 0:
@@ -246,16 +230,37 @@ func _collect() -> void:
 	for s in _squads:
 		var sum := Vector2.ZERO
 		var n := 0
+		if s.offstage:
+			continue  # (Crusade War 4: a body still beyond the map's edge has no mark)
+		# One walk of the roster (Crusade War 4 A5: the marks are collected every frame, over every figure): the squad's middle, and the figures that carry a ring of their own, kept
+		# aside until the squad's own ring is laid (it comes first, as it always did).
+		_fig_at.resize(0)
+		_fig_side.resize(0)
+		_fig_out.resize(0)
 		for p in s.roster():
-			if is_instance_valid(p) and p.is_alive():
+			if not is_instance_valid(p) or not p.is_alive():
+				continue
+			if p.parked:
+				if s.resting(p):  # (Crusade War 4 A6: a front man at rest stands at his slot, drawn by the squad's rest layer: he counts in its middle as he did awake, and has no ring of his own)
+					sum += p.ground_pos
+					n += 1
+				continue
+			var out := s.out_place(p)
+			if out < 0:  # (a man out of the ranks for a moment does not pull the squad's mark back to him)
 				sum += p.ground_pos
 				n += 1
-		if n == 0:
-			continue
-		var c := sum / float(n)
+			if WarWallWalk.on_walk(p.ground_pos):
+				continue
+			_fig_at.append(p.ground_pos)
+			_fig_side.append(allegiance(p))
+			_fig_out.append(-2 if s.role_of(p) != "" else out)
+		var c := sum / float(n) if n > 0 else (s.shown_centre() if s.roster().is_empty() else Vector2.INF)  # (a column of ranks alone is marked at the middle of those on the map)
+		if c == Vector2.INF:
+			continue  # (before any straggler is weighed: his place is not read for a squad with no mark, A5 review)
 		var col := WarPalette.side_colour(s.side)
 		var ours := s.side == WarSquad.SIDE_OURS
-		if not s.in_battalion():  # a block's member has no ring or pennant of its own: the block's one banner (WarBanners) is its mark (CW2 round 2)
+		var high := WarWallWalk.on_walk(c)  # (Crusade War 4 A4 fix 1: men up on the wall walk have no mark: drawn on the ground it lay on the plaza at the foot of the wall, under nobody)
+		if (not s.in_battalion() or s.solo_block) and not high:  # a block's member has no ring or pennant of its own: the block's one banner (WarBanners) is its mark (CW2 round 2); a column of one squad on the road keeps its own (CW4)
 			_ring_pos.append(Iso.ground_to_screen(c))
 			_ring_px.append(RING_PX_SQUAD)
 			_ring_col.append(col)
@@ -264,16 +269,15 @@ func _collect() -> void:
 			_pen_outline.append(1 if clash and ours else 0)
 			_pen_glyph.append(Glyph.SUN_CROSS if s.side == WarSquad.SIDE_HALCYON else (Glyph.DIAMOND if clash and ours else Glyph.NONE))
 			_ring_outline.append(1 if clash and ours else 0)
-		var lead := s.lead()
-		for p in s.roster():
-			if not is_instance_valid(p) or not p.is_alive():
+		for j in _fig_at.size():
+			var o := _fig_out[j]
+			if o != -2 and _fig_at[j].distance_to(s.lead() if o < 0 else s.rank_world(o)) <= WarSquad.STRAGGLE:  # (s.straggler(p), with his place read once)
 				continue
-			if s.role_of(p) != "" or p.ground_pos.distance_to(lead) > WarSquad.STRAGGLE:
-				_ring_pos.append(Iso.ground_to_screen(p.ground_pos))
-				_ring_px.append(RING_PX_FIGURE)
-				var a := allegiance(p)
-				_ring_col.append(WarPalette.side_colour(a))
-				_ring_outline.append(1 if clash and a == WarSquad.SIDE_OURS else 0)
+			_ring_pos.append(Iso.ground_to_screen(_fig_at[j]))
+			_ring_px.append(RING_PX_FIGURE)
+			var a := _fig_side[j]
+			_ring_col.append(WarPalette.side_colour(a))
+			_ring_outline.append(1 if clash and a == WarSquad.SIDE_OURS else 0)
 	for i in _figs.size():
 		var f: Variant = _figs[i]
 		if not is_instance_valid(f) or not ("ground_pos" in f):
@@ -307,7 +311,7 @@ func pennant_outlined(i: int) -> bool:
 
 var _over: WallOver
 var _over_drawn := false
-## Whether the shadows or ghosts changed since the wall count was taken (every add, drop and clear sets it); _wall_count is how many of them lie on the wall.
+## Whether the shadows changed since the wall count was taken (every add, drop and clear sets it); _wall_count is how many of them lie on the wall.
 var _wall_dirty := true
 var _wall_count := 0
 
@@ -339,17 +343,17 @@ static func on_wall(at: Vector2) -> bool:
 	return at.x >= WarField.WALL.position.x
 
 
-## A node over the wall's sprite (z_index 1) that draws the shadows and ghosts lying on the wall at the walk's height (CW3 Task 12: the wall sprite hid them).
+## A node over the wall's sprite (z_index 1) that draws the shadows lying on the wall at the walk's height (CW3 Task 12: the wall sprite hid them).
 class WallOver:
 	extends Node2D
 	var marks: WarMarks
 
 	func _draw() -> void:
 		draw_set_transform(Vector2(0.0, -WarWallWalk.WALK_H))
-		marks._draw_shadows_and_ghosts(self, true)
+		marks._draw_shadows(self, true)
 
 
-## Whether any shadow or ghost lies on the wall now.
+## Whether any shadow lies on the wall now.
 func _on_wall_any() -> bool:
 	if _wall_dirty:  # (a count kept until something is added or dropped: no loop on a frame that changed nothing)
 		_wall_dirty = false
@@ -357,13 +361,10 @@ func _on_wall_any() -> bool:
 		for at in _shadow_at:
 			if on_wall(at):
 				_wall_count += 1
-		for g in _ghosts:
-			if on_wall(g.rect.position if g.has("rect") else g.at):
-				_wall_count += 1
 	return _wall_count > 0
 
 
-func _draw_shadows_and_ghosts(c: CanvasItem, wall: bool) -> void:
+func _draw_shadows(c: CanvasItem, wall: bool) -> void:
 	var z := _zoom()
 	for i in _shadow_at.size():
 		if on_wall(_shadow_at[i]) != wall:
@@ -374,38 +375,20 @@ func _draw_shadows_and_ghosts(c: CanvasItem, wall: bool) -> void:
 		c.draw_colored_polygon(_poly, Color(SHADOW_COL, lerpf(0.2, 0.6, u)))
 		_poly.append(_poly[0])
 		c.draw_polyline(_poly, Color(SHADOW_RING, lerpf(0.5, 1.0, u)), 1.5 / z)
-	for g in _ghosts:
-		var col: Color = g.get("col", GHOST_COL)
-		if g.has("rect"):
-			var rc: Rect2 = g.rect
-			if on_wall(rc.position) != wall:
-				continue
-			_poly.resize(5)
-			_poly[0] = Iso.ground_to_screen(rc.position)
-			_poly[1] = Iso.ground_to_screen(Vector2(rc.end.x, rc.position.y))
-			_poly[2] = Iso.ground_to_screen(rc.end)
-			_poly[3] = Iso.ground_to_screen(Vector2(rc.position.x, rc.end.y))
-			_poly[4] = _poly[0]
-		else:
-			if on_wall(g.at) != wall:
-				continue
-			_ground_circle(g.at, float(g.r))
-			_poly.append(_poly[0])
-		c.draw_polyline(_poly, col, 1.5 / z)
 
 
 func _draw() -> void:
 	_collect()
 	var z := _zoom()
-	if not _shadow_at.is_empty() or not _ghosts.is_empty():
-		_draw_shadows_and_ghosts(self, false)
+	if not _shadow_at.is_empty():
+		_draw_shadows(self, false)
 	if _over != null:
 		var lying := _on_wall_any()
 		if lying or _over_drawn:  # (CW3 fix wave: the layer over the wall redraws only while something lies on the wall, and once more to clear)
 			_over.queue_redraw()
 		_over_drawn = lying
 	for i in _ring_pos.size():
-		var r := draw_radius(i)
+		var r := _ring_px[i] / z  # (draw_radius(i), with the zoom read once a draw)
 		draw_set_transform(_ring_pos[i], 0.0, Vector2(1.0, RING_FLAT))
 		if _ring_outline[i] != 0:
 			draw_arc(Vector2.ZERO, r, 0.0, TAU, SEGMENTS, OUTLINE, (RING_LINE_PX + 2.0) / z)

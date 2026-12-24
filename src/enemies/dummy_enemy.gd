@@ -23,6 +23,8 @@ const HELD_KINDS: Array[StringName] = [&"deathmark", &"choke", &"verdict", &"bou
 ## How often a unit re-reads the light around it. Pixel art tints in steps anyway, and with 160 people this
 ## sampling was the biggest thing left in the crowd's frame.
 const LIGHT_HZ := 20.0
+## How strongly the light of torches and effects shows on a unit.
+const LIGHT_GAIN := 2.5
 const BenchProf := preload("res://src/core/bench_prof.gd")
 
 
@@ -143,15 +145,20 @@ func _refresh(delta: float) -> void:
 	_light_in -= delta
 	if lights != null and _light_in <= 0.0:
 		_light_in = 1.0 / LIGHT_HZ
-		var l := lights.sample(ground_pos)
-		var amb := lights.ambient
-		var t := lights.tint
-		modulate = Color((amb + l.r * 2.5) * t.r, (amb + l.g * 2.5) * t.g, (amb + l.b * 2.5) * t.b, modulate.a)
+		take_light()
 	# Pixel art changes a few times a second, not every frame: redraw only when something visible moved.
 	var sig := _art_signature()
 	if sig != _drawn_art:
 		_drawn_art = sig
 		queue_redraw()
+
+
+## The light where it stands, taken now.
+func take_light() -> void:
+	var l := lights.sample(ground_pos)
+	var amb := lights.ambient
+	var t := lights.tint
+	modulate = Color((amb + l.r * LIGHT_GAIN) * t.r, (amb + l.g * LIGHT_GAIN) * t.g, (amb + l.b * LIGHT_GAIN) * t.b, modulate.a)
 
 
 ## Whether anyone can see the unit: always, unless a subclass knows what the camera shows (Person.view).

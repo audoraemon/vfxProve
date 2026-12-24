@@ -156,25 +156,36 @@ static func counted(n: int, noun: String) -> String:
 	return "%d %s%s" % [n, noun, "" if n == 1 else "s"]
 
 
+## What the fallen of a won crusade cost the town, in the longest words that fit `room`: the first man of every five already costs a believer (Conquest.fallen_cost rounds up).
+const FALLEN_WORDS := ["every 1-%d fallen cost 1 believer", "1-%d fallen cost 1 believer", "1-%d fallen: 1 believer"]
+
+
+static func fallen_words(room := INF) -> String:
+	for form: String in FALLEN_WORDS:
+		var words := form % Conquest.FALLEN_PER_BELIEVER
+		if UiTheme.width(words, UiTheme.SIZE_SMALL) <= room:
+			return words
+	return String(FALLEN_WORDS[FALLEN_WORDS.size() - 1]) % Conquest.FALLEN_PER_BELIEVER
+
+
 ## What a crusade at `town` leaves standing between nights, as the hub says it (Crusade War 2, spec 5): Halcyon's level there, who leads him (Crusade War 3,
-## spec 8.5), the veterans the militia would field, the banners taken and what each fallen figure costs on a win. The one place the numbers are read for the
-## hub's line. The line is one dim row: the longest wording that fits MARKS_ROOM is used (the leader's title and "led by" go first, then "each who falls").
+## spec 8.5), the veterans the militia would field, the banners taken and what the fallen cost on a win (FALLEN_WORDS). The one place the numbers are read for the
+## hub's line. The line is one dim row: the longest wording that fits MARKS_ROOM is used (the cost's longer words go first, then "led by", then his name).
 static func marks_line(slot: GodSlot, town: String) -> String:
 	var muster := CrusadeBook.muster_for(slot, town)
 	var stakes := "%s, %s taken, " % [counted(muster.veterans, "veteran"), counted(int(slot.trophies.get(town, 0)), "banner")]
-	var cost := counted(Conquest.FALLEN_COST, "believer")
 	var title := String(WarCommander.words(muster.commander).title)
 	var who := muster.commander_name
 	var heads: Array[String] = ["%s crusade here, %s" % [ordinal(muster.level), WarCommander.led_clause(muster.commander, who)]]
 	if who != "":
 		heads.append("%s crusade here, %s, %s" % [ordinal(muster.level), who, title.trim_prefix("the ")])
 	heads.append("%s crusade here, %s" % [ordinal(muster.level), title])
-	for tail in ["each who falls costs %s", "a fall costs %s"]:
-		for head in heads:
-			var line := "%s: %s%s" % [head, stakes, tail % cost]
-			if UiTheme.width(line, UiTheme.SIZE_SMALL) <= MARKS_ROOM:
-				return line
-	return "%s: %sa fall costs %s" % [heads[heads.size() - 1], stakes, cost]
+	for head in heads:
+		var line := "%s: %s" % [head, stakes]
+		line += fallen_words(MARKS_ROOM - UiTheme.width(line, UiTheme.SIZE_SMALL))
+		if UiTheme.width(line, UiTheme.SIZE_SMALL) <= MARKS_ROOM:
+			return line
+	return "%s: %s%s" % [heads[heads.size() - 1], stakes, fallen_words(0.0)]
 
 
 ## The hub's crusade lines, one per open town the crusade has marched on or reached: the besieged first, then the warned by nights left.

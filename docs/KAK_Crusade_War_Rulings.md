@@ -234,12 +234,12 @@ Ruling: CW-G2 - The gate is `crusade_gate.sh` (one type per call, both looks, `-
 
 ## Crusade War 2, Task 5: the director's deploy, our side and the outcome (2026-12-17)
 - **CW2-T5a (the blow cuts are a share, not an aura).** `WarSquad.aura()` takes the best of the squad's base, its bearers and `extra_aura`, so it can never go below the base 1.0; the ford's `WADE_BLOW` and the hill's `UPHILL_BOLT` are therefore a new neutral `WarSquad.blow_cut` (Callable(Person) -> share at most 1.0, empty = nothing) that multiplies the result. `CrusadeDirector._cut_halcyon` answers it; the spec's "`_aura_halcyon` gives WADE_BLOW" is met by that hook.
-- **CW2-T5b (placed, not walked; the standing position is never re-placed).** `apply_deploy` is refused once the clock has run (`elapsed > 0`). Choosing the position our host already stands at only redoes the works, so the GATE default moves no figure and every crusade reference stays as it was. Any other position places our blocks and singles at `WarDeploy.anchors` at once (`WarSquad.snap`, `WarBattalion.place_at`: figures on their slots, nearest walkable), facing the foe, and re-aims Halcyon's routes (`to` and `pts` are rebuilt from each route's lane shares).
+- **CW2-T5b (placed, not walked; the standing position is never re-placed).** `apply_deploy` is refused once the clock has run (`elapsed > 0`). Choosing the position our host already stands at only redoes the works, so the GATE default moves no figure and every crusade reference stays as it was. Any other position places our blocks and singles at `WarDeploy.anchors` at once (`WarSquad.snap`, `WarBattalion.place_at`: figures on their slots, nearest walkable), facing the foe, and re-aims Halcyon's routes (`to` and `pts` are rebuilt from each route's lane shares). **[Replaced by Crusade War 4]**
 - **CW2-T5c (the host's end points).** Halcyon's route ends at `line + facing * (HOST_STANDS_SHORT + back) + side * lane` of the position (the gate's numbers bit for bit); a shooter's at 7 before the line. At the FORD the host stops in the water, so a route keeps only the west bank as a waypoint; at the ford and the hill the knights' flank ride ends at our archers' spot, at the gate where it always did. Squads that come over (CW-W9) and a block's late push use the front of the line where it stands (`_front_point`); the brawlers' "far" rule is the distance in front of the line along its facing.
 - **CW2-T5d (the oil burns by the director).** WarWorks lays no fire; each look the director scorches every Halcyon figure and engine standing in a lit patch (`GroundFire.BURN_KILL` seconds in it, then `field.kill(.., &"fire")`), never ours, never the risen, never a figure inside a Sanctified ring (the ring spares the kill itself). While a patch burns the director's cast count is the patch's cast (and is restored after), so a patch is one blow on an engine and one wound on the Champion however long it burns (CW-W1).
 - **CW2-T5e (the report's marks).** `fallen` counts the figures of our non-turned squads that fall (the Prophet in; a god's cast cannot kill them, CW-W8; a turned squad's figures and the risen are not counted). `banners` counts every Standard Bearer felled or turned, and is reported only when the crusade is won. `deploy` is {at, works, price}; the price is what Mission tells (`MissionDirector.deploy_paid`, 0 for a run with no slot or no panel), so the report never claims Faith that was not paid.
-- **CW2-T5f (arrows wait for the clock).** While the deploy is up (`Hud.deploy_up`, set by Mission) the director's edge arrows are left out of the tag layout; the diamonds on the map stay and the arrows return with the clock.
-- **CW2-T5g (harness).** `behaviour_check --scenario=crusade --deploy=<gate|ford|hill> --works=<stakes,oil,oil,barricade>` applies a scripted deploy before the clock (nothing charged, never `deploy_last`); the case `none_works` casts nothing with all four works bought at the position. `--deploy=auto` is refused until Task 10 brings the type's table.
+- **CW2-T5f (arrows wait for the clock).** While the deploy is up (`Hud.deploy_up`, set by Mission) the director's edge arrows are left out of the tag layout; the diamonds on the map stay and the arrows return with the clock. **[Replaced by Crusade War 4]**
+- **CW2-T5g (harness).** `behaviour_check --scenario=crusade --deploy=<gate|ford|hill> --works=<stakes,oil,oil,barricade>` applies a scripted deploy before the clock (nothing charged, never `deploy_last`); the case `none_works` casts nothing with all four works bought at the position. `--deploy=auto` is refused until Task 10 brings the type's table. **[Replaced by Crusade War 4]**
 
 ## Crusade War 2, Task 6: Halcyon's tools in the battle (2026-12-17)
 - **CW2-T6a (the dock pot).** The gate's second oil pot stays at `TOWER_DOCK`, under the docked tower. A cast aimed at the docked tower lights it; the burn is fire (two blows on the tower, once per cast) and it also burns the front rank of the load on the wall (slots at x 36.2 are inside OIL_R 2.5, x 37.6 are not).
@@ -266,14 +266,14 @@ Ruling: CW-G2 - The gate is `crusade_gate.sh` (one type per call, both looks, `-
 
 ## Crusade War 2, Task 10: routes, scripted deploys, gate sets and references (2026-12-17)
 
-- **CW2-T10a (the scripted deploys).** `routes/crusade.gd` `deploy_for(type, level)` is spec 7.1's table as data (`DEPLOYS`): a position and its works at level 1 (Ruin FORD + oil x2, Death HILL + stakes, Veil HILL + barricade, Passage FORD + barricade, Decree GATE + barricade, Dominion GATE + stakes), then each tool in `CrusadeBook.tools_for(level)` adds its cell (tower: Death oil x1, Veil oil x2, Dominion oil x1; riders: Ruin, Passage and Decree stakes x1; the catapult adds nothing). The position never changes with the level. Always `WarDeploy.valid`, at most 46 Faith (the dearest is Veil at a level with the tower: 36). No cell was changed after the gate: every table cell stayed spec 7.1's.
-- **CW2-T10b (what each set plays).** `base` = the default deploy at level 1, DAY and NIGHT. `pos:ford` / `pos:hill` = level 1 with the position forced and the type's own works bought (`--deploy=<p> --works=auto`: `deploy_for(type, 1).works`), so every god is proven at both positions, not only at its own. `works` = `none_works` (all four works, nothing cast) at each of the three positions. `lv:N` = `--deploy=auto --crusade-level=N` (the type's whole scripted deploy at Halcyon's level N). The none run of every set casts nothing and stands on the default deploy (gate, no works) at the set's level, except in `pos:*` where it keeps the forced position and buys nothing (spec 7.1: "the none case always uses WarDeploy.DEFAULT"; at a forced position there is nothing else to force).
+- **CW2-T10a (the scripted deploys).** `routes/crusade.gd` `deploy_for(type, level)` is spec 7.1's table as data (`DEPLOYS`): a position and its works at level 1 (Ruin FORD + oil x2, Death HILL + stakes, Veil HILL + barricade, Passage FORD + barricade, Decree GATE + barricade, Dominion GATE + stakes), then each tool in `CrusadeBook.tools_for(level)` adds its cell (tower: Death oil x1, Veil oil x2, Dominion oil x1; riders: Ruin, Passage and Decree stakes x1; the catapult adds nothing). The position never changes with the level. Always `WarDeploy.valid`, at most 46 Faith (the dearest is Veil at a level with the tower: 36). No cell was changed after the gate: every table cell stayed spec 7.1's. **[Replaced by Crusade War 4]**
+- **CW2-T10b (what each set plays).** `base` = the default deploy at level 1, DAY and NIGHT. `pos:ford` / `pos:hill` = level 1 with the position forced and the type's own works bought (`--deploy=<p> --works=auto`: `deploy_for(type, 1).works`), so every god is proven at both positions, not only at its own. `works` = `none_works` (all four works, nothing cast) at each of the three positions. `lv:N` = `--deploy=auto --crusade-level=N` (the type's whole scripted deploy at Halcyon's level N). The none run of every set casts nothing and stands on the default deploy (gate, no works) at the set's level, except in `pos:*` where it keeps the forced position and buys nothing (spec 7.1: "the none case always uses WarDeploy.DEFAULT"; at a forced position there is nothing else to force). **[Replaced by Crusade War 4]**
 - **CW2-T10c (looks).** `pos`, `lv` and `works` runs play DAY on an odd seed and NIGHT on an even one (CW2-22): `gate.sh --look-alt` (behaviour_check gets `--look=day|night` per seed), so each saved file is `crusade.<type>.alt[.<deploy>][.lv<N>].txt` and the reference row of seed 1 says `--look=day`. The base set keeps its two looks (three seeds each). The median is judged on the base set only (150-240 s); the others print it.
 - **CW2-T10d (the judge).** `crusade_gate.sh --judge=<dir> --set=base|pos|works|lv|all` prints one line per set: `set=base pass=K/6 none_lost=K/6 median=S`, `set=pos:ford|hill`, `set=lv:N` (`pass=K/6 none_lost=K/3 median idle`), `set=works lost=K/9`, then `set=all`. A set PASSes when every type's gate line says `route=god:<that type>` and PASS (wins at least 2/3, idle at most 45 s), the one type that ran `--with-none` lost its three none runs in each look, and (base only) the pooled median is 150-240 s. The older line `crusade_gate tier=1 ...` is replaced by `set=base`.
 - **CW2-T10e (the answers to the tools, every cast aimed at a live crusader, engine or pot).** Each `act_<type>` first runs `tools_<type>` (nothing when the level brings nothing, so level 1 plays as before: the 42 base rows are unchanged). The tower is answered once docked or under `TOWER_URGENT` (60 s) from its dock, the catapult once emplaced (`urgent()`); an engine is struck where it stands (it rolls at a walk). Ruin: Ember then Smite the engine; Death: Mark the tower's and the catapult's crew until it stands, then the riders' captain and the riders; Veil: Blight then Silent Doom the engine, then the captain and riders; Passage: Windfall oil on the engine (fire: two blows on the tower), Skylift a crew back to camp, Skylift the riders' knot back to the edge they came from; Decree: the cell round the tower's, then the catapult's, then the ram's crew (as it did for the ram), and round a knot of riders; Dominion: Whisper the riders' captain, then a crewman of the tower, the catapult or the ram. Every type lights an oil pot with its cheap cast when `POT_WANT` (4: footman 1, priest 4, bearer 8, engine 6) stand in its burning reach. Tier 1 keys only; no filler.
 - **CW2-T10f (a public read of the pots).** `WarWorks.unlit_spots()` (new, neutral) gives the places of the pots not yet lit, so the policies aim at what the field shows and never at a private member.
-- **CW2-T10g (`--deploy=auto`, `--works=auto`).** `behaviour_check` reads the type's `deploy_for` at `--crusade-level` for `--deploy=auto` (position and works) or `--works=auto` (works at a forced position); only the play case reads it, so a none run is the default deploy (or the forced position with no works). `--case=none_works` in `gate.sh`/`crusade_gate.sh` runs the anti-goal's three seeds and judges them lost.
-- **CW2-T10h (what the gate showed before the answers).** With `deploy_for` and the level-1 policies unchanged, five of 51 calls failed: Ruin at levels 5 and 6 (1/3, 0/3) and Passage at levels 4, 6 and 7 (1/3 each); every position set and `none_works` already passed. The answers above (Ruin: the tower, the catapult; Passage: the engines and the riders' knot) took all five to 2/3 or better. No Halcyon number was touched; no deploy cell was changed.
+- **CW2-T10g (`--deploy=auto`, `--works=auto`).** `behaviour_check` reads the type's `deploy_for` at `--crusade-level` for `--deploy=auto` (position and works) or `--works=auto` (works at a forced position); only the play case reads it, so a none run is the default deploy (or the forced position with no works). `--case=none_works` in `gate.sh`/`crusade_gate.sh` runs the anti-goal's three seeds and judges them lost. **[Replaced by Crusade War 4]**
+- **CW2-T10h (what the gate showed before the answers).** With `deploy_for` and the level-1 policies unchanged, five of 51 calls failed: Ruin at levels 5 and 6 (1/3, 0/3) and Passage at levels 4, 6 and 7 (1/3 each); every position set and `none_works` already passed. The answers above (Ruin: the tower, the catapult; Passage: the engines and the riders' knot) took all five to 2/3 or better. No Halcyon number was touched; no deploy cell was changed. **[Replaced by Crusade War 4]**
 
 ## Crusade War 2, spec §13 (CW2-1 to CW2-22; CW2-1 to CW2-4 are also under Task 2 with the build's wording; marked (user) = the user decided)
 
@@ -281,13 +281,13 @@ Ruling: CW-G2 - The gate is `crusade_gate.sh` (one type per call, both looks, `-
 - **CW2-2.** A battalion is a grid of squads, not one bigger squad: each member keeps its slots, look, rout and turn; a member that routs, turns or is handed to a crew leaves it and does not rejoin.
 - **CW2-3.** A marching battalion is a column of its members one behind another; formed, holding or shooting it stands its members abreast; the offset between members is one figure gap.
 - **CW2-4.** Waves send battalions BATTALION_STAGGER (28 s) apart; one banner per battalion, members draw none.
-- **CW2-5.** (user) The deploy is intro time after the opening, at most 20 s, Ready starts the clock, the opening's any-key skip never skips it; leaving before the clock spends and forfeits nothing.
+- **CW2-5.** (user) The deploy is intro time after the opening, at most 20 s, Ready starts the clock, the opening's any-key skip never skips it; leaving before the clock spends and forfeits nothing. **[Replaced by Crusade War 4]**
 - **CW2-6.** (user) Three positions, GATE (default, today's numbers), FORD and HILL, with the gains and costs of spec §4.2; engines are the god's job at every position (CW-P7 extended to every engine and crew).
 - **CW2-7.** Position anchors move to clear the farm's solids; the farm never moves for a position.
-- **CW2-8.** (user) Works are stakes (10 Faith), up to two oil pots (8 each) and a barricade (20), paid when the clock starts in the same write as `in_night`; a run with no god slot pays nothing; abandoning refunds nothing.
+- **CW2-8.** (user) Works are stakes (10 Faith), up to two oil pots (8 each) and a barricade (20), paid when the clock starts in the same write as `in_night`; a run with no god slot pays nothing; abandoning refunds nothing. **[Replaced by Crusade War 4]**
 - **CW2-9.** An oil pot fires only from a god cast aimed within 1.5; its burn is that cast's (CW-W1); a ring and CW-W8 apply.
 - **CW2-10.** The barricade is no WalkGrid blocker: figures cross it slowed, engines stop and strike it three times.
-- **CW2-11.** The bots' default deploy is GATE with no works; scripted deploys are the fixed table in `routes/crusade.gd`; the player's default is their last deploy at that town.
+- **CW2-11.** The bots' default deploy is GATE with no works; scripted deploys are the fixed table in `routes/crusade.gd`; the player's default is their last deploy at that town. **[Replaced by Crusade War 4]**
 - **CW2-12.** (user) Survivors stay veterans as CW6 and CW-F2 say; Deploy shows them.
 - **CW2-13.** (user) On a won crusade each militia figure killed costs one believer of the town, never below 50%; a lost crusade costs nothing beyond its fall.
 - **CW2-14.** (user) Every Standard Bearer felled or turned in a won crusade is a banner taken; they hang on the town's walls (six shown), added after every other decor piece; a loss takes none and none back.
@@ -298,7 +298,7 @@ Ruling: CW-G2 - The gate is `crusade_gate.sh` (one type per call, both looks, `-
 - **CW2-19.** The tower takes 3 power blows (fire two), docks to cost our morale 10 and lands 8 on the wall walk, who unbar 4 gate blows after 20 s while 3 stand.
 - **CW2-20.** The catapult throws every 14 s at our largest block with a 2.5 s shadow; its stone is a crusader blow; 2 power blows wreck it; a turned crew throws at Halcyon.
 - **CW2-21.** The riders (6, H10) ride in at 120 s from the edge opposite the knights' flank, telegraphed 8 s ahead; their captain's turn turns them.
-- **CW2-22.** Gate sets: base (level 1, default deploy, both looks), positions (FORD and HILL forced, level 1), none_works (every position), and levels 2-7 (scripted deploys); position and level rows use DAY on odd seeds and NIGHT on even.
+- **CW2-22.** Gate sets: base (level 1, default deploy, both looks), positions (FORD and HILL forced, level 1), none_works (every position), and levels 2-7 (scripted deploys); position and level rows use DAY on odd seeds and NIGHT on even. **[Replaced by Crusade War 4]**
 
 ## Crusade War 2, Task 1: save, levels, muster and the fallen cost
 
@@ -306,9 +306,11 @@ Ruling: CW-G2 - The gate is `crusade_gate.sh` (one type per call, both looks, `-
 - **CW2-T1b.** Tool figures leave H1 (`units[H1]` is reduced); the tower's crew, its load and the catapult's crew are tracked as named roles, not in `units[H8]`/`units[H1]` again; the riders are `units[H10]`. `total(CRUSADE_SIDE)` still equals C.
 - **CW2-T1c.** H10 wears the holy_knight design until its own art lands (PeopleArt has no halcyon_rider yet; test_crusade_muster requires every roster design in the atlas).
 - **CW2-T1d.** `Conquest.fallen_cost` mutates the slot like `hold`/`fall`; `take_banners` returns the number taken now; a forfeit's crusade dict carries the same new keys with zeros.
-- **CW2-T1e.** `deploy_last` is saved from `crusade.deploy` on a bank (won or lost); the forfeit has no outcome and keeps the old one. `crusades` is capped at 99 like trophies.
+- **CW2-T1e.** `deploy_last` is saved from `crusade.deploy` on a bank (won or lost); the forfeit has no outcome and keeps the old one. `crusades` is capped at 99 like trophies. **[Replaced by Crusade War 4]**
 
 ## Crusade War 2, Task 3: deploy data (positions, works, perks)
+
+_Replaced in part by Crusade War 4: the positions and works stay, but the captains choose them and they cost no Faith._
 
 - **CW2-12.** Position anchors that cannot fit a muster's widest row move as data: the ford's archers lean 1.3 toward the field's middle and its stakes sit 2.0 ahead, 4 long (CW2-7 applied).
 
@@ -322,12 +324,14 @@ Ruling: CW-G2 - The gate is `crusade_gate.sh` (one type per call, both looks, `-
 
 ## Crusade War 2, Task 7: the Deploy panel
 
-- **CW2-T7a.** The panel's finished signal is `deployed(d)`, not `ready` (Node already has a `ready` signal); `changed(d)` is as planned.
+_Replaced by Crusade War 4: there is no Deploy panel now (kept as history)._
+
+- **CW2-T7a.** The panel's finished signal is `deployed(d)`, not `ready` (Node already has a `ready` signal); `changed(d)` is as planned. **[Replaced by Crusade War 4]**
 - **CW2-T7b.** W is the oil pot key and also a pan key, so while the panel is up the arrow keys pan and WASD do not (the pan resumes with the clock).
-- **CW2-T7c.** A night with no god slot (`works_faith == -1`) opens no panel at all (the plan's "no slot pays nothing" read as "no deploy"); the panel itself also shows works free if ever given -1.
-- **CW2-T7d.** The deploy keeps `_intro_left` up (intro time: nothing steps, the clock stays stopped); the camera glides over the chosen position's line, and a pan by the player lets the glide go.
-- **CW2-T7e.** Ghost list format (director's `deploy_ghosts()`): {kind: row|ring|line|pot, a, b | at, r, faint, foe, label}; built by `CrusadeDeploy.ghosts_for(field, choice)`.
-- **CW2-T7f.** A dock is at most 22% of the screen's width; the town name plate over the gate is hidden during the deploy.
+- **CW2-T7c.** A night with no god slot (`works_faith == -1`) opens no panel at all (the plan's "no slot pays nothing" read as "no deploy"); the panel itself also shows works free if ever given -1. **[Replaced by Crusade War 4]**
+- **CW2-T7d.** The deploy keeps `_intro_left` up (intro time: nothing steps, the clock stays stopped); the camera glides over the chosen position's line, and a pan by the player lets the glide go. **[Replaced by Crusade War 4]**
+- **CW2-T7e.** Ghost list format (director's `deploy_ghosts()`): {kind: row|ring|line|pot, a, b | at, r, faint, foe, label}; built by `CrusadeDeploy.ghosts_for(field, choice)`. **[Replaced by Crusade War 4]**
+- **CW2-T7f.** A dock is at most 22% of the screen's width; the town name plate over the gate is hidden during the deploy. **[Replaced by Crusade War 4]**
 
 ## Crusade War 2, Task 8: World Map, Prepare, Info and Results words
 
@@ -335,7 +339,7 @@ Ruling: CW-G2 - The gate is `crusade_gate.sh` (one type per call, both looks, `-
 - **CW2-T8b.** Halcyon's level ("2nd crusade") is written beside the town's name on the plate; the plate's rows are the tool (a pair is shortened to a list when too wide), the state, veterans and banners, the cost of a fall, and the pay.
 - **CW2-T8c.** Prepare's BATTLE row gives way to BRINGS (the ram is its first word) and COST is added; a crusade briefing has a one-line hint so the rows clear it.
 - **CW2-T8d.** The hub's marks line is drawn in small text under its crusade line; with four or more lines the stack starts higher and steps by 13.
-- **CW2-T8e.** The works card shows whenever `works_faith >= 0` (a god slot); its spot key is answered by the director in Task 7.
+- **CW2-T8e.** The works card shows whenever `works_faith >= 0` (a god slot); its spot key is answered by the director in Task 7. **[Replaced by Crusade War 4]**
 
 ## Crusade War 2, Task 9: banners on the town walls, relics in the Chamber
 
@@ -350,7 +354,7 @@ Ruling: CW-G2 - The gate is `crusade_gate.sh` (one type per call, both looks, `-
 ## Crusade War 2, Task 12: sounds, bench, launchers and the gate (2026-12-17)
 - **CW2-T12a (the tools' sounds).** Seven one-shot kinds in `WarSound` (`CW2`): TOWER_LEAVES (`giant_step`, -6 dB, once as the tower leaves camp), TOWER_DOCKS (`collapse_timber`, +2), UNBAR (`cg_shut`, -3), CATAPULT_THROW (`jg_windup`, -4, at the stone's release), STONE_LANDS (`collapse_stone`, +1), RIDERS_HORN (`town_horn`, +2, at the 8 s telegraph) and RIDERS_HOOVES (`msn_knights`, once as the riders enter at the charge). Existing `Sfx.CATALOG` cues only; none loops; no march drum, no march loop, no rolling bed for the engines (the user disliked the soldiers' march). `test_war_sound` checks each kind maps to an existing non-loop cue.
 - **CW2-T12b (the bench).** `--bench` on the crusade now reads `--muster=capital`, `--crusade-level=N` (Mission) and `--bench-works` (every work laid: one stakes, two oil pots, the barricade, at the gate). Bench rows are judged on the median of runs when one run shows a 1% low just under 60 fps: the DAY rows swing (one of three runs of the same row read 56 fps, the other two 69 and 90).
-- **CW2-T12c (the play launchers).** `--play=crusade` takes `--crusade-level=N` (the dev muster at Halcyon's level N) and `--faith=N` (a purse so the Deploy panel opens; there is no god slot, so nothing is paid or saved). `Play - Crusade Deploy.bat` uses `--show=crusade-deploy` (a real slot on user://test_show*.cfg: veterans, banners, Faith paid on Ready).
+- **CW2-T12c (the play launchers).** `--play=crusade` takes `--crusade-level=N` (the dev muster at Halcyon's level N) and `--faith=N` (a purse so the Deploy panel opens; there is no god slot, so nothing is paid or saved). `Play - Crusade Deploy.bat` uses `--show=crusade-deploy` (a real slot on user://test_show*.cfg: veterans, banners, Faith paid on Ready). **[Replaced by Crusade War 4]**
 - **CW2-T12d (the CI judge from refs).** `gate.sh --from-refs` looks a none run up without its `--god` first (the crusade's none rows keep `--dev-tree`), then without `--dev-tree` as before. Only seed 1 has a reference row for the new sets, so the CI judge reads seed 1 of them.
 - **CW2-T12e (user answers to spec section 14, 2026-12-16).** Q1, Q2: one tool per crusade, then a rotating pair, never all three. Q3: a lost crusade still raises Halcyon's level. Q4: one believer per fallen figure on a win, which may drop the town under 90% (the next crusade then waits until the town is back to 90%). Q5: works last one battle only.
 - **CW2-T12f (suite part timeout).** `run_suite_parallel.sh` stops a part after 3600 s, not 1800: part 5 runs longer than 30 minutes on this machine (the base branch too), and the old cap killed it with no result line.
@@ -360,10 +364,10 @@ Ruling: CW-G2 - The gate is `crusade_gate.sh` (one type per call, both looks, `-
 - **CW2-R2 (the stone's shadow).** A stone's shadow is held while its catapult still has a stone to throw (`aim() != INF`): each step the director lifts the shadow's end to `now + next_in`, so a frozen catapult, whose countdown waits, keeps its shadow, and it is taken off the moment the stone lands. No stone falls unshadowed.
 - **CW2-R3 (a block's last member, turned).** When a block is down to one member (a plain squad that is still the block's) and that member is turned, the block's road and start are dropped and the block is dissolved, so our turned squad does not walk Halcyon's road.
 - **CW2-R4 (idle crews).** The crew of a wrecked catapult, and the crew of a tower wrecked after it landed, stop being passive and guarded and charge to our line as the footmen do (the load on the wall stays put, CW2-T4-3).
-- **CW2-R5 (works refused at the clock).** If the Faith falls short when the clock starts, the works come down (`Mission.works_refused` / `CrusadeDirector.refuse_works`), the position stands, the night's report names a price of 0, and the banner says NOT ENOUGH FAITH: THE WORKS ARE NOT LAID.
+- **CW2-R5 (works refused at the clock).** If the Faith falls short when the clock starts, the works come down (`Mission.works_refused` / `CrusadeDirector.refuse_works`), the position stands, the night's report names a price of 0, and the banner says NOT ENOUGH FAITH: THE WORKS ARE NOT LAID. **[Replaced by Crusade War 4]**
 - **CW2-R6 (pace holds).** A squad turned inside the stakes or the ford loses Halcyon's works' pace hold on every figure.
 - **CW2-R7 (veterans after the fallen).** A won crusade takes the fallen's cost first and keeps the veterans after, so the veterans' cap reads the believers that are left.
-- **CW2-R8 (works in Results).** Results say "Works: -N Faith" whenever works were paid, on a win, a loss and a forfeit. The slot saves the price paid at the clock (`in_night_works`, cleared with the night) so a forfeit can tell it.
+- **CW2-R8 (works in Results).** Results say "Works: -N Faith" whenever works were paid, on a win, a loss and a forfeit. The slot saves the price paid at the clock (`in_night_works`, cleared with the night) so a forfeit can tell it. **[Replaced by Crusade War 4]**
 - **CW2-R9 (take_left).** `WarBattalion.take_left` returns at once when nobody has left (no allocation per block per frame).
 - **CW2-R10 (crews and the rings).** Spec 0 holds for the tools' crews: a tool crewman who comes out of camp, or is pulled fresh from a footman squad, is set the short way off any living War Priest or Standard Bearer until he stands more than 3.2 from all of them (`RING_APART`).
 
@@ -390,7 +394,7 @@ Ruling: CW-G2 - The gate is `crusade_gate.sh` (one type per call, both looks, `-
 - **CW3-T8b (the marker).** Pips and the pennant are drawn in the figure's own body (`Person.rank_pips`, `vet_colour`, `_draw_rank`), not in `WarMarks`: the marks layer lies under every figure, so a pip over a head would be covered by the rank behind. No node, no ring or pennant is added to the marks (a test counts both). Gold pips (3 px each) in a dark bar over the head, a thin god-colour pennant at his shoulder with its flag at head height, unlit so they read at night.
 - **CW3-27a (kill credit).** Each squad notes at every look which foe each of its fighting figures was on; at the next look a foe that is dead or freed is credited to the lowest slot of the figures that were on him in that squad. `WarSquad.kill_ledger` (shared by all our squads) makes it once over the whole host; two squads on one foe: the first look to see him dead credits him. Any death counts, a power's too (the cause is not read), as the ruling says. The tally is kept per template slot, so a fallen figure keeps his count and `kills_report()` lists everyone.
 - **CW3-29a (the fall).** A named veteran's death is seen by his squad's look: one banner "<NAME> FALLS" and the `horn` cue, once, and his id in the report's `named_fell`. `named_fell()` also adds a named figure dead but not yet seen by a look (the battle's last quarter second), so the report hides no loss.
-- **CW3-T8c (Deploy).** The dock lists each named veteran on two lines: the pips squares then the name, then "K kills, B battles" under it (dim) and "They hold the centre."; the rank title is left to Prepare's NAMED row, Results and the pips (title, kills and battles do not fit one 130 px line). Every name the lists can make fits beside the pips (tested). Prepare's row NAMED is one line, the highest rank's name and " +N" when it fits (the plate was already full to the hint line: a ninth row, the rows a pixel closer, and IF WON now says "veterans up to N", a line shorter than "survivors kept up to N").
+- **CW3-T8c (Deploy).** The dock lists each named veteran on two lines: the pips squares then the name, then "K kills, B battles" under it (dim) and "They hold the centre."; the rank title is left to Prepare's NAMED row, Results and the pips (title, kills and battles do not fit one 130 px line). Every name the lists can make fits beside the pips (tested). Prepare's row NAMED is one line, the highest rank's name and " +N" when it fits (the plate was already full to the hint line: a ninth row, the rows a pixel closer, and IF WON now says "veterans up to N", a line shorter than "survivors kept up to N"). **[Replaced by Crusade War 4]**
 - **CW3-T8d (Results).** Won: "Fell: <name> (K kills, B battles)", "Named: <name> (K kills)", "Rises to <title>: <name>", "<title> <name>: N kills this battle" for the other survivors, and "No longer named (no veteran's place): <name>" for each name `Conquest.name_veterans` released (the town kept fewer veterans than named: `result.crusade.named_released`). Lost: "Lost with the veterans: <name> (K kills, B battles)" each. `name_veterans` rows gained `battle` (this battle's kills).
 - **CW3-T8e (HUD strip not built).** The spec's HUD strip of living named veterans under OUR PROPHET is not drawn: the only HUD vehicle is a labelled map tag over each head, and five name plates over the front rank cover the fight (the marker rule). The director offers `named_living()` for a later strip.
 
@@ -402,7 +406,7 @@ Ruling: CW-G2 - The gate is `crusade_gate.sh` (one type per call, both looks, `-
 
 ### Crusade War 3, Task 11 (routes, gate sets and references)
 - CW3-T11a: the Hunter's quarry is the named figures themselves (`_named_at`, Task 8), so the HUNTERS tag shows the veteran's own name (upper case), not a stand-in rank word; a named veteran with no figure in the line is skipped.
-- CW3-T11b: gate sets: `cmd:zealot` (level 1), `cmd:siege` (level 5), `cmd:hunter` (level 4, six veterans, three named) on the type's scripted deploy; `wall:2`, `wall:3` (the gate with the type's works); `--bar` default 3 (gate.sh `--wins=`), `--bar=2` reproduces CW2's judge; the base set prints `drift=<median-177>` and fails past MEDIAN_DRIFT 15. Saved keys `alt.auto.cmd-<id>.lv<N>`, `alt.gate.wall.lv<N>`.
+- CW3-T11b: gate sets: `cmd:zealot` (level 1), `cmd:siege` (level 5), `cmd:hunter` (level 4, six veterans, three named) on the type's scripted deploy; `wall:2`, `wall:3` (the gate with the type's works); `--bar` default 3 (gate.sh `--wins=`), `--bar=2` reproduces CW2's judge; the base set prints `drift=<median-177>` and fails past MEDIAN_DRIFT 15. Saved keys `alt.auto.cmd-<id>.lv<N>`, `alt.gate.wall.lv<N>`. **[Replaced by Crusade War 4]**
 - CW3-T11c: Passage lifts a mark only when at most LIFT_LONE (2) of Halcyon's stand within the beam of him, and never a knot with the Champion in it. Trace: the lift of a crowded bearer set about nine of Halcyon's down in our spears in the first seconds (ford seed 3 lost 79 -> 0 spirit by t=50; hill seeds 2 and 3 lost to the same). A lone mark is still set down in our spears.
 - CW3-T11d: Ruin (and every policy using `front_work`) strikes the foremost footman every 10 s (the killing power recharges in 10 s) and, once wave 3 has come and the Champion is dead, keeps striking to the end; before, the policy fell silent after the Champion (spirit left at 0.5 never reached empty: ruin hill 0/3 by dawn, ford seed 2).
 - CW3-T11e: Decree holds the ram's crew only from RAM_HOLD_FROM (130 s): the ram reaches the gate at 200 s, so the early holds (3 held) cost the amber that would hold 20-28 of the host (ford seed 2 lost; 3/3 with ours at 82-100 spirit).
@@ -449,7 +453,7 @@ Ruling: CW3-33 - The level still decides what Halcyon brings (CW2-17, CW2-18); t
 Ruling: CW3-34 - The Hunter hunts our leaders (the Prophet, then the named veterans by rank) with his knights, riders and vanguard, and his guard joins the hunt at wave 3.
 Ruling: CW3-35 - The Siege-master's host waits at 9 before our line until an engine strikes or 30 s pass, then pushes as CW-P20 says; his escorts walk with the ram and the tower.
 Ruling: CW3-36 - The Zealot's wave 2 leaves 14 s early (its telegraph with it), his blocks do not halt short, his push waits 10 s.
-Ruling: CW3-37 - Gate sets add cmd:zealot (level 1), cmd:siege (level 5), cmd:hunter (level 4, six veterans, three named) on the type's scripted deploy, and wall:2, wall:3 (the gate with the type's works); every type must win 3/3 in every set (raised from 2/3); the base set's median must also stay within 15 s of 177.
+Ruling: CW3-37 - Gate sets add cmd:zealot (level 1), cmd:siege (level 5), cmd:hunter (level 4, six veterans, three named) on the type's scripted deploy, and wall:2, wall:3 (the gate with the type's works); every type must win 3/3 in every set (raised from 2/3); the base set's median must also stay within 15 s of 177. **[Replaced by Crusade War 4]**
 Ruling: CW3-38 - All 101 crusade reference rows are re-recorded once after the last battle-changing task; 35 new rows (seed 1 of each new case) make 136.
 
 ### Crusade War 3, Task 12 (art)
@@ -476,7 +480,236 @@ Ruling: CW3-38 - All 101 crusade reference rows are re-recorded once after the l
 - CW3-FW8: a slot lock counts as a warp (`Person.warps`) only for a real jump (more than `WarSquad.LOCK_JUMP`, 0.3 units); the speed audit therefore samples the locked figures of a formed block, asserts it did (over 100 windows a battle), and a block canary (a formed block on a foot charge, CW2's charge put back) shows the block's lead carrying its locked figures past the audit's limit. The audit's switch is reset at the top of the run.
 - CW3-FW9: a squad's routes start a few a frame (`WarSquad.SENDS_PER_STEP`, 4), for every squad, lone or in a block; a look queues them, the squad's step starts them. Replaces the per-member look delay's whole effect for the big squads; the block's per-member look stagger stays.
 - CW3-FW10: a muster with more wall archers than the walk has slots stands the rest in a line squad at the veterans' place (nobody is lost). `_threats` reuses one scratch array and tests the squared distance first; `Person.blade_kills` is also cleared when a battle spawns; WarMarks keeps a dirty-flagged count of what lies on the wall instead of looping each draw.
-- CW3-FW11: the Deploy panel adds one line under the hill and the ford: "Archers stay on wall." (they shoot from the wall walk, far from a line that stands off the gate). Death's level 1 deploy in the gate's script buys stakes and a barricade (30 Faith); oil comes with the tower tool from level 2 (8 Faith a pot), so a level 1 Death never owns all three.
+- CW3-FW11: the Deploy panel adds one line under the hill and the ford: "Archers stay on wall." (they shoot from the wall walk, far from a line that stands off the gate). Death's level 1 deploy in the gate's script buys stakes and a barricade (30 Faith); oil comes with the tower tool from level 2 (8 Faith a pot), so a level 1 Death never owns all three. **[Replaced by Crusade War 4]**
 - Accepted open item (finding 4): each figure's ground shadow is still its own rectangle (about one draw a figure); only the rank pips and pennant batch with the atlas. No shadow-into-atlas job in this milestone.
 - For the user's call at the play test (finding 9): the stacked hill advantage is about 3x the foe's blow (uphill blow 0.5, uphill pace 0.55, our crest blow 1.5, stones x0.5 on the crest). If it plays too strong, lower CREST_BLOW first.
 - CW3-T11l (second fix wave): Passage throws its stone at the Champion before anything else once he has ridden 30 s (CHAMPION_STONE_AFTER) and Halcyon's spirit is still above 25 (CHAMPION_STONE_ABOVE), priest or not. Hill vs the Siege-master seed 3 lost at dawn with him alive (3 stones at the camp's tower instead). Without the spirit bound the stone missed him three times at level 6 seed 1 and cost 9 s; with it every row wins. Deploy and Halcyon numbers unchanged.
+
+## Crusade War 4 (2026-12-21 to 2026-12-24)
+
+Where an older section above speaks of the Deploy panel or of buying works with Faith, Crusade War 4 replaced it: the captains choose the position and build the works, and the god's Faith does not change. Where two lines below disagreed, only the later one is kept. A1-F, B1, D3 and so on are the task names.
+
+### The user's decisions
+
+- (user, 2026-12-21) Design: a great host of fighters and ranks, hazards that are seen, engines that move, and captains who choose the works (spec §4).
+- (user, 2026-12-22) Idle front men rest: a front-row man with no foe near stays a cheap rank that looks the same, and wakes when a foe comes close. Blocks keep their shape; fronts stay 150 and 50.
+- (user, 2026-12-22) The wrap: Halcyon's overhang walks round our sides and attacks; every god is balanced again.
+- (user, 2026-12-23) The frame rate is accepted: keep the full fronts and the resting (about 99 fps average in the bench's peak with no deaths; slowest 1% better than before the milestone).
+- (user, 2026-12-24) No wrap at the gate stand: our line with its back to our wall is never gone round (doing nothing won there with the wrap).
+
+### The plan
+
+- CW4-P1: the fighters are CW3's muster at front sizes (150 v 50); all wall archers (up to 32) are fighters; ranks deepen the same files.
+- CW4-P2: knights beyond their front count ride as ranks at the back of the wedge (planner's default; the user was not asked).
+- CW4-P3: powers reach ranks by waking them; the war's own scans do not wake; a pool of 192 figures pays for mass effects.
+- CW4-P4: Voice of God moves ranks a block at a time without waking them; judge wakes within its reach.
+- CW4-P5: contact wakes ignore the budget, at most 6 a block a look; step-ups keep each squad's front count.
+- CW4-P6: the bench's Capital is 1000 v 250 (all its people believe); the gate's cap set is the campaign's 230.
+- CW4-P7: the captains' table is the one in the plan (D2); Halcyon's size is told but picks no row; works are 1 + H/60, up to 4.
+- CW4-P8: fire arrows fly the whole field; one arrow a pot, and only with 3 or more of Halcyon on it.
+- CW4-P9: half-built stakes and barricade work in part; a half-built oil pot is not there; building stops at 20 s or when Halcyon is within 4.
+- CW4-P10: the bridge has 3 hp, fire wrecks it at once, a new crew comes 10 s after the old one dies, and the timber stays where it fell.
+- CW4-P11: later waves enter from x -44 and set out earlier, so contact times stay; wave-1 blocks keep 3 rank rows in camp.
+- CW4-P12: ranks are drawn in one layer a squad.
+- CW4-P13: the push, haul and load clips fall back to `work`.
+- CW4-P14: the gate sets pos, works and wall are dropped; cap and haz are added.
+
+### How the work was run
+
+- The work folder is `.superpowers/sdd/2026-12-21-cw4`.
+- The pre-flight's proposed rulings (F-B1, F-B2, F1-F34) are accepted as written in `preflight.md`; knights as ranks is named as a change from the spec.
+- "Non-crusade rows" are digest, crowd_check, warning_none, lamb_play_1, capital_calm and capital_evac.
+- Lanes ran in their own worktrees; after the laptop froze, only one suite and one implementer run at a time, on one shared heavy seat.
+- The headless judge reads the slowest 1% (within +8 ms) and the war logic (within +3 ms), not the average, which sits at the fps cap.
+- If the frame budget fails: cut the cost per rank first, then the front sizes, never the army sizes.
+- A spike once a second is profiled and fixed; a second failed fix round goes to a fresh, stronger implementer.
+- A1 did not run the ^crusade_ rows; Z2 records them once. D1 had no red-before-green run (it removed code). D2's checks folded into D3's. D1's FLOW run could wait for I1.
+- New tasks were added when needed: A5 (speed) and C3 run early in the engines lane.
+- The suite runner runs 24 parts, 8 at a time, to stay under the memory limit.
+- No personal path goes into the repo (it is public); three older tools still have one.
+- A test must assert something: C1's standing-still check asserts a fixed frame.
+- Commit trailers name the model that wrote the code. Lane benches run from the lane's own worktree.
+
+### Task T0 (shared seams)
+
+- The seams sit at the end of the director in one block, and `stand_at` is defined with them.
+- The baseline Capital row is 154 figures headless (168 is the windowed count with works).
+
+### Task A1 and A2 (the great host and morale)
+
+- A1: the host counts are read from `living()` and `war_bar()`.
+- A1: reserve archers are a rank-only squad in `host_reserve`, counted in living, war bar and survivors.
+- A1: rank layers are ticked from `_host_step`.
+- A1: named veterans are cut to the front count; tools are decided on the front H1 count.
+- A1: the archers' reserve stands at (41, 7).
+- A2: morale is set up from the whole host, ranks included.
+- A2: rank shots are fired with `Person.shoot_at_point`; a shooter shoots ranks only when no fighter foe is in reach.
+- A2: step-up wakes are replacements and ignore the waking budget.
+- A2: one cast has its own cap on lost spirit (numbers now as in Z1); a blow of the war is not capped.
+- A2: a squad's centre falls back to its ranks; "gone" counts fighters plus ranks.
+- A2: heals and max health cover ranks too.
+- A2: a woken figure takes the back-most free place of its file; stepping ranks count in the front of a file.
+- A2: a turned squad's ranks turn with it and count as fled.
+- A2: tests were rebuilt for the new sizes; "dead" counts fighters plus ranks.
+- A2: a member of a column waits until his place comes to him; a column that stops short stays a column.
+- A2: "doing nothing loses" by our rout counts, as by the gate.
+- A2: on a full wall the four men beside the landing fight and the others make room; archers do not go back when the tower is gone.
+
+### Task A3 (every power reaches ranks)
+
+- A man woken by a power or a foe keeps his rank place and takes no place of the front.
+- The test twin is a plain squad of 60 at the same places; counts are "ever during the watch".
+- `frenzied` and `strayed` may differ by 3 men; Pale Reign's `lifted` by 3 on an average of five aims; the 20 s count by 3 men or a tenth.
+- The sanctum's ward is on every man, so Evernight claims nobody there.
+- The Voice moves ranks as one body, without the kneel art or ring; a flight runs 9 units and comes back.
+- The Voice's flight costs no morale; "return" is a halt for ranks and "silence" leaves them alone.
+- Judge wakes ranks within 14 units of the click; laws that do not hold a man wake nobody; Anathema wakes nobody.
+- Aim previews never wake, so a preview counts fighters only.
+- Fright wakes only those near enough to run; men on the wall or lying down are not woken by contact.
+- At most 16 men fall back in at one look; a new Person variable that must survive has to be named in `KEEP`.
+- Step-ups come from the pool too, and the dead do not refill it.
+- A squad breaks when half its front runs, or half of the whole squad when some ranks are out.
+- Files close past held or running men, but a held front man keeps his place; a weak blow is made good by the block's lock.
+- Woken men can push the drawn figures above 240 for a few seconds.
+- Reserve archers are stepped only while one is awake; a judged crusader stops hitting friends after a quarter second.
+- With nobody awake or away, ranks change file only to fill a hole two rows deep.
+- A man walking back to his place may walk through a tent or over the map's edge.
+- The pool of 192 is made in every battle (about 27 ms at the start); it can run dry in one huge power.
+- A block under a fire's light redraws every fourth frame; the late count checks every count.
+- The six Death rows that moved were left for Z1.
+
+### Task A4 (columns, waves and the wheel)
+
+- A hidden figure waits parked at the west edge until it crosses; queries skip parked men.
+- Later waves keep CW3's hour and reach their old places 4 s before it.
+- A column of ranks gives the entry to a wave that is due first.
+- A column falls in on the move behind a block that walks with an engine.
+- No column waits for ever: it falls in after 20 s (JOIN_PATIENCE); it yields the road for at most 60 s (COLUMN_YIELD).
+- The Siege-master's escort takes its engine when the mover's last figure is on the map.
+- The Zealot's early charge counts down on a block walking to its place.
+- A block with ranks wheels slower, by its depth, so ranks do not jump; a squad without ranks turns as before. This is a look, not a balance number.
+- A pressing block wheels only past 0.35 rad and walks the last step to its point.
+- A member keeps his place when the block takes an order; only block members walk over to a new shape.
+- Our spears' and veterans' rows keep a 0.9 gap in the gate's yard.
+- A short last row of a column is centred on the road.
+- The aim preview shows no count of men.
+- Our archers on the wall walk get no ring or pennant under the wall.
+- Two changed tests (the cast bound and the waves setting out) are no weaker than before.
+
+### Task A5 and A6 (speed and resting men)
+
+- A5: fronts stay 150 and 50; lower fronts would regroup Halcyon's army.
+- A5: the tick rate of men at their post and the bench's own heal loop are left alone.
+- A6: a man rests after 3.0 s with no foe near (REST_QUIET); a woken man wakes early (WAKE_PAD 1.5) and rests again a bit farther out.
+- A6: a man whose place moves more than 0.1 in a look wakes and walks; near a pit or fire men stay on their feet.
+- A6: at most 8 men start to rest in one look; at most 6 wake, the nearest danger first, and a man with a foe at contact always wakes.
+- A6: a tethered front rank wakes at its tether plus fight reach (about 3.0); shooters wake by their shot reach.
+- A6: a shot or stone hurts a resting man where he stands; a killing blow wakes him and he falls as a fighter. A blow he lives through does not wake him.
+- A6: a man out of the ranks stays out only while a foe is within 2.0 of his blade reach.
+- A6: the banner's man is the lowest living man on his feet; if he rests, he wakes.
+- A6: a step that moves many men redraws the layer once.
+
+### Task B1, B2 and B3 (hazards and the bridge)
+
+- B1: hazards are polled every 0.1 s; their ids are counters, so runs are the same every time.
+- B1: fire is only dear to walk, not blocked; a pit or crack is registered at the ground that takes people, plus a margin.
+- B1: hazards add no report key, so no reference row moves from them.
+- B2: a block halts with its front figure at the lip and then asks once for a bridge.
+- B2: a detour keeps the block's half width clear and skips the hazard it is going round; a column is forced only on a detour.
+- B2: fire stops squads but not engines; engines hold for pits and cracks, checked every 0.1 s.
+- B2: a mover with no point to go to waits or asks for a bridge.
+- B3: a bridge opens a strip through the hazard; walkers 1.8 either side of it are not swallowed.
+- B3: fire powers wreck or hurt the bridge; one cast counts once; Smite's lightning takes 1 hp.
+- B3: the bridge lies along the road; squads cross it by route legs.
+- B3: after a wreck, waiting blocks ask again; a wreck lies 20 s and fades in 6 s.
+- B3: the Info card shows only while a bridge stands.
+- B3: whoever stands on the bridge when it breaks falls at once, sanctum ring or not.
+
+### Task C1, C2 and C3 (engines)
+
+- C1: wheel frames are each engine's roll frames (ram 8, tower 9, catapult 8 turned in code).
+- C1: a part's hole can be limited by hand (ram log, tower ramp).
+- C1: the arm is 0 at the crossbar, +60 wound down; with no blow coming the ram log hangs still. Part rects are measured by hand.
+- C2: wheels turn by screen pixels rolled, so they do not slide; a docked tower does not sway.
+- C2: the catapult arm winds counter-clockwise facing south-east, mirrored for south-west.
+- C2: the tower ramp starts to fall at the dock and lies down before the load pours.
+- C2: the loader takes the last 2 s before the release; crew places and roles are set by the engine's crew order.
+- C2: the ram log also slides back a little as it swings.
+- C3: a loose PNG per part can replace the art; an empty and a loaded arm; the ramp follows its drop.
+- C3: the loader is timed from the reload's hold point; the first stone comes loaded.
+- C3: only the footman has push, haul and load rows; the stone in his hands is drawn by the man.
+- C3: crew stand points may move, although it changes engine speed or losses a little.
+- Sound tests count at least the cues they need (29).
+
+### Task D1, D2 and D3 (the captains)
+
+- D1: the Deploy panel and the `--faith` flag are removed.
+- D2: the captains' line is in the header of Prepare; the HOSTS row stays.
+- D2: a forced `--captains=<at>` uses the natural row if it stands there, else the first row that does.
+- D2: the line says "take" for the hill and "hold" elsewhere; "great host" from 600.
+- D2: bench works stay at the gate, while the report still names the natural choice.
+- D3: builders are the last men of the line squads, hurry at 1.5 pace, and walk home after or when Halcyon is within 6.
+- D3: a half-built barricade shows as a frame, then broken; stakes hurt by progress; pots appear only when full.
+- D3: fire arrows come from the nearest wall archer; one arrow is one cast.
+- D3: the works use the old one-shot sounds and never change the god's Faith.
+- D3: a loaded builder keeps at least 2.2 along his own route, so works finish alike at any frame step (design numbers of the site).
+- D3: the tests check that a site exists and builders are there; `workshots` is a dev-only capture.
+
+### Task I1 and I2 (the lanes joined)
+
+- I1: a man held on his post does not walk the same way again; no walking step goes into a pit or crack.
+- I1: a man being walked off a lip does not also walk on his own.
+- I1: a builder keeps his own pace and gets a new route when his way is closed; if the line cannot spare him, he comes from the spear ranks. LAG_MOST 0.5 is his walk's number.
+- I1, widened by Z3: ranks walk whenever their squad or block changes its shape, at most at their squad's pace; a walking rank is drawn walking. (CW3 set a plain squad's ranks down at once.)
+- I1: the director's own counts near a spot include ranks.
+- I1: a slanting crossing gets a longer deck (REACH_MORE 2.0); it is geometry, not balance.
+- I1: a volley of fire arrows is capped like one god's cast, so doing nothing still loses.
+- I1: the oil's heat is kept by instance id; a hold moved by less than 0.05 is the same spot.
+- I1: the joined-battle test bounds come from measured numbers; no balance number changed.
+- I2: tests moved to the captains' places, shown ranks and whole blocks; none is weaker.
+- I2: our ranks are laid again after every squad stands at a new position.
+- I2: a man who cannot use the edge of a hole goes round at his own distance.
+- I2: a column's front swings round a bend no faster than a man's step, for both sides.
+
+### Task Z1 (the wrap and the balance)
+
+- A pressing foot body of Halcyon's with half or more of its men past our end goes round and takes our side; engines, crews, escorts, priests, bearers, knights, halted bodies and hunts never wrap.
+- The first body before our line holds the front; later ones go round the nearer free end, one a side.
+- A wrap needs clear ground for the whole body; a wrapper that fights nobody steps in to our men within 10.
+- Our line keeps its facing when wrapped; its end men fight the wrap.
+- OURS_BREAK is 0.8 (was 0.6); CAST_CAP is 25 (was 15); GOD_KILL_CAP is 10 (was 5). THEIRS_BREAK is unchanged.
+- Gate policy: Ruin measures Ember's knot from the captains' line.
+- Gate policy: Decree holds and chokes the War Priests after the crews, riders and pots.
+- Gate policy: act_ruin_haz opens Solaris on the ford, then breaks the crew and the bridge; act_solaris_once casts it once.
+- Gate policy: Death marks the catapult's crew while our archers stand on the wall, then a bearer or priest of the last wave after the Champion.
+
+### Task Z2 and Z3 (the last pictures and the final review)
+
+- Z2: `--muster=capital` under `--play=crusade` gives the bench's 250 believers; the campaign's Capital is 230.
+- Z2: the reference row in which nobody plays at the Capital names no god; one row serves all six.
+- Z3: whatever part of a bridge's planks a power touches counts as the bridge, also planks that lie while a new crew is awaited. One cast is one blow.
+- Z3: an Ember aimed at the planks burns the bridge down at once, even when a man or an engine stands there. An Ember aimed at a man beside the bridge is as it was.
+- Z3: an Earthshatter torn through a bridge is a blow on it; a hole that takes who stands over it is not. Frost on the deck does nothing; the burst after it is the blow.
+- Z3: an engine over an open hole is wrecked for good, whatever blows it had left: the bridge broke under it, or a pit or a crack opened there. On the lip, or on a bridge whose hole
+  closes, it stays whole. (Before, a pit under the ram took one of its three blows and the ram stood on over the hole.)
+- Z3: stakes, oil pots and a barricade go down with their ground, for good; so do dropped banners, gear and bodies. A work has lost its ground within 0.25 of the hole's edge.
+- Z3: a way round a fire counts only if the road goes on for 12 units after it; the host's words for a fire come once for each change of what it does.
+- Z3: each engine has its own lane: the ram the middle of the road, the tower 1.4 north, the catapult 1.4 south. One engine at a time on a bridge.
+- Z3: a squad that stands by itself in line keeps its ranks within 16 units and inside the field: more files, fewer rows, the same gaps. The west edge is the way in, and our reserve stands
+  in the street behind the gate; neither counts as off the field.
+- Z3: the fallen of a column that is wiped out, falls in or turns cost Halcyon spirit as anywhere else. A man who had fled and then dies gives his half death back.
+- Z3: the body that holds the front lets it go when it is halted, held, or told to hold, guard, crew, shoot or rout.
+- Z3: the Zealot's advice names the ford and the oil, which are there on every night of his; stakes are not.
+- Z3: the first of every five fallen already costs a believer, and the screens say so ("1-5 fallen cost 1 believer").
+- Z3: no rank on the field moves faster than a run (3.8 units a second) in any step, of either side; men set into the field at its edge count from the first step they stand in the ranks.
+- Z3 (the scripted player, not the game): Ruin strikes a lone footman only from a full Might gauge, so that Might is left for the Champion's hour. Death raises the dead first of all once
+  the Champion is down and Halcyon's spirit is at 25 or less, and always where the most of his men stand round the most bodies. Each was judged over six seeds or more in every setting
+  (Ruin 45 of 45, Death 66 of 66), not on the gate's three.
+- Z3: the gate and the crusade's rows are judged on GitHub's Linux machines. A close battle can end otherwise on Windows (one of nine compared did, from 130 s on): each system repeats itself
+  exactly, but their mathematics differ in the last digit.
+- Z3 (an engine at a hole): its bridge lies where the road crosses the hole when that is within 2.4 of the engine's own way, so that the host shares it; else along its own way. One hole has
+  one bridge: an engine whose own way the hole blocks steers up to 8 aside for it, lines up to within 0.5 of the deck's middle before it rolls on, and rolls back a little where the hole's edge
+  is in the way of that.
+- Z3: at a deck the engine nearer its end goes first. One that stands for good past the planks (at its place, at the gate, docked, or with no crew left) holds nobody up; one left on the
+  planks bars them. A catapult whose place lies under a bridge sets up past it.
+- Z3, known: a few cracks still leave an engine standing (15 of 504 tried): one that runs nearly along the road, one that covers the dock or the gate's front, or a bridge more than 8 off.

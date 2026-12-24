@@ -266,6 +266,8 @@ func _frenzy(p: Person) -> void:
 func _nearest_soldier(p: Person) -> Person:
 	var best: Person = null
 	var best_d := Person.FIGHT_SIGHT * Person.FIGHT_SIGHT
+	if is_instance_valid(_crowd._field):
+		_crowd._field.wake_nearest(p.ground_pos, 2, Person.FIGHT_SIGHT)  # (himself and the one next to him)
 	for s: Person in _crowd.soldiers:
 		if not is_instance_valid(s) or s == p or not s.is_alive() or s.inside:
 			continue

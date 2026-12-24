@@ -36,8 +36,59 @@ var _off := {}
 ## Members that left since the last `take_left` (the director gives each its own route).
 var _left: Array[WarSquad] = []
 var _dirty := true
+## Crusade War 4 (B2): the block holds at a hazard's edge (its lead goes no further than `_halt_at`), and on a detour it marches in column whatever the foe.
+var halted := false
+var force_column := false
+## Crusade War 4 (B3): at most this many files across in column while it crosses a bridge (0: as it was); the members keep to it too.
+var max_files := 0
+var _halt_at := Vector2.INF
+var _halt_told := false
+var _halt_id := -1
+var _hz_in := 0.0
 var _trail := PackedVector2Array()
 var _trail_head := 0
+## Crusade War 4: how far the trail runs straight behind the lead. A column's ranks move rigidly with the lead while their depth is within it; past it the trail has bent under them.
+## `_odo` is the ground the lead has covered, `_turn_odo` where it last turned off the heading `_ref_dir` (by more than STRAIGHT_TOL radians).
+const STRAIGHT_TOL := 0.003
+var _odo := 0.0
+var _turn_odo := 0.0
+var _ref_dir := Vector2.ZERO
+## Crusade War 4 (A4): a column of one squad on the road from beyond the map's west edge (a body of the later waves, a column of ranks). It keeps the trail and the column a block has, so its ranks follow the
+## road round its bends; the director lets it go (`release`) where it forms up. `wait`: the column stands where it is on the road (the road ahead is taken), its order kept.
+var solo := false
+var wait := false
+## Crusade War 4 (A4): a pressing block wheels to its members' foes only when they lie more than PRESS_HOLD off its facing, and then until they are within PRESS_DONE. Their foes flicker from look to
+## look; turning with every flicker swung the block, its rows of ranks five to eight deep most of all, up to 12 units a second at the back.
+const PRESS_HOLD := 0.35
+const PRESS_DONE := 0.05
+var _wheeling := false
+
+
+## Crusade War 4: how a member goes to a new place in the block (a column forming, a line forming, the others closing up when one has left). His place never jumps, for his figures walk and the
+## ranks are drawn on it: a member whose place in the column is behind him stands until the lead has gone that far, then follows; one whose place is ahead comes up along the trail at a
+## figure's own catch-up pace; across, both ease over while they go. A march that ends before the whole column has fallen in leaves nobody waiting: the lead stands, so a member whose place is still
+## behind him turns about and walks back to it, and one who stands beside the column crosses over to it once the next behind him has gone back. `home`: he stands in his place (the usual case: nothing is worked out for him).
+class Walk:
+	var home := true
+	var back := 0.0  # how far behind the lead he stands, along the trail
+	var side := Vector2.ZERO  # and how far off it, in the world
+	var straight := 0.0  # the ground he goes straight on before he eases over (a file's last man clears the line the block stood in first)
+	var speed := 0.0
+	var way := Vector2.ZERO  # the way he walks when it is not the way he faces (ZERO: it is)
+	var face := Vector2.ZERO  # the way he faces while the trail sets it, or while he turns on to the block's in his place, swung at SWING_RUN (ZERO: the block's facing sets it, or he has just come to the trail)
+
+## Across, at most this share of the ground he covers.
+const EASE := 0.5
+## A member further than this from his place ahead holds the lead back, as straggling figures do.
+const LAGS := 0.5
+## Coming up, his facing turns from the trail's to the block's over the last of the way.
+const FACE_OVER := 4.0
+## Crusade War 4 (I2): a member whose facing the trail sets (in column, or still coming up behind the lead) swings it round a bend no faster than the farthest slot of his figures goes
+## SWING_RUN units a second: a man's step, as a pressed file's (WarSquad.BEND_STEP). Taken straight off the trail over one unit, a sharp bend (a block that halted at a point of its way and
+## set off another way) swung a member's front round at more than twice his block's pace, and the figures locked on their slots with it. It holds for either side: our blocks
+## (CrusadeDirector's) march in column and form a line as Halcyon's do, and their members swing at the same pace. A look, not a balance number.
+const SWING_RUN := 0.8
+var _walk := {}
 
 
 ## The groups of `entries` (a muster's `squads()` list: {"unit", "count", "role"}) that form blocks: indices into the list, consecutive entries of one unit and one role,
@@ -68,8 +119,8 @@ static func _key(e: Dictionary) -> String:
 
 
 ## The offsets (x across, y back from the front) of each member's lead for `arrangement`: abreast, the grids side by side, each one figure gap from the next, centred on
-## the block's lead; in column, end to end, one gap back between the depths, the first at the front.
-static func offsets(units: PackedStringArray, ns: PackedInt32Array, arrangement: int) -> PackedVector2Array:
+## the block's lead; in column, end to end, one gap back between the depths (a member's ranks `ranks[i]` count in its depth; `max_cols`: the most files across, 0 for the style's own), the first at the front.
+static func offsets(units: PackedStringArray, ns: PackedInt32Array, arrangement: int, ranks := PackedInt32Array(), max_cols := 0) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	var count := units.size()
 	if count == 0:
@@ -78,7 +129,8 @@ static func offsets(units: PackedStringArray, ns: PackedInt32Array, arrangement:
 		var back := 0.0
 		for i in count:
 			out.append(Vector2(0.0, back))
-			back += WarFormation.extent(units[i], WarFormation.Shape.COLUMN, ns[i], true).y + WarFormation.BLOCK_GAP_Y
+			var behind := ranks[i] if i < ranks.size() else 0  # (Crusade War 4: a member's ranks stand behind its figures, so the next member starts behind them)
+			back += WarFormation.extent_ranked(units[i], WarFormation.Shape.COLUMN, ns[i], behind, true, max_cols).y + WarFormation.BLOCK_GAP_Y
 		return out
 	var left := 0.0
 	var spans := PackedFloat32Array()
@@ -91,6 +143,15 @@ static func offsets(units: PackedStringArray, ns: PackedInt32Array, arrangement:
 	for i in count:
 		out[i].x -= total * 0.5
 	return out
+
+
+## Crusade War 4 (A4): a column of `sq` alone on the road (see `solo`): it marches in column on the block's trail until the director lets it go.
+static func make_solo(sq: WarSquad) -> WarBattalion:
+	var members: Array[WarSquad] = [sq]
+	var b := make(members, COLUMN)
+	b.solo = true
+	sq.solo_block = true
+	return b
 
 
 ## The members' leads in the world for a block whose front middle is `lead` facing `face`: where a battalion's squads are made.
@@ -122,7 +183,12 @@ static func make(members: Array[WarSquad], arrangement := ABREAST) -> WarBattali
 	for m in b._members:
 		m.anchor = b._anchor_of.bind(m)
 		m.face_with = b._face_of.bind(m)
+		m.bears_banner = b._bears.bind(m)
 		m.shape_from = b._shape
+		m.column_trail = b.trail_points
+		m.column_back = b._back_of.bind(m)
+		m.column_side = b._side_of.bind(m)
+		m.column_straight = b.straight_back
 		m.dust_tail = true
 		m.reslot()
 	b._tails()
@@ -161,9 +227,33 @@ func order(o: WarSquad.Order, at: Variant = Vector2.INF) -> void:
 		m.order(o, at)
 		m.delay_look(float(k) * LOOK_STAGGER)  # (CW3 fix wave: a block-wide order is taken up one member a few frames after the next)
 		k += 1
-	if (o == WarSquad.Order.HOLD or o == WarSquad.Order.SHOOT or o == WarSquad.Order.PRESS) and not _members.is_empty() and _members[0].in_battalion():
+	if (o == WarSquad.Order.HOLD or o == WarSquad.Order.SHOOT) and not _members.is_empty() and _members[0].in_battalion():
 		var to := _point()
-		_lead = to if to != Vector2.INF else _lead
+		if to != Vector2.INF:
+			_ranks_keep()
+			for m in _members:
+				var w: Walk = _walk[m]
+				if not w.home and w.back > 0.0:
+					w.back += _lead.distance_to(to)  # (the lead is set down ahead: he is that much further behind it)
+			_lead = to
+			for m in _members:
+				m.follow_block()
+
+
+## The lead is about to be set down somewhere else (or the members' leads are): the ranks behind them stay where they stand and walk after it.
+func _ranks_keep() -> void:
+	for m in _members:
+		m.ranks_stand()
+		m.ranks_let_go()
+
+
+## Crusade War 4 (I1): the block's front has fallen into a hole that opened under it: its lead is set back to `to`, on firm ground at the side its living stand on, and it holds there. The ranks and the figures walk
+## to their places behind it.
+func fall_back(to: Vector2) -> void:
+	_ranks_keep()
+	_lead = to
+	_halt_at = to
+	_seed_trail()
 
 
 ## Where the order points now: a point, a thing's ground_pos, or a Callable's answer (INF for none).
@@ -181,50 +271,222 @@ func _point() -> Vector2:
 ## Move the block: members that broke or died out leave, the arrangement follows the members' looks, the lead marches, the facing wheels.
 func step(delta: float) -> void:
 	_cull()
-	if _members.size() < 2 or not _members[0].in_battalion():
+	if _members.size() < (1 if solo else 2) or not _members[0].in_battalion():
 		return
 	var formed := false
 	var foe := Vector2.ZERO
 	var scale := 1.0
 	var slowest := 99.0
+	var coming := solo
 	for m in _members:
+		if m.offstage:
+			return  # (the block waits beyond the map's edge for its time: nothing moves)
+		coming = coming or m.coming()
 		formed = formed or m.formed()
-		if foe == Vector2.ZERO:
-			foe = m.foe_dir()
+		foe += m.foe_dir()  # (the way all the members see their foes: turning to the nearest foe of one member alone swung the whole block, and its deep ranks with it, at every look)
 		scale = minf(scale, m.pace_scale())
 		slowest = minf(slowest, m.slowest_pace())
-	var want_arr := COLUMN if _order == WarSquad.Order.MARCH and not formed else ABREAST
+	var want_arr := COLUMN if coming or (_order == WarSquad.Order.MARCH and not formed) else ABREAST  # (a block still coming on from beyond the edge stays a column until its last man is on the map)
+	if force_column and (_order == WarSquad.Order.MARCH or _order == WarSquad.Order.CHARGE):
+		want_arr = COLUMN
+	var walked: Array[PackedVector2Array] = []
 	if want_arr != _arr:
+		for m in _members:
+			walked.append(m.rank_points_now())  # (CW4 A4: the ranks stand where they stood when the block forms anew, and walk from there)
+		_leave_places()
 		_arr = want_arr
 		_dirty = true
-		if _arr == COLUMN:
+		if _arr == COLUMN and _all_up():
 			_seed_trail()  # a column forming stands in a straight line behind the lead, to follow him from there
 	if _dirty:
 		_rebuild()
+	if _lagging():
+		scale = minf(scale, WarSquad.HOLD_BACK)
 	var want := Vector2.ZERO
 	var moved := 0.0
+	if _order != WarSquad.Order.MARCH and _order != WarSquad.Order.CHARGE:
+		clear_halt()
 	if _order == WarSquad.Order.MARCH or _order == WarSquad.Order.CHARGE:
 		var to := _point()
-		if to != Vector2.INF and _lead.distance_to(to) > 0.05:
+		_hazard_look(delta, to)
+		if halted and _halt_at != Vector2.INF:
+			to = _halt_at
+		if to != Vector2.INF and _lead.distance_to(to) > 0.05 and not wait:
 			var v := to - _lead
 			want = v.normalized()
 			var speed := WarPace.lead_speed(slowest if slowest < 99.0 else 1.0, scale, _order, false, v.length())
 			moved = minf(speed * delta, v.length())
 			_lead += want * moved
 			if _lead.distance_squared_to(_trail[_trail_head]) >= TRAIL_STEP * TRAIL_STEP:
+				var seg_dir := (_lead - _trail[_trail_head]).normalized()
+				_odo += _lead.distance_to(_trail[_trail_head])
+				if _ref_dir == Vector2.ZERO or absf(_ref_dir.angle_to(seg_dir)) > STRAIGHT_TOL:
+					_ref_dir = seg_dir
+					_turn_odo = _odo
 				_trail_head = (_trail_head + 1) % TRAIL_POINTS
 				_trail[_trail_head] = _lead
 		if _arr != COLUMN and foe != Vector2.ZERO:
 			want = foe
-	elif _order == WarSquad.Order.PRESS and _arr != COLUMN and foe != Vector2.ZERO:
-		want = foe  # (CW3-8: a block that presses wheels to face our line, so contact reads as two lines)
+	elif _order == WarSquad.Order.PRESS:
+		var to := _point()
+		if to != Vector2.INF and _lead != to:  # (CW4 A4: the lead walks the last of the way to the point it presses; set down there, the block's ranks sprang forward)
+			moved = minf(WarPace.march_speed(slowest if slowest < 99.0 else 1.0, 1.0) * delta, _lead.distance_to(to))
+			_lead = _lead.move_toward(to, moved)
+		if _arr != COLUMN and foe != Vector2.ZERO:
+			var off := absf(facing.angle_to(foe))
+			_wheeling = off > PRESS_HOLD or (_wheeling and off > PRESS_DONE)
+			if _wheeling:
+				want = foe  # (CW3-8: a block that presses wheels to face our line, so contact reads as two lines)
 	var now := moved / delta if delta > 0.0 else 0.0  # (CW3-2: the members cap their figures' dressing and contact by the block's speed)
 	var march := WarPace.march_speed(slowest if slowest < 99.0 else 1.0, scale)
+	_walk_on(delta, moved, slowest)
 	for m in _members:
-		m.set_block_speeds(now, march)
+		var w: Walk = _walk[m]
+		m.set_block_speeds(now if w.home else w.speed, march, w.way)
 	if want != Vector2.ZERO:
 		var diff := facing.angle_to(want)
-		facing = facing.rotated(clampf(diff, -WarSquad.TURN_RATE * delta, WarSquad.TURN_RATE * delta))
+		var rate := WarSquad.TURN_RATE  # (a column's ranks follow the trail round its bends, not the facing; a block without ranks turns as it always did)
+		if _arr != COLUMN:
+			var reach := 0.0
+			for m in _members:
+				if m.carries_ranks():
+					reach = maxf(reach, m.rank_reach(_off.get(m, Vector2.ZERO)))
+			if reach > 0.0:
+				rate = WarSquad.wheel_rate(reach)  # (CW4 A4 fix 1: a block's farthest rank walks no faster than WHEEL_RUN)
+		facing = facing.rotated(clampf(diff, -rate * delta, rate * delta))
+	_swing_faces(delta)
+	if walked.size() == _members.size():  # (once the block has formed anew and moved this frame: they stand where they stood and walk from there)
+		for k in _members.size():
+			_members[k].follow_block()
+			_members[k].walk_from(walked[k])
+
+
+## Crusade War 4 (B2): each LOOK of the squads the block asks the hazards about its lead's next stretch (through its first member's hazard_check): a hit holds the lead
+## short of the edge and tells the director once; a clear way lets it go on.
+func _hazard_look(delta: float, to: Vector2) -> void:
+	var m0 := _members[0]
+	if not m0.hazard_check.is_valid():
+		return
+	_hz_in -= delta
+	if _hz_in > 0.0:
+		return
+	_hz_in = WarSquad.LOOK
+	var hit := m0.lip_probe(_lead, to, WarPace.march_speed(m0.slowest_pace(), m0.pace_scale()), _members)
+	if hit.is_empty():
+		clear_halt()
+		return
+	_halt_at = hit.halt_at
+	halted = true
+	if int(hit.id) != _halt_id:
+		_halt_id = int(hit.id)  # (another hazard took over the halt: it is told again)
+		_halt_told = false
+	if not _halt_told and _lead.distance_to(_halt_at) <= 0.15:  # (it tells the director once it stands there)
+		_halt_told = true
+		m0.hazard_report(hit)
+
+
+## Keeps the block's column to at most `files` files (0 puts it back): the members' slots and the block's spacing change, the figures walk to them.
+func narrow(files: int) -> void:
+	if max_files == files:
+		return
+	_leave_places()  # (the members behind the first stand further back, or nearer, in a column of other files: they walk there)
+	max_files = files
+	for m in _members:
+		m.narrow(files)
+	_dirty = true
+
+
+## The director took the block off the hazard (a detour, a bridge): it marches again at once.
+func clear_halt() -> void:
+	halted = false
+	_halt_told = false
+	_halt_id = -1
+
+
+## Every member leaves his place as he stands now (the arrangement or the members are about to change): from here he walks to the new one.
+func _leave_places() -> void:
+	for m in _members:
+		var w: Walk = _walk.get(m)
+		if w == null:
+			continue
+		w.straight = 0.0
+		if w.home:
+			var at := _anchor_of(m)
+			w.back = _back_of(m)
+			w.side = at - _on_trail(w.back)
+			w.home = false
+
+
+## Whether every member is up with the lead (none is behind him on the trail).
+func _all_up() -> bool:
+	for m in _members:
+		if (_walk[m] as Walk).back > 0.01:
+			return false
+	return true
+
+
+## Whether a member has yet to come up to his place: the lead goes slowly until he has.
+func _lagging() -> bool:
+	for m in _members:
+		var w: Walk = _walk[m]
+		if not w.home and w.back > float((_off[m] as Vector2).y) + LAGS:
+			return true
+	return false
+
+
+## The members on their way go on: the lead has just covered `moved`.
+func _walk_on(delta: float, moved: float, slowest: float) -> void:
+	var most := WarPace.DRESS_CAP * WarPace.march_speed(slowest if slowest < 99.0 else 1.0, 1.0) * delta  # the most a place moves in this frame
+	var stands := _arr == COLUMN and moved <= 0.0  # (the march is over: nothing pulls the column on any more)
+	for i in _members.size():
+		var m := _members[i]
+		var w: Walk = _walk[m]
+		w.way = Vector2.ZERO
+		if w.home:
+			continue
+		var o: Vector2 = _off[m]
+		var own := moved
+		if stands and w.back < o.y:
+			own = minf(most, o.y - w.back)
+			w.back = o.y if own < most else w.back + own
+			w.way = -_face_of(m)
+		elif w.back < o.y:
+			var stay := minf(moved, o.y - w.back)
+			w.back += stay
+			own = moved - stay
+		elif w.back > o.y:
+			var up := minf(maxf(most - moved, 0.0), w.back - o.y)
+			w.back -= up
+			own = moved + up
+		var to := Vector2.ZERO if _arr == COLUMN else Vector2(-facing.y, facing.x) * o.x - facing * o.y
+		if w.back > o.y:
+			to += facing * (w.side - to).dot(facing)  # (still coming up: he eases across only, the way ahead is the trail's)
+		var over := 0.0
+		if stands and w.back <= o.y:
+			var next: WarSquad = _members[i + 1] if i + 1 < _members.size() else null
+			if own <= 0.0 and (next == null or (_walk[next] as Walk).back > float((_off[next] as Vector2).y) - 0.001):  # (he is back himself, and the one behind him has left the ground he crosses to)
+				w.straight = 0.0
+				over = minf(most, w.side.distance_to(to))
+				w.way = w.side.direction_to(to)
+				w.side = w.side.move_toward(to, over)
+		elif w.straight > 0.0:
+			w.straight -= own
+		elif w.back >= o.y:
+			over = minf(maxf(EASE * own, most - own), w.side.distance_to(to))
+			w.side = w.side.move_toward(to, over)
+		w.speed = Vector2(own, over).length() / delta if delta > 0.0 else 0.0
+		w.home = is_equal_approx(w.back, o.y) and w.side.distance_squared_to(to) < 0.000001
+
+
+## Crusade War 4 (A4): the block stands in column with its lead at `lead_` facing `face`, its trail laid straight behind it (beyond the map's edge, where it waits for its time).
+func column_at(lead_: Vector2, face: Vector2) -> void:
+	facing = face.normalized() if face != Vector2.ZERO else facing
+	_lead = lead_
+	_arr = COLUMN
+	_walk.clear()
+	_dirty = true
+	_rebuild()
+	_seed_trail()
 
 
 ## The block stands at `lead_` facing `face` at once, abreast, every member's figures set on their slots (the deploy: placed, never walked).
@@ -232,6 +494,7 @@ func place_at(lead_: Vector2, face: Vector2) -> void:
 	facing = face.normalized() if face != Vector2.ZERO else facing
 	_lead = lead_
 	_arr = ABREAST
+	_walk.clear()
 	_dirty = true
 	_rebuild()
 	_seed_trail()
@@ -244,7 +507,7 @@ func place_at(lead_: Vector2, face: Vector2) -> void:
 func _cull() -> void:
 	var gone: WarSquad = null  # (the common frame has none: nothing is built)
 	for m in _members:
-		if m.in_battalion() and (m.broken() or m.living() == 0):
+		if m.in_battalion() and (m.broken() or m.alive_count() == 0):
 			gone = m
 			break
 	if gone != null:
@@ -256,14 +519,16 @@ func _cull() -> void:
 func release(sq: WarSquad) -> void:
 	if not sq.in_battalion() or not _members.has(sq):
 		return
+	_leave_places()
 	_plain(sq)
+	sq.narrow(0)  # (it keeps no file limit of the block it left)
 	_left.append(sq)
 	var rest: Array[WarSquad] = []
 	for m in _members:
 		if m != sq:
 			rest.append(m)
 	_members = rest
-	if _members.size() == 1:  # the last one alone is a plain squad too (the block is only a name for the order now)
+	if _members.size() == 1 and not solo:  # the last one alone is a plain squad too (the block is only a name for the order now)
 		_plain(_members[0])
 		_off.clear()
 		return
@@ -271,12 +536,21 @@ func release(sq: WarSquad) -> void:
 
 
 func _plain(sq: WarSquad) -> void:
+	var was := sq.rank_points_now()  # (Crusade War 4: its ranks walk from where they stand in the block to their places as a squad of its own)
 	sq.anchor = Callable()
 	sq.face_with = Callable()
+	sq.bears_banner = Callable()
 	sq.shape_from = Callable()
+	sq.column_trail = Callable()
+	sq.column_back = Callable()
+	sq.column_side = Callable()
+	sq.column_straight = Callable()
 	sq.dust_tail = true
+	sq.solo_block = false
 	_off.erase(sq)
+	_walk.erase(sq)
 	sq.reslot()
+	sq.walk_from(was)
 
 
 ## Every member back to a plain squad (teardown: the Callables on the squads capture this battalion).
@@ -301,7 +575,7 @@ func has(sq: WarSquad) -> bool:
 	return _members.has(sq) and sq.in_battalion()
 
 
-## The figures alive in the block.
+## The fighters alive in the block.
 func alive() -> int:
 	var n := 0
 	for m in _members:
@@ -309,12 +583,20 @@ func alive() -> int:
 	return n
 
 
-## The mean of the living figures of the block (Vector2.ZERO when none).
+## The whole block on the field: its fighters and the ranks standing behind them (what "is the block gone" asks).
+func alive_count() -> int:
+	var n := 0
+	for m in _members:
+		n += m.alive_count()
+	return n
+
+
+## The mean of the living of the block, each member's own middle weighted by its figures and ranks (Vector2.ZERO when none).
 func centre() -> Vector2:
 	var sum := Vector2.ZERO
 	var n := 0
 	for m in _members:
-		var k := m.living()
+		var k := m.alive_count()
 		if k > 0:
 			sum += m.centre() * float(k)
 			n += k
@@ -323,7 +605,7 @@ func centre() -> Vector2:
 
 ## The figure that carries the block's banner: the first slot of the middle member abreast, of the first member in column; null when the block is too small or broken.
 func banner_carrier() -> Person:
-	if _members.is_empty() or alive() < WarSquad.BANNER_MIN:
+	if _members.is_empty() or alive() < WarSquad.BANNER_MIN or solo:  # (a column of one squad carries its own: WarSquad.banner_carrier)
 		return null
 	var m: WarSquad = _members[0] if _arr == COLUMN else _members[_members.size() / 2]
 	var p := m.front_figure()
@@ -336,30 +618,131 @@ func banner_carrier() -> Person:
 	return null
 
 
+## Whether member `sq`'s front man is the one banner_carrier() asks first (Crusade War 4 A6: he never rests).
+func _bears(sq: WarSquad) -> bool:
+	if _members.is_empty() or solo:
+		return false
+	return sq == (_members[0] if _arr == COLUMN else _members[_members.size() / 2])
+
+
 ## Where member `sq` stands relative to the block's lead for the arrangement now (x across, y back).
 func offset_of(sq: WarSquad) -> Vector2:
 	return _off.get(sq, Vector2.ZERO)
 
 
+## How far behind the block's lead (along the trail) member `sq`'s front rank stands in column.
+func _back_of(sq: WarSquad) -> float:
+	var w: Walk = _walk.get(sq)
+	return float((_off.get(sq, Vector2.ZERO) as Vector2).y) if w == null or w.home else w.back
+
+
+## How far off the trail (in the world) he stands while he is on his way to his place in the column.
+func _side_of(sq: WarSquad) -> Vector2:
+	var w: Walk = _walk.get(sq)
+	return Vector2.ZERO if w == null or w.home else w.side
+
+
 func _anchor_of(sq: WarSquad) -> Vector2:
+	var w: Walk = _walk.get(sq)
+	if w != null and not w.home:
+		return _on_trail(w.back) + w.side
 	var o: Vector2 = _off.get(sq, Vector2.ZERO)
 	if _arr == COLUMN:
 		return _on_trail(o.y)
 	return _lead + Vector2(-facing.y, facing.x) * o.x - facing * o.y
 
 
-## A member's facing: the block's, or in column the way the trail runs where he stands.
+## A member's facing: the block's, or in column the way the trail runs where he stands, swung round its bends at SWING_RUN.
 func _face_of(sq: WarSquad) -> Vector2:
-	if _arr != COLUMN:
+	var w: Walk = _walk.get(sq)
+	if w != null and w.face != Vector2.ZERO:
+		return w.face
+	return _trail_face(sq)
+
+
+## Each member whose facing the trail sets turns toward the way it runs where he stands, his farthest figure's slot at SWING_RUN at most. One who comes to his place abreast still
+## turning goes on at that pace until he faces as the block does (I2 fix 1: dropped at once, he swung the rest of the way in one frame), and only then follows the block's facing as before.
+func _swing_faces(delta: float) -> void:
+	for m in _members:
+		var w: Walk = _walk.get(m)
+		if w == null:
+			continue
+		var home := _arr != COLUMN and _back_of(m) <= 0.0  # (in his place abreast: the block's facing is his)
+		if w.face == Vector2.ZERO:
+			if not home:
+				w.face = _trail_face(m)  # (just come to the trail: he takes its way at once, as before)
+			continue
+		var to := facing if home else _trail_face(m)
+		var turn := w.face.angle_to(to)
+		var most := SWING_RUN / maxf(m.front_reach(), 0.01) * delta
+		if absf(turn) <= most:
+			w.face = Vector2.ZERO if home else to
+		else:
+			w.face = w.face.rotated(signf(turn) * most).normalized()
+
+
+## The way the trail runs where a member stands (the block's facing for one in his place abreast; coming up, eased toward it over FACE_OVER).
+func _trail_face(sq: WarSquad) -> Vector2:
+	var back := _back_of(sq)
+	if _arr != COLUMN and back <= 0.0:
 		return facing
-	var o: Vector2 = _off.get(sq, Vector2.ZERO)
-	var ahead := _on_trail(maxf(o.y - 0.5, 0.0))
-	var behind := _on_trail(o.y + 0.5)
+	var ahead := _on_trail(maxf(back - 0.5, 0.0))
+	var behind := _on_trail(back + 0.5)
 	var d := ahead - behind
-	return d.normalized() if d.length_squared() > 0.0001 else facing
+	if d.length_squared() <= 0.0001:
+		return facing
+	if _arr != COLUMN and back < FACE_OVER:
+		return facing.rotated(facing.angle_to(d) * back / FACE_OVER)
+	return d.normalized()
 
 
 ## The point of the trail `back` units behind the lead (the lead itself for 0; the oldest point when the trail is shorter).
+func trail_point(back: float) -> Vector2:
+	return _on_trail(back)
+
+
+## The points of the trail at each of `backs` (units behind the lead, ascending): one walk down the trail for all of them, not one search from the head each (a column's ranks).
+func trail_points(backs: PackedFloat32Array) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	out.resize(backs.size())
+	var prev := _lead
+	var walked := 0.0  # the trail's length from the lead to `prev`
+	var i := 0  # the next trail point is _trail[_trail_head - i]
+	var q := prev
+	var seg := 0.0
+	var seg_end := 0.0
+	var have_seg := false
+	for k in backs.size():
+		var back := backs[k]
+		if back <= 0.0:
+			out[k] = _lead
+			continue
+		while true:
+			if not have_seg:
+				if i >= TRAIL_POINTS:
+					break
+				q = _trail[posmod(_trail_head - i, TRAIL_POINTS)]
+				seg = prev.distance_to(q)
+				seg_end = walked + seg
+				have_seg = true
+			if seg_end >= back:
+				break
+			walked = seg_end
+			prev = q
+			i += 1
+			have_seg = false
+		if not have_seg:
+			out[k] = prev  # the trail is shorter than the column: its oldest point
+		else:
+			out[k] = prev.lerp(q, (back - walked) / seg) if seg > 0.0001 else q
+	return out
+
+
+## How far behind the lead the trail runs straight now (units): a column no deeper than this moves as a rigid rod behind the lead.
+func straight_back() -> float:
+	return _odo - _turn_odo
+
+
 func _on_trail(back: float) -> Vector2:
 	if back <= 0.0:
 		return _lead
@@ -382,6 +765,9 @@ func _seed_trail() -> void:
 	_trail_head = TRAIL_POINTS - 1
 	for i in TRAIL_POINTS:
 		_trail[i] = _lead - facing * TRAIL_STEP * float(TRAIL_POINTS - 1 - i)
+	_odo = float(TRAIL_POINTS) * TRAIL_STEP
+	_turn_odo = 0.0
+	_ref_dir = facing  # (laid straight: the whole trail is straight along the facing)
 
 
 func _shape() -> int:
@@ -393,13 +779,22 @@ func _rebuild() -> void:
 	_dirty = false
 	var units := PackedStringArray()
 	var ns := PackedInt32Array()
+	var rk := PackedInt32Array()
 	for m in _members:
 		units.append(m.unit())
 		ns.append(m.started())
-	var offs := offsets(units, ns, _arr)
+		rk.append(m.started_ranks())
+	var offs := offsets(units, ns, _arr, rk, max_files)
 	_off.clear()
 	for i in _members.size():
 		_off[_members[i]] = offs[i]
+		var w: Walk = _walk.get(_members[i])
+		if w == null:
+			w = Walk.new()
+			w.back = offs[i].y
+			_walk[_members[i]] = w
+		elif _arr == COLUMN and not w.home and w.back <= 0.0:  # (a column forming: he goes straight on until his own last man has cleared the line the block stood in)
+			w.straight = WarFormation.extent_ranked(units[i], WarFormation.Shape.COLUMN, ns[i], rk[i], true, max_files).y
 		if _arr == ABREAST:  # (CW3-7: where the member stands in the line, for the banner of a line that breaks; across runs from the block's left to its right)
 			_members[i].block_place = "left" if i == 0 else ("right" if i == _members.size() - 1 else "centre")
 	_tails()

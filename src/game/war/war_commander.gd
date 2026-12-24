@@ -30,7 +30,7 @@ const BASE_WALL_EVERY := WarCatapult.WALL_EVERY
 ## id -> {"title", "tell", "counter"}: the words, in verbs only (no power is named). `tell` is what the player reads before the battle; `counter` what answers him.
 const WORDS := {
 	"marshal": {"title": "the Marshal", "tell": "He fights by the book.", "counter": "Hold the line and answer each tool as it comes."},
-	"zealot": {"title": "the Zealot", "tell": "He charges early: stakes and a held line blunt him.", "counter": "Burn the stakes' row; wreck the ram first."},
+	"zealot": {"title": "the Zealot", "tell": "He charges early: the ford slows him, oil burns him.", "counter": "Light the oil at the ford; wreck the ram first."},
 	"siege": {"title": "the Siege-master", "tell": "He waits for his engines: break them and his host stands idle.", "counter": "Break the ram through its guard."},
 	"hunter": {"title": "the Hunter", "tell": "He hunts your leaders: guard the Prophet and your named veterans.", "counter": "Burn the knights' lane; stop the wedge."},
 }
@@ -54,7 +54,7 @@ const COUNTERS := {
 		"hunter": "Send the hunting party back to its edge.",
 	},
 	"decree": {
-		"zealot": "Pen the first block at the stakes.",
+		"zealot": "Pen the first block at the ford.",
 		"siege": "Pen the escort and the crew together.",
 		"hunter": "Pen the wedge before the line.",
 	},
@@ -134,7 +134,7 @@ static func tell_of(id: String) -> String:
 	return String(words(id).tell)
 
 
-## The tell's body in the plate heading's form: "he charges early: stakes and a held line blunt him" (no capital, no full stop).
+## The tell's body in the plate heading's form: "he charges early: the ford slows him, oil burns him" (no capital, no full stop).
 static func tell_clause(id: String) -> String:
 	var tell := String(words(id).tell).trim_suffix(".")
 	return tell.substr(0, 1).to_lower() + tell.substr(1)

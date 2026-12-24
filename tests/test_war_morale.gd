@@ -4,6 +4,8 @@ extends RefCounted
 
 static func run(t) -> void:
 	_defection_and_floor(t)
+	_great_host_shares(t)
+	_cast_caps(t)
 	var m := WarMorale.new().setup(50, 150)
 	t.check(m.ours == 100.0 and m.theirs == 100.0 and not m.routed_ours() and not m.routed_theirs() and m.warning() == "",
 		"both bars start at 100, nothing routed, no warning")
@@ -110,3 +112,50 @@ static func _defection_and_floor(t) -> void:
 	m.theirs_floor = 0.0
 	m.bearer_fell()
 	t.check(m.routed_theirs(), "the floor lifted, the next blow breaks it")
+
+
+## The Great Host (CW4 5.4): a death is a share of the whole host, the share that breaks it is 35% of Halcyon's and 80% of ours (Z1, after the wrap; was 60%).
+static func _great_host_shares(t) -> void:
+	t.check(WarMorale.THEIRS_BREAK == 0.35 and WarMorale.OURS_BREAK == 0.8, "Halcyon breaks at 35% of its host, ours at 80%")
+	var m := WarMorale.new().setup(150, 600)
+	t.near(m.per_crusader, 100.0 / (0.35 * 600.0), 0.0001, "a crusader's death is 100 / (0.35 x 600)")
+	t.near(m.per_militia, 100.0 / (0.8 * 150.0), 0.0001, "a militia death is 100 / (0.8 x 150)")
+	for i in 210:
+		m.crusader_died()
+	t.check(m.routed_theirs(), "210 of 600 (35%) dead alone routs Halcyon")
+	m.setup(150, 600)
+	m.fled(100)
+	t.near(m.theirs, 100.0 - 50.0 * m.per_crusader, 0.0001, "a fleeing figure is still half a death")
+
+
+## One cast's deaths take at most CAST_CAP and its god-kill gift stops at GOD_KILL_CAP; two casts take twice; a blade's deaths are never capped (F6).
+static func _cast_caps(t) -> void:
+	var m := WarMorale.new().setup(150, 600)
+	m.cast_began(1)
+	for i in 80:
+		m.crusader_died(1)
+	t.near(m.theirs, 100.0 - WarMorale.CAST_CAP, 0.0001, "one cast killing 80 takes exactly CAST_CAP (%.2f)" % (100.0 - m.theirs))
+	m.cast_began(2)
+	for i in 80:
+		m.crusader_died(2)
+	t.near(m.theirs, 100.0 - 2.0 * WarMorale.CAST_CAP, 0.0001, "two casts take two caps")
+	for i in 10:
+		m.crusader_died(1)  # a lingering effect of cast 1 after cast 2 began: still cast 1's, still spent
+	t.near(m.theirs, 100.0 - 2.0 * WarMorale.CAST_CAP, 0.0001, "a spent cast's later deaths take nothing")
+	var before := m.theirs
+	for i in 30:
+		m.crusader_died()
+	t.near(m.theirs, before - 30.0 * m.per_crusader, 0.0001, "deaths of the war itself (no cast) are never capped, melee and shots after a cast included")
+	m.setup(150, 600)
+	m.ours = 40.0
+	m.cast_began(3)
+	for i in 30:
+		m.god_kill_near_host(3)
+	t.near(m.ours, 40.0 + WarMorale.GOD_KILL_CAP, 0.0001, "the god-kill gift of one cast stops at GOD_KILL_CAP")
+	m.cast_began(4)
+	for i in 30:
+		m.god_kill_near_host(4)
+	t.near(m.ours, 40.0 + 2.0 * WarMorale.GOD_KILL_CAP, 0.0001, "a second cast gives its own")
+	m.cast_began(3)
+	m.crusader_died(3)
+	t.near(m.theirs, 100.0 - m.per_crusader, 0.0001, "cast_began starts that cast's tally afresh")

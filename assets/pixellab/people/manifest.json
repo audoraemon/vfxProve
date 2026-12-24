@@ -2510,7 +2510,7 @@
    ],
    "sil": [
     1152,
-    1632
+    1920
    ],
    "foot": [
     12,
@@ -2618,9 +2618,27 @@
      "south-west": 4,
      "north-east": 4,
      "north-west": 4
+    },
+    "push": {
+     "south-east": 6,
+     "south-west": 6,
+     "north-east": 6,
+     "north-west": 6
+    },
+    "haul": {
+     "south-east": 6,
+     "south-west": 6,
+     "north-east": 6,
+     "north-west": 6
+    },
+    "load": {
+     "south-east": 5,
+     "south-west": 5,
+     "north-east": 5,
+     "north-west": 5
     }
    },
-   "own": 403
+   "own": 917907
   },
   "pikeman": {
    "block": [

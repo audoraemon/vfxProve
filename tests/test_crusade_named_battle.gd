@@ -1,7 +1,7 @@
 extends RefCounted
 ## Crusade War 3 Task 8 (spec 7.2-7.4; CW3-9, CW3-27, CW3-29): named veterans in battle and on the screens. They stand in the centre of the front rank with rank pips on their own bodies (no node, no
 ## mark added to WarMarks); a kill is credited to the figure that was on the foe at the last look (the lower slot of two, once over every squad, arrows too); a fallen named veteran raises one banner
-## and is listed; the report's kills feed Conquest.name_veterans and the Results lines (won: fell, new, promoted, kills this battle, released; lost: lost); Deploy and Prepare name them. Headless.
+## and is listed; the report's kills feed Conquest.name_veterans and the Results lines (won: fell, new, promoted, kills this battle, released; lost: lost); Prepare names them (the Deploy dock is gone, Crusade War 4). Headless.
 
 const Dir := preload("res://tests/test_crusade_director.gd")
 const Tools := preload("res://tests/test_crusade_tools.gd")
@@ -12,12 +12,10 @@ static func run(t) -> void:
 	_credit(t)
 	_credit_blade_only(t)
 	_a_battle(t)
+	_tally_of_the_freed(t)
 	_a_fall(t)
 	_results(t)
-	_deploy_and_prepare(t)
-	_names_fit(t)
 	_prepare_row(t)
-	_dock_height(t)
 
 
 static func _muster(vets := 6, named := 3) -> CrusadeMuster:
@@ -174,17 +172,42 @@ static func _credit(t) -> void:
 	Tools._done(s)
 
 
+## A long battle frees its fallen and gives their memory to new figures. The tally still ends, and lists every slot once with its own kills and name (2026-12-21: two freed figures that had
+## stood at one address made it loop for ever, and the test run took 46 GB).
+static func _tally_of_the_freed(t) -> void:
+	const N := 300
+	var sq := WarSquad.new()
+	for k in N:
+		var p := Person.new()
+		sq._enter(p, k)
+		if k % 100 == 7:
+			sq.name_figure(p, k)
+		sq._kills[k] = k % 5
+		p.free()
+	var last := Person.new()  # (a living figure at a freed one's address is still himself)
+	sq._enter(last, N)
+	sq._kills[N] = 9
+	var rows := sq.tally()
+	var right := 0
+	for k in mini(rows.size(), N):
+		var r: Dictionary = rows[k]
+		right += int(int(r.k) == k and int(r.kills) == k % 5 and int(r.named_id) == (k if k % 100 == 7 else -1) and not bool(r.alive))
+	t.check(rows.size() == N + 1 and right == N, "the tally of %d freed figures lists each slot once, with its own kills and name (%d rows, %d right)" % [N, rows.size(), right])
+	t.check(rows.size() == N + 1 and bool(rows[N].alive) and int(rows[N].kills) == 9 and sq.kills_of(last) == 9, "and the living figure after them has his own")
+	last.free()
+
+
 ## A battle of 100 s: the kills credited never exceed the crusaders that died, none is credited twice, every entry has the shape Conquest.name_veterans reads.
 static func _a_battle(t) -> void:
 	var s := Tools._world(1, 1, _muster(6, 3))
 	var d: CrusadeDirector = s.d
 	var start := 0
 	for sq in d.halcyon:
-		start += sq.started()
+		start += sq.started() + sq.started_ranks()  # (CW4: the ranks that stood behind them are crusaders who can die too)
 	Tools._go(s, 150.0)
 	var alive := 0
 	for sq in d.halcyon:
-		alive += sq.alive()
+		alive += sq.alive_count()
 	var dead := start - alive
 	var rep: Dictionary = d.report().crusade
 	var total := 0
@@ -298,42 +321,13 @@ static func _results(t) -> void:
 	t.check(not ntext.contains("Fell: ") and not ntext.contains("Named: ") and not ntext.contains("Lost with"), "no named veterans: no named lines")
 
 
-static func _deploy_and_prepare(t) -> void:
-	var s := _slot()
-	s.faith = 120
-	s.trophies = {"aldermere": 2}
-	var def := GodNight.def_for(s, CrusadeBook.ID, "aldermere")
-	var o := CrusadeDeploy.options_for(def, 198)
-	var names := CrusadeBook.names_of(s.seed, "aldermere", s.named["aldermere"])
-	t.check(o.named.size() == 3 and int(o.named[0].rank) == 2 and int(o.named[2].rank) == 1, "the deploy options name the three, highest rank first (%s)" % [o.named])
-	var panel := CrusadeDeploy.new().setup(o)
-	t.check(panel.overflow().is_empty(), "no deploy line runs past its dock (%s)" % [panel.overflow()])
-	var text := "\n".join(panel._texts)
-	t.check(text.contains(names[2]) and text.contains("2 kills, 4 battles") and text.contains("11 kills, 3 battles") and text.contains("the centre"), "Deploy lists name, kills and battles (%s)" % text)
-	panel.free()
-	var none := _slot()
-	none.named = {}
-	var o2 := CrusadeDeploy.options_for(GodNight.def_for(none, CrusadeBook.ID, "aldermere"), 198)
-	t.check(o2.named.is_empty(), "no named veterans: no lines")
-
-
-## Every name the lists can make fits a dock line beside the pips (118 px), so no Deploy line runs past its dock.
-static func _names_fit(t) -> void:
-	var widest := 0.0
-	var which := ""
-	for g: String in CrusadeBook.VET_GIVEN:
-		for e: String in CrusadeBook.VET_EPITHET:
-			var w := UiTheme.width("%s %s" % [g, e], UiTheme.SIZE_SMALL)
-			if w > widest:
-				widest = w
-				which = "%s %s" % [g, e]
-	t.check(widest <= CrusadeDeploy.RIGHT_W - 2.0 * CrusadeDeploy.PAD - 12.0, "the widest name (%s, %d px) fits a dock line beside the pips" % [which, int(widest)])
-
-
 ## Prepare's NAMED row, with five named veterans at every commander (the longest wording a briefing can carry): it names the highest rank and how many more, and the rows still end above the hint line.
 static func _prepare_row(t) -> void:
-	for crusades in [0, 1, 2, 3, 5]:
+	for asked: Vector2i in [Vector2i(0, 8), Vector2i(1, 8), Vector2i(2, 8), Vector2i(3, 8), Vector2i(5, 8), Vector2i(1, 44), Vector2i(5, 44), Vector2i(6, 44)]:  # (the crusades fought, the veterans: two digits of them are the longest HOSTS row)
+		var crusades := asked.x
 		var s := _slot()
+		s.believers = {"aldermere": 220, "capital": 385}
+		s.veterans = {"aldermere": asked.y}
 		s.named = {"aldermere": [{"id": 6, "kills": 3, "battles": 1}, {"id": 7, "kills": 14, "battles": 3}, {"id": 8, "kills": 1, "battles": 1}, {"id": 9, "kills": 2, "battles": 1}, {"id": 10, "kills": 5, "battles": 1}]}
 		s.crusades = {"aldermere": crusades}
 		var names := CrusadeBook.names_of(s.seed, "aldermere", s.named["aldermere"])
@@ -346,7 +340,7 @@ static func _prepare_row(t) -> void:
 			labels.append(String(r[0]))
 		t.check(labels.size() == 9 and labels[5] == "NAMED" and String(rows[5][1]).begins_with(names[1]), "crusade %d: the NAMED row names the highest rank (and how many more, when it fits) (%s)" % [crusades, rows[5] if rows.size() > 5 else ""])
 		var limit := PrepareScreen.PANEL.end.y - 8.0 - UiTheme.LINE_SMALL * float(UiTheme.wrap(prep.hint_text(), PrepareScreen.PANEL.size.x - 8.0, UiTheme.SIZE_SMALL).size())
-		t.check(prep.brief_bottom() <= limit, "crusade %d: with NAMED the briefing ends at %s, above the hint's %s" % [crusades, prep.brief_bottom(), limit])
+		t.check(prep.brief_bottom() <= limit, "crusade %d, %d veterans: with NAMED the briefing ends at %s, above the hint's %s" % [crusades, asked.y, prep.brief_bottom(), limit])
 		prep.free()
 	var none := _slot()
 	none.named = {}
@@ -355,19 +349,3 @@ static func _prepare_row(t) -> void:
 	prep2.setup(GodNight.def_for(none, CrusadeBook.ID, "aldermere", none.tier), PackedStringArray())
 	t.check(prep2.brief_rows().size() == 8, "no named veterans: no NAMED row")
 	prep2.free()
-
-
-## The Deploy dock at the most it can carry (every tool Halcyon brings, five named veterans) still ends above the screen's edge.
-static func _dock_height(t) -> void:
-	for crusades in [0, 3, 6, 9, 12]:
-		var s := _slot()
-		s.named = {"aldermere": [{"id": 6, "kills": 3, "battles": 1}, {"id": 7, "kills": 14, "battles": 3}, {"id": 8, "kills": 1, "battles": 1}, {"id": 9, "kills": 2, "battles": 1}, {"id": 10, "kills": 5, "battles": 1}]}
-		s.crusades = {"aldermere": crusades}
-		var def := GodNight.def_for(s, CrusadeBook.ID, "aldermere")
-		var panel := CrusadeDeploy.new().setup(CrusadeDeploy.options_for(def, 198))
-		var over := PackedStringArray()
-		for line in panel.overflow():
-			if not line.begins_with("Crusade "):  # (the level line's own width is not Task 8's)
-				over.append(line)
-		t.check(over.is_empty() and panel._right_rect.end.y <= CrusadeDeploy.VIEW.y - CrusadeDeploy.EDGE, "level %d with %d tools: the right dock ends at %d of %d, no line past its edge (%s)" % [def.muster.level, def.muster.tools.size(), int(panel._right_rect.end.y), int(CrusadeDeploy.VIEW.y), over])
-		panel.free()

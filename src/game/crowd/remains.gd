@@ -91,6 +91,26 @@ func _on_killed(e: DummyEnemy, kind: StringName) -> void:
 	_dirty()
 
 
+## A body written down by value alone (no Person: a rank of the Great Host that fell): where, in what design, which way it faced (a PeopleArt facing), what it was. The ledger being off, nothing is written (null).
+## Like any remain it lies drawn there for LIFE seconds and counts toward MAX.
+func add_value(pos: Vector2, design: String, facing: int, soldier: bool, kind: StringName) -> Remain:
+	if not enabled or not BODY_KINDS.has(kind):
+		return null
+	var r := Remain.new()
+	r.pos = pos
+	r.born = _clock
+	r.soldier = soldier
+	r.kind = kind
+	r.design = design
+	r.facing = facing
+	r.body = null
+	_list.append(r)
+	if _list.size() > MAX:
+		_list.erase(_oldest())
+	_dirty()
+	return r
+
+
 func _oldest() -> Remain:
 	var best: Remain = _list[0]
 	for r in _list:

@@ -977,7 +977,7 @@ func crusade_plate_rows(id: String) -> Array:
 	else:
 		rows.append([crusade_plate_line(id), "soft" if state == "held" else "red"])
 	rows.append(["%s, %s" % [HubStatus.counted(muster.veterans, "veteran"), HubStatus.counted(int(_slot.trophies.get(id, 0)), "banner")], ""])
-	rows.append(["Each fall costs %s" % HubStatus.counted(Conquest.FALLEN_COST, "believer"), ""])
+	rows.append([HubStatus.fallen_words(seal_room()), ""])
 	if rows.size() < 5:
 		var pay := _second_row(id, night) if state != "besieged" else [night[1] if night.size() >= 2 else "", "soft"]
 		if String(pay[0]) != "":

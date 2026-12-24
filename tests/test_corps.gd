@@ -44,9 +44,22 @@ static func on_ring(crowd: Crowd) -> Array[Person]:
 	return out
 
 
+## Gives the whole town back: none of its nodes is in the tree, so each has to be freed by hand (2026-12-21: a town left behind here was 15 MB, and nine suites that build
+## up to fifty of them stood in one process of 6 GB).
 static func _done(made: Array) -> void:
 	(made[0] as Crowd).clear()
 	(made[2] as Node).free()
+	if made.size() < 6 or not made[5] is Town:
+		return
+	var town: Town = made[5]
+	var built: Array = town._built.duplicate()
+	town.free()
+	for s: Variant in built:
+		if is_instance_valid(s) and not (s as Node).is_inside_tree():
+			(s as Node).free()
+	for i: int in [3, 1, 0]:  # the field, the ground, the crowd
+		if is_instance_valid(made[i]) and not (made[i] as Node).is_inside_tree():
+			(made[i] as Node).free()
 
 
 static func _count(crowd: Crowd, corps: Person.Corps) -> int:

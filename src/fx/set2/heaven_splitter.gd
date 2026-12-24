@@ -258,8 +258,13 @@ func _erupt(i: int, k: int) -> void:
 	FxParts.sparks(self, ctx.overhead, sp, 14, Set2Parts.STORM_LIFE, Vector2(50, 200), Vector2(40, 220))
 	FxParts.sparks(self, ctx.overhead, sp, 10, FxParts.FIRE_LIFE, Vector2(40, 140), Vector2(30, 160))
 	var a := origin + path[int((ERUPT_AT[k - 1] if k > 0 else 0.0) * (path.size() - 1))]
+	ctx.field.wake_radius(g, ERUPT_KILL)
+	ctx.field.wake_where(Rect2(a, Vector2.ZERO).expand(g).grow(ERUPT_STRIP), func(at_: Vector2) -> bool: return Set2Parts.dist_to_segment(at_, a, g) < ERUPT_STRIP)
 	for e in ctx.field.alive():
 		if e.ground_pos.distance_to(g) < ERUPT_KILL or Set2Parts.dist_to_segment(e.ground_pos, a, g) < ERUPT_STRIP:
+			ctx.field.kill(e, &"lightning", g)
+	if not ctx.field.wide.is_empty():
+		for e in ctx.field.wide_near(g, ERUPT_KILL) + ctx.field.wide_in(EnemyField.strip_poly(a, g, ERUPT_STRIP)):
 			ctx.field.kill(e, &"lightning", g)
 	ctx.env.damage_radius(g, ERUPT_KILL, 60.0, &"lightning")
 

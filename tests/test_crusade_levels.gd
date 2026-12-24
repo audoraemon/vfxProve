@@ -33,32 +33,37 @@ static func _level_of(t) -> void:
 
 static func _carve(t) -> void:
 	var base := CrusadeMuster.make("aldermere", 198, 0)
-	t.check(base.count(WarUnits.H1) == 56, "Aldermere 198: 56 footmen before any tool")
+	t.check(base.count(WarUnits.H1) == 336 and base.fcount(WarUnits.H1) == 74, "Aldermere 198: 336 footmen (74 of them at the front) before any tool (%d, %d)" % [base.count(WarUnits.H1), base.fcount(WarUnits.H1)])
 	for level in range(1, 14):
 		var m := CrusadeMuster.make("aldermere", 198, 0, level)
 		var asked := CrusadeBook.tools_for(level)
-		t.check(m.crusade == 117 and m.host == 39, "level %d: C 117 and H 39 unchanged" % level)
+		t.check(m.crusade == CrusadeMuster.halcyon_size(level, "aldermere") and m.host == 119, "level %d: C %d and H 119" % [level, m.crusade])
 		t.check(Array(m.tools) == Array(asked), "level %d: Aldermere mans every tool asked (%s)" % [level, m.tools])
+		var same_c := m.crusade == base.crusade
 		for u in [WarUnits.H2, WarUnits.H3, WarUnits.H4, WarUnits.H5, WarUnits.H6, WarUnits.H7, WarUnits.H8, WarUnits.H9]:
-			t.check(m.count(u) == base.count(u), "level %d: %s unchanged" % [level, u])
+			t.check(m.fcount(u) == base.fcount(u), "level %d: the front of %s unchanged" % [level, u])
+			if same_c:
+				t.check(m.count(u) == base.count(u), "level %d: %s unchanged" % [level, u])
 		var taken := 0
 		for tool in m.tools:
 			for u: String in CrusadeMuster.tool_figures(tool):
 				taken += int(CrusadeMuster.tool_figures(tool)[u])
-		t.check(m.count(WarUnits.H1) + taken == base.count(WarUnits.H1), "level %d: H1 + the tool figures is today's H1 (%d + %d)" % [level, m.count(WarUnits.H1), taken])
-		t.check(m.count(WarUnits.H1) - CrusadeMuster.GUARD >= CrusadeMuster.TOOL_FOOT_MIN or m.tools.is_empty(), "level %d: at least 16 line footmen remain" % level)
+		t.check(m.fcount(WarUnits.H1) + taken == base.fcount(WarUnits.H1), "level %d: the front's H1 + the tool figures is the front's H1 (%d + %d)" % [level, m.fcount(WarUnits.H1), taken])
+		t.check(m.fcount(WarUnits.H1) - CrusadeMuster.GUARD >= CrusadeMuster.TOOL_FOOT_MIN or m.tools.is_empty(), "level %d: at least 16 line footmen remain at the front" % level)
 		t.check(m.total(CrusadeMuster.CRUSADE_SIDE) == m.crusade, "level %d: every figure of Halcyon's is counted once (%d of %d)" % [level, m.total(CrusadeMuster.CRUSADE_SIDE), m.crusade])
 		var sq_c := 0
+		var sq_r := 0
 		for sq in m.squads(CrusadeMuster.CRUSADE_SIDE):
 			sq_c += int(sq.count)
-		t.check(sq_c == m.crusade, "level %d: the squads hold C (%d)" % [level, sq_c])
+			sq_r += int(sq.ranks)
+		t.check(sq_c == m.c_front and sq_c + sq_r == m.crusade, "level %d: the squads hold the fighters, and with their ranks C (%d + %d)" % [level, sq_c, sq_r])
 		t.check(m.total(CrusadeMuster.OURS_SIDE) == m.host, "level %d: our side is untouched" % level)
 	var tower := CrusadeMuster.make("aldermere", 198, 0, 2)
 	var roles := {}
 	for sq in tower.squads(CrusadeMuster.CRUSADE_SIDE):
 		roles[sq.role] = int(sq.count) + int(roles.get(sq.role, 0))
 	t.check(roles.get("tower_crew") == 4 and roles.get("tower_load") == 8 and not roles.has("cat_crew") and not roles.has("riders"), "the tower: crew 4 and load 8 as named singles (%s)" % [roles])
-	t.check(roles.get("line") == 56 - 12 - 6, "the line footmen are what is left: 38 (%s)" % roles.get("line"))
+	t.check(roles.get("line") == 74 - 12 - 6, "the line footmen at the front are what is left: 56 (%s)" % roles.get("line"))
 	var cat := CrusadeMuster.make("aldermere", 198, 0, 3)
 	var riders := CrusadeMuster.make("aldermere", 198, 0, 4)
 	var cr := {}
@@ -74,36 +79,43 @@ static func _carve(t) -> void:
 		order.append(sq.role)
 	t.check(order.find("tower_crew") == order.find("crew") + 1 and order.find("tower_load") == order.find("crew") + 2, "the tool singles follow the ram's crew in the list")
 	var capital := CrusadeMuster.make("capital", 385, 0, 7)
-	t.check(Array(capital.tools) == ["tower", "riders"] and capital.total(CrusadeMuster.CRUSADE_SIDE) == 150, "the Capital at level 7 mans the tower and the riders, C 150")
+	t.check(Array(capital.tools) == ["tower", "riders"] and capital.total(CrusadeMuster.CRUSADE_SIDE) == 1000, "the Capital at level 7 mans the tower and the riders, C 1000")
 
 
 static func _small(t) -> void:
+	var was := CrusadeMuster.front_override
+	CrusadeMuster.front_override = 20  # (a front this small is a test's: the muster is never below 150 fighters now)
 	for level in range(1, 14):
 		var m := CrusadeMuster.make("aldermere", 30, 0, level)
-		t.check(m.tools.is_empty() and m.count(WarUnits.H10) == 0, "8 v 24 at level %d brings no tool" % level)
+		t.check(m.tools.is_empty() and m.count(WarUnits.H10) == 0, "a front of 20 at level %d brings no tool" % level)
 		var plain := CrusadeMuster.make("aldermere", 30, 0)
-		t.check(m.squads(CrusadeMuster.CRUSADE_SIDE) == plain.squads(CrusadeMuster.CRUSADE_SIDE), "8 v 24 at level %d marches as level 1 does" % level)
+		t.check(m.squads(CrusadeMuster.CRUSADE_SIDE).size() == plain.squads(CrusadeMuster.CRUSADE_SIDE).size(), "a front of 20 at level %d marches as level 1 does" % level)
+	CrusadeMuster.front_override = was
 
 
 static func _pair_fits_one(t) -> void:
-	# Find a muster where the tower fits but the catapult after it does not: a pair keeps the first only.
+	# Find a front where the tower fits but the catapult after it does not: a pair keeps the first only.
+	var was := CrusadeMuster.front_override
 	var found := false
-	for believers in range(40, 400, 5):
-		var m := CrusadeMuster.make("aldermere", believers, 0, 5)
+	for front in range(30, 151, 3):
+		CrusadeMuster.front_override = front
+		var m := CrusadeMuster.make("aldermere", 198, 0, 5)
 		var asked := CrusadeBook.tools_for(5)
 		if m.tools.size() == 1:
 			found = true
-			t.check(m.tools[0] == asked[0], "%d believers: a pair that fits one tool keeps the first (%s)" % [believers, m.tools])
-			var line := m.count(WarUnits.H1) - CrusadeMuster.GUARD
-			t.check(line >= CrusadeMuster.TOOL_FOOT_MIN, "%d believers: the one tool leaves 16 line footmen (%d)" % [believers, line])
-			var without := CrusadeMuster.make("aldermere", believers, 0, 2)
-			t.check(without.tools == m.tools, "%d believers: the same muster brings the same tower alone" % believers)
-	t.check(found, "some muster fits only one tool of a pair")
+			t.check(m.tools[0] == asked[0], "a front of %d: a pair that fits one tool keeps the first (%s)" % [front, m.tools])
+			var line := m.fcount(WarUnits.H1) - CrusadeMuster.GUARD
+			t.check(line >= CrusadeMuster.TOOL_FOOT_MIN, "a front of %d: the one tool leaves 16 line footmen (%d)" % [front, line])
+			var without := CrusadeMuster.make("aldermere", 198, 0, 2)
+			t.check(without.tools == m.tools, "a front of %d: the same muster brings the same tower alone" % front)
+	t.check(found, "some front fits only one tool of a pair")
 	# The tool that does not fit is dropped whole, the first included.
-	for believers in range(40, 400, 5):
-		var m := CrusadeMuster.make("aldermere", believers, 0, 2)
-		var h1 := CrusadeMuster.make("aldermere", believers, 0).count(WarUnits.H1)
-		t.check((m.tools.size() == 1) == (maxi(h1 - 12 - CrusadeMuster.GUARD, 0) >= CrusadeMuster.TOOL_FOOT_MIN), "%d believers: the tower comes exactly when 16 line footmen remain" % believers)
+	for front in range(30, 151, 3):
+		CrusadeMuster.front_override = front
+		var m := CrusadeMuster.make("aldermere", 198, 0, 2)
+		var h1 := CrusadeMuster.make("aldermere", 198, 0).fcount(WarUnits.H1)
+		t.check((m.tools.size() == 1) == (maxi(h1 - 12 - CrusadeMuster.GUARD, 0) >= CrusadeMuster.TOOL_FOOT_MIN), "a front of %d: the tower comes exactly when 16 line footmen remain" % front)
+	CrusadeMuster.front_override = was
 
 
 static func _level_one(t) -> void:

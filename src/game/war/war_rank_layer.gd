@@ -1,0 +1,559 @@
+class_name WarRankLayer
+extends Node2D
+## One squad's ranks drawn in one batch (Crusade War 4, spec 5.2): a Node2D, a child of the y-sorted parent of the squad's Persons, that records a foot shadow and one `draw_texture_rect_region` per living rank,
+## back to front by screen y, with the same atlas rect, the same shadow and the same light (under WarPalette's key material) as a Person standing there. Its node follows the squad's lead every frame, so a rigid march
+## moves every rank for the price of one position; it records again only when the clip's frame changes (walk 8 fps, idle 4, run 12; the layers are staggered by index % 4 so they do not all record on one frame),
+## when `mark_dirty()` says so (the ranks moved: a death, a step, a new shape), when the formation has wheeled 1 degree, and, in a column on a bend of the road, every frame.
+## The node's own y is the screen y of the row of ranks nearest the fighters, moved one pixel toward the fighters, so the Persons in front of the ranks draw over them (in a column: the head row).
+
+## The fps of the three clips (PeopleArt.FPS_AT of idle, walk, run) and the anims they are.
+const ANIM_IDLE := 0
+const ANIM_WALK := 1
+const ANIM_RUN := 2
+## The squad's lead moves faster than this: its ranks walk.
+const MOVE_EPS := 0.05
+## A wheel of one degree re-records the ranks.
+const WHEEL_COS := 0.99984769515  # cos(1 degree)
+## Frames between two records of one layer (the stagger of the layers).
+const EVERY := 4
+## A column's row faces along the trail from this far ahead of it to this far behind it, as the fighters of the column do (WarBattalion._trail_face): taken over half of that, the row swung round a bend of
+## the road so quickly that its outermost man slid across at twice a run.
+const ROW_SPAN := 0.5
+## Index packing for the y sort of a record.
+const SORT_STRIDE := 4096.0
+## A kneeling rank is drawn as a kneeling Person whose design has no pray of its own (no war design has): cut at the waist and let down this far.
+const KNEEL_DROP := 3.0
+## Crusade War 4 (A4): a rank coming on from beyond the map's edge fades in over this much ground past the veil (WarRanks.veil_x); behind it he is not drawn at all.
+const FADE_GROUND := 1.0
+
+## The ranks drawn in the last `_draw`, and the shadow under each of them: [its rect about the feet, its colour], a Person's own (Person.foot_shadow).
+var drawn_last := 0
+var drawn_shadow: Array = []
+## How many times the layer has recorded (queued a redraw) and the tick of the last one: the tests read the rate.
+var records := 0
+var last_record_tick := 0
+## The squad's tabard colour as it was handed over (the hand-over test reads it; the layer never draws with it).
+var tint := Color.WHITE
+## Crusade War 4 (A6): the layer of a squad's front at rest (WarSquad.rest): its rows stand at the front's own slots, round the lead, also in a column on the road, never on the block's trail.
+var rigid := false
+## A record is owed before this frame is drawn (record_soon).
+var _soon := false
+
+## The light on the figures (EnemyField.lights): the world's own is the layer's modulate, a torch's or a blast's is taken for each rank where it stands, so a rank is lit as a Person there is.
+var lights: LightField
+## Per rank: the light of torches and blasts on it, as a share of the world's own. Empty while none reaches the block.
+var _lit := PackedColorArray()
+## The look and the light of the world the last record was drawn in: the shadows and the fires' share are made for them.
+var _look_rec: Variant = null
+var _cast_rec := true
+var _amb_rec := 1.0
+## The ground the ranks took at the last record of their places.
+var _box := Rect2()
+## Per rank: how far he has faded in (1: whole). Empty while none stands near the veil; `_veiling` while any does (the layer records at every turn then).
+var _fade := PackedFloat32Array()
+var _veiling := false
+
+var _sq: WarSquad
+var _ranks: WarRanks
+var _design := ""
+var _info: Array = []
+var _tick := 0
+var _clock := 0.0
+var _anim := ANIM_IDLE
+var _face_idx := 0
+var _base_frame := -1
+var _geom_dirty := true
+var _pending := true
+var _force := true
+var _facing_rec := Vector2.RIGHT
+var _lead_rec := Vector2.INF
+var _key_off := 0.0
+## Per rank: its feet relative to the node at the last record; the living in the back-to-front order they are drawn.
+var _rel := PackedVector2Array()
+var _order := PackedInt32Array()
+var _was_bent := false
+var _depth := 0.0
+var _trail_mode := false
+## The rows of the ranks' template in a column (their y, ascending), made again when the template changes.
+var _row_ys := PackedFloat32Array()
+var _rows_layout := -1
+## The way each of those rows faced at the last walk down the trail.
+var _row_dirs := PackedVector2Array()
+## What the last sync was made for (lead, facing, the ranks' changes, the column's own numbers): a second read in one frame walks no trail.
+var _sync_lead := Vector2.INF
+var _sync_facing := Vector2.INF
+var _sync_changes := -1
+var _sync_base := INF
+var _sync_side := Vector2.INF
+
+
+## The layer of squad `sq`'s `ranks`, drawn as `design`. `tint` is the squad's tabard colour; the layer does not use it: a Person draws his atlas rect in white and the shared material does the colouring (WarPalette),
+## so the ranks draw white too (a tint here would yellow them against the fighters).
+func setup(sq: WarSquad, ranks_: WarRanks, design: String, tint: Color) -> void:
+	_sq = sq
+	_ranks = ranks_
+	_design = PeopleArt.design_named(design, true)
+	_info = PeopleArt.info(_design)
+	material = WarPalette.material()
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if sq._d != null and sq._d.crowd != null and sq._d.crowd._field != null:
+		lights = sq._d.crowd._field.lights
+	_rel.resize(ranks_.size())
+	_geom_dirty = true
+	_pending = true
+	_force = true
+	self.tint = tint
+
+
+## The ranks changed (a death, a step, a new shape): record them afresh at the next turn.
+func mark_dirty() -> void:
+	_geom_dirty = true
+	_pending = true
+
+
+## Records at once (Crusade War 4 A6: a man of the front who rests or wakes is drawn by the rest layer from this very frame on, never by both it and his Person, nor by neither).
+func record_now() -> void:
+	_soon = false
+	if _sq == null or _ranks == null:
+		return
+	_force = false
+	_rebuild()
+	_pending = false
+	records += 1
+	last_record_tick = _tick
+	queue_redraw()
+
+
+## Records once before this frame is drawn, however many ask (Crusade War 4 A6 fix 1: the men who rest or wake in one frame, at a look, a stone or a power, cost one record, not one each): at the
+## layer's next tick if it comes first (the squad's step), else when the frame's deferred calls run, which is before anything is drawn.
+func record_soon() -> void:
+	_geom_dirty = true
+	_pending = true
+	if _soon:
+		return
+	_soon = true
+	_flush_soon.call_deferred()
+
+
+func _flush_soon() -> void:
+	if _soon:
+		record_now()
+
+
+## The ranks' world points are made anew at the next sync, whatever stood still (CW4 A4: a block's trail laid anew under a column that has not moved yet).
+func resync() -> void:
+	_sync_changes = -1
+
+
+## The anim the ranks play: run on a charge or a rout, walk while the lead moves, else idle. On the god's word they walk, also when it is to flee: so a commanded Person is drawn (Person._sprite_pose_code).
+func _anim_now() -> int:
+	if _ranks.detached():
+		return ANIM_WALK if _ranks.free_moving() else ANIM_IDLE
+	if _sq.lead_speed_now() > MOVE_EPS:
+		var o := _sq.current_order
+		return ANIM_RUN if o == WarSquad.Order.CHARGE or o == WarSquad.Order.ROUT else ANIM_WALK
+	return ANIM_IDLE
+
+
+## The people sprite's facing for a ground direction (as Person: east when screen x leads, a back view when it looks up the screen).
+static func facing_index(f: Vector2) -> int:
+	var east := f.x - f.y > 0.0
+	if f.x + f.y < 0.0:
+		return PeopleArt.Facing.NE if east else PeopleArt.Facing.NW
+	return PeopleArt.Facing.SE if east else PeopleArt.Facing.SW
+
+
+## One frame's turn (the squad's step calls it): the clock, the follow, and a record when something asks for one.
+func tick(delta: float) -> void:
+	if _sq == null or _ranks == null:
+		return
+	_tick += 1
+	_clock += delta
+	if _soon:
+		_soon = false  # (record_soon: this tick records)
+		_geom_dirty = true
+		_pending = true
+		_force = true
+	var away := _ranks.detached()
+	if away:
+		_ranks.set_frame(_sq.lead(), _sq.facing)  # (a body away on the god's word still knows where its squad has gone)
+	if _ranks.advance(delta):  # (a rank is stepping up into a fallen man's place: it moves, so it records every frame until it has arrived)
+		_geom_dirty = true
+		_force = true
+	if _on_foot():
+		_ranks.go_pace = maxf(WarRanks.STEP_PACE, _sq.march_speed() * (WarPace.DRESS_CAP + WarPace.CLOSE_GAIN * WarPace.CLOSE_MAX))  # (as fast as a fighter who closes a gap)
+		_geom_dirty = true
+		_force = true
+	var facing := _sq.facing
+	var anim := _anim_now()
+	if anim != _anim:
+		_anim = anim
+		_pending = true
+	var fi := facing_index(_ranks.free_way() if _ranks.detached() else _sq.way())
+	if fi != _face_idx:
+		_face_idx = fi
+		_pending = true
+	var bf := int(_clock * PeopleArt.FPS_AT[_anim])
+	if bf != _base_frame:
+		_base_frame = bf
+		_pending = true
+	if _facing_rec.dot(facing) < WHEEL_COS:
+		_geom_dirty = true
+	var lead := _ranks.frame_lead() if _ranks.detached() else _sq.lead()
+	if away != _ranks.detached():
+		_geom_dirty = true
+		_force = true
+	var column := _column_ready()
+	if column:
+		var bent := float(_sq.column_straight.call()) < float(_sq.column_back.call()) + _depth
+		if bent and lead != _lead_rec:
+			_geom_dirty = true
+			_force = true  # (a bend: every frame, not every fourth)
+		elif _was_bent and not bent:
+			_geom_dirty = true
+		_was_bent = bent
+	elif _trail_mode:
+		_geom_dirty = true  # (the column has formed a line)
+	if _veiling:
+		_geom_dirty = true  # (ranks come out from behind the veil: each turn shows the next)
+	var at := Iso.ground_to_screen(lead).round() + Vector2(0.0, _key_off)
+	if at != position:
+		position = at
+	var turn := (_tick + _sq.index) % EVERY == 0
+	var glow := false
+	if TownLook.active != _look_rec or Structure.cast_shadows != _cast_rec:
+		_pending = true  # (another look: the shadows under the ranks are its own from this frame on, as a Person's are)
+		_force = true
+	if lights != null:
+		var amb := lights.ambient
+		if amb != _amb_rec and not _lit.is_empty():
+			_pending = true  # (the world's light is in the layer's modulate: a fire's share of it is another now)
+			_force = true
+		modulate = Color(amb * lights.tint.r, amb * lights.tint.g, amb * lights.tint.b)
+		if turn or _force:
+			glow = lights.reaches(Rect2(_box.position + lead - _lead_rec, _box.size)) if _lead_rec != Vector2.INF else true
+			if glow or not _lit.is_empty():
+				_pending = true  # (a light flickers, moves and fades: the block under it records at every turn, and once more when it is gone)
+	if (_geom_dirty or _pending) and (_force or turn):
+		_force = false
+		if _geom_dirty:
+			_rebuild()
+		_light_ranks(glow)
+		_look_rec = TownLook.active
+		_cast_rec = Structure.cast_shadows
+		_amb_rec = lights.ambient if lights != null else 1.0
+		_pending = false
+		records += 1
+		last_record_tick = _tick
+		queue_redraw()
+
+
+## Whether ranks are on their own feet, or a hazard lies near enough that some may have to be: then the points are made every frame.
+func _on_foot() -> bool:
+	if _ranks.loose_count() > 0:
+		return true
+	if _ranks.hazards == null or _ranks.hazards.count() == 0 or _ranks.detached():
+		return false
+	return not _ranks.hazards.near_box(_ranks.bounds().grow(2.0), WarHazards.KEEP_PAST).is_empty()
+
+
+## The light of torches and blasts on each rank, when any reaches the block.
+func _light_ranks(glow: bool) -> void:
+	if not glow:
+		if not _lit.is_empty():
+			_lit = PackedColorArray()
+		return
+	sync_geometry()
+	_ranks.refresh()
+	var n := _ranks.size()
+	_lit.resize(n)
+	var gain := DummyEnemy.LIGHT_GAIN / maxf(lights.ambient, 0.01)
+	for i in n:
+		if _ranks.is_living(i):
+			var l := lights.sample(_ranks.pos[i])
+			_lit[i] = Color(1.0 + l.r * gain, 1.0 + l.g * gain, 1.0 + l.b * gain)
+
+
+## The colour rank `i` is drawn in, under the layer's modulate.
+func light_of(i: int) -> Color:
+	return _lit[i] if i < _lit.size() else Color.WHITE
+
+
+## Whether the squad stands in a block's column on the road now: the ranks follow the block's trail.
+func _column_ready() -> bool:
+	return not rigid and not _ranks.detached() and _sq.column_trail.is_valid() and _sq.shape() == WarFormation.Shape.COLUMN and _sq.in_battalion() and _sq.column_back.is_valid()
+
+
+## The ranks' world points for the squad's state now: from the trail in a column on the road, else the lead and the facing. Public so a read of a rank's place is exact.
+func sync_geometry() -> void:
+	if _sq == null or _ranks == null:
+		return
+	if _column_ready():
+		var base := float(_sq.column_back.call())
+		var side := (_sq.column_side.call() as Vector2) if _sq.column_side.is_valid() else Vector2.ZERO
+		if _trail_mode and _sync_changes == _ranks.changes and _sync_lead == _sq.lead() and _sync_facing == _sq.facing and _sync_base == base and _sync_side == side:
+			return
+		_sync_lead = _sq.lead()
+		_sync_facing = _sq.facing
+		_sync_base = base
+		_sync_side = side
+		_trail_world()
+		_sync_changes = _ranks.changes
+	else:
+		_ranks.release_world()
+		_trail_mode = false
+		_ranks.set_frame(_sq.lead(), _sq.facing)
+
+
+## A rank's world point (exact now).
+func world_of(i: int) -> Vector2:
+	sync_geometry()
+	return _ranks.world_of(i)
+
+
+## The column's ranks from the trail: each row's centre is the trail `back` behind the block's lead, its files spread along the trail's normal there. Three batched walks down the trail for every row, rows in order.
+func _trail_world() -> void:
+	var n := _ranks.size()
+	var base := float(_sq.column_back.call())
+	if _rows_layout != _ranks.layout:  # the rows of the template (their y, ascending) change only with the template, not as ranks step up
+		_rows_layout = _ranks.layout
+		var ys := PackedFloat32Array()
+		for i in n:
+			ys.append(_ranks.local[i].y)
+		for t in _ranks._tpl:
+			ys.append(t.y)
+		ys.sort()
+		_row_ys = PackedFloat32Array()
+		var last := INF
+		for y in ys:
+			if y != last:
+				_row_ys.append(y)
+				last = y
+	var backs := PackedFloat32Array()
+	var aheads := PackedFloat32Array()
+	var behinds := PackedFloat32Array()
+	for y in _row_ys:  # (each list ascending, as the walk down the trail needs them)
+		var ahead_back := maxf(base + y - ROW_SPAN, 0.0)  # (CW4 A4: a column of ranks alone has its first row at its lead: its way is from just behind it)
+		backs.append(base + y)
+		aheads.append(ahead_back)
+		behinds.append(ahead_back + 2.0 * ROW_SPAN)
+	var depth := _row_ys[_row_ys.size() - 1] if not _row_ys.is_empty() else 0.0
+	_depth = depth + 1.0
+	var centres: PackedVector2Array = _sq.column_trail.call(backs)
+	var ahead_pts: PackedVector2Array = _sq.column_trail.call(aheads)
+	var behind_pts: PackedVector2Array = _sq.column_trail.call(behinds)
+	var world := PackedVector2Array()
+	world.resize(n)
+	var cached := -1
+	_row_dirs.resize(_row_ys.size())
+	var centre := Vector2.ZERO
+	var side := (_sq.column_side.call() as Vector2) if _sq.column_side.is_valid() else Vector2.ZERO
+	var across := Vector2.DOWN
+	var ahead_dir := Vector2.RIGHT
+	var local := _ranks.local  # (the store's arrays read once, not looked up on it for every rank: Crusade War 4 A5)
+	var cur := _ranks.cur
+	for i in n:
+		var r := _row_ys.bsearch(local[i].y)
+		if r != cached:
+			cached = r
+			centre = centres[r] + side
+			var d := ahead_pts[r] - behind_pts[r]
+			ahead_dir = d.normalized() if d.length_squared() > 0.000001 else _sq.facing
+			across = Vector2(-ahead_dir.y, ahead_dir.x)
+			_row_dirs[r] = ahead_dir
+		var c := cur[i]
+		world[i] = centre + across * c.x - ahead_dir * (c.y - local[i].y)  # (a rank stepping up is still behind its place: back along the trail by what is left of its step)
+	_ranks.set_world(world)
+	_trail_mode = true
+
+
+## The way the row of rank `i` faces: along the trail in a column on the road, else as the squad does.
+func row_dir(i: int) -> Vector2:
+	if _ranks.loose[i] == 1 and _ranks.way_of[i] != Vector2.ZERO:
+		return _ranks.way_of[i]
+	if not _trail_mode:
+		return _sq.facing
+	var r := _row_ys.bsearch(_ranks.local[i].y)
+	return _row_dirs[r] if r < _row_dirs.size() and _row_dirs[r] != Vector2.ZERO else _sq.facing
+
+
+## The record: the ranks' world points, their feet on the screen relative to the node, and the order they are drawn in.
+func _rebuild() -> void:
+	_geom_dirty = false
+	sync_geometry()
+	_ranks.refresh()
+	var lead := _ranks.frame_lead() if _ranks.detached() else _sq.lead()
+	var lead_screen := Iso.ground_to_screen(lead)
+	var n := _ranks.size()
+	# (Crusade War 4 A5: every record walks every rank of the block, so the store's arrays are read once and is_living(), row_of(), shown() and
+	# Iso.ground_to_screen() are written out in the loops, the same sums in the same order.)
+	var state := _ranks.state
+	var slot := _ranks.slot
+	var pos := _ranks.pos
+	var first := _ranks.first_slot
+	var files := _ranks.files
+	# The sort key: the screen y of the row of ranks nearest the fighters, one pixel toward the fighters.
+	var min_row := 1 << 30
+	var sum := 0.0
+	var k := 0
+	if rigid:  # (A6: a front at rest has its rows by its slots' depth: the row nearest the fighters is the one least far back)
+		var min_y := INF
+		for i in n:
+			var s := state[i]
+			if s != WarRanks.State.DEAD and s != WarRanks.State.GONE and s != WarRanks.State.OUT:
+				min_y = minf(min_y, _ranks.local[i].y)
+		for i in n:
+			var s := state[i]
+			if s != WarRanks.State.DEAD and s != WarRanks.State.GONE and s != WarRanks.State.OUT and _ranks.local[i].y <= min_y + 0.05:
+				sum += Iso.ground_to_screen(pos[i]).y
+				k += 1
+	else:
+		for i in n:
+			var s := state[i]
+			if s != WarRanks.State.DEAD and s != WarRanks.State.GONE and s != WarRanks.State.OUT:
+				min_row = mini(min_row, (slot[i] - first) / files)
+	if min_row < (1 << 30):
+		for i in n:
+			var s := state[i]
+			if s != WarRanks.State.DEAD and s != WarRanks.State.GONE and s != WarRanks.State.OUT and (slot[i] - first) / files == min_row:
+				sum += Iso.ground_to_screen(pos[i]).y
+				k += 1
+	var key_y := lead_screen.y
+	if k > 0:
+		var row_y := sum / float(k)
+		var toward := signf(lead_screen.y - row_y)
+		key_y = row_y + (toward if toward != 0.0 else -1.0)
+	_key_off = roundf(key_y - lead_screen.round().y)
+	var origin := lead_screen.round() + Vector2(0.0, _key_off)
+	_lead_rec = lead
+	_facing_rec = _sq.facing
+	if _rel.size() != n:
+		_rel.resize(n)
+	var keys := PackedFloat64Array()
+	_box = _ranks.bounds()
+	var veil := _ranks.veil_x
+	_veiling = false
+	if veil > -INF:
+		_fade.resize(n)
+	elif not _fade.is_empty():
+		_fade = PackedFloat32Array()
+	for i in n:
+		var s := state[i]
+		var living := s != WarRanks.State.DEAD and s != WarRanks.State.GONE and s != WarRanks.State.OUT
+		var g := pos[i]
+		if not (living and g.x >= veil):  # (not shown(i))
+			if veil > -INF and living:
+				_veiling = true
+			continue
+		if veil > -INF:
+			_fade[i] = clampf((g.x - veil) / FADE_GROUND, 0.0, 1.0)
+			_veiling = _veiling or _fade[i] < 1.0
+		var r := (Vector2((g.x - g.y) * 32.0, (g.x + g.y) * 16.0) - origin).round()  # (Iso.ground_to_screen(g) - origin)
+		_rel[i] = r
+		keys.append(floorf((r.y + 8192.0) * 8.0) * SORT_STRIDE + float(i))
+	keys.sort()
+	_order.resize(keys.size())
+	for j in keys.size():
+		_order[j] = int(keys[j]) & 4095
+	position = origin
+
+
+func _draw() -> void:
+	drawn_last = 0
+	if _ranks == null or _info.is_empty():
+		return
+	var cell: Vector2 = _info[3]
+	var block: Vector2 = _info[0]
+	var foot: Vector2 = _info[2]
+	var atlas: Texture2D = _info[6]
+	var row := _anim * 4 + _face_idx
+	var n: int = _info[4][row]
+	var fps: float = PeopleArt.FPS_AT[_anim]
+	var t := floorf(_clock * fps) / fps
+	var phase := _ranks.phase
+	var walk_step := _ranks.stepping() > 0 and _anim == ANIM_IDLE  # (a rank on the move in a squad that stands walks: never drawn sliding)
+	var w_row := ANIM_WALK * 4 + _face_idx
+	var w_n: int = _info[4][w_row]
+	var w_fps: float = PeopleArt.FPS_AT[ANIM_WALK]
+	var w_t := floorf(_clock * w_fps) / w_fps
+	var size := cell
+	if _ranks.detached() and _ranks.free_state() == WarRanks.State.KNEEL:
+		size.y = maxf(foot.y - Person.SPRITE_WAIST, 1.0)
+		foot.y -= KNEEL_DROP
+	# The shadows of all of them first, from the people atlas's white square as a Person's: one run of draws, whichever atlas the design is in (the war atlas has no white).
+	drawn_shadow = Person.foot_shadow(Rect2(-4, -1, 9, 2), DummyEnemy.COL_SHADOW)
+	var white := PeopleArt.white_rect()
+	var people := PeopleArt.atlas()
+	var under: Rect2 = drawn_shadow[0]
+	var dark: Color = drawn_shadow[1]
+	for i in _order:
+		draw_texture_rect_region(people, Rect2(_rel[i] + under.position, under.size), white, dark * _lit_faded(i))
+	for i in _order:
+		var src: Rect2
+		if _ranks.loose[i] == 1:
+			src = src_of(i)
+			src.size = size
+		elif walk_step and _ranks.state[i] == WarRanks.State.STEPPING:
+			var wf := int(floorf((w_t + phase[i]) * w_fps))
+			src = Rect2(block + Vector2((wf % w_n) * cell.x, w_row * cell.y), size)
+		else:
+			var frame := int(floorf((t + phase[i]) * fps))
+			src = Rect2(block + Vector2((frame % n) * cell.x, row * cell.y), size)
+		draw_texture_rect_region(atlas, Rect2(_rel[i] - foot, size), src, _lit_faded(i))
+	drawn_last = _order.size()
+
+
+## light_of(i) with the fade of a rank just come on from beyond the edge.
+func _lit_faded(i: int) -> Color:
+	var c := light_of(i)
+	if i < _fade.size():
+		c.a *= _fade[i]
+	return c
+
+
+## How many ranks the last record drew (a headless run never calls _draw: what it would have drawn).
+func shown_last() -> int:
+	return _order.size()
+
+
+## The anim (an index of PeopleArt.ANIMS) rank `i` plays now: the squad's, except a rank stepping up in a squad that stands, which walks.
+func anim_of(i: int) -> int:
+	if _ranks.loose[i] == 1:  # (on his own feet: he walks while he gets on, and stands where he cannot)
+		return (ANIM_WALK if _anim == ANIM_IDLE else _anim) if _ranks.on_way[i] == 1 else ANIM_IDLE
+	if _anim == ANIM_IDLE and _ranks.state[i] == WarRanks.State.STEPPING:
+		return ANIM_WALK
+	return _anim
+
+
+## The walk-clock time rank `i` is drawn at (the quantised clip clock plus its own phase): a woken Person given it as his walk phase shows the very cell the rank showed.
+func clock_of(i: int) -> float:
+	var a := anim_of(i)
+	var fps: float = PeopleArt.FPS_AT[a]
+	return floorf(_clock * fps) / fps + _ranks.phase[i]
+
+
+## The atlas rect rank `i` was last drawn with (as `_draw` cuts it).
+func src_of(i: int) -> Rect2:
+	var a := anim_of(i)
+	var row := a * 4 + face_of(i)
+	var n: int = _info[4][row]
+	var fps: float = PeopleArt.FPS_AT[a]
+	var frame := int(floorf(clock_of(i) * fps))
+	var cell: Vector2 = _info[3]
+	var block: Vector2 = _info[0]
+	return Rect2(block + Vector2((frame % n) * cell.x, row * cell.y), cell)
+
+
+## The people sprite facing index rank `i` is drawn with: the layer's, or the way he walks when he is on his own feet.
+func face_of(i: int) -> int:
+	return facing_index(_ranks.way_of[i]) if _ranks.loose[i] == 1 and _ranks.way_of[i] != Vector2.ZERO else _face_idx
+
+
+## Whether the ranks stand on the block's trail now (a column on the road): their points are the trail's, not the lead's and the facing's.
+func in_trail() -> bool:
+	return _trail_mode
+
+
+## The people sprite facing index the ranks draw with now.
+func face_index() -> int:
+	return _face_idx

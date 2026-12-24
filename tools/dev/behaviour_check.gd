@@ -656,10 +656,10 @@ func _run() -> void:
 		powers = GodTree.keys_for(war_parts[0], int(war_parts[1]) if war_parts.size() > 1 else 1) if war_parts[0] in GodTree.RING else MissionBook.crusade().default_loadout
 		mission.mission_id = CrusadeBook.ID
 		if Battlefield.arg_value(args, "--muster") == "capital":
-			# Task 9, report only: the Capital's host at half its believers (never judged).
+			# Task 9, report only: the Capital's host at the campaign's crusade believers (CRUSADE_PERCENT of its people; Crusade War 4: ours 230; never judged).
 			mission.night_def = func() -> MissionDef:
 				var capital_def := MissionBook.crusade()
-				capital_def.muster = CrusadeMuster.make("capital", int(Conquest.population("capital") * 0.5), 0, maxi(int(Battlefield.arg_value(args, "--crusade-level")), 1))
+				capital_def.muster = CrusadeMuster.make("capital", floori(Conquest.population("capital") * Conquest.CRUSADE_PERCENT / 100.0), 0, maxi(int(Battlefield.arg_value(args, "--crusade-level")), 1))
 				return capital_def
 		elif int(Battlefield.arg_value(args, "--veterans")) > 0:
 			# Crusade War 3 Task 8: the dev muster with N veterans, K of them named (`--veterans=6 --named=3`), at Halcyon's level (--crusade-level, default 1). Ranks run 1, 2, 3, 1, 2 so the pips differ.
@@ -6123,7 +6123,7 @@ func _crusade(which: String) -> void:
 	match which:
 		"probe":
 			await _crusade_probe()
-		"none", "play", "none_works":
+		"none", "play", "solaris_once":
 			await _crusade_play(which)
 		"shots":
 			await _crusade_shots()
@@ -6131,26 +6131,40 @@ func _crusade(which: String) -> void:
 			await _crusade_hud()
 		"field":
 			await _crusade_field()
+		"crews":
+			await _crusade_crews()
 		"cw2art":
 			await _crusade_cw2art()
 		"cw2play":
 			await _crusade_cw2play()
 		"wallshots":
 			await _crusade_wallshots()
+		"workshots":
+			await _crusade_workshots()
+		"rankshots":
+			await _crusade_rankshots()
+		"hostshots":
+			await _crusade_hostshots()
 		"named":
 			await _crusade_named_shots()
+		"bridgeshots":
+			await _crusade_bridgeshots()
 		_:
-			print("BEHAVIOUR crusade no case=%s (cases: none, play, none_works, probe)" % which)
+			print("BEHAVIOUR crusade no case=%s (cases: none, play, probe)" % which)
 
 
 ## The gate's two cases (Task 9): the battle played to the end through _scripted(), a look every LOOK_FRAMES. `none` casts nothing; `play` is
-## CRUSADE_ROUTES' policy of the `--god=<type>:1`. `--muster=capital` plays the Capital's host (report only, never judged).
+## CRUSADE_ROUTES' policy of the `--god=<type>:1` (Ruin with `--god=ruin:3` plays act_ruin_haz, the haz set). `--muster=capital` plays the Capital's host (judged at level 7 by the
+## cap set, Crusade War 4 Z1). Crusade War 4 Z1: `solaris_once` (`--god=ruin:3`) casts one Solaris on the ford as the first block nears its lip, then nothing (it must lose).
 func _crusade_play(which: String) -> void:
 	var god_type := String(Battlefield.arg_value(OS.get_cmdline_user_args(), "--god")).split(":")[0]
 	if which == "play" and not god_type in CRUSADE_ROUTES.FILLED:
 		print("BEHAVIOUR refused scenario=crusade case=play (needs --god=<type>:1, type one of %s)" % ",".join(CRUSADE_ROUTES.FILLED))
 		return
-	if not _crusade_deploy(which == "none_works"):
+	if which == "solaris_once" and not (mission._rules as Rules).loadout.has("solaris"):
+		print("BEHAVIOUR refused scenario=crusade case=solaris_once (needs --god=ruin:3)")
+		return
+	if not _crusade_captains():
 		return
 	print("BEHAVIOUR crusade look=%s" % ["night" if mission._town.look == Town.Look.NIGHT else "day"])
 	var memo := {}
@@ -6159,6 +6173,8 @@ func _crusade_play(which: String) -> void:
 		func() -> String:
 			snaps.call()
 			var ctx := _route_ctx(memo)
+			if which == "solaris_once":
+				return CRUSADE_ROUTES.act_solaris_once(self, ctx)
 			return CRUSADE_ROUTES.act_none(self, ctx) if which != "play" else CRUSADE_ROUTES.act(god_type, self, ctx),
 		func() -> String: return CRUSADE_ROUTES.state(self, _route_ctx(memo)))
 	if "--end-shot" in OS.get_cmdline_user_args():  # polish B: the field after the battle (crows, smoke, the dead), 8 s on
@@ -6175,43 +6191,16 @@ func _crusade_play(which: String) -> void:
 		print("CRUSADEEND crows=%d" % d._art.scars.crows())
 
 
-## Crusade War 2 (Task 5): the deploy a scripted crusade stands on, applied before the clock (no panel, no Faith, never `deploy_last`): `--deploy=<gate|ford|hill>` (default gate) and
-## `--works=<stakes,oil,oil,barricade>` (default none). The `none_works` case buys all four at the position (the anti-goal: it must lose). `auto` is the type's table (Task 10).
-## False when the arguments are refused (one BEHAVIOUR refused line).
-func _crusade_deploy(all_works: bool) -> bool:
-	var args := OS.get_cmdline_user_args()
-	var at := String(Battlefield.arg_value(args, "--deploy"))
-	var works_arg := String(Battlefield.arg_value(args, "--works"))
-	if all_works and works_arg == "":
-		works_arg = "stakes,oil,oil,barricade"
-	# Task 10: `--deploy=auto` is the type's own table row (CRUSADE_ROUTES.deploy_for(type, --crusade-level)); `--works=auto` its works at a forced position. A run that
-	# casts nothing (the none case) stands on the default deploy (spec 7.1): auto gives it the gate and no works, a forced position keeps the position.
-	var is_play := String(Battlefield.arg_value(args, "--case")) == "play"
-	var god_type := String(Battlefield.arg_value(args, "--god")).split(":")[0]
-	if (at == "auto" or works_arg == "auto") and is_play and not god_type in CRUSADE_ROUTES.FILLED:
-		print("BEHAVIOUR refused scenario=crusade --deploy=auto needs --god=<type>:1 with case play")
-		return false
-	var table: Dictionary = CRUSADE_ROUTES.deploy_for(god_type, maxi(int(Battlefield.arg_value(args, "--crusade-level")), 1)) if is_play else WarDeploy.DEFAULT
-	var table_works: Dictionary = (table.works as Dictionary).duplicate()
-	if at == "auto":
-		at = String(table.at)
-	if works_arg == "auto":
-		works_arg = ""
-		for k: String in table_works:
-			for i in int(table_works[k]):
-				works_arg += ("," if works_arg != "" else "") + k
-	if at != "" and not at in WarDeploy.AT:
-		print("BEHAVIOUR refused scenario=crusade --deploy=%s (one of %s)" % [at, ",".join(WarDeploy.AT)])
-		return false
-	var works := {}
-	for w in works_arg.split(",", false):
-		if not WarDeploy.WORKS.has(w):
-			print("BEHAVIOUR refused scenario=crusade --works=%s (%s is no work)" % [works_arg, w])
-			return false
-		works[w] = int(works.get(w, 0)) + 1
+## Crusade War 4 (D1): where a scripted crusade stands, set before the clock (no panel, no Faith): the dev override `--captains=<gate|ford|hill>` puts our host there (default: the captains' own choice from what Halcyon brings; forcing a position makes the works follow the table's row for it). False when the argument is refused (one BEHAVIOUR refused line).
+func _crusade_captains() -> bool:
+	var at := String(Battlefield.arg_value(OS.get_cmdline_user_args(), "--captains"))
 	var d := mission._rules.director as CrusadeDirector
-	d.apply_deploy({"at": at if at != "" else "gate", "works": works})
-	print("BEHAVIOUR crusade deploy=%s works=%s" % [d.deploy().at, d.deploy().works])
+	if at != "":
+		if not at in WarDeploy.AT:
+			print("BEHAVIOUR refused scenario=crusade --captains=%s (one of %s)" % [at, ",".join(WarDeploy.AT)])
+			return false
+		d.force_captains_at(at)
+	print("BEHAVIOUR crusade captains=%s works=%s" % [String(d.captains().at), ",".join(PackedStringArray(d.captains().works))])
 	return true
 
 
@@ -6284,7 +6273,7 @@ func _crusade_focus(d: CrusadeDirector) -> Vector2:
 		sum = Vector2.ZERO
 		n = 0
 		for sq in d.halcyon + d.ours:
-			if sq.alive() > 0:
+			if sq.alive_count() > 0:
 				sum += sq.centre()
 				n += 1
 	return sum / maxf(n, 1.0)
@@ -6360,6 +6349,89 @@ func _crusade_shots() -> void:
 ## The War Field's dressing pass: `--scenario=crusade --case=field --out=<dir> [--look=night]` (windowed) photographs the field's places at zoom 3, 1 and 0.5 (PNGs
 ## <dir>/<day|night>_<place>_z<zoom>.png): the camp, the ford and stream, the hill, the wood, our two corner camps, the wall, and the gate with the ram at it
 ## whole, scarred (4 blows left) and broken. The ram is put at the gate by hand. Not in any checksum.
+## Crusade War 4 C3 (`--case=crews --crusade-level=5 --out=DIR [--zoom=2,4]`, windowed): a real battle in free play; the moment each engine's crew is at its work (the ram rolling, winding up, the tower rolling, the
+## catapult winching, loading) the camera shoots it, and the crews' state is printed (CREWS lines). Gives up after CREWS_MAX_S game seconds.
+## I1: also the tower and the catapult as they roll out with their new crews (tower_out, cat_out: where the crews are set down on their points) and the catapult after 20 s of rolling
+## (cat_roll_20: does its crew keep up?).
+const CREWS_MAX_S := 240.0
+
+
+func _crusade_crews() -> void:
+	var rules: Rules = mission._rules
+	var d := rules.director as CrusadeDirector
+	var bf: Battlefield = mission._bf
+	var args := OS.get_cmdline_user_args()
+	var out := String(Battlefield.arg_value(args, "--out"))
+	DirAccess.make_dir_recursive_absolute(out)
+	var zooms: Array[float] = []
+	for z in (String(Battlefield.arg_value(args, "--zoom")) if Battlefield.arg_value(args, "--zoom") != "" else "2").split(","):
+		zooms.append(float(z))
+	var tag := "night" if mission._town.look == Town.Look.NIGHT else "day"
+	mission._hud.visible = false
+	rules.free_play = true
+	var done := {}
+	var shoot := func(what: String, eng: Node2D) -> void:
+		for z: float in zooms:
+			bf.camera.zoom = Vector2.ONE * z
+			bf.camera.position = (Iso.ground_to_screen(eng.ground_pos) + Vector2(0, -16)).round()
+			bf.camera.reset_smoothing()
+			await _frames(2)
+			await RenderingServer.frame_post_draw
+			bf.get_viewport().get_texture().get_image().save_png("%s/%s_%s_z%d.png" % [out, tag, what, int(z)])
+		done[what] = true
+	var report := func(what: String, eng: Node2D, squad: WarSquad) -> void:
+		for p in squad.members():
+			print("CREWS %s %s anim=%d show=%.2f mind=%d state=%d back=%s facing=%d d=%.2f slot=%s" % [what, p.name, p.crew_anim, p.crew_show_left, int(p.mind), int(p.state), str(p._back), p._facing, p.ground_pos.distance_to(eng.ground_pos), str(squad.crew_slots.get(p.get_instance_id(), "-"))])
+	var t0 := Time.get_ticks_msec()
+	var last_rolled := {}
+	var streak := {}  # loops an engine has rolled without a stop: the crew are settled on their points by 60 of them
+	var cat_roll := [0.0]  # game seconds the catapult has rolled (I1)
+	while float(Time.get_ticks_msec() - t0) / 1000.0 < CREWS_MAX_S and done.size() < 9:
+		await _frames(4)
+		var r: WarRam = d.ram
+		if r != null and is_instance_valid(r) and not r.wrecked():
+			var rolled := r.rolled_px()
+			var rolling: bool = rolled > float(last_rolled.get("ram", rolled)) + 0.01
+			last_rolled["ram"] = rolled
+			streak["ram"] = int(streak.get("ram", 0)) + 1 if rolling else 0
+			if int(streak["ram"]) >= 60 and not done.has("ram_push") and d._crew_squad != null:
+				await shoot.call("ram_push", r)
+				report.call("ram_push", r, d._crew_squad)
+			elif r.blow_in() < 0.5 and r.blow_in() > 0.2 and not done.has("ram_haul"):
+				await shoot.call("ram_haul", r)
+		var tw: WarTower = d.tower
+		if tw != null and is_instance_valid(tw) and not tw.wrecked() and d._tower_crew != null and not done.has("tower_out"):
+			await shoot.call("tower_out", tw)
+			report.call("tower_out", tw, d._tower_crew)
+		if tw != null and is_instance_valid(tw) and not tw.wrecked():
+			var rolled := tw.rolled_px()
+			var rolling: bool = rolled > float(last_rolled.get("tower", rolled)) + 0.01
+			last_rolled["tower"] = rolled
+			streak["tower"] = int(streak.get("tower", 0)) + 1 if rolling else 0
+			if int(streak["tower"]) >= 60 and not done.has("tower_push") and tw._s > 3.0 and d._tower_crew != null:
+				await shoot.call("tower_push", tw)
+				report.call("tower_push", tw, d._tower_crew)
+		var c: WarCatapult = d.catapult
+		if c != null and is_instance_valid(c) and not c.wrecked() and d._cat_crew != null:
+			var cat_rolled := c.rolled_px() if c.has_method(&"rolled_px") else 0.0
+			if float(last_rolled.get("cat", cat_rolled)) + 0.01 < cat_rolled:
+				cat_roll[0] += 4.0 / 60.0
+			last_rolled["cat"] = cat_rolled
+			if not done.has("cat_out"):
+				await shoot.call("cat_out", c)
+				report.call("cat_out", c, d._cat_crew)
+			elif cat_roll[0] >= 20.0 and not done.has("cat_roll_20"):
+				await shoot.call("cat_roll_20", c)
+				report.call("cat_roll_20", c, d._cat_crew)
+			if c.winch_t() > 5.0 and c.winch_t() < 6.0 and not done.has("cat_winch"):
+				await shoot.call("cat_winch", c)
+				report.call("cat_winch", c, d._cat_crew)
+			elif c.load_phase() > 0.5 and c.load_phase() < 0.6 and not done.has("cat_load"):
+				await shoot.call("cat_load", c)
+				report.call("cat_load", c, d._cat_crew)
+	print("CREWS done %s" % str(done.keys()))
+
+
 func _crusade_field() -> void:
 	var rules: Rules = mission._rules
 	var d := rules.director as CrusadeDirector
@@ -6402,9 +6474,8 @@ func _crusade_field() -> void:
 			d._art.set_gate(blows)
 			await shoot.call("gate%d" % blows, f.gate_front(), [3.0, 1.0])
 	if d.marks != null:
-		# CW3 Task 12: a stone's shadow and a deploy ghost row on the wall walk must show over the wall's sprite (WarMarks.WallOver).
+		# CW3 Task 12: a stone's shadow on the wall walk must show over the wall's sprite (WarMarks.WallOver).
 		d.marks.add_shadow(Vector2(36.0, -6.0), WarCatapult.STONE_R, d.marks.now() + 999.0)
-		d.marks.set_ghosts([{"rect": Rect2(35.6, 2.0, 0.8, 4.0)}, {"at": Vector2(36.0, 9.0), "r": 1.0}])
 		await shoot.call("wallmarks", Vector2(36.0, -1.0), [2.0, 1.0])
 	print("CRUSADEFIELD done %s" % tag)
 
@@ -6574,6 +6645,410 @@ func _crusade_named_shots() -> void:
 			await shoot.call("fall", line_at.call(), 3.0)
 			break
 	print("NAMEDSHOT done %s t=%.1f living=%d fell=%s" % [str(done.keys()), d.elapsed, d.named_living().size(), str(d.report().crusade.named_fell)])
+
+
+## Crusade War 4 Task A3: `--scenario=crusade --case=rankshots --god=<type>:1 --rank-casts=wake,smite,voice:flee --out=<dir> [--rank-from=40] [--rank-out] [--look=night] [--prefix=<p>]` casts each power on
+## the ranks of Halcyon's fullest block and photographs them just before, a frame after, and at 0.5, 2, 5, 10 and 20 s, at zoom 1 and 2 (headless: the numbers alone). `wake` only wakes the ranks within 4
+## units (nothing on the ground may change), `none` does nothing (the control). Prints how many of the block are ranks, how many are awake and who stands on whom; `--rank-out` lists each man still awake
+## from 5 s on. Our spirit and theirs are held so the battle runs. Not in any checksum.
+func _crusade_rankshots() -> void:
+	var rules: Rules = mission._rules
+	var d := rules.director as CrusadeDirector
+	var bf: Battlefield = mission._bf
+	var args := OS.get_cmdline_user_args()
+	var out := String(Battlefield.arg_value(args, "--out"))
+	var prefix := String(Battlefield.arg_value(args, "--prefix"))
+	var from_arg := String(Battlefield.arg_value(args, "--rank-from"))
+	var from := float(from_arg) if from_arg != "" else 40.0
+	DirAccess.make_dir_recursive_absolute(out)
+	mission._hud.visible = false
+	rules.free_play = true
+	var hold := func() -> void:
+		d.morale.ours = maxf(d.morale.ours, 60.0)
+		d.morale.theirs = 100.0
+	var shoot := func(what: String, at: Vector2) -> void:
+		if DisplayServer.get_name() == "headless":
+			return  # (the numbers alone)
+		for zoom in [1.0, 2.0]:
+			bf.camera.zoom = Vector2.ONE * zoom
+			bf.camera.position = (Iso.ground_to_screen(at) + Vector2(0, -16)).round()
+			bf.camera.reset_smoothing()
+			await RenderingServer.frame_post_draw
+			await RenderingServer.frame_post_draw
+			bf.get_viewport().get_texture().get_image().save_png("%s/%s%s_z%d.png" % [out, prefix, what, int(zoom)])
+	while d.elapsed < from and d.phase == CrusadeDirector.Phase.BATTLE:
+		await _frames(1)
+		hold.call()
+	for entry: String in String(Battlefield.arg_value(args, "--rank-casts")).split(",", false):
+		var sq: WarSquad = null
+		for s in d.halcyon:
+			if s.ranks != null and not s.offstage and not s.coming() and (sq == null or s.ranks.count_alive() > sq.ranks.count_alive()):
+				sq = s  # (CW4 A4: a squad still beyond the map's edge, or still coming on past it, is not photographed)
+		if sq == null or d.phase != CrusadeDirector.Phase.BATTLE:
+			print("RANKSHOT %s skipped (no ranks, or the battle is over)" % entry)
+			continue
+		var at := sq.ranks.centroid()
+		var what := entry.replace(":", "_")
+		var say := func(when: String) -> void:
+			var spots: Array[Vector2] = []
+			for i in sq.ranks.size():
+				if sq.ranks.is_living(i):
+					spots.append(sq.rank_world(i))
+			for p in sq.members():
+				if is_instance_valid(p) and p.is_alive():
+					spots.append(p.ground_pos)
+			var near := INF
+			var pairs := 0
+			for a in spots.size():
+				for b in range(a + 1, spots.size()):
+					near = minf(near, spots[a].distance_to(spots[b]))
+					pairs += 1 if spots[a].distance_to(spots[b]) < 0.35 else 0
+			print("RANKSHOT %s %s t=%.1f unit=%s order=%s ranks=%d out=%d fighters=%d men=%d nearest=%.2f pairs_under_0.35=%d lead=%s" % [
+				entry, when, d.elapsed, sq.unit(), WarSquad.Order.find_key(sq.current_order), sq.ranks.count_alive(), sq.ranks.count_out(), sq.members().size(), spots.size(), near, pairs, str(sq.lead().snapped(Vector2(0.1, 0.1)))])
+		say.call("before")
+		await shoot.call(what + "_a_before", at)
+		var key := entry.get_slice(":", 0)
+		if key == "none":
+			pass  # (the control: the same looks, nothing done)
+		elif key == "wake":
+			d.crowd._field.wake_radius(at, 4.0)
+		else:
+			var extra := {"to": at + Vector2(3.0, 0.0), "dir": Vector2(1, 0)}
+			if ":" in entry:
+				extra["mode"] = entry.get_slice(":", 1)
+			rules.loadout[0] = key
+			if rules.cast(0, at, extra) == null:
+				print("RANKSHOT %s REFUSED: %s" % [entry, d.cast_refusal(key, at, extra)])
+				continue
+		await shoot.call(what + "_b_frame", at)
+		say.call("frame")
+		var t0 := d.elapsed
+		for s: float in [0.5, 2.0, 5.0, 10.0, 20.0]:
+			while d.elapsed < t0 + s and d.phase == CrusadeDirector.Phase.BATTLE:
+				await _frames(1)
+				hold.call()
+			if "--rank-out" in args and s >= 5.0:
+				var rows := sq.out_rows()
+				for id: int in rows:
+					if not is_instance_valid(rows[id].p):
+						continue
+					var p := rows[id].p as Person
+					var i_out := int(rows[id].i)
+					var place := sq.rank_world(i_out)
+					var by := ""
+					for q in sq.members():
+						if is_instance_valid(q) and q != p and q.ground_pos.distance_to(p.ground_pos) < 0.35:
+							by += " fighter(out=%s)" % str(rows.has(q.get_instance_id()))
+					for i in sq.ranks.size():
+						if sq.ranks.is_living(i) and sq.rank_world(i).distance_to(p.ground_pos) < 0.35:
+							by += " rank%d" % i
+					print("RANKOUT i=%d slot=%d at=%s place=%s off=%.2f mind=%s quiet=%.2f down=%s foe=%s on:%s" % [i_out, sq.ranks.slot[i_out], str(p.ground_pos.snapped(Vector2(0.01, 0.01))), str(place.snapped(Vector2(0.01, 0.01))),
+						p.ground_pos.distance_to(place), Person.Mind.find_key(p.mind), float(rows[id].quiet), str(p.is_down()), str(is_instance_valid(p.fight_target)), by])
+			await shoot.call("%s_c%02d" % [what, roundi(s * 2.0)], at if s < 5.0 or sq.ranks.count_alive() == 0 else sq.ranks.centroid())
+			say.call("%.1f s" % s)
+		while rules.busy_left() > 0.0:
+			await _frames(1)
+			hold.call()
+	print("RANKSHOTS done t=%.1f phase=%d" % [d.elapsed, d.phase])
+
+
+## Crusade War 4 Task B3: `--scenario=crusade --case=bridgeshots --out=<dir> [--look=night] [--prefix=<p>]` (windowed) opens a pit across the ford (radius 4) and photographs the bridge story at zoom 1 and 4:
+## the halt at the lip, the crew carrying planks, the build at a third and at two thirds (tag on), the column on the bridge, the bridge broken (a fire cast). Our spirit is held so the battle runs. Not in any checksum.
+func _crusade_bridgeshots() -> void:
+	var rules: Rules = mission._rules
+	var d := rules.director as CrusadeDirector
+	var bf: Battlefield = mission._bf
+	var args := OS.get_cmdline_user_args()
+	var out := String(Battlefield.arg_value(args, "--out"))
+	var prefix := String(Battlefield.arg_value(args, "--prefix"))
+	DirAccess.make_dir_recursive_absolute(out)
+	mission._hud.visible = true
+	var fy := d.field.ford_y()
+	var pit := SolarisPit.new().setup(d.crowd._field, Vector2(-10.5, fy), 4.0, 1.0)
+	bf.ctx.world.add_child(pit)
+	pit.armed = true
+	var shoot := func(what: String, at1: Vector2, at4: Vector2) -> void:
+		for zoom in [1.0, 4.0]:
+			bf.camera.zoom = Vector2.ONE * zoom
+			bf.camera.position = (Iso.ground_to_screen(at1 if zoom == 1.0 else at4) + Vector2(0, -16)).round()
+			bf.camera.reset_smoothing()
+			await _frames(4)
+			await RenderingServer.frame_post_draw
+			get_root().get_texture().get_image().save_png("%s/%s%s_z%d.png" % [out, prefix, what, int(zoom)])  # (the window: the HUD with its tags is in it)
+		print("BRIDGESHOT %s at t=%.1f" % [what, d.elapsed])
+	var done := {}
+	var guard := 0
+	while d.phase == CrusadeDirector.Phase.BATTLE and not rules.finished and guard < 200 * 60 * 3:
+		guard += 1
+		await _frames(1)
+		d.morale.ours = maxf(d.morale.ours, 60.0)
+		d.morale.theirs = 100.0
+		var br := d.live_bridge()
+		var lip := Vector2(-10.5 - 3.6, fy)
+		if not done.has("halt") and not d.battalions.is_empty() and d.battalions[0].halted and d.battalions[0].lead().distance_to(lip) < 4.0:
+			await _frames(40)
+			done["halt"] = true
+			await shoot.call("halt", lip, d.battalions[0].lead())
+		if br == null:
+			continue
+		if not done.has("carry") and br.stage() == WarBridge.Stage.CARRYING and br._carrying and br.crew() != null and br.crew().lead().distance_to(WarField.TIMBER) > 3.0:
+			done["carry"] = true
+			await shoot.call("carry", br.crew().lead(), br.crew().lead())
+		if br.stage() == WarBridge.Stage.BUILDING and not done.has("third") and br.planks_laid() * 3 >= br.plank_total():
+			done["third"] = true
+			await shoot.call("build_third", br.ground_pos, br.stand_at())
+		if br.stage() == WarBridge.Stage.BUILDING and not done.has("two_thirds") and br.planks_laid() * 3 >= br.plank_total() * 2:
+			done["two_thirds"] = true
+			await shoot.call("build_two_thirds", br.ground_pos, br.stand_at())
+		if br.stage() == WarBridge.Stage.STANDING and not done.has("column"):
+			var on := 0
+			for b in d.battalions:
+				for m in b.members():
+					for p in m.members():
+						on += 1 if br.carries(p.ground_pos) and p.ground_pos.distance_to(br.ground_pos) < 3.0 else 0
+			if on >= 6:
+				done["column"] = true
+				var mid := func() -> Vector2:
+					var sum := Vector2.ZERO
+					var n := 0
+					for b in d.battalions:
+						for m in b.members():
+							for p in m.members():
+								if br.carries(p.ground_pos) and p.ground_pos.distance_to(br.ground_pos) < 3.0:
+									sum += p.ground_pos
+									n += 1
+					return sum / float(n) if n > 0 else br.ground_pos
+				await shoot.call("column", br.ground_pos, mid.call())
+				var where: Vector2 = mid.call()
+				var at0 := d.elapsed
+				d.crowd._field.kill(br, &"fire", br.ground_pos)
+				while d.elapsed < at0 + 0.3:
+					await _frames(1)
+				await shoot.call("break_03", br.ground_pos, where)
+				while d.elapsed < at0 + 1.0:
+					await _frames(1)
+				await shoot.call("break_10", br.ground_pos, where)
+				while d.elapsed < at0 + 5.0:
+					await _frames(1)
+				await shoot.call("wreck_5", br.ground_pos, br.lip)
+				await shoot.call("wreck_5_east", br.ground_pos, br.far)
+				break
+	print("BRIDGESHOT done %s t=%.1f fell=%d" % [str(done.keys()), d.elapsed, pit.fallen])
+
+
+## Crusade War 4 (D3): `--scenario=crusade --case=workshots [--captains=<at>] [--works=stakes,oil,oil,barricade] [--builders=n] --out=<dir> [--prefix=<p>] [--look=day|night]` (windowed): the works going up
+## as the player sees them: the site at 5 s and 15 s (the HUD's WORKS tag, then close), and after the window; with oil among `--works`, three of Halcyon are set on the first pot and the arrow in flight and the
+## oil alight are photographed. PNGs `<out>/<prefix><what>.png`; capture only, never in a checksum.
+func _crusade_workshots() -> void:
+	var rules: Rules = mission._rules
+	var d := rules.director as CrusadeDirector
+	var bf: Battlefield = mission._bf
+	var args := OS.get_cmdline_user_args()
+	var out := String(Battlefield.arg_value(args, "--out"))
+	var prefix := String(Battlefield.arg_value(args, "--prefix"))
+	DirAccess.make_dir_recursive_absolute(out)
+	if not _crusade_captains():
+		return
+	var kinds: Array = []
+	for w in String(Battlefield.arg_value(args, "--works")).split(",", false):
+		kinds.append(w)
+	if not kinds.is_empty():
+		d._site_end()
+		var counts := {}
+		for k: Variant in kinds:
+			counts[String(k)] = int(counts.get(String(k), 0)) + 1
+		d._deploy = WarDeploy.valid({"at": String(d._anchors.at), "works": counts})
+		d._lay_works(0.0)
+		var n_b := int(Battlefield.arg_value(args, "--builders")) if Battlefield.arg_value(args, "--builders") != "" else WarWorksSite.BUILDERS_MAX
+		d._site = WarWorksSite.new().setup(d, {"at": String(d._anchors.at), "works": kinds, "builders": n_b})
+	var site := d.works_site()
+	if site == null:
+		print("BEHAVIOUR workshots: no site")
+		return
+	# the camera: the middle of the works being built and the builders (their spots, and their figures while any are out)
+	var centre_of := func() -> Vector2:
+		var pts: Array[Vector2] = []
+		for w in site._works:
+			if not bool(w.done) or d.elapsed > 20.0:
+				pts.append(w.spot)
+		for p in site.builders():
+			pts.append(p.ground_pos)
+		if pts.is_empty():
+			for w in site._works:
+				pts.append(w.spot)
+		var sum := Vector2.ZERO
+		for q in pts:
+			sum += q
+		return sum / float(maxi(pts.size(), 1))
+	var shoot := func(what: String, at: Vector2, zoom: float, hud: bool) -> void:
+		mission._hud.visible = hud
+		bf.camera.zoom = Vector2.ONE * zoom
+		bf.camera.position = (Iso.ground_to_screen(centre_of.call() if at == Vector2.INF else at) + Vector2(0, -16)).round()
+		bf.camera.reset_smoothing()
+		await _frames(3)
+		await RenderingServer.frame_post_draw
+		var vp: Viewport = root if hud else bf.get_viewport()  # (the HUD lives in the root window: its WORKS tag is only there)
+		vp.get_texture().get_image().save_png("%s/%s%s.png" % [out, prefix, what])
+		print("WORKSHOT %s t=%.1f built=%s" % [what, d.elapsed, _progress_list(site)])
+	var builders_at := func() -> Vector2:  # the builders' middle (the works' own middle when none is out)
+		var sum := Vector2.ZERO
+		var n := 0
+		for p in site.builders():
+			sum += p.ground_pos
+			n += 1
+		return sum / float(n) if n > 0 else centre_of.call()
+	var done := {}
+	var guard := 0
+	var oil_at := Vector2.INF
+	var over_t := -1.0
+	var home_t := -1.0
+	while d.phase == CrusadeDirector.Phase.BATTLE and not rules.finished and d.elapsed < 40.0 and guard < 200 * 60:
+		guard += 1
+		await _frames(1)
+		if over_t < 0.0 and site.over():
+			over_t = d.elapsed
+		if home_t < 0.0 and site.done():
+			home_t = d.elapsed
+		d.morale.ours = maxf(d.morale.ours, 60.0)
+		d.morale.theirs = 100.0
+		if d.elapsed >= 5.0 and not done.has("5"):
+			done["5"] = true
+			await shoot.call("build_5s_hud", Vector2.INF, 1.5, true)
+			await shoot.call("build_5s", builders_at.call(), 3.0, false)
+		elif d.elapsed >= 9.0 and not done.has("9"):
+			done["9"] = true
+			await shoot.call("build_9s", builders_at.call(), 3.0, false)
+		elif d.elapsed >= 12.0 and not done.has("12"):
+			done["12"] = true
+			await shoot.call("build_12s", builders_at.call(), 3.0, false)
+		elif d.elapsed >= 15.0 and not done.has("15"):
+			done["15"] = true
+			await shoot.call("build_15s_hud", Vector2.INF, 1.5, true)
+			await shoot.call("build_15s", builders_at.call(), 3.0, false)
+		elif d.elapsed >= 21.5 and not done.has("21"):
+			done["21"] = true
+			await shoot.call("after_window", Vector2.INF, 2.5, false)
+			await shoot.call("after_window_hud", Vector2.INF, 1.5, true)
+		if "oil" in kinds and site.over() and not done.has("stand") and d.elapsed >= 12.0:
+			done["stand"] = true
+			var pots := d.works.unlit_spots()
+			if not pots.is_empty():
+				oil_at = pots[0]
+				var k := 0
+				for sq in d.halcyon:
+					for p in sq.members():
+						if k < 3 and is_instance_valid(p) and p.is_alive():
+							p.ground_pos = oil_at + Vector2(0.4 * float(k), 0.3)
+							p._sync_position()
+							p.stun(30.0)
+							k += 1
+		if oil_at != Vector2.INF and not site._flying.is_empty():
+			var left := float(site._flying[0].left)
+			if left < 1.35 and not done.has("a1"):
+				done["a1"] = true
+				await shoot.call("arrow_1", (oil_at + Vector2(34.0, -2.0)) * 0.5, 1.5, false)
+			elif left < 0.7 and not done.has("a2"):
+				done["a2"] = true
+				await shoot.call("arrow_2", (oil_at + Vector2(34.0, -2.0)) * 0.5, 1.5, false)
+		if oil_at != Vector2.INF and not d.works.lit().is_empty() and not done.has("lit"):
+			done["lit"] = true
+			await _frames(30)
+			await shoot.call("oil_alight", oil_at, 3.0, false)
+			break
+	print("WORKSHOT done t=%.1f built=%s arrows=%d over_at=%.1f home_at=%.1f" % [d.elapsed, _progress_list(site), site.arrows_loosed, over_t, home_t])
+
+
+func _progress_list(site: WarWorksSite) -> Array[float]:
+	var out_: Array[float] = []
+	for i in site.count():
+		out_.append(snappedf(site.progress(i), 0.01))
+	return out_
+## Crusade War 4 Task A4: `--scenario=crusade --case=hostshots --host-shots=<name>:<battle second>:<x>x<y>:<zoom>,... --out=<dir> [--look=night] [--prefix=<p>]` (windowed) photographs the ground
+## point at each battle second, in time order, nothing cast. Our spirit and theirs are held so the battle runs. Not in any checksum. Z1: a second of "+N" is N after the shot before; a point
+## of "wrap" waits for the next wrap begun (the shot a second after, at its point at our flank), "last" is the shot before's point, "line" our line's centre.
+func _crusade_hostshots() -> void:
+	var d := (mission._rules as Rules).director as CrusadeDirector
+	var bf: Battlefield = mission._bf
+	var args := OS.get_cmdline_user_args()
+	var out := String(Battlefield.arg_value(args, "--out"))
+	DirAccess.make_dir_recursive_absolute(out)
+	mission._hud.visible = false
+	(mission._rules as Rules).free_play = true
+	var last_t := 0.0
+	var last_at := Vector2.INF
+	for entry: String in String(Battlefield.arg_value(args, "--host-shots")).split(",", false):
+		var f := entry.split(":")
+		var when := last_t + float(f[1].substr(1)) if f[1].begins_with("+") else float(f[1])
+		while d.elapsed < when and d.phase == CrusadeDirector.Phase.BATTLE:
+			await _frames(1)
+			d.morale.ours = maxf(d.morale.ours, 60.0)
+			d.morale.theirs = 100.0
+		var at := Vector2.INF
+		if f[2] == "join" or f[2] == "wheel" or f[2] == "wrap":  # (A4 fix 1: from the time on, the first column of ranks that falls in, or a block with ranks that wheels; the shot a second after, at it)
+			at = await _host_event(d, f[2])
+		elif f[2] == "last":
+			at = last_at
+		elif f[2] == "line":
+			at = d._anchors.get("line", Vector2.INF)
+		else:
+			var xy := f[2].split("x")
+			at = Vector2(float(xy[0]), float(xy[1]))
+		bf.camera.zoom = Vector2.ONE * float(f[3])
+		if at != Vector2.INF:
+			bf.camera.position = Iso.ground_to_screen(at).round()
+		bf.camera.reset_smoothing()
+		await RenderingServer.frame_post_draw
+		await RenderingServer.frame_post_draw
+		bf.get_viewport().get_texture().get_image().save_png("%s/%s%s.png" % [out, Battlefield.arg_value(args, "--prefix"), f[0]])
+		print("HOSTSHOT %s t=%.1f theirs=%d ours=%d on_wall=%d phase=%d" % [f[0], d.elapsed, d.living(d.halcyon), d.living(d.ours), d.archers_on_wall(), d.phase])
+		last_t = d.elapsed
+		last_at = at
+
+
+## The hostshots' events (A4 fix 1), from now, two minutes at most: "join" the first column of ranks that falls in behind its block (the point it falls in at), "wheel" the first block with ranks
+## that wheels (its lead). The shot is a second after it. INF lets the caller shoot where the camera stands.
+func _host_event(d: CrusadeDirector, what: String) -> Vector2:
+	var until := d.elapsed + 120.0
+	var face := {}
+	var wraps := d.wrap_log.size()
+	while d.elapsed < until and d.phase == CrusadeDirector.Phase.BATTLE:
+		var by := {}  # column's instance id -> its block (a column that falls in may be freed by the next frame: keyed by id)
+		for col: WarSquad in d._columns:
+			by[col.get_instance_id()] = d._column_for.get(col)
+		await _frames(1)
+		d.morale.ours = maxf(d.morale.ours, 60.0)
+		d.morale.theirs = 100.0
+		var at := Vector2.INF
+		if what == "wrap":
+			if d.wrap_log.size() > wraps:
+				var e: Dictionary = d.wrap_log[wraps]
+				at = e.to
+				print("HOSTEVENT wrap s=%d role=%s n=%d" % [int(e.s), String(e.role), int(e.n)])
+		elif what == "join":
+			var now := {}
+			for col: WarSquad in d._columns:
+				now[col.get_instance_id()] = true
+			for id: int in by:
+				var to: Variant = by[id]
+				if not now.has(id) and to != null and is_instance_valid(to) and to.alive_count() > 0:
+					at = d._rear_of(to)
+		else:
+			for b: WarBattalion in d.battalions:
+				var ranked := false
+				for m in b.members():
+					ranked = ranked or m.carries_ranks()
+				if not ranked or b.arrangement() != WarBattalion.ABREAST:
+					continue
+				var id := b.get_instance_id()
+				if face.has(id) and absf((face[id] as Vector2).angle_to(b.facing)) > 0.1 / 60.0:
+					at = b.lead() - b.facing * 2.0
+				face[id] = b.facing
+		if at != Vector2.INF:
+			print("HOSTEVENT %s t=%.1f at %s" % [what, d.elapsed, at])
+			await _frames(60)
+			return at
+	print("HOSTEVENT %s none by t=%.1f" % [what, d.elapsed])
+	return Vector2.INF
 
 
 ## Crusade War 3 Task 3: `--scenario=crusade --case=wallshots --crusade-level=5 --out=<dir> [--look=night] [--prefix=<p>]` (windowed) photographs the wall walk: our archers lined up (both sides,
@@ -6794,8 +7269,8 @@ func _crusade_probe() -> void:
 	var late0: Array = []
 	if tools_pass:
 		var clock := d.elapsed
-		d.elapsed = 0.0  # (a deploy is refused once the clock has run: the probe lays the works at the start)
-		_crusade_deploy(true)  # all four works at the position (stakes, two pots, the barricade)
+		d.elapsed = 0.0  # (the works are refused once the clock has run: the probe lays them at the start)
+		d.bench_works()  # all four works at the gate (stakes, two pots, the barricade)
 		d.elapsed = clock
 		late0 = d._tools_late.duplicate(true)
 		d._arrive_tools()  # the level's tools leave camp now, not at 84 s
@@ -7043,10 +7518,10 @@ func _crusade_state(d: CrusadeDirector, spot: Vector2) -> Dictionary:
 	var fled_h := 0
 	var fled_o := 0
 	for sq in d.halcyon:
-		h += sq.alive()
+		h += sq.alive_count()
 		fled_h += sq.fled()
 	for sq in d.ours:
-		o += sq.alive()
+		o += sq.alive_count()
 		fled_o += sq.fled()
 	var sample := {}
 	for p in _crusade_figs(d):

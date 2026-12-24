@@ -8,7 +8,7 @@ const SEEDS := [1, 2, 3]
 
 
 ## `picks`: the field's five NightVariety indices (empty: drawn from `seed_value` as the mission draws them); `muster`: null for the dev default.
-static func _world(seed_value := 1, picks := [], muster: CrusadeMuster = null, look := Town.Look.NIGHT, god := "") -> Dictionary:
+static func _world(seed_value := 1, picks := [], muster: CrusadeMuster = null, look := Town.Look.NIGHT, god := "", natural := false) -> Dictionary:
 	City.use(&"crusade_field")
 	var fc := City.current() as WarFieldCity
 	var def := MissionBook.crusade()
@@ -42,8 +42,19 @@ static func _world(seed_value := 1, picks := [], muster: CrusadeMuster = null, l
 	var d := def.make_director() as CrusadeDirector
 	d.setup(rules, crowd, town, null)
 	rules.director = d
+	if not natural:
+		unchoose(d)  # (CW4-D2: the other tests start from the gate and no works; test_war_captains passes natural=true)
 	return {"env": env, "town": town, "grid": grid, "world": world, "ground": ground, "field": field, "crowd": crowd, "rules": rules,
 		"d": d, "def": def, "banners": banners, "rng_before": rng_before, "seed": seed_value}
+
+
+## Undoes the captains' choice: the gate, no works, no words, as it was before CW4-D2.
+static func unchoose(d: CrusadeDirector) -> void:
+	d._site_end()
+	d._captains = {"at": "gate", "works": [], "why": "", "banner": "", "line": ""}
+	d._deploy = WarDeploy.DEFAULT.duplicate(true)
+	d.stand_at("gate")
+	d._lay_works()
 
 
 static func _done(s: Dictionary) -> void:
@@ -88,6 +99,7 @@ static func _run(s: Dictionary, seconds: float, each := Callable()) -> void:
 static func run(t) -> void:
 	_nothing(t)
 	_nothing_sizes(t)
+	_great_host_counts(t)
 	_dawn(t)
 	_second_night(t)
 	_champion_felled(t)
@@ -114,7 +126,6 @@ static func run(t) -> void:
 	_deploy_works(t)
 	_deploy_perks(t)
 	_deploy_report(t)
-	_deploy_arrows(t)
 	_teardown(t)
 	_god_hint(t)
 
@@ -138,7 +149,7 @@ static func _nothing(t) -> void:
 
 ## Doing nothing also loses (gate or rout), well before dawn, for a small muster (8 v 24) and the Capital's (50 v 150 with veterans).
 static func _nothing_sizes(t) -> void:
-	var sizes := {"small 8 v 24": CrusadeMuster.make("aldermere", 40, 0), "capital 50 v 150": CrusadeMuster.make("capital", 250, 10)}
+	var sizes := {"small 24 v 600": CrusadeMuster.make("aldermere", 40, 0), "capital 150 v 800": CrusadeMuster.make("capital", 250, 10)}
 	for name in sizes:
 		var m: CrusadeMuster = sizes[name]
 		for seed_value in SEEDS:
@@ -149,6 +160,40 @@ static func _nothing_sizes(t) -> void:
 				"%s (%d v %d): doing nothing loses before dawn (seed %d: %s at %.1f)" % [name, m.host, m.crusade, seed_value, d.reason(), d.elapsed])
 			t.check(not d.morale.routed_theirs(), "%s: Halcyon is not routed (seed %d)" % [name, seed_value])
 			_done(s)
+
+
+## The Great Host (Crusade War 4, A1): with the dev muster headless every figure of both hosts is on the field at 0 s, counted once: the fighters (Persons) and the ranks behind them.
+static func _great_host_counts(t) -> void:
+	var s := _world(1)
+	var d: CrusadeDirector = s.d
+	var late := 0  # (the Champion's group arrives with wave 3, the tools and the riders with their waves)
+	for e in d._late + d._tools_late:
+		late += int(e.count)
+	late += int(d._riders_entry.get("count", 0))
+	var theirs := d.living(d.halcyon)
+	var ours := d.living(d.ours) + d.living(d.host_reserve)
+	t.check(theirs + late == 600 and ours == 119, "the dev muster stands as 600 v 119 at 0 s, the late group (%d) apart (%d, %d)" % [late, theirs, ours])
+	var bar := d.war_bar()
+	t.check(int(bar.theirs_n) == theirs and int(bar.ours_n) == ours, "the war bar counts the whole host (%d, %d)" % [bar.theirs_n, bar.ours_n])
+	var fighters := 0
+	var ranks := 0
+	for sq in d.halcyon + d.ours:
+		fighters += sq.front_count()
+		ranks += sq.ranks.count_alive() if sq.ranks != null else 0
+	for sq in d.host_reserve:
+		ranks += sq.ranks.count_alive()
+	t.check(fighters + late == d.muster.fighters_planned() and fighters + ranks == theirs + ours, "the fighters are the muster's (%d + %d of %d) and the ranks the rest (%d)" % [fighters, late, d.muster.fighters_planned(), ranks])
+	t.check(d.survivors() == ours - 1, "the survivors are our host but the Prophet (%d)" % d.survivors())
+	var layers := 0
+	for sq in d.halcyon + d.ours + d.host_reserve:
+		if sq.rank_layer != null:
+			layers += 1
+	t.check(layers > 10 and d.host_reserve.size() == (1 if d.muster.archers_reserve() > 0 else 0), "every ranked squad has its layer (%d), and the reserve archers stand as one rank-only host when there are any" % layers)
+	var cap := CrusadeMuster.make("capital", Conquest.population("capital"), 0, 7)
+	t.check(cap.archers_wall() <= 32 and cap.archers_reserve() > 0, "the Capital: a wall of at most 32 archers and the rest in reserve (%d, %d)" % [cap.archers_wall(), cap.archers_reserve()])
+	_run(s, 3.0)
+	t.check(d.living(d.halcyon) == theirs and d.living(d.ours) + d.living(d.host_reserve) == ours, "nothing is lost on the march of the first seconds")
+	_done(s)
 
 
 ## Dawn with no win: the clock runs out and the loss reason is dawn (the ram is wrecked and the Champion lives, so nothing else ends the night).
@@ -249,7 +294,7 @@ static func _whisper_turns_squad(t) -> void:
 		if d._role[sq] == "bearer" and sq.members().has(b):
 			host = d._hosts[sq]
 	t.check(host != null, "the bearer walks with a squad")
-	var n := host.alive()
+	var n := host.alive_count()  # (the ranks turn with the squad)
 	var before := d.morale.theirs
 	var halcyon_before := d.halcyon.size()
 	d.cast_begin("whisper", b.ground_pos, {"target": b})
@@ -343,21 +388,29 @@ static func _waves_depart(t) -> void:
 			if kinds.has(String(d._role[sq])) and sq.alive() > 0 and sq.centre().distance_to(start[sq]) > far:
 				return true
 		return false
+	var place := {}  # (CW4 A4: the later waves march in from beyond the map's edge to their CW3 place before their hour; setting out is marching on east of it)
+	for mover: WarBattalion in d._cw3_at:
+		for m in mover.members():
+			place[m] = (d._cw3_at[mover] as Vector2).x
+	var set_out := func(kinds: Array, far := 0.5) -> bool:  # (A4 fix 1: 0.5 as `moved` had it)
+		for sq in d.halcyon:
+			if place.has(sq) and kinds.has(String(d._role[sq])) and sq.alive() > 0 and sq.lead().x > float(place[sq]) + far:
+				return true
+		return false
 	_run(s, 5.0)
 	t.check(moved.call(["line"]), "wave 1 (the foot) is marching at 5 s")
-	t.check(not moved.call(["hold", "shoot", "vanguard", "flank"]), "wave 2 and the knights wait at 5 s")
+	t.check(not set_out.call(["hold", "shoot", "vanguard", "flank"]), "wave 2 and the knights wait at 5 s")
 	_run(s, CrusadeDirector.SECOND_WAVE_AT - 5.0 - 1.0)
-	t.check(not moved.call(["hold", "shoot", "vanguard"]) and d.champion == null, "wave 2 waits at %.0f s" % (CrusadeDirector.SECOND_WAVE_AT - 1.0))
+	t.check(not set_out.call(["hold", "shoot", "vanguard"]) and d.champion == null, "wave 2 waits at %.0f s" % (CrusadeDirector.SECOND_WAVE_AT - 1.0))
 	_run(s, 2.0 + 10.0)
-	t.check(moved.call(["hold", "shoot", "vanguard"]), "wave 2 is marching just after %.0f s" % CrusadeDirector.SECOND_WAVE_AT)
-	t.check(not moved.call(["flank"]) and d.champion == null, "the knights and the Champion are still not on the field")
+	t.check(set_out.call(["hold", "shoot", "vanguard"]), "wave 2 is marching just after %.0f s" % CrusadeDirector.SECOND_WAVE_AT)
+	t.check(not set_out.call(["flank"]) and d.champion == null, "the knights and the Champion are still not on the field")
 	_run(s, CrusadeDirector.KNIGHTS_AT - d.elapsed - 1.0)
-	t.check(d.champion == null and not moved.call(["flank"]), "wave 3 waits at %.0f s" % (CrusadeDirector.KNIGHTS_AT - 1.0))
+	t.check(d.champion == null and not set_out.call(["flank"]), "wave 3 waits at %.0f s" % (CrusadeDirector.KNIGHTS_AT - 1.0))
 	_run(s, 6.0)
-	t.check(d.champion != null and moved.call(["flank"]), "wave 3 (knights, Champion) is on the field just after %.0f s" % CrusadeDirector.KNIGHTS_AT)
+	t.check(d.champion != null and set_out.call(["flank"]), "wave 3 (knights, Champion) is on the field just after %.0f s" % CrusadeDirector.KNIGHTS_AT)
 	t.check(CrusadeDirector.SECOND_WAVE_AT == 84.0 and CrusadeDirector.KNIGHTS_AT == 168.0, "the wave times are 84 and 168 s")
 	_done(s)
-
 
 ## CW-P20: a standoff of PUSH_AFTER seconds sends Halcyon's holding squads, and the squads that turned, at the line; the knights stay in camp before wave 3.
 static func _late_push(t) -> void:
@@ -447,7 +500,13 @@ static func _words(t) -> void:
 	t.check(rows.size() >= 4 and rows[0] == "Break the ram" and rows[1] == "Break their spirit" and rows[2] == "Fell the Champion" and rows[3] == "Hold the gate",
 		"the four steps read as the spec words (%s)" % str(rows))
 	t.check(rows.size() == 4, "the rows are the four steps only; the bar, the gate and the figures are the war bar's (%s)" % str(rows))
+	var was := d.war_bar()
+	var waited := 0.0
+	while is_same(d.war_bar(), was) and waited < CrusadeDirector.LOOK + DT:  # (the bar is the look's, as the HUD's tags and rows are: since CW4 every rank counts, and one may fall between two looks)
+		_run(s, DT)
+		waited += DT
 	var bar := d.war_bar()
+	t.check(not is_same(bar, was), "(a look made the war bar anew within %.2f s)" % (CrusadeDirector.LOOK + DT))
 	t.check(is_equal_approx(float(bar.ours), d.morale.ours / 100.0) and is_equal_approx(float(bar.theirs), d.morale.theirs / 100.0) and int(bar.gate) == 8 and int(bar.gate_max) == 8 and int(bar.ours_n) == d.living(d.ours)
 		and int(bar.theirs_n) == d.living(d.halcyon) and bar.steps == [false, false, false, false], "the war bar carries both spirits, the gate's blows, the figures and the steps (%s)" % str(bar))
 	t.check(CrusadeBook.DAWN == 300.0, "dawn is at 300 s")
@@ -640,7 +699,7 @@ static func _squads_on_the_field(t) -> void:
 	for e in d._late:
 		late += int(e.count)
 	t.check(d.living(d.ours) <= muster.host + 1 and d.living(d.halcyon) + late >= muster.crusade, "the hosts are the muster's, the Champion's group (%d) arriving with wave 3 (%d ours, %d theirs)" % [late, d.living(d.ours), d.living(d.halcyon)])
-	t.check(d.muster.town == "aldermere" and d.muster.host == 39 and d.muster.crusade == 117, "a run with no muster musters Aldermere at 198 believers (CW-P3)")
+	t.check(d.muster.town == "aldermere" and d.muster.host == 119 and d.muster.crusade == 600, "a run with no muster musters Aldermere at 198 believers (CW-P3)")
 	var west := true
 	for sq in d.ours:
 		for p in sq.members():
@@ -685,7 +744,13 @@ static func _foe(d: CrusadeDirector, unit: String) -> Person:
 	return null
 
 
-## Each position puts our squads at its anchors with the blocks whole; the last choice stands; a bad one clamps; the clock refuses a later one; the gate and no works is today's start.
+## The works `works` ({work: count}) laid where our host stands (the Deploy panel is gone: only the bench and the tests lay works before D3).
+static func _lay(d: CrusadeDirector, works: Dictionary) -> void:
+	d._deploy = WarDeploy.valid({"at": String(d._anchors.at), "works": works})
+	d._lay_works()
+
+
+## Each position puts our squads at its anchors with the blocks whole; the last one stands; the gate and no works is today's start.
 static func _deploy_positions(t) -> void:
 	var base := _world(1)
 	var plain: Array = _sig(base.d)
@@ -696,15 +761,14 @@ static func _deploy_positions(t) -> void:
 	var s := _world(1)
 	var d: CrusadeDirector = s.d
 	var field: WarField = d.field
-	t.check(d.wants_deploy(), "the crusade asks for a deploy")
-	d.apply_deploy(WarDeploy.DEFAULT)
+	d.stand_at("gate")
 	t.check(_sig(d) == plain and d.works == null, "GATE and no works leaves every figure exactly where today's start puts it")
 	var n_ours := d.living(d.ours)
 	var blocks := d.battalions.size()
 	for at: String in WarDeploy.AT:
-		d.apply_deploy({"at": at, "works": {}})
+		d.stand_at(at)
 		var a := WarDeploy.anchors(field, at)
-		t.check(d.deploy().at == at and d.living(d.ours) == n_ours and d.battalions.size() == blocks, "%s: our host is whole and the blocks intact" % at)
+		t.check(d._anchors.at == at and d.living(d.ours) == n_ours and d.battalions.size() == blocks, "%s: our host is whole and the blocks intact" % at)
 		var worst := 0.0
 		var off_post := 0
 		for e in d._ours_plan:
@@ -724,29 +788,28 @@ static func _deploy_positions(t) -> void:
 				for sq in b.members():
 					sum += sq.lead()
 				t.check(b.members().size() >= 2 and b.lead().distance_to(sum / float(b.members().size())) < 3.0, "%s: a block's lead lies among its squads" % at)
-	d.apply_deploy({"at": "ford", "works": {}})
-	d.apply_deploy({"at": "hill", "works": {"stakes": 1}})
+	d.stand_at("ford")
+	d.stand_at("hill")
 	var hill_sig := _sig(d)
 	var again := _world(1)
-	(again.d as CrusadeDirector).apply_deploy({"at": "hill", "works": {"stakes": 1}})
-	t.check(_sig(again.d) == hill_sig and d.deploy().at == "hill", "applied twice, the last stands (the same as applying it alone)")
+	(again.d as CrusadeDirector).stand_at("hill")
+	t.check(_sig(again.d) == hill_sig and d._anchors.at == "hill", "placed twice, the last stands (the same as placing it alone)")
 	_done(again)
-	d.apply_deploy({"at": "moon", "works": {"oil": 9, "mud": 3, "stakes": -4}})
-	t.check(d.deploy() == {"at": "gate", "works": {"oil": 2}}, "an invalid deploy clamps (%s)" % [d.deploy()])
-	d.apply_deploy({"at": "gate", "works": {}})
+	d.stand_at("gate")
 	t.check(_sig(d) == plain, "back at the gate with no works every figure is where it began")
+	_run(s, 1.0)
+	var after_sig: Array = _sig(d)
+	d.stand_at("ford")
+	t.check(d._anchors.at == "gate" and _sig(d) == after_sig, "after the clock stand_at is refused: the host and the position do not move")
 	var ev := []
 	for sq in d.ours:
 		ev.append(sq.lead())
 	t.check(ev.size() == plain_leads.size(), "the same squads")
-	_run(s, 1.0)
-	d.apply_deploy({"at": "ford", "works": {"oil": 2}})
-	t.check(d.deploy() == {"at": "gate", "works": {}} and d.works == null, "after the clock a deploy is refused")
 	_done(s)
 	# the host's routes end at the position's front
 	var f := _world(1)
 	var fd: CrusadeDirector = f.d
-	fd.apply_deploy({"at": "ford", "works": {}})
+	fd.stand_at("ford")
 	var fa := WarDeploy.anchors(fd.field, "ford")
 	var ok := true
 	var routes := 0
@@ -758,8 +821,8 @@ static func _deploy_positions(t) -> void:
 	var g := _world(1)
 	var gd: CrusadeDirector = g.d
 	var first_to: Vector2 = (gd._routes.values()[0] as Dictionary).to
-	gd.apply_deploy({"at": "hill", "works": {}})
-	gd.apply_deploy({"at": "gate", "works": {}})
+	gd.stand_at("hill")
+	gd.stand_at("gate")
 	t.check((gd._routes.values()[0] as Dictionary).to == first_to, "the host's route returns to the gate's numbers with the gate")
 	_done(f)
 	_done(g)
@@ -770,11 +833,11 @@ static func _deploy_works(t) -> void:
 	var s := _world(1)
 	var d: CrusadeDirector = s.d
 	var all := {"stakes": 1, "oil": 2, "barricade": 1}
-	d.apply_deploy({"at": "gate", "works": all})
+	_lay(d, all)
 	var spots := WarDeploy.work_spots(d.field, "gate")
 	t.check(d.works != null and d.works.standing() == {"stakes": 6, "oil": 2, "lit": 0, "barricade": 3}, "the works stand (%s)" % [d.works.standing() if d.works != null else {}])
 	t.check(d.works._spots.oil == spots.oil and d.works._spots.stakes == spots.stakes and d.works._spots.barricade == spots.barricade, "at WarDeploy.work_spots")
-	d.apply_deploy({"at": "gate", "works": {"oil": 1}})
+	_lay(d, {"oil": 1})
 	t.check(d.works.standing().barricade == 0 and d.works.standing().oil == 1, "a new choice takes the old works up")
 	var pot: Vector2 = spots.oil[0]
 	d.cast_begin("scorch", pot + Vector2(2.0, 0.0), {})
@@ -791,7 +854,7 @@ static func _deploy_works(t) -> void:
 	# a foe in the burning ground falls, one outside does not, ours is spared
 	var o := _world(2)
 	var od: CrusadeDirector = o.d
-	od.apply_deploy({"at": "gate", "works": {"oil": 1}})
+	_lay(od, {"oil": 1})
 	var opot: Vector2 = WarDeploy.work_spots(od.field, "gate").oil[0]
 	var foot := _foe(od, WarUnits.H1)
 	var away := _foe(od, WarUnits.H2)
@@ -811,7 +874,7 @@ static func _deploy_works(t) -> void:
 	# the barricade holds the ram for three strikes, then it rolls on
 	var b := _world(1)
 	var bd: CrusadeDirector = b.d
-	bd.apply_deploy({"at": "gate", "works": {"barricade": 1}})
+	_lay(bd, {"barricade": 1})
 	var road := bd.field.road()
 	var mid: Vector2 = ((bd.works._spots.barricade as PackedVector2Array)[0] + (bd.works._spots.barricade as PackedVector2Array)[1]) * 0.5
 	var bs := WarDeploy.road_s(road, mid)
@@ -838,11 +901,11 @@ static func _deploy_perks(t) -> void:
 	var d: CrusadeDirector = s.d
 	var foot := _foe(d, WarUnits.H1)
 	var ford: Rect2 = d.field.ford()
-	d.apply_deploy({"at": "gate", "works": {}})
+	d.stand_at("gate")
 	foot.ground_pos = ford.get_center()
 	d._work_effects(0.25)
 	t.check(not foot.pace_holds.has(d._hold_key) and d._cut_halcyon(foot) == 1.0, "at the gate the ford slows nobody and softens no blow")
-	d.apply_deploy({"at": "ford", "works": {}})
+	d.stand_at("ford")
 	foot.ground_pos = ford.get_center()
 	d._work_effects(0.25)
 	t.check(is_equal_approx(float(foot.pace_holds.get(d._hold_key, 1.0)), WarDeploy.WADE_PACE) and is_equal_approx(d._cut_halcyon(foot), WarDeploy.WADE_BLOW),
@@ -853,7 +916,7 @@ static func _deploy_perks(t) -> void:
 	# CW3-16, CW3-19: the archers stand on the wall at every position and keep their reach; the hill cuts every blow at a figure on it
 	var base_reach: float = d.wall_archers[0].members()[0].fight_reach
 	t.check(is_equal_approx(base_reach, 7.0 + WarDeploy.WALL_REACH_BONUS), "the wall archers reach %.1f farther than their unit row" % WarDeploy.WALL_REACH_BONUS)
-	d.apply_deploy({"at": "hill", "works": {}})
+	d.stand_at("hill")
 	var hill: Rect2 = d.field.hill()
 	t.check(is_equal_approx(d.wall_archers[0].members()[0].fight_reach, base_reach), "at the hill the archers' reach is the same: they stay on the wall")
 	foot.ground_pos = hill.get_center()
@@ -870,16 +933,18 @@ static func _deploy_perks(t) -> void:
 		t.check(d._cut_halcyon(bow) == 1.0 and d._cut_halcyon(blade) == 1.0, "and a blow at one off the hill at its own strength")
 		bow.fight_target = null
 		blade.fight_target = null
-	d.apply_deploy({"at": "gate", "works": {}})
+	d.stand_at("gate")
 	t.check(is_equal_approx(d.wall_archers[0].members()[0].fight_reach, base_reach), "back at the gate the archers' reach is the same")
 	# stakes
-	d.apply_deploy({"at": "gate", "works": {"stakes": 1}})
+	_lay(d, {"stakes": 1})
 	var sp: PackedVector2Array = WarDeploy.work_spots(d.field, "gate").stakes
 	var mid := (sp[0] + sp[1]) * 0.5
 	foot.ground_pos = mid
-	var knight := _foe(d, WarUnits.H4)
-	if knight == null:
-		knight = _foe(d, WarUnits.H2)
+	var knight: Person = null
+	for sq in d.halcyon:  # (CW4 A4: the knights and the pikes wait beyond the map's edge at 0 s, where nothing reaches them: one of the foot on the field rides for the test)
+		for p in sq.members():
+			if knight == null and p != foot and not p.parked and not sq.offstage and p.is_alive():
+				knight = p
 	knight.design_wanted = "holy_knight"
 	knight.ground_pos = mid + Vector2(0.0, 0.5)
 	var hp := knight.health
@@ -892,15 +957,12 @@ static func _deploy_perks(t) -> void:
 	_done(s)
 
 
-## The report: the fallen (a Halcyon blade, not a god's cast, not a turned squad), the banners (felled or turned, only if won) and the deploy with its price.
+## The report: the fallen (a Halcyon blade, not a god's cast, not a turned squad), the banners (felled or turned, only if won) and the captains in place of the Deploy.
 static func _deploy_report(t) -> void:
 	var s := _world(1)
 	var d: CrusadeDirector = s.d
 	var r: Dictionary = d.report().crusade
-	t.check(int(r.fallen) == 0 and int(r.banners) == 0 and r.deploy == {"at": "gate", "works": {}, "price": 0}, "a fresh report has no fallen, no banners and the default deploy (%s)" % [r])
-	d.apply_deploy({"at": "hill", "works": {"oil": 1, "barricade": 1}})
-	d.deploy_paid(28)
-	t.check(d.report().crusade.deploy == {"at": "hill", "works": {"oil": 1, "barricade": 1}, "price": 28}, "the deploy and the Faith it cost are in the report")
+	t.check(int(r.fallen) == 0 and int(r.banners) == 0 and not r.has("deploy") and r.captains == {"at": "gate", "works": [], "why": "", "banner": "", "line": ""}, "a fresh report has no fallen, no banners, no deploy and the gate's captains (%s)" % [r])
 	var victim: Person = d.ours[0].members()[0]
 	_kill(s, victim)
 	_run(s, 1.0)
@@ -930,37 +992,8 @@ static func _deploy_report(t) -> void:
 	t.check(int(d.report().crusade.banners) == 0, "banners count only in a won crusade")
 	d.phase = CrusadeDirector.Phase.WON
 	t.check(int(d.report().crusade.banners) == 2, "a bearer felled and a bearer turned are two banners taken (%d)" % int(d.report().crusade.banners))
-	var o := d.deploy_options()
-	t.check((o.positions as Array).size() == 3 and o.works == WarDeploy.WORKS and o.default == WarDeploy.DEFAULT and int(o.level) == 1 and o.has("host")
-			and o.has("veterans") and o.has("veteran_cap") and o.has("fallen_cost") and o.has("town") and o.has("tools") and o.has("banners") and o.has("faith"),
-		"the options carry the positions, the works, the default, the host, the veterans, the cost of a fall, the tools and the banners")
 	_done(s)
 
-
-## The edge arrows of the director's tagged foes wait for the clock: while the deploy is up they are gone from the layout, the diamonds on the map stay.
-static func _deploy_arrows(t) -> void:
-	var s := _world(3)
-	var d: CrusadeDirector = s.d
-	_run(s, 2.0)
-	var hud := Hud.new().setup(s.rules, s.crowd, s.town, null)
-	UiScale.set_test_area(Vector2i(640, 360))
-	var count := func(layout: Array, mode: String) -> int:
-		var n := 0
-		for e: Dictionary in layout:
-			if String(e.mode) == mode:
-				n += 1
-		return n
-	var with := hud._lay_out_tags()
-	var arrows: int = count.call(with, "arrow")
-	var maps: int = count.call(with, "map")
-	hud.deploy_up = true
-	var held := hud._lay_out_tags()
-	t.check(arrows > 0 and int(count.call(held, "arrow")) == 0 and int(count.call(held, "map")) == maps, "the deploy hides the edge arrows (%d) and keeps the map diamonds (%d)" % [arrows, maps])
-	hud.deploy_up = false
-	t.check(int(count.call(hud._lay_out_tags(), "arrow")) == arrows, "they come back with the clock")
-	UiScale.clear_test_area()
-	hud.free()
-	_done(s)
 
 
 ## The battle's colour and marks go with it: the palette resets on teardown, the layers are freed, the bench keeps both hosts at peak.
@@ -990,7 +1023,7 @@ static func _teardown(t) -> void:
 	d._turned[halcyon_sq] = true
 	t.check(halcyon_sq.alive() > 0 and d.survivors() == before_n, "a turned squad is not counted as a survivor (%d)" % d.survivors())
 	d._turned.erase(halcyon_sq)
-	t.check(d.survivors() == before_n + halcyon_sq.alive(), "the same squad counts once it is not marked turned")
+	t.check(d.survivors() == before_n + halcyon_sq.alive_count(), "the same squad counts once it is not marked turned")
 	d.ours.erase(halcyon_sq)
 	d.halcyon.append(halcyon_sq)
 	var focus: Dictionary = d.bench_focus()

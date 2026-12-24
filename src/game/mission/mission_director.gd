@@ -94,39 +94,37 @@ func ember_target(_at: Vector2) -> Vector2:
 	return Vector2.INF
 
 
+## Virtual (Crusade War 4): a wide wooden thing of this director's own that an Ember aimed AT it burns, whoever stands on it (the War Field's bridge deck), as the ground point it lands on
+## (Vector2.INF for none, the default). Only reads. EmberFx asks it before it looks for a person; embered() answers the landing.
+func ember_deck(_at: Vector2) -> Vector2:
+	return Vector2.INF
+
+
 ## Virtual (Crusade War, CW21): Ember landed on this director's thing at `at` (ember_target()). True when it took.
 func embered(_at: Vector2) -> bool:
 	return false
 
 
-## Virtual (Crusade War 2, CW2-8): whether this night opens with a deploy (the position and the field works), false by default. Only the crusade says yes.
-func wants_deploy() -> bool:
+## The Great Host's seams (Crusade War 4): a war director answers them; any other has no ranks, so nothing is there to wake, aim at or hurt.
+func wake_rank(_sq: WarSquad, _i: int, _why: int) -> Person:
+	return null
+
+
+## A figure woken from the ranks (WarHost.wake) is dressed as a spawned one of his unit, and one who falls back in is struck from the director's books (they are keyed by the figure).
+func dress_woken(_sq: WarSquad, _p: Person) -> void:
+	pass
+
+
+func forget_woken(_sq: WarSquad, _p: Person) -> void:
+	pass
+
+
+func rank_target(_side: int, _at: Vector2, _reach: float) -> Dictionary:
+	return {}
+
+
+func hurt_rank(_sq: WarSquad, _i: int, _amount: float, _kind: StringName) -> bool:
 	return false
-
-
-## Virtual (CW2-8): what the deploy panel offers, {} by default (the crusade answers with its positions, works and prices).
-func deploy_options() -> Dictionary:
-	return {}
-
-
-## Virtual (CW2-8): the deploy chosen, applied before the clock starts (WarDeploy.valid() clamps it). A no-op by default.
-func apply_deploy(_d: Dictionary) -> void:
-	pass
-
-
-## Virtual (CW2-8): Mission tells the Faith the deploy's works cost when the clock starts (0 for a run that pays nothing). A no-op by default.
-func deploy_paid(_price: int) -> void:
-	pass
-
-
-## Virtual (CW2-8): the deploy this night stands on, {} for none.
-func deploy() -> Dictionary:
-	return {}
-
-
-## Virtual (CW2-8): the ghosts the deploy panel previews for a choice (rings of our blocks, outlines of works), [] by default.
-func deploy_ghosts() -> Array:
-	return []
 
 
 ## Whether this director holds soldier `p` (registered in Crowd.mission_holds): reserved by it, or busy with its work. No guard job takes him.

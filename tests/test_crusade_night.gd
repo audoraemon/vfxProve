@@ -79,13 +79,13 @@ static func _def(t) -> void:
 	_besiege(s, "capital")
 	var def := GodNight.def_for(s, CrusadeBook.ID, "capital")
 	t.check(def != null and def.city == CrusadeBook.FIELD, "the crusade def is on the War Field pocket")
-	t.check(def.muster != null and def.muster.host == 50 and def.muster.crusade == 150 and def.muster.town == "capital", "its muster is the Capital's (H 50 capped, C 150)")
+	t.check(def.muster != null and def.muster.host == 231 and def.muster.crusade == 800 and def.muster.town == "capital", "its muster is the Capital's (H 231, C 800: %d, %d)" % [def.muster.host, def.muster.crusade])
 	t.check(def.lantern == "", "no Lantern on the field")
 	t.check(def.god_type == s.type and def.might_capacity == s.max_might(), "the god's type and Might are on the def")
 	t.near(def.clock, CrusadeBook.DAWN + s.extra_clock(), 0.001, "dawn is 300 s plus the Faith clock")
 	t.check(def.goal == "Drive the crusade from The Capital before dawn", "the goal names the town (%s)" % def.goal)
 	var ald := GodNight.def_for(s, CrusadeBook.ID, "aldermere")
-	t.check(ald.muster.host == 39 and ald.muster.crusade == 117, "Aldermere's muster: H 39, C 117")
+	t.check(ald.muster.host == 119 and ald.muster.crusade == 600, "Aldermere's muster: H 119, C 600 (%d, %d)" % [ald.muster.host, ald.muster.crusade])
 	var other := GodNight.def_for(s, "crusade", "aldermere")
 	t.check(other.muster != ald.muster and def.muster != null, "each def builds its own muster")
 	s.veterans["aldermere"] = 5
@@ -201,8 +201,11 @@ static func _forfeit(t) -> void:
 	s.notice = 40
 	s.last_mission = "keep_me"
 	var night := s.night
+	var host := CrusadeBook.muster_for(s, "aldermere")
+	var chose := WarCaptains.choose(host.commander, Array(host.tools), host.host, host.crusade)
 	var r := GodNight.forfeit(s)
 	t.check(s.night == night + 1 and s.in_night == "" and s.believers["aldermere"] == 110, "forfeit mid-crusade: counted, cleared, the town at 50%")
+	t.check(String((r.crusade.get("captains", {}) as Dictionary).get("line", "")) == String(chose.line) and String(chose.line).begins_with("Your captains"), "forfeit: Results can say what the captains chose (%s)" % chose.line)
 	t.check(r.crusade.won == false and s.notice == 40 and s.last_mission == "keep_me", "forfeit: a loss, Notice and last_mission untouched")
 	t.check(String(r.line) == GodNight.CRUSADE_ABANDONED % [night + 1, "Aldermere", 50] and String(r.line).contains("Aldermere falls to 50%"),
 		"forfeit: the hub line says the crusade holds the field and what the town fell to (%s)" % r.line)

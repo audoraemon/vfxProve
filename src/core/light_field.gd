@@ -196,6 +196,26 @@ func sample(g: Vector2, with_static := true, steady := false) -> Color:
 	return Color(r, gr, b, 1.0)
 
 
+## Whether the light of anything that burns reaches into `box` (a body of men asks once, and samples for each of them only then).
+func reaches(box: Rect2) -> bool:
+	for l in _dynamic:
+		if _touches(l, box):
+			return true
+	var c0 := _cell(box.position)
+	var c1 := _cell(box.end)
+	for y in range(c0.y, c1.y + 1):
+		for x in range(c0.x, c1.x + 1):
+			for l: Dictionary in _cells.get(Vector2i(x, y), _EMPTY):
+				if _touches(l, box):
+					return true
+	return false
+
+
+static func _touches(l: Dictionary, box: Rect2) -> bool:
+	var at: Vector2 = l.pos
+	return float(l.intensity) > 0.0 and at.distance_squared_to(at.clamp(box.position, box.end)) < float(l.radius) * float(l.radius)
+
+
 ## Weighted ground direction from `g` toward the lights (not normalized; length ~ strength).
 func sample_dir(g: Vector2, with_static := true, steady := false) -> Vector2:
 	var dir := Vector2.ZERO

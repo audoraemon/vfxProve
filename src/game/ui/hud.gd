@@ -221,8 +221,6 @@ var praying := false
 ## The intro is up (v0.11.1, spec §2): Mission sets it. The HUD then draws the clock, the slots and one message (a banner, a
 ## tour caption or the prayers plate): the objective stack, the strip, the status line and the Gaze bar wait for play.
 var intro := false
-## The crusade's Deploy panel is up (Crusade War 2): the director's tags keep their diamonds but their edge arrows wait for the clock (they would stack up beside the left dock).
-var deploy_up := false
 ## The ascent's column (v0.11 M1): its ground point (Vector2.INF for none) and its real seconds so far.
 var _rise_at := Vector2.INF
 var _rise_age := 0.0
@@ -1148,8 +1146,6 @@ func _lay_out_tags() -> Array:
 	var taken: Array[Rect2] = [events_rect(_view().x), slots_rect()]
 	taken.append_array(overlay_rects())
 	var out := tag_layout(all_tags(), xf, _view(), stack_rect(), taken, hover, details)
-	if deploy_up:
-		out = out.filter(func(e: Dictionary) -> bool: return String(e.mode) != "arrow")
 	return out
 
 

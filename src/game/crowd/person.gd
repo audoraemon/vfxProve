@@ -477,6 +477,10 @@ var design_wanted := ""
 var war_side_mark := -1
 var fight_reach := FIGHT_REACH
 var fight_swing := FIGHT_SWING
+## Crusade War 4 (A2): a War Field figure's arm rests `fight_swing` between two blows whoever they fall on (a squad re-aims its figures every look: each new foe would else give a free blow at once).
+## False, every town figure: a new fight strikes at once, as before. `_struck_out_at`: when he last struck, on his own clock (_life_t).
+var swing_carries := false
+var _struck_out_at := -INF
 var blow_scale := 1.0
 var draw_scale := 1.0
 var shot_layer: WarShots = null
@@ -574,6 +578,15 @@ var _still_t := 0.0
 var look_up := false
 ## Seconds left digging: RescueManager sets it while this one digs at the rubble (it stands still and shows the dig).
 var dig_shown := 0.0
+## Crusade War 4 (C2): an engine's crew shows the move its work calls for (PeopleArt.ANIMS index of push, haul or load) while `crew_show_left` runs; `crew_phase` (0..1) pins the
+## clip to the engine's own rhythm (the wind-up, the ratchet), below 0 it loops. A design without art for the move draws `work`. Neutral: -1 and 0, the choice unchanged.
+const CREW_LOAD_ANIM := 19  # PeopleArt.ANIMS index of `load`: the loader holds the catapult's stone in his hands
+var crew_anim := -1
+var crew_phase := -1.0
+var crew_face := 0
+var crew_show_left := 0.0
+## Crusade War 4 (B3): a bridge's carrier shows a plank on his shoulder while `carry_left` runs (the bridge sets it every step). Drawn in his own draw order: behind a figure that walks away, over one that walks toward us.
+var carry_left := 0.0
 ## Seconds since it was set up, for the soldier's talk at its post (drawing only, never reset).
 var _life_t := 0.0
 ## Crusade War 3 (CW3-24): a figure a director moves by hand (the tower's ramp, the wall walk) shows its walk clip while `_life_t` is below this (neutral 0: the clip choice is unchanged).
@@ -670,6 +683,8 @@ var ticked := false
 ## its thinking, light readings and off-screen updates by it. By instance id they shifted with any unrelated change
 ## that made one object more or fewer, which made the crowd's runs impossible to compare across changes.
 var stagger := -1
+## Out of the living world for a while, whole (Crowd.park): in no list, unseen, unstepped. Nothing that still holds him (a shot in the air, a power's old list) can harm him or take his mind.
+var parked := false
 
 
 ## What the crowd staggers by: the spawn order, or the instance id for a person made on its own.
@@ -810,6 +825,8 @@ func _run_carried_laws(delta: float) -> void:
 ## A death, unless `deathless` spares it (Corpse Guise, level 5): the person falls where they stand and stays alive, and
 ## nothing else happens (EnemyField.kill() sees a living person and counts, announces and leaves nothing).
 func die(kind: StringName, source := Vector2.INF) -> void:
+	if parked:
+		return
 	if deathless.is_valid() and (deathless_all or (kind != &"pit" and kind != &"gone" and kind != &"rite")) and state != State.DEAD \
 			and bool(deathless.call(self, kind)):
 		knock_down(deathless_lie, true)
@@ -824,6 +841,8 @@ func _track_stride(d: Vector2, delta: float) -> void:
 		_anim += delta  # moved by a director's glide: the walk cycle runs though his own step is nothing
 	_still_t = 0.0 if _stride else _still_t + delta
 	dig_shown = maxf(dig_shown - delta, 0.0)
+	crew_show_left = maxf(crew_show_left - delta, 0.0)
+	carry_left = maxf(carry_left - delta, 0.0)
 	_life_t += delta
 	if _stride and absf(d.x + d.y) > 1e-6:
 		_back = d.x + d.y < 0.0
@@ -992,9 +1011,43 @@ func show_walk(seconds: float) -> void:
 	walk_anim_until = _life_t + seconds
 
 
+## An engine's crew shows `anim` (a PeopleArt.ANIMS index) for `seconds` more, at clip phase `phase` (0..1; below 0 the clip loops). The engine calls it every step.
+## `face` (+1 right, -1 left on screen, 0 his own) is the way the clip faces while it shows: a crew works facing its engine, never the way its last step happened to point (CW4 C3).
+func show_crew(anim: int, seconds: float, phase := -1.0, face := 0) -> void:
+	crew_anim = anim
+	crew_phase = phase
+	crew_show_left = seconds
+	crew_face = face
+
+
+## A bridge's carrier shows a plank on his shoulder for `seconds` more.
+func show_carry(seconds: float) -> void:
+	carry_left = seconds
+
+
 ## Where in its walk cycle the figure stands, in walk-clock seconds (the war squads stagger their ranks, so a column steps as a ripple, not as one).
 func set_walk_phase(t: float) -> void:
 	_anim = t
+
+
+## Turn to face the ground direction `dir` at once (the sprite's facing: east when screen x leads, a back view when it looks up the screen). A rank that wakes into the host faces the way it stood.
+func face_toward(dir: Vector2) -> void:
+	_facing = 1 if dir.x - dir.y > 0.0 else -1
+	_back = dir.x + dir.y < 0.0
+
+
+## Shoots at the ground point `to` where no Person stands (a rank of the Great Host): the swing shows and the shot flies as at a figure. The blow is the caller's.
+func shoot_at_point(to: Vector2) -> void:
+	_facing = 1 if to.x - to.y > ground_pos.x - ground_pos.y else -1
+	_swing_left = SWING_SHOW
+	_struck_out_at = _life_t
+	if shot_layer != null and fight_reach > 1.0:
+		shot_layer.add(ground_pos, to, shot_kind, 0.0, deck_h, 0.0)
+
+
+## The seconds until his arm is ready again after his last blow or shot (0: ready).
+func swing_rest() -> float:
+	return maxf(_struck_out_at + fight_swing - _life_t, 0.0)
 
 
 ## Recompute the walking pace from the current pace and statuses (a director that rescales `pace` calls this after).
@@ -2145,7 +2198,7 @@ func release_compulsion() -> void:
 ## calm, and every compulsion or fight a power sets (panic(), observe(), confuse(), lure(), reassure(), whisper() and
 ## compel() ask it; so do the powers' fight() entry points).
 func resists_mind() -> bool:
-	return false
+	return parked
 
 
 ## Whether this person passes as the walking dead now (Corpse Guise, Death III: statuses[&"guise"] holds the seconds left, laid,
@@ -2647,7 +2700,7 @@ func hesitate(seconds: float) -> void:
 
 ## Rooted to the spot for `seconds`, whatever it was doing (the gate queue's hold, used by a stun).
 func stun(seconds: float) -> void:
-	if state == State.DEAD:
+	if state == State.DEAD or parked:
 		return
 	wait = maxf(wait, seconds)
 
@@ -2671,7 +2724,7 @@ func fight(target: Person, seconds: float, blow: float, rule := FightRule.ANYONE
 	_fight_rule = rule
 	_fight_sight = sight
 	fight_kind = kind
-	_swing_in = 0.0
+	_swing_in = swing_rest() if swing_carries else 0.0
 	_retarget_in = 0.0
 	_panic_left = 0.0
 	_goal = Vector2.INF
@@ -2683,7 +2736,7 @@ func fight(target: Person, seconds: float, blow: float, rule := FightRule.ANYONE
 ## Clutch its head and scream for `seconds`, rooted to the spot (the madness breaking). Death, freezing and a knock-back
 ## cut it short.
 func scream(seconds: float) -> void:
-	if state == State.DEAD or is_frozen() or seconds <= 0.0:
+	if state == State.DEAD or parked or is_frozen() or seconds <= 0.0:
 		return
 	_scream_left = seconds
 	_scream_total = seconds
@@ -2692,6 +2745,8 @@ func scream(seconds: float) -> void:
 
 ## A knock-back cuts a scream short, and throws a person who is down: it is not lying there any more.
 func knock(v: Vector2) -> void:
+	if parked:
+		return
 	super(v)
 	if state == State.KNOCKBACK:
 		_scream_left = 0.0
@@ -2700,6 +2755,8 @@ func knock(v: Vector2) -> void:
 
 ## A pull (gravity, a tornado) throws a person who is down too, and cuts a scream short.
 func pull_step(center: Vector2, strength: float, swirl: float, delta: float) -> void:
+	if parked:
+		return
 	super(center, strength, swirl, delta)
 	if state == State.PULLED:
 		_scream_left = 0.0
@@ -2708,6 +2765,8 @@ func pull_step(center: Vector2, strength: float, swirl: float, delta: float) -> 
 
 ## Frozen mid-scream, it screams no more.
 func freeze(seconds: float, on_thaw := Callable()) -> void:
+	if parked:
+		return
 	super(seconds, on_thaw)
 	if is_frozen():
 		_scream_left = 0.0
@@ -2734,7 +2793,7 @@ func is_screaming() -> bool:
 ## Its mind is its own business (hurt() frightens it as the blow lands), and its flight waits until it is up.
 ## `lie` is how long it lies (DOWN_SECONDS by default). `force` (Deathless): lies now even when frozen or already down.
 func knock_down(lie := DOWN_SECONDS, force := false) -> void:
-	if state == State.DEAD:
+	if state == State.DEAD or parked:
 		return
 	if force:
 		_down_pending = false
@@ -2837,7 +2896,8 @@ func _fight_step(delta: float) -> void:
 		if field != null and (fight_target == null or _fight_rule == FightRule.ANYONE or wrong):
 			var best: Person = fight_target
 			var best_d := best.ground_pos.distance_to(ground_pos) if best != null else (-INF if wrong else INF)
-			for e in field.in_radius(ground_pos, _fight_sight):
+			# (The ranks of a war host are no fighters yet: his look wakes none of them but the one a frenzy would take, below, and a law that sends his eye to the farthest.)
+			for e in field.in_radius(ground_pos, _fight_sight) if wrong else field.fighters_in_radius(ground_pos, _fight_sight):
 				var q := e as Person
 				if not _fightable(q):
 					continue
@@ -2847,6 +2907,10 @@ func _fight_step(delta: float) -> void:
 				if d > best_d if wrong else d < best_d:
 					best = q
 					best_d = d
+			if not wrong and _fight_rule != FightRule.TARGET_ONLY and not field.rank_hosts.is_empty():
+				var woken := field.wake_nearer(ground_pos, minf(best_d, _fight_sight)) as Person
+				if _fightable(woken):
+					best = woken
 			fight_target = best
 		if fight_target != null:
 			# A new path only when they have moved: a street of fighters must not all ask for one every look.
@@ -2870,6 +2934,7 @@ func _fight_step(delta: float) -> void:
 		# Under Decree's NO ARMS (LawZone) no guard strikes, in it or into it (Crowd.disarmed()): he stands over him.
 		if _swing_in <= 0.0 and not (crowd != null and LawMark.is_guard(self) and crowd.disarmed(self, fight_target)):
 			_swing_in = fight_swing
+			_struck_out_at = _life_t
 			_swing_left = SWING_SHOW
 			if shot_layer != null and fight_reach > 1.0:
 				shot_layer.add(ground_pos, fight_target.ground_pos, shot_kind, 0.0, deck_h, fight_target.deck_h)
@@ -2879,7 +2944,7 @@ func _fight_step(delta: float) -> void:
 ## Struck for `amount` of health by `by`: a flash and a shove, and death (damage kind frenzy) at none left. A struck
 ## soldier turns on its attacker; a struck citizen runs from it.
 func hurt(amount: float, by: Person) -> void:
-	if state == State.DEAD:
+	if state == State.DEAD or parked:
 		return
 	if field != null:
 		field.enemy_struck.emit(self, by)
@@ -2917,7 +2982,7 @@ func hurt(amount: float, by: Person) -> void:
 ## from it, and death (damage kind frenzy, as a frenzy's blow) at none left. A citizen is frightened and knocked flat;
 ## a soldier stands (he cuts the animal down, AnimalPack).
 func hurt_from(amount: float, from: Vector2) -> void:
-	if state == State.DEAD:
+	if state == State.DEAD or parked:
 		return
 	if mind == Mind.ASLEEP:
 		wake()
@@ -3461,6 +3526,9 @@ func _step_blocked(step: Vector2) -> bool:
 			and not crowd.dreaded(ground_pos):
 		dread_balked_at = crowd.clock()
 		return true
+	# Crusade War 4: nobody walks into a pit or a crack (or deeper in), nor off a bridge's deck: the ground opening under him, a push or the bridge's wreck drops him, never a step of his own.
+	if crowd != null and crowd.hole_check.is_valid() and state == State.WANDER and bool(crowd.hole_check.call(ground_pos, ground_pos + step)):
+		return true
 	if grid == null:
 		return false
 	if not _river_rules():
@@ -3499,6 +3567,40 @@ func nudge_post(at: Vector2) -> bool:
 	_goal = at
 	_path[_path.size() - 1] = cell
 	return true
+
+
+## Crusade War 4: his squad holds him on his post (WarSquad's lock carries him with it), so the route he walked there is spent up to its last point, the post itself: what is
+## left is that point twice, the shape nudge_post() moves. A route left as it was while the lock carried him leads back the way the block came, and the first time the lock
+## let him go (his slot leapt as the block wheeled) he walked back along it, straight over whatever had opened across that way since (a pit's hole). Only the War Field's squads call it.
+func held_on_post() -> void:
+	if _goal == Vector2.INF or _path.is_empty() or _leg >= _path.size():
+		return
+	var last := _path[_path.size() - 1]
+	if _leg == 1 and _path.size() == 2 and _path[0] == last and _target == last:
+		return  # (spent already: a locked man is held every frame, and the same route needs no new array; Crusade War 4 A5)
+	_path = PackedVector2Array([last, last])
+	_leg = 1
+	_target = last
+
+
+## Crusade War 4: his post is `at`, where no route leads (inside the camp's tents, off the map's edge), and he goes there as the ranks he belongs to do: straight, and stands on the spot facing `face`.
+## Called at every look, so that no route is planned meanwhile. Only the War Field's squads call it, for a man out of the ranks.
+func post_straight(at: Vector2, face: Vector2, hurried := false) -> void:
+	if state == State.DEAD or burning():
+		return
+	_held_saved = false
+	anchor = at
+	stand_face = face
+	mind = Mind.POST
+	hurrying = hurried
+	walk_speed = _mind_speed()
+	bounds = bounds.expand(ground_pos).expand(at)  # (a step of his is not pulled back onto the map)
+	_goal = Vector2.INF
+	_path = PackedVector2Array()
+	_leg = 0
+	_repath_in = REPATH
+	_idle = 0.0
+	_target = at
 
 
 ## An ordinary guard standing at the post the town gave him (GuardJobs' "standing at his post"): alive, POST or HOLD,
@@ -3867,6 +3969,8 @@ func _sprite_pose_code() -> int:
 		facing = PeopleArt.Facing.NE if _facing > 0 else PeopleArt.Facing.NW
 	else:
 		facing = PeopleArt.Facing.SE if _facing > 0 else PeopleArt.Facing.SW
+	if crew_face != 0 and crew_show_left > 0.0 and crew_anim >= 0:
+		facing = PeopleArt.Facing.SE if crew_face > 0 else PeopleArt.Facing.SW
 	var striding := _stride or _life_t < walk_anim_until
 	var anim := 0
 	var t := _anim
@@ -3912,6 +4016,14 @@ func _sprite_pose_code() -> int:
 			anim = 12
 		span = startle_seconds()
 		t = span - _startle_left
+	elif crew_show_left > 0.0 and mind != Mind.FIGHT and crew_anim >= 0 and (_own_art(crew_anim) or (not striding and _own_art(14))):
+		# A crew at its engine (CW4 C2): the move its work calls for; a design with no art of it draws `work` standing, or its walk while it moves.
+		anim = crew_anim if _own_art(crew_anim) else 14
+		if crew_phase >= 0.0:
+			span = 1.0
+			t = minf(crew_phase, 0.999)
+		else:
+			t = _life_t
 	elif not striding and _prays():
 		anim = 9
 		t = _still_t
@@ -4015,6 +4127,31 @@ func _sprite_tint() -> Color:
 	return Color(0.0, 0.0, 0.0, 0.0)
 
 
+## The atlas rect of frame `frame` of row `row` (anim index * 4 + facing) in a design's info table (`n` frames in the row; frames wrap).
+static func _src_of(info: Array, row: int, frame: int, n: int) -> Rect2:
+	var cell: Vector2 = info[3]
+	return Rect2((info[0] as Vector2) + Vector2((frame % n) * cell.x, row * cell.y), cell)
+
+
+## The rect that puts a design's feet on `foot_at` (a design's info table).
+static func _dst_of(info: Array, foot_at: Vector2) -> Rect2:
+	var foot: Vector2 = info[2]
+	return Rect2(foot_at - foot, info[3] as Vector2)
+
+
+## The atlas rect `_draw_sprite` cuts for `design`'s animation `anim` (a PeopleArt.ANIMS index), `facing` (PeopleArt.Facing) and `frame`: a figure drawn
+## without a Person (the war's rank layers) takes the very same rect.
+static func sprite_src(design: String, anim: int, facing: int, frame: int) -> Rect2:
+	var info := PeopleArt.info(design)
+	var row := anim * 4 + facing
+	return _src_of(info, row, frame, int(info[4][row]))
+
+
+## Where `_draw_sprite` puts the sprite (lift 0, draw scale 1): its feet on `screen_foot`.
+static func sprite_dst(design: String, screen_foot: Vector2) -> Rect2:
+	return _dst_of(PeopleArt.info(design), screen_foot)
+
+
 ## The person drawn from the people atlas: the frame for what it does (_sprite_pose()) with its feet on its ground
 ## point, its white silhouette over it at the strength of whatever tints it, then the cough, the watchman's lantern,
 ## Discord's swirl and Mind Whisper's eye, placed for the sprite's taller body.
@@ -4027,10 +4164,10 @@ func _draw_sprite(lift: int, top_only: int) -> void:
 	var n: int = _design_info[4][row]
 	var cell: Vector2 = _design_info[3]
 	var off := Vector2(((code >> 7) % n) * cell.x, row * cell.y)
-	var src := Rect2(_design_info[0] + off, cell)
+	var src := _src_of(_design_info, row, code >> 7, n)
 	var sil := Rect2(_design_info[1] + off, cell)
 	var foot: Vector2 = _design_info[2]
-	var dst := Rect2(Vector2(-foot.x, -foot.y + lift), src.size)
+	var dst := _dst_of(_design_info, Vector2(0.0, lift))
 	# A child in a grown-up's design (its own not in the atlas yet): smaller, its feet where they were.
 	var sk := CHILD_STAND_IN_SCALE if is_child() and not _design_name.begins_with("child") else draw_scale
 	if sk != 1.0:
@@ -4046,6 +4183,11 @@ func _draw_sprite(lift: int, top_only: int) -> void:
 	drawn_src = src
 	drawn_dst = dst
 	drawn_upright = state != State.DEAD and _lift <= 8.0
+	var carry_bob := 0
+	if carry_left > 0.0 and state != State.DEAD:
+		carry_bob = 1 if sin(float((code >> 7) % n) / float(maxi(n, 1)) * TAU * 2.0) > 0.0 else 0  # (the plank rises and falls with the step of the walk clip)
+		if _back:
+			_draw_carry(lift, carry_bob)  # (walking away: the plank lies behind the shoulders, its ends past the body)
 	# The guised (Corpse Guise) wear the walking dead's grey, as Death's zombies do (DeathParts.ZOMBIE_TINT), and the withering
 	# its own (Withering.TINT); still one batch.
 	var grey := _grey() if state != State.DEAD else 0
@@ -4056,6 +4198,10 @@ func _draw_sprite(lift: int, top_only: int) -> void:
 		draw_texture_rect_region(atlas, dst, sil, tint)
 	if state == State.DEAD:
 		return
+	if carry_left > 0.0 and not _back:
+		_draw_carry(lift, carry_bob)  # (walking toward us: over the shoulder in front of the body)
+	if crew_show_left > 0.0 and crew_phase >= 0.0 and crew_phase < WarRig.LOAD_LIFT and crew_anim == CREW_LOAD_ANIM and (code >> 2 & 31) == CREW_LOAD_ANIM:
+		_draw_crew_stone(code, n, lift)
 	if sick_left > 0.0:
 		_px(2 if _facing > 0 else -3, -16 - int(_anim * 2.0) % 4 + lift, 1, 1, sick_color().lightened(0.35))
 	if _is_watchman():
@@ -4078,6 +4224,31 @@ func _draw_sprite(lift: int, top_only: int) -> void:
 		# Mind Whisper's glyph (v0.08): a small gold eye over the head.
 		_px(-1, -22 + lift, 3, 1, COL_WHISPER)
 		_px(0, -23 + lift, 1, 3, COL_WHISPER)
+
+
+## A plank on the shoulder (CW4 B3): 15 px long along his way, three rows (a light top edge, the wood, the dark under side) and a dark end each, in the war atlas's wood palette.
+func _draw_carry(lift: int, bob: int) -> void:
+	var slope := -0.2 if _back else 0.2
+	for i in 15:
+		var x := (i - 7) * _facing
+		var y := lift - 12 + bob + roundi(float(i - 7) * slope)
+		var end := i == 0 or i == 14
+		_px(x, y - 1, 1, 1, Color("3a2818") if end else Color("a87c48"))
+		_px(x, y, 1, 1, Color("3a2818") if end else Color("8a6238"))
+		_px(x, y + 1, 1, 1, Color("3a2818"))
+
+
+## The loose stone in a loader's two hands while his load clip plays (CW4 C3): the catapult's stone, placed by the clip's frame until it goes up into the cup (WarRig.LOAD_LIFT: the catapult draws it from
+## there, WarCatapult.lifted_stone). `code` is the pose code of this draw, `n` the clip's frame count.
+func _draw_crew_stone(code: int, n: int, lift: int) -> void:
+	var left := (code & 3) == PeopleArt.Facing.SW or (code & 3) == PeopleArt.Facing.NW
+	var stone := WarParts.stone("sw" if left else "se")
+	if stone.is_empty():
+		return
+	var hand := WarRig.stone_hand((code >> 7) % n, n, (code & 3) >= PeopleArt.Facing.NE)
+	var r: Rect2 = stone.rect
+	var at := Vector2(-hand.x if left else hand.x, hand.y + float(lift)) - (stone.pivot as Vector2)
+	draw_texture_rect_region(stone.tex, Rect2(at.round(), r.size), r)
 
 
 ## Townsfolk: bare head, tunic, no armour. Smaller than the soldiers so a crowd reads at a glance.

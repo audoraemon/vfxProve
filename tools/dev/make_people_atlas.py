@@ -16,7 +16,8 @@ assets/pixellab/war/atlas.png with 48 px cells (--war), manifest.json beside it.
 one of the three key shades (spec 10.1, CW29), in the sources and in the packed atlases.
 
 Usage (from the project root):
-  python tools/dev/make_people_atlas.py [--import <design>=<downloaded character dir> ...] [--war] [--key-check]
+  python tools/dev/make_people_atlas.py [--import <design>=<downloaded character dir> ...] [--war] [--crew --crew-src=<dir>] [--key-check]
+(--crew fits the footman's push, haul and load clips from the art archive into frames/ first; the pack always runs.)
 """
 import colorsys
 import glob
@@ -36,6 +37,12 @@ STATES = [("idle", "breathing-idle"), ("walk", "walking-4-frames"), ("run", "run
           ("stumble", "crouching"), ("death", "falling-back-death"), ("scream", "scream"), ("lurch", "scary-walk"),
           ("swing", "swing"), ("getup", None), ("pray", "pray"), ("point", "point"), ("lookup", "lookup"),
           ("cower", "cower"), ("talk", "talk"), ("work", "work"), ("dig", "dig"), ("douse", "douse")]
+# Crusade War 4 (C3): the footman's crew clips. Only the designs in CREW_DESIGNS get these three rows after the 17 above (indices 17-19 of
+# PeopleArt.ANIMS); every other design's block, silhouettes and manifest entry stay exactly as they were. The folders are frames/<design>/<push|haul|load>.
+CREW_STATES = [("push", "push"), ("haul", "haul"), ("load", "load")]
+CREW_DESIGNS = ["crusader_footman"]
+CREW_SRC = None  # the art session's crew clips (push_t, haul_t, load_t folders): given with --crew-src=<dir>, never a machine path in the repo
+CREW_FOLDERS = {"push": "push_t", "haul": "haul_t", "load": "load_t"}
 # A direction PixelLab was not asked for is its partner flipped left-right: SE <-> SW, NE <-> NW.
 MIRROR = {"south-east": "south-west", "south-west": "south-east", "north-east": "north-west", "north-west": "north-east"}
 DIRS = ["south-east", "south-west", "north-east", "north-west"]
@@ -161,12 +168,17 @@ def state_frames(design, state, template, d):
     return frames
 
 
+def states_of(design):
+    """The engine states a design packs: the 17 every design has, then the crew clips for the designs that carry them."""
+    return STATES + (CREW_STATES if design in CREW_DESIGNS else [])
+
+
 def pack_design(design, atlas, block, sil):
     """Paste one design's frames at `block` and their silhouettes at `sil` (cells of _cell_of(design)); its manifest entry."""
     cell = _cell_of(design)
     counts = {}
     own = 0  # bit si: the design's own art for that row, generated or mirrored, not the idle fallback
-    for si, (state, template) in enumerate(STATES):
+    for si, (state, template) in enumerate(states_of(design)):
         counts[state] = {}
         src_template = "falling-back-death" if state == "getup" else template
         if all(frames_of(design, src_template, d) for d in DIRS) and not any((design, state, d) in REJECTED for d in DIRS):
@@ -219,7 +231,9 @@ def pack_people():
     atlas.paste(Image.new("RGBA", (8, 8), (255, 255, 255, 255)), white)
     manifest["white"] = list(white)
     for j, design in enumerate(new):
-        manifest["designs"][design] = pack_design(design, atlas, (EXT_X + j * block_w, 0), (EXT_X + j * block_w, block_h))
+        # a crew design's block is taller (its three crew rows), so its silhouettes start below them; nobody else's move
+        sil_y = len(states_of(design)) * len(DIRS) * CELL
+        manifest["designs"][design] = pack_design(design, atlas, (EXT_X + j * block_w, 0), (EXT_X + j * block_w, max(block_h, sil_y)))
     if not new:
         atlas = atlas.crop((0, 0, BLOCKS_ACROSS * block_w, atlas.height))
     atlas.save(PEOPLE / "atlas.png")
@@ -377,7 +391,8 @@ def key_check():
         manifest = json.loads(man_path.read_text(encoding="utf-8"))
         cell = manifest["cell"][0]
         for name, e in manifest["designs"].items():
-            block = atlas.crop((e["block"][0], e["block"][1], e["block"][0] + BLOCK_COLS * cell, e["block"][1] + BLOCK_ROWS * cell))
+            rows = len(states_of(name)) * len(DIRS) if cell == CELL else BLOCK_ROWS
+            block = atlas.crop((e["block"][0], e["block"][1], e["block"][0] + BLOCK_COLS * cell, e["block"][1] + rows * cell))
             kp = key_pixels(block)
             militia = name in ("militia_spear", "militia_archer", "zealot_brawler", "shield_veteran", "prophet")
             bad = [px for px in kp if px[:3] not in KEY_SHADES or px[3] != 255]
@@ -449,6 +464,37 @@ def import_war(design):
     print("imported", design, "from", src)
 
 
+def import_crew(design):
+    """Crusade War 4 (C3): fit the art session's crew clips (32 px canvas, south-east and north-east; the west facings are their mirrors)
+    into frames/<design>/<push|haul|load>/ on the design's 24 cell. The canvas is cropped by its 4 px margin; each clip is moved up or down as one
+    so the median bottom of its frames lands on the idle's feet (clips never wander from frame to frame: push and haul slide by code)."""
+    if CREW_SRC is None or not Path(CREW_SRC).is_dir():
+        sys.exit("--crew needs --crew-src=<dir> holding the push_t, haul_t and load_t clip folders (got %s)" % CREW_SRC)
+    idle_bottom = {}
+    for d in ("south-east", "north-east"):
+        idle_bottom[d] = Image.open(FRAMES / design / "breathing-idle" / (d + "_00.png")).convert("RGBA").getchannel("A").getbbox()[3]
+    for state, folder in CREW_FOLDERS.items():
+        out = FRAMES / design / state
+        if out.exists():
+            shutil.rmtree(out)
+        out.mkdir(parents=True)
+        for d in ("south-east", "north-east"):
+            files = sorted(glob.glob(str(CREW_SRC / folder / (d + "_*.png"))))
+            if not files:
+                sys.exit("no %s frames in %s" % (d, CREW_SRC / folder))
+            frames = [Image.open(f).convert("RGBA") for f in files]
+            pad = (frames[0].width - CELL) // 2
+            bottoms = sorted(f.getchannel("A").getbbox()[3] for f in frames)
+            dy = idle_bottom[d] - (bottoms[len(bottoms) // 2] - pad)  # the shift beyond the margin crop
+            for i, fr in enumerate(frames):
+                c = Image.new("RGBA", (CELL, CELL), (0, 0, 0, 0))
+                c.paste(fr, (-pad, dy - pad))
+                if c.getchannel("A").histogram()[1:] != fr.getchannel("A").histogram()[1:]:
+                    print("  WARNING: %s/%s/%s_%d is clipped by the %d cell" % (design, state, d, i, CELL))
+                c.save(out / ("%s_%02d.png" % (d, i)))
+            print("  fitted %s/%s/%s: %d frames, dy %d" % (design, state, d, len(frames), dy))
+
+
 def import_ram():
     src = CRUSADE / RAM_FOLDER
     dst = WAR_FRAMES / RAM_FOLDER
@@ -467,6 +513,13 @@ def main():
     if "--riders" in args:
         for design in RIDERS:
             import_war(design)
+    for a in args:
+        if a.startswith("--crew-src="):
+            global CREW_SRC
+            CREW_SRC = Path(a.split("=", 1)[1])
+    if "--crew" in args:
+        for design in CREW_DESIGNS:
+            import_crew(design)
     if "--war" in args:
         for design in WAR_DESIGNS:
             import_war(design)

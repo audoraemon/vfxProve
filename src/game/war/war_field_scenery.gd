@@ -28,6 +28,8 @@ const WEST_REACH := -49.0
 ## The stream's band (x), where no edge tree stands: the stream runs on through the woods.
 const STREAM_BAND := Vector2(-13.6, -7.4)
 const FENCE_Y := 0.35
+## How far off the road's middle the west edge's trees keep where Halcyon's columns come on (Crusade War 4).
+const ROAD_CLEAR := 2.6
 
 
 static func _h(a: int, b: int) -> int:
@@ -76,7 +78,7 @@ static func back() -> Array[Dictionary]:
 			i += 1
 			var at := Vector2(x + (_unit(h) - 0.5) * 1.4, y + (_unit(h, 1) - 0.5) * 1.2)
 			y += COL_STEP + (_unit(h, 2) - 0.5) * 0.8
-			if h % 11 == 0:
+			if h % 11 == 0 or absf(at.y) < ROAD_CLEAR:
 				continue
 			if h % 9 == 0:
 				out.append({"set": NEW_ROCKS[h % NEW_ROCKS.size()] if h % 2 == 0 else ROCKS[h % ROCKS.size()], "at": at})

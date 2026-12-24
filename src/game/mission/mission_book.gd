@@ -303,7 +303,7 @@ static func war_missions() -> Array[MissionDef]:
 ## the god's numbers and the goal naming the town. CrusadeDirector runs the battle; CrusadeObjective is won and lost by it (dawn is its own loss).
 static func crusade() -> MissionDef:
 	var m := _tier1(CrusadeBook.ID, "The Crusade", PackedStringArray([
-		"Halcyon's crusade is at the gate with a ram and three times your host.",
+		"Halcyon's crusade is at the gate with a ram and a host many times yours.",
 		"Break their spirit, or clear the field, before dawn.",
 		"Your believers fight on their own; you turn the field."]))
 	m.goal = "Drive the crusade from the town before dawn"

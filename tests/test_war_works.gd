@@ -13,6 +13,7 @@ static func run(t) -> void:
 	_oil(t)
 	_none(t)
 	_barricade(t)
+	_ground_falls(t)
 
 
 static func _person(s: Dictionary, i: int, design: String, at: Vector2) -> Person:
@@ -57,6 +58,41 @@ static func _stakes(t) -> void:
 	hurt += 0.0
 	w.free()
 	dead.free()
+	SQ._done(s)
+
+
+## Z3 item 5: a work whose ground fell away is gone from the rules and from the picture, for good; the part of a stakes row that still has ground under it stands on.
+static func _ground_falls(t) -> void:
+	var s := SQ._world()
+	var field := WarField.fixed([0, 0, 0, 0, 0])
+	var w := WarWorks.new().setup(field, {"at": "gate", "works": {"stakes": 1, "oil": 2, "barricade": 1}})
+	var sp := WarDeploy.work_spots(field, "gate")
+	var row: PackedVector2Array = sp.stakes
+	t.check(not w.fall(func(_g: Vector2) -> bool: return false) and w.standing() == {"stakes": 6, "oil": 2, "lit": 0, "barricade": 3}, "no hole: nothing changes")
+	var hole := func(at: Vector2, r: float) -> Callable: return func(g: Vector2) -> bool: return g.distance_to(at) < r
+	t.check(w.fall(hole.call(sp.oil[0], 0.5)) and w.standing().oil == 1 and not w.unlit_spots().has(sp.oil[0]) and w.has_fallen("oil", 0) and not w.has_fallen("oil", 1), "a pot whose ground fell is gone, the other stands")
+	t.check(w.light_near(sp.oil[0], 3).is_empty(), "there is no pot to light there")
+	w.lay("oil", 0, 1.0)
+	t.check(w.standing().oil == 1 and w.built("oil", 0) == 0.0, "and none is built there again")
+	w.light_near(sp.oil[1], 4)
+	t.check(w.lit().size() == 1 and w.fall(hole.call(sp.oil[1], 0.5)) and w.lit().is_empty(), "a burning pot goes down too, its fire with it")
+	var foot := _person(s, 0, "crusader_footman", row[0].lerp(row[1], 0.15))
+	var rider := _person(s, 1, "holy_knight", row[0].lerp(row[1], 0.15))
+	t.check(w.pace_mult(foot, true) == 0.5, "(a man among the stakes at one end of the row)")
+	t.check(w.fall(hole.call(row[0], row[0].distance_to(row[1]) * 0.5)) and w.standing().stakes == 6 and not w.has_fallen("stakes", 0), "half the row's ground falls: the row still stands")
+	t.check(w.pace_mult(foot, true) == 1.0 and w.touch(rider) == 0.0, "but no stake slows or strikes over the hole")
+	foot.ground_pos = row[0].lerp(row[1], 0.9)
+	rider.ground_pos = foot.ground_pos
+	t.check(w.pace_mult(foot, true) == 0.5 and w.touch(rider) == 2.0, "the half that stands does as it did")
+	t.check(w.stakes_drawn() < w.stakes_in_row() and w.stakes_drawn() > 0, "and only that half is drawn (%d of %d)" % [w.stakes_drawn(), w.stakes_in_row()])
+	t.check(w.fall(hole.call(row[1], row[0].distance_to(row[1]) * 0.7)) and w.standing().stakes == 0 and w.has_fallen("stakes", 0) and w.stakes_drawn() == 0 and w.pace_mult(foot, true) == 1.0, "the rest falls: no row")
+	var bar: PackedVector2Array = sp.barricade
+	var mid := (bar[0] + bar[1]) * 0.5
+	var road := field.road()
+	t.check(w.holds(WarDeploy.road_s(road, mid), road), "(the barricade holds an engine)")
+	t.check(w.fall(hole.call(mid, 0.8)) and w.standing().barricade == 0 and w.has_fallen("barricade", 0) and not w.holds(WarDeploy.road_s(road, mid), road) and not w.barricade_within(mid, 0.5) and w._fence == null, "a barricade whose ground fell holds nothing and is not drawn")
+	t.check(not w.fall(hole.call(mid, 0.8)), "the same hole takes nothing twice")
+	w.free()
 	SQ._done(s)
 
 

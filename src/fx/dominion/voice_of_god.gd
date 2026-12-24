@@ -119,6 +119,8 @@ func _build() -> void:
 	_twist = PowerBook.twist_at(extra, "voice")
 	duration = T_SPEAK + seconds + 1.0
 	busy = T_SPEAK + 1.0
+	if command == "judge":
+		ctx.field.wake_radius(origin, JUDGE_REACH + JUDGE_PICK)  # (the accused and those who turn on him are picked man by man)
 	for e in ctx.field.alive():
 		var p := e as Person
 		if p != null and not p.inside:
@@ -152,6 +154,7 @@ func follow_up(at_pos: Vector2, extra_data: Dictionary) -> bool:
 	if not COMMANDS.has(cmd):
 		cmd = command
 	if cmd == "judge":
+		ctx.field.wake_radius(at_pos, JUDGE_REACH + JUDGE_PICK)
 		_second_judged = judged_at(ctx.field, at_pos)
 		if _second_judged == null:
 			return false
@@ -174,6 +177,7 @@ func _staged() -> bool:
 func _speak() -> void:
 	if command == "silence" and ctx.crowd != null:
 		ctx.crowd.hush(seconds)
+	ctx.field.compel_ranks(command, seconds, origin, WAVE_SPEED)  # (a block's ranks obey as one body when the wave comes to them)
 	ctx.play(&"dom_speak", origin)
 	if _staged():
 		_speak_show()
@@ -213,6 +217,7 @@ func _speak_second() -> void:
 		_spots2 = CongregationFx.spots_for(folk[0].grid if not folk.is_empty() else null, place, mini(lv_gather_capacity, folk.size()))
 	elif second == "silence" and ctx.crowd != null:
 		ctx.crowd.hush(secs)
+	ctx.field.compel_ranks(second, secs, second_at, 0.0)
 	for p in folk:
 		_command(p, second, place, secs, t, false)
 

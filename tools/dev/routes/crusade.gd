@@ -128,6 +128,10 @@ const LIFT_LONE := 2
 const RAM_HOLD_FROM := 130.0
 ## Death raises the dead of the field (before its marks on the foot) from this many seconds in, while our spirit is under RAISE_BELOW.
 const RAISE_FROM := 6.0
+## A Raise goes where the most of Halcyon's stand within this of the bodies.
+const GRAVE_CROWD := 6.0
+## With the Champion down and Halcyon's spirit at or under this, Death raises before anything else: the men who flee from the risen are what empties it (a fleeing man counts half a death while he runs).
+const FINISH_BELOW := 25.0
 const RAISE_BELOW := 55.0
 ## Passage stones the Champion before anything else once he has ridden this long (s after wave 3) and still stands.
 const CHAMPION_STONE_AFTER := 30.0
@@ -402,7 +406,7 @@ static func act_ruin(bc, ctx: Dictionary) -> String:
 	var knot := squad_work(bc, ctx, "ember", 2.5, 3.0) if ready(bc, ctx, "ember") else ""
 	if knot != "":
 		return knot
-	return front_work(bc, ctx, "smite", SMITE_LEAD)
+	return front_work(bc, ctx, "smite", SMITE_LEAD, true)
 
 
 ## Ruin's answers (spec 6.5): Ember then Smite the tower (fire counts two) or the catapult once they call for it, light the oil pots under a crowd, Ember the riders' knot, Smite it once bunched.
@@ -421,9 +425,13 @@ static func tools_ruin(bc, ctx: Dictionary) -> String:
 	return w
 
 
-## Cast `key` on the foremost footman of Halcyon's (not a mark, not the Champion) every 20 s before wave 3: the route keeps working between the marks and the knights.
-static func front_work(bc, ctx: Dictionary, key: String, lead_secs: float) -> String:
+## Cast `key` on the foremost footman of Halcyon's (not a mark, not the Champion) every FRONT_EVERY seconds before wave 3: the route keeps working between the marks and the knights.
+## `bank`: only from a full Might gauge. One footman is the poorest thing Might buys, and Ruin came to the Champion's hour with an empty gauge: no Ember was left when our line wavered.
+static func front_work(bc, ctx: Dictionary, key: String, lead_secs: float, bank := false) -> String:
 	var d: CrusadeDirector = ctx.d
+	var gauge: MightPool = ctx.rules.might
+	if bank and gauge != null and gauge.value < gauge.capacity - MightPool.EPSILON:
+		return ""
 	var memo_key := "front_" + key
 	if (d.elapsed >= CrusadeDirector.KNIGHTS_AT - 14.0 and not champion_down(d)) or d.elapsed - float(ctx.memo.get(memo_key, -99.0)) < FRONT_EVERY or not ready(bc, ctx, key):
 		return ""
@@ -444,9 +452,137 @@ static func squad_work(bc, ctx: Dictionary, key: String, r: float, want: float) 
 	if not ready(bc, ctx, key):
 		return ""
 	var best := densest(d, key, r)
-	if float(best.n) >= want and (best.at as Vector2).x > CrusadeDirector.LINE_X - 16.0:
+	var line_x := d.line_at().x  # (Z1: our line where the captains stand; LINE_X is the gate's, and at the ford no knot was ever east of it)
+	if float(best.n) >= want and (best.at as Vector2).x > line_x - 16.0:
 		if _cast(ctx, key, best.at):
 			return "%s a knot of %d" % [key, int(best.n)]
+	return ""
+
+
+# --- ruin over a pit (Crusade War 4, Z1: the haz set, spec §6) -------------------------------------------------------------------
+# Ruin with its keys up to Tier 3 (GodTree.keys_for("ruin", 3)) where the captains stand at Aldermere level 1: Light of Solaris opens a pit on the ford as the first block nears its
+# lip, so the host halts there and must bridge it; Smite and Ember strike the knot at the lip and the bridge crew; Tornado takes a column on the road; then Ruin's own play.
+# `act_solaris_once` is the control: one Solaris on the ford, then nothing. It must lose (the pit buys time; it does not win alone).
+
+## A block of Halcyon's this near the pit's lip (its edge on Halcyon's bank) brings the Solaris down on the ford.
+const HAZ_LIP_NEAR := 6.0
+## Smite and Ember at the lip: a knot at least HAZ_KNOT_WANT strong within HAZ_KNOT_R, standing within HAZ_LIP_REACH of the lip.
+const HAZ_KNOT_R := 2.5
+const HAZ_KNOT_WANT := 4.0
+const HAZ_LIP_REACH := 4.0
+## Tornado on a column: a block marching in column with at least this many fighters.
+const HAZ_COLUMN_WANT := 12
+
+
+## The middle of the ford (where the pit is opened).
+static func ford_mid(d: CrusadeDirector) -> Vector2:
+	return d.field.ford().get_center()
+
+
+## How far the nearest crusader on Halcyon's bank (west of the ford's middle) stands from the lip of a pit on the ford; INF with none there.
+static func lip_gap(d: CrusadeDirector) -> float:
+	var mid := ford_mid(d)
+	var best := INF
+	for q in crusaders(d):
+		if q.ground_pos.x < mid.x:
+			best = minf(best, q.ground_pos.distance_to(mid) - LightOfSolaris.RADIUS)
+	return best
+
+
+## Whether a pit stands on the ford now.
+static func ford_pit(d: CrusadeDirector) -> bool:
+	if d.hazards == null:
+		return false
+	var mid := ford_mid(d)
+	for a: Dictionary in d.hazards.active():
+		if StringName(a.get("kind", &"")) == &"pit" and (a.get("at", Vector2.INF) as Vector2).distance_to(mid) <= LightOfSolaris.RADIUS + 1.0:
+			return true
+	return false
+
+
+## The control (the haz set's `--case=solaris_once`): one Solaris on the ford once the first block is within HAZ_LIP_NEAR of the lip, then nothing.
+static func act_solaris_once(bc, ctx: Dictionary) -> String:
+	var d := _live_run(ctx)
+	if d == null or ctx.memo.has("solaris_once") or not ready(bc, ctx, "solaris") or lip_gap(d) > HAZ_LIP_NEAR:
+		return ""
+	if _cast(ctx, "solaris", ford_mid(d)):
+		ctx.memo["solaris_once"] = d.elapsed
+		return "solaris the ford once (%.1f from the lip)" % lip_gap(d)
+	return ""
+
+
+## Ruin over a pit: Solaris on the ford whenever it is ready, no pit stands there and a block nears the lip; Smite or Ember on the bridge crew while they work; Ember or Smite on a
+## knot at the lip; Tornado on a column on the road; then Ruin's own play (act_ruin: the ram, the marks, the Champion, the knots, the front).
+static func act_ruin_haz(bc, ctx: Dictionary) -> String:
+	var d := _live_run(ctx)
+	if d == null:
+		return ""
+	if ready(bc, ctx, "solaris") and not ford_pit(d) and lip_gap(d) <= HAZ_LIP_NEAR and _cast(ctx, "solaris", ford_mid(d)):
+		return "solaris the ford (%.1f from the lip)" % lip_gap(d)
+	var w := bridge_work(bc, ctx, "smite")
+	if w == "":
+		w = bridge_work(bc, ctx, "ember")
+	if w == "":
+		w = lip_work(bc, ctx, "ember")
+	if w == "":
+		w = lip_work(bc, ctx, "smite")
+	if w == "":
+		w = column_work(bc, ctx, "tornado")
+	if w != "":
+		return w
+	return act_ruin(bc, ctx)
+
+
+## Cast `key` at the bridge crew while they carry or lay (their densest man).
+static func bridge_work(bc, ctx: Dictionary, key: String) -> String:
+	var d: CrusadeDirector = ctx.d
+	var br := d.live_bridge()
+	if br == null or not ready(bc, ctx, key):
+		return ""
+	var crew := br.crew()
+	if crew == null:
+		return ""
+	var best: Person = null
+	var best_n := 0
+	for q in crew.members():
+		if d.cast_refusal(key, q.ground_pos) != "":
+			continue
+		var n := 0
+		for o in crew.members():
+			n += 1 if o.ground_pos.distance_to(q.ground_pos) <= HAZ_KNOT_R else 0
+		if n > best_n:
+			best_n = n
+			best = q
+	if best != null and _cast(ctx, key, lead(ctx, best, SMITE_LEAD)):
+		return "%s the bridge crew (%d) at %s" % [key, best_n, _words(best)]
+	return ""
+
+
+## Cast `key` on the densest knot within HAZ_LIP_REACH of the ford's pit lip, while a pit stands there.
+static func lip_work(bc, ctx: Dictionary, key: String) -> String:
+	var d: CrusadeDirector = ctx.d
+	if not ready(bc, ctx, key) or not ford_pit(d):
+		return ""
+	var mid := ford_mid(d)
+	var far := func(q: Person) -> bool: return q.ground_pos.distance_to(mid) - LightOfSolaris.RADIUS > HAZ_LIP_REACH
+	var knot := densest(d, key, HAZ_KNOT_R, far)
+	var at: Vector2 = knot.at
+	if float(knot.n) >= HAZ_KNOT_WANT and at.distance_to(mid) - LightOfSolaris.RADIUS <= HAZ_LIP_REACH and _cast(ctx, key, at):
+		return "%s a knot of %d at the lip" % [key, int(knot.n)]
+	return ""
+
+
+## Cast `key` on the lead of a block of Halcyon's marching in column (HAZ_COLUMN_WANT fighters at least), a little ahead.
+static func column_work(bc, ctx: Dictionary, key: String) -> String:
+	var d: CrusadeDirector = ctx.d
+	if not ready(bc, ctx, key):
+		return ""
+	for b: WarBattalion in d.battalions:
+		if b.arrangement() != WarBattalion.COLUMN or b.alive() < HAZ_COLUMN_WANT:
+			continue
+		var at := b.lead() + b.facing * 1.0
+		if d.cast_refusal(key, at) == "" and _cast(ctx, key, at):
+			return "%s a column at %s" % [key, _wv(at)]
 	return ""
 
 
@@ -465,6 +601,45 @@ static func tools_death(bc, ctx: Dictionary) -> String:
 	return w
 
 
+## Death Marks a crewman of the catapult while it stands in place, works (two or more of its crew beside it) and archers stand on our wall, its stones' mark (Z1). "" else.
+static func catapult_on_wall(bc, ctx: Dictionary) -> String:
+	var d: CrusadeDirector = ctx.d
+	if not ready(bc, ctx, "deathmark") or not tool_alive(d.catapult) or d.catapult.turned or not d.catapult.is_emplaced():
+		return ""
+	if d.catapult.crew_beside() < WarCatapult.CREW_MIN or d.archers_on_wall() <= 0:
+		return ""
+	for q in living(d.catapult.crew):
+		if not DeathMarkFx.is_marked(q) and d.cast_refusal("deathmark", q.ground_pos) == "" and _cast(ctx, "deathmark", q.ground_pos):
+			return "death mark a crewman of the catapult at %s" % _words(q)
+	return ""
+
+
+## Where a Raise does the most: of the bodies with at least `want` in the ring round them and one of Halcyon's in it, the one with the most bodies times the most of his men within
+## GRAVE_CROWD (the risen bite the nearest, and all about them flee); Vector2.INF when there is none.
+static func grave(ctx: Dictionary, want := 1) -> Vector2:
+	var rem: Remains = ctx.crowd.remains
+	if rem == null:
+		return Vector2.INF
+	var foes := crusaders(ctx.d)
+	var best := Vector2.INF
+	var most := 0
+	for r in rem.all():
+		var n := rem.ring(r.pos, RaiseTheDeadFx.RING_R, false, RaiseTheDeadFx.MOST).size()
+		if n < want:
+			continue
+		var close := false
+		var crowd := 0
+		for q in foes:
+			var gap := q.ground_pos.distance_to(r.pos)
+			close = close or gap <= RaiseTheDeadFx.RING_R
+			if gap <= GRAVE_CROWD:
+				crowd += 1
+		if close and n * crowd > most:
+			best = r.pos
+			most = n * crowd
+	return best
+
+
 ## Death Mark the bearers and priests (a mark kills where it stands), the Champion when he rides (one blow kills him), Raise the fallen where Halcyon stands.
 static func act_death(bc, ctx: Dictionary) -> String:
 	var d := _live_run(ctx)
@@ -475,11 +650,25 @@ static func act_death(bc, ctx: Dictionary) -> String:
 		if c != null and champion_rides(d) and d.cast_refusal("deathmark", c.ground_pos) == "" and not DeathMarkFx.is_marked(c):
 			if _cast(ctx, "deathmark", c.ground_pos):
 				return "death mark the champion at %s" % _words(c)
+	if champion_down(d) and d.morale.theirs <= FINISH_BELOW and ready(bc, ctx, "raise"):
+		var last := grave(ctx)
+		if last != Vector2.INF and _cast(ctx, "raise", last):
+			return "raise the fallen among Halcyon's host at (%.1f, %.1f)" % [last.x, last.y]
 	if d.elapsed >= LATE_RAISE_FROM and d.morale.ours < LATE_RAISE_BELOW and ready(bc, ctx, "raise"):  # the line is giving way: the risen fight on our side before the engines' crews are marked
-		for q in crusaders(d):
-			var body_late: Vector2 = GOD.body_near(ctx.crowd, q.ground_pos, 3.0)
-			if body_late != Vector2.INF and _cast(ctx, "raise", body_late):
-				return "raise the fallen among Halcyon's host at (%.1f, %.1f)" % [body_late.x, body_late.y]
+		var body_late := grave(ctx)
+		if body_late != Vector2.INF and _cast(ctx, "raise", body_late):
+			return "raise the fallen among Halcyon's host at (%.1f, %.1f)" % [body_late.x, body_late.y]
+	var cw := catapult_on_wall(bc, ctx)  # (Z1: the catapult on our wall before the last wave's bearers and priests: at the siege of level 5 it threw every stone at the wall's archers from 160 s, half of them fell, and our line fell with Halcyon at 2 to 5)
+	if cw != "":
+		return cw
+	if champion_down(d) and ready(bc, ctx, "deathmark"):  # (Z1: with the Champion down, a bearer or War Priest of the last wave before the engines' crews: his ring spares the host round him. At the siege of level 5 the marks went to the ram's crew while a priest stood, and our line fell with Halcyon at 2 to 5)
+		var late: Array[Person] = []
+		for p in marks(d):
+			if not DeathMarkFx.is_marked(p):
+				late.append(p)
+		var lp := open_one(d, "deathmark", late)
+		if lp != null and _cast(ctx, "deathmark", lp.ground_pos):
+			return "death mark the %s at %s" % [_kind(d, lp), _words(lp)]
 	if d.elapsed >= RAM_MARK_FROM and ready(bc, ctx, "deathmark") and ram_alive(d) and d.ram.gate_left() <= RAM_MARK_GATE and d.ram.crew_beside() >= WarRam.CREW_MIN:  # the ram's crew: a ram with fewer than two crew does not roll
 		for q in living(d.ram.crew):
 			if not DeathMarkFx.is_marked(q) and d.cast_refusal("deathmark", q.ground_pos) == "" and _cast(ctx, "deathmark", q.ground_pos):
@@ -499,10 +688,9 @@ static func act_death(bc, ctx: Dictionary) -> String:
 		if cp != null and not DeathMarkFx.is_marked(cp) and _cast(ctx, "deathmark", cp.ground_pos):
 			return "death mark the champion's priest at %s" % _words(cp)
 	if d.morale.ours < RAISE_BELOW and d.elapsed >= RAISE_FROM and ready(bc, ctx, "raise"):  # while our line is giving way a risen footman fights on our side, and his kills are the line's (a mark's are worth half)
-		for q in crusaders(d):
-			var body0: Vector2 = GOD.body_near(ctx.crowd, q.ground_pos, 3.0)
-			if body0 != Vector2.INF and _cast(ctx, "raise", body0):
-				return "raise the fallen among Halcyon's host at (%.1f, %.1f)" % [body0.x, body0.y]
+		var body0 := grave(ctx)
+		if body0 != Vector2.INF and _cast(ctx, "raise", body0):
+			return "raise the fallen among Halcyon's host at (%.1f, %.1f)" % [body0.x, body0.y]
 	if ready(bc, ctx, "deathmark") and d.elapsed - float(ctx.memo.get("foot_mark", -99.0)) >= 8.0 and d.elapsed < CrusadeDirector.CHAMPION_AT - 10.0:
 		var front: Person = null  # the foremost footman: a mark that kills where he stands keeps the fighting going between the waves
 		for q in crusaders(d):
@@ -513,10 +701,9 @@ static func act_death(bc, ctx: Dictionary) -> String:
 			ctx.memo["foot_mark"] = d.elapsed
 			return "death mark a footman at %s" % _words(front)
 	if ready(bc, ctx, "raise"):
-		for q in crusaders(d):
-			var body: Vector2 = GOD.body_near(ctx.crowd, q.ground_pos, 3.0)
-			if body != Vector2.INF and _cast(ctx, "raise", body):
-				return "raise the fallen among Halcyon's host at (%.1f, %.1f)" % [body.x, body.y]
+		var body := grave(ctx)
+		if body != Vector2.INF and _cast(ctx, "raise", body):
+			return "raise the fallen among Halcyon's host at (%.1f, %.1f)" % [body.x, body.y]
 	if champion_down(d) and ready(bc, ctx, "deathmark"):  # nothing else to do: the gauge is not kept for later, a footman falls where he stands
 		var any: Person = null
 		for q in crusaders(d):
@@ -656,7 +843,7 @@ static func act_passage(bc, ctx: Dictionary) -> String:
 
 # --- decree -----------------------------------------------------------------------------------------------------------------
 
-## Leaving Is Prohibited and then Breathing Is Prohibited in its amber: the ram's crew first (a ram without crew cannot roll), then the squad with a bearer or a priest in it.
+## Leaving Is Prohibited and then Breathing Is Prohibited in its amber: the ram's crew first (a ram without crew cannot roll), then each War Priest (Z1), then the densest knot.
 static func act_decree(bc, ctx: Dictionary) -> String:
 	var d := _live_run(ctx)
 	if d == null:
@@ -683,6 +870,9 @@ static func act_decree(bc, ctx: Dictionary) -> String:
 	var pot := pot_work(bc, ctx, "noleave")
 	if pot != "":
 		return pot
+	for pr in living(d.priests):  # (Z1: a War Priest's ring spares the host round him from the breath, never the priest: held and choked he falls, and his ring lifts)
+		if d.cast_refusal("noleave", pr.ground_pos) == "" and GOD.cast_amber(bc, ctx, pr.ground_pos, [pr]):
+			return "leaving is prohibited on the priest at %s" % _words(pr)
 	var best := densest(d, "noleave", NoLeaveFx.RADIUS - 0.6)
 	if float(best.n) >= 3.0 and GOD.cast_amber(bc, ctx, best.at, best.who):
 		return "leaving is prohibited on %d of Halcyon's host" % int(best.n)
@@ -742,7 +932,7 @@ static func _whisper_hand(d: CrusadeDirector, m: Person) -> Person:
 static func act(type: String, bc, ctx: Dictionary) -> String:
 	match type:
 		"ruin":
-			return act_ruin(bc, ctx)
+			return act_ruin_haz(bc, ctx) if (ctx.get("slots", {}) as Dictionary).has("solaris") else act_ruin(bc, ctx)  # (Z1: Ruin with Tier 3 keys is the haz set)
 		"death":
 			return act_death(bc, ctx)
 		"veil":
@@ -759,28 +949,3 @@ static func act(type: String, bc, ctx: Dictionary) -> String:
 ## The no-op player: casts nothing.
 static func act_none(_bc, _ctx: Dictionary) -> String:
 	return ""
-
-# --- the scripted deploys (Crusade War 2 spec 7.1, CW2-22) ------------------------------------------------------------------
-
-## The table (tune per gate): each god's level-1 deploy (a position and its works), and what each tool in the level adds (works only; a cell left empty adds nothing).
-const DEPLOYS := {
-	"ruin": {"at": "ford", "works": {"oil": 2}, "tower": {}, "catapult": {}, "riders": {"stakes": 1}},
-	"death": {"at": "hill", "works": {"stakes": 1, "barricade": 1}, "tower": {"oil": 1}, "catapult": {}, "riders": {}},
-	"veil": {"at": "hill", "works": {"barricade": 1}, "tower": {"oil": 2}, "catapult": {}, "riders": {}},
-	"passage": {"at": "ford", "works": {"barricade": 1}, "tower": {}, "catapult": {}, "riders": {"stakes": 1}},
-	"decree": {"at": "gate", "works": {"barricade": 1}, "tower": {}, "catapult": {}, "riders": {"stakes": 1}},
-	"dominion": {"at": "gate", "works": {"stakes": 1}, "tower": {"oil": 1}, "catapult": {}, "riders": {}},
-}
-
-
-## The deploy of `type` at Halcyon's `level`: {"at", "works"}, always `WarDeploy.valid`; an unknown type stands at the default (no luck: a fixed table).
-static func deploy_for(type: String, level: int) -> Dictionary:
-	if not DEPLOYS.has(type):
-		return WarDeploy.valid(WarDeploy.DEFAULT)
-	var row: Dictionary = DEPLOYS[type]
-	var works: Dictionary = (row.works as Dictionary).duplicate()
-	for tool in CrusadeBook.tools_for(level):
-		for k: String in (row[tool] as Dictionary):
-			works[k] = int(works.get(k, 0)) + int((row[tool] as Dictionary)[k])
-	return WarDeploy.valid({"at": row.at, "works": works})
-

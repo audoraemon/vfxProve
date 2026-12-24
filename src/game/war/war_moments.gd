@@ -53,6 +53,9 @@ func setup(d: CrusadeDirector, ctx: FxContext) -> WarMoments:
 	flags = WarFlags.new()
 	flags.name = "WarFlags"
 	flags.z_index = 3
+	flags.gone = func(at: Vector2) -> bool:
+		var dd := _director()
+		return dd != null and dd.over_hole(at)
 	add_child(flags)
 	d.cue.connect(_on_cue)
 	if d.shots != null:

@@ -1,5 +1,5 @@
 extends SceneTree
-## Runs one part of tests/run_all.gd's SUITES (`-- --part=N --of=M`), so tools/dev/run_suite_parallel.sh can run the whole
+## Runs one part of tests/run_all.gd's SUITES (`-- --part=N --of=M`: suites N, N+M, N+2M, ...), so tools/dev/run_suite_parallel.sh can run the whole
 ## suite as M Godot processes at once. Prints "part=N/M suites=S checks=C failures=F"; exits 1 on any failure.
 
 const ALL := preload("res://tests/run_all.gd")
@@ -56,8 +56,9 @@ func _initialize() -> void:
 		elif a.begins_with("--of="):
 			of = int(a.substr(5))
 	var suites: Array = ALL.SUITES
-	var size := ceili(float(suites.size()) / of)
-	var mine: Array = suites.slice((part - 1) * size, part * size)
+	var mine: Array = []
+	for i in range(part - 1, suites.size(), of):  # every M-th suite from the N-th: the long suites stand side by side in SUITES (the Crusade's), so a slice gave one part most of them
+		mine.append(suites[i])
 	if only != "":
 		mine = suites.filter(func(path: String) -> bool: return path.contains(only))  # `--only=name`: just those suites
 	var errors := ScriptErrorLog.new()

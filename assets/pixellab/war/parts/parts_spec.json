@@ -1,0 +1,590 @@
+{
+ "version": 1,
+ "note": "se measured by hand from assets/pixellab/war/atlas.png; sw is the exact mirror of se (silhouette diff 0). Coordinates: rect [x,y,w,h] in sheet px; pivot inside the part; attach in the cell. hole=true: the body behind the part must be painted by the art lane (see parts/src/). CW4 C3: parts/src/<engine>_<facing>_<part>.png overrides a part's pixels (frames in a row; the body is the whole-cell fill): `frames` (strip length), `frame` [w,h] (one frame, else rect w,h), `variants` (named frames), `loose` (not drawn on the engine: the stone the loader carries), wheel `turn` (the strip shows this share of a turn over one loop). CW4 C3 art round 1: `crew` per engine and facing, in screen px from the engine's foot (the figure's feet): push (the points a rolling engine's pushers stand at, hands on the body's rear edge), haul (the rope hands behind: the ram's two haulers, the catapult's winch hands), load (the catapult's loader, at the cocked arm's cup), `rope` the end the hands' rope is tied to (cell px).",
+ "engines": {
+  "ram": {
+   "se": {
+    "cell": [
+     48,
+     48
+    ],
+    "body_row": "roll",
+    "body_frame": 0,
+    "wheel_row": "roll",
+    "wheels": [
+     {
+      "rect": [
+       15,
+       28,
+       10,
+       10
+      ],
+      "shape": "ellipse",
+      "pivot": [
+       5.0,
+       5.0
+      ],
+      "attach": [
+       20.0,
+       33.0
+      ],
+      "radius": 5.0
+     }
+    ],
+    "parts": {
+     "log": {
+      "hole_rect": [
+       23,
+       22,
+       11,
+       12
+      ],
+      "rect": [
+       23,
+       23,
+       21,
+       12
+      ],
+      "pivot": [
+       2.5,
+       6.5
+      ],
+      "attach": [
+       25.5,
+       29.5
+      ],
+      "hole": true,
+      "what": "the carriage interior the swinging log hides: the grey cradle and the carriage wall behind the log head"
+     }
+    },
+    "crew": {
+     "push": [
+      [
+       -20,
+       -10
+      ],
+      [
+       -17,
+       -3
+      ],
+      [
+       -15,
+       3
+      ],
+      [
+       -12,
+       7
+      ]
+     ],
+     "haul": [
+      [
+       -30,
+       -8
+      ],
+      [
+       -30,
+       0
+      ]
+     ],
+     "rope": [
+      25.5,
+      29.5
+     ]
+    }
+   },
+   "sw": {
+    "cell": [
+     48,
+     48
+    ],
+    "body_row": "roll",
+    "body_frame": 0,
+    "wheel_row": "roll",
+    "wheels": [
+     {
+      "rect": [
+       23,
+       28,
+       10,
+       10
+      ],
+      "shape": "ellipse",
+      "pivot": [
+       5.0,
+       5.0
+      ],
+      "attach": [
+       28.0,
+       33.0
+      ],
+      "radius": 5.0
+     }
+    ],
+    "parts": {
+     "log": {
+      "hole_rect": [
+       14,
+       22,
+       11,
+       12
+      ],
+      "rect": [
+       4,
+       23,
+       21,
+       12
+      ],
+      "pivot": [
+       18.5,
+       6.5
+      ],
+      "attach": [
+       22.5,
+       29.5
+      ],
+      "hole": true,
+      "what": "the carriage interior the swinging log hides: the grey cradle and the carriage wall behind the log head"
+     }
+    },
+    "crew": {
+     "push": [
+      [
+       20,
+       -10
+      ],
+      [
+       17,
+       -3
+      ],
+      [
+       15,
+       3
+      ],
+      [
+       12,
+       7
+      ]
+     ],
+     "haul": [
+      [
+       30,
+       -8
+      ],
+      [
+       30,
+       0
+      ]
+     ],
+     "rope": [
+      22.5,
+      29.5
+     ]
+    }
+   }
+  },
+  "tower": {
+   "se": {
+    "cell": [
+     64,
+     64
+    ],
+    "body_row": "roll",
+    "body_frame": 0,
+    "wheel_row": "roll",
+    "wheels": [
+     {
+      "rect": [
+       17,
+       43,
+       11,
+       13
+      ],
+      "shape": "ellipse",
+      "pivot": [
+       5.5,
+       6.5
+      ],
+      "attach": [
+       22.5,
+       49.5
+      ],
+      "radius": 5.5
+     }
+    ],
+    "parts": {
+     "ramp": {
+      "hole_rect": [
+       31,
+       40,
+       12,
+       10
+      ],
+      "rect": [
+       31,
+       40,
+       20,
+       19
+      ],
+      "pivot": [
+       0,
+       0
+      ],
+      "attach": [
+       29,
+       22
+      ],
+      "hole": true,
+      "what": "the tower base and the underside of the platform behind the stowed ramp: planks and the dark shadow the ramp covers CW4 C3: a strip of 6 frames (raised, falling x4, down), drawn by frame, never rotated.",
+      "frames": 6,
+      "frame": [
+       24,
+       38
+      ]
+     }
+    },
+    "crew": {
+     "push": [
+      [
+       -20,
+       -24
+      ],
+      [
+       -20,
+       -15
+      ],
+      [
+       -21,
+       -6
+      ],
+      [
+       -20,
+       4
+      ]
+     ]
+    }
+   },
+   "sw": {
+    "cell": [
+     64,
+     64
+    ],
+    "body_row": "roll",
+    "body_frame": 0,
+    "wheel_row": "roll",
+    "wheels": [
+     {
+      "rect": [
+       36,
+       43,
+       11,
+       13
+      ],
+      "shape": "ellipse",
+      "pivot": [
+       5.5,
+       6.5
+      ],
+      "attach": [
+       41.5,
+       49.5
+      ],
+      "radius": 5.5
+     }
+    ],
+    "parts": {
+     "ramp": {
+      "hole_rect": [
+       21,
+       40,
+       12,
+       10
+      ],
+      "rect": [
+       13,
+       40,
+       20,
+       19
+      ],
+      "pivot": [
+       0,
+       0
+      ],
+      "attach": [
+       11,
+       22
+      ],
+      "hole": true,
+      "what": "the tower base and the underside of the platform behind the stowed ramp: planks and the dark shadow the ramp covers CW4 C3: a strip of 6 frames (raised, falling x4, down), drawn by frame, never rotated.",
+      "frames": 6,
+      "frame": [
+       24,
+       38
+      ]
+     }
+    },
+    "crew": {
+     "push": [
+      [
+       20,
+       -24
+      ],
+      [
+       20,
+       -15
+      ],
+      [
+       21,
+       -6
+      ],
+      [
+       20,
+       4
+      ]
+     ]
+    }
+   }
+  },
+  "catapult": {
+   "se": {
+    "cell": [
+     48,
+     48
+    ],
+    "body_row": "loaded",
+    "body_frame": 0,
+    "wheel_row": "loaded",
+    "wheels": [
+     {
+      "rect": [
+       11,
+       27,
+       12,
+       14
+      ],
+      "shape": "ellipse",
+      "pivot": [
+       6.0,
+       7.0
+      ],
+      "attach": [
+       17.0,
+       34.0
+      ],
+      "radius": 6.0,
+      "frames": 8,
+      "turn": 0.25
+     }
+    ],
+    "parts": {
+     "arm": {
+      "rect": [
+       15,
+       3,
+       12,
+       19
+      ],
+      "pivot": [
+       5.5,
+       16
+      ],
+      "attach": [
+       20.5,
+       19
+      ],
+      "hole": true,
+      "what": "the frame top and the arm socket under the winched arm and its stone cup",
+      "variants": [
+       "empty",
+       "loaded"
+      ],
+      "frames": 2
+     },
+     "stone": {
+      "rect": [
+       0,
+       0,
+       8,
+       7
+      ],
+      "frame": [
+       8,
+       7
+      ],
+      "pivot": [
+       4.0,
+       3.5
+      ],
+      "attach": [
+       0.0,
+       0.0
+      ],
+      "loose": true,
+      "what": "the loose stone the loader carries (never cut from the body)"
+     }
+    },
+    "crew": {
+     "push": [
+      [
+       -21,
+       -12
+      ],
+      [
+       -20,
+       -5
+      ],
+      [
+       -19,
+       2
+      ],
+      [
+       -16,
+       6
+      ]
+     ],
+     "haul": [
+      [
+       -30,
+       -14
+      ],
+      [
+       -30,
+       -6
+      ],
+      [
+       -29,
+       2
+      ]
+     ],
+     "load": [
+      -17,
+      -18
+     ],
+     "rope": [
+      18,
+      24
+     ]
+    }
+   },
+   "sw": {
+    "cell": [
+     48,
+     48
+    ],
+    "body_row": "loaded",
+    "body_frame": 0,
+    "wheel_row": "loaded",
+    "wheels": [
+     {
+      "rect": [
+       25,
+       27,
+       12,
+       14
+      ],
+      "shape": "ellipse",
+      "pivot": [
+       6.0,
+       7.0
+      ],
+      "attach": [
+       31.0,
+       34.0
+      ],
+      "radius": 6.0,
+      "frames": 8,
+      "turn": 0.25
+     }
+    ],
+    "parts": {
+     "arm": {
+      "rect": [
+       21,
+       3,
+       12,
+       19
+      ],
+      "pivot": [
+       6.5,
+       16
+      ],
+      "attach": [
+       27.5,
+       19
+      ],
+      "hole": true,
+      "what": "the frame top and the arm socket under the winched arm and its stone cup",
+      "variants": [
+       "empty",
+       "loaded"
+      ],
+      "frames": 2
+     },
+     "stone": {
+      "rect": [
+       0,
+       0,
+       8,
+       7
+      ],
+      "frame": [
+       8,
+       7
+      ],
+      "pivot": [
+       4.0,
+       3.5
+      ],
+      "attach": [
+       0.0,
+       0.0
+      ],
+      "loose": true,
+      "what": "the loose stone the loader carries (never cut from the body)"
+     }
+    },
+    "crew": {
+     "push": [
+      [
+       21,
+       -12
+      ],
+      [
+       20,
+       -5
+      ],
+      [
+       19,
+       2
+      ],
+      [
+       16,
+       6
+      ]
+     ],
+     "haul": [
+      [
+       30,
+       -14
+      ],
+      [
+       30,
+       -6
+      ],
+      [
+       29,
+       2
+      ]
+     ],
+     "load": [
+      17,
+      -18
+     ],
+     "rope": [
+      29,
+      24
+     ]
+    }
+   }
+  }
+ }
+}

@@ -96,6 +96,9 @@ static func scorch(field: EnemyField, patches: Array, heat: Dictionary, dt: floa
 	if not lit.is_empty():
 		var buckets: Array = []
 		buckets.resize(lit.size())
+		if not field.rank_hosts.is_empty():
+			for p in lit:
+				field.wake_radius(p.at, p.radius)
 		for e in field.alive():
 			var g := e.ground_pos
 			if g.x < lo.x or g.x > hi.x or g.y < lo.y or g.y > hi.y:
@@ -110,6 +113,15 @@ static func scorch(field: EnemyField, patches: Array, heat: Dictionary, dt: floa
 						buckets[i] = []
 					(buckets[i] as Array).append(e)
 					break
+		if not field.wide.is_empty():  # (a war's bridge: a fire that laps any part of its planks)
+			for i in lit.size():
+				for e in field.wide_near(lit[i].at, lit[i].radius):
+					if first.has(e):
+						continue
+					first[e] = lit[i]
+					if buckets[i] == null:
+						buckets[i] = []
+					(buckets[i] as Array).append(e)
 		for b in buckets:
 			if b != null:
 				burning.append_array(b)

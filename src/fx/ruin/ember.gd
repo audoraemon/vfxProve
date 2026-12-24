@@ -8,6 +8,7 @@ extends FxTimeline
 ## lands (dead, carried off, guised, indoors). From there the fire is the town's own: it grows, spreads on
 ## the wind, and draws the fire brigade and the engineers away from whatever else they were doing. Nobody sees one spark
 ## fall: quiet when cast; the fire, and the burning man, are seen. With nothing in reach it gutters out on the ground.
+## In a war (Crusade War 4), aimed at the planks of a bridge it falls on the bridge, whoever stands there (MissionDirector.ember_deck()).
 
 const REACH := 1.0
 const T_LAND := 0.7
@@ -114,11 +115,15 @@ func _build() -> void:
 	lv_start_level = float(PowerBook.stat(extra, "ember", "START_LEVEL", START_LEVEL))
 	duration = T_LAND + 1.6
 	busy = T_LAND
-	victim = pick_person(ctx.field, origin)
+	var director: MissionDirector = ctx.rules.director if ctx.rules != null else null
+	if director != null:
+		_mine = director.ember_deck(origin)
+	if _mine == Vector2.INF:
+		victim = pick_person(ctx.field, origin)
 	_for_person = victim != null
-	if not _for_person:
-		if ctx.rules != null and ctx.rules.director != null:
-			_mine = ctx.rules.director.ember_target(origin)
+	if not _for_person and _mine == Vector2.INF:
+		if director != null:
+			_mine = director.ember_target(origin)
 		if _mine == Vector2.INF:
 			fuel = target(ctx.env, origin, lv_reach)
 	at(T_LAND, _land)

@@ -90,8 +90,6 @@ var bags := {}
 var difficulty_floor := 1
 ## The tier the open night (`in_night`) was started at, 0 for the mission's own tier (an old file, or a night started before the dial).
 var in_night_tier := 0
-## The Faith the open crusade's works cost, paid when its clock started (0: none, or no crusade open); a forfeit's results tell it.
-var in_night_works := 0
 ## Stolen gifts won by Awaken rites (P3-P4); ids as strings.
 var gifts := PackedStringArray()
 ## Per-mission bests for this god: mission id -> {"cleared": bool, "fastest": float, "most_wishes": int}.
@@ -125,8 +123,8 @@ var crusades := {}
 var trophies := {}
 ## Crusade War 2: the Champions felled in won crusades (CrusadeBook.CHAMPION_IDS); each one's relic rests in the God's Chamber.
 var relics := PackedStringArray()
-## Crusade War 2: town id -> the last deploy there, {"at": position, "works": {"stakes": n, "oil": n, "barricade": n}}; the Deploy panel's default.
-var deploy_last := {}
+# Crusade War 4: the Deploy panel and the works' Faith are gone. An old save's `deploy_last` and `in_night_works` keys are ignored on read (nothing is spent, nothing is
+# written back); the captains choose the works now.
 ## The tutorial's tip cards this god has seen (TipBook ids; the account-wide ones live in Settings.tips_seen). An old file has none.
 var tips_seen := PackedStringArray()
 ## Where the guided first night stands (TutorialNight states). A new god is pending; any other value, or none (an old god), reads done.
@@ -273,7 +271,6 @@ static func read(file: String) -> GodSlot:
 		open = RiteBook.SAPLING  # a game closed mid-First-Taste (the retired rite): the Sapling's lost rite, with its forfeit
 	s.in_night = open if TierBook.known(open) or TutorialNight.is_id(open) or RiteBook.has(open) or HuntBook.has(open) or CrusadeBook.is_crusade(open) else ""  # god P3, pre-flight B1: a closed game mid-rite is a lost rite; god P5 (R4): and mid-Hunt a lost Hunt
 	s.in_night_tier = clampi(_int(cfg.get_value(SECTION, "in_night_tier", 0)), 0, TierBook.NAMES.size()) if s.in_night != "" else 0
-	s.in_night_works = maxi(_int(cfg.get_value(SECTION, "in_night_works", 0)), 0) if s.in_night != "" else 0
 	s.gifts = _strings(cfg.get_value(SECTION, "gifts", PackedStringArray()))
 	for key in _strings(cfg.get_value(SECTION, "loadout", PackedStringArray())):
 		if _is_power(key):
@@ -319,7 +316,6 @@ static func read(file: String) -> GodSlot:
 	for id in _strings(cfg.get_value(SECTION, "relics", PackedStringArray())):
 		if CrusadeBook.CHAMPION_IDS.has(id) and not s.relics.has(id):
 			s.relics.append(id)
-	s._read_deploy_last(cfg)
 	for town in _strings(cfg.get_value(SECTION, "opened", PackedStringArray())):
 		if Conquest.is_town(town) and not s.opened.has(town):
 			s.opened.append(town)
@@ -358,7 +354,6 @@ func write(file: String) -> Error:
 	cfg.set_value(SECTION, "before_hunt", before_hunt)
 	cfg.set_value(SECTION, "in_night", in_night)
 	cfg.set_value(SECTION, "in_night_tier", in_night_tier)
-	cfg.set_value(SECTION, "in_night_works", in_night_works)
 	cfg.set_value(SECTION, "bags", bags)
 	cfg.set_value(SECTION, "difficulty_floor", difficulty_floor)
 	cfg.set_value(SECTION, "gifts", gifts)
@@ -374,7 +369,6 @@ func write(file: String) -> Error:
 	cfg.set_value(SECTION, "crusades", crusades)
 	cfg.set_value(SECTION, "trophies", trophies)
 	cfg.set_value(SECTION, "relics", relics)
-	cfg.set_value(SECTION, "deploy_last", deploy_last)
 	cfg.set_value(SECTION, "opened", opened)
 	cfg.set_value(SECTION, "last_town", last_town)
 	cfg.set_value(SECTION, "banked_wishes", banked_wishes)
@@ -423,37 +417,6 @@ func _read_named(cfg: ConfigFile) -> void:
 		for e: Dictionary in named[town]:
 			top = maxi(top, int(e.id) + 1)
 		named_serial[town] = maxi(int(named_serial.get(town, 0)), top)
-
-
-## Reads `deploy_last`: a known town, a known position, and each known work clamped to its most (an unknown work is dropped); anything else is dropped.
-func _read_deploy_last(cfg: ConfigFile) -> void:
-	var raw: Variant = cfg.get_value(SECTION, "deploy_last", {})
-	if not raw is Dictionary:
-		return
-	for town: Variant in raw:
-		if not (town is String and Conquest.is_town(town) and raw[town] is Dictionary):
-			continue
-		var at: Variant = raw[town].get("at", "")
-		if not (at is String and CrusadeBook.POSITIONS.has(at)):
-			continue
-		var works := {}
-		var in_works: Variant = raw[town].get("works", {})
-		if in_works is Dictionary:
-			for work: String in CrusadeBook.WORKS_MOST:
-				if in_works.has(work) and (in_works[work] is int or in_works[work] is float):
-					works[work] = clampi(int(in_works[work]), 0, int(CrusadeBook.WORKS_MOST[work]))
-		for work: String in CrusadeBook.WORKS_MOST:
-			if not works.has(work):
-				works[work] = 0
-		deploy_last[town] = {"at": at, "works": works}
-
-
-## Pays `price` Faith for field works (Crusade War 2): false and nothing spent when the purse is smaller, or the price is below 0.
-func pay_works(price: int) -> bool:
-	if price < 0 or faith < price:
-		return false
-	faith -= price
-	return true
 
 
 ## Reads the shuffle bags from `cfg`: the `bags` dictionary, else an old file's single bag (`bag_tier`, `bag_round`, `bag_played`). Unknown,

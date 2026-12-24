@@ -73,6 +73,61 @@ static func run(t) -> void:
 	_held_and_turned(t)
 	_refusals(t)
 	_marks_and_shots(t)
+	_parts(t)
+	_stone_in_view(t)
+	_fallback(t)
+
+
+## The stone can be followed (Crusade War 4 play-test fault 10): it is lifted from the loader's hands over the rim into the cup, stands in the cup till the arm has swung up, leaves from there, flies
+## over an arc and comes down on the point it was thrown at.
+static func _stone_in_view(t) -> void:
+	var s := _world()
+	var cat: WarCatapult = s.cat
+	var lift := []
+	var slam := [0, 0]
+	_go(s, 105.0, func() -> void:
+		var at := cat.lifted_stone()
+		if at != Vector2.INF:
+			lift.append([cat.load_phase(), at, cat.stone_in_cup()])
+		if cat._arm_loosed:
+			slam[0 if cat.since_release() < WarRig.SLAM else 1] += 1 if cat.stone_in_cup() else 0)
+	t.check(cat._has_thrown and lift.size() >= 5, "the loader's stone is lifted into the cup in view (%d looks)" % lift.size())
+	if lift.size() >= 5:
+		var side := -1.0 if cat.drawn_left() else 1.0
+		var hand := WarParts.crew_px("catapult", "sw" if cat.drawn_left() else "se", &"load", 0) + WarRig.stone_hand(3, 5, false) * Vector2(side, 1.0)
+		var cup := cat.cup_px(WarRig.ARM_COCKED)
+		var top := 0.0
+		var both := false
+		var span := 1.0  # (the looks of one load: the first is near the hands, the last near the cup)
+		for r in lift:
+			top = maxf(top, minf(hand.y, cup.y) - (r[1] as Vector2).y)
+			both = both or bool(r[2])
+			span = minf(span, float(r[0]))
+		t.check(span < WarRig.LOAD_LIFT + 0.12 and (lift[0][1] as Vector2).distance_to(hand) < 6.0, "it starts from his hands (%s, hands %s)" % [lift[0][1], hand])
+		t.check(top >= 5.0 and not both, "goes up over the rim (%.1f px) and is never drawn twice" % top)
+	# In flight: from the cup's place with the arm up, over the straight line, down on the target.
+	var from := Vector2(3.0, 2.0)
+	var to := Vector2(19.0, -3.0)
+	var up := cat.cup_px(0.0)
+	t.check(up.y < -28.0, "the cup of the raised arm is over the machine (%s)" % up)
+	var shots := WarShots.new()
+	shots.throw_stone(from, up, to, WarCatapult.STONE_FLIGHT)
+	t.check(shots.stones().is_empty(), "the stone is still in the cup while the arm swings up")
+	shots.step(WarRig.SLAM + 0.001)
+	var a: Array = shots.stones()
+	t.check(a.size() == 1 and (a[0].at as Vector2).distance_to(Iso.ground_to_screen(from) + up) < 2.0, "it leaves from the cup at the arm's height (%s)" % str(a))
+	shots.step(0.42)
+	var m: Array = shots.stones()
+	var straight := (Iso.ground_to_screen(from) + up).lerp(Iso.ground_to_screen(to), 0.5)
+	t.check(m.size() == 1 and (m[0].at as Vector2).y < straight.y - 40.0, "it flies an arc over the straight line (%s)" % str(m))
+	t.check(m.size() == 1 and (m[0].ground as Vector2).distance_to(Iso.ground_to_screen(from).lerp(Iso.ground_to_screen(to), 0.5)) < 12.0 and (m[0].dust as PackedVector2Array).size() == WarShots.STONE_STREAK.size() + 1, "its shadow runs along the ground under it, dust behind it")
+	shots.step(WarCatapult.STONE_FLIGHT - WarRig.SLAM - 0.42 - 0.005)
+	var z: Array = shots.stones()
+	t.check(z.size() == 1 and (z[0].at as Vector2).distance_to(Iso.ground_to_screen(to)) < 6.0, "and comes down where it was aimed (%s, aim %s)" % [str(z), Iso.ground_to_screen(to)])
+	shots.step(0.02)
+	t.check(shots.stones().is_empty(), "and is gone when it has landed")
+	shots.free()
+	_done(s)
 
 
 static func _emplacements(t) -> void:
@@ -298,7 +353,7 @@ static func _refusals(t) -> void:
 	_done(s)
 
 
-## The shadow and the ghosts live in the one marks layer, the stone in the one shots layer: no node, no new draw call; the old kinds draw as before.
+## The shadows live in the one marks layer, the stone in the one shots layer: no node, no new draw call; the old kinds draw as before.
 static func _marks_and_shots(t) -> void:
 	var marks := WarMarks.new()
 	marks.add_shadow(Vector2(5.0, 0.0), 1.6, marks.now() + 2.5)
@@ -309,15 +364,6 @@ static func _marks_and_shots(t) -> void:
 	for i in WarMarks.SHADOW_CAP + 4:
 		marks.add_shadow(Vector2(float(i), 0.0), 1.6, marks.now() + 9.0)
 	t.check(marks.shadow_count() == WarMarks.SHADOW_CAP, "the shadows are capped at %d" % WarMarks.SHADOW_CAP)
-	marks.set_ghosts([{"at": Vector2(3.0, 3.0), "r": 2.0}, {"rect": Rect2(1.0, 1.0, 6.0, 1.0)}, {"nonsense": true}])
-	t.check(marks.ghost_count() == 2, "ghosts: a ring and an outline; a malformed one is ignored")
-	var many: Array = []
-	for i in 40:
-		many.append({"at": Vector2(float(i), 0.0), "r": 1.0})
-	marks.set_ghosts(many)
-	t.check(marks.ghost_count() == WarMarks.GHOST_CAP, "ghosts are capped at %d" % WarMarks.GHOST_CAP)
-	marks.set_ghosts([])
-	t.check(marks.ghost_count() == 0 and marks.get_child_count() == 0, "cleared with []")
 	# the wall count follows every add, drop and clear (no loop on a frame that changed nothing)
 	var wm := WarMarks.new()
 	var on := Vector2(WarField.WALL.position.x + 0.5, 0.0)
@@ -328,10 +374,9 @@ static func _marks_and_shots(t) -> void:
 	t.check(wm._on_wall_any(), "a shadow on the wall counts at once")
 	wm.step(2.5)
 	t.check(not wm._on_wall_any(), "and not once it has gone out")
-	wm.set_ghosts([{"at": on, "r": 1.0}])
-	t.check(wm._on_wall_any(), "a ghost on the wall counts")
-	wm.set_ghosts([])
-	t.check(not wm._on_wall_any(), "and not once cleared")
+	wm.add_shadow(on, 1.0, wm.now() + 2.0)
+	wm.clear()
+	t.check(not wm._on_wall_any(), "nor once the layer is cleared")
 	wm.free()
 	marks.free()
 	var shots := WarShots.new()
@@ -344,3 +389,158 @@ static func _marks_and_shots(t) -> void:
 	shots.step(WarShots.LIFE + 0.05)
 	t.check(shots.live() == 1, "the arrow is gone after its life; the stone flies on to its own")
 	shots.free()
+
+
+## Crusade War 4 C2: the parts. The wheel steps with the roll (anti-slide, its own 8 steps), the chocks go in at set-up, the arm is winched in clicks over the reload, a load pose
+## shows as the stone goes in, and on release the arm slams the crossbar and the frame hops.
+static func _parts(t) -> void:
+	var s := _world()
+	var cat: WarCatapult = s.cat
+	var e := WarParts.engine("catapult", "se")
+	t.check(not e.is_empty() and cat.wheel_frame_now() >= 0, "parts.json has the catapult, drawn from its parts")
+	var spec := WarParts.wheel_spec(e)
+	var per := TAU * float(spec[0]) / float(spec[1])
+	t.check(int(spec[1]) == 8, "its one wheel is stepped through 8 turns in code")
+	var st := {"frame": cat.wheel_frame_now(), "last": cat.rolled_px(), "since": 0.0, "worst": 0.0, "changes": 0, "chocks_early": 0.0, "clicks": 0, "slams": 0, "slam_at": -1.0, "adv": 0, "start": cat.rolled_px(), "exact": true}
+	cat.ratchet_clicked.connect(func() -> void: st.clicks += 1)
+	cat.arm_slammed.connect(func() -> void:
+		st.slams += 1
+		st.slam_at = s.clock)
+	_go(s, 24.0, func() -> void:
+		st.since += cat.rolled_px() - float(st.last)
+		st.last = cat.rolled_px()
+		var f := cat.wheel_frame_now()
+		st.exact = st.exact and f == WarRig.wheel_frame(cat.rolled_px(), float(spec[0]), int(spec[1]))
+		if f != st.frame:
+			st.adv += posmod(f - int(st.frame), int(spec[1]))
+			st.changes += 1
+			st.frame = f
+			st.since = 0.0
+		st.worst = maxf(float(st.worst), float(st.since))
+		if not cat.is_emplaced():
+			st.chocks_early = maxf(float(st.chocks_early), cat.chocks_now()))
+	# One loop of the strip is a quarter turn (2 pi r / 4 rolled), so each frame is 1/8 of that: the frame always equals the distance rolled, and the frames advanced add up to it (a tick may rolls several).
+	var want := int(floorf(cat.rolled_px() / per)) - int(floorf(float(st.start) / per))
+	t.check(bool(st.exact) and absi(int(st.adv) - want) <= 1 and st.changes > 20, "the wheel strip advances with the distance rolled (%.2f px a frame): %d frames over %.0f px, want %d, exact %s" % [per, st.adv, cat.rolled_px() - float(st.start), want, st.exact])
+	t.check(absf(per * float(spec[1]) - TAU * float(e.wheels[0].radius) / 4.0) < 0.0001, "one loop of the strip is 2 pi r / 4 rolled")
+	t.check(float(st.chocks_early) == 0.0, "no chocks while it rolls")
+	var em: float = s.log.emplaced
+	t.check(em > 20.0 and absf(cat.arm_angle()) < 0.01, "set up at %.1f s, the arm up at the crossbar" % em)
+	# Chocks over CHOCK_T from set-up.
+	var ck := []
+	var arm := []
+	var load := []
+	var hop := []
+	var armed := {"last_t": 0.0}
+	_go(s, 30.0, func() -> void:
+		ck.append([cat.since_set(), cat.chocks_now()])
+		arm.append([cat.winch_t(), cat.arm_angle()])
+		load.append([cat.winch_t(), cat.load_phase(), cat.arm_loaded(), cat._arm_loosed, cat._has_thrown])
+		hop.append([cat.since_release(), cat.arm_angle(), cat.hop_px()]))
+	var ck_ok := true
+	for r in ck:
+		ck_ok = ck_ok and absf(float(r[1]) - clampf(float(r[0]) / WarRig.CHOCK_T, 0.0, 1.0)) < 0.0001
+	t.check(ck_ok and cat.chocks_now() == 1.0, "the chocks go in over %.1f s from set-up and stay" % WarRig.CHOCK_T)
+	# The winch: clicks between plateaus, never backwards, fully winched by the release.
+	var levels := {}
+	var mono := true
+	var prev := -1.0
+	var peak := 0.0
+	var prev_t := 0.0
+	var reload_samples := 0
+	for r in arm:
+		var t_w: float = r[0]
+		if t_w < 0.0:
+			continue
+		reload_samples += 1
+		if t_w < prev_t - 0.5:
+			prev = -1.0  # a new reload (a stone landed)
+		prev_t = t_w
+		mono = mono and float(r[1]) >= prev - 0.0001
+		prev = float(r[1])
+		peak = maxf(peak, prev)
+		levels[snappedf(float(r[1]), 0.5)] = true
+	t.check(reload_samples > 100 and mono, "the arm is winched down and never lets back during the reload (%d samples)" % reload_samples)
+	t.check(levels.size() >= WarRig.RATCHET_STEPS and absf(peak - WarRig.ARM_COCKED) < 0.5, "in ratchet plateaus (%d levels seen) up to the cocked arm (%.1f)" % [levels.size(), peak])
+	t.check(st.clicks >= WarRig.RATCHET_STEPS - 1 and st.clicks <= 3 * (WarRig.RATCHET_STEPS - 1), "a click for each ratchet step: %d clicks over two reloads and the start of a third" % st.clicks)
+	# The load pose (CW4 C3): the first stone comes loaded (loaded arm, no loader clip). After a release the arm is empty through the flight, the return, the winch and the first half
+	# of the load; the loader's clip runs over the LOAD_T before LOAD_END (rising 0 to 1) and the arm is loaded from the moment it ends until the next release.
+	var first_ok := true
+	var first_n := 0
+	var empty_after := true
+	var seen := 0
+	var in_window := true
+	var rising := true
+	var lp := -1.0
+	var loaded_exact := true
+	var loaded_after := 0
+	var loaded_early := false
+	for r in load:
+		var t_w: float = r[0]
+		var ph: float = r[1]
+		var loaded: bool = r[2]
+		if not bool(r[4]):
+			first_n += 1
+			first_ok = first_ok and loaded and ph < 0.0
+			continue
+		if bool(r[3]):
+			empty_after = empty_after and not loaded
+			continue
+		if t_w < 0.0:
+			continue
+		loaded_exact = loaded_exact and loaded == (t_w >= WarCatapult.LOAD_END)
+		if ph >= 0.0:
+			seen += 1
+			in_window = in_window and t_w >= WarCatapult.LOAD_END - WarRig.LOAD_T and t_w < WarCatapult.LOAD_END and not loaded
+			if ph < lp - 0.5:
+				lp = -1.0  # the next stone's load
+			rising = rising and ph >= lp - 0.0001
+			lp = ph
+		else:
+			loaded_early = loaded_early or (loaded and t_w < WarCatapult.LOAD_END)
+			if loaded:
+				loaded_after += 1
+	t.check(first_n > 20 and first_ok, "the first stone comes loaded: loaded arm and no loader clip before the first release (%d samples)" % first_n)
+	t.check(empty_after, "the arm is empty from the release until the stone lands")
+	t.check(seen > 20 and in_window and rising, "a load pose shows in the %.0f s before LOAD_END, rising, the arm still empty (%d samples)" % [WarRig.LOAD_T, seen])
+	t.check(loaded_exact and not loaded_early and loaded_after > 20, "the arm is empty until the clip ends and loaded after it (%d loaded samples)" % loaded_after)
+	# The release (CW4 C3 art round 1): cocked to the upright stop in SLAM (3 drawn frames), the frame hops on the frame the arm hits the stop and the arm stays upright until the winch starts.
+	var hop_ok := false
+	var hop_upright := true
+	var home_ok := false
+	for r in hop:
+		var since: float = r[0]
+		if since < INF and float(r[2]) > 0.001:
+			hop_ok = true
+			hop_upright = hop_upright and absf(float(r[1])) < 0.0001
+		if since < INF and since > WarRig.SLAM + 0.02 and since < 0.6 and absf(float(r[1])) < 0.01:
+			home_ok = true
+	t.check(hop_ok and hop_upright and home_ok, "the frame hops with the arm upright and the arm stays upright after the slam (%s %s %s)" % [hop_ok, hop_upright, home_ok])
+	t.check(WarRig.SLAM <= 3.0 / 60.0 + 0.0001, "the arm goes from cocked to upright in at most 3 drawn frames (SLAM %.3f s)" % WarRig.SLAM)
+	var frames := []
+	for i in 5:
+		frames.append(snappedf(float(WarRig.throw(float(i) / 60.0)["arm"]), 0.01))
+	t.check(frames[0] == WarRig.ARM_COCKED and frames[3] == 0.0 and frames[4] == 0.0 and frames[1] > frames[2] and frames[2] > frames[3], "five frames from the release: cocked, falling, falling, upright, upright (%s)" % str(frames))
+	t.check(float(WarRig.throw(WarRig.SLAM)["hop"]) >= 0.5 and float(WarRig.throw(WarRig.SLAM)["arm"]) == 0.0 and float(WarRig.throw(WarRig.SLAM - 0.001)["hop"]) == 0.0 and float(WarRig.throw(WarRig.SLAM + 0.01)["hop"]) > 0.0 and float(WarRig.throw(WarRig.SLAM + 0.01)["arm"]) == 0.0, "the hop starts on the frame the arm hits the stop")
+	t.check(st.slams >= 1 and st.slams == int(s.log.thrown.size()), "one slam signal for each release (%d slams, %d throws)" % [st.slams, s.log.thrown.size()])
+	_done(s)
+
+
+static func _fallback(t) -> void:
+	SpriteArt.set_enabled(true)
+	WarParts.set_enabled(false)
+	var s := _world()
+	var cat: WarCatapult = s.cat
+	_go(s, 5.0)
+	var sheet := PeopleArt.catapult_sheet()
+	var ok := true
+	var expect := Rect2()
+	if sheet.is_empty():
+		t.check(true, "no war atlas here: nothing to compare")
+	else:
+		var o: Array = sheet.origin
+		expect = Rect2(Vector2(o[0], o[1]) + Vector2(0, int(sheet.rows.loaded.se)) * Vector2(sheet.cell[0], sheet.cell[1]), Vector2(sheet.cell[0], sheet.cell[1]))
+		ok = cat.art_mode() == &"sheet" and cat.wheel_frame_now() == -1 and cat.sheet_src(sheet) == expect
+	WarParts.set_enabled(true)  # restored before any check can fail
+	t.check(ok, "without parts.json the catapult draws today's loaded rect %s" % expect)
+	_done(s)

@@ -12,7 +12,7 @@
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-25T04:41:24+07:00"
+     "timestamp": "2026-12-25T04:46:42+07:00"
     },
     {
      "title": "feat/bl-pace",
@@ -40,13 +40,13 @@
      "color": 5016537
     },
     {
-     "title": "feat/staging",
-     "description": "merged into Develop-Main · last commit today\n> feat(cards): Mission Cards repainted in oil and gold leaf, night and day\n\n**To do** (3)\n• Play test: the new UI font — **needs you**\n• Play test: Tarot Mission Cards (oil paintings) — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
+     "title": "feat/town-talk",
+     "description": "1 commit not in Develop-Main · last commit today · local only\n> docs: Town Talk design, for approval\n\n**In progress** (1)\n• Town Talk: citizens talk, and talk about what you did — **needs you**",
      "color": 5016537
     },
     {
-     "title": "feat/town-talk",
-     "description": "merged into Develop-Main · last commit today · local only\n> feat(cards): Mission Cards repainted in oil and gold leaf, night and day\n\n**In progress** (1)\n• Town Talk: citizens talk, and talk about what you did",
+     "title": "feat/staging",
+     "description": "merged into Develop-Main · last commit today\n> feat(cards): Mission Cards repainted in oil and gold leaf, night and day\n\n**To do** (3)\n• Play test: the new UI font — **needs you**\n• Play test: Tarot Mission Cards (oil paintings) — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
      "color": 5016537
     },
     {

@@ -10,6 +10,10 @@ const DIR := "res://assets/pixellab/people/"
 ## The second atlas (tools/dev/make_people_atlas.py): the designs bigger than the people's 24 px cell, on 48 px cells, and the
 ## Battering Ram's object sheet (manifest "ram"). Its designs are found by has(), info(), frame_rect() and the rest like any other.
 const WAR_DIR := "res://assets/pixellab/war/"
+## The sharper people (pilot, 2026-12-25; docs/superpowers/specs/2026-12-25-people-hd-pilot-design.md): figures 22 px tall on 32 px cells,
+## drawn on the houses' own pixel grid. Packed by tools/dev/make_people_hd.py. Worn only while `hd` is on (`-- --sprites=hd`), and only by the
+## designs its manifest holds: everyone else keeps the people atlas.
+const HD_DIR := "res://assets/pixellab/people_hd/"
 const ANIMS := [&"idle", &"walk", &"run", &"stumble", &"death", &"scream", &"lurch", &"swing", &"getup", &"pray",
 	&"point", &"lookup", &"cower", &"talk", &"work", &"dig", &"douse", &"push", &"haul", &"load"]
 ## Frames a second per animation.
@@ -54,6 +58,11 @@ static var _loaded := false
 static var _atlas: Texture2D
 static var _war_manifest := {}
 static var _war_atlas: Texture2D
+## The sharper people on: read from the command line once, or by set_hd().
+static var hd := "--sprites=hd" in OS.get_cmdline_user_args()
+static var _hd_designs := {}
+static var _hd_cell := Vector2(32, 32)
+static var _hd_atlas: Texture2D
 ## ready(), worked out once per manifest load: every person asks it every frame.
 static var _ready := false
 ## Each design's frame table, read out of the manifest once (info()), and the manifest's load count, so a person that
@@ -81,7 +90,41 @@ static func manifest() -> Dictionary:
 			if war is Dictionary:
 				_war_manifest = war
 				_war_atlas = load(WAR_DIR + "atlas.png")
+		_load_hd()
 	return _manifest
+
+
+## Turn the sharper people on or off. (Not through reload(): called on the class it is Script.reload(), which runs every static
+## initializer again and so puts `hd` back to the command line's.)
+static func set_hd(on: bool) -> void:
+	hd = on
+	_loaded = false
+	_info = {}
+	generation += 1
+
+
+## The sharper people's manifest and atlas, while `hd` is on.
+static func _load_hd() -> void:
+	_hd_designs = {}
+	_hd_atlas = null
+	if not hd or not FileAccess.file_exists(HD_DIR + "manifest.json") or not ResourceLoader.exists(HD_DIR + "atlas.png"):
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(HD_DIR + "manifest.json"))
+	if parsed is Dictionary:
+		_hd_designs = parsed.designs
+		_hd_cell = Vector2(parsed.cell[0], parsed.cell[1])
+		_hd_atlas = load(HD_DIR + "atlas.png")
+
+
+## Whether the design is drawn from the sharper people's atlas now.
+static func in_hd(design: String) -> bool:
+	manifest()
+	return _hd_designs.has(design)
+
+
+## How many pixels taller than the people atlas's figure the design stands: what is drawn over a head (marks, a crown) is raised by it.
+static func extra_height(design: String) -> int:
+	return int(_hd_designs[design].get("taller", 0)) if in_hd(design) else 0
 
 
 static func reload() -> void:
@@ -103,7 +146,7 @@ static func atlas() -> Texture2D:
 
 
 static func has(design: String) -> bool:
-	return manifest().get("designs", {}).has(design) or _in_war(design)
+	return manifest().get("designs", {}).has(design) or _in_war(design) or _hd_designs.has(design)
 
 
 ## Whether the design is one of the war atlas's (48 px cells).
@@ -114,6 +157,8 @@ static func _in_war(design: String) -> bool:
 ## The design's manifest entry, from whichever atlas holds it.
 static func _entry(design: String) -> Dictionary:
 	var d: Dictionary = manifest().get("designs", {})
+	if _hd_designs.has(design):
+		return _hd_designs[design]
 	return d[design] if d.has(design) else _war_manifest.designs[design]
 
 
@@ -125,6 +170,8 @@ static func cell() -> Vector2:
 
 ## The cell the design is drawn on: the people atlas's, or the war atlas's 48 px.
 static func cell_of(design: String) -> Vector2:
+	if in_hd(design):
+		return _hd_cell
 	if _in_war(design) and not manifest().get("designs", {}).has(design):
 		var c: Array = _war_manifest.get("cell", [48, 48])
 		return Vector2(c[0], c[1])
@@ -133,7 +180,8 @@ static func cell_of(design: String) -> Vector2:
 
 ## The texture the design's frames and silhouettes are in.
 static func atlas_for(design: String) -> Texture2D:
-	manifest()
+	if in_hd(design):
+		return _hd_atlas
 	return _war_atlas if _in_war(design) and not _manifest.get("designs", {}).has(design) else _atlas
 
 

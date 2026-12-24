@@ -676,6 +676,9 @@ static func sheet(b: Breed) -> Dictionary:
 		return _sheets[b]
 	var out := {}
 	var path: String = SHEETS.get(b, "")
+	# The sharper animals (pilot, `-- --sprites=hd`): a breed whose new sheet is there wears it.
+	if PeopleArt.hd and path != "" and ResourceLoader.exists(PeopleArt.HD_DIR + path.get_file()):
+		path = PeopleArt.HD_DIR + path.get_file()
 	if path != "" and ResourceLoader.exists(path) and FileAccess.file_exists(path + ".json"):
 		var meta: Variant = JSON.parse_string(FileAccess.get_file_as_string(path + ".json"))
 		if meta is Dictionary:

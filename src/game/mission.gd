@@ -40,7 +40,7 @@ const PAN_MAX := Vector2(1700, 1000)
 const PAN_MAP_WIDTH := 60.0
 ## The nearest the zoom-out limit goes (and the default): the player's own limit is zoom_min(), set in Options (0.35..0.85).
 const ZOOM_MIN := 0.85
-const ZOOM_MAX := 1.6
+const ZOOM_MAX := 2.4
 ## A slot's hotkey: 1-6, for up to six slots (v0.08).
 const SLOT_KEYS := [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6]
 ## A Might night's number keys: tiles 1..9 and 10 of the bar's page.

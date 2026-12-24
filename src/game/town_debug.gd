@@ -18,7 +18,7 @@ const PAN_MIN := Vector2(-1700, -900)
 const PAN_MAX := Vector2(1700, 1000)
 ## The zoom-out cap, the same as missions' (Mission.ZOOM_MIN; was 0.3).
 const ZOOM_MIN := Mission.ZOOM_MIN
-const ZOOM_MAX := 1.6
+const ZOOM_MAX := 2.4
 const DRAG_MIN := 0.5
 ## Keys 1-9, 0 and - pick PowerBook.POWERS[0..10].
 const POWER_KEYS := [KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0, KEY_MINUS]

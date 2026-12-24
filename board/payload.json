@@ -7,26 +7,26 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**12** in progress · **40** to do · **229** done\n**16** active branches besides Develop-Main\n\n**Since the last update** (<t:1798137596:f>)\n• New: Mission Cards repainted in oil and gold leaf",
+     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**13** in progress · **40** to do · **229** done\n**17** active branches besides Develop-Main\n\n**Since the last update** (<t:1798146075:f>)\n• New: Town Talk: citizens talk, and talk about what you did (in progress)",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-25T01:39:56+07:00"
+     "timestamp": "2026-12-25T04:01:15+07:00"
     },
     {
-     "title": "feat/bl-column",
-     "description": "13 commits not in Develop-Main · last commit today · local only\n> fix(crusade): a bent column straightens before it forms its line\n\n_No Ledger task points at this branch._",
+     "title": "feat/bl-pace",
+     "description": "22 commits not in Develop-Main · last commit today · local only\n> test(crusade): a column sent back over its own trail keeps its ranks to a run\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/crusade-battle-line",
-     "description": "12 commits not in Develop-Main · last commit today · local only\n> docs: the battle line's plan after Task 2 (a bent column, the pots, the wrap's cases)\n\n**In progress** (1)\n• Crusade War 4 (round 2 of 4): the Battle Line",
+     "description": "19 commits not in Develop-Main · last commit today · local only\n> feat(crusade): the front two rows fight, on both sides\n\n**In progress** (1)\n• Crusade War 4 (round 2 of 4): the Battle Line",
      "color": 5016537
     },
     {
-     "title": "ci/feat-oil-cards",
-     "description": "2 commits not in Develop-Main · last commit today\n> feat(cards): Mission Cards repainted in oil and gold leaf, night and day\n\n_No Ledger task points at this branch._",
+     "title": "feat/people-hd",
+     "description": "4 commits not in Develop-Main · last commit today · local only\n> feat(people): sharper people drawn at three quarters, lamplight on people eased\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
@@ -35,8 +35,13 @@
      "color": 5016537
     },
     {
-     "title": "feat/oil-cards",
-     "description": "2 commits not in Develop-Main · last commit today · local only\n> feat(cards): Mission Cards repainted in oil and gold leaf, night and day\n\n_No Ledger task points at this branch._",
+     "title": "feat/town-talk",
+     "description": "2 commits not in Develop-Main · last commit today · local only\n> feat(cards): Mission Cards repainted in oil and gold leaf, night and day\n\n**In progress** (1)\n• Town Talk: citizens talk, and talk about what you did",
+     "color": 5016537
+    },
+    {
+     "title": "ci/battle-line",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: check run of the battle-line\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
@@ -53,11 +58,6 @@
      "title": "feat/crusade-war-3",
      "description": "merged into Develop-Main · last commit 5 days ago · local only\n> fix: Passage stones the Champion first once he has ridden 30 s and Halcyon is still strong; pos:hill:siege green\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    },
-    {
-     "title": "feat/crusade-war-2",
-     "description": "merged into Develop-Main · last commit 7 days ago · local only\n> fix: the crew nudge skips freed War Priests and Standard Bearers before typing them\n\n_No Ledger task points at this branch._",
-     "color": 5016537
     }
    ]
   },
@@ -66,6 +66,11 @@
     "parse": []
    },
    "embeds": [
+    {
+     "title": "feat/crusade-war-2",
+     "description": "merged into Develop-Main · last commit 7 days ago · local only\n> fix: the crew nudge skips freed War Priests and Standard Bearers before typing them\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
     {
      "title": "feat/crusade-war",
      "description": "merged into Develop-Main · last commit 10 days ago · local only\n> feat: Crusade War round 2: tight marching ranks, Passage 3/3, NIGHT crop tone, ANY KEY caption\n\n_No Ledger task points at this branch._",

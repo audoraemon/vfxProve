@@ -1,10 +1,10 @@
 {
- "hash": "7c47831c3896c92e",
- "updated": "2026-12-25T01:39:56+07:00",
+ "hash": "b0fdf797c67cd510",
+ "updated": "2026-12-25T04:01:15+07:00",
  "changes": {
-  "date": "<t:1798137596:f>",
+  "date": "<t:1798146075:f>",
   "items": [
-   "New: Mission Cards repainted in oil and gold leaf"
+   "New: Town Talk: citizens talk, and talk about what you did (in progress)"
   ]
  },
  "snapshot": {
@@ -155,7 +155,7 @@
     "area": "Mission",
     "needs_you": false,
     "branch": "feat/crusade-battle-line",
-    "updated": "2026-12-24",
+    "updated": "2026-12-25",
     "order": 948
    },
    "crusade-war-2": {
@@ -1819,6 +1819,15 @@
     "updated": "2026-11-23",
     "order": 917
    },
+   "town-talk": {
+    "title": "Town Talk: citizens talk, and talk about what you did",
+    "status": "doing",
+    "area": "Town",
+    "needs_you": false,
+    "branch": "feat/town-talk",
+    "updated": "2026-12-25",
+    "order": 1
+   },
    "tutorial": {
     "title": "Tutorial: spotlight cards + guided first night",
     "status": "done",
@@ -2603,28 +2612,28 @@
   },
   "branches": [
    {
-    "name": "feat/bl-column",
-    "ahead": 13,
+    "name": "feat/bl-pace",
+    "ahead": 22,
     "behind": 0,
     "date": "2026-12-25",
-    "subject": "fix(crusade): a bent column straightens before it forms its line",
+    "subject": "test(crusade): a column sent back over its own trail keeps its ranks to a run",
     "pushed": false
    },
    {
     "name": "feat/crusade-battle-line",
-    "ahead": 12,
+    "ahead": 19,
     "behind": 0,
     "date": "2026-12-25",
-    "subject": "docs: the battle line's plan after Task 2 (a bent column, the pots, the wrap's cases)",
+    "subject": "feat(crusade): the front two rows fight, on both sides",
     "pushed": false
    },
    {
-    "name": "ci/feat-oil-cards",
-    "ahead": 2,
+    "name": "feat/people-hd",
+    "ahead": 4,
     "behind": 0,
     "date": "2026-12-25",
-    "subject": "feat(cards): Mission Cards repainted in oil and gold leaf, night and day",
-    "pushed": true
+    "subject": "feat(people): sharper people drawn at three quarters, lamplight on people eased",
+    "pushed": false
    },
    {
     "name": "feat/staging",
@@ -2635,12 +2644,20 @@
     "pushed": true
    },
    {
-    "name": "feat/oil-cards",
+    "name": "feat/town-talk",
     "ahead": 2,
     "behind": 0,
     "date": "2026-12-25",
     "subject": "feat(cards): Mission Cards repainted in oil and gold leaf, night and day",
     "pushed": false
+   },
+   {
+    "name": "ci/battle-line",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-25",
+    "subject": "ci: check run of the battle-line",
+    "pushed": true
    },
    {
     "name": "feat/crusade-war-4",

@@ -108,6 +108,8 @@ var believers := {}
 var opened := PackedStringArray(["aldermere"])
 ## The town the god last played in (an opened town).
 var last_town := "aldermere"
+## Town Talk: town id -> the god's last nights there, newest first (TownMemory.entry()); a town never played in has none.
+var town_nights := {}
 ## Crusade War: town id -> the god night its crusade arrives (absolute, so a save left while besieged stays besieged).
 var crusade_at := {}
 ## Crusade War: town id -> the militia veterans kept for it (at most a third of its host).
@@ -302,6 +304,13 @@ static func read(file: String) -> GodSlot:
 		for town: Variant in believers_in:
 			if town is String and Conquest.is_town(town) and (believers_in[town] is int or believers_in[town] is float):
 				s.believers[town] = clampi(int(believers_in[town]), 0, Conquest.population(town))
+	var nights_in_file: Variant = cfg.get_value(SECTION, "town_nights", {})
+	if nights_in_file is Dictionary:
+		for town: Variant in nights_in_file:
+			if town is String and Conquest.is_town(town):
+				var nights := TownMemory.clean(nights_in_file[town])
+				if not nights.is_empty():
+					s.town_nights[town] = nights
 	_read_town_ints(cfg, "crusade_at", s.crusade_at, 0)
 	_read_town_ints(cfg, "veterans", s.veterans, 0)
 	for town: String in s.veterans.keys():
@@ -330,6 +339,17 @@ static func read(file: String) -> GodSlot:
 		s.banked_wishes.remove_at(0)
 	s.ensure_starting()
 	return s
+
+
+## The nights `town` remembers of this god, newest first.
+func nights_in(town: String) -> Array:
+	return (town_nights.get(town, []) as Array).duplicate()
+
+
+## `night` (TownMemory.entry()) becomes the latest thing `town` remembers; an unknown town remembers nothing.
+func remember_night(town: String, night: Dictionary) -> void:
+	if Conquest.is_town(town):
+		town_nights[town] = TownMemory.add(nights_in(town), night)
 
 
 ## Writes the slot to `file`: every var under [god], with its own name as the key.
@@ -362,6 +382,7 @@ func write(file: String) -> Error:
 	cfg.set_value(SECTION, "loadout", loadout)
 	cfg.set_value(SECTION, "seed", seed)
 	cfg.set_value(SECTION, "believers", believers)
+	cfg.set_value(SECTION, "town_nights", town_nights)
 	cfg.set_value(SECTION, "crusade_at", crusade_at)
 	cfg.set_value(SECTION, "veterans", veterans)
 	cfg.set_value(SECTION, "named", named)

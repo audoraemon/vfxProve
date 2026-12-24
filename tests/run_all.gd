@@ -59,6 +59,7 @@ const SUITES := [
 	"res://tests/test_town_round7.gd",
 	"res://tests/test_town_round9.gd",
 	"res://tests/test_animals.gd",
+	"res://tests/test_town_memory.gd",
 	"res://tests/test_children.gd",
 	"res://tests/test_mission_sounds.gd",
 	"res://tests/test_level_sound.gd",

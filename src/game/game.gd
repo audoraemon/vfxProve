@@ -1993,7 +1993,7 @@ func _abandon_night() -> void:
 	_hub_line = ""
 	if god == null or god.in_night == "":
 		return
-	_hub_line = String(GodNight.forfeit(god, _mission.carried_alive() if is_instance_valid(_mission) else -1).line)
+	_hub_line = String(GodNight.forfeit(god, _mission.carried_alive() if is_instance_valid(_mission) else -1, {}).line)
 	_write_god()
 
 

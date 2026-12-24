@@ -26,6 +26,8 @@ static func run(t) -> void:
 		_design(t, d, plain[d], img)
 	_animals(t)
 	_tag(t)
+	_size(t)
+	_light(t)
 	_set_hd(was)
 
 
@@ -75,6 +77,8 @@ static func _animals(t) -> void:
 
 ## A map tag sits over the taller head, and comes down again with today's art.
 static func _tag(t) -> void:
+	var was_scale := PeopleArt.hd_scale
+	PeopleArt.set_hd_scale(1.0)
 	var p := Person.new()
 	p.soldier = true
 	p._design()
@@ -84,3 +88,41 @@ static func _tag(t) -> void:
 	p._design()
 	t.check(p.tag_head() == Person.TAG_HEAD_SOLDIER, "and is back at today's height without the sharper art")
 	p.free()
+	PeopleArt.set_hd_scale(was_scale)
+	_set_hd(true)
+
+
+## At the size they are drawn the sharper people stand as tall as today's, feet on the same spot, whoever draws them.
+static func _size(t) -> void:
+	t.check(is_equal_approx(PeopleArt.HD_SCALE, 0.75), "the sharper people are drawn at three quarters")
+	var was_scale := PeopleArt.hd_scale
+	PeopleArt.set_hd_scale(PeopleArt.HD_SCALE)
+	for d in PILOT:
+		var info := PeopleArt.info(d)
+		var at := Vector2(40, 60)
+		var r := PeopleArt.dst(info, at)
+		t.check(r.size.is_equal_approx((info[3] as Vector2) * 0.75), "%s: the cell is drawn at three quarters" % d)
+		t.check((r.position + (info[2] as Vector2) * 0.75).is_equal_approx(at) and Person.sprite_dst(d, at) == r, "%s: his feet stay on the spot" % d)
+		t.check(PeopleArt.extra_height(d) <= 1, "%s: his marks sit where today's do (%d)" % [d, PeopleArt.extra_height(d)])
+	t.check(PeopleArt.scale_of("resident_b") == 1.0 and PeopleArt.info("resident_b")[7] == 1.0, "today's art keeps its own size")
+	PeopleArt.set_hd_scale(was_scale)
+
+
+## Lamplight on a figure: untouched while dim, eased near a lamp, the lamp's side still the warmer one.
+static func _light(t) -> void:
+	var tint := Color(1.03, 0.93, 0.8)
+	var dim := DummyEnemy.lit(Color(0, 0, 0), 1.0, tint)
+	t.check(dim.is_equal_approx(Color(tint.r, tint.g, tint.b)), "no lamp: the evening's own colour")
+	var last := 0.0
+	var rising := true
+	var under := true
+	var warm := true
+	for i in 21:
+		var c := DummyEnemy.lit(Color(1.0, 0.7, 0.35) * (float(i) * 0.1), 1.0, tint)
+		var top := maxf(c.r, maxf(c.g, c.b))
+		rising = rising and top >= last - 0.0001
+		under = under and top <= DummyEnemy.LIGHT_TOP + 0.0001
+		warm = warm and is_equal_approx(c.a, 1.0) and c.r >= c.g and c.g >= c.b and c.b > 0.45
+		last = top
+	t.check(rising and under, "nearer a lamp he is brighter, never past LIGHT_TOP (%.2f)" % last)
+	t.check(warm, "he is lit warm, and his blues do not go out")

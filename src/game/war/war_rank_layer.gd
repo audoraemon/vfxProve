@@ -267,11 +267,13 @@ func _light_ranks(glow: bool) -> void:
 	_ranks.refresh()
 	var n := _ranks.size()
 	_lit.resize(n)
-	var gain := DummyEnemy.LIGHT_GAIN / maxf(lights.ambient, 0.01)
+	var amb := maxf(lights.ambient, 0.01)
+	var t := lights.tint
 	for i in n:
 		if _ranks.is_living(i):
-			var l := lights.sample(_ranks.pos[i])
-			_lit[i] = Color(1.0 + l.r * gain, 1.0 + l.g * gain, 1.0 + l.b * gain)
+			# As a figure on his own is lit (DummyEnemy.lit), over the layer's modulate: ambient times tint.
+			var c := DummyEnemy.lit(lights.sample(_ranks.pos[i]), amb, t)
+			_lit[i] = Color(c.r / maxf(amb * t.r, 0.01), c.g / maxf(amb * t.g, 0.01), c.b / maxf(amb * t.b, 0.01))
 
 
 ## The colour rank `i` is drawn in, under the layer's modulate.
@@ -481,6 +483,7 @@ func _draw() -> void:
 		size.y = maxf(foot.y - Person.SPRITE_WAIST, 1.0)
 		foot.y -= KNEEL_DROP
 	# The shadows of all of them first, from the people atlas's white square as a Person's: one run of draws, whichever atlas the design is in (the war atlas has no white).
+	var k: float = _info[7]
 	drawn_shadow = Person.foot_shadow(Rect2(-4, -1, 9, 2), DummyEnemy.COL_SHADOW)
 	var white := PeopleArt.white_rect()
 	var people := PeopleArt.atlas()
@@ -499,7 +502,7 @@ func _draw() -> void:
 		else:
 			var frame := int(floorf((t + phase[i]) * fps))
 			src = Rect2(block + Vector2((frame % n) * cell.x, row * cell.y), size)
-		draw_texture_rect_region(atlas, Rect2(_rel[i] - foot, size), src, _lit_faded(i))
+		draw_texture_rect_region(atlas, Rect2(_rel[i] - foot * k, size * k), src, _lit_faded(i))
 	drawn_last = _order.size()
 
 

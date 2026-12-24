@@ -285,6 +285,5 @@ func _draw() -> void:
 		var n: int = info[4][row]
 		var cell: Vector2 = info[3]
 		var src := Rect2(info[0] + Vector2((n - 1) * cell.x, row * cell.y), cell)
-		var foot: Vector2 = info[2]
-		draw_texture_rect_region(info[6], Rect2(Iso.ground_to_screen(r.pos) - foot, cell), src)
+		draw_texture_rect_region(info[6], PeopleArt.dst(info, Iso.ground_to_screen(r.pos)), src)
 		_shown += 1

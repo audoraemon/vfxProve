@@ -4143,8 +4143,7 @@ static func _src_of(info: Array, row: int, frame: int, n: int) -> Rect2:
 
 ## The rect that puts a design's feet on `foot_at` (a design's info table).
 static func _dst_of(info: Array, foot_at: Vector2) -> Rect2:
-	var foot: Vector2 = info[2]
-	return Rect2(foot_at - foot, info[3] as Vector2)
+	return PeopleArt.dst(info, foot_at)
 
 
 ## The atlas rect `_draw_sprite` cuts for `design`'s animation `anim` (a PeopleArt.ANIMS index), `facing` (PeopleArt.Facing) and `frame`: a figure drawn
@@ -4178,11 +4177,12 @@ func _draw_sprite(lift: int, top_only: int) -> void:
 	var dst := _dst_of(_design_info, Vector2(0.0, lift))
 	# A child in a grown-up's design (its own not in the atlas yet): smaller, its feet where they were.
 	var sk := CHILD_STAND_IN_SCALE if is_child() and not _design_name.begins_with("child") else draw_scale
+	sk *= _design_info[7] as float
 	if sk != 1.0:
 		dst = Rect2(Vector2(-foot.x * sk, -foot.y * sk + lift), src.size * sk)
 	if top_only != 0:
 		# The laser's cut: only what is above the waist slides off; DummyEnemy draws the legs left standing.
-		var keep := maxf(foot.y - SPRITE_WAIST - float(_design_taller / 2), 1.0)
+		var keep := maxf(foot.y - (SPRITE_WAIST + float(_design_taller / 2)) / (_design_info[7] as float), 1.0)
 		src.size.y = keep
 		sil.size.y = keep
 		dst.size.y = keep * sk

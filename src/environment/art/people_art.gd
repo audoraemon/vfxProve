@@ -60,6 +60,11 @@ static var _war_manifest := {}
 static var _war_atlas: Texture2D
 ## The sharper people on: read from the command line once, or by set_hd().
 static var hd := "--sprites=hd" in OS.get_cmdline_user_args()
+## How large the sharper people are drawn: at 0.75 a resident's 22 pixels stand as tall as the people atlas's 17, and a door still fits him (at 1, one art
+## pixel to one world pixel, he read as a giant). The world is drawn at the screen's own resolution, so the smaller figure keeps its pixels.
+## `-- --sprite-scale=1` tries another size.
+const HD_SCALE := 0.75
+static var hd_scale := _scale_arg()
 static var _hd_designs := {}
 static var _hd_cell := Vector2(32, 32)
 static var _hd_atlas: Texture2D
@@ -124,7 +129,40 @@ static func in_hd(design: String) -> bool:
 
 ## How many pixels taller than the people atlas's figure the design stands: what is drawn over a head (marks, a crown) is raised by it.
 static func extra_height(design: String) -> int:
-	return int(_hd_designs[design].get("taller", 0)) if in_hd(design) else 0
+	return maxi(roundi((FIGURE_H + float(_hd_designs[design].get("taller", 0))) * hd_scale - FIGURE_H), 0) if in_hd(design) else 0
+
+
+## The people atlas's own figure, feet to crown: what "taller" is measured from.
+const FIGURE_H := 17.0
+
+
+## How large `design` is drawn against its own pixels.
+static func scale_of(design: String) -> float:
+	return hd_scale if in_hd(design) else 1.0
+
+
+## Where a frame of the design `info` is of (info()) is drawn with its feet on `at`.
+static func dst(design_info: Array, at: Vector2) -> Rect2:
+	var k: float = design_info[7]
+	return Rect2(at - (design_info[2] as Vector2) * k, (design_info[3] as Vector2) * k)
+
+
+## How far above its feet the top of the design's cell is drawn: what a shimmer or a grey reads as its height.
+static func head_y(design: String) -> float:
+	return foot(design).y * scale_of(design)
+
+
+static func set_hd_scale(s: float) -> void:
+	hd_scale = s
+	_info = {}
+	generation += 1
+
+
+static func _scale_arg() -> float:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--sprite-scale="):
+			return clampf(float(a.trim_prefix("--sprite-scale=")), 0.5, 1.0)
+	return HD_SCALE
 
 
 static func reload() -> void:
@@ -273,7 +311,7 @@ static func info(design: String) -> Array:
 		for f in DIR_NAMES.size():
 			counts.append(frame_count(design, anim, f))
 	var made := [Vector2(d.block[0], d.block[1]), Vector2(d.sil[0], d.sil[1]), foot(design), cell_of(design), counts,
-		int(d.get("own", 0)), atlas_for(design)]
+		int(d.get("own", 0)), atlas_for(design), scale_of(design)]
 	_info[design] = made
 	return made
 

@@ -683,9 +683,14 @@ static func sheet(b: Breed) -> Dictionary:
 		var meta: Variant = JSON.parse_string(FileAccess.get_file_as_string(path + ".json"))
 		if meta is Dictionary:
 			out = {"tex": load(path), "cell": int(meta.cell), "foot": Vector2(meta.foot[0], meta.foot[1]),
-				"frames": meta.frames}
+				"frames": meta.frames, "hd": path.begins_with(PeopleArt.HD_DIR)}
 	_sheets[b] = out
 	return out
+
+
+## How large the sheet is drawn: the sharper animals at the sharper people's size (PeopleArt.hd_scale).
+static func _sheet_scale(sh: Dictionary) -> float:
+	return PeopleArt.hd_scale if sh.get("hd", false) else 1.0
 
 
 func _pose_now() -> StringName:
@@ -776,7 +781,8 @@ func _draw() -> void:
 			var c: int = dsh.cell
 			var ft: Vector2 = dsh.foot
 			draw_set_transform(Vector2(0, -2) + _draw_off, PI / 2.0 * facing, Vector2(0.8, 1.0))
-			draw_texture_rect_region(dsh.tex, Rect2(-ft.x, -ft.y * 0.5, c, c), Rect2(0, 0, c, c),
+			var dk := _sheet_scale(dsh)
+			draw_texture_rect_region(dsh.tex, Rect2(-ft.x * dk, -ft.y * 0.5 * dk, c * dk, c * dk), Rect2(0, 0, c, c),
 					Color(0.6, 0.55, 0.55))
 			draw_set_transform(_draw_off)
 			return
@@ -821,7 +827,8 @@ func _draw_sheet(sh: Dictionary, tint: Color, lift := Vector2.ZERO) -> void:
 	var foot: Vector2 = sh.foot
 	var src := Rect2((f % 100) * cell, (f / 100) * cell, cell, cell)
 	draw_set_transform(lift.round() + _draw_off, 0.0, Vector2(float(facing), 1.0))
-	draw_texture_rect_region(sh.tex, Rect2(-foot.x, -foot.y, cell, cell), src, tint)
+	var k := _sheet_scale(sh)
+	draw_texture_rect_region(sh.tex, Rect2(-foot.x * k, -foot.y * k, cell * k, cell * k), src, tint)
 	draw_set_transform(_draw_off)
 
 
@@ -844,10 +851,9 @@ func _draw_zombie(tint: Color) -> void:
 		var frame := int(_anim * rate) % n if anim == 1 else int(_hover_t * 3.0) % n
 		var cell: Vector2 = info[3]
 		var src := Rect2(info[0] + Vector2(frame * cell.x, (anim * 4 + f) * cell.y), cell)
-		var foot: Vector2 = info[2]
-		draw_texture_rect_region(info[6], Rect2(-foot, cell), src, col)
+		draw_texture_rect_region(info[6], PeopleArt.dst(info, Vector2.ZERO), src, col)
 		if not back and eyes.a > 0.0:
-			var ey := -(foot.y - 6.0)
+			var ey := -(PeopleArt.head_y(worn) - 6.0)
 			draw_rect(Rect2(-1, ey, 1, 1), eyes)
 			draw_rect(Rect2(1, ey, 1, 1), eyes)
 		return

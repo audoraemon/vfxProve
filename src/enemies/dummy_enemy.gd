@@ -25,6 +25,13 @@ const HELD_KINDS: Array[StringName] = [&"deathmark", &"choke", &"verdict", &"bou
 const LIGHT_HZ := 20.0
 ## How strongly the light of torches and effects shows on a unit.
 const LIGHT_GAIN := 2.5
+## Lamplight on a figure is eased from LIGHT_KNEE toward LIGHT_TOP (its brightest channel, the hue kept), and only LIGHT_HUE of the lamp's own colour is laid on:
+## past that a face or a robe under a lamp burned out to flat yellow-white.
+const LIGHT_KNEE := 1.05
+const LIGHT_TOP := 1.3
+const LIGHT_HUE := 0.6
+## False: the light as it was, unlimited (for before-and-after pictures).
+static var light_limited := true
 const BenchProf := preload("res://src/core/bench_prof.gd")
 
 
@@ -158,7 +165,19 @@ func take_light() -> void:
 	var l := lights.sample(ground_pos)
 	var amb := lights.ambient
 	var t := lights.tint
-	modulate = Color((amb + l.r * LIGHT_GAIN) * t.r, (amb + l.g * LIGHT_GAIN) * t.g, (amb + l.b * LIGHT_GAIN) * t.b, modulate.a)
+	modulate = Color(lit(l, amb, t), modulate.a)
+
+
+## The colour a figure is multiplied by under the light `l` (LightField.sample()), the world's ambient `amb` and its tint `t`.
+static func lit(l: Color, amb: float, t: Color) -> Color:
+	var c := Color((amb + l.r * LIGHT_GAIN) * t.r, (amb + l.g * LIGHT_GAIN) * t.g, (amb + l.b * LIGHT_GAIN) * t.b)
+	var top := maxf(c.r, maxf(c.g, c.b))
+	if not light_limited or top <= LIGHT_KNEE:
+		return c
+	var room := LIGHT_TOP - LIGHT_KNEE
+	var eased := LIGHT_KNEE + room * (1.0 - exp(-(top - LIGHT_KNEE) / room))
+	var own := Color(t.r, t.g, t.b) * (eased / maxf(t.r, maxf(t.g, t.b)))
+	return Color(own.lerp(c * (eased / top), LIGHT_HUE), 1.0)
 
 
 ## Whether anyone can see the unit: always, unless a subclass knows what the camera shows (Person.view).

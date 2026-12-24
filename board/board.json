@@ -1,8 +1,8 @@
 {
- "hash": "b91899d6a5a1acfe",
- "updated": "2026-12-24T07:59:11+07:00",
+ "hash": "47738eb08dabea56",
+ "updated": "2026-12-24T15:27:23+07:00",
  "changes": {
-  "date": "<t:1798073951:f>",
+  "date": "<t:1798100843:f>",
   "items": []
  },
  "snapshot": {
@@ -2556,11 +2556,19 @@
   },
   "branches": [
    {
-    "name": "feat/crusade-war-4",
-    "ahead": 98,
+    "name": "feat/cw4-fix-engines-hole",
+    "ahead": 128,
     "behind": 0,
     "date": "2026-12-24",
-    "subject": "fix: Results says what the captains chose after a played crusade",
+    "subject": "fix(crusade): no engine stands for good at a hole",
+    "pushed": false
+   },
+   {
+    "name": "feat/crusade-war-4",
+    "ahead": 126,
+    "behind": 0,
+    "date": "2026-12-24",
+    "subject": "docs: the scripted players of Ruin and Death, and where the gate is judged",
     "pushed": false
    },
    {
@@ -2569,30 +2577,94 @@
     "behind": 1,
     "date": "2026-12-24",
     "subject": "feat(cube): the first review - two-sided waves, living believers, 25% notices, the awakening scene",
-    "pushed": false
+    "pushed": true
+   },
+   {
+    "name": "ci/cw4-lab-a",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-24",
+    "subject": "ci: battle lab a",
+    "pushed": true
+   },
+   {
+    "name": "ci/cw4-lab-b",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-24",
+    "subject": "ci: battle lab b",
+    "pushed": true
+   },
+   {
+    "name": "ci/cw4-lab-c",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-24",
+    "subject": "ci: battle lab c",
+    "pushed": true
+   },
+   {
+    "name": "ci/cw4-lab-d",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-24",
+    "subject": "ci: battle lab d",
+    "pushed": true
+   },
+   {
+    "name": "ci/cw4-lab-e",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-24",
+    "subject": "ci: battle lab e",
+    "pushed": true
+   },
+   {
+    "name": "ci/cw4-lab-g1",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-24",
+    "subject": "ci: battle lab g1",
+    "pushed": true
+   },
+   {
+    "name": "ci/cw4-lab-o",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-24",
+    "subject": "ci: battle lab o",
+    "pushed": true
+   },
+   {
+    "name": "ci/cw4-lab-p",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-24",
+    "subject": "ci: battle lab p",
+    "pushed": true
    },
    {
     "name": "ci/cw4-merged",
     "ahead": 1,
-    "behind": 62,
+    "behind": 0,
     "date": "2026-12-24",
     "subject": "ci: check run of cw4 merged",
     "pushed": true
    },
    {
     "name": "feat/staging",
-    "ahead": 0,
+    "ahead": 1,
     "behind": 0,
     "date": "2026-12-24",
-    "subject": "feat(cards): full-card paintings, two-beat phrases, tonight's sky and record",
+    "subject": "feat(cards): day and night paintings, Almendra lettering, whole Hunt names",
     "pushed": true
    },
    {
     "name": "feat/tarot-cards",
-    "ahead": 0,
+    "ahead": 1,
     "behind": 0,
     "date": "2026-12-24",
-    "subject": "feat(cards): full-card paintings, two-beat phrases, tonight's sky and record",
+    "subject": "feat(cards): day and night paintings, Almendra lettering, whole Hunt names",
     "pushed": false
    },
    {

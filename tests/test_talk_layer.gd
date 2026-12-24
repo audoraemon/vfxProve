@@ -1,0 +1,456 @@
+extends RefCounted
+## Town Talk Task 4: the layer that shows talk. A mark over each group from far away, words close up or under a resting
+## mouse; never on top of a plate, a tag or each other; redrawn only when something changed.
+
+const CM := preload("res://tests/test_clear_mind.gd")
+const VIEW := Vector2(640, 360)
+## Daily rows of the test's own, so a bubble's size does not hang on the words in TalkText. Two rows of words each.
+const ROWS: Array = [
+	{"topic": &"daily", "lines": ["The granary burned with no fire near it.", "My mother says a god is angry at us."]},
+]
+## Far from every mark, so the mouse rests on nothing.
+const AWAY := Vector2(4, 200)
+
+
+static func run(t) -> void:
+	await t.process_frame  # the tree is live only now: the HUD must be in it for tag_layer_on()
+	_zoom(t)
+	_on_screen(t)
+	_choose(t)
+	_atlas(t)
+	var w := _world(t)
+	_hud_plates(t, w)
+	_places(t, w)
+	_near_words(t, w)
+	_hover(t, w)
+	_folded(t, w)
+	_keep_clear(t, w)
+	_apart(t, w)
+	_before(t, w)
+	_fades(t, w)
+	_still(t, w)
+	_hidden(t, w)
+	_freed(t, w)
+	_done(w)
+
+
+static func _zoom(t) -> void:
+	t.check(not TalkLayer.near_open(false, 1.10) and TalkLayer.near_open(false, 1.15), "the words open at 1.15")
+	t.check(TalkLayer.near_open(true, 1.10) and not TalkLayer.near_open(true, 1.04), "and close under 1.05")
+
+
+static func _on_screen(t) -> void:
+	for view: Vector2 in [Vector2(640, 360), Vector2(1146, 360), Vector2(640, 480)]:
+		for tail: Vector2 in [Vector2(2, 2), Vector2(view.x - 2, 4), Vector2(view.x * 0.5, view.y - 2), Vector2(3, view.y - 3)]:
+			var r := TalkLayer.bubble(Vector2(118, 24), tail, view)
+			t.check(Rect2(Vector2.ZERO, view).encloses(r), "a bubble at %s stays on a %s screen" % [tail, view])
+	var over := TalkLayer.bubble(Vector2(100, 24), Vector2(300, 200), VIEW)
+	t.check(over == Rect2(246, 169, 108, 28), "in the open it stands centred over its tail, 4 units each side (%s)" % over)
+
+
+static func _choose(t) -> void:
+	var cands: Array = []
+	for i in 20:
+		cands.append({"at": Vector2(40 + 30 * (i % 10), 100 + 40 * (i / 10)), "topic": &"daily"})
+	for i in 5:
+		cands.append({"at": Vector2(-50 - 30 * i, 100), "topic": &"now"})
+	var got := TalkLayer.choose(cands, VIEW, TalkLayer.MARKS_MAX)
+	t.check(got.size() == 14, "no more than 14 marks (%d)" % got.size())
+	var on := true
+	for c: Dictionary in got:
+		on = on and Rect2(Vector2.ZERO, VIEW).has_point(c.at)
+	t.check(on, "none of them off the screen")
+	cands.append({"at": Vector2(600, 320), "topic": &"now"})
+	cands.append({"at": Vector2(40, 320), "topic": &"faith"})
+	got = TalkLayer.choose(cands, VIEW, 3)
+	t.check(got[0].topic == &"now", "a deed comes before daily talk that is nearer the middle (%s)" % [got[0]])
+	t.check(got[1].topic == &"daily" and got[2].topic == &"daily", "a believer's talk has no such place")
+	var near: Array = [{"at": Vector2(320, 180), "topic": &"daily"}, {"at": Vector2(327, 180), "topic": &"daily"},
+		{"at": Vector2(335, 180), "topic": &"daily"}]
+	got = TalkLayer.choose(near, VIEW, 14)
+	t.check(got.size() == 2 and got[0].at.x == 320.0 and got[1].at.x == 335.0, "two marks never lie on each other (%s)" % [got])
+
+
+static func _atlas(t) -> void:
+	var image := TalkMarks.image()
+	var seen := {}
+	var marks: Array = [&"dots", &"lightning", &"fire", &"wind", &"water", &"crack", &"sick", &"skull", &"eye", &"bell",
+		&"sword", &"sun"]
+	var whole := true
+	var filled := true
+	for mark: StringName in marks:
+		for mood: StringName in TalkLayer.FILL:
+			var r := TalkMarks.region(mark, mood)
+			whole = whole and r.size == Vector2(TalkMarks.CELL) and Rect2(Vector2.ZERO, image.get_size()).encloses(r)
+			seen[r] = true
+			var count := 0
+			for y in int(r.size.y):
+				for x in int(r.size.x):
+					if image.get_pixel(int(r.position.x) + x, int(r.position.y) + y).a > 0.0:
+						count += 1
+			filled = filled and count >= 12
+	t.check(whole and seen.size() == 48, "each mark and mood has a region of its own (%d)" % seen.size())
+	t.check(filled, "with a picture in it")
+	var looks := true
+	for look: StringName in TownTalk.LOOK_MARKS:
+		looks = looks and TalkMarks.PICTURES.has(TownTalk.LOOK_MARKS[look])
+	t.check(looks, "every mark TownTalk gives has a picture")
+	var r := TalkMarks.region(&"dots", &"worry")
+	var tip := Vector2i(r.position) + Vector2i(TalkMarks.CELL.x / 2, TalkMarks.CELL.y - 1)
+	t.check(image.get_pixelv(tip).is_equal_approx(TalkLayer.INK) and image.get_pixelv(tip - Vector2i(0, 1)).is_equal_approx(TalkLayer.FILL[&"worry"]),
+		"the tail ends in the bottom middle of the cell")
+	t.check(TalkMarks.atlas() == TalkMarks.atlas() and TalkMarks.atlas().get_size() == Vector2(image.get_size()), "one atlas, made once")
+
+
+## A HUD on a 640 x 360 screen over a town, and the layer before it. The world is shown one world pixel to one unit.
+static func _world(t) -> Dictionary:
+	var made := CM._setup()
+	var crowd: Crowd = made[0]
+	var town := Town.new()
+	town.build(made[1])
+	var rules := Rules.new().setup(PackedStringArray(["heaven", "tsunami", "cinder", "nova"]), null, made[1], made[3], crowd, town)
+	var aim := Targeting.new().setup(rules, crowd)
+	var screen := Control.new()
+	screen.size = VIEW
+	t.root.add_child(screen)
+	var view := SubViewport.new()
+	t.root.add_child(view)
+	var hud := Hud.new().setup(rules, crowd, town, aim)
+	hud.world_viewport = view
+	var talk := TownTalk.new()
+	talk.rows = ROWS
+	var camera := CameraShake.new()
+	camera.zoom_to(0.85)
+	var layer := TalkLayer.new().setup(talk, hud, camera)
+	screen.add_child(layer)
+	screen.add_child(hud)
+	layer.set_process(false)
+	hud.set_process(false)
+	WorldView.test_mouse = AWAY
+	return {"made": made, "screen": screen, "view": view, "hud": hud, "talk": talk, "camera": camera, "layer": layer}
+
+
+static func _done(w: Dictionary) -> void:
+	WorldView.test_mouse = Vector2.INF
+	var talk: TownTalk = w.talk
+	talk.talks.clear()
+	talk.shouts.clear()
+	talk.free()
+	(w.screen as Node).free()
+	(w.view as Node).free()
+	(w.camera as Node).free()
+	CM._done(w.made)
+
+
+## Stands `p` so that a mark's tail over its head would be at `tip`.
+static func _stand(p: Person, tip: Vector2) -> void:
+	p.position = Vector2.ZERO
+	p._draw_origin = Vector2.ZERO
+	p.position = tip + Vector2(0, 1) - p.tag_top()
+
+
+## A talk of two, `at` being the first speaker's tip; the other stands 7 units to the right.
+static func _talk(w: Dictionary, at: Vector2, topic := &"daily") -> TownTalk.Talk:
+	var talk: TownTalk = w.talk
+	var crowd: Crowd = w.made[0]
+	var t := TownTalk.Talk.new()
+	var n: int = talk.talks.size() * 2
+	for i in 2:
+		var p: Person = crowd.citizens[n + i]
+		_stand(p, at + Vector2(7 * i, 0))
+		t.people.append(p)
+		t.ids.append(p.get_instance_id())
+	t.topic = topic
+	t.mark = &"dots" if topic == &"daily" else &"fire"
+	t.mood = &"daily" if topic == &"daily" else &"worry"
+	t.facts = {"role": [], "people": 2, "solo": false, "light": &"day", "state": &"calm"}
+	talk.talks.append(t)
+	return t
+
+
+## A fresh start: nobody talking, nothing shown, the camera at play zoom, the mouse on nothing.
+static func _fresh(w: Dictionary) -> TalkLayer:
+	var talk: TownTalk = w.talk
+	var layer: TalkLayer = w.layer
+	talk.talks.clear()
+	talk.shouts.clear()
+	layer.folded = Callable()
+	layer.shown = Callable()
+	WorldView.test_mouse = AWAY
+	(w.camera as CameraShake).zoom_to(0.85)
+	layer.advance(1.0)
+	layer.advance(1.0)
+	return layer
+
+
+static func _of(layer: TalkLayer, kind: int) -> Array:
+	return layer.drawn().filter(func(i: TalkLayer.Item) -> bool: return i.kind == kind)
+
+
+static func _hud_plates(t, w: Dictionary) -> void:
+	var hud: Hud = w.hud
+	var plates := hud.plates()
+	var whole := true
+	for r in plates:
+		whole = whole and r.has_area()
+	t.check(whole and plates.has(hud.slots_rect()) and plates.has(hud.clock_rect(VIEW.x)), "plates() holds the slots and the clock, nothing empty (%s)" % [plates])
+	var tag := MapTag.new()
+	hud._layout = [{"tag": tag, "c": Vector2(200, 200), "mode": "map", "label": Rect2(180, 180, 40, 10), "show": true},
+		{"tag": tag, "c": Vector2(400, 200), "mode": "map", "label": Rect2(380, 180, 40, 10), "show": false},
+		{"tag": tag, "c": Vector2(900, 200), "mode": "", "label": Rect2(880, 180, 40, 10), "show": false}]
+	plates = hud.plates()
+	var diamond := Rect2(Vector2(200, 200) - Vector2.ONE * tag.size, Vector2.ONE * tag.size * 2.0)
+	t.check(plates.has(Rect2(180, 180, 40, 10)) and plates.has(diamond), "a tag's label and diamond are plates")
+	t.check(not plates.has(Rect2(380, 180, 40, 10)) and not plates.has(Rect2(880, 180, 40, 10)), "a label that is not shown is none")
+	hud._layout = []
+
+
+static func _places(t, w: Dictionary) -> void:
+	var layer := _fresh(w)
+	var talk := _talk(w, Vector2(300, 200))
+	layer.advance(1.0)
+	var marks := _of(layer, TalkLayer.MARK)
+	t.check(marks.size() == 1 and _of(layer, TalkLayer.BUBBLE).is_empty(), "far away a talk is a mark")
+	t.check(marks.size() == 1 and marks[0].box == Rect2(293, 184, 15, 16), "its tail's tip over the speaker's head (%s)" % [marks[0].box if marks else null])
+	t.check(talk.lines.is_empty(), "and its words are not asked for")
+	var p: Person = talk.people[0]
+	p.position.y += 0.4
+	layer.advance(1.0)
+	marks = _of(layer, TalkLayer.MARK)
+	t.check(marks.size() == 1 and marks[0].box.position == marks[0].box.position.round(), "on whole units")
+
+
+static func _near_words(t, w: Dictionary) -> void:
+	var layer := _fresh(w)
+	for at: Vector2 in [Vector2(320, 190), Vector2(160, 190), Vector2(480, 190), Vector2(320, 300), Vector2(60, 100)]:
+		_talk(w, at)
+	(w.camera as CameraShake).zoom_to(1.2)
+	layer.advance(1.0)
+	var bubbles := _of(layer, TalkLayer.BUBBLE)
+	t.check(bubbles.size() == 3, "close up three groups open (%d)" % bubbles.size())
+	t.check(_of(layer, TalkLayer.MARK).size() == 2, "the others keep their mark (%d)" % _of(layer, TalkLayer.MARK).size())
+	var talks: Array = (w.talk as TownTalk).talks
+	t.check(not talks[0].lines.is_empty() and not talks[3].lines.is_empty() and talks[4].lines.is_empty(), "those nearest the middle of the screen")
+	var two: bool = bubbles.size() == 3 and bubbles[0].rows.size() == 2
+	t.check(two, "their words are cut in rows")
+	if two:
+		var wide := 0.0
+		for row: String in bubbles[0].rows:
+			wide = maxf(wide, UiTheme.width(row, UiTheme.TEXT_S))
+		t.check(wide <= TalkLayer.WORDS_W and bubbles[0].box.size == Vector2(ceilf(wide) + 8.0, 28.0), "as wide as the widest row (%s %s)" % [bubbles[0].box.size, wide])
+	(w.camera as CameraShake).zoom_to(1.10)
+	layer.advance(1.0)
+	t.check(_of(layer, TalkLayer.BUBBLE).size() == 3, "they stay open at 1.10")
+	(w.camera as CameraShake).zoom_to(1.0)
+	layer.advance(1.0)
+	t.check(_of(layer, TalkLayer.BUBBLE).is_empty() and _of(layer, TalkLayer.MARK).size() == 5, "and fold back under 1.05")
+	var shout := TownTalk.Talk.new()
+	var p: Person = (w.made[0] as Crowd).citizens[30]
+	_stand(p, Vector2(200, 260))
+	shout.shout = true
+	shout.people = [p]
+	shout.ids = [p.get_instance_id()]
+	shout.topic = &"now"
+	shout.mark = &"fire"
+	shout.mood = &"fear"
+	shout.lines = PackedStringArray(["Fire!"])
+	(w.talk as TownTalk).shouts.append(shout)
+	layer.advance(1.0)
+	t.check(_of(layer, TalkLayer.MARK).size() == 6, "a shout is a mark too")
+	(w.camera as CameraShake).zoom_to(1.2)
+	(w.talk as TownTalk).talks.clear()
+	layer.advance(1.0)
+	bubbles = _of(layer, TalkLayer.BUBBLE)
+	t.check(bubbles.size() == 1 and bubbles[0].rows == PackedStringArray(["Fire!"]), "and close up a word")
+
+
+static func _hover(t, w: Dictionary) -> void:
+	var layer := _fresh(w)
+	var talk := _talk(w, Vector2(300, 200))
+	var other := _talk(w, Vector2(100, 200))
+	layer.advance(1.0)
+	var on := Vector2(300, 192)
+	WorldView.test_mouse = on
+	layer.advance(0.1)
+	layer.advance(0.1)
+	t.check(_of(layer, TalkLayer.BUBBLE).is_empty() and talk.lines.is_empty(), "0.2 s of rest opens nothing")
+	layer.advance(0.06)
+	t.check(_of(layer, TalkLayer.BUBBLE).size() == 1 and not talk.lines.is_empty(), "0.25 s opens it, at any zoom")
+	t.check(other.lines.is_empty(), "and only it")
+	WorldView.test_mouse = on + Vector2(0, -20)
+	layer.advance(1.0)
+	t.check(_of(layer, TalkLayer.BUBBLE).size() == 1, "the mouse may move onto its words")
+	WorldView.test_mouse = AWAY
+	layer.advance(0.3)
+	t.check(_of(layer, TalkLayer.BUBBLE).size() == 1, "it stays 0.3 s after the mouse leaves")
+	layer.advance(0.11)
+	t.check(layer.drawn().filter(func(i: TalkLayer.Item) -> bool: return i.kind == TalkLayer.BUBBLE and i.wanted).is_empty(), "and closes after 0.4 s")
+	layer.advance(1.0)
+	WorldView.test_mouse = on
+	layer.advance(0.3)
+	t.check(_of(layer, TalkLayer.BUBBLE).size() == 1, "open again")
+	(w.talk as TownTalk).talks.erase(talk)
+	WorldView.test_mouse = Vector2(100, 192)
+	layer.advance(1.0)
+	t.check(other.lines.is_empty(), "its talk gone, the next mark under the mouse does not open at once")
+	layer.advance(0.2)
+	t.check(other.lines.is_empty(), "its rest starts from nothing")
+	layer.advance(0.06)
+	t.check(not other.lines.is_empty(), "and opens in its own time")
+
+
+static func _folded(t, w: Dictionary) -> void:
+	var layer := _fresh(w)
+	var talk := _talk(w, Vector2(300, 200))
+	layer.folded = func() -> bool: return true
+	(w.camera as CameraShake).zoom_to(1.2)
+	WorldView.test_mouse = Vector2(300, 192)
+	layer.advance(1.0)
+	layer.advance(1.0)
+	t.check(_of(layer, TalkLayer.BUBBLE).is_empty() and _of(layer, TalkLayer.MARK).size() == 1, "with a power picked words are marks")
+	t.check(talk.lines.is_empty(), "and a resting mouse opens nothing")
+	layer.folded = func() -> bool: return false
+	layer.advance(1.0)
+	t.check(_of(layer, TalkLayer.BUBBLE).size() == 1, "after the cast they open again")
+
+
+static func _keep_clear(t, w: Dictionary) -> void:
+	var layer := _fresh(w)
+	var hud: Hud = w.hud
+	var clock := hud.clock_rect(VIEW.x)
+	_talk(w, Vector2(320, clock.end.y + 18.0))
+	_talk(w, Vector2(hud.slots_rect().get_center()))
+	(w.camera as CameraShake).zoom_to(1.2)
+	layer.advance(1.0)
+	t.check(_of(layer, TalkLayer.BUBBLE).is_empty(), "a bubble that would cover a plate is not drawn")
+	var marks := _of(layer, TalkLayer.MARK)
+	t.check(marks.size() == 1 and not marks[0].box.intersects(clock), "it is drawn as its mark; a mark on a plate is not drawn (%d)" % marks.size())
+
+
+static func _apart(t, w: Dictionary) -> void:
+	var layer := _fresh(w)
+	var a := _talk(w, Vector2(320, 190))
+	var b := _talk(w, Vector2(350, 190))
+	(w.camera as CameraShake).zoom_to(1.2)
+	layer.advance(1.0)
+	var bubbles := _of(layer, TalkLayer.BUBBLE)
+	t.check(bubbles.size() == 1, "two bubbles never lie on each other (%d)" % bubbles.size())
+	t.check(_of(layer, TalkLayer.MARK).is_empty(), "and a mark under a bubble is not drawn")
+	t.check(not a.lines.is_empty() and not b.lines.is_empty(), "both were opened")
+	var first: TalkLayer.Item = _of(layer, TalkLayer.BUBBLE)[0]
+	var box := first.box
+	WorldView.test_mouse = Vector2(350, 180)  # where the hidden mark is, under the other's words
+	layer.advance(1.0)
+	layer.advance(1.0)
+	var after := _of(layer, TalkLayer.BUBBLE)
+	t.check(box.has_point(Vector2(350, 180)) and after.size() == 1 and after[0].box == box,
+		"a mark hidden under another's words is not opened through them")
+
+
+static func _before(t, w: Dictionary) -> void:
+	var layer := _fresh(w)
+	var talk := _talk(w, Vector2(320, 190))
+	(w.camera as CameraShake).zoom_to(1.2)
+	layer.advance(1.0)
+	t.check(_of(layer, TalkLayer.BEFORE).is_empty(), "the first line has none before it")
+	talk.line = 1
+	layer.advance(1.0)
+	var now := _of(layer, TalkLayer.BUBBLE)
+	var before := _of(layer, TalkLayer.BEFORE)
+	t.check(now.size() == 1 and before.size() == 1, "the line before stays")
+	if now.size() == 1 and before.size() == 1:
+		var p: TalkLayer.Item = now[0]
+		var b: TalkLayer.Item = before[0]
+		t.check(b.box.end.y == p.box.position.y - 1.0, "right above the present one (%s %s)" % [b.box, p.box])
+		t.check(b.box.get_center().x - p.box.get_center().x <= -11.0, "to the side its speaker stands on: the first spoke, on the left")
+		t.check(b.alpha() == 0.5 and p.alpha() == 1.0, "at half strength (%s)" % b.alpha())
+		t.check(b.rows == UiTheme.wrap(ROWS[0].lines[0], TalkLayer.WORDS_W, UiTheme.TEXT_S), "with its own words")
+	var p0: Person = talk.people[0]
+	var p1: Person = talk.people[1]
+	var clock := (w.hud as Hud).clock_rect(VIEW.x)
+	for at: Vector2 in [Vector2(450, 40), Vector2(clock.get_center().x, clock.end.y + 35.0)]:
+		_stand(p0, at)
+		_stand(p1, at + Vector2(7, 0))
+		layer.advance(1.0)
+		layer.advance(1.0)
+		t.check(_of(layer, TalkLayer.BUBBLE).size() == 1 and _of(layer, TalkLayer.BEFORE).is_empty(),
+			"left out where it would leave the screen or cover a plate, the present line stays (%s)" % at)
+
+
+static func _fades(t, w: Dictionary) -> void:
+	var layer := _fresh(w)
+	_talk(w, Vector2(300, 200))
+	layer.advance(0.06)
+	var marks := _of(layer, TalkLayer.MARK)
+	t.check(marks.size() == 1 and marks[0].alpha() == 0.5, "a mark appears over 0.12 s")
+	layer.advance(0.06)
+	t.check(_of(layer, TalkLayer.MARK)[0].alpha() == 1.0, "and is whole after it")
+	var talk: TownTalk.Talk = (w.talk as TownTalk).talks[0]
+	(w.talk as TownTalk).talks.clear()
+	layer.advance(0.1)
+	marks = _of(layer, TalkLayer.MARK)
+	t.check(marks.size() == 1 and marks[0].alpha() == 0.5, "it leaves over 0.2 s")
+	layer.advance(0.11)
+	t.check(layer.drawn().is_empty(), "and is gone")
+	(w.talk as TownTalk).talks.append(talk)
+	(w.camera as CameraShake).zoom_to(1.2)
+	layer.advance(1.0)
+	(w.camera as CameraShake).zoom_to(0.85)
+	layer.advance(0.1)
+	var bubbles := _of(layer, TalkLayer.BUBBLE)
+	t.check(bubbles.size() == 1 and bubbles[0].alpha() == 0.5 and _of(layer, TalkLayer.MARK).size() == 1,
+		"a closing bubble fades while its mark comes back under it")
+
+
+static func _still(t, w: Dictionary) -> void:
+	var layer := _fresh(w)
+	_talk(w, Vector2(300, 200))
+	layer.advance(1.0)
+	var redraws := layer.redraws
+	layer.advance(0.016)
+	layer.advance(0.016)
+	t.check(layer.redraws == redraws, "two frames with nothing changed ask for no redraw")
+	var p: Person = (w.talk as TownTalk).talks[0].people[0]
+	p.position.x += 3.0
+	layer.advance(0.016)
+	layer.advance(0.016)
+	t.check(layer.redraws == redraws + 1, "a mark that moved asks for one")
+	t.check(layer.mouse_filter == Control.MOUSE_FILTER_IGNORE, "the layer leaves the mouse alone")
+
+
+static func _hidden(t, w: Dictionary) -> void:
+	var layer := _fresh(w)
+	var talk := _talk(w, Vector2(300, 200))
+	layer.advance(1.0)
+	layer.shown = func() -> bool: return false
+	(w.camera as CameraShake).zoom_to(1.2)
+	layer.advance(0.01)
+	t.check(layer.drawn().is_empty() and talk.lines.is_empty(), "in the intro, under pause and at the end nothing shows, at once")
+	layer.shown = Callable()
+	(w.hud as Hud).set_pause_hidden(true)
+	layer.advance(1.0)
+	t.check(layer.drawn().is_empty(), "nor while the tags are hidden")
+	(w.hud as Hud).set_pause_hidden(false)
+	layer.advance(1.0)
+	t.check(layer.drawn().size() == 1, "and back")
+
+
+static func _freed(t, w: Dictionary) -> void:
+	var layer := _fresh(w)
+	var talk := _talk(w, Vector2(300, 200))
+	(w.camera as CameraShake).zoom_to(1.2)
+	layer.advance(1.0)
+	talk.line = 1
+	layer.advance(1.0)
+	var crowd: Crowd = w.made[0]
+	var p: Person = talk.people[0]
+	crowd.citizens.erase(p)
+	p.free()  # the one who spoke before
+	layer.advance(1.0)
+	t.check(_of(layer, TalkLayer.BEFORE).is_empty(), "a freed speaker's old line goes")
+	var q: Person = talk.people[1]
+	crowd.citizens.erase(q)
+	q.free()  # the one speaking
+	layer.advance(1.0)
+	layer.advance(1.0)
+	t.check(layer.drawn().is_empty(), "and a talk whose speaker is freed shows nothing")

@@ -2582,6 +2582,27 @@ func overlay_rects() -> Array[Rect2]:
 	return out
 
 
+## Every plate and shown tag on screen, for what must keep off them all (TalkLayer): overlay_rects(), the events strip, the slot bar,
+## the left stack, the Gaze bar, the "?" button, and each tag's label and diamond (or edge arrow) as last laid out.
+func plates() -> Array[Rect2]:
+	var all := overlay_rects()
+	all.append_array([events_rect(_view().x), slots_rect(), stack_rect(), gaze_rect(), info_button_rect()])
+	for e: Dictionary in _layout:
+		var t: MapTag = e.tag
+		if bool(e.show):
+			all.append(e.label)
+		if String(e.mode) == "map":
+			all.append(Rect2((e.c as Vector2) - Vector2.ONE * t.size, Vector2.ONE * t.size * 2.0))
+		elif String(e.mode) == "arrow":
+			var disc: Vector2 = (e.arrow as Vector2) - (e.dir as Vector2) * 5.0
+			all.append(Rect2(disc - Vector2.ONE * ARROW_PAD, Vector2.ONE * ARROW_PAD * 2.0))
+	var out: Array[Rect2] = []
+	for r in all:
+		if r.has_area():
+			out.append(r)
+	return out
+
+
 ## A banner's text size on a screen `w` wide: 22 u, or 11 u for a line that would not fit the screen at 22.
 static func banner_size(text: String, w: float) -> int:
 	return UiTheme.TEXT_L if UiTheme.width(text, UiTheme.TEXT_L) + 16.0 <= w - 8.0 else UiTheme.TEXT_S

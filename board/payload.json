@@ -7,21 +7,16 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**11** in progress · **41** to do · **226** done\n**28** active branches besides Develop-Main",
+     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**11** in progress · **41** to do · **226** done\n**28** active branches besides Develop-Main\n\n**Since the last update** (<t:1798109010:f>)\n• review: Crusade War 4 (round 1 of 3): the Great Host, hazards and bridges, living engines, the captains' works",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-24T16:30:27+07:00"
-    },
-    {
-     "title": "feat/cw4-land",
-     "description": "133 commits not in Develop-Main · last commit today · local only\n> feat(ui): storybook lettering on every screen (Almendra, with Caudex's digits)\n\n_No Ledger task points at this branch._",
-     "color": 5016537
+     "timestamp": "2026-12-24T17:43:30+07:00"
     },
     {
      "title": "feat/crusade-war-4",
-     "description": "131 commits not in Develop-Main · last commit today · local only\n> docs: rulings on an engine at a hole\n\n_No Ledger task points at this branch._",
+     "description": "139 commits not in Develop-Main · last commit today · local only\n> fix(ui): six checks the storybook lettering broke on the full run\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
@@ -30,18 +25,23 @@
      "color": 5016537
     },
     {
-     "title": "ci/cw4-lab-g2",
-     "description": "2 commits not in Develop-Main · last commit today\n> ci: battle lab g2\n\n_No Ledger task points at this branch._",
+     "title": "feat/staging",
+     "description": "4 commits not in Develop-Main · last commit today\n> feat: Crusade War 4, round 1: the Great Host\n\n**To do** (4)\n• Play test the Cube (Tier 1) — **needs you**\n• Play test: storybook lettering — **needs you**\n• Play test: Tarot Mission Cards — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
+     "color": 5016537
+    },
+    {
+     "title": "feat/cw4-squash",
+     "description": "4 commits not in Develop-Main · last commit today · local only\n> feat: Crusade War 4, round 1: the Great Host\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "ci/cw4-merged",
-     "description": "2 commits not in Develop-Main · last commit today\n> ci: check run of cw4 merged\n\n_No Ledger task points at this branch._",
+     "description": "3 commits not in Develop-Main · last commit today\n> ci: check run of cw4 merged\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
-     "title": "feat/staging",
-     "description": "2 commits not in Develop-Main · last commit today\n> feat(ui): storybook lettering on every screen (Almendra, with Caudex's digits)\n\n**To do** (4)\n• Play test the Cube (Tier 1) — **needs you**\n• Play test: storybook lettering — **needs you**\n• Play test: Tarot Mission Cards — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
+     "title": "ci/cw4-lab-g2",
+     "description": "2 commits not in Develop-Main · last commit today\n> ci: battle lab g2\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {

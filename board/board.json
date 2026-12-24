@@ -1,9 +1,11 @@
 {
- "hash": "db188c246f7ac18f",
- "updated": "2026-12-24T16:30:27+07:00",
+ "hash": "1f584d469c14e718",
+ "updated": "2026-12-24T17:43:30+07:00",
  "changes": {
-  "date": "<t:1798104627:f>",
-  "items": []
+  "date": "<t:1798109010:f>",
+  "items": [
+   "review: Crusade War 4 (round 1 of 3): the Great Host, hazards and bridges, living engines, the captains' works"
+  ]
  },
  "snapshot": {
   "project": {
@@ -167,11 +169,11 @@
    },
    "crusade-war-4": {
     "title": "Crusade War 4 (round 1 of 3): the Great Host, hazards and bridges, living engines, the captains' works",
-    "status": "design",
+    "status": "review",
     "area": "Mission",
     "needs_you": true,
     "branch": "feat/crusade-war-4",
-    "updated": "2026-12-21",
+    "updated": "2026-12-24",
     "order": 947
    },
    "crusade-war": {
@@ -2574,19 +2576,11 @@
   },
   "branches": [
    {
-    "name": "feat/cw4-land",
-    "ahead": 133,
-    "behind": 0,
-    "date": "2026-12-24",
-    "subject": "feat(ui): storybook lettering on every screen (Almendra, with Caudex's digits)",
-    "pushed": false
-   },
-   {
     "name": "feat/crusade-war-4",
-    "ahead": 131,
+    "ahead": 139,
     "behind": 0,
     "date": "2026-12-24",
-    "subject": "docs: rulings on an engine at a hole",
+    "subject": "fix(ui): six checks the storybook lettering broke on the full run",
     "pushed": false
    },
    {
@@ -2598,27 +2592,35 @@
     "pushed": true
    },
    {
-    "name": "ci/cw4-lab-g2",
-    "ahead": 2,
+    "name": "feat/staging",
+    "ahead": 4,
     "behind": 0,
     "date": "2026-12-24",
-    "subject": "ci: battle lab g2",
+    "subject": "feat: Crusade War 4, round 1: the Great Host",
     "pushed": true
    },
    {
+    "name": "feat/cw4-squash",
+    "ahead": 4,
+    "behind": 0,
+    "date": "2026-12-24",
+    "subject": "feat: Crusade War 4, round 1: the Great Host",
+    "pushed": false
+   },
+   {
     "name": "ci/cw4-merged",
-    "ahead": 2,
+    "ahead": 3,
     "behind": 0,
     "date": "2026-12-24",
     "subject": "ci: check run of cw4 merged",
     "pushed": true
    },
    {
-    "name": "feat/staging",
+    "name": "ci/cw4-lab-g2",
     "ahead": 2,
     "behind": 0,
     "date": "2026-12-24",
-    "subject": "feat(ui): storybook lettering on every screen (Almendra, with Caudex's digits)",
+    "subject": "ci: battle lab g2",
     "pushed": true
    },
    {

@@ -490,10 +490,10 @@ class Ledger extends Node2D:
 			_head = head
 			_count_text = str(souls)
 			_count_w = UiTheme.width(_count_text, PAGE_TEXT)
-		var font := UiTheme.font()
+		var font := UiTheme.font_for(SIZE)
 		var ink := Color(DecreeParts.GILT, minf(a * 1.8, 1.0))
-		draw_string(font, _page_at + Vector2(7.0, 23.0), _head, HORIZONTAL_ALIGNMENT_LEFT, -1, PAGE_TEXT, Color(BRASS, minf(a * 1.8, 1.0)))
-		draw_string(font, (_page_at + Vector2(PAGE_SIZE.x - 7.0 - _count_w, 23.0)).round(), _count_text, HORIZONTAL_ALIGNMENT_LEFT, -1, PAGE_TEXT, ink)
+		draw_string(font, _page_at + Vector2(7.0, 23.0), _head, HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.px(PAGE_TEXT), Color(BRASS, minf(a * 1.8, 1.0)))
+		draw_string(font, (_page_at + Vector2(PAGE_SIZE.x - 7.0 - _count_w, 23.0)).round(), _count_text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.px(PAGE_TEXT), ink)
 		var whole := int(floor(_inked))
 		for m in TALLY_MAX:
 			_tally_cols[m] = ink if m < whole else Color(0, 0, 0, 0)
@@ -516,8 +516,8 @@ class Ledger extends Node2D:
 		var page := Rect2(at + Vector2(-5.0, -17.0), Vector2(_w + 10.0, 22.0))
 		draw_rect(page.grow(2.0), Color(BRASS, a))
 		draw_rect(page, Color(DecreeParts.INK, minf(a * 1.4, 1.0)))
-		var font := UiTheme.font()
-		draw_string(font, at, _text, HORIZONTAL_ALIGNMENT_LEFT, -1, SIZE, Color(DecreeParts.GILT.lerp(Color.WHITE, lit), minf(a * 1.8 + lit, 1.0)))
+		var font := UiTheme.font_for(SIZE)
+		draw_string(font, at, _text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.px(SIZE), Color(DecreeParts.GILT.lerp(Color.WHITE, lit), minf(a * 1.8 + lit, 1.0)))
 
 	## Over the last DUSK seconds the bell comes down on its chain over the middle, swaying, glinting with each second.
 	func _draw_bell(lit: float) -> void:

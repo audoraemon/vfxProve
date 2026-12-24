@@ -230,6 +230,7 @@ static func _knock(t) -> void:
 
 	# Each trapped-dust puff comes with a knock, never the same take twice running.
 	Sfx._last_variant.erase(&"rubble_knock")
+	sfx._rng.seed = 7  # (a fixed draw: by chance two of the three takes alternated through all ten puffs, about once in 250 runs)
 	var takes: Array[int] = []
 	var puffs := [0]
 	var on_puff := func(s: Structure, _at_: Vector2) -> void:

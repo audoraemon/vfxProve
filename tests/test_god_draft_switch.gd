@@ -152,7 +152,7 @@ static func _screens(t) -> void:
 	t.check(not prep.read_only and prep.confirm_label == "MANIFEST" and can_draft_pick(prep), "draft: Endless Prepare is the editable draft (%s)" % prep.confirm_label)
 	t.check(prep.draft.picks == god.loadout and prep.draft.slots == god.slots() and prep.draft.capacity == god.max_might(), "draft: the saved loadout is preselected inside the budget (%s)" % [prep.draft.picks])
 	t.check(prep.draft.refusal(god.sealed) == "pool", "draft: the sealed key is not in the pool, so never a pick (%s)" % prep.draft.refusal(god.sealed))
-	t.check(_row(prep, "TEMPLE") == "Its fall resets every cooldown, once" and _row(prep, "LOADOUT") != "All your abilities, each cast paid in Might", "draft: the old TEMPLE and LOADOUT rows (%s)" % _row(prep, "LOADOUT"))
+	t.check(_row(prep, "TEMPLE") == "Its fall resets every cooldown, once" and _row(prep, "LOADOUT") != "Every ability, each cast paid in Might", "draft: the old TEMPLE and LOADOUT rows (%s)" % _row(prep, "LOADOUT"))
 	t.check(prep.budget_text() != "" and prep.hint_text().begins_with("Pick up to"), "draft: the slot and Might meter and the pick hint")
 	prep.draft.picks = PackedStringArray()
 	t.check(not prep.can_manifest(), "draft: nothing drafted cannot be confirmed")

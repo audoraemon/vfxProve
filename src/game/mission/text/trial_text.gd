@@ -7,7 +7,7 @@ extends RefCounted
 const STEPS := {
 	"trial": [
 		{"t": "Break two parts, each a new way", "c": "n"},
-		{"t": "Break one more part another way", "ph": ["one"], "c": "n"},
+		{"t": "Break one more part a new way", "ph": ["one"], "c": "n"},
 	],
 }
 const LINES := {

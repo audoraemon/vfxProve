@@ -133,7 +133,7 @@ static func _ring_spares(t) -> void:
 	var victim: Person = null
 	for sq in d.halcyon:
 		for p in sq.members():
-			if p != d.champion and not d.priests.has(p) and not d.bearers.has(p) and victim == null:
+			if p != d.champion and not d.priests.has(p) and not d.bearers.has(p) and not p.parked and victim == null:  # (A6: not a man of the front at rest: he is not on the field)
 				victim = p
 	for kind in kinds:
 		victim.health = 100.0

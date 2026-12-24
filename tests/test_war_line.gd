@@ -111,7 +111,7 @@ static func _contact(t) -> void:
 	var contact := LINE_AT + Vector2(-(WarDeploy.VET_FRONT + 0.9), 0.0)
 	var theirs := _their_block(s, contact + Vector2(-14.0, 0.0))
 	theirs.order(WarSquad.Order.CHARGE, contact)
-	var st := {"pressed": false, "t": 0.0, "stray": 0.0, "stray_sum": 0.0, "stray_n": 0, "rear_fights": 0, "lean_stray": 0.0, "gaps": [], "n": 0}
+	var st := {"pressed": false, "t": 0.0, "stray": 0.0, "stray_sum": 0.0, "stray_n": 0, "rear_fights": 0, "lean_stray": 0.0, "gaps": [], "n": 0, "swung": 0.0, "swung_n": 0}
 	_step(s, [spears, theirs], 90.0, func() -> void:
 		st.t += DT
 		if not st.pressed and theirs.lead().distance_to(contact) <= 0.6:
@@ -139,6 +139,9 @@ static func _contact(t) -> void:
 			for p in m.members():
 				if m.rank_of(p) >= 1 and p.mind == Person.Mind.FIGHT:
 					st.rear_fights += 1
+		if st.t > 3.0 and theirs.members().size() >= 2:  # (as long as it is a block: the last member alone is a plain squad that turns to its own foe)
+			st.swung = maxf(st.swung, absf(rad_to_deg(theirs.facing.angle())))  # (our line stands straight ahead of him, along x)
+			st.swung_n += 1
 		if st.t > 3.0 and st.t < 23.0 and Person.frame_no % 10 == 0:
 			var sum := 0.0
 			var cnt := 0
@@ -164,6 +167,7 @@ static func _contact(t) -> void:
 	var stray_mean: float = float(st.stray_sum) / float(maxi(int(st.stray_n), 1))
 	t.check(stray_mean <= WarSquad.LEASH_OURS, "our front rank stands on its slots within its leash on the whole (mean %.2f off, worst %.2f: a blow shoves a man, the line makes it good)" % [stray_mean, st.stray])
 	t.check(st.lean_stray <= WarSquad.REAR_LEAN + 0.25, "the second rank strikes from its slot, a lean at most (worst %.2f)" % st.lean_stray)
+	t.check(st.swung < 35.0 and st.swung_n > 1000, "a pressing block keeps its front to our line, whoever stands nearest to one of its members (it swung at most %.0f degrees in %d samples)" % [st.swung, st.swung_n])
 	t.check(st.rear_fights == 0, "a rank behind Halcyon's front one never fights (%d fights seen)" % st.rear_fights)
 	var hurt := 0
 	for m in theirs.members():
@@ -455,9 +459,16 @@ static func _march_formed(t) -> void:
 				var err := 0.0
 				var n := 0
 				for p in sq.members():
+					var at := p.ground_pos
+					if sq.resting(p):
+						at = sq.rest.world_of(sq.rest_row(p))  # (Crusade War 4 A6: a man at rest is the row drawn for him; counting only the awake measured the few who were not yet in their places)
+						# (A6 fix 1: his row stands at his slot by construction, so he passes by definition; a row stepping to a slot that has changed is read at its drawn point, as it is shown.
+						# The awake are still measured at their own ground_pos.)
+					elif p.parked:
+						continue  # (Crusade War 4 A4: a man of a column still beyond the map's edge waits there, hidden, till his slot crosses it)
 					var sl := sq.slot_of(p)
 					if sl != Vector2.INF:
-						err += p.ground_pos.distance_to(sl)
+						err += at.distance_to(sl)
 						n += 1
 				if n > 0:
 					sum[sq] = float(sum.get(sq, 0.0)) + err / n

@@ -17,9 +17,6 @@ signal prewarmed
 ## The clock starts (god P1, Ruling P9): once at the end of each intro, a mission's or an act's. Endless Night marks the god's night
 ## open on it, and a night left after this counts as lost.
 signal clock_started
-## The Crusade's deploy is over (Crusade War 2, CW2-5, CW2-8): the choice that stands ({at, works}) and its price in Faith (0 when the run has no god
-## slot to pay it). Emitted just before clock_started; Game pays the price and writes the choice when the clock starts, in the one write.
-signal deploy_done(d: Dictionary, price: int)
 ## Remembrance's DAY/NIGHT toggle was pressed (Skill Tree wheel, ruling R2): Game rebuilds the memory with the same power and level and the
 ## look flipped. `night` is the look asked for.
 signal memory_night_toggled(night: bool)
@@ -255,14 +252,6 @@ var _speech_cam := Vector2.INF
 var _ending := false
 ## The scene a won rite ends in (MissionDirector.ending_scene()), while it plays.
 var _ending_scene: Node
-## The Crusade's Deploy panel (Crusade War 2, CW2-5) while it is up, the ghosts of its choice on the field, and whether this night's deploy is over.
-## The deploy is intro time after the opening: `_intro_left` stays up and nothing steps but the panel's countdown, the camera and the keys.
-var _deploy: CrusadeDeploy
-var _ghosts: CrusadeDeploy.Ghosts
-var _deploy_done := false
-## Where the camera glides to after a position is picked ({at: ground point, zoom}; empty: none; a pan by the player lets it go).
-var _deploy_focus := {}
-var _deploy_at := ""
 ## The legend of marks (v0.11.1, spec §4) while it is open; null otherwise. The night waits while it is up.
 var _legend: LegendPanel
 ## The Mission Info Panel (spec 4) while it is open; null otherwise. The night waits while it is up, as for the legend.
@@ -323,9 +312,11 @@ func _ready() -> void:
 		if _director is CubeDirector:
 			(_director as CubeDirector).bench()
 		if _director is CrusadeDirector:
-			(_director as CrusadeDirector).bench()
+			if not "--bench-live" in args:
+				(_director as CrusadeDirector).bench()
+			# (`--bench-live`, Crusade War 4: men die and the bars move as in a real night with no god, for the read of what a player gets; without it nobody falls, the peak)
 			if "--bench-works" in args:
-				(_director as CrusadeDirector).apply_deploy({"at": "gate", "works": {"stakes": 1, "oil": 2, "barricade": 1}})  # every work laid (Crusade War 2 bench)
+				(_director as CrusadeDirector).bench_works()  # the gate with every work laid (Crusade War 2 bench)
 			# `--bench-after=SECONDS` (default 0): the battle runs this long before the frames are timed, so both waves are engaged and the Champion
 			# (wave 3, 168 s) is on the field: the peak (Crusade War CW27; the bench keeps every figure alive).
 			var crusade_after := Battlefield.arg_value(args, "--bench-after")
@@ -334,7 +325,7 @@ func _ready() -> void:
 			var focus: Dictionary = (_director as CrusadeDirector).bench_focus()
 			_bf.camera.position = Iso.ground_to_screen(focus.at).round()  # the camera on the fight, as a player plays it
 			_bf.camera.reset_smoothing()
-			label = "crusade-%dfigs" % int(focus.n)
+			label = "crusade-%s%dfigs" % ["live-" if "--bench-live" in args else "", int(focus.n)]
 		if bench_act != "":
 			await _bench_jump(bench_act, args)
 			label = "night-" + bench_act
@@ -514,10 +505,6 @@ func start(powers: PackedStringArray, seed_value: int) -> void:
 	Tips.screen_gone(self)  # a restart is a new night for the tips: the old one's card closes, the next intro's end opens it again
 	_close_legend()
 	_close_info()
-	_close_deploy()
-	_deploy_done = false
-	_deploy_at = ""
-	_deploy_focus = {}
 	believer_view = false
 	if remembrance != "":
 		powers = PackedStringArray([remembrance])  # Remembrance plays its one power, whatever Game or an R restart passes
@@ -1126,7 +1113,7 @@ func touring() -> bool:
 
 ## Ends the intro at once (v0.10 M6): the sweep or the tour lands, and the clock starts.
 func skip_intro() -> void:
-	if in_intro() and not deploy_open():  # the deploy is never skipped (CW2-5): Ready or its countdown ends it
+	if in_intro():
 		if not _speech.is_empty() and is_instance_valid(_hud):
 			_hud.drop_banners()  # a skipped opening leaves none of its lines to appear over the play
 		_land()
@@ -1152,9 +1139,6 @@ func look_at_ground(at: Vector2) -> void:
 ## The intro is over (v0.10 M6): the camera rests on the mission's own spot, the tour's caption goes, and the clock starts.
 func _land(keep_camera := false) -> void:
 	var play: MissionDef = _act if _act != null else _def
-	if not _deploy_done and _deploy_wanted(play):
-		_begin_deploy(play)  # the opening is over; the deploy comes next, still intro time (CW2-5)
-		return
 	_intro_left = 0.0
 	_prayers_hold = 0.0
 	_tour = null
@@ -1174,112 +1158,6 @@ func _land(keep_camera := false) -> void:
 	_rules.set_process(true)
 	clock_started.emit()
 	_tips_ready()
-
-
-## The Faith for the works fell short when the clock started (Game could not pay): the position stands, the works come down and the night's price is 0 (Crusade War 2 review).
-func works_refused() -> void:
-	if _director is CrusadeDirector:
-		(_director as CrusadeDirector).refuse_works()
-
-
-## Whether this night opens with the Crusade's deploy: the director asks for it, the run is the player's (no scripted run, no memory) and has a god
-## slot to pay from (`works_faith` is -1 for a run with none: the gate, the bots and a --play night without a slot skip it and pay nothing).
-func _deploy_wanted(play: MissionDef) -> bool:
-	return not _scripted and remembrance == "" and _director != null and play.works_faith >= 0 and _director.wants_deploy()
-
-
-## Whether the deploy panel is up (the night's clock has not started; the opening's any-key skip never reaches it).
-func deploy_open() -> bool:
-	return is_instance_valid(_deploy)
-
-
-## The camera lands on the field and the panel opens over it with the last deploy (or the default) already applied, its ghosts on the ground.
-func _begin_deploy(play: MissionDef) -> void:
-	_tour = null
-	_speech = []
-	_speech_focus = Vector2.INF
-	_speech_cam = Vector2.INF
-	_prayers_hold = 0.0
-	_intro_left = 1.0  # intro time stays up for the whole deploy: it is never counted down (the step returns before it)
-	_bf.camera.position = Iso.ground_to_screen(play.camera()).round()
-	_bf.camera.zoom_to(_play_zoom(play))
-	_bf.sim_zoom = SIM_PLAY_ZOOM
-	apply_dev_zoom()
-	if is_instance_valid(_hud):
-		_hud.set_caption("")
-		_hud.praying = false
-		_hud.drop_banners()
-	var opts := _director.deploy_options()
-	if int(opts.get("believers", -1)) < 0:
-		opts["believers"] = carried
-		opts["vet_cap"] = CrusadeMuster.veteran_cap(String(opts.get("town", "aldermere")), carried)
-	_hide_gate_plate(true)
-	if is_instance_valid(_hud):
-		_hud.deploy_up = true  # the director's edge arrows wait for the clock
-	_deploy = CrusadeDeploy.new().setup(opts)
-	_deploy.name = "CrusadeDeploy"
-	_deploy.changed.connect(_on_deploy_changed)
-	_deploy.deployed.connect(_on_deployed)
-	_bf.hud_layer.add_child(_deploy)
-	_ghosts = CrusadeDeploy.Ghosts.new()
-	_ghosts.name = "DeployGhosts"
-	_ghosts.z_index = 3  # the ground plane sits at -10 and the War Field's flat art at -9: on the ground, under every figure
-	_ghosts.col = GodSelectScreen.GOD_COL.get(play.god_type, Color("8fb8ff"))
-	_bf.ground_plane.add_child(_ghosts)
-	_on_deploy_changed(_deploy.choice())
-
-
-func _on_deploy_changed(d: Dictionary) -> void:
-	_director.apply_deploy(d)
-	var list := _director.deploy_ghosts()
-	if is_instance_valid(_ghosts):
-		_ghosts.show_items(list)
-	var at: String = String(d.get("at", "gate"))
-	if at != _deploy_at:
-		_deploy_at = at
-		_deploy_focus = deploy_view(list)  # the camera glides over the position just chosen, framed whole between the docks
-
-
-## How the deploy's camera frames a ghost list: its middle, and the zoom at which all of it fits in the clear middle between the docks (never closer than
-## the play zoom, never further out than the furthest a player may go). {} with no ghosts.
-func deploy_view(ghosts: Array) -> Dictionary:
-	var v := CrusadeDeploy.view_of(ghosts)
-	if v.is_empty():
-		return {}
-	var size: Vector2 = v.size
-	var room := Vector2(CrusadeDeploy.VIEW.x - 2.0 * (CrusadeDeploy.EDGE + CrusadeDeploy.LEFT_W + 14.0), CrusadeDeploy.VIEW.y - 70.0)
-	var want := minf(room.x / maxf(size.x, 1.0), room.y / maxf(size.y, 1.0))
-	return {"at": v.at, "zoom": clampf(want, Settings.ZOOM_OUT_FAR, _play_zoom())}
-
-
-## Ready, or the countdown reached 0: the choice stands, the panel goes, the clock starts (Game pays when it does).
-func _on_deployed(d: Dictionary) -> void:
-	var play: MissionDef = _act if _act != null else _def
-	_director.apply_deploy(d)
-	_deploy_done = true
-	var price := WarDeploy.price(d) if play.works_faith >= 0 else 0
-	_director.deploy_paid(price)
-	_close_deploy()
-	deploy_done.emit(WarDeploy.valid(d), price)
-	_land()  # the camera returns to the play framing as every night's does
-
-
-## The town's name plate over the War Field's gate is hidden while the deploy is up (it would sit behind the dock and tangle with the ghosts).
-func _hide_gate_plate(on: bool) -> void:
-	if _town != null and _town.pocket_art is WarFieldArt:
-		(_town.pocket_art as WarFieldArt).plate_hidden = on
-
-
-func _close_deploy() -> void:
-	_hide_gate_plate(false)
-	if is_instance_valid(_hud):
-		_hud.deploy_up = false
-	if is_instance_valid(_deploy):
-		_deploy.queue_free()
-	if is_instance_valid(_ghosts):
-		_ghosts.queue_free()
-	_deploy = null
-	_ghosts = null
 
 
 ## How much of this frame's `delta` the intro takes (v0.11.1, spec §2: one message at a time). The opening's banners come first:
@@ -1352,10 +1230,10 @@ func _mission_def(args: PackedStringArray) -> MissionDef:
 	var wanted_mission := Battlefield.arg_value(args, "--mission") if autostart else ""
 	var chosen := def_for(wanted_mission if wanted_mission != "" else mission_id, _on_board(args), descend, maxi(at_tier, wanted_tier(args)))
 	if "--bench" in args and chosen != null and chosen.director == CrusadeDirector:
-		# The crusade's bench (Crusade War 2, spec 11): `--muster=capital` the Capital's host at half its believers, `--crusade-level=N` Halcyon's level there.
+		# The crusade's bench (Crusade War 2, spec 11): `--muster=capital` the Capital's host (Crusade War 4: all its believers, the worst case: ours 250), `--crusade-level=N` Halcyon's level there.
 		var bench_level := maxi(int(Battlefield.arg_value(args, "--crusade-level")), 1)
 		if Battlefield.arg_value(args, "--muster") == "capital":
-			chosen.muster = CrusadeMuster.make("capital", int(Conquest.population("capital") * 0.5), 0, bench_level)
+			chosen.muster = CrusadeMuster.make("capital", Conquest.population("capital"), 0, bench_level)
 		elif bench_level > 1:
 			chosen.muster = CrusadeMuster.make(CrusadeDirector.DEV_TOWN, CrusadeDirector.DEV_BELIEVERS, 0, bench_level)
 	return chosen
@@ -1611,19 +1489,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		if is_instance_valid(_ending_scene) and bool(_ending_scene.call(&"press", event)):
 			get_viewport().set_input_as_handled()
 		return  # the mission is over; nothing to aim or pause
-	if deploy_open() and not (event is InputEventKey and event.physical_keycode == KEY_ESCAPE):
-		# The deploy (CW2-5): the panel takes its keys and clicks; the opening's any-key skip, the powers and every click wait for the clock. Only the
-		# camera (the middle button, the wheel; the arrow keys in _process) and Esc (the pause menu holds the countdown) pass.
-		if _deploy.handle(event):
-			if is_inside_tree():
-				get_viewport().set_input_as_handled()
-			return
-		if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_MIDDLE:
-			_deploy_focus = {}
-			_pan(-event.relative / _bf.camera.zoom.x)
-		elif event is InputEventMouseButton and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-			wheel_zoom(event.button_index == MOUSE_BUTTON_WHEEL_UP)
-		return
 	if toggles_ui(event):
 		if is_inside_tree():
 			get_viewport().set_input_as_handled()
@@ -1969,27 +1834,6 @@ func _process(delta: float) -> void:
 		_bf.camera.zoom_to(zoom_min())
 		_bf.sim_zoom = _bf.camera.logical_zoom() * SIM_PLAY_ZOOM / PLAY_ZOOM
 		_pan(Vector2.ZERO)
-	if deploy_open():
-		# The deploy is intro time (CW2-5): nothing steps; the countdown runs while the night is not frozen (the pause menu freezes it), and the arrow
-		# keys pan (W, A, S and D are the panel's and the camera's both: the panel keeps W).
-		_deploy.step(delta)
-		if deploy_open() and not _deploy_focus.is_empty():
-			# The glide may rest off the drawn ground's edge (the gate and the ford stand near it): the clear colour there is grass, under a dock.
-			var goal := Iso.ground_to_screen(_deploy_focus.at)
-			var k := 1.0 - exp(-delta * 5.0)
-			var z := lerpf(_bf.camera.logical_zoom(), float(_deploy_focus.zoom), k)
-			_bf.camera.zoom_to(z)
-			_bf.sim_zoom = z * SIM_PLAY_ZOOM / PLAY_ZOOM
-			_bf.camera.position = _bf.camera.position.lerp(goal, k).round()
-			if _bf.camera.position.distance_to(goal) < 1.5 and absf(z - float(_deploy_focus.zoom)) < 0.005:
-				_deploy_focus = {}
-		if deploy_open():
-			var arrows := Vector2(float(Input.is_physical_key_pressed(KEY_RIGHT)) - float(Input.is_physical_key_pressed(KEY_LEFT)),
-				float(Input.is_physical_key_pressed(KEY_DOWN)) - float(Input.is_physical_key_pressed(KEY_UP)))
-			if arrows != Vector2.ZERO:
-				_deploy_focus = {}
-				_pan(arrows.normalized() * PAN_SPEED * delta / maxf(Engine.time_scale, 0.001) / _bf.camera.zoom.x)
-		return
 	if _intro_left > 0.0:
 		var step := _intro_step(delta)
 		_intro_left = maxf(0.0, _intro_left - step)
@@ -2443,13 +2287,13 @@ func tip_done(cond: StringName) -> bool:
 	return false
 
 
-## What holds a card back: the loss warning, the intro, Mission Info, the legend, the ending, a banner, the deploy panel (and a hidden interface).
+## What holds a card back: the loss warning, the intro, Mission Info, the legend, the ending, a banner (and a hidden interface).
 func tips_blocked() -> bool:
 	if not started():
 		return true
 	if is_instance_valid(_alert) and _alert.card_shown():
 		return true
-	return in_intro() or info_open() or legend_open() or _ending or ui_hidden or deploy_open() \
+	return in_intro() or info_open() or legend_open() or _ending or ui_hidden \
 		or (is_instance_valid(_hud) and _hud.banner_up())
 
 

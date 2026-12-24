@@ -3,6 +3,7 @@ extends RefCounted
 ## batched layer, sides under FightRule.OTHER_SIDE, and the risen passing over a director's spared side. Every default leaves a
 ## town person as it was.
 
+const CDT := preload("res://tests/test_crusade_director.gd")
 const DT := 0.05
 const PIN := 4242
 const NAMES := ["crusader_footman", "pikeman", "crossbowman", "holy_knight", "flagellant", "war_priest", "standard_bearer",
@@ -42,6 +43,8 @@ static func _clear_town(crowd: Crowd) -> void:
 
 static func run(t) -> void:
 	_designs(t)
+	_new_moves(t)
+	_engine_crews(t)
 	_shots(t)
 	var made := _setup()
 	var crowd: Crowd = made[0]
@@ -262,3 +265,89 @@ static func _risen(t, made: Array, at: Vector2) -> void:
 	crowd.mission_risen.clear()
 	c1.side = 0
 	c2.side = 0
+
+
+## Crusade War 4 C2: push, haul and load are appended to ANIMS; the 17 old moves keep their indices; a design without art for one draws `work`.
+static func _new_moves(t) -> void:
+	var old := [&"idle", &"walk", &"run", &"stumble", &"death", &"scream", &"lurch", &"swing", &"getup", &"pray", &"point", &"lookup", &"cower", &"talk", &"work", &"dig", &"douse"]
+	var same := true
+	for i in old.size():
+		same = same and PeopleArt.ANIMS[i] == old[i]
+	t.check(same and PeopleArt.ANIMS.size() == 20 and PeopleArt.ANIMS[17] == &"push" and PeopleArt.ANIMS[18] == &"haul" and PeopleArt.ANIMS[19] == &"load", "the 17 old moves keep their indices; push, haul and load come after")
+	t.check(PeopleArt.FPS_AT.size() == 20 and PeopleArt.ONCE_AT.size() == 20 and PeopleArt.FPS[&"push"] == PeopleArt.FPS_AT[17] and PeopleArt.ONCE_AT[19] and not PeopleArt.ONCE_AT[17] and not PeopleArt.ONCE_AT[18], "each new move has its rate and hold flag (the load plays once)")
+	SpriteArt.set_enabled(true)
+	var made := _setup()
+	var crowd: Crowd = made[0]
+	var at := (made[2] as WalkGrid).nearest_walkable(TownLayout.MARKET_SQUARE.get_center())
+	var p := crowd.add_soldier(at)
+	p.design_wanted = "crusader_footman"
+	var design := p._design()
+	var push := PeopleArt.ANIMS.find(&"push")
+	var haul := PeopleArt.ANIMS.find(&"haul")
+	var load_i := PeopleArt.ANIMS.find(&"load")
+	var work := PeopleArt.ANIMS.find(&"work")
+	# CW4 C3: the footman's sheet owns the crew clips: each move is his own art, in all four facings (the west two are the east two mirrored).
+	t.check(design == "crusader_footman", "the soldier wears the crusader footman (%s)" % design)
+	for mv in [push, haul, load_i]:
+		t.check(PeopleArt.has_anim(design, mv), "%s has art of its own for %s" % [design, PeopleArt.ANIMS[mv]])
+		var counts := []
+		for f in 4:
+			counts.append(PeopleArt.frame_count(design, PeopleArt.ANIMS[mv], f))
+		t.check(counts.min() >= 4 and counts[0] == counts[1] and counts[2] == counts[3], "%s has frames in all four facings (%s)" % [PeopleArt.ANIMS[mv], str(counts)])
+	t.check(not PeopleArt.has_anim("no_such_design", work) and not PeopleArt.has_anim(design, 99), "an unknown design or move has none")
+	t.check(not PeopleArt.has_anim(design, 14), "%s has no art of its own for work (has_anim is false)" % design)
+	p.show_crew(push, 1.0, 0.5)
+	t.check((p._sprite_pose_code() >> 2 & 31) == push, "shown, the footman draws push at the phase he is given")
+	p.show_crew(push, 0.0)
+	# A design with work art but none of push (a townsman) still draws `work` when his crew shows push; one with neither keeps what he did.
+	var worker := ""
+	for d in PeopleArt.manifest().designs:
+		if PeopleArt.has_anim(d, work) and not PeopleArt.has_anim(d, push):
+			worker = d
+			break
+	t.check(worker != "", "some design has work art and no push art (%s)" % worker)
+	var q := crowd.add_soldier(at)
+	q.design_wanted = worker
+	var before := q._sprite_pose_code()
+	q.show_crew(push, 1.0)
+	t.check((q._sprite_pose_code() >> 2 & 31) == work, "a design without push draws work (%s)" % worker)
+	q.show_crew(push, 0.0)
+	t.check(q._sprite_pose_code() == before, "when the show runs out the pose is as before")
+	q.free()
+	p.free()
+	_done(made)
+
+
+## The crews at their engines in a real crusade: the ram's crew stand behind it, push as it rolls, and two haul the swing rope in the wind-up's phase.
+static func _engine_crews(t) -> void:
+	var s := CDT._world(1)
+	var d := s.d as CrusadeDirector
+	CDT._run(s, 30.0)
+	var ram := d.ram
+	t.check(ram != null and d._crew_squad != null and d._crew_squad.crew_stand.is_valid(), "the ram's crew take their stand points from the director")
+	if ram == null or d._crew_squad == null:
+		CDT._done(s)
+		return
+	var push := PeopleArt.ANIMS.find(&"push")
+	var pushing := 0
+	var ahead := 0
+	var behind := 0
+	for p in d._crew_squad.members():
+		if p.crew_show_left > 0.0 and p.crew_anim == push:
+			pushing += 1
+		var dx := (Iso.ground_to_screen(p.ground_pos) - Iso.ground_to_screen(ram.ground_pos)).x * (-1.0 if ram.drawn_left() else 1.0)  # along the drawn facing: the art's axis, not the road's
+		if dx > 1.0:
+			ahead += 1
+		elif dx < -4.0:
+			behind += 1
+	t.check(pushing >= 2, "the ram rolling, its crew show the push move (%d of them)" % pushing)
+	t.check(ahead == 0 and behind >= 2, "they push from behind it, never ahead (CW4 C3: %d ahead, %d behind)" % [ahead, behind])
+	t.check(WarRig.crew_offset(&"ram", 0, 4, Vector2.RIGHT) != WarRig.crew_offset(&"ram", 1, 4, Vector2.RIGHT) and WarRig.crew_offset(&"ram", 0, 4, Vector2.RIGHT).y * WarRig.crew_offset(&"ram", 1, 4, Vector2.RIGHT).y < 0.0, "pusher offsets lie on opposite sides")
+	t.check(WarRig.crew_offset(&"ram", 3, 4, Vector2.RIGHT).x < -1.0 and WarRig.crew_offset(&"tower", 2, 4, Vector2.RIGHT).x < -1.0, "the rope's haulers and the tower's pushers stand behind")
+	var near := true
+	for kind in [&"ram", &"tower", &"catapult"]:
+		for n in [2, 3, 4]:
+			for k in n:
+				near = near and WarRig.crew_offset(kind, k, n, Vector2(1.0, 0.7)).length() <= 1.45
+	t.check(near, "every stand point is within 1.45 of its engine, so a walking crew stays beside it (CREW_NEAR %.1f)" % WarRam.CREW_NEAR)
+	CDT._done(s)

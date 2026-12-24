@@ -23,6 +23,7 @@ static func run(t) -> void:
 	_cells(t)
 	_clips(t)
 	_town_unchanged(t)
+	_crew(t)
 	_import_settings(t)
 	_keys(t)
 	_person(t)
@@ -98,6 +99,64 @@ static func _town_unchanged(t) -> void:
 		if not BIG.has(n):
 			inside = inside and designs[n].block[0] >= 1152 and designs[n].sil[0] >= 1152
 	t.check(inside, "the eleven 24 px war designs sit beside the town's blocks (x >= 1152)")
+
+
+## The designs (all but the footman) whose blocks and silhouettes Crusade War 4 C3 left exactly as they were, and a hash of their pixels in the people atlas as C3 found them.
+const OTHER_DESIGNS := ["bellkeeper", "caregiver_a", "caregiver_b", "child_a", "child_b", "child_c", "child_d", "clergy", "craft_a", "craft_b", "crossbowman", "engineer", "escort", "farmer",
+	"flagellant", "guard", "laborer", "marshal", "merchant_a", "merchant_b", "militia_archer", "militia_spear", "pikeman", "prophet", "rescue", "resident_a", "resident_b", "shield_veteran",
+	"standard_bearer", "war_priest", "zealot_brawler"]
+const OTHER_CELLS_DIGEST := "38776fcbe810e357747499e8bc8ffad836187346b48196c99f8a079cccc70553"  # sha256 of the png's RGBA8 pixels (block then sil, in the list's order, 192 x 1632 each); the same hash of the atlas before C3
+
+
+## CW4 C3: the footman's sheet owns the crew clips (push, haul, load: ANIMS 17-19, three more rows of his block, his silhouettes moved down below them); his 17 old rows and every other
+## design's cells are the pixels they were.
+static func _crew(t) -> void:
+	var m := PeopleArt.manifest()
+	var designs: Dictionary = m.designs
+	var d: Dictionary = designs["crusader_footman"]
+	var cell := int(m.cell[0])
+	var rows := PeopleArt.ANIMS.size() * 4
+	t.check(int(d.sil[1]) >= int(d.block[1]) + rows * cell and int(d.sil[0]) == int(d.block[0]), "the footman's silhouettes start below his %d rows (y %d)" % [rows, int(d.sil[1])])
+	var frames: Dictionary = d.frames
+	var counts := {"push": 6, "haul": 6, "load": 5}
+	for mv in counts:
+		var ok: bool = frames.has(mv)
+		if ok:
+			for dir in PeopleArt.DIR_NAMES:
+				ok = ok and int(frames[mv][dir]) == int(counts[mv])
+		t.check(ok, "the footman's %s has %d frames in each of four facings" % [mv, counts[mv]])
+		t.check((int(d.own) >> PeopleArt.ANIMS.find(StringName(mv))) & 1 == 1, "the footman owns %s (own bit)" % mv)
+	var img := PeopleArt.atlas().get_image()
+	var aligned := true
+	for anim in 20:
+		for f in 4:
+			var row := anim * 4 + f
+			var n := PeopleArt.frame_count("crusader_footman", PeopleArt.ANIMS[anim], f)
+			var last := PeopleArt.frame_rect("crusader_footman", PeopleArt.ANIMS[anim], f, n - 1)
+			var sil := PeopleArt.silhouette_rect("crusader_footman", PeopleArt.ANIMS[anim], f, n - 1)
+			var a := img.get_region(Rect2i(last))
+			var b := img.get_region(Rect2i(sil))
+			for y in cell:
+				for x in cell:
+					if (a.get_pixel(x, y).a > 0.0) != (b.get_pixel(x, y).a > 0.0):
+						aligned = false
+	t.check(aligned, "every footman cell's silhouette marks the same pixels, the crew rows included")
+	var other := true
+	for n in WAR_NAMES:
+		if n != "crusader_footman" and not BIG.has(n):
+			other = other and not (designs[n].frames as Dictionary).has("push")
+	t.check(other, "no other design has crew rows (they draw `work` or what they did)")
+	var raw := Image.load_from_file(ProjectSettings.globalize_path("res://assets/pixellab/people/atlas.png"))  # the file's own pixels, not the import's
+	raw.convert(Image.FORMAT_RGBA8)
+	var ctx := HashingContext.new()
+	ctx.start(HashingContext.HASH_SHA256)
+	for n in OTHER_DESIGNS:
+		var e: Dictionary = designs[n]
+		for key in ["block", "sil"]:
+			var r := Rect2i(int(e[key][0]), int(e[key][1]), 8 * cell, 68 * cell)
+			ctx.update(raw.get_region(r).get_data())
+	var h := ctx.finish().hex_encode()
+	t.check(h == OTHER_CELLS_DIGEST, "every other design's block and silhouette cells are the pixels they were (sha256 %s)" % h)
 
 
 static func _import_settings(t) -> void:

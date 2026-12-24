@@ -220,15 +220,15 @@ static func unlocked_word_fits(key: String, cell_w: float) -> bool:
 ## A power's name for a cell with `room` u for it: whole when it fits, else as many whole words as fit and an ellipsis ("Judgement of the..."), else its letters
 ## so far; never just the first word (that read as another power, "Judgement"). The full name shows in the left column while the cell is hovered.
 static func cell_name(power_name: String, room: float) -> String:
-	if UiTheme.width(power_name, UiTheme.SIZE_SMALL) <= room:
+	if UiTheme.width_in(power_name, UiTheme.SIZE_SMALL, room) <= room:
 		return power_name
 	var words := power_name.split(" ")
 	for n in range(words.size() - 1, 0, -1):
 		var cut := " ".join(words.slice(0, n)) + "…"
-		if UiTheme.width(cut, UiTheme.SIZE_SMALL) <= room:
+		if UiTheme.width_in(cut, UiTheme.SIZE_SMALL, room) <= room:
 			return cut
 	var out := words[0]
-	while out.length() > 1 and UiTheme.width(out + "…", UiTheme.SIZE_SMALL) > room:
+	while out.length() > 1 and UiTheme.width_in(out + "…", UiTheme.SIZE_SMALL, room) > room:
 		out = out.substr(0, out.length() - 1)
 	return out + "…"
 
@@ -244,10 +244,11 @@ func _draw_cell(i: int, key: String) -> void:
 	if owned and not unlocked_word_fits(key, r.size.x):
 		price = ""  # a long name keeps its whole self; a gold tick says what the word would
 	var price_w := UiTheme.width(price, UiTheme.SIZE_SMALL) if price != "" else MARK_W
-	var power_name := cell_name(String(PowerBook.get_power(key).name), r.size.x - price_w - 14.0)
+	var room := r.size.x - price_w - 14.0
+	var power_name := cell_name(String(PowerBook.get_power(key).name), room)
 	# The line's baseline: 14 px down a full cell, kept in the middle of a shorter one.
 	var base := r.position.y + roundf(r.size.y * 0.5 + 4.0)
-	UiTheme.text(_ui, Vector2(r.position.x + 4.0, base), power_name, UiTheme.SIZE_SMALL,
+	UiTheme.text_in(_ui, Vector2(r.position.x + 4.0, base), power_name, room, UiTheme.SIZE_SMALL,
 		UiTheme.COL_GOLD if owned else (UiTheme.COL_TEXT if can else UiTheme.COL_DIM))
 	if price == "":
 		UiTheme.mark(_ui, Vector2(r.end.x - 4.0 - MARK_W, base - 7.0), true)

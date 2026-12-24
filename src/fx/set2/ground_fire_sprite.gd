@@ -27,6 +27,9 @@ const SMOKE_RATE := 1.0
 ## Particles in the grey puff of a patch that was beaten out.
 const PUFF := 8
 
+## A number of its own for the War Field's hazard registry (hazard_area()).
+static var _made := 0
+var _hazard_id := 0
 var patch: GroundFire
 var ctx: FxContext
 var flames: Array[FlameSprite] = []
@@ -53,6 +56,8 @@ var _strip: Array = []
 func setup(p: GroundFire, c: FxContext) -> GroundFireSprite:
 	patch = p
 	ctx = c
+	_made += 1
+	_hazard_id = 3000000 + _made
 	_rng.seed = p.id * 7919 + 13
 	add_to_group(GROUP)
 	position = Iso.ground_to_screen(p.at).round()
@@ -133,6 +138,14 @@ func _cull() -> void:
 	var size := vp.get_visible_rect().size
 	var o := xf.origin
 	visible = o.x > -m and o.y > -m and o.x < size.x + m and o.y < size.y + m
+
+
+## What the War Field's hazard registry reads (WarHazards): the burning ground as a circle while it burns. A pure read; {} once out.
+func hazard_area() -> Dictionary:
+	if patch == null or patch.out or is_queued_for_deletion():
+		return {}
+	return {"id": _hazard_id, "kind": &"fire", "shape": &"circle", "at": patch.at, "r": patch.radius,
+		"a": patch.at, "b": patch.at, "half": 0.0}
 
 
 ## Drive it by hand (tests) or from _process.

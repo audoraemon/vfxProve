@@ -8,10 +8,14 @@ static func run(t) -> void:
 	_art_lookups(t)
 	_front_layout(t)
 	_names_fit(t)
-	_fan_banners(t)
+	_nothing_stretched(t)
 	_hover_keeps_wrap(t)
+	_text_margins(t)
+	_faces_whole(t)
 	_back_fits(t)
 	_every_dealt_card_painted(t)
+	_painted_by_both_lights(t)
+	_metal_and_ink(t)
 	await _draw_smoke(t)
 
 
@@ -83,31 +87,39 @@ static func _front_layout(t) -> void:
 		var L := TarotCard.front_layout(r, "The Broken Harvest")
 		for key in ["medallion", "banner", "art", "plate", "symbol", "seal", "gem"]:
 			t.check(r.grow(2.0).encloses(L[key]), "%d wide: %s inside the card (%s)" % [w, key, L[key]])
-		t.check(not L.banner.intersects(L.art) and not L.art.intersects(L.plate) and L.art.size.y > r.size.y * 0.45, "%d wide: banner, art, plate stacked; art is the card's bulk" % w)
-		t.check(L.art.encloses(L.symbol.grow(4.0)) and L.art.encloses(L.seal), "%d wide: symbol and seal sit on the art" % w)
+		t.check(r.encloses(L.art) and L.art.grow(1.5).encloses(r), "%d wide: the painting is the whole card (%s)" % [w, L.art])
+		t.check(not L.banner.intersects(L.window) and not L.window.intersects(L.plate) and L.window.size.y > r.size.y * 0.45, "%d wide: banner, open window, plate stacked; the window is the card's bulk" % w)
+		t.check(L.window.encloses(L.symbol.grow(4.0)) and L.window.encloses(L.seal) and L.window.encloses(L.laurel), "%d wide: symbol, seal and laurel sit in the window" % w)
+		var time := TarotCard.best_rect(L, "59:59")
+		t.check(L.window.encloses(time) and not time.intersects(L.symbol.grow(4.0)), "%d wide: the best time fits between the symbol and the laurel (%s)" % [w, time])
 		var bare := TarotCard.front_layout(r, "The Broken Harvest", true)
-		t.check(bare.art.size.y > L.art.size.y and bare.banner == Rect2() and bare.plate == Rect2() and r.grow(2.0).encloses(bare.art), "%d wide: the art-only face grows the art, banner and plate empty" % w)
+		t.check(bare.window.size.y > L.window.size.y and bare.banner == Rect2() and bare.plate == Rect2() and r.grow(2.0).encloses(bare.art), "%d wide: the art-only face opens the whole window, banner and plate empty" % w)
 
 
-## A fan whose names need 1 and 2 lines: every card's art window has the same top and height.
-static func _fan_banners(t) -> void:
-	var n := 5
-	var w := WorldMap.card_rect(0, n).size.x
-	var names := ["The Trial", "The Broken Harvest", "The Three Omens"]
-	var lines := 0
-	for nm in names:
-		lines = maxi(lines, TarotCard.name_line_count(w, nm))
-	t.check(TarotCard.name_line_count(w, "The Trial") == 1 and lines == 2, "the sample names need 1 and 2 lines (%d)" % lines)
-	var first := Rect2()
-	var same := true
-	for i in names.size():
-		var nm: String = names[i]
-		var a: Rect2 = TarotCard.front_layout(WorldMap.card_rect(i, n), nm, false, lines).art
-		if first == Rect2():
-			first = a
-		same = same and is_equal_approx(a.position.y, first.position.y) and is_equal_approx(a.size.y, first.size.y)
-	t.check(same, "one banner height across the fan: equal art tops and heights")
-	t.check(TarotCard.front_layout(WorldMap.card_rect(0, n), "The Trial").art.size.y > first.size.y, "a single card keeps its own count")
+## Every banner is one line in the art's own proportions, in every fan, and the plate's riveted ends keep theirs: nothing is stretched.
+static func _nothing_stretched(t) -> void:
+	for metal in ["bronze", "silver", "gold", "gilded", "radiant", "dark"]:
+		var b := MissionCardArt.piece("banner_%s" % metal)
+		var q := MissionCardArt.piece("plate_%s" % metal)
+		t.check(b != null and q != null and absf(b.get_size().aspect() / MissionCardArt.BANNER_ASPECT - 1.0) < 0.02 and absf(q.get_size().aspect() / MissionCardArt.PLATE_ASPECT - 1.0) < 0.02,
+			"%s: the banner and the plate have the proportions the card is laid out for" % metal)
+	var names := PackedStringArray(["The Trial", "The Broken Harvest", "Silence the Witness"])
+	for n in range(1, 6):
+		var w := WorldMap.card_rect(0, n).size.x
+		var size := TarotCard.name_size(names, TarotCard.name_room(w - 2.0))
+		var tops := {}
+		for i in names.size():
+			for k in [1.0, 1.04]:
+				var L := TarotCard.front_layout(Rect2(Vector2.ZERO, WorldMap.card_rect(0, n).size * k), names[i], false, size, w)
+				t.check(absf(L.banner.size.aspect() / MissionCardArt.BANNER_ASPECT - 1.0) < 0.04, "%d cards: %s's banner is not stretched (%s)" % [n, names[i], L.banner.size])
+				t.check(L.name == names[i] and L.name_size == size, "%d cards: %s is whole, in the fan's lettering (%s at %d)" % [n, names[i], L.name, L.name_size])
+				if k == 1.0:
+					tops[L.window] = true
+		t.check(tops.size() == 1, "%d cards: one painting window across the fan" % n)
+	t.check(TarotCard.name_size(PackedStringArray(["The Trial"]), TarotCard.name_room(148.0)) == TarotCard.NAME_SIZE, "a short name on a wide card has the full lettering")
+	var longest := TarotCard.name_size(PackedStringArray(["The Broken Harvest", "Silence the Witness", "Expel the Inquisitor"]), TarotCard.name_room(WorldMap.card_rect(0, 5).size.x - 2.0))
+	t.check(longest > TarotCard.NAME_SIZE_MIN, "the longest names are lettered above the smallest size in a 5-card fan (%d)" % longest)
+	t.check(TarotCard.name_cut("A Name Far Too Long For Any Banner", 10, 80.0).ends_with(".."), "a hopeless name is cut")
 
 
 ## Hover grows the lit card 4 %: its lettering keeps the wrap it has at rest (the face's wrap_w), so the name and the fate line are only
@@ -121,19 +133,61 @@ static func _hover_keeps_wrap(t) -> void:
 		var narrow := Rect2(rest.position, rest.size * 0.8)
 		for id: String in Array(MissionCardArt.PAINTED):
 			var f := {"name": MissionBook.get_mission(id).name, "fate": CardLore.fate(id), "wrap_w": rest.size.x}
-			var at_rest := TarotCard.front_layout(rest, f.name, false, 0, f.wrap_w)
-			var lifted := TarotCard.front_layout(grown, f.name, false, 0, f.wrap_w)
-			if lifted.name_lines != at_rest.name_lines or TarotCard.front_fate_lines(grown, f) != TarotCard.front_fate_lines(rest, f):
+			var at_rest := TarotCard.front_layout(rest, f.name, false, TarotCard.NAME_SIZE, f.wrap_w)
+			var lifted := TarotCard.front_layout(grown, f.name, false, TarotCard.NAME_SIZE, f.wrap_w)
+			if lifted.name != at_rest.name or lifted.name_size != at_rest.name_size or TarotCard.front_fate_lines(grown, f) != TarotCard.front_fate_lines(rest, f):
 				regrown.append("%s@%d" % [id, n])
-			var thin := TarotCard.front_layout(narrow, f.name, false, 0, f.wrap_w)
-			if TarotCard.front_fate_lines(narrow, f) != TarotCard.wrap_lines(f.fate, TarotCard.fate_room(thin.plate.size.x), UiTheme.SIZE_SMALL, null):
+			var thin := TarotCard.front_layout(narrow, f.name, false, TarotCard.NAME_SIZE, f.wrap_w)
+			if TarotCard.front_fate_lines(narrow, f) != TarotCard._fate_lines(f.fate, TarotCard.fate_room(thin.plate.size.x)):
 				squeezed.append("%s@%d" % [id, n])
 	t.check(regrown.is_empty(), "a lit (grown) card keeps its resting wrap: name and fate line (%s)" % [regrown])
 	t.check(squeezed.is_empty(), "a card drawn narrower than its rest wraps to its own plate (%s)" % [squeezed])
 	var harvest := {"name": "The Broken Harvest", "fate": CardLore.fate("spoiled_harvest"), "wrap_w": WorldMap.card_rect(0, 2).size.x}
 	var r2 := WorldMap.card_rect(0, 2)
 	t.check(TarotCard.front_fate_lines(Rect2(r2.position, r2.size * 1.04), harvest) == TarotCard.front_fate_lines(r2, harvest),
-		"the reported case: 'Bread for the crown, or rot?' keeps its two lines when lit (%s)" % [TarotCard.front_fate_lines(r2, harvest)])
+		"the reported case: The Broken Harvest keeps its two lines when lit (%s)" % [TarotCard.front_fate_lines(r2, harvest)])
+
+
+## The cards' own faces have every character a card can show, front and back (no other font steps in for one).
+static func _faces_whole(t) -> void:
+	for path in [TarotCard.FACE_BOLD, TarotCard.FACE_TEXT]:
+		t.check(ResourceLoader.exists(path), "%s is in the project" % path)
+	var bold := "IVX0123456789:.DESCEND"
+	var text := "×·+-0123456789%:.\u00a0"
+	for id: String in Array(MissionCardArt.PAINTED) + [MissionCardArt.UNKNOWN]:
+		bold += CardLore.fate(id).replace("\n", "") + ("" if id == MissionCardArt.UNKNOWN else MissionBook.get_mission(id).name)
+	var map := _map(t, 2)
+	for job in _all_card_jobs():
+		var tx: Dictionary = map.card_text(MissionCard.make(job[0], job[1], job[2]))
+		bold += String(tx.name) + String(tx.badge)
+		text += String(tx.type).to_upper() + String(tx.goal) + "".join(tx.lines) + String(tx.pay) + String(tx.raised).trim_prefix("▲")
+	map.free()
+	for pair in [[TarotCard.bold_face(), bold, "bold"], [TarotCard.text_face(), text, "text"]]:
+		var lost := {}
+		for k in String(pair[1]).length():
+			if not (pair[0] as Font).has_char(String(pair[1]).unicode_at(k)):
+				lost[String(pair[1])[k]] = true
+		t.check(lost.is_empty(), "the %s face has every character on a card (missing: %s)" % [pair[2], lost.keys()])
+
+
+## Every name and fate line stands TEXT_PAD clear of its piece's painted ends, at rest and lit, in every fan.
+static func _text_margins(t) -> void:
+	var tight := PackedStringArray()
+	for n in range(1, 6):
+		var rest := WorldMap.card_rect(0, n)
+		for id: String in Array(MissionCardArt.PAINTED) + [MissionCardArt.UNKNOWN]:
+			var name := "The Unknown Night" if id == MissionCardArt.UNKNOWN else MissionBook.get_mission(id).name
+			var f := {"name": name, "fate": CardLore.fate(id), "wrap_w": rest.size.x}
+			for r: Rect2 in [rest, Rect2(rest.position, rest.size * 1.04)]:
+				var L := TarotCard.front_layout(r, name, false, TarotCard.NAME_SIZE, rest.size.x)
+				if TarotCard._width(L.name, L.name_size, TarotCard.bold_face() if L.name_wide else TarotCard.name_face()) > L.banner.size.x * (1.0 - 2.0 * MissionCardArt.BANNER_FLAT) - 2.0 * TarotCard.TEXT_PAD:
+					tight.append("%s@%d name" % [id, n])
+				for line: String in TarotCard.front_fate_lines(r, f):
+					if TarotCard._width(line, TarotCard.fate_size(TarotCard._front_fate_room(r, f)), TarotCard.bold_face()) > L.plate.size.x - 2.0 * TarotCard.plate_end() - 2.0 * TarotCard.TEXT_PAD:
+						tight.append("%s@%d fate" % [id, n])
+				if TarotCard.front_fate_lines(r, f).size() > TarotCard.FATE_LINES or L.name != name:
+					tight.append("%s@%d cut" % [id, n])
+	t.check(TarotCard.TEXT_PAD >= 2.0 and tight.is_empty(), "names and fate lines stand clear of the painted ends (%s)" % [tight])
 
 
 static func _names_fit(t) -> void:
@@ -141,9 +195,9 @@ static func _names_fit(t) -> void:
 	for id: String in Array(MissionCardArt.PAINTED) + [MissionCardArt.UNKNOWN]:
 		var name := "The Unknown Night" if id == MissionCardArt.UNKNOWN else MissionBook.get_mission(id).name
 		var L := TarotCard.front_layout(r, name)
-		t.check(L.name_lines.size() >= 1 and L.name_lines.size() <= 2, "%s: name in 1-2 lines at the 5-card width (%s)" % [id, L.name_lines])
-		t.check(not String(L.name_lines[-1]).ends_with(".."), "%s: the name is not cut (%s)" % [id, L.name_lines])
-		t.check(TarotCard.wrap_lines(CardLore.fate(id), TarotCard.fate_room(L.plate.size.x), UiTheme.SIZE_SMALL, null).size() <= 2, "%s: fate line in 2 lines" % id)
+		t.check(L.name == name, "%s: the whole name on one line at the 5-card width (%s at %d)" % [id, L.name, L.name_size])
+		var rows := TarotCard._fate_lines(CardLore.fate(id), TarotCard.fate_room(L.plate.size.x))
+		t.check(rows.size() == 2 and "\n".join(rows) == CardLore.fate(id), "%s: the phrase is two beats, one to a row (%s)" % [id, rows])
 
 
 static func _back_fits(t) -> void:
@@ -161,6 +215,39 @@ static func _back_fits(t) -> void:
 	map.free()
 
 
+## The painting always agrees with the sun or moon beside the tier: every mission that can play by both lights is painted by both.
+static func _painted_by_both_lights(t) -> void:
+	for id: String in MissionCardArt.PAINTED:
+		if MissionBook.day_only(id):
+			t.check(not MissionCardArt.TWINS.has(id) and MissionCardArt.is_day(id), "%s always plays by day: one painting, by day" % id)
+			continue
+		var twin := String(MissionCardArt.TWINS.get(id, ""))
+		t.check(["day", "night"].has(twin) and MissionCardArt.has_twin(id, twin), "%s is painted by both lights (%s)" % [id, twin])
+		var first := MissionCardArt.texture(id)
+		var second := MissionCardArt.texture(id, twin)
+		t.check(second != first and second.get_size() == first.get_size(), "%s: the %s painting is its own, the same size" % [id, twin])
+		t.check(MissionCardArt.texture(id, "night" if twin == "day" else "day") == first, "%s: the other light keeps the first painting" % id)
+		if twin == "day":
+			var dead := CardLore.life(id, "day").filter(func(it: Dictionary) -> bool: return it.kind == "flicker" and not it.get("by_day", false))
+			t.check(dead.is_empty() and not CardLore.life(id, "day").is_empty() and CardLore.life(id, "night") == CardLore.life(id), "%s: by day it still moves, and no dead lantern flickers" % id)
+	t.check(MissionCardArt.texture(TutorialNight.ID, "night") == MissionCardArt.texture("warning"), "the guided night wears The Warning by night")
+	t.check(MissionCardArt.texture("no_such_id", "day") != null, "an unpainted mission has a picture by day")
+
+
+## Pale ink on the Hunt's dark iron, dark ink on the others, and a silver no brighter than the painting can bear.
+static func _metal_and_ink(t) -> void:
+	for part in ["banner", "plate", "medallion"]:
+		t.check(TarotCard._ink_pair("%s_dark" % part, "dark")[0] == TarotCard.INK_ON_DARK, "%s_dark: pale ink" % part)
+		t.check(TarotCard._ink_pair("%s_silver" % part, "silver")[0] == WorldMap.INK, "%s_silver: dark ink" % part)
+	var img := MissionCardArt.piece("plate_silver").get_image()
+	if img.is_compressed():
+		img.decompress()
+	var sum := 0.0
+	for x in range(100, 368, 8):
+		sum += img.get_pixel(x, img.get_height() / 2).get_luminance() / 34.0
+	t.check(sum > 0.5 and sum < 0.8, "the silver plate is calm (%.2f)" % sum)
+
+
 static func _draw_smoke(t) -> void:
 	# All four draw calls run on a plain canvas, with or without kit art, for a plain, a dark, a raised and an unknown card.
 	# A script error in them fails the run (the runner's ScriptErrorLog); the counter proves they ran to the end.
@@ -168,6 +255,8 @@ static func _draw_smoke(t) -> void:
 	var faces := []
 	for c: MissionCard in [MissionCard.make("warning", 1, 1), MissionCard.make("hide_faithful", 1, 1, true), MissionCard.make("warning", 1, 2), MissionCard.make("long_night", 3, 3)]:
 		faces.append(TarotCard.face(c, "A Name", map.card_text(c), "ruin", true, c.id == "warning"))
+	faces[0].merge({"look": "day", "cleared": true, "best": "4:32"}, true)
+	faces[2].merge({"look": "night", "cleared": true, "best": "", "unplayed": false}, true)
 	t.check(faces[1].dark and faces[1].metal == "dark" and faces[0].metal == "bronze" and faces[2].metal == "silver" and faces[0].fate == CardLore.fate("warning"), "face(): metal, dark and fate")
 	var canvas := Control.new()
 	t.root.add_child(canvas)
@@ -195,7 +284,7 @@ static func _every_dealt_card_painted(t) -> void:  # Review Focus 4
 	for metal: String in MissionCardArt.METALS + [MissionCardArt.DARK]:
 		for part in ["frame", "banner", "medallion", "plate"]:
 			t.check(MissionCardArt.piece("%s_%s" % [part, metal]) != null, "kit: %s_%s" % [part, metal])
-	for p in ["gem", "seal", "seal_cracked", "back"]:
+	for p in ["gem", "seal", "seal_cracked", "back", "laurel"]:
 		t.check(MissionCardArt.piece(p) != null, "kit: %s" % p)
 	for type: String in TierBook.TYPES.values() + ["Lantern Hunt", "Crusade"]:
 		t.check(MissionCardArt.piece("symbol_" + MissionCardArt.symbol_slug(type)) != null, "kit: symbol for %s" % type)

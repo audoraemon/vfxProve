@@ -62,7 +62,21 @@ const CUES := {
 	STONE_LANDS: [&"collapse_stone", 1.0],
 	RIDERS_HORN: [&"town_horn", 2.0],
 	RIDERS_HOOVES: [&"msn_knights", 0.0],
+	WORKS_KNOCK: [&"rubble_knock", -5.0],
+	FIRE_ARROW: [&"msn_bolt", -2.0],
+	OIL_LIT: [&"fire_catch", 0.0],
+	BRIDGE_PLANK: [&"msn_knock", -9.0],
+	BRIDGE_STANDS: [&"msn_standard", -2.0],
+	BRIDGE_BREAKS: [&"collapse_timber", 2.0],
+	RATCHET: [&"cg_clang", -12.0],
+	ARM_SLAM: [&"collapse_timber", -6.0],
+	RAMP_THUD: [&"collapse_timber", -1.0],
 }
+## Crusade War 4 (D3): a builder's blow on a work (a knock, quiet), a fire arrow loosed from the wall, the oil taking the flame. Existing one-shots only.
+const WORKS_KNOCK := &"works_knock"
+const FIRE_ARROW := &"fire_arrow"
+const OIL_LIT := &"oil_lit"
+const CW4 := [WORKS_KNOCK, FIRE_ARROW, OIL_LIT]
 ## Crusade War 2's tools (one-shots only: no loop, no drum, no rolling bed for the engines): the tower leaves camp, docks on the wall, the load unbars
 ## the gate, the catapult throws, the stone lands, the riders' horn at the telegraph and their hooves once at the charge.
 const TOWER_LEAVES := &"tower_leaves"
@@ -72,7 +86,17 @@ const CATAPULT_THROW := &"catapult_throw"
 const STONE_LANDS := &"stone_lands"
 const RIDERS_HORN := &"riders_horn"
 const RIDERS_HOOVES := &"riders_hooves"
+## Crusade War 4 (B3): a plank laid (a quiet knock), the bridge standing (one low standard note), the bridge breaking (timber collapsing). Existing one-shots, no loop.
+const BRIDGE_PLANK := &"bridge_plank"
+const BRIDGE_STANDS := &"bridge_stands"
+const BRIDGE_BREAKS := &"bridge_breaks"
 const CW2 := [TOWER_LEAVES, TOWER_DOCKS, UNBAR, CATAPULT_THROW, STONE_LANDS, RIDERS_HORN, RIDERS_HOOVES]
+## Crusade War 4 (C2), existing one-shots again, never a loop: a ratchet click as the catapult's arm is winched (six per reload), the arm's slam on the crossbar, the tower's ramp
+## falling flat. The log's strike is RAM (the gate blow's knock), which the swing is timed to. A moment with no cue of its own stays quiet.
+const RATCHET := &"ratchet"
+const ARM_SLAM := &"arm_slam"
+const RAMP_THUD := &"ramp_thud"
+const CW4_ENGINES := [RATCHET, ARM_SLAM, RAMP_THUD]
 const MOB := &"msn_mob"
 ## The melee bed: nothing under MOB_MIN engaged; from MOB_GAP.y seconds apart and MOB_LOW dB at MOB_MIN up to MOB_GAP.x and MOB_HIGH at MOB_FULL.
 const MOB_MIN := 3

@@ -17,6 +17,8 @@ signal docked
 signal landed(figures: Array)
 signal unbarred(blows: int)
 signal tower_wrecked
+## Crusade War 4 (C2): the ramp has fallen flat on the wall (once, RAMP_DROP after it docked).
+signal ramp_down
 
 const TOWER_BLOWS := 3
 const TOWER_ARRIVE := 205.0
@@ -116,9 +118,15 @@ func take_blow(kind: StringName = &"") -> bool:
 	_flash = 0.12
 	blow_taken.emit(blows_left())
 	if _tower_blows >= TOWER_BLOWS:
-		_wreck()
-		tower_wrecked.emit()
+		_break_down()
 	return true
+
+
+func _break_down() -> void:
+	_tower_blows = TOWER_BLOWS
+	_blows = _tower_blows
+	_wreck()
+	tower_wrecked.emit()
 
 
 func blows_left() -> int:
@@ -198,18 +206,22 @@ func step(delta: float) -> void:
 			_new_in = -1.0
 		if beside < CREW_MIN or _held_still():
 			return
+		if _road_shut(delta):
+			return  # (CW4 B2: waits at a hazard's lip)
 		_anim += delta
-		_s = minf(_s + _speed * delta, _road_len)
-		ground_pos = _point(_s)
+		_go_on(delta)
 		if at_gate():
 			_new_in = -1.0
 			_dock_clock = 0.0
 			z_index = DOCKED_Z  # it leans on the wall, in front of the wall pieces' towers beside it (their sort point is nearer the camera than the dock's)
 			docked.emit()
 		return
+	var before := _dock_clock
 	_dock_clock += delta
+	if WarRig.ramp_thud(before, _dock_clock):
+		ramp_down.emit()
 	if not _landed:
-		if _dock_clock >= LAND_SECONDS:
+		if _dock_clock >= maxf(LAND_SECONDS, WarRig.RAMP_DROP):  # the load pours over the ramp: never before it is down
 			_land()
 		return
 	if _cross < CROSS_SECONDS:
@@ -306,11 +318,11 @@ func tag_words() -> String:
 # --- drawing ------------------------------------------------------------------------------------------------------------------------
 
 ## One frame of the sheet: wrecked once dead, the docked still at the wall, else the roll cycle (frame index from _anim, which only advances while it rolls).
-func _draw_sheet(sheet: Dictionary) -> void:
+func sheet_src(sheet: Dictionary) -> Rect2:
 	var side := "sw" if _faces_left() else "se"
 	var clip := "docked" if at_gate() else "roll"
 	var frame := 0
-	if state == State.DEAD:
+	if state == State.DEAD and not _sunk:
 		clip = "wrecked"
 		frame = mini(int(_dead_time * WRECK_FPS_T), int(sheet.rows.wrecked.frames) - 1)
 	elif clip == "roll":
@@ -318,20 +330,35 @@ func _draw_sheet(sheet: Dictionary) -> void:
 	var cell := Vector2(sheet.cell[0], sheet.cell[1])
 	var row := int(sheet.rows[clip][side])
 	var o: Array = sheet.origin
+	return Rect2(Vector2(o[0], o[1]) + Vector2(frame, row) * cell, cell)
+
+
+func art_mode() -> StringName:
+	if SpriteArt.on() and PeopleArt.war_atlas() != null and not PeopleArt.tower_sheet().is_empty():
+		if state != State.DEAD and not WarParts.engine("tower", "sw" if _faces_left() else "se").is_empty():
+			return &"parts"
+		return &"sheet"
+	return &"box"
+
+
+func _draw_sheet(sheet: Dictionary) -> void:
+	var cell := Vector2(sheet.cell[0], sheet.cell[1])
+	var o: Array = sheet.origin
 	var foot := Vector2(sheet.foot[0], sheet.foot[1])
-	var src := Rect2(Vector2(o[0], o[1]) + Vector2(frame, row) * cell, cell)
+	var src := sheet_src(sheet)
 	var dst := Rect2(-foot, cell)
 	var atlas := PeopleArt.war_atlas()
-	_draw_shadow(Rect2(-12, -2, 24, 4), COL_SHADOW)
+	if not _sunk:
+		_draw_shadow(Rect2(-12, -2, 24, 4), COL_SHADOW)
 	draw_texture_rect_region(atlas, dst, src)
-	var over := Color(1, 1, 1, 0)
+	var over := Color(COL_CHAR, 0.8 * fallen_part(self)) if _sunk else Color(1, 1, 1, 0)
 	if _flash > 0.0:
 		over = Color.WHITE
 	elif is_frozen():
 		over = Color(COL_ICE, 0.6 * clampf(_frozen, 0.0, 1.0))
 	if over.a > 0.01:
 		var so: Array = sheet.sil
-		draw_texture_rect_region(atlas, dst, Rect2(Vector2(so[0], so[1]) + Vector2(frame, row) * cell, cell), over)
+		draw_texture_rect_region(atlas, dst, Rect2(src.position - Vector2(o[0], o[1]) + Vector2(so[0], so[1]), cell), over)
 	if is_frozen() and state != State.DEAD:
 		_draw_ice_shell()
 
@@ -339,12 +366,60 @@ func _draw_sheet(sheet: Dictionary) -> void:
 func _art_signature() -> int:
 	if state == State.DEAD:
 		return int(_dead_time * 1000.0) + 1
-	return int(_s * 6.0) * 31 + int(_anim * ROLL_FPS_T) * 7919 + int(_flash * 40.0) + _tower_blows * 100003 + int(state) + (1 if _landed else 0) * 17 + (SIDE_LEFT_SIG if _faces_left() else 0)
+	return int(_s * 6.0) * 31 + int(_anim * ROLL_FPS_T) * 7919 + int(_flash * 40.0) + _tower_blows * 100003 + int(state) + (1 if _landed else 0) * 17 + (SIDE_LEFT_SIG if _faces_left() else 0) + _parts_signature()
+
+
+func _parts_name() -> String:
+	return "tower"
+
+
+## The tower has no swing rope and never strikes: no blow is ever coming (the ram's strike clock does not run in its step), whatever its dock.
+func blow_in() -> float:
+	return INF
+
+
+func hauls_rope() -> bool:
+	return false
+
+
+## The ramp's fall in degrees now (0 while it rolls, 0 to 90 over RAMP_DROP from the dock, then flat).
+func ramp_angle() -> float:
+	return WarRig.ramp(_dock_clock) if at_gate() and state != State.DEAD else 0.0
+
+
+## The lean in degrees: the rolling tower sways with the distance rolled (a standing one is still); docked it stands true against the wall.
+func sway_now() -> float:
+	return 0.0 if at_gate() else WarRig.sway(_s)
+
+
+## The ramp's strip frame now (0 raised over the doorway while it rolls or waits, 1..4 falling, 5 down); it follows the same clock as ramp_angle().
+func ramp_frame() -> int:
+	return WarRig.ramp_frame(_dock_clock) if at_gate() and state != State.DEAD else 0
+
+
+func _parts_signature() -> int:
+	if state == State.DEAD or WarParts.engine("tower", "se").is_empty():
+		return 0
+	return 7 + wheel_frame_now() * 13 + int(sway_now() * 20.0) * 101 + ramp_frame() * 1009
+
+
+func _parts_pose(_e: Dictionary) -> Dictionary:
+	return {
+		"sway": sway_now(),
+		"wheel": wheel_frame_now(),
+		"frames": {"ramp": ramp_frame()},  # the ramp's strip (raised, falling x4, down): drawn by frame, never turned
+	}
 
 
 func _draw_all() -> void:
 	draw_set_transform(_draw_origin)
-	if SpriteArt.on() and PeopleArt.war_atlas() != null and not PeopleArt.tower_sheet().is_empty():
+	if _sunk and not set_falling(self):
+		return
+	var mode := art_mode()
+	if mode == &"parts":
+		_draw_parts(WarParts.engine("tower", "sw" if _faces_left() else "se"))
+		return
+	if mode == &"sheet":
 		_draw_sheet(PeopleArt.tower_sheet())
 		return
 	if state == State.DEAD:

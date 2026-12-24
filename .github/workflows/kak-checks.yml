@@ -43,8 +43,8 @@ env:
   GODOT_SHA512: 9aa00f7a605200940bce3027a567b782f49bd8e940dd06ae9e987bd65aee1b1467edd56ed84fcdcbdd44354bf613bdbb4e5d2913e925850368e150c59ed54c65
   G: ${{ github.workspace }}/../godot/godot
   REFS_BLOCK: "0"  # Linux checksums match Windows (672/672, 2026-12-02); report only: a landing moves rows on purpose and the nightly promote.sh re-records them, so a mismatch is news, not a failure
-  SUITE_PARTS: "24"  # 6 jobs x 4 parts at once (a runner has 4 cores)
-  SUITE_JOBS: "6"
+  SUITE_PARTS: "32"  # 8 jobs x 4 parts at once (a runner has 4 cores); 24 parts let a part of the Crusade suites pass the 2400 s cap on a slow runner (CW4)
+  SUITE_JOBS: "8"
   REFS_SHARDS: "14"
   GATE_SHARDS: ${{ inputs.run_gates && '22' || '0' }}  # 11 missions x 2 halves of the six god types, when run by hand with run_gates
 
@@ -93,7 +93,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        job: [1, 2, 3, 4, 5, 6]
+        job: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
       - *godot
@@ -102,9 +102,9 @@ jobs:
           path: .godot
           key: ${{ needs.import.outputs.key }}
           fail-on-cache-miss: true
-      - name: Suite parts ${{ matrix.job }}, +6, +12, +18 of ${{ env.SUITE_PARTS }}
+      - name: Suite parts ${{ matrix.job }}, +8, +16, +24 of ${{ env.SUITE_PARTS }}
         run: |
-          # every 6th part, so the heavy parts spread over the jobs; all four at once
+          # every 8th part (SUITE_JOBS), so the heavy parts spread over the jobs; all four at once
           for p in $(seq ${{ matrix.job }} "$SUITE_JOBS" "$SUITE_PARTS"); do
             bash .github/scripts/kak_checks.sh suite "$p" "$SUITE_PARTS" > "part_$p.out" 2>&1 &
           done

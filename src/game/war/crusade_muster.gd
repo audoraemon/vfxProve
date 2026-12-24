@@ -3,10 +3,22 @@ extends RefCounted
 ## The two hosts of a crusade, from numbers only (spec §5.1-§5.3): our host H, Halcyon's C, the unit counts of both and the squads they
 ## march in. Pure: no node, no RNG, the same answer every time.
 
-const BELIEVERS_PER_SOLDIER := 5
+## Crusade War 4 (spec 5.1): Halcyon's host is 600 + 67 a level (the Capital's 200 more), at most 1000; ours is 0.6 of the believers, from 8 to 250. The front sizes are the figures that fight at once;
+## the rest stand behind them as ranks (WarRanks), and FIGHTER_BUDGET is the most figures of both sides that are real Persons.
+const HALCYON_BASE := 600
+const HALCYON_PER_LEVEL := 67
+const HALCYON_MAX := 1000
+const CAPITAL_EXTRA := 200
+const LEVY := 0.6
 const HOST_MIN := 8
-const ODDS := 3.0
-const FIGURES_CAP := 200
+const HOST_MAX := 250
+const FRONT_THEIRS := 150
+const FRONT_OURS := 50
+const FIGHTER_BUDGET := 220
+## A test's sentinel for `front_override`: every figure of both hosts is a fighter.
+const ALL_FIGHTERS := 1 << 30
+## Test hook: when 0 or more it replaces both front sizes (the host is then as many fighters as it says, or all of them at ALL_FIGHTERS).
+static var front_override := -1
 ## Halcyon's shares of C.
 const PIKE_SHARE := 0.12
 const CROSSBOW_SHARE := 0.14
@@ -34,16 +46,22 @@ const OURS_SIDE := 0
 const CRUSADE_SIDE := 1
 
 var town := ""
-## Our host and Halcyon's, in figures.
+## Our host and Halcyon's, in figures (every figure of the host: fighters, ranks and the reserve).
 var host := 0
 var crusade := 0
+## How many of each side are fighters at the start (the front): Halcyon's and ours. The rest are ranks (and, for ours, the wall's reserve archers).
+var c_front := 0
+var h_front := 0
+## The veterans at the front (named first); the others are ranks.
+var veterans_front := 0
 var veterans := 0
 ## Crusade War 3 (CW3-26): the town's named veterans ({"id", "kills", "battles"}), clipped to `veterans` and to Conquest.NAMED_MAX.
 var named: Array = []
 ## Their names, in the same order (CrusadeBook.names_of; a dev muster with no god makes them from seed 0 on first ask: see `named_words()`).
 var named_names := PackedStringArray()
-## unit id (WarUnits) -> count, both sides.
+## unit id (WarUnits) -> count, both sides: the FULL count of the unit (fighters and ranks). `fcount` is the fighters' share.
 var units := {}
+var _front := {}
 ## Crusade War 2: Halcyon's level at the town (1 = today's crusade), the tools this muster can man (CrusadeBook.TOOLS ids, in order) and the
 ## Champion's index in WarScenes.CHAMPIONS (-1: the field's own pick).
 var level := 1
@@ -56,16 +74,14 @@ var commander_name := ""
 var _tool_men := {}
 
 
-## Our host for `believers`: floor(believers / 5), at least HOST_MIN, cut so both hosts fit FIGURES_CAP.
+## Halcyon's host for a crusade of `level` on `town` (Crusade War 4, spec 5.1).
+static func halcyon_size(level: int, town: String) -> int:
+	return mini(HALCYON_BASE + HALCYON_PER_LEVEL * (maxi(level, 1) - 1) + (CAPITAL_EXTRA if town == "capital" else 0), HALCYON_MAX)
+
+
+## Our host for `believers`: 0.6 of them, from HOST_MIN to HOST_MAX.
 static func host_for(believers: int) -> int:
-	var h := maxi(floori(maxi(believers, 0) / float(BELIEVERS_PER_SOLDIER)), HOST_MIN)
-	if h + crusade_for(h) > FIGURES_CAP:
-		h = floori(FIGURES_CAP / (1.0 + ODDS))
-	return h
-
-
-static func crusade_for(h: int) -> int:
-	return roundi(h * ODDS)
+	return clampi(roundi(LEVY * float(maxi(believers, 0))), HOST_MIN, HOST_MAX)
 
 
 ## The most veterans a town can keep: a third of its host. Given no believers, the host of the whole population.
@@ -81,10 +97,13 @@ static func make(p_town: String, believers: int, p_veterans: int, p_level := 1, 
 	m.level = maxi(p_level, 1)
 	m.champion = p_champion if p_champion >= 0 and p_champion < CrusadeBook.CHAMPION_IDS.size() else -1
 	m.host = host_for(believers)
-	m.crusade = crusade_for(m.host)
+	m.crusade = halcyon_size(m.level, p_town)
+	m.c_front = mini(m.crusade, front_override if front_override >= 0 else FRONT_THEIRS)
+	m.h_front = mini(m.host, front_override if front_override >= 0 else FRONT_OURS)
 	m.veterans = clampi(p_veterans, 0, veteran_cap(p_town, believers))
+	m.veterans_front = mini(m.veterans, floori(m.h_front / 3.0))
 	for v: Variant in p_named:
-		if v is Dictionary and m.named.size() < mini(m.veterans, Conquest.NAMED_MAX):
+		if v is Dictionary and m.named.size() < mini(m.veterans_front, Conquest.NAMED_MAX):
 			m.named.append((v as Dictionary).duplicate())
 	m._count()
 	m._carve_tools()
@@ -118,12 +137,13 @@ static func _figure_total(tool: String) -> int:
 	return sum
 
 
-## Takes the level's tools out of H1, in order, while TOOL_FOOT_MIN line footmen remain; the first that does not fit ends the list (the second of
-## a pair is dropped first). C and every other row stay as they were (CW2-18). Level 1 or no tool: nothing changes.
+## Takes the level's tools out of H1, in order, while TOOL_FOOT_MIN line footmen remain among the FIGHTERS (the tool men are fighters); the first that does not fit ends the list (the second of
+## a pair is dropped first). The same figures come out of the full H1 count. C and every other row stay as they were (CW2-18). Level 1 or no tool: nothing changes.
 func _carve_tools() -> void:
 	tools = PackedStringArray()
 	_tool_men = {}
-	var foot := count(WarUnits.H1)
+	var foot0 := fcount(WarUnits.H1)
+	var foot := foot0
 	for tool in CrusadeBook.tools_for(level):
 		var n := _figure_total(tool)
 		if maxi(foot - n - GUARD, 0) < TOOL_FOOT_MIN or foot - n < 0:
@@ -138,7 +158,9 @@ func _carve_tools() -> void:
 				_tool_men["cat_crew"] = {"unit": WarUnits.H8, "n": 3}
 			"riders":
 				units[WarUnits.H10] = 6
-	units[WarUnits.H1] = foot
+				_front[WarUnits.H10] = 6
+	units[WarUnits.H1] = count(WarUnits.H1) - (foot0 - foot)
+	_front[WarUnits.H1] = foot
 
 
 ## True when this muster brings `tool`.
@@ -147,27 +169,84 @@ func brings(tool: String) -> bool:
 
 
 func _count() -> void:
-	var c := crusade
+	units = _shares(crusade, host, veterans)
+	_front = _shares(c_front, h_front, veterans_front)
+
+
+## The unit table of a Halcyon host of `c` and ours of `h` (Crusade War 1's shares, unchanged): the priests, bearers, crew and Champion are fixed, the footmen are what is left of C.
+static func _shares(c: int, h: int, vets: int) -> Dictionary:
 	var pike := roundi(c * PIKE_SHARE)
 	var bow := roundi(c * CROSSBOW_SHARE)
 	var knights := maxi(roundi(c * KNIGHT_SHARE), KNIGHT_MIN)
 	var flag := roundi(c * FLAGELLANT_SHARE)
 	var priests := PRIESTS_BIG if c >= BIG_HOST else PRIESTS
 	var foot := c - (pike + bow + knights + flag + priests + BEARERS + CREW + 1)
-	units = {WarUnits.H1: foot, WarUnits.H2: pike, WarUnits.H3: bow, WarUnits.H4: knights, WarUnits.H5: flag,
+	var out := {WarUnits.H1: foot, WarUnits.H2: pike, WarUnits.H3: bow, WarUnits.H4: knights, WarUnits.H5: flag,
 		WarUnits.H6: priests, WarUnits.H7: BEARERS, WarUnits.H8: CREW, WarUnits.H9: 1}
-	var h := host
 	var spear_all := roundi(h * SPEAR_SHARE)
 	var archers := roundi(h * ARCHER_SHARE)
-	units[WarUnits.F1] = spear_all - veterans
-	units[WarUnits.F2] = archers
-	units[WarUnits.F3] = h - spear_all - archers - 1
-	units[WarUnits.F4] = veterans
-	units[WarUnits.F5] = 1
+	out[WarUnits.F1] = spear_all - vets
+	out[WarUnits.F2] = archers
+	out[WarUnits.F3] = h - spear_all - archers - 1
+	out[WarUnits.F4] = vets
+	out[WarUnits.F5] = 1
+	return out
 
 
 func count(unit: String) -> int:
 	return int(units.get(unit, 0))
+
+
+## The fighters of `unit` (its front: real Persons from the first second). Its ranks are `count - fcount`. Our archers are the wall's, see `archers_wall`.
+func fcount(unit: String) -> int:
+	return int(_front.get(unit, 0))
+
+
+## How many of the unit's figures stand as ranks behind its fighters.
+func ranks_of(unit: String) -> int:
+	if unit == WarUnits.F2:
+		return 0  # (our archers: the wall's fighters and the reserve, below)
+	return maxi(count(unit) - fcount(unit), 0)
+
+
+## Our archers on the wall walk (all fighters): the archers of the host, at most the wall's slots.
+func archers_wall() -> int:
+	return mini(count(WarUnits.F2), WarWallWalk.slots().size())
+
+
+## Our archers behind the gate, ranks until the wall needs them: what the wall has no slot for.
+func archers_reserve() -> int:
+	return count(WarUnits.F2) - archers_wall()
+
+
+## The fighters of a side at the start (real Persons): the front units, the tool men, and for ours the wall's archers.
+func fighters(side: int) -> int:
+	var n := 0
+	if side == CRUSADE_SIDE:
+		for u in WarUnits.HALCYON:
+			n += fcount(u)
+		for role: String in _tool_men:
+			n += int(_tool_men[role].n)
+	else:
+		for u in [WarUnits.F1, WarUnits.F3, WarUnits.F4, WarUnits.F5]:
+			n += fcount(u)
+		n += archers_wall()
+	return n
+
+
+## The ranks of a side at the start (the reserve archers of ours are ranks too).
+func ranks_planned(side: int) -> int:
+	var n := 0
+	for u in (WarUnits.HALCYON if side == CRUSADE_SIDE else WarUnits.OURS):
+		n += ranks_of(u)
+	if side == OURS_SIDE:
+		n += archers_reserve()
+	return n
+
+
+## The figures of both sides that are real Persons at the start.
+func fighters_planned() -> int:
+	return fighters(CRUSADE_SIDE) + fighters(OURS_SIDE)
 
 
 ## Halcyon's figures (C) and ours (H) as the unit table counts them.
@@ -181,47 +260,79 @@ func total(side: int) -> int:
 	return sum
 
 
-## The squads of `side` in muster order: {"unit", "count", "role"}. Line units split into squads of 8-12, or one squad up to 15 (a unit of 13-15 stays one
-## squad, one under 8 is one small squad); priests, bearers, the champion, the knights, the crew and the guard are named singles.
+## The squads of `side` in muster order: {"unit", "count", "role", "ranks"}: `count` is the squad's FIGHTERS, `ranks` the figures behind them. Line units split into squads of 8-12, or one squad up to 15 (a unit of
+## 13-15 stays one squad, one under 8 is one small squad); priests, bearers, the champion, the knights, the crew and the guard are named singles. The ranks of a unit are shared among its squads in proportion to their
+## size (largest remainder, the first squad on a tie).
 func squads(side: int) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if side == CRUSADE_SIDE:
-		var guard := mini(GUARD, count(WarUnits.H1))
-		_split(out, WarUnits.H1, count(WarUnits.H1) - guard, "line")
-		_split(out, WarUnits.H2, count(WarUnits.H2), "hold")
-		_split(out, WarUnits.H3, count(WarUnits.H3), "shoot")
-		_split(out, WarUnits.H5, count(WarUnits.H5), "vanguard")
-		_one(out, WarUnits.H4, count(WarUnits.H4), "flank")
+		var guard := mini(GUARD, fcount(WarUnits.H1))
+		_split(out, WarUnits.H1, fcount(WarUnits.H1) - guard, "line", ranks_of(WarUnits.H1))
+		_split(out, WarUnits.H2, fcount(WarUnits.H2), "hold", ranks_of(WarUnits.H2))
+		_split(out, WarUnits.H3, fcount(WarUnits.H3), "shoot", ranks_of(WarUnits.H3))
+		_split(out, WarUnits.H5, fcount(WarUnits.H5), "vanguard", ranks_of(WarUnits.H5))
+		_one(out, WarUnits.H4, fcount(WarUnits.H4), "flank", ranks_of(WarUnits.H4))
 		_one(out, WarUnits.H1, guard, "guard")
-		_one(out, WarUnits.H8, count(WarUnits.H8), "crew")
+		_one(out, WarUnits.H8, fcount(WarUnits.H8), "crew")
 		for role in ["tower_crew", "tower_load", "cat_crew"]:
 			if _tool_men.has(role):
 				_one(out, _tool_men[role].unit, int(_tool_men[role].n), role)
-		_one(out, WarUnits.H10, count(WarUnits.H10), "riders")
-		for i in count(WarUnits.H6):
+		_one(out, WarUnits.H10, fcount(WarUnits.H10), "riders")
+		for i in fcount(WarUnits.H6):
 			_one(out, WarUnits.H6, 1, "priest")
-		for i in count(WarUnits.H7):
+		for i in fcount(WarUnits.H7):
 			_one(out, WarUnits.H7, 1, "bearer")
 		_one(out, WarUnits.H9, 1, "champion")
 	else:
-		_split(out, WarUnits.F1, count(WarUnits.F1), "line")
-		_split(out, WarUnits.F2, count(WarUnits.F2), "shoot")
-		_split(out, WarUnits.F3, count(WarUnits.F3), "charge")
-		_one(out, WarUnits.F4, count(WarUnits.F4), "gate")
+		_split(out, WarUnits.F1, fcount(WarUnits.F1), "line", ranks_of(WarUnits.F1))
+		_split(out, WarUnits.F2, archers_wall(), "shoot")
+		_split(out, WarUnits.F3, fcount(WarUnits.F3), "charge", ranks_of(WarUnits.F3))
+		_one(out, WarUnits.F4, fcount(WarUnits.F4), "gate", ranks_of(WarUnits.F4))
 		_one(out, WarUnits.F5, 1, "prophet")
 	return out
 
 
-static func _one(out: Array[Dictionary], unit: String, n: int, role: String) -> void:
+static func _one(out: Array[Dictionary], unit: String, n: int, role: String, ranks := 0) -> void:
 	if n > 0:
-		out.append({"unit": unit, "count": n, "role": role})
+		out.append({"unit": unit, "count": n, "role": role, "ranks": ranks})
 
 
-static func _split(out: Array[Dictionary], unit: String, n: int, role: String) -> void:
+static func _split(out: Array[Dictionary], unit: String, n: int, role: String, ranks := 0) -> void:
 	if n <= 0:
 		return
 	var k := maxi(floori(n / float(SQUAD_MIN)), 1)
 	var base := floori(n / float(k))
 	var extra := n - base * k
+	var first := out.size()
 	for i in k:
-		out.append({"unit": unit, "count": base + (1 if i < extra else 0), "role": role})
+		out.append({"unit": unit, "count": base + (1 if i < extra else 0), "role": role, "ranks": 0})
+	if ranks > 0:
+		var shares := _share_out(ranks, out.slice(first))
+		for i in k:
+			out[first + i]["ranks"] = shares[i]
+
+
+## `total` shared among `squads` in proportion to their `count` (largest remainder, the lower index first on a tie).
+static func _share_out(total: int, squads_: Array) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var sum := 0
+	for sq: Dictionary in squads_:
+		sum += int(sq.count)
+	var rem: Array[float] = []
+	var given := 0
+	for sq: Dictionary in squads_:
+		var exact := float(total) * float(sq.count) / float(maxi(sum, 1))
+		var whole := floori(exact)
+		out.append(whole)
+		rem.append(exact - float(whole))
+		given += whole
+	var left := total - given
+	while left > 0:
+		var best := 0
+		for i in rem.size():
+			if rem[i] > rem[best] + 0.0000001:
+				best = i
+		out[best] += 1
+		rem[best] = -1.0
+		left -= 1
+	return out

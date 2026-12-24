@@ -69,7 +69,7 @@ static func _hold(t) -> void:
 	var cap := CrusadeMuster.veteran_cap("aldermere", 198)
 	var r := Conquest.hold(s, "aldermere", 99)
 	t.check(int(s.crusade_at["aldermere"]) == 12 and r.next_in == 5, "hold: the next crusade is 5 nights out (%s)" % [r])
-	t.check(int(s.veterans["aldermere"]) == cap and cap == 13, "hold: veterans capped at a third of the host (%d, cap %d)" % [int(s.veterans["aldermere"]), cap])
+	t.check(int(s.veterans["aldermere"]) == cap and cap == 39, "hold: veterans capped at a third of the host (%d, cap %d)" % [int(s.veterans["aldermere"]), cap])
 	Conquest.hold(s, "aldermere", 4)
 	t.check(int(s.veterans["aldermere"]) == 4, "hold keeps the survivors under the cap")
 	t.check(Conquest.hold(s, "nowhere", 3).is_empty(), "hold on an unknown town does nothing")

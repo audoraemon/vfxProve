@@ -113,6 +113,10 @@ static func _chamber_card_symbol(t) -> void:
 	t.check(d._chamber_card != null and d._controls().has(d._chamber_card), "the chamber card exists and is one of the art controls")
 	var f := DescendTransition.chamber_face(info.card)
 	t.check(f.symbol == "intercept", "the Warning's vortex card wears its own symbol (%s)" % [f.symbol])
+	var marked := (info["card"] as Dictionary).duplicate()
+	marked.merge({"look": "day", "cleared": true, "best": "4:32"})
+	var mf := DescendTransition.chamber_face(marked)
+	t.check(mf.look == "day" and mf.cleared and mf.best == "4:32", "the vortex card keeps the picked card's sky, laurel and best time")
 	var crusade := {"id": "warning", "tier": 1, "dark": true, "god": "ruin", "name": "Crusade", "type": "Crusade"}
 	t.check(DescendTransition.chamber_face(crusade).symbol == "crusade", "a crusade card wears the crusade symbol")
 	d.skip()

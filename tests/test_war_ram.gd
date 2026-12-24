@@ -79,6 +79,8 @@ static func run(t) -> void:
 	_hooks(t)
 	_law(t)
 	_breach(t)
+	_parts(t)
+	_fallback(t)
 
 
 ## Unhindered, it is at the gate in 200 s and the gate falls to eight strikes four seconds apart.
@@ -252,4 +254,78 @@ static func _breach(t) -> void:
 	t.check(not ram.gate_is_broken() and grid.path(a, b).is_empty(), "a ram still at work leaves the wall shut")
 	_go(s, 185.0)
 	t.check(ram.gate_is_broken() and not grid.path(a, b).is_empty(), "after gate_broken a path runs through the gate")
+	_done(s)
+
+
+## Crusade War 4 C2: the parts. Anti-slide (the wheel frame changes at least every 2 pi r / N rolled, N the ram's own), the log by the wind-up, the jolt at the blow.
+static func _parts(t) -> void:
+	var s := _ram_world()
+	var ram: WarRam = s.ram
+	var e := WarParts.engine("ram", "se")
+	t.check(not e.is_empty() and ram.wheel_frame_now() >= 0, "parts.json has the ram, drawn from its parts")
+	var spec := WarParts.wheel_spec(e)
+	var per := TAU * float(spec[0]) / float(spec[1])
+	t.check(int(spec[1]) == 8, "the ram's wheel strip has its own roll row's 8 frames")
+	var st := {"frame": ram.wheel_frame_now(), "last": ram.rolled_px(), "since": 0.0, "worst": 0.0, "changes": 0, "moving": 0}
+	_go(s, 40.0, func() -> void:
+		var moved := ram.rolled_px() - float(st.last)
+		st.last = ram.rolled_px()
+		st.since += moved
+		if moved > 0.0:
+			st.moving += 1
+		var f := ram.wheel_frame_now()
+		if f != st.frame:
+			st.changes += 1
+			st.frame = f
+			st.since = 0.0
+		st.worst = maxf(float(st.worst), float(st.since)))
+	t.check(st.moving > 500 and st.changes >= int(float(ram.rolled_px()) / per) - 1, "the wheel changed frame %d times over %.0f px rolled (one per %.2f)" % [st.changes, ram.rolled_px(), per])
+	t.check(float(st.worst) <= per + 0.2, "never more than one frame's roll (%.2f px) without a change: worst %.2f (the anti-slide check)" % [per, st.worst])
+	# At the gate the log follows the wind-up, the blow jolts the carriage and the clock of strikes is the ram's own.
+	_go(s, 170.0)
+	t.check(ram.at_gate() and ram.blow_in() < INF, "at the gate a blow is coming (%.2f s)" % ram.blow_in())
+	var log := {"top": 99.0, "at_blow": 99.0, "jolt": 0.0, "haul": [], "strikes": 0}
+	var before := ram.gate_left()
+	_go(s, 9.0, func() -> void:
+		var pose := ram._parts_pose(e)
+		var angle: float = pose.parts.log[0]
+		var tb := ram.blow_in()
+		if tb < INF:
+			log.top = minf(float(log.top), angle)
+		if ram.since_blow() < 0.03:
+			log.at_blow = angle
+			log.jolt = maxf(float(log.jolt), absf((pose.shift as Vector2).x))
+		if tb < INF:
+			var ph := WarRig.ram_haul_phase(tb)
+			if ph >= 0.0:
+				(log.haul as Array).append(absf(ph - (WarRig.WIND_UP + WarRig.STRIKE - tb) / (WarRig.WIND_UP + WarRig.STRIKE)))
+		log.strikes = before - ram.gate_left())
+	t.check(float(log.top) < -WarRig.SWING_BACK + 2.0, "the log is swung back to about %.0f degrees at the top of the wind-up (%.1f)" % [-WarRig.SWING_BACK, log.top])
+	t.check(absf(float(log.at_blow)) < 3.0 and float(log.jolt) == WarRig.JOLT_PX, "at the blow the log is home and the carriage is shoved back %.0f px (log %.1f, jolt %.1f)" % [WarRig.JOLT_PX, log.at_blow, log.jolt])
+	var haul_ok := (log.haul as Array).size() > 20
+	for d: float in log.haul:
+		haul_ok = haul_ok and d < 0.0001
+	t.check(haul_ok and log.strikes >= 2, "the haulers' clip phase is the wind-up's (%d samples, %d blows)" % [(log.haul as Array).size(), log.strikes])
+	t.check(ram.art_mode() == &"parts" or not SpriteArt.on(), "it draws from its parts")
+	_done(s)
+
+
+## With no parts.json (WarParts off) the ram draws exactly today's sheet rect.
+static func _fallback(t) -> void:
+	SpriteArt.set_enabled(true)
+	WarParts.set_enabled(false)
+	var s := _ram_world()
+	var ram: WarRam = s.ram
+	_go(s, 6.0)
+	var sheet := PeopleArt.ram_sheet()
+	var ok := true
+	var expect := Rect2()
+	if sheet.is_empty():
+		t.check(true, "no war atlas here: nothing to compare")
+	else:
+		var o: Array = sheet.origin
+		expect = Rect2(Vector2(o[0], o[1]) + Vector2(int(ram._anim * WarRam.ROLL_FPS) % int(sheet.rows.roll.frames), int(sheet.rows.roll.se)) * WarRam.SHEET_CELL, WarRam.SHEET_CELL)
+		ok = ram.art_mode() == &"sheet" and ram.wheel_frame_now() == -1 and ram.sheet_src(sheet) == expect
+	WarParts.set_enabled(true)  # restored before any check can fail
+	t.check(ok, "without parts.json the ram draws today's src rect %s" % expect)
 	_done(s)

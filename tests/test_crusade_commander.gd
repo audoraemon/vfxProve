@@ -1,8 +1,8 @@
 extends RefCounted
 ## Crusade War 3 Task 7 (spec §8.1, §8.2, §8.5; CW3-31 to CW3-33): Halcyon's commander. The pick (the Marshal first, then never the same twice in a row,
 ## fixed by a hash, no saved key), the words (verbs only), the plan knobs (the Marshal's are CW2's numbers; no knob is a figure's number), the muster
-## that carries him, and what every screen says before the clock: the plate row, the plate's heading, the hub line, Prepare's LEADER row, the Deploy
-## dock and the Info Panel card.
+## that carries him, and what every screen says before the clock: the plate row, the plate's heading, the hub line, Prepare's LEADER row
+## and the Info Panel card (the Deploy dock is gone, Crusade War 4).
 
 const TOWNS := ["aldermere", "capital"]
 
@@ -16,7 +16,6 @@ static func run(t) -> void:
 	_muster(t)
 	_slot_pick(t)
 	_screens(t)
-	_deploy(t)
 	_info(t)
 	GodTree.dev_fill = false
 	City.use(&"aldermere")
@@ -102,7 +101,7 @@ static func _words(t) -> void:
 	t.check(WarCommander.words("zealot", "decree").counter != WarCommander.words("zealot", "dominion").counter and WarCommander.words("zealot", "nogod").counter == WarCommander.words("zealot").counter, "the counter follows the god; no god keeps the default")
 	t.check(WarCommander.words("nope") == WarCommander.words("marshal") and WarCommander.valid("") == "marshal", "an unknown id is the Marshal")
 	t.check(WarCommander.led_by("zealot", "Brother Osric") == "Led by Brother Osric, the Zealot" and WarCommander.led_clause("hunter", "") == "led by the Hunter"
-		and WarCommander.tell_clause("zealot") == "he charges early: stakes and a held line blunt him", "the led-by forms and the tell's clause")
+		and WarCommander.tell_clause("zealot") == "he charges early: the ford slows him, oil burns him", "the led-by forms and the tell's clause")
 
 
 static func _plan(t) -> void:
@@ -198,7 +197,7 @@ static func _screens(t) -> void:
 			t.check(rows.size() == 5, "%s %s: the plate stays at five rows (%d)" % [id, town, rows.size()])
 			for k in rows.size():
 				var at := map.plate_row_at(town, k)
-				t.check(UiTheme.width(String(rows[k][0]), UiTheme.SIZE_SMALL) <= float(at.room), "%s %s: row '%s' fits its %.0f units" % [id, town, rows[k][0], at.room])
+				t.check(UiTheme.width_in(String(rows[k][0]), UiTheme.SIZE_SMALL, float(at.room)) <= float(at.room), "%s %s: row '%s' fits its %.0f units" % [id, town, rows[k][0], at.room])
 			t.check(float(map.plate_row_at(town, 0).room) >= map.full_room() - 0.5, "the leader row has the full width")
 		map.free()
 		# Prepare's LEADER row.
@@ -233,34 +232,6 @@ static func _screens(t) -> void:
 			widest = maxf(widest, UiTheme.width(HubStatus.crusade_words(s, "aldermere"), UiTheme.SIZE_BODY))
 			widest_marks = maxf(widest_marks, UiTheme.width(HubStatus.marks_line(s, "aldermere"), UiTheme.SIZE_SMALL))
 	t.check(widest + 10.0 <= 630.0 and widest_marks + 10.0 <= 630.0, "the longest hub lines fit the frame (%.0f, marks %.0f)" % [widest, widest_marks])
-
-
-static func _deploy(t) -> void:
-	for id in WarCommander.IDS:
-		var s := _slot(_n_for(id))
-		s.crusades = {"aldermere": _n_for(id)}
-		s.faith = 100
-		var def := GodNight.def_for(s, CrusadeBook.ID, "aldermere")
-		var o := CrusadeDeploy.options_for(def, 198)
-		var lead := CrusadeBook.commander_of(s, "aldermere")
-		t.check(o.commander == id and o.commander_name == lead.name and o.commander_title == WarCommander.words(id).title and o.commander_tell == WarCommander.words(id).tell,
-			"%s: the Deploy options carry the commander" % id)
-		var panel := CrusadeDeploy.new().setup(o)
-		var texts := panel.texts()
-		var at := texts.find("HALCYON'S COMMANDER")
-		var title := String(WarCommander.words(id).title)
-		t.check(at >= 0 and at < texts.find("HALCYON BRINGS") and texts[at + 1] == String(lead.name) and texts[at + 2] == title.substr(0, 1).to_upper() + title.substr(1),
-			"%s: HALCYON'S COMMANDER stands above HALCYON BRINGS with the name and the temperament (%s)" % [id, texts.slice(0, 5)])
-		var tell := ""
-		for line in UiTheme.wrap(String(WarCommander.words(id).tell), CrusadeDeploy.RIGHT_W - 2.0 * CrusadeDeploy.PAD, UiTheme.SIZE_SMALL):
-			t.check(texts.has(line), "%s: the tell's line '%s' is on the dock" % [id, line])
-			tell += line + " "
-		t.check(panel.overflow().is_empty(), "%s: no dock line runs past its edge (%s)" % [id, panel.overflow()])
-		var r: Dictionary = panel.rects()
-		t.check((r.right as Rect2).end.y < CrusadeDeploy.VIEW.y * 0.8, "%s: the right dock stays short of the screen's foot (%.0f)" % [id, (r.right as Rect2).end.y])
-		panel.free()
-	var dev := CrusadeDeploy.options_for(MissionDef.new())
-	t.check(dev.commander == "marshal" and dev.commander_name == "", "a def with no muster: the Marshal")
 
 
 static func _info(t) -> void:

@@ -234,8 +234,8 @@ class Words extends Node2D:
 			draw_rect(plate.grow(1.0), Color(_line, 0.7 * a * _line.a))
 			draw_rect(plate, Color(_ink, _ink.a * a))
 			# The word, an ink edge under it so it reads on any ground.
-			draw_string(font, at + Vector2(1.0, 1.0), _text, HORIZONTAL_ALIGNMENT_LEFT, -1, SIZE, Color(DecreeParts.INK, a))
-			draw_string(font, at, _text, HORIZONTAL_ALIGNMENT_LEFT, -1, SIZE, Color(_gilt, _gilt.a * a))
+			draw_string(font, at + Vector2(1.0, 1.0), _text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.px(SIZE), Color(DecreeParts.INK, a))
+			draw_string(font, at, _text, HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.px(SIZE), Color(_gilt, _gilt.a * a))
 			# The quill's stroke under it, drawn as it is written.
 			var y := at.y + 6.0
 			draw_line(Vector2(at.x - 2.0, y), Vector2(at.x - 2.0 + (_w + 4.0) * stroke, y), Color(DecreeParts.INK, 0.8 * a), 3.0)

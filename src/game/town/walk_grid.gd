@@ -37,6 +37,12 @@ var on_closed := Callable()
 ## A pile's gap cells (Vector2i -> pace factor): open, but crossed at a crawl.
 var _slow := {}
 
+## The War Field's lasting hazards (set_hazard()), a layer over the ground like the piles: id -> {"cells", "blocked", "weight"}.
+var _hz := {}
+## The hazards over each cell (cell -> Array of ids), and what the ground under a blocked cell was (cell -> whether it was solid).
+var _hz_at := {}
+var _hz_under := {}
+
 ## The pace a person keeps crossing a pile's gap.
 const SLOW_CROSSING := 0.3
 ## The city's blockers() grown by a body only: what a body standing at a link's cell must keep out of.
@@ -229,6 +235,8 @@ func stamp(rect: Rect2, solid: bool) -> void:
 			if grid.is_in_boundsv(id) and rect.has_point(id_to_world(id)):
 				if _piles.has(id):
 					_piles[id] = solid  # under a pile: the ground changes, the pile still closes the cell
+				elif _hz_under.has(id):
+					_hz_under[id] = solid  # under a hazard: the same
 				else:
 					grid.set_point_solid(id, solid)
 
@@ -286,7 +294,10 @@ func set_pile(ids: Array[Vector2i], on: bool) -> void:
 				_piles[id] = grid.is_point_solid(id)
 			grid.set_point_solid(id, true)
 		elif _piles.has(id):
-			grid.set_point_solid(id, bool(_piles[id]))
+			if _hz_under.has(id):
+				_hz_under[id] = bool(_piles[id])  # a hazard still closes it: the ground is what it goes back to
+			else:
+				grid.set_point_solid(id, bool(_piles[id]))
 			_piles.erase(id)
 	version += 1
 
@@ -315,6 +326,118 @@ func set_slow(id: Vector2i, factor: float) -> void:
 	else:
 		_slow.erase(id)
 		grid.set_point_weight_scale(id, 1.0)
+	if _hz_at.has(id):
+		_hz_refresh(id)
+
+
+## A lasting hazard (a pit, a crack, burning ground) on these cells. `blocked` makes them solid until clear_hazard(): what
+## was there before is put back exactly, as a pile does it (set_pile()). Not blocked, only the route's cost over them
+## rises (`weight` times, 1.0 and up): the cells stay open and pace_at() stays as it was. A hazard set again under the same
+## id replaces its cells. Every change bumps `version`.
+func set_hazard(id: int, cells: Array[Vector2i], blocked: bool, weight := 1.0) -> void:
+	var touched: Array[Vector2i] = []
+	if _hz.has(id):
+		touched.append_array(_hz[id].cells)
+	_hz[id] = {"cells": cells.duplicate(), "blocked": blocked, "weight": maxf(weight, 1.0)}
+	for c in cells:
+		if grid.is_in_boundsv(c):
+			touched.append(c)
+			if not _hz_at.has(c):
+				_hz_at[c] = []
+			if not (_hz_at[c] as Array).has(id):
+				(_hz_at[c] as Array).append(id)
+	_hz_flush(id, touched)
+	version += 1
+
+
+## The hazard `id` is over: its cells go back to what they were (a cell another hazard still covers keeps that one's).
+func clear_hazard(id: int) -> void:
+	if not _hz.has(id):
+		return
+	var touched: Array[Vector2i] = []
+	touched.append_array(_hz[id].cells)
+	_hz.erase(id)
+	_hz_flush(id, touched)
+	version += 1
+
+
+## Whether the ground at `g` is open but for a hazard: a cell a pit or a crack has closed counts as what it was before.
+func open_ground(g: Vector2) -> bool:
+	var c := world_to_id(g)
+	if not grid.is_in_boundsv(c):
+		return false
+	return not bool(_hz_under[c]) if _hz_under.has(c) else not grid.is_point_solid(c)
+
+
+func hazard_count() -> int:
+	return _hz.size()
+
+
+## `id` leaves every cell in `touched` that its (new) cell list no longer holds, then the cells are brought up to date.
+func _hz_flush(id: int, touched: Array[Vector2i]) -> void:
+	var keep := {}
+	if _hz.has(id):
+		for c: Vector2i in _hz[id].cells:
+			keep[c] = true
+	for c in touched:
+		if not keep.has(c) and _hz_at.has(c):
+			(_hz_at[c] as Array).erase(id)
+	for c in touched:
+		if grid.is_in_boundsv(c):
+			_hz_refresh(c)
+
+
+## One cell under the hazards over it: solid while any blocks it (and the ground under is remembered), the dearest weight
+## of the rest otherwise; with none it is the ground again.
+func _hz_refresh(c: Vector2i) -> void:
+	var ids: Array = _hz_at.get(c, [])
+	var shut := false
+	var dear := 1.0
+	for i in ids:
+		var h: Dictionary = _hz[i]
+		if bool(h.blocked):
+			shut = true
+		dear = maxf(dear, float(h.weight))
+	if shut:
+		if not _hz_under.has(c):
+			_hz_under[c] = grid.is_point_solid(c)
+			grid.set_point_solid(c, true)
+	elif _hz_under.has(c):
+		grid.set_point_solid(c, bool(_hz_under[c]))
+		_hz_under.erase(c)
+	if ids.is_empty():
+		_hz_at.erase(c)
+	grid.set_point_weight_scale(c, dear / float(_slow[c]) if _slow.has(c) else dear)
+
+
+## The cells whose centres lie within `r` of `at`.
+func cells_in_circle(at: Vector2, r: float) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var c0 := world_to_id(at - Vector2(r, r))
+	var c1 := world_to_id(at + Vector2(r, r))
+	var r2 := r * r
+	for y in range(c0.y, c1.y + 1):
+		for x in range(c0.x, c1.x + 1):
+			var id := Vector2i(x, y)
+			if grid.is_in_boundsv(id) and id_to_world(id).distance_squared_to(at) <= r2:
+				out.append(id)
+	return out
+
+
+## The cells whose centres lie within `half` of the segment a-b.
+func cells_along(a: Vector2, b: Vector2, half: float) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var c0 := world_to_id(Vector2(minf(a.x, b.x), minf(a.y, b.y)) - Vector2(half, half))
+	var c1 := world_to_id(Vector2(maxf(a.x, b.x), maxf(a.y, b.y)) + Vector2(half, half))
+	var h2 := half * half
+	for y in range(c0.y, c1.y + 1):
+		for x in range(c0.x, c1.x + 1):
+			var id := Vector2i(x, y)
+			if grid.is_in_boundsv(id):
+				var w := id_to_world(id)
+				if Geometry2D.get_closest_point_to_segment(w, a, b).distance_squared_to(w) <= h2:
+					out.append(id)
+	return out
 
 
 ## The share of his pace a person keeps standing at `g` (1.0 at once when no cell is slow).

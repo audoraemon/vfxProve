@@ -39,6 +39,7 @@ const ORBIT_RY := 14.0
 const ORBIT_UP := 4.0
 const ORBIT_TIME := 4.0
 ## The top panel the selected type's lines are drawn in, and the two buttons.
+const NAME_ROOM := 60.0  ## the platform's front, where a god's name is carved
 const INFO_RECT := Rect2(186.0, 2.0, 268.0, 66.0)
 ## The width its lines may take: Passage's flavour line is 253 u wide with the wide spaces, so the frame keeps 6 u a side, not 8.
 const INFO_INNER_W := 256.0
@@ -458,17 +459,18 @@ func _draw_name(i: int) -> void:
 	var title := PowerBook.authority_title(GodTree.RING[i])
 	var size := UiTheme.SIZE_SMALL  # never smaller: the widest name (Dominion) is 50 u wide at 11 u, inside its platform's 60
 	var on := i == selected
-	var at := Vector2(roundf(NAME_AT[i].x - UiTheme.width(title, size) * 0.5), NAME_AT[i].y + 4.0)
+	var px := UiTheme.px_in(title, size, NAME_ROOM)
+	var at := Vector2(roundf(NAME_AT[i].x - UiTheme.width_in(title, size, NAME_ROOM) * 0.5), NAME_AT[i].y + 4.0)
 	var col := UiTheme.COL_GOLD if on or _hover == "ring:%d" % i else Color("b2b8c8")
 	var dark := Color(0.03, 0.03, 0.06, 0.95)
 	for d in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1), Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
-		_ui.draw_string(UiTheme.font_for(size), at + d, title, HORIZONTAL_ALIGNMENT_LEFT, -1, size, dark)
-	_ui.draw_string(UiTheme.font_for(size), at, title, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
+		_ui.draw_string(UiTheme.font_for(size), at + d, title, HORIZONTAL_ALIGNMENT_LEFT, -1, px, dark)
+	_ui.draw_string(UiTheme.font_for(size), at, title, HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
 
 
 ## The height of the top panel's text for `flavour_rows` rows of flavour and `tail_rows` small rows (name, verbs, flavour, then the tail).
 static func info_height(flavour_rows: int, tail_rows: int) -> float:
-	return 16.0 + 11.0 + 16.0 + (flavour_rows - 1) * UiTheme.LINE_BODY + tail_rows * 10.0 + 3.0
+	return 16.0 + 11.0 + 14.0 + (flavour_rows - 1) * UiTheme.LINE_BODY + 1.0 + tail_rows * 11.0 + 2.0
 
 
 ## Type `i`'s statue, its plinth on `feet(i)`, over a small contact shadow, dimmed unless picked, with a soft aura in the god's colour;
@@ -616,12 +618,12 @@ func _draw_info() -> void:
 	var vcol: Color = Color(GOD_COL.get(type, Color.WHITE)).lightened(0.25)
 	var verb := verbs(type)
 	UiTheme.text(_ui, Vector2(roundf(x - UiTheme.width(verb, UiTheme.SIZE_SMALL) * 0.5), y), verb, UiTheme.SIZE_SMALL, vcol)
-	y += 16.0
+	y += 14.0
 	for row in UiTheme.wrap(lines[1], w, UiTheme.SIZE_BODY):
 		UiTheme.text(_ui, Vector2(roundf(x - UiTheme.width(row) * 0.5), y), row, UiTheme.SIZE_BODY, UiTheme.COL_TEXT)
 		y += UiTheme.LINE_BODY
-	y -= UiTheme.LINE_BODY - 10.0
+	y -= UiTheme.LINE_BODY - 12.0
 	for k in [2, 3]:
 		var row := UiTheme.fit(lines[k], w, UiTheme.SIZE_SMALL)
 		UiTheme.text(_ui, Vector2(roundf(x - UiTheme.width(row, UiTheme.SIZE_SMALL) * 0.5), y), row, UiTheme.SIZE_SMALL, UiTheme.COL_DIM)
-		y += 10.0
+		y += 11.0

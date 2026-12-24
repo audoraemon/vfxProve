@@ -16,6 +16,9 @@ static func run(t) -> void:
 	_stand_layouts(t)
 	_crossbow_stands(t)
 	_give_way(t)
+	_full_wall_gives_way(t)
+	_full_wall_fight_ends(t)
+	_full_wall_without_the_tower(t)
 	_deck_melee(t)
 	_stone_rota(t)
 	_off_turn_leaves_the_walk(t)
@@ -56,14 +59,30 @@ static func _surplus_archers(t) -> void:
 	Tools._done(s)
 
 
+## The wall as Crusade War 3 manned it, `n` archers on its first slots: the Great Host's wall is full from the start, so nobody has a free slot to go to until some have fallen.
+## Its reserve is spent too (Crusade War 4 A4: the reserve refills a fallen archer's place, so a thinned walk would be full again within seconds).
+static func _thin_wall(s: Dictionary, n: int) -> void:
+	var d: CrusadeDirector = s.d
+	d._weapon_blow = true  # (a blade's or a stone's blow: the wall is spared any other)
+	for sq in d.wall_archers:
+		for p in sq.members():
+			if _slot_of(d, p) >= n:
+				p.hurt(99.0, null)
+	d._weapon_blow = false
+	for sq in d.host_reserve:
+		for i in sq.ranks.size():
+			sq.ranks.kill(i)
+	Tools._go(s, 0.5)
+
+
 ## Every F2 figure stands on a wall slot from the start, at every position, for two musters; no archer block; north and south in turn; nothing paths over 20 s.
 static func _on_the_wall(t) -> void:
 	for muster: CrusadeMuster in [_muster(1), CrusadeMuster.make("capital", 250, 10)]:
 		var s := Tools._world(1, 1, muster)
 		var d: CrusadeDirector = s.d
-		var want := muster.count(WarUnits.F2)
+		var want := muster.archers_wall()  # (Crusade War 4: the wall has a slot for no more; the rest wait behind the gate as ranks)
 		for at: String in WarDeploy.AT:
-			d.apply_deploy({"at": at, "works": {}})
+			d.stand_at(at)
 			var seen := {}
 			var all_slots := true
 			var up := true
@@ -93,7 +112,7 @@ static func _on_the_wall(t) -> void:
 		for sq in d.wall_archers:
 			perched = perched and sq.perched
 		t.check(perched, "both archer squads are perched")
-		d.apply_deploy({"at": "gate", "works": {}})
+		d.stand_at("gate")
 		var before := {}
 		for sq in d.wall_archers:
 			for p in sq.members():
@@ -239,7 +258,7 @@ static func _crossbow_stands(t) -> void:
 	for at in ["ford", "hill"]:
 		var s2 := Tools._world(1, 1, CrusadeMuster.make("aldermere", 198, 0))
 		var d2: CrusadeDirector = s2.d
-		d2.apply_deploy({"at": at, "works": {}})
+		d2.stand_at(at)
 		var a := WarDeploy.anchors(d2.field, at)
 		var ends := 0
 		var split := {"n": 0}
@@ -267,6 +286,7 @@ static func _give_way(t) -> void:
 	var d: CrusadeDirector = s.d
 	Tools._go(s, CrusadeDirector.SECOND_WAVE_AT + 0.5)
 	t.check(d.tower != null, "the level-5 tower rolls with wave 2")
+	_thin_wall(s, 13)
 	var dock := WarTower.TOWER_DOCK
 	var near_before := 0
 	for sq in d.wall_archers:
@@ -283,7 +303,7 @@ static func _give_way(t) -> void:
 			if absf(p.ground_pos.y - dock.y) <= WarWallWalk.GIVE_WAY and p.ground_pos.x >= WarWallWalk.FRONT_X - 0.1:
 				left += 1
 			all_alive += 1
-	# (CW3 fix wave: nobody crosses the gate any more. Thirteen archers fill the north end so that the walk has three free slots clear of the dock on that side for four who must give way: the fourth stays, and trades blows with the load)
+	# (CW3 fix wave: nobody crosses the gate any more. Thirteen archers fill the north end so that the walk has three free slots clear of the dock on that side for four who must give way: the fourth steps clear of the places of the load, just beside it, and trades blows with it)
 	t.check(left <= 1, "when the load lands at most one archer, whose side has no room, still stands within %.1f of the dock (%d do)" % [WarWallWalk.GIVE_WAY, left])
 	var shown := false
 	for sq in d.wall_archers:
@@ -294,24 +314,171 @@ static func _give_way(t) -> void:
 	var slots := WarWallWalk.slots()
 	var on_slots := true
 	var seen := {}
+	var beside := 0
 	for sq in d.wall_archers:
 		for p in sq.members():
 			var i := _slot_of(d, p)
+			if i < 0 and is_equal_approx(absf(p.ground_pos.y - dock.y), float(WarTower.SLOT_DYS.max()) + WarWallWalk.LOAD_CLEAR):
+				beside += 1  # (the fourth, who has no slot: a blow's reach from the load)
+				continue
 			on_slots = on_slots and i >= 0 and not seen.has(i)
 			seen[i] = true
-	t.check(on_slots, "they stand each on a slot of his own again (%d of %d)" % [seen.size(), all_alive])
+	t.check(on_slots and beside <= 1, "they stand each on a slot of his own again (%d of %d, %d without one beside the load)" % [seen.size(), all_alive, beside])
 	Tools._done(s)
 	# CW3 fix wave: nobody is sent across the gate, whatever the load of the walk (every slot taken, the dock at each of a few places)
 	var every: Array[Vector2] = []
 	for c in WarWallWalk.slots():
 		every.append(c)
 	var crossed := 0
+	var doubled := 0
+	var in_load := INF
 	for dy in [-9.0, -7.5, -5.0, 0.0, 5.0, 7.5, 9.0]:
 		var moves := WarWallWalk.give_way(every, Vector2(WarTower.TOWER_DOCK.x, dy))
+		var stands := {}
+		for from: Vector2 in every:
+			var at: Vector2 = moves.get(from, from)
+			doubled += 1 if stands.has(at) else 0
+			stands[at] = true
+			for i in WarTower.LOAD_SIZE:
+				in_load = minf(in_load, at.distance_to(WarTower.wall_slot(i, Vector2(WarTower.TOWER_DOCK.x, dy))))
 		for from: Vector2 in moves:
 			if WarWallWalk.side_of(from.y) != WarWallWalk.side_of((moves[from] as Vector2).y):
 				crossed += 1
 	t.check(crossed == 0, "give_way never sends an archer to the other side of the gate (%d crossed)" % crossed)
+	t.check(doubled == 0 and in_load >= 0.99, "on a full walk everyone has a place of his own, none within 1.0 of the load's (%d doubled, nearest %.2f)" % [doubled, in_load])
+
+
+## The Great Host's wall is full: no archer near the dock has a free slot to go to. They press together along the walk before the ramp drops, so the load lands on an empty stretch, in nobody; the men
+## next to it stand within reach and the deck fight starts; the unbar runs.
+static func _full_wall_gives_way(t) -> void:
+	var s := Tools._world(5, 1, CrusadeMuster.make("capital", 250, 10, 5))
+	var d: CrusadeDirector = s.d
+	Tools._go(s, CrusadeDirector.SECOND_WAVE_AT + 0.5)
+	t.check(d.archers_on_wall() == WarWallWalk.slots().size(), "every slot of the walk is taken when the tower comes (%d)" % d.archers_on_wall())
+	Tools._roll_tower(d, 0.05)
+	Tools._wreck_ram(d)
+	var men: Array[Person] = []
+	var from := {}
+	for sq in d.wall_archers:
+		for p in sq.members():
+			men.append(p)
+			from[p.get_instance_id()] = p.ground_pos
+	var guard := 0
+	while not d.tower.has_landed() and guard < 200:
+		Tools._go(s, 0.05)
+		guard += 1
+	Tools._go(s, 0.05)
+	t.check(d.tower.has_landed(), "the tower lands its load on a full wall")
+	var places: Array[Vector2] = []
+	for i in WarTower.LOAD_SIZE:
+		places.append(WarTower.wall_slot(i))
+	var to_load := INF
+	var beside := 0
+	var apart := INF
+	var crossed := 0
+	var off := 0
+	var standing: Array[Person] = []
+	for p in men:
+		if is_instance_valid(p) and p.is_alive():
+			standing.append(p)
+	for i in standing.size():
+		var at := standing[i].ground_pos
+		var near := INF
+		for c in places:
+			near = minf(near, at.distance_to(c))
+		to_load = minf(to_load, near)
+		beside += 1 if near <= WarWallWalk.DECK_REACH else 0
+		crossed += 1 if WarWallWalk.side_of(at.y) != WarWallWalk.side_of((from[standing[i].get_instance_id()] as Vector2).y) else 0
+		off += 0 if WarWallWalk.on_walk(at) else 1
+		for j in range(i + 1, standing.size()):
+			apart = minf(apart, at.distance_to(standing[j].ground_pos))
+	t.check(to_load >= 0.9, "no archer stands in a place of the load (nearest %.2f)" % to_load)
+	t.check(beside >= 2 and beside <= 6, "the men next to it stand within reach of a blow (%d)" % beside)
+	t.check(apart >= 0.44, "and nobody stands in another archer (nearest two %.2f)" % apart)
+	t.check(crossed == 0 and off == 0, "all of them still on the walk, on their own side of the gate (%d crossed, %d off it)" % [crossed, off])
+	t.check(standing.size() > 28, "nobody fell to the ramp (%d of %d stand)" % [standing.size(), men.size()])
+	var hp := 0.0
+	for p in d._tower_load.members():
+		hp += p.health
+	Tools._go(s, 4.0)
+	var hp_after := 0.0
+	for p in d._tower_load.members():
+		if is_instance_valid(p) and p.is_alive():
+			hp_after += p.health
+	t.check(not d._deck_next.is_empty() and hp_after < hp, "the deck fight starts (the load's health %.1f, 4 s later %.1f)" % [hp, hp_after])
+	t.check(d.tower.unbar_left() < WarTower.UNBAR_SECONDS - 3.0 or d.tower.unbar_standing() < WarTower.UNBAR_MIN, "and the unbar runs while enough of the load stand (%.1f s left)" % d.tower.unbar_left())
+	Tools._done(s)
+
+
+## The full wall of the level-5 Capital with the tower's load just landed.
+static func _full_wall_landed(t, name: String) -> Dictionary:
+	var s := Tools._world(5, 1, CrusadeMuster.make("capital", 250, 10, 5))
+	var d: CrusadeDirector = s.d
+	Tools._go(s, CrusadeDirector.SECOND_WAVE_AT + 0.5)
+	Tools._roll_tower(d, 0.05)
+	Tools._wreck_ram(d)
+	var guard := 0
+	while not d.tower.has_landed() and guard < 200:
+		Tools._go(s, 0.05)
+		guard += 1
+	t.check(d.tower.has_landed(), "%s: the tower lands its load on a full wall" % name)
+	return s
+
+
+static func _wall_men(d: CrusadeDirector) -> Array[Person]:
+	var out: Array[Person] = []
+	for sq in d.wall_archers:
+		out.append_array(sq.members())
+	return out
+
+
+## The deck fight on the full wall ends: the load is cut down or climbs into the town, nobody trades a deck blow after that, and the archers left still stand on the walk and glide nowhere.
+static func _full_wall_fight_ends(t) -> void:
+	var s := _full_wall_landed(t, "the deck fight ends")
+	var d: CrusadeDirector = s.d
+	var secs := 0
+	while secs < 60 and d.phase == CrusadeDirector.Phase.BATTLE and d._tower_load.alive() > 0:
+		Tools._go(s, 1.0)
+		secs += 1
+	t.check(d._tower_load.alive() == 0 and d.phase == CrusadeDirector.Phase.BATTLE, "the load is cut down or down in the town after %d s (%d stand on the wall)" % [secs, d._tower_load.alive()])
+	Tools._go(s, 1.0)
+	var blows := d._deck_next.duplicate()
+	Tools._go(s, 3.0)
+	t.check(d._deck_next == blows, "and no deck blow falls after that")
+	var men := _wall_men(d)
+	var off := 0
+	for p in men:
+		off += 0 if WarWallWalk.on_walk(p.ground_pos) else 1
+	t.check(men.size() > 10 and off == 0 and d._gliding.is_empty(), "the archers left stand on the walk, none on his way (%d, %d off it)" % [men.size(), off])
+	Tools._done(s)
+
+
+## The tower burns at the full wall: the archers who pressed together for its load stay on the walk where they are, none in another, and shoot on.
+static func _full_wall_without_the_tower(t) -> void:
+	var s := _full_wall_landed(t, "the tower goes")
+	var d: CrusadeDirector = s.d
+	for i in WarTower.TOWER_BLOWS:
+		d._cast_no += 1
+		d.tower._clock += WarTower.BLOW_GAP + 0.1
+		d.tower.take_blow(&"fire")
+	t.check(not is_instance_valid(d.tower) or d.tower.wrecked(), "three blows wreck the tower")
+	var clock := [0.0]
+	Tools._go(s, 20.0, func() -> void:
+		clock[0] += Dir.DT
+		d.morale.ours = 100.0)
+	var men := _wall_men(d)
+	var off := 0
+	var apart := INF
+	var shot := 0
+	for i in men.size():
+		off += 0 if WarWallWalk.on_walk(men[i].ground_pos) else 1
+		shot += 1 if men[i]._struck_out_at > 0.0 and men[i]._life_t - men[i]._struck_out_at < 10.0 else 0
+		for j in range(i + 1, men.size()):
+			apart = minf(apart, men[i].ground_pos.distance_to(men[j].ground_pos))
+	t.check(men.size() > 20 and off == 0 and d._gliding.is_empty(), "20 s later the archers stand on the walk, none on his way (%d, %d off it)" % [men.size(), off])
+	t.check(apart >= 0.44, "nobody in another (nearest two %.2f)" % apart)
+	t.check(shot > men.size() / 3, "and they shoot on (%d of %d loosed in the last 10 s)" % [shot, men.size()])
+	Tools._done(s)
 
 
 ## A load figure and an archer 1.0 apart on the walk trade blows; 1.3 apart they do not.
@@ -319,6 +486,7 @@ static func _deck_melee(t) -> void:
 	var s := Tools._world(5, 1, CrusadeMuster.make("capital", 250, 10, 5))
 	var d: CrusadeDirector = s.d
 	Tools._go(s, CrusadeDirector.SECOND_WAVE_AT + 0.5)
+	_thin_wall(s, 13)
 	Tools._roll_tower(d, 0.05)
 	Tools._wreck_ram(d)
 	Tools._go(s, WarTower.LAND_SECONDS + 3.0)
@@ -569,7 +737,7 @@ static func _riders_and_knights(t) -> void:
 	for at in ["ford", "hill"]:
 		var s2 := Tools._world(4, 1, CrusadeMuster.make("aldermere", 198, 0))
 		var d2: CrusadeDirector = s2.d
-		d2.apply_deploy({"at": at, "works": {}})
+		d2.stand_at(at)
 		Tools._go(s2, CrusadeDirector.KNIGHTS_AT + 1.0)
 		var knight_route := false
 		for sq in d2._routes:
@@ -580,11 +748,13 @@ static func _riders_and_knights(t) -> void:
 		Tools._done(s2)
 
 
-## Doing nothing at the gate (level 1) still loses by the gate before dawn: the ram's crew is never shot (CW-P7).
+## Doing nothing at the gate (level 1) still loses before dawn, by the gate or by our host's rout (CW-P19, as the director's own test has it). The ram's crew is never shot (CW-P7), so the ram has all but
+## broken the gate by then.
 static func _doing_nothing(t) -> void:
 	for seed_value in [1, 2]:
 		var s := Tools._world(1, seed_value)
 		var d: CrusadeDirector = s.d
 		Tools._go(s, 320.0)
-		t.check(d.phase == CrusadeDirector.Phase.LOST and d.reason() == "gate" and d.elapsed <= 290.0, "doing nothing loses by the gate before dawn (seed %d: %s at %.1f)" % [seed_value, d.reason(), d.elapsed])
+		t.check(d.phase == CrusadeDirector.Phase.LOST and d.reason() in ["gate", "routed"] and d.elapsed <= 290.0, "doing nothing loses by the gate or a rout before dawn (seed %d: %s at %.1f)" % [seed_value, d.reason(), d.elapsed])
+		t.check(d._gate <= 2, "and the ram has all but broken the gate: nobody shoots its crew (seed %d: %d blows left)" % [seed_value, d._gate])
 		Tools._done(s)

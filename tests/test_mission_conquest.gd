@@ -43,18 +43,25 @@ static func _digest(m: Mission) -> String:
 	return "|".join(rows).md5_text()
 
 
+## Who is indoors at the start of a night, each citizen in turn: inside, and indoors for the night.
+static func _indoors(m: Mission) -> PackedStringArray:
+	var out := PackedStringArray()
+	for p: Person in m._crowd.citizens:
+		out.append("%s/%s" % [p.inside, p.night_indoors])
+	return out
+
+
 static func _marked_and_counted(t) -> void:
 	var m: Mission = await _start(t, true, 12)
 	var roll := m.believers()
+	var marked_in := _indoors(m)  # (read at once: the marked night runs on while the plain one loads, and people go in and out meanwhile)
 	t.check(roll != null and roll.marked.size() == 12 and m.carried_alive() == 12, "conquest night: 12 carried, 12 marked and alive (%s)" % [m.carried_alive()])
 	var plain: Mission = await _start(t, false, 12)
 	t.check(plain.believers() == null and plain.carried_alive() == -1, "conquest off: no roll, carried_alive is -1")
 	var seen := PackedInt32Array()
-	var same_inside := true
+	var same_inside := marked_in == _indoors(plain)
 	for i in m._crowd.citizens.size():
 		var a: Person = m._crowd.citizens[i]
-		var b: Person = plain._crowd.citizens[i]
-		same_inside = same_inside and a.inside == b.inside and a.night_indoors == b.night_indoors
 		if a.profile.faith == CitizenProfile.Faith.BELIEVER and roll.is_carried(a):
 			seen.append(i)
 	t.check(same_inside and seen.size() == 12, "the night's rules ran first: who is indoors is the same with or without the marks (%d marked)" % seen.size())

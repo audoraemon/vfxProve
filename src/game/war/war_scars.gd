@@ -168,8 +168,27 @@ func _on_killed(e: DummyEnemy, _kind: StringName) -> void:
 
 
 func _drop_banner(at: Vector2, ours: bool) -> void:
+	if _over_hole(at):
+		return  # (it fell with its bearer)
 	_add(_banners, {"set": "dropped_banner_ours" if ours else "dropped_banner_halcyon", "at": at}, CAP_BANNERS)
 	_dirty_flat = true
+
+
+## Whether the ground at `at` has fallen away (Crusade War 4: a pit, a crack).
+func _over_hole(at: Vector2) -> bool:
+	return director is CrusadeDirector and (director as CrusadeDirector).over_hole(at)
+
+
+## What lay where the ground fell away went down with it, and does not come back when a pit closes: the standards, the gear, the bodies.
+func _sink() -> void:
+	if not director is CrusadeDirector or (director as CrusadeDirector).hazards == null or (director as CrusadeDirector).hazards.count() == 0:
+		return
+	for list: Array[Dictionary] in [_banners, _debris, _bodies]:
+		for i in range(list.size() - 1, -1, -1):
+			if _over_hole(list[i].get("at", list[i].get("pos"))):
+				list.remove_at(i)
+				_dirty_flat = true
+				_dirty_bodies = true
 
 
 # --- the tick --------------------------------------------------------------------------------------------------------------------------
@@ -185,6 +204,7 @@ func _process(delta: float) -> void:
 	_trample()
 	_remains()
 	_routs()
+	_sink()
 	if not _ended and director is CrusadeDirector and (director as CrusadeDirector).phase != CrusadeDirector.Phase.BATTLE:
 		_end_field()
 	if not _dirty_chunks.is_empty():  # one chunk's upload a tick (2 MB each): no frame carries them all
@@ -254,7 +274,7 @@ func _routs() -> void:
 			if _fled_squads.has(sq) or sq.started() < 2 or sq.fled() * 2 < sq.started():
 				continue
 			_fled_squads[sq] = true
-			if sq.alive() > 0:
+			if sq.alive_count() > 0:
 				_drop_banner(sq.lead(), sq.side == WarSquad.SIDE_OURS)
 
 

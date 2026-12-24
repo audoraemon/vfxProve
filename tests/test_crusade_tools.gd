@@ -64,7 +64,8 @@ static func _until(s: Dictionary, at: float) -> void:
 static func _roll_tower(d: CrusadeDirector, left: float) -> void:
 	var tw := d.tower
 	tw._s = maxf(tw._road_len - left, 0.0)
-	tw.ground_pos = tw._point(tw._s)
+	tw.aside = WarRig.bear(tw.aside, tw.aside, 0.0, tw._road_len - tw._s)  # (no further beside its road than an engine rolling in is that near its end)
+	tw.ground_pos = tw._point(tw._s) + Vector2(0.0, tw.aside)
 	for p in tw.crew:
 		if is_instance_valid(p):
 			p.ground_pos = tw.ground_pos
@@ -334,7 +335,7 @@ static func _catapult_throws(t) -> void:
 static func _stone_effects(t) -> void:
 	var s := _world(3)
 	var d: CrusadeDirector = s.d
-	d.apply_deploy({"at": "gate", "works": {"barricade": 1}})
+	_lay(d, {"barricade": 1})
 	_go(s, CrusadeDirector.SECOND_WAVE_AT + 0.5)
 	var archer: Person = null  # (a figure of one health on the ground: CW3-16 put every archer on the wall, where a stone has its own rule, test_crusade_wall)
 	var spear: Person = null
@@ -436,12 +437,15 @@ static func _pairs_and_small(t) -> void:
 		t.check(got == order, "level %d brings %s (%s)" % [level, str(order), str(got)])
 		t.check(Array(d.muster.tools).size() == 2, "level %d: the muster says two tools" % level)
 		_done(s)
+	var was := CrusadeMuster.front_override
+	CrusadeMuster.front_override = 20  # (Halcyon's front is never below 150 now: a front of 20 is a test's small muster)
 	var small := _world(6, 1, _muster(6, 40))
 	var sd: CrusadeDirector = small.d
-	t.check(sd.muster.host == 8 and sd.muster.crusade == 24 and sd.muster.tools.is_empty(), "8 v 24: the muster has no tool at level 6")
+	t.check(sd.muster.c_front == 20 and sd.muster.tools.is_empty(), "a front of 20: the muster has no tool at level 6")
 	_go(small, WarRiders.RIDERS_AT + 2.0)
-	t.check(sd.tower == null and sd.catapult == null and sd.riders == null, "8 v 24 at level 6: no tower, no catapult, no riders")
+	t.check(sd.tower == null and sd.catapult == null and sd.riders == null, "a front of 20 at level 6: no tower, no catapult, no riders")
 	_done(small)
+	CrusadeMuster.front_override = was
 
 
 ## One cast is one blow across the ram, the tower and the catapult (CW-W1), the tower's fire counts two, and Ember and Blight take the nearest engine as their target.
@@ -489,7 +493,7 @@ static func _one_cast_one_blow(t) -> void:
 static func _oil_under_the_tower(t) -> void:
 	var s := _world(2)
 	var d: CrusadeDirector = s.d
-	d.apply_deploy({"at": "gate", "works": {"oil": 2}})
+	_lay(d, {"oil": 2})
 	_calm(d)
 	_go(s, CrusadeDirector.SECOND_WAVE_AT + 0.5)
 	_roll_tower(d, 0.05)
@@ -509,7 +513,7 @@ static func _oil_under_the_tower(t) -> void:
 	# the Champion in a burning pot takes one wound
 	var c := _world(2)
 	var cd: CrusadeDirector = c.d
-	cd.apply_deploy({"at": "gate", "works": {"oil": 1}})
+	_lay(cd, {"oil": 1})
 	_calm(cd)
 	_until(c, CrusadeDirector.CHAMPION_AT + 3.0)
 	var pot: Vector2 = cd.works._spots.oil[0]
@@ -746,7 +750,13 @@ static func _endings(t) -> void:
 	_done(q)
 
 
-## `report()` names the Champion (the muster's index, else the field's pick) and whether he fell; the Champion's banner names the muster's; deploy_options lists the tools.
+## The works `works` ({work: count}) laid at the gate for a test (the Deploy panel is gone: only the bench and the tests lay works before D3).
+static func _lay(d: CrusadeDirector, works: Dictionary) -> void:
+	d._deploy = WarDeploy.valid({"at": String(d._anchors.at), "works": works})
+	d._lay_works()
+
+
+## `report()` names the Champion (the muster's index, else the field's pick) and whether he fell; the Champion's banner names the muster's; the report has no Deploy.
 static func _report_and_options(t) -> void:
 	var s := _world(2, 1, _muster(2, CrusadeDirector.DEV_BELIEVERS, 2))
 	var d: CrusadeDirector = s.d
@@ -759,18 +769,8 @@ static func _report_and_options(t) -> void:
 	_go(s, 0.5)
 	t.check(bool(d.report().crusade.champion_felled), "report: the Champion felled")
 	t.check(WarScenes.champion_line_at(-1, d.field) == WarScenes.champion_line(d.field) and WarScenes.champion_index(d.field) >= 0, "no muster Champion: the field's own pick")
+	t.check(not d.report().crusade.has("deploy") and d.report().crusade.captains == d.captains(), "report: captains in place of deploy")
 	_done(s)
-	var p := _world(5)
-	var pd: CrusadeDirector = p.d
-	var opts := pd.deploy_options()
-	var brings := []
-	for tool: Dictionary in opts.tools:
-		brings.append(String(tool.brings))
-	t.check(brings.size() == pd.muster.tools.size() and brings.size() == 2, "deploy_options lists exactly the muster's tools (%s)" % str(brings))
-	var one := _world(1)
-	t.check((one.d as CrusadeDirector).deploy_options().tools.is_empty(), "level 1: no tool in the deploy options")
-	_done(one)
-	_done(p)
 
 
 ## Crusade War 2 review fixes: the gate's countdown on the shared count, the stone's shadow through a freeze, a block's last member turned, crews of a wrecked engine, and the crews' spacing.
@@ -857,15 +857,11 @@ static func _review_fixes(t) -> void:
 		ld.tower.take_blow(&"rot")
 	t.check(not ld._tower_crew.passive and ld._tower_load.stationed, "a tower wrecked after the landing: its crew fights, its load stays on the wall")
 	_done(l)
-	# 5 and 6: works refused at the clock come down with no price; a squad turned inside the stakes walks free
+	# 5 and 6: a squad turned inside the stakes walks free
 	var k := _world(1)
 	var kd: CrusadeDirector = k.d
-	kd.apply_deploy({"at": "gate", "works": {"stakes": 1, "oil": 1}})
-	kd.deploy_paid(18)
-	t.check(kd.works != null and int(kd.report().crusade.deploy.price) == 18, "works laid and priced")
-	kd.refuse_works()
-	t.check(kd.works == null and kd.deploy().at == "gate" and int(kd.report().crusade.deploy.price) == 0 and (kd.deploy().works as Dictionary).values().all(func(v: Variant) -> bool: return int(v) == 0),
-		"refused: the position stands, no work, price 0")
+	_lay(kd, {"stakes": 1, "oil": 1})
+	t.check(kd.works != null and not kd.report().crusade.has("deploy") and String(kd.report().crusade.captains.at) == "gate", "works laid; the report names the captains and no deploy")
 	var turned: WarSquad = kd.halcyon[0]
 	for p in turned.members():
 		p.hold_pace(kd._hold_key, 0.5)

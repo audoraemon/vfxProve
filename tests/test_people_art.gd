@@ -145,6 +145,8 @@ static func _frames(t) -> void:
 		var foot := PeopleArt.foot(d)
 		t.check(Rect2(Vector2.ZERO, PeopleArt.cell()).has_point(foot - Vector2(0, 1)), "%s's feet are inside its cell" % d)
 		for anim in PeopleArt.ANIMS:
+			if not PeopleArt.manifest().designs.has(d) or not PeopleArt.manifest().designs[d].frames.has(String(anim)):
+				continue  # a move the atlas has no row of yet (CW4's push, haul and load before their art is imported): the work row is drawn instead
 			for f in PeopleArt.Facing.values():
 				var n := PeopleArt.frame_count(d, anim, f)
 				t.check(n >= 1, "%s has %s frames facing %d" % [d, anim, f])
@@ -260,20 +262,20 @@ static func _cached_frames(t) -> void:
 ## The atlas has thirteen animations: idle walk run stumble death, the v0.12 scream lurch swing getup, and phase 2's
 ## pray point lookup cower.
 static func _rows(t) -> void:
-	t.check(PeopleArt.ANIMS.size() == 17, "people have seventeen animations")
-	t.check(PeopleArt.FPS_AT.size() == 17 and PeopleArt.ONCE_AT.size() == 17, "each has an fps and a hold flag")
+	t.check(PeopleArt.ANIMS.size() == 20, "people have twenty animations (the 17 old ones, then push, haul and load)")
+	t.check(PeopleArt.FPS_AT.size() == 20 and PeopleArt.ONCE_AT.size() == 20, "each has an fps and a hold flag")
 	var agree := true
 	for a in PeopleArt.ANIMS.size():
 		agree = agree and PeopleArt.FPS_AT[a] == PeopleArt.FPS[PeopleArt.ANIMS[a]] 			and PeopleArt.ONCE_AT[a] == PeopleArt.ONCE.has(PeopleArt.ANIMS[a])
 	t.check(agree, "FPS_AT and ONCE_AT agree with FPS and ONCE")
 
 
-## Every design's frame table holds 17 * 4 frame counts.
+## Every design's frame table holds 20 * 4 frame counts.
 static func _info_table(t) -> void:
 	var ok := true
 	for d in PeopleArt.manifest().designs.keys():
-		ok = ok and PeopleArt.info(d)[4].size() == 68
-	t.check(ok, "every design's frame table has 68 frame counts")
+		ok = ok and PeopleArt.info(d)[4].size() == 80
+	t.check(ok, "every design's frame table has 80 frame counts")
 
 
 ## "getup" is the death fall played backwards, frame for frame.

@@ -272,6 +272,11 @@ class Fissure extends Node2D:
 	var reach := 0.0
 	var armed := false
 	var fallen := 0
+	## Crusade War 4 (B3): Callable(g: Vector2) -> bool, set by the War Field's hazard registry while a bridge stands over the crack: whoever stands on the bridge is not taken.
+	var bridged := Callable()
+	## A number of its own for the War Field's hazard registry (hazard_area()).
+	static var _made := 0
+	var _hazard_id := 0
 	var _field: EnemyField
 	var _rng := RandomNumberGenerator.new()
 	var _age := 0.0
@@ -291,6 +296,8 @@ class Fissure extends Node2D:
 		b = to_point
 		half = half_width
 		_rng.seed = seed_value
+		_made += 1
+		_hazard_id = 2000000 + _made
 		add_to_group(GROUP)
 		z_index = 4
 		var length := a.distance_to(b)
@@ -323,6 +330,14 @@ class Fissure extends Node2D:
 			_check_in = CHECK_EVERY
 			swallow()
 
+	## What the War Field's hazard registry reads (WarHazards): the crack as far as it has opened, once armed. A pure read; {} before.
+	func hazard_area() -> Dictionary:
+		if not armed or reach <= 0.0 or a.distance_squared_to(b) < 0.0001:
+			return {}
+		var dir := (b - a).normalized()
+		return {"id": _hazard_id, "kind": &"crack", "shape": &"segment", "at": a + dir * reach * 0.5, "r": reach * 0.5 + half,
+			"a": a, "b": a + dir * reach, "half": half * 0.9}
+
 	## Whether `g` is over the crack (as far as it has opened).
 	func over(g: Vector2) -> bool:
 		var dir := (b - a).normalized()
@@ -336,13 +351,17 @@ class Fissure extends Node2D:
 		var took := 0
 		var dir := (b - a).normalized()
 		var mid := a + dir * reach * 0.5
-		for e in _field.in_radius(mid, reach * 0.5 + half):
+		if not _field.rank_hosts.is_empty():
+			_field.wake_falling(mid, reach * 0.5 + half, func(g: Vector2) -> bool: return over(g) and not (bridged.is_valid() and bool(bridged.call(g))))
+		for e in _field.fighters_in_radius(mid, reach * 0.5 + half):
 			var p := e as Person
 			if p != null and p.inside:
 				continue
 			if not over(e.ground_pos):
 				continue
 			var at := e.ground_pos
+			if bridged.is_valid() and bool(bridged.call(at)):
+				continue
 			if _field.kill(e, &"pit", at):
 				took += 1
 				crumble(at)

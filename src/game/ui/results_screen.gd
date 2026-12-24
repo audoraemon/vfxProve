@@ -73,8 +73,8 @@ var _t := 0.0
 ## v0.11 M4: Wrath's new missions' endings, each under the mission's own reason keys.
 ## v0.11 M5: Reckoning's new missions' endings, each under the mission's own reason keys.
 ## v0.11 M6: Ascendance's new missions' endings, each under the mission's own reason keys.
-## God P5 (MS §1, R43): the Lantern Hunts' endings, won then lost for each of the five (Hide the faithful, Silence the witness, Expel the inquisitor,
-## Break the hunt, Face Halcyon), so no Hunt ends on THE CITY HAS FALLEN or MANIFESTATION ENDED. Dawn and the Gaze keep their titles.
+## God P5 (MS §1, R43): the Lantern Hunts' endings, won then lost for each of the five (Hide the Faithful, Silence the Witness, Expel the Inquisitor,
+## Break the Hunt, Face Halcyon), so no Hunt ends on THE CITY HAS FALLEN or MANIFESTATION ENDED. Dawn and the Gaze keep their titles.
 ## Cube Awaken (R10): an Awaken rite's ending, `ripened` (the Sapling is full grown, won); a rite that dawn ends reads "dawn".
 const ACT_TITLES := {"festival": "THE FEAST IS BROKEN", "closed": "THE SQUARE IS CLOSED", "prince": "THE PRINCE IS DEAD",
 	"sailed": "THE PRINCE HAS SAILED", "tide": "THE TIDE HAS TURNED", "held": "THE NIGHT PASSES",
@@ -559,11 +559,13 @@ static func _rows(c: Dictionary, key: String) -> Array[Dictionary]:
 	return out
 
 
-## The works' price in Faith, said when any was paid (won, lost or forfeited: the Faith is gone either way).
+## What the captains chose, said after the battle (won or lost): the line Prepare showed. An outcome from before the captains has none.
 static func _works_line(out: PackedStringArray, c: Dictionary) -> void:
-	var price := int(c.get("works_price", 0))
-	if price > 0:
-		out.append("Works: -%d Faith" % price)
+	var caps: Variant = c.get("captains", {})
+	if caps is Dictionary:
+		var line := String((caps as Dictionary).get("line", ""))
+		if line != "":
+			out.append(line)
 
 
 ## The crusade plate (Crusade War spec 4, CW6, CW7), after the Divine Power and level lines: won, the town held at its percent, the militia kept as
@@ -581,7 +583,7 @@ static func _crusade_lines(out: PackedStringArray, g: Dictionary) -> PackedStrin
 		out.append("%s is held: %d%% believe" % [town, int(c.get("percent", 0))])
 		out.append("Veterans kept for %s: %d" % [town, int(c.get("veterans", 0))])
 		var fallen := int(c.get("fallen", 0))
-		if fallen > 0:  # each militia figure felled cost a believer, never below the fall's floor (CW2-13)
+		if fallen > 0:  # every FALLEN_PER_BELIEVER militia felled cost a believer (rounded up), never below the fall's floor (CW2-13, CW4 5.1)
 			out.append("%d fell: -%s" % [fallen, HubStatus.counted(int(c.get("believers_lost", 0)), "believer")])
 		else:
 			out.append("No militia fell: no believers lost")

@@ -704,6 +704,16 @@ func live_fx(key: String) -> FxTimeline:
 	return null
 
 
+## The instance ids of the effects of this night's casts that still run, the oldest first. Only reads.
+func running_fx() -> PackedInt64Array:
+	var out := PackedInt64Array()
+	for c in _casts:
+		var ref: Variant = c.fx
+		if is_instance_valid(ref) and not (ref as FxTimeline).finished:
+			out.append((ref as FxTimeline).get_instance_id())
+	return out
+
+
 ## The effect of the latest cast (god T1R): what a director reads of the power just cast (the mode of The Bell Lies, the people Leaving
 ## Is Prohibited bound). Null before any cast, or when the effect has been freed since. Only reads.
 func last_fx() -> FxTimeline:

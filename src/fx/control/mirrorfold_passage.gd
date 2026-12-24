@@ -157,6 +157,7 @@ func _build() -> void:
 	dir = d.normalized() if d.length() > 0.001 else Vector2(1, 0)
 	length = clampf(float(extra.get("length", 4.0)), MIN_LEN, lv_max_len)
 	exit = exit_for(origin, dir, length, extra.get("to", origin + dir * (length + MIN_APART)))
+	ctx.field.wake_lane(origin, dir, HALF, 0.0, length)
 	for e in ctx.field.alive():
 		if carries(e.ground_pos):
 			_within[e.get_instance_id()] = true
@@ -230,6 +231,7 @@ func _fx_process(delta: float) -> void:
 ## Everyone who has stepped onto the way in since the last step comes out of the way out, as far along and across.
 func _fold_step() -> void:
 	var now := {}
+	ctx.field.wake_lane(origin, dir, HALF, 0.0, length)
 	for e in ctx.field.alive():
 		if not carries(e.ground_pos) or GlassTwins.is_twin(e):
 			continue  # glass twins are not carried: they walk on where they were left

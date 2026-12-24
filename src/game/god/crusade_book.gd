@@ -25,14 +25,11 @@ const RELICS := {
 	"florian": {"name": "Ser Florian", "relic": "noon gauntlet"},
 	"gratia": {"name": "Dame Gratia", "relic": "mercy veil"},
 }
-## The positions and works a deploy may name (spec §4); the slot's saved `deploy_last` is checked against these.
-const POSITIONS := ["gate", "ford", "hill"]
-const WORKS_MOST := {"stakes": 1, "oil": 2, "barricade": 1}
 ## What each tool is, what it brings and the answer, in verbs only (spec §6.6; no power is named).
 const TOOL_WORDS := {
 	"tower": {"name": "a siege tower", "brings": "A siege tower", "answer": "Burn or break it before it reaches the wall"},
 	"catapult": {"name": "a catapult", "brings": "A catapult", "answer": "Break it or its crew; watch for the shadow"},
-	"riders": {"name": "riders", "brings": "Riders", "answer": "They ride in from the side edge at 2:00; stakes and the hill blunt them"},
+	"riders": {"name": "riders", "brings": "Riders", "answer": "They ride in from a side edge at 2:00; strike them before they reach your line"},
 }
 
 ## Crusade War 3 (CW3-26, spec §7.1): the parts of a named veteran's name, "<given> <epithet>"; fixed lists, 24 each (a name is derived, never stored).
@@ -155,7 +152,7 @@ static func veteran_name(seed: int, town: String, id: int, living_names := Packe
 
 
 ## The name of the veteran with `id` as every id issued below it (alive, fallen or released) holds it: a name steps past all of them, so it is the same
-## in every battle, on the Deploy screen and in the Results, whoever else has fallen since. Ids are serials from 0 (a town's `named_serial`).
+## in every battle, in Prepare and in the Results, whoever else has fallen since. Ids are serials from 0 (a town's `named_serial`).
 static func name_of_id(seed: int, town: String, id: int) -> String:
 	var given := PackedStringArray()
 	for i in maxi(id, 0) + 1:

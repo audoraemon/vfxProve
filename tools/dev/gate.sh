@@ -3,7 +3,7 @@
 # and prints one verdict line, so fifty gates need not be read by hand.
 # usage: bash tools/dev/gate.sh <scenario> [--route=b] [--board] [--extra='--path=festival ...'] [--jobs=N]
 #        [--case=toll]   (v0.11.2, D32: a Lantern night's toll case; see below)
-#        [--case=none_works]   (Crusade War 2: the three none_works runs only; PASS iff all three lose; `gate crusade case=none_works lost=K/3 idle_max=S PASS|FAIL`)
+#        [--case=solaris_once]   (Crusade War 4, Z1: the three solaris_once runs only (one Solaris on the ford, then nothing); PASS iff all three lose; `gate crusade case=solaris_once lost=K/3 PASS|FAIL`)
 #        [--city=<id>]   (v0.12, D23: appended to every run, e.g. --city=capital; the verdict line then reads `gate <scenario> city=<id> route=...`)
 #        [--with-none]   (v0.12, D23: with --route=b also runs the three none cases and judges none_lost 3/3, FAIL otherwise; route a always does)
 #        [--god=<type>:<tier>]   (god T1R, spec 9: the per-type gate -- every run plays that god type's own policy with its Tier 1 powers
@@ -48,7 +48,7 @@ for a in "$@"; do case "$a" in
   --extra=*) EXTRA="${a#--extra=}";;
   --jobs=*) JOBS="${a#--jobs=}";;
   --case=toll) ONLYCASE=toll;;
-  --case=none_works) ONLYCASE=none_works;;
+  --case=solaris_once) ONLYCASE=solaris_once;;
   --city=*) CITY="${a#--city=}"; CARG="--city=$CITY";;
   --with-none) WITHNONE=1;;
   --from-refs=*) FROM="${a#--from-refs=}";;
@@ -115,7 +115,7 @@ for c in $CASES; do for n in 1 2 3; do
     tail -n 8 "$T/$c.$n.log" >&2
   fi
   echo "$S $c seed=$n won=${won:-?} reason=${reason:-?} time=${tm:-?} idle=${idle:-?} ${casts:+$casts }${sum:-checksum=?}"
-  if [ "$c" = none ] || [ "$c" = none_works ]; then
+  if [ "$c" = none ] || [ "$c" = solaris_once ]; then
     [ "$won" = false ] && lost=$((lost+1))
   else
     if [ "$won" = true ]; then
@@ -154,10 +154,10 @@ if [ "$idle_ok" -eq 0 ]; then idle_show="?"; verdict=FAIL; else
 fi
 # The toll case (v0.11.2, D32): the policy waits for the toll on purpose, so only the wins are judged (at least 2 of 3); the idle stretch and the
 # median are reported, not judged.
-if [ "$ONLYCASE" = none_works ]; then
+if [ "$ONLYCASE" = solaris_once ]; then
   verdict=PASS; [ "$lost" -ne 3 ] && verdict=FAIL
   [ "$refused" = 1 ] && verdict=FAIL
-  echo "gate $S case=none_works lost=$lost/3 $verdict"
+  echo "gate $S case=$ONLYCASE lost=$lost/3 $verdict"
   [ "$verdict" = PASS ]
   exit
 fi

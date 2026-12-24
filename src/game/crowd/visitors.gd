@@ -673,6 +673,10 @@ func _nearest(at: Vector2, reach: float, skip, r: Rule = null) -> Person:  # `sk
 func _people() -> Array:
 	if not _living_taken:
 		_living_taken = true
+		if not _field.rank_hosts.is_empty():
+			for a in _rules.keys():  # (the ranks within a visitor's reach are men to hunt, to guard and to lure: awake before the list is taken)
+				if is_instance_valid(a) and a.is_alive():
+					_field.wake_radius(a.ground_pos, GUARD_REACH if (_rules[a] as Rule).recalling else (_rules[a] as Rule).seek_r)
 		_living = _field.alive()
 	return _living
 

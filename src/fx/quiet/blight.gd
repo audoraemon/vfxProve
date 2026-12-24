@@ -128,6 +128,8 @@ static func _nearest_person(crowd: Crowd, at: Vector2, reach: float, skip: Array
 		return null
 	var best: Person = null
 	var best_d := INF
+	if is_instance_valid(crowd._field):
+		crowd._field.wake_radius(at, reach)
 	for p in crowd.citizens + crowd.soldiers:
 		if not ill_able(p) or skip.has(p) or crowd.spared(p):
 			continue

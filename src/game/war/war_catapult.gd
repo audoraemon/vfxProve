@@ -19,6 +19,9 @@ signal stone_landed(at: Vector2)
 ## A shadow shown for a stone that will never fall (the catapult was wrecked first).
 signal throw_cancelled(at: Vector2)
 signal emplaced
+## Crusade War 4 (C2), look and listen only: a ratchet click as the arm is winched, the arm slamming the crossbar on release.
+signal ratchet_clicked
+signal arm_slammed
 ## Crusade War 2 (CW2-10): the engine struck what holds it on the road (a barricade), once per OBSTACLE_STRIKE.
 signal obstacle_struck
 
@@ -67,12 +70,24 @@ var crew_free := Callable()
 var turned := false
 ## Crusade War 2 (CW2-10): Callable() -> bool, true while something on the road holds it (a barricade): it stops and strikes it every OBSTACLE_STRIKE instead of rolling. Empty: the road is clear.
 var obstacle := Callable()
+## Crusade War 4 (B2): Callable() -> bool, true while a pit, a crack or the fire ahead holds it at the lip: it waits and never strikes anything (the director fills it).
+var hazard_hold := Callable()
+## Crusade War 4 (Z3): the lane it rolls in, so no two engines stand in one another: how far beside its road (ground y, 0: on it) it is to roll and does. The director gives each engine its own (take_lane),
+## and steers it onto a bridge's deck. `give_way`: it stands until the engine ahead of it is off the deck.
+var lane := 0.0
+var aside := 0.0
+var give_way := false
+## As WarRam's: its lane is a bridge's deck; the edge of a hole lies close beside it, on the side it is to bear to.
+var steered := false
+var side_shut := false
 
 var _road := PackedVector2Array()
 var _road_end_s := 0.0
 var _s := 0.0
 var _speed := CATAPULT_PACE
 var _blows := 0
+## The ground went from under it (sink()).
+var _sunk := false
 var _clock := 0.0
 var _last_blow := -100.0
 var _last_cast := -1
@@ -91,6 +106,14 @@ var _has_thrown := false  # drawing only: the arm is spent until the next stone 
 var _over := false
 var _obstacle_held := false
 var _obstacle_in := OBSTACLE_STRIKE
+## Crusade War 4 (C2), drawing only: the screen px rolled (the wheel turns with it), the clock it set up at (the chocks go in) and released at (the arm slams), whether the arm has
+## been released since the last stone landed, and the ratchet click last sounded.
+var _rolled := 0.0
+var _set_at := -100.0
+var _released_at := -100.0
+var _arm_loosed := false
+var _clicks := 0
+var _slam_due := -1.0
 
 
 ## The point the catapult stands at for our line's centre (pure): on the road CATAPULT_RANGE back from the road's point nearest `line_centre`, walking back toward the camp until it is
@@ -228,6 +251,18 @@ func _wreck() -> void:
 	catapult_wrecked.emit()
 
 
+## The ground under it is gone: as WarRam.sink().
+func sink(hole: Vector2) -> void:
+	if _sunk:
+		return
+	_sunk = true
+	if state != State.DEAD:
+		_blows = CATAPULT_BLOWS
+		_wreck()
+	super.die(&"pit", hole)
+	_flash = 0.0
+
+
 func die(kind: StringName, _source := Vector2.INF) -> void:
 	if kind == &"frenzy":
 		return  # melee never hurts it
@@ -288,6 +323,11 @@ func road_progress() -> float:
 	return _s
 
 
+## How far along its road its place lies.
+func place_s() -> float:
+	return _road_end_s
+
+
 ## Seconds until the next stone lands, or -1 when no countdown runs (rolling, wrecked, or stopped).
 ## Whether the stone to be aimed next is one of the wall's (the 1st, 3rd, ... of the rota): the director asks its `target_provider` question with this in hand. The count moves when a stone is
 ## aimed (never when the provider is only asked), so asking again and again in a frame or a wait answers the same.
@@ -329,6 +369,7 @@ func tag_words() -> String:
 
 
 func tick(delta: float) -> void:
+	rope.step(delta)
 	_flash = maxf(_flash - delta, 0.0)
 	_throw_show = maxf(_throw_show - delta, 0.0)
 	if state == State.DEAD:
@@ -345,6 +386,11 @@ func tick(delta: float) -> void:
 		_sync_position()
 		return
 	step(delta)
+	if _slam_due >= 0.0 and state == State.DEAD:
+		_slam_due = -1.0  # wrecked before the arm reached the crossbar: no slam
+	if _slam_due >= 0.0 and _clock >= _slam_due:
+		_slam_due = -1.0
+		arm_slammed.emit()  # the arm reaches the crossbar SLAM after the release
 	_sync_position()
 
 
@@ -359,17 +405,42 @@ func step(delta: float) -> void:
 		_new_in = -1.0
 	if not _emplaced:
 		if beside >= CREW_MIN and not _held_still():
+			if give_way:
+				return
+			if hazard_hold.is_valid() and bool(hazard_hold.call()):
+				if aside != lane and not side_shut:  # (a bridge stands off its lane: it bears over to the deck)
+					_roll_to(_s, delta)
+				elif aside != lane and steered:  # (the hole's edge is in the way of that: back along its road until it can pass)
+					_roll_to(maxf(_s - _speed * delta, 0.0), 0.0)
+				return
 			if _obstacle_step(delta):
 				return
 			_anim += delta
-			_s = minf(_s + _speed * delta, _road_end_s)
-			ground_pos = _point_on(_road, _s)
-			if _s >= _road_end_s - 0.01:
+			_roll_to(_s + _speed * delta if steered else minf(_s + _speed * delta, maxf(_s, _road_end_s)), delta)  # (a bridge over its place: it sets up past the planks)
+			if _s >= _road_end_s - 0.01 and not steered and (absf(aside - lane) < 0.05 or side_shut):
 				_emplaced = true
+				_set_at = _clock
 				_next_in = CATAPULT_EVERY
 				emplaced.emit()
 		return
 	_throw(delta, beside >= CREW_MIN and not _held_still())
+
+
+## Its lane from here on, and it stands there at once (it has not set out yet).
+func take_lane(y: float) -> void:
+	lane = y
+	ground_pos.y += y - aside
+	aside = y
+	_sync_position()
+
+
+## Moves it to `s` along its road, bearing over to its lane, and counts the screen distance rolled.
+func _roll_to(s: float, delta: float) -> void:
+	_s = s
+	aside = WarRig.bear(aside, lane, _speed * delta)
+	var to := _point_on(_road, _s) + Vector2(0.0, aside)
+	_rolled += Iso.ground_to_screen(ground_pos).distance_to(Iso.ground_to_screen(to))
+	ground_pos = to
 
 
 ## Held by an obstacle on its road: it strikes it every OBSTACLE_STRIKE (the first a full OBSTACLE_STRIKE after it was held) and does not roll. True while held.
@@ -394,6 +465,7 @@ func _throw(delta: float, working: bool) -> void:
 			return
 		if _next_in > STONE_WARN:
 			_next_in = maxf(_next_in - delta, STONE_WARN)
+			_click_check()
 		if _next_in > STONE_WARN + 0.001:
 			return
 		var at: Vector2 = target_provider.call(turned) if target_provider.is_valid() else Vector2.INF
@@ -410,14 +482,28 @@ func _throw(delta: float, working: bool) -> void:
 		_flown = true
 		_throw_show = 0.5
 		_has_thrown = true
+		_released_at = _clock
+		_arm_loosed = true
+		_slam_due = _clock + WarRig.SLAM
 		stone_thrown.emit(ground_pos, _aim, STONE_FLIGHT)
 	if _next_in <= 0.0:
 		var at := _aim
 		_aim = Vector2.INF
 		_next_in = CATAPULT_EVERY
+		_arm_loosed = false
+		_clicks = 0
 		if hurt_at.is_valid():
 			hurt_at.call(at, STONE_R, STONE_HURT)
 		stone_landed.emit(at)
+
+
+## One ratchet click as each of WarRig's winch steps is reached (look and listen only: the signal never changes the battle).
+func _click_check() -> void:
+	var steps := WarRig.RATCHET_STEPS
+	var reached := mini(int(floorf((CATAPULT_EVERY - _next_in) / (reload_time() / float(steps)))), steps - 1)
+	while _clicks < reached:
+		_clicks += 1
+		ratchet_clicked.emit()
 
 
 func _wait_for_crew(delta: float) -> void:
@@ -447,6 +533,154 @@ func _in_view() -> bool:
 	return true
 
 
+## The reload the winch runs over: from a stone's landing to the arm's release.
+func reload_time() -> float:
+	return CATAPULT_EVERY - STONE_FLIGHT
+
+
+## The ground direction it rolls now (a unit vector).
+func heading() -> Vector2:
+	var d := _point_on(_road, minf(_s + 0.2, _road_end_s)) - _point_on(_road, maxf(_s - 0.2, 0.0))
+	return d.normalized() if d.length_squared() > 0.000001 else Vector2.RIGHT
+
+
+func rolled_px() -> float:
+	return _rolled
+
+
+## The rope the winch crew hold (CW4 C3 art round 1): drawn from their hands to the winch drum while they haul.
+var rope := WarRope.new()
+
+
+## Where the `k`th of `n` crew stand, as a ground offset from the catapult: the last at the cup (the loader), the rest at the winch while it winds, else at the frame's rear (pushing).
+func crew_stand(k: int, n: int) -> Vector2:
+	var side := "sw" if _faces_left() else "se"
+	var kind := &"push"
+	if k == n - 1 and n > 1:
+		kind = &"load"
+	elif _emplaced and winch_t() >= 0.0:
+		kind = &"haul"
+	var px := WarParts.crew_px("catapult", side, kind, k)
+	return Iso.screen_to_ground(px) if px != Vector2.INF else WarRig.crew_offset(&"catapult", k, n, heading())
+
+
+## The screen offset (from the catapult's draw origin) of the rope's tied end, the winch drum, or INF.
+func rope_anchor() -> Vector2:
+	var at := WarParts.rope_px("catapult", "sw" if _faces_left() else "se")
+	if at == Vector2.INF:
+		return at
+	return at + (_parts_pose({}).get("shift", Vector2.ZERO) as Vector2)  # the drum hops with the frame
+
+
+## Seconds since the last landing while it reloads, or -1 when it is not (rolling, released and in flight, wrecked).
+func winch_t() -> float:
+	if not _emplaced or _arm_loosed or state == State.DEAD or _next_in < 0.0:
+		return -1.0
+	return maxf(CATAPULT_EVERY - _next_in, 0.0)
+
+
+## Seconds until the arm is released (the stone leaves it), or INF when no throw is being made ready (rolling, wrecked, or already released).
+func release_in() -> float:
+	if not _emplaced or _arm_loosed or state == State.DEAD or _next_in < 0.0:
+		return INF
+	return _next_in - STONE_FLIGHT
+
+
+## Seconds since the arm was released (INF when it has not been, or its slam is long over).
+func since_release() -> float:
+	return _clock - _released_at if _released_at > -50.0 else INF
+
+
+## Seconds since it set up on its emplacement (INF before).
+func since_set() -> float:
+	return _clock - _set_at if _emplaced else INF
+
+
+## The arm in degrees now: the slam after a release, else the winch over the reload (0 at the crossbar), 0 while it rolls.
+func arm_angle() -> float:
+	if _arm_loosed:
+		return float(WarRig.throw(since_release())["arm"])
+	var t := winch_t()
+	return WarRig.winch(t, reload_time()) if t >= 0.0 else 0.0
+
+
+## The frame's hop in px up (the release's), 0 otherwise.
+func hop_px() -> float:
+	return float(WarRig.throw(since_release())["hop"]) if since_release() < WarRig.SLAM + WarRig.HOP_T else 0.0
+
+
+## The chocks' progress, 0 (out) to 1 (set); 0 while it rolls.
+func chocks_now() -> float:
+	return WarRig.chocks(since_set()) if _emplaced else 0.0
+
+
+## When the loader's clip ends and the arm turns loaded: the hold point of the reload, where it waits for a target (the countdown holds at STONE_WARN). The clip runs
+## LOAD_T before it, so a catapult with no target in reach stands loaded with its loader done, not stuck half way through the clip.
+const LOAD_END := CATAPULT_EVERY - STONE_WARN
+
+
+## The loader's clip phase (0..1) while the stone goes in, -1 otherwise (and for the first stone, which came loaded).
+func load_phase() -> float:
+	if not _has_thrown:
+		return -1.0
+	var t := winch_t()
+	return WarRig.load_phase(LOAD_END - t) if t >= 0.0 else -1.0
+
+
+## Whether the arm is loaded (the stone in the cup): from the moment the loader's clip ends until the release; a catapult that has not thrown yet came loaded and rolls and
+## winches loaded. Empty after the release (the return, the winch, the first half of the load, after the last throw) and when it is wrecked.
+func arm_loaded() -> bool:
+	if state == State.DEAD or _arm_loosed:
+		return false
+	if not _emplaced or not _has_thrown:
+		return true
+	return winch_t() >= LOAD_END
+
+
+## Whether the stone is drawn in the cup: while the arm is loaded, and still while the released arm swings up (it leaves at the stop).
+func stone_in_cup() -> bool:
+	return arm_loaded() or (_arm_loosed and state != State.DEAD and since_release() < WarRig.SLAM)
+
+
+## The middle of the stone in the cup, from the arm's pivot with the arm up (px, facing right), and the pivot from the foot when there are no parts.
+const CUP := Vector2(-1.0, -11.0)
+const PIVOT := Vector2(-3.5, -23.0)
+
+
+## Where the middle of the stone in the cup is, in screen px from the foot, with the arm winched down `angle` degrees.
+func cup_px(angle: float) -> Vector2:
+	var dir := -1.0 if _faces_left() else 1.0
+	var e := WarParts.engine("catapult", "sw" if _faces_left() else "se")
+	var pivot := WarParts.part_point(e, {}, "arm") if not e.is_empty() else PIVOT * Vector2(dir, 1.0)
+	return pivot + (CUP * Vector2(dir, 1.0)).rotated(deg_to_rad(-angle * dir))
+
+
+## Where the stone is while it goes from the loader's hands up over the rim and down into the cup (screen px from the foot): the last part of his clip (WarRig.LOAD_LIFT on). INF at any other time.
+func lifted_stone() -> Vector2:
+	var u := (load_phase() - WarRig.LOAD_LIFT) / (1.0 - WarRig.LOAD_LIFT)
+	if u < 0.0:
+		return Vector2.INF
+	var side := "sw" if _faces_left() else "se"
+	var feet := WarParts.crew_px("catapult", side, &"load", 0)
+	if feet == Vector2.INF:
+		return Vector2.INF
+	var hand := feet + WarRig.stone_hand(int(WarRig.LOAD_LIFT * 5.0), 5, false) * Vector2(-1.0 if side == "sw" else 1.0, 1.0)
+	return hand.lerp(cup_px(arm_angle()), u) - Vector2(0.0, WarRig.LIFT_PX * 4.0 * u * (1.0 - u))
+
+
+func wheel_frame_now() -> int:
+	var e := WarParts.engine("catapult", "sw" if _faces_left() else "se")
+	if e.is_empty():
+		return -1
+	var spec := WarParts.wheel_spec(e)
+	return WarRig.wheel_frame(_rolled, float(spec[0]), int(spec[1]))
+
+
+## Whether it is drawn facing left (its sw art): the crew face the same way.
+func drawn_left() -> bool:
+	return _faces_left()
+
+
 func _faces_left() -> bool:
 	if _road.size() < 2:
 		return false
@@ -459,11 +693,11 @@ func _spent() -> bool:
 	return _has_thrown and _aim == Vector2.INF and _next_in > STONE_WARN and state != State.DEAD
 
 
-func _draw_sheet(sheet: Dictionary) -> void:
+func sheet_src(sheet: Dictionary) -> Rect2:
 	var side := "sw" if _faces_left() else "se"
 	var clip := "loaded"
 	var frame := 0
-	if state == State.DEAD:
+	if state == State.DEAD and not _sunk:
 		clip = "wrecked"
 		frame = mini(int(_dead_time * WRECK_FPS_C), int(sheet.rows.wrecked.frames) - 1)
 	elif _throw_show > 0.0:
@@ -476,20 +710,35 @@ func _draw_sheet(sheet: Dictionary) -> void:
 	var cell := Vector2(sheet.cell[0], sheet.cell[1])
 	var row := int(sheet.rows[clip][side])
 	var o: Array = sheet.origin
+	return Rect2(Vector2(o[0], o[1]) + Vector2(frame, row) * cell, cell)
+
+
+func art_mode() -> StringName:
+	if SpriteArt.on() and PeopleArt.war_atlas() != null and not PeopleArt.catapult_sheet().is_empty():
+		if state != State.DEAD and not WarParts.engine("catapult", "sw" if _faces_left() else "se").is_empty():
+			return &"parts"
+		return &"sheet"
+	return &"box"
+
+
+func _draw_sheet(sheet: Dictionary) -> void:
+	var cell := Vector2(sheet.cell[0], sheet.cell[1])
+	var o: Array = sheet.origin
 	var foot := Vector2(sheet.foot[0], sheet.foot[1])
-	var src := Rect2(Vector2(o[0], o[1]) + Vector2(frame, row) * cell, cell)
+	var src := sheet_src(sheet)
 	var dst := Rect2(-foot, cell)
 	var atlas := PeopleArt.war_atlas()
-	_draw_shadow(Rect2(-12, -2, 24, 4), COL_SHADOW)
+	if not _sunk:
+		_draw_shadow(Rect2(-12, -2, 24, 4), COL_SHADOW)
 	draw_texture_rect_region(atlas, dst, src)
-	var over := Color(1, 1, 1, 0)
+	var over := Color(COL_CHAR, 0.8 * WarRam.fallen_part(self)) if _sunk else Color(1, 1, 1, 0)
 	if _flash > 0.0:
 		over = Color.WHITE
 	elif is_frozen():
 		over = Color(COL_ICE, 0.6 * clampf(_frozen, 0.0, 1.0))
 	if over.a > 0.01:
 		var so: Array = sheet.sil
-		draw_texture_rect_region(atlas, dst, Rect2(Vector2(so[0], so[1]) + Vector2(frame, row) * cell, cell), over)
+		draw_texture_rect_region(atlas, dst, Rect2(src.position - Vector2(o[0], o[1]) + Vector2(so[0], so[1]), cell), over)
 	if is_frozen() and state != State.DEAD:
 		_draw_ice_shell()
 
@@ -497,12 +746,76 @@ func _draw_sheet(sheet: Dictionary) -> void:
 func _art_signature() -> int:
 	if state == State.DEAD:
 		return int(_dead_time * 1000.0) + 1
-	return int(_s * 6.0) * 31 + int(_throw_show * 24.0) * 7 + (3 if _spent() else 0) + int(_flash * 40.0) + _blows * 100003 + int(state) + (1000000007 if _faces_left() else 0)
+	return rope.signature() * 1000003 + int(_s * 6.0) * 31 + int(_throw_show * 24.0) * 7 + (3 if _spent() else 0) + int(_flash * 40.0) + _blows * 100003 + int(state) + (1000000007 if _faces_left() else 0) + _parts_signature()
+
+
+func _parts_signature() -> int:
+	if state == State.DEAD or WarParts.engine("catapult", "se").is_empty():
+		return 0
+	return 7 + wheel_frame_now() * 13 + int(arm_angle() * 2.0) * 101 + int(hop_px() * 4.0) * 1009 + int(chocks_now() * 8.0) * 10007 + (1 if stone_in_cup() else 0) * 100019 + (int(load_phase() * 60.0) * 1000033 if lifted_stone() != Vector2.INF else 0)
+
+
+## The pose of the parts now: the arm by the winch or the slam, the frame's hop, the wheel stepped by the distance rolled.
+func _parts_pose(_e: Dictionary) -> Dictionary:
+	var dir := -1.0 if _faces_left() else 1.0
+	return {
+		"shift": Vector2(0.0, -roundf(hop_px())),
+		"wheel": wheel_frame_now(),
+		"parts": {"arm": [-arm_angle() * dir, Vector2.ZERO]},  # winched down tips the stone back toward the wheels (counter-clockwise facing south-east)
+		"frames": {"arm": 1 if stone_in_cup() else 0},  # the arm's strip: empty, loaded
+	}
+
+
+## The chocks: two small wedges at the wheel's foot, one each side of it, that slide in as it sets up (code-drawn: the sheet has none).
+func _draw_chocks(e: Dictionary) -> void:
+	var k := chocks_now()
+	if k <= 0.0 or (e.wheels as Array).is_empty():
+		return
+	var w: Dictionary = e.wheels[0]
+	var r := float(w.radius)
+	var cx := roundi(float(w.attach[0]) - float(e.foot[0]))
+	var gy := roundi(float(w.attach[1]) + r - float(e.foot[1]))
+	var out := roundi((1.0 - k) * 6.0)
+	for side in [-1, 1]:
+		var x: int = cx + side * (int(r) + 1 + out)
+		_px(x - 1, gy - 2, 3, 2, WOOD_DARK)
+		_px(x if side < 0 else x - 1, gy - 3, 1, 1, WOOD_DARK)
+
+
+## The catapult's parts drawn: the body, the arm on its pivot, the wheel; the silhouette over them for a flash or the ice.
+func _draw_parts(e: Dictionary) -> void:
+	_draw_shadow(Rect2(-12, -2, 24, 4), COL_SHADOW)
+	_draw_chocks(e)
+	var pose := _parts_pose(e)
+	WarParts.draw(self, _draw_origin, e, pose)
+	var lifted := lifted_stone()
+	if lifted != Vector2.INF:
+		var stone := WarParts.stone("sw" if _faces_left() else "se")
+		draw_set_transform(_draw_origin)
+		draw_texture_rect_region(stone.tex, Rect2((lifted - (stone.pivot as Vector2)).round(), (stone.rect as Rect2).size), stone.rect)
+	if not rope.ends().is_empty() and rope_anchor() != Vector2.INF:
+		draw_set_transform(_draw_origin)
+		rope.draw(self, rope_anchor())
+	var over := Color(1, 1, 1, 0)
+	if _flash > 0.0:
+		over = Color.WHITE
+	elif is_frozen():
+		over = Color(COL_ICE, 0.6 * clampf(_frozen, 0.0, 1.0))
+	if over.a > 0.01:
+		WarParts.draw(self, _draw_origin, e, pose, over)
+	if is_frozen() and state != State.DEAD:
+		_draw_ice_shell()
 
 
 func _draw_all() -> void:
 	draw_set_transform(_draw_origin)
-	if SpriteArt.on() and PeopleArt.war_atlas() != null and not PeopleArt.catapult_sheet().is_empty():
+	if _sunk and not WarRam.set_falling(self):
+		return
+	var mode := art_mode()
+	if mode == &"parts":
+		_draw_parts(WarParts.engine("catapult", "sw" if _faces_left() else "se"))
+		return
+	if mode == &"sheet":
 		_draw_sheet(PeopleArt.catapult_sheet())
 		return
 	if state == State.DEAD:

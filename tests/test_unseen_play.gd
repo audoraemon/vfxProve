@@ -149,6 +149,28 @@ static func _play(t) -> void:
 		g.free()
 	t.check(MissionBook.three_omens().slots == 4 and GodTree.keys_for("ruin", Game.play_tier(MissionBook.THREE_OMENS)).size() == 4,
 		"The Three Omens' play night drafts a type's four powers into its four slots")
+	_play_muster(t)
+
+
+## Crusade War 4 (Z2a): the muster a --play=crusade night's flags ask for. `--muster=capital` is the bench's Capital host (all its people), at any level, with the commander and the
+## veterans kept; no flag at all leaves the mission as it stands.
+static func _play_muster(t) -> void:
+	var ask := func(flags: Array) -> CrusadeMuster:
+		return Game.play_muster(PackedStringArray(["--play=crusade", "--god=ruin"] + flags))
+	t.check(ask.call([]) == null and ask.call(["--all-powers"]) == null and ask.call(["--muster=nowhere"]) == null, "play_muster: no crusade flag, no muster of its own (the dev muster plays as before)")
+	var bench := CrusadeMuster.make("capital", Conquest.population("capital"), 0, 7)
+	var cap: CrusadeMuster = ask.call(["--muster=capital", "--crusade-level=7"])
+	t.check(cap != null and cap.town == "capital" and cap.level == 7 and cap.host == bench.host and cap.crusade == bench.crusade and cap.units == bench.units and cap.tools == bench.tools
+		and cap.commander == WarCommander.MARSHAL and cap.veterans == 0, "play_muster: --muster=capital --crusade-level=7 is the bench's Capital (%s)" % [[cap.town, cap.host, cap.crusade, cap.tools] if cap != null else null])
+	t.check(cap != null and cap.crusade == 1000 and cap.host >= 230 and cap.host <= 250, "about 1000 against 230-250 (%s)" % [[cap.crusade, cap.host] if cap != null else null])
+	var low: CrusadeMuster = ask.call(["--muster=capital"])
+	t.check(low != null and low.town == "capital" and low.level == 1, "play_muster: the Capital at level 1 when no level is given")
+	var full: CrusadeMuster = ask.call(["--muster=capital", "--crusade-level=7", "--commander=siege", "--veterans=6", "--named=3"])
+	t.check(full != null and full.town == "capital" and full.commander == "siege" and full.veterans == 6 and full.named.size() == 3, "play_muster: the commander, the veterans and the named stay with the Capital")
+	var dev: CrusadeMuster = ask.call(["--crusade-level=5", "--commander=zealot", "--veterans=4", "--named=2"])
+	var was := CrusadeMuster.make(CrusadeDirector.DEV_TOWN, CrusadeDirector.DEV_BELIEVERS, 4, 5, -1, [{"id": 0, "kills": 2, "battles": 1}, {"id": 1, "kills": 14, "battles": 3}], "zealot")
+	t.check(dev != null and dev.town == CrusadeDirector.DEV_TOWN and dev.units == was.units and dev.host == was.host and dev.crusade == was.crusade and dev.level == 5 and dev.commander == "zealot"
+		and dev.named == was.named, "play_muster: without --muster the flags still muster Aldermere as before")
 
 
 ## The verdict is decided at the main win: after UNSEEN, Local Emergency in the wish-hold says nothing and flips nothing; a loss before the win stands.

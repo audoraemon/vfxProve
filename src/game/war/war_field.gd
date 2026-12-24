@@ -19,6 +19,11 @@ const WOOD := Rect2(-6.0, 13.0, 26.0, 9.0)
 const WALL := Rect2(35.0, -24.0, 5.0, 48.0)
 const GATE_AT := Vector2(35.0, 0.0)
 const GATE_FRONT := Vector2(33.5, 0.0)
+## Crusade War 4 (A4): Halcyon's later waves come on from beyond the map. ENTRY_X is the road's west end, off the map, where the columns of ranks alone begin; a column with figures in it begins at EDGE_X, the
+## first ground of the walk grid (its rear ranks reach back past the edge). GATEWAY is half the width of the way through the camp that no tent, fire or block of the camp stands in.
+const ENTRY_X := -44.0
+const EDGE_X := -39.5
+const GATEWAY := 2.0
 
 ## The road from the camp's edge to the ford's near bank is fixed; ROADS bend it between the ford's far bank and the gate (interior
 ## points, west to east). Each leaves the hill (north) and the wood (south) clear.
@@ -40,12 +45,15 @@ const PRIEST_FORMATIONS := [
 ]
 ## Where the Champion waits at the camp's rear: its north end or its south end.
 const CHAMPION_REARS := [Vector2(-37.0, -17.0), Vector2(-37.0, 17.0)]
-## Where Halcyon's tents stand (blockers): the camp's west edge.
-const TENTS: Array[Rect2] = [Rect2(-39.6, -11.0, 1.8, 1.8), Rect2(-39.6, -6.0, 1.8, 1.8), Rect2(-39.6, -1.0, 1.8, 1.8),
+## Where Halcyon's tents stand (blockers): the camp's west edge, the great pavilion (the third) at its south end so the road runs through the camp (Crusade War 4).
+const TENTS: Array[Rect2] = [Rect2(-39.6, -11.0, 1.8, 1.8), Rect2(-39.6, -6.0, 1.8, 1.8), Rect2(-39.6, 13.6, 1.8, 1.8),
 	Rect2(-39.6, 4.0, 1.8, 1.8), Rect2(-39.6, 9.0, 1.8, 1.8)]
 ## Where our militia's camp stands (blockers too): two tents in each of the field's far corners by the wall, clear of every road, the
 ## hill, the wood and the spear line (x 31), so the camp is solid ground the art can stand on and no layout is touched.
 const OUR_TENTS: Array[Rect2] = [Rect2(26.4, -22.6, 1.8, 1.8), Rect2(30.6, -20.2, 1.8, 1.8), Rect2(26.4, 20.8, 1.8, 1.8), Rect2(30.6, 18.4, 1.8, 1.8)]
+## Crusade War 4 (B3): the timber piles a bridge's crew fetches planks from: Halcyon's by their camp's road, ours by the wall (both clear of the tents, the hill and the wood).
+const TIMBER := Vector2(-26.0, 4.0)
+const TIMBER_OURS := Vector2(29.0, 12.0)
 const SQUAD_COLS := [-35.0, -31.0]
 const SQUAD_ROWS := [-10.0, -6.0, -2.0, 2.0, 6.0, 10.0]
 
@@ -119,6 +127,11 @@ func road() -> PackedVector2Array:
 		out.append(p)
 	out.append(GATE_FRONT)
 	return out
+
+
+## Where Halcyon's host comes from: the road's west end, off the map (Crusade War 4).
+func entry_point() -> Vector2:
+	return Vector2(ENTRY_X, road()[0].y)
 
 
 ## The ford: the one gap in the stream.

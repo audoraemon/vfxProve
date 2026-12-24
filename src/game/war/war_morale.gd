@@ -3,13 +3,16 @@ extends RefCounted
 ## Both hosts' morale on the War Field (Crusade War spec 6.2, CW12, CW28). Pure arithmetic, no node, no RNG, no regeneration.
 ##
 ## Each side starts at 100. A death takes an even share of what breaks that side: a crusader's death is 100 / (THEIRS_BREAK x C) (the
-## spec's "60 / C": killing 60% of the host breaks it on its own), a militia death 100 / (OURS_BREAK x H) (70% of ours). The fixed
+## spec's "60 / C": killing 60% of the host breaks it on its own), a militia death 100 / (OURS_BREAK x H) (80% of ours). The fixed
 ## blows (bearer, priest, Prophet, ram, gate, Champion, a god's kill) are in points. A fleeing figure counts half a death while he
 ## runs and gives it back when he rallies. 0 = routed.
 
 const START := 100.0
-const THEIRS_BREAK := 1.0
-const OURS_BREAK := 1.0
+## The Great Host (Crusade War 4): the share of a host that breaks it. A death is an even share of that, over the whole host (fighters and ranks).
+const THEIRS_BREAK := 0.35
+## Z1 (after the wrap): 0.8, was 0.6. Halcyon's overhang now goes round our line's ends, and at the ford our host broke at 110-170 s while the god held Halcyon's spirit
+## at its floor (it cannot break before wave 3 is on the field, 168 s); with 0.8 it stands to the Champion.
+const OURS_BREAK := 0.8
 const BEARER := 4.0
 const PRIEST := 2.0
 const PROPHET := 25.0
@@ -27,6 +30,11 @@ const CHAMPION_FELLED := 40.0
 const CHAMPION_PER_SECOND := 0.5
 ## A crusader killed by a god power within 10 of our host gives this back (capped at START).
 const GOD_KILL_GIVES := 0.5
+## One cast of a power takes at most this much from Halcyon's spirit by its deaths, and gives our host at most GOD_KILL_CAP by its kills near it (a hundred ranks fall to one cast: the god's mercy
+## does not decide the battle). Deaths with no cast to name (a blade, a bolt, a stone) are never capped.
+## Z1: 25 and 10, were 15 and 5. A breath in the amber that chokes sixty took 15 and left Halcyon standing at the Champion's hour.
+const CAST_CAP := 25.0
+const GOD_KILL_CAP := 10.0
 const WAVER_AT := 40.0
 const BREAK_AT := 20.0
 const WAVER_WORDS := "OUR HOST WAVERS"
@@ -41,6 +49,9 @@ var theirs_floor := 0.0
 ## What one death takes from each side, set by setup().
 var per_crusader := 0.0
 var per_militia := 0.0
+## What each cast has taken so far (cast number -> points of death, points of gift), made by `cast_began`.
+var _cast_taken := {}
+var _cast_gave := {}
 
 
 ## The sizes of the two hosts: `host` of ours, `crusade` of theirs (at least 1 each, so a bar can always break).
@@ -49,11 +60,28 @@ func setup(host: int, crusade: int) -> WarMorale:
 	theirs = START
 	per_crusader = START / (THEIRS_BREAK * float(maxi(crusade, 1)))
 	per_militia = START / (OURS_BREAK * float(maxi(host, 1)))
+	_cast_taken.clear()
+	_cast_gave.clear()
 	return self
 
 
-func crusader_died() -> void:
-	_theirs(per_crusader)
+## Cast number `cast_no` begins: its tallies start at nothing.
+func cast_began(cast_no: int) -> void:
+	_cast_taken.erase(cast_no)
+	_cast_gave.erase(cast_no)
+
+
+## A crusader died. `cast` is the number of the power cast that killed him (0: a blade, a bolt, a stone, nothing to cap): one cast's deaths take at most CAST_CAP between them.
+func crusader_died(cast := 0) -> void:
+	if cast <= 0:
+		_theirs(per_crusader)
+		return
+	var taken: float = _cast_taken.get(cast, 0.0)
+	var by := minf(per_crusader, CAST_CAP - taken)
+	if by <= 0.0:
+		return
+	_cast_taken[cast] = taken + by
+	_theirs(by)
 
 
 func militia_died() -> void:
@@ -106,7 +134,12 @@ func champion_near(delta: float) -> void:
 
 
 ## A crusader killed by a god power within 10 of our host: the host sees its god fight beside it.
-func god_kill_near_host() -> void:
+func god_kill_near_host(cast := 0) -> void:
+	if cast > 0:
+		var gave: float = _cast_gave.get(cast, 0.0)
+		if gave + GOD_KILL_GIVES > GOD_KILL_CAP + 0.0001:
+			return
+		_cast_gave[cast] = gave + GOD_KILL_GIVES
 	ours = minf(ours + GOD_KILL_GIVES, START)
 
 

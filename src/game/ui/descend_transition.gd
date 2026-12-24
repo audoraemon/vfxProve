@@ -882,8 +882,11 @@ static func chamber_card_rect(area: Vector2) -> Rect2:
 ## The chosen card's face from descend_info()["card"]: its own symbol comes from the card's type line.
 static func chamber_face(c: Dictionary) -> Dictionary:
 	var dark := bool(c.dark)
-	return TarotCard.face(MissionCard.make(String(c.id), int(c.tier), int(c.tier), dark, false), String(c.name),
+	var f := TarotCard.face(MissionCard.make(String(c.id), int(c.tier), int(c.tier), dark, false), String(c.name),
 		{"type": String(c.get("type", ""))}, String(c.god), false, false)
+	for key: String in ["look", "cleared", "best"]:
+		f[key] = c.get(key, f[key])
+	return f
 
 
 func _draw_chamber_card() -> void:

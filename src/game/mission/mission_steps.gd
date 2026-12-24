@@ -223,7 +223,7 @@ const STEPS := {
 	],
 	# The Lantern campaign.
 	"miras_house": [
-		{"t": "Lead the grieving (gold) to Mira", "c": "n"},
+		{"t": "Lead mourners (gold) to Mira", "c": "n"},
 		{"t": "Ascend, or wait for dawn", "ph": ["four"]},
 		{"t": "Keep believers (orange) alive", "ph": ["burning"], "c": "n"},
 	],

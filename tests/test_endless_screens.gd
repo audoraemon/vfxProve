@@ -94,7 +94,7 @@ static func _frames(t) -> void:
 	var name_room := PrepareScreen.CARD.x - (crowded_h - 8.0) - 14.0
 	var worst_name := 0.0
 	for p: Dictionary in PowerBook.POWERS:
-		worst_name = maxf(worst_name, UiTheme.width(UpgradesScreen.cell_name(String(p.name), name_room), UiTheme.SIZE_SMALL))
+		worst_name = maxf(worst_name, UiTheme.width_in(UpgradesScreen.cell_name(String(p.name), name_room), UiTheme.SIZE_SMALL, name_room))
 	t.check(worst_name <= name_room, "prepare: every power's name fits one line of a five-row card (%.0f of %.0f u)" % [worst_name, name_room])
 	prep.free()
 
@@ -418,11 +418,11 @@ static func _god_lines_notice(t) -> void:
 static func _god_lines_hunt(t) -> void:
 	var key: String = GodTree.starting("ruin")[0]
 	var name := _name_of(key)
-	var hunt := {"tier": 1, "id": "lost_lamb", "title": "Hide the faithful", "won": true, "faith": 50, "sealed": "", "seal_nights": 0}
+	var hunt := {"tier": 1, "id": "lost_lamb", "title": "Hide the Faithful", "won": true, "faith": 50, "sealed": "", "seal_nights": 0}
 	var won := ResultsScreen.god_lines({"god": _g({"notice": 0, "notice_change": -100, "hunt": hunt})})
 	t.check(won == PackedStringArray(["Divine Power +10", "Believers 1   Faith +1, 1 now", "Lantern Notice 0%  (-100%)",
 		"The Hunt is broken: Notice 0%, Faith +50", "Night 1"]), "a won Hunt (%s)" % [won])
-	var lost_hunt := {"tier": 1, "id": "lost_lamb", "title": "Hide the faithful", "won": false, "faith": 0, "sealed": key, "seal_nights": 3}
+	var lost_hunt := {"tier": 1, "id": "lost_lamb", "title": "Hide the Faithful", "won": false, "faith": 0, "sealed": key, "seal_nights": 3}
 	var lost := ResultsScreen.god_lines({"god": _g({"notice": 50, "notice_change": -50, "hunt": lost_hunt})})
 	t.check(lost == PackedStringArray(["Divine Power +10", "Believers 1   Faith +1, 1 now", "Lantern Notice 50%  (-50%)",
 		"The Lantern seals %s for 3 nights" % name, "Night 1"]), "a lost Hunt that sealed (%s)" % [lost])
@@ -453,9 +453,9 @@ static func _god_lines_hunt(t) -> void:
 
 
 static func _hunt_called(t) -> void:
-	var hunt := {"tier": 1, "id": "lost_lamb", "title": "Hide the faithful", "won": true, "faith": 50, "sealed": "", "seal_nights": 0}
+	var hunt := {"tier": 1, "id": "lost_lamb", "title": "Hide the Faithful", "won": true, "faith": 50, "sealed": "", "seal_nights": 0}
 	var called := ResultsScreen.hunt_called({"god": _g({"hunt": hunt})})
-	t.check(called == "Lantern Hunt: Hide the faithful  -  Whisper", "a Hunt result is called by its title and tier (%s)" % called)
+	t.check(called == "Lantern Hunt: Hide the Faithful  -  Whisper", "a Hunt result is called by its title and tier (%s)" % called)
 	t.check(ResultsScreen.hunt_called({"god": _g()}) == "" and ResultsScreen.hunt_called({}) == "", "a night, or no god: nothing")
 
 

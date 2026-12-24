@@ -506,8 +506,10 @@ static func _text_size_lint(t) -> void:
 
 
 ## The digits are drawn from UiTheme's own bitmaps (Pixelify Sans's 5 and 8 both read as S): every digit has its own shape, the same at every place it is
-## drawn, each whole multiple of 11 u scales it exactly, and the rest of the string still comes from the pixel font.
+## drawn, each whole multiple of 11 u scales it exactly, and the rest of the string still comes from the pixel font. Pixel lettering only.
 static func _digits(t) -> void:
+	var was := UiTheme.lettering
+	UiTheme.lettering = UiTheme.PIXEL
 	for medium in [false, true]:
 		var rows_of: Dictionary = UiTheme.DIGITS_MEDIUM if medium else UiTheme.DIGITS_SMALL
 		var seen := {}
@@ -529,10 +531,45 @@ static func _digits(t) -> void:
 	t.check(is_equal_approx(w13, 70.0), "and 70 u at 13 u (the medium set, 7 per digit): %s" % w13)
 	# A digit has its own bitmap: not the pixel font's. Pixelify's 5 and 8 are the same ink as an S; the bitmap's are not.
 	t.check(UiTheme.DIGITS_SMALL["5"] != UiTheme.DIGITS_SMALL["8"] and String(UiTheme.DIGITS_SMALL["5"][0]) == "#####", "the 5 has a flat top bar and the 8 does not")
+	UiTheme.lettering = was
 
 
-## The capitals Pixelify Sans draws alike (B as 8/G, G as B, E as C, H as W, Z as 2) are bitmaps too, at 11 u and its multiples.
+## The storybook lettering: Almendra with Caudex's digits in front (Almendra's 0 and 1 read as "o" and "I"), drawn a little larger than asked so
+## a line is about as wide as the pixel font's; one value turns it back to the pixel font; a line short of room is drawn smaller, never below its size.
+static func _story(t) -> void:
+	var was := UiTheme.lettering
+	UiTheme.lettering = UiTheme.STORY
+	var ink := UiTheme.story_font(UiTheme.STORY_TEXT)
+	for size in [UiTheme.SIZE_SMALL, UiTheme.SIZE_BODY, UiTheme.SIZE_BIG, UiTheme.SIZE_TITLE]:
+		var bold: bool = size >= UiTheme.SIZE_BIG
+		var f := UiTheme.font_for(size)
+		var digits := UiTheme.story_font(UiTheme.STORY_DIGITS_BOLD if bold else UiTheme.STORY_DIGITS)
+		t.check(f.base_font == digits, "%d u: the clear digits stand in front" % size)
+		for c in "0123456789 ":
+			t.check(digits.has_char(c.unicode_at(0)), "the digits file has '%s'" % c)
+		t.check(not digits.has_char(65) and f.has_char(65) and f.has_char(0xB7) and f.has_char(0xD7) and f.has_char(0x2026), "%d u: letters and the signs the game writes come from behind them" % size)
+		t.check(UiTheme.px(size) > size, "%d u is drawn larger (%d)" % [size, UiTheme.px(size)])
+		t.check(absf(f.get_ascent(UiTheme.px(size)) - ink.get_ascent(UiTheme.px(size))) <= 1.0, "%d u: a digit makes the line no taller" % size)
+		# Its space draws nothing, so it breaks no canvas batch (see _letters).
+		var at := Vector2i(UiTheme.px(size), 0)
+		var gap := digits.get_glyph_index(at.x, 32, 0)
+		digits.render_glyph(0, at, gap)
+		t.check(gap > 0 and digits.get_glyph_texture_idx(0, at, gap) == -1, "%d u: the space has no texture" % size)
+	t.check(ink.antialiasing == TextServer.FONT_ANTIALIASING_GRAY, "it is smooth")
+	var line := "Marshals x3, Escorts x0, Rescue x3"
+	var full := UiTheme.width(line, UiTheme.SIZE_SMALL)
+	t.check(UiTheme.px_in(line, UiTheme.SIZE_SMALL, full) == UiTheme.px(UiTheme.SIZE_SMALL), "with room a line keeps its size")
+	t.check(UiTheme.width_in(line, UiTheme.SIZE_SMALL, full - 4.0) <= full - 4.0, "4 u short: it is drawn smaller and fits")
+	t.check(UiTheme.px_in(line, UiTheme.SIZE_SMALL, 5.0) == UiTheme.SIZE_SMALL, "never under its own size")
+	UiTheme.lettering = UiTheme.PIXEL
+	t.check((UiTheme.font_for(11).base_font as FontFile).antialiasing == TextServer.FONT_ANTIALIASING_NONE and UiTheme.px(11) == 11, "one value brings the pixel font back")
+	UiTheme.lettering = was
+
+
+## The capitals Pixelify Sans draws alike (B as 8/G, G as B, E as C, H as W, Z as 2) are bitmaps too, at 11 u and its multiples. Pixel lettering only.
 static func _letters(t) -> void:
+	var was := UiTheme.lettering
+	UiTheme.lettering = UiTheme.PIXEL
 	var seen := {}
 	var ok := true
 	for k in UiTheme.LETTERS_SMALL:
@@ -561,6 +598,7 @@ static func _letters(t) -> void:
 		var face := UiTheme.digit_font(size)
 		var native := UiTheme.DIGIT_SMALL_NATIVE
 		t.check(face.get_glyph_texture_idx(0, Vector2i(native, 0), 32) == -1, "the %d u face's space has no texture, so it cannot break a batch" % size)
+	UiTheme.lettering = was
 
 
 ## Full-rect nodes follow a resize (user report 2026-11-16: maximized, the mission HUD sat in a 320x135 corner). set_anchors_preset keeps
@@ -712,3 +750,4 @@ static func run(t) -> void:
 	_text_size_lint(t)
 	_digits(t)
 	_letters(t)
+	_story(t)

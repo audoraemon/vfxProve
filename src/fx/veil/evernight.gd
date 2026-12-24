@@ -350,6 +350,8 @@ func huddle_of(tc: Dictionary) -> Array[Person]:
 	if b != null and b.is_alive() and not b.inside and not _crowd.spared(b):
 		out.append(b)
 		seen[b.get_instance_id()] = true
+	if is_instance_valid(_crowd._field):
+		_crowd._field.wake_radius(tc.at, TORCH_R)
 	for p in _crowd.citizens + _crowd.soldiers:
 		if not is_instance_valid(p) or not p.is_alive() or p.inside or seen.has(p.get_instance_id()) or _crowd.spared(p):
 			continue

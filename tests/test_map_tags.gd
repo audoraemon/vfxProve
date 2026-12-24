@@ -22,6 +22,7 @@ static func run(t) -> void:
 	_edge(t)
 	_frame(t)
 	_bare_arrows(t)
+	_slides(t)
 
 
 static func _kinds(t) -> void:
@@ -160,3 +161,19 @@ static func _frame(t) -> void:
 	var over := Hud.tag_layout(_tags([MapTag.place(Vector2.ZERO, Color.GOLD, "TEMPLE")]), high, VIEW)
 	t.check(String(over[0].mode) == "arrow" and absf((over[0].arrow as Vector2).y - Hud.TAG_TOP) < 0.01,
 		"a place under the clock is pointed at from just below the events plate")
+
+
+## Two arrows side by side: the later one's words slide off the first's, by no more than LABEL_SLIDE and inside the screen; with nothing free
+## that near they are dropped, as before.
+static func _slides(t) -> void:
+	var view := Vector2(640, 360)
+	var first := Rect2(200, 260, 137, 12)
+	var close := Rect2(300, 260, 136, 12)
+	var placed: Array[Rect2] = [first]
+	var to := Hud._slid_clear(close, placed, view)
+	t.check(to == Rect2(338, 260, 136, 12), "38 u to the right clears it, on the same line (%s)" % to)
+	var far: Array[Rect2] = [Rect2(200, 260, 180, 12)]
+	t.check(not Hud._slid_clear(close, far, view).has_area(), "a slide past LABEL_SLIDE is not taken")
+	var walled: Array[Rect2] = [first, Rect2(460, 250, 60, 30)]
+	t.check(not Hud._slid_clear(close, walled, view).has_area(), "nor one onto another plate")
+	t.check(not Hud._slid_clear(Rect2(490, 260, 136, 12), [Rect2(400, 260, 120, 12)] as Array[Rect2], view).has_area(), "nor one off the screen")

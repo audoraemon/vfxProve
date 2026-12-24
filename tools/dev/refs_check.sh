@@ -5,8 +5,8 @@
 #   --jobs=N       parallel headless scenario runs (default 6; fixed-fps headless runs are deterministic under load)
 #   --shard=K/N    only every Nth scenario row from the Kth (K=1..N) and none of the rendered rows (CI: .github/workflows/kak-checks.yml)
 # The digest, crowd_check and the global behaviour rows run one at a time, rendered, as they were recorded (casts there
-# use hit-stop, which is wall-clock). Board-mission scenario rows (<scenario>_<none|play|toll>_<seed>; v0.11.2: the toll case of a
-# Lantern night) run in parallel, headless, and so does any row whose arguments say --board (2026-12-23: the 20 wish rows of
+# use hit-stop, which is wall-clock). Board-mission scenario rows (<scenario>_<none|play|toll|once>_<seed>; v0.11.2: the toll case of a
+# Lantern night; once: the crusade's solaris_once, Crusade War 4) run in parallel, headless, and so does any row whose arguments say --board (2026-12-23: the 20 wish rows of
 # wishes_t1.tsv are named <wish>_<god>_<seed>, so they ran here rendered, CI's shards skipped them, and none was checked from
 # 2026-12-04 to 2026-12-23; a board night is fixed-fps, and headless gave the same checksums as the rendered runs).
 # Prints one line per reference with OK or MISMATCH(want ...) (`<name>: <checksum> won=.. reason=.. time=.. [idle=..] OK`; idle= since
@@ -50,7 +50,7 @@ run_row() { # name how expected outfile mode [recorded outcome]
 export -f run_row; export G
 i=0; s=0
 while IFS=$'\t' read -r name how want was; do
-  i=$((i+1)); if echo "$name" | grep -q -E '_(none|play|toll)_[0-9]+$' || case " $how " in *" --board "*) true;; *) false;; esac; then
+  i=$((i+1)); if echo "$name" | grep -q -E '_(none|play|toll|once)_[0-9]+$' || case " $how " in *" --board "*) true;; *) false;; esac; then
     s=$((s+1)); [ "$SHARD_N" -gt 0 ] && [ $(( (s-1) % SHARD_N )) -ne $((SHARD_K-1)) ] && continue
     printf '%s\t%s\t%s\t%s\t%s\n' "$i" "$name" "$how" "$want" "$was" >> "$T/par"
   elif [ "$SHARD_N" -gt 0 ]; then continue; else run_row "$name" "$how" "$want" "$T/$i.out" seq "$was"; fi

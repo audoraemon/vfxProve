@@ -431,7 +431,7 @@ static func _hunt_def_not_due(t) -> void:
 	t.check(def.name == own.name and def.intro_banner == own.intro_banner, "at 99%% a board mission plays under its own name and banner (%s)" % def.name)
 	# A Hunt id builds the Hunt at any Notice (god P5, Ruling P5-2); any other board id is the god's ordinary night.
 	var hunt_at_99 := GodNight.def_for(s, MissionBook.HIDE_FAITHFUL)
-	t.check(hunt_at_99 != null and hunt_at_99.name == "Hide the faithful" and hunt_at_99.intro_banner == "HIDE THE FAITHFUL",
+	t.check(hunt_at_99 != null and hunt_at_99.name == "Hide the Faithful" and hunt_at_99.intro_banner == "HIDE THE FAITHFUL",
 		"at 99%% a Hunt id still builds the Hunt, under its title and banner (%s)" % [hunt_at_99.name if hunt_at_99 != null else "null"])
 	s.notice = 100
 	var other := GodNight.def_for(s, "warning")

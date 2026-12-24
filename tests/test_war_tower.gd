@@ -67,6 +67,8 @@ static func run(t) -> void:
 	_wall_walk(t)
 	_wrecks(t)
 	_halt_and_crew(t)
+	_parts(t)
+	_fallback(t)
 
 
 static func _numbers(t) -> void:
@@ -404,3 +406,112 @@ static func _halt_and_crew(t) -> void:
 	_go(s2, 40.0, 0.25)
 	t.check((s2.log.landed as Array).size() == 1 and (s2.log.unbarred as Array).size() == 1, "its crew gone (or turned) once it is docked: the load still lands and unbars")
 	_dock_done(s2)
+
+
+## Crusade War 4 C2: the parts. Anti-slide on its own 9 wheel frames, the sway with the distance rolled (still when stopped), the ramp dropping in RAMP_DROP with one thud,
+## and the load pouring only after the ramp is down.
+static func _parts(t) -> void:
+	var s := _dock_world()
+	var tw: WarTower = s.tower
+	var e := WarParts.engine("tower", "se")
+	t.check(not e.is_empty() and tw.wheel_frame_now() >= 0, "parts.json has the tower, drawn from its parts")
+	var spec := WarParts.wheel_spec(e)
+	var per := TAU * float(spec[0]) / float(spec[1])
+	t.check(int(spec[1]) == 9, "the tower's wheel strip has its own roll row's 9 frames")
+	var thuds: Array = []
+	tw.ramp_down.connect(func() -> void: thuds.append(s.clock))
+	var st := {"frame": tw.wheel_frame_now(), "last": tw.rolled_px(), "since": 0.0, "worst": 0.0, "changes": 0, "sways": {}, "max_sway": 0.0, "ramps": [], "ramp_before_dock": 0.0}
+	_go(s, 40.0, 0.05, func() -> void:
+		st.since += tw.rolled_px() - float(st.last)
+		st.last = tw.rolled_px()
+		var f := tw.wheel_frame_now()
+		if f != st.frame:
+			st.changes += 1
+			st.frame = f
+			st.since = 0.0
+		st.worst = maxf(float(st.worst), float(st.since))
+		st.sways[snappedf(tw.sway_now(), 0.01)] = true
+		st.max_sway = maxf(float(st.max_sway), absf(tw.sway_now())))
+	t.check(float(st.worst) <= per + 0.2 and st.changes > 20, "the wheel changes at least every %.2f px rolled: %d changes over %.0f px, worst %.2f" % [per, st.changes, tw.rolled_px(), st.worst])
+	t.check((st.sways as Dictionary).size() > 20 and float(st.max_sway) <= WarRig.SWAY_DEG + 0.0001 and float(st.max_sway) > 0.5, "it sways while rolling, within %.1f degrees (%d values, up to %.2f)" % [WarRig.SWAY_DEG, st.sways.size(), st.max_sway])
+	# Stopped (its crew gone): the same lean, no change.
+	tw.crew = []
+	var lean := tw.sway_now()
+	var frame := tw.wheel_frame_now()
+	_go(s, 3.0, 0.05)
+	t.check(absf(tw.sway_now() - lean) == 0.0 and tw.wheel_frame_now() == frame, "stopped, it is still: the lean and the wheel do not change")
+	tw.crew = s.crew
+	# Docking: the ramp falls over RAMP_DROP with one thud; the load lands after it.
+	var log := {"docked_at": -1.0, "angles": []}
+	tw.docked.connect(func() -> void: log.docked_at = s.clock)
+	_go(s, 140.0, 0.05, func() -> void:
+		if tw.is_docked():
+			(log.angles as Array).append([s.clock, tw.ramp_angle(), tw.sway_now(), tw.ramp_frame()])
+		else:
+			if tw.ramp_angle() != 0.0:
+				st.ramp_before_dock = tw.ramp_angle()
+			st.frames_rolling = st.get("frames_rolling", 0) + tw.ramp_frame())
+	t.check(float(st.ramp_before_dock) == 0.0, "the ramp stays stowed while it rolls")
+	var dk: float = log.docked_at
+	t.check(dk > 0.0 and thuds.size() == 1 and absf(float(thuds[0]) - dk - WarRig.RAMP_DROP) < 0.07, "one thud, RAMP_DROP after it docks (docked %.2f, thud %.2f)" % [dk, thuds[0] if thuds.size() > 0 else -1.0])
+	var angles_ok := true
+	var flat_at := -1.0
+	var lean_ok := true
+	for r in log.angles:
+		var since: float = float(r[0]) - dk
+		angles_ok = angles_ok and absf(float(r[1]) - WarRig.ramp(since)) < 0.0001
+		lean_ok = lean_ok and float(r[2]) == 0.0
+		if flat_at < 0.0 and float(r[1]) >= 90.0:
+			flat_at = since
+	t.check(angles_ok and absf(flat_at - WarRig.RAMP_DROP) < 0.07, "the ramp drops from 0 to 90 degrees by RAMP_DROP (flat at %.2f s)" % flat_at)
+	t.check(lean_ok, "docked, the tower stands true against the wall")
+	# CW4 C3: the ramp is drawn by strip frame (never rotated): frame 0 while it rolls or waits, never decreasing through the drop, 5 from the end of RAMP_DROP on.
+	var fr_ok := true
+	var prev_f := 0
+	var down_from := -1.0
+	var seen_mid := {}
+	for r in log.angles:
+		var since2: float = float(r[0]) - dk
+		var fr: int = r[3]
+		fr_ok = fr_ok and fr >= prev_f and fr >= WarRig.ramp_frame(since2 - 0.001) and fr <= WarRig.ramp_frame(since2 + 0.001)  # (the clocks differ by float dust)
+		prev_f = fr
+		if fr > 0 and fr < 5:
+			seen_mid[fr] = true
+		if fr == 5 and down_from < 0.0:
+			down_from = since2
+		if since2 >= WarRig.RAMP_DROP + 0.001:
+			fr_ok = fr_ok and fr == 5
+	t.check(int(st.get("frames_rolling", 0)) == 0, "the ramp is frame 0 (raised over the doorway) while the tower rolls or waits")
+	t.check(fr_ok and absf(down_from - WarRig.RAMP_DROP) < 0.07 and prev_f == 5 and seen_mid.size() >= 2, "the ramp frame never decreases, falls through %d middle frames and is 5 from RAMP_DROP on (down at %.2f s)" % [seen_mid.size(), down_from])
+	t.check(WarRig.ramp_frame(-1.0) == 0 and WarRig.ramp_frame(0.0) == 0 and WarRig.ramp_frame(WarRig.RAMP_DROP) == 5 and WarRig.ramp_frame(9.0) == 5, "WarRig.ramp_frame: 0 stowed, 5 from the end of the drop")
+	var mono := true
+	var pf := 0
+	for i in 121:
+		var f := WarRig.ramp_frame(WarRig.RAMP_DROP * float(i) / 100.0)
+		mono = mono and f >= pf and f <= 5
+		pf = f
+	t.check(mono, "ramp_frame climbs through the drop and never steps back")
+	t.check((s.log.landed as Array).size() == 1 and float(s.log.landed[0][0]) >= float(thuds[0]) and float(s.log.landed[0][0]) - dk >= WarRig.RAMP_DROP, "the load pours only after the ramp is down")
+	t.check(WarTower.LAND_SECONDS >= WarRig.RAMP_DROP, "the load's wait (%.0f s) is at least the ramp's fall (%.1f s)" % [WarTower.LAND_SECONDS, WarRig.RAMP_DROP])
+	_dock_done(s)
+
+
+static func _fallback(t) -> void:
+	SpriteArt.set_enabled(true)
+	WarParts.set_enabled(false)
+	var s := _dock_world()
+	var tw: WarTower = s.tower
+	_go(s, 5.0, 0.05)
+	var sheet := PeopleArt.tower_sheet()
+	var ok := true
+	var expect := Rect2()
+	if sheet.is_empty():
+		t.check(true, "no war atlas here: nothing to compare")
+	else:
+		var cell := Vector2(sheet.cell[0], sheet.cell[1])
+		var o: Array = sheet.origin
+		expect = Rect2(Vector2(o[0], o[1]) + Vector2(int(tw._anim * WarTower.ROLL_FPS_T) % int(sheet.rows.roll.frames), int(sheet.rows.roll.se)) * cell, cell)
+		ok = tw.art_mode() == &"sheet" and tw.wheel_frame_now() == -1 and tw.sheet_src(sheet) == expect
+	WarParts.set_enabled(true)  # restored before any check can fail
+	t.check(ok, "without parts.json the tower draws today's src rect %s" % expect)
+	_dock_done(s)

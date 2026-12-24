@@ -319,7 +319,7 @@ class Fence extends Node2D:
 		draw_polyline(_rail, Color(DecreeParts.GILT, 0.6 * a), 1.0)
 		# The two rules' words, laid flat on the ground on ink plates: the first above the middle, the second below,
 		# each written in as its stroke runs under it.
-		var font := UiTheme.font()
+		var font := UiTheme.font_for(SIZE)
 		for k in _words.size():
 			var stroke := clampf((now - T_LAND - 0.15 * float(k)) / 0.35, 0.0, 1.0)
 			_draw_word(font, _words[k], _widths[k], (-0.3 if k == 0 else 0.3) * h.y, stroke, a)
@@ -338,8 +338,8 @@ class Fence extends Node2D:
 		var plate := Rect2(at + Vector2(-5.0, -SIZE + 2.0), Vector2(w + 10.0, SIZE + 6.0))
 		draw_rect(plate.grow(1.0), Color(DecreeParts.GILT, 0.55 * a))
 		draw_rect(plate, Color(DecreeParts.INK, 0.72 * a))
-		draw_string(font, at + Vector2(1.0, 1.0), word, HORIZONTAL_ALIGNMENT_LEFT, -1, SIZE, Color(DecreeParts.INK, a))
-		draw_string(font, at, word, HORIZONTAL_ALIGNMENT_LEFT, -1, SIZE, Color(DecreeParts.GILT, a))
+		draw_string(font, at + Vector2(1.0, 1.0), word, HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.px(SIZE), Color(DecreeParts.INK, a))
+		draw_string(font, at, word, HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.px(SIZE), Color(DecreeParts.GILT, a))
 		var line := at.y + 4.0
 		draw_line(Vector2(at.x - 3.0, line), Vector2(at.x - 3.0 + (w + 6.0) * stroke, line), Color(DecreeParts.GILT, 0.9 * a), 1.0)
 

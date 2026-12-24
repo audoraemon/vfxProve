@@ -59,7 +59,7 @@ static func ranks_of(unit: String, n: int) -> int:
 
 
 ## The `n` slots of `shape` for `unit`: (x across, y back), front rank first, centre-out within each rank.
-static func slots(unit: String, shape: int, n: int, block := false) -> PackedVector2Array:
+static func slots(unit: String, shape: int, n: int, block := false, max_cols := 0) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	if n <= 0:
 		return out
@@ -89,6 +89,8 @@ static func slots(unit: String, shape: int, n: int, block := false) -> PackedVec
 			gy *= 1.1
 	else:
 		cols = ceili(float(n) / float(ranks_of(unit, n)))
+	if max_cols > 0:
+		cols = clampi(cols, 1, max_cols)  # (CW4 B3: a column on a bridge keeps to the deck: fewer files, more ranks)
 	var placed2 := 0
 	var rank := 0
 	var order := _centre_out(cols)
@@ -101,9 +103,90 @@ static func slots(unit: String, shape: int, n: int, block := false) -> PackedVec
 	return out
 
 
+## The slots of the `extra` ranks (Crusade War 4, the Great Host) that stand behind a front of `front_n` fighters of `shape`: slot `j` stands at file `j % files` (the fill order of the
+## front's own rank, so it is the file of front slot `j % files`), row `rows_front + j / files`, with the front template's gaps and block. A LINE and a COLUMN continue the front's files and rows; the WEDGE's
+## back rows are as wide as its last row (so they are a block behind the point). With no front (a rank-only host) the files are the style's (a loose line folds as `ranks_of` does).
+## Returns (x across, y back) as `slots` does; the ranks behind a front rank-by-rank, front rank of the extras first.
+static func depth_slots(unit: String, shape: int, front_n: int, extra: int, block := false, max_cols := 0) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	if extra <= 0:
+		return out
+	var st := style(unit)
+	var gx := float(st.gap_x)
+	var gy := float(st.gap_y)
+	if block:
+		gx = BLOCK_GAP_X
+		gy = BLOCK_GAP_Y
+	if shape == Shape.COLUMN and not block:
+		gx *= 0.9
+		gy *= 1.1
+	var dims := _depth_dims(unit, shape, front_n, extra, max_cols)
+	var files := dims.x
+	var rows_front := dims.y
+	var order := _centre_out(files)
+	for j in extra:
+		var f := j % files
+		out.append(Vector2((float(order[f]) - float(files - 1) * 0.5) * gx, float(rows_front + j / files) * gy))
+	return out
+
+
+## The files of a row of ranks behind a front of `front_n` (what `depth_slots` uses; the ranks' `file_of` and `row_of` read them).
+static func depth_files(unit: String, shape: int, front_n: int, extra: int, max_cols := 0) -> int:
+	return _depth_dims(unit, shape, front_n, extra, max_cols).x
+
+
+## (files across a row of ranks, rows the front itself fills); `max_cols` as in `slots` (a column on a bridge).
+static func _depth_dims(unit: String, shape: int, front_n: int, extra: int, max_cols := 0) -> Vector2i:
+	var st := style(unit)
+	var files := 1
+	var rows_front := 0
+	if shape == Shape.WEDGE:
+		var placed := 0
+		while placed < front_n:
+			rows_front += 1
+			placed += rows_front
+		files = maxi(rows_front, int(st.get("files", 3)))
+		return Vector2i(files, rows_front)
+	var n_basis := front_n if front_n > 0 else extra
+	if shape == Shape.COLUMN:
+		files = mini(int(st.get("files", 3)), maxi(n_basis, 1))
+	else:
+		files = maxi(ceili(float(n_basis) / float(ranks_of(unit, n_basis))), 1)
+	if max_cols > 0:
+		files = clampi(files, 1, max_cols)
+	rows_front = ceili(float(front_n) / float(files)) if front_n > 0 else 0
+	return Vector2i(files, rows_front)
+
+
+## The size of `n` figures of `shape` with `extra` ranks behind them (`slots` and `depth_slots` together).
+static func extent_ranked(unit: String, shape: int, n: int, extra: int, block := false, max_cols := 0) -> Vector2:
+	var s := slots(unit, shape, n, block, max_cols)
+	var d := depth_slots(unit, shape, n, extra, block, max_cols)
+	if s.is_empty() and d.is_empty():
+		return Vector2.ZERO
+	var first := true
+	var lo := Vector2.ZERO
+	var hi := Vector2.ZERO
+	for v in s:
+		if first:
+			lo = v
+			hi = v
+			first = false
+		lo = Vector2(minf(lo.x, v.x), minf(lo.y, v.y))
+		hi = Vector2(maxf(hi.x, v.x), maxf(hi.y, v.y))
+	for v in d:
+		if first:
+			lo = v
+			hi = v
+			first = false
+		lo = Vector2(minf(lo.x, v.x), minf(lo.y, v.y))
+		hi = Vector2(maxf(hi.x, v.x), maxf(hi.y, v.y))
+	return hi - lo
+
+
 ## The size (x across, y back) of the `n` slots of `shape` for `unit`: what a battalion needs to set whole grids side by side (a line) or end to end (a column).
-static func extent(unit: String, shape: int, n: int, block := false) -> Vector2:
-	var s := slots(unit, shape, n, block)
+static func extent(unit: String, shape: int, n: int, block := false, max_cols := 0) -> Vector2:
+	var s := slots(unit, shape, n, block, max_cols)
 	if s.is_empty():
 		return Vector2.ZERO
 	var lo := s[0]

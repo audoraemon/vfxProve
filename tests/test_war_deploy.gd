@@ -1,7 +1,6 @@
 extends RefCounted
 ## WarDeploy (Crusade War 2 Task 3): the positions' anchors in all 72 layouts (every anchor and every figure slot of our blocks off the water, the
-## wood, the tents, the wall and the farm), the GATE invariant (today's numbers to the last bit), the works' spots, the prices and the clamp, and
-## the panel's words (verbs only).
+## wood, the tents, the wall and the farm), the GATE invariant (today's numbers to the last bit), the works' spots and the clamp.
 
 const CLEAR := 0.2
 const BEND_CLEAR := 0.6
@@ -9,8 +8,7 @@ const BEND_CLEAR := 0.6
 
 static func run(t) -> void:
 	_gate_numbers(t)
-	_valid_price(t)
-	_words(t)
+	_valid(t)
 	_layouts(t)
 
 
@@ -89,32 +87,13 @@ static func _gate_numbers(t) -> void:
 	t.check(WarDeploy.FLANK_SHOT == [Vector2(31.5, -12.8), Vector2(31.5, 12.8)], "the crossbows' flank stands")
 
 
-static func _valid_price(t) -> void:
+static func _valid(t) -> void:
 	t.check(WarDeploy.AT == ["gate", "ford", "hill"] and WarDeploy.DEFAULT == {"at": "gate", "works": {}}, "AT and DEFAULT")
 	t.check(WarDeploy.valid({}) == WarDeploy.DEFAULT, "an empty dictionary is the default")
 	var v := WarDeploy.valid({"at": "moon", "works": {"stakes": 5, "oil": 9, "barricade": -1, "moat": 3}, "junk": 1})
 	t.check(v == {"at": "gate", "works": {"stakes": 1, "oil": 2}}, "unknown position gate, counts clamped to most, unknown keys dropped (%s)" % str(v))
 	t.check(WarDeploy.valid({"at": "hill", "works": "x"}) == {"at": "hill", "works": {}}, "a non-dictionary works is none")
 	t.check(WarDeploy.valid({"at": "ford", "works": {"stakes": "a", "oil": 1.0}}) == {"at": "ford", "works": {"oil": 1}}, "a non-number count is zero")
-	t.check(WarDeploy.price(WarDeploy.DEFAULT) == 0, "no works cost nothing")
-	t.check(WarDeploy.price({"at": "ford", "works": {"stakes": 1, "oil": 2, "barricade": 1}}) == 10 + 16 + 20, "all four works cost 46")
-	t.check(WarDeploy.price({"at": "gate", "works": {"oil": 7}}) == 16, "the price is of the clamped deploy")
-
-
-static func _words(t) -> void:
-	var clean := true
-	var filled := true
-	for at: String in WarDeploy.AT:
-		var w := WarDeploy.words(at)
-		for key in ["name", "gives", "costs"]:
-			filled = filled and String(w.get(key, "")) != ""
-			clean = clean and MissionVerbs.named_in(String(w.get(key, ""))).is_empty()
-	for k: String in WarDeploy.WORKS:
-		var w := WarDeploy.work_words(k)
-		filled = filled and String(w.get("name", "")) != "" and String(w.get("gives", "")) != ""
-		clean = clean and MissionVerbs.named_in(String(w.get("gives", ""))).is_empty()
-	t.check(filled, "every position and work has words")
-	t.check(clean, "the words name no power")
 
 
 static func _off(p: Vector2, blockers: Array[Rect2], clear: float) -> bool:

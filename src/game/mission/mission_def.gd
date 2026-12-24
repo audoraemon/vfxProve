@@ -73,9 +73,6 @@ var lantern := ""
 var muster: CrusadeMuster = null
 ## Crusade War 2: the Halcyon banners hanging on the played town's walls (0 draws nothing; GodNight.def_for() sets it on a town night).
 var trophies := 0
-## Crusade War 2: the god's Faith for field works (-1: free, a run with no god slot), and the town's last deploy ({} = none): the Deploy panel's default.
-var works_faith := -1
-var deploy_last := {}
 ## The results' title for a won night and, by reason, for a lost one (ResultsScreen.title_for); "" and {} change nothing.
 var win_title := ""
 var lose_titles := {}

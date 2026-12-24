@@ -99,7 +99,8 @@ func setup(f: WarField, fires: Array[Vector2]) -> WarFieldFloor:
 	_crop_plow = _toned(PLOW_DAY, k)
 	_crop_stubble = _toned(STUBBLE_DAY, k)
 	_crop_burnt = _toned(BURNT_DAY, k)
-	_road = f.road()
+	_road = PackedVector2Array([Vector2(area().position.x, f.road()[0].y)])  # (Crusade War 4: the road comes in from the west, through the edge's trees and the camp)
+	_road.append_array(f.road())
 	_fires = fires
 	_tex = WarFieldTerrain.ready()
 	name = "Ground"
@@ -358,10 +359,10 @@ func zone_map() -> Image:
 				id = WarFieldTerrain.T_FORD
 			elif on_bank and (cy < ford_g.position.y or cy > ford_g.end.y):
 				id = WarFieldTerrain.T_BANK
-			elif out >= 1.26:
-				id = WarFieldTerrain.T_FOREST
 			elif road_mask[j * nx + i] != 0:
 				id = WarFieldTerrain.T_ROAD
+			elif out >= 1.26:
+				id = WarFieldTerrain.T_FOREST
 			else:
 				if lane_on and not (hill_lane_col and hill_lane.has_point(c)) and not (wood_col and wood.has_point(c)):
 					wear = clampf((1.0 - absf(cy - ry) / half) * ends * 1.15, 0.0, 1.0)

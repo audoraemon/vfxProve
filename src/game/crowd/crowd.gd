@@ -301,6 +301,9 @@ var night_mission := false
 ## Dread of the Dark (Veil): the live dreads, {"id", "at", "r", "until"} (dread(), dreaded()). Person._step_blocked() reads only
 ## whether it is empty, so the walk is unchanged with none.
 var dreads: Array[Dictionary] = []
+## Crusade War 4: the War Field's holes (WarHazards.deeper(from, to) -> bool): whether a step takes a walker from firm ground or a bridge's deck into a pit or a crack, or deeper into one. Only the
+## War Field sets it; everywhere else it is empty and Person._step_blocked() never calls it.
+var hole_check := Callable()
 var _next_dread := 1
 ## Evernight's town-wide veil (veil_all()): ids of the _veils entries it laid.
 var _next_veil_all := 1
@@ -932,6 +935,50 @@ func add_soldier(at: Vector2, seeds: RandomNumberGenerator = null) -> Person:
 	p.post = at
 	soldiers.append(p)
 	return p
+
+
+## A soldier made ahead of need (Crusade War 4: WarHost's pool), parked at once: whole and dressed as add_soldier() makes one, but in nobody's list until unpark(). `stagger_` is his turn among the
+## crowd's throttled people (the crowd's size does not grow with the parked, so it cannot give him one).
+func add_parked(seeds: RandomNumberGenerator, stagger_: int) -> Person:
+	var p := Person.new()
+	p.ticked = true
+	p.stagger = stagger_
+	p.rng.seed = seeds.randi()
+	_field.add(p)
+	p.setup_person(true, Vector2.ZERO, _grid)
+	p.env = _env
+	p.field = _field
+	p.crowd = self
+	p.visible = false
+	_parent.add_child(p)
+	park(p)
+	return p
+
+
+## `p` leaves the living town without dying: out of the crowd's lists and the field's, unseen and unstepped, so no system can iterate, count, harm or free him. Whoever parks him owns him (clear() does
+## not free him) and gives him back with unpark(). For a figure with no job of the town's (a beat, a rescue): those keep lists of their own.
+func park(p: Person) -> void:
+	soldiers.erase(p)
+	citizens.erase(p)
+	_field.remove(p)
+	p.parked = true
+	p.visible = false
+	p.set_process(false)
+
+
+## A parked figure stands in the world again at `at`, the last of its lists. No walk brought him there: it counts as a warp.
+func unpark(p: Person, at: Vector2) -> void:
+	if p.soldier:
+		soldiers.append(p)
+	else:
+		citizens.append(p)
+	_field.add(p)
+	p.parked = false
+	p.visible = true
+	p.set_process(not p.ticked)
+	p.ground_pos = at
+	p.warps += 1
+	p._sync_position()
 
 
 ## The soldiers' roles (v0.07), from their posts (_soldier_posts() lays them out yard, walls, Citadel, patrols): the
@@ -1975,6 +2022,8 @@ func fright(at: Vector2, radius: float, severity: float, seconds: float, sight: 
 		return  # nothing there is seen (Unseen Hour)
 	threats.register(at, radius, severity, seconds, sight, sound, kind)
 	var points: Array[Vector2] = [at]
+	if soldiers_too:
+		_field.wake_radius(at, radius + Person.THREAT_MARGIN)  # (the ranks who would run: those farther off would only look round, and stay ranks)
 	_react(points, radius, sound, at, kind, soldiers_too, fresh_only)
 
 

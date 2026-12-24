@@ -475,6 +475,20 @@ func _whisper_pick(ground: Vector2) -> Person:
 
 ## The cursor moved. Keeps the preview where the player is looking.
 func hover(ground: Vector2) -> void:
+	_look_only(_hover.bind(ground))
+
+
+## Runs `what`, which only shows the player something: it asks the field as a cast would, and no rank of a war host wakes for it (EnemyField.peeking).
+func _look_only(what: Callable) -> void:
+	var field: EnemyField = _crowd._field if is_instance_valid(_crowd) and is_instance_valid(_crowd._field) else null
+	if field != null:
+		field.peeking = true
+	what.call()
+	if field != null:
+		field.peeking = false
+
+
+func _hover(ground: Vector2) -> void:
 	# Mission calls this every frame. A preview that has not moved is not redrawn: this node sits on the ground
 	# plane, and redrawing it re-batches the layer the whole town is drawn in.
 	# A held whisper is the exception: its line starts on someone walking, so it follows them every frame.
@@ -1219,8 +1233,11 @@ func _on_cast_made(from_slot: int, key: String, at: Vector2) -> void:
 
 
 func _process(_delta: float) -> void:
-	if slot < 0:
-		return
+	if slot >= 0:
+		_look_only(_watch_ready)
+
+
+func _watch_ready() -> void:
 	if (_rules.refusal(slot) == "" or _rules.can_recast(slot)) != _edge_ready:
 		queue_redraw()
 	elif ring_stale():
@@ -1234,6 +1251,10 @@ func ring_stale() -> bool:
 
 
 func _draw() -> void:
+	_look_only(_draw_aim)
+
+
+func _draw_aim() -> void:
 	var a := area()
 	if a.is_empty():
 		return
@@ -1460,9 +1481,12 @@ func _draw() -> void:
 			_draw_whisper()
 		"ember":
 			# Who or what it would light (a person under the click first), or a red ring for nothing that burns in reach.
-			var alight := EmberFx.pick_person(_crowd._field, _press)
+			var planks: Vector2 = _rules.director.ember_deck(_press) if _rules != null and _rules.director != null else Vector2.INF
+			var alight := EmberFx.pick_person(_crowd._field, _press) if planks == Vector2.INF else null
 			var burns := EmberFx.target(_crowd._env, _press, float(area().get("r", EmberFx.REACH))) if alight == null else null
-			if alight != null:
+			if planks != Vector2.INF:
+				_ring(planks, 0.3, COL_INNER)  # (a war's bridge: the spark falls on the planks, whoever stands there)
+			elif alight != null:
 				_ring(alight.ground_pos, 0.25, COL_INNER)
 			elif burns != null:
 				var box := burns.footprint.grow(0.08)

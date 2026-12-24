@@ -58,6 +58,7 @@ func _toll_well() -> void:
 func _call_guard() -> void:
 	if ctx.crowd != null:
 		var pool: Array[Person] = []
+		ctx.field.wake_nearest(origin, GUARDS)  # (from however far, like the soldiers below)
 		for s in ctx.crowd.soldiers:
 			if is_instance_valid(s) and s.is_alive() and not s.inside:
 				pool.append(s)

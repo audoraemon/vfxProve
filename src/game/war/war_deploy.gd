@@ -2,7 +2,7 @@ class_name WarDeploy
 extends RefCounted
 ## The deploy's data (Crusade War 2 spec 4.2, 4.3; CW2-6 to CW2-11): pure and static, no node, no RNG. Where our blocks stand at each of the three
 ## positions (the gate, the ford, the hill), where Halcyon's host marches to meet them, where the three field works go, what each position and work
-## costs and gives, and the verbs-only words the Deploy panel shows. GATE answers exactly the numbers the director hard-coded before (the GATE
+## costs and gives. GATE answers exactly the numbers the director hard-coded before (the GATE
 ## invariant: a default deploy leaves every crusade reference as it was).
 ##
 ## A row of our blocks is placed by place(): `centre + side * lerp(-span, span, t)`, `side` the row's across axis (the facing turned a quarter), so
@@ -10,8 +10,8 @@ extends RefCounted
 
 const AT: Array[String] = ["gate", "ford", "hill"]
 const DEFAULT := {"at": "gate", "works": {}}
-## work -> {faith (price each), most (how many may be bought)}.
-const WORKS := {"stakes": {"faith": 10, "most": 1}, "oil": {"faith": 8, "most": 2}, "barricade": {"faith": 20, "most": 1}}
+## work -> {most (how many may be laid)}. (Crusade War 4: no price; the captains lay the works for nothing.)
+const WORKS := {"stakes": {"most": 1}, "oil": {"most": 2}, "barricade": {"most": 1}}
 
 ## GATE: today's line (CrusadeDirector.LINE_X and its offsets).
 const GATE_LINE_X := 31.0
@@ -71,15 +71,6 @@ static func valid(d: Dictionary) -> Dictionary:
 			if n > 0:
 				out.works[k] = n
 	return out
-
-
-## The Faith the works of `d` cost (the position is free).
-static func price(d: Dictionary) -> int:
-	var v := valid(d)
-	var sum := 0
-	for k: String in v.works:
-		sum += int(WORKS[k].faith) * int(v.works[k])
-	return sum
 
 
 ## Where our blocks stand at `at`. `line`: the shieldwall's centre and `facing`: the way it looks (toward Halcyon); each row is a centre and a
@@ -214,31 +205,3 @@ static func perks(at: String) -> Dictionary:
 			out["crest_blow"] = CREST_BLOW
 			out["crest_cover"] = CREST_COVER
 	return out
-
-
-## The panel's lines for `at` (verbs only, no power named): {name, gives, costs}. The archers are on the wall at every position (CW3-16), so the words say where they are.
-static func words(at: String) -> Dictionary:
-	match _clean(at):
-		"ford":
-			return {"name": "THE FORD",
-				"gives": "Stand on the east bank. They cross in a narrow column, wade slowly, and fight weaker in the water.",
-				"costs": "The gate is far behind you. The tower lands unopposed, and routed squads run a long way. Your archers stay on the wall, far behind the line."}
-		"hill":
-			return {"name": "THE HILL",
-				"gives": "Stand on the crest: foes climb slowly and fight weaker uphill; your line strikes harder and stones fall softer there.",
-				"costs": "The road to the gate lies open beside your line. The tower lands unopposed, and the knights ride straight at you. Your archers stay on the wall, far behind the line."}
-	return {"name": "THE GATE",
-		"gives": "Archers shoot from the wall over your line.",
-		"costs": "They have the whole field to form up in. The first fight comes late."}
-
-
-## The panel's line for a work: {name, gives}, verbs only.
-static func work_words(work: String) -> Dictionary:
-	match work:
-		"stakes":
-			return {"name": "STAKES", "gives": "Slow every foe in the row. A horseman that rides in is hurt and halts."}
-		"oil":
-			return {"name": "OIL POT", "gives": "Light it with fire from above. It burns the ground and what stands on it."}
-		"barricade":
-			return {"name": "BARRICADE", "gives": "Slow the crossing. Engines stop and break it before they roll on."}
-	return {}

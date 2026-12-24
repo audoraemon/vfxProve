@@ -181,7 +181,7 @@ const LINES := {
 	"vigil_flame.carry": "Lead Wren to Mira's shrine (orange), out past the walls. Keep him out of the searchlight.",
 	"relic_run": "Lead Pip (blue) to the cart's first halt (orange). He slips aboard there and swaps the relic at the next.",
 	"relic_run.moving": "The cart (gold) moves. Its reliquary opens only at a checkpoint. Lead, confuse or kill the next one's wardens (red) first.",
-	"relic_run.watched": "The watch (red) sees the cart. Lead, confuse or kill them: Pip works unseen. A lure draws them only once Pip follows you.",
+	"relic_run.watched": "The watch (red) sees the cart. Lead, confuse or kill them: Pip works unseen. A lure works only once Pip follows you.",
 	"relic_run.aboard": "Pip is aboard and picks the lock. At the next halt, lead, confuse or kill the watch (red) so he can swap the relic.",
 	"relic_run.carry": "Pip has the relic. Keep him out of the light (a touch costs half the Gaze) on his way to your believers' house (orange).",
 	"relic_run.last_halt": "The cart rolls to its last halt before the Citadel. Lead Pip (blue) there: he can board and swap in that one halt.",
@@ -202,7 +202,7 @@ const LINES := {
 ## them. A director's own phase line (an instant loss like "he runs for the Citadel") outranks all of them but the Herald's (Hud.hint_key(), C17).
 const LANTERN := {
 	"stirring": "The bell tolled: the Lantern turns and dawn comes 1.5 times as fast. Its Bearer sets out soon: kill him to blind it.",
-	"bearer": "The Bearer (gold) carries the flame to the bell tower. Kill him and dawn slows again. His escorts (red) take it up if they see.",
+	"bearer": "The Bearer (gold) takes the flame to the bell tower. Kill him: dawn slows again. His escorts (red) take it up if they see.",
 	"burning": "The Lantern burns: dawn comes twice as fast. A loud power or a seen death in its beam did it. Kill the Bearer (gold).",
 	"herald": "The Herald (gold) runs for the Temple. Kill him before he gets in, unseen, or the warning passes on. No new Bearer starts.",
 	"herald_silent": "The bell is silent: the warning (gold) runs for the Temple instead. Kill its carrier before he gets in, unseen.",
@@ -213,7 +213,7 @@ const LANTERN := {
 ## The Warning's board-night lines for the phases whose shared line names only "kill" (T1-R12): board only, so the single-star Warning and
 ## The Omen keep WARNING_RELAY and WARNING_BELL. Three playstyles each (kill, lead or banish, confuse).
 const BOARD_LINES := {
-	"warning.relay": "Someone saw: a witness (gold) carries the warning on. Kill him unseen (red), lead or banish him out of the walls, or confuse him.",
+	"warning.relay": "A witness (gold) carries the warning on. Kill him unseen (red), lead or banish him out of the walls, or confuse him.",
 	"warning.bell": "The bell is called. Kill its ringer (gold) unseen, lead or banish him, or confuse him, or he runs for the Temple.",
 }
 

@@ -213,7 +213,7 @@ const SAMPLE_ENDLESS_RESULT := {
 	"god": {"divine_power": 120, "levels": [7, 8], "points": 2, "lost": 0, "capped": false, "level": 8, "bar": [20, 50], "believers": 30,
 		"faith": 30, "faith_total": 210, "notice": 0, "notice_change": 0, "night": 7, "bests": ["Fastest clear 3:21"]},
 }
-## What --show=results-hunt-won displays (god P2, spec §10.3; god P5: the real Tier 1 Hunt): Hide the faithful, won -- the main objective done, the
+## What --show=results-hunt-won displays (god P2, spec §10.3; god P5: the real Tier 1 Hunt): Hide the Faithful, won -- the main objective done, the
 ## Notice back to 0 (from 100) and the Hunt's Faith bonus paid. Shaped like GodNight.bank()'s result.
 const SAMPLE_HUNT_WON := {
 	"mission": "hide_faithful", "won": true, "reason": "faithful_out", "time": 188.0, "goal": {"label": "The faithful are hidden", "done": true},
@@ -222,7 +222,7 @@ const SAMPLE_HUNT_WON := {
 		"earned": 10, "kept": 0, "wishes": []},
 	"god": {"divine_power": 80, "levels": [8], "points": 1, "lost": 0, "capped": false, "level": 8, "bar": [15, 50], "believers": 10,
 		"faith": 10, "faith_total": 240, "notice": 0, "notice_change": -100, "night": 7, "bests": [],
-		"hunt": {"tier": 1, "id": "hide_faithful", "title": "Hide the faithful", "won": true, "faith": 50, "sealed": "", "seal_nights": 0},
+		"hunt": {"tier": 1, "id": "hide_faithful", "title": "Hide the Faithful", "won": true, "faith": 50, "sealed": "", "seal_nights": 0},
 		"unsealed": "", "hunt_next": false},
 }
 ## What --show=results-hunt-lost displays (god P2, spec §10.3): the same Hunt lost -- two believers taken -- the Notice set to 50 and the
@@ -234,7 +234,7 @@ const SAMPLE_HUNT_LOST := {
 		"earned": 0, "kept": 0, "wishes": []},
 	"god": {"divine_power": 0, "levels": [], "points": 0, "lost": 0, "capped": false, "level": 7, "bar": [20, 50], "believers": 0,
 		"faith": 0, "faith_total": 180, "notice": 50, "notice_change": -50, "night": 7, "bests": [],
-		"hunt": {"tier": 1, "id": "hide_faithful", "title": "Hide the faithful", "won": false, "faith": 0, "sealed": "smite", "seal_nights": 3},
+		"hunt": {"tier": 1, "id": "hide_faithful", "title": "Hide the Faithful", "won": false, "faith": 0, "sealed": "smite", "seal_nights": 3},
 		"unsealed": "", "hunt_next": false},
 }
 
@@ -306,8 +306,6 @@ var god_slot := 0
 var _play_id := ""
 var _play_type := ""
 var god_base := GodSlot.PATH_BASE
-## The deploy the Crusade's player chose ({d, price}), waiting for the clock to start (Mission.deploy_done), empty otherwise.
-var _deploy_chosen := {}
 ## True from the slot select to the hub and its nights (god P1); false at the title and the board, as `_in_campaign` is. Prepare, the
 ## pause menu, the interlude and Results read it: a night is the god's, banked to its file and never to the board's save (C7).
 var _in_endless := false
@@ -399,8 +397,6 @@ static func load_god(file: String) -> Array:
 const WRITE_FAILED := "The god could not be saved (error %d): progress since the last save may be lost."
 ## The night's banner when the clock's start could not be written (review M4): a quit from here would escape the Notice unseen otherwise.
 const CLOCK_SAVE_FAILED := "THE GOD COULD NOT BE SAVED"
-## Said when the Faith for the works fell short as the clock started: the works stay down and nothing is paid.
-const WORKS_REFUSED := "NOT ENOUGH FAITH: THE WORKS ARE NOT LAID"
 
 
 ## Writes `slot` to `file` (god P2, Ruling P2-13): "" when saved, else WRITE_FAILED's line. A forfeit costs Notice now, so a quit that
@@ -467,7 +463,7 @@ static func file_branch(args: PackedStringArray) -> String:
 ## The mission id a `--play=<id> [--city=<city>]` starts: an Awaken rite id (RiteBook, Cube Awaken Task 11), a Tier 1 or Tier 2 board id (the Omen tab's five are MissionBook.TIER2_NEW), put in its city when given; "" for anything else.
 static func play_id(id: String, city: String) -> String:
 	if CrusadeBook.is_crusade(id):
-		return id  # Halcyon's crusade at the War Field (Crusade War Task 13): the dev muster (Aldermere, 198 believers), no board, no city
+		return id  # Halcyon's crusade at the War Field (Crusade War Task 13): the dev muster (Aldermere, 198 believers) or play_muster()'s, no board, no city
 	if RiteBook.has(id):
 		return id  # an Awaken rite (the Cube's Sapling) plays at once from its id; it is no board mission, so no city
 	if id == "" or TierBook.tier_of(id) < 1 or TierBook.tier_of(id) > 2:
@@ -492,6 +488,23 @@ static func play_might_tier(play_id: String, play_type: String, in_campaign: boo
 	if play_type == "" or in_campaign or in_endless:
 		return 0
 	return play_tier(play_id)
+
+
+## The muster a `--play=crusade` night's flags ask for (play tests only), or null when none is given (the dev muster, CrusadeDirector.DEV_TOWN's, plays as it stands).
+## `--crusade-level=N` musters Halcyon at that level (its tools); `--commander=<marshal|zealot|siege|hunter>` leads it, `--veterans=N --named=K` brings veterans (K of them
+## named), as the bench's flags do; `--muster=capital` (Crusade War 4) is the Capital's battle with the bench's Capital host: all its people believe. A static so a suite can prove it.
+static func play_muster(args: PackedStringArray) -> CrusadeMuster:
+	var level := maxi(int(Battlefield.arg_value(args, "--crusade-level")), 1)
+	var commander := WarCommander.valid(String(Battlefield.arg_value(args, "--commander")))
+	var vets := maxi(int(Battlefield.arg_value(args, "--veterans")), 0)
+	var capital := Battlefield.arg_value(args, "--muster") == "capital"
+	if not capital and level <= 1 and vets <= 0 and commander == WarCommander.MARSHAL:
+		return null
+	var named: Array = []
+	for i in mini(int(Battlefield.arg_value(args, "--named")), 5):
+		named.append({"id": i, "kills": [2, 14, 5, 13, 4][i], "battles": [1, 3, 4, 1, 3][i]})
+	var town := "capital" if capital else CrusadeDirector.DEV_TOWN
+	return CrusadeMuster.make(town, Conquest.population(town) if capital else CrusadeDirector.DEV_BELIEVERS, vets, level, -1, named, commander)
 
 
 ## The god type a --play night draws its wishes for (ruling P7): the type played, nothing in a campaign or Endless night ("" = unknown, skips nothing).
@@ -715,10 +728,10 @@ func _ready() -> void:
 		"hub-awaken", "hub-unwritten", "hub-gifts", "prepare-rite", "prepare-gifts", "results-rite-won", "results-rite-lost", "pause-rite", "cube-plan", "cube-fight":
 			# The Awaken rite's screens (god P3, Task 8): the hub's fifth button, the dim one, the gifts line, the rite's Prepare and results.
 			_show_endless(show)
-		"world-crusade", "world-crusade-warned", "prepare-crusade", "results-crusade-won", "results-crusade-lost", "hub-crusade", "crusade-ready", "crusade-deploy", \
+		"world-crusade", "world-crusade-warned", "prepare-crusade", "results-crusade-won", "results-crusade-lost", "hub-crusade", "crusade-ready", \
 		"world-crusade-lv2", "world-crusade-lv6", "prepare-crusade-lv3", "results-crusade-won-marks", "results-crusade-lost-lv4", "hub-crusade-lv6", \
-		"world-crusade-zealot", "prepare-crusade-hunter", "crusade-deploy-siege", "crusade-deploy-named", "results-crusade-named", "prepare-crusade-named":
-			# The crusade on the World Map, the hub, Prepare and results (Crusade War, Task 10; the Deploy panel, Crusade War 2 Task 7): Aldermere at 90%, the crusade at its gates
+		"world-crusade-zealot", "prepare-crusade-hunter", "results-crusade-named", "prepare-crusade-named":
+			# The crusade on the World Map, the hub, Prepare and results (Crusade War, Task 10): Aldermere at 90%, the crusade at its gates
 			# (-warned: two nights out), on the fixture god in the show's own slot files.
 			_show_endless(show)
 		"bar-hidden", "bar-open":
@@ -731,7 +744,7 @@ func _ready() -> void:
 			# The Lantern Hunts' Prepare screens and nights (god P5, Task 14): the fixture god at the Hunt's tier, on the dev fill.
 			_show_endless(show)
 		"board-dev-hunts":
-			# The DEV tab with its second row, the Hunts' cards (god P5, Task 14): opens on the third, Expel the inquisitor.
+			# The DEV tab with its second row, the Hunts' cards (god P5, Task 14): opens on the third, Expel the Inquisitor.
 			dev = true
 			mission_id = MissionBook.EXPEL_INQUISITOR
 			go_to(Screen.BOARD)
@@ -841,18 +854,6 @@ func _ready() -> void:
 				await _pass(float(Battlefield.arg_value(args, "--hud-wait")) if Battlefield.arg_value(args, "--hud-wait") != "" else 3.0)
 			if "--bar-open" in args:
 				_mission._hud.bar.open = true  # the photograph shows the god's whole ability bar (--all-powers)
-		if show.begins_with("crusade-deploy") and is_instance_valid(_mission):
-			# The Deploy panel's photograph: the opening skipped, the panel up, --deploy-at / --deploy-works (q,w,w,e = the keys pressed) applied as a player would.
-			await _until(func() -> bool: return _mission.started(), 20.0)
-			_mission.skip_intro()
-			await _until(func() -> bool: return _mission.deploy_open(), 5.0)
-			var pick := Battlefield.arg_value(args, "--deploy-at")
-			if pick != "" and _mission.deploy_open():
-				_mission._deploy.pick_position(pick)
-			for key in Battlefield.arg_value(args, "--deploy-works").split(","):
-				if key != "" and _mission.deploy_open():
-					_mission._deploy.press_work({"q": "stakes", "w": "oil", "e": "barricade"}.get(key, ""))
-			await _pass(1.5)
 		if show in HUNT_SHOWS and is_instance_valid(_mission):
 			await _stage_hunt(show)
 		if show in DUTY_SHOWS and is_instance_valid(_mission):
@@ -1439,6 +1440,7 @@ func descend_info() -> Dictionary:
 	if _in_endless and god != null and mission_id != "":
 		info["card"] = {"id": mission_id, "tier": night_tier, "dark": HuntBook.has(mission_id) or CrusadeBook.is_crusade(mission_id),
 			"god": god.type, "name": title, "type": _card_type(mission_id)}
+		(info["card"] as Dictionary).merge(TarotCard.marks(god, mission_id, night_town))
 	return info
 
 
@@ -1548,23 +1550,12 @@ func _build_mission() -> Mission:
 		mission.might_tier = play_power_tier(_play_id, OS.get_cmdline_user_args())  # a --play night plays one god's gauge of the mission's tier, as the gates' bots do (behaviour_check --god)
 	mission.wish_god = play_wish_god(_play_type, _in_campaign, _in_endless)  # and draws the wishes that god type proved (P7), as --god does
 	if _play_id != "" and CrusadeBook.is_crusade(_play_id):
-		# A crusade play test (Crusade War 2 Task 12): `--crusade-level=N` musters Halcyon at that level (its tools), `--faith=N` gives the Deploy panel a purse
-		# (no god slot: nothing is paid or saved). Without either flag the dev muster plays as before.
+		# A crusade play test (Crusade War 2 Task 12): its flags' muster (play_muster()). Without any of them the dev muster plays as before.
 		var play_args := OS.get_cmdline_user_args()
-		var play_level := maxi(int(Battlefield.arg_value(play_args, "--crusade-level")), 1)
-		var play_purse := Battlefield.arg_value(play_args, "--faith")
-		# Crusade War 3 Task 13: `--commander=<marshal|zealot|siege|hunter>` leads it, `--veterans=N --named=K` brings veterans (K of them named), as the bench's flags do.
-		var play_commander := WarCommander.valid(String(Battlefield.arg_value(play_args, "--commander")))
-		var play_vets := maxi(int(Battlefield.arg_value(play_args, "--veterans")), 0)
-		var play_named: Array = []
-		for i in mini(int(Battlefield.arg_value(play_args, "--named")), 5):
-			play_named.append({"id": i, "kills": [2, 14, 5, 13, 4][i], "battles": [1, 3, 4, 1, 3][i]})
-		if play_level > 1 or play_purse != "" or play_vets > 0 or play_commander != WarCommander.MARSHAL:
+		if play_muster(play_args) != null:
 			mission.night_def = func() -> MissionDef:
 				var d := MissionBook.crusade()
-				d.muster = CrusadeMuster.make(CrusadeDirector.DEV_TOWN, CrusadeDirector.DEV_BELIEVERS, play_vets, play_level, -1, play_named, play_commander)
-				if play_purse != "":
-					d.works_faith = maxi(int(play_purse), 0)
+				d.muster = play_muster(play_args)
 				return d
 	if _in_endless and god != null:
 		# Endless Night's night (god P1, spec §9.1): the god's version of the drawn mission, its learned levels, wishes seeded by the
@@ -1581,8 +1572,6 @@ func _build_mission() -> Mission:
 		mission.restart_locked = true
 		mission.report_on_decision = true  # the night banks when it is decided, not after its ending (review M1)
 		mission.clock_started.connect(_on_clock_started.bind(mission))
-		mission.deploy_done.connect(_on_deploy_done)
-		_deploy_chosen = {}
 		mission.decided.connect(_on_night_decided)
 	WorldView.add_hosted(self, mission)  # a fresh view per mission (not headless); it frees itself with the mission
 	mission.finished.connect(_on_mission_finished)
@@ -2015,39 +2004,8 @@ func _on_clock_started(mission: Mission) -> void:
 		return
 	god.in_night = mission_id
 	god.in_night_tier = night_tier
-	var settled := settle_deploy(god, night_town, _deploy_chosen)  # the crusade's works are paid now, in this one write (Crusade War 2, CW2-8)
-	if not settled and int(_deploy_chosen.get("price", 0)) > 0 and Conquest.is_town(night_town) and is_instance_valid(mission):
-		mission.works_refused()  # the purse fell short: the works are not laid and the night's report names no price
-		mission.announce(WORKS_REFUSED)
-	_deploy_chosen = {}
 	if _write_god() != "" and is_instance_valid(mission):
 		mission.announce(CLOCK_SAVE_FAILED)
-
-
-## The Crusade's deploy is over (Mission.deploy_done): kept until the clock starts, when it is paid and written. Nothing is spent or kept before then, so
-## leaving during the deploy costs nothing and the town stays besieged (CW2-5).
-func _on_deploy_done(d: Dictionary, price: int) -> void:
-	_deploy_chosen = {"d": d, "price": price}
-
-
-## Pays the works of `chosen` ({d, price}: Mission.deploy_done) from `slot`'s Faith and keeps the deploy as the town's last (Crusade War 2, CW2-8, CW2-11).
-## True when it paid or had nothing to pay. Nothing for an empty choice (any other night), and a price of 0 (a run with no slot: Mission sends 0) takes no
-## Faith; a purse the price outruns takes nothing and keeps nothing. The caller writes the slot once, with `in_night`.
-static func settle_deploy(slot: GodSlot, town: String, chosen: Dictionary) -> bool:
-	if slot == null or chosen.is_empty() or not Conquest.is_town(town):
-		return false
-	var d := WarDeploy.valid(chosen.get("d", {}))
-	var price := int(chosen.get("price", 0))
-	slot.in_night_works = 0
-	if price > 0:
-		if not slot.pay_works(price):
-			return false
-		slot.in_night_works = price
-	var works := {}
-	for work: String in CrusadeBook.WORKS_MOST:
-		works[work] = int(d.works.get(work, 0))
-	slot.deploy_last[town] = {"at": d.at, "works": works}
-	return true
 
 
 ## Writes the god in play to its slot's file: "" when saved, else the failure's line (also kept for the next hub).
@@ -2253,14 +2211,14 @@ func _show_endless(show: String) -> void:
 		god.veterans = {"aldermere": 5}
 		god.trophies = {"aldermere": 4}
 	if show.ends_with("-named"):
-		# Crusade War 3 (Task 8): six veterans, five of them named (three ranks), for the Deploy, Prepare and Results photographs.
+		# Crusade War 3 (Task 8): six veterans, five of them named (three ranks), for the Prepare and Results photographs.
 		god.crusades = {"aldermere": 3}
 		god.veterans = {"aldermere": 8}
 		god.trophies = {"aldermere": 2}
 		god.named = {"aldermere": [{"id": 0, "kills": 14, "battles": 3}, {"id": 1, "kills": 5, "battles": 1}, {"id": 2, "kills": 9, "battles": 4},
 			{"id": 3, "kills": 3, "battles": 1}, {"id": 4, "kills": 13, "battles": 1}]}
 		god.named_serial = {"aldermere": 5}
-	if show.begins_with("world-crusade-") or show.begins_with("prepare-crusade-") or show.begins_with("crusade-deploy-"):
+	if show.begins_with("world-crusade-") or show.begins_with("prepare-crusade-"):
 		# Crusade War 3 (Task 7): `-zealot`, `-hunter`, `-siege` set the crusades fought at Aldermere to the first count whose commander is that temperament.
 		var want := show.get_slice("-", show.get_slice_count("-") - 1)
 		if WarCommander.IDS.has(want) and want != WarCommander.MARSHAL:
@@ -2268,7 +2226,7 @@ func _show_endless(show: String) -> void:
 				if CrusadeBook.commander_for(god.seed, "aldermere", fought) == want:
 					god.crusades["aldermere"] = fought
 					break
-	if show == "crusade-ready" or show.begins_with("crusade-deploy"):
+	if show == "crusade-ready":
 		# A play test from the hub (2026-12-15): the --god-type god with only its own Tier 1 keys learned, so the crusade is played with
 		# the god's own kit (the fixture's smite/ember/deathmark belong to Ruin and Death).
 		god.learned = {}
@@ -2291,24 +2249,6 @@ func _show_endless(show: String) -> void:
 			go_to(Screen.WORLD)
 		"hub-crusade", "crusade-ready", "hub-crusade-lv6":
 			go_to(Screen.HUB)
-		"crusade-deploy", "crusade-deploy-siege", "crusade-deploy-named":
-			# The Deploy panel (Crusade War 2, Task 7): the crusade at Aldermere's gates, the night begun, in_night still empty (the clock has not started).
-			# --crusades=<n> sets how many crusades Aldermere has fought (its level), --faith=<n> the purse.
-			var fought := Battlefield.arg_value(OS.get_cmdline_user_args(), "--crusades")
-			if fought != "":
-				god.crusades["aldermere"] = int(fought)
-			var purse := Battlefield.arg_value(OS.get_cmdline_user_args(), "--faith")
-			if purse != "":
-				god.faith = int(purse)
-			god.trophies["aldermere"] = 3
-			if not show.ends_with("-named"):
-				god.veterans["aldermere"] = 6
-			_write_god()
-			mission_id = CrusadeBook.ID
-			night_town = "aldermere"
-			night_tier = god.tier
-			loadout = GodNight.night_loadout(god)
-			go_to(Screen.MISSION)
 		"prepare-crusade", "prepare-crusade-lv3", "prepare-crusade-hunter", "prepare-crusade-named":
 			mission_id = CrusadeBook.ID
 			night_town = "aldermere"
@@ -2318,7 +2258,9 @@ func _show_endless(show: String) -> void:
 		"results-crusade-won", "results-crusade-lost", "results-crusade-won-marks", "results-crusade-lost-lv4", "results-crusade-named":
 			god.in_night = CrusadeBook.ID
 			var won_show := show.begins_with("results-crusade-won") or show == "results-crusade-named"
-			var report := {"won": won_show, "survivors": 20, "reason": "cleared" if won_show else "gate"}
+			var show_muster := CrusadeBook.muster_for(god, "aldermere")
+			var report := {"won": won_show, "survivors": 20, "reason": "cleared" if won_show else "gate",
+				"captains": WarCaptains.choose(show_muster.commander, Array(show_muster.tools), show_muster.host, show_muster.crusade)}  # (as a played night's report says it)
 			if show == "results-crusade-named":  # named 1 fell; 0, 2 and 4 killed on; two militia earned a name (kills 4 and 3); three more of the veterans' survivors had none
 				report.merge({"fallen": 3, "kills": {"1:0": {"kills": 4, "named_id": 0, "unit": "F4", "alive": true, "slot": 0}, "1:1": {"kills": 2, "named_id": 1, "unit": "F4", "alive": false, "slot": 1},
 					"1:2": {"kills": 3, "named_id": 2, "unit": "F4", "alive": true, "slot": 2}, "1:3": {"kills": 0, "named_id": 4, "unit": "F4", "alive": true, "slot": 3},
@@ -4680,7 +4622,7 @@ func _flow_title_endless(step: Callable) -> void:
 ## 2. A fixture: Notice 75%, the first starting key carried 4 nights and the second 1 (so the Lantern's target is clear), a seed whose night
 ##    is neither the last night nor the Hunt (god P5: the Hunt is the real `hide_faithful`; the stand-in clauses of P2 are gone).
 ## 3. Descend, play into the night, Abandon: a lost night, Notice 100%, the hub says the Hunt is next, the file agrees; dev A is refused.
-## 4. Descend: the real Tier 1 Hunt (`hide_faithful`, "Hide the faithful", THE LANTERN HUNT, the stake in IF LOST); in the night: the Hunt's def
+## 4. Descend: the real Tier 1 Hunt (`hide_faithful`, "Hide the Faithful", THE LANTERN HUNT, the stake in IF LOST); in the night: the Hunt's def
 ##    (Tier 1, the watch Lantern) and its director (a HideFaithfulDirector); the pause confirm names the stake, and Stay / Resume return to it.
 ## 5. The Hunt lost through the real ending (`force_end(false, "dawn")`; wins are the references'): results show the Dawn's title, the Notice
 ##    change and the seal; the god and its file (`last_mission == "hide_faithful"` in both, R4): the key sealed 3 nights, Notice 50%,
@@ -4815,9 +4757,9 @@ func _flow_lantern(step: Callable) -> void:
 		return
 	var def_now := _mission.rules().mission
 	var hunt_director: Variant = _mission.rules().director
-	step.call(god.in_night == "hide_faithful" and mission_id == "hide_faithful" and def_now.name == "Hide the faithful" and def_now.tier == 1
+	step.call(god.in_night == "hide_faithful" and mission_id == "hide_faithful" and def_now.name == "Hide the Faithful" and def_now.tier == 1
 		and def_now.lantern == LanternWatch.KIND_WATCH and hunt_director is HideFaithfulDirector,
-		"the Hunt is the real Hide the faithful (%s, Tier %d, the %s lantern, a %s)" % [def_now.name, def_now.tier, def_now.lantern,
+		"the Hunt is the real Hide the Faithful (%s, Tier %d, the %s lantern, a %s)" % [def_now.name, def_now.tier, def_now.lantern,
 		hunt_director.get_script().get_global_name() if hunt_director != null else "no director"])
 	_open_pause()
 	ask = ""

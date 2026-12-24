@@ -260,6 +260,9 @@ func _fx_process(delta: float) -> void:
 		var rel := e.ground_pos - origin
 		if absf(angle_difference(rel.angle(), beam_angle)) < BEAM_HALF_ANGLE and rel.length() > 0.8:
 			ctx.field.kill(e, &"fire", origin)
+	if not ctx.field.wide.is_empty():  # (a war's bridge: the band over any part of it)
+		for e in ctx.field.wide_in(EnemyField.cone_poly(origin, Vector2.RIGHT.rotated(beam_angle), CONE_RADIUS, BEAM_HALF_ANGLE)):
+			ctx.field.kill(e, &"fire", origin)
 	for s in ctx.env.structures():
 		if is_instance_valid(s) and not s.destroyed:
 			var rel := s.center() - origin

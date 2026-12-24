@@ -11,18 +11,18 @@ const DIR := "res://assets/pixellab/people/"
 ## Battering Ram's object sheet (manifest "ram"). Its designs are found by has(), info(), frame_rect() and the rest like any other.
 const WAR_DIR := "res://assets/pixellab/war/"
 const ANIMS := [&"idle", &"walk", &"run", &"stumble", &"death", &"scream", &"lurch", &"swing", &"getup", &"pray",
-	&"point", &"lookup", &"cower", &"talk", &"work", &"dig", &"douse"]
+	&"point", &"lookup", &"cower", &"talk", &"work", &"dig", &"douse", &"push", &"haul", &"load"]
 ## Frames a second per animation.
 const FPS := {&"idle": 4.0, &"walk": 8.0, &"run": 12.0, &"stumble": 10.0, &"death": 12.0, &"scream": 8.0,
 	&"lurch": 8.0, &"swing": 12.0, &"getup": 10.0, &"pray": 8.0, &"point": 10.0, &"lookup": 6.0, &"cower": 10.0,
-	&"talk": 8.0, &"work": 8.0, &"dig": 10.0, &"douse": 10.0}
+	&"talk": 8.0, &"work": 8.0, &"dig": 10.0, &"douse": 10.0, &"push": 8.0, &"haul": 8.0, &"load": 8.0}
 ## FPS by ANIMS index.
-const FPS_AT: Array[float] = [4.0, 8.0, 12.0, 10.0, 12.0, 8.0, 8.0, 12.0, 10.0, 8.0, 10.0, 6.0, 10.0, 8.0, 8.0, 10.0, 10.0]
+const FPS_AT: Array[float] = [4.0, 8.0, 12.0, 10.0, 12.0, 8.0, 8.0, 12.0, 10.0, 8.0, 10.0, 6.0, 10.0, 8.0, 8.0, 10.0, 10.0, 8.0, 8.0, 8.0]
 ## The animations that play once and hold their last frame.
 const ONCE: Array[StringName] = [&"stumble", &"death", &"scream", &"swing", &"getup", &"pray", &"point", &"lookup",
-	&"cower", &"douse"]
+	&"cower", &"douse", &"load"]
 ## ONCE by ANIMS index, for the per-frame pose code.
-const ONCE_AT: Array[bool] = [false, false, false, true, true, true, false, true, true, true, true, true, true, false, false, false, true]
+const ONCE_AT: Array[bool] = [false, false, false, true, true, true, false, true, true, true, true, true, true, false, false, false, true, false, false, true]
 ## The diagonals, in atlas order: front-right, front-left, back-right, back-left.
 enum Facing { SE, SW, NE, NW }
 const DIR_NAMES := ["south-east", "south-west", "north-east", "north-west"]
@@ -194,7 +194,19 @@ static func design_named(wanted_name: String, soldier: bool) -> String:
 
 static func frame_count(design: String, anim: StringName, facing: int) -> int:
 	var d: Dictionary = _entry(design)
-	return int(d.frames[String(anim)][DIR_NAMES[facing]])
+	var frames: Dictionary = d.frames
+	if not frames.has(String(anim)):
+		# A design the atlas has no row of this move for (push, haul and load before their art is imported): the work row's count, which a person draws instead.
+		return int(frames[String(&"work")][DIR_NAMES[facing]])
+	return int(frames[String(anim)][DIR_NAMES[facing]])
+
+
+## Whether the design has art of its own for the move (ANIMS index): its manifest row exists and is not its idle standing in. Person draws `work` where it has not.
+static func has_anim(design: String, anim: int) -> bool:
+	if anim < 0 or anim >= ANIMS.size() or not has(design):
+		return false
+	var d: Dictionary = _entry(design)
+	return d.frames.has(String(ANIMS[anim])) and (int(d.get("own", 0)) >> anim) & 1 == 1
 
 
 ## A design's frame table for drawing every frame of every person: [where its frames start, where its silhouettes

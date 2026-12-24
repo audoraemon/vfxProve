@@ -21,8 +21,9 @@ const CRUSADE_PERCENT := 90
 const WARN_NIGHTS := 2
 const CRUSADE_EVERY := 5
 const FALL_PERCENT := 50
-## Crusade War 2: the believers one fallen militia figure costs on a won crusade, the banners the town's walls show, and the most banners kept.
-const FALLEN_COST := 1
+## Crusade War 4 (the Great Host, spec 5.1): this many fallen militia figures cost the town one believer on a won crusade (a host of 250 is a fifth of a town; its dead cost a fifth as much each as they did).
+## The banners the town's walls show, and the most banners kept.
+const FALLEN_PER_BELIEVER := 5
 const TROPHY_SHOW := 6
 const TROPHY_CAP := 99
 ## The crusades fought at one town are counted this far (the commander walk reads the count, so it must not stop at the banners' 99).
@@ -205,7 +206,7 @@ static func fall(slot: GodSlot, town: String) -> Dictionary:
 	return {"town": town, "before": before, "count": count, "percent": percent(count, pop)}
 
 
-## A won crusade's fallen (CW2-13): each of `fallen` militia figures costs FALLEN_COST believers, never taking the town below FALL_PERCENT of its
+## A won crusade's fallen (CW2-13, CW4 5.1): every FALLEN_PER_BELIEVER of `fallen` militia figures (rounded up) costs one believer, never taking the town below FALL_PERCENT of its
 ## people (a win never costs more than a loss would) and never raising it. Returns {"town", "lost", "percent_before", "percent"}; {} for an unknown town.
 static func fallen_cost(slot: GodSlot, town: String, fallen: int) -> Dictionary:
 	if not is_town(town):
@@ -213,7 +214,7 @@ static func fallen_cost(slot: GodSlot, town: String, fallen: int) -> Dictionary:
 	var pop := population(town)
 	var before := count_of(slot, town)
 	var floor_count := mini(ceili(pop * FALL_PERCENT / 100.0), before)
-	var count := clampi(before - maxi(fallen, 0) * FALLEN_COST, floor_count, before)
+	var count := clampi(before - ceili(maxf(float(fallen), 0.0) / float(FALLEN_PER_BELIEVER)), floor_count, before)
 	slot.believers[town] = count
 	return {"town": town, "lost": before - count, "percent_before": percent(before, pop), "percent": percent(count, pop)}
 

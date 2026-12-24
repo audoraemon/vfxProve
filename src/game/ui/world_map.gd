@@ -151,7 +151,7 @@ var fan_open := false
 var focus := 0
 ## Each card's mission name, built once per fan open (the fan is redrawn many times a second).
 var _fan_names: PackedStringArray = []
-var _fan_lines := 0  # the most banner lines any card of the fan needs: every card's banner is that tall
+var _fan_size := NAME_SIZE  # the fan's name lettering: one size for all its cards, so the longest name stands on one banner line
 ## Each card's words (`card_text`), built once per fan open with the names.
 var _fan_text: Array[Dictionary] = []
 var picked: MissionCard = null
@@ -513,9 +513,7 @@ func open_fan() -> void:
 		var def := GodNight.def_for(_slot, c.id, selected, c.tier)
 		_fan_names.append(def.name if def != null and def.name != "" else c.id.capitalize())
 		_fan_text.append(card_text(c))
-	_fan_lines = 0
-	for nm in _fan_names:
-		_fan_lines = maxi(_fan_lines, TarotCard.name_line_count(card_rect(0, cards.size()).size.x, nm))
+	_fan_size = TarotCard.name_size(_fan_names, TarotCard.name_room(card_rect(0, cards.size()).size.x - 2.0))
 	fan_open = true
 	focus = cards.size() - 1
 	flipped = -1
@@ -566,7 +564,6 @@ func close_fan() -> void:
 	fan_open = false
 	_demo_t = -1.0
 	_demo_step = 0
-	_fan_lines = 0
 	_free_views()
 	_redraw()
 
@@ -798,7 +795,8 @@ func _key_focus(i: int) -> void:
 func _face(i: int) -> Dictionary:
 	var tx: Dictionary = _fan_text[i] if i < _fan_text.size() else card_text(cards[i])
 	var f := TarotCard.face(cards[i], _fan_names[i], tx, _slot.type, seal_state(i) > 0, seal_state(i) == 2)
-	f["name_min"] = _fan_lines
+	f.merge(TarotCard.marks(_slot, cards[i].id, selected), true)
+	f["name_size"] = _fan_size
 	f["wrap_w"] = card_rect(i, cards.size()).size.x  # the lettering keeps its resting wrap while the card is lit and grown
 	return f
 
@@ -979,7 +977,7 @@ func crusade_plate_rows(id: String) -> Array:
 	else:
 		rows.append([crusade_plate_line(id), "soft" if state == "held" else "red"])
 	rows.append(["%s, %s" % [HubStatus.counted(muster.veterans, "veteran"), HubStatus.counted(int(_slot.trophies.get(id, 0)), "banner")], ""])
-	rows.append(["Each fall costs %s" % HubStatus.counted(Conquest.FALLEN_COST, "believer"), ""])
+	rows.append([HubStatus.fallen_words(seal_room()), ""])
 	if rows.size() < 5:
 		var pay := _second_row(id, night) if state != "besieged" else [night[1] if night.size() >= 2 else "", "soft"]
 		if String(pay[0]) != "":
@@ -1013,7 +1011,7 @@ func plate_row_at(id: String, k: int) -> Dictionary:
 	var seal := descend_rect()
 	var seal_top := seal.get_center().y - 19.5
 	var beside := y + 2.0 > seal_top
-	return {"y": y, "room": (seal.position.x - left - 2.0) if beside else (r.end.x - 10.0 - left)}
+	return {"y": y, "room": (seal.position.x - left) if beside else (r.end.x - 10.0 - left)}
 
 
 ## The tools the crusade at `id` brings, as its muster can man them (the one answer, CrusadeBook.muster_for); none unless a crusade is planned there.
@@ -1103,6 +1101,10 @@ static func sword_pose(phase: float) -> Dictionary:
 	return {"angle": angle, "spark": spark}
 
 
+## The town plate's line for a due Hunt. Short: the row shares its width with the descend seal, and the longest Hunt name must stand whole.
+const HUNT_LINE := "Hunt: %s"
+
+
 ## What Descend would give in a town, for the card: the night drawn there, and what the town is worth. Empty for a spot that is no
 ## open town.
 func night_lines(id: String) -> PackedStringArray:
@@ -1122,7 +1124,7 @@ func night_lines(id: String) -> PackedStringArray:
 		return out
 	elif GodNight.is_hunt(drawn):
 		var def := GodNight.def_for(_slot, drawn, id)
-		out.append("The Hunt: %s" % (def.name if def != null and def.name != "" else drawn.capitalize()))
+		out.append(HUNT_LINE % (def.name if def != null and def.name != "" else drawn.capitalize()))
 	else:
 		out.append("Tonight: choose one of %d" % MissionCards.cards(_slot, id).size())
 	out.append(("Conquered: +%d Faith" if Conquest.conquered(_slot, id) else "When conquered: +%d Faith") % Conquest.CONQUER_FAITH)
@@ -1425,8 +1427,8 @@ class Warm extends Control:
 				draw_texture_rect(tex, Rect2(0.0, 0.0, 2.0, 2.0), false, faint)
 		var letters := "ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 %/:+"
 		for size: int in [WorldMap.NAME_SIZE, WorldMap.HEAD_SIZE]:
-			draw_string(WorldMap.bold(), Vector2(0.0, 2.0), letters, HORIZONTAL_ALIGNMENT_LEFT, -1, size, faint)
-		draw_string(UiTheme.font_for(UiTheme.SIZE_SMALL), Vector2(0.0, 2.0), letters, HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.SIZE_SMALL, faint)
+			draw_string(WorldMap.bold(), Vector2(0.0, 2.0), letters, HORIZONTAL_ALIGNMENT_LEFT, -1, WorldMap.bold_px(size), faint)
+		draw_string(UiTheme.font_for(UiTheme.SIZE_SMALL), Vector2(0.0, 2.0), letters, HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.px(UiTheme.SIZE_SMALL), faint)
 
 
 ## Asks for a night in each town once, for a throw-away god: the first asking builds the mission tables, which the map's first frame
@@ -1495,6 +1497,8 @@ static func _stain(on: CanvasItem, c: Vector2, size: Vector2, col: Color) -> voi
 ## The map's lettering face (Jersey 10: its C, G and O read apart, which Pixelify Sans's do not), for town names, the title and the
 ## card's heading; drawn like the pixel font, with every smoothing trick off. The pixel font when the file is missing.
 static func bold() -> Font:
+	if UiTheme.lettering == UiTheme.STORY:
+		return UiTheme.font_for(HEAD_SIZE)
 	if _bold == null:
 		if ResourceLoader.exists(NAME_FONT):
 			var f: FontFile = load(NAME_FONT)
@@ -1508,7 +1512,12 @@ static func bold() -> Font:
 
 
 static func bold_width(s: String, size: int) -> float:
-	return bold().get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	return bold().get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, bold_px(size)).x
+
+
+## The size bold() is drawn at for lettering of `size`: Almendra is wider than Jersey 10, so a step smaller.
+static func bold_px(size: int) -> int:
+	return size - 1 if UiTheme.lettering == UiTheme.STORY else size
 
 
 ## The painting. It is drawn with mipmaps and a linear filter, so it is smooth at any window without resampling it here (that froze the
@@ -1756,16 +1765,16 @@ func _draw_ribbon(rect: Rect2, tint := Color.WHITE) -> void:
 
 ## `s` cut to fit `room` at the small size, ".." where it was cut.
 static func _clip(s: String, room: float) -> String:
-	if UiTheme.width(s, UiTheme.SIZE_SMALL) <= room:
+	if UiTheme.width_in(s, UiTheme.SIZE_SMALL, room) <= room:
 		return s
 	var out := s
-	while out.length() > 1 and UiTheme.width(out + "..", UiTheme.SIZE_SMALL) > room:
+	while out.length() > 1 and UiTheme.width_in(out + "..", UiTheme.SIZE_SMALL, room) > room:
 		out = out.substr(0, out.length() - 1)
 	return out.strip_edges() + ".."
 
 
-func _ink(at: Vector2, s: String, size: int, col := INK, face: Font = null) -> void:
-	_top.draw_string(face if face != null else UiTheme.font_for(size), at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)
+func _ink(at: Vector2, s: String, size: int, col := INK, face: Font = null, room := INF) -> void:
+	_top.draw_string(face if face != null else UiTheme.font_for(size), at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, bold_px(size) if face != null else UiTheme.px_in(s, size, room), col)
 
 
 static func _roman(n: int) -> String:
@@ -2008,10 +2017,10 @@ func _draw_plate() -> void:
 	var level_text := crusade_level_text(selected)
 	if level_text != "":  # Halcyon's level, beside the name: the head row is above the seal, so it has the plate's width
 		var after := left + bold_width(lines[0], HEAD_SIZE) + 8.0
-		_ink(Vector2(after, head_y), _clip(level_text, plate.end.x - 12.0 - after), UiTheme.SIZE_SMALL, UiTheme.COL_BAD.darkened(0.25))
+		_ink(Vector2(after, head_y), _clip(level_text, plate.end.x - 12.0 - after), UiTheme.SIZE_SMALL, UiTheme.COL_BAD.darkened(0.25), null, plate.end.x - 12.0 - after)
 	if lines.size() >= 3:  # an open town: its people on one line, then what waits there
 		var people := "%s   %s" % [lines[1], lines[2]]
-		_ink(Vector2(left, head_y + 11.5), _clip(people, room), UiTheme.SIZE_SMALL, soft)
+		_ink(Vector2(left, head_y + 11.5), _clip(people, room), UiTheme.SIZE_SMALL, soft, null, room)
 	var crusade := crusade_plate_rows(selected)
 	var rows := crusade if not crusade.is_empty() else plate_rows(selected)
 	for k in (rows.size() if not crusade.is_empty() else mini(rows.size(), 2)):
@@ -2021,7 +2030,7 @@ func _draw_plate() -> void:
 			"red": col = UiTheme.COL_BAD.darkened(0.25)
 			"soft": col = Color(soft.r, soft.g, soft.b, 0.85)
 		var at := plate_row_at(selected, k)
-		_ink(Vector2(left, float(at.y)), _clip(String(row[0]), float(at.room)), UiTheme.SIZE_SMALL, col)
+		_ink(Vector2(left, float(at.y)), _clip(String(row[0]), float(at.room)), UiTheme.SIZE_SMALL, col, null, float(at.room))
 	var lit := _can_descend() and drawn_in(selected) != ""
 	var r := descend_rect()
 	var seal := piece("seal" if lit else "seal_off")

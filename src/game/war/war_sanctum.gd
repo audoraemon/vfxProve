@@ -42,6 +42,11 @@ func protect(p: Person) -> void:
 	p.deathless_all = true  # every power's death, the pit's and the gate's too (Person.die asks for those only with this)
 
 
+## `p` is a crusader of the field no more (he fell back into the ranks: Crusade War 4).
+func unprotect(p: Person) -> void:
+	_protected.erase(p)
+
+
 func _alive(p: Variant) -> bool:
 	return is_instance_valid(p) and (p as Person).is_alive()
 
@@ -72,11 +77,13 @@ func step(delta: float) -> void:
 		if float(r.left) > 0.0 and _alive(r.priest):
 			live.append(r)
 	_rings = live
+	if _rings.is_empty():
+		return  # (no ring lies: nobody heals, and the protected are not walked; Crusade War 4 A5)
 	for q in _protected.keys():
-		if not _alive(q) or _rings.is_empty():
+		if not _alive(q):
 			continue
 		var c: Person = q
-		if in_ring(c.ground_pos) and c.health < float(_protected[q]):
+		if c.health < float(_protected[q]) and in_ring(c.ground_pos):  # (the cheap test first: most stand whole)
 			c.health = minf(c.health + HEAL_PER_SECOND * delta, float(_protected[q]))
 
 

@@ -115,6 +115,7 @@ static func _battle(t, level: int, look: int, quiet := false) -> Array[int]:
 	var warps := {}  # figure id -> Person.warps last step
 	var hp := {}
 	var prev_ls := {}  # each squad's lead speed over the window before (a guard's cap follows a smoothed measure, which trails the thing's stops by a moment)
+	var guard_top := {}  # each guard's squad -> the fastest the guarded thing went at any moment since the last window (the game caps a guard by that momentary speed: a thing that goes by fits and starts is faster than its average)
 	var step := [0]
 	var worst := [0.0, ""]
 	var bad := [0]
@@ -130,6 +131,8 @@ static func _battle(t, level: int, look: int, quiet := false) -> Array[int]:
 			if lead_at.has(sq):
 				lead_path[sq] = float(lead_path.get(sq, 0.0)) + (lead_at[sq] as Vector2).distance_to(sq.lead())
 			lead_at[sq] = sq.lead()
+			if sq.current_order == WarSquad.Order.GUARD:
+				guard_top[sq] = maxf(float(guard_top.get(sq, 0.0)), sq.lead_speed_now())
 			for p in sq.members():
 				var id := p.get_instance_id()
 				if warps.has(id) and p.warps != int(warps[id]):
@@ -161,6 +164,9 @@ static func _battle(t, level: int, look: int, quiet := false) -> Array[int]:
 			var now_ls := ls
 			ls = maxf(ls, float(prev_ls.get(sq, 0.0)))
 			prev_ls[sq] = now_ls
+			if sq.current_order == WarSquad.Order.GUARD:
+				ls = maxf(ls, float(guard_top.get(sq, 0.0)))
+			guard_top.erase(sq)
 			for p in sq.members():
 				var id := p.get_instance_id()
 				if not then.has(id) or int(jumped.get(id, -99)) >= start:

@@ -26,11 +26,14 @@ static func run(t) -> void:
 	_filled(t)
 	_deploys(t)
 	_keys(t)
+	_ruin_banks(t)
+	_death_graves(t)
 	_reads(t)
 	_none(t)
 	_battle(t)
 	_answers(t)
 	_gate_fixes(t)
+	_haz(t)
 	City.use(&"aldermere")
 
 
@@ -41,24 +44,13 @@ static func _filled(t) -> void:
 	t.check(ROUTES.act("nobody", null, {}) == "", "an unknown type does nothing")
 
 
-## The scripted deploys (spec 7.1): valid for every type at every level 1-13, at most 46 Faith, only what a deploy may hold; the none player and an unknown type stand on the default.
+## Crusade War 4 (D1): the scripted deploys are gone (the captains choose); the routes keep their pots.
 static func _deploys(t) -> void:
-	for type: String in GodTree.RING:
-		var ok := true
-		var worst := 0
-		var l1: Dictionary = ROUTES.deploy_for(type, 1)
-		t.check(l1.at in WarDeploy.AT and not (l1.works as Dictionary).is_empty(), "%s: a level-1 deploy stands at a position and buys a work (%s)" % [type, str(l1)])
-		for level in range(1, 14):
-			var d: Dictionary = ROUTES.deploy_for(type, level)
-			var valid := WarDeploy.valid(d)
-			ok = ok and d == valid and d.at == l1.at
-			worst = maxi(worst, WarDeploy.price(d))
-		t.check(ok, "%s: deploy_for is WarDeploy.valid at every level 1-13 and keeps its position" % type)
-		t.check(worst <= 46, "%s: the dearest deploy costs %d Faith, at most 46" % [type, worst])
-		t.check(WarDeploy.price(ROUTES.deploy_for(type, 1)) <= WarDeploy.price(ROUTES.deploy_for(type, 13)), "%s: a later level never buys less than level 1" % type)
-	t.check(ROUTES.deploy_for("none", 3) == WarDeploy.valid(WarDeploy.DEFAULT), "an unknown type (and the none player) stands on WarDeploy.DEFAULT")
-	t.check(int(ROUTES.deploy_for("ruin", 4).works.get("stakes", 0)) == 1 and int(ROUTES.deploy_for("ruin", 2).works.get("stakes", 0)) == 0, "ruin buys stakes only where the riders come (level 4, not 2)")
-	t.check(int(ROUTES.deploy_for("death", 2).works.get("oil", 0)) == 1 and int(ROUTES.deploy_for("death", 4).works.get("oil", 0)) == 0, "death buys its oil pot where the tower comes (level 2, not 4)")
+	var methods := []
+	var sc: Script = ROUTES
+	for m: Dictionary in sc.get_script_method_list():
+		methods.append(String(m.name))
+	t.check(not methods.has("deploy_for") and not sc.get_script_constant_map().has("DEPLOYS"), "no deploy_for and no DEPLOYS table")
 
 
 ## The source of one policy: from its `static func act_<type>(` to the next section rule or function that is not its own.
@@ -263,3 +255,131 @@ static func _gate_fixes(t) -> void:
 	var dm: String = ROUTES.act("death", FakeBc.new(), _ctx_for(w, "death", ["deathmark"]))
 	t.check(ROUTES.champion(w.d) == null or dm.contains("champion"), "death marks the Champion first when he rides (did: %s)" % dm)
 	TOOLS._done(w)
+
+
+## Crusade War 4 (Z1, the haz set): `act_ruin_haz` casts only Ruin's keys up to Tier 3 and at least Solaris, Smite, Ember and Tornado (a source scan of its section); on a real
+## battle with those keys every cast is aimed at something it changes (a crusader, the ram, or the ford a block is nearing: CW-G1b by effect); `act_solaris_once` casts exactly
+## once, Solaris, on the ford, and nothing else.
+static func _haz(t) -> void:
+	var src := FileAccess.get_file_as_string(PATH).replace("\r", "")
+	var from := src.find("# --- ruin over a pit")
+	var to := src.find("\n# ---", from + 10)
+	var body := src.substr(from, to - from) if from >= 0 and to > from else ""
+	t.check(body.contains("static func act_ruin_haz(") and body.contains("static func act_solaris_once("), "the haz section has act_ruin_haz and act_solaris_once")
+	var own := GodTree.keys_for("ruin", 3)
+	var used := PackedStringArray()
+	var re := RegEx.create_from_string('(?:_cast\\(ctx, |ready\\(bc, ctx, |_work\\(bc, ctx, |densest\\(d, )"(\\w+)"')
+	for m in re.search_all(body):
+		if not used.has(m.get_string(1)):
+			used.append(m.get_string(1))
+	var bad := PackedStringArray()
+	for k in used:
+		if not own.has(k):
+			bad.append(k)
+	t.check(bad.is_empty() and used.has("solaris") and used.has("tornado") and used.has("smite") and used.has("ember"),
+		"the haz policies use Ruin's keys up to Tier 3: solaris, smite, ember, tornado (uses %s; outside: %s)" % [",".join(used), ",".join(bad)])
+	for which in ["haz", "once"]:
+		var s := TD._world(1)
+		var d: CrusadeDirector = s.d
+		var rules: Rules = s.rules
+		rules.free_play = true
+		rules.loadout = PackedStringArray(own)
+		var cool := PackedFloat32Array()
+		cool.resize(own.size())
+		cool.fill(0.0)
+		rules._cooldowns = cool  # (the world's Rules sized its cooldowns for the mission's own loadout)
+		var made: Array[FxTimeline] = []
+		rules.caster = func(_sc: GDScript, _g: Vector2, _e: Dictionary) -> FxTimeline:  # a finished stand-in: one cataclysm at a time would hold every later cast
+			var fx := FxTimeline.new()
+			fx.finished = true
+			made.append(fx)
+			return fx
+		var slots := {}
+		for i in own.size():
+			slots[String(own[i])] = i
+		var casts: Array[String] = []
+		var aimless := PackedStringArray()
+		var on_ford := [0]  # (an Array: a lambda holds a copy of an int)
+		rules.cast_made.connect(func(_slot: int, key: String, at: Vector2) -> void:
+			casts.append(key)
+			var hit := is_instance_valid(d.ram) and d.ram.ground_pos.distance_to(at) <= 4.0
+			for sq in d.halcyon:
+				for p in sq.members():
+					hit = hit or p.ground_pos.distance_to(at) <= 3.0
+			if key == "solaris" and at.distance_to(ROUTES.ford_mid(d)) <= 0.5:
+				on_ford[0] += 1
+				hit = hit or ROUTES.lip_gap(d) <= ROUTES.HAZ_LIP_NEAR
+			if not hit:
+				aimless.append("%s at %s" % [key, str(at)]))
+		var ctx := {"rules": rules, "slots": slots, "d": d, "crowd": s.crowd, "memo": {}, "mission": null}
+		for i in 1200:
+			TD._run(s, 0.1)
+			if which == "haz":
+				ROUTES.act("ruin", FakeBc.new(), ctx)
+			else:
+				ROUTES.act_solaris_once(FakeBc.new(), ctx)
+		if which == "haz":
+			var kinds := PackedStringArray()
+			for k in casts:
+				if not kinds.has(k):
+					kinds.append(k)
+			t.check(kinds.has("solaris") and int(on_ford[0]) >= 1, "haz: Ruin with Tier 3 keys plays act_ruin_haz: Solaris on the ford (%d), keys cast %s" % [int(on_ford[0]), ",".join(kinds)])
+			t.check(aimless.is_empty(), "haz: every cast is aimed at a crusader, the ram or the ford a block nears (%d casts; aimless: %s)" % [casts.size(), ",".join(aimless)])
+		else:
+			t.check(casts.size() == 1 and casts[0] == "solaris" and int(on_ford[0]) == 1, "solaris_once: exactly one cast in 120 s, Solaris on the ford (%s)" % ",".join(casts))
+			t.check(aimless.is_empty(), "solaris_once: cast as a block nears the lip (%s)" % ",".join(aimless))
+		TD._done(s)
+		for fx in made:
+			fx.free()
+
+
+## Ruin strikes a lone footman only from a full Might gauge (CW4 Z3): what it does not spend there is what it has when the Champion rides and our line wavers.
+static func _ruin_banks(t) -> void:
+	var s := TD._world(1)
+	var rules: Rules = s.rules
+	var d: CrusadeDirector = s.d
+	TD._run(s, 30.0)
+	rules.might = MightPool.make(6)
+	rules.loadout = PackedStringArray(GodTree.keys_for("ruin", 1))
+	var cool := PackedFloat32Array([0.0, 0.0])
+	rules._cooldowns = cool
+	var made: Array[FxTimeline] = []
+	rules.caster = func(_sc: GDScript, _g: Vector2, _e: Dictionary) -> FxTimeline:
+		var fx := FxTimeline.new()
+		fx.finished = true
+		made.append(fx)
+		return fx
+	var ctx := {"rules": rules, "slots": {String(rules.loadout[0]): 0, String(rules.loadout[1]): 1}, "d": d, "crowd": s.crowd, "memo": {}, "mission": null}
+	rules.might.value = rules.might.capacity - 1.0
+	t.check(ROUTES.front_work(FakeBc.new(), ctx, "smite", 0.0, true) == "", "Ruin keeps its Might while the gauge is not full")
+	rules.might.value = rules.might.capacity
+	t.check(ROUTES.front_work(FakeBc.new(), ctx, "smite", 0.0, true) != "", "Ruin strikes the foremost footman from a full gauge, which would gain nothing")
+	TD._done(s)
+	for fx in made:
+		fx.free()
+
+
+## Death's Raise goes where the most bodies lie in one ring among Halcyon's, and only for `want` of them or more (CW4 Z3): it raised the first body it saw, and mostly marked one footman instead.
+static func _death_graves(t) -> void:
+	var s := TD._world(1)
+	var d: CrusadeDirector = s.d
+	TD._run(s, 30.0)
+	var rem: Remains = (s.crowd as Crowd).remains
+	rem.enabled = true
+	rem._list.clear()
+	var foes: Array[Person] = ROUTES.crusaders(d)
+	var one: Person = foes[0]
+	var far: Person = null
+	for q in foes:
+		if far == null or q.ground_pos.distance_to(one.ground_pos) > far.ground_pos.distance_to(one.ground_pos):
+			far = q
+	var ctx := {"d": d, "crowd": s.crowd}
+	t.check(ROUTES.grave(ctx) == Vector2.INF, "no body, no grave")
+	rem.add_value(one.ground_pos, "", 0, true, Remains.BODY_KINDS[0])
+	for k in 5:
+		rem.add_value(far.ground_pos + Vector2(0.2 * k, 0.0), "", 0, true, Remains.BODY_KINDS[0])
+	for k in 8:  # a heap where none of Halcyon's stands
+		rem.add_value(Vector2(200.0, 200.0), "", 0, true, Remains.BODY_KINDS[0])
+	t.check(far.ground_pos.distance_to(one.ground_pos) > 8.0 and ROUTES.grave(ctx).distance_to(far.ground_pos) <= 1.0, "the grave is the fullest ring among Halcyon's (%s)" % str(ROUTES.grave(ctx)))
+	t.check(ROUTES.grave(ctx, 6) == Vector2.INF and ROUTES.grave(ctx, 5) != Vector2.INF, "five bodies are no grave for one who wants six")
+	TD._done(s)

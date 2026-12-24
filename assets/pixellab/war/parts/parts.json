@@ -1,0 +1,657 @@
+{
+ "engines": {
+  "catapult": {
+   "se": {
+    "body": {
+     "filled": true,
+     "holes": [],
+     "rect": [
+      0,
+      0,
+      48,
+      48
+     ]
+    },
+    "cell": [
+     48,
+     48
+    ],
+    "crew": {
+     "haul": [
+      [
+       -30,
+       -14
+      ],
+      [
+       -30,
+       -6
+      ],
+      [
+       -29,
+       2
+      ]
+     ],
+     "load": [
+      -17,
+      -18
+     ],
+     "push": [
+      [
+       -21,
+       -12
+      ],
+      [
+       -20,
+       -5
+      ],
+      [
+       -19,
+       2
+      ],
+      [
+       -16,
+       6
+      ]
+     ],
+     "rope": [
+      18,
+      24
+     ]
+    },
+    "foot": [
+     24,
+     42
+    ],
+    "parts": {
+     "arm": {
+      "attach": [
+       20.5,
+       19
+      ],
+      "frames": 2,
+      "hole": true,
+      "pivot": [
+       5.5,
+       16
+      ],
+      "rect": [
+       0,
+       62,
+       12,
+       19
+      ],
+      "variants": [
+       "empty",
+       "loaded"
+      ]
+     },
+     "stone": {
+      "attach": [
+       0.0,
+       0.0
+      ],
+      "frames": 1,
+      "hole": false,
+      "loose": true,
+      "pivot": [
+       4.0,
+       3.5
+      ],
+      "rect": [
+       24,
+       62,
+       8,
+       7
+      ]
+     }
+    },
+    "png": "catapult_se.png",
+    "size": [
+     96,
+     81
+    ],
+    "wheel_frames": 8,
+    "wheel_steps": 8,
+    "wheels": [
+     {
+      "attach": [
+       17.0,
+       34.0
+      ],
+      "frames": 8,
+      "pivot": [
+       6.0,
+       7.0
+      ],
+      "radius": 6.0,
+      "rect": [
+       0,
+       48,
+       12,
+       14
+      ],
+      "turn": 0.25
+     }
+    ]
+   },
+   "sw": {
+    "body": {
+     "filled": true,
+     "holes": [],
+     "rect": [
+      0,
+      0,
+      48,
+      48
+     ]
+    },
+    "cell": [
+     48,
+     48
+    ],
+    "crew": {
+     "haul": [
+      [
+       30,
+       -14
+      ],
+      [
+       30,
+       -6
+      ],
+      [
+       29,
+       2
+      ]
+     ],
+     "load": [
+      17,
+      -18
+     ],
+     "push": [
+      [
+       21,
+       -12
+      ],
+      [
+       20,
+       -5
+      ],
+      [
+       19,
+       2
+      ],
+      [
+       16,
+       6
+      ]
+     ],
+     "rope": [
+      29,
+      24
+     ]
+    },
+    "foot": [
+     24,
+     42
+    ],
+    "parts": {
+     "arm": {
+      "attach": [
+       27.5,
+       19
+      ],
+      "frames": 2,
+      "hole": true,
+      "pivot": [
+       6.5,
+       16
+      ],
+      "rect": [
+       0,
+       62,
+       12,
+       19
+      ],
+      "variants": [
+       "empty",
+       "loaded"
+      ]
+     },
+     "stone": {
+      "attach": [
+       0.0,
+       0.0
+      ],
+      "frames": 1,
+      "hole": false,
+      "loose": true,
+      "pivot": [
+       4.0,
+       3.5
+      ],
+      "rect": [
+       24,
+       62,
+       8,
+       7
+      ]
+     }
+    },
+    "png": "catapult_sw.png",
+    "size": [
+     96,
+     81
+    ],
+    "wheel_frames": 8,
+    "wheel_steps": 8,
+    "wheels": [
+     {
+      "attach": [
+       31.0,
+       34.0
+      ],
+      "frames": 8,
+      "pivot": [
+       6.0,
+       7.0
+      ],
+      "radius": 6.0,
+      "rect": [
+       0,
+       48,
+       12,
+       14
+      ],
+      "turn": 0.25
+     }
+    ]
+   }
+  },
+  "ram": {
+   "se": {
+    "body": {
+     "filled": true,
+     "holes": [],
+     "rect": [
+      0,
+      0,
+      48,
+      48
+     ]
+    },
+    "cell": [
+     48,
+     48
+    ],
+    "crew": {
+     "haul": [
+      [
+       -30,
+       -8
+      ],
+      [
+       -30,
+       0
+      ]
+     ],
+     "push": [
+      [
+       -20,
+       -10
+      ],
+      [
+       -17,
+       -3
+      ],
+      [
+       -15,
+       3
+      ],
+      [
+       -12,
+       7
+      ]
+     ],
+     "rope": [
+      25.5,
+      29.5
+     ]
+    },
+    "foot": [
+     23,
+     37
+    ],
+    "parts": {
+     "log": {
+      "attach": [
+       25.5,
+       29.5
+      ],
+      "frames": 1,
+      "hole": true,
+      "pivot": [
+       2.5,
+       6.5
+      ],
+      "rect": [
+       0,
+       58,
+       21,
+       12
+      ]
+     }
+    },
+    "png": "ram_se.png",
+    "size": [
+     80,
+     70
+    ],
+    "wheel_frames": 8,
+    "wheel_steps": 8,
+    "wheels": [
+     {
+      "attach": [
+       20.0,
+       33.0
+      ],
+      "frames": 8,
+      "pivot": [
+       5.0,
+       5.0
+      ],
+      "radius": 5.0,
+      "rect": [
+       0,
+       48,
+       10,
+       10
+      ],
+      "turn": 1.0
+     }
+    ]
+   },
+   "sw": {
+    "body": {
+     "filled": true,
+     "holes": [],
+     "rect": [
+      0,
+      0,
+      48,
+      48
+     ]
+    },
+    "cell": [
+     48,
+     48
+    ],
+    "crew": {
+     "haul": [
+      [
+       30,
+       -8
+      ],
+      [
+       30,
+       0
+      ]
+     ],
+     "push": [
+      [
+       20,
+       -10
+      ],
+      [
+       17,
+       -3
+      ],
+      [
+       15,
+       3
+      ],
+      [
+       12,
+       7
+      ]
+     ],
+     "rope": [
+      22.5,
+      29.5
+     ]
+    },
+    "foot": [
+     23,
+     37
+    ],
+    "parts": {
+     "log": {
+      "attach": [
+       22.5,
+       29.5
+      ],
+      "frames": 1,
+      "hole": true,
+      "pivot": [
+       18.5,
+       6.5
+      ],
+      "rect": [
+       0,
+       58,
+       21,
+       12
+      ]
+     }
+    },
+    "png": "ram_sw.png",
+    "size": [
+     80,
+     70
+    ],
+    "wheel_frames": 8,
+    "wheel_steps": 8,
+    "wheels": [
+     {
+      "attach": [
+       28.0,
+       33.0
+      ],
+      "frames": 8,
+      "pivot": [
+       5.0,
+       5.0
+      ],
+      "radius": 5.0,
+      "rect": [
+       0,
+       48,
+       10,
+       10
+      ],
+      "turn": 1.0
+     }
+    ]
+   }
+  },
+  "tower": {
+   "se": {
+    "body": {
+     "filled": true,
+     "holes": [],
+     "rect": [
+      0,
+      0,
+      64,
+      64
+     ]
+    },
+    "cell": [
+     64,
+     64
+    ],
+    "crew": {
+     "push": [
+      [
+       -20,
+       -24
+      ],
+      [
+       -20,
+       -15
+      ],
+      [
+       -21,
+       -6
+      ],
+      [
+       -20,
+       4
+      ]
+     ]
+    },
+    "foot": [
+     32,
+     56
+    ],
+    "parts": {
+     "ramp": {
+      "attach": [
+       29,
+       22
+      ],
+      "frames": 6,
+      "hole": true,
+      "pivot": [
+       0,
+       0
+      ],
+      "rect": [
+       0,
+       77,
+       24,
+       38
+      ]
+     }
+    },
+    "png": "tower_se.png",
+    "size": [
+     144,
+     115
+    ],
+    "wheel_frames": 9,
+    "wheel_steps": 9,
+    "wheels": [
+     {
+      "attach": [
+       22.5,
+       49.5
+      ],
+      "frames": 9,
+      "pivot": [
+       5.5,
+       6.5
+      ],
+      "radius": 5.5,
+      "rect": [
+       0,
+       64,
+       11,
+       13
+      ],
+      "turn": 1.0
+     }
+    ]
+   },
+   "sw": {
+    "body": {
+     "filled": true,
+     "holes": [],
+     "rect": [
+      0,
+      0,
+      64,
+      64
+     ]
+    },
+    "cell": [
+     64,
+     64
+    ],
+    "crew": {
+     "push": [
+      [
+       20,
+       -24
+      ],
+      [
+       20,
+       -15
+      ],
+      [
+       21,
+       -6
+      ],
+      [
+       20,
+       4
+      ]
+     ]
+    },
+    "foot": [
+     32,
+     56
+    ],
+    "parts": {
+     "ramp": {
+      "attach": [
+       11,
+       22
+      ],
+      "frames": 6,
+      "hole": true,
+      "pivot": [
+       0,
+       0
+      ],
+      "rect": [
+       0,
+       77,
+       24,
+       38
+      ]
+     }
+    },
+    "png": "tower_sw.png",
+    "size": [
+     144,
+     115
+    ],
+    "wheel_frames": 9,
+    "wheel_steps": 9,
+    "wheels": [
+     {
+      "attach": [
+       41.5,
+       49.5
+      ],
+      "frames": 9,
+      "pivot": [
+       5.5,
+       6.5
+      ],
+      "radius": 5.5,
+      "rect": [
+       0,
+       64,
+       11,
+       13
+      ],
+      "turn": 1.0
+     }
+    ]
+   }
+  }
+ },
+ "version": 1
+}

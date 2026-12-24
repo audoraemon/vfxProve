@@ -292,8 +292,10 @@ static func fits(row: Dictionary, facts: Dictionary) -> bool:
 	var solo: bool = row.get("solo", false)
 	if solo != bool(facts.get("solo", false)):
 		return false
-	var by: Array = row.get("by", [0] if solo else BY.slice(0, 2))
-	if by.max() >= int(facts.get("people", 2)):
+	# How many it takes to say it. Asked of many rows at once, so nothing is built for a row without "by".
+	var by: Array = row.get("by", [])
+	var speakers: int = (1 if solo else 2) if by.is_empty() else int(by.max()) + 1
+	if speakers > int(facts.get("people", 2)):
 		return false
 	for need: String in NEEDS:
 		if row.has(need) and not (facts.has(need) and _met(row[need], facts[need])):
@@ -301,13 +303,25 @@ static func fits(row: Dictionary, facts: Dictionary) -> bool:
 	return true
 
 
-## The rows of `topic` that may be said under `facts`, as indexes in ROWS.
-static func fitting(topic: StringName, facts: Dictionary) -> PackedInt32Array:
+## The rows of `topic` that may be said under `facts`, as indexes in `rows`. With `index` (by_topic() of the same rows,
+## made once) only that topic's rows are looked at.
+static func fitting(topic: StringName, facts: Dictionary, rows: Array = ROWS, index := {}) -> PackedInt32Array:
 	var found := PackedInt32Array()
-	for i in ROWS.size():
-		if ROWS[i].topic == topic and fits(ROWS[i], facts):
+	for i: int in (index.get(topic, PackedInt32Array()) if not index.is_empty() else range(rows.size())):
+		if rows[i].topic == topic and fits(rows[i], facts):
 			found.append(i)
 	return found
+
+
+## Each topic's rows, as indexes in `rows`.
+static func by_topic(rows: Array) -> Dictionary:
+	var index := {}
+	for i in rows.size():
+		var topic: StringName = rows[i].topic
+		var of: PackedInt32Array = index.get(topic, PackedInt32Array())
+		of.append(i)
+		index[topic] = of
+	return index
 
 
 ## What somebody shouts at a danger of this `look`: its own words or anybody's, picked by the caller's `roll`.
@@ -316,8 +330,11 @@ static func shout(look: StringName, roll: int) -> String:
 	return words[posmod(roll, words.size())]
 
 
-## A fact that is a list holds the need (the group's roles, a night's looks); a need that is a list holds the fact.
+## A fact that is a list holds the need (the group's roles, a night's looks); a need that is a list holds the fact; of two
+## lists, one of the need's is enough.
 static func _met(need: Variant, fact: Variant) -> bool:
+	if fact is Array and need is Array:
+		return (need as Array).any(func(one: Variant) -> bool: return one in (fact as Array))
 	if fact is Array:
 		return need in (fact as Array)
 	if need is Array:

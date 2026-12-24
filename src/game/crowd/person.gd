@@ -4109,9 +4109,8 @@ func talk_face(toward: Vector2) -> void:
 	if _stride:
 		return
 	var across := toward.x - (position.x + draw_shift.x)
-	if across == 0.0:
-		return
-	var face := 1 if across > 0.0 else -1
+	# Nobody to either side (the middle one of three): the side he has will do, but not his back to them.
+	var face := _facing if across == 0.0 else (1 if across > 0.0 else -1)
 	if face == _facing and not _back:
 		return
 	_facing = face

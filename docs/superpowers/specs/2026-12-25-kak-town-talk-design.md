@@ -2,6 +2,7 @@
 
 Date: 2026-12-25. Status: waiting for the user's approval. Nothing is built.
 From the #ideas post "Adding some conversation text on citizen npc". Mock-up pictures are in that post.
+A fresh reader checked this document against the code; its seven questions and two corrections are settled in the text.
 
 Marks used here: **[user]** = the user decided it. **[call]** = my own choice, for the user to check.
 
@@ -96,9 +97,9 @@ chance, so one topic never fills the whole town: at most half of the marks on sc
 | 1 | What just happened | The group saw a power, a death or a building fall in the last 60 s | the look, amber or red |
 | 2 | How strange this night is | The town is uneasy, or it knows a god is here | eye, amber or red |
 | 3 | Last nights | The town remembers something (section 6) | the old deed, amber |
-| 4 | Coming nights | A crusade is planned against this town | sword, amber |
+| 4 | Coming nights | A crusade marches on this town (the World Map warns of it too, from 2 nights before) | sword, amber |
 | 5 | Tonight | The mission has lines (section 5.3) | sun over a hill, amber |
-| 6 | Faith | One of the group is a believer or one of the Faithful | violet |
+| 6 | Faith | One of the group is a believer | violet |
 | 7 | Daily life | Always | `[...]`, cream |
 
 ### 5.2 How a conversation goes
@@ -107,6 +108,10 @@ chance, so one topic never fills the whole town: at most half of the marks on sc
   about everything. A line can ask for one role; without that role in the group it is not used.
 - A lone merchant or baker at work now and then calls out: "Hot bread! Yesterday's price!" **[call]**
 - **No line comes twice in one night** while unused lines of its topic are left.
+- Halcyon's Faithful, who watch for the god, talk like everybody else. Nothing marks them: in some missions finding them
+  is the player's work. **[call]**
+- When fewer than 3 groups are in view, one person standing alone may mutter a single line, so a close look at a quiet
+  night street is not silent. **[call]**
 - What they say follows what the town believes. While the town is calm they explain a storm away. When it is uneasy they
   doubt. When it knows, they say it.
 
@@ -115,8 +120,11 @@ chance, so one topic never fills the whole town: at most half of the marks on sc
   will be a trial.
 - They never speak of what the god wants, never give a route, and never touch a secret of the mission. Each mission's
   lines are checked against its brief for this.
-- Written this round: the ten missions of Tier 1 and Tier 2 and the Hunts, which are what Endless Night deals now.
-  Every other mission uses general lines ("Early to bed. Bar the door."). **[call]**
+- Written this round: what Endless Night deals now. That is the ten missions of Tier 1 and Tier 2, the five older Tier 2
+  missions the Capital still plays (Mira's House, Broken Lanterns, Bell-Ringers, Market Panic, The Informer), and the
+  first two Hunts. Every other mission uses general lines ("Early to bed. Bar the door."). **[call]**
+- About a third of nights play in daylight, and some missions always do. A line that names the time has a day form and a
+  night form ("today", "tonight"). A line that only fits the dark is used only in the dark.
 
 ### 5.4 The tone, with examples
 **[user]** Plain words with dark humour. The humour comes from ordinary worries beside terrible events. Nobody jokes
@@ -129,20 +137,19 @@ about a hurt child, and no real religion is named.
 | Uneasy | "My mother says a god is angry." / "Your mother says that about the soup." |
 | The town knows | "It's a god. It has to be." / "Which one?" / "Does it matter?" |
 | Last night, target dead | "The tax man is dead." / "Good. Who do we pay now?" |
-| Last night, many dead | "Quiet street." / "Quieter than last week." |
-| Last night, building fallen | "They'll build the tavern again." / "They'd better start with the tavern." |
+| Last night, many dead | "Who lives in that house now?" / "People who haven't heard." |
+| Last night, building fallen | "The tavern stands again." / "They always start with the tavern." |
 | Last night, god failed | "The collector got through." / "Then hide the good spoons." |
 | Last night, bell rang | "Did you sleep?" / "With that bell? I prayed." |
 | Coming crusade | "Knights are coming. Hundreds." / "To save us?" / "From us, I think." |
 | Tonight, tax collector | "He comes tonight." / "I have nothing left." / "He takes that too." |
 | Tonight, the trial | "Did she do it?" / "There's a trial. Someone did." |
 | Faith, a believer | "I asked, and it answered." / "What did it say?" / "It doesn't say. It does." |
-| Faith, a Faithful | "Halcyon keeps us." / "He kept us awake." |
 | Daily, baker | "Bread's smaller." / "The price isn't." |
 | Daily, washer | "Ash on the sheets again." / "Call them grey." |
 | Daily, child | "Why is there a hole there?" / "Eat your bread." |
 
-About **200** short conversations this round: about 60 daily, 45 for what just happened, 35 for last nights, 35 for
+About **220** short conversations this round: about 60 daily, 45 for what just happened, 35 for last nights, 55 for
 tonight, 25 for the rest. **[call]** I write them. They sit in one text file apart from the logic, so the user can read
 and change any line.
 
@@ -152,9 +159,15 @@ and change any line.
   buildings fell, the bell, and whether the town became uneasy or knew.
 - **Past nights:** for each town, the last **3** nights: the mission, won or lost, up to three looks seen, how many died
   (none, a few, many), up to two kinds of building that fell, whether the bell rang, whether the town knew. **[call]**
+- **The town starts each night whole again**: its buildings stand and its houses are full, because the game rebuilds it.
+  So lines about past nights speak of the rebuilding and of the new neighbours, never of a ruin or an empty street that
+  is not there. **[call]**
 - It is saved with the god, so each god has its own memory in each town, and a new god starts with a clean town.
 - An old save has no memory. It loads as before, and the first night played fills it.
-- A night the player leaves counts as a lost night with what was seen until then. **[call]**
+- A night the player gives up counts as a lost night with what was seen until then. When the game is closed in the middle
+  of a night, only "this mission, lost" is remembered. **[call]**
+- A crusade counts as one of the three nights: the town held, or the town fell. It gets a few lines of its own. An Awaken
+  rite does not count, because it happens outside the town. **[call]**
 - Older nights are spoken of less: last night most, three nights ago least.
 - In a mission outside Endless Night (campaign, board, DEV) there is no past; people talk about this night only.
 - The tick box in Options hides the talk only. The town still remembers. **[call]**
@@ -163,7 +176,8 @@ and change any line.
 
 - **Decoration only.** Talk never moves a person, never changes a mind, a timer, the bell, Suspicion or a mission, and
   never draws from the game's own random numbers. Proof: a run with talk on and the same run with talk off give the same
-  state digest (`tools/dev/state_digest.gd` is the pattern).
+  state digest. This needs a small new tool: `tools/dev/state_digest.gd` has no people in it, and `crowd_check.gd` knows
+  only Aldermere and no real powers. Hitstop is off in it, because it reads the wall clock.
 - **Off** in the reference tools, the test runner, FLOW, scripted runs and captures, as the town's animals are, unless a
   run asks for it with an argument.
 - **Frame rate** is bound by draw calls. Budget: within 1 frame a second of talk off, and at most 6 extra draw calls far
@@ -189,12 +203,17 @@ and change any line.
 | God's save (small change) | One new field: town -> last 3 nights |
 | Options (small change) | One tick box |
 
-**Two people on one spot.** Measured: 43 of 105 standing people in Aldermere and 103 of 187 in the Capital share one
-exact spot with somebody. Talkers there are **drawn** side by side, about 7 pixels apart, facing each other. Their real
+**Two people on one spot.** Measured: by day up to half of the standing people share one exact spot with somebody (43 of
+105 in Aldermere, 103 of 187 in the Capital); at night about one in six (15 of 77 and 21 of 140). Talkers there are **drawn** side by side, about 7 pixels apart, facing each other. Their real
 place does not move. **[call]**
 
-**Are there enough groups?** Yes. Measured: 21 to 28 groups at any moment in Aldermere (260 citizens) and 28 to 50 in the
-Capital (504 citizens). So nobody has to walk anywhere new.
+**Are there enough groups?** Yes, so nobody has to walk anywhere new. Groups in the whole town at any moment, after the
+first 20 s:
+
+| Town | By day | At night, with the night's rules (many people stay indoors) |
+|---|---|---|
+| Aldermere, 260 citizens | 21 to 28 | 11 to 20 |
+| Capital, 504 citizens | 28 to 50 | 15 to 26 |
 
 **A walker leaves.** If one of the group leaves, gets a goal, is frightened, dies or goes indoors, the conversation ends
 and its bubble closes. Nobody waits for a line to finish.

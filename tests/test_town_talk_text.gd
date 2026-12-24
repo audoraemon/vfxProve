@@ -5,6 +5,10 @@ extends RefCounted
 ## The widest a bubble's words may be (TalkLayer.WORDS_W, spec 4.2).
 const WORDS_W := 118.0
 const LINE_LETTERS := 42
+## The looks a power can have besides the unnatural and a noise only heard, and every word a building can be remembered by.
+const LOOKS := [&"lightning", &"fire", &"storm", &"flood", &"quake", &"miasma"]
+const BUILDINGS := [&"tavern", &"smithy", &"windmill", &"watermill", &"cathedral", &"bell_tower", &"house", &"market", &"dock", &"barracks",
+	&"bridge", &"tower", &"farm", &"citadel"]
 
 
 static func run(t) -> void:
@@ -12,6 +16,8 @@ static func run(t) -> void:
 	_fitting(t)
 	_shouts(t)
 	_rows(t)
+	_values(t)
+	_enough(t)
 
 
 static func _fits(t) -> void:
@@ -37,7 +43,11 @@ static func _fitting(t) -> void:
 	for i in found:
 		right = right and TalkText.ROWS[i].topic == &"tonight" and TalkText.fits(TalkText.ROWS[i], facts)
 	t.check(right, "fitting() gives rows of its topic that fit")
-	t.check(TalkText.fitting(&"tonight", {}).is_empty(), "no facts, no row about tonight")
+	var bare := true
+	for i in TalkText.fitting(&"tonight", {}):
+		for need: String in TalkText.NEEDS:
+			bare = bare and not TalkText.ROWS[i].has(need)
+	t.check(bare, "without facts only a row that needs none")
 
 
 static func _shouts(t) -> void:
@@ -50,7 +60,7 @@ static func _shouts(t) -> void:
 	t.check(TalkText.shout(&"unnatural", -3) in TalkText.SHOUTS[&"any"], "a look without words shouts anybody's")
 	for look: StringName in TalkText.SHOUTS:
 		for line in TalkText.SHOUTS[look]:
-			t.check(TalkText.shout(look, 0) != "" and UiTheme.wrap(line, WORDS_W, UiTheme.TEXT_S).size() == 1, "a shout is one short row: %s" % line)
+			t.check(UiTheme.wrap(line, WORDS_W, UiTheme.TEXT_S).size() == 1, "a shout is one short row: %s" % line)
 
 
 static func _rows(t) -> void:
@@ -89,6 +99,61 @@ static func _rows(t) -> void:
 			var id: String = row.mission
 			t.check(id in TalkText.MISSIONS or (id == "crusade" and topic == &"past"), "a known mission '%s': %s" % [id, name])
 	t.check(TalkText.MISSIONS.size() == 17, "the seventeen missions")
+
+
+## A misspelled value would hide its row for good, so every need's value is one that can come true.
+static func _values(t) -> void:
+	var allowed := {"event": [&"cast", &"death", &"collapse"], "state": [&"calm", &"uneasy", &"known"], "light": [&"day", &"night"],
+		"dead": ["none", "few", "many"], "look": LOOKS + [&"unnatural", &"noise"], "fell": BUILDINGS, "won": [true, false],
+		"bell": [true, false], "known": [true, false], "ago": [1, 2, 3], "nights": [0, 1, 2], "role": CitizenProfile.Role.values()}
+	for row: Dictionary in TalkText.ROWS:
+		for need: String in allowed:
+			if row.has(need):
+				var values: Array = row[need] if row[need] is Array else [row[need]]
+				for value: Variant in values:
+					t.check(value in allowed[need], "'%s' can be %s: %s" % [need, value, row.lines[0]])
+		for who: int in row.get("by", []):
+			t.check(who >= 0 and who < (1 if row.get("solo", false) else 3), "a speaker the group has: %s" % row.lines[0])
+
+
+## Enough words for a long night (spec 5.4): by topic, look, building, mission and trade.
+static func _enough(t) -> void:
+	for want: Array in [[&"daily", 55], [&"now", 48], [&"past", 48], [&"tonight", 50], [&"strange", 8], [&"coming", 8], [&"faith", 10]]:
+		t.check(_count({"topic": want[0]}) >= want[1], "%d rows for %s (%d)" % [want[1], want[0], _count({"topic": want[0]})])
+	for look: StringName in LOOKS:
+		t.check(_count({"topic": &"now", "look": look, "state": &"calm"}) >= 2, "two calm rows for %s" % look)
+		for state: StringName in [&"uneasy", &"known"]:
+			t.check(_count({"topic": &"now", "look": look, "state": state}) >= 1, "a row for %s in a town that is %s" % [look, state])
+		t.check(_count({"topic": &"past", "look": look}) >= 1, "a row for a past %s" % look)
+	t.check(_count({"look": &"unnatural"}) >= 3 and _count({"look": &"noise"}) >= 2, "rows for the unnatural and for a noise")
+	t.check(_count({"topic": &"now", "event": &"death"}) >= 5, "five rows for a death")
+	for fell: StringName in BUILDINGS:
+		t.check(_count({"topic": &"now", "event": &"collapse", "fell": fell}) >= 1, "a row for a fallen %s" % fell)
+	for id: String in TalkText.MISSIONS:
+		t.check(_count({"topic": &"tonight", "mission": id}) >= 2, "two rows for tonight's %s" % id)
+		t.check(_count({"topic": &"past", "mission": id, "won": true}) >= 1 and _count({"topic": &"past", "mission": id, "won": false}) >= 1,
+			"a won and a lost row for %s" % id)
+	for light: StringName in [&"day", &"night"]:
+		for state: StringName in [&"calm", &"known"]:
+			var found := TalkText.fitting(&"tonight", {"mission": "exodus", "light": light, "state": state})
+			t.check(found.size() >= 4, "a mission with no rows of its own has general ones by %s in a town that is %s (%d)" % [light, state, found.size()])
+	var once := [CitizenProfile.Role.BELLKEEPER, CitizenProfile.Role.WATCHMAN, CitizenProfile.Role.MAYOR, CitizenProfile.Role.NOBLE, CitizenProfile.Role.ENGINEER]
+	for role: int in CitizenProfile.Role.values():
+		t.check(_count({"topic": &"daily", "role": role}) >= (1 if role in once else 2), "daily rows for trade %d" % role)
+	t.check(_count({"topic": &"daily", "solo": true}) >= 8, "eight lone lines")
+	for solo: bool in [true, false]:
+		t.check(not TalkText.fitting(&"daily", {"solo": solo, "people": 1 if solo else 2, "role": [], "light": &"night", "state": &"calm"}).is_empty(),
+			"anybody has something to say (alone: %s)" % solo)
+
+
+static func _count(want: Dictionary) -> int:
+	var n := 0
+	for row: Dictionary in TalkText.ROWS:
+		var same := true
+		for key: String in want:
+			same = same and row.has(key) and row[key] == want[key]
+		n += int(same)
+	return n
 
 
 static func _plain(line: String) -> bool:

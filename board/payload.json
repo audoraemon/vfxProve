@@ -7,12 +7,12 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**11** in progress · **41** to do · **226** done\n**28** active branches besides Develop-Main\n\n**Since the last update** (<t:1798104079:f>)\n• New: Play test: storybook lettering\n• New: Storybook lettering on every screen",
+     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**11** in progress · **41** to do · **226** done\n**28** active branches besides Develop-Main",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-24T16:21:19+07:00"
+     "timestamp": "2026-12-24T16:30:27+07:00"
     },
     {
      "title": "feat/cw4-land",
@@ -26,7 +26,7 @@
     },
     {
      "title": "feat/cube-review1",
-     "description": "3 commits not in Develop-Main · last commit today\n> feat(cube): the second review - the rite is lost when its believers cannot finish it, the statue wall is gone\n\n_No Ledger task points at this branch._",
+     "description": "4 commits not in Develop-Main · last commit today\n> feat(cube): the Lantern stone says what it does, and only when it matters\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {

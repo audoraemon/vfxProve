@@ -1,12 +1,9 @@
 {
- "hash": "8323950c89db998e",
- "updated": "2026-12-24T16:21:19+07:00",
+ "hash": "db188c246f7ac18f",
+ "updated": "2026-12-24T16:30:27+07:00",
  "changes": {
-  "date": "<t:1798104079:f>",
-  "items": [
-   "New: Play test: storybook lettering",
-   "New: Storybook lettering on every screen"
-  ]
+  "date": "<t:1798104627:f>",
+  "items": []
  },
  "snapshot": {
   "project": {
@@ -2594,10 +2591,10 @@
    },
    {
     "name": "feat/cube-review1",
-    "ahead": 3,
+    "ahead": 4,
     "behind": 1,
     "date": "2026-12-24",
-    "subject": "feat(cube): the second review - the rite is lost when its believers cannot finish it, the statue wall is gone",
+    "subject": "feat(cube): the Lantern stone says what it does, and only when it matters",
     "pushed": true
    },
    {

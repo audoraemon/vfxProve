@@ -1,7 +1,7 @@
 class_name OptionsPanel
 extends Control
 ## The Options panel (v0.11.2, spec §2.1): three volume bars of ten steps -- Music, Sounds, Interface -- the Zoom out bar (how far the camera may pull back) and
-## the Short transitions tick box (the descend transition: no vortex and no dive, TOGGLES) -- over the pause menu or the title. A change applies at once; closing saves. It lives under whichever menu opened it and eats every click and
+## the Short transitions tick box (the descend transition: no vortex and no dive, TOGGLES) and the Town talk one -- over the pause menu or the title. A change applies at once; closing saves. It lives under whichever menu opened it and eats every click and
 ## key while it is open, so the menu below it does nothing: Esc closes the panel and never resumes the mission.
 
 signal closed
@@ -9,9 +9,10 @@ signal closed
 const TITLE := "OPTIONS"
 ## [settings key, label]
 const ROWS := [["music", "Music"], ["sfx", "Sounds"], ["ui", "Interface"], ["zoom_out", "Zoom out"], ["short_transitions", "Short transitions"],
+	["town_talk", "Town talk"],
 	["tips", "Tips"], ["tips_reset", "Show tips again"]]
 ## The rows that are a tick box (a Settings bool), not a bar: a click on the row's box or Enter flips it.
-const TOGGLES := ["short_transitions", "tips"]
+const TOGGLES := ["short_transitions", "town_talk", "tips"]
 ## The rows that are a button, not a bar or a tick box: Enter or a click asks first (ASK), and only Yes does it.
 const ACTIONS := ["tips_reset"]
 const ASK := "Show every tip again?"
@@ -24,7 +25,7 @@ const BAR_LEFT := 250.0
 const BAR_WIDTH := 220.0
 const BAR_TOP := 92.0
 const BAR_HEIGHT := 14.0
-const ROW_GAP := 28.0
+const ROW_GAP := 25.0
 
 ## The row the keys act on.
 var row := 0
@@ -135,6 +136,7 @@ func toggle() -> void:
 	var now := not bool(_settings.get(key))
 	_settings.set(key, now)
 	_settings.save_to(_path)
+	_settings.apply()  # the game follows at once (Settings.live_talk)
 	if key == "tips" and not now:
 		Tips.turn_off()  # the card closes, the host is told: a guided night held for its cards is let go (F8)
 	UiSound.play(&"ui_click")

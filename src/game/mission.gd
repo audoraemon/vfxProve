@@ -123,6 +123,16 @@ var _hud: Hud
 var _alert: ThreatAlert
 ## Covered-outline (TagOutlines): the tagged people's outlines over what stands in front of them.
 var _outlines: TagOutlines
+## Town Talk: what the town remembers of the night, the citizens' talk and its layer under the HUD. One of each for a
+## battlefield (_talk_act()); all null on a night without talk.
+var _talk_memory: TownMemory
+var _talk: TownTalk
+var _talk_layer: TalkLayer
+var _talk_seed := 0
+## The god's last nights in this town (TownMemory.entry(), newest first) and the nights until its crusade comes (-1: none
+## announced), for the talk. Game sets both before start(); only an Endless Night has any.
+var past_nights: Array = []
+var crusade_in := -1
 ## The centre the wheel zooms about (wheel_zoom()), and where that put the camera: a camera found elsewhere was moved by something else.
 var _wheel_goal := Vector2.ZERO
 var _wheel_at := Vector2.INF
@@ -506,6 +516,7 @@ func start(powers: PackedStringArray, seed_value: int) -> void:
 	_close_legend()
 	_close_info()
 	believer_view = false
+	_talk_seed = seed_value
 	if remembrance != "":
 		powers = PackedStringArray([remembrance])  # Remembrance plays its one power, whatever Game or an R restart passes
 	if powers.is_empty():
@@ -527,6 +538,7 @@ func start(powers: PackedStringArray, seed_value: int) -> void:
 		if is_instance_valid(_crowd):
 			_crowd.clear_mission_hooks()
 	_director = null
+	_drop_talk()  # before the people it holds are cleared
 	if _descent != null:
 		_descent.release()
 		_descent = null
@@ -815,6 +827,74 @@ func _build_act(loadout: PackedStringArray) -> void:
 	_rules.banner.disconnect(hold)
 	_held_banners = held
 	set_ui_hidden(ui_hidden)  # a new act or a restart keeps the interface as the player left it
+	_talk_act()  # last: what it makes comes after every node whose instance order feeds a stagger
+
+
+## Whether this night has Town Talk: not in a memory, a pocket or a war, nor where TownTalk.allowed() says no (headless,
+## benches and captures without --talk).
+func _talk_allowed() -> bool:
+	return TownTalk.allowed(OS.get_cmdline_user_args()) and remembrance == "" and not City.current().pocket() \
+		and not City.current() is WarFieldCity and not CrusadeBook.is_crusade(_def.id)
+
+
+## The past nights and the crusade the talk knows of, as [past, crusade_in]: Game's, or with --talk-past (a --play or a
+## bench has no god to remember any) made-up ones and a crusade 2 nights off.
+static func talk_past(args: PackedStringArray, past: Array, coming: int) -> Array:
+	return [TownMemory.demo(), 2] if "--talk-past" in args else [past, coming]
+
+
+## Town Talk for the act just built. The first makes the memory, the talk and the layer; a later act keeps them and hands
+## them its own rules and HUD.
+func _talk_act() -> void:
+	if not _talk_allowed():
+		return
+	if _talk == null:
+		var known := talk_past(OS.get_cmdline_user_args(), past_nights, crusade_in)
+		_talk_memory = TownMemory.new().setup(String(MissionBook.split_city(_def.id)[0]), known[0],
+			_town.look == Town.Look.NIGHT, known[1])
+		_talk = TownTalk.new().setup(_crowd, _talk_memory, _talk_seed)
+		_talk.name = "TownTalk"
+		add_child(_talk)  # after the crowd: stepped when the people have moved (it steps the memory first)
+		_talk_layer = TalkLayer.new()
+		_talk_layer.name = "TalkLayer"
+		_talk_layer.process_priority = 1  # after the camera has moved, or the marks trail a panning camera by a frame
+		_talk_layer.folded = aim_focused
+		_talk_layer.shown = _talk_shown
+		_bf.hud_layer.add_child(_talk_layer)
+	_talk_memory.watch(_crowd, _bf.ctx.env, _bf.ctx.field)
+	_talk.attach(_rules, _bf.ctx.env)
+	_talk_layer.setup(_talk, _hud, _bf.camera)
+	_talk_layer.visible = not _pause_hidden
+	if _talk_layer.get_index() > _hud.get_index():
+		_bf.hud_layer.move_child(_talk_layer, _hud.get_index())  # drawn under the HUD
+
+
+func _talk_shown() -> bool:
+	return not in_intro() and not _ending and not _pause_hidden and Settings.live_talk
+
+
+## Ends the talk and lets its three parts go (a new night, or the mission leaving).
+func _drop_talk() -> void:
+	if _talk_memory != null:
+		_talk_memory.unwatch()
+		_talk_memory = null
+	if is_instance_valid(_talk):
+		_talk.clear()
+		_talk.attach(null, null)
+	for n: Node in [_talk, _talk_layer]:
+		if not is_instance_valid(n):
+			continue
+		if n.is_inside_tree():
+			n.queue_free()
+		else:
+			n.free()
+	_talk = null
+	_talk_layer = null
+
+
+## This night as the town saw it, for the god's save (TownMemory.seen()); {} on a night without talk.
+func town_night() -> Dictionary:
+	return _talk_memory.seen() if _talk_memory != null else {}
 
 
 ## Hide or show the whole interface (HIDE_UI_KEY): the HUD layer -- the HUD, its tags, its plates -- and the aim on the ground. Hidden,
@@ -983,6 +1063,8 @@ func next_act(powers: PackedStringArray, path := "") -> void:
 		return
 	_close_legend()
 	_close_info()
+	if _talk != null:
+		_talk.clear()
 	var ids := _act.next
 	var id := path if path != "" and ids.has(path) else String(ids[0])
 	if ids.size() > 1:
@@ -1479,6 +1561,8 @@ func _with_descent(res: Dictionary) -> Dictionary:
 		res.merge(_descent.report(_rules))
 		if _believers != null:
 			res["conquest"] = _believers.report(_rules.main_done, _rules.ascended, _reserved())
+	if _talk_memory != null:
+		res["town_night"] = town_night()  # what the town will remember (GodNight.bank())
 	return res
 
 
@@ -2026,6 +2110,8 @@ func set_pause_hidden(on: bool) -> void:
 	_pause_hidden = on
 	if is_instance_valid(_hud):
 		_hud.set_pause_hidden(on)
+	if is_instance_valid(_talk_layer):
+		_talk_layer.visible = not on  # its own switch: a frozen layer would leave its last picture standing
 
 
 ## Stop the world without stopping the menu over it. The whole mission lives under this node, so pausing the
@@ -2068,6 +2154,7 @@ static func draw_war_field(seed_value: int, def: MissionDef) -> void:
 ## Leaving the night by quitting to the menu frees the mission without a new start: the battle's god colour goes with it.
 func _exit_tree() -> void:
 	Tips.screen_gone(self)
+	_drop_talk()
 	if _director is CrusadeDirector:
 		WarPalette.reset()
 

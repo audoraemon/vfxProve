@@ -343,7 +343,7 @@ static func read(file: String) -> GodSlot:
 
 ## The nights `town` remembers of this god, newest first.
 func nights_in(town: String) -> Array:
-	return (town_nights.get(town, []) as Array).duplicate()
+	return (town_nights.get(town, []) as Array).duplicate(true)
 
 
 ## `night` (TownMemory.entry()) becomes the latest thing `town` remembers; an unknown town remembers nothing.

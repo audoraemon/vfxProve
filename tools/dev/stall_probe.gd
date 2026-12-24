@@ -81,6 +81,7 @@ var _join := true
 
 func _initialize() -> void:
 	AnimalPack.enabled = false
+	TownTalk.enabled = false
 	var part := "all"
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--city="):

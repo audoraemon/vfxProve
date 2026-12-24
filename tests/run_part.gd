@@ -41,6 +41,7 @@ func _reset_world() -> void:
 	TownTalk.enabled = false  # nor its talk; test_town_talk steps its own
 	TownTalk.forced = false
 	TownTalk.open_all = false
+	Settings.live_talk = true
 	Settings.live_zoom_out = Settings.ZOOM_OUT_NEAR
 	TownLook.active = Town.Look.CURRENT
 	Town._look_owner = 0

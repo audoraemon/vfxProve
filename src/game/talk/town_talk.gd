@@ -96,6 +96,8 @@ static var open_all := false
 
 var talks: Array = []
 var shouts: Array = []
+## Talks begun since setup() (the dev tools print it: a run with nobody talking proves nothing).
+var started := 0
 ## The rows talk is drawn from, and the chance of stepping down a topic; a test sets its own.
 var rows: Array = []:
 	set(value):
@@ -155,6 +157,7 @@ func setup(crowd: Crowd, memory: TownMemory, seed_value: int) -> TownTalk:
 	_memory = memory
 	_rng.seed = seed_value + SEED_OFFSET
 	_used.clear()
+	started = 0
 	crowd.danger_landed.connect(_on_danger_landed)
 	return self
 
@@ -200,6 +203,10 @@ func step(delta: float) -> void:
 		return
 	_now += delta
 	_memory.step(delta)
+	if not Settings.live_talk:  # switched off in Options: the town goes quiet, its memory goes on
+		if not talks.is_empty() or not shouts.is_empty():
+			clear()
+		return
 	_tags_age += delta
 	if _tags_age >= SCAN_EVERY:
 		_collect_tagged()
@@ -473,6 +480,7 @@ func _start(group: Array, solo: bool) -> void:
 	for i in order.size():
 		(order[i] as Person).talk_on(floorf((i - (order.size() - 1) * 0.5) * SIDE * 2.0))
 	talks.append(t)
+	started += 1
 	if open_all:
 		open(t)
 	_face(t)
@@ -624,7 +632,7 @@ func _on_structure_destroyed(s: Structure, _kind: StringName) -> void:
 ## Talks with anyone within `reach` of one of `areas` end, and up to SHOUTS_MAX of the living there shout the words of
 ## `look`.
 func _alarm(areas: Array[Rect2], reach: float, mark: StringName, look: StringName) -> void:
-	if not is_instance_valid(_crowd):
+	if not is_instance_valid(_crowd) or not Settings.live_talk:
 		return
 	for i in range(talks.size() - 1, -1, -1):
 		var t: Talk = talks[i]

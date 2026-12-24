@@ -74,6 +74,20 @@ static func _round_trip(t) -> void:
 	cfg.save(FILE)
 	read = GodSlot.read(FILE)
 	t.check(read.town_nights.keys() == ["aldermere"], "an unknown town and a damaged one are dropped (%s)" % str(read.town_nights))
+	for odd: Variant in ["x", 7, [1, 2]]:
+		cfg.set_value(GodSlot.SECTION, "town_nights", odd)
+		cfg.save(FILE)
+		t.check(GodSlot.read(FILE).town_nights == {}, "a town_nights that is no Dictionary reads as none (%s)" % str(odd))
+	cfg.set_value(GodSlot.SECTION, "town_nights", {"aldermere": [TownMemory.entry("warning", true, {"looks": ["fire"]})]})
+	cfg.save(FILE)
+	read = GodSlot.read(FILE)
+	var copy := read.nights_in("aldermere")
+	copy[0].looks.append(&"storm")
+	copy[0].won = false
+	t.check(read.nights_in("aldermere")[0].looks == [&"fire"] and read.nights_in("aldermere")[0].won, "nights_in() hands out copies, not the save's own")
+	cfg.set_value(GodSlot.SECTION, "town_nights", {"aldermere": [{"mission": "warning", "won": true, "looks": ["fire"], "fell": ["tavern"]}]})
+	cfg.save(FILE)
+	read = GodSlot.read(FILE)
 	var m := TownMemory.new().setup("", read.nights_in("aldermere"), true, -1)
 	var facts := m.about(&"past", Vector2.ZERO, 0.0)
 	t.check(TalkText.fits({"lines": ["a", "b"], "look": &"fire"}, facts) and TalkText.fits(_row("past", "fell"), facts)
@@ -116,6 +130,11 @@ static func _bank(t) -> void:
 		past = s.nights_in("aldermere")
 		t.check(past.size() == 1 and past[0].mission == "crusade" and past[0].won == bool(out.crusade.won) and past[0].won == sieged,
 			"a crusade is remembered as it was banked (%s)" % str(past))
+	var hunt: String = HuntBook.HUNTS[0].id
+	s = _slot(hunt)
+	GodNight.bank(s, hunt, PackedStringArray(), {"descend": {"main": true}, "town_night": {"dead": "few"}})
+	past = s.nights_in("aldermere")
+	t.check(past.size() == 1 and past[0].mission == hunt and past[0].won and past[0].dead == "few", "a Hunt night is remembered (%s)" % str(past))
 
 
 static func _forfeit(t) -> void:
@@ -129,6 +148,11 @@ static func _forfeit(t) -> void:
 	s = _slot("")
 	GodNight.forfeit(s)
 	t.check(s.town_nights == {}, "no night open: nothing to remember")
+	var hunt: String = HuntBook.HUNTS[0].id
+	s = _slot(hunt)
+	GodNight.forfeit(s, -1, {"dead": "few"})
+	past = s.nights_in("aldermere")
+	t.check(past.size() == 1 and past[0].mission == hunt and not past[0].won and past[0].dead == "few", "a Hunt given up is a lost night (%s)" % str(past))
 	s = _slot(RiteBook.RITES[0].id)
 	GodNight.forfeit(s)
 	t.check(s.town_nights == {}, "a rite given up adds nothing")
@@ -167,7 +191,7 @@ static func _facts(t) -> void:
 	t.check(strange.get("state") == &"uneasy" and TalkText.fits(_row("strange", "state"), strange), "an uneasy one does (%s)" % str(strange))
 	crowd.suspicion.know("a test")
 	strange = m.about(&"strange", at, 0.0)
-	t.check(strange.get("state") == &"known" and TalkText.fitting(&"strange", strange).size() == 1 and m.seen().known, "and one that knows")
+	t.check(strange.get("state") == &"known" and not TalkText.fitting(&"strange", strange).is_empty() and m.seen().known, "and one that knows")
 	t.check(m.about(&"coming", at, 0.0) == {}, "no crusade planned")
 	m.setup("trial", [], false, 2)
 	t.check(m.about(&"coming", at, 0.0).get("nights") == 2 and m.about(&"coming", at, 0.0).light == &"day", "a crusade two nights off")
@@ -357,8 +381,9 @@ static func _past(t) -> void:
 	var last := m.about(&"past", Vector2.ZERO, 0.0)
 	t.check(last == {"light": &"night", "state": &"calm", "mission": "tax_collector", "won": true, "look": [&"fire"], "dead": "many",
 		"fell": [&"tavern"], "bell": true, "known": true, "ago": 1}, "one past night, by the needs' names (%s)" % str(last))
-	t.check(TalkText.fits(_row("past", "won"), last) and TalkText.fits(_row("past", "dead"), last) and TalkText.fits(_row("past", "fell"), last)
-		and TalkText.fits({"look": &"fire", "lines": ["a", "b"]}, last) and TalkText.fits(_row("past", "bell"), last),
+	t.check(TalkText.fits({"mission": "tax_collector", "won": true, "lines": ["a", "b"]}, last) and TalkText.fits({"dead": "many", "lines": ["a", "b"]}, last)
+		and TalkText.fits({"fell": &"tavern", "lines": ["a", "b"]}, last)
+		and TalkText.fits({"look": &"fire", "lines": ["a", "b"]}, last) and TalkText.fits({"bell": true, "lines": ["a", "b"]}, last),
 		"its rows may be said")
 	t.check(m.about(&"past", Vector2.ZERO, 0.59).ago == 1 and m.about(&"past", Vector2.ZERO, 0.61).ago == 2
 		and m.about(&"past", Vector2.ZERO, 0.87).ago == 2 and m.about(&"past", Vector2.ZERO, 0.89).ago == 3

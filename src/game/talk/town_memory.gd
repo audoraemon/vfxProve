@@ -80,6 +80,12 @@ static func clean(raw: Variant) -> Array:
 	return out
 
 
+## Three made-up nights, the newest first, so a play test or a picture can show talk of the past (--talk-past).
+static func demo() -> Array:
+	return [entry("tax_collector", true, {"looks": [&"fire"], "dead": &"few"}), entry("warning", false, {"bell": true}),
+		entry("feud", true, {"dead": &"many", "fell": [&"tavern"]})]
+
+
 ## The word a fallen building is remembered by, or &"" for one nobody would talk of (a wall, a torch, a prop).
 static func word(s: Structure) -> StringName:
 	if TAG_WORDS.has(s.art_tag):

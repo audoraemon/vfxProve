@@ -16,6 +16,8 @@ var ui := 1.0
 var zoom_out := ZOOM_OUT_DEFAULT
 ## Short transitions (descend transition, Options): no vortex and no dive into a night, and the clouds stay only while the town loads.
 var short_transitions := false
+## Town Talk (Options): the marks and words over citizens who talk.
+var town_talk := true
 
 ## The tutorial's tip cards: on until the player turns them off (Options, or the card's own Esc), and the account-wide cards seen (TipBook.GLOBAL).
 var tips := true
@@ -32,6 +34,8 @@ const ZOOM_OUT_STEPS := 10
 ## What Mission.zoom_min() reads: the zoom_out of the Settings last apply()'d (Game's), read live so a change in the pause
 ## Options takes effect on resume. A headless run never applies one, so it keeps the default.
 static var live_zoom_out := ZOOM_OUT_DEFAULT
+## Town Talk's switch as the game reads it (TownTalk, the mission's layer), live, as live_zoom_out is.
+static var live_talk := true
 
 
 ## Read `path`; a missing or damaged file, or a value that is not a number, leaves the default (1.0); numbers clamp to 0..1.
@@ -41,6 +45,7 @@ func load_from(path := PATH) -> Settings:
 	ui = 1.0
 	zoom_out = ZOOM_OUT_DEFAULT
 	short_transitions = false
+	town_talk = true
 	tips = true
 	tips_seen = PackedStringArray()
 	var cf := ConfigFile.new()
@@ -51,6 +56,8 @@ func load_from(path := PATH) -> Settings:
 		zoom_out = clean_zoom_out(float(z))
 	var st: Variant = cf.get_value(VIEW_SECTION, "short_transitions", false)
 	short_transitions = st if typeof(st) == TYPE_BOOL else false  # anything but a bool is damage: the default
+	var talk: Variant = cf.get_value(VIEW_SECTION, "town_talk", true)
+	town_talk = talk if typeof(talk) == TYPE_BOOL else true  # anything but a bool is damage: on
 	var tp: Variant = cf.get_value(VIEW_SECTION, "tips", true)
 	tips = tp if typeof(tp) == TYPE_BOOL else true  # anything but a bool is damage: on
 	var seen: Variant = cf.get_value(TIPS_SECTION, "seen", PackedStringArray())
@@ -72,6 +79,7 @@ func save_to(path := PATH) -> void:
 		cf.set_value(SECTION, key, snappedf(float(get(key)), 0.001))
 	cf.set_value(VIEW_SECTION, "zoom_out", snappedf(zoom_out, 0.001))
 	cf.set_value(VIEW_SECTION, "short_transitions", short_transitions)
+	cf.set_value(VIEW_SECTION, "town_talk", town_talk)
 	cf.set_value(VIEW_SECTION, "tips", tips)
 	cf.set_value(TIPS_SECTION, "seen", tips_seen)
 	cf.save(path)
@@ -80,6 +88,7 @@ func save_to(path := PATH) -> void:
 ## Put every volume on its bus. A bus the layout lacks is skipped (test_audio_mix says so when the layout did not load).
 func apply() -> void:
 	live_zoom_out = zoom_out
+	live_talk = town_talk
 	for key: String in BUSES:
 		var i := AudioServer.get_bus_index(BUSES[key])
 		if i >= 0:

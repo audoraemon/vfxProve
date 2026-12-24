@@ -332,6 +332,7 @@ const SUITES := [
 	"res://tests/test_town_talk_text.gd",
 	"res://tests/test_town_talk.gd",
 	"res://tests/test_talk_layer.gd",
+	"res://tests/test_town_talk_mission.gd",
 	"res://tests/test_informer.gd",
 	"res://tests/test_tier2_wishes.gd",
 	"res://tests/test_tier2_board.gd",
@@ -623,6 +624,7 @@ func _reset_world() -> void:
 	TownTalk.enabled = false  # nor its talk; test_town_talk steps its own
 	TownTalk.forced = false
 	TownTalk.open_all = false
+	Settings.live_talk = true
 	Settings.live_zoom_out = Settings.ZOOM_OUT_NEAR  # the zoom-out limit a suite set
 	TownLook.active = Town.Look.CURRENT
 	Town._look_owner = 0

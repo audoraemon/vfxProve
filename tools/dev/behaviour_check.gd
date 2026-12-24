@@ -4,6 +4,8 @@ extends SceneTree
 ##
 ## usage: godot --path . --fixed-fps 60 --audio-driver Dummy -s tools/dev/behaviour_check.gd -- --scenario=calm
 ##   [--seconds=60] [--shots]
+##   --talk (Town Talk): the citizens talk, every talk opened; prints `BEHAVIOUR talks=<n>`. Without it there is no talk.
+##          Either way the checksum is the same: talk is decoration.
 ##   --dev-tree, --god=<type>:<tier>, --level=<n> (god P1, C6; spec §5.2's per-type win check): --dev-tree turns GodTree.dev_fill on for
 ##          the run; --god restricts the drafted loadout to GodTree.keys_for(type, tier) (tier 1 when omitted) -- a key outside it prints
 ##          `BEHAVIOUR refused scenario=<s> god=<type>:<tier> outside=<k1,k2>` and quits 1 (gate.sh reads that as a FAIL), else the run
@@ -528,6 +530,8 @@ func _initialize() -> void:
 	Rules.pace = BOT_PACE.duplicate()
 	AnimalPack.enabled = false  # the references are of the town without its animals (AnimalPack)
 	Children.enabled = false  # nor its children (Children)
+	TownTalk.enabled = "--talk" in OS.get_cmdline_user_args()  # nor its talk; --talk plays with it, and must change nothing
+	TownTalk.open_all = TownTalk.enabled
 	mission = load("res://scenes/mission.tscn").instantiate()
 	mission.exit_on_refusal = false
 	mission.unhosted_ok = true  # its throw-away _ready() start runs the default mission, which a non-home --city= does not host; _run() resets this
@@ -943,6 +947,8 @@ func _run() -> void:
 		for tr in mission._descent.traits:
 			# Civilization Traits (step 1): what each trait did, for the win table (tools/dev/civ_traits_table.sh); not in any checksum.
 			print("BEHAVIOUR trait=%s gain=%d cost=%d" % [tr.def.id, tr.gain, tr.cost])
+	if TownTalk.enabled:
+		print("BEHAVIOUR talks=%d" % (mission._talk.started if mission._talk != null else 0))  # not in any checksum
 	print("BEHAVIOUR checksum=%d" % _checksum())
 	quit()
 

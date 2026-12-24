@@ -57,7 +57,7 @@ const POWERS := [
 			{"START_LEVEL": 0.6, "REACH": 1.2, "cooldown": 12.0},
 			{"START_LEVEL": 0.65, "REACH": 1.4, "cooldown": 11.0, "twist": true, "twist_text": "Fire Trail: burning ground round the house, or behind the man"}]},
 	{"key": "deathmark", "name": "Death Mark", "path": "res://src/fx/death/death_mark.gd",
-		"blurb": "One grows frail and dies. The body draws a crowd. The mark may jump.",
+		"blurb": "One grows frail and dies. The body draws a crowd. The mark may pass.",
 		"dp": 1, "cooldown": 2.0, "aim": "click",
 		"shape": "one grows frail and slow, dies in 4.5 s; the body draws a crowd, and from level 2 the mark passes to one who comes to look (1, 2, then 3 times)",
 		"quiet": true, "authority": "death",

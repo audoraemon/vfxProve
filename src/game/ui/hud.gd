@@ -66,6 +66,7 @@ const LANTERN_RED := Color("c8342a")
 ## The act's next timed events (v0.09), centred under the clock and the rite's bar: one line each.
 const EVENTS_TOP := 44.0
 ## The strip's left edge keeps right of the how-to-win plate's widest reach (2 + HINT_W + 10) and a 4 px margin.
+const LABEL_SLIDE := 48.0  ## how far an arrow's label may slide off the one before it (_slid_clear)
 const EVENTS_LEFT_MIN := 252.0
 ## Halcyon's Gaze under the clock (v0.10), where the Banishing Rite's bar would sit (an Unaware town has no rite).
 const GAZE_BAR := Vector2(120.0, 4.0)
@@ -1377,10 +1378,32 @@ static func tag_layout(tags: Array[MapTag], xf: Transform2D, view: Vector2, keep
 		var clear := true
 		for p in placed:
 			clear = clear and not r.intersects(p)
+		if not clear and String(e.mode) == "arrow":  # two arrows side by side: the later one's words slide off the first's before they are dropped
+			r = _slid_clear(r, placed, view)
+			clear = r.has_area()
+			if clear:
+				e.label = r
 		if clear:
 			placed.append(r)
 			e.show = true
 	return out
+
+
+## The plate `r` moved sideways, by the least that clears every plate in `placed` and at most LABEL_SLIDE, inside the screen; Rect2() if
+## nothing near is free.
+static func _slid_clear(r: Rect2, placed: Array[Rect2], view: Vector2) -> Rect2:
+	var best := Rect2()
+	for p in placed:
+		if not r.intersects(p):
+			continue
+		for x: float in [floorf(p.position.x - r.size.x - 1.0), ceilf(p.end.x + 1.0)]:
+			var to := Rect2(Vector2(x, r.position.y), r.size)
+			var free := absf(x - r.position.x) <= LABEL_SLIDE and x >= 0.0 and to.end.x <= view.x
+			for q in placed:
+				free = free and not to.intersects(q)
+			if free and (not best.has_area() or absf(x - r.position.x) < absf(best.position.x - r.position.x)):
+				best = to
+	return best
 
 
 ## Where the arrow for a point outside `frame` sits (v0.10 M6): on the line from the frame's centre to it, on the frame's edge. v0.11

@@ -213,7 +213,7 @@ const LANTERN := {
 ## The Warning's board-night lines for the phases whose shared line names only "kill" (T1-R12): board only, so the single-star Warning and
 ## The Omen keep WARNING_RELAY and WARNING_BELL. Three playstyles each (kill, lead or banish, confuse).
 const BOARD_LINES := {
-	"warning.relay": "Someone saw: a witness (gold) carries the warning on. Kill him unseen (red), lead or banish him out of the walls, or confuse him.",
+	"warning.relay": "A witness (gold) carries the warning on. Kill him unseen (red), lead or banish him out of the walls, or confuse him.",
 	"warning.bell": "The bell is called. Kill its ringer (gold) unseen, lead or banish him, or confuse him, or he runs for the Temple.",
 }
 

@@ -1,0 +1,595 @@
+class_name TownTalk
+extends Node
+## Town Talk's brain: finds citizens standing together, gives each group a topic and a mark, plays its lines once it is
+## opened, and lets people shout at a danger. It draws nothing (TalkLayer reads `talks` and `shouts`) beyond how a talking
+## person is drawn (Person.talk_on()). Decoration only: it moves nobody, changes no mind, and draws every random number
+## from its own generator.
+
+## How near people stand to talk, and how far apart they may drift before the talk ends, in units.
+const REACH := 1.3
+const BREAK := 2.0
+const GROUP_MAX := 3
+## Talkers are drawn this many pixels to each side of where they stand, so two on one spot are both seen.
+const SIDE := 3.5
+## Citizens looked at in one frame, and seconds from one search of the town to the next.
+const SCAN_SLICE := 64
+const SCAN_EVERY := 0.5
+## Talks whose people are looked over in one frame, in turn, and new talks started in one frame at most: a town full of
+## talk would otherwise be the whole crowd every frame.
+const CHECK_SLICE := 16
+const STARTS_SLICE := 4
+## Seconds a group rests after its talk (from, to).
+const REST := Vector2(6, 14)
+## The shortest and longest a line stays, in seconds.
+const LINE := Vector2(2.5, 4)
+## Seconds a talk that nobody opened lasts (from, to).
+const UNOPENED := Vector2(8, 14)
+const SHOUTS_MAX := 4
+const SHOUT_SECONDS := 1.2
+## A danger ends talks, and finds its shouters, this far beyond its radius.
+const DANGER_REACH := 6.0
+## The chance a topic that is true is passed over for the next one.
+const STEP_DOWN := 0.35
+## With fewer talks than this in view, one person alone may mutter.
+const QUIET := 3
+const SEED_OFFSET := 73
+## How far outside the camera's rect a person still counts as in view, in pixels.
+const VIEW_MARGIN := 64.0
+## The mark a danger's or a deed's look is drawn with.
+const LOOK_MARKS := {&"lightning": &"lightning", &"fire": &"fire", &"storm": &"wind", &"flood": &"water", &"quake": &"crack",
+	&"miasma": &"sick", Suspicion.UNNATURAL: &"eye", Suspicion.NOISE: &"eye"}
+
+
+## One conversation, or one shout.
+class Talk:
+	## Who is in it, the first speaker first. Untyped: any of them may be freed.
+	var people: Array = []
+	var ids: Array[int] = []
+	var topic: StringName
+	var mark: StringName
+	## &"daily", &"worry", &"fear" or &"faith".
+	var mood: StringName
+	## Empty until opened.
+	var lines := PackedStringArray()
+	## Who says each line, as places in `people`.
+	var by: Array = [0]
+	var line := 0
+	## Seconds since it began.
+	var age := 0.0
+	var shout := false
+	## What was true when it began: its rows are picked by these.
+	var facts := {}
+	## Seconds the present line (or the whole unopened talk) has lasted, and is to last.
+	var waited := 0.0
+	var hold := 0.0
+
+	## Who says the present line; null if that one has been freed.
+	func speaker() -> Variant:
+		return _sayer(line)
+
+	## Who said the line before; null when there is none.
+	func speaker_before() -> Variant:
+		return _sayer(line - 1) if line > 0 else null
+
+	func text() -> String:
+		return lines[line] if line < lines.size() else ""
+
+	## The line before the present one, or "".
+	func before() -> String:
+		return lines[line - 1] if line > 0 and line - 1 < lines.size() else ""
+
+	func _sayer(at: int) -> Variant:
+		if people.is_empty():
+			return null
+		var place: int = by[at % by.size()]
+		var p: Variant = people[mini(place, people.size() - 1)]
+		return p if is_instance_valid(p) else null
+
+
+## Whether there is talk at all.
+static var enabled := true
+## Talk even headless or in a scripted run; only tests and dev tools set it.
+static var forced := false
+## Every talk is opened as it begins (dev tools and tests): nobody is there to zoom in.
+static var open_all := false
+
+var talks: Array = []
+var shouts: Array = []
+## The rows talk is drawn from, and the chance of stepping down a topic; a test sets its own.
+var rows: Array = TalkText.ROWS
+var step_down := STEP_DOWN
+
+var _crowd: Crowd
+var _memory: TownMemory
+var _rules: Variant = null
+var _rng := RandomNumberGenerator.new()
+var _now := 0.0
+## Rows said this night, as indexes in `rows`.
+var _used := {}
+## Instance ids: in a talk or shouting (-> its Talk), resting (-> until when), carrying a tag.
+var _busy := {}
+var _rest := {}
+var _tagged := {}
+## The search under way: who may talk, by grid cell, read a slice a frame and then grouped a slice a frame.
+var _found: Array = []
+var _grid := {}
+var _alone: Array = []
+var _cursor := 0
+var _scanning := false
+var _grouping := false
+var _since := SCAN_EVERY
+## Where the looking over of talks has got to.
+var _check := 0
+
+
+static func allowed(args: PackedStringArray) -> bool:
+	if not enabled:
+		return false
+	if forced or "--talk" in args:
+		return true
+	for flag: String in ["--flow-test", "--mission-test", "--bench", "--capture"]:
+		if flag in args:
+			return false
+	return DisplayServer.get_name() != "headless"
+
+
+## A new night in `crowd`'s town: nothing said yet. `memory` is stepped from here.
+func setup(crowd: Crowd, memory: TownMemory, seed_value: int) -> TownTalk:
+	clear()
+	if is_instance_valid(_crowd) and _crowd.danger_landed.is_connected(_on_danger_landed):
+		_crowd.danger_landed.disconnect(_on_danger_landed)
+	_crowd = crowd
+	_memory = memory
+	_rng.seed = seed_value + SEED_OFFSET
+	_used.clear()
+	crowd.danger_landed.connect(_on_danger_landed)
+	return self
+
+
+## The act's rules, for the tags their directors hang on people.
+func attach(rules: Rules) -> void:
+	_rules = rules
+
+
+## Ends every talk and shout and starts the search over. What was said stays said.
+func clear() -> void:
+	while not talks.is_empty():
+		_end(talks.back(), false)
+	shouts.clear()
+	_busy.clear()
+	_rest.clear()
+	_tagged.clear()
+	_found.clear()
+	_grid.clear()
+	_alone.clear()
+	_scanning = false
+	_grouping = false
+	_since = SCAN_EVERY
+
+
+func _process(delta: float) -> void:
+	step(delta)
+
+
+func _exit_tree() -> void:
+	clear()
+
+
+func step(delta: float) -> void:
+	if not is_instance_valid(_crowd):
+		return
+	_now += delta
+	_memory.step(delta)
+	_step_shouts(delta)
+	_step_talks(delta)
+	_search(delta)
+
+
+## Gives a talk its words: an unused row that fits, or a used one when none is left. Nothing for a shout, or one open.
+func open(t: Talk) -> void:
+	if t.shout or not t.lines.is_empty():
+		return
+	for p: Variant in t.people:
+		if not is_instance_valid(p):
+			return
+	var fit := _fitting(t.topic, t.facts)
+	var fresh := _unused(fit)
+	if not fresh.is_empty():
+		fit = fresh
+	if fit.is_empty():
+		return
+	var at: int = fit[_rng.randi_range(0, fit.size() - 1)]
+	var row: Dictionary = rows[at]
+	_used[at] = true
+	if row.has("role"):
+		_put_first(t, int(row.role))
+	t.by = row.get("by", [0] if row.get("solo", false) else TalkText.BY)
+	t.lines = PackedStringArray(row.lines)
+	t.line = 0
+	t.waited = 0.0
+	t.hold = _seconds(t.lines[0])
+	_face(t)
+
+
+static func _seconds(line: String) -> float:
+	return clampf(1.2 + 0.065 * line.length(), LINE.x, LINE.y)
+
+
+func _step_shouts(delta: float) -> void:
+	for i in range(shouts.size() - 1, -1, -1):
+		var s: Talk = shouts[i]
+		s.age += delta
+		var p: Variant = s.people[0]
+		if s.age >= SHOUT_SECONDS or not is_instance_valid(p) or not p.is_alive() or p.inside or p.parked:
+			_busy.erase(s.ids[0])
+			shouts.remove_at(i)
+
+
+## Every talk's lines keep time; its people are looked over only in its turn, so a walker's talk ends within a few frames.
+func _step_talks(delta: float) -> void:
+	for i in range(talks.size() - 1, -1, -1):
+		var t: Talk = talks[i]
+		t.age += delta
+		t.waited += delta
+		if t.waited < t.hold:
+			continue
+		if t.line + 1 >= t.lines.size():
+			_end(t, true)
+			continue
+		t.line += 1
+		t.waited = 0.0
+		t.hold = _seconds(t.lines[t.line])
+		_face(t)
+	for n in mini(CHECK_SLICE, talks.size()):
+		_check = (_check if _check < talks.size() else 0)
+		var t: Talk = talks[_check]
+		if _holds(t):
+			_face(t)  # a step he took may have turned him
+			_check += 1
+		else:
+			_end(t, true)
+
+
+## Whether everyone in it may still talk and none has drifted off.
+func _holds(t: Talk) -> bool:
+	for i in t.people.size():
+		var p: Variant = t.people[i]
+		if not is_instance_valid(p) or not _free_to_talk(p):
+			return false
+		for j in i:
+			if p.ground_pos.distance_to(t.people[j].ground_pos) > BREAK:
+				return false
+	return true
+
+
+func _end(t: Talk, rest: bool) -> void:
+	talks.erase(t)
+	var until := _now + _rng.randf_range(REST.x, REST.y)
+	for i in t.people.size():
+		_busy.erase(t.ids[i])
+		if rest:
+			_rest[t.ids[i]] = until
+		var p: Variant = t.people[i]
+		if is_instance_valid(p):
+			p.talk_off()
+
+
+## Each turns to the middle of the others; nobody while one of them has been freed (its turn to be looked over ends it).
+func _face(t: Talk) -> void:
+	if t.people.size() < 2:
+		return
+	for p: Variant in t.people:
+		if not is_instance_valid(p):
+			return
+	for p: Variant in t.people:
+		var sum := Vector2.ZERO
+		for other: Variant in t.people:
+			if other != p:
+				sum += other.position + other.draw_shift
+		p.talk_face(sum / float(t.people.size() - 1))
+
+
+## `p` is a valid person who has nothing better to do and nothing hanging over him.
+func _free_to_talk(p: Person) -> bool:
+	return p.is_alive() and p.state == DummyEnemy.State.WANDER and not p.soldier and not p.inside and not p.parked \
+		and p.mind == Person.Mind.CALM and not p.has_goal() and p.statuses.is_empty() \
+		and not _tagged.has(p.get_instance_id()) and not _crowd.held_by_mission(p)
+
+
+func _in_view(p: Person) -> bool:
+	return not Person.view.has_area() or Person.view.grow(VIEW_MARGIN).has_point(p.position)
+
+
+static func _cell(at: Vector2) -> Vector2i:
+	return Vector2i((at / REACH).floor())
+
+
+## Every SCAN_EVERY the town is searched again: a slice of the citizens a frame into a grid, then a slice of those found
+## into groups.
+func _search(delta: float) -> void:
+	_since += delta
+	if _grouping:
+		_group_slice()
+		return
+	if not _scanning:
+		if _since < SCAN_EVERY:
+			return
+		_since = 0.0
+		_collect_tagged()
+		_found.clear()
+		_grid.clear()
+		_alone.clear()
+		_cursor = 0
+		_scanning = true
+	var all: Array = _crowd.citizens
+	for i in range(_cursor, mini(_cursor + SCAN_SLICE, all.size())):
+		var p: Variant = all[i]
+		if not is_instance_valid(p) or not _in_view(p) or not _available(p):
+			continue
+		var cell := _cell(p.ground_pos)
+		if not _grid.has(cell):
+			_grid[cell] = []
+		_grid[cell].append(p)
+		_found.append(p)
+	_cursor += SCAN_SLICE
+	if _cursor >= all.size():
+		_scanning = false
+		_grouping = true
+		_cursor = 0
+
+
+## Free to talk and neither talking already nor resting.
+func _available(p: Person) -> bool:
+	var id := p.get_instance_id()
+	return not _busy.has(id) and float(_rest.get(id, 0.0)) <= _now and _free_to_talk(p)
+
+
+func _group_slice() -> void:
+	var looked := 0
+	var before := talks.size()
+	while _cursor < _found.size() and looked < SCAN_SLICE and talks.size() - before < STARTS_SLICE:
+		var p: Variant = _found[_cursor]
+		_cursor += 1
+		looked += 1
+		if not is_instance_valid(p) or not _available(p):
+			continue
+		var group := _group_of(p)
+		if group.size() > 1:
+			_start(group, false)
+		else:
+			_alone.append(p)
+	if _cursor < _found.size():
+		return
+	_grouping = false
+	_mutter()
+
+
+## `seed_person` and the nearest of those around who are within REACH of him and of each other.
+func _group_of(seed_person: Person) -> Array:
+	var near: Array = []
+	var home := _cell(seed_person.ground_pos)
+	for x in range(-1, 2):
+		for y in range(-1, 2):
+			for p: Variant in _grid.get(home + Vector2i(x, y), []):
+				if not is_instance_valid(p) or p == seed_person:
+					continue
+				var d: float = seed_person.ground_pos.distance_to(p.ground_pos)
+				if d <= REACH:
+					near.append([d, p.get_instance_id(), p])
+	near.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0] or (a[0] == b[0] and a[1] < b[1]))
+	var group: Array = [seed_person]
+	for entry: Array in near:
+		var p: Person = entry[2]
+		if group.size() >= GROUP_MAX:
+			break
+		if _available(p) and group.all(func(other: Variant) -> bool: return other.ground_pos.distance_to(p.ground_pos) <= REACH):
+			group.append(p)
+	return group
+
+
+## In a quiet view, one of those left standing alone says a lone line.
+func _mutter() -> void:
+	var seen := 0
+	for t: Talk in talks:
+		var p: Variant = t.people[0]
+		if is_instance_valid(p) and _in_view(p):
+			seen += 1
+	if seen >= QUIET or _alone.is_empty():
+		return
+	var one: Variant = _alone[_rng.randi_range(0, _alone.size() - 1)]
+	if is_instance_valid(one) and _available(one):
+		_start([one], true)
+
+
+func _start(group: Array, solo: bool) -> void:
+	var roles: Array = []
+	var believer := false
+	var at := Vector2.ZERO
+	for p: Person in group:
+		at += p.ground_pos / float(group.size())
+		if p.profile != null:
+			roles.append(int(p.profile.role))
+			believer = believer or p.profile.faith == CitizenProfile.Faith.BELIEVER
+	var t := Talk.new()
+	if not _pick_topic(t, at, roles, believer, group.size(), solo):
+		return
+	t.people = group
+	for p: Person in group:
+		t.ids.append(p.get_instance_id())
+		_busy[p.get_instance_id()] = t
+	t.hold = _rng.randf_range(UNOPENED.x, UNOPENED.y)
+	# Side by side in the order they already stand across the screen, so nobody is drawn through another.
+	var order := group.duplicate()
+	order.sort_custom(func(a: Person, b: Person) -> bool:
+		return a.position.x < b.position.x or (a.position.x == b.position.x and a.get_instance_id() < b.get_instance_id()))
+	for i in order.size():
+		(order[i] as Person).talk_on(floorf((i - (order.size() - 1) * 0.5) * SIDE * 2.0))
+	talks.append(t)
+	if open_all:
+		open(t)
+	_face(t)
+
+
+## Gives `t` the first topic that is true here, stepping down now and then; false when there is nothing to start (a lone
+## person with no lone line to say).
+func _pick_topic(t: Talk, at: Vector2, roles: Array, believer: bool, people: int, solo: bool) -> bool:
+	var counts := {}
+	for other: Talk in talks:
+		counts[other.topic] = int(counts.get(other.topic, 0)) + 1
+	for topic: StringName in TalkText.TOPICS:
+		var facts := _memory.about(topic, at, _rng.randf())
+		if facts.is_empty() or (topic == &"faith" and not believer):
+			continue
+		facts["role"] = roles
+		facts["people"] = people
+		facts["solo"] = solo
+		if topic != &"daily":
+			if _unused(_fitting(topic, facts)).is_empty():
+				continue
+			if talks.size() >= 4 and int(counts.get(topic, 0)) * 2 >= talks.size():
+				continue
+			if _rng.randf() < step_down:
+				continue
+		elif solo and _fitting(topic, facts).is_empty():
+			return false
+		t.topic = topic
+		t.facts = facts
+		t.mark = _mark(topic, facts)
+		t.mood = _mood(topic, facts)
+		return true
+	return false
+
+
+## TalkText.fitting(), over `rows`.
+func _fitting(topic: StringName, facts: Dictionary) -> Array:
+	var found: Array = []
+	for i in rows.size():
+		if rows[i].topic == topic and TalkText.fits(rows[i], facts):
+			found.append(i)
+	return found
+
+
+func _unused(fit: Array) -> Array:
+	return fit.filter(func(i: int) -> bool: return not _used.has(i))
+
+
+## The one of `role` changes places with the first speaker.
+static func _put_first(t: Talk, role: int) -> void:
+	for i in t.people.size():
+		var p: Person = t.people[i]
+		if p.profile != null and int(p.profile.role) == role:
+			var first: Variant = t.people[0]
+			var first_id := t.ids[0]
+			t.people[0] = p
+			t.ids[0] = t.ids[i]
+			t.people[i] = first
+			t.ids[i] = first_id
+			return
+
+
+static func _mark(topic: StringName, facts: Dictionary) -> StringName:
+	match topic:
+		&"now":
+			match facts.event:
+				&"death":
+					return &"skull"
+				&"collapse":
+					return &"crack"
+			return LOOK_MARKS.get(facts.get("look", &""), &"eye")
+		&"strange":
+			return &"eye"
+		&"past":
+			return _past_mark(facts)
+		&"coming":
+			return &"sword"
+		&"tonight":
+			return &"sun"
+	return &"dots"
+
+
+## The old deed a past night is known by.
+static func _past_mark(facts: Dictionary) -> StringName:
+	if facts.mission == "crusade":
+		return &"sword"
+	if facts.dead == "many":
+		return &"skull"
+	if not (facts.look as Array).is_empty():
+		return LOOK_MARKS.get(facts.look[0], &"eye")
+	if not (facts.fell as Array).is_empty():
+		return &"crack"
+	if facts.bell:
+		return &"bell"
+	return &"skull" if facts.dead != "none" else &"eye"
+
+
+static func _mood(topic: StringName, facts: Dictionary) -> StringName:
+	match topic:
+		&"daily", &"faith":
+			return topic
+		&"now", &"strange":
+			var unnatural: bool = topic == &"now" and facts.get("look", &"") == Suspicion.UNNATURAL
+			return &"fear" if unnatural or facts.state == &"known" else &"worry"
+	return &"worry"
+
+
+## Whom the directors, the Lantern, the wishes, the guards' jobs and a witness's thought have tagged, as instance ids.
+func _collect_tagged() -> void:
+	_tagged.clear()
+	var tags: Array = _crowd.thought_tags()
+	if _crowd.guard_jobs != null:
+		tags.append_array(_crowd.guard_jobs.tags())
+	if is_instance_valid(_rules):
+		if _rules.director != null:
+			tags.append_array(_rules.director.tags())
+			tags.append_array(_rules.director.inside_tags())
+		if _rules.lantern != null:
+			tags.append_array(_rules.lantern.tags())
+		if _rules.descent != null:
+			tags.append_array(_rules.descent.tags())
+	for tag: MapTag in tags:
+		if is_instance_valid(tag.who):
+			_tagged[tag.who.get_instance_id()] = true
+
+
+## A danger ends the talk round it, and a few of those there shout.
+func _on_danger_landed(key: String, points: Array[Vector2], radius: float) -> void:
+	var reach := radius + DANGER_REACH
+	for i in range(talks.size() - 1, -1, -1):
+		var t: Talk = talks[i]
+		for p: Variant in t.people:
+			if is_instance_valid(p) and _near(p.ground_pos, points, reach):
+				_end(t, false)
+				break
+	if shouts.size() >= SHOUTS_MAX:
+		return
+	_collect_tagged()
+	var there: Array = []
+	var all: Array = _crowd.citizens
+	for i in all.size():
+		var p: Variant = all[i]
+		if not is_instance_valid(p) or not p.is_alive() or p.soldier or p.inside or p.parked or p.is_asleep():
+			continue
+		var id: int = p.get_instance_id()
+		if _near(p.ground_pos, points, reach) and not _busy.has(id) and not _tagged.has(id) and not _crowd.held_by_mission(p):
+			there.append(p)
+	var look := PowerBook.look(key)
+	while shouts.size() < SHOUTS_MAX and not there.is_empty():
+		var p: Person = there.pop_at(_rng.randi_range(0, there.size() - 1))
+		var s := Talk.new()
+		s.shout = true
+		s.people = [p]
+		s.ids = [p.get_instance_id()]
+		s.topic = &"now"
+		s.mark = LOOK_MARKS.get(look, &"eye")
+		s.mood = &"fear"
+		s.lines = PackedStringArray([TalkText.shout(look, _rng.randi_range(0, 1000))])
+		s.hold = SHOUT_SECONDS
+		_busy[s.ids[0]] = s
+		shouts.append(s)
+
+
+static func _near(at: Vector2, points: Array[Vector2], reach: float) -> bool:
+	for point in points:
+		if at.distance_to(point) <= reach:
+			return true
+	return false

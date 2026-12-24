@@ -330,6 +330,7 @@ const SUITES := [
 	"res://tests/test_market_panic.gd",
 	"res://tests/test_fair_life.gd",
 	"res://tests/test_town_talk_text.gd",
+	"res://tests/test_town_talk.gd",
 	"res://tests/test_informer.gd",
 	"res://tests/test_tier2_wishes.gd",
 	"res://tests/test_tier2_board.gd",
@@ -618,6 +619,9 @@ func _reset_world() -> void:
 	Structure.steady_light = false
 	AnimalPack.enabled = false  # the suite and its checksums run without the town's animals; test_animals turns them on
 	Children.enabled = false  # nor its children; test_children turns them on
+	TownTalk.enabled = false  # nor its talk; test_town_talk steps its own
+	TownTalk.forced = false
+	TownTalk.open_all = false
 	Settings.live_zoom_out = Settings.ZOOM_OUT_NEAR  # the zoom-out limit a suite set
 	TownLook.active = Town.Look.CURRENT
 	Town._look_owner = 0

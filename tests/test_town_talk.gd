@@ -1,0 +1,414 @@
+extends RefCounted
+## Town Talk Task 3: citizens standing together make a talk -- a topic, a mark, lines once it is opened -- and shout at a
+## danger. It moves nobody and draws none of their random numbers; only how a talking person is drawn changes.
+
+const CM := preload("res://tests/test_clear_mind.gd")
+
+## Daily rows of the test's own, so what a pair may say does not hang on the words in TalkText.
+const DAILY: Array = [
+	{"topic": &"daily", "lines": ["one.", "two."]},
+	{"topic": &"daily", "lines": ["three.", "four."]},
+	{"topic": &"daily", "lines": ["five.", "six."]},
+	{"topic": &"daily", "lines": ["seven.", "eight."]},
+	{"topic": &"daily", "lines": ["nine.", "ten."]},
+	{"topic": &"daily", "lines": ["eleven.", "twelve."]},
+]
+
+
+static func run(t) -> void:
+	_allowed(t)
+	_nothing_moves(t)
+	_pair(t)
+	_ends(t)
+	_parked(t)
+	_freed(t)
+	_held(t)
+	_no_repeat(t)
+	_topics(t)
+	_half(t)
+	_lazy(t)
+	_role_speaks_first(t)
+	_shouts(t)
+	_solo(t)
+	_faithful(t)
+	TownTalk.open_all = false
+
+
+## A town with everybody indoors but `count` calm citizens standing side by side, `apart` units from the first, in the
+## market; and a talk over it.
+static func _town(count := 2, apart := 0.4) -> Array:
+	var made := CM._setup()
+	var crowd: Crowd = made[0]
+	var grid: WalkGrid = made[2]
+	var at := grid.nearest_walkable(TownLayout.MARKET_SQUARE.get_center())
+	var people: Array = []
+	for i in crowd.citizens.size():
+		var p: Person = crowd.citizens[i]
+		p.inside = i >= count
+		if i < count:
+			_stand(p, at + Vector2(apart * i, 0.0))
+			people.append(p)
+	var memory := TownMemory.new().setup("warning", [], false, -1)
+	memory.watch(crowd, made[1], made[3])
+	var talk := TownTalk.new().setup(crowd, memory, 5)
+	return [made, crowd, talk, people, at]
+
+
+static func _stand(p: Person, at: Vector2) -> void:
+	p.inside = false
+	p.mind = Person.Mind.CALM
+	p._goal = Vector2.INF
+	p.statuses.clear()
+	p.profile.role = CitizenProfile.Role.RESIDENT
+	p.profile.faith = CitizenProfile.Faith.NONE
+	p.ground_pos = at
+	p._sync_position()
+
+
+static func _end(world: Array) -> void:
+	var talk: TownTalk = world[2]
+	talk.clear()
+	talk.free()
+	CM._done(world[0])
+	TownTalk.open_all = false
+
+
+static func _run(talk: TownTalk, seconds: float) -> void:
+	for i in ceili(seconds / 0.05):
+		talk.step(0.05)
+
+
+## The talk `p` is in, or null.
+static func _of(talk: TownTalk, p: Variant) -> TownTalk.Talk:
+	for t: TownTalk.Talk in talk.talks:
+		if t.people.has(p):
+			return t
+	return null
+
+
+static func _allowed(t) -> void:
+	TownTalk.enabled = true
+	t.check(not TownTalk.allowed(PackedStringArray(["--flow-test"])), "no talk under --flow-test")
+	t.check(TownTalk.allowed(PackedStringArray(["--bench", "--talk"])), "--talk asks for it")
+	t.check(not TownTalk.allowed(PackedStringArray()), "no talk headless")
+	TownTalk.forced = true
+	t.check(TownTalk.allowed(PackedStringArray()), "a test can force it")
+	TownTalk.enabled = false
+	t.check(not TownTalk.allowed(PackedStringArray(["--talk"])), "nothing when it is not enabled")
+	TownTalk.enabled = false
+	TownTalk.forced = false
+
+
+static func _nothing_moves(t) -> void:
+	var made := CM._setup()
+	var crowd: Crowd = made[0]
+	var memory := TownMemory.new().setup("warning", [], false, -1)
+	memory.watch(crowd, made[1], made[3])
+	var talk := TownTalk.new().setup(crowd, memory, 5)
+	var before: Array = []
+	for p in crowd.citizens:
+		before.append([p.ground_pos, p.mind, p.stay_left, p.rng.state])
+	var crowd_rng: int = crowd._rng.state
+	TownTalk.open_all = true
+	var most := 0
+	for i in 1200:
+		talk.step(0.05)
+		most = maxi(most, talk.talks.size())
+	var same := crowd._rng.state == crowd_rng
+	for i in crowd.citizens.size():
+		var p: Person = crowd.citizens[i]
+		same = same and [p.ground_pos, p.mind, p.stay_left, p.rng.state] == before[i]
+	t.check(same, "a minute of talk moves nobody and draws no number of theirs")
+	t.check(most > 0, "and there was talk (%d at once)" % most)
+	talk.clear()
+	var still := true
+	for p in crowd.citizens:
+		still = still and not p.talking and p.draw_shift == Vector2.ZERO
+	t.check(still and talk.talks.is_empty() and talk.shouts.is_empty(), "clear() leaves nobody talking")
+	talk.free()
+	CM._done(made)
+	TownTalk.open_all = false
+
+
+static func _pair(t) -> void:
+	var w := _town()
+	var talk: TownTalk = w[2]
+	var a: Person = w[3][0]
+	var b: Person = w[3][1]
+	_run(talk, 3.0)
+	var held := _of(talk, a)
+	t.check(talk.talks.size() == 1 and held != null and held.people.has(b), "two standing together make one talk")
+	t.check(is_equal_approx(absf(a.draw_shift.x - b.draw_shift.x), 7.0), "drawn 7 px further apart (%s %s)" % [a.draw_shift, b.draw_shift])
+	t.check(a.draw_shift.x == roundf(a.draw_shift.x) and b.draw_shift.x == roundf(b.draw_shift.x), "by whole pixels")
+	t.check(a.talking and b.talking and a._facing == -b._facing and not a._back, "they face each other and talk")
+	var right := a if a.position.x + a.draw_shift.x > b.position.x + b.draw_shift.x else b
+	t.check(right._facing == -1, "the one on the right faces left")
+	t.check(a._draw_origin.x == a.draw_shift.x, "the shift is where it is drawn from")
+	t.check(a._interact_anim() == 13 or not a._own_art(13), "standing in the talk pose")
+	_end(w)
+
+
+static func _ends(t) -> void:
+	for how: String in ["dead", "inside", "frightened", "given a goal", "moved away", "freed"]:
+		var w := _town()
+		var crowd: Crowd = w[1]
+		var talk: TownTalk = w[2]
+		var a: Person = w[3][0]
+		var b: Person = w[3][1]
+		TownTalk.open_all = true
+		talk.rows = DAILY
+		_run(talk, 2.0)
+		t.check(_of(talk, a) != null and _of(talk, a).people.has(b), "%s: they talk first" % how)
+		match how:
+			"dead":
+				b.state = DummyEnemy.State.DEAD
+			"inside":
+				b.inside = true
+			"frightened":
+				b.mind = Person.Mind.FLEE
+			"given a goal":
+				b._goal = b.ground_pos + Vector2(4.0, 0.0)
+			"moved away":
+				b.ground_pos += Vector2(3.0, 0.0)
+			"freed":
+				b.free()
+		talk.step(0.05)
+		t.check(_of(talk, a) == null and not a.talking and a.draw_shift == Vector2.ZERO, "%s ends the talk" % how)
+		t.check(how == "freed" or (not b.talking and b.draw_shift == Vector2.ZERO), "%s: the other too" % how)
+		if how == "freed":
+			crowd.citizens.remove_at(1)
+		_end(w)
+
+
+## A person freed at the other moments a talk reads its people: mid-search, as a line changes, as a danger lands, and
+## before clear(). Any script error fails the suite.
+static func _freed(t) -> void:
+	for when: String in ["mid-search", "as a line changes", "as a danger lands", "before clear()"]:
+		var w := _town(3, 0.2)
+		var crowd: Crowd = w[1]
+		var talk: TownTalk = w[2]
+		var b: Person = w[3][1]
+		talk.rows = DAILY
+		TownTalk.open_all = true
+		if when == "mid-search":
+			talk.step(0.05)
+			t.check(talk.talks.is_empty() and talk._found.size() == 3, "the search takes some frames")
+			b.free()
+			_run(talk, 1.0)
+		else:
+			_run(talk, 1.0)
+			t.check(talk.talks.size() == 1, "%s: they talk first" % when)
+			b.free()
+			match when:
+				"as a line changes":
+					(talk.talks[0] as TownTalk.Talk).waited = 100.0
+					talk.step(0.05)
+				"as a danger lands":
+					var points: Array[Vector2] = [w[4] as Vector2]
+					crowd.danger_landed.emit("ember", points, 1.0)
+				"before clear()":
+					talk.clear()
+		var whole := true
+		for one: TownTalk.Talk in talk.talks:
+			for p: Variant in one.people:
+				whole = whole and is_instance_valid(p)
+		t.check(whole, "%s: no talk keeps a freed person" % when)
+		crowd.citizens.remove_at(1)
+		_end(w)
+
+
+## A parked person leaves the crowd alive, calm and where it stood, and nothing else would end its talk.
+static func _parked(t) -> void:
+	var w := _town()
+	var crowd: Crowd = w[1]
+	var talk: TownTalk = w[2]
+	var a: Person = w[3][0]
+	var b: Person = w[3][1]
+	_run(talk, 1.0)
+	crowd.park(b)
+	talk.step(0.05)
+	t.check(talk.talks.is_empty() and not a.talking and not b.talking and b.draw_shift == Vector2.ZERO, "a parked person talks no more")
+	crowd.unpark(b, b.ground_pos)
+	_end(w)
+
+
+static func _held(t) -> void:
+	var w := _town(4, 0.2)
+	var crowd: Crowd = w[1]
+	var talk: TownTalk = w[2]
+	var held: Person = w[3][0]
+	var tagged: Person = w[3][1]
+	crowd.mission_holds.append(func(p: Person) -> bool: return p == held)
+	crowd._thought_who = tagged
+	crowd._thought_text = "JUST A STORM"
+	crowd._thought_left = 1000.0
+	TownTalk.open_all = true
+	var never := true
+	var others := false
+	for i in 1200:
+		talk.step(0.05)
+		never = never and _of(talk, held) == null and _of(talk, tagged) == null
+		others = others or not talk.talks.is_empty()
+	t.check(never and others, "a held and a tagged person are never in a talk")
+	_end(w)
+
+
+static func _no_repeat(t) -> void:
+	var w := _town()
+	var talk: TownTalk = w[2]
+	talk.rows = DAILY
+	TownTalk.open_all = true
+	var said: Array = []
+	var last: TownTalk.Talk = null
+	for i in 1200:
+		talk.step(0.05)
+		var now := _of(talk, w[3][0])
+		if now != null and now != last:
+			last = now
+			said.append(now.lines[0])
+	var seen := {}
+	for line: String in said:
+		seen[line] = true
+	t.check(said.size() >= 3 and seen.size() == mini(said.size(), DAILY.size()), "no row twice while another is unused (%s)" % [said])
+	_end(w)
+
+
+static func _topics(t) -> void:
+	var w := _town()
+	var crowd: Crowd = w[1]
+	var talk: TownTalk = w[2]
+	var a: Person = w[3][0]
+	talk.step_down = 0.0
+	TownTalk.open_all = true
+	_run(talk, 1.0)
+	var at: Vector2 = w[4]
+	var points: Array[Vector2] = [at + Vector2(1.0, 0.0)]
+	crowd.danger_landed.emit("ember", points, 1.0)
+	t.check(talk.talks.is_empty() and not a.talking, "a danger beside them ends the talk")
+	_run(talk, 2.0)
+	var next := _of(talk, a)
+	t.check(next != null and next.topic == &"now" and next.mark == &"fire" and next.mood == &"worry", "their next talk is of the fire")
+	_end(w)
+
+
+static func _half(t) -> void:
+	var w := _town(20, 0.0)
+	var crowd: Crowd = w[1]
+	var talk: TownTalk = w[2]
+	var at: Vector2 = w[4]
+	for i in w[3].size():
+		# Ten pairs, 4 units from each other.
+		_stand(w[3][i], at + Vector2(4.0 * (i / 2 % 5) - 8.0, 4.0 * (i / 10)))
+	crowd.sign_seen.emit(w[3][0], &"fire", &"calm", &"calm")
+	talk.step_down = 0.0
+	for x in 5:
+		for y in 2:
+			crowd.sign_seen.emit(w[3][x * 2 + y * 10], &"fire", &"calm", &"calm")
+	crowd._thought_left = 0.0  # a witness's thought is a tag, and a tagged person does not talk
+	var rows: Array = []
+	for i in 12:
+		rows.append({"topic": &"now", "lines": ["n%d." % i, "n."]})
+	talk.rows = rows + DAILY
+	_run(talk, 2.0)
+	var counts := {}
+	for t2: TownTalk.Talk in talk.talks:
+		counts[t2.topic] = int(counts.get(t2.topic, 0)) + 1
+	t.check(talk.talks.size() == 10, "ten groups (%d)" % talk.talks.size())
+	t.check(int(counts.get(&"now", 0)) == 5 and int(counts.get(&"daily", 0)) == 5, "no topic but daily on more than half (%s)" % counts)
+	_end(w)
+
+
+static func _lazy(t) -> void:
+	var w := _town()
+	var talk: TownTalk = w[2]
+	talk.rows = DAILY
+	_run(talk, 1.0)
+	var one := _of(talk, w[3][0])
+	t.check(one != null and one.lines.is_empty() and one.text() == "" and one.before() == "" and talk._used.is_empty(),
+		"an unopened talk has no words and uses no row")
+	t.check(one.topic == &"daily" and one.mark == &"dots" and one.mood == &"daily", "daily life is three dots")
+	talk.open(one)
+	t.check(one.line == 0 and one.lines.size() == 2 and one.text() == one.lines[0] and talk._used.size() == 1, "opened, it starts at its first line")
+	var first: Variant = one.speaker()
+	_run(talk, 2.6)
+	t.check(one.line == 1 and one.before() == one.lines[0] and one.speaker() != first and one.speaker_before() == first, "and the other answers")
+	_run(talk, 2.6)
+	t.check(talk.talks.is_empty() and not (w[3][0] as Person).talking, "said out, it is over")
+	_run(talk, 5.0)
+	t.check(talk.talks.is_empty(), "and the group rests")
+	_run(talk, 10.0)
+	t.check(talk.talks.size() == 1, "then talks again")
+	_end(w)
+
+
+static func _role_speaks_first(t) -> void:
+	for baker in 2:
+		var w := _town()
+		var talk: TownTalk = w[2]
+		(w[3][baker] as Person).profile.role = CitizenProfile.Role.BAKER
+		talk.rows = [{"topic": &"daily", "role": CitizenProfile.Role.BAKER, "lines": ["Bread.", "Price."]}]
+		TownTalk.open_all = true
+		_run(talk, 1.0)
+		var one := _of(talk, w[3][0])
+		t.check(one != null and one.speaker() == w[3][baker], "the baker speaks the baker's line first (%d)" % baker)
+		_end(w)
+
+
+static func _shouts(t) -> void:
+	var w := _town(20, 0.05)
+	var crowd: Crowd = w[1]
+	var talk: TownTalk = w[2]
+	_run(talk, 1.0)
+	var points: Array[Vector2] = [w[4] as Vector2]
+	crowd.danger_landed.emit("ember", points, 1.0)
+	var count := talk.shouts.size()
+	t.check(count >= 1 and count <= 4, "1 to 4 shout (%d)" % count)
+	var good := true
+	for s: TownTalk.Talk in talk.shouts:
+		good = good and s.shout and s.mark == &"fire" and s.mood == &"fear" and s.text() in ["Fire!", "Run!", "Get inside!"] and s.speaker() != null
+	t.check(good, "one short thing each, in red")
+	crowd.danger_landed.emit("ember", points, 1.0)
+	t.check(talk.shouts.size() <= 4, "never more than 4")
+	_run(talk, 1.3)
+	t.check(talk.shouts.is_empty(), "and it is over in 1.3 s")
+	crowd.danger_landed.emit("ember", points, 1.0)
+	(talk.shouts[0].speaker() as Person).free()
+	talk.step(0.05)
+	var whole := true
+	for s: TownTalk.Talk in talk.shouts:
+		whole = whole and s.speaker() != null
+	t.check(whole, "a freed one stops shouting")
+	for i in range(crowd.citizens.size() - 1, -1, -1):
+		if not is_instance_valid(crowd.citizens[i]):
+			crowd.citizens.remove_at(i)
+	_end(w)
+
+
+static func _solo(t) -> void:
+	var w := _town(1)
+	var talk: TownTalk = w[2]
+	var a: Person = w[3][0]
+	talk.rows = DAILY
+	_run(talk, 30.0)
+	t.check(talk.talks.is_empty(), "nobody alone talks without a lone line")
+	talk.rows = [{"topic": &"daily", "solo": true, "lines": ["Hm."]}]
+	TownTalk.open_all = true
+	_run(talk, 2.0)
+	var one := _of(talk, a)
+	t.check(one != null and one.people.size() == 1 and one.text() == "Hm." and a.draw_shift == Vector2.ZERO, "one alone mutters a lone line")
+	_end(w)
+
+
+static func _faithful(t) -> void:
+	for faith: int in [CitizenProfile.Faith.FAITHFUL, CitizenProfile.Faith.BELIEVER]:
+		var w := _town()
+		var talk: TownTalk = w[2]
+		(w[3][0] as Person).profile.faith = faith
+		talk.step_down = 0.0
+		talk.rows = [{"topic": &"faith", "lines": ["It answered.", "What did?"]}]
+		_run(talk, 1.0)
+		var one := _of(talk, w[3][0])
+		var believer := faith == CitizenProfile.Faith.BELIEVER
+		t.check(one != null and (one.topic == &"faith") == believer, "faith is for a believer, not the Faithful (%d)" % faith)
+		t.check(not believer or (one.mark == &"dots" and one.mood == &"faith"), "in violet")
+		_end(w)

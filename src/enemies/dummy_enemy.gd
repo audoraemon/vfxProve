@@ -114,6 +114,9 @@ const TAG_HEAD := 18.0
 var sort_bias := 0.0
 ## Where drawing starts relative to the node: the sort bias drawn back out, so the body stays on its feet.
 var _draw_origin := Vector2.ZERO
+## Town Talk: pixels the unit is drawn aside from where it stands, so two on one spot are seen side by side. Drawing
+## only; _sync_position() adds it.
+var draw_shift := Vector2.ZERO
 ## Seconds until the next light reading; spread across units so they do not all sample on the same frame.
 var _light_in := 0.0
 
@@ -551,7 +554,7 @@ func _sync_position() -> void:
 	# still most frames.
 	if at != position:
 		position = at
-	_draw_origin = Vector2(0.0, -bias)
+	_draw_origin = Vector2(0.0, -bias) + draw_shift
 
 
 func _tint(c: Color) -> Color:

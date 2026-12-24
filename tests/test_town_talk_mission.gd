@@ -14,6 +14,7 @@ static func run(t) -> void:
 	await _pause(t)
 	await _result(t)
 	await _from_the_god(t)
+	await _leaving(t)
 	_demo(t)
 	TownTalk.enabled = false
 	TownTalk.forced = false
@@ -56,6 +57,67 @@ static func _wired(sig: Signal, whom: Object) -> int:
 		if (c.callable as Callable).get_object() == whom:
 			n += 1
 	return n
+
+
+## Counts every error line, the engine's own too (the runner's ScriptErrorLog counts only script errors).
+class Errors extends Logger:
+	var seen: Array[String] = []
+
+	func _log_error(_function: String, _file: String, _line: int, code: String, rationale: String, _editor_notify: bool, error_type: int,
+			_script_backtraces: Array[ScriptBacktrace]) -> void:
+		if error_type != ERROR_TYPE_WARNING:
+			seen.append(rationale if rationale != "" else code)
+
+
+## How many connections of `sig` go to any town's memory or talk, an old one's too.
+static func _heard(sig: Signal) -> int:
+	var n := 0
+	for c: Dictionary in sig.get_connections():
+		var whom: Object = (c.callable as Callable).get_object()
+		if whom is TownMemory or whom is TownTalk:
+			n += 1
+	return n
+
+
+## The signals talk listens to on `crowd`, `env` and `field`, with how many of its ears each should have.
+static func _ears(crowd: Crowd, env: EnvironmentField, field: EnemyField) -> Array:
+	return [["sign_seen", crowd.sign_seen, 1], ["danger_landed", crowd.danger_landed, 2], ["became_known", crowd.suspicion.became_known, 1],
+		["rung", crowd.bell.rung, 1], ["structure_destroyed", env.structure_destroyed, 2], ["enemy_killed", field.enemy_killed, 1]]
+
+
+## A restart leaves one ear of each on the new town; leaving lets every one go, and the talk and the layer with it.
+static func _leaving(t) -> void:
+	var errors := Errors.new()
+	OS.add_logger(errors)
+	var m: Mission = await _start(t, MissionBook.WARNING)
+	_chatter(m, 2)
+	var old_crowd := m._crowd
+	m.start(PackedStringArray(), 8)
+	t.check(m._crowd != old_crowd and _heard(old_crowd.sign_seen) == 0 and _heard(old_crowd.danger_landed) == 0,
+		"a restart leaves nothing listening to the old crowd")
+	for ear: Array in _ears(m._crowd, m._bf.ctx.env, m._bf.ctx.field):
+		t.check(_heard(ear[1]) == ear[2], "after a restart %s has %d (%d)" % [ear[0], ear[2], _heard(ear[1])])
+	await t.process_frame
+	_chatter(m, 2)
+	var talk := m._talk
+	var layer := m._talk_layer
+	var ears := _ears(m._crowd, m._bf.ctx.env, m._bf.ctx.field)
+	t.root.remove_child(m)  # leaves the tree with its town still there to be asked
+	for ear: Array in ears:
+		t.check(_heard(ear[1]) == 0, "leaving lets %s go (%d)" % [ear[0], _heard(ear[1])])
+	m.queue_free()
+	await t.process_frame
+	await t.process_frame
+	t.check(not is_instance_valid(talk) and not is_instance_valid(layer), "the talk and the layer are gone")
+	m = await _start(t, MissionBook.WARNING)
+	_chatter(m, 2)
+	talk = m._talk
+	layer = m._talk_layer
+	await _end(t, m)  # and as Game leaves one: queue_free() while it is in the tree
+	await t.process_frame
+	t.check(not is_instance_valid(talk) and not is_instance_valid(layer), "gone with a queue_free too")
+	OS.remove_logger(errors)
+	t.check(errors.seen.is_empty(), "no error line on the way (%d: %s)" % [errors.seen.size(), errors.seen.slice(0, 3)])
 
 
 ## Steps the talk by hand until `n` talks run.

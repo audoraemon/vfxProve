@@ -327,6 +327,10 @@ static func _tips_rows(t, p: OptionsPanel, s: Settings) -> void:
 	for i in OptionsPanel.ROWS.size():
 		inside = inside and OptionsPanel.PANEL.encloses(p.bar_rect(i)) and OptionsPanel.PANEL.encloses(p.box_rect(i))
 	t.check(inside, "every bar and box is inside the panel")
+	var apart := true
+	for i in OptionsPanel.ROWS.size() - 1:
+		apart = apart and not p.hit_rect(i).intersects(p.hit_rect(i + 1)) and p.hit_rect(i).encloses(p.bar_rect(i))
+	t.check(apart, "no click unit belongs to two rows")
 	t.check(Rect2(0, 0, 640, 360).encloses(OptionsPanel.PANEL) and OptionsPanel.PANEL == Rect2(120, 42, 400, 276) and OptionsPanel.BAR_TOP == 92.0,
 		"the panel fits 640x360")
 	var foot_y := OptionsPanel.PANEL.end.y - 12.0

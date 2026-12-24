@@ -879,7 +879,7 @@ func _drop_talk() -> void:
 		_talk_memory.unwatch()
 		_talk_memory = null
 	if is_instance_valid(_talk):
-		_talk.clear()
+		_talk.leave_town()
 		_talk.attach(null, null)
 	for n: Node in [_talk, _talk_layer]:
 		if not is_instance_valid(n):

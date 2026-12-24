@@ -142,22 +142,27 @@ func _init() -> void:
 	rows = TalkText.ROWS
 
 
-static func allowed(args: PackedStringArray) -> bool:
+## Whether a run with `args` has talk. --talk asks for it. Else a script's run (-s: a tool's pictures, probes and benches)
+## has none, nor has a test run, a bench, a capture or a photograph run, nor a headless one. `script_run` and `headless`
+## are this process's own; a test says otherwise.
+static func allowed(args: PackedStringArray, script_run := Engine.get_main_loop().get_script() != null,
+		headless := DisplayServer.get_name() == "headless") -> bool:
 	if not enabled:
 		return false
 	if forced or "--talk" in args:
 		return true
-	for flag: String in ["--flow-test", "--mission-test", "--bench", "--capture"]:
-		if flag in args:
+	if script_run or headless:
+		return false
+	for arg in args:
+		if arg in ["--flow-test", "--mission-test", "--bench"] or arg.begins_with("--capture") or arg.begins_with("--show") \
+				or arg.begins_with("--shots"):
 			return false
-	return DisplayServer.get_name() != "headless"
+	return true
 
 
 ## A new night in `crowd`'s town: nothing said yet. `memory` is stepped from here.
 func setup(crowd: Crowd, memory: TownMemory, seed_value: int) -> TownTalk:
-	clear()
-	if is_instance_valid(_crowd) and _crowd.danger_landed.is_connected(_on_danger_landed):
-		_crowd.danger_landed.disconnect(_on_danger_landed)
+	leave_town()
 	_crowd = crowd
 	_memory = memory
 	_rng.seed = seed_value + SEED_OFFSET
@@ -167,6 +172,14 @@ func setup(crowd: Crowd, memory: TownMemory, seed_value: int) -> TownTalk:
 	_owed = 0.0
 	crowd.danger_landed.connect(_on_danger_landed)
 	return self
+
+
+## Ends every talk and lets the town's people go: nothing more is heard from them.
+func leave_town() -> void:
+	clear()
+	if is_instance_valid(_crowd) and _crowd.danger_landed.is_connected(_on_danger_landed):
+		_crowd.danger_landed.disconnect(_on_danger_landed)
+	_crowd = null
 
 
 ## The act's rules, for the tags their directors hang on people, and its buildings, to shout when one falls. Null for

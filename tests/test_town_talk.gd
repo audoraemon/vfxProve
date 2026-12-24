@@ -96,6 +96,15 @@ static func _allowed(t) -> void:
 	t.check(not TownTalk.allowed(PackedStringArray(["--flow-test"])), "no talk under --flow-test")
 	t.check(TownTalk.allowed(PackedStringArray(["--bench", "--talk"])), "--talk asks for it")
 	t.check(not TownTalk.allowed(PackedStringArray()), "no talk headless")
+	# T-R24: one rule for every tool. Said here as a windowed run, the game's own or a script's.
+	t.check(TownTalk.allowed(PackedStringArray(), false, false) and TownTalk.allowed(PackedStringArray(["--play=warning", "--dev"]), false, false),
+		"the game in a window has talk")
+	t.check(not TownTalk.allowed(PackedStringArray(), true, false), "a script's run (-s) has none")
+	t.check(TownTalk.allowed(PackedStringArray(["--talk"]), true, false), "unless it asks")
+	for arg: String in ["--capture", "--capture-descend=x", "--capture-descend-real=x", "--show=hub", "--shots", "--shots=dir",
+			"--flow-test", "--mission-test", "--bench"]:
+		t.check(not TownTalk.allowed(PackedStringArray([arg]), false, false), "none under %s" % arg)
+		t.check(TownTalk.allowed(PackedStringArray([arg, "--talk"]), false, false), "%s with --talk has it" % arg)
 	TownTalk.forced = true
 	t.check(TownTalk.allowed(PackedStringArray()), "a test can force it")
 	TownTalk.enabled = false

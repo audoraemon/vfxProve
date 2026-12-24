@@ -68,6 +68,12 @@ func bar_rect(i: int) -> Rect2:
 	return Rect2(BAR_LEFT, BAR_TOP + float(i) * ROW_GAP, BAR_WIDTH, BAR_HEIGHT)
 
 
+## Where a click is row `i`'s: its bar and a margin, half the gap to the next row up and down, so no point is two rows'.
+func hit_rect(i: int) -> Rect2:
+	var between := (ROW_GAP - BAR_HEIGHT) * 0.5
+	return bar_rect(i).grow_individual(6.0, between, 6.0, between)
+
+
 ## The tick box of row `i` (a TOGGLES row): a square at the bars' right end, clear of a long label, with On/Off in the bars' value column.
 func box_rect(i: int) -> Rect2:
 	var r := bar_rect(i)
@@ -267,7 +273,7 @@ func _gui_input(event: InputEvent) -> void:
 
 func _bar_at(p: Vector2) -> int:
 	for i in ROWS.size():
-		if bar_rect(i).grow_individual(6.0, 6.0, 6.0, 6.0).has_point(p):
+		if hit_rect(i).has_point(p):
 			return i
 	return -1
 

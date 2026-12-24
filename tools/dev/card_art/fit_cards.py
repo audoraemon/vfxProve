@@ -2,9 +2,9 @@
 
 usage: python tools/dev/card_art/fit_cards.py <raw dir> <out dir>
 
-Writes <out>/<id>.png (scenes, 512x768, COLOURS colours, no dither) and <out>/kit/<piece>.png; prints FRAME_SLICE_PX=<n>.
-Metal pieces are painted once in silver on flat #FF00FF, cut to alpha (hard edge) and recoloured per metal by a
-luminance gradient map (METAL_STOPS).
+Writes <out>/<id>.webp (the oil scenes, 768x1152, full colour) and <out>/kit/<piece>.png; prints FRAME_SLICE_PX=<n>.
+Metal pieces are painted once in silver on flat #FF00FF, cut to alpha (smooth edge) and recoloured per metal by a
+luminance gradient map (METAL_STOPS). The seal, gem, symbols and back keep the first set's COLOURS colours and hard edge.
 """
 import importlib.util
 import sys
@@ -23,18 +23,19 @@ is_key = fit_layers.is_key
 COLOURS = 128
 MEDALLION_MAX = 192  # long side, px (drawn about 24-40 u)
 CARD = (512, 768)
+SCENE = (768, 1152)  # the oil paintings keep their full colour and more of their size
 SCENES = ["warning", "tax_collector", "spoiled_harvest", "lost_lamb", "first_prayers", "three_omens", "feud", "mask", "usurper",
           "trial", "hide_faithful", "silence_witness", "crusade", "miras_house", "broken_lanterns", "bell_ringers",
           "market_panic", "informer", "unknown"]
-# A scene painted again by the other light (make_prompts.RELIGHT): <id>_day.png or <id>_night.png beside <id>.png.
+# A scene painted again by the other light (oil_prompts.CARDS): <id>_day or <id>_night beside <id>.
 TWINS = ["warning_day", "tax_collector_day", "spoiled_harvest_day", "lost_lamb_day", "first_prayers_day", "hide_faithful_day", "silence_witness_day",
          "crusade_day", "miras_house_day", "broken_lanterns_day", "bell_ringers_day", "market_panic_day", "informer_day", "usurper_night", "trial_night"]
 METALS = ["bronze", "silver", "gold", "gilded", "radiant", "dark"]
 METAL_PIECES = ["frame", "banner", "medallion", "plate"]
 # metal -> (shadow, mid, highlight) RGB stops of the luminance gradient map
 METAL_STOPS = {
-    "bronze": ((38, 20, 10), (146, 88, 44), (232, 168, 108)),
-    "silver": ((38, 37, 42), (132, 132, 136), (212, 208, 198)),  # aged silver, a little warm: never brighter than the painting
+    "bronze": ((30, 16, 9), (118, 71, 38), (208, 148, 98)),  # old bronze, dark enough for pale ink
+    "silver": ((36, 33, 30), (142, 135, 124), (216, 208, 192)),  # aged silver, warm beside the oil paint
     "gold": ((58, 36, 6), (204, 152, 24), (255, 230, 110)),  # warm yellow gold
     "gilded": ((46, 8, 14), (176, 82, 58), (240, 160, 124)),  # deeper red-gold, rose undertone, dark shadows
     "radiant": ((130, 108, 78), (240, 224, 186), (255, 253, 244)),  # pale white-gold, near-ivory, highest value
@@ -77,6 +78,17 @@ def cut(img: Image.Image, scale: float) -> Image.Image:
     return fit_layers.despill(out)  # no magenta cast left on the metal
 
 
+def cut_soft(img: Image.Image, scale: float) -> Image.Image:
+    """Key at painted size with a smooth edge: the metal's colour is spread out over the key first, so no magenta is mixed into the rim."""
+    rgb = np.asarray(img.convert("RGB"))
+    op = ndimage.binary_erosion(key_alpha(img), iterations=2)
+    near = ndimage.distance_transform_edt(~op, return_distances=False, return_indices=True)
+    size = (max(1, round(img.width * scale)), max(1, round(img.height * scale)))
+    out = Image.fromarray(rgb[near[0], near[1]]).resize(size, Image.Resampling.LANCZOS).convert("RGBA")
+    out.putalpha(Image.fromarray((op * 255).astype(np.uint8), "L").resize(size, Image.Resampling.BOX))
+    return out
+
+
 def trim(img: Image.Image) -> Image.Image:
     box = img.getchannel("A").getbbox()
     return img.crop(box) if box else img
@@ -85,18 +97,22 @@ def trim(img: Image.Image) -> Image.Image:
 def recolour(img: Image.Image, stops, bend=1.0) -> Image.Image:
     a = np.asarray(img).astype(np.float32)
     lum = (0.299 * a[..., 0] + 0.587 * a[..., 1] + 0.114 * a[..., 2])
-    solid = a[..., 3] > 0
+    solid = a[..., 3] > 128
+    if bend != 1.0:  # the broad sheen would bend into a gold smear across the dark iron: only the engraving's own relief may turn gold
+        k = max(img.size) / 24
+        w = ndimage.gaussian_filter(solid.astype(np.float32), k)
+        lum = lum - ndimage.gaussian_filter(np.where(solid, lum, 0), k) / np.maximum(w, 1e-3) + float(lum[solid].mean())
     lo, hi = np.percentile(lum[solid], [2, 98]) if solid.any() else (0, 255)
     t = np.clip((lum - lo) / max(hi - lo, 1.0), 0, 1) ** bend
     s = np.array(stops, dtype=np.float32)
     rgb = np.where((t < 0.5)[..., None], s[0] + (s[1] - s[0]) * (t * 2)[..., None], s[1] + (s[2] - s[1]) * ((t - 0.5) * 2)[..., None])
     out = np.dstack([rgb, a[..., 3]]).clip(0, 255).astype(np.uint8)
-    return quantize(Image.fromarray(out, "RGBA"))
+    return Image.fromarray(out, "RGBA")
 
 
 def frame_slice_px(frame: Image.Image) -> int:
     """Corner size: how far from each corner the border stops changing (the plain repeating band begins)."""
-    al = np.asarray(frame.getchannel("A")) > 0
+    al = np.asarray(frame.getchannel("A")) > 128
     h, w = al.shape
     best = 0
     # thickness of the border along each edge, per position; the corner ends where it settles to its middle value
@@ -196,18 +212,18 @@ def main():
     for n in SCENES + TWINS:
         im = src(n)
         if im is not None:
-            quantize(im.convert("RGB").resize(CARD, Image.Resampling.BOX)).convert("RGB").save(out / f"{n}.png")
+            im.convert("RGB").resize(SCENE, Image.Resampling.LANCZOS).save(out / f"{n}.webp", quality=95, method=6)
 
     slice_px = None
     for p in METAL_PIECES:
         im = src(p)
         if im is None:
             continue
-        master = cut(im, CARD[0] / im.width) if p == "frame" else trim(cut(im, 0.5))
+        master = cut_soft(im, CARD[0] / im.width) if p == "frame" else trim(cut_soft(im, 0.5))
         if p == "medallion" and max(master.size) > MEDALLION_MAX:
-            master = cut_scaled(master, MEDALLION_MAX / max(master.size))
+            master = master.resize([round(v * MEDALLION_MAX / max(master.size)) for v in master.size], Image.Resampling.LANCZOS)
         if p == "frame":
-            master = master.resize(CARD, Image.Resampling.NEAREST) if master.size != CARD else master
+            master = master.resize(CARD, Image.Resampling.LANCZOS) if master.size != CARD else master
             slice_px = frame_slice_px(master)
         for m in METALS:
             recolour(master, METAL_STOPS[m], DARK_BEND.get(p, 1.0) if m == "dark" else 1.0).save(kit / f"{p}_{m}.png")

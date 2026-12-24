@@ -1,7 +1,7 @@
 extends SceneTree
 ## Every painted mission card on one sheet, drawn by TarotCard as the World Map draws it (art review).
 ## usage: godot --path . --script res://tools/dev/card_art/gallery.gd -- --out=<file.png> --look=night|day   (every card that can be dealt by it)
-## --fan=<n> draws the cards at the size of an n-card fan (default 1); --no-ink leaves the lettering out and prints where it goes.
+## --only=<id>,<id> draws just those. --fan=<n> draws the cards at the size of an n-card fan (default 1); --no-ink leaves the lettering out and prints where it goes.
 ## The marks are samples, so each state is on show: seal, broken seal, laurel with and without a time, lost.
 
 const SCALE := 2.0
@@ -18,6 +18,7 @@ func _run() -> void:
 	var look := "night"
 	var fan := 1
 	var inked := true
+	var only := PackedStringArray()
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--out="):
 			out = a.trim_prefix("--out=")
@@ -25,13 +26,17 @@ func _run() -> void:
 			look = a.trim_prefix("--look=")
 		if a.begins_with("--fan="):
 			fan = int(a.trim_prefix("--fan="))
+		if a.begins_with("--only="):
+			only = a.trim_prefix("--only=").split(",")
 		if a == "--no-ink":
 			inked = false
 	var size := WorldMap.card_rect(0, fan).size
 	var faces: Array[Dictionary] = []
 	var god := GodSlot.make(1, "ruin", 77)
 	var ids: Array = Array(MissionCardArt.PAINTED).filter(func(id: String) -> bool: return look == "day" or not MissionBook.day_only(id))
-	if look == "night":
+	if not only.is_empty():
+		ids = Array(only)
+	elif look == "night":
 		ids.append(MissionCardArt.UNKNOWN)
 	for k in ids.size():
 		var id: String = ids[k]

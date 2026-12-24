@@ -1,9 +1,9 @@
 class_name MissionCardArt
 extends RefCounted
-## The picture on a mission card (Mission Cards §7). A painting at `assets/cards/<id>.png` wins when there is one; until then the
+## The picture on a mission card (Mission Cards §7). A painting at `assets/cards/<id>.webp` wins when there is one; until then the
 ## descend backdrop (sky and far skyline, night or day) is cropped to the card's shape and tinted by the mission's type. Cached.
 
-const DIR := "res://assets/cards/%s.png"
+const DIR := "res://assets/cards/%s.webp"
 const SKY := "res://assets/descend/%s_sky.png"
 const FAR := "res://assets/descend/%s_far.png"
 ## The art's shape (the card's picture strip), in pixels of the source crop.
@@ -39,8 +39,8 @@ const FRAME_SLICE_PX := 136
 const BANNER_FLAT := 0.13
 const PLATE_FLAT := 0.055
 ## Width divided by height of the banner and plate pieces (test_tarot_card checks them against the files).
-const BANNER_ASPECT := 483.0 / 75.0
-const PLATE_ASPECT := 468.0 / 79.0
+const BANNER_ASPECT := 482.0 / 73.0
+const PLATE_ASPECT := 468.0 / 77.0
 ## The plate's text band, as fractions of its height.
 const PLATE_BAND := Vector2(0.15, 0.86)
 
@@ -49,7 +49,7 @@ static var _pieces := {}
 static var _MISS := RefCounted.new()  # a kit piece known to be missing
 
 
-## The card's picture by tonight's `look` ("day", "night", "" when unknown): the scene painted by that light (`<id>_day.png`, `<id>_night.png`) when
+## The card's picture by tonight's `look` ("day", "night", "" when unknown): the scene painted by that light (`<id>_day.webp`, `<id>_night.webp`) when
 ## there is one, else the mission's one painting, else the unknown card's, else the tinted crop. Never null.
 static func texture(id: String, look := "") -> Texture2D:
 	if TutorialNight.is_id(id):

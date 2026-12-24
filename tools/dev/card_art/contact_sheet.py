@@ -9,7 +9,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from fit_cards import METALS, METAL_PIECES, SCENES, SYMBOLS  # noqa: E402
+from fit_cards import METALS, METAL_PIECES, SCENES, SYMBOLS, TWINS  # noqa: E402
 
 GAME = (348, 591)
 BG = (40, 36, 44)
@@ -19,7 +19,7 @@ def tile(path: Path, size=None):
     if not path.exists():
         return None
     im = Image.open(path).convert("RGBA")
-    return im.resize(size, Image.Resampling.NEAREST) if size else im
+    return im.resize(size, Image.Resampling.LANCZOS) if size else im
 
 
 def main():
@@ -34,8 +34,8 @@ def main():
         for k in range(0, len(imgs), per):
             rows.append((label if k == 0 else "", imgs[k:k + per]))
 
-    grid("scenes, game size (3 px/u)", [tile(out / f"{n}.png", GAME) for n in SCENES], GAME[0])
-    grid("scenes, 2x", [tile(out / f"{n}.png", (GAME[0] * 2, GAME[1] * 2)) for n in SCENES], GAME[0] * 2)
+    grid("scenes, game size (3 px/u)", [tile(out / f"{n}.webp", GAME) for n in SCENES + TWINS], GAME[0])
+    grid("scenes, 2x", [tile(out / f"{n}.webp", (GAME[0] * 2, GAME[1] * 2)) for n in SCENES], GAME[0] * 2)
     for p in METAL_PIECES:
         ims = [tile(kit / f"{p}_{m}.png") for m in METALS]
         if p == "frame":

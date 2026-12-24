@@ -40,9 +40,13 @@ const TEXT_PAD := 2.0
 const BANNER_MID := 0.43
 ## The full-card look (the user, 2026-12-24): the painting is the whole card. It is warmed a little, darkened toward the frame and under the
 ## lettering, so painting, metal and ink read as one piece; a Hunt's or a crusade's edges burn ember red.
-const WARM := Color(1.0, 0.972, 0.915)
+const WARM := Color(1.0, 0.99, 0.965)
 const EDGE_INK := Color(0.055, 0.035, 0.03)
-const EDGE_EMBER := Color(0.17, 0.03, 0.015)
+const EDGE_EMBER := Color(0.11, 0.025, 0.015)
+## How strongly the edges darken: the oil paintings are dark and quiet there already, more would only dull them.
+const EDGE_SIDE := 0.34
+const EDGE_BROW := 0.34
+const EDGE_FOOT := 0.46
 const EDGE_W := 17.0
 const BACK_BORDER_K := 0.05
 const BAND_H := 18.0
@@ -628,17 +632,17 @@ static func _cover(on: CanvasItem, tex: Texture2D, dst: Rect2, tint := Color.WHI
 static func _edges(on: CanvasItem, art: Rect2, L: Dictionary, col: Color, no_text: bool) -> void:
 	var a := art.position
 	var z := art.end
-	_fade(on, Rect2(a.x, a.y, EDGE_W, art.size.y), col, 0.62, 0.0, true)
-	_fade(on, Rect2(z.x - EDGE_W, a.y, EDGE_W, art.size.y), col, 0.0, 0.62, true)
+	_fade(on, Rect2(a.x, a.y, EDGE_W, art.size.y), col, EDGE_SIDE, 0.0, true)
+	_fade(on, Rect2(z.x - EDGE_W, a.y, EDGE_W, art.size.y), col, 0.0, EDGE_SIDE, true)
 	if no_text:
-		_fade(on, Rect2(a.x, a.y, art.size.x, EDGE_W * 2.0), col, 0.62, 0.0, false)
-		_fade(on, Rect2(a.x, z.y - EDGE_W * 2.0, art.size.x, EDGE_W * 2.0), col, 0.0, 0.7, false)
+		_fade(on, Rect2(a.x, a.y, art.size.x, EDGE_W * 2.0), col, EDGE_BROW, 0.0, false)
+		_fade(on, Rect2(a.x, z.y - EDGE_W * 2.0, art.size.x, EDGE_W * 2.0), col, 0.0, EDGE_FOOT, false)
 		return
 	var brow: float = (L.banner as Rect2).end.y + 8.0
-	_fade(on, Rect2(a.x, a.y, art.size.x, brow - a.y), col, 0.66, 0.0, false)
+	_fade(on, Rect2(a.x, a.y, art.size.x, brow - a.y), col, EDGE_BROW, 0.0, false)
 	var foot: float = (L.plate as Rect2).position.y
-	_fade(on, Rect2(a.x, foot - 34.0, art.size.x, 34.0), col, 0.0, 0.7, false)
-	on.draw_rect(Rect2(a.x, foot, art.size.x, z.y - foot), Color(col.r, col.g, col.b, 0.7))
+	_fade(on, Rect2(a.x, foot - 34.0, art.size.x, 34.0), col, 0.0, EDGE_FOOT, false)
+	on.draw_rect(Rect2(a.x, foot, art.size.x, z.y - foot), Color(col.r, col.g, col.b, EDGE_FOOT))
 
 
 ## `dst` filled with `col`, its strength running from `from` to `to`: left to right when `across`, else top to bottom.
@@ -739,11 +743,14 @@ static func _living(on: CanvasItem, art: Rect2, id: String, t: float, look := ""
 		var ph := t / float(it.period) * TAU
 		match kind:
 			"glint":
-				_star(on, at, r, maxf(0.0, sin(ph)))
+				# Light catching leaf or metal: a warm glow with a small bright heart, never a drawn star on the oil paint.
+				var a := pow(maxf(0.0, sin(ph)), 2.0)
+				_glow(on, at, r, Color(1.0, 0.8, 0.4, 0.42 * a))
+				_glow(on, at, r * 0.34, Color(1.0, 0.94, 0.76, 0.85 * a))
 			"flicker":
 				_glow(on, at, r, Color(1.0, 0.8, 0.4, 0.42 + 0.26 * sin(ph * 7.0 + at.x)))
 			"drift":
-				_glow(on, at + Vector2(sin(ph) * r * (DRIFT_REACH - 1.0), 0.0), r, Color(1.0, 1.0, 1.0, 0.14))
+				_glow(on, at + Vector2(sin(ph) * r * (DRIFT_REACH - 1.0), 0.0), r, Color(0.86, 0.76, 0.62, 0.08))  # warm haze: white turns blue on the dark paint
 
 
 ## A soft round light of reach `r`, fading to nothing at its rim: light in the painting, not a disc laid on it.

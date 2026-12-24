@@ -500,6 +500,13 @@ func press_descend() -> void:
 func open_fan() -> void:
 	picked = null
 	cards = MissionCards.cards(_slot, selected)
+	var shown := Battlefield.arg_value(OS.get_cmdline_user_args(), "--fan-ids")
+	if shown != "":  # --fan-ids=<id>,<id> (dev only): these cards instead of the night's draw, to look at their paintings
+		cards.clear()
+		for id in shown.split(","):
+			var own := TierBook.board_tier(id)  # 0: a Hunt or the crusade, on the god's own tier
+			var at := own if own > 0 else _slot.tier
+			cards.append(MissionCard.make(id, at, at, own == 0 and id != CrusadeBook.ID, id == CrusadeBook.ID))
 	if cards.is_empty():
 		UiSound.play(&"ui_buzz")
 		line = NO_NIGHT

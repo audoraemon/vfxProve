@@ -16,6 +16,7 @@ static func run(t) -> void:
 	await t.process_frame  # the tree is live only now: the HUD must be in it for tag_layer_on()
 	_zoom(t)
 	_on_screen(t)
+	_slide(t)
 	_choose(t)
 	_atlas(t)
 	_tail(t)
@@ -52,6 +53,26 @@ static func _on_screen(t) -> void:
 			t.check(Rect2(Vector2.ZERO, view).encloses(r), "a bubble at %s stays on a %s screen" % [tail, view])
 	var over := TalkLayer.bubble(Vector2(100, 24), Vector2(300, 200), VIEW)
 	t.check(over == Rect2(246, 169, 108, 28), "in the open it stands centred over its tail, 4 units each side (%s)" % over)
+
+
+## A bubble keeps off a plate by sliding to a side, never so far that its tail no longer hangs from it.
+static func _slide(t) -> void:
+	var words := Vector2(100, 24)
+	var tail := Vector2(300, 200)
+	var none: Array[Rect2] = []
+	var free := TalkLayer.bubble(words, tail, VIEW)
+	t.check(TalkLayer.place(words, tail, VIEW, none, none) == free, "with room it stays over its tail")
+	var left: Array[Rect2] = [Rect2(200, 150, 60, 60)]  # its edge is 14 units into the bubble
+	var got := TalkLayer.place(words, tail, VIEW, left, none)
+	t.check(got == Rect2(free.position + Vector2(16, 0), free.size), "a plate on its left: 16 to the right (%s)" % got)
+	got = TalkLayer.place(words, tail, VIEW, none, left)
+	t.check(got.position.x == free.position.x + 16.0, "the same for another bubble")
+	var both: Array[Rect2] = [Rect2(200, 150, 60, 60), Rect2(340, 150, 60, 60)]
+	t.check(not TalkLayer.place(words, tail, VIEW, both, none).has_area(), "between two plates there is no place")
+	var short := Vector2(20, 12)
+	var over: Array[Rect2] = [Rect2(280, 150, 30, 60)]
+	got = TalkLayer.place(short, tail, VIEW, over, none)
+	t.check(not got.has_area(), "a short one does not slide off its tail (%s)" % got)
 
 
 static func _choose(t) -> void:
@@ -405,7 +426,7 @@ static func _before(t, w: Dictionary) -> void:
 		var b: TalkLayer.Item = before[0]
 		t.check(b.box.end.y == p.box.position.y - 1.0, "right above the present one (%s %s)" % [b.box, p.box])
 		t.check(b.box.get_center().x - p.box.get_center().x <= -11.0, "to the side its speaker stands on: the first spoke, on the left")
-		t.check(b.alpha() == 0.5 and p.alpha() == 1.0, "at half strength (%s)" % b.alpha())
+		t.check(b.alpha() == 0.75 and p.alpha() == 1.0, "at three quarters of its strength (%s)" % b.alpha())
 		t.check(b.rows == UiTheme.wrap(ROWS[0].lines[0], TalkLayer.WORDS_W, UiTheme.TEXT_S), "with its own words")
 	var p0: Person = talk.people[0]
 	var p1: Person = talk.people[1]

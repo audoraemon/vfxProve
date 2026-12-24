@@ -18,6 +18,8 @@ const HOVER_IN := 0.25
 const HOVER_OUT := 0.4
 ## A bubble's words are cut into rows no wider than this, in interface units.
 const WORDS_W := 118.0
+## How far a bubble may slide to a side to keep off a plate or another bubble, the nearest first.
+const SLIDES: Array[float] = [0.0, 16.0, -16.0, 32.0, -32.0, 52.0, -52.0]
 ## Seconds a mark or bubble takes to appear and to leave, and the steps its strength is drawn in.
 const FADE_IN := 0.12
 const FADE_OUT := 0.2
@@ -65,7 +67,7 @@ class Item:
 
 	## The strength it is drawn with, in steps.
 	func alpha() -> float:
-		var whole := strength * (0.5 if kind == BEFORE else 1.0)
+		var whole := strength * (0.75 if kind == BEFORE else 1.0)
 		return roundf(whole * FADE_STEPS) / FADE_STEPS
 
 
@@ -166,6 +168,21 @@ static func bubble(words: Vector2, tail: Vector2, view: Vector2) -> Rect2:
 	var box := words.ceil() + _PAD
 	var at := Vector2(tail.x - floorf(box.x * 0.5), tail.y - _TAIL - box.y).round()
 	return Rect2(at.clamp(Vector2.ZERO, (view - box).max(Vector2.ZERO)), box)
+
+
+## bubble(), slid to a side where it would lie on one of `plates` or `taken`; no area when no place is free. Its tail stays
+## under it, over the head.
+static func place(words: Vector2, tail: Vector2, view: Vector2, plates: Array[Rect2], taken: Array[Rect2]) -> Rect2:
+	var box := bubble(words, tail, view)
+	var reach := box.size.x * 0.5 - 8.0  # as far as the tail still hangs from the box
+	for slide: float in SLIDES:
+		if absf(slide) > maxf(reach, 0.0):
+			continue
+		var at := Rect2(Vector2(clampf(box.position.x + slide, 0.0, maxf(view.x - box.size.x, 0.0)), box.position.y), box.size)
+		var full := at.grow_side(SIDE_BOTTOM, _TAIL)
+		if not _meets(full, plates) and not _meets(full, taken):
+			return at
+	return Rect2()
 
 
 ## Everything on screen now, in the order it is drawn: marks, then bubbles.
@@ -327,11 +344,10 @@ func _place_bubble(c: Dictionary, xf: Transform2D, view: Vector2, plates: Array[
 	c.head = head  # a mark, should it come to that, is over the same one
 	c.at = tip
 	var cut := _words(t.text())
-	var box := bubble(cut[1], tip, view)
-	var full := box.grow_side(SIDE_BOTTOM, _TAIL)
-	if _meets(full, plates) or _meets(full, taken):
+	var box := place(cut[1], tip, view, plates, taken)
+	if not box.has_area():
 		return
-	taken.append(full)
+	taken.append(box.grow_side(SIDE_BOTTOM, _TAIL))
 	var item := _item(t, BUBBLE)
 	_put(item, head, tip, box)
 	item.rows = cut[0]
@@ -344,8 +360,7 @@ func _room_for_any(t: TownTalk.Talk, xf: Transform2D, view: Vector2, plates: Arr
 	for one: Variant in t.people:
 		if not is_instance_valid(one):
 			return false
-		var most := bubble(Vector2(WORDS_W, UiTheme.LINE_S * ROWS_MAX), _tip(xf, one.tag_top()), view).grow_side(SIDE_BOTTOM, _TAIL)
-		if _meets(most, plates) or _meets(most, taken):
+		if not place(Vector2(WORDS_W, UiTheme.LINE_S * ROWS_MAX), _tip(xf, one.tag_top()), view, plates, taken).has_area():
 			return false
 	return true
 

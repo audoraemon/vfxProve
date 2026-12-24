@@ -1,8 +1,8 @@
 {
- "hash": "8709b8ac117f13af",
- "updated": "2026-12-24T23:27:59+07:00",
+ "hash": "cdb1b0d48644791f",
+ "updated": "2026-12-25T00:55:26+07:00",
  "changes": {
-  "date": "<t:1798129679:f>",
+  "date": "<t:1798134926:f>",
   "items": []
  },
  "snapshot": {
@@ -1497,21 +1497,21 @@
     "order": 935
    },
    "storybook-font-playtest": {
-    "title": "Play test: storybook lettering",
+    "title": "Play test: the new UI font",
     "status": "todo",
     "area": "UI",
     "needs_you": true,
     "branch": "feat/staging",
-    "updated": "2026-12-24",
+    "updated": "2026-12-25",
     "order": 2
    },
    "storybook-font": {
-    "title": "Storybook lettering on every screen",
+    "title": "Storybook lettering, with Alegreya Sans for the UI text",
     "status": "done",
     "area": "UI",
     "needs_you": false,
     "branch": "feat/staging",
-    "updated": "2026-12-24",
+    "updated": "2026-12-25",
     "order": 1
    },
    "suite-runtime-error-gate": {
@@ -2592,6 +2592,38 @@
   },
   "branches": [
    {
+    "name": "feat/bl-column",
+    "ahead": 12,
+    "behind": 0,
+    "date": "2026-12-25",
+    "subject": "docs: the battle line's plan after Task 2 (a bent column, the pots, the wrap's cases)",
+    "pushed": false
+   },
+   {
+    "name": "feat/crusade-battle-line",
+    "ahead": 12,
+    "behind": 0,
+    "date": "2026-12-25",
+    "subject": "docs: the battle line's plan after Task 2 (a bent column, the pots, the wrap's cases)",
+    "pushed": false
+   },
+   {
+    "name": "ci/feat-oil-cards",
+    "ahead": 2,
+    "behind": 0,
+    "date": "2026-12-25",
+    "subject": "feat(cards): Mission Cards repainted in oil and gold leaf, night and day",
+    "pushed": true
+   },
+   {
+    "name": "feat/oil-cards",
+    "ahead": 2,
+    "behind": 0,
+    "date": "2026-12-25",
+    "subject": "feat(cards): Mission Cards repainted in oil and gold leaf, night and day",
+    "pushed": false
+   },
+   {
     "name": "feat/crusade-war-4",
     "ahead": 136,
     "behind": 7,
@@ -2600,27 +2632,11 @@
     "pushed": false
    },
    {
-    "name": "feat/bl-judgement",
-    "ahead": 7,
-    "behind": 0,
-    "date": "2026-12-24",
-    "subject": "fix(crusade): a turned company lets go of a body that left",
-    "pushed": false
-   },
-   {
-    "name": "feat/crusade-battle-line",
-    "ahead": 6,
-    "behind": 0,
-    "date": "2026-12-24",
-    "subject": "feat(crusade): a count of who fights",
-    "pushed": false
-   },
-   {
     "name": "feat/staging",
-    "ahead": 0,
+    "ahead": 1,
     "behind": 0,
     "date": "2026-12-24",
-    "subject": "feat(cube): replacements come four together every 10 s and never walk into a waiting soldier",
+    "subject": "feat(ui): Alegreya Sans for the UI text; Almendra stays for titles and the Tarot cards",
     "pushed": true
    },
    {

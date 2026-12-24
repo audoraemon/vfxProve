@@ -15,6 +15,7 @@ static func run(t) -> void:
 	_forfeit(t)
 	_facts(t)
 	_events(t)
+	_signs(t)
 	_seen(t)
 	_past(t)
 	_unwatch(t)
@@ -224,6 +225,37 @@ static func _events(t) -> void:
 	var first: StringName = m.about(&"now", far, 0.0).event
 	var last: StringName = m.about(&"now", far, 0.999).event
 	t.check(first == &"cast" and last == &"collapse", "the roll picks among them (%s, %s)" % [first, last])
+	m.unwatch()
+	CM._done(made)
+
+
+static func _signs(t) -> void:
+	var made := CM._setup()
+	var crowd: Crowd = made[0]
+	var m := TownMemory.new().setup("warning", [], true, -1)
+	m.watch(crowd, made[1], made[3])
+	var at := _spot(crowd)
+	var who: Person = crowd.citizens[0]
+	crowd.sign_seen.emit(who, &"fire", &"calm", &"calm")
+	var now := m.about(&"now", at, 0.0)
+	t.check(m._events.size() == 1 and now.get("event") == &"cast" and now.get("look") == &"fire",
+		"a quiet power's sign is news where its witness stands (%s)" % str(now))
+	for i in 40:
+		var witness: Person = crowd.citizens[i]
+		witness.ground_pos = at + Vector2(float(i % 8) * 1.5, float(i / 8))
+		crowd.sign_seen.emit(witness, &"storm", &"calm", &"calm")
+	t.check(m._events.size() == 2, "forty witnesses of one sign make one event (%d)" % m._events.size())
+	who.ground_pos = at + Vector2(TownMemory.SIGHT + 1.0, 0.0)
+	crowd.sign_seen.emit(who, &"storm", &"calm", &"calm")
+	t.check(m._events.size() == 3, "one seen farther off is its own")
+	m.step(TownMemory.ONE_SECONDS + 0.5)
+	crowd.sign_seen.emit(who, &"storm", &"calm", &"calm")
+	t.check(m._events.size() == 4, "and so is one seen later (%d)" % m._events.size())
+	m.step(TownMemory.FRESH + 1.0)
+	crowd.sign_seen.emit(who, Suspicion.NOISE, &"calm", &"calm")
+	now = m.about(&"now", who.ground_pos, 0.0)
+	t.check(now.get("event") == &"cast" and now.get("look") == Suspicion.NOISE and not m.seen().looks.has(Suspicion.NOISE),
+		"a noise heard is news, but no look to remember (%s)" % str(now))
 	m.unwatch()
 	CM._done(made)
 

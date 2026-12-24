@@ -216,18 +216,20 @@ func _about_past(roll: float, facts: Dictionary) -> Dictionary:
 	return facts
 
 
-## Something new to talk of, unless it is one with news of the same kind just before and close by.
-func _news(event: StringName, at: Vector2, look := &"", fell := &"") -> void:
+## Something new to talk of, unless it is one with news of the same kind just before and within `apart` units.
+func _news(event: StringName, at: Vector2, look := &"", fell := &"", apart := ONE_UNITS) -> void:
 	for e in _events:
-		if e.event == event and e.look == look and e.fell == fell and e.age <= ONE_SECONDS and e.at.distance_to(at) <= ONE_UNITS:
+		if e.event == event and e.look == look and e.fell == fell and e.age <= ONE_SECONDS and e.at.distance_to(at) <= apart:
 			return
 	_events.append({"event": event, "at": at, "look": look, "fell": fell, "age": 0.0})
 
 
-## A witnessed cast. A noise only heard is nothing anybody saw.
-func _on_sign_seen(_witness: Person, look: StringName, _before: StringName, _after: StringName) -> void:
+## A witnessed cast, quiet ones too, is news where its witness stands, unless that look is news already nearby (one storm
+## seen by forty people is one event). A noise only heard is news, but no look to remember: nobody saw it.
+func _on_sign_seen(witness: Person, look: StringName, _before: StringName, _after: StringName) -> void:
 	if look != Suspicion.NOISE and not _looks.has(look):
 		_looks.append(look)
+	_news(&"cast", witness.ground_pos, look, &"", SIGHT)
 
 
 func _on_danger_landed(key: String, points: Array[Vector2], _radius: float) -> void:

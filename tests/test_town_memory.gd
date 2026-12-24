@@ -16,6 +16,7 @@ static func run(t) -> void:
 	_facts(t)
 	_events(t)
 	_signs(t)
+	_unseen(t)
 	_seen(t)
 	_past(t)
 	_unwatch(t)
@@ -256,6 +257,68 @@ static func _signs(t) -> void:
 	now = m.about(&"now", who.ground_pos, 0.0)
 	t.check(now.get("event") == &"cast" and now.get("look") == Suspicion.NOISE and not m.seen().looks.has(Suspicion.NOISE),
 		"a noise heard is news, but no look to remember (%s)" % str(now))
+	m.unwatch()
+	CM._done(made)
+
+
+static func _unseen(t) -> void:
+	var made := CM._setup()
+	var crowd: Crowd = made[0]
+	var field: EnemyField = made[3]
+	var m := TownMemory.new().setup("warning", [], true, -1)
+	m.watch(crowd, made[1], field)
+	var away := Vector2(200.0, 200.0)  # nobody of the town is anywhere near
+	var at_spot := func(i: int, at: Vector2) -> Person:
+		var p: Person = crowd.citizens[i]
+		p.profile.role = CitizenProfile.Role.RESIDENT
+		p.inside = false
+		p.ground_pos = at
+		return p
+	for kind: StringName in [&"doom", &"dreamless"]:
+		field.kill(at_spot.call(0 if kind == &"doom" else 1, away), kind)
+		t.check(m.about(&"now", away, 0.0) == {}, "a %s death is not news before the next step" % kind)
+		m.step(0.1)
+		t.check(m.about(&"now", away, 0.0) == {}, "nor after it, with nobody near (%s)" % kind)
+	t.check(m.seen().dead == "few", "but the night counts them")
+	var other := away + Vector2(30.0, 0.0)
+	var witness: Person = at_spot.call(2, other + Vector2(0.5, 0.0))
+	field.kill(at_spot.call(3, other), &"doom")
+	m.step(0.1)
+	t.check(witness.is_alive() and m.about(&"now", other, 0.0).get("event") == &"death", "a doom death somebody stood beside is news")
+	m.step(TownMemory.FRESH + 1.0)
+
+	# Two victims of one cast are no witnesses of each other.
+	var pair := away + Vector2(60.0, 0.0)
+	var first: Person = at_spot.call(4, pair)
+	var second: Person = at_spot.call(5, pair + Vector2(0.5, 0.0))
+	field.kill(first, &"doom")
+	field.kill(second, &"doom")
+	m.step(0.1)
+	t.check(m.about(&"now", pair, 0.0) == {}, "the cast's own victims saw nothing")
+
+	m.setup("warning", [], true, -1)
+	var i := 6
+	for kind: StringName in [&"gone"] + Crowd.SILENT_KINDS:
+		field.kill(at_spot.call(i, away), kind)
+		i += 1
+	m.step(0.1)
+	t.check(m.about(&"now", away, 0.0) == {} and m.seen().dead == "none", "gone and taken without a trace: no news, no dead")
+	for kind: StringName in [&"grave", &"borrowed"]:
+		field.kill(at_spot.call(i, away), kind)
+		i += 1
+	t.check(m.about(&"now", away, 0.0) == {} and m.seen().dead == "few", "the Walker's quiet kill: a body, but no news")
+
+	var veiled := away + Vector2(0.0, 40.0)
+	crowd.veil(veiled, 3.0, 20.0)
+	field.kill(at_spot.call(i, veiled), &"blast")
+	t.check(m.about(&"now", veiled, 0.0) == {}, "a death behind a veil is no news")
+	var loud := away + Vector2(0.0, 80.0)
+	crowd.hush(5.0)
+	field.kill(at_spot.call(i + 1, loud), &"blast")
+	t.check(m.about(&"now", loud, 0.0) == {}, "nor one in a hushed town")
+	crowd._hush_until = 0.0
+	field.kill(at_spot.call(i + 2, loud), &"blast")
+	t.check(m.about(&"now", loud, 0.0).get("event") == &"death", "an ordinary loud kill is")
 	m.unwatch()
 	CM._done(made)
 

@@ -39,6 +39,8 @@ var _bell: BellNetwork
 
 ## Still news: {"event": &"cast"|&"death"|&"collapse", "at": Vector2, "look": StringName, "fell": StringName, "age": float}.
 var _events: Array[Dictionary] = []
+## Where a doom's dead lie, until the next step() asks whether anybody saw it.
+var _doomed: Array[Vector2] = []
 ## This night so far.
 var _looks: Array[StringName] = []
 var _fell: Array[StringName] = []
@@ -95,6 +97,7 @@ func setup(mission: String, past: Array, night: bool, crusade_in: int) -> TownMe
 	_night = night
 	_crusade_in = crusade_in
 	_events.clear()
+	_doomed.clear()
 	_looks.clear()
 	_fell.clear()
 	_dead = 0
@@ -137,12 +140,18 @@ func unwatch() -> void:
 	_bell = null
 
 
-## News ages, and is forgotten after FRESH seconds.
+## News ages, and is forgotten after FRESH seconds. A doom's deaths are judged here, once its cast's other victims have
+## fallen too: news only when somebody living stood near enough to see (Crowd.nearest_witness(), which only reads).
 func step(delta: float) -> void:
 	for i in range(_events.size() - 1, -1, -1):
 		_events[i].age += delta
 		if _events[i].age > FRESH:
 			_events.remove_at(i)
+	if is_instance_valid(_crowd):
+		for at in _doomed:
+			if _crowd.nearest_witness(at) != null:
+				_news(&"death", at)
+	_doomed.clear()
 
 
 ## The facts of `topic` for a group at `at`, by the names TalkText.NEEDS asks them, or {} when the topic is not true
@@ -240,13 +249,23 @@ func _on_danger_landed(key: String, points: Array[Vector2], _radius: float) -> v
 		_news(&"cast", at, look)
 
 
-## A person's death; an animal's or a thing's is not spoken of, and nobody talks of a child's (nor counts it).
-func _on_enemy_killed(enemy: DummyEnemy, _kind: StringName) -> void:
+## A person's death; an animal's or a thing's is not spoken of, and nobody talks of a child's (nor counts it). It is news
+## only when the town could know of it, by the rules of Crowd._on_killed(): a missing person is not even counted, and a
+## body nobody can know of (the Walker's, a veiled place, a hushed town) is counted but never spoken of.
+func _on_enemy_killed(enemy: DummyEnemy, kind: StringName) -> void:
 	var person := enemy as Person
 	if person == null or (person.profile != null and person.profile.role == CitizenProfile.Role.CHILD):
 		return
+	if kind == &"gone" or Crowd.SILENT_KINDS.has(kind):
+		return
 	_dead += 1
-	_news(&"death", person.ground_pos)
+	var at := person.ground_pos
+	if kind == &"grave" or kind == &"borrowed" or not is_instance_valid(_crowd) or _crowd.is_veiled(at) or _crowd.is_hushed():
+		return
+	if kind == &"doom" or kind == &"dreamless":
+		_doomed.append(at)
+	else:
+		_news(&"death", at)
 
 
 func _on_structure_destroyed(s: Structure, _kind: StringName) -> void:

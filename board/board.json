@@ -1,9 +1,11 @@
 {
- "hash": "47738eb08dabea56",
- "updated": "2026-12-24T15:27:23+07:00",
+ "hash": "f332091c7c3089fd",
+ "updated": "2026-12-24T15:28:30+07:00",
  "changes": {
-  "date": "<t:1798100843:f>",
-  "items": []
+  "date": "<t:1798100910:f>",
+  "items": [
+   "Done: Tarot cards: day and night paintings, Almendra lettering"
+  ]
  },
  "snapshot": {
   "project": {
@@ -1626,11 +1628,11 @@
     "order": 2
    },
    "tarot-day-night-paintings": {
-    "title": "Tarot cards: day and night paintings",
-    "status": "doing",
+    "title": "Tarot cards: day and night paintings, Almendra lettering",
+    "status": "done",
     "area": "UI",
-    "needs_you": true,
-    "branch": "feat/tarot-cards",
+    "needs_you": false,
+    "branch": "feat/staging",
     "updated": "2026-12-24",
     "order": 1
    },

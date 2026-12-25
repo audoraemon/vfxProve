@@ -62,12 +62,12 @@ static func pose(row: Dictionary, i: int) -> int:
 	return PeopleArt.ANIMS.find(said if said != &"" else ROLE_POSES.get(base(row.say[i][0]), &"talk"))
 
 
-## Which scene goes first: the greater number.
+## Which scene goes first: the greater number. A wish's scene goes after the mission's of its own kind, and its reaction
+## before the mission's `stage` (M-R28: a granted wish is answered at once).
 static func urgency(row: Dictionary) -> int:
 	var kind: StringName = row.kind
-	if row.has("wish") and (kind == &"react" or kind == &"stage"):
-		return 2
-	return {&"run": 5, &"react": 4, &"stage": 3, &"quiet": 1}.get(kind, 0)
+	var of_wish := 1 if row.has("wish") and (kind == &"react" or kind == &"stage") else 0
+	return int({&"run": 6, &"react": 5, &"stage": 3, &"quiet": 1}.get(kind, 0)) - of_wish
 
 
 static func _extra(row: Dictionary, i: int, key: String) -> StringName:

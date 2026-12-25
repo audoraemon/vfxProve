@@ -205,9 +205,9 @@ static func _cast_and_text(t) -> void:
 		and SceneText.pose(row, 2) == PeopleArt.ANIMS.find(&"cower"), "poses")
 	var thanks := _row(&"react", &"granted", [[&"wisher", "Thank you."]], {"wish": "child"})
 	t.check(SceneText.mark(thanks, 0) == &"thanks", "a prayer's word when granted is thanks")
-	t.check(SceneText.urgency(thanks) == 2 and SceneText.urgency(row) == 3
-		and SceneText.urgency(_row(&"react", &"out", [])) == 4 and SceneText.urgency(_row(&"run", &"trial", [])) == 5
-		and SceneText.urgency(_row(&"quiet", &"cell", [])) == 1, "urgency")
+	var order: Array = [_row(&"run", &"trial", []), _row(&"react", &"out", []), thanks, row, _ask("child", &"open", "c"),
+		_row(&"quiet", &"cell", [])].map(func(r: Dictionary) -> int: return SceneText.urgency(r))
+	t.check(order == [6, 5, 4, 3, 2, 1], "urgency: run, the mission's reaction, a wish's, its stage, a wish's, quiet: %s" % [order])
 
 
 static func _problems(t) -> void:
@@ -1002,7 +1002,7 @@ static func _wish_waits(t) -> void:
 	_two(w)
 	var wish := _prayer(w, "child", w.p[2])
 	w.talk.rows = [_row(&"stage", &"preach", [_a("s1")]), _row(&"stage", &"square", [_a("s2")]),
-		_ask("child", &"open", "w1", &"react")]
+		_ask("child", &"open", "w1")]
 	_begin(w)
 	w.cast.now[&"preach"] = true
 	_until(w, func() -> bool: return _say(w) == "s1")
@@ -1010,12 +1010,44 @@ static func _wish_waits(t) -> void:
 	w.cast.now[&"square"] = true
 	wish.stub.now[&"open"] = true
 	_run(w, MissionTalk.GAP - 0.5)
-	t.check(w.talk.loud == null, "the wish's reaction waits while the mission's scene is held by the gap: %s" % _say(w))
+	t.check(w.talk.loud == null, "a wish's stage waits while the mission's scene is held by the gap: %s" % _say(w))
 	_run(w, 0.8)
 	t.check(_say(w) == "s2", "the mission's comes first: %s" % _say(w))
 	_run(w, 8.0)
 	t.check(_said(w) == ["s1", "s2", "w1"], "then the wish's: %s" % [_said(w)])
 	_end(w)
+	# M-R28: a wish's `react` goes before the mission's `stage`, and after the mission's `react`.
+	for case: Array in [[&"stage", &"preach", ["w1", "m1"], "a wish's reaction before the mission's stage"],
+			[&"react", &"fell", ["m1", "w1"], "the mission's reaction before a wish's"]]:
+		w = _world(4)
+		_two(w)
+		wish = _prayer(w, "child", w.p[2])
+		w.talk.rows = [_row(case[0], case[1], [_a("m1")]), _ask("child", &"open", "w1", &"react")]
+		_begin(w)
+		w.talk.folded = true
+		w.cast.now[case[1]] = true
+		wish.stub.now[&"open"] = true
+		_run(w, 1.0)
+		w.talk.folded = false
+		_run(w, 12.0)
+		t.check(_said(w) == case[2], "%s: %s" % [case[3], _said(w)])
+		_end(w)
+	# It cuts the mission's stage scene at the end of the present line, and not its reaction.
+	for case: Array in [[&"stage", &"preach", ["m1", "w1"], "a wish's reaction cuts a stage scene between lines"],
+			[&"react", &"fell", ["m1", "m2", "w1"], "and lets the mission's reaction end"]]:
+		w = _world(4)
+		_two(w)
+		wish = _prayer(w, "child", w.p[2])
+		w.talk.rows = [_row(case[0], case[1], [_a("m1"), _h("m2")]), _ask("child", &"open", "w1", &"react")]
+		_begin(w)
+		w.cast.now[case[1]] = true
+		_until(w, func() -> bool: return _say(w) == "m1")
+		wish.stub.now[&"open"] = true
+		_run(w, 1.0)
+		t.check(_say(w) == "m1", "the present line is finished")
+		_run(w, 20.0)
+		t.check(_said(w) == case[2], "%s: %s" % [case[3], _said(w)])
+		_end(w)
 
 
 static func _crowd_marks(t) -> void:

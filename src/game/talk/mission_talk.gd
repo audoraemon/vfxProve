@@ -807,24 +807,21 @@ func _dropped(s: Scene) -> bool:
 	return s.row.kind == &"react" and not _pending.get(s.source, {}).has(s.key)
 
 
-## The most urgent scene that may begin now, or null; of one source's equals, the one whose moment began last. A wish
-## waits while the mission has one.
+## The most urgent scene that may begin now, or null; of one source's equals, the one whose moment began last.
 func _best() -> Scene:
 	if folded or not readable or _clock < FIRST_WORDS:
 		return null
 	var best: Scene = null
-	var mission := loud != null and loud.source == 0
 	for source: int in _ready_scenes:
 		for s: Scene in _ready_scenes[source]:
 			if _spent(s) or _dropped(s) or not _holds(s) or not _seen(s):
 				continue
-			mission = mission or source == 0
 			if s.row.kind == &"stage" and _clock < _quiet_until:
 				continue
 			if best == null or s.urgency > best.urgency or (s.urgency == best.urgency
 					and (source < best.source or (source == best.source and _began_at(s) > _began_at(best)))):
 				best = s
-	return null if best != null and best.source > 0 and mission else best
+	return best
 
 
 func _start(s: Scene) -> void:
@@ -932,7 +929,7 @@ func _step_loud(delta: float) -> void:
 		_end_loud()
 		return
 	var next := _best()
-	if next != null and next.urgency == 5 and loud.urgency < 5:
+	if next != null and next.row.kind == &"run" and loud.row.kind != &"run":
 		_end_loud()
 		_start(next)
 		return

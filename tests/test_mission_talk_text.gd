@@ -23,6 +23,7 @@ const MISSIONS := [
 	[preload("res://src/game/mission/silence_witness_director.gd"), preload("res://src/game/talk/witness_scenes.gd"), {},
 		SilenceWitnessDirector.WITNESS_MOMENTS, SilenceWitnessDirector.WITNESS_ROLES],
 	[preload("res://src/game/mission/feud_director.gd"), preload("res://src/game/talk/feud_scenes.gd"), {}],
+	[preload("res://src/game/mission/tribute_director.gd"), preload("res://src/game/talk/tribute_scenes.gd"), {}],
 ]
 
 
@@ -183,6 +184,7 @@ static func _def(director) -> MissionDef:
 		HideFaithfulDirector: return HuntBook.def(MissionBook.HIDE_FAITHFUL)
 		BellRingersDirector: return MissionBook.bell_ringers()
 		SilenceWitnessDirector: return MissionBook.silence_witness()
+		TributeDirector: return TierBook.board("tax_collector")
 	return director.make_def()
 
 

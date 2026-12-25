@@ -1,13 +1,9 @@
 {
- "hash": "98ba3e027424450e",
- "updated": "2026-12-25T07:03:28+07:00",
+ "hash": "e7c9fa8977e97320",
+ "updated": "2026-12-25T09:15:18+07:00",
  "changes": {
-  "date": "<t:1798157008:f>",
-  "items": [
-   "New: Play test: sharper people in the town",
-   "New: Sharper people, dogs and cats (whole town)",
-   "New: Sharper Crusade soldiers (in progress)"
-  ]
+  "date": "<t:1798164918:f>",
+  "items": []
  },
  "snapshot": {
   "project": {
@@ -1852,7 +1848,7 @@
     "title": "Town Talk: citizens talk, and talk about what you did",
     "status": "doing",
     "area": "Town",
-    "needs_you": false,
+    "needs_you": true,
     "branch": "feat/town-talk",
     "updated": "2026-12-25",
     "order": 1
@@ -2649,27 +2645,19 @@
     "pushed": false
    },
    {
-    "name": "ci/town-talk-proof",
-    "ahead": 17,
+    "name": "feat/staging",
+    "ahead": 25,
     "behind": 0,
     "date": "2026-12-25",
-    "subject": "test: PROOF ONLY, never merged: every reference row with Town Talk on",
+    "subject": "chore(talk): the picture tool's uid",
     "pushed": true
    },
    {
-    "name": "town-talk-proof",
-    "ahead": 17,
-    "behind": 0,
-    "date": "2026-12-25",
-    "subject": "test: PROOF ONLY, never merged: every reference row with Town Talk on",
-    "pushed": false
-   },
-   {
     "name": "feat/town-talk",
-    "ahead": 16,
+    "ahead": 25,
     "behind": 0,
     "date": "2026-12-25",
-    "subject": "feat(talk): bubbles slide off a plate, a clearer sword mark, nine more lone lines",
+    "subject": "chore(talk): the picture tool's uid",
     "pushed": false
    },
    {
@@ -2687,14 +2675,6 @@
     "date": "2026-12-25",
     "subject": "feat(people): the war's foot soldiers and the prophet in the sharper art",
     "pushed": false
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 3,
-    "behind": 0,
-    "date": "2026-12-25",
-    "subject": "feat(people): the whole town in the sharper art, on by default",
-    "pushed": true
    },
    {
     "name": "ci/battle-line",

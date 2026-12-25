@@ -482,11 +482,11 @@ func _draw() -> void:
 	if _ranks.detached() and _ranks.free_state() == WarRanks.State.KNEEL:
 		size.y = maxf(foot.y - Person.SPRITE_WAIST, 1.0)
 		foot.y -= KNEEL_DROP
-	# The shadows of all of them first, from the people atlas's white square as a Person's: one run of draws, whichever atlas the design is in (the war atlas has no white).
+	# The shadows of all of them first, from the white pixel a Person of the design paints with (PeopleArt.paint_of(): his body's own atlas where it has one): one run of draws.
 	var k: float = _info[7]
 	drawn_shadow = Person.foot_shadow(Rect2(-4, -1, 9, 2), DummyEnemy.COL_SHADOW)
-	var white := PeopleArt.white_rect()
-	var people := PeopleArt.atlas()
+	var people: Texture2D = _info[8][0]
+	var white: Rect2 = _info[8][1]
 	var under: Rect2 = drawn_shadow[0]
 	var dark: Color = drawn_shadow[1]
 	for i in _order:

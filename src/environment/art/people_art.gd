@@ -132,16 +132,16 @@ static func in_hd(design: String) -> bool:
 
 ## How many pixels taller than the people atlas's figure the design stands: what is drawn over a head (marks, a crown) is raised by it.
 static func extra_height(design: String) -> int:
-	return maxi(roundi((FIGURE_H + float(_hd_designs[design].get("taller", 0))) * hd_scale - FIGURE_H), 0) if in_hd(design) else 0
+	return maxi(roundi((FIGURE_H + float(_hd_designs[design].get("taller", 0))) * scale_of(design) - FIGURE_H), 0) if in_hd(design) else 0
 
 
 ## The people atlas's own figure, feet to crown: what "taller" is measured from.
 const FIGURE_H := 17.0
 
 
-## How large `design` is drawn against its own pixels.
+## How large `design` is drawn against its own pixels: the war's foot soldiers a little smaller than the town (0.65), as they stand in ranks (user, 2026-12-25).
 static func scale_of(design: String) -> float:
-	return hd_scale if in_hd(design) else 1.0
+	return hd_scale * float(_hd_designs[design].get("size", 1.0)) if in_hd(design) else 1.0
 
 
 ## Where a frame of the design `info` is of (info()) is drawn with its feet on `at`.

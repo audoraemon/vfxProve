@@ -135,5 +135,68 @@
  "spaniel": "dog",
  "+terrier": {
   "lie": [["lie2", null]]
+ },
+ "war": {
+  "size": 0.867,
+  "host": ["crusader_footman", "pikeman", "crossbowman", "flagellant", "war_priest", "standard_bearer"],
+  "militia": ["militia_spear", "militia_archer", "zealot_brawler", "shield_veteran", "prophet"],
+  "sash": ["militia_spear"]
+ },
+ "crusader_footman": {
+  "walk": [["walk", null]],
+  "death": [["fall2", null], ["fall", null]],
+  "swing": [["swing2", null], ["swing", null]],
+  "push": [["push", null]],
+  "haul": [["haul2", [3, 4, 5, 6, 7, 8]]],
+  "load": [["load2", [2, 5, 7, "push:2", "push:6"]]]
+ },
+ "pikeman": {
+  "walk": [["walk2", null], ["walk", null]],
+  "death": [["fall2", null], ["fall", null]],
+  "swing": [["swing", null]]
+ },
+ "crossbowman": {
+  "walk": [["walk", null]],
+  "death": [["fall", null]],
+  "swing": [["swing2", null], ["swing", null]]
+ },
+ "flagellant": {
+  "run": [["run", null]],
+  "death": [["fall", null]],
+  "swing": [["swing2", null], ["swing", null]]
+ },
+ "war_priest": {
+  "walk": [["walk", null]],
+  "death": [["fall", null]],
+  "swing": [["swing", null]],
+  "pray": [["pray", null]]
+ },
+ "standard_bearer": {
+  "walk": [["walk", null]],
+  "death": [["fall2", null], ["fall", null]]
+ },
+ "shield_veteran": {
+  "walk": [["walk", null]],
+  "death": [["fall2", null], ["fall", null]],
+  "swing": [["swing", null]]
+ },
+ "militia_spear": {
+  "walk": [["walk", null]],
+  "death": [["fall", null]],
+  "swing": [["swing", null]]
+ },
+ "militia_archer": {
+  "walk": [["walk", null]],
+  "death": [["fall", null]],
+  "swing": [["swing2", null], ["swing", [1, 2, 3, 4, 5, 6, 8]]]
+ },
+ "zealot_brawler": {
+  "run": [["run", null]],
+  "death": [["fall", null]],
+  "swing": [["swing_ne", [1, 2, 3, 4, 5, 8]], ["swing", null]]
+ },
+ "prophet": {
+  "walk": [["walk", null]],
+  "death": [["fall_ne", [1, 2, 3, 4, 5, 6, 7]], ["fall", null]]
  }
 }

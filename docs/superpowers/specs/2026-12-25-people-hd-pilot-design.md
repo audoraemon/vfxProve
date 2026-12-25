@@ -88,3 +88,33 @@ The first whole-town bench drew 806 calls against today's 635. A person's shadow
 came from the sharper one, so each shadow split the crowd's draw batch. The sharper atlas now has its own white square and
 `PeopleArt.paint_of()` gives each design the texture his body is in. Mission bench after that, two pairs, new art first:
 636 against 636 draw calls, median frame 8.00 and 8.27 ms against 8.16 and 8.54 ms.
+
+## The war's foot soldiers (2026-12-25)
+
+The user saw one test soldier (the footman) in a real battle first, then all eleven designs, before their moves were drawn. Decisions:
+
+- **Size 65%** (`"size"` in the manifest, times the town's 75%). At the town's size the ranks read as dark blocks from battle zoom.
+- **Halcyon's host in pale steel** (`pale()` in `make_people_hd.py`): grey steel and blue-grey mail are lifted and warmed, so that the host reads white and gold from far off.
+- **Our militia keep the key green** (`in_key()`): every green of theirs is one of the key's three shades, which a Crusade paints in the god's colour. The spearman has no sash on his
+  back in the drawing, so `sashed()` paints one across his tunic in every pose.
+- **The siege crew's rows** (push, haul, load) are packed for the footman only; the atlas slot under his own is kept free for them. The loader's clip has five frames: he bends, lifts and
+  holds the stone, and from `WarRig.LOAD_LIFT` on his arms are out and empty while the catapult draws the stone in flight. `WarRig.stone_hands()` has this art's own hand positions.
+- **Shadows of the ranks** are painted from the body's own atlas (`PeopleArt.paint_of()`), as a Person's are.
+- The knight, the champion and the riders (48 px cells) keep today's art.
+
+Frame rate, the crusade bench after 45 s of battle, three pairs on one machine: 236 to 238 draw calls with either art; median 7.30, 6.86 and 6.93 ms against today's 7.10, 7.14 and 6.89.
+The atlas grows from 3072 x 8704 to 3072 x 13056 (about 53 MB more video memory).
+
+| design | PixelLab character | moves of its own |
+|---|---|---|
+| crusader_footman | 58a0bc93-8534-4662-aa2a-82661132eb24 | idle, walk, swing, fall, push, haul, load |
+| pikeman | e6754c56-9ac5-41dc-9c72-470ebc445980 | idle, walk, swing, fall |
+| crossbowman | 52f31583-630f-4df4-8bcb-bed5f3e77f59 | idle, walk, swing, fall |
+| flagellant | d7803527-8168-48db-acf5-97c66dab3686 | idle, run, swing, fall |
+| war_priest | a632d019-3321-4c07-ab16-3d851462bdbc | idle, walk, swing, fall, pray |
+| standard_bearer | 1cecd0ac-c61d-4c2e-9a8c-11e6efcbabd7 | idle, walk, fall |
+| shield_veteran | 78314385-8995-453a-9d44-775b9b081c53 | idle, walk, swing, fall |
+| militia_spear | f5a31e7b-e010-4f9f-9817-ccb1ca090309 | idle, walk, swing, fall |
+| militia_archer | 7282a94d-1994-46c5-92ab-6566f338a4d1 | idle, walk, swing, fall |
+| zealot_brawler | 8fcdb25a-20a9-4915-a755-19435a963e2d | idle, run, swing, fall |
+| prophet | cdae0be4-da30-48e8-b992-ebe175747058 | idle, walk, fall |

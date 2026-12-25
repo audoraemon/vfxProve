@@ -44,7 +44,7 @@ const PITCH := Color("2a2420")
 const FLAME := Color("ff9a30")
 
 var field: WarField
-var deploy := {"at": "gate", "works": {}}
+var deploy := {"works": {}}
 
 var _spots := {}
 var _stakes := false
@@ -72,7 +72,7 @@ func setup(f: WarField, d: Dictionary, progress := 1.0) -> WarWorks:
 	field = f
 	deploy = WarDeploy.valid(d)
 	name = "WarWorks"
-	_spots = WarDeploy.work_spots(f, deploy.at)
+	_spots = WarDeploy.work_spots(f)
 	_road = f.road()
 	var w: Dictionary = deploy.works
 	_stakes = w.has("stakes")

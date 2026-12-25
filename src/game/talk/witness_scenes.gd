@@ -50,7 +50,7 @@ const ROWS: Array = [
 	# --- The last line of a lost night ----------------------------------------------------------------------------------------------------------------------
 	{"when": &"end_word", "kind": &"last", "say": [[&"teller", "Priests! I have to tell you something!"]]},
 	{"when": &"end_word", "kind": &"last", "say": [[&"witness", "They let him in. He's telling them."]]},
-	{"when": &"end_dawn", "kind": &"last", "say": [[&"home", "It's light. We'll tell them tomorrow."]]},
+	{"when": &"end_dawn", "kind": &"last", "say": [[&"home", "We're too tired now. We'll go tomorrow."]]},
 
 	# --- Between the moments ----------------------------------------------------------------------------------------------------------------------------------
 	{"when": &"waiting", "kind": &"quiet", "say": [[&"home", "Don't open the shutters."]]},

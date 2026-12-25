@@ -69,7 +69,7 @@ const ROWS: Array = [
 	# --- The last line of a lost night --------------------------------------------------------------------------------------------------------------
 	{"when": &"end_fed", "kind": &"last", "say": [[&"witness", "That's the last we needed. Shut the gate."]]},
 	{"when": &"end_fed", "kind": &"last", "say": [[&"keeper", "That was our winter, on a cart.", {"mood": &"sorrow"}]]},
-	{"when": &"end_dawn", "kind": &"last", "say": [[&"keeper", "Morning. And I still smell bread."]]},
+	{"when": &"end_dawn", "kind": &"last", "say": [[&"keeper", "And after all that, I still smell bread."]]},
 
 	# --- Between the moments ----------------------------------------------------------------------------------------------------------------------------
 	{"when": &"watch", "kind": &"quiet", "say": [[&"keeper", "Don't think about soup."]]},

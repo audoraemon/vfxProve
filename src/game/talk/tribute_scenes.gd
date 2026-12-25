@@ -17,7 +17,7 @@ const ROWS: Array = [
 	{"when": &"round", "kind": &"stage", "set": &"wait", "say": [[&"home", "Not our door. Please, not our door."]]},
 	{"when": &"round", "kind": &"stage", "set": &"wait", "say": [[&"home", "I counted it again. It's still not enough."]]},
 	{"when": &"round", "kind": &"stage", "set": &"wait2", "say": [[&"home", "Put it in the flour."], [&"home", "No. They always look in the flour."]]},
-	{"when": &"round", "kind": &"stage", "set": &"wait2", "say": [[&"home", "That coin was for the winter."]]},
+	{"when": &"round", "kind": &"stage", "set": &"wait2", "say": [[&"home", "That coin is for the winter."]]},
 	{"when": &"round", "kind": &"stage", "set": &"escort", "needs": [&"escorted"], "say": [[&"escort", "Do they ever pay with a smile?"], [&"collector", "They pay. I smile."]]},
 	{"when": &"round", "kind": &"stage", "set": &"escort", "needs": [&"escorted"], "say": [[&"escort", "My aunt lives in this street."], [&"collector", "Then she can pay first."]]},
 
@@ -48,7 +48,7 @@ const ROWS: Array = [
 
 	# --- What the player does ---------------------------------------------------------------------------------------------------------------
 	{"when": &"one_down", "kind": &"react", "say": [[&"collector", "One of us is missing. Who saw him?", {"mood": &"worry"}], [&"bystander", "Nobody. Ask the next street."]]},
-	{"when": &"one_down", "kind": &"react", "say": [[&"collector", "And who does the work now? Me.", {"mood": &"worry"}]]},
+	{"when": &"one_down", "kind": &"react", "say": [[&"collector", "One of us less. The King won't care.", {"mood": &"worry"}]]},
 	{"when": &"one_down", "kind": &"react", "set": &"doors", "say": [[&"home", "Is that one less knocking tonight?"]], "needs": [&"night"]},
 	{"when": &"one_down", "kind": &"react", "set": &"doors", "say": [[&"home", "One of them never came. Good."]]},
 	{"when": &"last_one", "kind": &"react", "say": [[&"collector", "Am I the only one left?", {"mood": &"fear"}]]},
@@ -56,7 +56,7 @@ const ROWS: Array = [
 	{"when": &"murder", "kind": &"react", "say": [[&"bystander", "They'll say we did it.", {"mood": &"fear"}], [&"bystander2", "I wish.", {"mood": &"worry"}]]},
 	{"when": &"murder", "kind": &"react", "say": [[&"bystander", "He was at my door this week.", {"mood": &"worry"}], [&"bystander2", "He won't be next week.", {"mood": &"worry"}]]},
 	{"when": &"deputy", "kind": &"react", "say": [[&"deputy", "I only came to guard him. Now I collect."]]},
-	{"when": &"deputy", "kind": &"react", "say": [[&"deputy", "Is there a trick to the knocking?"]]},
+	{"when": &"deputy", "kind": &"react", "say": [[&"deputy", "Is there a trick to the smiling?"]]},
 	{"when": &"dropped", "kind": &"react", "say": [[&"bystander", "He dropped the bag!"], [&"bystander2", "Nobody saw that. Pick up your end."]]},
 	{"when": &"shut", "kind": &"react", "say": [[&"collector", "I knocked. Did I knock? I think I did.", {"mood": &"worry"}]]},
 	{"when": &"sealed", "kind": &"react", "say": [[&"collector", "This door won't open. It just won't.", {"mood": &"worry"}]]},
@@ -74,14 +74,14 @@ const ROWS: Array = [
 	{"when": &"won", "kind": &"stage", "set": &"door", "say": [[&"home", "It's quiet. Is it over?"], [&"home", "Take the coin out of the flour."]]},
 
 	# --- The last line of a lost night ----------------------------------------------------------------------------------------------------------
-	{"when": &"end_quota", "kind": &"last", "say": [[&"witness", "There it goes. All of it.", {"mood": &"sorrow"}]]},
+	{"when": &"end_quota", "kind": &"last", "say": [[&"witness", "The King has enough. This month.", {"mood": &"sorrow"}]]},
 	{"when": &"end_dawn", "kind": &"last", "say": [[&"collector", "Tomorrow we knock again."]]},
 
 	# --- Between the moments ----------------------------------------------------------------------------------------------------------------------
 	{"when": &"round", "kind": &"quiet", "say": [[&"collector", "Door, coin, door, coin."]]},
 	{"when": &"round", "kind": &"quiet", "say": [[&"collector", "They hate the bag, not me."]]},
 	{"when": &"round", "kind": &"quiet", "say": [[&"collector", "My mother wanted me to be a baker."]]},
-	{"when": &"carry", "kind": &"quiet", "say": [[&"collector", "Forty-one, forty-two. Where was I?"]]},
+	{"when": &"carry", "kind": &"quiet", "say": [[&"collector", "Seven, eight. Where was I?"]]},
 	{"when": &"round", "kind": &"quiet", "needs": [&"escorted"], "say": [[&"escort", "I guard the bag. Not him. The bag."]]},
 	{"when": &"round", "kind": &"quiet", "needs": [&"escorted"], "say": [[&"escort", "I'd rather guard a wall."]]},
 	{"when": &"round", "kind": &"quiet", "say": [[&"home", "Shh. Don't move the chair."]]},

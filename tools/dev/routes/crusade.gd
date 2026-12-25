@@ -406,6 +406,9 @@ static func act_ruin(bc, ctx: Dictionary) -> String:
 	var knot := squad_work(bc, ctx, "ember", 2.5, 3.0) if ready(bc, ctx, "ember") else ""
 	if knot != "":
 		return knot
+	var blades := melee_work(bc, ctx, "smite", MELEE_R, MELEE_KEEP)
+	if blades != "":
+		return blades
 	return front_work(bc, ctx, "smite", SMITE_LEAD, true)
 
 
@@ -446,13 +449,40 @@ static func front_work(bc, ctx: Dictionary, key: String, lead_secs: float, bank 
 	return ""
 
 
+## A bolt among the men at blows with our line strikes this wide, and leaves this much Might in the gauge (an Ember, and the first bolt at the Champion or his priest).
+const MELEE_R := 0.6
+const MELEE_KEEP := 2.0
+## A crusader who fights within this of one of our men is at blows with our line (a crossbow shoots from farther off).
+const MELEE_NEAR := 1.6
+
+
+## Cast `key` where the most crusaders stand within `r` of one who fights at our line, while the gauge keeps `keep` after it: each who falls there is a blade the less at our men. "" with nobody at blows.
+static func melee_work(bc, ctx: Dictionary, key: String, r: float, keep: float) -> String:
+	var d: CrusadeDirector = ctx.d
+	var gauge: MightPool = ctx.rules.might
+	if not ready(bc, ctx, key) or (gauge != null and gauge.value < keep + 1.0 - MightPool.EPSILON):
+		return ""
+	var best: Person = null
+	var most := 0
+	for c in crusaders(d):
+		if c.mind != Person.Mind.FIGHT or not d.ours_near(c.ground_pos, MELEE_NEAR) or d.cast_refusal(key, c.ground_pos) != "":
+			continue
+		var n := d.halcyon_near(c.ground_pos, r)
+		if n > most:
+			most = n
+			best = c
+	if best != null and _cast(ctx, key, best.ground_pos):
+		return "%s %d at blows with our line at %s" % [key, most, _words(best)]
+	return ""
+
+
 ## Cast `key` on the densest knot of crusaders (at least `want` by weight, `r` wide) that stands near our line (a wave that has come to blows).
 static func squad_work(bc, ctx: Dictionary, key: String, r: float, want: float) -> String:
 	var d: CrusadeDirector = ctx.d
 	if not ready(bc, ctx, key):
 		return ""
 	var best := densest(d, key, r)
-	var line_x := d.line_at().x  # (Z1: our line where the captains stand; LINE_X is the gate's, and at the ford no knot was ever east of it)
+	var line_x := d.line_at().x  # (Z1: our line where it stands, not a fixed x)
 	if float(best.n) >= want and (best.at as Vector2).x > line_x - 16.0:
 		if _cast(ctx, key, best.at):
 			return "%s a knot of %d" % [key, int(best.n)]
@@ -797,6 +827,34 @@ static func neighbours(d: CrusadeDirector, q: Person) -> int:
 	return n
 
 
+## A beam on the body that presses our line takes this many at least, and none of ours stands within it.
+const PRESS_WANT := 8
+const PRESS_NEAR := 9.0
+
+
+## Skylift the densest knot of the bodies at our line, clear of our own men, back to their camp: they walk the whole field again. "" while nobody presses us.
+static func press_lift(bc, ctx: Dictionary) -> String:
+	var d: CrusadeDirector = ctx.d
+	if not ready(bc, ctx, "skylift"):
+		return ""
+	var line := d.line_at()
+	var out: Vector2 = d._anchors.get("facing", Vector2.LEFT)
+	var best := Vector2.INF
+	var most := PRESS_WANT - 1
+	for c in crusaders(d):
+		if c.ground_pos.distance_to(line) > PRESS_NEAR:
+			continue
+		for back: float in [0.0, 1.5, 3.0]:  # (the men behind the front row stand as ranks, not figures: look behind each figure too)
+			var at := c.ground_pos + out * back
+			var n := d.halcyon_near(at, SkyliftFx.RADIUS)
+			if n > most and not d.ours_near(at, SkyliftFx.RADIUS + 0.2) and d.cast_refusal("skylift", at) == "":
+				most = n
+				best = at
+	if best == Vector2.INF or not _cast(ctx, "skylift", best, {"to": Vector2(-34.0, best.y)}):
+		return ""
+	return "skylift %d of the men before our line back to their camp" % most
+
+
 ## Windfall stone on the ram (a blow a cast), then on the densest crusaders; Skylift the Standard Bearers and War Priests who stand nearly alone (LIFT_LONE), down among
 ## our spears.
 static func act_passage(bc, ctx: Dictionary) -> String:
@@ -808,8 +866,15 @@ static func act_passage(bc, ctx: Dictionary) -> String:
 		if cp0 != null and champion_rides(d) and d.morale.theirs > CHAMPION_STONE_ABOVE and d.cast_refusal("windfall", cp0.ground_pos) == "" \
 				and _cast(ctx, "windfall", lead(ctx, cp0, WindfallFx.T_DROP), {"dir": Vector2(0, 1), "mode": "stone"}):
 			return "windfall on the champion"
+	if String(ctx.memo.get("lifted", "")) != "press":  # (a crew walks back for as long as a beam takes to come again: every other beam is our line's)
+		var pressed := press_lift(bc, ctx)
+		if pressed != "":
+			ctx.memo["lifted"] = "press"
+			return pressed
 	var tw := tools_passage(bc, ctx)
 	if tw != "":
+		if tw.begins_with("skylift"):
+			ctx.memo["lifted"] = "crew"
 		return tw
 	if ready(bc, ctx, "windfall"):
 		if ram_alive(d):
@@ -833,6 +898,7 @@ static func act_passage(bc, ctx: Dictionary) -> String:
 				p = q
 				break
 		if p != null and drop != Vector2.INF and _cast(ctx, "skylift", lead(ctx, p, SkyliftFx.T_TAKE), {"to": drop}):
+			ctx.memo["lifted"] = "mark"
 			return "skylift the %s at %s into our spears" % [_kind(d, p), _words(p)]
 		if p == null and drop != Vector2.INF and d.elapsed >= 100.0:  # no mark left to lift: the densest knot of them, all within the beam set down in our spears
 			var knot := densest(d, "skylift", SkyliftFx.RADIUS - 0.4)

@@ -34,6 +34,8 @@ static func run(t) -> void:
 	_follows(t)
 	_fades_over_mark(t)
 	_follows_clear(t)
+	_pans(t)
+	_call_goes_with_arrow(t)
 	_quiet(t)
 	_moves(t)
 	_even_rows(t)
@@ -648,6 +650,85 @@ static func _follows_clear(t) -> void:
 	p.position.x += 100.0
 	layer.advance(1.0 / 60.0)
 	t.check(layer.thoughts == thoughts + 1 and _clear(w), "walking into a plate: it thinks at once and keeps off it")
+	_end(w)
+
+
+## Task 9: a panning camera. The bubbles go with it, inside the screen and off the fixed plates on every frame, and the
+## layer does not think afresh for each frame.
+static func _pans(t) -> void:
+	for way: float in [-1.0, 1.0]:
+		var w := _world(t, FOUR)
+		var layer: TalkLayer = w.layer
+		var view: SubViewport = w.view
+		_begin(w)
+		for i in 30:
+			layer.advance(1.0 / 60.0)
+		var fixed := (w.hud as Hud).fixed_plates()
+		var good := true
+		var shown := 0
+		var wrong: Array = []
+		for i in 30:  # 200 px in half a second
+			view.canvas_transform = Transform2D(0.0, Vector2(way * 200.0 * (i + 1) / 30.0, 0.0))
+			(w.mission as MissionTalk).step(1.0 / 60.0)
+			layer.advance(1.0 / 60.0)
+			for item: TalkLayer.Item in _of(w, TalkLayer.BUBBLE):
+				if not item.wanted:
+					continue
+				shown += 1
+				var box := item.box.grow_side(SIDE_BOTTOM, 3.0)
+				var bad := not _inside(w, item) or fixed.any(func(r: Rect2) -> bool: return box.intersects(r))
+				good = good and not bad
+				if bad:
+					wrong.append([i, item.box])
+		t.check(good and shown >= 25, "panning %+.0f: the bubble inside and off the plates on every frame (%d, %s)" % [way, shown, wrong])
+		view.canvas_transform = Transform2D.IDENTITY
+		_end(w)
+	var w := _world(t, FOUR)
+	var layer: TalkLayer = w.layer
+	var view: SubViewport = w.view
+	_begin(w)
+	for i in 30:
+		layer.advance(1.0 / 60.0)
+	var thoughts := layer.thoughts
+	var at := _loud(w).box.position
+	var goes := true
+	for i in 60:  # a second of an open pan, meeting nothing
+		view.canvas_transform = Transform2D(0.0, Vector2(-i - 1, 0))
+		layer.advance(1.0 / 60.0)
+		goes = goes and _loud(w) != null and _loud(w).box.position.is_equal_approx(at + Vector2(-i - 1, 0))
+	t.check(goes, "in the open the bubble goes with the camera each frame")
+	t.check(layer.thoughts - thoughts <= 11, "with no more thoughts than a still one (%d in a second)" % (layer.thoughts - thoughts))
+	view.canvas_transform = Transform2D.IDENTITY
+	_end(w)
+
+
+## The mark beside an edge arrow goes with its arrow between thoughts.
+static func _call_goes_with_arrow(t) -> void:
+	var w := _world(t, FOUR)
+	var layer: TalkLayer = w.layer
+	var view: SubViewport = w.view
+	var p: Person = w.p[0]
+	var hud: Hud = w.hud
+	TL._stand(p, Vector2(900, 180))
+	var arrow := _tag(w, p, "ACCUSER")
+	hud._layout = [arrow]
+	_begin(w)
+	_go(w, 0.5)
+	var marks := _of(w, TalkLayer.MARK).filter(func(i: TalkLayer.Item) -> bool: return i.pinned and i.wanted)
+	t.check(marks.size() == 1, "a call by the arrow (%d)" % marks.size())
+	if marks.size() == 1:
+		var item: TalkLayer.Item = marks[0]
+		var was := item.box.position
+		while layer._since > 0.001:
+			layer.advance(1.0 / 60.0)
+		var thoughts := layer.thoughts
+		var moved: Dictionary = arrow.duplicate()
+		moved.arrow = (arrow.arrow as Vector2) + Vector2(0, 7)
+		hud._layout = [moved]
+		view.canvas_transform = Transform2D(0.0, Vector2(0, 1))
+		layer.advance(1.0 / 60.0)
+		t.check(layer.thoughts == thoughts and item.box.position == was + Vector2(0, 7), "it moves as far as the arrow did")
+	view.canvas_transform = Transform2D.IDENTITY
 	_end(w)
 
 

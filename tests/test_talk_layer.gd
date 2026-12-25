@@ -20,6 +20,7 @@ static func run(t) -> void:
 	_choose(t)
 	_atlas(t)
 	_tail(t)
+	_own_font(t)
 	var w := _world(t)
 	_hud_plates(t, w)
 	_places(t, w)
@@ -151,6 +152,23 @@ static func _tail(t) -> void:
 				wrong.append(Vector2i(x, y))
 	t.check(wrong.is_empty(), "a bubble's edge and tail are the mark's, pixel for pixel (differs at %s)" % [wrong])
 	t.check(twice == 0, "and no pixel is painted twice, so a faded one is even (%d)" % twice)
+
+
+## Task 9: the words have glyphs of their own, so they are one draw call. In the font the whole HUD shares, their letters
+## lie on many of its textures, and two bubbles cost nine calls. The look is the same: the same face, set the same way.
+static func _own_font(t) -> void:
+	var shared := UiTheme.font_for(UiTheme.TEXT_S)
+	var own: Font = TalkLayer.words_font()
+	var a := shared.base_font as FontFile
+	var b := (own as FontVariation).base_font as FontFile
+	t.check(a != null and b != null and a != b, "the words' glyphs are their own")
+	t.check(a.antialiasing == b.antialiasing and a.hinting == b.hinting and a.subpixel_positioning == b.subpixel_positioning,
+		"set as the shared ones are")
+	var line := "She sat with my mother all winter. 1:30?"
+	var size := UiTheme.px(UiTheme.TEXT_S)
+	t.check(own.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, size) == shared.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, size),
+		"and as wide")
+	t.check(TalkLayer.words_font() == own, "made once")
 
 
 ## A HUD on a 640 x 360 screen over a town, and the layer before it. The world is shown one world pixel to one unit.

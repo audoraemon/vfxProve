@@ -74,6 +74,9 @@ static func run(t) -> void:
 	_newest_first(t)
 	_last_near(t)
 	_danger_hush(t)
+	_seldom(t)
+	_within_a_look(t)
+	_dies_at_once(t)
 	_cost(t)
 
 
@@ -1204,6 +1207,95 @@ static func _crowd_marks(t) -> void:
 
 
 ## Not a timing gate (this laptop is shared): it prints what 100 looks cost with as many rows as the game has.
+## Task 9: what need not be done each frame is not. The ready scenes are searched after a look or at a line's end, while
+## a scene stands and while nobody speaks.
+static func _seldom(t) -> void:
+	var w := _world()
+	_two(w)
+	w.talk.rows = [_row(&"stage", &"preach", [_a("She knelt in the dark and called on a god that is not ours, I saw it."), _h("two")])]
+	w.cast.now[&"preach"] = true
+	_begin(w)
+	_until(w, func() -> bool: return w.talk.loud != null)
+	var bests: int = w.talk.bests
+	_run(w, 1.0)
+	t.check(w.talk.loud != null and w.talk.bests - bests <= 5, "a second of a standing scene: %d searches" % (w.talk.bests - bests))
+	_until(w, func() -> bool: return w.talk.loud == null)
+	_run(w, 0.5)
+	bests = w.talk.bests
+	_run(w, 1.0)
+	t.check(w.talk.loud == null and w.talk.bests - bests <= 5, "a second with nobody speaking: %d searches" % (w.talk.bests - bests))
+	_end(w)
+
+
+## A line begins within one look of its moment, and of the player's eye coming to it.
+static func _within_a_look(t) -> void:
+	for kind: StringName in [&"stage", &"react"]:
+		var w := _world()
+		_two(w)
+		w.talk.rows = [_row(kind, &"preach", [_a("one")])]
+		_begin(w)
+		_run(w, 1.0)
+		w.cast.now[&"preach"] = true
+		var took := 0
+		while w.talk.loud == null and took < 40:
+			_run(w, 0.05)
+			took += 1
+		t.check(took * 0.05 <= MissionTalk.LOOK_EVERY + 0.051, "a %s line begins within a look (%.2f s)" % [kind, took * 0.05])
+		_end(w)
+	var w := _world()
+	_two(w)
+	w.talk.rows = [_row(&"stage", &"preach", [_a("one")])]
+	w.cast.now[&"preach"] = true
+	w.talk.screen = UNSEEN
+	_begin(w)
+	_run(w, 1.0)
+	w.talk.screen = SEEN
+	_run(w, 0.05)
+	t.check(w.talk.loud != null, "come to see him: the next frame he speaks")
+	_end(w)
+
+
+## A speaker's death is seen the same frame, out loud; a quiet mark goes within a tenth of a second; and one who has died
+## while his scene waited its turn never begins it.
+static func _dies_at_once(t) -> void:
+	var w := _world()
+	_two(w)
+	w.talk.rows = [_row(&"stage", &"preach", [_a("one"), _a("more")])]
+	w.cast.now[&"preach"] = true
+	_begin(w)
+	_until(w, func() -> bool: return w.talk.loud != null)
+	_run(w, 0.3)
+	(w.p[0] as Person).state = DummyEnemy.State.DEAD
+	_run(w, 0.05)
+	t.check(w.talk.loud == null, "out loud: at once")
+	_end(w)
+	w = _world()
+	_two(w)
+	w.talk.rows = [_row(&"quiet", &"preach", [_a("one")])]
+	w.cast.now[&"preach"] = true
+	_begin(w)
+	_run(w, 1.0)
+	t.check(w.talk.quiet.size() == 1, "a mark over him")
+	(w.p[0] as Person).state = DummyEnemy.State.DEAD
+	_run(w, 0.15)
+	t.check(w.talk.quiet.is_empty(), "and gone within a tenth of a second of his death")
+	_end(w)
+	w = _world(2, 0.6)
+	_two(w)
+	w.talk.rows = [_row(&"stage", &"preach", [_a("one")]), _row(&"stage", &"cell", [_h("two")])]
+	w.cast.now[&"preach"] = true
+	w.cast.now[&"cell"] = true
+	_begin(w)
+	_until(w, func() -> bool: return w.talk.loud != null)
+	var other: int = 1 if w.talk.loud.people[0] == w.p[0] else 0
+	_until(w, func() -> bool: return w.talk.loud == null)
+	_run(w, MissionTalk.GAP - 0.1)
+	(w.p[other] as Person).state = DummyEnemy.State.DEAD
+	_run(w, 0.3)
+	t.check(w.talk.loud == null, "he died while his scene waited: it does not begin")
+	_end(w)
+
+
 static func _cost(t) -> void:
 	var w := _world(30, 0.3)
 	var crowd: Crowd = w.crowd

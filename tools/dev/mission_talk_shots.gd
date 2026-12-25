@@ -7,7 +7,9 @@ extends SceneTree
 ## its deed done at 0:26; "wishes" is all of those. --look=day|night chooses the light. --whole never jumps the first minutes.
 ## --cost prints the microseconds a frame of the missions' talk, the town's talk and their picture takes over each story.
 ## --ab=12 (with --disable-vsync before the "--"): from 2:05 of the night, frame time and draw calls with all talk and with none, in that many
-## pairs of one second each, in one run, so that other work on the computer weighs on both alike. Uses no save file.
+## pairs of one second each, in one run, so that other work on the computer weighs on both alike. --calls (with --ab): first the draw
+## calls the layer alone adds, only its `visible` changed. --pan: the camera sways PAN_REACH px left and right, PAN_TURN seconds a sweep.
+## Uses no save file.
 
 ## Story -> [[clock, what is done], ...]; "end" ends the story before the night does. The night of a story whose first act is late is jumped forward
 ## to JUMP_TO at 0:07, before anything of it has begun.
@@ -37,6 +39,8 @@ const NO_FAILED := ["moneylender", "watchtower", "sign"]
 ## The wishes that somebody walks for once the player has touched them.
 const ENGAGED := ["child", "bailiff", "pressed"]
 const TrialTest := preload("res://tests/test_trial.gd")
+const PAN_REACH := 200.0
+const PAN_TURN := 2.0
 const DEED_AT := 26.0
 const WISH_ENDS := 42.0
 
@@ -215,6 +219,8 @@ func _compare(pairs: int) -> void:
 	var calls := [0.0, 0.0]
 	var gaps: Array[float] = []
 	var shown := 0.0
+	if "--calls" in OS.get_cmdline_user_args():
+		await _layer_calls()
 	for i in pairs:
 		var pair := [0.0, 0.0]
 		for side: int in ([1, 0] if i % 2 == 0 else [0, 1]):
@@ -227,6 +233,8 @@ func _compare(pairs: int) -> void:
 			var frames := 0
 			var drawn := 0
 			while Time.get_ticks_usec() - from < 1000000:
+				if "--pan" in OS.get_cmdline_user_args():
+					_look()
 				await process_frame
 				frames += 1
 				drawn += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
@@ -242,6 +250,27 @@ func _compare(pairs: int) -> void:
 		spread += (g - mean) * (g - mean)
 	print("  AB zoom=%.2f off=%.3f ms on=%.3f ms gap=%.3f ms +-%.3f fps %.1f -> %.1f draw calls %.1f -> %.1f marks and bubbles=%.1f" % [_zoom, ms[0], ms[1], mean,
 		sqrt(spread / maxf(pairs - 1, 1) / pairs), 1000.0 / ms[0], 1000.0 / ms[1], calls[0], calls[1], shown])
+
+
+## The draw calls the talk layer adds: ten frames with it and ten without, twenty times, nothing else changed.
+func _layer_calls() -> void:
+	var calls := [0.0, 0.0]
+	var shown := 0.0
+	var words := 0.0
+	for i in 20:
+		for side: int in [1, 0]:
+			_m._talk_layer.visible = side == 1
+			for f in 3:
+				await process_frame
+			for f in 10:
+				await process_frame
+				calls[side] += RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME) / 200.0
+		var drawn: Array = _m._talk_layer.drawn()
+		shown += drawn.size() / 20.0
+		words += drawn.filter(func(d: TalkLayer.Item) -> bool: return d.kind != TalkLayer.MARK).size() / 20.0
+	_m._talk_layer.visible = true
+	print("  CALLS layer hidden %.1f shown %.1f: it adds %.1f (marks and bubbles=%.1f, bubbles=%.1f)" % [calls[0], calls[1], calls[1] - calls[0],
+		shown, words])
 
 
 func _jump() -> void:
@@ -285,6 +314,8 @@ func _look() -> void:
 			at = Iso.ground_to_screen(best.places[0]) if best.places[0] != Vector2.INF else (best.people[0] as Person).position
 	if _eye != Vector2.INF:
 		at = Iso.ground_to_screen(_eye)
+	if "--pan" in OS.get_cmdline_user_args():
+		at.x += PAN_REACH * (pingpong(Time.get_ticks_msec() / 1000.0 / PAN_TURN, 1.0) * 2.0 - 1.0)
 	_m._bf.camera.position = at
 	_m._bf.camera.reset_smoothing()
 

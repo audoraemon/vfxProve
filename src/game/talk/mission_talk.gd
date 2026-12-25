@@ -28,6 +28,8 @@ const END_MARGIN := 0.5
 ## The most marks the crowd's quiet scenes show at once: one a scene, over its first speaker.
 const CROWD_QUIET := 4
 const SEED_OFFSET := 91
+## The people of the quiet scenes are asked whether they can still speak in turn, all of them within this long.
+const QUIET_CHECK := 0.1
 
 
 ## A row as one source says it, its keys made once: `key` for the row itself, `group` for its set.
@@ -88,17 +90,32 @@ var loud: Scene
 ## The quiet scenes: a mark each, their words only once opened.
 var quiet: Array = []
 ## The world the player sees, in world pixels; no area: everything is seen. The layer sets these three.
-var screen := Rect2()
+var screen := Rect2():
+	set(value):
+		if value != screen:
+			screen = value
+			_stale = true
 ## False when the camera is too far out to read.
-var readable := true
+var readable := true:
+	set(value):
+		if value != readable:
+			readable = value
+			_stale = true
 ## True while a power is aimed.
-var folded := false
+var folded := false:
+	set(value):
+		if value != folded:
+			folded = value
+			_stale = true
 ## The rows scenes are taken from; a test sets its own.
 var rows: Array = []:
 	set(value):
 		rows = value
 		_own_rows = true
 		_index()
+		_stale = true
+## Times the ready scenes have been searched.
+var bests := 0
 ## Scenes said out loud since setup().
 var played := 0
 ## Every line said as [clock, when, role, words], only while `keep_log`.
@@ -112,6 +129,17 @@ var _rng := RandomNumberGenerator.new()
 var _own_rows := false
 ## `rows` by source: "" the mission's, a wish's id its own and those for any wish; each an Array of Entry.
 var _entries := {}
+## Of `_entries`, those each reading of a source walks: what may be said out loud, the reactions, and the quiet ones.
+var _ready_rows := {}
+var _react_rows := {}
+var _quiet_rows := {}
+## The scene _best() found, whether anything it was found by has changed since, and the clock at which a wait is over
+## and the answer changes by itself.
+var _next: Scene
+var _stale := true
+var _due := INF
+## Steps taken, which gives each quiet scene its turn.
+var _steps := 0
 var _night := false
 ## Gathered once a look, when a bystander is first sought: the ids of everyone in any cast (null: not yet), and the
 ## citizens out of doors with their places.
@@ -205,6 +233,8 @@ func clear() -> void:
 	_danger.clear()
 	_since = LOOK_EVERY
 	_turn = 1 << 30
+	_next = null
+	_stale = true
 
 
 ## The night ends for `reason`: everything stops, and one `last` line is said by one the player sees, if there is one:
@@ -312,6 +342,7 @@ func open(s: Scene) -> void:
 		_drop_quiet(s, false)
 		return
 	_said[s.key] = true
+	_stale = true
 	_say(s, 0)
 
 
@@ -356,6 +387,7 @@ func _refresh(source: int) -> void:
 func _read(source: int, extra := {}) -> TalkCast:
 	if source >= _source_count():
 		return null
+	_stale = true
 	var cast: TalkCast = _casts.get(source)
 	if cast == null:
 		cast = TalkCast.new()
@@ -413,8 +445,8 @@ func _edges(source: int, cast: TalkCast) -> void:
 	for moment: StringName in ran.keys():
 		if not cast.now.get(moment, false):
 			ran.erase(moment)
-	for entry: Entry in _entries.get(_wish_of(source), []):
-		if entry.kind != &"react" or not cast.now.get(entry.when, false) or before.get(entry.when, false):
+	for entry: Entry in _react_rows.get(_wish_of(source), []):
+		if not cast.now.get(entry.when, false) or before.get(entry.when, false):
 			continue
 		var group := entry.group
 		if _said.has(group):
@@ -432,12 +464,16 @@ func _expire() -> void:
 			if _clock - float(waiting[key]) > REACT_WAIT:
 				_said[key] = true
 				waiting.erase(key)
+				_stale = true
 
 
 ## Sorts `rows` by source, each row's keys made here. The mission's rows name no wish; a wish's are its own and, when it
 ## has one, those for any wish.
 func _index() -> void:
 	_entries.clear()
+	_ready_rows.clear()
+	_react_rows.clear()
+	_quiet_rows.clear()
 	var wishes := {"": true}
 	for row: Dictionary in rows:
 		var of := String(row.get("wish", ""))
@@ -458,6 +494,9 @@ func _index() -> void:
 			entry.group = "%s|%s|%s|%s" % [wish, row.kind, row.when, row.get("set", "")]
 			mine.append(entry)
 		_entries[wish] = mine
+		_ready_rows[wish] = mine.filter(func(e: Entry) -> bool: return e.kind != &"quiet" and e.kind != &"last")
+		_react_rows[wish] = mine.filter(func(e: Entry) -> bool: return e.kind == &"react")
+		_quiet_rows[wish] = mine.filter(func(e: Entry) -> bool: return e.kind == &"quiet")
 
 
 ## After the win a row of the mission is said only if it asks for it.
@@ -476,9 +515,9 @@ func _gather(source: int, cast: TalkCast) -> void:
 	var wish := _wish_of(source)
 	var won: bool = cast.now.has(&"won")
 	var sets := {}
-	for entry: Entry in _entries.get(wish, []):
+	for entry: Entry in _ready_rows.get(wish, []):
 		var kind := entry.kind
-		if kind == &"quiet" or kind == &"last" or not cast.now.get(entry.when, false):
+		if not cast.now.get(entry.when, false):
 			continue
 		var row := entry.row
 		if not SceneText.fits(row, cast.now) \
@@ -838,8 +877,20 @@ func _dropped(s: Scene) -> bool:
 	return s.row.kind == &"react" and not _pending.get(s.source, {}).has(s.key)
 
 
-## The most urgent scene that may begin now, or null; of one source's equals, the one whose moment began last.
+## The most urgent scene that may begin now, or null. The answer is kept: the ready scenes are searched again only after
+## a look, a line's end or a change of what the player sees, when a wait is over, or when the one found can no more be
+## said.
 func _best() -> Scene:
+	if _stale or _clock >= _due or (_next != null and not (_holds(_next) and _seen(_next))):
+		_stale = false
+		_next = _search()
+	return _next
+
+
+## The most urgent of the ready scenes that may begin now; of one source's equals, the one whose moment began last.
+func _search() -> Scene:
+	bests += 1
+	_due = FIRST_WORDS if _clock < FIRST_WORDS else (_quiet_until if _clock < _quiet_until else INF)
 	if folded or not readable or _clock < FIRST_WORDS:
 		return null
 	var best: Scene = null
@@ -869,6 +920,7 @@ func _start(s: Scene) -> void:
 		if is_instance_valid(one) and is_instance_valid(_town):
 			_town.lend(one)
 	loud = s
+	_stale = true
 	played += 1
 	if s.row.kind == &"run":
 		if not _ran.has(s.source):
@@ -1006,6 +1058,7 @@ func _end_loud() -> void:
 	var s := loud
 	loud = null
 	_quiet_until = _clock + GAP
+	_stale = true
 	_let_go(s, true)
 
 
@@ -1066,8 +1119,8 @@ func _keep_quiet(source: int, cast: TalkCast) -> void:
 			_drop_quiet(q, false)
 	var wish := _wish_of(source)
 	var said_by := {}  # role -> its quiet rows that fit and are unsaid
-	for entry: Entry in _entries.get(wish, []):
-		if entry.kind != &"quiet" or not cast.now.get(entry.when, false):
+	for entry: Entry in _quiet_rows.get(wish, []):
+		if not cast.now.get(entry.when, false):
 			continue
 		var row := entry.row
 		if SceneText.fits(row, cast.now) and _allowed(row, source, cast.now.has(&"won")) \
@@ -1133,9 +1186,14 @@ func _others_free(row: Dictionary, role: StringName, cast: TalkCast, busy: Dicti
 	return true
 
 
+## The opened ones' words run; who can still speak is asked of an opened one every step, of a mark within QUIET_CHECK.
 func _step_quiet(delta: float) -> void:
+	_steps += 1
+	var every := maxi(int(QUIET_CHECK / maxf(delta, 0.001)), 1)
 	for i in range(quiet.size() - 1, -1, -1):
 		var s: Scene = quiet[i]
+		if s.lines.is_empty() and (i + _steps) % every != 0:
+			continue
 		if not _holds(s):
 			_drop_quiet(s, false)
 			continue
@@ -1166,6 +1224,7 @@ func _hushed(row: Dictionary, source: int) -> bool:
 
 
 func _on_danger_landed(_key: String, points: Array[Vector2], radius: float) -> void:
+	_stale = true
 	for source: int in _casts:
 		for place: Vector2 in (_casts[source] as TalkCast).places:
 			for point: Vector2 in points:

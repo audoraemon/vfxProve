@@ -4,8 +4,9 @@ extends Control
 ## in or rests the mouse on the mark. It reads TownTalk and the camera, asks a talk for its words (open()) when they are to
 ## be shown, and lies under the HUD. It covers no plate and no tag, no two of its boxes lie on each other, it takes no
 ## click, and it redraws only when what it shows has changed. It thinks ten times a second (who gets a mark, what opens,
-## what is in the way) and at once when the player changes something; in between, a frame only moves what is shown with
-## the camera and the fades, and does nothing when neither changed.
+## what is in the way) and at once when the player changes something, or a box the camera has carried meets a plate or
+## leaves the screen; in between, a frame only moves what is shown with the camera and the fades, and does nothing when
+## neither changed.
 ##
 ## Mission Talk's written scenes are shown here too. The one said out loud is placed first (TalkPlace.loud(), over the
 ## speaker's tag) and follows its speaker every frame; Town Talk gives way to it. A quiet scene is a mark over its first
@@ -86,6 +87,14 @@ class Item:
 	var voice := Vector2.INF
 	## Beside an edge arrow: it stands on the screen, not in the town.
 	var pinned := false
+	## Of a written scene: where its speaker stood (tag_top(), or the voice's place) when the box was last put by him.
+	var top := Vector2.INF
+	## Of a mark beside an edge arrow: whose arrow (a person's instance id, or a place), where that stood when the mark
+	## was placed, and where the mark stood then.
+	var called := 0
+	var called_at := Vector2.INF
+	var arrow := Vector2.ZERO
+	var home := Vector2.ZERO
 	## A loud bubble's place (TalkPlace.loud()'s "at"), and whose it was.
 	var at := Vector2.INF
 	var sayer: Variant = null
@@ -127,8 +136,6 @@ var _since := THINK_EVERY
 var _xf := Transform2D.IDENTITY
 var _view := Vector2.ZERO
 var _folding := false
-## A bubble is wanted: it is held inside the screen, so a camera that moves has it placed anew.
-var _boxed := false
 ## Something is still growing or fading.
 var _fading := false
 ## The plates and bubbles of the last thought, which a fading item gives way to.
@@ -140,6 +147,8 @@ var _items := {}
 var _seen: Array = []
 ## The marks of this frame as choose() gave them, for the mouse.
 var _spots: Array = []
+## The words' own font, by lettering (words_font()).
+static var _fonts := {}
 ## Words already cut: line -> [rows, size].
 var _cut := {}
 ## The talk the mouse rests on, how long it has, whether that opened it, and how long the mouse has been away since.
@@ -265,7 +274,6 @@ func advance(delta: float) -> void:
 		_spots = []
 		_since = THINK_EVERY
 		_fixed_age = PLATES_EVERY
-		_boxed = false
 		_fading = false
 		_hover_reset()
 		_redraw_if_changed()
@@ -276,9 +284,10 @@ func advance(delta: float) -> void:
 	var folding: bool = folded.is_valid() and folded.call()
 	var readable := _camera.logical_zoom() >= (LOUD_ZOOM_CLOSE if _readable else LOUD_ZOOM) - 0.0001
 	var moved := xf != _xf
+	var rescaled := xf.get_scale() != _xf.get_scale()
 	_since += delta
 	_fixed_age += delta
-	var think := _since >= THINK_EVERY - _HAIR or near != _near or folding != _folding or view != _view or (moved and _boxed) \
+	var think := _since >= THINK_EVERY - _HAIR or near != _near or folding != _folding or view != _view \
 		or (is_instance_valid(_mission) and readable != _readable)
 	_readable = readable
 	_near = near
@@ -292,8 +301,10 @@ func advance(delta: float) -> void:
 			for item: Item in _items.values():
 				if not item.pinned:
 					item.box.position = _tip(xf, item.world) + item.offset
-		var walked := _follow(xf)
-		if walked and _walked_into_a_plate(xf):
+		var walked := _follow(xf, rescaled)
+		if moved:
+			_follow_calls()
+		if (moved and _carried_off()) or (walked and _walked_into_a_plate(xf)):
 			_think(xf, view)  # placed anew at once, not a tenth of a second on
 		elif not walked and not moved and not _fading:
 			return
@@ -378,7 +389,6 @@ func _think(xf: Transform2D, view: Vector2) -> void:
 	_plates = plates
 	_taken = taken
 	_taken.erase(folded_to)  # its own closing words fade over it; others' give way to it as to every wanted mark
-	_boxed = not opened.is_empty() or scene != null or not calls.is_empty()
 
 
 ## Adds to `chosen` those of `cands` that get a mark beside what is chosen, up to MARKS_MAX in all.
@@ -396,12 +406,14 @@ func _anchor(p: Variant, voice: Vector2, xf: Transform2D, view: Vector2) -> Dict
 	var head: Vector2
 	var entry: Dictionary
 	var who := 0
+	var top := voice
 	if is_instance_valid(p):
 		if not p.tag_drawn():
 			return {}
 		who = p.get_instance_id()
 		voice = Vector2.INF
-		head = _tip(xf, p.tag_top())
+		top = p.tag_top()
+		head = _tip(xf, top)
 		entry = _hud.tag_of(p)
 	elif voice.is_finite():
 		head = _tip(xf, Iso.ground_to_screen(voice) - Vector2(0.0, _VOICE_HIGH))
@@ -411,7 +423,8 @@ func _anchor(p: Variant, voice: Vector2, xf: Transform2D, view: Vector2) -> Dict
 	var at := TalkPlace.tip(Hud.tag_now(entry, xf), head)
 	if not Rect2(Vector2.ZERO, view).has_point(at):
 		return {}
-	return {"at": at, "head": xf.affine_inverse() * (at + Vector2(0.0, _OVER_HEAD)), "who": who, "voice": voice}
+	return {"at": at, "head": xf.affine_inverse() * (at + Vector2(0.0, _OVER_HEAD)), "who": who, "voice": voice,
+		"top": top}
 
 
 ## A quiet scene's mark, over its first speaker whoever says the present line.
@@ -426,6 +439,7 @@ func _scene_candidate(s: MissionTalk.Scene, xf: Transform2D, view: Vector2) -> D
 static func _note(item: Item, c: Dictionary) -> void:
 	item.who = c.get("who", 0)
 	item.voice = c.get("voice", Vector2.INF)
+	item.top = c.get("top", Vector2.INF)
 
 
 ## The scene said out loud: its present line over its speaker, and the line before over its own, fainter; a mark instead
@@ -507,30 +521,71 @@ func _place_call(call: Dictionary, view: Vector2, plates: Array[Rect2], taken: A
 	var item := _item(key, MARK)
 	_put(item, Vector2.ZERO, box.position, box)
 	item.pinned = true
+	item.called = who.get_instance_id() if is_instance_valid(who) else 0
+	item.called_at = voice
+	item.arrow = entry.arrow
+	item.home = box.position
 	item.mark = call.mark
 	item.mood = call.mood
 
 
 ## Moves what is shown of written scenes with its speaker, between thoughts, held inside the screen; true when something
-## moved.
-func _follow(xf: Transform2D) -> bool:
+## moved. One who has not stirred is not looked up again: the camera has moved his box already, unless it has `rescaled`.
+func _follow(xf: Transform2D, rescaled: bool) -> bool:
 	if not is_instance_valid(_mission):
 		return false
 	var moved := false
 	for item: Item in _items.values():
 		if not item.wanted or (item.who == 0 and not item.voice.is_finite()):
 			continue
-		var c := _anchor(instance_from_id(item.who) if item.who != 0 else null, item.voice, xf, _view)
-		if c.is_empty():
-			continue
+		var p: Variant = instance_from_id(item.who) if item.who != 0 else null
+		var top: Vector2 = p.tag_top() if is_instance_valid(p) else item.voice
 		var room := item.box.size + Vector2(0.0, _TAIL + item.stem if item.tail else 0.0)
-		var to: Vector2 = (c.at + item.offset).clamp(Vector2.ZERO, (_view - room).max(Vector2.ZERO))
-		item.offset = to - c.at  # the tail stays over the speaker (_draw_box())
-		item.world = c.head
+		var most := (_view - room).max(Vector2.ZERO)
+		var to := item.box.position
+		if rescaled or top != item.top:
+			var c := _anchor(p, item.voice, xf, _view)
+			if c.is_empty():
+				continue
+			item.top = top
+			to = (c.at + item.offset).clamp(Vector2.ZERO, most)
+			item.offset = to - c.at  # the tail stays over the speaker (_draw_box())
+			item.world = c.head
+		else:
+			to = to.clamp(Vector2.ZERO, most)
+			item.offset += to - item.box.position
 		if to != item.box.position:
 			item.box.position = to
 			moved = true
 	return moved
+
+
+## The marks beside edge arrows go as far as their arrows have, as the HUD last laid them out.
+func _follow_calls() -> void:
+	for item: Item in _items.values():
+		if not item.pinned or not item.wanted:
+			continue
+		var who: Variant = instance_from_id(item.called) if item.called != 0 else null
+		var entry: Dictionary = {}
+		if is_instance_valid(who):
+			entry = _hud.tag_of(who)
+		elif item.called_at.is_finite():
+			entry = _hud.tag_at(item.called_at)
+		if not entry.is_empty() and String(entry.mode) == "arrow":
+			item.box.position = (item.home + (entry.arrow as Vector2) - item.arrow).round()
+
+
+## Whether the camera has carried a speaker or a bubble off the screen, or any box onto one of the fixed plates.
+func _carried_off() -> bool:
+	var screen := Rect2(Vector2.ZERO, _view)
+	for item: Item in _items.values():
+		if not item.wanted:
+			continue
+		var box := item.box.grow_side(SIDE_BOTTOM, _TAIL) if item.tail else item.box
+		if (not item.pinned and not screen.has_point(item.box.position - item.offset)) \
+				or (item.kind != MARK and not screen.encloses(item.box)) or _meets(box, _fixed):
+			return true
+	return false
 
 
 ## Whether a followed bubble's box or tail now lies on a plate: its speaker has walked it there.
@@ -650,7 +705,8 @@ func _place_bubble(c: Dictionary, xf: Transform2D, view: Vector2, plates: Array[
 	item.rows = cut[0]
 	item.mood = t.mood
 	opened[t.get_instance_id()] = {"talk": t, "box": box, "head": head, "at": tip, "who": mine.get("who", 0),
-		"voice": mine.get("voice", Vector2.INF)}
+		"voice": mine.get("voice", Vector2.INF),
+		"top": mine.get("top", Vector2.INF)}
 
 
 ## Whether the largest bubble would fit over any of them: its words are not known before it is opened, nor who says them.
@@ -806,6 +862,17 @@ func _redraw_if_changed() -> void:
 		queue_redraw()
 
 
+## The font the words are drawn with: the game's own small one, with a glyph cache no one else writes into. In the shared
+## cache their letters are spread over many textures, and every change of texture is a draw call.
+static func words_font() -> FontVariation:
+	if not _fonts.has(UiTheme.lettering):
+		var font: FontVariation = UiTheme.font_for(UiTheme.TEXT_S).duplicate()
+		if font.base_font is FontFile:
+			font.base_font = font.base_font.duplicate()
+		_fonts[UiTheme.lettering] = font
+	return _fonts[UiTheme.lettering]
+
+
 ## Marks and boxes first, all from the one atlas, then every word: two batches however many there are.
 func _draw() -> void:
 	var items := drawn()
@@ -819,8 +886,8 @@ func _draw() -> void:
 	for item: Item in items:
 		if item.kind != MARK:
 			for i in item.rows.size():
-				UiTheme.text(self, item.box.position + Vector2(_PAD.x * 0.5, _BASELINE + UiTheme.LINE_S * i), item.rows[i],
-					UiTheme.TEXT_S, Color(INK, item.alpha()), 0.0)
+				draw_string(words_font(), item.box.position + Vector2(_PAD.x * 0.5, _BASELINE + UiTheme.LINE_S * i), item.rows[i],
+					HORIZONTAL_ALIGNMENT_LEFT, -1, UiTheme.px(UiTheme.TEXT_S), Color(INK, item.alpha()))
 
 
 ## A bubble's box as the marks' are drawn, as [rect, whether it is the dark edge]: flat, a one-unit edge, cut corners,

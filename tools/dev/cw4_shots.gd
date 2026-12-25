@@ -10,6 +10,12 @@ extends "res://tools/dev/behaviour_check.gd"
 ##   --case=engines   the ram, the catapult and the tower at work, two frames each, the engine held in the middle of the picture; the tower and the catapult on the road together and as one
 ##                    passes the other; the stone going into the cup and the throw, three frames each (--crusade-level=5)
 ##   --case=built     the captains' banner and their works going up
+##   --case=line      the Battle Line, one battle watched once, each moment taken the first time the battle's own state shows it (no fixed second): home (our line, the gate behind it), out (the
+##                    step out), fight, turn_in (a company turned on a flank), reserve (a half in the place of a gone or worn company; else at an end), lane (the ram going through our line),
+##                    back (the walk home). The pictures of spec §1: run it by day and by night, at Aldermere (--crusade-level=1) and the Capital (--muster=capital --crusade-level=7).
+##                    --until=<battle second> (default 290) stops it. A moment that never came is named at the end. Headless, it takes no picture and only prints each second and camera point.
+##                    With no god casting, Halcyon is never gone long enough for the walk home: --stage-back takes `back` alone, in a run of its own, by felling Halcyon's men before our line once it
+##                    stands fully out (STAGED, and said so in the log).
 ##   --case=stepup    a front man of a deep block falls and the man behind takes his place: the frame before, the wake's own frame, and the walk up
 ## usage: <Godot> --path . --fixed-fps 60 --audio-driver Dummy -s tools/dev/cw4_shots.gd -- --scenario=crusade --case=<case> --seed=1 --look=day|night --out=<dir> [--prefix=<p>] ...
 ## Each shot is <out>/<prefix><name>.png and one Z2SHOT line (also in <out>/<prefix>counts.txt). Both spirits are held so the battle runs on. Capture only: in no checksum.
@@ -25,7 +31,7 @@ var _log := PackedStringArray()
 
 
 func _crusade(which: String) -> void:
-	if not which in ["host", "pit", "crack", "fire", "engines", "built", "stepup"]:
+	if not which in ["host", "pit", "crack", "fire", "engines", "built", "stepup", "line"]:
 		await super(which)
 		return
 	var args := OS.get_cmdline_user_args()
@@ -52,6 +58,8 @@ func _crusade(which: String) -> void:
 			await _built_case()
 		"stepup":
 			await _stepup_case()
+		"line":
+			await _line_case()
 	print("Z2SHOT done case=%s t=%.1f phase=%d" % [which, _dir.elapsed, _dir.phase])
 	var f := FileAccess.open("%s/%scounts.txt" % [_out, _prefix], FileAccess.WRITE)
 	f.store_string("\n".join(_log) + "\n")
@@ -88,6 +96,9 @@ func _seconds(s: float) -> void:
 ## The picture of the ground point `at` at `zoom`; `hud`: the window with the HUD, its tags and its banners, else the world alone.
 func _shoot(what: String, at: Vector2, zoom: float, hud := false, up := 16.0) -> void:
 	var bf: Battlefield = mission._bf
+	if DisplayServer.get_name() == "headless":  # (nothing is drawn: the moment and the camera point are all there is to tell)
+		_say("shot %s t=%.1f at=(%.1f,%.1f) zoom=%.2f" % [what, _dir.elapsed, at.x, at.y, zoom])
+		return
 	mission._hud.visible = hud
 	bf.camera.zoom_to(zoom)
 	bf.camera.position = (Iso.ground_to_screen(at) + Vector2(0, -up)).round()
@@ -632,3 +643,183 @@ func _stepup_case() -> void:
 		if is_instance_valid(up):
 			_say("step%d: 2 s on he stands %.2f from the hole" % [n, up.ground_pos.distance_to(hole)])
 		await _seconds(2.0)
+
+
+# --- the Battle Line's moments ----------------------------------------------------------------------------------------------
+
+## The moments of the line, in the order they are told, and how long each must have held before its picture (a passing look is no moment).
+const LINE_MOMENTS := {"home": 0.0, "out": 0.5, "fight": 3.0, "turn_in": 0.5, "reserve": 0.5, "lane": 0.0, "back": 1.0}
+## The farthest a picture of the line is zoomed in.
+const LINE_ZOOM := 2.5
+
+
+func _line_case() -> void:
+	var until_arg := String(Battlefield.arg_value(OS.get_cmdline_user_args(), "--until"))
+	var until := float(until_arg) if until_arg != "" else 290.0
+	var held := {}  # moment -> the battle second it has held since
+	var stage := "--stage-back" in OS.get_cmdline_user_args()
+	var left: Array = ["back"] if stage else LINE_MOMENTS.keys()
+	var told: Array = left.duplicate()
+	var felled := 0
+	var end_reserve := []  # (a half at an end, taken once beside the hole, in case none is ever seen in a hole)
+	while _live() and _dir.elapsed < until and not left.is_empty():
+		for what: String in left.duplicate():
+			var spots := _moment(what)
+			if spots.is_empty():
+				held.erase(what)
+				continue
+			if not held.has(what):
+				held[what] = _dir.elapsed
+			if _dir.elapsed - float(held[what]) < float(LINE_MOMENTS[what]):
+				continue
+			left.erase(what)
+			await _moment_shot(what, spots)
+		if left.has("reserve") and end_reserve.is_empty():
+			var at_end := _reserve_spots(["end:"])
+			if not at_end.is_empty():
+				end_reserve = at_end
+				await _moment_shot("reserve_end", at_end)  # (the battle does not come back: it is taken now, under its own name)
+		if stage and _dir.battle_line() != null and (felled > 0 or _dir.battle_line().out() >= WarBattleLine.STEP_MAX - 0.05):
+			var n := _clear_front()  # (again at every frame: whoever comes up behind would hold the line out)
+			if felled == 0:
+				_say("STAGED: %d of Halcyon's felled before our line at t=%.1f, and whoever comes after, to see the walk home" % [n, _dir.elapsed])
+			felled += n
+		await _tick()
+	var battle := _dir.battle_line()
+	_say("line: taken %s; never seen: %s; stopped at t=%.1f, the line %.2f out, %d companies" % [", ".join(PackedStringArray(told.filter(func(k: String) -> bool: return not left.has(k)))),
+		", ".join(PackedStringArray(left)) if not left.is_empty() else "none", _dir.elapsed, battle.out() if battle != null else 0.0, _dir._battle_companies.size()])
+
+
+func _moment_shot(what: String, spots: Array[Vector2]) -> void:
+	var f := _fit(spots, LINE_ZOOM)
+	var states := PackedStringArray()
+	for c: WarBattleLine.Company in _dir._battle_companies:
+		states.append("%s=%s" % [c.name, WarBattleLine.State.keys()[c.state]])
+	var errands := PackedStringArray()
+	for h: Dictionary in _dir._reserve:
+		errands.append(String(h.busy) if String(h.busy) != "" else "post")
+	_say("moment %s t=%.1f at=(%.1f,%.1f) zoom=%.2f out=%.2f %s reserve=%s" % [what, _dir.elapsed, f.at.x, f.at.y, f.zoom, _dir.battle_line().out(), " ".join(states), ",".join(errands)])
+	await _shoot(what, f.at, f.zoom)
+	await _shoot(what + "_hud", f.at, minf(f.zoom, 1.5), true)
+
+
+## STAGED (--stage-back): every squad of Halcyon's on the field with a man within 14 of our front falls, figures and ranks, as by a blade, so that our line is left alone and walks home. Answers how many.
+func _clear_front() -> int:
+	var front := _dir.line_front()
+	var n := 0
+	for sq: WarSquad in _dir.halcyon.duplicate():
+		if sq.offstage or sq.coming() or not _squad_spots(sq).any(func(g: Vector2) -> bool: return g.distance_to(front) <= 14.0):
+			continue
+		for i in (sq.ranks.size() if sq.ranks != null else 0):
+			if sq.ranks.is_living(i):
+				sq.ranks.kill(i)
+				n += 1
+		for p in sq.members():
+			if is_instance_valid(p) and p.is_alive():
+				_dir.crowd._field.kill(p, &"blade", Vector2.INF)
+				n += 1
+	return n
+
+
+## The ground points the picture of `what` must hold, none while the battle does not show it.
+func _moment(what: String) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	var battle := _dir.battle_line()
+	if battle == null or _dir._battle_companies.is_empty():
+		return out
+	var cs: Array = _dir._battle_companies
+	match what:
+		"home":  # every company at home, with Halcyon's foremost in sight of it
+			if battle.out() > 0.0 or cs.any(func(c: WarBattleLine.Company) -> bool: return c.state != WarBattleLine.State.STAND or c.lead.distance_to(c.home) > 1.0):
+				return out
+			if _dir.elapsed < 5.0 or _foes_near(_dir.line_front(), 16.0).is_empty():
+				return out
+			out = _line_spots()
+			out.append(_dir.field.gate_at())
+		"out":
+			if battle.out() < 1.2 or not cs.any(func(c: WarBattleLine.Company) -> bool: return c.state == WarBattleLine.State.MEET):
+				return out
+			out = _line_spots()
+			out.append(_dir.field.gate_at())
+			out.append_array(_foes_near(_dir.line_front(), 9.0))
+		"fight":
+			for i in cs.size():
+				if cs[i].state == WarBattleLine.State.FIGHT:
+					out.append_array(_company_spots(i))
+					out.append_array(_foes_near(cs[i].at, 4.0))
+		"turn_in":
+			for i in cs.size():
+				if cs[i].state == WarBattleLine.State.TURN_IN and cs[i].lead.distance_to(cs[i].at) < 1.0:
+					out = _company_spots(i)
+					out.append_array(_foes_near(cs[i].at, 5.0))
+					if cs.size() > 1:
+						out.append(cs[1].at)
+					break
+		"reserve":
+			return _reserve_spots(["broke:", "worn:"])
+		"lane":
+			var ram := _dir.ram
+			if ram == null or not is_instance_valid(ram) or ram.wrecked():
+				return out
+			var ahead: float = (ram.ground_pos - _dir.line_front()).dot(_dir._anchors.facing)
+			if ahead > 0.0 or ahead < -2.5 or not _dir.ours.any(func(q: WarSquad) -> bool: return q.alive_count() > 0 and q.lane != Vector2.ZERO):
+				return out
+			out = _line_spots()
+			out.append(ram.ground_pos)
+		"back":  # the whole line on its way home
+			if battle.out() < 0.3 or battle.out() > WarBattleLine.STEP_MAX - 0.3 or not cs.any(func(c: WarBattleLine.Company) -> bool: return c.state == WarBattleLine.State.BACK):
+				return out
+			out = _line_spots()
+			out.append(_dir.field.gate_at())
+	return out
+
+
+## A half of the reserve that has arrived on an errand of one of `kinds`, with the company it was called to.
+func _reserve_spots(kinds: Array) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for h: Dictionary in _dir._reserve:
+		var busy := String(h.busy)
+		if not kinds.any(func(k: String) -> bool: return busy.begins_with(k)):
+			continue
+		var squads := _dir._half_squads(h.i)
+		if squads.is_empty() or squads[0].lead().distance_to(h.at) > 1.0:
+			continue
+		for q in squads:
+			out.append_array(_squad_spots(q))
+		for i in _dir._battle_companies.size():
+			if busy.ends_with(":" + _dir._battle_companies[i].name):
+				out.append_array(_company_spots(i))
+		out.append_array(_foes_near(h.at, 4.0))
+		break
+	return out
+
+
+## Where a squad's living stand, fighters and ranks.
+func _squad_spots(sq: WarSquad) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for p in sq.members():
+		if is_instance_valid(p) and p.is_alive():
+			out.append(p.ground_pos)
+	for i in (sq.ranks.size() if sq.ranks != null else 0):
+		if sq.ranks.is_living(i):
+			out.append(sq.rank_world(i))
+	return out
+
+
+func _company_spots(i: int) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for q: WarSquad in _dir._companies[i].squads:
+		out.append_array(_squad_spots(q))
+	return out
+
+
+func _line_spots() -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for i in _dir._companies.size():
+		out.append_array(_company_spots(i))
+	return out
+
+
+## Halcyon's living within `reach` of `at`.
+func _foes_near(at: Vector2, reach: float) -> Array[Vector2]:
+	return _spots(WarSquad.SIDE_HALCYON).filter(func(g: Vector2) -> bool: return g.distance_to(at) <= reach)

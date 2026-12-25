@@ -9,20 +9,37 @@ extends RefCounted
 ## may also be said after the win) and "keep" (run: the places in "say" in the order they are given up last).
 
 const KINDS: Array[StringName] = [&"run", &"react", &"stage", &"quiet", &"last"]
-## Moments MissionTalk itself puts into every cast; `was_x`, `after_x` and `end_<reason>` besides.
+## Moments MissionTalk itself puts into every cast; `was_x`, `after_x`, `again_x` and `end_<reason>` besides.
 const OWN_MOMENTS: Array[StringName] = [&"night", &"day", &"known", &"won", &"half", &"danger", &"ascended"]
 const KEYS: Array[String] = ["when", "kind", "say", "needs", "not", "wish", "set", "won", "keep"]
 ## The reasons a night with written words can end with, as Rules gives them: the `end_<reason>` moments a row may ask
-## for. The Trial's; a mission that gets words adds its own.
-const END_REASONS: Array[StringName] = [&"dawn", &"trial", &"verdict", &"hesta"]
+## for; a mission that gets words adds its own.
+const END_REASONS: Array[StringName] = [&"dawn", &"trial", &"verdict", &"hesta", &"omens", &"sermon", &"feud", &"concord", &"quota",
+	&"spoiled", &"fed", &"warning", &"lantern", &"ringers", &"word", &"witnesses", &"lamb_out", &"lamb_taken", &"lamb", &"faithful_out",
+	&"faithful_lost", &"believers", &"gaze", &"few", &"mask", &"report", &"usurper", &"oren", &"cells", &"council", &"drained", &"relit",
+	&"fair", &"market_closed", &"informer", &"names", &"cold"]
 const LETTERS := 42
 const MOODS: Array[StringName] = [&"sorrow", &"anger", &"law", &"daily", &"faith", &"worry", &"fear"]
 const MARKS := {&"sorrow": &"tear", &"anger": &"angry", &"law": &"gavel", &"faith": &"pray", &"daily": &"dots",
 	&"worry": &"dots", &"fear": &"dots"}
 const ROLE_MOODS := {&"hesta": &"sorrow", &"accuser": &"anger", &"magistrate": &"law", &"crowd": &"anger",
-	&"guard": &"daily", &"carpenter": &"daily", &"bystander": &"daily", &"wisher": &"faith"}
+	&"guard": &"daily", &"carpenter": &"daily", &"bystander": &"daily", &"wisher": &"faith",
+	&"explainer": &"worry", &"newpriest": &"worry", &"blamed": &"worry", &"home": &"worry", &"debtor": &"worry", &"lamb": &"worry",
+	&"hidden": &"worry", &"halted": &"worry", &"guided": &"worry", &"walker": &"worry", &"watchman": &"worry", &"teller": &"worry",
+	&"post": &"worry", &"lamp": &"worry", &"doubter": &"worry", &"afraid": &"worry", &"mourner": &"worry", &"suspect": &"worry",
+	&"idle": &"worry", &"contact": &"worry", &"done": &"worry", &"family": &"worry",
+	&"angrywatch": &"anger", &"angrywarden": &"anger", &"brawlwatch": &"anger", &"brawlwarden": &"anger", &"captor": &"anger",
+	&"searcher": &"anger", &"vey": &"anger", &"brask": &"anger", &"outspoken": &"anger", &"arrested": &"anger", &"prisoner": &"anger",
+	&"eye": &"anger", &"informer": &"anger", &"sergeant": &"anger", &"zealot": &"anger",
+	&"priest": &"faith", &"believer": &"faith", &"sworn": &"faith", &"freed": &"faith", &"herald": &"faith", &"comer": &"faith",
+	&"below": &"faith", &"crier": &"faith", &"bearer": &"faith", &"praying": &"faith", &"kneeler": &"faith",
+	&"runner": &"fear", &"caught": &"fear", &"veyinside": &"fear",
+	&"inquisitor": &"law", &"investigator": &"law", &"standin": &"law"}
 const POSES: Array[StringName] = [&"pray", &"cower", &"point", &"talk"]
-const ROLE_POSES := {&"hesta": &"pray", &"wisher": &"pray", &"accuser": &"point"}
+const ROLE_POSES := {&"hesta": &"pray", &"wisher": &"pray", &"accuser": &"point",
+	&"below": &"pray", &"praying": &"pray", &"kneeler": &"pray", &"comer": &"pray",
+	&"lamb": &"cower", &"hidden": &"cower", &"halted": &"cower", &"afraid": &"cower",
+	&"explainer": &"point"}
 
 
 ## Whether the row's moment and needs are true in `now`, and nothing it shuns is.
@@ -138,10 +155,19 @@ static func problems(row: Dictionary, roles: Array, moments: Array) -> PackedStr
 	return out
 
 
-static func _check_moment(out: PackedStringArray, moment: Variant, moments: Array) -> void:
+## The moment a made one (`was_x`, `after_x`, `was_after_x`, `again_x`) is made of; any other is itself.
+static func moment_of(moment: StringName) -> StringName:
 	var name := String(moment)
-	for prefix: String in ["was_", "after_"]:
+	for prefix: String in ["again_", "was_", "after_"]:
 		name = name.trim_prefix(prefix)
+	return StringName(name)
+
+
+static func _check_moment(out: PackedStringArray, moment: Variant, moments: Array) -> void:
+	if String(moment).begins_with("again_after_") or String(moment).begins_with("again_was_"):
+		out.append("unknown moment %s" % moment)  # MissionTalk makes `again_` of a plain moment only
+		return
+	var name := String(moment_of(StringName(moment)))
 	var known := StringName(name.trim_prefix("end_")) in END_REASONS if name.begins_with("end_") \
 		else StringName(name) in moments or StringName(name) in OWN_MOMENTS
 	if known:

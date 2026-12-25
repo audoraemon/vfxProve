@@ -1,0 +1,67 @@
+# Mission Talk: rulings (2026-12-25)
+
+Decisions made while Mission Talk was built (the people of a mission and its wishes speak: The Trial first), kept for whoever writes the
+next mission's words. They bind over the plan (`docs/superpowers/plans/2026-12-25-kak-mission-talk.md`) where the two differ; the design
+is `docs/superpowers/specs/2026-12-25-kak-mission-talk-design.md`. "Task N" is a task of that plan. "The controller" is the session that
+led the build. "The story log" is `tools/dev/mission_talk_shots.gd`: it plays whole nights and prints each line with what was true when it
+was said. M-R23 to M-R31 were found that way or by looking at its pictures: play it for every new mission's words.
+
+- Ruling M-R1 (Tasks 1, 3, 6): Task 1 creates `trial_scenes.gd` and `wish_scenes.gd` with `const ROWS: Array = []` and their class docs only, so that the engine
+  compiles. The controller writes the rows in Task 6. Do not invent words for them.
+- Ruling M-R2 (Tasks 1, 3): `danger` (from `Crowd.danger_landed` and `TalkCast.places`) and `half` are built and tested in Task 1, with a stub cast. Task 3 only
+  gives the places and tests the real wishes with them.
+- Ruling M-R3 (Task 1): `known`, `night`/`day`, `won`, `half`, `was_x`, `after_x` are put into every cast by MissionTalk, never by a director or a wish.
+- Ruling M-R4 (all): no full suite on this laptop. Focused suites only, one Godot process at a time, always through godot.sh. Under 2 GB of free memory
+  godot.sh waits or refuses: wait and try again, never kill another session's process.
+- Ruling M-R5 (all): commit only the files your task names. `tests/test_cube_awakening.gd.uid` is untracked and not ours: leave it. New .gd files need their
+  `.gd.uid` committed beside them (made by --import), as the repo does.
+- Ruling M-R6 (Tasks 1, 6): a `stage` or `run` row may carry `"set": &"pity"` (any StringName; none = `&""`). "One of the rows with the same `when` and `wish`" is counted for each
+  set apart: from each set one row is said a night. Among the rows of a set the talk's own random numbers choose from those that fit AND whose speakers can be found now; the set is spent
+  once one was begun. `problems()` knows `set`.
+- Ruling M-R7 (Tasks 1, 6): a row of WishScenes with `"wish": "any"` belongs to every wish that has at least one row of its own id; a wish with no row of its own stays silent.
+- Ruling M-R8 (Tasks 2, 6): one more moment of The Trial: `wrecked`, true while the platform is down after ONE fall and will not be raised again (sealed: too late, or no carpenter).
+  `fell` is only the fall that will be built up again; `fell_twice` the second fall.
+- Ruling M-R9 (Task 1): a `run` row that was begun is spent; when the trial starts again another fitting `run` row is taken (or none: silence).
+- Ruling M-R10 (Task 1): the same speaker may say two or more lines in a row, and a scene may have one speaker only. The line before stays on screen only when another one said it.
+- Ruling M-R11 (Tasks 1, 6): `last` rows: `finish()` takes the first fitting row whose speaker is on the screen, the mission's before the wishes'; a wish's `last` row has `when` `granted`.
+- Ruling M-R12 (Task 1): one row a night also counts for `react`: of the `react` rows with the same `when`, `wish` and `set`, ONE is said, chosen by the talk's own random numbers among those that fit
+  and whose speakers can be found. The others of that set are spent with it. (Without this three deputies' scenes would follow each other and contradict each other.)
+- Ruling M-R13 (Task 3): the role `neighbour` holds, while the wish is open, only the living neighbours who do not believe yet (not in `believing`, not being shown just now); once granted, every living one.
+- Ruling M-R14 (Tasks 1, 2, 6): `end_dawn` is a third reason of a lost night (`ClockObjective ... "dawn"`), beside `end_verdict` and `end_hesta`.
+- Ruling M-R15 (Task 1): a wish row's `react` on `act`, `dragged` and the like asks for `open` itself (`needs`): a god's kill engages and grants a wish in the same moment.
+- Ruling M-R16 (Task 1, given after it was built: open work for its fix round): a `run` scene is not cast whole. A line whose speaker cannot be found, or can no longer speak, is given up like
+  the lines out of `keep`; for a role of many (`crowd`) another person of the role takes the line if one can speak. The scene begins, and goes on, as long as the speaker of `keep[0]` (Hesta, her prayer)
+  can speak and the row's needs hold. Spec 7: "her last prayer always comes".
+- Ruling M-R17 (Task 1's fix round): the frame time is tight, so a look does little work. A row's key is made once (when `rows` is set), not hashed at each look; whether a wish has rows of its own is looked up,
+  not searched; the ids of all casts are gathered once a look; and for a set whose choice is made, only the chosen row is cast, the others only when that one cannot be. The most a source's look may cost with
+  the real rows (140 of The Trial, 115 of the wishes) and 400 citizens is 0.4 ms on this laptop; the test prints the number, the final measure is Task 7's.
+- Ruling M-R18 (Task 4): design sections 5.1 to 5.6 bind what is seen. A quiet scene shows ONE mark, over its first speaker, and its words open as a Town Talk group's do (close zoom, or the mouse on it), through
+  `MissionTalk.open()`. Marks of quiet scenes count in Town Talk's 14 marks and 3 open groups; the main people's come before Town Talk's.
+- Ruling M-R19 (Task 4): bubbles, marks and stems of both talks go through the same batches: no new texture, no new draw call for a stem, a mood or a picture.
+- Ruling M-R20 (Task 4): the edge mark (`calling()`) is drawn only beside an arrow that the HUD draws now for that same person or place (`tag_of()`/`tag_at()` mode "arrow"); without such an arrow there is no mark.
+- Ruling M-R21 (Task 5): `src/game/talk/talk_layer.gd` and `tests/test_talk_loud.gd` belong to Task 5's files too: the layer needs a state "the night ends: draw only `MissionTalk.loud`" (no marks, no quiet words, no edge
+  marks, no Town Talk, and MissionTalk stays readable), beside today's `shown`.
+- Ruling M-R22 (Task 5): in the ending the camera or the zoom may move and the time is slowed (0.3): the last line is judged on the screen of the moment `finish()` is called and stands in real time until the ending
+  lets go; if its speaker leaves the screen it goes away. A night left from the pause menu, or an abandoned one, has no last line.
+- Ruling M-R23 (Task 1's code, found by the story log): one `run` row for one run. When a `run` row has ended and its moment still holds, no other `run` row begins until the moment has been false; and the
+  last line (`keep[0]`) stands until the moment ends, however many seconds are left.
+- Ruling M-R24 (Task 1's code, found by the story log): of two ready scenes of the same urgency and the same source, the one whose moment (`when`) began LAST goes first. The judge's walk lasts 7 s and was lost behind
+  an older scene of the finished platform. The older ones stay ready and fill the quiet time after.
+- Ruling M-R25 (Task 2's code): the first Accuser or Magistrate who leaves the town alive by any way is `lost_alive`: also when `Crowd.escaped` tells it (a gate, the river boat), not only when a step saw him outside.
+- Ruling M-R26 (Task 1's code, found by the story log): `was_after_x` is true once x has been true and has ended, and stays true when x begins again. The trial's rows for a second start (`needs: was_after_trial`) could
+  never be said: the memory held only moments a cast reports, not the `after_` ones made from it. No `after_after_x`, no `was_was_x`.
+- Ruling M-R27 (Tasks 2 and 6, found by the story log): The Trial has a place where a near blow is felt too: once the crowd has gathered, `cast.places` holds the platform's place. While it is felt (12 s) the crowd's
+  calm talk waits; the crowd and Hesta have their own words for it. Before: nine people died in the square and the next line was "She sat with my mother all winter."
+- Ruling M-R28 (Task 1's code, found by the story log; the plan's table was wrong against spec 5.4 point 1 and section 8 "Granted: at once"): a wish's `react` is a reaction too. It goes after the mission's `react` and before
+  the mission's `stage`. Order: run, mission react, wish react, mission stage, wish stage, quiet. A wish's scene waits only while a scene of the mission that goes BEFORE it in this order is out loud or could be begun now.
+  Before: in The Trial's first minute, full of stage scenes, a granted wish was never answered.
+- Ruling M-R29 (Task 1's code, found by the story log): for a `last` row, someone sought near a place (`witness`) may be any living adult out of doors within 8 of it who is not asleep, frozen, held or down: also a soldier,
+  also one who is frightened or runs. After a building has fallen nobody near it is calm, so "She was still in there." was never said.
+- Ruling M-R30 (Task 4's code, seen in the pictures): words of two rows are broken where both rows are about as long: the narrowest width that still gives the same number of rows ("Will no one / speak for her?", not
+  "Will no one speak for / her?"). For both talks; measured once for a text, not each frame.
+- Ruling M-R31 (after the re-review of M-R27; one rule of the player of scenes instead of `not: danger` in seventy rows, and good for the other missions too): while a source's `danger` holds, its `stage` and `quiet` rows
+  with two or more different speakers wait; one that is out loud ends after its present line. A lone voice (Hesta's plea, the Accuser's sermon) goes on, and so do `react`, `run` and `last` rows, and a row that has
+  `danger` in `when` or `needs`.
+- Ruling M-R32 (Task 7's measure): both talks together cost 0.63 ms a frame in The Trial's square (93 -> 88 frames a second, other work on the laptop at the time; mission 262 us, picture 301 us, town 100 us in the
+  mean; +6.7 draw calls). Over the budget of design section 9 (1.5 frames a second, 4 draw calls). What repeats each frame and need not: `_best()` over all ready scenes while a line stands or nobody speaks (after a look, or
+  when a line ends, is enough), and a whole `_think()` in each frame in which the camera moves while a bubble is up (the bubble and the tags move with the camera; only the fixed plates and the screen's edge do not).

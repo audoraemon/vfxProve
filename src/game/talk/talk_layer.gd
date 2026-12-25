@@ -3,9 +3,9 @@ extends Control
 ## Town Talk on screen: a small mark over each talking group (TalkMarks), and its words in a bubble when the player zooms
 ## in or rests the mouse on the mark. It reads TownTalk and the camera, asks a talk for its words (open()) when they are to
 ## be shown, and lies under the HUD. It covers no plate and no tag, no two of its boxes lie on each other, it takes no
-## click, and it redraws only when what it shows has changed. It thinks ten times a second (who gets a mark, what opens,
-## what is in the way) and at once when the player changes something, or a box the camera has carried meets a plate or
-## leaves the screen; in between, a frame only moves what is shown with the camera and the fades, and does nothing when
+## click, and it redraws only when what it shows has changed. It thinks about seven times a second (who gets a mark, what
+## opens, what is in the way) and at once when the player changes something, a written line is said or ends, or a box the
+## camera has carried meets a plate or leaves the screen; in between, a frame only moves what is shown with the camera and the fades, and does nothing when
 ## neither changed.
 ##
 ## Mission Talk's written scenes are shown here too. The one said out loud is placed first (TalkPlace.loud(), over the
@@ -37,10 +37,10 @@ const ROWS_MAX := 2
 const LOUD_ZOOM := 0.70
 const LOUD_ZOOM_CLOSE := 0.65
 ## Seconds from one thought to the next when nothing asks for one sooner.
-const THINK_EVERY := 0.1
+const THINK_EVERY := 0.15
 ## The head of a speaker with no body stands this far over its ground point, in world pixels.
 const _VOICE_HIGH := 16.0
-## Frames' times are added up in floats: six of 1/60 are a hair under 0.1.
+## Frames' times are added up in floats: nine of 1/60 are a hair under 0.15.
 const _HAIR := 0.001
 const FILL := {&"daily": Color("f2e8cf"), &"worry": Color("f0c868"), &"fear": Color("e8604f"), &"faith": Color("b79ae8"),
 	&"sorrow": Color("9cc4e8"), &"anger": Color("f0924a"), &"law": Color("d8dce4")}
@@ -136,6 +136,8 @@ var _since := THINK_EVERY
 var _xf := Transform2D.IDENTITY
 var _view := Vector2.ZERO
 var _folding := false
+## MissionTalk.spoken as the last thought saw it.
+var _spoken := 0
 ## Something is still growing or fading.
 var _fading := false
 ## The plates and bubbles of the last thought, which a fading item gives way to.
@@ -288,7 +290,7 @@ func advance(delta: float) -> void:
 	_since += delta
 	_fixed_age += delta
 	var think := _since >= THINK_EVERY - _HAIR or near != _near or folding != _folding or view != _view \
-		or (is_instance_valid(_mission) and readable != _readable)
+		or (is_instance_valid(_mission) and (readable != _readable or _mission.spoken != _spoken))
 	_readable = readable
 	_near = near
 	_folding = folding
@@ -380,6 +382,8 @@ func _think(xf: Transform2D, view: Vector2) -> void:
 			_place_before(c, xf, view, plates, taken)
 	for c: Dictionary in chosen:
 		var t: TownTalk.Talk = c.talk
+		if t is MissionTalk.Scene and not _mission.quiet.has(t):
+			continue  # opening it found its speaker able to say nothing
 		if not opened.has(t.get_instance_id()) and not _meets(_mark_box(c.at), taken):
 			var item := _item(t.get_instance_id(), MARK)
 			_put(item, c.head, c.at, _mark_box(c.at))
@@ -389,6 +393,8 @@ func _think(xf: Transform2D, view: Vector2) -> void:
 	_plates = plates
 	_taken = taken
 	_taken.erase(folded_to)  # its own closing words fade over it; others' give way to it as to every wanted mark
+	if written:
+		_spoken = _mission.spoken  # what was said or opened in this thought is on the screen already
 
 
 ## Adds to `chosen` those of `cands` that get a mark beside what is chosen, up to MARKS_MAX in all.
@@ -573,6 +579,8 @@ func _follow_calls() -> void:
 			entry = _hud.tag_at(item.called_at)
 		if not entry.is_empty() and String(entry.mode) == "arrow":
 			item.box.position = (item.home + (entry.arrow as Vector2) - item.arrow).round()
+		else:
+			item.wanted = false  # no arrow, no mark beside it
 
 
 ## Whether the camera has carried a speaker or a bubble off the screen, or any box onto one of the fixed plates.

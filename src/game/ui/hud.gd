@@ -246,6 +246,8 @@ var why_count := 0
 var _why_step := ""
 ## The wish rows taken once per advance() as well (v0.11.1 fix round): the signature and the keepout read them several times a frame.
 var _frame_wishes: Variant = null
+## The events strip's rect on this screen, taken once by fixed_plates(): the stack's plates each ask for it. null elsewhere.
+var _frame_events: Variant = null
 ## The cue's plate width by its text (two texts): measured once.
 var _cue_widths := {}
 ## v0.11.1: expanded (TAB) or collapsed. Static, so it holds for the session across missions, restarts and acts (spec §1.3); nothing but
@@ -631,6 +633,8 @@ static func hint_width(lines: PackedStringArray) -> float:
 ## The events plate's rectangle on a screen `w` wide (v0.10 M6; factored out of _draw_events() so the how-to-win plate can
 ## keep clear of it): centred under the clock, `Rect2()` when it has no rows.
 func events_rect(w: float) -> Rect2:
+	if _frame_events != null and w == _view().x:
+		return _frame_events
 	var rows := event_rows()
 	if rows.is_empty() or rite_plate_up():
 		return Rect2()
@@ -2597,8 +2601,24 @@ func plates() -> Array[Rect2]:
 ## The HUD's own: overlay_rects(), the events strip, the slot bar, the left stack, the Gaze bar and the "?" button; empty ones left
 ## out. Dear to measure (words are wrapped), and they change seldom.
 func fixed_plates() -> Array[Rect2]:
+	# What several of them are measured from (the rows, the line, the strip) is taken once here, as advance() takes it.
+	var mine := _frame_rows == null and _rules != null and _rules.mission != null
+	if mine:
+		_frame_rows = objective_rows()
+		_frame_wishes = _build_wish_rows()
+		_frame_hint = hint_text()
+		_frame_task = task_text()
+		_frame_lines = hint_lines(String(_frame_hint)) if hint_shown() else PackedStringArray()
+		_frame_events = events_rect(_view().x)
 	var all := overlay_rects()
 	all.append_array([events_rect(_view().x), slots_rect(), stack_rect(), gaze_rect(), info_button_rect()])
+	if mine:
+		_frame_rows = null
+		_frame_wishes = null
+		_frame_hint = null
+		_frame_lines = null
+		_frame_task = null
+		_frame_events = null
 	var out: Array[Rect2] = []
 	for r in all:
 		if r.has_area():

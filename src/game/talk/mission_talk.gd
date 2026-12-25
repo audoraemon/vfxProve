@@ -118,6 +118,8 @@ var rows: Array = []:
 var bests := 0
 ## Scenes said out loud since setup().
 var played := 0
+## Lines said and scenes out loud ended: the layer looks again in the frame this changes.
+var spoken := 0
 ## Every line said as [clock, when, role, words], only while `keep_log`.
 var log: Array = []
 var keep_log := false
@@ -140,6 +142,9 @@ var _stale := true
 var _due := INF
 ## Steps taken, which gives each quiet scene its turn.
 var _steps := 0
+## Frames since the last step, and their time (TownTalk.STEP_FRAMES).
+var _frames := 0
+var _owed := 0.0
 var _night := false
 ## Gathered once a look, when a bystander is first sought: the ids of everyone in any cast (null: not yet), and the
 ## citizens out of doors with their places.
@@ -187,6 +192,8 @@ func setup(town: TownTalk, crowd: Crowd, seed_value: int) -> MissionTalk:
 	played = 0
 	_clock = 0.0
 	_quiet_until = 0.0
+	_frames = 1  # a frame ahead of the town's talk, so the two never step in one frame
+	_owed = 0.0
 	crowd.danger_landed.connect(_on_danger_landed)
 	return self
 
@@ -273,8 +280,16 @@ func voice_last(said: bool) -> void:
 		_pose(p, SceneText.pose(loud.row, loud.says[loud.line]) if said else -1)
 
 
+## The game steps the written talk as it does the town's: every few frames, with the time of all of them.
 func _process(delta: float) -> void:
-	step(delta)
+	_owed += delta
+	_frames += 1
+	if _frames < TownTalk.STEP_FRAMES:
+		return
+	var due := _owed
+	_frames = 0
+	_owed = 0.0
+	step(due)
 
 
 func _exit_tree() -> void:
@@ -319,10 +334,13 @@ func calling() -> Array:
 	var seen := {}
 	for source: int in _ready_scenes:
 		for s: Scene in _ready_scenes[source]:
-			if _spent(s) or _dropped(s) or _hushed(s.row, source) or not _holds(s) or _seen(s):
+			if _spent(s) or _dropped(s) or _hushed(s.row, source):
 				continue
 			var line := _lead(s)
 			var slot := s.keys.find(s.row.say[line][0])
+			# The one seen is not calling, whatever else: the dearer question is asked only of those out of sight.
+			if not _can(s, slot) or _seen(s) or not _holds(s):
+				continue
 			var first: Variant = s.people[slot]
 			var at: Vector2 = s.places[slot]
 			var whom: Variant = _whom(s, slot)
@@ -338,7 +356,8 @@ func calling() -> Array:
 func open(s: Scene) -> void:
 	if not quiet.has(s) or not s.lines.is_empty():
 		return
-	if _said.has(s.key):
+	# Its speaker may be able to say nothing since the last time he was asked: he is asked now.
+	if _said.has(s.key) or not _holds(s):
 		_drop_quiet(s, false)
 		return
 	_said[s.key] = true
@@ -958,6 +977,7 @@ func _say(s: Scene, i: int) -> void:
 	s.mood = SceneText.mood(s.row, i)
 	s.mark = SceneText.mark(s.row, i)
 	s.voice = s.places[at]
+	spoken += 1
 	var p: Variant = s.people[at]
 	if is_instance_valid(p):
 		_pose(p, SceneText.pose(s.row, i))
@@ -1059,6 +1079,7 @@ func _end_loud() -> void:
 	loud = null
 	_quiet_until = _clock + GAP
 	_stale = true
+	spoken += 1
 	_let_go(s, true)
 
 

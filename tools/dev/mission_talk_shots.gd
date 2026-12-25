@@ -9,6 +9,7 @@ extends SceneTree
 ## --ab=12 (with --disable-vsync before the "--"): from 2:05 of the night, frame time and draw calls with all talk and with none, in that many
 ## pairs of one second each, in one run, so that other work on the computer weighs on both alike. --calls (with --ab): first the draw
 ## calls the layer alone adds, only its `visible` changed. --pan: the camera sways PAN_REACH px left and right, PAN_TURN seconds a sweep.
+## --calls without --ab: the same measure after every CALLS_EVERY lines said, so over a whole night (the words' glyph cache fills).
 ## Uses no save file.
 
 ## Story -> [[clock, what is done], ...]; "end" ends the story before the night does. The night of a story whose first act is late is jumped forward
@@ -39,6 +40,7 @@ const NO_FAILED := ["moneylender", "watchtower", "sign"]
 ## The wishes that somebody walks for once the player has touched them.
 const ENGAGED := ["child", "bailiff", "pressed"]
 const TrialTest := preload("res://tests/test_trial.gd")
+const CALLS_EVERY := 5
 const PAN_REACH := 200.0
 const PAN_TURN := 2.0
 const DEED_AT := 26.0
@@ -173,6 +175,11 @@ func _play(story: String, seed_value: int) -> void:
 		while _said < talk.log.size():
 			await _line(talk.log[_said], c)
 			_said += 1
+			if pairs == 0 and _said % CALLS_EVERY == 0 and "--calls" in OS.get_cmdline_user_args():
+				for i in 14:
+					await process_frame
+					_look()
+				await _layer_calls()
 		if _m._ending:
 			ending += 1.0
 			if ending > 130.0:
@@ -252,8 +259,12 @@ func _compare(pairs: int) -> void:
 		sqrt(spread / maxf(pairs - 1, 1) / pairs), 1000.0 / ms[0], 1000.0 / ms[1], calls[0], calls[1], shown])
 
 
-## The draw calls the talk layer adds: ten frames with it and ten without, twenty times, nothing else changed.
+## The draw calls the talk layer adds: ten frames with it and ten without, twenty times, only its `visible` changed, the
+## night stopped so that nothing else moves the number.
 func _layer_calls() -> void:
+	var held := Engine.time_scale
+	paused = true
+	Engine.time_scale = 0.0
 	var calls := [0.0, 0.0]
 	var shown := 0.0
 	var words := 0.0
@@ -269,7 +280,9 @@ func _layer_calls() -> void:
 		shown += drawn.size() / 20.0
 		words += drawn.filter(func(d: TalkLayer.Item) -> bool: return d.kind != TalkLayer.MARK).size() / 20.0
 	_m._talk_layer.visible = true
-	print("  CALLS layer hidden %.1f shown %.1f: it adds %.1f (marks and bubbles=%.1f, bubbles=%.1f)" % [calls[0], calls[1], calls[1] - calls[0],
+	paused = false
+	Engine.time_scale = held
+	print("  CALLS %s layer hidden %.1f shown %.1f: it adds %.1f (marks and bubbles=%.1f, bubbles=%.1f)" % [_time(_clock()), calls[0], calls[1], calls[1] - calls[0],
 		shown, words])
 
 

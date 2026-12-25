@@ -3,6 +3,7 @@ extends RefCounted
 ## mouse; never on top of a plate, a tag or each other; redrawn only when something changed.
 
 const CM := preload("res://tests/test_clear_mind.gd")
+const Kit := preload("res://tests/test_tier2_groundwork.gd")
 const VIEW := Vector2(640, 360)
 ## Daily rows of the test's own, so a bubble's size does not hang on the words in TalkText. Two rows of words each.
 const ROWS: Array = [
@@ -21,6 +22,7 @@ static func run(t) -> void:
 	_atlas(t)
 	_tail(t)
 	_own_font(t)
+	_fixed_plates_same(t)
 	var w := _world(t)
 	_hud_plates(t, w)
 	_places(t, w)
@@ -169,6 +171,29 @@ static func _own_font(t) -> void:
 	t.check(own.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, size) == shared.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, size),
 		"and as wide")
 	t.check(TalkLayer.words_font() == own, "made once")
+
+
+## Task 9: fixed_plates() measures what several plates share once; what it gives back is what each plate says by itself.
+static func _fixed_plates_same(t) -> void:
+	var def := TierBook.board("crowns_bread")
+	var s := Kit.world(def)
+	var descent := Descent.new().setup(def, 7)
+	descent.attach(s.rules, s.d)
+	var hud := Hud.new().setup(s.rules, s.crowd, s.town, null)
+	for state in 4:
+		Hud.details = state % 2 == 0
+		s.rules.main_done = state >= 2
+		var live: Array[Rect2] = hud.overlay_rects()
+		live.append_array([hud.events_rect(hud.view_size().x), hud.slots_rect(), hud.stack_rect(), hud.gaze_rect(), hud.info_button_rect()])
+		var want := live.filter(func(r: Rect2) -> bool: return r.has_area())
+		var got := hud.fixed_plates()
+		t.check(Array(got) == Array(want) and hud.stack_rect().has_area(), "state %d: the same plates (%s, %s)" % [state, got, want])
+		t.check(hud._frame_rows == null and hud._frame_wishes == null and hud._frame_hint == null and hud._frame_lines == null
+			and hud._frame_task == null and hud._frame_events == null, "and nothing kept after")
+	Hud.reset_session()
+	hud.free()
+	descent.release()
+	Kit.done(s)
 
 
 ## A HUD on a 640 x 360 screen over a town, and the layer before it. The world is shown one world pixel to one unit.
@@ -365,21 +390,22 @@ static func _hover(t, w: Dictionary) -> void:
 	layer.advance(1.0)
 	var on := Vector2(300, 192)
 	WorldView.test_mouse = on
-	layer.advance(0.1)
-	layer.advance(0.1)
-	t.check(_of(layer, TalkLayer.BUBBLE).is_empty() and talk.lines.is_empty(), "0.2 s of rest opens nothing")
-	layer.advance(0.1)
-	t.check(_of(layer, TalkLayer.BUBBLE).size() == 1 and not talk.lines.is_empty(), "0.25 s opens it, at any zoom")
+	# The mouse is asked about at each thought, so its times are whole thoughts: in at the second, out at the third.
+	var thought := TalkLayer.THINK_EVERY
+	layer.advance(thought)
+	t.check(_of(layer, TalkLayer.BUBBLE).is_empty() and talk.lines.is_empty(), "0.15 s of rest opens nothing")
+	layer.advance(thought)
+	t.check(_of(layer, TalkLayer.BUBBLE).size() == 1 and not talk.lines.is_empty(), "0.3 s opens it, at any zoom")
 	t.check(other.lines.is_empty(), "and only it")
 	WorldView.test_mouse = on + Vector2(0, -20)
 	layer.advance(1.0)
 	t.check(_of(layer, TalkLayer.BUBBLE).size() == 1, "the mouse may move onto its words")
 	WorldView.test_mouse = AWAY
-	for i in 3:
-		layer.advance(0.1)
+	for i in 2:
+		layer.advance(thought)
 	t.check(_of(layer, TalkLayer.BUBBLE).size() == 1, "it stays 0.3 s after the mouse leaves")
-	layer.advance(0.1)
-	t.check(layer.drawn().filter(func(i: TalkLayer.Item) -> bool: return i.kind == TalkLayer.BUBBLE and i.wanted).is_empty(), "and closes after 0.4 s")
+	layer.advance(thought)
+	t.check(layer.drawn().filter(func(i: TalkLayer.Item) -> bool: return i.kind == TalkLayer.BUBBLE and i.wanted).is_empty(), "and closes after 0.45 s")
 	layer.advance(1.0)
 	WorldView.test_mouse = on
 	layer.advance(0.3)
@@ -388,10 +414,9 @@ static func _hover(t, w: Dictionary) -> void:
 	WorldView.test_mouse = Vector2(100, 192)
 	layer.advance(1.0)
 	t.check(other.lines.is_empty(), "its talk gone, the next mark under the mouse does not open at once")
-	layer.advance(0.1)
-	layer.advance(0.1)
+	layer.advance(thought)
 	t.check(other.lines.is_empty(), "its rest starts from nothing")
-	layer.advance(0.1)
+	layer.advance(thought)
 	t.check(not other.lines.is_empty(), "and opens in its own time")
 
 
@@ -587,7 +612,7 @@ static func _plate_reads(t, w: Dictionary) -> void:
 	var reads := layer.plate_reads
 	var tag := MapTag.new()
 	hud._layout = [{"tag": tag, "c": Vector2(300, 192), "mode": "map", "label": Rect2(), "show": false}]
-	layer.advance(0.1)
+	layer.advance(TalkLayer.THINK_EVERY)
 	t.check(_of(layer, TalkLayer.MARK).is_empty(), "a tag is kept clear of at the next thought")
 	t.check(layer.plate_reads == reads, "the HUD's own not measured again so soon")
 	hud._layout = []
@@ -605,7 +630,8 @@ static func _ten_a_second(t, w: Dictionary) -> void:
 	var redraws := layer.redraws
 	for i in 60:
 		layer.advance(1.0 / 60.0)
-	t.check(absi(layer.thoughts - thoughts - 10) <= 1, "a second of a still picture takes ten thoughts (%d)" % (layer.thoughts - thoughts))
+	var due := roundi(1.0 / TalkLayer.THINK_EVERY)
+	t.check(absi(layer.thoughts - thoughts - due) <= 1, "a second of a still picture takes %d thoughts (%d)" % [due, layer.thoughts - thoughts])
 	t.check(layer.redraws == redraws, "and no redraw")
 	layer = _fresh(w)
 	_talk(w, Vector2(300, 200))
@@ -662,7 +688,8 @@ static func _panning(t, w: Dictionary) -> void:
 		var tip := (view.canvas_transform * p.tag_top()).round() - Vector2(0, 1)
 		over = over and marks.size() == 1 and marks[0].box == Rect2(tip - Vector2(7, 16), Vector2(15, 16))
 	t.check(over, "a panning camera: every frame the mark is over the head")
-	t.check(absi(layer.thoughts - thoughts - 10) <= 1, "with no more thoughts than a still one (%d)" % (layer.thoughts - thoughts))
+	t.check(absi(layer.thoughts - thoughts - roundi(1.0 / TalkLayer.THINK_EVERY)) <= 1,
+		"with no more thoughts than a still one (%d)" % (layer.thoughts - thoughts))
 	view.canvas_transform = Transform2D.IDENTITY
 	layer = _fresh(w)
 	_talk(w, Vector2(90, 200))

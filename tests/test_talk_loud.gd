@@ -36,6 +36,9 @@ static func run(t) -> void:
 	_follows_clear(t)
 	_pans(t)
 	_call_goes_with_arrow(t)
+	_pans_into_a_plate(t)
+	_line_in_its_frame(t)
+	_freed_between_steps(t)
 	_quiet(t)
 	_moves(t)
 	_even_rows(t)
@@ -697,9 +700,86 @@ static func _pans(t) -> void:
 		layer.advance(1.0 / 60.0)
 		goes = goes and _loud(w) != null and _loud(w).box.position.is_equal_approx(at + Vector2(-i - 1, 0))
 	t.check(goes, "in the open the bubble goes with the camera each frame")
-	t.check(layer.thoughts - thoughts <= 11, "with no more thoughts than a still one (%d in a second)" % (layer.thoughts - thoughts))
+	t.check(layer.thoughts - thoughts <= ceili(1.0 / TalkLayer.THINK_EVERY) + 1, "with no more thoughts than a still one (%d in a second)" % (layer.thoughts - thoughts))
 	view.canvas_transform = Transform2D.IDENTITY
 	_end(w)
+
+
+## A plate in the path of a panning camera: the bubble is placed anew the frame it meets it.
+static func _pans_into_a_plate(t) -> void:
+	var w := _world(t, FOUR)
+	var layer: TalkLayer = w.layer
+	var view: SubViewport = w.view
+	_begin(w)
+	for i in 30:
+		layer.advance(1.0 / 60.0)
+	var box := _loud(w).box
+	var plate := Rect2(box.position - Vector2(70, 0), Vector2(30, box.size.y))
+	layer._fixed.append(plate)
+	layer._fixed_age = -100.0  # it stands for the whole pan
+	var clear := true
+	var shown := 0
+	for i in 30:
+		view.canvas_transform = Transform2D(0.0, Vector2(-4 * (i + 1), 0))
+		layer.advance(1.0 / 60.0)
+		for item: TalkLayer.Item in _of(w, TalkLayer.BUBBLE):
+			if item.wanted:
+				shown += 1
+				clear = clear and not item.box.grow_side(SIDE_BOTTOM, 3.0).intersects(plate)
+	t.check(clear and shown > 0, "panned into a plate, the bubble is never on it (%d)" % shown)
+	view.canvas_transform = Transform2D.IDENTITY
+	_end(w)
+
+
+## A line is on the screen in the frame it is said, and gone from it when its scene ends, not at the next thought.
+static func _line_in_its_frame(t) -> void:
+	var w := _world(t, FOUR)
+	var layer: TalkLayer = w.layer
+	var mission: MissionTalk = w.mission
+	_begin(w)
+	for line in 2:
+		while layer._since > 0.001:  # just after a thought
+			layer.advance(1.0 / 60.0)
+			mission.screen = mission.screen
+		var was := mission.loud.text()
+		while mission.loud.text() == was:
+			mission.step(0.05)
+		layer.advance(0.001)
+		var bubble := _loud(w)
+		t.check(bubble != null and " ".join(bubble.rows) == mission.loud.text(), "the new line at once: %s" % mission.loud.text())
+	while layer._since > 0.001:
+		layer.advance(1.0 / 60.0)
+	(w.p[0] as Person).state = DummyEnemy.State.DEAD
+	mission.step(0.05)
+	layer.advance(0.001)
+	t.check(mission.loud == null and _of(w, TalkLayer.BUBBLE).all(func(i: TalkLayer.Item) -> bool: return not i.wanted),
+		"a scene that ends is not wanted in the same frame")
+	_end(w)
+
+
+## The talk steps every third frame: a speaker may be freed between two steps, and the layer draws on.
+static func _freed_between_steps(t) -> void:
+	for quiet: bool in [false, true]:
+		var w := _world(t, STILL if quiet else FOUR)
+		var layer: TalkLayer = w.layer
+		var one := Person.new()
+		one.profile = CitizenProfile.new()
+		(w.holder as Node).add_child(one)
+		TL._stand(one, MID + Vector2(-40, 0))
+		MT._stand(one, one.ground_pos)
+		var cast: TalkCast = w.cast
+		cast.people.erase(&"accuser")
+		cast.put(&"accuser", one)
+		_begin(w)
+		var there: bool = (w.mission as MissionTalk).quiet.size() == 1 if quiet else (w.mission as MissionTalk).loud != null
+		one.free()
+		(w.camera as CameraShake).zoom_to(1.2)  # a thought at once: a mark would be opened
+		for i in 20:
+			layer.advance(1.0 / 60.0)
+		t.check(there and _of(w, TalkLayer.BUBBLE).all(func(i: TalkLayer.Item) -> bool: return not i.wanted),
+			"its speaker freed between two steps (%s): no words, no error" % ("quiet" if quiet else "loud"))
+		cast.people.erase(&"accuser")
+		_end(w)
 
 
 ## The mark beside an edge arrow goes with its arrow between thoughts.
@@ -728,6 +808,12 @@ static func _call_goes_with_arrow(t) -> void:
 		view.canvas_transform = Transform2D(0.0, Vector2(0, 1))
 		layer.advance(1.0 / 60.0)
 		t.check(layer.thoughts == thoughts and item.box.position == was + Vector2(0, 7), "it moves as far as the arrow did")
+		var there: Dictionary = moved.duplicate()
+		there.mode = "map"
+		hud._layout = [there]
+		view.canvas_transform = Transform2D(0.0, Vector2(0, 2))
+		layer.advance(1.0 / 60.0)
+		t.check(not item.wanted, "the arrow gone, its mark is not wanted that same frame")
 	view.canvas_transform = Transform2D.IDENTITY
 	_end(w)
 

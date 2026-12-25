@@ -77,6 +77,9 @@ static func run(t) -> void:
 	_seldom(t)
 	_within_a_look(t)
 	_dies_at_once(t)
+	_no_open_for_the_unable(t)
+	_kept_scene_asked_again(t)
+	_every_third_frame(t)
 	_cost(t)
 
 
@@ -1293,6 +1296,65 @@ static func _dies_at_once(t) -> void:
 	(w.p[other] as Person).state = DummyEnemy.State.DEAD
 	_run(w, 0.3)
 	t.check(w.talk.loud == null, "he died while his scene waited: it does not begin")
+	_end(w)
+
+
+## A mark is opened by the player's eye, maybe after its speaker can speak no more and before the talk has asked him.
+## Then nothing is said, and the row is not spent.
+static func _no_open_for_the_unable(t) -> void:
+	for panic: bool in [false, true]:
+		var w := _world()
+		_two(w)
+		w.talk.rows = [_row(&"quiet", &"preach", [_a("one")])]
+		w.cast.now[&"preach"] = true
+		_begin(w)
+		_run(w, 1.0)
+		var s: MissionTalk.Scene = w.talk.quiet[0]
+		if panic:
+			(w.p[0] as Person).mind = Person.Mind.PANIC
+		else:
+			(w.p[0] as Person).state = DummyEnemy.State.DEAD
+		w.talk.open(s)
+		t.check(s.lines.is_empty() and w.talk.quiet.is_empty() and _said(w).is_empty() and not w.talk._said.has(s.key),
+			"opened when he can say nothing (%s): no words, the row not spent" % ("panic" if panic else "dead"))
+		_end(w)
+
+
+## The scene found for later is asked about again when its turn comes: its speaker has died since the last look.
+static func _kept_scene_asked_again(t) -> void:
+	var w := _world()
+	_two(w)
+	w.talk.rows = [_row(&"stage", &"preach", [_a("one"), _a("more")]), _row(&"react", &"cell", [_h("answer")])]
+	w.cast.now[&"preach"] = true
+	_begin(w)
+	_until(w, func() -> bool: return w.talk.loud != null)
+	w.cast.now[&"cell"] = true
+	_run(w, 0.5)
+	_until(w, func() -> bool: return w.talk.loud.waited >= w.talk.loud.hold - 0.075)
+	(w.p[1] as Person).state = DummyEnemy.State.DEAD
+	w.talk._since = 0.0  # no look in this step: only the kept scene can tell
+	_run(w, 0.1)
+	t.check(not _said(w).has("answer"), "the more urgent scene does not begin with a dead speaker (%s)" % [_said(w)])
+	_end(w)
+
+
+## The game steps the written talk every third frame with the time of all three, in another frame than the town's talk.
+static func _every_third_frame(t) -> void:
+	var w := _world()
+	var mine: Array = []
+	var towns: Array = []
+	for frame in 9:
+		var clock: float = w.talk._clock
+		var now: float = w.town._now
+		w.talk._process(0.01)
+		w.town._process(0.01)
+		if w.talk._clock != clock:
+			mine.append(frame)
+			t.check(mine.size() == 1 or is_equal_approx(w.talk._clock - clock, 0.03), "with the time of three frames")
+		if w.town._now != now:
+			towns.append(frame)
+	t.check(mine.size() == 3 and towns.size() == 3, "a step every third frame (%s, %s)" % [mine, towns])
+	t.check(mine.all(func(f: int) -> bool: return not towns.has(f)), "never in the town talk's frame")
 	_end(w)
 
 

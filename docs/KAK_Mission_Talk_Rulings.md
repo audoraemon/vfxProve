@@ -72,3 +72,7 @@ was said. M-R23 to M-R31 were found that way or by looking at its pictures: play
   section 9. Two comparisons of whole frames gave 0.04 +-0.14 ms and 0.32 +-0.23 ms on a laptop with other games running: too rough to say. The user gets the numbers and decides. What is left: the thought (530 us, seven a
   second), `Hud.fixed_plates()` (330 us, in `stack_rect()`), Town Talk's own step (74 us a frame, there before).
 - Ruling M-R35 (Task 9's review): while the camera pans a bubble may lie over an edge arrow's tag for up to 0.15 s; to keep it off would cost 27 us in every such frame.
+- Ruling M-R36 (final review): wishes speak in every mission that hears them, Tier 3 to 5 too. "No words for Tier 3 to 5" in design section 2 means those missions' own words; the wishes are one pool for every tier.
+- Ruling M-R37 (final review): a scene out loud that is hidden (a power aimed, the camera far out, F1) ends at the look that finds its moment over. A line the player is reading is still finished.
+- Ruling M-R38 (final review): who answers must be near enough (8) at each next line and when a quiet scene opens, not only while the scene waits. "Maybe something doesn't want this." needs `known`: before that only those who
+  pray speak of a god's deeds.

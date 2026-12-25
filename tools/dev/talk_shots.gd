@@ -6,6 +6,7 @@ extends SceneTree
 ##   `--ab=20` (with the engine's own --disable-vsync before the "--"): what talk costs, measured inside one run so that other work on the
 ##   machine falls on both sides alike: 20 pairs of a second with talk and a second with all of it stopped, at three zooms.
 ##   `--cost=10`: the microseconds a frame the talk's own code takes in the real game, at three zooms, that many seconds each.
+##   `--hops=20`: whether anybody hops when a talk begins or ends: the largest step aside in one frame, over that many seconds.
 ## Uses no save file. `--listen` keeps every talk open for that many seconds and only logs.
 
 
@@ -55,6 +56,10 @@ func _init() -> void:
 	var listen := float(_arg("--listen", "0"))
 	if listen > 0.0:
 		await _listen(talk, listen)
+		quit()
+		return
+	if _arg("--hops", "") != "":
+		await _hops(m, float(_arg("--hops", "20")))
 		quit()
 		return
 	if _arg("--cost", "") != "":
@@ -230,3 +235,24 @@ static func _spread(us: Array[int]) -> String:
 		sum += one
 	us.sort()
 	return "mean=%.0f p99=%d worst=%d" % [float(sum) / us.size(), us[int(us.size() * 0.99)], us[-1]]
+
+
+## Watches every citizen's step aside for `seconds`, and prints how many people were moved and the most anybody moved in one frame.
+func _hops(m: Mission, seconds: float) -> void:
+	var before := {}
+	var movers := {}
+	var most := 0.0
+	var begun: int = m._talk.started
+	var until := Time.get_ticks_msec() + int(seconds * 1000.0)
+	while Time.get_ticks_msec() < until:
+		await process_frame
+		for p: Variant in m._crowd.citizens:
+			if not is_instance_valid(p):
+				continue
+			var id: int = p.get_instance_id()
+			var step: float = absf(p.draw_shift.x - float(before.get(id, 0.0)))
+			before[id] = p.draw_shift.x
+			if step > 0.0:
+				movers[id] = true
+				most = maxf(most, step)
+	print("HOPS talks begun=%d people moved=%d most in one frame=%.0f px" % [m._talk.started - begun, movers.size(), most])

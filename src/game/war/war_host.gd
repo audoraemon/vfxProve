@@ -15,8 +15,10 @@ const QUIET_FOE_R := 3.0
 ## A man away from his place who has gone no further than this meanwhile is not on his way to it.
 const STILL := 0.5
 const SLEEPS_PER_LOOK := 16
-## A foe's fighter within CONTACT_WAKE_R of a rank wakes him, at most CONTACT_WAKES_PER_LOOK of a squad at one look; the fighters' budget does not hold a contact back.
+## A foe's fighter within CONTACT_WAKE_R of a rank wakes him, at most CONTACT_WAKES_PER_LOOK of a squad at one look; the fighters' budget does not hold a contact back. A rank in a fighting row of a shield
+## line (WarSquad.rank_fights) wakes already at WAKE_FIGHT_R: his leash and a spear's reach. The ranks at a blade wake first, whatever foe they are at; the fighting rows have what is left of the look's.
 const CONTACT_WAKE_R := 1.5
+const WAKE_FIGHT_R := 2.4
 const CONTACT_WAKES_PER_LOOK := 6
 ## The most a squad's ranks move between two of their refreshes (one frame at a run, with room to spare): the box of their points as last drawn grows by it (foe_points).
 const RANKS_STALE := 1.0
@@ -395,12 +397,24 @@ func _straight_home(p: Person, to: Vector2) -> bool:
 
 func _wake_at_blades(sq: WarSquad, near: Array[Person]) -> void:
 	var left := CONTACT_WAKES_PER_LOOK
+	var front := sq.fighting_front()
+	var reach := WAKE_FIGHT_R if front >= 0 else CONTACT_WAKE_R
+	var close := CONTACT_WAKE_R * CONTACT_WAKE_R
+	var farther := PackedInt32Array()  # ranks of the fighting rows past a blade's reach, in the order found
 	for q in near:
-		for i in sq.ranks_in_radius(q.ground_pos, CONTACT_WAKE_R):
+		for i in sq.ranks_in_radius(q.ground_pos, reach):
+			if sq.ranks.pos[i].distance_squared_to(q.ground_pos) <= close:
+				if wake(sq, i, WarSquad.Wake.CONTACT) != null:
+					left -= 1
+					if left <= 0:
+						return
+			elif sq.rank_fights(i, front):
+				farther.append(i)
+	for i in farther:
+		if wake(sq, i, WarSquad.Wake.CONTACT) != null:  # (null for one woken already)
+			left -= 1
 			if left <= 0:
 				return
-			if wake(sq, i, WarSquad.Wake.CONTACT) != null:
-				left -= 1
 
 
 func touch(box: Rect2) -> void:

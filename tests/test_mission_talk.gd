@@ -910,6 +910,28 @@ static func _bystander(t) -> void:
 	_until(w, func() -> bool: return _say(w) == "b1")
 	t.check(_say(w) == "b1", "the far place keeps no answer from the speaker's side")
 	_end(w)
+	# A scene found is the same scene at the next look: its bystanders are measured from where they were sought.
+	w = _world(2, 0.5)
+	w.cast.put(&"accuser", w.p[0])
+	w.cast.near[&"bystander"] = w.at + Vector2(30.0, 0.0)
+	w.talk.rows = [_row(&"stage", &"preach", [[&"bystander", "b1"], _a("s1")])]
+	t.check(_keeps(w), "a mixed scene stands, the cast's place far from its speaker")
+	_end(w)
+	w = _world(2, 4.0)
+	w.cast.near[&"bystander"] = w.at - Vector2(3.0, 0.0)
+	w.talk.rows = [_row(&"stage", &"preach", [[&"bystander", "b1"], [&"bystander2", "b2"]])]
+	t.check(_keeps(w), "two bystanders' scene stands, the second far from the cast's place")
+	_end(w)
+
+
+## Whether the scene ready before the first words is still the same one some looks later.
+static func _keeps(w: Dictionary) -> bool:
+	w.cast.now[&"preach"] = true
+	_run(w, 1.0)
+	var found: Array = w.talk._ready_scenes.get(0, []).duplicate()
+	_run(w, 1.0)
+	var later: Array = w.talk._ready_scenes.get(0, [])
+	return found.size() == 1 and later.size() == 1 and later[0] == found[0]
 
 
 static func _clear(t) -> void:

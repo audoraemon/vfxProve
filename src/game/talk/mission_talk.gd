@@ -615,6 +615,11 @@ func _stands(s: Scene) -> bool:
 		return false
 	var cast: TalkCast = _casts[s.source]
 	var at: Array = []
+	var by: Variant = null  # where the first of those cast stands: the others sought are sought by him
+	for i in s.people.size():
+		if s.places[i] != Vector2.INF or cast.people.has(s.roles[i]):
+			by = s.places[i] if s.places[i] != Vector2.INF else (s.people[i] as Person).ground_pos
+			break
 	for i in s.people.size():
 		var role: StringName = s.roles[i]
 		var p: Variant = s.people[i]
@@ -626,9 +631,13 @@ func _stands(s: Scene) -> bool:
 			if cast.people.has(role):
 				if not (cast.people[role] as Array).has(p):
 					return false
-			elif p.mind != Person.Mind.CALM or p.has_goal() or not p.statuses.is_empty() \
-					or p.ground_pos.distance_to(cast.near.get(role, at[0] if not at.is_empty() else p.ground_pos)) > BYSTANDER_REACH:
-				return false
+			else:
+				var spot: Variant = _sought_at(cast, role, by)
+				if p.mind != Person.Mind.CALM or p.has_goal() or not p.statuses.is_empty() \
+						or (spot != null and p.ground_pos.distance_to(spot) > BYSTANDER_REACH):
+					return false
+				if by == null:
+					by = p.ground_pos  # of bystanders alone, the first: the next one stands by him
 			place = p.ground_pos
 		for other: Vector2 in at:
 			if other.distance_to(place) > APART:
@@ -676,9 +685,7 @@ func _cast(source: int, row: Dictionary, wish: String, first: Variant = null, ta
 		if first != null and role == row.say[0][0]:
 			who = first
 		elif sought.has(role):
-			var spot: Variant = cast.near.get(base, at[0] if not at.is_empty() else null)
-			if base == &"bystander" and not at.is_empty():
-				spot = at[0]  # one who answers stands by the speaker; the cast's place is for a scene of bystanders alone
+			var spot: Variant = _sought_at(cast, base, null if at.is_empty() else at[0])
 			if spot != null:
 				who = _witness(spot, used) if row.kind == &"last" else _bystander(spot, used)
 		else:
@@ -727,6 +734,15 @@ func _cast(source: int, row: Dictionary, wish: String, first: Variant = null, ta
 	s.mood = SceneText.mood(row, 0)
 	s.voice = places[0]
 	return s
+
+
+## Where one sought for `base` is looked for: the cast's place for the role, else `by`, where the scene's first one stands (null while
+## it has nobody). A bystander who answers is sought by him whatever the cast's place, which is for a scene of bystanders alone.
+## Null for nowhere.
+static func _sought_at(cast: TalkCast, base: StringName, by: Variant) -> Variant:
+	if base == &"bystander" and by != null:
+		return by
+	return cast.near.get(base, by)
 
 
 ## Of `there`, one who can speak: the first speaker one the player sees, the others the nearest to it.
@@ -864,7 +880,7 @@ func _speaker_for(s: Scene, i: int) -> bool:
 			used[s.ids[k]] = true
 	var who: Variant = _pick(cast.people.get(base, []), used, [spot])
 	if who == null and not cast.people.has(base) and (base == &"bystander" or cast.near.has(base)):
-		who = _bystander(spot if base == &"bystander" else cast.near.get(base, spot), used)
+		who = _bystander(_sought_at(cast, base, spot), used)
 	var voice := Vector2.INF
 	if who == null:
 		voice = cast.voices.get(base, Vector2.INF)

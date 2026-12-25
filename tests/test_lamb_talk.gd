@@ -9,7 +9,7 @@ const Kit := preload("res://tests/test_tier2_groundwork.gd")
 const State := LambBoardDirector.State
 
 const MOMENTS: Array[StringName] = [&"hiding", &"search", &"guard", &"patrol", &"hunters", &"walking", &"halted", &"bolting", &"guided",
-	&"doorway", &"pursued", &"seized", &"taken", &"dead", &"one_out", &"dreamt"]
+	&"doorway", &"pursued", &"seized", &"taken", &"dead", &"one_out", &"dreamt", &"many"]
 const ROLES: Array[StringName] = [&"lamb", &"walker", &"halted", &"hidden", &"guided", &"captor", &"caught", &"freed", &"other",
 	&"investigator", &"warden", &"patrol", &"searcher", &"dreamer", &"witness"]
 
@@ -81,6 +81,7 @@ static func _start(t) -> void:
 	t.check(_holds(d, &"warden", _wardens(d)) and _holds(d, &"patrol", _patrol_men(d)), "the gates' wardens (one outside the walls) and the patrols")
 	t.check(c.near.get(&"witness") == d.return_to and not c.near.has(&"bystander"), "a witness is sought at the Temple's door")
 	t.check(c.places == [d.charge.ground_pos], "a danger is feared for the lamb")
+	t.check(not c.now.get(&"many", false), "one runaway: not many")
 	t.check(d.talk_rows() == LambScenes.ROWS, "the rows are the file's")
 	# guard and patrol end with their men; a man outdoors and at his post holds the role.
 	var w := Lamb._warden(d, 0)
@@ -146,8 +147,15 @@ static func _pursuit(t) -> void:
 	var d: LambBoardDirector = s.d
 	t.check(_is(d, &"search") and not _is(d, &"pursued"), "searching")
 	d._inv_pursuing = true
-	t.check(_is(d, &"pursued") and not _is(d, &"search"), "on his heels: pursued, not search")
 	var inv: Person = d.investigator
+	var p := d.charge
+	Kit.arrive(inv, p.ground_pos + Vector2(-LambBoardDirector.TALK_CHASE - 1.0, 0.0))
+	t.check(not _is(d, &"pursued") and not _is(d, &"search"), "after him from across the town: neither search nor a chase yet")
+	Kit.arrive(inv, p.ground_pos + Vector2(-LambBoardDirector.TALK_CHASE + 1.0, 0.0))
+	t.check(_is(d, &"pursued") and not _is(d, &"search"), "near enough to see him: pursued, not search")
+	p.inside = true
+	t.check(not _is(d, &"pursued"), "the boy in a doorway is not seen")
+	p.inside = false
 	inv.inside = true
 	t.check(not _is(d, &"pursued"), "an investigator indoors chases nobody")
 	ClarityKit.done(s)
@@ -171,11 +179,27 @@ static func _seized(t) -> void:
 	t.check(not _cast(d).people.has(&"freed"), "seized again: not freed")
 	d.charges[0].held = false
 	d.charges[0].taken = true
+	Kit.arrive(by, d.return_to)
 	c = _cast(d)
 	t.check(c.now.get(&"taken", false) and not c.now.get(&"seized", false) and _holds(d, &"captor", [by]) and not c.people.has(&"freed"),
 		"taken back: his captor has the last word")
+	t.check(c.near.get(&"witness") == d.return_to, "a witness at the Temple")
+	Kit.arrive(by, d.return_to + Vector2(LambBoardDirector.TALK_TEMPLE + 1.0, 0.0))
+	t.check(not _cast(d).people.has(&"captor"), "walked off: no word at the Temple from him")
+	Kit.arrive(by, d.return_to)
+	Kit.free_body(s, p)
+	t.check(_is(d, &"taken") and _holds(d, &"captor", [by]) and not _is(d, &"dead"), "a taken man's body freed later: still taken")
 	Kit.free_body(s, by)
 	t.check(not _cast(d).people.has(&"captor") and _is(d, &"taken"), "a freed captor is skipped")
+	ClarityKit.done(s)
+	# A warden outside the walls seizes him: both are there.
+	s = Lamb._world()
+	d = s.d
+	var outer := Lamb._warden(d, 1, 1)
+	d._seize(d.charges[0], outer)
+	Kit.arrive(d.charge, ClarityKit.outside_point(d.charge.ground_pos))
+	Kit.arrive(outer, d.charge.ground_pos)
+	t.check(_holds(d, &"captor", [outer]) and _holds(d, &"caught", [d.charge]), "seized outside the walls: captor and caught")
 	ClarityKit.done(s)
 	s = Lamb._world()
 	d = s.d
@@ -226,12 +250,26 @@ static func _tier2(t) -> void:
 	var men: Array = d.charges.map(func(c: EscortDirector.Charge) -> Variant: return c.man)
 	t.check(men.size() == 3 and _holds(d, &"lamb", men) and _holds(d, &"other", men), "three faithful are three lambs")
 	t.check(_cast(d).places.size() == 3 and not _is(d, &"hunters"), "a danger is feared for each; no searchers yet")
+	t.check(_is(d, &"many"), "three runaways: many")
 	d._hunt()
 	t.check(_is(d, &"hunters") and _holds(d, &"searcher", d.hunters) and not _is(d, &"pursued"), "searchers out: hunters, and no chase yet")
 	d._seize(d.charges[1], d.hunters[0])
 	t.check(_holds(d, &"caught", [men[1]]) and _holds(d, &"lamb", [men[0], men[2]]) and _holds(d, &"searcher", [d.hunters[1]]), "one held, two free")
+	Kit.arrive(men[0] as Person, (men[0] as Person).ground_pos)
+	d._seize(d.charges[0], d.hunters[1])
+	var cast := TalkCast.new()
+	for i in 2:
+		cast.clear()
+		cast.eye = (men[i] as Person).ground_pos
+		d.talk_cast(cast)
+		t.check(cast.people.get(&"caught") == [men[i]] and cast.people.get(&"captor") == [d.charges[i].seizer], "two held: the pair the player looks at")
+	d._release(d.charges[0])
 	Kit.free_body(s, men[2] as Person)
-	t.check(_is(d, &"dead") and _holds(d, &"other", [men[0]]), "one died, one is left to say it")
+	t.check(_is(d, &"dead") and _holds(d, &"other", [men[0]]) and _is(d, &"many"), "one died, one is left to say it; still many")
+	d.charges[1].held = false
+	d.charges[1].taken = true
+	Kit.free_body(s, men[1] as Person)
+	t.check(_is(d, &"taken") and _cast(d).near.get(&"witness") == d.return_to, "one taken (his body freed): the night goes on, a witness at the Temple")
 	ClarityKit.done(s)
 
 

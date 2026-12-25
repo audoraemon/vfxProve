@@ -188,7 +188,7 @@ static func _others(t) -> void:
 	var c := _cast(d)
 	t.check(c.now.get(&"broken", false) and not c.people.has(&"guard") and not c.now.get(&"watch", false), "the watch is broken")
 	t.check(c.near.get(&"bystander") == d.temple_door, "two who speak of it are sought at the Temple's door")
-	t.check(LambTalk.said(s, FaithfulScenes.ROWS, "The soldiers have left the gates."), "and they say it")
+	t.check(LambTalk.said(s, FaithfulScenes.ROWS, "Nobody stands at the gates now."), "and they say it")
 	Kit.run_for(s, HideFaithfulDirector.HF_TALK_BROKEN + 1.0)
 	t.check(not _cast(d).near.has(&"bystander") and _is(d, &"broken"), "later nobody is sought there")
 	ClarityKit.done(s)

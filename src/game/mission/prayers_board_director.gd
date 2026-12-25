@@ -1590,18 +1590,22 @@ func _talk_shepherds(cast: TalkCast) -> void:
 		if there:
 			cast.places.append((a as Person).ground_pos)
 		var b: Variant = brothers[i] if i < brothers.size() else null
-		# (the brother of one taken in stands by, and may still be heard)
+		# (the brother of one taken in stands by, and may still be heard once no other is kept)
 		if not _talk_there(b) or not (_lost.has(a) or (there and _brother_watching(i))):
 			b = null
 		var pair := [a if there else null, b]
 		pairs.append(pair)
 		if there and b != null and is_shepherded(i):
 			led.append(pair)
-	for pair: Array in led if not led.is_empty() else pairs:
+	var said: Array = led if not led.is_empty() else pairs
+	var kept := led.is_empty() and said.any(func(pair: Array) -> bool: return pair[0] != null and pair[1] != null)
+	for pair: Array in said:
 		cast.put(&"afraid", pair[0])
-		cast.put(&"brother", pair[1])
-		if pair[0] != null and pair[1] != null and led.is_empty():
-			cast.now[&"kept"] = true
+		# (while another is kept, one with nobody by him would be told to stay close)
+		if pair[0] != null or not kept:
+			cast.put(&"brother", pair[1])
+	if kept:
+		cast.now[&"kept"] = true
 	if not led.is_empty():
 		cast.now[&"led"] = true
 

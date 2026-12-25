@@ -136,10 +136,10 @@ static func _shepherds(t) -> void:
 	d._taken_in(0)
 	var c := _cast(d)
 	t.check(c.now.get(&"taken", false) and not c.now.get(&"led", false) and c.now.get(&"kept", false) and _holds(d, &"afraid", [d.afraid[1]])
-		and _holds(d, &"brother", d.brothers), "taken: no afraid of him, his brother still stands by")
+		and _holds(d, &"brother", [d.brothers[1]]), "taken while another is kept: no afraid of him, and his brother has no words")
 	_leaves(t, s, d, &"brother", d.brothers[1])
 	t.check(not _is(d, &"kept"), "the other's brother gone: not kept")
-	t.check(_is(d, &"taken"), "still taken")
+	t.check(_is(d, &"taken") and _holds(d, &"brother", [b]), "no pair left: the brother of the one taken has the last word")
 	ClarityKit.done(s)
 
 

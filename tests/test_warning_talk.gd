@@ -18,6 +18,8 @@ static func run(t) -> void:
 	_absent(t)
 	_escorts(t)
 	_running_and_relay(t)
+	_drawn_out(t)
+	_keeper_carries(t)
 	_told(t)
 	_tolled(t)
 	_own_herald(t)
@@ -173,6 +175,36 @@ static func _running_and_relay(t) -> void:
 	t.check(not _is(d, &"relay") and _holds(d, &"runner", [d.stars[1].watchman]), "an escort's taking over is no death: no relay")
 	Kit.free_body(s, other)
 	t.check(not _is(d, &"relay") and _holds(d, &"runner", [d.stars[1].watchman]), "a freed runner is skipped")
+	Starfall._done(s)
+
+
+## A watchman who goes out to a body by his gate walks away from the bell, his set-off come or not: no runner.
+static func _drawn_out(t) -> void:
+	var s := _night()
+	var d: StarfallDirector = s.d
+	var w := d.stars[1]
+	var man := w.watchman
+	var guard := Starfall._guard_at(s, Vector2(2.7, 17.2))
+	(s.field as EnemyField).kill(guard, &"lightning", guard.ground_pos)
+	w.set_off()
+	t.check(w.phase == WarningDirector.Phase.RUN and w._drawn_to != Vector2.INF and man.ground_pos.y < 17.0, "drawn out, his set-off come")
+	t.check(not _is(d, &"run") and not _is(d, &"relay") and _holds(d, &"runner", []), "no runner on the way to the body")
+	Starfall._done(s)
+
+
+static func _keeper_carries(t) -> void:
+	var s := _night()
+	var d: StarfallDirector = s.d
+	var bell: BellNetwork = (s.crowd as Crowd).bell
+	var keeper: Person = bell.keeper
+	d.stars[0].set_off()
+	d.stars[0].messenger = keeper
+	d.stars[0].relays = 1
+	t.check(_holds(d, &"runner", []) and not _is(d, &"relay"), "the keeper who carries it is no runner")
+	d.stars[1].set_off()
+	Kit.free_body(s, keeper)
+	t.check(_holds(d, &"keeper", []) and _holds(d, &"runner", [d.stars[1].messenger]) and _is(d, &"run"),
+		"a freed keeper who carried it is skipped")
 	Starfall._done(s)
 
 

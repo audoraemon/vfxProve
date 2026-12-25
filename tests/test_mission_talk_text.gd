@@ -19,8 +19,12 @@ const MISSIONS := [
 	[preload("res://src/game/mission/omens_director.gd"), preload("res://src/game/talk/omens_scenes.gd"), {}],
 	[preload("res://src/game/mission/lamb_board_director.gd"), preload("res://src/game/talk/lamb_scenes.gd"), {}],
 	[preload("res://src/game/mission/hide_faithful_director.gd"), preload("res://src/game/talk/faithful_scenes.gd"), {}],
+	[preload("res://src/game/mission/bell_ringers_director.gd"), preload("res://src/game/talk/ringers_scenes.gd"), {}],
+	[preload("res://src/game/mission/silence_witness_director.gd"), preload("res://src/game/talk/witness_scenes.gd"), {},
+		SilenceWitnessDirector.WITNESS_MOMENTS, SilenceWitnessDirector.WITNESS_ROLES],
 	[preload("res://src/game/mission/feud_director.gd"), preload("res://src/game/talk/feud_scenes.gd"), {}],
 	[preload("res://src/game/mission/usurper_director.gd"), preload("res://src/game/talk/usurper_scenes.gd"), {}],
+	[preload("res://src/game/mission/tribute_director.gd"), preload("res://src/game/talk/tribute_scenes.gd"), {}],
 ]
 
 
@@ -179,6 +183,9 @@ static func _def(director) -> MissionDef:
 		OmensDirector: return MissionBook.three_omens()
 		LambBoardDirector: return TierBook.board("lost_lamb")
 		HideFaithfulDirector: return HuntBook.def(MissionBook.HIDE_FAITHFUL)
+		BellRingersDirector: return MissionBook.bell_ringers()
+		SilenceWitnessDirector: return MissionBook.silence_witness()
+		TributeDirector: return TierBook.board("tax_collector")
 	return director.make_def()
 
 

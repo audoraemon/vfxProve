@@ -258,6 +258,80 @@ func hint_phases() -> PackedStringArray:
 	return PackedStringArray(["", "near", "relay"])
 
 
+## Mission Talk: the moments and the roles of this Hunt (it cannot name them TALK_MOMENTS and TALK_ROLES again).
+const WITNESS_MOMENTS: Array[StringName] = [&"waiting", &"set_out", &"walk", &"near", &"relay", &"one_stopped", &"three_stopped", &"tolled"]
+const WITNESS_ROLES: Array[StringName] = [&"home", &"teller", &"mate", &"runner", &"offduty", &"witness"]
+## How near the Temple's door, straight across, a witness must be for the words of being nearly there.
+const TALK_NEAR := 9.0
+
+
+func talk_rows() -> Array:
+	return WitnessScenes.ROWS
+
+
+## Mission Talk (only reads): the houses still waiting, the witnesses and their mates on the way, and those off the errand.
+func talk_cast(cast: TalkCast) -> void:
+	var temple := lantern_door()
+	cast.near[&"witness"] = temple
+	if ringers.is_empty():
+		return
+	var door := _talk_waiting(cast, &"home")
+	var n := stopped()
+	if door != Vector2.INF and n >= 1:
+		cast.now[&"one_stopped"] = true
+	if n > 0 and n == ringers.size() - 1:
+		cast.now[&"three_stopped"] = true
+	if rules.lantern != null and rules.lantern.tolled:
+		cast.now[&"tolled"] = true
+	_talk_off_duty(cast)
+	_talk_walkers(cast, temple)
+	if door != Vector2.INF:
+		cast.near[&"bystander"] = door
+	else:
+		WarningDirector.talk_bystanders(cast, &"teller", crowd.bell)
+
+
+## Mission Talk: the witnesses out of doors. The tellers and mates are those of one state at a time -- at the door, nearly there, on the way --
+## and a mate who ran on is a runner. A witness at the Temple's door is the only teller.
+func _talk_walkers(cast: TalkCast, temple: Vector2) -> void:
+	var set_out: Array[RingerDirector] = []
+	var near: Array[RingerDirector] = []
+	var walk: Array[RingerDirector] = []
+	var inside: Array = []
+	for r in ringers:
+		if r.waiting or r.warning_dead or not _talk_there(r.messenger):
+			continue
+		var man := r.messenger
+		cast.places.append(man.ground_pos)
+		if (r as WitnessDirector).in_temple:
+			inside.append(man)
+		elif r.phase == WarningDirector.Phase.STARE:
+			set_out.append(r)
+		elif r.phase == WarningDirector.Phase.RUN:
+			if r.relays > 0:
+				cast.now[&"relay"] = true
+				cast.put(&"runner", man)
+			if man.ground_pos.distance_to(temple) <= TALK_NEAR:
+				if r.relays == 0:
+					near.append(r)
+			elif r.relays == 0:
+				walk.append(r)
+	if not inside.is_empty():
+		for v: Variant in inside:
+			cast.put(&"teller", v)
+		return
+	var state := &"set_out" if not set_out.is_empty() else (&"near" if not near.is_empty() else &"walk")
+	var going := set_out if not set_out.is_empty() else (near if not near.is_empty() else walk)
+	if going.is_empty():
+		return
+	cast.now[state] = true
+	for r in going:
+		cast.put(&"teller", r.messenger)
+		for v: Variant in r.mates:
+			if v != r.messenger and _talk_there(v):
+				cast.put(&"mate", v)
+
+
 ## The tour (MS §3): the four houses with their times (the later ones "by": the chain can bring them sooner), then the Temple's door.
 func tour() -> Array:
 	var out := []

@@ -1561,6 +1561,7 @@ func _talk_households(cast: TalkCast) -> void:
 
 ## The seized, the freed, the taken and the dead.
 func _talk_charges(cast: TalkCast) -> void:
+	var held_one: Charge = null  # `captor` and `caught` are of one seizure, the one nearest the eye
 	for c in charges:
 		if c.escaped:
 			cast.now[&"one_out"] = true
@@ -1570,12 +1571,17 @@ func _talk_charges(cast: TalkCast) -> void:
 			cast.now[&"dead"] = true
 		elif c.held:
 			cast.now[&"seized"] = true
-			if _talk_there(c.seizer, true):
-				cast.put(&"captor", c.seizer)
-			if _talk_there(c.man):
-				cast.put(&"caught", c.man)
+			if held_one == null or cast.eye != Vector2.INF and (c.man as Person).ground_pos.distance_squared_to(cast.eye) \
+					< (held_one.man as Person).ground_pos.distance_squared_to(cast.eye):
+				held_one = c
 		elif _talk_there(c.man) and _talk_freed.has((c.man as Person).get_instance_id()):
 			cast.put(&"freed", c.man)
+	if held_one == null:
+		return
+	if _talk_there(held_one.seizer, true):
+		cast.put(&"captor", held_one.seizer)
+	if _talk_there(held_one.man):
+		cast.put(&"caught", held_one.man)
 
 
 ## The search. While it stands at a door only those at the door are `inquisitor`: they speak of what is behind it.

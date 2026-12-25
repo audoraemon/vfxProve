@@ -686,7 +686,8 @@ func _talk_runners(cast: TalkCast) -> void:
 	var passed: Array = []
 	var keeper: Variant = stars[0]._town_keeper
 	for w in stars:
-		if w.rules == null or w.phase != WarningDirector.Phase.RUN or w.herald_open() or not _talk_there(w.messenger) or w.messenger == keeper:
+		if w.rules == null or w.phase != WarningDirector.Phase.RUN or w.herald_open() or w._drawn_to != Vector2.INF \
+				or not _talk_there(w.messenger) or w.messenger == keeper:
 			continue
 		if w.relays == 0:
 			first.append(w.messenger)

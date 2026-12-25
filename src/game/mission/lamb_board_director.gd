@@ -146,9 +146,13 @@ var _inv_retarget := 0.0
 var _paced: Person = null
 ## Mission Talk: the moments talk_cast() reports and the roles it fills.
 const TALK_MOMENTS: Array[StringName] = [&"hiding", &"search", &"guard", &"patrol", &"hunters", &"walking", &"halted", &"bolting", &"guided",
-	&"doorway", &"pursued", &"seized", &"taken", &"dead", &"one_out", &"dreamt"]
+	&"doorway", &"pursued", &"seized", &"taken", &"dead", &"one_out", &"dreamt", &"many"]
 const TALK_ROLES: Array[StringName] = [&"lamb", &"walker", &"halted", &"hidden", &"guided", &"captor", &"caught", &"freed", &"other",
 	&"investigator", &"warden", &"patrol", &"searcher", &"dreamer", &"witness"]
+## How near the investigator the boy must be for the chase to be seen (ground units; SIGHT is where he is seized), and how near the Temple's
+## door the man who has delivered one still stands.
+const TALK_CHASE := 10.0
+const TALK_TEMPLE := 4.0
 ## Only the talk reads these: the faithful once freed of a seizer (by instance id), and where one of them died.
 var _talk_freed := {}
 var _talk_fell := Vector2.INF
@@ -1863,7 +1867,10 @@ func talk_rows() -> Array:
 func talk_cast(cast: TalkCast) -> void:
 	if ways.is_empty():
 		return
-	cast.near[&"witness"] = return_to if _talk_fell == Vector2.INF else _talk_fell
+	var any_taken := charges.any(func(c: Charge) -> bool: return c.taken)
+	cast.near[&"witness"] = return_to if any_taken or _talk_fell == Vector2.INF else _talk_fell
+	if charges.size() > 1:
+		cast.now[&"many"] = true
 	var free := _talk_charges(cast)  # some faithful is still neither held, out, taken nor dead
 	_talk_watch(cast, free)
 	if rules.main_done or rules.won:
@@ -1874,30 +1881,30 @@ func talk_cast(cast: TalkCast) -> void:
 		cast.now[&"one_out"] = true
 
 
-## The faithful and whoever holds one of them; true when one of them is still free.
+## The faithful and whoever holds one of them; true when one of them is still free. Once the night is lost by a taking back, `captor` is the
+## man who delivered him; until then he and `caught` are of one seizure, the one nearest the eye.
 func _talk_charges(cast: TalkCast) -> bool:
 	var free := false
 	var doors: Array[Vector2] = []
-	var takers: Array = []  # seizers of those already taken back: their word at the end
+	var takers: Array = []
+	var held_one: Charge = null
 	for i in charges.size():
 		var c := charges[i]
 		if c.escaped:
 			continue
 		if c.taken:
 			cast.now[&"taken"] = true
-			takers.append(c.seizer)
-		elif not _alive(c.man):
+			takers.append(c.seizer)  # (his body may be freed by now: nothing more is read of him)
+			continue
+		if not _alive(c.man):
 			cast.now[&"dead"] = true
 			continue
 		var man := c.man as Person
 		if c.held:
 			cast.now[&"seized"] = true
-			if _talk_there(c.seizer):
-				cast.put(&"captor", c.seizer)
-			if _talk_there(man):
-				cast.put(&"caught", man)
-			continue
-		if c.taken:
+			if held_one == null or cast.eye != Vector2.INF \
+					and man.ground_pos.distance_squared_to(cast.eye) < (held_one.man as Person).ground_pos.distance_squared_to(cast.eye):
+				held_one = c
 			continue
 		free = true
 		var at := man.ground_pos
@@ -1924,16 +1931,29 @@ func _talk_charges(cast: TalkCast) -> bool:
 	if not doors.is_empty():
 		cast.now[&"doorway"] = true
 		cast.voice_near(&"hidden", doors)
-	if not cast.people.has(&"captor"):
+	if not takers.is_empty() and (_lambs.is_empty() or lost_reason() != ""):
 		for v: Variant in takers:
-			if _talk_there(v):
+			if _talk_there(v) and (v as Person).ground_pos.distance_to(return_to) <= TALK_TEMPLE:
 				cast.put(&"captor", v)
+	elif held_one != null:
+		if _talk_there(held_one.seizer, true):
+			cast.put(&"captor", held_one.seizer)
+		if _talk_there(held_one.man, true):
+			cast.put(&"caught", held_one.man)
 	return free
 
 
 func _talk_is(cast: TalkCast, moment: StringName, role: StringName, who: Person) -> void:
 	cast.now[moment] = true
 	cast.put(role, who)
+
+
+## The one the investigator is after is out of doors, free, and near enough to him to be seen.
+func _talk_seen_by(inv: Person) -> bool:
+	if _quarry >= charges.size():
+		return false
+	var c := charges[_quarry]
+	return not c.held and not c.taken and _talk_there(c.man) and (c.man as Person).ground_pos.distance_to(inv.ground_pos) <= TALK_CHASE
 
 
 ## The Temple's men. Their moments are of the looking for him, so they need one who is still free.
@@ -1944,7 +1964,7 @@ func _talk_watch(cast: TalkCast, free: bool) -> void:
 		if free and not _inv_pursuing and _looking(inv):
 			cast.now[&"search"] = true
 		# (pursuing() is true for Tier 2's searchers too: the words are the investigator's own chase)
-		if free and _inv_pursuing and pursuing() and _looking(inv):
+		if free and _inv_pursuing and pursuing() and _looking(inv) and _talk_seen_by(inv as Person):
 			cast.now[&"pursued"] = true
 	for w in ways:
 		for k in w.watchers.size():

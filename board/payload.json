@@ -7,21 +7,36 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**14** in progress · **41** to do · **231** done\n**25** active branches besides Develop-Main\n\n**Since the last update** (<t:1798186678:f>)\n• Done: Town Talk: citizens talk, and talk about what you did\n• New: Mission Talk: the people of a mission and of a wish speak (in progress)",
+     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**13** in progress · **41** to do · **232** done\n**23** active branches besides Develop-Main\n\n**Since the last update** (<t:1798191522:f>)\n• Done: Sharper Crusade soldiers",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-25T15:17:58+07:00"
+     "timestamp": "2026-12-25T16:38:42+07:00"
     },
     {
      "title": "feat/bl-trial",
-     "description": "42 commits not in Develop-Main · last commit today · local only\n> trial: MILITIA_BLOW 0.6\n\n_No Ledger task points at this branch._",
+     "description": "43 commits not in Develop-Main · last commit today · local only\n> ci: a stalled checkout gives up and tries again\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/crusade-battle-line",
      "description": "35 commits not in Develop-Main · last commit today · local only\n> fix(crusade): a body of Halcyon's keeps its place on our front\n\n**In progress** (1)\n• Crusade War 4 (round 2 of 4): the Battle Line",
+     "color": 5016537
+    },
+    {
+     "title": "feat/mission-talk",
+     "description": "9 commits not in Develop-Main · last commit today · local only\n> fix(talk): a lost speaker costs a run scene one line, no marks left when off, a cheaper look\n\n**In progress** (1)\n• Mission Talk: the people of a mission and of a wish speak",
+     "color": 5016537
+    },
+    {
+     "title": "feat/staging",
+     "description": "4 commits not in Develop-Main · last commit today\n> test(flow): a Tier 2 night from the board again, and a stopped step is a failure\n\n**To do** (4)\n• Play test: sharper people in the town — **needs you**\n• Play test: the new UI font — **needs you**\n• Play test: Tarot Mission Cards (oil paintings) — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
+     "color": 5016537
+    },
+    {
+     "title": "feat/war-hd",
+     "description": "4 commits not in Develop-Main · last commit today · local only\n> test(flow): a Tier 2 night from the board again, and a stopped step is a failure\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
@@ -43,7 +58,14 @@
      "title": "ci/battle-line-lab-b85",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab b85\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    },
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
     {
      "title": "ci/battle-line-lab-bl-0",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab bl-0\n\n_No Ledger task points at this branch._",
@@ -57,38 +79,6 @@
     {
      "title": "ci/battle-line-lab-blow42",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab blow42\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    }
-   ]
-  },
-  {
-   "allowed_mentions": {
-    "parse": []
-   },
-   "embeds": [
-    {
-     "title": "ci/feat-war-hd",
-     "description": "1 commit not in Develop-Main · last commit today\n> feat(people): the war's foot soldiers and the prophet in the sharper art\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
-    {
-     "title": "feat/mission-talk",
-     "description": "1 commit not in Develop-Main · last commit today · local only\n> docs(talk): Mission Talk design, draft for approval\n\n**In progress** (1)\n• Mission Talk: the people of a mission and of a wish speak — **needs you**",
-     "color": 5016537
-    },
-    {
-     "title": "feat/war-hd",
-     "description": "1 commit not in Develop-Main · last commit today · local only\n> feat(people): the war's foot soldiers and the prophet in the sharper art\n\n**In progress** (1)\n• Sharper Crusade soldiers — **needs you**",
-     "color": 5016537
-    },
-    {
-     "title": "fix/flow-tier2-board",
-     "description": "1 commit not in Develop-Main · last commit today · local only\n> test(flow): a Tier 2 night from the board again, and a stopped step is a failure\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
-    {
-     "title": "feat/staging",
-     "description": "merged into Develop-Main · last commit today\n> chore(talk): the picture tool's uid\n\n**To do** (4)\n• Play test: sharper people in the town — **needs you**\n• Play test: the new UI font — **needs you**\n• Play test: Tarot Mission Cards (oil paintings) — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
      "color": 5016537
     },
     {
@@ -115,14 +105,7 @@
      "title": "feat/crusade-war",
      "description": "merged into Develop-Main · last commit 10 days ago · local only\n> feat: Crusade War round 2: tight marching ranks, Passage 3/3, NIGHT crop tone, ANY KEY caption\n\n_No Ledger task points at this branch._",
      "color": 7041664
-    }
-   ]
-  },
-  {
-   "allowed_mentions": {
-    "parse": []
-   },
-   "embeds": [
+    },
     {
      "title": "spike/cube-maze",
      "description": "1 commit not in Develop-Main · last commit 14 days ago · local only\n> spike: the Cube maze tower-defence (CubeCity, CubeSpikeDirector, cube_spike mission)\n\n_No Ledger task points at this branch._",
@@ -132,7 +115,14 @@
      "title": "feat/descend-transition",
      "description": "merged into Develop-Main · last commit 19 days ago · local only\n> fix: descend transition r23 review: procedural sound provenance checks the script writes and seeds its own cue; wind + whoosh lowered so their mix si…\n\n**To do** (1)\n• Descend transition polish pass (user picks 6-11)",
      "color": 7041664
-    },
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
     {
      "title": "feat/wish-clarity",
      "description": "3 commits not in Develop-Main · last commit 28 days ago · local only\n> test: re-record the 70 references the fair-life merge moves on the Veil landing\n\n_No Ledger task points at this branch._",
@@ -160,7 +150,7 @@
     },
     {
      "title": "Recently done",
-     "description": "• Sharper people, dogs and cats (whole town) _(12-25)_\n• Mission Cards repainted in oil and gold leaf _(12-25)_\n• Storybook lettering, with Alegreya Sans for the UI text _(12-25)_\n• Town Talk: citizens talk, and talk about what you did _(12-25)_\n• Tutorial: spotlight cards + guided first night _(12-24)_\n• The Cube: play test reviews 1-3 _(12-24)_\n• Play test the Cube (Tier 1) _(12-24)_\n• Tarot cards: day and night paintings, Almendra lettering _(12-24)_",
+     "description": "• Sharper people, dogs and cats (whole town) _(12-25)_\n• Mission Cards repainted in oil and gold leaf _(12-25)_\n• Sharper Crusade soldiers _(12-25)_\n• Storybook lettering, with Alegreya Sans for the UI text _(12-25)_\n• Town Talk: citizens talk, and talk about what you did _(12-25)_\n• Tutorial: spotlight cards + guided first night _(12-24)_\n• The Cube: play test reviews 1-3 _(12-24)_\n• Play test the Cube (Tier 1) _(12-24)_",
      "color": 10185686
     }
    ]

@@ -37,6 +37,10 @@ concurrency:
   cancel-in-progress: true
 
 env:
+  # A checkout that stalls gives up after a minute below 20 kB/s, and actions/checkout tries again by itself. Two shards sat 54 and 59 minutes
+  # in it (runs 51738103732 and 51747349134, 2026-12-25), so the 60-minute limit cut them before they had played.
+  GIT_HTTP_LOW_SPEED_LIMIT: 20000
+  GIT_HTTP_LOW_SPEED_TIME: 60
   GODOT_VERSION: 4.7.2-stable
   GODOT_ZIP: Godot_v4.7.2-stable_linux.x86_64.zip
   # sha512 from the release's SHA512-SUMS.txt (github.com/godotengine/godot/releases/tag/4.7.2-stable)

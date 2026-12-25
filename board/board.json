@@ -1,8 +1,8 @@
 {
- "hash": "e7c9fa8977e97320",
- "updated": "2026-12-25T09:15:18+07:00",
+ "hash": "b3d41f35603df3e3",
+ "updated": "2026-12-25T11:26:08+07:00",
  "changes": {
-  "date": "<t:1798164918:f>",
+  "date": "<t:1798172768:f>",
   "items": []
  },
  "snapshot": {
@@ -2637,16 +2637,56 @@
   },
   "branches": [
    {
-    "name": "feat/crusade-battle-line",
-    "ahead": 29,
-    "behind": 2,
+    "name": "feat/bl-lane",
+    "ahead": 31,
+    "behind": 27,
     "date": "2026-12-25",
-    "subject": "fix(crusade): the line never walks home through a pit",
+    "subject": "feat(crusade): the reserve goes where the line needs it",
+    "pushed": false
+   },
+   {
+    "name": "feat/bl-reserve",
+    "ahead": 31,
+    "behind": 27,
+    "date": "2026-12-25",
+    "subject": "fix(crusade): Halcyon's riders ride at the line",
+    "pushed": false
+   },
+   {
+    "name": "feat/crusade-battle-line",
+    "ahead": 30,
+    "behind": 27,
+    "date": "2026-12-25",
+    "subject": "feat(crusade): Halcyon's bodies share our front",
+    "pushed": false
+   },
+   {
+    "name": "ci/battle-line",
+    "ahead": 1,
+    "behind": 27,
+    "date": "2026-12-25",
+    "subject": "ci: check run of the battle-line",
+    "pushed": true
+   },
+   {
+    "name": "ci/feat-war-hd",
+    "ahead": 1,
+    "behind": 22,
+    "date": "2026-12-25",
+    "subject": "feat(people): the war's foot soldiers and the prophet in the sharper art",
+    "pushed": true
+   },
+   {
+    "name": "feat/war-hd",
+    "ahead": 1,
+    "behind": 22,
+    "date": "2026-12-25",
+    "subject": "feat(people): the war's foot soldiers and the prophet in the sharper art",
     "pushed": false
    },
    {
     "name": "feat/staging",
-    "ahead": 25,
+    "ahead": 0,
     "behind": 0,
     "date": "2026-12-25",
     "subject": "chore(talk): the picture tool's uid",
@@ -2654,40 +2694,16 @@
    },
    {
     "name": "feat/town-talk",
-    "ahead": 25,
+    "ahead": 0,
     "behind": 0,
     "date": "2026-12-25",
     "subject": "chore(talk): the picture tool's uid",
     "pushed": false
    },
    {
-    "name": "ci/feat-war-hd",
-    "ahead": 4,
-    "behind": 0,
-    "date": "2026-12-25",
-    "subject": "feat(people): the war's foot soldiers and the prophet in the sharper art",
-    "pushed": true
-   },
-   {
-    "name": "feat/war-hd",
-    "ahead": 4,
-    "behind": 0,
-    "date": "2026-12-25",
-    "subject": "feat(people): the war's foot soldiers and the prophet in the sharper art",
-    "pushed": false
-   },
-   {
-    "name": "ci/battle-line",
-    "ahead": 1,
-    "behind": 2,
-    "date": "2026-12-25",
-    "subject": "ci: check run of the battle-line",
-    "pushed": true
-   },
-   {
     "name": "feat/crusade-war-4",
     "ahead": 136,
-    "behind": 9,
+    "behind": 34,
     "date": "2026-12-24",
     "subject": "fix(ui): six checks the storybook lettering broke on the full run",
     "pushed": false
@@ -2695,7 +2711,7 @@
    {
     "name": "spike/tip-anim",
     "ahead": 1,
-    "behind": 49,
+    "behind": 74,
     "date": "2026-12-23",
     "subject": "spike: --tip-anim=now|a|b|c and --tip-demo",
     "pushed": false
@@ -2703,7 +2719,7 @@
    {
     "name": "feat/crusade-war-3",
     "ahead": 0,
-    "behind": 76,
+    "behind": 101,
     "date": "2026-12-20",
     "subject": "fix: Passage stones the Champion first once he has ridden 30 s and Halcyon is still strong; pos:hill:siege green",
     "pushed": false
@@ -2711,7 +2727,7 @@
    {
     "name": "feat/crusade-war-2",
     "ahead": 0,
-    "behind": 113,
+    "behind": 138,
     "date": "2026-12-18",
     "subject": "fix: the crew nudge skips freed War Priests and Standard Bearers before typing them",
     "pushed": false
@@ -2719,7 +2735,7 @@
    {
     "name": "feat/crusade-war",
     "ahead": 0,
-    "behind": 142,
+    "behind": 167,
     "date": "2026-12-15",
     "subject": "feat: Crusade War round 2: tight marching ranks, Passage 3/3, NIGHT crop tone, ANY KEY caption",
     "pushed": false
@@ -2727,7 +2743,7 @@
    {
     "name": "spike/cube-maze",
     "ahead": 1,
-    "behind": 286,
+    "behind": 311,
     "date": "2026-12-11",
     "subject": "spike: the Cube maze tower-defence (CubeCity, CubeSpikeDirector, cube_spike mission)",
     "pushed": false
@@ -2735,7 +2751,7 @@
    {
     "name": "feat/descend-transition",
     "ahead": 0,
-    "behind": 488,
+    "behind": 513,
     "date": "2026-12-06",
     "subject": "fix: descend transition r23 review: procedural sound provenance checks the script writes and seeds its own cue; wind + whoosh lowered so their mix sits 3.5 dB under the battle music (gate tools/dev/descend_sound_check.py also rebuilds the WAVs byte for byte); dead rotation and shader axis paths dropped, split names renamed, constant layer orders, trails on the front layer's drawn edge",
     "pushed": false
@@ -2743,7 +2759,7 @@
    {
     "name": "feat/wish-clarity",
     "ahead": 3,
-    "behind": 895,
+    "behind": 920,
     "date": "2026-11-27",
     "subject": "test: re-record the 70 references the fair-life merge moves on the Veil landing",
     "pushed": false
@@ -2751,7 +2767,7 @@
    {
     "name": "feat/god-progression",
     "ahead": 0,
-    "behind": 1267,
+    "behind": 1292,
     "date": "2026-11-17",
     "subject": "test: the walker also credits Borrowed Life's kills",
     "pushed": true
@@ -2759,7 +2775,7 @@
    {
     "name": "fix/evac-recalm",
     "ahead": 1,
-    "behind": 2140,
+    "behind": 2165,
     "date": "2026-10-09",
     "subject": "fix: citizens who drop back to calm during an evacuation flee again",
     "pushed": false
@@ -2767,7 +2783,7 @@
    {
     "name": "feat/capital-city",
     "ahead": 0,
-    "behind": 2098,
+    "behind": 2123,
     "date": "2026-10-09",
     "subject": "docs: capital summary after polish 3",
     "pushed": true
@@ -2776,7 +2792,7 @@
   "main": {
    "name": "feat/Develop-Main",
    "date": "2026-12-25",
-   "subject": "feat(cards): Mission Cards repainted in oil and gold leaf, night and day"
+   "subject": "chore(talk): the picture tool's uid"
   }
  }
 }

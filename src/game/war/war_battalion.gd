@@ -12,12 +12,14 @@ extends RefCounted
 ## How much later each member of a block takes a block-wide order up than the one before (seconds), so the block does not path in one frame.
 const LOOK_STAGGER := 0.05
 const BATTALION_SQUADS := 3
+## A column whose trail is still bent marches on before it forms its line, unless a foe stands this near one of its men.
+const FORM_NOW := 8.0
 ## How a block stands: its members one behind another, or side by side.
 const COLUMN := 0
 const ABREAST := 1
-## Which (unit, role) pairs of the muster form blocks: Halcyon's line footmen, pikes and crossbows, our spears (our archers stand on the wall walk, CW3-16, and form no block). The loose mobs (flagellants, brawlers), the
-## single figures, the crews, the guard, the knights and the veterans are never grouped.
-const GROUPED := ["H1:line", "H2:hold", "H3:shoot", "F1:line"]
+## Which (unit, role) pairs of the muster form blocks: Halcyon's line footmen, pikes and crossbows. Ours form none: our spears and veterans stand in the line's companies (the Battle Line, BL-2:
+## plain squads in one grid), our archers on the wall walk (CW3-16). The loose mobs (flagellants, brawlers), the single figures, the crews, the guard and the knights are never grouped.
+const GROUPED := ["H1:line", "H2:hold", "H3:shoot"]
 
 ## A column follows its lead's trail: the lead drops a point every TRAIL_STEP of ground it covers (TRAIL_POINTS of them, a ring), and a member `back` units behind the lead stands
 ## where the trail is that far back, so the column bends round a corner as a snake does instead of swinging like a rod.
@@ -62,6 +64,10 @@ var wait := false
 const PRESS_HOLD := 0.35
 const PRESS_DONE := 0.05
 var _wheeling := false
+## The column's length along the trail (the last member's offset and depth), and the next look for a foe within FORM_NOW while it waits to straighten.
+var _length := 0.0
+var _near_in := 0.0
+var _near := false
 
 
 ## Crusade War 4: how a member goes to a new place in the block (a column forming, a line forming, the others closing up when one has left). His place never jumps, for his figures walk and the
@@ -289,6 +295,8 @@ func step(delta: float) -> void:
 	var want_arr := COLUMN if coming or (_order == WarSquad.Order.MARCH and not formed) else ABREAST  # (a block still coming on from beyond the edge stays a column until its last man is on the map)
 	if force_column and (_order == WarSquad.Order.MARCH or _order == WarSquad.Order.CHARGE):
 		want_arr = COLUMN
+	if want_arr == ABREAST and _arr == COLUMN and _straightens(delta):
+		want_arr = COLUMN
 	var walked: Array[PackedVector2Array] = []
 	if want_arr != _arr:
 		for m in _members:
@@ -296,6 +304,8 @@ func step(delta: float) -> void:
 		_leave_places()
 		_arr = want_arr
 		_dirty = true
+		_near = false  # (an answer about the last column says nothing of this one)
+		_near_in = 0.0
 		if _arr == COLUMN and _all_up():
 			_seed_trail()  # a column forming stands in a straight line behind the lead, to follow him from there
 	if _dirty:
@@ -304,6 +314,7 @@ func step(delta: float) -> void:
 		scale = minf(scale, WarSquad.HOLD_BACK)
 	var want := Vector2.ZERO
 	var moved := 0.0
+	var front := _members[0].front_to  # (a body with a place on our front stands square to it, whoever is at its flank)
 	if _order != WarSquad.Order.MARCH and _order != WarSquad.Order.CHARGE:
 		clear_halt()
 	if _order == WarSquad.Order.MARCH or _order == WarSquad.Order.CHARGE:
@@ -325,14 +336,18 @@ func step(delta: float) -> void:
 					_turn_odo = _odo
 				_trail_head = (_trail_head + 1) % TRAIL_POINTS
 				_trail[_trail_head] = _lead
-		if _arr != COLUMN and foe != Vector2.ZERO:
+		if _arr != COLUMN and front != Vector2.ZERO:
+			want = front
+		elif _arr != COLUMN and foe != Vector2.ZERO:
 			want = foe
 	elif _order == WarSquad.Order.PRESS:
 		var to := _point()
 		if to != Vector2.INF and _lead != to:  # (CW4 A4: the lead walks the last of the way to the point it presses; set down there, the block's ranks sprang forward)
 			moved = minf(WarPace.march_speed(slowest if slowest < 99.0 else 1.0, 1.0) * delta, _lead.distance_to(to))
 			_lead = _lead.move_toward(to, moved)
-		if _arr != COLUMN and foe != Vector2.ZERO:
+		if _arr != COLUMN and front != Vector2.ZERO:
+			want = front
+		elif _arr != COLUMN and foe != Vector2.ZERO:
 			var off := absf(facing.angle_to(foe))
 			_wheeling = off > PRESS_HOLD or (_wheeling and off > PRESS_DONE)
 			if _wheeling:
@@ -359,6 +374,23 @@ func step(delta: float) -> void:
 		for k in _members.size():
 			_members[k].follow_block()
 			_members[k].walk_from(walked[k])
+
+
+## Whether a column that would form keeps its column: it is marching on to somewhere, its trail is still bent within its length, and no foe stands within FORM_NOW of one of its men. Formed round a
+## bend, its rear ranks would have to run to their places abreast.
+func _straightens(delta: float) -> bool:
+	if (_order != WarSquad.Order.MARCH and _order != WarSquad.Order.CHARGE) or wait or halted or straight_back() >= _length:
+		return false
+	var to := _point()
+	if to == Vector2.INF or _lead.distance_to(to) <= 0.05:
+		return false  # (it can march no further: it forms where it stands)
+	_near_in -= delta
+	if _near_in <= 0.0:
+		_near_in = WarSquad.LOOK
+		_near = false
+		for m in _members:
+			_near = _near or m.foe_within(FORM_NOW)
+	return not _near
 
 
 ## Crusade War 4 (B2): each LOOK of the squads the block asks the hazards about its lead's next stretch (through its first member's hazard_check): a hit holds the lead
@@ -483,6 +515,8 @@ func column_at(lead_: Vector2, face: Vector2) -> void:
 	facing = face.normalized() if face != Vector2.ZERO else facing
 	_lead = lead_
 	_arr = COLUMN
+	_near = false
+	_near_in = 0.0
 	_walk.clear()
 	_dirty = true
 	_rebuild()
@@ -797,6 +831,9 @@ func _rebuild() -> void:
 			w.straight = WarFormation.extent_ranked(units[i], WarFormation.Shape.COLUMN, ns[i], rk[i], true, max_files).y
 		if _arr == ABREAST:  # (CW3-7: where the member stands in the line, for the banner of a line that breaks; across runs from the block's left to its right)
 			_members[i].block_place = "left" if i == 0 else ("right" if i == _members.size() - 1 else "centre")
+	if _arr == COLUMN and not _members.is_empty():
+		var last := _members.size() - 1
+		_length = offs[last].y + WarFormation.extent_ranked(units[last], WarFormation.Shape.COLUMN, ns[last], rk[last], true, max_files).y
 	_tails()
 
 

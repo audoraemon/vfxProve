@@ -35,7 +35,7 @@ static func spot(d: CrusadeDirector, key: String) -> Dictionary:
 			if d.catapult != null and is_instance_valid(d.catapult):
 				return _one(d.catapult)
 			if d.field != null:
-				return {"at": WarCatapult.emplacement(d.field, d._anchors.line), "people": [], "color": LegendPanel.DANGER}
+				return {"at": WarCatapult.emplacement(d.field, WarCatapult.MEASURE_FROM), "people": [], "color": LegendPanel.DANGER}
 		"riders":
 			if d.captain != null and is_instance_valid(d.captain):
 				return _one(d.captain)
@@ -49,7 +49,7 @@ static func spot(d: CrusadeDirector, key: String) -> Dictionary:
 				return {"at": d.field.ford().get_center(), "people": [], "color": LegendPanel.DANGER}
 		"works":
 			if d.works != null and is_instance_valid(d.works) and d.field != null:
-				var spots := WarDeploy.work_spots(d.field, String(d._anchors.at))
+				var spots := WarDeploy.work_spots(d.field)
 				return {"at": (spots.stakes as PackedVector2Array)[0].lerp((spots.stakes as PackedVector2Array)[1], 0.5), "people": [], "color": LegendPanel.CLEAR}
 	return {}
 

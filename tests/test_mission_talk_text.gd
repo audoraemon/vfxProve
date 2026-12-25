@@ -15,7 +15,10 @@ const STAGES := {&"cell": 2, &"before": 2, &"building": 2, &"preach": 2, &"crowd
 ## as a fourth and fifth element (moments, roles): it cannot have TALK_MOMENTS and TALK_ROLES of its own.
 const MISSIONS := [[preload("res://src/game/mission/trial_director.gd"), preload("res://src/game/talk/trial_scenes.gd"), STAGES],
 	[preload("res://src/game/mission/lamb_board_director.gd"), preload("res://src/game/talk/lamb_scenes.gd"), {}],
-	[preload("res://src/game/mission/hide_faithful_director.gd"), preload("res://src/game/talk/faithful_scenes.gd"), {}]]
+	[preload("res://src/game/mission/hide_faithful_director.gd"), preload("res://src/game/talk/faithful_scenes.gd"), {}],
+	[preload("res://src/game/mission/prayers_board_director.gd"), preload("res://src/game/talk/prayers_scenes.gd"), {},
+		PrayersBoardDirector.PRAYERS_TALK_MOMENTS, PrayersBoardDirector.PRAYERS_TALK_ROLES],
+	[preload("res://src/game/mission/miras_house_director.gd"), preload("res://src/game/talk/miras_scenes.gd"), {}]]
 
 
 static func run(t) -> void:
@@ -159,7 +162,9 @@ static func _with(words: String) -> Dictionary:
 static func _ends(t, director) -> void:
 	# A director with no make_def() of its own: the def it is played with.
 	var def: MissionDef = TierBook.board("lost_lamb") if director == LambBoardDirector else \
-		HuntBook.def(MissionBook.HIDE_FAITHFUL) if director == HideFaithfulDirector else director.make_def()
+		HuntBook.def(MissionBook.HIDE_FAITHFUL) if director == HideFaithfulDirector else \
+		TierBook.board("first_prayers") if director == PrayersBoardDirector else \
+		MissionBook.miras_house() if director == MirasHouseDirector else director.make_def()
 	var reasons: Array = def.lose_titles.keys()
 	for o: Objective in def.make_objectives.call():
 		if o.reason != "":

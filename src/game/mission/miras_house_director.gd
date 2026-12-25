@@ -59,6 +59,16 @@ const FIRE_LEVEL := 0.6
 ## Minds a searcher takes the search up again from.
 const RESUMABLE := [Person.Mind.CALM, Person.Mind.RECOVER, Person.Mind.OBSERVE, Person.Mind.REGROUP]
 
+## Mission Talk: the moments and roles talk_cast() answers with (MirasScenes). A subclass is another mission and says none of it.
+const TALK_MOMENTS: Array[StringName] = [&"grief", &"reading", &"first", &"second", &"third", &"turned", &"inquisitor", &"search", &"crier",
+	&"vigil", &"report", &"fire", &"ruined"]
+const TALK_ROLES: Array[StringName] = [&"mourner", &"believer", &"reader", &"inquisitor", &"crier", &"bearer", &"runner", &"witness"]
+## For this long after being turned away (and until he is free to speak) a mourner has it to tell.
+const TALK_TURNED := 12.0
+## Only the talk reads these: when each was last turned away at the door (by instance id), and that it was the priests who burnt the house.
+var _talk_turned := {}
+var _talk_burnt := false
+
 var mira_spot: Vector2 = MIRA_SPOT
 var house: Structure
 var door := Vector2.INF
@@ -209,6 +219,7 @@ func _doors() -> void:
 		var seer := faithful_seeing(door, SIGHT, null, p)  # (Corpse Guise: one passing as the walking dead is not seen)
 		if seer != null:
 			_turned[p] = true
+			_talk_turned[p.get_instance_id()] = timeline.elapsed()
 			_report(seer, temple_door)
 			continue
 		_enter(p)
@@ -617,6 +628,7 @@ func _liners_step(delta: float) -> void:
 
 func _burn() -> void:
 	burning = true
+	_talk_burnt = true
 	if crowd.fires != null:
 		crowd.fires.ignite(house, FIRE_LEVEL)
 	_flush()
@@ -644,3 +656,68 @@ func quarry(p: Person) -> bool:
 ## Veil (spec 5.9): Mira's believers -- Evernight's automatic takes pass him over (MissionDirector.keeps_alive(), Crowd.spared()).
 func keeps_alive(p: Person) -> bool:
 	return p != null and believers.has(p)
+
+
+func talk_rows() -> Array:
+	return MirasScenes.ROWS
+
+
+## Mission Talk: who is who tonight and which of TALK_MOMENTS are true now. Read only; MissionTalk adds its own moments.
+func talk_cast(cast: TalkCast) -> void:
+	if door == Vector2.INF:
+		return
+	# Her house may stand outside the walls (the Capital): there those beyond them are there too.
+	var out := Walls.outside(door)
+	cast.near[&"witness"] = door
+	cast.places.append(door)
+	var turned: Array = []
+	var mourners: Array = []
+	for v: Variant in grieving:
+		if not _talk_there(v, out) or believers.has(v):
+			continue
+		mourners.append(v)
+		var when: float = _talk_turned.get((v as Person).get_instance_id(), -INF)
+		if timeline != null and timeline.elapsed() - when <= TALK_TURNED and not (v as Person).held_by_god():
+			turned.append(v)
+	var standing := house != null and not house.destroyed and not burning and not roof_fallen
+	if standing and not mourners.is_empty():
+		cast.now[&"grief"] = true
+	# One who has just been turned away is the one who says so.
+	if not turned.is_empty():
+		cast.now[&"turned"] = true
+	_talk_put(cast, &"mourner", turned if not turned.is_empty() else mourners, out)
+	_talk_put(cast, &"believer", believers, out)
+	var out_now := 0
+	for v: Variant in believers:
+		out_now += 1 if _talk_there(v, out) else 0
+	for k in 3:
+		if out_now > k:
+			cast.now[[&"first", &"second", &"third"][k]] = true
+	if not inside().is_empty():
+		cast.now[&"reading"] = true
+		cast.voice_near(&"reader", [door] as Array[Vector2])
+	_talk_temple(cast, out)
+	if _talk_burnt:
+		cast.now[&"fire"] = true
+	elif house != null and house.destroyed and not roof_fallen:
+		cast.now[&"ruined"] = true
+
+
+## The Inquisitor, the crier, the Vigil and whoever runs to the Temple.
+func _talk_temple(cast: TalkCast, out: bool) -> void:
+	for r in reports:
+		if r.is_open() and _talk_there(r.carrier, out):
+			cast.put(&"runner", r.carrier)
+			cast.now[&"report"] = true
+	if _talk_there(venn, out) and not _carrying(venn):
+		cast.put(&"inquisitor", venn)
+		if venn_searching:
+			cast.now[&"search"] = true
+		elif timeline == null or not timeline.has_come("venn"):
+			cast.now[&"inquisitor"] = true
+	if _talk_there(shouter, out):
+		cast.put(&"crier", shouter)
+		cast.now[&"crier"] = true
+	if vigil != null and not vigil.finished and _talk_there(vigil.bearer, out):
+		cast.put(&"bearer", vigil.bearer)
+		cast.now[&"vigil"] = true

@@ -112,6 +112,12 @@ const BURNED_BANNER := "THE SHRINE BURNS DOWN"
 const WHY_SHRINE_BURNS := "THE SHRINE WOULD BURN"
 const ETA_EVERY := 0.25
 
+## Mission Talk: the moments and roles talk_cast() answers with (PrayersScenes). Not TALK_MOMENTS: MirasHouseDirector has those names.
+const PRAYERS_TALK_MOMENTS: Array[StringName] = [&"need", &"kept", &"led", &"taken", &"guard", &"look", &"dreamt", &"patrol", &"raising",
+	&"raised", &"torn", &"answered", &"waits", &"below", &"first", &"second", &"report"]
+const PRAYERS_TALK_ROLES: Array[StringName] = [&"doubter", &"afraid", &"brother", &"guard", &"looker", &"dreamer", &"patrol", &"keeper",
+	&"comer", &"below", &"believer", &"runner", &"witness"]
+
 ## The night's variety stream (P-V1). Null until _begin draws from NightVariety.of(); a test sets it before setup() to force a layout.
 var variety: NightVariety
 ## What was drawn: the posts' layout name and its axis, and how many doubters.
@@ -1504,3 +1510,124 @@ func info_spot(key: String) -> Dictionary:
 		_:
 			return super(key)
 	return {}
+
+
+func talk_rows() -> Array:
+	return PrayersScenes.ROWS
+
+
+## Mission Talk: who is who tonight and which of PRAYERS_TALK_MOMENTS are true now. Read only; MissionTalk adds its own moments.
+func talk_cast(cast: TalkCast) -> void:
+	if door == Vector2.INF:
+		return
+	cast.near[&"witness"] = door
+	cast.places.append(door)
+	_talk_poor(cast)
+	_talk_shepherds(cast)
+	_talk_watch(cast)
+	for r in reports:
+		if r.is_open() and _talk_there(r.carrier):
+			cast.put(&"runner", r.carrier)
+			cast.now[&"report"] = true
+	if not _reading.is_empty():
+		cast.now[&"below"] = true
+		cast.voice_near(&"below", [door] as Array[Vector2])
+	var out_now := 0
+	for v: Variant in believers:
+		if _talk_there(v):
+			cast.put(&"believer", v)
+			out_now += 1
+	if out_now >= 1:
+		cast.now[&"first"] = true
+	if out_now >= 2:
+		cast.now[&"second"] = true
+	if not _lost.is_empty():
+		cast.now[&"taken"] = true
+	if not tier2():
+		return
+	if _talk_there(keeper):
+		cast.put(&"keeper", keeper)
+		if raise_due():
+			cast.now[&"raising"] = true
+	if shrine_up():
+		cast.now[&"raised"] = true
+	if torn > 0:
+		cast.now[&"torn"] = true
+
+
+## The doubters in need, and those answered: on the way, or else waiting (one who walks is not told to wait, nor one who waits sent off).
+func _talk_poor(cast: TalkCast) -> void:
+	for v: Variant in doubters:
+		if _talk_there(v) and state_of(v) == Need.NEED:
+			cast.put(&"doubter", v)
+			cast.places.append((v as Person).ground_pos)
+			cast.now[&"need"] = true
+	var walking: Array = []
+	var waiting: Array = []
+	for v: Variant in candidates():
+		if not _talk_there(v):
+			continue
+		var st := state_of(v)
+		if st == Need.READY:
+			walking.append(v)
+		elif st == Need.WAITING:
+			waiting.append(v)
+	if not walking.is_empty():
+		cast.now[&"answered"] = true
+	elif not waiting.is_empty():
+		cast.now[&"waits"] = true
+	for v: Variant in walking if not walking.is_empty() else waiting:
+		cast.put(&"comer", v)
+
+
+## The afraid and their brothers: while one is led to the Temple, only those led speak as brother and afraid.
+func _talk_shepherds(cast: TalkCast) -> void:
+	var pairs: Array = []
+	var led: Array = []
+	for i in afraid.size():
+		var a: Variant = afraid[i]
+		var there := _talk_there(a) and state_of(a) == Need.NEED
+		if there:
+			cast.places.append((a as Person).ground_pos)
+		var b: Variant = brothers[i] if i < brothers.size() else null
+		# (the brother of one taken in stands by, and may still be heard)
+		if not _talk_there(b) or not (_lost.has(a) or (there and _brother_watching(i))):
+			b = null
+		var pair := [a if there else null, b]
+		pairs.append(pair)
+		if there and b != null and is_shepherded(i):
+			led.append(pair)
+	for pair: Array in led if not led.is_empty() else pairs:
+		cast.put(&"afraid", pair[0])
+		cast.put(&"brother", pair[1])
+		if pair[0] != null and pair[1] != null and led.is_empty():
+			cast.now[&"kept"] = true
+	if not led.is_empty():
+		cast.now[&"led"] = true
+
+
+## The two at the door (or on their beat): watching, turned to a wonder, or one who forgot why he stands there.
+func _talk_watch(cast: TalkCast) -> void:
+	var watching := 0
+	var patrol := 0
+	for v: Variant in guards:
+		if not _talk_there(v) or _carrying(v as Person):
+			continue
+		if _dreamt.has(v):
+			cast.put(&"dreamer", v)
+			cast.now[&"dreamt"] = true
+			continue
+		if tier2():
+			cast.put(&"patrol", v)
+			patrol += 1
+		if look_left(v) > 0.0:
+			cast.put(&"looker", v)
+			cast.now[&"look"] = true
+		elif guard_watching(v):
+			cast.put(&"guard", v)
+			watching += 1
+	if not tier2() and watching >= 2:
+		cast.now[&"guard"] = true
+	if patrol >= 2:
+		cast.now[&"patrol"] = true
+

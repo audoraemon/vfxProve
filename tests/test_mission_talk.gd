@@ -47,6 +47,9 @@ static func run(t) -> void:
 	_gap(t)
 	_once(t)
 	_sets(t)
+	_set_again(t)
+	_unsaid_first(t)
+	_silence_anew(t)
 	_one_react(t)
 	_needs(t)
 	_speaker(t)
@@ -310,11 +313,11 @@ static func _once(t) -> void:
 		_row(&"stage", &"preach", [_a("three")])]
 	_begin(w)
 	w.cast.now[&"preach"] = true
-	_run(w, 20.0)
+	_run(w, 12.0)
 	w.cast.now.erase(&"preach")
 	_run(w, 2.0)
 	w.cast.now[&"preach"] = true
-	_run(w, 20.0)
+	_run(w, 12.0)
 	t.check(w.talk.played == 1 and w.talk.log.size() == 1, "one of three, once a night: %s" % [_said(w)])
 	_end(w)
 
@@ -327,11 +330,81 @@ static func _sets(t) -> void:
 		_row(&"stage", &"stuck", [_h("plain")])]
 	_begin(w)
 	w.cast.now[&"stuck"] = true
-	_run(w, 60.0)
+	_run(w, 25.0)
 	var said := _said(w)
 	t.check(said.size() == 3, "one from each set: %s" % [said])
 	t.check((said.has("a1") != said.has("a2")) and said.has("b2") and said.has("plain"),
 		"among those whose speakers are there: %s" % [said])
+	_end(w)
+
+
+## Steps to the end of the scene now being said, or of the next one.
+static func _through(w: Dictionary) -> void:
+	_until(w, func() -> bool: return w.talk.loud != null, 45.0)
+	_until(w, func() -> bool: return w.talk.loud == null)
+
+
+static func _set_again(t) -> void:
+	var w := _world()
+	_two(w)
+	w.talk.rows = [_row(&"stage", &"preach", [_a("one")]), _row(&"stage", &"preach", [_a("two")]),
+		_row(&"react", &"fell", [_h("r1")]), _row(&"react", &"fell", [_h("r2")])]
+	_begin(w)
+	w.cast.now[&"preach"] = true
+	_through(w)
+	_run(w, MissionTalk.SET_AGAIN - 1.0)
+	t.check(w.talk.loud == null and w.talk.played == 1, "a set that has spoken waits out the silence: %s" % [_said(w)])
+	w.talk.screen = UNSEEN
+	t.check(w.talk.calling().is_empty(), "and does not call meanwhile")
+	w.talk.screen = SEEN
+	_run(w, 1.5)
+	t.check(w.talk.played == 2, "then it speaks again: %s" % [_said(w)])
+	_run(w, MissionTalk.SET_AGAIN * 3.0)
+	var said := _said(w)
+	t.check(said.size() == 2 and said.has("one") and said.has("two"), "each row once a night: %s" % [said])
+	w.cast.now[&"fell"] = true
+	_run(w, MissionTalk.SET_AGAIN * 3.0)
+	t.check(w.talk.played == 3, "a reaction's set does not speak again: %s" % [_said(w)])
+	_end(w)
+
+
+## A set still unsaid goes before one that would speak again, though that one is the more urgent.
+static func _unsaid_first(t) -> void:
+	var w := _world(3)
+	_two(w)
+	var wish := _prayer(w, "child", w.p[2])
+	w.talk.rows = [_row(&"stage", &"preach", [_a("one")]), _row(&"stage", &"preach", [_a("two")]),
+		_ask("child", &"open", "fresh")]
+	_begin(w)
+	w.cast.now[&"preach"] = true
+	_through(w)
+	w.talk.screen = UNSEEN
+	_run(w, MissionTalk.SET_AGAIN + 1.0)
+	wish.stub.now[&"open"] = true
+	_run(w, 0.5)
+	w.talk.screen = SEEN
+	_run(w, 0.05)
+	t.check(_say(w) == "fresh", "the unsaid set first: %s" % [_said(w)])
+	_end(w)
+
+
+## Words of any source start the silence anew.
+static func _silence_anew(t) -> void:
+	var w := _world(3)
+	_two(w)
+	var wish := _prayer(w, "child", w.p[2])
+	w.talk.rows = [_row(&"stage", &"preach", [_a("one")]), _row(&"stage", &"preach", [_a("two")]),
+		_ask("child", &"granted", "thanks", &"react")]
+	_begin(w)
+	w.cast.now[&"preach"] = true
+	_through(w)
+	_run(w, 20.0)
+	wish.stub.now[&"granted"] = true
+	_through(w)
+	_run(w, MissionTalk.SET_AGAIN - 1.0)
+	t.check(w.talk.played == 2, "another's word starts the count again: %s" % [_said(w)])
+	_run(w, 1.5)
+	t.check(w.talk.played == 3, "then the set speaks again: %s" % [_said(w)])
 	_end(w)
 
 

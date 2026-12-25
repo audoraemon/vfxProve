@@ -1,9 +1,12 @@
 {
- "hash": "b3d41f35603df3e3",
- "updated": "2026-12-25T11:26:08+07:00",
+ "hash": "1409b1b9aac5205b",
+ "updated": "2026-12-25T15:17:58+07:00",
  "changes": {
-  "date": "<t:1798172768:f>",
-  "items": []
+  "date": "<t:1798186678:f>",
+  "items": [
+   "Done: Town Talk: citizens talk, and talk about what you did",
+   "New: Mission Talk: the people of a mission and of a wish speak (in progress)"
+  ]
  },
  "snapshot": {
   "project": {
@@ -999,6 +1002,15 @@
     "updated": "2026-12-04",
     "order": 940
    },
+   "mission-talk": {
+    "title": "Mission Talk: the people of a mission and of a wish speak",
+    "status": "doing",
+    "area": "Town",
+    "needs_you": true,
+    "branch": "feat/mission-talk",
+    "updated": "2026-12-25",
+    "order": 1
+   },
    "music-dark-choral": {
     "title": "Music recomposed: dark and choral, orchestral samples, stereo",
     "status": "done",
@@ -1846,9 +1858,9 @@
    },
    "town-talk": {
     "title": "Town Talk: citizens talk, and talk about what you did",
-    "status": "doing",
+    "status": "done",
     "area": "Town",
-    "needs_you": true,
+    "needs_you": false,
     "branch": "feat/town-talk",
     "updated": "2026-12-25",
     "order": 1
@@ -2637,27 +2649,19 @@
   },
   "branches": [
    {
-    "name": "feat/bl-lane",
-    "ahead": 31,
+    "name": "feat/bl-trial",
+    "ahead": 42,
     "behind": 27,
     "date": "2026-12-25",
-    "subject": "feat(crusade): the reserve goes where the line needs it",
-    "pushed": false
-   },
-   {
-    "name": "feat/bl-reserve",
-    "ahead": 31,
-    "behind": 27,
-    "date": "2026-12-25",
-    "subject": "fix(crusade): Halcyon's riders ride at the line",
+    "subject": "trial: MILITIA_BLOW 0.6",
     "pushed": false
    },
    {
     "name": "feat/crusade-battle-line",
-    "ahead": 30,
+    "ahead": 35,
     "behind": 27,
     "date": "2026-12-25",
-    "subject": "feat(crusade): Halcyon's bodies share our front",
+    "subject": "fix(crusade): a body of Halcyon's keeps its place on our front",
     "pushed": false
    },
    {
@@ -2669,12 +2673,68 @@
     "pushed": true
    },
    {
+    "name": "ci/battle-line-lab-b60",
+    "ahead": 1,
+    "behind": 27,
+    "date": "2026-12-25",
+    "subject": "ci: battle lab b60",
+    "pushed": true
+   },
+   {
+    "name": "ci/battle-line-lab-b70",
+    "ahead": 1,
+    "behind": 27,
+    "date": "2026-12-25",
+    "subject": "ci: battle lab b70",
+    "pushed": true
+   },
+   {
+    "name": "ci/battle-line-lab-b85",
+    "ahead": 1,
+    "behind": 27,
+    "date": "2026-12-25",
+    "subject": "ci: battle lab b85",
+    "pushed": true
+   },
+   {
+    "name": "ci/battle-line-lab-bl-0",
+    "ahead": 1,
+    "behind": 27,
+    "date": "2026-12-25",
+    "subject": "ci: battle lab bl-0",
+    "pushed": true
+   },
+   {
+    "name": "ci/battle-line-lab-blow35",
+    "ahead": 1,
+    "behind": 27,
+    "date": "2026-12-25",
+    "subject": "ci: battle lab blow35",
+    "pushed": true
+   },
+   {
+    "name": "ci/battle-line-lab-blow42",
+    "ahead": 1,
+    "behind": 27,
+    "date": "2026-12-25",
+    "subject": "ci: battle lab blow42",
+    "pushed": true
+   },
+   {
     "name": "ci/feat-war-hd",
     "ahead": 1,
     "behind": 22,
     "date": "2026-12-25",
     "subject": "feat(people): the war's foot soldiers and the prophet in the sharper art",
     "pushed": true
+   },
+   {
+    "name": "feat/mission-talk",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-25",
+    "subject": "docs(talk): Mission Talk design, draft for approval",
+    "pushed": false
    },
    {
     "name": "feat/war-hd",
@@ -2685,20 +2745,20 @@
     "pushed": false
    },
    {
+    "name": "fix/flow-tier2-board",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-25",
+    "subject": "test(flow): a Tier 2 night from the board again, and a stopped step is a failure",
+    "pushed": false
+   },
+   {
     "name": "feat/staging",
     "ahead": 0,
     "behind": 0,
     "date": "2026-12-25",
     "subject": "chore(talk): the picture tool's uid",
     "pushed": true
-   },
-   {
-    "name": "feat/town-talk",
-    "ahead": 0,
-    "behind": 0,
-    "date": "2026-12-25",
-    "subject": "chore(talk): the picture tool's uid",
-    "pushed": false
    },
    {
     "name": "feat/crusade-war-4",

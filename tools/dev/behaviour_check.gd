@@ -10,6 +10,7 @@ extends SceneTree
 ##   --talk-log (only with --talk): the talk is heard as by a player who looks at whoever speaks, and the night is printed (tools/dev/talk_watch.gd): `MOMENT` the moments
 ##          that began or ended, `SCENE` each line said, `SILENCE` 40 s or more without one; at the end `UNSAID` rows, `QUIET` (how many quiet rows had their moment) and `NEVER` moments.
 ##          The talk layer does not run here, so Town Talk's count (`BEHAVIOUR talks=<n>`) can differ from plain `--talk`.
+##   --talk-won=<s>: after the main win the night is watched for s seconds more without a deed, then the god ascends (what people say of a won night). Another checksum.
 ##   --dev-tree, --god=<type>:<tier>, --level=<n> (god P1, C6; spec §5.2's per-type win check): --dev-tree turns GodTree.dev_fill on for
 ##          the run; --god restricts the drafted loadout to GodTree.keys_for(type, tier) (tier 1 when omitted) -- a key outside it prints
 ##          `BEHAVIOUR refused scenario=<s> god=<type>:<tier> outside=<k1,k2>` and quits 1 (gate.sh reads that as a FAIL), else the run
@@ -2997,9 +2998,11 @@ func _scripted(label: String, which: String, act: Callable, state: Callable) -> 
 	var report_at := 10.0
 	var acts := {"last": 0.0, "longest": 0.0}
 	var after := _ascend_after()
+	var watched := float("0" + Battlefield.arg_value(OS.get_cmdline_user_args(), "--talk-won"))  # (Mission Talk) s
 	var won_at := -1.0
 	var extras_memo := {}  # the extras' pursuit keeps its own notes (WishPursuit.extras_step())
-	while not rules.finished and frames < max_frames and (not rules.main_done or (after > 0.0 and won_at >= 0.0 and t - won_at < after and _deed_open())):
+	while not rules.finished and frames < max_frames and (not rules.main_done or (after > 0.0 and won_at >= 0.0 and t - won_at < after and _deed_open()) \
+			or (watched > 0.0 and (won_at < 0.0 or t - won_at < watched))):
 		await process_frame
 		frames += 1
 		t += mission.get_process_delta_time()
@@ -3008,7 +3011,7 @@ func _scripted(label: String, which: String, act: Callable, state: Callable) -> 
 		if t >= report_at:
 			report_at += 10.0
 			print("BEHAVIOUR %s t=%d %s" % [label, roundi(t), String(state.call())])
-		if not _acts(which, rules) or frames % LOOK_FRAMES != 0:
+		if not _acts(which, rules) or frames % LOOK_FRAMES != 0 or (watched > 0.0 and rules.main_done):
 			continue
 		var did := _toll_hunt(rules) if which == "toll" else ""
 		if did == "":
@@ -3023,7 +3026,7 @@ func _scripted(label: String, which: String, act: Callable, state: Callable) -> 
 			print("BEHAVIOUR %s t=%.1f %s" % [label, t, did])
 			GOD_T1.note_cast(acts, t, did)  # (god T1R, D38) a filler ("fill: ...") is printed but does not end an idle stretch
 	acts.longest = maxf(float(acts.longest), t - float(acts.last))
-	if after > 0.0 and rules.main_done and not rules.finished:
+	if maxf(after, watched) > 0.0 and rules.main_done and not rules.finished:
 		mission.ascend()  # (WR-4) the god ascends: Mission._on_over() closes the Descent, so held keep wishes are granted
 	print("BEHAVIOUR %s result %s %s idle=%.0f%s" % [label, _outcome(rules), String(state.call()), float(acts.longest), _wishes_tail()])
 

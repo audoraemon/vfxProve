@@ -44,7 +44,7 @@ const ROWS: Array = [
 	{"when": &"seized", "kind": &"react", "say": [[&"caught", "Go on! Don't stop for me!", {"mood": &"fear"}]]},
 	{"when": &"seized", "kind": &"stage", "set": &"march", "say": [[&"captor", "Say you're sorry and it goes faster."], [&"caught", "I'm sorry for you."]]},
 	{"when": &"seized", "kind": &"stage", "set": &"march", "say": [[&"caught", "Are you listening? Please be listening.", {"mood": &"faith"}]]},
-	{"when": &"after_seized", "kind": &"react", "not": [&"seized", &"taken", &"dead"], "say": [[&"freed", "It let me go. Something made it let go."]]},
+	{"when": &"after_seized", "kind": &"react", "not": [&"seized", &"taken", &"dead"], "say": [[&"freed", "They let go of me. Why?"]]},
 	{"when": &"after_seized", "kind": &"react", "not": [&"seized", &"taken", &"dead"], "say": [[&"freed", "I prayed and it worked. It worked!"]]},
 	{"when": &"taken", "kind": &"react", "say": [[&"believer", "They have one of us.", {"mood": &"sorrow"}], [&"lamp", "Keep walking. Cry later."]]},
 	{"when": &"dead", "kind": &"react", "say": [[&"believer", "We can't just leave them there.", {"mood": &"sorrow"}], [&"lamp", "We have to.", {"mood": &"sorrow"}]]},

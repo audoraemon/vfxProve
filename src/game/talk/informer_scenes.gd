@@ -12,12 +12,12 @@ const ROWS: Array = [
 	{"when": &"idle", "kind": &"stage", "set": &"b", "say": [[&"idle", "Nice door, isn't it?"], [&"pal", "It's your door."], [&"idle", "I like to stand at it."]]},
 	{"when": &"idle", "kind": &"stage", "set": &"b", "say": [[&"pal", "How's business?"], [&"idle", "What business?"], [&"pal", "Your business."], [&"idle", "Ah. That one."]]},
 	{"when": &"idle", "kind": &"stage", "set": &"c", "say": [[&"pal", "They say names cost money now."], [&"pal2", "What does mine cost?"], [&"pal", "I'd give it away."]]},
-	{"when": &"idle", "kind": &"stage", "set": &"c", "say": [[&"pal", "Why do you keep looking down the road?"], [&"idle", "It's a good road."]]},
+	{"when": &"idle", "kind": &"stage", "set": &"c", "say": [[&"pal", "Why do you watch the road?"], [&"idle", "It's a good road."]]},
 	{"when": &"idle", "kind": &"stage", "set": &"d", "say": [[&"pal", "Can you keep a secret?"], [&"pal2", "Yes."], [&"pal", "So can I. That's why I'm not telling you."]]},
 
 	# --- The word has come ------------------------------------------------------------------------------------------------------------------------
 	{"when": &"word", "kind": &"react", "say": [[&"contact", "A letter? No. An old bill."]]},
-	{"when": &"word", "kind": &"react", "say": [[&"contact", "Who was that? Nobody. Nobody was there."]]},
+	{"when": &"word", "kind": &"react", "say": [[&"contact", "Who said that? There's nobody."]]},
 	{"when": &"word", "kind": &"react", "say": [[&"friend", "What did it say?"], [&"contact", "What did what say?"]]},
 	{"when": &"word", "kind": &"stage", "set": &"b", "say": [[&"friend", "You've gone pale."], [&"contact", "It's the light."]]},
 	{"when": &"word", "kind": &"stage", "set": &"b", "say": [[&"friend", "Is somebody in trouble?"], [&"contact", "Not me. Not yet."]]},
@@ -30,7 +30,7 @@ const ROWS: Array = [
 	{"when": &"turned", "kind": &"react", "say": [[&"donefriend", "Who were you talking to?"], [&"done", "Myself. I hope."]]},
 	{"when": &"turned_two", "kind": &"react", "say": [[&"done", "I didn't tell anyone. Did I?", {"mood": &"worry"}]]},
 	{"when": &"turned_two", "kind": &"react", "say": [[&"donefriend", "You were mumbling."], [&"done", "What did I mumble?", {"mood": &"worry"}]]},
-	{"when": &"turned_two", "kind": &"stage", "set": &"street", "say": [[&"bystander", "People talk to themselves these days."], [&"bystander2", "Who else would listen?"]]},
+	{"when": &"turned_two", "kind": &"stage", "set": &"street", "say": [[&"bystander", "People mutter to themselves now."], [&"bystander2", "Who else would listen?"]]},
 
 	# --- He is found ---------------------------------------------------------------------------------------------------------------------------------------------
 	{"when": &"found", "kind": &"react", "say": [[&"informer", "I have the names! Let me through!"]]},

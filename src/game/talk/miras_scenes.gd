@@ -25,7 +25,7 @@ const ROWS: Array = [
 	{"when": &"second", "kind": &"react", "say": [[&"believer", "You too?"], [&"believer2", "Me too."]]},
 	{"when": &"second", "kind": &"react", "say": [[&"believer", "I am not the only one. Good."]]},
 	{"when": &"third", "kind": &"react", "say": [[&"believer", "Three of us. That's nearly a choir."]]},
-	{"when": &"turned", "kind": &"react", "say": [[&"mourner", "Somebody was looking at me. Not now."]]},
+	{"when": &"turned", "kind": &"react", "say": [[&"mourner", "Not now. Somebody's watching."]]},
 
 	# --- The Temple ---------------------------------------------------------------------------------------------------------------------------------
 	{"when": &"inquisitor", "kind": &"stage", "say": [[&"inquisitor", "This town still smells of her smoke."]]},

@@ -26,7 +26,7 @@ const ROWS: Array = [
 	{"when": &"guard", "kind": &"stage", "set": &"b", "say": [[&"bystander", "Is the gate closed?"], [&"warden", "Only for priests."]]},
 	{"when": &"patrol", "kind": &"stage", "say": [[&"patrol", "What does he look like?"], [&"patrol2", "Scared, I suppose."]]},
 	{"when": &"patrol", "kind": &"stage", "say": [[&"patrol", "If you see him, what do you do?"], [&"patrol2", "Look the other way?"], [&"patrol", "Wrong answer."]]},
-	{"when": &"hunters", "kind": &"react", "say": [[&"searcher", "The Temple wants them back. All of them."]]},
+	{"when": &"hunters", "kind": &"react", "say": [[&"searcher", "The Temple wants all of them back."]]},
 
 	# --- On his way ------------------------------------------------------------------------------------------------------------------------------------
 	{"when": &"walking", "kind": &"react", "say": [[&"walker", "Now. Now. Before I think about it."]]},

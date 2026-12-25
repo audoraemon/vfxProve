@@ -26,7 +26,7 @@ const ROWS: Array = [
 	{"when": &"walk", "kind": &"stage", "set": &"street", "say": [[&"bystander", "Where are you three going?"], [&"teller", "To church."], [&"bystander", "You?"]]},
 	{"when": &"walk", "kind": &"stage", "set": &"street", "say": [[&"bystander", "They look like they saw a ghost."], [&"mate", "I wish it was a ghost."]]},
 	{"when": &"near", "kind": &"react", "say": [[&"teller", "I see the doors. I see the doors!"]]},
-	{"when": &"near", "kind": &"react", "say": [[&"mate", "Nearly there. Remember your words."], [&"teller", "I've forgotten all of them."]]},
+	{"when": &"near", "kind": &"react", "say": [[&"mate", "Nearly there. Know your words?"], [&"teller", "I've forgotten all of them."]]},
 	{"when": &"relay", "kind": &"react", "say": [[&"runner", "I'll tell them! I'll tell them all!", {"mood": &"fear"}]]},
 	{"when": &"relay", "kind": &"react", "say": [[&"runner", "It knows. It knows we saw!", {"mood": &"fear"}]]},
 	{"when": &"relay", "kind": &"react", "say": [[&"runner", "For him! I'll say it for him!", {"mood": &"fear"}]]},

@@ -70,7 +70,7 @@ const ROWS: Array = [
 	# --- Somebody runs to tell ------------------------------------------------------------------------------------------------------------------------------
 	{"when": &"report", "kind": &"react", "say": [[&"runner", "I saw them! The Temple must know!"]]},
 	{"when": &"report", "kind": &"react", "say": [[&"bystander", "What's the hurry?"], [&"runner", "Heretics! Under our feet!"]]},
-	{"when": &"after_report", "kind": &"react", "say": [[&"doubter", "Somebody was running to the Temple."], [&"bystander", "And?"], [&"doubter", "And now nobody is."]]},
+	{"when": &"after_report", "kind": &"react", "say": [[&"doubter", "There was a runner just now."], [&"bystander", "And?"], [&"doubter", "And now there isn't."]]},
 	{"when": &"danger", "kind": &"react", "say": [[&"afraid", "Is it angry with us?", {"mood": &"fear"}], [&"brother", "It's angry with you.", {"mood": &"fear"}]]},
 	{"when": &"danger", "kind": &"react", "say": [[&"guard", "Halcyon, look over here! Quickly!", {"mood": &"fear"}]]},
 	{"when": &"known", "kind": &"react", "say": [[&"doubter", "So somebody does listen."]]},

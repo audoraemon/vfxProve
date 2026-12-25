@@ -57,7 +57,7 @@ const ROWS: Array = [
 	{"when": &"one_keeper", "kind": &"react", "say": [[&"keeper", "Hello? Are you coming back?", {"mood": &"fear"}]]},
 	{"when": &"danger", "kind": &"react", "say": [[&"keeper", "That was close to the grain!", {"mood": &"fear"}], [&"keeper2", "It was close to me!", {"mood": &"fear"}]]},
 	{"when": &"known", "kind": &"react", "say": [[&"keeper", "Can it smell the grain too?", {"mood": &"fear"}], [&"keeper2", "Ask it. I'll stand here.", {"mood": &"fear"}]]},
-	{"when": &"known", "kind": &"react", "set": &"street", "say": [[&"bystander", "Is it hungry?", {"mood": &"fear"}], [&"bystander2", "Then we have something in common.", {"mood": &"worry"}]]},
+	{"when": &"known", "kind": &"react", "set": &"street", "say": [[&"bystander", "Is it hungry?", {"mood": &"fear"}], [&"bystander2", "Then that makes two of us.", {"mood": &"worry"}]]},
 
 	# --- After the win ----------------------------------------------------------------------------------------------------------------------------
 	{"when": &"won", "kind": &"stage", "say": [[&"keeper", "The crown won't be fed from here."], [&"keeper2", "Neither will we."]]},

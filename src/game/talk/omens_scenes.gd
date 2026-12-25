@@ -44,7 +44,7 @@ const ROWS: Array = [
 	# --- A priest explains a sign (five seconds): the second time he is less sure -------------------------------------------------
 	{"when": &"explain", "kind": &"react", "not": [&"was_after_explain"], "say": [[&"explainer", "That was the weather. Only the weather."]]},
 	{"when": &"explain", "kind": &"react", "not": [&"was_after_explain"], "say": [[&"explainer", "Nobody saw anything."], [&"people", "I did."]]},
-	{"when": &"explain", "kind": &"react", "not": [&"was_after_explain"], "say": [[&"explainer", "There is an explanation. One moment."]]},
+	{"when": &"explain", "kind": &"react", "not": [&"was_after_explain"], "say": [[&"explainer", "I can explain. One moment."]]},
 	{"when": &"again_explain", "kind": &"react", "say": [[&"explainer", "Again? No. Not again. It's nothing."]]},
 	{"when": &"again_explain", "kind": &"react", "say": [[&"explainer", "Eyes on me! On me!", {"mood": &"anger"}]]},
 	{"when": &"again_explain", "kind": &"react", "say": [[&"explainer", "Marsh gas. It was marsh gas."]]},
@@ -78,7 +78,7 @@ const ROWS: Array = [
 	{"when": &"no_priest", "kind": &"stage", "set": &"wait", "say": [[&"flock", "Can we go home?"], [&"flock2", "Nobody said so."], [&"flock", "Nobody is here to say so."]]},
 	{"when": &"priest_lost", "kind": &"react", "say": [[&"flock", "What is wrong with him?"], [&"flock2", "Maybe it's part of the sermon."]]},
 	{"when": &"priest_lost", "kind": &"react", "say": [[&"flock", "Has he forgotten his words?"], [&"flock2", "He has forgotten us."]]},
-	{"when": &"coming", "kind": &"react", "not": [&"tolled"], "say": [[&"newpriest", "They gave me his notes. I can't read them."]]},
+	{"when": &"coming", "kind": &"react", "not": [&"tolled"], "say": [[&"newpriest", "I can't read his notes."]]},
 	{"when": &"coming", "kind": &"react", "not": [&"tolled"], "say": [[&"newpriest", "I only light the candles. Why me?"]]},
 	{"when": &"coming", "kind": &"react", "needs": [&"tolled"], "say": [[&"newpriest", "Talk louder than the bell, they said."]]},
 	{"when": &"two_priests", "kind": &"stage", "say": [[&"priest", "One light!"], [&"priest2", "One light!"], [&"people", "We heard it the first time."]]},

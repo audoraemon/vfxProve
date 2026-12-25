@@ -4219,9 +4219,10 @@ func _draw_sprite(lift: int, top_only: int) -> void:
 	var foot: Vector2 = _design_info[2]
 	var dst := _dst_of(_design_info, Vector2(0.0, lift))
 	# A child in a grown-up's design (its own not in the atlas yet): smaller, its feet where they were.
-	var sk := CHILD_STAND_IN_SCALE if is_child() and not _design_name.begins_with("child") else draw_scale
-	sk *= _design_info[7] as float
-	if sk != 1.0:
+	# Everyone else keeps _dst_of()'s own rect, the very one a rank layer draws (a second sum differs in its last digit).
+	var own_scale := CHILD_STAND_IN_SCALE if is_child() and not _design_name.begins_with("child") else draw_scale
+	var sk := own_scale * (_design_info[7] as float)
+	if own_scale != 1.0:
 		dst = Rect2(Vector2(-foot.x * sk, -foot.y * sk + lift), src.size * sk)
 	if top_only != 0:
 		# The laser's cut: only what is above the waist slides off; DummyEnemy draws the legs left standing.

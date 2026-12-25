@@ -12,7 +12,17 @@ const START := 100.0
 const THEIRS_BREAK := 0.35
 ## Z1 (after the wrap): 0.8, was 0.6. Halcyon's overhang now goes round our line's ends, and at the ford our host broke at 110-170 s while the god held Halcyon's spirit
 ## at its floor (it cannot break before wave 3 is on the field, 168 s); with 0.8 it stands to the Champion.
-const OURS_BREAK := 0.8
+const OURS_BREAK := 0.9
+
+
+## TRIAL ONLY (never in a final commit): a number from the command line.
+static func knob(name: String, otherwise: float) -> float:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--%s=" % name):
+			return float(a.get_slice("=", 1))
+	return otherwise
+
+
 const BEARER := 4.0
 const PRIEST := 2.0
 const PROPHET := 25.0
@@ -59,7 +69,7 @@ func setup(host: int, crusade: int) -> WarMorale:
 	ours = START
 	theirs = START
 	per_crusader = START / (THEIRS_BREAK * float(maxi(crusade, 1)))
-	per_militia = START / (OURS_BREAK * float(maxi(host, 1)))
+	per_militia = START / (knob("t-break", OURS_BREAK) * float(maxi(host, 1)))
 	_cast_taken.clear()
 	_cast_gave.clear()
 	return self

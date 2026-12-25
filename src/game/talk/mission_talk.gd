@@ -25,7 +25,7 @@ const DANGER_SECONDS := 12.0
 const FIRST_WORDS := 5.0
 ## A `run` scene's last line ends this long before its time does.
 const END_MARGIN := 0.5
-## The most marks the crowd's quiet scenes show at once: one a scene, over its first speaker.
+## The most marks the quiet scenes of one role of a source (the crowd) show at once: one a scene, over its first speaker.
 const CROWD_QUIET := 4
 const SEED_OFFSET := 91
 ## The people of the quiet scenes are asked whether they can still speak in turn, all of them within this long.
@@ -421,6 +421,7 @@ func _read(source: int, extra := {}) -> TalkCast:
 		cast = TalkCast.new()
 		_casts[source] = cast
 	cast.clear()
+	cast.eye = Iso.screen_to_ground(screen.get_center()) if screen.has_area() else Vector2.INF
 	_cast_ids = null
 	if source == 0:
 		if _rules.director != null:
@@ -453,6 +454,8 @@ func _read(source: int, extra := {}) -> TalkCast:
 		cast.now[StringName("was_%s" % moment)] = true
 		if was[moment]:
 			cast.now[StringName("was_after_%s" % moment)] = true
+			if cast.now.get(moment, false):
+				cast.now[StringName("again_%s" % moment)] = true
 	return cast
 
 
@@ -1176,18 +1179,18 @@ func _keep_quiet(source: int, cast: TalkCast) -> void:
 	if said_by.is_empty():
 		return
 	var busy := {}
-	var crowd_marks := 0
+	var marks := {}  # role -> the quiet scenes of this source's it leads
 	for s: Scene in quiet + ([loud] if loud != null else []):
 		for i in s.people.size():
 			busy[_whom(s, i)] = true
-		if s != loud and s.roles[0] == &"crowd":
-			crowd_marks += 1
+		if s != loud and s.source == source:
+			marks[s.roles[0]] = int(marks.get(s.roles[0], 0)) + 1
 	for role: StringName in said_by:
 		var there: Array = cast.people.get(role, []).duplicate()
 		if there.is_empty() and cast.voices.has(role):
 			there = [null]
 		for one: Variant in there:
-			if role == &"crowd" and crowd_marks >= CROWD_QUIET:
+			if int(marks.get(role, 0)) >= CROWD_QUIET:
 				break
 			if one != null and (not is_instance_valid(one) or not _able(one)):
 				continue
@@ -1212,8 +1215,7 @@ func _keep_quiet(source: int, cast: TalkCast) -> void:
 				if s.places[i] == Vector2.INF and is_instance_valid(_town):
 					_town.lend(s.people[i])
 			quiet.append(s)
-			if role == &"crowd":
-				crowd_marks += 1
+			marks[role] = int(marks.get(role, 0)) + 1
 
 
 ## Whether every other role `row` needs still has someone without a scene: a cheap look before casting it.

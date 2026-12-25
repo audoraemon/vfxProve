@@ -4,19 +4,25 @@ extends RefCounted
 
 const WORDS_W := 118.0
 ## The wishes that only the death of the one who prays can fail: nobody is left to say it.
-const NO_FAILED := ["moneylender", "watchtower", "sign"]
+const NO_FAILED := ["moneylender", "watchtower", "sign", "barn", "rival_miller"]
 ## The moments The Trial needs words for (spec section 7), with the least number of rows out loud.
 const STAGES := {&"cell": 2, &"before": 2, &"building": 2, &"preach": 2, &"crowd": 2, &"built": 2, &"judge_walks": 2, &"judge_up": 2, &"marched": 2,
 	&"square": 2, &"trial": 2, &"stuck": 2, &"won": 2, &"accuser_dead": 2, &"accuser_gone": 2, &"deputy_here": 2, &"second_here": 2, &"fell": 2,
 	&"raised": 1, &"wrecked": 2, &"fell_twice": 2, &"after_thrown": 2, &"crowd_back": 2, &"free": 2, &"out": 2, &"known": 2, &"hesta_dead": 1,
 	&"after_trial": 2, &"end_verdict": 1, &"end_hesta": 2}
-## Every mission with words: its director, its words, and the moments it needs words for with the least number of rows out loud.
+## Every mission with words: its director, its words, and the moments it needs words for with the least number of rows out loud ({} for any but
+## The Trial: there each of its roles and moments is used by some row). A director that is a subclass of another mission's names its two lists
+## as a fourth and fifth element (moments, roles): it cannot have TALK_MOMENTS and TALK_ROLES of its own.
 const MISSIONS := [[preload("res://src/game/mission/trial_director.gd"), preload("res://src/game/talk/trial_scenes.gd"), STAGES]]
 
 
 static func run(t) -> void:
 	for mission: Array in MISSIONS:
-		_mission(t, mission[0], mission[1], mission[2])
+		var moments: Array = mission[3] if mission.size() > 3 else mission[0].TALK_MOMENTS
+		var roles: Array = mission[4] if mission.size() > 4 else mission[0].TALK_ROLES
+		_mission(t, mission[1], mission[2], moments, roles)
+		if mission[1] != TrialScenes:
+			_used(t, mission[1], moments, roles)
 		_ends(t, mission[0])
 	_wishes(t)
 	_lines(t)
@@ -25,13 +31,27 @@ static func run(t) -> void:
 	_facts(t)
 
 
-static func _mission(t, director, scenes, stages: Dictionary) -> void:
+static func _mission(t, scenes, stages: Dictionary, moments: Array, roles: Array) -> void:
 	for row: Dictionary in scenes.ROWS:
-		var problems := SceneText.problems(row, director.TALK_ROLES, director.TALK_MOMENTS)
+		var problems := SceneText.problems(row, roles, moments)
 		t.check(problems.is_empty(), "%s: %s" % [row.say[0][1], problems])
 		t.check(not row.has("wish"), "no wish in the mission's words: %s" % row.say[0][1])
 	for when: StringName in stages:
 		t.check(_count(scenes.ROWS, when) >= stages[when], "%d rows for %s (%d)" % [stages[when], when, _count(scenes.ROWS, when)])
+
+
+## Nothing of a director's lists is without words.
+static func _used(t, scenes, moments: Array, roles: Array) -> void:
+	var seen := {}
+	for row: Dictionary in scenes.ROWS:
+		for line: Array in row.say:
+			seen[SceneText.base(line[0])] = true
+		for moment: StringName in [row.when] + row.get("needs", []) + row.get("not", []):
+			seen[SceneText.moment_of(moment)] = true
+	for role: StringName in roles:
+		t.check(seen.has(role), "words for the role %s" % role)
+	for moment: StringName in moments:
+		t.check(seen.has(moment), "words for the moment %s" % moment)
 
 
 ## Every mission's words and the wishes'.
@@ -65,11 +85,14 @@ static func _wishes(t) -> void:
 		ids[row.get("wish", "")] = true
 	ids.erase("any")
 	var want := ["moneylender", "watchtower", "tax_collector", "child", "brother", "sign", "bailiff", "neighbours", "bully", "pressed", "lamb_shelter",
-		"lamb_merciful", "unheard_omen", "sacred_mercy", "peaceful_streets", "unseen_famine"]
+		"lamb_merciful", "unheard_omen", "sacred_mercy", "peaceful_streets", "unseen_famine", "barn", "sergeant", "heretic", "family_out", "zealot",
+		"priest", "eyes_of_the_crown", "fathers_return", "poor_fortune", "merchant_plea", "corrupt_collector", "broken_authority",
+		"bloodless_rebellion", "farmers_prayer", "crown_shall_starve", "rival_miller", "lamb_friend", "lamb_fearless", "answer_my_prayer",
+		"hidden_faith", "divine_proof", "abandoned_soul"]
 	var have: Array = ids.keys()
 	have.sort()
 	want.sort()
-	t.check(have == want, "the sixteen wishes of The Trial and no other: %s" % [have])
+	t.check(have == want, "the thirty-eight wishes with words and no other: %s" % [have])
 	for id: String in want:
 		var mine := WishScenes.ROWS.filter(func(row: Dictionary) -> bool: return row.wish == id)
 		t.check(_count(mine, &"open") >= 2, "%s: two ways to ask" % id)
@@ -77,7 +100,7 @@ static func _wishes(t) -> void:
 		t.check(id in NO_FAILED or _count(mine, &"failed") >= 1, "%s: words for a wish lost" % id)
 
 
-## Short and plain, and no line twice in one file but the answers that a day and a night form share.
+## Short and plain, and no scene (a row's lines together) twice over all the missions and the wishes; a single line may answer in two rows.
 static func _lines(t) -> void:
 	var seen := {}
 	for row: Dictionary in _all_rows():

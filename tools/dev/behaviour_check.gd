@@ -8,7 +8,8 @@ extends SceneTree
 ##          (written scenes said out loud: only a speaker on the screen starts one). Without it there is no talk.
 ##          Either way the checksum is the same: talk is decoration.
 ##   --talk-log (only with --talk): the talk is heard as by a player who looks at whoever speaks, and the night is printed (tools/dev/talk_watch.gd): `MOMENT` the moments
-##          that began or ended, `SCENE` each line said, `SILENCE` 40 s or more without one; at the end `UNSAID` rows and `NEVER` moments.
+##          that began or ended, `SCENE` each line said, `SILENCE` 40 s or more without one; at the end `UNSAID` rows, `QUIET` (how many quiet rows had their moment) and `NEVER` moments.
+##          The talk layer does not run here, so Town Talk's count (`BEHAVIOUR talks=<n>`) can differ from plain `--talk`.
 ##   --dev-tree, --god=<type>:<tier>, --level=<n> (god P1, C6; spec §5.2's per-type win check): --dev-tree turns GodTree.dev_fill on for
 ##          the run; --god restricts the drafted loadout to GodTree.keys_for(type, tier) (tier 1 when omitted) -- a key outside it prints
 ##          `BEHAVIOUR refused scenario=<s> god=<type>:<tier> outside=<k1,k2>` and quits 1 (gate.sh reads that as a FAIL), else the run

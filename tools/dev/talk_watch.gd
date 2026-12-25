@@ -18,7 +18,7 @@ var _clock := 0.0
 ## By source: when its cast was last looked at, and the moments true then.
 var _read := {}
 var _true := {}
-## The mission's TALK_MOMENTS -> whether each has been true.
+## The moments the director's own rows ask for -> whether each has been true.
 var _moments := {}
 ## Row key -> MissionTalk.Entry whose `when` was true at some look; the keys of the rows said; the sets one row of which was said.
 var _could := {}
@@ -125,11 +125,19 @@ func report() -> PackedStringArray:
 	if _heard < INF:
 		_silence(_clock, out)
 		_heard = INF
+	var quiet := 0
 	for key: String in _could:
 		var entry: MissionTalk.Entry = _could[key]
+		if entry.kind == &"quiet":
+			quiet += 1  # nobody opens a mark in a scripted night
+			continue
 		var set_said: bool = _said_sets.has(entry.group) and entry.kind in [&"stage", &"react", &"run"]  # of these, one of a set is said
 		if not _said.has(key) and not set_said:
-			out.append("UNSAID %s %s: %s" % [entry.kind, entry.when, " / ".join((entry.row.say as Array).map(func(l: Array) -> String: return l[1]))])
+			var wish := key.get_slice("|", 0)
+			out.append("UNSAID %s%s %s: %s" % ["" if wish == "" else "wish %s " % wish, entry.kind, entry.when,
+				" / ".join((entry.row.say as Array).map(func(l: Array) -> String: return l[1]))])
+	if quiet > 0:
+		out.append("QUIET %d rows had their moment" % quiet)
 	var never := PackedStringArray()
 	for moment: StringName in _moments:
 		if not _moments[moment]:
@@ -144,10 +152,9 @@ func _silence(clock: float, out: PackedStringArray) -> void:
 		out.append("SILENCE %s to %s" % [stamp(_heard), stamp(clock)])
 
 
-## The moments true in `cast`, was_ and after_ left out.
+## The moments true in `cast`, was_, after_ and again_ left out.
 static func _moments_of(cast: TalkCast) -> Array:
-	return cast.now.keys().filter(func(m: StringName) -> bool:
-		return cast.now[m] and not String(m).begins_with("was_") and not String(m).begins_with("after_"))
+	return cast.now.keys().filter(func(m: StringName) -> bool: return cast.now[m] and SceneText.moment_of(m) == m)
 
 
 ## A source's cast as just read: the moments that began or ended, and the rows whose moment is true.
@@ -176,12 +183,11 @@ func _observe(source: int, clock: float, out: PackedStringArray) -> void:
 
 func _note_moments(now: Array) -> void:
 	if is_instance_valid(_m._director):
-		var script: Script = _m._director.get_script()
-		while script != null:
-			for moment: StringName in script.get_script_constant_map().get("TALK_MOMENTS", []):
-				if not _moments.has(moment):
+		for row: Dictionary in _m._director.talk_rows():
+			for asked: StringName in [row.when] + row.get("needs", []):
+				var moment := SceneText.moment_of(asked)
+				if not _moments.has(moment) and not moment in SceneText.OWN_MOMENTS and not String(moment).begins_with("end_"):
 					_moments[moment] = false
-			script = script.get_base_script()
 	for moment: StringName in now:
 		if _moments.has(moment):
 			_moments[moment] = true

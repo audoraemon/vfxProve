@@ -10,9 +10,12 @@ const UNSEEN := Rect2(900000, 900000, 10, 10)
 class Director extends MissionDirector:
 	var stub := TalkCast.new()
 	var own: Array = []
+	## The places the accuser's voice may speak from, the one nearest the eye.
+	var spots: Array[Vector2] = []
 
 	func talk_cast(cast: TalkCast) -> void:
 		TestCopy.copy(stub, cast)
+		cast.voice_near(&"accuser", spots)
 
 	func talk_rows() -> Array:
 		return own
@@ -88,6 +91,10 @@ static func run(t) -> void:
 	_answers_near(t)
 	_line_before_replaced(t)
 	_directors_rows(t)
+	_again(t)
+	_voice_near(t)
+	_role_marks(t)
+	_there(t)
 	_cost(t)
 
 
@@ -636,6 +643,8 @@ static func _was_after(t) -> void:
 	var now: Dictionary = (w.talk._casts[0] as TalkCast).now
 	t.check(now.has(&"was_after_trial") and not now.has(&"after_after_trial") and not now.has(&"was_was_trial")
 		and not now.has(&"after_trial"), "was_after stays, and nothing is made of the made moments: %s" % [now.keys()])
+	t.check(now.has(&"again_trial") and not now.has(&"again_after_trial") and not now.has(&"was_again_trial"),
+		"again_x while x holds once more: %s" % [now.keys()])
 	_end(w)
 
 
@@ -1496,6 +1505,99 @@ static func _directors_rows(t) -> void:
 	_end(w)
 	t.check(MissionDirector.new().talk_rows().is_empty(), "a mission with no words has none")
 	t.check(TrialDirector.new().talk_rows() == TrialScenes.ROWS, "The Trial has its own")
+
+
+## `again_x`: from the second time `x` begins; `not: [was_after_x]` keeps a row to the first.
+static func _again(t) -> void:
+	var w := _world()
+	_two(w)
+	w.talk.rows = [_row(&"react", &"again_fell", [_a("again")]), _row(&"react", &"fell", [_h("first")], {"not": [&"was_after_fell"]})]
+	_begin(w)
+	w.cast.now[&"fell"] = true
+	_run(w, 6.0)
+	t.check(_said(w) == ["first"], "the first time: %s" % [_said(w)])
+	w.cast.now.erase(&"fell")
+	_run(w, 1.0)
+	t.check(not (w.talk._casts[0] as TalkCast).now.has(&"again_fell"), "not while it is over")
+	w.cast.now[&"fell"] = true
+	_run(w, 6.0)
+	t.check(_said(w) == ["first", "again"], "the second time: %s" % [_said(w)])
+	_end(w)
+	# Over before anybody could speak: at the second time only the `again_` row is true.
+	w = _world()
+	_two(w)
+	w.talk.rows = [_row(&"react", &"again_fell", [_a("again")]), _row(&"react", &"fell", [_h("first")], {"not": [&"was_after_fell"]})]
+	w.cast.now[&"fell"] = true
+	_run(w, 1.0)
+	w.cast.now.erase(&"fell")
+	_run(w, 1.0)
+	w.cast.now[&"fell"] = true
+	_run(w, 9.0)
+	t.check(_said(w) == ["again"], "a row of the first time only is not said later: %s" % [_said(w)])
+	_end(w)
+	t.check(SceneText.problems(_row(&"react", &"again_fell", [_a("x")], {"not": [&"again_trial"]}), [&"accuser"], [&"fell", &"trial"]).is_empty(),
+		"SceneText knows again_")
+	t.check(not SceneText.problems(_row(&"react", &"again_nothing", [_a("x")]), [&"accuser"], [&"fell"]).is_empty(), "and what it is made of")
+
+
+## A voice speaks from the spot nearest what the player looks at; the talk tells the cast where that is.
+static func _voice_near(t) -> void:
+	var spots: Array[Vector2] = [Vector2(2, 2), Vector2(20, 4), Vector2(4, 30)]
+	var c := TalkCast.new()
+	t.check(c.eye == Vector2.INF and c.voice_near(&"a", spots) == spots[0] and c.voices[&"a"] == spots[0], "nobody knows: the first")
+	c.eye = Vector2(5, 27)
+	t.check(c.voice_near(&"a", spots) == spots[2] and c.voices[&"a"] == spots[2], "else the nearest")
+	c.clear()
+	t.check(c.eye == Vector2(5, 27), "clear() leaves the eye")
+	var none: Array[Vector2] = []
+	t.check(c.voice_near(&"a", none) == Vector2.INF and c.voices.is_empty(), "no spot, no voice")
+	var w := _world()
+	w.director.spots = spots
+	var mid := Iso.ground_to_screen(spots[1])
+	w.talk.screen = Rect2(mid - Vector2(200, 100), Vector2(400, 200))
+	_run(w, 0.3)
+	var cast: TalkCast = w.talk._casts[0]
+	t.check(cast.eye.is_equal_approx(spots[1]) and cast.voices[&"accuser"] == spots[1], "the middle of the screen: %s" % [cast.eye])
+	w.talk.screen = Rect2()
+	_run(w, 0.3)
+	t.check(cast.eye == Vector2.INF and cast.voices[&"accuser"] == spots[0], "everything seen: no eye")
+	_end(w)
+
+
+## At most CROWD_QUIET marks of any one role, not only of the crowd.
+static func _role_marks(t) -> void:
+	var w := _world(12, 0.3)
+	for i in 12:
+		w.cast.put(&"guard", w.p[i])
+	w.talk.rows = [_row(&"quiet", &"square", [[&"guard", "q1"]]), _row(&"quiet", &"square", [[&"guard", "q2"]]),
+		_row(&"quiet", &"square", [[&"guard", "q3"]]), _row(&"quiet", &"square", [[&"guard", "q4"]])]
+	_begin(w)
+	w.cast.now[&"square"] = true
+	_run(w, 2.0)
+	t.check(w.talk.quiet.size() == MissionTalk.CROWD_QUIET, "four marks of one role: %d" % w.talk.quiet.size())
+	_end(w)
+
+
+## Who may be seen speaking: a director puts only the living who are out of doors, in the town unless `outside` is asked.
+static func _there(t) -> void:
+	var w := _world(3, 1.0)
+	var d := MissionDirector.new()
+	var inside: Person = w.p[1]
+	inside.inside = true
+	var far: Person = w.p[2]
+	far.ground_pos = Vector2(-60, -60)
+	t.check(Walls.outside(far.ground_pos), "the far one is outside the walls")
+	t.check(d._talk_there(w.p[0]) and not d._talk_there(inside) and not d._talk_there(far) and not d._talk_there(null), "who is there")
+	t.check(d._talk_there(far, true) and not d._talk_there(inside, true), "outside the walls when asked")
+	var cast := TalkCast.new()
+	d._talk_put(cast, &"a", w.p)
+	t.check(cast.people[&"a"] == [w.p[0]], "only those there")
+	cast.clear()
+	d._talk_put(cast, &"a", w.p, true)
+	t.check(cast.people[&"a"] == [w.p[0], far], "and those outside")
+	d.leaving.append(w.p[0])
+	t.check(not d._talk_there(w.p[0]), "nobody who is leaving")
+	_end(w)
 
 
 static func _cost(t) -> void:

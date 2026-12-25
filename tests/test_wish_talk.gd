@@ -8,7 +8,8 @@ const Kit := preload("res://tests/test_tier2_groundwork.gd")
 
 const MOMENTS: Array[StringName] = [&"open", &"granted", &"failed", &"held", &"act", &"dragged"]
 const ROLES: Array[StringName] = [&"wisher", &"child", &"soldier", &"son", &"bailiff", &"neighbour", &"bully", &"collector",
-	&"brother"]
+	&"brother", &"sergeant", &"family", &"zealot", &"priest", &"watchman", &"miller", &"friend", &"acolyte", &"investigator",
+	&"afraid", &"doubter"]
 const IDS: Array[String] = ["moneylender", "watchtower", "tax_collector", "child", "brother", "sign", "bailiff", "neighbours",
 	"bully", "pressed", "lamb_shelter", "lamb_merciful", "unheard_omen", "sacred_mercy", "peaceful_streets", "unseen_famine"]
 ## The wishes held safe from the start.

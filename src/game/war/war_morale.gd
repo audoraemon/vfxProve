@@ -3,7 +3,7 @@ extends RefCounted
 ## Both hosts' morale on the War Field (Crusade War spec 6.2, CW12, CW28). Pure arithmetic, no node, no RNG, no regeneration.
 ##
 ## Each side starts at 100. A death takes an even share of what breaks that side: a crusader's death is 100 / (THEIRS_BREAK x C) (the
-## spec's "60 / C": killing 60% of the host breaks it on its own), a militia death 100 / (OURS_BREAK x H) (80% of ours). The fixed
+## spec's "60 / C": killing 60% of the host breaks it on its own), a militia death 100 / (OURS_BREAK x H) (all of ours). The fixed
 ## blows (bearer, priest, Prophet, ram, gate, Champion, a god's kill) are in points. A fleeing figure counts half a death while he
 ## runs and gives it back when he rallies. 0 = routed.
 
@@ -12,7 +12,17 @@ const START := 100.0
 const THEIRS_BREAK := 0.35
 ## Z1 (after the wrap): 0.8, was 0.6. Halcyon's overhang now goes round our line's ends, and at the ford our host broke at 110-170 s while the god held Halcyon's spirit
 ## at its floor (it cannot break before wave 3 is on the field, 168 s); with 0.8 it stands to the Champion.
-const OURS_BREAK := 0.8
+## Battle Line (Task 10): 1.0. Our whole host stands before the gate from the start and its men fall from 90 s on: at 0.8 it broke too soon in 27 of the 219 battles a god played. So a death is a
+## man's share and no more: with the foot and the Prophet gone the archers on the wall hold out a few seconds longer.
+const OURS_BREAK := 1.0
+static var _knobs := {}
+static func knob(name: String, otherwise: float) -> float:
+	if _knobs.is_empty():
+		_knobs[""] = 0.0
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--t-"):
+				_knobs[a.get_slice("=", 0).trim_prefix("--")] = float(a.get_slice("=", 1))
+	return _knobs.get(name, otherwise)
 const BEARER := 4.0
 const PRIEST := 2.0
 const PROPHET := 25.0

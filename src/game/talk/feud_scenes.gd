@@ -14,7 +14,7 @@ const ROWS: Array = [
 	{"when": &"truce", "kind": &"stage", "set": &"step", "say": [[&"watch", "You breathe very loud."], [&"warden", "I breathe for Halcyon."]]},
 	{"when": &"truce", "kind": &"stage", "set": &"step", "say": [[&"warden", "We walk in front next time."], [&"watch", "You walk in front of nobody."]]},
 	{"when": &"truce", "kind": &"stage", "set": &"street", "say": [[&"bystander", "Are they friends now?"], [&"watch", "No."], [&"warden", "Yes."]]},
-	{"when": &"truce", "kind": &"stage", "set": &"street", "say": [[&"watch", "I say good day to people. You say repent."], [&"warden", "Both are good advice."]]},
+	{"when": &"truce", "kind": &"stage", "set": &"street", "say": [[&"watch", "I say good day. You say repent."], [&"warden", "Both are good advice."]]},
 	{"when": &"truce", "kind": &"stage", "set": &"signing", "say": [[&"watch", "If they sign it, then it's forever."], [&"warden", "Forever is long."], [&"watch", "With you it is."]]},
 	{"when": &"truce", "kind": &"stage", "set": &"signing", "say": [[&"warden", "They told me to smile at you."], [&"watch", "Is that a smile?"], [&"warden", "It is my best one."]]},
 

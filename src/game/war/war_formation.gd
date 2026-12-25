@@ -130,6 +130,18 @@ static func depth_slots(unit: String, shape: int, front_n: int, extra: int, bloc
 	return out
 
 
+## The grid of a company of our battle line (Crusade War 4, the Battle Line): `n` places in rows of `files`, at a block's gaps, each row filled from its middle outward. `seat0` places of the first row are
+## another squad's (the veterans' in the centre company): the first place here is the one after them. (x across, y back from the squad's own first row.)
+static func wide_slots(n: int, files: int, seat0 := 0) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var across := maxi(files, 1)
+	var order := _centre_out(across)
+	for k in n:
+		var seat := seat0 + k
+		out.append(Vector2((float(order[seat % across]) - float(across - 1) * 0.5) * BLOCK_GAP_X, float(seat / across) * BLOCK_GAP_Y))
+	return out
+
+
 ## The files of a row of ranks behind a front of `front_n` (what `depth_slots` uses; the ranks' `file_of` and `row_of` read them).
 static func depth_files(unit: String, shape: int, front_n: int, extra: int, max_cols := 0) -> int:
 	return _depth_dims(unit, shape, front_n, extra, max_cols).x

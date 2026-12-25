@@ -44,6 +44,7 @@ const ROWS: Array = [
 	{"when": &"rot", "kind": &"react", "say": [[&"carter", "The sacks are moving.", {"mood": &"fear"}]]},
 	{"when": &"spoiled", "kind": &"react", "won": true, "say": [[&"jobless", "What do we guard now?"], [&"jobless2", "Our jobs."]]},
 	{"when": &"spoiled", "kind": &"react", "won": true, "say": [[&"jobless", "Nobody will eat that."], [&"jobless2", "Nobody was going to let us."]]},
+	{"when": &"spoiled", "kind": &"react", "needs": [&"burnt"], "won": true, "say": [[&"jobless", "A whole winter, gone to smoke."], [&"jobless2", "It smells like breakfast."]]},
 	{"when": &"spoiled", "kind": &"react", "set": &"street", "won": true, "say": [[&"bystander", "The crown lost a harvest.", {"mood": &"worry"}],
 		[&"bystander2", "So did we.", {"mood": &"sorrow"}]]},
 	{"when": &"spoiled", "kind": &"react", "set": &"street", "won": true, "say": [[&"bystander", "Better nobody has it than them."], [&"bystander2", "Say that again in winter.", {"mood": &"worry"}]]},

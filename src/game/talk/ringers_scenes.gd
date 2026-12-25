@@ -49,6 +49,8 @@ const ROWS: Array = [
 	{"when": &"herald", "kind": &"react", "needs": [&"tolled"], "say": [[&"herald", "My ears! Which way is the Temple?"]]},
 	{"when": &"herald", "kind": &"stage", "needs": [&"tolled"], "say": [[&"bystander", "Was that you up there?"], [&"herald", "What? I can't hear you."]]},
 	{"when": &"herald", "kind": &"stage", "say": [[&"herald", "Halcyon will know what to do. He must."]]},
+	{"when": &"herald", "kind": &"stage", "set": &"head", "needs": [&"tolled"], "say": [[&"herald", "The bell is still ringing in my head."]]},
+	{"when": &"herald", "kind": &"stage", "set": &"head", "needs": [&"tolled"], "say": [[&"herald", "Everyone heard it. I hope he did too."]]},
 
 	# --- One post after another has failed ----------------------------------------------------------------------------------------------------------------
 	{"when": &"one_stopped", "kind": &"stage", "not": [&"tolled"], "say": [[&"post", "Listen."], [&"post", "I hear nothing."], [&"post", "That's what I mean."]]},

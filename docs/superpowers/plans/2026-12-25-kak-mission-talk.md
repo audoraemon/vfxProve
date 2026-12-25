@@ -119,6 +119,7 @@ A row of `WishScenes` of kind `react` or `stage` has urgency 2.
 | `thrown` | the man in the Magistrate's post is dazed |
 | `fell` | the platform is down for the first time and will be raised again |
 | `raised` | the second platform is up |
+| `wrecked` | the platform is down after one fall and will not be raised again |
 | `fell_twice` | the platform has fallen twice |
 | `crowd_back` | the crowd was called again and at least 6 of it stand in the square |
 | `hesta_dead` | she is dead |

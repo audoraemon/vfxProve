@@ -1,9 +1,13 @@
 {
- "hash": "269edbfdc256e992",
- "updated": "2026-12-25T05:06:36+07:00",
+ "hash": "98ba3e027424450e",
+ "updated": "2026-12-25T07:03:28+07:00",
  "changes": {
-  "date": "<t:1798149996:f>",
-  "items": []
+  "date": "<t:1798157008:f>",
+  "items": [
+   "New: Play test: sharper people in the town",
+   "New: Sharper people, dogs and cats (whole town)",
+   "New: Sharper Crusade soldiers (in progress)"
+  ]
  },
  "snapshot": {
   "project": {
@@ -1237,6 +1241,33 @@
     "needs_you": false,
     "updated": "2026-11-10",
     "order": 185
+   },
+   "people-hd-playtest": {
+    "title": "Play test: sharper people in the town",
+    "status": "todo",
+    "area": "Town",
+    "needs_you": true,
+    "branch": "feat/staging",
+    "updated": "2026-12-25",
+    "order": 2
+   },
+   "people-hd-town": {
+    "title": "Sharper people, dogs and cats (whole town)",
+    "status": "done",
+    "area": "Town",
+    "needs_you": false,
+    "branch": "feat/staging",
+    "updated": "2026-12-25",
+    "order": 950
+   },
+   "people-hd-war": {
+    "title": "Sharper Crusade soldiers",
+    "status": "doing",
+    "area": "Soldiers",
+    "needs_you": true,
+    "branch": "feat/war-hd",
+    "updated": "2026-12-25",
+    "order": 1
    },
    "prayers-passage-decree-idle": {
     "title": "First Prayers x Passage and x Decree idle over the bar",
@@ -2610,44 +2641,60 @@
   },
   "branches": [
    {
-    "name": "feat/bl-pace",
-    "ahead": 22,
-    "behind": 2,
-    "date": "2026-12-25",
-    "subject": "test(crusade): a column sent back over its own trail keeps its ranks to a run",
-    "pushed": false
-   },
-   {
-    "name": "feat/bl-pure",
-    "ahead": 22,
-    "behind": 2,
-    "date": "2026-12-25",
-    "subject": "feat(crusade): the reserve's calls, the free front and the lane, pure",
-    "pushed": false
-   },
-   {
     "name": "feat/crusade-battle-line",
-    "ahead": 19,
+    "ahead": 29,
     "behind": 2,
     "date": "2026-12-25",
-    "subject": "feat(crusade): the front two rows fight, on both sides",
+    "subject": "fix(crusade): the line never walks home through a pit",
+    "pushed": false
+   },
+   {
+    "name": "ci/town-talk-proof",
+    "ahead": 17,
+    "behind": 0,
+    "date": "2026-12-25",
+    "subject": "test: PROOF ONLY, never merged: every reference row with Town Talk on",
+    "pushed": true
+   },
+   {
+    "name": "town-talk-proof",
+    "ahead": 17,
+    "behind": 0,
+    "date": "2026-12-25",
+    "subject": "test: PROOF ONLY, never merged: every reference row with Town Talk on",
     "pushed": false
    },
    {
     "name": "feat/town-talk",
-    "ahead": 4,
+    "ahead": 16,
     "behind": 0,
     "date": "2026-12-25",
-    "subject": "feat(talk): the words' format, and which facts a line needs",
+    "subject": "feat(talk): bubbles slide off a plate, a clearer sword mark, nine more lone lines",
     "pushed": false
    },
    {
-    "name": "feat/people-hd",
+    "name": "ci/feat-war-hd",
+    "ahead": 4,
+    "behind": 0,
+    "date": "2026-12-25",
+    "subject": "feat(people): the war's foot soldiers and the prophet in the sharper art",
+    "pushed": true
+   },
+   {
+    "name": "feat/war-hd",
+    "ahead": 4,
+    "behind": 0,
+    "date": "2026-12-25",
+    "subject": "feat(people): the war's foot soldiers and the prophet in the sharper art",
+    "pushed": false
+   },
+   {
+    "name": "feat/staging",
     "ahead": 3,
     "behind": 0,
     "date": "2026-12-25",
     "subject": "feat(people): the whole town in the sharper art, on by default",
-    "pushed": false
+    "pushed": true
    },
    {
     "name": "ci/battle-line",
@@ -2655,14 +2702,6 @@
     "behind": 2,
     "date": "2026-12-25",
     "subject": "ci: check run of the battle-line",
-    "pushed": true
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 0,
-    "behind": 0,
-    "date": "2026-12-25",
-    "subject": "feat(cards): Mission Cards repainted in oil and gold leaf, night and day",
     "pushed": true
    },
    {

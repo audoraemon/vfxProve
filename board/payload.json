@@ -7,36 +7,46 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**13** in progress · **40** to do · **229** done\n**18** active branches besides Develop-Main",
+     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**14** in progress · **41** to do · **230** done\n**19** active branches besides Develop-Main\n\n**Since the last update** (<t:1798157008:f>)\n• New: Play test: sharper people in the town\n• New: Sharper people, dogs and cats (whole town)\n• New: Sharper Crusade soldiers (in progress)",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-25T05:06:36+07:00"
-    },
-    {
-     "title": "feat/bl-pace",
-     "description": "22 commits not in Develop-Main · last commit today · local only\n> test(crusade): a column sent back over its own trail keeps its ranks to a run\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
-    {
-     "title": "feat/bl-pure",
-     "description": "22 commits not in Develop-Main · last commit today · local only\n> feat(crusade): the reserve's calls, the free front and the lane, pure\n\n_No Ledger task points at this branch._",
-     "color": 5016537
+     "timestamp": "2026-12-25T07:03:28+07:00"
     },
     {
      "title": "feat/crusade-battle-line",
-     "description": "19 commits not in Develop-Main · last commit today · local only\n> feat(crusade): the front two rows fight, on both sides\n\n**In progress** (1)\n• Crusade War 4 (round 2 of 4): the Battle Line",
+     "description": "29 commits not in Develop-Main · last commit today · local only\n> fix(crusade): the line never walks home through a pit\n\n**In progress** (1)\n• Crusade War 4 (round 2 of 4): the Battle Line",
+     "color": 5016537
+    },
+    {
+     "title": "ci/town-talk-proof",
+     "description": "17 commits not in Develop-Main · last commit today\n> test: PROOF ONLY, never merged: every reference row with Town Talk on\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "town-talk-proof",
+     "description": "17 commits not in Develop-Main · last commit today · local only\n> test: PROOF ONLY, never merged: every reference row with Town Talk on\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/town-talk",
-     "description": "4 commits not in Develop-Main · last commit today · local only\n> feat(talk): the words' format, and which facts a line needs\n\n**In progress** (1)\n• Town Talk: citizens talk, and talk about what you did",
+     "description": "16 commits not in Develop-Main · last commit today · local only\n> feat(talk): bubbles slide off a plate, a clearer sword mark, nine more lone lines\n\n**In progress** (1)\n• Town Talk: citizens talk, and talk about what you did",
      "color": 5016537
     },
     {
-     "title": "feat/people-hd",
-     "description": "3 commits not in Develop-Main · last commit today · local only\n> feat(people): the whole town in the sharper art, on by default\n\n_No Ledger task points at this branch._",
+     "title": "ci/feat-war-hd",
+     "description": "4 commits not in Develop-Main · last commit today\n> feat(people): the war's foot soldiers and the prophet in the sharper art\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "feat/war-hd",
+     "description": "4 commits not in Develop-Main · last commit today · local only\n> feat(people): the war's foot soldiers and the prophet in the sharper art\n\n**In progress** (1)\n• Sharper Crusade soldiers — **needs you**",
+     "color": 5016537
+    },
+    {
+     "title": "feat/staging",
+     "description": "3 commits not in Develop-Main · last commit today\n> feat(people): the whole town in the sharper art, on by default\n\n**To do** (4)\n• Play test: sharper people in the town — **needs you**\n• Play test: the new UI font — **needs you**\n• Play test: Tarot Mission Cards (oil paintings) — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
      "color": 5016537
     },
     {
@@ -45,18 +55,8 @@
      "color": 5016537
     },
     {
-     "title": "feat/staging",
-     "description": "merged into Develop-Main · last commit today\n> feat(cards): Mission Cards repainted in oil and gold leaf, night and day\n\n**To do** (3)\n• Play test: the new UI font — **needs you**\n• Play test: Tarot Mission Cards (oil paintings) — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
-     "color": 5016537
-    },
-    {
      "title": "feat/crusade-war-4",
      "description": "136 commits not in Develop-Main · last commit yesterday · local only\n> fix(ui): six checks the storybook lettering broke on the full run\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
-    {
-     "title": "spike/tip-anim",
-     "description": "1 commit not in Develop-Main · last commit 2 days ago · local only\n> spike: --tip-anim=now|a|b|c and --tip-demo\n\n_No Ledger task points at this branch._",
      "color": 5016537
     }
    ]
@@ -66,6 +66,11 @@
     "parse": []
    },
    "embeds": [
+    {
+     "title": "spike/tip-anim",
+     "description": "1 commit not in Develop-Main · last commit 2 days ago · local only\n> spike: --tip-anim=now|a|b|c and --tip-demo\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
     {
      "title": "feat/crusade-war-3",
      "description": "merged into Develop-Main · last commit 5 days ago · local only\n> fix: Passage stones the Champion first once he has ridden 30 s and Halcyon is still strong; pos:hill:siege green\n\n_No Ledger task points at this branch._",
@@ -110,11 +115,6 @@
      "title": "feat/capital-city",
      "description": "merged into Develop-Main · last commit 77 days ago\n> docs: capital summary after polish 3\n\n**In progress** (1)\n• The capital: second, larger city — **needs you** _(quiet since 10-09)_",
      "color": 7041664
-    },
-    {
-     "title": "feat/Develop-Main",
-     "description": "Main line · last commit 2026-12-25\n> feat(cards): Mission Cards repainted in oil and gold leaf, night and day\n\n**In progress** (9)\n• Walkers stuck in alleys (hounds, pets, people) — **needs you** _(quiet since 11-10)_\n• Dominion Tier III and IV (seven powers) — **needs you** _(quiet since 10-04)_\n• Voice of God and Divine Schism (Tier 5 Dominion) — **needs you** _(quiet since 10-03)_\n• Madness Bloom (new power) — **needs you** _(quiet since 10-03)_\n• Divine Congregation (new power) — **needs you** _(quiet since 10-03)_\n• Mirrorfold Passage (new power) — **needs you** _(quiet since 10-03)_\n• Light of Solaris (new power) — **needs you** _(quiet since 10-03)_\n• Move work to the new laptop (BURIN_NITRO) — **needs you** _(quiet since 10-03)_\n• Death's Path: winnable Tier 1 (Spoiled Harvest, The Warning) + Death Mark tune _(quiet since 11-20)_\n\n**To do** (31)\n• Play test the Tier 2 review: Mask, Usurper, Trial — **needs you**\n• Play test: Endless Night with Tier 3-5 hidden — **needs you**\n• Play test Mission Cards + Tier 2 families — **needs you**\n• Play test Tier 2: Feud, Mask, Usurper, Trial — **needs you**\n• Playtest v0.12: Tier 1 in the Capital — **needs you**\n• Playtest v0.11.2 (and listen) — **needs you**\n• Playtest v0.11.1 — **needs you**\n• Natural sound: listen, and the steps only you can do — **needs you**\n• v0.10 decisions for you (a)-(i) — **needs you**\n• Judge the ComfyUI cottage drafts; decide local drafts vs PixelLab generate — **needs you**\n• Playtest v0.07.1: Pestilence and Silent Doom — **needs you**\n• VFX branch conflicts with Develop-Main (person.gd) — **needs you**\n• Playtest the v0.08 loadout model (M2) — **needs you**\n• Playtest v0.08: The Warning and the loadout — **needs you**\n• Playtest v0.09: The Long Night — **needs you**\n• Decide: v0.09.1 follow-ups — **needs you**\n• Mission Cards follow-ups\n• Capital hosts the new Tier 2 five\n• Gaze banner understates rise from multi-death strikes\n• Soldier duties: frame-rate bench on a quiet machine\n• Fix Sermon B (Capital) at 0/3 scripted wins\n• Covered-outline: win back the 12-17% fps\n• Bake the whole UI font into one bitmap atlas (win back ~3-6% fps)\n• Re-roll people clips (after PixelLab refill)\n• Enemy heroes and defenses that fight back\n• Elemental combos and building materials\n• More maps and civilization ages\n• World map, progression and upgrades\n• More town responses\n• More abilities: Dread, Mire, Veil of Silence, False Omen, Gorgon's Gaze, Soul Harvest\n• Profile and cache the HUD keepout (v0.11 frame cost)",
-     "color": 3908956
     }
    ]
   },
@@ -124,8 +124,13 @@
    },
    "embeds": [
     {
+     "title": "feat/Develop-Main",
+     "description": "Main line · last commit 2026-12-25\n> feat(cards): Mission Cards repainted in oil and gold leaf, night and day\n\n**In progress** (9)\n• Walkers stuck in alleys (hounds, pets, people) — **needs you** _(quiet since 11-10)_\n• Dominion Tier III and IV (seven powers) — **needs you** _(quiet since 10-04)_\n• Voice of God and Divine Schism (Tier 5 Dominion) — **needs you** _(quiet since 10-03)_\n• Madness Bloom (new power) — **needs you** _(quiet since 10-03)_\n• Divine Congregation (new power) — **needs you** _(quiet since 10-03)_\n• Mirrorfold Passage (new power) — **needs you** _(quiet since 10-03)_\n• Light of Solaris (new power) — **needs you** _(quiet since 10-03)_\n• Move work to the new laptop (BURIN_NITRO) — **needs you** _(quiet since 10-03)_\n• Death's Path: winnable Tier 1 (Spoiled Harvest, The Warning) + Death Mark tune _(quiet since 11-20)_\n\n**To do** (31)\n• Play test the Tier 2 review: Mask, Usurper, Trial — **needs you**\n• Play test: Endless Night with Tier 3-5 hidden — **needs you**\n• Play test Mission Cards + Tier 2 families — **needs you**\n• Play test Tier 2: Feud, Mask, Usurper, Trial — **needs you**\n• Playtest v0.12: Tier 1 in the Capital — **needs you**\n• Playtest v0.11.2 (and listen) — **needs you**\n• Playtest v0.11.1 — **needs you**\n• Natural sound: listen, and the steps only you can do — **needs you**\n• v0.10 decisions for you (a)-(i) — **needs you**\n• Judge the ComfyUI cottage drafts; decide local drafts vs PixelLab generate — **needs you**\n• Playtest v0.07.1: Pestilence and Silent Doom — **needs you**\n• VFX branch conflicts with Develop-Main (person.gd) — **needs you**\n• Playtest the v0.08 loadout model (M2) — **needs you**\n• Playtest v0.08: The Warning and the loadout — **needs you**\n• Playtest v0.09: The Long Night — **needs you**\n• Decide: v0.09.1 follow-ups — **needs you**\n• Mission Cards follow-ups\n• Capital hosts the new Tier 2 five\n• Gaze banner understates rise from multi-death strikes\n• Soldier duties: frame-rate bench on a quiet machine\n• Fix Sermon B (Capital) at 0/3 scripted wins\n• Covered-outline: win back the 12-17% fps\n• Bake the whole UI font into one bitmap atlas (win back ~3-6% fps)\n• Re-roll people clips (after PixelLab refill)\n• Enemy heroes and defenses that fight back\n• Elemental combos and building materials\n• More maps and civilization ages\n• World map, progression and upgrades\n• More town responses\n• More abilities: Dread, Mire, Veil of Silence, False Omen, Gorgon's Gaze, Soul Harvest\n• Profile and cache the HUD keepout (v0.11 frame cost)",
+     "color": 3908956
+    },
+    {
      "title": "Recently done",
-     "description": "• Mission Cards repainted in oil and gold leaf _(12-25)_\n• Storybook lettering, with Alegreya Sans for the UI text _(12-25)_\n• Tutorial: spotlight cards + guided first night _(12-24)_\n• The Cube: play test reviews 1-3 _(12-24)_\n• Play test the Cube (Tier 1) _(12-24)_\n• Tarot cards: day and night paintings, Almendra lettering _(12-24)_\n• Tarot cards: full-card look, phrases, sky and record marks _(12-24)_\n• Fix: hover slid tarot card text off the plate _(12-24)_",
+     "description": "• Sharper people, dogs and cats (whole town) _(12-25)_\n• Mission Cards repainted in oil and gold leaf _(12-25)_\n• Storybook lettering, with Alegreya Sans for the UI text _(12-25)_\n• Tutorial: spotlight cards + guided first night _(12-24)_\n• The Cube: play test reviews 1-3 _(12-24)_\n• Play test the Cube (Tier 1) _(12-24)_\n• Tarot cards: day and night paintings, Almendra lettering _(12-24)_\n• Tarot cards: full-card look, phrases, sky and record marks _(12-24)_",
      "color": 10185686
     }
    ]

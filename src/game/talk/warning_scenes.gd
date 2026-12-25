@@ -11,9 +11,9 @@ const ROWS: Array = [
 	{"when": &"post", "kind": &"stage", "say": [[&"watchman", "Did you see that?"], [&"bystander", "See what?"], [&"watchman", "The star. It looked at me."]]},
 	{"when": &"post", "kind": &"stage", "say": [[&"bystander", "You're white as milk."], [&"watchman", "Stars don't fall like that."], [&"bystander", "How do they fall?"],
 		[&"watchman", "Away from me."]]},
-	{"when": &"post", "kind": &"stage", "set": &"legs", "say": [[&"watchman", "I must tell the bellkeeper."], [&"bystander", "Then go."],
+	{"when": &"post", "kind": &"stage", "set": &"legs", "not": [&"tolled"], "say": [[&"watchman", "I must tell the bellkeeper."], [&"bystander", "Then go."],
 		[&"watchman", "My legs are still thinking."]]},
-	{"when": &"post", "kind": &"stage", "set": &"legs", "say": [[&"watchman", "If I'm wrong, they'll laugh."], [&"bystander", "And if you're right?"],
+	{"when": &"post", "kind": &"stage", "set": &"legs", "not": [&"tolled"], "say": [[&"watchman", "If I'm wrong, they'll laugh."], [&"bystander", "And if you're right?"],
 		[&"watchman", "Then nobody laughs."]]},
 	{"when": &"post", "kind": &"stage", "set": &"alone", "say": [[&"watchman", "Breathe. Then run. Breathe. Then run."]]},
 	{"when": &"post", "kind": &"stage", "set": &"alone", "say": [[&"watchman", "Twenty years at this gate. Never that."]]},
@@ -59,7 +59,7 @@ const ROWS: Array = [
 	{"when": &"one_stopped", "kind": &"stage", "not": [&"tolled"], "say": [[&"watchman", "The others must have seen it too.", {"mood": &"worry"}],
 		[&"bystander", "Then where are they?", {"mood": &"worry"}]]},
 	{"when": &"danger", "kind": &"react", "say": [[&"watchman", "Again! There it is again!", {"mood": &"fear"}]]},
-	{"when": &"danger", "kind": &"react", "say": [[&"keeper", "Not near my bell, please!", {"mood": &"fear"}]]},
+	{"when": &"danger", "kind": &"react", "say": [[&"keeper", "Is that one for the bell?!", {"mood": &"fear"}]]},
 	{"when": &"known", "kind": &"react", "say": [[&"watchman", "It was never a star.", {"mood": &"fear"}]]},
 	{"when": &"known", "kind": &"react", "say": [[&"keeper", "What do I ring for a god?", {"mood": &"fear"}], [&"bystander", "Loud. Ring it loud.", {"mood": &"fear"}]]},
 
@@ -71,7 +71,7 @@ const ROWS: Array = [
 	# --- The last line of a lost night ---------------------------------------------------------------------------------------------------------------
 	{"when": &"end_lantern", "kind": &"last", "say": [[&"herald", "Open the doors! It fell! I saw it!"]]},
 	{"when": &"end_lantern", "kind": &"last", "say": [[&"witness", "The Temple knows now. We all will."]]},
-	{"when": &"end_dawn", "kind": &"last", "say": [[&"keeper", "The sun is up. We are still here."]]},
+	{"when": &"end_dawn", "kind": &"last", "say": [[&"keeper", "And here we all are. Still here."]]},
 
 	# --- Between the moments ----------------------------------------------------------------------------------------------------------------------------
 	{"when": &"post", "kind": &"quiet", "say": [[&"watchman", "It had a tail. Did it have a tail?"]]},

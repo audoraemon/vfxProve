@@ -42,11 +42,11 @@ const ROWS: Array = [
 	{"when": &"patrol", "kind": &"stage", "set": &"b", "say": [[&"patrol", "Would you tell, if you saw them pray?"], [&"patrol2", "Wouldn't you?"]]},
 
 	# --- The hidden shrine (Tier 2) ------------------------------------------------------------------------------------------------------------------
-	{"when": &"raising", "kind": &"stage", "say": [[&"keeper", "One stone. One more. Nobody saw."]]},
+	{"when": &"raising", "kind": &"stage", "say": [[&"keeper", "Nobody looks twice at an old man."]]},
 	{"when": &"raising", "kind": &"stage", "say": [[&"keeper", "My back is too old for a new god."]]},
 	{"when": &"raised", "kind": &"react", "say": [[&"keeper", "There. It's not straight. It will do."]]},
 	{"when": &"raised", "kind": &"react", "say": [[&"keeper", "A small house for somebody big."]]},
-	{"when": &"torn", "kind": &"react", "say": [[&"patrol", "A shrine! Break it! Break it!"]]},
+	{"when": &"torn", "kind": &"react", "say": [[&"patrol", "A shrine! Here! Under our noses!"]]},
 	{"when": &"torn", "kind": &"react", "say": [[&"keeper", "Stones can be put back.", {"mood": &"sorrow"}]]},
 
 	# --- One is answered ------------------------------------------------------------------------------------------------------------------------------------

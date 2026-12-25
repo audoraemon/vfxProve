@@ -345,6 +345,9 @@ func _think(xf: Transform2D, view: Vector2) -> void:
 	var folded_to := Rect2()  # the loud scene's mark, when it has no words
 	if scene != null:
 		folded_to = _place_loud(scene, xf, view, plates, taken)
+		if _last:
+			var said: Item = _items.get([scene.get_instance_id(), BUBBLE])
+			_mission.voice_last(said != null and said.wanted)
 	for call: Dictionary in calls:
 		_place_call(call, view, plates, taken)
 	var chosen: Array = []

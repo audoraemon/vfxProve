@@ -134,6 +134,9 @@ var _was := {}
 var _danger := {}
 ## The row taken from each set, while it holds.
 var _choice := {}
+## By source: the moments whose `run` scene has begun, until they end; and the clock each moment last began at.
+var _ran := {}
+var _began := {}
 ## Instance ids, or voices' names, resting -> until when.
 var _rest := {}
 
@@ -161,6 +164,8 @@ func attach(rules: Rules) -> void:
 	clear()
 	_prev.clear()
 	_was.clear()
+	_ran.clear()
+	_began.clear()
 	_finished = false
 	_rules = rules
 	if rules == null:
@@ -223,6 +228,15 @@ func finish(reason: String, ascended: bool) -> void:
 				_start(s)
 				s.hold = INF
 				return
+
+
+## The ending's last line: `said` is whether its words are on the screen. No words, no move.
+func voice_last(said: bool) -> void:
+	if not _finished or loud == null:
+		return
+	var p: Variant = loud.speaker()
+	if is_instance_valid(p):
+		_pose(p, SceneText.pose(loud.row, loud.says[loud.line]) if said else -1)
 
 
 func _process(delta: float) -> void:
@@ -363,14 +377,18 @@ func _read(source: int, extra := {}) -> TalkCast:
 	if not _was.has(source):
 		_was[source] = {}
 	var was: Dictionary = _was[source]
+	# By moment that has been true: whether it has ever ended since.
 	for moment: StringName in cast.now:
-		if cast.now[moment]:
-			was[moment] = true
+		if cast.now[moment] and not was.has(moment):
+			was[moment] = false
 	for moment: StringName in was:
 		if not cast.now.get(moment, false):
 			cast.now[StringName("after_%s" % moment)] = true
+			was[moment] = true
 	for moment: StringName in was:
 		cast.now[StringName("was_%s" % moment)] = true
+		if was[moment]:
+			cast.now[StringName("was_after_%s" % moment)] = true
 	return cast
 
 
@@ -378,10 +396,19 @@ func _won() -> bool:
 	return _rules.main_done or _rules.won
 
 
-## A moment that has just become true queues its reactions.
+## A moment that has just become true is dated and queues its reactions; one that has ended may have a `run` again.
 func _edges(source: int, cast: TalkCast) -> void:
 	var before: Dictionary = _prev.get(source, {})
 	_prev[source] = cast.now.duplicate()
+	if not _began.has(source):
+		_began[source] = {}
+	for moment: StringName in cast.now:
+		if cast.now[moment] and not before.get(moment, false):
+			_began[source][moment] = _clock
+	var ran: Dictionary = _ran.get(source, {})
+	for moment: StringName in ran.keys():
+		if not cast.now.get(moment, false):
+			ran.erase(moment)
 	for entry: Entry in _entries.get(_wish_of(source), []):
 		if entry.kind != &"react" or not cast.now.get(entry.when, false) or before.get(entry.when, false):
 			continue
@@ -456,7 +483,8 @@ func _gather(source: int, cast: TalkCast) -> void:
 		var in_set: bool = row.get("set", &"") != &""
 		if kind == &"react" and not _pending.get(source, {}).has(entry.group):
 			continue
-		if (kind == &"run" and _said.has(entry.key)) or (_said.has(entry.group) and (kind != &"run" or in_set)):
+		if (kind == &"run" and (_said.has(entry.key) or _has_run(source, entry.when))) \
+				or (_said.has(entry.group) and (kind != &"run" or in_set)):
 			continue
 		if kind == &"run":
 			var run := _cast(source, row, wish)
@@ -761,7 +789,17 @@ func _seen(s: Scene) -> bool:
 
 
 func _spent(s: Scene) -> bool:
-	return _said.has(s.key) or (s.set_key != "" and _said.has(s.set_key))
+	return _said.has(s.key) or (s.set_key != "" and _said.has(s.set_key)) \
+		or (s.row.kind == &"run" and _has_run(s.source, s.row.when))
+
+
+## One `run` row for one run: whether the moment `when` has had its own and has not ended since.
+func _has_run(source: int, when: StringName) -> bool:
+	return (_ran.get(source, {}) as Dictionary).has(when)
+
+
+func _began_at(s: Scene) -> float:
+	return float((_began.get(s.source, {}) as Dictionary).get(s.row.when, 0.0))
 
 
 ## A reaction that has waited too long, or has been said.
@@ -769,7 +807,8 @@ func _dropped(s: Scene) -> bool:
 	return s.row.kind == &"react" and not _pending.get(s.source, {}).has(s.key)
 
 
-## The most urgent scene that may begin now, or null. A wish waits while the mission has one.
+## The most urgent scene that may begin now, or null; of one source's equals, the one whose moment began last. A wish
+## waits while the mission has one.
 func _best() -> Scene:
 	if folded or not readable or _clock < FIRST_WORDS:
 		return null
@@ -782,7 +821,8 @@ func _best() -> Scene:
 			mission = mission or source == 0
 			if s.row.kind == &"stage" and _clock < _quiet_until:
 				continue
-			if best == null or s.urgency > best.urgency or (s.urgency == best.urgency and source < best.source):
+			if best == null or s.urgency > best.urgency or (s.urgency == best.urgency
+					and (source < best.source or (source == best.source and _began_at(s) > _began_at(best)))):
 				best = s
 	return null if best != null and best.source > 0 and mission else best
 
@@ -803,6 +843,9 @@ func _start(s: Scene) -> void:
 	loud = s
 	played += 1
 	if s.row.kind == &"run":
+		if not _ran.has(s.source):
+			_ran[s.source] = {}
+		_ran[s.source][s.row.when] = true
 		_say_run(s)
 	else:
 		_say(s, 0)
@@ -905,6 +948,9 @@ func _step_loud(delta: float) -> void:
 			loud.hold = loud.waited
 	var over := loud.waited >= loud.hold
 	if not over:
+		return
+	# A `run` scene's last line stands until its moment ends (as the last look read it).
+	if run and loud.says.back() == loud.row.keep[0] and (_casts[loud.source] as TalkCast).now.get(loud.row.when, false):
 		return
 	if next != null and next.urgency > loud.urgency:
 		_end_loud()

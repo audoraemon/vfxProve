@@ -23,6 +23,8 @@ static func run(t) -> void:
 	await _pause(t)
 	await _off_by_option(t)
 	await _verdict(t)
+	await _only_the_last(t)
+	await _no_words_no_pose(t)
 	await _verdict_unseen(t)
 	await _ascent(t)
 	TownTalk.enabled = false
@@ -256,6 +258,83 @@ static func _verdict(t) -> void:
 	await _frames(t, 3)
 	t.check(talk.loud == null and talk.quiet.is_empty() and m._talk_layer.drawn().is_empty(), "after the ending nothing is left")
 	t.check(_quiet_person(m, judge), "and nobody is held or posed")
+	await TM._end(t, m)
+
+
+## What of `m` is drawn: [Town Talk's marks, the quiet scenes', the edge marks], beside the words.
+static func _drawn_of(m: Mission) -> Array:
+	var town: Array = m._talk.talks.map(func(o: TownTalk.Talk) -> int: return o.get_instance_id())
+	var still: Array = m._mission_talk.quiet.map(func(o: MissionTalk.Scene) -> int: return o.get_instance_id())
+	var out := [0, 0, 0]
+	for i: TalkLayer.Item in m._talk_layer.drawn():
+		if i.pinned:
+			out[2] += 1
+		elif town.has(i.talk):
+			out[0] += 1
+		elif still.has(i.talk):
+			out[1] += 1
+	return out
+
+
+## M-R21: a town's talk, a quiet scene and an edge mark are on the screen at the decision; only the last line stays.
+static func _only_the_last(t) -> void:
+	var m: Mission = await _judged(t)
+	var d := m._director as TrialDirector
+	var talk: MissionTalk = m._mission_talk
+	var rows: Array = TrialScenes.ROWS.filter(func(r: Dictionary) -> bool: return r.kind == &"last")
+	for when: StringName in [&"night", &"day"]:
+		rows.append({"when": when, "kind": &"quiet", "say": [[&"carpenter", "Hold the nail."]]})
+		rows.append({"when": when, "kind": &"stage", "say": [[&"accuser", "I saw what I saw."]]})
+	talk.rows = rows
+	m._director._bring_out(d.carpenters[0], d.magistrate_stand + Vector2(-2.0, 1.0))
+	Kit.arrive(d.carpenters[0], d.magistrate_stand + Vector2(-2.0, 1.0))
+	var far := Vector2.INF  # inside the walls and off the screen: the Accuser stands there, for the HUD to point at
+	for k in range(6, 40):
+		for way: Vector2 in [Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1), Vector2(1, 1)]:
+			var at := m._grid.nearest_walkable(d.magistrate_stand + way * k)
+			if far == Vector2.INF and not Walls.outside(at) and not talk.screen.grow(48.0).has_point(Iso.ground_to_screen(at)):
+				far = at
+	m._director._bring_out(d.accuser, far)
+	Kit.arrive(d.accuser, far)
+	d.accuser.state = DummyEnemy.State.WANDER
+	d.accuser.mind = Person.Mind.CALM
+	d.accuser.statuses.clear()
+	for i in 600:
+		if not m._talk.talks.is_empty():
+			break
+		m._talk.step(0.05)
+	await _frames(t, 30)
+	var there := _drawn_of(m)
+	t.check(there[0] > 0, "a town's talk is drawn (%s)" % str(there))
+	t.check(there[1] > 0, "a quiet scene is drawn (%s)" % str(there))
+	t.check(there[2] > 0, "an edge mark is drawn (%s)" % str(there))
+	var still: Array = talk.quiet.duplicate()
+	var ready: Dictionary = talk._ready_scenes.duplicate(true)
+	m._rules._finish(false, "verdict")
+	# finish() ends every other scene; put back, so the layer's own rule is what keeps them off the screen.
+	talk.quiet.append_array(still)
+	talk._ready_scenes.merge(ready)
+	await _frames(t, 30)
+	t.check(not m._talk.talks.is_empty() and not talk.quiet.is_empty() and not talk.calling().is_empty(),
+		"there is something of each to draw")
+	t.check(m._talk_layer.drawn().size() == 1 and _words(m) == ["Guilty."], "only Guilty is left (%s)" % str(_words(m)))
+	talk.quiet.clear()
+	await TM._end(t, m)
+
+
+## A line that cannot be shown (too far out) is not acted either.
+static func _no_words_no_pose(t) -> void:
+	var m: Mission = await _judged(t)
+	var judge: Person = (m._director as TrialDirector).magistrate
+	m._rules._finish(false, "verdict")
+	m._bf.camera.zoom_to(0.55)  # (only an ending leaves the camera this far out: play holds it at ZOOM_MIN)
+	await _frames(t, 8)
+	t.check(m._mission_talk.loud != null and _words(m).is_empty(), "too far out: no words (%s)" % str(_words(m)))
+	t.check(judge.acting < 0, "and no pose")
+	m._bf.camera.zoom_to(1.0)
+	m.look_at_ground(judge.ground_pos)
+	await _frames(t, 8)
+	t.check(_words(m) == ["Guilty."] and judge.acting >= 0, "close again: the words and the move")
 	await TM._end(t, m)
 
 

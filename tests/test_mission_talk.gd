@@ -70,6 +70,8 @@ static func run(t) -> void:
 	_death_reaction(t)
 	_wish_waits(t)
 	_crowd_marks(t)
+	_one_run(t)
+	_newest_first(t)
 	_cost(t)
 
 
@@ -488,6 +490,8 @@ static func _trial(left: float, keep: Array, fold_at := -1.0, open_at := -1.0) -
 	var heard := 0
 	var ended := -INF
 	for i in roundi((left + 3.0) / 0.05):
+		if w.cast.left <= 0.0:
+			w.cast.now.erase(&"trial")  # the verdict: the moment ends
 		w.talk.folded = w.cast.left <= fold_at and w.cast.left > open_at
 		_run(w, 0.05)
 		if w.talk.log.size() > heard:
@@ -505,7 +509,7 @@ static func _run_fits(t) -> void:
 	t.check(r.said == ["l1", "l2", "l3", "l4", "l5", "l6"], "all six lines: %s" % [r.said])
 	if r.began.size() == 6:
 		t.check(r.began[5][1] >= TownTalk.seconds("l6"), "the last has its own seconds: %f" % r.began[5][1])
-		t.check(r.ended >= 0.0 and r.ended <= 1.5, "and ends at the end: %f" % r.ended)
+		t.check(r.ended <= 0.0 and r.ended >= -0.5, "and stands to the end: %f" % r.ended)
 
 
 static func _run_short(t) -> void:
@@ -518,7 +522,8 @@ static func _run_short(t) -> void:
 static func _run_late(t) -> void:
 	var r := _trial(20.0, [5, 1, 3], 18.0, 6.0)
 	t.check(r.said.size() < 6 and not r.said.is_empty() and r.said[-1] == "l6", "after the aim, the prayer last: %s" % [r.said])
-	t.check(r.ended >= -0.1, "within the time: %f" % r.ended)
+	t.check(r.ended >= -0.5 and r.began[-1][1] >= TownTalk.seconds("l6") - 0.1,
+		"the prayer within the time: began %f, ended %f" % [r.began[-1][1], r.ended])
 
 
 static func _run_spent(t) -> void:
@@ -544,6 +549,45 @@ static func _run_spent(t) -> void:
 	_end(w)
 
 
+## M-R23: one `run` row for one run, its last line standing until the moment ends.
+static func _one_run(t) -> void:
+	var w := _world()
+	_two(w)
+	w.talk.rows = [_row(&"run", &"trial", [_a("first"), _h("pray")], {"keep": [1]}),
+		_row(&"run", &"trial", [_a("second"), _h("pray again")], {"keep": [1]})]
+	_begin(w)
+	w.cast.now[&"trial"] = true
+	w.cast.left = 12.0
+	_run(w, 20.0)
+	t.check(_said(w) == ["first", "pray"], "one run row while the trial runs: %s" % [_said(w)])
+	t.check(_say(w) == "pray", "its last line stands, however few seconds are left: '%s'" % _say(w))
+	w.cast.now.erase(&"trial")
+	_run(w, 1.0)
+	t.check(w.talk.loud == null, "and goes when the moment ends")
+	w.cast.now[&"trial"] = true
+	w.cast.left = 30.0
+	_run(w, 20.0)
+	t.check(_said(w) == ["first", "pray", "second", "pray again"], "a new start takes another row: %s" % [_said(w)])
+	_end(w)
+
+
+## M-R24: of two ready scenes of the same urgency and source, the one whose moment began last goes first.
+static func _newest_first(t) -> void:
+	var w := _world()
+	_two(w)
+	w.talk.rows = [_row(&"stage", &"built", [_a("older")]), _row(&"stage", &"judge_walks", [_h("newer")])]
+	_begin(w)
+	w.talk.folded = true
+	w.cast.now[&"built"] = true
+	_run(w, 1.0)
+	w.cast.now[&"judge_walks"] = true
+	_run(w, 1.0)
+	w.talk.folded = false
+	_run(w, 12.0)
+	t.check(_said(w) == ["newer", "older"], "the newest moment first, the older one after: %s" % [_said(w)])
+	_end(w)
+
+
 static func _was_after(t) -> void:
 	var w := _world()
 	_two(w)
@@ -555,6 +599,25 @@ static func _was_after(t) -> void:
 	w.cast.now.erase(&"trial")
 	_run(w, 2.0)
 	t.check(_said(w) == ["was", "after"], "after_x once it ends: %s" % [_said(w)])
+	_end(w)
+	# M-R26: was_after_x once x has been true and has ended, and still when it begins again.
+	w = _world()
+	_two(w)
+	var not_yet := {"keep": [0], "not": [&"was_after_trial"]}
+	w.talk.rows = [_row(&"run", &"trial", [_a("first")], not_yet), _row(&"run", &"trial", [_a("never")], not_yet),
+		_row(&"run", &"trial", [_a("again")], {"keep": [0], "needs": [&"was_after_trial"]})]
+	_begin(w)
+	w.cast.now[&"trial"] = true
+	_run(w, 6.0)
+	t.check(_said(w) == ["first"], "the first start: %s" % [_said(w)])
+	w.cast.now.erase(&"trial")
+	_run(w, 6.0)
+	w.cast.now[&"trial"] = true
+	_run(w, 6.0)
+	t.check(_said(w) == ["first", "again"], "the second start has its own words: %s" % [_said(w)])
+	var now: Dictionary = (w.talk._casts[0] as TalkCast).now
+	t.check(now.has(&"was_after_trial") and not now.has(&"after_after_trial") and not now.has(&"was_was_trial")
+		and not now.has(&"after_trial"), "was_after stays, and nothing is made of the made moments: %s" % [now.keys()])
 	_end(w)
 
 

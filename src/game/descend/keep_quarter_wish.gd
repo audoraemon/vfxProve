@@ -91,6 +91,17 @@ func why_not() -> String:
 	return "A house or a townsman in the quiet streets was harmed" if _harmed else "The quiet streets were not kept in peace to the end"
 
 
+## Mission Talk: the quarter's centre is what a danger near is feared for.
+func talk_cast(cast: TalkCast) -> void:
+	super(cast)
+	if centre != Vector2.INF:
+		cast.places.append(centre)
+
+
+func _talk_held() -> bool:
+	return held()
+
+
 ## The ring's standing structures at bind (a Ruin wish heard later avoids them).
 func places() -> Array[Structure]:
 	var out := super()

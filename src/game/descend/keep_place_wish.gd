@@ -122,6 +122,18 @@ func held() -> bool:
 	return target != null and not _check_harm()
 
 
+## Mission Talk: the building is what a danger near is feared for.
+func talk_cast(cast: TalkCast) -> void:
+	super(cast)
+	if is_instance_valid(target):
+		cast.places.append(target.center())
+
+
+## The harm already noted, not held(): that one notes a new harm, and the talk only reads.
+func _talk_held() -> bool:
+	return target != null and not _harmed
+
+
 func places() -> Array[Structure]:
 	var out := super()
 	if is_instance_valid(target):

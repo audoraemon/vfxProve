@@ -187,6 +187,13 @@ func people() -> Array[Person]:
 	return out
 
 
+## Mission Talk: the brother of the wish `brother`, while he is still in the town. The family and the friend have no words.
+func talk_cast(cast: TalkCast) -> void:
+	super(cast)
+	if def != null and def.id == "brother" and not _out:
+		_talk_put(cast, &"brother", target)
+
+
 ## `p` stands within EXIT_REACH of a way out (v0.11 M5, the old step's test).
 static func _at_exit(p: Person) -> bool:
 	for e in exits():

@@ -182,6 +182,15 @@ func _walkers() -> Array[Person]:
 	return out
 
 
+## Mission Talk: everyone sent to the door; `act` once they are set out.
+func talk_cast(cast: TalkCast) -> void:
+	super(cast)
+	for v: Variant in crew:
+		_talk_put(cast, &"bailiff", v)
+	if status == Status.PENDING and engaged:
+		cast.now[&"act"] = true
+
+
 ## Sends `p` to the door, noting whether his mind took it as an errand.
 func _send(p: Person) -> void:
 	p.go_duty(home)

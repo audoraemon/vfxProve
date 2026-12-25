@@ -104,6 +104,12 @@ func people() -> Array[Person]:
 	return out
 
 
+## Mission Talk: the marked one, by the tax collector's role: of this kind only that wish has words.
+func talk_cast(cast: TalkCast) -> void:
+	super(cast)
+	_talk_put(cast, &"collector", target)
+
+
 func _on_killed(e: DummyEnemy, _kind: StringName) -> void:
 	if e == target and not _dead and _fell_at == Vector2.INF:
 		_fell_at = e.ground_pos

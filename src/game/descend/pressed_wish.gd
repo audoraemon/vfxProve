@@ -114,6 +114,16 @@ func people() -> Array[Person]:
 	return out
 
 
+## Mission Talk: the one taken is the wisher's son.
+func _talk_son() -> StringName:
+	return &"son"
+
+
+## Mission Talk: both of the press-gang.
+func _talk_men() -> Array:
+	return [soldier, mate]
+
+
 ## The press-gang still standing (v0.11 M3).
 func _men() -> Array[Person]:
 	var out: Array[Person] = []

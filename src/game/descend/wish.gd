@@ -15,6 +15,10 @@ const UNANSWERED := "Their prayer goes unanswered"
 const NOT_LAY := [CitizenProfile.Role.CLERGY, CitizenProfile.Role.ENGINEER, CitizenProfile.Role.BELLKEEPER,
 	CitizenProfile.Role.WATCHMAN, CitizenProfile.Role.MAYOR, CitizenProfile.Role.NOBLE, CitizenProfile.Role.MONK,
 	CitizenProfile.Role.CHILD]  # the children (Children) are never cast in a part
+## Mission Talk: the moments a wish can report (MissionTalk adds its own, SceneText.OWN_MOMENTS) and the roles its people take.
+const TALK_MOMENTS: Array[StringName] = [&"open", &"granted", &"failed", &"held", &"act", &"dragged"]
+const TALK_ROLES: Array[StringName] = [&"wisher", &"child", &"soldier", &"son", &"bailiff", &"neighbour", &"bully", &"collector",
+	&"brother"]
 
 var def: WishDef
 ## The Civilization Trait whose night hears this wish, set before choose(); null for an ordinary wish (Trait Wishes).
@@ -144,9 +148,31 @@ func hud_text(_rules: Rules) -> String:
 	return "%s%s (+%d)" % [def.text, trait_tag(), reward]
 
 
-## Mission Talk: puts the one who prays, those the wish is about and how it stands into `_cast`. Read only.
-func talk_cast(_cast: TalkCast) -> void:
-	pass
+## Mission Talk: puts the one who prays, those the wish is about and how it stands into `cast`. Read only. A kind calls
+## this and adds its own people, moments and places.
+func talk_cast(cast: TalkCast) -> void:
+	_talk_put(cast, &"wisher", wisher)
+	match status:
+		Status.DONE:
+			cast.now[&"granted"] = true
+		Status.FAILED:
+			cast.now[&"failed"] = true
+		_:
+			cast.now[&"open"] = true
+			if _talk_held():
+				cast.now[&"held"] = true
+
+
+## Virtual: held(), for the talk. Not held() itself, which in some kinds notes a harm as it reads: a keep kind answers
+## here without writing.
+func _talk_held() -> bool:
+	return false
+
+
+## `v` takes `role` while he lives: the dead and the freed say nothing.
+static func _talk_put(cast: TalkCast, role: StringName, v: Variant) -> void:
+	if MissionDirector._alive(v):
+		cast.put(role, v)
 
 
 ## The map's tags while open (spec §5.1-§5.2): the act's targets first, then the wisher, WISH.

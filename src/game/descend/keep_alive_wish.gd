@@ -63,6 +63,17 @@ func held() -> bool:
 	return not _ids.is_empty() and not _dead and (won or not bool(def.params.get("after_win", false)))
 
 
+## Mission Talk: those of the group still living in the town (by id: a man who left is freed).
+func talk_cast(cast: TalkCast) -> void:
+	super(cast)
+	for id in _ids:
+		_talk_put(cast, &"soldier", instance_from_id(id))
+
+
+func _talk_held() -> bool:
+	return held()
+
+
 ## One plain line for a failed or unanswered wish (C15); params "why_dead" and "why_open" give its words.
 func why_not() -> String:
 	if _dead:

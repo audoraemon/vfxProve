@@ -129,6 +129,15 @@ func people() -> Array[Person]:
 	return out
 
 
+## Mission Talk: while the wish is open, the neighbours still to be brought -- not one who believes, nor one being shown a
+## wonder just now; once it ends, every living one.
+func talk_cast(cast: TalkCast) -> void:
+	super(cast)
+	for p: Variant in neighbours:
+		if MissionDirector._alive(p) and (status != Status.PENDING or not (believing.has(p) or _seen.has(p))):
+			cast.put(&"neighbour", p)
+
+
 ## A cast of any power landing within SEE of a neighbour out of doors is a wonder he has seen (Wish Rework spec §4, as Show yourself to my
 ## family is seen); if it leaves him unhurt -- his health no lower than it was at the cast once SETTLE seconds have passed -- he believes.
 func on_cast(_key: String, at: Vector2) -> void:

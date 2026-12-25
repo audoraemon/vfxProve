@@ -92,6 +92,28 @@ static func _soldier_near(crowd: Crowd, at: Vector2, taken: Array) -> Person:
 	return best
 
 
+## Mission Talk: the child and the soldier; `act` once the soldier is set out, `dragged` once he has the child.
+func talk_cast(cast: TalkCast) -> void:
+	super(cast)
+	_talk_put(cast, _talk_son(), child)
+	for v: Variant in _talk_men():
+		_talk_put(cast, &"soldier", v)
+	if status == Status.PENDING and engaged:
+		cast.now[&"act"] = true
+		if dragging:
+			cast.now[&"dragged"] = true
+
+
+## Virtual: the role of the one who is taken.
+func _talk_son() -> StringName:
+	return &"child"
+
+
+## Virtual: the men sent for him, living or not.
+func _talk_men() -> Array:
+	return [soldier]
+
+
 func people() -> Array[Person]:
 	var out := super()
 	for p: Variant in [child, soldier]:

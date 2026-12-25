@@ -66,6 +66,13 @@ func people() -> Array[Person]:
 	return out
 
 
+## Mission Talk: everyone to frighten.
+func talk_cast(cast: TalkCast) -> void:
+	super(cast)
+	for v: Variant in targets:
+		_talk_put(cast, &"bully", v)
+
+
 ## Granted the moment every target is frightened while he lives unhurt; failed once any is dead or hurt -- judged before his mind, so
 ## a blow that panics him fails it rather than grants it (v0.11 M3). A target who was frightened and then left the town (his body
 ## freed) counts as freed, which is what the wish asks for; one who left before he was frightened fails it (Trait Wishes, spec 5.6).

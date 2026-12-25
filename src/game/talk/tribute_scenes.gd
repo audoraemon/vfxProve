@@ -74,6 +74,7 @@ const ROWS: Array = [
 	{"when": &"won", "kind": &"stage", "set": &"door", "say": [[&"home", "It's quiet. Is it over?"], [&"home", "Take the coin out of the flour."]]},
 
 	# --- The last line of a lost night ----------------------------------------------------------------------------------------------------------
+	{"when": &"end_quota", "kind": &"last", "say": [[&"collector", "That's enough. The King will be pleased."]]},
 	{"when": &"end_quota", "kind": &"last", "say": [[&"witness", "The King has enough. This month.", {"mood": &"sorrow"}]]},
 	{"when": &"end_dawn", "kind": &"last", "say": [[&"collector", "Tomorrow we knock again."]]},
 

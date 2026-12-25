@@ -13,7 +13,7 @@ const ROWS: Array = [
 	{"when": &"round", "kind": &"stage", "set": &"street", "say": [[&"bystander", "We paid last month."], [&"collector", "And you did it so well."]]},
 	{"when": &"round", "kind": &"stage", "set": &"street", "say": [[&"bystander", "What does the King need it for?"], [&"collector", "For being King."]]},
 	{"when": &"round", "kind": &"stage", "set": &"street", "say": [[&"collector", "You there. Where do you live?"], [&"bystander", "Nowhere. Far away."]]},
-	{"when": &"round", "kind": &"stage", "set": &"wait", "say": [[&"home", "Blow out the candle. He's coming."]]},
+	{"when": &"round", "kind": &"stage", "set": &"wait", "say": [[&"home", "Stop breathing. He's coming."]]},
 	{"when": &"round", "kind": &"stage", "set": &"wait", "say": [[&"home", "Not our door. Please, not our door."]]},
 	{"when": &"round", "kind": &"stage", "set": &"wait", "say": [[&"home", "I counted it again. It's still not enough."]]},
 	{"when": &"round", "kind": &"stage", "set": &"wait2", "say": [[&"home", "Put it in the flour."], [&"home", "No. They always look in the flour."]]},
@@ -48,7 +48,7 @@ const ROWS: Array = [
 
 	# --- What the player does ---------------------------------------------------------------------------------------------------------------
 	{"when": &"one_down", "kind": &"react", "say": [[&"collector", "One of us is missing. Who saw him?", {"mood": &"worry"}], [&"bystander", "Nobody. Ask the next street."]]},
-	{"when": &"one_down", "kind": &"react", "say": [[&"collector", "They gave me his doors too. Of course.", {"mood": &"worry"}]]},
+	{"when": &"one_down", "kind": &"react", "say": [[&"collector", "And who does the work now? Me.", {"mood": &"worry"}]]},
 	{"when": &"one_down", "kind": &"react", "set": &"doors", "say": [[&"home", "Is that one less knocking tonight?"]], "needs": [&"night"]},
 	{"when": &"one_down", "kind": &"react", "set": &"doors", "say": [[&"home", "One of them never came. Good."]]},
 	{"when": &"last_one", "kind": &"react", "say": [[&"collector", "Am I the only one left?", {"mood": &"fear"}]]},
@@ -74,7 +74,7 @@ const ROWS: Array = [
 	{"when": &"won", "kind": &"stage", "set": &"door", "say": [[&"home", "It's quiet. Is it over?"], [&"home", "Take the coin out of the flour."]]},
 
 	# --- The last line of a lost night ----------------------------------------------------------------------------------------------------------
-	{"when": &"end_quota", "kind": &"last", "say": [[&"witness", "That was our coin going in there.", {"mood": &"sorrow"}]]},
+	{"when": &"end_quota", "kind": &"last", "say": [[&"witness", "There it goes. All of it.", {"mood": &"sorrow"}]]},
 	{"when": &"end_dawn", "kind": &"last", "say": [[&"collector", "Tomorrow we knock again."]]},
 
 	# --- Between the moments ----------------------------------------------------------------------------------------------------------------------

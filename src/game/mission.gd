@@ -867,6 +867,7 @@ func _talk_act() -> void:
 		_mission_talk = MissionTalk.new().setup(_talk, _crowd, _talk_seed)
 		_mission_talk.name = "MissionTalk"
 		add_child(_mission_talk)  # after the town's talk, whose people it borrows
+		_mission_talk.intro = in_intro
 	_talk_memory.watch(_crowd, _bf.ctx.env, _bf.ctx.field)
 	_talk.attach(_rules, _bf.ctx.env)
 	_mission_talk.attach(_rules)

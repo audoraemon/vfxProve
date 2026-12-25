@@ -18,6 +18,7 @@ static func run(t) -> void:
 	TownTalk.forced = true  # stands in for --talk: the runner is headless
 	Settings.live_talk = true
 	await _made(t)
+	await _intro(t)
 	await _acts(t)
 	await _restart_and_leaving(t)
 	await _pause(t)
@@ -137,6 +138,21 @@ static func _made(t) -> void:
 	t.check(m._mission_talk == null and _talks_of(m).is_empty(), "nor on a restart")
 	await TM._end(t, m)
 	TownTalk.enabled = true
+
+
+## The first words' clock stands during the intro: nobody speaks in the moment the player gets the camera.
+static func _intro(t) -> void:
+	var m: Mission = await TM._start(t, MissionBook.TRIAL)
+	var talk := m._mission_talk
+	m._intro_left = 30.0
+	var before := talk._clock
+	talk.step(8.0)
+	t.check(talk._clock == before, "the clock stands in the intro (%.2f -> %.2f)" % [before, talk._clock])
+	m._intro_left = 0.0
+	talk.step(1.0)
+	t.check(is_equal_approx(talk._clock, before + 1.0), "and runs once the night has begun")
+	t.check(talk.rows.has(TrialScenes.ROWS[0]), "The Trial's words are read")
+	await TM._end(t, m)
 
 
 static func _acts(t) -> void:

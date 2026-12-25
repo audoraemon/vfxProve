@@ -1488,6 +1488,11 @@ func teardown() -> void:
 
 # --- reads (they change nothing) ---
 
+## Mission Talk: the words of The Trial's people.
+func talk_rows() -> Array:
+	return TrialScenes.ROWS
+
+
 ## Mission Talk: who is who tonight and which of TALK_MOMENTS are true now. Read only; MissionTalk adds its own moments.
 func talk_cast(cast: TalkCast) -> void:
 	_talk_platform(cast)

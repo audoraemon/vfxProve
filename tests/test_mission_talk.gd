@@ -9,9 +9,13 @@ const UNSEEN := Rect2(900000, 900000, 10, 10)
 
 class Director extends MissionDirector:
 	var stub := TalkCast.new()
+	var own: Array = []
 
 	func talk_cast(cast: TalkCast) -> void:
 		TestCopy.copy(stub, cast)
+
+	func talk_rows() -> Array:
+		return own
 
 
 class Prayer extends Wish:
@@ -80,6 +84,10 @@ static func run(t) -> void:
 	_no_open_for_the_unable(t)
 	_kept_scene_asked_again(t)
 	_every_third_frame(t)
+	_hidden_and_over(t)
+	_answers_near(t)
+	_line_before_replaced(t)
+	_directors_rows(t)
 	_cost(t)
 
 
@@ -238,6 +246,8 @@ static func _problems(t) -> void:
 		_row(&"run", &"trial", [_a("x")], {"keep": [1]}),
 		_row(&"quiet", &"preach", [_a("x")], {"set": &"a"}),
 		_row(&"stage", &"preach", [_a("x")], {"nedes": []}),
+		_row(&"last", &"end_verdikt", [_a("x")]),
+		_row(&"last", &"after_end_nothing", [_a("x")]),
 	]
 	for row: Dictionary in bad:
 		t.check(not SceneText.problems(row, roles, moments).is_empty(), "a bad row is found: %s" % row)
@@ -1356,6 +1366,136 @@ static func _every_third_frame(t) -> void:
 	t.check(mine.size() == 3 and towns.size() == 3, "a step every third frame (%s, %s)" % [mine, towns])
 	t.check(mine.all(func(f: int) -> bool: return not towns.has(f)), "never in the town talk's frame")
 	_end(w)
+
+
+## M-R37: a scene that is hidden ends at the look that finds its moment over; the reaction that waited is said once the
+## player looks again.
+static func _hidden_and_over(t) -> void:
+	for how: String in ["folded", "unreadable"]:
+		for kind: StringName in [&"stage", &"run"]:
+			var w := _world()
+			_two(w)
+			var more := {"keep": [1, 0]} if kind == &"run" else {}
+			w.talk.rows = [_row(kind, &"preach", [_a("s1"), _h("s2")], more), _row(&"react", &"fell", [_h("r1")])]
+			_begin(w)
+			w.cast.now[&"preach"] = true
+			_until(w, func() -> bool: return _say(w) == "s1")
+			var name := "%s %s" % [how, kind]
+			t.check(not w.town._lent.is_empty() and (w.p[0] as Person).acting >= 0, "%s: its people are lent and posed" % name)
+			w.talk.folded = how == "folded"
+			w.talk.readable = how != "unreadable"
+			_run(w, 1.0)
+			t.check(_say(w) == "s1", "%s: still true, it stands" % name)
+			w.cast.now.erase(&"preach")
+			w.cast.now[&"fell"] = true
+			_run(w, MissionTalk.LOOK_EVERY + 0.1)
+			t.check(w.talk.loud == null, "%s: over while hidden: it ends at the next look: %s" % [name, _say(w)])
+			t.check(w.town._lent.is_empty() and (w.p[0] as Person).acting == -1 and (w.p[1] as Person).acting == -1,
+				"%s: nobody is lent or posed" % name)
+			_run(w, 2.0)
+			t.check(w.talk.loud == null, "%s: nothing while hidden" % name)
+			w.talk.folded = false
+			w.talk.readable = true
+			_run(w, 12.0)
+			t.check(_said(w) == ["s1", "r1"], "%s: the line does not come back, the reaction is said: %s" % [name, _said(w)])
+			_end(w)
+
+
+## M-R38: who answers must be near enough at each next line and when a quiet scene opens. A voice keeps its own rules.
+static func _answers_near(t) -> void:
+	var off := Vector2(MissionTalk.APART + 0.5, 0.0)
+	var w := _world()
+	_two(w)
+	w.talk.rows = [_row(&"stage", &"preach", [_a("s1"), _h("s2")])]
+	_begin(w)
+	w.cast.now[&"preach"] = true
+	_until(w, func() -> bool: return _say(w) == "s1")
+	_stand(w.p[1], w.at + off)
+	_run(w, 8.0)
+	t.check(_said(w) == ["s1"] and w.talk.loud == null and w.town._lent.is_empty(), "the answerer has gone too far: %s" % [_said(w)])
+	_end(w)
+	# A quiet scene: at its opening, and between its lines.
+	for when: String in ["open", "line"]:
+		w = _world()
+		_two(w)
+		w.talk.rows = [_row(&"quiet", &"preach", [_a("q1"), _h("q2")])]
+		_begin(w)
+		w.cast.now[&"preach"] = true
+		_until(w, func() -> bool: return w.talk.quiet.size() == 1)
+		var s: MissionTalk.Scene = w.talk.quiet[0]
+		if when == "open":
+			_stand(w.p[1], w.at + off)
+			w.talk.open(s)
+			t.check(not w.talk.quiet.has(s) and w.talk.log.is_empty(), "too far to open: %s" % [_said(w)])
+		else:
+			w.talk.open(s)
+			_stand(w.p[1], w.at + off)
+			_run(w, 8.0)
+			t.check(_said(w) == ["q1"] and not w.talk.quiet.has(s), "too far for the second line: %s" % [_said(w)])
+		_end(w)
+	# A voice with no body answers from where it is, however far the one who asked has walked.
+	w = _world()
+	w.cast.put(&"accuser", w.p[0])
+	w.cast.voices[&"hesta"] = w.at + Vector2(1.0, 0.0)
+	w.talk.rows = [_row(&"stage", &"preach", [_a("s1"), _h("s2")])]
+	_begin(w)
+	w.cast.now[&"preach"] = true
+	_until(w, func() -> bool: return _say(w) == "s1")
+	_stand(w.p[0], w.at - off)
+	_run(w, 8.0)
+	t.check(_said(w) == ["s1", "s2"], "a voice keeps its own rules: %s" % [_said(w)])
+	_end(w)
+	# A run scene gives up the lines of one who has gone too far from the one it is about.
+	w = _world()
+	_two(w)
+	w.talk.rows = [_row(&"run", &"trial", [_a("l1"), _h("l2"), _a("l3"), _h("l4")], {"keep": [3, 1, 0, 2]})]
+	_begin(w)
+	w.cast.now[&"trial"] = true
+	_until(w, func() -> bool: return _say(w) == "l1")
+	_stand(w.p[0], w.at - off)
+	_run(w, 16.0)
+	t.check(_said(w) == ["l1", "l2", "l4"], "and the run goes on without him: %s" % [_said(w)])
+	_end(w)
+
+
+## The line before is never drawn over one who has taken the slot of the one who said it.
+static func _line_before_replaced(t) -> void:
+	var w := _world(3)
+	w.cast.put(&"accuser", w.p[0])
+	w.cast.put(&"accuser", w.p[2])
+	w.cast.put(&"hesta", w.p[1])
+	w.talk.rows = [_row(&"run", &"trial", [_a("c1"), _h("h1"), _a("c2"), _h("end")], {"keep": [3, 0, 1, 2]})]
+	_begin(w)
+	w.cast.now[&"trial"] = true
+	_until(w, func() -> bool: return _say(w) == "c1")
+	(w.p[0] as Person).state = DummyEnemy.State.DEAD
+	_until(w, func() -> bool: return _say(w) == "h1", 8.0)
+	var s: MissionTalk.Scene = w.talk.loud
+	t.check(_say(w) == "h1" and s.people.has(w.p[2]), "another takes the slot: %s" % _say(w))
+	t.check(s != null and s.before() == "" and s.speaker_before() == null and s.voice_before() == Vector2.INF,
+		"the dead man's line is not drawn over him")
+	_until(w, func() -> bool: return _say(w) == "c2", 8.0)
+	t.check(_say(w) == "c2" and s.before() == "h1" and s.speaker_before() == w.p[1], "the next line before is as ever")
+	_end(w)
+
+
+## The mission's director gives its words: a mission needs no edit of the talk.
+static func _directors_rows(t) -> void:
+	var w := _world()
+	_two(w)
+	var row := _row(&"stage", &"preach", [_a("our own")])
+	w.director.own = [row]
+	w.talk._own_rows = false
+	w.talk.attach(w.rules)
+	t.check(w.talk.rows.has(row) and w.talk.rows.has(WishScenes.ROWS[0]) and not w.talk.rows.has(TrialScenes.ROWS[0]),
+		"the director's rows and the wishes'")
+	_begin(w)
+	w.cast.now[&"preach"] = true
+	_run(w, 1.0)
+	t.check(_said(w) == ["our own"], "and they are said: %s" % [_said(w)])
+	_end(w)
+	t.check(MissionDirector.new().talk_rows().is_empty(), "a mission with no words has none")
+	t.check(TrialDirector.new().talk_rows() == TrialScenes.ROWS, "The Trial has its own")
 
 
 static func _cost(t) -> void:

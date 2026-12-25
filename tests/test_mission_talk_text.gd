@@ -17,6 +17,8 @@ static func run(t) -> void:
 	_wishes(t)
 	_lines(t)
 	_days(t)
+	_facts(t)
+	_ends(t)
 
 
 static func _trial(t) -> void:
@@ -88,6 +90,40 @@ static func _days(t) -> void:
 		for said: Array in row.say:
 			t.check(tonight.search(said[1]) == null or &"night" in needs, "only in the dark: %s" % said[1])
 			t.check(today.search(said[1]) == null or &"day" in needs, "only by day: %s" % said[1])
+
+
+## The Trial's rows that the final review found untrue at some moment.
+static func _facts(t) -> void:
+	for words: String in ["Nobody goes home before she is judged.", "We wait. All night, if we must.", "We wait. All day, if we must.",
+			"Don't go! Justice takes time!"]:
+		t.check(&"out" in _with(words).get("not", []), "not once she is out of the town: %s" % words)
+	for words: String in ["It's finished!", "There. Every nail is straight.", "Done. Who pays us?"]:
+		for moment: StringName in [&"judge_up", &"trial", &"stuck"]:
+			t.check(moment in _with(words).get("not", []), "news only before the judge stands there (%s): %s" % [moment, words])
+	t.check(&"known" in _with("Maybe something doesn't want this.").get("needs", []), "only a town that knows says it")
+	t.check(not _with("Where is my crowd? We are not finished!").is_empty(), "true whether the crowd ran or died")
+	# What is left of `stuck` when the girl has got away and the town knows nothing.
+	var left := TrialScenes.ROWS.filter(func(row: Dictionary) -> bool:
+		return row.when == &"stuck" and SceneText.fits(row, {&"stuck": true, &"out": true, &"free": true, &"night": true, &"crowd": true}))
+	t.check(left.size() >= 5, "there is still enough to say (%d)" % left.size())
+
+
+static func _with(words: String) -> Dictionary:
+	for row: Dictionary in TrialScenes.ROWS:
+		if (row.say as Array)[0][1] == words:
+			return row
+	return {}
+
+
+## Every reason The Trial's night can end with may be asked for by a row.
+static func _ends(t) -> void:
+	var def := TrialDirector.make_def()
+	var reasons: Array = def.lose_titles.keys()
+	for o: Objective in def.make_objectives.call():
+		if o.reason != "":
+			reasons.append(o.reason)
+	for reason: String in reasons:
+		t.check(StringName(reason) in SceneText.END_REASONS, "a reason the night ends with: %s" % reason)
 
 
 static func _count(rows: Array, when: StringName) -> int:

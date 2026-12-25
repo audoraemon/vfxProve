@@ -12,6 +12,9 @@ const KINDS: Array[StringName] = [&"run", &"react", &"stage", &"quiet", &"last"]
 ## Moments MissionTalk itself puts into every cast; `was_x`, `after_x` and `end_<reason>` besides.
 const OWN_MOMENTS: Array[StringName] = [&"night", &"day", &"known", &"won", &"half", &"danger", &"ascended"]
 const KEYS: Array[String] = ["when", "kind", "say", "needs", "not", "wish", "set", "won", "keep"]
+## The reasons a night with written words can end with, as Rules gives them: the `end_<reason>` moments a row may ask
+## for. The Trial's; a mission that gets words adds its own.
+const END_REASONS: Array[StringName] = [&"dawn", &"trial", &"verdict", &"hesta"]
 const LETTERS := 42
 const MOODS: Array[StringName] = [&"sorrow", &"anger", &"law", &"daily", &"faith", &"worry", &"fear"]
 const MARKS := {&"sorrow": &"tear", &"anger": &"angry", &"law": &"gavel", &"faith": &"pray", &"daily": &"dots",
@@ -139,7 +142,9 @@ static func _check_moment(out: PackedStringArray, moment: Variant, moments: Arra
 	var name := String(moment)
 	for prefix: String in ["was_", "after_"]:
 		name = name.trim_prefix(prefix)
-	if name.begins_with("end_") or StringName(name) in moments or StringName(name) in OWN_MOMENTS:
+	var known := StringName(name.trim_prefix("end_")) in END_REASONS if name.begins_with("end_") \
+		else StringName(name) in moments or StringName(name) in OWN_MOMENTS
+	if known:
 		return
 	out.append("unknown moment %s" % moment)
 

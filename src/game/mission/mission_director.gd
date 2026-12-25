@@ -165,6 +165,11 @@ func talk_cast(_cast: TalkCast) -> void:
 	pass
 
 
+## Mission Talk: the written scenes of this mission's people (rows as SceneText reads them); none by default.
+func talk_rows() -> Array:
+	return []
+
+
 ## What the HUD points out on the map (v0.10 M6, spec §2.2): MapTags, the most important first -- a label that would
 ## overlap one before it is left out. None by default. Only reads: it changes nothing and draws no random numbers.
 func tags() -> Array[MapTag]:

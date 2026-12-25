@@ -61,6 +61,8 @@ class Scene extends TownTalk.Talk:
 	var prayer := 0
 	## The places in row.say of the lines said, as `lines` has them.
 	var says: Array = []
+	## Slot -> how many lines had been said when another took it: the lines before that are not its present speaker's.
+	var taken_over := {}
 	## What is spent once it has begun; `set_key` "" when nothing besides.
 	var key := ""
 	var set_key := ""
@@ -82,7 +84,7 @@ class Scene extends TownTalk.Talk:
 		return SceneText.mood(row, says[i])
 
 	func _answers() -> bool:
-		return line > 0 and line < by.size() and by[line - 1] != by[line]
+		return line > 0 and line < by.size() and by[line - 1] != by[line] and line - 1 >= int(taken_over.get(by[line - 1], 0))
 
 
 ## Null: nobody speaks out loud.
@@ -107,6 +109,8 @@ var folded := false:
 		if value != folded:
 			folded = value
 			_stale = true
+## True while the night's intro runs: nobody is heard then, and the clock of the first words stands.
+var intro := Callable()
 ## The rows scenes are taken from; a test sets its own.
 var rows: Array = []:
 	set(value):
@@ -214,8 +218,8 @@ func attach(rules: Rules) -> void:
 	_night = memory != null and memory.about(&"daily", Vector2.ZERO, 0.0).get("light", &"day") == &"night"
 	if not _own_rows:
 		var own: Array = []
-		if rules.mission != null and String(MissionBook.split_city(rules.mission.id)[0]) == "trial":
-			own.append_array(TrialScenes.ROWS)
+		if rules.director != null:
+			own.append_array(rules.director.talk_rows())
 		own.append_array(WishScenes.ROWS)
 		rows = own
 		_own_rows = false
@@ -298,7 +302,8 @@ func _exit_tree() -> void:
 
 ## `delta` seconds of everything.
 func step(delta: float) -> void:
-	_clock += delta
+	if not (intro.is_valid() and intro.call()):
+		_clock += delta
 	if not is_instance_valid(_crowd):
 		return
 	if not Settings.live_talk:
@@ -356,8 +361,8 @@ func calling() -> Array:
 func open(s: Scene) -> void:
 	if not quiet.has(s) or not s.lines.is_empty():
 		return
-	# Its speaker may be able to say nothing since the last time he was asked: he is asked now.
-	if _said.has(s.key) or not _holds(s):
+	# Its speaker may be able to say nothing since the last time he was asked, or its answerer have walked off: asked now.
+	if _said.has(s.key) or not _holds(s) or not range(s.people.size()).all(func(i: int) -> bool: return _near(s, i)):
 		_drop_quiet(s, false)
 		return
 	_said[s.key] = true
@@ -398,6 +403,10 @@ func _refresh(source: int) -> void:
 	if cast == null:
 		return
 	_edges(source, cast)
+	# M-R37: a hidden scene ends at the look that finds its moment over. One the player can read ends with its line.
+	if loud != null and loud.source == source and (folded or not readable) \
+			and not (SceneText.fits(loud.row, cast.now) and _allowed(loud.row, source, cast.now.has(&"won"))):
+		_end_loud()
 	_gather(source, cast)
 	_keep_quiet(source, cast)
 
@@ -814,9 +823,22 @@ func _can(s: Scene, i: int) -> bool:
 	return is_instance_valid(p) and (_awake(p) if s.loose.has(s.keys[i]) else _able(p))
 
 
+## Near enough to answer (M-R38): the one in slot `i` of `s` stands within APART of the others who have a body, or only
+## of the one in slot `of`. A voice with no body keeps its own rules, and so does a `last` witness, who nobody answers.
+func _near(s: Scene, i: int, of := -1) -> bool:
+	var p: Variant = s.people[i]
+	if not is_instance_valid(p):
+		return true
+	for k in s.people.size():
+		var other: Variant = s.people[k]
+		if (of < 0 or k == of) and is_instance_valid(other) and (other as Person).ground_pos.distance_to((p as Person).ground_pos) > APART:
+			return false
+	return true
+
+
 ## Whether slot `i` of the `run` scene being said has a speaker: its own, or another of the role found now.
 func _speaker_for(s: Scene, i: int) -> bool:
-	if _can(s, i):
+	if _can(s, i) and _near(s, i, s.prayer):
 		return true
 	if i == s.prayer or not _casts.has(s.source):
 		return false
@@ -842,6 +864,7 @@ func _speaker_for(s: Scene, i: int) -> bool:
 	var old: Variant = s.people[i]
 	if is_instance_valid(old):
 		_pose(old, -1)
+	s.taken_over[i] = s.lines.size()
 	s.people[i] = who
 	s.places[i] = voice
 	s.ids[i] = 0 if who == null else who.get_instance_id()
@@ -1066,7 +1089,7 @@ func _step_loud(delta: float) -> void:
 	if run:
 		if not _say_run(loud):
 			_end_loud()
-	elif loud.says.size() < loud.row.say.size():
+	elif loud.says.size() < loud.row.say.size() and _near(loud, loud.keys.find(loud.row.say[loud.says.size()][0])):
 		_say(loud, loud.says.size())
 	else:
 		_end_loud()
@@ -1225,7 +1248,8 @@ func _step_quiet(delta: float) -> void:
 		if s.waited < s.hold:
 			continue
 		var cast := _read(s.source)
-		if cast == null or s.says.size() >= s.row.say.size() or not SceneText.fits(s.row, cast.now):
+		if cast == null or s.says.size() >= s.row.say.size() or not SceneText.fits(s.row, cast.now) \
+				or not _near(s, s.keys.find(s.row.say[s.says.size()][0])):
 			_drop_quiet(s, true)
 		else:
 			_say(s, s.says.size())

@@ -201,7 +201,7 @@ func _puff(p: Person) -> void:
 	puff.rng.seed = _fx_rng.randi()
 	puff.shape = PixelParticles.Shape.PUFF
 	puff.ramp = PackedColorArray(PestilenceFx.MIASMA)
-	puff.position = Iso.ground_to_screen(p.ground_pos)
+	puff.position = p.foot_px()
 	puff.drag = 1.4
 	puff.gravity = -14.0
 	layer.add_child(puff)
@@ -282,7 +282,7 @@ func build_glow(pulse: float) -> Dictionary:
 			continue
 		var c := p.sick_color()
 		var base := fill_pts.size()
-		var centre := Iso.ground_to_screen(p.ground_pos)
+		var centre := p.foot_px()
 		fill_pts.append(centre)
 		fill_cols.append(Color(c, fill_a))
 		for k in GLOW_SEGMENTS:

@@ -281,7 +281,7 @@ func _reap(when: float) -> void:
 	if first_kill_at < 0.0:
 		first_kill_at = when
 	if DominionParts.staged(self):
-		FxParts.smoke(self, Iso.ground_to_screen(p.ground_pos), 5.0, 24.0, 0.3, Vector2(6, 16), Vector2(2, 4), Vector2(0.6, 1.2), Color(0, 0, 0, 0), DUST)
+		FxParts.smoke(self, p.foot_px(), 5.0, 24.0, 0.3, Vector2(6, 16), Vector2(2, 4), Vector2(0.6, 1.2), Color(0, 0, 0, 0), DUST)
 
 
 ## Every death in the district during the span adds a ghost to the horde where the body fell (_ghost_at()), and every

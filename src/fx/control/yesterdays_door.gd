@@ -225,7 +225,7 @@ class Ghosts extends Node2D:
 				var p := fx.chosen[i]
 				if not is_instance_valid(p) or not p.is_alive():
 					continue
-				var from := Iso.ground_to_screen(p.ground_pos)
+				var from := p.foot_px()
 				var to := Iso.ground_to_screen(fx.ghost_to(i))
 				if from.distance_to(to) < 2.0:
 					continue

@@ -40,6 +40,7 @@ func _reset_world() -> void:
 	Children.enabled = false  # nor its children; test_children turns them on
 	TownTalk.enabled = false  # nor its talk; test_town_talk steps its own
 	TownTalk.forced = false
+	ElbowRoom.forced = false
 	TownTalk.open_all = false
 	Settings.live_talk = true
 	Settings.live_zoom_out = Settings.ZOOM_OUT_NEAR

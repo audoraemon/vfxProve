@@ -130,6 +130,8 @@ var _talk: TownTalk
 var _talk_layer: TalkLayer
 ## Mission Talk: the mission's and the wishes' people say their written scenes; made and dropped with Town Talk.
 var _mission_talk: MissionTalk
+## Keeps people from being drawn on top of each other; null in a run nobody plays.
+var _elbow_room: ElbowRoom
 var _talk_seed := 0
 ## The god's last nights in this town (TownMemory.entry(), newest first) and the nights until its crusade comes (-1: none
 ## announced), for the talk. Game sets both before start(); only an Endless Night has any.
@@ -830,6 +832,13 @@ func _build_act(loadout: PackedStringArray) -> void:
 	_held_banners = held
 	set_ui_hidden(ui_hidden)  # a new act or a restart keeps the interface as the player left it
 	_talk_act()  # last: what it makes comes after every node whose instance order feeds a stagger
+	if ElbowRoom.allowed(OS.get_cmdline_user_args()):
+		if _elbow_room == null:
+			_elbow_room = ElbowRoom.new()
+			_elbow_room.name = "ElbowRoom"
+			add_child(_elbow_room)
+		_elbow_room.setup(_crowd, not City.current() is WarFieldCity)
+		move_child(_elbow_room, -1)  # after the crowd: it looks when the people have moved
 
 
 ## Whether this night has Town Talk: not in a memory, a pocket or a war, nor where TownTalk.allowed() says no (headless,

@@ -38,7 +38,7 @@ static func near(field: EnemyField, at: Vector2, r: float, most := 9999) -> Arra
 		if p != null and not p.inside:
 			out.append(p)
 	out.sort_custom(func(a: Person, b: Person) -> bool:
-		return a.ground_pos.distance_squared_to(at) < b.ground_pos.distance_squared_to(at))
+		return a.seen_ground().distance_squared_to(at) < b.seen_ground().distance_squared_to(at))
 	return out.slice(0, most)
 
 

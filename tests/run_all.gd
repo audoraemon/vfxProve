@@ -331,6 +331,7 @@ const SUITES := [
 	"res://tests/test_fair_life.gd",
 	"res://tests/test_town_talk_text.gd",
 	"res://tests/test_town_talk.gd",
+	"res://tests/test_elbow_room.gd",
 	"res://tests/test_talk_layer.gd",
 	"res://tests/test_town_talk_mission.gd",
 	"res://tests/test_mission_talk.gd",
@@ -630,6 +631,7 @@ func _reset_world() -> void:
 	Children.enabled = false  # nor its children; test_children turns them on
 	TownTalk.enabled = false  # nor its talk; test_town_talk steps its own
 	TownTalk.forced = false
+	ElbowRoom.forced = false
 	TownTalk.open_all = false
 	Settings.live_talk = true
 	Settings.live_zoom_out = Settings.ZOOM_OUT_NEAR  # the zoom-out limit a suite set

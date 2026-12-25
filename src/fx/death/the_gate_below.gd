@@ -361,7 +361,7 @@ func _take(p: Person, arm: Arm, when: float, body: Remains.Remain = null) -> voi
 			ctx.crowd.add_alarm(TAKE_ALARM)
 	if not DominionParts.staged(self):
 		return
-	var sp := Iso.ground_to_screen(p.ground_pos)
+	var sp := p.foot_px()
 	FxParts.smoke(self, sp, 6.0, 30.0, 0.3, Vector2(8, 20), Vector2(2, 4), Vector2(0.5, 1.0), Color(0, 0, 0, 0), DUST)
 	FxParts.debris(self, sp, 5, 4.0, Vector2(20, 60), BONE_CHIPS, Vector2(1.0, 2.0), true)
 

@@ -1326,7 +1326,7 @@ func _draw_aim() -> void:
 				_disc(_press, float(a.r), COL_DIVINE_FILL, COL_DIVINE)
 				draw_line(first, _press, COL_FAINT, -1.0)
 				for p in CongregationFx.drawn(_crowd._field, _press):
-					_ring(p.ground_pos, 0.18, COL_DIVINE)
+					_ring(_feet(p), 0.18, COL_DIVINE)
 			else:
 				_place_mark(_press, edge)
 		"path":
@@ -1370,11 +1370,11 @@ func _draw_aim() -> void:
 				else:
 					_disc(_press, SacredSanctuaryFx.CIRCLE_R, COL_DIVINE_FILL, COL_DIVINE)
 				for p in SacredSanctuaryFx.picked_at(_crowd._field, first, _lv("sanctuary", "PICK_R", SacredSanctuaryFx.PICK_R), int(_lv("sanctuary", "MAX_GUARDS", SacredSanctuaryFx.MAX_GUARDS))):
-					_ring(p.ground_pos, 0.18, COL_DIVINE)
+					_ring(_feet(p), 0.18, COL_DIVINE)
 			else:
 				_ring(_press, float(a.r), edge)
 				for p in SacredSanctuaryFx.picked_at(_crowd._field, _press, _lv("sanctuary", "PICK_R", SacredSanctuaryFx.PICK_R), int(_lv("sanctuary", "MAX_GUARDS", SacredSanctuaryFx.MAX_GUARDS))):
-					_ring(p.ground_pos, 0.18, COL_DIVINE)
+					_ring(_feet(p), 0.18, COL_DIVINE)
 		"lanepick":
 			# The way in: a lane from the press along the drag until the release lays it; then the way out, the same lane,
 			# follows the cursor, and the people standing on the way in are ringed.
@@ -1385,7 +1385,7 @@ func _draw_aim() -> void:
 				var mid := _lane_dir * _lane_len * 0.5
 				draw_line(first + mid, out + mid, COL_FAINT, -1.0)
 				for e in MirrorfoldFx.standing_on(_crowd._field, first, _lane_dir, _lane_len):
-					_ring(e.ground_pos, 0.18, COL_DIVINE)
+					_ring(_feet(e), 0.18, COL_DIVINE)
 			else:
 				var dir := aim_dir()
 				_lane(_press, dir, lane_length(), float(a.half), edge)
@@ -1410,41 +1410,41 @@ func _draw_aim() -> void:
 			if not placed:
 				var who := SaintFx.target_at(_crowd._field, _press)
 				if who != null:
-					_ring(who.ground_pos, 0.3, COL_DIVINE)
+					_ring(_feet(who), 0.3, COL_DIVINE)
 		"doom":
 			# Who it would take.
 			for v in SilentDoom.victims_at(_crowd._field, _press, float(area().get("r", SilentDoom.RADIUS))):
-				_ring(v.ground_pos, 0.22, COL_INNER)
+				_ring(_feet(v), 0.22, COL_INNER)
 		"slumber", "cloak", "dreamless", "shadowplay":
 			# Who it would take, at the size this ground gives (the cast's own pick and its own numbers); the ones the cast would take
 			# at once rather than set to rest or make a shadow of, in the kill colour.
 			for m in veil_ringed(String(_rules.key(slot)), _crowd, _press, _crowd != null and _crowd.in_dark(_press), _rules.level_of(slot)):
-				_ring(m.p.ground_pos, 0.22, COL_MAD if bool(m.kill) else COL_INNER)
+				_ring(_feet(m.p), 0.22, COL_MAD if bool(m.kill) else COL_INNER)
 		"oath", "echo":
 			# Whom it would bind, or start with.
 			for p in OathboundFx.bound_at(_crowd._field, first if placed else _press, 5 if _rules.key(slot) == "echo" else 4):
-				_ring(p.ground_pos, 0.2, COL_DIVINE)
+				_ring(_feet(p), 0.2, COL_DIVINE)
 		"bound":
 			# Whom the first click takes; placed, how far the second may be, and whom it takes -- red when too far.
 			var bond_reach := float(_lv("bound", "REACH", BoundFx.REACH))
 			var one := BoundFx.nearest(_crowd._field, first if placed else _press, BoundFx.PICK_R)
 			if one != null:
-				_ring(one.ground_pos, 0.25, COL_DIVINE)
+				_ring(_feet(one), 0.25, COL_DIVINE)
 				if placed:
-					_ring(one.ground_pos, bond_reach, COL_FAINT)
+					_ring(_feet(one), bond_reach, COL_FAINT)
 					var two := BoundFx.nearest(_crowd._field, _press, BoundFx.PICK_R, one)
 					if two != null:
 						var far := two.ground_pos.distance_to(one.ground_pos) > bond_reach
-						_ring(two.ground_pos, 0.25, COL_CRIMSON if far else COL_DIVINE)
+						_ring(_feet(two), 0.25, COL_CRIMSON if far else COL_DIVINE)
 						draw_line(one.ground_pos, two.ground_pos, COL_CRIMSON if far else COL_FAINT, -1.0)
 		"redefine":
 			# Whom it would name.
 			for p in RedefineFx.named_at(_crowd._field, _press, int(_lv("redefine", "MAX_NAMED", RedefineFx.MAX_NAMED))):
-				_ring(p.ground_pos, 0.22, COL_CRIMSON if String(mode().get("key", "")) == "criminal" else COL_DIVINE)
+				_ring(_feet(p), 0.22, COL_CRIMSON if String(mode().get("key", "")) == "criminal" else COL_DIVINE)
 		"turncoat":
 			var turned := TurncoatFx.target_at(_crowd._field, _press)
 			if turned != null:
-				_ring(turned.ground_pos, 0.25, COL_CRIMSON)
+				_ring(_feet(turned), 0.25, COL_CRIMSON)
 		"voice":
 			match String(mode().get("key", "")):
 				"gather":
@@ -1453,30 +1453,30 @@ func _draw_aim() -> void:
 					# Whom everyone would turn on.
 					var judged := VoiceOfGodFx.judged_at(_crowd._field, _press)
 					if judged != null:
-						_ring(judged.ground_pos, 0.3, COL_CRIMSON)
+						_ring(_feet(judged), 0.3, COL_CRIMSON)
 		"schism":
 			if String(mode().get("key", "")) == "purge":
 				# The condemned.
 				for p in DivineSchismFx.condemned_at(_crowd._field, _press):
-					_ring(p.ground_pos, 0.25, COL_CRIMSON)
+					_ring(_feet(p), 0.25, COL_CRIMSON)
 		"madness":
 			# Who it would take.
 			for p in MadnessBloomFx.victims_at(_crowd._field, _press, _lv("madness", "RADIUS", MadnessBloomFx.RADIUS)):
-				_ring(p.ground_pos, 0.2, COL_MAD)
+				_ring(_feet(p), 0.2, COL_MAD)
 		"pestilence":
 			# Who it would infect.
 			for p in PestilenceFx.victims_at(_crowd._field, _press, float(_lv("pestilence", "INFECT_R", PestilenceFx.INFECT_R)),
 					int(_lv("pestilence", "INFECT_MAX", PestilenceFx.INFECT_MAX))):
-				_ring(p.ground_pos, 0.2, Person.SICK_MOTE)
+				_ring(_feet(p), 0.2, Person.SICK_MOTE)
 		"discord":
 			# Who it would take.
 			for p in DiscordFx.taken(_crowd._field, _press, _lv("discord", "DISCORD_R", DiscordFx.DISCORD_R)):
-				_ring(p.ground_pos, 0.2, Person.COL_DISCORD)
+				_ring(_feet(p), 0.2, Person.COL_DISCORD)
 		"wisp":
 			# Who it would draw -- or, in ENTHRALL, everyone near the light it would hold.
 			var drawn := WillOWisp.enthralled(_crowd._field, _press) if String(mode().get("key", "")) == "enthrall" else WillOWisp.drawn(_crowd._field, _press, int(_lv("wisp", "LURE_MAX", WillOWisp.LURE_MAX)))
 			for p in drawn:
-				_ring(p.ground_pos, 0.18, COL_FAINT)
+				_ring(_feet(p), 0.18, COL_FAINT)
 		"whisper":
 			_draw_whisper()
 		"ember":
@@ -1487,7 +1487,7 @@ func _draw_aim() -> void:
 			if planks != Vector2.INF:
 				_ring(planks, 0.3, COL_INNER)  # (a war's bridge: the spark falls on the planks, whoever stands there)
 			elif alight != null:
-				_ring(alight.ground_pos, 0.25, COL_INNER)
+				_ring(_feet(alight), 0.25, COL_INNER)
 			elif burns != null:
 				var box := burns.footprint.grow(0.08)
 				draw_polyline(PackedVector2Array([box.position, Vector2(box.end.x, box.position.y), box.end,
@@ -1503,12 +1503,12 @@ func _draw_aim() -> void:
 			var marked := DeathMarkFx.target_at(_crowd._field, _press)
 			if marked != null:
 				# One already marked is rung red: the cast would be refused (DeathMarkFx.refusal()).
-				_ring(marked.ground_pos, 0.25, COL_BAD if DeathMarkFx.is_marked(marked) else COL_MAD)
+				_ring(_feet(marked), 0.25, COL_BAD if DeathMarkFx.is_marked(marked) else COL_MAD)
 		"guise":
 			# Who it would guise, each with Death's skull.
 			for p in CorpseGuiseFx.marked_at(_crowd._field, _press, float(_lv("guise", "MARK_R", CorpseGuiseFx.MARK_R)),
 					int(_lv("guise", "MOST", CorpseGuiseFx.MOST))):
-				_death_mark(p.ground_pos, COL_BONE, true)
+				_death_mark(_feet(p), COL_BONE, true)
 		"raise":
 			# Every body in the ring (R28), the ones that will rise with the skull; past the cap, or in SPIRIT a soul-less one, red.
 			for m in ring_marked(_crowd.remains, _press, RaiseTheDeadFx.RING_R, String(mode().get("key", "")) == "spirit", RaiseTheDeadFx.MOST):
@@ -1530,7 +1530,7 @@ func _draw_aim() -> void:
 				_ring(mine, 0.45, COL_ROT if _rules.director.blight_takes(mine) else COL_BAD)
 			elif took.kind == &"person":
 				for p in blight_ill(_crowd, took.p, _crowd != null and _crowd.in_dark(_press), _rules.level_of(slot)):
-					_ring(p.ground_pos, 0.22, COL_ROT)
+					_ring(_feet(p), 0.22, COL_ROT)
 			elif s != null:
 				var r := s.footprint.grow(0.08)
 				for pass_i in 2:
@@ -1554,6 +1554,11 @@ const WHEEL_FILL := Color(0.05, 0.04, 0.02, 0.8)
 const SHADE_GAP := 0.05
 ## Mind Whisper's dotted line, in dashes.
 const WHISPER_DASHES := 8
+
+
+## The ground point a person (or an animal) is drawn at: a ring goes round whom the player sees, not round where he is counted.
+static func _feet(e: Variant) -> Vector2:
+	return (e as DummyEnemy).seen_ground() if e is DummyEnemy else e.ground_pos
 
 
 func _ring(at: Vector2, r: float, col: Color) -> void:
@@ -1675,7 +1680,7 @@ func _draw_whisper() -> void:
 		# Who a press here would whisper to; red while they shake the last whisper off (v0.08.1).
 		var who := _whisper_pick(_press)
 		if who != null:
-			_ring(who.ground_pos, 0.2, whisper_pick_color(who))
+			_ring(_feet(who), 0.2, whisper_pick_color(who))
 
 
 ## The order wheel around the citizen (or a follow-up's subject): three slices in their tints (the one under the held cursor brighter),
@@ -1727,7 +1732,7 @@ func _draw_pick() -> void:
 			if foe != null:
 				var fx: Variant = _wheel_fx()
 				var ok: bool = fx == null or not fx.has_method("would_attack") or fx.would_attack(foe)
-				_ring(foe.ground_pos, 0.3, col if ok else COL_BAD)
+				_ring(_feet(foe), 0.3, col if ok else COL_BAD)
 		_ring(from, 0.2, col)
 		return
 	match _order:
@@ -1736,7 +1741,7 @@ func _draw_pick() -> void:
 			_whisper_line(from, _at, col, false)
 			var foe := MindWhisperFx.foe_at(_crowd._field, _at)
 			if foe != null:
-				_ring(foe.ground_pos, 0.3, col if MindWhisperFx.foe_ok(_whisper_target, foe) else COL_BAD)
+				_ring(_feet(foe), 0.3, col if MindWhisperFx.foe_ok(_whisper_target, foe) else COL_BAD)
 		"burn":
 			_ring(from, MindWhisperFx.BURN_R, COL_FAINT)
 			_whisper_line(from, _at, col, false)

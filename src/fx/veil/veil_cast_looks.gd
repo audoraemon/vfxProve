@@ -218,7 +218,7 @@ class CloakCast extends Node2D:
 			var p := _who(id)
 			if p == null or not p.is_alive() or p.inside:
 				continue
-			var feet := Iso.ground_to_screen(p.ground_pos)
+			var feet := p.foot_px()
 			var head := VeilCastLooks.head_of(p)
 			_draw_strand(feet + Vector2(0, -head * 0.6))
 			_draw_wrap(feet, head)
@@ -300,7 +300,7 @@ class Threads extends Node2D:
 	const SNAP := 0.9
 
 	func add(p: Person) -> void:
-		entries.append([p.get_instance_id(), Iso.ground_to_screen(p.ground_pos) + Vector2(0, -9), clock, -1.0, 0.0])
+		entries.append([p.get_instance_id(), p.foot_px() + Vector2(0, -9), clock, -1.0, 0.0])
 
 	func _fx() -> DreamlessFx:
 		return instance_from_id(fx_id) as DreamlessFx
@@ -335,7 +335,7 @@ class Threads extends Node2D:
 				continue
 			var p := instance_from_id(int(e[0])) as Person
 			if resting(fx, p):
-				e[1] = Iso.ground_to_screen(p.ground_pos) + Vector2(0, -9)
+				e[1] = p.foot_px() + Vector2(0, -9)
 				live = true
 			else:
 				e[4] = _height(fx, float(e[2]))
@@ -420,7 +420,7 @@ class Peel extends Node2D:
 			var sil := ShadowPlayFx.sil_of(p)
 			if sil.size == Vector2.ZERO:
 				continue
-			var feet := Iso.ground_to_screen(p.ground_pos)
+			var feet := p.foot_px()
 			draw_set_transform_matrix(Transform2D(Vector2(1, 0), Vector2(skew, ky), feet))
 			for d: Vector2 in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
 				draw_texture_rect_region(p.drawn_atlas, Rect2(p.drawn_dst.position + d, p.drawn_dst.size), sil,
@@ -442,7 +442,7 @@ class ShadeFade extends Node2D:
 		sil = ShadowPlayFx.sil_of(p)
 		dst = p.drawn_dst
 		atlas = p.drawn_atlas
-		position = Iso.ground_to_screen(p.ground_pos)
+		position = p.foot_px()
 		add_to_group(SolarisPit.GROUP)
 		var m := PixelParticles.new()
 		m.rng.seed = seed_value
@@ -549,7 +549,7 @@ class BlightMark extends Node2D:
 			return
 		if clock >= _next:
 			_next = clock + EVERY
-			_trail.push_front(Iso.ground_to_screen(p.ground_pos))
+			_trail.push_front(p.foot_px())
 			if _trail.size() > TRAIL:
 				_trail.pop_back()
 		queue_redraw()

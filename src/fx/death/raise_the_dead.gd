@@ -308,7 +308,7 @@ func _on_bite(_a: Animal, victim: Person, first: bool) -> void:
 	raised += 1
 	ctx.play(&"raise_rise", victim.ground_pos, -6.0)
 	if DominionParts.staged(self):
-		var sp := Iso.ground_to_screen(victim.ground_pos)
+		var sp := victim.foot_px()
 		FxParts.smoke(self, sp, 6.0, 26.0, 0.3, Vector2(8, 20), Vector2(2, 4), Vector2(0.5, 1.0), Color(DeathParts.GRAVE_GREEN, 0.25), DUST)
 
 

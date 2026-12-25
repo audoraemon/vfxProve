@@ -87,7 +87,7 @@ class Chains extends Node2D:
 		for p in fx.bound:
 			if not is_instance_valid(p):
 				continue
-			var at := Iso.ground_to_screen(p.ground_pos) + Vector2(0, -8)
+			var at := p.foot_px() + Vector2(0, -8)
 			for i in 2:
 				var turn := fx.t * 7.0 * (1.0 if i == 0 else -1.0)
 				draw_set_transform(at + Vector2(0, -3.0 + 6.0 * float(i)), 0.0, Vector2(1.0, 0.45))

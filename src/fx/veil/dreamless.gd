@@ -265,7 +265,7 @@ func _breath(p: Person) -> void:
 		return
 	if threads != null and is_instance_valid(threads):
 		threads.add(p)  # his thread rises
-	var m := FxParts.particles(self, ctx.overhead, Iso.ground_to_screen(p.ground_pos) + Vector2(0, -10), PixelParticles.Shape.PUFF, BREATH)
+	var m := FxParts.particles(self, ctx.overhead, p.foot_px() + Vector2(0, -10), PixelParticles.Shape.PUFF, BREATH)
 	m.gravity = -14.0
 	m.drag = 1.6
 	m.burst(5, {"radius": 2.0, "speed": Vector2(2, 8), "alt": Vector2(0, 4), "alt_speed": Vector2(4, 10),

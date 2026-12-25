@@ -245,7 +245,7 @@ class Strands extends Node2D:
 		if k > 0.0:
 			for p in fx.gathered:
 				if is_instance_valid(p) and p.is_alive():
-					draw_line(Iso.ground_to_screen(p.ground_pos) + Vector2(0, -14), sp + Vector2(0, -40), Color(GOLD, 0.45 * k), 1.0)
+					draw_line(p.foot_px() + Vector2(0, -14), sp + Vector2(0, -40), Color(GOLD, 0.45 * k), 1.0)
 		var fade := clampf(minf(fx.t / 0.6, (fx.duration - fx.t) / 1.0), 0.0, 1.0)
 		var at := sp + Vector2(0, -52.0 + sin(fx.t * 1.8) * 2.0)
 		draw_arc(at, 5.0, 0.0, TAU, 16, Color(GOLD, 0.8 * fade), 1.0)
@@ -270,7 +270,7 @@ class Debug extends Node2D:
 		draw_arc(sp, 6.0, 0.0, TAU, 12, Color.WHITE, 1.0)
 		for p in fx.gathered:
 			if is_instance_valid(p) and p.is_alive() and p.mind == Person.Mind.COMPELLED:
-				var at := Iso.ground_to_screen(p.ground_pos)
+				var at := p.foot_px()
 				draw_arc(at, 5.0, 0.0, TAU, 10, MARK, 1.0)
 				if p.goal() != Vector2.INF:
 					draw_line(at, Iso.ground_to_screen(p.goal()), Color(MARK, 0.5), 1.0)

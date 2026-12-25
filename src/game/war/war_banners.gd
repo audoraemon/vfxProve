@@ -59,7 +59,7 @@ func _draw() -> void:
 
 
 func _banner(p: Person, facing: Vector2, halcyon: bool, index: int, scale: float) -> void:
-	var feet := Iso.ground_to_screen(p.ground_pos)
+	var feet := p.foot_px()
 	var ahead := Iso.ground_to_screen(p.ground_pos + facing) - feet
 	var stream := -1.0 if ahead.x >= 0.0 else 1.0  # the flag flies back from the way he faces
 	var base := feet + Vector2(4.0 * -stream, -5.0)

@@ -256,7 +256,7 @@ func _enlist(p: Person, s: int) -> void:
 func _lay_side(p: Person, s: int, left: float) -> void:
 	var sparkle: PixelParticles = _sparkles[s]
 	if is_instance_valid(sparkle):
-		sparkle.burst(4, {"offset": Iso.ground_to_screen(p.ground_pos) - sparkle.position + Vector2(0, -8), "radius": 4.0,
+		sparkle.burst(4, {"offset": p.foot_px() - sparkle.position + Vector2(0, -8), "radius": 4.0,
 			"speed": Vector2(6, 18), "alt": Vector2(0, 6), "alt_speed": Vector2(12, 36), "life": Vector2(0.4, 0.8),
 			"size": Vector2(1, 1)})
 	var condemned := mode == "purge" and s == 2
@@ -308,7 +308,7 @@ func _strike(p: Person) -> void:
 	counts_tumult[state] += 1
 	var sparkle: PixelParticles = _sparkles[2 if state == MAD else 1]
 	if is_instance_valid(sparkle):
-		sparkle.burst(4, {"offset": Iso.ground_to_screen(p.ground_pos) - sparkle.position + Vector2(0, -8), "radius": 4.0,
+		sparkle.burst(4, {"offset": p.foot_px() - sparkle.position + Vector2(0, -8), "radius": 4.0,
 			"speed": Vector2(6, 18), "alt": Vector2(0, 6), "alt_speed": Vector2(12, 36), "life": Vector2(0.4, 0.8),
 			"size": Vector2(1, 1)})
 
@@ -616,7 +616,7 @@ class Threads extends Node2D:
 			var p := instance_from_id(id) as Person
 			if p == null or not p.is_alive() or p.side == 0:
 				continue
-			draw_line(Iso.ground_to_screen(p.ground_pos) + Vector2(0, -14), fx.half_point(p.side), Color(SIDE_COLORS[p.side], 0.55 * k), 1.0)
+			draw_line(p.foot_px() + Vector2(0, -14), fx.half_point(p.side), Color(SIDE_COLORS[p.side], 0.55 * k), 1.0)
 
 
 ## F4: the region, the sides' numbers and the seconds left.

@@ -228,7 +228,7 @@ class Words extends Node2D:
 			if not p.is_alive() or p.inside or (not fx.lifted and LawMark.kind_of(p) != fx.kind):
 				continue
 			var bob := sin(fx.t * 2.2 + float(i) * 1.9) * 1.0
-			var at := (Iso.ground_to_screen(p.ground_pos) + Vector2(-_w * 0.5, -HEAD + bob)).round()
+			var at := (p.foot_px() + Vector2(-_w * 0.5, -HEAD + bob)).round()
 			# The plate: ink, edged in gilt.
 			var plate := Rect2(at + Vector2(-3.0, -9.0), Vector2(_w + 6.0, 13.0))
 			draw_rect(plate.grow(1.0), Color(_line, 0.7 * a * _line.a))

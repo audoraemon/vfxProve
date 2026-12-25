@@ -347,7 +347,7 @@ func _fx_process(delta: float) -> void:
 	ctx.env.damage_lane(origin, _dir, KILL_HALF_WIDTH, _front - KILL_BAND, _front + KILL_BAND, &"laser")
 	for e in ctx.field.in_lane(origin, _dir, KILL_HALF_WIDTH, _front - KILL_BAND, _front + KILL_BAND):
 		if ctx.field.kill(e, &"laser", e.ground_pos - _dir):
-			var sp := Iso.ground_to_screen(e.ground_pos)
+			var sp := e.foot_px()
 			FxParts.sparks(self, ctx.overhead, sp + Vector2(0, -8), 22, FxParts.LASER_LIFE, Vector2(50, 200), Vector2(20, 160))
 			var burn := FxParts.bloom(self, sp + Vector2(0, -8), 20.0, Color(1.0, 0.4, 0.15), 1.3)
 			burn.tween_param("intensity", 1.3, 0.0, 0.35, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)

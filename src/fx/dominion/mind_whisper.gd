@@ -72,7 +72,7 @@ static func pick(field: EnemyField, at: Vector2) -> Person:
 		var p := e as Person
 		if p == null or p.resists_mind() or p.inside or not p.is_alive():
 			continue
-		if best == null or p.ground_pos.distance_squared_to(at) < best.ground_pos.distance_squared_to(at):
+		if best == null or p.seen_ground().distance_squared_to(at) < best.seen_ground().distance_squared_to(at):
 			best = p
 	return best
 
@@ -105,7 +105,7 @@ static func foe_at(field: EnemyField, at: Vector2) -> Person:
 		var p := e as Person
 		if p == null or p.inside or not p.is_alive():
 			continue
-		if best == null or p.ground_pos.distance_squared_to(at) < best.ground_pos.distance_squared_to(at):
+		if best == null or p.seen_ground().distance_squared_to(at) < best.seen_ground().distance_squared_to(at):
 			best = p
 	return best
 
@@ -244,8 +244,8 @@ func _fx_process(_delta: float) -> void:
 	if _order == "burn":
 		_burn_step()
 	elif _order == "attack" and is_instance_valid(_ring) and is_instance_valid(_foe):
-		_ring.position = _foe.ground_pos  # the ring follows the foe
-		_halo.position = _foe.ground_pos
+		_ring.position = _foe.seen_ground()  # the ring follows the foe
+		_halo.position = _foe.seen_ground()
 	if not _holds():
 		duration = minf(duration, t + 0.4)  # fade out with the whisper
 		if not _let_go:

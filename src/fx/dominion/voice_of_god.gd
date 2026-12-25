@@ -241,7 +241,7 @@ func _command(p: Person, cmd: String, place: Dictionary, secs: float, t0: float,
 		_second_n += 1
 		order = _second_n
 	if is_instance_valid(_sparkle):
-		_sparkle.burst(3, {"offset": Iso.ground_to_screen(p.ground_pos) - _sparkle.position + Vector2(0, -8), "radius": 4.0,
+		_sparkle.burst(3, {"offset": p.foot_px() - _sparkle.position + Vector2(0, -8), "radius": 4.0,
 			"speed": Vector2(4, 14), "alt": Vector2(0, 6), "alt_speed": Vector2(10, 30), "life": Vector2(0.4, 0.8),
 			"size": Vector2(1, 1)})
 	match cmd:
@@ -414,7 +414,7 @@ class Word extends Node2D:
 			if k <= 0.0 or not is_instance_valid(r[0]):
 				continue
 			var p: Person = r[0]
-			draw_line(sky, Iso.ground_to_screen(p.ground_pos) + Vector2(0, -16), Color(1.0, 0.95, 0.72, 0.5 * k), 1.0)
+			draw_line(sky, p.foot_px() + Vector2(0, -16), Color(1.0, 0.95, 0.72, 0.5 * k), 1.0)
 		var since := fx.t - T_SPEAK
 		var a := clampf(minf(since / 0.12, 1.0 - (since - 1.8) / 0.9), 0.0, 1.0)
 		if a <= 0.0:

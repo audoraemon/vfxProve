@@ -306,7 +306,7 @@ class Threads extends Node2D:
 		for p in fx.caught:
 			if not is_instance_valid(p) or p.inside or not p.is_alive():
 				continue
-			var from := Iso.ground_to_screen(p.ground_pos) + Vector2(0, -3)
+			var from := p.foot_px() + Vector2(0, -3)
 			var span := to - from
 			var n := span.length()
 			if n < 6.0:

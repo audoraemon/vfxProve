@@ -125,7 +125,7 @@ func _fall() -> void:
 				asleep += 1
 				if staged:
 					DominionParts.motes(self, p.ground_pos, LID, 4)
-					spots.append(Iso.ground_to_screen(p.ground_pos))
+					spots.append(p.foot_px())
 	if not staged:
 		return
 	if not spots.is_empty():

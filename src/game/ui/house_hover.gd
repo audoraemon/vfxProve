@@ -244,7 +244,7 @@ func _sync_rings() -> void:
 			if r.person != who[i]:
 				r.person = who[i]
 				r.queue_redraw()
-			r.position = Iso.ground_to_screen(who[i].ground_pos) + Vector2(0.0, -SORT_AFTER)
+			r.position = who[i].foot_px() + Vector2(0.0, -SORT_AFTER)
 			r.visible = true
 		else:
 			r.visible = false

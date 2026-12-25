@@ -1,7 +1,7 @@
 extends RefCounted
 ## The sharper people (2026-12-25): off (`-- --sprites=today`), the game reads the people atlas exactly as before; on, the whole town (TOWN) is
-## and the war's foot soldiers (WAR) are drawn from their own atlas on 32 px cells, the war's big figures are not touched, and every frame is
-## inside the atlas, solid (no half-transparent pixels) and standing on its foot. Whoever has a move of his own today has it in the sharper art too.
+## and the war's foot soldiers (WAR) are drawn from their own atlas on 32 px cells, the war's big figures (BIG) from another on 78 px cells that holds
+## only the moves they have, and every frame is inside its atlas, solid (no half-transparent pixels) and standing on its foot. Whoever has a move of his own today has it in the sharper art too.
 
 const CITIZENS := ["resident_a", "resident_b", "merchant_a", "merchant_b", "craft_a", "craft_b", "laborer", "caregiver_a", "caregiver_b",
 	"farmer", "bellkeeper", "engineer", "clergy"]
@@ -11,39 +11,53 @@ const TOWN := CITIZENS + SOLDIERS + CHILDREN
 const HOST := ["crusader_footman", "pikeman", "crossbowman", "flagellant", "war_priest", "standard_bearer"]
 const MILITIA := ["shield_veteran", "militia_spear", "militia_archer", "zealot_brawler", "prophet"]
 const WAR := HOST + MILITIA
-const ALL := TOWN + WAR
-const TODAY := ["holy_knight", "champion"]
+const RIDERS := ["holy_knight", "halcyon_rider", "halcyon_rider_captain"]
+const BIG := RIDERS + ["champion"]
+const ALL := TOWN + WAR + BIG
 const MUST := [&"idle", &"walk", &"run", &"death", &"getup"]
 const MUST_WAR := [&"idle", &"death", &"getup"]
 ## The war's foot soldiers are drawn smaller than the town: they stand in ranks (user, 2026-12-25).
 const WAR_SCALE := 0.65
+## The big figures keep today's size on the field: a mounted man twice a footman, the Champion a head and a half taller than his men.
+const RIDER_SCALE := 0.8
+const CHAMPION_SCALE := 0.7
 
 
 static func run(t) -> void:
 	var was := PeopleArt.hd
 	PeopleArt.set_hd(false)
 	var plain := {}
-	for d in ALL + TODAY:
+	for d in ALL:
 		plain[d] = [PeopleArt.info(d), PeopleArt.atlas_for(d), PeopleArt.cell_of(d), _own(d)]
 		t.check(not PeopleArt.in_hd(d) and PeopleArt.extra_height(d) == 0, "%s wears today's art while the sharper people are off" % d)
 	_set_hd(true)
-	for d in TODAY:
-		t.check(PeopleArt.atlas_for(d) == plain[d][1] and PeopleArt.info(d)[0] == plain[d][0][0] and PeopleArt.cell_of(d) == plain[d][2],
-			"%s, who has no sharper art, keeps today's" % d)
 	t.check(PeopleArt.cell() == Vector2(24, 24), "the people atlas's own cell stays 24")
-	var img: Image = PeopleArt.atlas_for("resident_a").get_image()
-	if img.is_compressed():
-		img.decompress()
+	var img := _image("resident_a")
+	var big := _image("champion")
 	for d in ALL:
-		_design(t, d, plain[d], img)
+		_design(t, d, plain[d], big if d in BIG else img)
+	_big(t, plain, big)
+	var files := {}  # the files' own pixels: the import colours the clear pixels at a cell's edge from the row beside it
+	for f in ["atlas.png", "big.png"]:
+		files[f] = Image.load_from_file(ProjectSettings.globalize_path(PeopleArt.HD_DIR + f))
+	for d in ALL:
+		_gait(t, d, files["big.png" if d in BIG else "atlas.png"])
 	_animals(t)
 	_tag(t)
 	_size(t)
 	_light(t)
 	_one_batch(t)
-	_no_key(t, img)
+	_no_key(t, img, TOWN + HOST)
+	_no_key(t, big, BIG)
 	_key(t, img)
 	_set_hd(was)
+
+
+static func _image(d: String) -> Image:
+	var img: Image = PeopleArt.atlas_for(d).get_image()
+	if img.is_compressed():
+		img.decompress()
+	return img
 
 
 ## The moves `d` has art of his own for, one bit each.
@@ -60,7 +74,8 @@ static func _set_hd(on: bool) -> void:
 
 
 static func _design(t, d: String, plain: Array, img: Image) -> void:
-	t.check(PeopleArt.in_hd(d) and PeopleArt.atlas_for(d) != plain[1] and PeopleArt.cell_of(d) == Vector2(32, 32), "%s wears the sharper art" % d)
+	var cell := Vector2(78, 78) if d in BIG else Vector2(32, 32)
+	t.check(PeopleArt.in_hd(d) and PeopleArt.is_big(d) == (d in BIG) and PeopleArt.atlas_for(d) != plain[1] and PeopleArt.cell_of(d) == cell, "%s wears the sharper art" % d)
 	var foot := PeopleArt.foot(d)
 	var inside := true
 	var stands := true
@@ -86,13 +101,69 @@ static func _design(t, d: String, plain: Array, img: Image) -> void:
 	t.check(filled, "%s: no frame of its own is empty" % d)
 	t.check(stands, "%s stands on its foot" % d)
 	t.check(solid, "%s has no half-transparent pixels" % d)
-	for a in (MUST_WAR if d in WAR else MUST):
+	for a in (MUST_WAR if d in WAR + BIG else MUST):
 		t.check(PeopleArt.has_anim(d, PeopleArt.ANIMS.find(a)), "%s has its own %s" % [d, a])
 	var lost := []
 	for i in PeopleArt.ANIMS.size():
 		if int(plain[3]) >> i & 1 and not PeopleArt.has_anim(d, i):
 			lost.append(PeopleArt.ANIMS[i])
 	t.check(lost.is_empty(), "%s keeps every move he has today (lost: %s)" % [d, lost])
+
+
+## A design drawn only walking runs with his walk, and one drawn only running walks with his run, as in today's art: nobody glides over the ground on his standing pose.
+static func _gait(t, d: String, img: Image) -> void:
+	for pair in [[&"walk", &"run"], [&"run", &"walk"]]:
+		if PeopleArt.has_anim(d, PeopleArt.ANIMS.find(pair[0])):
+			continue
+		var same := true
+		for f in 4:
+			var n := PeopleArt.frame_count(d, pair[0], f)
+			same = same and n == PeopleArt.frame_count(d, pair[1], f)
+			for k in n:
+				same = same and _cut(img, d, pair[0], f, k).get_data() == _cut(img, d, pair[1], f, k).get_data()
+		t.check(same, "%s has no %s of his own and moves with his %s" % [d, pair[0], pair[1]])
+
+
+## The big figures: only the moves they have are in their texture (a move they have not is their idle, but for a walk or a run: _gait()), no figure is cut at his cell's edge, the charge is not the gallop, a gallop
+## moves, the dead lie down, and they are as tall on the field as today's.
+static func _big(t, plain: Dictionary, img: Image) -> void:
+	var small := PeopleArt.info("pikeman")[9] as PackedInt32Array
+	t.check(small == PackedInt32Array(range(PeopleArt.ANIMS.size() * 4)), "a foot soldier's rows are the moves' own numbers")
+	for d in BIG:
+		var rows := PeopleArt.info(d)[9] as PackedInt32Array
+		var held := {}
+		var right := true
+		var cut := []
+		for i in PeopleArt.ANIMS.size():
+			for f in 4:
+				right = right and (PeopleArt.has_anim(d, i) or PeopleArt.ANIMS[i] in [&"walk", &"run"] or _cut(img, d, PeopleArt.ANIMS[i], f, 0).get_data() == _cut(img, d, &"idle", f, 0).get_data())
+				if PeopleArt.has_anim(d, i):
+					right = right and not held.has(rows[i * 4 + f])
+					held[rows[i * 4 + f]] = true
+					for k in PeopleArt.frame_count(d, PeopleArt.ANIMS[i], f):
+						var used := img.get_region(Rect2i(PeopleArt.frame_rect(d, PeopleArt.ANIMS[i], f, k))).get_used_rect()
+						if used.position.x == 0 or used.position.y == 0 or used.end.x == 78 or used.end.y == 78:
+							cut.append("%s %d %d" % [PeopleArt.ANIMS[i], f, k])
+		t.check(right, "%s: each move has its own row, and a move he has not shows his idle" % d)
+		t.check(cut.is_empty(), "%s: no frame touches its cell's edge (%s)" % [d, cut])
+		for f in [PeopleArt.Facing.SE, PeopleArt.Facing.NE]:
+			var stand := _cut(img, d, &"idle", f, 0).get_used_rect().size.y
+			var last := _cut(img, d, &"death", f, PeopleArt.frame_count(d, &"death", f) - 1).get_used_rect().size.y
+			t.check(last * 5 <= stand * 3, "%s: his death ends lying down (%d of %d px, facing %d)" % [d, last, stand, f])
+			var gait: StringName = &"walk" if d == "champion" else &"run"
+			t.check(PeopleArt.frame_count(d, gait, f) == 8 and _cut(img, d, gait, f, 0).get_data() != _cut(img, d, gait, f, 4).get_data(), "%s: his %s moves (facing %d)" % [d, gait, f])
+			t.check(_cut(img, d, &"swing", f, 2).get_data() != _cut(img, d, gait, f, 2).get_data(), "%s: his blow is not his %s (facing %d)" % [d, gait, f])
+	# As tall as today's art, feet to the top of the helmet (a lance and a banner stand higher).
+	for d in ["holy_knight", "champion"]:
+		var was: Texture2D = plain[d][1]
+		var info: Array = plain[d][0]
+		var old := was.get_image().get_region(Rect2i(Rect2(info[0], info[3]))).get_used_rect().size.y
+		var now := _cut(img, d, &"idle", PeopleArt.Facing.SE, 0).get_used_rect().size.y * PeopleArt.HD_SCALE * float(PeopleArt._hd_designs[d].size)
+		t.check(absf(now - old) <= 5.0, "%s is drawn as tall as today's (%.0f px, today %d)" % [d, now, old])
+
+
+static func _cut(img: Image, d: String, a: StringName, f: int, k: int) -> Image:
+	return img.get_region(Rect2i(PeopleArt.frame_rect(d, a, f, k)))
 
 
 static func _animals(t) -> void:
@@ -127,25 +198,30 @@ static func _size(t) -> void:
 	PeopleArt.set_hd_scale(PeopleArt.HD_SCALE)
 	for d in ALL:
 		var info := PeopleArt.info(d)
-		var scale := WAR_SCALE if d in WAR else 0.75
+		var scale := WAR_SCALE if d in WAR else RIDER_SCALE if d in RIDERS else CHAMPION_SCALE if d == "champion" else 0.75
 		var at := Vector2(40, 60)
 		var r := PeopleArt.dst(info, at)
 		t.check(r.size.is_equal_approx((info[3] as Vector2) * float(info[7])) and absf(float(info[7]) - scale) < 0.001, "%s: the cell is drawn at %.2f" % [d, scale])
 		t.check((r.position + (info[2] as Vector2) * float(info[7])).is_equal_approx(at) and Person.sprite_dst(d, at) == r, "%s: his feet stay on the spot" % d)
 		# (The captain's plume and the escort's cap stand three pixels over today's heads; everyone else is as tall as before.)
-		t.check(PeopleArt.extra_height(d) <= (3 if d in SOLDIERS else 1), "%s: his marks sit where today's do (%d)" % [d, PeopleArt.extra_height(d)])
+		# A rider's sit over his helmet, not on his horse.
+		if d in BIG:
+			t.check(PeopleArt.extra_height(d) >= 8 and PeopleArt.extra_height(d) <= 20, "%s: his marks sit over his helmet (%d)" % [d, PeopleArt.extra_height(d)])
+		else:
+			t.check(PeopleArt.extra_height(d) <= (3 if d in SOLDIERS else 1), "%s: his marks sit where today's do (%d)" % [d, PeopleArt.extra_height(d)])
+	_set_hd(false)
 	t.check(PeopleArt.scale_of("champion") == 1.0 and PeopleArt.info("champion")[7] == 1.0, "today's art keeps its own size")
+	_set_hd(true)
 	PeopleArt.set_hd_scale(was_scale)
 
 
 ## His shadow and his rank are painted from the atlas his body is in: from another texture each would split the crowd's draw batch
 ## (+170 draw calls in the mission bench, 2026-12-25).
 static func _one_batch(t) -> void:
-	for d in ALL + TODAY:
+	for d in ALL:
 		var paint := PeopleArt.paint_of(d)
 		var tex: Texture2D = paint[0]
-		var war: bool = PeopleArt.atlas_for(d) == PeopleArt.war_atlas()
-		t.check(tex == (PeopleArt.atlas() if war else PeopleArt.atlas_for(d)), "%s: his shadow is painted from his body's atlas" % d)
+		t.check(tex == PeopleArt.atlas_for(d), "%s: his shadow is painted from his body's atlas" % d)
 		var at: Rect2 = paint[1]
 		t.check(tex.get_image().get_pixelv(Vector2i(at.position)) == Color.WHITE, "%s: and from a white pixel of it" % d)
 	var p := Person.new()
@@ -177,8 +253,8 @@ static func _key(t, img: Image) -> void:
 
 
 ## No townsman and none of Halcyon's host holds the war's key green: a Crusade paints it in the god's colour (WarPalette), the living and the dead alike.
-static func _no_key(t, img: Image) -> void:
-	for d in TOWN + HOST:
+static func _no_key(t, img: Image, designs: Array) -> void:
+	for d in designs:
 		var held := 0
 		for anim in [&"walk", &"run", &"death"]:
 			for f in [PeopleArt.Facing.SE, PeopleArt.Facing.NE]:

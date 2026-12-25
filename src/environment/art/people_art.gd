@@ -70,6 +70,11 @@ static var _hd_designs := {}
 static var _hd_cell := Vector2(32, 32)
 static var _hd_atlas: Texture2D
 static var _hd_white := Rect2()
+## The war's big figures in the sharper art (the mounted knight, the riders and their captain, the Champion): their own texture and larger cells, and only the rows of the moves
+## they have (a design's "rows"), as the full table of a cell this size would be three times the memory.
+static var _hd_big_cell := Vector2(78, 78)
+static var _hd_big: Texture2D
+static var _hd_big_white := Rect2()
 ## ready(), worked out once per manifest load: every person asks it every frame.
 static var _ready := false
 ## Each design's frame table, read out of the manifest once (info()), and the manifest's load count, so a person that
@@ -114,6 +119,7 @@ static func set_hd(on: bool) -> void:
 static func _load_hd() -> void:
 	_hd_designs = {}
 	_hd_atlas = null
+	_hd_big = null
 	if not hd or not FileAccess.file_exists(HD_DIR + "manifest.json") or not ResourceLoader.exists(HD_DIR + "atlas.png"):
 		return
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(HD_DIR + "manifest.json"))
@@ -122,12 +128,23 @@ static func _load_hd() -> void:
 		_hd_cell = Vector2(parsed.cell[0], parsed.cell[1])
 		_hd_atlas = load(HD_DIR + "atlas.png")
 		_hd_white = Rect2(Vector2(parsed.white[0], parsed.white[1]) + Vector2(3, 3), Vector2.ONE)
+		var big: Dictionary = parsed.get("big", {})
+		_hd_big = load(HD_DIR + "big.png") if not big.is_empty() and ResourceLoader.exists(HD_DIR + "big.png") else null
+		if _hd_big != null:
+			_hd_designs = _hd_designs.merged(big.designs)
+			_hd_big_cell = Vector2(big.cell[0], big.cell[1])
+			_hd_big_white = Rect2(Vector2(big.white[0], big.white[1]) + Vector2(3, 3), Vector2.ONE)
 
 
 ## Whether the design is drawn from the sharper people's atlas now.
 static func in_hd(design: String) -> bool:
 	manifest()
 	return _hd_designs.has(design)
+
+
+## Whether the design is one of the sharper art's big figures (its own texture, larger cells).
+static func is_big(design: String) -> bool:
+	return in_hd(design) and _hd_designs[design].has("rows")
 
 
 ## How many pixels taller than the people atlas's figure the design stands: what is drawn over a head (marks, a crown) is raised by it.
@@ -212,7 +229,7 @@ static func cell() -> Vector2:
 ## The cell the design is drawn on: the people atlas's, or the war atlas's 48 px.
 static func cell_of(design: String) -> Vector2:
 	if in_hd(design):
-		return _hd_cell
+		return _hd_big_cell if is_big(design) else _hd_cell
 	if _in_war(design) and not manifest().get("designs", {}).has(design):
 		var c: Array = _war_manifest.get("cell", [48, 48])
 		return Vector2(c[0], c[1])
@@ -222,7 +239,7 @@ static func cell_of(design: String) -> Vector2:
 ## The texture the design's frames and silhouettes are in.
 static func atlas_for(design: String) -> Texture2D:
 	if in_hd(design):
-		return _hd_atlas
+		return _hd_big if is_big(design) else _hd_atlas
 	return _war_atlas if _in_war(design) and not _manifest.get("designs", {}).has(design) else _atlas
 
 
@@ -301,7 +318,8 @@ static func has_anim(design: String, anim: int) -> bool:
 ## A design's frame table for drawing every frame of every person: [where its frames start, where its silhouettes
 ## start, its foot, the cell, its frame counts by ANIMS index * 4 + facing, its own-art bitmask (bit = ANIMS index: the row
 ## is the design's own art, generated or mirrored, not its idle standing in), the texture it is all in (the people atlas, or
-## the war atlas for a 48 px design), how large it is drawn (scale_of()), what its flat shapes are painted from (paint_of())]. The same numbers as frame_rect(),
+## the war atlas for a 48 px design), how large it is drawn (scale_of()), what its flat shapes are painted from (paint_of()), the atlas row of each ANIMS index * 4 + facing
+## (rows_of())]. The same numbers as frame_rect(),
 ## silhouette_rect(), foot() and frame_count(), which look them up in the manifest's dictionaries call by call (and
 ## allocate their defaults): a person on screen needs them a few times a second, a crowd ~0.4 ms a frame.
 static func info(design: String) -> Array:
@@ -314,14 +332,25 @@ static func info(design: String) -> Array:
 		for f in DIR_NAMES.size():
 			counts.append(frame_count(design, anim, f))
 	var made := [Vector2(d.block[0], d.block[1]), Vector2(d.sil[0], d.sil[1]), foot(design), cell_of(design), counts,
-		int(d.get("own", 0)), atlas_for(design), scale_of(design), paint_of(design)]
+		int(d.get("own", 0)), atlas_for(design), scale_of(design), paint_of(design), rows_of(design)]
 	_info[design] = made
 	return made
 
 
+## Which row of the design's block holds each move and facing (by ANIMS index * 4 + facing): the same number, but a big figure's block holds only the moves it has, and a move
+## it has not shows its idle.
+static func rows_of(design: String) -> PackedInt32Array:
+	var rows := PackedInt32Array()
+	var held := PackedStringArray(_hd_designs[design].rows) if is_big(design) else PackedStringArray(ANIMS)
+	for anim in ANIMS:
+		for f in DIR_NAMES.size():
+			rows.append(maxi(held.find(String(anim)), 0) * 4 + f)
+	return rows
+
+
 static func _cell_offset(design: String, anim: StringName, facing: int, frame: int, n: int) -> Vector2:
 	var c := cell_of(design)
-	return Vector2((frame % n) * c.x, (ANIMS.find(anim) * 4 + facing) * c.y)
+	return Vector2((frame % n) * c.x, info(design)[9][ANIMS.find(anim) * 4 + facing] * c.y)
 
 
 ## The frame's rect in the atlas (frames wrap).
@@ -348,6 +377,8 @@ static func white_rect() -> Rect2:
 ## What a design's flat shapes (his shadow, his rank) are painted from, [texture, white pixel]: the atlas his body is in, so a crowd stays one draw
 ## batch. The war atlas has no white square: its designs use the people atlas's.
 static func paint_of(design: String) -> Array:
+	if is_big(design):
+		return [_hd_big, _hd_big_white]
 	return [_hd_atlas, _hd_white] if in_hd(design) else [atlas(), white_rect()]
 
 

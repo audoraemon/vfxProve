@@ -4214,7 +4214,7 @@ func _sprite_tint() -> Color:
 ## The atlas rect of frame `frame` of row `row` (anim index * 4 + facing) in a design's info table (`n` frames in the row; frames wrap).
 static func _src_of(info: Array, row: int, frame: int, n: int) -> Rect2:
 	var cell: Vector2 = info[3]
-	return Rect2((info[0] as Vector2) + Vector2((frame % n) * cell.x, row * cell.y), cell)
+	return Rect2((info[0] as Vector2) + Vector2((frame % n) * cell.x, info[9][row] * cell.y), cell)
 
 
 ## The rect that puts a design's feet on `foot_at` (a design's info table).
@@ -4246,15 +4246,16 @@ func _draw_sprite(lift: int, top_only: int) -> void:
 	var row := (code >> 2 & 31) * 4 + (code & 3)
 	var n: int = _design_info[4][row]
 	var cell: Vector2 = _design_info[3]
-	var off := Vector2(((code >> 7) % n) * cell.x, row * cell.y)
+	var off := Vector2(((code >> 7) % n) * cell.x, _design_info[9][row] * cell.y)
 	var src := _src_of(_design_info, row, code >> 7, n)
 	var sil := Rect2(_design_info[1] + off, cell)
 	var foot: Vector2 = _design_info[2]
 	var dst := _dst_of(_design_info, Vector2(0.0, lift))
 	# A child in a grown-up's design (its own not in the atlas yet): smaller, its feet where they were.
-	var sk := CHILD_STAND_IN_SCALE if is_child() and not _design_name.begins_with("child") else draw_scale
-	sk *= _design_info[7] as float
-	if sk != 1.0:
+	# Everyone else keeps _dst_of()'s own rect, the very one a rank layer draws (a second sum differs in its last digit).
+	var own_scale := CHILD_STAND_IN_SCALE if is_child() and not _design_name.begins_with("child") else draw_scale
+	var sk := own_scale * (_design_info[7] as float)
+	if own_scale != 1.0:
 		dst = Rect2(Vector2(-foot.x * sk, -foot.y * sk + lift), src.size * sk)
 	if top_only != 0:
 		# The laser's cut: only what is above the waist slides off; DummyEnemy draws the legs left standing.

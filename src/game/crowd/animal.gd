@@ -855,7 +855,7 @@ func _draw_zombie(tint: Color) -> void:
 		var rate := PeopleArt.FPS_AT[1] / maxf(7.0 * speed(), 0.001)
 		var frame := int(_anim * rate) % n if anim == 1 else int(_hover_t * 3.0) % n
 		var cell: Vector2 = info[3]
-		var src := Rect2(info[0] + Vector2(frame * cell.x, (anim * 4 + f) * cell.y), cell)
+		var src := Rect2(info[0] + Vector2(frame * cell.x, info[9][anim * 4 + f] * cell.y), cell)
 		draw_texture_rect_region(info[6], PeopleArt.dst(info, Vector2.ZERO), src, col)
 		if not back and eyes.a > 0.0:
 			var ey := -(PeopleArt.head_y(worn) - 6.0)

@@ -231,12 +231,12 @@ static func _cached_frames(t) -> void:
 		for a in PeopleArt.ANIMS.size():
 			for f in PeopleArt.Facing.values():
 				var n := PeopleArt.frame_count(d, PeopleArt.ANIMS[a], f)
-				same = same and info[4][a * 4 + f] == n
+				same = same and info[4][a * 4 + f] == n and info[9][a * 4 + f] == a * 4 + f
 				for k in [0, n - 1, n + 2]:
 					var off := Vector2((k % n) * info[3].x, (a * 4 + f) * info[3].y)
 					same = same and (info[0] as Vector2) + off == PeopleArt.frame_rect(d, PeopleArt.ANIMS[a], f, k).position \
 						and (info[1] as Vector2) + off == PeopleArt.silhouette_rect(d, PeopleArt.ANIMS[a], f, k).position
-	t.check(same, "PeopleArt.info() holds the manifest's frames, silhouettes, foot, cell and frame counts")
+	t.check(same, "PeopleArt.info() holds the manifest's frames, silhouettes, foot, cell, frame counts and rows")
 	var env := EnvironmentField.new()
 	var town := Town.new()
 	town.build(env)

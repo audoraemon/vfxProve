@@ -45,6 +45,9 @@ static func run(t) -> void:
 	_hesta_dead(t)
 	_accuser_lost(t)
 	_second_magistrate(t)
+	_escaped(t)
+	_set_out(t)
+	_near_blow(t)
 	_platform(t)
 	_crowd_back(t)
 	_freed_bodies(t)
@@ -292,6 +295,71 @@ static func _accuser_lost(t) -> void:
 	Tier2Kit.run(s, 0.3)
 	t.check(_is(d, &"accuser_gone") and not _is(d, &"accuser_dead"), "gone off the map for good: still gone, not dead")
 	ClarityKit.done(s)
+
+
+## How many of `crowd`'s `escaped` connections are `d`'s.
+static func _hears(crowd: Crowd, d: TrialDirector) -> int:
+	return crowd.escaped.get_connections().filter(func(c: Dictionary) -> bool: return (c.callable as Callable).get_object() == d).size()
+
+
+## M-R25: an original who leaves the town alive by a gate or a boat (Crowd.escape()) is lost alive, though no step saw him outside.
+static func _escaped(t) -> void:
+	for role: StringName in [&"accuser", &"magistrate"]:
+		var s := Trial._world(0)
+		var d := Trial._d(s)
+		Tier2Kit.run(s, 0.3)
+		var crowd: Crowd = s.crowd
+		var first: Person = d._slot(role).orig
+		t.check(_hears(crowd, d) == 1, "the director hears who escapes")
+		crowd.escape(first)
+		crowd._field.remove(first)
+		first.free()
+		t.check(bool(d._slot(role).get("lost_alive", false)), "the %s is lost alive" % role)
+		if role == &"accuser":
+			Tier2Kit.run(s, 0.6)
+			t.check(_is(d, &"accuser_gone") and not _is(d, &"accuser_dead"), "gone by boat: accuser_gone, not dead")
+		d.teardown()
+		t.check(_hears(crowd, d) == 0, "teardown lets the crowd go")
+		ClarityKit.done(s)
+
+
+## `before` ends the moment the Accuser has set out, though he still stands by the Temple.
+static func _set_out(t) -> void:
+	var s := Trial._world(0)
+	var d := Trial._d(s)
+	Tier2Kit.run(s, 0.3)
+	t.check(_is(d, &"before"), "before he sets out")
+	d.timeline._elapsed = TrialDirector.ACCUSER_AT - 1.0
+	Tier2Kit.run(s, 0.6)
+	t.check(d._accuser_left and d.clock() < TrialDirector.ACCUSER_AT and not _is(d, &"before"), "set out: not before any more")
+	ClarityKit.done(s)
+
+
+## M-R27: once the crowd has gathered, a blow near the platform is felt in the Trial's talk; one far off is not.
+static func _near_blow(t) -> void:
+	var live := Settings.live_talk
+	Settings.live_talk = true
+	var s := Trial._world(0)
+	var d := Trial._d(s)
+	Tier2Kit.run(s, 0.3)
+	t.check(_cast(d).places.is_empty(), "no place before the crowd has gathered")
+	Trial._to(s, 130.0)
+	t.check(_cast(d).places == [d.platform_at], "then the platform's place (%s)" % str(_cast(d).places))
+	var crowd: Crowd = s.crowd
+	var talk := MissionTalk.new().setup(null, crowd, 5)
+	talk.rows = []
+	talk.attach(d.rules)
+	for case: Array in [[30.0, false, "30 units off: not felt"], [0.0, true, "at the platform: danger"]]:
+		for i in 10:
+			talk.step(0.05)
+		crowd.danger_landed.emit("heaven", [d.platform_at + Vector2(case[0], 0.0)] as Array[Vector2], 2.0)
+		for i in 10:
+			talk.step(0.05)
+		t.check((talk._casts[0] as TalkCast).now.get(&"danger", false) == case[1], case[2])
+	talk.leave_town()
+	talk.free()
+	ClarityKit.done(s)
+	Settings.live_talk = live
 
 
 static func _second_magistrate(t) -> void:

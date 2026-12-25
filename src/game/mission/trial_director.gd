@@ -270,6 +270,7 @@ func _begin() -> void:
 	_setup_magistrate(taken)
 	_setup_hesta(taken)
 	_setup_wardens(taken)
+	crowd.escaped.connect(_on_escaped)
 	rules.banner.emit("A TRIAL IS SET")
 
 
@@ -967,7 +968,7 @@ func _step_platform(md: float) -> void:
 		_rot_kind = &""
 		if _plat_breaks == 1:
 			_plat_kind_a = kind
-			if _rebuild_due < 0.0 or c + _rebuild_left + REBUILD_WORK > TRIAL_AT:
+			if _rebuild_due < 0.0 or _rebuild_too_late(c):
 				_plat_sealed = true
 				_durable(TrialLedger.Cat.PLACE, kind)
 		elif not _plat_sealed:
@@ -987,7 +988,7 @@ func _step_platform(md: float) -> void:
 				_work_need = REBUILD_WORK
 				_plat_was_standing = true
 				rules.banner.emit(BANNER_REBUILD)
-		if _rebuild_due >= 0.0 and not _plat_sealed and c + _rebuild_left + REBUILD_WORK > TRIAL_AT and _stall_read and _stall_kind != &"":
+		if _rebuild_due >= 0.0 and not _plat_sealed and _rebuild_too_late(c) and _stall_read and _stall_kind != &"":
 			_plat_sealed = true
 			_durable(TrialLedger.Cat.PLACE, _stall_kind, _plat_kind_a)
 
@@ -1467,7 +1468,17 @@ func inside_name(_p: Person) -> String:
 	return "HESTA"
 
 
+## Mission Talk (M-R25): an original who leaves the town alive by a gate or a boat (Crowd.escape()) is lost alive, though
+## no step saw him outside the walls.
+func _on_escaped(p: Person) -> void:
+	for slot in _slots:
+		if is_instance_valid(slot.orig) and slot.orig == p:
+			slot["lost_alive"] = true
+
+
 func teardown() -> void:
+	if is_instance_valid(crowd) and crowd.escaped.is_connected(_on_escaped):
+		crowd.escaped.disconnect(_on_escaped)
 	if witness_log != null:
 		for sig: Signal in [witness_log.event_logged, witness_log.building_event_logged]:
 			if sig.is_connected(_on_heard):
@@ -1583,6 +1594,8 @@ func _talk_crowd(cast: TalkCast) -> void:
 		if _talk_there(v) and _in_square(v) and (v as Person).mind != Person.Mind.FLEE:
 			cast.put(&"crowd", v)
 			here += 1
+	if _gathered:
+		cast.places.append(platform_at)  # M-R27: a near blow is felt where the crowd stands
 	if _gathered and here >= TALK_CROWD:
 		cast.now[&"crowd"] = true
 		if _regathered:
@@ -1613,7 +1626,12 @@ func _talk_platform(cast: TalkCast) -> void:
 func _talk_rebuilds() -> bool:
 	if _plat_sealed or _rebuild_due < 0.0:
 		return false
-	return _plat_pending < 0.0 or clock() + _rebuild_left + REBUILD_WORK <= TRIAL_AT
+	return _plat_pending < 0.0 or not _rebuild_too_late(clock())
+
+
+## From the clock `c`, what is left of the wait and the work of the rebuild ends after TRIAL_AT.
+func _rebuild_too_late(c: float) -> bool:
+	return c + _rebuild_left + REBUILD_WORK > TRIAL_AT
 
 
 ## "" with one durable part: the first phase; "one" once exactly one part is durably broken (a second of another kind is the win).

@@ -20,6 +20,7 @@ const MISSIONS := [
 	[preload("res://src/game/mission/lamb_board_director.gd"), preload("res://src/game/talk/lamb_scenes.gd"), {}],
 	[preload("res://src/game/mission/hide_faithful_director.gd"), preload("res://src/game/talk/faithful_scenes.gd"), {}],
 	[preload("res://src/game/mission/feud_director.gd"), preload("res://src/game/talk/feud_scenes.gd"), {}],
+	[preload("res://src/game/mission/usurper_director.gd"), preload("res://src/game/talk/usurper_scenes.gd"), {}],
 ]
 
 

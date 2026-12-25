@@ -214,6 +214,15 @@ const MARK_RIVAL := LegendPanel.DANGER
 const MARK_PLACE := LegendPanel.PLACE
 const NAMES := {&"vey": "VEY", &"brask": "BRASK"}
 
+## Mission Talk: the moments and roles talk_cast() answers with (UsurperScenes' words use them).
+const TALK_MOMENTS: Array[StringName] = [&"street", &"yard", &"wall", &"market", &"outspoken", &"arrest", &"jailed", &"friend",
+	&"three_friends", &"vey_out", &"brask_out", &"one_out", &"both_out", &"shut", &"replaced", &"accused", &"wardens", &"march", &"council",
+	&"gathered"]
+const TALK_ROLES: Array[StringName] = [&"vey", &"veyman", &"sworn", &"brask", &"braskman", &"oren", &"councillor", &"stranger",
+	&"outspoken", &"arrested", &"warden", &"prisoner", &"friend", &"veyinside", &"standin", &"witness"]
+## How near his wall beat Oren counts as on his wall (the talk's: not on a road to the council or back from a march).
+const TALK_WALL := 1.2
+
 ## The night's layout stream (S15): a test sets it in Kit.world()'s `before`; else NightVariety.of(crowd, USURPER) at setup.
 var variety: NightVariety = null
 ## A tool's override (behaviour_check --layout=<i>): the LAYOUTS index to play whatever the seed draws; -1 = the draw stands.
@@ -319,6 +328,8 @@ var _why_area := 1.0
 var _oren_hold := Vector2.INF
 ## Oren's last goal found to keep inside the walls (_keep_oren_inside(); INF: none yet).
 var _oren_goal_ok := Vector2.INF
+## Where Oren last stood alive, out of doors and within the walls: only the talk reads it.
+var _talk_oren_at := Vector2.INF
 
 
 static func make_def() -> MissionDef:
@@ -747,6 +758,8 @@ func _keep_oren_inside() -> void:
 
 
 func _step_oren_loss() -> void:
+	if _alive(oren) and not oren.inside and not Walls.outside(oren.ground_pos):
+		_talk_oren_at = oren.ground_pos
 	if _lost.has(&"oren") or _lost.has(&"cells"):
 		return
 	if not _alive(oren) or is_leaving(oren) or (not oren.inside and Walls.outside(oren.ground_pos)):
@@ -1139,6 +1152,167 @@ func teardown() -> void:
 		if witness_log.building_event_logged.is_connected(_on_event):
 			witness_log.building_event_logged.disconnect(_on_event)
 		witness_log.teardown()
+
+
+# --- Mission Talk (read only; MissionTalk adds its own moments) ---
+
+func talk_rows() -> Array:
+	return UsurperScenes.ROWS
+
+
+## Who is who and which of TALK_MOMENTS are true now.
+func talk_cast(cast: TalkCast) -> void:
+	if ledger == null:
+		return
+	_talk_rivals(cast)
+	_talk_oren(cast)
+	_talk_council(cast)
+	_talk_wardens(cast)
+	_talk_house(cast)
+	# A lost night's witness: where Oren was last; for the council, the Watch House.
+	var at := _cells_at if _lost.has(&"council") else _talk_oren_at
+	if at != Vector2.INF:
+		cast.near[&"witness"] = at
+
+
+## Rival `r` himself (the first holder), in command and there.
+func _talk_himself(r: StringName) -> bool:
+	return not replaced(r) and not ledger.out(r) and not _pending.has(r) and _talk_there(person_of(r))
+
+
+## The captain, the sergeant, their men, who is out of command and who holds a place that is not his.
+func _talk_rivals(cast: TalkCast) -> void:
+	if _talk_himself(&"vey"):
+		cast.put(&"vey", vey)
+		if not _shut:
+			cast.now[&"street"] = true
+	if _talk_himself(&"brask"):
+		cast.put(&"brask", brask)
+		cast.now[&"yard"] = true
+	_talk_put(cast, &"veyman", men.get(&"vey", []))
+	_talk_put(cast, &"sworn", sworn.get(&"vey", []))
+	_talk_put(cast, &"braskman", men.get(&"brask", []))
+	var out := 0
+	for r: StringName in UsurperLedger.RIVALS:
+		if ledger.out(r):
+			out += 1
+			cast.now[&"vey_out" if r == &"vey" else &"brask_out"] = true
+		elif replaced(r) and not _pending.has(r) and _alive(person_of(r)):
+			cast.now[&"replaced"] = true
+			if _talk_there(person_of(r)):
+				cast.put(&"standin", person_of(r))
+		if _talk_there(person_of(r)) and r == &"vey":
+			cast.places.append(vey.ground_pos)
+	if out == 1:
+		cast.now[&"one_out"] = true
+	elif out == 2:
+		cast.now[&"both_out"] = true
+	cast.places.append(_yard.get_center())
+
+
+## Oren, on his wall or accused.
+func _talk_oren(cast: TalkCast) -> void:
+	if ledger.accused() and _alive(oren):
+		cast.now[&"accused"] = true
+	if not _talk_there(oren):
+		return
+	cast.put(&"oren", oren)
+	if not ledger.accused() and not _called and _talk_on_wall():
+		cast.now[&"wall"] = true
+
+
+func _talk_on_wall() -> bool:
+	return oren.ground_pos.distance_to(Geometry2D.get_closest_point_to_segment(oren.ground_pos, beat[0], beat[1])) <= TALK_WALL
+
+
+## The councillors (a taken one is marched or in the cells), the strangers, and the council.
+func _talk_council(cast: TalkCast) -> void:
+	for p in councillors:
+		if not _alive(p):
+			continue  # (a body may be freed: no id is read off it)
+		var id := p.get_instance_id()
+		if _jailed.has(id):
+			if p.inside and _house_stands():
+				cast.now[&"jailed"] = true
+				cast.voices[&"prisoner"] = _cells_at
+			continue
+		if not _talk_there(p) or _arrest_of(p).get("state", &"") == &"march":
+			continue
+		if _ckind.get(id, &"") == &"outspoken":
+			cast.put(&"outspoken", p)
+			cast.now[&"outspoken"] = true
+		if _for.has(id):
+			cast.put(&"friend", p)
+		else:
+			cast.put(&"councillor", p)
+			if not _seated:
+				cast.now[&"market"] = true
+	_talk_put(cast, &"stranger", strangers)
+	var friends := supporters().size()
+	if friends >= 1:
+		cast.now[&"friend"] = true
+	if friends >= SUPPORT_NEED:
+		cast.now[&"three_friends"] = true
+	if _called and not _seated and not _over():
+		cast.now[&"council"] = true
+		if _at_council() and _talk_there(oren):
+			cast.now[&"gathered"] = true
+
+
+## The wardens who come for Oren or march him, and those who march a councillor off. When both are going on, the one nearest the eye is told:
+## its wardens are the only ones, so its words are never another's.
+func _talk_wardens(cast: TalkCast) -> void:
+	var events: Array[Dictionary] = []  # {"at", "wardens", "who"}; `who` null is Oren's
+	var mine := _talk_able(wardens)
+	if _march != &"" and not mine.is_empty() and _talk_there(oren):
+		events.append({"at": oren.ground_pos, "wardens": mine, "who": null})
+	for a: Dictionary in arrests:
+		if a.state != &"march" or not _talk_there(a.who):
+			continue
+		var theirs := _talk_able(a.wardens)
+		if not theirs.is_empty():
+			events.append({"at": (a.who as Person).ground_pos, "wardens": theirs, "who": a.who})
+	if events.is_empty():
+		return
+	var best := events[0]
+	for e in events:
+		if cast.eye != Vector2.INF and (e.at as Vector2).distance_squared_to(cast.eye) < (best.at as Vector2).distance_squared_to(cast.eye):
+			best = e
+	_talk_put(cast, &"warden", best.wardens)
+	if best.who != null:
+		cast.put(&"arrested", best.who)
+		cast.now[&"arrest"] = true
+	elif _march == &"march":
+		cast.now[&"march"] = true
+	elif _talk_on_wall():
+		cast.now[&"wardens"] = true
+
+
+## Those of `list` who can take a man to the cells and are there.
+func _talk_able(list: Array) -> Array:
+	var out: Array = []
+	for w: Variant in list:
+		if _able(w) and _talk_there(w):
+			out.append(w)
+	return out
+
+
+## Vey shut in the Watch House: gone in once (he shows at its door now and then), a voice behind it only while he is inside.
+func _talk_house(cast: TalkCast) -> void:
+	if not _shut or ledger.out(&"vey") or not _alive(vey) or not _house_stands() or not (vey.inside or _shown):
+		return
+	cast.now[&"shut"] = true
+	if vey.inside and not replaced(&"vey"):
+		cast.voices[&"veyinside"] = _cells_at
+	# Who says of him that he hides: people at the Watch House's door, on the market or at the Temple, whichever the player is near.
+	var temple := Places.rect(&"temple")
+	var spots: Array[Vector2] = [_cells_at, _walkable(Places.rect(&"market_square").get_center()),
+		_walkable(Vector2(temple.get_center().x, temple.end.y + 0.5))]
+	var best := spots[0]
+	for spot in spots:
+		if cast.eye != Vector2.INF and spot.distance_squared_to(cast.eye) < best.distance_squared_to(cast.eye):
+			best = spot
+	cast.near[&"bystander"] = best
 
 
 # --- the council (Tier 2 review, spec 3.2-3.3) ---

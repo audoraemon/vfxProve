@@ -1,9 +1,11 @@
 {
- "hash": "7097fb1ae84c5962",
- "updated": "2026-12-25T23:12:56+07:00",
+ "hash": "3f26d53b1ecf0395",
+ "updated": "2026-12-26T00:02:24+07:00",
  "changes": {
-  "date": "<t:1798215176:f>",
-  "items": []
+  "date": "<t:1798218144:f>",
+  "items": [
+   "review: Mission Talk: the people of a mission and of a wish speak"
+  ]
  },
  "snapshot": {
   "project": {
@@ -1010,11 +1012,11 @@
    },
    "mission-talk": {
     "title": "Mission Talk: the people of a mission and of a wish speak",
-    "status": "doing",
+    "status": "review",
     "area": "Town",
-    "needs_you": false,
+    "needs_you": true,
     "branch": "feat/mission-talk",
-    "updated": "2026-12-25",
+    "updated": "2026-12-26",
     "order": 1
    },
    "music-dark-choral": {
@@ -2664,27 +2666,19 @@
   },
   "branches": [
    {
-    "name": "feat/bl-cost",
-    "ahead": 55,
-    "behind": 33,
+    "name": "feat/bl-prophet",
+    "ahead": 69,
+    "behind": 0,
     "date": "2026-12-25",
-    "subject": "docs(crusade): what a new writer of a rank's point or a new work must keep",
+    "subject": "fix(crusade): the line's card promises no share of men",
     "pushed": false
    },
    {
     "name": "feat/crusade-battle-line",
-    "ahead": 46,
-    "behind": 33,
+    "ahead": 69,
+    "behind": 0,
     "date": "2026-12-25",
-    "subject": "balance(crusade): the battle line",
-    "pushed": false
-   },
-   {
-    "name": "feat/bl-words",
-    "ahead": 45,
-    "behind": 33,
-    "date": "2026-12-25",
-    "subject": "text(crusade): the line's card reads better; the old rulings name the right new ones",
+    "subject": "fix(crusade): the line's card promises no share of men",
     "pushed": false
    },
    {
@@ -2704,6 +2698,14 @@
     "pushed": true
    },
    {
+    "name": "feat/staging",
+    "ahead": 29,
+    "behind": 0,
+    "date": "2026-12-25",
+    "subject": "fix(talk): the walking Magistrate's question is one whole line; nobody had time to answer it",
+    "pushed": true
+   },
+   {
     "name": "feat/mission-talk",
     "ahead": 29,
     "behind": 0,
@@ -2712,17 +2714,9 @@
     "pushed": false
    },
    {
-    "name": "mission-talk-proof",
-    "ahead": 29,
-    "behind": 0,
-    "date": "2026-12-25",
-    "subject": "proof only, never merged: every reference run with the talk on",
-    "pushed": false
-   },
-   {
     "name": "ci/battle-line",
     "ahead": 1,
-    "behind": 33,
+    "behind": 0,
     "date": "2026-12-25",
     "subject": "ci: check run of the battle-line",
     "pushed": true
@@ -2845,6 +2839,14 @@
     "behind": 33,
     "date": "2026-12-25",
     "subject": "ci: battle lab blow42",
+    "pushed": true
+   },
+   {
+    "name": "ci/battle-line-lab-join-play",
+    "ahead": 1,
+    "behind": 33,
+    "date": "2026-12-25",
+    "subject": "ci: battle lab join-play",
     "pushed": true
    },
    {
@@ -2981,14 +2983,6 @@
     "behind": 33,
     "date": "2026-12-25",
     "subject": "ci: battle lab tr-1",
-    "pushed": true
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 0,
-    "behind": 0,
-    "date": "2026-12-25",
-    "subject": "fix: a Person and a war rank draw a figure at the very same place",
     "pushed": true
    },
    {

@@ -1,5 +1,6 @@
 class_name WarFormation
 extends RefCounted
+const BenchProf := preload("res://src/core/bench_prof.gd")
 ## The slot grids of the War Field's squads (Crusade War polish round, lane F): where figure `k` of a squad of `n` stands, in the squad's own frame
 ## (x across the front, to the squad's right; y back from the front rank), front rank first and centre-out within a rank, so a squad that loses
 ## figures dresses by taking the first `alive` slots: the rear ranks step up and fill the front. Pure and static: no node, no RNG.
@@ -60,6 +61,13 @@ static func ranks_of(unit: String, n: int) -> int:
 
 ## The `n` slots of `shape` for `unit`: (x across, y back), front rank first, centre-out within each rank.
 static func slots(unit: String, shape: int, n: int, block := false, max_cols := 0) -> PackedVector2Array:
+	var t__ := BenchProf.begin()
+	var r__: PackedVector2Array = slots__raw(unit, shape, n, block, max_cols)
+	BenchProf.add(&"fm:slots", t__)
+	return r__
+
+
+static func slots__raw(unit: String, shape: int, n: int, block := false, max_cols := 0) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	if n <= 0:
 		return out
@@ -108,6 +116,13 @@ static func slots(unit: String, shape: int, n: int, block := false, max_cols := 
 ## back rows are as wide as its last row (so they are a block behind the point). With no front (a rank-only host) the files are the style's (a loose line folds as `ranks_of` does).
 ## Returns (x across, y back) as `slots` does; the ranks behind a front rank-by-rank, front rank of the extras first.
 static func depth_slots(unit: String, shape: int, front_n: int, extra: int, block := false, max_cols := 0) -> Array[Vector2]:
+	var t__ := BenchProf.begin()
+	var r__: Array[Vector2] = depth_slots__raw(unit, shape, front_n, extra, block, max_cols)
+	BenchProf.add(&"fm:depth_slots", t__)
+	return r__
+
+
+static func depth_slots__raw(unit: String, shape: int, front_n: int, extra: int, block := false, max_cols := 0) -> Array[Vector2]:
 	var out: Array[Vector2] = []
 	if extra <= 0:
 		return out
@@ -130,8 +145,27 @@ static func depth_slots(unit: String, shape: int, front_n: int, extra: int, bloc
 	return out
 
 
+## The grid of a company of our battle line (Crusade War 4, the Battle Line): `n` places in rows of `files`, at a block's gaps, each row filled from its middle outward. `seat0` places of the first row are
+## another squad's (the veterans' in the centre company): the first place here is the one after them. (x across, y back from the squad's own first row.)
+static func wide_slots(n: int, files: int, seat0 := 0) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var across := maxi(files, 1)
+	var order := _centre_out(across)
+	for k in n:
+		var seat := seat0 + k
+		out.append(Vector2((float(order[seat % across]) - float(across - 1) * 0.5) * BLOCK_GAP_X, float(seat / across) * BLOCK_GAP_Y))
+	return out
+
+
 ## The files of a row of ranks behind a front of `front_n` (what `depth_slots` uses; the ranks' `file_of` and `row_of` read them).
 static func depth_files(unit: String, shape: int, front_n: int, extra: int, max_cols := 0) -> int:
+	var t__ := BenchProf.begin()
+	var r__: int = depth_files__raw(unit, shape, front_n, extra, max_cols)
+	BenchProf.add(&"fm:depth_files", t__)
+	return r__
+
+
+static func depth_files__raw(unit: String, shape: int, front_n: int, extra: int, max_cols := 0) -> int:
 	return _depth_dims(unit, shape, front_n, extra, max_cols).x
 
 
@@ -186,6 +220,13 @@ static func extent_ranked(unit: String, shape: int, n: int, extra: int, block :=
 
 ## The size (x across, y back) of the `n` slots of `shape` for `unit`: what a battalion needs to set whole grids side by side (a line) or end to end (a column).
 static func extent(unit: String, shape: int, n: int, block := false, max_cols := 0) -> Vector2:
+	var t__ := BenchProf.begin()
+	var r__: Vector2 = extent__raw(unit, shape, n, block, max_cols)
+	BenchProf.add(&"fm:extent", t__)
+	return r__
+
+
+static func extent__raw(unit: String, shape: int, n: int, block := false, max_cols := 0) -> Vector2:
 	var s := slots(unit, shape, n, block, max_cols)
 	if s.is_empty():
 		return Vector2.ZERO

@@ -452,7 +452,7 @@ static func squad_work(bc, ctx: Dictionary, key: String, r: float, want: float) 
 	if not ready(bc, ctx, key):
 		return ""
 	var best := densest(d, key, r)
-	var line_x := d.line_at().x  # (Z1: our line where the captains stand; LINE_X is the gate's, and at the ford no knot was ever east of it)
+	var line_x := d.line_at().x  # (Z1: our line where it stands, not a fixed x)
 	if float(best.n) >= want and (best.at as Vector2).x > line_x - 16.0:
 		if _cast(ctx, key, best.at):
 			return "%s a knot of %d" % [key, int(best.n)]

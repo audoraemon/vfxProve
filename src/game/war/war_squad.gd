@@ -1,5 +1,6 @@
 class_name WarSquad
 extends RefCounted
+const BenchProf := preload("res://src/core/bench_prof.gd")
 ## One squad of the War Field (Crusade War spec 5.2-5.4, 11, CW12, CW24, CW28): director-owned Persons on one `side`, no town duties
 ## (post_group -1, no corps), an order, and formation slots round a lead point. It looks at its orders every LOOK seconds, staggered by
 ## its index, never per frame; each figure goes for the nearest foe of the other side within its sight, else takes its slot. No RNG.
@@ -42,6 +43,8 @@ const TURN_RATE := 1.6
 ## Ruling (A4 fix 2): only ranks at or near their places set the reach (WarRanks.near_place: in rank, or stepping within WarRanks.NEAR_ROWS rows of the place). Men still walking up from behind
 ## (a column that fell in on the move, its lead 19 to 25 units behind the rear in the commanders' battles) follow the wheel, they do not set it: the turn does not swing them (WarRanks.set_frame).
 const WHEEL_RUN := 1.8
+## A company of our line wheels while it walks to its place (face_to): its outermost man goes no faster round its lead than this, so that he walks and does not run.
+const FACED_WHEEL := 0.5
 ## A figure further than this from its slot hurries (runs) to it; a squad whose figures are further than HOLD_BACK_AT from their slots on average
 ## sets its lead's pace down to HOLD_BACK so the figures catch up (no blob drift).
 const CATCH_UP := 0.8
@@ -61,10 +64,13 @@ const BREAK_MIN := 4
 const BANNER_MIN := 5
 ## A block's figure this near its slot is held to it (_lock).
 const LOCK_REACH := 1.0
-## Crusade War 3 (spec 3.2, 3.3; CW3-4 to CW3-6): the leash of a front-rank fighter round his slot (ours, Halcyon's, a loose mob's), the lean of the ranks behind him that still strike (a spear over the shoulder),
-## and how a pressed file bends back: BEND_PRESS foes within reach make it step back BEND_STEP a look, at most BEND_MAX, and ease forward the same way when the pressure goes.
-const LEASH_OURS := 0.5
-const LEASH_THEIRS := 0.8
+## Crusade War 3 (spec 3.2, 3.3; CW3-4 to CW3-6) and the Battle Line (Task 4): how far a man of a shield line's two front rows goes from his slot after a foe (both sides), a loose mob's leash, the lean of
+## the rows behind, who strike back only at their own blade, and how a pressed file bends back: BEND_PRESS foes within reach make it step back BEND_STEP a look, at most BEND_MAX, and ease forward the same way when the pressure goes.
+const LEASH_FIGHT := 1.5
+## A man of our companies this much farther from his slot than his leash picks no foe before his place: he walks there, and strikes only at who is on him.
+const ASTRAY := 0.5
+## The rows of a shield line that fight, woken ranks among them (fight_row below this).
+const FIGHT_ROWS := 2
 const LEASH_LOOSE := 1.2
 const REAR_LEAN := 0.25
 ## How long after a blow a rank behind the front remembers who struck him (CW3 fix wave).
@@ -74,6 +80,8 @@ const LOCK_JUMP := 0.3
 ## The same order given again with its point nearer than this to the lead is no new order: the ranks stay where they stand (I1: the director gives a holding squad its HOLD again at
 ## its own lead, and each time every rank let go and was tied again).
 const SAME_SPOT := 0.05
+## A squad told which way to face (face_to) slows down this near its place, which moves on once a look: so it walks after it evenly and does not stop and start at every look.
+const FACED_EASE := 0.2
 ## Paths started per frame by one squad (a look queues every figure's route; step() starts this many a frame, so a block's figures do not all path in one frame).
 const SENDS_PER_STEP := 4
 const BEND_PRESS := 2
@@ -86,6 +94,12 @@ var current_order := Order.HOLD
 var target: Variant = Vector2.INF
 ## Which way the squad faces while it stands (a march faces its target).
 var facing := Vector2.RIGHT
+## Crusade War 4 (the Battle Line): the way the squad is told to face. Set: it turns there while it holds or presses, and not to its nearest foe, and its lead presses at a walk
+## (WarBattleLine.WALK), so it keeps up with its company's place. Vector2.ZERO (the default) is every squad as it was.
+var face_to := Vector2.ZERO
+## Crusade War 4 (the Battle Line, Task 8): the way our front lies for a foot body of Halcyon's that has a place there. Set: in line it faces that way on the march and while it presses, and does not turn to its nearest
+## foe. Its ranks stand far behind its lead, and one man of ours at its flank swung them round through the body beside it. Vector2.ZERO: it turns to its foes. A block reads its first member's.
+var front_to := Vector2.ZERO
 var bearer: Person
 var priest: Person
 var prophet: Person
@@ -114,16 +128,16 @@ var crew_slots := {}
 ## Crusade War 3: a set-down squad (as `stationed`: no dress, no path, no slot sends, pace held at nothing) whose figures DO pick foes within their own sight from where they stand and
 ## shoot (ranged) or strike (WarWallWalk.DECK_REACH) without moving: the archers on the wall walk. False (the default) is every squad as it was.
 var perched := false
-## Crusade War 3 (CW3-3 to CW3-6): a squad that holds a shield line. Its front rank fights from its slots within a leash, the ranks that strike behind them lean no more than REAR_LEAN, every rank further
-## back waits and steps up where a man falls (file by file), and a pressed file bends. Nobody chases. False (the default) is every squad as it was.
+## Crusade War 3 (CW3-3 to CW3-6): a squad that holds a shield line. Its front FIGHT_ROWS rows fight from their slots within LEASH_FIGHT, every row further back waits (leaning no more than REAR_LEAN at a
+## foe on its own blade) and steps up where a man falls (file by file), and a pressed file bends. Nobody chases. False (the default) is every squad as it was.
 var hold_line := false
 ## Crusade War 3 (CW3-8): a loose mob (the flagellants) charges as one and fights at contact, tethered to its slots by LEASH_LOOSE. False (the default) is every squad as it was.
 var loose := false
-## How far a loose figure may go from his slot (LEASH_LOOSE; our brawlers, the flank guard, go out as far as the director says).
+## How far a loose figure may go from his slot (LEASH_LOOSE; our brawlers, the reserve, as far as the director says).
 var loose_leash := LEASH_LOOSE
 ## Where this squad stands in its block, for the line-break banner ("left", "centre" or "right"; the block sets it when it forms, and it stays after the squad leaves).
 var block_place := "centre"
-## How often this squad's blows land before any aura (1.0 = a full blow; the director sets less for untrained militia).
+## The share of its unit's blow this squad strikes with before any aura (1.0 = a full blow; the director's knob for the militia).
 var blow_base := 1.0
 ## A Callable(foe: Person) -> int ranking the foes a figure may pick: a lower rank is taken first, however far (the militia leave the ram's crew for last, the
 ## veterans take them first); empty: the nearest foe, as before.
@@ -177,6 +191,38 @@ var rank_pace := 1.0
 ## Whether the block it stands in is a column of it alone on the road (WarBattalion.make_solo): it keeps its own mark.
 var solo_block := false
 
+## Crusade War 4 (the Battle Line, BL-2): a company of our line is one grid of `wide_files` files at a block's gaps (WarFormation.wide_slots), and this squad stands in it (0: it is no company's, and
+## everything below is as it was). Its fighters hold the places from row `row0`, place `seat0` on (the centre's spears stand behind its veterans in the same grid), its ranks the places after theirs. Every
+## squad of a company has the same lead, the middle of the company's front row, so they wheel and walk as one. The grid is the same whatever the order; it never folds into a column and it never bends (P21).
+var wide_files := 0
+var row0 := 0
+var seat0 := 0
+## The lane the squad's men leave open for an engine (Task 9): x its middle across the frame at the front, y its half width (0: none). open_lanes() opens and shuts it.
+var lane: Vector2:
+	get:
+		return Vector2(_lanes[0].x, _lanes[0].y) if not _lanes.is_empty() else Vector2.ZERO
+## Each lane open now (two engines may go through one company): Vector4(x, half width, how far the engine's road bears across for each unit back, the x its men were parted at when it opened). The men in one
+## stand `_lane_rows` rows back.
+var _lanes: Array[Vector4] = []
+## The end of the squad's front that is given up to an engine (cede_end): "s" (1 the end to its right, -1 to its left), "wide" (how far across the men who stood there go, past the other end) and "rows" (for each row, how far
+## from the middle toward that end a man may stand). {}: none.
+var _ceded := {}
+var _lane_rows := 0
+## rows_deep() as last reckoned, and what it was reckoned from.
+var _deep := 0
+var _deep_for := []
+## A lane that has moved less than this is the same lane.
+const LANE_SAME := 0.2
+## For so long after a lane has opened, moved or shut the slot lock draws nobody faster than a rank walks: the men walk aside and back, none is set on his place.
+const LANE_WALK := 8.0
+var _lane_walk := 0.0
+## The close gaps of a block without a block.
+var tight := false
+## Per file of the grid: how many rows its men have moved up, because as many before them (the centre's veterans) have fallen (P5, close_up).
+var _up := PackedInt32Array()
+## A company's files keep their own men (P14): each fighter's instance id -> the file his place is in. It is his while he lives, held or in flight; when he has fallen or gone to another squad the next man of the file has it.
+var _own_file := {}
+
 var _ranks_started := 0
 ## The places of fighters who fell or left and that the ranks fill at the next look; the figures woken since the start; the squad's unit as a figure's spec and its tabard colour (a woken figure is made as a spawned one).
 var _holes: Array[int] = []
@@ -198,9 +244,9 @@ var _rank_aim := {}
 const REST_QUIET := 3.0
 ## Ruling (A6): a foe is seen WAKE_PAD before the reach that matters to the man (his shot, or how far from his slot his look takes a foe: _reaches): at a gallop (about 1.4 a second) a foe covers it in a
 ## second, four looks, so the man is up and has looked once himself before the foe is where his look would take him; and a man awake rests only when every foe is REST_MORE beyond that (REST_MORE_W for
-## one who waits behind a shield line's fighting rank, whose reach is his blade's: CONTACT_WAKE_R), so no man wakes and rests at one edge.
-## Ruling (A6 fix 1): the fighting rank of a tethered body (a shield line, a loose mob on its leash) takes a foe only within its leash and reach of its slot (_nearest's `lim`), so it wakes for a foe at
-## that tether (at least CONTACT_WAKE_R, as the ranks wake) and WAKE_PAD, no longer at its sight: an H1's front at 3.0, at rest again past 4.0. An untethered man (our brawlers, whose leash is past their
+## one who waits behind a shield line's fighting rows, whose reach is his blade's: CONTACT_WAKE_R), so no man wakes and rests at one edge.
+## Ruling (A6 fix 1): the fighting rows of a tethered body (a shield line, a loose mob on its leash) take a foe only within their leash and reach of their slots (_nearest's `lim`), so they wake for a foe at
+## that tether (at least CONTACT_WAKE_R) and WAKE_PAD, no longer at their sight: an H1's front two rows at 3.45, at rest again past 4.45. An untethered man (our brawlers, whose leash is past their
 ## sight) still wakes at his sight and WAKE_PAD, a shooter by his shot.
 const WAKE_PAD := 1.5
 const REST_MORE := 1.0
@@ -231,6 +277,11 @@ var _rest_man := {}  # rest row -> the Person (never looped as a key: the rows a
 var _rest_id := {}  # rest row -> his instance id (A6 fix 1: a man freed at rest is struck from _rest_at by it, I3)
 var _calm := {}  # instance id -> the look clock when he was last not quiet (a man awake who may rest)
 var _no_foes: Array[Person] = []
+## The foes of the look that runs now, where each stands and `prefer`'s answer for him (RANK_UNASKED until a man asks): _see().
+const RANK_UNASKED := -1000000
+var _look_foes: Array[Person] = []
+var _look_at := PackedVector2Array()
+var _look_rank := PackedInt32Array()
 # (A6 fix 1: the rest look's reads, reused from look to look: the foe near the men asked, each [point, kind] as two packed arrays (kind bit 1 a shooter, bit 2 up on the wall's deck), the points of
 # the foe's ranks, each man's reaches and his nearest danger)
 var _body_at := PackedVector2Array()
@@ -294,6 +345,8 @@ var _rk_n := -1
 var _rk_block := false
 var _rk_unit := ""
 var _bend := {}
+## Where the lead stood when the files bent or eased last.
+var _bend_lead := Vector2.INF
 var _slot_of := {}
 ## Whether a foe is near enough that the squad stands as a line (with a margin back to column), and the way to the nearest foe (ZERO: none seen).
 var _formed := false
@@ -354,15 +407,21 @@ static func make(d: MissionDirector, side_: int, spec: Dictionary, at: Vector2, 
 		total += int(m.n)
 	s._unit0 = str(spec.members[0].unit) if not spec.members.is_empty() else ""
 	s._shape = WarFormation.shape_for(s._unit0, false)
+	var wide: Dictionary = spec.get("wide", {})
+	if not wide.is_empty():
+		s.wide_files = maxi(int(wide.files), 1)
+		s.row0 = int(wide.get("row0", 0))
+		s.seat0 = int(wide.get("seat0", 0))
+		s.tight = true
 	s._tmpl_n = total
-	s._tmpl = WarFormation.slots(s._unit0, s._shape, total)
+	s._tmpl = s._layout(total)
 	var k := 0
 	for m in spec.members:
 		for i in int(m.n):
 			var p := s._spawn(m, tint, at + s._offset(k))
 			if p != null:
-				p.set_walk_phase(WarFormation.stagger(s._unit0, s._shape, total, k))  # a ripple down the ranks, not one stride
-				s._slot_of[p] = k
+				p.set_walk_phase(WarFormation.stagger(s._unit0, s._shape, total, k) if s.wide_files == 0 else s._stagger(s._tmpl[k]))  # a ripple down the ranks, not one stride
+				s._hold(p, k)
 				s._enter(p, k)
 				s._members.append(p)
 			k += 1
@@ -432,6 +491,8 @@ func order(o: Order, at: Variant = Vector2.INF) -> void:
 	var was := current_order
 	current_order = o
 	target = at
+	if o != Order.HOLD and o != Order.PRESS:
+		face_to = Vector2.ZERO  # (sent on another errand it goes as any squad does; the director sets it again once it holds or presses in the line)
 	if anchor.is_valid():
 		follow_block()  # (CW4 A4: a block's member keeps his place in it; set on the block's point, his ranks stood there for a frame and sprang back)
 	elif o == Order.HOLD or o == Order.SHOOT:
@@ -524,13 +585,17 @@ func _advance(delta: float) -> void:
 				_lead_speed = lerpf(_lead_speed, pace, minf(1.0, 6.0 * delta))  # (the thing's own step, a little smoothed: it moves in its own frames)
 		Order.PRESS:
 			if to != Vector2.INF and _lead != to:
-				moved = minf(WarPace.march_speed(_slowest(), 1.0) * delta, _lead.distance_to(to))
+				var left := _lead.distance_to(to)
+				var pace := WarPace.march_speed(_slowest(), 1.0) if face_to == Vector2.ZERO else WarBattleLine.WALK * _slowest() * clampf(left / FACED_EASE, 0.35, 1.0)
+				moved = minf(pace * delta, left)
 				_lead = _lead.move_toward(to, moved)
 			_lead_speed = moved / delta if delta > 0.0 else 0.0
 		_:
 			_lead_speed = 0.0
-	if _shape != WarFormation.Shape.COLUMN and _foe_dir != Vector2.ZERO and (current_order == Order.MARCH or current_order == Order.CHARGE or current_order == Order.PRESS):
-		want = _foe_dir
+	if face_to != Vector2.ZERO and (current_order == Order.HOLD or current_order == Order.PRESS):
+		want = face_to
+	elif _shape != WarFormation.Shape.COLUMN and (_foe_dir != Vector2.ZERO or front_to != Vector2.ZERO) and (current_order == Order.MARCH or current_order == Order.CHARGE or current_order == Order.PRESS):
+		want = _foe_dir if front_to == Vector2.ZERO else front_to
 	if want != Vector2.ZERO:
 		_turn(want, delta)
 
@@ -668,6 +733,7 @@ func _lock(delta: float) -> void:
 	if current_order == Order.ROUT or _broken:
 		return
 	var k := minf(1.0, 14.0 * delta)
+	_lane_walk = maxf(_lane_walk - delta, 0.0)
 	if not _out.is_empty():
 		_sync_ranks()
 	# (CW4 A5: the frame's slot arithmetic of _slot_world, with what is the same for every figure read once: a block locks each of its figures every frame.)
@@ -699,6 +765,9 @@ func _lock(delta: float) -> void:
 		if d >= LOCK_REACH:
 			continue
 		var np := slot if d < 0.06 else p.ground_pos.lerp(slot, k)
+		if _lane_walk > 0.0 and d >= 0.06:
+			np = p.ground_pos.move_toward(np, WarRanks.STEP_PACE * delta)
+			p.show_walk(LOOK)
 		if hazards_live and hazard_check.is_valid() and not (hazard_check.call(np, np) as Dictionary).is_empty():
 			continue  # (CW4 B2: never onto ground inside a pit, a crack or fire: he holds at the lip)
 		p.ground_pos = np
@@ -712,6 +781,8 @@ func _lock(delta: float) -> void:
 func _turn(want: Vector2, delta: float) -> void:
 	var diff := facing.angle_to(want)
 	var rate := wheel_rate(rank_reach(Vector2.ZERO)) if carries_ranks() else TURN_RATE
+	if face_to != Vector2.ZERO and current_order == Order.PRESS:
+		rate = minf(TURN_RATE, FACED_WHEEL / maxf(maxf(rank_reach(Vector2.ZERO), front_reach()), 0.01))
 	var step := clampf(diff, -rate * delta, rate * delta)
 	facing = facing.rotated(step)
 
@@ -752,12 +823,21 @@ func reap() -> void:
 
 ## One look: reap the fallen, count the fled, pick the shape, dress the ranks, then each figure fights or takes its slot.
 func _look() -> void:
+	var t__ := BenchProf.begin()
+	_look__raw()
+	BenchProf.add(&"sq:_look", t__)
+
+
+func _look__raw() -> void:
 	credit_kills()
 	_rank_box = rank_box_now()
 	reap()
 	_coming = offstage or _parked > 0 or (ranks != null and ranks.veil_x > -INF and _ranks_veiled() > 0)
-	if not _holes.is_empty() and _parked == 0:  # (a squad still coming on fills no place: its men beyond the edge keep theirs)
-		_fill_holes()
+	if _parked == 0:  # (a squad still coming on fills no place: its men beyond the edge keep theirs)
+		if wide_files > 0:
+			_fill_files()
+		elif not _holes.is_empty():
+			_fill_holes()
 	_fled = 0
 	if _members.is_empty():
 		return
@@ -817,6 +897,7 @@ func _look() -> void:
 				front.append(p)
 		_dress(front)  # (those who are out of the ranks take no slot of the front: their own places wait for them)
 	_update_bend(active, foes)
+	_see(foes)
 	var behind := 0.0
 	var n_ring := active.size()
 	var k_ring := 0
@@ -845,10 +926,11 @@ func _look() -> void:
 		elif not p.leash.is_empty():
 			p.leash = {}
 		if blow > 0.0 and not passive:
-			if _may_engage(p, foes):
+			var astray := face_to != Vector2.ZERO and lash >= 0.0 and p.ground_pos.distance_to(slot) > lash + ASTRAY  # (a man of a company who was carried off goes to his place in the line first)
+			if not astray and _may_engage(p, foes):
 				foe = _nearest(p, foes, slot, lash + p.fight_reach if lash >= 0.0 else -1.0)
 			elif hold_line:
-				var threats := _threats(p, foes)  # (CW3 fix wave: a rank behind the front still strikes back at a foe at his own blade who came from behind or the flank, or who has just hit him)
+				var threats := _threats(p, foes)  # (CW3 fix wave: a row behind the fighting ones still strikes back at a foe at his own blade who came from behind or the flank, or who has just hit him)
 				if not threats.is_empty():
 					foe = _nearest(p, threats, slot, lash + p.fight_reach if lash >= 0.0 else -1.0)
 		if foe != null:
@@ -868,7 +950,8 @@ func _look() -> void:
 		elif current_order == Order.CREW:
 			_cap(p, WarPace.crew_cap(_lead_speed, DummyEnemy.WALK_SPEED * p.pace, p.ground_pos.distance_to(_lead)))
 		else:
-			_cap(p, WarPace.dress_cap(_lead_speed, march, p.ground_pos.distance_to(slot)))
+			var with := maxf(_lead_speed, march) if face_to != Vector2.ZERO else _lead_speed  # (a man left behind by his company makes up the way when it stands too)
+			_cap(p, WarPace.dress_cap(with, march, p.ground_pos.distance_to(slot)))
 		var aim := slot + (way() * MARCH_LEAD if current_order == Order.MARCH else Vector2.ZERO)  # a figure stops short of its post: aim a step ahead of a moving slot
 		if not _out.is_empty() and out_place(p) >= 0 and _off_the_grid(p, aim):
 			p.post_straight(aim, facing, current_order == Order.CHARGE or p.ground_pos.distance_to(slot) > CATCH_UP)
@@ -880,8 +963,9 @@ func _look() -> void:
 				p.hurrying = hurried
 			else:
 				_queue_send(p, aim, hurried)
-		if p.mind == Person.Mind.POST and (anchor.is_valid() or (not _out.is_empty() and out_place(p) >= 0)):
+		if p.mind == Person.Mind.POST and (anchor.is_valid() or tight or (not _out.is_empty() and out_place(p) >= 0)):
 			p.stand_face = facing  # a block's figure stands on its spot facing the block's way, never shifting about (and so does a man out of the ranks, among ranks who stand still)
+	_look_done()
 	_pace_scale = 1.0
 	if not active.is_empty() and current_order == Order.MARCH:
 		var mean := behind / float(active.size())  # (A6: the awake only: a man at rest stands on his slot, and the lead waits for the front as it did with every man awake)
@@ -906,6 +990,7 @@ func _look_perched() -> void:
 			var q := e as Person
 			if q != null and q.side != 0 and q.side != side and not q.inside and not q.is_down():  # (the field gives only the living)
 				foes.append(q)
+	_see(foes)
 	for p in _members:
 		if p.mind == Person.Mind.PANIC or p.mind == Person.Mind.FLEE or p.mind == Person.Mind.CONFUSED:
 			_fled += 1
@@ -933,6 +1018,7 @@ func _look_perched() -> void:
 			_aim_at_ranks(p, blow)  # (CW4: no fighter in reach: the wall's archers shoot the host's ranks)
 		if p.mind != Person.Mind.HOLD:
 			p.hold_ground()
+	_look_done()
 
 
 ## Whether no figure can walk to `aim`, or from where `p` stands: the ranks stand and march where the camp's tents are and off the map's edge. A man out of them goes there as they do, straight
@@ -1116,7 +1202,7 @@ func _pick_shape(foes: Array[Person], at: Vector2) -> void:
 			near_pos = q.ground_pos
 	_foe_dir = (near_pos - at).normalized() if near_pos != Vector2.INF and near <= FORM_LEAVE else Vector2.ZERO
 	_formed = near <= (FORM_LEAVE if _formed else FORM_RANGE)
-	var column := current_order == Order.MARCH and not _formed
+	var column := current_order == Order.MARCH and not _formed and wide_files == 0
 	var want_shape: int = int(shape_from.call()) if shape_from.is_valid() else WarFormation.shape_for(_unit0, column)
 	if _parked > 0:
 		want_shape = _shape
@@ -1142,7 +1228,7 @@ func _dress(active: Array[Person]) -> void:
 	var size := maxi(maxi(_started, _members.size() - _out.size()), 1)
 	if _tmpl_n != size or _tmpl.size() != size:
 		if _tmpl_n == 0 or _tmpl.size() != size:
-			_tmpl = WarFormation.slots(_unit0, _shape, size, in_battalion(), max_files)
+			_tmpl = _layout(size)
 			_indexed = false
 		_tmpl_n = size
 	for pv: Variant in _slot_of.keys():  # (untyped: a crew the powers killed whole is freed before its squad dresses again)
@@ -1151,6 +1237,9 @@ func _dress(active: Array[Person]) -> void:
 			continue
 		if not active.has(pv):
 			_slot_of.erase(pv)
+	if wide_files > 0:
+		_dress_wide(active)
+		return
 	if _slot_of.is_empty() and n > 0:
 		var dir := _dir_for_sort if _dir_for_sort != Vector2.ZERO else facing
 		var across := Vector2(-dir.y, dir.x)
@@ -1212,17 +1301,12 @@ func _sight_for(p: Person) -> float:
 	return base
 
 
-## Whether figure `p` may go for a foe now: in a line the front rank fights and the ranks behind hold their slots (unless a foe is at his own blade), a
-## loose unit and a shooting line all fight, and a guard, a crew or a march in column fight as ever.
+## Whether figure `p` may go for a foe now: in a shield line the front FIGHT_ROWS rows fight and the rows behind hold their slots; in any other line the front rank fights and the ranks behind hold theirs
+## (unless a foe is at his own blade); a loose unit and a shooting line all fight, and a guard, a crew or a march in column fight as ever.
 func _may_engage(p: Person, foes: Array[Person]) -> bool:
-	var out := out_place(p) >= 0  # (a man of the ranks is a rear rank of the line, whatever slot 0 may do)
-	if out and hold_line and current_order != Order.GUARD and current_order != Order.CREW:
-		return false
 	if hold_line and current_order != Order.GUARD and current_order != Order.CREW:
-		# CW3-3: the line's front rank fights, and so does a second rank that strikes over its shoulder (engage 2: spears and pikes, from the slot); every rank behind waits, whatever stands at its blade
-		_index()
-		var kk: int = _slot_of.get(p, 0)
-		return kk >= 0 and kk < _ranks.size() and _ranks[kk] < int(WarFormation.style(_unit0).get("engage", 1))
+		return fight_row(p) < FIGHT_ROWS  # (Task 4: fighters and woken ranks alike; every row behind waits, whatever stands at its blade)
+	var out := out_place(p) >= 0  # (a man of the ranks is a rear rank of the line, whatever slot 0 may do)
 	if _shape == WarFormation.Shape.COLUMN or current_order == Order.GUARD or current_order == Order.CREW or current_order == Order.CHARGE:
 		return true
 	var st := WarFormation.style(_unit0)
@@ -1240,8 +1324,11 @@ func _may_engage(p: Person, foes: Array[Person]) -> bool:
 
 ## WarFormation.rank_of(_unit0, _shape, _tmpl_n, k, in_battalion()), from a table made once for the shape (rank_of lays out the whole shape at every call, and
 ## every figure of a line asks at every look; Crusade War 4 A5). The key leaves out the unit's style (WarFormation.style: its ranks, files and gaps): styles are constants and nothing changes one at runtime.
+## In a company: the row of the whole company the place is in (the centre's spears stand behind its veterans' rows).
 func _rank_of_slot(k: int) -> int:
-	var block := in_battalion()
+	if wide_files > 0:
+		return _row_at(_seat(k)) if k >= 0 else row0
+	var block := close_gaps()
 	if _rk_shape != _shape or _rk_n != _tmpl_n or _rk_block != block or _rk_unit != _unit0:
 		_rk_shape = _shape
 		_rk_n = _tmpl_n
@@ -1262,6 +1349,13 @@ func _threats(p: Person, foes: Array[Person]) -> Array[Person]:
 	if p.struck_by != null and now - p.struck_at <= THREAT_MEMORY:
 		hitter = p.struck_by.get_ref() as Person
 	var at := p.ground_pos
+	if is_same(foes, _look_foes):
+		for j in _look_at.size():
+			var to := _look_at[j] - at
+			var dd := to.length_squared()
+			if dd <= reach2 and _look_foes[j].is_alive() and (_look_foes[j] == hitter or to.dot(facing) < 0.5 * sqrt(dd)):
+				_scratch.append(_look_foes[j])
+		return _scratch
 	for q in foes:
 		if not is_instance_valid(q):
 			continue
@@ -1324,6 +1418,8 @@ func _nearest(p: Person, foes: Array[Person], slot := Vector2.INF, lim := -1.0) 
 	var sight_sq := sight * sight
 	var shooters := current_order == Order.HOLD and p.fight_reach < 3.0  # (a holding man who is no shooter sees a shooter farther off: SIGHT_SHOOTER)
 	var far_sq := maxf(sight_sq, SIGHT_SHOOTER * SIGHT_SHOOTER) if shooters else sight_sq
+	if is_same(foes, _look_foes):
+		return _nearest_seen(p, slot, lim, sight_sq, far_sq)
 	for q in foes:
 		if not is_instance_valid(q):
 			continue
@@ -1345,29 +1441,73 @@ func _nearest(p: Person, foes: Array[Person], slot := Vector2.INF, lim := -1.0) 
 	return best
 
 
+## _nearest() of the foes this look has noted (_see): the same foe, but where each stands and what the squad's `prefer` makes of him are read once for all its men.
+func _nearest_seen(p: Person, slot: Vector2, lim: float, sight_sq: float, far_sq: float) -> Person:
+	var best: Person = null
+	var best_d := sight_sq
+	var best_rank := 1 << 30
+	var at := p.ground_pos
+	var lim_sq := lim * lim
+	for j in _look_at.size():
+		var d := _look_at[j].distance_squared_to(at)
+		if d > far_sq:
+			continue
+		var q := _look_foes[j]
+		if (d > sight_sq and q.fight_reach <= 3.0) or not q.is_alive():  # (far_sq is the farther only for a man who sees a shooter farther off)
+			continue
+		if lim >= 0.0 and _look_at[j].distance_squared_to(slot) > lim_sq:
+			continue
+		var rank := _look_rank[j]
+		if rank == RANK_UNASKED:
+			rank = int(prefer.call(q)) if prefer.is_valid() else 0
+			_look_rank[j] = rank
+		if rank < SKIP_RANK and (rank < best_rank or (rank == best_rank and d <= best_d)):
+			best_rank = rank
+			best_d = d
+			best = q
+	return best
+
+
+## The foes of this look, noted for _nearest() and _threats() (_look_done() forgets them: nobody has moved or fallen meanwhile).
+func _see(foes: Array[Person]) -> void:
+	_look_foes = foes
+	_look_at.resize(foes.size())
+	_look_rank.resize(foes.size())
+	_look_rank.fill(RANK_UNASKED)
+	for j in foes.size():
+		_look_at[j] = foes[j].ground_pos
+
+
+func _look_done() -> void:
+	_look_foes = []
+	_look_at.resize(0)
+
+
 ## The file and the rank of every slot of the template now (made when the template changes).
 func _index() -> void:
 	if _indexed and _files.size() == _tmpl.size():
 		return
 	var n := maxi(_tmpl_n, _tmpl.size())
-	_files = WarFormation.files_of(_unit0, _shape, n, in_battalion())
-	_ranks = WarFormation.ranks_of_slots(_unit0, _shape, n, in_battalion())
 	_indexed = true
+	if wide_files > 0:
+		_files.resize(n)
+		_ranks.resize(n)
+		for k in n:
+			var seat := _seat(k)
+			_files[k] = seat % wide_files
+			_ranks[k] = _row_at(seat)
+		return
+	_files = WarFormation.files_of(_unit0, _shape, n, close_gaps())
+	_ranks = WarFormation.ranks_of_slots(_unit0, _shape, n, close_gaps())
 
 
-## How far from his slot figure `p` may go (CW3-4), or -1 for a figure that is not tethered: a loose mob's LEASH_LOOSE, a line's front rank its side's leash, the ranks behind it that strike REAR_LEAN.
+## How far from his slot figure `p` may go (CW3-4), or -1 for a figure that is not tethered: a loose mob's LEASH_LOOSE, a shield line's fighting rows LEASH_FIGHT, the rows behind them REAR_LEAN.
 func _leash_for(p: Person) -> float:
 	if not (hold_line or loose) or current_order == Order.GUARD or current_order == Order.CREW or current_order == Order.ROUT:
 		return -1.0
 	if loose:
 		return loose_leash
-	if out_place(p) >= 0:
-		return REAR_LEAN
-	_index()
-	var k: int = _slot_of.get(p, 0)
-	if k >= 0 and k < _ranks.size() and _ranks[k] > 0:
-		return REAR_LEAN
-	return LEASH_OURS if side == SIDE_OURS else LEASH_THEIRS
+	return LEASH_FIGHT if fight_row(p) < FIGHT_ROWS else REAR_LEAN
 
 
 func _unleash(p: Person) -> void:
@@ -1423,10 +1563,317 @@ func _dress_files(active: Array[Person], n: int) -> void:
 		_slot_of[q] = k
 
 
+## A company's dress (P14): each file closes forward by itself, and a man who holds no place (he has stepped up, or he is himself again after a fright or a whisper) takes a free place of his own file, else the
+## nearest free one. Nobody leaves his file for another's gap: the next look fills that from the gap's own file (_fill_files), or it stays.
+func _dress_wide(active: Array[Person]) -> void:
+	_index()
+	var n := _tmpl.size()
+	var by_slot := {}
+	var pending: Array[Person] = []
+	for p in active:
+		var k: int = _slot_of.get(p, -1)
+		if k >= 0 and k < n and not by_slot.has(k):
+			by_slot[k] = p
+		else:
+			pending.append(p)
+	var free := {}  # file -> its free places, front row first
+	var by_file: Array[Array] = []  # file -> its places, front row first
+	by_file.resize(wide_files)
+	for k in n:
+		by_file[_files[k]].append(k)
+	for f in wide_files:
+		var places := by_file[f]
+		var men: Array[Person] = []
+		for k: int in places:
+			if by_slot.has(k):
+				men.append(by_slot[k])
+		for i in men.size():
+			_hold(men[i], places[i])
+		free[f] = places.slice(men.size())
+	var late: Array[Person] = []
+	for p in pending:
+		var own: Array = free.get(int(_own_file.get(p.get_instance_id(), -1)), [])
+		if own.is_empty():
+			late.append(p)
+		else:
+			_hold(p, int(own.pop_front()))
+	for p in late:
+		var best := -1
+		var best_f := -1
+		var best_d := INF
+		for f in wide_files:
+			if (free[f] as Array).is_empty():
+				continue
+			var k: int = free[f][0]
+			var d := p.ground_pos.distance_squared_to(_slot_world(k))
+			if d < best_d:
+				best_d = d
+				best = k
+				best_f = f
+		if best >= 0:
+			_hold(p, best)
+			(free[best_f] as Array).pop_front()
+
+
+## `p` holds place `k` of the front (in a company its file is his from now on).
+func _hold(p: Person, k: int) -> void:
+	_slot_of[p] = k
+	if wide_files > 0:
+		_own_file[p.get_instance_id()] = _seat(k) % wide_files
+
+
+## The place in the company's grid that front slot `k` is, counted from this squad's first row (its fighters', then its ranks', then those of any fighters more than it was made with).
+func _seat(k: int) -> int:
+	if _started > 0 and k >= _started and ranks != null:
+		return seat0 + k + ranks.size()
+	return seat0 + k
+
+
+## The company's row that place `seat` of this squad is in now (0: the company's front row).
+func _row_at(seat: int) -> int:
+	return row0 + seat / wide_files - _up_of(seat % wide_files)
+
+
+func _up_of(file: int) -> int:
+	return _up[file] if file < _up.size() else 0
+
+
+## Whether the squad stands at a block's close gaps: in a block, or a squad set tight (our companies).
+func close_gaps() -> bool:
+	return in_battalion() or tight
+
+
+## Whether the squad is one of a company of our line.
+func in_company() -> bool:
+	return wide_files > 0
+
+
+## The template of the front for `n` figures as the squad stands now: its company's grid, else its unit's shape.
+func _layout(n: int) -> PackedVector2Array:
+	return _aside(_plain_layout(n))
+
+
+## _layout() with no lane in it.
+func _plain_layout(n: int) -> PackedVector2Array:
+	if wide_files == 0:
+		return WarFormation.slots(_unit0, _shape, n, close_gaps(), max_files)
+	var made := mini(n, _started) if _started > 0 else n
+	var out := _wide(0, made)
+	if n > made:
+		out.append_array(_wide(_seat(made) - seat0, n - made))
+	return out
+
+
+## The places `offs` with the lanes open now: whoever stands in one is beside it, behind his company (WarBattleLine.lane_slots, in a frame that leans as the engine's road does).
+func _aside(offs: PackedVector2Array) -> PackedVector2Array:
+	if not _ceded.is_empty():
+		var rows: PackedFloat32Array = _ceded.rows
+		for k in offs.size():
+			if offs[k].x * float(_ceded.s) > rows[clampi(roundi(offs[k].y / WarFormation.BLOCK_GAP_Y), 0, rows.size() - 1)]:
+				offs[k].x -= float(_ceded.s) * float(_ceded.wide)
+	for l in _lanes:
+		var upright: Array[Vector2] = []
+		for v in offs:
+			upright.append(Vector2(v.x - l.z * v.y, v.y))
+		var laid := WarBattleLine.lane_slots(upright, l.x, l.y, _lane_rows, l.w)
+		for k in offs.size():
+			if laid[k] != upright[k]:
+				offs[k] = Vector2(laid[k].x + l.z * laid[k].y, laid[k].y)
+	return offs
+
+
+## The squad opens `lanes` (Vector3: _lanes without its last number; none: it shuts them) for the engines that go through it, the men in the way `rows` rows back: `rows` is as many as stand one behind another
+## there, whatever squads they are of, so nobody comes to stand in another. Everybody walks to his new place, fighter and rank; he keeps his file and his row, and has his place there again when the lane shuts.
+func open_lanes(lanes: Array[Vector3], rows: int) -> void:
+	var same := lanes.size() == _lanes.size() and (lanes.is_empty() or rows == _lane_rows)
+	for k in lanes.size() if same else 0:
+		same = same and absf(lanes[k].x - _lanes[k].x) < LANE_SAME and is_equal_approx(lanes[k].y, _lanes[k].y) and absf(lanes[k].z - _lanes[k].z) < LANE_SAME
+	if same:
+		return
+	ranks_stand()
+	var were := _lanes
+	_lanes = []
+	for l in lanes:
+		var split := l.x
+		for was in were:
+			if absf(was.x - l.x) < l.y:
+				split = was.w  # (the lane it had, moved on: everybody keeps his side of it)
+		_lanes.append(Vector4(l.x, l.y, l.z, split))
+	_lane_rows = rows
+	_places_anew()
+
+
+## The squad gives up end `s` of its front (_ceded; no `rows`: it has it back). Whoever has his place there walks to one beyond the other end, `wide` across, in the row he is in: so nobody comes to stand in another, and the
+## rest fight on where they are.
+func cede_end(s: float, wide: float, rows: PackedFloat32Array) -> void:
+	var to := {} if rows.is_empty() else {"s": s, "wide": wide, "rows": rows}
+	if to == _ceded:
+		return
+	ranks_stand()
+	_ceded = to
+	_places_anew()
+
+
+## Everybody has the place the layout gives him now and walks there.
+func _places_anew() -> void:
+	_lane_walk = LANE_WALK
+	var size := maxi(maxi(_started, _members.size() - _out.size()), 1)
+	_tmpl = _layout(size)
+	_tmpl_n = size
+	_indexed = false
+	if ranks != null:
+		ranks.walk_next = true
+	ranks_resync()
+
+
+## How many rows deep the squad's places are with no lane in it (from the front row of its company).
+func rows_deep() -> int:
+	var front := maxi(maxi(_started, _members.size() - _out.size()), 1)
+	var laid: Dictionary = rank_layout.call(self, ranks.size()) if ranks != null and wide_files == 0 and rank_layout.is_valid() else {}
+	var asked := [front, ranks.size() if ranks != null else -1, _started, wide_files, seat0, row0, _up, _unit0, _shape, close_gaps(), max_files]
+	if laid.is_empty() and asked == _deep_for:
+		return _deep  # (the grid is the same at every look until one of these changes; what the director lays is not: rank_layout)
+	var deep := 0.0
+	for v in _plain_layout(front):
+		deep = maxf(deep, v.y)
+	if ranks != null:
+		for v: Vector2 in (laid.offs if not laid.is_empty() else _ranks_plain(ranks.size()).offs):
+			deep = maxf(deep, v.y)
+	_deep_for = asked if laid.is_empty() else []
+	_deep = ceili(deep / WarFormation.BLOCK_GAP_Y - 0.01) + 1
+	return _deep
+
+
+## `n` places of the company's grid from this squad's place `from` on, each file as far up as it has closed.
+func _wide(from: int, n: int) -> PackedVector2Array:
+	var out := WarFormation.wide_slots(n, wide_files, seat0 + from)
+	for k in n:
+		out[k].y += float(row0 - _up_of((seat0 + from + k) % wide_files)) * WarFormation.BLOCK_GAP_Y
+	return out
+
+
+## The walk clock's ripple for a place `l` of the frame (WarFormation.stagger, from the place itself).
+func _stagger(l: Vector2) -> float:
+	var st := WarFormation.style(_unit0)
+	var gy := float(st.gap_y) * (1.1 if _shape == WarFormation.Shape.COLUMN else 1.0)
+	return float(roundi(l.y / gy)) * WarFormation.STAGGER_RANK + float(posmod(roundi(l.x / float(st.gap_x) * 2.0), 5)) * WarFormation.STAGGER_FILE
+
+
+## The company row (0: the front) `p` fights in (P15): a fighter's by his place, awake or at rest; a man out of the ranks' by his rank place, behind the rows the fighters fill. -1 for one who holds no place now.
+func fight_row(p: Person) -> int:
+	var i := out_place(p)
+	if i >= 0:
+		return _rank_fight_row(i, _ranks_front())
+	if not _slot_of.has(p):
+		return -1
+	return _rank_of_slot(int(_slot_of[p]))
+
+
+## The company row of the first row of ranks, the same for every rank: a company's own, else the rows the fighters fill.
+func _ranks_front() -> int:
+	return row0 if wide_files > 0 else WarFormation._depth_dims(_unit0, _shape, _started, ranks.size(), max_files).y
+
+
+## fight_row() of rank `i`, who need not be awake; `front` is _ranks_front().
+func _rank_fight_row(i: int, front: int) -> int:
+	return front + ranks.row_of(i) - (_up_of(ranks.file_of(i)) if wide_files > 0 else 0)
+
+
+## _ranks_front() of a shield line whose ranks may fight, -1 for a squad none of whose ranks does: asked once for all of rank_fights().
+func fighting_front() -> int:
+	if ranks == null or not hold_line or current_order == Order.GUARD or current_order == Order.CREW or current_order == Order.ROUT:
+		return -1
+	return _ranks_front()
+
+
+## Whether rank `i` stands in a fighting row (`front`: fighting_front()): he wakes for a foe at WarHost.WAKE_FIGHT_R, any other rank at CONTACT_WAKE_R.
+func rank_fights(i: int, front: int) -> bool:
+	return front >= 0 and _rank_fight_row(i, front) < FIGHT_ROWS
+
+
+## The gaps of a company's squad: per file of its grid, how many of the places it was made with have no man any more. The squad behind it in the grid closes up by them (close_up). Of a broken squad the front runs
+## and the ranks stand on: only the places behind the last man who stands in a file are gaps, so nobody closes up onto a standing man or past him.
+func file_gaps() -> PackedInt32Array:
+	var out := PackedInt32Array()
+	out.resize(wide_files)
+	if _broken or current_order == Order.ROUT:
+		var last := PackedInt32Array()  # per file: the row of its last standing man (-1: none)
+		last.resize(wide_files)
+		last.fill(-1)
+		if ranks != null:
+			for i in ranks.size():
+				if ranks.is_living(i):
+					last[ranks.file_of(i)] = maxi(last[ranks.file_of(i)], ranks.row_of(i))
+		for k in _started + _ranks_started:
+			var seat := seat0 + k
+			out[seat % wide_files] += 1 if seat / wide_files > last[seat % wide_files] else 0
+		return out
+	for k in _started + _ranks_started:
+		out[(seat0 + k) % wide_files] += 1
+	for f in _owned():
+		out[f] -= 1
+	if ranks != null:
+		for i in ranks.size():
+			if ranks.state[i] != WarRanks.State.DEAD and ranks.state[i] != WarRanks.State.GONE:
+				out[ranks.file_of(i)] -= 1
+	for f in wide_files:
+		out[f] = maxi(out[f], 0)
+	return out
+
+
+## The files whose places living fighters hold, one entry a man (those of the fallen are let go here).
+func _owned() -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for id: int in _own_file.keys():
+		var p := instance_from_id(id) as Person if is_instance_id_valid(id) else null
+		if p == null or not p.is_alive():
+			_own_file.erase(id)
+		else:
+			out.append(int(_own_file[id]))
+	return out
+
+
+## The squad before this one in the company's grid has `gaps` places empty in each file (file_gaps): the men of the file behind move up as many rows (P5), and step back when its men are in their places again.
+## Nobody of another file stirs.
+func close_up(gaps: PackedInt32Array) -> void:
+	if wide_files == 0 or gaps == _up:
+		return
+	ranks_stand()
+	_up = gaps.duplicate()
+	_tmpl = _layout(maxi(_tmpl.size(), 1))
+	_indexed = false
+	if ranks != null:
+		ranks.shift(_ranks_layout(ranks.size()).offs)
+		if rank_layer != null:
+			rank_layer.mark_dirty()
+	_rest_settle(false)
+
+
+## A company's empty places are filled at each look, HOLES_PER_LOOK at most, each by the next man of its own file (P14); a file with nobody left keeps its gap.
+func _fill_files() -> void:
+	if ranks == null or _broken or current_order == Order.ROUT or ranks.detached() or ranks.count_alive() + ranks.count_out() == 0:
+		return
+	var empty := PackedInt32Array()
+	empty.resize(wide_files)
+	for k in _started:
+		empty[_seat(k) % wide_files] += 1
+	for f in _owned():
+		empty[f] -= 1
+	var left := HOLES_PER_LOOK
+	for k in mini(_started, wide_files):  # (the first place of each file: the front row, from the middle out)
+		var f := _seat(k) % wide_files
+		while left > 0 and empty[f] > 0 and step_up(k) != null:
+			empty[f] -= 1
+			left -= 1
+
+
 ## A pressed file bends back, an eased one comes forward (CW3-6): each front-rank figure counts the foes within his reach (and a half step) at this look; BEND_PRESS of them step his file back
-## BEND_STEP, fewer ease it forward BEND_STEP, between 0 and BEND_MAX. Only a standing line bends (a march, a charge, a rout straighten it).
+## BEND_STEP, fewer ease it forward BEND_STEP, between 0 and BEND_MAX. Only a standing line bends (a march, a charge, a rout straighten it), and none with a lane open: a file that steps back beside a lane that runs aslant
+## steps into it.
 func _update_bend(active: Array[Person], foes: Array[Person]) -> void:
-	if not hold_line or _shape != WarFormation.Shape.LINE or (current_order != Order.HOLD and current_order != Order.PRESS) or foes.is_empty():
+	var fore := (_lead - _bend_lead).dot(facing)
+	_bend_lead = _lead
+	if wide_files > 0 or not hold_line or _shape != WarFormation.Shape.LINE or (current_order != Order.HOLD and current_order != Order.PRESS) or foes.is_empty():
 		if not _bend.is_empty():
 			_bend.clear()
 		return
@@ -1441,11 +1888,12 @@ func _update_bend(active: Array[Person], foes: Array[Person]) -> void:
 		for q in foes:
 			if is_instance_valid(q) and q.ground_pos.distance_squared_to(p.ground_pos) <= reach_sq:
 				near += 1
-		pressed[_files[k]] = near >= BEND_PRESS
+		pressed[_files[k]] = near >= BEND_PRESS and _lanes.is_empty()
+	var ease := BEND_STEP * (0.5 if fore > march_speed() * LOOK * 0.5 else 1.0)  # (while the squad walks forward half as fast: its men make that way too)
 	var next := {}
 	for f: int in pressed:
 		var b: float = _bend.get(f, 0.0)
-		b = minf(b + BEND_STEP, BEND_MAX) if bool(pressed[f]) else b - BEND_STEP
+		b = minf(b + BEND_STEP, BEND_MAX) if bool(pressed[f]) else b - ease
 		if b > 0.001:
 			next[f] = b
 	_bend = next
@@ -1518,7 +1966,9 @@ func way() -> Vector2:
 func rank_of(p: Person) -> int:
 	if not _slot_of.has(p):
 		return -1
-	return WarFormation.rank_of(_unit0, _shape, _tmpl_n, int(_slot_of[p]), in_battalion())
+	if wide_files > 0:
+		return _seat(int(_slot_of[p])) / wide_files  # (of this squad's own rows: fight_row() has the company's)
+	return WarFormation.rank_of(_unit0, _shape, _tmpl_n, int(_slot_of[p]), close_gaps())
 
 
 ## The ground point `p`'s slot is at (INF for a figure with none); for a man out of the ranks, his rank place.
@@ -1531,7 +1981,7 @@ func slot_of(p: Person) -> Vector2:
 
 ## Where the squad's dust is kicked up (INF when it is not marching or charging): behind the last rank, so the trail follows the column.
 func dust_point() -> Vector2:
-	if not dust_tail or _broken or offstage or alive_count() == 0 or (current_order != Order.MARCH and current_order != Order.CHARGE) or _lead.distance_to(_point() if _point() != Vector2.INF else _lead) <= 0.05:
+	if not dust_tail or _broken or offstage or not any_alive() or (current_order != Order.MARCH and current_order != Order.CHARGE) or _lead.distance_to(_point() if _point() != Vector2.INF else _lead) <= 0.05:
 		return Vector2.INF
 	if anchor.is_valid() and _lead_speed <= MOVE_EPS:
 		return Vector2.INF  # (a block's column standing on the road)
@@ -1547,7 +1997,10 @@ func dust_point() -> Vector2:
 
 
 ## The figure that carries the squad's banner (the one in the first slot) when the squad is a body of BANNER_MIN or more on the march or in line; null else.
+## Of a company's squads the first living one bears its one banner (P19: bears_banner, set by the director).
 func banner_carrier() -> Person:
+	if wide_files > 0:
+		return front_figure() if _carries_banner() and not offstage else null
 	if (in_battalion() and not solo_block) or _members.size() < BANNER_MIN or offstage:
 		return null  # a battalion's block carries one banner (WarBattalion.banner_carrier)
 	return front_figure()
@@ -1568,10 +2021,10 @@ func front_figure() -> Person:
 	return best
 
 
-## The aura on figure `p` now: the best multiplier of a bearer or Prophet of this squad within AURA_R (their own stats), else
-## `extra_aura`'s, else 1.0.
+## The share of his unit's blow figure `p` strikes with now: the best multiplier of a bearer or Prophet of this squad within AURA_R (their own stats) or of `extra_aura` (1.0 with none), times the squad's own
+## share (`blow_base`) and the director's cut.
 func aura(p: Person) -> float:
-	var best := blow_base
+	var best := 1.0
 	for a in _auras:
 		var h: Person = a[0]
 		if is_instance_valid(h) and h.is_alive() and h != p and h.ground_pos.distance_to(p.ground_pos) <= float(a[1]):
@@ -1580,7 +2033,7 @@ func aura(p: Person) -> float:
 		best = maxf(best, float(extra_aura.call(p)))
 	if blow_cut.is_valid():
 		best *= float(blow_cut.call(p))
-	return best
+	return best * blow_base
 
 
 ## The blow figure `p` strikes with now: his unit's blow times his aura and the director's cut (what a fight of his would deal; CW3-20's deck melee uses it).
@@ -1592,17 +2045,23 @@ func blow_of(p: Person) -> float:
 func fighting() -> int:
 	var n := 0
 	for p in _members:
-		if is_instance_valid(p) and p.is_alive() and p.mind == Person.Mind.FIGHT:
+		if is_instance_valid(p) and p.state != DummyEnemy.State.DEAD and p.mind == Person.Mind.FIGHT:
 			n += 1
 	return n
 
 
+## (Here and in the counts below the state is read where is_alive() would be asked: they are made of every squad many times a look.)
 func members() -> Array[Person]:
 	var live: Array[Person] = []
 	for p in _members:
-		if is_instance_valid(p) and p.is_alive():
+		if is_instance_valid(p) and p.state != DummyEnemy.State.DEAD:
 			live.append(p)
 	return live
+
+
+## Whether `p` is one of members().
+func has_living(p: Person) -> bool:
+	return p.is_alive() and _members.has(p)
 
 
 func alive() -> int:
@@ -1616,12 +2075,12 @@ func started() -> int:
 
 ## Keeps the squad to at most `files` files across (0 puts its own shape back): the slots change and the figures walk to them.
 func narrow(files: int) -> void:
-	if max_files == files:
+	if max_files == files or wide_files > 0:  # (a company is as wide as it is)
 		return
 	ranks_stand()
 	max_files = files
 	var size := maxi(maxi(_started, _members.size() - _out.size()), 1)
-	_tmpl = WarFormation.slots(_unit0, _shape, size, in_battalion(), max_files)
+	_tmpl = _layout(size)
 	_tmpl_n = size
 	_indexed = false
 	if ranks != null:
@@ -1632,7 +2091,7 @@ func narrow(files: int) -> void:
 ## The slots again, for a block (close) or a plain squad (its own gaps): the figures stand where the new slots are at once (a battalion forming or letting go).
 func reslot() -> void:
 	var size := maxi(maxi(_started, _members.size() - _out.size()), 1)
-	_tmpl = WarFormation.slots(_unit0, _shape, size, in_battalion(), max_files)
+	_tmpl = _layout(size)
 	_tmpl_n = size
 	_indexed = false
 	ranks_resync()
@@ -1711,10 +2170,34 @@ func foe_dir() -> Vector2:
 	return _foe_dir
 
 
+## Whether a living foe stands within `r` of one of its men, figure or rank (a column that waits to form asks).
+func foe_within(r: float) -> bool:
+	if _d == null or _d.crowd == null or _d.crowd._field == null:
+		return false
+	var box := Rect2(centre(), Vector2.ZERO)  # (what the squad covers: a deep column reaches far behind its figures)
+	for p in _members:
+		if is_instance_valid(p) and p.is_alive() and not p.parked:
+			box = box.expand(p.ground_pos)
+	if ranks != null and ranks.count_alive() > 0:
+		var back := ranks_bounds()
+		if ranks.any_shown():
+			box = box.expand(back.position).expand(back.end)
+	for e in _d.crowd._field.fighters_in_radius(box.get_center(), box.size.length() * 0.5 + r):
+		var q := e as Person
+		if q == null or q.side == 0 or q.side == side or q.inside or q.is_down():
+			continue
+		if rank_nearest(q.ground_pos, r) >= 0:
+			return true
+		for p in _members:
+			if is_instance_valid(p) and p.is_alive() and not p.parked and p.ground_pos.distance_to(q.ground_pos) <= r:
+				return true
+	return false
+
+
 func living() -> int:
 	var n := 0
 	for p in _members:
-		if is_instance_valid(p) and p.is_alive():
+		if is_instance_valid(p) and p.state != DummyEnemy.State.DEAD:
 			n += 1
 	return n
 
@@ -1727,6 +2210,16 @@ func front_count() -> int:
 ## The whole squad on the field: its living fighters and its living ranks.
 func alive_count() -> int:
 	return living() + (ranks.count_alive() if ranks != null else 0)
+
+
+## Whether anybody of the squad lives, fighter or rank: alive_count() > 0 without counting them all (every road, block and body is asked at every step).
+func any_alive() -> bool:
+	if ranks != null and ranks.count_alive() > 0:
+		return true
+	for p in _members:
+		if is_instance_valid(p) and p.state != DummyEnemy.State.DEAD:
+			return true
+	return false
 
 
 ## Gives the squad its ranks and the layer that draws them (the director makes both; the layer is a child of the figures' y-sorted parent).
@@ -1758,25 +2251,43 @@ func started_ranks() -> int:
 func ranks_resync() -> void:
 	if ranks == null:
 		return
-	var n := ranks.size()
-	var block := in_battalion()
-	var laid: Dictionary = rank_layout.call(self, n) if rank_layout.is_valid() else {}
-	ranks.files = int(laid.files) if not laid.is_empty() else WarFormation.depth_files(_unit0, _shape, _started, n, max_files)
-	var offs: Array[Vector2] = []
-	if laid.is_empty():
-		offs = WarFormation.depth_slots(_unit0, _shape, _started, n, block, max_files)
-	else:
-		offs.assign(laid.offs)
+	var laid := _ranks_layout(ranks.size())
+	ranks.files = int(laid.files)
+	ranks.seat0 = _started + seat0 if wide_files > 0 else 0
+	ranks.own_files = wide_files > 0
+	var offs: Array[Vector2] = laid.offs
 	var phases := PackedFloat32Array()
 	phases.resize(offs.size())
-	var st := WarFormation.style(_unit0)
-	var gy := float(st.gap_y) * (1.1 if _shape == WarFormation.Shape.COLUMN else 1.0)
-	var gx := float(st.gap_x)
-	for i in offs.size():  # the walk clock's stagger of WarFormation.stagger, from the rank's own offset
-		phases[i] = float(roundi(offs[i].y / gy)) * WarFormation.STAGGER_RANK + float(posmod(roundi(offs[i].x / gx * 2.0), 5)) * WarFormation.STAGGER_FILE
+	for i in offs.size():
+		phases[i] = _stagger(offs[i])
 	ranks.set_locals(offs, phases)
 	if rank_layer != null:
 		rank_layer.mark_dirty()
+
+
+## The places of `n` ranks behind the front as the squad stands now, {"files", "offs": Array[Vector2]}: its company's grid (P4: whatever way it faces), else what the director lays (rank_layout), else the
+## formation's own depth.
+func _ranks_layout(n: int) -> Dictionary:
+	var laid := _ranks_plain(n)
+	if not _lanes.is_empty() or not _ceded.is_empty():
+		var offs: Array[Vector2] = []
+		offs.assign(_aside(PackedVector2Array(laid.offs)))
+		laid.offs = offs
+	return laid
+
+
+## _ranks_layout() with no lane in it.
+func _ranks_plain(n: int) -> Dictionary:
+	var offs: Array[Vector2] = []
+	if wide_files > 0:
+		for v in _wide(_started, n):
+			offs.append(v)
+		return {"files": wide_files, "offs": offs}
+	var laid: Dictionary = rank_layout.call(self, n) if rank_layout.is_valid() else {}
+	if not laid.is_empty():
+		offs.assign(laid.offs)
+		return {"files": int(laid.files), "offs": offs}
+	return {"files": WarFormation.depth_files(_unit0, _shape, _started, n, max_files), "offs": WarFormation.depth_slots(_unit0, _shape, _started, n, close_gaps(), max_files)}
 
 
 ## Where rank `i` stands in the world now (INF without ranks).
@@ -1803,6 +2314,14 @@ func rank_nearest(at: Vector2, reach: float) -> int:
 	return ranks.nearest(at, reach)
 
 
+## The living ranks in `box` (ranks_in_radius for a box).
+func ranks_in_box(box: Rect2) -> PackedInt32Array:
+	if ranks == null or ranks.count_alive() == 0:
+		return PackedInt32Array()
+	_ranks_frame()
+	return ranks.in_rect(box)
+
+
 ## The living ranks within `r` of `at` (the cheap read; a stone's reach).
 func ranks_in_radius(at: Vector2, r: float) -> PackedInt32Array:
 	if ranks == null or ranks.count_alive() == 0:
@@ -1816,7 +2335,8 @@ func _note_hole(p: Person) -> void:
 	if out_place(p) >= 0:
 		_leave_place(p.get_instance_id())
 		return
-	if ranks == null or ranks.count_alive() + ranks.count_out() == 0 or not _slot_of.has(p):
+	_own_file.erase(p.get_instance_id())  # (a company looks for its empty places itself: _fill_files)
+	if wide_files > 0 or ranks == null or ranks.count_alive() + ranks.count_out() == 0 or not _slot_of.has(p):
 		return
 	var k := int(_slot_of[p])
 	if k >= 0:
@@ -1837,7 +2357,7 @@ func _reap_freed() -> void:
 	for i in men.size():
 		if is_instance_valid(men[i]):
 			_slot_of[men[i]] = held[i]
-		elif ranks != null and ranks.count_alive() + ranks.count_out() > 0:
+		elif wide_files == 0 and ranks != null and ranks.count_alive() + ranks.count_out() > 0:
 			_holes.append(int(held[i]))
 
 
@@ -1860,7 +2380,7 @@ func _fill_holes() -> void:
 
 ## A rank takes the place of a fighter who fell or left from `hole_slot` (a slot of the squad's template): the front of the file whose column is nearest the fallen man's, else the front of the nearest file that has any rank. The
 ## CW3 dress has moved the file's rear fighter forward already, so the hole is the back-most fighter place of the file, just before the ranks; the woken figure walks up into it and the ranks behind close up one gap (`settle_file`).
-## Null when no rank is left (the squad is what CW3 made).
+## Null when no rank is left (the squad is what CW3 made). In a company only the hole's own file steps up (P14): null when it has nobody, or nobody who can come now.
 func step_up(hole_slot: int) -> Person:
 	if ranks == null or _d == null:
 		return null
@@ -1874,15 +2394,19 @@ func step_up(hole_slot: int) -> Person:
 	var x := 0.0
 	if hole_slot >= 0 and hole_slot < _tmpl.size():
 		x = _tmpl[hole_slot].x
-	var i := ranks.step_up_for(x, ready)
+	var i := ranks.step_up_for(x, ready) if wide_files == 0 else ranks.front_of_file(_seat(hole_slot) % wide_files, ready)
 	if i < 0:
 		return null
+	var f := ranks.file_of(i)
 	if ready.has(i):
 		var up: Person = ready[i]
 		_leave_place(up.get_instance_id())
+		if wide_files > 0:
+			_own_file[up.get_instance_id()] = f
 		return up  # (the dress gives him the free slot)
-	var f := ranks.file_of(i)
 	var p := _d.wake_rank(self, i, Wake.STEP_UP)
+	if wide_files > 0 and p != null:
+		_own_file[p.get_instance_id()] = f
 	ranks.settle_file(f)
 	if rank_layer != null:
 		rank_layer.mark_dirty()
@@ -1949,6 +2473,7 @@ func _forget(p: Person) -> void:
 	for book: Dictionary in [_blow, _role, _unit, _sight, _slot_of, _k_of, _reach0, named]:
 		book.erase(p)
 	_roll.erase(id)
+	_own_file.erase(id)
 	_rank_aim.erase(id)
 	_on.erase(id)
 	if not _auras.is_empty():
@@ -1964,7 +2489,7 @@ func adopt(p: Person, slot: int, phase: float) -> void:
 	_enter(p, _started + _woken)
 	_woken += 1
 	if slot >= 0 and not _slot_of.values().has(slot):
-		_slot_of[p] = slot
+		_hold(p, slot)
 	p.set_walk_phase(phase)
 
 
@@ -2055,7 +2580,7 @@ func centre() -> Vector2:
 	var sum := Vector2.ZERO
 	var n := 0
 	for p in _members:
-		if is_instance_valid(p) and p.is_alive():
+		if is_instance_valid(p) and p.state != DummyEnemy.State.DEAD:
 			sum += p.ground_pos
 			n += 1
 	if n > 0:
@@ -2116,6 +2641,7 @@ func hand_figure(p: Person, other: WarSquad, slot := -1) -> bool:
 		return false
 	wake_man(p, false)
 	_members.erase(p)
+	_own_file.erase(p.get_instance_id())
 	other._members.append(p)
 	other._blow[p] = _blow.get(p, 0.0)
 	other._role[p] = ""
@@ -2127,7 +2653,7 @@ func hand_figure(p: Person, other: WarSquad, slot := -1) -> bool:
 	_sight.erase(p)
 	_slot_of.erase(p)
 	if slot >= 0 and not other._slot_of.values().has(slot):
-		other._slot_of[p] = slot  # (given back before any look has dressed the squad: he takes the slot he left)
+		other._hold(p, slot)  # (given back before any look has dressed the squad: he takes the slot he left)
 	return true
 
 
@@ -2264,13 +2790,15 @@ func stay_off() -> void:
 		_lead = anchor.call()
 		if face_with.is_valid():
 			facing = face_with.call()
-	_shape = int(shape_from.call()) if shape_from.is_valid() else WarFormation.shape_for(_unit0, true)
+	_shape = int(shape_from.call()) if shape_from.is_valid() else WarFormation.shape_for(_unit0, wide_files == 0)
+	if ranks != null:
+		ranks.set_down()  # (set beyond the edge, not walked there)
 	_slot_of.clear()
-	_tmpl = WarFormation.slots(_unit0, _shape, maxi(_started, 1), in_battalion())
+	_tmpl = _layout(maxi(_started, 1)) if wide_files > 0 else WarFormation.slots(_unit0, _shape, maxi(_started, 1), close_gaps())
 	_tmpl_n = maxi(_started, 1)
 	_indexed = false
 	for k in _members.size():
-		_slot_of[_members[k]] = k
+		_hold(_members[k], k)
 	ranks_resync()
 	if ranks != null:
 		ranks.veil_x = WarField.MAP.position.x
@@ -2362,18 +2890,7 @@ func front_reach() -> float:
 ## The box the living ranks fill in the squad's frame (x across, y back): their places, and where those at or near theirs stand now (a rank that steps up a row). A man still walking up from
 ## farther off (a column that fell in on the move far behind) counts by his place only: the frame's turn does not swing him (A4 fix 2). Empty with none.
 func rank_box_now() -> Rect2:
-	if ranks == null or ranks.count_alive() == 0:
-		return Rect2()
-	var lo := Vector2(INF, INF)
-	var hi := Vector2(-INF, -INF)
-	for i in ranks.size():
-		if ranks.is_living(i):
-			lo = lo.min(ranks.local[i])
-			hi = hi.max(ranks.local[i])
-			if ranks.near_place(i):
-				lo = lo.min(ranks.cur[i])
-				hi = hi.max(ranks.cur[i])
-	return Rect2(lo, hi - lo)
+	return ranks.box_local() if ranks != null and ranks.count_alive() > 0 else Rect2()
 
 
 ## How deep the squad stands behind its lead now (its figures' slots and its ranks' places): where a column falls in behind it.
@@ -2409,10 +2926,13 @@ func rank_points_now() -> PackedVector2Array:
 func walk_from(was: PackedVector2Array) -> void:
 	if ranks == null or was.size() != ranks.size():
 		return
+	var pace := ranks.run_max
+	ranks.run_max = 0.0  # (their new places are asked for, not walked to)
 	if rank_layer != null:
 		rank_layer.resync()
 	_sync_ranks()
 	ranks.walk_from(was, rank_layer.row_dir if rank_layer != null else func(_i: int) -> Vector2: return facing)
+	ranks.run_max = pace
 	if rank_layer != null:
 		rank_layer.mark_dirty()
 
@@ -2430,12 +2950,7 @@ func take_in(other: WarSquad, list: PackedInt32Array) -> void:
 	for i in n0:
 		if ranks.is_living(i) or ranks.state[i] == WarRanks.State.OUT:
 			held[ranks.slot[i] - ranks.first_slot] = true
-	var laid: Dictionary = rank_layout.call(self, n) if rank_layout.is_valid() else {}
-	var offs: Array[Vector2] = []
-	if laid.is_empty():
-		offs = WarFormation.depth_slots(_unit0, _shape, _started, n, in_battalion(), max_files)
-	else:
-		offs.assign(laid.offs)
+	var offs: Array[Vector2] = _ranks_layout(n).offs
 	var across := Vector2(-facing.y, facing.x)
 	var mine := PackedVector2Array()  # where each of them stands in this squad's frame
 	for i in list:
@@ -2522,11 +3037,9 @@ func _may_rest() -> bool:
 		and (ranks == null or (not ranks.detached() and ranks.loose_count() == 0))
 
 
-## Whether the man `p` may go for a foe at his blade by his place alone (_may_engage with no foe at hand): a shield line's front rank (two for spears), every man of a loose or shooting body.
-## A shield line's rank is read from the keyed table (_rank_of_slot), never from _index(): the look's own cache is built when the look wants it, not earlier by the rest's question.
+## Whether the man `p` may go for a foe at his blade by his place alone (_may_engage with no foe at hand): a shield line's fighting rows, every man of a loose or shooting body.
+## A shield line's row is read from the keyed table (fight_row), never from _index(): the look's own cache is built when the look wants it, not earlier by the rest's question.
 func _engages(p: Person) -> bool:
-	if hold_line and current_order != Order.GUARD and current_order != Order.CREW:
-		return out_place(p) < 0 and _rank_of_slot(int(_slot_of.get(p, 0))) < int(WarFormation.style(_unit0).get("engage", 1))
 	return _may_engage(p, _no_foes)
 
 
@@ -2561,7 +3074,7 @@ static func _kind_of(q: Person) -> int:
 ## The reaches _foe_gap goes by for `p` (`waking`, or awake: REST_MORE farther, so a man does not rest at the edge of where he would wake): x for a foe on the ground, y for a foe who shoots, z for a foe's
 ## rank (-1: a rank wakes him only as it comes to his blade, as the host's contact wake has it). A shooter goes by his shot (a foe or a rank in range keeps him awake). A man who may go for a foe by his
 ## place goes by how far his look takes one (_nearest): his sight, a foe's shooter farther off in a hold (SIGHT_SHOOTER), but a tethered man no farther than his tether (A6 fix 1: _tether); and by the
-## foe's ranks at CONTACT_WAKE_R. A man of a shield line behind its fighting rank, who waits, by his blade: a foe on the ground within CONTACT_WAKE_R, as the ranks behind him wake.
+## foe's ranks at CONTACT_WAKE_R. A man of a shield line behind its fighting rows, who waits, by his blade: a foe on the ground within CONTACT_WAKE_R, as the ranks behind him wake.
 func _reaches(p: Person, waking: bool) -> Vector3:
 	var more := 0.0 if waking else REST_MORE
 	if p.fight_reach > 1.0:
@@ -2579,28 +3092,39 @@ func _reaches(p: Person, waking: bool) -> Vector3:
 	return Vector3(w, w, -1.0)
 
 
-## How far from his slot `p`'s look takes a foe (A6 fix 1: _nearest's `lim`, his leash (_leash_for) and his reach), at least CONTACT_WAKE_R; -1 for a man who is not tethered. A shield line's rank is read
-## from the keyed table, as _engages reads it.
+## How far from his slot `p`'s look takes a foe (A6 fix 1: _nearest's `lim`, his leash (_leash_for) and his reach), at least CONTACT_WAKE_R; -1 for a man who is not tethered.
 func _tether(p: Person) -> float:
 	if not (hold_line or loose) or current_order == Order.GUARD or current_order == Order.CREW or current_order == Order.ROUT:
 		return -1.0
-	var lash := loose_leash
-	if not loose:
-		lash = REAR_LEAN if out_place(p) >= 0 or _rank_of_slot(int(_slot_of.get(p, 0))) > 0 else (LEASH_OURS if side == SIDE_OURS else LEASH_THEIRS)
-	return maxf(lash + p.fight_reach, WarHost.CONTACT_WAKE_R)
+	return maxf(_leash_for(p) + p.fight_reach, WarHost.CONTACT_WAKE_R)
 
 
 ## Whether a foe of `near` (fighters of the foe's) keeps `p` awake by the front's rest rule (_foe_gap, as for a man awake): what WarHost asks of a man out of the ranks before he falls back in.
-## Ruling (A6 fix 1): a man out of the ranks is a rear man by this rule (_engages holds for none of them), so a foe within CONTACT_WAKE_R + REST_MORE_W (2.0) keeps him out: before A6 it was any foe within
-## WarHost.QUIET_FOE_R (3.0). He waits for a foe at his blade, as the rank he falls back into does; test_war_wake's "a foe near" stands at 1.8 for it (was 2.6).
-func foe_keeps_awake(p: Person, near: Array[Person]) -> bool:
+## Ruling (A6 fix 1, Task 4): a man out of the ranks goes by his row as any man does: in a fighting row by his tether, behind them a foe within CONTACT_WAKE_R + REST_MORE_W (2.0) keeps him out, as
+## it keeps a man behind the fighting rows (test_war_wake's "a foe near" stands at 1.8 for it).
+## `noted`: note_foes() has them already.
+func foe_keeps_awake(p: Person, near: Array[Person], noted := false) -> bool:
+	if not noted:
+		note_foes(near)
+	var rr := _reaches(p, false)
+	var at := p.ground_pos
+	var deck := rr.z > 0.0
+	for j in _body_at.size():  # (_foe_gap() < INF, done with the first foe who is near enough)
+		var kind := _body_kind[j]
+		var r := rr.y if (kind & 1) != 0 else rr.x
+		if _body_at[j].distance_squared_to(at) <= r * r and (deck or (kind & 2) == 0):
+			return true
+	return false
+
+
+## The foes of `near`, noted once for every man foe_keeps_awake() is asked about at one look.
+func note_foes(near: Array[Person]) -> void:
 	_body_at.resize(0)
 	_body_kind.resize(0)
 	_foe_ranks.resize(0)
 	for q in near:
 		_body_at.append(q.ground_pos)
 		_body_kind.append(_kind_of(q))
-	return _foe_gap(p.ground_pos, _reaches(p, false)) < INF
 
 
 ## Whether nothing has hold of `p` but his squad: at his post on his feet, in nobody's hand, nothing on him, no power reaching into his ground since the host's last look, struck by nobody of late; no
@@ -2637,7 +3161,7 @@ func _hazard_near(active: Array[Person], lying: Array[Person]) -> bool:
 
 ## Whether this squad's front man carries the banner its block or itself shows (WarBanners): he never rests.
 func _carries_banner() -> bool:
-	if in_battalion() and not solo_block:
+	if wide_files > 0 or (in_battalion() and not solo_block):
 		return bears_banner.is_valid() and bool(bears_banner.call())
 	return _members.size() >= BANNER_MIN
 

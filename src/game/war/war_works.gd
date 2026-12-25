@@ -44,7 +44,7 @@ const PITCH := Color("2a2420")
 const FLAME := Color("ff9a30")
 
 var field: WarField
-var deploy := {"at": "gate", "works": {}}
+var deploy := {"works": {}}
 
 var _spots := {}
 var _stakes := false
@@ -72,7 +72,7 @@ func setup(f: WarField, d: Dictionary, progress := 1.0) -> WarWorks:
 	field = f
 	deploy = WarDeploy.valid(d)
 	name = "WarWorks"
-	_spots = WarDeploy.work_spots(f, deploy.at)
+	_spots = WarDeploy.work_spots(f)
 	_road = f.road()
 	var w: Dictionary = deploy.works
 	_stakes = w.has("stakes")
@@ -243,6 +243,19 @@ func pace_mult(p: Person, halcyon: bool) -> float:
 	if _barricade and _strikes > 0 and _in_barricade(at):
 		return BARRICADE_PACE
 	return 1.0
+
+
+## The box round the works that slow a crusader now (without area: none does): outside it pace_mult() is 1.0 and touch() 0.
+func slows_in() -> Rect2:
+	var out := Rect2()
+	if _stakes and _uses > 0:
+		var s: PackedVector2Array = _spots.stakes
+		out = Rect2(s[0], Vector2.ZERO).expand(s[1]).grow(STAKES_HALF_W + 0.01)
+	if _barricade and _strikes > 0:
+		var b: PackedVector2Array = _spots.barricade
+		var box := Rect2(b[0], Vector2.ZERO).expand(b[1]).grow(BARRICADE_HALF_W + 0.01)
+		out = box if not out.has_area() else out.merge(box)
+	return out
 
 
 ## The hurt a mounted figure takes from the stakes now: STAKE_HURT once per figure on entering a standing row, with its halt set; 0 otherwise.

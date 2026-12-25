@@ -1,6 +1,6 @@
 # Mission Talk: the people of a mission and of a wish speak (design)
 
-Date: 2026-12-25. Status: draft, waits for the user's approval. Nothing is built.
+Date: 2026-12-25. Status: approved by the user on 2026-12-25 ("Approve, build it").
 A fresh reader checked it against the code; the five questions and twenty faults found are settled in the text.
 It builds on Town Talk (`2026-12-25-kak-town-talk-design.md`, landed `17895016`, play test passed 2026-12-25).
 

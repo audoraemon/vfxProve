@@ -74,6 +74,16 @@ const PRIEST_BANNER := "A NEW PRIEST LEAVES THE TEMPLE"
 const MARK_CROWD := LegendPanel.TARGET
 const MARK_PRIEST := LegendPanel.DANGER
 
+## Mission Talk: the moments and roles talk_cast() answers with (OmensScenes' words use them).
+const TALK_MOMENTS: Array[StringName] = [&"sermon", &"late", &"explain", &"first", &"second", &"no_priest", &"priest_lost", &"coming",
+	&"two_priests", &"alone", &"judged", &"tolled"]
+const TALK_ROLES: Array[StringName] = [&"priest", &"people", &"explainer", &"believer", &"beaten", &"flock", &"newpriest", &"lonely",
+	&"shocked"]
+## Seconds of the sermon left from which it is `late`.
+const TALK_LATE := 45.0
+## The minds in which a priest is not his own master.
+const TALK_LOST := [Person.Mind.CONFUSED, Person.Mind.WHISPERED, Person.Mind.COMPELLED, Person.Mind.ASLEEP]
+
 ## The night's layout stream (S15): a test sets it in Kit.world()'s `before`; else NightVariety.of(crowd, THREE_OMENS) at setup.
 var variety: NightVariety = null
 ## A tool's override (behaviour_check --layout=<i>, preflight S16): the LAYOUTS index to play whatever the seed draws; -1 = the draw stands.
@@ -541,6 +551,160 @@ func teardown() -> void:
 		if witness_log.event_logged.is_connected(_on_event):
 			witness_log.event_logged.disconnect(_on_event)
 		witness_log.teardown()
+
+
+# --- Mission Talk (read only; MissionTalk adds its own moments) ---
+
+func talk_rows() -> Array:
+	return OmensScenes.ROWS
+
+
+## Who is who tonight and which of TALK_MOMENTS are true now. A scene's people are of one crowd, and two crowds may stand near enough to
+## answer each other, so each group of roles is taken from one crowd, the one nearest the eye.
+func talk_cast(cast: TalkCast) -> void:
+	if ledger == null:
+		return
+	var open: Array[int] = []
+	var believing: Array[int] = []
+	for i in crowds.size():
+		if ledger.kind_of(i) == &"":
+			open.append(i)
+			cast.places.append(spots[i])
+		else:
+			believing.append(i)
+	if believing.size() >= 1:
+		cast.now[&"first"] = true
+	if believing.size() >= 2:
+		cast.now[&"second"] = true
+	if rules.lantern != null and rules.lantern.tolled:
+		cast.now[&"tolled"] = true
+	_talk_sermon(cast, open)
+	_talk_believers(cast, believing)
+	_talk_flock(cast, open)
+	_talk_newpriest(cast)
+	_talk_shocked(cast)
+
+
+## Crowd `i`'s priests who stand at their place and preach: on guard, and not still on the way from the Temple.
+func _talk_preachers(i: int) -> Array[Person]:
+	var out: Array[Person] = []
+	for v: Variant in priests[i]:
+		if _talk_there(v) and _on_guard(v, i) and not is_coming(v as Person):
+			out.append(v as Person)
+	return out
+
+
+## Of the crowds `of`, the one whose spot is nearest the eye (the first when nobody knows where that is); -1 for none.
+func _talk_nearest(cast: TalkCast, of: Array[int]) -> int:
+	var best := -1
+	for i in of:
+		if best < 0 or cast.eye != Vector2.INF and spots[i].distance_squared_to(cast.eye) < spots[best].distance_squared_to(cast.eye):
+			best = i
+	return best
+
+
+## The sermon the talk follows: of the open crowds with a preacher, one that is explaining a sign, else one that still has its listeners.
+func _talk_sermon(cast: TalkCast, open: Array[int]) -> void:
+	var preached: Array[int] = []
+	var explained: Array[int] = []
+	var heard: Array[int] = []
+	var lonely: Array[int] = []
+	for i in open:
+		if _talk_preachers(i).is_empty():
+			continue
+		preached.append(i)
+		if explaining(i):
+			explained.append(i)
+		if near_count(i) < OmensLedger.NEED_WITNESSES:
+			lonely.append(i)
+		else:
+			heard.append(i)
+	var alone := _talk_nearest(cast, lonely)
+	if alone >= 0:
+		cast.now[&"alone"] = true
+		cast.put(&"lonely", _talk_preachers(alone)[0])
+	var i := _talk_nearest(cast, explained if not explained.is_empty() else heard if not heard.is_empty() else preached)
+	if i < 0:
+		return
+	var preachers := _talk_preachers(i)
+	for p in preachers:
+		cast.put(&"priest", p)
+	for v: Variant in crowds[i]:
+		if _talk_there(v) and (v as Person).ground_pos.distance_to(stand_of(v as Person)) <= ARRIVE:
+			cast.put(&"people", v)
+	if sermon_left() > 0.0:
+		cast.now[&"sermon"] = true
+		if sermon_left() <= TALK_LATE:
+			cast.now[&"late"] = true
+	if explaining(i):
+		cast.now[&"explain"] = true
+		cast.put(&"explainer", preachers[0])
+	if preachers.size() >= 2:
+		cast.now[&"two_priests"] = true
+
+
+## The people of one crowd that believes, and the priest who preached to them, while he is his own man (not one still on his way).
+func _talk_believers(cast: TalkCast, believing: Array[int]) -> void:
+	var i := _talk_nearest(cast, believing)
+	if i < 0:
+		return
+	_talk_put(cast, &"believer", crowds[i])
+	for v: Variant in priests[i]:
+		if _talk_there(v) and not is_coming(v as Person) and (v as Person).mind in HarvestDirector.GUARD_MINDS:
+			cast.put(&"beaten", v)
+
+
+## The open crowd left without its priest: none living has come to it, or he stands by it and is not his own master.
+func _talk_flock(cast: TalkCast, open: Array[int]) -> void:
+	var gone: Array[int] = []
+	var lost: Array[int] = []
+	var bare: Array[int] = []
+	for i in open:
+		if not _talk_preachers(i).is_empty():
+			continue
+		bare.append(i)
+		var living := false
+		var astray := false
+		for v: Variant in priests[i]:
+			if not _alive(v) or is_coming(v as Person):
+				continue
+			living = true
+			var p := v as Person
+			astray = astray or _talk_there(p) and p.ground_pos.distance_to(spots[i]) <= CIRCLE and (p.mind in TALK_LOST or p.held_by_god())
+		if not living:
+			gone.append(i)
+		elif astray:
+			lost.append(i)
+	var i := _talk_nearest(cast, gone + lost if not gone.is_empty() or not lost.is_empty() else bare)
+	if i < 0:
+		return
+	_talk_put(cast, &"flock", crowds[i])
+	if gone.has(i):
+		cast.now[&"no_priest"] = true
+	if lost.has(i):
+		cast.now[&"priest_lost"] = true
+
+
+## A new priest on his way, out of doors and his own man.
+func _talk_newpriest(cast: TalkCast) -> void:
+	for i in priests.size():
+		for v: Variant in priests[i]:
+			if _talk_there(v) and is_coming(v as Person) and (v as Person).mind in HarvestDirector.GUARD_MINDS:
+				cast.now[&"coming"] = true
+				cast.put(&"newpriest", v)
+
+
+## The crowd that has just seen the guard turn on an innocent (the one with its "?!").
+func _talk_shocked(cast: TalkCast) -> void:
+	var saw: Array[int] = []
+	for i in crowds.size():
+		if _clock - _judged[i] <= JUDGED_SHOW:
+			saw.append(i)
+	var i := _talk_nearest(cast, saw)
+	if i < 0:
+		return
+	cast.now[&"judged"] = true
+	_talk_put(cast, &"shocked", crowds[i])
 
 
 # --- reads (they change nothing) ---

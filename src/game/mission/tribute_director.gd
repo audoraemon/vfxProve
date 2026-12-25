@@ -728,15 +728,8 @@ func talk_cast(cast: TalkCast) -> void:
 		if _talk_there(q.target):
 			there.append(q)
 	var knocks: Array[Quarry] = []
-	var carriers: Array = []
 	for q in there:
-		var door_left := q.leg < q.stops.size()
-		if satchel(q) > 0:
-			cast.now[&"carry"] = true
-			carriers.append(q.target)
-		if q.state == State.WALKING and door_left:
-			cast.now[&"round"] = true
-		elif q.state == State.WALKING and satchel(q) > 0:
+		if q.state == State.WALKING and q.leg >= q.stops.size() and satchel(q) > 0:
 			cast.now[&"homeward"] = true
 			cast.put(&"homeward", q.target)
 		if knocking(q) and is_instance_valid(q.stops[q.leg]) and not q.stops[q.leg].destroyed:
@@ -745,7 +738,7 @@ func talk_cast(cast: TalkCast) -> void:
 			cast.now[&"deputy"] = true
 			cast.put(&"deputy", q.target)
 		_talk_escort(cast, q)
-	_talk_collectors(cast, there, carriers)
+	_talk_collectors(cast, there)
 	_talk_knock(cast, knocks)
 	_talk_home(cast)
 	_talk_events(cast, live)
@@ -760,16 +753,23 @@ func _talk_escort(cast: TalkCast, q: Quarry) -> void:
 			cast.put(&"escort", g)
 
 
-## Who says a collector's line. While a loss is news, the one it happened to (his door, or the fallen man's doors); else, while anybody
-## carries coin, those who do (several lines are about the bag); else all on the round.
-func _talk_collectors(cast: TalkCast, there: Array[Quarry], carriers: Array) -> void:
-	var owners := {}
+## Who says a collector's line, and whether the lines of the round and of the bag are true of him. While a loss is news, only the one it
+## happened to (his door, or the fallen man's doors), of the newest such news. Else those with a door left, while any has one (the others
+## are bound for the Treasury); of them, while anybody carries coin, those who do.
+func _talk_collectors(cast: TalkCast, there: Array[Quarry]) -> void:
+	var owner := -1
 	for news: Dictionary in _talk_news:
 		if int(news.who) >= 0 and _talk_fresh(news):
-			owners[news.who] = true
-	for q in there:
-		if owners.has(q.index) if not owners.is_empty() else (carriers.is_empty() or carriers.has(q.target)):
-			cast.put(&"collector", q.target)
+			owner = int(news.who)
+	var doors := there.filter(func(q: Quarry) -> bool: return q.leg < q.stops.size())
+	var pool: Array = there.filter(func(q: Quarry) -> bool: return q.index == owner) if owner >= 0 else (doors if not doors.is_empty() else there)
+	var carriers := pool.filter(func(q: Quarry) -> bool: return satchel(q) > 0)
+	if not carriers.is_empty():
+		cast.now[&"carry"] = true
+	if (pool if owner >= 0 else there).any(func(q: Quarry) -> bool: return q.state == State.WALKING and q.leg < q.stops.size()):
+		cast.now[&"round"] = true
+	for q: Quarry in (carriers if not carriers.is_empty() else pool):
+		cast.put(&"collector", q.target)
 
 
 ## The knock nearest the eye: the collector at the door and the voice behind it.
@@ -802,41 +802,30 @@ func _talk_home(cast: TalkCast) -> void:
 
 
 func _talk_events(cast: TalkCast, live: Array[Quarry]) -> void:
-	if ledger.secured > 0:
-		cast.now[&"secured"] = true
 	if not _removed.is_empty():
 		cast.now[&"one_down"] = true
 		if live.size() == 1 and _done.is_empty():
 			cast.now[&"last_one"] = true
-	for q in quarries:
-		if q.dead and q.judged and not q.unseen:
-			cast.now[&"murder"] = true
-	if dropped > 0:
-		cast.now[&"dropped"] = true
 	for why: String in _lost_why.values():
-		cast.now[{B_SHUT: &"shut", B_SEALED: &"sealed", B_LOST: &"ruined"}[why]] = true
+		if why != B_LOST:
+			cast.now[{B_SHUT: &"shut", B_SEALED: &"sealed"}[why]] = true
 
 
-## Where a scene of bystanders alone is sought: by the latest of what they speak of (of several just as new, the one nearest the eye);
-## after the win, by the Treasury or a debtor's door, the one nearest the eye.
+## The town has one street for a scene of bystanders alone, so of what they speak of (the coin in, a death seen, a satchel dropped, a house
+## lost) only the newest is true, and they are sought where it happened; after the win, by the Treasury or a debtor's door nearest the eye.
 func _talk_street(cast: TalkCast) -> void:
-	var spots: Array[Vector2] = []
-	if rules.main_done or rules.won:
-		spots.append(safe_at)
-		for door: Vector2 in _door_of.values():
-			spots.append(door)
-	else:
-		var heard := _talk_news.filter(func(n: Dictionary) -> bool: return n.moment in [&"secured", &"murder", &"dropped", &"ruined"])
-		if heard.is_empty():
-			return
-		var fresh := heard.filter(_talk_fresh)
-		for news: Dictionary in (fresh if not fresh.is_empty() else [heard.back()]):
-			spots.append(news.at)
-	var best := spots[0]
+	var heard := _talk_news.filter(func(n: Dictionary) -> bool: return n.moment in [&"secured", &"murder", &"dropped", &"ruined"])
+	if not heard.is_empty():
+		cast.now[heard.back().moment] = true
+	if not (rules.main_done or rules.won):
+		if not heard.is_empty():
+			cast.near[&"bystander"] = heard.back().at
+		return
+	var best := safe_at
 	if cast.eye != Vector2.INF:
-		for spot in spots:
-			if spot.distance_squared_to(cast.eye) < best.distance_squared_to(cast.eye):
-				best = spot
+		for door: Vector2 in _door_of.values():
+			if door.distance_squared_to(cast.eye) < best.distance_squared_to(cast.eye):
+				best = door
 	cast.near[&"bystander"] = best
 
 

@@ -23,6 +23,9 @@ static func run(t) -> void:
 	_removals(t)
 	_murder(t)
 	_losses(t)
+	_two_events(t)
+	_two_owners(t)
+	_doorless(t)
 	_gone(t)
 	_won(t)
 	_tier2(t)
@@ -212,6 +215,56 @@ static func _losses(t) -> void:
 	var c := _cast(d, door)
 	t.check(c.now.get(&"ruined", false) and _holds(d, &"collector", _targets(d, [1])), "ruined: the collector whose debtor it was")
 	t.check(c.near.get(&"bystander") == door and c.voices.get(&"home") != door, "bystanders by the house, no voice from it")
+	ClarityKit.done(s)
+
+
+## One street for the bystanders: the newest of their events alone is true, and sought where it happened, wherever the player looks.
+static func _two_events(t) -> void:
+	var s := Rework._world()
+	var d: TributeDirector = s.d
+	var a := d.quarries[0]
+	Rework._carrying(s, a, 3)
+	Rework._clear_round(s.crowd, a.target)
+	Kit.arrive(a.target, d.treasury())
+	Rework._run(s, AssassinateDirector.TICK + DT * 2.0, false)
+	var b := d.quarries[1]
+	Rework._carrying(s, b, 1)
+	Rework._clear_round(s.crowd, b.target)
+	ClarityKit.apply(s, "scare", b.target)
+	Rework._run(s, 0.6, false)
+	var c := _cast(d, d.treasury())
+	t.check(c.now.get(&"dropped", false) and not c.now.get(&"secured", false), "the newer event alone")
+	var street: Vector2 = c.near.get(&"bystander", Vector2.INF)
+	t.check(street.distance_to(b.target.ground_pos) < 2.0 and street.distance_to(d.treasury()) > 2.0, "sought where it happened, though the player looks at the older one")
+	ClarityKit.done(s)
+
+
+## Two doors lost while both are news: the newest one's collector, and the round's and the bag's lines only as far as they are his.
+static func _two_owners(t) -> void:
+	var s := Rework._world()
+	var d: TributeDirector = s.d
+	Rework._carrying(s, d.quarries[0], 1)
+	(s.crowd as Crowd).fires.ignite(d.quarries[1].stops[2], 0.6)
+	Rework._run(s, DT * 4.0, false)
+	(s.crowd as Crowd).fires.ignite(d.quarries[2].stops[2], 0.6)
+	Rework._run(s, DT * 4.0, false)
+	t.check(_holds(d, &"collector", _targets(d, [2])), "of two fresh owners, the newest event's")
+	t.check(not _is(d, &"carry") and _is(d, &"round"), "he carries nothing and has a door left, whatever another carries")
+	d.quarries[2].leg = d.quarries[2].stops.size()
+	t.check(not _is(d, &"round"), "no door left for him: no round, whatever the others have")
+	_old_news(d)
+	t.check(_is(d, &"round") and _is(d, &"carry") and _holds(d, &"collector", _targets(d, [0])), "later, the round's carriers")
+	ClarityKit.done(s)
+
+
+static func _doorless(t) -> void:
+	var s := Rework._world()
+	var d: TributeDirector = s.d
+	Rework._carrying(s, d.quarries[0], 3)
+	t.check(_is(d, &"round") and not _is(d, &"carry") and _holds(d, &"collector", _targets(d, [1, 2])), "no door left: no line of the round is his")
+	for i in [1, 2]:
+		d.quarries[i].leg = d.quarries[i].stops.size()
+	t.check(not _is(d, &"round") and _is(d, &"carry") and _holds(d, &"collector", _targets(d, [0])), "no door left to anyone: the carrier")
 	ClarityKit.done(s)
 
 

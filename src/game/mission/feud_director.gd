@@ -136,6 +136,8 @@ var _shown := {}
 var _blamed := {}
 ## Those of `_blamed` whose plate is for a building struck, by instance id -> the same clock: only the talk reads it.
 var _talk_post := {}
+## The men whose harm raised a plate: instance id -> the clock it shows until. Only the talk reads it: the man hurt accuses nobody.
+var _talk_hurt := {}
 var _post_done := {}
 var _raised_done := {}
 ## The Hall (a house by the market) and its front; each captain's errand: -1 at the Hall, else the district he walks to.
@@ -438,6 +440,7 @@ func _try(x: Dictionary) -> Dictionary:
 		var other := _blame(e, at, side, m)
 		if _saw_by_partner(e, m, side) and other != null:
 			_mark_blamed(other)
+			_talk_hurt[m.get_instance_id()] = _blamed[other.get_instance_id()]
 			return {"district": int(info[0]), "act": &"blamed", "kind": e.kind, "id": e.id}
 		return {}
 	# shame: flee, sleep or held, with a man of the other side among the event's witnesses
@@ -905,20 +908,16 @@ func _talk_captains(cast: TalkCast) -> void:
 		for k in 2:
 			there = there and captains[k].ground_pos.distance_to(heart(_errand)) <= CALM_REACH
 		cast.now[&"calming" if there else &"errand"] = true
-	var lost: Array[bool] = [false, false]
 	for k in 2:
 		var p: Variant = captains[k]
-		lost[k] = not _alive(p) and (_replaced[k] or typeof(p) == TYPE_OBJECT)
-		if lost[k]:
+		if not _alive(p) and (_replaced[k] or typeof(p) == TYPE_OBJECT):
 			cast.now[&"captain_lost" if k == 0 else &"abbot_lost"] = true
-	for k in 2:
-		var p: Variant = captains[k]
-		if _talk_there(p):
+		elif _talk_there(p):
 			if _replaced[k]:
 				cast.now[&"captain_new" if k == 0 else &"abbot_new"] = true
 			# Waiting, only the one at the Hall speaks: he asks after the other. In a brawl the words are shouted at the
-			# fighters, so one far from it says nothing (unless he speaks of the other's loss, or the night is won).
-			if (not waiting or at_hall[k]) and (ledger.won() or lost[1 - k] or not _talk_far_from_brawl(p)):
+			# fighters, so one far from it says nothing (unless the night is won).
+			if (not waiting or at_hall[k]) and (ledger.won() or not _talk_far_from_brawl(p)):
 				cast.put(&"captain" if k == 0 else &"abbot", p)
 
 
@@ -938,7 +937,9 @@ func _talk_blame(cast: TalkCast) -> void:
 		return
 	cast.now[&"blame"] = true
 	cast.put(&"blamed", blamed)
-	_talk_put(cast, &"accuser", _talk_men(district_of(blamed), 3 - side_of(blamed)))
+	# The man hurt does not accuse (he may be ill or asleep, and the words speak of him): another of his side, or nobody.
+	_talk_put(cast, &"accuser", _talk_men(district_of(blamed), 3 - side_of(blamed)).filter(
+		func(v: Variant) -> bool: return _talk_hurt.get((v as Person).get_instance_id(), -1.0) <= _clock))
 
 
 # --- reads (they change nothing) ---

@@ -36,6 +36,26 @@ static func run(t) -> void:
 	_follows_clear(t)
 	_quiet(t)
 	_moves(t)
+	_even_rows(t)
+
+
+## M-R30: two rows are about as long as each other, and a text is measured once.
+static func _even_rows(t) -> void:
+	var layer := TalkLayer.new()
+	var line := "Will no one speak for her?"
+	var cut: Array = layer._words(line)
+	t.check(cut[0] == PackedStringArray(["Will no one", "speak for her?"]), "two rows about as long: %s" % [cut[0]])
+	var wide := maxf(UiTheme.width(cut[0][0], UiTheme.TEXT_S), UiTheme.width(cut[0][cut[0].size() - 1], UiTheme.TEXT_S))
+	t.check((cut[1] as Vector2).x == wide, "the box is as wide as the wider row")
+	t.check(is_same(layer._words(line), cut), "measured once")
+	var short := layer._words("Walk.")
+	t.check(short[0] == PackedStringArray(["Walk."]), "one row stays one")
+	for row: Dictionary in TrialScenes.ROWS:
+		for said: Array in row.say:
+			var rows: PackedStringArray = layer._words(said[1])[0]
+			if rows.size() != UiTheme.wrap(said[1], TalkLayer.WORDS_W, UiTheme.TEXT_S).size() or " ".join(rows) != said[1]:
+				t.check(false, "as many rows as before, the same words: %s -> %s" % [said[1], rows])
+	layer.free()
 
 
 ## -- the world --

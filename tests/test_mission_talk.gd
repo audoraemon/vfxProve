@@ -72,6 +72,7 @@ static func run(t) -> void:
 	_crowd_marks(t)
 	_one_run(t)
 	_newest_first(t)
+	_last_near(t)
 	_cost(t)
 
 
@@ -866,6 +867,62 @@ static func _last(t) -> void:
 	t.check(_say(w) == "Dawn.", "dawn is a lost night with its own line: %s" % _say(w))
 	w.talk.finish("escape", false)
 	t.check(w.talk.loud == null, "a lost night without a line is silent")
+	_end(w)
+
+
+## M-R29: after a fall nobody near is calm, so a `last` row's witness is any living adult within 8 who can open his
+## mouth; every other row keeps the old rule.
+static func _last_near(t) -> void:
+	var w := _world(5, 1.0)
+	var spot: Vector2 = w.at
+	var child: Person = w.p[0]
+	var soldier: Person = w.p[1]
+	var fleeing: Person = w.p[2]
+	var sleeper: Person = w.p[3]
+	var far: Person = w.p[4]
+	for guard: Person in (w.crowd as Crowd).soldiers:
+		guard.inside = true  # the town's own watch is out of this
+	child.profile.role = CitizenProfile.Role.CHILD
+	child.ground_pos = spot + Vector2(1.0, 0.0)
+	soldier.soldier = true
+	soldier.ground_pos = spot + Vector2(6.0, 0.0)
+	fleeing.mind = Person.Mind.FLEE
+	fleeing.ground_pos = spot + Vector2(0.0, 7.0)
+	sleeper.sleep(600.0)
+	sleeper.ground_pos = spot + Vector2(0.0, 2.0)
+	far.ground_pos = spot + Vector2(-8.5, 0.0)
+	w.cast.near[&"witness"] = spot
+	w.talk.rows = [_row(&"last", &"end_hesta", [[&"witness", "She was still in there."]])]
+	_begin(w)
+	w.talk.finish("hesta", false)
+	t.check(w.talk.loud != null and w.talk.loud.speaker() == soldier, "a soldier 6 units off says the last line")
+	_run(w, 3.0)
+	t.check(_say(w) == "She was still in there.", "and it stands")
+	soldier.inside = true
+	w.talk.finish("hesta", false)
+	t.check(w.talk.loud != null and w.talk.loud.speaker() == fleeing, "a fleeing citizen 7 off, when he is gone")
+	_run(w, 3.0)
+	t.check(_say(w) == "She was still in there.", "it stands though he runs")
+	fleeing.inside = true
+	w.talk.finish("hesta", false)
+	t.check(w.talk.loud == null, "a child, a sleeper and one 8.5 off: nothing (%s)" % _say(w))
+	_end(w)
+	# Every other row: calm, within 5, no soldier.
+	w = _world(3, 1.0)
+	var by: Person = w.p[1]
+	var other: Person = w.p[2]
+	w.cast.put(&"accuser", w.p[0])
+	w.talk.rows = [_row(&"react", &"fell", [_a("s1"), [&"bystander", "s2"]])]
+	by.soldier = true
+	other.mind = Person.Mind.FLEE
+	_begin(w)
+	w.cast.now[&"fell"] = true
+	_run(w, 3.0)
+	t.check(w.talk.played == 0, "no soldier and nobody fleeing for a row in play")
+	by.soldier = false
+	by.ground_pos = w.at + Vector2(6.0, 0.0)
+	_run(w, 3.0)
+	t.check(w.talk.played == 0, "nor anybody 6 off")
 	_end(w)
 
 

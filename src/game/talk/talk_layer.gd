@@ -687,9 +687,21 @@ func _place_before(c: Dictionary, xf: Transform2D, view: Vector2, plates: Array[
 	item.mood = t.mood
 
 
+## A line's rows and their size, measured once. Two rows or more are about as long as each other: cut at the narrowest
+## width that gives no more rows than WORDS_W does.
 func _words(line: String) -> Array:
 	if not _cut.has(line):
 		var rows := UiTheme.wrap(line, WORDS_W, UiTheme.TEXT_S)
+		if rows.size() > 1:
+			var low := 1
+			var high := int(WORDS_W)
+			while low < high:
+				var mid := (low + high) >> 1
+				if UiTheme.wrap(line, mid, UiTheme.TEXT_S).size() > rows.size():
+					low = mid + 1
+				else:
+					high = mid
+			rows = UiTheme.wrap(line, low, UiTheme.TEXT_S)
 		var wide := 0.0
 		for row in rows:
 			wide = maxf(wide, UiTheme.width(row, UiTheme.TEXT_S))

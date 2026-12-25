@@ -16,6 +16,8 @@ const REST := Vector2(12, 20)
 ## The farthest two speakers of a scene stand, in units.
 const APART := 8.0
 const BYSTANDER_REACH := 5.0
+## For a `last` row, how far from a place one is sought to speak there.
+const WITNESS_REACH := 8.0
 ## A danger this far beyond its radius from a cast's place is feared for it, this long.
 const DANGER_REACH := 6.0
 const DANGER_SECONDS := 12.0
@@ -51,6 +53,8 @@ class Scene extends TownTalk.Talk:
 	var places: Array = []
 	## The row's names of them, digits and all.
 	var keys: Array = []
+	## Of `keys`, those of a `last` row sought near a place: they speak while awake, calm or not.
+	var loose: Array = []
 	## A `run` scene: the slot of the speaker of its keep[0], without whom it neither begins nor goes on.
 	var prayer := 0
 	## The places in row.say of the lines said, as `lines` has them.
@@ -598,7 +602,7 @@ func _cast(source: int, row: Dictionary, wish: String, first: Variant = null, ta
 		elif sought.has(role):
 			var spot: Variant = cast.near.get(base, at[0] if not at.is_empty() else null)
 			if spot != null:
-				who = _bystander(spot, used)
+				who = _witness(spot, used) if row.kind == &"last" else _bystander(spot, used)
 		else:
 			who = _pick(cast.people.get(base, []), used, at)
 			if who == null and cast.voices.has(base):
@@ -637,6 +641,7 @@ func _cast(source: int, row: Dictionary, wish: String, first: Variant = null, ta
 	for who: Variant in people:
 		s.ids.append(0 if who == null else who.get_instance_id())
 	s.keys = keys
+	s.loose = sought if row.kind == &"last" else []
 	s.prayer = keys.find(prayer) if run else 0
 	s.topic = row.when
 	s.urgency = SceneText.urgency(row)
@@ -685,6 +690,28 @@ func _bystander(spot: Vector2, used: Dictionary) -> Variant:
 	return best
 
 
+## M-R29: for a `last` row, a living adult within WITNESS_REACH of `spot` who can open his mouth -- a soldier, a
+## frightened or a running one too, as after a fall nobody near is calm. One the player sees first, then the nearest.
+func _witness(spot: Vector2, used: Dictionary) -> Variant:
+	var best: Variant = null
+	var best_d := INF
+	var best_seen := false
+	for list: Array in [_crowd.citizens, _crowd.soldiers]:
+		for one: Variant in list:
+			if not is_instance_valid(one) or used.has(one.get_instance_id()):
+				continue
+			var p: Person = one
+			var d := p.ground_pos.distance_to(spot)
+			if d > WITNESS_REACH or p.is_child() or not _awake(p):
+				continue
+			var seen := _on_screen(p.position)
+			if best == null or (seen and not best_seen) or (seen == best_seen and d < best_d):
+				best = p
+				best_d = d
+				best_seen = seen
+	return best
+
+
 func _gather_town() -> void:
 	_cast_ids = {}
 	for cast: TalkCast in _casts.values():
@@ -702,9 +729,13 @@ func _gather_town() -> void:
 
 ## Whether a valid `p` can speak. Read only.
 func _able(p: Person) -> bool:
+	return _awake(p) and p.mind != Person.Mind.PANIC and p.mind != Person.Mind.FLEE and not p.burning()
+
+
+## Alive, out of doors, on his feet, awake and in nobody's grip. Read only.
+func _awake(p: Person) -> bool:
 	return p.is_alive() and p.state == DummyEnemy.State.WANDER and not p.inside and not p.parked and not p.is_down() \
-		and not p.is_frozen() and p.mind != Person.Mind.ASLEEP and p.mind != Person.Mind.PANIC \
-		and p.mind != Person.Mind.FLEE and not p.held_by_god() and not p.burning()
+		and not p.is_frozen() and p.mind != Person.Mind.ASLEEP and not p.held_by_god()
 
 
 ## Whether `s` can still be said: everyone of it can speak, or, of a `run` scene, the speaker of its keep[0].
@@ -722,7 +753,7 @@ func _can(s: Scene, i: int) -> bool:
 	if s.places[i] != Vector2.INF:
 		return _casts.has(s.source) and (_casts[s.source] as TalkCast).voices.has(s.roles[i])
 	var p: Variant = s.people[i]
-	return is_instance_valid(p) and _able(p)
+	return is_instance_valid(p) and (_awake(p) if s.loose.has(s.keys[i]) else _able(p))
 
 
 ## Whether slot `i` of the `run` scene being said has a speaker: its own, or another of the role found now.

@@ -64,7 +64,7 @@ on top of it later.
 ### 4.2 Close up: the words
 - **[user]** The words open when the player zooms in, or when the mouse rests on a mark.
 - Zoom: they open from zoom **1.15** and close again under **1.05**, so they never flicker at the edge. Normal play zoom
-  is 0.85, the closest is 1.6. **[call]**
+  is 0.85, the closest is 2.4 (it was 1.6 when this was written). **[call]**
 - Zoomed in, the **3** groups nearest the middle of the screen open. The others keep their mark. **[call]**
 - Mouse: resting **0.25 s** on a mark opens that group at any zoom; it closes 0.4 s after the mouse leaves. **[call]**
 - **[user]** Never while a power is being aimed. **[call]** While a power is picked, all words also fold back into marks,

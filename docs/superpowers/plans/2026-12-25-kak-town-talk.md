@@ -387,6 +387,24 @@ The controller writes these, not a cheaper model: the tone is the feature.
 
 ## Measurements
 
-| Town | Zoom | Off: fps, slowest 1%, draw calls | On: fps, slowest 1%, draw calls |
+1. Whole runs, on and off in turn (mission.tscn, The Warning at night, 2026-12-25). Three other sessions were at work on the laptop, so a
+   single pair differs by up to 11 fps either way, also with talk slower to run than without; the draw calls are exact.
+
+| Town | Zoom | Pairs | Off: fps, slowest 1%, draw calls | On: fps, slowest 1%, draw calls |
+|---|---|---|---|---|
+| Aldermere | 0.5 | 2 | 86, 44, 1150 | 88, 48, 1152 |
+| Aldermere | 0.85 | 1 | 85, 48, 547 | 83, 46, 548 |
+| Aldermere | 1.6 | 4 | 110, 58, 284 | 114, 63, 284 |
+| Capital | 0.5 | 1 | 54, 30, 808 | 55, 27, 810 |
+| Capital | 0.85 | 1 | 66, 33, 436 | 65, 36, 436 |
+| Capital | 1.6 | 4 | 82, 46, 270 | 77, 42, 271 |
+
+2. So the talk's own code was timed in the real game too (`tools/dev/talk_shots.gd -- --cost=10`), microseconds a frame, TownTalk and TalkLayer
+   together, after the last fixes: about 1.2 % of a frame, which is 1 fps at 85.
+
+| Town | Zoom 0.5 | Zoom 0.85 | Zoom 1.6 |
 |---|---|---|---|
-| (filled in by Task 7) | | | |
+| Aldermere | 132 | 132 | 158 |
+| Capital | 163 | 211 | 216 |
+
+3. Steps aside (`--hops=30`, the day market): 45 talks began, nobody moved more than 4 px in one frame (a slow one).

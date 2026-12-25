@@ -1,5 +1,5 @@
 extends SceneTree
-## Dev capture for Town Talk: a calm night of one mission, photographed at zoom 0.5, 0.85 and 1.6, then at 0.85 just after a fire has
+## Dev capture for Town Talk: a calm night of one mission, photographed at zoom 0.5, 0.85, 1.6 and 2.4, then at 0.85 just after a fire has
 ## landed beside a talking group, and a log of every conversation that opened, with what was true when it did.
 ## Usage: godot --path . -s tools/dev/talk_shots.gd -- --talk --talk-past --window=1280x720 --id=tax_collector --city=aldermere
 ##   --look=night --out=captures/talk_night [--calm=25] [--listen=60] [--visit=8]
@@ -63,12 +63,12 @@ func _init() -> void:
 		quit()
 		return
 	if _arg("--cost", "") != "":
-		for z: float in [0.5, 0.85, 1.6]:
+		for z: float in [0.5, 0.85, 1.6, 2.4]:
 			await _cost(m, z, float(_arg("--cost", "10")))
 		quit()
 		return
 	if _arg("--ab", "") != "":
-		for z: float in [0.5, 0.85, 1.6]:
+		for z: float in [0.5, 0.85, 1.6, 2.4]:
 			await _compare(m, z, int(_arg("--ab", "20")))
 		quit()
 		return
@@ -77,7 +77,7 @@ func _init() -> void:
 		quit()
 		return
 	var at := _busiest(talk)
-	for z: float in [0.5, 0.85, 1.6]:
+	for z: float in [0.5, 0.85, 1.6, 2.4]:
 		m._bf.camera.zoom_to(z)
 		m._bf.camera.position = at
 		m._bf.camera.reset_smoothing()

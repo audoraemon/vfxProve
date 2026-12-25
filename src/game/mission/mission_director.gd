@@ -160,6 +160,11 @@ func step(_delta: float) -> void:
 	pass
 
 
+## Mission Talk: puts the people the night is about, where they are and what is true of them into `_cast`. Read only.
+func talk_cast(_cast: TalkCast) -> void:
+	pass
+
+
 ## What the HUD points out on the map (v0.10 M6, spec §2.2): MapTags, the most important first -- a label that would
 ## overlap one before it is left out. None by default. Only reads: it changes nothing and draws no random numbers.
 func tags() -> Array[MapTag]:

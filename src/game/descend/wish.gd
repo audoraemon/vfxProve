@@ -144,6 +144,11 @@ func hud_text(_rules: Rules) -> String:
 	return "%s%s (+%d)" % [def.text, trait_tag(), reward]
 
 
+## Mission Talk: puts the one who prays, those the wish is about and how it stands into `_cast`. Read only.
+func talk_cast(_cast: TalkCast) -> void:
+	pass
+
+
 ## The map's tags while open (spec §5.1-§5.2): the act's targets first, then the wisher, WISH.
 func tags() -> Array[MapTag]:
 	var out: Array[MapTag] = []

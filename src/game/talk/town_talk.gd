@@ -133,6 +133,8 @@ var _used := {}
 var _busy := {}
 var _rest := {}
 var _tagged := {}
+## Instance ids of those lent to a written scene (Mission Talk).
+var _lent := {}
 ## The search under way: who may talk, by grid cell, read a slice a frame and then grouped a slice a frame.
 var _found: Array = []
 var _grid := {}
@@ -179,6 +181,7 @@ func setup(crowd: Crowd, memory: TownMemory, seed_value: int) -> TownTalk:
 	_memory = memory
 	_rng.seed = seed_value + SEED_OFFSET
 	_used.clear()
+	_lent.clear()
 	started = 0
 	_frames = 0
 	_owed = 0.0
@@ -296,6 +299,29 @@ func _step(delta: float) -> void:
 	_search(delta)
 
 
+## Gives `p` to a written scene: its talk or shout ends, and no search finds it until take_back().
+func lend(p: Person) -> void:
+	var id := p.get_instance_id()
+	var t: Variant = _busy.get(id)
+	if t != null:
+		if t.shout:
+			shouts.erase(t)
+			_busy.erase(id)
+		else:
+			_end(t, false)
+	_lent[id] = true
+
+
+## The one of instance id `id` may be found again (it may have been freed).
+func take_back(id: int) -> void:
+	_lent.erase(id)
+
+
+## Whether `p` carried a tag when the tags were last collected.
+func has_tag(p: Person) -> bool:
+	return _tagged.has(p.get_instance_id())
+
+
 ## Gives a talk its words: an unused row that fits, or a used one when none is left. Nothing for a shout, or one open.
 func open(t: Talk) -> void:
 	if t.shout or not t.lines.is_empty():
@@ -326,7 +352,7 @@ func open(t: Talk) -> void:
 	t.lines = PackedStringArray(row.lines)
 	t.line = 0
 	t.waited = 0.0
-	t.hold = _seconds(t.lines[0])
+	t.hold = seconds(t.lines[0])
 	_face(t)
 
 
@@ -336,7 +362,8 @@ func _drop_done_mission(facts: Dictionary) -> void:
 		facts.erase("mission")
 
 
-static func _seconds(line: String) -> float:
+## Seconds a line stays.
+static func seconds(line: String) -> float:
 	return clampf(1.2 + 0.065 * line.length(), LINE.x, LINE.y)
 
 
@@ -376,7 +403,7 @@ func _step_talks(delta: float) -> void:
 			continue
 		t.line += 1
 		t.waited = 0.0
-		t.hold = _seconds(t.lines[t.line])
+		t.hold = seconds(t.lines[t.line])
 		_face(t)
 	for n in mini(CHECK_SLICE, talks.size()):
 		_check = (_check if _check < talks.size() else 0)
@@ -491,7 +518,7 @@ func _search(delta: float) -> void:
 ## Free to talk and neither talking already nor resting.
 func _available(p: Person) -> bool:
 	var id := p.get_instance_id()
-	return not _busy.has(id) and float(_rest.get(id, 0.0)) <= _now and _free_to_talk(p)
+	return not _busy.has(id) and not _lent.has(id) and float(_rest.get(id, 0.0)) <= _now and _free_to_talk(p)
 
 
 ## One new talk a frame at most; the lone line, at a search's end, waits for a frame of its own.
@@ -814,7 +841,7 @@ func _alarm(areas: Array[Rect2], reach: float, mark: StringName, look: StringNam
 				or _crowd.is_hushed_at(p.ground_pos):
 			continue
 		var id: int = p.get_instance_id()
-		if _near(p.ground_pos, areas, reach) and not _busy.has(id) and not _tagged.has(id) and not _crowd.held_by_mission(p):
+		if _near(p.ground_pos, areas, reach) and not _busy.has(id) and not _lent.has(id) and not _tagged.has(id) and not _crowd.held_by_mission(p):
 			there.append(p)
 	while shouts.size() < SHOUTS_MAX and not there.is_empty():
 		var p: Person = there.pop_at(_rng.randi_range(0, there.size() - 1))

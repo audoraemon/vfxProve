@@ -17,14 +17,28 @@ const WHEEL_COS := 0.99984769515  # cos(1 degree)
 ## Frames between two records of one layer (the stagger of the layers).
 const EVERY := 4
 ## A column's row faces along the trail from this far ahead of it to this far behind it, as the fighters of the column do (WarBattalion._trail_face): taken over half of that, the row swung round a bend of
-## the road so quickly that its outermost man slid across at twice a run.
-const ROW_SPAN := 0.5
+## the road so quickly that its outermost man slid across at twice a run. The rows take a little more than the fighters' half: the outer file of seven swings further out than any fighter.
+const ROW_SPAN := 0.65
 ## Index packing for the y sort of a record.
 const SORT_STRIDE := 4096.0
 ## A kneeling rank is drawn as a kneeling Person whose design has no pray of its own (no war design has): cut at the waist and let down this far.
 const KNEEL_DROP := 3.0
 ## Crusade War 4 (A4): a rank coming on from beyond the map's edge fades in over this much ground past the veil (WarRanks.veil_x); behind it he is not drawn at all.
 const FADE_GROUND := 1.0
+## Crusade War 4 (the Battle Line, P20): a company of our line is up to twenty-six files wide and stands aslant on the screen, so one sort key for all of it would lay its far end over men who stand before it.
+## Its ranks are drawn in strips of at most this many files, each a child of the layer with a sort key of its own (a block is no wider than one or two such strips, and keeps the one key).
+const STRIP_FILES := 4
+
+
+## One strip of a company's ranks: it draws the men of `order` for its layer.
+class Strip:
+	extends Node2D
+	var layer: WarRankLayer
+	var order := PackedInt32Array()
+
+	func _draw() -> void:
+		layer._draw_rows(self, order, -position)
+
 
 ## The ranks drawn in the last `_draw`, and the shadow under each of them: [its rect about the feet, its colour], a Person's own (Person.foot_shadow).
 var drawn_last := 0
@@ -71,6 +85,7 @@ var _key_off := 0.0
 ## Per rank: its feet relative to the node at the last record; the living in the back-to-front order they are drawn.
 var _rel := PackedVector2Array()
 var _order := PackedInt32Array()
+var _strips: Array[Strip] = []  # left to right across the company; empty for every other squad
 var _was_bent := false
 var _depth := 0.0
 var _trail_mode := false
@@ -103,6 +118,29 @@ func setup(sq: WarSquad, ranks_: WarRanks, design: String, tint: Color) -> void:
 	_pending = true
 	_force = true
 	self.tint = tint
+	if sq.in_company() and _strips.is_empty():
+		y_sort_enabled = true
+		_add_strips(ceili(float(sq.wide_files) / float(STRIP_FILES)))
+
+
+func _add_strips(n: int) -> void:
+	for k in n:
+		var strip := Strip.new()
+		strip.layer = self
+		strip.material = material
+		_strips.append(strip)
+		add_child(strip)
+
+
+## The strips a company's ranks are drawn in (empty for a squad drawn as one).
+func strips() -> Array[Strip]:
+	return _strips
+
+
+func _redraw() -> void:
+	queue_redraw()
+	for strip in _strips:
+		strip.queue_redraw()
 
 
 ## The ranks changed (a death, a step, a new shape): record them afresh at the next turn.
@@ -121,7 +159,7 @@ func record_now() -> void:
 	_pending = false
 	records += 1
 	last_record_tick = _tick
-	queue_redraw()
+	_redraw()
 
 
 ## Records once before this frame is drawn, however many ask (Crusade War 4 A6 fix 1: the men who rest or wake in one frame, at a look, a stone or a power, cost one record, not one each): at the
@@ -245,7 +283,7 @@ func tick(delta: float) -> void:
 		_pending = false
 		records += 1
 		last_record_tick = _tick
-		queue_redraw()
+		_redraw()
 
 
 ## Whether ranks are on their own feet, or a hazard lies near enough that some may have to be: then the points are made every frame.
@@ -390,7 +428,7 @@ func _rebuild() -> void:
 	var state := _ranks.state
 	var slot := _ranks.slot
 	var pos := _ranks.pos
-	var first := _ranks.first_slot
+	var first := _ranks.first_slot - _ranks.seat0
 	var files := _ranks.files
 	# The sort key: the screen y of the row of ranks nearest the fighters, one pixel toward the fighters.
 	var min_row := 1 << 30
@@ -456,11 +494,57 @@ func _rebuild() -> void:
 	for j in keys.size():
 		_order[j] = int(keys[j]) & 4095
 	position = origin
+	if not _strips.is_empty():
+		_cut_strips(origin)
+
+
+## The men of the record go to their strips by their file, in the order they are drawn, and each strip takes its sort key as the layer does: the screen y of its own nearest living row, one pixel the way the
+## squad faces. Whoever has stepped out of an engine's lane past the end of his company stands behind the next one, in front of its men on the screen: there is a strip more for each end, made with the first lane.
+func _cut_strips(origin: Vector2) -> void:
+	var local := _ranks.local
+	var pos := _ranks.pos
+	var own := ceili(float(_sq.wide_files) / float(STRIP_FILES))
+	if _sq.lane.y > 0.0 and _strips.size() == own:
+		_add_strips(2)
+	var n := _strips.size()
+	var half := float(_sq.wide_files - 1) * 0.5
+	var lists: Array[PackedInt32Array] = []
+	var near := PackedFloat32Array()
+	for k in n:
+		lists.append(PackedInt32Array())
+		near.append(INF)
+	for i in _order:
+		var file := roundi(local[i].x / WarFormation.BLOCK_GAP_X + half)
+		var k := clampi(file / STRIP_FILES, 0, own - 1)
+		if n > own and (file < 0 or file >= _sq.wide_files):
+			k = own if file < 0 else own + 1
+		lists[k].append(i)
+		near[k] = minf(near[k], local[i].y)
+	var toward := signf(_sq.facing.x + _sq.facing.y)
+	for k in n:
+		_strips[k].order = lists[k]
+		var sum := 0.0
+		var m := 0
+		for i in lists[k]:
+			if local[i].y <= near[k] + 0.05:
+				sum += (pos[i].x + pos[i].y) * 16.0  # (Iso.ground_to_screen(pos).y)
+				m += 1
+		if m > 0:
+			_strips[k].position = Vector2(0.0, roundf(sum / float(m) + (toward if toward != 0.0 else -1.0) - origin.y))
 
 
 func _draw() -> void:
 	drawn_last = 0
 	if _ranks == null or _info.is_empty():
+		return
+	if _strips.is_empty():
+		_draw_rows(self, _order, Vector2.ZERO)
+	drawn_last = _order.size()
+
+
+## The ranks `order` drawn on `ci` (the layer, or one of its strips, whose own place is `-off` from the layer's).
+func _draw_rows(ci: CanvasItem, order: PackedInt32Array, off: Vector2) -> void:
+	if _ranks == null or _info.is_empty() or order.is_empty():
 		return
 	var cell: Vector2 = _info[3]
 	var block: Vector2 = _info[0]
@@ -486,9 +570,9 @@ func _draw() -> void:
 	var people := PeopleArt.atlas()
 	var under: Rect2 = drawn_shadow[0]
 	var dark: Color = drawn_shadow[1]
-	for i in _order:
-		draw_texture_rect_region(people, Rect2(_rel[i] + under.position, under.size), white, dark * _lit_faded(i))
-	for i in _order:
+	for i in order:
+		ci.draw_texture_rect_region(people, Rect2(_rel[i] + off + under.position, under.size), white, dark * _lit_faded(i))
+	for i in order:
 		var src: Rect2
 		if _ranks.loose[i] == 1:
 			src = src_of(i)
@@ -499,8 +583,7 @@ func _draw() -> void:
 		else:
 			var frame := int(floorf((t + phase[i]) * fps))
 			src = Rect2(block + Vector2((frame % n) * cell.x, row * cell.y), size)
-		draw_texture_rect_region(atlas, Rect2(_rel[i] - foot, size), src, _lit_faded(i))
-	drawn_last = _order.size()
+		ci.draw_texture_rect_region(atlas, Rect2(_rel[i] + off - foot, size), src, _lit_faded(i))
 
 
 ## light_of(i) with the fade of a rank just come on from beyond the edge.

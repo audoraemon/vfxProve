@@ -20,7 +20,7 @@ const ROWS: Array = [
 
 	# --- The lieutenant on his wall -------------------------------------------------------------------------------------------------------------------
 	{"when": &"wall", "kind": &"stage", "say": [[&"oren", "Four steps. Turn. Four steps. Turn."]]},
-	{"when": &"wall", "kind": &"stage", "say": [[&"oren", "Third in line. It's a long line."]]},
+	{"when": &"wall", "kind": &"stage", "not": [&"vey_out", &"brask_out"], "say": [[&"oren", "Third in line. It's a long line."]]},
 	{"when": &"wall", "kind": &"stage", "set": &"b", "say": [[&"oren", "Nobody asks the man on the wall."]]},
 	{"when": &"wall", "kind": &"stage", "set": &"b", "not": [&"vey_out", &"brask_out"], "say": [[&"oren", "Vey shouts. Brask shouts. I count stones."]]},
 
@@ -40,7 +40,7 @@ const ROWS: Array = [
 	{"when": &"jailed", "kind": &"react", "say": [[&"prisoner", "I can still talk! Can you hear me?"]]},
 	{"when": &"friend", "kind": &"react", "say": [[&"friend", "I know who gets my vote now."]]},
 	{"when": &"friend", "kind": &"react", "say": [[&"friend", "Enough shouting. I want the quiet one."]]},
-	{"when": &"friend", "kind": &"stage", "set": &"after", "say": [[&"friend", "Not the loud one. The one on the wall."], [&"bystander", "There's one on the wall?"], [&"friend", "Exactly."]]},
+	{"when": &"friend", "kind": &"stage", "set": &"after", "not": [&"council"], "say": [[&"friend", "Not the loud one. The one on the wall."], [&"bystander", "There's one on the wall?"], [&"friend", "Exactly."]]},
 	{"when": &"three_friends", "kind": &"react", "say": [[&"friend", "I think there are enough of us now."]]},
 
 	# --- A rival is out of command ----------------------------------------------------------------------------------------------------------------------------
@@ -66,7 +66,7 @@ const ROWS: Array = [
 	{"when": &"march", "kind": &"react", "say": [[&"warden", "Nothing personal, Lieutenant."], [&"oren", "It feels personal."]]},
 	{"when": &"march", "kind": &"stage", "say": [[&"bystander", "What did he do?"], [&"warden", "We'll know when he says it."]]},
 	{"when": &"after_march", "kind": &"react", "not": [&"accused"], "say": [[&"oren", "I still don't know what I did."]]},
-	{"when": &"after_march", "kind": &"react", "not": [&"accused"], "say": [[&"oren", "Back to the wall, then."]]},
+	{"when": &"after_march", "kind": &"react", "not": [&"accused", &"council"], "say": [[&"oren", "Back to the wall, then."]]},
 
 	# --- The council meets --------------------------------------------------------------------------------------------------------------------------------------------
 	{"when": &"council", "kind": &"react", "say": [[&"friend", "They're calling the council. Come."]]},

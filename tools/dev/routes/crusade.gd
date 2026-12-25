@@ -138,9 +138,11 @@ const CHAMPION_STONE_AFTER := 30.0
 const CHAMPION_STONE_ABOVE := 25.0  # and only while Halcyon is still strong: the last of his spirit is the host's to finish, not a stone that may miss
 ## Death: from LATE_RAISE_FROM s a line under LATE_RAISE_BELOW is raised for before anything else; the ram's crew is marked from RAM_MARK_FROM s once the gate has RAM_MARK_GATE blows left or fewer.
 const LATE_RAISE_FROM := 100.0
-const LATE_RAISE_BELOW := 60.0
+const LATE_RAISE_BELOW := 75.0
 const RAM_MARK_FROM := 170.0
 const RAM_MARK_GATE := 8
+## Passage: with this much of Halcyon's spirit left or less one windfall more ends him (one takes some 15): it is kept for wave 3, before which his spirit cannot break (his bar shows the lock).
+const LAST_FALL := 10.0
 
 
 static func _wv(v: Vector2) -> String:
@@ -368,6 +370,12 @@ static func champion_work(bc, ctx: Dictionary, key: String, aim_lead: float) -> 
 	return ""
 
 
+## champion_work before anything else once his fall alone breaks Halcyon: an engine answered then only gives our line longer to fall.
+static func finish_work(bc, ctx: Dictionary, key: String, aim_lead: float) -> String:
+	var d: CrusadeDirector = ctx.d
+	return champion_work(bc, ctx, key, aim_lead) if d.morale.theirs <= WarMorale.CHAMPION_FELLED else ""
+
+
 static func _kind(d: CrusadeDirector, p: Person) -> String:
 	return "bearer" if d.bearers.has(p) else "priest"
 
@@ -387,6 +395,9 @@ static func act_ruin(bc, ctx: Dictionary) -> String:
 	var d := _live_run(ctx)
 	if d == null:
 		return ""
+	var last := finish_work(bc, ctx, "smite", SMITE_LEAD)
+	if last != "":
+		return last
 	var tw := tools_ruin(bc, ctx)
 	if tw != "":
 		return tw
@@ -406,6 +417,9 @@ static func act_ruin(bc, ctx: Dictionary) -> String:
 	var knot := squad_work(bc, ctx, "ember", 2.5, 3.0) if ready(bc, ctx, "ember") else ""
 	if knot != "":
 		return knot
+	var blades := melee_work(bc, ctx, "smite", MELEE_R, MELEE_KEEP)
+	if blades != "":
+		return blades
 	return front_work(bc, ctx, "smite", SMITE_LEAD, true)
 
 
@@ -446,13 +460,68 @@ static func front_work(bc, ctx: Dictionary, key: String, lead_secs: float, bank 
 	return ""
 
 
+## A bolt among the men at blows with our line strikes this wide, and leaves this much Might in the gauge (an Ember, and the first bolt at the Champion or his priest).
+const MELEE_R := 0.6
+const MELEE_KEEP := 2.0
+## A crusader who fights within this of one of our men is at blows with our line (a crossbow shoots from farther off).
+const MELEE_NEAR := 1.6
+
+
+## Cast `key` where the most crusaders stand within `r` of a man who fights at our line or of a spot behind him (his body's rows stand closer than its front), while the gauge keeps `keep` after it: each who
+## falls there is a blade the less at our men. "" with nobody at blows.
+static func melee_work(bc, ctx: Dictionary, key: String, r: float, keep: float) -> String:
+	var d: CrusadeDirector = ctx.d
+	var gauge: MightPool = ctx.rules.might
+	if not ready(bc, ctx, key) or (gauge != null and gauge.value < keep + 1.0 - MightPool.EPSILON):
+		return ""
+	var best: Person = null
+	var aim := Vector2.INF
+	var most := 0
+	var out: Vector2 = d.line_facing()
+	for c in crusaders(d):
+		if c.mind != Person.Mind.FIGHT or not d.ours_near(c.ground_pos, MELEE_NEAR):
+			continue
+		for back: float in [0.0, 0.6, 1.2]:
+			var at := c.ground_pos + out * back
+			var n := d.halcyon_near(at, r)
+			if n > most and d.cast_refusal(key, at) == "":
+				most = n
+				aim = at
+				best = c
+	if best != null and _cast(ctx, key, aim):
+		return "%s %d at blows with our line at %s" % [key, most, _words(best)]
+	return ""
+
+
+## A cast on the bodies that press our line wants this many of them, and they stand this near to its middle.
+const PRESS_WANT := 8
+const PRESS_NEAR := 9.0
+
+
+## Where the most of Halcyon's men, figures and ranks, stand within `r` before our line, none of ours within `clear` (0: ours do not matter) and a cast of `key` not refused: {"at", "n"}. `blows`: only
+## at, or just behind, a man who fights.
+static func press_spot(d: CrusadeDirector, key: String, r: float, clear: float, blows := false) -> Dictionary:
+	var line := d.line_at()
+	var out: Vector2 = d.line_facing()
+	var best := {"at": Vector2.INF, "n": 0}
+	for c in crusaders(d):
+		if c.ground_pos.distance_to(line) > PRESS_NEAR or (blows and c.mind != Person.Mind.FIGHT):
+			continue
+		for back: float in ([0.0, 0.6, 1.2] if blows else [0.0, 1.5, 3.0]):  # (the men behind the front rows stand as ranks, not figures: look behind each figure too)
+			var at := c.ground_pos + out * back
+			var n := d.halcyon_near(at, r)
+			if n > int(best.n) and not (clear > 0.0 and d.ours_near(at, clear)) and d.cast_refusal(key, at) == "":
+				best = {"at": at, "n": n}
+	return best
+
+
 ## Cast `key` on the densest knot of crusaders (at least `want` by weight, `r` wide) that stands near our line (a wave that has come to blows).
 static func squad_work(bc, ctx: Dictionary, key: String, r: float, want: float) -> String:
 	var d: CrusadeDirector = ctx.d
 	if not ready(bc, ctx, key):
 		return ""
 	var best := densest(d, key, r)
-	var line_x := d.line_at().x  # (Z1: our line where the captains stand; LINE_X is the gate's, and at the ford no knot was ever east of it)
+	var line_x := d.line_at().x  # (Z1: our line where it stands, not a fixed x)
 	if float(best.n) >= want and (best.at as Vector2).x > line_x - 16.0:
 		if _cast(ctx, key, best.at):
 			return "%s a knot of %d" % [key, int(best.n)]
@@ -640,6 +709,17 @@ static func grave(ctx: Dictionary, want := 1) -> Vector2:
 	return best
 
 
+## A mark now would leave too little Might when Raise the Dead comes back, while our line is giving way: the raise comes first (it came five seconds late three times running, and the Prophet stood alone by then).
+static func raise_first(ctx: Dictionary) -> bool:
+	var d: CrusadeDirector = ctx.d
+	var rules: Rules = ctx.rules
+	if d.elapsed < LATE_RAISE_FROM or d.morale.ours >= LATE_RAISE_BELOW or rules.might == null or rules.free_play or not ctx.slots.has("raise") or not ctx.slots.has("deathmark"):
+		return false
+	var slot := int(ctx.slots["raise"])
+	var back := rules.cooldown_left(slot)
+	return back > 0.0 and rules.might.value + rules.might.rate() * back < float(rules.might_cost(slot) + rules.might_cost(int(ctx.slots["deathmark"])))
+
+
 ## Death Mark the bearers and priests (a mark kills where it stands), the Champion when he rides (one blow kills him), Raise the fallen where Halcyon stands.
 static func act_death(bc, ctx: Dictionary) -> String:
 	var d := _live_run(ctx)
@@ -673,6 +753,8 @@ static func act_death(bc, ctx: Dictionary) -> String:
 		for q in living(d.ram.crew):
 			if not DeathMarkFx.is_marked(q) and d.cast_refusal("deathmark", q.ground_pos) == "" and _cast(ctx, "deathmark", q.ground_pos):
 				return "death mark a crewman of the ram at %s" % _words(q)
+	if raise_first(ctx):
+		return ""
 	var tw := tools_death(bc, ctx)
 	if tw != "":
 		return tw
@@ -736,6 +818,9 @@ static func act_veil(bc, ctx: Dictionary) -> String:
 	var d := _live_run(ctx)
 	if d == null:
 		return ""
+	var last := finish_work(bc, ctx, "doom", SilentDoom.T_STRIKE)
+	if last != "":
+		return last
 	var tw := tools_veil(bc, ctx)
 	if tw != "":
 		return tw
@@ -797,20 +882,49 @@ static func neighbours(d: CrusadeDirector, q: Person) -> int:
 	return n
 
 
+## Skylift the densest knot of the bodies at our line, clear of our own men, back to their camp: they walk the whole field again. "" while nobody presses us.
+static func press_lift(bc, ctx: Dictionary) -> String:
+	if not ready(bc, ctx, "skylift"):
+		return ""
+	var spot := press_spot(ctx.d, "skylift", SkyliftFx.RADIUS, SkyliftFx.RADIUS + 0.2)
+	if int(spot.n) < PRESS_WANT or not _cast(ctx, "skylift", spot.at, {"to": Vector2(-34.0, spot.at.y)}):
+		return ""
+	ctx.memo["lifted"] = "press"
+	return "skylift %d of the men before our line back to their camp" % int(spot.n)
+
+
 ## Windfall stone on the ram (a blow a cast), then on the densest crusaders; Skylift the Standard Bearers and War Priests who stand nearly alone (LIFT_LONE), down among
 ## our spears.
 static func act_passage(bc, ctx: Dictionary) -> String:
 	var d := _live_run(ctx)
 	if d == null:
 		return ""
+	if d.morale.theirs <= LAST_FALL and ctx.slots.has("windfall"):
+		if d.morale.theirs_floor <= 0.0:  # the last of his spirit: on the thickest of his host, before any engine
+			var end := densest(d, "windfall", 2.4, Callable(), 2.2) if ready(bc, ctx, "windfall") else {}
+			if float(end.get("n", 0.0)) >= 1.0 and _cast(ctx, "windfall", end.at, {"dir": Vector2(0, 1), "mode": "oil"}):
+				return "windfall on %d, the last of Halcyon's spirit" % int(end.n)
+		elif d.elapsed + (ctx.rules as Rules).cooldown_of(int(ctx.slots["windfall"])) > CrusadeDirector.KNIGHTS_AT:  # cast now it would not be back for wave 3
+			ctx = ctx.duplicate()
+			ctx.slots = (ctx.slots as Dictionary).duplicate()
+			ctx.slots.erase("windfall")
 	if d.elapsed >= CrusadeDirector.CHAMPION_AT + CHAMPION_STONE_AFTER and ready(bc, ctx, "windfall"):  # the Champion first: one stone is 40 of Halcyon's spirit, his priest or not (seed 3 hill vs the Siege-master lost at dawn with him alive)
 		var cp0 := champion(d)
 		if cp0 != null and champion_rides(d) and d.morale.theirs > CHAMPION_STONE_ABOVE and d.cast_refusal("windfall", cp0.ground_pos) == "" \
 				and _cast(ctx, "windfall", lead(ctx, cp0, WindfallFx.T_DROP), {"dir": Vector2(0, 1), "mode": "stone"}):
 			return "windfall on the champion"
+	if String(ctx.memo.get("lifted", "")) == "tool":  # (a crew walks back for as long as a beam takes to come again: after a beam on an engine's crew the next is our line's)
+		var pressed := press_lift(bc, ctx)
+		if pressed != "":
+			return pressed
 	var tw := tools_passage(bc, ctx)
 	if tw != "":
+		if tw.begins_with("skylift"):
+			ctx.memo["lifted"] = "tool"
 		return tw
+	var again := press_lift(bc, ctx)  # (no engine to answer: our line's again)
+	if again != "":
+		return again
 	if ready(bc, ctx, "windfall"):
 		if ram_alive(d):
 			var at := ram_ahead(d, WindfallFx.T_DROP)
@@ -843,6 +957,22 @@ static func act_passage(bc, ctx: Dictionary) -> String:
 
 # --- decree -----------------------------------------------------------------------------------------------------------------
 
+## Lay the cell on the densest knot of the men who press our line. "" while nobody presses it.
+static func press_amber(bc, ctx: Dictionary) -> String:
+	var d: CrusadeDirector = ctx.d
+	var spot := press_spot(d, "noleave", BreathFx.RADIUS, 0.0)
+	if int(spot.n) < PRESS_WANT:
+		return ""
+	var there: Array[Person] = []
+	for p in crusaders(d):
+		if p.ground_pos.distance_to(spot.at) <= BreathFx.RADIUS:
+			there.append(p)
+	if there.is_empty() or not GOD.cast_amber(bc, ctx, spot.at, there):
+		return ""
+	ctx.memo["ambered"] = "press"
+	return "leaving is prohibited on %d of the men before our line" % int(spot.n)
+
+
 ## Leaving Is Prohibited and then Breathing Is Prohibited in its amber: the ram's crew first (a ram without crew cannot roll), then each War Priest (Z1), then the densest knot.
 static func act_decree(bc, ctx: Dictionary) -> String:
 	var d := _live_run(ctx)
@@ -855,6 +985,10 @@ static func act_decree(bc, ctx: Dictionary) -> String:
 		return ""
 	if not ready(bc, ctx, "noleave"):
 		return ""
+	if String(ctx.memo.get("ambered", "")) == "tool":  # (laid on three engines' crews and the riders one after another, our line fell behind them: after a cell on one of those the next is our line's)
+		var pressed := press_amber(bc, ctx)
+		if pressed != "":
+			return pressed
 	for e: Variant in [d.tower, d.catapult, d.ram]:  # a held crew cannot roll or load (the tower first once it calls for an answer, then the catapult, the ram)
 		if not tool_alive(e) or e.crew_beside() < 1 or (e == d.ram and d.elapsed < RAM_HOLD_FROM):
 			continue
@@ -863,13 +997,18 @@ static func act_decree(bc, ctx: Dictionary) -> String:
 			if p.ground_pos.distance_to(e.ground_pos) <= NoLeaveFx.RADIUS - 0.5:
 				near.append(p)
 		if not near.is_empty() and GOD.cast_amber(bc, ctx, e.ground_pos, near):
+			ctx.memo["ambered"] = "tool"
 			return "leaving is prohibited round %s's crew" % ("the ram" if e == d.ram else ("the tower" if e == d.tower else "the catapult"))
 	var knot := rider_knot(d, "noleave", NoLeaveFx.RADIUS - 0.6)
 	if int(knot.n) >= 3 and GOD.cast_amber(bc, ctx, knot.at, knot.who):
+		ctx.memo["ambered"] = "tool"
 		return "leaving is prohibited on a knot of %d riders" % int(knot.n)
 	var pot := pot_work(bc, ctx, "noleave")
 	if pot != "":
 		return pot
+	var again := press_amber(bc, ctx)  # (no engine to hold: our line's again)
+	if again != "":
+		return again
 	for pr in living(d.priests):  # (Z1: a War Priest's ring spares the host round him from the breath, never the priest: held and choked he falls, and his ring lifts)
 		if d.cast_refusal("noleave", pr.ground_pos) == "" and GOD.cast_amber(bc, ctx, pr.ground_pos, [pr]):
 			return "leaving is prohibited on the priest at %s" % _words(pr)
@@ -896,17 +1035,21 @@ static func act_dominion(bc, ctx: Dictionary) -> String:
 		var cap := d.captain
 		if _alive(cap) and d.cast_refusal("whisper", cap.ground_pos) == "" and not cap.shaken() and _cast(ctx, "whisper", lead(ctx, cap, 0.2), {"target": cap, "to": cap.ground_pos}):
 			return "whisper the riders' captain at %s: the riders turn" % _words(cap)
-		for e: Variant in [d.tower, d.catapult, d.ram]:  # CW-W9b: one crewman turns the whole crew; the engine stands until a fresh crew walks up (the catapult then throws at Halcyon)
+		var spare: bool = d.elapsed < 60.0 or ctx.rules.might == null or ctx.rules.might.value >= 3.0  # (from the first blows on two Might are kept for the next Discord: whispers to crews left it none, and our line fell with Halcyon's spirit at 1)
+		for e: Variant in ([d.tower, d.catapult, d.ram] if spare else []):  # CW-W9b: one crewman turns the whole crew; the engine stands until a fresh crew walks up (the catapult then throws at Halcyon)
 			if not tool_alive(e):
 				continue
 			for q in living(e.crew):
 				if d.cast_refusal("whisper", q.ground_pos) == "" and not q.shaken() and _cast(ctx, "whisper", q.ground_pos, {"target": q, "to": q.ground_pos}):
 					return "whisper a crewman at %s: the crew lays down the engine" % _words(q)
-		for m in living(d.priests):
+		for m: Person in (living(d.priests) if spare else []):
 			var hand := _whisper_hand(d, m)
 			if hand != null and d.cast_refusal("whisper", hand.ground_pos) == "" and _cast(ctx, "whisper", hand.ground_pos, {"target": hand, "order": "attack", "foe": m}):
 				return "whisper a footman onto the priest at %s" % _words(m)
 	if ready(bc, ctx, "discord"):
+		var spot := press_spot(d, "discord", DiscordFx.DISCORD_R, DiscordFx.DISCORD_R + 0.2, true)  # (who forgets the fight before our line strikes nobody: before a column on the road)
+		if int(spot.n) >= PRESS_WANT and _cast(ctx, "discord", spot.at):
+			return "discord %d of the men before our line" % int(spot.n)
 		var best := densest(d, "discord", DiscordFx.DISCORD_R)
 		if float(best.n) >= 3.0 and ((best.at as Vector2).x > -8.0 or d.elapsed >= 60.0) and _cast(ctx, "discord", best.at):  # a wave as it arrives, not in its camp
 			return "discord %d of Halcyon's host" % int(best.n)

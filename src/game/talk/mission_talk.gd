@@ -23,9 +23,19 @@ const DANGER_SECONDS := 12.0
 const FIRST_WORDS := 5.0
 ## A `run` scene's last line ends this long before its time does.
 const END_MARGIN := 0.5
-## The crowd's people with a quiet scene at once.
+## The most marks the crowd's quiet scenes show at once: one a scene, over its first speaker.
 const CROWD_QUIET := 4
 const SEED_OFFSET := 91
+
+
+## A row as one source says it, its keys made once: `key` for the row itself, `group` for its set.
+class Entry:
+	var row: Dictionary
+	## Its row's, at hand: most of a look is passing rows whose moment is not true.
+	var kind: StringName
+	var when: StringName
+	var key: String
+	var group: String
 
 
 ## One written scene: as it waits for its turn, and as it is said. `lines`, `by` and `line` grow as it goes: a `run`
@@ -41,12 +51,16 @@ class Scene extends TownTalk.Talk:
 	var places: Array = []
 	## The row's names of them, digits and all.
 	var keys: Array = []
+	## A `run` scene: the slot of the speaker of its keep[0], without whom it neither begins nor goes on.
+	var prayer := 0
 	## The places in row.say of the lines said, as `lines` has them.
 	var says: Array = []
 	## What is spent once it has begun; `set_key` "" when nothing besides.
 	var key := ""
 	var set_key := ""
 	var urgency := 0
+	## The Entry it was cast from, so the next look can take the scene again instead of casting it anew.
+	var row_key := ""
 
 	func voice_before() -> Vector2:
 		return places[by[line - 1]] if _answers() else Vector2.INF
@@ -80,6 +94,7 @@ var rows: Array = []:
 	set(value):
 		rows = value
 		_own_rows = true
+		_index()
 ## Scenes said out loud since setup().
 var played := 0
 ## Every line said as [clock, when, role, words], only while `keep_log`.
@@ -91,6 +106,14 @@ var _crowd: Crowd
 var _rules: Variant = null
 var _rng := RandomNumberGenerator.new()
 var _own_rows := false
+## `rows` by source: "" the mission's, a wish's id its own and those for any wish; each an Array of Entry.
+var _entries := {}
+var _night := false
+## Gathered once a look, when a bystander is first sought: the ids of everyone in any cast (null: not yet), and the
+## citizens out of doors with their places.
+var _cast_ids: Variant = null
+var _outside: Array = []
+var _outside_at := PackedVector2Array()
 var _clock := 0.0
 var _quiet_until := 0.0
 var _since := LOOK_EVERY
@@ -143,6 +166,8 @@ func attach(rules: Rules) -> void:
 	if rules == null:
 		return
 	_total = rules.time_left
+	var memory: TownMemory = _town._memory if is_instance_valid(_town) else null
+	_night = memory != null and memory.about(&"daily", Vector2.ZERO, 0.0).get("light", &"day") == &"night"
 	if not _own_rows:
 		var own: Array = []
 		if rules.mission != null and String(MissionBook.split_city(rules.mission.id)[0]) == "trial":
@@ -182,9 +207,9 @@ func finish(reason: String, ascended: bool) -> void:
 		if cast == null or (source > 0 and not won):
 			continue
 		var wish := _wish_of(source)
-		for row: Dictionary in rows:
-			if row.kind != &"last" or not _belongs(row, source, wish) or not _allowed(row, source, won) \
-					or not SceneText.fits(row, cast.now):
+		for entry: Entry in _entries.get(wish, []):
+			var row := entry.row
+			if row.kind != &"last" or not _allowed(row, source, won) or not SceneText.fits(row, cast.now):
 				continue
 			var s := _cast(source, row, wish)
 			if s != null and _seen(s):
@@ -207,16 +232,14 @@ func step(delta: float) -> void:
 	if not is_instance_valid(_crowd):
 		return
 	if not Settings.live_talk:
-		if loud != null or not quiet.is_empty():
-			clear()
+		_hush()
 		return
 	if _finished:
 		if loud != null and not _holds(loud):
 			_end_loud()
 		return
 	if not is_instance_valid(_rules):
-		if loud != null or not quiet.is_empty():
-			clear()
+		_hush()
 		return
 	_look(delta)
 	_expire()
@@ -228,6 +251,12 @@ func step(delta: float) -> void:
 			_start(next)
 
 
+## Clears when there is anything to clear: an edge mark must not stand on once talk is off.
+func _hush() -> void:
+	if loud != null or not quiet.is_empty() or not _ready_scenes.is_empty():
+		clear()
+
+
 ## The scenes ready to be said whose first speaker is off the screen.
 func calling() -> Array:
 	var out: Array = []
@@ -236,13 +265,15 @@ func calling() -> Array:
 		for s: Scene in _ready_scenes[source]:
 			if _spent(s) or _dropped(s) or not _holds(s) or _seen(s):
 				continue
-			var first: Variant = s.people[0]
-			var at: Vector2 = s.places[0]
-			var whom: Variant = _whom(s, 0)
+			var line := _lead(s)
+			var slot := s.keys.find(s.row.say[line][0])
+			var first: Variant = s.people[slot]
+			var at: Vector2 = s.places[slot]
+			var whom: Variant = _whom(s, slot)
 			if seen.has(whom):
 				continue
 			seen[whom] = true
-			out.append({"who": first, "voice": at, "mark": SceneText.mark(s.row, 0), "mood": SceneText.mood(s.row, 0)})
+			out.append({"who": first, "voice": at, "mark": SceneText.mark(s.row, line), "mood": SceneText.mood(s.row, line)})
 	return out
 
 
@@ -304,6 +335,7 @@ func _read(source: int, extra := {}) -> TalkCast:
 		cast = TalkCast.new()
 		_casts[source] = cast
 	cast.clear()
+	_cast_ids = null
 	if source == 0:
 		if _rules.director != null:
 			_rules.director.talk_cast(cast)
@@ -311,7 +343,7 @@ func _read(source: int, extra := {}) -> TalkCast:
 		(_rules.descent.wishes[source - 1] as Wish).talk_cast(cast)
 	_read_at[source] = _clock
 	cast.now.merge(extra, true)
-	cast.now[_light()] = true
+	cast.now[&"night" if _night else &"day"] = true
 	if _crowd.suspicion.known:
 		cast.now[&"known"] = true
 	if _won():
@@ -324,18 +356,14 @@ func _read(source: int, extra := {}) -> TalkCast:
 		_was[source] = {}
 	var was: Dictionary = _was[source]
 	for moment: StringName in cast.now:
-		was[moment] = true
+		if cast.now[moment]:
+			was[moment] = true
 	for moment: StringName in was:
 		if not cast.now.get(moment, false):
 			cast.now[StringName("after_%s" % moment)] = true
 	for moment: StringName in was:
 		cast.now[StringName("was_%s" % moment)] = true
 	return cast
-
-
-func _light() -> StringName:
-	var memory: TownMemory = _town._memory if is_instance_valid(_town) else null
-	return memory.about(&"daily", Vector2.ZERO, 0.0).get("light", &"day") if memory != null else &"day"
 
 
 func _won() -> bool:
@@ -346,12 +374,10 @@ func _won() -> bool:
 func _edges(source: int, cast: TalkCast) -> void:
 	var before: Dictionary = _prev.get(source, {})
 	_prev[source] = cast.now.duplicate()
-	var wish := _wish_of(source)
-	for row: Dictionary in rows:
-		if row.kind != &"react" or not cast.now.get(row.when, false) or before.get(row.when, false) \
-				or not _belongs(row, source, wish):
+	for entry: Entry in _entries.get(_wish_of(source), []):
+		if entry.kind != &"react" or not cast.now.get(entry.when, false) or before.get(entry.when, false):
 			continue
-		var group := _set_of(wish, row)
+		var group := entry.group
 		if _said.has(group):
 			continue
 		if not _pending.has(source):
@@ -369,18 +395,30 @@ func _expire() -> void:
 				waiting.erase(key)
 
 
-## Whether `row` is this source's: the mission's rows name no wish; a wish's are its own and, when it has one, those for
-## any wish.
-func _belongs(row: Dictionary, source: int, wish: String) -> bool:
-	var of := String(row.get("wish", ""))
-	if source == 0:
-		return of == ""
-	if of != "any":
-		return of == wish
-	for other: Dictionary in rows:
-		if String(other.get("wish", "")) == wish:
-			return true
-	return false
+## Sorts `rows` by source, each row's keys made here. The mission's rows name no wish; a wish's are its own and, when it
+## has one, those for any wish.
+func _index() -> void:
+	_entries.clear()
+	var wishes := {"": true}
+	for row: Dictionary in rows:
+		var of := String(row.get("wish", ""))
+		if of != "any":
+			wishes[of] = true
+	for wish: String in wishes:
+		var mine: Array = []
+		for row: Dictionary in rows:
+			var of := String(row.get("wish", ""))
+			if of != wish and (of != "any" or wish == ""):
+				continue
+			var entry := Entry.new()
+			entry.row = row
+			entry.kind = row.kind
+			entry.when = row.when
+			entry.key = "%s|%d" % [wish, row.hash()]
+			# The rows of one kind with the same moment, wish and set: of the `stage` and `react` ones, one is said a night.
+			entry.group = "%s|%s|%s|%s" % [wish, row.kind, row.when, row.get("set", "")]
+			mine.append(entry)
+		_entries[wish] = mine
 
 
 ## After the win a row of the mission is said only if it asks for it.
@@ -388,61 +426,108 @@ func _allowed(row: Dictionary, source: int, won: bool) -> bool:
 	return source > 0 or not won or row.get("won", false) or row.when == &"won" or &"won" in row.get("needs", [])
 
 
-static func _row_key(wish: String, row: Dictionary) -> String:
-	return "%s|%d" % [wish, row.hash()]
-
-
-## The rows of one kind with the same moment, wish and set: of the `stage` and `react` ones, one is said a night.
-static func _set_of(wish: String, row: Dictionary) -> String:
-	return "%s|%s|%s|%s" % [wish, row.kind, row.when, row.get("set", "")]
-
-
-## The scenes a source has ready: its `run`, and one from each set of its reactions and stage rows.
+## The scenes a source has ready: its `run`, and one from each set of its reactions and stage rows. Of a set only the
+## chosen row is cast, and another only when that one cannot be.
 func _gather(source: int, cast: TalkCast) -> void:
+	var before := {}
+	for s: Scene in _ready_scenes.get(source, []):
+		before[s.row_key] = s
 	var found: Array = []
 	_ready_scenes[source] = found
 	var wish := _wish_of(source)
+	var won: bool = cast.now.has(&"won")
 	var sets := {}
-	for row: Dictionary in rows:
-		var kind: StringName = row.kind
-		if not (kind == &"stage" or kind == &"run" or kind == &"react") or not _belongs(row, source, wish) \
-				or not _allowed(row, source, cast.now.has(&"won")) or not SceneText.fits(row, cast.now):
+	for entry: Entry in _entries.get(wish, []):
+		var kind := entry.kind
+		if kind == &"quiet" or kind == &"last" or not cast.now.get(entry.when, false):
 			continue
-		var key := _row_key(wish, row)
-		var group := _set_of(wish, row)
+		var row := entry.row
+		if not SceneText.fits(row, cast.now) \
+				or not _allowed(row, source, won):
+			continue
 		var in_set: bool = row.get("set", &"") != &""
-		if kind == &"react" and not _pending.get(source, {}).has(group):
+		if kind == &"react" and not _pending.get(source, {}).has(entry.group):
 			continue
-		if (kind == &"run" and _said.has(key)) or (_said.has(group) and (kind != &"run" or in_set)):
-			continue
-		var s := _cast(source, row, wish)
-		if s == null:
+		if (kind == &"run" and _said.has(entry.key)) or (_said.has(entry.group) and (kind != &"run" or in_set)):
 			continue
 		if kind == &"run":
-			s.key = key
-			s.set_key = group if in_set else ""
-			found.append(s)
+			var run := _cast(source, row, wish)
+			if run != null:
+				run.key = entry.key
+				run.set_key = entry.group if in_set else ""
+				found.append(run)
 			continue
-		s.key = group
-		if not sets.has(group):
-			sets[group] = []
-		sets[group].append(s)
+		if not sets.has(entry.group):
+			sets[entry.group] = []
+		sets[entry.group].append(entry)
 	for group: String in sets:
 		var fit: Array = sets[group]
-		var chosen: Scene = null
-		for s: Scene in fit:
-			if s.row.hash() == _choice.get(group, 0):
-				chosen = s
-		if chosen == null:
-			chosen = fit[_rng.randi_range(0, fit.size() - 1)]
-			_choice[group] = chosen.row.hash()
-		found.append(chosen)
+		var s: Scene = null
+		for i in fit.size():
+			if (fit[i] as Entry).key == _choice.get(group, ""):
+				s = _cast_again(source, fit[i], wish, before)
+				fit.remove_at(i)
+				break
+		while s == null and not fit.is_empty():
+			var entry: Entry = fit.pop_at(_rng.randi_range(0, fit.size() - 1))
+			s = _cast_again(source, entry, wish, before)
+			if s != null:
+				_choice[group] = entry.key
+		if s != null:
+			s.key = group
+			found.append(s)
 
 
 ## -- casting --
 
 
-## `row` with its speakers found, or null when one cannot be. `first` (a person) or `from` (a role with a voice) sets who
+## `entry`'s scene: the one the last look found, while it can still be said by the same people, else cast anew.
+func _cast_again(source: int, entry: Entry, wish: String, before: Dictionary) -> Scene:
+	var s: Scene = before.get(entry.key)
+	if s != null and _stands(s):
+		return s
+	s = _cast(source, entry.row, wish)
+	if s != null:
+		s.row_key = entry.key
+	return s
+
+
+## Whether a scene found before is as good as a new one: everyone still has the role and can speak, they stand together,
+## and no other holder of the first role is seen while its first speaker is not.
+func _stands(s: Scene) -> bool:
+	if not _holds(s):
+		return false
+	var cast: TalkCast = _casts[s.source]
+	var at: Array = []
+	for i in s.people.size():
+		var role: StringName = s.roles[i]
+		var p: Variant = s.people[i]
+		var place: Vector2 = s.places[i]
+		if place != Vector2.INF:
+			if cast.voices.get(role) != place:
+				return false
+		else:
+			if cast.people.has(role):
+				if not (cast.people[role] as Array).has(p):
+					return false
+			elif p.mind != Person.Mind.CALM or p.has_goal() or not p.statuses.is_empty() \
+					or p.ground_pos.distance_to(cast.near.get(role, at[0] if not at.is_empty() else p.ground_pos)) > BYSTANDER_REACH:
+				return false
+			place = p.ground_pos
+		for other: Vector2 in at:
+			if other.distance_to(place) > APART:
+				return false
+		at.append(place)
+	if _seen(s):
+		return true
+	for one: Variant in cast.people.get(s.roles[0], []):
+		if is_instance_valid(one) and one != s.people[0] and _on_screen(one.position) and _able(one):
+			return false  # one the player sees could say it
+	return true
+
+
+## `row` with its speakers found, or null when one cannot be; a `run` row needs only the speaker of its keep[0], and a
+## line whose speaker is not found waits to be given up. `first` (a person) or `from` (a role with a voice) sets who
 ## says the first line; `taken` holds ids that are busy elsewhere.
 func _cast(source: int, row: Dictionary, wish: String, first: Variant = null, taken := {}) -> Scene:
 	var cast: TalkCast = _casts[source]
@@ -458,6 +543,11 @@ func _cast(source: int, row: Dictionary, wish: String, first: Variant = null, ta
 		else:
 			keys.append(role)
 	keys.append_array(sought)
+	var run: bool = row.kind == &"run"
+	var prayer: StringName = row.say[row.keep[0]][0] if run else &""
+	if run and keys.has(prayer):
+		keys.erase(prayer)
+		keys.push_front(prayer)  # the others are found round that one
 	var people: Array = []
 	var places: Array = []
 	var roles: Array = []
@@ -471,25 +561,30 @@ func _cast(source: int, row: Dictionary, wish: String, first: Variant = null, ta
 			who = first
 		elif sought.has(role):
 			var spot: Variant = cast.near.get(base, at[0] if not at.is_empty() else null)
-			if spot == null:
-				return null
-			who = _bystander(spot, used)
+			if spot != null:
+				who = _bystander(spot, used)
 		else:
 			who = _pick(cast.people.get(base, []), used, at)
 			if who == null and cast.voices.has(base):
 				voice = cast.voices[base]
-		if who == null and voice == Vector2.INF:
+		var found := who != null or voice != Vector2.INF
+		var place := Vector2.ZERO
+		if found:
+			place = voice if who == null else (who as Person).ground_pos
+			for other: Vector2 in at:
+				found = found and other.distance_to(place) <= APART
+		if found:
+			at.append(place)
+			if who != null:
+				used[who.get_instance_id()] = true
+		elif run and role != prayer:
+			who = null
+			voice = Vector2.INF
+		else:
 			return null
-		var place: Vector2 = voice if who == null else (who as Person).ground_pos
-		for other: Vector2 in at:
-			if other.distance_to(place) > APART:
-				return null
-		if who != null:
-			used[who.get_instance_id()] = true
 		people.append(who)
 		places.append(voice)
 		roles.append(base)
-		at.append(place)
 	# The first line's speaker comes first.
 	var lead := keys.find(row.say[0][0])
 	for list: Array in [keys, people, places, roles]:
@@ -506,6 +601,7 @@ func _cast(source: int, row: Dictionary, wish: String, first: Variant = null, ta
 	for who: Variant in people:
 		s.ids.append(0 if who == null else who.get_instance_id())
 	s.keys = keys
+	s.prayer = keys.find(prayer) if run else 0
 	s.topic = row.when
 	s.urgency = SceneText.urgency(row)
 	s.mark = SceneText.mark(row, 0)
@@ -529,28 +625,43 @@ func _pick(there: Array, used: Dictionary, at: Array) -> Variant:
 	return best
 
 
-## The nearest free grown citizen within BYSTANDER_REACH of `spot` who is nobody in any cast.
+## The nearest free grown citizen within BYSTANDER_REACH of `spot` who is nobody in any cast. The casts' ids and who is
+## out of doors are gathered once a look; only one nearer than the best so far is looked at closely.
 func _bystander(spot: Vector2, used: Dictionary) -> Variant:
-	var cast_ids := {}
-	for cast: TalkCast in _casts.values():
-		for there: Array in cast.people.values():
-			for one: Variant in there:
-				if is_instance_valid(one):
-					cast_ids[one.get_instance_id()] = true
+	if _cast_ids == null:
+		_gather_town()
 	var best: Variant = null
-	var best_d := BYSTANDER_REACH
-	for one: Variant in _crowd.citizens:
+	var best_d := BYSTANDER_REACH * BYSTANDER_REACH
+	for k in _outside.size():
+		var d := _outside_at[k].distance_squared_to(spot)
+		if d > best_d:
+			continue
+		var one: Variant = _outside[k]
 		if not is_instance_valid(one):
 			continue
 		var p: Person = one
-		var d := p.ground_pos.distance_to(spot)
-		if d > best_d or not _able(p) or p.soldier or p.is_child() or p.mind != Person.Mind.CALM or p.has_goal() \
-				or not p.statuses.is_empty() or used.has(p.get_instance_id()) or cast_ids.has(p.get_instance_id()) \
-				or _crowd.held_by_mission(p) or (is_instance_valid(_town) and _town.has_tag(p)):
+		if not _able(p) or p.soldier or p.is_child() or p.mind != Person.Mind.CALM or p.has_goal() or not p.statuses.is_empty() \
+				or used.has(p.get_instance_id()) or _cast_ids.has(p.get_instance_id()) or _crowd.held_by_mission(p) \
+				or (is_instance_valid(_town) and _town.has_tag(p)):
 			continue
 		best = p
 		best_d = d
 	return best
+
+
+func _gather_town() -> void:
+	_cast_ids = {}
+	for cast: TalkCast in _casts.values():
+		for there: Array in cast.people.values():
+			for one: Variant in there:
+				if is_instance_valid(one):
+					_cast_ids[one.get_instance_id()] = true
+	_outside.clear()
+	_outside_at.clear()
+	for one: Variant in _crowd.citizens:
+		if is_instance_valid(one) and not one.inside:
+			_outside.append(one)
+			_outside_at.append(one.ground_pos)
 
 
 ## Whether a valid `p` can speak. Read only.
@@ -560,16 +671,59 @@ func _able(p: Person) -> bool:
 		and p.mind != Person.Mind.FLEE and not p.held_by_god() and not p.burning()
 
 
-## Whether everyone of `s` can still speak.
+## Whether `s` can still be said: everyone of it can speak, or, of a `run` scene, the speaker of its keep[0].
 func _holds(s: Scene) -> bool:
+	if s.row.kind == &"run":
+		return _can(s, s.prayer)
 	for i in s.people.size():
-		if s.places[i] != Vector2.INF:
-			if not _casts.has(s.source) or not (_casts[s.source] as TalkCast).voices.has(s.roles[i]):
-				return false
-			continue
-		var p: Variant = s.people[i]
-		if not is_instance_valid(p) or not _able(p):
+		if not _can(s, i):
 			return false
+	return true
+
+
+## Whether the one in slot `i` of `s` can speak: a voice still heard, or a person able to.
+func _can(s: Scene, i: int) -> bool:
+	if s.places[i] != Vector2.INF:
+		return _casts.has(s.source) and (_casts[s.source] as TalkCast).voices.has(s.roles[i])
+	var p: Variant = s.people[i]
+	return is_instance_valid(p) and _able(p)
+
+
+## Whether slot `i` of the `run` scene being said has a speaker: its own, or another of the role found now.
+func _speaker_for(s: Scene, i: int) -> bool:
+	if _can(s, i):
+		return true
+	if i == s.prayer or not _casts.has(s.source):
+		return false
+	var cast: TalkCast = _casts[s.source]
+	var base: StringName = s.roles[i]
+	var spot: Vector2 = s.places[s.prayer]
+	if spot == Vector2.INF:
+		spot = (s.people[s.prayer] as Person).ground_pos
+	var used := {}
+	for k in s.ids.size():
+		if k != i:
+			used[s.ids[k]] = true
+	var who: Variant = _pick(cast.people.get(base, []), used, [spot])
+	if who == null and not cast.people.has(base) and (base == &"bystander" or cast.near.has(base)):
+		who = _bystander(cast.near.get(base, spot), used)
+	var voice := Vector2.INF
+	if who == null:
+		voice = cast.voices.get(base, Vector2.INF)
+	if (who == null and voice == Vector2.INF) or spot.distance_to(voice if who == null else (who as Person).ground_pos) > APART:
+		return false
+	if is_instance_valid(_town):
+		_town.take_back(s.ids[i])
+	var old: Variant = s.people[i]
+	if is_instance_valid(old):
+		_pose(old, -1)
+	s.people[i] = who
+	s.places[i] = voice
+	s.ids[i] = 0 if who == null else who.get_instance_id()
+	if who != null:
+		_quiet_no_more({_whom(s, i): true})
+		if is_instance_valid(_town):
+			_town.lend(who)
 	return true
 
 
@@ -577,11 +731,22 @@ func _on_screen(at: Vector2) -> bool:
 	return not screen.has_area() or screen.has_point(at)
 
 
-## Whether the player sees the first speaker of a valid scene.
+## The line a scene would begin with: of a `run` scene, the first one that has a speaker.
+func _lead(s: Scene) -> int:
+	if s.row.kind == &"run":
+		for i in s.row.say.size():
+			if i != s.row.keep[0] and _can(s, s.keys.find(s.row.say[i][0])):
+				return i
+		return s.row.keep[0]
+	return 0
+
+
+## Whether the player sees the first speaker of a scene that holds.
 func _seen(s: Scene) -> bool:
-	if s.places[0] != Vector2.INF:
-		return _on_screen(Iso.ground_to_screen(s.places[0]))
-	return _on_screen((s.people[0] as Person).position)
+	var slot := s.keys.find(s.row.say[_lead(s)][0])
+	if s.places[slot] != Vector2.INF:
+		return _on_screen(Iso.ground_to_screen(s.places[slot]))
+	return _on_screen((s.people[slot] as Person).position)
 
 
 ## -- the scene out loud --
@@ -618,18 +783,14 @@ func _start(s: Scene) -> void:
 	var whom := {}
 	for i in s.people.size():
 		whom[_whom(s, i)] = true
-	for q: Scene in quiet.duplicate():
-		for i in q.people.size():
-			if whom.has(_whom(q, i)):
-				_drop_quiet(q, false)
-				break
+	_quiet_no_more(whom)
 	_said[s.key] = true
 	if s.set_key != "":
 		_said[s.set_key] = true
 	if _pending.has(s.source):
 		_pending[s.source].erase(s.key)
 	for one: Variant in s.people:
-		if one != null and is_instance_valid(_town):
+		if is_instance_valid(one) and is_instance_valid(_town):
 			_town.lend(one)
 	loud = s
 	played += 1
@@ -637,6 +798,15 @@ func _start(s: Scene) -> void:
 		_say_run(s)
 	else:
 		_say(s, 0)
+
+
+## Ends the quiet scenes of any of `whom`.
+func _quiet_no_more(whom: Dictionary) -> void:
+	for q: Scene in quiet.duplicate():
+		for i in q.people.size():
+			if whom.has(_whom(q, i)):
+				_drop_quiet(q, false)
+				break
 
 
 static func _whom(s: Scene, i: int) -> Variant:
@@ -677,7 +847,10 @@ func _say_run(s: Scene) -> bool:
 	var order: Array = range(s.row.say.size())
 	order.erase(keep[0])
 	order.append(keep[0])
-	var rest := order.slice(order.find(s.says.back()) + 1 if not s.says.is_empty() else 0)
+	var rest: Array = []
+	for i: int in order.slice(order.find(s.says.back()) + 1 if not s.says.is_empty() else 0):
+		if _speaker_for(s, s.keys.find(s.row.say[i][0])):
+			rest.append(i)
 	if rest.is_empty():
 		return false
 	var left := _left(s)
@@ -715,6 +888,8 @@ func _step_loud(delta: float) -> void:
 	if not folded and readable:
 		loud.age += delta
 		loud.waited += delta
+		if run and not _can(loud, loud.by[loud.line]):
+			loud.hold = loud.waited  # the one speaking can no more: on to the next line
 		# The clock has run ahead: the line is cut short so that the last one still fits.
 		if run and loud.says.back() != loud.row.keep[0] and loud.waited >= 1.0 \
 				and loud.hold - loud.waited + TownTalk.seconds(loud.row.say[loud.row.keep[0]][1]) + END_MARGIN > _left(loud) + 0.25:
@@ -780,13 +955,16 @@ func _keep_quiet(source: int, cast: TalkCast) -> void:
 			_drop_quiet(q, false)
 	var wish := _wish_of(source)
 	var said_by := {}  # role -> its quiet rows that fit and are unsaid
-	for row: Dictionary in rows:
-		if row.kind == &"quiet" and _belongs(row, source, wish) and _allowed(row, source, cast.now.has(&"won")) \
-				and SceneText.fits(row, cast.now) and not _said.has(_row_key(wish, row)):
+	for entry: Entry in _entries.get(wish, []):
+		if entry.kind != &"quiet" or not cast.now.get(entry.when, false):
+			continue
+		var row := entry.row
+		if SceneText.fits(row, cast.now) and _allowed(row, source, cast.now.has(&"won")) \
+				and not _said.has(entry.key):
 			var role := SceneText.base(row.say[0][0])
 			if not said_by.has(role):
 				said_by[role] = []
-			said_by[role].append(row)
+			said_by[role].append(entry)
 	if said_by.is_empty():
 		return
 	var busy := {}
@@ -808,15 +986,18 @@ func _keep_quiet(source: int, cast: TalkCast) -> void:
 			var whom: Variant = "%d %s" % [source, role] if one == null else one.get_instance_id()
 			if busy.has(whom) or float(_rest.get(whom, 0.0)) > _clock:
 				continue
-			var fit: Array = said_by[role].filter(func(row: Dictionary) -> bool: return not quiet.any(
-					func(q: Scene) -> bool: return q.row.hash() == row.hash()))
+			var open_rows: Array = said_by[role].filter(func(entry: Entry) -> bool: return _others_free(entry.row, role, cast, busy))
+			if open_rows.is_empty():
+				continue
+			var fit: Array = open_rows.filter(func(entry: Entry) -> bool: return not quiet.any(
+					func(q: Scene) -> bool: return q.key == entry.key))
 			if fit.is_empty():
-				fit = said_by[role]
-			var row: Dictionary = fit[_rng.randi_range(0, fit.size() - 1)]
-			var s := _cast(source, row, wish, one, busy)
+				fit = open_rows
+			var entry: Entry = fit[_rng.randi_range(0, fit.size() - 1)]
+			var s := _cast(source, entry.row, wish, one, busy)
 			if s == null or _whom(s, 0) != whom:
 				continue
-			s.key = _row_key(wish, row)
+			s.key = entry.key
 			s.hold = INF
 			for i in s.people.size():
 				busy[_whom(s, i)] = true
@@ -825,6 +1006,20 @@ func _keep_quiet(source: int, cast: TalkCast) -> void:
 			quiet.append(s)
 			if role == &"crowd":
 				crowd_marks += 1
+
+
+## Whether every other role `row` needs still has someone without a scene: a cheap look before casting it.
+func _others_free(row: Dictionary, role: StringName, cast: TalkCast, busy: Dictionary) -> bool:
+	for line: Array in row.say:
+		var other := SceneText.base(line[0])
+		if other == role or not cast.people.has(other):
+			continue
+		var free := false
+		for one: Variant in cast.people[other]:
+			free = free or (is_instance_valid(one) and not busy.has(one.get_instance_id()))
+		if not free:
+			return false
+	return true
 
 
 func _step_quiet(delta: float) -> void:

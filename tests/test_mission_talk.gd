@@ -63,6 +63,14 @@ static func run(t) -> void:
 	_off(t)
 	_last(t)
 	_still(t)
+	_run_speakers(t)
+	_marks_off(t)
+	_false_moment(t)
+	_night(t)
+	_death_reaction(t)
+	_wish_waits(t)
+	_crowd_marks(t)
+	_cost(t)
 
 
 ## -- the world --
@@ -821,3 +829,191 @@ static func _checksum(talking: bool) -> Array:
 		sum.append([p.ground_pos, p.mind, p._goal, p.rng.state])
 	_end(w)
 	return [sum, said]
+
+
+## A run scene of Hesta and two of the crowd: `gone` are killed before it begins, `dies` once `after` has been said.
+static func _speakers(gone: Array, dies: Array, after := "", say := []) -> Dictionary:
+	var w := _world(3, 0.6)
+	w.cast.put(&"hesta", w.p[0])
+	w.cast.put(&"crowd", w.p[1])
+	w.cast.put(&"crowd", w.p[2])
+	var lines: Array = say if not say.is_empty() else [_h("l1"), [&"crowd", "l2"], _h("l3")]
+	w.talk.rows = [_row(&"run", &"trial", lines, {"keep": [2, 1, 0]})]
+	_begin(w)
+	for i: int in gone:
+		(w.p[i] as Person).state = DummyEnemy.State.DEAD
+	w.cast.now[&"trial"] = true
+	w.cast.left = 12.0
+	var second: Variant = null
+	for i in 300:
+		_run(w, 0.05)
+		if _say(w) == after:
+			for k: int in dies:
+				(w.p[k] as Person).state = DummyEnemy.State.DEAD
+		if _say(w) == "l2" and second == null:
+			second = w.talk.loud.speaker()
+	var out := {"said": _said(w), "second": second, "p": w.p.duplicate()}
+	_end(w)
+	return out
+
+
+static func _run_speakers(t) -> void:
+	var r := _speakers([], [1], "l1")
+	t.check(r.said == ["l1", "l2", "l3"] and r.second == r.p[2], "another of the crowd takes the line: %s" % [r.said])
+	r = _speakers([], [1, 2], "l1")
+	t.check(r.said == ["l1", "l3"], "no crowd left: the line is given up, the prayer comes: %s" % [r.said])
+	r = _speakers([1, 2], [])
+	t.check(r.said == ["l1", "l3"], "and so from the start: %s" % [r.said])
+	r = _speakers([], [1, 2], "l2")
+	t.check(r.said == ["l1", "l2", "l3"], "a death in mid-line: the prayer comes: %s" % [r.said])
+	r = _speakers([], [], "", [[&"accuser", "l1"], [&"crowd", "l2"], _h("l3")])
+	t.check(r.said == ["l2", "l3"], "the first speaker missing: it begins with the next line: %s" % [r.said])
+	r = _speakers([], [0], "l1")
+	t.check(r.said == ["l1"], "Hesta gone: the scene ends: %s" % [r.said])
+	r = _speakers([0], [])
+	t.check(r.said == [], "and without her none begins: %s" % [r.said])
+
+
+static func _marks_off(t) -> void:
+	for how: String in ["off", "rules freed"]:
+		var w := _world()
+		_two(w)
+		w.talk.rows = [_row(&"stage", &"preach", [_a("s1")])]
+		w.talk.screen = UNSEEN
+		_begin(w)
+		w.cast.now[&"preach"] = true
+		_run(w, 1.0)
+		t.check(w.talk.calling().size() == 1, "%s: it calls first" % how)
+		if how == "off":
+			Settings.live_talk = false
+		else:
+			w.rules.free()
+		_run(w, 0.05)
+		t.check(w.talk.calling().is_empty(), "%s: no mark is left" % how)
+		Settings.live_talk = true
+		if how != "off":
+			w.rules = Rules.new()
+		_end(w)
+
+
+static func _false_moment(t) -> void:
+	var w := _world()
+	_two(w)
+	w.talk.rows = [_row(&"stage", &"was_trial", [_a("was")]), _row(&"stage", &"after_trial", [_h("after")])]
+	_begin(w)
+	w.cast.now[&"trial"] = false
+	_run(w, 8.0)
+	t.check(_said(w).is_empty(), "a moment written false was never true: %s" % [_said(w)])
+	_end(w)
+
+
+static func _night(t) -> void:
+	var w := _world()
+	_two(w)
+	w.town._memory._night = true
+	w.talk.attach(w.rules)
+	w.talk.rows = [_row(&"stage", &"night", [_a("night")]), _row(&"stage", &"day", [_h("day")])]
+	_begin(w)
+	_run(w, 10.0)
+	t.check(_said(w) == ["night"], "a night: %s" % [_said(w)])
+	_end(w)
+
+
+static func _death_reaction(t) -> void:
+	var w := _world()
+	_two(w)
+	w.talk.rows = [_row(&"stage", &"preach", [_a("s1"), _h("s2")]), _row(&"react", &"accuser_dead", [_h("he is dead")])]
+	_begin(w)
+	w.cast.now[&"preach"] = true
+	_until(w, func() -> bool: return _say(w) == "s1")
+	_run(w, 0.5)
+	(w.p[0] as Person).state = DummyEnemy.State.DEAD
+	w.cast.now[&"accuser_dead"] = true
+	_run(w, 0.5)
+	t.check(_say(w) == "he is dead" and _said(w) == ["s1", "he is dead"], "the reaction follows at once: %s" % [_said(w)])
+	_end(w)
+
+
+static func _wish_waits(t) -> void:
+	var w := _world(4)
+	_two(w)
+	var wish := _prayer(w, "child", w.p[2])
+	w.talk.rows = [_row(&"stage", &"preach", [_a("s1")]), _row(&"stage", &"square", [_a("s2")]),
+		_ask("child", &"open", "w1", &"react")]
+	_begin(w)
+	w.cast.now[&"preach"] = true
+	_until(w, func() -> bool: return _say(w) == "s1")
+	_until(w, func() -> bool: return w.talk.loud == null)
+	w.cast.now[&"square"] = true
+	wish.stub.now[&"open"] = true
+	_run(w, MissionTalk.GAP - 0.5)
+	t.check(w.talk.loud == null, "the wish's reaction waits while the mission's scene is held by the gap: %s" % _say(w))
+	_run(w, 0.8)
+	t.check(_say(w) == "s2", "the mission's comes first: %s" % _say(w))
+	_run(w, 8.0)
+	t.check(_said(w) == ["s1", "s2", "w1"], "then the wish's: %s" % [_said(w)])
+	_end(w)
+
+
+static func _crowd_marks(t) -> void:
+	var w := _world(12, 0.3)
+	for i in 12:
+		w.cast.put(&"crowd", w.p[i])
+	w.talk.rows = [_row(&"quiet", &"square", [[&"crowd", "q1"], [&"crowd2", "q2"]])]
+	_begin(w)
+	w.cast.now[&"square"] = true
+	_run(w, 2.0)
+	t.check(w.talk.quiet.size() == 4, "four marks of the crowd's, one a scene: %d" % w.talk.quiet.size())
+	_end(w)
+
+
+## Not a timing gate (this laptop is shared): it prints what 100 looks cost with as many rows as the game has.
+static func _cost(t) -> void:
+	var w := _world(30, 0.3)
+	var crowd: Crowd = w.crowd
+	while crowd.citizens.size() < 400:
+		var extra := Person.new()
+		extra.profile = CitizenProfile.new()
+		# Out of doors, over the town round the market: the look for a bystander has to pass them all.
+		extra.ground_pos = w.at + Vector2(6.0 + float(crowd.citizens.size() % 20), float(crowd.citizens.size() / 20) - 10.0)
+		crowd.citizens.append(extra)
+	var roles: Array[StringName] = [&"accuser", &"magistrate", &"hesta", &"guard", &"warden", &"carpenter", &"crowd"]
+	var counts := [1, 1, 1, 2, 2, 2, 8]
+	var at := 0
+	for i in roles.size():
+		for n: int in counts[i]:
+			w.cast.put(roles[i], w.p[at])
+			at += 1
+	var moments: Array[StringName] = [&"before", &"cell", &"building", &"preach", &"crowd", &"built", &"judge_walks",
+		&"judge_up", &"marched", &"square", &"trial", &"stuck", &"free", &"out", &"accuser_dead", &"accuser_gone",
+		&"deputy_here", &"second_here", &"thrown", &"fell"]
+	var rows: Array = []
+	var kinds: Array[StringName] = [&"stage", &"stage", &"react", &"quiet", &"stage"]
+	for i in 140:
+		var say: Array = [[roles[i % roles.size()], "Line %d a." % i], [&"bystander" if i % 4 == 0 else roles[(i + 3) % roles.size()], "Line %d b." % i]]
+		rows.append(_row(kinds[i % kinds.size()], moments[(i / 3) % moments.size()], say))
+	var ids := ["child", "sign", "brother", "bully", "pressed", "bailiff", "moneylender", "watchtower", "tax_collector",
+		"neighbours", "lamb_shelter", "lamb_merciful", "unheard_omen", "sacred_mercy", "peaceful_streets", "unseen_famine"]
+	for i in 115:
+		rows.append(_ask(ids[i % ids.size()], &"open" if i % 3 == 0 else &"granted", "Wish %d." % i))
+	for i in 3:
+		_prayer(w, ids[i], w.p[20 + i]).stub.now[&"open"] = true
+	w.talk.rows = rows
+	for moment: StringName in [&"preach", &"crowd", &"built", &"building"]:
+		w.cast.now[moment] = true
+	w.talk.screen = UNSEEN
+	_begin(w)
+	_run(w, 2.0)
+	var spent := [0, 0, 0, 0]
+	var worst := 0
+	for i in 100:
+		var from := Time.get_ticks_usec()
+		w.talk._refresh(i % 4)
+		var took := Time.get_ticks_usec() - from
+		spent[i % 4] += took
+		worst = maxi(worst, took)
+	print("COST 100 looks: %.1f ms (the mission's %.3f ms a look, a wish's %.3f ms, worst %.3f ms; %d rows, %d citizens)" % [
+		(spent[0] + spent[1] + spent[2] + spent[3]) / 1000.0, spent[0] / 25000.0, (spent[1] + spent[2] + spent[3]) / 75000.0,
+		worst / 1000.0, rows.size(), crowd.citizens.size()])
+	t.check(w.talk.quiet.size() > 0, "the looks had work to do")
+	_end(w)

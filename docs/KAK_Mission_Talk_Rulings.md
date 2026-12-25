@@ -65,3 +65,10 @@ was said. M-R23 to M-R31 were found that way or by looking at its pictures: play
 - Ruling M-R32 (Task 7's measure): both talks together cost 0.63 ms a frame in The Trial's square (93 -> 88 frames a second, other work on the laptop at the time; mission 262 us, picture 301 us, town 100 us in the
   mean; +6.7 draw calls). Over the budget of design section 9 (1.5 frames a second, 4 draw calls). What repeats each frame and need not: `_best()` over all ready scenes while a line stands or nobody speaks (after a look, or
   when a line ends, is enough), and a whole `_think()` in each frame in which the camera moves while a bubble is up (the bubble and the tags move with the camera; only the fixed plates and the screen's edge do not).
+- Ruling M-R33 (Task 9, after its first round): the budget of design section 9 stands, it was approved by the user and is not loosened here. The mission's talk steps every third frame with the time of all three, as Town Talk
+  does (T-R23), one frame apart from it; the picture thinks every 0.15 s instead of 0.1 s. A scene may so end or begin two frames later. src/game/talk/town_talk.gd and `Hud.fixed_plates()` may be changed too as long as what they
+  give back is the same. If the gap is still over the budget after this round, the numbers go to the user as they are.
+- Ruling M-R34 (Task 9, after its second round): no third round. All talk together costs 266 us a frame by the timers (526 before the task), +2 draw calls; that is about 2.5 to 3 frames a second at 105, over the 1.5 of design
+  section 9. Two comparisons of whole frames gave 0.04 +-0.14 ms and 0.32 +-0.23 ms on a laptop with other games running: too rough to say. The user gets the numbers and decides. What is left: the thought (530 us, seven a
+  second), `Hud.fixed_plates()` (330 us, in `stack_rect()`), Town Talk's own step (74 us a frame, there before).
+- Ruling M-R35 (Task 9's review): while the camera pans a bubble may lie over an edge arrow's tag for up to 0.15 s; to keep it off would cost 27 us in every such frame.

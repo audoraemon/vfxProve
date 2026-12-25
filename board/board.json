@@ -1,11 +1,9 @@
 {
- "hash": "955fec945edcd7d9",
- "updated": "2026-12-25T16:46:37+07:00",
+ "hash": "102fe984298d92af",
+ "updated": "2026-12-25T19:28:58+07:00",
  "changes": {
-  "date": "<t:1798191997:f>",
-  "items": [
-   "New: FLOW tests a Tier 2 mission again, and a stopped step is a failure"
-  ]
+  "date": "<t:1798201738:f>",
+  "items": []
  },
  "snapshot": {
   "project": {
@@ -2657,49 +2655,49 @@
   },
   "branches": [
    {
+    "name": "feat/crusade-battle-line",
+    "ahead": 50,
+    "behind": 31,
+    "date": "2026-12-25",
+    "subject": "trial: blow 0.55, ours break 1.0, turn after 1",
+    "pushed": false
+   },
+   {
+    "name": "feat/bl-cost",
+    "ahead": 46,
+    "behind": 31,
+    "date": "2026-12-25",
+    "subject": "perf(crusade): a layer records and draws only the men who moved",
+    "pushed": false
+   },
+   {
+    "name": "feat/bl-words",
+    "ahead": 45,
+    "behind": 31,
+    "date": "2026-12-25",
+    "subject": "text(crusade): the line's card reads better; the old rulings name the right new ones",
+    "pushed": false
+   },
+   {
     "name": "feat/bl-trial",
     "ahead": 43,
-    "behind": 27,
+    "behind": 31,
     "date": "2026-12-25",
     "subject": "ci: a stalled checkout gives up and tries again",
     "pushed": false
    },
    {
-    "name": "feat/crusade-battle-line",
-    "ahead": 35,
-    "behind": 27,
-    "date": "2026-12-25",
-    "subject": "fix(crusade): a body of Halcyon's keeps its place on our front",
-    "pushed": false
-   },
-   {
     "name": "feat/mission-talk",
-    "ahead": 11,
+    "ahead": 19,
     "behind": 0,
     "date": "2026-12-25",
-    "subject": "feat(talk): the words of The Trial and its wishes",
-    "pushed": false
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 4,
-    "behind": 0,
-    "date": "2026-12-25",
-    "subject": "test(flow): a Tier 2 night from the board again, and a stopped step is a failure",
-    "pushed": true
-   },
-   {
-    "name": "feat/war-hd",
-    "ahead": 4,
-    "behind": 0,
-    "date": "2026-12-25",
-    "subject": "test(flow): a Tier 2 night from the board again, and a stopped step is a failure",
+    "subject": "fix(talk): a wish's reaction goes before the mission's stage scenes",
     "pushed": false
    },
    {
     "name": "ci/battle-line",
     "ahead": 1,
-    "behind": 27,
+    "behind": 31,
     "date": "2026-12-25",
     "subject": "ci: check run of the battle-line",
     "pushed": true
@@ -2707,7 +2705,7 @@
    {
     "name": "ci/battle-line-lab-b60",
     "ahead": 1,
-    "behind": 27,
+    "behind": 31,
     "date": "2026-12-25",
     "subject": "ci: battle lab b60",
     "pushed": true
@@ -2715,7 +2713,7 @@
    {
     "name": "ci/battle-line-lab-b70",
     "ahead": 1,
-    "behind": 27,
+    "behind": 31,
     "date": "2026-12-25",
     "subject": "ci: battle lab b70",
     "pushed": true
@@ -2723,7 +2721,7 @@
    {
     "name": "ci/battle-line-lab-b85",
     "ahead": 1,
-    "behind": 27,
+    "behind": 31,
     "date": "2026-12-25",
     "subject": "ci: battle lab b85",
     "pushed": true
@@ -2731,15 +2729,55 @@
    {
     "name": "ci/battle-line-lab-bl-0",
     "ahead": 1,
-    "behind": 27,
+    "behind": 31,
     "date": "2026-12-25",
     "subject": "ci: battle lab bl-0",
     "pushed": true
    },
    {
+    "name": "ci/battle-line-lab-bl-1",
+    "ahead": 1,
+    "behind": 31,
+    "date": "2026-12-25",
+    "subject": "ci: battle lab bl-1",
+    "pushed": true
+   },
+   {
+    "name": "ci/battle-line-lab-bl-2",
+    "ahead": 1,
+    "behind": 31,
+    "date": "2026-12-25",
+    "subject": "ci: battle lab bl-2",
+    "pushed": true
+   },
+   {
+    "name": "ci/battle-line-lab-bl-3",
+    "ahead": 1,
+    "behind": 31,
+    "date": "2026-12-25",
+    "subject": "ci: battle lab bl-3",
+    "pushed": true
+   },
+   {
+    "name": "ci/battle-line-lab-bl-4",
+    "ahead": 1,
+    "behind": 31,
+    "date": "2026-12-25",
+    "subject": "ci: battle lab bl-4",
+    "pushed": true
+   },
+   {
+    "name": "ci/battle-line-lab-bl-5",
+    "ahead": 1,
+    "behind": 31,
+    "date": "2026-12-25",
+    "subject": "ci: battle lab bl-5",
+    "pushed": true
+   },
+   {
     "name": "ci/battle-line-lab-blow35",
     "ahead": 1,
-    "behind": 27,
+    "behind": 31,
     "date": "2026-12-25",
     "subject": "ci: battle lab blow35",
     "pushed": true
@@ -2747,15 +2785,95 @@
    {
     "name": "ci/battle-line-lab-blow42",
     "ahead": 1,
-    "behind": 27,
+    "behind": 31,
     "date": "2026-12-25",
     "subject": "ci: battle lab blow42",
     "pushed": true
    },
    {
+    "name": "ci/battle-line-lab-kn-1",
+    "ahead": 1,
+    "behind": 31,
+    "date": "2026-12-25",
+    "subject": "ci: battle lab kn-1",
+    "pushed": true
+   },
+   {
+    "name": "ci/battle-line-lab-kn-2",
+    "ahead": 1,
+    "behind": 31,
+    "date": "2026-12-25",
+    "subject": "ci: battle lab kn-2",
+    "pushed": true
+   },
+   {
+    "name": "ci/battle-line-lab-kn-3",
+    "ahead": 1,
+    "behind": 31,
+    "date": "2026-12-25",
+    "subject": "ci: battle lab kn-3",
+    "pushed": true
+   },
+   {
+    "name": "ci/battle-line-lab-pace-fine",
+    "ahead": 1,
+    "behind": 31,
+    "date": "2026-12-25",
+    "subject": "ci: battle lab pace-fine",
+    "pushed": true
+   },
+   {
+    "name": "ci/battle-line-lab-pace-new",
+    "ahead": 1,
+    "behind": 31,
+    "date": "2026-12-25",
+    "subject": "ci: battle lab pace-new",
+    "pushed": true
+   },
+   {
+    "name": "ci/battle-line-lab-pace-old",
+    "ahead": 1,
+    "behind": 31,
+    "date": "2026-12-25",
+    "subject": "ci: battle lab pace-old",
+    "pushed": true
+   },
+   {
+    "name": "ci/battle-line-lab-pace-time",
+    "ahead": 1,
+    "behind": 31,
+    "date": "2026-12-25",
+    "subject": "ci: battle lab pace-time",
+    "pushed": true
+   },
+   {
+    "name": "ci/feat-war-hd-mounted",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-25",
+    "subject": "feat: the war's knights, riders, captain and Champion in the sharper people art",
+    "pushed": true
+   },
+   {
+    "name": "feat/war-hd-mounted",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-25",
+    "subject": "feat: the war's knights, riders, captain and Champion in the sharper people art",
+    "pushed": false
+   },
+   {
+    "name": "feat/staging",
+    "ahead": 0,
+    "behind": 0,
+    "date": "2026-12-25",
+    "subject": "test(flow): a Tier 2 night from the board again, and a stopped step is a failure",
+    "pushed": true
+   },
+   {
     "name": "feat/crusade-war-4",
     "ahead": 136,
-    "behind": 34,
+    "behind": 38,
     "date": "2026-12-24",
     "subject": "fix(ui): six checks the storybook lettering broke on the full run",
     "pushed": false
@@ -2763,7 +2881,7 @@
    {
     "name": "spike/tip-anim",
     "ahead": 1,
-    "behind": 74,
+    "behind": 78,
     "date": "2026-12-23",
     "subject": "spike: --tip-anim=now|a|b|c and --tip-demo",
     "pushed": false
@@ -2771,7 +2889,7 @@
    {
     "name": "feat/crusade-war-3",
     "ahead": 0,
-    "behind": 101,
+    "behind": 105,
     "date": "2026-12-20",
     "subject": "fix: Passage stones the Champion first once he has ridden 30 s and Halcyon is still strong; pos:hill:siege green",
     "pushed": false
@@ -2779,7 +2897,7 @@
    {
     "name": "feat/crusade-war-2",
     "ahead": 0,
-    "behind": 138,
+    "behind": 142,
     "date": "2026-12-18",
     "subject": "fix: the crew nudge skips freed War Priests and Standard Bearers before typing them",
     "pushed": false
@@ -2787,7 +2905,7 @@
    {
     "name": "feat/crusade-war",
     "ahead": 0,
-    "behind": 167,
+    "behind": 171,
     "date": "2026-12-15",
     "subject": "feat: Crusade War round 2: tight marching ranks, Passage 3/3, NIGHT crop tone, ANY KEY caption",
     "pushed": false
@@ -2795,7 +2913,7 @@
    {
     "name": "spike/cube-maze",
     "ahead": 1,
-    "behind": 311,
+    "behind": 315,
     "date": "2026-12-11",
     "subject": "spike: the Cube maze tower-defence (CubeCity, CubeSpikeDirector, cube_spike mission)",
     "pushed": false
@@ -2803,7 +2921,7 @@
    {
     "name": "feat/descend-transition",
     "ahead": 0,
-    "behind": 513,
+    "behind": 517,
     "date": "2026-12-06",
     "subject": "fix: descend transition r23 review: procedural sound provenance checks the script writes and seeds its own cue; wind + whoosh lowered so their mix sits 3.5 dB under the battle music (gate tools/dev/descend_sound_check.py also rebuilds the WAVs byte for byte); dead rotation and shader axis paths dropped, split names renamed, constant layer orders, trails on the front layer's drawn edge",
     "pushed": false
@@ -2811,7 +2929,7 @@
    {
     "name": "feat/wish-clarity",
     "ahead": 3,
-    "behind": 920,
+    "behind": 924,
     "date": "2026-11-27",
     "subject": "test: re-record the 70 references the fair-life merge moves on the Veil landing",
     "pushed": false
@@ -2819,7 +2937,7 @@
    {
     "name": "feat/god-progression",
     "ahead": 0,
-    "behind": 1292,
+    "behind": 1296,
     "date": "2026-11-17",
     "subject": "test: the walker also credits Borrowed Life's kills",
     "pushed": true
@@ -2827,7 +2945,7 @@
    {
     "name": "fix/evac-recalm",
     "ahead": 1,
-    "behind": 2165,
+    "behind": 2169,
     "date": "2026-10-09",
     "subject": "fix: citizens who drop back to calm during an evacuation flee again",
     "pushed": false
@@ -2835,7 +2953,7 @@
    {
     "name": "feat/capital-city",
     "ahead": 0,
-    "behind": 2123,
+    "behind": 2127,
     "date": "2026-10-09",
     "subject": "docs: capital summary after polish 3",
     "pushed": true
@@ -2844,7 +2962,7 @@
   "main": {
    "name": "feat/Develop-Main",
    "date": "2026-12-25",
-   "subject": "chore(talk): the picture tool's uid"
+   "subject": "test(flow): a Tier 2 night from the board again, and a stopped step is a failure"
   }
  }
 }

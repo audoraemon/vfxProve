@@ -128,6 +128,8 @@ var _outlines: TagOutlines
 var _talk_memory: TownMemory
 var _talk: TownTalk
 var _talk_layer: TalkLayer
+## Mission Talk: the mission's and the wishes' people say their written scenes; made and dropped with Town Talk.
+var _mission_talk: MissionTalk
 var _talk_seed := 0
 ## The god's last nights in this town (TownMemory.entry(), newest first) and the nights until its crusade comes (-1: none
 ## announced), for the talk. Game sets both before start(); only an Endless Night has any.
@@ -860,10 +862,15 @@ func _talk_act() -> void:
 		_talk_layer.process_priority = 1  # after the camera has moved, or the marks trail a panning camera by a frame
 		_talk_layer.folded = aim_focused
 		_talk_layer.shown = _talk_shown
+		_talk_layer.last_words = _talk_last_words
 		_bf.hud_layer.add_child(_talk_layer)
+		_mission_talk = MissionTalk.new().setup(_talk, _crowd, _talk_seed)
+		_mission_talk.name = "MissionTalk"
+		add_child(_mission_talk)  # after the town's talk, whose people it borrows
 	_talk_memory.watch(_crowd, _bf.ctx.env, _bf.ctx.field)
 	_talk.attach(_rules, _bf.ctx.env)
-	_talk_layer.setup(_talk, _hud, _bf.camera)
+	_mission_talk.attach(_rules)
+	_talk_layer.setup(_talk, _hud, _bf.camera, _mission_talk)
 	_talk_layer.visible = not _pause_hidden
 	if _talk_layer.get_index() > _hud.get_index():
 		_bf.hud_layer.move_child(_talk_layer, _hud.get_index())  # drawn under the HUD
@@ -873,21 +880,29 @@ func _talk_shown() -> bool:
 	return not in_intro() and not _ending and not _pause_hidden and Settings.live_talk
 
 
-## Ends the talk and lets its three parts go (a new night, or the mission leaving).
+## The night ends and its last line stands: the layer then shows that and nothing else, though _talk_shown() is false.
+func _talk_last_words() -> bool:
+	return _ending and _mission_talk != null and _mission_talk.loud != null and not _pause_hidden and Settings.live_talk
+
+
+## Ends the talk and lets its parts go (a new night, or the mission leaving).
 func _drop_talk() -> void:
+	if is_instance_valid(_mission_talk):
+		_mission_talk.leave_town()  # first: it gives the town's talk its people back
 	if _talk_memory != null:
 		_talk_memory.unwatch()
 		_talk_memory = null
 	if is_instance_valid(_talk):
 		_talk.leave_town()
 		_talk.attach(null, null)
-	for n: Node in [_talk, _talk_layer]:
+	for n: Node in [_mission_talk, _talk, _talk_layer]:
 		if not is_instance_valid(n):
 			continue
 		if n.is_inside_tree():
 			n.queue_free()
 		else:
 			n.free()
+	_mission_talk = null
 	_talk = null
 	_talk_layer = null
 
@@ -1064,6 +1079,7 @@ func next_act(powers: PackedStringArray, path := "") -> void:
 	_close_legend()
 	_close_info()
 	if _talk != null:
+		_mission_talk.attach(null)  # before the act's director and people go
 		_talk.clear()
 	var ids := _act.next
 	var id := path if path != "" and ids.has(path) else String(ids[0])
@@ -1472,7 +1488,7 @@ func _on_over(won: bool, reason: String) -> void:
 			var res := _rules.result()
 			print("MISSION result won=%s reason=%s time=%.1f relays=%s" % [won, reason, float(res.time),
 				res.get("relays", 0)])
-	_play_ending()
+	_play_ending(reason)
 
 
 ## A won rite (god P3, MS §5, plan P3-18): the rite's light rises twice as wide as the ascent's and the win plate replaces the
@@ -1494,7 +1510,10 @@ func _mission_god() -> String:
 	return tip_god_type()
 
 
-func _play_ending() -> void:
+func _play_ending(reason: String) -> void:
+	if _mission_talk != null:
+		_talk_layer.look()  # the last line is judged on the screen of this moment
+		_mission_talk.finish(reason, _rules.ascended)
 	_ending = true
 	set_ui_hidden(false)  # the ending's banner and the result are never hidden
 	_aim.unfocus()
@@ -1529,6 +1548,8 @@ func _play_ending() -> void:
 			# is no longer the one being played -- reporting it now would speak for the wrong mission or act.
 			return
 		_bf.ctx.impact.set_base_time_scale(1.0)
+	if _mission_talk != null:
+		_mission_talk.clear()  # the ending lets go, and the last line with it
 	if not early.is_empty():
 		finished.emit(early)
 		return

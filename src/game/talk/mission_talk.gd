@@ -177,6 +177,13 @@ func attach(rules: Rules) -> void:
 		_own_rows = false
 
 
+## The night is left or begun again: every scene ends and nothing listens to the crowd.
+func leave_town() -> void:
+	attach(null)
+	_leave_crowd()
+	_crowd = null
+
+
 ## Ends every scene and lets the town's people go. What was said stays said.
 func clear() -> void:
 	_end_loud()
@@ -235,7 +242,8 @@ func step(delta: float) -> void:
 		_hush()
 		return
 	if _finished:
-		if loud != null and not _holds(loud):
+		# The last line goes with a speaker who can speak no more, or whom the player no longer sees.
+		if loud != null and not (_holds(loud) and _seen(loud)):
 			_end_loud()
 		return
 	if not is_instance_valid(_rules):

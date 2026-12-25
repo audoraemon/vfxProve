@@ -100,6 +100,9 @@ class Item:
 var folded := Callable()
 ## False in the intro, under pause and at the end of the night: nothing shows.
 var shown := Callable()
+## True while the night ends and its last line stands: then only the mission talk's `loud` is drawn -- no marks, no quiet
+## words, no edge marks, no Town Talk -- whatever `shown` says.
+var last_words := Callable()
 ## Times a redraw has been asked for.
 var redraws := 0
 ## Times the HUD's own plates have been measured.
@@ -113,6 +116,8 @@ var _camera: CameraShake
 var _mission: MissionTalk
 ## The zoom is close enough for words out loud.
 var _readable := false
+## The night is ending (last_words).
+var _last := false
 ## The HUD's own plates as last measured, and how long ago.
 var _fixed: Array[Rect2] = []
 var _fixed_age := PLATES_EVERY
@@ -235,8 +240,21 @@ func _process(delta: float) -> void:
 	advance(delta / maxf(Engine.time_scale, 0.001))  # the mouse and the fades keep real time through slow motion
 
 
+## Tells the mission talk what the player sees this moment, for a line that begins before the next thought.
+func look() -> void:
+	if is_instance_valid(_mission) and is_instance_valid(_hud):
+		_mission.screen = _seen_world(_hud.world_xf(), _hud.view_size())
+
+
 ## A frame: what should show, where, and how strongly. `delta` in real seconds.
 func advance(delta: float) -> void:
+	var last: bool = last_words.is_valid() and last_words.call()
+	if last != _last:
+		_last = last
+		_items.clear()  # nothing of the night stands beside its last line
+		_spots = []
+		_hover_reset()
+		_since = THINK_EVERY
 	if not _showing():
 		if is_instance_valid(_talk):
 			_talk.screen = Rect2()
@@ -286,23 +304,26 @@ func _think(xf: Transform2D, view: Vector2) -> void:
 	var since := _since  # the mouse has rested, or been away, this long
 	_since = 0.0
 	thoughts += 1
-	_talk.screen = _seen_world(xf, view)
+	var seen := _seen_world(xf, view)
+	_talk.screen = Rect2() if _last else seen
 	var written := is_instance_valid(_mission)
 	var scene: MissionTalk.Scene = null
 	var quiet: Array = []  # the main people's first
 	var crowd: Array = []
 	var calls: Array = []
 	if written:
-		_mission.screen = _talk.screen
+		_mission.screen = seen
 		_mission.readable = _readable
 		_mission.folded = _folding
 		scene = _mission.loud
-		calls = _mission.calling()
-		for s: MissionTalk.Scene in _mission.quiet:
+		calls = [] if _last else _mission.calling()
+		for s: MissionTalk.Scene in ([] if _last else _mission.quiet):
 			var c := _scene_candidate(s, xf, view)
 			if not c.is_empty():
 				(crowd if s.roles[0] == &"crowd" else quiet).append(c)
-	var cands := _candidates(xf, view)
+	var cands := [] if _last else _candidates(xf, view)
+	if _last:
+		_fixed_age = PLATES_EVERY  # the ending's banners come and go
 	var plates: Array[Rect2] = []
 	# Read only when there is something to keep off them.
 	if not cands.is_empty() or not _items.is_empty() or scene != null or not quiet.is_empty() or not crowd.is_empty() \
@@ -414,6 +435,8 @@ func _place_loud(s: MissionTalk.Scene, xf: Transform2D, view: Vector2, plates: A
 			if not before.is_empty():
 				_place_said(id, BEFORE, s.before(), s.mood_at(s.line - 1), before, view, plates, taken)
 		return
+	if _last:
+		return  # no room, or too far out: the last line is words or nothing
 	var box := _mark_box(now.at)
 	box.position = box.position.clamp(Vector2.ZERO, (view - box.size).max(Vector2.ZERO))
 	if _meets(box, plates):
@@ -506,7 +529,8 @@ func _seen_world(xf: Transform2D, view: Vector2) -> Rect2:
 
 
 func _showing() -> bool:
-	return is_instance_valid(_hud) and is_instance_valid(_talk) and _hud.tag_layer_on() and (not shown.is_valid() or shown.call())
+	return is_instance_valid(_hud) and is_instance_valid(_talk) and _hud.tag_layer_on() \
+		and (_last or not shown.is_valid() or shown.call())
 
 
 ## Every talk and shout whose speaker is on screen and can be seen: {talk, topic, head (world pixels), at (the tail's tip

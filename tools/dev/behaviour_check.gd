@@ -4,7 +4,8 @@ extends SceneTree
 ##
 ## usage: godot --path . --fixed-fps 60 --audio-driver Dummy -s tools/dev/behaviour_check.gd -- --scenario=calm
 ##   [--seconds=60] [--shots]
-##   --talk (Town Talk): the citizens talk, every talk opened; prints `BEHAVIOUR talks=<n>`. Without it there is no talk.
+##   --talk (Town Talk, Mission Talk): the citizens talk, every talk opened; prints `BEHAVIOUR talks=<n>` and `BEHAVIOUR scenes=<n>`
+##          (written scenes said out loud: only a speaker on the screen starts one). Without it there is no talk.
 ##          Either way the checksum is the same: talk is decoration.
 ##   --dev-tree, --god=<type>:<tier>, --level=<n> (god P1, C6; spec §5.2's per-type win check): --dev-tree turns GodTree.dev_fill on for
 ##          the run; --god restricts the drafted loadout to GodTree.keys_for(type, tier) (tier 1 when omitted) -- a key outside it prints
@@ -949,6 +950,7 @@ func _run() -> void:
 			print("BEHAVIOUR trait=%s gain=%d cost=%d" % [tr.def.id, tr.gain, tr.cost])
 	if TownTalk.enabled:
 		print("BEHAVIOUR talks=%d" % (mission._talk.started if mission._talk != null else 0))  # not in any checksum
+		print("BEHAVIOUR scenes=%d" % (mission._mission_talk.played if mission._mission_talk != null else 0))  # nor this
 	print("BEHAVIOUR checksum=%d" % _checksum())
 	quit()
 

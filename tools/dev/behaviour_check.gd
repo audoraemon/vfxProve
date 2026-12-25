@@ -6123,7 +6123,7 @@ func _crusade(which: String) -> void:
 	match which:
 		"probe":
 			await _crusade_probe()
-		"none", "play", "solaris_once":
+		"none", "play", "solaris_once", "census":
 			await _crusade_play(which)
 		"shots":
 			await _crusade_shots()
@@ -6150,12 +6150,13 @@ func _crusade(which: String) -> void:
 		"bridgeshots":
 			await _crusade_bridgeshots()
 		_:
-			print("BEHAVIOUR crusade no case=%s (cases: none, play, probe)" % which)
+			print("BEHAVIOUR crusade no case=%s (cases: none, play, probe, census)" % which)
 
 
 ## The gate's two cases (Task 9): the battle played to the end through _scripted(), a look every LOOK_FRAMES. `none` casts nothing; `play` is
 ## CRUSADE_ROUTES' policy of the `--god=<type>:1` (Ruin with `--god=ruin:3` plays act_ruin_haz, the haz set). `--muster=capital` plays the Capital's host (judged at level 7 by the
-## cap set, Crusade War 4 Z1). Crusade War 4 Z1: `solaris_once` (`--god=ruin:3`) casts one Solaris on the ford as the first block nears its lip, then nothing (it must lose).
+## cap set, Crusade War 4 Z1). `census` (Battle Line Task 1) is `none` with CrusadeCensus reading who fights once a battle second and one CENSUS line at the end.
+## Crusade War 4 Z1: `solaris_once` (`--god=ruin:3`) casts one Solaris on the ford as the first block nears its lip, then nothing (it must lose).
 func _crusade_play(which: String) -> void:
 	var god_type := String(Battlefield.arg_value(OS.get_cmdline_user_args(), "--god")).split(":")[0]
 	if which == "play" and not god_type in CRUSADE_ROUTES.FILLED:
@@ -6169,14 +6170,26 @@ func _crusade_play(which: String) -> void:
 	print("BEHAVIOUR crusade look=%s" % ["night" if mission._town.look == Town.Look.NIGHT else "day"])
 	var memo := {}
 	var snaps := _crusade_snaps()
+	var census := CrusadeCensus.new() if which == "census" else null
+	var next := [0.0]  # (the battle second of the census's next look)
 	await _scripted("crusade", "play",
 		func() -> String:
 			snaps.call()
+			var war := mission._rules.director as CrusadeDirector
+			if census != null and war.phase == CrusadeDirector.Phase.BATTLE and war.elapsed >= float(next[0]):
+				census.note(CrusadeCensus.read(war))
+				next[0] = floorf(war.elapsed) + 1.0
 			var ctx := _route_ctx(memo)
 			if which == "solaris_once":
 				return CRUSADE_ROUTES.act_solaris_once(self, ctx)
 			return CRUSADE_ROUTES.act_none(self, ctx) if which != "play" else CRUSADE_ROUTES.act(god_type, self, ctx),
 		func() -> String: return CRUSADE_ROUTES.state(self, _route_ctx(memo)))
+	if census != null:
+		var muster: CrusadeMuster = (mission._rules.director as CrusadeDirector).muster
+		var seed_arg := Battlefield.arg_value(OS.get_cmdline_user_args(), "--seed")
+		var sum := census.summary()
+		print("CENSUS town=%s level=%d seed=%d share=%.2f idle_max=%.1f home_max=%.1f through=%d rows=%d" % [muster.town, muster.level,
+			int(seed_arg) if seed_arg != "" else SEED, sum.share, sum.idle_max, sum.home_max, sum.through, sum.rows])
 	if "--end-shot" in OS.get_cmdline_user_args():  # polish B: the field after the battle (crows, smoke, the dead), 8 s on
 		var d := mission._rules.director as CrusadeDirector
 		var bf: Battlefield = mission._bf
@@ -6191,15 +6204,9 @@ func _crusade_play(which: String) -> void:
 		print("CRUSADEEND crows=%d" % d._art.scars.crows())
 
 
-## Crusade War 4 (D1): where a scripted crusade stands, set before the clock (no panel, no Faith): the dev override `--captains=<gate|ford|hill>` puts our host there (default: the captains' own choice from what Halcyon brings; forcing a position makes the works follow the table's row for it). False when the argument is refused (one BEHAVIOUR refused line).
+## Crusade War 4 (D1): what a scripted crusade's captains chose (our army always stands before the gate; there is no position to force): one BEHAVIOUR line.
 func _crusade_captains() -> bool:
-	var at := String(Battlefield.arg_value(OS.get_cmdline_user_args(), "--captains"))
 	var d := mission._rules.director as CrusadeDirector
-	if at != "":
-		if not at in WarDeploy.AT:
-			print("BEHAVIOUR refused scenario=crusade --captains=%s (one of %s)" % [at, ",".join(WarDeploy.AT)])
-			return false
-		d.force_captains_at(at)
 	print("BEHAVIOUR crusade captains=%s works=%s" % [String(d.captains().at), ",".join(PackedStringArray(d.captains().works))])
 	return true
 
@@ -6836,7 +6843,7 @@ func _crusade_bridgeshots() -> void:
 	print("BRIDGESHOT done %s t=%.1f fell=%d" % [str(done.keys()), d.elapsed, pit.fallen])
 
 
-## Crusade War 4 (D3): `--scenario=crusade --case=workshots [--captains=<at>] [--works=stakes,oil,oil,barricade] [--builders=n] --out=<dir> [--prefix=<p>] [--look=day|night]` (windowed): the works going up
+## Crusade War 4 (D3): `--scenario=crusade --case=workshots [--works=stakes,oil,oil,barricade] [--builders=n] --out=<dir> [--prefix=<p>] [--look=day|night]` (windowed): the works going up
 ## as the player sees them: the site at 5 s and 15 s (the HUD's WORKS tag, then close), and after the window; with oil among `--works`, three of Halcyon are set on the first pot and the arrow in flight and the
 ## oil alight are photographed. PNGs `<out>/<prefix><what>.png`; capture only, never in a checksum.
 func _crusade_workshots() -> void:
@@ -6857,10 +6864,10 @@ func _crusade_workshots() -> void:
 		var counts := {}
 		for k: Variant in kinds:
 			counts[String(k)] = int(counts.get(String(k), 0)) + 1
-		d._deploy = WarDeploy.valid({"at": String(d._anchors.at), "works": counts})
+		d._deploy = WarDeploy.valid({"works": counts})
 		d._lay_works(0.0)
 		var n_b := int(Battlefield.arg_value(args, "--builders")) if Battlefield.arg_value(args, "--builders") != "" else WarWorksSite.BUILDERS_MAX
-		d._site = WarWorksSite.new().setup(d, {"at": String(d._anchors.at), "works": kinds, "builders": n_b})
+		d._site = WarWorksSite.new().setup(d, {"works": kinds, "builders": n_b})
 	var site := d.works_site()
 	if site == null:
 		print("BEHAVIOUR workshots: no site")
@@ -7158,9 +7165,9 @@ func _crusade_cw2art() -> void:
 	await _frames(30)
 	var all := [3.0, 1.0, 0.5]
 	# The works, as a Capital deploy would place them at the gate: stakes, two pots (one lit), a barricade (whole then struck).
-	var works := WarWorks.new().setup(f, {"at": "gate", "works": {"stakes": 1, "oil": 2, "barricade": 1}})
+	var works := WarWorks.new().setup(f, {"works": {"stakes": 1, "oil": 2, "barricade": 1}})
 	parent.add_child(works)
-	var spots := WarDeploy.work_spots(f, "gate")
+	var spots := WarDeploy.work_spots(f)
 	await shoot.call("pot_unlit", spots.oil[0], all)
 	await shoot.call("pot_dock_unlit", spots.oil[1], [3.0, 1.0])
 	await shoot.call("stakes", (spots.stakes[0] as Vector2).lerp(spots.stakes[1], 0.5), all)

@@ -14,7 +14,8 @@ const STAGES := {&"cell": 2, &"before": 2, &"building": 2, &"preach": 2, &"crowd
 ## The Trial: there each of its roles and moments is used by some row). A director that is a subclass of another mission's names its two lists
 ## as a fourth and fifth element (moments, roles): it cannot have TALK_MOMENTS and TALK_ROLES of its own.
 const MISSIONS := [[preload("res://src/game/mission/trial_director.gd"), preload("res://src/game/talk/trial_scenes.gd"), STAGES],
-	[preload("res://src/game/mission/omens_director.gd"), preload("res://src/game/talk/omens_scenes.gd"), {}]]
+	[preload("res://src/game/mission/omens_director.gd"), preload("res://src/game/talk/omens_scenes.gd"), {}],
+	[preload("res://src/game/mission/feud_director.gd"), preload("res://src/game/talk/feud_scenes.gd"), {}]]
 
 
 static func run(t) -> void:

@@ -828,3 +828,12 @@ func tour() -> Array:
 ## Music by situation: the prayers' chant.
 func music_mood() -> StringName:
 	return &"rite"
+
+
+## Mission Talk: Mira's words are Mira's; this is another mission and says none of them.
+func talk_rows() -> Array:
+	return []
+
+
+func talk_cast(_cast: TalkCast) -> void:
+	pass

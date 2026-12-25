@@ -8,7 +8,7 @@ extends RefCounted
 var people := {}
 ## role -> ground Vector2: one who speaks from a place, with no body on the map.
 var voices := {}
-## role -> ground Vector2 a bystander is sought at.
+## role -> ground Vector2 a bystander is sought at to take that role. &"bystander": where a scene of bystanders alone is sought.
 var near := {}
 ## What a danger near is feared for.
 var places: Array[Vector2] = []
@@ -16,6 +16,8 @@ var places: Array[Vector2] = []
 var now := {}
 ## Real seconds the `run` scene has.
 var left := INF
+## Ground point in the middle of what the player sees, INF when nobody knows. MissionTalk's to set; clear() leaves it.
+var eye := Vector2.INF
 
 
 func clear() -> void:
@@ -34,3 +36,16 @@ func put(role: StringName, who: Variant) -> void:
 	if not people.has(role):
 		people[role] = []
 	people[role].append(who)
+
+
+## Gives `role` a voice at the one of `spots` nearest the eye (the first when nobody knows where that is) and returns it; INF for no spots.
+func voice_near(role: StringName, spots: Array[Vector2]) -> Vector2:
+	if spots.is_empty():
+		return Vector2.INF
+	var best := spots[0]
+	if eye != Vector2.INF:
+		for spot: Vector2 in spots:
+			if spot.distance_squared_to(eye) < best.distance_squared_to(eye):
+				best = spot
+	voices[role] = best
+	return best

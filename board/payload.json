@@ -7,12 +7,12 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**13** in progress · **41** to do · **232** done\n**23** active branches besides Develop-Main\n\n**Since the last update** (<t:1798191522:f>)\n• Done: Sharper Crusade soldiers",
+     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**13** in progress · **41** to do · **233** done\n**23** active branches besides Develop-Main\n\n**Since the last update** (<t:1798191997:f>)\n• New: FLOW tests a Tier 2 mission again, and a stopped step is a failure",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-25T16:38:42+07:00"
+     "timestamp": "2026-12-25T16:46:37+07:00"
     },
     {
      "title": "feat/bl-trial",
@@ -26,7 +26,7 @@
     },
     {
      "title": "feat/mission-talk",
-     "description": "9 commits not in Develop-Main · last commit today · local only\n> fix(talk): a lost speaker costs a run scene one line, no marks left when off, a cheaper look\n\n**In progress** (1)\n• Mission Talk: the people of a mission and of a wish speak",
+     "description": "11 commits not in Develop-Main · last commit today · local only\n> feat(talk): the words of The Trial and its wishes\n\n**In progress** (1)\n• Mission Talk: the people of a mission and of a wish speak",
      "color": 5016537
     },
     {
@@ -150,7 +150,7 @@
     },
     {
      "title": "Recently done",
-     "description": "• Sharper people, dogs and cats (whole town) _(12-25)_\n• Mission Cards repainted in oil and gold leaf _(12-25)_\n• Sharper Crusade soldiers _(12-25)_\n• Storybook lettering, with Alegreya Sans for the UI text _(12-25)_\n• Town Talk: citizens talk, and talk about what you did _(12-25)_\n• Tutorial: spotlight cards + guided first night _(12-24)_\n• The Cube: play test reviews 1-3 _(12-24)_\n• Play test the Cube (Tier 1) _(12-24)_",
+     "description": "• Sharper people, dogs and cats (whole town) _(12-25)_\n• Mission Cards repainted in oil and gold leaf _(12-25)_\n• FLOW tests a Tier 2 mission again, and a stopped step is a failure _(12-25)_\n• Sharper Crusade soldiers _(12-25)_\n• Storybook lettering, with Alegreya Sans for the UI text _(12-25)_\n• Town Talk: citizens talk, and talk about what you did _(12-25)_\n• Tutorial: spotlight cards + guided first night _(12-24)_\n• The Cube: play test reviews 1-3 _(12-24)_",
      "color": 10185686
     }
    ]

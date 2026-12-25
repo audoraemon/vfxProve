@@ -1,10 +1,10 @@
 {
- "hash": "f43bc24198a8b779",
- "updated": "2026-12-25T16:38:42+07:00",
+ "hash": "955fec945edcd7d9",
+ "updated": "2026-12-25T16:46:37+07:00",
  "changes": {
-  "date": "<t:1798191522:f>",
+  "date": "<t:1798191997:f>",
   "items": [
-   "Done: Sharper Crusade soldiers"
+   "New: FLOW tests a Tier 2 mission again, and a stopped step is a failure"
   ]
  },
  "snapshot": {
@@ -539,6 +539,15 @@
     "branch": "feat/Develop-Main",
     "updated": "2026-11-10",
     "order": 300
+   },
+   "flow-tier2-board": {
+    "title": "FLOW tests a Tier 2 mission again, and a stopped step is a failure",
+    "status": "done",
+    "area": "Tools",
+    "needs_you": false,
+    "branch": "feat/staging",
+    "updated": "2026-12-25",
+    "order": 1
    },
    "freed-dictionary-keys": {
     "title": "Freed people in lists: loops that never ended, stopped half way or sorted wrong (Wisp, Clear Mind, Schism, Sanctuary, Saint, First Prayers)",
@@ -2665,10 +2674,10 @@
    },
    {
     "name": "feat/mission-talk",
-    "ahead": 9,
+    "ahead": 11,
     "behind": 0,
     "date": "2026-12-25",
-    "subject": "fix(talk): a lost speaker costs a run scene one line, no marks left when off, a cheaper look",
+    "subject": "feat(talk): the words of The Trial and its wishes",
     "pushed": false
    },
    {

@@ -100,7 +100,7 @@ The user saw one test soldier (the footman) in a real battle first, then all ele
 - **The siege crew's rows** (push, haul, load) are packed for the footman only; the atlas slot under his own is kept free for them. The loader's clip has five frames: he bends, lifts and
   holds the stone, and from `WarRig.LOAD_LIFT` on his arms are out and empty while the catapult draws the stone in flight. `WarRig.stone_hands()` has this art's own hand positions.
 - **Shadows of the ranks** are painted from the body's own atlas (`PeopleArt.paint_of()`), as a Person's are.
-- The knight, the champion and the riders (48 px cells) keep today's art.
+- The knight, the champion and the riders came after them (next section).
 
 Frame rate, the crusade bench after 45 s of battle, three pairs on one machine: 236 to 238 draw calls with either art; median 7.30, 6.86 and 6.93 ms against today's 7.10, 7.14 and 6.89.
 The atlas grows from 3072 x 8704 to 3072 x 13056 (about 53 MB more video memory).
@@ -118,3 +118,31 @@ The atlas grows from 3072 x 8704 to 3072 x 13056 (about 53 MB more video memory)
 | militia_archer | 7282a94d-1994-46c5-92ab-6566f338a4d1 | idle, walk, swing, fall |
 | zealot_brawler | 8fcdb25a-20a9-4915-a755-19435a963e2d | idle, run, swing, fall |
 | prophet | cdae0be4-da30-48e8-b992-ebe175747058 | idle, walk, fall |
+
+## The war's big figures (2026-12-25)
+
+The mounted knight, the Halcyon rider, the riders' captain and the Champion. The user saw the four designs in a real battle beside today's, then approved the moves.
+
+- **Size.** They stand on the field as tall as today's: the mounted three at 80% of their own pixels, the Champion at 70% (`"size"` in `make_people_hd.json`, times the town's 75%).
+- **Their own texture.** `big.png`, 78 px cells, the foot at (39, 67): a lowered lance needs the width. The full table of 20 moves at this cell would cost about three times the memory, so a
+  design's block holds only the rows of `"rows"` (idle, walk, run, death, swing, getup). `PeopleArt.rows_of()` (the tenth entry of `info()`) says which row of the block a move is in; a move that is
+  not there shows the idle. Every place that turned a move's number into a pixel row reads that table now.
+- **Colours.** The knight's gold crosses are brighter and at least two pixels wide (`gilded()`), because at 80% a thin line fades. The Champion's steel is as pale as the host's (`pale()`).
+- **The knight is drawn facing west** (`"west"`): his mace shows on that side. The other side is mirrored, as for everyone.
+- **A blow shows for 0.35 s,** so the swing rows keep six frames only: wind-up, hit, follow-through. A third item in a clip's entry names the frames of the back view where they differ.
+- **Nobody glides.** A design with no walk of his own walks with his run, and one with no run runs with his walk, as in today's art (`stand_in()` in `make_people_hd.py`). The foot soldiers
+  landed without this rule in d71ff17c: the flagellant and the brawler walked, and the other nine ran, on their standing picture. A film of the riders in a battle showed it; the still
+  pictures had not. `test_people_hd`'s `_gait()` holds it now, and the eleven rows are repacked.
+- **The riders gallop with the lance lowered** and stand with it upright, as today's do. The lowered pose was drawn first and used as the first frame of the gallop and the thrust.
+
+Frame rate, the crusade bench at level 6 after 172 s of battle (the knights are on the field), old and new art side by side on a busy machine: 259 draw calls against today's 257, median
+22.5 ms against 24.5 ms: no cost seen. `big.png` is 4992 x 1880, about 38 MB of video memory.
+
+Drawing them took 30 generations for the designs and 46 for the moves (`pixminimax`, one a direction; the Champion's walk is v3).
+
+| design | PixelLab character | moves of its own |
+|---|---|---|
+| holy_knight | d73e7929-185b-4fbf-bb27-2fe673a1b322 | idle, walk, run, swing, fall |
+| halcyon_rider | 625fe026-f38a-49d8-8d99-bebe4e8e0873 | idle, run, swing, fall |
+| halcyon_rider_captain | 71a9ff1e-a66b-4f18-ba61-c5209d4c85a4 | idle, run, swing, fall |
+| champion | 158fd559-6938-409a-89d8-1706ddaaa968 | idle, walk, swing, fall |

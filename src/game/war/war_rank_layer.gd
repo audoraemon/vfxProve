@@ -477,6 +477,8 @@ func _draw() -> void:
 	var w_row := ANIM_WALK * 4 + _face_idx
 	var w_n: int = _info[4][w_row]
 	var w_fps: float = PeopleArt.FPS_AT[ANIM_WALK]
+	var y: float = _info[9][row] * cell.y
+	var w_y: float = _info[9][w_row] * cell.y
 	var w_t := floorf(_clock * w_fps) / w_fps
 	var size := cell
 	if _ranks.detached() and _ranks.free_state() == WarRanks.State.KNEEL:
@@ -498,10 +500,10 @@ func _draw() -> void:
 			src.size = size
 		elif walk_step and _ranks.state[i] == WarRanks.State.STEPPING:
 			var wf := int(floorf((w_t + phase[i]) * w_fps))
-			src = Rect2(block + Vector2((wf % w_n) * cell.x, w_row * cell.y), size)
+			src = Rect2(block + Vector2((wf % w_n) * cell.x, w_y), size)
 		else:
 			var frame := int(floorf((t + phase[i]) * fps))
-			src = Rect2(block + Vector2((frame % n) * cell.x, row * cell.y), size)
+			src = Rect2(block + Vector2((frame % n) * cell.x, y), size)
 		draw_texture_rect_region(atlas, Rect2(_rel[i] - foot * k, size * k), src, _lit_faded(i))
 	drawn_last = _order.size()
 
@@ -544,7 +546,7 @@ func src_of(i: int) -> Rect2:
 	var frame := int(floorf(clock_of(i) * fps))
 	var cell: Vector2 = _info[3]
 	var block: Vector2 = _info[0]
-	return Rect2(block + Vector2((frame % n) * cell.x, row * cell.y), cell)
+	return Rect2(block + Vector2((frame % n) * cell.x, _info[9][row] * cell.y), cell)
 
 
 ## The people sprite facing index rank `i` is drawn with: the layer's, or the way he walks when he is on his own feet.

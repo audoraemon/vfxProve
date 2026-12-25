@@ -4181,7 +4181,7 @@ func _sprite_tint() -> Color:
 ## The atlas rect of frame `frame` of row `row` (anim index * 4 + facing) in a design's info table (`n` frames in the row; frames wrap).
 static func _src_of(info: Array, row: int, frame: int, n: int) -> Rect2:
 	var cell: Vector2 = info[3]
-	return Rect2((info[0] as Vector2) + Vector2((frame % n) * cell.x, row * cell.y), cell)
+	return Rect2((info[0] as Vector2) + Vector2((frame % n) * cell.x, info[9][row] * cell.y), cell)
 
 
 ## The rect that puts a design's feet on `foot_at` (a design's info table).
@@ -4213,7 +4213,7 @@ func _draw_sprite(lift: int, top_only: int) -> void:
 	var row := (code >> 2 & 31) * 4 + (code & 3)
 	var n: int = _design_info[4][row]
 	var cell: Vector2 = _design_info[3]
-	var off := Vector2(((code >> 7) % n) * cell.x, row * cell.y)
+	var off := Vector2(((code >> 7) % n) * cell.x, _design_info[9][row] * cell.y)
 	var src := _src_of(_design_info, row, code >> 7, n)
 	var sil := Rect2(_design_info[1] + off, cell)
 	var foot: Vector2 = _design_info[2]

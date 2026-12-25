@@ -477,7 +477,7 @@ func _draw_bodies(l: Layer) -> void:
 		var row := 4 * 4 + int(b.facing)  # the "death" animation's row, its last frame
 		var n: int = info[4][row]
 		var cell: Vector2 = info[3]
-		var src := Rect2(info[0] + Vector2((n - 1) * cell.x, row * cell.y), cell)
+		var src := Rect2(info[0] + Vector2((n - 1) * cell.x, info[9][row] * cell.y), cell)
 		l.draw_texture_rect_region(info[6], PeopleArt.dst(info, Iso.ground_to_screen(b.pos)), src)
 
 

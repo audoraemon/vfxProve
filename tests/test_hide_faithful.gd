@@ -105,7 +105,8 @@ static func _tuned(t) -> void:
 		"the base's own consts stand (Exodus: 10 of 12 in 4s, three gates), and the sight is the Escort type's 2.5")
 
 
-## A subclass never redeclares a parent's const name (Ruling C2: a parse error); a source scan holds it to its own HF_ prefix.
+## A subclass never redeclares a parent's const name (Ruling C2: a parse error); a source scan holds it to its own HF_ prefix. TALK_MOMENTS and
+## TALK_ROLES are the names Mission Talk reads on every director.
 static func _names_free(t) -> void:
 	var own: Dictionary = (load("res://src/game/mission/hide_faithful_director.gd") as GDScript).get_script_constant_map()
 	var clash := []
@@ -119,7 +120,7 @@ static func _names_free(t) -> void:
 	for k: Variant in own:
 		if theirs.has(k):
 			clash.append(k)
-		if not String(k).begins_with("HF_"):
+		if not String(k).begins_with("HF_") and not String(k) in ["TALK_MOMENTS", "TALK_ROLES"]:
 			bad_prefix.append(k)
 	t.check(clash.is_empty() and bad_prefix.is_empty() and own.size() > 20, "every const is the Hunt's own and prefixed HF_ (clashes %s, unprefixed %s, %d consts)" % [clash, bad_prefix, own.size()])
 

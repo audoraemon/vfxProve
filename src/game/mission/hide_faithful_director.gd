@@ -122,6 +122,19 @@ const HF_HURRY_BANNER := "NO ONE IS LEFT TO SEIZE THEM - THE FAITHFUL HURRY OUT"
 ## the frame).
 const HF_CAMERA_AT := Vector2(-4.0, 4.0)
 
+## Mission Talk: the moments talk_cast() reports and the roles it fills.
+const TALK_MOMENTS: Array[StringName] = [&"inside", &"search", &"at_door", &"watch", &"slip_out", &"walking", &"hurry", &"trail", &"seized",
+	&"taken", &"dead", &"one_out", &"one_inquisitor", &"relief", &"broken"]
+const TALK_ROLES: Array[StringName] = [&"home", &"inquisitor", &"newcomer", &"guard", &"lamp", &"believer", &"freed", &"captor", &"caught",
+	&"witness"]
+## A lamp within this of its own door has only just slipped out; an inquisitor within this of the door the search stops at is at it; for this
+## long after the watch broke, two who speak of it are sought.
+const HF_TALK_DOOR := 4.0
+const HF_TALK_BROKEN := 12.0
+## Only the talk reads these: the believers once freed of a seizer, and the inquisitors who came as reliefs (by instance id).
+var _talk_freed := {}
+var _talk_new := {}
+
 ## The listed houses, in the order the search visits them: dictionaries of `house` (Structure), `door` (Vector2) and `household` (an index
 ## into households, -1 for an empty dwelling).
 var _search: Array = []
@@ -694,6 +707,13 @@ func _step_held(c: Charge) -> void:
 	super(c)
 
 
+## Freed of his seizer (the base's); the talk notes him.
+func _release(c: Charge) -> void:
+	super(c)
+	if _alive(c.man):
+		_talk_freed[(c.man as Person).get_instance_id()] = true
+
+
 ## `p`'s pace as `factor` of his own (an inquisitor); true when it changed.
 func _set_pace(p: Person, factor: float) -> bool:
 	var want := float(_inq_base.get(p.get_instance_id(), p.pace)) * factor
@@ -773,6 +793,7 @@ func _relieve_search() -> void:
 		inquisitors[k] = p
 		_inq_fallen[k] = -1.0
 		inq_reliefs += 1
+		_talk_new[p.get_instance_id()] = true
 		p.go_duty(temple_door)
 		rules.banner.emit("A NEW INQUISITOR COMES FROM THE TEMPLE")
 
@@ -1474,3 +1495,123 @@ func report() -> Dictionary:
 ## Veil (spec 5.2): the inquisitors who search the households out -- Blight makes him ill for a while, not sent home (MissionDirector.quarry()).
 func quarry(p: Person) -> bool:
 	return p != null and inquisitors.has(p)
+
+
+# --- Mission Talk --------------------------------------------------------------------------------------------------------------------------
+
+func talk_rows() -> Array:
+	return FaithfulScenes.ROWS
+
+
+## Mission Talk: who is who tonight and which of TALK_MOMENTS are true now. Read only; MissionTalk adds its own moments.
+func talk_cast(cast: TalkCast) -> void:
+	if households.is_empty():
+		return
+	cast.near[&"witness"] = temple_door
+	_talk_households(cast)
+	_talk_charges(cast)
+	_talk_inquisitors(cast)
+	_talk_watch(cast)
+	if hurrying and (cast.people.has(&"lamp") or cast.people.has(&"believer")):
+		cast.now[&"hurry"] = true
+	if broken_at >= 0.0:
+		cast.now[&"broken"] = true
+	# The rows of two bystanders need a place to be sought at: by an inquisitor after the win, else (and as the watch breaks) at the Temple's
+	# door, where people stand.
+	var by: Array = cast.people.get(&"inquisitor", [])
+	if rules.main_done or rules.won:
+		cast.near[&"bystander"] = (by[0] as Person).ground_pos if not by.is_empty() else temple_door
+	elif broken_at >= 0.0 and _clock - broken_at < HF_TALK_BROKEN:
+		cast.near[&"bystander"] = temple_door
+
+
+## The households behind their doors, and the lamps and files on the way.
+func _talk_households(cast: TalkCast) -> void:
+	var doors: Array[Vector2] = []
+	for i in households.size():
+		var h: Household = households[i]
+		if not h.out:
+			for c: Charge in h.members:
+				if not _resolved(c):
+					doors.append(h.door)
+					break
+			continue
+		if h.done:
+			continue
+		var lead := lamp(i)
+		var held := false
+		for c: Charge in h.members:
+			held = held or c.held and not _resolved(c)
+			if c != lead and not _resolved(c) and not c.held and _talk_there(c.man):
+				cast.put(&"believer", c.man)
+		if lead == null or not _talk_there(lead.man):
+			continue
+		var man := lead.man as Person
+		cast.put(&"lamp", man)
+		cast.places.append(man.ground_pos)
+		if man.ground_pos.distance_to(h.door) <= HF_TALK_DOOR:
+			cast.now[&"slip_out"] = true
+		elif not held:
+			cast.now[&"walking"] = true
+	if not doors.is_empty():
+		cast.now[&"inside"] = true
+		cast.voice_near(&"home", doors)
+		cast.places.append_array(doors)
+
+
+## The seized, the freed, the taken and the dead.
+func _talk_charges(cast: TalkCast) -> void:
+	for c in charges:
+		if c.escaped:
+			cast.now[&"one_out"] = true
+		elif c.taken:
+			cast.now[&"taken"] = true
+		elif not _alive(c.man):
+			cast.now[&"dead"] = true
+		elif c.held:
+			cast.now[&"seized"] = true
+			if _talk_there(c.seizer, true):
+				cast.put(&"captor", c.seizer)
+			if _talk_there(c.man):
+				cast.put(&"caught", c.man)
+		elif _talk_there(c.man) and _talk_freed.has((c.man as Person).get_instance_id()):
+			cast.put(&"freed", c.man)
+
+
+## The search. While it stands at a door only those at the door are `inquisitor`: they speak of what is behind it.
+func _talk_inquisitors(cast: TalkCast) -> void:
+	var standing := _trail < 0 and _search_stop >= 0.0 and _search_at < _search.size()
+	var alive := 0
+	for v: Variant in inquisitors:
+		if not _alive(v) or is_leaving(v):
+			continue
+		alive += 1
+		if not _talk_there(v) or _seizing(v):
+			continue
+		var p := v as Person
+		if _talk_new.has(p.get_instance_id()):
+			cast.put(&"newcomer", p)
+			cast.now[&"relief"] = true
+		if standing and p.ground_pos.distance_to(_search[_search_at].door) > HF_TALK_DOOR:
+			continue
+		cast.put(&"inquisitor", p)
+	if alive == 1:
+		cast.now[&"one_inquisitor"] = true
+	if _trail >= 0:
+		cast.now[&"trail"] = true
+	elif cast.people.has(&"inquisitor") and _search_at < _search.size():
+		cast.now[&"at_door" if standing else &"search"] = true
+
+
+## The soldiers of the gates and the streets who still keep the watch.
+func _talk_watch(cast: TalkCast) -> void:
+	var pairs: Array = [watch.slice(0, 2), watch.slice(2, 4)]
+	pairs.append_array(patrols)
+	for pair: Array in pairs:
+		var here := 0
+		for v: Variant in pair:
+			if _talk_there(v, true) and _watching(v) and not _seizing(v):
+				cast.put(&"guard", v)
+				here += 1
+		if here >= 2:
+			cast.now[&"watch"] = true

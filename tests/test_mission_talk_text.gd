@@ -13,9 +13,14 @@ const STAGES := {&"cell": 2, &"before": 2, &"building": 2, &"preach": 2, &"crowd
 ## Every mission with words: its director, its words, and the moments it needs words for with the least number of rows out loud ({} for any but
 ## The Trial: there each of its roles and moments is used by some row). A director that is a subclass of another mission's names its two lists
 ## as a fourth and fifth element (moments, roles): it cannot have TALK_MOMENTS and TALK_ROLES of its own.
-const MISSIONS := [[preload("res://src/game/mission/trial_director.gd"), preload("res://src/game/talk/trial_scenes.gd"), STAGES],
+const MISSIONS := [
+	[preload("res://src/game/mission/trial_director.gd"), preload("res://src/game/talk/trial_scenes.gd"), STAGES],
+	[preload("res://src/game/mission/starfall_director.gd"), preload("res://src/game/talk/warning_scenes.gd"), {}],
 	[preload("res://src/game/mission/omens_director.gd"), preload("res://src/game/talk/omens_scenes.gd"), {}],
-	[preload("res://src/game/mission/feud_director.gd"), preload("res://src/game/talk/feud_scenes.gd"), {}]]
+	[preload("res://src/game/mission/lamb_board_director.gd"), preload("res://src/game/talk/lamb_scenes.gd"), {}],
+	[preload("res://src/game/mission/hide_faithful_director.gd"), preload("res://src/game/talk/faithful_scenes.gd"), {}],
+	[preload("res://src/game/mission/feud_director.gd"), preload("res://src/game/talk/feud_scenes.gd"), {}],
+]
 
 
 static func run(t) -> void:
@@ -48,7 +53,7 @@ static func _used(t, scenes, moments: Array, roles: Array) -> void:
 	for row: Dictionary in scenes.ROWS:
 		for line: Array in row.say:
 			seen[SceneText.base(line[0])] = true
-		for moment: StringName in [row.when] + row.get("needs", []) + row.get("not", []):
+		for moment: StringName in [row.when] + row.get("needs", []):
 			seen[SceneText.moment_of(moment)] = true
 	for role: StringName in roles:
 		t.check(seen.has(role), "words for the role %s" % role)
@@ -157,14 +162,23 @@ static func _with(words: String) -> Dictionary:
 
 ## Every reason a mission's night can end with may be asked for by a row.
 static func _ends(t, director) -> void:
-	# (The Three Omens has no make_def() of its own: its def is the book's)
-	var def: MissionDef = MissionBook.three_omens() if director == OmensDirector else director.make_def()
+	var def := _def(director)
 	var reasons: Array = def.lose_titles.keys()
 	for o: Objective in def.make_objectives.call():
 		if o.reason != "":
 			reasons.append(o.reason)
 	for reason: String in reasons:
 		t.check(StringName(reason) in SceneText.END_REASONS, "a reason the night ends with: %s" % reason)
+
+
+## The def a mission's night is played with: its director's own, or, of a director with no make_def(), the book's.
+static func _def(director) -> MissionDef:
+	match director:
+		StarfallDirector: return TierBook.board("warning")
+		OmensDirector: return MissionBook.three_omens()
+		LambBoardDirector: return TierBook.board("lost_lamb")
+		HideFaithfulDirector: return HuntBook.def(MissionBook.HIDE_FAITHFUL)
+	return director.make_def()
 
 
 static func _count(rows: Array, when: StringName) -> int:

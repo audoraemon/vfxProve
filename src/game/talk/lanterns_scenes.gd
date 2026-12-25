@@ -61,8 +61,8 @@ const ROWS: Array = [
 	# --- The last line of a lost night ------------------------------------------------------------------------------------------------------------------------------------
 	{"when": &"end_gaze", "kind": &"last", "say": [[&"praying", "He heard us! Halcyon heard us!"]]},
 	{"when": &"end_gaze", "kind": &"last", "say": [[&"witness", "Something is looking down at us."]]},
-	{"when": &"end_relit", "kind": &"last", "say": [[&"bearer", "Morning. And there is still a light."]]},
-	{"when": &"end_relit", "kind": &"last", "say": [[&"witness", "Morning. One of them still burns."]]},
+	{"when": &"end_relit", "kind": &"last", "say": [[&"bearer", "And there is still a light."]]},
+	{"when": &"end_relit", "kind": &"last", "say": [[&"witness", "One of them still burns. One is enough."]]},
 
 	# --- Between the moments ------------------------------------------------------------------------------------------------------------------------------------------------
 	{"when": &"round", "kind": &"quiet", "say": [[&"bearer", "Shrine, flame, prayer. Shrine, flame."]]},

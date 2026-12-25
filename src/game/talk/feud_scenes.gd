@@ -14,8 +14,8 @@ const ROWS: Array = [
 	{"when": &"truce", "kind": &"stage", "set": &"step", "say": [[&"watch", "Your lantern shines in my eyes."], [&"warden", "It shines on sinners."]]},
 	{"when": &"truce", "kind": &"stage", "set": &"step", "say": [[&"warden", "We walk in front next time."], [&"watch", "You walk in front of nobody."]]},
 	{"when": &"truce", "kind": &"stage", "set": &"street", "say": [[&"bystander", "Are they friends now?"], [&"watch", "No."], [&"warden", "Yes."]]},
-	{"when": &"truce", "kind": &"stage", "set": &"street", "say": [[&"warden", "Good day, citizen. Repent."], [&"watch", "Good day, citizen. Ignore him."]]},
-	{"when": &"truce", "kind": &"stage", "set": &"signing", "say": [[&"watch", "Soon it's signed. Then it's forever."], [&"warden", "Forever is long."], [&"watch", "With you it is."]]},
+	{"when": &"truce", "kind": &"stage", "set": &"street", "say": [[&"watch", "I say good day to people. You say repent."], [&"warden", "Both are good advice."]]},
+	{"when": &"truce", "kind": &"stage", "set": &"signing", "say": [[&"watch", "If they sign it, then it's forever."], [&"warden", "Forever is long."], [&"watch", "With you it is."]]},
 	{"when": &"truce", "kind": &"stage", "set": &"signing", "say": [[&"warden", "My captain says smile at you."], [&"watch", "Is that a smile?"], [&"warden", "It is my best one."]]},
 
 	{"when": &"hall", "kind": &"stage", "say": [[&"captain", "One paper, and my men sleep again."], [&"abbot", "Mine never sleep. They pray."], [&"captain", "That's what I said."]]},

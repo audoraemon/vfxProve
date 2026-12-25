@@ -95,6 +95,17 @@ const DOUBLE_APART := 1.4
 const SQUARE_POSTS: Array[Vector2] = [Vector2(-1.0, -2.4), Vector2(3.1, -3.0), Vector2(-1.0, 6.8), Vector2(3.1, 7.3), Vector2(-1.0, 2.3),
 	Vector2(3.2, 2.3), Vector2(0.9, 4.1), Vector2(0.9, -2.4), Vector2(-1.0, 0.7), Vector2(3.2, 5.9), Vector2(4.2, 0.7), Vector2(-1.0, 4.1)]
 
+## Mission Talk: what Hesta and the Magistrates wear, so the player can tell who speaks (only their look; their roles stay).
+const HESTA_LOOK := "resident_b"
+const MAGISTRATE_LOOK := "merchant_b"
+## Mission Talk: the moments talk_cast() reports and the roles it fills (&"witness" is not filled: a bystander is sought near the cell).
+const TALK_MOMENTS: Array[StringName] = [&"before", &"cell", &"building", &"preach", &"crowd", &"built", &"judge_walks", &"judge_up",
+	&"marched", &"square", &"trial", &"stuck", &"free", &"out", &"accuser_dead", &"accuser_gone", &"deputy_here", &"second_here",
+	&"thrown", &"fell", &"raised", &"wrecked", &"fell_twice", &"crowd_back", &"hesta_dead"]
+const TALK_ROLES: Array[StringName] = [&"accuser", &"magistrate", &"hesta", &"guard", &"warden", &"carpenter", &"crowd", &"witness"]
+## How many of the crowd in the square make it a crowd that talks.
+const TALK_CROWD := 6
+
 ## What a person is, for the trial's conditions.
 enum Who { GONE, HELD, AWAY, PRESENT }
 
@@ -151,7 +162,7 @@ var _carp_stands: Array[Vector2] = []
 
 ## The two people slots (accuser, magistrate): {"role", "orig", "holder" (whoever stands for it now), "repl", "stand", "stage" (0 the original,
 ## 1 lost and the town's answer called), "lost_at", "lost2_at", "arrives" (when the replacement is at his stand), "kind_a", "kind_read",
-## "sealed" (durably broken, the ledger told), "away_since"}.
+## "sealed" (durably broken, the ledger told), "away_since"}; "lost_alive" once the original was seen lost and living (Mission Talk).
 var _slots: Array[Dictionary] = []
 ## The replacements on their way from a door, by instance id: {"slot": index, "out": the clock he walks out at, "walk": seconds, "door": point}.
 var _coming := {}
@@ -354,6 +365,7 @@ func _setup_magistrate(taken: Array) -> void:
 		magistrate = lay[0] if not lay.is_empty() else null
 	if magistrate == null:
 		return
+	magistrate.design_wanted = MAGISTRATE_LOOK
 	taken.append(magistrate)
 	_slots.append(_new_slot(&"magistrate", magistrate, magistrate_stand))
 	_place(magistrate, from)
@@ -375,6 +387,7 @@ func _setup_hesta(taken: Array) -> void:
 	if picks.is_empty():
 		return
 	hesta = picks[0]
+	hesta.design_wanted = HESTA_LOOK
 	_hesta_set = true
 	taken.append(hesta)
 	_place(hesta, cell_door)
@@ -774,6 +787,9 @@ func dev_stage(what: String) -> void:
 func _step_slots() -> void:
 	var c := clock()
 	for slot in _slots:
+		# Mission Talk: a man lifted out alive and later gone from the map is freed, as a dead one is; noted while he can still be told apart.
+		if _alive(slot.orig) and _who(slot.orig, slot.stand) == Who.GONE:
+			slot["lost_alive"] = true
 		if bool(slot.sealed):
 			continue
 		if int(slot.stage) == 0:
@@ -871,6 +887,8 @@ func _call_replacement(slot: Dictionary) -> void:
 		return
 	if is_acc:
 		_make_cleric(p)
+	else:
+		p.design_wanted = MAGISTRATE_LOOK
 	var comes := DEPUTY_COMES if is_acc else SECOND_COMES
 	var walk := road_len(door, slot.stand) / DUTY_SPEED
 	slot.repl = p
@@ -1458,6 +1476,145 @@ func teardown() -> void:
 
 
 # --- reads (they change nothing) ---
+
+## Mission Talk: who is who tonight and which of TALK_MOMENTS are true now. Read only; MissionTalk adds its own moments.
+func talk_cast(cast: TalkCast) -> void:
+	_talk_platform(cast)
+	_talk_accuser(cast)
+	_talk_magistrate(cast)
+	_talk_hesta(cast)
+	_talk_crowd(cast)
+	if clock() >= TRIAL_AT and _blocked() and not ledger.won():
+		cast.now[&"stuck"] = true
+	if _running:
+		cast.now[&"trial"] = true
+		cast.left = trial_left() / maxf(rules.clock_rate, 0.01)
+
+
+## `v` lives, is out of doors and has not left the town: somebody who can be seen speaking.
+func _talk_there(v: Variant) -> bool:
+	return _alive(v) and not (v as Person).inside and not is_leaving(v) and not Walls.outside((v as Person).ground_pos)
+
+
+## Puts every one of `list` who is there into `role`.
+func _talk_put(cast: TalkCast, role: StringName, list: Array) -> void:
+	for v: Variant in list:
+		if _talk_there(v):
+			cast.put(role, v)
+
+
+func _talk_accuser(cast: TalkCast) -> void:
+	_talk_put(cast, &"warden", escort_of_accuser)
+	var slot := _slot(&"accuser")
+	if slot.is_empty():
+		return
+	_talk_put(cast, &"accuser", [slot.holder])
+	var first: Variant = slot.orig
+	if bool(slot.get("lost_alive", false)) or _alive(first) and _who(first, slot.stand) == Who.GONE:
+		cast.now[&"accuser_gone"] = true
+	elif not _alive(first):
+		cast.now[&"accuser_dead"] = true
+	if clock() < ACCUSER_AT:
+		if not _accuser_left and _who(first, accuser_from) == Who.PRESENT and _talk_warden_near(first as Person):
+			cast.now[&"before"] = true
+	elif _who(slot.holder, slot.stand) == Who.PRESENT:
+		cast.now[&"preach"] = true
+	if bool(slot.called) and _who(slot.repl, slot.stand) == Who.PRESENT:
+		cast.now[&"deputy_here"] = true
+
+
+## One of the Accuser's wardens stands near `a`.
+func _talk_warden_near(a: Person) -> bool:
+	for w: Variant in escort_of_accuser:
+		if _talk_there(w) and (w as Person).ground_pos.distance_to(a.ground_pos) <= ESCORT_R:
+			return true
+	return false
+
+
+func _talk_magistrate(cast: TalkCast) -> void:
+	var slot := _slot(&"magistrate")
+	if slot.is_empty():
+		return
+	var v: Variant = slot.holder
+	if bool(slot.called) and _who(slot.repl, slot.stand) == Who.PRESENT:
+		cast.now[&"second_here"] = true
+	if dazed(v):
+		cast.now[&"thrown"] = true
+	if not _talk_there(v):
+		return
+	cast.put(&"magistrate", v)
+	var p := v as Person
+	if p == deck_man:
+		cast.now[&"judge_up"] = true
+	elif p.ground_pos.distance_to(slot.stand) > PRESENT_R:
+		cast.now[&"judge_walks"] = true
+
+
+func _talk_hesta(cast: TalkCast) -> void:
+	_talk_put(cast, &"guard", escorts)
+	if not _hesta_set:
+		return
+	cast.near[&"witness"] = cell_door
+	if _hesta_out:
+		cast.now[&"out"] = true
+	if _hesta_dead or not _hesta_out and not _alive(hesta):  # once out she leaves the map, and that is no death
+		cast.now[&"hesta_dead"] = true
+		return
+	if not _alive(hesta):
+		return
+	if not hesta.inside:
+		cast.put(&"hesta", hesta)  # also outside the walls: her word as she gets away
+	if not _march_started:
+		if hesta.inside:
+			cast.now[&"cell"] = true
+			cast.voices[&"hesta"] = cell_door
+	elif not _hesta_out and not hesta.inside:
+		if _hesta_free:
+			cast.now[&"free"] = true
+		elif hesta.ground_pos.distance_to(hesta_stand) > PRESENT_R:
+			cast.now[&"marched"] = true
+		elif not _running:
+			cast.now[&"square"] = true
+
+
+func _talk_crowd(cast: TalkCast) -> void:
+	var here := 0
+	for v: Variant in gathering:
+		if _talk_there(v) and _in_square(v) and (v as Person).mind != Person.Mind.FLEE:
+			cast.put(&"crowd", v)
+			here += 1
+	if _gathered and here >= TALK_CROWD:
+		cast.now[&"crowd"] = true
+		if _regathered:
+			cast.now[&"crowd_back"] = true
+
+
+## The carpenters and their platform. A fall counts once the director has noted it (_plat_was_standing), so the second one is never
+## read as the first.
+func _talk_platform(cast: TalkCast) -> void:
+	_talk_put(cast, &"carpenter", carpenters)
+	if _standing_now():
+		if _plat_breaks > 0:
+			cast.now[&"raised"] = true
+		elif _finished():
+			cast.now[&"built"] = true
+		elif _working() > 0:
+			cast.now[&"building"] = true
+	elif not _plat_was_standing:
+		if _plat_breaks > 1:
+			cast.now[&"fell_twice"] = true
+		elif _talk_rebuilds():
+			cast.now[&"fell"] = true
+		else:
+			cast.now[&"wrecked"] = true
+
+
+## The platform fallen once will be built up again: the rebuild runs, and a fall not yet judged (GRACE) is not too late for it.
+func _talk_rebuilds() -> bool:
+	if _plat_sealed or _rebuild_due < 0.0:
+		return false
+	return _plat_pending < 0.0 or clock() + _rebuild_left + REBUILD_WORK <= TRIAL_AT
+
 
 ## "" with one durable part: the first phase; "one" once exactly one part is durably broken (a second of another kind is the win).
 func hint_phase() -> String:

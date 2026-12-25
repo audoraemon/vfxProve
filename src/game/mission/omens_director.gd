@@ -81,8 +81,8 @@ const TALK_ROLES: Array[StringName] = [&"priest", &"people", &"explainer", &"bel
 	&"shocked"]
 ## Seconds of the sermon left from which it is `late`.
 const TALK_LATE := 45.0
-## The minds in which a priest is not his own master.
-const TALK_LOST := [Person.Mind.CONFUSED, Person.Mind.WHISPERED, Person.Mind.COMPELLED, Person.Mind.ASLEEP]
+## The minds in which a priest is there and yet not his own master.
+const TALK_LOST := [Person.Mind.CONFUSED, Person.Mind.WHISPERED]
 
 ## The night's layout stream (S15): a test sets it in Kit.world()'s `before`; else NightVariety.of(crowd, THREE_OMENS) at setup.
 var variety: NightVariety = null
@@ -114,6 +114,8 @@ var _explain: Array[Dictionary] = []
 var _low: Array[float] = []
 ## Each crowd's once-only walking replacement is spent.
 var _replaced: Array[bool] = []
+## The priests who stood at their crowd before it believed, by instance id. Only the talk reads it.
+var _preached := {}
 ## The priests on their way from the Temple, by instance id: {"crowd", "out": the clock he walks out at, "walk": the walk's seconds}.
 var _coming := {}
 ## When each crowd last saw a JUDGEMENT sign (-INF for never).
@@ -153,6 +155,7 @@ func _begin() -> void:
 			taken.append(priest)
 			_appoint_priest(i, priest)
 			_place(priest, _post_of[priest.get_instance_id()])
+			_preached[priest.get_instance_id()] = true
 	for i in spots.size():
 		var k := 0
 		for p in _lay_near(spots[i], crowd.citizens.size(), taken):
@@ -467,6 +470,7 @@ func _step_priests() -> void:
 			_bring_out(p, door)
 			p.go_duty(_post_of[id])
 		if not p.inside and p.ground_pos.distance_to(_post_of[id]) <= ARRIVE_POST:
+			_note_preacher(id, int(c.crowd))
 			_coming.erase(id)
 
 
@@ -521,11 +525,19 @@ func on_toll() -> void:
 ## A coming priest stands at his post now.
 func _arrive_now(p: Person) -> void:
 	var id := p.get_instance_id()
+	if _coming.has(id):
+		_note_preacher(id, int((_coming[id] as Dictionary).crowd))
 	_coming.erase(id)
 	var post: Vector2 = _post_of[id]
 	if p.inside:
 		_bring_out(p, post)
 	_place(p, post)
+
+
+## A priest has come to crowd `i`: noted if it does not believe yet.
+func _note_preacher(id: int, i: int) -> void:
+	if ledger.kind_of(i) == &"":
+		_preached[id] = true
 
 
 ## Everyone at work for the night: every crowd's people and every priest (a new one or a townsman come to see is none of them).
@@ -643,14 +655,14 @@ func _talk_sermon(cast: TalkCast, open: Array[int]) -> void:
 		cast.now[&"two_priests"] = true
 
 
-## The people of one crowd that believes, and the priest who preached to them, while he is his own man (not one still on his way).
+## The people of one crowd that believes, and the priest who preached to them before they did, while he is his own man.
 func _talk_believers(cast: TalkCast, believing: Array[int]) -> void:
 	var i := _talk_nearest(cast, believing)
 	if i < 0:
 		return
 	_talk_put(cast, &"believer", crowds[i])
 	for v: Variant in priests[i]:
-		if _talk_there(v) and not is_coming(v as Person) and (v as Person).mind in HarvestDirector.GUARD_MINDS:
+		if _talk_there(v) and _preached.has((v as Person).get_instance_id()) and (v as Person).mind in HarvestDirector.GUARD_MINDS:
 			cast.put(&"beaten", v)
 
 
@@ -670,7 +682,7 @@ func _talk_flock(cast: TalkCast, open: Array[int]) -> void:
 				continue
 			living = true
 			var p := v as Person
-			astray = astray or _talk_there(p) and p.ground_pos.distance_to(spots[i]) <= CIRCLE and (p.mind in TALK_LOST or p.held_by_god())
+			astray = astray or _talk_there(p) and p.ground_pos.distance_to(spots[i]) <= CIRCLE and p.mind in TALK_LOST and p.state == DummyEnemy.State.WANDER
 		if not living:
 			gone.append(i)
 		elif astray:

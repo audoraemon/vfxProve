@@ -22,6 +22,7 @@ static func run(t) -> void:
 	_believe(t)
 	_priest_gone(t)
 	_priest_lost(t)
+	_late_priest(t)
 	_two_priests(t)
 	_alone(t)
 	_judged(t)
@@ -154,9 +155,6 @@ static func _believe(t) -> void:
 	p.inside = true
 	t.check(_got(d, &"beaten").is_empty(), "nor one indoors")
 	p.inside = false
-	d._coming[p.get_instance_id()] = {"crowd": 1, "out": 0.0, "walk": 1.0}
-	t.check(_got(d, &"beaten").is_empty() and _got(d, &"newpriest") == [p], "nor one still on his way from the Temple")
-	d._coming.clear()
 	var one := d.crowds[1][0] as Person
 	one.inside = true
 	t.check(not _got(d, &"believer").has(one) and _got(d, &"believer").size() == 11, "a believer indoors says nothing")
@@ -208,6 +206,12 @@ static func _priest_lost(t) -> void:
 	for mind: Person.Mind in OmensDirector.TALK_LOST:
 		p.mind = mind
 		t.check(_is(d, &"priest_lost") and _holds(d, &"flock", d.crowds[2]) and not _is(d, &"no_priest"), "not his own man (%d)" % mind)
+	p.state = DummyEnemy.State.PULLED
+	t.check(not _is(d, &"priest_lost") and not _is(d, &"no_priest"), "lifted: neither moment")
+	p.state = DummyEnemy.State.WANDER
+	for mind: Person.Mind in [Person.Mind.ASLEEP, Person.Mind.COMPELLED]:
+		p.mind = mind
+		t.check(not _is(d, &"priest_lost") and not _is(d, &"no_priest"), "asleep or compelled: neither moment (%d)" % mind)
 	Kit.arrive(p, d.spots[2] + Vector2(OmensDirector.CIRCLE + 1.0, 0.0))
 	t.check(not _is(d, &"priest_lost") and not _is(d, &"no_priest"), "far from his post: not this moment")
 	Kit.arrive(p, d.spots[2])
@@ -216,6 +220,48 @@ static func _priest_lost(t) -> void:
 	p.inside = false
 	p.mind = Person.Mind.DUTY
 	t.check(not _is(d, &"priest_lost") and _got(d, &"flock").is_empty(), "his own man again")
+	ClarityKit.done(s)
+
+
+## A priest who reaches a crowd that already believes never preached to it.
+static func _late_priest(t) -> void:
+	# A replacement who walks in after the belief.
+	var s := _world()
+	var d := Omens._d(s)
+	(s.crowd as Crowd)._field.kill(d.priests[1][0] as Person, &"doom")
+	Tier2Kit.run(s, 0.3)
+	var next := d.priests[1][0] as Person
+	Omens._believe(d, 1, &"madness")
+	t.check(_got(d, &"beaten").is_empty(), "still in the Temple: not beaten")
+	d._bring_out(next, d.lantern_door())
+	Kit.arrive(next, d.post_of(next))
+	Tier2Kit.run(s, 0.6)
+	t.check(not d.is_coming(next) and _got(d, &"beaten").is_empty() and not _got(d, &"newpriest").has(next), "walked in late: not beaten")
+	ClarityKit.done(s)
+	# The bell's second priest: the one who did preach there still is beaten.
+	s = _world()
+	d = Omens._d(s)
+	var lw := LanternWatch.new().setup(s.rules, s.crowd, s.town, null, LanternWatch.KIND_OMEN)
+	(s.rules as Rules).lantern = lw
+	var first := d.priests[0][0] as Person
+	lw.on_toll()
+	var second := d.priests[0][1] as Person
+	Omens._believe(d, 0, &"death")
+	d._bring_out(second, d.lantern_door())
+	Kit.arrive(second, d.post_of(second))
+	Tier2Kit.run(s, 0.6)
+	t.check(not d.is_coming(second) and _holds(d, &"beaten", [first]), "by the bell, after the belief: only the first is beaten")
+	ClarityKit.done(s)
+	# Arrived before the belief: he preached there.
+	s = _world()
+	d = Omens._d(s)
+	lw = LanternWatch.new().setup(s.rules, s.crowd, s.town, null, LanternWatch.KIND_OMEN)
+	(s.rules as Rules).lantern = lw
+	lw.on_toll()
+	second = d.priests[0][1] as Person
+	d._arrive_now(second)
+	Omens._believe(d, 0, &"death")
+	t.check(_holds(d, &"beaten", d.priests[0]), "arrived before it: both are beaten")
 	ClarityKit.done(s)
 
 

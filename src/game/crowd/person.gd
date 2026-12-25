@@ -3983,6 +3983,8 @@ func _design() -> String:
 		_design_key = key
 		_design_name = PeopleArt.design_named(design_wanted, soldier) if design_wanted != "" \
 			else PeopleArt.design_for(soldier, role, corps, _look)
+		if design_wanted == "" and not soldier and role != CitizenProfile.Role.MAYOR and role != CitizenProfile.Role.NOBLE:
+			_design_name = PeopleArt.dyed(_design_name, stagger_key())  # (who has a part to play wears what he is known by)
 		_design_info = PeopleArt.info(_design_name)
 		_design_taller = PeopleArt.extra_height(_design_name)
 	return _design_name
@@ -4289,8 +4291,9 @@ func _draw_sprite(lift: int, top_only: int) -> void:
 	# The guised (Corpse Guise) wear the walking dead's grey, as Death's zombies do (DeathParts.ZOMBIE_TINT), and the withering
 	# its own (Withering.TINT); still one batch.
 	var grey := _grey() if state != State.DEAD else 0
-	draw_texture_rect_region(atlas, dst, src,
-		Withering.TINT if grey == 2 else (DeathParts.ZOMBIE_TINT if grey == 1 else Color.WHITE))
+	var skin := Withering.TINT if grey == 2 else (DeathParts.ZOMBIE_TINT if grey == 1 else Color.WHITE)
+	draw_texture_rect_region(atlas, dst, src, skin)
+	PeopleArt.draw_cloth(self, _design_info, row, (code >> 7) % n, dst, skin, src.size.y)
 	var tint := _sprite_tint()
 	if tint.a > 0.01:
 		draw_texture_rect_region(atlas, dst, sil, tint)

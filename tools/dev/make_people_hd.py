@@ -10,8 +10,10 @@ Usage (from the project root):
 Packing writes atlas.png and manifest.json in the people atlas's layout (tools/dev/make_people_atlas.py): a block of PACKED x 4 facings by 8
 frames, and its white silhouettes beside it. A direction not drawn is its partner mirrored; a state not drawn shows the design's idle (a
 walk shows his run, and a run his walk) and is left out of `own`, so a person keeps the fallbacks it has today.
+The townspeople's clothes are packed once more by themselves, in greys, for PeopleArt's dyes (make_people_hd.json's "cloth": which colours they are).
 """
 import argparse
+import collections
 import colorsys
 import glob
 import json
@@ -315,6 +317,108 @@ def stand_in(design, state, d):
     return (own_frames(design, other, d) if other else []) or own_frames(design, "idle", d) or [rotation(design, d)]
 
 
+def rgb(text):
+    return tuple(int(text[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def light(c):
+    return 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2]
+
+
+# How unlike every colour of the standing poses a pixel may be and still be sorted, and a patch of how many pixels at most is hair or skin when how much of
+# its ring is.
+FAR_COLOUR, NEAR_COLOUR, HAIR_PATCH, HAIR_RING = 60, 12, 9, 0.5
+
+
+def clothes_of(design):
+    """What clothes() needs of a design: every colour of its standing poses, its clothes' own colours, those they may share with hair or skin, and the
+    light of the brightest cloth."""
+    about = CLIPS["cloth"][design]
+    sure, shade = {rgb(c) for c in about["sure"].split()}, {rgb(c) for c in about["shade"].split()}
+    known = set(sure | shade)
+    high, all_of = collections.Counter(), collections.Counter()
+    for d in ("south-east", "north-east"):
+        im = rotation(design, d)
+        top = im.getbbox()[1]
+        all_of.update(q[:3] for q in im.get_flattened_data() if q[3])
+        high.update(q[:3] for q in im.crop((0, top, im.width, top + 11)).get_flattened_data() if q[3])
+    known |= set(all_of)
+    # Hair, skin and a hood: what is mostly up at the head, but for the outline.
+    head = {c for c, n in high.items() if n >= all_of[c] * 0.6 and light(c) > 30} - sure - shade
+    return {"known": sorted(known), "sure": sure, "shade": shade, "head": head, "top": light(rgb(about["bright"])), "seen": {}}
+
+
+def clothes(im, about, strict=False):
+    """The clothes of a frame alone, in greys that a dye is laid over: the pixels nearest to one of the clothes' colours. A patch without a colour that
+    is the clothes' alone, or a small one with mostly hair and skin round it, is hair or skin in the same brown, and is left out; so is what is like no
+    colour of the standing poses (tears, sweat, sparks). `strict`: the colours shared with hair must match (a wooden bucket is close to them)."""
+    px, part, near_to = im.load(), {}, {}
+    for y in range(im.height):
+        for x in range(im.width):
+            r, g, b, a = px[x, y]
+            if a:
+                c = (r, g, b)
+                if c not in about["seen"]:
+                    about["seen"][c] = min(about["known"], key=lambda k: sum((i - j) ** 2 for i, j in zip(k, c)))
+                near = about["seen"][c]
+                if sum((i - j) ** 2 for i, j in zip(near, c)) > (NEAR_COLOUR if strict and near in about["shade"] else FAR_COLOUR) ** 2:
+                    continue
+                near_to[(x, y)] = near
+                if near in about["sure"] or near in about["shade"]:
+                    part[(x, y)] = near in about["sure"]
+    out = Image.new("RGBA", im.size, (0, 0, 0, 0))
+    patches = []
+    while part:
+        at, sure = part.popitem()
+        todo, patch, own = [at], [], sure
+        while todo:
+            cx, cy = todo.pop()
+            patch.append((cx, cy))
+            for to in [(cx + i, cy + j) for i in (-1, 0, 1) for j in (-1, 0, 1)]:
+                if to in part:
+                    own = part.pop(to) or own
+                    todo.append(to)
+        if own:
+            patches.append(patch)
+    patches.sort(key=len, reverse=True)
+    for i, patch in enumerate(patches):
+        inside = set(patch)
+        ring = {(cx + i, cy + j) for cx, cy in patch for i in (-1, 0, 1) for j in (-1, 0, 1)} - inside
+        # (the largest is always clothes, or a fall would lose its colour for a frame)
+        if i > 0 and len(patch) <= HAIR_PATCH and sum(near_to.get(p) in about["head"] for p in ring) >= HAIR_RING * len(ring):
+            continue
+        for at in patch:
+            v = min(255, round(255 * (light(px[at][:3]) / about["top"]) ** 0.85))
+            out.putpixel(at, (v, v, v, 255))
+    return out
+
+
+def pack_clothes(atlas, manifest, room):
+    """The clothes of the townspeople, for PeopleArt's dyes: the moves a design has, front and back view (the other two are their mirror image), put in
+    the columns the atlas has left (`room`: [x, y, height], a block wide), so that they cost no memory."""
+    for design in sorted(CLIPS["cloth"], key=lambda d: -sum(bool(own_frames(d, s, "south-east")) for s in PACKED)):
+        about = clothes_of(design)
+        held = [s for s in PACKED if all(own_frames(design, s, d) for d in DIRS)]
+        if "idle" not in held:
+            held.insert(0, "idle")
+        high = len(held) * 2 * CELL
+        column = next((c for c in room if c[2] >= high), None)
+        if column is None:
+            sys.exit("no room for the clothes of " + design)
+        x, y = column[0], column[1]
+        column[1] += high
+        column[2] -= high
+        for si, state in enumerate(held):
+            for dj, d in enumerate(("south-east", "north-east")):
+                for fi, f in enumerate(own_frames(design, state, d)[:COLS]):
+                    atlas.paste(clothes(f, about, state == PACKED[-1]), (x + fi * CELL, y + (si * 2 + dj) * CELL))
+        # The row of each move: one it has not shows what its body shows (stand_in()).
+        other = {"walk": "run", "run": "walk"}
+        rows = [held.index(s if s in held else other[s] if other.get(s) in held else "idle") for s in PACKED]
+        manifest["designs"][design]["cloth"] = {"at": [x, y], "rows": rows + [rows[PACKED.index("work")]] * len(CREW)}
+        print("clothes", design, [x, y], len(held), "moves")
+
+
 def flip(im, design):
     """Mirrored about the foot, so both sides stand on the same point."""
     _, size, foot = place_of(design)
@@ -374,6 +478,9 @@ def pack():
     white = ((k % ACROSS) * 2 * block_w, (k // ACROSS) * block_h)
     atlas.paste(Image.new("RGBA", (8, 8), (255, 255, 255, 255)), white)
     manifest["white"] = list(white)
+    # The columns left: beside and under the white square, and what follows it in its row.
+    room = [[x, white[1], block_h] for x in range(white[0] + block_w, atlas.width, block_w)] + [[white[0], white[1] + CELL, block_h - CELL]]
+    pack_clothes(atlas, manifest, room)
     atlas.save(HD / "atlas.png")
     manifest["big"] = pack_big()
     (HD / "manifest.json").write_bytes(json.dumps(manifest, indent=1).encode("utf-8"))

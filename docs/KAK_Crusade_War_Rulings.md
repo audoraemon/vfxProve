@@ -71,7 +71,7 @@ Ruling: CW-P4 - The Champion is felled by powers, not blades: his health is 40 (
 Ruling: CW-P5 - Our archers stand in a rank 1.5 behind the spear line (not on the hill): crossbows reach 7, so on the hill the line was shot at unanswered. (`WarField.archer_spots()` was unused and is removed.)
 Ruling: CW-P6 - Two balance knobs the headless sims needed: the militia's blows land half as often as a crusader's (`MILITIA_BLOW`, through `WarSquad.blow_base`) and crusader footmen have 2.5 times the unit table's health (`PLATE`). The unit tables are untouched.
 Ruling: CW-P7 - The militia's blades never choose the ram's crew (`WarSquad.prefer` returns `SKIP_RANK`); only a power stops the ram. Without this the line killed the crew at the gate and the ram stalled, so doing nothing could not lose by the gate. They take fighters before bearers, priests and the Champion.
-Ruling: CW-P8 - The spear line stands at x 31 (`LINE_X`), the archers 1.5 and the brawlers 2.5 behind it, the veterans (when the muster has any) at the gate front. Doing nothing loses by the gate at 232.0 s on seeds 1-3 (NIGHT look, Aldermere 39 v 117).
+Ruling: CW-P8 - The spear line stands at x 31 (`LINE_X`), the archers 1.5 and the brawlers 2.5 behind it, the veterans (when the muster has any) at the gate front. Doing nothing loses by the gate at 232.0 s on seeds 1-3 (NIGHT look, Aldermere 39 v 117). **[The line at x 31 replaced by BL-6]**
 Ruling: CW-P9 - Priests and bearers are single-figure GUARD squads that follow their host body squad (`_escort`): a priest 1.5 + depth behind and 2.5 aside by turns (so three neighbouring rings never fall within 3.2), a bearer 7 + depth behind (out of the blades' reach until the host breaks). The last priest stands with the Champion.
 Ruling: CW-P10 - The host breaks camp at 25 s (`HOST_MOVES_AT`); the brawlers (20 s) and the second wave (120 s) keep the spec's stage times, the knights and the Champion too (150 s, or crusade morale 50).
 Ruling: CW-P11 - New neutral director hooks `MissionDirector.row_marks()` and `row_colours()` (both `{}`); the Hud reads them to tick the four steps and to colour the two morale bars with the side colours. Other missions are unchanged.
@@ -373,19 +373,19 @@ _Replaced by Crusade War 4: there is no Deploy panel now (kept as history)._
 
 ## Crusade War 3
 
-- **CW3-3 (rank-1 lean).** In a held line the front rank fights with the side's leash (ours 0.5, Halcyon 0.8); rank 1 may engage with a leash of `REAR_LEAN` 0.25; deeper ranks wait in slot and step up (file first).
+- **CW3-3 (rank-1 lean).** In a held line the front rank fights with the side's leash (ours 0.5, Halcyon 0.8); rank 1 may engage with a leash of `REAR_LEAN` 0.25; deeper ranks wait in slot and step up (file first). **[Replaced by BL-10]**
 - **CW3-9 (veterans).** `VET_FRONT` is 0.3 (was 1.8): the veterans are the front rank's centre, half a step before the spears. A foe at contact is then still in reach of the line's ends.
-- **CW3-10 (flank guard).** The charge brawlers are two half-squads, one behind each end of the line (0.85 of the brawlers' span), with `loose_leash` `FLANK_REACH` 5.0.
+- **CW3-10 (flank guard).** The charge brawlers are two half-squads, one behind each end of the line (0.85 of the brawlers' span), with `loose_leash` `FLANK_REACH` 5.0. **[Replaced by BL-15]**
 - **CW3-T1 (standing dress).** A halted lead (under 0.05 u/s) lets figures dress at `DRESS_CAP` x march, never under `DRESS_MIN`, so a line forms in seconds. `LONE_DIGEST` re-pinned.
 - **CW3-T2 (leash and blows).** A figure with a leash does not turn on its attacker by itself (`hurt()`); the leash decides who fights. Plain `hold_line` squads are locked like anchored ones.
 - **CW3-T3 (contact).** Halcyon's foot halts `CONTACT_GAP` 0.9 before our front rank (`VET_FRONT` + gap when veterans stand). The old `back` key of the pikes and `WarDeploy.host_target` are stale.
 - **CW3-16 (archers on the wall).** Every F2 figure stands on `WarWallWalk.slots()` from the start at every position, in two perched squads (north, south of the gate); the first n slots fill front rank first, nearest the gate first, north and south in turn (ten archers: five a side). `F2:shoot` left `WarBattalion.GROUPED`; the deploy rows place the footmen only (`anchors.archers` is the walk's middle, `archers_span` its half length, never a row). A figure on the walk is set down (`wrap_to`, `hold_ground`), drawn `deck_h` up at `z_index` 1, and is `braced`: a blow does not shove him (the wall is solid to the grid, a shove would walk him off the walk).
-- **CW3-17 (wall archers' reach and aim).** `WALL_REACH_BONUS` 3.0 at every position (reach 10), applied at spawn and again by every `_stand_at`. `_prefer_wall_archer` ranks the tower's landed load 0, a crossbowman 1, a rider or knight 2, the rest 3 (the old fighter ranking within each); engine crews stay skipped.
-- **CW3-19 (the hill).** `HILL_LINE` (9, -12.6), the hill's south crest; `HILL_ARCHERS`, `HILL_REACH` and `UPHILL_BOLT` are gone; `uphill_blow` 0.75 cuts every Halcyon blow at a figure on the hill, `uphill_pace` 0.7 stays. Words: the spec's "Hold the crest ... strike weaker" names two powers to `MissionVerbs` (hold, strike), so the card reads "Stand on the crest: foes climb slowly and fight weaker uphill."
+- **CW3-17 (wall archers' reach and aim).** `WALL_REACH_BONUS` 3.0 at every position (reach 10), applied at spawn and again by every `_stand_at`. `_prefer_wall_archer` ranks the tower's landed load 0, a crossbowman 1, a rider or knight 2, the rest 3 (the old fighter ranking within each); engine crews stay skipped. **[The reach bonus replaced by BL-6]**
+- **CW3-19 (the hill).** `HILL_LINE` (9, -12.6), the hill's south crest; `HILL_ARCHERS`, `HILL_REACH` and `UPHILL_BOLT` are gone; `uphill_blow` 0.75 cuts every Halcyon blow at a figure on the hill, `uphill_pace` 0.7 stays. Words: the spec's "Hold the crest ... strike weaker" names two powers to `MissionVerbs` (hold, strike), so the card reads "Stand on the crest: foes climb slowly and fight weaker uphill." **[Replaced by BL-7]**
 - **CW3-20 (the tower on the wall).** When the tower docks, `WarWallWalk.give_way` moves the archers near the dock along the walk (the director's glide at `DECK_PACE`, the walk clip shown through `walk_anim_until`). The landed load and the archers trade blows from the director's look: each strikes the nearest figure of the other side within `DECK_REACH` at his own swing time for his squad's blow (`WarSquad.blow_of`), `hurt(blow, null)`, no path, no Person fight. The load's figures are `braced` too (`WarTower.station`).
 - **CW3-21 (the catapult's rota).** `WarCatapult.wall_turn()` is true on the 1st, 3rd, ... stone aimed (`_aimed`, counted when a stone is aimed, never when the provider is only asked). On a wall turn the stone goes to the side with most living archers within `CATAPULT_REACH` (north on a tie), at the archer nearest the middle of that side's archers; with no archer in reach the stone keeps CW2's largest block. A stone on the walk hurts every figure up there within `STONE_R`, both sides (the landed load as well as the archers), and nobody on the ground below. Banner "THE CATAPULT TURNS ON THE WALL" the first time.
 - **CW3-22 (crossbows at the gate).** At the gate each crossbow squad of a block (or the one squad) walks to a `FLANK_SHOT` stand when the block reaches its last waypoint: the first to the north stand, the last to the south, a single squad to the nearer, a second at the same stand one pace behind; they leave the block (`release`) and shoot there (`_prefer_crossbow`: the wall archers first, then the figures at the line's ends). A bolt at a figure on the walk keeps `WALL_COVER` 0.6 (every position; blades are not cut). At the ford and the hill nothing changes (7 before the line).
-- **CW3-23 (riders and knights).** The riders ride at our Prophet while he lives, then at the rear rank's figure nearest them; the knights at the ford and the hill charge a goal read each look: the rear-rank figure of our line nearest the squad. The knights at the gate charge as before. `_archer_centre` now means the middle of the wall archers.
+- **CW3-23 (riders and knights).** The riders ride at our Prophet while he lives, then at the rear rank's figure nearest them; the knights at the ford and the hill charge a goal read each look: the rear-rank figure of our line nearest the squad. The knights at the gate charge as before. `_archer_centre` now means the middle of the wall archers. **[The ford and hill clause replaced by BL-7, the riders' goal by BL-20]**
 - **CW3-24 (the walk clip).** The director's glide along the wall walk shows the walk clip every frame (`Person.show_walk(WarTower.WALK_SHOW)`), as the tower's ramp does.
 - **CW3-T6 (shots from the wall).** `WarShots.add` takes two optional lifts (`up_from`, `up_to`, screen pixels): a shot from or at a figure on the walk starts or ends `deck_h` up; a stone aimed at the walk ends there. Neutral 0 for every ground shot.
 - **CW-W8 on the wall (CW3 task 3 fix).** A frenzy death of ours was spared only when the kill kind was not `frenzy`; a hound's bite (`hurt_from`), a maddened friend's blow, and a power's own frenzy kill (the Grave Tide slam) all use `frenzy`, so they killed wall archers (Passage `houndgate`: 6). `spares_from_god` now spares a `frenzy` death unless Halcyon's own figure dealt it (`Person.blow_side`, set only while `hurt()` hands the death on) or it is his stone or deck blow (`CrusadeDirector._weapon_blow`). It reads the figure, not the place, so every figure of our host is spared by every power, perched or not.
@@ -419,14 +419,14 @@ _Replaced by Crusade War 4: there is no Deploy panel now (kept as history)._
 ### Crusade War 3, spec section 14 (the design rulings, as binding text; 2026-12-18)
 Ruling: CW3-1 - (user) Foot squads march at the steady pace of today and charge at 1.2x only for the last 6 units; mounted figures (knights, the Champion, riders) gallop at 1.6x; overrides the charge pace in CW-P20 and CW-P16's push.
 Ruling: CW3-2 - Every War Field figure's speed is capped through a neutral Person.speed_cap set by its squad: dressing at 1.15x its lead, fighting at its squad's march speed, crews at 1.25x their engine, a rout at 1.3x the march; a power's panic is not capped.
-Ruling: CW3-3 - (user) Our footmen hold one shield line: the front rank fights, the spears' second rank strikes from its slots, every rank behind waits; overrides CW-L2's "a foe at a rear figure's blade draws him out" for our line.
-Ruling: CW3-4 - A fighter on the War Field is leashed to his slot (ours 0.5, Halcyon's 0.8, loose units 1.2) and never chases beyond it.
+Ruling: CW3-3 - (user) Our footmen hold one shield line: the front rank fights, the spears' second rank strikes from its slots, every rank behind waits; overrides CW-L2's "a foe at a rear figure's blade draws him out" for our line. **[Replaced by BL-10]**
+Ruling: CW3-4 - A fighter on the War Field is leashed to his slot (ours 0.5, Halcyon's 0.8, loose units 1.2) and never chases beyond it. **[For our fighting rows replaced by BL-10]**
 Ruling: CW3-5 - A hole in the front rank is filled by the man behind it in the same file first; with no rear left the line shortens from its ends.
 Ruling: CW3-6 - A pressed front file bends back up to 1.2 and eases forward when the pressure goes; bend moves slots only, no fight number.
 Ruling: CW3-7 - (user) A broken line is a visible event: a member squad that breaks (CW-L5) raises "THE LINE BREAKS ON THE LEFT/IN THE CENTRE/ON THE RIGHT", a cue and a shake; the block closes up; a rallied member stands behind the block's end and does not rejoin.
 Ruling: CW3-8 - Halcyon's foot ends every march and charge in line with its front rank 0.9 before ours and holds there under PRESS; overrides the CW-P20 push's end point (it no longer aims inside our line).
 Ruling: CW3-9 - Our veterans are the centre of the front rank; overrides CW-L6's "a shield rank before the spear line".
-Ruling: CW3-10 - Our brawlers are the line's flank guard, two halves behind its ends, going out only at a foe within 5 of their post; overrides CW-P10's brawler stage and CW-P14's BRAWL_REACH run-out.
+Ruling: CW3-10 - Our brawlers are the line's flank guard, two halves behind its ends, going out only at a foe within 5 of their post; overrides CW-P10's brawler stage and CW-P14's BRAWL_REACH run-out. **[Replaced by BL-15]**
 Ruling: CW3-11 - (user) The ground is textured from PixelLab isometric floor tiles assembled into seamless screen-space swatches and painted in the one bake by a shader over a CPU zone map; the CW2 palette painting is the fallback when no swatch file exists.
 Ruling: CW3-12 - The stream's water scrolls in one overlay quad (one draw); the ford and the baked water under it stay still.
 Ruling: CW3-13 - (user) The field's dressing is baked (flat litter), low (one layer under every figure, no blocker) or tall (sorted, a WalkGrid blocker off the battle lane), within the budgets 600 / 160 / 24; a piece that fails a clearance is dropped, never a road or a layout moved.
@@ -434,12 +434,12 @@ Ruling: CW3-14 - New dressing set names draw through stand-ins from the existing
 Ruling: CW3-15 - The town's name plate sits on the gatehouse lintel (30 px up, 76 x 14), sorted with the gate.
 Ruling: CW3-16 - (user) Every archer of ours stands on the wall walk beside and above the gate at every deploy position; archers form no block; overrides CW2-1 for our archers, CW-P5, CW-P8's archer rank and CW-L9's archer line.
 Ruling: CW3-17 - The wall walk is WarWallWalk's slots (x 36.2 and 36.9, y +-3 to +-11 step 1, clear of the wall towers), drawn 72 px up; its figures are set down, never pathed; moves along it are the director's glide.
-Ruling: CW3-18 - Wall archers reach 3.0 farther and shoot a landed load, crossbows, riders and knights before the line's contact; engine crews stay skipped (CW-P7, CW2-T6d).
-Ruling: CW3-19 - (my call) Deploy positions place the footmen only; HILL's line stands on the hill's south crest at (9, -12.6) where every Halcyon blow at a figure on the hill keeps 0.75 and climbing keeps 0.7; HILL_ARCHERS and HILL_REACH are gone; overrides CW2-6's hill row.
+Ruling: CW3-18 - Wall archers reach 3.0 farther and shoot a landed load, crossbows, riders and knights before the line's contact; engine crews stay skipped (CW-P7, CW2-T6d). **[The reach of 3.0 replaced by BL-6]**
+Ruling: CW3-19 - (my call) Deploy positions place the footmen only; HILL's line stands on the hill's south crest at (9, -12.6) where every Halcyon blow at a figure on the hill keeps 0.75 and climbing keeps 0.7; HILL_ARCHERS and HILL_REACH are gone; overrides CW2-6's hill row. **[Replaced by BL-7]**
 Ruling: CW3-20 - (user) A docked tower makes the archers near its dock give way along the walk; its landed load and the archers next to it trade blows on the walk (director-run, reach 1.1).
 Ruling: CW3-21 - (user) While archers stand on the walk in its reach, every second stone (the first included) falls on the wall side with the most archers; overrides CW2-20's target and CW2-T6h.
 Ruling: CW3-22 - (user) At the gate Halcyon's crossbows split to two flank stands at (31.5, +-12.8) and shoot the wall archers first; a bolt at a figure on the walk keeps 0.6.
-Ruling: CW3-23 - The riders ride at our Prophet, then the rear of our line's nearer end, then our nearest block; the knights at the ford and the hill charge the line's nearer end; overrides CW2-21's archer target and CW2-T5c's knights clause.
+Ruling: CW3-23 - The riders ride at our Prophet, then the rear of our line's nearer end, then our nearest block; the knights at the ford and the hill charge the line's nearer end; overrides CW2-21's archer target and CW2-T5c's knights clause. **[The ford and hill clause replaced by BL-7, the riders' goal by BL-20]**
 Ruling: CW3-24 - A figure moved by a director's glide (the ramp, the wall walk) shows its walk clip through a neutral Person.walk_anim_until.
 Ruling: CW3-25 - Passage reaches 3/3 at the ford, the hill and level 7 through its scripted policy only (no number, no deploy cell unless the trace names the deploy).
 Ruling: CW3-26 - (user) Up to five veterans of a town are named; names are derived from the slot's seed, the town and an id, never stored; rank pips come from battles and kills.
@@ -487,7 +487,7 @@ Ruling: CW3-38 - All 101 crusade reference rows are re-recorded once after the l
 
 ## Crusade War 4 (2026-12-21 to 2026-12-24)
 
-Where an older section above speaks of the Deploy panel or of buying works with Faith, Crusade War 4 replaced it: the captains choose the position and build the works, and the god's Faith does not change. Where two lines below disagreed, only the later one is kept. A1-F, B1, D3 and so on are the task names.
+Where an older section above speaks of the Deploy panel or of buying works with Faith, Crusade War 4 replaced it: the captains choose the position and build the works, and the god's Faith does not change. Where two lines below disagreed, only the later one is kept. A1-F, B1, D3 and so on are the task names. **[The choice of a position is replaced by BL-7]**
 
 ### The user's decisions
 
@@ -495,7 +495,7 @@ Where an older section above speaks of the Deploy panel or of buying works with 
 - (user, 2026-12-22) Idle front men rest: a front-row man with no foe near stays a cheap rank that looks the same, and wakes when a foe comes close. Blocks keep their shape; fronts stay 150 and 50.
 - (user, 2026-12-22) The wrap: Halcyon's overhang walks round our sides and attacks; every god is balanced again.
 - (user, 2026-12-23) The frame rate is accepted: keep the full fronts and the resting (about 99 fps average in the bench's peak with no deaths; slowest 1% better than before the milestone).
-- (user, 2026-12-24) No wrap at the gate stand: our line with its back to our wall is never gone round (doing nothing won there with the wrap).
+- (user, 2026-12-24) No wrap at the gate stand: our line with its back to our wall is never gone round (doing nothing won there with the wrap). **[Replaced by BL-24: the line now steps out from the wall]**
 
 ### The plan
 
@@ -645,8 +645,8 @@ Where an older section above speaks of the Deploy panel or of buying works with 
 
 - D1: the Deploy panel and the `--faith` flag are removed.
 - D2: the captains' line is in the header of Prepare; the HOSTS row stays.
-- D2: a forced `--captains=<at>` uses the natural row if it stands there, else the first row that does.
-- D2: the line says "take" for the hill and "hold" elsewhere; "great host" from 600.
+- D2: a forced `--captains=<at>` uses the natural row if it stands there, else the first row that does. **[Replaced by BL-7]**
+- D2: the line says "take" for the hill and "hold" elsewhere; "great host" from 600. **[The hill and "hold" replaced by BL-7]**
 - D2: bench works stay at the gate, while the report still names the natural choice.
 - D3: builders are the last men of the line squads, hurry at 1.5 pace, and walk home after or when Halcyon is within 6.
 - D3: a half-built barricade shows as a frame, then broken; stakes hurt by progress; pots appear only when full.
@@ -674,7 +674,7 @@ Where an older section above speaks of the Deploy panel or of buying works with 
 ### Task Z1 (the wrap and the balance)
 
 - A pressing foot body of Halcyon's with half or more of its men past our end goes round and takes our side; engines, crews, escorts, priests, bearers, knights, halted bodies and hunts never wrap.
-- The first body before our line holds the front; later ones go round the nearer free end, one a side.
+- The first body before our line holds the front; later ones go round the nearer free end, one a side. **[Replaced by BL-24]**
 - A wrap needs clear ground for the whole body; a wrapper that fights nobody steps in to our men within 10.
 - Our line keeps its facing when wrapped; its end men fight the wrap.
 - OURS_BREAK is 0.8 (was 0.6); CAST_CAP is 25 (was 15); GOD_KILL_CAP is 10 (was 5). THEIRS_BREAK is unchanged.
@@ -713,3 +713,75 @@ Where an older section above speaks of the Deploy panel or of buying works with 
 - Z3: at a deck the engine nearer its end goes first. One that stands for good past the planks (at its place, at the gate, docked, or with no crew left) holds nobody up; one left on the
   planks bars them. A catapult whose place lies under a bridge sets up past it.
 - Z3, known: a few cracks still leave an engine standing (15 of 504 tried): one that runs nearly along the road, one that covers the dock or the gate's front, or a bridge more than 8 off.
+
+## Round 2: The Battle Line (2026-12-24 and 2026-12-25)
+
+Where a line above speaks of a hill or ford stand, of a line that waits at the gate, of one shield line with its rear waiting or of a flank guard of brawlers, this section replaces it. The design is `docs/superpowers/specs/2026-12-24-kak-battle-line-design.md`; the plan's own P1-P23 are folded into the lines below.
+
+### The user's decisions
+
+Ruling: BL-1 - (user) Our army stands before the gate, steps out to meet Halcyon and fights; a third of our foot must fight at a time, the rest rest or stand in reserve.
+Ruling: BL-2 - Only the crusade changes. Halcyon's sizes, waves, health, blows and commanders do not change, no god power's number changes, and the same muster gives the same battle. The user's standing orders stay: idle front men rest, the crossbows' two stands (CW3-22), army sizes and fronts of 150 and 50.
+
+### The shape of our line
+
+Ruling: BL-3 - Our line is three companies, left, centre and right, three rows deep; a company is one or two plain squads, not a battalion (left and right spears; the centre the veterans in front with spears behind, one grid, the spears moving up as veterans fall). The companies fold into one centre when an outer one would have fewer than 6 men or too few spears. Left is +`WarDeploy.side_of(facing)`.
+Ruling: BL-4 - Our fighters stay about 25 spears at the start and stand in the middle of the front row; ranks fill the ends and the rows behind and wake when a foe comes near. A company shows one banner and no ring or pennant of its own; a wide squad does not bend, and its ranks sort by strips of at most 4 files.
+Ruling: BL-5 - A hole is filled from the same file; a file with nobody left keeps its gap. "Standing" means the men still in the ranks: a broken squad's fighters are running. Archers the wall has no place for stand behind the centre's last row; a wide squad lends builders from its ranks first.
+Ruling: BL-6 - The line's home is x 28 (was 31); wall archers reach 5.0 farther (was 3.0); the stakes stand 5.0 ahead, the oil at x 20.5, the farm's stakes at x 22, our torch posts at x 30. The old strips at x 31 stay as scenery keep-clears, so the field is round 1's. The catapult's place is still measured from (31, 0). Replaces CW-P8's x 31 and CW3-18's 3.0.
+Ruling: BL-7 - The hill and ford stands are gone: the captains always stand before the gate and only choose works; an old save that names another stand loads and fights at the gate. Replaces CW3-19, CW3-23's ford and hill clause and the D2 words for the hill. `crossbow_flanks` stays in the commander's plan and nothing reads it.
+Ruling: BL-8 - `_anchors.line` stays the line's home; whoever asks where our front is now asks `CrusadeDirector.line_front()`. The Siege-master's halt, the shooters' stands, the brawl reach and the knights' charge are still measured from home.
+
+### Who fights
+
+Ruling: BL-9 - A column sent to a march or a charge forms where it stops; a block's foe is seen from any of its figures or ranks; our ranks' points are held inside the field (no new turning rule), and a rank walks no faster than 3.7.
+Ruling: BL-10 - Two rows fight (`FIGHT_ROWS`), their leash 1.5 (`LEASH_FIGHT`), and a man wakes for a foe within 2.4; a man out of the ranks counts the rows the fighters fill. A routing squad's ranks wake only on contact. The man at a blade wakes first. Replaces CW3-3 and, for these rows, CW3-4's 0.5.
+
+### Stepping out and turning in
+
+Ruling: BL-11 - The line steps out to a body within 7 of its front, at most 2.6, and goes home 3 s after the last one; only bodies before the line count. A body counts for a company when it lies before at least a third of the company's width or half its own (each company widened by 0.225 at a seam); for the whole line any overlap counts, up to a contact's gap inside the front row.
+Ruling: BL-12 - An outer company with nobody within 5 for 3 s, beside one that fights, turns in on that body's side, at most 7 from home, sliding up to 0.45 toward our line. It does not turn if another body would reach it first, if the ground would stop it more than 0.5 short, or while an engine is about to pass the spot. A drifted body keeps it while within 1.5.
+Ruling: BL-13 - Called back by a living body, a company turns again only when the others are 1.5 farther off and its target 1.5 farther before our front; 10 s of quiet at home forgets it. A broken or empty company is put at home, out of the line's span; a rallied one walks back to its place.
+Ruling: BL-14 - The line's leads walk at the slowest man's walk. A pit, crack or fire on the way stops a company, a stack or fence only at its end place. The line goes on past a pit or crack behind it after 2 s but waits for a fire as long as it burns. A company's squad on another errand keeps it.
+
+### The reserve
+
+Ruling: BL-15 - Our brawlers are two halves of a reserve posted 3.0 behind the line and 3.5 to each side, ranks behind their fighters 8 files wide inside |y| 5.5; they go where the line needs them. Replaces CW3-10's flank guard. (The Prophet's post is 3.0 behind.)
+Ruling: BL-16 - The calls, in order: a broken company's place, a body at an end, a worn company. A half leaves a worn company for a body at an end; a worn call needs the company touching; with both sides called the broken centre goes first and the second half never goes where the first is. A half out on an urgent errand keeps it.
+Ruling: BL-17 - A body is at an end when it stands beside or behind our front, has three men behind our rear row, or comes within 2 of the front with less than half its width before the line. A half stays at it until it is 11.6 (9 + 2.6) from every company, stands 0.9 short of its nearest man, and fewer than three men do not keep a half from a gone company's place.
+Ruling: BL-18 - In a worn company a half stands behind the files that lost most; in a company that turned in, in the place it left; in a gone company's place, a contact's gap before whoever came into it; in a hazard, on the last clear ground on the way. The reserve calls no bridge.
+Ruling: BL-19 - A half standing in the place of a gone or broken company is part of our front for the sharing: nobody new goes round our end past it. In the centre's place it is front but not the centre.
+Ruling: BL-20 - Halcyon's blades, riders included, do not choose a wall archer as their foe (a fault in round 1: the riders stood at the wall's foot for the rest of the night); the riders ride at the line. Replaces the riders' goal in CW3-23.
+
+### Halcyon at our front
+
+Ruling: BL-21 - Our front is shared: an arriving body takes a free stretch, else goes round a free end, else waits in rows. The first goes for our centre, the next for the company nearest its lane that nobody has; with nobody before the centre the inner body closes up to it. It asks for a place 34 before our front.
+Ruling: BL-22 - A place is as wide as the body's own places when first asked and keeps that width; held stretches are 0.225 wider at each end, so two overlap by at most 0.3 of the narrower. The last body with a place stands up to 28 deep rather than wider.
+Ruling: BL-23 - Nobody without a place stops on the ford; a body going round a hazard asks for no place until past it. In a standoff the waiting bodies are sent on. A turned-in company still counts as front at home. A squad that broke out of a block and rallied is a body of its own.
+Ruling: BL-24 - A body too deep for a free end waits; so does one that could only reach our flank through our line, and one standing beside others does not walk round behind them. A body already round stays there when a company turns in. Replaces "the first body holds the front, later ones go round" and the user's "no wrap at the gate stand" of 2026-12-24, which was for a line with its back to the wall.
+Ruling: BL-25 - The census's `through` counts only men who came through our front, not a body sent round our end or stepped in where a company was gone.
+
+### Engines and fire
+
+Ruling: BL-26 - The line opens a lane for the ram and the tower: 1.6 to each side, opened 4.0 before the front and shut 1.0 behind the rear row. A man in it goes to its nearer edge (the middle goes to our left) and that many rows back; every company it overlaps opens, each engine its own lane, and it leans with the engine's road.
+Ruling: BL-27 - An engine standing 5 s among our rows, or under 2.0 before them, keeps a narrower lane of 1.1; farther off it shuts. A broken company whose ranks stand keeps one; a turned, marching or gone one needs none. Halcyon's bodies make way for their own engines by a narrower, shorter lane.
+Ruling: BL-28 - A company that has turned in stays and gives up its end to an engine; the Prophet waits beside the road until it has passed, the reserve steps back 0.8, and a half called across the road waits on its side.
+Ruling: BL-29 - A fire arrow is not loosed while one of ours stands within the pot's burn radius plus 0.5.
+
+### The census and the checks
+
+Ruling: BL-30 - The census takes a row once a battle second: a row stands for the time since the row before, `rows` counts rows with the enemy near, `theirs` counts every squad of Halcyon's on the field, builders and the Prophet are not ours, and only men past the field's edge are counted.
+Ruling: BL-31 - A check that failed only because we now win stayed red until Task 10; a check of the old hill, ford or one shield line was changed with its reason named in its task's report.
+
+### Words and pictures
+
+Ruling: BL-32 - Mission Info has a card "Your line" (the live picture shows its front) before the captains'; the captains' card and words speak of works before the gate, their banner and line saying "form before the gate" (not "hold the gate"). The goal step "Hold the gate" stays: it is what we defend.
+Ruling: BL-33 - `cw4_shots.gd --case=line` takes each moment from the battle's own state. With no god Halcyon is never gone long enough for the walk home, so `--stage-back` fells his men before the line once it is out and takes that picture alone, labelled as staged.
+
+### Task 10: the balance
+
+(to be added)
+
+### Task 11: the frame rate
+
+(to be added)

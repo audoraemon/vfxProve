@@ -1,5 +1,6 @@
 class_name WarRanks
 extends RefCounted
+const BenchProf := preload("res://src/core/bench_prof.gd")
 ## The rank store of the Great Host (Crusade War 4, spec 5.2): the figures of a squad that are not fighters yet. A rank is a row in packed arrays, not a node: where it stands (its slot, its
 ## offset in the squad's frame, its world point), its health, its walk phase, its state. The squad owns one store; a WarRankLayer draws it in one batch. Pure: no node, no RNG, nothing is
 ## allocated per frame. Positions are the squad's lead plus the offset rotated to its facing, made when asked for (a rigid march moves every rank by one lead and costs nothing).
@@ -27,6 +28,11 @@ var design := ""
 ## How many files a row of ranks is, and the template slot index of the first rank (the front's own slots come before it).
 var files := 1
 var first_slot := 0
+## Crusade War 4 (the Battle Line, P3): how many places of the ranks' first row stand before the first of them (a company's fighters and, in the centre, its veterans hold the middle of a row and the ranks its
+## ends). 0, as ever, when the ranks begin a row of their own. Read only by file_of, row_of, place_of and file_x.
+var seat0 := 0
+## A company closes up by its own files only (P14): nobody crosses to another (_fill_across).
+var own_files := false
 ## Per rank: the slot it holds (an index into the depth template: first_slot + k at the start), its offset in the squad's frame (x across, y back from the lead), its world point (see `refresh`),
 ## its health, its walk-clock phase, its state (State), and the time its state ends (a step, a kneel).
 var slot := PackedInt32Array()
@@ -108,9 +114,31 @@ var changes := 0
 var layout := 0
 ## Crusade War 4 (A4): the ranks west of this x are on the road beyond the map's edge. They are counted (count_alive) but no query finds them, no bounds hold them and nobody draws them. -INF: none is.
 var veil_x := -INF
+## Battle Line Task 2b: the field the ranks stand on (none: no edge). A deep line turned along an edge has its back rows stand at it, not past it (the west, where bodies come on from, is open).
+var field_rect := Rect2()
+## Battle Line Task 2b: no living rank goes faster than this to his place, units a second (0: no limit). Every change of the squad's moves them through the same place, the points made anew: its march,
+## a wheel, a lead set down elsewhere, a new shape, rows closing up, a trail's corner, the walk round a hole. A man whose place runs ahead of him is left behind it and comes up. Only a man set on the
+## field (set_down) or moved by a power (the free frame) is not held to it.
+var run_max := 0.0
+## When the points were last known to be current (-INF: never, or everyone is to be set on his place), and whether any rank is still short of his place.
+var _seen_at := -INF
+var _behind := false
 ## How many living ranks stood behind the veil at the last refresh, and whether any rank or kept place stood on the map's side of it.
 var _veiled := 0
 var _any_shown := false
+## box_local() as last made, while nobody's place, step or state has changed since.
+var _box_l := Rect2()
+var _box_l_ok := false
+## The points refresh() last made for the places alone (before a hole, a man's own feet or his pace had a say in them), what it made them from, and the men whose point is another one. A block is asked for its
+## points at every frame while one of its men is on his own feet, and all the others stand where they stood.
+var _placed := PackedVector2Array()
+var _placed_cur := PackedVector2Array()
+var _placed_state := PackedByteArray()
+var _placed_lead := Vector2.INF
+var _placed_facing := Vector2.ZERO
+var _placed_field := Rect2()
+var _placed_box := Rect2()
+var _off := PackedInt32Array()
 
 
 ## `n` ranks of `unit` for `side` wearing `design`, from template slot `first_slot`, `files` across, each with health `hp0`. The locals are set by `set_locals`.
@@ -170,12 +198,23 @@ func count_out() -> int:
 
 ## The file of rank `i` across a row (0 = the squad's left-most... the fill order of the row: its slot's place in the row).
 func file_of(i: int) -> int:
-	return (slot[i] - first_slot) % files
+	return (slot[i] - first_slot + seat0) % files
 
 
-## The row of rank `i` behind the front's last row (0 = the first row of ranks).
+## The row of rank `i` behind the front's last row (0 = the first row of ranks); in a company, whose ranks begin inside the fighters' row, from the squad's front row.
 func row_of(i: int) -> int:
-	return (slot[i] - first_slot) / files
+	return (slot[i] - first_slot + seat0) / files
+
+
+## The slot of row `row` in file `file` (below first_slot: a place of the front's, none of the ranks').
+func place_of(file: int, row: int) -> int:
+	return first_slot + row * files + file - seat0
+
+
+## How far across the frame file `file` stands (INF: the template has no place in it).
+func file_x(file: int) -> float:
+	var k := posmod(file - seat0, files)
+	return _tpl[k].x if k < _tpl.size() else INF
 
 
 ## The first living rank of file `f` that holds a place (in rank, or still stepping into one), the lowest row, or -1: the one who steps up when a man of that file falls. `ready` (rank index -> true) names
@@ -230,6 +269,7 @@ func kill(i: int, to := State.DEAD) -> void:
 	if state[i] == State.STEPPING:
 		_stepping -= 1
 	state[i] = to
+	_box_l_ok = false
 	_alive -= 1
 	_gap = true
 	_bounds_stale = true  # (nobody else moved: the points stand)
@@ -237,6 +277,7 @@ func kill(i: int, to := State.DEAD) -> void:
 
 func _touch() -> void:
 	_stale = true
+	_box_l_ok = false
 	changes += 1
 
 
@@ -273,19 +314,27 @@ func take(i: int) -> Dictionary:
 	return out
 
 
+## `at` held inside the field's north, south and east edges (`field_rect`).
+func _on_field(at: Vector2) -> Vector2:
+	if not field_rect.has_area():
+		return at
+	return Vector2(minf(at.x, field_rect.end.x), clampf(at.y, field_rect.position.y, field_rect.end.y - 0.01))
+
+
 ## As take(), but the place is kept for him: rank `i` is OUT, its point is where he belongs now (it marches with the squad, it moves up as its file closes).
 func send_out(i: int) -> Dictionary:
 	var bounds_due := _bounds_stale
+	var walks := loose[i] == 1  # (on his own feet: his point is where he is, not his place)
 	var out := take(i)
 	state[i] = State.OUT
 	_out += 1
 	_bounds_stale = bounds_due  # (his place counts as it did: a power that wakes a hundred walks the block once, not a hundred times)
-	if _free or cur[i] != local[i]:
+	if _free or walks or cur[i] != local[i]:
 		cur[i] = local[i]
 		changes += 1
 		_bounds_stale = true
 		if not _from_trail:
-			pos[i] = _lead + Vector2(-_facing.y, _facing.x) * cur[i].x - _facing * cur[i].y
+			pos[i] = _on_field(_lead + Vector2(-_facing.y, _facing.x) * cur[i].x - _facing * cur[i].y)
 	return out
 
 
@@ -312,6 +361,8 @@ func put_back(slot_: int, at: Vector2, hp_: float, phase_: float, ahead := Vecto
 	refresh()
 	var d := ahead if ahead != Vector2.ZERO else _facing
 	var off := at - pos[i]
+	pos[i] = at  # (he is where his man stands)
+	_off.append(i)
 	hp[i] = hp_
 	if hp_ < hp_full:
 		_wounded += 1
@@ -341,6 +392,8 @@ func seat(i: int, l: Vector2, at: Vector2, hp_: float, phase_: float, ahead := V
 	local[i] = l
 	var d := ahead if ahead != Vector2.ZERO else _facing
 	var off := at - (_lead + Vector2(-_facing.y, _facing.x) * l.x - _facing * l.y)
+	pos[i] = at
+	_off.append(i)
 	_tie(i)
 	way_of[i] = Vector2.ZERO
 	hp[i] = hp_
@@ -417,9 +470,12 @@ func settle_file(f: int) -> void:
 		var aa := _away.has(a) and state[a] == State.OUT
 		var bb := _away.has(b) and state[b] == State.OUT
 		return slot[a] < slot[b] if aa == bb else bb)
+	var row0 := 0
+	while place_of(f, row0) < first_slot:
+		row0 += 1  # (a file of the front's: its first ranks' place is behind the fighters)
 	for r in members.size():
 		var i := members[r]
-		var to := first_slot + r * files + f
+		var to := place_of(f, row0 + r)
 		if to == slot[i] or to - first_slot >= _tpl.size():
 			continue
 		_move_to(i, to)
@@ -446,7 +502,7 @@ func set_away(away: Dictionary) -> void:
 
 ## The men who can stand hold the foremost places together, as a line of fighters does: with some away, or a file shot through (GAP_ROWS), a man further back than their number takes the free place nearest to him, and his goes to the one who left it.
 func _fill_across() -> void:
-	if (_away.is_empty() and _out == 0 and not _gap) or _tpl.is_empty() or _free:
+	if own_files or (_away.is_empty() and _out == 0 and not _gap) or _tpl.is_empty() or _free:
 		return
 	_gap = false
 	var deaths_only := _away.is_empty() and _out == 0
@@ -476,7 +532,7 @@ func _fill_across() -> void:
 				best = j
 		var i := late[best]
 		var from := slot[i]
-		if deaths_only and floori(float(from - first_slot) / files) - floori(float(k) / files) < GAP_ROWS:
+		if deaths_only and floori(float(from - first_slot + seat0) / files) - floori(float(k + seat0) / files) < GAP_ROWS:
 			continue
 		late.remove_at(best)
 		by_slot[first_slot + k] = i
@@ -504,7 +560,7 @@ func _move_to(i: int, to: int) -> void:
 			until[i] += WarSquad.LOOK  # (he stands until the host's look has had its chance to wake him: no head start on a man who walks)
 
 
-## How deep one row is in the frame (1.0 for a shape of a single row).
+## How deep one row is in the frame (1.0 for a shape of a single row). (Two places `files` apart stand in one file, whatever seat0 is.)
 func _row_depth() -> float:
 	return absf(_tpl[files].y - _tpl[0].y) if _tpl.size() > files else 1.0
 
@@ -521,9 +577,21 @@ func take_far() -> Array[int]:
 
 ## The ranks' clock: steps run their time, and a finished step puts the rank in its place. True while anything moved this frame (the layer records again).
 func advance(delta: float) -> bool:
+	var t__ := BenchProf.begin()
+	var r__: bool = advance__raw(delta)
+	BenchProf.add(&"rk:advance", t__)
+	return r__
+
+
+func advance__raw(delta: float) -> bool:
 	_now += delta
 	if _free:
 		return _step_free(delta)
+	if _behind:
+		_behind = false
+		_touch()  # (they come up whether or not anything else moves)
+		if _stepping <= 0:
+			return true
 	if _stepping <= 0:
 		return false
 	if _loose_n > 0:
@@ -679,11 +747,14 @@ func step_up_for(x: float, ready := {}) -> int:
 		return -1
 	var best_f := -1
 	var best_dx := INF
-	for f in mini(files, _tpl.size()):
+	for f in files:
+		var fx := file_x(f)
+		if fx == INF:
+			continue
 		var i := front_of_file(f, ready)
 		if i < 0:
 			continue
-		var dx := absf(_tpl[f].x - x)
+		var dx := absf(fx - x)
 		if dx < best_dx - 0.0001:
 			best_dx = dx
 			best_f = f
@@ -736,6 +807,22 @@ func set_locals(offsets: Array[Vector2], phases: PackedFloat32Array) -> void:
 	_touch()
 
 
+## The same places, some of them set elsewhere in the frame (a company's files move up as the men before them fall): each man whose place has moved walks there, nobody else stirs.
+func shift(offsets: Array[Vector2]) -> void:
+	_tpl = offsets
+	layout += 1
+	for i in slot.size():
+		var k := slot[i] - first_slot
+		if k < 0 or k >= offsets.size() or local[i] == offsets[k]:
+			continue
+		if is_living(i):
+			place(i, offsets[k])
+		else:
+			local[i] = offsets[k]
+			cur[i] = offsets[k]
+	_touch()
+
+
 ## The squad's lead and facing as they stand now (one cheap write a frame; the world points are made when something asks for them).
 func set_frame(lead: Vector2, facing: Vector2) -> void:
 	if lead != _lead or facing != _facing:
@@ -751,6 +838,39 @@ func set_frame(lead: Vector2, facing: Vector2) -> void:
 func near_place(i: int) -> bool:
 	var s := state[i]
 	return s == State.IN_RANK or (s == State.STEPPING and cur[i].distance_to(local[i]) <= _row_depth() * NEAR_ROWS)
+
+
+## The box the living fill in the squad's frame, by their places and by where those near theirs stand now (WarSquad.rank_box_now, who asks it many times a look of a block where nobody has stirred).
+func box_local() -> Rect2:
+	if _box_l_ok:
+		return _box_l
+	var near := _row_depth() * NEAR_ROWS
+	var lo := Vector2(INF, INF)
+	var hi := Vector2(-INF, -INF)
+	for i in state.size():
+		var s := state[i]
+		if s == State.DEAD or s == State.GONE or s == State.OUT:
+			continue
+		var l := local[i]
+		lo = lo.min(l)
+		hi = hi.max(l)
+		if s == State.IN_RANK or (s == State.STEPPING and cur[i].distance_to(l) <= near):  # (near_place(i))
+			lo = lo.min(cur[i])
+			hi = hi.max(cur[i])
+	_box_l = Rect2(lo, hi - lo)
+	_box_l_ok = true
+	return _box_l
+
+
+## The world points of those at or near their places (near_place), in index order, as last made.
+func near_points() -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var near := _row_depth() * NEAR_ROWS
+	for i in state.size():
+		var s := state[i]
+		if s == State.IN_RANK or (s == State.STEPPING and cur[i].distance_to(local[i]) <= near):
+			out.append(pos[i])
+	return out
 
 
 ## The frame turns from `_facing` to `to` (A4 fix 2): a man stepping to a place farther than NEAR_ROWS rows off keeps his way from the lead as it stood in the world, and walks on from there to
@@ -781,16 +901,53 @@ func set_world(world: PackedVector2Array) -> void:
 		pos[i] = world[i]
 	_from_trail = true
 	_stale = false
+	_placed_lead = Vector2.INF
 	_settle(before)
+	_keep_pace(before)
 	_bounds_now()
 
 
 ## Where everyone stands before the points are made anew, as _settle wants it: only a hole near them reads it (a man whose place it takes walks from where he stood), so without
 ## a hazard on the field there is nothing to copy.
 func _before() -> PackedVector2Array:
-	if _free or hazards == null or hazards.count() == 0:
+	if _free or (run_max <= 0.0 and (hazards == null or hazards.count() == 0)):
 		return PackedVector2Array()
 	return pos.duplicate()
+
+
+## The longest stretch of time one making of the points may be given to walk (a squad that has stood a while is not owed a leap).
+const RUN_SPAN := 0.1
+
+
+## The points have just been made (`before`: where everyone stood): no living man has gone further than he can run since. `placed`: they are the points of the last time again, save for the men of `off` (then)
+## and of `_off` (now), so nobody else has moved.
+func _keep_pace(before: PackedVector2Array, placed := false, off := PackedInt32Array()) -> void:
+	var t__ := BenchProf.begin()
+	_keep_pace__raw(before, placed, off)
+	BenchProf.add(&"rk:_keep_pace", t__)
+
+
+func _keep_pace__raw(before: PackedVector2Array, placed := false, off := PackedInt32Array()) -> void:
+	var seen := _seen_at > -INF
+	var allow := run_max * minf(_now - _seen_at, RUN_SPAN) if seen else 0.0
+	_seen_at = _now
+	if not seen or run_max <= 0.0 or before.size() != pos.size():
+		return
+	var far := allow * allow + 0.000001
+	if placed:
+		for i in _off:
+			if not off.has(i):
+				off.append(i)  # (each once: nobody is held back twice)
+	for k in off.size() if placed else pos.size():
+		var i := off[k] if placed else k
+		if before[i].distance_squared_to(pos[i]) <= far or not is_living(i):
+			continue
+		pos[i] = before[i].move_toward(pos[i], allow)
+		if loose[i] == 1:
+			own[i] = pos[i]
+		_behind = true
+		if not _off.has(i):
+			_off.append(i)
 
 
 ## Back to the lead-and-facing way (the column has formed a line).
@@ -809,22 +966,50 @@ func world_of(i: int) -> Vector2:
 
 ## Makes the world points (and the bounds) for the lead and facing now, when anything moved since the last time.
 func refresh() -> void:
+	var t__ := BenchProf.begin()
+	refresh__raw()
+	BenchProf.add(&"rk:refresh", t__)
+
+
+func refresh__raw() -> void:
 	if not _stale:
+		if _seen_at > -INF:
+			_seen_at = _now
 		if _bounds_stale:
 			_bounds_now()
 		return
 	_stale = false
-	if not _from_trail:
+	if not _from_trail and not _free and _lead == _placed_lead and _facing == _placed_facing and field_rect == _placed_field and cur == _placed_cur:
+		var before := _before()
+		var off := _off
+		pos = _placed.duplicate()
+		_settle(before, true)
+		_keep_pace(before, true, off)
+	elif not _from_trail:
 		var across := Vector2(-_facing.y, _facing.x)
 		var free_across := Vector2(-_free_facing.y, _free_facing.x)
 		var before := _before()
+		# (every rank of the host comes through here each frame anyone steps: _on_field() is written out, for the few beyond the edge)
+		var edge := field_rect.has_area()
+		var right := field_rect.end.x
+		var top := field_rect.position.y
+		var low := field_rect.end.y - 0.01
 		for i in pos.size():
 			var l := cur[i]
+			var at := _lead + across * l.x - _facing * l.y
 			if _free and is_living(i):
-				pos[i] = _free_lead + free_across * l.x - _free_facing * l.y
-			else:
-				pos[i] = _lead + across * l.x - _facing * l.y
+				at = _free_lead + free_across * l.x - _free_facing * l.y
+			if edge and (at.x > right or at.y < top or at.y > low):
+				at = _on_field(at)
+			pos[i] = at
+		_placed = pos.duplicate()
+		_placed_cur = cur.duplicate()
+		_placed_state = PackedByteArray()
+		_placed_lead = _lead if not _free else Vector2.INF
+		_placed_facing = _facing
+		_placed_field = field_rect
 		_settle(before)
+		_keep_pace(before)
 	_bounds_now()
 
 
@@ -862,6 +1047,7 @@ func set_down() -> void:
 		cur[i] = local[i]
 		way_of[i] = Vector2.ZERO
 	_made_at = -INF
+	_seen_at = -INF
 	_touch()
 
 
@@ -874,6 +1060,7 @@ func _untie(i: int, at: Vector2) -> void:
 		_stepping += 1
 	own[i] = at
 	cur[i] = local[i]
+	_box_l_ok = false
 	_was[i] = Vector2.INF
 	_hand[i] = 0
 	_shut[i] = 0.0
@@ -906,7 +1093,15 @@ func cut_off(seconds: float) -> PackedInt32Array:
 
 
 ## The points have just been made for the places (`before`: where everyone stood until now): a man whose place a hazard has taken is on his own feet from here, and the loose take their steps.
-func _settle(before: PackedVector2Array) -> void:
+## `placed`: the points are those of the last time again, so the box round them is too, unless someone's state has changed.
+func _settle(before: PackedVector2Array, placed := false) -> void:
+	var t__ := BenchProf.begin()
+	_settle__raw(before, placed)
+	BenchProf.add(&"rk:_settle", t__)
+
+
+func _settle__raw(before: PackedVector2Array, placed := false) -> void:
+	_off = PackedInt32Array()
 	var t := _walk_s
 	_walk_s = 0.0
 	var fresh := _now - _made_at <= FRESH
@@ -915,12 +1110,18 @@ func _settle(before: PackedVector2Array) -> void:
 		return
 	var near: Array[Dictionary] = []
 	if hazards != null and hazards.count() > 0:
-		var box := Rect2()
-		var any := false
-		for i in pos.size():
-			if is_living(i) or state[i] == State.OUT:
-				box = box.expand(pos[i]) if any else Rect2(pos[i], Vector2.ZERO)
-				any = true
+		var box := _placed_box
+		var any := placed and _placed_state == state
+		if not any:
+			for i in pos.size():
+				var s := state[i]
+				if s != State.DEAD and s != State.GONE:  # (is_living(i), or OUT)
+					box = box.expand(pos[i]) if any else Rect2(pos[i], Vector2.ZERO)
+					any = true
+			_placed_box = box
+			_placed_state = state.duplicate() if any else PackedByteArray()
+		if _loose_n > 0:
+			for i in loose.size():
 				if loose[i] == 1:
 					box = box.expand(own[i])
 		if any:
@@ -936,18 +1137,27 @@ func _settle(before: PackedVector2Array) -> void:
 					_hand[i] = 0  # (a hole has moved or grown: whoever had found no way round it either side looks again; the others keep the side they go round by)
 	if near.is_empty() and _loose_n == 0:
 		return
+	var clear := near.is_empty()
+	var reach := Rect2()  # (whoever stands outside it is clear of every hazard in `near`: most of a block, who are then asked nothing more)
+	if not clear:
+		reach = hazards.reach_of(near, WarHazards.KEEP_PAST)
 	for i in pos.size():
-		if state[i] == State.OUT:
-			if not near.is_empty():
-				pos[i] = hazards.clear_of(pos[i], _margin(i), near)
+		if loose[i] == 0 and clear:
 			continue
-		if not is_living(i):
+		var s := state[i]
+		if s == State.OUT:
+			if not clear:
+				pos[i] = hazards.clear_of(pos[i], _margin(i), near)
+				_off.append(i)
+			continue
+		if s == State.DEAD or s == State.GONE:
 			continue
 		if loose[i] == 0:
-			if near.is_empty() or hazards.open_at(pos[i], WarHazards.KEEP_PAST, near):
+			if clear or not reach.has_point(pos[i]) or hazards.open_at(pos[i], WarHazards.KEEP_PAST, near):
 				continue
 			_untie(i, before[i] if fresh else pos[i])
 		pos[i] = _step_loose(i, pos[i], t, near)
+		_off.append(i)
 
 
 func _margin(i: int) -> float:
@@ -989,20 +1199,27 @@ func _step_loose(i: int, place: Vector2, t: float, near: Array[Dictionary]) -> V
 
 
 func _bounds_now() -> void:
+	var t__ := BenchProf.begin()
+	_bounds_now__raw()
+	BenchProf.add(&"rk:_bounds_now", t__)
+
+
+func _bounds_now__raw() -> void:
 	_bounds_stale = false
 	var lo := Vector2(INF, INF)
 	var hi := Vector2(-INF, -INF)
 	var any := false
 	_veiled = 0
 	for i in pos.size():
-		if not is_living(i) and state[i] != State.OUT:  # (the place of one who is out counts: what reaches for it is reaching into the block)
+		var s := state[i]
+		if s == State.DEAD or s == State.GONE:  # (the place of one who is out counts: what reaches for it is reaching into the block)
 			continue
 		var v := pos[i]
 		if v.x < veil_x:
-			_veiled += 1 if is_living(i) else 0
+			_veiled += 1 if s != State.OUT else 0
 			continue
-		lo = Vector2(minf(lo.x, v.x), minf(lo.y, v.y))
-		hi = Vector2(maxf(hi.x, v.x), maxf(hi.y, v.y))
+		lo = lo.min(v)
+		hi = hi.max(v)
 		any = true
 	_bounds = Rect2(lo, hi - lo) if any else Rect2()
 	_any_shown = any
@@ -1021,7 +1238,7 @@ func in_rect(r: Rect2) -> PackedInt32Array:
 	if _alive == 0 or not _any_shown or not _bounds.intersects(r, true):
 		return out
 	for i in pos.size():
-		if shown(i) and r.has_point(pos[i]):
+		if r.has_point(pos[i]) and shown(i):
 			out.append(i)
 	return out
 
@@ -1034,7 +1251,7 @@ func in_radius(at: Vector2, r: float) -> PackedInt32Array:
 		return out
 	var r2 := r * r
 	for i in pos.size():
-		if shown(i) and pos[i].distance_squared_to(at) <= r2:
+		if pos[i].distance_squared_to(at) <= r2 and shown(i):  # (the cheap one first: hardly anyone is so near)
 			out.append(i)
 	return out
 
@@ -1047,10 +1264,8 @@ func nearest(at: Vector2, reach: float) -> int:
 	var best := -1
 	var best_d := reach * reach
 	for i in pos.size():
-		if not shown(i):
-			continue
 		var d := pos[i].distance_squared_to(at)
-		if d <= best_d and (best < 0 or d < best_d):
+		if d <= best_d and (best < 0 or d < best_d) and shown(i):
 			best_d = d
 			best = i
 	return best
@@ -1061,7 +1276,8 @@ func nearest(at: Vector2, reach: float) -> int:
 func walk_from(was: PackedVector2Array, dirs: Callable) -> void:
 	if was.size() != slot.size() or _free:
 		return
-	refresh()
+	_stale = true
+	refresh()  # (the places as they are now, with no limit: see WarSquad.walk_from)
 	var moved := false
 	for i in slot.size():
 		var s := state[i]
@@ -1079,6 +1295,9 @@ func walk_from(was: PackedVector2Array, dirs: Callable) -> void:
 		moved = true
 	if moved:
 		_touch()
+	_placed_lead = Vector2.INF
+	for i in slot.size():
+		pos[i] = was[i]  # (they stand where they stood: from here they walk)
 
 
 ## Crusade War 4 (A4): the ranks `list` of `other` (a column that has come up behind this block) are this store's from now on, holding the places `places` (template indices, one each, free ones): each keeps

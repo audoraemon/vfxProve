@@ -43,3 +43,70 @@ static func report(frames: int) -> String:
 	for k in keys:
 		parts.append("%s=%.1f" % [k, float(_count[k]) / maxf(frames, 1)])
 	return " ".join(parts)
+
+
+# --- throwaway: one row a battle step (Task 11) ---
+static var _rows := []
+static var _last := 0
+static var _done := false
+static var _hash := 0
+static var _n := 0
+static var _lines: PackedStringArray = []
+
+
+static func frame(d: Variant) -> void:
+	var now := Time.get_ticks_usec()
+	if _done:
+		return
+	if _last > 0:
+		_rows.append([d.elapsed, now - _last, _usec])
+	_usec = {}
+	on = true
+	var c0 := Time.get_ticks_usec()
+	var x := 7
+	for i in 1500:
+		x = (x * 31 + i) & 65535
+	_usec[&"cal"] = float(Time.get_ticks_usec() - c0)
+	_n += 1
+	if _n % 60 == 0:
+		_check(d)
+	var end := OS.get_environment("T11_END").to_float()
+	if (end > 0.0 and d.elapsed >= end) or d.phase != 0:
+		_write(d)
+	_last = Time.get_ticks_usec()
+
+
+static func _check(d: Variant) -> void:
+	for list: Array in [d.halcyon, d.ours]:
+		for sq: Variant in list:
+			_hash = hash([_hash, sq.lead(), sq.facing, sq.alive_count()])
+			for p: Variant in sq.members():
+				_hash = hash([_hash, p.ground_pos, p.health])
+			if sq.ranks != null:
+				_hash = hash([_hash, sq.ranks.pos, sq.ranks.hp, sq.ranks.slot, sq.ranks.state])
+	_lines.append("H %.2f %d" % [d.elapsed, _hash])
+
+
+static func _write(d: Variant) -> void:
+	_done = true
+	on = false
+	var keys := {}
+	for r: Array in _rows:
+		for k: Variant in r[2]:
+			keys[k] = true
+	var names := keys.keys()
+	names.sort()
+	var f := FileAccess.open(OS.get_environment("T11_OUT"), FileAccess.WRITE)
+	f.store_line("t,frame," + ",".join(PackedStringArray(names)))
+	for r: Array in _rows:
+		if r[0] < 85.0:
+			continue
+		var c: PackedStringArray = ["%.4f" % r[0], str(r[1])]
+		for k: Variant in names:
+			c.append(str(int(r[2].get(k, 0))))
+		f.store_line(",".join(c))
+	for l in _lines:
+		f.store_line(l)
+	f.store_line("END phase=%d reason=%s t=%.2f" % [d.phase, d._reason, d.elapsed])
+	f.close()
+	OS.kill(OS.get_process_id())

@@ -1,9 +1,11 @@
 {
- "hash": "102fe984298d92af",
- "updated": "2026-12-25T19:28:58+07:00",
+ "hash": "e9578447f70c3cbe",
+ "updated": "2026-12-25T20:55:06+07:00",
  "changes": {
-  "date": "<t:1798201738:f>",
-  "items": []
+  "date": "<t:1798206906:f>",
+  "items": [
+   "New: Sharper Crusade knights, riders and Champion"
+  ]
  },
  "snapshot": {
   "project": {
@@ -1273,6 +1275,15 @@
     "branch": "feat/staging",
     "updated": "2026-12-25",
     "order": 950
+   },
+   "people-hd-war-big": {
+    "title": "Sharper Crusade knights, riders and Champion",
+    "status": "done",
+    "area": "Soldiers",
+    "needs_you": false,
+    "branch": "feat/staging",
+    "updated": "2026-12-25",
+    "order": 0
    },
    "people-hd-war": {
     "title": "Sharper Crusade soldiers",
@@ -2656,10 +2667,10 @@
   "branches": [
    {
     "name": "feat/crusade-battle-line",
-    "ahead": 50,
+    "ahead": 54,
     "behind": 31,
     "date": "2026-12-25",
-    "subject": "trial: blow 0.55, ours break 1.0, turn after 1",
+    "subject": "test(crusade): a third of our foot fights on the first night of both towns",
     "pushed": false
    },
    {
@@ -2688,10 +2699,34 @@
    },
    {
     "name": "feat/mission-talk",
-    "ahead": 19,
+    "ahead": 22,
     "behind": 0,
     "date": "2026-12-25",
-    "subject": "fix(talk): a wish's reaction goes before the mission's stage scenes",
+    "subject": "tools(talk): play whole nights and read every line, with pictures, cost and frame time; the rulings",
+    "pushed": false
+   },
+   {
+    "name": "ci/feat-war-hd-mounted",
+    "ahead": 2,
+    "behind": 0,
+    "date": "2026-12-25",
+    "subject": "fix: a Person and a war rank draw a figure at the very same place",
+    "pushed": true
+   },
+   {
+    "name": "feat/staging",
+    "ahead": 2,
+    "behind": 0,
+    "date": "2026-12-25",
+    "subject": "fix: a Person and a war rank draw a figure at the very same place",
+    "pushed": true
+   },
+   {
+    "name": "feat/war-hd-mounted",
+    "ahead": 2,
+    "behind": 0,
+    "date": "2026-12-25",
+    "subject": "fix: a Person and a war rank draw a figure at the very same place",
     "pushed": false
    },
    {
@@ -2775,6 +2810,14 @@
     "pushed": true
    },
    {
+    "name": "ci/battle-line-lab-bl-6",
+    "ahead": 1,
+    "behind": 31,
+    "date": "2026-12-25",
+    "subject": "ci: battle lab bl-6",
+    "pushed": true
+   },
+   {
     "name": "ci/battle-line-lab-blow35",
     "ahead": 1,
     "behind": 31,
@@ -2815,11 +2858,43 @@
     "pushed": true
    },
    {
+    "name": "ci/battle-line-lab-kn-4",
+    "ahead": 1,
+    "behind": 31,
+    "date": "2026-12-25",
+    "subject": "ci: battle lab kn-4",
+    "pushed": true
+   },
+   {
+    "name": "ci/battle-line-lab-kn-5",
+    "ahead": 1,
+    "behind": 31,
+    "date": "2026-12-25",
+    "subject": "ci: battle lab kn-5",
+    "pushed": true
+   },
+   {
+    "name": "ci/battle-line-lab-kn-6",
+    "ahead": 1,
+    "behind": 31,
+    "date": "2026-12-25",
+    "subject": "ci: battle lab kn-6",
+    "pushed": true
+   },
+   {
     "name": "ci/battle-line-lab-pace-fine",
     "ahead": 1,
     "behind": 31,
     "date": "2026-12-25",
     "subject": "ci: battle lab pace-fine",
+    "pushed": true
+   },
+   {
+    "name": "ci/battle-line-lab-pace-fine2",
+    "ahead": 1,
+    "behind": 31,
+    "date": "2026-12-25",
+    "subject": "ci: battle lab pace-fine2",
     "pushed": true
    },
    {
@@ -2847,27 +2922,19 @@
     "pushed": true
    },
    {
-    "name": "ci/feat-war-hd-mounted",
+    "name": "ci/battle-line-lab-pace-time2",
     "ahead": 1,
-    "behind": 0,
+    "behind": 31,
     "date": "2026-12-25",
-    "subject": "feat: the war's knights, riders, captain and Champion in the sharper people art",
+    "subject": "ci: battle lab pace-time2",
     "pushed": true
    },
    {
-    "name": "feat/war-hd-mounted",
+    "name": "ci/battle-line-lab-tr-1",
     "ahead": 1,
-    "behind": 0,
+    "behind": 31,
     "date": "2026-12-25",
-    "subject": "feat: the war's knights, riders, captain and Champion in the sharper people art",
-    "pushed": false
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 0,
-    "behind": 0,
-    "date": "2026-12-25",
-    "subject": "test(flow): a Tier 2 night from the board again, and a stopped step is a failure",
+    "subject": "ci: battle lab tr-1",
     "pushed": true
    },
    {

@@ -289,7 +289,7 @@ func calling() -> Array:
 	var seen := {}
 	for source: int in _ready_scenes:
 		for s: Scene in _ready_scenes[source]:
-			if _spent(s) or _dropped(s) or not _holds(s) or _seen(s):
+			if _spent(s) or _dropped(s) or _hushed(s.row, source) or not _holds(s) or _seen(s):
 				continue
 			var line := _lead(s)
 			var slot := s.keys.find(s.row.say[line][0])
@@ -482,7 +482,7 @@ func _gather(source: int, cast: TalkCast) -> void:
 			continue
 		var row := entry.row
 		if not SceneText.fits(row, cast.now) \
-				or not _allowed(row, source, won):
+				or not _allowed(row, source, won) or _hushed(row, source):
 			continue
 		var in_set: bool = row.get("set", &"") != &""
 		if kind == &"react" and not _pending.get(source, {}).has(entry.group):
@@ -845,7 +845,7 @@ func _best() -> Scene:
 	var best: Scene = null
 	for source: int in _ready_scenes:
 		for s: Scene in _ready_scenes[source]:
-			if _spent(s) or _dropped(s) or not _holds(s) or not _seen(s):
+			if _spent(s) or _dropped(s) or _hushed(s.row, source) or not _holds(s) or not _seen(s):
 				continue
 			if s.row.kind == &"stage" and _clock < _quiet_until:
 				continue
@@ -986,7 +986,7 @@ func _step_loud(delta: float) -> void:
 		return
 	var cast := _read(loud.source)
 	if cast == null or not SceneText.fits(loud.row, cast.now) or not _allowed(loud.row, loud.source, cast.now.has(&"won")) \
-			or not _holds(loud):
+			or _hushed(loud.row, loud.source) or not _holds(loud):
 		_end_loud()
 		return
 	if folded or not readable:
@@ -1061,7 +1061,7 @@ func _face(s: Scene) -> void:
 ## Each main person of a source that is not speaking gets a quiet scene, if a row has words for its role.
 func _keep_quiet(source: int, cast: TalkCast) -> void:
 	for q: Scene in quiet.duplicate():
-		if q.source == source and (not _holds(q) or not SceneText.fits(q.row, cast.now) \
+		if q.source == source and (not _holds(q) or _hushed(q.row, source) or not SceneText.fits(q.row, cast.now) \
 				or not _allowed(q.row, source, cast.now.has(&"won"))):
 			_drop_quiet(q, false)
 	var wish := _wish_of(source)
@@ -1071,7 +1071,7 @@ func _keep_quiet(source: int, cast: TalkCast) -> void:
 			continue
 		var row := entry.row
 		if SceneText.fits(row, cast.now) and _allowed(row, source, cast.now.has(&"won")) \
-				and not _said.has(entry.key):
+				and not _said.has(entry.key) and not _hushed(row, source):
 			var role := SceneText.base(row.say[0][0])
 			if not said_by.has(role):
 				said_by[role] = []
@@ -1158,6 +1158,11 @@ func _drop_quiet(s: Scene, rest: bool) -> void:
 
 
 ## -- dangers --
+
+
+## M-R31: `row` waits, as `source` is in danger now.
+func _hushed(row: Dictionary, source: int) -> bool:
+	return float(_danger.get(source, 0.0)) > _clock and SceneText.waits_in_danger(row)
 
 
 func _on_danger_landed(_key: String, points: Array[Vector2], radius: float) -> void:

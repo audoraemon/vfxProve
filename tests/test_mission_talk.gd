@@ -73,6 +73,7 @@ static func run(t) -> void:
 	_one_run(t)
 	_newest_first(t)
 	_last_near(t)
+	_danger_hush(t)
 	_cost(t)
 
 
@@ -923,6 +924,89 @@ static func _last_near(t) -> void:
 	by.ground_pos = w.at + Vector2(6.0, 0.0)
 	_run(w, 3.0)
 	t.check(w.talk.played == 0, "nor anybody 6 off")
+	_end(w)
+
+
+## A blow lands on `at`, which `cast` holds as a place of its own.
+static func _blow(w: Dictionary, at: Vector2) -> void:
+	(w.crowd as Crowd).danger_landed.emit("heaven", [at] as Array[Vector2], 2.0)
+
+
+## M-R31: while a source's `danger` holds, its `stage` and `quiet` rows of two or more speakers wait.
+static func _danger_hush(t) -> void:
+	# A scene that is ready waits; a lone voice and a reaction go on.
+	var w := _world()
+	_two(w)
+	w.cast.places.append(w.at)
+	w.talk.rows = [_row(&"stage", &"built", [_a("two1"), _h("two2")]), _row(&"stage", &"preach", [_a("lone")]),
+		_row(&"react", &"fell", [_a("r1"), _h("r2")])]
+	_begin(w)
+	_blow(w, w.at)
+	for moment: StringName in [&"built", &"preach", &"fell"]:
+		w.cast.now[moment] = true
+	_run(w, MissionTalk.DANGER_SECONDS - 0.3)
+	t.check(_said(w) == ["r1", "r2", "lone"], "in danger: the reaction and the lone voice, not the two: %s" % [_said(w)])
+	_run(w, 10.0)
+	t.check(_said(w) == ["r1", "r2", "lone", "two1", "two2"], "the two after it: %s" % [_said(w)])
+	_end(w)
+	# One out loud ends after its present line.
+	w = _world()
+	_two(w)
+	w.cast.places.append(w.at)
+	w.talk.rows = [_row(&"stage", &"preach", [_a("s1"), _h("s2")])]
+	_begin(w)
+	w.cast.now[&"preach"] = true
+	_until(w, func() -> bool: return _say(w) == "s1")
+	_blow(w, w.at)
+	_run(w, 0.5)
+	t.check(_say(w) == "s1", "the present line stands: '%s'" % _say(w))
+	_run(w, 20.0)
+	t.check(_said(w) == ["s1"] and w.talk.loud == null, "and the next is not said: %s" % [_said(w)])
+	_end(w)
+	# A quiet scene of two goes, and may come back.
+	w = _world(3, 0.6)
+	w.cast.put(&"crowd", w.p[0])
+	w.cast.put(&"crowd", w.p[1])
+	w.cast.places.append(w.at)
+	w.talk.rows = [_row(&"quiet", &"square", [[&"crowd", "q1"], [&"crowd2", "q2"]])]
+	_begin(w)
+	w.cast.now[&"square"] = true
+	_run(w, 2.0)
+	t.check(w.talk.quiet.size() == 1, "a quiet scene of two")
+	_blow(w, w.at)
+	_run(w, 1.0)
+	t.check(w.talk.quiet.is_empty() and w.town._lent.is_empty(), "goes when danger begins")
+	_run(w, 9.0)
+	t.check(w.talk.quiet.is_empty(), "stays away while it holds")
+	_run(w, 4.0)
+	t.check(w.talk.quiet.size() == 1, "and comes back after")
+	_end(w)
+	# A row that asks for danger is said in it.
+	w = _world()
+	_two(w)
+	w.cast.places.append(w.at)
+	w.talk.rows = [_row(&"stage", &"preach", [_a("d1"), _h("d2")], {"needs": [&"danger"]})]
+	_begin(w)
+	_blow(w, w.at)
+	w.cast.now[&"preach"] = true
+	_run(w, 8.0)
+	t.check(_said(w) == ["d1", "d2"], "a row that needs danger: %s" % [_said(w)])
+	_end(w)
+	# A wish's danger is its own.
+	w = _world(5, 0.6)
+	_two(w)
+	var wish := _prayer(w, "child", w.p[2])
+	wish.stub.places.append(w.p[2].ground_pos + Vector2(0.0, 40.0))
+	w.talk.rows = [_row(&"stage", &"preach", [_a("m1"), _h("m2")]),
+		_row(&"stage", &"open", [[&"wisher", "w1"], [&"bystander", "w2"]], {"wish": "child"})]
+	_begin(w)
+	_blow(w, wish.stub.places[0])
+	wish.stub.now[&"open"] = true
+	w.cast.now[&"preach"] = true
+	_run(w, MissionTalk.DANGER_SECONDS - 0.5)
+	t.check(_said(w) == ["m1", "m2"], "the mission goes on, the wish waits: %s" % [_said(w)])
+	_run(w, 10.0)
+	t.check(_said(w) == ["m1", "m2", "w1", "w2"], "and speaks after: %s" % [_said(w)])
 	_end(w)
 
 

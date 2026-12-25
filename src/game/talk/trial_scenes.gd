@@ -35,15 +35,15 @@ const ROWS: Array = [
 	{"when": &"preach", "kind": &"stage", "set": &"more", "say": [[&"accuser", "Shut your doors to strange gods!"], [&"accuser", "She opened hers."]]},
 
 	# --- 2:00 The crowd comes ----------------------------------------------------------------------------------------------------
-	{"when": &"crowd", "kind": &"stage", "not": [&"danger"], "say": [[&"crowd", "My barn burned. That was her."], [&"crowd2", "She was asleep."],
+	{"when": &"crowd", "kind": &"stage", "say": [[&"crowd", "My barn burned. That was her."], [&"crowd2", "She was asleep."],
 		[&"crowd", "That's how they do it."]]},
-	{"when": &"crowd", "kind": &"stage", "not": [&"danger", &"marched", &"square", &"trial", &"free", &"out"], "say": [[&"crowd", "Bring her out!"],
+	{"when": &"crowd", "kind": &"stage", "not": [&"marched", &"square", &"trial", &"free", &"out"], "say": [[&"crowd", "Bring her out!"],
 		[&"crowd2", "You're standing on my foot.", {"mood": &"daily"}], [&"crowd", "Bring her out anyway!"]]},
-	{"when": &"crowd", "kind": &"stage", "not": [&"danger"], "say": [[&"crowd", "What did she do?", {"mood": &"daily"}], [&"crowd2", "She prayed."],
+	{"when": &"crowd", "kind": &"stage", "say": [[&"crowd", "What did she do?", {"mood": &"daily"}], [&"crowd2", "She prayed."],
 		[&"crowd", "We all pray.", {"mood": &"daily"}], [&"crowd2", "Not to that one."]]},
-	{"when": &"crowd", "kind": &"stage", "not": [&"danger"], "set": &"pity", "say": [[&"crowd", "She sat with my mother all winter.", {"mood": &"worry"}],
+	{"when": &"crowd", "kind": &"stage", "set": &"pity", "say": [[&"crowd", "She sat with my mother all winter.", {"mood": &"worry"}],
 		[&"crowd2", "Not so loud.", {"mood": &"worry"}]]},
-	{"when": &"crowd", "kind": &"stage", "not": [&"danger"], "set": &"pity", "say": [[&"crowd", "She gave us bread in the bad winter.", {"mood": &"worry"}],
+	{"when": &"crowd", "kind": &"stage", "set": &"pity", "say": [[&"crowd", "She gave us bread in the bad winter.", {"mood": &"worry"}],
 		[&"crowd2", "Say that louder and you're next.", {"mood": &"worry"}]]},
 
 	# --- 2:30 The platform is ready ------------------------------------------------------------------------------------------------

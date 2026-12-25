@@ -70,6 +70,15 @@ static func urgency(row: Dictionary) -> int:
 	return int({&"run": 6, &"react": 5, &"stage": 3, &"quiet": 1}.get(kind, 0)) - of_wish
 
 
+## M-R31: whether `row` waits while its source is in danger -- calm talk between two or more (`stage`, `quiet`). A lone
+## voice goes on, and so does a row whose `when` or `needs` asks for the danger.
+static func waits_in_danger(row: Dictionary) -> bool:
+	if not (row.kind == &"stage" or row.kind == &"quiet") or row.when == &"danger" or &"danger" in row.get("needs", []):
+		return false
+	var first: StringName = row.say[0][0]
+	return (row.say as Array).any(func(line: Array) -> bool: return line[0] != first)
+
+
 static func _extra(row: Dictionary, i: int, key: String) -> StringName:
 	var line: Array = row.say[i]
 	return StringName((line[2] as Dictionary).get(key, &"")) if line.size() > 2 else &""

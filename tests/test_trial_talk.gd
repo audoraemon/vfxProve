@@ -332,6 +332,7 @@ static func _set_out(t) -> void:
 	d.timeline._elapsed = TrialDirector.ACCUSER_AT - 1.0
 	Tier2Kit.run(s, 0.6)
 	t.check(d._accuser_left and d.clock() < TrialDirector.ACCUSER_AT and not _is(d, &"before"), "set out: not before any more")
+	t.check(d._who(d.accuser, d.accuser_from) == TrialDirector.Who.PRESENT, "while he still stands at his first place")
 	ClarityKit.done(s)
 
 

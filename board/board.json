@@ -1,10 +1,10 @@
 {
- "hash": "3f26d53b1ecf0395",
- "updated": "2026-12-26T00:02:24+07:00",
+ "hash": "fb12413b5cd82b28",
+ "updated": "2026-12-26T02:29:48+07:00",
  "changes": {
-  "date": "<t:1798218144:f>",
+  "date": "<t:1798226988:f>",
   "items": [
-   "review: Mission Talk: the people of a mission and of a wish speak"
+   "Started: Mission Talk: the people of a mission and of a wish speak"
   ]
  },
  "snapshot": {
@@ -1012,9 +1012,9 @@
    },
    "mission-talk": {
     "title": "Mission Talk: the people of a mission and of a wish speak",
-    "status": "review",
+    "status": "doing",
     "area": "Town",
-    "needs_you": true,
+    "needs_you": false,
     "branch": "feat/mission-talk",
     "updated": "2026-12-26",
     "order": 1
@@ -2667,19 +2667,75 @@
   "branches": [
    {
     "name": "feat/bl-prophet",
-    "ahead": 69,
+    "ahead": 77,
     "behind": 0,
-    "date": "2026-12-25",
-    "subject": "fix(crusade): the line's card promises no share of men",
+    "date": "2026-12-26",
+    "subject": "chore(crusade): Death's marks wait for its raises and for the Champion",
     "pushed": false
    },
    {
     "name": "feat/crusade-battle-line",
-    "ahead": 69,
+    "ahead": 70,
     "behind": 0,
-    "date": "2026-12-25",
-    "subject": "fix(crusade): the line's card promises no share of men",
+    "date": "2026-12-26",
+    "subject": "ci: a references shard may run 80 minutes",
     "pushed": false
+   },
+   {
+    "name": "ci/battle-line-lab-bl-10",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-26",
+    "subject": "ci: battle lab bl-10",
+    "pushed": true
+   },
+   {
+    "name": "ci/battle-line-lab-bl-11",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-26",
+    "subject": "ci: battle lab bl-11",
+    "pushed": true
+   },
+   {
+    "name": "ci/battle-line-lab-dt-new",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-26",
+    "subject": "ci: battle lab dt-new",
+    "pushed": true
+   },
+   {
+    "name": "ci/battle-line-lab-pl-new",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-26",
+    "subject": "ci: battle lab pl-new",
+    "pushed": true
+   },
+   {
+    "name": "ci/battle-line-lab-pl-old",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-26",
+    "subject": "ci: battle lab pl-old",
+    "pushed": true
+   },
+   {
+    "name": "ci/battle-line-lab-pr-new",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-26",
+    "subject": "ci: battle lab pr-new",
+    "pushed": true
+   },
+   {
+    "name": "ci/battle-line-lab-pr-old",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-26",
+    "subject": "ci: battle lab pr-old",
+    "pushed": true
    },
    {
     "name": "feat/bl-trial",
@@ -2707,6 +2763,14 @@
    },
    {
     "name": "feat/mission-talk",
+    "ahead": 29,
+    "behind": 0,
+    "date": "2026-12-25",
+    "subject": "fix(talk): the walking Magistrate's question is one whole line; nobody had time to answer it",
+    "pushed": false
+   },
+   {
+    "name": "feat/people-apart",
     "ahead": 29,
     "behind": 0,
     "date": "2026-12-25",

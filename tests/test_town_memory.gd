@@ -20,6 +20,7 @@ static func run(t) -> void:
 	_seen(t)
 	_past(t)
 	_unwatch(t)
+	_quiet(t)
 
 
 static func _keeps_three(t) -> void:
@@ -173,7 +174,7 @@ static func _facts(t) -> void:
 	m.watch(crowd, made[1], made[3])
 	var at := _spot(crowd)
 	t.check(m.about(&"now", at, 0.0) == {} and m.about(&"past", at, 0.0) == {}, "nothing has happened yet")
-	t.check(m.about(&"daily", at, 0.0) == {"light": &"night", "state": &"calm"} and m.about(&"faith", at, 0.0) != {}
+	t.check(m.about(&"daily", at, 0.0) == {"light": &"night", "state": &"calm", "quiet": true} and m.about(&"faith", at, 0.0) != {}
 		and m.about(&"tonight", at, 0.0).mission == "trial" and m.about(&"gossip", at, 0.0) == {},
 		"daily, faith and tonight are always true; an unknown topic never")
 	t.check(TalkText.fits(_row("tonight", "mission").merged({"mission": "trial"}, true), m.about(&"tonight", at, 0.0)), "tonight names its mission")
@@ -379,7 +380,7 @@ static func _past(t) -> void:
 		past = TownMemory.add(past, TownMemory.entry(night[0], night[1], night[2]))
 	var m := TownMemory.new().setup("", past, true, -1)
 	var last := m.about(&"past", Vector2.ZERO, 0.0)
-	t.check(last == {"light": &"night", "state": &"calm", "mission": "tax_collector", "won": true, "look": [&"fire"], "dead": "many",
+	t.check(last == {"light": &"night", "state": &"calm", "quiet": true, "mission": "tax_collector", "won": true, "look": [&"fire"], "dead": "many",
 		"fell": [&"tavern"], "bell": true, "known": true, "ago": 1}, "one past night, by the needs' names (%s)" % str(last))
 	t.check(TalkText.fits({"mission": "tax_collector", "won": true, "lines": ["a", "b"]}, last) and TalkText.fits({"dead": "many", "lines": ["a", "b"]}, last)
 		and TalkText.fits({"fell": &"tavern", "lines": ["a", "b"]}, last)
@@ -420,3 +421,33 @@ static func _unwatch(t) -> void:
 	t.check(m.about(&"daily", Vector2.ZERO, 0.0).state == &"calm", "a town that is gone leaves the memory calm")
 	m.unwatch()
 	t.check(m.seen().dead == "none", "and it lets go without a fault")
+
+
+## Quiet: no look, no dead, nothing fallen, no bell, not known, and a calm town.
+static func _quiet(t) -> void:
+	var made := CM._setup()
+	var crowd: Crowd = made[0]
+	var m := TownMemory.new().setup("trial", [], true, -1)
+	m.watch(crowd, made[1], made[3])
+	t.check(m.about(&"tonight", Vector2.ZERO, 0.0).quiet == true, "a night with nothing in it is quiet")
+	for what: String in ["_looks", "_dead", "_fell", "_rung", "_known"]:
+		m.setup("trial", [], true, -1)
+		match what:
+			"_looks":
+				m._looks.append(&"lightning")
+			"_dead":
+				m._dead = 1
+			"_fell":
+				m._fell.append(&"house")
+			"_rung":
+				m._rung = true
+			"_known":
+				m._known = true
+		t.check(m.about(&"tonight", Vector2.ZERO, 0.0).quiet == false, "not quiet with %s" % what)
+	m.setup("trial", [], true, -1)
+	crowd.suspicion.add(Suspicion.UNEASY_AT / crowd.suspicion.wary)
+	t.check(m.about(&"daily", Vector2.ZERO, 0.0).quiet == false, "nor in an uneasy town")
+	t.check(not TalkText.fits({"topic": &"daily", "quiet": true, "lines": []}, {}) and TalkText.fits({"topic": &"daily", "lines": []}, {"quiet": false}),
+		"a row without the need never minds")
+	m.unwatch()
+	CM._done(made)

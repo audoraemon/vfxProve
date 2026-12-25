@@ -38,6 +38,7 @@ static func run(t) -> void:
 	_ten_a_second(t, w)
 	_at_once(t, w)
 	_panning(t, w)
+	_tells_screen(t, w)
 	_done(w)
 
 
@@ -102,7 +103,7 @@ static func _atlas(t) -> void:
 	var image := TalkMarks.image()
 	var seen := {}
 	var marks: Array = [&"dots", &"lightning", &"fire", &"wind", &"water", &"crack", &"sick", &"skull", &"eye", &"bell",
-		&"sword", &"sun"]
+		&"sword", &"sun", &"candle"]
 	var whole := true
 	var filled := true
 	for mark: StringName in marks:
@@ -116,7 +117,7 @@ static func _atlas(t) -> void:
 					if image.get_pixel(int(r.position.x) + x, int(r.position.y) + y).a > 0.0:
 						count += 1
 			filled = filled and count >= 12
-	t.check(whole and seen.size() == 48, "each mark and mood has a region of its own (%d)" % seen.size())
+	t.check(whole and seen.size() == 52, "each mark and mood has a region of its own (%d)" % seen.size())
 	t.check(filled, "with a picture in it")
 	var looks := true
 	for look: StringName in TownTalk.LOOK_MARKS:
@@ -178,6 +179,21 @@ static func _world(t) -> Dictionary:
 	hud.set_process(false)
 	WorldView.test_mouse = AWAY
 	return {"made": made, "screen": screen, "view": view, "hud": hud, "talk": talk, "camera": camera, "layer": layer}
+
+
+## The layer tells the talk what of the world the player sees: all of the screen above the slot bar.
+static func _tells_screen(t, w: Dictionary) -> void:
+	var layer := _fresh(w)
+	var hud: Hud = w.hud
+	var talk: TownTalk = w.talk
+	layer.advance(1.0)
+	var above := Rect2(Vector2.ZERO, Vector2(VIEW.x, hud.slots_rect().position.y))
+	t.check(hud.slots_rect().has_area() and talk.screen.is_equal_approx(hud.world_xf().affine_inverse() * above),
+		"the world above the slot bar (%s)" % talk.screen)
+	layer.shown = func() -> bool: return false
+	layer.advance(1.0)
+	t.check(not talk.screen.has_area(), "hidden, it says nothing of the screen")
+	layer.shown = Callable()
 
 
 static func _done(w: Dictionary) -> void:

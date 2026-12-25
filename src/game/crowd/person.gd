@@ -4118,10 +4118,10 @@ func talk_face(toward: Vector2) -> void:
 	queue_redraw()
 
 
-## His conversation is over: drawn where he stands again.
-func talk_off() -> void:
+## His conversation is over: drawn where he stands again, or still `shift_x` pixels aside while Town Talk walks him back.
+func talk_off(shift_x := 0.0) -> void:
 	talking = false
-	draw_shift = Vector2.ZERO
+	draw_shift = Vector2(shift_x, 0.0)
 	_sync_position()
 	queue_redraw()
 

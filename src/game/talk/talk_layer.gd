@@ -203,6 +203,8 @@ func _process(delta: float) -> void:
 ## A frame: what should show, where, and how strongly. `delta` in real seconds.
 func advance(delta: float) -> void:
 	if not _showing():
+		if is_instance_valid(_talk):
+			_talk.screen = Rect2()
 		_items.clear()
 		_spots = []
 		_since = THINK_EVERY
@@ -240,6 +242,7 @@ func _think(xf: Transform2D, view: Vector2) -> void:
 	var since := _since  # the mouse has rested, or been away, this long
 	_since = 0.0
 	thoughts += 1
+	_talk.screen = _seen_world(xf, view)
 	var cands := _candidates(xf, view)
 	var plates: Array[Rect2] = []
 	if not cands.is_empty() or not _items.is_empty():  # read only when there is something to keep off them
@@ -276,6 +279,13 @@ func _think(xf: Transform2D, view: Vector2) -> void:
 	_plates = plates
 	_taken = taken
 	_boxed = not opened.is_empty()
+
+
+## The world the player really sees: the screen above the slot bar, in world pixels.
+func _seen_world(xf: Transform2D, view: Vector2) -> Rect2:
+	var bar := _hud.slots_rect()
+	var bottom := bar.position.y if bar.has_area() else view.y
+	return xf.affine_inverse() * Rect2(0.0, 0.0, view.x, bottom)
 
 
 func _showing() -> bool:

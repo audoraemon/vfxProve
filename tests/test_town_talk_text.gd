@@ -18,6 +18,9 @@ static func run(t) -> void:
 	_rows(t)
 	_values(t)
 	_enough(t)
+	_children(t)
+	_quiet_rows(t)
+	_reworded(t)
 
 
 static func _fits(t) -> void:
@@ -51,7 +54,7 @@ static func _fitting(t) -> void:
 
 
 static func _shouts(t) -> void:
-	for look: StringName in [&"fire", &"lightning", &"storm", &"flood", &"quake", &"miasma", &"collapse", &"any"]:
+	for look: StringName in [&"fire", &"lightning", &"storm", &"flood", &"quake", &"miasma", &"collapse", &"fall", &"any"]:
 		t.check(TalkText.SHOUTS.has(look), "there is a shout for %s" % look)
 	var said := {}
 	for roll in 12:
@@ -74,7 +77,7 @@ static func _rows(t) -> void:
 		var topic: StringName = row.get("topic", &"")
 		t.check(topic in TalkText.TOPICS, "a known topic: %s" % name)
 		for key: String in row:
-			t.check(key in TalkText.NEEDS or key in ["topic", "lines", "solo", "by"], "a known key '%s': %s" % [key, name])
+			t.check(key in TalkText.NEEDS or key in ["topic", "lines", "solo", "by", "child"], "a known key '%s': %s" % [key, name])
 		if row.get("solo", false):
 			t.check(lines.size() == 1, "a lone line is one line: %s" % name)
 		else:
@@ -105,7 +108,7 @@ static func _rows(t) -> void:
 static func _values(t) -> void:
 	var allowed := {"event": [&"cast", &"death", &"collapse"], "state": [&"calm", &"uneasy", &"known"], "light": [&"day", &"night"],
 		"dead": ["none", "few", "many"], "look": LOOKS + [&"unnatural", &"noise"], "fell": BUILDINGS, "won": [true, false],
-		"bell": [true, false], "known": [true, false], "ago": [1, 2, 3], "nights": [0, 1, 2], "role": CitizenProfile.Role.values()}
+		"bell": [true, false], "known": [true, false], "ago": [1, 2, 3], "nights": [0, 1, 2], "quiet": [true, false], "role": CitizenProfile.Role.values()}
 	for row: Dictionary in TalkText.ROWS:
 		for need: String in allowed:
 			if row.has(need):
@@ -146,12 +149,82 @@ static func _enough(t) -> void:
 			"anybody has something to say (alone: %s)" % solo)
 
 
+static func _is_childs(row: Dictionary) -> bool:
+	return row.get("child", false) or row.get("role", -1) is int and row.get("role", -1) == CitizenProfile.Role.CHILD
+
+
+## Facts that meet every need `row` names, for a group with a child or without one.
+static func _meeting(row: Dictionary, child: bool) -> Dictionary:
+	var facts := {"child": child, "solo": row.get("solo", false), "people": 1 if row.get("solo", false) else (2 if child else 3)}
+	for need: String in TalkText.NEEDS:
+		if row.has(need):
+			var one: Variant = row[need][0] if row[need] is Array else row[need]
+			facts[need] = [one] if need == "role" else one
+	return facts
+
+
+## A child's group gets only a child's rows, and no other group gets one.
+static func _children(t) -> void:
+	var daily := 0
+	var all := 0
+	for row: Dictionary in TalkText.ROWS:
+		var mine := _is_childs(row)
+		all += int(mine)
+		t.check(not TalkText.fits(row, _meeting(row, not mine)), "%s: not for %s" % [row.lines[0], "grown-ups" if mine else "a child's ears"])
+		if mine:
+			t.check(TalkText.fits(row, _meeting(row, true)) and not row.get("solo", false) and (row.get("by", [0, 1]) as Array).max() == 1,
+				"a child and one grown-up can say it: %s" % row.lines[0])
+			daily += int(row.topic == &"daily")
+	t.check(daily >= 10 and all >= 19, "a child has at least 10 daily rows (%d of %d)" % [daily, all])
+	t.check(TalkText.fits({"topic": &"daily", "child": true, "lines": []}, {"child": true})
+		and not TalkText.fits({"topic": &"daily", "child": true, "lines": []}, {}), "a row marked for a child")
+	for lines: Array in [["Can I stay up?", "Until when?", "Until something happens."], ["I counted all the cats.", "How many?", "One. He moves a lot."],
+			["I'll be a knight one day.", "Eat your soup first."], ["I can hold my breath forever.", "Show me. Quietly."],
+			["Why do you lock the door?", "So the house stays in."], ["My tooth fell out.", "Which one?", "The loud one."],
+			["Tell me a story.", "You live in one."], ["Is the priest ever wrong?", "Not out loud."], ["What is a tax?", "A game. We always lose."],
+			["Are we rich?", "We have each other.", "So, no."], ["Does the moon see us?", "It has better things to do."],
+			["Why must I go to bed?", "Because I want to."], ["Who are you waving at?", "The one up there."],
+			["Is the sky allowed to do that?", "Nobody asked it."], ["Will I see the horses?", "From the cellar, yes."],
+			["When is the next flood?", "Why?", "I made a boat."]]:
+		var row := _row(lines[0])
+		t.check(row.get("lines") == lines and row.get("role") == CitizenProfile.Role.CHILD, "a child's row: %s" % lines[0])
+	t.check(_row("Does the moon see us?").get("light") == &"night" and _row("Why must I go to bed?").get("light") == &"night"
+		and _row("Who are you waving at?").get("by") == [1, 0] and _row("Is the sky allowed to do that?").get("look") == [&"lightning", &"storm"]
+		and _row("Will I see the horses?").get("topic") == &"coming" and _row("When is the next flood?").get("look") == &"flood", "with their needs")
+
+
+static func _row(first: String) -> Dictionary:
+	for row: Dictionary in TalkText.ROWS:
+		if row.lines[0] == first:
+			return row
+	return {}
+
+
+static func _quiet_rows(t) -> void:
+	for first: String in ["Quiet night.", "Quiet day.", "Nice day.", "I don't like this quiet."]:
+		var row := _row(first)
+		t.check(row.get("quiet") == true and not row.has("state"), "needs a quiet night: %s" % first)
+	for row: Dictionary in TalkText.ROWS:
+		if row.get("solo", false) and row.get("role", -1) in [CitizenProfile.Role.BAKER, CitizenProfile.Role.MERCHANT]:
+			t.check(row.get("light") == &"day", "a call to buy is by day: %s" % row.lines[0])
+
+
+static func _reworded(t) -> void:
+	for pair: Array in [["The watchman stares at the sky.", ["Why do watchmen look up?", "It's cheaper than the tavern."]],
+			["Who will command us now?", ["Who will command us next?", "The one who shouts more."]],
+			["Did they light the shrines?", ["Why so many shrines?", "For the light.", "What are they afraid of?"]],
+			["There are men on the wall.", ["Why put men on the wall?", "To look at us.", "From up there?"]],
+			["They say the tax man is dead.", ["The tax man had bad luck.", "Good. Who do we pay now?"]]]:
+		t.check(_row(pair[0]).is_empty() and _row(pair[1][0]).get("lines") == pair[1], "reworded: %s" % pair[0])
+	t.check(not _row("The tax man had bad luck.").has("dead"), "and it claims no death")
+
+
 static func _count(want: Dictionary) -> int:
 	var n := 0
 	for row: Dictionary in TalkText.ROWS:
 		var same := true
 		for key: String in want:
-			same = same and row.has(key) and row[key] == want[key]
+			same = same and row.has(key) and typeof(row[key]) == typeof(want[key]) and row[key] == want[key]
 		n += int(same)
 	return n
 

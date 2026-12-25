@@ -7,7 +7,7 @@ extends RefCounted
 ## One mark's picture in the atlas. The tip of its tail is the middle of its bottom row.
 const CELL := Vector2i(15, 16)
 ## Where the atlas holds plain white, for boxes of any colour.
-const WHITE := Rect2(181, 1, 1, 1)
+const WHITE := Rect2(196, 1, 1, 1)
 
 const _BOX_LEFT := 1
 const _BOX_WIDE := 13
@@ -33,6 +33,7 @@ const PICTURES := {
 	&"bell": [Color8(110, 64, 16), ["...#...", "..###..", ".#####.", ".#####.", ".#####.", "#######", ".......", "...#..."]],
 	&"sword": [Color8(26, 20, 32), ["....#....", "...#.#...", "...#.#...", "...#.#...", "...#.#...", ".#######.", "....#....", "....#....", "...###..."]],
 	&"sun": [Color8(150, 70, 14), ["#...#...#", ".#.....#.", "...###...", "#.#####.#", ".#######.", ".........", "#########"]],
+	&"candle": [Color8(88, 40, 136), ["...#...", "..###..", "..###..", "...#...", ".......", "..###..", "..###..", "..###..", "..###.."]],
 }
 
 static var _image: Image

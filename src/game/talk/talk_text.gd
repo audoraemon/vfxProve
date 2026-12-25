@@ -4,12 +4,13 @@ extends RefCounted
 ## and what they shout at a danger. Every line must be true when it is said, so a row asks for whatever it speaks of.
 ##
 ## A row: "topic" (one of TOPICS), "lines" (2 to 4, each up to 42 letters), any of NEEDS, and optionally "solo" (one line,
-## muttered by a person standing alone) and "by" (who says each line, as places in the group; BY when left out).
+## muttered by a person standing alone), "by" (who says each line, as places in the group; BY when left out) and "child" (a row
+## with role CHILD or this is a child's: only a group with a child says it, and that group says nothing else).
 
 ## What a group can talk about, the most pressing first (spec 5.1).
 const TOPICS := [&"now", &"strange", &"past", &"coming", &"tonight", &"faith", &"daily"]
 ## The facts a row can ask for.
-const NEEDS := ["event", "look", "fell", "state", "mission", "won", "dead", "bell", "known", "ago", "nights", "role", "light"]
+const NEEDS := ["event", "look", "fell", "state", "mission", "won", "dead", "bell", "known", "ago", "nights", "role", "light", "quiet"]
 ## Who says each line when a row does not say: two people, turn about.
 const BY := [0, 1, 0, 1]
 ## The missions a row can name; "crusade" is one more, for past nights only.
@@ -83,7 +84,7 @@ const ROWS: Array = [
 	# --- Past nights: each mission, won by the god and lost by the god ------------------------------------------------------------
 	{"topic": &"past", "mission": "warning", "won": true, "lines": ["A star fell over the gate.", "What did the watchman say?", "Less than he wanted to."]},
 	{"topic": &"past", "mission": "warning", "won": false, "lines": ["The watchman saw a star fall.", "Did he tell anyone?", "Twice."]},
-	{"topic": &"past", "mission": "tax_collector", "won": true, "dead": ["few", "many"], "lines": ["They say the tax man is dead.", "Good. Who do we pay now?"]},
+	{"topic": &"past", "mission": "tax_collector", "won": true, "lines": ["The tax man had bad luck.", "Good. Who do we pay now?"]},
 	{"topic": &"past", "mission": "tax_collector", "won": true, "lines": ["The taxes never got there.", "Good. Do we pay again?"]},
 	{"topic": &"past", "mission": "tax_collector", "won": false, "lines": ["The collector got through.", "Then hide the good spoons."]},
 	{"topic": &"past", "mission": "spoiled_harvest", "won": true, "lines": ["The grain went bad all at once.", "All of it?", "The mice are fine."]},
@@ -149,7 +150,7 @@ const ROWS: Array = [
 	{"topic": &"coming", "lines": ["Will the knights knock?", "Yes. With a tree."]},
 	{"topic": &"coming", "lines": ["Is the gate strong enough?", "For the wind, yes."]},
 	# --- The night's own business: only what the whole town knows, never what the god wants ----------------------------------------
-	{"topic": &"tonight", "mission": "warning", "lines": ["The watchman stares at the sky.", "It's cheaper than the tavern."]},
+	{"topic": &"tonight", "mission": "warning", "lines": ["Why do watchmen look up?", "It's cheaper than the tavern."]},
 	{"topic": &"tonight", "mission": "warning", "lines": ["If the bell rings, run home.", "And if it doesn't?", "Walk home."]},
 	{"topic": &"tonight", "mission": "tax_collector", "light": &"night", "lines": ["He comes tonight.", "I have nothing left.", "He takes that too."]},
 	{"topic": &"tonight", "mission": "tax_collector", "light": &"day", "lines": ["He comes today.", "I have nothing left.", "He takes that too."]},
@@ -168,17 +169,17 @@ const ROWS: Array = [
 	{"topic": &"tonight", "mission": "mask", "lines": ["Careful what you say.", "Why?", "That's how it starts."]},
 	{"topic": &"tonight", "mission": "mask", "lines": ["Everybody is so polite here.", "I know. It's awful."]},
 	{"topic": &"tonight", "mission": "usurper", "lines": ["The Citadel votes on a captain.", "Do we vote too?", "We watch."]},
-	{"topic": &"tonight", "mission": "usurper", "lines": ["Who will command us now?", "The one who shouts more."]},
+	{"topic": &"tonight", "mission": "usurper", "lines": ["Who will command us next?", "The one who shouts more."]},
 	{"topic": &"tonight", "mission": "trial", "lines": ["Did she do it?", "There's a trial. Someone did."]},
 	{"topic": &"tonight", "mission": "trial", "lines": ["They want a platform in the square.", "For a play?", "For a verdict."]},
 	{"topic": &"tonight", "mission": "trial", "light": &"night", "lines": ["The trial is tonight.", "Bring a chair."]},
 	{"topic": &"tonight", "mission": "trial", "light": &"day", "lines": ["The trial is today.", "Bring a chair."]},
 	{"topic": &"tonight", "mission": "miras_house", "lines": ["Mira's house was shut for years.", "Would you open it?"]},
 	{"topic": &"tonight", "mission": "miras_house", "lines": ["I still miss Mira.", "Miss her more quietly."]},
-	{"topic": &"tonight", "mission": "broken_lanterns", "lines": ["Did they light the shrines?", "All six.", "What are they afraid of?"]},
+	{"topic": &"tonight", "mission": "broken_lanterns", "lines": ["Why so many shrines?", "For the light.", "What are they afraid of?"]},
 	{"topic": &"tonight", "mission": "broken_lanterns", "lines": ["That's holy oil in the shrines.", "It smells like lamp oil.", "Holy lamp oil."]},
 	{"topic": &"tonight", "mission": "broken_lanterns", "light": &"night", "lines": ["The Vigil walks all night.", "Somebody has to keep warm."]},
-	{"topic": &"tonight", "mission": "bell_ringers", "lines": ["There are men on the wall.", "There are always men on the wall.", "These ones are awake."]},
+	{"topic": &"tonight", "mission": "bell_ringers", "lines": ["Why put men on the wall?", "To look at us.", "From up there?"]},
 	{"topic": &"tonight", "mission": "bell_ringers", "lines": ["The bell scares my goat.", "Everything scares your goat."]},
 	{"topic": &"tonight", "mission": "market_panic", "lines": ["Are you going to the fair?", "I have two coins.", "Then go and look."]},
 	{"topic": &"tonight", "mission": "market_panic", "lines": ["Wardens at the fair again.", "To stop thieves?", "To stop dancing."]},
@@ -189,16 +190,16 @@ const ROWS: Array = [
 	{"topic": &"tonight", "mission": "silence_witness", "lines": ["Somebody saw something.", "I saw nothing. Twice."]},
 	{"topic": &"tonight", "mission": "silence_witness", "lines": ["What did you see?", "Nothing.", "Keep seeing it."]},
 	# The night's business, for every mission.
-	{"topic": &"tonight", "light": &"night", "state": &"calm", "lines": ["Quiet night.", "Don't say that."]},
-	{"topic": &"tonight", "light": &"day", "state": &"calm", "lines": ["Quiet day.", "Don't say that."]},
-	{"topic": &"tonight", "light": &"day", "state": &"calm", "lines": ["Nice day.", "So far."]},
+	{"topic": &"tonight", "light": &"night", "quiet": true, "lines": ["Quiet night.", "Don't say that."]},
+	{"topic": &"tonight", "light": &"day", "quiet": true, "lines": ["Quiet day.", "Don't say that."]},
+	{"topic": &"tonight", "light": &"day", "quiet": true, "lines": ["Nice day.", "So far."]},
 	{"topic": &"tonight", "light": &"night", "lines": ["Do you have candles?", "One.", "Then talk fast."]},
 	{"topic": &"tonight", "light": &"night", "lines": ["Early to bed. Bar the door.", "And the window?", "And the window."]},
 	{"topic": &"tonight", "light": &"night", "lines": ["It's late.", "It's been late for years."]},
 	{"topic": &"tonight", "lines": ["Did you lock the door?", "Twice.", "It has one lock."]},
 	{"topic": &"tonight", "lines": ["Where are you going?", "Home. Before it starts again."]},
 	{"topic": &"tonight", "lines": ["The watch walked by twice.", "Are we safe or suspected?"]},
-	{"topic": &"tonight", "state": &"calm", "lines": ["I don't like this quiet.", "Then sing.", "I like it better now."]},
+	{"topic": &"tonight", "quiet": true, "lines": ["I don't like this quiet.", "Then sing.", "I like it better now."]},
 	{"topic": &"tonight", "lines": ["Stay for supper.", "What is it?", "Does it matter?", "No."]},
 	# --- Faith: one of the group is a believer --------------------------------------------------------------------------------------
 	{"topic": &"faith", "lines": ["I asked, and it answered.", "What did it say?", "It doesn't say. It does."]},
@@ -244,10 +245,10 @@ const ROWS: Array = [
 	{"topic": &"daily", "role": CitizenProfile.Role.NOBLE, "lines": ["Do you know who I am?", "Someone with clean shoes."]},
 	{"topic": &"daily", "role": CitizenProfile.Role.ENGINEER, "lines": ["This wall will stand forever.", "You said that about the last one."]},
 	# Daily life, one voice: somebody alone.
-	{"topic": &"daily", "solo": true, "role": CitizenProfile.Role.BAKER, "lines": ["Hot bread! Yesterday's price!"]},
-	{"topic": &"daily", "solo": true, "role": CitizenProfile.Role.BAKER, "lines": ["Fresh bread! Fresher than me!"]},
-	{"topic": &"daily", "solo": true, "role": CitizenProfile.Role.MERCHANT, "lines": ["Two for one! One is good!"]},
-	{"topic": &"daily", "solo": true, "role": CitizenProfile.Role.MERCHANT, "lines": ["No money back! Ask the last one!"]},
+	{"topic": &"daily", "solo": true, "role": CitizenProfile.Role.BAKER, "light": &"day", "lines": ["Hot bread! Yesterday's price!"]},
+	{"topic": &"daily", "solo": true, "role": CitizenProfile.Role.BAKER, "light": &"day", "lines": ["Fresh bread! Fresher than me!"]},
+	{"topic": &"daily", "solo": true, "role": CitizenProfile.Role.MERCHANT, "light": &"day", "lines": ["Two for one! One is good!"]},
+	{"topic": &"daily", "solo": true, "role": CitizenProfile.Role.MERCHANT, "light": &"day", "lines": ["No money back! Ask the last one!"]},
 	{"topic": &"daily", "solo": true, "role": CitizenProfile.Role.CLERGY, "lines": ["Forgive them. Most of them."]},
 	{"topic": &"daily", "solo": true, "lines": ["I locked it. I'm sure I locked it."]},
 	{"topic": &"daily", "solo": true, "lines": ["Now, where was I going?"]},
@@ -280,9 +281,26 @@ const ROWS: Array = [
 	{"topic": &"daily", "lines": ["My wife wants to move.", "Where to?", "She won't tell me."]},
 	{"topic": &"daily", "by": [0, 1, 2], "lines": ["Who's paying?", "Not me.", "I only came to stand here."]},
 	{"topic": &"daily", "by": [0, 1, 2], "lines": ["We should do something.", "About what?", "I vote we don't."]},
+	# --- A child and a grown-up: the child is speaker 0 -------------------------------------------------------------------------
+	{"topic": &"daily", "role": CitizenProfile.Role.CHILD, "lines": ["Can I stay up?", "Until when?", "Until something happens."]},
+	{"topic": &"daily", "role": CitizenProfile.Role.CHILD, "lines": ["I counted all the cats.", "How many?", "One. He moves a lot."]},
+	{"topic": &"daily", "role": CitizenProfile.Role.CHILD, "lines": ["I'll be a knight one day.", "Eat your soup first."]},
+	{"topic": &"daily", "role": CitizenProfile.Role.CHILD, "lines": ["I can hold my breath forever.", "Show me. Quietly."]},
+	{"topic": &"daily", "role": CitizenProfile.Role.CHILD, "lines": ["Why do you lock the door?", "So the house stays in."]},
+	{"topic": &"daily", "role": CitizenProfile.Role.CHILD, "lines": ["My tooth fell out.", "Which one?", "The loud one."]},
+	{"topic": &"daily", "role": CitizenProfile.Role.CHILD, "lines": ["Tell me a story.", "You live in one."]},
+	{"topic": &"daily", "role": CitizenProfile.Role.CHILD, "lines": ["Is the priest ever wrong?", "Not out loud."]},
+	{"topic": &"daily", "role": CitizenProfile.Role.CHILD, "lines": ["What is a tax?", "A game. We always lose."]},
+	{"topic": &"daily", "role": CitizenProfile.Role.CHILD, "lines": ["Are we rich?", "We have each other.", "So, no."]},
+	{"topic": &"tonight", "role": CitizenProfile.Role.CHILD, "light": &"night", "lines": ["Does the moon see us?", "It has better things to do."]},
+	{"topic": &"tonight", "role": CitizenProfile.Role.CHILD, "light": &"night", "lines": ["Why must I go to bed?", "Because I want to."]},
+	{"topic": &"strange", "role": CitizenProfile.Role.CHILD, "by": [1, 0], "lines": ["Who are you waving at?", "The one up there."]},
+	{"topic": &"now", "role": CitizenProfile.Role.CHILD, "event": &"cast", "look": [&"lightning", &"storm"], "lines": ["Is the sky allowed to do that?", "Nobody asked it."]},
+	{"topic": &"coming", "role": CitizenProfile.Role.CHILD, "lines": ["Will I see the horses?", "From the cellar, yes."]},
+	{"topic": &"past", "role": CitizenProfile.Role.CHILD, "look": &"flood", "lines": ["When is the next flood?", "Why?", "I made a boat."]},
 ]
 
-## One short shout, by the look of the danger (or "collapse" for a falling building); "any" serves every danger.
+## One short shout, by the look of the danger ("collapse" for a falling roof, "fall" for what has none); "any" serves every one.
 const SHOUTS := {
 	&"fire": ["Fire!"],
 	&"lightning": ["Lightning!"],
@@ -291,13 +309,17 @@ const SHOUTS := {
 	&"quake": ["The ground!"],
 	&"miasma": ["Don't breathe!"],
 	&"collapse": ["The roof!"],
+	&"fall": ["Look out!", "Get back!"],
 	&"any": ["Run!", "Get inside!"],
 }
 
 
 ## Whether `row` may be said under `facts`: every need it names is met (a fact that is missing never is), it is a lone
-## line only for a person alone, and there are enough people ("people", two when not given) for its speakers.
+## line only for a person alone, and there are enough people ("people", two when not given) for its speakers. A child's row
+## (is_childs()) is for a group with a child ("child") and every other row for a group without one.
 static func fits(row: Dictionary, facts: Dictionary) -> bool:
+	if is_childs(row) != bool(facts.get("child", false)):
+		return false
 	var solo: bool = row.get("solo", false)
 	if solo != bool(facts.get("solo", false)):
 		return false
@@ -310,6 +332,12 @@ static func fits(row: Dictionary, facts: Dictionary) -> bool:
 		if row.has(need) and not (facts.has(need) and _met(row[need], facts[need])):
 			return false
 	return true
+
+
+## Whether `row` is a child's: its role is CHILD, or it is marked "child".
+static func is_childs(row: Dictionary) -> bool:
+	var role: Variant = row.get("role")
+	return row.get("child", false) or (role is int and role == CitizenProfile.Role.CHILD)
 
 
 ## The rows of `topic` that may be said under `facts`, as indexes in `rows`. With `index` (by_topic() of the same rows,

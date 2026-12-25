@@ -54,7 +54,7 @@ on top of it later.
 - **[user]** A small speech mark over the group: `[...]` for daily life, a small topic picture when the group talks
   about the god's deeds or about tonight.
 - Pictures: lightning, fire, wind, water, cracked ground, sickness, skull, eye (something unnatural, or "a god is here"),
-  bell, sword (soldiers, a crusade), sun over a hill (tonight). **[call]**
+  bell, sword (soldiers, a crusade), sun over a hill (tonight), candle (faith). **[call]** **[review]**
 - Colour tells the mood: cream = daily life, amber = worry, red = fear, violet = believers. **[call]** The picture always
   carries the meaning too, so colour is never the only sign.
 - One mark for each group, never more than **14** on screen. When there are more groups, those about the god's deeds and
@@ -76,6 +76,9 @@ on top of it later.
 ### 4.3 In danger
 - When a danger lands, conversations near it stop at once. Up to **4** people shout one short thing: "Fire!", "Run!",
   "The roof!" The shout lasts 1.2 s. Far away it is a red mark with the topic picture. **[call]**
+- "The roof!" only for what has a roof: a bridge, a dock, a stall or a tower gets "Look out!" or "Get back!". Children
+  never shout. In a hushed town or place nobody shouts, and a fall in a veiled place or a hushed town is neither shouted
+  at nor talked of. **[review]**
 - Calm groups farther away, who saw it, turn to it as their next topic.
 
 ### 4.4 Where it stays quiet
@@ -90,7 +93,8 @@ on top of it later.
 
 ### 5.1 Topics, in order
 A group that starts a conversation takes the first topic below that is true now, except that each step down has a fair
-chance, so one topic never fills the whole town: at most half of the marks on screen share one topic. **[call]**
+chance, so one topic never fills the whole town. Of the talks on screen, once there are 4 or more: what just happened and
+how strange it is up to a half, last nights up to a third, coming nights and tonight up to a quarter each. **[review]**
 
 | # | Topic | True when | Mark |
 |---|---|---|---|
@@ -98,20 +102,22 @@ chance, so one topic never fills the whole town: at most half of the marks on sc
 | 2 | How strange this night is | The town is uneasy, or it knows a god is here | eye, amber or red |
 | 3 | Last nights | The town remembers something (section 6) | the old deed, amber |
 | 4 | Coming nights | A crusade marches on this town (the World Map warns of it too, from 2 nights before) | sword, amber |
-| 5 | Tonight | The mission has lines (section 5.3) | sun over a hill, amber |
-| 6 | Faith | One of the group is a believer | violet |
+| 5 | Tonight | The mission has lines (section 5.3) | sun over a hill, cream while calm, else amber **[review]** |
+| 6 | Faith | One of the group is a believer | candle, violet **[review]** |
 | 7 | Daily life | Always | `[...]`, cream |
 
 ### 5.2 How a conversation goes
 - Two or three people, 2 to 4 lines, each 2.5 to 4 s by its length. Then the group rests 6 to 14 s. **[call]**
 - Roles matter: a baker talks about bread, a child asks questions, a washer complains about soot, a merchant complains
   about everything. A line can ask for one role; without that role in the group it is not used.
-- A lone merchant or baker at work now and then calls out: "Hot bread! Yesterday's price!" **[call]**
+- A lone merchant or baker by day now and then calls out: "Hot bread! Yesterday's price!" **[call]** **[review]**
+- A child talks only with one grown-up, in lines written for the two of them. A child with no grown-up near says nothing.
+  **[review]**
 - **No line comes twice in one night** while unused lines of its topic are left.
 - Halcyon's Faithful, who watch for the god, talk like everybody else. Nothing marks them: in some missions finding them
   is the player's work. **[call]**
-- When fewer than 3 groups are in view, one person standing alone may mutter a single line, so a close look at a quiet
-  night street is not silent. **[call]**
+- When fewer than 3 groups are on the screen (above the slot bar), one person standing alone there may mutter a single
+  line, so a close look at a quiet night street is not silent. **[call]** **[review]**
 - What they say follows what the town believes. While the town is calm they explain a storm away. When it is uneasy they
   doubt. When it knows, they say it.
 
@@ -120,6 +126,8 @@ chance, so one topic never fills the whole town: at most half of the marks on sc
   will be a trial.
 - They never speak of what the god wants, never give a route, and never touch a secret of the mission. Each mission's
   lines are checked against its brief for this.
+- A mission's lines stop once its main goal is won. "Quiet night" is said only while nothing has been seen, died, fallen
+  or rung. **[review]**
 - Written this round: what Endless Night deals now. That is the ten missions of Tier 1 and Tier 2, the five older Tier 2
   missions the Capital still plays (Mira's House, Broken Lanterns, Bell-Ringers, Market Panic, The Informer), and the
   first two Hunts. Every other mission uses general lines ("Early to bed. Bar the door."). **[call]**
@@ -205,7 +213,8 @@ and change any line.
 
 **Two people on one spot.** Measured: by day up to half of the standing people share one exact spot with somebody (43 of
 105 in Aldermere, 103 of 187 in the Capital); at night about one in six (15 of 77 and 21 of 140). Talkers there are **drawn** side by side, about 7 pixels apart, facing each other. Their real
-place does not move. **[call]**
+place does not move. **[call]** Only those drawn nearer than 7 pixels move, by what is missing, eased over 0.25 s.
+**[review]**
 
 **Are there enough groups?** Yes, so nobody has to walk anywhere new. Groups in the whole town at any moment, after the
 first 20 s:

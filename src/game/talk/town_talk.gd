@@ -11,6 +11,11 @@ const BREAK := 2.0
 const GROUP_MAX := 3
 ## Talkers are drawn this many pixels to each side of where they stand, so two on one spot are both seen.
 const SIDE := 3.5
+## Seconds a talker takes to step aside, and to step back.
+const EASE := 0.25
+## The most of the talks on screen that may be of one topic, once there are SHARE_FROM; faith and daily life have no limit.
+const SHARE := {&"now": 0.5, &"strange": 0.5, &"past": 1.0 / 3.0, &"coming": 0.25, &"tonight": 0.25}
+const SHARE_FROM := 4
 ## Citizens looked at in one frame, and seconds from one search of the town to the next.
 const SCAN_SLICE := 64
 const SCAN_EVERY := 0.5
@@ -98,6 +103,8 @@ static var open_all := false
 
 var talks: Array = []
 var shouts: Array = []
+## The world the player sees, in world pixels, as TalkLayer last gave it; no area without a layer (_on_screen()).
+var screen := Rect2()
 ## Talks begun since setup() (the dev tools print it: a run with nobody talking proves nothing).
 var started := 0
 ## The rows talk is drawn from, and the chance of stepping down a topic; a test sets its own.
@@ -115,6 +122,8 @@ var _index := {}
 var _rules: Variant = null
 var _rng := RandomNumberGenerator.new()
 var _now := 0.0
+## Talkers on their way aside or back: instance id -> [person, from, to, seconds gone], the shifts in pixels.
+var _moves := {}
 ## Rows said this night, as indexes in `rows`.
 var _used := {}
 ## Instance ids: in a talk or shouting (-> its Talk), resting (-> until when), carrying a tag.
@@ -197,6 +206,11 @@ func attach(rules: Rules, env: EnvironmentField) -> void:
 func clear() -> void:
 	while not talks.is_empty():
 		_end(talks.back(), false)
+	for move: Array in _moves.values():
+		var p: Variant = move[0]
+		if is_instance_valid(p):
+			p.talk_off()
+	_moves.clear()
 	shouts.clear()
 	_busy.clear()
 	_rest.clear()
@@ -211,6 +225,7 @@ func clear() -> void:
 
 
 func _process(delta: float) -> void:
+	_ease(delta)  # every frame, or the few on the move would jerk
 	_owed += delta
 	_frames += 1
 	if _frames < STEP_FRAMES:
@@ -218,14 +233,50 @@ func _process(delta: float) -> void:
 	var due := _owed
 	_frames = 0
 	_owed = 0.0
-	step(due)
+	_step(due)
 
 
 func _exit_tree() -> void:
 	clear()
 
 
+## `delta` seconds of everything: what _process() does, all at once.
 func step(delta: float) -> void:
+	_ease(delta)
+	_step(delta)
+
+
+## Walks those on the move a little further, in whole pixels.
+func _ease(delta: float) -> void:
+	if _moves.is_empty():
+		return
+	for id: int in _moves.keys():
+		var move: Array = _moves[id]
+		var p: Variant = move[0]
+		if not is_instance_valid(p):
+			_moves.erase(id)
+			continue
+		move[3] += delta
+		var gone := minf(move[3] / EASE, 1.0)
+		var x := roundf(lerpf(move[1], move[2], smoothstep(0.0, 1.0, gone)))
+		if x != p.draw_shift.x:
+			if p.talking:
+				p.talk_on(x)
+			else:
+				p.talk_off(x)
+		if gone >= 1.0:
+			_moves.erase(id)
+
+
+## Sends `p` from where he is drawn to `to` pixels aside.
+func _move(id: int, p: Person, to: float) -> void:
+	if p.draw_shift.x == to:
+		_moves.erase(id)
+	else:
+		_moves[id] = [p, p.draw_shift.x, to, 0.0]
+
+
+func _step(delta: float) -> void:
 	if not is_instance_valid(_crowd):
 		return
 	_now += delta
@@ -249,6 +300,11 @@ func open(t: Talk) -> void:
 	for p: Variant in t.people:
 		if not is_instance_valid(p):
 			return
+	# Time has passed since it began: an event may be old by now, but nothing said of the town may be false.
+	if _memory != null:  # a talk of a test's own has none
+		_memory.refresh(t.facts)
+	if t.topic == &"tonight":
+		_drop_done_mission(t.facts)
 	var fit := _fitting(t.topic, t.facts)
 	var fresh := _unused(fit)
 	if not fresh.is_empty():
@@ -260,12 +316,20 @@ func open(t: Talk) -> void:
 	_used[at] = true
 	if row.has("role"):
 		_put_first(t, row.role)
+	elif t.facts.get("child", false):
+		_put_first(t, CitizenProfile.Role.CHILD)
 	t.by = row.get("by", [0] if row.get("solo", false) else TalkText.BY)
 	t.lines = PackedStringArray(row.lines)
 	t.line = 0
 	t.waited = 0.0
 	t.hold = _seconds(t.lines[0])
 	_face(t)
+
+
+## The night's mission is spoken of only while the act's main goal is open: once won, only the night itself is.
+func _drop_done_mission(facts: Dictionary) -> void:
+	if is_instance_valid(_rules) and _rules.main_done:
+		facts.erase("mission")
 
 
 static func _seconds(line: String) -> float:
@@ -341,7 +405,8 @@ func _end(t: Talk, rest: bool) -> void:
 			_rest[t.ids[i]] = until
 		var p: Variant = t.people[i]
 		if is_instance_valid(p):
-			p.talk_off()
+			p.talk_off(p.draw_shift.x)
+			_move(t.ids[i], p, 0.0)
 
 
 ## Each turns to the middle of the others; nobody while one of them has been freed (its turn to be looked over ends it).
@@ -353,11 +418,17 @@ func _face(t: Talk) -> void:
 	for one: Variant in t.people:
 		if not is_instance_valid(one):
 			return
-		var p: Person = one
-		sum += p.position + p.draw_shift
+		sum += _place(one)
 	for one: Variant in t.people:
 		var p: Person = one
-		p.talk_face((sum - p.position - p.draw_shift) / float(count - 1))
+		# talk_face() looks from where he is drawn now; the others are taken where they are going.
+		p.talk_face(p.position + p.draw_shift + (sum - _place(p)) / float(count - 1) - _place(p))
+
+
+## Where `p` is drawn once he has stepped aside.
+func _place(p: Person) -> Vector2:
+	var move: Variant = _moves.get(p.get_instance_id())
+	return p.position + (p.draw_shift if move == null else Vector2(move[2], 0.0))
 
 
 ## `p` is a valid person who has nothing better to do and nothing hanging over him.
@@ -369,6 +440,11 @@ func _free_to_talk(p: Person) -> bool:
 
 func _in_view(p: Person) -> bool:
 	return not Person.view.has_area() or Person.view.grow(VIEW_MARGIN).has_point(p.position)
+
+
+## Whether the player sees `p`; without a layer (tests, headless), whether he is in view.
+func _on_screen(p: Person) -> bool:
+	return screen.has_point(p.position) if screen.has_area() else _in_view(p)
 
 
 static func _cell(at: Vector2) -> Vector2i:
@@ -428,7 +504,7 @@ func _group_slice() -> void:
 		if group.size() > 1:
 			_start(group, false)
 			started = true
-		else:
+		elif not (p as Person).is_child():  # a child does not mutter
 			_alone.append(p)
 	if _cursor < _found.size() or started:
 		return
@@ -436,12 +512,13 @@ func _group_slice() -> void:
 	_mutter()
 
 
-## `seed_person` and the nearest of those around who are within REACH of him and of each other. No sorting of the whole
-## spot: a market square holds scores of people, and only the nearest one or two are wanted.
+## `seed_person` and the nearest of the grown-ups around who are within REACH of him and of each other; a child takes one.
+## No sorting of the whole spot: a market square holds scores of people, and only the nearest one or two are wanted.
 func _group_of(seed_person: Person) -> Array:
 	var group: Array = [seed_person]
 	var home := _cell(seed_person.ground_pos)
-	while group.size() < GROUP_MAX:
+	var most := 2 if seed_person.is_child() else GROUP_MAX
+	while group.size() < most:
 		var best: Person = null
 		var best_d := REACH
 		for x in range(-1, 2):
@@ -451,7 +528,8 @@ func _group_of(seed_person: Person) -> Array:
 						continue
 					var p: Person = one
 					var d := seed_person.ground_pos.distance_to(p.ground_pos)
-					if d > best_d or (best != null and d == best_d) or group.has(p) or not _available(p) or not _by_all(group, p):
+					if d > best_d or (best != null and d == best_d) or p.is_child() or group.has(p) or not _available(p) \
+							or not _by_all(group, p):
 						continue
 					best = p
 					best_d = d
@@ -469,16 +547,19 @@ static func _by_all(group: Array, p: Person) -> bool:
 	return true
 
 
-## In a quiet view, one of those left standing alone says a lone line.
+## With little talk on the screen, one of those left standing alone on it says a lone line.
 func _mutter() -> void:
 	var seen := 0
 	for t: Talk in talks:
 		var p: Variant = t.people[0]
-		if is_instance_valid(p) and _in_view(p):
+		if is_instance_valid(p) and _on_screen(p):
 			seen += 1
-	if seen >= QUIET or _alone.is_empty():
+	if seen >= QUIET:
 		return
-	var one: Variant = _alone[_rng.randi_range(0, _alone.size() - 1)]
+	var there := _alone.filter(func(p: Variant) -> bool: return is_instance_valid(p) and _on_screen(p))
+	if there.is_empty():
+		return
+	var one: Variant = there[_rng.randi_range(0, there.size() - 1)]
 	if is_instance_valid(one) and _available(one):
 		_start([one], true)
 
@@ -486,26 +567,25 @@ func _mutter() -> void:
 func _start(group: Array, solo: bool) -> void:
 	var roles: Array = []
 	var believer := false
+	var child := false
 	var at := Vector2.ZERO
 	for p: Person in group:
 		at += p.ground_pos / float(group.size())
+		child = child or p.is_child()
 		if p.profile != null:
 			roles.append(int(p.profile.role))
 			believer = believer or p.profile.faith == CitizenProfile.Faith.BELIEVER
 	var t := Talk.new()
-	if not _pick_topic(t, at, roles, believer, group.size(), solo):
+	if not _pick_topic(t, at, roles, believer, child, group.size(), solo):
 		return
 	t.people = group
 	for p: Person in group:
 		t.ids.append(p.get_instance_id())
 		_busy[p.get_instance_id()] = t
 	t.hold = _rng.randf_range(UNOPENED.x, UNOPENED.y)
-	# Side by side in the order they already stand across the screen, so nobody is drawn through another.
-	var order := group.duplicate()
-	order.sort_custom(func(a: Person, b: Person) -> bool:
-		return a.position.x < b.position.x or (a.position.x == b.position.x and a.get_instance_id() < b.get_instance_id()))
-	for i in order.size():
-		(order[i] as Person).talk_on(floorf((i - (order.size() - 1) * 0.5) * SIDE * 2.0))
+	for p: Person in group:
+		p.talk_on(p.draw_shift.x)
+	_stand_apart(group)
 	talks.append(t)
 	started += 1
 	if open_all:
@@ -513,12 +593,49 @@ func _start(group: Array, solo: bool) -> void:
 	_face(t)
 
 
+## Those of `group` who would be drawn over each other step apart, side by side in the order they already stand across the
+## screen, by whole pixels and only by what is missing; who stands clear of the others stays.
+func _stand_apart(group: Array) -> void:
+	var order := group.duplicate()
+	order.sort_custom(func(a: Person, b: Person) -> bool:
+		return a.position.x < b.position.x or (a.position.x == b.position.x and a.get_instance_id() < b.get_instance_id()))
+	var push: Array[int] = []  # how far right each goes to stand clear of those before him
+	var near: Array[int] = []  # which crowded knot each is in, by its first one
+	for i in order.size():
+		var p: Person = order[i]
+		push.append(0)
+		near.append(i)
+		for j in i:
+			var other: Person = order[j]
+			if p.position.distance_to(other.position) < SIDE * 2.0:
+				push[i] = maxi(push[i], ceili(other.position.x + push[j] + SIDE * 2.0 - p.position.x))
+				var from := near[j]
+				var to := near[i]
+				for k in near.size():
+					if near[k] == from:
+						near[k] = to
+	for i in order.size():
+		var sum := 0
+		var count := 0
+		for k in order.size():
+			if near[k] == near[i]:
+				sum += push[k]
+				count += 1
+		# The knot stays where it was, on the whole.
+		var p: Person = order[i]
+		_move(p.get_instance_id(), p, float(push[i] - ceili(float(sum) / count)) if count > 1 else 0.0)
+
+
 ## Gives `t` the first topic that is true here, stepping down now and then; false when there is nothing to start (a lone
 ## person with no lone line to say).
-func _pick_topic(t: Talk, at: Vector2, roles: Array, believer: bool, people: int, solo: bool) -> bool:
+func _pick_topic(t: Talk, at: Vector2, roles: Array, believer: bool, child: bool, people: int, solo: bool) -> bool:
 	var counts := {}
+	var seen := 0
 	for other: Talk in talks:
-		counts[other.topic] = int(counts.get(other.topic, 0)) + 1
+		var p: Variant = other.people[0]
+		if is_instance_valid(p) and _on_screen(p):
+			counts[other.topic] = int(counts.get(other.topic, 0)) + 1
+			seen += 1
 	for topic: StringName in TalkText.TOPICS:
 		var facts := _memory.about(topic, at, _rng.randf())
 		if facts.is_empty() or (topic == &"faith" and not believer):
@@ -526,9 +643,12 @@ func _pick_topic(t: Talk, at: Vector2, roles: Array, believer: bool, people: int
 		facts["role"] = roles
 		facts["people"] = people
 		facts["solo"] = solo
+		facts["child"] = child
+		if topic == &"tonight":
+			_drop_done_mission(facts)
 		# Matching rows is the dear part, so it comes last: not for a topic passed over anyway.
 		if topic != &"daily":
-			if talks.size() >= 4 and int(counts.get(topic, 0)) * 2 >= talks.size():
+			if seen >= SHARE_FROM and SHARE.has(topic) and int(counts.get(topic, 0)) + 1 > SHARE[topic] * (seen + 1) + 0.001:
 				continue
 			if _rng.randf() < step_down or not _has_fresh(topic, facts):
 				continue
@@ -593,6 +713,8 @@ static func _mark(topic: StringName, facts: Dictionary) -> StringName:
 			return &"sword"
 		&"tonight":
 			return &"sun"
+		&"faith":
+			return &"candle"
 	return &"dots"
 
 
@@ -615,6 +737,8 @@ static func _mood(topic: StringName, facts: Dictionary) -> StringName:
 	match topic:
 		&"daily", &"faith":
 			return topic
+		&"tonight":
+			return &"daily" if facts.state == &"calm" else &"worry"
 		&"now", &"strange":
 			var unnatural: bool = topic == &"now" and facts.get("look", &"") == Suspicion.UNNATURAL
 			return &"fear" if unnatural or facts.state == &"known" else &"worry"
@@ -650,14 +774,22 @@ func _on_danger_landed(key: String, points: Array[Vector2], radius: float) -> vo
 	_alarm(areas, radius + DANGER_REACH, LOOK_MARKS.get(look, &"eye"), look)
 
 
-## A building the town would speak of (TownMemory.word()) comes down: the same, round its footprint.
+## A building the town would speak of (TownMemory.word()) comes down: the same, round its footprint. Not one nobody notices,
+## in a veiled place or a hushed town.
 func _on_structure_destroyed(s: Structure, _kind: StringName) -> void:
-	if TownMemory.word(s) != &"":
-		_alarm([s.footprint], DANGER_REACH, &"crack", &"collapse")
+	var fell := TownMemory.word(s)
+	if fell == &"" or not is_instance_valid(_crowd) or _crowd.is_veiled(s.footprint.get_center()) or _crowd.is_hushed():
+		return
+	_alarm([s.footprint], DANGER_REACH, &"crack", _fall(fell))
 
 
-## Talks with anyone within `reach` of one of `areas` end, and up to SHOUTS_MAX of the living there shout the words of
-## `look`.
+## The words for a fallen building of `word`: "The roof!" only where there was one.
+static func _fall(word: StringName) -> StringName:
+	return &"fall" if word in [&"bridge", &"dock", &"market", &"tower", &"bell_tower"] else &"collapse"
+
+
+## Talks with anyone within `reach` of one of `areas` end, and up to SHOUTS_MAX of the grown living there shout the words of
+## `look`. Nobody shouts in a hush.
 func _alarm(areas: Array[Rect2], reach: float, mark: StringName, look: StringName) -> void:
 	if not is_instance_valid(_crowd) or not Settings.live_talk:
 		return
@@ -667,14 +799,15 @@ func _alarm(areas: Array[Rect2], reach: float, mark: StringName, look: StringNam
 			if is_instance_valid(p) and _near(p.ground_pos, areas, reach):
 				_end(t, false)
 				break
-	if shouts.size() >= SHOUTS_MAX:
+	if shouts.size() >= SHOUTS_MAX or _crowd.is_hushed():
 		return
 	_collect_tagged()
 	var there: Array = []
 	var all: Array = _crowd.citizens
 	for i in all.size():
 		var p: Variant = all[i]
-		if not is_instance_valid(p) or not p.is_alive() or p.soldier or p.inside or p.parked or p.is_asleep():
+		if not is_instance_valid(p) or not p.is_alive() or p.soldier or p.inside or p.parked or p.is_asleep() or p.is_child() \
+				or _crowd.is_hushed_at(p.ground_pos):
 			continue
 		var id: int = p.get_instance_id()
 		if _near(p.ground_pos, areas, reach) and not _busy.has(id) and not _tagged.has(id) and not _crowd.held_by_mission(p):

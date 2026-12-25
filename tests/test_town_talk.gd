@@ -36,6 +36,16 @@ static func run(t) -> void:
 	_listed_role(t)
 	_roof(t)
 	_third_frame(t)
+	_main_done(t)
+	_reads_again(t)
+	_child_group(t)
+	_child_alone(t)
+	_unseen_fall(t)
+	_hushed_shouts(t)
+	_fall_words(t)
+	_screen(t)
+	_shares(t)
+	_no_hop(t)
 	TownTalk.open_all = false
 
 
@@ -144,7 +154,7 @@ static func _nothing_moves(t) -> void:
 
 
 static func _pair(t) -> void:
-	var w := _town()
+	var w := _town(2, 0.0)
 	var talk: TownTalk = w[2]
 	var a: Person = w[3][0]
 	var b: Person = w[3][1]
@@ -188,7 +198,9 @@ static func _ends(t) -> void:
 			"freed":
 				b.free()
 		talk.step(0.05)
-		t.check(_of(talk, a) == null and not a.talking and a.draw_shift == Vector2.ZERO, "%s ends the talk" % how)
+		t.check(_of(talk, a) == null and not a.talking, "%s ends the talk" % how)
+		_run(talk, 0.3)
+		t.check(a.draw_shift == Vector2.ZERO, "%s: and he is back where he stands" % how)
 		t.check(how == "freed" or (not b.talking and b.draw_shift == Vector2.ZERO), "%s: the other too" % how)
 		if how == "freed":
 			crowd.citizens.remove_at(1)
@@ -241,7 +253,9 @@ static func _parked(t) -> void:
 	_run(talk, 1.0)
 	crowd.park(b)
 	talk.step(0.05)
-	t.check(talk.talks.is_empty() and not a.talking and not b.talking and b.draw_shift == Vector2.ZERO, "a parked person talks no more")
+	t.check(talk.talks.is_empty() and not a.talking and not b.talking, "a parked person talks no more")
+	_run(talk, 0.3)
+	t.check(b.draw_shift == Vector2.ZERO, "and is drawn where he stands")
 	crowd.unpark(b, b.ground_pos)
 	_end(w)
 
@@ -425,7 +439,7 @@ static func _faithful(t) -> void:
 		var one := _of(talk, w[3][0])
 		var believer := faith == CitizenProfile.Faith.BELIEVER
 		t.check(one != null and (one.topic == &"faith") == believer, "faith is for a believer, not the Faithful (%d)" % faith)
-		t.check(not believer or (one.mark == &"dots" and one.mood == &"faith"), "in violet")
+		t.check(not believer or (one.mark == &"candle" and one.mood == &"faith"), "with its candle, in violet")
 		_end(w)
 
 
@@ -470,8 +484,9 @@ static func _many(t) -> void:
 				p.inside = true
 		gone.append(p)
 	talk.step(0.05)
-	t.check(gone.all(func(p: Person) -> bool: return not p.talking and p.draw_shift == Vector2.ZERO and _of(talk, p) == null),
-		"the next step drops every one of them")
+	t.check(gone.all(func(p: Person) -> bool: return not p.talking and _of(talk, p) == null), "the next step drops every one of them")
+	_run(talk, 0.3)
+	t.check(gone.all(func(p: Person) -> bool: return p.draw_shift == Vector2.ZERO), "and each is soon back where he stands")
 	_end(w)
 
 
@@ -502,7 +517,7 @@ static func _roof(t) -> void:
 	var house: Structure = null
 	var wall: Structure = null
 	for s: Structure in env._structures:
-		if house == null and TownMemory.word(s) != &"":
+		if house == null and TownMemory.word(s) == &"house":
 			house = s
 		if wall == null and TownMemory.word(s) == &"":
 			wall = s
@@ -539,4 +554,287 @@ static func _third_frame(t) -> void:
 	t.check(one.age == age, "two frames step nothing")
 	talk._process(1.0 / 60.0)
 	t.near(one.age, age + 3.0 / 60.0, 0.000001, "the third steps the time of all three")
+	_end(w)
+
+
+## A memory's and a talk's own night over `w` of _town(), for the tests that ask the memory too.
+static func _memory_of(w: Array) -> TownMemory:
+	return (w[2] as TownTalk)._memory
+
+
+static func _child(p: Variant) -> void:
+	(p as Person).profile.role = CitizenProfile.Role.CHILD
+
+
+## Night's business: the mission is spoken of only while the act's main goal is open.
+const TONIGHT: Array = [
+	{"topic": &"tonight", "mission": "warning", "lines": ["mission.", "a."]},
+	{"topic": &"tonight", "lines": ["general.", "b."]},
+]
+
+
+static func _main_done(t) -> void:
+	for done: bool in [false, true]:
+		var w := _town()
+		var talk: TownTalk = w[2]
+		var rules := Rules.new()
+		rules.main_done = done
+		talk.attach(rules, null)
+		talk.step_down = 0.0
+		talk.rows = TONIGHT
+		_run(talk, 1.0)
+		var one := _of(talk, w[3][0])
+		t.check(one != null and one.topic == &"tonight" and one.facts.has("mission") == not done, "the mission is a fact only while its goal is open (%s)" % done)
+		talk.attach(null, null)
+		_end(w)
+
+
+## A talk takes its words when it is opened, which may be long after it began.
+static func _reads_again(t) -> void:
+	var w := _town()
+	var talk: TownTalk = w[2]
+	var rules := Rules.new()
+	talk.attach(rules, null)
+	talk.step_down = 0.0
+	talk.rows = TONIGHT
+	_run(talk, 1.0)
+	var one := _of(talk, w[3][0])
+	rules.main_done = true
+	talk.open(one)
+	t.check(one.text() in ["general.", "b."], "won since it began: no word of the mission (%s)" % one.text())
+	talk.attach(null, null)
+	_end(w)
+	for what: String in ["a death", "a rumour"]:
+		w = _town()
+		talk = w[2]
+		talk.step_down = 0.0
+		talk.rows = [{"topic": &"tonight", "quiet": true, "lines": ["Quiet.", "a."]}, {"topic": &"tonight", "lines": ["general.", "b."]},
+			{"topic": &"tonight", "state": &"uneasy", "lines": ["Uneasy.", "c."]}]
+		_run(talk, 1.0)
+		one = _of(talk, w[3][0])
+		t.check(one.facts.get("quiet") == true, "%s: quiet when it began" % what)
+		if what == "a death":
+			_memory_of(w)._dead = 1
+			talk.rows = talk.rows.slice(0, 2)
+		else:
+			(w[1] as Crowd).suspicion.add(Suspicion.UNEASY_AT / (w[1] as Crowd).suspicion.wary)
+			talk.rows = [talk.rows[0], talk.rows[2]]
+		talk.open(one)
+		t.check(one.facts.quiet == false and one.lines.size() == 2 and one.lines[0] != "Quiet.", "%s since: not quiet any more (%s)" % [what, one.lines])
+		_end(w)
+
+
+## A child gathers one grown-up and nobody else; grown-ups gather no child.
+static func _child_group(t) -> void:
+	for child: int in 3:
+		var w := _town(3, 0.2)
+		var talk: TownTalk = w[2]
+		_child(w[3][child])
+		TownTalk.open_all = true
+		_run(talk, 1.0)
+		var one := _of(talk, w[3][child])
+		if child == 0:
+			t.check(one != null and one.people.size() == 2 and one.facts.get("child") == true, "a child and one grown-up (%s)" % child)
+			t.check(one.people[0] == w[3][child] and not (one.people[1] as Person).is_child() and not one.lines.is_empty(), "the child first")
+		else:
+			# The grown-up who is looked at first takes the other one: the child is left, and alone says nothing.
+			t.check(one == null and talk.talks.size() == 1 and (talk.talks[0] as TownTalk.Talk).people.size() == 2
+				and (talk.talks[0] as TownTalk.Talk).facts.get("child") == false, "grown-ups leave the child out (%s)" % child)
+		_end(w)
+	var w := _town(3, 0.2)
+	var talk: TownTalk = w[2]
+	_child(w[3][0])
+	_child(w[3][1])
+	_run(talk, 1.0)
+	var one := _of(talk, w[3][0])
+	t.check(one != null and one.people.size() == 2 and one.people.has(w[3][2]) and _of(talk, w[3][1]) == null, "two children never share a talk")
+	_end(w)
+
+
+## A child with no grown-up near has no talk, does not mutter and does not shout.
+static func _child_alone(t) -> void:
+	for count: int in [1, 3]:
+		var w := _town(count, 0.2)
+		var talk: TownTalk = w[2]
+		for p: Variant in w[3]:
+			_child(p)
+		_run(talk, 3.0)
+		t.check(talk.talks.is_empty() and talk.started == 0, "%d children with no grown-up say nothing" % count)
+		var points: Array[Vector2] = [w[4] as Vector2]
+		(w[1] as Crowd).danger_landed.emit("ember", points, 1.0)
+		t.check(talk.shouts.is_empty(), "nor shout")
+		_end(w)
+
+
+## The first building of `word` in `env`, or null.
+static func _building(env: EnvironmentField, word: StringName) -> Structure:
+	for s: Structure in env._structures:
+		if TownMemory.word(s) == word:
+			return s
+	return null
+
+
+static func _unseen_fall(t) -> void:
+	for how: String in ["veiled", "hushed"]:
+		var w := _town(4, 0.2)
+		var crowd: Crowd = w[1]
+		var env: EnvironmentField = w[0][1]
+		var talk: TownTalk = w[2]
+		var at: Vector2 = w[4]
+		talk.attach(null, env)
+		_run(talk, 1.0)
+		var talking := talk.talks.size()
+		var house := _building(env, &"house")
+		var home := house.footprint
+		house.footprint = Rect2(at + Vector2(2.0, -0.5), Vector2.ONE)
+		if how == "veiled":
+			crowd.veil(house.footprint.get_center(), 1.0, 100.0)
+		else:
+			crowd.hush(100.0)
+		env.structure_destroyed.emit(house, &"collapse")
+		var memory := _memory_of(w)
+		t.check(talk.shouts.is_empty(), "%s: no shout for a fall nobody notices" % how)
+		t.check(memory.about(&"now", at, 0.0) == {}, "%s: and no news" % how)
+		t.check(memory.seen().fell == [&"house"], "%s: the town finds it later" % how)
+		t.check(how == "hushed" or talk.talks.size() == talking, "veiled: nobody even breaks off")
+		house.footprint = home
+		talk.attach(null, null)
+		_end(w)
+
+
+static func _hushed_shouts(t) -> void:
+	var w := _town()
+	var crowd: Crowd = w[1]
+	var talk: TownTalk = w[2]
+	_run(talk, 1.0)
+	var points: Array[Vector2] = [w[4] as Vector2]
+	crowd.hush(100.0)
+	crowd.danger_landed.emit("ember", points, 1.0)
+	t.check(talk.shouts.is_empty() and talk.talks.is_empty(), "a hushed town breaks off and shouts nothing")
+	_end(w)
+	w = _town(2, 0.4)
+	crowd = w[1]
+	talk = w[2]
+	var a: Person = w[3][0]
+	crowd.hush_at(a.ground_pos, 0.2, 100.0)
+	crowd.danger_landed.emit("ember", [w[4] as Vector2] as Array[Vector2], 1.0)
+	t.check(talk.shouts.size() == 1 and talk.shouts[0].speaker() == w[3][1], "nor anybody where one place is hushed")
+	_end(w)
+
+
+static func _fall_words(t) -> void:
+	var w := _town(20, 0.05)
+	var env: EnvironmentField = w[0][1]
+	var talk: TownTalk = w[2]
+	var at: Vector2 = w[4]
+	talk.attach(null, env)
+	var stall := _building(env, &"market")
+	var home := stall.footprint
+	stall.footprint = Rect2(at + Vector2(2.0, -0.5), Vector2.ONE)
+	env.structure_destroyed.emit(stall, &"collapse")
+	t.check(not talk.shouts.is_empty() and talk.shouts.all(func(s: TownTalk.Talk) -> bool:
+			return s.mark == &"crack" and s.text() in ["Look out!", "Get back!", "Run!", "Get inside!"]), "a stall has no roof to shout of")
+	stall.footprint = home
+	var field: Structure = null
+	for s: Structure in env._structures:
+		if s.kind == Structure.Kind.FARM_FIELD:
+			field = s
+			break
+	t.check(field != null and TownMemory.word(field) == &"", "a farm field has no word")
+	talk.attach(null, null)
+	_end(w)
+	t.check(TownTalk._fall(&"bridge") == &"fall" and TownTalk._fall(&"dock") == &"fall" and TownTalk._fall(&"tower") == &"fall"
+		and TownTalk._fall(&"bell_tower") == &"fall" and TownTalk._fall(&"house") == &"collapse" and TownTalk._fall(&"tavern") == &"collapse",
+		"'The roof!' only for what has one")
+
+
+## With a screen given, only what is on it counts: the quiet, who mutters.
+static func _screen(t) -> void:
+	var w := _town(8, 0.0)
+	var talk: TownTalk = w[2]
+	var at: Vector2 = w[4]
+	for i in 6:  # three pairs
+		_stand(w[3][i], at + Vector2(4.0 * (i / 2) + 4.0, 0.0))
+	var near: Person = w[3][6]
+	var far: Person = w[3][7]
+	_stand(near, at + Vector2(-4.0, 0.0))
+	_stand(far, at + Vector2(-8.0, 0.0))
+	talk.screen = Rect2(near.position - Vector2(10, 10), Vector2(20, 20))
+	TownTalk.open_all = true
+	_run(talk, 2.0)
+	t.check(_of(talk, near) != null, "three talks off the screen do not keep the one on it quiet")
+	t.check(_of(talk, far) == null, "and nobody off it is picked to mutter")
+	_end(w)
+
+
+## With four talks or more on screen, no topic but faith and daily life takes more than its share.
+static func _shares(t) -> void:
+	var w := _pairs()
+	var talk: TownTalk = w[2]
+	_memory_of(w).setup("warning", TownMemory.demo(), true, 1)
+	talk.step_down = 0.0
+	_run(talk, 4.0)
+	var counts := {}
+	for one: TownTalk.Talk in talk.talks:
+		counts[one.topic] = int(counts.get(one.topic, 0)) + 1
+	t.check(talk.talks.size() == 20 and int(counts.get(&"past", 0)) == 6 and int(counts.get(&"coming", 0)) == 5
+		and int(counts.get(&"tonight", 0)) == 4 and int(counts.get(&"daily", 0)) == 5, "a third, a quarter, a quarter, and daily life the rest (%s)" % counts)
+	_end(w)
+	t.check(TownTalk._mood(&"tonight", {"state": &"calm"}) == &"daily" and TownTalk._mood(&"tonight", {"state": &"uneasy"}) == &"worry"
+		and TownTalk._mood(&"tonight", {"state": &"known"}) == &"worry", "tonight is cream while the town is calm")
+
+
+## Only those drawn over each other move, by what is missing, a few pixels a frame.
+static func _no_hop(t) -> void:
+	var w := _town(2, 0.0)
+	var talk: TownTalk = w[2]
+	var a: Person = w[3][0]
+	var b: Person = w[3][1]
+	while talk.talks.is_empty():
+		talk.step(0.05)
+	t.check(a.talking and a.draw_shift == Vector2.ZERO, "nobody jumps as a talk begins")
+	var steps: Array = []
+	for i in 6:
+		talk.step(0.05)
+		steps.append(absf(a.draw_shift.x - b.draw_shift.x))
+		t.check(a.draw_shift.x == roundf(a.draw_shift.x) and b.draw_shift.x == roundf(b.draw_shift.x), "whole pixels on the way")
+	t.check(steps[0] < 3.0 and steps[1] > steps[0] and steps[2] < 7.0 and steps[5] == 7.0, "eased apart over a quarter second (%s)" % [steps])
+	b.mind = Person.Mind.FLEE
+	talk.step(0.05)
+	t.check(not a.talking and not b.talking and (a.draw_shift.x != 0.0 or b.draw_shift.x != 0.0), "over at once, the way back eased")
+	_run(talk, 0.3)
+	t.check(a.draw_shift == Vector2.ZERO and b.draw_shift == Vector2.ZERO and talk._moves.is_empty(), "and then nobody moves")
+	_end(w)
+	w = _town(2, 0.0)
+	talk = w[2]
+	a = w[3][0]
+	b = w[3][1]
+	_run(talk, 2.0)
+	a.mind = Person.Mind.FLEE
+	talk.step(0.05)
+	talk.clear()
+	t.check(a.draw_shift == Vector2.ZERO and b.draw_shift == Vector2.ZERO and talk._moves.is_empty(), "clear() puts everybody back at once")
+	_end(w)
+	# 20 pixels apart straight across the screen.
+	w = _town()
+	talk = w[2]
+	a = w[3][0]
+	b = w[3][1]
+	var step := Vector2(1.0, -1.0) * (20.0 / Iso.ground_to_screen(Vector2(1.0, -1.0)).x)
+	_stand(b, a.ground_pos + step)
+	t.check(step.length() <= TownTalk.REACH and absf(absf(a.position.x - b.position.x) - 20.0) <= 1.0, "20 pixels apart and near enough to talk")
+	_run(talk, 2.0)
+	t.check(talk.talks.size() == 1 and a.talking and a.draw_shift == Vector2.ZERO and b.draw_shift == Vector2.ZERO, "they are not moved at all")
+	_end(w)
+	# Freed on the way.
+	w = _town(2, 0.0)
+	talk = w[2]
+	b = w[3][1]
+	while talk.talks.is_empty():
+		talk.step(0.05)
+	talk.step(0.05)
+	b.free()
+	_run(talk, 0.5)
+	t.check((w[3][0] as Person).draw_shift == Vector2.ZERO and talk._moves.is_empty(), "a freed one on the way is no matter")
+	(w[1] as Crowd).citizens.remove_at(1)
 	_end(w)

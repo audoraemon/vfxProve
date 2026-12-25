@@ -86,11 +86,12 @@ static func demo() -> Array:
 		entry("feud", true, {"dead": &"many", "fell": [&"tavern"]})]
 
 
-## The word a fallen building is remembered by, or &"" for one nobody would talk of (a wall, a torch, a prop).
+## The word a fallen building is remembered by, or &"" for one nobody would talk of (a wall, a torch, a prop, a
+## field of crops).
 static func word(s: Structure) -> StringName:
 	if TAG_WORDS.has(s.art_tag):
 		return s.art_tag
-	if not ROLE_WORDS.has(s.role):
+	if s.kind == Structure.Kind.FARM_FIELD or not ROLE_WORDS.has(s.role):
 		return &""
 	return &"cathedral" if s.role == &"temple" else s.role
 
@@ -163,7 +164,8 @@ func step(delta: float) -> void:
 ## The facts of `topic` for a group at `at`, by the names TalkText.NEEDS asks them, or {} when the topic is not true
 ## there. `roll` (0..1, the caller's own random number) picks among several things that are true.
 func about(topic: StringName, at: Vector2, roll: float) -> Dictionary:
-	var facts := {"light": &"night" if _night else &"day", "state": _crowd.suspicion.state() if is_instance_valid(_crowd) else &"calm"}
+	var facts := {"light": &"night" if _night else &"day"}
+	refresh(facts)
 	match topic:
 		&"now":
 			return _about_now(at, roll, facts)
@@ -183,6 +185,14 @@ func about(topic: StringName, at: Vector2, roll: float) -> Dictionary:
 		_:
 			return {}
 	return facts
+
+
+## Writes into `facts` those that can change while a talk waits for its words: the town's "state", and "quiet", which holds
+## only while nothing has been seen, died, fallen or rung and the calm town knows of nothing.
+func refresh(facts: Dictionary) -> void:
+	var state: StringName = _crowd.suspicion.state() if is_instance_valid(_crowd) else &"calm"
+	facts["state"] = state
+	facts["quiet"] = state == &"calm" and _looks.is_empty() and _dead == 0 and _fell.is_empty() and not _rung and not _known
 
 
 ## This night so far, as entry() takes it.
@@ -279,8 +289,11 @@ func _on_structure_destroyed(s: Structure, _kind: StringName) -> void:
 	if fell == &"":
 		return
 	if not _fell.has(fell):
-		_fell.append(fell)
-	_news(&"collapse", s.footprint.get_center(), &"", fell)
+		_fell.append(fell)  # the town finds it, seen falling or not
+	var at := s.footprint.get_center()
+	if is_instance_valid(_crowd) and (_crowd.is_veiled(at) or _crowd.is_hushed()):
+		return  # a fall nobody notices is no news
+	_news(&"collapse", at, &"", fell)
 
 
 func _on_rung() -> void:

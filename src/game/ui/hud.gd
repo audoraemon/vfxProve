@@ -2606,10 +2606,46 @@ func fixed_plates() -> Array[Rect2]:
 	return out
 
 
+## The last layout's entry for `who`'s own tag; {} when he has none.
+func tag_of(who: Object) -> Dictionary:
+	for e: Dictionary in _layout:
+		var t: MapTag = e.tag
+		if who != null and is_instance_valid(t.who) and t.who == who:
+			return e
+	return {}
+
+
+## The last layout's entry for a place's tag within 0.1 units of `ground`; {} when there is none.
+func tag_at(ground: Vector2) -> Dictionary:
+	for e: Dictionary in _layout:
+		var t: MapTag = e.tag
+		if t.who == null and t.at.distance_to(ground) <= 0.1:
+			return e
+	return {}
+
+
+## A layout's entry as it stands under the camera `xf`: the layout is made when the HUD draws, so it is a frame old for
+## what thinks before that. A tag on the map is moved, its diamond and its label together.
+static func tag_now(e: Dictionary, xf: Transform2D) -> Dictionary:
+	if e.is_empty() or String(e.mode) != "map":
+		return e
+	var t: MapTag = e.tag
+	var moved: Vector2 = tag_point(t, xf) - (e.c as Vector2)
+	if moved == Vector2.ZERO:
+		return e
+	var out := e.duplicate()
+	out.c = (e.c as Vector2) + moved
+	out.label = Rect2((e.label as Rect2).position + moved, (e.label as Rect2).size)
+	return out
+
+
 ## Each tag's label and diamond (or edge arrow) as last laid out: cheap, and they follow their people every frame.
-func tag_plates() -> Array[Rect2]:
+## With `now`, the camera's transform, those on the map are where they stand under it (tag_now()).
+func tag_plates(now: Variant = null) -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	for e: Dictionary in _layout:
+		if now != null:
+			e = tag_now(e, now)
 		var t: MapTag = e.tag
 		if bool(e.show):
 			out.append(e.label)

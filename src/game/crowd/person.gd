@@ -281,6 +281,11 @@ var talk_left := 0.0
 ## Town Talk has him in a conversation: standing calm with nothing else to show, he shows the talk loop (_interact_anim()).
 ## Drawing only, never read by the brain; talk_on() and talk_off() set it.
 var talking := false
+## The move a written scene asks of him while somebody speaks (a place in PeopleArt.ANIMS), below 0 for none; act_on() and
+## act_off() set it. Drawing only, never read by the brain: it shows while he stands and nothing else has his body.
+var acting := -1
+## His own clock (_life_t) when it was asked for: a move that plays once begins then, not when he stopped.
+var _act_from := 0.0
 ## A sweep man sees a power or a death from Crowd.WATCH_SIGHT, not DOOM_WITNESS. Set and cleared only by SweepDuty and GateCheck.
 var watch_far := false
 ## A far watcher's own reach (Civilization Traits §5.6: a bell-tower worker); 0 for Crowd.WATCH_SIGHT. Set and cleared only by BellRepairTrait.
@@ -4058,6 +4063,10 @@ func _sprite_pose_code() -> int:
 		anim = 16
 		span = FireManager.ACT
 		t = span - clampf(assist_wait, 0.0, span)
+	elif not striding and acting >= 0 and state == State.WANDER and mind != Mind.PANIC and mind != Mind.FLEE \
+			and not held_by_god() and _act_anim() >= 0:
+		anim = _act_anim()
+		t = minf(_still_t, _life_t - _act_from)
 	elif not striding and _interact_anim() >= 0:
 		anim = _interact_anim()
 		t = _still_t
@@ -4103,6 +4112,30 @@ func _interact_anim() -> int:
 	if last_place == RoutineManager.Place.LEISURE:
 		return 13 if _own_art(13) else -1
 	return 13 if talking and _own_art(13) else -1
+
+
+## The move asked of him, or the talk where his design has no art of it (a guard has no pray), or -1.
+func _act_anim() -> int:
+	if _own_art(acting):
+		return acting
+	return 13 if _own_art(13) else -1
+
+
+## Asks him to show the move `anim` (a place in PeopleArt.ANIMS), from its first frame; asked again for the one he shows,
+## it goes on.
+func act_on(anim: int) -> void:
+	if acting == anim:
+		return
+	acting = anim
+	_act_from = _life_t
+	queue_redraw()
+
+
+func act_off() -> void:
+	if acting < 0:
+		return
+	acting = -1
+	queue_redraw()
 
 
 ## Town Talk takes him into a conversation, drawn `shift_x` pixels aside. It asks for its own redraw: the shift across

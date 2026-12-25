@@ -6,8 +6,8 @@ extends RefCounted
 
 ## One mark's picture in the atlas. The tip of its tail is the middle of its bottom row.
 const CELL := Vector2i(15, 16)
-## Where the atlas holds plain white, for boxes of any colour.
-const WHITE := Rect2(196, 1, 1, 1)
+## Where the atlas holds plain white, for boxes of any colour: right of the last picture, so it moves with their number.
+const WHITE := Rect2(271, 1, 1, 1)
 
 const _BOX_LEFT := 1
 const _BOX_WIDE := 13
@@ -17,9 +17,9 @@ const _HIGH := 11
 const _TAIL := 3
 
 ## The moods, in the order of the atlas's rows (TalkLayer.FILL holds their colours).
-const MOODS: Array[StringName] = [&"daily", &"worry", &"fear", &"faith"]
+const MOODS: Array[StringName] = [&"daily", &"worry", &"fear", &"faith", &"sorrow", &"anger", &"law"]
 ## Each mark: [its colour, its picture's rows], in the order of the atlas's columns. On a red box every picture is drawn
-## in the dark ink, for it would not be read in its own colour.
+## in the dark ink, for it would not be read in its own colour. A "#" is the picture's colour, an "x" the dark ink.
 const PICTURES := {
 	&"dots": [Color8(26, 20, 32), ["##.##.##", "##.##.##"]],
 	&"lightning": [Color8(44, 72, 140), ["....##.", "...##..", "..##...", ".#####.", "...##..", "..##...", ".##....", "##....."]],
@@ -34,6 +34,21 @@ const PICTURES := {
 	&"sword": [Color8(26, 20, 32), ["....#....", "...#.#...", "...#.#...", "...#.#...", "...#.#...", ".#######.", "....#....", "....#....", "...###..."]],
 	&"sun": [Color8(150, 70, 14), ["#...#...#", ".#.....#.", "...###...", "#.#####.#", ".#######.", ".........", "#########"]],
 	&"candle": [Color8(88, 40, 136), ["...#...", "..###..", "..###..", "...#...", ".......", "..###..", "..###..", "..###..", "..###.."]],
+	# A weeping face: the brows raised in the middle, the eyes shut, a tear under one.
+	&"tear": [Color8(28, 84, 190), ["..xx...xx..", "xx.......xx", "...........", ".xxx...xxx.", "..#........", "..#........", ".###.......",
+		"#####......", ".###......."]],
+	# A frowning face: the brows down to the middle, the mouth turned down.
+	&"angry": [Color8(128, 16, 12), ["##.......##", ".###...###.", "...##.##...", "..##...##..", "..##...##..", "...........", "...#####...",
+		"..##...##..", "..#.....#.."]],
+	# The judge's hammer, tilted to strike, its block below.
+	&"gavel": [Color8(104, 56, 20), [".....##....", "....####...", "...#####...", "..#####....", ".####.##...", "..##...##..", "........##.",
+		".........##", "######....."]],
+	# Two hands pressed together, fingers up, the cuffs below: the hands pale, so the line between them shows.
+	&"pray": [Color8(244, 196, 150), [".....x.....", "....x#x....", "...x#x#x...", "...x#x#x...", "..x##x##x..", "..x##x##x..", ".x#x#x#x#x.",
+		".xxxxxxxxx.", ".xxx...xxx."]],
+	# An open hand, held out.
+	&"thanks": [Color8(76, 28, 128), ["....#.#....", "..#.#.#.#..", "..#.#.#.#..", "..#.#.#.#..", "..#######..", "#.#######..", "##.######..",
+		".########..", "...#####..."]],
 }
 
 static var _image: Image
@@ -101,5 +116,5 @@ static func _draw_one(out: Image, at: Vector2i, mark: StringName, mood: StringNa
 	for y in rows.size():
 		var row: String = rows[y]
 		for x in row.length():
-			if row[x] == "#":
-				out.set_pixelv(at + from + Vector2i(x, y), colour)
+			if row[x] != ".":
+				out.set_pixelv(at + from + Vector2i(x, y), colour if row[x] == "#" else TalkLayer.INK)

@@ -117,7 +117,7 @@ static func _atlas(t) -> void:
 					if image.get_pixel(int(r.position.x) + x, int(r.position.y) + y).a > 0.0:
 						count += 1
 			filled = filled and count >= 12
-	t.check(whole and seen.size() == 52, "each mark and mood has a region of its own (%d)" % seen.size())
+	t.check(whole and seen.size() == marks.size() * TalkMarks.MOODS.size(), "each mark and mood has a region of its own (%d)" % seen.size())
 	t.check(filled, "with a picture in it")
 	var looks := true
 	for look: StringName in TownTalk.LOOK_MARKS:

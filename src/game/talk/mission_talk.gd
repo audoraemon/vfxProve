@@ -830,6 +830,7 @@ func _say(s: Scene, i: int) -> void:
 	var p: Variant = s.people[at]
 	if is_instance_valid(p):
 		_pose(p, SceneText.pose(s.row, i))
+	_face(s)
 	if keep_log:
 		log.append([_clock, s.row.when, line[0], words])
 
@@ -939,9 +940,37 @@ func _let_go(s: Scene, rest: bool) -> void:
 			_town.take_back(s.ids[i])
 
 
-## The move drawn while `p` speaks (a place in PeopleArt.ANIMS; below 0 ends it). The drawing comes with the layer.
-func _pose(_p: Person, _anim: int) -> void:
-	pass
+## The move drawn while `p` speaks (a place in PeopleArt.ANIMS; below 0 ends it).
+func _pose(p: Person, anim: int) -> void:
+	if anim < 0:
+		p.act_off()
+	else:
+		p.act_on(anim)
+
+
+## The speakers of a scene turn to each other: each to the middle of the others, voices among them.
+func _face(s: Scene) -> void:
+	var places: Array = []  # each one as drawn, in world pixels
+	for i in s.people.size():
+		var p: Variant = s.people[i]
+		if is_instance_valid(p):
+			places.append(p.position + p.draw_shift)
+		elif s.places[i] != Vector2.INF:
+			places.append(Iso.ground_to_screen(s.places[i]))
+		else:
+			places.append(null)
+	for i in s.people.size():
+		var p: Variant = s.people[i]
+		if not is_instance_valid(p):
+			continue
+		var sum := Vector2.ZERO
+		var count := 0
+		for k in places.size():
+			if k != i and places[k] != null:
+				sum += places[k]
+				count += 1
+		if count > 0:
+			p.talk_face(sum / count)
 
 
 ## -- quiet scenes --

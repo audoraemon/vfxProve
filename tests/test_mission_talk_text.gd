@@ -22,6 +22,7 @@ const MISSIONS := [
 	[preload("res://src/game/mission/bell_ringers_director.gd"), preload("res://src/game/talk/ringers_scenes.gd"), {}],
 	[preload("res://src/game/mission/silence_witness_director.gd"), preload("res://src/game/talk/witness_scenes.gd"), {},
 		SilenceWitnessDirector.WITNESS_MOMENTS, SilenceWitnessDirector.WITNESS_ROLES],
+	[preload("res://src/game/mission/feud_director.gd"), preload("res://src/game/talk/feud_scenes.gd"), {}],
 ]
 
 

@@ -1,6 +1,7 @@
 # Mission Talk: the people of a mission and of a wish speak (design)
 
 Date: 2026-12-25. Status: draft, waits for the user's approval. Nothing is built.
+A fresh reader checked it against the code; the five questions and twenty faults found are settled in the text.
 It builds on Town Talk (`2026-12-25-kak-town-talk-design.md`, landed `17895016`, play test passed 2026-12-25).
 
 Marks used here: **[user]** = the user decided it. **[call]** = my own choice, for the user to check.
@@ -72,12 +73,12 @@ Round 1 builds everything that is not words, so round 2 is mostly writing.
 - Main people in The Trial: the Accuser or the deputy, the Magistrate or the second one, Hesta, her two guards. In a wish: the
   one who prays, and the people the wish is about. One voice from the crowd or a carpenter may answer them in the same scene.
 - **At most 2 bubbles out loud at once** on the whole screen. **[user]** Of two scenes, the more urgent goes first (5.4).
-- A scene is 1 to 4 lines, each 2.5 to 4 s by its length, as in Town Talk. The scene of the trial itself is longer (section 7).
+- A scene is 1 to 4 lines, each 2.5 to 4 s by its length, as in Town Talk. Only the trial itself has a longer one (section 7).
 - Words are at most two rows, about 42 letters, in the Town Talk bubble. The colour shows the feeling.
 - Out loud works from zoom **0.7** up. Farther out only marks show, because the people are too small to connect to a bubble.
   **[call]**
-- **The words fold away while a power is aimed**, and the scene waits: its time stops, and it goes on after the cast. No line
-  is lost because the player acted. **[call]**
+- **The words fold away while a power is aimed**, and the scene waits: its time stops, and it goes on after the cast, if it is
+  still true. **[call]** The trial's own scene cannot wait, because the verdict does not: it skips lines instead (section 7).
 
 ### 5.2 Between the moments
 - Between scenes a main person has only a mark, with a picture of the feeling. Zoom in, or rest the mouse on it, to read a
@@ -98,40 +99,51 @@ violet = prayer, cream = daily life. **[call]** The picture always carries the m
 4. Quiet lines between the moments.
 5. Town Talk. Its marks and near words go on beside a scene, but give way where they would lie on it. **[call]**
 
+**Off the screen.** The game already draws an arrow at the screen's edge toward a tagged person. When such a person has a scene
+ready, their mark (for example the tear) stands beside that arrow. The words come when the camera gets there. **[call]**
+
 ### 5.5 With the tags
 - A main person has a name tag ("HESTA - DO NOT KILL"). The bubble stands above that tag, its tail pointing down at it. It
-  never covers a tag, a countdown, a banner or the slot bar. With no free place it becomes a mark, and tries again.
-- Hesta in her cell has no body on the map. **Her voice comes from the cell**: the bubble stands over the tag of the cell door.
-  So the player knows her from the start and not only from 3:00 on. **[call]**
+  never covers a tag, a countdown, a banner or the slot bar.
+- Round the platform several tags stand close together (MAGISTRATE, PLATFORM, VERDICT IN). There an out-loud bubble may stand
+  higher or more to a side, with a longer tail. Only when nothing is free does it become a mark, and tries again.
+- Hesta in her cell has no body on the map. **Her voice comes from the cell**: the bubble stands over the tag of the cell door,
+  and the tear stands beside the arrow that points there while the door is off the screen. So the player knows her from the
+  start and not only from 3:00 on. **[call]**
 
-### 5.6 Body
-Only drawn, never a real change, and only while the person stands still and nothing else claims the body. All of these moves
-exist already. **[call]**
+### 5.6 Body and clothes
+Only drawn, never a real change, and only while the person stands still and nothing else claims the body. The pictures for these
+moves exist for every citizen; that a person on duty shows them is new. Guards have no kneeling and no pointing. **[call]**
 
 | Who | Move while speaking |
 |---|---|
-| Hesta | kneels and prays when she begs or prays; cowers when the crowd shouts |
+| Hesta | kneels when she begs or prays; cowers when the crowd shouts |
 | Accuser | points at her |
 | Magistrate | talks; points for the verdict |
 | Crowd | points or talks |
 | The one who prays a wish | kneels and prays |
 
-**Hesta is always drawn as a woman** (the green dress). Today the game takes the citizen who stands nearest to her cell, so
-she can look like a farmer or a craftsman. Only the picture changes, not who is taken. **[call]**
+**Hesta is always drawn as a woman** (the green dress), and **the Magistrate and the second one in rich clothes** (the yellow
+robe). Today the game takes the citizen who stands nearest, so Hesta can look like a craftsman and the judge like a farmer.
+Only the picture changes, not who is taken. **[call]**
 
 ### 5.7 Where it stays quiet
-As Town Talk: under F1, under pause, in the intro, and when the Options box "Town talk" is off. That one box switches both.
-**[call]** New: at the end of a night one last line may stand during the slow motion (the verdict, or the crowd over the dead).
-It keeps clear of the title. **[call]**
+- As Town Talk: under F1, under pause, in the intro, and when the Options box "Town talk" is off. That one box switches both.
+  **[call]**
+- New: at the end of a night **one last line** may stand during the slow motion (2 to 3 s), when its speaker is on the screen
+  and it keeps clear of the title. A lost night takes the mission's line. A won one takes the thanks of a granted wish.
+  **[call]**
 
 ## 6. Rules for the words
 
-- **True when said.** A line needs its facts: who is alive, who is there, what stands, what happened. It is checked again right
-  before each line, not only when the scene begins. If a speaker dies in the middle, the scene ends there and the reaction
-  comes.
+- **True when said.** A line needs its facts: who is alive, who is there and near enough to answer, what stands, what happened.
+  It is checked again right before each line, not only when the scene begins. If a speaker dies in the middle, the scene ends
+  there and the reaction comes.
+- **Day and night.** About a third of the nights play by day. A line that names the time has a day form and a night form.
 - **No hints.** Nobody says what would stop the trial, which way is free, or what is about to break.
 - **No secrets.** A line about a hidden person is the same whether that person is the hidden one or not.
-- **What the town knows.** Nobody but a believer names the player's deeds as a god's deeds before the town knows a god is here.
+- **What the town knows.** Before the town knows that a god is here, only the ones who pray (Hesta and the people of the wishes)
+  speak to the god or of its deeds.
 - **Tone.** Main people are serious: they really fear, hate and hope. The dark humour of Town Talk stays with the bystanders,
   the guards and the Magistrate's boredom. **[call]** No real religion is named. Nobody jokes about a child.
 - **Not everybody hates her.** In the crowd there is always one voice of doubt or pity beside the anger. **[call]**
@@ -140,8 +152,8 @@ It keeps clear of the title. **[call]**
 
 ## 7. The Trial, scene by scene
 
-This is a first writing of the real words, one scene for each moment. The build adds one or two more for each stage. Times are
-the mission's own.
+This is a first writing of the real words, one scene for most moments. The build adds one or two more for each stage. Times are
+the mission's own; they pass faster after the bell has rung. "Tonight" is "today" by day.
 
 **0:00 to 1:30, before it begins**
 
@@ -149,7 +161,7 @@ the mission's own.
 |---|---|
 | Hesta, from the cell | "Are you there? It's dark in here." / "I never stopped praying to you." |
 | The Accuser and a guard at the Temple | "Tonight she answers for it." / "And if her god answers?" / "Then it answers to me." |
-| The two carpenters | "How high do they want it?" / "High enough to see her cry." |
+| The two carpenters, across the platform | "How high do they want it?" / "High enough to see her cry." |
 
 **1:30 the Accuser preaches, 2:00 the crowd comes**
 
@@ -164,82 +176,115 @@ the mission's own.
 
 | Moment | Words |
 |---|---|
-| Carpenters | "It's finished." / "Is it safe?" / "For whom?" |
+| The two carpenters | "It's finished!" / "Is it safe?" / "For whom?" |
 | The Magistrate on the way | "Let us be quick. I have guests." |
-| The Magistrate on the steps | "Is there proof?" / "She prays, Your Honour." / "To whom?" / "That is the proof." |
+| The Magistrate on the platform | "Is there proof?" / "She prays, Your Honour." / "To whom?" / "That is the proof." |
 
-**3:00 Hesta is marched to the square**
+**3:00 Hesta is marched to the square** (about 12 s of walking)
 
 | Moment | Words |
 |---|---|
-| Hesta and a guard | "I only prayed. Please." / "Walk." / "I never hurt anyone." / "Tell it to the square." |
-| Hesta and the crowd | "Shame on her!" / "You know me! All of you!" / "We thought we did." |
-| Hesta alone, quiet | "Please. If you can hear me." |
+| On the way, Hesta and a guard | "I only prayed. Please." / "Walk." / "I never hurt anyone." |
+| In the square, Hesta and the crowd | "Shame on her!" / "You know me! All of you!" / "We thought we did." |
+| Hesta alone, on her knees | "Please. If you can hear me." |
 
-**3:30 the trial runs, 20 seconds.** This is the one long scene. It fills the time to the verdict:
+**3:30 the trial runs, 20 seconds.** This is the one long scene:
 
-> Magistrate: "Silence. I will judge."
-> Accuser: "She called a strange god to our door."
-> Hesta: "It listened. You never did."
-> Crowd: "Guilty! Guilty!"
-> Magistrate: "Will no one speak for her?"
-> Hesta, on her knees: "Now. Please. Now."
+> 1. Magistrate: "Silence. I will judge."
+> 2. Accuser: "She called a strange god to our door."
+> 3. Hesta: "It listened. You never did."
+> 4. Crowd: "Guilty! Guilty!"
+> 5. Magistrate: "Will no one speak for her?"
+> 6. Hesta, on her knees: "Now. Please. Now."
+
+It fits itself to the time that is left, also when the clock runs faster or the player aims: line 6 always comes last before the
+verdict, then 2 and 4 are kept, then the others. When the trial was stopped and starts again, it is short: Magistrate: "Again.
+From the start." / Hesta: "Now. Please. Now."
+
+**One thing is broken for good, and the trial never starts.** Then everybody waits in the square until the player breaks a second
+thing, or dawn comes:
+
+| Who is still there | Words |
+|---|---|
+| The crowd | "Is there a trial or not?" / "They won't say." |
+| The Magistrate and a guard | "How long must I stand here?" / "Until somebody knows, Your Honour." |
+| The Accuser | "We wait. All night, if we must." |
+| Hesta | "Nobody judges me. Is that you?" |
 
 **What the player does**
 
 | What happened | Words |
 |---|---|
-| The Accuser is dead | "He stopped in the middle of a word." / "Which word?" |
+| The Accuser is dead, before he preached | "He had a whole speech ready." |
+| The Accuser is dead, after he began | "He stopped in the middle of a word." / "Which word?" |
 | The Accuser is gone, alive | "Where did the Accuser go?" / "Look busy." |
-| The deputy arrives | "Where did he stop?" / "At 'guilty'." |
-| The Magistrate is lost, the second one comes | "Where is the first one?" / "Don't ask, Your Honour." |
-| The platform falls | Carpenter: "That was good wood!" / "They want it again." |
+| The deputy arrives, after the first one had begun | "Where did he stop?" / "At 'guilty'." |
+| The second Magistrate comes | "Where is the first one?" / "Don't ask, Your Honour." |
+| The platform falls, and they build again | Carpenter: "That was good wood!" / "They want it again." |
 | The platform falls under the Magistrate | "Who built this?!" |
-| The platform is gone for good | Carpenter: "I'm not building a third." |
+| It falls a second time | Carpenter: "I'm not building a third." |
 | The crowd comes back | "Are we going back?" / "I left my chair there." |
 | Hesta's guards are gone | Hesta: "They let go. They let go!" |
 | Hesta gets out of a gate | Hesta: "You heard me. You heard me." |
 | The trial stops while it runs | Magistrate: "Order! I want order!" / Hesta: "Was that you?" |
-| The town learns that a god is here | Accuser: "You see? She called it here!" / Hesta: "I did." |
+| The town learns that a god is here | Accuser: "You see? She called it here!" / Hesta, if she is in the square: "I did." |
 
-**How it ends**
+**After the win.** Often one of the main people is gone by then, so each one who is still there has a line of their own:
+
+| Who | Words |
+|---|---|
+| The Magistrate | "No verdict tonight. And I had guests." |
+| The Accuser | "This is not over." |
+| Hesta in the square | "Nobody judged me. You heard." |
+| Hesta in the cell | "It's quiet out there. Was that you?" |
+| Hesta is still marched out at 3:00 (the game does that) | Hesta: "Why? It's over." / Guard: "Nobody told us." |
+| The crowd | "So was she guilty?" / "Nobody finished." |
+
+**The last line of a lost night**
 
 | End | Words |
 |---|---|
-| Won, Hesta in the square | Magistrate: "No trial. Take her home." / Accuser: "This is not over." / Hesta: "It is for tonight." |
-| Won, Hesta still in the cell | Hesta, from the cell: "It's quiet out there. Was that you?" |
 | The verdict | Magistrate: "Guilty." |
-| Hesta dies | Crowd: "She's dead." / "We never asked her anything." |
+| Hesta dies in the square | Crowd: "She's dead. Nobody even judged her." |
+| Hesta dies in the cell | whoever stands near the Watch House: "She was still in there." |
 
-After a win the night goes on. Then the crowd speaks of it like people who go home: "So was she guilty?" / "Nobody finished."
+When Hesta dies after the win, the night goes on. The crowd says: "It was over. And now she's dead."
 
 ## 8. The wishes
 
 Each wish gets words for these moments. A moment is left out where nobody is there to speak.
 
-| Moment | Who speaks |
-|---|---|
-| The prayer: early in the night, once the one who prays is on the screen | the one who prays |
-| Fear: the danger is near, or half of the night is gone | the one who prays, or the one in danger |
-| The other side | the bully, the bailiff, the press gang, the cruel collector |
-| Granted | the one who prays, or the one who was saved |
-| Not answered | whoever is left alive of them |
+| Moment | When | Who speaks |
+|---|---|---|
+| The prayer | early in the night, once the one who prays is on the screen | the one who prays |
+| Fear | see below | the one who prays, or the one in danger |
+| The other side | when they stand near, or act | the bully, the bailiff, the soldier, the press gang, the cruel collector |
+| Granted | at once | the one who prays, or the one who was saved, if still in the town |
+| Not answered | when the wish fails in the night | whoever is left alive of them |
+
+**When fear speaks.** Somebody walks to take a person or to a door (child, pressed, bailiff): when that walk begins. A place or a
+street must stay whole, or nobody may see: when a danger lands near it. All others: once, when half of the night is gone. A wish
+that nobody granted says nothing more at the end. **[call]**
+
+Eight of the sixteen wishes have only the one who prays (the houses, the watchtower, the sign, the temple, the bell, the quiet
+street, do it unseen). The others have a second person who can speak.
 
 Examples:
 
 | Wish | Prayer | In between | Granted | Not answered |
 |---|---|---|---|---|
-| Save my child | "They took my child. Please." | Child: "Mama!" Soldier: "Keep walking." | "You're here. You're here." | "I prayed. I prayed." |
-| Free my son from the press gang | "He's all I have." | Son: "I'm no soldier!" / "You are now." | Son: "I'm coming home." | "He never even had boots." |
+| Save my child (a grown one; the town's children are never used) | "That soldier wants my child. Please." | "Mother!" / Soldier: "Keep walking." | "You're here. You're here." | "I prayed. I prayed." |
+| Free my son from the press gang | "He's all I have." | Son: "I'm no soldier!" / "You are now." | Son: "I'm going home." | "He never even had boots." |
 | Scare off the bully | "Make him afraid. Just once." | Bully: "This street is mine." | "Did you see his face?" | "He'll come back. He always does." |
-| Spare the temple | "Spare the temple. I was wed there." | "It's still standing. Thank you." | "I'll light a candle for you." | "We were wed there." |
-| Do it unseen | "Whatever you do, don't let them see." | "They're not looking. Good." | "Nobody saw. Nobody knows." | "They saw. They'll blame us." |
+| Get my brother out | "Get my brother out of here." | Brother: "I can't stay. I can't leave." | "He's out. He's really out." | "I only had one brother." |
+| Spare the temple | "Spare the temple. I was wed there." | "That was close. Please, not the temple." | "It still stands. Thank you." | "We were wed there." |
+| Do it unseen | "Whatever you do, don't let them see." | "Did they see? Did anyone see?" | "Nobody saw. Nobody knows." | "They saw. They'll blame us." |
 
-A wish that is only kept until the end (the temple, the widow's house) is granted when the god leaves. So its thanks may come
-earlier, as "still standing", and the last thanks in the slow motion at the end if there is room. **[call]**
+A wish that must hold until the end (the temple, the widow's house) is granted when the god leaves, so its thanks are the last
+line of that night (5.7).
 
 The one who prays is often no relative of the person in the wish: the game picks both by chance. So lines say "my son" only in
-wishes where the wish's own text says it.
+wishes where the wish's own text says it, and the widow's neighbour speaks for the widow.
 
 ## 9. Constraints
 
@@ -261,9 +306,9 @@ wishes where the wish's own text says it.
 | The mission's director (small addition) | Answers: who are the main people now, where do they stand, which stage is it |
 | The wish (small addition) | Answers: who prays, who is in it, how does it stand |
 | Scene words (new, one file for The Trial, one for wishes) | Only words and the facts each needs |
-| Talk layer (changed) | Out-loud bubbles, above the tags; a voice from a place; waits while aiming |
+| Talk layer (changed) | Out-loud bubbles, above the tags, with a longer tail where tags are stacked; a voice from a place; a mark beside an edge arrow; waits while aiming; one line in the ending |
 | Marks (changed) | Five new pictures, three new colours |
-| Person (small addition) | A drawn move while speaking |
+| Person (small addition) | A drawn move while speaking, also on duty |
 
 ## 11. Done means
 
@@ -271,8 +316,9 @@ wishes where the wish's own text says it.
 2. The 16 wishes have been seen speaking: prayer, granted and not answered.
 3. All recorded runs are the same with talk on; the suite, the references and FLOW pass on GitHub with nothing re-recorded.
 4. Frame rate inside the budget of section 9, with the numbers written down.
-5. Tests: at most 2 bubbles out loud; no bubble on a tag or banner; a scene waits while aiming and goes on; a dead or freed
-   speaker; a night that ends in the middle of a scene; the Options box; each line fits two rows.
+5. Tests: at most 2 bubbles out loud; no bubble on a tag or banner; a scene waits while aiming and goes on; the trial's scene at
+   normal, 1.5 and 2 times the clock; a dead or freed speaker; a night that ends in the middle of a scene; the Options box;
+   each line fits two rows.
 6. A "Play - Mission Talk (The Trial).bat", and the user's play test.
 
 ## 12. Left to the builder

@@ -32,6 +32,8 @@ static func run(t) -> void:
 	_town_gives_way(t)
 	_corner(t)
 	_follows(t)
+	_fades_over_mark(t)
+	_follows_clear(t)
 	_quiet(t)
 	_moves(t)
 
@@ -193,13 +195,20 @@ static func _atlas(t) -> void:
 		for row: String in rows:
 			small = small and row.length() <= 11 and rows.size() <= 9
 	t.check(small, "no picture is wider than 11 or higher than 9")
+	var odd: Array = []  # what is not "." is drawn: a stray space would be a dark pixel
+	for mark: StringName in all:
+		var rows: Array = TalkMarks.PICTURES[mark][1]
+		for row: String in rows:
+			if row.length() != (rows[0] as String).length() or row.replace("#", "").replace("x", "").replace(".", "") != "":
+				odd.append("%s '%s'" % [mark, row])
+	t.check(odd.is_empty(), "rows of one length, of #, x and . only (%s)" % [odd])
 	var regions: Array[Rect2] = []
 	var own := true
 	for mark: StringName in all:
 		for mood: StringName in TalkMarks.MOODS:
 			var r := TalkMarks.region(mark, mood)
 			own = own and Rect2(Vector2.ZERO, image.get_size()).encloses(r) and not r.intersects(TalkMarks.WHITE) \
-				and not TL_meets(r, regions)
+				and not TalkLayer._meets(r, regions)
 			regions.append(r)
 	t.check(own, "each picture in each mood has a region of its own, none over the white pixel")
 	var white := true
@@ -207,13 +216,6 @@ static func _atlas(t) -> void:
 		for y in range(-1, 2):
 			white = white and image.get_pixelv(Vector2i(TalkMarks.WHITE.position) + Vector2i(x, y)) == Color.WHITE
 	t.check(white, "the white pixel is white, and all round it")
-
-
-static func TL_meets(box: Rect2, others: Array[Rect2]) -> bool:
-	for other in others:
-		if box.intersects(other):
-			return true
-	return false
 
 
 ## The pose drawn: [animation, facing, frame].
@@ -350,12 +352,8 @@ static func _above_tag(t) -> void:
 	t.check(bubble != null, "he speaks out loud")
 	if bubble != null:
 		t.check(bubble.box.end.y + 3.0 <= (tag.label as Rect2).position.y, "the tail ends above the tag's label (%s %s)" % [bubble.box, tag.label])
-		var stem := Rect2(bubble.box.get_center().x - 1.0, bubble.box.end.y + 3.0, 3.0, bubble.stem)
+		t.check(bubble.stem == 0.0, "with room just over the tag it needs no stem (%s)" % bubble.stem)
 		t.check(_clear(w), "the box meets no plate")
-		var free := true
-		for plate in hud.plates():
-			free = free and not (bubble.stem > 0.0 and stem.intersects(plate))
-		t.check(free, "nor the stem")
 	_end(w)
 
 
@@ -522,9 +520,12 @@ static func _town_gives_way(t) -> void:
 static func _corner(t) -> void:
 	for size: Vector2 in [Vector2(640, 360), Vector2(2560, 1080)]:
 		var low := size.y - 70.0  # over the slot bar, feet and all: under it nobody is seen
-		var spots: Array = [Vector2(3, 6), Vector2(size.x - 3, 6), Vector2(3, low), Vector2(size.x - 3, low), Vector2(40, 90)]
+		# The last two stand just under the left stack: in its middle, and by its right end.
+		var spots: Array = [Vector2(3, 6), Vector2(size.x - 3, 6), Vector2(3, low), Vector2(size.x - 3, low),
+			Vector2(40, 100), Vector2(275, 100)]
 		for spot: Vector2 in spots:
 			var w := _world(t, FOUR, &"preach", size)
+			var hud: Hud = w.hud
 			TL._stand(w.p[0], spot)
 			TL._stand(w.p[1], spot + Vector2(20 if spot.x < size.x * 0.5 else -20, 0))
 			_begin(w)
@@ -533,8 +534,25 @@ static func _corner(t) -> void:
 			for item: TalkLayer.Item in drawn:
 				whole = whole and _inside(w, item)
 			t.check((w.mission as MissionTalk).loud != null and whole and _clear(w),
-				"a speaker at %s of %s: inside the screen and off the plates, or nothing (%s)" % [spot, size,
+				"a speaker at %s of %s: inside the screen and off the plates (%s)" % [spot, size,
 				drawn.map(func(i: TalkLayer.Item) -> Rect2: return i.box)])
+			# A head under a plate of the HUD is not on the screen for the player, and no mark may lie on the plate.
+			var tip := TalkLayer._tip(hud.world_xf(), (w.p[0] as Person).tag_top())
+			var mark := TalkLayer._mark_box(tip)
+			mark.position = mark.position.clamp(Vector2.ZERO, size - mark.size)
+			var hidden := TalkLayer._meets(mark, hud.plates())
+			t.check(Rect2(Vector2.ZERO, size).has_point(tip) and (not drawn.is_empty()) != hidden,
+				"a bubble or a mark where the head is seen, at %s of %s (hidden %s, drawn %d)" % [spot, size, hidden, drawn.size()])
+			if spot.y == 100.0:
+				var stack := hud.stack_rect()
+				var over := TalkLayer.bubble(Vector2(100, 24), tip, size).grow_side(SIDE_BOTTOM, 3.0)
+				t.check(stack.has_area() and hud.plates().has(stack) and over.intersects(stack) and not hidden,
+					"the left stack is there, over where the bubble would stand (%s %s)" % [stack, over])
+				if spot.x > 200.0:
+					var bubble := _loud(w)
+					t.check(bubble != null and absf(bubble.box.get_center().x - tip.x) > 8.0, "by its end the bubble moves aside")
+				else:
+					t.check(_of(w, TalkLayer.MARK).size() == 1 and _loud(w) == null, "under its middle it is a mark")
 			_end(w)
 
 
@@ -557,6 +575,59 @@ static func _follows(t) -> void:
 		follows = follows and box.position == was + (now - c) and box.position == box.position.round()
 		hud._layout = [_tag(w, p, "ACCUSER")]
 	t.check(follows, "a walking speaker: the bubble goes with his tag every frame, in whole pixels")
+	_end(w)
+
+
+## Folded or far out, the closing bubble fades over its own mark, as Town Talk's does: it does not pop.
+static func _fades_over_mark(t) -> void:
+	for far: bool in [false, true]:
+		var w := _world(t, FOUR)
+		var layer: TalkLayer = w.layer
+		_begin(w)
+		if far:
+			(w.camera as CameraShake).zoom_to(0.64)
+		else:
+			layer.folded = func() -> bool: return true
+		_go(w, 0.1)
+		var closing := _of(w, TalkLayer.BUBBLE)
+		t.check(_of(w, TalkLayer.MARK).size() == 1 and closing.size() == 1 and closing[0].alpha() > 0.0 and closing[0].alpha() < 1.0,
+			"%s: the bubble fades while its mark comes in (%d)" % ["far out" if far else "aiming", closing.size()])
+		_go(w, 0.5)
+		t.check(_of(w, TalkLayer.BUBBLE).is_empty() and _of(w, TalkLayer.MARK).size() == 1, "and then only the mark is left")
+		_end(w)
+
+
+## Between two thoughts a walking speaker's bubble keeps to the screen and off the plates.
+static func _follows_clear(t) -> void:
+	var w := _world(t, FOUR)
+	var layer: TalkLayer = w.layer
+	var p: Person = w.p[0]
+	_begin(w)
+	var thoughts := layer.thoughts
+	while layer.thoughts == thoughts:  # just after a thought, so that the next frame is between two
+		layer.advance(1.0 / 60.0)
+	thoughts = layer.thoughts
+	p.position.x += 630.0 - TalkLayer._tip((w.hud as Hud).world_xf(), p.tag_top()).x
+	layer.advance(1.0 / 60.0)
+	var bubble := _loud(w)
+	t.check(bubble != null and _inside(w, bubble), "walking to the screen's edge it stays inside (%s)" % [bubble.box if bubble else null])
+	_end(w)
+	w = _world(t, FOUR)
+	layer = w.layer
+	p = w.p[0]
+	var hud: Hud = w.hud
+	hud._layout = [_place_tag(w, Vector2(MID.x + 130.0, MID.y - 14.0), "PLATFORM")]
+	_begin(w)
+	thoughts = layer.thoughts
+	while layer.thoughts == thoughts:
+		layer.advance(1.0 / 60.0)
+	thoughts = layer.thoughts
+	p.position.x += 1.0
+	layer.advance(1.0 / 60.0)
+	t.check(layer.thoughts == thoughts, "a step in the open asks for no thought")
+	p.position.x += 100.0
+	layer.advance(1.0 / 60.0)
+	t.check(layer.thoughts == thoughts + 1 and _clear(w), "walking into a plate: it thinks at once and keeps off it")
 	_end(w)
 
 

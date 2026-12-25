@@ -292,7 +292,10 @@ func advance(delta: float) -> void:
 			for item: Item in _items.values():
 				if not item.pinned:
 					item.box.position = _tip(xf, item.world) + item.offset
-		if not _follow(xf) and not moved and not _fading:
+		var walked := _follow(xf)
+		if walked and _walked_into_a_plate(xf):
+			_think(xf, view)  # placed anew at once, not a tenth of a second on
+		elif not walked and not moved and not _fading:
 			return
 	_fade(delta, xf)
 	_redraw_if_changed()
@@ -339,8 +342,9 @@ func _think(xf: Transform2D, view: Vector2) -> void:
 		item.stood = item.wanted
 		item.wanted = false
 	var taken: Array[Rect2] = []  # every bubble placed, its tail and stem with it, and the marks of the scenes
+	var folded_to := Rect2()  # the loud scene's mark, when it has no words
 	if scene != null:
-		_place_loud(scene, xf, view, plates, taken)
+		folded_to = _place_loud(scene, xf, view, plates, taken)
 	for call: Dictionary in calls:
 		_place_call(call, view, plates, taken)
 	var chosen: Array = []
@@ -370,6 +374,7 @@ func _think(xf: Transform2D, view: Vector2) -> void:
 			item.mood = t.mood
 	_plates = plates
 	_taken = taken
+	_taken.erase(folded_to)  # its own closing words fade over it; others' give way to it as to every wanted mark
 	_boxed = not opened.is_empty() or scene != null or not calls.is_empty()
 
 
@@ -421,26 +426,26 @@ static func _note(item: Item, c: Dictionary) -> void:
 
 
 ## The scene said out loud: its present line over its speaker, and the line before over its own, fainter; a mark instead
-## while a power is aimed, far out, or when there is no room.
-func _place_loud(s: MissionTalk.Scene, xf: Transform2D, view: Vector2, plates: Array[Rect2], taken: Array[Rect2]) -> void:
+## while a power is aimed, far out, or when there is no room. The mark's box, or one of no area.
+func _place_loud(s: MissionTalk.Scene, xf: Transform2D, view: Vector2, plates: Array[Rect2], taken: Array[Rect2]) -> Rect2:
 	if s.lines.is_empty():
-		return
+		return Rect2()
 	var now := _anchor(s.speaker(), s.voice, xf, view)
 	if now.is_empty():
-		return
+		return Rect2()
 	var id := s.get_instance_id()
 	if not _folding and _readable and _place_said(id, BUBBLE, s.text(), s.mood, now, view, plates, taken):
 		if s.before() != "":
 			var before := _anchor(s.speaker_before(), s.voice_before(), xf, view)
 			if not before.is_empty():
 				_place_said(id, BEFORE, s.before(), s.mood_at(s.line - 1), before, view, plates, taken)
-		return
+		return Rect2()
 	if _last:
-		return  # no room, or too far out: the last line is words or nothing
+		return Rect2()  # no room, or too far out: the last line is words or nothing
 	var box := _mark_box(now.at)
 	box.position = box.position.clamp(Vector2.ZERO, (view - box.size).max(Vector2.ZERO))
 	if _meets(box, plates):
-		return
+		return Rect2()
 	taken.append(box)
 	var item := _item(id, MARK)
 	_put(item, now.head, now.at, box)
@@ -448,6 +453,7 @@ func _place_loud(s: MissionTalk.Scene, xf: Transform2D, view: Vector2, plates: A
 	item.loud = true
 	item.mark = s.mark
 	item.mood = s.mood
+	return box
 
 
 ## One line out loud where TalkPlace.loud() finds room; false when it finds none.
@@ -502,7 +508,8 @@ func _place_call(call: Dictionary, view: Vector2, plates: Array[Rect2], taken: A
 	item.mood = call.mood
 
 
-## Moves what is shown of written scenes with its speaker, between thoughts; true when something moved.
+## Moves what is shown of written scenes with its speaker, between thoughts, held inside the screen; true when something
+## moved.
 func _follow(xf: Transform2D) -> bool:
 	if not is_instance_valid(_mission):
 		return false
@@ -513,12 +520,25 @@ func _follow(xf: Transform2D) -> bool:
 		var c := _anchor(instance_from_id(item.who) if item.who != 0 else null, item.voice, xf, _view)
 		if c.is_empty():
 			continue
-		var to: Vector2 = c.at + item.offset
+		var room := item.box.size + Vector2(0.0, _TAIL + item.stem if item.tail else 0.0)
+		var to: Vector2 = (c.at + item.offset).clamp(Vector2.ZERO, (_view - room).max(Vector2.ZERO))
+		item.offset = to - c.at  # the tail stays over the speaker (_draw_box())
 		item.world = c.head
 		if to != item.box.position:
 			item.box.position = to
 			moved = true
 	return moved
+
+
+## Whether a followed bubble's box or tail now lies on a plate: its speaker has walked it there.
+func _walked_into_a_plate(xf: Transform2D) -> bool:
+	var plates := _fixed.duplicate()
+	plates.append_array(_hud.tag_plates(xf))  # the speaker's own tag has walked too
+	for item: Item in _items.values():
+		if item.wanted and item.kind != MARK and (item.who != 0 or item.voice.is_finite()) \
+				and _meets(item.box.grow_side(SIDE_BOTTOM, _TAIL) if item.tail else item.box, plates):
+			return true
+	return false
 
 
 ## The world the player really sees: the screen above the slot bar, in world pixels.

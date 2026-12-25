@@ -281,6 +281,8 @@ var _mission_queued := false
 var _queued_action := ""
 ## True from an act's end until the next act begins (v0.09): the interlude and the Prepare after it keep the mission.
 var _between_acts := false
+## Whether the FLOW step function now played reached its last line, which sets this (_flow_part()).
+var _flow_ended := false
 ## The act the interlude's choice card picked ("" for the only one that follows).
 var _next_path := ""
 ## The interlude, while it is up.
@@ -3182,6 +3184,9 @@ func _flow_test() -> void:
 		print("FLOW %s %s" % ["ok  " if ok else "FAIL", what])
 		if not ok:
 			fails.append(what)
+	# Loaded here, not preloaded: only a scripted run from the project needs the tests' folder.
+	var errors: Logger = load("res://tests/script_error_log.gd").new()
+	OS.add_logger(errors)
 	var four := PackedStringArray(["heaven", "tsunami", "cinder", "nova"])
 
 	step.call(screen == Screen.TITLE and _screen_node is TitleScreen, "the game opens on the title")
@@ -3191,25 +3196,25 @@ func _flow_test() -> void:
 	# The title's first frames compile its shaders, which can take seconds; let them pass before anything is timed.
 	await get_tree().process_frame
 	await get_tree().process_frame
-	_flow_title_endless(step)  # no await: it waits on nothing (an await on it is GDScript's REDUNDANT_AWAIT); add one if it ever does
+	await _flow_part(step, errors, _flow_title_endless)
 	on_action("title:play")
 	step.call(screen == Screen.BOARD and _screen_node is MissionBoard, "Play opens the mission board")
 	step.call(Music.current() == &"theme", "the board plays the theme")
-	await _flow_board(step)
-	await _flow_ascend(step)
-	await _flow_results(step)
-	await _flow_tier1(step)
-	await _flow_tier2(step)
-	await _flow_info_pause(step)
-	await _flow_tier3(step)
-	await _flow_tier4(step)
-	await _flow_tier5(step)
-	await _flow_dev_town(step)
-	await _flow_endless(step)
-	await _flow_tutorial(step)
-	_flow_world(step)
-	await _flow_lantern(step)
-	await _flow_rite(step)
+	await _flow_part(step, errors, _flow_board)
+	await _flow_part(step, errors, _flow_ascend)
+	await _flow_part(step, errors, _flow_results)
+	await _flow_part(step, errors, _flow_tier1)
+	await _flow_part(step, errors, _flow_tier2)
+	await _flow_part(step, errors, _flow_info_pause)
+	await _flow_part(step, errors, _flow_tier3)
+	await _flow_part(step, errors, _flow_tier4)
+	await _flow_part(step, errors, _flow_tier5)
+	await _flow_part(step, errors, _flow_dev_town)
+	await _flow_part(step, errors, _flow_endless)
+	await _flow_part(step, errors, _flow_tutorial)
+	await _flow_part(step, errors, _flow_world)
+	await _flow_part(step, errors, _flow_lantern)
+	await _flow_part(step, errors, _flow_rite)
 	_veteran()
 	(_screen_node as MissionBoard).choose(MissionBook.LAST_JUDGEMENT)
 	step.call(screen == Screen.PREPARE and _screen_node is PrepareScreen
@@ -3377,15 +3382,36 @@ func _flow_test() -> void:
 	_open_pause()
 	on_action("pause:missions")
 	await get_tree().process_frame
-	await _flow_night(step)
+	await _flow_part(step, errors, _flow_night)
 	(_screen_node as MissionBoard).action.emit("back")
 	step.call(screen == Screen.TITLE and _screen_node is TitleScreen, "Back from the board returns to the title")
 	step.call(Engine.time_scale == 1.0, "and time runs at normal speed")
 
-	await _flow_campaign(step)
-	await _flow_tour(step)
+	await _flow_part(step, errors, _flow_campaign)
+	await _flow_part(step, errors, _flow_tour)
 
+	_flow_errors(step, errors, "the end of the run")
+	OS.remove_logger(errors)
 	print("FLOW result checks=%d failures=%d %s" % [count[0], fails.size(), ", ".join(fails)])
+
+
+## Plays one step function of FLOW and fails it by name when it stops before its last line or hits a script error. A script error ends only
+## the function it happens in: the run goes on, and that step's checks were lost without a word (The Bell-Ringers' step, off the board since
+## the Tier 2 switch). No check when all is well, as in tests/run_part.gd.
+func _flow_part(step: Callable, errors: Logger, part: Callable) -> void:
+	_flow_errors(step, errors, "the steps before %s" % part.get_method())
+	_flow_ended = false
+	await part.call(step)
+	_flow_errors(step, errors, part.get_method())
+	if not _flow_ended:
+		step.call(false, "%s plays to its last line (it stopped early: the checks after that are lost)" % part.get_method())
+
+
+## Fails the run for the script errors logged since the last call, with the first one's text (FLOW).
+func _flow_errors(step: Callable, errors: Logger, where: String) -> void:
+	var seen: Array = errors.call("take")
+	if int(seen[0]) > 0:
+		step.call(false, "no script error in %s (%d, the first: %s)" % [where, seen[0], seen[1]])
 
 
 ## A mission is up and started, no fade running, and it is not `other`: a Restart has built the fresh one.
@@ -3423,6 +3449,7 @@ func _flow_board(step: Callable) -> void:
 	board._unhandled_input(_flow_key(KEY_U))
 	step.call(screen == Screen.BOARD and _screen_node == board and board.chosen == "", "U does nothing on the board")
 	board.open_tab(1)
+	_flow_ended = true
 
 
 ## v0.11 M1 (spec §4, §5.1, §6): The Warning from the board's card.
@@ -3484,6 +3511,7 @@ func _flow_ascend(step: Callable) -> void:
 	var d: Dictionary = result.get("descend", {})
 	step.call(up and bool(d.get("ascended", false)) and bool(d.get("main", false)) and bool(result.get("won", false)),
 		"F ascends: the results, won")
+	_flow_ended = true
 
 
 ## Mission Info Panel (spec 4, 7): I opens the panel over the night now up, the clock does not move while it is open (30 frames), a card
@@ -3546,6 +3574,7 @@ func _flow_info_pause(step: Callable) -> void:
 	_open_pause()
 	on_action("pause:missions")
 	await _until(func() -> bool: return screen == Screen.BOARD, 5.0)
+	_flow_ended = true
 
 
 ## v0.11 M1 (spec §3.3-§3.4, §6; review focus 3), a test mode since god P1 (spec §3, rulings P11, P13, pre-flight G1).
@@ -3632,6 +3661,7 @@ func _flow_results(step: Callable) -> void:
 	if over and _screen_node is ResultsScreen:  # (v0.11 M3 final review: no results, no cast on a freed or other screen)
 		(_screen_node as ResultsScreen).action.emit("missions")
 	step.call(screen == Screen.BOARD and _screen_node is MissionBoard, "Board from the results returns to the tier board")
+	_flow_ended = true
 
 
 ## v0.11 M2: a new Tier 1 mission from the board -- The Tax Collector. Its Prepare has Tier 1's Might; its
@@ -3666,24 +3696,34 @@ func _flow_tier1(step: Callable) -> void:
 	await _until(func() -> bool: return screen == Screen.BOARD, 5.0)
 	step.call(up and screen == Screen.BOARD and save.descend.night == nights,
 		"The Tax Collector from the board: its three collectors up (the reworked board walks them without guards, T1 rework), no wish's person a collector or a guard; abandoned, uncounted")
+	_flow_ended = true
 
 
-## v0.11 M3: a Tier 2 mission from the board -- The Bell-Ringers (Omen is open: the board is a test mode). Its Prepare has Tier 2's
-## Might; its night is the board's version, three posts each with its ringer; its three warnings stopped, F ascends to the results: won,
-## The Bell-Ringers cleared, a test bank (its fastest clear shown, nothing banked, Omen still the only tier open). Ends on the board.
+## A Tier 2 mission from the board -- The Three Omens (Omen is open: the board is a test mode). It took The Bell-Ringers' place (v0.11 M3),
+## which the Tier 2 switch took off the board. Its Prepare has Tier 2's Might; its night is the board's version, three crowds each with a
+## priest; each crowd given a sign of its own through the director's ledger (four of its people saw it, no priest free), F ascends to the
+## results: won, The Three Omens cleared, a test bank (its fastest clear shown, nothing banked, Omen still not opened). A mission that is
+## not on the board fails here by name. Ends on the board.
 func _flow_tier2(step: Callable) -> void:
-	(_screen_node as MissionBoard).choose(MissionBook.BELL_RINGERS)
+	(_screen_node as MissionBoard).choose(MissionBook.THREE_OMENS)
 	var prep := _screen_node as PrepareScreen
-	var dp := prep.draft.capacity if prep != null else 0
-	prep.draft.preselect(MissionBook.bell_ringers().default_loadout)
+	if prep == null:
+		step.call(false, "The Three Omens opens its Prepare from the board (Omen's cards: %s)" % ", ".join(TierBook.missions(2)))
+		return
+	var dp := prep.draft.capacity
+	prep.draft.preselect(MissionBook.three_omens().default_loadout)
 	_on_prepare_action("manifest", prep)
 	await _until(func() -> bool: return _mission_up(null), 10.0)
 	await _past_intro()
-	var d := _mission.rules().director as BellRingersDirector
-	var up := d != null and d.ringers.size() == 3 and dp == TierBook.dp(2) and _mission.rules().mission.tier == 2
+	var d := _mission.rules().director as OmensDirector
+	var up := d != null and d.crowds.size() == 3 and d.priests.size() == 3 and dp == TierBook.dp(2) and _mission.rules().mission.tier == 2
 	if d != null:
-		for r in d.ringers:
-			r.warning_dead = true
+		var kinds: Array[StringName] = [&"death", &"madness", &"wonder"]  # none is natural: one sign is enough for each crowd
+		var no_priest: Array[bool] = [false, false, false]
+		for i in d.crowds.size():
+			up = up and not (d.priests[i] as Array).is_empty()
+			var saw: Array = (d.crowds[i] as Array).slice(0, OmensLedger.NEED_WITNESSES)
+			d.ledger.offer({"kind": kinds[i], "time": 0.0, "witnesses": saw}, no_priest)
 	await _until(func() -> bool: return _mission.rules().main_done, 3.0)
 	await get_tree().process_frame
 	var f := InputEventKey.new()
@@ -3694,11 +3734,12 @@ func _flow_tier2(step: Callable) -> void:
 	var desc: Dictionary = result.get("descend", {})
 	var bank: Dictionary = desc.get("bank", {})
 	step.call(up and shown and bool(result.get("won", false)) and bool(desc.get("ascended", false))
-		and save.descend.cleared.has(MissionBook.BELL_RINGERS) and _test_bank(bank),
-		"The Bell-Ringers from the board: Tier 2's budget, three posts; stopped and ascended, a test bank: %s" % _bests_text(bank))
+		and save.descend.cleared.has(MissionBook.THREE_OMENS) and _test_bank(bank),
+		"The Three Omens from the board: Tier 2's budget, three crowds each with a priest; shown three signs and ascended, a test bank: %s" % _bests_text(bank))
 	if shown and _screen_node is ResultsScreen:  # (v0.11 M3 final review: no results, no cast on a freed or other screen)
 		(_screen_node as ResultsScreen).action.emit("missions")
 		await _until(func() -> bool: return screen == Screen.BOARD, 5.0)
+	_flow_ended = true
 
 
 ## v0.11 M4: a Tier 3 mission from the board -- The Heretic Hunt (Wrath is open: the board is a test mode). Its Prepare has Tier 3's
@@ -3734,6 +3775,7 @@ func _flow_tier3(step: Callable) -> void:
 	if shown and _screen_node is ResultsScreen:
 		(_screen_node as ResultsScreen).action.emit("missions")
 		await _until(func() -> bool: return screen == Screen.BOARD, 5.0)
+	_flow_ended = true
 
 
 ## v0.11 M5: a Tier 4 mission from the board -- The Armoury (Reckoning is open: the board is a test mode). Its Prepare has Tier 4's
@@ -3767,6 +3809,7 @@ func _flow_tier4(step: Callable) -> void:
 	if shown and _screen_node is ResultsScreen:
 		(_screen_node as ResultsScreen).action.emit("missions")
 		await _until(func() -> bool: return screen == Screen.BOARD, 5.0)
+	_flow_ended = true
 
 
 ## v0.11 M6: a Tier 5 mission from the board -- The Lantern's Eye (Ascendance is open: the board is a test mode). Its Prepare has Tier
@@ -3801,6 +3844,7 @@ func _flow_tier5(step: Callable) -> void:
 	if shown and _screen_node is ResultsScreen:
 		(_screen_node as ResultsScreen).action.emit("missions")
 		await _until(func() -> bool: return screen == Screen.BOARD, 5.0)
+	_flow_ended = true
 
 
 ## v0.12 (spec 1.7, D22): with `dev` set, the board's DEV tab picks the Capital Sandbox and the night starts in the Capital; Missions
@@ -3872,6 +3916,7 @@ func _flow_dev_town(step: Callable) -> void:
 	dev = was
 	go_to(Screen.BOARD)
 	step.call(screen == Screen.BOARD and not (_screen_node as MissionBoard).dev, "the board is rebuilt without the DEV tab")
+	_flow_ended = true
 
 
 ## A left click at a screen point as the mouse would send it to a control's gui_input (FLOW, god P1).
@@ -3993,6 +4038,7 @@ func _flow_world(step: Callable) -> void:
 	god.opened = held_opened
 	god.last_town = Conquest.HOME
 	out.call()
+	_flow_ended = true
 
 
 ## Endless Night through the real screens (god P1, spec §9.1, §14 P1's "playable at its end"; rulings C2, C7, C9, P9, pre-flight B3, R1, R2).
@@ -4305,6 +4351,7 @@ func _flow_endless(step: Callable) -> void:
 	out.call()
 	step.call(screen == Screen.BOARD and _screen_node is MissionBoard and not (_screen_node as MissionBoard).dev and not GodTree.dev_fill,
 		"the board is rebuilt without the DEV tab, the dev fill off")
+	_flow_ended = true
 
 
 ## FLOW (tutorial spec 9): the guided first night, walked as a player meets it, on slot 3's new Death god (slot 3 and the test files only; the
@@ -4553,6 +4600,7 @@ func _flow_tutorial(step: Callable) -> void:
 	out.call()
 	step.call(Tips.live() == null and screen == Screen.BOARD and not FileAccess.file_exists(GodSlot.path(3, god_base)),
 		"tutorial: the tips are freed and slot 3's file is removed")
+	_flow_ended = true
 
 
 ## FLOW (god T1R, D7): the title's first row, Endless Night, with the real tree (no dev fill). The slots are three Empty; New, then the
@@ -4623,6 +4671,7 @@ func _flow_title_endless(step: Callable) -> void:
 	hub.click(hub.menu_rect("title").get_center())
 	step.call(screen == Screen.TITLE and _screen_node is TitleScreen and god == null, "the hub's Title is the title")
 	out.call()
+	_flow_ended = true
 
 
 ## The Lantern through the real screens (god P2, spec §10, §14 P2; rulings P2-14, C6, C7, pre-flight B3, R1, R3, G3). Starts where
@@ -4858,6 +4907,7 @@ func _flow_lantern(step: Callable) -> void:
 	out.call()
 	step.call(screen == Screen.BOARD and _screen_node is MissionBoard and not (_screen_node as MissionBoard).dev and not GodTree.dev_fill,
 		"the board is rebuilt without the DEV tab, the dev fill off")
+	_flow_ended = true
 
 
 ## The Awaken rite through the real screens (god P3, MS §1, §2, §5, §9.1; plan P3-21, P3-22; pre-flight G5). Starts where `_flow_lantern()`
@@ -5084,6 +5134,7 @@ func _flow_rite(step: Callable) -> void:
 	out.call()
 	step.call(screen == Screen.BOARD and _screen_node is MissionBoard and not (_screen_node as MissionBoard).dev and not GodTree.dev_fill,
 		"the board is rebuilt without the DEV tab, the dev fill off")
+	_flow_ended = true
 
 
 ## Awaken from the hub, Prepare's rite page, MANIFEST and into the night past its intro (FLOW, god P3): the rite's header and rows are checked,
@@ -5348,6 +5399,7 @@ func _flow_night(step: Callable) -> void:
 	await get_tree().process_frame
 	step.call(screen == Screen.BOARD and _screen_node is MissionBoard and not is_instance_valid(_mission)
 		and not is_instance_valid(_pause), "Missions from the pause menu leaves the night for the board")
+	_flow_ended = true
 
 
 ## From Act I up and running: end it on its clock, choose `path` on the card and open the re-draft with BEGIN.
@@ -5504,6 +5556,7 @@ func _flow_campaign(step: Callable) -> void:
 	on_action("prepare:back")
 	(_screen_node as MissionBoard).action.emit("back")
 	step.call(screen == Screen.TITLE, "and back to the title")
+	_flow_ended = true
 
 
 ## v0.10 M6 (spec §5; review focus 4 and 5): Mira's House opens on its tour -- the clock waiting, a caption up -- and a
@@ -5551,3 +5604,4 @@ func _flow_tour(step: Callable) -> void:
 	_open_pause()
 	on_action("pause:missions")
 	await get_tree().process_frame
+	_flow_ended = true

@@ -46,7 +46,7 @@ static func _used(t, scenes, moments: Array, roles: Array) -> void:
 	for row: Dictionary in scenes.ROWS:
 		for line: Array in row.say:
 			seen[SceneText.base(line[0])] = true
-		for moment: StringName in [row.when] + row.get("needs", []) + row.get("not", []):
+		for moment: StringName in [row.when] + row.get("needs", []):
 			seen[SceneText.moment_of(moment)] = true
 	for role: StringName in roles:
 		t.check(seen.has(role), "words for the role %s" % role)

@@ -95,6 +95,7 @@ static func run(t) -> void:
 	_voice_near(t)
 	_role_marks(t)
 	_there(t)
+	_voice_marks(t)
 	_cost(t)
 
 
@@ -1538,6 +1539,8 @@ static func _again(t) -> void:
 	t.check(SceneText.problems(_row(&"react", &"again_fell", [_a("x")], {"not": [&"again_trial"]}), [&"accuser"], [&"fell", &"trial"]).is_empty(),
 		"SceneText knows again_")
 	t.check(not SceneText.problems(_row(&"react", &"again_nothing", [_a("x")]), [&"accuser"], [&"fell"]).is_empty(), "and what it is made of")
+	for never: StringName in [&"again_after_fell", &"again_was_fell"]:
+		t.check(not SceneText.problems(_row(&"react", never, [_a("x")]), [&"accuser"], [&"fell"]).is_empty(), "nothing makes %s" % never)
 
 
 ## A voice speaks from the spot nearest what the player looks at; the talk tells the cast where that is.
@@ -1597,6 +1600,42 @@ static func _there(t) -> void:
 	t.check(cast.people[&"a"] == [w.p[0], far], "and those outside")
 	d.leaving.append(w.p[0])
 	t.check(not d._talk_there(w.p[0]), "nobody who is leaving")
+	_end(w)
+
+
+## A voice's quiet mark goes with the voice: when the eye moves it, and when its spot leaves the list.
+static func _voice_marks(t) -> void:
+	var w := _world()
+	var spots: Array[Vector2] = [w.at, w.at + Vector2(20, 4)]
+	w.director.spots = spots
+	w.talk.rows = [_row(&"quiet", &"square", [[&"accuser", "q1"]]), _row(&"quiet", &"square", [[&"accuser", "q2"]])]
+	var look := func(spot: Vector2) -> void:
+		w.talk.screen = Rect2(Iso.ground_to_screen(spot) - Vector2(200, 100), Vector2(400, 200))
+	var marks := func() -> Array:
+		return w.talk.quiet.map(func(s: MissionTalk.Scene) -> Vector2: return s.places[0])
+	look.call(spots[0])
+	_begin(w)
+	w.cast.now[&"square"] = true
+	_run(w, 1.0)
+	t.check(marks.call() == [spots[0]], "a voice's mark: %s" % [marks.call()])
+	look.call(spots[1])
+	_run(w, 0.5)
+	t.check(marks.call() == [spots[1]], "the mark goes with the eye: %s" % [marks.call()])
+	var one: Array[Vector2] = [spots[0]]
+	w.director.spots = one
+	_run(w, 0.5)
+	t.check(marks.call() == [spots[0]], "a spot that left the list keeps no mark: %s" % [marks.call()])
+	# An opened one ends its line where it was.
+	w.director.spots = spots
+	look.call(spots[0])
+	_run(w, 0.5)
+	var read: MissionTalk.Scene = w.talk.quiet[0]
+	w.talk.open(read)
+	look.call(spots[1])
+	_run(w, 0.5)
+	t.check(w.talk.quiet == [read] and read.places[0] == spots[0], "the opened one says its line: %s" % [marks.call()])
+	_until(w, func() -> bool: return not w.talk.quiet.has(read))
+	t.check(not w.talk.quiet.has(read), "and ends")
 	_end(w)
 
 

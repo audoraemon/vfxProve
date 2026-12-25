@@ -1162,7 +1162,7 @@ func _face(s: Scene) -> void:
 func _keep_quiet(source: int, cast: TalkCast) -> void:
 	for q: Scene in quiet.duplicate():
 		if q.source == source and (not _holds(q) or _hushed(q.row, source) or not SceneText.fits(q.row, cast.now) \
-				or not _allowed(q.row, source, cast.now.has(&"won"))):
+				or not _allowed(q.row, source, cast.now.has(&"won")) or (q.lines.is_empty() and not _voices_stand(q, cast))):
 			_drop_quiet(q, false)
 	var wish := _wish_of(source)
 	var said_by := {}  # role -> its quiet rows that fit and are unsaid
@@ -1232,6 +1232,11 @@ func _others_free(row: Dictionary, role: StringName, cast: TalkCast, busy: Dicti
 	return true
 
 
+## Whether every voice of `s` still speaks from the place it was cast at: the eye may move it, and a director may drop the place.
+func _voices_stand(s: Scene, cast: TalkCast) -> bool:
+	return range(s.places.size()).all(func(i: int) -> bool: return s.places[i] == Vector2.INF or cast.voices.get(s.roles[i]) == s.places[i])
+
+
 ## The opened ones' words run; who can still speak is asked of an opened one every step, of a mark within QUIET_CHECK.
 func _step_quiet(delta: float) -> void:
 	_steps += 1
@@ -1250,7 +1255,7 @@ func _step_quiet(delta: float) -> void:
 		if s.waited < s.hold:
 			continue
 		var cast := _read(s.source)
-		if cast == null or s.says.size() >= s.row.say.size() or not SceneText.fits(s.row, cast.now) \
+		if cast == null or s.says.size() >= s.row.say.size() or not SceneText.fits(s.row, cast.now) or not _voices_stand(s, cast) \
 				or not _near(s, s.keys.find(s.row.say[s.says.size()][0])):
 			_drop_quiet(s, true)
 		else:

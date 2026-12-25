@@ -10,24 +10,39 @@ const STAGES := {&"cell": 2, &"before": 2, &"building": 2, &"preach": 2, &"crowd
 	&"square": 2, &"trial": 2, &"stuck": 2, &"won": 2, &"accuser_dead": 2, &"accuser_gone": 2, &"deputy_here": 2, &"second_here": 2, &"fell": 2,
 	&"raised": 1, &"wrecked": 2, &"fell_twice": 2, &"after_thrown": 2, &"crowd_back": 2, &"free": 2, &"out": 2, &"known": 2, &"hesta_dead": 1,
 	&"after_trial": 2, &"end_verdict": 1, &"end_hesta": 2}
+## Every mission with words: its director, its words, and the moments it needs words for with the least number of rows out loud.
+const MISSIONS := [[preload("res://src/game/mission/trial_director.gd"), preload("res://src/game/talk/trial_scenes.gd"), STAGES]]
 
 
 static func run(t) -> void:
-	_trial(t)
+	for mission: Array in MISSIONS:
+		_mission(t, mission[0], mission[1], mission[2])
+		_ends(t, mission[0])
 	_wishes(t)
 	_lines(t)
 	_days(t)
+	_trial(t)
 	_facts(t)
-	_ends(t)
+
+
+static func _mission(t, director, scenes, stages: Dictionary) -> void:
+	for row: Dictionary in scenes.ROWS:
+		var problems := SceneText.problems(row, director.TALK_ROLES, director.TALK_MOMENTS)
+		t.check(problems.is_empty(), "%s: %s" % [row.say[0][1], problems])
+		t.check(not row.has("wish"), "no wish in the mission's words: %s" % row.say[0][1])
+	for when: StringName in stages:
+		t.check(_count(scenes.ROWS, when) >= stages[when], "%d rows for %s (%d)" % [stages[when], when, _count(scenes.ROWS, when)])
+
+
+## Every mission's words and the wishes'.
+static func _all_rows() -> Array:
+	var out: Array = WishScenes.ROWS.duplicate()
+	for mission: Array in MISSIONS:
+		out.append_array(mission[1].ROWS)
+	return out
 
 
 static func _trial(t) -> void:
-	for row: Dictionary in TrialScenes.ROWS:
-		t.check(SceneText.problems(row, TrialDirector.TALK_ROLES, TrialDirector.TALK_MOMENTS).is_empty(),
-			"%s: %s" % [row.say[0][1], SceneText.problems(row, TrialDirector.TALK_ROLES, TrialDirector.TALK_MOMENTS)])
-		t.check(not row.has("wish"), "no wish in the mission's words: %s" % row.say[0][1])
-	for when: StringName in STAGES:
-		t.check(_count(TrialScenes.ROWS, when) >= STAGES[when], "%d rows for %s (%d)" % [STAGES[when], when, _count(TrialScenes.ROWS, when)])
 	for row: Dictionary in TrialScenes.ROWS:
 		if row.kind == &"run":
 			t.check((row.keep as Array).size() == (row.say as Array).size() and (row.say as Array)[row.keep[0]][0] == &"hesta" and row.keep[0] == row.say.size() - 1,
@@ -65,7 +80,7 @@ static func _wishes(t) -> void:
 ## Short and plain, and no line twice in one file but the answers that a day and a night form share.
 static func _lines(t) -> void:
 	var seen := {}
-	for row: Dictionary in TrialScenes.ROWS + WishScenes.ROWS:
+	for row: Dictionary in _all_rows():
 		var name := ""
 		for said: Array in row.say:
 			var line: String = said[1]
@@ -85,7 +100,7 @@ static func _lines(t) -> void:
 static func _days(t) -> void:
 	var tonight := RegEx.create_from_string("(?i)\\b(tonight|all night|late)\\b")
 	var today := RegEx.create_from_string("(?i)\\b(today|all day)\\b")
-	for row: Dictionary in TrialScenes.ROWS + WishScenes.ROWS:
+	for row: Dictionary in _all_rows():
 		var needs: Array = row.get("needs", [])
 		for said: Array in row.say:
 			t.check(tonight.search(said[1]) == null or &"night" in needs, "only in the dark: %s" % said[1])
@@ -115,9 +130,9 @@ static func _with(words: String) -> Dictionary:
 	return {}
 
 
-## Every reason The Trial's night can end with may be asked for by a row.
-static func _ends(t) -> void:
-	var def := TrialDirector.make_def()
+## Every reason a mission's night can end with may be asked for by a row.
+static func _ends(t, director) -> void:
+	var def: MissionDef = director.make_def()
 	var reasons: Array = def.lose_titles.keys()
 	for o: Objective in def.make_objectives.call():
 		if o.reason != "":

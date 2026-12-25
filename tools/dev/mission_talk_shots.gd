@@ -40,6 +40,7 @@ const NO_FAILED := ["moneylender", "watchtower", "sign"]
 ## The wishes that somebody walks for once the player has touched them.
 const ENGAGED := ["child", "bailiff", "pressed"]
 const TrialTest := preload("res://tests/test_trial.gd")
+const TalkWatch := preload("res://tools/dev/talk_watch.gd")
 const CALLS_EVERY := 5
 const PAN_REACH := 200.0
 const PAN_TURN := 2.0
@@ -47,6 +48,7 @@ const DEED_AT := 26.0
 const WISH_ENDS := 42.0
 
 var _m: Mission
+var _watch: TalkWatch
 var _out := ""
 var _zoom := 0.85
 var _said := 0
@@ -119,7 +121,7 @@ func _play(story: String, seed_value: int) -> void:
 		_m.skip_intro()
 		await process_frame
 	var talk := _m._mission_talk
-	talk.keep_log = true
+	_watch = TalkWatch.new(_m)
 	_said = 0
 	_us.clear()
 	_late.clear()
@@ -298,54 +300,27 @@ func _clock() -> float:
 
 
 static func _time(c: float) -> String:
-	return "%d:%02d" % [int(c) / 60, int(c) % 60]
+	return TalkWatch.stamp(c)
 
 
 ## The camera on the one who speaks, else on one who has something to say, else on the platform. A wish's night stays with that wish's people.
 func _look() -> void:
-	var talk := _m._mission_talk
 	var d := _m._director as TrialDirector
 	var at := Iso.ground_to_screen(d.platform_at)
 	if _wish_night and MissionDirector._alive(_m.descent().wishes[0].wisher):
 		at = (_m.descent().wishes[0].wisher as Person).position
-	if talk.loud != null and (not _wish_night or talk.loud.source == 1):
-		var s: MissionTalk.Scene = talk.loud
-		var i: int = s.by.back() if not s.by.is_empty() else 0
-		if s.places[i] != Vector2.INF:
-			at = Iso.ground_to_screen(s.places[i])
-		elif is_instance_valid(s.people[i]):
-			at = (s.people[i] as Person).position
-	else:
-		var best: MissionTalk.Scene = null
-		for source: int in talk._ready_scenes:
-			if _wish_night and source != 1:
-				continue
-			for s: MissionTalk.Scene in talk._ready_scenes[source]:
-				if not talk._spent(s) and not talk._dropped(s) and talk._holds(s) and (best == null or s.urgency > best.urgency):
-					best = s
-		if best != null:
-			at = Iso.ground_to_screen(best.places[0]) if best.places[0] != Vector2.INF else (best.people[0] as Person).position
-	if _eye != Vector2.INF:
-		at = Iso.ground_to_screen(_eye)
-	if "--pan" in OS.get_cmdline_user_args():
-		at.x += PAN_REACH * (pingpong(Time.get_ticks_msec() / 1000.0 / PAN_TURN, 1.0) * 2.0 - 1.0)
 	_m._bf.camera.position = at
+	_watch.only = 1 if _wish_night else -1
+	_watch.look()
+	if _eye != Vector2.INF:
+		_m._bf.camera.position = Iso.ground_to_screen(_eye)
+	if "--pan" in OS.get_cmdline_user_args():
+		_m._bf.camera.position.x += PAN_REACH * (pingpong(Time.get_ticks_msec() / 1000.0 / PAN_TURN, 1.0) * 2.0 - 1.0)
 	_m._bf.camera.reset_smoothing()
 
 
 func _line(entry: Array, c: float) -> void:
-	var talk := _m._mission_talk
-	var true_now := PackedStringArray()
-	var cast := talk._casts.get(0) as TalkCast
-	if cast != null:
-		for moment: Variant in cast.now:
-			if cast.now[moment] and not String(moment).begins_with("was_") and not String(moment).begins_with("after_"):
-				true_now.append(moment)
-	var wishes := PackedStringArray()
-	if _m.descent() != null:
-		for w: Wish in _m.descent().wishes:
-			wishes.append("%s=%s" % [w.def.id, Objective.Status.keys()[w.status]])
-	print("  SCENE %s %s %s: %s   [%s] %s" % [_time(c), entry[1], entry[2], entry[3], " ".join(true_now), " ".join(wishes)])
+	print("  %s   %s" % [_watch.scene_line(c, entry), _watch.truth()])
 	if _out == "":
 		return
 	for i in 14:  # the bubble has come up

@@ -12,7 +12,9 @@ const START := 100.0
 const THEIRS_BREAK := 0.35
 ## Z1 (after the wrap): 0.8, was 0.6. Halcyon's overhang now goes round our line's ends, and at the ford our host broke at 110-170 s while the god held Halcyon's spirit
 ## at its floor (it cannot break before wave 3 is on the field, 168 s); with 0.8 it stands to the Champion.
-const OURS_BREAK := 0.8
+## Battle Line (Task 10): 0.95. Our whole host stands before the gate from the start and its men fall from 90 s on: at 0.8 it broke before the Champion's hour under half the gods. Under 1.0, so that with
+## the foot and the Prophet gone the archers on the wall do not hold the bar up alone.
+const OURS_BREAK := 0.95
 const BEARER := 4.0
 const PRIEST := 2.0
 const PROPHET := 25.0

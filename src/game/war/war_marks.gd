@@ -260,7 +260,7 @@ func _collect() -> void:
 		var col := WarPalette.side_colour(s.side)
 		var ours := s.side == WarSquad.SIDE_OURS
 		var high := WarWallWalk.on_walk(c)  # (Crusade War 4 A4 fix 1: men up on the wall walk have no mark: drawn on the ground it lay on the plaza at the foot of the wall, under nobody)
-		if (not s.in_battalion() or s.solo_block) and not high:  # a block's member has no ring or pennant of its own: the block's one banner (WarBanners) is its mark (CW2 round 2); a column of one squad on the road keeps its own (CW4)
+		if (not s.in_battalion() or s.solo_block) and not s.in_company() and not high:  # a block's member has no ring or pennant of its own: the block's one banner (WarBanners) is its mark (CW2 round 2), and so is a company's; a column of one squad on the road keeps its own (CW4)
 			_ring_pos.append(Iso.ground_to_screen(c))
 			_ring_px.append(RING_PX_SQUAD)
 			_ring_col.append(col)

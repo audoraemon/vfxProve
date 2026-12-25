@@ -164,6 +164,9 @@ static func moment_of(moment: StringName) -> StringName:
 
 
 static func _check_moment(out: PackedStringArray, moment: Variant, moments: Array) -> void:
+	if String(moment).begins_with("again_after_") or String(moment).begins_with("again_was_"):
+		out.append("unknown moment %s" % moment)  # MissionTalk makes `again_` of a plain moment only
+		return
 	var name := String(moment_of(StringName(moment)))
 	var known := StringName(name.trim_prefix("end_")) in END_REASONS if name.begins_with("end_") \
 		else StringName(name) in moments or StringName(name) in OWN_MOMENTS

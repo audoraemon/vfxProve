@@ -23,7 +23,7 @@ const ROWS: Array = [
 	{"when": &"run", "kind": &"stage", "say": [[&"mate", "Slower!"], [&"ringer", "Faster!"]]},
 	{"when": &"run", "kind": &"stage", "say": [[&"mate", "I left the soup on the fire."], [&"ringer", "Run!"]]},
 	{"when": &"run", "kind": &"stage", "set": &"street", "say": [[&"bystander", "What's the hurry?"], [&"mate", "The bell!"]]},
-	{"when": &"run", "kind": &"stage", "set": &"street", "say": [[&"bystander", "Three of them. Running."], [&"bystander2", "I don't like three."]]},
+	{"when": &"run", "kind": &"stage", "set": &"street", "say": [[&"bystander", "Look at them run."], [&"bystander2", "I don't like it when they run."]]},
 	{"when": &"alone", "kind": &"react", "say": [[&"ringer", "Where are the others? Where are you?!", {"mood": &"fear"}]]},
 	{"when": &"alone", "kind": &"react", "say": [[&"ringer", "They were right behind me.", {"mood": &"fear"}]]},
 	{"when": &"relay", "kind": &"react", "say": [[&"ringer", "The rope is mine now! Move!", {"mood": &"fear"}]]},
@@ -38,7 +38,7 @@ const ROWS: Array = [
 	{"when": &"after_climb", "kind": &"react", "not": [&"tolled"], "say": [[&"bystander", "The bell never rang."], [&"bystander2", "Good. Or is it bad?"]]},
 	{"when": &"called", "kind": &"react", "say": [[&"keeper", "Now they want me? Now?"]]},
 	{"when": &"called", "kind": &"react", "say": [[&"keeper", "It's my bell. I'll ring it properly."]]},
-	{"when": &"keeper", "kind": &"stage", "say": [[&"keeper", "Soldiers on my rope. My poor rope."]]},
+	{"when": &"keeper", "kind": &"stage", "say": [[&"keeper", "They want my rope. My poor old rope."]]},
 	{"when": &"keeper", "kind": &"stage", "say": [[&"bystander", "Isn't ringing your job?"], [&"keeper", "They say it's too important for me."]]},
 
 	# --- The toll, and the man who runs on ------------------------------------------------------------------------------------------------------------
@@ -55,7 +55,7 @@ const ROWS: Array = [
 	{"when": &"two_stopped", "kind": &"stage", "not": [&"tolled"], "say": [[&"post", "Are we the last ones?"], [&"post", "Tie your boots."]]},
 	{"when": &"two_stopped", "kind": &"stage", "not": [&"tolled"], "say": [[&"post", "Still no bell. Is anyone left?"], [&"post", "Us."]]},
 	{"when": &"danger", "kind": &"react", "say": [[&"post", "What was that? Open the door!", {"mood": &"fear"}], [&"post", "You open it!", {"mood": &"fear"}]]},
-	{"when": &"danger", "kind": &"react", "say": [[&"mate", "Keep running! Keep running!", {"mood": &"fear"}]]},
+	{"when": &"danger", "kind": &"react", "needs": [&"run"], "say": [[&"mate", "Keep running! Keep running!", {"mood": &"fear"}]]},
 	{"when": &"known", "kind": &"react", "say": [[&"post", "A god. They want us to ring at a god.", {"mood": &"fear"}]]},
 	{"when": &"known", "kind": &"react", "say": [[&"bystander", "Can it hear the bell too?", {"mood": &"fear"}]]},
 
@@ -67,7 +67,7 @@ const ROWS: Array = [
 	# --- The last line of a lost night ----------------------------------------------------------------------------------------------------------------------------
 	{"when": &"end_lantern", "kind": &"last", "say": [[&"herald", "Did you hear it? Then hear me!"]]},
 	{"when": &"end_lantern", "kind": &"last", "say": [[&"witness", "First the bell. Now the Temple."]]},
-	{"when": &"end_dawn", "kind": &"last", "say": [[&"keeper", "Morning. Now I may ring again."]]},
+	{"when": &"end_dawn", "kind": &"last", "say": [[&"keeper", "My rope. Now I may ring again."]]},
 
 	# --- Between the moments ----------------------------------------------------------------------------------------------------------------------------------------
 	{"when": &"waiting", "kind": &"quiet", "say": [[&"post", "Is that soup still warm?"]]},

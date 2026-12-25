@@ -23,7 +23,7 @@ const ROWS: Array = [
 	{"when": &"walk", "kind": &"stage", "say": [[&"teller", "What if they ask me to draw it?"], [&"mate", "You can't draw a cow."]]},
 	{"when": &"walk", "kind": &"stage", "set": &"b", "say": [[&"mate", "Don't walk so fast."], [&"teller", "Don't look behind you."], [&"mate", "Why? Why not?"]]},
 	{"when": &"walk", "kind": &"stage", "set": &"b", "say": [[&"mate", "Why does it have to be us?"], [&"teller", "Because we looked."]]},
-	{"when": &"walk", "kind": &"stage", "set": &"street", "say": [[&"bystander", "Where are you three going?"], [&"teller", "To church."], [&"bystander", "You?"]]},
+	{"when": &"walk", "kind": &"stage", "set": &"street", "say": [[&"bystander", "Where are you off to?"], [&"teller", "To church."], [&"bystander", "You?"]]},
 	{"when": &"walk", "kind": &"stage", "set": &"street", "say": [[&"bystander", "They look like they saw a ghost."], [&"mate", "I wish it was a ghost."]]},
 	{"when": &"near", "kind": &"react", "say": [[&"teller", "I see the doors. I see the doors!"]]},
 	{"when": &"near", "kind": &"react", "say": [[&"mate", "Nearly there. Know your words?"], [&"teller", "I've forgotten all of them."]]},
@@ -50,7 +50,7 @@ const ROWS: Array = [
 	# --- The last line of a lost night ----------------------------------------------------------------------------------------------------------------------
 	{"when": &"end_word", "kind": &"last", "say": [[&"teller", "Priests! I have to tell you something!"]]},
 	{"when": &"end_word", "kind": &"last", "say": [[&"witness", "They let him in. He's telling them."]]},
-	{"when": &"end_dawn", "kind": &"last", "say": [[&"home", "It's light. We'll tell them tomorrow."]]},
+	{"when": &"end_dawn", "kind": &"last", "say": [[&"home", "We're too tired now. We'll go tomorrow."]]},
 
 	# --- Between the moments ----------------------------------------------------------------------------------------------------------------------------------
 	{"when": &"waiting", "kind": &"quiet", "say": [[&"home", "Don't open the shutters."]]},

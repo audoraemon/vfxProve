@@ -313,7 +313,7 @@ static func _topics(t) -> void:
 	var points: Array[Vector2] = [at + Vector2(1.0, 0.0)]
 	crowd.danger_landed.emit("ember", points, 1.0)
 	t.check(talk.talks.is_empty() and not a.talking, "a danger beside them ends the talk")
-	_run(talk, 2.0)
+	_run(talk, 1.5 + TownTalk.SCAN_EVERY)
 	var next := _of(talk, a)
 	t.check(next != null and next.topic == &"now" and next.mark == &"fire" and next.mood == &"worry", "their next talk is of the fire")
 	_end(w)
@@ -622,6 +622,18 @@ static func _reads_again(t) -> void:
 		talk.open(one)
 		t.check(one.facts.quiet == false and one.lines.size() == 2 and one.lines[0] != "Quiet.", "%s since: not quiet any more (%s)" % [what, one.lines])
 		_end(w)
+	# Nothing left to say that is true: the talk ends, and its mark with it.
+	w = _town()
+	talk = w[2]
+	talk.step_down = 0.0
+	talk.rows = [{"topic": &"tonight", "quiet": true, "lines": ["Quiet.", "a."]}]
+	_run(talk, 1.0)
+	one = _of(talk, w[3][0])
+	_memory_of(w)._dead = 1
+	talk.open(one)
+	talk.step(0.05)
+	t.check(one.lines.is_empty() and not talk.talks.has(one), "no true words left: the talk is over")
+	_end(w)
 
 
 ## A child gathers one grown-up and nobody else; grown-ups gather no child.

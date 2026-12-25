@@ -571,9 +571,9 @@ static func _plate_reads(t, w: Dictionary) -> void:
 	hud._layout = [{"tag": tag, "c": Vector2(300, 192), "mode": "map", "label": Rect2(), "show": false}]
 	layer.advance(0.1)
 	t.check(_of(layer, TalkLayer.MARK).is_empty(), "a tag is kept clear of at the next thought")
-	t.check(layer.plate_reads == reads, "the HUD's own not measured again within 0.2 s")
+	t.check(layer.plate_reads == reads, "the HUD's own not measured again so soon")
 	hud._layout = []
-	layer.advance(0.1)
+	layer.advance(TalkLayer.PLATES_EVERY)
 	t.check(layer.plate_reads == reads + 1, "and measured again after it")
 
 

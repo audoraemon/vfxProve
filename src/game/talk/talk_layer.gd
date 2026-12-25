@@ -25,7 +25,7 @@ const FADE_IN := 0.12
 const FADE_OUT := 0.2
 const FADE_STEPS := 8.0
 ## The HUD's own plates are measured again after this long (the tags are read every frame).
-const PLATES_EVERY := 0.2
+const PLATES_EVERY := 0.4
 ## Rows a line takes at most (the words are written to fit).
 const ROWS_MAX := 2
 ## Seconds from one thought to the next when nothing asks for one sooner.

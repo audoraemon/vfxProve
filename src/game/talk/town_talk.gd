@@ -18,7 +18,10 @@ const SHARE := {&"now": 0.5, &"strange": 0.5, &"past": 1.0 / 3.0, &"coming": 0.2
 const SHARE_FROM := 4
 ## Citizens looked at in one frame, and seconds from one search of the town to the next.
 const SCAN_SLICE := 64
-const SCAN_EVERY := 0.5
+const SCAN_EVERY := 1.0
+## Seconds from one collecting of the tagged people to the next: every director builds its tags anew when asked, 1 to 2 ms in
+## the middle of a mission.
+const TAGS_EVERY := 1.5
 ## Talks looked over in full in one frame, in turn (who is near whom, tags, a mission's hold, facing): a town full of
 ## talk would otherwise be the whole crowd every frame. New talks start one a frame.
 const CHECK_SLICE := 8
@@ -139,7 +142,7 @@ var _scanning := false
 var _grouping := false
 var _since := SCAN_EVERY
 ## Seconds since the tagged people were last collected.
-var _tags_age := SCAN_EVERY
+var _tags_age := TAGS_EVERY
 ## Where the looking over of talks has got to.
 var _check := 0
 ## Frames since the last step, and their time.
@@ -221,7 +224,7 @@ func clear() -> void:
 	_scanning = false
 	_grouping = false
 	_since = SCAN_EVERY
-	_tags_age = SCAN_EVERY
+	_tags_age = TAGS_EVERY
 
 
 func _process(delta: float) -> void:
@@ -286,7 +289,7 @@ func _step(delta: float) -> void:
 			clear()
 		return
 	_tags_age += delta
-	if _tags_age >= SCAN_EVERY:
+	if _tags_age >= TAGS_EVERY:
 		_collect_tagged()
 	_step_shouts(delta)
 	_step_talks(delta)
@@ -310,6 +313,7 @@ func open(t: Talk) -> void:
 	if not fresh.is_empty():
 		fit = fresh
 	if fit.is_empty():
+		t.hold = 0.0  # what it was about is no longer true: the next step ends it
 		return
 	var at: int = fit[_rng.randi_range(0, fit.size() - 1)]
 	var row: Dictionary = rows[at]

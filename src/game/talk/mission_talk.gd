@@ -11,6 +11,8 @@ const LOOK_EVERY := 0.25
 const REACT_WAIT := 12.0
 ## Seconds of silence after a scene, before a `stage` scene.
 const GAP := 4.0
+## Seconds with no scene said out loud after which a set of `stage` rows that has spoken may say another of its rows.
+const SET_AGAIN := 30.0
 ## Seconds a person stays quiet after a scene (from, to).
 const REST := Vector2(12, 20)
 ## The farthest two speakers of a scene stand, in units.
@@ -157,6 +159,8 @@ var _outside: Array = []
 var _outside_at := PackedVector2Array()
 var _clock := 0.0
 var _quiet_until := 0.0
+## The clock when the last scene out loud ended; 0: none has been said this night.
+var _silent_since := 0.0
 var _since := LOOK_EVERY
 var _turn := 1 << 30
 var _total := 0.0
@@ -196,6 +200,7 @@ func setup(town: TownTalk, crowd: Crowd, seed_value: int) -> MissionTalk:
 	played = 0
 	_clock = 0.0
 	_quiet_until = 0.0
+	_silent_since = 0.0
 	_frames = 1  # a frame ahead of the town's talk, so the two never step in one frame
 	_owed = 0.0
 	crowd.danger_landed.connect(_on_danger_landed)
@@ -535,7 +540,8 @@ func _allowed(row: Dictionary, source: int, won: bool) -> bool:
 	return source > 0 or not won or row.get("won", false) or row.when == &"won" or &"won" in row.get("needs", [])
 
 
-## The scenes a source has ready: its `run`, and one from each set of its reactions and stage rows. Of a set only the
+## The scenes a source has ready: its `run`, and one from each set of its reactions and stage rows (of `stage` rows, also
+## of a set that has spoken, while it has a row unsaid: _spent() says when that may be said). Of a set only the
 ## chosen row is cast, and another only when that one cannot be.
 func _gather(source: int, cast: TalkCast) -> void:
 	var before := {}
@@ -557,8 +563,8 @@ func _gather(source: int, cast: TalkCast) -> void:
 		var in_set: bool = row.get("set", &"") != &""
 		if kind == &"react" and not _pending.get(source, {}).has(entry.group):
 			continue
-		if (kind == &"run" and (_said.has(entry.key) or _has_run(source, entry.when))) \
-				or (_said.has(entry.group) and (kind != &"run" or in_set)):
+		if (kind == &"run" and (_said.has(entry.key) or _has_run(source, entry.when) or (in_set and _said.has(entry.group)))) \
+				or (kind == &"react" and _said.has(entry.group)) or (kind == &"stage" and _said.has(entry.key)):
 			continue
 		if kind == &"run":
 			var run := _cast(source, row, wish)
@@ -903,7 +909,10 @@ func _seen(s: Scene) -> bool:
 ## -- the scene out loud --
 
 
+## Whether `s` may not be said: it has been, or its set has. A `stage` row is said once; its set speaks again after a long silence.
 func _spent(s: Scene) -> bool:
+	if s.row.kind == &"stage":
+		return _said.has(s.row_key) or (_said.has(s.key) and (loud != null or _clock < _silent_since + SET_AGAIN))
 	return _said.has(s.key) or (s.set_key != "" and _said.has(s.set_key)) \
 		or (s.row.kind == &"run" and _has_run(s.source, s.row.when))
 
@@ -932,22 +941,32 @@ func _best() -> Scene:
 	return _next
 
 
-## The most urgent of the ready scenes that may begin now; of one source's equals, the one whose moment began last.
+## The most urgent of the ready scenes that may begin now, a set not yet heard before one that speaks again; of one
+## source's equals, the one whose moment began last.
 func _search() -> Scene:
 	bests += 1
 	_due = FIRST_WORDS if _clock < FIRST_WORDS else (_quiet_until if _clock < _quiet_until else INF)
+	if _clock < _silent_since + SET_AGAIN:
+		_due = minf(_due, _silent_since + SET_AGAIN)
 	if folded or not readable or _clock < FIRST_WORDS:
 		return null
 	var best: Scene = null
+	var best_again := false
 	for source: int in _ready_scenes:
 		for s: Scene in _ready_scenes[source]:
 			if _spent(s) or _dropped(s) or _hushed(s.row, source) or not _holds(s) or not _seen(s):
 				continue
 			if s.row.kind == &"stage" and _clock < _quiet_until:
 				continue
-			if best == null or s.urgency > best.urgency or (s.urgency == best.urgency
-					and (source < best.source or (source == best.source and _began_at(s) > _began_at(best)))):
-				best = s
+			var again: bool = s.row.kind == &"stage" and _said.has(s.key)
+			if best != null and again != best_again:
+				if again:
+					continue
+			elif best != null and (s.urgency < best.urgency or (s.urgency == best.urgency
+					and (source > best.source or (source == best.source and _began_at(s) <= _began_at(best))))):
+				continue
+			best = s
+			best_again = again
 	return best
 
 
@@ -957,6 +976,8 @@ func _start(s: Scene) -> void:
 		whom[_whom(s, i)] = true
 	_quiet_no_more(whom)
 	_said[s.key] = true
+	if s.row.kind == &"stage":
+		_said[s.row_key] = true
 	if s.set_key != "":
 		_said[s.set_key] = true
 	if _pending.has(s.source):
@@ -1104,6 +1125,7 @@ func _end_loud() -> void:
 	var s := loud
 	loud = null
 	_quiet_until = _clock + GAP
+	_silent_since = _clock
 	_stale = true
 	spoken += 1
 	_let_go(s, true)

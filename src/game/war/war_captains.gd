@@ -1,6 +1,6 @@
 class_name WarCaptains
 extends RefCounted
-## Crusade War 4 (D2): where our captains stand the host and what they build, read from what Halcyon brings. A fixed table, no randomness, no Faith:
+## Crusade War 4 (D2): what our captains build before the gate, read from what Halcyon brings. A fixed table, no randomness, no Faith:
 ## the first row that fits wins, its works are taken in its order and cut to how many the host's size can raise. Pure; the director, the Prepare and
 ## Results screens and the Mission Info card all ask it, so they always say the same thing.
 
@@ -9,15 +9,14 @@ const WORKS_PER_HOST := 60
 const WORKS_MAX := 4
 
 const ROWS := [
-	{"id": "zealot", "at": "ford", "works": ["oil", "oil", "stakes", "barricade"], "banner": "THE CAPTAINS HOLD THE FORD - OIL ON THE CROSSING"},
-	{"id": "siege", "at": "gate", "works": ["barricade", "stakes", "oil", "oil"], "banner": "THE CAPTAINS HOLD THE GATE - A BARRICADE FOR THE ENGINES"},
-	{"id": "hunter", "at": "hill", "works": ["stakes", "barricade", "oil", "oil"], "banner": "THE CAPTAINS TAKE THE HILL - STAKES FOR THE RIDERS"},
-	{"id": "riders", "at": "hill", "works": ["stakes", "barricade", "oil", "oil"], "banner": "THE CAPTAINS TAKE THE HILL - STAKES FOR THE RIDERS"},
-	{"id": "engines", "at": "gate", "works": ["barricade", "stakes", "oil", "oil"], "banner": "THE CAPTAINS HOLD THE GATE - A BARRICADE FOR THE ENGINES"},
-	{"id": "plain", "at": "ford", "works": ["stakes", "oil", "oil", "barricade"], "banner": "THE CAPTAINS HOLD THE FORD - STAKES FOR THE KNIGHTS"},
+	{"id": "zealot", "works": ["oil", "oil", "stakes", "barricade"], "banner": "THE CAPTAINS FORM BEFORE THE GATE - OIL ON THE ROAD"},
+	{"id": "siege", "works": ["barricade", "stakes", "oil", "oil"], "banner": "THE CAPTAINS FORM BEFORE THE GATE - A BARRICADE FOR THE ENGINES"},
+	{"id": "hunter", "works": ["stakes", "barricade", "oil", "oil"], "banner": "THE CAPTAINS FORM BEFORE THE GATE - STAKES FOR THE RIDERS"},
+	{"id": "riders", "works": ["stakes", "barricade", "oil", "oil"], "banner": "THE CAPTAINS FORM BEFORE THE GATE - STAKES FOR THE RIDERS"},
+	{"id": "engines", "works": ["barricade", "stakes", "oil", "oil"], "banner": "THE CAPTAINS FORM BEFORE THE GATE - A BARRICADE FOR THE ENGINES"},
+	{"id": "plain", "works": ["stakes", "oil", "oil", "barricade"], "banner": "THE CAPTAINS FORM BEFORE THE GATE - STAKES FOR THE KNIGHTS"},
 ]
 
-const POSITION_WORDS := {"ford": "the ford", "gate": "the gate", "hill": "the hill"}
 ## Halcyon's size, told as a word and the number.
 const GREAT_HOST := 600
 
@@ -27,23 +26,12 @@ static func works_count(h: int) -> int:
 	return clampi(1 + h / WORKS_PER_HOST, 1, WORKS_MAX)
 
 
-## The captains' choice: {"at", "works" (build order), "why" (the row's id), "banner", "line"}.
+## The captains' choice: {"at" (always "gate"), "works" (build order), "why" (the row's id), "banner", "line"}.
 static func choose(commander: String, tools: Array, h: int, c: int) -> Dictionary:
 	for r: Dictionary in ROWS:
 		if _fits(String(r.id), commander, tools):
 			return _build(r, tools, h, c)
 	return _build(ROWS[ROWS.size() - 1], tools, h, c)
-
-
-## The same choice with the position forced to `at` (the dev override): the natural row when it stands there, else the first row of the table that does; its works as the table gives them.
-static func choose_at(commander: String, tools: Array, h: int, c: int, at: String) -> Dictionary:
-	var natural := choose(commander, tools, h, c)
-	if String(natural.at) == at:
-		return natural
-	for r: Dictionary in ROWS:
-		if String(r.at) == at:
-			return _build(r, tools, h, c)
-	return natural
 
 
 static func _build(row: Dictionary, tools: Array, h: int, c: int) -> Dictionary:
@@ -61,7 +49,7 @@ static func _build(row: Dictionary, tools: Array, h: int, c: int) -> Dictionary:
 	var banner := String(row.banner)
 	if not tools.has("riders"):
 		banner = banner.replace("RIDERS", "KNIGHTS")  # (the Hunter's host may bring none; the knights come with every host)
-	return {"at": String(row.at), "works": works, "why": String(row.id), "banner": banner, "line": line_of(String(row.at), works, c)}
+	return {"at": "gate", "works": works, "why": String(row.id), "banner": banner, "line": line_of(works, c)}
 
 
 static func _fits(id: String, commander: String, tools: Array) -> bool:
@@ -79,8 +67,8 @@ static func _fits(id: String, commander: String, tools: Array) -> bool:
 	return true
 
 
-## "Your captains hold the ford against a great host of 1000: two oil pots, stakes, a barricade."
-static func line_of(at: String, works: Array, c: int) -> String:
+## "Your captains form the line before the gate against a great host of 1000: two oil pots, stakes, a barricade."
+static func line_of(works: Array, c: int) -> String:
 	var counts := {}
 	var order: Array[String] = []
 	for w: Variant in works:
@@ -99,6 +87,5 @@ static func line_of(at: String, works: Array, c: int) -> String:
 				parts.append("an oil pot" if n == 1 else "two oil pots")
 			"barricade":
 				parts.append("a barricade")
-	var verb := "take" if at == "hill" else "hold"
 	var host := "a great host of %d" % c if c >= GREAT_HOST else "a host of %d" % c
-	return "Your captains %s %s against %s: %s." % [verb, POSITION_WORDS.get(at, "the gate"), host, ", ".join(parts)]
+	return "Your captains form the line before the gate against %s: %s." % [host, ", ".join(parts)]

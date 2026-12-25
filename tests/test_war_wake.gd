@@ -159,7 +159,7 @@ static func _look_turns(t) -> void:
 		t.check(layer.drawn_shadow == due, "%s: the shadows under the ranks are the new look's at the next frame (%s, due %s)" % [Town.Look.find_key(look), layer.drawn_shadow, due])
 		var l := lights.sample(sq.rank_world(8))
 		var amb := lights.ambient
-		var want := Color((amb + l.r * DummyEnemy.LIGHT_GAIN) * lights.tint.r, (amb + l.g * DummyEnemy.LIGHT_GAIN) * lights.tint.g, (amb + l.b * DummyEnemy.LIGHT_GAIN) * lights.tint.b)
+		var want := DummyEnemy.lit(l, amb, lights.tint)
 		var lit := layer.modulate * layer.light_of(8)
 		t.check(lit.is_equal_approx(want), "%s: and so is the light on them (%s, due %s)" % [Town.Look.find_key(look), lit, want])
 	t.root.remove_child(s.node)

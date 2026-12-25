@@ -611,6 +611,8 @@ var _look := -1.0
 var _design_key := -1
 var _design_name := ""
 var _design_info: Array
+## How many pixels taller than the people atlas's figure this design stands (PeopleArt.extra_height()): his marks are raised by it. 0 today.
+var _design_taller := 0
 
 
 ## The design's PeopleArt.info() table (block, silhouette block, foot, cell, frames, flags), empty before the first draw. Shadow Play
@@ -2333,8 +2335,8 @@ func _soldier_back() -> void:
 ## Its head's height for a map tag (DummyEnemy.tag_head()): a soldier's helmet stands higher, a child lower.
 func tag_head() -> float:
 	if soldier:
-		return TAG_HEAD_SOLDIER
-	return TAG_HEAD_CHILD if is_child() else TAG_HEAD
+		return TAG_HEAD_SOLDIER + _design_taller
+	return (TAG_HEAD_CHILD if is_child() else TAG_HEAD) + _design_taller
 
 
 ## Indoors (a shelter, a house, a cell, the ferry) is never drawn, whatever its visibility says.
@@ -3760,7 +3762,7 @@ func _draw_body(lift: int, top_only: int) -> void:
 	else:
 		_draw_citizen(lift, top_only)
 	if state != State.DEAD:
-		_draw_marks(lift)
+		_draw_marks(lift - _design_taller)
 		if burning():
 			_draw_flames(lift)
 
@@ -3773,7 +3775,7 @@ func _draw_body(lift: int, top_only: int) -> void:
 func _draw_flames(lift: int) -> void:
 	flame_draws += 1
 	var k := _flame_frame()
-	var tall := 18 if SpriteArt.on() and PeopleArt.ready() else 14
+	var tall := 18 + _design_taller if SpriteArt.on() and PeopleArt.ready() else 14
 	var ph := (get_instance_id() & 0xffff) % FLAME_FRAMES
 	var n := FLAME_REACH.size()
 	for i in n:
@@ -3845,10 +3847,17 @@ func _draw_marks(lift: int) -> void:
 		_glyph(badge_glyph, y, badge_color)
 
 
-## One solid rect of a rank mark, drawn from the people atlas's white square like the shadow (CW3 fix wave: an untextured rect would split the crowd's draw batch for each named veteran).
+## What his shadow and his rank are painted from, [texture, white pixel]: his body's own atlas (PeopleArt.paint_of()).
+func paint() -> Array:
+	_design()
+	return _design_info[8]
+
+
+## One solid rect of a rank mark, drawn from his atlas's white square like the shadow (CW3 fix wave: an untextured rect would split the crowd's draw batch for each named veteran).
 func _rank_rect(r: Rect2, c: Color) -> void:
 	if SpriteArt.on() and PeopleArt.ready():
-		draw_texture_rect_region(PeopleArt.atlas(), r, PeopleArt.white_rect(), c)
+		var from := paint()
+		draw_texture_rect_region(from[0], r, from[1], c)
 	else:
 		draw_rect(r, c)
 
@@ -3902,7 +3911,7 @@ func _mark_signature() -> int:
 		+ (8 if compel_pose == &"kneel" else 0) + 16 * (side % 3) + (64 if marked and int(_anim * 2.0) % 2 == 1 else 0)
 
 
-## With the people sprites, the shadow comes from the atlas's white square: an untextured rect between two atlas draws
+## With the people sprites, the shadow comes from his own atlas's white square: an untextured rect between two atlas draws
 ## would split the crowd into a draw batch a person (+~190 calls in the mission bench).
 func _draw_shadow(r: Rect2, c: Color) -> void:
 	# CURRENT (the contact shadow on): as given, with no look array built per draw.
@@ -3911,7 +3920,8 @@ func _draw_shadow(r: Rect2, c: Color) -> void:
 		r = look_shadow[0]
 		c = look_shadow[1]
 	if SpriteArt.on() and PeopleArt.ready():
-		draw_texture_rect_region(PeopleArt.atlas(), r, PeopleArt.white_rect(), c)
+		var from := paint()
+		draw_texture_rect_region(from[0], r, from[1], c)
 	else:
 		super(r, c)
 
@@ -3956,6 +3966,7 @@ func _design() -> String:
 		_design_name = PeopleArt.design_named(design_wanted, soldier) if design_wanted != "" \
 			else PeopleArt.design_for(soldier, role, corps, _look)
 		_design_info = PeopleArt.info(_design_name)
+		_design_taller = PeopleArt.extra_height(_design_name)
 	return _design_name
 
 
@@ -4175,8 +4186,7 @@ static func _src_of(info: Array, row: int, frame: int, n: int) -> Rect2:
 
 ## The rect that puts a design's feet on `foot_at` (a design's info table).
 static func _dst_of(info: Array, foot_at: Vector2) -> Rect2:
-	var foot: Vector2 = info[2]
-	return Rect2(foot_at - foot, info[3] as Vector2)
+	return PeopleArt.dst(info, foot_at)
 
 
 ## The atlas rect `_draw_sprite` cuts for `design`'s animation `anim` (a PeopleArt.ANIMS index), `facing` (PeopleArt.Facing) and `frame`: a figure drawn
@@ -4210,11 +4220,12 @@ func _draw_sprite(lift: int, top_only: int) -> void:
 	var dst := _dst_of(_design_info, Vector2(0.0, lift))
 	# A child in a grown-up's design (its own not in the atlas yet): smaller, its feet where they were.
 	var sk := CHILD_STAND_IN_SCALE if is_child() and not _design_name.begins_with("child") else draw_scale
+	sk *= _design_info[7] as float
 	if sk != 1.0:
 		dst = Rect2(Vector2(-foot.x * sk, -foot.y * sk + lift), src.size * sk)
 	if top_only != 0:
 		# The laser's cut: only what is above the waist slides off; DummyEnemy draws the legs left standing.
-		var keep := maxf(foot.y - SPRITE_WAIST, 1.0)
+		var keep := maxf(foot.y - (SPRITE_WAIST + float(_design_taller / 2)) / (_design_info[7] as float), 1.0)
 		src.size.y = keep
 		sil.size.y = keep
 		dst.size.y = keep * sk
@@ -4243,7 +4254,7 @@ func _draw_sprite(lift: int, top_only: int) -> void:
 	if crew_show_left > 0.0 and crew_phase >= 0.0 and crew_phase < WarRig.LOAD_LIFT and crew_anim == CREW_LOAD_ANIM and (code >> 2 & 31) == CREW_LOAD_ANIM:
 		_draw_crew_stone(code, n, lift)
 	if sick_left > 0.0:
-		_px(2 if _facing > 0 else -3, -16 - int(_anim * 2.0) % 4 + lift, 1, 1, sick_color().lightened(0.35))
+		_px(2 if _facing > 0 else -3, -16 - int(_anim * 2.0) % 4 + lift - _design_taller, 1, 1, sick_color().lightened(0.35))
 	if _is_watchman():
 		# His lantern (v0.08), hanging from the leading hand beside the sprite: an iron cap over a 1x2 glow.
 		var at := _sprite_lantern()
@@ -4254,16 +4265,16 @@ func _draw_sprite(lift: int, top_only: int) -> void:
 		_px(SPRITE_CHAIN.x, SPRITE_CHAIN.y + lift, 3, 1, MAYOR_CHAIN)
 		_px(SPRITE_CHAIN.x + 1, SPRITE_CHAIN.y + 1 + lift, 1, 1, MAYOR_CHAIN)
 	elif _is_noble():
-		_draw_crown(SPRITE_CROWN.x, SPRITE_CROWN.y + lift)
+		_draw_crown(SPRITE_CROWN.x, SPRITE_CROWN.y + lift - _design_taller)
 	if mind == Mind.CONFUSED:
 		var turn := int(_anim * 3.0)
 		for k in 4:
 			var a := float((turn + k) % 8) * TAU / 8.0
-			_px(roundi(cos(a) * 3.0), -22 + roundi(sin(a) * 1.0) + lift, 1, 1, COL_DISCORD)
+			_px(roundi(cos(a) * 3.0), -22 + roundi(sin(a) * 1.0) + lift - _design_taller, 1, 1, COL_DISCORD)
 	if mind == Mind.WHISPERED:
 		# Mind Whisper's glyph (v0.08): a small gold eye over the head.
-		_px(-1, -22 + lift, 3, 1, COL_WHISPER)
-		_px(0, -23 + lift, 1, 3, COL_WHISPER)
+		_px(-1, -22 + lift - _design_taller, 3, 1, COL_WHISPER)
+		_px(0, -23 + lift - _design_taller, 1, 3, COL_WHISPER)
 
 
 ## A plank on the shoulder (CW4 B3): 15 px long along his way, three rows (a light top edge, the wood, the dark under side) and a dark end each, in the war atlas's wood palette.

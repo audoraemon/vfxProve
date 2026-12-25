@@ -293,7 +293,7 @@ class GuiseMark extends Node2D:
 		position = Iso.ground_to_screen(who.ground_pos)
 		var design: String = who._design()
 		if PeopleArt.has(design):
-			_head = (PeopleArt.info(design)[2] as Vector2).y
+			_head = PeopleArt.head_y(design)
 
 	func _process(_delta: float) -> void:
 		if fx == null or not is_instance_valid(fx) or not fx._keeps(who):

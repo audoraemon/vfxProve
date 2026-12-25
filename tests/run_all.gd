@@ -415,6 +415,7 @@ const SUITES := [
 	"res://tests/test_war_sanctum.gd",
 	"res://tests/test_war_colours.gd",
 	"res://tests/test_war_atlas.gd",
+	"res://tests/test_people_hd.gd",
 	"res://tests/test_war_rig.gd",
 	"res://tests/test_war_parts.gd",
 	"res://tests/test_war_crew_stand.gd",

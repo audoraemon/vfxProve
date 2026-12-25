@@ -218,7 +218,7 @@ class CloakShimmer extends Node2D:
 		position = Iso.ground_to_screen(who.ground_pos)
 		var design: String = who._design()
 		if PeopleArt.has(design):
-			_head = (PeopleArt.info(design)[2] as Vector2).y
+			_head = PeopleArt.head_y(design)
 
 	func _process(delta: float) -> void:
 		var fx := _fx()

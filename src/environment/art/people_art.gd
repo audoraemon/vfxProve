@@ -10,6 +10,11 @@ const DIR := "res://assets/pixellab/people/"
 ## The second atlas (tools/dev/make_people_atlas.py): the designs bigger than the people's 24 px cell, on 48 px cells, and the
 ## Battering Ram's object sheet (manifest "ram"). Its designs are found by has(), info(), frame_rect() and the rest like any other.
 const WAR_DIR := "res://assets/pixellab/war/"
+## The sharper people (2026-12-25; docs/superpowers/specs/2026-12-25-people-hd-pilot-design.md): figures 22 px tall on 32 px cells,
+## drawn on the houses' own pixel grid. Packed by tools/dev/make_people_hd.py. Worn while `hd` is on (the default since the user's
+## yes, 2026-12-25; `-- --sprites=today` goes back to the people atlas), and only by the
+## designs its manifest holds: everyone else keeps the people atlas.
+const HD_DIR := "res://assets/pixellab/people_hd/"
 const ANIMS := [&"idle", &"walk", &"run", &"stumble", &"death", &"scream", &"lurch", &"swing", &"getup", &"pray",
 	&"point", &"lookup", &"cower", &"talk", &"work", &"dig", &"douse", &"push", &"haul", &"load"]
 ## Frames a second per animation.
@@ -54,6 +59,17 @@ static var _loaded := false
 static var _atlas: Texture2D
 static var _war_manifest := {}
 static var _war_atlas: Texture2D
+## The sharper people on, unless the command line asks for the old art (`-- --sprites=today`); set_hd() changes it.
+static var hd := not "--sprites=today" in OS.get_cmdline_user_args()
+## How large the sharper people are drawn: at 0.75 a resident's 22 pixels stand as tall as the people atlas's 17, and a door still fits him (at 1, one art
+## pixel to one world pixel, he read as a giant). The world is drawn at the screen's own resolution, so the smaller figure keeps its pixels.
+## `-- --sprite-scale=1` tries another size.
+const HD_SCALE := 0.75
+static var hd_scale := _scale_arg()
+static var _hd_designs := {}
+static var _hd_cell := Vector2(32, 32)
+static var _hd_atlas: Texture2D
+static var _hd_white := Rect2()
 ## ready(), worked out once per manifest load: every person asks it every frame.
 static var _ready := false
 ## Each design's frame table, read out of the manifest once (info()), and the manifest's load count, so a person that
@@ -81,7 +97,75 @@ static func manifest() -> Dictionary:
 			if war is Dictionary:
 				_war_manifest = war
 				_war_atlas = load(WAR_DIR + "atlas.png")
+		_load_hd()
 	return _manifest
+
+
+## Turn the sharper people on or off. (Not through reload(): called on the class it is Script.reload(), which runs every static
+## initializer again and so puts `hd` back to the command line's.)
+static func set_hd(on: bool) -> void:
+	hd = on
+	_loaded = false
+	_info = {}
+	generation += 1
+
+
+## The sharper people's manifest and atlas, while `hd` is on.
+static func _load_hd() -> void:
+	_hd_designs = {}
+	_hd_atlas = null
+	if not hd or not FileAccess.file_exists(HD_DIR + "manifest.json") or not ResourceLoader.exists(HD_DIR + "atlas.png"):
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(HD_DIR + "manifest.json"))
+	if parsed is Dictionary:
+		_hd_designs = parsed.designs
+		_hd_cell = Vector2(parsed.cell[0], parsed.cell[1])
+		_hd_atlas = load(HD_DIR + "atlas.png")
+		_hd_white = Rect2(Vector2(parsed.white[0], parsed.white[1]) + Vector2(3, 3), Vector2.ONE)
+
+
+## Whether the design is drawn from the sharper people's atlas now.
+static func in_hd(design: String) -> bool:
+	manifest()
+	return _hd_designs.has(design)
+
+
+## How many pixels taller than the people atlas's figure the design stands: what is drawn over a head (marks, a crown) is raised by it.
+static func extra_height(design: String) -> int:
+	return maxi(roundi((FIGURE_H + float(_hd_designs[design].get("taller", 0))) * hd_scale - FIGURE_H), 0) if in_hd(design) else 0
+
+
+## The people atlas's own figure, feet to crown: what "taller" is measured from.
+const FIGURE_H := 17.0
+
+
+## How large `design` is drawn against its own pixels.
+static func scale_of(design: String) -> float:
+	return hd_scale if in_hd(design) else 1.0
+
+
+## Where a frame of the design `info` is of (info()) is drawn with its feet on `at`.
+static func dst(design_info: Array, at: Vector2) -> Rect2:
+	var k: float = design_info[7]
+	return Rect2(at - (design_info[2] as Vector2) * k, (design_info[3] as Vector2) * k)
+
+
+## How far above its feet the top of the design's cell is drawn: what a shimmer or a grey reads as its height.
+static func head_y(design: String) -> float:
+	return foot(design).y * scale_of(design)
+
+
+static func set_hd_scale(s: float) -> void:
+	hd_scale = s
+	_info = {}
+	generation += 1
+
+
+static func _scale_arg() -> float:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--sprite-scale="):
+			return clampf(float(a.trim_prefix("--sprite-scale=")), 0.5, 1.0)
+	return HD_SCALE
 
 
 static func reload() -> void:
@@ -103,7 +187,7 @@ static func atlas() -> Texture2D:
 
 
 static func has(design: String) -> bool:
-	return manifest().get("designs", {}).has(design) or _in_war(design)
+	return manifest().get("designs", {}).has(design) or _in_war(design) or _hd_designs.has(design)
 
 
 ## Whether the design is one of the war atlas's (48 px cells).
@@ -114,6 +198,8 @@ static func _in_war(design: String) -> bool:
 ## The design's manifest entry, from whichever atlas holds it.
 static func _entry(design: String) -> Dictionary:
 	var d: Dictionary = manifest().get("designs", {})
+	if _hd_designs.has(design):
+		return _hd_designs[design]
 	return d[design] if d.has(design) else _war_manifest.designs[design]
 
 
@@ -125,6 +211,8 @@ static func cell() -> Vector2:
 
 ## The cell the design is drawn on: the people atlas's, or the war atlas's 48 px.
 static func cell_of(design: String) -> Vector2:
+	if in_hd(design):
+		return _hd_cell
 	if _in_war(design) and not manifest().get("designs", {}).has(design):
 		var c: Array = _war_manifest.get("cell", [48, 48])
 		return Vector2(c[0], c[1])
@@ -133,7 +221,8 @@ static func cell_of(design: String) -> Vector2:
 
 ## The texture the design's frames and silhouettes are in.
 static func atlas_for(design: String) -> Texture2D:
-	manifest()
+	if in_hd(design):
+		return _hd_atlas
 	return _war_atlas if _in_war(design) and not _manifest.get("designs", {}).has(design) else _atlas
 
 
@@ -212,7 +301,7 @@ static func has_anim(design: String, anim: int) -> bool:
 ## A design's frame table for drawing every frame of every person: [where its frames start, where its silhouettes
 ## start, its foot, the cell, its frame counts by ANIMS index * 4 + facing, its own-art bitmask (bit = ANIMS index: the row
 ## is the design's own art, generated or mirrored, not its idle standing in), the texture it is all in (the people atlas, or
-## the war atlas for a 48 px design)]. The same numbers as frame_rect(),
+## the war atlas for a 48 px design), how large it is drawn (scale_of()), what its flat shapes are painted from (paint_of())]. The same numbers as frame_rect(),
 ## silhouette_rect(), foot() and frame_count(), which look them up in the manifest's dictionaries call by call (and
 ## allocate their defaults): a person on screen needs them a few times a second, a crowd ~0.4 ms a frame.
 static func info(design: String) -> Array:
@@ -225,7 +314,7 @@ static func info(design: String) -> Array:
 		for f in DIR_NAMES.size():
 			counts.append(frame_count(design, anim, f))
 	var made := [Vector2(d.block[0], d.block[1]), Vector2(d.sil[0], d.sil[1]), foot(design), cell_of(design), counts,
-		int(d.get("own", 0)), atlas_for(design)]
+		int(d.get("own", 0)), atlas_for(design), scale_of(design), paint_of(design)]
 	_info[design] = made
 	return made
 
@@ -254,6 +343,12 @@ static func silhouette_rect(design: String, anim: StringName, facing: int, frame
 static func white_rect() -> Rect2:
 	var w: Array = manifest().get("white", [0, 0])
 	return Rect2(Vector2(w[0], w[1]) + Vector2(3, 3), Vector2.ONE)
+
+
+## What a design's flat shapes (his shadow, his rank) are painted from, [texture, white pixel]: the atlas his body is in, so a crowd stays one draw
+## batch. The war atlas has no white square: its designs use the people atlas's.
+static func paint_of(design: String) -> Array:
+	return [_hd_atlas, _hd_white] if in_hd(design) else [atlas(), white_rect()]
 
 
 ## Where the feet are in a cell: drawn at -foot, the feet stand on the person's ground point.

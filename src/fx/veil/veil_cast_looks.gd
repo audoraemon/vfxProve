@@ -39,7 +39,7 @@ static func head_of(p: Person) -> float:
 		return 20.0
 	var design: String = p._design()
 	if PeopleArt.has(design):
-		return (PeopleArt.info(design)[2] as Vector2).y
+		return PeopleArt.head_y(design)
 	return 20.0
 
 

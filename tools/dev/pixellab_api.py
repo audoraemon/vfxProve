@@ -231,9 +231,10 @@ def main():
     an = sub.add_parser("char-anim", help="add a template animation to a character, then download everything")
     an.add_argument("--id", required=True)
     an.add_argument("--template", help="template animation id (template mode)")
-    an.add_argument("--mode", default="template", choices=["template", "v3"])
-    an.add_argument("--action", help="v3: the action_description")
-    an.add_argument("--frames", type=int, default=8, help="v3: frame_count")
+    an.add_argument("--mode", default="template", choices=["template", "v3", "pixminimax"])
+    an.add_argument("--action", help="v3 and pixminimax: the action_description")
+    an.add_argument("--subject", help="pixminimax: what the character is, one noun phrase")
+    an.add_argument("--frames", type=int, default=8, help="v3 and pixminimax: frame_count")
     an.add_argument("--name")
     an.add_argument("--replace", action="store_true",
                     help="first delete this animation's group (by template or name) for the given --dirs, so a clip that "
@@ -290,8 +291,8 @@ def main():
     elif args.cmd == "char-anim":
         before = _balance()
         wanted = args.dirs.split(",")
-        if args.mode == "v3" and not (args.action and args.name):
-            sys.exit("--mode v3 needs --action and --name")
+        if args.mode != "template" and not (args.action and args.name):
+            sys.exit("--mode v3 and pixminimax need --action and --name")
         if args.mode == "template" and not args.template:
             sys.exit("--template is required in template mode")
         name = args.name or args.template
@@ -304,9 +305,11 @@ def main():
             missing = [d for d in wanted if d not in _animated_dirs(args.id, args.template, name)]
             if not missing:
                 break
-            if args.mode == "v3":
-                body = {"character_id": args.id, "mode": "v3", "action_description": args.action,
+            if args.mode != "template":
+                body = {"character_id": args.id, "mode": args.mode, "action_description": args.action,
                         "frame_count": args.frames, "animation_name": name, "directions": missing}
+                if args.subject:
+                    body["subject_description"] = args.subject
             else:
                 body = {"character_id": args.id, "mode": "template", "template_animation_id": args.template,
                         "animation_name": name, "directions": missing}

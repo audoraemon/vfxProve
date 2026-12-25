@@ -3,6 +3,7 @@
 Usage (from the project root):
   python tools/dev/recolor_animal.py --breed shepherd
   python tools/dev/recolor_animal.py --all
+  python tools/dev/recolor_animal.py --hd        (the sharper sheets in assets/pixellab/people_hd: HD_BREEDS)
 
 Each breed below names its source sheet and a map of source colour -> new colour. Every opaque pixel takes the new
 colour of the nearest source colour in the map, shifted by the pixel's own difference from it, so the PixelLab
@@ -48,6 +49,21 @@ BREEDS = {
     "brown_cat": ("tabby", {"hue": True, "warm": ("3a2818", "9a7450"), "pale": ("b8a080", "f0e4cc")}),
 }
 
+## The sharper sheets (32 px cells, tools/dev/make_people_hd.py): the same coats from the sharper beagle and tabby. The beagle's own black saddle
+## and dark outline stay; eyes are painted only on the black and the white cat, the others keep the drawn dark ones.
+HD_DIR = "assets/pixellab/people_hd"
+HD_BREEDS = {
+    "shepherd": ("hound", {
+        "a37d4b": "625a5c", "9a6c3c": "564e50", "925b24": "4c4446", "864f1b": "443c3e", "83532f": "443c3e", "794118": "3a3234",
+        "794b22": "3a3234", "653413": "322b2d", "432a10": "282224", "2f2a27": "2a2628", "141313": "141313", "1e0e09": "1c1618",
+        "f9eed3": "ecc888", "e4dace": "dcb474", "dfd1ba": "d4a868", "b9a179": "b48a50",
+    }),
+    "black_cat": ("tabby", {"hue": True, "warm": ("1c1a22", "585364"), "pale": ("2e2a36", "6a6576"), "eyes": "f0d840"}),
+    "grey_cat": ("tabby", {"hue": True, "warm": ("3e3e48", "aeaeb8"), "pale": ("9a9aa4", "f0f0f6")}),
+    "white_cat": ("tabby", {"hue": True, "warm": ("a09a94", "f4f2ec"), "pale": ("d8d6d0", "ffffff"), "eyes": "4a90c8"}),
+    "brown_cat": ("tabby", {"hue": True, "warm": ("2e1e12", "9a7450"), "pale": ("b8a080", "f0e4cc")}),
+}
+
 
 def _hex(h):
     return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
@@ -90,6 +106,7 @@ EYES_AT = {
     "wolfhound": {"se": [(14, 8)], "ne": [(14, 6)]},
     "spaniel": {"se": [(14, 9)], "ne": [(16, 8)]},
     "tabby": {"se": [(13, 10), (15, 10)], "ne": []},  # turned away: no eyes show
+    "tabby_hd": {"se": [(19, 19), (19, 20)], "ne": []},  # one eye, two pixels tall
 }
 ## Sheet rows (make_animal_sheet.ROWS) drawn from the north-east view: the back walk.
 NE_ROWS = (2,)
@@ -203,19 +220,19 @@ def paint_eyes(im, mask, colour):
     return len(mask)
 
 
-def recolor(breed):
-    if breed in EYES_ONLY:
+def recolor(breed, folder=DIR, breeds=BREEDS, cell=24):
+    if folder == DIR and breed in EYES_ONLY:
         path = os.path.join(DIR, breed + ".png")
         im = Image.open(path).convert("RGBA")
         print(breed, "eyes", paint_eyes(im, eye_mask(im, breed), EYES_ONLY[breed]))
         im.save(path)
         return
-    src, table = BREEDS[breed]
+    src, table = breeds[breed]
     table = dict(table)
     eyes = table.pop("eyes", None)
     keys = [] if table.get("hue") else [(_hex(k), _hex(v)) for k, v in table.items()]
-    im = Image.open(os.path.join(DIR, src + ".png")).convert("RGBA")
-    mask = eye_mask(im, src) if eyes else []
+    im = Image.open(os.path.join(folder, src + ".png")).convert("RGBA")
+    mask = eye_mask(im, src if folder == DIR else src + "_hd", cell) if eyes else []
     px = im.load()
     cache = {}
     for y in range(im.height):
@@ -235,9 +252,9 @@ def recolor(breed):
             px[x, y] = cache[c] + (a,)
     if eyes:
         print(breed, "eyes", paint_eyes(im, mask, eyes))
-    out = os.path.join(DIR, breed + ".png")
+    out = os.path.join(folder, breed + ".png")
     im.save(out)
-    shutil.copyfile(os.path.join(DIR, src + ".png.json"), out + ".json")
+    shutil.copyfile(os.path.join(folder, src + ".png.json"), out + ".json")
     print("recoloured", src, "->", out)
 
 
@@ -245,7 +262,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--breed", choices=sorted(BREEDS) + sorted(EYES_ONLY))
     ap.add_argument("--all", action="store_true")
+    ap.add_argument("--hd", action="store_true", help="the sharper sheets' recolours (HD_BREEDS)")
     args = ap.parse_args()
+    if args.hd:
+        for b in sorted(HD_BREEDS):
+            recolor(b, HD_DIR, HD_BREEDS, 32)
+        return
     # The eyes-only sheets first: the recolours are made from them.
     for b in (sorted(EYES_ONLY) + sorted(BREEDS) if args.all else [args.breed]):
         recolor(b)

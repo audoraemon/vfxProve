@@ -63,9 +63,9 @@ func _draw() -> void:
 		var row := anim * 4 + int(f.facing)
 		var n: int = info[4][row]
 		var cell: Vector2 = info[3]
-		var foot: Vector2 = info[2]
 		var frame := int(_t * (11.0 if hard else 7.0) + float(f.phase) * 3.0) % maxi(n, 1)
 		var hop := absf(sin(_t * (9.0 if hard else 5.0) + float(f.phase))) * (4.0 if hard else 2.0)
 		var src := Rect2(info[0] + Vector2(frame * cell.x, row * cell.y), cell)
 		var at := Iso.ground_to_screen(Vector2(FRONT_X, f.y)) + Vector2(0.0, -TOP - hop) - position
-		draw_texture_rect_region(info[6], Rect2((at - foot).round(), cell), src)
+		var dst := PeopleArt.dst(info, at)
+		draw_texture_rect_region(info[6], Rect2(dst.position.round(), dst.size), src)

@@ -255,6 +255,8 @@ static func _prewarm(t) -> void:
 	t.check(MissionPrewarm.start() == 0 and MissionPrewarm.pending() == 0, "MissionPrewarm does nothing headless")
 	MissionPrewarm.force = true
 	var paths := MissionPrewarm.paths()
+	t.check(paths.has(PeopleArt.atlas_for("resident_a").resource_path) and paths.has(Animal.sheet(Animal.DOGS[0]).tex.resource_path),
+		"the atlas the town wears and the animals' own sheets are loaded ahead")
 	t.check(paths.has(Game.MISSION_SCENE) and paths.has(PeopleArt.DIR + "atlas.png")
 		and paths.has(SpriteArt.DIR + String(SpriteArt.manifest().keys()[0]) + "/intact.png"),
 		"its paths: the mission scene, the people's atlas, the buildings' stills (%d paths)" % paths.size())

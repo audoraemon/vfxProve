@@ -8,7 +8,7 @@ extends RefCounted
 var people := {}
 ## role -> ground Vector2: one who speaks from a place, with no body on the map.
 var voices := {}
-## role -> ground Vector2 a bystander is sought at.
+## role -> ground Vector2 a bystander is sought at to take that role. &"bystander": where a scene of bystanders alone is sought.
 var near := {}
 ## What a danger near is feared for.
 var places: Array[Vector2] = []

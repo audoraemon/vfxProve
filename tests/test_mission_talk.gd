@@ -819,6 +819,24 @@ static func _bystander(t) -> void:
 	_run(w, 0.5)
 	t.check(_say(w) == "w1", "one near says it")
 	_end(w)
+	# A scene of bystanders alone is sought where the cast says; one who answers is sought by the speaker, wherever that is.
+	w = _world(2, 0.5)
+	w.cast.near[&"bystander"] = w.at
+	w.talk.rows = [_row(&"stage", &"preach", [[&"bystander", "b1"], [&"bystander2", "b2"]])]
+	_begin(w)
+	w.cast.now[&"preach"] = true
+	_until(w, func() -> bool: return _say(w) == "b2")
+	t.check(_say(w) == "b2", "two bystanders talk")
+	_end(w)
+	w = _world(2, 0.5)
+	w.cast.put(&"accuser", w.p[0])
+	w.cast.near[&"bystander"] = w.at + Vector2(30.0, 0.0)
+	w.talk.rows = [_row(&"stage", &"preach", [[&"bystander", "b1"], _a("s1")])]
+	_begin(w)
+	w.cast.now[&"preach"] = true
+	_until(w, func() -> bool: return _say(w) == "b1")
+	t.check(_say(w) == "b1", "the far place keeps no answer from the speaker's side")
+	_end(w)
 
 
 static func _clear(t) -> void:

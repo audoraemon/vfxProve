@@ -13,7 +13,8 @@ const STAGES := {&"cell": 2, &"before": 2, &"building": 2, &"preach": 2, &"crowd
 ## Every mission with words: its director, its words, and the moments it needs words for with the least number of rows out loud ({} for any but
 ## The Trial: there each of its roles and moments is used by some row). A director that is a subclass of another mission's names its two lists
 ## as a fourth and fifth element (moments, roles): it cannot have TALK_MOMENTS and TALK_ROLES of its own.
-const MISSIONS := [[preload("res://src/game/mission/trial_director.gd"), preload("res://src/game/talk/trial_scenes.gd"), STAGES]]
+const MISSIONS := [[preload("res://src/game/mission/trial_director.gd"), preload("res://src/game/talk/trial_scenes.gd"), STAGES],
+	[preload("res://src/game/mission/starfall_director.gd"), preload("res://src/game/talk/warning_scenes.gd"), {}]]
 
 
 static func run(t) -> void:
@@ -155,7 +156,8 @@ static func _with(words: String) -> Dictionary:
 
 ## Every reason a mission's night can end with may be asked for by a row.
 static func _ends(t, director) -> void:
-	var def: MissionDef = director.make_def()
+	# (the board's Warning has no make_def() of its own: its def is the tier board's)
+	var def: MissionDef = TierBook.board("warning") if director == StarfallDirector else director.make_def()
 	var reasons: Array = def.lose_titles.keys()
 	for o: Objective in def.make_objectives.call():
 		if o.reason != "":

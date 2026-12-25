@@ -671,6 +671,8 @@ func _cast(source: int, row: Dictionary, wish: String, first: Variant = null, ta
 			who = first
 		elif sought.has(role):
 			var spot: Variant = cast.near.get(base, at[0] if not at.is_empty() else null)
+			if base == &"bystander" and not at.is_empty():
+				spot = at[0]  # one who answers stands by the speaker; the cast's place is for a scene of bystanders alone
 			if spot != null:
 				who = _witness(spot, used) if row.kind == &"last" else _bystander(spot, used)
 		else:
@@ -856,7 +858,7 @@ func _speaker_for(s: Scene, i: int) -> bool:
 			used[s.ids[k]] = true
 	var who: Variant = _pick(cast.people.get(base, []), used, [spot])
 	if who == null and not cast.people.has(base) and (base == &"bystander" or cast.near.has(base)):
-		who = _bystander(cast.near.get(base, spot), used)
+		who = _bystander(spot if base == &"bystander" else cast.near.get(base, spot), used)
 	var voice := Vector2.INF
 	if who == null:
 		voice = cast.voices.get(base, Vector2.INF)

@@ -1,9 +1,12 @@
 {
- "hash": "3de611e6474c69a6",
- "updated": "2026-12-26T02:39:33+07:00",
+ "hash": "cfc5e78ce053fb9b",
+ "updated": "2026-12-26T05:19:07+07:00",
  "changes": {
-  "date": "<t:1798227573:f>",
-  "items": []
+  "date": "<t:1798237147:f>",
+  "items": [
+   "New: Ten clothes colors for the townspeople (in progress)",
+   "New: People make room for each other"
+  ]
  },
  "snapshot": {
   "project": {
@@ -128,6 +131,15 @@
     "branch": "feat/clean-footprints",
     "updated": "2026-11-20",
     "order": 304
+   },
+   "clothes-colors": {
+    "title": "Ten clothes colors for the townspeople",
+    "status": "doing",
+    "area": "Crowd",
+    "needs_you": false,
+    "branch": "feat/clothes-colors",
+    "updated": "2026-12-26",
+    "order": 952
    },
    "covered-outline-perf": {
     "title": "Covered-outline: win back the 12-17% fps",
@@ -1291,6 +1303,15 @@
     "branch": "feat/staging",
     "updated": "2026-12-25",
     "order": 1
+   },
+   "people-make-room": {
+    "title": "People make room for each other",
+    "status": "done",
+    "area": "Crowd",
+    "needs_you": false,
+    "branch": "feat/staging",
+    "updated": "2026-12-26",
+    "order": 951
    },
    "prayers-passage-decree-idle": {
     "title": "First Prayers x Passage and x Decree idle over the bar",
@@ -2665,10 +2686,10 @@
   "branches": [
    {
     "name": "feat/bl-prophet",
-    "ahead": 78,
+    "ahead": 81,
     "behind": 29,
     "date": "2026-12-26",
-    "subject": "fix(crusade): who had gone round an end of our line goes for the Prophet too",
+    "subject": "chore(crusade): Death does not sit silent longer than half a minute",
     "pushed": false
    },
    {
@@ -2678,6 +2699,62 @@
     "date": "2026-12-26",
     "subject": "ci: a references shard may run 80 minutes",
     "pushed": false
+   },
+   {
+    "name": "feat/mission-talk",
+    "ahead": 17,
+    "behind": 0,
+    "date": "2026-12-26",
+    "subject": "fix(talk): six lines of The Warning are true for every herald, relay and blow",
+    "pushed": false
+   },
+   {
+    "name": "ci/feat-clothes-colors",
+    "ahead": 4,
+    "behind": 0,
+    "date": "2026-12-26",
+    "subject": "test(war): a recycled fighter's stand_px is his place, as his position is",
+    "pushed": true
+   },
+   {
+    "name": "feat/clothes-colors",
+    "ahead": 4,
+    "behind": 0,
+    "date": "2026-12-26",
+    "subject": "test(war): a recycled fighter's stand_px is his place, as his position is",
+    "pushed": false
+   },
+   {
+    "name": "feat/staging",
+    "ahead": 2,
+    "behind": 0,
+    "date": "2026-12-26",
+    "subject": "test(war): a recycled fighter's stand_px is his place, as his position is",
+    "pushed": true
+   },
+   {
+    "name": "ci/battle-line-lab-bank",
+    "ahead": 1,
+    "behind": 29,
+    "date": "2026-12-26",
+    "subject": "ci: battle lab bank",
+    "pushed": true
+   },
+   {
+    "name": "ci/battle-line-lab-bank2",
+    "ahead": 1,
+    "behind": 29,
+    "date": "2026-12-26",
+    "subject": "ci: battle lab bank2",
+    "pushed": true
+   },
+   {
+    "name": "ci/battle-line-lab-before",
+    "ahead": 1,
+    "behind": 29,
+    "date": "2026-12-26",
+    "subject": "ci: battle lab before",
+    "pushed": true
    },
    {
     "name": "ci/battle-line-lab-bl-10",
@@ -2693,6 +2770,46 @@
     "behind": 29,
     "date": "2026-12-26",
     "subject": "ci: battle lab bl-11",
+    "pushed": true
+   },
+   {
+    "name": "ci/battle-line-lab-bl-12",
+    "ahead": 1,
+    "behind": 29,
+    "date": "2026-12-26",
+    "subject": "ci: battle lab bl-12",
+    "pushed": true
+   },
+   {
+    "name": "ci/battle-line-lab-bl-13",
+    "ahead": 1,
+    "behind": 29,
+    "date": "2026-12-26",
+    "subject": "ci: battle lab bl-13",
+    "pushed": true
+   },
+   {
+    "name": "ci/battle-line-lab-blow-60",
+    "ahead": 1,
+    "behind": 29,
+    "date": "2026-12-26",
+    "subject": "ci: battle lab blow-60",
+    "pushed": true
+   },
+   {
+    "name": "ci/battle-line-lab-blow-65",
+    "ahead": 1,
+    "behind": 29,
+    "date": "2026-12-26",
+    "subject": "ci: battle lab blow-65",
+    "pushed": true
+   },
+   {
+    "name": "ci/battle-line-lab-blow-70",
+    "ahead": 1,
+    "behind": 29,
+    "date": "2026-12-26",
+    "subject": "ci: battle lab blow-70",
     "pushed": true
    },
    {
@@ -2728,6 +2845,14 @@
     "pushed": true
    },
    {
+    "name": "ci/battle-line-lab-pr-fin",
+    "ahead": 1,
+    "behind": 29,
+    "date": "2026-12-26",
+    "subject": "ci: battle lab pr-fin",
+    "pushed": true
+   },
+   {
     "name": "ci/battle-line-lab-pr-new",
     "ahead": 1,
     "behind": 29,
@@ -2741,6 +2866,38 @@
     "behind": 29,
     "date": "2026-12-26",
     "subject": "ci: battle lab pr-old",
+    "pushed": true
+   },
+   {
+    "name": "ci/mission-talk-lab-t3",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-26",
+    "subject": "ci: battle lab t3",
+    "pushed": true
+   },
+   {
+    "name": "ci/mission-talk-lab-t7",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-26",
+    "subject": "ci: battle lab t7",
+    "pushed": true
+   },
+   {
+    "name": "ci/mission-talk-lab-t9",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-26",
+    "subject": "ci: battle lab t9",
+    "pushed": true
+   },
+   {
+    "name": "ci/mission-talk-lab-trial",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-26",
+    "subject": "ci: battle lab trial",
     "pushed": true
    },
    {
@@ -3030,22 +3187,6 @@
     "date": "2026-12-25",
     "subject": "proof only, never merged: every reference run with the talk on",
     "pushed": true
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 0,
-    "behind": 0,
-    "date": "2026-12-25",
-    "subject": "fix(talk): the walking Magistrate's question is one whole line; nobody had time to answer it",
-    "pushed": true
-   },
-   {
-    "name": "feat/mission-talk",
-    "ahead": 0,
-    "behind": 0,
-    "date": "2026-12-25",
-    "subject": "fix(talk): the walking Magistrate's question is one whole line; nobody had time to answer it",
-    "pushed": false
    },
    {
     "name": "feat/crusade-war-4",

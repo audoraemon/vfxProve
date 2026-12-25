@@ -1569,6 +1569,7 @@ func _build_mission() -> Mission:
 		mission.conquest = not GodNight.is_rite(mission_id) and not GodNight.is_hunt(mission_id) and not CrusadeBook.is_crusade(mission_id)
 		mission.carried = Conquest.count_of(god, night_town)
 		mission.believer_seed = GodNight.believer_seed(god, mission_id)
+		town_talk_past(mission, god, night_town)
 		mission.restart_locked = true
 		mission.report_on_decision = true  # the night banks when it is decided, not after its ending (review M1)
 		mission.clock_started.connect(_on_clock_started.bind(mission))
@@ -1589,6 +1590,13 @@ func _build_mission() -> Mission:
 	else:
 		mission.prewarmed.connect(begin, CONNECT_ONE_SHOT)
 	return mission
+
+
+## Town Talk: hands `mission` what `town` remembers of the god, and the nights until its crusade once the town has been
+## warned of it.
+static func town_talk_past(mission: Mission, slot: GodSlot, town: String) -> void:
+	mission.past_nights = slot.nights_in(town)
+	mission.crusade_in = Conquest.nights_to_crusade(slot, town) if Conquest.crusade_state(slot, town) == "warned" else -1
 
 
 ## --play=<id> [--god=<type>] [--city=<id>] (Tier 1 rework G7, P14; Tier 2 plan 1, S19; Cube Awaken Task 11): the night of that Tier 1 board mission,
@@ -1993,7 +2001,8 @@ func _abandon_night() -> void:
 	_hub_line = ""
 	if god == null or god.in_night == "":
 		return
-	_hub_line = String(GodNight.forfeit(god, _mission.carried_alive() if is_instance_valid(_mission) else -1).line)
+	var here := is_instance_valid(_mission)
+	_hub_line = String(GodNight.forfeit(god, _mission.carried_alive() if here else -1, _mission.town_night() if here else {}).line)
 	_write_god()
 
 

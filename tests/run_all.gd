@@ -59,6 +59,7 @@ const SUITES := [
 	"res://tests/test_town_round7.gd",
 	"res://tests/test_town_round9.gd",
 	"res://tests/test_animals.gd",
+	"res://tests/test_town_memory.gd",
 	"res://tests/test_children.gd",
 	"res://tests/test_mission_sounds.gd",
 	"res://tests/test_level_sound.gd",
@@ -328,6 +329,10 @@ const SUITES := [
 	"res://tests/test_bell_ringers.gd",
 	"res://tests/test_market_panic.gd",
 	"res://tests/test_fair_life.gd",
+	"res://tests/test_town_talk_text.gd",
+	"res://tests/test_town_talk.gd",
+	"res://tests/test_talk_layer.gd",
+	"res://tests/test_town_talk_mission.gd",
 	"res://tests/test_informer.gd",
 	"res://tests/test_tier2_wishes.gd",
 	"res://tests/test_tier2_board.gd",
@@ -617,6 +622,10 @@ func _reset_world() -> void:
 	Structure.steady_light = false
 	AnimalPack.enabled = false  # the suite and its checksums run without the town's animals; test_animals turns them on
 	Children.enabled = false  # nor its children; test_children turns them on
+	TownTalk.enabled = false  # nor its talk; test_town_talk steps its own
+	TownTalk.forced = false
+	TownTalk.open_all = false
+	Settings.live_talk = true
 	Settings.live_zoom_out = Settings.ZOOM_OUT_NEAR  # the zoom-out limit a suite set
 	TownLook.active = Town.Look.CURRENT
 	Town._look_owner = 0

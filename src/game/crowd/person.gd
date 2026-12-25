@@ -278,6 +278,9 @@ var crouching := false
 ## Seconds a soldier still stands talking (a cordon man to a citizen he turns back; later duties reuse it): while above zero and
 ## not striding, _interact_anim() shows the talk loop in any mind. Counted down in tick(); every duty that sets it clears it.
 var talk_left := 0.0
+## Town Talk has him in a conversation: standing calm with nothing else to show, he shows the talk loop (_interact_anim()).
+## Drawing only, never read by the brain; talk_on() and talk_off() set it.
+var talking := false
 ## A sweep man sees a power or a death from Crowd.WATCH_SIGHT, not DOOM_WITNESS. Set and cleared only by SweepDuty and GateCheck.
 var watch_far := false
 ## A far watcher's own reach (Civilization Traits §5.6: a bell-tower worker); 0 for Crowd.WATCH_SIGHT. Set and cleared only by BellRepairTrait.
@@ -4099,7 +4102,39 @@ func _interact_anim() -> int:
 		return 14 if _own_art(14) else -1
 	if last_place == RoutineManager.Place.LEISURE:
 		return 13 if _own_art(13) else -1
-	return -1
+	return 13 if talking and _own_art(13) else -1
+
+
+## Town Talk takes him into a conversation, drawn `shift_x` pixels aside. It asks for its own redraw: the shift across
+## is in no art signature.
+func talk_on(shift_x: float) -> void:
+	talking = true
+	draw_shift = Vector2(shift_x, 0.0)
+	_sync_position()
+	queue_redraw()
+
+
+## Turns him, as drawn, to `toward`: a drawn place in world pixels (position + draw_shift), because two on one ground
+## point have no direction between them. Nothing while he strides: his walk turns him.
+func talk_face(toward: Vector2) -> void:
+	if _stride:
+		return
+	var across := toward.x - (position.x + draw_shift.x)
+	# Nobody to either side (the middle one of three): the side he has will do, but not his back to them.
+	var face := _facing if across == 0.0 else (1 if across > 0.0 else -1)
+	if face == _facing and not _back:
+		return
+	_facing = face
+	_back = false
+	queue_redraw()
+
+
+## His conversation is over: drawn where he stands again, or still `shift_x` pixels aside while Town Talk walks him back.
+func talk_off(shift_x := 0.0) -> void:
+	talking = false
+	draw_shift = Vector2(shift_x, 0.0)
+	_sync_position()
+	queue_redraw()
 
 
 ## _has_own_art(), its design table loaded first.

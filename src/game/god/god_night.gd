@@ -345,15 +345,29 @@ static func divine_power(d: Dictionary) -> int:
 ## "capped", "level", "bar": [divine_power, need], "believers", "faith", "faith_total", "notice", "notice_change", "night", "bests",
 ## "hunt" ({} or {"tier", "id", "title", "won", "faith", "sealed", "seal_nights"}), "unsealed" (a key whose seal ended, or ""),
 ## "hunt_next"}. A rite (RiteBook.has(id)) goes to _bank_rite() instead, before the Hunt, and its result adds a "rite" key.
+## The town remembers the night (Town Talk), with `outcome.town_night` as what it saw.
 static func bank(slot: GodSlot, id: String, cast: PackedStringArray, outcome: Dictionary) -> Dictionary:
 	if CrusadeBook.is_crusade(id):
-		var crusade := _bank_crusade(slot, slot.last_town, cast, outcome)
+		var town := slot.last_town
+		var crusade := _bank_crusade(slot, town, cast, outcome)
+		_remember(slot, town, id, bool(crusade.crusade.won), outcome.get("town_night", {}))
 		TutorialNight.resolve(slot)
 		return crusade
+	var town_played := slot.last_town
 	var result := _bank_night(slot, id, cast, outcome)
+	if not is_rite(id):
+		var descend: Dictionary = outcome.get("descend", {})
+		_remember(slot, town_played, id, bool(descend.get("main", false)), outcome.get("town_night", {}))
 	TutorialNight.resolve(slot)  # any banked night ends the offer (TUT-6)
 	result["crusades_planned"] = Conquest.plan_crusades(slot)
 	return result
+
+
+## The town keeps a finished or abandoned night (Town Talk): `seen` as TownMemory.seen() gives it, {} when nobody watched.
+## A night with no mission is not remembered.
+static func _remember(slot: GodSlot, town: String, mission: String, won: bool, seen: Variant) -> void:
+	if mission != "":
+		slot.remember_night(town, TownMemory.entry(mission, won, seen if seen is Dictionary else {}))
 
 
 ## bank() for every night but the crusade's (the rite, the Hunt and the ordinary night).
@@ -567,13 +581,19 @@ static func _keep_bests(slot: GodSlot, id: String, d: Dictionary) -> PackedStrin
 ## "notice", "notice_change", "hunt" (as bank()'s, never won), "unsealed", "hunt_next"}. A rite left in the night goes to
 ## _forfeit_rite() instead, before the Hunt, and its result adds a "rite" key. `alive` (World Map + Conquer Progress): the believers still
 ## alive in the town when an ordinary night was left (Mission.carried_alive()); they become the town's count, and -1 keeps the saved one.
-## The result's "conquest" is {"town", "count", "percent"} for an ordinary night, {} for the Hunt.
-static func forfeit(slot: GodSlot, alive := -1) -> Dictionary:
-	if CrusadeBook.is_crusade(slot.in_night):
+## The result's "conquest" is {"town", "count", "percent"} for an ordinary night, {} for the Hunt. The town remembers a
+## lost night (Town Talk), with `seen` as what it saw until then; a rite is not remembered.
+static func forfeit(slot: GodSlot, alive := -1, seen := {}) -> Dictionary:
+	var id := slot.in_night  # read before the night is closed
+	var town := slot.last_town
+	if CrusadeBook.is_crusade(id):
 		var crusade := _forfeit_crusade(slot)
+		_remember(slot, town, id, false, seen)
 		TutorialNight.resolve(slot)
 		return crusade
 	var result := _forfeit_night(slot, alive)
+	if not is_rite(id):
+		_remember(slot, town, id, false, seen)
 	TutorialNight.resolve(slot)
 	result["crusades_planned"] = Conquest.plan_crusades(slot)
 	return result

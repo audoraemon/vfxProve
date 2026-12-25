@@ -55,8 +55,7 @@ const ROWS: Array = [
 
 	# --- 2:45 The Magistrate comes ---------------------------------------------------------------------------------------------------
 	{"when": &"judge_walks", "kind": &"stage", "not": [&"was_judge_up"], "say": [[&"magistrate", "Let us be quick. I have guests."]]},
-	{"when": &"judge_walks", "kind": &"stage", "not": [&"was_judge_up"], "say": [[&"magistrate", "What is she called again?"],
-		[&"bystander", "Hesta, Your Honour."], [&"magistrate", "Hesta. Fine."]]},
+	{"when": &"judge_walks", "kind": &"stage", "not": [&"was_judge_up"], "say": [[&"magistrate", "What is she called again? No matter."]]},
 	{"when": &"judge_walks", "kind": &"stage", "not": [&"was_judge_up"], "say": [[&"magistrate", "I was in the middle of my soup."]]},
 
 	{"when": &"judge_up", "kind": &"stage", "say": [[&"magistrate", "Is there proof?"],

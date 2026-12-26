@@ -4,7 +4,9 @@ extends SceneTree
 ## Usage: godot --headless --fixed-fps 30 --path . -s tools/dev/mission_talk_shots.gd -- --talk --story=nothing[,platform,...]
 ##   godot --path . -s tools/dev/mission_talk_shots.gd -- --talk --window=1280x720 --story=nothing --out=captures/mt [--zoom=0.85]
 ## Stories: the keys of STORIES; "all" is every one of them; "wish:<id>:granted" and "wish:<id>:failed" play a night with that wish forced and
-## its deed done at 0:26; "wishes" is all of those. --look=day|night chooses the light. --whole never jumps the first minutes.
+## its deed done at WISH_DEED; "wishes" is all of the first sixteen's. --wish=<id> --end=good|bad is one such night for any wish, played
+## on the wish's own mission (the town wishes on The Trial): the opening, the middle (what makes its `act`, then half the night gone)
+## and the end. --look=day|night chooses the light. --whole never jumps the first minutes.
 ## --cost prints the microseconds a frame of the missions' talk, the town's talk and their picture takes over each story.
 ## --ab=12 (with --disable-vsync before the "--"): from 2:05 of the night, frame time and draw calls with all talk and with none, in that many
 ## pairs of one second each, in one run, so that other work on the computer weighs on both alike. --calls (with --ab): first the draw
@@ -37,16 +39,23 @@ const STORIES := {
 const WISHES := ["moneylender", "watchtower", "tax_collector", "child", "brother", "sign", "bailiff", "neighbours", "bully", "pressed", "lamb_shelter",
 	"lamb_merciful", "unheard_omen", "sacred_mercy", "peaceful_streets", "unseen_famine"]
 const NO_FAILED := ["moneylender", "watchtower", "sign"]
+## The wishes only the death of the one who prays fails.
+const PRAYER_ONLY := ["barn", "rival_miller"]
 ## The wishes that somebody walks for once the player has touched them.
-const ENGAGED := ["child", "bailiff", "pressed"]
+const ENGAGED := ["child", "bailiff", "pressed", "heretic"]
 const TrialTest := preload("res://tests/test_trial.gd")
+const TalkWatch := preload("res://tools/dev/talk_watch.gd")
 const CALLS_EVERY := 5
 const PAN_REACH := 200.0
 const PAN_TURN := 2.0
-const DEED_AT := 26.0
-const WISH_ENDS := 42.0
+## A wish's night: what makes its `act`, half the night gone, its deed, the end.
+const WISH_ACT := 16.0
+const WISH_HALF := 24.0
+const WISH_DEED := 36.0
+const WISH_ENDS := 54.0
 
 var _m: Mission
+var _watch: TalkWatch
 var _out := ""
 var _zoom := 0.85
 var _said := 0
@@ -54,6 +63,8 @@ var _shots := 0
 var _late: Array = []  # [clock, kind, who]: signs the log hears a moment after the deaths they explain
 var _eye := Vector2.INF  # the ground point the camera is held on, or INF: it follows the talk
 var _wish_night := false
+var _total := 0.0  # the night's seconds at its start
+var _seconds := 0.0  # of a wish's night, since it began
 var _us := {}  # with --cost: the part of the talk -> its microseconds, a number a frame
 
 
@@ -77,9 +88,11 @@ func _init() -> void:
 	for f in 10:
 		await process_frame
 	City.use(&"aldermere")
+	var wish := _arg("--wish", "")
+	var home := WishPool.find(wish).mission_id if wish != "" else ""
 	_m = load("res://scenes/mission.tscn").instantiate()
 	_m.autostart = false
-	_m.mission_id = MissionBook.TRIAL
+	_m.mission_id = MissionBook.TRIAL if home == "" else home
 	_m.city = &"aldermere"
 	_m.board = true
 	if _arg("--look", "") != "":
@@ -88,7 +101,9 @@ func _init() -> void:
 	if not _m.is_prewarmed:
 		await _m.prewarmed
 	var asked: Array = []
-	for story in _arg("--story", "nothing").split(",", false):
+	if wish != "":
+		asked.append("wish:%s:%s" % [wish, "granted" if _arg("--end", "good") == "good" else "failed"])
+	for story in _arg("--story", "" if wish != "" else "nothing").split(",", false):
 		if story == "all":
 			asked.append_array(STORIES.keys())
 		elif story == "wishes":
@@ -111,20 +126,22 @@ func _play(story: String, seed_value: int) -> void:
 	_m.forced_mission_wishes.clear()
 	if wish_id != "":
 		_m.forced_mission_wishes.append(WishPool.find(wish_id))
-		if story.get_slice(":", 2) == "granted" and wish_id in ENGAGED:
+		if wish_id in ENGAGED:
 			acts.append([14.0, "engage"])
-		acts.append([DEED_AT, story.get_slice(":", 2)])
+		acts.append_array([[WISH_ACT, "middle"], [WISH_HALF, "half"], [WISH_DEED, story.get_slice(":", 2)]])
 	_m.start(PackedStringArray(["ember", "smite", "tsunami", "nova"]), seed_value)
 	while not _m.started() or _m.in_intro():
 		_m.skip_intro()
 		await process_frame
 	var talk := _m._mission_talk
-	talk.keep_log = true
+	_total = _m._rules.time_left
+	_watch = TalkWatch.new(_m)
 	_said = 0
 	_us.clear()
 	_late.clear()
 	_wish_night = wish_id != ""
 	_eye = Vector2.INF
+	_seconds = 0.0
 	var cost := "--cost" in OS.get_cmdline_user_args()
 	var pairs := int(_arg("--ab", "0"))
 	if cost:
@@ -143,6 +160,8 @@ func _play(story: String, seed_value: int) -> void:
 		await process_frame
 		if _m._mission_talk == null:
 			break
+		if _wish_night and not _m._ending:
+			_seconds += root.get_process_delta_time()
 		_look()
 		if cost:
 			_step_by_hand((Time.get_ticks_usec() - last) / 1000000.0 if DisplayServer.get_name() != "headless" else 1.0 / 30.0)
@@ -184,7 +203,7 @@ func _play(story: String, seed_value: int) -> void:
 			ending += 1.0
 			if ending > 130.0:
 				break
-		elif wish_id != "" and c >= WISH_ENDS:
+		elif wish_id != "" and (c >= WISH_ENDS or _m._rules.finished):
 			if (_m.descent().wishes[0] as Wish).held() and not _m._rules.finished:
 				_win()  # a keep wish is granted by the ascent alone
 				continue
@@ -293,59 +312,40 @@ func _jump() -> void:
 	d._work = maxf(d._work, minf(JUMP_TO, d._work_need))
 
 
+## The Trial's own clock; on a wish's night the frames' (its half is jumped, and other missions have no one clock).
 func _clock() -> float:
+	if _wish_night:
+		return _seconds
 	return (_m._director as TrialDirector).clock()
 
 
 static func _time(c: float) -> String:
-	return "%d:%02d" % [int(c) / 60, int(c) % 60]
+	return TalkWatch.stamp(c)
 
 
 ## The camera on the one who speaks, else on one who has something to say, else on the platform. A wish's night stays with that wish's people.
 func _look() -> void:
-	var talk := _m._mission_talk
-	var d := _m._director as TrialDirector
-	var at := Iso.ground_to_screen(d.platform_at)
+	var at := _m._bf.camera.position
+	if _m._director is TrialDirector:
+		at = Iso.ground_to_screen((_m._director as TrialDirector).platform_at)
 	if _wish_night and MissionDirector._alive(_m.descent().wishes[0].wisher):
 		at = (_m.descent().wishes[0].wisher as Person).position
-	if talk.loud != null and (not _wish_night or talk.loud.source == 1):
-		var s: MissionTalk.Scene = talk.loud
-		var i: int = s.by.back() if not s.by.is_empty() else 0
-		if s.places[i] != Vector2.INF:
-			at = Iso.ground_to_screen(s.places[i])
-		elif is_instance_valid(s.people[i]):
-			at = (s.people[i] as Person).position
-	else:
-		var best: MissionTalk.Scene = null
-		for source: int in talk._ready_scenes:
-			if _wish_night and source != 1:
-				continue
-			for s: MissionTalk.Scene in talk._ready_scenes[source]:
-				if not talk._spent(s) and not talk._dropped(s) and talk._holds(s) and (best == null or s.urgency > best.urgency):
-					best = s
-		if best != null:
-			at = Iso.ground_to_screen(best.places[0]) if best.places[0] != Vector2.INF else (best.people[0] as Person).position
-	if _eye != Vector2.INF:
-		at = Iso.ground_to_screen(_eye)
-	if "--pan" in OS.get_cmdline_user_args():
-		at.x += PAN_REACH * (pingpong(Time.get_ticks_msec() / 1000.0 / PAN_TURN, 1.0) * 2.0 - 1.0)
 	_m._bf.camera.position = at
+	_watch.only = 1 if _wish_night else -1
+	_watch.look()
+	if _eye != Vector2.INF:
+		_m._bf.camera.position = Iso.ground_to_screen(_eye)
+	if "--pan" in OS.get_cmdline_user_args():
+		_m._bf.camera.position.x += PAN_REACH * (pingpong(Time.get_ticks_msec() / 1000.0 / PAN_TURN, 1.0) * 2.0 - 1.0)
 	_m._bf.camera.reset_smoothing()
 
 
 func _line(entry: Array, c: float) -> void:
-	var talk := _m._mission_talk
-	var true_now := PackedStringArray()
-	var cast := talk._casts.get(0) as TalkCast
-	if cast != null:
-		for moment: Variant in cast.now:
-			if cast.now[moment] and not String(moment).begins_with("was_") and not String(moment).begins_with("after_"):
-				true_now.append(moment)
-	var wishes := PackedStringArray()
-	if _m.descent() != null:
-		for w: Wish in _m.descent().wishes:
-			wishes.append("%s=%s" % [w.def.id, Objective.Status.keys()[w.status]])
-	print("  SCENE %s %s %s: %s   [%s] %s" % [_time(c), entry[1], entry[2], entry[3], " ".join(true_now), " ".join(wishes)])
+	var mine := ""
+	if _wish_night and _m._mission_talk._casts.has(1):
+		var cast: TalkCast = _m._mission_talk._casts[1]
+		mine = " %s %s" % [cast.now.keys().filter(func(m: StringName) -> bool: return m in Wish.TALK_MOMENTS), cast.people.keys()]
+	print("  %s   %s%s" % [_watch.scene_line(c, entry), _watch.truth(), mine])
 	if _out == "":
 		return
 	for i in 14:  # the bubble has come up
@@ -360,13 +360,15 @@ func _line(entry: Array, c: float) -> void:
 func _kill(p: Variant, key := &"fire") -> void:
 	if is_instance_valid(p) and (p as Person).is_alive():
 		_m._crowd._field.kill(p, key)
-		_late.append([_clock() + 0.3, key, p])
+		if _m._director is TrialDirector:
+			_late.append([_clock() + 0.3, key, p])
 
 
 func _fell(s: Structure) -> void:
 	s.destroy(s.center() + Vector2(-3.0, -3.0), &"blast")
 	_strike(s.center())
-	TrialTest._cause(_m._director as TrialDirector, &"sky", [], [s])
+	if _m._director is TrialDirector:
+		TrialTest._cause(_m._director as TrialDirector, &"sky", [], [s])
 
 
 ## A loud blow is heard there, as a power's own cast makes it heard.
@@ -405,13 +407,145 @@ func _do(what: String) -> void:
 			_m._crowd.suspicion.known = true
 		"engage":
 			(_m.descent().wishes[0] as Wish).engage()
+		"middle":
+			_middle(_m.descent().wishes[0])
+		"half":
+			_m._rules.time_left = minf(_m._rules.time_left, _total * 0.5)
 		"granted", "failed":
 			_deed(_m.descent().wishes[0], what == "granted")
 
 
+## Does what makes the wish's `act`, where something does.
+func _middle(w: Wish) -> void:
+	var d: MissionDirector = _m._director
+	if w is WatchmanWish and w.mode() == "home":
+		(w.person as Person).confuse(3.0)  # he thinks he dreamt it: let go, he walks home
+	elif w is DebtorWish:
+		var tribute := d as TributeDirector
+		for q in tribute.collectors():
+			var k := q.stops.find(w.target, q.leg)
+			if k >= 0:
+				q.leg = k
+				_set_down(q.target, q.stop_doors[k])
+				break
+	elif w is ReserveWish:
+		var harvest := d as HarvestBoardDirector
+		harvest._loading[harvest.targets[0]] = HarvestBoardDirector.LOAD_TIME - 0.01
+	elif w.def.id in ["lamb_friend", "lamb_fearless"]:
+		var lamb := d as LambBoardDirector
+		for v: Variant in lamb.pursuers():  # the watch forgets him, so he sets out
+			if MissionDirector._alive(v) and (w.def.id == "lamb_friend" or v != lamb.investigator):
+				lamb._forgot[(v as Object).get_instance_id()] = true
+		if w.def.id == "lamb_fearless" and lamb.acolyte() != null:
+			_set_down(lamb.investigator, lamb.acolyte().ground_pos + Vector2(3.0, 0.0))
+			lamb._inv_pursuing = true
+	elif w is CandidateWish and w.mode() == "one":
+		(d as PrayersBoardDirector)._ready_set[w.target] = true
+
+
+func _set_down(p: Person, at: Vector2) -> void:
+	p.ground_pos = at
+	p._goal = Vector2.INF
+	p._path = PackedVector2Array()
+
+
+## Leaves the town alive, as the wishes' own way out does.
+func _leave(p: Person) -> void:
+	_m._crowd._field.remove(p)
+	_m._crowd.escape(p)
+
+
 ## Does what grants, or what fails, the wish; a kind with no quick deed has its status set, and says so.
 func _deed(w: Wish, good: bool) -> void:
-	if w is PressedWish:
+	if not good and w.def.id in PRAYER_ONLY:
+		_kill(w.wisher)
+	elif w.def.id == "sergeant" and not good:
+		_leave(w.target)
+	elif w.def.id == "zealot":
+		if good:  # everyone else is moved away first, so that nobody sees
+			var spot: Vector2 = w.target.ground_pos
+			for list: Array in [_m._crowd.citizens, _m._crowd.soldiers]:
+				for p: Variant in list:
+					if is_instance_valid(p) and p != w.target and p != w.wisher and p.ground_pos.distance_to(spot) <= Crowd.DOOM_WITNESS + 4.0:
+						_set_down(p, spot + Vector2(Crowd.DOOM_WITNESS + 8.0, 0.0))
+			_kill(w.target)
+		else:
+			_leave(w.target)
+	elif w.def.id == "family_out":
+		if good:
+			for p: Variant in w.family.duplicate():
+				_leave(p)
+		else:
+			_kill(w.family[0])
+	elif w.def.id == "priest":
+		if good:
+			w.on_cast("", w.neighbours[0].ground_pos)
+		else:
+			_kill(w.neighbours[0])
+	elif w is WatchmanWish:
+		var stars := _m._director as StarfallDirector
+		if w.mode() == "at_post":
+			if good:
+				stars.watchman(w.index).confuse(3.0)
+			else:
+				stars.stars[w.index].set_off()
+		elif good:
+			_set_down(w.person, w._home)
+		else:
+			_kill(w.person)
+	elif w is DebtorWish:
+		if good:
+			for q: Variant in (_m._director as TributeDirector).collectors():
+				if q.stops.find(w.target, q.leg) >= 0:
+					_kill(q.target)
+		else:
+			_fell(w.target)
+	elif w is CollectorWish:
+		var abandon := String(w.def.params.get("mode", "")) == "abandon"
+		if good and abandon:
+			w.quarry.target.send_home_sick()
+		elif good or abandon:
+			_kill(w.quarry.target)
+		else:
+			print("  (status set by hand)")
+			w.status = Objective.Status.FAILED
+	elif w is ReserveWish:
+		var harvest := _m._director as HarvestBoardDirector
+		if good:
+			for k in harvest.ledger.sources():
+				harvest.ledger.lose_source(k)
+		else:
+			harvest.ledger.carry(harvest.sacks_key(1), harvest.cart_key(1), 1)
+			harvest.ledger.secure(harvest.cart_key(1))
+	elif w is RivalWish:
+		_fell(w.mill)
+	elif w.def.id == "lamb_friend":
+		if good:
+			_leave(w.target)
+		else:
+			_kill(w.target)
+	elif w.def.id == "lamb_fearless":
+		var lamb := _m._director as LambBoardDirector
+		for v: Variant in lamb.pursuers():
+			if MissionDirector._alive(v) and v != lamb.investigator:
+				lamb._forgot[(v as Object).get_instance_id()] = true
+		lamb._inv_pursuing = not good
+		_set_down(lamb.charge, lamb.ways[0].out)
+	elif w is CandidateWish:
+		var prayers := _m._director as PrayersBoardDirector
+		if w.mode() == "group":
+			if good:
+				prayers.signed.emit([prayers.doubters[0], prayers.doubters[1]], prayers.doubters[0].ground_pos)
+			else:
+				for p: Variant in prayers.doubters.slice(1):
+					_kill(p)
+		elif good:
+			prayers.believers.append(w.target)
+		else:
+			_kill(w.target)
+	elif w is KeepAliveWish and good and bool(w.def.params.get("after_win", false)):
+		_m._rules._hold(_m._rules.objectives[0])  # the tribute denied: held from here to the ascent
+	elif w is PressedWish:
 		if good:
 			_kill(w.soldier)
 			_kill(w.mate)

@@ -18,7 +18,8 @@ const NOT_LAY := [CitizenProfile.Role.CLERGY, CitizenProfile.Role.ENGINEER, Citi
 ## Mission Talk: the moments a wish can report (MissionTalk adds its own, SceneText.OWN_MOMENTS) and the roles its people take.
 const TALK_MOMENTS: Array[StringName] = [&"open", &"granted", &"failed", &"held", &"act", &"dragged"]
 const TALK_ROLES: Array[StringName] = [&"wisher", &"child", &"soldier", &"son", &"bailiff", &"neighbour", &"bully", &"collector",
-	&"brother"]
+	&"brother", &"sergeant", &"family", &"zealot", &"priest", &"watchman", &"miller", &"friend", &"acolyte", &"investigator", &"afraid",
+	&"doubter"]
 
 var def: WishDef
 ## The Civilization Trait whose night hears this wish, set before choose(); null for an ordinary wish (Trait Wishes).
@@ -172,6 +173,17 @@ func _talk_held() -> bool:
 ## `v` takes `role` while he lives: the dead and the freed say nothing.
 static func _talk_put(cast: TalkCast, role: StringName, v: Variant) -> void:
 	if MissionDirector._alive(v):
+		cast.put(role, v)
+
+
+## Mission Talk: `v` is there to speak and to be spoken of: living, out of doors and inside the walls.
+static func _talk_there(v: Variant) -> bool:
+	return MissionDirector._alive(v) and not (v as Person).inside and not Walls.outside((v as Person).ground_pos)
+
+
+## `v` takes `role` while he is there (_talk_there()).
+static func _talk_put_there(cast: TalkCast, role: StringName, v: Variant) -> void:
+	if _talk_there(v):
 		cast.put(role, v)
 
 

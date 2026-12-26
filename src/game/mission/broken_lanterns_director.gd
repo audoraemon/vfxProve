@@ -72,6 +72,12 @@ const GUARD_OFFSETS := [Vector2(0.8, -0.6), Vector2(-0.8, -0.6)]
 const TICK := 0.5
 ## Minds a prayer is sent back from (back on their feet). A Faithful in one of these, or on a duty, can be called.
 const RESUMABLE := [Person.Mind.CALM, Person.Mind.RECOVER, Person.Mind.OBSERVE, Person.Mind.REGROUP]
+## Mission Talk: the moments and roles talk_cast() answers with (LanternsScenes' words use them).
+const TALK_MOMENTS: Array[StringName] = [&"round", &"broken", &"hurry", &"relit", &"drained_one", &"praying", &"last_light", &"knights",
+	&"guarding", &"passed", &"no_bearer"]
+const TALK_ROLES: Array[StringName] = [&"bearer", &"acolyte", &"praying", &"kneeler", &"knight", &"witness"]
+## For this long after they come, while none of them stands at his post, the Knights on their way speak too (the talk's).
+const TALK_JUST_COME := 30.0
 
 ## Where this town's six shrines stand (a town var, SHRINE_SPOTS in Aldermere; the Vigil Flame still reads the const).
 var shrine_spots: Array = SHRINE_SPOTS
@@ -99,6 +105,10 @@ var guarding := {}
 var last_kneelers := 0
 var _kneeling_near := 0
 var _tick := 0.0
+## Only the talk reads these: the first flame-bearer's instance id, the shrines the flame has relit (-> true) and when the Knights came.
+var _talk_first_bearer := 0
+var _talk_relit := {}
+var _talk_knights_at := -INF
 
 
 func _begin() -> void:
@@ -137,6 +147,7 @@ func _start_vigil() -> void:
 	var acolytes: Array[Person] = []
 	acolytes.assign(walkers.slice(1))
 	vigil = VigilRoute.new().setup(route, walkers[0], acolytes)
+	_talk_first_bearer = walkers[0].get_instance_id()
 	vigil.loop = true
 	vigil.pass_flame = true
 	vigil.flame_passed.connect(func(to: Person) -> void:
@@ -199,6 +210,7 @@ func _relight() -> void:
 		drain_left.erase(s)
 		s.restore()
 		relit += 1
+		_talk_relit[s] = true
 		rules.banner.emit("THE FLAME RELIGHTS A LANTERN")
 		_sound(&"msn_relight", s.center())
 		_relit(s)
@@ -513,15 +525,18 @@ func _prayer_at() -> Vector2:
 func praying_count() -> int:
 	var n := 0
 	for k: Variant in praying.keys():
-		if not _alive(k):
-			continue
-		var p := k as Person
-		var e: Array = praying[k]
-		var spot: Vector2 = e[1]
-		if not p.inside and p.mind == Person.Mind.DUTY and not (e[0] as Structure).destroyed \
-				and p.ground_pos.distance_to(spot) <= PRAY_REACH:
-			n += 1
+		n += 1 if _at_prayer(k) else 0
 	return n
+
+
+## Whether `k`, sent to pray, is at it: alive and out, on his duty within PRAY_REACH of his place, at a standing shrine.
+func _at_prayer(k: Variant) -> bool:
+	if not _alive(k) or not praying.has(k):
+		return false
+	var p := k as Person
+	var e: Array = praying[k]
+	var spot: Vector2 = e[1]
+	return not p.inside and p.mind == Person.Mind.DUTY and not (e[0] as Structure).destroyed and p.ground_pos.distance_to(spot) <= PRAY_REACH
 
 
 ## Kneelers alive and out within BONUS_REACH of the last shrine.
@@ -593,6 +608,7 @@ func _knights_come() -> void:
 	for i in KNIGHTS:
 		knights.append(_knight(temple_door + Vector2(float(i) - float(KNIGHTS - 1) * 0.5, 0.6), false))
 	_tend_knights()
+	_talk_knights_at = timeline.elapsed()
 	_say("knights")
 	_sound(&"msn_knights", temple_door)
 
@@ -640,6 +656,130 @@ func _guards(s: Structure) -> Array[Person]:
 func _guard_place(s: Structure, k: Person) -> Vector2:
 	var i := maxi(_guards(s).find(k), 0)
 	return _walkable(s.center() + (GUARD_OFFSETS[i % GUARD_OFFSETS.size()] as Vector2))
+
+
+# --- Mission Talk (read only; MissionTalk adds its own moments) ---
+
+func talk_rows() -> Array:
+	return LanternsScenes.ROWS
+
+
+## Who is who and which of TALK_MOMENTS are true now.
+func talk_cast(cast: TalkCast) -> void:
+	if timeline == null:
+		return
+	var standing := standing_shrines()
+	for s in standing:
+		cast.places.append(s.center())
+		if _talk_relit.has(s):
+			cast.now[&"relit"] = true
+	if not drain_left.is_empty():
+		cast.now[&"broken"] = true
+	if not drained.is_empty():
+		cast.now[&"drained_one"] = true
+	_talk_vigil(cast, standing)
+	_talk_prayers(cast)
+	_talk_knights(cast)
+	_talk_spots(cast, standing)
+
+
+## The flame-bearer and the acolytes: walking the round, hurrying to a broken shrine, the flame passed on or nobody left to carry it.
+func _talk_vigil(cast: TalkCast, standing: Array[Structure]) -> void:
+	if vigil == null or vigil.walkers().is_empty():
+		cast.now[&"no_bearer"] = true
+		return
+	for a: Variant in vigil.acolytes:
+		if _talk_there(a):
+			cast.put(&"acolyte", a)
+	var b: Variant = vigil.bearer
+	if not _alive(b):
+		return  # an acolyte has not taken the flame up yet
+	if (b as Person).get_instance_id() != _talk_first_bearer:
+		cast.now[&"passed"] = true
+	# At dawn with no shrine standing he has no light left to speak of.
+	if not _talk_there(b) or (rules.time_left <= 0.0 and standing.is_empty()):
+		return
+	cast.put(&"bearer", b)
+	if (b as Person).mind != Person.Mind.DUTY:
+		return
+	if vigil.detour != Vector2.INF:
+		cast.now[&"hurry"] = true
+	elif standing.size() == shrines.size():
+		cast.now[&"round"] = true
+
+
+## Those at prayer, the ones round the last shrine among them.
+func _talk_prayers(cast: TalkCast) -> void:
+	for k: Variant in praying.keys():
+		if _at_prayer(k) and _talk_there(k):
+			cast.put(&"praying", k)
+			cast.now[&"praying"] = true
+	if kneel_shrine == null or kneel_shrine.destroyed:
+		return
+	cast.now[&"last_light"] = true
+	for k: Variant in kneelers:
+		if _at_prayer(k) and _talk_there(k):
+			cast.put(&"kneeler", k)
+
+
+## The Knights at their posts; while none stands at one, those who have just come.
+func _talk_knights(cast: TalkCast) -> void:
+	var posted: Array = []
+	var coming: Array = []
+	for k: Variant in knights:
+		if not _alive(k):
+			continue
+		cast.now[&"knights"] = true
+		if not _talk_there(k) or (k as Person).mind != Person.Mind.POST:
+			continue
+		var s: Structure = guarding.get(k)
+		if s != null and not s.destroyed and s.distance_to((k as Person).ground_pos) <= GUARD_REACH:
+			posted.append(k)
+		else:
+			coming.append(k)
+	if not posted.is_empty():
+		cast.now[&"guarding"] = true
+	elif timeline.elapsed() - _talk_knights_at > TALK_JUST_COME:
+		return
+	for k: Variant in (posted if not posted.is_empty() else coming):
+		cast.put(&"knight", k)
+
+
+## Where the bystanders who talk among themselves and the witness of a lost night are sought. The bystanders' words are of a shrine that is
+## gone or broken, so they stand by one; with none broken, by a Knight or a standing shrine. The one nearest the eye.
+func _talk_spots(cast: TalkCast, standing: Array[Structure]) -> void:
+	var gone: Array = drained.keys() if not drained.is_empty() else drain_left.keys()
+	var spots: Array[Vector2] = []
+	for s: Structure in gone:
+		spots.append(relight_point(s))
+	if spots.is_empty():
+		for k: Variant in knights:
+			if _talk_there(k):
+				spots.append((k as Person).ground_pos)
+	if spots.is_empty():
+		for s in standing:
+			spots.append(relight_point(s))
+	var near := _talk_nearest(cast, spots)
+	if near != Vector2.INF:
+		cast.near[&"bystander"] = near
+	var lit: Array[Vector2] = []
+	if kneel_shrine != null and not kneel_shrine.destroyed:
+		lit.append(relight_point(kneel_shrine))
+	else:
+		for s in standing:
+			lit.append(relight_point(s))
+	var witness := _talk_nearest(cast, lit)
+	if witness != Vector2.INF:
+		cast.near[&"witness"] = witness
+
+
+## The one of `spots` nearest the eye (the first when nobody knows where that is); INF for none.
+func _talk_nearest(cast: TalkCast, spots: Array[Vector2]) -> Vector2:
+	var best := Vector2.INF
+	for spot in spots:
+		if best == Vector2.INF or (cast.eye != Vector2.INF and spot.distance_squared_to(cast.eye) < best.distance_squared_to(cast.eye)):
+			best = spot
+	return best
 
 
 ## Broken Lanterns' Gaze: a seen death adds SEEN_DEATH_SCALE of GazeMeter.SEEN_DEATH; all else is GazeMeter's.

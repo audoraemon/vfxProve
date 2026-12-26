@@ -69,6 +69,12 @@ const CAMERA_AT := Vector2(10.0, -8.0)
 ## The map tags' colours (v0.11 M3): a warden red, the next crowd's source orange (the fair and its goers keep the Festival's gold).
 const MARK_WARDEN := Color("c8342a")
 const MARK_NEXT := Color("ff9a3a")
+## Mission Talk: the moments and roles talk_cast() answers with (PanicScenes' words use them).
+const TALK_MOMENTS: Array[StringName] = [&"fair", &"warden", &"waiting", &"on_way", &"more_come", &"some_ran", &"warden_gone",
+	&"no_warden", &"relief"]
+const TALK_ROLES: Array[StringName] = [&"goer", &"warden", &"waiting", &"fairgoer", &"newwarden"]
+## How many of the goers broken or dead the talk calls `some_ran`.
+const TALK_SOME := 4
 
 ## The names a town's overrides may set (Overrides, v0.12): the town vars below, each seeded from its const; setup reads them and never assigns them.
 const TOWN_VARS := ["heart", "sources", "source_names", "wave_at"]
@@ -98,6 +104,11 @@ var _clock := 0.0
 var _tick_in := 0.0
 ## The fair's talking groups: where each goer stands and when a group strolls on (fair life, 2026-11-20).
 var life: FairLife
+## Only the talk reads these: each ward's first warden (his instance id, 0 for none), the ids of the goers who have been at the fair, and the
+## streets (the fair's and the sources') where those who talk of it afterwards stand.
+var _talk_first: Array[int] = []
+var _talk_been := {}
+var _talk_streets: Array[Vector2] = []
 
 
 ## The night's setup (v0.11 M3): no Mayor, one bonfire, the need; the wardens set down at their posts; then the Festival's own
@@ -119,8 +130,10 @@ func _begin() -> void:
 			_make_warden(w, crew[0])
 			_set_down(crew[0], w.post)
 		wards.append(w)
+		_talk_first.append(0 if w.man == null else (w.man as Person).get_instance_id())
 	for i in sources.size():
 		_appoint(i)
+		_talk_streets.append(_walkable(sources[i]))
 	super()
 	rules.banner.emit("THE NIGHT FAIR")
 
@@ -431,6 +444,7 @@ func _hold_fair(evacuating := false) -> void:
 		if not _arrived.has(id):
 			if p.ground_pos.distance_to(spot) <= ARRIVE or (not p.has_goal() and p.ground_pos.distance_to(heart) <= FAIR_R + 1.0):
 				_arrived[id] = true
+				_talk_been[id] = true
 		if p.mind in WarningDirector.RESUMABLE or (p.mind == Person.Mind.DUTY and p.anchor.distance_to(spot) > 0.3):
 			p.go_duty(spot)
 		# Arrived and standing at his spot he talks, facing his group's middle; walking he does not.
@@ -622,3 +636,77 @@ func tour() -> Array:
 ## Music by situation: no festival here: the market is the town's own.
 func music_mood() -> StringName:
 	return &""
+
+
+# --- Mission Talk (read only; MissionTalk adds its own moments) ---
+
+func talk_rows() -> Array:
+	return PanicScenes.ROWS
+
+
+## Who is who and which of TALK_MOMENTS are true now. Goes through the goers and the wardens only, never the town.
+func talk_cast(cast: TalkCast) -> void:
+	if life == null:
+		return
+	cast.places.append(heart)
+	_talk_goers(cast)
+	_talk_wardens(cast)
+	if count() >= TALK_SOME and not broken():
+		cast.now[&"some_ran"] = true
+	if wave_out.size() > 1 and wave_out[1] >= 0.0:
+		for v: Variant in waves[1]:
+			if _alive(v) and not _broke.has(v) and not _left.has(v) and not is_waiting(v as Person):
+				cast.now[&"more_come"] = true
+				break
+	var street := Vector2.INF
+	for spot in _talk_streets:
+		if street == Vector2.INF or (cast.eye != Vector2.INF and spot.distance_squared_to(cast.eye) < street.distance_squared_to(cast.eye)):
+			street = spot
+	if street != Vector2.INF:
+		cast.near[&"bystander"] = street
+
+
+## The goers who wait at their sources, walk to the fair for the first time, or have arrived at it. Two who talk in one group make `fair`.
+func _talk_goers(cast: TalkCast) -> void:
+	var talking := {}  # a group's middle -> true once one of it talks
+	for v: Variant in goers:
+		if not _talk_there(v) or _broke.has(v):
+			continue
+		var p := v as Person
+		var id := p.get_instance_id()
+		if is_waiting(p):
+			cast.put(&"waiting", p)
+			cast.now[&"waiting"] = true
+		elif _arrived.has(id):
+			cast.put(&"goer", p)
+			if p.chat_at != Vector2.INF:
+				if talking.has(p.chat_at):
+					cast.now[&"fair"] = true
+				talking[p.chat_at] = true
+		elif not _talk_been.has(id) and p.mind == Person.Mind.DUTY:
+			cast.put(&"fairgoer", p)
+			cast.now[&"on_way"] = true
+
+
+## The wardens on guard, a relief among them; a first warden who is off guard, and none on guard at all.
+func _talk_wardens(cast: TalkCast) -> void:
+	var standing := 0
+	for k in wards.size():
+		var w := wards[k]
+		var first := _talk_first[k]
+		var guard := _on_guard(w)
+		var same := guard and (w.man as Person).get_instance_id() == first
+		if first != 0 and not same:
+			cast.now[&"warden_gone"] = true
+		if not guard:
+			continue
+		standing += 1
+		if not _talk_there(w.man):
+			continue
+		cast.put(&"warden", w.man)
+		cast.now[&"warden"] = true
+		if not same:
+			cast.put(&"newwarden", w.man)
+			cast.now[&"relief"] = true
+	if standing == 0:
+		cast.now[&"no_warden"] = true

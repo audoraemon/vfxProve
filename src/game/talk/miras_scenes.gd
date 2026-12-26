@@ -25,30 +25,30 @@ const ROWS: Array = [
 	{"when": &"second", "kind": &"react", "say": [[&"believer", "You too?"], [&"believer2", "Me too."]]},
 	{"when": &"second", "kind": &"react", "say": [[&"believer", "I am not the only one. Good."]]},
 	{"when": &"third", "kind": &"react", "say": [[&"believer", "Three of us. That's nearly a choir."]]},
-	{"when": &"turned", "kind": &"react", "say": [[&"mourner", "Not now. Somebody's watching."]]},
+	{"when": &"turned", "kind": &"react", "say": [[&"mourner", "Not now. I can't. Not now."]]},
 
 	# --- The Temple ---------------------------------------------------------------------------------------------------------------------------------
 	{"when": &"inquisitor", "kind": &"stage", "say": [[&"inquisitor", "This town still smells of her smoke."]]},
 	{"when": &"inquisitor", "kind": &"stage", "say": [[&"bystander", "Are you looking for someone?"], [&"inquisitor", "Always."]]},
 	{"when": &"search", "kind": &"stage", "say": [[&"inquisitor", "Open. The Temple is cleaning."]]},
-	{"when": &"search", "kind": &"stage", "say": [[&"inquisitor", "Another empty house. Another liar."]]},
+	{"when": &"search", "kind": &"stage", "say": [[&"inquisitor", "Every house here hides something."]]},
 	{"when": &"search", "kind": &"stage", "set": &"b", "say": [[&"bystander", "What are you looking for?"], [&"inquisitor", "I'll know it when I burn it."]]},
 	{"when": &"crier", "kind": &"react", "say": [[&"crier", "It's true! I read it! It's all true!"]]},
-	{"when": &"crier", "kind": &"react", "say": [[&"crier", "Come and read! Why won't you read?!"]]},
+	{"when": &"crier", "kind": &"react", "not": [&"fire", &"ruined"], "say": [[&"crier", "Come and read! Why won't you read?!"]]},
 	{"when": &"crier", "kind": &"react", "say": [[&"mourner", "Be quiet! They'll hear you!", {"mood": &"fear"}], [&"crier", "Let them hear!"]]},
 	{"when": &"vigil", "kind": &"react", "say": [[&"bearer", "Halcyon's light, walk before us."]]},
-	{"when": &"vigil", "kind": &"react", "say": [[&"mourner", "Here they come with their candles."], [&"mourner2", "Look sad. The right kind of sad."]]},
+	{"when": &"vigil", "kind": &"react", "say": [[&"mourner", "Here they come with their prayers."], [&"mourner2", "Look sad. The right kind of sad."]]},
 	{"when": &"report", "kind": &"react", "say": [[&"runner", "At her house! They're at her house!"]]},
-	{"when": &"report", "kind": &"react", "say": [[&"runner", "I saw a face at that door!"]]},
+	{"when": &"report", "kind": &"react", "say": [[&"runner", "The Temple must hear this! Now!"]]},
 	{"when": &"after_report", "kind": &"react", "say": [[&"mourner", "Somebody ran past me to the Temple."], [&"bystander", "And then?"], [&"mourner", "And then nobody did."]]},
 
 	# --- The house is gone --------------------------------------------------------------------------------------------------------------------------------
 	{"when": &"fire", "kind": &"react", "say": [[&"mourner", "First her. Now her house.", {"mood": &"sorrow"}]]},
 	{"when": &"fire", "kind": &"react", "say": [[&"inquisitor", "Burn it. Twice, if you must."]]},
-	{"when": &"fire", "kind": &"stage", "set": &"after", "say": [[&"mourner", "What was in there?"], [&"believer", "Nothing you can burn."]]},
-	{"when": &"fire", "kind": &"stage", "set": &"after", "say": [[&"mourner", "I never went in. I should have gone in.", {"mood": &"sorrow"}]]},
+	{"when": &"fire", "kind": &"stage", "set": &"after", "say": [[&"mourner", "Is it all gone?"], [&"believer", "Not all of it."]]},
+	{"when": &"fire", "kind": &"stage", "set": &"after", "say": [[&"mourner", "I should have gone in there long ago.", {"mood": &"sorrow"}]]},
 	{"when": &"ruined", "kind": &"react", "say": [[&"mourner", "Her house... it was all we had left.", {"mood": &"sorrow"}]]},
-	{"when": &"danger", "kind": &"react", "say": [[&"mourner", "Not that house! Leave us that house!", {"mood": &"fear"}]]},
+	{"when": &"danger", "kind": &"react", "not": [&"fire", &"ruined"], "say": [[&"mourner", "Not that house! Leave us that house!", {"mood": &"fear"}]]},
 	{"when": &"known", "kind": &"react", "say": [[&"mourner", "Is that who she prayed to?"], [&"mourner2", "Don't ask me that here.", {"mood": &"fear"}]]},
 	{"when": &"known", "kind": &"react", "say": [[&"believer", "Now they all hear it.", {"mood": &"faith"}]]},
 
@@ -58,14 +58,14 @@ const ROWS: Array = [
 	{"when": &"won", "kind": &"stage", "set": &"after", "say": [[&"believer", "I'll set the table for one now."]]},
 
 	# --- The last line of a lost night --------------------------------------------------------------------------------------------------------------------------------
-	{"when": &"end_gaze", "kind": &"last", "say": [[&"witness", "The Temple knows who went in."]]},
-	{"when": &"end_few", "kind": &"last", "say": [[&"mourner", "It's gone. And I never went in.", {"mood": &"sorrow"}]]},
+	{"when": &"end_gaze", "kind": &"last", "say": [[&"witness", "The Temple has seen enough. Go home."]]},
+	{"when": &"end_few", "kind": &"last", "say": [[&"mourner", "It's gone. And I said nothing.", {"mood": &"sorrow"}]]},
 	{"when": &"end_few", "kind": &"last", "say": [[&"witness", "Nothing left of her but smoke.", {"mood": &"sorrow"}]]},
 
 	# --- Between the moments ----------------------------------------------------------------------------------------------------------------------------------------------
 	{"when": &"grief", "kind": &"quiet", "say": [[&"mourner", "Her favourite cup is still on my shelf."]]},
-	{"when": &"grief", "kind": &"quiet", "say": [[&"mourner", "Don't stop walking. Don't look at it."]]},
-	{"when": &"grief", "kind": &"quiet", "say": [[&"mourner", "It's only a door."]]},
+	{"when": &"grief", "kind": &"quiet", "say": [[&"mourner", "Don't cry. Not where they can see."]]},
+	{"when": &"grief", "kind": &"quiet", "say": [[&"mourner", "She always waved from that door."]]},
 	{"when": &"grief", "kind": &"quiet", "say": [[&"mourner", "I forgot her voice today. Almost."]], "needs": [&"day"]},
 	{"when": &"grief", "kind": &"quiet", "say": [[&"mourner", "I'll sleep when I'm tired enough."]]},
 	{"when": &"inquisitor", "kind": &"quiet", "say": [[&"inquisitor", "Smile, everyone. I'm counting."]]},

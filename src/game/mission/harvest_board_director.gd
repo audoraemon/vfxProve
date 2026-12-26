@@ -96,6 +96,20 @@ var rich := 0
 var crew_sizes: Array = [1, 1, 1]
 var sack_spot := {}
 
+## Mission Talk: the moments and roles of the written words (HarvestScenes).
+const TALK_MOMENTS: Array[StringName] = [&"loading", &"watch", &"haul", &"back", &"half_fed", &"fire", &"burnt", &"rot", &"spoiled",
+	&"spoiled_twice", &"no_carter", &"new_carter", &"one_keeper"]
+const TALK_ROLES: Array[StringName] = [&"carter", &"keeper", &"hauler", &"returner", &"jobless", &"newcarter", &"witness", &"sooty",
+	&"smoked", &"rotwatch", &"rotcarter", &"lonely", &"waiter"]
+## The real seconds a fire or a spoiling stays news (the reaction to it is that old at most), and how near its granary's door a relief carter is "there".
+const TALK_NEWS := MissionTalk.REACT_WAIT
+const TALK_ARRIVE := 5.0
+## Only the talk reads these. The clock at which each granary was last seen burning; the carter walking back from the Citadel; the granaries
+## whose relief carter has taken no load yet.
+var _talk_burned := {}
+var _talk_back := {}
+var _talk_relief := {}
+
 
 func _begin() -> void:
 	while grain_at.size() < store_spots.size():  # (the base wants a grain time a granary; the board runs no grain timeline)
@@ -340,6 +354,8 @@ func _load_look(s: Structure, delta: float) -> void:
 	if float(_loading[s]) < LOAD_TIME:
 		return
 	_loading[s] = 0.0
+	_talk_back.erase(s)
+	_talk_relief.erase(s)
 	ledger.carry(sacks_key(i), cart_key(i), ledger.units(sacks_key(i)))
 	_clear_sacks(s)
 	_haul_by[s] = c
@@ -369,6 +385,7 @@ func _haul_look(s: Structure) -> void:
 			(c as Person).free_pace(get_instance_id())
 			ledger.secure(key)
 			_haul_by.erase(s)
+			_talk_back[s] = c
 			_sound(&"msn_cart", citadel_door)
 	if _orphan.has(s) and not hauling_for(s) and ledger.units(sacks_key(i)) <= 0:
 		_dismiss(s)
@@ -495,10 +512,14 @@ func step(delta: float) -> void:
 			_carter_fallen[s] = float(_carter_fallen.get(s, 0.0)) + delta
 			if looking and float(_carter_fallen[s]) >= RELIEF_AFTER:
 				_send_carter(s)
+				_talk_relief[s] = true
 				_loading[s] = 0.0
 				rules.banner.emit("A NEW CARTER SETS OUT")
 	if not looking:
 		return
+	for s in targets:
+		if not razed(s) and burning(s):
+			_talk_burned[s] = _clock
 	_seize_look()
 	for s in targets:
 		if razed(s):
@@ -508,6 +529,132 @@ func step(delta: float) -> void:
 			_sick_look(s)
 	for s in targets:
 		_orders(s)
+
+
+## --- Mission Talk ---
+
+func talk_rows() -> Array:
+	return HarvestScenes.ROWS
+
+
+## Mission Talk: who is who tonight and which of TALK_MOMENTS are true now. Read only; MissionTalk adds its own moments.
+func talk_cast(cast: TalkCast) -> void:
+	if targets.is_empty():
+		return
+	cast.near[&"witness"] = citadel_door
+	for s in targets:
+		if not razed(s):
+			cast.places.append(doors[s])
+	_talk_watchers(cast)
+	_talk_carters(cast)
+	_talk_haulers(cast)
+	_talk_grain(cast)
+	_talk_street(cast)
+
+
+## The watchmen, each granary's by what has befallen it: the watch of a fire, of a rot, of a missing carter or of a lost partner speaks of
+## that alone, and `keeper` is the watch of a granary neither burning nor rotting. After a spoiling they are the jobless.
+func _talk_watchers(cast: TalkCast) -> void:
+	for i in targets.size():
+		var s := targets[i]
+		if razed(s):
+			_talk_put(cast, &"jobless", watchmen(s))
+			if String(spoiled_by.get(s, "")) == "fire":
+				cast.now[&"burnt"] = true
+				_talk_put(cast, &"smoked", watchmen(s))
+			continue
+		var on := guards(s)
+		var alight := burning(s)
+		var rotting := _rot.has(s)
+		if not alight and not rotting:
+			_talk_put(cast, &"keeper", on)
+			if on.size() >= WATCHMEN and ledger.units(store_key(i)) + ledger.units(sacks_key(i)) > 0:
+				cast.now[&"watch"] = true
+		if alight:
+			cast.now[&"fire"] = true
+		if not rotting and (alight or _talk_fresh(_talk_burned.get(s, -1.0))):
+			_talk_put(cast, &"sooty", on)
+		if rotting:
+			cast.now[&"rot"] = true
+			_talk_put(cast, &"rotwatch", on)
+		if on.size() == 1:
+			cast.now[&"one_keeper"] = true
+			_talk_put(cast, &"lonely", on)
+		if carter_of(s) == null:
+			cast.now[&"no_carter"] = true
+			_talk_put(cast, &"waiter", on)
+
+
+## The carter who loads at each door of a granary neither burning nor rotting; at a rotting one, its carter at the door. And a relief carter
+## come to his granary.
+func _talk_carters(cast: TalkCast) -> void:
+	for i in targets.size():
+		var s := targets[i]
+		var c := carter_of(s)
+		if c == null or hauling_for(s) or not _talk_there(c):
+			continue
+		var from := c.ground_pos.distance_to(doors[s])
+		if not razed(s) and _rot.has(s):
+			if from <= TAKE_REACH:
+				cast.put(&"rotcarter", c)
+		elif not razed(s) and not burning(s) and from <= TAKE_REACH and _working(c) and float(_loading.get(s, 0.0)) > 0.0 \
+				and ledger.units(sacks_key(i)) > 0:
+			cast.now[&"loading"] = true
+			cast.put(&"carter", c)
+		if _talk_relief.has(s) and from <= TALK_ARRIVE and not razed(s):
+			cast.now[&"new_carter"] = true
+			cast.put(&"newcarter", c)
+
+
+## The carters on the road: with a load, and on the way back from the Citadel.
+func _talk_haulers(cast: TalkCast) -> void:
+	for s in targets:
+		var c: Variant = _haul_by.get(s)
+		if hauling_for(s) and _talk_there(c) and _working(c as Person):
+			cast.now[&"haul"] = true
+			cast.put(&"hauler", c)
+		var b: Variant = _talk_back.get(s)
+		if not hauling_for(s) and (carters.get(s, []) as Array).has(b) and _talk_there(b) and _working(b as Person) \
+				and (b as Person).ground_pos.distance_to(doors[s]) > TAKE_REACH:
+			cast.now[&"back"] = true
+			cast.put(&"returner", b)
+
+
+func _talk_grain(cast: TalkCast) -> void:
+	if ledger.secured * 2 >= ledger.quota:
+		cast.now[&"half_fed"] = true
+	if razed_count() >= 1:
+		cast.now[&"spoiled"] = true
+	if razed_count() >= 2:
+		cast.now[&"spoiled_twice"] = true
+
+
+## Where a scene of bystanders alone is sought: by a burning granary, else by the one just spoiled, else at any granary's door or the Temple's;
+## of several, the one nearest the eye.
+func _talk_street(cast: TalkCast) -> void:
+	var spots: Array[Vector2] = []
+	for s in targets:
+		if not razed(s) and burning(s):
+			spots.append(doors[s])
+	if spots.is_empty():
+		for s in targets:
+			if razed(s) and _talk_fresh(spoiled_at[targets.find(s)]):
+				spots.append(doors[s])
+	if spots.is_empty():
+		for s in targets:
+			spots.append(doors[s])
+		var temple := Places.rect(&"temple")
+		spots.append(Vector2(temple.get_center().x, temple.end.y + 0.6))
+	var best := spots[0]
+	if cast.eye != Vector2.INF:
+		for spot in spots:
+			if spot.distance_squared_to(cast.eye) < best.distance_squared_to(cast.eye):
+				best = spot
+	cast.near[&"bystander"] = best
+
+
+func _talk_fresh(at: float) -> bool:
+	return at >= 0.0 and _clock - at <= mission_delta(TALK_NEWS)
 
 
 ## C8: a sick carter -- sick (Pestilence) or sent home sick (Blight's ill) -- with no watchman of his granary on guard spoils it. With one on

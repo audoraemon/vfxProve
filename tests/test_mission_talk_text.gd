@@ -23,8 +23,13 @@ const MISSIONS := [
 	[preload("res://src/game/mission/silence_witness_director.gd"), preload("res://src/game/talk/witness_scenes.gd"), {},
 		SilenceWitnessDirector.WITNESS_MOMENTS, SilenceWitnessDirector.WITNESS_ROLES],
 	[preload("res://src/game/mission/feud_director.gd"), preload("res://src/game/talk/feud_scenes.gd"), {}],
+	[preload("res://src/game/mission/prayers_board_director.gd"), preload("res://src/game/talk/prayers_scenes.gd"), {},
+		PrayersBoardDirector.PRAYERS_TALK_MOMENTS, PrayersBoardDirector.PRAYERS_TALK_ROLES],
+	[preload("res://src/game/mission/miras_house_director.gd"), preload("res://src/game/talk/miras_scenes.gd"), {}],
+	[preload("res://src/game/mission/informer_director.gd"), preload("res://src/game/talk/informer_scenes.gd"), {}],
 	[preload("res://src/game/mission/tribute_director.gd"), preload("res://src/game/talk/tribute_scenes.gd"), {}],
 	[preload("res://src/game/mission/mask_director.gd"), preload("res://src/game/talk/mask_scenes.gd"), {}],
+	[preload("res://src/game/mission/harvest_board_director.gd"), preload("res://src/game/talk/harvest_scenes.gd"), {}],
 ]
 
 
@@ -188,7 +193,11 @@ static func _def(director) -> MissionDef:
 		HideFaithfulDirector: return HuntBook.def(MissionBook.HIDE_FAITHFUL)
 		BellRingersDirector: return MissionBook.bell_ringers()
 		SilenceWitnessDirector: return MissionBook.silence_witness()
+		PrayersBoardDirector: return TierBook.board("first_prayers")
+		MirasHouseDirector: return MissionBook.miras_house()
+		InformerDirector: return MissionBook.informer()
 		TributeDirector: return TierBook.board("tax_collector")
+		HarvestBoardDirector: return TierBook.board("spoiled_harvest")
 	return director.make_def()
 
 

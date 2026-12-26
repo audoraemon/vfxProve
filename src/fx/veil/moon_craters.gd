@@ -1,5 +1,6 @@
 class_name MoonCraters
 extends Node2D
+const BPX89 := preload("res://src/core/bench_prof.gd")
 ## The Moon's Face, The Swallowing Dark's level-5 twist (Veil twists, round 2): where the dark closed the ground is left pitted with
 ## craters, about a third of the circle. Who stays in one is hurt a quarter of his health a second, quietly (the health only: no panic,
 ## no enemy_struck, nobody woken, a sleeper or a shadow's owner hurt all the same) and taken at nought (VeilParts.take_out, no body);
@@ -182,6 +183,13 @@ func _close_eyes() -> void:
 
 ## The pits and their slumped rims, drawn once (no per-frame cost: only the swirls turn).
 func _draw() -> void:
+	var t__ := BPX89.begin()
+	_draw__raw()
+	BPX89.add(&"d:moon_craters", t__)
+	BPX89.count(&"nd:moon_craters")
+
+
+func _draw__raw() -> void:
 	for i in circles.size():
 		var centre: Vector2 = circles[i][0]
 		var r: float = circles[i][1]
@@ -213,6 +221,13 @@ class Swirl extends Node2D:
 	var k := 0
 
 	func _draw() -> void:
+		var t__ := BPX89.begin()
+		_draw__raw()
+		BPX89.add(&"d:moon_craters/in", t__)
+		BPX89.count(&"nd:moon_craters/in")
+
+
+	func _draw__raw() -> void:
 		for arm in 2:
 			var pts := PackedVector2Array()
 			var base := float(arm) * PI

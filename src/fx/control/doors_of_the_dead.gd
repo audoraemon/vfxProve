@@ -1,5 +1,6 @@
 class_name DoorsOfTheDeadFx
 extends FxTimeline
+const BPX22 := preload("res://src/core/bench_prof.gd")
 ## Doors of the Dead (Passage, Tier V; Discord #ideas "New T5 Passage Ability"): every door in a district opens onto
 ## the other side. One click; for everyone within RADIUS of it the air turns cold over T_CHILL -- frost creeps over the
 ## ground from the click outward, a pale fog settles, ash-white flakes fall -- and from then on whoever stands in the
@@ -611,6 +612,12 @@ class DoorGlow extends Node2D:
 	var flare := 0.0
 
 	func _process(delta: float) -> void:
+		var t__ := BPX22.begin()
+		_process__raw(delta)
+		BPX22.add(&"p:doors_of_the_dead/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		flare = maxf(flare - delta * 3.0, 0.0)
 		if not is_instance_valid(fx) or fx.t > fx.closed_at() + 0.6:
 			queue_free()
@@ -618,6 +625,13 @@ class DoorGlow extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX22.begin()
+		_draw__raw()
+		BPX22.add(&"d:doors_of_the_dead/in", t__)
+		BPX22.count(&"nd:doors_of_the_dead/in")
+
+
+	func _draw__raw() -> void:
 		if not is_instance_valid(fx):
 			return
 		var age := fx.t - door.opens

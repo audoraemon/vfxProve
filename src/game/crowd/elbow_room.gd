@@ -1,5 +1,6 @@
 class_name ElbowRoom
 extends Node
+const BPX105 := preload("res://src/core/bench_prof.gd")
 ## Keeps people from being drawn on top of each other. The town sends everybody who visits one stall, well or guard post to one and the
 ## same point, and all who walk one street along one line, so at any moment more than a quarter of them stood too close to tell apart, up to
 ## four on one spot. A few times a second this looks at everyone on the screen and draws those who are too close a little aside
@@ -81,6 +82,12 @@ func setup(crowd: Crowd, in_town := true) -> ElbowRoom:
 
 ## A look is done in three parts, a frame each, so that no frame carries all of it.
 func _process(delta: float) -> void:
+	var t__ := BPX105.begin()
+	_process__raw(delta)
+	BPX105.add(&"p:elbow_room", t__)
+
+
+func _process__raw(delta: float) -> void:
 	_owed += delta
 	if not _gliding.is_empty():
 		_glide(1.0 - exp(-GLIDE * HZ * delta))

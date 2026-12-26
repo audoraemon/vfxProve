@@ -1,5 +1,6 @@
 class_name Tips
 extends Node
+const BPX118 := preload("res://src/core/bench_prof.gd")
 ## The tutorial's runner (spec 5.4, 5.5): which tip cards have been seen (per god, or once ever), the queue for the screen that is up, and the
 ## rules for when a card may show. TipBook says what a card is; the overlay draws it; the host (a screen or the mission) answers the questions
 ## in the host contract below. With no instance every static returns at once, so a scripted run never shows, marks or saves a tip (TUT-1).
@@ -176,6 +177,12 @@ static func replay(screen: StringName) -> void:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX118.begin()
+	_process__raw(delta)
+	BPX118.add(&"p:tips", t__)
+
+
+func _process__raw(delta: float) -> void:
 	advance(delta)
 
 

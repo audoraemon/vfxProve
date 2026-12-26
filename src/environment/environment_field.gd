@@ -1,5 +1,6 @@
 class_name EnvironmentField
 extends Node
+const BPX11 := preload("res://src/core/bench_prof.gd")
 ## Registry of destructible structures with ground-space damage queries, like EnemyField for props.
 
 const BenchProf := preload("res://src/core/bench_prof.gd")
@@ -209,6 +210,12 @@ func _reindex() -> void:
 ## Wake every sleeping structure that has come into view (Structure.asleep): one loop here instead of every
 ## structure in town being processed each frame to find out it is still off screen.
 func _process(delta: float) -> void:
+	var t__ := BPX11.begin()
+	_process__raw(delta)
+	BPX11.add(&"p:environment_field", t__)
+
+
+func _process__raw(delta: float) -> void:
 	var t0 := BenchProf.begin()
 	_step(delta)
 	BenchProf.add(&"env_field", t0)

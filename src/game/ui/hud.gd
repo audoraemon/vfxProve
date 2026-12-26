@@ -1,5 +1,7 @@
 class_name Hud
 extends Control
+const BPFhud := preload("res://src/core/bench_prof.gd")
+const BPX140 := preload("res://src/core/bench_prof.gd")
 ## The in-mission HUD (spec §5): the clock above, the objectives to the left, the city's state to the right,
 ## banners across the middle, Cael's lines (v0.10 M5, spec §5.2: what a Night 2 director has him say) on a plate of their
 ## own under them, and the slots below (v0.08: no Divine Power bar -- none is spent in a mission). A mission
@@ -332,6 +334,12 @@ func _relayout() -> void:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX140.begin()
+	_process__raw(delta)
+	BPX140.add(&"p:hud", t__)
+
+
+func _process__raw(delta: float) -> void:
 	advance(delta)
 
 
@@ -414,6 +422,14 @@ func objective_text() -> String:
 ## The objective panel of a mission without a score (v0.08), as [text, mark] rows: each primary objective with a line
 ## to show (mark ""), then each bonus -- "ok" while it holds, "x" once it has failed.
 func objective_rows() -> Array:
+	var t__ := BPFhud.begin()
+	var r__: Array = objective_rows__hud()
+	BPFhud.add(&"f:hud.objective_rows", t__)
+	BPFhud.count(&"nf:hud.objective_rows")
+	return r__
+
+
+func objective_rows__hud() -> Array:
 	var rows := []
 	var war := not _war().is_empty()
 	var room := _war_room() if war else 0.0
@@ -546,6 +562,14 @@ func objective_panel() -> Rect2:
 ## The act's next two timed events (v0.09) as [clock, label] rows, e.g. ["0:23", "The bonfire lights"]; empty for a
 ## mission whose director keeps no timeline.
 func event_rows() -> Array:
+	var t__ := BPFhud.begin()
+	var r__: Array = event_rows__hud()
+	BPFhud.add(&"f:hud.event_rows", t__)
+	BPFhud.count(&"nf:hud.event_rows")
+	return r__
+
+
+func event_rows__hud() -> Array:
 	var rows := []
 	var want := 2 if details else 1
 	# v0.11.2 (spec 5.2): the Lantern's rows (the Bearer sets out, reaches the tower; a Herald reaches the Temple) merge with the timeline's by the
@@ -1149,6 +1173,14 @@ func _draw_tags() -> void:
 ## The frame's tag layout (tag_layout()) with the HUD's own plates kept clear: the stack as the keepout, the strip, the slot bar and the chain plate
 ## as plates no label may cover, and the chain plate also as a place no arrow or diamond may sit (god P3, task 5 review I1).
 func _lay_out_tags() -> Array:
+	var t__ := BPFhud.begin()
+	var r__: Array = _lay_out_tags__hud()
+	BPFhud.add(&"f:hud._lay_out_tags", t__)
+	BPFhud.count(&"nf:hud._lay_out_tags")
+	return r__
+
+
+func _lay_out_tags__hud() -> Array:
 	var xf := _world_xf()
 	# v0.11.1 §3: the hover comes from the previous frame's arrows (cheap, one frame late), read before the layout is replaced.
 	var hover := _hover_point()
@@ -1772,6 +1804,14 @@ func _on_surged() -> void:
 ## Everything the HUD shows, as one string. Cheap to build, and it means a still frame is not redrawn sixty
 ## times a second while a four-minute mission's effects are already busy.
 func _signature() -> String:
+	var t__ := BPFhud.begin()
+	var r__: String = _signature__hud()
+	BPFhud.add(&"f:hud._signature", t__)
+	BPFhud.count(&"nf:hud._signature")
+	return r__
+
+
+func _signature__hud() -> String:
 	var out := "%s|%s|%s|%d|%s" % [UiTheme.clock(_rules.time_left),
 		objective_text() if _rules.mission.scored else str(_rows_now()), status_text(),
 		roundi(_rules.stability.total() * 200.0), rite_text()]
@@ -1806,6 +1846,14 @@ func _signature() -> String:
 ## What the tag layer shows, in short (board tags): the camera, the screen and every tag's fields -- everything
 ## tag_layout() lays the tags out from. "" with nothing tagged.
 func _tag_signature(with_stack := true) -> String:
+	var t__ := BPFhud.begin()
+	var r__: String = _tag_signature__hud(with_stack)
+	BPFhud.add(&"f:hud._tag_signature", t__)
+	BPFhud.count(&"nf:hud._tag_signature")
+	return r__
+
+
+func _tag_signature__hud(with_stack := true) -> String:
 	var tags := all_tags()
 	if tags.is_empty():
 		return ""
@@ -1850,6 +1898,13 @@ func tag_layer_on() -> bool:
 ## HUD, so they sit under every other HUD element -- the clock, the bars, the events, the objectives, the status, the
 ## banners, Cael's plate and the slots -- and never hide one.
 func _draw_tag_layer() -> void:
+	var t__ := BPFhud.begin()
+	_draw_tag_layer__hud()
+	BPFhud.add(&"f:hud._draw_tag_layer", t__)
+	BPFhud.count(&"nf:hud._draw_tag_layer")
+
+
+func _draw_tag_layer__hud() -> void:
 	_canvas = _tag_layer
 	_draw_tags()
 	_draw_tag_arrows()
@@ -1857,6 +1912,13 @@ func _draw_tag_layer() -> void:
 
 
 func _draw() -> void:
+	var t__ := BPX140.begin()
+	_draw__raw()
+	BPX140.add(&"d:hud", t__)
+	BPX140.count(&"nd:hud")
+
+
+func _draw__raw() -> void:
 	# Before the first layout pass a Control can still be 0 wide, and this one is centred on the screen.
 	var w := _view().x
 	_frame_wishes = _build_wish_rows()  # v0.11.1: the wish rows are built once a draw, not once a plate

@@ -1,5 +1,6 @@
 class_name PixelParticles
 extends Node2D
+const BPX18 := preload("res://src/core/bench_prof.gd")
 ## Lightweight pixel particle system. Particles move on the (iso-squashed) ground plane
 ## plus an altitude axis, so debris arcs up and lands where it should.
 
@@ -92,6 +93,12 @@ func _spawn(s: Dictionary) -> void:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX18.begin()
+	_process__raw(delta)
+	BPX18.add(&"p:pixel_particles", t__)
+
+
+func _process__raw(delta: float) -> void:
 	if emitting and rate > 0.0:
 		_accum += rate * delta
 		while _accum >= 1.0:
@@ -123,6 +130,13 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	var t__ := BPX18.begin()
+	_draw__raw()
+	BPX18.add(&"d:pixel_particles", t__)
+	BPX18.count(&"nd:pixel_particles")
+
+
+func _draw__raw() -> void:
 	var steps := ramp.size()
 	if shadows:
 		for p in _particles:

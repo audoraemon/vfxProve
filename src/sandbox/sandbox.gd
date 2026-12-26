@@ -1,4 +1,5 @@
 extends Node2D
+const BPX174 := preload("res://src/core/bench_prof.gd")
 ## VFX sandbox: iso floor, dummy enemies, effect picker, capture and bench modes. The world itself (layers, camera,
 ## sound, lights, buildings, units, glow, impact, flash) is the shared Battlefield.
 
@@ -301,6 +302,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX174.begin()
+	_process__raw(delta)
+	BPX174.add(&"p:sandbox", t__)
+
+
+func _process__raw(delta: float) -> void:
 	var pan := Battlefield.key_pan_dir()
 	if pan != Vector2.ZERO:
 		# Pan in real time regardless of slow-mo.

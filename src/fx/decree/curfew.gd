@@ -1,5 +1,6 @@
 class_name CurfewFx
 extends FxTimeline
+const BPX45 := preload("res://src/core/bench_prof.gd")
 ## Curfew (Decree, Tier IV): "It is night. Sleep." T_CAST after the cast, everyone within RADIUS of the click -- any
 ## role, up to MAX_PEOPLE, nearest first -- falls asleep where they stand for SLEEP_TIME (Person.sleep(): down on the
 ## ground, thinking nothing, going nowhere). A sleeper is woken early by a loud blow close enough to hear
@@ -68,12 +69,25 @@ class CurfewDusk extends Node2D:
 	var fx: CurfewFx
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX45.begin()
+		_process__raw(_delta)
+		BPX45.add(&"p:curfew/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		if fx.t > T_CAST + SLEEP_TIME + 0.9:
 			queue_free()
 			return
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX45.begin()
+		_draw__raw()
+		BPX45.add(&"d:curfew/in", t__)
+		BPX45.count(&"nd:curfew/in")
+
+
+	func _draw__raw() -> void:
 		var a := fx.shown()
 		if a <= 0.0:
 			return

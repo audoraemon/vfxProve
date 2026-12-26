@@ -1,5 +1,6 @@
 class_name FoldedWardFx
 extends FxTimeline
+const BPX32 := preload("res://src/core/bench_prof.gd")
 ## The Folded Ward (Passage, Tier IV): the god folds a square of the town so its edges meet, like a world that wraps
 ## round. The click lays the square, axis-aligned on the ground grid (a diamond to the eye), HALF to each side of the
 ## click. It folds over T_FOLD and then holds for SPAN, under the cast's mode (Q/E; extra.mode, NO WAY OUT when none):
@@ -429,9 +430,22 @@ class Crease extends Node2D:
 	var fx: FoldedWardFx
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX32.begin()
+		_process__raw(_delta)
+		BPX32.add(&"p:the_folded_ward/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		modulate.a = fx.shown()
 
 	func _draw() -> void:
+		var t__ := BPX32.begin()
+		_draw__raw()
+		BPX32.add(&"d:the_folded_ward/in", t__)
+		BPX32.count(&"nd:the_folded_ward/in")
+
+
+	func _draw__raw() -> void:
 		var col := fx.colour()
 		var hot := fx.hot()
 		var corners := fx._corners()
@@ -491,6 +505,13 @@ class WallPiece extends Node2D:
 		return Iso.ground_to_screen(g) - position
 
 	func _draw() -> void:
+		var t__ := BPX32.begin()
+		_draw__raw()
+		BPX32.add(&"d:the_folded_ward/in", t__)
+		BPX32.count(&"nd:the_folded_ward/in")
+
+
+	func _draw__raw() -> void:
 		var a := fx.shown()
 		var h := WALL_H * fx.risen()
 		if a <= 0.0 or h < 1.0:
@@ -598,10 +619,23 @@ class Sheet extends Node2D:
 	var fx: FoldedWardFx
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX32.begin()
+		_process__raw(_delta)
+		BPX32.add(&"p:the_folded_ward/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		position = fx.sheet_at()
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX32.begin()
+		_draw__raw()
+		BPX32.add(&"d:the_folded_ward/in", t__)
+		BPX32.count(&"nd:the_folded_ward/in")
+
+
+	func _draw__raw() -> void:
 		var a := fx.sheet_alpha()
 		if a <= 0.0:
 			return

@@ -1,5 +1,7 @@
 class_name Crowd
 extends Node
+const BPFcrowd := preload("res://src/core/bench_prof.gd")
+const BPX103 := preload("res://src/core/bench_prof.gd")
 ## The people of Aldermere: 110 citizens who wander their street, panic, flee to the exits and queue at the
 ## gates, and 50 soldiers who hold their posts until the alarm or the first blow on the Citadel sends them to
 ## ring it. Everyone is an ordinary unit in EnemyField, so every effect kills, knocks, pulls, freezes and lifts
@@ -388,6 +390,13 @@ class ResponseDrawer extends Node2D:
 	var ground := false
 
 	func _draw() -> void:
+		var t__ := BPX103.begin()
+		_draw__raw()
+		BPX103.add(&"d:crowd/in", t__)
+		BPX103.count(&"nd:crowd/in")
+
+
+	func _draw__raw() -> void:
 		if crowd == null:
 			return
 		if crowd.bell != null and not ground:
@@ -438,6 +447,12 @@ class Ticker extends Node:
 	var crowd: Crowd
 
 	func _process(delta: float) -> void:
+		var t__ := BPX103.begin()
+		_process__raw(delta)
+		BPX103.add(&"p:crowd/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		crowd.step_people(delta)
 
 
@@ -1292,6 +1307,12 @@ func _alive(list: Array[Person]) -> int:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX103.begin()
+	_process__raw(delta)
+	BPX103.add(&"p:crowd", t__)
+
+
+func _process__raw(delta: float) -> void:
 	advance(delta)
 
 
@@ -1447,6 +1468,13 @@ func advance(delta: float) -> void:
 
 
 func _advance(delta: float) -> void:
+	var t__ := BPFcrowd.begin()
+	_advance__crowd(delta)
+	BPFcrowd.add(&"f:crowd._advance", t__)
+	BPFcrowd.count(&"nf:crowd._advance")
+
+
+func _advance__crowd(delta: float) -> void:
 	_clock += delta
 	suspicion.advance(delta)
 	# The town's one call is spent once the bell has left idle by any route during an emergency (as the first Local Emergency was).

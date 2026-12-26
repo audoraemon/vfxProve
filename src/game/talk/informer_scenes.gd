@@ -23,6 +23,10 @@ const ROWS: Array = [
 	{"when": &"word", "kind": &"stage", "set": &"b", "say": [[&"friend", "Is somebody in trouble?"], [&"contact", "Not me. Not yet."]]},
 	{"when": &"word", "kind": &"stage", "set": &"c", "say": [[&"contact", "Shouldn't you all go home?"], [&"friend", "We like it here."], [&"contact", "Of course you do."]]},
 	{"when": &"word", "kind": &"stage", "set": &"c", "say": [[&"friend", "You can tell us anything."], [&"contact", "That's what worries me."]]},
+	{"when": &"word", "kind": &"stage", "set": &"d", "say": [[&"friend", "You keep looking at your door."], [&"contact", "Somebody might knock."]]},
+	{"when": &"word", "kind": &"stage", "set": &"d", "say": [[&"contact", "What day is it?"], [&"friend", "Still today. Why?"], [&"contact", "No reason."]]},
+	{"when": &"word", "kind": &"stage", "set": &"e", "say": [[&"contact", "How do people keep a secret?"], [&"friend", "They tell it to us."]]},
+	{"when": &"word", "kind": &"stage", "set": &"e", "say": [[&"friend", "You should sit down."], [&"contact", "I worry better standing."]]},
 
 	# --- One talks ------------------------------------------------------------------------------------------------------------------------------------------
 	{"when": &"turned", "kind": &"react", "say": [[&"done", "I said something. What did I say?"]]},

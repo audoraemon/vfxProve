@@ -15,8 +15,11 @@ const GAP := 4.0
 const SET_AGAIN := 30.0
 ## Seconds a person stays quiet after a scene (from, to).
 const REST := Vector2(12, 20)
-## The farthest two speakers of a scene stand, in units.
-const APART := 8.0
+## The farthest two speakers of a scene stand when it begins, in units (about a third of the screen's width); one who has walked since still
+## answers within STRAY. Speakers of a row marked "wide" call to each other across something they share, within WIDE.
+const APART := 4.5
+const STRAY := 6.0
+const WIDE := 8.0
 const BYSTANDER_REACH := 5.0
 ## For a `last` row, how far from a place one is sought to speak there.
 const WITNESS_REACH := 8.0
@@ -650,7 +653,7 @@ func _stands(s: Scene) -> bool:
 					by = p.ground_pos  # of bystanders alone, the first: the next one stands by him
 			place = p.ground_pos
 		for other: Vector2 in at:
-			if other.distance_to(place) > APART:
+			if other.distance_to(place) > _reach(s.row, APART):
 				return false
 		at.append(place)
 	if _seen(s):
@@ -707,7 +710,7 @@ func _cast(source: int, row: Dictionary, wish: String, first: Variant = null, ta
 		if found:
 			place = voice if who == null else (who as Person).ground_pos
 			for other: Vector2 in at:
-				found = found and other.distance_to(place) <= APART
+				found = found and other.distance_to(place) <= _reach(row, APART)
 		if found:
 			at.append(place)
 			if who != null:
@@ -860,7 +863,7 @@ func _can(s: Scene, i: int) -> bool:
 	return is_instance_valid(p) and (_awake(p) if s.loose.has(s.keys[i]) else _able(p))
 
 
-## Near enough to answer (M-R38): the one in slot `i` of `s` stands within APART of the others who have a body, or only
+## Near enough to answer (M-R38): the one in slot `i` of `s` stands within STRAY of the others who have a body, or only
 ## of the one in slot `of`. A voice with no body keeps its own rules, and so does a `last` witness, who nobody answers.
 func _near(s: Scene, i: int, of := -1) -> bool:
 	var p: Variant = s.people[i]
@@ -868,9 +871,14 @@ func _near(s: Scene, i: int, of := -1) -> bool:
 		return true
 	for k in s.people.size():
 		var other: Variant = s.people[k]
-		if (of < 0 or k == of) and is_instance_valid(other) and (other as Person).ground_pos.distance_to((p as Person).ground_pos) > APART:
+		if (of < 0 or k == of) and is_instance_valid(other) and (other as Person).ground_pos.distance_to((p as Person).ground_pos) > _reach(s.row, STRAY):
 			return false
 	return true
+
+
+## How far apart the speakers of `row` may stand: `far`, or WIDE for a row marked "wide".
+static func _reach(row: Dictionary, far: float) -> float:
+	return WIDE if row.get("wide", false) else far
 
 
 ## Whether slot `i` of the `run` scene being said has a speaker: its own, or another of the role found now.
@@ -894,7 +902,7 @@ func _speaker_for(s: Scene, i: int) -> bool:
 	var voice := Vector2.INF
 	if who == null:
 		voice = cast.voices.get(base, Vector2.INF)
-	if (who == null and voice == Vector2.INF) or spot.distance_to(voice if who == null else (who as Person).ground_pos) > APART:
+	if (who == null and voice == Vector2.INF) or spot.distance_to(voice if who == null else (who as Person).ground_pos) > _reach(s.row, APART):
 		return false
 	if is_instance_valid(_town):
 		_town.take_back(s.ids[i])

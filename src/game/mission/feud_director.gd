@@ -854,7 +854,7 @@ func _talk_patrols(cast: TalkCast) -> void:
 func _talk_sees_running(m: Person, others: Array) -> bool:
 	return m.mind in HarvestDirector.GUARD_MINDS and not m.held_by_god() and others.any(func(v: Variant) -> bool:
 		return (v as Person).mind in [Person.Mind.PANIC, Person.Mind.FLEE] \
-			and (v as Person).ground_pos.distance_to(m.ground_pos) <= MissionTalk.APART)
+			and (v as Person).ground_pos.distance_to(m.ground_pos) <= MissionTalk.WIDE)
 
 
 ## A brawl runs and `p` stands too far from all of it to shout at anybody there.
@@ -865,7 +865,7 @@ func _talk_far_from_brawl(p: Person) -> bool:
 			continue
 		runs = true
 		for v: Variant in _talk_men(i, WATCH) + _talk_men(i, WARDENS):
-			if (v as Person).ground_pos.distance_to(p.ground_pos) <= MissionTalk.APART:
+			if (v as Person).ground_pos.distance_to(p.ground_pos) <= MissionTalk.WIDE:
 				return false
 	return runs
 

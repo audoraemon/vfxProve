@@ -502,6 +502,19 @@ static func _far(t) -> void:
 	_run(w, 3.0)
 	t.check(w.talk.loud == null and w.talk.played == 0, "too far apart: nothing")
 	_end(w)
+	# A row marked "wide": those who call to each other across one thing.
+	for off: float in [-0.5, 0.5]:
+		w = _world(2, MissionTalk.WIDE + off)
+		_two(w)
+		w.talk.rows = [_row(&"stage", &"preach", [_a("s1"), _h("s2")], {"wide": true})]
+		_begin(w)
+		w.cast.now[&"preach"] = true
+		_run(w, 12.0)
+		t.check(_said(w) == (["s1", "s2"] if off < 0.0 else []), "a wide row at %.1f: %s" % [MissionTalk.WIDE + off, _said(w)])
+		_end(w)
+	t.check(SceneText.problems(_row(&"stage", &"preach", [_a("No."), _h("No.")], {"wide": true}), [&"accuser", &"hesta"], [&"preach"]).is_empty(), "wide is allowed on two lines")
+	for bad: Dictionary in [_row(&"stage", &"preach", [_a("No.")], {"wide": true}), _row(&"stage", &"preach", [_a("No."), _h("No.")], {"wide": 1})]:
+		t.check(not SceneText.problems(bad, [&"accuser", &"hesta"], [&"preach"]).is_empty(), "wide is refused here: %s" % [bad])
 
 
 static func _old(t) -> void:
@@ -1605,7 +1618,7 @@ static func _hidden_and_over(t) -> void:
 
 ## M-R38: who answers must be near enough at each next line and when a quiet scene opens. A voice keeps its own rules.
 static func _answers_near(t) -> void:
-	var off := Vector2(MissionTalk.APART + 0.5, 0.0)
+	var off := Vector2(MissionTalk.STRAY + 0.5, 0.0)
 	var w := _world()
 	_two(w)
 	w.talk.rows = [_row(&"stage", &"preach", [_a("s1"), _h("s2")])]
@@ -1615,6 +1628,16 @@ static func _answers_near(t) -> void:
 	_stand(w.p[1], w.at + off)
 	_run(w, 8.0)
 	t.check(_said(w) == ["s1"] and w.talk.loud == null and w.town._lent.is_empty(), "the answerer has gone too far: %s" % [_said(w)])
+	_end(w)
+	w = _world()
+	_two(w)
+	w.talk.rows = [_row(&"stage", &"preach", [_a("s1"), _h("s2")])]
+	_begin(w)
+	w.cast.now[&"preach"] = true
+	_until(w, func() -> bool: return _say(w) == "s1")
+	_stand(w.p[1], w.at + Vector2(MissionTalk.STRAY - 0.5, 0.0))
+	_run(w, 8.0)
+	t.check(_said(w) == ["s1", "s2"], "one who walked a little still answers: %s" % [_said(w)])
 	_end(w)
 	# A quiet scene: at its opening, and between its lines.
 	for when: String in ["open", "line"]:

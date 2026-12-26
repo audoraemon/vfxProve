@@ -130,6 +130,29 @@ static func depth_slots(unit: String, shape: int, front_n: int, extra: int, bloc
 	return out
 
 
+## How far back the first and the last of those places are: depth_slots()[0].y and its last one's y, without laying them all.
+static func depth_rows(unit: String, shape: int, front_n: int, extra: int, block := false, max_cols := 0) -> Vector2:
+	if extra <= 0:
+		return Vector2.ZERO
+	var gy := BLOCK_GAP_Y if block else float(style(unit).gap_y)
+	if shape == Shape.COLUMN and not block:
+		gy *= 1.1
+	var dims := _depth_dims(unit, shape, front_n, extra, max_cols)
+	return Vector2(float(dims.y) * gy, float(dims.y + (extra - 1) / dims.x) * gy)
+
+
+## The grid of a company of our battle line (Crusade War 4, the Battle Line): `n` places in rows of `files`, at a block's gaps, each row filled from its middle outward. `seat0` places of the first row are
+## another squad's (the veterans' in the centre company): the first place here is the one after them. (x across, y back from the squad's own first row.)
+static func wide_slots(n: int, files: int, seat0 := 0) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var across := maxi(files, 1)
+	var order := _centre_out(across)
+	for k in n:
+		var seat := seat0 + k
+		out.append(Vector2((float(order[seat % across]) - float(across - 1) * 0.5) * BLOCK_GAP_X, float(seat / across) * BLOCK_GAP_Y))
+	return out
+
+
 ## The files of a row of ranks behind a front of `front_n` (what `depth_slots` uses; the ranks' `file_of` and `row_of` read them).
 static func depth_files(unit: String, shape: int, front_n: int, extra: int, max_cols := 0) -> int:
 	return _depth_dims(unit, shape, front_n, extra, max_cols).x
@@ -184,8 +207,21 @@ static func extent_ranked(unit: String, shape: int, n: int, extra: int, block :=
 	return hi - lo
 
 
+## The sizes found so far (extent): a battle asks for a few dozen of them, over and over.
+static var _extents := {}
+
+
 ## The size (x across, y back) of the `n` slots of `shape` for `unit`: what a battalion needs to set whole grids side by side (a line) or end to end (a column).
 static func extent(unit: String, shape: int, n: int, block := false, max_cols := 0) -> Vector2:
+	var ask := [unit, shape, n, block, max_cols]
+	var had: Variant = _extents.get(ask)
+	if had == null:
+		had = _extent_of(unit, shape, n, block, max_cols)
+		_extents[ask] = had
+	return had
+
+
+static func _extent_of(unit: String, shape: int, n: int, block: bool, max_cols: int) -> Vector2:
 	var s := slots(unit, shape, n, block, max_cols)
 	if s.is_empty():
 		return Vector2.ZERO

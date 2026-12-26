@@ -49,9 +49,18 @@ static func _seed(g: Vector2) -> int:
 func _process(delta: float) -> void:
 	_t += delta
 	_acc += delta
-	if _acc >= REDRAW:
+	if _acc >= REDRAW or not _drawn_for.encloses(_picture()):  # (the camera has gone on past what was drawn)
 		_acc = 0.0
 		queue_redraw()
+
+
+## The ground of the last draw: the picture and ROOM round it. What burns outside it is not drawn.
+var _drawn_for := Rect2()
+const ROOM := 200.0
+
+
+func _picture() -> Rect2:
+	return get_global_transform_with_canvas().affine_inverse() * get_viewport_rect()
 
 
 ## How many flames, smoke columns and embers one frame draws (the budget the tests read).
@@ -60,12 +69,15 @@ func counts() -> Dictionary:
 
 
 func _draw() -> void:
+	_drawn_for = _picture().grow(ROOM)
 	for s: Dictionary in _smokes:
-		_smoke(s)
+		if _drawn_for.intersects(Rect2(s.at + Vector2(-24.0, -RISE - 24.0), Vector2(100.0, RISE + 48.0))):
+			_smoke(s)
 	for f: Dictionary in _flames:
-		_flame(f)
+		if _drawn_for.intersects(Rect2(f.at + Vector2(-20.0, -20.0) * f.size, Vector2(40.0, 24.0) * f.size)):
+			_flame(f)
 	for f: Dictionary in _flames:
-		if f.embers:
+		if f.embers and _drawn_for.intersects(Rect2(f.at + Vector2(-12.0, -90.0), Vector2(52.0, 92.0))):
 			_embers(f)
 
 

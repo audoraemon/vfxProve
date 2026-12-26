@@ -1,5 +1,6 @@
 class_name VoiceOfGodFx
 extends FxTimeline
+const BPX62 := preload("res://src/core/bench_prof.gd")
 ## Voice of God (Dominion, Tier 5): one command, and the whole town obeys -- citizen, soldier, clergy, engineer; rank
 ## gives no resistance. For T_SPEAK the sky darkens and the Dominion sigil draws itself over the town; then the Voice
 ## speaks, and the command (the cast's mode; Targeting's Q and E) is laid on everyone out in the open as a wave sweeps
@@ -405,9 +406,22 @@ class Word extends Node2D:
 	var fx: VoiceOfGodFx
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX62.begin()
+		_process__raw(_delta)
+		BPX62.add(&"p:voice_of_god/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX62.begin()
+		_draw__raw()
+		BPX62.add(&"d:voice_of_god/in", t__)
+		BPX62.count(&"nd:voice_of_god/in")
+
+
+	func _draw__raw() -> void:
 		var sky := fx.sky_point()
 		for r: Array in fx._reached:
 			var k := 1.0 - (fx.t - float(r[1])) / THREAD_SECONDS

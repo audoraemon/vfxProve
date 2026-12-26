@@ -1,5 +1,6 @@
 class_name GraveTideFx
 extends FxTimeline
+const BPX37 := preload("res://src/core/bench_prof.gd")
 ## Grave Tide (Death, Tier V; the second review's city-wide grave burst, rulings R41-R45): a click, once a descent. The
 ## graves of the whole city burst, and the dead storm every district. Always castable: no body is needed.
 ## - The graves (grave_spots(), R41: by rule, no luck): every district's centre, then its points a quarter and three
@@ -868,9 +869,22 @@ class Bones extends Node2D:
 		position = to.round()
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX37.begin()
+		_process__raw(_delta)
+		BPX37.add(&"p:grave_tide/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX37.begin()
+		_draw__raw()
+		BPX37.add(&"d:grave_tide/in", t__)
+		BPX37.count(&"nd:grave_tide/in")
+
+
+	func _draw__raw() -> void:
 		if not is_instance_valid(fx) or from.is_empty():
 			return
 		for i in BONES:
@@ -916,6 +930,12 @@ class SlamMark extends Node2D:
 		_cracks = GraveTideFx.slam_cracks(turn, reach)
 
 	func _process(delta: float) -> void:
+		var t__ := BPX37.begin()
+		_process__raw(delta)
+		BPX37.add(&"p:grave_tide/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		age += delta
 		if age >= SLAM_CRACK_FOR:
 			queue_free()
@@ -923,6 +943,13 @@ class SlamMark extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX37.begin()
+		_draw__raw()
+		BPX37.add(&"d:grave_tide/in", t__)
+		BPX37.count(&"nd:grave_tide/in")
+
+
+	func _draw__raw() -> void:
 		var fade := clampf(SLAM_CRACK_FOR - age, 0.0, 1.0)
 		var run := clampf(age / 0.12, 0.0, 1.0)
 		for line in _cracks:
@@ -949,6 +976,12 @@ class GravePit extends Node2D:
 	var age := 0.0
 
 	func _process(delta: float) -> void:
+		var t__ := BPX37.begin()
+		_process__raw(delta)
+		BPX37.add(&"p:grave_tide/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		age += delta
 		if age >= life:
 			queue_free()
@@ -957,6 +990,13 @@ class GravePit extends Node2D:
 			modulate.a = clampf((life - age) / FADE, 0.0, 1.0)
 
 	func _draw() -> void:
+		var t__ := BPX37.begin()
+		_draw__raw()
+		BPX37.add(&"d:grave_tide/in", t__)
+		BPX37.count(&"nd:grave_tide/in")
+
+
+	func _draw__raw() -> void:
 		var hole := PackedVector2Array()
 		var rim := PackedVector2Array()
 		for i in 12:

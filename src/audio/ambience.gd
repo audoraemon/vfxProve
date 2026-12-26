@@ -1,5 +1,6 @@
 class_name Ambience
 extends Node
+const BPX1 := preload("res://src/core/bench_prof.gd")
 ## The town's own sound between the events (natural sound pass 2): a looped bed for the time of day -- by day the town at
 ## a distance, birds and a breeze; by night crickets, wind and the town far off -- a fire bed that swells with how much
 ## of the town is burning, and now and then a call somewhere near the camera, a bird by day, by night a call or a
@@ -139,6 +140,12 @@ func stop() -> void:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX1.begin()
+	_process__raw(delta)
+	BPX1.add(&"p:ambience", t__)
+
+
+func _process__raw(delta: float) -> void:
 	if _stopped or _crowd == null:
 		return
 	var night: bool = TownLook.active == Town.Look.NIGHT

@@ -1,5 +1,6 @@
 class_name TownFloor
 extends Node2D
+const BPX128 := preload("res://src/core/bench_prof.gd")
 ## Aldermere's ground after concepts/TOWN REF/Town Visual Upgrade.png, at the Scale reference's size:
 ## - outside the walls, a warm meadow in organic patches, darker under the forest, with dirt trails winding through;
 ## - dirt roads out of the gates;
@@ -83,12 +84,25 @@ class RiverGlints extends Node2D:
 	var _next := 0.0
 
 	func _process(delta: float) -> void:
+		var t__ := BPX128.begin()
+		_process__raw(delta)
+		BPX128.add(&"p:town_floor/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		_time += delta
 		if _time >= _next:
 			_next = _time + STEP
 			queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX128.begin()
+		_draw__raw()
+		BPX128.add(&"d:town_floor/in", t__)
+		BPX128.count(&"nd:town_floor/in")
+
+
+	func _draw__raw() -> void:
 		for r: Rect2 in glints(_time):
 			draw_rect(r, Color(0.82, 0.94, 1.0, 0.6))
 
@@ -122,6 +136,13 @@ class GroundPaint extends Node2D:
 	var floor_node: TownFloor
 
 	func _draw() -> void:
+		var t__ := BPX128.begin()
+		_draw__raw()
+		BPX128.add(&"d:town_floor/in", t__)
+		BPX128.count(&"nd:town_floor/in")
+
+
+	func _draw__raw() -> void:
 		floor_node.paint_ground(self)
 
 
@@ -130,6 +151,13 @@ class DetailPaint extends Node2D:
 	var floor_node: TownFloor
 
 	func _draw() -> void:
+		var t__ := BPX128.begin()
+		_draw__raw()
+		BPX128.add(&"d:town_floor/in", t__)
+		BPX128.count(&"nd:town_floor/in")
+
+
+	func _draw__raw() -> void:
 		floor_node.paint_detail(self)
 
 
@@ -147,6 +175,13 @@ class BandPaint extends Node2D:
 	var to := 1.0
 
 	func _draw() -> void:
+		var t__ := BPX128.begin()
+		_draw__raw()
+		BPX128.add(&"d:town_floor/in", t__)
+		BPX128.count(&"nd:town_floor/in")
+
+
+	func _draw__raw() -> void:
 		match part:
 			Part.GROUND:
 				floor_node._band_ground(self, TownFloor.band_strips()[strip], from, to)
@@ -285,6 +320,13 @@ func rebake() -> void:
 
 
 func _draw() -> void:
+	var t__ := BPX128.begin()
+	_draw__raw()
+	BPX128.add(&"d:town_floor", t__)
+	BPX128.count(&"nd:town_floor")
+
+
+func _draw__raw() -> void:
 	if _texture == null:
 		paint_ground(self)
 		return

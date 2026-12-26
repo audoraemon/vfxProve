@@ -1,5 +1,6 @@
 class_name DragonSprite
 extends Node2D
+const BPX71 := preload("res://src/core/bench_prof.gd")
 ## Fire dragon from PixelLab PixMiniMax clips (assets/pixellab/dragon_video), locked facing south-east
 ## (screen down-right) like the concept: a 16-frame idle loop and a roar clip (head lowers, jaws open, head
 ## turns left to right, head rises) with no fire of its own, so the procedural flame jet is the only fire.
@@ -48,6 +49,12 @@ func breathe(inhale: float, fire: float, recover: float) -> void:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX71.begin()
+	_process__raw(delta)
+	BPX71.add(&"p:dragon_sprite", t__)
+
+
+func _process__raw(delta: float) -> void:
 	_time += delta
 	if _breath_t >= 0.0:
 		_breath_t += delta
@@ -97,6 +104,13 @@ func mouth_at(idx: int) -> Vector2:
 
 
 func _draw() -> void:
+	var t__ := BPX71.begin()
+	_draw__raw()
+	BPX71.add(&"d:dragon_sprite", t__)
+	BPX71.count(&"nd:dragon_sprite")
+
+
+func _draw__raw() -> void:
 	if rise <= 0.01 or fade <= 0.01:
 		return
 	modulate.a = fade

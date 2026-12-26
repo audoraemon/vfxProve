@@ -1,5 +1,6 @@
 class_name SolarisPit
 extends Node2D
+const BPX83 := preload("res://src/core/bench_prof.gd")
 ## The hole the Light of Solaris leaves: a pit of the beam's radius, burned straight down, that stays for the rest of
 ## the mission. The ground round it stays walkable and nobody knows to avoid it: whoever steps in falls and is gone
 ## (damage kind `pit`). It glows molten at first and cools to bare rock. It is drawn in the world layer, sorted at its
@@ -75,6 +76,12 @@ func move_to(g: Vector2) -> void:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX83.begin()
+	_process__raw(delta)
+	BPX83.add(&"p:solaris_pit", t__)
+
+
+func _process__raw(delta: float) -> void:
 	advance(delta)
 
 

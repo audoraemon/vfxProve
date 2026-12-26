@@ -1,5 +1,6 @@
 class_name OathboundFx
 extends FxTimeline
+const BPX60 := preload("res://src/core/bench_prof.gd")
 ## Oathbound (Dominion, Tier III): a lasting task. Up to MAX_BOUND people nearest the click (PICK_R) -- any role -- are
 ## bound for OATH_TIME, held by WILL: no evacuation, duty or regrouping calls them away, though a danger on top of
 ## them still breaks it. The task is the cast's mode:
@@ -76,12 +77,25 @@ class Chains extends Node2D:
 	var fx: OathboundFx
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX60.begin()
+		_process__raw(_delta)
+		BPX60.add(&"p:oathbound/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		if fx.t > CHAIN_SECONDS:
 			queue_free()
 			return
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX60.begin()
+		_draw__raw()
+		BPX60.add(&"d:oathbound/in", t__)
+		BPX60.count(&"nd:oathbound/in")
+
+
+	func _draw__raw() -> void:
 		var k := clampf(fx.t / CHAIN_SECONDS, 0.0, 1.0)
 		var r := lerpf(16.0, 5.0, k)
 		for p in fx.bound:

@@ -1,5 +1,6 @@
 class_name CongregationFx
 extends FxTimeline
+const BPX57 := preload("res://src/core/bench_prof.gd")
 ## Divine Congregation (Dominion): two clicks -- the first the gathering place (origin: a building, a plaza, any spot of
 ## ground), the second the middle of a district-wide circle of RADIUS. Every citizen in the circle, nearest first up to
 ## MAX_TARGETS and the place's TARGET_CAPACITY, is compelled (Person.compel(): Mind.COMPELLED, Intent.GATHER) to walk
@@ -237,9 +238,22 @@ class Strands extends Node2D:
 	var fx: CongregationFx
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX57.begin()
+		_process__raw(_delta)
+		BPX57.add(&"p:divine_congregation/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX57.begin()
+		_draw__raw()
+		BPX57.add(&"d:divine_congregation/in", t__)
+		BPX57.count(&"nd:divine_congregation/in")
+
+
+	func _draw__raw() -> void:
 		var sp := Iso.ground_to_screen(fx.place_at)
 		var k := clampf(1.0 - fx.t / STRAND_SECONDS, 0.0, 1.0)
 		if k > 0.0:
@@ -259,6 +273,13 @@ class Debug extends Node2D:
 	var fx: CongregationFx
 
 	func _draw() -> void:
+		var t__ := BPX57.begin()
+		_draw__raw()
+		BPX57.add(&"d:divine_congregation/in", t__)
+		BPX57.count(&"nd:divine_congregation/in")
+
+
+	func _draw__raw() -> void:
 		var c := Iso.ground_to_screen(fx.center)
 		var axes := Iso.radius_to_screen(RADIUS)
 		var pts := PackedVector2Array()

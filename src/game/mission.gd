@@ -1,5 +1,6 @@
 class_name Mission
 extends Node2D
+const BPX96 := preload("res://src/core/bench_prof.gd")
 ## One mission of Kingdoms Amid Kataclysm: the battlefield, the town of Aldermere, its people, the rules, the
 ## aiming and the HUD. The player picks a power with 1-6, clicks or drags to cast it, pans with WASD or the
 ## middle button and zooms with the wheel. R starts a fresh mission. Milestone 4 puts the Title, Prepare,
@@ -1929,6 +1930,12 @@ func _mood() -> StringName:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX96.begin()
+	_process__raw(delta)
+	BPX96.add(&"p:mission", t__)
+
+
+func _process__raw(delta: float) -> void:
 	if not started():
 		return
 	if not _ending:

@@ -1,5 +1,6 @@
 class_name Hud
 extends Control
+const BPX140 := preload("res://src/core/bench_prof.gd")
 ## The in-mission HUD (spec §5): the clock above, the objectives to the left, the city's state to the right,
 ## banners across the middle, Cael's lines (v0.10 M5, spec §5.2: what a Night 2 director has him say) on a plate of their
 ## own under them, and the slots below (v0.08: no Divine Power bar -- none is spent in a mission). A mission
@@ -211,7 +212,7 @@ var _caption := ""
 ## every frame while the rest of the HUD stays a still picture (a whole-HUD redraw a frame cost Last Judgement, which
 ## always tags its Citadel, ~0.7 ms). It redraws only when what it shows has changed (_tag_signature()).
 var _tag_layer: Control
-var _tags_drawn := ""
+var _tags_drawn := []
 ## The pause menu is up over this HUD (set_pause_hidden): the map's tags and Cael's plate stay out of sight, so no word of theirs shows through or beside the menu's buttons.
 var _pause_hidden := false
 ## What the drawing helpers draw on: the HUD, or the tag layer while it draws (_draw_tag_layer()).
@@ -326,12 +327,18 @@ func _on_scale(_lay: Dictionary) -> void:
 
 func _relayout() -> void:
 	_drawn = ""
-	_tags_drawn = ""
+	_tags_drawn = []
 	_name_lines.clear()
 	queue_redraw()
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX140.begin()
+	_process__raw(delta)
+	BPX140.add(&"p:hud", t__)
+
+
+func _process__raw(delta: float) -> void:
 	advance(delta)
 
 
@@ -1804,24 +1811,23 @@ func _signature() -> String:
 
 
 ## What the tag layer shows, in short (board tags): the camera, the screen and every tag's fields -- everything
-## tag_layout() lays the tags out from. "" with nothing tagged.
-func _tag_signature(with_stack := true) -> String:
+## tag_layout() lays the tags out from. Empty with nothing tagged. The values themselves: written out as a text they cost as much as drawing the tags.
+func _tag_signature(with_stack := true) -> Array:
 	var tags := all_tags()
 	if tags.is_empty():
-		return ""
+		return []
 	var xf := _world_xf()
 	# v0.11 M6: the stack is the layout's keepout, so the layer redraws when its size changes (a wish row comes or goes); the final
 	# review: the strip and the slot bar are placed for the labels, so the same for them (`with_stack` false leaves all three out).
-	var out := "%s|%s|%s" % [xf, _view(), stack_rect() if with_stack else Rect2()]
+	var out := [xf, _view(), stack_rect() if with_stack else Rect2()]
 	if with_stack:
-		out += "|%s|%s|%s" % [events_rect(_view().x), slots_rect(), overlay_rects()]
+		out.append_array([events_rect(_view().x), slots_rect(), overlay_rects()])
 	# v0.11.1 §3: which bare arrow the mouse is over (from the last layout: one frame late, no layout needed here) and whether all show.
-	out += "|%s|%d" % [details, hovered_arrow(_layout, _hover_point())]
+	out.append_array([details, hovered_arrow(_layout, _hover_point())])
 	for t in tags:
-		out += "|%s%s%s%s%s%s%s%s%s%d" % [t.at, t.color.to_html(), t.label, t.rise, t.lift, t.size, t.edge, t.outline, t.valid(),
-			roundi(t.ring * 48.0)]  # god P3: a ring filling (a grip on a standing captive) redraws the layer
-		if t.who != null:
-			out += "@%s" % tag_point(t, xf)  # the body as drawn (a lift, a sort bias) moves its diamond
+		out.append_array([t.at, t.color.to_rgba32(), t.label, t.rise, t.lift, t.size, t.edge, t.outline, t.valid(),
+			roundi(t.ring * 48.0),  # god P3: a ring filling (a grip on a standing captive) redraws the layer
+			tag_point(t, xf) if t.who != null else null])  # the body as drawn (a lift, a sort bias) moves its diamond
 	return out
 
 
@@ -1857,6 +1863,13 @@ func _draw_tag_layer() -> void:
 
 
 func _draw() -> void:
+	var t__ := BPX140.begin()
+	_draw__raw()
+	BPX140.add(&"d:hud", t__)
+	BPX140.count(&"nd:hud")
+
+
+func _draw__raw() -> void:
 	# Before the first layout pass a Control can still be 0 wide, and this one is centred on the screen.
 	var w := _view().x
 	_frame_wishes = _build_wish_rows()  # v0.11.1: the wish rows are built once a draw, not once a plate

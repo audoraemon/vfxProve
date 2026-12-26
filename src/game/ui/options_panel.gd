@@ -1,5 +1,6 @@
 class_name OptionsPanel
 extends Control
+const BPX143 := preload("res://src/core/bench_prof.gd")
 ## The Options panel (v0.11.2, spec §2.1): three volume bars of ten steps -- Music, Sounds, Interface -- the Zoom out bar (how far the camera may pull back) and
 ## the Short transitions tick box (the descend transition: no vortex and no dive, TOGGLES) and the Town talk one -- over the pause menu or the title. A change applies at once; closing saves. It lives under whichever menu opened it and eats every click and
 ## key while it is open, so the menu below it does nothing: Esc closes the panel and never resumes the mission.
@@ -289,6 +290,13 @@ func _pick(p: Vector2) -> void:
 
 
 func _draw() -> void:
+	var t__ := BPX143.begin()
+	_draw__raw()
+	BPX143.add(&"d:options_panel", t__)
+	BPX143.count(&"nd:options_panel")
+
+
+func _draw__raw() -> void:
 	if _settings == null:
 		return
 	draw_rect(UiScale.backdrop_of(self), Color(0.0, 0.0, 0.0, 0.55))

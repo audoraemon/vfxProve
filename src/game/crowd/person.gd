@@ -775,6 +775,8 @@ func frame(delta: float) -> void:
 	if BenchProf.on:
 		BenchProf.count(&"people_ticked")
 	tick(delta)
+	if elbow_moving:
+		ElbowRoom.glide(self, delta)
 	_refresh(delta)
 
 

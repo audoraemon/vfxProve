@@ -62,7 +62,9 @@ func _look(m: Mission, what: String, seconds: float) -> void:
 			for f in int(60.0 / ElbowRoom.HZ):
 				await process_frame
 				var g0 := Time.get_ticks_usec()
-				room._walk(1.0 / 60.0)
+				for p: Variant in room._who:
+					if is_instance_valid(p) and p.elbow_moving:
+						ElbowRoom.glide(p, 1.0 / 60.0)
 				walk += Time.get_ticks_usec() - g0
 			var t0 := Time.get_ticks_usec()
 			room._gather()

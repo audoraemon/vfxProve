@@ -91,8 +91,6 @@ var _first := PackedInt32Array()
 var _after := PackedInt32Array()
 ## The next to look about him (_process() has everyone look once, a few a frame).
 var _next := 0
-## Those whose step aside is being drawn.
-var _moving: Array = []
 ## Who may come near the one who looks: how far off they are and how fast they close (in bodies), from when until when, and what a pixel is
 ## in bodies of theirs and his.
 var _n := 0
@@ -123,8 +121,6 @@ func setup(crowd: Crowd, in_town := true) -> ElbowRoom:
 func _process(delta: float) -> void:
 	if not _live():
 		return
-	if not _moving.is_empty():
-		_walk(delta)
 	_owed += delta
 	if _next < _who.size():
 		var last := mini(_next + maxi(ceili(_who.size() * delta * HZ * 1.5), 4), _who.size())
@@ -146,43 +142,41 @@ func step(delta: float) -> void:
 	while _next < _who.size():
 		_look(_next)
 		_next += 1
-	_walk(delta)
+	for p: Variant in _who:
+		if is_instance_valid(p) and p.elbow_moving:
+			glide(p, delta)
 
 
 func _live() -> bool:
 	return is_instance_valid(_crowd) and _crowd._field != null and not _crowd.is_frozen()
 
 
-## Draws everybody who is on his way aside a little farther along it, every frame, at the pace he was given. One who stands takes steps, and
-## looks where he goes.
-func _walk(delta: float) -> void:
-	var n := 0
-	for p: Variant in _moving:
-		if not is_instance_valid(p):
-			continue
-		if p.state != DummyEnemy.State.WANDER or p._frozen > 0.0 or p._down_left > 0.0:
-			p.elbow_to = p.elbow
-		if p.elbow == p.elbow_to:
-			p.elbow_moving = false
-			p.elbow_face = -1
-			continue
-		var pace: float = p.elbow_speed
-		if not _on_his_way(p):
-			var rest: Vector2 = p.elbow_to - p.elbow
-			pace = _over(rest, STEP)
-			if p.elbow_face >= 0 or rest.length_squared() > LEGS * LEGS:
-				p.show_walk(0.1)
-				if p.elbow_face < 0:
-					var right: bool = rest.x > 0.0 if absf(rest.x) > 1.0 else p._facing > 0
-					p.elbow_face = (PeopleArt.Facing.NE if right else PeopleArt.Facing.NW) if rest.y < -1.0 \
-						else (PeopleArt.Facing.SE if right else PeopleArt.Facing.SW)
-		else:
-			p.elbow_face = -1
-		p.elbow = p.elbow.move_toward(p.elbow_to, pace * delta)
-		p._sync_drawn()
-		_moving[n] = p
-		n += 1
-	_moving.resize(n)
+## Draws one who is on his way aside (elbow_moving) a little farther along it, at the pace he was given. One who stands takes steps, and looks
+## where he goes. Person.frame() calls it right after his own step, for the same span of time: he is drawn at whole pixels, and if his step
+## aside moved between his own steps (a calm walker takes one every second frame) he would go a pixel on and a pixel back: he would shake.
+static func glide(p: Person, delta: float) -> void:
+	if p.state != DummyEnemy.State.WANDER or p._frozen > 0.0 or p._down_left > 0.0:
+		p.elbow_to = p.elbow
+	if p.elbow == p.elbow_to:
+		p.elbow_moving = false
+		p.elbow_face = -1
+		return
+	var pace := p.elbow_speed
+	if _on_his_way(p):
+		p.elbow_face = -1
+		if p._still_t > 0.0:  # he misses a step at a bend of his route: so does this
+			return
+	else:
+		var rest := p.elbow_to - p.elbow
+		pace = _over(rest, STEP)
+		if p.elbow_face >= 0 or rest.length_squared() > LEGS * LEGS:
+			p.show_walk(0.1)
+			if p.elbow_face < 0:
+				var right := rest.x > 0.0 if absf(rest.x) > 1.0 else p._facing > 0
+				p.elbow_face = (PeopleArt.Facing.NE if right else PeopleArt.Facing.NW) if rest.y < -1.0 \
+					else (PeopleArt.Facing.SE if right else PeopleArt.Facing.SW)
+	p.elbow = p.elbow.move_toward(p.elbow_to, pace * delta)
+	p._sync_drawn()
 
 
 ## `speed` cells a second over the ground is so many pixels a second on the screen when one goes `way`: the ground is seen at a slant.
@@ -198,9 +192,8 @@ func _send(p: Person, to: Vector2, pace: float) -> void:
 	if pace == INF:
 		p.elbow = to
 		p._sync_drawn()
-	elif to != p.elbow and not p.elbow_moving:
+	elif to != p.elbow:
 		p.elbow_moving = true
-		_moving.append(p)
 
 
 ## Everyone in the open and on the screen, and the square he is in.
@@ -286,7 +279,7 @@ func _hovers(p: Person, g: Vector2) -> bool:
 
 
 ## Whether he walks. He misses a tick at a waypoint; where he has arrived he pauses, and already knows where he will go next.
-func _on_his_way(p: Person) -> bool:
+static func _on_his_way(p: Person) -> bool:
 	return p._still_t < STILL and p._idle <= 0.0
 
 

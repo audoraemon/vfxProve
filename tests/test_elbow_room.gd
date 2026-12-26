@@ -14,6 +14,7 @@ static func run(t) -> void:
 	_side_by_side(t)
 	_arrives(t)
 	_in_the_press(t)
+	_no_shaking(t)
 	_own_places(t)
 	_open_ground(t)
 	_alone(t)
@@ -96,6 +97,8 @@ static func _tread(p: Person, way: Vector2) -> void:
 	p.ground_pos += way * p.walk_speed / 60.0
 	p._still_t = 0.0
 	p._sync_position()
+	if p.elbow_moving:
+		ElbowRoom.glide(p, 1.0 / 60.0)
 
 
 ## How `people`, going the `ways` they go, are drawn for `seconds`, frame by frame as it is played: [how near they came (bodies), the
@@ -341,3 +344,40 @@ static func _in_the_press(t) -> void:
 			asides[[people[0].elbow_to, people[1].elbow_to]] = true
 	t.check(_nearest(people) > 0.65 and asides.size() == 1, "two in the press take a place each and keep it (%.2f, %d places)" % [_nearest(people), asides.size()])
 	_end(w)
+
+
+## A calm walker steps every second frame (Person.CALM_EVERY). His step aside must move with that step, never between: else the picture, which
+## goes by whole pixels, goes a pixel on and a pixel back, and he shakes as he walks (the user saw it, 2026-12-26).
+static func _no_shaking(t) -> void:
+	for way: Vector2 in [Vector2(1.0, 0.0), Vector2(0.0, 1.0), Vector2(1.0, 1.0).normalized(), Vector2(1.0, -1.0).normalized()]:
+		var w := _town(2, GREEN)
+		var room: ElbowRoom = w[2]
+		var p: Person = w[3][0]
+		var stands: Person = w[3][1]
+		stands.ground_pos = w[4]
+		stands._still_t = 9.0
+		_walk(p, w[4] - way * 2.0, w[4] + way * 2.0)
+		p._sync_position()
+		var saw := p.foot_px().round()
+		var last := [0, 0]
+		var when := [-99, -99]
+		var shakes := 0
+		var aside := 0.0
+		for f in 180:
+			Person.frame_no = f
+			if p._idle > 0.0:
+				break
+			p.frame(1.0 / 60.0)
+			room._process(1.0 / 60.0)
+			var now := p.foot_px().round()
+			for a in 2:
+				var went := int(signf(now[a] - saw[a]))
+				if went != 0:
+					shakes += int(last[a] == -went and f - when[a] <= 20)
+					last[a] = went
+					when[a] = f
+			saw = now
+			aside = maxf(aside, p.elbow.length())
+		Person.frame_no = -1
+		t.check(aside > 3.0 and shakes <= 1, "going %s round somebody he does not shake (%d times; %.1f px aside)" % [way, shakes, aside])
+		_end(w)

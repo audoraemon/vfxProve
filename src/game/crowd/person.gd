@@ -292,6 +292,8 @@ var elbow_at := Vector2.INF
 var elbow_way := Vector2.INF
 ## The facing (PeopleArt.Facing) he shows while he takes steps aside from where he stands, else -1.
 var elbow_face := -1
+## And the way he looks as he stands about with others or before a stall (PeopleArt.Facing), or -1: as the rules have it.
+var elbow_gaze := -1
 ## The move a written scene asks of him while somebody speaks (a place in PeopleArt.ANIMS), below 0 for none; act_on() and
 ## act_off() set it. Drawing only, never read by the brain: it shows while he stands and nothing else has his body.
 var acting := -1
@@ -718,6 +720,22 @@ static var EASE := 0.25
 static var PULL := 0.5
 ## How far (as a share of his pace) he has to go up or down, left or right, before he turns his face that way.
 static var FACE_EDGE := 0.25
+## A soldier in the lines of a battle keeps his footing in the picture (`_firm`) while the rules have him step to and fro about it, no farther
+## off than FOOTING (world pixels, up and down the screen counted double: the ground is seen at a slant). He gets it when he has hardly come
+## along (FIRM pixels a second) for all his steps of the last SWAY seconds (`_come`).
+static var FOOTING := 14.0
+static var FIRM := 7.0
+static var SWAY := 0.6
+## One of the lines who goes no faster than this (pixels a second), or is carried in his block, keeps his face to the foe; and how far his foe
+## has to be to one side, as a share of the way to him, before he turns his head there.
+const BACKS_OFF := 40.0
+const FOE_EDGE := 0.35
+## One whose squad carries him faster than this (pixels a second) is drawn walking.
+const CARRIED_WALKS := 8.0
+var _firm := false
+var _come := Vector2.ZERO
+## How far his squad has carried him since his last frame (world pixels): be_carried().
+var _carried := Vector2.ZERO
 ## How far beside his feet he is drawn, and how his picture moves (world pixels a second): _walk_evenly().
 var _lead := Vector2.ZERO
 var _run := Vector2.ZERO
@@ -802,8 +820,8 @@ func frame(delta: float) -> void:
 	if every > 1:
 		_offscreen_delta += delta
 		if ((frame_no if frame_no >= 0 else Engine.get_process_frames() - frame_base) + stagger_key()) % every != 0:
-			if lag != _lead + _short:
-				lag = _lead + _short
+			if lag != _lead + _short - _carried:
+				lag = _lead + _short - _carried
 				_sync_drawn()
 			return
 		delta = _offscreen_delta
@@ -823,16 +841,32 @@ func frame(delta: float) -> void:
 		_placing = false
 		if _cut_len > 0.0 or _short != Vector2.ZERO:
 			_short = _short_cut(delta)
-		if ground_pos != was or elbow + _short != aside or _run != Vector2.ZERO or _lead != Vector2.ZERO:
+		if ground_pos != was or elbow + _short != aside or _run != Vector2.ZERO or _lead != Vector2.ZERO or _carried != Vector2.ZERO:
 			var d := ground_pos - was
-			_walk_evenly(Vector2((d.x - d.y) * 32.0, (d.x + d.y) * 16.0) + elbow + _short - aside, delta, every == CALM_EVERY)
+			_walk_evenly(Vector2((d.x - d.y) * 32.0, (d.x + d.y) * 16.0) + elbow + _short - aside + _carried, delta, every == CALM_EVERY)
 			lag += _short
+			if _carried != Vector2.ZERO:
+				_carried = Vector2.ZERO
+				if not _stride and not _firm and _run.length_squared() > CARRIED_WALKS * CARRIED_WALKS:
+					show_walk(0.12)  # he does not slide along on standing feet
 		_sync_drawn()
 	else:
 		tick(delta)
 		if elbow_moving:
 			ElbowRoom.glide(self, delta)
 	_refresh(delta)
+
+
+## His squad sets him on `to`, a little way off (WarSquad._lock()): he is there for the rules at once, and in the picture he walks it with
+## his own next step.
+func be_carried(to: Vector2) -> void:
+	if smooth and _seen:
+		var d := to - ground_pos
+		var step := Vector2((d.x - d.y) * 32.0, (d.x + d.y) * 16.0)
+		if step.length_squared() < MOST_LAG * MOST_LAG:
+			_carried += step
+			lag -= step
+	ground_pos = to
 
 
 ## Has him drawn walking evenly, though the rules step him unevenly: in this tick of `delta` seconds he went `step` (world pixels). His route
@@ -846,12 +880,18 @@ func _walk_evenly(step: Vector2, delta: float, halves: bool) -> void:
 		_short = Vector2.ZERO
 		_cut_len = 0.0
 		from = Vector2.ZERO
+		_firm = false
+		_come = Vector2.ZERO
+	elif side != 0 and not leash.is_empty() and _keeps_footing(from, step, delta):
+		_lead = from
+		_run = Vector2.ZERO
 	elif step != Vector2.ZERO or (_run != Vector2.ZERO and _goal != Vector2.INF and _idle <= 0.0 and state == State.WANDER and _still_t < 0.1):
 		if step != Vector2.ZERO:
 			_run = step / delta if _run == Vector2.ZERO else _run + (step / delta - _run) * minf(delta / EASE, 1.0)
 		_lead = (from + _run * delta) * maxf(1.0 - delta / PULL, 0.0)
-		if _lead.length_squared() > MOST_LEAD * MOST_LEAD:
-			_lead = _lead.normalized() * MOST_LEAD
+		var most := maxf(MOST_LEAD, from.length() - 20.0 * delta)  # (one who kept his footing may be farther off: he makes it up as he goes)
+		if _lead.length_squared() > most * most:
+			_lead = _lead.normalized() * most
 	else:
 		_run = Vector2.ZERO
 		_lead = _lead.move_toward(Vector2.ZERO, delta * 12.0)
@@ -859,7 +899,9 @@ func _walk_evenly(step: Vector2, delta: float, halves: bool) -> void:
 	# The way he faces: where the picture goes, and not over the shoulder and back for a hair's breadth. When he halts he keeps it until the
 	# rules turn him; after a step aside he looks the way he took it.
 	var own := (2 if _back else 0) + (1 if _facing > 0 else 0)
-	if elbow_face >= 0:
+	if side != 0 and not leash.is_empty() and (_firm or _carried != Vector2.ZERO or _run.length_squared() < BACKS_OFF * BACKS_OFF) and _face_foe():
+		pass
+	elif elbow_face >= 0:
 		_walk_face = elbow_face
 	elif _run == Vector2.ZERO or _still_t > 0.0 or state != State.WANDER:
 		if own != _own_face:
@@ -871,6 +913,36 @@ func _walk_evenly(step: Vector2, delta: float, halves: bool) -> void:
 		var up := _run.y < 0.0 if _run.y * _run.y > edge else _walk_face >= 2
 		_walk_face = (0 if right else 1) + (2 if up else 0)  # (PeopleArt.Facing)
 	_own_face = own
+
+
+## Whether he, a soldier of the lines, is drawn standing where he stood (`from`: that place, seen from where the rules have him now).
+func _keeps_footing(from: Vector2, step: Vector2, delta: float) -> bool:
+	_come += (step / delta - _come) * minf(delta / SWAY, 1.0)
+	var off := from.x * from.x + 4.0 * from.y * from.y
+	if _firm:
+		_firm = off < FOOTING * FOOTING
+	else:
+		_firm = off < FOOTING * FOOTING * 0.25 and _come.x * _come.x + 4.0 * _come.y * _come.y < FIRM * FIRM
+	return _firm
+
+
+## A soldier of the lines who stands or steps slowly looks at his foe, else the way his squad faces, and gives way without turning his back.
+## He does not turn his head for a hair's breadth. False: he has neither.
+func _face_foe() -> bool:
+	var off: Vector2
+	if is_instance_valid(fight_target):
+		off = Iso.ground_to_screen(fight_target.ground_pos - ground_pos) - _lead
+	elif stand_face != Vector2.INF:
+		off = Iso.ground_to_screen(stand_face) * 0.5
+	else:
+		return false
+	if _walk_face < 0:
+		_walk_face = (0 if _facing > 0 else 1) + (2 if _back else 0)
+	var edge := FOE_EDGE * sqrt(off.x * off.x + 4.0 * off.y * off.y)
+	var right := off.x > 0.0 if absf(off.x) > edge else _walk_face % 2 == 0
+	var up := off.y < 0.0 if absf(off.y) * 2.0 > edge else _walk_face >= 2
+	_walk_face = (0 if right else 1) + (2 if up else 0)
+	return true
 
 
 ## Calm or at a post, wandering, and nothing holding or tripping it (a soldier hurrying to its post is not): updated at
@@ -4158,6 +4230,11 @@ func _legs(count: int) -> float:
 	return 1.0 if soldier else pace * _leg_rate * float(count)
 
 
+## The way he is drawn facing now (PeopleArt.Facing).
+func drawn_facing() -> int:
+	return _sprite_pose_code() & 3
+
+
 ## _sprite_pose() folded into one int, frame << 7 | ANIMS index << 2 | facing: every person on screen asks for it every
 ## frame (_sprite_signature()), so it allocates nothing and reads its frame counts from the cached design table.
 func _sprite_pose_code() -> int:
@@ -4170,9 +4247,11 @@ func _sprite_pose_code() -> int:
 		facing = _walk_face
 	if crew_face != 0 and crew_show_left > 0.0 and crew_anim >= 0:
 		facing = PeopleArt.Facing.SE if crew_face > 0 else PeopleArt.Facing.SW
-	if elbow_face >= 0:
+	if elbow_face >= 0 and (side == 0 or leash.is_empty()):
 		facing = elbow_face
-	var striding := _stride or _life_t < walk_anim_until
+	var striding := (_stride and not _firm) or _life_t < walk_anim_until
+	if elbow_gaze >= 0 and not striding and mind == Mind.CALM:
+		facing = elbow_gaze
 	var anim := 0
 	var t := _anim
 	var span := 0.0

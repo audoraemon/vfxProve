@@ -1558,7 +1558,7 @@ const WHISPER_DASHES := 8
 
 ## The ground point a person (or an animal) is drawn at: a ring goes round whom the player sees, not round where he is counted.
 static func _feet(e: Variant) -> Vector2:
-	return (e as DummyEnemy).seen_ground() if e is DummyEnemy else e.ground_pos
+	return e.seen_ground() if e is DummyEnemy or e is Animal else e.ground_pos
 
 
 func _ring(at: Vector2, r: float, col: Color) -> void:

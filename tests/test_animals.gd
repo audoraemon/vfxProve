@@ -15,6 +15,8 @@ static func run(t) -> void:
 	_madness(t)
 	_gather_and_trance(t)
 	_stuck(t)
+	_no_treading(t)
+	_goes_evenly(t)
 	_night(t)
 	AnimalPack.enabled = false
 
@@ -198,7 +200,71 @@ static func _stuck(t) -> void:
 	CM._done(made)
 
 
+## In the picture (Person.smooth) a dog at somebody's heel, which steps in one frame and waits in the next, goes evenly and does not turn its
+## head to and fro; where it is by the rules is the same, and when it stops it is drawn there.
+static func _goes_evenly(t) -> void:
+	var at := []
+	for smooth in [false, true]:
+		var was := Person.smooth
+		Person.smooth = smooth
+		var made := CM._setup()
+		var pack: AnimalPack = (made[0] as Crowd).animals
+		var dog: Animal = pack.animals.filter(func(a: Animal) -> bool: return a.is_dog())[0]
+		pack.animals = [dog] as Array[Animal]
+		dog.state = Animal.State.TRANCE  # (the pack leaves it alone: the test steps it)
+		dog.spell_left = 0.0
+		var from := dog.ground_pos
+		var trail := PackedVector2Array()
+		var turns := 0
+		for i in 120:
+			var face := dog.facing
+			if i % 2 == 0:  # straight up the screen, a hair to the left and to the right in turns
+				dog.walk_to(dog.ground_pos + Vector2(-1.0, -1.0) + Vector2(0.02, -0.02) * (1.0 if i % 4 == 0 else -1.0), 1.0 / 60.0, null)
+			pack.step(1.0 / 60.0)
+			trail.append(dog.position)
+			turns += int(i > 10 and dog.facing != face)
+		at.append(dog.ground_pos)
+		if smooth:
+			var even := (trail[119] - trail[59]) / 60.0
+			var worst := 0.0
+			for i in range(60, 120):
+				worst = maxf(worst, (trail[i] - trail[i - 1] - even).length())
+			t.check(even.length() > 0.1 and worst < even.length() * 0.35, "a dog at heel goes evenly (at most %.2f px off its step of %.2f)" % [worst, even.length()])
+			t.check(turns == 0, "and looks where it goes (%d turns)" % turns)
+			for i in 60:
+				pack.step(1.0 / 60.0)
+			t.check(dog.position.distance_to(Iso.ground_to_screen(dog.ground_pos)) < 0.01, "when it stops it is drawn where it is")
+			dog.ground_pos = from + Vector2(3.0, 0.0)
+			pack.step(1.0 / 60.0)
+			t.check(dog.lag == Vector2.ZERO, "set down elsewhere it is there at once")
+		CM._done(made)
+		Person.smooth = was
+	t.check(at[0] == at[1], "and the rules have it in the same place either way")
+
+
 ## At night (the NIGHT look) dogs mostly lie down to sleep and keep near home; cats prowl, roaming farther than by day.
+## On a quiet day no dog or cat runs on the spot: one whose way leads it to and fro before a wall gives up and sits down.
+static func _no_treading(t) -> void:
+	var made := CM._setup()
+	var pack := (made[0] as Crowd).animals
+	var spot := {}  # animal -> [where it was, how long it has walked without getting away from there]
+	var longest := 0.0
+	var walked := 0.0
+	for i in 60 * 60:
+		pack.step(1.0 / 60.0)
+		for a in pack.animals:
+			if a._since_move != 0.0:
+				continue
+			walked += 1.0 / 60.0
+			if not spot.has(a) or a.ground_pos.distance_to(spot[a][0]) > 0.3:
+				spot[a] = [a.ground_pos, 0.0]
+			spot[a][1] += 1.0 / 60.0
+			longest = maxf(longest, spot[a][1])
+	t.check(walked > 20.0, "the animals walk about for a minute (%.0f s in all)" % walked)
+	t.check(longest < 3.0, "and none of them runs on the spot (%.1f s at the most)" % longest)
+	CM._done(made)
+
+
 static func _night(t) -> void:
 	var made := CM._setup()
 	var pack: AnimalPack = (made[0] as Crowd).animals

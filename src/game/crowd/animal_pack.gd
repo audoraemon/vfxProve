@@ -231,6 +231,8 @@ func step(delta: float) -> void:
 					a.queue_redraw()
 			Animal.State.TRANCE:
 				pass
+		if Person.smooth:
+			a.go_evenly(delta)
 
 
 func _wander(a: Animal, delta: float) -> void:

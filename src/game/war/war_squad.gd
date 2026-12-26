@@ -772,7 +772,7 @@ func _lock(delta: float) -> void:
 			p.show_walk(LOOK)
 		if hazards_live and hazard_check.is_valid() and not (hazard_check.call(np, np) as Dictionary).is_empty():
 			continue  # (CW4 B2: never onto ground inside a pit, a crack or fire: he holds at the lip)
-		p.ground_pos = np
+		p.be_carried(np)
 		p.held_on_post()
 		if d > LOCK_JUMP:  # only a real jump is a warp: the audit still sees a locked figure's pace
 			p.warps += 1

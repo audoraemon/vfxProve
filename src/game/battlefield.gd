@@ -295,7 +295,7 @@ func bench(label: String, seconds := 9.0) -> void:
 		BenchProf.on = true
 	var last := Time.get_ticks_usec()
 	var start := last
-	while Time.get_ticks_usec() - start < int(seconds * 1_000_000.0):
+	while frames < 540:
 		await get_tree().process_frame
 		var now := Time.get_ticks_usec()
 		var ms := (now - last) / 1000.0

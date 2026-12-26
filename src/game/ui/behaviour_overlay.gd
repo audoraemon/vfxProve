@@ -1,5 +1,6 @@
 class_name BehaviourOverlay
 extends Node
+const BPX132 := preload("res://src/core/bench_prof.gd")
 ## F4 (v0.04 debug): what the town's people are thinking. In the world, a ring under every citizen in its intent's
 ## colour; on screen, the alarm stage, the bell, the last stage changes, each gate's queue and the route score an
 ## average evacuee gives it, the garrison on the Citadel's ring (v0.09.1), the plague while anyone is sick, and for
@@ -27,6 +28,13 @@ class World extends Node2D:
 	var overlay: BehaviourOverlay
 
 	func _draw() -> void:
+		var t__ := BPX132.begin()
+		_draw__raw()
+		BPX132.add(&"d:behaviour_overlay/in", t__)
+		BPX132.count(&"nd:behaviour_overlay/in")
+
+
+	func _draw__raw() -> void:
 		overlay._draw_world(self)
 
 
@@ -34,6 +42,13 @@ class Readout extends Control:
 	var overlay: BehaviourOverlay
 
 	func _draw() -> void:
+		var t__ := BPX132.begin()
+		_draw__raw()
+		BPX132.add(&"d:behaviour_overlay/in", t__)
+		BPX132.count(&"nd:behaviour_overlay/in")
+
+
+	func _draw__raw() -> void:
 		overlay._draw_panel(self)
 
 
@@ -77,6 +92,12 @@ func _apply() -> void:
 
 
 func _process(_delta: float) -> void:
+	var t__ := BPX132.begin()
+	_process__raw(_delta)
+	BPX132.add(&"p:behaviour_overlay", t__)
+
+
+func _process__raw(_delta: float) -> void:
 	if shown:
 		_world.queue_redraw()
 		_panel.queue_redraw()

@@ -1,5 +1,6 @@
 class_name CorpseGuiseFx
 extends FxTimeline
+const BPX36 := preload("res://src/core/bench_prof.gd")
 ## Corpse Guise (Death, Tier III, quiet; spec 5.3): the MOST people nearest the click within MARK_R (by distance, a tie by
 ## instance id: no luck) pass as the walking dead for SPAN seconds. Each carries Person.statuses[&"guise"] = the seconds
 ## left, which this effect counts down and takes off at zero (or when it is cut short), so the guised are seen again the
@@ -296,6 +297,12 @@ class GuiseMark extends Node2D:
 			_head = PeopleArt.head_y(design)
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX36.begin()
+		_process__raw(_delta)
+		BPX36.add(&"p:corpse_guise/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		if fx == null or not is_instance_valid(fx) or not fx._keeps(who):
 			queue_free()
 			return
@@ -304,6 +311,13 @@ class GuiseMark extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX36.begin()
+		_draw__raw()
+		BPX36.add(&"d:corpse_guise/in", t__)
+		BPX36.count(&"nd:corpse_guise/in")
+
+
+	func _draw__raw() -> void:
 		if fx == null or not is_instance_valid(fx) or not fx._keeps(who):
 			return
 		var top := -_head

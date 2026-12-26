@@ -1,5 +1,6 @@
 class_name Decor
 extends Node2D
+const BPX10 := preload("res://src/core/bench_prof.gd")
 ## One small thing in town (a barrel, a garden, a tree...) standing in the y-sorted world. It has no per-frame
 ## work: it draws once through DecorArt and again only when a blast chars it or knocks it down. Its layer is dimmed
 ## with the ambient light (see Town), so it needs no lighting of its own. EnvironmentField hands it hits.
@@ -90,6 +91,13 @@ class LampGlass extends Node2D:
 		return _materials[key]
 
 	func _draw() -> void:
+		var t__ := BPX10.begin()
+		_draw__raw()
+		BPX10.add(&"d:decor/in", t__)
+		BPX10.count(&"nd:decor/in")
+
+
+	func _draw__raw() -> void:
 		if rect.has_area():
 			draw_rect(rect, Color.WHITE)
 
@@ -322,6 +330,13 @@ func hit(amount: float, damage_kind: StringName) -> void:
 
 
 func _draw() -> void:
+	var t__ := BPX10.begin()
+	_draw__raw()
+	BPX10.add(&"d:decor", t__)
+	BPX10.count(&"nd:decor")
+
+
+func _draw__raw() -> void:
 	var sc := ArtTuning.scale(tuning_key()) * scale_mul
 	if sc != 1.0:
 		# Scaled about the ground point it stands on (this node's origin).

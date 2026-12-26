@@ -1,5 +1,6 @@
 class_name PaleSerpentFx
 extends FxTimeline
+const BPX39 := preload("res://src/core/bench_prof.gd")
 ## The Pale Serpent (Death, Tier V; spec 5.7): a drag, once a descent. A vast feathered serpent -- white feathers over dark
 ## green scales, the novel's Death Consul -- bursts up out of the ground at the press over T_RISE, glides along the drag
 ## (LENGTH at most, MIN_LENGTH at least) over GLIDE, then loops once through the end, a circle of CIRCLE_R turned to the
@@ -957,6 +958,13 @@ class Piece extends Node2D:
 	var back := Vector2.LEFT
 
 	func _draw() -> void:
+		var t__ := BPX39.begin()
+		_draw__raw()
+		BPX39.add(&"d:pale_serpent/in", t__)
+		BPX39.count(&"nd:pale_serpent/in")
+
+
+	func _draw__raw() -> void:
 		if alpha <= 0.0:
 			return
 		var tint := Color(1.0, 1.0, 1.0, alpha)
@@ -1046,6 +1054,13 @@ class ShedSkin extends Node2D:
 	var pts: Array[Vector2] = []
 
 	func _draw() -> void:
+		var t__ := BPX39.begin()
+		_draw__raw()
+		BPX39.add(&"d:pale_serpent/in", t__)
+		BPX39.count(&"nd:pale_serpent/in")
+
+
+	func _draw__raw() -> void:
 		for g in pts:
 			PaleSerpentFx.disc(self, g, SKIN_HALF, SKIN_TINT)
 
@@ -1059,6 +1074,13 @@ class Shade extends Node2D:
 	var hole := 0.0
 
 	func _draw() -> void:
+		var t__ := BPX39.begin()
+		_draw__raw()
+		BPX39.add(&"d:pale_serpent/in", t__)
+		BPX39.count(&"nd:pale_serpent/in")
+
+
+	func _draw__raw() -> void:
 		if not is_instance_valid(fx):
 			return
 		if hole > 0.0:
@@ -1090,6 +1112,13 @@ class Fog extends Node2D:
 			puffs.pop_front()
 
 	func _draw() -> void:
+		var t__ := BPX39.begin()
+		_draw__raw()
+		BPX39.add(&"d:pale_serpent/in", t__)
+		BPX39.count(&"nd:pale_serpent/in")
+
+
+	func _draw__raw() -> void:
 		if not is_instance_valid(fx):
 			return
 		var now := fx.t
@@ -1142,11 +1171,24 @@ class Frost extends Node2D:
 		set_process(true)
 
 	func _process(delta: float) -> void:
+		var t__ := BPX39.begin()
+		_process__raw(delta)
+		BPX39.add(&"p:pale_serpent/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		step(delta)
 		if patches.is_empty():
 			queue_free()
 
 	func _draw() -> void:
+		var t__ := BPX39.begin()
+		_draw__raw()
+		BPX39.add(&"d:pale_serpent/in", t__)
+		BPX39.count(&"nd:pale_serpent/in")
+
+
+	func _draw__raw() -> void:
 		var rng := RandomNumberGenerator.new()
 		for q in patches:
 			var age := clock - float(q.born)
@@ -1190,6 +1232,13 @@ class SoulWisp extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX39.begin()
+		_draw__raw()
+		BPX39.add(&"d:pale_serpent/in", t__)
+		BPX39.count(&"nd:pale_serpent/in")
+
+
+	func _draw__raw() -> void:
 		var fade := clampf(_k * 6.0, 0.0, 1.0)
 		var n := _trail.size()
 		for j in range(n - 1, 0, -1):

@@ -1,5 +1,6 @@
 class_name CrackNet
 extends Node2D
+const BPX70 := preload("res://src/core/bench_prof.gd")
 ## Jagged glowing crack network on the ground: zig-zag cracks with side forks and splinters, drawn in screen pixels
 ## on the ground layer (see `place`): an additive orange glow bleeding onto the ground, a dark scorched rift, a
 ## molten fill and a white-hot core. The growth front runs white-hot while `progress` spreads it out; `heat` cools
@@ -50,6 +51,12 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX70.begin()
+	_process__raw(delta)
+	BPX70.add(&"p:crack_net", t__)
+
+
+func _process__raw(delta: float) -> void:
 	_time += delta
 	if redraw_every > 0.0 and progress >= 1.0:
 		_redraw_in -= delta
@@ -173,6 +180,13 @@ func _molten(d: float, front: float, w: float) -> Color:
 
 
 func _draw() -> void:
+	var t__ := BPX70.begin()
+	_draw__raw()
+	BPX70.add(&"d:crack_net", t__)
+	BPX70.count(&"nd:crack_net")
+
+
+func _draw__raw() -> void:
 	if progress <= 0.0 or fade <= 0.0:
 		return
 	var front := progress * reach

@@ -1,5 +1,6 @@
 class_name Citadel
 extends Node
+const BPX120 := preload("res://src/core/bench_prof.gd")
 ## The Royal Citadel: a fortress of nine real buildings (4 corner towers, 4 curtain walls, the central keep) sharing
 ## one hidden health pool. It loses at most `budget_per_second` of its health in any rolling second, so no single
 ## strike flattens it, and the soldiers rallied on its ring take a share of every hit off (v0.09.1). Every 10% lost
@@ -127,6 +128,12 @@ func advance(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX120.begin()
+	_process__raw(delta)
+	BPX120.add(&"p:citadel", t__)
+
+
+func _process__raw(delta: float) -> void:
 	advance(delta)
 
 

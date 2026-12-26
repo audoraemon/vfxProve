@@ -1,5 +1,6 @@
 class_name TheFarGateFx
 extends FxTimeline
+const BPX31 := preload("res://src/core/bench_prof.gd")
 ## The Far Gate (Passage, Tier V): a door of stars opens on the ground where the click lands -- or where an open passage
 ## (EnemyField.through) carries it -- and the town walks out of the night through it. A tall arch of night sky stands
 ## there; it takes T_OPEN to open, and then it stands open SPAN. At the moment it opens, the MAX_PEOPLE living people
@@ -424,6 +425,12 @@ class Door extends Node2D:
 	var seed_value := 0
 
 	func _process(delta: float) -> void:
+		var t__ := BPX31.begin()
+		_process__raw(delta)
+		BPX31.add(&"p:the_far_gate/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		flare = maxf(flare - delta * 2.5, 0.0)
 		queue_redraw()
 
@@ -452,6 +459,13 @@ class Door extends Node2D:
 		return q.y >= spring or q.distance_to(Vector2(0.0, spring)) <= r
 
 	func _draw() -> void:
+		var t__ := BPX31.begin()
+		_draw__raw()
+		BPX31.add(&"d:the_far_gate/in", t__)
+		BPX31.count(&"nd:the_far_gate/in")
+
+
+	func _draw__raw() -> void:
 		var now := fx.t
 		var open := fx.openness(now)
 		if open <= 0.0:
@@ -510,9 +524,22 @@ class StarPath extends Node2D:
 	var seed_value := 0
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX31.begin()
+		_process__raw(_delta)
+		BPX31.add(&"p:the_far_gate/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX31.begin()
+		_draw__raw()
+		BPX31.add(&"d:the_far_gate/in", t__)
+		BPX31.count(&"nd:the_far_gate/in")
+
+
+	func _draw__raw() -> void:
 		var now := fx.t
 		var a := fx.openness(now)
 		if a <= 0.0:

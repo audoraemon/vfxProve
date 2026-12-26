@@ -1,5 +1,6 @@
 class_name BonfireFx
 extends FxTimeline
+const BPX63 := preload("res://src/core/bench_prof.gd")
 ## The Feast of Lanterns' bonfire (v0.09, FestivalDirector): a stack of logs at `origin` burns for `extra.seconds`
 ## with flames and drifting embers over a warm, flickering ground light. Light only: it harms nobody, registers no
 ## threat, and neither stalls the frame (no impact frame, no hitstop) nor shakes the camera, so the scripted runs stay
@@ -44,6 +45,13 @@ func _fx_process(_delta: float) -> void:
 
 
 func _draw() -> void:
+	var t__ := BPX63.begin()
+	_draw__raw()
+	BPX63.add(&"d:bonfire", t__)
+	BPX63.count(&"nd:bonfire")
+
+
+func _draw__raw() -> void:
 	var at := Iso.ground_to_screen(origin).round()
 	draw_rect(Rect2(at + Vector2(-4, -3), Vector2(8, 2)), LOG_DARK)
 	draw_rect(Rect2(at + Vector2(-3, -4), Vector2(6, 1)), LOG_LIGHT)

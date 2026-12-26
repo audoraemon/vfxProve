@@ -1,5 +1,6 @@
 class_name LightField
 extends Node
+const BPX8 := preload("res://src/core/bench_prof.gd")
 ## Dynamic effect lights in ground space. Effects' ground light pools register here automatically,
 ## so buildings and enemies can be lit by explosions, beams and void glow.
 
@@ -143,6 +144,12 @@ func _lists_at(g: Vector2, with_static := true) -> Array:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX8.begin()
+	_process__raw(delta)
+	BPX8.add(&"p:light_field", t__)
+
+
+func _process__raw(delta: float) -> void:
 	_time += delta
 	var keep: Array[Dictionary] = []
 	var moving: Array[Dictionary] = []

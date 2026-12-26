@@ -203,7 +203,7 @@ const ROWS: Array = [
 	{"wish": "zealot", "when": &"half", "kind": &"stage", "needs": [&"open"], "say": [[&"wisher", "He still has that book. And my name."]]},
 	{"wish": "zealot", "when": &"granted", "kind": &"react", "say": [[&"wisher", "Nobody saw. Not even me."]]},
 	{"wish": "zealot", "when": &"granted", "kind": &"react", "say": [[&"wisher", "Halcyon can ask him now."]]},
-	{"wish": "zealot", "when": &"failed", "kind": &"react", "say": [[&"wisher", "Not like that. Not like that.", {"mood": &"sorrow"}]]},
+	{"wish": "zealot", "when": &"failed", "kind": &"react", "say": [[&"wisher", "That is not how I asked for it.", {"mood": &"sorrow"}]]},
 
 	# --- Turn the doubting priest ------------------------------------------------------------------------------------------------
 	{"wish": "priest", "when": &"open", "kind": &"stage", "say": [[&"wisher", "That priest stops in his prayers."], [&"wisher", "Finish one for him."]]},

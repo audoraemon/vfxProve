@@ -219,9 +219,11 @@ const TALK_MOMENTS: Array[StringName] = [&"street", &"yard", &"wall", &"market",
 	&"three_friends", &"vey_out", &"brask_out", &"one_out", &"both_out", &"shut", &"replaced", &"accused", &"wardens", &"march", &"council",
 	&"gathered"]
 const TALK_ROLES: Array[StringName] = [&"vey", &"veyman", &"sworn", &"brask", &"braskman", &"oren", &"councillor", &"stranger",
-	&"outspoken", &"arrested", &"warden", &"prisoner", &"friend", &"veyinside", &"standin", &"witness"]
+	&"outspoken", &"arrested", &"warden", &"prisoner", &"friend", &"veyinside", &"standin", &"witness", &"undecided", &"asker"]
 ## How near his wall beat Oren counts as on his wall (the talk's: not on a road to the council or back from a march).
 const TALK_WALL := 1.2
+## An undecided councillor and a stranger this near each other chat: his own stranger (STRANGER_OFF), never the other one's across the market.
+const TALK_PAIR := 3.0
 
 ## The night's layout stream (S15): a test sets it in Kit.world()'s `before`; else NightVariety.of(crowd, USURPER) at setup.
 var variety: NightVariety = null
@@ -1248,6 +1250,12 @@ func _talk_council(cast: TalkCast) -> void:
 			if not _seated:
 				cast.now[&"market"] = true
 	_talk_put(cast, &"stranger", strangers)
+	for p in councillors:
+		if _alive(p) and _ckind.get(p.get_instance_id(), &"") == &"undecided" and (cast.people.get(&"councillor", []) as Array).has(p):
+			for q in strangers:
+				if _alive(q) and q.ground_pos.distance_to(p.ground_pos) <= TALK_PAIR:
+					cast.put(&"undecided", p)
+					cast.put(&"asker", q)
 	var friends := supporters().size()
 	if friends >= 1:
 		cast.now[&"friend"] = true

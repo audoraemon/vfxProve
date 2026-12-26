@@ -13,6 +13,7 @@ extends SceneTree
 ## pairs of one second each, in one run, so that other work on the computer weighs on both alike. --calls (with --ab): first the draw
 ## calls the layer alone adds, only its `visible` changed. --pan: the camera sways PAN_REACH px left and right, PAN_TURN seconds a sweep.
 ## --calls without --ab: the same measure after every CALLS_EVERY lines said, so over a whole night (the words' glyph cache fills).
+## --room prints how long the words of each line were on the screen (they fold into a mark where no place is free of the tags).
 ## Uses no save file.
 
 ## Story -> [[clock, what is done], ...]; "end" ends the story before the night does. The night of a story whose first act is late is jumped forward
@@ -359,6 +360,8 @@ func _line(entry: Array, c: float) -> void:
 		var cast: TalkCast = _m._mission_talk._casts[1]
 		mine = " %s %s" % [cast.now.keys().filter(func(m: StringName) -> bool: return m in Wish.TALK_MOMENTS), cast.people.keys()]
 	print("  %s%s   %s%s" % [_watch.scene_line(c, entry), TalkWatch._apart(_m._mission_talk.loud), _watch.truth(), mine])
+	if "--room" in OS.get_cmdline_user_args():
+		await _room(entry)
 	if _out == "":
 		return
 	var up := Time.get_ticks_msec() + 500  # the bubble has come up
@@ -368,6 +371,21 @@ func _line(entry: Array, c: float) -> void:
 	await RenderingServer.frame_post_draw
 	_shots += 1
 	get_root().get_texture().get_image().save_png("%s_%03d_%s.png" % [_out, _shots, entry[1]])
+
+
+## Prints how many of a line's frames had its words on the screen: a line whose words find no free place shows only its mark.
+func _room(entry: Array) -> void:
+	var s := _m._mission_talk.loud
+	var line := s.line if s != null else -1
+	var frames := 0
+	var seen := 0
+	while is_instance_valid(_m._mission_talk) and _m._mission_talk.loud == s and s != null and s.line == line and frames < 45:
+		await process_frame
+		_look()
+		frames += 1
+		if _m._talk_layer.drawn().any(func(d: TalkLayer.Item) -> bool: return d.kind == TalkLayer.BUBBLE and d.talk == s.get_instance_id()):
+			seen += 1
+	print("  ROOM %d of %d %s: %s" % [seen, frames, entry[2], entry[3]])
 
 
 ## Kills him; the town's log notes a death nobody can explain, and then (_late) the sign that explains it, as after a power's own cast.

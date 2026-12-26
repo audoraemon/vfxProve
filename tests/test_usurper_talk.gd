@@ -11,7 +11,7 @@ const MOMENTS: Array[StringName] = [&"street", &"yard", &"wall", &"market", &"ou
 	&"three_friends", &"vey_out", &"brask_out", &"one_out", &"both_out", &"shut", &"replaced", &"accused", &"wardens", &"march", &"council",
 	&"gathered"]
 const ROLES: Array[StringName] = [&"vey", &"veyman", &"sworn", &"brask", &"braskman", &"oren", &"councillor", &"stranger",
-	&"outspoken", &"arrested", &"warden", &"prisoner", &"friend", &"veyinside", &"standin", &"witness"]
+	&"outspoken", &"arrested", &"warden", &"prisoner", &"friend", &"veyinside", &"standin", &"witness", &"undecided", &"asker"]
 
 
 static func run(t) -> void:
@@ -145,7 +145,13 @@ static func _council_people(t) -> void:
 	var d := Usurper._d(s)
 	t.check(not _is(d, &"friend"), "no friend yet")
 	var und := Usurper._of_kind(d, &"undecided")
+	t.check(_holds(d, &"undecided", und) and _holds(d, &"asker", d.strangers), "two pairs chat: each undecided and the stranger beside him")
+	var home := d.strangers[1].ground_pos
+	d.strangers[1].ground_pos = home + Vector2(4.0, 0.0)
+	t.check(_holds(d, &"undecided", [und[0]]) and _holds(d, &"asker", [d.strangers[0]]), "one who walked off is no longer in the chat, nor is his councillor")
+	d.strangers[1].ground_pos = home
 	d._win(und[0])
+	t.check(_holds(d, &"undecided", [und[1]]) and _holds(d, &"asker", [d.strangers[1]]), "one won: his stranger does not turn to the other councillor")
 	t.check(_is(d, &"friend") and not _is(d, &"three_friends") and _holds(d, &"friend", [und[0]])
 		and not (_cast(d).people[&"councillor"] as Array).has(und[0]), "one won: friend, and no councillor any more")
 	d._win(und[1])

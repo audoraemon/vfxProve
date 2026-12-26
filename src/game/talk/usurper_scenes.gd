@@ -25,11 +25,11 @@ const ROWS: Array = [
 	{"when": &"wall", "kind": &"stage", "set": &"b", "not": [&"vey_out", &"brask_out", &"replaced"], "say": [[&"oren", "Vey shouts. Brask shouts. I count stones."]]},
 
 	# --- The council ------------------------------------------------------------------------------------------------------------------------------------
-	{"when": &"market", "kind": &"stage", "not": [&"vey_out", &"brask_out", &"replaced"], "say": [[&"councillor", "Vey or Brask. Vey or Brask."], [&"stranger", "Is that all we have?"],
-		[&"councillor", "It's all that shouts."]]},
-	{"when": &"market", "kind": &"stage", "say": [[&"stranger", "Who gets your vote?"], [&"councillor", "Whoever lets me sleep."]]},
-	{"when": &"market", "kind": &"stage", "set": &"b", "say": [[&"councillor", "They both sent me wine."], [&"stranger", "Which was better?"], [&"councillor", "The cheap one."]]},
-	{"when": &"market", "kind": &"stage", "set": &"b", "say": [[&"stranger", "What does a captain even do?"], [&"councillor", "Shout. And I pay for it."]]},
+	{"when": &"market", "kind": &"stage", "not": [&"vey_out", &"brask_out", &"replaced"], "say": [[&"undecided", "Vey or Brask. Vey or Brask."], [&"asker", "Is that all we have?"],
+		[&"undecided", "It's all that shouts."]]},
+	{"when": &"market", "kind": &"stage", "say": [[&"asker", "Who gets your vote?"], [&"undecided", "Whoever lets me sleep."]]},
+	{"when": &"market", "kind": &"stage", "set": &"b", "say": [[&"undecided", "They both sent me wine."], [&"asker", "Which was better?"], [&"undecided", "The cheap one."]]},
+	{"when": &"market", "kind": &"stage", "set": &"b", "say": [[&"asker", "What does a captain even do?"], [&"undecided", "Shout. And I pay for it."]]},
 	{"when": &"outspoken", "kind": &"stage", "say": [[&"outspoken", "The watch robs us! I said it!"], [&"bystander", "You said it very loud."]]},
 	{"when": &"outspoken", "kind": &"stage", "say": [[&"outspoken", "I'll say it to their faces!"], [&"bystander", "They have big faces."]]},
 	{"when": &"arrest", "kind": &"react", "say": [[&"warden", "You talk too much. Come."], [&"arrested", "I haven't even started!"]]},
@@ -48,8 +48,8 @@ const ROWS: Array = [
 	{"when": &"vey_out", "kind": &"react", "say": [[&"veyman", "What do we do now?"], [&"veyman2", "Look busy."]]},
 	{"when": &"brask_out", "kind": &"react", "say": [[&"braskman", "Do we still drill?"], [&"braskman2", "Left, right. Until somebody says stop."]]},
 	{"when": &"brask_out", "kind": &"react", "say": [[&"braskman", "It's so quiet without the shouting."]]},
-	{"when": &"one_out", "kind": &"stage", "say": [[&"stranger", "I hear the watch has lost a man."], [&"councillor", "Which one?"], [&"stranger", "A loud one."]]},
-	{"when": &"both_out", "kind": &"stage", "say": [[&"councillor", "Both of them. So fast."], [&"stranger", "Who is left?"]]},
+	{"when": &"one_out", "kind": &"stage", "say": [[&"asker", "I hear the watch has lost a man."], [&"undecided", "Which one?"], [&"asker", "A loud one."]]},
+	{"when": &"both_out", "kind": &"stage", "say": [[&"undecided", "Both of them. So fast."], [&"asker", "Who is left?"]]},
 	{"when": &"both_out", "kind": &"stage", "not": [&"accused"], "say": [[&"friend", "Now it's simple."], [&"bystander", "It's never simple."]]},
 	{"when": &"shut", "kind": &"react", "say": [[&"veyinside", "Bar the door! Nobody comes in!", {"mood": &"fear"}]]},
 	{"when": &"shut", "kind": &"react", "say": [[&"veyinside", "Is it still out there? Look! You look!", {"mood": &"fear"}]]},
@@ -58,7 +58,7 @@ const ROWS: Array = [
 	{"when": &"replaced", "kind": &"react", "say": [[&"standin", "Nothing changes. Do as I say."]]},
 
 	# --- They blame Oren -------------------------------------------------------------------------------------------------------------------------------------------
-	{"when": &"accused", "kind": &"react", "say": [[&"councillor", "They say it was Oren."], [&"stranger", "Who says?"], [&"councillor", "Everyone who wants his wall."]]},
+	{"when": &"accused", "kind": &"react", "say": [[&"undecided", "They say it was Oren."], [&"asker", "Who says?"], [&"undecided", "Everyone who wants his wall."]]},
 	{"when": &"accused", "kind": &"react", "say": [[&"braskman", "Ask Oren where he was!", {"mood": &"anger"}]]},
 	{"when": &"accused", "kind": &"react", "say": [[&"veyman", "Ask Oren who gains from it!", {"mood": &"anger"}]]},
 	{"when": &"wardens", "kind": &"react", "say": [[&"warden", "There. The one on the wall."]]},
@@ -77,12 +77,12 @@ const ROWS: Array = [
 	# --- The town around it ----------------------------------------------------------------------------------------------------------------------------------------------
 	{"when": &"danger", "kind": &"react", "say": [[&"veyman", "Captain! What was that?", {"mood": &"fear"}], [&"vey", "Nothing! Stand in front of me!", {"mood": &"fear"}]]},
 	{"when": &"danger", "kind": &"react", "say": [[&"brask", "Who told you to look up?!", {"mood": &"fear"}]]},
-	{"when": &"known", "kind": &"react", "say": [[&"councillor", "Do we vote while that is out there?", {"mood": &"fear"}], [&"stranger", "Vote faster.", {"mood": &"fear"}]]},
+	{"when": &"known", "kind": &"react", "say": [[&"undecided", "Do we vote while that is out there?", {"mood": &"fear"}], [&"asker", "Vote faster.", {"mood": &"fear"}]]},
 
 	# --- After the win ------------------------------------------------------------------------------------------------------------------------------------------------------
 	{"when": &"won", "kind": &"stage", "say": [[&"friend", "Congratulations, Captain."], [&"oren", "Is there a bigger coat?"]]},
 	{"when": &"won", "kind": &"stage", "say": [[&"friend", "Your first order, Captain?"], [&"oren", "Everyone go and eat."]]},
-	{"when": &"won", "kind": &"stage", "set": &"street", "say": [[&"stranger", "Who's the captain now?"], [&"stranger2", "Somebody quiet."], [&"stranger", "Is that allowed?"]]},
+	{"when": &"won", "kind": &"stage", "set": &"street", "say": [[&"stranger", "Who's the captain now?"], [&"bystander", "Somebody quiet."], [&"stranger", "Is that allowed?"]]},
 
 	# --- The last line of a lost night ---------------------------------------------------------------------------------------------------------------------------------------------
 	{"when": &"end_oren", "kind": &"last", "say": [[&"witness", "Not Oren. He never hurt anyone.", {"mood": &"sorrow"}]], "anywhere": true},

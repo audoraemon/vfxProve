@@ -147,7 +147,7 @@ static func _council_people(t) -> void:
 	var und := Usurper._of_kind(d, &"undecided")
 	t.check(_holds(d, &"undecided", und) and _holds(d, &"asker", d.strangers), "two pairs chat: each undecided and the stranger beside him")
 	var home := d.strangers[1].ground_pos
-	d.strangers[1].ground_pos = home + Vector2(4.0, 0.0)
+	d.strangers[1].ground_pos = home + (home - und[1].ground_pos)  # twice as far: 4.0
 	t.check(_holds(d, &"undecided", [und[0]]) and _holds(d, &"asker", [d.strangers[0]]), "one who walked off is no longer in the chat, nor is his councillor")
 	d.strangers[1].ground_pos = home
 	d._win(und[0])

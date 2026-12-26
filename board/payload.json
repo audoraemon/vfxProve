@@ -7,26 +7,36 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**12** in progress · **42** to do · **239** done\n**133** active branches besides Develop-Main\n\n**Since the last update** (<t:1798313020:f>)\n• New: Battle Line: small leftovers\n• review: Crusade War 4 (round 2 of 4): the Battle Line",
+     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**14** in progress · **42** to do · **239** done\n**136** active branches besides Develop-Main\n\n**Since the last update** (<t:1798322582:f>)\n• New: Crusade War: blocks march and turn like men (in progress)\n• New: The Cube: Awaken rites for Tier 3, 4 and 5 (in progress)",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-27T02:23:40+07:00"
+     "timestamp": "2026-12-27T05:03:02+07:00"
     },
     {
      "title": "feat/crusade-battle-line",
-     "description": "129 commits not in Develop-Main · last commit today · local only\n> docs(crusade): the frame rate against the version before the people-passing round, too\n\n_No Ledger task points at this branch._",
+     "description": "122 commits not in Develop-Main · last commit today · local only\n> docs(crusade): the frame rate against the version before the people-passing round, too\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
-     "title": "feat/staging",
-     "description": "8 commits not in Develop-Main · last commit today\n> feat: Crusade War 4, round 2: the Battle Line\n\n**To do** (4)\n• Play test: sharper people in the town — **needs you**\n• Play test: the new UI font — **needs you**\n• Play test: Tarot Mission Cards (oil paintings) — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
+     "title": "feat/cube-tiers-b",
+     "description": "5 commits not in Develop-Main · last commit today · local only\n> feat: the gifts of the higher Awakens: walls, plagues, Halcyon's voice\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
-     "title": "feat/battle-line",
-     "description": "8 commits not in Develop-Main · last commit today · local only\n> feat: Crusade War 4, round 2: the Battle Line\n\n_No Ledger task points at this branch._",
+     "title": "feat/crusade-march",
+     "description": "4 commits not in Develop-Main · last commit today · local only\n> chore(war): the trace tool's uid\n\n**In progress** (1)\n• Crusade War: blocks march and turn like men",
+     "color": 5016537
+    },
+    {
+     "title": "feat/crusade-march-column",
+     "description": "4 commits not in Develop-Main · last commit today · local only\n> chore(war): the trace tool's uid\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "feat/cube-tiers",
+     "description": "4 commits not in Develop-Main · last commit today · local only\n> test: places for the higher Awakens' suites\n\n**In progress** (1)\n• The Cube: Awaken rites for Tier 3, 4 and 5",
      "color": 5016537
     },
     {
@@ -35,8 +45,8 @@
      "color": 5016537
     },
     {
-     "title": "feat/people-pass",
-     "description": "7 commits not in Develop-Main · last commit yesterday · local only\n> perf: a person's pose is worked out once a drawing, and the pace of the legs once a design\n\n**In progress** (1)\n• Four strange things in the crowd",
+     "title": "feat/staging",
+     "description": "merged into Develop-Main · last commit today\n> feat: Crusade War 4, round 2: the Battle Line\n\n**To do** (4)\n• Play test: sharper people in the town — **needs you**\n• Play test: the new UI font — **needs you**\n• Play test: Tarot Mission Cards (oil paintings) — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
      "color": 5016537
     },
     {
@@ -48,7 +58,14 @@
      "title": "ci/battle-line-lab-ab2",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab ab2\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    },
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
     {
      "title": "ci/battle-line-lab-bank",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab bank\n\n_No Ledger task points at this branch._",
@@ -58,14 +75,7 @@
      "title": "ci/battle-line-lab-bank2",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab bank2\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    }
-   ]
-  },
-  {
-   "allowed_mentions": {
-    "parse": []
-   },
-   "embeds": [
+    },
     {
      "title": "ci/battle-line-lab-before",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab before\n\n_No Ledger task points at this branch._",
@@ -105,7 +115,14 @@
      "title": "ci/battle-line-lab-blow-65",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab blow-65\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    },
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
     {
      "title": "ci/battle-line-lab-blow-70",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab blow-70\n\n_No Ledger task points at this branch._",
@@ -115,14 +132,7 @@
      "title": "ci/battle-line-lab-dt-new",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab dt-new\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    }
-   ]
-  },
-  {
-   "allowed_mentions": {
-    "parse": []
-   },
-   "embeds": [
+    },
     {
      "title": "ci/battle-line-lab-dt-old",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab dt-old\n\n_No Ledger task points at this branch._",
@@ -162,7 +172,14 @@
      "title": "ci/battle-line-lab-frames3",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab frames3\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    },
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
     {
      "title": "ci/battle-line-lab-frames5",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab frames5\n\n_No Ledger task points at this branch._",
@@ -172,14 +189,7 @@
      "title": "ci/battle-line-lab-frames6",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab frames6\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    }
-   ]
-  },
-  {
-   "allowed_mentions": {
-    "parse": []
-   },
-   "embeds": [
+    },
     {
      "title": "ci/battle-line-lab-micro1",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab micro1\n\n_No Ledger task points at this branch._",
@@ -219,7 +229,14 @@
      "title": "ci/battle-line-lab-plain5",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab plain5\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    },
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
     {
      "title": "ci/battle-line-lab-plain6",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab plain6\n\n_No Ledger task points at this branch._",
@@ -229,14 +246,7 @@
      "title": "ci/battle-line-lab-plain7",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab plain7\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    }
-   ]
-  },
-  {
-   "allowed_mentions": {
-    "parse": []
-   },
-   "embeds": [
+    },
     {
      "title": "ci/battle-line-lab-plain8",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab plain8\n\n_No Ledger task points at this branch._",
@@ -276,7 +286,14 @@
      "title": "ci/battle-line-lab-prof-h",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab prof-h\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    },
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
     {
      "title": "ci/battle-line-lab-prof-l",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab prof-l\n\n_No Ledger task points at this branch._",
@@ -286,14 +303,7 @@
      "title": "ci/battle-line-lab-prof-m",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab prof-m\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    }
-   ]
-  },
-  {
-   "allowed_mentions": {
-    "parse": []
-   },
-   "embeds": [
+    },
     {
      "title": "ci/battle-line-lab-prof-q",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab prof-q\n\n_No Ledger task points at this branch._",
@@ -333,7 +343,14 @@
      "title": "ci/battle-line-lab-screen-h",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab screen-h\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    },
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
     {
      "title": "ci/battle-line-lab-screen-i",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab screen-i\n\n_No Ledger task points at this branch._",
@@ -343,14 +360,7 @@
      "title": "ci/battle-line-lab-screen-k",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab screen-k\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    }
-   ]
-  },
-  {
-   "allowed_mentions": {
-    "parse": []
-   },
-   "embeds": [
+    },
     {
      "title": "ci/battle-line-lab-screen-new",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab screen-new\n\n_No Ledger task points at this branch._",
@@ -390,7 +400,14 @@
      "title": "ci/battle-line-lab-suites5",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab suites5\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    },
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
     {
      "title": "ci/battle-line-lab-tagwhy",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab tagwhy\n\n_No Ledger task points at this branch._",
@@ -400,14 +417,7 @@
      "title": "ci/battle-line-lab-why1",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab why1\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    }
-   ]
-  },
-  {
-   "allowed_mentions": {
-    "parse": []
-   },
-   "embeds": [
+    },
     {
      "title": "ci/battle-line-lab-why2",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab why2\n\n_No Ledger task points at this branch._",
@@ -447,7 +457,14 @@
      "title": "ci/mission-talk-lab-t13",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab t13\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    },
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
     {
      "title": "ci/mission-talk-lab-t14",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab t14\n\n_No Ledger task points at this branch._",
@@ -457,14 +474,7 @@
      "title": "ci/mission-talk-lab-t3",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab t3\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    }
-   ]
-  },
-  {
-   "allowed_mentions": {
-    "parse": []
-   },
-   "embeds": [
+    },
     {
      "title": "ci/mission-talk-lab-t4",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab t4\n\n_No Ledger task points at this branch._",
@@ -504,16 +514,6 @@
      "title": "ci/mission-talk-lab-wishes",
      "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: battle lab wishes\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    },
-    {
-     "title": "ci/mission-talk-proof",
-     "description": "1 commit not in Develop-Main · last commit yesterday\n> proof only, never merged: every reference run with the talk forced on, its scenes counted\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
-    {
-     "title": "feat/bl-trial",
-     "description": "43 commits not in Develop-Main · last commit 2 days ago · local only\n> ci: a stalled checkout gives up and tries again\n\n_No Ledger task points at this branch._",
-     "color": 5016537
     }
    ]
   },
@@ -522,6 +522,21 @@
     "parse": []
    },
    "embeds": [
+    {
+     "title": "ci/mission-talk-proof",
+     "description": "1 commit not in Develop-Main · last commit yesterday\n> proof only, never merged: every reference run with the talk forced on, its scenes counted\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "feat/people-pass",
+     "description": "merged into Develop-Main · last commit yesterday · local only\n> perf: a person's pose is worked out once a drawing, and the pace of the legs once a design\n\n**In progress** (1)\n• Four strange things in the crowd",
+     "color": 5016537
+    },
+    {
+     "title": "feat/bl-trial",
+     "description": "43 commits not in Develop-Main · last commit 2 days ago · local only\n> ci: a stalled checkout gives up and tries again\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
     {
      "title": "ci/battle-line-lab-b60",
      "description": "1 commit not in Develop-Main · last commit 2 days ago\n> ci: battle lab b60\n\n_No Ledger task points at this branch._",
@@ -556,7 +571,14 @@
      "title": "ci/battle-line-lab-bl-3",
      "description": "1 commit not in Develop-Main · last commit 2 days ago\n> ci: battle lab bl-3\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    },
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
     {
      "title": "ci/battle-line-lab-bl-4",
      "description": "1 commit not in Develop-Main · last commit 2 days ago\n> ci: battle lab bl-4\n\n_No Ledger task points at this branch._",
@@ -571,14 +593,7 @@
      "title": "ci/battle-line-lab-bl-6",
      "description": "1 commit not in Develop-Main · last commit 2 days ago\n> ci: battle lab bl-6\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    }
-   ]
-  },
-  {
-   "allowed_mentions": {
-    "parse": []
-   },
-   "embeds": [
+    },
     {
      "title": "ci/battle-line-lab-bl-7",
      "description": "1 commit not in Develop-Main · last commit 2 days ago\n> ci: battle lab bl-7\n\n_No Ledger task points at this branch._",
@@ -613,7 +628,14 @@
      "title": "ci/battle-line-lab-kn-1",
      "description": "1 commit not in Develop-Main · last commit 2 days ago\n> ci: battle lab kn-1\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    },
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
     {
      "title": "ci/battle-line-lab-kn-2",
      "description": "1 commit not in Develop-Main · last commit 2 days ago\n> ci: battle lab kn-2\n\n_No Ledger task points at this branch._",
@@ -628,14 +650,7 @@
      "title": "ci/battle-line-lab-kn-4",
      "description": "1 commit not in Develop-Main · last commit 2 days ago\n> ci: battle lab kn-4\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    }
-   ]
-  },
-  {
-   "allowed_mentions": {
-    "parse": []
-   },
-   "embeds": [
+    },
     {
      "title": "ci/battle-line-lab-kn-5",
      "description": "1 commit not in Develop-Main · last commit 2 days ago\n> ci: battle lab kn-5\n\n_No Ledger task points at this branch._",
@@ -670,7 +685,14 @@
      "title": "ci/battle-line-lab-pace-fine2",
      "description": "1 commit not in Develop-Main · last commit 2 days ago\n> ci: battle lab pace-fine2\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    },
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
     {
      "title": "ci/battle-line-lab-pace-new",
      "description": "1 commit not in Develop-Main · last commit 2 days ago\n> ci: battle lab pace-new\n\n_No Ledger task points at this branch._",
@@ -685,14 +707,7 @@
      "title": "ci/battle-line-lab-pace-time",
      "description": "1 commit not in Develop-Main · last commit 2 days ago\n> ci: battle lab pace-time\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    }
-   ]
-  },
-  {
-   "allowed_mentions": {
-    "parse": []
-   },
-   "embeds": [
+    },
     {
      "title": "ci/battle-line-lab-pace-time2",
      "description": "1 commit not in Develop-Main · last commit 2 days ago\n> ci: battle lab pace-time2\n\n_No Ledger task points at this branch._",
@@ -727,7 +742,14 @@
      "title": "feat/crusade-war-2",
      "description": "merged into Develop-Main · last commit 9 days ago · local only\n> fix: the crew nudge skips freed War Priests and Standard Bearers before typing them\n\n_No Ledger task points at this branch._",
      "color": 7041664
-    },
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
     {
      "title": "feat/crusade-war",
      "description": "merged into Develop-Main · last commit 12 days ago · local only\n> feat: Crusade War round 2: tight marching ranks, Passage 3/3, NIGHT crop tone, ANY KEY caption\n\n_No Ledger task points at this branch._",
@@ -742,14 +764,7 @@
      "title": "feat/descend-transition",
      "description": "merged into Develop-Main · last commit 21 days ago · local only\n> fix: descend transition r23 review: procedural sound provenance checks the script writes and seeds its own cue; wind + whoosh lowered so their mix si…\n\n**To do** (1)\n• Descend transition polish pass (user picks 6-11)",
      "color": 7041664
-    }
-   ]
-  },
-  {
-   "allowed_mentions": {
-    "parse": []
-   },
-   "embeds": [
+    },
     {
      "title": "feat/wish-clarity",
      "description": "3 commits not in Develop-Main · last commit 30 days ago · local only\n> test: re-record the 70 references the fair-life merge moves on the Veil landing\n\n_No Ledger task points at this branch._",
@@ -772,7 +787,7 @@
     },
     {
      "title": "feat/Develop-Main",
-     "description": "Main line · last commit 2026-12-26\n> test(mission): Broken Lanterns' prayers with freed people in the lists\n\n**In progress** (9)\n• Walkers stuck in alleys (hounds, pets, people) — **needs you** _(quiet since 11-10)_\n• Dominion Tier III and IV (seven powers) — **needs you** _(quiet since 10-04)_\n• Voice of God and Divine Schism (Tier 5 Dominion) — **needs you** _(quiet since 10-03)_\n• Madness Bloom (new power) — **needs you** _(quiet since 10-03)_\n• Divine Congregation (new power) — **needs you** _(quiet since 10-03)_\n• Mirrorfold Passage (new power) — **needs you** _(quiet since 10-03)_\n• Light of Solaris (new power) — **needs you** _(quiet since 10-03)_\n• Move work to the new laptop (BURIN_NITRO) — **needs you** _(quiet since 10-03)_\n• Death's Path: winnable Tier 1 (Spoiled Harvest, The Warning) + Death Mark tune _(quiet since 11-20)_\n\n**To do** (32)\n• Play test the Tier 2 review: Mask, Usurper, Trial — **needs you**\n• Play test: Endless Night with Tier 3-5 hidden — **needs you**\n• Play test Mission Cards + Tier 2 families — **needs you**\n• Play test Tier 2: Feud, Mask, Usurper, Trial — **needs you**\n• Playtest v0.12: Tier 1 in the Capital — **needs you**\n• Playtest v0.11.2 (and listen) — **needs you**\n• Playtest v0.11.1 — **needs you**\n• Natural sound: listen, and the steps only you can do — **needs you**\n• v0.10 decisions for you (a)-(i) — **needs you**\n• Judge the ComfyUI cottage drafts; decide local drafts vs PixelLab generate — **needs you**\n• Playtest v0.07.1: Pestilence and Silent Doom — **needs you**\n• VFX branch conflicts with Develop-Main (person.gd) — **needs you**\n• Playtest the v0.08 loadout model (M2) — **needs you**\n• Playtest v0.08: The Warning and the loadout — **needs you**\n• Playtest v0.09: The Long Night — **needs you**\n• Decide: v0.09.1 follow-ups — **needs you**\n• Battle Line: small leftovers\n• Mission Cards follow-ups\n• Capital hosts the new Tier 2 five\n• Gaze banner understates rise from multi-death strikes\n• Soldier duties: frame-rate bench on a quiet machine\n• Fix Sermon B (Capital) at 0/3 scripted wins\n• Covered-outline: win back the 12-17% fps\n• Bake the whole UI font into one bitmap atlas (win back ~3-6% fps)\n• Re-roll people clips (after PixelLab refill)\n• Enemy heroes and defenses that fight back\n• Elemental combos and building materials\n• More maps and civilization ages\n• World map, progression and upgrades\n• More town responses\n• More abilities: Dread, Mire, Veil of Silence, False Omen, Gorgon's Gaze, Soul Harvest\n• Profile and cache the HUD keepout (v0.11 frame cost)",
+     "description": "Main line · last commit 2026-12-27\n> feat: Crusade War 4, round 2: the Battle Line\n\n**In progress** (9)\n• Walkers stuck in alleys (hounds, pets, people) — **needs you** _(quiet since 11-10)_\n• Dominion Tier III and IV (seven powers) — **needs you** _(quiet since 10-04)_\n• Voice of God and Divine Schism (Tier 5 Dominion) — **needs you** _(quiet since 10-03)_\n• Madness Bloom (new power) — **needs you** _(quiet since 10-03)_\n• Divine Congregation (new power) — **needs you** _(quiet since 10-03)_\n• Mirrorfold Passage (new power) — **needs you** _(quiet since 10-03)_\n• Light of Solaris (new power) — **needs you** _(quiet since 10-03)_\n• Move work to the new laptop (BURIN_NITRO) — **needs you** _(quiet since 10-03)_\n• Death's Path: winnable Tier 1 (Spoiled Harvest, The Warning) + Death Mark tune _(quiet since 11-20)_\n\n**To do** (32)\n• Play test the Tier 2 review: Mask, Usurper, Trial — **needs you**\n• Play test: Endless Night with Tier 3-5 hidden — **needs you**\n• Play test Mission Cards + Tier 2 families — **needs you**\n• Play test Tier 2: Feud, Mask, Usurper, Trial — **needs you**\n• Playtest v0.12: Tier 1 in the Capital — **needs you**\n• Playtest v0.11.2 (and listen) — **needs you**\n• Playtest v0.11.1 — **needs you**\n• Natural sound: listen, and the steps only you can do — **needs you**\n• v0.10 decisions for you (a)-(i) — **needs you**\n• Judge the ComfyUI cottage drafts; decide local drafts vs PixelLab generate — **needs you**\n• Playtest v0.07.1: Pestilence and Silent Doom — **needs you**\n• VFX branch conflicts with Develop-Main (person.gd) — **needs you**\n• Playtest the v0.08 loadout model (M2) — **needs you**\n• Playtest v0.08: The Warning and the loadout — **needs you**\n• Playtest v0.09: The Long Night — **needs you**\n• Decide: v0.09.1 follow-ups — **needs you**\n• Battle Line: small leftovers\n• Mission Cards follow-ups\n• Capital hosts the new Tier 2 five\n• Gaze banner understates rise from multi-death strikes\n• Soldier duties: frame-rate bench on a quiet machine\n• Fix Sermon B (Capital) at 0/3 scripted wins\n• Covered-outline: win back the 12-17% fps\n• Bake the whole UI font into one bitmap atlas (win back ~3-6% fps)\n• Re-roll people clips (after PixelLab refill)\n• Enemy heroes and defenses that fight back\n• Elemental combos and building materials\n• More maps and civilization ages\n• World map, progression and upgrades\n• More town responses\n• More abilities: Dread, Mire, Veil of Silence, False Omen, Gorgon's Gaze, Soul Harvest\n• Profile and cache the HUD keepout (v0.11 frame cost)",
      "color": 3908956
     },
     {

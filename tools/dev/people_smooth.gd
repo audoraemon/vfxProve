@@ -64,7 +64,7 @@ func _follow(p: Person, f: int, m: Dictionary, s: Dictionary) -> void:
 
 func _look(m: Mission, what: String, seconds: float) -> void:
 	m._bf.camera.zoom_to(float(_arg("--zoom", "1")))
-	Person.straight_off = not "--turn-back" in OS.get_cmdline_user_args()
+	Person.short_cuts = not "--turn-back" in OS.get_cmdline_user_args()
 	Person.EASE = float(_arg("--ease", str(Person.EASE)))
 	Person.PULL = float(_arg("--pull", str(Person.PULL)))
 	Person.MOST_LEAD = float(_arg("--most", str(Person.MOST_LEAD)))

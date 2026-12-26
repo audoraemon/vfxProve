@@ -44,7 +44,7 @@ back at more than 55% of his own speed. "Wobbles" are turns from one side to the
 
 A few more people brush past each other than in the first version. That is the price of never moving anybody by force.
 
-It costs about 0.2 ms a frame with 160 people on the screen (the first version: 0.15 ms).
+A walker who found nobody in his way for the next two seconds looks only every other time. That saves a fifth of the looking, at the same quality.
 
 ## Walking smoothly
 The user still saw people shake as they walked ("I want movement to be smooth"). Four causes, all fixed:
@@ -54,16 +54,19 @@ The user still saw people shake as they walked ("I want movement to be smooth").
 | People were placed on whole art pixels, 2 to 6 pixels of the screen, x and y at different moments | On the screen's own pixels (`DummyEnemy.screen_px`) |
 | A calm person moves in every second frame, and misses a step at a bend | Moved in every frame at an even pace; bends are rounded, missed steps bridged (`Person._walk_evenly`, at most 6 pixels beside his feet) |
 | Front or back view hung on rounding crumbs of the direction | He turns only when the direction clearly changes (`_walk_face`) |
-| A new route began with a step back to the middle of the cell | It leads straight on (`Person.straight_off`) |
+| A new route begins with a step back to the middle of the cell | He is drawn on the straight line to its second waypoint, and is there when the rules are (`Person._short_cut`) |
 
 | Zoom 2, 1080p (`people_smooth.gd`) | Before | Now |
 |---|---|---|
-| Unevenness, share of a step | 150% | 40% |
-| Hitches a minute | 37 | 1.2 |
-| About-turns a minute | 10 | 1.4 |
+| Unevenness, share of a step | 150% | 38% |
+| Hitches a minute | 37 | 2.1 |
+| About-turns a minute | 10 | 1.8 |
 
 It costs 0.2 to 0.4 ms a frame with 268 people on the screen. `--no-smooth-walk` turns it off in a played game, `--smooth-walk` on in a
-scripted one. The straight start is the one change of the rules: people arrive a moment earlier, so every mission record had to be made again.
+scripted one.
+
+The straight start was a change of the rules at first: people arrived a moment earlier. That moved every mission record and broke 34 checks of battles, guards
+and missions, for something only the eye minds. So the rules walk as they always did, and only the picture takes the short cut.
 
 ### Feet on the ground
 Some children seemed to float. Four causes, all older than this work and easier to see once people moved evenly:

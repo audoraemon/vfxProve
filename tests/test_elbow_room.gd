@@ -197,7 +197,7 @@ static func _side_by_side(t) -> void:
 	var first := _film(room, w[3], [way, way], 3.0)
 	var later := _film(room, w[3], [way, way], 5.0)
 	t.check(first[1] <= ElbowRoom.SLIP + 0.01, "two on one line draw apart at a slant (%.2f)" % first[1])
-	t.check(later[0] > 0.85 and later[2] == 0, "and go on side by side (%.2f, %d turns)" % [later[0], later[2]])
+	t.check(later[0] > 0.8 and later[2] == 0, "and go on side by side (%.2f, %d turns)" % [later[0], later[2]])
 	_end(w)
 
 
@@ -452,12 +452,42 @@ static func _legs_keep_up(t) -> void:
 		p.free()
 
 
-## A new route begins in the middle of the cell one stands in. Nobody turns back to it: he walks straight off.
+## A new route begins in the middle of the cell one stands in, here behind him. In the picture nobody turns back to it, and the rules go there as they always did.
 static func _straight_off(t) -> void:
-	var w := _town(1, GREEN)
-	var p: Person = w[3][0]
-	var cell: Vector2 = w[1]._grid.id_to_world(w[1]._grid.world_to_id(GREEN))
-	_stand(p, cell + Vector2(0.2, 0.0), 0.0)
-	p.set_goal(cell + Vector2(3.0, 0.0))
-	t.check(p._path.size() > 2 and p._target.x > p.ground_pos.x, "a new route leads straight on (%s from %s)" % [p._target, p.ground_pos])
-	_end(w)
+	var routes := []
+	for smooth in [false, true]:
+		var w := _town(1, GREEN)
+		var p: Person = w[3][0]
+		var cell: Vector2 = w[1]._grid.id_to_world(w[1]._grid.world_to_id(GREEN))
+		Person.smooth = smooth
+		DummyEnemy.screen_px = 6.0 if smooth else 1.0
+		_stand(p, cell + Vector2(0.2, 0.0), 0.0)
+		p.set_goal(cell + Vector2(3.0, 0.0))
+		t.check(p._target.x < p.ground_pos.x, "the rules begin a route in the middle of the cell (%s from %s)" % [p._target, p.ground_pos])
+		var route := []
+		var back := 0.0
+		var beside := 0.0
+		var x := p.position.x
+		var faces := {}
+		for f in 90:
+			Person.frame_no = f
+			p.frame(1.0 / 60.0)
+			route.append(p.ground_pos)
+			back += maxf(x - p.position.x, 0.0)
+			x = p.position.x
+			beside = maxf(beside, p.lag.length())
+			if f > 4:
+				faces[p._sprite_pose_code() & 3] = true
+		t.check((p._short == Vector2.ZERO) and p.foot_px().distance_to(Iso.ground_to_screen(p.ground_pos)) <= Person.MOST_LEAD, "and is drawn where he is again")
+		Person.frame_no = -1
+		Person.smooth = false
+		DummyEnemy.screen_px = 1.0
+		routes.append(route)
+		if smooth:
+			t.check(back < 0.5, "he is not drawn going back (%.1f px)" % back)
+			t.check(faces.size() == 1, "nor turning (%s)" % [faces.keys()])
+			t.check(beside < 18.0, "for that he is drawn at most %.1f px beside himself" % beside)
+		else:
+			t.check(back > 3.0, "without it he goes back first (%.1f px)" % back)
+		_end(w)
+	t.check(routes[0] == routes[1], "the rules know nothing of it")

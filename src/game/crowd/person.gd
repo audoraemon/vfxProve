@@ -286,6 +286,7 @@ var elbow_left := -1.0
 var elbow_to := Vector2.ZERO  # the step aside he is taking: `elbow` goes there at elbow_speed, while elbow_moving
 var elbow_speed := 0.0
 var elbow_moving := false
+var elbow_free := false  # nobody was in his way when he last looked
 ## Where he truly was at its last look, and the way he has got on since, evened out (cells a second; INF: not known).
 var elbow_at := Vector2.INF
 var elbow_way := Vector2.INF
@@ -718,6 +719,13 @@ static var FACE_EDGE := 0.25
 ## How far beside his feet he is drawn, and how his picture moves (world pixels a second): _walk_evenly().
 var _lead := Vector2.ZERO
 var _run := Vector2.ZERO
+## How far beside his feet he is drawn on the short cut at the start of a route: from where, past which waypoint, to which (ground), and how long
+## the rules' way is (0: he is on none). _short_cut().
+var _short := Vector2.ZERO
+var _cut_from := Vector2.ZERO
+var _cut_via := Vector2.ZERO
+var _cut_to := Vector2.ZERO
+var _cut_len := 0.0
 ## The way his picture faces as he walks (PeopleArt.Facing; -1: as the rules have it), and how the rules had it then.
 var _walk_face := -1
 var _own_face := 0
@@ -792,8 +800,8 @@ func frame(delta: float) -> void:
 	if every > 1:
 		_offscreen_delta += delta
 		if ((frame_no if frame_no >= 0 else Engine.get_process_frames() - frame_base) + stagger_key()) % every != 0:
-			if lag != _lead:
-				lag = _lead
+			if lag != _lead + _short:
+				lag = _lead + _short
 				_sync_drawn()
 			return
 		delta = _offscreen_delta
@@ -805,15 +813,18 @@ func frame(delta: float) -> void:
 		BenchProf.count(&"people_ticked")
 	if smooth and _seen:
 		var was := ground_pos
-		var aside := elbow
+		var aside := elbow + _short
 		_placing = true  # he is placed once, when it is known where
 		tick(delta)
 		if elbow_moving:
 			ElbowRoom.glide(self, delta)
 		_placing = false
-		if ground_pos != was or elbow != aside or _run != Vector2.ZERO or _lead != Vector2.ZERO:
+		if _cut_len > 0.0 or _short != Vector2.ZERO:
+			_short = _short_cut(delta)
+		if ground_pos != was or elbow + _short != aside or _run != Vector2.ZERO or _lead != Vector2.ZERO:
 			var d := ground_pos - was
-			_walk_evenly(Vector2((d.x - d.y) * 32.0, (d.x + d.y) * 16.0) + elbow - aside, delta, every == CALM_EVERY)
+			_walk_evenly(Vector2((d.x - d.y) * 32.0, (d.x + d.y) * 16.0) + elbow + _short - aside, delta, every == CALM_EVERY)
+			lag += _short
 		_sync_drawn()
 	else:
 		tick(delta)
@@ -830,6 +841,8 @@ func _walk_evenly(step: Vector2, delta: float, halves: bool) -> void:
 	if step.length_squared() > MOST_LAG * MOST_LAG:  # thrown, set down, carried: he is there at once
 		_lead = Vector2.ZERO
 		_run = Vector2.ZERO
+		_short = Vector2.ZERO
+		_cut_len = 0.0
 		from = Vector2.ZERO
 	elif step != Vector2.ZERO or (_run != Vector2.ZERO and _goal != Vector2.INF and _idle <= 0.0 and state == State.WANDER and _still_t < 0.1):
 		if step != Vector2.ZERO:
@@ -1266,13 +1279,33 @@ func set_goal(g: Vector2) -> void:
 	_path = grid.path(ground_pos, g if _bend_to == Vector2.INF else _bend_to) if grid != null else PackedVector2Array()
 	_repath_in = REPATH
 	_idle = 0.0
-	if straight_off and _path.size() > 1 and _clear_to(_path[1]):
-		_leg = 1  # a route begins in the middle of the cell he stands in: he does not turn back to it first
 	_pick_target()
+	if smooth and _seen and short_cuts and _leg == 1 and _path.size() > 1 and _clear_to(_path[1]):
+		_cut_via = _path[0]
+		_cut_to = _path[1]
+		_cut_from = ground_pos + Iso.screen_to_ground(_short)
+		_cut_len = ground_pos.distance_to(_cut_via) + _cut_via.distance_to(_cut_to)
 
 
-## Whether every new route is walked straight off, from where he stands to its second waypoint.
-static var straight_off := true
+## Whether nobody is drawn turning back at the start of a route (_short_cut()).
+static var short_cuts := true
+
+
+## A route begins in the middle of the cell he stands in, often behind him. In the picture he does not turn back to it: while the rules take him
+## there and on to the second waypoint he is drawn on the straight line to that, and is there when they are. What he is drawn beside himself for it.
+func _short_cut(delta: float) -> Vector2:
+	var rest := INF
+	if _cut_len > 0.0:
+		if _leg == 1 and _target == _cut_via:
+			rest = ground_pos.distance_to(_cut_via) + _cut_via.distance_to(_cut_to)
+		elif _leg == 2 and _target == _cut_to:
+			rest = ground_pos.distance_to(_cut_to)
+	if rest > _cut_len * 1.1:  # he is past it, was sent elsewhere, or was pushed
+		_cut_len = 0.0
+		if _short.length_squared() > 4.0:
+			show_walk(0.1)
+		return _short.move_toward(Vector2.ZERO, delta * 24.0)
+	return Iso.ground_to_screen(_cut_to.lerp(_cut_from, minf(rest / _cut_len, 1.0)) - ground_pos)
 
 
 ## Whether nothing stands between him and `to`, a waypoint in the next cell.

@@ -580,12 +580,12 @@ func _pick_target() -> void:
 
 ## Where its feet are drawn, in world pixels: what a mark on it, a puff at its feet or a line to it is drawn at.
 func foot_px() -> Vector2:
-	return Iso.ground_to_screen(ground_pos) + elbow
+	return Iso.ground_to_screen(ground_pos) + elbow + lag
 
 
 ## The ground point its feet are drawn at: what the player sees and points at.
 func seen_ground() -> Vector2:
-	return ground_pos if elbow == Vector2.ZERO else ground_pos + Iso.screen_to_ground(elbow)
+	return ground_pos if elbow == Vector2.ZERO and lag == Vector2.ZERO else ground_pos + Iso.screen_to_ground(elbow + lag)
 
 
 func _sync_position() -> void:

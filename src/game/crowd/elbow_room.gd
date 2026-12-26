@@ -319,6 +319,9 @@ func _look(i: int) -> void:
 			_stands(i, p, INF if fresh else STEP * 45.0 * SLIP)
 		Way.WALKS:
 			p.elbow_left = SETTLE
+			if p.elbow_free and not fresh and _left[i] == INF and _open(p.ground_pos, p.elbow):
+				p.elbow_free = false  # nobody was in his way for the next two seconds: he looks every other time
+				return
 			_goes(i, p, fresh)
 
 
@@ -351,8 +354,10 @@ func _goes(i: int, p: Person, fresh: bool) -> void:
 	_look_round(i, _left[i] if stays else minf(AHEAD, AHEAD_PX / maxf(go.length(), 1.0)))
 	var want := now if _n > 0 or stays else _lane(p)
 	var best := want
+	p.elbow_free = true
 	if (_n > 0 and _clash(want) > 0.0) or not _open(ahead, want) or (stays and not _open(goal, want)):
 		var need := _body[i]
+		p.elbow_free = false
 		best = Vector2.ZERO
 		var worth := _clash(best) + 0.15 * (p.elbow / need).length()
 		var on := (go / need).normalized()

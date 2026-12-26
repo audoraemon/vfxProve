@@ -7,25 +7,27 @@ extends RefCounted
 
 const ROWS: Array = [
 	# --- The round of the flame --------------------------------------------------------------------------------------------------------------
-	{"when": &"round", "kind": &"stage", "say": [[&"acolyte", "Does it ever go out?"], [&"bearer", "Not while I carry it."]]},
+	{"when": &"round", "kind": &"stage", "not": [&"relit", &"passed"], "say": [[&"acolyte", "Does it ever go out?"], [&"bearer", "Not while I carry it."]]},
 	{"when": &"round", "kind": &"stage", "say": [[&"acolyte", "My arm is asleep."], [&"bearer", "Halcyon's arm never sleeps."]]},
 	{"when": &"round", "kind": &"stage", "set": &"b", "say": [[&"acolyte", "How many more?"], [&"bearer", "The same ones again."], [&"acolyte", "And then?"], [&"bearer", "And then again."]]},
-	{"when": &"round", "kind": &"stage", "set": &"b", "say": [[&"acolyte", "Who carried it before you?"], [&"bearer", "Somebody with shorter eyebrows."]]},
+	{"when": &"round", "kind": &"stage", "set": &"b", "not": [&"passed"], "say": [[&"acolyte", "Who carried it before you?"], [&"bearer", "Somebody with shorter eyebrows."]]},
 	{"when": &"round", "kind": &"stage", "set": &"street", "needs": [&"day"], "say": [[&"bystander", "Why do you light them by day?"], [&"bearer", "So that he can see us."]]},
 	{"when": &"round", "kind": &"stage", "set": &"street", "needs": [&"night"], "say": [[&"bystander", "Can I light my pipe on that?"], [&"bearer", "Do you want to be struck down?"]]},
 	{"when": &"round", "kind": &"stage", "set": &"street", "say": [[&"bystander", "My children say good night to it."], [&"bearer", "It says good night to them."]]},
 
 	# --- A light breaks -------------------------------------------------------------------------------------------------------------------------
 	{"when": &"broken", "kind": &"react", "say": [[&"bearer", "A light is gone. Which one? Run!"]]},
-	{"when": &"broken", "kind": &"react", "say": [[&"acolyte", "That has never happened before."], [&"bearer", "Then don't say it. Walk faster."]]},
+	{"when": &"broken", "kind": &"react", "not": [&"relit", &"drained_one"], "say": [[&"acolyte", "That has never happened before."], [&"bearer", "Then don't say it. Walk faster."]]},
 	{"when": &"broken", "kind": &"react", "set": &"street", "say": [[&"bystander", "The shrine is only stones now.", {"mood": &"fear"}]]},
 	{"when": &"hurry", "kind": &"stage", "say": [[&"bearer", "Cover the flame with your hand!"], [&"acolyte", "It burns!"], [&"bearer", "Then it's alive!"]]},
-	{"when": &"hurry", "kind": &"stage", "say": [[&"bearer", "Not far. Don't let it die. Not far."]]},
+	{"when": &"hurry", "kind": &"stage", "say": [[&"bearer", "Faster. Don't let it die. Faster."]]},
 	{"when": &"relit", "kind": &"react", "say": [[&"bearer", "There. Burn. And stay burning."]]},
 	{"when": &"relit", "kind": &"react", "say": [[&"acolyte", "It's lit again! Look! It's lit!"]]},
 	{"when": &"drained_one", "kind": &"react", "say": [[&"bystander", "It feels colder here."], [&"bystander2", "It was only a lamp."], [&"bystander", "Then why are you shaking?"]]},
-	{"when": &"drained_one", "kind": &"react", "say": [[&"acolyte", "That one won't burn any more, will it?"], [&"bearer", "There are others. Walk."]]},
-	{"when": &"half", "kind": &"react", "say": [[&"bystander", "I counted the lights again.", {"mood": &"worry"}], [&"bystander2", "And?"], [&"bystander", "I don't want to count again.", {"mood": &"worry"}]]},
+	{"when": &"drained_one", "kind": &"react", "say": [[&"praying", "One light less. Don't stop."]]},
+	{"when": &"drained_one", "kind": &"react", "say": [[&"acolyte", "That one won't burn any more, will it?"], [&"bearer", "Don't look back. Walk."]]},
+	{"when": &"half", "kind": &"react", "not": [&"drained_one", &"broken"], "say": [[&"bystander", "I counted the lights. None is missing."], [&"bystander2", "Count them again."]]},
+	{"when": &"half", "kind": &"react", "needs": [&"drained_one"], "say": [[&"bystander", "I counted the lights again.", {"mood": &"worry"}], [&"bystander2", "And?"], [&"bystander", "I don't want to count again.", {"mood": &"worry"}]]},
 
 	# --- Prayers -------------------------------------------------------------------------------------------------------------------------------------
 	{"when": &"praying", "kind": &"stage", "say": [[&"praying", "Halcyon, keep the light. Keep the light."]]},
@@ -47,10 +49,13 @@ const ROWS: Array = [
 	{"when": &"passed", "kind": &"react", "say": [[&"bearer", "I have it! I have the flame!", {"mood": &"fear"}]]},
 	{"when": &"passed", "kind": &"react", "say": [[&"bearer", "It's heavier than it looked.", {"mood": &"worry"}]]},
 	{"when": &"no_bearer", "kind": &"stage", "say": [[&"bystander", "Who lights them now?"], [&"bystander2", "Nobody, I think."]]},
+	{"when": &"no_bearer", "kind": &"stage", "set": &"prayers", "say": [[&"praying", "Nobody carries the flame now."], [&"praying2", "Then pray louder."]]},
+	{"when": &"no_bearer", "kind": &"stage", "set": &"prayers", "say": [[&"praying", "Who lights it if it breaks?"], [&"praying2", "Don't say breaks."]]},
+	{"when": &"no_bearer", "kind": &"stage", "set": &"alone", "say": [[&"praying", "There is still a light. Look at it."]]},
 	{"when": &"danger", "kind": &"react", "say": [[&"knight", "Shield the light! Not me, the light!", {"mood": &"fear"}]]},
 	{"when": &"danger", "kind": &"react", "say": [[&"praying", "Don't look up. Just pray.", {"mood": &"fear"}]]},
 	{"when": &"danger", "kind": &"react", "say": [[&"bearer", "The flame didn't even move. I did.", {"mood": &"fear"}]]},
-	{"when": &"known", "kind": &"react", "say": [[&"bearer", "So that's who blows them out.", {"mood": &"fear"}]]},
+	{"when": &"known", "kind": &"react", "needs": [&"drained_one"], "say": [[&"bearer", "So that's who blows them out.", {"mood": &"fear"}]]},
 	{"when": &"known", "kind": &"react", "say": [[&"bystander", "Two gods and one candle.", {"mood": &"worry"}], [&"bystander2", "I'm on the candle's side.", {"mood": &"worry"}]]},
 
 	# --- After the win ------------------------------------------------------------------------------------------------------------------------------------------------
@@ -60,9 +65,9 @@ const ROWS: Array = [
 
 	# --- The last line of a lost night ------------------------------------------------------------------------------------------------------------------------------------
 	{"when": &"end_gaze", "kind": &"last", "say": [[&"praying", "He heard us! Halcyon heard us!"]]},
-	{"when": &"end_gaze", "kind": &"last", "say": [[&"witness", "Something is looking down at us."]]},
+	{"when": &"end_gaze", "kind": &"last", "say": [[&"witness", "Something is looking down at us."]], "anywhere": true},
 	{"when": &"end_relit", "kind": &"last", "say": [[&"bearer", "And there is still a light."]]},
-	{"when": &"end_relit", "kind": &"last", "say": [[&"witness", "One of them still burns. One is enough."]]},
+	{"when": &"end_relit", "kind": &"last", "say": [[&"witness", "The light still burns. It is enough."]], "anywhere": true},
 
 	# --- Between the moments ------------------------------------------------------------------------------------------------------------------------------------------------
 	{"when": &"round", "kind": &"quiet", "say": [[&"bearer", "Shrine, flame, prayer. Shrine, flame."]]},

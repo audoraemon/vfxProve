@@ -35,9 +35,10 @@ const ROWS: Array = [
 	{"when": &"danger", "kind": &"react", "say": [[&"warden", "It's all part of the fair! I think!", {"mood": &"fear"}]]},
 	{"when": &"some_ran", "kind": &"stage", "say": [[&"goer", "Where did they all go?", {"mood": &"worry"}], [&"goer2", "More pies for us."]]},
 	{"when": &"some_ran", "kind": &"stage", "say": [[&"goer", "Should we go too?", {"mood": &"worry"}], [&"goer2", "I paid for the whole fair."]]},
-	{"when": &"half", "kind": &"react", "say": [[&"goer", "There were more of us before.", {"mood": &"worry"}], [&"goer2", "Finish your drink.", {"mood": &"worry"}]]},
-	{"when": &"half", "kind": &"react", "say": [[&"warden", "It's a smaller fair. That's all.", {"mood": &"worry"}]]},
-	{"when": &"warden_gone", "kind": &"react", "say": [[&"goer", "Where's the warden?", {"mood": &"worry"}], [&"goer2", "Right there, a moment ago.", {"mood": &"worry"}]]},
+	{"when": &"half", "kind": &"react", "not": [&"some_ran"], "say": [[&"goer", "Still here?"], [&"goer2", "There is still pie."]]},
+	{"when": &"half", "kind": &"react", "needs": [&"some_ran"], "say": [[&"goer", "Some of us are missing.", {"mood": &"worry"}], [&"goer2", "Finish your drink.", {"mood": &"worry"}]]},
+	{"when": &"half", "kind": &"react", "needs": [&"some_ran"], "say": [[&"warden", "A few went home early. That's all.", {"mood": &"worry"}]]},
+	{"when": &"warden_gone", "kind": &"react", "say": [[&"goer", "Wasn't there one more warden?", {"mood": &"worry"}], [&"goer2", "A moment ago, yes.", {"mood": &"worry"}]]},
 	{"when": &"no_warden", "kind": &"stage", "say": [[&"goer", "Nobody is watching us."], [&"goer2", "At last!"], [&"goer", "No. I mean nobody."]]},
 	{"when": &"no_warden", "kind": &"stage", "say": [[&"goer", "I'll dance on the barrels now."], [&"goer2", "It's no fun if it's allowed."]]},
 	{"when": &"relief", "kind": &"react", "say": [[&"newwarden", "I'm the new warden. Where's the old one?"], [&"goer", "Have a pie first."]]},
@@ -53,6 +54,7 @@ const ROWS: Array = [
 	# --- The last line of a lost night -------------------------------------------------------------------------------------------------------------------------------
 	{"when": &"end_market_closed", "kind": &"last", "say": [[&"warden", "The market is closed. Home, all of you."]]},
 	{"when": &"end_market_closed", "kind": &"last", "say": [[&"goer", "Already? I still have a coin!"]]},
+	{"when": &"end_market_closed", "kind": &"last", "say": [[&"witness", "The fair is closed. I missed it again."]], "anywhere": true},
 
 	# --- Between the moments -------------------------------------------------------------------------------------------------------------------------------------------
 	{"when": &"fair", "kind": &"quiet", "say": [[&"goer", "Three pies was one too many."]]},

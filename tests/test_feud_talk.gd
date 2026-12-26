@@ -23,6 +23,7 @@ static func run(t) -> void:
 	_errand(t)
 	_blame(t)
 	_post(t)
+	_victim(t)
 	_fight(t)
 	_shame(t)
 	_brawl(t)
@@ -204,6 +205,25 @@ static func _blame(t) -> void:
 	ClarityKit.done(s)
 
 
+## The man whose harm raised the plate is no accuser: his partner is, and with the partner gone there is none.
+static func _victim(t) -> void:
+	var s := Feud._world()
+	var d := Feud._d(s)
+	var victim := Feud._man(d, 0, 1)
+	var e := WitnessLog._event("ember", victim.ground_pos, d.witness_log._time, [Feud._man(d, 0, 3), Feud._man(d, 0, 0)] as Array[Person],
+		[] as Array[Person])
+	e["factions"] = {&"watch": Feud._man(d, 0, 0), &"wardens": victim}
+	d._pending["x:burn"] = {"m": victim, "token": "burn", "age": 0.0, "pos": victim.ground_pos}
+	d.witness_log._log(e)
+	e.witnesses.append(victim)
+	d._read(0.05)
+	var mate := Feud._man(d, 0, 3)
+	t.check(_is(d, &"blame") and _holds(d, &"accuser", [mate]), "the hurt warden's partner accuses, not he")
+	mate.inside = true
+	t.check(_is(d, &"blame") and _got(d, &"accuser").is_empty(), "nobody else of his side: no accuser")
+	ClarityKit.done(s)
+
+
 ## A blame for a building struck names no man hurt: the words ("him") do not fit, so the moment is not told.
 static func _post(t) -> void:
 	var s := Feud._world()
@@ -377,7 +397,21 @@ static func _far_captains(t) -> void:
 	Kit.arrive(d.captains[0], at + Vector2(1.0, 0.0))
 	t.check(_got(d, &"captain") == [d.captains[0]], "beside it: he speaks")
 	(s.crowd as Crowd)._field.kill(d.captains[0], &"doom")
-	t.check(_got(d, &"abbot") == [d.captains[1]], "the other lost: the abbot speaks of it from wherever he is")
+	t.check(_is(d, &"captain_lost") and _got(d, &"abbot").is_empty(), "the other lost, a brawl running: the far abbot is still silent")
+	var live := Settings.live_talk
+	Settings.live_talk = true
+	var talk := MissionTalk.new().setup(null, s.crowd, 5)
+	talk.rows = []
+	talk.attach(d.rules)
+	talk._read(0)
+	var cast: Array = FeudScenes.ROWS.filter(func(row: Dictionary) -> bool:
+		return row.when == &"brawl" and row.get("set", &"") == &"captain" and talk._cast(0, row, "") != null)
+	t.check(cast.is_empty(), "no captain's brawl row can be cast from the Hall (%d)" % cast.size())
+	talk.leave_town()
+	talk.free()
+	Settings.live_talk = live
+	d.patrols[0].brawl = 0.0
+	t.check(_got(d, &"abbot") == [d.captains[1]], "the brawl over: the abbot speaks of the loss from wherever he is")
 	ClarityKit.done(s)
 
 

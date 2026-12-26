@@ -30,6 +30,9 @@ const MISSIONS := [
 	[preload("res://src/game/mission/tribute_director.gd"), preload("res://src/game/talk/tribute_scenes.gd"), {}],
 	[preload("res://src/game/mission/mask_director.gd"), preload("res://src/game/talk/mask_scenes.gd"), {}],
 	[preload("res://src/game/mission/harvest_board_director.gd"), preload("res://src/game/talk/harvest_scenes.gd"), {}],
+	[preload("res://src/game/mission/usurper_director.gd"), preload("res://src/game/talk/usurper_scenes.gd"), {}],
+	[preload("res://src/game/mission/broken_lanterns_director.gd"), preload("res://src/game/talk/lanterns_scenes.gd"), {}],
+	[preload("res://src/game/mission/market_panic_director.gd"), preload("res://src/game/talk/panic_scenes.gd"), {}],
 ]
 
 
@@ -198,6 +201,8 @@ static func _def(director) -> MissionDef:
 		InformerDirector: return MissionBook.informer()
 		TributeDirector: return TierBook.board("tax_collector")
 		HarvestBoardDirector: return TierBook.board("spoiled_harvest")
+		BrokenLanternsDirector: return MissionBook.broken_lanterns()
+		MarketPanicDirector: return MissionBook.market_panic()
 	return director.make_def()
 
 

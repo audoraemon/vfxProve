@@ -1,6 +1,6 @@
 # The Cube: the three higher Awakens (design)
 
-Date: 2026-12-27. Status: WAITING FOR THE USER'S APPROVAL.
+Date: 2026-12-27. Status: APPROVED by the user 2026-12-27 (all three chambers in one run; a full Gaze stops the tree for 12 s, it never loses the rite).
 Parent: `2026-12-11-kak-cube-awaken-design.md` (approved; §8 names these chambers, §13 to §15 are the three play-test reviews).
 Marks: **(user)** = already decided by the user. **(my call)** = the designer's proposal. *first guess* = tuned by the gates and the play test.
 
@@ -53,7 +53,7 @@ the notices at 25, 50 and 75%, the awakening scene.
 ### 3.3 Halcyon's Gaze (The Ancient Tree)
 - A meter from 0 to 100. A marcher's death seen by another marcher adds 8. A death nobody saw adds nothing.
 - Full, Halcyon looks into the Cube: his light falls on the tree and it stops growing for 12 s, then the meter is empty again. The HUD counts both.
-- It never loses the rite by itself **(my call)**. On a town night a full Gaze is a loss; here that would punish Ruin and Death for using their own powers.
+- It never loses the rite by itself **(user)**. On a town night a full Gaze is a loss; here that would punish Ruin and Death for using their own powers.
 
 ## 4. Powers
 

@@ -1,9 +1,12 @@
 {
- "hash": "fc4f2b9187471e15",
- "updated": "2026-12-26T20:09:02+07:00",
+ "hash": "df7ed846860a305f",
+ "updated": "2026-12-27T00:16:44+07:00",
  "changes": {
-  "date": "<t:1798290542:f>",
-  "items": []
+  "date": "<t:1798305404:f>",
+  "items": [
+   "New: Four strange things in the crowd (in progress)",
+   "New: People pass without shoving, walk smoothly, feet on the ground"
+  ]
  },
  "snapshot": {
   "project": {
@@ -134,7 +137,7 @@
     "status": "done",
     "area": "Crowd",
     "needs_you": false,
-    "branch": "feat/staging",
+    "branch": "feat/Develop-Main",
     "updated": "2026-12-26",
     "order": 952
    },
@@ -1318,6 +1321,24 @@
     "branch": "feat/Develop-Main",
     "updated": "2026-12-26",
     "order": 951
+   },
+   "people-strange-things": {
+    "title": "Four strange things in the crowd",
+    "status": "doing",
+    "area": "Crowd",
+    "needs_you": false,
+    "branch": "feat/people-pass",
+    "updated": "2026-12-27",
+    "order": 954
+   },
+   "people-walk-smoothly": {
+    "title": "People pass without shoving, walk smoothly, feet on the ground",
+    "status": "done",
+    "area": "Crowd",
+    "needs_you": false,
+    "branch": "feat/staging",
+    "updated": "2026-12-27",
+    "order": 953
    },
    "prayers-passage-decree-idle": {
     "title": "First Prayers x Passage and x Decree idle over the bar",
@@ -2691,28 +2712,36 @@
   },
   "branches": [
    {
+    "name": "ci/battle-line",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "ci: check run of the battle-line",
+    "pushed": true
+   },
+   {
     "name": "feat/crusade-battle-line",
-    "ahead": 119,
+    "ahead": 127,
     "behind": 0,
     "date": "2026-12-26",
-    "subject": "test(mission): Broken Lanterns' prayers with freed people in the lists",
+    "subject": "perf: a person's pose is worked out once a drawing, and the pace of the legs once a design",
     "pushed": false
+   },
+   {
+    "name": "feat/staging",
+    "ahead": 7,
+    "behind": 0,
+    "date": "2026-12-26",
+    "subject": "perf: a person's pose is worked out once a drawing, and the pace of the legs once a design",
+    "pushed": true
    },
    {
     "name": "feat/people-pass",
-    "ahead": 4,
+    "ahead": 7,
     "behind": 0,
     "date": "2026-12-26",
-    "subject": "feat: people walk smoothly on the screen, and start a route without turning back",
+    "subject": "perf: a person's pose is worked out once a drawing, and the pace of the legs once a design",
     "pushed": false
-   },
-   {
-    "name": "ci/battle-line",
-    "ahead": 1,
-    "behind": 3,
-    "date": "2026-12-26",
-    "subject": "ci: check run of the battle-line",
-    "pushed": true
    },
    {
     "name": "ci/battle-line-lab-ab1",
@@ -3376,14 +3405,6 @@
     "behind": 12,
     "date": "2026-12-26",
     "subject": "proof only, never merged: every reference run with the talk forced on, its scenes counted",
-    "pushed": true
-   },
-   {
-    "name": "feat/staging",
-    "ahead": 0,
-    "behind": 0,
-    "date": "2026-12-26",
-    "subject": "test(mission): Broken Lanterns' prayers with freed people in the lists",
     "pushed": true
    },
    {

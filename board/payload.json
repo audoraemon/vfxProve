@@ -7,56 +7,56 @@
    "embeds": [
     {
      "title": "KAK project board",
-     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**14** in progress · **41** to do · **235** done\n**74** active branches besides Develop-Main\n\n**Since the last update** (<t:1798237147:f>)\n• New: Ten clothes colors for the townspeople (in progress)\n• New: People make room for each other",
+     "description": "**v0.12** is the latest release (`kak-sight-calm`)\n**14** in progress · **41** to do · **235** done\n**84** active branches besides Develop-Main",
      "color": 15249483,
      "footer": {
       "text": "Updated"
      },
-     "timestamp": "2026-12-26T05:19:07+07:00"
-    },
-    {
-     "title": "feat/bl-prophet",
-     "description": "81 commits not in Develop-Main · last commit today · local only\n> chore(crusade): Death does not sit silent longer than half a minute\n\n_No Ledger task points at this branch._",
-     "color": 5016537
+     "timestamp": "2026-12-26T08:15:18+07:00"
     },
     {
      "title": "feat/crusade-battle-line",
-     "description": "70 commits not in Develop-Main · last commit today · local only\n> ci: a references shard may run 80 minutes\n\n**In progress** (1)\n• Crusade War 4 (round 2 of 4): the Battle Line",
+     "description": "90 commits not in Develop-Main · last commit today · local only\n> test: the crusade's reference battles recorded again for the Battle Line\n\n**In progress** (1)\n• Crusade War 4 (round 2 of 4): the Battle Line",
+     "color": 5016537
+    },
+    {
+     "title": "feat/mission-talk-b",
+     "description": "46 commits not in Develop-Main · last commit today · local only\n> fix(talk): a scene of The Informer names no day\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "feat/mission-talk-d",
+     "description": "44 commits not in Develop-Main · last commit today · local only\n> feat(talk): of equal scenes one is drawn by lot, so a night does not always open the same way\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/mission-talk",
-     "description": "17 commits not in Develop-Main · last commit today · local only\n> fix(talk): six lines of The Warning are true for every herald, relay and blow\n\n**In progress** (1)\n• Mission Talk: the people of a mission and of a wish speak",
+     "description": "40 commits not in Develop-Main · last commit today · local only\n> feat(talk): the shots tool plays any wish's night; a marched acolyte is not followed\n\n**In progress** (1)\n• Mission Talk: the people of a mission and of a wish speak",
+     "color": 5016537
+    },
+    {
+     "title": "feat/mission-talk-c",
+     "description": "37 commits not in Develop-Main · last commit today · local only\n> fix(talk): nobody says the Captain hides of a stand-in or a man at his door; a night lost at the cells is told by Oren's wardens\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "ci/feat-clothes-colors",
-     "description": "4 commits not in Develop-Main · last commit today\n> test(war): a recycled fighter's stand_px is his place, as his position is\n\n_No Ledger task points at this branch._",
+     "description": "2 commits not in Develop-Main · last commit today\n> test(war): a recycled fighter's stand_px is his place, as his position is\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "feat/clothes-colors",
-     "description": "4 commits not in Develop-Main · last commit today · local only\n> test(war): a recycled fighter's stand_px is his place, as his position is\n\n**In progress** (1)\n• Ten clothes colors for the townspeople",
+     "description": "2 commits not in Develop-Main · last commit today · local only\n> test(war): a recycled fighter's stand_px is his place, as his position is\n\n**In progress** (1)\n• Ten clothes colors for the townspeople",
      "color": 5016537
     },
     {
-     "title": "feat/staging",
-     "description": "2 commits not in Develop-Main · last commit today\n> test(war): a recycled fighter's stand_px is his place, as his position is\n\n**To do** (4)\n• Play test: sharper people in the town — **needs you**\n• Play test: the new UI font — **needs you**\n• Play test: Tarot Mission Cards (oil paintings) — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
+     "title": "ci/battle-line",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: check run of the battle-line\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
      "title": "ci/battle-line-lab-bank",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab bank\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
-    {
-     "title": "ci/battle-line-lab-bank2",
-     "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab bank2\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
-    {
-     "title": "ci/battle-line-lab-before",
-     "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab before\n\n_No Ledger task points at this branch._",
      "color": 5016537
     }
    ]
@@ -66,6 +66,16 @@
     "parse": []
    },
    "embeds": [
+    {
+     "title": "ci/battle-line-lab-bank2",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab bank2\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "ci/battle-line-lab-before",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab before\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
     {
      "title": "ci/battle-line-lab-bl-10",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab bl-10\n\n_No Ledger task points at this branch._",
@@ -105,16 +115,6 @@
      "title": "ci/battle-line-lab-dt-new",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab dt-new\n\n_No Ledger task points at this branch._",
      "color": 5016537
-    },
-    {
-     "title": "ci/battle-line-lab-dt-old",
-     "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab dt-old\n\n_No Ledger task points at this branch._",
-     "color": 5016537
-    },
-    {
-     "title": "ci/battle-line-lab-pl-new",
-     "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab pl-new\n\n_No Ledger task points at this branch._",
-     "color": 5016537
     }
    ]
   },
@@ -123,6 +123,21 @@
     "parse": []
    },
    "embeds": [
+    {
+     "title": "ci/battle-line-lab-dt-old",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab dt-old\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "ci/battle-line-lab-f3-old",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab f3-old\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "ci/battle-line-lab-pl-new",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab pl-new\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
     {
      "title": "ci/battle-line-lab-pl-old",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab pl-old\n\n_No Ledger task points at this branch._",
@@ -144,13 +159,55 @@
      "color": 5016537
     },
     {
+     "title": "ci/mission-talk-lab-t10",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab t10\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "ci/mission-talk-lab-t11",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab t11\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "ci/mission-talk-lab-t12",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab t12\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    }
+   ]
+  },
+  {
+   "allowed_mentions": {
+    "parse": []
+   },
+   "embeds": [
+    {
+     "title": "ci/mission-talk-lab-t14",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab t14\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
      "title": "ci/mission-talk-lab-t3",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab t3\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
+     "title": "ci/mission-talk-lab-t4",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab t4\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "ci/mission-talk-lab-t5",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab t5\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
      "title": "ci/mission-talk-lab-t7",
      "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab t7\n\n_No Ledger task points at this branch._",
+     "color": 5016537
+    },
+    {
+     "title": "ci/mission-talk-lab-t8",
+     "description": "1 commit not in Develop-Main · last commit today\n> ci: battle lab t8\n\n_No Ledger task points at this branch._",
      "color": 5016537
     },
     {
@@ -164,13 +221,13 @@
      "color": 5016537
     },
     {
-     "title": "feat/bl-trial",
-     "description": "43 commits not in Develop-Main · last commit yesterday · local only\n> ci: a stalled checkout gives up and tries again\n\n_No Ledger task points at this branch._",
+     "title": "feat/staging",
+     "description": "merged into Develop-Main · last commit today\n> test(war): a recycled fighter's stand_px is his place, as his position is\n\n**To do** (4)\n• Play test: sharper people in the town — **needs you**\n• Play test: the new UI font — **needs you**\n• Play test: Tarot Mission Cards (oil paintings) — **needs you**\n• Staging: wishes_t1.tsv rows stale (14 bad, 4 flips)",
      "color": 5016537
     },
     {
-     "title": "ci/battle-line",
-     "description": "1 commit not in Develop-Main · last commit yesterday\n> ci: check run of the battle-line\n\n_No Ledger task points at this branch._",
+     "title": "feat/bl-trial",
+     "description": "43 commits not in Develop-Main · last commit yesterday · local only\n> ci: a stalled checkout gives up and tries again\n\n_No Ledger task points at this branch._",
      "color": 5016537
     }
    ]
@@ -435,7 +492,7 @@
     },
     {
      "title": "feat/Develop-Main",
-     "description": "Main line · last commit 2026-12-25\n> fix(talk): the walking Magistrate's question is one whole line; nobody had time to answer it\n\n**In progress** (9)\n• Walkers stuck in alleys (hounds, pets, people) — **needs you** _(quiet since 11-10)_\n• Dominion Tier III and IV (seven powers) — **needs you** _(quiet since 10-04)_\n• Voice of God and Divine Schism (Tier 5 Dominion) — **needs you** _(quiet since 10-03)_\n• Madness Bloom (new power) — **needs you** _(quiet since 10-03)_\n• Divine Congregation (new power) — **needs you** _(quiet since 10-03)_\n• Mirrorfold Passage (new power) — **needs you** _(quiet since 10-03)_\n• Light of Solaris (new power) — **needs you** _(quiet since 10-03)_\n• Move work to the new laptop (BURIN_NITRO) — **needs you** _(quiet since 10-03)_\n• Death's Path: winnable Tier 1 (Spoiled Harvest, The Warning) + Death Mark tune _(quiet since 11-20)_\n\n**To do** (31)\n• Play test the Tier 2 review: Mask, Usurper, Trial — **needs you**\n• Play test: Endless Night with Tier 3-5 hidden — **needs you**\n• Play test Mission Cards + Tier 2 families — **needs you**\n• Play test Tier 2: Feud, Mask, Usurper, Trial — **needs you**\n• Playtest v0.12: Tier 1 in the Capital — **needs you**\n• Playtest v0.11.2 (and listen) — **needs you**\n• Playtest v0.11.1 — **needs you**\n• Natural sound: listen, and the steps only you can do — **needs you**\n• v0.10 decisions for you (a)-(i) — **needs you**\n• Judge the ComfyUI cottage drafts; decide local drafts vs PixelLab generate — **needs you**\n• Playtest v0.07.1: Pestilence and Silent Doom — **needs you**\n• VFX branch conflicts with Develop-Main (person.gd) — **needs you**\n• Playtest the v0.08 loadout model (M2) — **needs you**\n• Playtest v0.08: The Warning and the loadout — **needs you**\n• Playtest v0.09: The Long Night — **needs you**\n• Decide: v0.09.1 follow-ups — **needs you**\n• Mission Cards follow-ups\n• Capital hosts the new Tier 2 five\n• Gaze banner understates rise from multi-death strikes\n• Soldier duties: frame-rate bench on a quiet machine\n• Fix Sermon B (Capital) at 0/3 scripted wins\n• Covered-outline: win back the 12-17% fps\n• Bake the whole UI font into one bitmap atlas (win back ~3-6% fps)\n• Re-roll people clips (after PixelLab refill)\n• Enemy heroes and defenses that fight back\n• Elemental combos and building materials\n• More maps and civilization ages\n• World map, progression and upgrades\n• More town responses\n• More abilities: Dread, Mire, Veil of Silence, False Omen, Gorgon's Gaze, Soul Harvest\n• Profile and cache the HUD keepout (v0.11 frame cost)",
+     "description": "Main line · last commit 2026-12-26\n> test(war): a recycled fighter's stand_px is his place, as his position is\n\n**In progress** (9)\n• Walkers stuck in alleys (hounds, pets, people) — **needs you** _(quiet since 11-10)_\n• Dominion Tier III and IV (seven powers) — **needs you** _(quiet since 10-04)_\n• Voice of God and Divine Schism (Tier 5 Dominion) — **needs you** _(quiet since 10-03)_\n• Madness Bloom (new power) — **needs you** _(quiet since 10-03)_\n• Divine Congregation (new power) — **needs you** _(quiet since 10-03)_\n• Mirrorfold Passage (new power) — **needs you** _(quiet since 10-03)_\n• Light of Solaris (new power) — **needs you** _(quiet since 10-03)_\n• Move work to the new laptop (BURIN_NITRO) — **needs you** _(quiet since 10-03)_\n• Death's Path: winnable Tier 1 (Spoiled Harvest, The Warning) + Death Mark tune _(quiet since 11-20)_\n\n**To do** (31)\n• Play test the Tier 2 review: Mask, Usurper, Trial — **needs you**\n• Play test: Endless Night with Tier 3-5 hidden — **needs you**\n• Play test Mission Cards + Tier 2 families — **needs you**\n• Play test Tier 2: Feud, Mask, Usurper, Trial — **needs you**\n• Playtest v0.12: Tier 1 in the Capital — **needs you**\n• Playtest v0.11.2 (and listen) — **needs you**\n• Playtest v0.11.1 — **needs you**\n• Natural sound: listen, and the steps only you can do — **needs you**\n• v0.10 decisions for you (a)-(i) — **needs you**\n• Judge the ComfyUI cottage drafts; decide local drafts vs PixelLab generate — **needs you**\n• Playtest v0.07.1: Pestilence and Silent Doom — **needs you**\n• VFX branch conflicts with Develop-Main (person.gd) — **needs you**\n• Playtest the v0.08 loadout model (M2) — **needs you**\n• Playtest v0.08: The Warning and the loadout — **needs you**\n• Playtest v0.09: The Long Night — **needs you**\n• Decide: v0.09.1 follow-ups — **needs you**\n• Mission Cards follow-ups\n• Capital hosts the new Tier 2 five\n• Gaze banner understates rise from multi-death strikes\n• Soldier duties: frame-rate bench on a quiet machine\n• Fix Sermon B (Capital) at 0/3 scripted wins\n• Covered-outline: win back the 12-17% fps\n• Bake the whole UI font into one bitmap atlas (win back ~3-6% fps)\n• Re-roll people clips (after PixelLab refill)\n• Enemy heroes and defenses that fight back\n• Elemental combos and building materials\n• More maps and civilization ages\n• World map, progression and upgrades\n• More town responses\n• More abilities: Dread, Mire, Veil of Silence, False Omen, Gorgon's Gaze, Soul Harvest\n• Profile and cache the HUD keepout (v0.11 frame cost)",
      "color": 3908956
     },
     {

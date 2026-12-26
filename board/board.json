@@ -1,12 +1,9 @@
 {
- "hash": "cfc5e78ce053fb9b",
- "updated": "2026-12-26T05:19:07+07:00",
+ "hash": "792032c5f3da0ec6",
+ "updated": "2026-12-26T08:15:18+07:00",
  "changes": {
-  "date": "<t:1798237147:f>",
-  "items": [
-   "New: Ten clothes colors for the townspeople (in progress)",
-   "New: People make room for each other"
-  ]
+  "date": "<t:1798247718:f>",
+  "items": []
  },
  "snapshot": {
   "project": {
@@ -2685,47 +2682,47 @@
   },
   "branches": [
    {
-    "name": "feat/bl-prophet",
-    "ahead": 81,
-    "behind": 29,
+    "name": "feat/crusade-battle-line",
+    "ahead": 90,
+    "behind": 0,
     "date": "2026-12-26",
-    "subject": "chore(crusade): Death does not sit silent longer than half a minute",
+    "subject": "test: the crusade's reference battles recorded again for the Battle Line",
     "pushed": false
    },
    {
-    "name": "feat/crusade-battle-line",
-    "ahead": 70,
-    "behind": 29,
+    "name": "feat/mission-talk-b",
+    "ahead": 46,
+    "behind": 2,
     "date": "2026-12-26",
-    "subject": "ci: a references shard may run 80 minutes",
+    "subject": "fix(talk): a scene of The Informer names no day",
+    "pushed": false
+   },
+   {
+    "name": "feat/mission-talk-d",
+    "ahead": 44,
+    "behind": 2,
+    "date": "2026-12-26",
+    "subject": "feat(talk): of equal scenes one is drawn by lot, so a night does not always open the same way",
     "pushed": false
    },
    {
     "name": "feat/mission-talk",
-    "ahead": 17,
-    "behind": 0,
+    "ahead": 40,
+    "behind": 2,
     "date": "2026-12-26",
-    "subject": "fix(talk): six lines of The Warning are true for every herald, relay and blow",
+    "subject": "feat(talk): the shots tool plays any wish's night; a marched acolyte is not followed",
+    "pushed": false
+   },
+   {
+    "name": "feat/mission-talk-c",
+    "ahead": 37,
+    "behind": 2,
+    "date": "2026-12-26",
+    "subject": "fix(talk): nobody says the Captain hides of a stand-in or a man at his door; a night lost at the cells is told by Oren's wardens",
     "pushed": false
    },
    {
     "name": "ci/feat-clothes-colors",
-    "ahead": 4,
-    "behind": 0,
-    "date": "2026-12-26",
-    "subject": "test(war): a recycled fighter's stand_px is his place, as his position is",
-    "pushed": true
-   },
-   {
-    "name": "feat/clothes-colors",
-    "ahead": 4,
-    "behind": 0,
-    "date": "2026-12-26",
-    "subject": "test(war): a recycled fighter's stand_px is his place, as his position is",
-    "pushed": false
-   },
-   {
-    "name": "feat/staging",
     "ahead": 2,
     "behind": 0,
     "date": "2026-12-26",
@@ -2733,9 +2730,25 @@
     "pushed": true
    },
    {
+    "name": "feat/clothes-colors",
+    "ahead": 2,
+    "behind": 0,
+    "date": "2026-12-26",
+    "subject": "test(war): a recycled fighter's stand_px is his place, as his position is",
+    "pushed": false
+   },
+   {
+    "name": "ci/battle-line",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-26",
+    "subject": "ci: check run of the battle-line",
+    "pushed": true
+   },
+   {
     "name": "ci/battle-line-lab-bank",
     "ahead": 1,
-    "behind": 29,
+    "behind": 31,
     "date": "2026-12-26",
     "subject": "ci: battle lab bank",
     "pushed": true
@@ -2743,7 +2756,7 @@
    {
     "name": "ci/battle-line-lab-bank2",
     "ahead": 1,
-    "behind": 29,
+    "behind": 31,
     "date": "2026-12-26",
     "subject": "ci: battle lab bank2",
     "pushed": true
@@ -2751,7 +2764,7 @@
    {
     "name": "ci/battle-line-lab-before",
     "ahead": 1,
-    "behind": 29,
+    "behind": 31,
     "date": "2026-12-26",
     "subject": "ci: battle lab before",
     "pushed": true
@@ -2759,7 +2772,7 @@
    {
     "name": "ci/battle-line-lab-bl-10",
     "ahead": 1,
-    "behind": 29,
+    "behind": 31,
     "date": "2026-12-26",
     "subject": "ci: battle lab bl-10",
     "pushed": true
@@ -2767,7 +2780,7 @@
    {
     "name": "ci/battle-line-lab-bl-11",
     "ahead": 1,
-    "behind": 29,
+    "behind": 31,
     "date": "2026-12-26",
     "subject": "ci: battle lab bl-11",
     "pushed": true
@@ -2775,7 +2788,7 @@
    {
     "name": "ci/battle-line-lab-bl-12",
     "ahead": 1,
-    "behind": 29,
+    "behind": 31,
     "date": "2026-12-26",
     "subject": "ci: battle lab bl-12",
     "pushed": true
@@ -2783,7 +2796,7 @@
    {
     "name": "ci/battle-line-lab-bl-13",
     "ahead": 1,
-    "behind": 29,
+    "behind": 31,
     "date": "2026-12-26",
     "subject": "ci: battle lab bl-13",
     "pushed": true
@@ -2791,7 +2804,7 @@
    {
     "name": "ci/battle-line-lab-blow-60",
     "ahead": 1,
-    "behind": 29,
+    "behind": 31,
     "date": "2026-12-26",
     "subject": "ci: battle lab blow-60",
     "pushed": true
@@ -2799,7 +2812,7 @@
    {
     "name": "ci/battle-line-lab-blow-65",
     "ahead": 1,
-    "behind": 29,
+    "behind": 31,
     "date": "2026-12-26",
     "subject": "ci: battle lab blow-65",
     "pushed": true
@@ -2807,7 +2820,7 @@
    {
     "name": "ci/battle-line-lab-blow-70",
     "ahead": 1,
-    "behind": 29,
+    "behind": 31,
     "date": "2026-12-26",
     "subject": "ci: battle lab blow-70",
     "pushed": true
@@ -2815,7 +2828,7 @@
    {
     "name": "ci/battle-line-lab-dt-new",
     "ahead": 1,
-    "behind": 29,
+    "behind": 31,
     "date": "2026-12-26",
     "subject": "ci: battle lab dt-new",
     "pushed": true
@@ -2823,15 +2836,23 @@
    {
     "name": "ci/battle-line-lab-dt-old",
     "ahead": 1,
-    "behind": 29,
+    "behind": 31,
     "date": "2026-12-26",
     "subject": "ci: battle lab dt-old",
     "pushed": true
    },
    {
+    "name": "ci/battle-line-lab-f3-old",
+    "ahead": 1,
+    "behind": 31,
+    "date": "2026-12-26",
+    "subject": "ci: battle lab f3-old",
+    "pushed": true
+   },
+   {
     "name": "ci/battle-line-lab-pl-new",
     "ahead": 1,
-    "behind": 29,
+    "behind": 31,
     "date": "2026-12-26",
     "subject": "ci: battle lab pl-new",
     "pushed": true
@@ -2839,7 +2860,7 @@
    {
     "name": "ci/battle-line-lab-pl-old",
     "ahead": 1,
-    "behind": 29,
+    "behind": 31,
     "date": "2026-12-26",
     "subject": "ci: battle lab pl-old",
     "pushed": true
@@ -2847,7 +2868,7 @@
    {
     "name": "ci/battle-line-lab-pr-fin",
     "ahead": 1,
-    "behind": 29,
+    "behind": 31,
     "date": "2026-12-26",
     "subject": "ci: battle lab pr-fin",
     "pushed": true
@@ -2855,7 +2876,7 @@
    {
     "name": "ci/battle-line-lab-pr-new",
     "ahead": 1,
-    "behind": 29,
+    "behind": 31,
     "date": "2026-12-26",
     "subject": "ci: battle lab pr-new",
     "pushed": true
@@ -2863,31 +2884,87 @@
    {
     "name": "ci/battle-line-lab-pr-old",
     "ahead": 1,
-    "behind": 29,
+    "behind": 31,
     "date": "2026-12-26",
     "subject": "ci: battle lab pr-old",
     "pushed": true
    },
    {
+    "name": "ci/mission-talk-lab-t10",
+    "ahead": 1,
+    "behind": 2,
+    "date": "2026-12-26",
+    "subject": "ci: battle lab t10",
+    "pushed": true
+   },
+   {
+    "name": "ci/mission-talk-lab-t11",
+    "ahead": 1,
+    "behind": 2,
+    "date": "2026-12-26",
+    "subject": "ci: battle lab t11",
+    "pushed": true
+   },
+   {
+    "name": "ci/mission-talk-lab-t12",
+    "ahead": 1,
+    "behind": 2,
+    "date": "2026-12-26",
+    "subject": "ci: battle lab t12",
+    "pushed": true
+   },
+   {
+    "name": "ci/mission-talk-lab-t14",
+    "ahead": 1,
+    "behind": 2,
+    "date": "2026-12-26",
+    "subject": "ci: battle lab t14",
+    "pushed": true
+   },
+   {
     "name": "ci/mission-talk-lab-t3",
     "ahead": 1,
-    "behind": 0,
+    "behind": 2,
     "date": "2026-12-26",
     "subject": "ci: battle lab t3",
     "pushed": true
    },
    {
+    "name": "ci/mission-talk-lab-t4",
+    "ahead": 1,
+    "behind": 2,
+    "date": "2026-12-26",
+    "subject": "ci: battle lab t4",
+    "pushed": true
+   },
+   {
+    "name": "ci/mission-talk-lab-t5",
+    "ahead": 1,
+    "behind": 2,
+    "date": "2026-12-26",
+    "subject": "ci: battle lab t5",
+    "pushed": true
+   },
+   {
     "name": "ci/mission-talk-lab-t7",
     "ahead": 1,
-    "behind": 0,
+    "behind": 2,
     "date": "2026-12-26",
     "subject": "ci: battle lab t7",
     "pushed": true
    },
    {
+    "name": "ci/mission-talk-lab-t8",
+    "ahead": 1,
+    "behind": 2,
+    "date": "2026-12-26",
+    "subject": "ci: battle lab t8",
+    "pushed": true
+   },
+   {
     "name": "ci/mission-talk-lab-t9",
     "ahead": 1,
-    "behind": 0,
+    "behind": 2,
     "date": "2026-12-26",
     "subject": "ci: battle lab t9",
     "pushed": true
@@ -2895,31 +2972,31 @@
    {
     "name": "ci/mission-talk-lab-trial",
     "ahead": 1,
-    "behind": 0,
+    "behind": 2,
     "date": "2026-12-26",
     "subject": "ci: battle lab trial",
     "pushed": true
    },
    {
+    "name": "feat/staging",
+    "ahead": 0,
+    "behind": 0,
+    "date": "2026-12-26",
+    "subject": "test(war): a recycled fighter's stand_px is his place, as his position is",
+    "pushed": true
+   },
+   {
     "name": "feat/bl-trial",
     "ahead": 43,
-    "behind": 62,
+    "behind": 64,
     "date": "2026-12-25",
     "subject": "ci: a stalled checkout gives up and tries again",
     "pushed": false
    },
    {
-    "name": "ci/battle-line",
-    "ahead": 1,
-    "behind": 29,
-    "date": "2026-12-25",
-    "subject": "ci: check run of the battle-line",
-    "pushed": true
-   },
-   {
     "name": "ci/battle-line-lab-b60",
     "ahead": 1,
-    "behind": 62,
+    "behind": 64,
     "date": "2026-12-25",
     "subject": "ci: battle lab b60",
     "pushed": true
@@ -2927,7 +3004,7 @@
    {
     "name": "ci/battle-line-lab-b70",
     "ahead": 1,
-    "behind": 62,
+    "behind": 64,
     "date": "2026-12-25",
     "subject": "ci: battle lab b70",
     "pushed": true
@@ -2935,7 +3012,7 @@
    {
     "name": "ci/battle-line-lab-b85",
     "ahead": 1,
-    "behind": 62,
+    "behind": 64,
     "date": "2026-12-25",
     "subject": "ci: battle lab b85",
     "pushed": true
@@ -2943,7 +3020,7 @@
    {
     "name": "ci/battle-line-lab-bl-0",
     "ahead": 1,
-    "behind": 62,
+    "behind": 64,
     "date": "2026-12-25",
     "subject": "ci: battle lab bl-0",
     "pushed": true
@@ -2951,7 +3028,7 @@
    {
     "name": "ci/battle-line-lab-bl-1",
     "ahead": 1,
-    "behind": 62,
+    "behind": 64,
     "date": "2026-12-25",
     "subject": "ci: battle lab bl-1",
     "pushed": true
@@ -2959,7 +3036,7 @@
    {
     "name": "ci/battle-line-lab-bl-2",
     "ahead": 1,
-    "behind": 62,
+    "behind": 64,
     "date": "2026-12-25",
     "subject": "ci: battle lab bl-2",
     "pushed": true
@@ -2967,7 +3044,7 @@
    {
     "name": "ci/battle-line-lab-bl-3",
     "ahead": 1,
-    "behind": 62,
+    "behind": 64,
     "date": "2026-12-25",
     "subject": "ci: battle lab bl-3",
     "pushed": true
@@ -2975,7 +3052,7 @@
    {
     "name": "ci/battle-line-lab-bl-4",
     "ahead": 1,
-    "behind": 62,
+    "behind": 64,
     "date": "2026-12-25",
     "subject": "ci: battle lab bl-4",
     "pushed": true
@@ -2983,7 +3060,7 @@
    {
     "name": "ci/battle-line-lab-bl-5",
     "ahead": 1,
-    "behind": 62,
+    "behind": 64,
     "date": "2026-12-25",
     "subject": "ci: battle lab bl-5",
     "pushed": true
@@ -2991,7 +3068,7 @@
    {
     "name": "ci/battle-line-lab-bl-6",
     "ahead": 1,
-    "behind": 62,
+    "behind": 64,
     "date": "2026-12-25",
     "subject": "ci: battle lab bl-6",
     "pushed": true
@@ -2999,7 +3076,7 @@
    {
     "name": "ci/battle-line-lab-bl-7",
     "ahead": 1,
-    "behind": 62,
+    "behind": 64,
     "date": "2026-12-25",
     "subject": "ci: battle lab bl-7",
     "pushed": true
@@ -3007,7 +3084,7 @@
    {
     "name": "ci/battle-line-lab-bl-8",
     "ahead": 1,
-    "behind": 62,
+    "behind": 64,
     "date": "2026-12-25",
     "subject": "ci: battle lab bl-8",
     "pushed": true
@@ -3015,7 +3092,7 @@
    {
     "name": "ci/battle-line-lab-bl-9",
     "ahead": 1,
-    "behind": 62,
+    "behind": 64,
     "date": "2026-12-25",
     "subject": "ci: battle lab bl-9",
     "pushed": true
@@ -3023,7 +3100,7 @@
    {
     "name": "ci/battle-line-lab-blow35",
     "ahead": 1,
-    "behind": 62,
+    "behind": 64,
     "date": "2026-12-25",
     "subject": "ci: battle lab blow35",
     "pushed": true
@@ -3031,7 +3108,7 @@
    {
     "name": "ci/battle-line-lab-blow42",
     "ahead": 1,
-    "behind": 62,
+    "behind": 64,
     "date": "2026-12-25",
     "subject": "ci: battle lab blow42",
     "pushed": true
@@ -3039,7 +3116,7 @@
    {
     "name": "ci/battle-line-lab-join-play",
     "ahead": 1,
-    "behind": 62,
+    "behind": 64,
     "date": "2026-12-25",
     "subject": "ci: battle lab join-play",
     "pushed": true
@@ -3047,7 +3124,7 @@
    {
     "name": "ci/battle-line-lab-kn-1",
     "ahead": 1,
-    "behind": 62,
+    "behind": 64,
     "date": "2026-12-25",
     "subject": "ci: battle lab kn-1",
     "pushed": true
@@ -3055,7 +3132,7 @@
    {
     "name": "ci/battle-line-lab-kn-2",
     "ahead": 1,
-    "behind": 62,
+    "behind": 64,
     "date": "2026-12-25",
     "subject": "ci: battle lab kn-2",
     "pushed": true
@@ -3063,7 +3140,7 @@
    {
     "name": "ci/battle-line-lab-kn-3",
     "ahead": 1,
-    "behind": 62,
+    "behind": 64,
     "date": "2026-12-25",
     "subject": "ci: battle lab kn-3",
     "pushed": true
@@ -3071,7 +3148,7 @@
    {
     "name": "ci/battle-line-lab-kn-4",
     "ahead": 1,
-    "behind": 62,
+    "behind": 64,
     "date": "2026-12-25",
     "subject": "ci: battle lab kn-4",
     "pushed": true
@@ -3079,7 +3156,7 @@
    {
     "name": "ci/battle-line-lab-kn-5",
     "ahead": 1,
-    "behind": 62,
+    "behind": 64,
     "date": "2026-12-25",
     "subject": "ci: battle lab kn-5",
     "pushed": true
@@ -3087,7 +3164,7 @@
    {
     "name": "ci/battle-line-lab-kn-6",
     "ahead": 1,
-    "behind": 62,
+    "behind": 64,
     "date": "2026-12-25",
     "subject": "ci: battle lab kn-6",
     "pushed": true
@@ -3095,7 +3172,7 @@
    {
     "name": "ci/battle-line-lab-kn-7",
     "ahead": 1,
-    "behind": 62,
+    "behind": 64,
     "date": "2026-12-25",
     "subject": "ci: battle lab kn-7",
     "pushed": true
@@ -3103,7 +3180,7 @@
    {
     "name": "ci/battle-line-lab-kn-8",
     "ahead": 1,
-    "behind": 62,
+    "behind": 64,
     "date": "2026-12-25",
     "subject": "ci: battle lab kn-8",
     "pushed": true
@@ -3111,7 +3188,7 @@
    {
     "name": "ci/battle-line-lab-pace-final",
     "ahead": 1,
-    "behind": 62,
+    "behind": 64,
     "date": "2026-12-25",
     "subject": "ci: battle lab pace-final",
     "pushed": true
@@ -3119,7 +3196,7 @@
    {
     "name": "ci/battle-line-lab-pace-fine",
     "ahead": 1,
-    "behind": 62,
+    "behind": 64,
     "date": "2026-12-25",
     "subject": "ci: battle lab pace-fine",
     "pushed": true
@@ -3127,7 +3204,7 @@
    {
     "name": "ci/battle-line-lab-pace-fine2",
     "ahead": 1,
-    "behind": 62,
+    "behind": 64,
     "date": "2026-12-25",
     "subject": "ci: battle lab pace-fine2",
     "pushed": true
@@ -3135,7 +3212,7 @@
    {
     "name": "ci/battle-line-lab-pace-new",
     "ahead": 1,
-    "behind": 62,
+    "behind": 64,
     "date": "2026-12-25",
     "subject": "ci: battle lab pace-new",
     "pushed": true
@@ -3143,7 +3220,7 @@
    {
     "name": "ci/battle-line-lab-pace-old",
     "ahead": 1,
-    "behind": 62,
+    "behind": 64,
     "date": "2026-12-25",
     "subject": "ci: battle lab pace-old",
     "pushed": true
@@ -3151,7 +3228,7 @@
    {
     "name": "ci/battle-line-lab-pace-time",
     "ahead": 1,
-    "behind": 62,
+    "behind": 64,
     "date": "2026-12-25",
     "subject": "ci: battle lab pace-time",
     "pushed": true
@@ -3159,7 +3236,7 @@
    {
     "name": "ci/battle-line-lab-pace-time2",
     "ahead": 1,
-    "behind": 62,
+    "behind": 64,
     "date": "2026-12-25",
     "subject": "ci: battle lab pace-time2",
     "pushed": true
@@ -3167,7 +3244,7 @@
    {
     "name": "ci/battle-line-lab-pace-time3",
     "ahead": 1,
-    "behind": 62,
+    "behind": 64,
     "date": "2026-12-25",
     "subject": "ci: battle lab pace-time3",
     "pushed": true
@@ -3175,7 +3252,7 @@
    {
     "name": "ci/battle-line-lab-tr-1",
     "ahead": 1,
-    "behind": 62,
+    "behind": 64,
     "date": "2026-12-25",
     "subject": "ci: battle lab tr-1",
     "pushed": true
@@ -3183,7 +3260,7 @@
    {
     "name": "ci/mission-talk-proof",
     "ahead": 1,
-    "behind": 1,
+    "behind": 3,
     "date": "2026-12-25",
     "subject": "proof only, never merged: every reference run with the talk on",
     "pushed": true
@@ -3191,7 +3268,7 @@
    {
     "name": "feat/crusade-war-4",
     "ahead": 136,
-    "behind": 69,
+    "behind": 71,
     "date": "2026-12-24",
     "subject": "fix(ui): six checks the storybook lettering broke on the full run",
     "pushed": false
@@ -3199,7 +3276,7 @@
    {
     "name": "spike/tip-anim",
     "ahead": 1,
-    "behind": 109,
+    "behind": 111,
     "date": "2026-12-23",
     "subject": "spike: --tip-anim=now|a|b|c and --tip-demo",
     "pushed": false
@@ -3207,7 +3284,7 @@
    {
     "name": "feat/crusade-war-3",
     "ahead": 0,
-    "behind": 136,
+    "behind": 138,
     "date": "2026-12-20",
     "subject": "fix: Passage stones the Champion first once he has ridden 30 s and Halcyon is still strong; pos:hill:siege green",
     "pushed": false
@@ -3215,7 +3292,7 @@
    {
     "name": "feat/crusade-war-2",
     "ahead": 0,
-    "behind": 173,
+    "behind": 175,
     "date": "2026-12-18",
     "subject": "fix: the crew nudge skips freed War Priests and Standard Bearers before typing them",
     "pushed": false
@@ -3223,7 +3300,7 @@
    {
     "name": "feat/crusade-war",
     "ahead": 0,
-    "behind": 202,
+    "behind": 204,
     "date": "2026-12-15",
     "subject": "feat: Crusade War round 2: tight marching ranks, Passage 3/3, NIGHT crop tone, ANY KEY caption",
     "pushed": false
@@ -3231,7 +3308,7 @@
    {
     "name": "spike/cube-maze",
     "ahead": 1,
-    "behind": 346,
+    "behind": 348,
     "date": "2026-12-11",
     "subject": "spike: the Cube maze tower-defence (CubeCity, CubeSpikeDirector, cube_spike mission)",
     "pushed": false
@@ -3239,7 +3316,7 @@
    {
     "name": "feat/descend-transition",
     "ahead": 0,
-    "behind": 548,
+    "behind": 550,
     "date": "2026-12-06",
     "subject": "fix: descend transition r23 review: procedural sound provenance checks the script writes and seeds its own cue; wind + whoosh lowered so their mix sits 3.5 dB under the battle music (gate tools/dev/descend_sound_check.py also rebuilds the WAVs byte for byte); dead rotation and shader axis paths dropped, split names renamed, constant layer orders, trails on the front layer's drawn edge",
     "pushed": false
@@ -3247,7 +3324,7 @@
    {
     "name": "feat/wish-clarity",
     "ahead": 3,
-    "behind": 955,
+    "behind": 957,
     "date": "2026-11-27",
     "subject": "test: re-record the 70 references the fair-life merge moves on the Veil landing",
     "pushed": false
@@ -3255,7 +3332,7 @@
    {
     "name": "feat/god-progression",
     "ahead": 0,
-    "behind": 1327,
+    "behind": 1329,
     "date": "2026-11-17",
     "subject": "test: the walker also credits Borrowed Life's kills",
     "pushed": true
@@ -3263,7 +3340,7 @@
    {
     "name": "fix/evac-recalm",
     "ahead": 1,
-    "behind": 2200,
+    "behind": 2202,
     "date": "2026-10-09",
     "subject": "fix: citizens who drop back to calm during an evacuation flee again",
     "pushed": false
@@ -3271,7 +3348,7 @@
    {
     "name": "feat/capital-city",
     "ahead": 0,
-    "behind": 2158,
+    "behind": 2160,
     "date": "2026-10-09",
     "subject": "docs: capital summary after polish 3",
     "pushed": true
@@ -3279,8 +3356,8 @@
   ],
   "main": {
    "name": "feat/Develop-Main",
-   "date": "2026-12-25",
-   "subject": "fix(talk): the walking Magistrate's question is one whole line; nobody had time to answer it"
+   "date": "2026-12-26",
+   "subject": "test(war): a recycled fighter's stand_px is his place, as his position is"
   }
  }
 }

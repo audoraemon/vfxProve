@@ -228,7 +228,8 @@ func _walk_rate() -> float:
 
 
 func tick(delta: float) -> void:
-	_flash = maxf(_flash - delta, 0.0)
+	if _flash > 0.0:
+		_flash = maxf(_flash - delta, 0.0)
 	if _frozen > 0.0 and state != State.DEAD:
 		_frozen = maxf(_frozen - delta, 0.0)
 		_sync_position()
@@ -269,7 +270,7 @@ func tick(delta: float) -> void:
 			_lift = move_toward(_lift, lift_target, maxf(12.0, lift_target * 3.0) * delta)
 		State.DEAD:
 			_tick_death(delta)
-	if state != State.PULLED:
+	if _lift != 0.0 and state != State.PULLED:
 		_lift = move_toward(_lift, 0.0, 20.0 * delta)
 	_sync_position()
 
@@ -583,8 +584,14 @@ func seen_ground() -> Vector2:
 
 
 func _sync_position() -> void:
-	stand_px = Iso.ground_to_screen(ground_pos).round() + Vector2(0.0, roundf(stand_bias))
-	_sync_drawn()
+	# (Everybody, every tick: Iso.ground_to_screen(), foot_px() and _sync_drawn() written out, the same sums.)
+	var feet := Vector2((ground_pos.x - ground_pos.y) * 32.0, (ground_pos.x + ground_pos.y) * 16.0)
+	stand_px = feet.round() + Vector2(0.0, roundf(stand_bias))
+	var bias := roundf(sort_bias)
+	var at := (feet + elbow).round() + Vector2(0.0, bias)
+	if at != position:
+		position = at
+	_draw_origin = Vector2(0.0, -bias) + draw_shift
 
 
 ## Only where he is drawn (ElbowRoom moved him): the rules hear nothing of it.

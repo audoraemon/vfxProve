@@ -107,5 +107,8 @@ the wishes' nights also with the story log.
 - Ruling M-R54 (Task 13): "Knights. For a lamp." may be said away from the Knights (they came through the town), and in Market Panic the dead count among those who ran: "Where did they all go?" is a question.
 - Ruling M-R55 (final review): every ending that has last words, The Trial's too, has a witness's marked `anywhere`, so that no lost night ends silent; a test asks for it. Some of these endings are hardly met
   (in The Three Omens, The Feud and The Mask another event decides the night before its clock runs out): their row costs nothing.
-- Ruling M-R56 (Task 16): the talk of the sixteen missions costs a frame no more than The Trial's (microseconds a frame, mean, the mission's own talk / the town's / the picture; headless, 30 frames a second): The Trial 176 / 130 / 237,
-  Market Panic 178 / 95 / 261, The Three Omens 155 / 112 / 199, Broken Lanterns in the Capital 68 / 113 / 228.
+- Ruling M-R56 (Task 16): the talk of the sixteen missions costs a frame no more than The Trial's. Microseconds a frame, mean: the mission's own talk / the town's / the picture (headless, 30 frames a second, the camera on whoever speaks): The Trial 139 / 104 / 183 and
+  147 / 110 / 194, The Three Omens 144 / 101 / 181, Market Panic 138 / 55 / 225, Broken Lanterns in the Capital 45 / 78 / 141.
+- Ruling M-R57 (Task 16): proof that the talk changes nothing: every recorded reference run (1141) with the talk forced on has its recorded checksum; 527 of them spoke, 3242 scenes. `TownTalk.forced` has to be set as well as `enabled`: round 1's proof missed it and
+  ran without talk, so this one stands for The Trial and its wishes too.
+- Ruling M-R58: `--play=<id> --hidden` starts the five retired missions and the Hunts, for play tests only; without the flag they are refused as before.

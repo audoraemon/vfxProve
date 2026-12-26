@@ -27,6 +27,10 @@ const ROWS: Array = [
 	{"when": &"word", "kind": &"stage", "set": &"d", "say": [[&"contact", "What day is it?"], [&"friend", "Still today. Why?"], [&"contact", "No reason."]]},
 	{"when": &"word", "kind": &"stage", "set": &"e", "say": [[&"contact", "How do people keep a secret?"], [&"friend", "They tell it to me."]]},
 	{"when": &"word", "kind": &"stage", "set": &"e", "say": [[&"friend", "You should sit down."], [&"contact", "I worry better standing."]]},
+	{"when": &"word", "kind": &"stage", "set": &"f", "say": [[&"friend", "Did somebody call you?"], [&"contact", "No. Did you hear a name?"]]},
+	{"when": &"word", "kind": &"stage", "set": &"f", "say": [[&"contact", "Do I talk in my sleep?"], [&"friend", "How would I know?"]]},
+	{"when": &"word", "kind": &"stage", "set": &"g", "say": [[&"friend", "Is it getting colder?"], [&"contact", "Only here, I think."]]},
+	{"when": &"word", "kind": &"stage", "set": &"g", "say": [[&"contact", "Did anybody follow you?"], [&"friend", "Why would they follow me?"]]},
 
 	# --- One talks ------------------------------------------------------------------------------------------------------------------------------------------
 	{"when": &"turned", "kind": &"react", "say": [[&"done", "I said something. What did I say?"]]},

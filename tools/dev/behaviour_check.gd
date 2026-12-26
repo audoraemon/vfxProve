@@ -537,7 +537,7 @@ func _initialize() -> void:
 	Rules.pace = BOT_PACE.duplicate()
 	AnimalPack.enabled = false  # the references are of the town without its animals (AnimalPack)
 	Children.enabled = false  # nor its children (Children)
-	TownTalk.enabled = "--talk" in OS.get_cmdline_user_args()  # nor its talk; --talk plays with it, and must change nothing
+	TownTalk.forced = true; TownTalk.enabled = true  # nor its talk; --talk plays with it, and must change nothing
 	TownTalk.open_all = TownTalk.enabled
 	mission = load("res://scenes/mission.tscn").instantiate()
 	mission.exit_on_refusal = false

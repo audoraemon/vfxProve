@@ -45,7 +45,8 @@ run_row() { # name how expected outfile mode [recorded outcome]
     w0=$(echo "$was" | grep -o 'won=[a-z]*'); w1=$(echo "$res" | grep -o 'won=[a-z]*')
     [ -n "$w0" ] && [ "$w0" != "$w1" ] && flip=" FLIP(was $was)"
   fi
-  echo "$name: ${got:-?} $res $st$flip" > "$out"
+  local sc; sc=$(echo "$o" | grep -a -o "scenes=[0-9]*" | tail -1); local er; er=$(echo "$o" | grep -a -c "SCRIPT ERROR\|previously freed")
+  echo "$name: ${got:-?} $res $st$flip ${sc:-scenes=?} errs=$er" > "$out"
 }
 export -f run_row; export G
 i=0; s=0

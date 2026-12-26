@@ -590,4 +590,12 @@ static func _prayers(t) -> void:
 		_moments(t, w, [&"open"], "held again")
 	var proof: CandidateWish = n.w.divine_proof
 	_there(t, proof, &"doubter", d.doubters.duplicate())
+	var all: Array = d.doubters.duplicate()
+	d._ready_set[all[0]] = true
+	t.check(_holds(proof, &"doubter", all.slice(1)), "open: one already answered alone is no `doubter`")
+	for status: Objective.Status in [Objective.Status.DONE, Objective.Status.FAILED]:
+		proof.status = status
+		t.check(_holds(proof, &"doubter", all), "ended (%d): every one who is there" % status)
+	proof.status = Objective.Status.PENDING
+	d._ready_set.erase(all[0])
 	_end(t, n)

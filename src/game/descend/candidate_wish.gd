@@ -141,14 +141,15 @@ func why_not() -> String:
 
 ## Mission Talk: the one it is about -- the frightened man or the lost doubter -- while he is there, and `act` from the moment he is
 ## answered until he believes or is lost: walking, waiting, praying or below, outdoors or in; of the group wish, the doubters who
-## are there.
+## are there, while it is open only those not yet answered.
 func talk_cast(cast: TalkCast) -> void:
 	super(cast)
 	if _director == null:
 		return
 	if mode() == "group":
-		for d: Variant in _director.doubters:
-			_talk_put_there(cast, &"doubter", d)
+		for d: Variant in _director.doubters:  # while open, only those still wanting a sign
+			if status != Status.PENDING or _director.state_of(d) == Need.NEED:
+				_talk_put_there(cast, &"doubter", d)
 		return
 	if mode() != "one":
 		return

@@ -4,6 +4,8 @@ extends RefCounted
 ## flees each second); a soldier a spirit passes through is frozen for 3 s, once per soldier per spirit.
 
 const RD := preload("res://tests/test_raise_dead.gd")
+const FxStage := preload("res://tests/fx_stage.gd")
+const FreedLog := preload("res://tests/freed_log.gd")
 const DT := 0.05
 
 
@@ -19,6 +21,7 @@ static func run(t) -> void:
 	_freeze(t, made)
 	_gone(t, made)
 	_exit(t, made)
+	await _light(t, made)
 	RD._done(made)
 
 
@@ -143,3 +146,98 @@ static func _exit(t, made: Array) -> void:
 		"freed without its end, the spirits are gone and the pack leaves the town")
 	fx.end_now()
 	t.check(fx.finished, "and its end after that changes nothing")
+
+
+## Staged, with the scene's lights: a wraith slain on its haunt leaves its ground light where it stood until the light is out. The light
+## never asks for the freed wraith (an engine error every frame) and never goes back to where the wraith rose. Level 5's wraith
+## raised at a body (Swelling Host) has its light the same way.
+static func _light(t, made: Array) -> void:
+	RD._clear_all(made)
+	var ctx: FxContext = made[5]
+	var keep := [ctx.overhead, ctx.ground, ctx.overhead_back]
+	var stage := Node2D.new()
+	t.root.add_child(stage)
+	await t.process_frame  # (the tree is only live after the first frame)
+	ctx.overhead = Node2D.new()
+	ctx.ground = Node2D.new()
+	ctx.overhead_back = Node2D.new()
+	for n in [ctx.ground, ctx.overhead_back, ctx.overhead]:
+		stage.add_child(n)
+	var stub := FxStage.StageImpact.new()
+	ctx.impact = stub
+	var lights := LightField.new()
+	ctx.lights = lights
+	var at := _spot(made)
+	var to := at + Vector2(0.0, 3.0)
+	var fx := FxTimeline.cast(GravecallFx, ctx, at, {"to": to, "level": 5}) as GravecallFx
+	RD._run(fx, GravecallFx.T_RISE + 8.0)
+	var body: Person = (made[0] as Crowd).citizens[4]
+	body.ground_pos = to + Vector2(1.5, 0.0)
+	(made[3] as EnemyField).kill(body, &"smite")
+	RD._run(fx, DT * 2.0)
+	lights._process(DT)
+	t.check(fx.haunting and fx.spirits.size() == fx.lv_spirits + 1, "staged, level 5: they haunt, one more raised at a body (%d)" % fx.spirits.size())
+	for k: int in [0, fx.spirits.size() - 1]:
+		var a := fx.spirits[k]
+		var quad: QuadFx = fx._glows[k]
+		var spot := to + Vector2(0.4, -0.7) * float(k + 1)
+		a.ground_pos = spot
+		fx._slots[k] = spot  # (it haunts there: it stays)
+		RD._run(fx, DT)
+		lights._process(DT)
+		var with_it := _light_of(lights, quad)
+		fx.visitors.take(a)  # gone, its body let go
+		if is_instance_valid(a):
+			a.free()
+		var seen := FreedLog.new()
+		OS.add_logger(seen)
+		for i in 10:
+			RD._run(fx, DT)
+			lights._process(DT)
+		OS.remove_logger(seen)
+		t.check(with_it.distance_to(spot) < 0.01, "wraith %d: its light goes with it" % k)
+		t.check(seen.n == 0, "wraith %d slain: its light never asks for the freed one (%d errors: %s)" % [k, seen.n, seen.first])
+		t.check(_light_of(lights, quad).distance_to(spot) < 0.01, "and stays where it stood, not where it rose (%s, stood %s)" % [_light_of(lights, quad), spot])
+	# The haunt over, the others go home to where they rose and are freed there, before their lights are out.
+	var quads := {}
+	for k: int in fx._glows:
+		quads[k] = fx._glows[k]
+	fx._end_life()
+	var home := FreedLog.new()
+	var jumps := 0
+	var alone := 0  # looks at a light whose wraith is gone
+	var stood := {}  # where each was when last seen
+	OS.add_logger(home)
+	while not fx.finished:
+		RD._run(fx, DT)
+		if fx.finished:
+			break
+		lights._process(DT)
+		for k: int in quads:
+			if is_instance_valid(fx.spirits[k]):
+				stood[k] = fx.spirits[k].ground_pos
+			else:
+				alone += 1
+				jumps += int(_light_of(lights, quads[k]).distance_to(stood[k]) > 0.01)
+	OS.remove_logger(home)
+	t.check(quads.size() == fx.lv_spirits - 1 and alone > 0, "the haunt over, wraiths are gone before their lights (%d looks at %d lights)" % [alone, quads.size()])
+	t.check(home.n == 0 and jumps == 0, "and those lights stay where they last stood, with no error (%d errors, %d jumps: %s)" % [home.n, jumps, home.first])
+	fx.end_now()
+	await t.process_frame
+	ctx.lights = null
+	lights.free()
+	ctx.impact = null
+	stub.free()
+	ctx.overhead = keep[0]
+	ctx.ground = keep[1]
+	ctx.overhead_back = keep[2]
+	t.root.remove_child(stage)
+	stage.free()
+
+
+## Where the scene's light of the pool `quad` is (INF: the field holds none).
+static func _light_of(lights: LightField, quad: QuadFx) -> Vector2:
+	for l in lights._lights:
+		if is_same(l.quad, quad):
+			return l.pos
+	return Vector2.INF

@@ -1,5 +1,6 @@
 class_name CageFx
 extends FxTimeline
+const BPX53 := preload("res://src/core/bench_prof.gd")
 ## The Closing Cage (Decree, Tier V; spec 5.9; the user's idea, a bird cage made into law): a ring of brass bars carved
 ## with law rises round a district of RADIUS about the click, and from T_LAND, over CLOSE_TIME, slides in at an even pace
 ## toward the middle until it is END_R across the half (1.5 across). Nobody can pass the bars: they are one NO LEAVING law
@@ -637,6 +638,12 @@ class Cage extends Node2D:
 			_sp_age[i] = 0.0
 
 	func _process(delta: float) -> void:
+		var t__ := BPX53.begin()
+		_process__raw(delta)
+		BPX53.add(&"p:the_closing_cage/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		if fx.t > fx.duration:
 			queue_free()
 			return
@@ -656,6 +663,13 @@ class Cage extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX53.begin()
+		_draw__raw()
+		BPX53.add(&"d:the_closing_cage/in", t__)
+		BPX53.count(&"nd:the_closing_cage/in")
+
+
+	func _draw__raw() -> void:
 		var up := fx.standing()
 		var h := half_axes(fx.radius)
 		var now := fx.t

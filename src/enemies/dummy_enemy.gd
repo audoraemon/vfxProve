@@ -1,5 +1,7 @@
 class_name DummyEnemy
 extends Node2D
+const BPFdummy_enemy := preload("res://src/core/bench_prof.gd")
+const BPX9 := preload("res://src/core/bench_prof.gd")
 ## Placeholder sci-fi trooper. Simulates in ground units, draws itself as pixel art.
 ## Death reads differently per damage type: blasts throw and char, gravity stretches into the core,
 ## lasers cut the body apart into embers.
@@ -147,12 +149,25 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX9.begin()
+	_process__raw(delta)
+	BPX9.add(&"p:dummy_enemy", t__)
+
+
+func _process__raw(delta: float) -> void:
 	tick(delta)
 	_refresh(delta)
 
 
 ## After a tick: the light on the unit, and a redraw if what it shows changed.
 func _refresh(delta: float) -> void:
+	var t__ := BPFdummy_enemy.begin()
+	_refresh__dummy_enemy(delta)
+	BPFdummy_enemy.add(&"f:dummy_enemy._refresh", t__)
+	BPFdummy_enemy.count(&"nf:dummy_enemy._refresh")
+
+
+func _refresh__dummy_enemy(delta: float) -> void:
 	if not _in_view():
 		# Nobody sees the light on it or its stride: read the light and redraw the moment it comes into view.
 		_light_in = 0.0
@@ -171,6 +186,13 @@ func _refresh(delta: float) -> void:
 
 ## The light where it stands, taken now.
 func take_light() -> void:
+	var t__ := BPFdummy_enemy.begin()
+	take_light__dummy_enemy()
+	BPFdummy_enemy.add(&"f:dummy_enemy.take_light", t__)
+	BPFdummy_enemy.count(&"nf:dummy_enemy.take_light")
+
+
+func take_light__dummy_enemy() -> void:
 	var l := lights.sample(ground_pos)
 	var amb := lights.ambient
 	var t := lights.tint
@@ -228,7 +250,15 @@ func _walk_rate() -> float:
 
 
 func tick(delta: float) -> void:
-	_flash = maxf(_flash - delta, 0.0)
+	var t__ := BPFdummy_enemy.begin()
+	tick__dummy_enemy(delta)
+	BPFdummy_enemy.add(&"f:dummy_enemy.tick", t__)
+	BPFdummy_enemy.count(&"nf:dummy_enemy.tick")
+
+
+func tick__dummy_enemy(delta: float) -> void:
+	if _flash > 0.0:
+		_flash = maxf(_flash - delta, 0.0)
 	if _frozen > 0.0 and state != State.DEAD:
 		_frozen = maxf(_frozen - delta, 0.0)
 		_sync_position()
@@ -269,7 +299,7 @@ func tick(delta: float) -> void:
 			_lift = move_toward(_lift, lift_target, maxf(12.0, lift_target * 3.0) * delta)
 		State.DEAD:
 			_tick_death(delta)
-	if state != State.PULLED:
+	if _lift != 0.0 and state != State.PULLED:
 		_lift = move_toward(_lift, 0.0, 20.0 * delta)
 	_sync_position()
 
@@ -518,6 +548,13 @@ static func _long_steps() -> bool:
 
 ## `to`, when walking to a target in a city with long steps: how far off it is (a slide stops on its line, see below).
 func _move(step: Vector2, to := Vector2.INF) -> void:
+	var t__ := BPFdummy_enemy.begin()
+	_move__dummy_enemy(step, to)
+	BPFdummy_enemy.add(&"f:dummy_enemy._move", t__)
+	BPFdummy_enemy.count(&"nf:dummy_enemy._move")
+
+
+func _move__dummy_enemy(step: Vector2, to := Vector2.INF) -> void:
 	if absf(step.x - step.y) > 0.0001:
 		_facing = 1 if step.x - step.y > 0.0 else -1
 	var hit := _step_blocked(step)
@@ -583,8 +620,21 @@ func seen_ground() -> Vector2:
 
 
 func _sync_position() -> void:
-	stand_px = Iso.ground_to_screen(ground_pos).round() + Vector2(0.0, roundf(stand_bias))
-	_sync_drawn()
+	var t__ := BPFdummy_enemy.begin()
+	_sync_position__dummy_enemy()
+	BPFdummy_enemy.add(&"f:dummy_enemy._sync_position", t__)
+	BPFdummy_enemy.count(&"nf:dummy_enemy._sync_position")
+
+
+func _sync_position__dummy_enemy() -> void:
+	# (Everybody, every tick: Iso.ground_to_screen(), foot_px() and _sync_drawn() written out, the same sums.)
+	var feet := Vector2((ground_pos.x - ground_pos.y) * 32.0, (ground_pos.x + ground_pos.y) * 16.0)
+	stand_px = feet.round() + Vector2(0.0, roundf(stand_bias))
+	var bias := roundf(sort_bias)
+	var at := (feet + elbow).round() + Vector2(0.0, bias)
+	if at != position:
+		position = at
+	_draw_origin = Vector2(0.0, -bias) + draw_shift
 
 
 ## Only where he is drawn (ElbowRoom moved him): the rules hear nothing of it.
@@ -628,6 +678,13 @@ func _px(x: int, y: int, w: int, h: int, c: Color) -> void:
 
 
 func _draw() -> void:
+	var t__ := BPX9.begin()
+	_draw__raw()
+	BPX9.add(&"d:dummy_enemy", t__)
+	BPX9.count(&"nd:dummy_enemy")
+
+
+func _draw__raw() -> void:
 	if BenchProf.on:
 		var t0 := BenchProf.begin()
 		_draw_all()

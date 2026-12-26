@@ -1,5 +1,6 @@
 class_name GroundFireSprite
 extends Node2D
+const BPX75 := preload("res://src/core/bench_prof.gd")
 ## The look of one patch of burning ground (Dragonfire Parade): two flames, embers and a thin smoke in the y-sorted world, a
 ## scorch decal and a flickering light pool on the ground. It is made by the effect for each patch and is NOT tracked by it, so
 ## it outlives the cast (group `fx_lasting`, as SolarisPit and Earthshatter's Fissure; Battlefield.clear_effects() frees it).
@@ -123,6 +124,12 @@ func hold_voice(voice: Node, strip: Array) -> void:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX75.begin()
+	_process__raw(delta)
+	BPX75.add(&"p:ground_fire_sprite", t__)
+
+
+func _process__raw(delta: float) -> void:
 	advance(delta)
 	_cull()
 

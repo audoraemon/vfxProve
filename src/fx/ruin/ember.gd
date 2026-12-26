@@ -1,5 +1,6 @@
 class_name EmberFx
 extends FxTimeline
+const BPX67 := preload("res://src/core/bench_prof.gd")
 ## Ember (Ruin, Tier I): one spark. It drifts down for T_LAND onto a living person out in the open within PERSON_R of the
 ## click (the nearest; a guised one is passed over, as Death's undead pass them) and sets him alight (Crowd.burn(): the
 ## Burning status -- he screams, runs, lights what he brushes and dies as fire at Burning.BURN_FOR); with nobody there,
@@ -201,12 +202,25 @@ class Spark extends Node2D:
 	var fx: EmberFx
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX67.begin()
+		_process__raw(_delta)
+		BPX67.add(&"p:ember/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		if fx.t >= T_LAND:
 			queue_free()
 			return
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX67.begin()
+		_draw__raw()
+		BPX67.add(&"d:ember/in", t__)
+		BPX67.count(&"nd:ember/in")
+
+
+	func _draw__raw() -> void:
 		var k := clampf(fx.t / T_LAND, 0.0, 1.0)
 		var to := Iso.ground_to_screen(fx.landing()) + Vector2(0, -fx.landing_lift())
 		for i in 5:

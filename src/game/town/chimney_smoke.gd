@@ -1,5 +1,6 @@
 class_name ChimneySmoke
 extends Node2D
+const BPX119 := preload("res://src/core/bench_prof.gd")
 ## Smoke curling up from every standing cottage's chimney, all drawn by this one node in stepped 8 Hz frames:
 ## a few pale puffs per chimney rise, drift and fade on a loop, each chimney out of step with the rest. A house
 ## that falls stops smoking. It dims with the ambient light like everything else.
@@ -94,6 +95,12 @@ static func tip_of(h: Structure) -> Vector2:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX119.begin()
+	_process__raw(delta)
+	BPX119.add(&"p:chimney_smoke", t__)
+
+
+func _process__raw(delta: float) -> void:
 	_time += delta
 	if _time >= _next:
 		_next = _time + STEP
@@ -101,6 +108,13 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	var t__ := BPX119.begin()
+	_draw__raw()
+	BPX119.add(&"d:chimney_smoke", t__)
+	BPX119.count(&"nd:chimney_smoke")
+
+
+func _draw__raw() -> void:
 	var t0 := BenchProf.begin()
 	_draw_all()
 	BenchProf.add(&"smoke_draw", t0)

@@ -1,5 +1,6 @@
 class_name WarFieldWater
 extends Node2D
+const BPX161 := preload("res://src/core/bench_prof.gd")
 ## The stream's moving water (Crusade War 3, CW3-12): one overlay above the baked ground, a quad for each half of the stream in ONE mesh and so
 ## one draw call, scrolled by war_field_water.gdshader. The ford and the baked water under it stay still. Drawing only: nothing reads it, and a
 ## headless run draws nothing.
@@ -87,5 +88,12 @@ func quads() -> int:
 
 
 func _draw() -> void:
+	var t__ := BPX161.begin()
+	_draw__raw()
+	BPX161.add(&"d:war_field_water", t__)
+	BPX161.count(&"nd:war_field_water")
+
+
+func _draw__raw() -> void:
 	if material != null:
 		draw_mesh(_mesh, null)

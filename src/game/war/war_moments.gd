@@ -1,5 +1,6 @@
 class_name WarMoments
 extends Node2D
+const BPX166 := preload("res://src/core/bench_prof.gd")
 ## The Crusade's big moments and living feedback, seen (polish lane M; WarSound is the same moments heard): it answers the director's `cue(kind, at)` signal
 ## and the field's blows, and owns the two pooled drawing nodes (WarFx: sparks, dust, rings, motes; WarFlags: banners). Look and feel only: it reads the
 ## battle and never changes it, draws no number from the crowd, and the camera's shake, kick and hit-stop (everything that touches how the world is
@@ -204,6 +205,12 @@ static func horizon(at: Vector2, c: Vector2, half: Vector2) -> Vector2:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX166.begin()
+	_process__raw(delta)
+	BPX166.add(&"p:war_moments", t__)
+
+
+func _process__raw(delta: float) -> void:
 	var real := delta / maxf(Engine.time_scale, 0.05)
 	if not _glide.is_empty() and _ctx != null and _ctx.shake != null:
 		if Battlefield.key_pan_dir() != Vector2.ZERO:

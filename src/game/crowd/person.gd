@@ -1,5 +1,7 @@
 class_name Person
 extends DummyEnemy
+const BPFperson := preload("res://src/core/bench_prof.gd")
+const BPX106 := preload("res://src/core/bench_prof.gd")
 ## A citizen or a soldier of Aldermere: the same unit every effect already kills, knocks, pulls, freezes and
 ## lifts, with a brain that walks the town's paths. Citizens go calm -> panicked -> fleeing -> escaped, queueing
 ## at the gates on the way out. Soldiers hold a post, march to the Citadel when the rally sounds, and never flee.
@@ -739,12 +741,25 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX106.begin()
+	_process__raw(delta)
+	BPX106.add(&"p:person", t__)
+
+
+func _process__raw(delta: float) -> void:
 	frame(delta)
 
 
 ## One frame of this person: the camera check, the off-screen throttle, the tick, then the light and the redraw
 ## check. A crowd's people are stepped by its ticker instead of processing one by one (see ticked).
 func frame(delta: float) -> void:
+	var t__ := BPFperson.begin()
+	frame__person(delta)
+	BPFperson.add(&"f:person.frame", t__)
+	BPFperson.count(&"nf:person.frame")
+
+
+func frame__person(delta: float) -> void:
 	if home_sick and inside:
 		return  # sick in bed for the rest of the mission (send_home_sick()): a soldier is stepped indoors too, so he is held here
 	# Looked up once a frame: the base unit and the brain both ask.
@@ -754,7 +769,7 @@ func frame(delta: float) -> void:
 		# The city's slower rate is for the unhurried only: anyone fleeing, frightened or knocked off screen keeps
 		# OFFSCREEN_EVERY (at 6 the capital's fleeing jammed at its gates, Task 14).
 		every = offscreen_every if offscreen_every != OFFSCREEN_EVERY and unhurried() else OFFSCREEN_EVERY
-	elif unhurried():
+	elif mind != Mind.FIGHT and unhurried():  # (who fights is never unhurried)
 		every = CALM_EVERY
 	if every > 1:
 		_offscreen_delta += delta
@@ -783,6 +798,13 @@ func unhurried() -> bool:
 # --- Brain -------------------------------------------------------------------
 
 func tick(delta: float) -> void:
+	var t__ := BPFperson.begin()
+	tick__person(delta)
+	BPFperson.add(&"f:person.tick", t__)
+	BPFperson.count(&"nf:person.tick")
+
+
+func tick__person(delta: float) -> void:
 	if law != null:
 		LawMark.step(self, delta)
 	if not carried_laws.is_empty():
@@ -799,7 +821,7 @@ func tick(delta: float) -> void:
 		_off_left -= delta
 		if _off_left <= 0.0:
 			end_hold_off()
-	if state == State.WANDER and not is_frozen():
+	if state == State.WANDER and _frozen <= 0.0:
 		_think_accum += delta
 		if _think_due:
 			_think(_think_accum)
@@ -817,7 +839,7 @@ func tick(delta: float) -> void:
 	elif state == State.WANDER and not statuses.is_empty() and is_dreaded() and not is_shadow():
 		_idle = maxf(_idle, delta + 0.01)  # Dread of the Dark: frozen where he stands while the dread is on him (a sleeper sleeps instead)
 	var before := ground_pos
-	super(delta)
+	super.tick(delta)
 	_track_stride(ground_pos - before, delta)
 	_watch_stuck(delta)
 	if _down_pending and state == State.WANDER:
@@ -853,19 +875,36 @@ func die(kind: StringName, source := Vector2.INF) -> void:
 
 ## For the people sprites only: whether it stepped this tick, and whether toward the back of the screen.
 func _track_stride(d: Vector2, delta: float) -> void:
+	var t__ := BPFperson.begin()
+	_track_stride__person(d, delta)
+	BPFperson.add(&"f:person._track_stride", t__)
+	BPFperson.count(&"nf:person._track_stride")
+
+
+func _track_stride__person(d: Vector2, delta: float) -> void:
 	_stride = d.length_squared() > 1e-10
 	if not _stride and _life_t < walk_anim_until:
 		_anim += delta  # moved by a director's glide: the walk cycle runs though his own step is nothing
 	_still_t = 0.0 if _stride else _still_t + delta
-	dig_shown = maxf(dig_shown - delta, 0.0)
-	crew_show_left = maxf(crew_show_left - delta, 0.0)
-	carry_left = maxf(carry_left - delta, 0.0)
+	if dig_shown > 0.0:
+		dig_shown = maxf(dig_shown - delta, 0.0)
+	if crew_show_left > 0.0:
+		crew_show_left = maxf(crew_show_left - delta, 0.0)
+	if carry_left > 0.0:
+		carry_left = maxf(carry_left - delta, 0.0)
 	_life_t += delta
 	if _stride and absf(d.x + d.y) > 1e-6:
 		_back = d.x + d.y < 0.0
 
 
 func _think(delta: float) -> void:
+	var t__ := BPFperson.begin()
+	_think__person(delta)
+	BPFperson.add(&"f:person._think", t__)
+	BPFperson.count(&"nf:person._think")
+
+
+func _think__person(delta: float) -> void:
 	if badge_left > 0.0:
 		badge_left = maxf(badge_left - delta, 0.0)
 	if scorched_left > 0.0:
@@ -936,7 +975,7 @@ func _think(delta: float) -> void:
 		_stumble = maxf(_stumble - delta, 0.0)
 		_idle = maxf(_idle, 0.05)
 		return
-	if is_running() and not soldier and rng.randf() < STUMBLE_CHANCE:
+	if not soldier and is_running() and rng.randf() < STUMBLE_CHANCE:
 		_stumble = STUMBLE_SECONDS
 		return
 	if queue_spot != Vector2.INF:
@@ -1082,9 +1121,19 @@ func refresh_pace() -> void:
 
 
 func _mind_speed() -> float:
+	var t__ := BPFperson.begin()
+	var r__: float = _mind_speed__person()
+	BPFperson.add(&"f:person._mind_speed", t__)
+	BPFperson.count(&"nf:person._mind_speed")
+	return r__
+
+
+func _mind_speed__person() -> float:
 	# A status may slow it too (Death Mark's "slow": the share of its pace it keeps), or a power's hold on its pace
 	# (pace_hold()): the stronger of the two.
-	var v := _base_speed() * (SICK_PACE if sick_left > 0.0 else 1.0) * minf(float(statuses.get(&"slow", 1.0)), pace_hold())
+	var v := FLEE_SPEED * pace if mind == Mind.FIGHT else _base_speed()
+	if sick_left > 0.0 or not statuses.is_empty() or not pace_holds.is_empty():
+		v = v * (SICK_PACE if sick_left > 0.0 else 1.0) * minf(float(statuses.get(&"slow", 1.0)), pace_hold())
 	if grid != null:
 		v *= grid.pace_at(ground_pos)
 	# Crusade War 3 (CW3-2): the War Field's squad caps its figure's speed, last of all, so no status or hold ever raises it; a power's panic and flight are the god's, never capped.
@@ -1422,12 +1471,19 @@ func _cells_open(a: Vector2, b: Vector2) -> bool:
 ## The stuck watchdog (UNSTICK_AFTER): after the step, see whether this walker has got nearer its waypoint; stuck, it
 ## steps back onto open ground and plans again (_unstick()).
 func _watch_stuck(delta: float) -> void:
+	var t__ := BPFperson.begin()
+	_watch_stuck__person(delta)
+	BPFperson.add(&"f:person._watch_stuck", t__)
+	BPFperson.count(&"nf:person._watch_stuck")
+
+
+func _watch_stuck__person(delta: float) -> void:
 	if _unstick_left > 0.0:
 		_unstick_left -= delta
 		if _unstick_left <= 0.0 or ground_pos.distance_to(_unstick_way[_unstick_way.size() - 1]) <= UNSTICK_NEAR:
 			_end_unstick()
 		return
-	if not _walking_a_path():
+	if _path.is_empty() or not _walking_a_path():
 		_stuck_to = Vector2.INF
 		_stuck_t = 0.0
 		return
@@ -2896,6 +2952,13 @@ func _fightable(v: Variant) -> bool:
 ## One frame of fighting: look again for someone every FIGHT_RETARGET, go to them, strike within FIGHT_REACH every
 ## FIGHT_SWING.
 func _fight_step(delta: float) -> void:
+	var t__ := BPFperson.begin()
+	_fight_step__person(delta)
+	BPFperson.add(&"f:person._fight_step", t__)
+	BPFperson.count(&"nf:person._fight_step")
+
+
+func _fight_step__person(delta: float) -> void:
 	if not statuses.is_empty() and (is_shadow() or is_dreaded()):
 		stop_fighting()  # (Veil) a fight he was in ends when he becomes a shadow or the dread falls on him
 		return
@@ -2970,6 +3033,13 @@ func _fight_step(delta: float) -> void:
 ## Struck for `amount` of health by `by`: a flash and a shove, and death (damage kind frenzy) at none left. A struck
 ## soldier turns on its attacker; a struck citizen runs from it.
 func hurt(amount: float, by: Person) -> void:
+	var t__ := BPFperson.begin()
+	hurt__person(amount, by)
+	BPFperson.add(&"f:person.hurt", t__)
+	BPFperson.count(&"nf:person.hurt")
+
+
+func hurt__person(amount: float, by: Person) -> void:
 	if state == State.DEAD or parked:
 		return
 	if field != null:
@@ -3850,6 +3920,13 @@ func _flame_frame() -> int:
 ## What a power has laid on it, over the head: a compulsion's mark (its glyph, drifting up and down with its steps,
 ## and a ring of the same light at the feet) and, above that, a badge. Each on a dark plate, to read on any ground.
 func _draw_marks(lift: int) -> void:
+	var t__ := BPFperson.begin()
+	_draw_marks__person(lift)
+	BPFperson.add(&"f:person._draw_marks", t__)
+	BPFperson.count(&"nf:person._draw_marks")
+
+
+func _draw_marks__person(lift: int) -> void:
 	if rank_pips > 0:
 		_draw_rank(lift)
 	var y := (-25 if soldier else -22) + lift - (int(_anim * 2.0) % 2)
@@ -4061,37 +4138,42 @@ func _sprite_pose_code() -> int:
 			t = minf(crew_phase, 0.999)
 		else:
 			t = _life_t
-	elif not striding and _prays():
+	elif striding:  # (before all that is done standing: everybody on the screen asks every frame)
+		# is_frozen() and is_running(), inline: it is not dead here.
+		anim = 2 if mind == Mind.PANIC or mind == Mind.FLEE or (mind == Mind.RALLY and corps != Corps.NONE) else 1
+		if not statuses.is_empty() or mind == Mind.FIGHT:
+			if (mind == Mind.FIGHT and fight_kind == &"madness") or (anim == 1 and guised()):
+				_design()
+				if _has_own_art(6):
+					anim = 6  # the zombie lurch of a frenzy; the guised shamble head down as the walking dead do
+	elif mind == Mind.FIGHT and dig_shown <= 0.0 and acting < 0 and talk_left <= 0.0:
+		pass  # (a fighter at the blade, between two blows: he stands)
+	elif mind == Mind.COMPELLED and _prays():
 		if rite_pose >= 0:
 			return rite_pose
 		anim = 9
 		t = _still_t
-	elif not striding and mind == Mind.OBSERVE and look_up and _own_art(11):
+	elif mind == Mind.OBSERVE and look_up and _own_art(11):
 		anim = 11
 		t = _still_t
-	elif not striding and dig_shown > 0.0 and _own_art(15):
+	elif dig_shown > 0.0 and _own_art(15):
 		anim = 15
 		t = _still_t
-	elif not striding and mind == Mind.ASSIST and assist_fire != null and assist_full and not has_goal() \
+	elif mind == Mind.ASSIST and assist_fire != null and assist_full and not has_goal() \
 			and _own_art(16):
 		# At the fire's edge with a full bucket: the throw plays across the wait before the douse.
 		anim = 16
 		span = FireManager.ACT
 		t = span - clampf(assist_wait, 0.0, span)
-	elif not striding and acting >= 0 and state == State.WANDER and mind != Mind.PANIC and mind != Mind.FLEE \
+	elif acting >= 0 and state == State.WANDER and mind != Mind.PANIC and mind != Mind.FLEE \
 			and not held_by_god() and _act_anim() >= 0:
 		anim = _act_anim()
 		t = minf(_still_t, _life_t - _act_from)
-	elif not striding and _interact_anim() >= 0:
-		anim = _interact_anim()
-		t = _still_t
-	elif striding:
-		# is_frozen() and is_running(), inline: it is not dead here.
-		anim = 2 if mind == Mind.PANIC or mind == Mind.FLEE or (mind == Mind.RALLY and corps != Corps.NONE) else 1
-		if (mind == Mind.FIGHT and fight_kind == &"madness") or (anim == 1 and guised()):
-			_design()
-			if _has_own_art(6):
-				anim = 6  # the zombie lurch of a frenzy; the guised shamble head down as the walking dead do
+	else:
+		var shown := _interact_anim()
+		if shown >= 0:
+			anim = shown
+			t = _still_t
 	var frame := int(t * PeopleArt.FPS_AT[anim])
 	if span > 0.0:
 		# The whole clip plays within the window it is shown for.
@@ -4250,11 +4332,23 @@ static func sprite_dst(design: String, screen_foot: Vector2) -> Rect2:
 	return _dst_of(PeopleArt.info(design), screen_foot)
 
 
+## How much of a design's cell, from its top and in the atlas's own pixels, is drawn of a figure cut at the waist (`info`: PeopleArt.info(), `taller`: PeopleArt.extra_height()): a war's rank layer cuts its kneeling men here too.
+static func cut_height(info: Array, taller: int) -> float:
+	return maxf((info[2] as Vector2).y - (SPRITE_WAIST + float(taller / 2)) / (info[7] as float), 1.0)
+
+
 ## The person drawn from the people atlas: the frame for what it does (_sprite_pose()) with its feet on its ground
 ## point, its white silhouette over it at the strength of whatever tints it, then the cough, the watchman's lantern,
 ## Discord's swirl and Mind Whisper's eye, placed for the sprite's taller body.
 ## The atlas and the default shader are every person's, so the whole crowd stays one draw batch.
 func _draw_sprite(lift: int, top_only: int) -> void:
+	var t__ := BPFperson.begin()
+	_draw_sprite__person(lift, top_only)
+	BPFperson.add(&"f:person._draw_sprite", t__)
+	BPFperson.count(&"nf:person._draw_sprite")
+
+
+func _draw_sprite__person(lift: int, top_only: int) -> void:
 	# PeopleArt.frame_rect(), silhouette_rect() and foot(), from the design's cached table (PeopleArt.info()).
 	_design()
 	var code := _sprite_pose_code()
@@ -4274,7 +4368,7 @@ func _draw_sprite(lift: int, top_only: int) -> void:
 		dst = Rect2(Vector2(-foot.x * sk, -foot.y * sk + lift), src.size * sk)
 	if top_only != 0:
 		# The laser's cut: only what is above the waist slides off; DummyEnemy draws the legs left standing.
-		var keep := maxf(foot.y - (SPRITE_WAIST + float(_design_taller / 2)) / (_design_info[7] as float), 1.0)
+		var keep := cut_height(_design_info, _design_taller)
 		src.size.y = keep
 		sil.size.y = keep
 		dst.size.y = keep * sk
@@ -4522,13 +4616,21 @@ func _pose_signature() -> int:
 ## flashing it: the same integer, so it redraws exactly when it did, for a fraction of the work. Every person
 ## on screen asks this every frame.
 func _art_signature() -> int:
-	if SpriteArt.on() and PeopleArt.ready():
+	var t__ := BPFperson.begin()
+	var r__: int = _art_signature__person()
+	BPFperson.add(&"f:person._art_signature", t__)
+	BPFperson.count(&"nf:person._art_signature")
+	return r__
+
+
+func _art_signature__person() -> int:
+	if (SpriteArt._args_read and SpriteArt._enabled and PeopleArt._ready) or (SpriteArt.on() and PeopleArt.ready()):  # (the plain case without two calls a man a frame)
 		return _sprite_signature()
 	if statuses.has(&"burning") and state != State.DEAD:
 		# Alight (Burning): the whole fold, and the flames' frame on top.
-		return (super() + _mark_signature() * SIG_MARK) * (FLAME_FRAMES + 1) + 1 + _flame_frame()
+		return (super._art_signature() + _mark_signature() * SIG_MARK) * (FLAME_FRAMES + 1) + 1 + _flame_frame()
 	if state != State.WANDER or _lift != 0.0 or _frozen > 0.0 or _flash > 0.0:
-		return super() + _mark_signature() * SIG_MARK
+		return super._art_signature() + _mark_signature() * SIG_MARK
 	var running := is_running()
 	var rate: float
 	if running:
@@ -4554,11 +4656,11 @@ func _sprite_signature() -> int:
 	var sig: int = (code >> 2 & 31) * 4 + (code & 3)
 	sig = sig * 16 + (code >> 7) % 16
 	if _lift == 0.0 and deck_h == 0.0 and _frozen <= 0.0 and _flash <= 0.0 and sick_left <= 0.0 and mind != Mind.CONFUSED \
-			and scorched_left <= 0.0 and not statuses.has(&"burning"):
+			and scorched_left <= 0.0 and (statuses.is_empty() or not statuses.has(&"burning")):
 		# The common case, nothing lifting, freezing, flashing, sickening or confusing it: the fold below with its
 		# zero terms multiplied out ahead of time, the same integer (int arithmetic wraps the same either way).
 		return ((sig * SIG_SPRITE_QUIET + int(state)) * 131 + int(_draw_origin.y) + 64) * SIG_SPRITE_OVERLAYS \
-			+ (3 if mind == Mind.WHISPERED else 0) + _grey()
+			+ (3 if mind == Mind.WHISPERED else 0) + (0 if statuses.is_empty() else _grey())
 	sig = sig * 1024 + (int(_anim * 1.4 * 8.0) % 1024 if _lift > 8.0 else 0)
 	sig = sig * 97 + int(round(_lift + deck_h))
 	sig = sig * 97 + int(_frozen * 8.0)

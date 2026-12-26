@@ -1,5 +1,6 @@
 class_name WarFieldArt
 extends Node2D
+const BPX159 := preload("res://src/core/bench_prof.gd")
 ## The War Field's art (Crusade War §9, §10, the dressing pass): the town's own look on a battlefield. A handful of nodes, each a batched layer, all
 ## of it from ONE texture (WarFieldAtlas) except the baked ground:
 ##   - ground: one baked texture (WarFieldFloor): meadow, the battle lane's trampled earth, camps, road, stream and ford, the hill, the wood's floor
@@ -63,6 +64,13 @@ class Bulk extends Node2D:
 	var idx := -1
 
 	func _draw() -> void:
+		var t__ := BPX159.begin()
+		_draw__raw()
+		BPX159.add(&"d:war_field_art/in", t__)
+		BPX159.count(&"nd:war_field_art/in")
+
+
+	func _draw__raw() -> void:
 		art._draw_bulk(self)
 
 

@@ -1,5 +1,6 @@
 class_name EvernightFx
 extends FxTimeline
+const BPX86 := preload("res://src/core/bench_prof.gd")
 ## Evernight (Veil, Tier 5; spec 5.10): a doomsday. Night runs out from the click over WAVE seconds (a dark front at map-width / WAVE)
 ## and every lamp dies; it holds for 60 s (90 s cast in a NIGHT mission), then dawn returns over DAWN seconds. Four parts:
 ## 1. The night is the god's: everywhere is dark (Dusk.everywhere: every Veil power is full size anywhere), people see as far as at
@@ -958,10 +959,23 @@ class NightWash extends Node2D:
 
 	## Its cast freed without finishing: it goes too.
 	func _process(_delta: float) -> void:
+		var t__ := BPX86.begin()
+		_process__raw(_delta)
+		BPX86.add(&"p:evernight/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		if instance_from_id(fx_id) == null:
 			queue_free()
 
 	func _draw() -> void:
+		var t__ := BPX86.begin()
+		_draw__raw()
+		BPX86.add(&"d:evernight/in", t__)
+		BPX86.count(&"nd:evernight/in")
+
+
+	func _draw__raw() -> void:
 		if strength <= 0.0:
 			return
 		for c: Vector2 in lit:
@@ -984,6 +998,12 @@ class NightMoon extends Node2D:
 		z_index = EvernightSky.Z_AIR  # the air's z: over the shade (Z_SHADE), under the aim (5); the same z as the air, as before VRF1
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX86.begin()
+		_process__raw(_delta)
+		BPX86.add(&"p:evernight/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		if not is_inside_tree() or strength <= 0.0:
 			return
 		var ct := get_canvas_transform()
@@ -1018,6 +1038,13 @@ class NightMoon extends Node2D:
 		return _face
 
 	func _draw() -> void:
+		var t__ := BPX86.begin()
+		_draw__raw()
+		BPX86.add(&"d:evernight/in", t__)
+		BPX86.count(&"nd:evernight/in")
+
+
+	func _draw__raw() -> void:
 		if strength <= 0.0:
 			return
 		var s := strength

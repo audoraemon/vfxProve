@@ -1,5 +1,6 @@
 class_name QuadFx
 extends Node2D
+const BPX19 := preload("res://src/core/bench_prof.gd")
 ## A textured quad driven by a canvas_item shader. Drives u_time (respects time scale).
 
 static var _white: ImageTexture
@@ -56,6 +57,12 @@ func tween_param(param: StringName, from: Variant, to: Variant, seconds: float, 
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX19.begin()
+	_process__raw(delta)
+	BPX19.add(&"p:quad_fx", t__)
+
+
+func _process__raw(delta: float) -> void:
 	age += delta
 	set_param(&"u_time", age)
 	if life > 0.0 and age >= life:
@@ -63,6 +70,13 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	var t__ := BPX19.begin()
+	_draw__raw()
+	BPX19.add(&"d:quad_fx", t__)
+	BPX19.count(&"nd:quad_fx")
+
+
+func _draw__raw() -> void:
 	if _white == null:
 		var img := Image.create(1, 1, false, Image.FORMAT_RGBA8)
 		img.fill(Color.WHITE)

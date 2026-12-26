@@ -1,5 +1,6 @@
 class_name GolemSprite
 extends Node2D
+const BPX74 := preload("res://src/core/bench_prof.gd")
 ## Stone titan from PixelLab PixMiniMax clips (assets/pixellab/golem), locked facing the camera like the
 ## concept: an idle loop, knuckle punches landing at eight different spots around its front and a two-handed
 ## slam. Rising and crumbling clip
@@ -61,6 +62,12 @@ func crown() -> Vector2:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX74.begin()
+	_process__raw(delta)
+	BPX74.add(&"p:golem_sprite", t__)
+
+
+func _process__raw(delta: float) -> void:
 	_time += delta
 	if _clip != "idle":
 		_clip_t += delta
@@ -87,6 +94,13 @@ func _art_to_local(p: Vector2, foot: Vector2) -> Vector2:
 
 
 func _draw() -> void:
+	var t__ := BPX74.begin()
+	_draw__raw()
+	BPX74.add(&"d:golem_sprite", t__)
+	BPX74.count(&"nd:golem_sprite")
+
+
+func _draw__raw() -> void:
 	if emerge <= 0.01 or fade <= 0.01:
 		return
 	modulate.a = fade

@@ -1,5 +1,6 @@
 class_name FlameSprite
 extends Node2D
+const BPX72 := preload("res://src/core/bench_prof.gd")
 ## A burning patch of flames: a few flickering tongues, each a layered teardrop (dark red rim, orange,
 ## yellow, white core) that sways and stretches. Lives in the y-sorted world at its ground point.
 
@@ -26,11 +27,24 @@ func setup(rng: RandomNumberGenerator, count := 4) -> void:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX72.begin()
+	_process__raw(delta)
+	BPX72.add(&"p:flame_sprite", t__)
+
+
+func _process__raw(delta: float) -> void:
 	_time += delta
 	queue_redraw()
 
 
 func _draw() -> void:
+	var t__ := BPX72.begin()
+	_draw__raw()
+	BPX72.add(&"d:flame_sprite", t__)
+	BPX72.count(&"nd:flame_sprite")
+
+
+func _draw__raw() -> void:
 	if strength <= 0.01:
 		return
 	# Every tongue's layers in one loop, into one reused point array, each triangulated once and handed to the server as

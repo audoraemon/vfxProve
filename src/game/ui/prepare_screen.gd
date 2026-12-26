@@ -1,5 +1,6 @@
 class_name PrepareScreen
 extends Node
+const BPX144 := preload("res://src/core/bench_prof.gd")
 ## Prepare (spec §1, §5): the briefing and the card under the mouse on the left; on the right the powers by Authority
 ## (v0.08: a tab per Authority in the mission's pool -- v0.06's were kinds -- over a grid of the open tab's cards), and
 ## under them the loadout bar -- the mission's slots, the picks in slot order whichever tab they came from -- with
@@ -478,6 +479,12 @@ func _hover_key() -> String:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX144.begin()
+	_process__raw(delta)
+	BPX144.add(&"p:prepare_screen", t__)
+
+
+func _process__raw(delta: float) -> void:
 	if _refuse_left > 0.0:
 		_refuse_left -= delta
 		if _refuse_left <= 0.0:

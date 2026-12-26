@@ -1,5 +1,6 @@
 class_name EvernightSky
 extends RefCounted
+const BPX88 := preload("res://src/core/bench_prof.gd")
 ## Evernight's look over the whole town (spec 7; looks only: nothing here decides who is taken, or when). A few large pieces, never
 ## one per person or per building:
 ## - Shade: the night multiplied over everything in view inside the front (ground, houses, people), deeper at the screen's edge,
@@ -71,6 +72,13 @@ class View extends Node2D:
 		mat.set_shader_parameter(param, value)
 
 	func _draw() -> void:
+		var t__ := BPX88.begin()
+		_draw__raw()
+		BPX88.add(&"d:evernight_sky/in", t__)
+		BPX88.count(&"nd:evernight_sky/in")
+
+
+	func _draw__raw() -> void:
 		draw_texture_rect(EvernightSky.white(), EvernightSky.COVER, false)
 
 
@@ -91,6 +99,13 @@ class Wall extends Node2D:
 		material = mat
 
 	func _draw() -> void:
+		var t__ := BPX88.begin()
+		_draw__raw()
+		BPX88.add(&"d:evernight_sky/in", t__)
+		BPX88.count(&"nd:evernight_sky/in")
+
+
+	func _draw__raw() -> void:
 		if amount <= 0.0 or front <= 0.05:
 			return
 		var semi := Iso.radius_to_screen(front)
@@ -138,12 +153,25 @@ class TorchGlow extends Node2D:
 		add_child(sparks)
 
 	func _process(delta: float) -> void:
+		var t__ := BPX88.begin()
+		_process__raw(delta)
+		BPX88.add(&"p:evernight_sky/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		clock += delta
 		sparks.emitting = lit and fade > 0.5
 		sparks.ramp = PackedColorArray(FALSE_EMBERS if false_light else EMBERS)
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX88.begin()
+		_draw__raw()
+		BPX88.add(&"d:evernight_sky/in", t__)
+		BPX88.count(&"nd:evernight_sky/in")
+
+
+	func _draw__raw() -> void:
 		if not lit or fade <= 0.0:
 			return
 		var f := 0.84 + 0.09 * sin(clock * 11.0 + phase) + 0.07 * sin(clock * 23.7 + phase * 2.0)

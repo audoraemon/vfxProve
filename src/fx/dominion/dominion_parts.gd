@@ -1,5 +1,6 @@
 class_name DominionParts
 extends RefCounted
+const BPX59 := preload("res://src/core/bench_prof.gd")
 ## What the Dominion powers share: who is near a point, the sigil in the sky and on the ground, a floating glyph over a
 ## place or a person, and the thin threads of light that jump between people or to a place and fade.
 
@@ -106,6 +107,12 @@ class Links extends Node2D:
 		links.append([from, to, color, _clock])
 
 	func _process(delta: float) -> void:
+		var t__ := BPX59.begin()
+		_process__raw(delta)
+		BPX59.add(&"p:dominion_parts/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		_clock += delta
 		if not links.is_empty():
 			links = links.filter(func(l: Array) -> bool: return _clock - float(l[3]) < LIFE)
@@ -119,6 +126,13 @@ class Links extends Node2D:
 		return Vector2.INF
 
 	func _draw() -> void:
+		var t__ := BPX59.begin()
+		_draw__raw()
+		BPX59.add(&"d:dominion_parts/in", t__)
+		BPX59.count(&"nd:dominion_parts/in")
+
+
+	func _draw__raw() -> void:
 		for l: Array in links:
 			var a := _point(l[0])
 			var b := _point(l[1])
@@ -143,6 +157,12 @@ class Icon extends Node2D:
 	var _age := 0.0
 
 	func _process(delta: float) -> void:
+		var t__ := BPX59.begin()
+		_process__raw(delta)
+		BPX59.add(&"p:dominion_parts/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		_age += delta
 		if _age >= life or (typeof(over) == TYPE_OBJECT and not is_instance_valid(over)):
 			queue_free()
@@ -150,6 +170,13 @@ class Icon extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX59.begin()
+		_draw__raw()
+		BPX59.add(&"d:dominion_parts/in", t__)
+		BPX59.count(&"nd:dominion_parts/in")
+
+
+	func _draw__raw() -> void:
 		var at: Vector2 = Iso.ground_to_screen(over) if over is Vector2 else Iso.ground_to_screen((over as Person).ground_pos)
 		at += Vector2(0, -up + sin(_age * 2.4) * 2.0)
 		var a := clampf(minf(_age / 0.3, (life - _age) / 0.6), 0.0, 1.0)

@@ -1,5 +1,6 @@
 class_name ZoomReadout
 extends CanvasLayer
+const BPX154 := preload("res://src/core/bench_prof.gd")
 ## The camera's zoom as "x0.60" at the screen's right edge (the user's Discord idea "Zoom cap", 2026-11): shown for SHOW_SECONDS
 ## after each zoom change, then it fades. On a layer of its own above the HUD's, so it still shows while F1 hides the interface
 ## (zoomed out, the town is what one looks at). Reads only; draws nothing until the zoom first changes.
@@ -49,6 +50,12 @@ func text() -> String:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX154.begin()
+	_process__raw(delta)
+	BPX154.add(&"p:zoom_readout", t__)
+
+
+func _process__raw(delta: float) -> void:
 	if _left <= 0.0:
 		return
 	_left = maxf(0.0, _left - delta)

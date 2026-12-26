@@ -1,5 +1,6 @@
 class_name TownBloom
 extends CanvasLayer
+const BPX127 := preload("res://src/core/bench_prof.gd")
 ## The glow of the DAY and NIGHT looks (Town.Look): a soft warm halo round every bright pixel of the graded world
 ## (flames, lit windows, lamp glass, the sun), from a bright pass over the screen's half, quarter and eighth resolution
 ## mipmaps, added on top (town_bloom.gdshader). Over the grade, under Battlefield's glow layer (spell glows already sit
@@ -32,4 +33,10 @@ func setup(look_value) -> TownBloom:
 
 
 func _process(_delta: float) -> void:
+	var t__ := BPX127.begin()
+	_process__raw(_delta)
+	BPX127.add(&"p:town_bloom", t__)
+
+
+func _process__raw(_delta: float) -> void:
 	mat.set_shader_parameter("view_size", get_viewport().get_visible_rect().size)

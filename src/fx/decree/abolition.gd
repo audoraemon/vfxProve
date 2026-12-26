@@ -1,5 +1,6 @@
 class_name AbolitionFx
 extends FxTimeline
+const BPX42 := preload("res://src/core/bench_prof.gd")
 ## Abolition (Decree, Tier V): one law of the night is struck out. The decree is spoken for T_DECREE; then, for
 ## ABOLISH_TIME, the law the cast's mode names does not hold (Rules.abolish()), and comes back by itself:
 ##   CLOCK   the mission's clock does not run, and time stands still in the town: nobody alive moves or thinks,
@@ -116,12 +117,25 @@ class Veil extends Node2D:
 	var fx: AbolitionFx
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX42.begin()
+		_process__raw(_delta)
+		BPX42.add(&"p:abolition/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		if fx.t > T_DECREE + ABOLISH_TIME + 0.8:
 			queue_free()
 			return
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX42.begin()
+		_draw__raw()
+		BPX42.add(&"d:abolition/in", t__)
+		BPX42.count(&"nd:abolition/in")
+
+
+	func _draw__raw() -> void:
 		var a := clampf(minf((fx.t - T_DECREE - 0.3) / 0.5, (T_DECREE + ABOLISH_TIME + 0.7 - fx.t) / 0.7), 0.0, 1.0)
 		if a > 0.0:
 			draw_rect(Rect2(-6000, -6000, 12000, 12000), Color(STILL, STILL.a * a))

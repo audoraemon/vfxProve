@@ -1,5 +1,6 @@
 class_name HoundGateFx
 extends FxTimeline
+const BPX28 := preload("res://src/core/bench_prof.gd")
 ## Hound Gate (Passage, Tier II): a Hellgate climbs out of the ground where the click lands -- or where an open passage
 ## (EnemyField.through) carries it. The paving cracks red and the gate of black stone rises out of it over T_RISE; it
 ## stands a breath, then its two iron doors swing slowly open on the fire behind (DOORS), and at T_OPEN, the doors wide,
@@ -405,6 +406,12 @@ class Gate extends Node2D:
 		return k * k * k
 
 	func _process(delta: float) -> void:
+		var t__ := BPX28.begin()
+		_process__raw(delta)
+		BPX28.add(&"p:hound_gate/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		if not is_instance_valid(fx):
 			queue_free()  # its effect torn down first
 			return
@@ -412,6 +419,13 @@ class Gate extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX28.begin()
+		_draw__raw()
+		BPX28.add(&"d:hound_gate/in", t__)
+		BPX28.count(&"nd:hound_gate/in")
+
+
+	func _draw__raw() -> void:
 		if _tex == null or not is_instance_valid(fx):
 			return
 		var now := fx.t
@@ -443,6 +457,12 @@ class QuarryMark extends Node2D:
 	var _t := 0.0
 
 	func _process(delta: float) -> void:
+		var t__ := BPX28.begin()
+		_process__raw(delta)
+		BPX28.add(&"p:hound_gate/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		_t += delta
 		# A marked one freed (they left the town) reads as null here too: checked first, before their place is read.
 		if not is_instance_valid(fx) or not is_instance_valid(prey) or fx.visitors == null or fx.visitors.marked() != prey:
@@ -452,6 +472,13 @@ class QuarryMark extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX28.begin()
+		_draw__raw()
+		BPX28.add(&"d:hound_gate/in", t__)
+		BPX28.count(&"nd:hound_gate/in")
+
+
+	func _draw__raw() -> void:
 		var pulse := 0.65 + 0.35 * sin(_t * 6.0)
 		var ring := PackedVector2Array()
 		for i in 17:
@@ -473,10 +500,23 @@ class Eyes extends Node2D:
 	var _t := 0.0
 
 	func _process(delta: float) -> void:
+		var t__ := BPX28.begin()
+		_process__raw(delta)
+		BPX28.add(&"p:hound_gate/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		_t += delta
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX28.begin()
+		_draw__raw()
+		BPX28.add(&"d:hound_gate/in", t__)
+		BPX28.count(&"nd:hound_gate/in")
+
+
+	func _draw__raw() -> void:
 		if hound == null or not is_instance_valid(hound) or not hound.is_alive():
 			return
 		var at := Vector2(4, -12) if hound.back else Vector2(2, -10)

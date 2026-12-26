@@ -1,5 +1,6 @@
 class_name CubeAwakening
 extends Node2D
+const BPX111 := preload("res://src/core/bench_prof.gd")
 ## The awakening (first review, 2026-12-24): the scene a won rite ends in, in place of a held still. The camera comes down to the tree; the tree comes
 ## apart into light from its foot to its crown and gathers over the court with what the believers give; it breaks in a flash, and the god stands in it
 ## risen, in their own colour, with their emblem over them and the ring bowed at their feet, while the new tier is named. Any key or click after
@@ -162,6 +163,12 @@ func bowed() -> bool:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX111.begin()
+	_process__raw(delta)
+	BPX111.add(&"p:cube_awakening", t__)
+
+
+func _process__raw(delta: float) -> void:
 	advance(delta / maxf(Engine.time_scale, 0.001))
 
 
@@ -200,6 +207,13 @@ func advance(real: float) -> void:
 
 ## The night drawn in round the court: clear at the tree, dark toward the edges.
 func _draw() -> void:
+	var t__ := BPX111.begin()
+	_draw__raw()
+	BPX111.add(&"d:cube_awakening", t__)
+	BPX111.count(&"nd:cube_awakening")
+
+
+func _draw__raw() -> void:
 	var a := VEIL * smoothstep(0.0, 1.0, span(VEIL_IN))
 	if a <= 0.0:
 		return
@@ -257,6 +271,13 @@ class Glow extends Node2D:
 	var scene: CubeAwakening
 
 	func _draw() -> void:
+		var t__ := BPX111.begin()
+		_draw__raw()
+		BPX111.add(&"d:cube_awakening/in", t__)
+		BPX111.count(&"nd:cube_awakening/in")
+
+
+	func _draw__raw() -> void:
 		var s := scene
 		var t := s.t
 		var gold := CubeAwakening.GOLD
@@ -331,6 +352,13 @@ class Mark extends Node2D:
 	var emblem := false
 
 	func _draw() -> void:
+		var t__ := BPX111.begin()
+		_draw__raw()
+		BPX111.add(&"d:cube_awakening/in", t__)
+		BPX111.count(&"nd:cube_awakening/in")
+
+
+	func _draw__raw() -> void:
 		var up := scene.span(CubeAwakening.RISE)
 		if up <= 0.0:
 			return

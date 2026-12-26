@@ -44,6 +44,8 @@ var _passed := {}  # spirit -> {soldier: true}
 var _ended := false
 ## A cold glow under each wraith while it haunts (staged only), by the wraith's index in spirits.
 var _glows := {}  # int -> QuadFx
+## Where each wraith's light last was (_light_at()).
+var _lit_at := {}  # int -> Vector2
 ## This cast's numbers at its ability level (the consts at level 1): the wraiths, the haunt time, a soldier's freeze.
 var lv_spirits := SPIRITS
 var lv_haunt := HAUNT
@@ -101,14 +103,22 @@ func _rise() -> void:
 			ctx.play(&"wraith_rise", origin, 0.0)
 		if DominionParts.staged(self):
 			var at := a.ground_pos
-			_glows[k] = FxParts.ground_light(self, at, 1.0, DeathParts.GRAVE_GREEN, GLOW,
-				func() -> Vector2: return a.ground_pos if is_instance_valid(a) else at)
+			_lit_at[k] = at
+			_glows[k] = FxParts.ground_light(self, at, 1.0, DeathParts.GRAVE_GREEN, GLOW, _light_at.bind(k))
 	if DominionParts.staged(self):
 		var sp := Iso.ground_to_screen(origin)
 		var burst := FxParts.bloom(self, sp + Vector2(0, -10), 26.0, DeathParts.PALE_FIRE, 1.0, 1.0)
 		burst.tween_param("intensity", 1.0, 0.0, 0.7, 0.0, Tween.TRANS_QUAD, Tween.EASE_OUT)
 		burst.life = 0.75
 		FxParts.sparks(self, ctx.overhead, sp + Vector2(0, -8), 12, PALE, Vector2(20, 80), Vector2(40, 120))
+
+
+## Where wraith `k`'s light is: at it; once it is gone, where it was last seen, until the light is out. The light asks the cast by the wraith's
+## number: a lambda that held the wraith itself was an engine error every frame once it was freed, and sent the light back to where it rose.
+func _light_at(k: int) -> Vector2:
+	if k < spirits.size() and is_instance_valid(spirits[k]):
+		_lit_at[k] = spirits[k].ground_pos
+	return _lit_at[k]
 
 
 func _fx_process(delta: float) -> void:
@@ -159,8 +169,8 @@ func _on_killed(e: DummyEnemy, _kind: StringName) -> void:
 	_passed[a] = {}
 	ctx.play(&"wraith_rise", at, -6.0)
 	if DominionParts.staged(self):
-		_glows[k] = FxParts.ground_light(self, at, 1.0, DeathParts.GRAVE_GREEN, GLOW,
-			func() -> Vector2: return a.ground_pos if is_instance_valid(a) else at)
+		_lit_at[k] = at
+		_glows[k] = FxParts.ground_light(self, at, 1.0, DeathParts.GRAVE_GREEN, GLOW, _light_at.bind(k))
 		FxParts.smoke(self, Iso.ground_to_screen(at), 6.0, 20.0, 0.5, Vector2(8, 20), Vector2(2, 4), Vector2(0.5, 1.0), Color(DeathParts.GRAVE_GREEN, 0.2), DUST)
 
 

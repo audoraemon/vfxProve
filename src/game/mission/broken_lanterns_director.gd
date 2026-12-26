@@ -400,6 +400,9 @@ func _prayers_step(delta: float) -> void:
 func _broke(s: Structure) -> void:
 	last_kneelers = _kneeling_near if s == kneel_shrine else 0
 	for k: Variant in praying.keys():
+		if not is_instance_valid(k):  # freed since the last TICK (he left the town): `kneelers`, a typed array, cannot be searched for him
+			praying.erase(k)
+			continue
 		if praying[k][0] != s or kneelers.has(k):
 			continue
 		praying.erase(k)

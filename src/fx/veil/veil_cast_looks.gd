@@ -424,8 +424,8 @@ class Peel extends Node2D:
 			draw_set_transform_matrix(Transform2D(Vector2(1, 0), Vector2(skew, ky), feet))
 			for d: Vector2 in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
 				draw_texture_rect_region(p.drawn_atlas, Rect2(p.drawn_dst.position + d, p.drawn_dst.size), sil,
-					Color(VeilParts.VEIL, 0.55 * a))
-			draw_texture_rect_region(p.drawn_atlas, p.drawn_dst, sil, Color(VeilParts.BLACK, a))
+					Color(VeilParts.VEIL, 0.55 * a), false, false)
+			draw_texture_rect_region(p.drawn_atlas, p.drawn_dst, sil, Color(VeilParts.BLACK, a), false, false)
 		draw_set_transform_matrix(Transform2D.IDENTITY)
 
 
@@ -477,8 +477,8 @@ class ShadeFade extends Node2D:
 		var a := 1.0 - k
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2(sx, sy))
 		for d: Vector2 in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
-			draw_texture_rect_region(atlas, Rect2(dst.position + d, dst.size), sil, Color(VeilCastLooks.SILVER, 0.9 * a))
-		draw_texture_rect_region(atlas, dst, sil, Color(VeilParts.BLACK, a))
+			draw_texture_rect_region(atlas, Rect2(dst.position + d, dst.size), sil, Color(VeilCastLooks.SILVER, 0.9 * a), false, false)
+		draw_texture_rect_region(atlas, dst, sil, Color(VeilParts.BLACK, a), false, false)
 		draw_set_transform(Vector2.ZERO)
 
 

@@ -200,7 +200,7 @@ func draw(canvas: Node2D) -> void:
 		var src := Rect2(info[0] + Vector2((n - 1) * cell.x, info[9][row] * cell.y), cell)
 		var alpha := 1.0 if int(d.phase) == CARRY else clampf(float(d.fade_left) / DummyEnemy.DEATH_FADE, 0.0, 1.0)
 		var dst := PeopleArt.dst(info, Iso.ground_to_screen(_mid(job)))
-		canvas.draw_texture_rect_region(info[6], dst, src, Color(1.0, 1.0, 1.0, alpha))
+		canvas.draw_texture_rect_region(info[6], dst, src, Color(1.0, 1.0, 1.0, alpha), false, false)
 		PeopleArt.draw_cloth(canvas, info, row, n - 1, dst, Color(1.0, 1.0, 1.0, alpha))
 
 

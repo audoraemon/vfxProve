@@ -98,7 +98,7 @@ class Copy extends Node2D:
 	func _draw() -> void:
 		var tex := atlas if atlas != null else PeopleArt.atlas()
 		if tex != null and src.has_area():
-			draw_texture_rect_region(tex, dst, src)
+			draw_texture_rect_region(tex, dst, src, Color.WHITE, false, false)
 
 
 func setup(p_hud: Hud, bf: Node) -> TagOutlines:

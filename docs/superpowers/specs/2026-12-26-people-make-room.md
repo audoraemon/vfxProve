@@ -30,24 +30,61 @@ back at more than 55% of his own speed. "Wobbles" are turns from one side to the
 
 | Calm town, 30 s | No elbow room | First version | Now |
 |---|---|---|---|
-| Shoved | 0% | 22.8% | 4.2% |
-| Legs walk, but he gets nowhere | 0% | 7.1% | 1.0% |
-| Wobbles a minute | 0 | 30 | 8 |
-| Standing people take steps, seconds a minute | 0 | 3.9 | 2.3 |
-| Too close to another | 31.1% | 2.2% | 5.3% |
+| Shoved | 0% | 22.8% | 2.2% |
+| Legs walk, but he gets nowhere | 0% | 7.1% | 0.6% |
+| Wobbles a minute | 0 | 30 | 9 |
+| Standing people take steps, seconds a minute | 0 | 3.9 | 2.2 |
+| Too close to another | 31.1% | 2.2% | 5.0 to 6.3% |
 
 | Level 6 crusade, 60 s to 135 s | First version | Now |
 |---|---|---|
-| Shoved | 10.2% | 4.1% |
+| Shoved | 10.2% | 3.6% |
 | Wobbles a minute | 19 | 12 |
-| Too close to another | 2.5% (19.5% without) | 6.2% |
+| Too close to another | 2.5% (19.5% without) | 6.0% |
 
 A few more people brush past each other than in the first version. That is the price of never moving anybody by force.
 
 It costs about 0.2 ms a frame with 160 people on the screen (the first version: 0.15 ms).
 
+## Walking smoothly
+The user still saw people shake as they walked ("I want movement to be smooth"). Four causes, all fixed:
+
+| Cause | Now |
+|---|---|
+| People were placed on whole art pixels, 2 to 6 pixels of the screen, x and y at different moments | On the screen's own pixels (`DummyEnemy.screen_px`) |
+| A calm person moves in every second frame, and misses a step at a bend | Moved in every frame at an even pace; bends are rounded, missed steps bridged (`Person._walk_evenly`, at most 6 pixels beside his feet) |
+| Front or back view hung on rounding crumbs of the direction | He turns only when the direction clearly changes (`_walk_face`) |
+| A new route began with a step back to the middle of the cell | It leads straight on (`Person.straight_off`) |
+
+| Zoom 2, 1080p (`people_smooth.gd`) | Before | Now |
+|---|---|---|
+| Unevenness, share of a step | 150% | 40% |
+| Hitches a minute | 37 | 1.2 |
+| About-turns a minute | 10 | 1.4 |
+
+It costs 0.2 to 0.4 ms a frame with 268 people on the screen. `--no-smooth-walk` turns it off in a played game, `--smooth-walk` on in a
+scripted one. The straight start is the one change of the rules: people arrive a moment earlier, so every mission record had to be made again.
+
+### Feet on the ground
+Some children seemed to float. Four causes, all older than this work and easier to see once people moved evenly:
+- The blond child's whole walk was drawn 1 to 2 pixels above his shadow, and single pictures of ten others 1 pixel. `make_people_hd.py`
+  (`grounded()`) now sets the feet of every picture on the ground. Nothing was repainted. `test_people_hd` allowed 2 pixels of air; it allows
+  none now.
+- Every figure had the same shadow, 9 pixels wide and half a pixel to the right, with its middle at the front edge of the soles. By day and by night
+  it was moved one more pixel to the right. Under a child most of it lay beside and before the feet. The packer now measures where each design's
+  feet are in each move and how wide its shadow should be (`feet` and `under` in the manifest), and `PeopleArt.under()` lays it there: for people,
+  for the ranks of the war and for the walking dead. A horse's is as wide as the horse. Dogs and cats have theirs under all four paws. By day and by
+  night the shadow begins under the feet and reaches 2 pixels further to the right.
+- Legs moved too slowly for the ground covered, most of all a child's, whose steps are small. `Person._legs()` fits them to the length of a step.
+
+The films showed one more fault, not a matter of floating: the boots of nine designs (the brown townsman, the rescuer, the pikeman and others) were
+drawn 3 pixels too long. Godot's `draw_texture_rect_region` holds a picture to its edges (`clip_uv`, on by default) in half precision, and in a sheet
+13 056 pixels high that is up to 3 rows off, so the lowest row was drawn four times. Every picture from the people's and the war's sheets is now
+drawn with `clip_uv` off; nearest sampling does not need it. `tools/dev/people_sheet_check.gd` counts wrong pictures on the graphics card: 314 of 3072
+with it on, none with it off. No headless test can see this, so `test_people_hd` checks that the calls are written that way.
+
 ## Drawing only
-`ground_pos`, minds and random numbers do not change, and neither does what an area reaches. A mission played with it on ends with the same
+The step aside and the smooth walk are drawing only: `ground_pos`, minds and random numbers do not change, and neither does what an area reaches. A mission played with it on ends with the same
 checksum as its reference without it. It is off in headless and scripted runs (`--elbow-room` turns it on there, `--no-elbow-room` turns it
 off in a played game).
 
@@ -69,5 +106,9 @@ Rules for new code:
 - `tools/dev/people_apart.gd` counts overlaps on the screen.
 - `tools/dev/people_pass.gd` measures how people look in motion: shoved, on the spot, wobbles, steps while standing. Change nothing here
   without it.
-- `tools/dev/people_pass_film.gd` films the busiest meeting place, the same people at the same moment in every version.
+- `tools/dev/people_sheet_check.gd` compares the people's pictures on the graphics card with the sheet.
+- `tools/dev/people_smooth.gd` measures how evenly people move across the screen, in its own pixels.
+- `tools/dev/people_pass_film.gd` films the busiest meeting place, the same people at the same moment in every version. With
+  `--follow=child|grown|soldier|animal|run` the camera goes along with one walker after another. Look at the pictures: three times the numbers
+  were fine and the user still saw a fault.
 - `tools/dev/people_apart_shots.gd` takes pictures of one moment with and without, and measures what a look costs.

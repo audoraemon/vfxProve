@@ -226,5 +226,5 @@ func _draw_stone(s: Dictionary) -> void:
 		draw_circle(at.round(), 3.5, COLOURS[Kind.STONE])
 		return
 	draw_set_transform(at.round(), float(turn % 4) * PI * 0.5)
-	draw_texture_rect_region(stone.tex, Rect2(-(stone.pivot as Vector2), (stone.rect as Rect2).size), stone.rect)
+	draw_texture_rect_region(stone.tex, Rect2(-(stone.pivot as Vector2), (stone.rect as Rect2).size), stone.rect, Color.WHITE, false, false)
 	draw_set_transform(Vector2.ZERO)

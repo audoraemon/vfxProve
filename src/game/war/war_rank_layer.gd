@@ -486,13 +486,15 @@ func _draw() -> void:
 		foot.y -= KNEEL_DROP
 	# The shadows of all of them first, from the white pixel a Person of the design paints with (PeopleArt.paint_of(): his body's own atlas where it has one): one run of draws.
 	var k: float = _info[7]
-	drawn_shadow = Person.foot_shadow(Rect2(-4, -1, 9, 2), DummyEnemy.COL_SHADOW)
+	drawn_shadow = Person.foot_shadow(PeopleArt.under(_info, row, Rect2(-4, -1, 9, 2)), DummyEnemy.COL_SHADOW)
 	var people: Texture2D = _info[8][0]
 	var white: Rect2 = _info[8][1]
 	var under: Rect2 = drawn_shadow[0]
 	var dark: Color = drawn_shadow[1]
+	var w_under: Rect2 = Person.foot_shadow(PeopleArt.under(_info, w_row, Rect2(-4, -1, 9, 2)), DummyEnemy.COL_SHADOW)[0] if walk_step else under
 	for i in _order:
-		draw_texture_rect_region(people, Rect2(_rel[i] + under.position, under.size), white, dark * _lit_faded(i))
+		var u := w_under if walk_step and _ranks.state[i] == WarRanks.State.STEPPING and _ranks.loose[i] != 1 else under
+		draw_texture_rect_region(people, Rect2(_rel[i] + u.position, u.size), white, dark * _lit_faded(i), false, false)
 	for i in _order:
 		var src: Rect2
 		if _ranks.loose[i] == 1:
@@ -504,7 +506,7 @@ func _draw() -> void:
 		else:
 			var frame := int(floorf((t + phase[i]) * fps))
 			src = Rect2(block + Vector2((frame % n) * cell.x, y), size)
-		draw_texture_rect_region(atlas, Rect2(_rel[i] - foot * k, size * k), src, _lit_faded(i))
+		draw_texture_rect_region(atlas, Rect2(_rel[i] - foot * k, size * k), src, _lit_faded(i), false, false)
 	drawn_last = _order.size()
 
 

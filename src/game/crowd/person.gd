@@ -695,6 +695,9 @@ static var frame_base := 0
 ## halves most of the crowd's cost there. Anyone frightened, fleeing, knocked, pulled, stumbling or held at a gate
 ## is updated every frame.
 const CALM_EVERY := 2
+## How fast a townsman's and a child's legs go as they walk, against the clip as it is drawn (_legs()): fitted to how far a step of theirs reaches.
+const LEGS_GROWN := 1.4
+const LEGS_CHILD := 1.9
 ## Whether people walk smoothly on the screen: placed on its own pixels, and moved in every frame. Drawing only. Off where nobody watches.
 static var smooth := false
 
@@ -3971,7 +3974,7 @@ func paint() -> Array:
 func _rank_rect(r: Rect2, c: Color) -> void:
 	if SpriteArt.on() and PeopleArt.ready():
 		var from := paint()
-		draw_texture_rect_region(from[0], r, from[1], c)
+		draw_texture_rect_region(from[0], r, from[1], c, false, false)
 	else:
 		draw_rect(r, c)
 
@@ -4028,23 +4031,27 @@ func _mark_signature() -> int:
 ## With the people sprites, the shadow comes from his own atlas's white square: an untextured rect between two atlas draws
 ## would split the crowd into a draw batch a person (+~190 calls in the mission bench).
 func _draw_shadow(r: Rect2, c: Color) -> void:
+	var art := SpriteArt.on() and PeopleArt.ready()
+	if art:
+		_design()
+		r = PeopleArt.under(_design_info, (_sprite_pose_code() & 127), r)
 	# CURRENT (the contact shadow on): as given, with no look array built per draw.
 	if not Structure.cast_shadows:
 		var look_shadow := foot_shadow(r, c)
 		r = look_shadow[0]
 		c = look_shadow[1]
-	if SpriteArt.on() and PeopleArt.ready():
-		var from := paint()
-		draw_texture_rect_region(from[0], r, from[1], c)
+	if art:
+		var from: Array = _design_info[8]
+		draw_texture_rect_region(from[0], r, from[1], c, false, false)
 	else:
 		super(r, c)
 
 
 ## The rect and colour of a foot shadow: as given, or in the DAY and NIGHT looks (Structure.cast_shadows off) a small
-## ellipse of the look's cast-shadow colour, leaning with the sun.
+## ellipse of the look's cast-shadow colour, leaning with the sun: it begins under the feet (moved aside with them it left them in the air).
 static func foot_shadow(r: Rect2, c: Color) -> Array:
 	if not Structure.cast_shadows:
-		r = Rect2(r.position + Vector2(1, 0), r.size + Vector2(2, 0))
+		r = Rect2(r.position, r.size + Vector2(2, 0))
 		c = TownLook.shadow_colour(TownLook.active)
 		c.a = minf(c.a * 1.6, 0.6)
 	return [r, c]
@@ -4092,6 +4099,13 @@ func _design() -> String:
 func _sprite_pose() -> Array:
 	var code := _sprite_pose_code()
 	return [PeopleArt.ANIMS[code >> 2 & 31], code & 3, code >> 7]
+
+
+## How fast his legs go as he walks, against the clip as it is drawn: with his own pace, and a child's faster, whose steps are small. Else the ground
+## slides away under him and he seems to float. A step takes as long in a clip of six pictures (`count`) as in one of eight. A soldier's legs go with
+## his rank's (WarRankLayer draws the ranks by the same clock).
+func _legs(count: int) -> float:
+	return 1.0 if soldier else pace * (LEGS_CHILD if is_child() else LEGS_GROWN) * float(count) / 8.0
 
 
 ## _sprite_pose() folded into one int, frame << 7 | ANIMS index << 2 | facing: every person on screen asks for it every
@@ -4192,6 +4206,9 @@ func _sprite_pose_code() -> int:
 			_design()
 			if _has_own_art(6):
 				anim = 6  # the zombie lurch of a frenzy; the guised shamble head down as the walking dead do
+	if anim == 1:
+		_design()
+		t *= _legs(_design_info[4][4 + facing])
 	var frame := int(t * PeopleArt.FPS_AT[anim])
 	if span > 0.0:
 		# The whole clip plays within the window it is shown for.
@@ -4392,11 +4409,11 @@ func _draw_sprite(lift: int, top_only: int) -> void:
 	# its own (Withering.TINT); still one batch.
 	var grey := _grey() if state != State.DEAD else 0
 	var skin := Withering.TINT if grey == 2 else (DeathParts.ZOMBIE_TINT if grey == 1 else Color.WHITE)
-	draw_texture_rect_region(atlas, dst, src, skin)
+	draw_texture_rect_region(atlas, dst, src, skin, false, false)
 	PeopleArt.draw_cloth(self, _design_info, row, (code >> 7) % n, dst, skin, src.size.y)
 	var tint := _sprite_tint()
 	if tint.a > 0.01:
-		draw_texture_rect_region(atlas, dst, sil, tint)
+		draw_texture_rect_region(atlas, dst, sil, tint, false, false)
 	if state == State.DEAD:
 		return
 	if carry_left > 0.0 and not _back:
@@ -4449,7 +4466,7 @@ func _draw_crew_stone(code: int, n: int, lift: int) -> void:
 	var hand := WarRig.stone_hand((code >> 7) % n, n, (code & 3) >= PeopleArt.Facing.NE)
 	var r: Rect2 = stone.rect
 	var at := Vector2(-hand.x if left else hand.x, hand.y + float(lift)) - (stone.pivot as Vector2)
-	draw_texture_rect_region(stone.tex, Rect2(at.round(), r.size), r)
+	draw_texture_rect_region(stone.tex, Rect2(at.round(), r.size), r, Color.WHITE, false, false)
 
 
 ## Townsfolk: bare head, tunic, no armour. Smaller than the soldiers so a crowd reads at a glance.

@@ -730,7 +730,7 @@ func _draw_sheet(sheet: Dictionary) -> void:
 	var atlas := PeopleArt.war_atlas()
 	if not _sunk:
 		_draw_shadow(Rect2(-12, -2, 24, 4), COL_SHADOW)
-	draw_texture_rect_region(atlas, dst, src)
+	draw_texture_rect_region(atlas, dst, src, Color.WHITE, false, false)
 	var over := Color(COL_CHAR, 0.8 * WarRam.fallen_part(self)) if _sunk else Color(1, 1, 1, 0)
 	if _flash > 0.0:
 		over = Color.WHITE
@@ -738,7 +738,7 @@ func _draw_sheet(sheet: Dictionary) -> void:
 		over = Color(COL_ICE, 0.6 * clampf(_frozen, 0.0, 1.0))
 	if over.a > 0.01:
 		var so: Array = sheet.sil
-		draw_texture_rect_region(atlas, dst, Rect2(src.position - Vector2(o[0], o[1]) + Vector2(so[0], so[1]), cell), over)
+		draw_texture_rect_region(atlas, dst, Rect2(src.position - Vector2(o[0], o[1]) + Vector2(so[0], so[1]), cell), over, false, false)
 	if is_frozen() and state != State.DEAD:
 		_draw_ice_shell()
 
@@ -792,7 +792,7 @@ func _draw_parts(e: Dictionary) -> void:
 	if lifted != Vector2.INF:
 		var stone := WarParts.stone("sw" if _faces_left() else "se")
 		draw_set_transform(_draw_origin)
-		draw_texture_rect_region(stone.tex, Rect2((lifted - (stone.pivot as Vector2)).round(), (stone.rect as Rect2).size), stone.rect)
+		draw_texture_rect_region(stone.tex, Rect2((lifted - (stone.pivot as Vector2)).round(), (stone.rect as Rect2).size), stone.rect, Color.WHITE, false, false)
 	if not rope.ends().is_empty() and rope_anchor() != Vector2.INF:
 		draw_set_transform(_draw_origin)
 		rope.draw(self, rope_anchor())

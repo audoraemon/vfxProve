@@ -286,6 +286,6 @@ func _draw() -> void:
 		var cell: Vector2 = info[3]
 		var src := Rect2(info[0] + Vector2((n - 1) * cell.x, info[9][row] * cell.y), cell)
 		var dst := PeopleArt.dst(info, Iso.ground_to_screen(r.pos))
-		draw_texture_rect_region(info[6], dst, src)
+		draw_texture_rect_region(info[6], dst, src, Color.WHITE, false, false)
 		PeopleArt.draw_cloth(self, info, row, n - 1, dst)
 		_shown += 1

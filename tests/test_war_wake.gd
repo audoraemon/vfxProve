@@ -61,7 +61,7 @@ class Shaded extends Person:
 	var shadow := []
 
 	func _draw_shadow(r: Rect2, c: Color) -> void:
-		shadow = Person.foot_shadow(r, c)
+		shadow = Person.foot_shadow(PeopleArt.under(PeopleArt.info(_design()), _sprite_pose_code() & 127, r), c)
 		super(r, c)
 
 
@@ -112,7 +112,7 @@ static func _looks_alike(t, look: int, kneeling: bool) -> void:
 		var at := layer.position + layer._rel[i]
 		if not drawn is Array or p.shadow.size() != 2:
 			bad.append("rank %d has no shadow (his is %s)" % [i, p.shadow])
-		elif Rect2(at + (drawn[0] as Rect2).position, (drawn[0] as Rect2).size) != Rect2(p.position + p._draw_origin + (p.shadow[0] as Rect2).position, (p.shadow[0] as Rect2).size) or drawn[1] != p.shadow[1]:
+		elif not Rect2(at + (drawn[0] as Rect2).position, (drawn[0] as Rect2).size).is_equal_approx(Rect2(p.position + p._draw_origin + (p.shadow[0] as Rect2).position, (p.shadow[0] as Rect2).size)) or drawn[1] != p.shadow[1]:
 			bad.append("rank %d's shadow is %s, a Person's %s" % [i, drawn, p.shadow])
 		var lit: Color = layer.modulate * (layer.call("light_of", i) as Color if layer.has_method("light_of") else Color.WHITE)
 		if not lit.is_equal_approx(p.modulate):
@@ -155,7 +155,7 @@ static func _look_turns(t) -> void:
 		lights.ambient = TownLook.ambient(look)
 		layer.tick(0.001)  # (no turn of the block's own to record, and no new cell of the clip)
 		await t.process_frame
-		var due := Person.foot_shadow(Rect2(-4, -1, 9, 2), DummyEnemy.COL_SHADOW)
+		var due := Person.foot_shadow(PeopleArt.under(layer._info, layer._anim * 4 + layer._face_idx, Rect2(-4, -1, 9, 2)), DummyEnemy.COL_SHADOW)
 		t.check(layer.drawn_shadow == due, "%s: the shadows under the ranks are the new look's at the next frame (%s, due %s)" % [Town.Look.find_key(look), layer.drawn_shadow, due])
 		var l := lights.sample(sq.rank_world(8))
 		var amb := lights.ambient

@@ -16,6 +16,7 @@ static func run(t) -> void:
 	_in_the_press(t)
 	_no_shaking(t)
 	_walks_evenly(t)
+	_legs_keep_up(t)
 	_straight_off(t)
 	_own_places(t)
 	_open_ground(t)
@@ -430,6 +431,25 @@ static func _walks_evenly(t) -> void:
 			t.check(stops > 40, "without it he moves by whole pixels, with stops (%d)" % stops)
 		_end(w)
 	t.check(routes[0] == routes[1], "the rules step him the same, drawn smoothly or not")
+
+
+## His legs go as fast as the ground passes under him, or he seems to float: a townsman's faster than his clip was drawn, a child's faster still, whose
+## steps are small. A soldier's go with his rank's, which a rank layer draws by the bare clock.
+static func _legs_keep_up(t) -> void:
+	var grown := Person.new()
+	var child := Person.new()
+	var soldier := Person.new()
+	for p: Person in [grown, child, soldier]:
+		p.pace = 1.0
+		p.profile = CitizenProfile.new()
+	child.profile.role = CitizenProfile.Role.CHILD
+	soldier.soldier = true
+	t.check(child.is_child() and not grown.is_child(), "a child and a grown man")
+	t.check(grown._legs(8) > 1.0 and child._legs(8) > grown._legs(8) and soldier._legs(8) == 1.0,
+		"a child's legs go faster than a man's (%.2f, %.2f), a soldier's as drawn (%.2f)" % [child._legs(8), grown._legs(8), soldier._legs(8)])
+	t.check(is_equal_approx(grown._legs(6) / 6.0, grown._legs(8) / 8.0), "a step takes as long in a clip of six pictures as in one of eight")
+	for p: Person in [grown, child, soldier]:
+		p.free()
 
 
 ## A new route begins in the middle of the cell one stands in. Nobody turns back to it: he walks straight off.

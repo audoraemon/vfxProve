@@ -51,8 +51,9 @@ const TEMPLE_DOOR := LostLambDirector.TEMPLE_DOOR
 ## Mission Talk: the moments talk_cast() reports and the roles it fills.
 const TALK_MOMENTS: Array[StringName] = [&"idle", &"word", &"turned", &"turned_two", &"found", &"hiding", &"tolled"]
 const TALK_ROLES: Array[StringName] = [&"idle", &"pal", &"contact", &"friend", &"done", &"donefriend", &"informer", &"witness"]
-## One of a turned contact's company within this of his door is still at it (Mission Talk).
+## A contact or one of his company within this of his door is at it; one of the company also this near his own spot (Mission Talk).
 const INF_TALK_DOOR := 2.0
+const INF_TALK_SPOT := 0.6
 ## Mission spec §3's numbers (v0.11 M3), tuned by Task 4's gate in its order: COMPANY (2-3), CHAIN_WAIT (30-45), VISIT_AT, the
 ## carpenter's point in CONTACT_SPOTS (the chase), HIDE_SECONDS. When word reaches each contact at the latest: the first wait 45 s,
 ## the last visit at 4:05, so doing nothing loses at 5:05 (FOUND_LIMIT after it), before dawn.
@@ -692,20 +693,31 @@ func _talk_lost(cast: TalkCast) -> void:
 	for c in contacts:
 		if not c.turned and not _alive(c.man):
 			cast.near[&"witness"] = c.door
-			_talk_put(cast, &"friend", c.company)
+			_talk_company(cast, &"friend", c)
 			return
 
 
-## The contacts not yet turned, and their company at their doors.
+## The contacts not yet turned, and their company, as long as they are at their doors: one led away or walking back says none of it.
 func _talk_contacts(cast: TalkCast) -> void:
 	for c in contacts:
 		if c.turned:
 			continue
 		cast.places.append(c.door)
-		if _talk_there(c.man):
+		if _talk_there(c.man) and (c.man as Person).ground_pos.distance_to(c.door) <= INF_TALK_DOOR:
 			cast.put(&"contact" if c.word else &"idle", c.man)
 			cast.now[&"word" if c.word else &"idle"] = true
-		_talk_put(cast, &"friend" if c.word else &"pal", c.company)
+		_talk_company(cast, &"friend" if c.word else &"pal", c)
+
+
+## Those of `c`'s company who are at his door, or at their own spot by it, take `role`.
+func _talk_company(cast: TalkCast, role: StringName, c: Contact) -> void:
+	for k in c.company.size():
+		var v: Variant = c.company[k]
+		if not _talk_there(v):
+			continue
+		var at := (v as Person).ground_pos
+		if at.distance_to(c.door) <= INF_TALK_DOOR or at.distance_to(c.spots[k]) <= INF_TALK_SPOT:
+			cast.put(role, v)
 
 
 ## Those who have talked, and the company of the last of them while it is still at his door. One still held by the power that made

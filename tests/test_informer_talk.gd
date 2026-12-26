@@ -16,6 +16,7 @@ static func run(t) -> void:
 	_lists(t)
 	_start(t)
 	_word(t)
+	_away(t)
 	_turned(t)
 	_found(t)
 	_lost(t)
@@ -152,6 +153,38 @@ static func _word(t) -> void:
 	ClarityKit.done(s)
 
 
+## A contact or a friend led off the door says nothing of standing at it, and has his words again once back.
+static func _away(t) -> void:
+	var s := Inf._world()
+	var d: InformerDirector = s.d
+	var c := d.contacts[0]
+	var man := c.man as Person
+	var mate := c.company[0] as Person
+	var off := c.door + Vector2(InformerDirector.INF_TALK_DOOR + 1.0, 0.0)
+	for word: bool in [false, true]:
+		if word:
+			d._visit(0)
+		var role: StringName = &"contact" if word else &"idle"
+		var friends: StringName = &"friend" if word else &"pal"
+		Kit.arrive(man, off)
+		t.check(not _cast(d).people.get(role, []).has(man) and _cast(d).people.get(friends, []).has(mate), "%s led off: no role" % role)
+		t.check(not word or not _is(d, &"word"), "and no word moment")
+		Kit.arrive(man, c.door)
+		t.check(_cast(d).people.get(role, []).has(man) and _is(d, &"word" if word else &"idle"), "%s back: it again" % role)
+		Kit.arrive(mate, off)
+		t.check(not _cast(d).people.get(friends, []).has(mate), "%s led off: no role" % friends)
+		Kit.arrive(mate, c.spots[0])
+		t.check(_cast(d).people.get(friends, []).has(mate), "%s back" % friends)
+	for one: Variant in _men(d, 1):
+		Kit.arrive(one, (one as Person).ground_pos + Vector2(InformerDirector.INF_TALK_DOOR + 1.0, 0.0))
+	t.check(not _is(d, &"idle"), "no contact without word at his door: not idle")
+	Kit.arrive(mate, off)
+	(s.crowd as Crowd)._field.kill(man, &"doom")
+	t.check(d.cold and not _cast(d).people[&"friend"].has(mate) and _cast(d).people[&"friend"].size() == c.company.size() - 1,
+		"lost: only the company still by the door")
+	ClarityKit.done(s)
+
+
 static func _turned(t) -> void:
 	var s := Inf._world()
 	var d: InformerDirector = s.d
@@ -221,7 +254,7 @@ static func _lost(t) -> void:
 	var c := _cast(d)
 	t.check(d.cold and c.near.get(&"witness") == second.door and _holds(d, &"friend", second.company), "the lost one's door and company")
 	t.check(not c.people.has(&"idle") and not c.people.has(&"contact") and not c.people.has(&"pal"), "nobody else")
-	t.check(_last(s, "cold") == "We were only standing here, talking.", "and they say it")
+	t.check(_last(s, "cold") == _words(&"end_cold", &"friend"), "and they say it")
 	ClarityKit.done(s)
 
 
@@ -242,8 +275,16 @@ static func _names(t) -> void:
 	d._reach_safe(q)
 	var c := _cast(d)
 	t.check(c.now.get(&"found", false) and c.voices.get(&"informer") == d.safe_at and not c.people.has(&"informer"), "in: heard at the door")
-	t.check(_last(s, "names") == "Here. Names. All of them.", "and he says it")
+	t.check(_last(s, "names") == _words(&"end_names", &"informer"), "and he says it")
 	ClarityKit.done(s)
+
+
+## The words of the row `role` says at `when`.
+static func _words(when: StringName, role: StringName) -> String:
+	for row: Dictionary in InformerScenes.ROWS:
+		if row.when == when and row.say[0][0] == role:
+			return row.say[0][1]
+	return "no such row"
 
 
 ## The line the night ends with for `reason`, "" for none.
@@ -273,17 +314,24 @@ static func _tolled(t) -> void:
 
 
 static func _read_only(t) -> void:
-	var s := Inf._world()
-	var d: InformerDirector = s.d
-	d._visit(0)
-	Inf._clear(d, d.contacts[0])
-	Inf._whisper(s, d.contacts[0])
-	Kit.run_for(s, 3.0)
-	var vars := LambTalk._private(d)
-	var tags := d.tags().map(func(m: MapTag) -> String: return m.label)
-	var before := ClarityKit.snapshot(s)
-	for k in 200:
-		d.talk_cast(TalkCast.new())
-	t.check(vars.size() > 10 and LambTalk._private(d) == vars, "200 asks change no variable of the director")
-	t.check(d.tags().map(func(m: MapTag) -> String: return m.label) == tags and ClarityKit.snapshot(s) == before, "nor its tags or the world")
-	ClarityKit.done(s)
+	for path: String in ["turned", "found", "lost"]:
+		var s := Inf._world()
+		var d: InformerDirector = s.d
+		if path == "found":
+			Inf._turn_all(s, d)
+		else:
+			d._visit(0)
+			Inf._clear(d, d.contacts[0])
+			Inf._whisper(s, d.contacts[0])
+		if path == "lost":
+			(s.crowd as Crowd)._field.kill(d.contacts[1].man as Person, &"doom")
+		Kit.run_for(s, 3.0)
+		t.check(d.found == (path == "found") and d.cold == (path == "lost"), "%s: on that path" % path)
+		var vars := LambTalk._private(d)
+		var tags := d.tags().map(func(m: MapTag) -> String: return m.label)
+		var before := ClarityKit.snapshot(s)
+		for k in 200:
+			d.talk_cast(TalkCast.new())
+		t.check(vars.size() > 10 and LambTalk._private(d) == vars, "%s: 200 asks change no variable of the director" % path)
+		t.check(d.tags().map(func(m: MapTag) -> String: return m.label) == tags and ClarityKit.snapshot(s) == before, "nor its tags or the world")
+		ClarityKit.done(s)

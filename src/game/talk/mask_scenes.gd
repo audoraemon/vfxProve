@@ -21,14 +21,14 @@ const ROWS: Array = [
 	{"when": &"chat", "kind": &"stage", "set": &"e", "say": [[&"suspect", "Speak up."], [&"suspect2", "Not here."], [&"suspect", "Then why did you call me?"]]},
 	{"when": &"chat", "kind": &"stage", "set": &"look", "say": [[&"stranger", "They stand here. Then they stand there."], [&"stranger2", "What do they talk about?"],
 		[&"stranger", "They stop when I come."]]},
-	{"when": &"chat", "kind": &"stage", "set": &"look", "say": [[&"stranger", "Three people and not one smile."]]},
+	{"when": &"chat", "kind": &"stage", "set": &"look", "say": [[&"stranger", "All that talk and not one smile."]]},
 	{"when": &"chat", "kind": &"stage", "set": &"look", "say": [[&"stranger", "Which one is it, do you think?"], [&"stranger2", "I think you think too much."]]},
 
 	# --- What the player does ---------------------------------------------------------------------------------------------------------------------
 	{"when": &"startled", "kind": &"react", "say": [[&"stranger", "What was that?!", {"mood": &"fear"}], [&"stranger2", "Don't ask. Don't look. Don't stay.", {"mood": &"fear"}]]},
 	{"when": &"startled", "kind": &"react", "say": [[&"stranger", "Nobody saw that. Agreed?", {"mood": &"worry"}]]},
 	{"when": &"tested", "kind": &"stage", "say": [[&"suspect", "Did you see what I did?"], [&"suspect2", "I saw what you did."], [&"suspect", "I didn't do anything."]]},
-	{"when": &"tested", "kind": &"stage", "say": [[&"suspect", "Were we scared just now?"], [&"suspect2", "Say no, if they ask."]]},
+	{"when": &"tested", "kind": &"stage", "say": [[&"suspect", "Do I look calm?"], [&"suspect2", "Too calm."]]},
 	{"when": &"cleared", "kind": &"stage", "say": [[&"honest", "I only came out to buy onions."]]},
 	{"when": &"cleared", "kind": &"stage", "say": [[&"stranger", "You have an honest face."], [&"honest", "That's dangerous here."]]},
 	{"when": &"one_gone", "kind": &"react", "say": [[&"stranger", "There were more of them before.", {"mood": &"worry"}], [&"stranger2", "Don't count them.", {"mood": &"worry"}]]},
@@ -56,7 +56,7 @@ const ROWS: Array = [
 	# --- The last line of a lost day ------------------------------------------------------------------------------------------------------------------------------
 	{"when": &"end_report", "kind": &"last", "say": [[&"eye", "I have it all here. Every name."]]},
 	{"when": &"end_report", "kind": &"last", "say": [[&"witness", "That one talked to all of us.", {"mood": &"fear"}]]},
-	{"when": &"end_dawn", "kind": &"last", "say": [[&"stranger", "And we still don't know who it was."]]},
+	{"when": &"end_dawn", "kind": &"last", "say": [[&"stranger", "And I still trust nobody."]]},
 
 	# --- Between the moments --------------------------------------------------------------------------------------------------------------------------------------------
 	{"when": &"chat", "kind": &"quiet", "say": [[&"suspect", "Smile. Somebody is looking."]]},

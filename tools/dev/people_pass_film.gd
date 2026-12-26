@@ -1,0 +1,53 @@
+extends "res://tools/dev/people_apart.gd"
+## Dev: a film of people passing each other: where the most walkers met in the first `--calm` seconds, close up, as numbered pictures 1/30 s
+## apart. Two runs with the same seed film the same people at the same moment, with and without a change to how they are drawn.
+## Usage: godot --path . --fixed-fps 60 --audio-driver Dummy -s tools/dev/people_pass_film.gd -- --elbow-room --window=960x540 --out=<dir>
+##        [--id=tax_collector] [--calm=12] [--film=10] [--zoom=2] [--nth=0 (the next busiest spot)] [--fright=0]
+
+const CELL := 2.0
+
+
+func _look(m: Mission, what: String, _seconds: float) -> void:
+	if what != "calm":
+		return
+	var out := _arg("--out", "res://captures/pass")
+	DirAccess.make_dir_recursive_absolute(out)
+	var met := {}
+	for f in int(float(_arg("--calm", "12")) * 60.0):
+		await process_frame
+		if f % 15 == 0:
+			_meetings(m, met)
+	var spots := met.keys()
+	spots.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return met[a] > met[b] or (met[a] == met[b] and a < b))
+	var kept: Array = []
+	for s: Vector2i in spots:  # spots of their own, not five squares of one street corner
+		if kept.all(func(k: Vector2i) -> bool: return Vector2(k - s).length() > 3.0):
+			kept.append(s)
+	var spot: Vector2i = kept[mini(int(_arg("--nth", "0")), kept.size() - 1)]
+	print("FILM at %s, %d meetings; next %s" % [(Vector2(spot) + Vector2(0.5, 0.5)) * CELL, met[spot], kept.slice(0, 5)])
+	m._hud.visible = false
+	m._bf.camera.zoom_to(float(_arg("--zoom", "2")))
+	m._bf.camera.position = Iso.ground_to_screen((Vector2(spot) + Vector2(0.5, 0.5)) * CELL).round()
+	m._bf.camera.reset_smoothing()
+	for f in 60:
+		await process_frame
+	for i in int(float(_arg("--film", "10")) * 30.0):
+		for f in 2:
+			await process_frame
+		await RenderingServer.frame_post_draw
+		get_root().get_texture().get_image().save_jpg("%s/%04d.jpg" % [out, i], 0.92)
+
+
+## Where two who walk truly are within a body of each other: asked of ground_pos alone, so that it does not hang on how they are drawn.
+func _meetings(m: Mission, met: Dictionary) -> void:
+	var at := PackedVector2Array()
+	var on: Array = []
+	for p: Variant in m._crowd.citizens + m._crowd.soldiers:
+		if is_instance_valid(p) and p.is_alive() and not p.inside and p._stride:
+			at.append(Iso.ground_to_screen(p.ground_pos))
+			on.append(p.ground_pos)
+	for i in at.size():
+		for j in i:
+			if ((at[i] - at[j]) / BODY).length() < 1.4:
+				var c := Vector2i((on[i] / CELL).floor())
+				met[c] = int(met.get(c, 0)) + 1

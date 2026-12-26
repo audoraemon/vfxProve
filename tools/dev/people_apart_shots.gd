@@ -54,26 +54,28 @@ func _look(m: Mission, what: String, seconds: float) -> void:
 		for f in 40:
 			await process_frame
 		room.set_process(false)
-		var spent := Vector3i.ZERO  # looking for everyone, comparing them, moving them
+		var gather := 0
+		var look := 0
+		var walk := 0
 		var seen := 0
-		var glide := 0
-		for i in 60:
-			for f in 4:
+		for i in 60:  # as many looks as in 60 / HZ seconds, as in play
+			for f in int(60.0 / ElbowRoom.HZ):
 				await process_frame
 				var g0 := Time.get_ticks_usec()
-				room._glide(1.0 - exp(-ElbowRoom.GLIDE * ElbowRoom.HZ / 60.0))
-				glide += Time.get_ticks_usec() - g0
+				room._walk(1.0 / 60.0)
+				walk += Time.get_ticks_usec() - g0
 			var t0 := Time.get_ticks_usec()
 			room._gather()
 			var t1 := Time.get_ticks_usec()
-			room._compare()
-			var t2 := Time.get_ticks_usec()
-			room._move(1.0 / 15.0)
-			spent += Vector3i(t1 - t0, t2 - t1, Time.get_ticks_usec() - t2)
+			while room._next < room._who.size():
+				room._look(room._next)
+				room._next += 1
+			gather += t1 - t0
+			look += Time.get_ticks_usec() - t1
 			seen += room._who.size()
 		room.set_process(true)
-		var all := (spent.x + spent.y + spent.z) / 60.0
-		print("COST zoom=%.2f people=%d look=%.0f us %s, %.0f us a frame at 120 fps, and %.0f us a frame to glide" % [z, seen / 60, all, spent / 60, all * ElbowRoom.HZ / 120.0, glide / 240.0])
+		print("COST zoom=%.2f people=%d gather=%.0f us, look=%.0f us, %.0f us a frame at 120 fps, and %.0f us a frame to walk" % [z, seen / 60, gather / 60.0,
+			look / 60.0, (gather + look) / 60.0 * ElbowRoom.HZ / 120.0, walk / (60.0 * 60.0 / ElbowRoom.HZ)])
 
 
 func _shot(path: String) -> void:

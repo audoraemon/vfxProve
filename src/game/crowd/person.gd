@@ -281,9 +281,16 @@ var talk_left := 0.0
 ## Town Talk has him in a conversation: standing calm with nothing else to show, he shows the talk loop (_interact_anim()).
 ## Drawing only, never read by the brain; talk_on() and talk_off() set it.
 var talking := false
-## ElbowRoom's own note on him: the seconds he may still shuffle aside for where he stands, below 0 while he is off the screen.
+## ElbowRoom's own note on him: the seconds he may still step aside for where he stands, below 0 while he is off the screen.
 var elbow_left := -1.0
-var elbow_to := Vector2.ZERO  # the step aside he is taking: `elbow` glides there between two looks
+var elbow_to := Vector2.ZERO  # the step aside he is taking: `elbow` goes there at elbow_speed, while elbow_moving
+var elbow_speed := 0.0
+var elbow_moving := false
+## Where he truly was at its last look, and the way he has got on since, evened out (cells a second; INF: not known).
+var elbow_at := Vector2.INF
+var elbow_way := Vector2.INF
+## The facing (PeopleArt.Facing) he shows while he takes steps aside from where he stands, else -1.
+var elbow_face := -1
 ## The move a written scene asks of him while somebody speaks (a place in PeopleArt.ANIMS), below 0 for none; act_on() and
 ## act_off() set it. Drawing only, never read by the brain: it shows while he stands and nothing else has his body.
 var acting := -1
@@ -4008,6 +4015,8 @@ func _sprite_pose_code() -> int:
 		facing = PeopleArt.Facing.SE if _facing > 0 else PeopleArt.Facing.SW
 	if crew_face != 0 and crew_show_left > 0.0 and crew_anim >= 0:
 		facing = PeopleArt.Facing.SE if crew_face > 0 else PeopleArt.Facing.SW
+	if elbow_face >= 0:
+		facing = elbow_face
 	var striding := _stride or _life_t < walk_anim_until
 	var anim := 0
 	var t := _anim

@@ -24,7 +24,7 @@ const ROWS: Array = [
 	{"when": &"word", "kind": &"stage", "set": &"c", "say": [[&"contact", "Shouldn't you go home?"], [&"friend", "I like it here."], [&"contact", "Of course you do."]]},
 	{"when": &"word", "kind": &"stage", "set": &"c", "say": [[&"friend", "You can tell me anything."], [&"contact", "That's what worries me."]]},
 	{"when": &"word", "kind": &"stage", "set": &"d", "say": [[&"friend", "You keep looking at your door."], [&"contact", "Somebody might knock."]]},
-	{"when": &"word", "kind": &"stage", "set": &"d", "say": [[&"contact", "What day is it?"], [&"friend", "Still today. Why?"], [&"contact", "No reason."]]},
+	{"when": &"word", "kind": &"stage", "set": &"d", "say": [[&"contact", "What were we saying?"], [&"friend", "Nothing. You stopped."], [&"contact", "Good. Let's keep it so."]]},
 	{"when": &"word", "kind": &"stage", "set": &"e", "say": [[&"contact", "How do people keep a secret?"], [&"friend", "They tell it to me."]]},
 	{"when": &"word", "kind": &"stage", "set": &"e", "say": [[&"friend", "You should sit down."], [&"contact", "I worry better standing."]]},
 	{"when": &"word", "kind": &"stage", "set": &"f", "say": [[&"friend", "Did somebody call you?"], [&"contact", "No. Did you hear a name?"]]},

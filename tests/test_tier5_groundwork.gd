@@ -108,6 +108,7 @@ static func run(t) -> void:
 	_keepout_labels(t)
 	_keepout_stack(t)
 	_keepout_redraw(t)
+	_signature_tells(t)
 	_keepout_aside(t)
 	_taken_rects(t)
 	_keepout_fallback(t)
@@ -368,12 +369,47 @@ static func _keepout_redraw(t) -> void:
 	var blank := hud._tag_signature(false)
 	var stack := hud.stack_rect()
 	s.rules.main_done = true
-	t.check(before != "" and hud.stack_rect() != stack and hud._tag_signature() != before,
+	t.check(not before.is_empty() and hud.stack_rect() != stack and hud._tag_signature() != before,
 		"the stack changed with the tags as they were: the tag layer's signature changes (%s -> %s)" % [stack, hud.stack_rect()])
 	t.check(hud._tag_signature(false) == blank, "and without the stack term it did not: the stack alone moved it")
 	Hud.reset_session()
 	hud.free()
 	descent.release()
+	Kit.done(s)
+
+
+## A director that points at what a test gives it, and at nothing else.
+class Pointing:
+	extends MissionDirector
+	var mine: Array[MapTag] = []
+
+	func tags() -> Array[MapTag]:
+		return mine
+
+	func inside_tags() -> Array[MapTag]:
+		return []
+
+
+## What makes the tag layer draw again (the Battle Line, Task 14: the signature holds the values, not a text of them): a tag of another colour, of another label or one pixel further on gives another signature;
+## the same tag made anew, as the directors make theirs every frame, gives the same one.
+static func _signature_tells(t) -> void:
+	var s := Kit.world(TierBook.board("crowns_bread"))
+	var hud := Hud.new().setup(s.rules, s.crowd, s.town, null)
+	var pointing := Pointing.new()
+	(s.rules as Rules).director = pointing
+	var px := Iso.ground_to_screen(Vector2(6.0, -4.0)).round()
+	var shows := func(off: Vector2, col: Color, label: String) -> Array:
+		pointing.mine = [MapTag.place(Iso.screen_to_ground(px + off), col, label)]
+		return hud._tag_signature(false)
+	var first: Array = shows.call(Vector2.ZERO, Color("d8b23a"), "THE GATE")
+	t.check(not first.is_empty() and shows.call(Vector2.ZERO, Color("d8b23a"), "THE GATE") == first, "the same tag made anew: the same signature, the layer stays as drawn")
+	t.check(shows.call(Vector2.ZERO, Color("c8342a"), "THE GATE") != first, "only its colour changed: another signature")
+	t.check(shows.call(Vector2.ZERO, Color("d8b23a"), "THE TOWER") != first, "only its label changed: another signature")
+	t.check(shows.call(Vector2(1.0, 0.0), Color("d8b23a"), "THE GATE") != first and shows.call(Vector2(0.0, 1.0), Color("d8b23a"), "THE GATE") != first,
+		"one pixel to the side or down: another signature")
+	t.check(shows.call(Vector2(0.2, 0.0), Color("d8b23a"), "THE GATE") == first, "within the same pixel: the same signature")
+	(s.rules as Rules).director = s.d
+	hud.free()
 	Kit.done(s)
 
 

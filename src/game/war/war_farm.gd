@@ -59,11 +59,11 @@ const WINDMILL := Vector2(9.0, -25.4)
 const WINDMILL_CLEAR := 3.6
 
 ## Stakes and barricades in front of our line (x), clear of the road (the gap in the middle): {at}. Visual only, on the ground under every figure.
-const STAKE_X := 28.2
+const STAKE_X := 22.0
 const STAKE_YS: Array[float] = [-9.4, -6.6, -3.8, 3.8, 6.6, 9.4]
-## Torch posts along both lines (visual only; a thin pole a figure passes beside). Halcyon's at the camp's east edge, ours in front of the spear line.
+## Torch posts along both lines (visual only; a thin pole a figure passes beside). Halcyon's at the camp's east edge, ours behind the spear line's rear row.
 const TORCH_POSTS: Array[Vector2] = [Vector2(-27.4, -12.5), Vector2(-27.4, -6.0), Vector2(-27.4, 6.0), Vector2(-27.4, 12.5),
-	Vector2(25.4, -12.4), Vector2(25.4, -8.2), Vector2(25.4, -4.6), Vector2(25.4, 4.6), Vector2(25.4, 8.2), Vector2(25.4, 12.4)]
+	Vector2(30.0, -12.4), Vector2(30.0, -8.2), Vector2(30.0, -4.6), Vector2(30.0, 4.6), Vector2(30.0, 8.2), Vector2(30.0, 12.4)]
 ## A post's flame, in screen pixels off its foot.
 const POST_FLAME := Vector2(0.0, -21.0)
 ## Where the wall's believers stand along its top (ground y, the wall's front x): their count is set in WarCheer.

@@ -1,5 +1,5 @@
 extends RefCounted
-## Archers on the wall (Crusade War 3 Task 3, spec 5.2 to 5.4, CW3-16 to CW3-23): every archer of ours stands on WarWallWalk's slots at every position and never paths; the wall's reach and cover;
+## Archers on the wall (Crusade War 3 Task 3, spec 5.2 to 5.4, CW3-16 to CW3-23): every archer of ours stands on WarWallWalk's slots and never paths; the wall's reach and cover;
 ## the crossbows' flank stands at the gate (in all 72 layouts); the tower's give-way and the deck melee; the catapult's rota; the riders and the knights; the town's plate over no archer.
 ## Headless, on the same pocket world as test_crusade_director builds.
 
@@ -75,25 +75,24 @@ static func _thin_wall(s: Dictionary, n: int) -> void:
 	Tools._go(s, 0.5)
 
 
-## Every F2 figure stands on a wall slot from the start, at every position, for two musters; no archer block; north and south in turn; nothing paths over 20 s.
+## Every F2 figure stands on a wall slot from the start, for two musters; no archer block; north and south in turn; nothing paths over 20 s.
 static func _on_the_wall(t) -> void:
 	for muster: CrusadeMuster in [_muster(1), CrusadeMuster.make("capital", 250, 10)]:
 		var s := Tools._world(1, 1, muster)
 		var d: CrusadeDirector = s.d
 		var want := muster.archers_wall()  # (Crusade War 4: the wall has a slot for no more; the rest wait behind the gate as ranks)
-		for at: String in WarDeploy.AT:
-			d.stand_at(at)
-			var seen := {}
-			var all_slots := true
-			var up := true
-			for sq in d.wall_archers:
-				for p in sq.members():
-					var i := _slot_of(d, p)
-					all_slots = all_slots and i >= 0 and not seen.has(i)
-					seen[i] = true
-					up = up and is_equal_approx(p.deck_h, WarWallWalk.deck_h(p.ground_pos.y)) and p.braced
-			t.check(d.archers_on_wall() == want and all_slots, "%s, %d archers: every one stands on his own wall slot (%d of %d)" % [at, want, seen.size(), want])
-			t.check(up, "%s: drawn %d px up and braced" % [at, int(WarWallWalk.WALK_H)])
+		d.stand()
+		var seen := {}
+		var all_slots := true
+		var up := true
+		for sq in d.wall_archers:
+			for p in sq.members():
+				var i := _slot_of(d, p)
+				all_slots = all_slots and i >= 0 and not seen.has(i)
+				seen[i] = true
+				up = up and is_equal_approx(p.deck_h, WarWallWalk.deck_h(p.ground_pos.y)) and p.braced
+		t.check(d.archers_on_wall() == want and all_slots, "%d archers: every one stands on his own wall slot (%d of %d)" % [want, seen.size(), want])
+		t.check(up, "drawn %d px up and braced" % int(WarWallWalk.WALK_H))
 		var north := 0
 		var south := 0
 		for sq in d.wall_archers:
@@ -112,7 +111,7 @@ static func _on_the_wall(t) -> void:
 		for sq in d.wall_archers:
 			perched = perched and sq.perched
 		t.check(perched, "both archer squads are perched")
-		d.stand_at("gate")
+		d.stand()
 		var before := {}
 		for sq in d.wall_archers:
 			for p in sq.members():
@@ -127,12 +126,20 @@ static func _on_the_wall(t) -> void:
 		Tools._done(s)
 
 
-## The wall archers reach 3.0 farther (10) and hit a footman at contact before the gate line; a bolt at a figure on the walk keeps 0.6, one at the ground 1.0.
+## The wall archers reach 5.0 farther (12) and hit a footman at contact before the gate line; a bolt at a figure on the walk keeps 0.6, one at the ground 1.0.
 static func _reach_and_cover(t) -> void:
 	var s := Tools._world(1)
 	var d: CrusadeDirector = s.d
 	var archer: Person = d.wall_archers[0].members()[0]
-	t.check(is_equal_approx(archer.fight_reach, 7.0 + WarDeploy.WALL_REACH_BONUS), "a wall archer reaches 10 (%.1f)" % archer.fight_reach)
+	t.check(is_equal_approx(archer.fight_reach, 7.0 + WarDeploy.WALL_REACH_BONUS), "a wall archer reaches 12 (%.1f)" % archer.fight_reach)
+	var front: Person = null
+	for sq in d.wall_archers:
+		for p in sq.members():
+			if front == null and is_equal_approx(p.ground_pos.x, WarWallWalk.FRONT_X):
+				front = p
+	var y := front.ground_pos.y if front != null else 0.0
+	t.check(front != null and front.ground_pos.distance_to(Vector2(24.3, y)) <= front.fight_reach and front.ground_pos.distance_to(Vector2(23.5, y)) > front.fight_reach,
+		"a front-row wall archer reaches a foe straight before him at x 24.3 and none at x 23.5")
 	var bow := Dir._foe(d, WarUnits.H3)
 	var foot := Dir._foe(d, WarUnits.H1)
 	if bow != null:
@@ -145,7 +152,7 @@ static func _reach_and_cover(t) -> void:
 		foot.fight_target = archer
 		t.check(d._cut_halcyon(foot) == 1.0, "(a blade's blow is not cut by the merlons)")
 		foot.fight_target = null
-	# a footman at the contact before the gate line, 8 from the nearest archers, is shot from the wall
+	# a footman at the contact before the gate line, 11 from the nearest archers, is shot from the wall
 	var squad: WarSquad = null
 	for sq in d.halcyon:
 		if d._role[sq] == "line":
@@ -156,11 +163,11 @@ static func _reach_and_cover(t) -> void:
 	for p in squad.members():
 		p.ground_pos = Vector2(60.0, -22.0)  # (out of the way: only the one stands at the contact)
 		p._sync_position()
-	victim.ground_pos = Vector2(28.5, -4.0)
+	victim.ground_pos = Vector2(25.5, -4.0)
 	victim._sync_position()
 	squad.order(WarSquad.Order.HOLD, victim.ground_pos)
 	Tools._go(s, 8.0, func() -> void:
-		victim.ground_pos = Vector2(28.5, -4.0)  # (held in place: nobody of Halcyon's marches in this test)
+		victim.ground_pos = Vector2(25.5, -4.0)  # (held in place: nobody of Halcyon's marches in this test)
 		victim._sync_position())
 	t.check(not is_instance_valid(victim) or not victim.is_alive() or victim.health < health, "the wall archers shoot a footman at the contact before the gate line (%.2f of %.2f)" % [victim.health if is_instance_valid(victim) and victim.is_alive() else 0.0, health])
 	Tools._done(s)
@@ -198,7 +205,7 @@ static func _stand_layouts(t) -> void:
 		var field := WarField.fixed(picks)
 		var blockers := WarFieldCity.new(field).blockers()
 		var lane: PackedVector2Array = WarRiders.entry(field).lane
-		var a := WarDeploy.anchors(field, "gate")
+		var a := WarDeploy.anchors(field)
 		for m: CrusadeMuster in musters:
 			var ours: Array[Vector2] = Deploy._figures(m, a)
 			for e in m.squads(CrusadeMuster.CRUSADE_SIDE):
@@ -228,7 +235,7 @@ static func _stand_layouts(t) -> void:
 	t.check(bad_line == 0, "and 0.8 clear of our line, its flank guard and the wall (%d; %s)" % [bad_line, first])
 
 
-## At the gate Halcyon's crossbows split to the two flank stands (one squad to the nearer, two to one each); at the ford and the hill they end 7 before the line as in CW2 and never split.
+## At the gate Halcyon's crossbows split to the two flank stands (one squad to the nearer, two to one each); each to its own end of the line.
 static func _crossbow_stands(t) -> void:
 	var s := Tools._world(1, 1, CrusadeMuster.make("aldermere", 198, 0))
 	var d: CrusadeDirector = s.d
@@ -255,29 +262,7 @@ static func _crossbow_stands(t) -> void:
 		t.check(assigned.has(0) and assigned.has(1), "two squads take both stands (%s)" % str(assigned.keys()))
 	t.check(float(seen.best) < 6.0, "and one reaches it (%.1f from its stand at the closest)" % float(seen.best))
 	Tools._done(s)
-	for at in ["ford", "hill"]:
-		var s2 := Tools._world(1, 1, CrusadeMuster.make("aldermere", 198, 0))
-		var d2: CrusadeDirector = s2.d
-		d2.stand_at(at)
-		var a := WarDeploy.anchors(d2.field, at)
-		var ends := 0
-		var split := {"n": 0}
-		var n := 0
-		Tools._go(s2, 230.0, func() -> void:
-			for sq in d2.halcyon:
-				if String(d2._role[sq]) != "shoot" or not d2._routes.has(sq):
-					continue
-				var r: Dictionary = d2._routes[sq]
-				if not r.has("shoot_i"):
-					split.n += 1)
-		for mover: Variant in d2._routes:
-			var r: Dictionary = d2._routes[mover]
-			if r.has("shoot_i"):
-				n += 1
-				if absf(((r.to as Vector2) - a.line).dot(a.facing) - 7.0) < 0.01:
-					ends += 1
-		t.check(int(split.n) == 0 and n >= 1 and ends == n, "at the %s the crossbows' routes end 7 before the line and never split (%d of %d, %d split)" % [at, ends, n, int(split.n)])
-		Tools._done(s2)
+
 
 
 ## A docked tower moves the north archers within 2.4 of its dock along the walk before its load lands.
@@ -732,29 +717,23 @@ static func _riders_and_knights(t) -> void:
 		if String(d._role[sq]) == "line" or String(d._role[sq]) == "gate":
 			for p in sq.members():
 				on_line = on_line or p.ground_pos.distance_to(end) < 0.01
+			for i in sq.ranks.size() if sq.ranks != null else 0:  # (the rear row of a company is its ranks, P17)
+				on_line = on_line or (sq.ranks.is_living(i) and sq.rank_world(i).distance_to(end) < 0.01)
 	t.check(on_line and not WarWallWalk.on_walk(end) and end.distance_to(archers_mid) > 3.0, "with the Prophet gone they ride at a figure of our line's rear rank, not at the archers (%s)" % str(end))
 	Tools._done(s)
-	for at in ["ford", "hill"]:
-		var s2 := Tools._world(4, 1, CrusadeMuster.make("aldermere", 198, 0))
-		var d2: CrusadeDirector = s2.d
-		d2.stand_at(at)
-		Tools._go(s2, CrusadeDirector.KNIGHTS_AT + 1.0)
-		var knight_route := false
-		for sq in d2._routes:
-			if sq is WarSquad and String(d2._role[sq]) == "flank":
-				var r: Dictionary = d2._routes[sq]
-				knight_route = r.to is Callable
-		t.check(knight_route or d2.living(d2.halcyon) > 0, "at the %s the knights' charge follows the line's nearer end (a goal that is read each look)" % at)
-		Tools._done(s2)
 
 
-## Doing nothing at the gate (level 1) still loses before dawn, by the gate or by our host's rout (CW-P19, as the director's own test has it). The ram's crew is never shot (CW-P7), so the ram has all but
-## broken the gate by then.
+
+## Doing nothing at the gate (level 1) still loses before dawn, by the gate or by our host's rout (CW-P19, as the director's own test has it). The ram's crew is never shot (CW-P7), so the ram has rolled up to
+## our line by then, or through it.
 static func _doing_nothing(t) -> void:
 	for seed_value in [1, 2]:
 		var s := Tools._world(1, seed_value)
 		var d: CrusadeDirector = s.d
 		Tools._go(s, 320.0)
 		t.check(d.phase == CrusadeDirector.Phase.LOST and d.reason() in ["gate", "routed"] and d.elapsed <= 290.0, "doing nothing loses by the gate or a rout before dawn (seed %d: %s at %.1f)" % [seed_value, d.reason(), d.elapsed])
-		t.check(d._gate <= 2, "and the ram has all but broken the gate: nobody shoots its crew (seed %d: %d blows left)" % [seed_value, d._gate])
+		# (our line stands before the gate till about 160 s, and once it has fallen Halcyon's foot does not wait before the Prophet for the ram to come through (Task 13): the battle may end with the ram right before
+		# where our line stood)
+		t.check(d.ram.ground_pos.x > WarDeploy.GATE_LINE_X - WarBattleLine.MEET_AT and d.ram.crew_beside() >= WarRam.CREW_MIN,
+			"and the ram is at our line or through it and still rolls: nobody shoots its crew (seed %d: at %.1f, %d with it)" % [seed_value, d.ram.ground_pos.x, d.ram.crew_beside()])
 		Tools._done(s)

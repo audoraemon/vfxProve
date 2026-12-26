@@ -4,6 +4,7 @@ extends RefCounted
 
 const Dir := preload("res://tests/test_crusade_director.gd")
 const Rig := preload("res://tests/test_war_ranks_powers.gd")
+const Line := preload("res://tests/test_war_line.gd")
 const DT := 0.05
 const POWER := WarSquad.Wake.POWER
 const CONTACT := WarSquad.Wake.CONTACT
@@ -22,6 +23,8 @@ static func run(t) -> void:
 	_walks_back(t)
 	_keeps_what_he_is(t)
 	_contact(t)
+	_contact_by_row(t)
+	_blade_first(t)
 	_promoted(t)
 	_all_out_then_a_death(t)
 	_dry_pool(t)
@@ -401,6 +404,67 @@ static func _contact(t) -> void:
 	Rig.done(s)
 
 
+## The front two rows fight (the Battle Line, Task 4): a rank in a fighting row wakes for a foe within WAKE_FIGHT_R, the ranks behind it within CONTACT_WAKE_R, a squad that holds no line by CONTACT_WAKE_R.
+static func _contact_by_row(t) -> void:
+	# [who, the rank's row, how far the foe stands from his place (ahead of row 1, behind row 2), holds a line, wakes]
+	for c: Array in [["row 1", 1, 2.2, true, true], ["row 1, too far", 1, 2.6, true, false], ["row 2", 2, 2.2, true, false], ["row 2 at his blade", 2, 1.4, true, true], ["no line", 1, 2.2, false, false]]:
+		var s := Rig.world()
+		var sq := Line.company(s, WarSquad.SIDE_OURS, 5, 10, 5, Rig.AT, Vector2(-1.0, 0.0))
+		sq.hold_line = c[3]
+		Rig.run_for(s, 1.0)
+		var i := 0
+		for k in sq.ranks.size():
+			if sq.ranks.row_of(k) == int(c[1]):
+				i = k
+				break
+		var at: Vector2 = sq.rank_world(i) + Vector2(-1.0 if int(c[1]) == 1 else 1.0, 0.0) * float(c[2])
+		var foe: Person = (s.crowd as Crowd).add_soldier(at)
+		foe.side = WarSquad.SIDE_HALCYON
+		foe.compel(at, 30.0, Person.WILL_ABSOLUTE, Color.WHITE)
+		Rig.run_for(s, WarSquad.LOOK + DT)
+		var rows := {}
+		for p in sq.members():
+			if sq.out_place(p) >= 0:
+				rows[sq.fight_row(p)] = int(rows.get(sq.fight_row(p), 0)) + 1
+		t.check(rows.has(int(c[1])) == bool(c[4]) and (bool(c[4]) or rows.is_empty()), "%s: a foe %.1f off %s him (woken by row: %s)" % [c[0], c[2], "wakes" if c[4] else "does not wake", rows])
+		Rig.done(s)
+
+
+## A look's six go to the ranks at a blade first, whatever foe they are at: seven ranks of the second row stand within a fighting row's reach of the first foe, and one behind them at a later foe's blade.
+static func _blade_first(t) -> void:
+	var s := Rig.world()
+	var sq := Line.company(s, WarSquad.SIDE_OURS, 9, 18, 9, Rig.AT, Vector2(-1.0, 0.0))
+	Rig.run_for(s, 1.0)
+	var second: Array[int] = []
+	var third: Array[int] = []
+	for k in sq.ranks.size():
+		if sq.ranks.row_of(k) == 1:
+			second.append(k)
+		elif sq.ranks.row_of(k) == 2:
+			third.append(k)
+	var mid := Vector2.ZERO
+	for k in second:
+		mid += sq.rank_world(k) / float(second.size())
+	var blade: int = third[0]
+	var spots := [mid + Vector2(-1.7, 0.0), sq.rank_world(blade) + Vector2(1.0, 0.0)]
+	var far := 0
+	for k in second:
+		var d: float = sq.rank_world(k).distance_to(spots[0])
+		far += 1 if d > WarHost.CONTACT_WAKE_R and d <= WarHost.WAKE_FIGHT_R else 0
+	for at: Vector2 in spots:
+		var foe: Person = (s.crowd as Crowd).add_soldier(at)
+		foe.side = WarSquad.SIDE_HALCYON
+		foe.compel(at, 30.0, Person.WILL_ABSOLUTE, Color.WHITE)
+		foe.ground_pos = at
+		foe._sync_position()
+	var secs := 0.0
+	while sq.out_count() == 0 and secs < 2.0 * WarSquad.LOOK:
+		Rig.run_for(s, DT)
+		secs += DT
+	t.check(far >= WarHost.CONTACT_WAKES_PER_LOOK and sq.ranks.state[blade] == WarRanks.State.OUT, "with %d ranks in a fighting row's reach of one foe, the rank at another's blade is up at the first look (%d woke)" % [far, sq.out_count()])
+	Rig.done(s)
+
+
 ## A place in the front comes free while men of the file are awake behind it: the nearest of them steps up himself, and nobody is woken.
 static func _promoted(t) -> void:
 	var a := _standing()
@@ -753,7 +817,7 @@ static func _ends_while_out(t) -> void:
 	var again := (s.rules as Rules).mission.make_director() as CrusadeDirector
 	again.setup(s.rules, crowd, s.town, null)
 	(s.rules as Rules).director = again
-	t.check(again.war_host != null and again.war_host.pooled() == WarHost.WAKE_POOL and field.rank_hosts.size() == again.war_host.blocks.size(), "the next night has a host of its own (%d blocks asked, %d stand)" % [field.rank_hosts.size(), again.war_host.blocks.size() if again.war_host != null else -1])
+	t.check(again.war_host != null and again.war_host.pooled() + again._builder_rank.size() == WarHost.WAKE_POOL and field.rank_hosts.size() == again.war_host.blocks.size(), "the next night has a host of its own (%d blocks asked, %d stand)" % [field.rank_hosts.size(), again.war_host.blocks.size() if again.war_host != null else -1])
 	s.d = again
 	Dir._run(s, 0.5)
 	Dir._done(s)

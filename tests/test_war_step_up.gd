@@ -4,11 +4,15 @@ extends RefCounted
 
 const Dir := preload("res://tests/test_crusade_director.gd")
 const Rig := preload("res://tests/test_war_squad.gd")
+const Comp := preload("res://tests/test_crusade_companies.gd")
 
 
 static func run(t) -> void:
 	_step_up(t, false)
 	_step_up(t, true)
+	_step_up_wide(t, "dev", null, 1.0)
+	_step_up_wide(t, "cap7", Comp.capital(), 1.0)
+	_step_up_wide(t, "cap7 at rest", Comp.capital(), 6.0)
 	_borrowed_file(t)
 	_count_holds(t)
 	_stats(t)
@@ -108,6 +112,71 @@ static func _step_up(t, wheel: bool) -> void:
 	Dir._done(s)
 
 
+## A wide company (the Battle Line, P14): the front man of a file falls, in the middle of the row and at its end; the man behind him in that file is in his place within 2 s, and no other file moves.
+static func _step_up_wide(t, label: String, muster: CrusadeMuster, after: float) -> void:
+	var s := Dir._world(1, [], muster)
+	var d: CrusadeDirector = s.d
+	Dir._run(s, after)
+	var sq: WarSquad = (Comp.company(d, "left").squads as Array)[0]
+	var files := sq.wide_files
+	for f in [0, 3, files - 1]:
+		var before := Comp.places(sq)
+		var x: float = sq.lead().y - WarFormation.wide_slots(files, files)[f].x  # (facing west, across is -y)
+		var place := Vector2(sq.lead().x, x)
+		var who := _at(sq, place)
+		var next := _at(sq, place + Vector2(WarFormation.BLOCK_GAP_Y, 0.0))
+		var last := place + Vector2(WarFormation.BLOCK_GAP_Y * 2.0, 0.0)
+		t.check(who != "" and next != "", "%s: file %d has a man in front and one behind him (%s, %s)" % [label, f, who, next])
+		d._weapon_blow = true
+		_fell(d, sq, who)
+		d._weapon_blow = false
+		Dir._run(s, 2.0)
+		var off := INF
+		for p in sq.members():
+			off = minf(off, p.ground_pos.distance_to(place))
+		sq.ranks_bounds()
+		for i in sq.ranks.size():
+			if sq.ranks.is_living(i):
+				off = minf(off, sq.ranks.pos[i].distance_to(place))
+		t.check(off < 0.15, "%s: file %d: 2 s after the fall a man stands in his place (%.2f off)" % [label, f, off])
+		t.check(_was(sq, next, place), "%s: file %d: it is the man who stood behind him (%s, now %s)" % [label, f, next, _at(sq, place)])
+		var after_ := Comp.places(sq)
+		var gone := 0
+		for g in before:
+			var kept := false
+			for h in after_:
+				kept = kept or g.distance_to(h) < 0.02
+			gone += 0 if kept or g.distance_to(last) < 0.02 else 1
+		t.check(after_.size() == before.size() - 1 and gone == 0, "%s: file %d: only the last place of the file is empty now (%d others)" % [label, f, gone])
+	Dir._done(s)
+
+
+## Whose place `at` is: "f<id>" a fighter, "r<i>" a rank, "" nobody's.
+static func _at(sq: WarSquad, at: Vector2) -> String:
+	for p in sq.members():
+		if sq.out_place(p) < 0 and sq.slot_of(p).distance_to(at) < 0.05:
+			return "f%d" % p.get_instance_id()
+	for i in sq.ranks.size():
+		if sq.ranks.is_living(i) and sq.rank_world(i).distance_to(at) < 0.05:
+			return "r%d" % i
+	return ""
+
+
+static func _fell(d: CrusadeDirector, sq: WarSquad, who: String) -> void:
+	if who.begins_with("r"):
+		d.hurt_rank(sq, int(who.substr(1)), 999.0, &"frenzy")
+		return
+	var p := instance_from_id(int(who.substr(1))) as Person
+	sq.wake_man(p, false)
+	p.hurt(99.0, null)
+
+
+## Whether the man who was `who` holds the place `at` now: the same fighter, the same rank, or that rank woken into a fighter (his row is gone).
+static func _was(sq: WarSquad, who: String, at: Vector2) -> bool:
+	var now := _at(sq, at)
+	return now == who or (who.begins_with("r") and now.begins_with("f") and not sq.ranks.is_living(int(who.substr(1))))
+
+
 ## A file with no ranks left takes the nearest file's front rank.
 static func _borrowed_file(t) -> void:
 	var s := Dir._world(1)
@@ -120,14 +189,14 @@ static func _borrowed_file(t) -> void:
 		return
 	var ranks := sq.ranks
 	var f := 0
-	var x: float = ranks._tpl[f].x
+	var x: float = ranks.file_x(f)
 	for j in ranks.size():
 		if ranks.file_of(j) == f:
 			ranks.kill(j)
 	var want := -1
 	var want_dx := INF
 	for g in range(1, ranks.files):
-		var dx := absf(ranks._tpl[g].x - x)
+		var dx := absf(ranks.file_x(g) - x)
 		if ranks.front_of_file(g) >= 0 and dx < want_dx - 0.0001:
 			want_dx = dx
 			want = g
@@ -407,12 +476,20 @@ static func _cast_cap_at_real_share(t) -> void:
 	if victims.size() < need:
 		Dir._done(s)
 		return
+	for sq in d.halcyon:
+		d._book_fallen(sq)  # (those a blade has felled since the last look are told now, not in the cast's 0.6 s)
 	var start := d.morale.theirs
+	var told := d._theirs_fallen
 	d.cast_begin("smite", victims[0].ground_pos)
 	for k in need:
 		field.kill(victims[k], &"smite")
+	var felled := 0  # (the sanctum's ward may spare one of them)
+	for k in need:
+		felled += 0 if is_instance_valid(victims[k]) and victims[k].is_alive() else 1
 	Dir._run(s, 0.6)
-	t.check(is_equal_approx(start - d.morale.theirs, WarMorale.CAST_CAP), "at the host's own share one cast felling %d takes exactly CAST_CAP (%.3f of %.1f)" % [need, start - d.morale.theirs, WarMorale.CAST_CAP])
+	var blades := d._theirs_fallen - told - felled  # (two rows fight, so a blade may fell a man in the same 0.6 s: counted apart, each at his own share, uncapped)
+	var want := WarMorale.CAST_CAP + float(blades) * d.morale.per_crusader
+	t.check(float(felled) * d.morale.per_crusader > WarMorale.CAST_CAP and blades >= 0 and absf(start - d.morale.theirs - want) < 0.01, "at the host's own share one cast felling %d takes exactly CAST_CAP, and each of the %d a blade felled his own share (%.3f, %.3f expected)" % [felled, blades, start - d.morale.theirs, want])
 	Dir._done(s)
 
 

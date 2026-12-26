@@ -116,6 +116,10 @@ var _clicks := 0
 var _slam_due := -1.0
 
 
+## The battle measures the emplacement from here, not from our line's home: the line stands farther out than this, and from a catapult measured off it no deck place is within CATAPULT_REACH.
+const MEASURE_FROM := Vector2(31.0, 0.0)
+
+
 ## The point the catapult stands at for our line's centre (pure): on the road CATAPULT_RANGE back from the road's point nearest `line_centre`, walking back toward the camp until it is
 ## off the water and the ford. Always a point on the field's road.
 static func emplacement(field: WarField, line_centre: Vector2) -> Vector2:

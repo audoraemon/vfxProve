@@ -64,6 +64,7 @@ static func run(t) -> void:
 	_zoom(t)
 	_clash(t)
 	_budget(t)
+	await _outside_the_picture(t)
 	WarPalette.reset()
 
 
@@ -324,4 +325,39 @@ static func _budget(t) -> void:
 	t.check(first == 50 and marks.ring_count() == 50 and marks.pennant_count() == 30, "30 squads and 20 figure rings: 50 rings, 30 pennants, the same every frame (%d, %d)" % [first, marks.pennant_count()])
 	t.check(marks.get_child_count() == 0, "the marks layer makes no per-mark node")
 	marks.free()
+	_done(s)
+
+
+## The marks and the banners record every mark, those far outside the main picture too (the Battle Line, Task 14): the Mission Info Panel's pictures (InfoShot) and the descent's dive look at the same record with
+## another camera while the mission is frozen, so what was left out would be missing there. The picture here is a small one, far from both squads.
+static func _outside_the_picture(t) -> void:
+	await t.process_frame  # (the suites start before the root is in the tree)
+	var s := _world()
+	WarPalette.set_god_colour(Color("e8602a"))
+	var vp := SubViewport.new()
+	vp.size = Vector2i(320, 240)
+	vp.canvas_transform = Transform2D(0.0, Vector2(100000.0, 100000.0))
+	t.root.add_child(vp)
+	var marks := WarMarks.new()
+	var ours := _squad(s, WarSquad.SIDE_OURS, [_melee("F1", "militia_spear", 6)], Vector2(-20.0, -20.0), marks)
+	var theirs := _squad(s, WarSquad.SIDE_HALCYON, [_melee("H1", "crusader_footman", 6)], Vector2(-8.0, -20.0), marks, 1)
+	vp.add_child(marks)
+	marks._draw()
+	var picture := (marks.get_canvas_transform().affine_inverse() * marks.get_viewport_rect()).grow(1000.0)
+	var out := true
+	var rings := marks.ring_count()
+	for i in marks.ring_count():
+		out = out and not picture.has_point(marks._ring_pos[i])
+		rings += 1 if marks.ring_outlined(i) else 0
+	t.check(out and marks.ring_count() >= 2 and marks.pennant_count() == 2, "both squads and all their marks lie far outside the picture (%d rings, %d pennants)" % [marks.ring_count(), marks.pennant_count()])
+	t.check(marks._ring_tris.size() == rings * WarMarks.RING_CORNERS * 3, "every ring is recorded all the same (%d of %d corners)" % [marks._ring_tris.size(), rings * WarMarks.RING_CORNERS * 3])
+	t.check(marks._pen_tris.size() == 2 * WarMarks.PEN_TRIS.size(), "and every pennant (%d of %d corners)" % [marks._pen_tris.size(), 2 * WarMarks.PEN_TRIS.size()])
+	var d := CrusadeDirector.new()
+	d.ours.append(ours)
+	d.halcyon.append(theirs)
+	var banners := WarBanners.new().setup(d)
+	vp.add_child(banners)
+	banners._draw()
+	t.check(banners.drawn == 2 and banners._at.size() == 2 * WarBanners.CORNERS, "and both banners (%d carried, %d of %d corners)" % [banners.drawn, banners._at.size(), 2 * WarBanners.CORNERS])
+	vp.free()
 	_done(s)

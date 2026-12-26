@@ -30,7 +30,7 @@ const BASE_WALL_EVERY := WarCatapult.WALL_EVERY
 ## id -> {"title", "tell", "counter"}: the words, in verbs only (no power is named). `tell` is what the player reads before the battle; `counter` what answers him.
 const WORDS := {
 	"marshal": {"title": "the Marshal", "tell": "He fights by the book.", "counter": "Hold the line and answer each tool as it comes."},
-	"zealot": {"title": "the Zealot", "tell": "He charges early: the ford slows him, oil burns him.", "counter": "Light the oil at the ford; wreck the ram first."},
+	"zealot": {"title": "the Zealot", "tell": "He charges early: oil burns him.", "counter": "Light the oil on the road; wreck the ram first."},
 	"siege": {"title": "the Siege-master", "tell": "He waits for his engines: break them and his host stands idle.", "counter": "Break the ram through its guard."},
 	"hunter": {"title": "the Hunter", "tell": "He hunts your leaders: guard the Prophet and your named veterans.", "counter": "Burn the knights' lane; stop the wedge."},
 }
@@ -54,7 +54,7 @@ const COUNTERS := {
 		"hunter": "Send the hunting party back to its edge.",
 	},
 	"decree": {
-		"zealot": "Pen the first block at the ford.",
+		"zealot": "Pen the first block on the road.",
 		"siege": "Pen the escort and the crew together.",
 		"hunter": "Pen the wedge before the line.",
 	},
@@ -92,11 +92,11 @@ static func words(id: String, god_type := "") -> Dictionary:
 ##   late push; `press_at_once`: blocks take PRESS on arrival; `vanguard_first`: the flagellants lead each wave;
 ## - `escort`: engines that get a footman block beside them (`"ram"` in wave 1, `"engine"` the tower or else the catapult in wave 2);
 ## - `siege_hold`: blocks other than the escorts halt at `halt_short` until an engine strikes or `siege_wait` passes; `siege_wait`;
-## - `wall_every`: every n-th stone falls on the wall while archers stand there; `crossbow_flanks`: the crossbows take the flank stands at every position;
+## - `wall_every`: every n-th stone falls on the wall while archers stand there;
 ## - `hunt`: the roles of the hunting party (their charge points are our leaders); `hunt_guard`: the Champion's guard joins it at wave 3.
 static func plan(id: String) -> Dictionary:
 	var p := {"second_wave_at": BASE_SECOND_WAVE_AT, "halt_short": BASE_HALT_SHORT, "push_after": BASE_PUSH_AFTER, "press_at_once": false,
-		"vanguard_first": false, "escort": [], "siege_hold": false, "siege_wait": SIEGE_WAIT, "wall_every": BASE_WALL_EVERY, "crossbow_flanks": false,
+		"vanguard_first": false, "escort": [], "siege_hold": false, "siege_wait": SIEGE_WAIT, "wall_every": BASE_WALL_EVERY,
 		"hunt": [], "hunt_guard": false}
 	match valid(id):
 		ZEALOT:
@@ -110,7 +110,6 @@ static func plan(id: String) -> Dictionary:
 			p.escort = ["ram", "engine"]
 			p.siege_hold = true
 			p.wall_every = 1
-			p.crossbow_flanks = true
 		HUNTER:
 			p.hunt = ["flank", "riders", "vanguard"]
 			p.hunt_guard = true
@@ -134,7 +133,7 @@ static func tell_of(id: String) -> String:
 	return String(words(id).tell)
 
 
-## The tell's body in the plate heading's form: "he charges early: the ford slows him, oil burns him" (no capital, no full stop).
+## The tell's body in the plate heading's form: "he charges early: oil burns him" (no capital, no full stop).
 static func tell_clause(id: String) -> String:
 	var tell := String(words(id).tell).trim_suffix(".")
 	return tell.substr(0, 1).to_lower() + tell.substr(1)

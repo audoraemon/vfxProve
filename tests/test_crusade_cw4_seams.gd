@@ -539,20 +539,27 @@ static func _engine_crews(t) -> void:
 			men += c.alive()
 			n += 1
 	t.check(ok and n >= 2 and d._crew_squad != null, "the engines' crews (%d: the ram's and the tools') are figures with no ranks (%d men)" % [n, men])
-	var line := {}  # every squad of the line, its front and its ranks now
-	for sq in d.halcyon:
-		if String(d._role.get(sq, "")) == "line" and sq.ranks != null:
-			line[sq.get_instance_id()] = [sq, sq.front_count(), sq.ranks.count_alive()]
-	var of := {}  # a figure's instance id -> the line squad he stands in now
-	for id: int in line:
-		for p in (line[id][0] as WarSquad).members():
-			of[p.get_instance_id()] = id
+	var line := {}  # every squad of the line, its front and its ranks as they stood before the fresh crew came
+	var of := {}  # a figure's instance id -> the line squad he stood in then (the line fights by now: men step up out of the ranks all the while)
+	for sq in d.halcyon:  # (nobody of Halcyon's falls to a blade from here: whoever leaves the ranks has stepped up)
+		for p in sq.members():
+			p.health = 1.0e6
+		for i in sq.ranks.size() if sq.ranks != null else 0:
+			sq.ranks.hp[i] = 1.0e6
+	var note := func() -> void:
+		if not d._crew_squad.members().is_empty():
+			return
+		for sq in d.halcyon:
+			if String(d._role.get(sq, "")) == "line" and sq.ranks != null:
+				line[sq.get_instance_id()] = [sq, sq.front_count(), sq.ranks.count_alive() + sq.ranks.count_out(), sq.alive_count()]
+				for p in sq.members():
+					of[p.get_instance_id()] = sq.get_instance_id()
 	for p in d._crew_squad.members():
 		TD._kill(s, p)
 	var old := 0
 	for p in d._crew_squad.members():
 		old += 1 if p.is_alive() else 0
-	TD._run(s, WarRam.NEW_CREW_SECONDS + 6.0)
+	TD._run(s, WarRam.NEW_CREW_SECONDS + 6.0, note)
 	var crew := d._crew_squad
 	var fresh := crew.members()
 	var owed := 0
@@ -561,18 +568,23 @@ static func _engine_crews(t) -> void:
 			if sq.out_place(p) >= 0:
 				owed += 1
 	var whole := false
+	var told := "nobody gave them"
 	var gave: Array = line[of[fresh[0].get_instance_id()]] if not fresh.is_empty() and of.has(fresh[0].get_instance_id()) else []
 	if not gave.is_empty():
-		whole = (gave[0] as WarSquad).front_count() >= int(gave[1]) and (gave[0] as WarSquad).ranks.count_alive() < int(gave[2])  # (its ranks stepped up into the places)
+		var donor: WarSquad = gave[0]
+		var from_ranks := int(gave[2]) - donor.ranks.count_alive() - donor.ranks.count_out()
+		told = "its front %d of %d, %d out of its ranks, %d men of %d" % [donor.front_count(), gave[1], from_ranks, donor.alive_count(), gave[3]]
+		# (the crew's men left it and nobody else did; as many came up out of its ranks into the places)
+		whole = donor.front_count() >= int(gave[1]) and donor.alive_count() == int(gave[3]) - fresh.size() and from_ranks >= fresh.size()
 	t.check(old == 0 and fresh.size() > 0 and crew.ranks == null and owed == 0, "the ram's crew killed, a fresh crew of %d figures came, none of them owed a place in any ranks" % fresh.size())
-	t.check(whole, "and the line squad that gave them stood whole again from its ranks")
+	t.check(whole, "and the line squad that gave them stood whole again from its ranks (%s)" % told)
 	TD._done(s)
 
 
 ## Seam 7: the works' arrival check sees ranks: a rank standing at a work's spot with no figure of Halcyon's within ARRIVE_STOP freezes it, and the look wakes nobody. The rank is one on the map (a body
 ## still beyond the west edge has its ranks behind the veil), of a block with its column fallen in (_fallen_in: CAMP_RANKS rows stand within ARRIVE_STOP of their own figures).
 static func _works_see_ranks(t) -> void:
-	var s := WB._rig("hill", ["stakes"], 2)
+	var s := WB._rig(["stakes"], 2)
 	var d: CrusadeDirector = s.d
 	var site: WarWorksSite = s.site
 	_fallen_in(d)
@@ -610,7 +622,7 @@ static func _works_see_ranks(t) -> void:
 ## Seam 8: the line cannot spare the builders (every squad of it is down to 3): they come out of F1's ranks, woken for the work (Wake.WORK, never CONTACT), counted as fighters while out; done,
 ## each walks back to his own place in the ranks and falls in. One killed at the work is counted once (the builders' squad's) and his place is given up, nobody keeps it.
 static func _builders_from_ranks(t) -> void:
-	var s := WB._rig("hill", ["stakes"], 0)
+	var s := WB._rig(["stakes"], 0)
 	var d: CrusadeDirector = s.d
 	var line: Array[WarSquad] = []
 	for sq in d.ours:
@@ -664,7 +676,7 @@ static func _builders_from_ranks(t) -> void:
 
 ## Seam 9: a fire arrow lights the oil under a ranked block: the ranks in the burning patch burn as the figures in it do (all dead in BURN_KILL), and those outside it are left as they were.
 static func _oil_on_ranks(t) -> void:
-	var s := WB._rig("hill", ["oil"], 0)
+	var s := WB._rig(["oil"], 0)
 	var d: CrusadeDirector = s.d
 	d._site_end()
 	d._site = null
@@ -675,6 +687,8 @@ static func _oil_on_ranks(t) -> void:
 		if b == null and not bb.members().is_empty() and bb.members()[0].side == WarSquad.SIDE_HALCYON and not _ranked(bb).is_empty():
 			b = bb
 	var face := Vector2.LEFT
+	d._routes.clear()  # (it holds there: no road takes it on)
+	d._go_at.clear()
 	b.place_at(pot + face * 1.5, face)  # (the block's fighters just past the pot, its ranks over it and behind it)
 	b.order(WarSquad.Order.HOLD, pot + face * 1.5)
 	TD._run(s, 0.3)
@@ -790,7 +804,7 @@ static func _fire_cross(t) -> void:
 ## D3 (1): a pull moves the feet with the body. A builder at a long step (0.1 s: the floor acts there), frame by frame while he walks: the ground he covers is never more than his walk cycle
 ## walks at his own pace (the cycle's advance x his pace; 5 % for a shove of the crowd), and the floor did pull him.
 static func _pull_strides(t) -> void:
-	var s := WB._rig("gate", ["barricade"], 1)
+	var s := WB._rig(["barricade"], 1)
 	var site: WarWorksSite = s.site
 	var lg := {"worst": 0.0, "frames": 0, "id": 0, "anim": 0.0, "at": Vector2.INF}
 	WB._run_dt(s, 14.0, 0.1, func() -> void:
@@ -818,7 +832,7 @@ static func _pull_strides(t) -> void:
 ## D3 (2): the lag is capped and starts again with a new route. A builder who had fallen far behind (5 units, as if a crowd had held him) is owed LAG_MOST at the most a frame later; one whose
 ## route is made anew owes nothing, and is not pulled that frame.
 static func _lag_most(t) -> void:
-	var s := WB._rig("gate", ["barricade"], 1)
+	var s := WB._rig(["barricade"], 1)
 	var site: WarWorksSite = s.site
 	WB._run_dt(s, 1.5, 0.1)
 	var b: Dictionary = site._builders[0]
@@ -837,7 +851,7 @@ static func _lag_most(t) -> void:
 
 ## D3 (3): with no route (his goal straight ahead) a builder behind the floor is pulled straight at it, never through a wall: with a solid cell set between him and it he is not pulled.
 static func _pull_no_route(t) -> void:
-	var s := WB._rig("gate", ["barricade"], 1)
+	var s := WB._rig(["barricade"], 1)
 	var site: WarWorksSite = s.site
 	var d: CrusadeDirector = s.d
 	WB._run_dt(s, 1.5, 0.1)
@@ -871,7 +885,7 @@ static func _pull_no_route(t) -> void:
 ## D3 (3): a pit opens on a builder's way: his route is made anew round it, he never sets a foot inside its drawn rim (pulled or walking), and he lives; he gets to his work or gives it up
 ## within WALK_LIMIT, never stuck.
 static func _pit_on_builder(t) -> void:
-	var s := WB._rig("gate", ["barricade"], 1)
+	var s := WB._rig(["barricade"], 1)
 	var bf := FxStage.make(41)
 	bf.ctx.field = s.field
 	s["bf"] = bf
@@ -1002,7 +1016,7 @@ static func _deck_ends_wreck(t) -> void:
 ## C3: an oil pot lit by a fire arrow under a ranked block. Its burn is booked as one cast and capped (CAST_CAP), as a pot a god's cast lit is: the captains' works run without the god, and
 ## a pot that broke the host by itself would let a battle be won by doing nothing (spec 5.4). Every death of it is booked to the volley's serial, and the serial's toll stops at CAST_CAP.
 static func _arrow_oil_capped(t) -> void:
-	var s := WB._rig("hill", ["oil"], 0)
+	var s := WB._rig(["oil"], 0)
 	var d: CrusadeDirector = s.d
 	d._site_end()
 	d._site = null
@@ -1105,7 +1119,7 @@ static func _dead_on_lip(t) -> void:
 
 ## A man woken out of the ranks to build whom his squad cannot lend (it will not hand him on, or he is asked for by a place other than his own) is a rank again at once, nobody's builder.
 static func _lend_refused(t) -> void:
-	var s := WB._rig("hill", ["stakes"], 0)
+	var s := WB._rig(["stakes"], 0)
 	var d: CrusadeDirector = s.d
 	var sq: WarSquad = null
 	for q in d.ours:

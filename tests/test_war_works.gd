@@ -26,8 +26,8 @@ static func _person(s: Dictionary, i: int, design: String, at: Vector2) -> Perso
 static func _stakes(t) -> void:
 	var s := SQ._world()
 	var field := WarField.fixed([0, 0, 0, 0, 0])
-	var w := WarWorks.new().setup(field, {"at": "gate", "works": {"stakes": 1}})
-	var sp: PackedVector2Array = WarDeploy.work_spots(field, "gate").stakes
+	var w := WarWorks.new().setup(field, {"works": {"stakes": 1}})
+	var sp: PackedVector2Array = WarDeploy.work_spots(field).stakes
 	var mid := (sp[0] + sp[1]) * 0.5
 	var foot := _person(s, 0, "crusader_footman", mid)
 	t.check(w.pace_mult(foot, true) == 0.5, "stakes slow a Halcyon footman to x0.5")
@@ -52,7 +52,7 @@ static func _stakes(t) -> void:
 	t.check(hits == 6 and w.standing().stakes == 0, "the row is spent after six mounted hits (%d)" % hits)
 	t.check(w.pace_mult(foot, true) == 1.0, "a spent row slows no one")
 	foot.ground_pos = mid
-	var dead := WarWorks.new().setup(field, {"at": "gate", "works": {}})
+	var dead := WarWorks.new().setup(field, {"works": {}})
 	t.check(dead.pace_mult(foot, true) == 1.0 and dead.touch(riders[0]) == 0.0 and dead.standing() == {"stakes": 0, "oil": 0, "lit": 0, "barricade": 0},
 		"with no works nothing changes")
 	hurt += 0.0
@@ -65,8 +65,8 @@ static func _stakes(t) -> void:
 static func _ground_falls(t) -> void:
 	var s := SQ._world()
 	var field := WarField.fixed([0, 0, 0, 0, 0])
-	var w := WarWorks.new().setup(field, {"at": "gate", "works": {"stakes": 1, "oil": 2, "barricade": 1}})
-	var sp := WarDeploy.work_spots(field, "gate")
+	var w := WarWorks.new().setup(field, {"works": {"stakes": 1, "oil": 2, "barricade": 1}})
+	var sp := WarDeploy.work_spots(field)
 	var row: PackedVector2Array = sp.stakes
 	t.check(not w.fall(func(_g: Vector2) -> bool: return false) and w.standing() == {"stakes": 6, "oil": 2, "lit": 0, "barricade": 3}, "no hole: nothing changes")
 	var hole := func(at: Vector2, r: float) -> Callable: return func(g: Vector2) -> bool: return g.distance_to(at) < r
@@ -98,8 +98,8 @@ static func _ground_falls(t) -> void:
 
 static func _oil(t) -> void:
 	var field := WarField.fixed([0, 0, 0, 0, 0])
-	var w := WarWorks.new().setup(field, {"at": "gate", "works": {"oil": 2}})
-	var pots: Array = WarDeploy.work_spots(field, "gate").oil
+	var w := WarWorks.new().setup(field, {"works": {"oil": 2}})
+	var pots: Array = WarDeploy.work_spots(field).oil
 	t.check(w.standing().oil == 2 and w.lit().is_empty(), "two unlit pots")
 	t.check(w.light_near(pots[0] + Vector2(1.6, 0.0), 4).is_empty() and w.lit().is_empty(), "a cast aimed 1.6 away lights nothing")
 	var got := w.light_near(pots[0] + Vector2(1.4, 0.0), 7)
@@ -134,7 +134,7 @@ static func _barricade(t) -> void:
 	var ram := WarRam.new().setup(s.field, s.world, road, s.crowd)
 	s["ram"] = ram
 	s["clock"] = 0.0
-	var works := WarWorks.new().setup(field, {"at": "gate", "works": {"barricade": 1}})
+	var works := WarWorks.new().setup(field, {"works": {"barricade": 1}})
 	ram.obstacle = func() -> bool: return works.holds(ram.road_progress(), road)
 	var log := {"strikes": [], "broke": 0}
 	ram.obstacle_struck.connect(func() -> void:
@@ -145,7 +145,7 @@ static func _barricade(t) -> void:
 	for i in 4:
 		crew.append(_person(s, 20 + i, "crusader_footman", road[0]))
 	ram.crew = crew  # the test's walk grid is a strip: the crew stands beside the ram where it is
-	var bs: PackedVector2Array = WarDeploy.work_spots(field, "gate").barricade
+	var bs: PackedVector2Array = WarDeploy.work_spots(field).barricade
 	var s_b := WarDeploy.road_s(road, (bs[0] + bs[1]) * 0.5)
 	var held := {"from": -1.0, "at": -1.0}
 	RT._go(s, 160.0, func() -> void:
@@ -163,7 +163,7 @@ static func _barricade(t) -> void:
 	# figures cross it at x0.5, then freely once it is broken
 	var mid := (bs[0] + bs[1]) * 0.5
 	var p := _person(s, 0, "crusader_footman", mid)
-	var fresh := WarWorks.new().setup(field, {"at": "gate", "works": {"barricade": 1}})
+	var fresh := WarWorks.new().setup(field, {"works": {"barricade": 1}})
 	t.check(fresh.pace_mult(p, true) == 0.5 and fresh.pace_mult(p, false) == 1.0, "figures cross a standing barricade at x0.5")
 	t.check(works.pace_mult(p, true) == 1.0, "and freely once it is broken")
 	t.check(not fresh.holds(0.0, road) and fresh.holds(s_b, road), "it holds an engine only when it arrives")

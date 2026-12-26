@@ -60,6 +60,15 @@ static func _until(s: Dictionary, at: float) -> void:
 		_go(s, at - d.elapsed)
 
 
+## The same with both sides' spirit held up on the way, whoever would win that night: for a case that looks at how a battle ends.
+static func _undecided(s: Dictionary, at: float) -> void:
+	var d: CrusadeDirector = s.d
+	for i in maxi(ceili((at - d.elapsed) / 2.0), 0):
+		d.morale.ours = 100.0
+		d.morale.theirs = 100.0
+		_go(s, 2.0)
+
+
 ## The tower brought to `left` units short of its dock at once, its crew set beside it.
 static func _roll_tower(d: CrusadeDirector, left: float) -> void:
 	var tw := d.tower
@@ -261,6 +270,30 @@ static func _load_counting(t) -> void:
 	_done(s)
 
 
+## Our side as it stands on the ground, by the way it was laid out: each company, each block and each squad of its own once, as {"squads", "men" (fighters and ranks), "mid" (their middle)}.
+static func _bodies_on_ground(d: CrusadeDirector) -> Array[Dictionary]:
+	var groups: Array[Array] = []
+	for c in d._companies:
+		groups.append(c.squads)
+	for sq in d.ours:
+		var known := false
+		for g in groups:
+			known = known or g.has(sq)
+		if not known and not d.wall_archers.has(sq):
+			var b := d.block_of(sq)
+			groups.append(b.members() if b != null else [sq])
+	var out: Array[Dictionary] = []
+	for g in groups:
+		var men := 0
+		var sum := Vector2.ZERO
+		for sq: WarSquad in g:
+			men += sq.alive_count()
+			sum += sq.centre() * float(sq.alive_count())
+		if men > 0:
+			out.append({"squads": g, "men": men, "mid": sum / float(men)})
+	return out
+
+
 ## Level 3: the catapult leaves with wave 2, emplaces on the road off the water and the ford, and throws the first stone CATAPULT_EVERY after: a shadow 2.5 s before, then the stone.
 static func _catapult_throws(t) -> void:
 	var s := _world(3)
@@ -270,7 +303,7 @@ static func _catapult_throws(t) -> void:
 	t.check(d._cat_crew.alive() == 3 and d.catapult.crew.size() == 3, "its crew of 3 stand by it")
 	t.check((s.banners as Array).has(CrusadeDirector.BANNER_CATAPULT_ROLLS), "its leaving is told")
 	var cat := d.catapult
-	var site := WarCatapult.emplacement(d.field, d._anchors.line)
+	var site := WarCatapult.emplacement(d.field, WarCatapult.MEASURE_FROM)
 	var wet := false
 	for w in d.field.stream():
 		wet = wet or w.grow(1.0).has_point(site)
@@ -301,29 +334,20 @@ static func _catapult_throws(t) -> void:
 	t.check(WarWallWalk.on_walk(aim), "the first stone is the wall's (CW3-21: every second throw, the first included): aimed on the walk %s" % str(aim))
 	d.catapult._aimed = 1  # the second of the rota keeps CW2's target
 	aim = d._stone_target(false)
-	# the target is the block with the most living figures
-	var best_n := 0
-	var best_block: Array = []
-	var seen := {}
-	for sq in d.ours:
-		if seen.has(sq) or sq.alive() == 0:
-			continue
-		var group: Array = [sq]
-		var b := d.block_of(sq)
-		if b != null:
-			group = b.members()
-		var n := 0
-		for g in group:
-			seen[g] = true
-			n += g.alive()
-		if n > best_n:
-			best_n = n
-			best_block = group
-	var nearest := INF
-	for g in best_block:
-		for p in g.members():
-			nearest = minf(nearest, p.ground_pos.distance_to(aim))
-	t.check(nearest <= 1.5, "the stone is aimed on the largest block of ours (%d figures, %.2f from a figure)" % [best_n, nearest])
+	# the target is the body with the most living men on the ground: a company, a block or a squad of its own, its ranks counted with its fighters, the archers on the wall left out (the wall has its own turn)
+	var bodies := _bodies_on_ground(d)
+	var most := 0
+	var hit := {}
+	for body in bodies:
+		body["off"] = INF
+		for g: WarSquad in body.squads:
+			for p in g.members():
+				body.off = minf(float(body.off), p.ground_pos.distance_to(aim))
+		if (body.mid as Vector2).distance_to(cat.ground_pos) <= WarCatapult.CATAPULT_REACH:
+			most = maxi(most, int(body.men))
+		if hit.is_empty() or float(body.off) < float(hit.off):
+			hit = body
+	t.check(bodies.size() >= 3 and float(hit.off) <= 1.5 and int(hit.men) == most, "the stone is aimed on the largest body of ours (%d men of at most %d, %.2f from a figure)" % [hit.men, most, hit.off])
 	t.check(aim.distance_to(cat.ground_pos) <= WarCatapult.CATAPULT_REACH, "within its reach")
 	_go(s, WarCatapult.STONE_WARN + 0.3)
 	t.check(log.thrown == 1 and log.landed.size() == 1, "the stone is thrown and lands (%d, %d)" % [log.thrown, log.landed.size()])
@@ -350,6 +374,7 @@ static func _stone_effects(t) -> void:
 	spear.ground_pos = at + Vector2(0.6, 0.0)
 	spear._sync_position()
 	var far_hp := far.health if far != null else 0.0
+	spear.health = 2.0 * WarCatapult.STONE_HURT  # (whole: the line steps out to the first wave, so he may have been struck by now)
 	var spear_hp := spear.health
 	if far != null:
 		far.ground_pos = at + Vector2(2.4, 0.0)
@@ -717,7 +742,7 @@ static func _militia_picks(t) -> void:
 static func _endings(t) -> void:
 	var s := _world(4)
 	var d: CrusadeDirector = s.d
-	_until(s, CrusadeDirector.CHAMPION_AT + 2.0)
+	_undecided(s, CrusadeDirector.CHAMPION_AT + 2.0)
 	d.morale.theirs_floor = 0.0
 	d.morale.theirs = 0.0
 	d.morale.ours = 0.0
@@ -735,7 +760,7 @@ static func _endings(t) -> void:
 	# a stone in the winning step: it kills our last figure while Halcyon's spirit is already empty
 	var q := _world(3)
 	var qd: CrusadeDirector = q.d
-	_until(q, CrusadeDirector.CHAMPION_AT + 2.0)
+	_undecided(q, CrusadeDirector.CHAMPION_AT + 2.0)
 	var cat := qd.catapult
 	cat._s = cat._road_end_s
 	cat.ground_pos = cat._point_on(cat._road, cat._s)
@@ -752,7 +777,7 @@ static func _endings(t) -> void:
 
 ## The works `works` ({work: count}) laid at the gate for a test (the Deploy panel is gone: only the bench and the tests lay works before D3).
 static func _lay(d: CrusadeDirector, works: Dictionary) -> void:
-	d._deploy = WarDeploy.valid({"at": String(d._anchors.at), "works": works})
+	d._deploy = WarDeploy.valid({"works": works})
 	d._lay_works()
 
 

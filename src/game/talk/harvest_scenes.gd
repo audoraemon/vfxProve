@@ -3,8 +3,9 @@ extends RefCounted
 ## The words the people of The Broken Harvest say, and nothing else (Mission Talk). The crown's grain leaves the town load by load: the carters
 ## haul it hungry, the watchmen guard what they may not eat. How a row is written: SceneText. Carters and watchmen are townsfolk, men and women,
 ## so nobody says "he" or "she"; they walk, no cart is drawn, so nobody names one; a granary can be spoiled and still stand, so nobody says it
-## is gone; there are three or four of them. The
-## moments are HarvestBoardDirector.TALK_MOMENTS and what MissionTalk adds to them.
+## is gone; there are three or four of them. Who speaks of an event is the watch it befell: `sooty` (its granary burns or was just put out),
+## `smoked` (its granary burnt down), `rotwatch` and `rotcarter`, `lonely` (one left on guard), `waiter` (no carter lives). The moments are
+## HarvestBoardDirector.TALK_MOMENTS and what MissionTalk adds to them.
 
 const ROWS: Array = [
 	# --- At the granary door -----------------------------------------------------------------------------------------------------------
@@ -36,34 +37,34 @@ const ROWS: Array = [
 	{"when": &"half_fed", "kind": &"react", "say": [[&"bystander", "They have half of it already.", {"mood": &"worry"}], [&"bystander2", "Half of what?"], [&"bystander", "Of us."]]},
 
 	# --- What the player does ---------------------------------------------------------------------------------------------------------------
-	{"when": &"fire", "kind": &"react", "say": [[&"keeper", "Fire! Fire at the granary!", {"mood": &"fear"}]]},
-	{"when": &"fire", "kind": &"react", "say": [[&"keeper", "The roof! Get the water!", {"mood": &"fear"}]]},
+	{"when": &"fire", "kind": &"react", "say": [[&"sooty", "Fire! Fire at the granary!", {"mood": &"fear"}]]},
+	{"when": &"fire", "kind": &"react", "say": [[&"sooty", "The roof! Get the water!", {"mood": &"fear"}]]},
 	{"when": &"fire", "kind": &"react", "set": &"street", "say": [[&"bystander", "The grain is burning!", {"mood": &"fear"}], [&"bystander2", "It smells like bread.", {"mood": &"sorrow"}]]},
-	{"when": &"after_fire", "kind": &"react", "not": [&"burnt"], "say": [[&"keeper", "It's out. It's out."], [&"keeper2", "My eyebrows went with it."]]},
-	{"when": &"after_fire", "kind": &"react", "not": [&"burnt"], "say": [[&"keeper", "Who left a candle in there?", {"mood": &"worry"}], [&"keeper2", "Nobody goes in there.", {"mood": &"worry"}]]},
-	{"when": &"rot", "kind": &"react", "say": [[&"keeper", "What is that smell?", {"mood": &"worry"}]]},
-	{"when": &"rot", "kind": &"react", "say": [[&"carter", "It's moving. The grain is moving.", {"mood": &"fear"}]]},
+	{"when": &"after_fire", "kind": &"react", "say": [[&"sooty", "It's out. It's out."], [&"sooty2", "My eyebrows went with it."]]},
+	{"when": &"after_fire", "kind": &"react", "say": [[&"sooty", "Who left a candle in there?", {"mood": &"worry"}], [&"sooty2", "Nobody goes in there.", {"mood": &"worry"}]]},
+	{"when": &"rot", "kind": &"react", "say": [[&"rotwatch", "What is that smell?", {"mood": &"worry"}]]},
+	{"when": &"rot", "kind": &"react", "say": [[&"rotcarter", "It's moving. The grain is moving.", {"mood": &"fear"}]]},
 	{"when": &"spoiled", "kind": &"react", "won": true, "say": [[&"jobless", "What do we guard now?"], [&"jobless2", "Our jobs."]]},
 	{"when": &"spoiled", "kind": &"react", "won": true, "say": [[&"jobless", "All that grain. Not one loaf."], [&"jobless2", "Not for us, anyway."]]},
 	{"when": &"spoiled", "kind": &"react", "won": true, "say": [[&"jobless", "I was guarding that."]]},
-	{"when": &"spoiled", "kind": &"react", "needs": [&"burnt"], "won": true, "say": [[&"jobless", "A whole winter, gone to smoke."], [&"jobless2", "It smells like breakfast."]]},
-	{"when": &"spoiled", "kind": &"react", "set": &"street", "won": true, "say": [[&"bystander", "The crown lost a harvest.", {"mood": &"worry"}],
-		[&"bystander2", "So did we.", {"mood": &"sorrow"}]]},
+	{"when": &"burnt", "kind": &"react", "won": true, "say": [[&"smoked", "A whole winter, gone to smoke."], [&"smoked2", "It smells like breakfast."]]},
+	{"when": &"spoiled", "kind": &"react", "set": &"street", "won": true, "say": [[&"bystander", "The crown won't get that one.", {"mood": &"worry"}],
+		[&"bystander2", "And we get none.", {"mood": &"sorrow"}]]},
 	{"when": &"spoiled", "kind": &"react", "set": &"street", "won": true, "say": [[&"bystander", "Better nobody has it than them."], [&"bystander2", "Say that again in winter.", {"mood": &"worry"}]]},
 	{"when": &"spoiled_twice", "kind": &"react", "won": true, "say": [[&"keeper", "First theirs, then ours?", {"mood": &"worry"}], [&"keeper2", "Stand closer to the door.", {"mood": &"worry"}]]},
 	{"when": &"spoiled_twice", "kind": &"react", "won": true, "say": [[&"hauler", "Another one. And I'm still walking.", {"mood": &"worry"}]]},
-	{"when": &"no_carter", "kind": &"react", "say": [[&"keeper", "Who hauls it now?", {"mood": &"worry"}], [&"keeper2", "Don't look at me."]]},
-	{"when": &"no_carter", "kind": &"react", "say": [[&"keeper", "We have no carter. What now?", {"mood": &"worry"}]]},
+	{"when": &"no_carter", "kind": &"react", "say": [[&"waiter", "Who hauls it now?", {"mood": &"worry"}], [&"waiter2", "Don't look at me."]]},
+	{"when": &"no_carter", "kind": &"react", "say": [[&"waiter", "We have no carter. What now?", {"mood": &"worry"}]]},
 	{"when": &"new_carter", "kind": &"react", "say": [[&"newcarter", "They said it pays well."], [&"keeper", "Did they say why?"]]},
 	{"when": &"new_carter", "kind": &"react", "say": [[&"newcarter", "I've never carried grain before."]]},
-	{"when": &"one_keeper", "kind": &"react", "say": [[&"keeper", "I was not alone a moment ago.", {"mood": &"fear"}]]},
-	{"when": &"one_keeper", "kind": &"react", "say": [[&"keeper", "Hello? Are you coming back?", {"mood": &"fear"}]]},
+	{"when": &"one_keeper", "kind": &"react", "say": [[&"lonely", "I don't like standing here alone.", {"mood": &"fear"}]]},
+	{"when": &"one_keeper", "kind": &"react", "say": [[&"lonely", "Hello? Is anybody coming?", {"mood": &"fear"}]]},
 	{"when": &"danger", "kind": &"react", "say": [[&"keeper", "Was that near the grain?", {"mood": &"fear"}], [&"keeper2", "It was near enough.", {"mood": &"fear"}]]},
 	{"when": &"known", "kind": &"react", "say": [[&"keeper", "Can it smell the grain too?", {"mood": &"fear"}], [&"keeper2", "Ask it. I'll stand here.", {"mood": &"fear"}]]},
 	{"when": &"known", "kind": &"react", "set": &"street", "say": [[&"bystander", "Is it hungry?", {"mood": &"fear"}], [&"bystander2", "Then that makes two of us.", {"mood": &"worry"}]]},
 
 	# --- After the win ----------------------------------------------------------------------------------------------------------------------------
-	{"when": &"won", "kind": &"stage", "say": [[&"keeper", "The crown won't be fed from here."], [&"keeper2", "Neither will we."]]},
+	{"when": &"won", "kind": &"stage", "say": [[&"keeper", "The crown won't be fed."], [&"keeper2", "Neither will we."]]},
 	{"when": &"won", "kind": &"stage", "say": [[&"keeper", "Do we still guard the rest?"], [&"keeper2", "Until somebody says no."]]},
 	{"when": &"won", "kind": &"stage", "set": &"road", "say": [[&"hauler", "I'll just keep walking. Nobody told me."]]},
 	{"when": &"won", "kind": &"stage", "set": &"street", "say": [[&"bystander", "Not enough for the crown."], [&"bystander2", "Can we sweep the floor?"]]},
@@ -79,7 +80,7 @@ const ROWS: Array = [
 	{"when": &"watch", "kind": &"quiet", "say": [[&"keeper", "Your turn to look left."], [&"keeper2", "I looked left yesterday."]]},
 	{"when": &"watch", "kind": &"quiet", "needs": [&"night"], "say": [[&"keeper", "Are you asleep?"], [&"keeper2", "Not any more."]]},
 	{"when": &"loading", "kind": &"quiet", "say": [[&"carter", "One more. One more. One more."]]},
-	{"when": &"loading", "kind": &"quiet", "say": [[&"carter", "My hands know the weight."]]},
+	{"when": &"loading", "kind": &"quiet", "not": [&"new_carter"], "say": [[&"carter", "My hands know the weight."]]},
 	{"when": &"haul", "kind": &"quiet", "say": [[&"hauler", "Left foot. Right foot. Don't eat it."]]},
 	{"when": &"haul", "kind": &"quiet", "say": [[&"hauler", "Mind the stones."]]},
 	{"when": &"haul", "kind": &"quiet", "say": [[&"hauler", "I dream about this road."]]},

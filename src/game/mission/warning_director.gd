@@ -152,6 +152,9 @@ var _escort_last := Vector2.INF
 ## The escort has picked the warning up once (a limited replacement, Mission Cards R10 c): the watchman fell, was led out of the walls or dreamt it in his sight.
 var escort_replaced := false
 const ESCORT_TAKES_BANNER := "HIS ESCORT TAKES THE WARNING"
+## Mission Talk only reads these two: this warning's carrier has reached the bellkeeper, and who reached him (a Variant: he may be freed).
+var talk_told := false
+var talk_teller: Variant = null
 
 
 func _begin() -> void:
@@ -608,6 +611,9 @@ func herald_label() -> String:
 ## The keeper is told: the bell is called, and the warning is the keeper's to carry now. (A bell already called -- by
 ## the town's own alarm -- carries on as it was; one silenced stays silent.)
 func _deliver() -> void:
+	talk_told = true
+	if messenger != crowd.bell.keeper:
+		talk_teller = messenger
 	if _lie_stops_now():
 		_stop_lie()
 		return
@@ -843,6 +849,36 @@ func _on_cast(_slot: int, key: String, at: Vector2) -> void:
 ## Alive, and not freed: a fallen citizen frees itself when its fade ends, and the directors still hold it.
 static func _alive(p: Variant) -> bool:
 	return is_instance_valid(p) and (p as Person).is_alive()
+
+
+## Mission Talk: the toll and the Heralds, for any director whose night has warnings (`warnings`, those set up): the moments `tolled` and `herald`
+## and the role `herald`, the warnings' own carriers and the Lantern's. Only reads.
+static func talk_toll(d: MissionDirector, cast: TalkCast, warnings: Array) -> void:
+	var lantern := d.rules.lantern
+	if lantern != null and lantern.tolled:
+		cast.now[&"tolled"] = true
+	for w: WarningDirector in warnings:
+		if w.rules != null and w.herald_open():
+			cast.now[&"herald"] = true
+			if d._talk_there(w.messenger):
+				cast.put(&"herald", w.messenger)
+	if lantern == null:
+		return
+	for h in lantern.heralds:
+		if h.is_open():
+			cast.now[&"herald"] = true
+		if (h.is_open() or h.delivered) and d._talk_there(h.carrier):
+			cast.put(&"herald", h.carrier)
+
+
+## Mission Talk: where a scene of bystanders alone is sought -- by one of `runners`, else where the player looks, else at the foot of `bell`.
+static func talk_bystanders(cast: TalkCast, runners: StringName, bell: BellNetwork) -> void:
+	if cast.people.has(runners):
+		cast.near[&"bystander"] = (cast.people[runners][0] as Person).ground_pos
+	elif cast.eye != Vector2.INF:
+		cast.near[&"bystander"] = cast.eye
+	elif bell != null:
+		cast.near[&"bystander"] = bell.foot
 
 
 ## The barred postern whose key the watchman holds is kept standing (R45): the frightened watchman unbars it (key_door()).

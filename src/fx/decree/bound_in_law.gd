@@ -1,5 +1,6 @@
 class_name BoundFx
 extends FxTimeline
+const BPX43 := preload("res://src/core/bench_prof.gd")
 ## Bound in Law (Decree, Tier II; spec 5.4): two people share one fate. Two clicks: the living person out of doors nearest
 ## each click within PICK_R (a tie to the earlier instance, never a roll) -- the first click's is `a`, the second's `b`, who
 ## must stand within REACH of him (Rules refuses the cast before it is made, and no cooldown starts: refusal()). For SPAN a
@@ -368,12 +369,25 @@ class Chain extends Node2D:
 	var fx: BoundFx
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX43.begin()
+		_process__raw(_delta)
+		BPX43.add(&"p:bound_in_law/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		if fx == null or not is_instance_valid(fx) or fx.t > fx.duration:
 			queue_free()
 			return
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX43.begin()
+		_draw__raw()
+		BPX43.add(&"d:bound_in_law/in", t__)
+		BPX43.count(&"nd:bound_in_law/in")
+
+
+	func _draw__raw() -> void:
 		var alpha := fx.shown()
 		if alpha <= 0.0 or not is_instance_valid(fx.a) or not is_instance_valid(fx.b):
 			return

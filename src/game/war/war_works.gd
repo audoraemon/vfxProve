@@ -1,5 +1,6 @@
 class_name WarWorks
 extends Node2D
+const BPX171 := preload("res://src/core/bench_prof.gd")
 ## The field works of a deploy (Crusade War 2 spec 4.3; CW2-8 to CW2-10): stakes, up to two oil pots and a barricade, placed where
 ## WarDeploy.work_spots() says and run headless (the director asks, nothing here reads a node but the figures it is handed).
 ##   Stakes: a Halcyon figure inside the row walks at x0.5; a mounted one (the knights, the riders) entering takes STAKE_HURT once and halts
@@ -44,7 +45,7 @@ const PITCH := Color("2a2420")
 const FLAME := Color("ff9a30")
 
 var field: WarField
-var deploy := {"at": "gate", "works": {}}
+var deploy := {"works": {}}
 
 var _spots := {}
 var _stakes := false
@@ -72,7 +73,7 @@ func setup(f: WarField, d: Dictionary, progress := 1.0) -> WarWorks:
 	field = f
 	deploy = WarDeploy.valid(d)
 	name = "WarWorks"
-	_spots = WarDeploy.work_spots(f, deploy.at)
+	_spots = WarDeploy.work_spots(f)
 	_road = f.road()
 	var w: Dictionary = deploy.works
 	_stakes = w.has("stakes")
@@ -245,6 +246,20 @@ func pace_mult(p: Person, halcyon: bool) -> float:
 	return 1.0
 
 
+## The box round the works that slow a crusader now (without area: none does): outside it pace_mult() is 1.0 and touch() 0.
+## A new way in which a work slows or hurts must be inside this box too: the director asks nothing of anybody outside it.
+func slows_in() -> Rect2:
+	var out := Rect2()
+	if _stakes and _uses > 0:
+		var s: PackedVector2Array = _spots.stakes
+		out = Rect2(s[0], Vector2.ZERO).expand(s[1]).grow(STAKES_HALF_W + 0.01)
+	if _barricade and _strikes > 0:
+		var b: PackedVector2Array = _spots.barricade
+		var box := Rect2(b[0], Vector2.ZERO).expand(b[1]).grow(BARRICADE_HALF_W + 0.01)
+		out = box if not out.has_area() else out.merge(box)
+	return out
+
+
 ## The hurt a mounted figure takes from the stakes now: STAKE_HURT once per figure on entering a standing row, with its halt set; 0 otherwise.
 ## The director strikes it (p.hurt(touch(p), null)).
 func touch(p: Person) -> float:
@@ -383,12 +398,25 @@ static func _mounted(p: Person) -> bool:
 
 
 func _process(_delta: float) -> void:
+	var t__ := BPX171.begin()
+	_process__raw(_delta)
+	BPX171.add(&"p:war_works", t__)
+
+
+func _process__raw(_delta: float) -> void:
 	if is_inside_tree() and not _pots.is_empty():
 		queue_redraw()
 
 
 ## One batched draw: the stakes row and the pots (the barricade is its own y-sorted child).
 func _draw() -> void:
+	var t__ := BPX171.begin()
+	_draw__raw()
+	BPX171.add(&"d:war_works", t__)
+	BPX171.count(&"nd:war_works")
+
+
+func _draw__raw() -> void:
 	if _stakes:
 		_draw_stakes()
 	for pot in _pots:
@@ -487,6 +515,13 @@ class _Fence extends Node2D:
 		return self
 
 	func _draw() -> void:
+		var t__ := BPX171.begin()
+		_draw__raw()
+		BPX171.add(&"d:war_works/in", t__)
+		BPX171.count(&"nd:war_works/in")
+
+
+	func _draw__raw() -> void:
 		var built := works._barricade_p
 		var broken := works._blows > 0 or built < 1.0  # (a half-built barricade is drawn as the broken one: gaps in the planking)
 		if built < WarWorks.BARRICADE_FROM:  # only the frame: three posts

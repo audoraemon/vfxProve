@@ -1,5 +1,6 @@
 class_name TheSwallowingDarkFx
 extends FxTimeline
+const BPX93 := preload("res://src/core/bench_prof.gd")
 ## The Swallowing Dark (Veil, Tier V; spec 5.9): a black circle opens at the click and grows from its centre at GROW a second, from 0
 ## to its light FULL_R (VeilRules: 10), or, cast in the dark, from the radius of the dusk patch it was cast in (Dusk.r_at()) to its dark
 ## FULL_R (14). Nobody sees it grow: it registers no danger, frightens nobody, raises no alarm; one who walks out in time lives. At full
@@ -622,6 +623,13 @@ class SwallowTendril extends Node2D:
 	var fade := 1.0
 
 	func _draw() -> void:
+		var t__ := BPX93.begin()
+		_draw__raw()
+		BPX93.add(&"d:the_swallowing_dark/in", t__)
+		BPX93.count(&"nd:the_swallowing_dark/in")
+
+
+	func _draw__raw() -> void:
 		var c := fposmod(clock * 0.42 + float(k) * 0.618034, 1.0)
 		var grow := sin(c * PI)
 		var span := height * grow * reach
@@ -669,6 +677,13 @@ class BareEarth extends Node2D:
 		material = mat
 
 	func _draw() -> void:
+		var t__ := BPX93.begin()
+		_draw__raw()
+		BPX93.add(&"d:the_swallowing_dark/in", t__)
+		BPX93.count(&"nd:the_swallowing_dark/in")
+
+
+	func _draw__raw() -> void:
 		if _white == null:
 			var img := Image.create(1, 1, false, Image.FORMAT_RGBA8)
 			img.fill(Color.WHITE)

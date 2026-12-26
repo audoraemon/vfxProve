@@ -1,5 +1,6 @@
 class_name WarShots
 extends Node2D
+const BPX169 := preload("res://src/core/bench_prof.gd")
 ## The War Field's arrows and bolts (Crusade War, CW24): streaks from a shooter to its target, kept in one ring buffer of at most
 ## CAP and drawn in a single draw_multiline_colors() call a frame. Never a node per shot. Ground points in, screen drawn (Iso).
 
@@ -111,6 +112,12 @@ func step(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX169.begin()
+	_process__raw(delta)
+	BPX169.add(&"p:war_shots", t__)
+
+
+func _process__raw(delta: float) -> void:
 	step(delta)
 
 
@@ -203,6 +210,13 @@ func _fire_live() -> bool:
 
 
 func _draw() -> void:
+	var t__ := BPX169.begin()
+	_draw__raw()
+	BPX169.add(&"d:war_shots", t__)
+	BPX169.count(&"nd:war_shots")
+
+
+func _draw__raw() -> void:
 	var seg := segments()
 	if seg.is_empty():
 		return

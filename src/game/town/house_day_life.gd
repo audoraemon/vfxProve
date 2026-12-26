@@ -1,5 +1,6 @@
 class_name HouseDayLife
 extends Node2D
+const BPX122 := preload("res://src/core/bench_prof.gd")
 ## House Life (docs/superpowers/specs/2026-12-01-kak-house-life-design.md): day life not tied to people (section 7): washing lines,
 ## window boxes, birds on the roof ridges and the cat on the step. By day only (hidden at NIGHT), picked per dwelling by
 ## ArtKit.hash01 (the same house always gets the same things), drawn by code in ArtKit palette colours: no painted art, nothing from
@@ -125,6 +126,13 @@ class Piece extends Node2D:
 	var plan: Plan
 
 	func _draw() -> void:
+		var t__ := BPX122.begin()
+		_draw__raw()
+		BPX122.add(&"d:house_day_life/in", t__)
+		BPX122.count(&"nd:house_day_life/in")
+
+
+	func _draw__raw() -> void:
 		life._draw_piece(self, plan)
 
 
@@ -134,6 +142,13 @@ class Flier extends Node2D:
 	var bird: Bird
 
 	func _draw() -> void:
+		var t__ := BPX122.begin()
+		_draw__raw()
+		BPX122.add(&"d:house_day_life/in", t__)
+		BPX122.count(&"nd:house_day_life/in")
+
+
+	func _draw__raw() -> void:
 		life._draw_bird(self, bird)
 
 
@@ -394,6 +409,12 @@ static func _free(g: Vector2, roads: Array, water: Array[Rect2], feet: Array[Rec
 # ---- stepping ----
 
 func _process(delta: float) -> void:
+	var t__ := BPX122.begin()
+	_process__raw(delta)
+	BPX122.add(&"p:house_day_life", t__)
+
+
+func _process__raw(delta: float) -> void:
 	step(delta)
 
 

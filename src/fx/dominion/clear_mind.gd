@@ -1,5 +1,6 @@
 class_name ClearMindFx
 extends FxTimeline
+const BPX56 := preload("res://src/core/bench_prof.gd")
 ## Clear Mind (Dominion, Tier III): everyone within RADIUS of the click is hypnotized for TRANCE_TIME -- any role, up to
 ## MAX_PEOPLE, and whoever walks in while it holds (every JOIN_EVERY). They sense nothing special (Person.entrance():
 ## no danger frightens them, nothing makes them look, no evacuation calls them, no fright is passed on) and go on with
@@ -177,12 +178,25 @@ class Spiral extends Node2D:
 	var fx: ClearMindFx
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX56.begin()
+		_process__raw(_delta)
+		BPX56.add(&"p:clear_mind/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		if fx.t > T_CAST + fx.lv_trance_time + 0.4:
 			queue_free()
 			return
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX56.begin()
+		_draw__raw()
+		BPX56.add(&"d:clear_mind/in", t__)
+		BPX56.count(&"nd:clear_mind/in")
+
+
+	func _draw__raw() -> void:
 		var a := clampf(minf((fx.t - T_CAST) / 0.6, (T_CAST + fx.lv_trance_time + 0.3 - fx.t) / 0.8), 0.0, 1.0)
 		if a <= 0.0:
 			return

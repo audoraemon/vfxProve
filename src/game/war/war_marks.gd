@@ -1,5 +1,6 @@
 class_name WarMarks
 extends Node2D
+const BPX165 := preload("res://src/core/bench_prof.gd")
 ## The War Field's side marks (Crusade War spec 10.1, CW30-CW32): one node, one `_draw` a frame, below the figures and above the ground.
 ## Every squad has a ground ring and a pennant in its side's colour (gold for Halcyon, the god's for ours); a figure away from its squad
 ## (the Champion, a priest, a bearer, the Prophet, the ram, a straggler over WarSquad.STRAGGLE) carries its own ring; a turned or raised
@@ -229,41 +230,50 @@ func _collect() -> void:
 	_pen_glyph.resize(0)
 	var clash := WarPalette.clashes(WarPalette.god_colour())
 	for s in _squads:
-		var sum := Vector2.ZERO
-		var n := 0
 		if s.offstage:
 			continue  # (Crusade War 4: a body still beyond the map's edge has no mark)
+		var men := s.roster()
+		# A block's member has no ring or pennant of its own: the block's one banner (WarBanners) is its mark (CW2 round 2), and so is a company's; a column of one squad on the road keeps its own (CW4).
+		var marked := (not s.in_battalion() or s.solo_block) and not s.in_company()
+		var lead := s.lead()
+		var none_out := s.none_out()
+		var roles := s._role  # (s.role_of(p), without a call for every man)
+		var sum := Vector2.ZERO
+		var n := 0
 		# One walk of the roster (Crusade War 4 A5: the marks are collected every frame, over every figure): the squad's middle, and the figures that carry a ring of their own, kept
-		# aside until the squad's own ring is laid (it comes first, as it always did).
+		# aside until the squad's own ring is laid (it comes first, as it always did). Most men have none, so a man is asked first whether he stands near his squad (the Battle Line, Task 14).
 		_fig_at.resize(0)
 		_fig_px.resize(0)
 		_fig_side.resize(0)
 		_fig_out.resize(0)
-		for p in s.roster():
-			if not is_instance_valid(p) or not p.is_alive():
+		for p in men:
+			if not is_instance_valid(p) or p.state == DummyEnemy.State.DEAD:
 				continue
+			var at := p.ground_pos
 			if p.parked:
 				if s.resting(p):  # (Crusade War 4 A6: a front man at rest stands at his slot, drawn by the squad's rest layer: he counts in its middle as he did awake, and has no ring of his own)
-					sum += p.ground_pos
+					sum += at
 					n += 1
 				continue
-			var out := s.out_place(p)
+			var out := -1 if none_out else s.out_place(p)
 			if out < 0:  # (a man out of the ranks for a moment does not pull the squad's mark back to him)
-				sum += p.ground_pos
+				sum += at
 				n += 1
-			if WarWallWalk.on_walk(p.ground_pos):
+			var plain: bool = roles.get(p, "") == ""
+			if plain and out < 0 and at.distance_to(lead) <= WarSquad.STRAGGLE:
+				continue  # (in his place: s.straggler(p), with his place read once)
+			if WarWallWalk.on_walk(at):
 				continue
-			_fig_at.append(p.ground_pos)
+			_fig_at.append(at)
 			_fig_px.append(p.foot_px())
 			_fig_side.append(allegiance(p))
-			_fig_out.append(-2 if s.role_of(p) != "" else out)
-		var c := sum / float(n) if n > 0 else (s.shown_centre() if s.roster().is_empty() else Vector2.INF)  # (a column of ranks alone is marked at the middle of those on the map)
+			_fig_out.append(out if plain else -2)
+		var c := sum / float(n) if n > 0 else (s.shown_centre() if men.is_empty() else Vector2.INF)  # (a column of ranks alone is marked at the middle of those on the map)
 		if c == Vector2.INF:
 			continue  # (before any straggler is weighed: his place is not read for a squad with no mark, A5 review)
-		var col := WarPalette.side_colour(s.side)
-		var ours := s.side == WarSquad.SIDE_OURS
-		var high := WarWallWalk.on_walk(c)  # (Crusade War 4 A4 fix 1: men up on the wall walk have no mark: drawn on the ground it lay on the plaza at the foot of the wall, under nobody)
-		if (not s.in_battalion() or s.solo_block) and not high:  # a block's member has no ring or pennant of its own: the block's one banner (WarBanners) is its mark (CW2 round 2); a column of one squad on the road keeps its own (CW4)
+		if marked and not WarWallWalk.on_walk(c):  # (Crusade War 4 A4 fix 1: men up on the wall walk have no mark: drawn on the ground it lay on the plaza at the foot of the wall, under nobody)
+			var col := WarPalette.side_colour(s.side)
+			var ours := s.side == WarSquad.SIDE_OURS
 			_ring_pos.append(Iso.ground_to_screen(c))
 			_ring_px.append(RING_PX_SQUAD)
 			_ring_col.append(col)
@@ -274,8 +284,8 @@ func _collect() -> void:
 			_ring_outline.append(1 if clash and ours else 0)
 		for j in _fig_at.size():
 			var o := _fig_out[j]
-			if o != -2 and _fig_at[j].distance_to(s.lead() if o < 0 else s.rank_world(o)) <= WarSquad.STRAGGLE:  # (s.straggler(p), with his place read once)
-				continue
+			if o >= 0 and _fig_at[j].distance_to(s.rank_world(o)) <= WarSquad.STRAGGLE:
+				continue  # (a man out of the ranks straggles from his own place)
 			_ring_pos.append(_fig_px[j])
 			_ring_px.append(RING_PX_FIGURE)
 			var a := _fig_side[j]
@@ -329,6 +339,12 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX165.begin()
+	_process__raw(delta)
+	BPX165.add(&"p:war_marks", t__)
+
+
+func _process__raw(delta: float) -> void:
 	step(delta)
 	queue_redraw()
 
@@ -352,6 +368,13 @@ class WallOver:
 	var marks: WarMarks
 
 	func _draw() -> void:
+		var t__ := BPX165.begin()
+		_draw__raw()
+		BPX165.add(&"d:war_marks/in", t__)
+		BPX165.count(&"nd:war_marks/in")
+
+
+	func _draw__raw() -> void:
 		draw_set_transform(Vector2(0.0, -WarWallWalk.WALK_H))
 		marks._draw_shadows(self, true)
 
@@ -381,6 +404,13 @@ func _draw_shadows(c: CanvasItem, wall: bool) -> void:
 
 
 func _draw() -> void:
+	var t__ := BPX165.begin()
+	_draw__raw()
+	BPX165.add(&"d:war_marks", t__)
+	BPX165.count(&"nd:war_marks")
+
+
+func _draw__raw() -> void:
 	_collect()
 	var z := _zoom()
 	if not _shadow_at.is_empty():

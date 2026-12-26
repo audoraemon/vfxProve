@@ -117,19 +117,24 @@ func _eye() -> Status:
 
 
 ## Mission Talk: the watchman while he is there -- of Eyes of the Crown only while his warning waits at his post; `act` while the
-## father, let go by the director, walks home.
+## father, sent home, is not turned back.
 func talk_cast(cast: TalkCast) -> void:
 	super(cast)
-	if _dir == null or not _talk_there(person):
+	if _dir == null:
 		return
-	if mode() == "at_post":
-		if bool(_dir.call("at_post", index)):
-			cast.put(&"watchman", person)
-		return
-	cast.put(&"watchman", person)
-	if status == Status.PENDING and _home != Vector2.INF and person.mind == Person.Mind.DUTY and person.has_goal() \
-			and person.goal().distance_to(_home) <= AIM_SLACK and bool(_dir.call("released", person)):
+	if status == Status.PENDING and _walking_home():
 		cast.now[&"act"] = true
+	if not _talk_there(person):
+		return
+	if mode() != "at_post" or bool(_dir.call("at_post", index)):
+		cast.put(&"watchman", person)
+
+
+## He has been sent home and nothing turns him back: no warning is his, no fright, fight or power holds him. Not his goal of the
+## moment: between two sendings he may have none.
+func _walking_home() -> bool:
+	return _walking and MissionDirector._alive(person) and person.can_take_duty() and person.mind != Person.Mind.PANIC \
+			and not person.mind in WarningDirector.HELD and bool(_dir.call("released", person))
 
 
 ## The man's tag, edge-arrowed; the father's door once the warning is out of his hands.

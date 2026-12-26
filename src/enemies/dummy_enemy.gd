@@ -127,6 +127,8 @@ static var screen_px := 1.0
 var lag := Vector2.ZERO
 ## Whether he is in the middle of a step, at the end of which he is placed (Person.frame()).
 var _placing := false
+## Person: the pose code its shadow was laid for in this very drawing, so its body need not work it out again (-1: none yet).
+var _pose_drawn := -1
 ## Town Talk: pixels the unit is drawn aside from where it stands, so two on one spot are seen side by side. Drawing
 ## only; _sync_position() adds it.
 var draw_shift := Vector2.ZERO
@@ -649,6 +651,7 @@ func _draw() -> void:
 
 
 func _draw_all() -> void:
+	_pose_drawn = -1
 	draw_set_transform(_draw_origin)
 	if state == State.DEAD:
 		match _kind:

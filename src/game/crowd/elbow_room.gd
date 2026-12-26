@@ -13,6 +13,7 @@ extends Node
 
 ## How near two people's feet may be drawn, sideways and in depth, in world pixels; the mounted and the great are larger.
 const BODY := Vector2(14.0, 9.0)
+const UNIT := Vector2(1.0 / 14.0, 1.0 / 9.0)  # one pixel, in bodies
 const BODY_OF := {"halcyon_rider": Vector2(26.0, 13.0), "halcyon_rider_captain": Vector2(26.0, 13.0), "holy_knight": Vector2(26.0, 13.0),
 	"champion": Vector2(18.0, 11.0)}
 ## How often a second each of them looks about him.
@@ -448,7 +449,7 @@ func _look_round(i: int, seconds: float) -> void:
 				if k == i:
 					continue
 				var goes := _way[k] == Way.WALKS
-				var unit := Vector2(2.0 / (body.x + _body[k].x), 2.0 / (body.y + _body[k].y))
+				var unit := UNIT if lanes else Vector2(2.0 / (body.x + _body[k].x), 2.0 / (body.y + _body[k].y))
 				if stands:
 					if not goes and (_way[k] == Way.FIXED or _stood[k] > _stood[i] or (_stood[k] == _stood[i] and k < i)):
 						_near((at - _at[k] - _aside[k]) * unit, Vector2.ZERO, 0.0, 0.0, unit)

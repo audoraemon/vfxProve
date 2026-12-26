@@ -699,6 +699,8 @@ const CALM_EVERY := 2
 ## How fast a townsman's and a child's legs go as they walk, against the clip as it is drawn (_legs()): fitted to how far a step of theirs reaches.
 const LEGS_GROWN := 1.4
 const LEGS_CHILD := 1.9
+## That for one picture of his clip (_design()).
+var _leg_rate := LEGS_GROWN / 8.0
 ## Whether people walk smoothly on the screen: placed on its own pixels, and moved in every frame. Drawing only. Off where nobody watches.
 static var smooth := false
 
@@ -4067,7 +4069,8 @@ func _draw_shadow(r: Rect2, c: Color) -> void:
 	var art := SpriteArt.on() and PeopleArt.ready()
 	if art:
 		_design()
-		r = PeopleArt.under(_design_info, (_sprite_pose_code() & 127), r)
+		_pose_drawn = _sprite_pose_code()
+		r = PeopleArt.under(_design_info, _pose_drawn & 127, r)
 	# CURRENT (the contact shadow on): as given, with no look array built per draw.
 	if not Structure.cast_shadows:
 		var look_shadow := foot_shadow(r, c)
@@ -4122,6 +4125,7 @@ func _design() -> String:
 		if design_wanted == "" and not soldier and role != CitizenProfile.Role.MAYOR and role != CitizenProfile.Role.NOBLE:
 			_design_name = PeopleArt.dyed(_design_name, stagger_key())  # (who has a part to play wears what he is known by)
 		_design_info = PeopleArt.info(_design_name)
+		_leg_rate = (LEGS_CHILD if is_child() else LEGS_GROWN) / 8.0
 		_design_taller = PeopleArt.extra_height(_design_name)
 	return _design_name
 
@@ -4138,7 +4142,8 @@ func _sprite_pose() -> Array:
 ## slides away under him and he seems to float. A step takes as long in a clip of six pictures (`count`) as in one of eight. A soldier's legs go with
 ## his rank's (WarRankLayer draws the ranks by the same clock).
 func _legs(count: int) -> float:
-	return 1.0 if soldier else pace * (LEGS_CHILD if is_child() else LEGS_GROWN) * float(count) / 8.0
+	_design()
+	return 1.0 if soldier else pace * _leg_rate * float(count)
 
 
 ## _sprite_pose() folded into one int, frame << 7 | ANIMS index << 2 | facing: every person on screen asks for it every
@@ -4239,7 +4244,7 @@ func _sprite_pose_code() -> int:
 			_design()
 			if _has_own_art(6):
 				anim = 6  # the zombie lurch of a frenzy; the guised shamble head down as the walking dead do
-	if anim == 1:
+	if anim == 1 and not soldier:
 		_design()
 		t *= _legs(_design_info[4][4 + facing])
 	var frame := int(t * PeopleArt.FPS_AT[anim])
@@ -4407,7 +4412,7 @@ static func sprite_dst(design: String, screen_foot: Vector2) -> Rect2:
 func _draw_sprite(lift: int, top_only: int) -> void:
 	# PeopleArt.frame_rect(), silhouette_rect() and foot(), from the design's cached table (PeopleArt.info()).
 	_design()
-	var code := _sprite_pose_code()
+	var code := _pose_drawn if _pose_drawn >= 0 else _sprite_pose_code()
 	var row := (code >> 2 & 31) * 4 + (code & 3)
 	var n: int = _design_info[4][row]
 	var cell: Vector2 = _design_info[3]

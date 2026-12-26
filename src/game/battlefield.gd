@@ -295,7 +295,7 @@ func bench(label: String, seconds := 9.0) -> void:
 		BenchProf.on = true
 	var last := Time.get_ticks_usec()
 	var start := last
-	while Time.get_ticks_usec() - start < int(seconds * 1_000_000.0):
+	while frames < 540:
 		await get_tree().process_frame
 		var now := Time.get_ticks_usec()
 		var ms := (now - last) / 1000.0
@@ -312,6 +312,10 @@ func bench(label: String, seconds := 9.0) -> void:
 			render_cpu += RenderingServer.viewport_get_measured_render_time_cpu(vp)
 			render_gpu += RenderingServer.viewport_get_measured_render_time_gpu(vp)
 	# The slowest 1% of frames: their mean (low1_ms) and the median frame (med_ms).
+	var each_ms := PackedStringArray()
+	for x in times:
+		each_ms.append(str(roundi(x * 100.0)))
+	print("MICRO ms=", ",".join(each_ms))
 	times.sort()
 	var tail := maxi(times.size() / 100, 1)
 	var low_sum := 0.0

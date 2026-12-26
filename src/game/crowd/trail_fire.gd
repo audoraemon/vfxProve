@@ -1,5 +1,6 @@
 class_name TrailFire
 extends RefCounted
+const BPX109 := preload("res://src/core/bench_prof.gd")
 ## Trail fire (Ember's level 5 Fire Trail, 2026-11-20): short-lived burning ground, a reusable hazard any power may lay
 ## (lay()), kept apart from the town's GroundFire. A patch lives LIFE, fading over its last FADE, and burns out by itself. It
 ## frightens nobody (no ThreatManager danger: people do not walk round it), calls no fire beaters and never catches a
@@ -356,6 +357,12 @@ class TrailLayer extends Node2D:
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX109.begin()
+		_process__raw(_delta)
+		BPX109.add(&"p:trail_fire/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		if trail != null and trail.count() > 0 and get_global_transform_with_canvas() != _drawn_for:
 			queue_redraw()
 
@@ -420,6 +427,13 @@ class TrailLayer extends Node2D:
 				img.set_pixel(px, py, img.get_pixel(px, py).blend(c))
 
 	func _draw() -> void:
+		var t__ := BPX109.begin()
+		_draw__raw()
+		BPX109.add(&"d:trail_fire/in", t__)
+		BPX109.count(&"nd:trail_fire/in")
+
+
+	func _draw__raw() -> void:
 		var t0 := BenchProf.begin()
 		_draw_patches()
 		BenchProf.add(&"trail_draw", t0)

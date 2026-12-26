@@ -1,4 +1,5 @@
 extends FxTimeline
+const BPX15 := preload("res://src/core/bench_prof.gd")
 ## Gravity Distortion: field forms -> pull -> compression -> implosion -> warped scar with hovering fragments.
 
 const RADIUS := 4.5
@@ -55,6 +56,12 @@ class Rubble:
 			c.spin *= 3.0
 
 	func _process(delta: float) -> void:
+		var t__ := BPX15.begin()
+		_process__raw(delta)
+		BPX15.add(&"p:gravity_distortion/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		_time += delta
 		for c in chunks:
 			c.rot += c.spin * delta
@@ -80,6 +87,13 @@ class Rubble:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX15.begin()
+		_draw__raw()
+		BPX15.add(&"d:gravity_distortion/in", t__)
+		BPX15.count(&"nd:gravity_distortion/in")
+
+
+	func _draw__raw() -> void:
 		for c in chunks:
 			var at: Vector2
 			if exploded:
@@ -128,12 +142,25 @@ class Arcs:
 		arcs.append({"pts": pts, "life": rng.randf_range(0.06, 0.14)})
 
 	func _process(delta: float) -> void:
+		var t__ := BPX15.begin()
+		_process__raw(delta)
+		BPX15.add(&"p:gravity_distortion/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		for a in arcs:
 			a.life -= delta
 		arcs = arcs.filter(func(a): return a.life > 0.0)
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX15.begin()
+		_draw__raw()
+		BPX15.add(&"d:gravity_distortion/in", t__)
+		BPX15.count(&"nd:gravity_distortion/in")
+
+
+	func _draw__raw() -> void:
 		for a in arcs:
 			var pts: PackedVector2Array = a.pts
 			for i in pts.size() - 1:

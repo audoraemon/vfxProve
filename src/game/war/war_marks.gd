@@ -1,5 +1,6 @@
 class_name WarMarks
 extends Node2D
+const BPX165 := preload("res://src/core/bench_prof.gd")
 ## The War Field's side marks (Crusade War spec 10.1, CW30-CW32): one node, one `_draw` a frame, below the figures and above the ground.
 ## Every squad has a ground ring and a pennant in its side's colour (gold for Halcyon, the god's for ours); a figure away from its squad
 ## (the Champion, a priest, a bearer, the Prophet, the ram, a straggler over WarSquad.STRAGGLE) carries its own ring; a turned or raised
@@ -57,8 +58,6 @@ var _fig_at := PackedVector2Array()
 var _fig_px := PackedVector2Array()  # where they are drawn (DummyEnemy.foot_px())
 var _fig_side := PackedInt32Array()
 var _fig_out := PackedInt32Array()  # (his rank place, -1 for a man of the front, -2 for a ring whatever: whether he straggles is asked once the squad is known to have a mark)
-var _tri := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
-var _dia := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 
 ## The pennant glyphs: the sun-cross on Halcyon's, the diamond on ours under a clashing god colour, none otherwise.
 enum Glyph { NONE, SUN_CROSS, DIAMOND }
@@ -229,41 +228,50 @@ func _collect() -> void:
 	_pen_glyph.resize(0)
 	var clash := WarPalette.clashes(WarPalette.god_colour())
 	for s in _squads:
-		var sum := Vector2.ZERO
-		var n := 0
 		if s.offstage:
 			continue  # (Crusade War 4: a body still beyond the map's edge has no mark)
+		var men := s.roster()
+		# A block's member has no ring or pennant of its own: the block's one banner (WarBanners) is its mark (CW2 round 2), and so is a company's; a column of one squad on the road keeps its own (CW4).
+		var marked := (not s.in_battalion() or s.solo_block) and not s.in_company()
+		var lead := s.lead()
+		var none_out := s.none_out()
+		var roles := s._role  # (s.role_of(p), without a call for every man)
+		var sum := Vector2.ZERO
+		var n := 0
 		# One walk of the roster (Crusade War 4 A5: the marks are collected every frame, over every figure): the squad's middle, and the figures that carry a ring of their own, kept
-		# aside until the squad's own ring is laid (it comes first, as it always did).
+		# aside until the squad's own ring is laid (it comes first, as it always did). Most men have none, so a man is asked first whether he stands near his squad (the Battle Line, Task 14).
 		_fig_at.resize(0)
 		_fig_px.resize(0)
 		_fig_side.resize(0)
 		_fig_out.resize(0)
-		for p in s.roster():
-			if not is_instance_valid(p) or not p.is_alive():
+		for p in men:
+			if not is_instance_valid(p) or p.state == DummyEnemy.State.DEAD:
 				continue
+			var at := p.ground_pos
 			if p.parked:
 				if s.resting(p):  # (Crusade War 4 A6: a front man at rest stands at his slot, drawn by the squad's rest layer: he counts in its middle as he did awake, and has no ring of his own)
-					sum += p.ground_pos
+					sum += at
 					n += 1
 				continue
-			var out := s.out_place(p)
+			var out := -1 if none_out else s.out_place(p)
 			if out < 0:  # (a man out of the ranks for a moment does not pull the squad's mark back to him)
-				sum += p.ground_pos
+				sum += at
 				n += 1
-			if WarWallWalk.on_walk(p.ground_pos):
+			var plain: bool = roles.get(p, "") == ""
+			if plain and out < 0 and at.distance_to(lead) <= WarSquad.STRAGGLE:
+				continue  # (in his place: s.straggler(p), with his place read once)
+			if WarWallWalk.on_walk(at):
 				continue
-			_fig_at.append(p.ground_pos)
+			_fig_at.append(at)
 			_fig_px.append(p.foot_px())
 			_fig_side.append(allegiance(p))
-			_fig_out.append(-2 if s.role_of(p) != "" else out)
-		var c := sum / float(n) if n > 0 else (s.shown_centre() if s.roster().is_empty() else Vector2.INF)  # (a column of ranks alone is marked at the middle of those on the map)
+			_fig_out.append(out if plain else -2)
+		var c := sum / float(n) if n > 0 else (s.shown_centre() if men.is_empty() else Vector2.INF)  # (a column of ranks alone is marked at the middle of those on the map)
 		if c == Vector2.INF:
 			continue  # (before any straggler is weighed: his place is not read for a squad with no mark, A5 review)
-		var col := WarPalette.side_colour(s.side)
-		var ours := s.side == WarSquad.SIDE_OURS
-		var high := WarWallWalk.on_walk(c)  # (Crusade War 4 A4 fix 1: men up on the wall walk have no mark: drawn on the ground it lay on the plaza at the foot of the wall, under nobody)
-		if (not s.in_battalion() or s.solo_block) and not high:  # a block's member has no ring or pennant of its own: the block's one banner (WarBanners) is its mark (CW2 round 2); a column of one squad on the road keeps its own (CW4)
+		if marked and not WarWallWalk.on_walk(c):  # (Crusade War 4 A4 fix 1: men up on the wall walk have no mark: drawn on the ground it lay on the plaza at the foot of the wall, under nobody)
+			var col := WarPalette.side_colour(s.side)
+			var ours := s.side == WarSquad.SIDE_OURS
 			_ring_pos.append(Iso.ground_to_screen(c))
 			_ring_px.append(RING_PX_SQUAD)
 			_ring_col.append(col)
@@ -274,8 +282,8 @@ func _collect() -> void:
 			_ring_outline.append(1 if clash and ours else 0)
 		for j in _fig_at.size():
 			var o := _fig_out[j]
-			if o != -2 and _fig_at[j].distance_to(s.lead() if o < 0 else s.rank_world(o)) <= WarSquad.STRAGGLE:  # (s.straggler(p), with his place read once)
-				continue
+			if o >= 0 and _fig_at[j].distance_to(s.rank_world(o)) <= WarSquad.STRAGGLE:
+				continue  # (a man out of the ranks straggles from his own place)
 			_ring_pos.append(_fig_px[j])
 			_ring_px.append(RING_PX_FIGURE)
 			var a := _fig_side[j]
@@ -329,6 +337,12 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX165.begin()
+	_process__raw(delta)
+	BPX165.add(&"p:war_marks", t__)
+
+
+func _process__raw(delta: float) -> void:
 	step(delta)
 	queue_redraw()
 
@@ -352,6 +366,13 @@ class WallOver:
 	var marks: WarMarks
 
 	func _draw() -> void:
+		var t__ := BPX165.begin()
+		_draw__raw()
+		BPX165.add(&"d:war_marks/in", t__)
+		BPX165.count(&"nd:war_marks/in")
+
+
+	func _draw__raw() -> void:
 		draw_set_transform(Vector2(0.0, -WarWallWalk.WALK_H))
 		marks._draw_shadows(self, true)
 
@@ -381,8 +402,17 @@ func _draw_shadows(c: CanvasItem, wall: bool) -> void:
 
 
 func _draw() -> void:
+	var t__ := BPX165.begin()
+	_draw__raw()
+	BPX165.add(&"d:war_marks", t__)
+	BPX165.count(&"nd:war_marks")
+
+
+func _draw__raw() -> void:
 	_collect()
 	var z := _zoom()
+	BPX165.count(&"nrings", _ring_pos.size())
+	BPX165.count(&"npennants", _pen_pos.size())
 	if not _shadow_at.is_empty():
 		_draw_shadows(self, false)
 	if _over != null:
@@ -390,35 +420,128 @@ func _draw() -> void:
 		if lying or _over_drawn:  # (CW3 fix wave: the layer over the wall redraws only while something lies on the wall, and once more to clear)
 			_over.queue_redraw()
 		_over_drawn = lying
+	# Each mark is a shape laid out once in screen pixels, shrunk by the zoom and set down where it belongs: all rings are one draw, all pennants another (the Battle Line, Task 14: a line of its own for
+	# every ring was a draw call and a buffer each, half a hundred of them a frame). What lies outside the picture is left out.
+	var shown := (get_canvas_transform().affine_inverse() * get_viewport_rect()).grow(RING_PX_SQUAD * 2.0 / z)
+	var at := PackedVector2Array()
+	var cols := PackedColorArray()
 	for i in _ring_pos.size():
-		var r := _ring_px[i] / z  # (draw_radius(i), with the zoom read once a draw)
-		draw_set_transform(_ring_pos[i], 0.0, Vector2(1.0, RING_FLAT))
+		if not shown.has_point(_ring_pos[i]):
+			continue
+		var xf := Transform2D(Vector2(1.0 / z, 0.0), Vector2(0.0, RING_FLAT / z), _ring_pos[i])
 		if _ring_outline[i] != 0:
-			draw_arc(Vector2.ZERO, r, 0.0, TAU, SEGMENTS, OUTLINE, (RING_LINE_PX + 2.0) / z)
-		draw_arc(Vector2.ZERO, r, 0.0, TAU, SEGMENTS, _ring_col[i], RING_LINE_PX / z)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			at.append_array(xf * _ring_shape(_ring_px[i], RING_LINE_PX + 2.0))
+			cols.append_array(_one_colour(OUTLINE, RING_CORNERS))
+		at.append_array(xf * _ring_shape(_ring_px[i], RING_LINE_PX))
+		cols.append_array(_one_colour(_ring_col[i], RING_CORNERS))
+	if not at.is_empty():
+		var n := at.size() / RING_CORNERS
+		if _ring_tris.size() < n * RING_CORNERS * 3:
+			_ring_tris = _enough(_ring_tris, _ring_band(), RING_CORNERS, n)
+		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), _ring_tris.slice(0, n * RING_CORNERS * 3), at, cols)
+	at = PackedVector2Array()
+	cols = PackedColorArray()
 	for i in _pen_pos.size():
-		var foot := _pen_pos[i]
-		var top := foot + Vector2(0.0, -PENNANT_POLE_PX / z)
-		var fl := PENNANT_FLAG_PX / z
-		if _pen_outline[i] != 0:
-			draw_line(foot, top, OUTLINE, 3.0 / z)
-		draw_line(foot, top, _pen_col[i], 1.0 / z)
-		_tri[0] = top
-		_tri[1] = top + Vector2(fl.x, fl.y * 0.5)
-		_tri[2] = top + Vector2(0.0, fl.y)
-		draw_colored_polygon(_tri, _pen_col[i])
-		var m := top + Vector2(fl.x * 0.3, fl.y * 0.5)
-		match _pen_glyph[i]:
+		if not shown.has_point(_pen_pos[i]):
+			continue
+		at.append_array(Transform2D(Vector2(1.0 / z, 0.0), Vector2(0.0, 1.0 / z), _pen_pos[i]) * _pennant_shape(_pen_outline[i] != 0, _pen_glyph[i]))
+		cols.append_array(_pennant_colours(_pen_col[i]))
+	if not at.is_empty():
+		var n := at.size() / PEN_CORNERS
+		if _pen_tris.size() < n * PEN_TRIS.size():
+			_pen_tris = _enough(_pen_tris, PackedInt32Array(PEN_TRIS), PEN_CORNERS, n)
+		RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), _pen_tris.slice(0, n * PEN_TRIS.size()), at, cols)
+
+
+## A ring's band: SEGMENTS - 1 pieces (as draw_arc() cuts a circle of SEGMENTS points, the last on the first), an inner and an outer corner at each joint.
+const RING_CORNERS := (SEGMENTS - 1) * 2
+## A pennant's corners: four for the pole's dark edge, four for the pole, three for the flag, eight for the glyph; what a pennant has not lies in one point and shows nothing.
+const PEN_CORNERS := 19
+const PEN_TRIS: Array[int] = [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7, 8, 9, 10, 11, 12, 13, 11, 13, 14, 15, 16, 17, 15, 17, 18]
+## The shapes and the rows of one colour, made once each; and the triangles of as many rings and pennants as were ever drawn at once.
+static var _shapes := {}
+static var _colours := {}
+var _ring_tris := PackedInt32Array()
+var _pen_tris := PackedInt32Array()
+
+
+## The corners of a ring of `px` screen pixels drawn with a line of `line` pixels, about its centre (inner and outer by turns, the joints mitred as a closed line's are).
+static func _ring_shape(px: float, line: float) -> PackedVector2Array:
+	var key := Vector2(px, line)
+	if not _shapes.has(key):
+		var n := SEGMENTS - 1
+		var half := line * 0.5 / cos(PI / float(n))
+		var out := PackedVector2Array()
+		for k in n:
+			var way := Vector2.from_angle(TAU * float(k) / float(n))
+			out.append(way * (px - half))
+			out.append(way * (px + half))
+		_shapes[key] = out
+	return _shapes[key]
+
+
+static func _ring_band() -> PackedInt32Array:
+	var out := PackedInt32Array()
+	for k in SEGMENTS - 1:
+		var a := k * 2
+		var b := (k + 1) % (SEGMENTS - 1) * 2
+		out.append_array(PackedInt32Array([a, a + 1, b + 1, a, b + 1, b]))
+	return out
+
+
+## The corners of a pennant about its foot, in screen pixels: with a dark edge to its pole (`edged`) or not, and its glyph.
+static func _pennant_shape(edged: bool, glyph: int) -> PackedVector2Array:
+	var key := Vector2i(1 if edged else 0, glyph)
+	if not _shapes.has(key):
+		var top := -PENNANT_POLE_PX
+		var fl := PENNANT_FLAG_PX
+		var edge := 1.5 if edged else 0.0
+		var out := PackedVector2Array([Vector2(-edge, 0.0), Vector2(edge, 0.0), Vector2(edge, top), Vector2(-edge, top),
+			Vector2(-0.5, 0.0), Vector2(0.5, 0.0), Vector2(0.5, top), Vector2(-0.5, top),
+			Vector2(0.0, top), Vector2(fl.x, top + fl.y * 0.5), Vector2(0.0, top + fl.y)])
+		var m := Vector2(fl.x * 0.3, top + fl.y * 0.5)
+		match glyph:
 			Glyph.SUN_CROSS:
 				# Halcyon's sun-cross: a dark cross on the gold flag, so the sides differ by shape at any god colour.
 				var g := fl.y * 0.3
-				draw_line(m - Vector2(g, 0.0), m + Vector2(g, 0.0), OUTLINE, 1.0 / z)
-				draw_line(m - Vector2(0.0, g), m + Vector2(0.0, g), OUTLINE, 1.0 / z)
+				out.append_array([m + Vector2(-g, -0.5), m + Vector2(g, -0.5), m + Vector2(g, 0.5), m + Vector2(-g, 0.5),
+					m + Vector2(-0.5, -g), m + Vector2(0.5, -g), m + Vector2(0.5, g), m + Vector2(-0.5, g)])
 			Glyph.DIAMOND:
-				var g2 := fl.y * 0.28
-				_dia[0] = m + Vector2(0.0, -g2)
-				_dia[1] = m + Vector2(g2, 0.0)
-				_dia[2] = m + Vector2(0.0, g2)
-				_dia[3] = m + Vector2(-g2, 0.0)
-				draw_colored_polygon(_dia, OUTLINE)
+				var d := fl.y * 0.28
+				out.append_array([m + Vector2(0.0, -d), m + Vector2(d, 0.0), m + Vector2(0.0, d), m + Vector2(-d, 0.0), m, m, m, m])
+			_:
+				out.append_array([m, m, m, m, m, m, m, m])
+		_shapes[key] = out
+	return _shapes[key]
+
+
+## `n` corners of one colour (made once a colour).
+static func _one_colour(col: Color, n: int) -> PackedColorArray:
+	var key := Vector2i(col.to_rgba32(), n)
+	if not _colours.has(key):
+		var row := PackedColorArray()
+		row.resize(n)
+		row.fill(col)
+		_colours[key] = row
+	return _colours[key]
+
+
+## A pennant's corners in the colour of its side: the edge and the glyph are dark.
+static func _pennant_colours(col: Color) -> PackedColorArray:
+	var key := Vector2i(col.to_rgba32(), -1)
+	if not _colours.has(key):
+		var row := PackedColorArray()
+		row.resize(PEN_CORNERS)
+		row.fill(OUTLINE)
+		for k in range(4, 11):
+			row[k] = col
+		_colours[key] = row
+	return _colours[key]
+
+
+## `all` made long enough for `n` shapes of `each` corners, cut by `tris`: a draw takes the first of them.
+static func _enough(all: PackedInt32Array, tris: PackedInt32Array, each: int, n: int) -> PackedInt32Array:
+	for i in range(all.size() / tris.size(), n):
+		for k in tris:
+			all.append(i * each + k)
+	return all

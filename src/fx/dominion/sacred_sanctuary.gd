@@ -1,5 +1,6 @@
 class_name SacredSanctuaryFx
 extends FxTimeline
+const BPX61 := preload("res://src/core/bench_prof.gd")
 ## Sacred Sanctuary (Dominion, Tier IV): a wall of the town's own people round a place. Two clicks: the first on the
 ## people -- everyone within PICK_R, any role, nearest first up to MAX_GUARDS, is hypnotized -- the second on the place
 ## (extra "to"); the shape is the cast's mode (right-click switches it while the place is aimed): a CIRCLE of CIRCLE_R
@@ -276,12 +277,25 @@ class Ground extends Node2D:
 	var fx: SacredSanctuaryFx
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX61.begin()
+		_process__raw(_delta)
+		BPX61.add(&"p:sacred_sanctuary/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		if fx.t > T_CAST + fx.lv_span + 0.5:
 			queue_free()
 			return
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX61.begin()
+		_draw__raw()
+		BPX61.add(&"d:sacred_sanctuary/in", t__)
+		BPX61.count(&"nd:sacred_sanctuary/in")
+
+
+	func _draw__raw() -> void:
 		var a := fx.shown()
 		if a <= 0.0:
 			return

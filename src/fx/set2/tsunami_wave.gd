@@ -1,5 +1,6 @@
 class_name TsunamiWave
 extends Node2D
+const BPX82 := preload("res://src/core/bench_prof.gd")
 ## Tsunami wave with volume. Front: the painted wall (`tsunami_wall.gdshader`) like the concept, one long
 ## standing wall of water with curling hoods, streaked face water, a churning foam crest and a whitewater base.
 ## Body: a mesh behind it (`tsunami_body.gdshader`) that carries the crest back over the churning top of the
@@ -48,6 +49,13 @@ class WaveLayer:
 	var paint: Callable
 
 	func _draw() -> void:
+		var t__ := BPX82.begin()
+		_draw__raw()
+		BPX82.add(&"d:tsunami_wave/in", t__)
+		BPX82.count(&"nd:tsunami_wave/in")
+
+
+	func _draw__raw() -> void:
 		paint.call(self)
 
 
@@ -71,6 +79,12 @@ func set_param(param: StringName, value: Variant) -> void:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX82.begin()
+	_process__raw(delta)
+	BPX82.add(&"p:tsunami_wave", t__)
+
+
+func _process__raw(delta: float) -> void:
 	_time += delta
 	var travel := _travel()
 	for m in [_face_mat, _body_mat]:

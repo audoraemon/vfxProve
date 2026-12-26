@@ -1,4 +1,5 @@
 extends FxTimeline
+const BPX80 := preload("res://src/core/bench_prof.gd")
 ## Tornado Tempest: spiral wind rune and suction ring -> a tornado forms from swirling dust -> for about ten seconds
 ## it homes in on the nearest building inside its ring and circles it, grinding it down, then the next, pulling
 ## enemies, rocks and planks into its spiral -> it unravels, dropping debris, leaving dust clouds, wind ribbons and a
@@ -98,6 +99,12 @@ class Funnel:
 			"kind": rng.randi() % 5, "rot": rng.randf() * TAU, "plank": rng.randf() < 0.25, "orbit": rng.randf_range(0.8, 1.35)}
 
 	func _process(delta: float) -> void:
+		var t__ := BPX80.begin()
+		_process__raw(delta)
+		BPX80.add(&"p:tornado_tempest/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		_time += delta
 		for c in _debris:
 			c.a += delta * spin * lerpf(4.5, 1.4, c.h)
@@ -227,6 +234,13 @@ class DebrisLayer:
 	var front := false
 
 	func _draw() -> void:
+		var t__ := BPX80.begin()
+		_draw__raw()
+		BPX80.add(&"d:tornado_tempest/in", t__)
+		BPX80.count(&"nd:tornado_tempest/in")
+
+
+	func _draw__raw() -> void:
 		funnel.draw_debris(self, front)
 
 

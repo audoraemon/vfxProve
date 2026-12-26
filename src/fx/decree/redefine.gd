@@ -1,5 +1,6 @@
 class_name RedefineFx
 extends FxTimeline
+const BPX52 := preload("res://src/core/bench_prof.gd")
 ## Redefine (Decree, Tier II; spec 5.3): say what a person is and, for SPAN, the law agrees. The MAX_NAMED living people
 ## nearest the click within PICK_R, out of doors, are named what the cast's mode says -- nearest first, a tie to the
 ## earlier instance, never a roll -- each by LawMark under this effect's own owner id, and a gilt word floats over each:
@@ -208,12 +209,25 @@ class Words extends Node2D:
 			_line = Color(DecreeParts.GILT, 0.45)
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX52.begin()
+		_process__raw(_delta)
+		BPX52.add(&"p:redefine/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		if fx.t > fx.duration:
 			queue_free()
 			return
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX52.begin()
+		_draw__raw()
+		BPX52.add(&"d:redefine/in", t__)
+		BPX52.count(&"nd:redefine/in")
+
+
+	func _draw__raw() -> void:
 		var a := fx.shown()
 		if a <= 0.0:
 			return

@@ -1,5 +1,6 @@
 class_name AllRoadsLeadHereFx
 extends FxTimeline
+const BPX21 := preload("res://src/core/bench_prof.gd")
 ## All Roads Lead Here (Passage, Tier IV): the click lays a district of RADIUS about it, and for SPAN seconds every road
 ## in that district ends at the click. The MAX_PEOPLE living people nearest the click within RADIUS at the cast --
 ## citizens and soldiers alike, nearest first, the nearer of two at the same distance the earlier spawned -- are caught.
@@ -234,9 +235,22 @@ class Roads extends Node2D:
 			_lengths.append(n)
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX21.begin()
+		_process__raw(_delta)
+		BPX21.add(&"p:all_roads_lead_here/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX21.begin()
+		_draw__raw()
+		BPX21.add(&"d:all_roads_lead_here/in", t__)
+		BPX21.count(&"nd:all_roads_lead_here/in")
+
+
+	func _draw__raw() -> void:
 		var a := fx.fade()
 		if a <= 0.0:
 			return
@@ -296,9 +310,22 @@ class Threads extends Node2D:
 	var fx: AllRoadsLeadHereFx
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX21.begin()
+		_process__raw(_delta)
+		BPX21.add(&"p:all_roads_lead_here/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX21.begin()
+		_draw__raw()
+		BPX21.add(&"d:all_roads_lead_here/in", t__)
+		BPX21.count(&"nd:all_roads_lead_here/in")
+
+
+	func _draw__raw() -> void:
 		var a := fx.fade()
 		if a <= 0.0:
 			return

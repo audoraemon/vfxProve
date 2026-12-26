@@ -80,10 +80,10 @@ func step(delta: float) -> void:
 	if _rings.is_empty():
 		return  # (no ring lies: nobody heals, and the protected are not walked; Crusade War 4 A5)
 	for q in _protected.keys():
-		if not _alive(q):
+		if not is_instance_valid(q):
 			continue
 		var c: Person = q
-		if c.health < float(_protected[q]) and in_ring(c.ground_pos):  # (the cheap test first: most stand whole)
+		if c.health < float(_protected[q]) and c.is_alive() and in_ring(c.ground_pos):  # (the cheap test first: most stand whole)
 			c.health = minf(c.health + HEAL_PER_SECOND * delta, float(_protected[q]))
 
 

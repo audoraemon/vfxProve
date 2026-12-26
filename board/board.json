@@ -1,9 +1,11 @@
 {
- "hash": "f198fbfc865072df",
- "updated": "2026-12-26T14:06:54+07:00",
+ "hash": "d41c48c4456eb953",
+ "updated": "2026-12-26T15:21:11+07:00",
  "changes": {
-  "date": "<t:1798268814:f>",
-  "items": []
+  "date": "<t:1798273271:f>",
+  "items": [
+   "Done: Mission Talk: the people of a mission and of a wish speak"
+  ]
  },
  "snapshot": {
   "project": {
@@ -1019,9 +1021,9 @@
    },
    "mission-talk": {
     "title": "Mission Talk: the people of a mission and of a wish speak",
-    "status": "doing",
+    "status": "done",
     "area": "Town",
-    "needs_you": true,
+    "needs_you": false,
     "branch": "feat/mission-talk",
     "updated": "2026-12-26",
     "order": 1
@@ -2683,10 +2685,10 @@
   "branches": [
    {
     "name": "feat/crusade-battle-line",
-    "ahead": 189,
+    "ahead": 212,
     "behind": 0,
     "date": "2026-12-26",
-    "subject": "docs(talk): the nights played again with the shorter distance",
+    "subject": "perf(war): the marks ask less of each man, and lay a squad's ranks on their places once",
     "pushed": false
    },
    {
@@ -2694,8 +2696,24 @@
     "ahead": 115,
     "behind": 0,
     "date": "2026-12-26",
-    "subject": "perf(crowd): a fighter set on one foe asks of him only what bears on it",
+    "subject": "test(hud): what makes the tag layer draw again; the plates in its signature have named places",
     "pushed": false
+   },
+   {
+    "name": "ci/battle-line",
+    "ahead": 98,
+    "behind": 0,
+    "date": "2026-12-26",
+    "subject": "ci: check run of the battle-line",
+    "pushed": true
+   },
+   {
+    "name": "ci/battle-line-lab-bl-14",
+    "ahead": 98,
+    "behind": 0,
+    "date": "2026-12-26",
+    "subject": "ci: battle lab bl-14",
+    "pushed": true
    },
    {
     "name": "feat/staging",
@@ -2706,51 +2724,11 @@
     "pushed": true
    },
    {
-    "name": "feat/mission-talk",
-    "ahead": 97,
-    "behind": 0,
-    "date": "2026-12-26",
-    "subject": "docs(talk): the nights played again with the shorter distance",
-    "pushed": false
-   },
-   {
-    "name": "feat/mission-talk-d",
-    "ahead": 91,
-    "behind": 0,
-    "date": "2026-12-26",
-    "subject": "docs(talk): the measured cost and the proof of the second round",
-    "pushed": false
-   },
-   {
     "name": "ci/mission-talk-proof",
     "ahead": 89,
     "behind": 0,
     "date": "2026-12-26",
     "subject": "proof only, never merged: every reference run with the talk forced on, its scenes counted",
-    "pushed": true
-   },
-   {
-    "name": "feat/mission-talk-b",
-    "ahead": 50,
-    "behind": 4,
-    "date": "2026-12-26",
-    "subject": "fix(talk): in The Broken Harvest each event is spoken of by the watch it befell",
-    "pushed": false
-   },
-   {
-    "name": "feat/mission-talk-c",
-    "ahead": 42,
-    "behind": 4,
-    "date": "2026-12-26",
-    "subject": "test(talk): every role's ways out in Broken Lanterns and Market Panic",
-    "pushed": false
-   },
-   {
-    "name": "ci/battle-line",
-    "ahead": 1,
-    "behind": 2,
-    "date": "2026-12-26",
-    "subject": "ci: check run of the battle-line",
     "pushed": true
    },
    {
@@ -2874,6 +2852,30 @@
     "pushed": true
    },
    {
+    "name": "ci/battle-line-lab-fixgreen",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-26",
+    "subject": "ci: battle lab fixgreen",
+    "pushed": true
+   },
+   {
+    "name": "ci/battle-line-lab-fixmut",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-26",
+    "subject": "ci: battle lab fixmut",
+    "pushed": true
+   },
+   {
+    "name": "ci/battle-line-lab-fixred",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-26",
+    "subject": "ci: battle lab fixred",
+    "pushed": true
+   },
+   {
     "name": "ci/battle-line-lab-frames1",
     "ahead": 1,
     "behind": 0,
@@ -2983,6 +2985,22 @@
     "behind": 0,
     "date": "2026-12-26",
     "subject": "ci: battle lab plain6",
+    "pushed": true
+   },
+   {
+    "name": "ci/battle-line-lab-plain7",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-26",
+    "subject": "ci: battle lab plain7",
+    "pushed": true
+   },
+   {
+    "name": "ci/battle-line-lab-plain8",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-26",
+    "subject": "ci: battle lab plain8",
     "pushed": true
    },
    {
@@ -3122,6 +3140,22 @@
     "pushed": true
    },
    {
+    "name": "ci/battle-line-lab-screen-i",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-26",
+    "subject": "ci: battle lab screen-i",
+    "pushed": true
+   },
+   {
+    "name": "ci/battle-line-lab-screen-k",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-26",
+    "subject": "ci: battle lab screen-k",
+    "pushed": true
+   },
+   {
     "name": "ci/battle-line-lab-screen-new",
     "ahead": 1,
     "behind": 0,
@@ -3159,6 +3193,30 @@
     "behind": 0,
     "date": "2026-12-26",
     "subject": "ci: battle lab suites2",
+    "pushed": true
+   },
+   {
+    "name": "ci/battle-line-lab-suites3",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-26",
+    "subject": "ci: battle lab suites3",
+    "pushed": true
+   },
+   {
+    "name": "ci/battle-line-lab-suites4",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-26",
+    "subject": "ci: battle lab suites4",
+    "pushed": true
+   },
+   {
+    "name": "ci/battle-line-lab-suites5",
+    "ahead": 1,
+    "behind": 0,
+    "date": "2026-12-26",
+    "subject": "ci: battle lab suites5",
     "pushed": true
    },
    {

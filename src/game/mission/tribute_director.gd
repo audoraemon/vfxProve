@@ -720,7 +720,9 @@ func talk_rows() -> Array:
 func talk_cast(cast: TalkCast) -> void:
 	if quarries.is_empty():
 		return
-	cast.near[&"witness"] = safe_at
+	# The last word of a lost night: by the Treasury, or, when the player looks elsewhere, by where he looks (only one he sees is heard).
+	var at_gate := cast.eye == Vector2.INF or cast.eye.distance_to(safe_at) <= MissionTalk.WITNESS_REACH
+	cast.near[&"witness"] = safe_at if at_gate else cast.eye
 	var live := collectors()
 	var there: Array[Quarry] = []
 	for q in live:
@@ -768,7 +770,8 @@ func _talk_collectors(cast: TalkCast, there: Array[Quarry]) -> void:
 		cast.now[&"carry"] = true
 	if (pool if owner >= 0 else there).any(func(q: Quarry) -> bool: return q.state == State.WALKING and q.leg < q.stops.size()):
 		cast.now[&"round"] = true
-	for q: Quarry in (carriers if not carriers.is_empty() else pool):
+	# (once the night is lost any of them may have the last word: the one the player sees)
+	for q: Quarry in (there if ledger.lost() else (carriers if not carriers.is_empty() else pool)):
 		cast.put(&"collector", q.target)
 
 

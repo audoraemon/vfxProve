@@ -646,6 +646,7 @@ static func _freed_prayers(t) -> void:
 				break
 	for p: Person in gone:
 		_let_go(s, p)
+	_reads(t, d, "two at prayer freed")
 	var seen := FreedLog.new()
 	OS.add_logger(seen)
 	_break(d.shrines[1])
@@ -653,21 +654,34 @@ static func _freed_prayers(t) -> void:
 	t.check(seen.n == 0, "two at prayer freed, then a shrine breaks: no error (%d: %s)" % [seen.n, seen.first])
 	t.check(_all_valid(d.praying.keys()), "and nobody freed is kept at prayer")
 	t.check(_prayers_per(d) == [0, 0, 3, 3, 3, 3], "the standing shrines are topped up to three each (%s)" % [_prayers_per(d)])
-	_walk_all(t, d, "a shrine broken")
+	_let_go(s, d.praying.keys().filter(func(k) -> bool: return is_instance_valid(k))[0])
+	seen = FreedLog.new()
+	OS.add_logger(seen)
+	d._call_prayers()
+	d._tend_prayers()
+	OS.remove_logger(seen)
+	t.check(seen.n == 0 and _all_valid(d.praying.keys()), "one more freed: the topping up and the tending bring no error, and he is let go (%d: %s)" % [seen.n, seen.first])
 	_done(s)
-	# The kneelers' shrine: three of them freed, then the shrine breaks.
+	# The kneelers' shrine: one of them freed and replaced, then three freed, then the shrine breaks.
 	s = _setup()
 	d = s.d
 	_away(d)
 	for i in 5:
 		_break(d.shrines[i])
 	_run(s, BrokenLanternsDirector.DRAIN_SECONDS + 0.5)
+	_let_go(s, d.kneelers[0])
+	seen = FreedLog.new()
+	OS.add_logger(seen)
+	d._call_kneelers()
+	OS.remove_logger(seen)
+	t.check(seen.n == 0 and _all_valid(d.kneelers), "a kneeler freed: another is called in his place, no error (%d: %s)" % [seen.n, seen.first])
 	for p in d.kneelers:
 		_arrive(p, d.praying[p][1])
 	_run(s, DT)
 	var full := d.kneelers.size()
 	for p: Person in d.kneelers.slice(0, 3):
 		_let_go(s, p)
+	_reads(t, d, "three kneelers freed")
 	t.check(full == BrokenLanternsDirector.KNEELERS and d.praying_count() == full - 3 and d.kneeling_near() == full - 3,
 		"the kneelers left still count (%d, %d of %d)" % [d.praying_count(), d.kneeling_near(), full])
 	seen = FreedLog.new()
@@ -676,12 +690,12 @@ static func _freed_prayers(t) -> void:
 	OS.remove_logger(seen)
 	t.check(seen.n == 0, "then the last shrine breaks: no error (%d: %s)" % [seen.n, seen.first])
 	t.check(_all_valid(d.praying.keys()) and d.praying.size() == full - 3, "its living kneelers stay by it, the freed are let go (%d)" % d.praying.size())
-	_walk_all(t, d, "the kneelers' shrine broken")
 	_done(s)
 
 
-## Everything else of the director that walks those at prayer or the kneelers, with no error.
-static func _walk_all(t, d: BrokenLanternsDirector, when: String) -> void:
+## Every read of the director that walks those at prayer or the kneelers, the freed still in both lists: no error.
+static func _reads(t, d: BrokenLanternsDirector, when: String) -> void:
+	t.check(not _all_valid(d.praying.keys()), "(%s: still in the list)" % when)
 	var seen := FreedLog.new()
 	OS.add_logger(seen)
 	d.praying_count()
@@ -690,11 +704,8 @@ static func _walk_all(t, d: BrokenLanternsDirector, when: String) -> void:
 	d.threats()
 	d._prayer_at()
 	d._talk_prayers(TalkCast.new())
-	d._call_prayers()
-	d._tend_prayers()
-	d._call_kneelers()
 	OS.remove_logger(seen)
-	t.check(seen.n == 0, "%s: the director's other looks at them bring no error (%d: %s)" % [when, seen.n, seen.first])
+	t.check(seen.n == 0, "%s: the director's reads bring no error (%d: %s)" % [when, seen.n, seen.first])
 
 
 ## `p` is gone from the town, his body freed (as Crowd._escapes() does, but at once).

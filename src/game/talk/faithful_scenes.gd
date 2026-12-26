@@ -7,7 +7,7 @@ extends RefCounted
 
 const ROWS: Array = [
 	# --- Behind the door --------------------------------------------------------------------------------------------------------------------------
-	{"when": &"inside", "kind": &"stage", "say": [[&"home", "Blow out the candle."], [&"home", "I can't see you."], [&"home", "Good. Neither can they."]]},
+	{"when": &"inside", "kind": &"stage", "needs": [&"night"], "say": [[&"home", "Blow out the candle."], [&"home", "I can't see you."], [&"home", "Good. Neither can they."]]},
 	{"when": &"inside", "kind": &"stage", "say": [[&"home", "How many doors until ours?"], [&"home", "Don't count. Pack."]]},
 	{"when": &"inside", "kind": &"stage", "set": &"b", "say": [[&"home", "Take the bread. Leave the plates."], [&"home", "Those are my good plates."]]},
 	{"when": &"inside", "kind": &"stage", "set": &"b", "say": [[&"home", "If they ask, we're cousins."], [&"home", "We don't look like cousins."], [&"home", "Bad cousins, then."]]},
@@ -67,7 +67,8 @@ const ROWS: Array = [
 	# --- The last line ----------------------------------------------------------------------------------------------------------------------------------------------------
 	{"when": &"end_faithful_lost", "kind": &"last", "say": [[&"witness", "They only wanted to pray.", {"mood": &"sorrow"}]], "anywhere": true},
 	{"when": &"end_faithful_lost", "kind": &"last", "say": [[&"inquisitor", "That's enough. The rest will talk."]]},
-	{"when": &"end_dawn", "kind": &"last", "say": [[&"inquisitor", "Enough. We begin again after breakfast."]]},
+	{"when": &"end_dawn", "kind": &"last", "say": [[&"inquisitor", "Enough. We begin again tomorrow."]]},
+	{"when": &"end_dawn", "kind": &"last", "say": [[&"witness", "They'll be back. They always are.", {"mood": &"worry"}]], "anywhere": true},
 
 	# --- Between the moments --------------------------------------------------------------------------------------------------------------------------------------------------
 	{"when": &"inside", "kind": &"quiet", "say": [[&"home", "Shh. Boots."]]},

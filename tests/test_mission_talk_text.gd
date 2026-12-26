@@ -43,6 +43,7 @@ static func run(t) -> void:
 		_mission(t, mission[1], mission[2], moments, roles)
 		if mission[1] != TrialScenes:
 			_used(t, mission[1], moments, roles)
+		_last_words(t, mission[1])
 		_ends(t, mission[0])
 	_wishes(t)
 	_lines(t)
@@ -174,6 +175,17 @@ static func _with(words: String) -> Dictionary:
 		if (row.say as Array)[0][1] == words:
 			return row
 	return {}
+
+
+## A lost night gets its last word wherever the player looks: every ending with a last row has one of a witness, sought anywhere.
+static func _last_words(t, scenes) -> void:
+	var ends := {}
+	for row: Dictionary in scenes.ROWS:
+		if row.kind == &"last" and not row.get("won", false):
+			ends[row.when] = ends.get(row.when, false) or row.get("anywhere", false)
+	t.check(not ends.is_empty(), "a mission with last words")
+	for when: StringName in ends:
+		t.check(ends[when], "%s has a last word from anywhere" % when)
 
 
 ## Every reason a mission's night can end with may be asked for by a row.

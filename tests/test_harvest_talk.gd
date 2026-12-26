@@ -307,6 +307,14 @@ static func _gone(t) -> void:
 	Rework._load_now(s, d.targets[1])
 	Kit.free_body(s, d.carter_of(d.targets[1]))
 	t.check(_holds(d, &"hauler", []), "a freed hauler")
+	Rework._load_now(s, d.targets[2])
+	var c := d.carter_of(d.targets[2])
+	Rework._arrive(c, d.citadel_door)
+	Rework._run(s, DT * 2.0)
+	Rework._arrive(c, d.doors[d.targets[2]] + Vector2(3.0, 0.0))
+	t.check(_holds(d, &"returner", [c]), "one on his way back")
+	Kit.free_body(s, c)
+	t.check(_holds(d, &"returner", []) and not _is(d, &"back"), "a freed returner: no role, no error")
 	Rework._done(s)
 
 

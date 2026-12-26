@@ -90,6 +90,7 @@ const ROWS: Array = [
 	{"when": &"end_concord", "kind": &"last", "say": [[&"abbot", "Signed. Halcyon be praised."]]},
 	{"when": &"end_concord", "kind": &"last", "say": [[&"witness", "They signed it. Now they agree on us."]], "anywhere": true},
 	{"when": &"end_dawn", "kind": &"last", "say": [[&"captain", "Enough. We sign it tomorrow."]]},
+	{"when": &"end_dawn", "kind": &"last", "say": [[&"witness", "They never signed it. Not yet."]], "anywhere": true},
 
 	# --- Between the moments --------------------------------------------------------------------------------------------------------------------------
 	{"when": &"truce", "kind": &"quiet", "say": [[&"watch", "Don't look at him. Just walk."]]},

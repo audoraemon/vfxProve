@@ -107,6 +107,7 @@ const ROWS: Array = [
 	{"when": &"end_sermon", "kind": &"last", "needs": [&"was_first"], "say": [[&"people", "Now I'll go and ask the others."]]},
 	{"when": &"end_sermon", "kind": &"last", "say": [[&"witness", "The sermon is over. Let's go home."]], "anywhere": true},
 	{"when": &"end_dawn", "kind": &"last", "say": [[&"people", "I'm going home. He can talk alone."]]},
+	{"when": &"end_dawn", "kind": &"last", "say": [[&"witness", "We still don't agree about the sky."]], "anywhere": true},
 
 	# --- Between the moments ---------------------------------------------------------------------------------------------------------------
 	{"when": &"sermon", "kind": &"quiet", "say": [[&"priest", "They nod. Do they listen?"]]},

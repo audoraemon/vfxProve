@@ -614,7 +614,7 @@ func _talk_haulers(cast: TalkCast) -> void:
 			cast.now[&"haul"] = true
 			cast.put(&"hauler", c)
 		var b: Variant = _talk_back.get(s)
-		if not hauling_for(s) and (carters.get(s, []) as Array).has(b) and _talk_there(b) and _working(b as Person) \
+		if not hauling_for(s) and _talk_there(b) and (carters.get(s, []) as Array).has(b) and _working(b as Person) \
 				and (b as Person).ground_pos.distance_to(doors[s]) > TAKE_REACH:
 			cast.now[&"back"] = true
 			cast.put(&"returner", b)

@@ -77,6 +77,7 @@ const ROWS: Array = [
 	{"when": &"end_quota", "kind": &"last", "say": [[&"collector", "That's enough. The King will be pleased."]]},
 	{"when": &"end_quota", "kind": &"last", "say": [[&"witness", "The King has enough. This month.", {"mood": &"sorrow"}]], "anywhere": true},
 	{"when": &"end_dawn", "kind": &"last", "say": [[&"collector", "Tomorrow we knock again."]]},
+	{"when": &"end_dawn", "kind": &"last", "say": [[&"witness", "The King still wants his coin.", {"mood": &"worry"}]], "anywhere": true},
 
 	# --- Between the moments ----------------------------------------------------------------------------------------------------------------------
 	{"when": &"round", "kind": &"quiet", "say": [[&"collector", "Door, coin, door, coin."]]},

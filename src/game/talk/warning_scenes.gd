@@ -72,6 +72,7 @@ const ROWS: Array = [
 	{"when": &"end_lantern", "kind": &"last", "say": [[&"herald", "Open the doors! You must hear this!"]]},
 	{"when": &"end_lantern", "kind": &"last", "say": [[&"witness", "The Temple knows now. We all will."]], "anywhere": true},
 	{"when": &"end_dawn", "kind": &"last", "say": [[&"keeper", "And here we all are. Still here."]]},
+	{"when": &"end_dawn", "kind": &"last", "say": [[&"witness", "Somebody still has a story to tell."]], "anywhere": true},
 
 	# --- Between the moments ----------------------------------------------------------------------------------------------------------------------------
 	{"when": &"post", "kind": &"quiet", "say": [[&"watchman", "It had a tail. Did it have a tail?"]]},

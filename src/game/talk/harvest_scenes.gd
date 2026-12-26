@@ -74,6 +74,7 @@ const ROWS: Array = [
 	{"when": &"end_fed", "kind": &"last", "say": [[&"keeper", "There goes our winter.", {"mood": &"sorrow"}]]},
 	{"when": &"end_fed", "kind": &"last", "say": [[&"witness", "They have what they came for.", {"mood": &"sorrow"}]], "anywhere": true},
 	{"when": &"end_dawn", "kind": &"last", "say": [[&"keeper", "And after all that, I still smell bread."]]},
+	{"when": &"end_dawn", "kind": &"last", "say": [[&"witness", "They'll come back for the rest.", {"mood": &"worry"}]], "anywhere": true},
 
 	# --- Between the moments ----------------------------------------------------------------------------------------------------------------------------
 	{"when": &"watch", "kind": &"quiet", "say": [[&"keeper", "Don't think about soup."]]},

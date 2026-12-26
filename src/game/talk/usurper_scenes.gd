@@ -88,6 +88,7 @@ const ROWS: Array = [
 	{"when": &"end_oren", "kind": &"last", "say": [[&"witness", "Not Oren. He never hurt anyone.", {"mood": &"sorrow"}]], "anywhere": true},
 	{"when": &"end_cells", "kind": &"last", "say": [[&"warden", "In you go, Lieutenant."]]},
 	{"when": &"end_cells", "kind": &"last", "say": [[&"oren", "Somebody watch my wall."]]},
+	{"when": &"end_cells", "kind": &"last", "say": [[&"witness", "They've locked up Oren. Of all people.", {"mood": &"sorrow"}]], "anywhere": true},
 	{"when": &"end_council", "kind": &"last", "say": [[&"councillor", "It's decided. It isn't Oren."]]},
 	{"when": &"end_council", "kind": &"last", "say": [[&"witness", "Another one who shouts. Wonderful."]], "anywhere": true},
 

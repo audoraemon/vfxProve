@@ -222,9 +222,12 @@ const ROWS: Array = [
 
 	# --- The last line of a lost night ------------------------------------------------------------------------------------------------------
 	{"when": &"end_verdict", "kind": &"last", "say": [[&"magistrate", "Guilty.", {"pose": &"point"}]]},
+	{"when": &"end_verdict", "kind": &"last", "say": [[&"witness", "Guilty, they say. Poor Hesta.", {"mood": &"sorrow"}]], "anywhere": true},
 	{"when": &"end_dawn", "kind": &"last", "say": [[&"magistrate", "That's enough. I'm going home."]]},
+	{"when": &"end_dawn", "kind": &"last", "say": [[&"witness", "They never finished with Hesta."]], "anywhere": true},
 	{"when": &"end_hesta", "kind": &"last", "needs": [&"was_marched"], "say": [[&"crowd", "She's dead. Nobody even judged her.", {"mood": &"sorrow"}]]},
 	{"when": &"end_hesta", "kind": &"last", "not": [&"was_marched"], "say": [[&"witness", "She was still in there.", {"mood": &"sorrow"}]]},
+	{"when": &"end_hesta", "kind": &"last", "say": [[&"witness", "Hesta is dead. She mended my coat.", {"mood": &"sorrow"}]], "anywhere": true},
 
 	# --- Between the moments: a mark, and these words close up or under the mouse --------------------------------------------------------------
 	{"when": &"before", "kind": &"quiet", "say": [[&"accuser", "My hands are clean. Look at them."]]},

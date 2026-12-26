@@ -26,6 +26,7 @@ const MISSIONS := [
 	[preload("res://src/game/mission/prayers_board_director.gd"), preload("res://src/game/talk/prayers_scenes.gd"), {},
 		PrayersBoardDirector.PRAYERS_TALK_MOMENTS, PrayersBoardDirector.PRAYERS_TALK_ROLES],
 	[preload("res://src/game/mission/miras_house_director.gd"), preload("res://src/game/talk/miras_scenes.gd"), {}],
+	[preload("res://src/game/mission/informer_director.gd"), preload("res://src/game/talk/informer_scenes.gd"), {}],
 ]
 
 
@@ -188,6 +189,7 @@ static func _def(director) -> MissionDef:
 		SilenceWitnessDirector: return MissionBook.silence_witness()
 		PrayersBoardDirector: return TierBook.board("first_prayers")
 		MirasHouseDirector: return MissionBook.miras_house()
+		InformerDirector: return MissionBook.informer()
 	return director.make_def()
 
 

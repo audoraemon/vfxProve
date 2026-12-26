@@ -345,6 +345,7 @@ const SUITES := [
 	"res://tests/test_prayers_talk.gd",
 	"res://tests/test_miras_talk.gd",
 	"res://tests/test_informer_talk.gd",
+	"res://tests/test_tribute_talk.gd",
 	"res://tests/test_wish_talk.gd",
 	"res://tests/test_mission_talk_text.gd",
 	"res://tests/test_talk_loud.gd",

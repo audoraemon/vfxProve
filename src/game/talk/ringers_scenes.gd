@@ -13,7 +13,8 @@ const ROWS: Array = [
 	{"when": &"waiting", "kind": &"stage", "set": &"b", "say": [[&"post", "Stay close to me when we run."], [&"post", "You run like my grandmother."]]},
 	{"when": &"waiting", "kind": &"stage", "set": &"c", "say": [[&"post", "I saw something from the window."], [&"post", "Then don't look out of the window."]]},
 	{"when": &"waiting", "kind": &"stage", "set": &"c", "say": [[&"post", "Say the prayer again."], [&"post", "I only know the first line."]]},
-	{"when": &"waiting", "kind": &"stage", "set": &"street", "say": [[&"bystander", "They're whispering in that tower."], [&"bystander2", "Soldiers always whisper."],
+	{"when": &"waiting", "kind": &"stage", "set": &"street", "not": [&"set_out", &"run", &"alone", &"relay", &"queue", &"climb"],
+		"say": [[&"bystander", "They're whispering in that tower."], [&"bystander2", "Watchmen always whisper."],
 		[&"bystander", "Not about boots."]]},
 
 	# --- At the door, and running --------------------------------------------------------------------------------------------------------------
@@ -26,7 +27,7 @@ const ROWS: Array = [
 	{"when": &"run", "kind": &"stage", "set": &"street", "say": [[&"bystander", "Look at them run."], [&"bystander2", "I don't like it when they run."]]},
 	{"when": &"alone", "kind": &"react", "say": [[&"ringer", "Where are the others? Where are you?!", {"mood": &"fear"}]]},
 	{"when": &"alone", "kind": &"react", "say": [[&"ringer", "They were right behind me.", {"mood": &"fear"}]]},
-	{"when": &"relay", "kind": &"react", "say": [[&"ringer", "The rope is mine now! Move!", {"mood": &"fear"}]]},
+	{"when": &"relay", "kind": &"react", "say": [[&"ringer", "Then I'll ring it! Move!", {"mood": &"fear"}]]},
 	{"when": &"relay", "kind": &"react", "say": [[&"ringer", "He's down. The bell. The bell!", {"mood": &"fear"}]]},
 
 	# --- At the bell -------------------------------------------------------------------------------------------------------------------------------
@@ -34,7 +35,7 @@ const ROWS: Array = [
 	{"when": &"queue", "kind": &"react", "say": [[&"ringer", "One rope for all of us. Who planned this?"]]},
 	{"when": &"climb", "kind": &"react", "say": [[&"mate", "Climb! Don't look down!"]]},
 	{"when": &"climb", "kind": &"react", "say": [[&"mate", "Is he up yet?"], [&"mate2", "He's as slow as a priest."]]},
-	{"when": &"climb", "kind": &"react", "say": [[&"bystander", "Who is that on the tower?"], [&"bystander2", "That's not the bellkeeper."]]},
+	{"when": &"climb", "kind": &"react", "say": [[&"bystander", "Who is that on the tower?"], [&"bystander2", "Somebody in a hurry."]]},
 	{"when": &"after_climb", "kind": &"react", "not": [&"tolled"], "say": [[&"bystander", "The bell never rang."], [&"bystander2", "Good. Or is it bad?"]]},
 	{"when": &"called", "kind": &"react", "say": [[&"keeper", "Now they want me? Now?"]]},
 	{"when": &"called", "kind": &"react", "say": [[&"keeper", "It's my bell. I'll ring it properly."]]},
@@ -44,10 +45,12 @@ const ROWS: Array = [
 	# --- The toll, and the man who runs on ------------------------------------------------------------------------------------------------------------
 	{"when": &"tolled", "kind": &"react", "say": [[&"bystander", "The bell! What does it mean?", {"mood": &"fear"}], [&"bystander2", "It means go inside.", {"mood": &"fear"}]]},
 	{"when": &"tolled", "kind": &"react", "say": [[&"mate", "He did it! He rang it!"]]},
-	{"when": &"herald", "kind": &"react", "say": [[&"herald", "I rang it. Now the Temple must open."]]},
-	{"when": &"herald", "kind": &"react", "say": [[&"herald", "My ears! Which way is the Temple?"]]},
-	{"when": &"herald", "kind": &"stage", "say": [[&"bystander", "Was that you up there?"], [&"herald", "What? I can't hear you."]]},
+	{"when": &"herald", "kind": &"react", "needs": [&"tolled"], "say": [[&"herald", "I rang it. Now the Temple must open."]]},
+	{"when": &"herald", "kind": &"react", "needs": [&"tolled"], "say": [[&"herald", "My ears! Which way is the Temple?"]]},
+	{"when": &"herald", "kind": &"stage", "needs": [&"tolled"], "say": [[&"bystander", "Was that you up there?"], [&"herald", "What? I can't hear you."]]},
 	{"when": &"herald", "kind": &"stage", "say": [[&"herald", "Halcyon will know what to do. He must."]]},
+	{"when": &"herald", "kind": &"stage", "set": &"head", "needs": [&"tolled"], "say": [[&"herald", "The bell is still ringing in my head."]]},
+	{"when": &"herald", "kind": &"stage", "set": &"head", "needs": [&"tolled"], "say": [[&"herald", "Everyone heard it. I hope he did too."]]},
 
 	# --- One post after another has failed ----------------------------------------------------------------------------------------------------------------
 	{"when": &"one_stopped", "kind": &"stage", "not": [&"tolled"], "say": [[&"post", "Listen."], [&"post", "I hear nothing."], [&"post", "That's what I mean."]]},
@@ -60,12 +63,12 @@ const ROWS: Array = [
 	{"when": &"known", "kind": &"react", "say": [[&"bystander", "Can it hear the bell too?", {"mood": &"fear"}]]},
 
 	# --- After the win ----------------------------------------------------------------------------------------------------------------------------------------
-	{"when": &"won", "kind": &"stage", "say": [[&"bystander", "Was somebody going to ring?"], [&"bystander2", "I heard boots. Then I didn't."]]},
+	{"when": &"won", "kind": &"stage", "not": [&"tolled"], "say": [[&"bystander", "Was somebody going to ring?"], [&"bystander2", "I heard boots. Then I didn't."]]},
 	{"when": &"won", "kind": &"stage", "say": [[&"offduty", "I only carried the lantern."]]},
 	{"when": &"won", "kind": &"stage", "say": [[&"keeper", "Nobody is on my rope. Good."]]},
 
 	# --- The last line of a lost night ----------------------------------------------------------------------------------------------------------------------------
-	{"when": &"end_lantern", "kind": &"last", "say": [[&"herald", "Did you hear it? Then hear me!"]]},
+	{"when": &"end_lantern", "kind": &"last", "needs": [&"tolled"], "say": [[&"herald", "Did you hear it? Then hear me!"]]},
 	{"when": &"end_lantern", "kind": &"last", "say": [[&"witness", "First the bell. Now the Temple."]]},
 	{"when": &"end_dawn", "kind": &"last", "say": [[&"keeper", "My rope. Now I may ring again."]]},
 

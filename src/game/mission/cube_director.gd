@@ -100,7 +100,8 @@ var layer: CubeLayer
 
 var _grid: WalkGrid
 var _art: CubeArt
-var _routes: Array[PackedVector2Array] = [PackedVector2Array(), PackedVector2Array()]
+## One drawn route an entrance, in entrance order.
+var _routes: Array[PackedVector2Array] = []
 var _forced_lit := false
 ## The Cube's sound (look and listen only).
 var _snd: CubeSound
@@ -131,6 +132,7 @@ func _begin() -> void:
 	raised.clear()
 	for i in maze.slots().size():
 		raised.append(false)
+	_routes.resize(maze.entrance_spawns().size())
 	if crowd != null:
 		_grid = crowd.walk_grid()
 		crowd.flee_rule = _flee_rule
@@ -295,7 +297,7 @@ func _wave_over() -> bool:
 	return not _groups.is_empty() and _to_come.is_empty() and parties().is_empty()
 
 
-## Where the party of entrance `k` (0 west, 1 east) walks now: the walk grid's way from its spawn to the tree. Empty with no grid.
+## Where the party of entrance `k` walks now: the walk grid's way from its spawn to the tree. Empty with no grid.
 func route(k: int) -> PackedVector2Array:
 	return _routes[k] if k >= 0 and k < _routes.size() else PackedVector2Array()
 
@@ -633,13 +635,25 @@ func hud_lines() -> PackedStringArray:
 	return out
 
 
+## Entrance names as one phrase: "WEST", "WEST AND EAST", "WEST, EAST AND NORTH".
+static func sides(names: Array) -> String:
+	if names.size() < 2:
+		return "" if names.is_empty() else String(names[0])
+	return "%s AND %s" % [", ".join(PackedStringArray(names.slice(0, -1))), names.back()]
+
+
 ## The Plan's line about the next wave: how many groups and soldiers, and from where.
 func next_line() -> String:
 	var groups := _wave(parties_sent)
 	var men := 0
 	for g in groups:
 		men += int(g.soldiers)
-	var side := "WEST AND EAST" if next_entrances().size() > 1 else ("WEST" if next_entrance() == 0 else "EAST")
+	var doors := next_entrances()
+	doors.sort()
+	var names := []
+	for k: int in doors:
+		names.append(maze.entrance_name(k))
+	var side := sides(names)
 	return NEXT_LINE % [groups.size(), men, side] if groups.size() > 1 else NEXT_ONE % [men, side]
 
 
@@ -835,7 +849,7 @@ func _gate_cells(i: int) -> Rect2:
 	return (maze.slots()[i].rect as Rect2).grow(WalkGrid.CELL * 0.5)
 
 
-## The two routes drawn on the floor, from the grid as it stands.
+## The routes drawn on the floor, one an entrance, from the grid as it stands.
 func _refresh() -> void:
 	if _grid != null and maze != null:
 		var spawns := maze.entrance_spawns()

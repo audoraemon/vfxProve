@@ -1,7 +1,7 @@
 class_name CubeMaze
 extends RefCounted
 ## The Cube's Tier 1 layout as data (Cube Awaken §4, §7.1): a 12 x 12 overgrown maze of 3.5-wide corridors (4.5 pitch, 1.0 walls)
-## round the tree's court, two entrances in the outer wall (0 west, 1 east), seven gate slots (five shortcuts a raised gate closes and
+## round the tree's court, the chamber's entrances in the outer wall (The Sapling: 0 west, 1 east), seven gate slots (five shortcuts a raised gate closes and
 ## one on each entrance's own way), two Believer Gates near the court, a ring of eight seats and the counter-ritual stone.
 ## The seeded RNG runs only while the layout is built, once per chamber; reachability is judged on the maze's own cell graph.
 ## Every wall edge sits on a half-cell (0.5) line, so WalkGrid blockers grown 0.25 per side leave corridors 3.0 wide.
@@ -10,6 +10,8 @@ const SEARCH_TRIES := 200
 const SEAT_RADIUS := 2.6
 const STONE_SOUTH := 3.4
 const MIN_GAIN := 1.5
+## Half the width of the walkable lane outside an entrance, out to the map's edge.
+const LANE_HALF := 8.0
 
 static var _cache := {}
 
@@ -18,8 +20,9 @@ var _n := 12
 var _pitch := 4.5
 var _wall := 1.0
 var _origin := Vector2(-27, -27)
-var _entrance_w := Vector2i(0, 2)
-var _entrance_e := Vector2i(11, 9)
+## The entrances' cells and sides, in entrance order (CubeChamber.entrances).
+var _entrances: Array[Vector2i] = []
+var _sides: Array[StringName] = []
 ## Interior wall present on an edge: key Vector3i(x, y, dir), dir 0 = east side of cell, 1 = south side.
 var _walls := {}
 var _slots: Array[Dictionary] = []
@@ -60,34 +63,80 @@ func walls() -> Array[Rect2]:
 	for i in _n:
 		var top := _cell_origin(Vector2i(i, 0))
 		var bottom := _cell_origin(Vector2i(i, _n - 1))
-		out.append(Rect2(top.x - h, top.y - h, _pitch + _wall, _wall))
-		out.append(Rect2(bottom.x - h, bottom.y + _pitch - h, _pitch + _wall, _wall))
+		if not _door(&"north", Vector2i(i, 0)):
+			out.append(Rect2(top.x - h, top.y - h, _pitch + _wall, _wall))
+		if not _door(&"south", Vector2i(i, _n - 1)):
+			out.append(Rect2(bottom.x - h, bottom.y + _pitch - h, _pitch + _wall, _wall))
 		var left := _cell_origin(Vector2i(0, i))
 		var right := _cell_origin(Vector2i(_n - 1, i))
-		if i != _entrance_w.y:
+		if not _door(&"west", Vector2i(0, i)):
 			out.append(Rect2(left.x - h, left.y - h, _wall, _pitch + _wall))
-		if i != _entrance_e.y:
+		if not _door(&"east", Vector2i(_n - 1, i)):
 			out.append(Rect2(right.x + _pitch - h, right.y - h, _wall, _pitch + _wall))
 	# Lane walls close the strip between the maze and the map's edge on both sides of each entrance (snapped to the 0.5 grid).
 	var spawns := entrance_spawns()
 	var maze_end := _origin.x + _n * _pitch
-	for which in 2:
-		var sy := spawns[which].y
-		var map: Rect2 = chamber.map
-		var x0 := map.position.x if which == 0 else maze_end + h
-		var w := (_origin.x - h) - map.position.x if which == 0 else map.end.x - x0
-		for dy: float in [-8.0, 8.0]:
-			out.append(Rect2(x0, snappedf(sy + dy - h, 0.5), w, _wall))
+	var map: Rect2 = chamber.map
+	for k in spawns.size():
+		var near := _sides[k] == &"west" or _sides[k] == &"north"
+		for d: float in [-LANE_HALF, LANE_HALF]:
+			if _sides[k] == &"west" or _sides[k] == &"east":
+				var x0 := map.position.x if near else maze_end + h
+				var w := (_origin.x - h) - map.position.x if near else map.end.x - x0
+				out.append(Rect2(x0, snappedf(spawns[k].y + d - h, 0.5), w, _wall))
+			else:
+				var y0 := map.position.y if near else maze_end + h
+				var len := (_origin.y - h) - map.position.y if near else map.end.y - y0
+				out.append(Rect2(snappedf(spawns[k].x + d - h, 0.5), y0, _wall, len))
 	return out
 
 
-## Where marchers appear: just outside the outer wall, in line with the entrance corridor. [west, east].
+## Where marchers appear: just outside the outer wall, in line with the entrance corridor. One an entrance, in entrance order.
 func entrance_spawns() -> Array[Vector2]:
 	var map: Rect2 = chamber.map
-	return [Vector2(map.position.x + 1.5, _cell_centre(_entrance_w).y), Vector2(map.end.x - 1.5, _cell_centre(_entrance_e).y)]
+	var out: Array[Vector2] = []
+	for k in _entrances.size():
+		var c := _cell_centre(_entrances[k])
+		match _sides[k]:
+			&"west": out.append(Vector2(map.position.x + 1.5, c.y))
+			&"east": out.append(Vector2(map.end.x - 1.5, c.y))
+			&"north": out.append(Vector2(c.x, map.position.y + 1.5))
+			&"south": out.append(Vector2(c.x, map.end.y - 1.5))
+	return out
 
 
-## Indices 0-2 are the first shortcuts, 3 the west entrance's route slot, then the further shortcuts and last the east entrance's route slot.
+## The cells the entrances open into, in entrance order.
+func entrance_cells() -> Array[Vector2i]:
+	return _entrances.duplicate()
+
+
+## The side of the outer wall entrance `k` is in: &"west", &"east", &"north" or &"south".
+func entrance_side(k: int) -> StringName:
+	return _sides[k]
+
+
+## Its side in the HUD's words.
+func entrance_name(k: int) -> String:
+	return String(_sides[k]).to_upper()
+
+
+## The walkable strip outside each entrance, out to the map's edge, in entrance order.
+func lanes() -> Array[Rect2]:
+	var map: Rect2 = chamber.map
+	var half := _n * _pitch * 0.5
+	var spawns := entrance_spawns()
+	var out: Array[Rect2] = []
+	for k in spawns.size():
+		var at := spawns[k]
+		match _sides[k]:
+			&"west": out.append(Rect2(map.position.x, at.y - LANE_HALF, -half - map.position.x, LANE_HALF * 2.0))
+			&"east": out.append(Rect2(half, at.y - LANE_HALF, map.end.x - half, LANE_HALF * 2.0))
+			&"north": out.append(Rect2(at.x - LANE_HALF, map.position.y, LANE_HALF * 2.0, -half - map.position.y))
+			&"south": out.append(Rect2(at.x - LANE_HALF, half, LANE_HALF * 2.0, map.end.y - half))
+	return out
+
+
+## Indices 0-2 are the first shortcuts, 3 entrance 0's route slot, then the further shortcuts and last the other entrances' route slots in order.
 func slots() -> Array[Dictionary]:
 	return _slots
 
@@ -130,7 +179,7 @@ func gate_steps_with(raised: Array) -> Array[int]:
 	return out
 
 
-## Cells from each entrance to the court over the open edges with these slots raised: [west, east]; -1 where it cannot reach.
+## Cells from each entrance to the court over the open edges with these slots raised, in entrance order; -1 where it cannot reach.
 func steps_with(raised: Array) -> Array[int]:
 	return _entrance_steps(_raised_edges(raised))
 
@@ -139,7 +188,7 @@ func steps_with(raised: Array) -> Array[int]:
 func _entrance_steps(shut: Dictionary) -> Array[int]:
 	var d := _bfs_court(shut)
 	var out: Array[int] = []
-	for e: Vector2i in [_entrance_w, _entrance_e]:
+	for e in _entrances:
 		out.append(int(d[e]) if d.has(e) else -1)
 	return out
 
@@ -196,6 +245,17 @@ func _build(c: CubeChamber, seed_value: int) -> CubeMaze:
 	_slots.clear()
 	_believer.clear()
 	_seats.clear()
+	_entrances.clear()
+	_sides.clear()
+	for door: Dictionary in c.entrances:
+		var side: StringName = door.side
+		var at := int(door.at)
+		_sides.append(side)
+		match side:
+			&"west": _entrances.append(Vector2i(0, at))
+			&"east": _entrances.append(Vector2i(_n - 1, at))
+			&"north": _entrances.append(Vector2i(at, 0))
+			&"south": _entrances.append(Vector2i(at, _n - 1))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	for x in _n:
@@ -254,7 +314,9 @@ func _build(c: CubeChamber, seed_value: int) -> CubeMaze:
 			_walls[e] = false
 			var now := _entrance_steps(shut)
 			_walls[e] = true
-			var gain := (base[0] - now[0]) + (base[1] - now[1])
+			var gain := 0
+			for k in base.size():
+				gain += base[k] - now[k]
 			if gain > best_gain:
 				best_gain = gain
 				best_edge = e
@@ -264,24 +326,24 @@ func _build(c: CubeChamber, seed_value: int) -> CubeMaze:
 		_walls[best_edge] = false
 		chosen.append(_edge_mid(best_edge))
 		cuts.append({"edge": best_edge, "rect": _rect_of_edge(best_edge), "at": _edge_mid(best_edge), "kind": "shortcut"})
-	# The route slots: a corridor on each entrance's own way to the court, at 40% of it (the west one keeps its old place, slot 3).
+	# The route slots: a corridor on each entrance's own way to the court, at 40% of it (the first one keeps its old place, slot 3).
 	for i in cuts.size():
 		if i == 3:
-			_slots.append(_route_slot(tree.parent, _entrance_w))
+			_slots.append(_route_slot(tree.parent, _entrances[0]))
 		_slots.append(cuts[i])
-	if c.route_slots > 1:
-		# The east one stands on the road the east party walks once the player has shut the two shortcuts that lengthen it most, so it is
-		# a further answer there and not a gate on a road nobody takes.
+	# The further ones stand on the road that entrance's party walks once the player has shut the two shortcuts that lengthen it most, so each
+	# is a further answer there and not a gate on a road nobody takes.
+	for k in range(1, mini(c.route_slots, _entrances.size())):
 		var pair := {}
 		var longest := -1
 		for a in cuts.size():
 			for b in a:
 				var shut := {cuts[a].edge: true, cuts[b].edge: true}
-				var len := _entrance_steps(shut)[1]
+				var len := _entrance_steps(shut)[k]
 				if len > longest:
 					longest = len
 					pair = shut
-		_slots.append(_route_slot(_bfs_full(_court_cells(), pair).parent, _entrance_e))
+		_slots.append(_route_slot(_bfs_full(_court_cells(), pair).parent, _entrances[k]))
 	_make_believer_gates()
 	_make_seats()
 	ok = _valid()
@@ -358,10 +420,13 @@ func _valid() -> bool:
 	var best := 0.0
 	for set: Array in legal:
 		var s := steps_with(set)
-		best = maxf(best, minf(float(s[0]) / float(open[0]), float(s[1]) / float(open[1])))
+		var worst := INF
+		for k in s.size():
+			worst = minf(worst, float(s[k]) / float(open[k]))
+		best = maxf(best, worst)
 	if best < MIN_GAIN:
 		return false
-	var nearest := mini(open[0], open[1])
+	var nearest: int = open.min()
 	for g in _believer:
 		if steps_from(g) >= nearest:
 			return false
@@ -369,6 +434,14 @@ func _valid() -> bool:
 
 
 # --- cells ----------------------------------------------------------------------------------------------------------------------
+
+## Whether the outer wall is open on `side` of cell `c`.
+func _door(side: StringName, c: Vector2i) -> bool:
+	for k in _entrances.size():
+		if _sides[k] == side and _entrances[k] == c:
+			return true
+	return false
+
 
 func _cell_origin(c: Vector2i) -> Vector2:
 	return _origin + Vector2(c) * _pitch

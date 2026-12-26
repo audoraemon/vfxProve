@@ -275,7 +275,9 @@ func _lane_spot(i: int) -> Vector2:
 	var d := _d
 	var base := d.maze.entrance_spawns()[_entrance]
 	var off := (float(i) - float(_order.size() - 1) * 0.5) * LANE_GAP
-	return d.snap(base + Vector2(0.0, off))
+	var side := d.maze.entrance_side(_entrance)
+	var across := Vector2(off, 0.0) if side == &"north" or side == &"south" else Vector2(0.0, off)
+	return d.snap(base + across)
 
 
 func _march() -> void:

@@ -634,8 +634,15 @@ func setup(m: CubeMaze) -> CubeArt:
 	void_node.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	add_child(void_node)
 	_build_chunks()
-	_add_part(&"arch", 0, Vector2(-maze_half(), maze.entrance_spawns()[0].y))
-	_add_part(&"arch", 1, Vector2(maze_half(), maze.entrance_spawns()[1].y))
+	var spawns := maze.entrance_spawns()
+	for k in spawns.size():
+		var at := Vector2(maze_half(), maze_half())
+		match maze.entrance_side(k):
+			&"west": at = Vector2(-at.x, spawns[k].y)
+			&"east": at = Vector2(at.x, spawns[k].y)
+			&"north": at = Vector2(spawns[k].x, -at.y)
+			&"south": at = Vector2(spawns[k].x, at.y)
+		_add_part(&"arch", k, at)
 	for i in maze.slots().size():
 		var p := _add_part(&"gate", i, (maze.slots()[i].rect as Rect2).get_center())
 		p.on = false
@@ -1566,12 +1573,8 @@ class Floor extends Node2D:
 			draw_colored_polygon(CubeArt._poly(m), CubeArt.VOID_BLUE)
 			_stars(m, half)
 		# The floor, and the entrance lanes (the walkable strips from each arch out to the map's edge, between the lane walls).
-		var spawns := art.maze.entrance_spawns()
 		var lanes: Array[Rect2] = [floor_rect]
-		for which in 2:
-			var x0 := m.position.x if which == 0 else half
-			var w := (-half - m.position.x) if which == 0 else (m.end.x - half)
-			lanes.append(Rect2(x0, spawns[which].y - 8.0, w, 16.0))
+		lanes.append_array(art.maze.lanes())
 		# The aqueduct under the floor's near edges (south and east), the clouds showing through its arches; the floors cover what
 		# hangs behind a neighbour.
 		var arcade := CubeArt.texture("arcade")

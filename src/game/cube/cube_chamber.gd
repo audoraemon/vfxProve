@@ -28,6 +28,9 @@ var stones := 4
 ## Gate slots (first review, 2026-12-24: seven, was four): the shortcuts a raised gate closes, and one on each entrance's own way.
 var shortcuts := 5
 var route_slots := 2
+## The doors in the outer wall, in entrance order (west 0, east 1, north 2, south 3 in every chamber): `side`, and `at`, the row of its corridor
+## (the column for north and south).
+var entrances: Array[Dictionary] = [{"side": &"west", "at": 2}, {"side": &"east", "at": 9}]
 var dawn := 360.0
 var full_seconds := 240.0
 ## Might the Believer Gate switch costs in the Fight (§6.4): 3, so a level-10 Tier 1 god (6 Might) can reach the escape twice over a night.

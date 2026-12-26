@@ -1,4 +1,5 @@
 extends FxTimeline
+const BPX16 := preload("res://src/core/bench_prof.gd")
 ## Nuclear Nova: telegraph -> warhead descent -> impact core swells slowly -> blast accelerates outward
 ## -> mushroom smoke, crater and fallout zone.
 
@@ -27,6 +28,13 @@ class Warhead:
 	const HOTTER := Color("fff0c0")
 
 	func _draw() -> void:
+		var t__ := BPX16.begin()
+		_draw__raw()
+		BPX16.add(&"d:nuclear_nova/in", t__)
+		BPX16.count(&"nd:nuclear_nova/in")
+
+
+	func _draw__raw() -> void:
 		# Local +y points along the fall direction; nose at bottom.
 		draw_rect(Rect2(-4, -16, 8, 20), BODY)
 		draw_rect(Rect2(-4, -16, 3, 20), BODY_HI)

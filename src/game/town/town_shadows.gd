@@ -1,5 +1,6 @@
 class_name TownShadows
 extends Node2D
+const BPX131 := preload("res://src/core/bench_prof.gd")
 ## The cast shadows of the DAY and NIGHT looks (Town.Look). Round 5: every standing structure with a sprite casts a
 ## shadow mask baked from the still it shows (bake_mask(): each opaque texel h px above its footprint's front edge
 ## stamps the ground point that edge point + SUN * h, and the footprint's diamond is filled), so the shadow starts at
@@ -83,6 +84,13 @@ class SilhouetteCanvas extends Node2D:
 	var quads := {}
 
 	func _draw() -> void:
+		var t__ := BPX131.begin()
+		_draw__raw()
+		BPX131.add(&"d:town_shadows/in", t__)
+		BPX131.count(&"nd:town_shadows/in")
+
+
+	func _draw__raw() -> void:
 		TownShadows.paint_silhouettes(self, quads)
 
 

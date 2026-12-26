@@ -1,5 +1,6 @@
 class_name WarFlags
 extends Node2D
+const BPX163 := preload("res://src/core/bench_prof.gd")
 ## The War Field's banners (polish lane M): the god's banner the survivors raise on a win, Halcyon's sun banner that goes up over the gate on a loss, and the
 ## banner a routing squad drops. Drawn in code in the field's pixel style (a 1 px pole, cloth in 1 px columns that ripple, a dark edge, one emblem), so there
 ## is no art file to carry: at most CAP flags live in one node and one `_draw` pass. The raise runs on real time (Engine.time_scale divided out), so the ending's
@@ -92,6 +93,12 @@ func risen(i: int) -> float:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX163.begin()
+	_process__raw(delta)
+	BPX163.add(&"p:war_flags", t__)
+
+
+func _process__raw(delta: float) -> void:
 	step(delta / maxf(Engine.time_scale, 0.05))
 
 
@@ -108,6 +115,13 @@ func step(delta: float) -> void:
 
 
 func _draw() -> void:
+	var t__ := BPX163.begin()
+	_draw__raw()
+	BPX163.add(&"d:war_flags", t__)
+	BPX163.count(&"nd:war_flags")
+
+
+func _draw__raw() -> void:
 	if _kind.is_empty():
 		return
 	draws += 1

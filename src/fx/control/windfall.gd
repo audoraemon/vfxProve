@@ -1,5 +1,6 @@
 class_name WindfallFx
 extends FxTimeline
+const BPX34 := preload("res://src/core/bench_prof.gd")
 ## Windfall (Passage, Tier I): a load from somewhere else, dropped out of the sky in a line. Aimed by a drag: the line
 ## is LENGTH long along it, centred on the press, SEG wide -- a low wall of junk, SEGMENTS heaps of it. A portal opens
 ## in the sky over the line (PORTAL_H px up) and the pieces come out of it one after another, GAP apart, each FLIGHT
@@ -934,10 +935,23 @@ class Heap extends Node2D:
 	var pieces: Array = []
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX34.begin()
+		_process__raw(_delta)
+		BPX34.add(&"p:windfall/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		if fx != null and fx.t <= fx.last_land() + 0.1:
 			queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX34.begin()
+		_draw__raw()
+		BPX34.add(&"d:windfall/in", t__)
+		BPX34.count(&"nd:windfall/in")
+
+
+	func _draw__raw() -> void:
 		var now := fx.t if fx != null else INF
 		for g in pieces:
 			if float(g.get("land_t", 0.0)) <= now:
@@ -966,12 +980,25 @@ class Load extends Node2D:
 	var fx: WindfallFx
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX34.begin()
+		_process__raw(_delta)
+		BPX34.add(&"p:windfall/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		if fx.t >= fx.last_land() + 0.05:
 			queue_free()
 			return
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX34.begin()
+		_draw__raw()
+		BPX34.add(&"d:windfall/in", t__)
+		BPX34.count(&"nd:windfall/in")
+
+
+	func _draw__raw() -> void:
 		var from := fx.portal_screen()
 		var flying := []
 		for g in fx._order:
@@ -1009,12 +1036,25 @@ class Meteor extends Node2D:
 			_rock.append(Vector2(cos(a), sin(a) * 0.88) * rng.randf_range(0.78, 1.0))
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX34.begin()
+		_process__raw(_delta)
+		BPX34.add(&"p:windfall/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		if fx.t >= fx._meteor_leave + M_FLIGHT or not fx._meteor_pending and fx.t > fx._meteor_leave:
 			queue_free()
 			return
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX34.begin()
+		_draw__raw()
+		BPX34.add(&"d:windfall/in", t__)
+		BPX34.count(&"nd:windfall/in")
+
+
+	func _draw__raw() -> void:
 		var leave := fx._meteor_leave
 		if fx.t < leave - M_SWELL:
 			return
@@ -1094,11 +1134,24 @@ class Boulder extends Node2D:
 			_bits.append([Vector2(cos(a) * d, sin(a) * d * 0.5), rng.randf_range(2.0, 4.5), rng.randi() % 4])
 
 	func _process(delta: float) -> void:
+		var t__ := BPX34.begin()
+		_process__raw(delta)
+		BPX34.add(&"p:windfall/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		if _age < 6.0:
 			_age += delta
 			queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX34.begin()
+		_draw__raw()
+		BPX34.add(&"d:windfall/in", t__)
+		BPX34.count(&"nd:windfall/in")
+
+
+	func _draw__raw() -> void:
 		var half := Iso.radius_to_screen(BOULDER * 0.5)
 		var w := half.x * 0.78
 		var h := w * 0.85
@@ -1145,12 +1198,25 @@ class Portal extends Node2D:
 	var closes := 1.0
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX34.begin()
+		_process__raw(_delta)
+		BPX34.add(&"p:windfall/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		if fx.t >= closes + T_CLOSE:
 			queue_free()
 			return
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX34.begin()
+		_draw__raw()
+		BPX34.add(&"d:windfall/in", t__)
+		BPX34.count(&"nd:windfall/in")
+
+
+	func _draw__raw() -> void:
 		var age := fx.t - opens
 		if age < 0.0:
 			return

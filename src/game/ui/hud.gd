@@ -1,5 +1,7 @@
 class_name Hud
 extends Control
+const BPFhud := preload("res://src/core/bench_prof.gd")
+const BPX140 := preload("res://src/core/bench_prof.gd")
 ## The in-mission HUD (spec §5): the clock above, the objectives to the left, the city's state to the right,
 ## banners across the middle, Cael's lines (v0.10 M5, spec §5.2: what a Night 2 director has him say) on a plate of their
 ## own under them, and the slots below (v0.08: no Divine Power bar -- none is spent in a mission). A mission
@@ -211,7 +213,7 @@ var _caption := ""
 ## every frame while the rest of the HUD stays a still picture (a whole-HUD redraw a frame cost Last Judgement, which
 ## always tags its Citadel, ~0.7 ms). It redraws only when what it shows has changed (_tag_signature()).
 var _tag_layer: Control
-var _tags_drawn := ""
+var _tags_drawn := []
 ## The pause menu is up over this HUD (set_pause_hidden): the map's tags and Cael's plate stay out of sight, so no word of theirs shows through or beside the menu's buttons.
 var _pause_hidden := false
 ## What the drawing helpers draw on: the HUD, or the tag layer while it draws (_draw_tag_layer()).
@@ -326,12 +328,18 @@ func _on_scale(_lay: Dictionary) -> void:
 
 func _relayout() -> void:
 	_drawn = ""
-	_tags_drawn = ""
+	_tags_drawn = []
 	_name_lines.clear()
 	queue_redraw()
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX140.begin()
+	_process__raw(delta)
+	BPX140.add(&"p:hud", t__)
+
+
+func _process__raw(delta: float) -> void:
 	advance(delta)
 
 
@@ -414,6 +422,14 @@ func objective_text() -> String:
 ## The objective panel of a mission without a score (v0.08), as [text, mark] rows: each primary objective with a line
 ## to show (mark ""), then each bonus -- "ok" while it holds, "x" once it has failed.
 func objective_rows() -> Array:
+	var t__ := BPFhud.begin()
+	var r__: Array = objective_rows__hud()
+	BPFhud.add(&"f:hud.objective_rows", t__)
+	BPFhud.count(&"nf:hud.objective_rows")
+	return r__
+
+
+func objective_rows__hud() -> Array:
 	var rows := []
 	var war := not _war().is_empty()
 	var room := _war_room() if war else 0.0
@@ -633,6 +649,14 @@ static func hint_width(lines: PackedStringArray) -> float:
 ## The events plate's rectangle on a screen `w` wide (v0.10 M6; factored out of _draw_events() so the how-to-win plate can
 ## keep clear of it): centred under the clock, `Rect2()` when it has no rows.
 func events_rect(w: float) -> Rect2:
+	var t__ := BPFhud.begin()
+	var r__: Rect2 = events_rect__hud(w)
+	BPFhud.add(&"f:hud.events_rect", t__)
+	BPFhud.count(&"nf:hud.events_rect")
+	return r__
+
+
+func events_rect__hud(w: float) -> Rect2:
 	if _frame_events != null and w == _view().x:
 		return _frame_events
 	var rows := event_rows()
@@ -793,6 +817,14 @@ func _wishes_plate(hint: Rect2) -> Rect2:
 ## drawn whenever the HUD is -- the tour's caption and the night's end leave them -- so it is empty only while none has anything to show.
 ## The tags' keepout (_draw_tags()).
 func stack_rect() -> Rect2:
+	var t__ := BPFhud.begin()
+	var r__: Rect2 = stack_rect__hud()
+	BPFhud.add(&"f:hud.stack_rect", t__)
+	BPFhud.count(&"nf:hud.stack_rect")
+	return r__
+
+
+func stack_rect__hud() -> Rect2:
 	if _rules == null or _rules.mission == null or intro or rite_plate_up():
 		return Rect2()  # v0.11.1: the stack is not drawn during the intro, so it keeps nothing clear (nor under a rite's win plate, god P3)
 	var right := 0.0
@@ -921,6 +953,14 @@ func believer_tags() -> Array[MapTag]:
 ## Everything on the map's tag layer (v0.11 M1): the director's tags, then the wishes' (spec §5.1), so a crowded view keeps
 ## the mission's own labels.
 func all_tags(with_believers := true) -> Array[MapTag]:
+	var t__ := BPFhud.begin()
+	var r__: Array[MapTag] = all_tags__hud(with_believers)
+	BPFhud.add(&"f:hud.all_tags", t__)
+	BPFhud.count(&"nf:hud.all_tags")
+	return r__
+
+
+func all_tags__hud(with_believers := true) -> Array[MapTag]:
 	var out: Array[MapTag] = []
 	if _rules == null:
 		return out
@@ -1124,6 +1164,13 @@ func _draw_gaze(w: float) -> void:
 ## tags out first (tag_layout()). v0.11 M6: the live stack is the layout's keepout (stack_rect()), so no tag, label or arrow hides under it;
 ## the timeline strip and the slot bar count as placed for labels (the final review), so no plate is drawn over them.
 func _draw_tags() -> void:
+	var t__ := BPFhud.begin()
+	_draw_tags__hud()
+	BPFhud.add(&"f:hud._draw_tags", t__)
+	BPFhud.count(&"nf:hud._draw_tags")
+
+
+func _draw_tags__hud() -> void:
 	var xf := _world_xf()
 	# v0.11.1 §3: the hover comes from the previous frame's arrows (cheap, one frame late), read before the layout is replaced.
 	_layout = _lay_out_tags()
@@ -1149,6 +1196,14 @@ func _draw_tags() -> void:
 ## The frame's tag layout (tag_layout()) with the HUD's own plates kept clear: the stack as the keepout, the strip, the slot bar and the chain plate
 ## as plates no label may cover, and the chain plate also as a place no arrow or diamond may sit (god P3, task 5 review I1).
 func _lay_out_tags() -> Array:
+	var t__ := BPFhud.begin()
+	var r__: Array = _lay_out_tags__hud()
+	BPFhud.add(&"f:hud._lay_out_tags", t__)
+	BPFhud.count(&"nf:hud._lay_out_tags")
+	return r__
+
+
+func _lay_out_tags__hud() -> Array:
 	var xf := _world_xf()
 	# v0.11.1 §3: the hover comes from the previous frame's arrows (cheap, one frame late), read before the layout is replaced.
 	var hover := _hover_point()
@@ -1171,6 +1226,13 @@ func _draw_ring(c: Vector2, t: MapTag) -> void:
 ## every shown label, so no arrow's disc clips a label. Drawn straight after the tags, under the HUD's panels, so the
 ## objectives, the hint and the status stay readable (their plates are translucent: an arrow behind one shows through).
 func _draw_tag_arrows() -> void:
+	var t__ := BPFhud.begin()
+	_draw_tag_arrows__hud()
+	BPFhud.add(&"f:hud._draw_tag_arrows", t__)
+	BPFhud.count(&"nf:hud._draw_tag_arrows")
+
+
+func _draw_tag_arrows__hud() -> void:
 	for e: Dictionary in _layout:
 		if String(e.mode) == "arrow":
 			var t: MapTag = e.tag
@@ -1195,6 +1257,14 @@ func _hover_point() -> Vector2:
 ## The index in `layout` of the arrow whose disc (tip - dir * 5) the point `hover` is within ARROW_HOVER_PX of -- the nearest, one only --
 ## and which has a label to show; -1 for none (v0.11.1 §3).
 static func hovered_arrow(layout: Array, hover: Vector2) -> int:
+	var t__ := BPFhud.begin()
+	var r__: int = hovered_arrow__hud(layout, hover)
+	BPFhud.add(&"f:hud.hovered_arrow", t__)
+	BPFhud.count(&"nf:hud.hovered_arrow")
+	return r__
+
+
+static func hovered_arrow__hud(layout: Array, hover: Vector2) -> int:
 	var best := -1
 	var near := ARROW_HOVER_PX + 0.001
 	if hover == Vector2.INF:
@@ -1506,6 +1576,14 @@ const STAGE_COLS := [Color("9a9484"), Color("e8e2d0"), Color("d8b23a"), Color("f
 
 
 func status_segments() -> Array:
+	var t__ := BPFhud.begin()
+	var r__: Array = status_segments__hud()
+	BPFhud.add(&"f:hud.status_segments", t__)
+	BPFhud.count(&"nf:hud.status_segments")
+	return r__
+
+
+func status_segments__hud() -> Array:
 	var stage := [_crowd.alarms.stage_name(), STAGE_COLS[_crowd.alarms.stage]]
 	if not details:
 		return [stage]  # v0.11.1: collapsed, only the alarm stage, the one figure that warns
@@ -1559,6 +1637,14 @@ func name_room() -> float:
 
 ## The slot bar (v0.11 M6's final review): every slot's rectangle in one, Rect2() with none -- tag_layout() keeps the labels off it.
 func slots_rect() -> Rect2:
+	var t__ := BPFhud.begin()
+	var r__: Rect2 = slots_rect__hud()
+	BPFhud.add(&"f:hud.slots_rect", t__)
+	BPFhud.count(&"nf:hud.slots_rect")
+	return r__
+
+
+func slots_rect__hud() -> Rect2:
 	if bar != null:
 		return bar.rect(_view())
 	var out := Rect2()
@@ -1772,6 +1858,14 @@ func _on_surged() -> void:
 ## Everything the HUD shows, as one string. Cheap to build, and it means a still frame is not redrawn sixty
 ## times a second while a four-minute mission's effects are already busy.
 func _signature() -> String:
+	var t__ := BPFhud.begin()
+	var r__: String = _signature__hud()
+	BPFhud.add(&"f:hud._signature", t__)
+	BPFhud.count(&"nf:hud._signature")
+	return r__
+
+
+func _signature__hud() -> String:
 	var out := "%s|%s|%s|%d|%s" % [UiTheme.clock(_rules.time_left),
 		objective_text() if _rules.mission.scored else str(_rows_now()), status_text(),
 		roundi(_rules.stability.total() * 200.0), rite_text()]
@@ -1804,24 +1898,31 @@ func _signature() -> String:
 
 
 ## What the tag layer shows, in short (board tags): the camera, the screen and every tag's fields -- everything
-## tag_layout() lays the tags out from. "" with nothing tagged.
-func _tag_signature(with_stack := true) -> String:
+## tag_layout() lays the tags out from. Empty with nothing tagged. The values themselves: written out as a text they cost as much as drawing the tags.
+func _tag_signature(with_stack := true) -> Array:
+	var t__ := BPFhud.begin()
+	var r__: Array = _tag_signature__hud(with_stack)
+	BPFhud.add(&"f:hud._tag_signature", t__)
+	BPFhud.count(&"nf:hud._tag_signature")
+	return r__
+
+
+func _tag_signature__hud(with_stack := true) -> Array:
 	var tags := all_tags()
 	if tags.is_empty():
-		return ""
+		return []
 	var xf := _world_xf()
 	# v0.11 M6: the stack is the layout's keepout, so the layer redraws when its size changes (a wish row comes or goes); the final
 	# review: the strip and the slot bar are placed for the labels, so the same for them (`with_stack` false leaves all three out).
-	var out := "%s|%s|%s" % [xf, _view(), stack_rect() if with_stack else Rect2()]
+	var out := [xf, _view(), stack_rect() if with_stack else Rect2()]
 	if with_stack:
-		out += "|%s|%s|%s" % [events_rect(_view().x), slots_rect(), overlay_rects()]
+		out.append_array([events_rect(_view().x), slots_rect(), overlay_rects()])
 	# v0.11.1 §3: which bare arrow the mouse is over (from the last layout: one frame late, no layout needed here) and whether all show.
-	out += "|%s|%d" % [details, hovered_arrow(_layout, _hover_point())]
+	out.append_array([details, hovered_arrow(_layout, _hover_point())])
 	for t in tags:
-		out += "|%s%s%s%s%s%s%s%s%s%d" % [t.at, t.color.to_html(), t.label, t.rise, t.lift, t.size, t.edge, t.outline, t.valid(),
-			roundi(t.ring * 48.0)]  # god P3: a ring filling (a grip on a standing captive) redraws the layer
-		if t.who != null:
-			out += "@%s" % tag_point(t, xf)  # the body as drawn (a lift, a sort bias) moves its diamond
+		# (its place on the screen, whole pixels: that is all the layout asks of where it is, and who walks comes to another pixel only every few frames; the body as drawn, a lift, a sort bias, moves it)
+		out.append_array([tag_point(t, xf) if t.valid() else Vector2.INF, t.color.to_rgba32(), t.label, t.rise, t.lift, t.size, t.edge, t.outline,
+			roundi(t.ring * 48.0)])  # god P3: a ring filling (a grip on a standing captive) redraws the layer
 	return out
 
 
@@ -1850,6 +1951,13 @@ func tag_layer_on() -> bool:
 ## HUD, so they sit under every other HUD element -- the clock, the bars, the events, the objectives, the status, the
 ## banners, Cael's plate and the slots -- and never hide one.
 func _draw_tag_layer() -> void:
+	var t__ := BPFhud.begin()
+	_draw_tag_layer__hud()
+	BPFhud.add(&"f:hud._draw_tag_layer", t__)
+	BPFhud.count(&"nf:hud._draw_tag_layer")
+
+
+func _draw_tag_layer__hud() -> void:
 	_canvas = _tag_layer
 	_draw_tags()
 	_draw_tag_arrows()
@@ -1857,6 +1965,13 @@ func _draw_tag_layer() -> void:
 
 
 func _draw() -> void:
+	var t__ := BPX140.begin()
+	_draw__raw()
+	BPX140.add(&"d:hud", t__)
+	BPX140.count(&"nd:hud")
+
+
+func _draw__raw() -> void:
 	# Before the first layout pass a Control can still be 0 wide, and this one is centred on the screen.
 	var w := _view().x
 	_frame_wishes = _build_wish_rows()  # v0.11.1: the wish rows are built once a draw, not once a plate
@@ -2582,6 +2697,14 @@ func clock_reach(w: float) -> Rect2:
 ## The plates drawn over the map that no tag label may sit under: the clock, the status line, the gauge, the banner's bar and Cael's plate (the
 ## last two only while up; the tags are laid out again every frame).
 func overlay_rects() -> Array[Rect2]:
+	var t__ := BPFhud.begin()
+	var r__: Array[Rect2] = overlay_rects__hud()
+	BPFhud.add(&"f:hud.overlay_rects", t__)
+	BPFhud.count(&"nf:hud.overlay_rects")
+	return r__
+
+
+func overlay_rects__hud() -> Array[Rect2]:
 	var w := _view().x
 	var out: Array[Rect2] = []
 	var playing := not intro and not rite_plate_up()  # the status line is a play plate: not drawn in the intro or under a rite's win plate

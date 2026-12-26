@@ -1,5 +1,6 @@
 class_name ChamberPageFade
 extends CanvasLayer
+const BPX133 := preload("res://src/core/bench_prof.gd")
 ## God's Chamber step 8: the page side of a station's transition, over any page (Game puts it up; the pages know nothing of it). After the
 ## room's zoom ends in the station's end colour (GodChamber.end_color), the page appears under a cover of that colour, which lifts over
 ## IN_TIME; on the page's Back the cover rises again over OUT_TIME, then what follows runs (Game goes on to the room, which starts covered
@@ -161,6 +162,12 @@ func _apply() -> void:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX133.begin()
+	_process__raw(delta)
+	BPX133.add(&"p:chamber_page_fade", t__)
+
+
+func _process__raw(delta: float) -> void:
 	advance(delta)
 
 

@@ -1,5 +1,6 @@
 class_name WarDust
 extends Node2D
+const BPX158 := preload("res://src/core/bench_prof.gd")
 ## The dust a marching column kicks up (Crusade War polish round, lane F): soft puffs at the rear of every squad that is on the march or charging,
 ## in one ring buffer of CAP puffs drawn by one `_draw` a frame (one texture, so one batch), under the figures. Nothing is allocated per frame and no
 ## random number is drawn: a puff's drift comes from its serial. Ground points in, screen drawn (Iso).
@@ -91,6 +92,12 @@ func step(delta: float) -> void:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX158.begin()
+	_process__raw(delta)
+	BPX158.add(&"p:war_dust", t__)
+
+
+func _process__raw(delta: float) -> void:
 	step(delta)
 
 
@@ -112,6 +119,13 @@ func live() -> int:
 
 
 func _draw() -> void:
+	var t__ := BPX158.begin()
+	_draw__raw()
+	BPX158.add(&"d:war_dust", t__)
+	BPX158.count(&"nd:war_dust")
+
+
+func _draw__raw() -> void:
 	draws += 1
 	var tex := texture()
 	for i in _count:

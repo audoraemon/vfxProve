@@ -1,5 +1,6 @@
 class_name WarHazards
 extends RefCounted
+const BPFwar_hazards := preload("res://src/core/bench_prof.gd")
 ## What the War Field knows of the ground a power has spoiled for good (Crusade War 4, spec §6): the Solaris pit, the Earthshatter
 ## crack and the set-2 ground fire today, and any future node that joins the group `fx_lasting` and answers hazard_area().
 ## Each LOOK it polls that group, diffs the hazards by id against the ones it knows, and marks or clears the walk grid:
@@ -66,6 +67,13 @@ func setup(d, grid: WalkGrid) -> WarHazards:
 
 ## Each LOOK: poll the group, mark what opened, move what moved, clear what ended.
 func step(delta: float) -> void:
+	var t__ := BPFwar_hazards.begin()
+	step__war_hazards(delta)
+	BPFwar_hazards.add(&"f:war_hazards.step", t__)
+	BPFwar_hazards.count(&"nf:war_hazards.step")
+
+
+func step__war_hazards(delta: float) -> void:
 	if not _lip.is_empty():
 		_walk_lip(delta)
 	_wait -= delta
@@ -430,6 +438,16 @@ func near_box(box: Rect2, grow: float) -> Array[Dictionary]:
 		var c := _core(area)
 		if Rect2(c[0], Vector2.ZERO).expand(c[1]).grow(_edge(area) + grow).intersects(box, true):
 			out.append(area)
+	return out
+
+
+## The box round the hazards of `near`, each grown by `margin`: whoever stands outside it is open_at() for certain.
+func reach_of(near: Array[Dictionary], margin: float) -> Rect2:
+	var out := Rect2()
+	for area in near:
+		var c := _core(area)
+		var one := Rect2(c[0], Vector2.ZERO).expand(c[1]).grow(_edge(area) + margin + 0.01)
+		out = one if not out.has_area() else out.merge(one)
 	return out
 
 

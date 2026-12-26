@@ -1,5 +1,6 @@
 class_name WarSanctum
 extends RefCounted
+const BPFwar_sanctum := preload("res://src/core/bench_prof.gd")
 ## Sanctified Ground (Crusade War spec 6.3, CW13, CW14): each War Priest walks behind his squad; every CHANT_GAP seconds he stops and
 ## chants for CHANT_SECONDS, then a ring of RING_R settles on the ground RING_AHEAD in front of him (the way his squad faces) for
 ## RING_SECONDS, where it fell. Inside a ring:
@@ -52,6 +53,13 @@ func _alive(p: Variant) -> bool:
 
 
 func step(delta: float) -> void:
+	var t__ := BPFwar_sanctum.begin()
+	step__war_sanctum(delta)
+	BPFwar_sanctum.add(&"f:war_sanctum.step", t__)
+	BPFwar_sanctum.count(&"nf:war_sanctum.step")
+
+
+func step__war_sanctum(delta: float) -> void:
 	clock += delta
 	for pr in _priests:
 		var v: Variant = pr.p  # a priest a power killed is freed with his body: read him as a Variant, never assign him to a typed Person

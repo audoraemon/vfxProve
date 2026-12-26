@@ -1,5 +1,7 @@
 class_name Rules
 extends Node
+const BPFrules := preload("res://src/core/bench_prof.gd")
+const BPX97 := preload("res://src/core/bench_prof.gd")
 ## One mission's numbers (spec §4): the slots' cooldowns, the one-power-at-a-time lock, the clock, City Stability,
 ## chains, win and lose, score and rank. No Divine Power is spent in a mission (v0.08): the loadout's price was
 ## paid in the draft, and the Temple's fall is a Divine Surge that resets every cooldown, once. It learns what
@@ -300,6 +302,12 @@ func setup(powers: PackedStringArray, ctx: FxContext, env: EnvironmentField, fie
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX97.begin()
+	_process__raw(delta)
+	BPX97.add(&"p:rules", t__)
+
+
+func _process__raw(delta: float) -> void:
 	advance(delta)
 
 
@@ -368,6 +376,13 @@ func is_abolished(law: StringName) -> bool:
 
 
 func _step_abolished(delta: float) -> void:
+	var t__ := BPFrules.begin()
+	_step_abolished__rules(delta)
+	BPFrules.add(&"f:rules._step_abolished", t__)
+	BPFrules.count(&"nf:rules._step_abolished")
+
+
+func _step_abolished__rules(delta: float) -> void:
 	for law: StringName in _abolished.keys():
 		_abolished[law] = float(_abolished[law]) - delta
 		if float(_abolished[law]) > 0.0:
@@ -753,6 +768,13 @@ func _credit(kind: StringName) -> Dictionary:
 ## Drop casts whose effect has finished and whose grace has run out, so a four-minute mission does not credit
 ## a kill to a volcano that went cold three minutes ago.
 func _forget_old_casts() -> void:
+	var t__ := BPFrules.begin()
+	_forget_old_casts__rules()
+	BPFrules.add(&"f:rules._forget_old_casts", t__)
+	BPFrules.count(&"nf:rules._forget_old_casts")
+
+
+func _forget_old_casts__rules() -> void:
 	var keep: Array[Dictionary] = []
 	for c in _casts:
 		# Read untyped first: an effect can be freed without finishing (its layer cleared), and assigning a freed
@@ -825,6 +847,13 @@ func _on_citadel_health(_fraction: float) -> void:
 ## Last Judgement lists the Citadel first, so a city that falls on the last tick of the clock still counts. On the tier
 ## board (v0.11 M1, spec §6) the first DONE holds the night instead (_hold()), and from then on _check_caught() decides.
 func _check_end() -> void:
+	var t__ := BPFrules.begin()
+	_check_end__rules()
+	BPFrules.add(&"f:rules._check_end", t__)
+	BPFrules.count(&"nf:rules._check_end")
+
+
+func _check_end__rules() -> void:
 	if finished or free_play:
 		return
 	if main_done:

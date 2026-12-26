@@ -1,4 +1,5 @@
 extends FxTimeline
+const BPX73 := preload("res://src/core/bench_prof.gd")
 ## Glacial Cataclysm: frost rune -> ice spikes erupt -> freeze wave spreads -> crystal mountain peaks
 ## -> spikes shatter, frozen ground, icy fog and snow remain.
 
@@ -32,10 +33,23 @@ class FrostRune:
 	var _time := 0.0
 
 	func _process(delta: float) -> void:
+		var t__ := BPX73.begin()
+		_process__raw(delta)
+		BPX73.add(&"p:glacial_cataclysm/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		_time += delta
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX73.begin()
+		_draw__raw()
+		BPX73.add(&"d:glacial_cataclysm/in", t__)
+		BPX73.count(&"nd:glacial_cataclysm/in")
+
+
+	func _draw__raw() -> void:
 		if reveal <= 0.0 or alpha <= 0.0:
 			return
 		var pulse := 0.75 + 0.25 * sin(_time * 7.0)

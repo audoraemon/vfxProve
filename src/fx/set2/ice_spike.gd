@@ -1,5 +1,6 @@
 class_name IceSpike
 extends Node2D
+const BPX76 := preload("res://src/core/bench_prof.gd")
 ## Ice crystal group standing on a ground point (y-sorted in the world layer).
 ## Style SHARD (mountain): slender triangular shards with dark slate-blue shaded faces, a pale lit face,
 ## a white ridge and a glowing white rim, grouped 2-3 per node pointing roughly the same way.
@@ -77,6 +78,12 @@ func _build_crystals() -> void:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX76.begin()
+	_process__raw(delta)
+	BPX76.add(&"p:ice_spike", t__)
+
+
+func _process__raw(delta: float) -> void:
 	_time += delta
 	# Redraw only when the look changes (growth, shatter, light, glint).
 	var l := lights.sample(ground_pos) if lights != null else Color.BLACK
@@ -90,6 +97,13 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	var t__ := BPX76.begin()
+	_draw__raw()
+	BPX76.add(&"d:ice_spike", t__)
+	BPX76.count(&"nd:ice_spike")
+
+
+func _draw__raw() -> void:
 	if grow <= 0.01:
 		return
 	var alpha := fade * (1.0 - shatter * 0.2)

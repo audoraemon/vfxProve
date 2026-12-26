@@ -37,6 +37,10 @@ concurrency:
   cancel-in-progress: true
 
 env:
+  # A checkout that stalls gives up after a minute below 20 kB/s, and actions/checkout tries again by itself. Two shards sat 54 and 59 minutes
+  # in it (runs 51738103732 and 51747349134, 2026-12-25), so the 60-minute limit cut them before they had played.
+  GIT_HTTP_LOW_SPEED_LIMIT: 20000
+  GIT_HTTP_LOW_SPEED_TIME: 60
   GODOT_VERSION: 4.7.2-stable
   GODOT_ZIP: Godot_v4.7.2-stable_linux.x86_64.zip
   # sha512 from the release's SHA512-SUMS.txt (github.com/godotengine/godot/releases/tag/4.7.2-stable)
@@ -122,7 +126,8 @@ jobs:
     runs-on: ubuntu-latest
     # 60, not 45 (2026-12-11): shard 4 ran 1845-2681 s over the last runs (all rows OK); at 2681 s plus setup the 45-min limit
     # cancelled it during the artifact upload (run 48604515244) and held the promote. More shards would pass the 20-job limit.
-    timeout-minutes: 60
+    # 80, not 60 (2026-12-26): the same shard of the same commit ran over 60 min on one machine and 50 on the next (run 51816478672).
+    timeout-minutes: 80
     strategy:
       fail-fast: false
       matrix:

@@ -1,5 +1,6 @@
 class_name WarBridge
 extends DummyEnemy
+const BPX156 := preload("res://src/core/bench_prof.gd")
 ## A plank bridge over a pit or a crack that closes the only way (Crusade War 4, spec §6). A block halts at the lip with no way round and asks for it: BRIDGE_CREW fighters come
 ## from the block, walk to the timber pile by their camp's road (WarField.TIMBER; ours TIMBER_OURS), carry planks back at CARRY_PACE of the march and build in view under a
 ## countdown tag: BRIDGE_SECONDS from the timber's arrival at the lip, counted only while a builder stands there. Then it STANDS: the walk grid opens a strip BRIDGE_W wide
@@ -1040,6 +1041,13 @@ class BridgeDeck extends Node2D:
 	var br: WarBridge = null
 
 	func _draw() -> void:
+		var t__ := BPX156.begin()
+		_draw__raw()
+		BPX156.add(&"d:war_bridge/in", t__)
+		BPX156.count(&"nd:war_bridge/in")
+
+
+	func _draw__raw() -> void:
 		if br != null and is_instance_valid(br):
 			br._draw_deck(self)
 
@@ -1049,6 +1057,13 @@ class BridgeRail extends Node2D:
 	var br: WarBridge = null
 
 	func _draw() -> void:
+		var t__ := BPX156.begin()
+		_draw__raw()
+		BPX156.add(&"d:war_bridge/in", t__)
+		BPX156.count(&"nd:war_bridge/in")
+
+
+	func _draw__raw() -> void:
 		if br != null and is_instance_valid(br):
 			br._draw_rail(self)
 
@@ -1071,6 +1086,13 @@ class TimberPile extends Node2D:
 			queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX156.begin()
+		_draw__raw()
+		BPX156.add(&"d:war_bridge/in", t__)
+		BPX156.count(&"nd:war_bridge/in")
+
+
+	func _draw__raw() -> void:
 		draw_rect(Rect2(-14, -1, 28, 3), Color(0, 0, 0, 0.35))
 		draw_rect(Rect2(-12, -4, 3, 4), WarBridge.WOOD_DARK)  # the rack's feet
 		draw_rect(Rect2(9, -4, 3, 4), WarBridge.WOOD_DARK)

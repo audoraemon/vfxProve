@@ -1,4 +1,5 @@
 extends Node2D
+const BPX99 := preload("res://src/core/bench_prof.gd")
 ## Debug scene for Kingdoms Amid Kataclysm: the town of Aldermere and its fortified Royal Citadel on the shared
 ## Battlefield, its people (110 citizens and 50 soldiers, --people=N to scale), and every power castable from
 ## the keyboard. No rules yet (milestone 3).
@@ -377,6 +378,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX99.begin()
+	_process__raw(delta)
+	BPX99.add(&"p:town_debug", t__)
+
+
+func _process__raw(delta: float) -> void:
 	_t += delta
 	var pan := Battlefield.key_pan_dir()
 	if pan != Vector2.ZERO:

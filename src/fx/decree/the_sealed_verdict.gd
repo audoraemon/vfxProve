@@ -1,5 +1,6 @@
 class_name SealedFx
 extends FxTimeline
+const BPX54 := preload("res://src/core/bench_prof.gd")
 ## The Sealed Verdict (Decree, Tier V; spec 5.10; the Judge's death verdict, a law that holds once written): a district
 ## of RADIUS round the click is written into the brass ledger. Only the player sees it: everything before the stroke is
 ## drawn on the god's overlay (ctx.overhead) -- its circle, the runes counting down round it, the gilt script chains
@@ -401,6 +402,12 @@ class Ledger extends Node2D:
 		_lines.append(Vector2.ZERO)
 
 	func _process(delta: float) -> void:
+		var t__ := BPX54.begin()
+		_process__raw(delta)
+		BPX54.add(&"p:the_sealed_verdict/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		if fx.t > fx.duration:
 			queue_free()
 			return
@@ -410,6 +417,13 @@ class Ledger extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX54.begin()
+		_draw__raw()
+		BPX54.add(&"d:the_sealed_verdict/in", t__)
+		BPX54.count(&"nd:the_sealed_verdict/in")
+
+
+	func _draw__raw() -> void:
 		var d := fx.dusk()
 		if d > 0.0:
 			draw_colored_polygon(_disc_out, Color(DecreeParts.INK, d * DARK * 0.5))
@@ -603,6 +617,12 @@ class Brand extends Node2D:
 	var _age := 0.0
 
 	func _process(delta: float) -> void:
+		var t__ := BPX54.begin()
+		_process__raw(delta)
+		BPX54.add(&"p:the_sealed_verdict/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		_age += delta
 		if _age >= BURN:
 			queue_free()
@@ -610,6 +630,13 @@ class Brand extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX54.begin()
+		_draw__raw()
+		BPX54.add(&"d:the_sealed_verdict/in", t__)
+		BPX54.count(&"nd:the_sealed_verdict/in")
+
+
+	func _draw__raw() -> void:
 		var a := 1.0 - _age / BURN
 		var hot := clampf(1.0 - _age / 1.2, 0.0, 1.0)
 		var line := Color(CHAR.lerp(EMBER, hot), a * 0.9)

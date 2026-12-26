@@ -1,5 +1,6 @@
 class_name SkyliftFx
 extends FxTimeline
+const BPX30 := preload("res://src/core/bench_prof.gd")
 ## Skylift (Passage, Tier I): a beam takes everything that stands in one place and sets it down in another. Two
 ## clicks: where it takes from, and where it sets down (extra "to"). A bright blue light stands on the first place for
 ## T_TAKE; then everything within RADIUS of it is gone from there:
@@ -547,12 +548,25 @@ class Rise extends Node2D:
 	var pieces: Array = []
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX30.begin()
+		_process__raw(_delta)
+		BPX30.add(&"p:skylift/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		if fx.t >= fx.lv_t_take:
 			queue_free()
 			return
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX30.begin()
+		_draw__raw()
+		BPX30.add(&"d:skylift/in", t__)
+		BPX30.count(&"nd:skylift/in")
+
+
+	func _draw__raw() -> void:
 		var k := clampf((fx.t - (fx.lv_t_take - RISE)) / RISE, 0.0, 1.0)
 		var top := Iso.ground_to_screen(fx.origin) + Vector2(0, -300)
 		var i := 0
@@ -572,12 +586,25 @@ class Fall extends Node2D:
 	var fx: SkyliftFx
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX30.begin()
+		_process__raw(_delta)
+		BPX30.add(&"p:skylift/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		if fx.goods.is_empty() or fx.t >= float(fx.goods[fx.goods.size() - 1].land_t) + 0.05:
 			queue_free()
 			return
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX30.begin()
+		_draw__raw()
+		BPX30.add(&"d:skylift/in", t__)
+		BPX30.count(&"nd:skylift/in")
+
+
+	func _draw__raw() -> void:
 		var from := Iso.ground_to_screen(fx._land) + Vector2(0, -DROP_H)
 		var flying := []
 		for g in fx.goods:

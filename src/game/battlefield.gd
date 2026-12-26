@@ -1,5 +1,6 @@
 class_name Battlefield
 extends Node2D
+const BPX95 := preload("res://src/core/bench_prof.gd")
 ## The shared world effects play in: iso ground plane, y-sorted world layer, overhead and distortion layers,
 ## camera with shake, positional sound, lights, destructible buildings, units, screen glow, impact post and
 ## screen flash, all wired into one FxContext. The VFX sandbox and the KAK game each add one as a child.
@@ -173,6 +174,12 @@ func mouse_screen() -> Vector2:
 
 
 func _process(_delta: float) -> void:
+	var t__ := BPX95.begin()
+	_process__raw(_delta)
+	BPX95.add(&"p:battlefield", t__)
+
+
+func _process__raw(_delta: float) -> void:
 	ctx.lights.ambient = base_ambient * (1.0 - ctx.impact.dim_level() * 0.85)
 	var size := sim_view_size()
 	Person.view = Rect2(camera.get_screen_center_position() - size * 0.5, size).grow(VIEW_MARGIN)
@@ -293,12 +300,27 @@ func bench(label: String, seconds := 9.0) -> void:
 		RenderingServer.viewport_set_measure_render_time(vp, true)
 		BenchProf.reset()
 		BenchProf.on = true
+	var wvp := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(wvp, true)
+	var w_cpu := 0.0
+	var w_gpu := 0.0
+	var slow_rows := []
+	var ph := PhaseEnd.new()
+	ph.process_priority = 1 << 30
+	ph.process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().root.add_child(ph)
+	RenderingServer.frame_pre_draw.connect(ph.pre)
+	RenderingServer.frame_post_draw.connect(ph.post)
 	var last := Time.get_ticks_usec()
 	var start := last
-	while Time.get_ticks_usec() - start < int(seconds * 1_000_000.0):
+	while (frames < 540) if DisplayServer.get_name() == "headless" else (Time.get_ticks_usec() - start < int(seconds * 1_000_000.0)):
 		await get_tree().process_frame
 		var now := Time.get_ticks_usec()
 		var ms := (now - last) / 1000.0
+		slow_rows.append([ms, BenchProf._usec.duplicate(), BenchProf._count.duplicate()])
+		ph.top(now)
+		w_cpu += RenderingServer.viewport_get_measured_render_time_cpu(wvp)
+		w_gpu += RenderingServer.viewport_get_measured_render_time_gpu(wvp)
 		last = now
 		if frames > 2:
 			worst = maxf(worst, ms)
@@ -311,6 +333,23 @@ func bench(label: String, seconds := 9.0) -> void:
 			process_ms += Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0
 			render_cpu += RenderingServer.viewport_get_measured_render_time_cpu(vp)
 			render_gpu += RenderingServer.viewport_get_measured_render_time_gpu(vp)
+	var order := range(3, slow_rows.size())
+	for q: int in order:
+		var parts := []
+		for k: Variant in slow_rows[q][1]:
+			parts.append([float(int(slow_rows[q][1][k]) - int(slow_rows[q - 1][1].get(k, 0))) / 1000.0, k])
+		parts.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
+		var line := "SLOW frame=%d ms=%.2f" % [q, slow_rows[q][0]]
+		for e: Array in parts:
+			if float(e[0]) >= 0.04:
+				line += " %s:%.2f" % [e[1], e[0]]
+		for k: Variant in slow_rows[q][2]:
+			var dn := int(slow_rows[q][2][k]) - int(slow_rows[q - 1][2].get(k, 0))
+			if dn != 0 and String(k) in ["people_ticked", "path_calls", "nf:war_squad._look", "people_drawn", "nf:war_rank_layer._rebuild"]:
+				line += " N%s:%d" % [String(k).replace(":", "."), dn]
+		print(line)
+	print("phase[%s] nodes=%.2f deferred=%.2f draw=%.2f rest=%.2f world_cpu=%.2f world_gpu=%.2f nodes_n=%d objects=%d items=%d" % [label, ph.a / 1000.0 / frames, ph.b / 1000.0 / frames, ph.c / 1000.0 / frames, ph.d / 1000.0 / frames, w_cpu / frames, w_gpu / frames,
+		int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)), int(Performance.get_monitor(Performance.OBJECT_COUNT)), int(Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME))])
 	# The slowest 1% of frames: their mean (low1_ms) and the median frame (med_ms).
 	times.sort()
 	var tail := maxi(times.size() / 100, 1)
@@ -360,3 +399,35 @@ static func key_pan_dir() -> Vector2:
 	if Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN):
 		pan.y += 1
 	return pan
+
+
+class PhaseEnd:
+	extends Node
+	var a := 0
+	var b := 0
+	var c := 0
+	var d := 0
+	var t0 := 0
+	var t1 := 0
+	var t2 := 0
+	var t3 := 0
+
+	func top(now: int) -> void:
+		if t3 > 0:
+			d += now - t3
+		t0 = now
+
+	func _process(_delta: float) -> void:
+		t1 = Time.get_ticks_usec()
+		if t0 > 0:
+			a += t1 - t0
+
+	func pre() -> void:
+		t2 = Time.get_ticks_usec()
+		if t1 > 0:
+			b += t2 - t1
+
+	func post() -> void:
+		t3 = Time.get_ticks_usec()
+		if t2 > 0:
+			c += t3 - t2

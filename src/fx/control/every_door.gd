@@ -1,5 +1,6 @@
 class_name EveryDoorFx
 extends FxTimeline
+const BPX24 := preload("res://src/core/bench_prof.gd")
 ## Every Door (Passage, Tier V): the god takes every door in town in hand at once. One click anywhere -- the click is
 ## only where the door of light opens in the sky -- and T_FLASH later, for SPAN, every door obeys the cast's mode (Q/E;
 ## extra.mode, SHUT when none). It is the town's own rule, read wherever someone goes in or out (Crowd.set_doors()):
@@ -177,12 +178,25 @@ class Doors extends Node2D:
 	var spots: Array = []
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX24.begin()
+		_process__raw(_delta)
+		BPX24.add(&"p:every_door/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		if fx.t > T_FLASH + SPAN + 0.9:
 			queue_free()
 			return
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX24.begin()
+		_draw__raw()
+		BPX24.add(&"d:every_door/in", t__)
+		BPX24.count(&"nd:every_door/in")
+
+
+	func _draw__raw() -> void:
 		var a := fx.shown()
 		var fl := fx.flare()
 		if a <= 0.0 and fl <= 0.0:
@@ -224,12 +238,25 @@ class SkyDoor extends Node2D:
 	var fx: EveryDoorFx
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX24.begin()
+		_process__raw(_delta)
+		BPX24.add(&"p:every_door/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		if fx.t > T_FLASH + 2.6:
 			queue_free()
 			return
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX24.begin()
+		_draw__raw()
+		BPX24.add(&"d:every_door/in", t__)
+		BPX24.count(&"nd:every_door/in")
+
+
+	func _draw__raw() -> void:
 		var t := fx.t
 		var a := clampf(minf(t / 0.15, (T_FLASH + 2.5 - t) / 1.2), 0.0, 1.0)
 		if a <= 0.0:

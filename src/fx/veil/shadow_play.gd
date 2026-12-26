@@ -1,5 +1,6 @@
 class_name ShadowPlayFx
 extends FxTimeline
+const BPX91 := preload("res://src/core/bench_prof.gd")
 ## Shadow Play (Veil, Tier 4): T_RISE after the click everyone out in the open within RADIUS (VeilRules: 3.0 light / 6.0 dark) becomes
 ## their own shadow for SPAN seconds: statuses[KEY] on them (Person.is_shadow()), the value this effect's instance id, so two casts
 ## never undo each other (a later cast takes a shadow over; the earlier one's end leaves it). The person node is the shadow (VB3): it
@@ -322,9 +323,22 @@ class Edge extends Node2D:
 	var person: Person
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX91.begin()
+		_process__raw(_delta)
+		BPX91.add(&"p:shadow_play/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX91.begin()
+		_draw__raw()
+		BPX91.add(&"d:shadow_play/in", t__)
+		BPX91.count(&"nd:shadow_play/in")
+
+
+	func _draw__raw() -> void:
 		if not is_instance_valid(person) or person.drawn_src.size == Vector2.ZERO:
 			return
 		var sil := ShadowPlayFx.sil_of(person)
@@ -347,6 +361,13 @@ class Mark extends Node2D:
 		_atlas = p.drawn_atlas
 
 	func _draw() -> void:
+		var t__ := BPX91.begin()
+		_draw__raw()
+		BPX91.add(&"d:shadow_play/in", t__)
+		BPX91.count(&"nd:shadow_play/in")
+
+
+	func _draw__raw() -> void:
 		if _sil.size == Vector2.ZERO or _dst.size == Vector2.ZERO:
 			return
 		draw_set_transform(Vector2.ZERO, -PI * 0.5, Vector2.ONE)

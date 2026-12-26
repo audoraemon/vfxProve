@@ -1,4 +1,5 @@
 extends Node
+const BPX100 := preload("res://src/core/bench_prof.gd")
 ## Dev only (the town debug scene's --house-test): an interactive tester for House Life (docs/superpowers/specs/2026-12-01-kak-house-
 ## life-design.md). The town plays live (HouseLife.moving on); the mouse picks the dwelling or shelter under the cursor (outlined), and
 ## keys force one state on it, the way --capture-houses stages them (town_debug_houses.gd): night_indoors on its residents, the
@@ -32,6 +33,13 @@ class Outline extends Node2D:
 	var poly := PackedVector2Array()
 
 	func _draw() -> void:
+		var t__ := BPX100.begin()
+		_draw__raw()
+		BPX100.add(&"d:town_debug_house_test/in", t__)
+		BPX100.count(&"nd:town_debug_house_test/in")
+
+
+	func _draw__raw() -> void:
 		if poly.size() > 1:
 			draw_polyline(poly, Color(1.0, 0.85, 0.3, 0.35), 5.0)
 			draw_polyline(poly, Color(1.0, 0.9, 0.4, 0.95), 2.0)
@@ -73,6 +81,12 @@ func _find(cls: Variant) -> Node:
 
 
 func _process(_dt: float) -> void:
+	var t__ := BPX100.begin()
+	_process__raw(_dt)
+	BPX100.add(&"p:town_debug_house_test", t__)
+
+
+func _process__raw(_dt: float) -> void:
 	var reg := _reg()
 	if reg == null:
 		_label.text = "House tester: no House Life in this look (start with --look=day or --look=night)"

@@ -1,5 +1,6 @@
 class_name CameraShake
 extends Camera2D
+const BPX6 := preload("res://src/core/bench_prof.gd")
 ## Trauma-based screen shake with whole-pixel offsets.
 
 const MAX_OFFSET := 8.0
@@ -52,6 +53,12 @@ func kick(offset_px: Vector2) -> void:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX6.begin()
+	_process__raw(delta)
+	BPX6.add(&"p:camera_shake", t__)
+
+
+func _process__raw(delta: float) -> void:
 	_time += delta * 60.0
 	trauma = maxf(trauma - DECAY * delta, 0.0)
 	var power := trauma * trauma * MAX_OFFSET

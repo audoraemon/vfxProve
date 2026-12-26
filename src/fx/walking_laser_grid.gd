@@ -1,4 +1,5 @@
 extends FxTimeline
+const BPX20 := preload("res://src/core/bench_prof.gd")
 ## Walking Laser Grid: lane telegraph -> emitter drones arrive -> beams link -> wall sweeps -> scorched corridor.
 
 const WIDTH := 5.0
@@ -28,10 +29,23 @@ class LaneMarker:
 	var _time := 0.0
 
 	func _process(delta: float) -> void:
+		var t__ := BPX20.begin()
+		_process__raw(delta)
+		BPX20.add(&"p:walking_laser_grid/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		_time += delta
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX20.begin()
+		_draw__raw()
+		BPX20.add(&"d:walking_laser_grid/in", t__)
+		BPX20.count(&"nd:walking_laser_grid/in")
+
+
+	func _draw__raw() -> void:
 		var hw := WIDTH * 0.5
 		var span := LENGTH * reveal
 		if span <= 0.01:
@@ -134,6 +148,12 @@ class Drone:
 			_link_halo.append(lh)
 
 	func _process(delta: float) -> void:
+		var t__ := BPX20.begin()
+		_process__raw(delta)
+		BPX20.add(&"p:walking_laser_grid/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		_time += delta
 		var flick := 0.85 + 0.15 * sin(_time * 60.0 + _seed * 9.0)
 		var length := maxf(alt - 3.0, 1.0)
@@ -160,6 +180,13 @@ class Drone:
 		_body.queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX20.begin()
+		_draw__raw()
+		BPX20.add(&"d:walking_laser_grid/in", t__)
+		BPX20.count(&"nd:walking_laser_grid/in")
+
+
+	func _draw__raw() -> void:
 		# Under the beams: shadow and glowing contact ring on the ground.
 		var sh := clampf(1.0 - alt / 260.0, 0.1, 1.0)
 		draw_rect(Rect2(-4, -1, 9, 2), Color(0, 0, 0, 0.35 * sh * modulate.a))

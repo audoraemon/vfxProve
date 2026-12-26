@@ -1,5 +1,6 @@
 class_name YesterdaysDoorFx
 extends FxTimeline
+const BPX35 := preload("res://src/core/bench_prof.gd")
 ## Yesterday's Door (Passage, Tier IV): a door opens onto ten seconds ago. Everyone alive within RADIUS of the click when
 ## it is cast steps back BACK seconds: T_TURN after the cast each is put back where they stood BACK seconds before the
 ## cast and, where it is theirs to take up again, doing what they did then (Person.rewind(), from the town's memory,
@@ -142,9 +143,22 @@ class Page extends Node2D:
 	var grain: Array = []
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX35.begin()
+		_process__raw(_delta)
+		BPX35.add(&"p:yesterdays_door/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX35.begin()
+		_draw__raw()
+		BPX35.add(&"d:yesterdays_door/in", t__)
+		BPX35.count(&"nd:yesterdays_door/in")
+
+
+	func _draw__raw() -> void:
 		var a := fx.shown()
 		if a <= 0.0:
 			return
@@ -193,9 +207,22 @@ class Veil extends Node2D:
 	var fx: YesterdaysDoorFx
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX35.begin()
+		_process__raw(_delta)
+		BPX35.add(&"p:yesterdays_door/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX35.begin()
+		_draw__raw()
+		BPX35.add(&"d:yesterdays_door/in", t__)
+		BPX35.count(&"nd:yesterdays_door/in")
+
+
+	func _draw__raw() -> void:
 		var a := fx.shown()
 		if a <= 0.0:
 			return
@@ -215,9 +242,22 @@ class Ghosts extends Node2D:
 	var fx: YesterdaysDoorFx
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX35.begin()
+		_process__raw(_delta)
+		BPX35.add(&"p:yesterdays_door/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX35.begin()
+		_draw__raw()
+		BPX35.add(&"d:yesterdays_door/in", t__)
+		BPX35.count(&"nd:yesterdays_door/in")
+
+
+	func _draw__raw() -> void:
 		var walk := clampf((fx.t - 0.15) / (T_TURN - 0.15), 0.0, 1.0)
 		if fx.t < T_TURN:
 			var e := walk * walk * (3.0 - 2.0 * walk)

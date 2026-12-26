@@ -1,5 +1,6 @@
 class_name TownPools
 extends Node
+const BPX130 := preload("res://src/core/bench_prof.gd")
 ## The light map of the DAY and NIGHT looks (Town.Look): one warm pool of light round every wall torch (LightField's
 ## static lights, read only), every decor lamp (read from the town's decor) and in front of every standing building that
 ## has lit windows (its sprite set's glow_mask). The pools are not drawn on the screen: they are drawn into a small
@@ -98,6 +99,13 @@ class PoolCanvas extends Node2D:
 	var owner_pools: TownPools
 
 	func _draw() -> void:
+		var t__ := BPX130.begin()
+		_draw__raw()
+		BPX130.add(&"d:town_pools/in", t__)
+		BPX130.count(&"nd:town_pools/in")
+
+
+	func _draw__raw() -> void:
 		owner_pools._paint(self)
 
 
@@ -454,6 +462,12 @@ func _refresh(exact := false) -> bool:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX130.begin()
+	_process__raw(delta)
+	BPX130.add(&"p:town_pools", t__)
+
+
+func _process__raw(delta: float) -> void:
 	_time += delta
 	_since += delta
 	var redraw := false

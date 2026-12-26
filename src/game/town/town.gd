@@ -1,5 +1,6 @@
 class_name Town
 extends Node
+const BPX126 := preload("res://src/core/bench_prof.gd")
 ## Builds Aldermere (TownLayout) into an EnvironmentField: every building with its role, the fortified Citadel, the
 ## market fountain, the decor (TownDecor), the chimney smoke, and the town floor on the battlefield's ground plane.
 
@@ -12,6 +13,12 @@ class DecorLayer extends Node2D:
 		y_sort_enabled = true
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX126.begin()
+		_process__raw(_delta)
+		BPX126.add(&"p:town/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		var a := lights.ambient if lights else 1.0
 		var t := lights.tint if lights else Color.WHITE
 		var m := Color(a * t.r, a * t.g, a * t.b)

@@ -1,5 +1,6 @@
 class_name TagOutlines
 extends CanvasLayer
+const BPX147 := preload("res://src/core/bench_prof.gd")
 ## Covered-outline (2026-11-17, "Option A"): a person the map tags (MapTag.who, as Hud.all_tags() shows them) who stands behind something
 ## drawn in front of them -- a stall's roof, a tree, a house, a wall: the y-sorted world sprites -- gets a thin outline of the hidden part of
 ## the body, one art px wide, in the tag's colour. Only the covered parts: a tagged person in the open looks as before, an untagged one never
@@ -96,6 +97,13 @@ class Copy extends Node2D:
 	var atlas: Texture2D
 
 	func _draw() -> void:
+		var t__ := BPX147.begin()
+		_draw__raw()
+		BPX147.add(&"d:tag_outlines/in", t__)
+		BPX147.count(&"nd:tag_outlines/in")
+
+
+	func _draw__raw() -> void:
 		var tex := atlas if atlas != null else PeopleArt.atlas()
 		if tex != null and src.has_area():
 			draw_texture_rect_region(tex, dst, src)

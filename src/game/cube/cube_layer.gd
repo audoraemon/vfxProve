@@ -1,5 +1,6 @@
 class_name CubeLayer
 extends Node2D
+const BPX112 := preload("res://src/core/bench_prof.gd")
 ## The Cube's floor markings and its Plan input (Cube Awaken §5.1, §7.1): the two entrances' routes drawn on the floor with marching dots (the
 ## next party's brighter), the gate slots numbered while the player plans, and the keys and clicks of Plan -- 1..slots raise or lower a gate,
 ## Enter or Space (or the Begin button) begins the Fight; G (or a click on the closed Believer Gate) opens the other Believer Gate, in Plan and in the
@@ -76,6 +77,12 @@ func sync() -> void:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX112.begin()
+	_process__raw(delta)
+	BPX112.add(&"p:cube_layer", t__)
+
+
+func _process__raw(delta: float) -> void:
 	_time += delta
 	if director != null and director.phase == CubeDirector.Phase.PLAN:
 		queue_redraw()  # the dots march
@@ -203,6 +210,13 @@ func _mission() -> Node:
 # --- drawing -------------------------------------------------------------------------------------------------------------------
 
 func _draw() -> void:
+	var t__ := BPX112.begin()
+	_draw__raw()
+	BPX112.add(&"d:cube_layer", t__)
+	BPX112.count(&"nd:cube_layer")
+
+
+func _draw__raw() -> void:
 	if director == null or director.maze == null:
 		return
 	if director.phase != CubeDirector.Phase.PLAN:
@@ -271,6 +285,12 @@ class BeginButton extends CanvasLayer:
 		return Rect2(roundf((view.x - w) * 0.5), Hud.slot_top_in(view) - GAP - H - 14.0, w, H)
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX112.begin()
+		_process__raw(_delta)
+		BPX112.add(&"p:cube_layer/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		var r := plate(UiScale.area())
 		if _hit.position != r.position or _hit.size != r.size:
 			_hit.position = r.position

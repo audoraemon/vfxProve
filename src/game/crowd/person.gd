@@ -281,6 +281,9 @@ var talk_left := 0.0
 ## Town Talk has him in a conversation: standing calm with nothing else to show, he shows the talk loop (_interact_anim()).
 ## Drawing only, never read by the brain; talk_on() and talk_off() set it.
 var talking := false
+## ElbowRoom's own note on him: the seconds he may still shuffle aside for where he stands, below 0 while he is off the screen.
+var elbow_left := -1.0
+var elbow_to := Vector2.ZERO  # the step aside he is taking: `elbow` glides there between two looks
 ## The move a written scene asks of him while somebody speaks (a place in PeopleArt.ANIMS), below 0 for none; act_on() and
 ## act_off() set it. Drawing only, never read by the brain: it shows while he stands and nothing else has his body.
 var acting := -1
@@ -407,6 +410,7 @@ var pace := 1.0
 var _sort_in := 0.0
 ## Where the last reading was taken, and the field's destroy_epoch then.
 var _sort_feet := Vector2.INF
+var _sort_drawn := Vector2.INF  # the same for where he is drawn, when elbow room has moved him
 ## The structure he stands on the deck of (deck_h px up): drawn after it, whatever his feet say (the Trial's platform, t2review D).
 var deck_of: Structure = null
 var _sort_epoch := -1
@@ -744,7 +748,7 @@ func frame(delta: float) -> void:
 	if home_sick and inside:
 		return  # sick in bed for the rest of the mission (send_home_sick()): a soldier is stepped indoors too, so he is held here
 	# Looked up once a frame: the base unit and the brain both ask.
-	_seen = not view.has_area() or view.has_point(position)
+	_seen = not view.has_area() or view.has_point(stand_px)  # (by where he stands, not where he is drawn: how often he thinks hangs on it)
 	var every := 1
 	if not _seen:
 		# The city's slower rate is for the unhurried only: anyone fleeing, frightened or knocked off screen keeps
@@ -1013,10 +1017,19 @@ func _think(delta: float) -> void:
 		if deck_of != null and is_instance_valid(deck_of):
 			# On a deck (the Trial's platform): drawn after the platform he stands on.
 			sort_bias = maxf(deck_of.base_position().y + 1.0 - (ground_pos.x + ground_pos.y) * 16.0, 0.0)
-		elif ground_pos != _sort_feet or env.destroy_epoch != _sort_epoch:
-			_sort_feet = ground_pos
-			_sort_epoch = env.destroy_epoch
-			sort_bias = sort_bias_for(ground_pos, _sort_candidates(), SORT_REACH)
+			stand_bias = sort_bias
+		else:
+			var fallen := env.destroy_epoch != _sort_epoch
+			if ground_pos != _sort_feet or fallen:
+				_sort_feet = ground_pos
+				_sort_epoch = env.destroy_epoch
+				stand_bias = sort_bias_for(ground_pos, _sort_candidates(ground_pos), SORT_REACH)
+			var drawn := seen_ground()  # who stands in front of what goes by where he is drawn
+			if drawn == ground_pos:
+				sort_bias = stand_bias
+			elif drawn != _sort_drawn or fallen:
+				sort_bias = sort_bias_for(drawn, _sort_candidates(drawn), SORT_REACH)
+			_sort_drawn = drawn
 
 
 ## Show the walk clip for the next `seconds` though no step of his own is taken (a director's glide moves him; CW3-24). Call it every tick of the glide.
@@ -3714,15 +3727,15 @@ static func sort_bias_for(feet: Vector2, near: Array[Structure], reach := INF) -
 	return (lo if own < lo else hi) - own
 
 
-## The buildings someone standing anywhere in this person's half-unit cell could be drawn against: within
+## The buildings someone standing anywhere in the half-unit cell of `feet` (this person's own) could be drawn against: within
 ## SORT_REACH of it, and with a screen box (at full height) that can meet the sprite there. A handful instead of
 ## the dozens within reach, cached per cell until the town changes; sort_bias_for() still checks each exactly.
-func _sort_candidates() -> Array[Structure]:
+func _sort_candidates(feet := ground_pos) -> Array[Structure]:
 	if _sort_cells_env != env or _sort_cells_epoch != env.layout_epoch:
 		_sort_cells.clear()
 		_sort_cells_env = env
 		_sort_cells_epoch = env.layout_epoch
-	var c := Vector2i(floori(ground_pos.x / SORT_CELL), floori(ground_pos.y / SORT_CELL))
+	var c := Vector2i(floori(feet.x / SORT_CELL), floori(feet.y / SORT_CELL))
 	if _sort_cells.has(c):
 		return _sort_cells[c]
 	var x0 := c.x * SORT_CELL
@@ -3970,6 +3983,8 @@ func _design() -> String:
 		_design_key = key
 		_design_name = PeopleArt.design_named(design_wanted, soldier) if design_wanted != "" \
 			else PeopleArt.design_for(soldier, role, corps, _look)
+		if design_wanted == "" and not soldier and role != CitizenProfile.Role.MAYOR and role != CitizenProfile.Role.NOBLE:
+			_design_name = PeopleArt.dyed(_design_name, stagger_key())  # (who has a part to play wears what he is known by)
 		_design_info = PeopleArt.info(_design_name)
 		_design_taller = PeopleArt.extra_height(_design_name)
 	return _design_name
@@ -4276,8 +4291,9 @@ func _draw_sprite(lift: int, top_only: int) -> void:
 	# The guised (Corpse Guise) wear the walking dead's grey, as Death's zombies do (DeathParts.ZOMBIE_TINT), and the withering
 	# its own (Withering.TINT); still one batch.
 	var grey := _grey() if state != State.DEAD else 0
-	draw_texture_rect_region(atlas, dst, src,
-		Withering.TINT if grey == 2 else (DeathParts.ZOMBIE_TINT if grey == 1 else Color.WHITE))
+	var skin := Withering.TINT if grey == 2 else (DeathParts.ZOMBIE_TINT if grey == 1 else Color.WHITE)
+	draw_texture_rect_region(atlas, dst, src, skin)
+	PeopleArt.draw_cloth(self, _design_info, row, (code >> 7) % n, dst, skin, src.size.y)
 	var tint := _sprite_tint()
 	if tint.a > 0.01:
 		draw_texture_rect_region(atlas, dst, sil, tint)

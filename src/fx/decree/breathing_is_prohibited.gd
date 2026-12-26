@@ -318,6 +318,6 @@ class Hush extends Node2D:
 				continue
 			var p := body as Person
 			var left := clampf(1.0 - float(fx.choking[body]) / CHOKE, 0.0, 1.0)
-			var at := (Iso.ground_to_screen(p.ground_pos) - position + Vector2(0.0, -HEAD)).round()
+			var at := (p.foot_px() - position + Vector2(0.0, -HEAD)).round()
 			draw_arc(at, 3.5, -PI * 0.5, -PI * 0.5 + TAU * left, 12, Color(DecreeParts.INK, 0.7 * a), 3.0)
 			draw_arc(at, 3.5, -PI * 0.5, -PI * 0.5 + TAU * left, 12, Color(HAZE_LIGHT, 0.95 * a), 1.0)

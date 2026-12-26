@@ -234,5 +234,21 @@
  "prophet": {
   "walk": [["walk", null]],
   "death": [["fall_ne", [1, 2, 3, 4, 5, 6, 7]], ["fall", null]]
+ },
+ "cloth": {
+  "resident_a": {"sure": "bc8539 cd9640 ddb15a e3ab52", "shade": "8f5834 a56d37 835133 9b6435", "bright": "ddb15a"},
+  "resident_b": {"sure": "469f4d 207f4e", "shade": "205e4e 162e32", "bright": "469f4d"},
+  "merchant_a": {"sure": "a22a26", "shade": "6b1a34 5a2428", "bright": "a22a26"},
+  "merchant_b": {"sure": "e4b136 b78128 ce881f", "shade": "aa7627 916220 9d6a23", "bright": "e4b136"},
+  "craft_a": {"sure": "5b5d60 525057 6e6c75 a7a8b1", "shade": "362f39 262330", "bright": "6e6c75"},
+  "craft_b": {"sure": "5e70a3 7490c8 485283 4f5c8e 677bad 8ca4c5 92abd1 7d8dad", "shade": "323057 3c3e6a c1d7ed", "bright": "8ca4c5"},
+  "laborer": {"sure": "c7b984 f5f3c8 d2c897", "shade": "897348 77613a 695434", "bright": "e8e2ae"},
+  "caregiver_a": {"sure": "461e2f", "shade": "4f2330 441a3e 694140", "bright": "694140"},
+  "caregiver_b": {"sure": "505880 41486e 393e61", "shade": "191b30 2f3355 1f223c", "bright": "505880"},
+  "farmer": {"sure": "e3d9ad", "shade": "b4a370", "bright": "e3d9ad"},
+  "child_a": {"sure": "467397 6da3c5 507a99", "shade": "1c3e62", "bright": "6da3c5"},
+  "child_b": {"sure": "f4dfa4 eacb86 e5c27e", "shade": "e3b672", "bright": "f4dfa4"},
+  "child_c": {"sure": "4dba3d 4eab3a 62d148 62b843", "shade": "3d6876 355f6f", "bright": "62d148"},
+  "child_d": {"sure": "d38693 ab5076 bb6282", "shade": "92375f 993f68 862b54", "bright": "d38693"}
  }
 }

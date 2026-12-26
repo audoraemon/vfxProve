@@ -101,7 +101,7 @@ func _draw_world(ci: CanvasItem) -> void:
 	for p in crowd.citizens:
 		if not is_instance_valid(p) or not p.is_alive() or p.inside:
 			continue
-		var at := Iso.ground_to_screen(p.ground_pos)
+		var at := p.foot_px()
 		ci.draw_arc(at, 4.0, 0.0, TAU, 10, intent_color(p.intent()), 1.0)
 		# The compelled: the path to where they are drawn. The maddened: the value and its stage over the head.
 		if p.mind == Person.Mind.COMPELLED and p.goal() != Vector2.INF:
@@ -112,18 +112,18 @@ func _draw_world(ci: CanvasItem) -> void:
 			ci.draw_line(Iso.ground_to_screen(l[0]), Iso.ground_to_screen(l[1]), Color(0.8, 0.3, 0.6, 0.8), 1.0)
 	for p in crowd.soldiers:
 		if is_instance_valid(p) and p.is_alive() and p.mind == Person.Mind.FIGHT:
-			_draw_statuses(ci, p, Iso.ground_to_screen(p.ground_pos))
+			_draw_statuses(ci, p, p.foot_px())
 	if crowd.engineers != null:
 		for team: Dictionary in crowd.engineers.teams:
 			if (team.job as Dictionary).is_empty():
 				continue
 			for p in team.members:
 				if is_instance_valid(p):
-					ci.draw_line(Iso.ground_to_screen((p as Person).ground_pos), Iso.ground_to_screen(team.job.site),
+					ci.draw_line((p as Person).foot_px(), Iso.ground_to_screen(team.job.site),
 						Color(0.6, 0.75, 0.9, 0.8), 1.0)
 	var picked := _picked()
 	if picked != null:
-		var at := Iso.ground_to_screen(picked.ground_pos)
+		var at := picked.foot_px()
 		ci.draw_arc(at, 7.0, 0.0, TAU, 14, Color.WHITE, 1.0)
 		if picked.goal() != Vector2.INF:
 			ci.draw_line(at, Iso.ground_to_screen(picked.goal()), Color(1, 1, 1, 0.6), 1.0)
@@ -142,7 +142,7 @@ func _draw_statuses(ci: CanvasItem, p: Person, at: Vector2) -> void:
 		UiTheme.text(ci, at + Vector2(-10, -26), "%.2f %s" % [v, MadnessManager.STAGE_NAMES[stage]], UiTheme.TEXT_S,
 			MadnessManager.COL_STAGES[stage])
 	if p.mind == Person.Mind.FIGHT and is_instance_valid(p.fight_target):
-		ci.draw_line(at, Iso.ground_to_screen(p.fight_target.ground_pos), Color(1, 0.2, 0.2, 0.8), 1.0)
+		ci.draw_line(at, p.fight_target.foot_px(), Color(1, 0.2, 0.2, 0.8), 1.0)
 
 
 ## The F4 line for the town's suspicion: its value and state (with the reason once the town knows) and the signs it remembers, newest first.

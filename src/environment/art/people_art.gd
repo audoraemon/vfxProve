@@ -66,6 +66,14 @@ static var hd := not "--sprites=today" in OS.get_cmdline_user_args()
 ## `-- --sprite-scale=1` tries another size.
 const HD_SCALE := 0.75
 static var hd_scale := _scale_arg()
+## Clothes in other colours (docs/superpowers/specs/2026-12-26-clothes-colours.md): a town of 260 has 16 looks, so three in ten people had their double
+## beside them. A townsman's design may name a dye after a "#" ("resident_b#moss"): his body is drawn as it is and his clothes, which the sharper people's
+## atlas holds once more in greys, over it in that colour (draw_cloth()). Dyes that stand out from the tan streets (a brown vanishes on them); the soldiers'
+## navy and steel, the clergy's white and red and the bell keeper's navy stay theirs. In "own" a design keeps the colours it was painted in. Off headless,
+## so that a suite meets the plain designs; `-- --clothes=own` turns it off in the game.
+const DYES := {"own": Color.WHITE, "madder": Color8(208, 64, 52), "moss": Color8(116, 166, 74), "linen": Color8(234, 222, 190), "woad": Color8(94, 134, 206),
+	"orange": Color8(228, 130, 54), "plum": Color8(170, 90, 152), "teal": Color8(66, 160, 150), "weld": Color8(234, 188, 74), "rose": Color8(220, 128, 136)}
+static var dyes := DisplayServer.get_name() != "headless" and not "--clothes=own" in OS.get_cmdline_user_args()
 static var _hd_designs := {}
 static var _hd_cell := Vector2(32, 32)
 static var _hd_atlas: Texture2D
@@ -136,20 +144,35 @@ static func _load_hd() -> void:
 			_hd_big_white = Rect2(Vector2(big.white[0], big.white[1]) + Vector2(3, 3), Vector2.ONE)
 
 
+## The design without its dye.
+static func plain(design: String) -> String:
+	var at := design.find("#")
+	return design if at < 0 else design.left(at)
+
+
+## `design` in the clothes of its `n`-th wearer: people who come one after another are given colours far apart. A design without clothes of its own to
+## dye stays as it is.
+static func dyed(design: String, n: int) -> String:
+	if not dyes or not in_hd(design) or not _hd_designs[design].has("cloth"):
+		return design
+	var dye: String = DYES.keys()[n * 3 % DYES.size()]
+	return design if dye == "own" else design + "#" + dye
+
+
 ## Whether the design is drawn from the sharper people's atlas now.
 static func in_hd(design: String) -> bool:
 	manifest()
-	return _hd_designs.has(design)
+	return _hd_designs.has(plain(design))
 
 
 ## Whether the design is one of the sharper art's big figures (its own texture, larger cells).
 static func is_big(design: String) -> bool:
-	return in_hd(design) and _hd_designs[design].has("rows")
+	return in_hd(design) and _hd_designs[plain(design)].has("rows")
 
 
 ## How many pixels taller than the people atlas's figure the design stands: what is drawn over a head (marks, a crown) is raised by it.
 static func extra_height(design: String) -> int:
-	return maxi(roundi((FIGURE_H + float(_hd_designs[design].get("taller", 0))) * scale_of(design) - FIGURE_H), 0) if in_hd(design) else 0
+	return maxi(roundi((FIGURE_H + float(_hd_designs[plain(design)].get("taller", 0))) * scale_of(design) - FIGURE_H), 0) if in_hd(design) else 0
 
 
 ## The people atlas's own figure, feet to crown: what "taller" is measured from.
@@ -158,7 +181,7 @@ const FIGURE_H := 17.0
 
 ## How large `design` is drawn against its own pixels: the war's foot soldiers a little smaller than the town (0.65), as they stand in ranks (user, 2026-12-25).
 static func scale_of(design: String) -> float:
-	return hd_scale * float(_hd_designs[design].get("size", 1.0)) if in_hd(design) else 1.0
+	return hd_scale * float(_hd_designs[plain(design)].get("size", 1.0)) if in_hd(design) else 1.0
 
 
 ## Where a frame of the design `info` is of (info()) is drawn with its feet on `at`.
@@ -203,20 +226,23 @@ static func atlas() -> Texture2D:
 	return _atlas
 
 
-static func has(design: String) -> bool:
+static func has(wanted_design: String) -> bool:
+	var design := plain(wanted_design)
 	return manifest().get("designs", {}).has(design) or _in_war(design) or _hd_designs.has(design)
 
 
 ## Whether the design is one of the war atlas's (48 px cells).
-static func _in_war(design: String) -> bool:
+static func _in_war(dyed_design: String) -> bool:
+	var design := plain(dyed_design)
 	return _war_atlas != null and _war_manifest.get("designs", {}).has(design)
 
 
 ## The design's manifest entry, from whichever atlas holds it.
-static func _entry(design: String) -> Dictionary:
+static func _entry(dyed_design: String) -> Dictionary:
+	var design := plain(dyed_design)
 	var d: Dictionary = manifest().get("designs", {})
 	if _hd_designs.has(design):
-		return _hd_designs[design]
+		return _hd_designs[plain(design)]
 	return d[design] if d.has(design) else _war_manifest.designs[design]
 
 
@@ -230,7 +256,7 @@ static func cell() -> Vector2:
 static func cell_of(design: String) -> Vector2:
 	if in_hd(design):
 		return _hd_big_cell if is_big(design) else _hd_cell
-	if _in_war(design) and not manifest().get("designs", {}).has(design):
+	if _in_war(design) and not manifest().get("designs", {}).has(plain(design)):
 		var c: Array = _war_manifest.get("cell", [48, 48])
 		return Vector2(c[0], c[1])
 	return cell()
@@ -240,7 +266,7 @@ static func cell_of(design: String) -> Vector2:
 static func atlas_for(design: String) -> Texture2D:
 	if in_hd(design):
 		return _hd_big if is_big(design) else _hd_atlas
-	return _war_atlas if _in_war(design) and not _manifest.get("designs", {}).has(design) else _atlas
+	return _war_atlas if _in_war(design) and not _manifest.get("designs", {}).has(plain(design)) else _atlas
 
 
 ## The war atlas's texture (null when it is not there) and its Battering Ram sheet ({} when there is none).
@@ -319,7 +345,7 @@ static func has_anim(design: String, anim: int) -> bool:
 ## start, its foot, the cell, its frame counts by ANIMS index * 4 + facing, its own-art bitmask (bit = ANIMS index: the row
 ## is the design's own art, generated or mirrored, not its idle standing in), the texture it is all in (the people atlas, or
 ## the war atlas for a 48 px design), how large it is drawn (scale_of()), what its flat shapes are painted from (paint_of()), the atlas row of each ANIMS index * 4 + facing
-## (rows_of())]. The same numbers as frame_rect(),
+## (rows_of()), where its clothes start (Vector2.INF: nothing to dye), the row of its clothes for each ANIMS index, its dye]. The same numbers as frame_rect(),
 ## silhouette_rect(), foot() and frame_count(), which look them up in the manifest's dictionaries call by call (and
 ## allocate their defaults): a person on screen needs them a few times a second, a crowd ~0.4 ms a frame.
 static func info(design: String) -> Array:
@@ -332,16 +358,35 @@ static func info(design: String) -> Array:
 		for f in DIR_NAMES.size():
 			counts.append(frame_count(design, anim, f))
 	var made := [Vector2(d.block[0], d.block[1]), Vector2(d.sil[0], d.sil[1]), foot(design), cell_of(design), counts,
-		int(d.get("own", 0)), atlas_for(design), scale_of(design), paint_of(design), rows_of(design)]
+		int(d.get("own", 0)), atlas_for(design), scale_of(design), paint_of(design), rows_of(design),
+		Vector2.INF, PackedInt32Array(), Color.WHITE]
+	var dye := design.get_slice("#", 1) if "#" in design else ""
+	if d.has("cloth") and DYES.has(dye):
+		made[10] = Vector2(d.cloth.at[0], d.cloth.at[1])
+		made[11] = PackedInt32Array(d.cloth.rows)
+		made[12] = DYES[dye]
 	_info[design] = made
 	return made
+
+
+## The dyed clothes over a body just drawn on `dst` from the design's table `design_info`: the same frame (`row` = ANIMS index * 4 + facing), as high as
+## the body was cut (`high` pixels of the cell; 0: all of it), in the light and the fade the body had (`tint`). The atlas holds them facing right only.
+static func draw_cloth(on: CanvasItem, design_info: Array, row: int, frame: int, dst: Rect2, tint := Color.WHITE, high := 0.0) -> void:
+	var from: Vector2 = design_info[10]
+	if from == Vector2.INF:
+		return
+	var c: Vector2 = design_info[3]
+	var src := Rect2(from + Vector2(frame * c.x, (design_info[11][row >> 2] * 2 + (row >> 1 & 1)) * c.y), Vector2(c.x, high if high > 0.0 else c.y))
+	if row & 1 == 1:
+		dst.size.x = -dst.size.x  # (drawn mirrored in the same place)
+	on.draw_texture_rect_region(design_info[6], dst, src, (design_info[12] as Color) * tint)
 
 
 ## Which row of the design's block holds each move and facing (by ANIMS index * 4 + facing): the same number, but a big figure's block holds only the moves it has, and a move
 ## it has not shows its idle.
 static func rows_of(design: String) -> PackedInt32Array:
 	var rows := PackedInt32Array()
-	var held := PackedStringArray(_hd_designs[design].rows) if is_big(design) else PackedStringArray(ANIMS)
+	var held := PackedStringArray(_hd_designs[plain(design)].rows) if is_big(design) else PackedStringArray(ANIMS)
 	for anim in ANIMS:
 		for f in DIR_NAMES.size():
 			rows.append(maxi(held.find(String(anim)), 0) * 4 + f)

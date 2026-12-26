@@ -43,7 +43,7 @@ class Claim extends Node2D:
 		phase = float(who_id % 97) * 0.37
 		z_as_relative = false
 		z_index = EvernightMarks.Z_CLAIM
-		position = Iso.ground_to_screen(who.ground_pos)
+		position = who.foot_px()
 
 	## How far the dark has climbed, 0..1 (1 = at his head: his take).
 	func progress() -> float:
@@ -67,7 +67,7 @@ class Claim extends Node2D:
 		elif p == null or not p.is_alive() or p.inside:
 			let_go()
 		if p != null and p.is_alive():
-			position = Iso.ground_to_screen(p.ground_pos)
+			position = p.foot_px()
 		queue_redraw()
 
 	func _draw() -> void:

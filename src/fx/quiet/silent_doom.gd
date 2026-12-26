@@ -37,7 +37,7 @@ func _build() -> void:
 	var victims := victims_at(ctx.field, origin, VeilParts.size(self, "doom", "RADIUS"))
 	ctx.play(&"q_doom", origin)
 	for v in victims:
-		_wisp(Iso.ground_to_screen(v.ground_pos))
+		_wisp(v.foot_px())
 	if victims.is_empty():
 		_wisp(Iso.ground_to_screen(origin))
 	at(T_STRIKE, func() -> void:

@@ -270,7 +270,7 @@ func _step_wave(delta: float) -> void:
 	if _broken_for >= chamber.rout_seconds:
 		for p in marchers():
 			if _art != null:
-				_art.burst(&"rout", Iso.ground_to_screen(p.ground_pos) + Vector2(0.0, -8.0), ROUT_DUST, 14, 26.0)
+				_art.burst(&"rout", p.foot_px() + Vector2(0.0, -8.0), ROUT_DUST, 14, 26.0)
 		for g in _groups:
 			g.rout()
 	for g in _groups:

@@ -384,7 +384,7 @@ func _whisper(p: Person, count: int) -> void:
 	puff.rng.seed = _fx_rng.randi()
 	puff.shape = PixelParticles.Shape.SQUARE
 	puff.ramp = PackedColorArray([Color("b080c8"), Color("6a3a7a"), Color(0.25, 0.1, 0.3, 0.6)])
-	puff.position = Iso.ground_to_screen(p.ground_pos) + Vector2(0, -14)
+	puff.position = p.foot_px() + Vector2(0, -14)
 	puff.gravity = -10.0
 	puff.drag = 1.0
 	layer.add_child(puff)
@@ -402,7 +402,7 @@ func draw_ground(ci: CanvasItem) -> void:
 			continue
 		var rec: Dictionary = afflicted[p]
 		var stage := int(rec.stage)
-		var at := Iso.ground_to_screen(p.ground_pos)
+		var at := p.foot_px()
 		var k := float(p.stagger_key() % 11)
 		ci.draw_set_transform(at, 0.0, Vector2(1.0, 0.5))
 		ci.draw_arc(Vector2.ZERO, 7.0, 0.0, TAU, 12, Color(COL_STAGES[stage], 0.4 + 0.15 * float(stage)), 1.0)
@@ -434,7 +434,7 @@ func draw_over(ci: CanvasItem) -> void:
 		var rec: Dictionary = afflicted[p]
 		var stage := int(rec.stage)
 		var k := float(p.stagger_key() % 13)
-		var at := Iso.ground_to_screen(p.ground_pos) + Vector2(0, -23 - float(int(now * 2.0 + k) % 2))
+		var at := p.foot_px() + Vector2(0, -23 - float(int(now * 2.0 + k) % 2))
 		var col: Color = COL_STAGES[stage]
 		match stage:
 			Stage.UNEASY:

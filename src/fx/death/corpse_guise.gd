@@ -154,7 +154,7 @@ func _breathe(heard := true) -> void:
 	for p in marked:
 		if _keeps(p) and p.is_alive() and not p.inside:
 			out.append(p)
-			FxParts.smoke(self, Iso.ground_to_screen(p.ground_pos) + Vector2(0, -15), 1.5, 6.0, 0.25, Vector2(6, 14),
+			FxParts.smoke(self, p.foot_px() + Vector2(0, -15), 1.5, 6.0, 0.25, Vector2(6, 14),
 				Vector2(1, 2), Vector2(0.6, 1.0), Color(0, 0, 0, 0), BREATH, ctx.overhead)
 	if heard and not out.is_empty():
 		ctx.play(&"guise_breath", out[_breath_turn % out.size()].ground_pos, 0.0)
@@ -290,7 +290,7 @@ class GuiseMark extends Node2D:
 	func sync() -> void:
 		if not is_instance_valid(who):
 			return
-		position = Iso.ground_to_screen(who.ground_pos)
+		position = who.foot_px()
 		var design: String = who._design()
 		if PeopleArt.has(design):
 			_head = PeopleArt.head_y(design)

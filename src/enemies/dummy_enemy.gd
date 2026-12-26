@@ -124,6 +124,12 @@ var _draw_origin := Vector2.ZERO
 ## Town Talk: pixels the unit is drawn aside from where it stands, so two on one spot are seen side by side. Drawing
 ## only; _sync_position() adds it.
 var draw_shift := Vector2.ZERO
+## Elbow room (ElbowRoom): pixels the whole unit, its place in the draw order with it, is moved aside on the screen so that nobody is
+## drawn on top of another. Drawing only, set by ElbowRoom alone; zero in every run nobody watches.
+var elbow := Vector2.ZERO
+## Where he would be drawn without it (his own draw-order bias in it): what the rules may ask, for they must not know of elbow room.
+var stand_px := Vector2.ZERO
+var stand_bias := 0.0
 ## Seconds until the next light reading; spread across units so they do not all sample on the same frame.
 var _light_in := 0.0
 
@@ -566,9 +572,25 @@ func _pick_target() -> void:
 	_target = (ground_pos + offset).clamp(bounds.position, bounds.end)
 
 
+## Where its feet are drawn, in world pixels: what a mark on it, a puff at its feet or a line to it is drawn at.
+func foot_px() -> Vector2:
+	return Iso.ground_to_screen(ground_pos) + elbow
+
+
+## The ground point its feet are drawn at: what the player sees and points at.
+func seen_ground() -> Vector2:
+	return ground_pos if elbow == Vector2.ZERO else ground_pos + Iso.screen_to_ground(elbow)
+
+
 func _sync_position() -> void:
+	stand_px = Iso.ground_to_screen(ground_pos).round() + Vector2(0.0, roundf(stand_bias))
+	_sync_drawn()
+
+
+## Only where he is drawn (ElbowRoom moved him): the rules hear nothing of it.
+func _sync_drawn() -> void:
 	var bias := roundf(sort_bias)
-	var at := Iso.ground_to_screen(ground_pos).round() + Vector2(0.0, bias)
+	var at := foot_px().round() + Vector2(0.0, bias)
 	# Setting position always re-sends the node's transform to the renderer, even unchanged; most units stand
 	# still most frames.
 	if at != position:

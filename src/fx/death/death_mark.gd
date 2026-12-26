@@ -163,7 +163,7 @@ func _lay(p: Person, cue_at: Vector2) -> void:
 	ctx.play(&"q_deathmark", cue_at)
 	if DominionParts.staged(self):
 		# The mark settles on them: pale motes drawn down, and the skull shown large for a moment.
-		var down := FxParts.particles(self, ctx.overhead, Iso.ground_to_screen(p.ground_pos), PixelParticles.Shape.PUFF, SHADE)
+		var down := FxParts.particles(self, ctx.overhead, p.foot_px(), PixelParticles.Shape.PUFF, SHADE)
 		down.drag = 1.2
 		down.gravity = 50.0
 		down.burst(12, {"radius": 7.0, "speed": Vector2(4, 12), "dir": PixelParticles.Dir.INWARD, "alt": Vector2(18, 30),

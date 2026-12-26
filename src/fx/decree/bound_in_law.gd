@@ -89,7 +89,7 @@ static func nearest(field: EnemyField, at: Vector2, r: float, skip: Variant = nu
 		var p := e as Person
 		if p == null or p == skip or not p.is_alive() or p.inside:
 			continue
-		var d := p.ground_pos.distance_squared_to(at)
+		var d := p.seen_ground().distance_squared_to(at)
 		if d < best_d or (d == best_d and best != null and p.get_instance_id() < best.get_instance_id()):
 			best = p
 			best_d = d
@@ -379,8 +379,8 @@ class Chain extends Node2D:
 			return
 		var pa := fx.a as Person
 		var pb := fx.b as Person
-		var from := Iso.ground_to_screen(pa.ground_pos) + Vector2(0.0, -WAIST)
-		var to := Iso.ground_to_screen(pb.ground_pos) + Vector2(0.0, -WAIST)
+		var from := pa.foot_px() + Vector2(0.0, -WAIST)
+		var to := pb.foot_px() + Vector2(0.0, -WAIST)
 		if from.distance_to(to) < 1.0:
 			return
 		var lit := 0.8 + 0.2 * fx.flare
@@ -394,8 +394,8 @@ class Chain extends Node2D:
 
 	## One chain from `pa` to `pb`, drawn in as far as `reach` (0..1).
 	func _chain(pa: Person, pb: Person, alpha: float, lit: float, reach: float) -> void:
-		var from := Iso.ground_to_screen(pa.ground_pos) + Vector2(0.0, -WAIST)
-		var to := Iso.ground_to_screen(pb.ground_pos) + Vector2(0.0, -WAIST)
+		var from := pa.foot_px() + Vector2(0.0, -WAIST)
+		var to := pb.foot_px() + Vector2(0.0, -WAIST)
 		var span := from.distance_to(to)
 		if span < 1.0:
 			return
@@ -429,7 +429,7 @@ class Chain extends Node2D:
 
 	## A shackle ring at `p`'s feet, flat on the ground.
 	func _shackle(p: Person, alpha: float, lit: float) -> void:
-		draw_set_transform(Iso.ground_to_screen(p.ground_pos), 0.0, Vector2(1.0, 0.5))
+		draw_set_transform(p.foot_px(), 0.0, Vector2(1.0, 0.5))
 		draw_arc(Vector2.ZERO, 8.0, 0.0, TAU, 18, Color(DecreeParts.INK, 0.75 * alpha), 4.0)
 		draw_arc(Vector2.ZERO, 8.0, 0.0, TAU, 18, Color(BRASS, alpha * lit), 2.0)
 		draw_set_transform(Vector2.ZERO)

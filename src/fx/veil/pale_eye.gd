@@ -240,7 +240,7 @@ func _cue(p: Person) -> void:
 	if is_inside_tree() and not _headless:
 		var xf := get_global_transform_with_canvas()
 		var view := get_viewport_rect()
-		if not view.has_point(xf * (Iso.ground_to_screen(p.ground_pos) + HEAD)):
+		if not view.has_point(xf * (p.foot_px() + HEAD)):
 			at = Iso.screen_to_ground(xf.affine_inverse() * view.get_center())
 	_crowd.sfx.play(&"v_pale_eye", at)  # (the literal cue: test_power_sounds reads it; CUE is the same name)
 

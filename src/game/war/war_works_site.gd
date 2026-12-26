@@ -629,7 +629,7 @@ class _View extends Node2D:
 
 	func _draw_builder(b: Dictionary) -> void:
 		var p: Person = b.p
-		var foot := Iso.ground_to_screen(p.ground_pos)
+		var foot := p.foot_px()
 		match String(b.prop):
 			"stakes":  # a bundle of three stakes on the shoulder
 				for k in 3:

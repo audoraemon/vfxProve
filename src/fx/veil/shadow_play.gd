@@ -140,7 +140,7 @@ func _dress(p: Person) -> void:
 	_edges[p] = e
 	var m := Mark.new()
 	# (VRB1) The ground layer carries the iso basis: undo it, so the outline is drawn in screen pixels at his feet, under the people.
-	m.transform = Iso.BASIS.affine_inverse() * Transform2D(0.0, Iso.ground_to_screen(p.ground_pos))
+	m.transform = Iso.BASIS.affine_inverse() * Transform2D(0.0, p.foot_px())
 	m.z_index = MARK_Z
 	m.take(p)
 	track(m, ctx.ground)

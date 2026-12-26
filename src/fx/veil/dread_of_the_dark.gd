@@ -744,7 +744,7 @@ class DreadShade extends Node2D:
 			var p := instance_from_id(id) as Person
 			if p == null or not p.is_alive() or p.inside:
 				continue
-			var f := Iso.ground_to_screen(p.ground_pos)
+			var f := p.foot_px()
 			on.draw_rect(Rect2(f + Vector2(-4, -1), Vector2(8, 2)), Color(VeilParts.BLACK, 0.7 * k))
 			on.draw_rect(Rect2(f + Vector2(-3, -2), Vector2(6, 1)), Color(VeilParts.VEIL, 0.35 * k))
 

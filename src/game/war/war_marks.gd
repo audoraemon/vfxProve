@@ -54,6 +54,7 @@ var _shadow_until := PackedFloat32Array()
 var _poly := PackedVector2Array()
 ## One squad's figures that carry a ring of their own, while its roster is walked (reused).
 var _fig_at := PackedVector2Array()
+var _fig_px := PackedVector2Array()  # where they are drawn (DummyEnemy.foot_px())
 var _fig_side := PackedInt32Array()
 var _fig_out := PackedInt32Array()  # (his rank place, -1 for a man of the front, -2 for a ring whatever: whether he straggles is asked once the squad is known to have a mark)
 var _tri := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
@@ -235,6 +236,7 @@ func _collect() -> void:
 		# One walk of the roster (Crusade War 4 A5: the marks are collected every frame, over every figure): the squad's middle, and the figures that carry a ring of their own, kept
 		# aside until the squad's own ring is laid (it comes first, as it always did).
 		_fig_at.resize(0)
+		_fig_px.resize(0)
 		_fig_side.resize(0)
 		_fig_out.resize(0)
 		for p in s.roster():
@@ -252,6 +254,7 @@ func _collect() -> void:
 			if WarWallWalk.on_walk(p.ground_pos):
 				continue
 			_fig_at.append(p.ground_pos)
+			_fig_px.append(p.foot_px())
 			_fig_side.append(allegiance(p))
 			_fig_out.append(-2 if s.role_of(p) != "" else out)
 		var c := sum / float(n) if n > 0 else (s.shown_centre() if s.roster().is_empty() else Vector2.INF)  # (a column of ranks alone is marked at the middle of those on the map)
@@ -273,7 +276,7 @@ func _collect() -> void:
 			var o := _fig_out[j]
 			if o != -2 and _fig_at[j].distance_to(s.lead() if o < 0 else s.rank_world(o)) <= WarSquad.STRAGGLE:  # (s.straggler(p), with his place read once)
 				continue
-			_ring_pos.append(Iso.ground_to_screen(_fig_at[j]))
+			_ring_pos.append(_fig_px[j])
 			_ring_px.append(RING_PX_FIGURE)
 			var a := _fig_side[j]
 			_ring_col.append(WarPalette.side_colour(a))
@@ -286,7 +289,7 @@ func _collect() -> void:
 			continue
 		var side_of: Callable = _sides[i]
 		var side := int(side_of.call()) if side_of.is_valid() else 0
-		_ring_pos.append(Iso.ground_to_screen(f.ground_pos))
+		_ring_pos.append((f as DummyEnemy).foot_px() if f is DummyEnemy else Iso.ground_to_screen(f.ground_pos))
 		_ring_px.append(RING_PX_FIGURE)
 		_ring_col.append(WarPalette.side_colour(side))
 		_ring_outline.append(1 if clash and side == WarSquad.SIDE_OURS else 0)

@@ -69,7 +69,7 @@ static func pick_person(field: EnemyField, at: Vector2) -> Person:
 		var p := e as Person
 		if p == null or p.inside or p.guised():
 			continue
-		var d := p.ground_pos.distance_to(at)
+		var d := p.seen_ground().distance_to(at)
 		if d < best_d or (d == best_d and p.get_instance_id() < best.get_instance_id()):
 			best_d = d
 			best = p

@@ -156,15 +156,16 @@ func _init() -> void:
 	rows = TalkText.ROWS
 
 
-## Whether a run with `args` has talk. --talk asks for it. Else a script's run (-s: a tool's pictures, probes and benches)
-## has none, nor has a test run, a bench, a capture or a photograph run, nor a headless one. `script_run` and `headless`
-## are this process's own; a test says otherwise.
+## Whether a run with `args` has talk: a person plays it (played()), or --talk asks for it.
 static func allowed(args: PackedStringArray, script_run := Engine.get_main_loop().get_script() != null,
 		headless := DisplayServer.get_name() == "headless") -> bool:
-	if not enabled:
-		return false
-	if forced or "--talk" in args:
-		return true
+	return enabled and (forced or "--talk" in args or played(args, script_run, headless))
+
+
+## Whether a person plays a run with `args`: not a script's run (-s: a tool's pictures, probes and benches), a test run, a bench, a capture
+## or a photograph run, nor a headless one. `script_run` and `headless` are this process's own; a test says otherwise.
+static func played(args: PackedStringArray, script_run := Engine.get_main_loop().get_script() != null,
+		headless := DisplayServer.get_name() == "headless") -> bool:
 	if script_run or headless:
 		return false
 	for arg in args:

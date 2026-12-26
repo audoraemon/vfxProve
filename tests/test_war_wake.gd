@@ -362,7 +362,7 @@ static func _keeps_what_he_is(t) -> void:
 	var host := _host(s)
 	var first := host.wake(sq, 3, POWER)
 	var odd := PackedStringArray()
-	var life := ["ground_pos", "position", "rng", "stagger", "ticked", "warps", "post", "anchor", "_target", "_draw_origin", "health", "leash", "pace_holds", "speed_cap", "_skin", "_hair", "_look", "_anim", "_think_due", "_light_in"]
+	var life := ["ground_pos", "position", "stand_px", "rng", "stagger", "ticked", "warps", "post", "anchor", "_target", "_draw_origin", "health", "leash", "pace_holds", "speed_cap", "_skin", "_hair", "_look", "_anim", "_think_due", "_light_in"]
 	first.set_meta(&"left", 1)
 	first.struck_at = 3.0
 	first.statuses[&"frail"] = 1.0

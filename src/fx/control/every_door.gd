@@ -115,7 +115,7 @@ func _obey() -> void:
 			var p := thrown[i]
 			if not is_instance_valid(p):
 				continue
-			var at_px := Iso.ground_to_screen(p.ground_pos)
+			var at_px := p.foot_px()
 			FxParts.sparks(self, ctx.overhead, at_px + Vector2(0, -6), 7, GOLD_LIFE, Vector2(30, 110), Vector2(20, 90))
 			DominionParts.motes(self, p.ground_pos, GOLD_LIFE, 4)
 

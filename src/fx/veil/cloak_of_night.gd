@@ -215,7 +215,7 @@ class CloakShimmer extends Node2D:
 		var who := _who()
 		if who == null:
 			return
-		position = Iso.ground_to_screen(who.ground_pos)
+		position = who.foot_px()
 		var design: String = who._design()
 		if PeopleArt.has(design):
 			_head = PeopleArt.head_y(design)

@@ -178,7 +178,7 @@ const ROWS: Array = [
 
 	# --- Save the heretic from the pyre ------------------------------------------------------------------------------------------
 	{"wish": "heretic", "when": &"open", "kind": &"stage", "say": [[&"wisher", "They want to burn someone I know."], [&"wisher", "For a question."]]},
-	{"wish": "heretic", "when": &"open", "kind": &"stage", "say": [[&"wisher", "They will come for him. I know it."]]},
+	{"wish": "heretic", "when": &"open", "kind": &"stage", "not": [&"act", &"dragged"], "say": [[&"wisher", "They will come for him. I know it."]]},
 	{"wish": "heretic", "when": &"act", "kind": &"react", "needs": [&"open"], "not": [&"dragged"], "say": [[&"wisher", "The Temple guards. They have come.", {"mood": &"fear"}]]},
 	{"wish": "heretic", "when": &"dragged", "kind": &"react", "needs": [&"open"], "say": [[&"son", "I only asked who made Halcyon!", {"mood": &"fear"}], [&"soldier", "Ask him yourself."]]},
 	{"wish": "heretic", "when": &"granted", "kind": &"react", "say": [[&"wisher", "No fire. No fire. Thank you."]]},
@@ -190,7 +190,7 @@ const ROWS: Array = [
 	{"wish": "family_out", "when": &"open", "kind": &"stage", "say": [[&"wisher", "Something terrible is coming here."], [&"wisher", "Please take my family away first."]]},
 	{"wish": "family_out", "when": &"open", "kind": &"stage", "set": &"other", "say": [[&"family", "Why does everyone tell us to go?"]]},
 	{"wish": "family_out", "when": &"open", "kind": &"stage", "set": &"other", "say": [[&"family", "Did somebody take the good pot?"]]},
-	{"wish": "family_out", "when": &"half", "kind": &"stage", "needs": [&"open"], "say": [[&"wisher", "They're still here. Please.", {"mood": &"worry"}]]},
+	{"wish": "family_out", "when": &"half", "kind": &"stage", "needs": [&"open"], "say": [[&"wisher", "They're not all out yet. Please.", {"mood": &"worry"}]]},
 	{"wish": "family_out", "when": &"granted", "kind": &"react", "say": [[&"wisher", "They're out. Now I'm not afraid."]]},
 	{"wish": "family_out", "when": &"granted", "kind": &"react", "say": [[&"wisher", "It'll be a quiet house. A good quiet."]]},
 	{"wish": "family_out", "when": &"failed", "kind": &"react", "say": [[&"wisher", "I asked you for all of them.", {"mood": &"sorrow"}]]},
@@ -271,7 +271,7 @@ const ROWS: Array = [
 	{"wish": "broken_authority", "when": &"failed", "kind": &"react", "say": [[&"wisher", "He got there. Of course he did.", {"mood": &"sorrow"}]]},
 
 	# --- Keep our coin, but let no man die for it (The King's Tribute) -----------------------------------------------------------
-	{"wish": "bloodless_rebellion", "when": &"open", "kind": &"stage", "say": [[&"wisher", "Stop them. But don't kill them."]]},
+	{"wish": "bloodless_rebellion", "when": &"open", "kind": &"stage", "not": [&"held"], "say": [[&"wisher", "Stop them. But don't kill them."]]},
 	{"wish": "bloodless_rebellion", "when": &"open", "kind": &"stage", "say": [[&"wisher", "They have mothers too. Awful mothers."]]},
 	{"wish": "bloodless_rebellion", "when": &"open", "kind": &"stage", "set": &"other", "say": [[&"collector", "Nobody ever asks how I am."]]},
 	{"wish": "bloodless_rebellion", "when": &"held", "kind": &"stage", "say": [[&"wisher", "No tribute, and they all still breathe."]]},
@@ -305,7 +305,7 @@ const ROWS: Array = [
 
 	# --- Get his friend out of the town with him (The Lost Lamb) -----------------------------------------------------------------
 	{"wish": "lamb_friend", "when": &"open", "kind": &"stage", "say": [[&"wisher", "The boy priest has a friend."], [&"wisher", "Don't leave the friend behind."]]},
-	{"wish": "lamb_friend", "when": &"open", "kind": &"stage", "say": [[&"wisher", "One runs, the other waits. Take both."]]},
+	{"wish": "lamb_friend", "when": &"open", "kind": &"stage", "not": [&"act"], "say": [[&"wisher", "One runs, the other waits. Take both."]]},
 	{"wish": "lamb_friend", "when": &"open", "kind": &"stage", "set": &"other", "say": [[&"friend", "I said I would come too. So I come."]]},
 	{"wish": "lamb_friend", "when": &"act", "kind": &"react", "needs": [&"open"], "say": [[&"friend", "Wait for me! Not so fast!"]]},
 	{"wish": "lamb_friend", "when": &"act", "kind": &"stage", "needs": [&"open"], "set": &"way", "say": [[&"friend", "Do you know the way?"], [&"acolyte", "No."], [&"friend", "Good. Me neither."]]},
@@ -321,7 +321,7 @@ const ROWS: Array = [
 	{"wish": "lamb_fearless", "when": &"failed", "kind": &"react", "say": [[&"wisher", "He got away. Still running, poor boy.", {"mood": &"sorrow"}]]},
 
 	# --- Let the frightened man pray (First Prayers) -----------------------------------------------------------------------------
-	{"wish": "answer_my_prayer", "when": &"open", "kind": &"stage", "say": [[&"wisher", "There's one who is afraid to kneel."], [&"wisher", "Help him."]]},
+	{"wish": "answer_my_prayer", "when": &"open", "kind": &"stage", "not": [&"act"], "say": [[&"wisher", "There's one who is afraid to kneel."], [&"wisher", "Help him."]]},
 	{"wish": "answer_my_prayer", "when": &"open", "kind": &"stage", "not": [&"act"], "say": [[&"wisher", "They hold his arm so he can't fold it."]]},
 	{"wish": "answer_my_prayer", "when": &"open", "kind": &"stage", "set": &"other", "not": [&"act"], "say": [[&"afraid", "If I pray, they will know.", {"mood": &"worry"}]]},
 	{"wish": "answer_my_prayer", "when": &"act", "kind": &"react", "needs": [&"open"], "say": [[&"wisher", "He's going! He's really going!"]]},
@@ -347,8 +347,8 @@ const ROWS: Array = [
 	{"wish": "divine_proof", "when": &"failed", "kind": &"react", "say": [[&"wisher", "It was to be for all of them at once.", {"mood": &"sorrow"}]]},
 
 	# --- Bring the lost doubter to pray (First Prayers) --------------------------------------------------------------------------
-	{"wish": "abandoned_soul", "when": &"open", "kind": &"stage", "say": [[&"wisher", "One of them stands far from the rest."], [&"wisher", "Don't forget that one."]]},
-	{"wish": "abandoned_soul", "when": &"open", "kind": &"stage", "say": [[&"wisher", "There's one nobody asks any more."]]},
+	{"wish": "abandoned_soul", "when": &"open", "kind": &"stage", "not": [&"act"], "say": [[&"wisher", "One of them stands far from the rest."], [&"wisher", "Don't forget that one."]]},
+	{"wish": "abandoned_soul", "when": &"open", "kind": &"stage", "not": [&"act"], "say": [[&"wisher", "There's one nobody asks any more."]]},
 	{"wish": "abandoned_soul", "when": &"open", "kind": &"stage", "set": &"other", "not": [&"act"], "say": [[&"doubter", "Nobody comes this far for me.", {"mood": &"sorrow"}]]},
 	{"wish": "abandoned_soul", "when": &"act", "kind": &"react", "needs": [&"open"], "say": [[&"wisher", "Look! The lost one wants to pray."]]},
 	{"wish": "abandoned_soul", "when": &"granted", "kind": &"react", "say": [[&"doubter", "You came all this way. For me.", {"mood": &"faith"}]]},

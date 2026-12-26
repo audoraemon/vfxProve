@@ -187,6 +187,10 @@ const MARK_EYE := LegendPanel.DANGER
 const MARK_SUSPECT := LegendPanel.TARGET
 const MARK_CLEARED := LegendPanel.NOT_YET
 
+## Mission Talk: the moments and roles talk_cast() answers with (MaskScenes' words use them).
+const TALK_MOMENTS: Array[StringName] = [&"chat", &"startled", &"tested", &"cleared", &"one_gone", &"walk", &"running"]
+const TALK_ROLES: Array[StringName] = [&"suspect", &"honest", &"stranger", &"eye", &"warden", &"witness"]
+
 ## The night's layout stream (S15): a test sets it in Kit.world()'s `before`; else NightVariety.of(crowd, MASK) at setup.
 var variety: NightVariety = null
 ## The LAYOUTS, EYE_PLANS and ROLE_PLANS indices drawn.
@@ -269,6 +273,8 @@ var _unmasked := {}
 var _ward_said_at := -100.0
 var _departed := false
 var _filed := false
+## The Eye who filed the report, noted for Mission Talk only.
+var _talk_reporter: Variant = null
 var _paces := {}
 ## Events heard from the WitnessLog and not yet offered.
 var _queue: Array[Dictionary] = []
@@ -1726,6 +1732,8 @@ func _walk_out(p: Person, door: Vector2) -> void:
 func _arrive(eye: Person, door: Vector2) -> void:
 	if crowd.law_at(door, LawZone.NO_LEAVING) != null:
 		return
+	if not _filed:
+		_talk_reporter = eye
 	_file_report()
 
 
@@ -1760,6 +1768,79 @@ func teardown() -> void:
 		if witness_log.building_event_logged.is_connected(_on_event):
 			witness_log.building_event_logged.disconnect(_on_event)
 		witness_log.teardown()
+
+
+# --- Mission Talk (read only; MissionTalk adds its own moments) ---
+
+func talk_rows() -> Array:
+	return MaskScenes.ROWS
+
+
+## Who is who and which of TALK_MOMENTS are true now. No word may tell a spy from an honest man: no role, plan or reaction is read here, only
+## what everybody sees (who chats, who is cleared, unmasked or gone, which Eye runs). A scene's suspects are of one chatting group, the one
+## nearest the eye; on the walk-out, of them all. Nothing here hushes on danger (no `places`).
+func talk_cast(cast: TalkCast) -> void:
+	if ledger == null:
+		return
+	cast.near[&"witness"] = lantern_door()
+	var open: Array = []  # suspects who are neither cleared, unmasked nor running
+	var there := {}  # group -> true while a suspect of it is there
+	var gone := false
+	for v: Variant in suspects:
+		if not _talk_there(v):
+			gone = true
+			continue
+		var p := v as Person
+		there[group_of(p)] = true
+		if warned_eye(p):
+			cast.now[&"running"] = true
+			cast.put(&"eye", p)
+			_talk_put(cast, &"warden", escort_of(p))
+		elif _filed and is_same(p, _talk_reporter):
+			cast.put(&"eye", p)
+		elif ledger.cleared(p):
+			cast.now[&"cleared"] = true
+			cast.put(&"honest", p)
+		elif masked(p):
+			open.append(p)
+	var reacting: Array[int] = []
+	if departed():
+		for p: Person in open:
+			cast.put(&"suspect", p)
+		if not open.is_empty():
+			cast.now[&"walk"] = true
+	else:
+		if gone:
+			cast.now[&"one_gone"] = true
+		for g: int in there:
+			if _phase[g] == &"react":
+				reacting.append(g)
+				cast.now[&"startled"] = true
+			elif chatting(g):
+				cast.now[&"chat"] = true
+		_talk_group(cast, open)
+	# The keepers and onlookers of both stops; while a group reacts, of that group only.
+	for g in groups.size():
+		if reacting.is_empty() or reacting.has(g):
+			for k in 2:
+				_talk_put(cast, &"stranger", [keeper_of(g, k), onlooker_of(g, k)])
+
+
+## Of the chatting groups with one of `open`, the one nearest the eye (the first when nobody knows where that is) gives the suspects.
+func _talk_group(cast: TalkCast, open: Array) -> void:
+	var best := -1
+	for p: Person in open:
+		var g := group_of(p)
+		if chatting(g) and (best < 0 or cast.eye != Vector2.INF
+				and stop_point(g).distance_squared_to(cast.eye) < stop_point(best).distance_squared_to(cast.eye)):
+			best = g
+	if best < 0:
+		return
+	for p: Person in open:
+		if group_of(p) == best:
+			cast.put(&"suspect", p)
+	if ledger.tested(best, &"fear") or ledger.tested(best, &"wonder"):
+		cast.now[&"tested"] = true
 
 
 # --- reads (they change nothing) ---

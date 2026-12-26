@@ -13,7 +13,8 @@ const STAGES := {&"cell": 2, &"before": 2, &"building": 2, &"preach": 2, &"crowd
 ## Every mission with words: its director, its words, and the moments it needs words for with the least number of rows out loud ({} for any but
 ## The Trial: there each of its roles and moments is used by some row). A director that is a subclass of another mission's names its two lists
 ## as a fourth and fifth element (moments, roles): it cannot have TALK_MOMENTS and TALK_ROLES of its own.
-const MISSIONS := [[preload("res://src/game/mission/trial_director.gd"), preload("res://src/game/talk/trial_scenes.gd"), STAGES]]
+const MISSIONS := [[preload("res://src/game/mission/trial_director.gd"), preload("res://src/game/talk/trial_scenes.gd"), STAGES],
+	[preload("res://src/game/mission/mask_director.gd"), preload("res://src/game/talk/mask_scenes.gd"), {}]]
 
 
 static func run(t) -> void:

@@ -38,7 +38,7 @@ const ROWS: Array = [
 	{"when": &"half", "kind": &"react", "not": [&"some_ran"], "say": [[&"goer", "Still here?"], [&"goer2", "There is still pie."]]},
 	{"when": &"half", "kind": &"react", "needs": [&"some_ran"], "say": [[&"goer", "Some of us are missing.", {"mood": &"worry"}], [&"goer2", "Finish your drink.", {"mood": &"worry"}]]},
 	{"when": &"half", "kind": &"react", "needs": [&"some_ran"], "say": [[&"warden", "A few went home early. That's all.", {"mood": &"worry"}]]},
-	{"when": &"warden_gone", "kind": &"react", "say": [[&"goer", "Where's the warden?", {"mood": &"worry"}], [&"goer2", "Right there, a moment ago.", {"mood": &"worry"}]]},
+	{"when": &"warden_gone", "kind": &"react", "say": [[&"goer", "Wasn't there one more warden?", {"mood": &"worry"}], [&"goer2", "A moment ago, yes.", {"mood": &"worry"}]]},
 	{"when": &"no_warden", "kind": &"stage", "say": [[&"goer", "Nobody is watching us."], [&"goer2", "At last!"], [&"goer", "No. I mean nobody."]]},
 	{"when": &"no_warden", "kind": &"stage", "say": [[&"goer", "I'll dance on the barrels now."], [&"goer2", "It's no fun if it's allowed."]]},
 	{"when": &"relief", "kind": &"react", "say": [[&"newwarden", "I'm the new warden. Where's the old one?"], [&"goer", "Have a pie first."]]},

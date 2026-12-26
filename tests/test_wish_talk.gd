@@ -438,7 +438,17 @@ static func _warning(t) -> void:
 	_moments(t, father, [&"open"], "confused on the way")
 	man.mind = Person.Mind.CALM
 	man._goal = Vector2.INF
-	_moments(t, father, [&"open"], "stopped")
+	_moments(t, father, [&"open", &"act"], "between two sendings, on his feet")
+	man.inside = true
+	_moments(t, father, [&"open", &"act"], "a moment indoors on the way")
+	man.inside = false
+	man.mind = Person.Mind.PANIC
+	_moments(t, father, [&"open"], "turned back by a fright")
+	man.mind = Person.Mind.CALM
+	d.stars[1].warning_dead = false
+	d.stars[1].messenger = man
+	_moments(t, father, [&"open"], "a warning his again")
+	d.stars[1].warning_dead = true
 	father.status = Objective.Status.DONE
 	_moments(t, father, [&"granted"], "home")
 	t.check(_holds(father, &"watchman", [man]), "granted: he still speaks")
@@ -565,7 +575,18 @@ static func _prayers(t) -> void:
 		d._ready_set.erase(w.target)
 		d._waiting[w.target] = true
 		_moments(t, w, [&"open", &"act"], "waiting there")
+		w.target.inside = true
+		_moments(t, w, [&"open", &"act"], "indoors on the way")
+		t.check(_holds(w, role, []), "%s: indoors, nobody speaks as `%s`" % [id, role])
 		d._waiting.erase(w.target)
+		d._reading[w.target] = 5.0
+		_moments(t, w, [&"open", &"act"], "praying")
+		d._below[w.target] = true
+		_moments(t, w, [&"open", &"act"], "waiting below")
+		d._reading.erase(w.target)
+		d._below.erase(w.target)
+		_moments(t, w, [&"open"], "held indoors")
+		w.target.inside = false
 		_moments(t, w, [&"open"], "held again")
 	var proof: CandidateWish = n.w.divine_proof
 	_there(t, proof, &"doubter", d.doubters.duplicate())

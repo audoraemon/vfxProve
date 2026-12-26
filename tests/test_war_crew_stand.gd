@@ -188,7 +188,19 @@ static func _rope(t) -> void:
 	var d := s.d as CrusadeDirector
 	var seen := 0
 	var violations := 0
+	# The ram's road takes 200 s, and since the Battle Line our side wins this battle, with no god acting, before the ram is at the gate: it is set down a unit short of its road's end with its crew
+	# about it, and all that follows (the last of the roll, the halt, each wind-up and blow) is the battle's own.
+	CDT._run(s, 30.0)
+	d.ram._s = d.ram._road_len - 1.0
+	d.ram.ground_pos = d.ram._point(d.ram._s)
+	d.ram._sync_position()
+	var crew := d._crew_squad.members()
+	for k in crew.size():
+		crew[k].ground_pos = d.ram.ground_pos + d.ram.crew_stand(k, crew.size())
+	t.check(crew.size() == 4 and d.ram.rope.ends().is_empty() and d.ram.blow_in() == INF, "(the ram a unit short of the gate, its crew of %d about it: no blow, no rope)" % crew.size())
 	for i in 600:
+		if d.phase != CrusadeDirector.Phase.BATTLE:
+			break
 		CDT._run(s, 0.5)
 		for pair in [[d.ram, d._crew_squad], [d.catapult, d._cat_crew]]:
 			var eng = pair[0]

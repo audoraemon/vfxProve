@@ -86,7 +86,7 @@ static func _in_the_front_rank(t) -> void:
 	var across := Vector2(-gate.facing.y, gate.facing.x)
 	for p in named:
 		pips.append(p.rank_pips)
-		front = front and gate.rank_of(p) == 0
+		front = front and gate.fight_row(p) == 0
 		inner = maxf(inner, absf((p.ground_pos - lead).dot(across)))
 	for p in others:
 		outer = maxf(outer, absf((p.ground_pos - lead).dot(across)))

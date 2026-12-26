@@ -1,0 +1,249 @@
+extends RefCounted
+## What a block does not make anew is what it would have made (Crusade War 4, the Battle Line's Task 11): twins of one store go through the same battle, the one as it is, the other with everything it has kept
+## taken away before every read. Same points to the last digit, same states, same box, same record of the layer; and a strip whose picture has changed is drawn again.
+
+const Dir := preload("res://tests/test_crusade_director.gd")
+const Comp := preload("res://tests/test_crusade_companies.gd")
+const SQ := preload("res://tests/test_war_squad.gd")
+const HZ := preload("res://tests/test_war_hazards.gd")
+const STEP := 1.0 / 60.0
+
+
+static func run(t) -> void:
+	_points(t)
+	_records(t)
+	_answers(t)
+
+
+static func _store(hz: WarHazards) -> WarRanks:
+	var r := WarRanks.new()
+	r.setup("H1", WarSquad.SIDE_HALCYON, "crusader_footman", 0, 60, 6, 2.0)
+	var at: Array[Vector2] = []
+	for j in 60:
+		at.append(Vector2((float(j % 6) - 2.5) * 0.7, 1.0 + float(j / 6) * 0.8))
+	r.set_locals(at, PackedFloat32Array())
+	r.hazards = hz
+	r.run_max = CrusadeDirector.RANK_RUN
+	r.field_rect = WarField.MAP
+	return r
+
+
+## A pit opens under a standing block, a wave of fire goes by, men fall, step out and fall in again, the block marches, turns and is laid anew.
+static func _points(t) -> void:
+	var hz := WarHazards.new().setup(null, HZ.ShutGrid.new())
+	var twins: Array[WarRanks] = [_store(hz), _store(hz)]
+	var lead := Vector2(4.0, -3.0)
+	var face := Vector2.RIGHT
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 11
+	var bad := ""
+	var kept := 0
+	var loose := 0
+	for f in 1500:
+		if f == 200:
+			hz._known[1] = {"id": 1, "shape": &"circle", "at": Vector2(1.0, -3.5), "r": 1.1}
+			hz.stamp += 1
+		if f == 500:
+			hz._known[2] = {"id": 2, "shape": &"circle", "at": Vector2(3.0, 9.0), "r": 0.9}
+			hz.stamp += 1
+		if f > 500 and f < 800 and f % 4 == 0:
+			hz._known[2].at = Vector2(3.0, 9.0 - float(f - 500) * 0.06)
+			hz.moved += 1
+		if f == 900:
+			hz._known.clear()
+			hz.stamp += 1
+		if (f > 300 and f < 360) or (f > 1000 and f < 1100):
+			lead += face * 0.03
+		if f == 420 or f == 1200:
+			face = face.rotated(0.3)
+		var one := rng.randi() % 60
+		var from := Vector2(rng.randf_range(-3.0, 3.0), rng.randf_range(-3.0, 3.0))
+		for r in twins:
+			r.set_frame(lead, face)
+			if f % 40 == 7:
+				if r.is_living(one):
+					r.kill(one)
+			elif f % 40 == 19:
+				if r.is_living(one):
+					r.send_out(one)
+			elif f % 40 == 33:
+				for i in r.size():
+					if r.state[i] == WarRanks.State.OUT:
+						r.put_back(r.slot[i], r.pos[i] + from, 1.5, 0.0)
+						break
+			if f == 650 or f == 1300:
+				r.walk_next = true
+				r.set_locals(r._tpl.duplicate(), PackedFloat32Array())
+			if r == twins[1]:
+				r._placed_lead = Vector2.INF
+				r._box_l_ok = false
+			r.advance(STEP)
+			if r == twins[1]:
+				r._placed_lead = Vector2.INF
+				r._box_l_ok = false
+			elif r._stale and lead == r._placed_lead and face == r._placed_facing and r.cur == r._placed_cur:
+				kept += 1
+			r.refresh()
+		var a := twins[0]
+		var b := twins[1]
+		loose += a.loose_count()
+		if a.pos != b.pos or a.own != b.own or a.state != b.state or a.bounds() != b.bounds() or a.box_local() != b.box_local() or a.near_points() != b.near_points() \
+				or a._hand != b._hand or a._shut != b._shut:
+			bad = "frame %d: %d and %d loose" % [f, a.loose_count(), b.loose_count()]
+			break
+	t.check(bad == "", "a store that keeps the points of its standing men has the points of one that makes them all anew (%s)" % ("1500 frames" if bad == "" else bad))
+	t.check(kept > 100 and loose > 1000, "and it did keep them, with men on their own feet (%d frames, %d men and frames)" % [kept, loose])
+
+
+## A company's layer: men walk to their places one by one, some fall, a pit opens: the record of the men on their way alone is the whole record.
+static func _records(t) -> void:
+	var s := Dir._world(1, [], Comp.capital())
+	var d: CrusadeDirector = s.d
+	Dir._run(s, 1.0)
+	var sq: WarSquad = (Comp.company(d, "left").squads as Array)[0]
+	var r := sq.ranks
+	var twins: Array[WarRankLayer] = []
+	for k in 2:
+		var layer := WarRankLayer.new()
+		layer.setup(sq, r, "militia_spear", Color.WHITE)
+		twins.append(layer)
+	var a := twins[0]
+	var b := twins[1]
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	var bad := ""
+	var missed := ""
+	var seen := {}
+	var quick := 0
+	var still := 0
+	for f in 600:
+		if f % 25 == 0 and f < 400:
+			var i := rng.randi() % r.size()
+			if r.is_living(i):
+				r._untie(i, r.pos[i] + Vector2(rng.randf_range(-2.0, 2.0), rng.randf_range(-2.0, 2.0)))
+				r._touch()
+		if f == 130 or f == 260:
+			r.kill(rng.randi() % r.size())
+		r.advance(STEP)
+		quick += 1 if a._placed_as_recorded(sq.lead(), Vector2i(r.first_slot - r.seat0, r.files)) else 0
+		a._rebuild()
+		b._lead_rec = Vector2.INF
+		b._rebuild()
+		var same := a.position == b.position and a._order == b._order and a._box == b._box and a.strips().size() == b.strips().size()
+		for i in a._order:
+			same = same and a._rel[i] == b._rel[i] and a._gait[i] == b._gait[i]
+		for k in a.strips().size():
+			var x := a.strips()[k]
+			var y := b.strips()[k]
+			same = same and x.order == y.order and x.position == y.position and x.front == y.front
+			var picture := [x.order.duplicate(), x.position]
+			for i in x.order:
+				picture.append([a._rel[i], a._gait[i]])
+			if seen.get(k, []) != picture and not x.stale:
+				missed = "frame %d, strip %d" % [f, k]
+			still += 0 if x.stale else 1
+			seen[k] = picture
+			x.stale = false
+		if not same and bad == "":
+			bad = "frame %d" % f
+	t.check(bad == "" and quick > 300, "the record of the men on their way alone is the whole record (%s; %d of 600 frames)" % ["the same throughout" if bad == "" else bad, quick])
+	t.check(missed == "" and still > 600, "a strip whose picture has changed is drawn again, the others are not (%s; %d strips left as they were)" % ["none missed" if missed == "" else missed, still])
+	for layer in twins:
+		layer.free()
+	Dir._done(s)
+
+
+## A battle's short answers are the long ones: whether anybody lives, how many rows a squad has, how a body measures on the line's axes, where an engine's way crosses a front; and outside the works' box no work
+## touches anyone.
+static func _answers(t) -> void:
+	var s := Dir._world(1, [], Comp.capital())
+	var d: CrusadeDirector = s.d
+	var alive := ""
+	var deep := ""
+	var ways := ""
+	var asked := 0
+	for k in 40:
+		Dir._run(s, 1.0)
+		if k % 8 == 5:  # (some squads lose everybody, the ranks after the fighters or before them)
+			var sq := d.halcyon[k % d.halcyon.size()]
+			for p in sq.members():
+				p.state = DummyEnemy.State.DEAD
+			if sq.ranks != null and k % 16 == 5:
+				for i in sq.ranks.size():
+					if sq.ranks.is_living(i):
+						sq.ranks.kill(i)
+		var all: Array[WarSquad] = d.halcyon.duplicate()
+		all.append_array(d.ours)
+		for sq in all:
+			if sq.any_alive() != (sq.alive_count() > 0):
+				alive = "%s at %d s" % [sq.unit(), k]
+			var rows := sq.rows_deep()
+			sq._deep_for = []
+			if sq.rows_deep() != rows:
+				deep = "%s at %d s" % [sq.unit(), k]
+			for eng: Variant in [d.ram, d.tower]:
+				if d._rolls(eng):
+					var on := d._way_samples(eng)
+					for at: Vector2 in [sq.lead(), sq.lead() + Vector2(0.37, -1.91)]:
+						var way := d._way_cuts(eng.ground_pos, on, at, sq.facing)
+						asked += 0 if way.is_empty() else 1
+						if way != _crossing(eng.ground_pos, on, at, sq.facing):
+							ways = "%s at %d s" % [sq.unit(), k]
+		for b in d.battalions:
+			if b.any_alive() != (b.alive_count() > 0):
+				alive = "a block at %d s" % k
+	t.check(alive == "", "a squad or a block has somebody alive when its count is not 0 (%s)" % ("at every look" if alive == "" else alive))
+	t.check(deep == "", "a squad's rows are the rows counted anew (%s)" % ("at every look" if deep == "" else deep))
+	t.check(ways == "" and asked > 100, "an engine's way crosses a front where its samples do, one after another (%s, %d crossings)" % ["to the last digit" if ways == "" else ways, asked])
+	Dir._done(s)
+	var sizes := ""
+	for unit: String in WarFormation.STYLES.keys() + ["?"]:
+		for shape: int in [WarFormation.Shape.LINE, WarFormation.Shape.COLUMN, WarFormation.Shape.WEDGE]:
+			for front in 34:
+				for block: bool in [false, true]:
+					for cols: int in [0, 2]:
+						if WarFormation.extent(unit, shape, front, block, cols) != WarFormation._extent_of(unit, shape, front, block, cols):
+							sizes = "the size of %d %s" % [front, unit]
+						for extra: int in [1, 7, 24]:
+							var laid := WarFormation.depth_slots(unit, shape, front, extra, block, cols)
+							if WarFormation.depth_rows(unit, shape, front, extra, block, cols) != Vector2(laid[0].y, laid[extra - 1].y):
+								sizes = "the rows of %d behind %d %s" % [extra, front, unit]
+	t.check(sizes == "", "a formation's size and the depth of its ranks are those of its places (%s)" % ("of every kind" if sizes == "" else sizes))
+	var w := SQ._world()
+	var field := WarField.fixed([0, 0, 0, 0, 0])
+	var works := WarWorks.new().setup(field, {"works": {"stakes": 1, "barricade": 1}})
+	var man: Person = (w.crowd as Crowd).citizens[0]
+	man.design_wanted = "holy_knight"
+	var box := works.slows_in()
+	var slowed := 0
+	var outside := 0
+	for x in int(WarField.MAP.size.x / 0.1):
+		for y in int(WarField.MAP.size.y / 0.1):
+			man.ground_pos = WarField.MAP.position + Vector2(x, y) * 0.1
+			if works.pace_mult(man, true) != 1.0:
+				slowed += 1
+				outside += 0 if box.has_point(man.ground_pos) else 1
+	t.check(slowed > 100 and outside == 0, "no work slows a man outside the works' box (%d places slow, %d of them outside)" % [slowed, outside])
+	works.free()
+	var none := WarWorks.new().setup(field, {"works": {}})
+	t.check(not none.slows_in().has_area(), "and with no works there is no box")
+	none.free()
+	SQ._done(w)
+
+
+## CrusadeDirector._way_cuts() written out: each sample laid into the body's frame by itself.
+static func _crossing(eng_at: Vector2, on: PackedVector2Array, at: Vector2, face: Vector2) -> Dictionary:
+	var cut := PackedFloat32Array([INF, INF])
+	var was := Vector2.INF
+	var across := Vector2(-face.y, face.x)
+	for k in 2 * CrusadeDirector.WAY_BACK + 1:
+		var g := on[k] - at
+		var now := Vector2(g.dot(across), g.dot(face))
+		for i in 2:
+			var to := -CrusadeDirector.WAY_DEEP * float(i)
+			if cut[i] == INF and was != Vector2.INF and (was.y > to) != (now.y > to):
+				cut[i] = lerpf(was.x, now.x, (was.y - to) / (was.y - now.y))
+		was = now
+	if cut[0] == INF:
+		return {}
+	return {"x": cut[0], "lean": (cut[1] - cut[0]) / CrusadeDirector.WAY_DEEP if cut[1] != INF else 0.0, "ahead": (eng_at - at).dot(face)}

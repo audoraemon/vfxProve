@@ -29,6 +29,14 @@ static func run(t) -> void:
 	_director(t)
 	_ford(t)
 	_teardown(t)
+	_forms_straight(t, false)
+	_forms_straight(t, true)
+	_foe_by_the_tail(t, 5.0)
+	_foe_by_the_tail(t, 9.1)
+	_column_round_a_corner(t)
+	_forced_forming_deep(t)
+	_column_turns_back(t)
+	_ranks_at_the_edge(t)
 
 
 static func _sizes(groups: Array[PackedInt32Array]) -> Array:
@@ -38,7 +46,7 @@ static func _sizes(groups: Array[PackedInt32Array]) -> Array:
 	return out
 
 
-## The groups of the spec's section 3.2: footmen 3+3, crossbows 2, the pikes alone at Aldermere; 3+3+2, 2, 2 at the Capital; ours the spears.
+## The groups of the spec's section 3.2: footmen 3+3, crossbows 2, the pikes alone at Aldermere; 3+3+2, 2, 2 at the Capital; ours none (our line stands in companies).
 static func _plan(t) -> void:
 	var small := CrusadeMuster.make("aldermere", 198, 0)
 	var theirs := small.squads(CrusadeMuster.CRUSADE_SIDE)
@@ -48,13 +56,12 @@ static func _plan(t) -> void:
 	for g in groups:
 		units.append("%s:%s" % [theirs[g[0]].unit, theirs[g[0]].role])
 	t.check(units == ["H1:line", "H1:line", "H1:line", "H2:hold", "H3:shoot"], "the groups are the line footmen, the pikes and the crossbows (%s)" % str(units))
-	var mine := WarBattalion.plan(small.squads(CrusadeMuster.OURS_SIDE))
-	t.check(_sizes(mine) == [3], "Aldermere's ours: the three spear squads are one shieldwall (%s)" % str(_sizes(mine)))
+	t.check(WarBattalion.plan(small.squads(CrusadeMuster.OURS_SIDE)).is_empty(), "Aldermere's ours: no blocks, our spears and veterans stand in companies (BL-2)")
 	var big := CrusadeMuster.make("capital", 1000, 0)
 	var big_theirs := big.squads(CrusadeMuster.CRUSADE_SIDE)
 	var big_groups := WarBattalion.plan(big_theirs)
 	t.check(_sizes(big_groups) == [3, 3, 2, 2, 2], "the Capital's Halcyon: footmen 3+3+2, pikes 2, crossbows 2 (%s)" % str(_sizes(big_groups)))
-	t.check(_sizes(WarBattalion.plan(big.squads(CrusadeMuster.OURS_SIDE))) == [3], "the Capital's ours: the three spear squads")
+	t.check(WarBattalion.plan(big.squads(CrusadeMuster.OURS_SIDE)).is_empty(), "the Capital's ours: no blocks either")
 	var never := true
 	for g in big_groups:
 		for i in g:
@@ -67,7 +74,7 @@ static func _plan(t) -> void:
 	t.check(WarBattalion.plan(mixed).is_empty(), "squads of different units or roles do not group")
 	var four: Array[Dictionary] = []
 	for i in 4:
-		four.append({"unit": "F1", "role": "line", "count": 8})
+		four.append({"unit": "H1", "role": "line", "count": 8})
 	t.check(_sizes(WarBattalion.plan(four)) == [3], "a fourth squad does not make a block of four (one stays plain)")
 
 
@@ -732,7 +739,7 @@ static func _director(t) -> void:
 	for b in d.battalions:
 		var first: WarSquad = b.members()[0]
 		(solos if b.solo else kinds).append("%s%d" % [d._role[first], b.members().size()])
-	t.check(kinds == ["line3", "line3", "line2", "hold2", "shoot2", "line3"], "Aldermere: three footman blocks, one of pikes, one of crossbows, and our spear block (%s)" % str(kinds))
+	t.check(kinds == ["line3", "line3", "line2", "hold2", "shoot2"], "Aldermere: three footman blocks, one of pikes, one of crossbows, and none of ours (%s)" % str(kinds))
 	t.check(solos == ["vanguard1", "flank1", "column1", "column1", "column1"], "CW4 A4: the later waves' plain squads and the columns of ranks come on as columns of one squad (%s)" % str(solos))
 	var foot: WarBattalion = d.battalions[0]
 	t.check(d._routes.has(foot) and not d._routes.has(foot.members()[0]) and not d._routes.has(foot.members()[1]), "a block has one road, under the block")
@@ -823,7 +830,7 @@ static func _teardown(t) -> void:
 	var pinned := true
 	for sq in squads:
 		pinned = pinned and sq.in_battalion()
-	t.check(grouped == 15 and pinned, "fifteen squads are pinned in six blocks (and the columns of one squad in theirs)")
+	t.check(grouped == 12 and pinned, "twelve squads are pinned in five blocks (and the columns of one squad in theirs)")
 	d.teardown()
 	var free := true
 	for sq in squads:
@@ -831,3 +838,227 @@ static func _teardown(t) -> void:
 	t.check(free and d.battalions.is_empty(), "teardown dissolves every block")
 	d.teardown()
 	Dir._done(s)
+
+
+## `sq` with `n` ranks of its own behind its figures.
+static func _ranked(sq: WarSquad, n: int, files: int) -> WarRankLayer:
+	var r := WarRanks.new()
+	r.setup(sq.unit(), sq.side, "crusader_footman", sq.started(), n, files, 2.0)
+	var layer := WarRankLayer.new()
+	layer.setup(sq, r, "crusader_footman", Color.WHITE)
+	sq.attach_ranks(r, layer)
+	return layer
+
+
+## The fastest any rank of `squads` has gone since the last look, into `log.most` (units a second).
+static func _paced(squads: Array, log: Dictionary) -> void:
+	for sq: WarSquad in squads:
+		var id := sq.get_instance_id()
+		var before: PackedVector2Array = log.get(id, PackedVector2Array())
+		var now := PackedVector2Array()
+		for i in sq.ranks.size():
+			now.append(sq.rank_world(i))
+			if i < before.size():
+				log.most = maxf(float(log.most), now[i].distance_to(before[i]) / DT)
+		log[id] = now
+
+
+## Battle Line Task 2b: a block in column meets FORM_RANGE while its trail is still bent round a corner. It marches on until it lies on one straight stretch and only then forms its line, unless a foe
+## stands within FORM_NOW of one of its men (`close`): then it forms at once. Either way no rank goes faster than a run to his place.
+static func _forms_straight(t, close: bool) -> void:
+	var s := Rig._world()
+	var b := _block(s, WarSquad.SIDE_HALCYON, Vector2(-28.0, -20.0))
+	var layers: Array[WarRankLayer] = []
+	for m in b.members():
+		layers.append(_ranked(m, 30, 3))
+	var squads := b.members().duplicate()
+	b.order(WarSquad.Order.MARCH, Vector2(-6.0, -20.0))
+	_run(s, [b], 45.0)
+	b.order(WarSquad.Order.MARCH, Vector2(-6.0, 20.0))
+	_run(s, [b], 1.5)
+	var bent := b.arrangement() == WarBattalion.COLUMN and b.straight_back() < b._length
+	var foe: WarSquad = Rig._squad(s, WarSquad.SIDE_OURS, [Rig._spear(3)], b.lead() + (Vector2(0.0, 6.0) if close else Vector2(12.0, 0.0)), 9)
+	foe.order(WarSquad.Order.HOLD, foe.lead())
+	var log := {"most": 0.0}
+	var st := {"formed": -1.0, "straight": 0.0}
+	_run(s, [b], 1.5 if close else 60.0, func() -> void:
+		_paced(squads, log)
+		if not close:
+			foe.snap(b.lead() + Vector2(12.0, 0.0), Vector2.LEFT)  # (it keeps abreast of the front: always within FORM_RANGE, never within FORM_NOW)
+		if st.formed < 0.0 and b.arrangement() == WarBattalion.ABREAST:
+			st.formed = float(Person.frame_no) * DT
+			st.straight = b.straight_back())
+	t.check(bent and b._length > 8.0, "the deep column is bent round the corner when the foe comes near (%s, %.1f long)" % [str(bent), b._length])
+	if close:
+		t.check(st.formed >= 0.0 and float(st.straight) < b._length, "a foe within %.0f: it forms at once, bent as it is (%.1f straight)" % [WarBattalion.FORM_NOW, float(st.straight)])
+	else:
+		t.check(st.formed >= 0.0 and float(st.straight) >= b._length - 0.1, "a foe within FORM_RANGE only: it forms once it lies on one straight stretch (%.1f straight, %.1f long)" % [float(st.straight), b._length])
+	t.check(float(log.most) <= 3.8, "and no rank goes faster than a run to his place (%s, fastest %.2f)" % ["foe close" if close else "foe far", float(log.most)])
+	for l in layers:
+		l.free()
+	b.dissolve()
+	Rig._done(s)
+
+
+## A foe beside the tail of a bent column, far from its head: within FORM_NOW of a man there it forms at once; further than that from every man it marches on in column.
+static func _foe_by_the_tail(t, off: float) -> void:
+	var s := Rig._world()
+	var b := _block(s, WarSquad.SIDE_HALCYON, Vector2(-28.0, -20.0))
+	var layers: Array[WarRankLayer] = []
+	for m in b.members():
+		layers.append(_ranked(m, 75 if m == b.members()[2] else 30, 3))  # (the last member is deep: its tail is far from its own figures)
+	b.order(WarSquad.Order.MARCH, Vector2(-6.0, -20.0))
+	_run(s, [b], 45.0)
+	b.order(WarSquad.Order.MARCH, Vector2(-6.0, 20.0))
+	_run(s, [b], 1.5)
+	var men := PackedVector2Array()
+	for m in b.members():
+		for p in m.members():
+			men.append(p.ground_pos)
+		for i in m.ranks.size():
+			men.append(m.rank_world(i))
+	var tail := Vector2.INF
+	for g in men:
+		if g.x < tail.x:
+			tail = g
+	var side := -INF  # the men's side nearest the foe, along the tail
+	for g in men:
+		if g.x < tail.x + 10.0:
+			side = maxf(side, g.y)
+	var at := Vector2(b.members()[2].centre().x - 12.0, side + off)  # (within FORM_RANGE of the last member's middle, past the circle its figures cover)
+	var foe: WarSquad = Rig._squad(s, WarSquad.SIDE_OURS, [Rig._spear(1)], at, 9)
+	foe.order(WarSquad.Order.HOLD, at)
+	foe.snap(at, Vector2.UP)
+	var man: Person = foe.members()[0]
+	var near := INF
+	for g in men:
+		near = minf(near, g.distance_to(man.ground_pos))
+	var head := man.ground_pos.distance_to(b.lead())
+	var bent := b.arrangement() == WarBattalion.COLUMN and b.straight_back() < b._length
+	var seen := INF  # from the nearest member's middle: past what its figures alone cover
+	for m in b.members():
+		seen = minf(seen, m.centre().distance_to(man.ground_pos) - m._spread())
+	t.check(seen > WarBattalion.FORM_NOW, "it stands beyond FORM_NOW of the figures' own circle of every member (%.1f past it)" % seen)
+	_run(s, [b], 1.0, func() -> void: foe.snap(at, Vector2.UP))
+	var close := off < WarBattalion.FORM_NOW
+	t.check(bent and head > 12.0 and (near <= WarBattalion.FORM_NOW) == close, "a foe beside the tail of a bent column, %.1f from its head, %.1f from its nearest man" % [head, near])
+	if close:
+		t.check(b.arrangement() == WarBattalion.ABREAST, "the column forms at once for a foe beside its tail")
+	else:
+		t.check(b.arrangement() == WarBattalion.COLUMN and b.members().any(func(m: WarSquad) -> bool: return m.formed()), "a foe %.1f from every man does not make it form, though it is within FORM_RANGE" % near)
+	for l in layers:
+		l.free()
+	b.dissolve()
+	Rig._done(s)
+
+
+## Battle Line Task 2b, fix round 2: a deep column bent half way round a corner is made to form by a foe within FORM_NOW, then loses its middle member: the others close up. Held to a run as in a battle.
+static func _forced_forming_deep(t) -> void:
+	var s := Rig._world()
+	var b := _block(s, WarSquad.SIDE_HALCYON, Vector2(-28.0, -20.0))
+	var layers: Array[WarRankLayer] = []
+	for m in b.members():
+		layers.append(_ranked(m, 30, 3))
+		m.ranks.run_max = CrusadeDirector.RANK_RUN
+	var squads := b.members().duplicate()
+	var tick := func() -> void:
+		for l in layers:
+			l.tick(DT)
+	b.order(WarSquad.Order.MARCH, Vector2(-6.0, -20.0))
+	_run(s, [b], 45.0, tick)
+	b.order(WarSquad.Order.MARCH, Vector2(-6.0, 20.0))
+	_run(s, [b], 14.0, tick)
+	var bent := b.arrangement() == WarBattalion.COLUMN and b.straight_back() < b._length
+	var foe: WarSquad = Rig._squad(s, WarSquad.SIDE_OURS, [Rig._spear(3)], b.lead() + Vector2(0.0, 6.0), 9)
+	foe.order(WarSquad.Order.HOLD, foe.lead())
+	var log := {"most": 0.0}
+	var st := {"formed": false}
+	var watch := func() -> void:
+		tick.call()
+		_paced(squads, log)
+		st.formed = st.formed or b.arrangement() == WarBattalion.ABREAST
+	_run(s, [b], 6.0, watch)
+	t.check(bent and st.formed, "a deep column half round the corner is made to form by a foe")
+	t.check(float(log.most) <= 3.8, "and no rank goes faster than a run to his place (%.2f)" % float(log.most))
+	log.most = 0.0
+	b.release(squads[1])
+	_run(s, [b], 6.0, watch)
+	t.check(float(log.most) <= 3.8, "a member gone, the others close up no faster than a run (%.2f)" % float(log.most))
+	for l in layers:
+		l.free()
+	b.dissolve()
+	Rig._done(s)
+
+
+## Battle Line Task 2b, fix round 2: a column of ranks on the march is sent back to a point it has passed (its block's rear lies behind its head): the lead walks back over its own trail, which folds
+## under the rows. No rank goes faster than a run for it.
+static func _column_turns_back(t) -> void:
+	var s := Rig._world()
+	var sq: WarSquad = Rig._squad(s, WarSquad.SIDE_HALCYON, [Rig._melee("H1", "crusader_footman", 9)], Vector2(-28.0, -20.0))
+	sq.rank_layout = _seven_files
+	var layer := _ranked(sq, 140, 7)
+	sq.ranks.run_max = CrusadeDirector.RANK_RUN
+	var b := WarBattalion.make_solo(sq)
+	for p in sq.members():
+		p.pace = p.pace * CrusadeDirector.WAVE_PACE * 1.25
+	var tick := func() -> void: layer.tick(DT)
+	b.order(WarSquad.Order.MARCH, Vector2(-8.0, -20.0))
+	_run(s, [b], 24.0, tick)
+	b.order(WarSquad.Order.MARCH, Vector2(-13.0, -20.3))
+	var log := {"most": 0.0}
+	var lead := b.lead()
+	_run(s, [b], 8.0, func() -> void:
+		tick.call()
+		_paced([sq], log))
+	t.check(b.lead().x < lead.x - 3.0, "the column's lead walks back over its own trail (%.1f back)" % (lead.x - b.lead().x))
+	t.check(float(log.most) <= 3.8, "and no rank goes faster than a run for it (%.2f)" % float(log.most))
+	layer.free()
+	b.dissolve()
+	Rig._done(s)
+
+
+## The ranks of a body of the later waves on the road: seven files, 0.6 apart.
+static func _seven_files(_sq: WarSquad, n: int) -> Dictionary:
+	var offs: Array[Vector2] = []
+	for j in n:
+		offs.append(Vector2(float(j % 7 - 3) * 0.6, 3.0 + float(j / 7) * 0.6))
+	return {"files": 7, "offs": offs}
+
+
+## A deep column of seven files rounds a sharp corner: the outer file does not go faster than a run.
+static func _column_round_a_corner(t) -> void:
+	var s := Rig._world()
+	var sq: WarSquad = Rig._squad(s, WarSquad.SIDE_HALCYON, [Rig._melee("H1", "crusader_footman", 9)], Vector2(-28.0, -20.0))
+	sq.rank_layout = _seven_files
+	var layer := _ranked(sq, 140, 7)
+	var b := WarBattalion.make_solo(sq)
+	for p in sq.members():
+		p.pace = p.pace * CrusadeDirector.WAVE_PACE * 1.25  # (a column of the waves on the road: its lead goes as fast as theirs does)
+	b.order(WarSquad.Order.MARCH, Vector2(-14.0, -20.0))
+	_run(s, [b], 24.0)
+	b.order(WarSquad.Order.MARCH, Vector2(-9.0, -6.0))
+	var log := {"most": 0.0}
+	_run(s, [b], 24.0, func() -> void: _paced([sq], log))
+	t.check(float(log.most) <= 3.8, "round a sharp corner no rank of a wide column goes faster than a run (fastest %.2f)" % float(log.most))
+	layer.free()
+	b.dissolve()
+	Rig._done(s)
+
+
+## A deep line turned along the field's edge keeps its ranks on the field.
+static func _ranks_at_the_edge(t) -> void:
+	var s := Rig._world()
+	var at := Vector2(10.0, WarField.MAP.end.y - 8.0)
+	var sq: WarSquad = Rig._squad(s, WarSquad.SIDE_HALCYON, [Rig._melee("H1", "crusader_footman", 9)], at)
+	var layer := _ranked(sq, 36, 3)
+	sq.ranks.field_rect = WarField.MAP
+	sq.snap(at, Vector2.UP)
+	var out := 0
+	var behind := 0.0
+	for i in sq.ranks.size():
+		var g := sq.rank_world(i)
+		out += 0 if WarField.MAP.has_point(g) else 1
+		behind = maxf(behind, g.y - at.y)
+	t.check(behind > 7.0 and out == 0, "ranks that would stand past the edge stand at it (%d out, the back %.1f behind)" % [out, behind])
+	layer.free()
+	Rig._done(s)

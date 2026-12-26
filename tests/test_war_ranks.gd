@@ -9,9 +9,13 @@ const Dir := preload("res://tests/test_crusade_director.gd")
 static func run(t) -> void:
 	_depth(t)
 	_line_places(t)
+	_pace(t)
+	_sent_out_on_the_way(t)
 	_queries(t)
+	_seat0(t)
 	await _sprites(t)
 	await _layer(t)
+	await _kneels(t)
 	_column(t)
 
 
@@ -85,6 +89,84 @@ static func _line_places(t) -> void:
 	t.check(sq.ranks_bounds().size.x > 0.5 and sq.ranks_bounds().size.y > 0.5, "the ranks' bounds hold them")
 	layer.free()
 	Rig._done(s)
+
+
+## Ranks that begin inside a row (P3): 30 of them after nine fighters in 13 files hold the four ends of the front row and the rows behind. Files, rows, a step up and a file that closes all count the seats before them;
+## with seat0 0 every answer is what it was.
+static func _seat0(t) -> void:
+	var r := _wide_store()
+	var rows := {}
+	var files := {}
+	for i in r.size():
+		rows[r.row_of(i)] = int(rows.get(r.row_of(i), 0)) + 1
+		files[r.file_of(i)] = int(files.get(r.file_of(i), 0)) + 1
+	t.check(rows == {0: 4, 1: 13, 2: 13}, "four stand in the front row, 13 in each row behind (%s)" % str(rows))
+	var lone := 0
+	for f in 13:
+		lone += 1 if int(files[f]) == (3 if f >= 9 else 2) else 0
+	t.check(lone == 13, "the nine files behind a fighter have two of the ranks, the other four three (%s)" % str(files))
+	var at_ok := true
+	for f in 13:
+		var first := r.place_of(f, 0) - r.first_slot
+		at_ok = at_ok and (first >= 0) == (f >= 9) and is_equal_approx(r.file_x(f), WarFormation.wide_slots(13, 13)[f].x)
+	t.check(at_ok, "place_of and file_x: a fighter's file has no place in the front row, and every file's x is its own")
+	var step_ok := ""
+	for f in 13:
+		var x: float = WarFormation.wide_slots(13, 13)[f].x
+		var i := r.step_up_for(x)
+		if i < 0 or r.file_of(i) != f or r.row_of(i) != (0 if f >= 9 else 1):
+			step_ok = "file %d: %d in file %d, row %d" % [f, i, r.file_of(i) if i >= 0 else -1, r.row_of(i) if i >= 0 else -1]
+	t.check(step_ok == "", "the one who steps up is the first of the ranks of that very file (%s)" % step_ok)
+	# the foremost of a file goes: those behind him move up one row, nobody else stirs, nobody shares a place
+	for f in [0, 5, 9, 12]:
+		var q := _wide_store()
+		var before := q.slot.duplicate()
+		q.kill(q.front_of_file(f))
+		q.settle_file(f)
+		q.set_away({})
+		var held := {}
+		var strays := 0
+		for i in q.size():
+			if not q.is_living(i):
+				continue
+			held[q.slot[i]] = true
+			strays += 1 if q.slot[i] != before[i] and q.file_of(i) != f else 0
+			strays += 1 if q.file_of(i) != (before[i] - q.first_slot + q.seat0) % 13 else 0
+		var lead := q.front_of_file(f)
+		t.check(held.size() == 29 and strays == 0 and q.row_of(lead) == (0 if f >= 9 else 1), "file %d closes up by itself: %d places held, %d men elsewhere moved, its first in row %d" % [f, held.size(), strays, q.row_of(lead)])
+	var plain := WarRanks.new()
+	plain.setup("F1", WarSquad.SIDE_OURS, "militia_spear", 10, 14, 5, 2.0)
+	var same := true
+	for i in 14:
+		same = same and plain.file_of(i) == i % 5 and plain.row_of(i) == i / 5 and plain.place_of(i % 5, i / 5) == 10 + i
+	t.check(same, "with seat0 0 a rank's file, row and place are what they were")
+
+
+static func _wide_store() -> WarRanks:
+	var r := WarRanks.new()
+	r.setup("F1", WarSquad.SIDE_OURS, "militia_spear", 9, 30, 13, 2.0)
+	r.seat0 = 9
+	var offs: Array[Vector2] = []
+	for v in WarFormation.wide_slots(39, 13).slice(9):
+		offs.append(v)
+	r.set_locals(offs, PackedFloat32Array())
+	r.set_frame(Vector2.ZERO, Vector2.LEFT)
+	return r
+
+
+## A rank woken while he walks to his place on his own feet: the place kept for him is where he was going, not the spot he was woken on (Battle Line, Task 9).
+static func _sent_out_on_the_way(t) -> void:
+	var r := _paced_store(CrusadeDirector.RANK_RUN)
+	r.walk_next = true
+	r.set_locals(_rows(2), PackedFloat32Array())
+	for k in 10:
+		r.advance(0.05)
+		r.refresh()
+	var i := 59
+	var row := r.send_out(i)
+	var to: Vector2 = _rows(2)[i]
+	t.check((row.pos as Vector2).distance_to(Vector2(-to.y, to.x)) > 1.0, "(the last rank is still on his way, %.2f from his place)" % (row.pos as Vector2).distance_to(Vector2(-to.y, to.x)))
+	t.check(r.pos[i].distance_to(Vector2(-to.y, to.x)) < 0.001, "woken on the way he still belongs in his new place (%s, it is %s)" % [r.pos[i], Vector2(-to.y, to.x)])
 
 
 ## The store's queries against brute force over 500 positions from a fixed seed.
@@ -230,6 +312,51 @@ static func _layer(t) -> void:
 	Rig._done(s)
 
 
+## A word of the god's puts the ranks on their knees (Voice of God): a rank is cut at the waist and let down exactly as the man beside him, in the sharper art, whose pixels are drawn smaller, and in the old.
+static func _kneels(t) -> void:
+	var was := PeopleArt.hd
+	for hd: bool in [true, false]:
+		PeopleArt.set_hd(hd)
+		var bad := PackedStringArray()
+		var designs := ["crusader_footman", "pikeman", "militia_spear", "shield_veteran"]
+		for design: String in designs:
+			var p := Person.new()
+			p.soldier = true
+			t.root.add_child(p)
+			p.set_process(false)
+			p.design_wanted = design
+			p.mind = Person.Mind.COMPELLED
+			p.compel_pose = &"kneel"
+			p.queue_redraw()
+			var s := Rig._world()
+			var sq := Rig._squad(s, WarSquad.SIDE_OURS, [Rig._spear(10)], Vector2(-20.0, -20.0))
+			var r := WarRanks.new()
+			r.setup("F1", WarSquad.SIDE_OURS, design, sq.started(), 10, 1, 2.0)
+			var layer := WarRankLayer.new()
+			layer.setup(sq, r, design, Color.WHITE)
+			(s.world as Node2D).add_child(layer)
+			t.root.add_child(s.world)
+			sq.attach_ranks(r, layer)
+			layer.tick(1.0 / 60.0)
+			await t.process_frame
+			var stood: Array = layer.get("drawn_body") if layer.get("drawn_body") is Array else []
+			r.detach(WarRanks.State.KNEEL, 5.0, Vector2.ZERO, 0.0, Vector2.ZERO)
+			for f in 4:
+				layer.mark_dirty()
+				layer.tick(1.0 / 60.0)
+				await t.process_frame
+			var body: Array = layer.get("drawn_body") if layer.get("drawn_body") is Array else []
+			t.check(not PeopleArt.has_anim(PeopleArt.design_named(design, true), 9), "(%s has no pray of its own)" % design)
+			if body.size() < 2 or stood.size() < 2 or stood == body or body[0] != p.drawn_src.size or not (body[1] as Rect2).is_equal_approx(p.drawn_dst):
+				bad.append("%s: the man %s at %s, the rank %s" % [design, str(p.drawn_src.size), str(p.drawn_dst), str(body)])
+			t.root.remove_child(s.world)
+			layer.free()
+			Rig._done(s)
+			p.free()
+		t.check(bad.is_empty(), "a kneeling rank is cut and let down as the man beside him, sharper art %s (%s)" % [str(hd), "; ".join(bad)])
+	PeopleArt.set_hd(was)
+
+
 ## A block marching down the road: every rank row's centre is on the block's trail and the rows keep their gap.
 static func _column(t) -> void:
 	var s := Dir._world(1, [0, 0, 0, 0, 0])
@@ -290,3 +417,102 @@ static func _trail_distance(b: WarBattalion, at: Vector2) -> float:
 		best = minf(best, at.distance_to(prev + seg * k))
 		prev = q
 	return best
+
+
+## A deep body of 60 ranks in four files, held to a run, standing at (0, 0) facing east, its points made once.
+static func _paced_store(limit: float) -> WarRanks:
+	var r := WarRanks.new()
+	r.setup("H1", WarSquad.SIDE_HALCYON, "crusader_footman", 0, 60, 4, 2.0)
+	r.set_locals(_rows(4), PackedFloat32Array())
+	r.run_max = limit
+	r.set_frame(Vector2.ZERO, Vector2.RIGHT)
+	r.refresh()
+	return r
+
+
+static func _rows(files: int) -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	for j in 60:
+		out.append(Vector2((float(j % files) - float(files - 1) * 0.5) * 0.7, 1.0 + float(j / files) * 0.8))
+	return out
+
+
+## `change` is made to the store and `seconds` go by, its points read each step as a squad reads them (`read` makes them). The fastest a living rank went, and whether all are where the last
+## reading would put them with no limit (`goal`).
+static func _after(r: WarRanks, change: Callable, read: Callable, seconds: float) -> Dictionary:
+	var was := r.pos.duplicate()
+	change.call()
+	var fastest := 0.0
+	for k in roundi(seconds / 0.05):
+		r.advance(0.05)
+		read.call()
+		for i in r.size():
+			if r.is_living(i):
+				fastest = maxf(fastest, r.pos[i].distance_to(was[i]) / 0.05)
+		was = r.pos.duplicate()
+	return {"fastest": fastest}
+
+
+## Battle Line Task 2b, fix round 2: whatever moves a body's ranks (its lead set down elsewhere, a turn round, rows closing up, a column's trail laid anew, a column forming its line, the walk round a
+## hole), none goes to his place faster than a run; he comes up to it in the end. A body set down (the deploy) is there at once.
+static func _pace(t) -> void:
+	var run := CrusadeDirector.RANK_RUN
+	var frame := {"lead": Vector2.ZERO, "face": Vector2.RIGHT}
+	var cases := {
+		"a lead set down 6 away": func(r: WarRanks) -> void: frame.lead = Vector2(0.0, 6.0),
+		"a body that turns round": func(r: WarRanks) -> void: frame.face = Vector2.LEFT,
+		"rows closing up into two files": func(r: WarRanks) -> void: r.set_locals(_rows(2), PackedFloat32Array()),
+	}
+	for name: String in cases:
+		frame.lead = Vector2.ZERO
+		frame.face = Vector2.RIGHT
+		var r := _paced_store(run)
+		var read := func() -> void:
+			r.set_frame(frame.lead, frame.face)
+			r.refresh()
+		var out := _after(r, (cases[name] as Callable).bind(r), read, 20.0)
+		var goal := r.pos.duplicate()
+		r.run_max = 0.0
+		r.set_locals(_rows(2 if name.begins_with("rows") else 4), PackedFloat32Array())
+		r.refresh()
+		var short := 0.0
+		for i in r.size():
+			short = maxf(short, goal[i].distance_to(r.pos[i]))
+		t.check(float(out.fastest) <= 3.8, "%s: no rank faster than a run (%.1f)" % [name, float(out.fastest)])
+		t.check(short < 0.05, "%s: and every one comes up to his place (%.2f short)" % [name, short])
+	# a column's trail: its points come from outside
+	var r := _paced_store(run)
+	var line := r.pos.duplicate()
+	var bent := PackedVector2Array()
+	for v in line:
+		bent.append(Vector2(v.y, v.x))  # (the trail laid square to where it lay)
+	var out := _after(r, func() -> void: pass, func() -> void: r.set_world(bent), 20.0)
+	t.check(float(out.fastest) <= 3.8 and r.pos[59].distance_to(bent[59]) < 0.01, "a column's trail laid anew: no rank faster than a run (%.1f)" % float(out.fastest))
+	# the column forms its line: the points are the lead's and the facing's again
+	out = _after(r, func() -> void: r.release_world(), func() -> void: r.refresh(), 20.0)
+	t.check(float(out.fastest) <= 3.8 and r.pos[59].distance_to(line[59]) < 0.01, "a column forming its line: no rank faster than a run (%.1f)" % float(out.fastest))
+	# on their own feet: carried by the frame before any time has gone by
+	r = _paced_store(run)
+	r.go_pace = 12.0
+	r.let_go()
+	r.refresh()
+	frame.lead = Vector2(5.0, 0.0)
+	out = _after(r, func() -> void:
+		r.set_frame(Vector2(0.1, 0.0), Vector2.RIGHT)
+		r.refresh(), func() -> void:
+		r.set_frame(frame.lead, Vector2.RIGHT)
+		r.refresh(), 10.0)
+	t.check(float(out.fastest) <= 3.8, "ranks on their own feet, their lead gone off: no rank faster than a run (%.1f)" % float(out.fastest))
+	# a body nobody asked after for a while is owed no leap
+	r = _paced_store(run)
+	for k in 100:
+		r.advance(0.05)
+	out = _after(r, func() -> void: r.set_frame(Vector2(0.0, 6.0), Vector2.RIGHT), func() -> void: r.refresh(), 1.0)
+	t.check(float(out.fastest) <= 7.5 and float(out.fastest) > 0.0, "unasked for 5 s it is owed no leap: one span of walk at most (%.1f)" % float(out.fastest))
+	# set down: there at once
+	r = _paced_store(run)
+	r.set_frame(Vector2(9.0, 0.0), Vector2.RIGHT)
+	r.set_down()
+	r.refresh()
+	t.near(r.pos[0].x, 9.0 - 1.0, 0.001, "a body set down stands in its place at once")
+

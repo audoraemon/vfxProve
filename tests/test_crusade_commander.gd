@@ -101,21 +101,21 @@ static func _words(t) -> void:
 	t.check(WarCommander.words("zealot", "decree").counter != WarCommander.words("zealot", "dominion").counter and WarCommander.words("zealot", "nogod").counter == WarCommander.words("zealot").counter, "the counter follows the god; no god keeps the default")
 	t.check(WarCommander.words("nope") == WarCommander.words("marshal") and WarCommander.valid("") == "marshal", "an unknown id is the Marshal")
 	t.check(WarCommander.led_by("zealot", "Brother Osric") == "Led by Brother Osric, the Zealot" and WarCommander.led_clause("hunter", "") == "led by the Hunter"
-		and WarCommander.tell_clause("zealot") == "he charges early: the ford slows him, oil burns him", "the led-by forms and the tell's clause")
+		and WarCommander.tell_clause("zealot") == "he charges early: oil burns him", "the led-by forms and the tell's clause")
 
 
 static func _plan(t) -> void:
 	var m := WarCommander.plan("marshal")
 	t.check(is_equal_approx(float(m.second_wave_at), CrusadeDirector.SECOND_WAVE_AT) and is_equal_approx(float(m.halt_short), CrusadeDirector.HOST_STANDS_SHORT)
 		and is_equal_approx(float(m.push_after), CrusadeDirector.PUSH_AFTER), "the Marshal's plan is CW2's numbers")
-	t.check((m.escort as Array).is_empty() and not bool(m.siege_hold) and not bool(m.vanguard_first) and not bool(m.press_at_once) and not bool(m.crossbow_flanks)
+	t.check((m.escort as Array).is_empty() and not bool(m.siege_hold) and not bool(m.vanguard_first) and not bool(m.press_at_once)
 		and (m.hunt as Array).is_empty() and not bool(m.hunt_guard), "the Marshal has no escort, no hold, no hunt")
 	var z := WarCommander.plan("zealot")
 	t.check(is_equal_approx(float(z.second_wave_at), CrusadeDirector.SECOND_WAVE_AT - WarCommander.ZEALOT_EARLY) and is_equal_approx(float(z.second_wave_at), 70.0)
 		and float(z.halt_short) == 0.0 and is_equal_approx(float(z.push_after), 10.0) and bool(z.press_at_once) and bool(z.vanguard_first), "the Zealot: wave 2 at 70, no halt, push 10, flagellants first")
 	var s := WarCommander.plan("siege")
 	t.check(float(s.halt_short) == 9.0 and bool(s.siege_hold) and float(s.siege_wait) == 30.0 and (s.escort as Array) == ["ram", "engine"] and int(s.wall_every) == 1
-		and bool(s.crossbow_flanks) and is_equal_approx(float(s.second_wave_at), 84.0), "the Siege-master: halts at 9, waits 30, escorts the ram and the engine, every stone at the wall")
+		and is_equal_approx(float(s.second_wave_at), 84.0), "the Siege-master: halts at 9, waits 30, escorts the ram and the engine, every stone at the wall")
 	var h := WarCommander.plan("hunter")
 	t.check((h.hunt as Array) == ["flank", "riders", "vanguard"] and bool(h.hunt_guard) and is_equal_approx(float(h.second_wave_at), 84.0), "the Hunter hunts with knights, riders and vanguard, and his guard joins")
 	var keys := (m as Dictionary).keys()

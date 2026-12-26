@@ -3,6 +3,7 @@ extends RefCounted
 ## or a morale weight; the Marshal is CW2's battle. Headless, on the pocket world test_crusade_tools builds (the dev muster, no veterans unless a test lists some).
 
 const TOOLS := preload("res://tests/test_crusade_tools.gd")
+const WRAP := preload("res://tests/test_crusade_wrap.gd")
 const DT := 0.1
 
 
@@ -151,7 +152,7 @@ static func _siege(t) -> void:
 	t.check(_has_label(d, "ESCORT"), "the escorts carry an ESCORT tag")
 	# the hold: no mover of the host passes its halt before an engine strikes or 30 s
 	var closest := INF
-	var front: Vector2 = d._anchors.line + d._anchors.facing * d._vet_front()
+	var front: Vector2 = d._anchors.line
 	TOOLS._go(s, 40.0, func() -> void:
 		if d._siege_done:
 			return
@@ -235,6 +236,7 @@ static func _hunter(t) -> void:
 	# the party at wave 3
 	var h := _world(4, "hunter", _named(3))
 	var hd: CrusadeDirector = h.d
+	WRAP._hardy(hd)  # (with no god our host may break before wave 3: here it stands)
 	TOOLS._go(h, CrusadeDirector.KNIGHTS_AT + 3.0)
 	var guard_hunting := false
 	for sq in hd.halcyon:

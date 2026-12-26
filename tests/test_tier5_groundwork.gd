@@ -368,7 +368,7 @@ static func _keepout_redraw(t) -> void:
 	var blank := hud._tag_signature(false)
 	var stack := hud.stack_rect()
 	s.rules.main_done = true
-	t.check(before != "" and hud.stack_rect() != stack and hud._tag_signature() != before,
+	t.check(not before.is_empty() and hud.stack_rect() != stack and hud._tag_signature() != before,
 		"the stack changed with the tags as they were: the tag layer's signature changes (%s -> %s)" % [stack, hud.stack_rect()])
 	t.check(hud._tag_signature(false) == blank, "and without the stack term it did not: the stack alone moved it")
 	Hud.reset_session()

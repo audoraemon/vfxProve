@@ -53,7 +53,7 @@ static func _tour_pace(t) -> void:
 	var s := CrusadeDirectorTest._world(1)
 	var d := s.d as CrusadeDirector
 	var stops := d.tour()
-	t.check(stops.size() == 3 and stops[0][0] == d.field.camp().get_center() and stops[1][0] == Vector2(CrusadeDirector.LINE_X, 0.0) and stops[2][0] == d.field.gate_at(),
+	t.check(stops.size() == 3 and stops[0][0] == d.field.camp().get_center() and stops[1][0] == Vector2(WarDeploy.GATE_LINE_X, 0.0) and stops[2][0] == d.field.gate_at(),
 		"the pan shows Halcyon's host, then our line, then the gate")
 	var tour := IntroTour.new().setup(Vector2(-20, 0), stops, Vector2.ZERO, d.tour_pace())
 	t.check(is_equal_approx(tour.seconds(), 4.0), "the opening pan is 4 s (%.2f)" % tour.seconds())

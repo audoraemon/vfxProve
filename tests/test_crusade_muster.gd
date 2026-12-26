@@ -6,6 +6,7 @@ static func run(t) -> void:
 	_sizes(t)
 	_counts(t)
 	_squads(t)
+	_companies(t)
 	_veterans(t)
 	_roster(t)
 
@@ -53,7 +54,7 @@ static func _squads(t) -> void:
 		var m := CrusadeMuster.make(pair[0], pair[1], 0)
 		for side in [CrusadeMuster.OURS_SIDE, CrusadeMuster.CRUSADE_SIDE]:
 			for sq in m.squads(side):
-				if singles.has(sq.role):
+				if singles.has(sq.role) or sq.has("company"):  # (our spears stand in companies, _companies)
 					continue
 				var of_unit := m.archers_wall() if sq.unit == WarUnits.F2 else m.fcount(sq.unit)
 				var unit_total := of_unit - (CrusadeMuster.GUARD if sq.unit == WarUnits.H1 else 0)
@@ -64,6 +65,32 @@ static func _squads(t) -> void:
 			if sq.role == "guard":
 				guard = sq.count
 		t.check(guard == CrusadeMuster.GUARD, "%s: the Champion's guard is six footmen" % pair[0])
+
+
+## The Battle Line: our spears are three companies and the veterans the front of the centre; each company's squads hold its men, and the front's 25 are shared by them, at least one to each.
+static func _companies(t) -> void:
+	for row: Array in [["aldermere", 198, 0], ["aldermere", 198, 12], ["capital", 385, 0], ["capital", 385, 76], ["aldermere", 30, 20]]:
+		var m := CrusadeMuster.make(row[0], row[1], row[2])
+		var want := WarBattleLine.companies(m.count(WarUnits.F1), m.count(WarUnits.F4))
+		var men := {}
+		var front := 0
+		var least := 99
+		var order := []
+		for sq in m.squads(CrusadeMuster.OURS_SIDE):
+			if String(sq.role) != "line" and String(sq.role) != "gate":
+				t.check(not sq.has("company"), "%s: a %s squad is of no company" % [str(row), sq.role])
+				continue
+			var key := "%s:%s" % [sq.get("company", ""), sq.unit]
+			men[key] = int(men.get(key, 0)) + int(sq.count) + int(sq.ranks)
+			least = mini(least, int(sq.count))
+			if sq.unit == WarUnits.F1:
+				front += int(sq.count)
+				order.append(String(sq.get("company", "")))
+		var ok := true
+		for c in want:
+			ok = ok and int(men.get("%s:F1" % c.name, 0)) == int(c.spears) and int(men.get("%s:F4" % c.name, 0)) == int(c.vets)
+		t.check(ok and front == m.fcount(WarUnits.F1) and least >= 1, "%s: the companies' squads hold their men, %d of them fighters, at least one to a squad (%s, %d at the least)" % [str(row), front, str(men), least])
+		t.check(order == ["left", "centre", "right"].filter(func(n: String) -> bool: return men.has("%s:F1" % n)), "%s: left, centre, right (%s)" % [str(row), str(order)])
 
 
 static func _veterans(t) -> void:

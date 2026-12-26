@@ -200,6 +200,25 @@ static func _old_deploy_keys(t) -> void:
 	cfg.load(file)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(file))
 	t.check(not cfg.has_section_key(GodSlot.SECTION, "deploy_last") and not cfg.has_section_key(GodSlot.SECTION, "in_night_works"), "the round trip writes neither key")
+	# The Battle Line: the next night's director stands at the gate, whatever position the old save's last battle named
+	s.opened = PackedStringArray(["aldermere"])
+	s.believers = {"aldermere": 198}
+	s.crusade_at = {"aldermere": s.night}
+	var def := GodNight.def_for(s, CrusadeBook.ID, "aldermere", s.tier)
+	var director: GDScript = load("res://tests/test_crusade_director.gd")
+	var w: Dictionary = director._world(1, [], def.muster, Town.Look.NIGHT, "", true)
+	var d: CrusadeDirector = w.d
+	t.check(d.line_at() == Vector2(WarDeploy.GATE_LINE_X, 0.0) and String(d.captains().at) == "gate", "the next night's director stands at the gate (%s)" % str(d.line_at()))
+	var line_ok := 0
+	var line_n := 0
+	for sq: WarSquad in d.ours:
+		if String(d._role[sq]) == "line":
+			line_n += 1
+			var c := sq.centre()
+			line_ok += 1 if not d._anchors.is_empty() and absf(c.x - WarDeploy.GATE_LINE_X) <= 2.0 and absf(c.y) <= float(d._anchors.line_span) else 0
+	t.check(line_n > 0 and line_ok == line_n and d.prophet.ground_pos.distance_to(d._anchors.get("prophet", Vector2.INF)) < 1.0,
+		"and our squads really stand at the gate's anchors (%d of %d on the line, the Prophet at %s)" % [line_ok, line_n, d.prophet.ground_pos])
+	director._done(w)
 
 
 static func _bad_file(t) -> void:

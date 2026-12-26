@@ -113,13 +113,15 @@ static func _host_crosses(t) -> void:
 	var core: float = s.core
 	var grid: WalkGrid = d.crowd._grid
 	var log := {"halt": -1.0, "called": -1.0, "carry": -1.0, "build": -1.0, "stand": -1.0, "cross": -1.0, "col": false, "nearest": INF, "crew_n": 0, "timber_seen": false, "hv_t": 0.0, "hv_max": 0.0, "edge": {},
-		"stall": 0.0, "stall_max": 0.0, "last": Vector2.INF, "tag": "", "planks": [], "left_at_build": -1.0}
+		"stall": 0.0, "stall_max": 0.0, "reached": false, "last": Vector2.INF, "tag": "", "planks": [], "left_at_build": -1.0}
 	TD._run(s, 150.0, func() -> void:
 		pit.advance(DT)
 		var br := _bridge(s)
 		var lead := b.lead()
 		if log.last != Vector2.INF:
-			log.stall = float(log.stall) + DT if lead.distance_to(log.last) < 0.02 else 0.0
+			# once at our line (contact distance from our front, which steps out to meet it) it may stand and fight; stopped anywhere short of it, across or not, is still a stall
+			log.reached = bool(log.reached) or (float(log.cross) >= 0.0 and (lead - d.line_front()).dot(d._anchors.facing) <= CrusadeDirector.CONTACT_GAP + 0.1)
+			log.stall = float(log.stall) + DT if lead.distance_to(log.last) < 0.02 and not bool(log.reached) else 0.0
 			log.stall_max = maxf(float(log.stall_max), float(log.stall))
 		log.last = lead
 		if b.halted and float(log.halt) < 0.0:
@@ -790,7 +792,7 @@ static func _ours_bridge(t) -> void:
 	var pit: SolarisPit = s.pit
 	d._routes.erase(b)
 	b.place_at(Vector2(-40.0, 8.0), Vector2.RIGHT)
-	b.order(WarSquad.Order.HOLD, b.lead())  # (Halcyon's block waits far off)
+	b.order(WarSquad.Order.HOLD, b.lead())  # (Halcyon's block waits far off, and so does the rest of the host: _host_waits)
 	var mover: WarSquad = null
 	for sq in d.ours:
 		if sq.alive() >= 6 and not d._turned.has(sq) and mover == null:
@@ -811,8 +813,17 @@ static func _ours_bridge(t) -> void:
 		mover.snap(Vector2(-3.0, s.fy), Vector2.LEFT)
 	go.order(WarSquad.Order.MARCH, Vector2(-24.0, s.fy))
 	var lead_of := func() -> Vector2: return go.lead()
-	var log := {"ask": false, "timber": false, "stand": false, "side": -1, "crew_ours": false, "over": false}
-	_go(s, 480.0, func() -> void:
+	var log := {"ask": false, "timber": false, "stand": false, "side": -1, "crew_ours": false, "over": false, "hover": 0}
+	var men: int = go.alive_count()
+	var all_over := func() -> bool:
+		var n := 0
+		for sq: WarSquad in (blk.members() if blk != null else [mover]):
+			for p in sq.members():
+				n += 1 if p.ground_pos.x < pit.center.x - float(s.core) - 1.0 else 0
+			n += sq.alive_count() - sq.alive() if sq.ranks != null and _ranks_past(sq, pit.center.x - float(s.core) - 1.0) else 0
+		return n == men
+	var each := func() -> void:
+		_host_waits(d)
 		var br := _bridge(s)
 		for c: Dictionary in d.bridge_calls:
 			if int(c.get("side", -1)) == WarSquad.SIDE_OURS:
@@ -825,13 +836,38 @@ static func _ours_bridge(t) -> void:
 					log.timber = true
 			if br.stage() == WarBridge.Stage.STANDING:
 				log.stand = true
+		log.hover = maxi(int(log.hover), _hovering(s))
 		if (lead_of.call() as Vector2).x < pit.center.x - float(s.core) - 1.0:
-			log.over = true)
+			log.over = true
+	for i in 48:
+		if all_over.call():
+			break
+		_go(s, 10.0, each)
 	t.check(log.ask and int(log.side) == WarSquad.SIDE_OURS, "our squad halted at the pit and asked: the bridge is ours")
 	t.check(log.crew_ours and log.timber, "its crew is ours and went to our timber by the wall (%s)" % str(log))
 	t.check(log.stand and log.over, "it stood and our squad crossed it (lead %s)" % str(lead_of.call()))
-	t.check(_hovering(s) == 0 and int(s.tally.n) == 0, "nobody hovered or fell (%d by the pit)" % int(s.tally.n))
+	t.check(all_over.call(), "and every man of it, however wide it stands (%d of %d alive)" % [go.alive_count(), men])
+	t.check(int(log.hover) == 0 and int(s.tally.n) == 0, "nobody hovered or fell (%d at most, %d by the pit)" % [log.hover, int(s.tally.n)])
 	HM._drop(s, [pit])
+
+
+## Whether every rank of `sq` stands west of `x`.
+static func _ranks_past(sq: WarSquad, x: float) -> bool:
+	for i in sq.ranks.size():
+		if sq.ranks.is_living(i) and sq.ranks.world_of(i).x >= x:
+			return false
+	return true
+
+
+## Keeps Halcyon's host where it stands: the bridge of ours is looked at alone. Left to itself the second wave's crossbows come within shot of the pit at about 140 s and shoot the crew off the
+## half-built deck (before the Battle Line our crew was lent by a squad nearer our timber, and the bridge stood at 122 s).
+static func _host_waits(d: CrusadeDirector) -> void:
+	for sq in d.halcyon:
+		var mover: Variant = d._mover(sq)
+		d._routes.erase(mover)
+		d._go_at.erase(mover)
+		if sq.current_order != WarSquad.Order.HOLD:
+			mover.order(WarSquad.Order.HOLD, mover.lead())
 
 
 ## The ram: it holds at the lip until the bridge stands, rolls over it, and holds again when it is wrecked (a ram on a wrecked bridge falls with it).

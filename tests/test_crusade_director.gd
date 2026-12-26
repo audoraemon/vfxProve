@@ -53,7 +53,7 @@ static func unchoose(d: CrusadeDirector) -> void:
 	d._site_end()
 	d._captains = {"at": "gate", "works": [], "why": "", "banner": "", "line": ""}
 	d._deploy = WarDeploy.DEFAULT.duplicate(true)
-	d.stand_at("gate")
+	d.stand()
 	d._lay_works()
 
 
@@ -128,6 +128,7 @@ static func run(t) -> void:
 	_deploy_report(t)
 	_teardown(t)
 	_god_hint(t)
+	_our_blow(t)
 
 
 static func _kill(s: Dictionary, p: Person) -> void:
@@ -440,7 +441,7 @@ static func _late_push(t) -> void:
 	for sq in d.halcyon:
 		if sq.alive() == 0:
 			continue
-		if d._role[sq] in ["hold", "line", "vanguard"]:
+		if d._role[sq] in ["hold", "line", "vanguard"] and not d._wraps.has(d._mover(sq)):  # (a body gone round an end of our line stays there)
 			holders += 1
 			pushed += 1 if sq.current_order == WarSquad.Order.CHARGE else 0
 		if d._role[sq] == "flank" and sq.current_order == WarSquad.Order.CHARGE:
@@ -494,8 +495,8 @@ static func _words(t) -> void:
 	var d: CrusadeDirector = s.d
 	var banners: Array = s.banners
 	t.check(banners.has("HALCYON'S CRUSADE MARCHES ON ALDERMERE"), "the march banner names the town (%s)" % str(banners))
-	_run(s, CrusadeDirector.KNIGHTS_AT + 1.0)
-	t.check(banners.has("THE KNIGHTS CHARGE THE %s FLANK" % d.field.flank_name()), "the knights' banner names the drawn flank (%s)" % d.field.flank_name())
+	_run(s, 100.0)  # (the HUD's words are the look's: read while the battle stands, whatever it comes to at the knights' hour)
+	t.check(d.phase == CrusadeDirector.Phase.BATTLE, "(the battle stands at 100 s)")
 	var rows := d.hud_rows()
 	t.check(rows.size() >= 4 and rows[0] == "Break the ram" and rows[1] == "Break their spirit" and rows[2] == "Fell the Champion" and rows[3] == "Hold the gate",
 		"the four steps read as the spec words (%s)" % str(rows))
@@ -509,6 +510,8 @@ static func _words(t) -> void:
 	t.check(not is_same(bar, was), "(a look made the war bar anew within %.2f s)" % (CrusadeDirector.LOOK + DT))
 	t.check(is_equal_approx(float(bar.ours), d.morale.ours / 100.0) and is_equal_approx(float(bar.theirs), d.morale.theirs / 100.0) and int(bar.gate) == 8 and int(bar.gate_max) == 8 and int(bar.ours_n) == d.living(d.ours)
 		and int(bar.theirs_n) == d.living(d.halcyon) and bar.steps == [false, false, false, false], "the war bar carries both spirits, the gate's blows, the figures and the steps (%s)" % str(bar))
+	_run(s, CrusadeDirector.KNIGHTS_AT + 1.0 - d.elapsed, func() -> void: d.morale.theirs = 100.0)  # (whoever would win that night: it is the words that are looked at)
+	t.check(banners.has("THE KNIGHTS CHARGE THE %s FLANK" % d.field.flank_name()), "the knights' banner names the drawn flank (%s)" % d.field.flank_name())
 	t.check(CrusadeBook.DAWN == 300.0, "dawn is at 300 s")
 	t.check(s.def.goal == "Drive the crusade from Aldermere before dawn", "a play night's goal names the muster's town, not 'the town' (%s)" % s.def.goal)
 	var def: MissionDef = s.def
@@ -746,7 +749,7 @@ static func _foe(d: CrusadeDirector, unit: String) -> Person:
 
 ## The works `works` ({work: count}) laid where our host stands (the Deploy panel is gone: only the bench and the tests lay works before D3).
 static func _lay(d: CrusadeDirector, works: Dictionary) -> void:
-	d._deploy = WarDeploy.valid({"at": String(d._anchors.at), "works": works})
+	d._deploy = WarDeploy.valid({"works": works})
 	d._lay_works()
 
 
@@ -761,71 +764,62 @@ static func _deploy_positions(t) -> void:
 	var s := _world(1)
 	var d: CrusadeDirector = s.d
 	var field: WarField = d.field
-	d.stand_at("gate")
-	t.check(_sig(d) == plain and d.works == null, "GATE and no works leaves every figure exactly where today's start puts it")
+	d.stand()
+	t.check(_sig(d) == plain and d.works == null, "placed again with no works every figure is exactly where the start puts it")
 	var n_ours := d.living(d.ours)
 	var blocks := d.battalions.size()
-	for at: String in WarDeploy.AT:
-		d.stand_at(at)
-		var a := WarDeploy.anchors(field, at)
-		t.check(d._anchors.at == at and d.living(d.ours) == n_ours and d.battalions.size() == blocks, "%s: our host is whole and the blocks intact" % at)
-		var worst := 0.0
-		var off_post := 0
-		for e in d._ours_plan:
-			var sq: WarSquad = e.sq
-			var near: Vector2 = WarDeploy.place(a, String(e.row), int(e.k), int(e.total)) if String(e.row) != "" else (WarDeploy.flank_post(a, int(e.k) % 2, int(e.k) / 2) if String(e.kind) == "charge" else (a.veterans if String(e.kind) == "gate" else a.prophet))
-			t.check(sq.facing.is_equal_approx(a.facing), "%s: %s faces the foe" % [at, e.kind])
-			if not sq.in_battalion():
-				t.check(sq.lead().is_equal_approx(near), "%s: the lone %s squad's lead is its anchor" % [at, e.kind])
-			for p in sq.members():
-				worst = maxf(worst, p.ground_pos.distance_to(sq.lead()))
-				if (p.ground_pos - a.line).dot(a.facing) > 4.5 or (p.ground_pos - a.line).dot(a.facing) < -8.0:
-					off_post += 1
-		t.check(off_post == 0 and worst < 12.0, "%s: every figure of ours stands about the position's line (%d off, %.1f from its lead)" % [at, off_post, worst])
-		for b in d.battalions:
-			if d.ours.has(b.members()[0]):
-				var sum := Vector2.ZERO
-				for sq in b.members():
-					sum += sq.lead()
-				t.check(b.members().size() >= 2 and b.lead().distance_to(sum / float(b.members().size())) < 3.0, "%s: a block's lead lies among its squads" % at)
-	d.stand_at("ford")
-	d.stand_at("hill")
-	var hill_sig := _sig(d)
+	d.stand()
+	var a := WarDeploy.anchors(field)
+	t.check(d.living(d.ours) == n_ours and d.battalions.size() == blocks, "our host is whole and the blocks intact")
+	var worst := 0.0
+	var off_post := 0
+	for e in d._ours_plan:
+		var sq: WarSquad = e.sq
+		var near: Vector2 = a.prophet
+		if e.has("y"):
+			near = a.line + WarDeploy.side_of(a.facing) * float(e.y)  # (a company's squads share its lead, the middle of its front row)
+		elif String(e.kind) == "charge":
+			near = WarDeploy.flank_post(a, int(e.k) % 2, int(e.k) / 2)
+		t.check(sq.facing.is_equal_approx(a.facing), "%s faces the foe" % e.kind)
+		if not sq.in_battalion():
+			t.check(sq.lead().is_equal_approx(near), "the lone %s squad's lead is its anchor" % e.kind)
+		for p in sq.members():
+			worst = maxf(worst, p.ground_pos.distance_to(sq.lead()))
+			if (p.ground_pos - a.line).dot(a.facing) > 4.5 or (p.ground_pos - a.line).dot(a.facing) < -8.0:
+				off_post += 1
+	t.check(off_post == 0 and worst < 12.0, "every figure of ours stands about the line (%d off, %.1f from its lead)" % [off_post, worst])
+	var in_blocks := 0
+	for b in d.battalions:
+		in_blocks += int(d.ours.has(b.members()[0]))
+	t.check(in_blocks == 0, "none of ours stands in a block: our line is companies (BL-2)")
+	var placed_sig := _sig(d)
 	var again := _world(1)
-	(again.d as CrusadeDirector).stand_at("hill")
-	t.check(_sig(again.d) == hill_sig and d._anchors.at == "hill", "placed twice, the last stands (the same as placing it alone)")
+	(again.d as CrusadeDirector).stand()
+	t.check(_sig(again.d) == placed_sig, "placed twice is the same as placing it once")
 	_done(again)
-	d.stand_at("gate")
-	t.check(_sig(d) == plain, "back at the gate with no works every figure is where it began")
 	_run(s, 1.0)
 	var after_sig: Array = _sig(d)
-	d.stand_at("ford")
-	t.check(d._anchors.at == "gate" and _sig(d) == after_sig, "after the clock stand_at is refused: the host and the position do not move")
+	d.stand()
+	t.check(_sig(d) == after_sig, "after the clock stand is refused: the host does not move")
 	var ev := []
 	for sq in d.ours:
 		ev.append(sq.lead())
 	t.check(ev.size() == plain_leads.size(), "the same squads")
 	_done(s)
-	# the host's routes end at the position's front
+	# the host's routes end at our front
 	var f := _world(1)
 	var fd: CrusadeDirector = f.d
-	fd.stand_at("ford")
-	var fa := WarDeploy.anchors(fd.field, "ford")
+	var first_to: Vector2 = (fd._routes.values()[0] as Dictionary).to
+	fd.stand()
+	var fa := WarDeploy.anchors(fd.field)
 	var ok := true
 	var routes := 0
 	for r: Dictionary in fd._routes.values():
 		if r.has("ts"):
 			routes += 1
 			ok = ok and ((r.to as Vector2) - fa.line).dot(fa.facing) >= CrusadeDirector.CONTACT_GAP - 0.001 and (r.pts as Array).size() >= 1
-	t.check(routes > 0 and ok, "at the ford Halcyon's host marches to the ford's front (%d routes)" % routes)
-	var g := _world(1)
-	var gd: CrusadeDirector = g.d
-	var first_to: Vector2 = (gd._routes.values()[0] as Dictionary).to
-	gd.stand_at("hill")
-	gd.stand_at("gate")
-	t.check((gd._routes.values()[0] as Dictionary).to == first_to, "the host's route returns to the gate's numbers with the gate")
+	t.check(routes > 0 and ok and (fd._routes.values()[0] as Dictionary).to == first_to, "Halcyon's host marches to our front (%d routes)" % routes)
 	_done(f)
-	_done(g)
 
 
 ## Works are laid at the work spots; a cast within 1.5 of a pot lights it with that cast's number and the burn is one blow on the ram; the barricade holds the ram three strikes.
@@ -834,7 +828,7 @@ static func _deploy_works(t) -> void:
 	var d: CrusadeDirector = s.d
 	var all := {"stakes": 1, "oil": 2, "barricade": 1}
 	_lay(d, all)
-	var spots := WarDeploy.work_spots(d.field, "gate")
+	var spots := WarDeploy.work_spots(d.field)
 	t.check(d.works != null and d.works.standing() == {"stakes": 6, "oil": 2, "lit": 0, "barricade": 3}, "the works stand (%s)" % [d.works.standing() if d.works != null else {}])
 	t.check(d.works._spots.oil == spots.oil and d.works._spots.stakes == spots.stakes and d.works._spots.barricade == spots.barricade, "at WarDeploy.work_spots")
 	_lay(d, {"oil": 1})
@@ -855,7 +849,7 @@ static func _deploy_works(t) -> void:
 	var o := _world(2)
 	var od: CrusadeDirector = o.d
 	_lay(od, {"oil": 1})
-	var opot: Vector2 = WarDeploy.work_spots(od.field, "gate").oil[0]
+	var opot: Vector2 = WarDeploy.work_spots(od.field).oil[0]
 	var foot := _foe(od, WarUnits.H1)
 	var away := _foe(od, WarUnits.H2)
 	var mine: Person = od.ours[0].members()[0]
@@ -895,49 +889,19 @@ static func _deploy_works(t) -> void:
 	_done(b)
 
 
-## The perks act inside their rects only: the wade (pace and blow), the hill (pace and every blow), the wall (reach, cover), the stakes' pace and their hurt.
+## The wall's perk (the archers' reach) and the works' stakes (their pace and their hurt).
 static func _deploy_perks(t) -> void:
 	var s := _world(1)
 	var d: CrusadeDirector = s.d
 	var foot := _foe(d, WarUnits.H1)
-	var ford: Rect2 = d.field.ford()
-	d.stand_at("gate")
-	foot.ground_pos = ford.get_center()
+	d.stand()
 	d._work_effects(0.25)
-	t.check(not foot.pace_holds.has(d._hold_key) and d._cut_halcyon(foot) == 1.0, "at the gate the ford slows nobody and softens no blow")
-	d.stand_at("ford")
-	foot.ground_pos = ford.get_center()
-	d._work_effects(0.25)
-	t.check(is_equal_approx(float(foot.pace_holds.get(d._hold_key, 1.0)), WarDeploy.WADE_PACE) and is_equal_approx(d._cut_halcyon(foot), WarDeploy.WADE_BLOW),
-		"in the ford's water Halcyon walks at x0.7 and strikes at x0.75")
-	foot.ground_pos = ford.get_center() + Vector2(20.0, 0.0)
-	d._work_effects(0.25)
-	t.check(not foot.pace_holds.has(d._hold_key) and d._cut_halcyon(foot) == 1.0, "out of the water the pace and the blow come back")
-	# CW3-16, CW3-19: the archers stand on the wall at every position and keep their reach; the hill cuts every blow at a figure on it
+	t.check(not foot.pace_holds.has(d._hold_key) and d._cut_halcyon(foot) == 1.0, "with no works nobody is slowed and no blow softened")
 	var base_reach: float = d.wall_archers[0].members()[0].fight_reach
 	t.check(is_equal_approx(base_reach, 7.0 + WarDeploy.WALL_REACH_BONUS), "the wall archers reach %.1f farther than their unit row" % WarDeploy.WALL_REACH_BONUS)
-	d.stand_at("hill")
-	var hill: Rect2 = d.field.hill()
-	t.check(is_equal_approx(d.wall_archers[0].members()[0].fight_reach, base_reach), "at the hill the archers' reach is the same: they stay on the wall")
-	foot.ground_pos = hill.get_center()
-	d._work_effects(0.25)
-	t.check(is_equal_approx(float(foot.pace_holds.get(d._hold_key, 1.0)), WarDeploy.UPHILL_PACE), "a foe on the hill climbs at x0.7")
-	var bow := _foe(d, WarUnits.H3)
-	var blade := _foe(d, WarUnits.H2)
-	if bow != null and blade != null:
-		bow.fight_target = foot
-		t.check(is_equal_approx(d._cut_halcyon(bow), WarDeploy.UPHILL_BLOW), "a bolt at a figure on the hill lands at x0.75")
-		blade.fight_target = foot
-		t.check(is_equal_approx(d._cut_halcyon(blade), WarDeploy.UPHILL_BLOW), "so does a blade's blow (CW3-19: every blow)")
-		foot.ground_pos = hill.get_center() + Vector2(0.0, 30.0)
-		t.check(d._cut_halcyon(bow) == 1.0 and d._cut_halcyon(blade) == 1.0, "and a blow at one off the hill at its own strength")
-		bow.fight_target = null
-		blade.fight_target = null
-	d.stand_at("gate")
-	t.check(is_equal_approx(d.wall_archers[0].members()[0].fight_reach, base_reach), "back at the gate the archers' reach is the same")
 	# stakes
 	_lay(d, {"stakes": 1})
-	var sp: PackedVector2Array = WarDeploy.work_spots(d.field, "gate").stakes
+	var sp: PackedVector2Array = WarDeploy.work_spots(d.field).stakes
 	var mid := (sp[0] + sp[1]) * 0.5
 	foot.ground_pos = mid
 	var knight: Person = null
@@ -1084,3 +1048,20 @@ static func _second_night(t) -> void:
 	t.check(WarPalette.god_colour() == WarPalette.DEFAULT_GOD, "and resets it again")
 	City.use(&"crusade_field")
 	City.use(&"aldermere")
+
+
+## What our men strike with is theirs times the director's own share (WarSquad.blow_base), near the Prophet and away from him: his aura lifts the share, it does not stand in for it.
+static func _our_blow(t) -> void:
+	var s := _world(3)
+	var d: CrusadeDirector = s.d
+	var sq: WarSquad = d._companies[0].squads[0]
+	var p := sq.members()[0]
+	var blow := float(WarUnits.stats(sq.unit()).blow)
+	var mult := float(WarUnits.stats(WarUnits.F5).aura.mult)
+	t.check(sq.blow_base == CrusadeDirector.MILITIA_BLOW and blow > 0.0, "(a company's squad strikes with the militia's share)")
+	sq.blow_base = 0.5
+	p.ground_pos = d.prophet.ground_pos + Vector2(WarSquad.AURA_R + 1.0, 0.0)
+	t.check(is_equal_approx(sq.blow_of(p), blow * 0.5), "away from the Prophet half a share is half a blow (%.3f of %.3f)" % [sq.blow_of(p), blow])
+	p.ground_pos = d.prophet.ground_pos + Vector2(1.0, 0.0)
+	t.check(is_equal_approx(sq.blow_of(p), blow * 0.5 * mult), "near him it is lifted by his aura (%.3f of %.3f)" % [sq.blow_of(p), blow])
+	_done(s)

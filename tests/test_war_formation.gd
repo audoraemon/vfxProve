@@ -8,6 +8,7 @@ const SQ := preload("res://tests/test_war_squad.gd")
 
 static func run(t) -> void:
 	_grids(t)
+	_wide(t)
 	_stagger(t)
 	_column_and_line(t)
 	_front_rank_fights(t)
@@ -15,6 +16,44 @@ static func run(t) -> void:
 	_rout(t)
 	_banner_and_dust(t)
 	_marks_and_veterans(t)
+
+
+## A company's grid: rows of `files` at a block's gaps, each filled from the middle outward; and two squads in one grid (the spears behind the veterans).
+static func _wide(t) -> void:
+	var s := WarFormation.wide_slots(39, 13)
+	var rows := {}
+	var wide := 0.0
+	for v in s:
+		var r := roundi(v.y / WarFormation.BLOCK_GAP_Y)
+		rows[r] = int(rows.get(r, 0)) + 1
+		wide = maxf(wide, absf(v.x))
+	t.check(s.size() == 39 and rows == {0: 13, 1: 13, 2: 13}, "39 men in 13 files stand three rows of 13 (%s)" % str(rows))
+	t.near(wide, 2.7, 0.001, "13 files are 2.7 to each side")
+	t.check(s[0].is_zero_approx(), "the first place is the middle of the front row (%s)" % s[0])
+	# nine fighters first, then thirty of the ranks: one grid
+	var seen := {}
+	var front := 0
+	for v in s:
+		seen[Vector2i((v * 100.0).round())] = true
+		front += 1 if v.y < 0.01 else 0
+	t.check(seen.size() == 39 and front == 13, "no two men share a place and the front row is whole (%d places, %d in front)" % [seen.size(), front])
+	var middle := 0.0
+	for k in 9:
+		middle = maxf(middle, absf(s[k].x))
+	t.check(middle < 2.0 and s[8].y == 0.0, "nine fighters stand in the middle of the front row (%.2f at most)" % middle)
+	# eight veterans and the spears behind them in twelve files
+	var vets := WarFormation.wide_slots(8, 12)
+	var spears := WarFormation.wide_slots(28, 12, 8)
+	var all := {}
+	for v in vets:
+		all[Vector2i((v * 100.0).round())] = true
+	for v in spears:
+		all[Vector2i((v * 100.0).round())] = true
+	var first := 0
+	for v in spears:
+		first += 1 if v.y < 0.01 else 0
+	t.check(all.size() == 36 and first == 4, "eight veterans and 28 spears fill one grid of 12 files: four spears stand at the ends of the veterans' row (%d places, %d)" % [all.size(), first])
+	t.check(WarFormation.wide_slots(0, 5).is_empty() and WarFormation.wide_slots(2, 0).size() == 2, "nobody has no places, and no files count as one")
 
 
 ## The grids: counts, uniqueness, front rank first, the depth by unit, the column's width, the wedge's rows.
@@ -251,4 +290,5 @@ static func _marks_and_veterans(t) -> void:
 		if String(e.role) == "gate" and int(e.count) == 12:
 			found = true
 	t.check(found, "the muster has a veteran squad of twelve to put at the front")
-	t.check(CrusadeDirector.VET_FRONT > 0.0 and CrusadeDirector.LINE_X - CrusadeDirector.VET_FRONT < CrusadeDirector.LINE_X, "the veterans' rank is before the spear line (x %.1f against %.1f)" % [CrusadeDirector.LINE_X - CrusadeDirector.VET_FRONT, CrusadeDirector.LINE_X])
+	var stand := WarDeploy.anchors(WarField.fixed([0, 0, 0, 0, 0]))
+	t.check(stand.veterans == stand.line, "the veterans' row is the front row (%s on %s)" % [str(stand.veterans), str(stand.line)])

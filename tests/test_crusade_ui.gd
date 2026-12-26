@@ -479,7 +479,7 @@ static func _info(t) -> void:
 	var rules: Rules = s.rules
 	var d: CrusadeDirector = s.d
 	var panel := MissionInfo.panel_for(rules)
-	t.check(not bool(panel.fallback) and (panel.cards as Array).size() == 8 and String(panel.name) == "The Crusade", "the panel is the book's, not the automatic one")
+	t.check(not bool(panel.fallback) and (panel.cards as Array).size() == 9 and String(panel.name) == "The Crusade", "the panel is the book's, not the automatic one")
 	var ip := InfoPanel.new().setup(panel, rules, false)
 	var shown := 0
 	var keys := PackedStringArray()
@@ -512,6 +512,8 @@ static func _info(t) -> void:
 		"the cards carry the defection rule and the no-break-before-wave-3 rule")
 	var priest: Dictionary = CrusadeInfo.spot(d, "priest")
 	t.check(not priest.is_empty() and (priest.people as Array).size() == 1 and priest.people[0] == d.priests[0], "the priest spot is the first living priest")
+	var line: Dictionary = CrusadeInfo.spot(d, "line")
+	t.check(bool(by["Your line"].picture) and not line.is_empty() and line.at == d.line_front(), "our line's card shows the front of our line where it stands (%s)" % [line])
 	t.check(CrusadeInfo.spot(d, "nope").is_empty() and CrusadeInfo.spot(null, "ram").is_empty(), "an unknown key or no director answers nothing")
 	t.check(d.info_spot("ram") == CrusadeInfo.spot(d, "ram") and d.info_spot("@10,20").at == Vector2(10.0, 20.0) and d.info_spot("nope").is_empty(),
 		"the director answers its own spots and leaves the default's (the panel asks only the director)")
@@ -845,8 +847,11 @@ static func _info_cards(t) -> void:
 		var want := PackedStringArray(["The ram"])
 		for tool in def.muster.tools:
 			want.append(String(MissionInfo.CRUSADE_TOOLS[tool].title))
-		t.check(titles.slice(0, want.size()) == want and titles.size() == 8 + def.muster.tools.size() and titles.has("Your captains") and not titles.has("Field works"), "level %d: the cards after the ram are the tools it brings, and the captains' card (%s)" % [level, titles])
+		t.check(titles.slice(0, want.size()) == want and titles.size() == 9 + def.muster.tools.size() and titles.has("Your line") and titles.has("Your captains") and not titles.has("Field works"), "level %d: the cards after the ram are the tools it brings, then our line and the captains (%s)" % [level, titles])
 		rules.free()
+	for c: Dictionary in [MissionInfo.LINE_CARD, MissionInfo.CAPTAINS_CARD]:
+		t.check(String(c.text).length() <= MissionInfo.TEXT_MAX and lint._names_power(String(c.text)) == "" and UiTheme.wrap(String(c.text), InfoPanel.CARD_W, UiTheme.TEXT_S).size() <= InfoPanel.TEXT_LINES,
+			"the '%s' card keeps the book's limits and names no power (%d)" % [c.title, String(c.text).length()])
 	t.check(MissionInfo.entry(CrusadeBook.ID).cards.size() == 6, "the book's own entry is untouched (six cards)")
 
 

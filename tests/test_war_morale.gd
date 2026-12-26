@@ -60,6 +60,15 @@ static func run(t) -> void:
 	t.check(not m.routed_ours(), "%d of 50 militia dead: not yet" % (m_need - 1))
 	m.militia_died()
 	t.check(m.routed_ours() and not m.routed_theirs(), "%d of 50 militia dead alone routs us" % m_need)
+	# A bar of ours that reads as empty is a rout: below one whole point (BL-45). Halcyon's own limit is nothing at all.
+	m.setup(300, 900)
+	m.ours = 1.0
+	t.check(not m.routed_ours(), "one whole point left: our host stands")
+	m.ours = 0.99
+	t.check(m.routed_ours(), "less than a point left: routed")
+	m.ours = 50.0
+	m.theirs = 0.99
+	t.check(not m.routed_theirs(), "Halcyon stands with less than a point")
 	m.setup(39, 117)
 	var need := ceili(WarMorale.THEIRS_BREAK * 117.0 - 0.0001)
 	for i in need - 1:
@@ -114,12 +123,12 @@ static func _defection_and_floor(t) -> void:
 	t.check(m.routed_theirs(), "the floor lifted, the next blow breaks it")
 
 
-## The Great Host (CW4 5.4): a death is a share of the whole host, the share that breaks it is 35% of Halcyon's and 80% of ours (Z1, after the wrap; was 60%).
+## The Great Host (CW4 5.4): a death is a share of the whole host, the share that breaks it is 35% of Halcyon's and all of ours (Battle Line, Task 10; was 80%).
 static func _great_host_shares(t) -> void:
-	t.check(WarMorale.THEIRS_BREAK == 0.35 and WarMorale.OURS_BREAK == 0.8, "Halcyon breaks at 35% of its host, ours at 80%")
+	t.check(WarMorale.THEIRS_BREAK == 0.35 and WarMorale.OURS_BREAK == 1.0, "Halcyon breaks at 35% of its host, ours with its last man")
 	var m := WarMorale.new().setup(150, 600)
 	t.near(m.per_crusader, 100.0 / (0.35 * 600.0), 0.0001, "a crusader's death is 100 / (0.35 x 600)")
-	t.near(m.per_militia, 100.0 / (0.8 * 150.0), 0.0001, "a militia death is 100 / (0.8 x 150)")
+	t.near(m.per_militia, 100.0 / 150.0, 0.0001, "a militia death is 100 / 150")
 	for i in 210:
 		m.crusader_died()
 	t.check(m.routed_theirs(), "210 of 600 (35%) dead alone routs Halcyon")

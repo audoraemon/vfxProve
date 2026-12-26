@@ -213,10 +213,10 @@ static func _world(t) -> void:
 		var lane: PackedVector2Array = WarRiders.entry(f).lane
 		for g: Vector2 in lane:
 			joined = joined and grid.reaches(grid.nearest_walkable(ends[0]), grid.nearest_walkable(g))
-		for at: String in WarDeploy.AT:
-			var a := WarDeploy.anchors(f, at)
-			joined = joined and grid.reaches(grid.nearest_walkable(ends[0]), grid.nearest_walkable(a.line)) and grid.reaches(grid.nearest_walkable(ends[0]), grid.nearest_walkable(a.brawlers))
-		t.check(joined, "%s: the grid still joins the camp to the road's bends, the gate, the rider lane and each position's line" % tag)
+		var a := WarDeploy.anchors(f)
+		for post: Vector2 in [a.line, a.reserve[0], a.reserve[1]]:
+			joined = joined and grid.reaches(grid.nearest_walkable(ends[0]), grid.nearest_walkable(post))
+		t.check(joined, "%s: the grid still joins the camp to the road's bends, the gate, the rider lane and our line and reserve" % tag)
 		var low_nodes := 0
 		var wreck_nodes := 0
 		for c in art.get_children():

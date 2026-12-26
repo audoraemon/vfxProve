@@ -116,6 +116,10 @@ var _clicks := 0
 var _slam_due := -1.0
 
 
+## The battle measures the emplacement from here, not from our line's home: the line stands farther out than this, and from a catapult measured off it no deck place is within CATAPULT_REACH.
+const MEASURE_FROM := Vector2(31.0, 0.0)
+
+
 ## The point the catapult stands at for our line's centre (pure): on the road CATAPULT_RANGE back from the road's point nearest `line_centre`, walking back toward the camp until it is
 ## off the water and the ford. Always a point on the field's road.
 static func emplacement(field: WarField, line_centre: Vector2) -> Vector2:
@@ -730,7 +734,7 @@ func _draw_sheet(sheet: Dictionary) -> void:
 	var atlas := PeopleArt.war_atlas()
 	if not _sunk:
 		_draw_shadow(Rect2(-12, -2, 24, 4), COL_SHADOW)
-	draw_texture_rect_region(atlas, dst, src)
+	draw_texture_rect_region(atlas, dst, src, Color.WHITE, false, false)
 	var over := Color(COL_CHAR, 0.8 * WarRam.fallen_part(self)) if _sunk else Color(1, 1, 1, 0)
 	if _flash > 0.0:
 		over = Color.WHITE
@@ -738,7 +742,7 @@ func _draw_sheet(sheet: Dictionary) -> void:
 		over = Color(COL_ICE, 0.6 * clampf(_frozen, 0.0, 1.0))
 	if over.a > 0.01:
 		var so: Array = sheet.sil
-		draw_texture_rect_region(atlas, dst, Rect2(src.position - Vector2(o[0], o[1]) + Vector2(so[0], so[1]), cell), over)
+		draw_texture_rect_region(atlas, dst, Rect2(src.position - Vector2(o[0], o[1]) + Vector2(so[0], so[1]), cell), over, false, false)
 	if is_frozen() and state != State.DEAD:
 		_draw_ice_shell()
 
@@ -792,7 +796,7 @@ func _draw_parts(e: Dictionary) -> void:
 	if lifted != Vector2.INF:
 		var stone := WarParts.stone("sw" if _faces_left() else "se")
 		draw_set_transform(_draw_origin)
-		draw_texture_rect_region(stone.tex, Rect2((lifted - (stone.pivot as Vector2)).round(), (stone.rect as Rect2).size), stone.rect)
+		draw_texture_rect_region(stone.tex, Rect2((lifted - (stone.pivot as Vector2)).round(), (stone.rect as Rect2).size), stone.rect, Color.WHITE, false, false)
 	if not rope.ends().is_empty() and rope_anchor() != Vector2.INF:
 		draw_set_transform(_draw_origin)
 		rope.draw(self, rope_anchor())

@@ -253,7 +253,8 @@ static func _hidden(t) -> void:
 	Dir._done(s)
 
 
-## Our side at the gate: the spear line has CW3's files and at least four rows of ranks at the Capital, nobody stands in the wall, in a tent or in another squad.
+## Our side at the gate: the companies' ranks stand in their companies' files (more of them than Crusade War 3's front had), WarBattleLine.ROWS rows deep at a block's gap; nobody stands in the wall, in a
+## solid or in another squad.
 static func _our_side(t) -> void:
 	for key: String in ["dev", "ald7", "cap1", "cap7", "vets"]:
 		var m := muster_of(key) if key != "vets" else CrusadeMuster.make("capital", floori(Conquest.population("capital") * Conquest.CRUSADE_PERCENT / 100.0), 60, 7)
@@ -262,31 +263,24 @@ static func _our_side(t) -> void:
 		Dir._run(s, 0.1)
 		var in_wall := 0
 		var in_solid := 0
-		var rows := 99
 		var files := 0
 		var files3 := 0
 		var men: Array = []
 		var close := INF  # (the nearest two rows of one squad's ranks)
-		var wide := 0.0  # (how far either side of the gate our spears' ranks stand)
-		var block := false  # (a block's members stand side by side: their ranks keep their own width)
+		var own := true  # (every squad's ranks are laid in its company's files)
 		for sq in d.ours:
 			if String(d._role[sq]) == "line":
-				block = block or sq.in_battalion()
 				files3 += ceili(float(sq.started()) / float(WarFormation.ranks_of(sq.unit(), sq.started())))
-				files += sq.ranks.files if sq.ranks != null else 0
-				var deep := 0
+				files += sq.wide_files
 				if sq.ranks != null:
-					sq.ranks_bounds()
+					own = own and sq.ranks.files == sq.wide_files
 					var ys := {}
 					for i in sq.ranks.size():
-						deep = maxi(deep, sq.ranks.row_of(i) + 1)
 						ys[snappedf(sq.ranks.local[i].y, 0.01)] = true
-						wide = maxf(wide, absf(sq.ranks.pos[i].y))
 					var keys := ys.keys()
 					keys.sort()
 					for k in range(1, keys.size()):
 						close = minf(close, float(keys[k]) - float(keys[k - 1]))
-				rows = mini(rows, deep)
 			if sq.ranks == null:
 				continue
 			sq.ranks_bounds()
@@ -301,8 +295,15 @@ static func _our_side(t) -> void:
 				if men[a][1] != men[b][1] and (men[a][0] as Vector2).distance_squared_to(men[b][0]) < 0.06:
 					inside += 1
 		t.check(in_wall == 0 and in_solid == 0 and inside == 0, "%s: our ranks stand before the wall, in no solid and in nobody's place (%d, %d, %d)" % [key, in_wall, in_solid, inside])
-		t.check(files >= files3 and rows >= 2, "%s: the spears' ranks have CW3's %d files or more (%d), %d rows of them behind the line" % [key, files3, files, rows])
-		t.check(close >= CrusadeDirector.RANK_GAP_MIN - 0.001 and (close >= CrusadeDirector.YARD_GAP - 0.001 or wide >= CrusadeDirector.YARD_HALF - 0.5 or block or key == "vets"), "%s: their rows stand %.2f apart, no nearer than %.2f, and %.2f where the gate's towers leave room (out to %.1f of %.1f)" % [key, close, CrusadeDirector.RANK_GAP_MIN, CrusadeDirector.YARD_GAP, wide, CrusadeDirector.YARD_HALF])
+		var rows := []  # (how deep each company is: every one of them, not the deepest)
+		for c: Dictionary in d._companies:
+			var deep := 0
+			for sq: WarSquad in c.squads:
+				for i in sq.ranks.size() if sq.ranks != null else 0:
+					deep = maxi(deep, sq.row0 + sq.ranks.row_of(i) + 1)
+			rows.append(deep)
+		t.check(files >= files3 and own and rows == [WarBattleLine.ROWS, WarBattleLine.ROWS, WarBattleLine.ROWS], "%s: the spears' ranks have CW3's %d files or more (%d), each company %d rows deep (%s)" % [key, files3, files, WarBattleLine.ROWS, rows])
+		t.near(close, WarFormation.BLOCK_GAP_Y, 0.011, "%s: their rows stand a block's gap apart" % key)
 		if d.muster.archers_reserve() > 0:
 			var off := true
 			for sq in d.host_reserve:
@@ -444,7 +445,10 @@ static func _file_holes(r: WarRanks) -> int:
 	for f: int in by:
 		var rows: Array = by[f]
 		rows.sort()
-		bad += 0 if int(rows[rows.size() - 1]) == rows.size() - 1 else 1
+		var first := 0
+		while r.place_of(f, first) < r.first_slot:
+			first += 1  # (a file whose first rows are the front's: its ranks begin behind them)
+		bad += 0 if int(rows[rows.size() - 1]) == first + rows.size() - 1 else 1
 	return bad
 
 
@@ -630,37 +634,33 @@ static func _stone_spares_the_parked(t) -> void:
 	TOOLS._done(s)
 
 
-## A4 fix 1 (F0): a column of ranks walks its block's road as the deploy laid it. It took a copy of the gate's road when it was made, before the deploy moved the host's stop: at the ford
+## A4 fix 1 (F0): a column of ranks walks its block's road as it is once the host is placed. It took a copy of the gate's road when it was made, before the deploy moved the host's stop: at the ford
 ## and the hill it walked on past its block's rear, through our line, and the foes at its ranks woke them a hundred into fighters among our men (the played rows at the ford routed at 70 s).
 static func _column_keeps_its_blocks_road(t) -> void:
-	for at: String in WarDeploy.AT:
-		var s := TOOLS._world(2)
-		var d: CrusadeDirector = s.d
-		d.stand_at(at)  # (the deploy is the captains' anchors since D1: the host stands at `at` before the clock, no works)
-		var cols := 0
-		var same := 0
+	var s := TOOLS._world(2)
+	var d: CrusadeDirector = s.d
+	d.stand()  # (the host is placed before the clock, no works)
+	var cols := 0
+	var same := 0
+	for col in d._columns:
+		var mover: Variant = d._column_for[col]
+		var want: Array[Vector2] = [CrusadeDirector.GATEWAY_AT]
+		want.append_array((d._routes[mover] as Dictionary).pts as Array)
+		var got: Array = (d._routes[d._solo_of(col)] as Dictionary).pts
+		cols += 1
+		if got == want:
+			same += 1
+	t.check(cols > 0 and same == cols, "every column of ranks walks its own block's road (%d of %d)" % [same, cols])
+	var w := {"past": 0.0, "woke": 0}
+	TOOLS._go(s, 75.0, func() -> void:
 		for col in d._columns:
-			var mover: Variant = d._column_for[col]
-			var want: Array[Vector2] = [CrusadeDirector.GATEWAY_AT]
-			want.append_array((d._routes[mover] as Dictionary).pts as Array)
-			var got: Array = (d._routes[d._solo_of(col)] as Dictionary).pts
-			cols += 1
-			if got == want:
-				same += 1
-		t.check(cols > 0 and same == cols, "%s: every column of ranks walks its own block's road for this deploy (%d of %d)" % [at, same, cols])
-		if at != "ford":
-			TOOLS._done(s)
-			continue
-		var w := {"past": 0.0, "woke": 0}
-		TOOLS._go(s, 75.0, func() -> void:
-			for col in d._columns:
-				var mover: Variant = d._column_for.get(col)
-				if mover == null or not is_instance_valid(mover) or mover.alive_count() == 0 or d._offstage.has(d._solo_of(col)):
-					continue
-				w.past = maxf(w.past, col.lead().x - mover.lead().x)
-				w.woke = maxi(w.woke, col.alive()))
-		t.check(w.past <= 0.0 and w.woke == 0, "ford: no column on the road walks past its block (at most %.1f east of its lead) and none has a man woken among ours (%d)" % [w.past, w.woke])
-		TOOLS._done(s)
+			var mover: Variant = d._column_for.get(col)
+			if mover == null or not is_instance_valid(mover) or mover.alive_count() == 0 or d._offstage.has(d._solo_of(col)):
+				continue
+			w.past = maxf(w.past, col.lead().x - mover.lead().x)
+			w.woke = maxi(w.woke, col.alive()))
+	t.check(w.past <= 0.0 and w.woke == 0, "no column on the road walks past its block (at most %.1f east of its lead) and none has a man woken among ours (%d)" % [w.past, w.woke])
+	TOOLS._done(s)
 
 
 ## A fallen archer's place on the wall is filled from the reserve behind the gate, up the stairs, within 8 s; with no reserve left it stays empty.

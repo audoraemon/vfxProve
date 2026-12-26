@@ -281,9 +281,17 @@ var talk_left := 0.0
 ## Town Talk has him in a conversation: standing calm with nothing else to show, he shows the talk loop (_interact_anim()).
 ## Drawing only, never read by the brain; talk_on() and talk_off() set it.
 var talking := false
-## ElbowRoom's own note on him: the seconds he may still shuffle aside for where he stands, below 0 while he is off the screen.
+## ElbowRoom's own note on him: the seconds he may still step aside for where he stands, below 0 while he is off the screen.
 var elbow_left := -1.0
-var elbow_to := Vector2.ZERO  # the step aside he is taking: `elbow` glides there between two looks
+var elbow_to := Vector2.ZERO  # the step aside he is taking: `elbow` goes there at elbow_speed, while elbow_moving
+var elbow_speed := 0.0
+var elbow_moving := false
+var elbow_free := false  # nobody was in his way when he last looked
+## Where he truly was at its last look, and the way he has got on since, evened out (cells a second; INF: not known).
+var elbow_at := Vector2.INF
+var elbow_way := Vector2.INF
+## The facing (PeopleArt.Facing) he shows while he takes steps aside from where he stands, else -1.
+var elbow_face := -1
 ## The move a written scene asks of him while somebody speaks (a place in PeopleArt.ANIMS), below 0 for none; act_on() and
 ## act_off() set it. Drawing only, never read by the brain: it shows while he stands and nothing else has his body.
 var acting := -1
@@ -688,6 +696,41 @@ static var frame_base := 0
 ## halves most of the crowd's cost there. Anyone frightened, fleeing, knocked, pulled, stumbling or held at a gate
 ## is updated every frame.
 const CALM_EVERY := 2
+## How fast a townsman's and a child's legs go as they walk, against the clip as it is drawn (_legs()): fitted to how far a step of theirs reaches.
+const LEGS_GROWN := 1.4
+const LEGS_CHILD := 1.9
+## That for one picture of his clip (_design()).
+var _leg_rate := LEGS_GROWN / 8.0
+## Whether people walk smoothly on the screen: placed on its own pixels, and moved in every frame. Drawing only. Off where nobody watches.
+static var smooth := false
+
+
+## Whether this run draws people walking smoothly: one that is seen, or --smooth-walk asks for it; never with --no-smooth-walk.
+static func smooth_allowed(args: PackedStringArray) -> bool:
+	return not "--no-smooth-walk" in args and ("--smooth-walk" in args or DisplayServer.get_name() != "headless")
+
+
+## A longer step than this (world pixels) is no step: he is there at once.
+const MOST_LAG := 6.0
+## How far beside himself he is drawn at most (world pixels), how fast his picture takes a new way, and how fast it comes back to him (seconds).
+static var MOST_LEAD := 5.0
+static var EASE := 0.25
+static var PULL := 0.5
+## How far (as a share of his pace) he has to go up or down, left or right, before he turns his face that way.
+static var FACE_EDGE := 0.25
+## How far beside his feet he is drawn, and how his picture moves (world pixels a second): _walk_evenly().
+var _lead := Vector2.ZERO
+var _run := Vector2.ZERO
+## How far beside his feet he is drawn on the short cut at the start of a route: from where, past which waypoint, to which (ground), and how long
+## the rules' way is (0: he is on none). _short_cut().
+var _short := Vector2.ZERO
+var _cut_from := Vector2.ZERO
+var _cut_via := Vector2.ZERO
+var _cut_to := Vector2.ZERO
+var _cut_len := 0.0
+## The way his picture faces as he walks (PeopleArt.Facing; -1: as the rules have it), and how the rules had it then.
+var _walk_face := -1
+var _own_face := 0
 ## DummyEnemy._art_signature()'s multipliers for its walk step and its state, when every term between is zero.
 const SIG_WALK := 1024 * 97 * 97 * 97 * 97 * 131 * 7
 const SIG_STATE := 131 * 7
@@ -754,11 +797,14 @@ func frame(delta: float) -> void:
 		# The city's slower rate is for the unhurried only: anyone fleeing, frightened or knocked off screen keeps
 		# OFFSCREEN_EVERY (at 6 the capital's fleeing jammed at its gates, Task 14).
 		every = offscreen_every if offscreen_every != OFFSCREEN_EVERY and unhurried() else OFFSCREEN_EVERY
-	elif unhurried():
+	elif mind != Mind.FIGHT and unhurried():  # (who fights is never unhurried)
 		every = CALM_EVERY
 	if every > 1:
 		_offscreen_delta += delta
 		if ((frame_no if frame_no >= 0 else Engine.get_process_frames() - frame_base) + stagger_key()) % every != 0:
+			if lag != _lead + _short:
+				lag = _lead + _short
+				_sync_drawn()
 			return
 		delta = _offscreen_delta
 		_offscreen_delta = 0.0
@@ -767,8 +813,64 @@ func frame(delta: float) -> void:
 		_offscreen_delta = 0.0
 	if BenchProf.on:
 		BenchProf.count(&"people_ticked")
-	tick(delta)
+	if smooth and _seen:
+		var was := ground_pos
+		var aside := elbow + _short
+		_placing = true  # he is placed once, when it is known where
+		tick(delta)
+		if elbow_moving:
+			ElbowRoom.glide(self, delta)
+		_placing = false
+		if _cut_len > 0.0 or _short != Vector2.ZERO:
+			_short = _short_cut(delta)
+		if ground_pos != was or elbow + _short != aside or _run != Vector2.ZERO or _lead != Vector2.ZERO:
+			var d := ground_pos - was
+			_walk_evenly(Vector2((d.x - d.y) * 32.0, (d.x + d.y) * 16.0) + elbow + _short - aside, delta, every == CALM_EVERY)
+			lag += _short
+		_sync_drawn()
+	else:
+		tick(delta)
+		if elbow_moving:
+			ElbowRoom.glide(self, delta)
 	_refresh(delta)
+
+
+## Has him drawn walking evenly, though the rules step him unevenly: in this tick of `delta` seconds he went `step` (world pixels). His route
+## goes by half cells, now this way and now that, and he misses a step at each bend: in the picture he keeps his pace, takes the bends in a
+## curve, and is never more than MOST_LEAD beside himself. One who is stepped every second frame (`halves`) is drawn half-way first.
+func _walk_evenly(step: Vector2, delta: float, halves: bool) -> void:
+	var from := _lead - step  # where he was drawn, seen from where he is now
+	if step.length_squared() > MOST_LAG * MOST_LAG:  # thrown, set down, carried: he is there at once
+		_lead = Vector2.ZERO
+		_run = Vector2.ZERO
+		_short = Vector2.ZERO
+		_cut_len = 0.0
+		from = Vector2.ZERO
+	elif step != Vector2.ZERO or (_run != Vector2.ZERO and _goal != Vector2.INF and _idle <= 0.0 and state == State.WANDER and _still_t < 0.1):
+		if step != Vector2.ZERO:
+			_run = step / delta if _run == Vector2.ZERO else _run + (step / delta - _run) * minf(delta / EASE, 1.0)
+		_lead = (from + _run * delta) * maxf(1.0 - delta / PULL, 0.0)
+		if _lead.length_squared() > MOST_LEAD * MOST_LEAD:
+			_lead = _lead.normalized() * MOST_LEAD
+	else:
+		_run = Vector2.ZERO
+		_lead = _lead.move_toward(Vector2.ZERO, delta * 12.0)
+	lag = (from + _lead) * 0.5 if halves else _lead
+	# The way he faces: where the picture goes, and not over the shoulder and back for a hair's breadth. When he halts he keeps it until the
+	# rules turn him; after a step aside he looks the way he took it.
+	var own := (2 if _back else 0) + (1 if _facing > 0 else 0)
+	if elbow_face >= 0:
+		_walk_face = elbow_face
+	elif _run == Vector2.ZERO or _still_t > 0.0 or state != State.WANDER:
+		if own != _own_face:
+			_walk_face = -1
+		return
+	else:
+		var edge := _run.length_squared() * FACE_EDGE * FACE_EDGE if _walk_face >= 0 else -1.0
+		var right := _run.x > 0.0 if _run.x * _run.x > edge else _walk_face % 2 == 0
+		var up := _run.y < 0.0 if _run.y * _run.y > edge else _walk_face >= 2
+		_walk_face = (0 if right else 1) + (2 if up else 0)  # (PeopleArt.Facing)
+	_own_face = own
 
 
 ## Calm or at a post, wandering, and nothing holding or tripping it (a soldier hurrying to its post is not): updated at
@@ -799,7 +901,7 @@ func tick(delta: float) -> void:
 		_off_left -= delta
 		if _off_left <= 0.0:
 			end_hold_off()
-	if state == State.WANDER and not is_frozen():
+	if state == State.WANDER and _frozen <= 0.0:
 		_think_accum += delta
 		if _think_due:
 			_think(_think_accum)
@@ -857,9 +959,12 @@ func _track_stride(d: Vector2, delta: float) -> void:
 	if not _stride and _life_t < walk_anim_until:
 		_anim += delta  # moved by a director's glide: the walk cycle runs though his own step is nothing
 	_still_t = 0.0 if _stride else _still_t + delta
-	dig_shown = maxf(dig_shown - delta, 0.0)
-	crew_show_left = maxf(crew_show_left - delta, 0.0)
-	carry_left = maxf(carry_left - delta, 0.0)
+	if dig_shown > 0.0:
+		dig_shown = maxf(dig_shown - delta, 0.0)
+	if crew_show_left > 0.0:
+		crew_show_left = maxf(crew_show_left - delta, 0.0)
+	if carry_left > 0.0:
+		carry_left = maxf(carry_left - delta, 0.0)
 	_life_t += delta
 	if _stride and absf(d.x + d.y) > 1e-6:
 		_back = d.x + d.y < 0.0
@@ -936,7 +1041,7 @@ func _think(delta: float) -> void:
 		_stumble = maxf(_stumble - delta, 0.0)
 		_idle = maxf(_idle, 0.05)
 		return
-	if is_running() and not soldier and rng.randf() < STUMBLE_CHANCE:
+	if not soldier and is_running() and rng.randf() < STUMBLE_CHANCE:
 		_stumble = STUMBLE_SECONDS
 		return
 	if queue_spot != Vector2.INF:
@@ -1084,7 +1189,9 @@ func refresh_pace() -> void:
 func _mind_speed() -> float:
 	# A status may slow it too (Death Mark's "slow": the share of its pace it keeps), or a power's hold on its pace
 	# (pace_hold()): the stronger of the two.
-	var v := _base_speed() * (SICK_PACE if sick_left > 0.0 else 1.0) * minf(float(statuses.get(&"slow", 1.0)), pace_hold())
+	var v := FLEE_SPEED * pace if mind == Mind.FIGHT else _base_speed()
+	if sick_left > 0.0 or not statuses.is_empty() or not pace_holds.is_empty():
+		v = v * (SICK_PACE if sick_left > 0.0 else 1.0) * minf(float(statuses.get(&"slow", 1.0)), pace_hold())
 	if grid != null:
 		v *= grid.pace_at(ground_pos)
 	# Crusade War 3 (CW3-2): the War Field's squad caps its figure's speed, last of all, so no status or hold ever raises it; a power's panic and flight are the god's, never capped.
@@ -1180,6 +1287,38 @@ func set_goal(g: Vector2) -> void:
 	_repath_in = REPATH
 	_idle = 0.0
 	_pick_target()
+	if smooth and _seen and short_cuts and _leg == 1 and _path.size() > 1 and _clear_to(_path[1]):
+		_cut_via = _path[0]
+		_cut_to = _path[1]
+		_cut_from = ground_pos + Iso.screen_to_ground(_short)
+		_cut_len = ground_pos.distance_to(_cut_via) + _cut_via.distance_to(_cut_to)
+
+
+## Whether nobody is drawn turning back at the start of a route (_short_cut()).
+static var short_cuts := true
+
+
+## A route begins in the middle of the cell he stands in, often behind him. In the picture he does not turn back to it: while the rules take him
+## there and on to the second waypoint he is drawn on the straight line to that, and is there when they are. What he is drawn beside himself for it.
+func _short_cut(delta: float) -> Vector2:
+	var rest := INF
+	if _cut_len > 0.0:
+		if _leg == 1 and _target == _cut_via:
+			rest = ground_pos.distance_to(_cut_via) + _cut_via.distance_to(_cut_to)
+		elif _leg == 2 and _target == _cut_to:
+			rest = ground_pos.distance_to(_cut_to)
+	if rest > _cut_len * 1.1:  # he is past it, was sent elsewhere, or was pushed
+		_cut_len = 0.0
+		if _short.length_squared() > 4.0:
+			show_walk(0.1)
+		return _short.move_toward(Vector2.ZERO, delta * 24.0)
+	return Iso.ground_to_screen(_cut_to.lerp(_cut_from, minf(rest / _cut_len, 1.0)) - ground_pos)
+
+
+## Whether nothing stands between him and `to`, a waypoint in the next cell.
+func _clear_to(to: Vector2) -> bool:
+	return ground_pos.distance_to(to) < WalkGrid.CELL * 2.2 and grid.walkable(ground_pos) and grid.walkable(ground_pos.lerp(to, 0.33)) \
+		and grid.walkable(ground_pos.lerp(to, 0.66))
 
 
 ## Let a waiting person go: leave its spot and pick its route up again from where it stands (the waypoint it
@@ -1427,7 +1566,7 @@ func _watch_stuck(delta: float) -> void:
 		if _unstick_left <= 0.0 or ground_pos.distance_to(_unstick_way[_unstick_way.size() - 1]) <= UNSTICK_NEAR:
 			_end_unstick()
 		return
-	if not _walking_a_path():
+	if _path.is_empty() or not _walking_a_path():
 		_stuck_to = Vector2.INF
 		_stuck_t = 0.0
 		return
@@ -2903,7 +3042,13 @@ func _fight_step(delta: float) -> void:
 	_swing_in -= delta
 	if not is_instance_valid(fight_target):
 		fight_target = null  # freed mid-fight (a body taken away): nothing below reads it
-	if not _fightable(fight_target):
+	var foe := fight_target
+	var fit: bool
+	if _fight_rule == FightRule.TARGET_ONLY and foe != null and foe.law == null and fight_kind != &"madness":  # (a soldier of the war's lines, a hundred and more of them at a time: what _fightable() asks of such a one)
+		fit = foe.state != State.DEAD and not foe.inside and foe != self and foe.visible
+	else:
+		fit = _fightable(foe)
+	if not fit:
 		if _fight_rule == FightRule.TARGET_ONLY:
 			stop_fighting()  # the one it was set on is gone: nothing more to do
 			return
@@ -2953,7 +3098,8 @@ func _fight_step(delta: float) -> void:
 		return
 	if ground_pos.distance_to(fight_target.ground_pos) <= fight_reach:
 		_goal = Vector2.INF
-		_path = PackedVector2Array()
+		if not _path.is_empty():
+			_path = PackedVector2Array()
 		_leg = 0
 		_target = ground_pos
 		_facing = 1 if fight_target.ground_pos.x - fight_target.ground_pos.y > ground_pos.x - ground_pos.y else -1
@@ -3875,7 +4021,7 @@ func paint() -> Array:
 func _rank_rect(r: Rect2, c: Color) -> void:
 	if SpriteArt.on() and PeopleArt.ready():
 		var from := paint()
-		draw_texture_rect_region(from[0], r, from[1], c)
+		draw_texture_rect_region(from[0], r, from[1], c, false, false)
 	else:
 		draw_rect(r, c)
 
@@ -3932,23 +4078,28 @@ func _mark_signature() -> int:
 ## With the people sprites, the shadow comes from his own atlas's white square: an untextured rect between two atlas draws
 ## would split the crowd into a draw batch a person (+~190 calls in the mission bench).
 func _draw_shadow(r: Rect2, c: Color) -> void:
+	var art := SpriteArt.on() and PeopleArt.ready()
+	if art:
+		_design()
+		_pose_drawn = _sprite_pose_code()
+		r = PeopleArt.under(_design_info, _pose_drawn & 127, r)
 	# CURRENT (the contact shadow on): as given, with no look array built per draw.
 	if not Structure.cast_shadows:
 		var look_shadow := foot_shadow(r, c)
 		r = look_shadow[0]
 		c = look_shadow[1]
-	if SpriteArt.on() and PeopleArt.ready():
-		var from := paint()
-		draw_texture_rect_region(from[0], r, from[1], c)
+	if art:
+		var from: Array = _design_info[8]
+		draw_texture_rect_region(from[0], r, from[1], c, false, false)
 	else:
 		super(r, c)
 
 
 ## The rect and colour of a foot shadow: as given, or in the DAY and NIGHT looks (Structure.cast_shadows off) a small
-## ellipse of the look's cast-shadow colour, leaning with the sun.
+## ellipse of the look's cast-shadow colour, leaning with the sun: it begins under the feet (moved aside with them it left them in the air).
 static func foot_shadow(r: Rect2, c: Color) -> Array:
 	if not Structure.cast_shadows:
-		r = Rect2(r.position + Vector2(1, 0), r.size + Vector2(2, 0))
+		r = Rect2(r.position, r.size + Vector2(2, 0))
 		c = TownLook.shadow_colour(TownLook.active)
 		c.a = minf(c.a * 1.6, 0.6)
 	return [r, c]
@@ -3986,6 +4137,7 @@ func _design() -> String:
 		if design_wanted == "" and not soldier and role != CitizenProfile.Role.MAYOR and role != CitizenProfile.Role.NOBLE:
 			_design_name = PeopleArt.dyed(_design_name, stagger_key())  # (who has a part to play wears what he is known by)
 		_design_info = PeopleArt.info(_design_name)
+		_leg_rate = (LEGS_CHILD if is_child() else LEGS_GROWN) / 8.0
 		_design_taller = PeopleArt.extra_height(_design_name)
 	return _design_name
 
@@ -3998,6 +4150,14 @@ func _sprite_pose() -> Array:
 	return [PeopleArt.ANIMS[code >> 2 & 31], code & 3, code >> 7]
 
 
+## How fast his legs go as he walks, against the clip as it is drawn: with his own pace, and a child's faster, whose steps are small. Else the ground
+## slides away under him and he seems to float. A step takes as long in a clip of six pictures (`count`) as in one of eight. A soldier's legs go with
+## his rank's (WarRankLayer draws the ranks by the same clock).
+func _legs(count: int) -> float:
+	_design()
+	return 1.0 if soldier else pace * _leg_rate * float(count)
+
+
 ## _sprite_pose() folded into one int, frame << 7 | ANIMS index << 2 | facing: every person on screen asks for it every
 ## frame (_sprite_signature()), so it allocates nothing and reads its frame counts from the cached design table.
 func _sprite_pose_code() -> int:
@@ -4006,8 +4166,12 @@ func _sprite_pose_code() -> int:
 		facing = PeopleArt.Facing.NE if _facing > 0 else PeopleArt.Facing.NW
 	else:
 		facing = PeopleArt.Facing.SE if _facing > 0 else PeopleArt.Facing.SW
+	if _walk_face >= 0:
+		facing = _walk_face
 	if crew_face != 0 and crew_show_left > 0.0 and crew_anim >= 0:
 		facing = PeopleArt.Facing.SE if crew_face > 0 else PeopleArt.Facing.SW
+	if elbow_face >= 0:
+		facing = elbow_face
 	var striding := _stride or _life_t < walk_anim_until
 	var anim := 0
 	var t := _anim
@@ -4061,37 +4225,45 @@ func _sprite_pose_code() -> int:
 			t = minf(crew_phase, 0.999)
 		else:
 			t = _life_t
-	elif not striding and _prays():
+	elif striding:  # (before all that is done standing: everybody on the screen asks every frame)
+		# is_frozen() and is_running(), inline: it is not dead here.
+		anim = 2 if mind == Mind.PANIC or mind == Mind.FLEE or (mind == Mind.RALLY and corps != Corps.NONE) else 1
+		if not statuses.is_empty() or mind == Mind.FIGHT:
+			if (mind == Mind.FIGHT and fight_kind == &"madness") or (anim == 1 and guised()):
+				_design()
+				if _has_own_art(6):
+					anim = 6  # the zombie lurch of a frenzy; the guised shamble head down as the walking dead do
+	elif mind == Mind.FIGHT and dig_shown <= 0.0 and acting < 0 and talk_left <= 0.0:
+		pass  # (a fighter at the blade, between two blows: he stands)
+	elif mind == Mind.COMPELLED and _prays():
 		if rite_pose >= 0:
 			return rite_pose
 		anim = 9
 		t = _still_t
-	elif not striding and mind == Mind.OBSERVE and look_up and _own_art(11):
+	elif mind == Mind.OBSERVE and look_up and _own_art(11):
 		anim = 11
 		t = _still_t
-	elif not striding and dig_shown > 0.0 and _own_art(15):
+	elif dig_shown > 0.0 and _own_art(15):
 		anim = 15
 		t = _still_t
-	elif not striding and mind == Mind.ASSIST and assist_fire != null and assist_full and not has_goal() \
+	elif mind == Mind.ASSIST and assist_fire != null and assist_full and not has_goal() \
 			and _own_art(16):
 		# At the fire's edge with a full bucket: the throw plays across the wait before the douse.
 		anim = 16
 		span = FireManager.ACT
 		t = span - clampf(assist_wait, 0.0, span)
-	elif not striding and acting >= 0 and state == State.WANDER and mind != Mind.PANIC and mind != Mind.FLEE \
+	elif acting >= 0 and state == State.WANDER and mind != Mind.PANIC and mind != Mind.FLEE \
 			and not held_by_god() and _act_anim() >= 0:
 		anim = _act_anim()
 		t = minf(_still_t, _life_t - _act_from)
-	elif not striding and _interact_anim() >= 0:
-		anim = _interact_anim()
-		t = _still_t
-	elif striding:
-		# is_frozen() and is_running(), inline: it is not dead here.
-		anim = 2 if mind == Mind.PANIC or mind == Mind.FLEE or (mind == Mind.RALLY and corps != Corps.NONE) else 1
-		if (mind == Mind.FIGHT and fight_kind == &"madness") or (anim == 1 and guised()):
-			_design()
-			if _has_own_art(6):
-				anim = 6  # the zombie lurch of a frenzy; the guised shamble head down as the walking dead do
+	else:
+		var shown := _interact_anim()
+		if shown >= 0:
+			anim = shown
+			t = _still_t
+	if anim == 1 and not soldier:
+		_design()
+		t *= _legs(_design_info[4][4 + facing])
 	var frame := int(t * PeopleArt.FPS_AT[anim])
 	if span > 0.0:
 		# The whole clip plays within the window it is shown for.
@@ -4250,6 +4422,11 @@ static func sprite_dst(design: String, screen_foot: Vector2) -> Rect2:
 	return _dst_of(PeopleArt.info(design), screen_foot)
 
 
+## How much of a design's cell, from its top and in the atlas's own pixels, is drawn of a figure cut at the waist (`info`: PeopleArt.info(), `taller`: PeopleArt.extra_height()): a war's rank layer cuts its kneeling men here too.
+static func cut_height(info: Array, taller: int) -> float:
+	return maxf((info[2] as Vector2).y - (SPRITE_WAIST + float(taller / 2)) / (info[7] as float), 1.0)
+
+
 ## The person drawn from the people atlas: the frame for what it does (_sprite_pose()) with its feet on its ground
 ## point, its white silhouette over it at the strength of whatever tints it, then the cough, the watchman's lantern,
 ## Discord's swirl and Mind Whisper's eye, placed for the sprite's taller body.
@@ -4257,7 +4434,7 @@ static func sprite_dst(design: String, screen_foot: Vector2) -> Rect2:
 func _draw_sprite(lift: int, top_only: int) -> void:
 	# PeopleArt.frame_rect(), silhouette_rect() and foot(), from the design's cached table (PeopleArt.info()).
 	_design()
-	var code := _sprite_pose_code()
+	var code := _pose_drawn if _pose_drawn >= 0 else _sprite_pose_code()
 	var row := (code >> 2 & 31) * 4 + (code & 3)
 	var n: int = _design_info[4][row]
 	var cell: Vector2 = _design_info[3]
@@ -4274,7 +4451,7 @@ func _draw_sprite(lift: int, top_only: int) -> void:
 		dst = Rect2(Vector2(-foot.x * sk, -foot.y * sk + lift), src.size * sk)
 	if top_only != 0:
 		# The laser's cut: only what is above the waist slides off; DummyEnemy draws the legs left standing.
-		var keep := maxf(foot.y - (SPRITE_WAIST + float(_design_taller / 2)) / (_design_info[7] as float), 1.0)
+		var keep := cut_height(_design_info, _design_taller)
 		src.size.y = keep
 		sil.size.y = keep
 		dst.size.y = keep * sk
@@ -4292,11 +4469,11 @@ func _draw_sprite(lift: int, top_only: int) -> void:
 	# its own (Withering.TINT); still one batch.
 	var grey := _grey() if state != State.DEAD else 0
 	var skin := Withering.TINT if grey == 2 else (DeathParts.ZOMBIE_TINT if grey == 1 else Color.WHITE)
-	draw_texture_rect_region(atlas, dst, src, skin)
+	draw_texture_rect_region(atlas, dst, src, skin, false, false)
 	PeopleArt.draw_cloth(self, _design_info, row, (code >> 7) % n, dst, skin, src.size.y)
 	var tint := _sprite_tint()
 	if tint.a > 0.01:
-		draw_texture_rect_region(atlas, dst, sil, tint)
+		draw_texture_rect_region(atlas, dst, sil, tint, false, false)
 	if state == State.DEAD:
 		return
 	if carry_left > 0.0 and not _back:
@@ -4349,7 +4526,7 @@ func _draw_crew_stone(code: int, n: int, lift: int) -> void:
 	var hand := WarRig.stone_hand((code >> 7) % n, n, (code & 3) >= PeopleArt.Facing.NE)
 	var r: Rect2 = stone.rect
 	var at := Vector2(-hand.x if left else hand.x, hand.y + float(lift)) - (stone.pivot as Vector2)
-	draw_texture_rect_region(stone.tex, Rect2(at.round(), r.size), r)
+	draw_texture_rect_region(stone.tex, Rect2(at.round(), r.size), r, Color.WHITE, false, false)
 
 
 ## Townsfolk: bare head, tunic, no armour. Smaller than the soldiers so a crowd reads at a glance.
@@ -4522,7 +4699,7 @@ func _pose_signature() -> int:
 ## flashing it: the same integer, so it redraws exactly when it did, for a fraction of the work. Every person
 ## on screen asks this every frame.
 func _art_signature() -> int:
-	if SpriteArt.on() and PeopleArt.ready():
+	if (SpriteArt._args_read and SpriteArt._enabled and PeopleArt._ready) or (SpriteArt.on() and PeopleArt.ready()):  # (the plain case without two calls a man a frame)
 		return _sprite_signature()
 	if statuses.has(&"burning") and state != State.DEAD:
 		# Alight (Burning): the whole fold, and the flames' frame on top.
@@ -4554,11 +4731,11 @@ func _sprite_signature() -> int:
 	var sig: int = (code >> 2 & 31) * 4 + (code & 3)
 	sig = sig * 16 + (code >> 7) % 16
 	if _lift == 0.0 and deck_h == 0.0 and _frozen <= 0.0 and _flash <= 0.0 and sick_left <= 0.0 and mind != Mind.CONFUSED \
-			and scorched_left <= 0.0 and not statuses.has(&"burning"):
+			and scorched_left <= 0.0 and (statuses.is_empty() or not statuses.has(&"burning")):
 		# The common case, nothing lifting, freezing, flashing, sickening or confusing it: the fold below with its
 		# zero terms multiplied out ahead of time, the same integer (int arithmetic wraps the same either way).
 		return ((sig * SIG_SPRITE_QUIET + int(state)) * 131 + int(_draw_origin.y) + 64) * SIG_SPRITE_OVERLAYS \
-			+ (3 if mind == Mind.WHISPERED else 0) + _grey()
+			+ (3 if mind == Mind.WHISPERED else 0) + (0 if statuses.is_empty() else _grey())
 	sig = sig * 1024 + (int(_anim * 1.4 * 8.0) % 1024 if _lift > 8.0 else 0)
 	sig = sig * 97 + int(round(_lift + deck_h))
 	sig = sig * 97 + int(_frozen * 8.0)

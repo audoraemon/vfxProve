@@ -320,13 +320,32 @@ static func shadow_color(fade := 1.0) -> Color:
 ## fades passes the same fade as `shadow_a` (v0.10 M5: Cael's lines), or its shadow shows bare before the words come up and
 ## stays behind as they go.
 static func text(on: CanvasItem, at: Vector2, s: String, size := SIZE_BODY, col := COL_TEXT, shadow_a := 1.0) -> void:
-	on.draw_string(font_for(size), at + Vector2.ONE, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px(size), shadow_color(shadow_a))
-	on.draw_string(font_for(size), at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, px(size), col)
+	var f := font_for(size)
+	var p := px(size)
+	on.draw_string(f, at + Vector2.ONE, s, HORIZONTAL_ALIGNMENT_LEFT, -1, p, shadow_color(shadow_a))
+	on.draw_string(f, at, s, HORIZONTAL_ALIGNMENT_LEFT, -1, p, col)
+
+
+## The widths measured so far, for each size a table of its own (the HUD measures the same few lines several times a frame), for the lettering `_widths_in`.
+const WIDTHS_KEPT := 1000
+static var _widths := {}
+static var _widths_in := ""
 
 
 ## How wide that text will be, for right-aligned and centred lines.
 static func width(s: String, size := SIZE_BODY) -> float:
-	return font_for(size).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px(size)).x
+	if _widths_in != lettering:
+		_widths_in = lettering
+		_widths.clear()
+	var known: Variant = _widths.get(size)
+	if known == null or known.size() >= WIDTHS_KEPT:
+		known = {}
+		_widths[size] = known
+	var w: Variant = known.get(s)
+	if w == null:
+		w = font_for(size).get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, px(size)).x
+		known[s] = w
+	return w
 
 
 ## A string broken into lines no wider than `width`, at word boundaries. A single word wider than the line is

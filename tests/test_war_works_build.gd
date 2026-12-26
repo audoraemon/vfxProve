@@ -12,6 +12,8 @@ const DT := 0.1
 
 static func run(t) -> void:
 	_constants(t)
+	_no_fire_on_ours(t)
+	_ours_near_ranks(t)
 	_builders_leave(t)
 	_tag(t)
 	_stakes_stages(t)
@@ -45,20 +47,44 @@ static func _natural(commander := WarCommander.MARSHAL, tools := [], believers :
 	return Dir._world(1, [], _muster(commander, tools, believers), Town.Look.NIGHT, "", true)
 
 
-## A rig: the works of `kinds` at `at`, laid at 0 and given to a site of `n` builders (the director's own natural site is called off).
-static func _rig(at: String, kinds: Array, n: int, believers := 230) -> Dictionary:
+## A rig: the works of `kinds`, laid at 0 and given to a site of `n` builders (the director's own natural site is called off).
+static func _rig(kinds: Array, n: int, believers := 230) -> Dictionary:
 	var s := _natural(WarCommander.MARSHAL, [], believers)
 	var d: CrusadeDirector = s.d
 	d._site_end()
 	var counts := {}
 	for k: Variant in kinds:
 		counts[String(k)] = int(counts.get(String(k), 0)) + 1
-	d._deploy = WarDeploy.valid({"at": at, "works": counts})
-	d.stand_at(at)
+	d._deploy = WarDeploy.valid({"works": counts})
+	d.stand()
 	d._lay_works(0.0)
-	d._site = WarWorksSite.new().setup(d, {"at": at, "works": kinds, "builders": n})
+	d._site = WarWorksSite.new().setup(d, {"works": kinds, "builders": n})
 	s["site"] = d._site
 	return s
+
+
+## BL-7: no fire arrow is loosed while one of ours stands within the pot's burn radius plus 0.5.
+static func _no_fire_on_ours(t) -> void:
+	var s := _rig(["oil"], 0)
+	var d: CrusadeDirector = s.d
+	d._lay_works()  # (the rig lays them at 0: stood whole, the pot can be shot at)
+	var spot: Vector2 = d.works.unlit_spots()[0]
+	for k in WarWorksSite.OIL_CROWD:
+		_stand_halcyon(d, spot + Vector2(0.3 * float(k), 0.0), k)
+	var mine: Person = d.prophet
+	var post := mine.ground_pos
+	mine.ground_pos = spot + Vector2(0.0, 2.9)
+	mine._sync_position()
+	mine.stun(60.0)
+	var site: WarWorksSite = s.site
+	var loosed := site.arrows_loosed
+	site._look()
+	t.check(d.ours_near(spot, 3.0) and site.arrows_loosed == loosed, "three of Halcyon's on the pot and one of ours 2.9 from it: no arrow flies")
+	mine.ground_pos = post
+	mine._sync_position()
+	site._look()
+	t.check(not d.ours_near(spot, 3.0) and site.arrows_loosed == loosed + 1, "he steps away and the arrow flies (%d)" % site.arrows_loosed)
+	Dir._done(s)
 
 
 static func _constants(t) -> void:
@@ -67,6 +93,25 @@ static func _constants(t) -> void:
 	t.check(WarWorksSite.builders_for(39) == 2 and WarWorksSite.builders_for(119) == 5 and WarWorksSite.builders_for(250) == 8 and WarWorksSite.builders_for(1000) == 8, "builders: h / 20, 2 to 8")
 	t.check(WarWorks.strikes_at(0.33) == 0 and WarWorks.strikes_at(0.34) == 1 and WarWorks.strikes_at(0.5) == 2 and WarWorks.strikes_at(1.0) == 3, "a barricade: none under 0.34, then 1 to 3 strikes")
 	t.check(WarWorks.uses_at(0.0) == 0 and WarWorks.uses_at(0.01) == 1 and WarWorks.uses_at(0.5) == 3 and WarWorks.uses_at(1.0) == 6, "stakes: uses by progress, rounded up")
+
+
+## ours_near counts a rank with no figure of ours near it (a Great Host's rear rows are ranks, not figures).
+static func _ours_near_ranks(t) -> void:
+	var s := Dir._world(1, [], CrusadeMuster.make("capital", 1000, 10), Town.Look.NIGHT, "", true)
+	var d: CrusadeDirector = s.d
+	var with: Array = d.ours.filter(func(q: WarSquad) -> bool: return q.ranks != null and q.ranks.count_alive() > 0)
+	t.check(not with.is_empty(), "a Great Host of ours has ranks")
+	if not with.is_empty():
+		var sq: WarSquad = with[0]
+		sq.ranks_bounds()
+		var at: Vector2 = sq.ranks.pos[sq.ranks.nearest(sq.ranks.pos[0], 0.1)]
+		d.ours.assign([sq])
+		for p in sq.members():
+			p.inside = true  # (no figure counts: only the ranks can)
+		t.check(d.ours_near(at, 0.1) and not d.ours_near(at + Vector2(400.0, 0.0), 0.1), "a rank at the spot counts, none far off")
+		for p in sq.members():
+			p.inside = false
+	Dir._done(s)
 
 
 ## The builders leave their posts at 0 s and carry props: within the first seconds each is away from his post and has a prop in his hands; they come from the line.
@@ -124,7 +169,7 @@ static func _tag(t) -> void:
 
 ## The stakes rise in stages: their strength and the share built take at least four different values on the way to whole.
 static func _stakes_stages(t) -> void:
-	var s := _rig("gate", ["stakes"], 3)
+	var s := _rig(["stakes"], 3)
 	var d: CrusadeDirector = s.d
 	var seen := {}
 	var last := [-1.0]
@@ -157,11 +202,10 @@ static func _run_dt(s: Dictionary, seconds: float, dt: float, each := Callable()
 			each.call()
 
 
-## The dev muster's works at `at` for a frame step of `dt`: {"progress": [..], "over_at": s, "whole": bool}.
-static func _dev_run(at: String, dt: float) -> Dictionary:
+## The dev muster's works for a frame step of `dt`: {"progress": [..], "over_at": s, "whole": bool}.
+static func _dev_run(dt: float) -> Dictionary:
 	var s := _natural()
 	var d: CrusadeDirector = s.d
-	d.force_captains_at(at)
 	var site: WarWorksSite = d.works_site()
 	var clock := [0.0]
 	var done_at := [-1.0]
@@ -178,38 +222,35 @@ static func _dev_run(at: String, dt: float) -> Dictionary:
 
 
 ## The works stand the same whatever the frame step. The dev muster's gate (the farthest from the store) at a step of 0.016, 0.05 and 0.1 s: every work whole by the window, the times the building
-## was over within 0.5 s of each other, and (the whole-work case proves nothing about progress: it is 1 by construction) a half-built case, one builder on the gate's barricade for 22 s, with the same
-## progress within 0.05. The ford and the hill are whole at 0.1 too. (Person's own walk is slower at a long step; the site holds its builders to a floor, WALK_FLOOR.)
+## was over within 0.6 s of each other, and (the whole-work case proves nothing about progress: it is 1 by construction) a half-built case, one builder on the gate's barricade for 22 s, with the same
+## progress within 0.05. (Person's own walk is slower at a long step; the site holds its builders to a floor, WALK_FLOOR.)
 static func _dev_times(t) -> void:
 	var runs := {}
 	var times := []
 	for dt: float in [0.016, 0.05, 0.1]:
-		runs[dt] = _dev_run("gate", dt)
+		runs[dt] = _dev_run(dt)
 		times.append(float(runs[dt].over_at))
 	var all_whole := true
 	for dt: Variant in runs:
 		all_whole = all_whole and bool(runs[dt].whole) and float(runs[dt].over_at) >= 0.0 and float(runs[dt].over_at) <= WarWorksSite.BUILD_WINDOW + 0.2
 	var spread: float = times.max() - times.min()
-	# What sets the spread (I1: 0.46 s against the 0.5 allowed, every run alike: the run is deterministic, so it is no chance): at 60 fps the floor does not act and a loaded builder makes
+	# What sets the spread (0.50 s against the 0.6 allowed, every run alike: the run is deterministic, so it is no chance; 0.6 because the walks from our line at x 28 end
+	# one step over the old 0.5): at 60 fps the floor does not act and a loaded builder makes
 	# 2.27 route units a second; at a longer step he is held to the floor, 2.2, so each walk of the gate's ~23 units takes about 0.3 s longer, and each moment that ends a walk or a work comes
 	# up to one step late. A longer step therefore builds later, never sooner: the order is checked too.
 	t.check(times[0] <= times[1] + 0.001 and times[1] <= times[2] + 0.001, "gate: a longer step builds later, never sooner (%s)" % [times])
 	# at 60 fps the floor does not normally act: the dev gate's builders walk about 2 x 23 units to the works and home again, and the floor gives under a tenth of that
 	t.check(float(runs[0.016].pulled) <= 4.6, "at 60 fps the floor hardly acts: %d pulls, %.2f route units in the dev gate (a builder walks about 23 units each way)" % [int(runs[0.016].pulls), float(runs[0.016].pulled)])
-	t.check(all_whole and times.min() >= 0.0 and spread <= 0.5, "gate: every work whole by the window at steps 0.016/0.05/0.1 and over within 0.5 s of each other (spread %.2f): %s" % [spread, runs])
+	t.check(all_whole and times.min() >= 0.0 and spread <= 0.6, "gate: every work whole by the window at steps 0.016/0.05/0.1 and over within 0.6 s of each other (read to the step) (spread %.2f): %s" % [spread, runs])
 	var half := []
 	for dt: float in [0.016, 0.05, 0.1]:
-		var s2 := _rig("gate", ["barricade"], 1)
+		var s2 := _rig(["barricade"], 1)
 		_run_dt(s2, 22.0, dt)
 		half.append(snappedf((s2.site as WarWorksSite).progress(0), 0.001))
 		Dir._done(s2)
 	var hspread: float = half.max() - half.min()
 	t.check(half.min() > 0.2 and half.max() < 0.95 and hspread <= 0.05, "a half-built barricade (one builder, 22 s) has the same progress at the three steps (%s, spread %.3f)" % [half, hspread])
 	var out := {"gate": runs, "half": half}
-	for at: String in ["ford", "hill"]:
-		var r := _dev_run(at, 0.1)
-		out[at] = r
-		t.check(bool(r.whole) and float(r.over_at) >= 0.0 and float(r.over_at) <= WarWorksSite.BUILD_WINDOW + 0.2, "%s: whole by the window at the dev muster (%s)" % [at, r])
 	print("D3 build times: ", out)
 
 
@@ -235,10 +276,9 @@ static func _stand_halcyon(d: CrusadeDirector, at: Vector2, k := 0) -> Person:
 	return null
 
 
-## A site freezes a barricade half-built when Halcyon is at it, and the half-built one breaks in fewer strikes than a whole one (the rig works at the hill, where the builders reach it sooner than at
-## the gate; the Zealot's half barricade cannot come from the table at this host size, preflight F10).
+## A site freezes a barricade half-built when Halcyon is at it, and the half-built one breaks in fewer strikes than a whole one (the Zealot's half barricade cannot come from the table at this host size, preflight F10).
 static func _half_barricade(t) -> void:
-	var s := _rig("hill", ["barricade"], 4)
+	var s := _rig(["barricade"], 4)
 	var d: CrusadeDirector = s.d
 	var site: WarWorksSite = s.site
 	var spot: Vector2 = (d.works.spots().barricade[0] + d.works.spots().barricade[1]) * 0.5
@@ -262,13 +302,13 @@ static func _half_barricade(t) -> void:
 	t.check(banner, "the half-built works are told by a banner")
 	Dir._done(s)
 	# under a third of it: only the frame, nothing holds
-	var s2 := _rig("gate", ["barricade"], 2)
+	var s2 := _rig(["barricade"], 2)
 	var d2: CrusadeDirector = s2.d
 	d2.works.lay("barricade", 0, 0.2)
 	t.check(d2.works.standing().barricade == 0 and not d2.works.holds(5.0, d2.field.road()), "a barricade under a third built stops nothing")
 	Dir._done(s2)
 	# stakes: half-built have half the uses
-	var s3 := _rig("gate", ["stakes"], 2)
+	var s3 := _rig(["stakes"], 2)
 	var d3: CrusadeDirector = s3.d
 	d3.works.lay("stakes", 0, 0.5)
 	t.check(d3.works.standing().stakes == 3, "half-built stakes have half the uses (%s)" % [d3.works.standing()])
@@ -278,7 +318,7 @@ static func _half_barricade(t) -> void:
 ## Z3 item 5: a pit under the works takes them (no pot to light, no stakes over the hole), and when the pit closes what fell stays gone. A crack does the same.
 static func _pit_under_the_works(t) -> void:
 	for crack: bool in [false, true]:
-		var s := _rig("ford", ["stakes", "oil", "oil"], 0)
+		var s := _rig(["stakes", "oil", "oil"], 0)
 		var d: CrusadeDirector = s.d
 		s["bf"] = FxStage.make(41)
 		d._lay_works(1.0)
@@ -302,7 +342,7 @@ static func _pit_under_the_works(t) -> void:
 
 ## Works still going up over a hole are given up: their chalk goes, the builders help the others or go home, nobody is told of half-built works for a work that fell.
 static func _pit_while_they_build(t) -> void:
-	var s := _rig("hill", ["barricade"], 4)
+	var s := _rig(["barricade"], 4)
 	var d: CrusadeDirector = s.d
 	var site: WarWorksSite = s.site
 	s["bf"] = FxStage.make(41)
@@ -315,6 +355,7 @@ static func _pit_while_they_build(t) -> void:
 			got.pit = HM._pit(s, mid, 1.2))
 	t.check(got.pit != null and site.over() and site.progress(0) < 0.6 and d.works.standing().barricade == 0 and d.works.has_fallen("barricade", 0), "a barricade half up when its ground falls is given up (%.2f, then %.2f)" % [float(got.p), site.progress(0)])
 	t.check(not (s.banners as Array).has("THE WORKS STAND HALF-BUILT"), "and nobody says it stands half-built (%s)" % str(s.banners))
+	Dir._run(s, 12.0)  # (the walk home from the barricade to the line before the gate)
 	t.check(site.done(), "the builders are back")
 	HM._drop(s, [got.pit])
 
@@ -377,13 +418,13 @@ static func _last_flag_leaves_the_picture(t) -> void:
 
 ## The oil: no arrow before 3 of Halcyon stand on a pot; then the nearest wall archer looses one fire arrow and the oil is lit within FIRE_FLIGHT + one look, with a fresh positive serial.
 static func _oil_arrows(t) -> void:
-	var s := _rig("hill", ["oil", "oil"], 2)
+	var s := _rig(["oil", "oil"], 2)
 	var d: CrusadeDirector = s.d
 	d._site_end()
 	d._site = null
 	d.works.lay("oil", 0, 1.0)
 	d.works.lay("oil", 1, 1.0)
-	var site := WarWorksSite.new().setup(d, {"at": "hill", "works": ["oil", "oil"], "builders": 0, "complete": true})
+	var site := WarWorksSite.new().setup(d, {"works": ["oil", "oil"], "builders": 0, "complete": true})
 	d._site = site
 	var pots := d.works.unlit_spots()
 	t.check(pots.size() == 2 and not d.wall_archers.is_empty(), "two pots stand, the wall has archers")
@@ -415,7 +456,7 @@ static func _oil_arrows(t) -> void:
 
 ## A god's fire cast still lights the oil as before.
 static func _gods_fire_still_lights(t) -> void:
-	var s := _rig("hill", ["oil"], 2)
+	var s := _rig(["oil"], 2)
 	var d: CrusadeDirector = s.d
 	d.works.lay("oil", 0, 1.0)
 	var pot: Vector2 = d.works.unlit_spots()[0]
@@ -463,11 +504,44 @@ static func _bench(t) -> void:
 	var s := _natural(WarCommander.ZEALOT, [])
 	var d: CrusadeDirector = s.d
 	d.bench_works()
-	t.check(String(d._anchors.at) == "gate" and d.elapsed == 0.0, "the bench stands at the gate (not the Zealot's ford)")
+	t.check(d.elapsed == 0.0, "the bench is laid before the clock")
 	t.check(d.works != null and d.works.standing() == {"stakes": 6, "oil": 2, "lit": 0, "barricade": 3}, "four whole works at 0 s (%s)" % [d.works.standing() if d.works != null else {}])
 	t.check(d.works_site() != null and d.works_site().done() and d.works_site().builders().is_empty() and d.works_site().count() == 4, "a finished site, no builders")
 	t.check(d._builders_sq == null or d._builders_sq.members().is_empty(), "no figure is left in the builders' squad")
 	Dir._done(s)
+
+
+## The place in the ranks each builder of `b` was lent from: instance id -> {"sq", "i"} (P14: a company lends the men of its ranks first; one who was a fighter is not in it).
+static func _lent(d: CrusadeDirector, b: Array) -> Dictionary:
+	var out := {}
+	for p: Person in b:
+		var row: Variant = d._builder_rank.get(p.get_instance_id())
+		if row != null:
+			out[p.get_instance_id()] = {"sq": row.sq, "i": int(row.i)}
+	return out
+
+
+## Notes where each lent builder of `b` stands as long as he is out of the ranks (each step): the last of it is where he fell in again. He is a rank after that, and his Person may be another man.
+static func _watch(lent: Dictionary, b: Array) -> void:
+	for p: Variant in b:
+		var row: Variant = lent.get(p.get_instance_id()) if is_instance_valid(p) else null
+		if row != null and not row.has("in") and (row.sq as WarSquad).ranks.state[row.i] == WarRanks.State.OUT:
+			row["at"] = (p as Person).ground_pos
+		elif row != null:
+			row["in"] = true
+
+
+## Where builder `id` (his Person `p`) came back to in our host: where he walked to before he fell in again, when his place in the ranks has its man (_watch), or himself among a squad's men. INF: nowhere.
+static func _back_at(d: CrusadeDirector, lent: Dictionary, id: int, p: Variant) -> Vector2:
+	if lent.has(id):
+		var sq: WarSquad = lent[id].sq
+		if d.ours.has(sq) and sq.ranks.is_living(int(lent[id].i)):
+			return lent[id].get("at", Vector2.INF)
+	if is_instance_valid(p):
+		for sq in d.ours:
+			if sq != d._builders_sq and sq.members().has(p):
+				return (p as Person).ground_pos
+	return Vector2.INF
 
 
 ## The builders end at their posts: after the building is over each is back in the line within a stride of where he stood, and the builders' squad is empty.
@@ -477,18 +551,23 @@ static func _posts(t) -> void:
 	var site: WarWorksSite = d.works_site()
 	var b := site.builders()
 	var posts := {}
+	var ids := PackedInt64Array()
 	for p in b:
-		posts[p] = site.post_of(p)
-	Dir._run(s, 45.0)
+		posts[p.get_instance_id()] = site.post_of(p)
+		ids.append(p.get_instance_id())
+	var lent := _lent(d, b)
+	var far := {"most": 0.0}
+	Dir._run(s, 45.0, func() -> void:
+		_watch(lent, b)
+		for row: Dictionary in lent.values():
+			far.most = maxf(far.most, (row.get("at", row.sq.rank_world(row.i)) as Vector2).distance_to(row.sq.rank_world(row.i))))
+	t.check(lent.size() == b.size() and float(far.most) > 3.0, "the builders came out of the ranks (%d of %d) and went to the work (%.1f from their places)" % [lent.size(), b.size(), far.most])
 	var near := 0
 	var in_line := 0
-	for p in b:
-		if is_instance_valid(p):
-			if p.ground_pos.distance_to(posts[p]) <= 1.6:
-				near += 1
-			for sq in d.ours:
-				if String(d._role[sq]) == "line" and sq.members().has(p):
-					in_line += 1
+	for k in b.size():
+		var at := _back_at(d, lent, ids[k], b[k])
+		in_line += 1 if at != Vector2.INF else 0
+		near += 1 if at != Vector2.INF and at.distance_to(posts[ids[k]]) <= 1.6 else 0
 	t.check(site.done() and d._builders_sq.members().is_empty(), "the building is over and the builders' squad is empty")
 	t.check(near == b.size() and in_line == b.size(), "every builder is back in the line (%d of %d) within a stride of his post (%d)" % [in_line, b.size(), near])
 	Dir._done(s)
@@ -496,7 +575,7 @@ static func _posts(t) -> void:
 
 ## A builder killed, held by the god or knocked down mid-carry is let go without stalling the rest; a donor never drops below 3; and with every line squad dead the survivors still end out of the builders' squad.
 static func _fates(t) -> void:
-	var s := _rig("hill", ["stakes", "stakes"], 5)
+	var s := _rig(["stakes", "stakes"], 5)
 	var d: CrusadeDirector = s.d
 	var site: WarWorksSite = s.site
 	var b := site.builders()
@@ -504,25 +583,23 @@ static func _fates(t) -> void:
 	for row in site._builders:
 		donors_ok = donors_ok and (row.from as WarSquad).alive() >= 3
 	t.check(b.size() == 5 and donors_ok, "five builders enlisted and every donor squad still has 3 or more (%d)" % b.size())
-	Dir._run(s, 2.5)
+	var lent := _lent(d, b)
+	Dir._run(s, 2.5, _watch.bind(lent, b))
 	Dir._kill(s, b[0])
 	b[1].compel(b[1].ground_pos + Vector2(1.5, 0.0), 6.0, 1.0, Color.WHITE)
 	b[2].knock_down(4.0, true)
-	Dir._run(s, 30.0)
+	Dir._run(s, 30.0, _watch.bind(lent, b))
 	var left := []
 	for p in d._builders_sq.members():
 		left.append(p)
 	t.check(left.is_empty() and site.done(), "after a builder was killed, one held and one knocked down mid-carry, no figure is left in the builders' squad (%d) and the site is done" % left.size())
 	var homed := true
 	for k in [1, 2, 3, 4]:
-		var in_squad := false
-		for sq in d.ours:
-			in_squad = in_squad or (sq != d._builders_sq and sq.members().has(b[k]))
-		homed = homed and in_squad
+		homed = homed and _back_at(d, lent, b[k].get_instance_id(), b[k]) != Vector2.INF
 	t.check(homed, "the four who lived are back in squads of ours")
 	Dir._done(s)
 	# every line squad dead before the builders come home: the survivors go to another squad of ours or leave quietly
-	var s2 := _rig("hill", ["stakes"], 3)
+	var s2 := _rig(["stakes"], 3)
 	var d2: CrusadeDirector = s2.d
 	var site2: WarWorksSite = s2.site
 	var mine := site2.builders()
@@ -549,7 +626,7 @@ static func _fates(t) -> void:
 
 ## A stunned builder adds no work seconds.
 static func _stun(t) -> void:
-	var s2 := _rig("hill", ["stakes"], 1)
+	var s2 := _rig(["stakes"], 1)
 	var site2: WarWorksSite = s2.site
 	var q: Person = site2.builders()[0]
 	var began := [false]
@@ -558,7 +635,7 @@ static func _stun(t) -> void:
 			began[0] = true
 			q.stun(3.0))
 	var p_a := site2.progress(0)
-	var s3 := _rig("hill", ["stakes"], 1)
+	var s3 := _rig(["stakes"], 1)
 	var site3: WarWorksSite = s3.site
 	Dir._run(s3, 17.0)
 	var p_b := site3.progress(0)
@@ -569,7 +646,7 @@ static func _stun(t) -> void:
 
 ## A fire arrow lands on a pot a god's cast already lit: it takes no cast serial.
 static func _late_arrow(t) -> void:
-	var s := _rig("hill", ["oil"], 2)
+	var s := _rig(["oil"], 2)
 	var d: CrusadeDirector = s.d
 	d.works.lay("oil", 0, 1.0)
 	var pot: Vector2 = d.works.unlit_spots()[0]
@@ -597,20 +674,21 @@ static func _off_route(at: Vector2, route: PackedVector2Array) -> float:
 ## one frame at 0.016 stays inside the bound, he stays near the route he was given, and at 60 fps the floor hardly acts. RED before the pull went along the route: it set builders on the straight line.
 static func _walls(t) -> void:
 	for dt: float in [0.016, 0.05, 0.1]:
-		var s := _rig("hill", ["stakes", "barricade"], 4)
+		var s := _rig(["stakes", "barricade"], 4)
 		var d: CrusadeDirector = s.d
 		var site: WarWorksSite = s.site
 		var grid: WalkGrid = d.crowd._grid
-		var store := site.store()
+		var from: Vector2 = d._anchors.line  # (where the builders set out from: the wall's place and its direction are both read from here)
 		var stand: Vector2 = site._stand(site._works[0], 0)
-		var mid := (store + stand) * 0.5
-		var way := stand - store
+		var mid := (from + stand) * 0.5
+		var way := stand - from
 		var rect := Rect2(mid.x - 0.5, mid.y - 5.0, 1.0, 10.0) if absf(way.x) >= absf(way.y) else Rect2(mid.x - 5.0, mid.y - 0.5, 10.0, 1.0)
 		grid.stamp(rect, true)
 		var last := []
 		for p in site.builders():
 			last.append(p.ground_pos)
 		var routes := {}
+		var bent := {}  # (the routes whose straight line the wall cuts)
 		var inside := [0]
 		var crossed := [0]
 		var worst_move := [0.0]
@@ -636,29 +714,33 @@ static func _walls(t) -> void:
 						var key := "%s>%s" % [(row.w0 as Vector2).snappedf(0.01), (row.go as Vector2).snappedf(0.01)]
 						if not routes.has(key):
 							routes[key] = grid.path(row.w0, row.go)
+							if not grid.clear_line(row.w0, row.go):
+								bent[key] = true
 						worst_off[0] = maxf(worst_off[0], _off_route(here, routes[key]))
 					last[j] = here)
 		var bound := (STEP_SPEED + WarWorksSite.WALK_FLOOR) * dt
 		var ok_move: bool = dt > 0.02 or worst_move[0] <= bound
 		t.check(inside[0] == 0 and crossed[0] == 0 and ok_move and worst_off[0] <= ROUTE_TOL and site.progress(0) > 0.0,
 			"wall between store and stand at step %.3f: on a solid %d, across one %d, biggest move %.3f (bound %.3f), farthest off his route %.2f (tolerance %.1f), floor pulls %d (%.2f units) in %d walking frames" % [dt, inside[0], crossed[0], worst_move[0], bound, worst_off[0], ROUTE_TOL, site.pulls, site.pulled, frames[0]])
+		t.check(not bent.is_empty(), "wall at step %.3f: at least one route bends round it (%d of %d)" % [dt, bent.size(), routes.size()])
 		Dir._done(s)
 
 
 ## Arrows of one volley share one cast serial: two pots lit together burn with the same serial (a Champion in two overlapping patches is one wound).
 static func _volley(t) -> void:
-	var s := _rig("hill", ["oil", "oil"], 2)
+	var s := _rig(["oil", "oil"], 2)
 	var d: CrusadeDirector = s.d
 	d._site_end()
 	d._site = null
 	d.works.lay("oil", 0, 1.0)
 	d.works.lay("oil", 1, 1.0)
-	var site := WarWorksSite.new().setup(d, {"at": "hill", "works": ["oil", "oil"], "builders": 0, "complete": true})
+	var site := WarWorksSite.new().setup(d, {"works": ["oil", "oil"], "builders": 0, "complete": true})
 	d._site = site
 	var pots := d.works.unlit_spots()
 	for k in 3:
 		_stand_halcyon(d, pots[0], k)
 		_stand_halcyon(d, pots[1], 3 + k)
+	site._look()  # (one volley, before the wall's bows thin the crowd on the dock's pot)
 	Dir._run(s, 5.0)
 	var lit := d.works.lit()
 	t.check(site.arrows_loosed == 2 and lit.size() == 2 and int(lit[0].cast) > 0 and int(lit[0].cast) == int(lit[1].cast), "two pots lit by one volley burn with one serial (%s)" % [lit])

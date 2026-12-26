@@ -546,14 +546,14 @@ func _draw_sprite(sheet: Dictionary) -> void:
 	var atlas := PeopleArt.war_atlas()
 	if not _sunk:
 		_draw_shadow(Rect2(-12, -2, 24, 4), COL_SHADOW)
-	draw_texture_rect_region(atlas, dst, src)
+	draw_texture_rect_region(atlas, dst, src, Color.WHITE, false, false)
 	var over := Color(COL_CHAR, 0.8 * fallen_part(self)) if _sunk else Color(1, 1, 1, 0)
 	if _flash > 0.0:
 		over = Color.WHITE
 	elif is_frozen():
 		over = Color(COL_ICE, 0.6 * clampf(_frozen, 0.0, 1.0))  # (a wreck is drawn burnt already: no char overlay)
 	if over.a > 0.01:
-		draw_texture_rect_region(atlas, dst, Rect2(src.position - Vector2(o[0], o[1]) + Vector2(so[0], so[1]), SHEET_CELL), over)
+		draw_texture_rect_region(atlas, dst, Rect2(src.position - Vector2(o[0], o[1]) + Vector2(so[0], so[1]), SHEET_CELL), over, false, false)
 	if is_frozen() and state != State.DEAD:
 		_draw_ice_shell()
 

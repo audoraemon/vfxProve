@@ -1,65 +1,42 @@
 class_name WarDeploy
 extends RefCounted
-## The deploy's data (Crusade War 2 spec 4.2, 4.3; CW2-6 to CW2-11): pure and static, no node, no RNG. Where our blocks stand at each of the three
-## positions (the gate, the ford, the hill), where Halcyon's host marches to meet them, where the three field works go, what each position and work
-## costs and gives. GATE answers exactly the numbers the director hard-coded before (the GATE
-## invariant: a default deploy leaves every crusade reference as it was).
-##
-## A row of our blocks is placed by place(): `centre + side * lerp(-span, span, t)`, `side` the row's across axis (the facing turned a quarter), so
-## the gate's rows are today's `Vector2(LINE_X + back, lerp(-9, 9, ...))` to the last bit.
+## The deploy's data (Crusade War 2 spec 4.2, 4.3; The Battle Line spec 6): pure and static, no node, no RNG. Our army always stands before the gate and faces Halcyon's camp: where our squads
+## stand, where Halcyon's host marches to meet them, where the three field works go, what the wall gives. (Where along the line each company stands: WarBattleLine.companies.)
 
-const AT: Array[String] = ["gate", "ford", "hill"]
-const DEFAULT := {"at": "gate", "works": {}}
+const DEFAULT := {"works": {}}
 ## work -> {most (how many may be laid)}. (Crusade War 4: no price; the captains lay the works for nothing.)
 const WORKS := {"stakes": {"most": 1}, "oil": {"most": 2}, "barricade": {"most": 1}}
 
-## GATE: today's line (CrusadeDirector.LINE_X and its offsets).
-const GATE_LINE_X := 31.0
-## Crusade War 3 (CW3-9): the veterans are the centre of the front rank, half a step before the spears beside them and behind them (was 1.8, a shield rank before the line). Small enough that a foe
-## one reach before the veterans is still within a spear's leash and reach at the line's ends.
-const VET_FRONT := 0.3
-const BRAWLERS_BACK := 2.5
+## The line's home (x), before the gate.
+const GATE_LINE_X := 28.0
+## The reserve's two posts stand this far behind the line and this far to each side of its middle; the Prophet this far behind.
+const RESERVE_BACK := 3.0
+const RESERVE_SIDE := 3.5
 const PROPHET_BACK := 3.0
 ## How far short of our front rank Halcyon's host stands (CrusadeDirector.HOST_STANDS_SHORT).
 const HOST_STANDS_SHORT := 3.5
-## FORD: the line's distance east of the stream's east bank; HILL: the line, on the hill's south crest (Crusade War 3, CW3-19: the archers no longer stand here, they are on the wall).
-const FORD_LINE := 2.5
-const HILL_LINE := Vector2(9.0, -12.6)
-## The perks (tune). Wade and uphill paces and the wade blow are shares of the foe's own; `UPHILL_BLOW` is what every Halcyon blow at a figure on the hill keeps (was bolts only).
-const WADE_PACE := 0.45
-const WADE_BLOW := 0.5
-const UPHILL_BLOW := 0.5
-const UPHILL_PACE := 0.55
-## CW3 fix wave: what a figure of ours on the hill's crest multiplies his own blow by (our favour only; no Halcyon number is lowered for it).
-const CREST_BLOW := 1.5
-## CW3 fix wave: a stone that lands on a figure of ours on the crest hurts him this share (the rise and the ground; the stone's own number is unchanged).
-const CREST_COVER := 0.5
-## Crusade War 3 (CW3-18, CW3-22): the wall archers reach this much farther than their unit row (at every position); a bolt at a figure on the wall walk keeps WALL_COVER (the merlons);
-## Halcyon's crossbows stand at FLANK_SHOT at the gate, beside the line's two ends, and shoot the wall archers first.
-const WALL_REACH_BONUS := 3.0
+## Crusade War 3 (CW3-18, CW3-22): the wall archers reach this much farther than their unit row; a bolt at a figure on the wall walk keeps WALL_COVER (the merlons);
+## Halcyon's crossbows stand at FLANK_SHOT, beside the line's two ends, and shoot the wall archers first.
+const WALL_REACH_BONUS := 5.0
 const WALL_COVER := 0.6
 const FLANK_SHOT: Array[Vector2] = [Vector2(31.5, -12.8), Vector2(31.5, 12.8)]
-## The works (tune).
+## The works (tune): out in front, past the farthest place the line steps to.
 const STAKES_LEN := 6.0
-const STAKES_AHEAD := 2.5
+const STAKES_AHEAD := 5.0
 const BARRICADE_LEN := 5.0
 ## The tower's dock at the wall (WarTower, Task 4; moved to the plain curtain, CW2-T6p) and the gate's second oil pot, DOCK_POT_BACK in front of it (on the grass, not under the tower, clear of the load on the wall walk:
 ## the pot is inside the tower's burn reach OIL_R 2.5 but its fire does not reach the wall, CW2-T6a).
 const TOWER_DOCK := Vector2(34.5, -9.2)
 const DOCK_POT_BACK := 2.2
 const DOCK_POT := Vector2(34.5 - DOCK_POT_BACK, -9.2)
-## The barricade and the oil pots stand where the road runs through this x (the stretch every engine path shares), per position.
-const BARRICADE_X := {"gate": 14.0, "ford": -13.5, "hill": 10.0}
-const OIL_X := {"gate": [24.0], "hill": [7.0, 13.0]}
+## The barricade and the road's oil pot stand where the road runs through this x (the stretch every engine path shares).
+const BARRICADE_X := 14.0
+const OIL_X := 20.5
 
 
-static func _clean(at: String) -> String:
-	return at if at in AT else "gate"
-
-
-## A clamped copy of `d`: a known position (else gate), only the known works, each between 0 and its most (a non-number is 0), none of zero.
+## A clamped copy of `d`: only the known works, each between 0 and its most (a non-number is 0), none of zero. Any other key (an old save's or outcome's "at") is dropped.
 static func valid(d: Dictionary) -> Dictionary:
-	var out := {"at": _clean(str(d.get("at", "gate"))), "works": {}}
+	var out := {"works": {}}
 	var w: Variant = d.get("works", {})
 	if w is Dictionary:
 		for k: String in WORKS:
@@ -73,40 +50,30 @@ static func valid(d: Dictionary) -> Dictionary:
 	return out
 
 
-## Where our blocks stand at `at`. `line`: the shieldwall's centre and `facing`: the way it looks (toward Halcyon); each row is a centre and a
-## half-span along the line's across axis: `line_span`, `brawlers`/`brawlers_span` (`archers`/`archers_span` are the wall walk's middle and half length, not a row); `prophet` and `veterans` are single
-## spots (the veterans a front rank before the line, so `veterans` is toward the foe from `line`).
-static func anchors(field: WarField, at: String) -> Dictionary:
+## Where our squads stand. `line`: the shieldwall's centre and `facing`: the way it looks (toward Halcyon), `line_span` the half-span along the line's across axis; `veterans` is the line's centre
+## (their row is the front row); `prophet` behind it; `reserve` the two halves' posts, left (+side_of(facing)) first; `archers`/`archers_span` the wall walk's middle and half length.
+static func anchors(field: WarField) -> Dictionary:
 	var line := Vector2(GATE_LINE_X, 0.0)
 	var facing := Vector2(-1.0, 0.0)
-	var spans := [9.0, 7.0]  # line, brawlers
-	match _clean(at):
-		"ford":
-			line = Vector2(WarField.STREAM_X + WarField.STREAM_W + FORD_LINE, field.ford_y())
-			spans = [3.6, 3.2]
-		"hill":
-			line = HILL_LINE
-			facing = Vector2(0.0, 1.0)
-			spans = [6.0, 4.0]
-	var a := {"at": _clean(at), "line": line, "facing": facing, "line_span": float(spans[0])}
-	# CW3-16: the archers stand on the wall walk at every position (WarWallWalk's slots, never a row of the line's rows): `archers` is the walk's middle and `archers_span` its half length along y
+	var a := {"line": line, "facing": facing, "line_span": 9.0}
+	# CW3-16: the archers stand on the wall walk (WarWallWalk's slots, never a row of the line's rows)
 	a["archers"] = Vector2(WarWallWalk.FRONT_X, 0.0)
 	a["archers_span"] = WarWallWalk.Y_LAST
-	a["brawlers"] = line - facing * BRAWLERS_BACK
-	a["brawlers_span"] = float(spans[1])
+	var back := line - facing * RESERVE_BACK
+	var side := side_of(facing) * RESERVE_SIDE
+	a["reserve"] = [back + side, back - side]
 	a["prophet"] = line - facing * PROPHET_BACK
-	a["veterans"] = line + facing * VET_FRONT
+	a["veterans"] = line
 	return a
 
 
-## Crusade War 3 (CW3-10): where the flank guard stands, behind each end of our line: `end` 0 or 1 (the row's two ends), `depth` the half-squad's turn at that end (each further one stands FLANK_DEEP back).
-const FLANK_SHARE := 0.85
+## Crusade War 3 (CW3-10): where the flank guard stands, at the reserve's posts: `end` 0 the right one, 1 the left (as the row's two ends); `depth` the half-squad's turn at that end (each
+## further one stands FLANK_DEEP back).
 const FLANK_DEEP := 1.6
 
 
 static func flank_post(a: Dictionary, end: int, depth := 0) -> Vector2:
-	var sign := -1.0 if end == 0 else 1.0
-	return a.brawlers + side_of(a.facing) * sign * float(a.brawlers_span) * FLANK_SHARE - a.facing * FLANK_DEEP * float(depth)
+	return (a.reserve as Array)[1 - end] - a.facing * FLANK_DEEP * float(depth)
 
 
 ## The across axis of a row of `facing`: (0, 1) when facing west, so a gate row runs south as its index grows.
@@ -114,43 +81,22 @@ static func side_of(facing: Vector2) -> Vector2:
 	return Vector2(facing.y, -facing.x)
 
 
-## Square `k` of `total` of the row `row` ("line", "brawlers") of anchors `a`: today's lerp(-span, span, (k + 0.5) / total) along the row.
-static func place(a: Dictionary, row: String, k: int, total: int) -> Vector2:
-	var span := float(a["%s_span" % row]) if row != "line" else float(a.line_span)
-	var centre: Vector2 = a.line if row == "line" else a[row]
-	return centre + side_of(a.facing) * lerpf(-span, span, (float(k) + 0.5) / float(maxi(total, 1)))
-
-
 ## Where Halcyon's host `lane` (0..5, left to right) marches to: the shieldwall's front less HOST_STANDS_SHORT, spread along the line.
-static func host_target(field: WarField, at: String, lane: int) -> Vector2:
-	var a := anchors(field, at)
+static func host_target(field: WarField, lane: int) -> Vector2:
+	var a := anchors(field)
 	return a.line + a.facing * HOST_STANDS_SHORT + side_of(a.facing) * lerpf(-float(a.line_span), float(a.line_span), (float(lane % 6) + 0.5) / 6.0)
 
 
-## The works' places at `at`: stakes `PackedVector2Array` of two ends, oil an Array[Vector2] of two pots, barricade a PackedVector2Array of two ends.
-static func work_spots(field: WarField, at: String) -> Dictionary:
-	var a := anchors(field, at)
-	var pos := _clean(at)
+## The works' places: stakes `PackedVector2Array` of two ends, oil an Array[Vector2] of two pots (the road's and the dock's), barricade a PackedVector2Array of two ends.
+static func work_spots(field: WarField) -> Dictionary:
+	var a := anchors(field)
 	var side := side_of(a.facing)
-	# stakes: a row before the line's centre across its front; at the ford it keeps to the crossing's width, off the water
-	var ahead := STAKES_AHEAD
-	var row_len := STAKES_LEN
-	if pos == "ford":
-		ahead = 2.0
-		row_len = WarField.FORD_W
-	var sc: Vector2 = a.line + a.facing * ahead
-	var stakes := PackedVector2Array([sc - side * row_len * 0.5, sc + side * row_len * 0.5])
+	# stakes: a row before the line's centre across its front
+	var sc: Vector2 = a.line + a.facing * STAKES_AHEAD
+	var stakes := PackedVector2Array([sc - side * STAKES_LEN * 0.5, sc + side * STAKES_LEN * 0.5])
 	var road := field.road()
-	var oil: Array[Vector2] = []
-	match pos:
-		"ford":
-			var fy := field.ford_y()
-			oil = [Vector2(WarField.STREAM_X - 0.5, fy), Vector2(WarField.STREAM_X + WarField.STREAM_W + 0.5, fy)]
-		"gate":
-			oil = [road_at_x(road, float(OIL_X.gate[0])).point, DOCK_POT]
-		"hill":
-			oil = [road_at_x(road, float(OIL_X.hill[0])).point, road_at_x(road, float(OIL_X.hill[1])).point]
-	var hit := road_at_x(road, float(BARRICADE_X[pos]))
+	var oil: Array[Vector2] = [road_at_x(road, OIL_X).point, DOCK_POT]
+	var hit := road_at_x(road, BARRICADE_X)
 	var across := Vector2(-hit.dir.y, hit.dir.x)
 	var barricade := PackedVector2Array([hit.point - across * BARRICADE_LEN * 0.5, hit.point + across * BARRICADE_LEN * 0.5])
 	return {"stakes": stakes, "oil": oil, "barricade": barricade}
@@ -190,18 +136,6 @@ static func road_s(road: PackedVector2Array, p: Vector2) -> float:
 	return best_s
 
 
-## What the position does to the fight (every number a share of the foe's own, or a distance). Every position: `wall_reach` (our wall archers reach this much farther) and `wall_cover`
-## (a bolt at a figure on the wall walk keeps this share). Ford: `wade_pace`, `wade_blow` (in the ford rect). Hill: `uphill_blow` (every blow at a figure on the hill keeps this share),
-## `uphill_pace` (a foe walking the hill keeps this share of his pace), `crest_blow` (a figure of ours on the hill multiplies his blow by it) and `crest_cover` (a stone on one of ours there keeps this share of its hurt).
-static func perks(at: String) -> Dictionary:
-	var out := {"wall_reach": WALL_REACH_BONUS, "wall_cover": WALL_COVER}
-	match _clean(at):
-		"ford":
-			out["wade_pace"] = WADE_PACE
-			out["wade_blow"] = WADE_BLOW
-		"hill":
-			out["uphill_blow"] = UPHILL_BLOW
-			out["uphill_pace"] = UPHILL_PACE
-			out["crest_blow"] = CREST_BLOW
-			out["crest_cover"] = CREST_COVER
-	return out
+## What the wall gives (every number a share of the foe's own, or a distance): our wall archers reach `wall_reach` farther, and a bolt at a figure on the wall walk keeps `wall_cover` of its hurt.
+static func perks() -> Dictionary:
+	return {"wall_reach": WALL_REACH_BONUS, "wall_cover": WALL_COVER}

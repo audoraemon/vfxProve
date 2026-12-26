@@ -17,7 +17,7 @@ const SLACK := 1.05
 const PUSH := 0.6
 ## A little for the crowd's push-apart on a figure nobody struck.
 const NUDGE := 0.1
-## The slot lock's pull (WarSquad._lock: a lerp up to LOCK_JUMP units) on a figure standing on his slot in a block.
+## The slot lock's pull (WarSquad._lock: a lerp up to LOCK_JUMP units) on a figure standing on his slot in a block, or in a company of our line (it walks and wheels as one, the Battle Line Task 6).
 const LOCK_PULL := 0.2
 ## How far behind his slot a straggler may be taken to be when the audit allows him WarPace's catch-up (the code's own most is CLOSE_MAX, 2).
 const STRAGGLE := 2.0
@@ -172,7 +172,7 @@ static func _battle(t, level: int, look: int, quiet := false) -> Array[int]:
 				if not then.has(id) or int(jumped.get(id, -99)) >= start:
 					continue
 				var v := (then[id] as Vector2).distance_to(p.ground_pos) / secs
-				var on_slot := sq.in_battalion() and p.mind == Person.Mind.POST and not sq.broken() and p.ground_pos.distance_to(sq.slot_of(p)) < WarSquad.LOCK_REACH
+				var on_slot := (sq.in_battalion() or sq.in_company()) and p.mind == Person.Mind.POST and not sq.broken() and p.ground_pos.distance_to(sq.slot_of(p)) < WarSquad.LOCK_REACH
 				var cap := _allowed(sq, p, ls) + (PUSH if int(struck.get(id, -99)) >= start else NUDGE) + (LOCK_PULL if on_slot else 0.0)
 				windows[0] += 1
 				if on_slot:

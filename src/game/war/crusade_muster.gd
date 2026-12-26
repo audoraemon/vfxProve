@@ -262,7 +262,7 @@ func total(side: int) -> int:
 
 ## The squads of `side` in muster order: {"unit", "count", "role", "ranks"}: `count` is the squad's FIGHTERS, `ranks` the figures behind them. Line units split into squads of 8-12, or one squad up to 15 (a unit of
 ## 13-15 stays one squad, one under 8 is one small squad); priests, bearers, the champion, the knights, the crew and the guard are named singles. The ranks of a unit are shared among its squads in proportion to their
-## size (largest remainder, the first squad on a tie).
+## size (largest remainder, the first squad on a tie). Our spears and veterans stand in the line's companies (line_companies): their rows carry "company".
 func squads(side: int) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if side == CRUSADE_SIDE:
@@ -284,12 +284,51 @@ func squads(side: int) -> Array[Dictionary]:
 			_one(out, WarUnits.H7, 1, "bearer")
 		_one(out, WarUnits.H9, 1, "champion")
 	else:
-		_split(out, WarUnits.F1, fcount(WarUnits.F1), "line", ranks_of(WarUnits.F1))
+		_spear_rows(out)
 		_split(out, WarUnits.F2, archers_wall(), "shoot")
 		_split(out, WarUnits.F3, fcount(WarUnits.F3), "charge", ranks_of(WarUnits.F3))
-		_one(out, WarUnits.F4, fcount(WarUnits.F4), "gate", ranks_of(WarUnits.F4))
+		if fcount(WarUnits.F4) > 0:
+			_one(out, WarUnits.F4, fcount(WarUnits.F4), "gate", ranks_of(WarUnits.F4))
+			out[-1]["company"] = "centre"
 		_one(out, WarUnits.F5, 1, "prophet")
 	return out
+
+
+## The companies our spears and veterans stand in (WarBattleLine.companies). One company when the front has fewer spears than there are companies of them: none stands without a fighter.
+func line_companies() -> Array[Dictionary]:
+	var spears := count(WarUnits.F1) if fcount(WarUnits.F1) > 0 else 0
+	var vets := count(WarUnits.F4) if fcount(WarUnits.F4) > 0 else 0
+	var out := WarBattleLine.companies(spears, vets)
+	if out.size() > 1 and fcount(WarUnits.F1) < out.size():
+		var files := 0
+		for c in out:
+			files += int(c.files)
+		out.clear()
+		out.append({"name": "centre", "files": files, "spears": spears, "vets": vets, "y": 0.0})
+	return out
+
+
+## Our spears, one squad to each company that has any: left, centre, right. The front's spears are shared among them by their men, at least one to each; the rest of a company's are its ranks.
+func _spear_rows(out: Array[Dictionary]) -> void:
+	var rows: Array[Dictionary] = []
+	for c in line_companies():
+		if int(c.spears) > 0:
+			rows.append({"unit": WarUnits.F1, "count": int(c.spears), "role": "line", "ranks": 0, "company": String(c.name)})
+	if rows.is_empty():
+		return
+	var shares := _share_out(fcount(WarUnits.F1), rows)
+	for i in rows.size():
+		if shares[i] == 0:
+			var most := 0
+			for j in rows.size():
+				if shares[j] > shares[most]:
+					most = j
+			shares[most] -= 1
+			shares[i] = 1
+	for i in rows.size():
+		rows[i]["ranks"] = int(rows[i].count) - shares[i]
+		rows[i]["count"] = shares[i]
+		out.append(rows[i])
 
 
 static func _one(out: Array[Dictionary], unit: String, n: int, role: String, ranks := 0) -> void:

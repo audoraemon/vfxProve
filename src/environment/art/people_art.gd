@@ -345,7 +345,8 @@ static func has_anim(design: String, anim: int) -> bool:
 ## start, its foot, the cell, its frame counts by ANIMS index * 4 + facing, its own-art bitmask (bit = ANIMS index: the row
 ## is the design's own art, generated or mirrored, not its idle standing in), the texture it is all in (the people atlas, or
 ## the war atlas for a 48 px design), how large it is drawn (scale_of()), what its flat shapes are painted from (paint_of()), the atlas row of each ANIMS index * 4 + facing
-## (rows_of()), where its clothes start (Vector2.INF: nothing to dye), the row of its clothes for each ANIMS index, its dye]. The same numbers as frame_rect(),
+## (rows_of()), where its clothes start (Vector2.INF: nothing to dye), the row of its clothes for each ANIMS index, its dye, where its feet are
+## (by the same rows) and how wide its shadow is (under())]. The same numbers as frame_rect(),
 ## silhouette_rect(), foot() and frame_count(), which look them up in the manifest's dictionaries call by call (and
 ## allocate their defaults): a person on screen needs them a few times a second, a crowd ~0.4 ms a frame.
 static func info(design: String) -> Array:
@@ -359,7 +360,10 @@ static func info(design: String) -> Array:
 			counts.append(frame_count(design, anim, f))
 	var made := [Vector2(d.block[0], d.block[1]), Vector2(d.sil[0], d.sil[1]), foot(design), cell_of(design), counts,
 		int(d.get("own", 0)), atlas_for(design), scale_of(design), paint_of(design), rows_of(design),
-		Vector2.INF, PackedInt32Array(), Color.WHITE]
+		Vector2.INF, PackedInt32Array(), Color.WHITE, PackedFloat32Array(), 0.0]
+	for x: float in d.get("feet", []):
+		made[13].append(x * (made[7] as float))
+	made[14] = float(d.get("under", 0.0)) * (made[7] as float)
 	var dye := design.get_slice("#", 1) if "#" in design else ""
 	if d.has("cloth") and DYES.has(dye):
 		made[10] = Vector2(d.cloth.at[0], d.cloth.at[1])
@@ -369,8 +373,22 @@ static func info(design: String) -> Array:
 	return made
 
 
+## The shadow under the design `design_info` is of, in the move and facing of `row` (ANIMS index * 4 + facing): `r`, the one shadow every figure had
+## (DummyEnemy), laid under his own feet, as wide as he is, and a little further back, for his shoes' lowest pixels are their front. One that lies
+## beside or before the feet makes him float. Art that does not say where its feet are keeps `r`.
+static func under(design_info: Array, row: int, r: Rect2) -> Rect2:
+	var feet: PackedFloat32Array = design_info[13]
+	if feet.is_empty():
+		return r
+	var wide: float = design_info[14]
+	var high := r.size.y + (1.0 if wide > 12.0 else 0.0)  # (a horse's)
+	return Rect2(r.position.x + r.size.x * 0.5 - 0.5 + feet[row] - wide * 0.5, r.end.y - 0.5 - high, wide, high)
+
+
 ## The dyed clothes over a body just drawn on `dst` from the design's table `design_info`: the same frame (`row` = ANIMS index * 4 + facing), as high as
 ## the body was cut (`high` pixels of the cell; 0: all of it), in the light and the fade the body had (`tint`). The atlas holds them facing right only.
+## Drawn, like every picture from the people's and the war's sheets, with clip_uv off: Godot holds a rect's edges to half precision there, in a sheet 13 000
+## pixels high 3 rows off, and drew the lowest row of some figures' boots four times over (found 2026-12-26). Nearest sampling needs no clipping.
 static func draw_cloth(on: CanvasItem, design_info: Array, row: int, frame: int, dst: Rect2, tint := Color.WHITE, high := 0.0) -> void:
 	var from: Vector2 = design_info[10]
 	if from == Vector2.INF:
@@ -379,7 +397,7 @@ static func draw_cloth(on: CanvasItem, design_info: Array, row: int, frame: int,
 	var src := Rect2(from + Vector2(frame * c.x, (design_info[11][row >> 2] * 2 + (row >> 1 & 1)) * c.y), Vector2(c.x, high if high > 0.0 else c.y))
 	if row & 1 == 1:
 		dst.size.x = -dst.size.x  # (drawn mirrored in the same place)
-	on.draw_texture_rect_region(design_info[6], dst, src, (design_info[12] as Color) * tint)
+	on.draw_texture_rect_region(design_info[6], dst, src, (design_info[12] as Color) * tint, false, false)
 
 
 ## Which row of the design's block holds each move and facing (by ANIMS index * 4 + facing): the same number, but a big figure's block holds only the moves it has, and a move

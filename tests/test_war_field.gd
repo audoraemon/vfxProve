@@ -252,7 +252,7 @@ static func _farm(t) -> void:
 		routes.append(f.gate_front())
 		routes.append(f.ford().get_center())
 		for y in range(-9, 10):  # our spear line
-			routes.append(Vector2(CrusadeDirector.LINE_X, float(y)))
+			routes.append(Vector2(WarDeploy.GATE_LINE_X, float(y)))
 		for r: Rect2 in solids:
 			for p: Vector2 in routes:
 				if r.grow(0.8).has_point(p):

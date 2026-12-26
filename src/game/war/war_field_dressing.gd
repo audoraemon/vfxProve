@@ -25,6 +25,13 @@ const LOW_SLOT := 0.6
 const TALL_SPACING := 2.6
 const TALL_LANE := 0.15
 const FLANK_SHOT: Array[Vector2] = [Vector2(31.5, -12.8), Vector2(31.5, 12.8)]
+## The old stands' strips (see _keep_old_strips): gate, ford, hill. The ford's (no "line") lies OLD_FORD_LINE east of the stream's east bank at the ford.
+const OLD_FORD_LINE := 2.5
+const OLD_STRIPS: Array[Dictionary] = [
+	{"line": Vector2(31.0, 0.0), "facing": Vector2(-1.0, 0.0), "span": 9.0, "back_span": 7.0, "stakes_ahead": 2.5, "stakes_len": 6.0, "barricade_x": 14.0, "oil_x": [24.0]},
+	{"facing": Vector2(-1.0, 0.0), "span": 3.6, "back_span": 3.2, "stakes_ahead": 2.0, "stakes_len": WarField.FORD_W, "barricade_x": -13.5, "oil_x": []},
+	{"line": Vector2(9.0, -12.6), "facing": Vector2(0.0, 1.0), "span": 6.0, "back_span": 4.0, "stakes_ahead": 2.5, "stakes_len": 6.0, "barricade_x": 10.0, "oil_x": [7.0, 13.0]},
+]
 
 ## The names the dressing uses and the existing atlas sprite each draws through until its art lands (spec 4.2).
 const STAND_IN := {
@@ -175,25 +182,44 @@ static func _clear_of(field: WarField) -> Array[Dictionary]:
 		out.append(_path([fs], 1.0))
 	# the wall walk's ground strip (the archers stand on the curtain; their slots' x are east of the dressing's limit anyway)
 	out.append(_path([Vector2(WarWallWalk.FRONT_X, -18.0), Vector2(WarWallWalk.FRONT_X, 18.0)], 0.5))
-	for at: String in WarDeploy.AT:
-		var a := WarDeploy.anchors(field, at)
-		var side := WarDeploy.side_of(a.facing)
-		# each block row is a strip a body deep: its centre line, padded by half the row's depth
-		for row: String in ["line", "brawlers"]:
-			var c: Vector2 = a.line if row == "line" else a[row]
-			var span := float(a.line_span) if row == "line" else float(a["%s_span" % row])
-			out.append(_path([c - side * span, c + side * span], 0.7))
-		out.append(_path([a.prophet], 0.7))
-		out.append(_path([a.veterans], 0.7))
-		for lane in 6:
-			out.append(_path([WarDeploy.host_target(field, at, lane)], 0.5))
-		var w := WarDeploy.work_spots(field, at)
-		out.append({"p": w.stakes, "pad": 0.5})
-		out.append({"p": w.barricade, "pad": 0.5})
-		for o: Vector2 in w.oil:
-			out.append(_path([o], 0.6))
-		out.append(_path([WarCatapult.emplacement(field, a.line)], 1.6))
+	_keep_old_strips(field, out)
 	return out
+
+
+## Plain scenery keep-clears, NOT positions of ours (our army stands where WarDeploy.anchors says, before the gate): the strips the gate's, the ford's and the hill's old stands left open.
+## They keep the field's look, and every solid on it, as the user accepted it in Crusade War 4, round 1; moving or dropping one moves the scenery and the walk grid with it.
+static func _keep_old_strips(field: WarField, out: Array[Dictionary]) -> void:
+	var road := field.road()
+	var fy := field.ford_y()
+	var bank := WarField.STREAM_X + WarField.STREAM_W
+	for i in OLD_STRIPS.size():
+		var o: Dictionary = OLD_STRIPS[i]
+		var line: Vector2 = o.line if o.has("line") else Vector2(bank + OLD_FORD_LINE, fy)
+		var facing: Vector2 = o.facing
+		var side := WarDeploy.side_of(facing)
+		# each block row was a strip a body deep: its centre line, padded by half the row's depth
+		for row: Array in [[line, float(o.span)], [line - facing * 2.5, float(o.back_span)]]:
+			var c: Vector2 = row[0]
+			out.append(_path([c - side * float(row[1]), c + side * float(row[1])], 0.7))
+		out.append(_path([line - facing * 3.0], 0.7))
+		out.append(_path([line + facing * 0.3], 0.7))
+		for lane in 6:
+			out.append(_path([line + facing * 3.5 + side * lerpf(-float(o.span), float(o.span), (float(lane) + 0.5) / 6.0)], 0.5))
+		var ahead: Vector2 = line + facing * float(o.stakes_ahead)
+		out.append(_path([ahead - side * float(o.stakes_len) * 0.5, ahead + side * float(o.stakes_len) * 0.5], 0.5))
+		var hit := WarDeploy.road_at_x(road, float(o.barricade_x))
+		var across := Vector2(-hit.dir.y, hit.dir.x) * WarDeploy.BARRICADE_LEN * 0.5
+		out.append(_path([hit.point - across, hit.point + across], 0.5))
+		var pots: Array[Vector2] = []
+		for x: float in o.oil_x:
+			pots.append(WarDeploy.road_at_x(road, x).point)
+		if not o.has("line"):
+			pots = [Vector2(WarField.STREAM_X - 0.5, fy), Vector2(bank + 0.5, fy)]
+		elif pots.size() == 1:
+			pots.append(WarDeploy.DOCK_POT)
+		for pot in pots:
+			out.append(_path([pot], 0.6))
+		out.append(_path([WarCatapult.emplacement(field, line)], 1.6))
 
 
 # --- placement tests ---------------------------------------------------------------------------------------------------

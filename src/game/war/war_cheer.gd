@@ -68,4 +68,4 @@ func _draw() -> void:
 		var src := Rect2(info[0] + Vector2(frame * cell.x, info[9][row] * cell.y), cell)
 		var at := Iso.ground_to_screen(Vector2(FRONT_X, f.y)) + Vector2(0.0, -TOP - hop) - position
 		var dst := PeopleArt.dst(info, at)
-		draw_texture_rect_region(info[6], Rect2(dst.position.round(), dst.size), src)
+		draw_texture_rect_region(info[6], Rect2(dst.position.round(), dst.size), src, Color.WHITE, false, false)

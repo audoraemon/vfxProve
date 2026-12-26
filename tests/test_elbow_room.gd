@@ -2,12 +2,22 @@ extends RefCounted
 ## ElbowRoom: nobody is drawn on top of another, and nothing but the drawing knows.
 
 const CM := preload("res://tests/test_clear_mind.gd")
+## Ground with no wall for five cells round, for those who walk.
+const GREEN := Vector2(20.75, 3.75)
 
 
 static func run(t) -> void:
 	_allowed(t)
 	_one_spot(t)
 	_walker_goes_round(t)
+	_meet(t)
+	_side_by_side(t)
+	_arrives(t)
+	_in_the_press(t)
+	_no_shaking(t)
+	_walks_evenly(t)
+	_legs_keep_up(t)
+	_straight_off(t)
 	_own_places(t)
 	_open_ground(t)
 	_alone(t)
@@ -24,11 +34,11 @@ static func _allowed(t) -> void:
 	ElbowRoom.forced = false
 
 
-## [made, crowd, room, people, at]: `count` citizens standing on one spot of the market, everybody else away.
-static func _town(count: int) -> Array:
+## [made, crowd, room, people, at]: `count` citizens standing on one spot of the market (or `on` one of their own), everybody else away.
+static func _town(count: int, on := TownLayout.MARKET_SQUARE.get_center()) -> Array:
 	var made := CM._setup()
 	var crowd: Crowd = made[0]
-	var at: Vector2 = (made[2] as WalkGrid).nearest_walkable(TownLayout.MARKET_SQUARE.get_center())
+	var at: Vector2 = (made[2] as WalkGrid).nearest_walkable(on)
 	var people: Array = []
 	for p: Person in crowd.citizens + crowd.soldiers:
 		p.inside = people.size() >= count or p.soldier
@@ -85,38 +95,129 @@ static func _one_spot(t) -> void:
 		_end(w)
 
 
-## Who walks by goes round; who stands is not moved, and one who comes and stays is the one to shuffle, with his legs moving.
+## Walks `p` on by a sixtieth of a second along `way` (a ground direction), as the crowd would.
+static func _tread(p: Person, way: Vector2) -> void:
+	p.ground_pos += way * p.walk_speed / 60.0
+	p._still_t = 0.0
+	p._sync_position()
+	if p.elbow_moving:
+		ElbowRoom.glide(p, 1.0 / 60.0)
+
+
+## How `people`, going the `ways` they go, are drawn for `seconds`, frame by frame as it is played: [how near they came (bodies), the
+## fastest anybody was moved aside (a share of his own speed), how often somebody was moved one way and then the other, the least anybody
+## got on along his own way (a share of his speed)].
+static func _film(room: ElbowRoom, people: Array, ways: Array, seconds: float) -> Array:
+	var near := INF
+	var slide := 0.0
+	var turns := 0
+	var on := INF
+	var hand := [0, 0]
+	var turned := [people[0].elbow, people[1].elbow]
+	for f in int(seconds * 60.0):
+		var feet := [people[0].foot_px(), people[1].foot_px()]
+		var asides := [people[0].elbow, people[1].elbow]
+		for k in 2:
+			if ways[k] != Vector2.ZERO:
+				_tread(people[k], ways[k])
+		room._process(1.0 / 60.0)
+		for k in 2:
+			var p: Person = people[k]
+			var speed: float = Iso.ground_to_screen(ways[k] * p.walk_speed).length()
+			if speed == 0.0:
+				continue
+			slide = maxf(slide, Iso.screen_to_ground(p.elbow - asides[k]).length() * 60.0 / p.walk_speed)
+			var dir: Vector2 = Iso.ground_to_screen(ways[k]).normalized()
+			on = minf(on, (p.foot_px() - feet[k]).dot(dir) * 60.0 / speed)
+			var side: float = (p.elbow - turned[k]).dot(dir.orthogonal())
+			if absf(side) > 1.0:
+				turns += int(hand[k] == -int(signf(side)))
+				hand[k] = int(signf(side))
+				turned[k] = p.elbow
+		near = minf(near, _nearest(people))
+	return [near, slide, turns, on]
+
+
+static func _walk(p: Person, from: Vector2, goal: Vector2) -> void:
+	_stand(p, from, 0.0)
+	p.elbow_left = ElbowRoom.SETTLE  # he was on the screen before
+	p._goal = goal
+	p._target = goal
+
+
+## Who walks by goes round in good time, at a slant; who stands is not moved, and one who comes and stays takes the steps.
 static func _walker_goes_round(t) -> void:
-	var w := _town(2)
+	var w := _town(2, GREEN)
 	var room: ElbowRoom = w[2]
 	var stands: Person = w[3][0]
 	var walks: Person = w[3][1]
-	_stand(walks, w[4] + Vector2(1.5, 0.0), 0.0)
-	walks._goal = w[4] - Vector2(9.0, 0.0)
-	walks._target = walks._goal
+	var way := Vector2(-1.0, 0.0)
+	_walk(walks, w[4] - way * 2.5, w[4] + way * 9.0)
 	room.lanes = false
-	_run(room, 0.2)
-	var closest := INF
-	var moved := 0.0
-	var hop := 0.0
-	var was := walks.elbow
-	for i in 280:  # frame by frame, as it is played
-		walks.ground_pos -= Vector2(DummyEnemy.WALK_SPEED * Person.PACE_RANGE.y / 60.0, 0.0)
-		walks._sync_position()
-		room._process(1.0 / 60.0)
-		closest = minf(closest, ((walks.foot_px() - stands.foot_px()) / ElbowRoom.BODY).length())
-		moved = maxf(moved, stands.elbow.length())
-		hop = maxf(hop, walks.elbow.distance_to(was))
-		was = walks.elbow
-	t.check(moved == 0.0, "who stands is not moved by one who walks by")
-	t.check(closest > 0.6, "who walks through his spot goes round him (%.2f)" % closest)
-	t.check(hop < 2.0, "and never hops (%.1f px in a frame)" % hop)
-	_run(room, 3.0)
+	var film := _film(room, [stands, walks], [Vector2.ZERO, way], 8.0)
+	t.check(stands.elbow == Vector2.ZERO, "who stands is not moved by one who walks by")
+	t.check(film[0] > 0.85, "who walks through his spot goes round him (%.2f)" % film[0])
+	t.check(film[1] <= ElbowRoom.SLIP + 0.01, "at a slant, never thrown aside (%.2f of his own speed)" % film[1])
+	t.check(film[2] <= 1, "out to one side and back, once (%d turns)" % film[2])
 	t.check(walks.elbow.length() < 0.5, "then he is back on his way (%s)" % walks.elbow)
 	_stand(walks, w[4], 0.2)
 	walks.walk_anim_until = 0.0
 	room.step(1.0 / ElbowRoom.HZ)
-	t.check(stands.elbow == Vector2.ZERO and walks.elbow != Vector2.ZERO and walks.walk_anim_until > walks._life_t, "the later comer steps over, on his feet")
+	t.check(stands.elbow == Vector2.ZERO and walks.elbow != Vector2.ZERO and walks.walk_anim_until > walks._life_t and walks.elbow_face >= 0,
+		"the later comer steps over, on his feet")
+	_run(room, 2.0)
+	t.check(_nearest(w[3]) > 0.85 and walks.elbow_face == -1, "to a free place, and looks again where he looked (%.2f)" % _nearest(w[3]))
+	_end(w)
+
+
+## Two who come at each other on one line pass before they touch.
+static func _meet(t) -> void:
+	for way: Vector2 in [Vector2(1.0, 0.0), Vector2(0.7071, -0.7071), Vector2(0.7071, 0.7071)]:
+		var w := _town(2, GREEN)
+		var room: ElbowRoom = w[2]
+		room.lanes = false
+		var a: Person = w[3][0]
+		var b: Person = w[3][1]
+		_walk(a, w[4] - way * 1.5, w[4] + way * 9.0)
+		_walk(b, w[4] + way * 1.5, w[4] - way * 9.0)
+		var film := _film(room, w[3], [way, -way], 5.0)
+		t.check(film[0] > 0.8, "two who meet pass clear of each other (%.2f)" % film[0])
+		t.check(film[1] <= ElbowRoom.SLIP + 0.01 and film[3] > 0.55, "at a slant, neither thrown aside nor held back (%.2f, %.2f)" % [film[1], film[3]])
+		t.check(film[2] <= 2, "each out and back once at most (%d turns)" % film[2])
+		_end(w)
+
+
+## Two who go the same way at the same pace on one spot draw apart and stay so: they do not bounce off each other all along the street.
+static func _side_by_side(t) -> void:
+	var w := _town(2, GREEN)
+	var room: ElbowRoom = w[2]
+	var way := Vector2(-1.0, 0.0)
+	for p: Person in w[3]:
+		_walk(p, w[4], w[4] + way * 20.0)
+	var first := _film(room, w[3], [way, way], 3.0)
+	var later := _film(room, w[3], [way, way], 5.0)
+	t.check(first[1] <= ElbowRoom.SLIP + 0.01, "two on one line draw apart at a slant (%.2f)" % first[1])
+	t.check(later[0] > 0.8 and later[2] == 0, "and go on side by side (%.2f, %d turns)" % [later[0], later[2]])
+	_end(w)
+
+
+## Who comes to a place somebody has walks straight to a free one beside it: he is not pushed back from it, and has no steps to take after.
+static func _arrives(t) -> void:
+	var w := _town(2, GREEN)
+	var room: ElbowRoom = w[2]
+	var way := Vector2(-1.0, 0.0)
+	var stands: Person = w[3][0]
+	var comes: Person = w[3][1]
+	_walk(comes, w[4] - way * 3.0, w[4])
+	var seconds := 3.0 / comes.walk_speed
+	var film := _film(room, [stands, comes], [Vector2.ZERO, way], seconds)
+	t.check(film[3] > 0.45, "who arrives never walks on the spot (%.2f of his speed)" % film[3])
+	t.check(_nearest(w[3]) > 0.8 and stands.elbow == Vector2.ZERO, "and is beside the other when he is there (%.2f)" % _nearest(w[3]))
+	var there := comes.elbow
+	comes._still_t = 0.2
+	comes._goal = Vector2.INF
+	_run(room, 3.0)
+	t.check(comes.elbow.distance_to(there) < 3.0, "where he stays (%.1f px)" % comes.elbow.distance_to(there))
 	_end(w)
 
 
@@ -143,6 +244,18 @@ static func _own_places(t) -> void:
 	moved.stand_face = Vector2(1.0, 0.0)
 	_run(v[2], 2.0)
 	t.check(moved.elbow == Vector2.ZERO, "one given a place in a rank steps onto it")
+	_end(v)
+	v = _town(2)
+	_run(v[2], 2.0)
+	moved = v[3][0] if v[3][0].elbow != Vector2.ZERO else v[3][1]
+	moved.stand_face = Vector2(1.0, 0.0)
+	moved._still_t = 0.3
+	v[2].step(0.2)
+	t.check(moved.elbow_to != Vector2.ZERO, "but not at a halt of a moment on the march")
+	moved.stand_face = Vector2.INF
+	moved.carry_left = 9.0
+	_run(v[2], 2.0)
+	t.check(moved.elbow == Vector2.ZERO, "one who takes up a load is under it at once")
 	_end(v)
 
 
@@ -212,3 +325,169 @@ static func _nothing_changes(t) -> void:
 	Person.view = view
 	t.check(drawn > 10 and edge > 10, "%d people were drawn aside, %d were out of view" % [drawn, edge])
 	t.check(ends[0] == ends[1], "and the town did exactly what it does without")
+
+
+## On a battlefield men in the press step to and fro about one spot: two of them take a place each and keep it, they do not dance.
+static func _in_the_press(t) -> void:
+	var w := _town(2, GREEN)
+	var room: ElbowRoom = w[2]
+	room.setup(w[1], false)
+	var people: Array = w[3]
+	for p: Person in people:
+		_walk(p, w[4], w[4] + Vector2(1.0, 0.0))
+	var asides := {}
+	for f in 360:
+		var way := Vector2(1.0 if (f / 15) % 2 == 0 else -1.0, 0.0)
+		for p: Person in people:
+			p._target = p.ground_pos + way
+			p._goal = p._target
+			_tread(p, way)
+		room._process(1.0 / 60.0)
+		if f > 180:
+			asides[[people[0].elbow_to, people[1].elbow_to]] = true
+	t.check(_nearest(people) > 0.65 and asides.size() == 1, "two in the press take a place each and keep it (%.2f, %d places)" % [_nearest(people), asides.size()])
+	_end(w)
+
+
+## A calm walker steps every second frame (Person.CALM_EVERY). His step aside must move with that step, never between: else the picture, which
+## goes by whole pixels, goes a pixel on and a pixel back, and he shakes as he walks (the user saw it, 2026-12-26).
+static func _no_shaking(t) -> void:
+	for way: Vector2 in [Vector2(1.0, 0.0), Vector2(0.0, 1.0), Vector2(1.0, 1.0).normalized(), Vector2(1.0, -1.0).normalized()]:
+		var w := _town(2, GREEN)
+		var room: ElbowRoom = w[2]
+		var p: Person = w[3][0]
+		var stands: Person = w[3][1]
+		stands.ground_pos = w[4]
+		stands._still_t = 9.0
+		_walk(p, w[4] - way * 2.0, w[4] + way * 2.0)
+		p._sync_position()
+		var saw := p.foot_px().round()
+		var last := [0, 0]
+		var when := [-99, -99]
+		var shakes := 0
+		var aside := 0.0
+		for f in 180:
+			Person.frame_no = f
+			if p._idle > 0.0:
+				break
+			p.frame(1.0 / 60.0)
+			room._process(1.0 / 60.0)
+			var now := p.foot_px().round()
+			for a in 2:
+				var went := int(signf(now[a] - saw[a]))
+				if went != 0:
+					shakes += int(last[a] == -went and f - when[a] <= 20)
+					last[a] = went
+					when[a] = f
+			saw = now
+			aside = maxf(aside, p.elbow.length())
+		Person.frame_no = -1
+		t.check(aside > 3.0 and shakes <= 1, "going %s round somebody he does not shake (%d times; %.1f px aside)" % [way, shakes, aside])
+		_end(w)
+
+
+## A calm walker in the picture (Person.smooth): he moves in every frame, never back, also over the bends where he misses a step; and the rules
+## step him exactly as they do without it.
+static func _walks_evenly(t) -> void:
+	var routes := []
+	for smooth in [false, true]:
+		var w := _town(1, GREEN)
+		var p: Person = w[3][0]
+		var way := Vector2(1.0, 0.0)
+		Person.smooth = smooth
+		DummyEnemy.screen_px = 6.0 if smooth else 1.0
+		_stand(p, w[4] - way * 1.5, 0.0)
+		p._goal = w[4] + way * 1.5
+		p._path = PackedVector2Array([w[4] - way, w[4] - way * 0.5, w[4], w[4] + way * 0.5, w[4] + way, w[4] + way * 1.5])
+		p._leg = 0
+		p._idle = 0.0
+		p._pick_target()
+		var route := []
+		var stops := 0
+		var least := INF
+		var most := 0.0
+		var beside := 0.0
+		var x := p.position.x
+		for f in 150:
+			Person.frame_no = f
+			p.frame(1.0 / 60.0)
+			route.append(p.ground_pos)
+			if f > 5 and f < 120:
+				var went := p.position.x - x
+				stops += int(went <= 0.0)
+				least = minf(least, went)
+				most = maxf(most, went)
+				beside = maxf(beside, p.position.distance_to(Vector2(p.stand_px.x, p.position.y)))
+			x = p.position.x
+		Person.frame_no = -1
+		Person.smooth = false
+		DummyEnemy.screen_px = 1.0
+		routes.append(route)
+		if smooth:
+			t.check(stops == 0 and least > 0.0, "he moves on in every frame, over the bends too (%d stops)" % stops)
+			t.check(most - least < 0.4, "in even steps (%.2f to %.2f px)" % [least, most])
+			t.check(beside <= Person.MOST_LEAD + 1.0, "and is drawn where he is (%.1f px beside)" % beside)
+		else:
+			t.check(stops > 40, "without it he moves by whole pixels, with stops (%d)" % stops)
+		_end(w)
+	t.check(routes[0] == routes[1], "the rules step him the same, drawn smoothly or not")
+
+
+## His legs go as fast as the ground passes under him, or he seems to float: a townsman's faster than his clip was drawn, a child's faster still, whose
+## steps are small. A soldier's go with his rank's, which a rank layer draws by the bare clock.
+static func _legs_keep_up(t) -> void:
+	var grown := Person.new()
+	var child := Person.new()
+	var soldier := Person.new()
+	for p: Person in [grown, child, soldier]:
+		p.pace = 1.0
+		p.profile = CitizenProfile.new()
+	child.profile.role = CitizenProfile.Role.CHILD
+	soldier.soldier = true
+	t.check(child.is_child() and not grown.is_child(), "a child and a grown man")
+	t.check(grown._legs(8) > 1.0 and child._legs(8) > grown._legs(8) and soldier._legs(8) == 1.0,
+		"a child's legs go faster than a man's (%.2f, %.2f), a soldier's as drawn (%.2f)" % [child._legs(8), grown._legs(8), soldier._legs(8)])
+	t.check(is_equal_approx(grown._legs(6) / 6.0, grown._legs(8) / 8.0), "a step takes as long in a clip of six pictures as in one of eight")
+	for p: Person in [grown, child, soldier]:
+		p.free()
+
+
+## A new route begins in the middle of the cell one stands in, here behind him. In the picture nobody turns back to it, and the rules go there as they always did.
+static func _straight_off(t) -> void:
+	var routes := []
+	for smooth in [false, true]:
+		var w := _town(1, GREEN)
+		var p: Person = w[3][0]
+		var cell: Vector2 = w[1]._grid.id_to_world(w[1]._grid.world_to_id(GREEN))
+		Person.smooth = smooth
+		DummyEnemy.screen_px = 6.0 if smooth else 1.0
+		_stand(p, cell + Vector2(0.2, 0.0), 0.0)
+		p.set_goal(cell + Vector2(3.0, 0.0))
+		t.check(p._target.x < p.ground_pos.x, "the rules begin a route in the middle of the cell (%s from %s)" % [p._target, p.ground_pos])
+		var route := []
+		var back := 0.0
+		var beside := 0.0
+		var x := p.position.x
+		var faces := {}
+		for f in 90:
+			Person.frame_no = f
+			p.frame(1.0 / 60.0)
+			route.append(p.ground_pos)
+			back += maxf(x - p.position.x, 0.0)
+			x = p.position.x
+			beside = maxf(beside, p.lag.length())
+			if f > 4:
+				faces[p._sprite_pose_code() & 3] = true
+		t.check((p._short == Vector2.ZERO) and p.foot_px().distance_to(Iso.ground_to_screen(p.ground_pos)) <= Person.MOST_LEAD, "and is drawn where he is again")
+		Person.frame_no = -1
+		Person.smooth = false
+		DummyEnemy.screen_px = 1.0
+		routes.append(route)
+		if smooth:
+			t.check(back < 0.5, "he is not drawn going back (%.1f px)" % back)
+			t.check(faces.size() == 1, "nor turning (%s)" % [faces.keys()])
+			t.check(beside < 18.0, "for that he is drawn at most %.1f px beside himself" % beside)
+		else:
+			t.check(back > 3.0, "without it he goes back first (%.1f px)" % back)
+		_end(w)
+	t.check(routes[0] == routes[1], "the rules know nothing of it")

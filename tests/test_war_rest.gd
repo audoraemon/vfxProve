@@ -149,7 +149,7 @@ static func _same_spot_same_cell(t, how: String) -> void:
 
 
 ## A foe walks up to the block: each man of the fighting rank he comes near wakes where his row stood as the foe comes within his wake reach (A6 fix 1: his tether, the farthest from his slot his look
-## takes a foe, and WAKE_PAD; an H1's tether is CONTACT_WAKE_R), never sooner, and before the foe is at his tether; he goes, and after REST_QUIET of quiet they rest again.
+## takes a foe, and WAKE_PAD; an H1's tether is LEASH_FIGHT and a sword's reach), never sooner, and before the foe is at his tether; he goes, and after REST_QUIET of quiet they rest again.
 static func _wakes_before_contact(t) -> void:
 	var a := _resting()
 	var s: Dictionary = a[0]
@@ -182,7 +182,8 @@ static func _wakes_before_contact(t) -> void:
 				max_e = maxf(max_e, p.ground_pos.distance_to(foe.ground_pos))
 			if p.ground_pos.distance_to(rows[id]) > 0.02:
 				bad.append("he stood %.3f off his row" % p.ground_pos.distance_to(rows[id]))
-	var wake_r := WarHost.CONTACT_WAKE_R + WarSquad.WAKE_PAD
+	var tether := WarSquad.LEASH_FIGHT + Person.FIGHT_REACH  # (Task 4: the leash of the two front rows and a sword's reach)
+	var wake_r := tether + WarSquad.WAKE_PAD
 	var e_lying := 0
 	var woken: Array[Person] = []
 	for p in sq.members():
@@ -190,9 +191,9 @@ static func _wakes_before_contact(t) -> void:
 			woken.append(p)
 		elif sq._engages(p) and p.ground_pos.distance_to(foe.ground_pos) <= wake_r - 0.05:
 			e_lying += 1
-	print("A6 wake: the fighting rank woke with the foe %.2f to %.2f off (wake reach %.1f, tether %.1f, %d woke)" % [min_e, max_e, wake_r, WarHost.CONTACT_WAKE_R, woke])
+	print("A6 wake: the fighting rank woke with the foe %.2f to %.2f off (wake reach %.1f, tether %.1f, %d woke)" % [min_e, max_e, wake_r, tether, woke])
 	t.check(woke >= 3 and e_lying == 0, "as the foe comes every man of the fighting rank he comes near wakes (%d woke, %d of it rest with him in reach)" % [woke, e_lying])
-	t.check(min_e > WarHost.CONTACT_WAKE_R and max_e <= wake_r + 0.01, "each as the foe comes within his wake reach, before he is at his tether (%.2f to %.2f, reach %.1f, tether %.1f)" % [min_e, max_e, wake_r, WarHost.CONTACT_WAKE_R])
+	t.check(min_e > tether and max_e <= wake_r + 0.01, "each as the foe comes within his wake reach, before he is at his tether (%.2f to %.2f, reach %.1f, tether %.1f)" % [min_e, max_e, wake_r, tether])
 	t.check(bad.is_empty(), "each stands where his row stood (%s)" % "; ".join(bad))
 	foe.ground_pos = sq.lead() + sq.facing * 40.0
 	foe._sync_position()
@@ -263,6 +264,8 @@ static func _meets_a_charge(t, side: int, unit: String, foe_unit: String) -> voi
 	var nearest_woke := INF
 	var farthest_woke := 0.0
 	var was := {}
+	var second := 0  # the men of row 1 at contact, and how many of them rest a second later with a charger in their wake reach
+	var second_lying := -1
 	while secs < 40.0 and (met < 0.0 or secs < met + 2.0):
 		was.clear()
 		for p in sq.members():
@@ -290,13 +293,20 @@ static func _meets_a_charge(t, side: int, unit: String, foe_unit: String) -> voi
 			lying_met = 0
 			all_met = 0
 			for p in sq.members():
-				if sq.resting(p) and sq._engages(p):
+				second += 1 if sq.fight_row(p) == 1 else 0
+				if sq.resting(p) and sq.fight_row(p) == 0:  # (Task 4: two rows fight now, and WAKES_PER_LOOK wakes them a few at a look: the front row is up by contact)
 					all_met += 1
 					if float(dist[p.get_instance_id()]) <= sq._reaches(p, true).x:
 						lying_met += 1
+		if met >= 0.0 and second_lying < 0 and secs >= met + 1.0 - 0.001:
+			second_lying = 0
+			for p in sq.members():
+				if sq.resting(p) and sq.fight_row(p) == 1 and float(dist[p.get_instance_id()]) <= sq._reaches(p, true).x:
+					second_lying += 1
+	t.check(second > 0 and second_lying == 0, "%s meets the %s charge with its second row up within a second of contact (%d of %d rest with a charger in reach)" % [unit, foe_unit, second_lying, second])
 	print("A6 charge %s at %s: met after %.1f s, the fighting rank woke with the charge %.2f to %.2f off; at contact %d of it at rest with a charger in his wake reach (%d at rest in all), %d steps a man at rest had a charger at his blade" % [foe_unit, unit, met, nearest_woke, farthest_woke, lying_met, all_met, struck])
 	t.check(lying0 >= Rig.FRONT - 1 and met >= 0.0, "%s: the front rested (%d) and the %s charge came on (%.1f s)" % [unit, lying0, foe_unit, met])
-	t.check(lying_met == 0, "%s meets the %s charge with its fighting rank awake where it comes (%d at rest with a charger in reach at contact; woke with the charge %.2f off at the nearest)" % [unit, foe_unit, lying_met, nearest_woke])
+	t.check(lying_met == 0, "%s meets the %s charge with its front row awake where it comes (%d at rest with a charger in reach at contact; woke with the charge %.2f off at the nearest)" % [unit, foe_unit, lying_met, nearest_woke])
 	t.check(struck == 0, "%s: no man at rest has a charger at his blade (%d)" % [unit, struck])
 	Rig.done(s)
 
@@ -320,7 +330,11 @@ static func _wakes_nearest_first(t) -> void:
 		var p := lying_e[j]
 		var dd := reach - 0.2 - 0.01 * float(j) if j < n - 1 else WarHost.CONTACT_WAKE_R - 0.5
 		foes.append(_foe(s, sq.rest.pos[sq.rest_row(p)] + sq.facing * dd))
-		gap[p.get_instance_id()] = dd
+	for p in lying_e:  # (two rows stand a row apart: a man's danger is the nearest foe of all, not only the one set before him)
+		var nearest := INF
+		for q in foes:
+			nearest = minf(nearest, q.ground_pos.distance_to(sq.rest.pos[sq.rest_row(p)]))
+		gap[p.get_instance_id()] = nearest
 	var last := lying_e[n - 1]
 	var contact: Array[Person] = []  # (the last, and a neighbour of his the same foe is within CONTACT_WAKE_R of)
 	for p in lying_e:

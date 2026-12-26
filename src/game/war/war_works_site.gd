@@ -15,6 +15,8 @@ const BUILD_SECONDS := {"stakes": 12.0, "oil": 6.0, "barricade": 16.0}
 const ARRIVE_STOP := 4.0
 const OIL_CROWD := 3
 const FIRE_FLIGHT := 1.6
+## No fire arrow is loosed while one of ours stands within the pot's burn radius and this much more (BL-7).
+const FIRE_CLEAR := 0.5
 ## One builder for every BUILDERS_PER of Halcyon, at least BUILDERS_MIN and at most BUILDERS_MAX.
 const BUILDERS_PER := 20
 const BUILDERS_MIN := 2
@@ -44,7 +46,6 @@ const KNOCK_EVERY := 0.9
 const PROPS := {"stakes": "stakes", "barricade": "timber", "oil": "pot"}
 
 var d  # CrusadeDirector
-var at := "gate"
 var _works: Array[Dictionary] = []  # {kind, idx, secs, p, frozen, done, spot, stands}
 var _builders: Array[Dictionary] = []  # {p, from, post, state, work, j, since, prop}
 var _t := 0.0
@@ -64,11 +65,10 @@ var _view: Node2D
 var _planned := 0  # builders asked for
 
 
-## The site of `plan` ({"at", "works" (the kinds in build order), "complete" (true: every work is whole now, no builders), "builders" (the count, default from Halcyon's size)}) on director `dir`.
+## The site of `plan` ({"works" (the kinds in build order), "complete" (true: every work is whole now, no builders), "builders" (the count, default from Halcyon's size)}) on director `dir`.
 ## `dir.works` must already hold the plan's works (laid at progress 0 for a build in view).
 func setup(dir, plan: Dictionary) -> WarWorksSite:
 	d = dir
-	at = String(plan.get("at", "gate"))
 	var oil_n := 0
 	for k: Variant in plan.get("works", []):
 		var kind := String(k)
@@ -549,7 +549,7 @@ func _look() -> void:
 		return
 	for spot in d.works.unlit_spots():
 		var key := "%d,%d" % [roundi(spot.x * 100.0), roundi(spot.y * 100.0)]
-		if _shot.has(key) or d.halcyon_near(spot, WarWorks.OIL_R) < OIL_CROWD:
+		if _shot.has(key) or d.halcyon_near(spot, WarWorks.OIL_R) < OIL_CROWD or d.ours_near(spot, WarWorks.OIL_R + FIRE_CLEAR):
 			continue
 		if d.loose_fire_arrow(spot, FIRE_FLIGHT):
 			_shot[key] = true

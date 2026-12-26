@@ -47,6 +47,7 @@ static func run(t) -> void:
 	_size(t)
 	_light(t)
 	_one_batch(t)
+	_unclipped(t)
 	_no_key(t, img, TOWN + HOST)
 	_no_key(t, big, BIG)
 	_key(t, img)
@@ -73,18 +74,77 @@ static func _set_hd(on: bool) -> void:
 	Animal._sheets.clear()
 
 
+## His shadow lies under his feet: standing and walking, whichever way he faces, its middle is within a step's half of the middle of what is drawn lowest, it
+## reaches past the line of his soles and not far, and a child's is narrower than a grown man's.
+static func _shadow(t, d: String, img: Image, foot: Vector2) -> void:
+	var info := PeopleArt.info(d)
+	var k: float = info[7]
+	var off := PackedStringArray()
+	for a in [&"idle", &"walk"]:
+		for f in PeopleArt.Facing.values():
+			var under := PeopleArt.under(info, PeopleArt.ANIMS.find(a) * 4 + f, Rect2(-4, -1, 9, 2))
+			var n := PeopleArt.frame_count(d, a, f)
+			var middle := 0.0
+			for j in n:
+				var cut := img.get_region(Rect2i(PeopleArt.frame_rect(d, a, f, j)))
+				var used := cut.get_used_rect()
+				var deep := 4 if cut.get_width() == 32 else 10
+				var feet := cut.get_region(Rect2i(0, used.end.y - deep, cut.get_width(), deep)).get_used_rect()
+				middle += ((feet.position.x + feet.end.x) * 0.5 - foot.x) * k / n
+			if absf(under.get_center().x - middle) > (1.0 if not d in BIG else 3.0) or under.end.y <= 0.0 or under.end.y > 1.0:
+				off.append("%s %d: %s, feet at %.1f" % [a, f, under, middle])
+	t.check(off.is_empty(), "%s: his shadow lies under his feet (%s)" % [d, "; ".join(off)])
+	var wide: float = info[14]
+	t.check(wide > 12.0 if d in BIG else wide < 8.0 if d.begins_with("child") else wide <= 9.0, "%s: his shadow is as wide as he is (%.1f)" % [d, wide])
+
+
+## Every picture from the tall sheets of the people and the war is drawn with clip_uv off: with it on, Godot holds the edges of a rect to half precision, 3
+## rows off at the bottom of a sheet 13 000 pixels high, and the lowest row of a man's boots was drawn four times (seen in the game, 2026-12-26; no
+## headless check can see it).
+static func _unclipped(t) -> void:
+	var bad := PackedStringArray()
+	for path: String in ["res://src/environment/art/people_art.gd", "res://src/fx/veil/shadow_play.gd", "res://src/fx/veil/veil_cast_looks.gd", "res://src/game/crowd/person.gd",
+			"res://src/game/crowd/remains.gd", "res://src/game/crowd/corpse_duty.gd", "res://src/game/ui/tag_outlines.gd", "res://src/game/war/war_rank_layer.gd",
+			"res://src/game/war/war_cheer.gd", "res://src/game/war/war_scars.gd", "res://src/game/war/war_ram.gd", "res://src/game/war/war_tower.gd", "res://src/game/war/war_catapult.gd",
+			"res://src/game/war/war_shots.gd"]:
+		var text := FileAccess.get_file_as_string(path)
+		var found := 0
+		var at := text.find("draw_texture_rect_region(")
+		while at >= 0:
+			found += 1
+			var depth := 0
+			var end := at
+			while end < text.length():
+				depth += 1 if text[end] == "(" else -1 if text[end] == ")" else 0
+				if text[end] == ")" and depth == 0:
+					break
+				end += 1
+			if not text.substr(at, end - at).ends_with("false, false"):
+				bad.append("%s: %s" % [path.get_file(), text.substr(at, 60)])
+			at = text.find("draw_texture_rect_region(", end)
+		if found == 0:
+			bad.append("%s draws nothing any more" % path.get_file())
+	t.check(bad.is_empty(), "every picture from the people's and the war's sheets is drawn unclipped (%s)" % "; ".join(bad))
+
+
+## The moves in which a foot is always on the ground (make_people_hd.py's own list); the others may leave it for a moment, not all along.
+const GROUNDED := [&"idle", &"walk", &"lurch", &"talk", &"work", &"pray", &"point", &"lookup", &"cower", &"stumble"]
+
+
 static func _design(t, d: String, plain: Array, img: Image) -> void:
 	var cell := Vector2(78, 78) if d in BIG else Vector2(32, 32)
 	t.check(PeopleArt.in_hd(d) and PeopleArt.is_big(d) == (d in BIG) and PeopleArt.atlas_for(d) != plain[1] and PeopleArt.cell_of(d) == cell, "%s wears the sharper art" % d)
 	var foot := PeopleArt.foot(d)
 	var inside := true
 	var stands := true
+	var floats := PackedStringArray()
 	var solid := true
 	var filled := true
 	for a in PeopleArt.ANIMS:
 		if not PeopleArt.has_anim(d, PeopleArt.ANIMS.find(a)):
 			continue
 		for f in PeopleArt.Facing.values():
+			var lowest := 0
 			for k in PeopleArt.frame_count(d, a, f):
 				var r := PeopleArt.frame_rect(d, a, f, k)
 				inside = inside and Rect2(Vector2.ZERO, img.get_size()).encloses(r) and Rect2(Vector2.ZERO, img.get_size()).encloses(PeopleArt.silhouette_rect(d, a, f, k))
@@ -94,9 +154,16 @@ static func _design(t, d: String, plain: Array, img: Image) -> void:
 				# A standing move's feet are on the ground point, within the two pixels a step lifts.
 				if a == &"idle":
 					stands = stands and absi(used.end.y - int(foot.y)) <= 2
+				lowest = maxi(lowest, used.end.y)
+				if a in GROUNDED and used.end.y < int(foot.y):
+					floats.append("%s %d %d" % [a, f, k])
 				for p in [used.position, used.get_center(), used.end - Vector2i.ONE]:
 					var al := cut.get_pixelv(p).a
 					solid = solid and (al < 0.01 or al > 0.99)
+			if a in [&"run", &"scream", &"swing", &"douse"] and lowest < int(foot.y):
+				floats.append("%s %d all along" % [a, f])
+	_shadow(t, d, img, foot)
+	t.check(floats.is_empty() or d in BIG, "%s: his feet are on the ground, not in the air over his shadow (%s)" % [d, ", ".join(floats)])
 	t.check(inside, "%s: every frame and silhouette is inside the atlas" % d)
 	t.check(filled, "%s: no frame of its own is empty" % d)
 	t.check(stands, "%s stands on its foot" % d)

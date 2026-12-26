@@ -758,7 +758,9 @@ func _draw() -> void:
 		draw_set_transform(_draw_off)
 	var pal: Array = PALETTE[breed]
 	var shadow := Rect2(-5, -1, 10, 2) if is_dog() else Rect2(-4, -1, 8, 2)
-	if breed == Breed.HELLHOUND:
+	if PeopleArt.hd and breed <= Breed.BROWN_CAT:
+		shadow = Rect2(-5, -1.5, 10, 2)  # (under all four paws of the sharper sheets)
+	elif breed == Breed.HELLHOUND:
 		shadow = Rect2(-9, -1, 18, 3)
 	elif breed == Breed.DEMON:
 		shadow = Rect2(-8, -1, 16, 3)
@@ -768,6 +770,8 @@ func _draw() -> void:
 		shadow = Rect2(-14, -2, 28, 5)
 	elif breed == Breed.ZOMBIE:
 		shadow = Rect2(-4, -1, 8, 2)
+		if SpriteArt.on() and PeopleArt.ready() and PeopleArt.has(worn):
+			shadow = PeopleArt.under(PeopleArt.info(worn), (4 if _since_move < 0.2 else 0) + _people_facing(), Rect2(-4, -1, 9, 2))
 	elif breed == Breed.SPIRIT or breed == Breed.WRAITH:
 		shadow = Rect2(-3, -1, 6, 2)
 	elif breed == Breed.PALE_GHOST or breed == Breed.SKELETON:
@@ -857,7 +861,7 @@ func _draw_zombie(tint: Color) -> void:
 		var cell: Vector2 = info[3]
 		var src := Rect2(info[0] + Vector2(frame * cell.x, info[9][anim * 4 + f] * cell.y), cell)
 		var dst := PeopleArt.dst(info, Vector2.ZERO)
-		draw_texture_rect_region(info[6], dst, src, col)
+		draw_texture_rect_region(info[6], dst, src, col, false, false)
 		PeopleArt.draw_cloth(self, info, anim * 4 + f, frame, dst, col)
 		if not back and eyes.a > 0.0:
 			var ey := -(PeopleArt.head_y(worn) - 6.0)

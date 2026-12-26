@@ -28,6 +28,8 @@ static func run(t) -> void:
 	_keys(t)
 	_ruin_banks(t)
 	_death_graves(t)
+	_death_banks(t)
+	_last_fall(t)
 	_reads(t)
 	_none(t)
 	_battle(t)
@@ -203,6 +205,7 @@ static func _answers(t) -> void:
 		d.sanctum._priests.clear()  # (the priests' rings hold a cast at the wall off; none stands in this staging)
 		d.sanctum._rings.clear()
 		TOOLS._wreck_ram(d)
+		d.morale.ours = WarMorale.START  # (nor does our line give way: Death raises for that before it answers a tool)
 		var one: String = ROUTES.act(type, FakeBc.new(), ctx)
 		t.check(one.contains(String(c[3])), "%s at level %d, the %s staged: answers with \"%s\" (did: %s)" % [type, int(c[1]), c[2], c[3], one])
 		TOOLS._done(s)
@@ -383,3 +386,87 @@ static func _death_graves(t) -> void:
 	t.check(far.ground_pos.distance_to(one.ground_pos) > 8.0 and ROUTES.grave(ctx).distance_to(far.ground_pos) <= 1.0, "the grave is the fullest ring among Halcyon's (%s)" % str(ROUTES.grave(ctx)))
 	t.check(ROUTES.grave(ctx, 6) == Vector2.INF and ROUTES.grave(ctx, 5) != Vector2.INF, "five bodies are no grave for one who wants six")
 	TD._done(s)
+
+
+## The two keys of `type` in a real gauge, every cast made and over at once: {ctx, made}.
+static func _paying(s: Dictionary, type: String) -> Dictionary:
+	var rules: Rules = s.rules
+	rules.might = MightPool.make(6)
+	rules.loadout = PackedStringArray(GodTree.keys_for(type, 1))
+	rules._cooldowns = PackedFloat32Array([0.0, 0.0])
+	var made: Array[FxTimeline] = []
+	rules.caster = func(_sc: GDScript, _g: Vector2, _e: Dictionary) -> FxTimeline:
+		var fx := FxTimeline.new()
+		fx.finished = true
+		made.append(fx)
+		return fx
+	return {"ctx": {"rules": rules, "slots": {String(rules.loadout[0]): 0, String(rules.loadout[1]): 1}, "d": s.d, "crowd": s.crowd, "memo": {}, "mission": null}, "made": made}
+
+
+## Death, as Ruin does, spends on a lone footman, or on a raise nobody needs yet, only from a full gauge: it came to the hour our line gave way with nothing in it (Crusade War 4, Task 13).
+static func _death_banks(t) -> void:
+	var s := TD._world(1)
+	var d: CrusadeDirector = s.d
+	TD._run(s, 30.0)
+	d.bearers.clear()
+	d.priests.clear()
+	d.sanctum._priests.clear()
+	d.sanctum._rings.clear()
+	TOOLS._wreck_ram(d)
+	var rem: Remains = (s.crowd as Crowd).remains
+	rem.enabled = true
+	rem._list.clear()
+	rem.add_value(ROUTES.crusaders(d)[0].ground_pos, "", 0, true, Remains.BODY_KINDS[0])
+	var pay := _paying(s, "death")
+	var ctx: Dictionary = pay.ctx
+	var rules: Rules = ctx.rules
+	rules.might.value = rules.might.capacity - 1.0
+	ctx.memo["cast_at"] = d.elapsed
+	var did: String = ROUTES.act("death", FakeBc.new(), ctx)
+	t.check(did == "" and (pay.made as Array).is_empty(), "Death keeps its Might while the gauge is not full and our line stands (did: %s)" % did)
+	ctx.memo["cast_at"] = d.elapsed - ROUTES.DEATH_QUIET
+	did = ROUTES.act("death", FakeBc.new(), ctx)
+	t.check(did.begins_with("death mark a footman") and is_equal_approx(float(ctx.memo.cast_at), d.elapsed), "but it does not sit silent for longer than %.0f s (did: %s)" % [ROUTES.DEATH_QUIET, did])
+	rules._cooldowns = PackedFloat32Array([0.0, 0.0])
+	rules.might.value = rules.might.capacity - 1.0
+	d.elapsed = ROUTES.LATE_RAISE_FROM + 1.0
+	d.morale.ours = ROUTES.LATE_RAISE_BELOW - 1.0
+	did = ROUTES.act("death", FakeBc.new(), ctx)
+	t.check(did.begins_with("raise the fallen"), "and raises with it once our line gives way (did: %s)" % did)
+	rules._cooldowns = PackedFloat32Array([0.0, 0.0])
+	rules.might.value = rules.might.capacity
+	ctx.memo.erase("foot_mark")
+	d.elapsed = 40.0
+	d.morale.ours = WarMorale.START
+	did = ROUTES.act("death", FakeBc.new(), ctx)
+	t.check(did.begins_with("death mark a footman"), "from a full gauge, which would gain nothing, it marks the foremost footman (did: %s)" % did)
+	TD._done(s)
+	for fx in pay.made:
+		fx.free()
+
+
+## Passage keeps the windfall that ends Halcyon for wave 3, before which his spirit cannot break, and spends it on his host then (Crusade War 4, Task 13).
+static func _last_fall(t) -> void:
+	var s := TD._world(1)
+	var d: CrusadeDirector = s.d
+	TD._run(s, 30.0)
+	var pay := _paying(s, "passage")
+	var ctx: Dictionary = pay.ctx
+	ctx.slots.erase("skylift")
+	d.elapsed = CrusadeDirector.KNIGHTS_AT - 40.0
+	d.morale.theirs = 1.0
+	t.check(ROUTES.act("passage", FakeBc.new(), ctx).contains("windfall"), "with wave 3 further off than the windfall takes to come back Passage casts it")
+	(ctx.rules as Rules)._cooldowns = PackedFloat32Array([0.0, 0.0])
+	d.elapsed = CrusadeDirector.KNIGHTS_AT - 5.0
+	t.check(ROUTES.act("passage", FakeBc.new(), ctx) == "", "right before wave 3 the one that ends Halcyon is kept")
+	d.morale.theirs = ROUTES.LAST_FALL + 1.0
+	d.ram.ground_pos.x = 0.0
+	t.check(ROUTES.act("passage", FakeBc.new(), ctx).contains("windfall"), "but not while he has more spirit than one takes")
+	(ctx.rules as Rules)._cooldowns = PackedFloat32Array([0.0, 0.0])
+	d.morale.theirs = 1.0
+	d.morale.theirs_floor = 0.0
+	var did: String = ROUTES.act("passage", FakeBc.new(), ctx)
+	t.check(did.contains("the last of Halcyon's spirit"), "and with his spirit unlocked it goes to his host before an engine (did: %s)" % did)
+	TD._done(s)
+	for fx in pay.made:
+		fx.free()

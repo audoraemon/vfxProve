@@ -172,11 +172,19 @@ func mouse_screen() -> Vector2:
 	return WorldView.mouse_in_view(self)
 
 
+## Whether this run's flags have been asked how people walk (Person.smooth).
+var _asked := false
+
+
 func _process(_delta: float) -> void:
 	ctx.lights.ambient = base_ambient * (1.0 - ctx.impact.dim_level() * 0.85)
 	var size := sim_view_size()
 	Person.view = Rect2(camera.get_screen_center_position() - size * 0.5, size).grow(VIEW_MARGIN)
 	Structure.view = Person.view
+	Person.smooth = Person.smooth_allowed(OS.get_cmdline_user_args()) if not _asked else Person.smooth
+	_asked = true
+	var vp := get_viewport()
+	DummyEnemy.screen_px = (vp.get_final_transform() * vp.get_canvas_transform()).get_scale().x if Person.smooth else 1.0
 
 
 ## Full-screen flash of `color` that fades out over `seconds`.

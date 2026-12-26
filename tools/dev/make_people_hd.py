@@ -299,7 +299,53 @@ def breathing(rot):
     return [rot, rot, down, down]
 
 
+# The moves in which a foot is always on the ground: each picture stands on it. The others may leave it for a moment (a run, a jump of fright), but
+# not from their first picture to their last.
+GROUNDED = {"walk", "lurch", "talk", "work", "pray", "point", "lookup", "cower", "stumble"}
+
+
+def grounded(design, state, frames):
+    """The frames with the feet on the ground: the clips are drawn on canvases of their own, and some came out a pixel or two high, so that the figure
+    floated over its shadow (child_a's whole walk: the user saw it, 2026-12-26). A big figure's clip is left as it is: a horse leaves the ground."""
+    if design in BIG["designs"] or not frames:
+        return frames
+    gaps = [max(FOOT[1] - bbox(f)[3], 0) if bbox(f) else 0 for f in frames]
+    if max(gaps) > 3 or state in ("death", "getup"):
+        return frames
+    out = []
+    for f, gap in zip(frames, gaps):
+        down = gap if state in GROUNDED else min(gaps)
+        moved = Image.new("RGBA", f.size, (0, 0, 0, 0))
+        moved.paste(f, (0, down))
+        out.append(moved if down else f)
+    return out
+
+
+def feet_of(frame, foot):
+    """The middle of the feet (what is drawn of the lowest four rows, or ten of a horse) against the foot point, in pixels to the right of it."""
+    box = bbox(frame)
+    low = bbox(frame.crop((0, box[3] - (4 if frame.width == CELL else 10), frame.width, box[3])))
+    return (low[0] + low[2]) / 2 - foot[0]
+
+
+def stands(design, frames, foot):
+    """What a design's shadow is laid by (PeopleArt.under): where the feet are in each move and facing (ANIMS index * 4 + facing), and how wide the
+    shadow is. A figure lying down, and a move it has not, take its idle's."""
+    feet = []
+    for state in ANIMS:
+        for d in DIRS:
+            of = frames.get((state, d)) if state not in ("death", "getup") else None
+            each = sorted(feet_of(f, foot) for f in of or frames[("idle", d)])
+            middle = (each[len(each) // 2] + each[(len(each) - 1) // 2]) / 2
+            feet.append(round(max(-4.0, min(4.0, middle)), 2))
+    return {"feet": feet, "under": 22 if design in BIG["designs"] else 9 if design.startswith("child") else 12}
+
+
 def own_frames(design, state, d):
+    return grounded(design, state, drawn_frames(design, state, d))
+
+
+def drawn_frames(design, state, d):
     root = place_of(design)[0]
     if state == "idle" and not (root / design / "idle").is_dir():
         return breathing(rotation(design, d))
@@ -451,7 +497,7 @@ def pack():
         k = slots[design]
         x, y = (k % ACROSS) * 2 * block_w, (k // ACROSS) * block_h
         block, sil = (x, y), (x + block_w, y)
-        counts, own = {}, 0
+        counts, own, all_frames = {}, 0, {}
         for si, state in enumerate(ANIMS if (FRAMES / design / "push").is_dir() else PACKED):
             drawn = [own_frames(design, state, d) for d in DIRS]
             if all(drawn):
@@ -459,6 +505,7 @@ def pack():
             counts[state] = {}
             for dj, d in enumerate(DIRS):
                 frames = (drawn[dj] if all(drawn) else stand_in(design, state, d))[:COLS]
+                all_frames[(state, d)] = frames
                 for fi, f in enumerate(frames):
                     f = dressed(design, f)
                     at = (fi * CELL, (si * 4 + dj) * CELL)
@@ -470,7 +517,7 @@ def pack():
         bb = bbox(rotation(design, "south-east"))
         old = today.get(design)
         manifest["designs"][design] = {"block": list(block), "sil": list(sil), "foot": list(FOOT), "frames": counts, "own": own,
-                                       "taller": max(0, (bb[3] - bb[1]) - 17) if old else 0}
+                                       "taller": max(0, (bb[3] - bb[1]) - 17) if old else 0, **stands(design, all_frames, FOOT)}
         if design in WAR["host"] + WAR["militia"]:
             manifest["designs"][design]["size"] = WAR["size"]
         print("packed", design, "own", [a for i, a in enumerate(ANIMS) if own >> i & 1], "taller", manifest["designs"][design]["taller"])
@@ -496,7 +543,7 @@ def pack_big():
     out = {"cell": [size, size], "designs": {}, "white": [0, block_h]}
     for k, design in enumerate(designs):
         block, sil = (k * 2 * block_w, 0), ((k * 2 + 1) * block_w, 0)
-        counts, own = {}, 0
+        counts, own, all_frames = {}, 0, {}
         for si, state in enumerate(rows):
             drawn = [own_frames(design, state, d) for d in DIRS]
             if all(drawn):
@@ -504,6 +551,7 @@ def pack_big():
             counts[state] = {}
             for dj, d in enumerate(DIRS):
                 frames = (drawn[dj] if all(drawn) else stand_in(design, state, d))[:COLS]
+                all_frames[(state, d)] = frames
                 for fi, f in enumerate(frames):
                     f = dressed(design, f)
                     at = (fi * size, (si * 4 + dj) * size)
@@ -516,7 +564,7 @@ def pack_big():
             counts.setdefault(state, counts["idle"])
         about = BIG["designs"][design]
         out["designs"][design] = {"block": list(block), "sil": list(sil), "foot": list(foot), "frames": counts, "own": own, "rows": rows,
-                                  "taller": about["tall"] - 17, "size": about["size"]}
+                                  "taller": about["tall"] - 17, "size": about["size"], **stands(design, all_frames, foot)}
         print("packed", design, "own", [a for i, a in enumerate(ANIMS) if own >> i & 1])
     atlas.paste(Image.new("RGBA", (8, 8), (255, 255, 255, 255)), (0, block_h))
     atlas.save(HD / "big.png")

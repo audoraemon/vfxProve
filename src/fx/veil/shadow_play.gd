@@ -332,7 +332,7 @@ class Edge extends Node2D:
 			return
 		var c := Color(VeilParts.SILVER, 0.85)
 		for d: Vector2 in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
-			draw_texture_rect_region(person.drawn_atlas, Rect2(person.drawn_dst.position + d, person.drawn_dst.size), sil, c)
+			draw_texture_rect_region(person.drawn_atlas, Rect2(person.drawn_dst.position + d, person.drawn_dst.size), sil, c, false, false)
 
 
 ## Where the person stood when the shadow rose: his silhouette lying on its side, faint, for the god's eyes.
@@ -350,7 +350,7 @@ class Mark extends Node2D:
 		if _sil.size == Vector2.ZERO or _dst.size == Vector2.ZERO:
 			return
 		draw_set_transform(Vector2.ZERO, -PI * 0.5, Vector2.ONE)
-		draw_texture_rect_region(_atlas, _dst, _sil, Color(VeilParts.VEIL, ShadowPlayFx.MARK_A))
+		draw_texture_rect_region(_atlas, _dst, _sil, Color(VeilParts.VEIL, ShadowPlayFx.MARK_A), false, false)
 
 
 ## The white silhouette frame of what `p` drew last (PeopleArt's silhouette block sits beside the frame's), or an empty rect.

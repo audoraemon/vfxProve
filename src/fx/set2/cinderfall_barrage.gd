@@ -1,4 +1,5 @@
 extends FxTimeline
+const BPX69 := preload("res://src/core/bench_prof.gd")
 ## Cinderfall Barrage: magma sigil, quake and glowing ground cracks -> a colossal volcano (PixelLab sprite) thrusts
 ## out of the ground -> the crater launches giant fire stones -> they rain across the area, bursting into fire ->
 ## the volcano sinks back into a smoking crater, leaving burning lava pools, glowing cracks, smoke and embers.
@@ -75,6 +76,12 @@ class Volcano:
 		material = _mat
 
 	func _process(delta: float) -> void:
+		var t__ := BPX69.begin()
+		_process__raw(delta)
+		BPX69.add(&"p:cinderfall_barrage/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		_time += delta
 		_mat.set_shader_parameter(&"u_time", _time)
 		_mat.set_shader_parameter(&"heat", heat)
@@ -92,6 +99,13 @@ class Volcano:
 		return 0.0 if g >= EMERGE else (1.0 - g / EMERGE) * (BOTTOM_Y - MOUND_TOP + 4.0) * SCALE
 
 	func _draw() -> void:
+		var t__ := BPX69.begin()
+		_draw__raw()
+		BPX69.add(&"d:cinderfall_barrage/in", t__)
+		BPX69.count(&"nd:cinderfall_barrage/in")
+
+
+	func _draw__raw() -> void:
 		var g := _grown()
 		if g <= 0.001:
 			return
@@ -139,6 +153,12 @@ class LavaPool:
 	var _time := 0.0
 
 	func _process(delta: float) -> void:
+		var t__ := BPX69.begin()
+		_process__raw(delta)
+		BPX69.add(&"p:cinderfall_barrage/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		_time += delta
 		if light != null and is_instance_valid(light):
 			light.set_param("intensity", fade * (0.8 + 0.2 * sin(_time * 9.0)))
@@ -160,10 +180,23 @@ class FireStone:
 			_rock.append(Vector2(cos(a), sin(a) * 0.85) * size * (0.75 + 0.25 * fposmod(sin(seed * 7.0 + k * 1.3) * 91.7, 1.0)))
 
 	func _process(delta: float) -> void:
+		var t__ := BPX69.begin()
+		_process__raw(delta)
+		BPX69.add(&"p:cinderfall_barrage/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		_time += delta
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX69.begin()
+		_draw__raw()
+		BPX69.add(&"d:cinderfall_barrage/in", t__)
+		BPX69.count(&"nd:cinderfall_barrage/in")
+
+
+	func _draw__raw() -> void:
 		var fwd := dir.normalized()
 		var back := -fwd
 		var side := back.orthogonal()

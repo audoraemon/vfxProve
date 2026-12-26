@@ -1,5 +1,6 @@
 class_name WarSound
 extends Node
+const BPX170 := preload("res://src/core/bench_prof.gd")
 ## The Crusade's sound (Crusade War Task 11; look and listen only, the battle never reads it): the director's `cue` signal mapped to
 ## existing catalog cues (Sfx.CATALOG; no new sound file, so nothing here brings a licence of its own), plus one melee bed.
 ## The march starts with a fanfare, the knights' charge thunders in from the flank, a bearer's fall rings, a priest's chant is heard
@@ -149,6 +150,12 @@ static func bed(n: int) -> Array:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX170.begin()
+	_process__raw(delta)
+	BPX170.add(&"p:war_sound", t__)
+
+
+func _process__raw(delta: float) -> void:
 	var d := _director()
 	if d == null or d.benching or d.phase != CrusadeDirector.Phase.BATTLE:
 		return

@@ -1,5 +1,6 @@
 class_name UnseenHourFx
 extends FxTimeline
+const BPX65 := preload("res://src/core/bench_prof.gd")
 ## Unseen Hour (Veil, Tier III): a patch of the town nobody can see into. T_FALL after the cast, and for VEIL_TIME,
 ## nothing within RADIUS of the click is seen (Crowd.veil()): a power cast there raises no alarm and nobody looks up
 ## at it, a death or a collapse there brings no one and is not counted against the god, no danger there is marked,
@@ -205,6 +206,12 @@ class Hem extends Node2D:
 	var fx: UnseenHourFx
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX65.begin()
+		_process__raw(_delta)
+		BPX65.add(&"p:unseen_hour/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		# Its cast freed outright (outside the tree, no _exit_tree): it goes too.
 		if not is_instance_valid(fx) or fx.t > fx.duration:
 			queue_free()
@@ -212,6 +219,13 @@ class Hem extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX65.begin()
+		_draw__raw()
+		BPX65.add(&"d:unseen_hour/in", t__)
+		BPX65.count(&"nd:unseen_hour/in")
+
+
+	func _draw__raw() -> void:
 		# The blanket's shadow: a soft dark disc that follows its spread and thins as it lifts.
 		var sh := clampf(fx.t / 0.3, 0.0, 1.0) * (1.0 - fx.lifting())
 		if sh > 0.0:
@@ -291,6 +305,12 @@ class Blanket extends Node2D:
 				_idx.append_array([a + i, b + i, b + j, a + i, b + j, a + j])
 
 	func _process(delta: float) -> void:
+		var t__ := BPX65.begin()
+		_process__raw(delta)
+		BPX65.add(&"p:unseen_hour/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		# Its cast freed outright (outside the tree, no _exit_tree): it goes too.
 		if not is_instance_valid(fx) or fx.t > fx.duration:
 			queue_free()
@@ -329,6 +349,13 @@ class Blanket extends Node2D:
 		return z
 
 	func _draw() -> void:
+		var t__ := BPX65.begin()
+		_draw__raw()
+		BPX65.add(&"d:unseen_hour/in", t__)
+		BPX65.count(&"nd:unseen_hour/in")
+
+
+	func _draw__raw() -> void:
 		var a := clampf(fx.t / 0.25, 0.0, 1.0) * (1.0 - fx.lifting())
 		if a <= 0.0:
 			return

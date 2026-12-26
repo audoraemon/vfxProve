@@ -1,5 +1,6 @@
 class_name EraseFx
 extends FxTimeline
+const BPX49 := preload("res://src/core/bench_prof.gd")
 ## Erasing Distance (Decree, Tier III; spec 5.5; review R4): the distance along a dragged line is erased, and everything
 ## on it is folded back into where it starts. The line runs from the press (origin) along the drag (extra "dir"), as
 ## long as the drag (extra "to"), clamped to MIN_LEN..MAX_LEN; DEFAULT_LEN when no end is given (the sandbox, scripted
@@ -694,6 +695,12 @@ class Seam extends Node2D:
 			k += 1
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX49.begin()
+		_process__raw(_delta)
+		BPX49.add(&"p:erasing_distance/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		queue_redraw()
 
 	## Where a ground point of the line (`along`, `across`) is drawn while the fold is `k` shut: drawn in to the press.
@@ -701,6 +708,13 @@ class Seam extends Node2D:
 		return fx.origin + fx.dir * along * (1.0 - k) + fx.dir.orthogonal() * across * (1.0 - 0.7 * k)
 
 	func _draw() -> void:
+		var t__ := BPX49.begin()
+		_draw__raw()
+		BPX49.add(&"d:erasing_distance/in", t__)
+		BPX49.count(&"nd:erasing_distance/in")
+
+
+	func _draw__raw() -> void:
 		var now := fx.t
 		var open := clampf(now / (T_SEAM * 0.85), 0.0, 1.0)
 		var shut := now >= T_SEAM + T_FOLD
@@ -747,9 +761,22 @@ class Doors extends Node2D:
 	var fx: EraseFx
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX49.begin()
+		_process__raw(_delta)
+		BPX49.add(&"p:erasing_distance/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX49.begin()
+		_draw__raw()
+		BPX49.add(&"d:erasing_distance/in", t__)
+		BPX49.count(&"nd:erasing_distance/in")
+
+
+	func _draw__raw() -> void:
 		if not fx.seams_open():
 			return
 		var since := fx.t - (T_SEAM + T_FOLD + T_SNAP)

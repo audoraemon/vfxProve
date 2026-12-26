@@ -1,5 +1,6 @@
 class_name Targeting
 extends Node2D
+const BPX98 := preload("res://src/core/bench_prof.gd")
 ## Aiming: which slot is picked, the area it would cover drawn on the ground, and the click or drag that turns
 ## into a cast. A child of Battlefield.ground_plane, so it draws in ground units and its circles come out as
 ## the right iso ellipses. It knows nothing about the mouse: Mission hands it ground positions, which is also
@@ -1233,6 +1234,12 @@ func _on_cast_made(from_slot: int, key: String, at: Vector2) -> void:
 
 
 func _process(_delta: float) -> void:
+	var t__ := BPX98.begin()
+	_process__raw(_delta)
+	BPX98.add(&"p:targeting", t__)
+
+
+func _process__raw(_delta: float) -> void:
 	if slot >= 0:
 		_look_only(_watch_ready)
 
@@ -1251,6 +1258,13 @@ func ring_stale() -> bool:
 
 
 func _draw() -> void:
+	var t__ := BPX98.begin()
+	_draw__raw()
+	BPX98.add(&"d:targeting", t__)
+	BPX98.count(&"nd:targeting")
+
+
+func _draw__raw() -> void:
 	_look_only(_draw_aim)
 
 

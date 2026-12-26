@@ -1,5 +1,6 @@
 class_name TempestFx
 extends FxTimeline
+const BPX68 := preload("res://src/core/bench_prof.gd")
 ## Wrath of the Sky (Ruin, Tier V; key tempest): a storm over the whole town. It gathers for T_GATHER -- clouds roll in, the light goes, the
 ## wind rises, sheet lightning flickers in the ceiling, and the calm look up (the cast's danger lands at the first
 ## bolt) -- then for STORM_TIME it rains, and every VOLLEY_EVERY a volley of VOLLEY bolts falls, VOLLEY_GAP apart,
@@ -350,12 +351,25 @@ class Dim extends Node2D:
 	var fx: TempestFx
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX68.begin()
+		_process__raw(_delta)
+		BPX68.add(&"p:tempest/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		if fx.t >= fx.duration:
 			queue_free()
 			return
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX68.begin()
+		_draw__raw()
+		BPX68.add(&"d:tempest/in", t__)
+		BPX68.count(&"nd:tempest/in")
+
+
+	func _draw__raw() -> void:
 		var a := fx.darkness()
 		if a <= 0.0:
 			return

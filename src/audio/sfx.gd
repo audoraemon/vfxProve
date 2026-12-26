@@ -1,5 +1,6 @@
 class_name Sfx
 extends Node
+const BPX5 := preload("res://src/core/bench_prof.gd")
 ## Cue catalog + pooled positional playback. Effects call play() with a ground position.
 
 const BUS := &"SFX"
@@ -783,6 +784,12 @@ func stop_all(prefix: String) -> void:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX5.begin()
+	_process__raw(delta)
+	BPX5.add(&"p:sfx", t__)
+
+
+func _process__raw(delta: float) -> void:
 	_clock += delta
 	if not _after.is_empty():
 		var due: Array = []

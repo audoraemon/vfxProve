@@ -1,5 +1,6 @@
 class_name DivineSchismFx
 extends FxTimeline
+const BPX58 := preload("res://src/core/bench_prof.gd")
 ## Divine Schism (Dominion, Tier 5): the god rewrites loyalty. The people of a region REGION round the click, nearest
 ## first up to MAX_FIGHTERS, are set on two sides (Person.side: 1 white-gold, 2 crimson), each wearing its mark, and
 ## each sure the other is the enemy: they fight it (Person.fight(), FightRule.OTHER_SIDE) as what they are -- a
@@ -587,9 +588,22 @@ class Fissure extends Node2D:
 			points.append(fx.origin + along * k * SIGIL_R + across * rng.randf_range(-0.35, 0.35) * (1.0 - absf(k) * 0.6))
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX58.begin()
+		_process__raw(_delta)
+		BPX58.add(&"p:divine_schism/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX58.begin()
+		_draw__raw()
+		BPX58.add(&"d:divine_schism/in", t__)
+		BPX58.count(&"nd:divine_schism/in")
+
+
+	func _draw__raw() -> void:
 		var since := fx.t - T_BREAK
 		var a := clampf(minf(since / 0.15, (fx.duration - fx.t) / FISSURE_FADE), 0.0, 1.0)
 		if a <= 0.0:
@@ -606,9 +620,22 @@ class Threads extends Node2D:
 	var fx: DivineSchismFx
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX58.begin()
+		_process__raw(_delta)
+		BPX58.add(&"p:divine_schism/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX58.begin()
+		_draw__raw()
+		BPX58.add(&"d:divine_schism/in", t__)
+		BPX58.count(&"nd:divine_schism/in")
+
+
+	func _draw__raw() -> void:
 		for id: int in fx._joined:
 			var k := 1.0 - (fx.t - float(fx._joined[id])) / THREAD_SECONDS
 			if k <= 0.0:
@@ -624,6 +651,13 @@ class Debug extends Node2D:
 	var fx: DivineSchismFx
 
 	func _draw() -> void:
+		var t__ := BPX58.begin()
+		_draw__raw()
+		BPX58.add(&"d:divine_schism/in", t__)
+		BPX58.count(&"nd:divine_schism/in")
+
+
+	func _draw__raw() -> void:
 		var c := Iso.ground_to_screen(fx.origin)
 		var axes := Iso.radius_to_screen(fx.lv_region)
 		var pts := PackedVector2Array()

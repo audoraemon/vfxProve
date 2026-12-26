@@ -1,5 +1,6 @@
 class_name CloakOfNightFx
 extends FxTimeline
+const BPX84 := preload("res://src/core/bench_prof.gd")
 ## Cloak of Night (Veil, Tier 2; spec 5.4): the MOST people nearest the click within MARK_R (3 within 2 in the light, 8 within 4
 ## in the dark: VeilRules.SIZES; nearest first, a tie by instance id: no luck) are hidden from the watch for SPAN seconds. Each
 ## carries Person.statuses[&"cloak"] = the seconds left, which this cast counts down and takes off at zero (or when it is cut
@@ -221,6 +222,12 @@ class CloakShimmer extends Node2D:
 			_head = PeopleArt.head_y(design)
 
 	func _process(delta: float) -> void:
+		var t__ := BPX84.begin()
+		_process__raw(delta)
+		BPX84.add(&"p:cloak_of_night/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		var fx := _fx()
 		var who := _who()
 		if fx == null or who == null or not fx._keeps(who):
@@ -232,6 +239,13 @@ class CloakShimmer extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX84.begin()
+		_draw__raw()
+		BPX84.add(&"d:cloak_of_night/in", t__)
+		BPX84.count(&"nd:cloak_of_night/in")
+
+
+	func _draw__raw() -> void:
 		var fx := _fx()
 		var who := _who()
 		if fx == null or who == null or not fx._keeps(who):

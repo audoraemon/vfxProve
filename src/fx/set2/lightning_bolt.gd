@@ -1,5 +1,6 @@
 class_name LightningBolt
 extends Node2D
+const BPX78 := preload("res://src/core/bench_prof.gd")
 ## Jagged lightning bolt between two screen points with forked branches.
 ## Layers: wide dim glow strokes, bright colored strokes, white core (wider on thick bolts). The shape comes from
 ## midpoint displacement (a big wander with finer jags on top) and re-rolls every `jitter_every` seconds.
@@ -23,6 +24,12 @@ var _forks: Array[PackedVector2Array] = []
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX78.begin()
+	_process__raw(delta)
+	BPX78.add(&"p:lightning_bolt", t__)
+
+
+func _process__raw(delta: float) -> void:
 	_age += delta
 	if _age >= life:
 		queue_free()
@@ -69,6 +76,13 @@ func _jag(a: Vector2, b: Vector2, segs: int, amp: float) -> PackedVector2Array:
 
 
 func _draw() -> void:
+	var t__ := BPX78.begin()
+	_draw__raw()
+	BPX78.add(&"d:lightning_bolt", t__)
+	BPX78.count(&"nd:lightning_bolt")
+
+
+func _draw__raw() -> void:
 	if _main.size() < 2:
 		return
 	var outer := Color(glow.darkened(0.2), 0.45)

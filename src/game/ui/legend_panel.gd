@@ -1,5 +1,6 @@
 class_name LegendPanel
 extends Control
+const BPX142 := preload("res://src/core/bench_prof.gd")
 ## The legend of marks (v0.11.1, spec §4): H opens it over a mission, page 1 "WHAT THE MARKS MEAN" (the HUD's colours, with this
 ## night's own tags listed beside them), H again page 2 "OVER HEADS AND ON THE HUD", H again page 3 "WHAT YOUR POWERS DO" (the mission verbs and the powers that do them), H once more closes it; Esc closes it at once.
 ## The night waits while it is open (Mission freezes itself), so this node runs whatever the mission's state and takes H and
@@ -207,6 +208,13 @@ static func night_rows(tags: Array[MapTag]) -> Array:
 # --- drawing ---------------------------------------------------------------
 
 func _draw() -> void:
+	var t__ := BPX142.begin()
+	_draw__raw()
+	BPX142.add(&"d:legend_panel", t__)
+	BPX142.count(&"nd:legend_panel")
+
+
+func _draw__raw() -> void:
 	if page == 0:
 		return
 	var area := size if size.x > 1.0 and size.y > 1.0 else UiScale.area()

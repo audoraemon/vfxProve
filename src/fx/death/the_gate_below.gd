@@ -1,5 +1,6 @@
 class_name TheGateBelowFx
 extends FxTimeline
+const BPX40 := preload("res://src/core/bench_prof.gd")
 ## The Gate Below (Death, Tier IV; spec 5.5): a click, and the ground itself tears open there: a dark rift that fills the
 ## ring (its jagged lip about EDGE, R33), cracked out to PIT_R (the reach) and strewn with bone, drawn in ground units on the
 ## ground layer (Rift; ruling R8), so it keeps its proportions at every zoom. It opens out of a slit over T_OPEN and closes
@@ -555,6 +556,12 @@ class Rift extends Node2D:
 			_chips.append([Vector2.from_angle(a) * r, i % BONE_CHIPS.size(), 1.0 + float(i % 3)])
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX40.begin()
+		_process__raw(_delta)
+		BPX40.add(&"p:the_gate_below/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		queue_redraw()
 
 	## `p` as the rift stands at openness `e`: along the screen's width it opens from 0.3 of its size, down it from 0.05.
@@ -564,6 +571,13 @@ class Rift extends Node2D:
 		return along * p.dot(along) * lerpf(0.3, 1.0, e) + across * p.dot(across) * lerpf(0.05, 1.0, e)
 
 	func _draw() -> void:
+		var t__ := BPX40.begin()
+		_draw__raw()
+		BPX40.add(&"d:the_gate_below/in", t__)
+		BPX40.count(&"nd:the_gate_below/in")
+
+
+	func _draw__raw() -> void:
 		if not is_instance_valid(fx):
 			return
 		var k := fx.open_k(fx.t)
@@ -633,6 +647,12 @@ class Arm extends Node2D:
 			pull_at = now
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX40.begin()
+		_process__raw(_delta)
+		BPX40.add(&"p:the_gate_below/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		if not is_instance_valid(fx):
 			return
 		if (pull_at >= 0.0 and fx.t > pull_at + ARM_PULL + ARM_SINK) or (loop and fx.t > fx.lv_span + CLOSE):
@@ -641,6 +661,13 @@ class Arm extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX40.begin()
+		_draw__raw()
+		BPX40.add(&"d:the_gate_below/in", t__)
+		BPX40.count(&"nd:the_gate_below/in")
+
+
+	func _draw__raw() -> void:
 		if _tex == null or not is_instance_valid(fx):
 			return
 		if loop:

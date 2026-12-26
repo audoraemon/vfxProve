@@ -1,5 +1,6 @@
 class_name ResultsScreen
 extends Node
+const BPX145 := preload("res://src/core/bench_prof.gd")
 ## Results (spec §5): the ending in gold for a win or red for a loss, the big rank letter, the score, NEW BEST!
 ## when it is one, the stat table with what each line was worth, and Replay / Change powers / Missions. A mission
 ## without a score (v0.08: The Warning) shows its goal and bonus ticked or crossed, the time and "Solved by" instead.
@@ -222,6 +223,12 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Runs the Divine Power bar and the level flashes (god P1, spec §9.2); it stops once they are over.
 func _process(delta: float) -> void:
+	var t__ := BPX145.begin()
+	_process__raw(delta)
+	BPX145.add(&"p:results_screen", t__)
+
+
+func _process__raw(delta: float) -> void:
 	_t += delta
 	if _ui != null:
 		_ui.queue_redraw()

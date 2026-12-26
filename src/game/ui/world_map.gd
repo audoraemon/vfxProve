@@ -1,5 +1,6 @@
 class_name WorldMap
 extends Node
+const BPX153 := preload("res://src/core/bench_prof.gd")
 ## The World Map (World Map + Conquer Progress, Task 5): the page between the Chamber's table and Prepare. Six spots (WorldLayout): the two towns
 ## the god can go to, and four sealed ones. A town shows its people's percent; a town not yet opened says what opens it. Arrows or the mouse
 ## choose, Enter or the Descend button goes down, Esc or Back returns. Whether the god can descend is HubStatus's word.
@@ -375,6 +376,12 @@ func _pose(u: float) -> void:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX153.begin()
+	_process__raw(delta)
+	BPX153.add(&"p:world_map", t__)
+
+
+func _process__raw(delta: float) -> void:
 	_t += delta
 	if _demo:
 		_run_demo(delta)
@@ -1411,6 +1418,12 @@ class Warm extends Control:
 	var _waited := 0.0
 
 	func _process(delta: float) -> void:
+		var t__ := BPX153.begin()
+		_process__raw(delta)
+		BPX153.add(&"p:world_map/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		_waited += delta
 		if _shown == 0:
 			for name: String in WorldMap.PIECES:
@@ -1425,6 +1438,13 @@ class Warm extends Control:
 			get_parent().queue_free()
 
 	func _draw() -> void:
+		var t__ := BPX153.begin()
+		_draw__raw()
+		BPX153.add(&"d:world_map/in", t__)
+		BPX153.count(&"nd:world_map/in")
+
+
+	func _draw__raw() -> void:
 		if _shown == 0:
 			return
 		var faint := Color(1.0, 1.0, 1.0, 0.004)

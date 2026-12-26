@@ -1,5 +1,6 @@
 class_name WarMarks
 extends Node2D
+const BPX165 := preload("res://src/core/bench_prof.gd")
 ## The War Field's side marks (Crusade War spec 10.1, CW30-CW32): one node, one `_draw` a frame, below the figures and above the ground.
 ## Every squad has a ground ring and a pennant in its side's colour (gold for Halcyon, the god's for ours); a figure away from its squad
 ## (the Champion, a priest, a bearer, the Prophet, the ram, a straggler over WarSquad.STRAGGLE) carries its own ring; a turned or raised
@@ -263,7 +264,7 @@ func _collect() -> void:
 		var col := WarPalette.side_colour(s.side)
 		var ours := s.side == WarSquad.SIDE_OURS
 		var high := WarWallWalk.on_walk(c)  # (Crusade War 4 A4 fix 1: men up on the wall walk have no mark: drawn on the ground it lay on the plaza at the foot of the wall, under nobody)
-		if (not s.in_battalion() or s.solo_block) and not high:  # a block's member has no ring or pennant of its own: the block's one banner (WarBanners) is its mark (CW2 round 2); a column of one squad on the road keeps its own (CW4)
+		if (not s.in_battalion() or s.solo_block) and not s.in_company() and not high:  # a block's member has no ring or pennant of its own: the block's one banner (WarBanners) is its mark (CW2 round 2), and so is a company's; a column of one squad on the road keeps its own (CW4)
 			_ring_pos.append(Iso.ground_to_screen(c))
 			_ring_px.append(RING_PX_SQUAD)
 			_ring_col.append(col)
@@ -329,6 +330,12 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX165.begin()
+	_process__raw(delta)
+	BPX165.add(&"p:war_marks", t__)
+
+
+func _process__raw(delta: float) -> void:
 	step(delta)
 	queue_redraw()
 
@@ -352,6 +359,13 @@ class WallOver:
 	var marks: WarMarks
 
 	func _draw() -> void:
+		var t__ := BPX165.begin()
+		_draw__raw()
+		BPX165.add(&"d:war_marks/in", t__)
+		BPX165.count(&"nd:war_marks/in")
+
+
+	func _draw__raw() -> void:
 		draw_set_transform(Vector2(0.0, -WarWallWalk.WALK_H))
 		marks._draw_shadows(self, true)
 
@@ -381,6 +395,13 @@ func _draw_shadows(c: CanvasItem, wall: bool) -> void:
 
 
 func _draw() -> void:
+	var t__ := BPX165.begin()
+	_draw__raw()
+	BPX165.add(&"d:war_marks", t__)
+	BPX165.count(&"nd:war_marks")
+
+
+func _draw__raw() -> void:
 	_collect()
 	var z := _zoom()
 	if not _shadow_at.is_empty():

@@ -1,5 +1,6 @@
 class_name WarScars
 extends Node2D
+const BPX168 := preload("res://src/core/bench_prof.gd")
 ## The battle's scars (Crusade War polish, lane B): a decal layer that builds up through the battle and stays, so the field at 3:00 is not the field at 0:00.
 ##   - trampled ground: the march paths and the fighting grounds churn to dark mud, cell by cell (CELL), the more feet the darker;
 ##   - bodies: every fallen figure lies on after the town's Remains lets it go (Remains keeps one LIFE seconds; here it is kept for good, as its last death pose);
@@ -80,6 +81,13 @@ class Layer extends Node2D:
 	var kind: StringName
 
 	func _draw() -> void:
+		var t__ := BPX168.begin()
+		_draw__raw()
+		BPX168.add(&"d:war_scars/in", t__)
+		BPX168.count(&"nd:war_scars/in")
+
+
+	func _draw__raw() -> void:
 		scars._draw_layer(self)
 
 
@@ -194,6 +202,12 @@ func _sink() -> void:
 # --- the tick --------------------------------------------------------------------------------------------------------------------------
 
 func _process(delta: float) -> void:
+	var t__ := BPX168.begin()
+	_process__raw(delta)
+	BPX168.add(&"p:war_scars", t__)
+
+
+func _process__raw(delta: float) -> void:
 	_clock += delta
 	_acc += delta
 	if _ended:

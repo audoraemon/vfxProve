@@ -1,5 +1,6 @@
 class_name WillOWisp
 extends FxTimeline
+const BPX33 := preload("res://src/core/bench_prof.gd")
 ## Will-o'-Wisp (v0.06): a pale light hovers at the aim for WISP_TIME. Up to LURE_MAX citizens within LURE_REACH who
 ## are going about their day, watching, recovering or regrouping -- nearest first -- walk to it and stand staring in
 ## a loose ring (Person.lure()), then go back to their day. No danger and no alarm: curiosity. Gather a crowd, then
@@ -372,6 +373,13 @@ func _fx_process(delta: float) -> void:
 
 
 func _draw() -> void:
+	var t__ := BPX33.begin()
+	_draw__raw()
+	BPX33.add(&"d:will_o_wisp", t__)
+	BPX33.count(&"nd:will_o_wisp")
+
+
+func _draw__raw() -> void:
 	var fade := _fade()
 	var at := Iso.ground_to_screen(light_at) + Vector2(0, -14.0 + sin(t * 2.2) * 2.0)
 	var flick := 0.85 + 0.15 * sin(t * 17.0) * sin(t * 5.3)

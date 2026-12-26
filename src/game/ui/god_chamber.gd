@@ -1,5 +1,6 @@
 class_name GodChamber
 extends Node
+const BPX137 := preload("res://src/core/bench_prof.gd")
 ## The God's Chamber (spec docs/superpowers/specs/2026-11-19-kak-god-chamber-design.md): where a god stands between nights. It replaces the
 ## hub on Screen.HUB: four stations (World Table, Ability Tree, Faith Altar, Rite Door) in a room that shifts a little against the mouse, a
 ## slim top bar with the god's status, the Hunt and seal lines, and the bottom lines. The words and decisions come from HubStatus, the
@@ -272,6 +273,12 @@ func _prewarm_step() -> void:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX137.begin()
+	_process__raw(delta)
+	BPX137.add(&"p:god_chamber", t__)
+
+
+func _process__raw(delta: float) -> void:
 	if transitions:
 		_prewarm_step()
 	advance(delta)

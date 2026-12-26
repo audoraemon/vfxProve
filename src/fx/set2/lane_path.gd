@@ -1,5 +1,6 @@
 class_name LanePath
 extends Node2D
+const BPX77 := preload("res://src/core/bench_prof.gd")
 ## Lane telegraph on the ground plane in lane space: x along the lane (0..length), y across.
 ## Styles: "storm" (glowing road of light with star runes), "water" (flowing ripples and wave glyph),
 ## "wind" (streaming wind lines).
@@ -14,11 +15,24 @@ var _time := 0.0
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX77.begin()
+	_process__raw(delta)
+	BPX77.add(&"p:lane_path", t__)
+
+
+func _process__raw(delta: float) -> void:
 	_time += delta
 	queue_redraw()
 
 
 func _draw() -> void:
+	var t__ := BPX77.begin()
+	_draw__raw()
+	BPX77.add(&"d:lane_path", t__)
+	BPX77.count(&"nd:lane_path")
+
+
+func _draw__raw() -> void:
 	var span := length * reveal
 	if span <= 0.01 or alpha <= 0.0:
 		return

@@ -1,5 +1,6 @@
 class_name Person
 extends DummyEnemy
+const BPX106 := preload("res://src/core/bench_prof.gd")
 ## A citizen or a soldier of Aldermere: the same unit every effect already kills, knocks, pulls, freezes and
 ## lifts, with a brain that walks the town's paths. Citizens go calm -> panicked -> fleeing -> escaped, queueing
 ## at the gates on the way out. Soldiers hold a post, march to the Citadel when the rally sounds, and never flee.
@@ -739,6 +740,12 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX106.begin()
+	_process__raw(delta)
+	BPX106.add(&"p:person", t__)
+
+
+func _process__raw(delta: float) -> void:
 	frame(delta)
 
 
@@ -767,6 +774,7 @@ func frame(delta: float) -> void:
 		_offscreen_delta = 0.0
 	if BenchProf.on:
 		BenchProf.count(&"people_ticked")
+		BenchProf.count(StringName("tick_%s_%s_s%d_m%d_e%d" % ["seen" if _seen else "off", "sold" if soldier else "cit", side, mind, every]))
 	tick(delta)
 	_refresh(delta)
 
@@ -4250,6 +4258,11 @@ static func sprite_dst(design: String, screen_foot: Vector2) -> Rect2:
 	return _dst_of(PeopleArt.info(design), screen_foot)
 
 
+## How much of a design's cell, from its top and in the atlas's own pixels, is drawn of a figure cut at the waist (`info`: PeopleArt.info(), `taller`: PeopleArt.extra_height()): a war's rank layer cuts its kneeling men here too.
+static func cut_height(info: Array, taller: int) -> float:
+	return maxf((info[2] as Vector2).y - (SPRITE_WAIST + float(taller / 2)) / (info[7] as float), 1.0)
+
+
 ## The person drawn from the people atlas: the frame for what it does (_sprite_pose()) with its feet on its ground
 ## point, its white silhouette over it at the strength of whatever tints it, then the cough, the watchman's lantern,
 ## Discord's swirl and Mind Whisper's eye, placed for the sprite's taller body.
@@ -4274,7 +4287,7 @@ func _draw_sprite(lift: int, top_only: int) -> void:
 		dst = Rect2(Vector2(-foot.x * sk, -foot.y * sk + lift), src.size * sk)
 	if top_only != 0:
 		# The laser's cut: only what is above the waist slides off; DummyEnemy draws the legs left standing.
-		var keep := maxf(foot.y - (SPRITE_WAIST + float(_design_taller / 2)) / (_design_info[7] as float), 1.0)
+		var keep := cut_height(_design_info, _design_taller)
 		src.size.y = keep
 		sil.size.y = keep
 		dst.size.y = keep * sk

@@ -1,5 +1,6 @@
 class_name Hud
 extends Control
+const BPX140 := preload("res://src/core/bench_prof.gd")
 ## The in-mission HUD (spec §5): the clock above, the objectives to the left, the city's state to the right,
 ## banners across the middle, Cael's lines (v0.10 M5, spec §5.2: what a Night 2 director has him say) on a plate of their
 ## own under them, and the slots below (v0.08: no Divine Power bar -- none is spent in a mission). A mission
@@ -332,6 +333,12 @@ func _relayout() -> void:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX140.begin()
+	_process__raw(delta)
+	BPX140.add(&"p:hud", t__)
+
+
+func _process__raw(delta: float) -> void:
 	advance(delta)
 
 
@@ -1857,6 +1864,13 @@ func _draw_tag_layer() -> void:
 
 
 func _draw() -> void:
+	var t__ := BPX140.begin()
+	_draw__raw()
+	BPX140.add(&"d:hud", t__)
+	BPX140.count(&"nd:hud")
+
+
+func _draw__raw() -> void:
 	# Before the first layout pass a Control can still be 0 wide, and this one is centred on the screen.
 	var w := _view().x
 	_frame_wishes = _build_wish_rows()  # v0.11.1: the wish rows are built once a draw, not once a plate

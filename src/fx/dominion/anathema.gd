@@ -1,5 +1,6 @@
 class_name AnathemaFx
 extends FxTimeline
+const BPX55 := preload("res://src/core/bench_prof.gd")
 ## Anathema (Dominion, Tier IV): the district is told what its buildings are. Every standing building within RADIUS of
 ## the click (MARKED roles; never the Citadel) is marked for SPAN (Crowd.mark_structure()), T_CAST after the cast. The
 ## mark is the cast's mode:
@@ -235,12 +236,25 @@ class Shroud extends Node2D:
 	var rect := Rect2()
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX55.begin()
+		_process__raw(_delta)
+		BPX55.add(&"p:anathema/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		if fx.t > T_CAST + fx.lv_span + 0.5:
 			queue_free()
 			return
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX55.begin()
+		_draw__raw()
+		BPX55.add(&"d:anathema/in", t__)
+		BPX55.count(&"nd:anathema/in")
+
+
+	func _draw__raw() -> void:
 		var a := fx.shown()
 		if a <= 0.0:
 			return

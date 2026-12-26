@@ -1,4 +1,5 @@
 extends FxTimeline
+const BPX17 := preload("res://src/core/bench_prof.gd")
 ## Orbital Strike: zone telegraph -> per-point lock-on -> beam salvo -> ionized aftermath.
 
 const RADIUS := 4.5
@@ -24,10 +25,23 @@ class Pips:
 	var _time := 0.0
 
 	func _process(delta: float) -> void:
+		var t__ := BPX17.begin()
+		_process__raw(delta)
+		BPX17.add(&"p:orbital_strike/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		_time += delta
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX17.begin()
+		_draw__raw()
+		BPX17.add(&"d:orbital_strike/in", t__)
+		BPX17.count(&"nd:orbital_strike/in")
+
+
+	func _draw__raw() -> void:
 		var on := fmod(_time * 6.0, 1.0) < 0.65
 		var col := Color(1.0, 0.35, 0.25, alpha if on else alpha * 0.45)
 		for p in points:

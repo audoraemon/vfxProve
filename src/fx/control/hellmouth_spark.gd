@@ -1,5 +1,6 @@
 class_name HellmouthSparkFx
 extends FxTimeline
+const BPX27 := preload("res://src/core/bench_prof.gd")
 ## Hellmouth Spark (Passage, Tier I): a small door to the furnace opens on the ground. Aimed by a click: the paving
 ## at the point rumbles and tears over T_OPEN, then the door is open for OPEN seconds -- a jagged mouth of white-orange
 ## light with the furnace's roar behind it. Every BURN_EVERY while it is open, whoever stands within RADIUS of the
@@ -335,9 +336,22 @@ class Crack extends Node2D:
 			_points.append(along + across)
 
 	func _process(_d: float) -> void:
+		var t__ := BPX27.begin()
+		_process__raw(_d)
+		BPX27.add(&"p:hellmouth_spark/in", t__)
+
+
+	func _process__raw(_d: float) -> void:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX27.begin()
+		_draw__raw()
+		BPX27.add(&"d:hellmouth_spark/in", t__)
+		BPX27.count(&"nd:hellmouth_spark/in")
+
+
+	func _draw__raw() -> void:
 		if open <= 0.01 or _points.is_empty():
 			return
 		var lips := PackedVector2Array()

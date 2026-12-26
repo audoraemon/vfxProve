@@ -1,5 +1,6 @@
 class_name EvernightMarks
 extends RefCounted
+const BPX87 := preload("res://src/core/bench_prof.gd")
 ## Evernight's marks on the people it claims and the ground it takes them from (Veil review 2, spec 5; looks only: nothing here decides
 ## who is claimed or taken, or when -- EvernightFx does, and tells these pieces).
 ## - Claim: one small follower per claimed person (at most a take's group, 10, a cast): a pool of shadow spreading under his feet and the
@@ -56,6 +57,12 @@ class Claim extends Node2D:
 			gone = 0.0
 
 	func _process(delta: float) -> void:
+		var t__ := BPX87.begin()
+		_process__raw(delta)
+		BPX87.add(&"p:evernight_marks/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		age += delta
 		clock += delta
 		var p := instance_from_id(who_id) as Person
@@ -71,6 +78,13 @@ class Claim extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX87.begin()
+		_draw__raw()
+		BPX87.add(&"d:evernight_marks/in", t__)
+		BPX87.count(&"nd:evernight_marks/in")
+
+
+	func _draw__raw() -> void:
 		var a := clampf(age / EvernightMarks.FADE_IN, 0.0, 1.0)
 		if gone >= 0.0:
 			a *= 1.0 - clampf(gone / EvernightMarks.FALL, 0.0, 1.0)
@@ -153,6 +167,12 @@ class Stains extends Node2D:
 			_dirty = true
 
 	func _process(delta: float) -> void:
+		var t__ := BPX87.begin()
+		_process__raw(delta)
+		BPX87.add(&"p:evernight_marks/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		if fx_id != 0 and instance_from_id(fx_id) == null:
 			queue_free()
 			return
@@ -179,6 +199,13 @@ class Stains extends Node2D:
 		return _parts
 
 	func _draw() -> void:
+		var t__ := BPX87.begin()
+		_draw__raw()
+		BPX87.add(&"d:evernight_marks/in", t__)
+		BPX87.count(&"nd:evernight_marks/in")
+
+
+	func _draw__raw() -> void:
 		if marks.is_empty() or fade <= 0.0:
 			return
 		var pts := PackedVector2Array()

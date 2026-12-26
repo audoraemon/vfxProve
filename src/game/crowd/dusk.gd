@@ -1,5 +1,6 @@
 class_name Dusk
 extends Node2D
+const BPX104 := preload("res://src/core/bench_prof.gd")
 ## The dusk ledger (Veil authority powers spec §4): the patches of dark every Veil cast leaves where it lands. A patch is a circle
 ## that lasts a while (VeilRules.DUSK_TIME) or until it is ended (a blighted building's lasting foothold). Off by default: with the
 ## ledger off nothing is laid, and an empty ledger changes nothing -- Crowd.in_dark() and Crowd.sight_scale_at() read it, and both
@@ -127,6 +128,13 @@ func _dirty() -> void:
 
 
 func _draw() -> void:
+	var t__ := BPX104.begin()
+	_draw__raw()
+	BPX104.add(&"d:dusk", t__)
+	BPX104.count(&"nd:dusk")
+
+
+func _draw__raw() -> void:
 	for p in _patches:
 		var shown := clampf(minf(float(p.age) / FADE, float(p.left) / FADE), 0.0, 1.0)
 		if shown <= 0.0:

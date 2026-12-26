@@ -109,6 +109,9 @@ static func _play(t) -> void:
 	var f := Game.play_files(PackedStringArray(["--play=warning", "--god=veil"]))
 	t.check(f.save == Game.PLAY_SAVE and f.save != SaveFile.PATH and f.save.begins_with("user://test_"), "a play run saves to its own test file, never kak_save.cfg")
 	t.check(f.god != GodSlot.PATH_BASE and String(f.god).begins_with("user://test_"), "and keeps its gods apart too")
+	t.check(Game.play_id("market_panic", "") == "" and Game.play_id("market_panic", "", true) == "market_panic"
+			and Game.play_id("hide_faithful", "") == "" and Game.play_id("hide_faithful", "", true) == "hide_faithful"
+			and Game.play_id("festival", "", true) == "" and Game.play_id("", "", true) == "", "--hidden: also the retired missions and the Hunts, nothing else")
 	t.check(Game.play_id("tax_collector", "") == "tax_collector" and Game.play_id("warning", "capital") == "warning@capital", "a Tier 1 board id, in a city when given")
 	t.check(Game.play_id("crusade", "") == "crusade" and Game.play_tier("crusade") == 1 and Game.play_files(PackedStringArray(["--play=crusade"])).save == Game.PLAY_SAVE, "--play=crusade starts Halcyon's crusade on the test save")
 	t.check(Game.play_id("festival", "") == "" and Game.play_id("nonsense", "") == "" and Game.play_id("", "") == "", "anything but a Tier 1 board id or a new Tier 2 id starts nothing")

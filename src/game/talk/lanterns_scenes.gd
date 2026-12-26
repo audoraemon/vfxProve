@@ -25,7 +25,8 @@ const ROWS: Array = [
 	{"when": &"relit", "kind": &"react", "say": [[&"acolyte", "It's lit again! Look! It's lit!"]]},
 	{"when": &"drained_one", "kind": &"react", "say": [[&"bystander", "It feels colder here."], [&"bystander2", "It was only a lamp."], [&"bystander", "Then why are you shaking?"]]},
 	{"when": &"drained_one", "kind": &"react", "say": [[&"acolyte", "That one won't burn any more, will it?"], [&"bearer", "There are others. Walk."]]},
-	{"when": &"half", "kind": &"react", "say": [[&"bystander", "I counted the lights again.", {"mood": &"worry"}], [&"bystander2", "And?"], [&"bystander", "I don't want to count again.", {"mood": &"worry"}]]},
+	{"when": &"half", "kind": &"react", "not": [&"drained_one", &"broken"], "say": [[&"bystander", "I counted the lights. None is missing."], [&"bystander2", "Count them again."]]},
+	{"when": &"half", "kind": &"react", "needs": [&"drained_one"], "say": [[&"bystander", "I counted the lights again.", {"mood": &"worry"}], [&"bystander2", "And?"], [&"bystander", "I don't want to count again.", {"mood": &"worry"}]]},
 
 	# --- Prayers -------------------------------------------------------------------------------------------------------------------------------------
 	{"when": &"praying", "kind": &"stage", "say": [[&"praying", "Halcyon, keep the light. Keep the light."]]},

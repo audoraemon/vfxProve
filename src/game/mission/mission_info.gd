@@ -156,8 +156,11 @@ const CRUSADE_TOOLS := {
 	"bridge": {"title": "The bridge", "text": "A pit that shuts the ford is bridged by Halcyon's crew under a countdown. Break the planks or fell the crew.", "spot": "bridge"},
 }
 
-## Crusade War 4 (D2): the captains' card, before the commander's: they choose the position and the works from what Halcyon brings, and say so on a banner.
-const CAPTAINS_CARD := {"title": "Your captains", "text": "They read what Halcyon brings, choose where the host stands and build: stakes, oil or a barricade.", "spot": "works"}
+## The Battle Line: our own army's card, before the captains': where it stands and what it does by itself.
+const LINE_CARD := {"title": "Your line", "text": "It stands before the gate and steps out to fight. The men who do not fight rest. It opens a lane for the ram.", "spot": "line"}
+
+## Crusade War 4 (D2): the captains' card, before the commander's: they choose the works from what Halcyon brings, and say so on a banner.
+const CAPTAINS_CARD := {"title": "Your captains", "text": "They read what Halcyon brings and build before the gate: stakes, oil or a barricade.", "spot": "works"}
 
 ## Test hook: entries a test injects (they win over BOOK); clear with `extra.clear()`.
 static var extra := {}
@@ -229,7 +232,7 @@ static func panel_for(rules: Rules) -> Dictionary:
 	return out
 
 
-## The crusade's cards with the tools its muster brings set in after the ram's; the captains' card and the commander's come last.
+## The crusade's cards with the tools its muster brings set in after the ram's; our line's card, the captains' and the commander's come last.
 static func _with_crusade_cards(cards: Array, def: MissionDef) -> Array:
 	var extra_cards: Array = []
 	if def.muster != null:
@@ -240,6 +243,7 @@ static func _with_crusade_cards(cards: Array, def: MissionDef) -> Array:
 		return cards
 	var lead := def.muster.commander if def.muster != null else WarCommander.MARSHAL
 	var out: Array = cards.slice(0, 1) + extra_cards + cards.slice(1)
+	out.append(_card_of(LINE_CARD))
 	out.append(_card_of(CAPTAINS_CARD))
 	out.append(commander_card(lead, def.god_type))
 	return out

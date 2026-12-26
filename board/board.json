@@ -1,12 +1,9 @@
 {
- "hash": "bcdad12d9cadb00f",
- "updated": "2026-12-27T05:03:02+07:00",
+ "hash": "4013c17ab3254177",
+ "updated": "2026-12-27T05:09:16+07:00",
  "changes": {
-  "date": "<t:1798322582:f>",
-  "items": [
-   "New: Crusade War: blocks march and turn like men (in progress)",
-   "New: The Cube: Awaken rites for Tier 3, 4 and 5 (in progress)"
-  ]
+  "date": "<t:1798322956:f>",
+  "items": []
  },
  "snapshot": {
   "project": {
@@ -1353,7 +1350,7 @@
     "status": "doing",
     "area": "Crowd",
     "needs_you": false,
-    "branch": "feat/people-pass",
+    "branch": "feat/people-tidy",
     "updated": "2026-12-27",
     "order": 954
    },
@@ -1362,7 +1359,7 @@
     "status": "done",
     "area": "Crowd",
     "needs_you": false,
-    "branch": "feat/staging",
+    "branch": "feat/Develop-Main",
     "updated": "2026-12-27",
     "order": 953
    },
@@ -2794,6 +2791,14 @@
     "pushed": true
    },
    {
+    "name": "feat/people-tidy",
+    "ahead": 0,
+    "behind": 0,
+    "date": "2026-12-27",
+    "subject": "feat: Crusade War 4, round 2: the Battle Line",
+    "pushed": false
+   },
+   {
     "name": "ci/battle-line-lab-ab1",
     "ahead": 1,
     "behind": 108,
@@ -3456,14 +3461,6 @@
     "date": "2026-12-26",
     "subject": "proof only, never merged: every reference run with the talk forced on, its scenes counted",
     "pushed": true
-   },
-   {
-    "name": "feat/people-pass",
-    "ahead": 0,
-    "behind": 1,
-    "date": "2026-12-26",
-    "subject": "perf: a person's pose is worked out once a drawing, and the pace of the legs once a design",
-    "pushed": false
    },
    {
     "name": "feat/bl-trial",

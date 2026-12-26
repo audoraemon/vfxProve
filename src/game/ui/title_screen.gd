@@ -1,5 +1,6 @@
 class_name TitleScreen
 extends Node
+const BPX150 := preload("res://src/core/bench_prof.gd")
 ## The title (spec §1, §5): "KINGDOMS AMID KATACLYSM" with "KAK" small, over the town of Aldermere drifting
 ## slowly past, and five ways on: Endless Night (god T1R: the first row since the campaign left the title; the campaign's code
 ## stays), the Missions board, Options (v0.11.2), the VFX Sandbox, Quit. The town is the real one, built without its people --
@@ -82,6 +83,12 @@ func _on_options_closed() -> void:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX150.begin()
+	_process__raw(delta)
+	BPX150.add(&"p:title_screen", t__)
+
+
+func _process__raw(delta: float) -> void:
 	_t += delta
 	var base := Iso.ground_to_screen(Vector2(0.0, -1.0))
 	var phase := _t * DRIFT_SPEED * TAU

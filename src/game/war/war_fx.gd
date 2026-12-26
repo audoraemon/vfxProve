@@ -1,5 +1,6 @@
 class_name WarFx
 extends Node2D
+const BPX164 := preload("res://src/core/bench_prof.gd")
 ## The War Field's living feedback (polish lane M): blade sparks and arrow-landing sparks that fly in arcs with shadows on the ground, the dust plume that
 ## telegraphs a wave, the gate's dust burst, a priest ring's chant pulse and the militia's cheer motes. Every effect is a slot in ONE ring buffer of at
 ## most CAP, drawn in one pass a frame (a few multiline and circle calls, never a node per effect); a frame accepts at most FRAME_BUDGET new sparks, so a
@@ -132,6 +133,12 @@ func live() -> int:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX164.begin()
+	_process__raw(delta)
+	BPX164.add(&"p:war_fx", t__)
+
+
+func _process__raw(delta: float) -> void:
 	step(delta)
 
 
@@ -155,6 +162,13 @@ func _state(i: int) -> Dictionary:
 
 
 func _draw() -> void:
+	var t__ := BPX164.begin()
+	_draw__raw()
+	BPX164.add(&"d:war_fx", t__)
+	BPX164.count(&"nd:war_fx")
+
+
+func _draw__raw() -> void:
 	if _count == 0:
 		return
 	draws += 1
@@ -165,24 +179,29 @@ func _draw() -> void:
 		var age := _clock - _born[i]
 		if age < 0.0 or age >= _life[i]:
 			continue
-		var s := _state(i)
-		var k: float = s.k
+		# (_state(i), written out: no dictionary for every spark of every frame)
+		var k := age / _life[i]
+		var g := _pos[i] + _vel[i] * age
+		var h := _h[i] + _vh[i] * age
+		if _kind[i] == Kind.SPARK:
+			h = maxf(h - 0.5 * GRAVITY * age * age, 0.0)
+		var shadow := Vector2((g.x - g.y) * 32.0, (g.x + g.y) * 16.0)
+		var screen := shadow - Vector2(0.0, h)
 		var col := _col[i]
 		match _kind[i]:
 			Kind.SPARK:
 				var prev := _state_at(i, maxf(age - 0.05, 0.0))
 				spark_seg.append(prev)
-				spark_seg.append(s.screen)
+				spark_seg.append(screen)
 				var c := col
 				c.a = 1.0 - k * k
 				spark_col.append(c)
-				var sh: Vector2 = s.shadow
-				shadow_seg.append(sh - Vector2(1.0, 0.0))
-				shadow_seg.append(sh + Vector2(1.0, 0.0))
+				shadow_seg.append(shadow - Vector2(1.0, 0.0))
+				shadow_seg.append(shadow + Vector2(1.0, 0.0))
 			Kind.DUST:
 				var c := col
 				c.a = col.a * sin(clampf(k, 0.0, 1.0) * PI) * 0.9
-				draw_circle(s.screen, _size[i] * (0.6 + k * 1.1), c)
+				draw_circle(screen, _size[i] * (0.6 + k * 1.1), c)
 			Kind.RING:
 				var radius := _size[i] * (0.3 + 0.7 * k)
 				var c := col
@@ -194,8 +213,7 @@ func _draw() -> void:
 			Kind.MOTE:
 				var c := col
 				c.a = 1.0 - k
-				var p: Vector2 = s.screen
-				draw_rect(Rect2(p - Vector2(1.0, 1.0), Vector2(2.0, 2.0)), c)
+				draw_rect(Rect2(screen - Vector2(1.0, 1.0), Vector2(2.0, 2.0)), c)
 	if not shadow_seg.is_empty():
 		draw_multiline(shadow_seg, SHADOW_COL, 1.0)
 	if not spark_seg.is_empty():

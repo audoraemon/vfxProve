@@ -1,5 +1,6 @@
 class_name CubeArt
 extends Node2D
+const BPX110 := preload("res://src/core/bench_prof.gd")
 ## The Cube's Starlit Cloister art (Cube Awaken §4, §10 round B, §11): a tiled marble floor with the clearing's gold rings, the painted
 ## cloud void beyond the maze, the walls as iso prisms batched into a few chunks (never a node per wall) with a carved marble strip on
 ## their faces, entrance arches, the gate slots, two Believer Gates, eight prayer seats, the sacred tree (one sprite per stage, growing
@@ -257,10 +258,23 @@ class Part extends Node2D:
 	var lift := 0.0
 
 	func _draw() -> void:
+		var t__ := BPX110.begin()
+		_draw__raw()
+		BPX110.add(&"d:cube_art/in", t__)
+		BPX110.count(&"nd:cube_art/in")
+
+
+	func _draw__raw() -> void:
 		art._draw_part(self)
 
 	## A brazier's flame breathes (the light pool flickers with it, TownPools); a pulsing part redraws.
 	func _process(delta: float) -> void:
+		var t__ := BPX110.begin()
+		_process__raw(delta)
+		BPX110.add(&"p:cube_art/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		if kind == &"gate":
 			lift = move_toward(lift, 1.0 if on else 0.0, delta / GATE_TIME)
 		if pulse:
@@ -291,6 +305,12 @@ class Fog extends Node2D:
 
 	## The end moves the fog: dawn clears it, the withering thickens it.
 	func _process(_delta: float) -> void:
+		var t__ := BPX110.begin()
+		_process__raw(_delta)
+		BPX110.add(&"p:cube_art/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		if art._end == 0:
 			return
 		var f := clampf(art.end_age() / END_TIME, 0.0, 1.0)
@@ -298,6 +318,13 @@ class Fog extends Node2D:
 		(material as ShaderMaterial).set_shader_parameter("strength", base * (1.0 - f) if art._end > 0 else base * (1.0 + 0.7 * f))
 
 	func _draw() -> void:
+		var t__ := BPX110.begin()
+		_draw__raw()
+		BPX110.add(&"d:cube_art/in", t__)
+		BPX110.count(&"nd:cube_art/in")
+
+
+	func _draw__raw() -> void:
 		var clouds := CubeArt.texture("clouds")
 		if clouds == null:
 			return
@@ -314,11 +341,24 @@ class Blight extends Node2D:
 	var art: CubeArt
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX110.begin()
+		_process__raw(_delta)
+		BPX110.add(&"p:cube_art/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		if art._blight > 0.0 or art._warn > 0.0 or visible:
 			visible = art._blight > 0.001 or art._warn > 0.001
 			queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX110.begin()
+		_draw__raw()
+		BPX110.add(&"d:cube_art/in", t__)
+		BPX110.count(&"nd:cube_art/in")
+
+
+	func _draw__raw() -> void:
 		var b := art._blight
 		var t := Time.get_ticks_msec() * 0.001
 		var tree := Iso.ground_to_screen(art.maze.tree_at())
@@ -381,11 +421,24 @@ class Torches extends Node2D:
 		material = add
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX110.begin()
+		_process__raw(_delta)
+		BPX110.add(&"p:cube_art/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		if not art._torches.is_empty() or visible:
 			visible = not art._torches.is_empty()
 			queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX110.begin()
+		_draw__raw()
+		BPX110.add(&"d:cube_art/in", t__)
+		BPX110.count(&"nd:cube_art/in")
+
+
+	func _draw__raw() -> void:
 		var t := Time.get_ticks_msec() * 0.001
 		for i in art._torches.size():
 			var at := Iso.ground_to_screen(art._torches[i])
@@ -401,10 +454,23 @@ class Chant extends Node2D:
 	var art: CubeArt
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX110.begin()
+		_process__raw(_delta)
+		BPX110.add(&"p:cube_art/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		if art._growing or visible:
 			queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX110.begin()
+		_draw__raw()
+		BPX110.add(&"d:cube_art/in", t__)
+		BPX110.count(&"nd:cube_art/in")
+
+
+	func _draw__raw() -> void:
 		if not art._growing:
 			return
 		var t := Time.get_ticks_msec() * 0.001
@@ -438,9 +504,22 @@ class Starfall extends Node2D:
 	var art: CubeArt
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX110.begin()
+		_process__raw(_delta)
+		BPX110.add(&"p:cube_art/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX110.begin()
+		_draw__raw()
+		BPX110.add(&"d:cube_art/in", t__)
+		BPX110.count(&"nd:cube_art/in")
+
+
+	func _draw__raw() -> void:
 		var t := Time.get_ticks_msec() * 0.001
 		var m := art.maze.chamber.map.grow(30.0)
 		for k in TWINKLES:
@@ -478,9 +557,22 @@ class Radiance extends Node2D:
 		material = mat
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX110.begin()
+		_process__raw(_delta)
+		BPX110.add(&"p:cube_art/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX110.begin()
+		_draw__raw()
+		BPX110.add(&"d:cube_art/in", t__)
+		BPX110.count(&"nd:cube_art/in")
+
+
+	func _draw__raw() -> void:
 		var grow := (0.35 + 0.65 * art._shown / 100.0) * (1.0 - BLIGHT_DIM * art._blight) * (0.0 if art._end < 0 else 1.0)
 		var t := Time.get_ticks_msec() * 0.001
 		var c := Vector2(0.0, -46.0 * grow)
@@ -519,6 +611,13 @@ class Chunk extends Node2D:
 	## The walls are static: every face of every prism in one mesh with vertex colours, one draw call a chunk (Task 13: five polygons a
 	## prism were five calls each).
 	func _draw() -> void:
+		var t__ := BPX110.begin()
+		_draw__raw()
+		BPX110.add(&"d:cube_art/in", t__)
+		BPX110.count(&"nd:cube_art/in")
+
+
+	func _draw__raw() -> void:
 		var kit := CubeArt.texture("wall_kit")
 		var tex := kit if kit != null else CubeArt.texture("wall")
 		if _mesh == null:
@@ -556,6 +655,13 @@ class Sway extends Node2D:
 	var items: Array = []
 
 	func _draw() -> void:
+		var t__ := BPX110.begin()
+		_draw__raw()
+		BPX110.add(&"d:cube_art/in", t__)
+		BPX110.count(&"nd:cube_art/in")
+
+
+	func _draw__raw() -> void:
 		CubeArt.draw_decor(self, items, true)
 
 
@@ -1157,6 +1263,12 @@ func end_age() -> float:
 
 ## Round F's easing, in real time: the counter-rite's reach, the tree's drawn percent and its painting's fade.
 func _process(delta: float) -> void:
+	var t__ := BPX110.begin()
+	_process__raw(delta)
+	BPX110.add(&"p:cube_art", t__)
+
+
+func _process__raw(delta: float) -> void:
 	var real := delta / maxf(Engine.time_scale, 0.001)
 	if _end != 0:
 		_end_t += real
@@ -1510,6 +1622,12 @@ class Void extends Node2D:
 
 	## Farther than the maze: it follows part of the camera's travel, so it slides slower than the floor. Dawn with the tree ripe warms it.
 	func _process(_delta: float) -> void:
+		var t__ := BPX110.begin()
+		_process__raw(_delta)
+		BPX110.add(&"p:cube_art/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		if art._end > 0:
 			modulate = Color.WHITE.lerp(DAWN_SKY, clampf(art.end_age() / END_TIME, 0.0, 1.0))
 		var cam := get_viewport().get_camera_2d()
@@ -1517,6 +1635,13 @@ class Void extends Node2D:
 			position = (cam.get_screen_center_position() * PARALLAX).round()
 
 	func _draw() -> void:
+		var t__ := BPX110.begin()
+		_draw__raw()
+		BPX110.add(&"d:cube_art/in", t__)
+		BPX110.count(&"nd:cube_art/in")
+
+
+	func _draw__raw() -> void:
 		var clouds := CubeArt.texture("clouds")
 		if clouds == null:
 			return
@@ -1534,6 +1659,13 @@ class Islands extends Node2D:
 	var art: CubeArt
 
 	func _draw() -> void:
+		var t__ := BPX110.begin()
+		_draw__raw()
+		BPX110.add(&"d:cube_art/in", t__)
+		BPX110.count(&"nd:cube_art/in")
+
+
+	func _draw__raw() -> void:
 		var half := art.maze_half()
 		for e: Array in ISLANDS:
 			var t := CubeArt.texture(e[0])
@@ -1553,6 +1685,13 @@ class Floor extends Node2D:
 	var _details: Array[Dictionary] = []
 
 	func _draw() -> void:
+		var t__ := BPX110.begin()
+		_draw__raw()
+		BPX110.add(&"d:cube_art/in", t__)
+		BPX110.count(&"nd:cube_art/in")
+
+
+	func _draw__raw() -> void:
 		var m := art.maze.chamber.map
 		var half := art.maze_half()
 		var floor_rect := Rect2(-half, -half, half * 2.0, half * 2.0)

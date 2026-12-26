@@ -1,5 +1,6 @@
 class_name WarCheer
 extends Node2D
+const BPX157 := preload("res://src/core/bench_prof.gd")
 ## The besieged town's believers on the wall (polish lane B): a row of townsfolk standing on the wall's walkway above the field, who hop and wave
 ## their arms as the battle goes on, and cheer louder for a few seconds whenever the god casts (burst()). The town's own people designs, drawn from the
 ## people atlas (one batch for all of them), redrawn ten times a second. Pure drawing: nothing here is a Person, nothing walks, nothing counts.
@@ -42,6 +43,12 @@ func count() -> int:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX157.begin()
+	_process__raw(delta)
+	BPX157.add(&"p:war_cheer", t__)
+
+
+func _process__raw(delta: float) -> void:
 	_t += delta
 	_burst_left = maxf(_burst_left - delta, 0.0)
 	_acc += delta
@@ -51,6 +58,13 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	var t__ := BPX157.begin()
+	_draw__raw()
+	BPX157.add(&"d:war_cheer", t__)
+	BPX157.count(&"nd:war_cheer")
+
+
+func _draw__raw() -> void:
 	if not SpriteArt.on() or not PeopleArt.ready():
 		return
 	var hard := _burst_left > 0.0

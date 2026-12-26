@@ -1,5 +1,6 @@
 class_name HeavensDoorFx
 extends FxTimeline
+const BPX26 := preload("res://src/core/bench_prof.gd")
 ## Heaven's Door (Passage, Tier V): a great door falls out of the sky, crushes where it lands, and then opens and draws in
 ## everyone and everything in the half circle before it. Aimed by a drag: the press is where it lands (or where an open
 ## passage, EnemyField.through, carries it), the drag the way it faces (extra "dir"); a click with no drag faces it
@@ -709,6 +710,12 @@ class Door extends Node2D:
 			_tex = load(SHEET)
 
 	func _process(delta: float) -> void:
+		var t__ := BPX26.begin()
+		_process__raw(delta)
+		BPX26.add(&"p:heavens_door/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		flare = maxf(flare - delta * 2.5, 0.0)
 		# Fading as it rises away.
 		var k := clampf((fx.t - fx.shut_at() - T_SHUT) / T_RISE, 0.0, 1.0)
@@ -733,6 +740,13 @@ class Door extends Node2D:
 		_see.release()
 
 	func _draw() -> void:
+		var t__ := BPX26.begin()
+		_draw__raw()
+		BPX26.add(&"d:heavens_door/in", t__)
+		BPX26.count(&"nd:heavens_door/in")
+
+
+	func _draw__raw() -> void:
 		var now := fx.t
 		if _tex == null or now >= fx.gone_at():
 			return
@@ -772,9 +786,22 @@ class Shadow extends Node2D:
 	var fx: HeavensDoorFx
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX26.begin()
+		_process__raw(_delta)
+		BPX26.add(&"p:heavens_door/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX26.begin()
+		_draw__raw()
+		BPX26.add(&"d:heavens_door/in", t__)
+		BPX26.count(&"nd:heavens_door/in")
+
+
+	func _draw__raw() -> void:
 		var now := fx.t
 		if now >= fx.gone_at():
 			return
@@ -800,9 +827,22 @@ class Fan extends Node2D:
 		material = add
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX26.begin()
+		_process__raw(_delta)
+		BPX26.add(&"p:heavens_door/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX26.begin()
+		_draw__raw()
+		BPX26.add(&"d:heavens_door/in", t__)
+		BPX26.count(&"nd:heavens_door/in")
+
+
+	func _draw__raw() -> void:
 		var now := fx.t
 		var a := fx.leaves(now)
 		if a <= 0.0 or now >= fx.shut_at() + T_SHUT:
@@ -834,9 +874,22 @@ class Wind extends Node2D:
 	var fx: HeavensDoorFx
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX26.begin()
+		_process__raw(_delta)
+		BPX26.add(&"p:heavens_door/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX26.begin()
+		_draw__raw()
+		BPX26.add(&"d:heavens_door/in", t__)
+		BPX26.count(&"nd:heavens_door/in")
+
+
+	func _draw__raw() -> void:
 		var now := fx.t
 		if not fx.pulling or now >= fx.shut_at():
 			return
@@ -870,6 +923,12 @@ class Flyers extends Node2D:
 		_bits.append([at_ground, lift, at_ground.distance_to(fx.door)])
 
 	func _process(delta: float) -> void:
+		var t__ := BPX26.begin()
+		_process__raw(delta)
+		BPX26.add(&"p:heavens_door/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		if fx.pulling:
 			var k := _bits.size() - 1
 			while k >= 0:
@@ -884,6 +943,13 @@ class Flyers extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX26.begin()
+		_draw__raw()
+		BPX26.add(&"d:heavens_door/in", t__)
+		BPX26.count(&"nd:heavens_door/in")
+
+
+	func _draw__raw() -> void:
 		var now := fx.t
 		for i in _bits.size():
 			var b: Array = _bits[i]

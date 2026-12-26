@@ -29,10 +29,12 @@ run_row() { # name how expected outfile mode [recorded outcome]
   case "$how" in
     state_digest) o=$(timeout 600 "$G" --headless --path . -s tools/dev/state_digest.gd 2>&1); got=$(echo "$o" | grep -a '^digest=' | tail -1 | cut -d= -f2);;
     crowd_check) o=$(timeout 600 "$G" --headless --path . --fixed-fps 60 -s tools/dev/crowd_check.gd 2>&1); got=$(echo "$o" | grep -a -o 'checksum=-\?[0-9]*' | tail -1 | cut -d= -f2);;
+    *--bench*) o=$(bash t14/bench.sh "$name" $how 2>&1); got=1;;
     *) if [ "$mode" = par ]; then o=$(timeout 600 "$G" --headless --path . --fixed-fps 60 --audio-driver Dummy -s tools/dev/behaviour_check.gd -- $how 2>&1)
        else o=$(timeout 600 "$G" --path . --fixed-fps 60 --audio-driver Dummy -s tools/dev/behaviour_check.gd -- $how 2>&1); fi
        got=$(echo "$o" | grep -a -o 'checksum=-\?[0-9]*' | tail -1 | cut -d= -f2);;
   esac
+  mkdir -p out; echo "$o" > "out/full_$name.log"
   local res; res=$(echo "$o" | grep -a -o 'won=[a-z]* reason=[a-z_]* time=[0-9.]*' | tail -1)
   # the run's longest idle stretch, read the way gate.sh reads it (its BEHAVIOUR result line), so CI can judge the gates from these lines
   local idle; idle=$(echo "$o" | grep -a "BEHAVIOUR" | grep -a -E " (result|end) .*won=" | tail -1 | grep -a -o 'idle=[0-9.]*' | tail -1)

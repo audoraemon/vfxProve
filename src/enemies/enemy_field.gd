@@ -1,5 +1,6 @@
 class_name EnemyField
 extends Node
+const BPFenemy_field := preload("res://src/core/bench_prof.gd")
 ## Registry of enemies with ground-space queries. Effects touch enemies only through this.
 
 signal enemy_killed(enemy: DummyEnemy, kind: StringName)
@@ -152,6 +153,14 @@ static func rect_poly(r: Rect2) -> PackedVector2Array:
 
 ## The living units within `r` of `center`, waking no rank: what the war's own looks and blows ask (the ranks answer those by their own cheap reads).
 func fighters_in_radius(center: Vector2, r: float) -> Array[DummyEnemy]:
+	var t__ := BPFenemy_field.begin()
+	var r__: Array[DummyEnemy] = fighters_in_radius__enemy_field(center, r)
+	BPFenemy_field.add(&"f:enemy_field.fighters_in_radius", t__)
+	BPFenemy_field.count(&"nf:enemy_field.fighters_in_radius")
+	return r__
+
+
+func fighters_in_radius__enemy_field(center: Vector2, r: float) -> Array[DummyEnemy]:
 	# One pass, the cheap distance first (Crusade War 4 A5: every squad's look asks this of the whole field): the same units in the same order as alive() filtered by distance.
 	var out: Array[DummyEnemy] = []
 	var r2 := r * r

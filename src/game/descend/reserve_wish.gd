@@ -42,6 +42,23 @@ func _act(_rules: Rules) -> Status:
 	return Status.DONE if _early else Status.PENDING
 
 
+## Mission Talk: `act` while a load is on the road to the Citadel.
+func talk_cast(cast: TalkCast) -> void:
+	super(cast)
+	if status != Status.PENDING or _director == null:
+		return
+	var carts: Variant = _director.get("_haul_by")  # the Harvest's loads on the road: granary -> its carter
+	if carts is Dictionary:
+		for c: Variant in (carts as Dictionary).values():
+			if MissionDirector._alive(c):
+				cast.now[&"act"] = true
+
+
+## held() without its look: it latches, and the talk only reads.
+func _talk_held() -> bool:
+	return _director != null and not _failed and int(_director.call("secured")) == 0
+
+
 ## One plain line for the results when the wish failed or was left unanswered (C15); "" once granted or while held.
 func why_not() -> String:
 	if status == Objective.Status.DONE or (status == Objective.Status.PENDING and held()):

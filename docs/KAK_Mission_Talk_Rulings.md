@@ -76,3 +76,39 @@ was said. M-R23 to M-R31 were found that way or by looking at its pictures: play
 - Ruling M-R37 (final review): a scene out loud that is hidden (a power aimed, the camera far out, F1) ends at the look that finds its moment over. A line the player is reading is still finished.
 - Ruling M-R38 (final review): who answers must be near enough (8) at each next line and when a quiet scene opens, not only while the scene waits. "Maybe something doesn't want this." needs `known`: before that only those who
   pray speak of a god's deeds.
+
+## Round 2: the other missions and wishes (2026-12-26)
+
+"Task N" is from here on a task of `docs/superpowers/plans/2026-12-26-kak-mission-talk-round2.md`. The nights were played on GitHub with `behaviour_check.gd --talk --talk-log`,
+the wishes' nights also with the story log.
+
+- Ruling M-R39 (Tasks 3 to 14): a row whose speakers are bystanders only is sought at `cast.near[&"bystander"]`; without that place it is never said. The director sets it wherever such a row's moment can be
+  true (also `won`, `known`): a street where people stand, near the event, and of several such places the one nearest the eye. The Temple's door is good (four people or more), a gate's mouth is bad (none to two).
+- Ruling M-R40 (Tasks 3 to 14): a moment that is an event (someone fell, a sign was explained) is true wherever the player looks, for all of the mission's people; only the people who speak of it are those nearest
+  the eye. A moment that is a place (one crowd, one door of several) may change as the player looks around. The Mask's `tested` and the marches of The Usurper follow the eye on purpose: their words
+  belong to that group's mouths only.
+- Ruling M-R41 (Tasks 3 to 14): "untrue" also means said of one when there are three. A mission with more people at Tier 2 gives a moment `many` when its words ask for it (The Lost Lamb).
+- Ruling M-R42 (Task 2b): a `stage` row is said once in a night, but its set may speak again with a row not said yet after 30 s in which nobody spoke (`SET_AGAIN`). Without it a long quiet mission has said
+  everything after 100 s. So each row of a set has to hold as the second or third thing said, not only as the first.
+- Ruling M-R43 (Task 2c): of `stage` scenes that are equal in every way, one is drawn by lot with the talk's own generator; before, the first in the file always won, and every night of a mission opened the same way.
+- Ruling M-R44 (Task 2c): a lost night gets its last word wherever the player looks. When no `last` row can be said at its place, a row marked `"anywhere": true` is sought once more at the eye. Only for the
+  `witness`, and only for words that hold from any street.
+- Ruling M-R45 (Task 11): in The Mask a spy and an honest man say the same words at the same moments. A suspect may lie or deny; no row and no silence tells which he is. The test of it was proven against two leaks made on purpose.
+- Ruling M-R46 (Task 14): nobody in The Informer says where the informer hides. One who has turned speaks of it only when the god's power has let go of him.
+- Ruling M-R47 (Task 15): a wish's `act` holds from the deed to its end, also through the steps between (waiting, praying, indoors, below): when it fell away for a moment, the wish's first words came back though their time had passed.
+- Ruling M-R48 (Task 15): the sergeant speaks at his post outside the walls: the wish finds him there. All others of a wish speak only inside them.
+- Ruling M-R49 (Task 3): the guided first night stays silent: its cards do the talking.
+- Ruling M-R50 (Tasks 4, 8, 13, 14): Mira's House, Broken Lanterns, The Bell-Ringers, Market Panic and The Informer are off the World Map (`TierBook.RETIRED`) and are met in the Capital's god nights only. They speak
+  all the same. Their words after the win are proven by unit tests, not by a played night: such a night ends at the win when no god is playing it.
+- Ruling M-R51 (Tasks 4, 12): silences of 42 to 53 s are left where the town is indoors, or where the danger is felt, or after the win.
+- Ruling M-R52 (Task 6): in The Harvest each event has a role of its own (the sooty watch, the watch in the smoke, the watch and the carter at rotten grain, the lonely watchman, the one who waits for a cart). One shared `keeper` role that followed the newest news
+  put "Fire!" into the mouth of a watch whose granary did not burn.
+- Ruling M-R53 (Task 6): nobody in The Harvest names a cart, because none is drawn: the carters carry sacks.
+- Ruling M-R54 (Task 13): "Knights. For a lamp." may be said away from the Knights (they came through the town), and in Market Panic the dead count among those who ran: "Where did they all go?" is a question.
+- Ruling M-R55 (final review): every ending that has last words, The Trial's too, has a witness's marked `anywhere`, so that no lost night ends silent; a test asks for it. Some of these endings are hardly met
+  (in The Three Omens, The Feud and The Mask another event decides the night before its clock runs out): their row costs nothing.
+- Ruling M-R56 (Task 16): the talk of the sixteen missions costs a frame no more than The Trial's. Microseconds a frame, mean: the mission's own talk / the town's / the picture (headless, 30 frames a second, the camera on whoever speaks): The Trial 139 / 104 / 183 and
+  147 / 110 / 194, The Three Omens 144 / 101 / 181, Market Panic 138 / 55 / 225, Broken Lanterns in the Capital 45 / 78 / 141.
+- Ruling M-R57 (Task 16): proof that the talk changes nothing: every recorded reference run (1141) with the talk forced on has its recorded checksum; 527 of them spoke, 3242 scenes. `TownTalk.forced` has to be set as well as `enabled`: round 1's proof missed it and
+  ran without talk, so this one stands for The Trial and its wishes too.
+- Ruling M-R58: `--play=<id> --hidden` starts the five retired missions and the Hunts, for play tests only; without the flag they are refused as before.

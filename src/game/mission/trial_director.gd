@@ -1507,18 +1507,6 @@ func talk_cast(cast: TalkCast) -> void:
 		cast.left = trial_left() / maxf(rules.clock_rate, 0.01)
 
 
-## `v` lives, is out of doors and has not left the town: somebody who can be seen speaking.
-func _talk_there(v: Variant) -> bool:
-	return _alive(v) and not (v as Person).inside and not is_leaving(v) and not Walls.outside((v as Person).ground_pos)
-
-
-## Puts every one of `list` who is there into `role`.
-func _talk_put(cast: TalkCast, role: StringName, list: Array) -> void:
-	for v: Variant in list:
-		if _talk_there(v):
-			cast.put(role, v)
-
-
 func _talk_accuser(cast: TalkCast) -> void:
 	_talk_put(cast, &"warden", escort_of_accuser)
 	var slot := _slot(&"accuser")

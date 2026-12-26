@@ -36,6 +36,15 @@ func _init() -> void:
 	star_falls = [[INF, STARS[POST][1], STARS[POST][2]]]
 
 
+## Mission Talk: silent. This night belongs to the lesson.
+func talk_rows() -> Array:
+	return []
+
+
+func talk_cast(_cast: TalkCast) -> void:
+	pass
+
+
 ## The hold ends (once): his set-off is SET_OFF_AFTER mission seconds from now.
 func release() -> void:
 	if night_released:

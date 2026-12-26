@@ -20,10 +20,10 @@ const ROWS: Array = [
 	{"when": &"before", "kind": &"stage", "say": [[&"accuser", "What did she say when you took her?"],
 		[&"warden", "She asked who would feed the hens."], [&"accuser", "Nothing else?"], [&"warden", "She thanked us for the walk."]]},
 
-	{"when": &"building", "kind": &"stage", "say": [[&"carpenter", "How high do they want it?"], [&"carpenter2", "High enough to see her cry."]]},
-	{"when": &"building", "kind": &"stage", "set": &"friend", "say": [[&"carpenter", "I know Hesta."], [&"carpenter2", "Hold the nail."],
+	{"when": &"building", "kind": &"stage", "wide": true, "say": [[&"carpenter", "How high do they want it?"], [&"carpenter2", "High enough to see her cry."]]},
+	{"when": &"building", "kind": &"stage", "wide": true, "set": &"friend", "say": [[&"carpenter", "I know Hesta."], [&"carpenter2", "Hold the nail."],
 		[&"carpenter", "She made our wedding bread."], [&"carpenter2", "Hold the nail."]]},
-	{"when": &"building", "kind": &"stage", "say": [[&"carpenter", "Will it carry them all?"], [&"carpenter2", "It only has to carry them once."]]},
+	{"when": &"building", "kind": &"stage", "wide": true, "say": [[&"carpenter", "Will it carry them all?"], [&"carpenter2", "It only has to carry them once."]]},
 
 	# --- 1:30 The Accuser preaches ---------------------------------------------------------------------------------------------
 	{"when": &"preach", "kind": &"stage", "say": [[&"accuser", "She prayed to a god that is not ours!"], [&"bystander", "Who did?"],
@@ -47,10 +47,10 @@ const ROWS: Array = [
 		[&"crowd2", "Say that louder and you're next.", {"mood": &"worry"}]]},
 
 	# --- 2:30 The platform is ready ------------------------------------------------------------------------------------------------
-	{"when": &"built", "kind": &"stage", "not": [&"judge_up", &"trial", &"stuck"], "say": [[&"carpenter", "It's finished!"], [&"carpenter2", "Is it safe?"], [&"carpenter", "For whom?"]]},
-	{"when": &"built", "kind": &"stage", "not": [&"judge_up", &"trial", &"stuck"], "say": [[&"carpenter", "There. Every nail is straight."], [&"carpenter2", "Do you want to stay and watch?"],
+	{"when": &"built", "kind": &"stage", "wide": true, "not": [&"judge_up", &"trial", &"stuck"], "say": [[&"carpenter", "It's finished!"], [&"carpenter2", "Is it safe?"], [&"carpenter", "For whom?"]]},
+	{"when": &"built", "kind": &"stage", "wide": true, "not": [&"judge_up", &"trial", &"stuck"], "say": [[&"carpenter", "There. Every nail is straight."], [&"carpenter2", "Do you want to stay and watch?"],
 		[&"carpenter", "No."]]},
-	{"when": &"built", "kind": &"stage", "not": [&"judge_up", &"trial", &"stuck"], "say": [[&"carpenter", "Done. Who pays us?"], [&"carpenter2", "The Magistrate."],
+	{"when": &"built", "kind": &"stage", "wide": true, "not": [&"judge_up", &"trial", &"stuck"], "say": [[&"carpenter", "Done. Who pays us?"], [&"carpenter2", "The Magistrate."],
 		[&"carpenter", "Then we did it for free."]]},
 
 	# --- 2:45 The Magistrate comes ---------------------------------------------------------------------------------------------------
@@ -169,17 +169,17 @@ const ROWS: Array = [
 		[&"crowd2", "No. And neither did you.", {"mood": &"fear"}]]},
 	{"when": &"danger", "kind": &"react", "set": &"hesta", "needs": [&"square"], "not": [&"won"], "say": [[&"hesta", "You came.", {"mood": &"faith"}]]},
 	{"when": &"danger", "kind": &"react", "set": &"hesta", "needs": [&"square"], "not": [&"won"], "say": [[&"hesta", "Was that you? Please be you.", {"mood": &"faith"}]]},
-	{"when": &"fell", "kind": &"react", "say": [[&"carpenter", "That was good wood!", {"mood": &"worry"}], [&"carpenter2", "They want it again."]]},
-	{"when": &"fell", "kind": &"react", "say": [[&"carpenter", "It was straight. I measured it.", {"mood": &"worry"}],
+	{"when": &"fell", "kind": &"react", "wide": true, "say": [[&"carpenter", "That was good wood!", {"mood": &"worry"}], [&"carpenter2", "They want it again."]]},
+	{"when": &"fell", "kind": &"react", "wide": true, "say": [[&"carpenter", "It was straight. I measured it.", {"mood": &"worry"}],
 		[&"carpenter2", "Measure it again. Faster."]]},
-	{"when": &"raised", "kind": &"react", "say": [[&"carpenter", "Nobody breathe on this one."],
+	{"when": &"raised", "kind": &"react", "wide": true, "say": [[&"carpenter", "Nobody breathe on this one."],
 		[&"carpenter2", "I stopped breathing at the first."]]},
 	{"when": &"wrecked", "kind": &"react", "won": true, "say": [[&"crowd", "The platform is gone.", {"mood": &"worry"}],
 		[&"crowd2", "It was so new.", {"mood": &"worry"}]]},
-	{"when": &"wrecked", "kind": &"react", "won": true, "say": [[&"carpenter", "All that work.", {"mood": &"worry"}],
+	{"when": &"wrecked", "kind": &"react", "wide": true, "won": true, "say": [[&"carpenter", "All that work.", {"mood": &"worry"}],
 		[&"carpenter2", "All that wood."]]},
 	{"when": &"fell_twice", "kind": &"react", "won": true, "say": [[&"carpenter", "I'm not building a third.", {"mood": &"worry"}]]},
-	{"when": &"fell_twice", "kind": &"react", "won": true, "say": [[&"carpenter", "Twice. Wood doesn't fall twice.", {"mood": &"worry"}],
+	{"when": &"fell_twice", "kind": &"react", "wide": true, "won": true, "say": [[&"carpenter", "Twice. Wood doesn't fall twice.", {"mood": &"worry"}],
 		[&"carpenter2", "Put the hammer down. Slowly.", {"mood": &"worry"}]]},
 	{"when": &"after_thrown", "kind": &"react", "won": true, "not": [&"second_here"], "say": [[&"magistrate", "Who built this?!", {"mood": &"anger", "pose": &"point"}]]},
 	{"when": &"after_thrown", "kind": &"react", "won": true, "not": [&"second_here"], "say": [[&"magistrate", "I was standing on that!", {"mood": &"anger", "pose": &"point"}]]},
@@ -222,9 +222,12 @@ const ROWS: Array = [
 
 	# --- The last line of a lost night ------------------------------------------------------------------------------------------------------
 	{"when": &"end_verdict", "kind": &"last", "say": [[&"magistrate", "Guilty.", {"pose": &"point"}]]},
+	{"when": &"end_verdict", "kind": &"last", "say": [[&"witness", "Guilty, they say. That was quick."]], "anywhere": true},
 	{"when": &"end_dawn", "kind": &"last", "say": [[&"magistrate", "That's enough. I'm going home."]]},
+	{"when": &"end_dawn", "kind": &"last", "say": [[&"witness", "That trial never finished."]], "anywhere": true},
 	{"when": &"end_hesta", "kind": &"last", "needs": [&"was_marched"], "say": [[&"crowd", "She's dead. Nobody even judged her.", {"mood": &"sorrow"}]]},
 	{"when": &"end_hesta", "kind": &"last", "not": [&"was_marched"], "say": [[&"witness", "She was still in there.", {"mood": &"sorrow"}]]},
+	{"when": &"end_hesta", "kind": &"last", "say": [[&"witness", "Hesta is dead. She mended my coat.", {"mood": &"sorrow"}]], "anywhere": true},
 
 	# --- Between the moments: a mark, and these words close up or under the mouse --------------------------------------------------------------
 	{"when": &"before", "kind": &"quiet", "say": [[&"accuser", "My hands are clean. Look at them."]]},

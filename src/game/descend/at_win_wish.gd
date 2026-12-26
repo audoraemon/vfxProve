@@ -69,6 +69,22 @@ func release() -> void:
 	super()
 
 
+## Mission Talk: of Freedom from Fear, the investigator while he is there; `act` while he pursues and the acolyte is near before him.
+func talk_cast(cast: TalkCast) -> void:
+	super(cast)
+	if String(def.params.get("rule", "")) != "no_pursuer" or not is_instance_valid(_rules):
+		return
+	var lamb := _rules.director as LambBoardDirector
+	if lamb == null or not _talk_there(lamb.investigator):
+		return
+	var man := lamb.investigator as Person
+	cast.put(&"investigator", man)
+	var boy: Variant = lamb.acolyte()
+	if status == Status.PENDING and lamb.pursuing() and _talk_there(boy) \
+			and (boy as Person).ground_pos.distance_to(man.ground_pos) <= LambBoardDirector.TALK_CHASE:
+		cast.now[&"act"] = true
+
+
 ## One plain reason line for a failed or unanswered wish (Wish Rework C15); "" once granted. Keyed by rule, worded per mission.
 func why_not() -> String:
 	if status == Status.DONE:

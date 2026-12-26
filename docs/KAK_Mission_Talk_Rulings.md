@@ -112,3 +112,8 @@ the wishes' nights also with the story log.
 - Ruling M-R57 (Task 16): proof that the talk changes nothing: every recorded reference run (1141) with the talk forced on has its recorded checksum; 527 of them spoke, 3242 scenes. `TownTalk.forced` has to be set as well as `enabled`: round 1's proof missed it and
   ran without talk, so this one stands for The Trial and its wishes too.
 - Ruling M-R58: `--play=<id> --hidden` starts the five retired missions and the Hunts, for play tests only; without the flag they are refused as before.
+- Ruling M-R59 (Task 16, from photos of played nights): in The Usurper an undecided councillor chats only with the stranger beside him (within 3.0), as the roles `undecided` and `asker`; before, he could be paired with the other councillor's
+  stranger across the market.
+- Ruling M-R60 (Task 16): the speakers of a scene stand within 4.5 units of each other when it begins (was 8), and one who has walked since still answers within 6. In 228 recorded nights 13 percent of the answers came from farther off than 4, a third of
+  the screen's width. A row marked `"wide": true` keeps 8: The Trial's carpenters, who call to each other across the platform they build.
+- Ruling M-R61 (Task 16): a line whose words find no place free of the name tags shows its mark only. Counted over the first 75 seconds of sixteen missions, that is 8 of 289 lines, spread over the whole time.

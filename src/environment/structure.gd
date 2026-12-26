@@ -1,5 +1,6 @@
 class_name Structure
 extends Node2D
+const BPX12 := preload("res://src/core/bench_prof.gd")
 ## Destructible iso building/prop drawn as a lit pixel box. Faces pick up light from the LightField
 ## on the side facing each light. Damage scorches and cracks it; destruction collapses it into
 ## rubble with dust and debris, reacting to the damage type (blast, beam cut, gravity).
@@ -743,6 +744,12 @@ func _fall_apart(source: Vector2, damage_kind: StringName) -> void:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX12.begin()
+	_process__raw(delta)
+	BPX12.add(&"p:structure", t__)
+
+
+func _process__raw(delta: float) -> void:
 	if BenchProf.on:
 		var t0 := BenchProf.begin()
 		_step(delta)
@@ -951,6 +958,13 @@ func _face_color(base: Color, normal: Vector2, light: Color, dir: Vector2) -> Co
 
 
 func _draw() -> void:
+	var t__ := BPX12.begin()
+	_draw__raw()
+	BPX12.add(&"d:structure", t__)
+	BPX12.count(&"nd:structure")
+
+
+func _draw__raw() -> void:
 	if BenchProf.on:
 		var t0 := BenchProf.begin()
 		_draw_all()

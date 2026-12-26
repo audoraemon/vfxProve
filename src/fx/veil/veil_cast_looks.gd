@@ -1,5 +1,6 @@
 class_name VeilCastLooks
 extends RefCounted
+const BPX94 := preload("res://src/core/bench_prof.gd")
 ## The cast looks of the Veil review (Task B, spec 4 and 5): what Slumber, Cloak of Night, Dreamless and Shadow Play draw while
 ## they are cast, and the mark a person Blight made ill carries home. Drawing only: nothing here touches the crowd's state or the
 ## shared random stream (particles get a seed of their own, made from the cast point and a constant), and every number a look
@@ -63,6 +64,12 @@ class Wave extends Node2D:
 		return grow + hold + fade
 
 	func _process(delta: float) -> void:
+		var t__ := BPX94.begin()
+		_process__raw(delta)
+		BPX94.add(&"p:veil_cast_looks/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		clock += delta
 		if clock >= life():
 			queue_free()
@@ -79,6 +86,13 @@ class Wave extends Node2D:
 		return 1.0 - (1.0 - k) * (1.0 - k)
 
 	func _draw() -> void:
+		var t__ := BPX94.begin()
+		_draw__raw()
+		BPX94.add(&"d:veil_cast_looks/in", t__)
+		BPX94.count(&"nd:veil_cast_looks/in")
+
+
+	func _draw__raw() -> void:
 		var a := _alpha()
 		if a <= 0.0:
 			return
@@ -126,6 +140,12 @@ class EyeGlyph extends Node2D:
 	var clock := 0.0
 
 	func _process(delta: float) -> void:
+		var t__ := BPX94.begin()
+		_process__raw(delta)
+		BPX94.add(&"p:veil_cast_looks/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		clock += delta
 		if clock >= life:
 			queue_free()
@@ -133,6 +153,13 @@ class EyeGlyph extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX94.begin()
+		_draw__raw()
+		BPX94.add(&"d:veil_cast_looks/in", t__)
+		BPX94.count(&"nd:veil_cast_looks/in")
+
+
+	func _draw__raw() -> void:
 		var a := clampf(clock / 0.15, 0.0, 1.0) * clampf((life - clock) / 0.45, 0.0, 1.0)
 		var rows: Array = OPEN
 		if clock >= shut_at:
@@ -162,6 +189,12 @@ class DustFall extends Node2D:
 	var clock := 0.0
 
 	func _process(delta: float) -> void:
+		var t__ := BPX94.begin()
+		_process__raw(delta)
+		BPX94.add(&"p:veil_cast_looks/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		clock += delta
 		if clock >= life:
 			queue_free()
@@ -169,6 +202,13 @@ class DustFall extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX94.begin()
+		_draw__raw()
+		BPX94.add(&"d:veil_cast_looks/in", t__)
+		BPX94.count(&"nd:veil_cast_looks/in")
+
+
+	func _draw__raw() -> void:
 		for i in spots.size():
 			var base: Vector2 = spots[i]
 			for j in 12:
@@ -203,6 +243,12 @@ class CloakCast extends Node2D:
 		return land + WRAP + 0.15
 
 	func _process(delta: float) -> void:
+		var t__ := BPX94.begin()
+		_process__raw(delta)
+		BPX94.add(&"p:veil_cast_looks/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		clock += delta
 		if clock >= life():
 			queue_free()
@@ -213,6 +259,13 @@ class CloakCast extends Node2D:
 		return instance_from_id(id) as Person
 
 	func _draw() -> void:
+		var t__ := BPX94.begin()
+		_draw__raw()
+		BPX94.add(&"d:veil_cast_looks/in", t__)
+		BPX94.count(&"nd:veil_cast_looks/in")
+
+
+	func _draw__raw() -> void:
 		_draw_cloth()
 		for id in ids:
 			var p := _who(id)
@@ -326,6 +379,12 @@ class Threads extends Node2D:
 		return n
 
 	func _process(delta: float) -> void:
+		var t__ := BPX94.begin()
+		_process__raw(delta)
+		BPX94.add(&"p:veil_cast_looks/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		clock += delta
 		var fx := _fx()
 		var live := false
@@ -347,6 +406,13 @@ class Threads extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX94.begin()
+		_draw__raw()
+		BPX94.add(&"d:veil_cast_looks/in", t__)
+		BPX94.count(&"nd:veil_cast_looks/in")
+
+
+	func _draw__raw() -> void:
 		var fx := _fx()
 		var left := _left(fx)
 		for e: Array in entries:
@@ -401,6 +467,12 @@ class Peel extends Node2D:
 	const MELT := 0.2
 
 	func _process(delta: float) -> void:
+		var t__ := BPX94.begin()
+		_process__raw(delta)
+		BPX94.add(&"p:veil_cast_looks/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		clock += delta
 		if clock >= RISE + MELT:
 			queue_free()
@@ -408,6 +480,13 @@ class Peel extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX94.begin()
+		_draw__raw()
+		BPX94.add(&"d:veil_cast_looks/in", t__)
+		BPX94.count(&"nd:veil_cast_looks/in")
+
+
+	func _draw__raw() -> void:
 		var k := clampf(clock / RISE, 0.0, 1.0)
 		k = k * k * (3.0 - 2.0 * k)
 		var a := 0.92 * clampf(1.0 - (clock - RISE) / MELT, 0.0, 1.0)
@@ -456,6 +535,12 @@ class ShadeFade extends Node2D:
 		add_child(m)
 
 	func _process(delta: float) -> void:
+		var t__ := BPX94.begin()
+		_process__raw(delta)
+		BPX94.add(&"p:veil_cast_looks/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		clock += delta
 		if clock >= LIFE:
 			queue_free()
@@ -463,6 +548,13 @@ class ShadeFade extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX94.begin()
+		_draw__raw()
+		BPX94.add(&"d:veil_cast_looks/in", t__)
+		BPX94.count(&"nd:veil_cast_looks/in")
+
+
+	func _draw__raw() -> void:
 		var k := clampf(clock / LIFE, 0.0, 1.0)
 		# The ring at the feet.
 		var rk := clampf(clock / 0.7, 0.0, 1.0)
@@ -530,6 +622,12 @@ class BlightMark extends Node2D:
 		return ill(p) and not p.inside
 
 	func _process(delta: float) -> void:
+		var t__ := BPX94.begin()
+		_process__raw(delta)
+		BPX94.add(&"p:veil_cast_looks/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		var p := _who()
 		if not ill(p):
 			_drop()
@@ -584,6 +682,13 @@ class BlightMark extends Node2D:
 			_drop()
 
 	func _draw() -> void:
+		var t__ := BPX94.begin()
+		_draw__raw()
+		BPX94.add(&"d:veil_cast_looks/in", t__)
+		BPX94.count(&"nd:veil_cast_looks/in")
+
+
+	func _draw__raw() -> void:
 		# Rot motes rising and fading where he walked (the oldest faintest).
 		var ph := fposmod(clock / EVERY, 1.0)
 		for i in _trail.size():

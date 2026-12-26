@@ -1,5 +1,6 @@
 class_name NoLeaveFx
 extends FxTimeline
+const BPX51 := preload("res://src/core/bench_prof.gd")
 ## Leaving Is Prohibited (Decree, Tier I; spec 5.1): a cell of golden amber closes over a patch of ground. T_SEAL after
 ## the cast, and for HOLD_TIME, nobody and nothing within RADIUS of the click can leave it -- any role, hounds and other
 ## visitors too. Walking in is free, and whoever walks in afterwards is held as well. They are not held still and their
@@ -311,6 +312,12 @@ class Cell extends Node2D:
 		_strike_age[slot] = 0.0
 
 	func _process(delta: float) -> void:
+		var t__ := BPX51.begin()
+		_process__raw(delta)
+		BPX51.add(&"p:leaving_is_prohibited/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		if fx.t > T_SEAL + fx.lv_hold_time + CRACK_TIME + FALL_TIME:
 			queue_free()
 			return
@@ -320,6 +327,13 @@ class Cell extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX51.begin()
+		_draw__raw()
+		BPX51.add(&"d:leaving_is_prohibited/in", t__)
+		BPX51.count(&"nd:leaving_is_prohibited/in")
+
+
+	func _draw__raw() -> void:
 		var broke := fx.t - (T_SEAL + fx.lv_hold_time)
 		if broke >= CRACK_TIME:
 			_draw_shards(broke - CRACK_TIME)

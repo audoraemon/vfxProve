@@ -1,5 +1,6 @@
 class_name GodSelectScreen
 extends Node
+const BPX138 := preload("res://src/core/bench_prof.gd")
 ## The god select (god P1, spec §4 and §12; restyled as "God's Paths", round 2): six grey stone statues, one on each of the ruined temple
 ## background's own platforms (RING[0] at the back, the rest clockwise), lit when picked and dimmed otherwise, each with its name carved on
 ## the platform's front, in a courtyard with braziers and drifting leaves; a statue's dark box stands in when its art is missing. A panel
@@ -141,6 +142,12 @@ func tip_canvas() -> CanvasItem:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX138.begin()
+	_process__raw(delta)
+	BPX138.add(&"p:god_select_screen", t__)
+
+
+func _process__raw(delta: float) -> void:
 	advance(delta)
 	_redraw()
 

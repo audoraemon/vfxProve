@@ -1,4 +1,5 @@
 extends RefCounted
+const BPX25 := preload("res://src/core/bench_prof.gd")
 ## Mirror Twins (Mirrorfold Passage, level 5): everyone who goes through the way in leaves a glass twin standing where
 ## they stepped on, and the twin walks on toward where they meant to go, for TWIN_TIME. The town takes it for the one
 ## it mirrors: it is a Person in the EnemyField (never in the crowd's lists), so whatever hunts people there finds it
@@ -202,6 +203,12 @@ class Twin extends Person:
 
 	## Never thinks: its pack walks it. Only drawn.
 	func _process(_delta: float) -> void:
+		var t__ := BPX25.begin()
+		_process__raw(_delta)
+		BPX25.add(&"p:glass_twins/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		queue_redraw()
 
 	## On along its way at its pace; it stands at the end.
@@ -242,6 +249,13 @@ class Twin extends Person:
 		return false
 
 	func _draw() -> void:
+		var t__ := BPX25.begin()
+		_draw__raw()
+		BPX25.add(&"d:glass_twins/in", t__)
+		BPX25.count(&"nd:glass_twins/in")
+
+
+	func _draw__raw() -> void:
 		var a := clampf(minf(age / FADE_IN, left / FADE_OUT), 0.0, 1.0)
 		if a <= 0.0:
 			return

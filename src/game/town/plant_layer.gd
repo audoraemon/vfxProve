@@ -1,5 +1,6 @@
 class_name PlantLayer
 extends Node2D
+const BPX125 := preload("res://src/core/bench_prof.gd")
 ## The town's low plants, stirring in the wind: the floor's meadow shrubs and flowerbeds (TownFloor.shrub_spots) and
 ## the baked reeds, bushes and flowers (TownFloor.baked_decor). Like the forest (ForestLayer), nothing ever stands in
 ## front of them on screen (that is what made them bakeable), so they are drawn under the world with the plant wind
@@ -95,6 +96,13 @@ class Band extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX125.begin()
+		_draw__raw()
+		BPX125.add(&"d:plant_layer/in", t__)
+		BPX125.count(&"nd:plant_layer/in")
+
+
+	func _draw__raw() -> void:
 		ArtKit.begin()
 		queue()
 		ArtKit.flush(self)

@@ -1,5 +1,6 @@
 class_name WarWorksSite
 extends RefCounted
+const BPX172 := preload("res://src/core/bench_prof.gd")
 ## Crusade War 4 (D3, spec 8): our troops build the captains' works in view, in the first BUILD_WINDOW seconds of the battle, and the wall's fire arrows light the oil.
 ##   Builders: clampi(h / 20, 2, 8) figures of our line leave their posts at 0 s (the director moves them into a squad of their own, `builders`), fetch a prop (stakes, timber, a pot) from a store
 ##   behind our line (anchors.line - facing x STORE_BACK), carry it to their work and work there. A work's progress is builder-seconds / BUILD_SECONDS; WarWorks.lay() gives it the strength of
@@ -15,6 +16,8 @@ const BUILD_SECONDS := {"stakes": 12.0, "oil": 6.0, "barricade": 16.0}
 const ARRIVE_STOP := 4.0
 const OIL_CROWD := 3
 const FIRE_FLIGHT := 1.6
+## No fire arrow is loosed while one of ours stands within the pot's burn radius and this much more (BL-7).
+const FIRE_CLEAR := 0.5
 ## One builder for every BUILDERS_PER of Halcyon, at least BUILDERS_MIN and at most BUILDERS_MAX.
 const BUILDERS_PER := 20
 const BUILDERS_MIN := 2
@@ -44,7 +47,6 @@ const KNOCK_EVERY := 0.9
 const PROPS := {"stakes": "stakes", "barricade": "timber", "oil": "pot"}
 
 var d  # CrusadeDirector
-var at := "gate"
 var _works: Array[Dictionary] = []  # {kind, idx, secs, p, frozen, done, spot, stands}
 var _builders: Array[Dictionary] = []  # {p, from, post, state, work, j, since, prop}
 var _t := 0.0
@@ -64,11 +66,10 @@ var _view: Node2D
 var _planned := 0  # builders asked for
 
 
-## The site of `plan` ({"at", "works" (the kinds in build order), "complete" (true: every work is whole now, no builders), "builders" (the count, default from Halcyon's size)}) on director `dir`.
+## The site of `plan` ({"works" (the kinds in build order), "complete" (true: every work is whole now, no builders), "builders" (the count, default from Halcyon's size)}) on director `dir`.
 ## `dir.works` must already hold the plan's works (laid at progress 0 for a build in view).
 func setup(dir, plan: Dictionary) -> WarWorksSite:
 	d = dir
-	at = String(plan.get("at", "gate"))
 	var oil_n := 0
 	for k: Variant in plan.get("works", []):
 		var kind := String(k)
@@ -549,7 +550,7 @@ func _look() -> void:
 		return
 	for spot in d.works.unlit_spots():
 		var key := "%d,%d" % [roundi(spot.x * 100.0), roundi(spot.y * 100.0)]
-		if _shot.has(key) or d.halcyon_near(spot, WarWorks.OIL_R) < OIL_CROWD:
+		if _shot.has(key) or d.halcyon_near(spot, WarWorks.OIL_R) < OIL_CROWD or d.ours_near(spot, WarWorks.OIL_R + FIRE_CLEAR):
 			continue
 		if d.loose_fire_arrow(spot, FIRE_FLIGHT):
 			_shot[key] = true
@@ -575,6 +576,12 @@ class _View extends Node2D:
 		return self
 
 	func _process(delta: float) -> void:
+		var t__ := BPX172.begin()
+		_process__raw(delta)
+		BPX172.add(&"p:war_works_site/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		_clock += delta
 		if _redrawn:
 			return
@@ -583,6 +590,13 @@ class _View extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX172.begin()
+		_draw__raw()
+		BPX172.add(&"d:war_works_site/in", t__)
+		BPX172.count(&"nd:war_works_site/in")
+
+
+	func _draw__raw() -> void:
 		if site == null or site.d == null:
 			return
 		if not site._over:

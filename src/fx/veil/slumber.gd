@@ -1,5 +1,6 @@
 class_name SlumberFx
 extends FxTimeline
+const BPX92 := preload("res://src/core/bench_prof.gd")
 ## Slumber (Veil, Tier 2): a hush that settles on the click. T_FALL after the cast everyone out in the open within the circle
 ## (VeilRules: 1.5 light / 3.5 dark) -- citizens, watchmen, soldiers -- sleeps where they stand for SLEEP_TIME (Person.sleep()). In the
 ## light a loud blow or a hurt wakes a sleeper, as with Curfew; in the dark it is a deep sleep that noise does not wake, only a hurt.
@@ -179,6 +180,12 @@ class HeavyRing extends Node2D:
 	var _clock := 0.0
 
 	func _process(delta: float) -> void:
+		var t__ := BPX92.begin()
+		_process__raw(delta)
+		BPX92.add(&"p:slumber/in", t__)
+
+
+	func _process__raw(delta: float) -> void:
 		if instance_from_id(fx_id) == null:
 			queue_free()
 			return
@@ -186,6 +193,13 @@ class HeavyRing extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX92.begin()
+		_draw__raw()
+		BPX92.add(&"d:slumber/in", t__)
+		BPX92.count(&"nd:slumber/in")
+
+
+	func _draw__raw() -> void:
 		var breath := 0.5 + 0.5 * sin(_clock * 1.6)
 		draw_circle(Vector2.ZERO, r, Color(VeilParts.DUSK, 0.10 + 0.04 * breath))
 		draw_arc(Vector2.ZERO, r, 0.0, TAU, 72, Color(VeilParts.VEIL, 0.35 + 0.2 * breath), 0.07)

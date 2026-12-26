@@ -1,4 +1,5 @@
 extends Node2D
+const BPX173 := preload("res://src/core/bench_prof.gd")
 ## Battlefield floor. Lives under the iso-basis GroundPlane, so it draws in ground units.
 ## Theme "scifi": metal deck panels. Theme "fantasy": worn stone flags with moss and dirt.
 
@@ -32,6 +33,13 @@ func _hash(x: int, y: int) -> int:
 
 
 func _draw() -> void:
+	var t__ := BPX173.begin()
+	_draw__raw()
+	BPX173.add(&"d:ground_tiles", t__)
+	BPX173.count(&"nd:ground_tiles")
+
+
+func _draw__raw() -> void:
 	if theme == "fantasy":
 		_draw_fantasy()
 	else:

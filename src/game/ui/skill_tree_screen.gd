@@ -1,5 +1,6 @@
 class_name SkillTreeScreen
 extends Node
+const BPX146 := preload("res://src/core/bench_prof.gd")
 ## The Skill Tree as a wheel (spec 2026-11-10): one Authority centred as five oval tier rings with two powers on each, the other two
 ## Authorities (the god's ring neighbours; far types never shown) as dim side panels, and a detail panel along the bottom with the
 ## selected power's looping preview clip, what it is, what its next level changes and two buttons. A click on a power only selects it;
@@ -809,6 +810,12 @@ func _redraw() -> void:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX146.begin()
+	_process__raw(delta)
+	BPX146.add(&"p:skill_tree_screen", t__)
+
+
+func _process__raw(delta: float) -> void:
 	if _refuse_left > 0.0:
 		_refuse_left -= delta
 		if _refuse_left <= 0.0:

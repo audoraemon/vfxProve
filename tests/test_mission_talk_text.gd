@@ -115,6 +115,9 @@ static func _wishes(t) -> void:
 static func _lines(t) -> void:
 	var seen := {}
 	for row: Dictionary in _all_rows():
+		if row.get("anywhere", false):
+			t.check(row.kind == &"last" and (row.say as Array).all(func(said: Array) -> bool: return said[0] == &"witness"),
+				"from anywhere: a witness's last row only: %s" % row.say[0][1])
 		var name := ""
 		for said: Array in row.say:
 			var line: String = said[1]

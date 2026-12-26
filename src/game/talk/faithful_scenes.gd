@@ -65,7 +65,7 @@ const ROWS: Array = [
 	{"when": &"won", "kind": &"stage", "say": [[&"bystander", "The cousins moved out."], [&"bystander2", "I never believed they were cousins."]]},
 
 	# --- The last line ----------------------------------------------------------------------------------------------------------------------------------------------------
-	{"when": &"end_faithful_lost", "kind": &"last", "say": [[&"witness", "They only wanted to pray.", {"mood": &"sorrow"}]]},
+	{"when": &"end_faithful_lost", "kind": &"last", "say": [[&"witness", "They only wanted to pray.", {"mood": &"sorrow"}]], "anywhere": true},
 	{"when": &"end_faithful_lost", "kind": &"last", "say": [[&"inquisitor", "That's enough. The rest will talk."]]},
 	{"when": &"end_dawn", "kind": &"last", "say": [[&"inquisitor", "Enough. We begin again after breakfast."]]},
 

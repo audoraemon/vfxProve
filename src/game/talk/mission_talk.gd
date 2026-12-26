@@ -254,7 +254,8 @@ func clear() -> void:
 
 
 ## The night ends for `reason`: everything stops, and one `last` line is said by one the player sees, if there is one:
-## the mission's before the wishes', a wish's only on a night that was won.
+## the mission's before the wishes', a wish's only on a night that was won. When no row is found at its place and on the
+## screen, those marked "anywhere" are sought where the player looks.
 func finish(reason: String, ascended: bool) -> void:
 	clear()
 	_finished = true
@@ -264,20 +265,29 @@ func finish(reason: String, ascended: bool) -> void:
 	if ascended:
 		extra[&"ascended"] = true
 	var won := ascended or _won()
+	var casts := {}
 	for source in _source_count():
 		var cast := _read(source, extra)
-		if cast == null or (source > 0 and not won):
-			continue
-		var wish := _wish_of(source)
-		for entry: Entry in _entries.get(wish, []):
-			var row := entry.row
-			if row.kind != &"last" or not _allowed(row, source, won) or not SceneText.fits(row, cast.now):
-				continue
-			var s := _cast(source, row, wish)
-			if s != null and _seen(s):
-				_start(s)
-				s.hold = INF
-				return
+		if cast != null and (source == 0 or won):
+			casts[source] = cast
+	for anywhere: bool in [false, true]:
+		for source: int in casts:
+			var cast: TalkCast = casts[source]
+			if anywhere:
+				if cast.eye == Vector2.INF:
+					continue
+				cast.near[&"witness"] = cast.eye
+			var wish := _wish_of(source)
+			for entry: Entry in _entries.get(wish, []):
+				var row := entry.row
+				if row.kind != &"last" or (anywhere and not row.get("anywhere", false)) or not _allowed(row, source, won) \
+						or not SceneText.fits(row, cast.now):
+					continue
+				var s := _cast(source, row, wish)
+				if s != null and _seen(s):
+					_start(s)
+					s.hold = INF
+					return
 
 
 ## The ending's last line: `said` is whether its words are on the screen. No words, no move.

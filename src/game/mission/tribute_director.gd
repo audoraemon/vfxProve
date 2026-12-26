@@ -720,9 +720,7 @@ func talk_rows() -> Array:
 func talk_cast(cast: TalkCast) -> void:
 	if quarries.is_empty():
 		return
-	# The last word of a lost night: by the Treasury, or, when the player looks elsewhere, by where he looks (only one he sees is heard).
-	var at_gate := cast.eye == Vector2.INF or cast.eye.distance_to(safe_at) <= MissionTalk.WITNESS_REACH
-	cast.near[&"witness"] = safe_at if at_gate else cast.eye
+	cast.near[&"witness"] = safe_at
 	var live := collectors()
 	var there: Array[Quarry] = []
 	for q in live:

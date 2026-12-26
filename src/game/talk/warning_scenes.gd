@@ -70,7 +70,7 @@ const ROWS: Array = [
 
 	# --- The last line of a lost night ---------------------------------------------------------------------------------------------------------------
 	{"when": &"end_lantern", "kind": &"last", "say": [[&"herald", "Open the doors! You must hear this!"]]},
-	{"when": &"end_lantern", "kind": &"last", "say": [[&"witness", "The Temple knows now. We all will."]]},
+	{"when": &"end_lantern", "kind": &"last", "say": [[&"witness", "The Temple knows now. We all will."]], "anywhere": true},
 	{"when": &"end_dawn", "kind": &"last", "say": [[&"keeper", "And here we all are. Still here."]]},
 
 	# --- Between the moments ----------------------------------------------------------------------------------------------------------------------------

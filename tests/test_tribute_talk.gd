@@ -126,9 +126,6 @@ static func _homeward(t) -> void:
 	t.check(c.now.get(&"secured", false) and not c.now.get(&"homeward", false), "at the Treasury: secured, homeward no longer")
 	t.check(_holds(d, &"collector", _targets(d, [1, 2])) and c.people.get(&"homeward", []).is_empty(), "he is indoors and says nothing")
 	t.check(c.near.get(&"bystander") == d.treasury(), "two bystanders are sought at the Treasury")
-	var away := d.treasury() + Vector2(20.0, 0.0)
-	t.check(_cast(d, away).near.get(&"witness") == away and _cast(d, d.treasury() + Vector2(2.0, 0.0)).near.get(&"witness") == d.treasury(),
-		"a witness is sought at the Treasury, or where the player looks when that is elsewhere")
 	var round_men := _targets(d, [1, 2])
 	d.ledger.quota = d.ledger.secured
 	Rework._carrying(s, d.quarries[1], 1)

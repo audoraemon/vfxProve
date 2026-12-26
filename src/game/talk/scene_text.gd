@@ -6,12 +6,13 @@ extends RefCounted
 ## {"when": &"preach", "kind": &"stage", "needs": [&"night"], "not": [&"deputy"], "say": [[&"accuser", "Words."],
 ## [&"bystander", "Words.", {"mood": &"worry", "pose": &"talk"}]]}
 ## Also "wish" (a wish's id, or "any"), "set" (stage, react and run: one row a night from each set), "won" (true: a mission's row
-## may also be said after the win) and "keep" (run: the places in "say" in the order they are given up last).
+## may also be said after the win), "anywhere" (true: a `last` row of `witness` alone whose words hold from any street; see
+## MissionTalk.finish()) and "keep" (run: the places in "say" in the order they are given up last).
 
 const KINDS: Array[StringName] = [&"run", &"react", &"stage", &"quiet", &"last"]
 ## Moments MissionTalk itself puts into every cast; `was_x`, `after_x`, `again_x` and `end_<reason>` besides.
 const OWN_MOMENTS: Array[StringName] = [&"night", &"day", &"known", &"won", &"half", &"danger", &"ascended"]
-const KEYS: Array[String] = ["when", "kind", "say", "needs", "not", "wish", "set", "won", "keep"]
+const KEYS: Array[String] = ["when", "kind", "say", "needs", "not", "wish", "set", "won", "keep", "anywhere"]
 ## The reasons a night with written words can end with, as Rules gives them: the `end_<reason>` moments a row may ask
 ## for; a mission that gets words adds its own.
 const END_REASONS: Array[StringName] = [&"dawn", &"trial", &"verdict", &"hesta", &"omens", &"sermon", &"feud", &"concord", &"quota",
@@ -125,6 +126,8 @@ static func problems(row: Dictionary, roles: Array, moments: Array) -> PackedStr
 	if row.has("won") and not row.won is bool:
 		out.append("won is true or false")
 	var say: Array = row.get("say", [])
+	if row.has("anywhere") and not (row.anywhere is bool and kind == &"last" and say.all(func(l: Array) -> bool: return base(l[0]) == &"witness")):
+		out.append("anywhere is true or false, on a last row of witness alone")
 	var most: int = 6 if kind == &"run" else (1 if kind == &"last" else 4)
 	if say.is_empty() or say.size() > most:
 		out.append("%d lines (1 to %d)" % [say.size(), most])

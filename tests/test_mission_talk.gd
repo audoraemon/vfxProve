@@ -83,6 +83,8 @@ static func run(t) -> void:
 	_one_run(t)
 	_newest_first(t)
 	_last_near(t)
+	_last_anywhere(t)
+	_ties(t)
 	_danger_hush(t)
 	_seldom(t)
 	_within_a_look(t)
@@ -1063,6 +1065,52 @@ static func _last_near(t) -> void:
 	by.ground_pos = w.at + Vector2(6.0, 0.0)
 	_run(w, 3.0)
 	t.check(w.talk.played == 0, "nor anybody 6 off")
+	_end(w)
+
+
+## A last row marked "anywhere": when none is found at its place and on the screen, it is sought where the player looks.
+static func _last_anywhere(t) -> void:
+	var w := _world(3, 0.6)
+	for guard: Person in (w.crowd as Crowd).soldiers:
+		guard.inside = true
+	var looked: Vector2 = w.at
+	var place: Vector2 = looked + Vector2(20.0, -20.0)
+	var here: Person = w.p[0]
+	var there: Person = w.p[1]
+	(w.p[2] as Person).inside = true
+	there.inside = true
+	var narrow := Rect2(Iso.ground_to_screen(looked) - Vector2(100, 60), Vector2(200, 120))
+	w.cast.near[&"witness"] = place
+	var marked := _row(&"last", &"end_hesta", [[&"witness", "From any street."]], {"anywhere": true})
+	var bound := _row(&"last", &"end_hesta", [[&"witness", "In that house."]])
+	w.talk.rows = [bound, marked]
+	_begin(w)
+	w.talk.screen = narrow
+	w.talk.finish("hesta", false)
+	t.check(_say(w) == "From any street." and w.talk.loud.speaker() == here, "nobody at the place: the marked row, where the player looks (%s)" % _say(w))
+	# Somebody at the place, and on the screen, goes first.
+	_stand(there, looked + Vector2(3.0, -3.0))
+	w.cast.near[&"witness"] = there.ground_pos
+	w.talk.screen = SEEN
+	w.talk.finish("hesta", false)
+	t.check(w.talk.loud != null and w.talk.loud.speaker() == there, "at its place a row goes first")
+	w.cast.near[&"witness"] = place
+	there.inside = true
+	w.talk.rows = [bound]
+	w.talk.screen = narrow
+	w.talk.finish("hesta", false)
+	t.check(w.talk.loud == null, "an unmarked row stays silent (%s)" % _say(w))
+	# A won night: a wish's row at its place goes before the mission's from anywhere.
+	var wish := _prayer(w, "child", here)
+	wish.stub.now[&"granted"] = true
+	w.talk.rows = [_row(&"last", &"end_hesta", [[&"witness", "From any street."]], {"anywhere": true, "won": true}), _ask("child", &"granted", "thanks", &"last")]
+	w.talk.screen = narrow
+	w.talk.finish("hesta", true)
+	t.check(_say(w) == "thanks", "a wished night's own rows are untouched (%s)" % _say(w))
+	for bad: Dictionary in [_row(&"stage", &"preach", [[&"witness", "No."]], {"anywhere": true}),
+			_row(&"last", &"end_hesta", [_a("No.")], {"anywhere": true}), _row(&"last", &"end_hesta", [[&"witness", "No."]], {"anywhere": 1})]:
+		t.check(not SceneText.problems(bad, [&"accuser", &"witness"], [&"preach"]).is_empty(), "anywhere is true or false, on a witness's last row: %s" % bad)
+	t.check(SceneText.problems(marked, [&"witness"], []).is_empty(), "a marked row is in order")
 	_end(w)
 
 

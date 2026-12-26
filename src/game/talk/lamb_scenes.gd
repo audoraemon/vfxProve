@@ -82,9 +82,9 @@ const ROWS: Array = [
 
 	# --- The last line --------------------------------------------------------------------------------------------------------------------------------------------------
 	{"when": &"end_lamb_taken", "kind": &"last", "say": [[&"captor", "Here's your boy. Lock the door this time."]]},
-	{"when": &"end_lamb_taken", "kind": &"last", "say": [[&"witness", "They took him back to the Temple.", {"mood": &"sorrow"}]]},
-	{"when": &"end_lamb", "kind": &"last", "not": [&"many"], "say": [[&"witness", "He only wanted to leave.", {"mood": &"sorrow"}]]},
-	{"when": &"end_lamb", "kind": &"last", "needs": [&"many"], "say": [[&"witness", "They only wanted to leave.", {"mood": &"sorrow"}]]},
+	{"when": &"end_lamb_taken", "kind": &"last", "say": [[&"witness", "They took him back to the Temple.", {"mood": &"sorrow"}]], "anywhere": true},
+	{"when": &"end_lamb", "kind": &"last", "not": [&"many"], "say": [[&"witness", "He only wanted to leave.", {"mood": &"sorrow"}]], "anywhere": true},
+	{"when": &"end_lamb", "kind": &"last", "needs": [&"many"], "say": [[&"witness", "They only wanted to leave.", {"mood": &"sorrow"}]], "anywhere": true},
 	{"when": &"end_dawn", "kind": &"last", "say": [[&"lamb", "That was my chance. They'll count us now."]]},
 
 	# --- Between the moments ----------------------------------------------------------------------------------------------------------------------------------------------

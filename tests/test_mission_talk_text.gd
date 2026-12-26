@@ -28,6 +28,7 @@ const MISSIONS := [
 	[preload("res://src/game/mission/miras_house_director.gd"), preload("res://src/game/talk/miras_scenes.gd"), {}],
 	[preload("res://src/game/mission/informer_director.gd"), preload("res://src/game/talk/informer_scenes.gd"), {}],
 	[preload("res://src/game/mission/tribute_director.gd"), preload("res://src/game/talk/tribute_scenes.gd"), {}],
+	[preload("res://src/game/mission/harvest_board_director.gd"), preload("res://src/game/talk/harvest_scenes.gd"), {}],
 ]
 
 
@@ -192,6 +193,7 @@ static func _def(director) -> MissionDef:
 		MirasHouseDirector: return MissionBook.miras_house()
 		InformerDirector: return MissionBook.informer()
 		TributeDirector: return TierBook.board("tax_collector")
+		HarvestBoardDirector: return TierBook.board("spoiled_harvest")
 	return director.make_def()
 
 

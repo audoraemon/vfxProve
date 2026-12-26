@@ -20,7 +20,7 @@ const ROWS: Array = [
 	{"when": &"chat", "kind": &"stage", "set": &"e", "say": [[&"suspect", "Don't turn around."], [&"suspect2", "Why?"], [&"suspect", "Now you turned around."]]},
 	{"when": &"chat", "kind": &"stage", "set": &"e", "say": [[&"suspect", "Speak up."], [&"suspect2", "Not here."], [&"suspect", "Then why did you call me?"]]},
 	{"when": &"chat", "kind": &"stage", "set": &"look", "say": [[&"stranger", "They stand here. Then they stand there."], [&"stranger2", "What do they talk about?"],
-		[&"stranger", "They stop when I come."]]},
+		[&"stranger", "They stop when I look."]]},
 	{"when": &"chat", "kind": &"stage", "set": &"look", "say": [[&"stranger", "All that talk and not one smile."]]},
 	{"when": &"chat", "kind": &"stage", "set": &"look", "say": [[&"stranger", "Which one is it, do you think?"], [&"stranger2", "I think you think too much."]]},
 
@@ -31,17 +31,17 @@ const ROWS: Array = [
 	{"when": &"tested", "kind": &"stage", "say": [[&"suspect", "Do I look calm?"], [&"suspect2", "Too calm."]]},
 	{"when": &"cleared", "kind": &"stage", "say": [[&"honest", "I only came out to buy onions."]]},
 	{"when": &"cleared", "kind": &"stage", "say": [[&"stranger", "You have an honest face."], [&"honest", "That's dangerous here."]]},
-	{"when": &"one_gone", "kind": &"react", "say": [[&"stranger", "There were more of them before.", {"mood": &"worry"}], [&"stranger2", "Don't count them.", {"mood": &"worry"}]]},
-	{"when": &"one_gone", "kind": &"react", "say": [[&"suspect", "Somebody is missing.", {"mood": &"worry"}], [&"suspect2", "Write that down. No. Don't.", {"mood": &"worry"}]]},
+	{"when": &"one_gone", "kind": &"react", "say": [[&"stranger", "One of the whisperers is gone.", {"mood": &"worry"}], [&"stranger2", "Don't count them.", {"mood": &"worry"}]]},
+	{"when": &"one_gone", "kind": &"react", "say": [[&"suspect", "One of us is gone.", {"mood": &"worry"}], [&"suspect2", "Write that down. No. Don't.", {"mood": &"worry"}]]},
 
 	# --- They all walk ---------------------------------------------------------------------------------------------------------------------------------
-	{"when": &"walk", "kind": &"react", "say": [[&"suspect", "To the Temple, then. Walk slowly."], [&"suspect2", "Why slowly?"], [&"suspect", "Only guilty people run."]]},
+	{"when": &"walk", "kind": &"react", "say": [[&"suspect", "To the Temple, then. Walk slowly."], [&"suspect2", "Why slowly?"], [&"suspect", "So nobody asks why we hurry."]]},
 	{"when": &"walk", "kind": &"react", "say": [[&"suspect", "I have a few things to say to a priest."]]},
-	{"when": &"walk", "kind": &"stage", "say": [[&"stranger", "They're all going to the Temple."], [&"stranger2", "All of them? At once?"], [&"stranger", "Somebody has a story to tell."]]},
+	{"when": &"walk", "kind": &"stage", "say": [[&"stranger", "There they go, to the Temple."], [&"stranger2", "What for?"], [&"stranger", "Somebody has a story to tell."]]},
 	{"when": &"walk", "kind": &"stage", "say": [[&"suspect", "What will you pray for?"], [&"suspect2", "That nobody asks me that."]]},
 	{"when": &"running", "kind": &"react", "say": [[&"eye", "Make way! Inquisition!"]]},
 	{"when": &"running", "kind": &"react", "say": [[&"eye", "I have names! So many names!"]]},
-	{"when": &"running", "kind": &"react", "set": &"street", "say": [[&"stranger", "That one? That one was a spy?"], [&"stranger2", "I told that one about my cat."]]},
+	{"when": &"running", "kind": &"react", "set": &"street", "say": [[&"stranger", "One of them was a spy?"], [&"stranger2", "I told them all about my cat."]]},
 	{"when": &"running", "kind": &"stage", "set": &"heels", "say": [[&"warden", "Stay close! Watch the sky!"]]},
 
 	# --- The town around it -------------------------------------------------------------------------------------------------------------------------------
@@ -55,7 +55,7 @@ const ROWS: Array = [
 
 	# --- The last line of a lost day ------------------------------------------------------------------------------------------------------------------------------
 	{"when": &"end_report", "kind": &"last", "say": [[&"eye", "I have it all here. Every name."]]},
-	{"when": &"end_report", "kind": &"last", "say": [[&"witness", "That one talked to all of us.", {"mood": &"fear"}]]},
+	{"when": &"end_report", "kind": &"last", "say": [[&"witness", "So they did write it all down.", {"mood": &"fear"}]]},
 	{"when": &"end_dawn", "kind": &"last", "say": [[&"stranger", "And I still trust nobody."]]},
 
 	# --- Between the moments --------------------------------------------------------------------------------------------------------------------------------------------

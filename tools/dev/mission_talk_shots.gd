@@ -65,6 +65,7 @@ var _shots := 0
 var _late: Array = []  # [clock, kind, who]: signs the log hears a moment after the deaths they explain
 var _eye := Vector2.INF  # the ground point the camera is held on, or INF: it follows the talk
 var _wish_night := false
+var _asked := false  # a wish's night: the camera is on its people alone
 var _until := WISH_ENDS  # the last second of a wish's night, or of a night with --mission
 var _wishes_alone := false  # --wish: the mission's rows are left out
 var _total := 0.0  # the night's seconds at its start
@@ -149,7 +150,8 @@ func _play(story: String, seed_value: int) -> void:
 	_us.clear()
 	_late.clear()
 	_wish_night = wish_id != "" or not _m._director is TrialDirector
-	if _wish_night and wish_id == "":
+	_asked = wish_id != ""
+	if _wish_night and not _asked:
 		_until = float(_arg("--until", "120"))
 	_eye = Vector2.INF
 	_seconds = 0.0
@@ -339,10 +341,10 @@ func _look() -> void:
 	var at := _m._bf.camera.position
 	if _m._director is TrialDirector:
 		at = Iso.ground_to_screen((_m._director as TrialDirector).platform_at)
-	if _wish_night and _m.descent() != null and not _m.descent().wishes.is_empty() and MissionDirector._alive(_m.descent().wishes[0].wisher):
+	if _asked and MissionDirector._alive(_m.descent().wishes[0].wisher):
 		at = (_m.descent().wishes[0].wisher as Person).position
 	_m._bf.camera.position = at
-	_watch.only = 1 if _wish_night else -1
+	_watch.only = 1 if _asked else -1
 	_watch.look()
 	if _eye != Vector2.INF:
 		_m._bf.camera.position = Iso.ground_to_screen(_eye)

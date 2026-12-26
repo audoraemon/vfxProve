@@ -105,7 +105,7 @@ the wishes' nights also with the story log.
   put "Fire!" into the mouth of a watch whose granary did not burn.
 - Ruling M-R53 (Task 6): nobody in The Harvest names a cart, because none is drawn: the carters carry sacks.
 - Ruling M-R54 (Task 13): "Knights. For a lamp." may be said away from the Knights (they came through the town), and in Market Panic the dead count among those who ran: "Where did they all go?" is a question.
-- Ruling M-R55 (final review): every ending of every mission, The Trial's too, has a witness's last word marked `anywhere`, so that no lost night ends silent; a test asks for it. Some of these endings are hardly met
+- Ruling M-R55 (final review): every ending that has last words, The Trial's too, has a witness's marked `anywhere`, so that no lost night ends silent; a test asks for it. Some of these endings are hardly met
   (in The Three Omens, The Feud and The Mask another event decides the night before its clock runs out): their row costs nothing.
 - Ruling M-R56 (Task 16): the talk of the sixteen missions costs a frame no more than The Trial's (microseconds a frame, mean, the mission's own talk / the town's / the picture; headless, 30 frames a second): The Trial 176 / 130 / 237,
   Market Panic 178 / 95 / 261, The Three Omens 155 / 112 / 199, Broken Lanterns in the Capital 68 / 113 / 228.

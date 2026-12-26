@@ -102,6 +102,15 @@ const STALLS := [
 	Rect2(3.7, -0.3, 0.9, 0.7), Rect2(3.7, 1.2, 0.9, 0.7), Rect2(3.7, 2.7, 0.9, 0.7), Rect2(3.7, 4.2, 0.9, 0.7),
 	Rect2(3.7, 5.7, 0.9, 0.7), Rect2(3.7, 7.2, 0.9, 0.7),
 ]
+## Where shoppers stand: one spot at each stall from which they are seen, measured with tools/dev/stall_spots.gd. The next row's awnings hide
+## most of a stall's front, so it is mostly the right-hand end of the counter; six stalls in the thick of the rows have no such spot and no
+## shoppers. Move a stall, measure again.
+const SHOPPERS := [
+	Vector2(-2.49, -2.45), Vector2(-1.29, -2.45), Vector2(-0.09, -2.45), Vector2(-0.09, -0.95), Vector2(-2.49, 0.55), Vector2(-0.09, 0.55),
+	Vector2(-2.49, 2.05), Vector2(-1.29, 2.05), Vector2(-0.09, 2.05), Vector2(-2.49, 3.7), Vector2(-1.29, 3.55), Vector2(-0.81, 3.55),
+	Vector2(-1.29, 5.05), Vector2(-0.6, 5.77), Vector2(-2.85, 8.5), Vector2(-1.65, 8.5), Vector2(-0.45, 8.5), Vector2(5.05, -3.23),
+	Vector2(4.75, 0.33), Vector2(5.2, 1.55), Vector2(5.2, 3.05), Vector2(4.75, 4.83), Vector2(5.2, 5.77), Vector2(4.15, 8.5),
+]
 ## Farm fields outside the walls: north, south of the river, and east.
 const FIELDS := [
 	Rect2(-24, -28, 5, 3.5), Rect2(-18, -28, 5, 3.5), Rect2(0, -28, 5, 3.5), Rect2(6, -28, 5, 3.5), Rect2(12, -27, 5, 3.5),
@@ -673,8 +682,7 @@ static func anchors() -> Dictionary:
 		"field": [], "mill": [], "dock": [], "barn": [], "bell": []}
 	for h: Rect2 in houses():
 		out.home.append(Vector2(h.get_center().x, h.end.y + 0.35))
-	for st: Rect2 in STALLS:
-		out.stall.append(Vector2(st.get_center().x, st.end.y + 0.3))
+	out.stall.append_array(SHOPPERS)
 	for r: Rect2 in [SMITHY_YARD, WORKSHOP, CARPENTER_YARD]:
 		out.craft.append(Vector2(r.get_center().x, r.end.y + 0.35))
 	for t: Rect2 in TAVERNS:

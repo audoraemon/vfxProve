@@ -799,6 +799,16 @@ static func _row_lead(rows: Array, set_name: StringName, gap: float, jitter: flo
 	return gap + (gap * jitter if beside_set else 0.0)
 
 
+## Where shoppers stand, as TownLayout.SHOPPERS: sixteen of the 38 stalls hide everybody before them, or leave no room, and have no
+## shoppers.
+const SHOPPERS := [
+	Vector2(-10.97, -4.4), Vector2(-6.65, -4.4), Vector2(-10.76, -2.9), Vector2(-6.44, -2.9), Vector2(-6.39, -2.05), Vector2(-10.96, 0.4),
+	Vector2(-9.76, 0.4), Vector2(-8.56, 0.4), Vector2(-7.72, 0.4), Vector2(-21.38, -2.5), Vector2(-17.42, -2.5), Vector2(-17.48, -1),
+	Vector2(-20.38, 0.5), Vector2(-16.93, -0.15), Vector2(-6.35, -9.7), Vector2(-5.15, -9.7), Vector2(-0.75, -9.7), Vector2(0.45, -9.7),
+	Vector2(0.55, -1.05), Vector2(-6.88, -6.97), Vector2(-16.98, 16.5), Vector2(10.05, 27.2),
+]
+
+
 ## The market stalls: each of STALL_ROWS laid with stalls (CapitalPlots.row()), in row order.
 func stalls() -> Array[Rect2]:
 	var out: Array[Rect2] = []
@@ -1243,7 +1253,7 @@ func tree_clear() -> Array[Rect2]:
 
 ## Where citizens go about their day, by kind, as Aldermere's anchors (TownLayout.anchors()): "home" in front of each
 ## house and of the ChatGPT sets people live in (CapitalPlots.HOMES), out of the gates' queue fans as at Aldermere;
-## "stall" before each stall, "craft" at the smithy's and carpenter's yards, the workshop and each craft set (CRAFTS),
+## "stall" where shoppers are seen (SHOPPERS), "craft" at the smithy's and carpenter's yards, the workshop and each craft set (CRAFTS),
 ## "tavern" at the inns, "cathedral" on its steps, "plaza" the squares' and gate plazas' quarter points, "water" by the
 ## fountains and wells, "field", "mill", "dock", "barn" (the farmhouses) and "bell" (the bell tower's foot). Then the
 ## capital's routine points (spec section 3), each from its district's buildings:
@@ -1291,8 +1301,7 @@ func anchors() -> Dictionary:
 		elif d.tag in [&"gpt_warehouse", &"gpt_crane", &"gpt_fishmarket"]:
 			# The fish market's front; behind a set standing over the water, on the land.
 			out.harbour.append(Vector2(r.get_center().x, r.position.y - 0.35) if BuildingTypes.over_water(d.tag) else front)
-	for st: Rect2 in stalls():
-		out.stall.append(Vector2(st.get_center().x, st.end.y + 0.3))
+	out.stall.append_array(SHOPPERS)
 	for r: Rect2 in [SMITHY_YARD, WORKSHOP, CARPENTER_YARD]:
 		out.craft.append(Vector2(r.get_center().x, r.end.y + 0.35))
 	for t: Rect2 in TAVERNS:

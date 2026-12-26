@@ -16,6 +16,8 @@ static func run(t) -> void:
 	_poor_quarter(t, c)
 	_decor(t)
 	_reach(t)
+	_shoppers(t, &"capital", CapitalCity.SHOPPERS)
+	_shoppers(t, &"aldermere", TownLayout.SHOPPERS)
 	City.use(&"aldermere")
 
 
@@ -287,6 +289,33 @@ static func _reach(t) -> void:
 	world.free()
 	town.free()
 	City.use(&"aldermere")
+
+
+## Shoppers stand at a stall, each on open ground at one of their own; whether they are seen there only a picture tells (tools/dev/stall_spots.gd).
+static func _shoppers(t, city: StringName, spots: Array) -> void:
+	City.use(city)
+	var env := EnvironmentField.new()
+	var town := Town.new()
+	town.build(env)
+	var grid := WalkGrid.new().setup(env, town)
+	var stalls := City.current().stalls()
+	var wrong: Array = []
+	var taken := {}
+	for g: Vector2 in spots:
+		var near := -1
+		for i in stalls.size():
+			if near < 0 or _off(stalls[i], g) < _off(stalls[near], g):
+				near = i
+		if not grid.walkable(g) or _off(stalls[near], g) > 0.65 or taken.has(near):
+			wrong.append(g)
+		taken[near] = true
+	t.check(wrong.is_empty(), "%s's shoppers each have open ground at a stall of their own (%s)" % [city, wrong])
+	var used: Array = City.current().anchors().stall
+	t.check(used == spots, "%s's shoppers stand where they are seen (%d places)" % [city, used.size()])
+
+
+static func _off(r: Rect2, g: Vector2) -> float:
+	return g.distance_to(g.clamp(r.position, r.end))
 
 
 static func _flood(grid: WalkGrid, start: Vector2) -> Dictionary:

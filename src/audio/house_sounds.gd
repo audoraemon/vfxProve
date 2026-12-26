@@ -1,5 +1,6 @@
 class_name HouseSounds
 extends Node2D
+const BPX3 := preload("res://src/core/bench_prof.gd")
 ## House Life (docs/superpowers/specs/2026-12-01-kak-house-life-design.md, section 8): house sounds. Town.attach_houses() makes and
 ## adds one in the DAY and NIGHT looks. It follows FireSounds' pool model: the VOICES lived-in houses (half or full of people, a
 ## dwelling or a shelter) nearest the screen's centre, within REACH (a share of its centre-to-corner), each get a quiet loop
@@ -71,6 +72,12 @@ static func has_voice(state: int) -> bool:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX3.begin()
+	_process__raw(delta)
+	BPX3.add(&"p:house_sounds", t__)
+
+
+func _process__raw(delta: float) -> void:
 	step(delta)
 
 

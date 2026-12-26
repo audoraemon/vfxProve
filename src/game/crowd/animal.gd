@@ -1,5 +1,6 @@
 class_name Animal
 extends Node2D
+const BPX101 := preload("res://src/core/bench_prof.gd")
 ## A town dog or cat (Discord idea "Animals"): it wanders near its home spot, sits a while, a dog may tag along behind
 ## a passer-by, and it runs from danger. It is not a Person and not in EnemyField, so no power that hits people hits
 ## it, and no reference changes while nothing targets it. The mind powers can (AnimalPack.cast()): Madness Bloom,
@@ -752,6 +753,13 @@ func moving() -> bool:
 
 
 func _draw() -> void:
+	var t__ := BPX101.begin()
+	_draw__raw()
+	BPX101.add(&"d:animal", t__)
+	BPX101.count(&"nd:animal")
+
+
+func _draw__raw() -> void:
 	# A blow's recoil moves the whole drawing; every transform below adds it (_draw_off).
 	_draw_off = recoil_offset().round()
 	if _draw_off != Vector2.ZERO:

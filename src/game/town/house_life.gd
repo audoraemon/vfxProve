@@ -1,5 +1,6 @@
 class_name HouseLife
 extends Node2D
+const BPX124 := preload("res://src/core/bench_prof.gd")
 ## House Life (docs/superpowers/specs/2026-12-01-kak-house-life-design.md): show, without numbers, which dwellings and shelters have
 ## people inside and how many (windows, smoke, doors), and tell each family's story. Town.attach_houses() adds one in the DAY and
 ## NIGHT looks while `on`, once the crowd has spawned; CURRENT never has one, so it draws exactly as before.
@@ -115,6 +116,13 @@ class Mark extends Node2D:
 	var rec: Rec
 
 	func _draw() -> void:
+		var t__ := BPX124.begin()
+		_draw__raw()
+		BPX124.add(&"d:house_life/in", t__)
+		BPX124.count(&"nd:house_life/in")
+
+
+	func _draw__raw() -> void:
 		life._draw_mark(self, rec)
 
 
@@ -172,6 +180,12 @@ func dust_count() -> int:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX124.begin()
+	_process__raw(delta)
+	BPX124.add(&"p:house_life", t__)
+
+
+func _process__raw(delta: float) -> void:
 	step(delta)
 
 

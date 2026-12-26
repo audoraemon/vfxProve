@@ -1,5 +1,6 @@
 class_name EminentFx
 extends FxTimeline
+const BPX48 := preload("res://src/core/bench_prof.gd")
 ## Eminent Domain (Decree, Tier IV; spec 5.7): a road dragged through the town, claimed by the law of land. The strip runs
 ## LENGTH from the press in the drag's direction (extra "dir", else toward extra "to"; +x with neither), HALF_W either
 ## side of its line, whatever the drag's own length. Two stages, then what it leaves:
@@ -737,6 +738,13 @@ class Shove extends Node2D:
 	var colors := PackedColorArray()
 
 	func _draw() -> void:
+		var t__ := BPX48.begin()
+		_draw__raw()
+		BPX48.add(&"d:eminent_domain/in", t__)
+		BPX48.count(&"nd:eminent_domain/in")
+
+
+	func _draw__raw() -> void:
 		for i in faces.size():
 			draw_colored_polygon(faces[i], colors[i])
 
@@ -796,6 +804,13 @@ class Flung extends Node2D:
 	var sc := 1.0
 
 	func _draw() -> void:
+		var t__ := BPX48.begin()
+		_draw__raw()
+		BPX48.add(&"d:eminent_domain/in", t__)
+		BPX48.count(&"nd:eminent_domain/in")
+
+
+	func _draw__raw() -> void:
 		if sc != 1.0:
 			draw_set_transform(Vector2.ZERO, 0.0, Vector2(sc, sc))
 		var o := Iso.ground_to_screen(at)
@@ -820,9 +835,22 @@ class Strip extends Node2D:
 	var _band := PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX48.begin()
+		_process__raw(_delta)
+		BPX48.add(&"p:eminent_domain/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX48.begin()
+		_draw__raw()
+		BPX48.add(&"d:eminent_domain/in", t__)
+		BPX48.count(&"nd:eminent_domain/in")
+
+
+	func _draw__raw() -> void:
 		var now := fx.t
 		var o := fx.origin
 		var d := fx.dir

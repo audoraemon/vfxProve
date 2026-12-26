@@ -1,5 +1,6 @@
 class_name MissionTalk
 extends Node
+const BPX115 := preload("res://src/core/bench_prof.gd")
 ## Mission Talk's brain: watches the mission's and the wishes' people (their talk_cast()), picks the written scene that is
 ## true now, and keeps its time and order. One scene is said out loud at a time (`loud`); between scenes each main person
 ## may have a quiet one (`quiet`). It draws nothing (the talk layer reads it). Decoration only: it moves nobody, changes
@@ -286,6 +287,12 @@ func voice_last(said: bool) -> void:
 
 ## The game steps the written talk as it does the town's: every few frames, with the time of all of them.
 func _process(delta: float) -> void:
+	var t__ := BPX115.begin()
+	_process__raw(delta)
+	BPX115.add(&"p:mission_talk", t__)
+
+
+func _process__raw(delta: float) -> void:
 	_owed += delta
 	_frames += 1
 	if _frames < TownTalk.STEP_FRAMES:

@@ -1,5 +1,6 @@
 class_name FxTimeline
 extends Node2D
+const BPX14 := preload("res://src/core/bench_prof.gd")
 ## Base for staged effects. Subclasses schedule callbacks with at() in _build().
 
 var ctx: FxContext
@@ -84,6 +85,12 @@ func ground_screen(g: Vector2) -> Vector2:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX14.begin()
+	_process__raw(delta)
+	BPX14.add(&"p:fx_timeline", t__)
+
+
+func _process__raw(delta: float) -> void:
 	if finished:
 		return
 	t += delta

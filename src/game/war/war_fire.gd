@@ -1,5 +1,6 @@
 class_name WarFire
 extends Node2D
+const BPX162 := preload("res://src/core/bench_prof.gd")
 ## The War Field's fire (polish lane B): the flames on the two burning farmsteads and their rising smoke columns, the camp fires' and the torch posts' flames, and the embers that drift off the big fires (NIGHT: many, DAY: a few). One node, drawn as pixel rects ~15 times a second, so the whole field's
 ## fire is one canvas item; the lists are built once, nothing is pooled per frame because nothing is spawned: every puff and ember is a fixed slot on a phase.
 ##
@@ -47,6 +48,12 @@ static func _seed(g: Vector2) -> int:
 
 
 func _process(delta: float) -> void:
+	var t__ := BPX162.begin()
+	_process__raw(delta)
+	BPX162.add(&"p:war_fire", t__)
+
+
+func _process__raw(delta: float) -> void:
 	_t += delta
 	_acc += delta
 	if _acc >= REDRAW:
@@ -60,6 +67,13 @@ func counts() -> Dictionary:
 
 
 func _draw() -> void:
+	var t__ := BPX162.begin()
+	_draw__raw()
+	BPX162.add(&"d:war_fire", t__)
+	BPX162.count(&"nd:war_fire")
+
+
+func _draw__raw() -> void:
 	for s: Dictionary in _smokes:
 		_smoke(s)
 	for f: Dictionary in _flames:

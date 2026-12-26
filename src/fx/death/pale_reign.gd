@@ -1,5 +1,6 @@
 class_name PaleReignFx
 extends FxTimeline
+const BPX38 := preload("res://src/core/bench_prof.gd")
 ## Pale Reign (Death, Tier IV; spec 5.6): a click, and the colour drains out of a district of RADIUS for SPAN -- it turns
 ## grey and silent.
 ## - Everyone inside out in the open crawls at CRAWL of their pace (hold_pace under this effect's id), let go as they leave
@@ -476,6 +477,12 @@ class Veil extends Node2D:
 	var fx: PaleReignFx
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX38.begin()
+		_process__raw(_delta)
+		BPX38.add(&"p:pale_reign/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		if not is_instance_valid(fx) or (fx.over and fx.shown() <= 0.0):
 			visible = false  # past the fade: nothing left to draw, nothing to redraw
 			set_process(false)
@@ -483,6 +490,13 @@ class Veil extends Node2D:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX38.begin()
+		_draw__raw()
+		BPX38.add(&"d:pale_reign/in", t__)
+		BPX38.count(&"nd:pale_reign/in")
+
+
+	func _draw__raw() -> void:
 		if not is_instance_valid(fx):
 			return
 		var a := fx.shown()

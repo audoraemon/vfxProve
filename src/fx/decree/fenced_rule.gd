@@ -1,5 +1,6 @@
 class_name FencedFx
 extends FxTimeline
+const BPX50 := preload("res://src/core/bench_prof.gd")
 ## Fenced Rule (Decree, Tier IV; spec 5.8): a fence of iron posts is driven in round a district of RADIUS about the click,
 ## and for HOLD_TIME two of five rules hold inside it -- the cast's mode names the pair (Q/E, the ten pairs in order):
 ##   NO RUNNING  everyone walks: the law holds each one inside to a walk (LawZone; Person.hold_pace() at walk_share()).
@@ -294,12 +295,25 @@ class Fence extends Node2D:
 			_widths.append(UiTheme.width(String(WORDS[r]), SIZE))
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX50.begin()
+		_process__raw(_delta)
+		BPX50.add(&"p:fenced_rule/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		if fx.t > fx.duration:
 			queue_free()
 			return
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX50.begin()
+		_draw__raw()
+		BPX50.add(&"d:fenced_rule/in", t__)
+		BPX50.count(&"nd:fenced_rule/in")
+
+
+	func _draw__raw() -> void:
 		var now := fx.t
 		_draw_ground(now)
 		for i in _order:
@@ -393,9 +407,22 @@ class Sigil extends Node2D:
 		return is_instance_valid(fx) and fx.can_follow_up()
 
 	func _process(_delta: float) -> void:
+		var t__ := BPX50.begin()
+		_process__raw(_delta)
+		BPX50.add(&"p:fenced_rule/in", t__)
+
+
+	func _process__raw(_delta: float) -> void:
 		queue_redraw()
 
 	func _draw() -> void:
+		var t__ := BPX50.begin()
+		_draw__raw()
+		BPX50.add(&"d:fenced_rule/in", t__)
+		BPX50.count(&"nd:fenced_rule/in")
+
+
+	func _draw__raw() -> void:
 		if not is_instance_valid(fx) or fx.law == null or fx.third != "":
 			return
 		var a := clampf(fx.shown(), 0.0, 1.0)

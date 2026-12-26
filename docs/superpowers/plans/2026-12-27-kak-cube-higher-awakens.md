@@ -381,8 +381,8 @@ Spec §6.
 | `cube_t3` violet | (0.11, 0.05, 0.22) / (0.05, 0.02, 0.12) | rose gold | `gain` (0.78, 0.68, 0.92) |
 | `cube_t4` gold before dawn | (0.26, 0.17, 0.14) / (0.10, 0.07, 0.13) | warm gold | `gain` (0.90, 0.78, 0.70) |
 
-- [ ] **Step 1:** Write the tests, failing: `_sapling_same` (`look_of(T1)` equals today's consts, `CubeCity.new().look_grade()` equals today's dictionary); `_distinct` (four different `void` colours); `_tree` (Young starts on `tree_1`, Elder `tree_2`, Ancient `tree_3`, and each shows the next painting at
-  60%; `set_stage()` compares with the chamber's stage, not 0); `_arches` (one arch part an entrance; the north and south ones use the `arch` painting mirrored, foot on the outer wall line); `_seats` (as many seat discs as `chamber.seats`); `_cues` (every cue named in `src/game/cube/` is in `Sfx.CATALOG`).
+- [ ] **Step 1:** Write the tests, failing: `_sapling_same` (`look_of(T1)` equals today's consts, `CubeCity.new().look_grade()` equals today's dictionary); `_distinct` (four different `void` colours); `_tree` (a higher chamber shows `tree_0` at 0% and climbs one painting at a time to its own stage's, evenly over the growth, never back; the Sapling's painting at every percent is as today;
+  `set_stage()` compares with the chamber's stage, not 0); `_arches` (one arch part an entrance; the north and south ones use the `arch` painting mirrored, foot on the outer wall line); `_seats` (as many seat discs as `chamber.seats`); `_cues` (every cue named in `src/game/cube/` is in `Sfx.CATALOG`).
 - [ ] **Step 2:** Run; expect FAIL. **Step 3:** Implement. The hum's pitch falls a step a stage; all else in `CubeSound` is reused.
 - [ ] **Step 4:** Capture the Sapling with `--show=cube-plan` and `--show=cube-fight` before and after; it must look the same. The new chambers are judged by eye in Task 10, whose shows can open them. Run `--only=test_cube_`, the 21 rows, the suite. Commit `feat: a sky and a light for each of the Cube's chambers`.
 

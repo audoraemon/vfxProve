@@ -75,7 +75,8 @@ const GAZE_TOP := 30.0
 ## doubled it and gave it an edge, so it reads on the cobbles). Tags are drawn first, under the rest of the HUD, and their
 ## edge arrows right after them, also under the HUD's panels.
 const MARK_R := 4.0
-const MARK_EDGE := Color(0.04, 0.04, 0.06, 0.9)
+const TagShapes := preload("res://src/game/ui/tag_shapes.gd")
+const MARK_EDGE := TagShapes.EDGE
 ## A tag's label (v0.10 M6) stands this far above its diamond; an edge arrow's label starts this far in from its tip, past
 ## the arrow's disc.
 const LABEL_GAP := 2.0
@@ -211,7 +212,12 @@ var _caption := ""
 ## every frame while the rest of the HUD stays a still picture (a whole-HUD redraw a frame cost Last Judgement, which
 ## always tags its Citadel, ~0.7 ms). It redraws only when what it shows has changed (_tag_signature()).
 var _tag_layer: Control
-var _tags_drawn := ""
+var _tags_drawn := []
+## Where _tag_signature() puts the HUD's own plates in its row: _lay_out_tags() takes them from there.
+const SIG_STACK := 2
+const SIG_EVENTS := 3
+const SIG_SLOTS := 4
+const SIG_OVERLAYS := 5
 ## The pause menu is up over this HUD (set_pause_hidden): the map's tags and Cael's plate stay out of sight, so no word of theirs shows through or beside the menu's buttons.
 var _pause_hidden := false
 ## What the drawing helpers draw on: the HUD, or the tag layer while it draws (_draw_tag_layer()).
@@ -326,7 +332,7 @@ func _on_scale(_lay: Dictionary) -> void:
 
 func _relayout() -> void:
 	_drawn = ""
-	_tags_drawn = ""
+	_tags_drawn = []
 	_name_lines.clear()
 	queue_redraw()
 
@@ -1126,20 +1132,21 @@ func _draw_gaze(w: float) -> void:
 func _draw_tags() -> void:
 	var xf := _world_xf()
 	# v0.11.1 §3: the hover comes from the previous frame's arrows (cheap, one frame late), read before the layout is replaced.
-	_layout = _lay_out_tags()
+	_layout = _lay_out_tags(true)
 	# Outlines and diamonds first, then the labels over them all, so no later tag's diamond hides a label kept for an
 	# earlier one.
+	var marks := TagShapes.new()  # (the diamonds one after another in one draw; what is drawn between two of them comes between them)
 	for e: Dictionary in _layout:
 		var t: MapTag = e.tag
 		if t.outline.has_area():
+			marks.paint(_canvas)
 			_draw_outline(t.outline, xf, t.color)
 		if String(e.mode) == "map":
-			var shape := mark_shape(e.c, t.size)
-			_canvas.draw_colored_polygon(shape, t.color)
-			shape.append(shape[0])
-			_canvas.draw_polyline(shape, MARK_EDGE, 1.0)
+			marks.mark(e.c, t.size, t.color)
 			if t.ring >= 0.0:
+				marks.paint(_canvas)
 				_draw_ring(e.c, t)
+	marks.paint(_canvas)
 	for e: Dictionary in _layout:
 		if String(e.mode) == "map" and bool(e.show):
 			var t: MapTag = e.tag
@@ -1148,13 +1155,18 @@ func _draw_tags() -> void:
 
 ## The frame's tag layout (tag_layout()) with the HUD's own plates kept clear: the stack as the keepout, the strip, the slot bar and the chain plate
 ## as plates no label may cover, and the chain plate also as a place no arrow or diamond may sit (god P3, task 5 review I1).
-func _lay_out_tags() -> Array:
+## `drawn`: the tag layer draws because of what _tag_signature() found this frame, so the HUD's plates are those it has measured.
+func _lay_out_tags(drawn := false) -> Array:
 	var xf := _world_xf()
 	# v0.11.1 §3: the hover comes from the previous frame's arrows (cheap, one frame late), read before the layout is replaced.
 	var hover := _hover_point()
-	var taken: Array[Rect2] = [events_rect(_view().x), slots_rect()]
-	taken.append_array(overlay_rects())
-	var out := tag_layout(all_tags(), xf, _view(), stack_rect(), taken, hover, details)
+	var had := drawn and not _tags_drawn.is_empty()
+	var stack: Rect2 = _tags_drawn[SIG_STACK] if had else stack_rect()
+	var taken: Array[Rect2] = []
+	taken.append(_tags_drawn[SIG_EVENTS] if had else events_rect(_view().x))
+	taken.append(_tags_drawn[SIG_SLOTS] if had else slots_rect())
+	taken.append_array(_tags_drawn[SIG_OVERLAYS] if had else overlay_rects())
+	var out := tag_layout(all_tags(), xf, _view(), stack, taken, hover, details)
 	return out
 
 
@@ -1171,10 +1183,12 @@ func _draw_ring(c: Vector2, t: MapTag) -> void:
 ## every shown label, so no arrow's disc clips a label. Drawn straight after the tags, under the HUD's panels, so the
 ## objectives, the hint and the status stay readable (their plates are translucent: an arrow behind one shows through).
 func _draw_tag_arrows() -> void:
+	var arrows := TagShapes.new()
 	for e: Dictionary in _layout:
 		if String(e.mode) == "arrow":
 			var t: MapTag = e.tag
-			_draw_arrow(e.arrow, e.dir, t.color, t.color.darkened(0.4))
+			arrows.arrow(e.arrow, e.dir, t.color)
+	arrows.paint(_canvas)
 	for e: Dictionary in _layout:
 		if String(e.mode) == "arrow" and bool(e.show):
 			var t: MapTag = e.tag
@@ -1804,24 +1818,24 @@ func _signature() -> String:
 
 
 ## What the tag layer shows, in short (board tags): the camera, the screen and every tag's fields -- everything
-## tag_layout() lays the tags out from. "" with nothing tagged.
-func _tag_signature(with_stack := true) -> String:
+## tag_layout() lays the tags out from. Empty with nothing tagged. The values themselves: written out as a text they cost as much as drawing the tags.
+func _tag_signature(with_stack := true) -> Array:
 	var tags := all_tags()
 	if tags.is_empty():
-		return ""
+		return []
 	var xf := _world_xf()
 	# v0.11 M6: the stack is the layout's keepout, so the layer redraws when its size changes (a wish row comes or goes); the final
 	# review: the strip and the slot bar are placed for the labels, so the same for them (`with_stack` false leaves all three out).
-	var out := "%s|%s|%s" % [xf, _view(), stack_rect() if with_stack else Rect2()]
+	# (_lay_out_tags() reads the four plates back by their places, SIG_STACK to SIG_OVERLAYS: what is added to the row goes after them.)
+	var out := [xf, _view(), stack_rect() if with_stack else Rect2()]
 	if with_stack:
-		out += "|%s|%s|%s" % [events_rect(_view().x), slots_rect(), overlay_rects()]
+		out.append_array([events_rect(_view().x), slots_rect(), overlay_rects()])
 	# v0.11.1 §3: which bare arrow the mouse is over (from the last layout: one frame late, no layout needed here) and whether all show.
-	out += "|%s|%d" % [details, hovered_arrow(_layout, _hover_point())]
+	out.append_array([details, hovered_arrow(_layout, _hover_point())])
 	for t in tags:
-		out += "|%s%s%s%s%s%s%s%s%s%d" % [t.at, t.color.to_html(), t.label, t.rise, t.lift, t.size, t.edge, t.outline, t.valid(),
-			roundi(t.ring * 48.0)]  # god P3: a ring filling (a grip on a standing captive) redraws the layer
-		if t.who != null:
-			out += "@%s" % tag_point(t, xf)  # the body as drawn (a lift, a sort bias) moves its diamond
+		# (its place on the screen, whole pixels: that is all the layout asks of where it is, and who walks comes to another pixel only every few frames; the body as drawn, a lift, a sort bias, moves it)
+		out.append_array([t.rise, t.lift, t.size, t.edge, t.outline,
+			roundi(t.ring * 48.0)])  # god P3: a ring filling (a grip on a standing captive) redraws the layer
 	return out
 
 
@@ -2409,19 +2423,13 @@ func _draw_rise() -> void:
 		draw_rect(Rect2(foot.x - half, top, half * 2.0, maxf(foot.y - top, 1.0)), col)
 
 
-## An arrow at the screen's edge (v0.10 M6's tags): `col` on a dark disc ringed in `ring`, its tip at
-## `at`, pointing along `dir`. On a dark disc, so it stands out from the town's warm roofs and stalls.
-func _draw_arrow(at: Vector2, dir: Vector2, col: Color, ring: Color) -> void:
-	paint_arrow(_canvas, at, dir, col, ring)
-
-
 ## The arrow's triangle, its tip at `at`, pointing along `dir`: the one shape the HUD and the legend (LegendPanel) share.
 static func arrow_shape(at: Vector2, dir: Vector2) -> PackedVector2Array:
 	var side := Vector2(-dir.y, dir.x)
 	return PackedVector2Array([at, at - dir * 10.0 + side * 6.0, at - dir * 10.0 - side * 6.0])
 
 
-## _draw_arrow()'s drawing on any canvas (the legend draws the same arrow).
+## An arrow at the screen's edge (v0.10 M6's tags) on any canvas, by itself: `col` on a dark disc ringed in `ring`, its tip at `at`, pointing along `dir` (the legend's; the map's are TagShapes', the same shape).
 static func paint_arrow(on: CanvasItem, at: Vector2, dir: Vector2, col: Color, ring: Color) -> void:
 	on.draw_circle(at - dir * 5.0, 10.0, MARK_EDGE)
 	on.draw_arc(at - dir * 5.0, 10.0, 0.0, TAU, 24, ring, 1.0)

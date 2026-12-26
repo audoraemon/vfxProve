@@ -93,7 +93,7 @@ const WAITS_ROW := "The Concord waits for its captains"
 const TALK_MOMENTS: Array[StringName] = [&"truce", &"hall", &"signing_soon", &"waiting", &"blame", &"grudge", &"fight", &"shame",
 	&"errand", &"calming", &"brawl", &"bruised", &"captain_lost", &"abbot_lost", &"captain_new", &"abbot_new", &"tolled"]
 const TALK_ROLES: Array[StringName] = [&"watch", &"warden", &"accuser", &"blamed", &"angrywatch", &"angrywarden", &"brawlwatch",
-	&"brawlwarden", &"captain", &"abbot"]
+	&"brawlwarden", &"captain", &"abbot", &"witness"]
 ## Mission seconds before the Concord from which the captains say it is nearly time.
 const TALK_SOON := 45.0
 

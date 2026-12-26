@@ -62,6 +62,7 @@ const ROWS: Array = [
 	# --- The last line of a lost night ---------------------------------------------------------------------------------------------------------------------------------------------------
 	{"when": &"end_names", "kind": &"last", "needs": [&"found"], "say": [[&"informer", "Here. Names. All of them."]]},
 	{"when": &"end_names", "kind": &"last", "say": [[&"witness", "They're reading out names in there.", {"mood": &"fear"}]]},
+	{"when": &"end_names", "kind": &"last", "say": [[&"witness", "Somebody gave them names.", {"mood": &"fear"}]], "anywhere": true},
 	{"when": &"end_cold", "kind": &"last", "say": [[&"friend", "We were only talking. Only talking.", {"mood": &"sorrow"}]]},
 	{"when": &"end_cold", "kind": &"last", "say": [[&"witness", "That one knew something, I think.", {"mood": &"worry"}]]},
 

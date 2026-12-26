@@ -10,7 +10,7 @@ const Tier2Kit := preload("res://tests/tier2_kit.gd")
 const MOMENTS: Array[StringName] = [&"truce", &"hall", &"signing_soon", &"waiting", &"blame", &"grudge", &"fight", &"shame",
 	&"errand", &"calming", &"brawl", &"bruised", &"captain_lost", &"abbot_lost", &"captain_new", &"abbot_new", &"tolled"]
 const ROLES: Array[StringName] = [&"watch", &"warden", &"accuser", &"blamed", &"angrywatch", &"angrywarden", &"brawlwatch",
-	&"brawlwarden", &"captain", &"abbot"]
+	&"brawlwarden", &"captain", &"abbot", &"witness"]
 
 
 static func run(t) -> void:

@@ -58,9 +58,9 @@ const ROWS: Array = [
 	{"when": &"won", "kind": &"stage", "set": &"after", "say": [[&"believer", "I'll set the table for one now."]]},
 
 	# --- The last line of a lost night --------------------------------------------------------------------------------------------------------------------------------
-	{"when": &"end_gaze", "kind": &"last", "say": [[&"witness", "The Temple has seen enough. Go home."]]},
+	{"when": &"end_gaze", "kind": &"last", "say": [[&"witness", "The Temple has seen enough. Go home."]], "anywhere": true},
 	{"when": &"end_few", "kind": &"last", "say": [[&"mourner", "It's gone. And I said nothing.", {"mood": &"sorrow"}]]},
-	{"when": &"end_few", "kind": &"last", "say": [[&"witness", "Nothing left of her but smoke.", {"mood": &"sorrow"}]]},
+	{"when": &"end_few", "kind": &"last", "say": [[&"witness", "Nothing left of her but smoke.", {"mood": &"sorrow"}]], "anywhere": true},
 
 	# --- Between the moments ----------------------------------------------------------------------------------------------------------------------------------------------
 	{"when": &"grief", "kind": &"quiet", "say": [[&"mourner", "Her favourite cup is still on my shelf."]]},

@@ -78,7 +78,7 @@ const MARK_PRIEST := LegendPanel.DANGER
 const TALK_MOMENTS: Array[StringName] = [&"sermon", &"late", &"explain", &"first", &"second", &"no_priest", &"priest_lost", &"coming",
 	&"two_priests", &"alone", &"judged", &"tolled"]
 const TALK_ROLES: Array[StringName] = [&"priest", &"people", &"explainer", &"believer", &"beaten", &"flock", &"newpriest", &"lonely",
-	&"shocked"]
+	&"shocked", &"witness"]
 ## Seconds of the sermon left from which it is `late`.
 const TALK_LATE := 45.0
 ## The minds in which a priest is there and yet not his own master.

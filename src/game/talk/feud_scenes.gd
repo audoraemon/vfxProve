@@ -88,6 +88,7 @@ const ROWS: Array = [
 	# --- The last line of a lost day ----------------------------------------------------------------------------------------------------------------
 	{"when": &"end_concord", "kind": &"last", "say": [[&"captain", "Signed. From now on we stand together."]]},
 	{"when": &"end_concord", "kind": &"last", "say": [[&"abbot", "Signed. Halcyon be praised."]]},
+	{"when": &"end_concord", "kind": &"last", "say": [[&"witness", "They signed it. Now they agree on us."]], "anywhere": true},
 	{"when": &"end_dawn", "kind": &"last", "say": [[&"captain", "Enough. We sign it tomorrow."]]},
 
 	# --- Between the moments --------------------------------------------------------------------------------------------------------------------------

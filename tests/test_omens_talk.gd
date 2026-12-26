@@ -10,7 +10,7 @@ const Tier2Kit := preload("res://tests/tier2_kit.gd")
 const MOMENTS: Array[StringName] = [&"sermon", &"late", &"explain", &"first", &"second", &"no_priest", &"priest_lost", &"coming",
 	&"two_priests", &"alone", &"judged", &"tolled"]
 const ROLES: Array[StringName] = [&"priest", &"people", &"explainer", &"believer", &"beaten", &"flock", &"newpriest", &"lonely",
-	&"shocked"]
+	&"shocked", &"witness"]
 
 
 static func run(t) -> void:

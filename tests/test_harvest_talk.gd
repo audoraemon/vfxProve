@@ -8,7 +8,8 @@ const Kit := preload("res://tests/test_tier2_groundwork.gd")
 
 const MOMENTS: Array[StringName] = [&"loading", &"watch", &"haul", &"back", &"half_fed", &"fire", &"burnt", &"rot", &"spoiled",
 	&"spoiled_twice", &"no_carter", &"new_carter", &"one_keeper"]
-const ROLES: Array[StringName] = [&"carter", &"keeper", &"hauler", &"returner", &"jobless", &"newcarter", &"witness"]
+const ROLES: Array[StringName] = [&"carter", &"keeper", &"hauler", &"returner", &"jobless", &"newcarter", &"witness", &"sooty",
+	&"smoked", &"rotwatch", &"rotcarter", &"lonely", &"waiter"]
 const DT := 0.05
 
 
@@ -24,7 +25,9 @@ static func run(t) -> void:
 	_rot(t)
 	_spoiled(t)
 	_carter_loss(t)
-	_newest(t)
+	_apart(t)
+	_relieved(t)
+	_emptied(t)
 	_gone(t)
 	_tier2(t)
 	_read_only(t)
@@ -130,13 +133,12 @@ static func _keepers(t) -> void:
 	var d: HarvestBoardDirector = s.d
 	var g := d.targets[0]
 	Rework._run(s, DT * 2.0)
-	t.check(not _is(d, &"one_keeper"), "two at every door")
+	t.check(not _is(d, &"one_keeper") and _holds(d, &"lonely", []), "two at every door")
 	var two := d.guards(g)
 	Rework._kill_people(s, [two[0]])
 	Rework._run(s, DT * 2.0)
-	t.check(_is(d, &"one_keeper") and _holds(d, &"keeper", [two[1]]), "one down: the one left alone speaks")
-	_old_news(d)
-	t.check(_holds(d, &"keeper", _guards(d, [0, 1, 2])), "later, all keepers")
+	t.check(_is(d, &"one_keeper") and _holds(d, &"lonely", [two[1]]), "one down: the one left is lonely")
+	t.check(_holds(d, &"keeper", _guards(d, [0, 1, 2])), "and all on guard are keepers")
 	Rework._kill_people(s, [two[1]])
 	Rework._kill_people(s, _guards(d, [1, 2]))
 	Rework._run(s, DT * 2.0)
@@ -149,31 +151,38 @@ static func _fire(t) -> void:
 	var d: HarvestBoardDirector = s.d
 	var g := d.targets[1]
 	Rework._run(s, DT * 2.0)
-	t.check(not _is(d, &"fire"), "no fire yet")
+	t.check(not _is(d, &"fire") and _holds(d, &"sooty", []), "no fire yet")
 	(s.crowd as Crowd).fires.ignite(g, 0.5)
-	Rework._run(s, DT * 3.0)
+	Rework._run(s, 1.0)
 	var c := _cast(d, d.doors[d.targets[0]])
-	t.check(c.now.get(&"fire", false) and _holds(d, &"keeper", _guards(d, [1])), "it burns: its own watch")
+	t.check(c.now.get(&"fire", false) and _holds(d, &"sooty", _guards(d, [1])), "it burns: its own watch is sooty")
+	t.check(_holds(d, &"keeper", _guards(d, [0, 2])) and _holds(d, &"carter", _carters(d, [0, 2])), "and nobody there minds the rest")
 	t.check(c.near.get(&"bystander") == d.doors[g], "bystanders by the fire, wherever the player looks")
 	Rework._run(s, 4.0)
-	t.check(not _is(d, &"fire") and _holds(d, &"keeper", _guards(d, [1])) and not _is(d, &"burnt"), "beaten out: still its watch")
+	t.check(not _is(d, &"fire") and _holds(d, &"sooty", _guards(d, [1])) and not _is(d, &"burnt"), "beaten out: its watch is still sooty")
 	_old_news(d)
-	Rework._kill_people(s, d.watchmen(g))
+	t.check(_holds(d, &"sooty", []), "later, nobody is")
 	(s.crowd as Crowd).fires.ignite(g, 0.5)
-	Rework._run(s, 11.0)
-	t.check(_is(d, &"burnt") and _is(d, &"spoiled") and not _is(d, &"fire"), "burned down: burnt and spoiled, no fire")
+	Rework._run(s, 1.0)
+	g.destroy(g.center(), &"smite")
+	Rework._run(s, DT * 3.0)
+	t.check(_is(d, &"spoiled") and _holds(d, &"sooty", []) and _holds(d, &"smoked", []) and not _is(d, &"burnt"), "it falls burning: nobody is sooty")
+	var watch := d.watchmen(d.targets[2])
+	d._spoil(d.targets[2], "fire")
+	t.check(_is(d, &"burnt") and _holds(d, &"smoked", watch), "a granary burnt down: its watch is smoked")
 	Rework._done(s)
 
 
 static func _rot(t) -> void:
 	var s := Rework._world()
 	var d: HarvestBoardDirector = s.d
-	var g := d.targets[2]
-	Rework._run(s, DT * 2.0)
-	t.check(not _is(d, &"rot"), "no rot yet")
+	var g := d.targets[0]
+	Rework._run(s, 1.0)
+	t.check(not _is(d, &"rot") and _holds(d, &"rotwatch", []) and _holds(d, &"rotcarter", []), "no rot yet")
 	d.blighted(g.center())
 	Rework._run(s, DT * 2.0)
-	t.check(_is(d, &"rot") and _holds(d, &"carter", _carters(d, [2])) and _holds(d, &"keeper", _guards(d, [2])), "it rots: its carter and its watch")
+	t.check(_is(d, &"rot") and _holds(d, &"rotcarter", _carters(d, [0])) and _holds(d, &"rotwatch", _guards(d, [0])), "it rots: its carter and its watch")
+	t.check(_holds(d, &"carter", _carters(d, [1, 2])) and _holds(d, &"keeper", _guards(d, [1, 2])), "they speak of nothing else; the others load on")
 	var watch := d.watchmen(g)
 	Rework._run(s, HarvestBoardDirector.ROT)
 	t.check(not _is(d, &"rot") and _is(d, &"spoiled") and not _is(d, &"burnt"), "rotted: spoiled, not burnt")
@@ -189,7 +198,6 @@ static func _spoiled(t) -> void:
 	var at_a := d.watchmen(a)
 	var at_b := d.watchmen(b)
 	t.check(not _is(d, &"spoiled") and _holds(d, &"jobless", []), "nothing spoiled")
-	Rework._load_now(s, d.targets[2])
 	a.destroy(a.center(), &"smite")
 	Rework._run(s, DT * 3.0)
 	t.check(_is(d, &"spoiled") and not _is(d, &"spoiled_twice") and _holds(d, &"jobless", at_a), "one spoiled")
@@ -198,10 +206,7 @@ static func _spoiled(t) -> void:
 	_old_news(d)
 	b.destroy(b.center(), &"smite")
 	Rework._run(s, DT * 3.0)
-	t.check(_is(d, &"spoiled_twice") and _holds(d, &"jobless", at_b), "two: the newest one's watchmen speak")
-	t.check(_holds(d, &"hauler", _carters(d, [2])) and d.hauling_for(d.targets[2]), "one granary stands: the hauler has the last of it")
-	_old_news(d)
-	t.check(_holds(d, &"jobless", at_a + at_b), "later, all of them")
+	t.check(_is(d, &"spoiled_twice") and _holds(d, &"jobless", at_a + at_b), "two: all their watchmen are jobless")
 	at_a[0].inside = true
 	t.check(not _cast(d).people[&"jobless"].has(at_a[0]), "indoors: no role")
 	Rework._done(s)
@@ -212,10 +217,10 @@ static func _carter_loss(t) -> void:
 	var d: HarvestBoardDirector = s.d
 	var g := d.targets[0]
 	Rework._run(s, DT * 2.0)
-	t.check(not _is(d, &"no_carter") and not _is(d, &"new_carter"), "everybody has a carter")
+	t.check(not _is(d, &"no_carter") and not _is(d, &"new_carter") and _holds(d, &"waiter", []), "everybody has a carter")
 	Rework._kill_people(s, [d.carter_of(g)])
 	Rework._run(s, DT * 2.0)
-	t.check(_is(d, &"no_carter") and _holds(d, &"keeper", _guards(d, [0])), "no carter: its watch asks")
+	t.check(_is(d, &"no_carter") and _holds(d, &"waiter", _guards(d, [0])), "no carter: its watch waits")
 	Rework._run(s, HarvestBoardDirector.RELIEF_AFTER + 1.0)
 	var c := d.carter_of(g)
 	Rework._arrive(c, d.doors[g] + Vector2(9.0, 0.0))
@@ -227,8 +232,8 @@ static func _carter_loss(t) -> void:
 	Rework._done(s)
 
 
-## Two things befall two granaries: the newer one's people speak.
-static func _newest(t) -> void:
+## Two things befall two granaries: each watch speaks of its own.
+static func _apart(t) -> void:
 	var s := Rework._world()
 	var d: HarvestBoardDirector = s.d
 	Rework._run(s, DT * 2.0)
@@ -237,7 +242,47 @@ static func _newest(t) -> void:
 	Rework._run(s, 1.0)
 	d.blighted(d.targets[1].center())
 	Rework._run(s, DT * 2.0)
-	t.check(_holds(d, &"keeper", _guards(d, [1])), "the newer news alone")
+	t.check(_holds(d, &"lonely", [first[1]]), "A lost a watchman, B rots: only A's is lonely")
+	t.check(_holds(d, &"rotwatch", _guards(d, [1])), "and only B's watch the rot")
+	Rework._done(s)
+	s = Rework._world()
+	d = s.d
+	Rework._run(s, DT * 2.0)
+	var other := d.guards(d.targets[1])
+	Rework._kill_people(s, [d.carter_of(d.targets[0]), other[0]])
+	Rework._run(s, DT * 2.0)
+	t.check(_holds(d, &"waiter", _guards(d, [0])) and _holds(d, &"lonely", [other[1]]), "A has no carter, B one watchman")
+	Rework._done(s)
+
+
+## A granary's watch goes from two to none, and one relief comes.
+static func _relieved(t) -> void:
+	var s := Rework._world()
+	var d: HarvestBoardDirector = s.d
+	var g := d.targets[0]
+	Rework._run(s, DT * 2.0)
+	Rework._kill_people(s, d.guards(g))
+	Rework._run(s, DT * 2.0)
+	t.check(not _is(d, &"one_keeper") and _holds(d, &"lonely", []), "nobody left to be lonely")
+	Rework._run(s, HarvestDirector.RELIEF_AFTER + 1.0)
+	var w: Variant = d.watch_posts[g][0]
+	Rework._arrive(d.watch_posts[g][1].man, w.post + Vector2(9.0, 0.0))
+	Rework._arrive(w.man, w.post)
+	t.check(_is(d, &"one_keeper") and _holds(d, &"lonely", [w.man]), "the first relief stands alone")
+	Rework._done(s)
+
+
+## A granary with nothing left in it has no watch to talk about.
+static func _emptied(t) -> void:
+	var s := Rework._world()
+	var d: HarvestBoardDirector = s.d
+	Rework._run(s, 1.0)
+	t.check(_is(d, &"watch") and _is(d, &"loading"), "grain at the doors")
+	for i in 3:
+		d.ledger.lose_source(d.store_key(i))
+		d.ledger.lose_source(d.sacks_key(i))
+	t.check(not d.targets.any(d.razed) and not _is(d, &"watch") and not _is(d, &"loading"), "no grain anywhere: no watch, no loading")
+	t.check(_holds(d, &"keeper", _guards(d, [0, 1, 2])), "the watchmen are keepers still")
 	Rework._done(s)
 
 
@@ -275,9 +320,7 @@ static func _tier2(t) -> void:
 	for i in [0, 1]:
 		d.targets[i].destroy(d.targets[i].center(), &"smite")
 	Rework._run(s, DT * 3.0)
-	t.check(_is(d, &"spoiled_twice") and _is(d, &"haul") and _holds(d, &"hauler", []), "two still stand: nobody hauls the last of it")
-	_old_news(d)
-	t.check(not _cast(d).people.get(&"hauler", []).is_empty(), "later the hauler speaks again")
+	t.check(_is(d, &"spoiled_twice") and _is(d, &"haul") and not _cast(d).people.get(&"hauler", []).is_empty(), "two still stand: the haulers speak")
 	Rework._done(s)
 
 
